@@ -1,239 +1,312 @@
-# Basisrekenmachine MCP-service
+# Basisrekenmachine-MCP-service
 
 > [!NOTE]
-> Dit voorbeeld gebruikt de legacy HTTP+SSE-transport en richt zich op een SDK die compatibel is
-> met MCP `2025-11-25`. Nieuwe externe servers zouden de `2026-07-28` Streamable
-> HTTP-ondersteuning moeten gebruiken.
+> Deze les richt zich op [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+> Gebruik Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
+> Spring AI 2.1.0, MCP Java SDK 2.2.0 en LangChain4j 1.24.1.
+> Het `MODERN` transport verwerkt afzonderlijke POST-verzoeken op `/mcp`.
 
-Deze service biedt basisrekenmachinebewerkingen via het Model Context Protocol (MCP) met behulp van Spring Boot met WebFlux-transport. Het is ontworpen als een eenvoudig voorbeeld voor beginners die leren over MCP-implementaties.
+Deze service biedt basisbewerkingen met een rekenmachine via het Model Context Protocol (MCP) met Spring Boot en het WebFlux Streamable HTTP-transport. Het is bedoeld als eenvoudig voorbeeld voor beginners die meer willen leren over MCP-implementaties.
 
-Voor meer informatie, zie de [MCP Server Boot Starter](https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html) referentiedocumentatie.
+Zie voor meer informatie de [MCP Server Boot Starter](https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html) referentiedocumentatie.
+
+## Wat je leert
+
+Bouw een lokale rekenmachineserver, ontdek de tools en maak onderscheid tussen een
+offline protocoltest en een modelgestuurde client.
+
+## Vereisten
+
+Bekijk de [eerste-serverles](../../../01-first-server/README.md) en
+installeer Java 25. De meegeleverde Maven-wrapper downloadt Maven indien nodig.
+Inspector vereist Node.js 26.14.0; voor de optionele modelclient is ook een
+Microsoft Foundry-implementatie en bijbehorende referenties nodig.
 
 ## Overzicht
 
-De service toont:
-- Ondersteuning voor SSE (Server-Sent Events)
-- Automatische toolregistratie met de `@Tool` annotatie van Spring AI
-- Basisrekenmachinefuncties:
-  - Optellen, aftrekken, vermenigvuldigen, delen
-  - Machtsberekening en vierkantswortel
-  - Modulus (rest) en absolute waarde
-  - Helpfunctie voor beschrijvingen van bewerkingen
+De service laat het volgende zien:
+- Ondersteuning voor het Streamable HTTP-transport (`/mcp` eindpunt)
+- Automatische toolregistratie met behulp van Spring AI- `@Tool` annotaties
+- Basisfuncties van de rekenmachine:
+  - Optellen, aftrekken, vermenigvuldigen en delen
+  - Machtsverheffen en vierkantswortel
+  - Modulo (rest) en absolute waarde
+  - Helpfunctie met beschrijvingen van bewerkingen
 
-## Kenmerken
-
-Deze rekenmachineservice biedt de volgende mogelijkheden:
-
-1. **Basisrekenkundige bewerkingen**:
-   - Optellen van twee getallen
-   - Aftrekken van één getal van een ander
-   - Vermenigvuldigen van twee getallen
-   - Delen van één getal door een ander (inclusief controle op deling door nul)
-
-2. **Geavanceerde bewerkingen**:
-   - Machtsberekening (het verheffen van een grondgetal tot een exponent)
-   - Berekening van de vierkantswortel (met controle op negatieve getallen)
-   - Modulus (rest) berekening
-   - Berekening van de absolute waarde
-
-3. **Helpsysteem**:
-   - Ingebouwde helpfunctie die alle beschikbare bewerkingen uitlegt
-
-## Gebruik van de service
+## De service gebruiken
 
 De service biedt de volgende API-eindpunten via het MCP-protocol:
 
-- `add(a, b)`: Tel twee getallen bij elkaar op
-- `subtract(a, b)`: Trek het tweede getal af van het eerste
-- `multiply(a, b)`: Vermenigvuldig twee getallen
-- `divide(a, b)`: Deel het eerste getal door het tweede (met controle op nul)
-- `power(base, exponent)`: Bereken de macht van een getal
-- `squareRoot(number)`: Bereken de vierkantswortel (met controle op negatieve getallen)
-- `modulus(a, b)`: Bereken de rest bij deling
-- `absolute(number)`: Bereken de absolute waarde
-- `help()`: Verkrijg informatie over beschikbare bewerkingen
+- `add(a, b)`: Twee getallen bij elkaar optellen
+- `subtract(a, b)`: Het tweede getal van het eerste aftrekken
+- `multiply(a, b)`: Twee getallen vermenigvuldigen
+- `divide(a, b)`: Het eerste getal delen door het tweede (met controle op nul)
+- `power(base, exponent)`: De macht van een getal berekenen
+- `squareRoot(number)`: De vierkantswortel berekenen (met controle op negatieve getallen)
+- `modulus(a, b)`: De rest bij een deling berekenen
+- `absolute(number)`: De absolute waarde berekenen
+- `help()`: Informatie over beschikbare bewerkingen opvragen
 
 ## Testclient
 
-Er is een eenvoudige testclient opgenomen in het pakket `com.microsoft.mcp.sample.client`. De klasse `SampleCalculatorClient` toont de beschikbare bewerkingen van de rekenmachineservice.
+Er is een eenvoudige testclient opgenomen in het `com.microsoft.mcp.sample.client` pakket. De `SDKClient` klasse demonstreert de beschikbare bewerkingen van de rekenmachineservice.
 
-## Gebruik van de LangChain4j-client
+## De LangChain4j-client gebruiken
 
-Het project bevat een voorbeeldclient LangChain4j in `com.microsoft.mcp.sample.client.LangChain4jClient` die laat zien hoe je de rekenmachineservice integreert met LangChain4j en GitHub-modellen:
+Het project bevat een voorbeeldclient voor LangChain4j in
+`com.microsoft.mcp.sample.client.LangChain4jClient` die laat zien hoe je
+de rekenmachineservice integreert met een Microsoft Foundry-model.
 
 ### Vereisten
 
-1. **GitHub Token Setup**:
-   
-   Om de AI-modellen van GitHub (zoals phi-4) te gebruiken, heb je een persoonlijk toegangstoken van GitHub nodig:
+1. Maak een Microsoft Foundry-resource en implementeer een actief model, zoals
+   `gpt-5.1`.
+2. Stel het modeleindpunt, de API-sleutel en de implementatienaam in:
 
-   a. Ga naar je GitHub-accountinstellingen: https://github.com/settings/tokens
-   
-   b. Klik op "Generate new token" → "Generate new token (classic)"
-   
-   c. Geef je token een beschrijvende naam
-   
-   d. Selecteer de volgende scopes:
-      - `repo` (Volledige controle over privé-repositories)
-      - `read:org` (Lees org- en teamlidmaatschappen, lees org-projecten)
-      - `gist` (Maak gists)
-      - `user:email` (Toegang tot e-mailadressen van gebruikers (alleen-lezen))
-   
-   e. Klik op "Generate token" en kopieer je nieuwe token
-   
-   f. Stel deze in als een omgevingsvariabele:
-      
-      Op Windows:
-      ```
-      set GITHUB_TOKEN=your-github-token
-      ```
-      
-      Op macOS/Linux:
-      ```bash
-      export GITHUB_TOKEN=your-github-token
-      ```
-
-   g. Voor een blijvende instelling, voeg het toe aan je omgevingsvariabelen via systeeminstellingen
-
-2. Voeg de LangChain4j GitHub-afhankelijkheid toe aan je project (al opgenomen in pom.xml):
-   ```xml
-   <dependency>
-       <groupId>dev.langchain4j</groupId>
-       <artifactId>langchain4j-github</artifactId>
-       <version>${langchain4j.version}</version>
-   </dependency>
+   ```bash
+   export AZURE_OPENAI_ENDPOINT="https://<resource-name>.openai.azure.com"
+   export AZURE_OPENAI_API_KEY="<api-key>"
+   export AZURE_OPENAI_DEPLOYMENT="gpt-5.1"
    ```
 
-3. Zorg ervoor dat de rekenmachineserver draait op `localhost:8080`
+   Gebruik in PowerShell:
+
+   ```powershell
+   $env:AZURE_OPENAI_ENDPOINT = "https://<resource-name>.openai.azure.com"
+   $env:AZURE_OPENAI_API_KEY = "<api-key>"
+   $env:AZURE_OPENAI_DEPLOYMENT = "gpt-5.1"
+   ```
+
+3. Controleer het
+   [overzicht van de uitfasering van Microsoft Foundry-modellen](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+   voordat je een implementatie kiest.
+4. Zorg dat de rekenmachineserver actief is op `localhost:8080`.
 
 ### De LangChain4j-client uitvoeren
 
 Dit voorbeeld demonstreert:
-- Verbinden met de calculator MCP-server via SSE-transport
-- Gebruik van LangChain4j om een chatbot te maken die rekenmachinebewerkingen gebruikt
-- Integratie met GitHub AI-modellen (nu met phi-4 model)
+- Verbinding maken met de rekenmachine-MCP-server via het Streamable HTTP-transport (`http://localhost:8080/mcp`)
+- LangChain4j gebruiken om een chatbot te maken die rekenmachinebewerkingen gebruikt
+- Integratie met een geïmplementeerd Microsoft Foundry-model
 
-De client stuurt de volgende voorbeeldvragen om functionaliteit te demonstreren:
-1. Berekening van de som van twee getallen
-2. Het vinden van de vierkantswortel van een getal
-3. Informatie over beschikbare rekenmachinebewerkingen opvragen
+De client verstuurt de volgende voorbeeldvragen om de functionaliteit te demonstreren:
+1. De som van twee getallen berekenen
+2. De vierkantswortel van een getal bepalen
+3. Helpinformatie over beschikbare rekenmachinebewerkingen opvragen
 
-Voer het voorbeeld uit en controleer de console-uitvoer om te zien hoe het AI-model de rekenmachinetools gebruikt om op vragen te reageren.
+Open, terwijl de server actief is, een tweede terminal in deze projectmap en
+voer de client uit. De client staat in de testbronnen en heeft daarom het test-
+classpath nodig:
 
-### GitHub-modelconfiguratie
+```bash
+./mvnw test-compile org.codehaus.mojo:exec-maven-plugin:3.6.2:java \
+  -Dexec.classpathScope=test \
+  -Dexec.mainClass=com.microsoft.mcp.sample.client.LangChain4jClient
+```
 
-De LangChain4j-client is geconfigureerd om het phi-4 model van GitHub te gebruiken met de volgende instellingen:
+Gebruik in PowerShell:
+
+```powershell
+.\mvnw.cmd test-compile org.codehaus.mojo:exec-maven-plugin:3.6.2:java `
+  '-Dexec.classpathScope=test' `
+  '-Dexec.mainClass=com.microsoft.mcp.sample.client.LangChain4jClient'
+```
+
+Bekijk de console-uitvoer om te zien hoe het model de rekenmachinetools gebruikt.
+De antwoorden zijn afhankelijk van het geïmplementeerde model. De client registreert verzoeken en
+antwoorden; deel daarom geen logbestanden met gevoelige informatie.
+
+### Configuratie van Microsoft Foundry-modellen
+
+De LangChain4j-client gebruikt het Azure OpenAI v1-compatibele eindpunt dat Microsoft Foundry beschikbaar stelt:
+Microsoft Foundry:
 
 ```java
-ChatLanguageModel model = GitHubChatModel.builder()
-    .apiKey(System.getenv("GITHUB_TOKEN"))
+String endpoint = System.getenv("AZURE_OPENAI_ENDPOINT");
+ChatModel model = OpenAiOfficialChatModel.builder()
+   .baseUrl(endpoint.replaceAll("/+$", "") + "/openai/v1/")
+   .apiKey(System.getenv("AZURE_OPENAI_API_KEY"))
+   .isMicrosoftFoundry(true)
+   .modelName(System.getenv().getOrDefault("AZURE_OPENAI_DEPLOYMENT", "gpt-5.1"))
     .timeout(Duration.ofSeconds(60))
-    .modelName("phi-4")
-    .logRequests(true)
-    .logResponses(true)
     .build();
 ```
 
-Om verschillende GitHub-modellen te gebruiken, wijzig je eenvoudig de parameter `modelName` naar een ander ondersteund model (bijv. "claude-3-haiku-20240307", "llama-3-70b-8192", etc.).
+`AZURE_OPENAI_DEPLOYMENT` moet overeenkomen met de naam die aan het model is
+toegewezen. Deze kan afwijken van de naam van het onderliggende model.
 
 ## Afhankelijkheden
 
 Het project vereist de volgende belangrijke afhankelijkheden:
 
 ```xml
+<!-- Pinned BOMs manage the Spring AI and LangChain4j module versions -->
+<dependencyManagement>
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-bom</artifactId>
+            <version>2.1.0</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-bom</artifactId>
+            <version>${langchain4j.version}</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+    </dependencies>
+</dependencyManagement>
+
 <!-- For MCP Server -->
 <dependency>
     <groupId>org.springframework.ai</groupId>
     <artifactId>spring-ai-starter-mcp-server-webflux</artifactId>
 </dependency>
 
-<!-- For LangChain4j integration -->
+<!-- For LangChain4j integration (version managed by the BOM) -->
 <dependency>
     <groupId>dev.langchain4j</groupId>
     <artifactId>langchain4j-mcp</artifactId>
-    <version>${langchain4j.version}</version>
 </dependency>
 
-<!-- For GitHub models support -->
+<!-- For Microsoft Foundry's OpenAI-compatible endpoint -->
 <dependency>
     <groupId>dev.langchain4j</groupId>
-    <artifactId>langchain4j-github</artifactId>
-    <version>${langchain4j.version}</version>
+    <artifactId>langchain4j-open-ai-official</artifactId>
 </dependency>
+```
+
+De server schakelt over op het Streamable HTTP-transport in `src/main/resources/application.properties`:
+
+```properties
+spring.ai.mcp.server.protocol=MODERN
 ```
 
 ## Het project bouwen
 
 Bouw het project met Maven:
 ```bash
-./mvnw clean install -DskipTests
+./mvnw clean verify
 ```
 
-## De server starten
+Voer op Windows uit `.\mvnw.cmd clean verify`. De tests starten een willekeurige loopback-
+poort en gebruiken MCP Java SDK 2.2.0 en LangChain4j 1.24.1 om alle rekenmachinetools te ontdekken en aan te roepen.
+Er zijn geen cloudreferenties nodig. Live aanroepen naar Microsoft Foundry zijn een aparte stap waarvoor referenties nodig zijn.
+Live aanroepen naar Microsoft Foundry zijn een
+aparte stap waarvoor referenties nodig zijn.
 
-### Gebruik van Java
+De server luistert op `127.0.0.1` en valideert Host- en Origin-headers aan de hand van
+loopback-allowlists. Elk verzoek bevat een eigen versie en mogelijkheden.
+
+## De server uitvoeren
+
+### Java gebruiken
 
 ```bash
 java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-### Gebruik van MCP Inspector
+### MCP Inspector gebruiken
 
-De MCP Inspector is een handig hulpmiddel om met MCP-diensten te communiceren. Om het met deze rekenmachineservice te gebruiken:
+MCP Inspector is een handige tool om met MCP-services te werken. Zo gebruik je Inspector met deze rekenmachineservice:
 
-1. **Installeer en start MCP Inspector** in een nieuw terminalvenster:
+1. **MCP Inspector installeren en uitvoeren** in een nieuw terminalvenster:
    ```bash
-   npx @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0
    ```
 
-2. **Ga naar de web-UI** door op de URL van de app te klikken (typisch http://localhost:6274)
+2. **De webinterface openen** door op de URL te klikken die de app weergeeft (meestal http://localhost:6274)
 
-3. **Configureer de verbinding**:
-   - Stel het transporttype in op "SSE"
-   - Stel de URL in naar de SSE-eindpunt van je draaiende server: `http://localhost:8080/sse`
+3. **De verbinding configureren**:
+   - Stel het transporttype in op "Streamable HTTP"
+   - Stel de URL in op het MCP-eindpunt van je actieve server: `http://127.0.0.1:8080/mcp`
    - Klik op "Connect"
 
-4. **Gebruik de tools**:
-   - Klik op "List Tools" om beschikbare rekenmachinebewerkingen te zien
+4. **De tools gebruiken**:
+   - Klik op "List Tools" om de beschikbare rekenmachinebewerkingen te bekijken
    - Selecteer een tool en klik op "Run Tool" om een bewerking uit te voeren
 
-![MCP Inspector Screenshot](../../../../../../translated_images/nl/tool.c75a0b2380efcf1a.webp)
+De volgende historische schermafbeelding van Inspector v0.10.2 toont alleen een `divide`
+resultaat. Het SSE-transport en de `/sse` URL zijn niet de huidige configuratie hierboven.
 
-### Gebruik van Docker
+![Oudere Inspector-versie met een deling van 1 door 2 en het geslaagde resultaat 0.50.](../../../../../../translated_images/nl/tool.c75a0b2380efcf1a.webp)
 
-Het project bevat een Dockerfile voor containerimplementatie:
+Geef voor een deterministische CLI-controle met het huidige protocol de protocolperiode expliciet op:
 
-1. **Bouw de Docker-image**:
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --connect-timeout 15000 --method tools/call --tool-name add --tool-arg a=5 b=3
+```
+
+De tool retourneert `5.00 + 3.00 = 8.00`. Inspector-doelen die ad hoc worden ingesteld,
+vallen anders standaard terug op de oudere protocolperiode.
+
+### Docker gebruiken
+
+Het project bevat een Dockerfile voor implementatie in een container:
+
+1. **De Docker-image bouwen**:
    ```bash
    docker build -t calculator-mcp-service .
    ```
 
-2. **Start de Docker-container**:
+2. **De Docker-container uitvoeren**:
    ```bash
-   docker run -p 8080:8080 calculator-mcp-service
+   docker run --rm -p 127.0.0.1:8080:8080 -e SERVER_ADDRESS=0.0.0.0 calculator-mcp-service
    ```
 
-Dit zal:
-- Een multi-stage Docker-image bouwen met Maven 3.9.9 en Eclipse Temurin 24 JDK
-- Een geoptimaliseerde container-image creëren
-- De service exposen op poort 8080
-- De MCP rekenmachineservice binnen de container starten
+Hiermee wordt het volgende gedaan:
+- Een Docker-image met meerdere fasen bouwen met Maven 3.9.16 en Eclipse Temurin 25
+- Een geoptimaliseerde containerimage maken
+- De service beschikbaar maken op poort 8080
+- De MCP-rekenmachineservice starten in de container
 
-Je kunt de service bereiken op `http://localhost:8080` zodra de container draait.
+Je kunt de service bereiken op `http://localhost:8080` wanneer de container actief is.
+`SERVER_ADDRESS` maakt het doorsturen van containerpoorten mogelijk; de gepubliceerde hostpoort
+blijft beperkt tot loopback. Controleer de allowlists en autorisatie voordat je de service
+buiten het lokale netwerk implementeert. Het uitvoeren van de container staat los van de Maven-tests.
 
-## Problemen oplossen
+## Probleemoplossing
 
-### Veelvoorkomende problemen met GitHub-token
+### Veelvoorkomende problemen met modelverbindingen
 
-1. **Token-permissieproblemen**: Als je een 403 Forbidden-fout krijgt, controleer dan of je token de juiste permissies heeft zoals beschreven in de vereisten.
+1. **Verificatiefouten**: Controleer of `AZURE_OPENAI_API_KEY` bij de
+   resource hoort die wordt aangeduid door `AZURE_OPENAI_ENDPOINT`.
+2. **Implementatie niet gevonden**: Controleer of `AZURE_OPENAI_DEPLOYMENT` precies overeenkomt met
+   de implementatienaam in Microsoft Foundry.
+3. **Snelheidsbeperking**: Controleer het quotum van de implementatie en probeer het opnieuw na de intervalduur
+   die de service teruggeeft.
+4. **Verbinding met de rekenmachine geweigerd**: Controleer of de server actief is op poort
+   8080. De LangChain4j-client gebruikt `localhost`, terwijl de server luistert op
+   IPv4-loopback (`127.0.0.1`). Als `localhost` op je
+   computer naar IPv6 wordt omgezet, configureer Java dan zo dat IPv4 de voorkeur krijgt voordat je de Maven-client start:
 
-2. **Token niet gevonden**: Als je een "No API key found"-fout krijgt, zorg dan dat de GITHUB_TOKEN-omgevingsvariabele correct is ingesteld.
+   ```powershell
+   $env:MAVEN_OPTS = "$env:MAVEN_OPTS -Djava.net.preferIPv4Stack=true"
+   ```
 
-3. **Rate limiting**: De GitHub API kent limieten. Als je een rate limit-fout (statuscode 429) krijgt, wacht dan een paar minuten voordat je het opnieuw probeert.
+   Gebruik in een POSIX-shell
+   `export MAVEN_OPTS="${MAVEN_OPTS} -Djava.net.preferIPv4Stack=true"` in plaats daarvan.
 
-4. **Tokenvervaldatum**: GitHub-tokens kunnen verlopen. Als je authenticatiefouten krijgt na enige tijd, genereer dan een nieuw token en werk je omgevingsvariabele bij.
+Raadpleeg voor meer hulp de
+[LangChain4j-documentatie](https://github.com/langchain4j/langchain4j) en de
+[Microsoft Foundry-documentatie](https://learn.microsoft.com/azure/ai-foundry/).
 
-Als je verdere hulp nodig hebt, bekijk dan de [LangChain4j-documentatie](https://github.com/langchain4j/langchain4j) of de [GitHub API-documentatie](https://docs.github.com/en/rest).
+## Controleer wat je hebt geleerd
+
+Is een actieve modelimplementatie nodig om een lokale test te laten slagen? Nee. De Maven-tests
+gebruiken lokale testgegevens; voor live modelaanroepen zijn aparte referenties en een implementatie nodig.
+
+## Samenvatting
+
+De rekenmachine biedt rekenkundige tools via lokale Streamable HTTP. Offline
+tests oefenen de MCP-service afzonderlijk van de optionele modelclient.
+
+## Volgende stappen
+
+Ga verder met [je eerste client](../../../02-client/README.md).
 
 ---
 

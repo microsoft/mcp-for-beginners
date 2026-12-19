@@ -1,142 +1,142 @@
-# Nutzung eines Servers im GitHub Copilot Agent-Modus
+# Einen Server im GitHub Copilot-Agent-Modus verwenden
 
-Visual Studio Code und GitHub Copilot können als Client agieren und einen MCP-Server nutzen. Warum sollte man das tun wollen, fragen Sie sich vielleicht? Nun, das bedeutet, dass alle Funktionen, die der MCP-Server bietet, nun aus Ihrer IDE heraus verwendet werden können. Stellen Sie sich vor, Sie fügen beispielsweise den MCP-Server von GitHub hinzu – damit könnte man GitHub über Eingabeaufforderungen steuern, anstatt spezifische Befehle im Terminal zu tippen. Oder stellen Sie sich allgemein etwas vor, das Ihre Entwicklererfahrung verbessert, alles gesteuert durch natürliche Sprache. Jetzt erkennen Sie den Vorteil, oder?
+Diese Lektion bezieht sich auf [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Niveau:** Anfänger. **Geschätzte Dauer:** 45–90 Minuten, ohne Einrichtungszeit.
+**Voraussetzung:** [Einen Client erstellen](../02-client/README.md), einen lokalen MCP
+Server, Visual Studio Code und die GitHub-Copilot-Erweiterung.
+Für die Übung werden Node.js 26.14.0 LTS und ein vollständiger Repository-Klon verwendet.
+
+**Lernpfad:** [Zurück: Client mit einem LLM](../03-llm-client/README.md) |
+[Weiter: stdio-Transport](../05-stdio-server/README.md).
+
+Visual Studio Code mit GitHub Copilot ist ein MCP-Host. Der Host erstellt für jeden Server einen
+MCP-Client und stellt so die Tools dieses Servers in deinem
+Editor bereit. Ein GitHub-MCP-Server kann dir beispielsweise ermöglichen, über
+Prompts mit GitHub zu arbeiten, anstatt jeden Befehl in ein Terminal einzugeben.
 
 ## Überblick
 
-Diese Lektion behandelt, wie man Visual Studio Code und den Agent-Modus von GitHub Copilot als Client für Ihren MCP-Server verwendet.
+In dieser Lektion geht es darum, wie du einen MCP-Server mit einer Copilot-Sitzung in
+Visual Studio Code verbindest.
 
 ## Lernziele
 
-Am Ende dieser Lektion werden Sie in der Lage sein:
+Am Ende dieser Lektion kannst du:
 
-- Einen MCP-Server über Visual Studio Code zu nutzen.
-- Funktionen wie Tools über GitHub Copilot auszuführen.
-- Visual Studio Code so zu konfigurieren, dass Ihr MCP-Server gefunden und verwaltet wird.
+- Einen MCP-Server über Visual Studio Code verwenden.
+- Funktionen wie Tools über GitHub Copilot ausführen.
+- Visual Studio Code so konfigurieren, dass es deinen MCP-Server findet und verwaltet.
 
-## Anwendung
+## Verwendung
 
-Sie können Ihren MCP-Server auf zwei Arten steuern:
+Verwende die VS-Code-Oberfläche, um den Server zu einer Copilot-Sitzung hinzuzufügen. Überprüfe vor dem Start den
+Befehl und die Berechtigungen des Servers.
 
-- Benutzeroberfläche, wie später in diesem Kapitel gezeigt wird.
-- Terminal, es ist möglich, Dinge über das Terminal mit dem `code`-Ausführungsprogramm zu steuern:
+### Frühere Beispiele der Benutzeroberfläche
 
-  Um einen MCP-Server zu Ihrem Benutzerprofil hinzuzufügen, verwenden Sie die Befehlszeilenoption --add-mcp und geben die JSON-Serverkonfiguration in der Form {\"name\":\"server-name\",\"command\":...} an.
+Diese Screenshots zeigen eine frühere Benutzeroberfläche. Befolge die aktuellen Schritte
+weiter unten für Copilot-Sitzungen.
 
-  ```
-  code --add-mcp "{\"name\":\"my-server\",\"command\": \"uvx\",\"args\": [\"mcp-server-fetch\"]}"
-  ```
+![Früheres Chatmodus-Menü mit ausgewähltem Agent-Modus.](../../../../translated_images/de/chat-mode-agent.729a22473f822216.webp)
+![Frühere Toolauswahl mit den Tools der fetch- und memory-Server.](../../../../translated_images/de/agent-mode-select-tools.522c7ba5df0848f8.webp)
+![Frühere Serverliste mit angehaltenen fetch- und memory-Servern.](../../../../translated_images/de/mcp-list-servers.fce89eefe3f30032.webp)
 
-### Bildschirmfotos
-
-![Geführte MCP Server-Konfiguration in Visual Studio Code](../../../../translated_images/de/chat-mode-agent.729a22473f822216.webp)
-![Werkzeugauswahl pro Agent-Sitzung](../../../../translated_images/de/agent-mode-select-tools.522c7ba5df0848f8.webp)
-![Fehler während der MCP-Entwicklung einfach debuggen](../../../../translated_images/de/mcp-list-servers.fce89eefe3f30032.webp)
-
-Lassen Sie uns in den nächsten Abschnitten genauer betrachten, wie wir die visuelle Oberfläche nutzen.
+In den nächsten Abschnitten sehen wir uns genauer an, wie wir die visuelle Benutzeroberfläche verwenden.
 
 ## Vorgehensweise
 
 So gehen wir auf hoher Ebene vor:
 
-- Eine Datei konfigurieren, um unseren MCP-Server zu finden.
-- Server starten / verbinden, um die verfügbaren Funktionen aufzulisten.
-- Diese Funktionen über die GitHub Copilot Chat-Oberfläche nutzen.
+- Eine Datei konfigurieren, damit sie unseren MCP-Server findet.
+- Den Server starten/Eine Verbindung zum Server herstellen, damit er seine Funktionen auflistet.
+- Diese Funktionen über die GitHub-Copilot-Chatoberfläche verwenden.
 
-Super, jetzt wo wir den Ablauf verstehen, versuchen wir im folgenden Übungsteil einen MCP-Server über Visual Studio Code zu nutzen.
+Nachdem wir nun den Ablauf kennen, wollen wir in einer Übung einen MCP-Server über Visual Studio Code verwenden.
 
-## Übung: Einen Server nutzen
+## Übung: Einen Server verwenden
 
-In dieser Übung konfigurieren wir Visual Studio Code so, dass Ihr MCP-Server gefunden wird und über die GitHub Copilot Chat-Oberfläche genutzt werden kann.
+In dieser Übung konfigurieren wir Visual Studio Code so, dass es deinen MCP-Server findet und dieser über die GitHub-Copilot-Chatoberfläche verwendet werden kann.
 
-### -0- Vorstufe, MCP Server-Erkennung aktivieren
+### -1- Den Server erstellen
 
-Möglicherweise müssen Sie die Entdeckung von MCP-Servern aktivieren.
+In diesem Beispiel wird vorausgesetzt, dass du dieses Repository in VS Code geöffnet hast. Es beginnt mit dem
+[ersten TypeScript-Server](../01-first-server/solution/typescript/README.md).
+Erstelle diesen Server zunächst in seinem eigenen Projektordner:
 
-1. Gehen Sie in Visual Studio Code zu `Datei -> Einstellungen -> Einstellungen`.
-
-1. Suchen Sie nach „MCP“ und aktivieren Sie `chat.mcp.discovery.enabled` in der settings.json-Datei.
-
-### -1- Konfigurationsdatei erstellen
-
-Beginnen Sie mit der Erstellung einer Konfigurationsdatei im Stammverzeichnis Ihres Projekts. Sie benötigen eine Datei namens MCP.json, die Sie in einem Ordner namens .vscode ablegen. Sie sollte folgendermaßen aussehen:
-
-```text
-.vscode
-|-- mcp.json
+```bash
+cd 03-GettingStarted/01-first-server/solution/typescript
+npm install
+npm run build
 ```
 
-Als nächstes sehen wir, wie wir einen Servereintrag hinzufügen können.
+### -2- Den Server zu Copilot hinzufügen
 
-### -2- Einen Server konfigurieren
+1. Wähle in einer VS-Code-Chatsitzung **Copilot** als Sitzungsziel aus.
+1. Öffne die Befehlspalette, führe **MCP: Add Server**, aus und wähle **Command
+   (stdio)**.
+1. Gib `node` gefolgt vom absoluten Pfad zur erstellten
+   `01-first-server/solution/typescript/build/index.js` Datei in deinem Checkout ein.
+   Setze den Pfad in Anführungszeichen, wenn er Leerzeichen enthält.
+1. Benenne den Server `hello-mcp`und wähle **Global** > **Copilot Global**.
+   Überprüfe die Vertrauensabfrage für den Server, bevor du sie bestätigst.
 
-Fügen Sie den folgenden Inhalt zu *mcp.json* hinzu:
+Die geführte Einrichtung verwendet die native Copilot-Konfiguration. Das ältere
+`.vscode/mcp.json` `servers` Format wird vom Editor verwaltet und gehört zum
+veralteten Local-Harness. Geeignete vorhandene Einträge können weitergeleitet werden, sollten aber
+nicht als Standardeinstellung für eine neue Copilot-Einrichtung verwendet werden. Siehe die
+[Konfigurationsreferenz](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+zu gemeinsamer Nutzung im Arbeitsbereich und Kompatibilität.
 
-```json
-{
-    "inputs": [],
-    "servers": {
-       "hello-mcp": {
-           "command": "node",
-           "args": [
-               "build/index.js"
-           ]
-       }
-    }
-}
-```
+### -3- Ein Tool ausführen
 
-Oben sehen Sie ein einfaches Beispiel, wie ein Server in Node.js gestartet wird. Für andere Laufzeitumgebungen geben Sie den richtigen Befehl zum Starten des Servers mit `command` und `args` an.
+1. Bitte Copilot, das `hello-mcp` addition-Tool zu verwenden, um 22 und 1 zu addieren.
+1. Überprüfe den Toolaufruf und genehmige ihn gegebenenfalls. Sieh dir die Details des Toolaufrufs an,
+   um zu bestätigen, dass das `add` Tool verwendet wurde und 23 zurückgegeben hat.
 
-### -3- Server starten
-
-Nachdem Sie einen Eintrag hinzugefügt haben, starten wir den Server:
-
-1. Finden Sie Ihren Eintrag in *mcp.json* und achten Sie darauf, das "Play"-Symbol zu sehen:
-
-  ![Server in Visual Studio Code starten](../../../../translated_images/de/vscode-start-server.8e3c986612e3555d.webp)  
-
-1. Klicken Sie auf das "Play"-Symbol. Sie sollten sehen, dass das Tool-Symbol in GitHub Copilot Chat die Anzahl der verfügbaren Tools erhöht. Wenn Sie auf das Tools-Symbol klicken, sehen Sie eine Liste der registrierten Tools. Sie können jedes Tool aktivieren/deaktivieren, je nachdem, ob GitHub Copilot es als Kontext verwenden soll:
-
-  ![Tools in Visual Studio Code](../../../../translated_images/de/vscode-tool.0b3bbea2fb7d8c26.webp)
-
-1. Um ein Tool auszuführen, geben Sie einen Prompt ein, von dem Sie wissen, dass er zur Beschreibung eines Ihrer Tools passt, zum Beispiel einen Prompt wie „add 22 to 1“:
-
-  ![Ein Tool mit GitHub Copilot ausführen](../../../../translated_images/de/vscode-agent.d5a0e0b897331060.webp)
-
-  Sie sollten eine Antwort mit 23 erhalten.
+Wenn der Server nicht startet, überprüfe den absoluten Pfad, vergewissere dich, dass `node` sich in deinem
+PATH befindet, und sieh dir die Serverausgabe über **MCP: List Servers**. an. Weitere
+Hilfe findest du unter [MCP troubleshooting](https://code.visualstudio.com/docs/agents/run/manage-mcp-servers).
 
 ## Aufgabe
 
-Versuchen Sie, einen Servereintrag zu Ihrer *mcp.json*-Datei hinzuzufügen, und stellen Sie sicher, dass Sie den Server starten/stoppen können. Stellen Sie außerdem sicher, dass Sie über die GitHub Copilot Chat-Oberfläche mit den Tools auf Ihrem Server kommunizieren können.
+Füge den Server zu Copilot hinzu, rufe sein `add` Tool auf und überprüfe das Ergebnis.
+Deaktiviere anschließend den Server, wenn du ihn nicht mehr benötigst.
 
 ## Lösung
 
 [Lösung](./solution/README.md)
 
-## Wichtige Erkenntnisse
+## Wichtigste Erkenntnisse
 
 Die wichtigsten Erkenntnisse aus diesem Kapitel sind:
 
-- Visual Studio Code ist ein großartiger Client, mit dem Sie mehrere MCP-Server und deren Tools nutzen können.
-- Die GitHub Copilot Chat-Oberfläche ist die Art, wie Sie mit den Servern interagieren.
-- Sie können den Benutzer nach Eingaben wie API-Schlüsseln fragen, die beim Konfigurieren des Servereintrags in der *mcp.json*-Datei an den MCP-Server übergeben werden können.
+- Visual Studio Code mit GitHub Copilot ist ein Host, der für jeden verbundenen MCP-Server einen Client erstellt.
+  Über die GitHub-Copilot-Chatoberfläche interagierst du mit den Servern.
+- Die native Copilot-Konfiguration unterscheidet sich vom älteren, vom Editor verwalteten Format.
+- Lege keine API-Schlüssel in gemeinsam genutzten Konfigurationsdateien ab.
+  Überprüfe dein Verständnis
 
-## Beispiele
+## Warum solltest du neben der Chatantwort auch den Toolaufruf überprüfen? Die Details des Toolaufrufs
 
-- [Java Rechner](../samples/java/calculator/README.md)
-- [.Net Rechner](../../../../03-GettingStarted/samples/csharp)
-- [JavaScript Rechner](../samples/javascript/README.md)
-- [TypeScript Rechner](../samples/typescript/README.md)
-- [Python Rechner](../../../../03-GettingStarted/samples/python)
+zeigen, welches MCP-Tool aufgerufen wurde und was es zurückgegeben hat.
+Beispiele
 
-## Zusätzliche Ressourcen
+## Java-Rechner
 
-- [Visual Studio Dokumentation](https://code.visualstudio.com/docs/copilot/chat/mcp-servers)
+- [.NET-Rechner](../samples/java/calculator/README.md)
+- [JavaScript-Rechner](../samples/csharp/README.md)
+- [TypeScript-Rechner](../samples/javascript/README.md)
+- [Python-Rechner](../samples/typescript/README.md)
+- [Zusätzliche Ressourcen](../samples/python/README.md)
 
-## Was kommt als Nächstes
+## Visual-Studio-Dokumentation
 
-- Als Nächstes: [Erstellung eines stdio Servers](../05-stdio-server/README.md)
+- [Wie geht es weiter?](https://code.visualstudio.com/docs/copilot/chat/mcp-servers)
+
+## Weiter
+
+- Weiter: [Einen stdio-Server erstellen](../05-stdio-server/README.md)
 
 ---
 

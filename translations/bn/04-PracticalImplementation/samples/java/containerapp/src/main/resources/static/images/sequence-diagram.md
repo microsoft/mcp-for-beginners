@@ -23,19 +23,30 @@ sequenceDiagram
     alt Content is safe
         SafetyService->>LangChain: Pass prompt to Bot.chat()
         LangChain->>McpClient: Process prompt
-        McpClient->>McpServer: Call appropriate calculator tool via SSE
+        McpClient->>McpServer: Call calculator tool via Streamable HTTP
         McpServer->>CalcService: Execute calculation<br/>(add, subtract, multiply, etc.)
         CalcService-->>McpServer: Calculation result
         McpServer-->>McpClient: Tool execution result
         McpClient-->>LangChain: Tool result
         LangChain-->>SafetyService: Bot response
-        SafetyService-->>WebApp: Return result map<br/>{isSafe: "true", botResponse: result, safetyResult: details}
-        WebApp-->>User: Display calculation result and safety info
+        SafetyService->>AzureAPI: Analyze bot response
+        AzureAPI-->>SafetyService: Output safety analysis
+        alt Response is safe
+            SafetyService-->>WebApp: Return response and both analyses
+            WebApp-->>User: Display calculation result and safety info
+        else Response is unsafe
+            SafetyService-->>WebApp: Return warning and analyses
+            WebApp-->>User: Display warning and safety analyses<br/>(analysis includes the flagged response)
+        end
     else Content is unsafe
         SafetyService-->>WebApp: Return result map<br/>{isSafe: "false", safetyResult: details}
         WebApp-->>User: Display safety warning<br/>(without calculation)
     end
 ```
 
-**অস্বীকৃতি**:  
-এই নথিটি AI অনুবাদ সেবা [Co-op Translator](https://github.com/Azure/co-op-translator) ব্যবহার করে অনূদিত হয়েছে। আমরা যথাসাধ্য সঠিকতার চেষ্টা করি, তবে স্বয়ংক্রিয় অনুবাদে ত্রুটি বা অসঙ্গতি থাকতে পারে। মূল নথিটি তার নিজস্ব ভাষায়ই কর্তৃত্বপূর্ণ উৎস হিসেবে বিবেচিত হওয়া উচিত। গুরুত্বপূর্ণ তথ্যের জন্য পেশাদার মানব অনুবাদ গ্রহণ করার পরামর্শ দেওয়া হয়। এই অনুবাদের ব্যবহারে সৃষ্ট কোনো ভুল বোঝাবুঝি বা ভুল ব্যাখ্যার জন্য আমরা দায়ী নই।
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**অস্বীকৃতি**:
+এই নথিটি AI অনুবাদ পরিষেবা [Co-op Translator](https://github.com/Azure/co-op-translator) ব্যবহার করে অনূদিত হয়েছে। যদিও আমরা শুদ্ধতার জন্য চেষ্টা করি, অনুগ্রহ করে মনে রাখবেন যে স্বয়ংক্রিয় অনুবাদে ত্রুটি বা অসঙ্গতি থাকতে পারে। মূল নথিটি তার স্বভাষায় কর্তৃত্বপূর্ণ উৎস হিসেবে বিবেচিত হওয়া উচিত। গুরুত্বপূর্ণ তথ্যের জন্য পেশাদার মানব অনুবাদ সুপারিশ করা হয়। এই অনুবাদের ব্যবহারে প্রয়োজনীয় ভুল বোঝাবুঝি বা ভুল ব্যাখ্যার জন্য আমরা দায়বদ্ধ নই।
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

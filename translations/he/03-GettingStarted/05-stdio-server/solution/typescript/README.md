@@ -1,124 +1,74 @@
-# MCP stdio Server - פתרון ב-TypeScript
+# שרת stdio של TypeScript
 
-> **⚠️ חשוב**: הפתרון הזה עודכן לשימוש ב-**stdio transport** כפי שמומלץ במפרט MCP 2025-06-18. התמיכה ב-SSE transport המקורי הופסקה.
+השיעור הזה מיועד ל [מפרט MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## סקירה כללית
+הפעילו שרת MCP מקומי שמתקשר באמצעות קלט ופלט סטנדרטיים.
+המארח מפעיל את השרת כתהליך משנה ומחליף בקשות ותגובות מובנות של JSON-RPC
+דרך הזרמים האלה.
 
-הפתרון הזה ב-TypeScript מדגים כיצד לבנות שרת MCP באמצעות stdio transport הנוכחי. ה-stdio transport פשוט יותר, מאובטח יותר ומספק ביצועים טובים יותר בהשוואה לגישת ה-SSE שהופסקה.
+## מה תלמדו
 
-## דרישות מקדימות
+לגלות כלים ולהפעיל אותם באמצעות תעבורת stdio.
 
-- Node.js גרסה 18 ומעלה
-- מנהל חבילות npm או yarn
+## דרישות קדם
 
-## הוראות התקנה
+השתמשו ב-Node.js 26.14.0 LTS וב-SDK המודולרי 2.4.0.
+הדוגמה הזו מלווה את [שיעור stdio](../../README.md).
 
-### שלב 1: התקנת התלויות
+## הגדרה והרצה
 
-```bash
-npm install
-```
+מהספרייה הזו:
 
-### שלב 2: בניית הפרויקט
-
-```bash
+```sh
+npm ci
 npm run build
-```
-
-## הפעלת השרת
-
-שרת ה-stdio פועל בצורה שונה משרת ה-SSE הישן. במקום להפעיל שרת אינטרנט, הוא מתקשר דרך stdin/stdout:
-
-```bash
-npm start
-```
-
-**חשוב**: השרת ייראה כאילו הוא "נתקע" - זה נורמלי! הוא ממתין להודעות JSON-RPC מ-stdin.
-
-## בדיקת השרת
-
-### שיטה 1: שימוש ב-MCP Inspector (מומלץ)
-
-```bash
 npm run inspector
 ```
 
-זה יבצע:
-1. הפעלת השרת כתהליך משנה
-2. פתיחת ממשק אינטרנטי לבדיקה
-3. אפשרות לבדוק את כל הכלים של השרת בצורה אינטראקטיבית
+בחרו ב-Inspector את עידן הפרוטוקול המודרני. לבדיקה באמצעות CLI בלבד:
 
-### שיטה 2: בדיקה ישירה משורת הפקודה
-
-ניתן גם לבדוק על ידי הפעלת ה-Inspector ישירות:
-
-```bash
-npx @modelcontextprotocol/inspector node build/index.js
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-### כלים זמינים
+רשימת הכלים כוללת `add`, `multiply`, `get_greeting`, וכן `get_server_info`.
+לדוגמה, `add` כאשר `a` מוגדר ל- `2` ו- `b` מוגדר ל- `3` מחזיר
+`2 + 3 = 5`.
 
-השרת מספק את הכלים הבאים:
+אם מאגר החבילות שלכם לא מצליח למצוא את Inspector 2.18.0, השתמשו ב-
+[ההוראות לבנייה מקוד המקור](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+כחלופה לשימוש ב-CLI בלבד.
 
-- **add(a, b)**: חיבור שני מספרים
-- **multiply(a, b)**: כפל שני מספרים  
-- **get_greeting(name)**: יצירת ברכה מותאמת אישית
-- **get_server_info()**: קבלת מידע על השרת
+הפעילו `add(a,b)`, `multiply(a,b)`, `get_greeting(name)`, וכן `get_server_info()`.
+`serveStdio(createServer)` מטפל בגילוי ובמעטפות בקשות מודרניות
+(המידע הנלווה לכל בקשה). ה-SDK מוסיף שדות wire `resultType`
+ושדות מטמון לתיאור שלמות התגובה והשימוש החוזר בה; המתקשרים אינם
+מאתחלים הפעלת MCP. אבחון בעת ההפעלה נשלח אל stderr, לעולם לא אל stdout.
 
-### בדיקה עם Claude Desktop
+`npm start` ממתין לקלט JSON-RPC ואינו פותח יציאת HTTP. מארח
+מפעיל בדרך כלל את התהליך הזה בעצמו. השתמשו במארח שתומך ב- `2026-07-28`
+גילוי והצמידו לגרסה הזו במקום להניח שזו ברירת המחדל של ה-SDK.
 
-כדי להשתמש בשרת הזה עם Claude Desktop, הוסף את ההגדרה הבאה לקובץ `claude_desktop_config.json`:
+## פתרון בעיות
 
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "node",
-      "args": ["path/to/build/index.js"]
-    }
-  }
-}
-```
+אם Inspector לא מצליח להפעיל את השרת, ודאו ש- `npm ci` ו- `npm run build`
+הושלמו בספרייה הזו לפני שתנסו שוב.
 
-## מבנה הפרויקט
+## בדקו את הבנתכם
 
-```
-typescript/
-├── src/
-│   └── index.ts          # Main server implementation
-├── build/                # Compiled JavaScript (generated)
-├── package.json          # Project configuration
-├── tsconfig.json         # TypeScript configuration
-└── README.md            # This file
-```
+האם `npm start` פותח יציאת HTTP? לא. השרת ממתין להודעות stdio.
 
-## הבדלים מרכזיים מ-SSE
+## סיכום
 
-**stdio transport (נוכחי):**
-- ✅ התקנה פשוטה - אין צורך בשרת HTTP
-- ✅ אבטחה משופרת - אין נקודות קצה HTTP
-- ✅ תקשורת מבוססת תהליכי משנה
-- ✅ JSON-RPC דרך stdin/stdout
-- ✅ ביצועים טובים יותר
+מארח MCP מפעיל את השרת כתהליך משנה ומחליף הודעות באמצעות stdio.
 
-**SSE transport (הופסק):**
-- ❌ דרש התקנת שרת Express
-- ❌ נדרש ניהול ניתוב ומושבים מורכב
-- ❌ יותר תלויות (Express, טיפול ב-HTTP)
-- ❌ שיקולי אבטחה נוספים
-- ❌ הופסק במפרט MCP 2025-06-18
+## מה הלאה
 
-## טיפים לפיתוח
-
-- השתמש ב-`console.error()` לרישום לוגים (לעולם לא ב-`console.log()` כיוון שהוא כותב ל-stdout)
-- בצע בנייה עם `npm run build` לפני בדיקות
-- בדוק עם ה-Inspector לצורך ניפוי שגיאות חזותי
-- ודא שכל הודעות ה-JSON מעוצבות כראוי
-- השרת מטפל באופן אוטומטי בכיבוי מסודר בעת SIGINT/SIGTERM
-
-הפתרון הזה עוקב אחר מפרט MCP הנוכחי ומדגים שיטות עבודה מומלצות ליישום stdio transport באמצעות TypeScript.
+המשיכו אל [Streamable HTTP](../../../06-http-streaming/README.md).
 
 ---
 
-**כתב ויתור**:  
-מסמך זה תורגם באמצעות שירות תרגום מבוסס בינה מלאכותית [Co-op Translator](https://github.com/Azure/co-op-translator). בעוד שאנו שואפים לדיוק, יש להיות מודעים לכך שתרגומים אוטומטיים עשויים להכיל שגיאות או אי דיוקים. המסמך המקורי בשפתו המקורית צריך להיחשב כמקור סמכותי. עבור מידע קריטי, מומלץ להשתמש בתרגום מקצועי על ידי אדם. איננו נושאים באחריות לאי הבנות או לפרשנויות שגויות הנובעות משימוש בתרגום זה.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**כתב ויתור**:
+מסמך זה תורגם באמצעות שירות תרגום אוטומטי [Co-op Translator](https://github.com/Azure/co-op-translator). למרות שאנו שואפים לדיוק, יש לקחת בחשבון שתרגומים אוטומטיים עלולים להכיל שגיאות או אי-דיוקים. יש להחשיב את המסמך המקורי בשפתו הטבעית כמקור הסמכות. למידע קריטי מומלץ להשתמש בתרגום מקצועי על ידי מתרגם אדם. אנו לא אחראים לכל אי-הבנה או פירוש שגוי הנובע מהשימוש בתרגום זה.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

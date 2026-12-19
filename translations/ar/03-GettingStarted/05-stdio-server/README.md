@@ -1,109 +1,66 @@
 # خادم MCP مع نقل stdio
 
-> **⚠️ تحديث مهم**: اعتبارًا من مواصفة MCP بتاريخ 2025-06-18، تم **إيقاف** النقل المستقل SSE (Server-Sent Events) وتم استبداله بنقل "HTTP القابل للبث". تحدد مواصفة MCP الحالية آليتين رئيسيتين للنقل:
-> 1. **stdio** - الدخل/الإخراج القياسي (موصى به للخوادم المحلية)
-> 2. **HTTP القابل للبث** - للخوادم البعيدة التي قد تستخدم SSE داخليًا
->
-> تم تحديث هذا الدرس للتركيز على **نقل stdio**، وهو النهج الموصى به لمعظم تطبيقات خوادم MCP.
+يستهدف هذا الدرس [مواصفة MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-يسمح نقل stdio لخوادم MCP بالتواصل مع العملاء من خلال تدفقات الدخل والإخراج القياسية. هذا هو آلية النقل الأكثر استخدامًا وتوصية في مواصفة MCP الحالية، حيث يوفر طريقة بسيطة وفعالة لبناء خوادم MCP يمكن دمجها بسهولة مع تطبيقات العملاء المختلفة.
+**المستوى:** مبتدئ. **الوقت التقديري:** 45–90 دقيقة، باستثناء وقت الإعداد.
+**المتطلب السابق:** [خادمك الأول](../01-first-server/README.md).
+
+**المسار:** [السابق: VS Code](../04-vscode/README.md) |
+[التالي: Streamable HTTP](../06-http-streaming/README.md).
+
+استخدم **stdio** عندما يشغّل العميل عملية خادم محلية. استخدم
+**Streamable HTTP** لخادم مستضاف بشكل منفصل، مع المصادقة
+وضوابط أمان HTTP. لا يُعد أي من وسيلتي النقل أكثر أمانًا
+أو أسرع بشكل مطلق؛ اختر ما يناسب حدود النشر لديك.
+
+ينقل نقل stdio رسائل MCP عبر الإدخال والإخراج القياسيين للعملية الفرعية.
+نقل HTTP+SSE القديم مهمل؛ لكن ذلك لا يعني إهمال استجابات SSE
+ضمن Streamable HTTP الحالي.
 
 ## نظرة عامة
 
-يغطي هذا الدرس كيفية بناء واستهلاك خوادم MCP باستخدام نقل stdio.
+يتناول هذا الدرس كيفية إنشاء خوادم MCP واستخدامها عبر نقل stdio.
 
-## الأهداف التعليمية
+## أهداف التعلم
 
-بنهاية هذا الدرس، ستكون قادرًا على:
+بنهاية هذا الدرس، ستتمكن من:
 
-- بناء خادم MCP باستخدام نقل stdio.
+- إنشاء خادم MCP باستخدام نقل stdio.
 - تصحيح أخطاء خادم MCP باستخدام Inspector.
-- استهلاك خادم MCP باستخدام Visual Studio Code.
-- فهم آليات النقل الحالية في MCP ولماذا يُوصى باستخدام stdio.
+- استخدام خادم MCP عبر Visual Studio Code.
+- اختيار stdio لعملية محلية يديرها العميل، وHTTP لخادم مستضاف.
 
 
-## نقل stdio - كيف يعمل
+## نقل stdio - آلية العمل
 
-نقل stdio هو واحد من آليتين قياسيتين في مواصفة MCP
-`2026-07-28`. هكذا يعمل:
+نقل stdio هو أحد وسيلتي النقل القياسيتين في مواصفة MCP
+`2026-07-28`. إليك آلية عمله:
 
-- **اتصال بسيط**: يقرأ الخادم رسائل JSON-RPC من الدخل القياسي (`stdin`) ويرسل الرسائل إلى الإخراج القياسي (`stdout`).
-- **معتمد على العمليات**: يطلق العميل خادم MCP كعملية فرعية.
-- **صيغة الرسائل**: الرسائل تكون طلبات، إشعارات، أو ردود JSON-RPC منفصلة عن بعضها بخطوط جديدة.
-- **التسجيل**: يمكن للخادم كتابة سلاسل UTF-8 إلى الخطأ القياسي (`stderr`) لأغراض التسجيل.
+- **اتصال بسيط**: يقرأ الخادم رسائل JSON-RPC من الإدخال القياسي (`stdin`) ويرسل الرسائل إلى الإخراج القياسي (`stdout`).
+- **قائم على العمليات**: يشغّل العميل خادم MCP كعملية فرعية.
+- **تنسيق الرسائل**: الرسائل هي طلبات أو إشعارات أو استجابات JSON-RPC منفردة، تفصل بينها أسطر جديدة.
+- **التسجيل**: يجوز للخادم كتابة سلاسل UTF-8 إلى الخطأ القياسي (`stderr`) لأغراض التسجيل.
 
 ### المتطلبات الأساسية:
-- يجب أن تكون الرسائل مفصولة بخطوط جديدة ويجب ألا تحتوي على خطوط جديدة داخلية
-- يجب ألا يكتب الخادم أي شيء في `stdout` غير رسالة MCP صالحة
-- يجب ألا يكتب العميل أي شيء إلى `stdin` الخاص بالخادم غير رسالة MCP صالحة
+- يجب فصل الرسائل بأسطر جديدة، ويجب ألا تحتوي على أسطر جديدة مضمّنة
+- يجب ألا يكتب الخادم إلى `stdout` أي شيء ليس رسالة MCP صالحة
+- يجب ألا يكتب العميل إلى `stdin` الخادم أي شيء ليس رسالة MCP صالحة
 
 ### TypeScript
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-
-const server = new Server(
-  {
-    name: "example-server",
-    version: "1.0.0",
-  },
-  {
-    capabilities: {
-      tools: {},
-    },
-  }
-);
-
-async function runServer() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-}
-
-runServer().catch(console.error);
-```
-
-في الكود السابق:
-
-- نستورد فئة `Server` و `StdioServerTransport` من حزمة MCP SDK
-- ننشئ مثالًا لخادم مع تكوين وقدرات أساسية
-- ننشئ مثيلًا لـ `StdioServerTransport` ونربط الخادم به، مما يتيح التواصل عبر stdin/stdout
+إنّ [مثال TypeScript](#typescript-stdio-server-example) يستخدم مدخل الخدمة الحديث بدلًا من اتصال المصافحة القديم.
+مدخل الخدمة
 
 ### Python
 
-```python
-import asyncio
-import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
-
-# إنشاء مثيل الخادم
-server = Server("example-server")
-
-@server.tool()
-def add(a: int, b: int) -> int:
-    """Add two numbers"""
-    return a + b
-
-async def main():
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-في الكود السابق:
-
-- ننشئ مثال خادم باستخدام MCP SDK
-- نُعرّف الأدوات باستخدام الزخارف
-- نستخدم مدير السياق stdio_server لمعالجة النقل
+إنّ [مختبر Python](#step-1-create-a-basic-stdio-server) ينشئ كائنًا `MCPServer`
+(يُسمى `FastMCP` في SDK 1.x)، ويسجّل الأدوات باستخدام الدوال المزخرفة ويبدأ نقل
+stdio باستخدام `server.run(transport="stdio")`.
 
 ### .NET
+
+يهيئ هذا المقتطف وسيلة النقل؛ كما يعرّف المثال الكامل أدناه
+الفئة `Tools` .
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -118,133 +75,99 @@ builder.Services
     .WithStdioServerTransport()
     .WithTools<Tools>();
 
-builder.Services.AddLogging(logging => logging.AddConsole());
+// The console logger writes to stdout by default; stdout carries the JSON-RPC
+// messages, so send all log output to stderr instead
+builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 
 var app = builder.Build();
 await app.RunAsync();
 ```
 
-الفرق الرئيسي عن SSE هو أن خوادم stdio:
+على خلاف الخوادم التي تستخدم نقل HTTP+SSE القديم، فإن خوادم stdio:
 
 - لا تتطلب إعداد خادم ويب أو نقاط نهاية HTTP
-- يتم إطلاقها كعمليات فرعية بواسطة العميل
-- تتواصل عبر تدفقات stdin/stdout
-- أبسط في التنفيذ والتصحيح
+- يشغّلها العميل كعمليات فرعية
+- تتواصل عبر تدفقي stdin/وstdout
+- أسهل في التنفيذ وتصحيح الأخطاء
 
 ## تمرين: إنشاء خادم stdio
 
-لإنشاء خادمنا، نحتاج إلى تذكر أمرين:
+لإنشاء خادمنا، علينا مراعاة أمرين:
 
-- نحتاج إلى استخدام خادم ويب لعرض نقاط نهاية للاتصال والرسائل.
+- يشغّل العميل الخادم كعملية فرعية ويتواصل معه عبر stdin/وstdout، لذا لا حاجة إلى خادم ويب أو نقاط نهاية HTTP.
+- يُخصّص stdout لرسائل JSON-RPC، لذا يجب إرسال جميع السجلات إلى stderr.
+
 ## مختبر: إنشاء خادم MCP بسيط باستخدام stdio
 
-في هذا المختبر، سننشئ خادم MCP بسيط باستخدام نقل stdio الموصى به. سيعرض هذا الخادم أدوات يمكن للعملاء استدعاؤها باستخدام بروتوكول نموذج السياق القياسي.
+في هذا المختبر، أنشئ خادم stdio محليًا بأدوات يمكن لعميل MCP استدعاؤها.
 
 ### المتطلبات الأساسية
 
-- Python 3.8 أو أحدث
-- حزمة MCP Python SDK: `pip install mcp`
+- Python 3.10 أو أحدث
+- حزمة MCP لـ Python SDK: `pip install "mcp[cli]>=2.3.0,<3"`
 - فهم أساسي للبرمجة غير المتزامنة
 
-لنبدأ بإنشاء أول خادم stdio MCP لدينا:
+## الفروق الأساسية عن نهج SSE المهمل
 
-```python
-import asyncio
-import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
-from mcp import types
-
-# تكوين تسجيل الدخول
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
-
-# إنشاء الخادم
-server = Server("example-stdio-server")
-
-@server.tool()
-def calculate_sum(a: int, b: int) -> int:
-    """Calculate the sum of two numbers"""
-    return a + b
-
-@server.tool() 
-def get_greeting(name: str) -> str:
-    """Generate a personalized greeting"""
-    return f"Hello, {name}! Welcome to MCP stdio server."
-
-async def main():
-    # استخدام نقل stdio
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-## الاختلافات الرئيسية عن النهج القديم SSE
+المقصود بالنهج المهمل هنا هو نقل HTTP+SSE القديم، وليس تنسيق
+استجابة SSE الذي يستخدمه Streamable HTTP.
 
 **نقل stdio (المعيار الحالي):**
-- نموذج بسيط للعملية الفرعية - العميل يشغل الخادم كعملية طفل
-- التواصل عبر stdin/stdout باستخدام رسائل JSON-RPC
-- لا حاجة لإعداد خادم HTTP
-- أداء وأمان أفضل
-- تصحيح وتطوير أسهل
 
-**نقل SSE (تم إيقافه اعتبارًا من MCP 2025-06-18):**
+- نموذج بسيط للعمليات الفرعية - يشغّل العميل الخادم كعملية فرعية
+- التواصل عبر stdin/وstdout باستخدام رسائل JSON-RPC
+- لا يتطلب إعداد خادم HTTP
+- لا يوجد مستمع شبكة لعملية الخادم المحلية
+- أسهل في تصحيح الأخطاء والتطوير
+
+**نقل HTTP+SSE** (مهمل منذ
+[MCP 2025-03-26](https://modelcontextprotocol.io/specification/2025-03-26/basic/transports#backwards-compatibility)):
+
 - يتطلب خادم HTTP مع نقاط نهاية SSE
-- إعداد أكثر تعقيدًا مع بنية خادم الويب
+- إعداد أكثر تعقيدًا ببنية تحتية لخادم ويب
 - اعتبارات أمان إضافية لنقاط نهاية HTTP
-- تم استبداله الآن بـ HTTP القابل للبث للسيناريوهات القائمة على الويب
+- استُبدل الآن بـ Streamable HTTP للسيناريوهات القائمة على الويب
 
 ### إنشاء خادم باستخدام نقل stdio
 
-لإنشاء خادم stdio الخاص بنا، نحتاج إلى:
+لإنشاء خادم stdio، علينا:
 
-1. **استيراد المكتبات المطلوبة** - نحتاج مكونات خادم MCP ونقل stdio
-2. **إنشاء نسخة من الخادم** - تعيين الخادم مع قدراته
-3. **تعريف الأدوات** - إضافة الوظائف التي نريد عرضها
-4. **إعداد النقل** - تهيئة اتصال stdio
-5. **تشغيل الخادم** - بدء الخادم ومعالجة الرسائل
+1. **استيراد المكتبات المطلوبة** - نحتاج إلى مكونات خادم MCP ونقل stdio
+2. **إنشاء مثيل للخادم** - تعريف الخادم وقدراته
+3. **تعريف الأدوات** - إضافة الوظائف التي نريد إتاحتها
+4. **إعداد وسيلة النقل** - تهيئة الاتصال عبر stdio
+5. **تشغيل الخادم** - بدء تشغيل الخادم ومعالجة الرسائل
 
-لنبني هذا خطوة بخطوة:
+لنبنِ ذلك خطوة بخطوة:
 
 ### الخطوة 1: إنشاء خادم stdio أساسي
 
 ```python
-import asyncio
 import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
 
-# تكوين التسجيل
+from mcp.server import MCPServer
+
+# Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# إنشاء الخادم
-server = Server("example-stdio-server")
+# Create the server
+server = MCPServer("example-stdio-server")
 
 @server.tool()
 def get_greeting(name: str) -> str:
     """Generate a personalized greeting"""
     return f"Hello, {name}! Welcome to MCP stdio server."
 
-async def main():
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
 if __name__ == "__main__":
-    asyncio.run(main())
+    # Run the server over the stdio transport
+    server.run(transport="stdio")
 ```
 
 ### الخطوة 2: إضافة المزيد من الأدوات
+
+أضف هذه الدوال إلى `server.py` قبل الكتلة `if __name__ == "__main__"`
+. وإلا فسيبدأ الخادم قبل تسجيلها.
 
 ```python
 @server.tool()
@@ -270,88 +193,72 @@ def get_server_info() -> dict:
 
 ### الخطوة 3: تشغيل الخادم
 
-احفظ الكود باسم `server.py` وشغله من سطر الأوامر:
+احفظ التعليمات البرمجية باسم `server.py` وشغّله من سطر الأوامر:
 
 ```bash
 python server.py
 ```
 
-سيبدأ الخادم وينتظر الإدخال من stdin. يتواصل باستخدام رسائل JSON-RPC عبر نقل stdio.
+سيبدأ الخادم وينتظر الإدخال من stdin. ويتواصل باستخدام رسائل JSON-RPC عبر نقل stdio.
 
 ### الخطوة 4: الاختبار باستخدام Inspector
 
 يمكنك اختبار خادمك باستخدام MCP Inspector:
 
-1. قم بتنصيب Inspector: `npx @modelcontextprotocol/inspector`
-2. شغّل Inspector ووجهه إلى خادمك
+1. شغّل Inspector: `npx @modelcontextprotocol/inspector@2.18.0 python server.py`
+2. اختر **حقبة البروتوكول الحديثة** واتصل بخادمك
 3. اختبر الأدوات التي أنشأتها
 
-### .NET
-
-```csharp
-var builder = WebApplication.CreateBuilder(args);
-builder.Services
-    .AddMcpServer();
- ```
-## تصحيح خادم stdio الخاص بك
+## تصحيح أخطاء خادم stdio
 
 ### استخدام MCP Inspector
 
-MCP Inspector هو أداة قيمة لتصحيح واختبار خوادم MCP. هكذا تستخدمه مع خادم stdio الخاص بك:
+يُعد MCP Inspector أداة مفيدة لتصحيح أخطاء خوادم MCP واختبارها. إليك كيفية استخدامه مع خادم stdio:
 
-1. **تنصيب Inspector**:
+1. **شغّل Inspector**:
    ```bash
-   npx @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0 python server.py
    ```
 
-2. **تشغيل Inspector**:
-   ```bash
-   npx @modelcontextprotocol/inspector python server.py
-   ```
+2. **اختر وضع البروتوكول الحديث واتصل**, ثم اختبر خادمك:
+   - اعرض قدرات الخادم
+   - اختبر الأدوات باستخدام معلمات مختلفة
+   - راقب رسائل JSON-RPC
+   - صحّح مشكلات الاتصال
 
-3. **اختبار الخادم**: يوفر Inspector واجهة ويب حيث يمكنك:
-   - عرض قدرات الخادم
-   - اختبار الأدوات مع معلمات مختلفة
-   - مراقبة رسائل JSON-RPC
-   - تصحيح مشاكل الاتصال
+إذا لم يوفر سجل npm لديك Inspector 2.18.0، فراجع
+[البديل: بناء CLI من المصدر](../13-mcp-inspector/README.md#installation).
 
 ### استخدام VS Code
 
-يمكنك أيضًا تصحيح خادم MCP الخاص بك مباشرةً في VS Code:
+يشغّل Inspector عملية خادم خاصة به. ويبدأ تشغيل تصحيح أخطاء منفصل في VS Code
+عملية مختلفة، لذا لن تراقب نقاط التوقف فيه خادم Inspector.
+استخدم سجلات stderr أو أرفق مصحح أخطاء بالعملية التي يشغّلها
+العميل.
 
-1. أنشئ تكوين تشغيل في `.vscode/launch.json`:
-   ```json
-   {
-     "version": "0.2.0",
-     "configurations": [
-       {
-         "name": "Debug MCP Server",
-         "type": "python",
-         "request": "launch",
-         "program": "server.py",
-         "console": "integratedTerminal"
-       }
-     ]
-   }
-   ```
+### نصائح شائعة لتصحيح الأخطاء
 
-2. حدد نقاط توقف في كود الخادم
-3. شغّل المصحح واختبر باستخدام Inspector
+- استخدم `stderr` للتسجيل - ولا تكتب مطلقًا إلى `stdout` لأنه مخصص لرسائل MCP
+- تأكد من أن جميع رسائل JSON-RPC مفصولة بأسطر جديدة
+- ابدأ الاختبار بأدوات بسيطة قبل إضافة وظائف معقدة
+- استخدم Inspector للتحقق من تنسيقات الرسائل
 
-### نصائح شائعة للتصحيح
+<!-- markdownlint-disable-next-line MD033 -->
+<a id="consuming-your-stdio-server-in-vs-code"></a>
 
-- استخدم `stderr` للتسجيل - لا تكتب أبدًا في `stdout` لأنه مخصص لرسائل MCP
-- تأكد من أن جميع رسائل JSON-RPC مفصولة بخطوط جديدة
-- ابدأ بالاختبار بأدوات بسيطة قبل إضافة وظائف معقدة
-- استخدم Inspector للتحقق من صيغ الرسائل
+## وصّل خادم stdio بـ Claude Desktop
 
-## استهلاك خادم stdio في VS Code
+بعد إنشاء خادم MCP باستخدام stdio، يمكنك وصله بـ Claude Desktop
+كمضيف منفصل، إذا كان عميل MCP لديه يدعم إصدار البروتوكول الخاص بالخادم.
+بالنسبة إلى VS Code مع Copilot، اتبع
+[درس VS Code](../04-vscode/README.md) بدلًا من ذلك.
 
-بمجرد أن تبني خادم MCP stdio الخاص بك، يمكنك دمجه مع VS Code لاستخدامه مع Claude أو عملاء MCP متوافقين آخرين.
+### الإعداد
 
-### التهيئة
-
-1. **انشئ ملف تكوين MCP** في `%APPDATA%\Claude\claude_desktop_config.json` (ويندوز) أو في `~/Library/Application Support/Claude/claude_desktop_config.json` (ماك):
+1. **أضف إدخال خادم MCP** إلى `%APPDATA%\Claude\claude_desktop_config.json`
+   (Windows) أو `~/Library/Application Support/Claude/claude_desktop_config.json`
+   (Mac). أنشئ الملف إذا لم يكن موجودًا، واحتفظ بالإدخالات الحالية.
+   استبدل المسار النموذجي بالمسار المطلق لخادمك:
 
    ```json
    {
@@ -364,81 +271,59 @@ MCP Inspector هو أداة قيمة لتصحيح واختبار خوادم MCP.
    }
    ```
 
-2. **أعد تشغيل Claude**: أغلق وأعد فتح Claude لتحميل تكوين الخادم الجديد.
+   عيّن `command` إلى ملف Python التنفيذي في البيئة التي
+   ثبّت فيها تبعيات الخادم. استخدم محارف الهروب للشرطات العكسية في مسارات Windows
+   على شكل `\\` في JSON.
 
-3. **اختبر الاتصال**: ابدأ محادثة مع Claude وجرب استخدام أدوات خادمك:
-   - "هل يمكنك تحيتي باستخدام أداة التحية؟"
-   - "احسب مجموع 15 و27"
-   - "ما هي معلومات الخادم؟"
+2. **أعد تشغيل Claude**: أغلق Claude وأعد فتحه لتحميل إعدادات الخادم الجديدة.
 
-### مثال خادم stdio بلغة TypeScript
+3. **اختبر الاتصال**: ابدأ محادثة مع Claude وجرّب استخدام أدوات خادمك:
+   - «هل يمكنك تحيتي باستخدام أداة التحية؟»
+   - «احسب مجموع 15 و27»
+   - «ما معلومات الخادم؟»
 
-إليك مثالًا كاملًا بلغة TypeScript للرجوع إليه:
+### مثال لخادم stdio باستخدام TypeScript
+
+يطبّق [حل TypeScript](solution/typescript/README.md) المتحقق منه هذه الأدوات الأربع. وهذه نقطة الدخول الكاملة:
 
 ```typescript
 #!/usr/bin/env node
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { z } from "zod";
 
-const server = new Server(
-  {
-    name: "example-stdio-server",
-    version: "1.0.0",
-  },
-  {
-    capabilities: {
-      tools: {},
-    },
-  }
-);
-
-// أضف أدوات
-server.setRequestHandler(ListToolsRequestSchema, async () => {
-  return {
-    tools: [
-      {
-        name: "get_greeting",
-        description: "Get a personalized greeting",
-        inputSchema: {
-          type: "object",
-          properties: {
-            name: {
-              type: "string",
-              description: "Name of the person to greet",
-            },
-          },
-          required: ["name"],
-        },
-      },
-    ],
-  };
-});
-
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-  if (request.params.name === "get_greeting") {
-    return {
-      content: [
-        {
-          type: "text",
-          text: `Hello, ${request.params.arguments?.name}! Welcome to MCP stdio server.`,
-        },
-      ],
-    };
-  } else {
-    throw new Error(`Unknown tool: ${request.params.name}`);
-  }
-});
-
-async function runServer() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "example-stdio-server", version: "1.0.0" });
+  const numbers = z.object({
+    a: z.number().describe("First number"),
+    b: z.number().describe("Second number"),
+  });
+  server.registerTool("add", { description: "Add two numbers", inputSchema: numbers },
+    async ({ a, b }) => ({ content: [{ type: "text", text: `${a} + ${b} = ${a + b}` }] }));
+  server.registerTool("multiply", { description: "Multiply two numbers", inputSchema: numbers },
+    async ({ a, b }) => ({ content: [{ type: "text", text: `${a} * ${b} = ${a * b}` }] }));
+  server.registerTool("get_greeting", {
+    description: "Generate a personalized greeting",
+    inputSchema: z.object({ name: z.string() }),
+  }, async ({ name }) => ({
+    content: [{ type: "text", text: `Hello, ${name}! Welcome to the MCP stdio server.` }],
+  }));
+  server.registerTool("get_server_info", { description: "Get information about this server" }, async () => ({
+    content: [{ type: "text", text: JSON.stringify({
+      server_name: "example-stdio-server",
+      version: "1.0.0",
+      transport: "stdio",
+      protocol: "2026-07-28",
+    }) }],
+  }));
+  return server;
 }
 
-runServer().catch(console.error);
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
+console.error("MCP server serving modern stdio (2026-07-28)");
 ```
 
-### مثال خادم stdio بلغة .NET
+### مثال لخادم stdio باستخدام .NET
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -448,6 +333,8 @@ using ModelContextProtocol.Server;
 using System.ComponentModel;
 
 var builder = Host.CreateApplicationBuilder(args);
+
+builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 
 builder.Services
     .AddMcpServer()
@@ -474,125 +361,115 @@ public class Tools
 }
 ```
 
-## الخلاصة
+## الملخص
 
-في هذا الدرس المحدث، تعلمت كيف:
+في هذا الدرس المحدّث، تعلمت كيفية:
 
-- تبني خوادم MCP باستخدام **نقل stdio** الحالي (النهج الموصى به)
-- تفهم سبب إيقاف نقل SSE لصالح stdio وHTTP القابل للبث
-- تنشئ أدوات يمكن للعملاء MCP استدعاؤها
-- تصحح خادمك باستخدام MCP Inspector
-- تدمج خادم stdio الخاص بك مع VS Code وClaude
+- إنشاء خوادم MCP محلية باستخدام نقل **stdio الحالي**
+- التمييز بين نقل HTTP+SSE المهمل ونقلي stdio وStreamable HTTP
+- إنشاء أدوات يمكن لعملاء MCP استدعاؤها
+- تصحيح أخطاء خادمك باستخدام MCP Inspector
+- دمج خادم stdio مع VS Code وClaude
 
-يوفر نقل stdio طريقة أبسط، وأكثر أمانًا، وأكثر أداءً لبناء خوادم MCP مقارنة بالنهج القديم SSE. إنه النقل الموصى به لمعظم تطبيقات خوادم MCP حسب مواصفة 2025-06-18.
+يتجنب stdio فتح مستمع HTTP لعملية فرعية محلية. لكنه لا
+يستبدل التفويض أو التصميم الآمن للأدوات أو نقل HTTP الحديث
+لعمليات النشر عن بُعد.
 
 
-### .NET
+## تمرين: اختبار خادم stdio
 
-1. لننشئ أولًا بعض الأدوات، لهذا سننشئ ملف *Tools.cs* بالمحتوى التالي:
-
-  ```csharp
-  using System.ComponentModel;
-  using System.Text.Json;
-  using ModelContextProtocol.Server;
-  ```
-
-## تمرين: اختبار خادم stdio الخاص بك
-
-الآن بعد أن أنشأت خادم stdio الخاص بك، دعنا نختبره لنتأكد من أنه يعمل بشكل صحيح.
+بعد أن أنشأت خادم stdio، لنختبره للتأكد من أنه يعمل على نحو صحيح.
 
 ### المتطلبات الأساسية
 
-1. تأكد من تثبيت MCP Inspector:
-   ```bash
-   npm install -g @modelcontextprotocol/inspector
-   ```
-
-2. يجب حفظ كود الخادم (مثلاً كـ `server.py`)
+1. تأكد من توفر Node.js وnpm لاستخدام Inspector 2.18.0.
+2. احفظ رمز الخادم باسم `server.py`.
 
 ### الاختبار باستخدام Inspector
 
-1. **ابدأ Inspector مع خادمك**:
+1. **شغّل Inspector مع خادمك**:
    ```bash
-   npx @modelcontextprotocol/inspector python server.py
+   npx @modelcontextprotocol/inspector@2.18.0 python server.py
    ```
 
-2. **افتح واجهة الويب**: سيفتح Inspector نافذة متصفح تعرض قدرات خادمك.
+2. **افتح واجهة الويب**, واختر وضع البروتوكول الحديث واتصل.
 
 3. **اختبر الأدوات**: 
-   - جرب أداة `get_greeting` بأسماء مختلفة
-   - اختبر أداة `calculate_sum` بأرقام متنوعة
-   - استدعِ أداة `get_server_info` لعرض بيانات الخادم
+   - جرّب أداة `get_greeting` باستخدام أسماء مختلفة
+   - اختبر أداة `calculate_sum` باستخدام أرقام متنوعة
+   - استدعِ أداة `get_server_info` لعرض بيانات الخادم الوصفية
 
-4. **راقب التواصل**: يعرض Inspector رسائل JSON-RPC المتبادلة بين العميل والخادم.
+4. **راقب الاتصال**: يعرض Inspector رسائل JSON-RPC المتبادلة بين العميل والخادم.
 
-### ما يجب أن تراه
+### ما ينبغي أن تراه
 
-عند تشغيل خادمك بشكل صحيح، يجب أن ترى:
+عند بدء تشغيل خادمك على نحو صحيح، ينبغي أن ترى:
 - قدرات الخادم مدرجة في Inspector
-- الأدوات المتاحة للاختبار
-- تبادل ناجح لرسائل JSON-RPC
+- أدوات متاحة للاختبار
+- تبادلات ناجحة لرسائل JSON-RPC
 - استجابات الأدوات معروضة في الواجهة
 
-### مشاكل شائعة وحلولها
+### مشكلات شائعة وحلولها
 
-**الخادم لا يبدأ:**
-- تحقق من تثبيت كل المكتبات المطلوبة: `pip install mcp`
-- تحقق من صحة بناء الجملة والمسافات في بايثون
-- ابحث عن رسائل الخطأ في الكونسول
+**لا يبدأ الخادم:**
+- تحقق من تثبيت جميع التبعيات: `pip install "mcp[cli]>=2.3.0,<3"`
+- تحقق من صياغة Python والمسافات البادئة
+- ابحث عن رسائل الخطأ في وحدة التحكم
 
-**الأدوات لا تظهر:**
-- تأكد من وجود زخارف `@server.tool()`
-- تحقق من تعريف دوال الأدوات قبل الدالة `main()`
-- تأكد من تكوين الخادم بشكل صحيح
+**الأدوات غير ظاهرة:**
+- تأكد من وجود `@server.tool()` المزخرفات
+- تحقق من تعريف دوال الأدوات قبل `main()`
+- تحقق من إعداد الخادم على نحو صحيح
 
-**مشاكل الاتصال:**
-- تأكد من أن الخادم يستخدم نقل stdio بشكل صحيح
-- تحقق من عدم تعارض عمليات أخرى
-- تحقق من صيغة أمر Inspector
+**مشكلات الاتصال:**
+- تأكد من استخدام الخادم نقل stdio على نحو صحيح
+- تحقق من عدم وجود عمليات أخرى تتداخل معه
+- تحقق من صياغة أمر Inspector
 
 ## الواجب
 
-حاول تطوير خادمك مع قدرات أكثر. اطلع على [هذه الصفحة](https://api.chucknorris.io/) لإضافة أداة تستدعي API مثلاً. القرار لك في شكل الخادم. بالتوفيق :)
+أضف أداة محلية إلى خادمك واختبرها بمدخلات متعددة. إذا
+اخترت استدعاء واجهة API خارجية، فتجنب إرسال بيانات حساسة وتعامل مع
+استجابتها على أنها غير موثوقة.
 ## الحل
 
-[الحل](./solution/README.md) إليك حل ممكن مع كود يعمل.
+[الحل](./solution/README.md) إليك حلًا ممكنًا يتضمن تعليمات برمجية عاملة.
 
-## النقاط الرئيسية المستفادة
+## أهم النقاط
 
-النقاط الأساسية في هذا الفصل هي:
+أهم النقاط المستفادة من هذا الفصل هي:
 
 - نقل stdio هو الآلية الموصى بها لخوادم MCP المحلية.
-- يسمح نقل stdio بتواصل سلس بين خوادم MCP والعملاء باستخدام تدفقات الدخل والإخراج القياسية.
-- يمكنك استخدام كل من Inspector و Visual Studio Code لاستهلاك خوادم stdio مباشرة، مما يجعل التصحيح والتكامل بسيطًا.
+- يتيح نقل stdio اتصالًا سلسًا بين خوادم MCP وعملائها باستخدام تدفقات الإدخال والإخراج القياسية.
+- يمكنك استخدام كل من Inspector وVisual Studio Code للتعامل مباشرةً مع خوادم stdio، مما يجعل تصحيح الأخطاء والدمج أمرًا مباشرًا.
+
+## تحقق من فهمك
+
+أين ينبغي لخادم stdio كتابة سجلات التشخيص؟ استخدم stderr؛ إذ ينقل stdout
+رسائل MCP إلى العميل.
 
 ## أمثلة 
 
-- [حاسبة جافا](../samples/java/calculator/README.md)
-- [حاسبة .Net](../../../../03-GettingStarted/samples/csharp)
-- [حاسبة جافا سكريبت](../samples/javascript/README.md)
-- [حاسبة TypeScript](../samples/typescript/README.md)
-- [حاسبة بايثون](../../../../03-GettingStarted/samples/python) 
+- [آلة حاسبة Java](../samples/java/calculator/README.md)
+- [آلة حاسبة .NET](../../../../03-GettingStarted/samples/csharp)
+- [آلة حاسبة JavaScript](../samples/javascript/README.md)
+- [آلة حاسبة TypeScript](../samples/typescript/README.md)
+- [آلة حاسبة Python](../../../../03-GettingStarted/samples/python) 
+
+## ما الخطوة التالية
+
+بعد أن تعلمت كيفية إنشاء خوادم MCP باستخدام نقل stdio، يمكنك استكشاف موضوعات أكثر تقدمًا:
+
+- **التالي**: [البث عبر HTTP باستخدام MCP (Streamable HTTP)](../06-http-streaming/README.md) - تعرّف على آلية النقل الأخرى المدعومة للخوادم البعيدة
+- **متقدم**: [أفضل ممارسات أمان MCP](../../02-Security/README.md) - طبّق الأمان في خوادم MCP
+- **الإنتاج**: [استراتيجيات النشر](../09-deployment/README.md) - انشر خوادمك للاستخدام في بيئة الإنتاج
 
 ## موارد إضافية
 
 - [SSE](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events)
-
-## التالي
-
-## الخطوات التالية
-
-الآن بعد أن تعلمت كيفية بناء خوادم MCP باستخدام نقل stdio، يمكنك استكشاف مواضيع أكثر تقدمًا:
-
-- **التالي**: [البث عبر HTTP مع MCP (HTTP القابل للبث)](../06-http-streaming/README.md) - تعلم عن آلية النقل الأخرى المدعومة للخوادم البعيدة
-- **متقدم**: [أفضل ممارسات أمان MCP](../../02-Security/README.md) - تطبيق الأمان في خوادم MCP الخاصة بك
-- **الإنتاج**: [استراتيجيات النشر](../09-deployment/README.md) - نشر خوادمك للاستخدام الإنتاجي
-
-## موارد إضافية
-
 - [مواصفة MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) - المواصفة الحالية
-- [توثيق MCP SDK](https://github.com/modelcontextprotocol/sdk) - مراجع SDK لجميع اللغات
-- [أمثلة المجتمع](../../06-CommunityContributions/README.md) - المزيد من أمثلة الخوادم من المجتمع
+- [وثائق MCP SDK](https://github.com/modelcontextprotocol) - مراجع SDK لجميع اللغات
+- [أمثلة المجتمع](../../06-CommunityContributions/README.md) - مزيد من أمثلة الخوادم من المجتمع
 
 ---
 

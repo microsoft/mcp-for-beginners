@@ -1,192 +1,246 @@
-# Een server gebruiken vanuit de AI Toolkit-extensie voor Visual Studio Code
+# Een server gebruiken met Microsoft Foundry Toolkit voor Visual Studio Code
 
-Wanneer je een AI-agent bouwt, gaat het niet alleen om het genereren van slimme antwoorden; het gaat er ook om dat je agent in staat is acties uit te voeren. Dat is waar het Model Context Protocol (MCP) om de hoek komt kijken. MCP maakt het agents gemakkelijk om op een consistente manier toegang te krijgen tot externe tools en diensten. Zie het als het aansluiten van je agent op een gereedschapskist die hij *echt* kan gebruiken.
+Deze les is gebaseerd op [MCP-specificatie 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Stel dat je een agent verbindt met je rekenmachine MCP-server. Plotseling kan je agent wiskundige bewerkingen uitvoeren door simpelweg een prompt te krijgen zoals “Wat is 47 keer 89?”—er is geen noodzaak meer om logica hard te coderen of aangepaste API’s te bouwen.
+**Niveau:** Beginner; optioneel. **Geschatte duur:** 45–90 minuten, exclusief
+de installatie. **Vereiste voorkennis:** [Je eerste server](../01-first-server/README.md).
+
+**Optioneel leerpad:** Ga vanaf [je eerste server](../01-first-server/README.md);
+en keer daarna terug naar [het leerpad](../README.md#your-learning-path).
+
+Wanneer je een AI-agent bouwt, gaat het niet alleen om het genereren van slimme antwoorden; je wilt je agent ook acties laten uitvoeren. Daar komt het Model Context Protocol (MCP) van pas. Met MCP kunnen agents op een consistente manier externe tools en services gebruiken. Je kunt het zien als het aansluiten van je agent op een gereedschapskist die hij *daadwerkelijk* kan gebruiken.
+Dit is alleen een vergelijking, geen verwijzing naar het Microsoft Foundry Toolbox-product; zie
+[Toolkit versus Toolbox versus bridge](#toolkit-vs-toolbox-vs-bridge).
+
+Stel dat je een agent verbindt met je calculator-MCP-server. Plotseling kan je agent berekeningen uitvoeren door simpelweg een prompt te ontvangen, zoals ‘Wat is 47 keer 89?’ — zonder logica hard te coderen of aangepaste API's te bouwen.
 
 ## Overzicht
 
-Deze les behandelt hoe je een rekenmachine MCP-server verbindt met een agent via de [AI Toolkit](https://aka.ms/AIToolkit) extensie in Visual Studio Code, waarmee je agent wiskundige bewerkingen kan uitvoeren zoals optellen, aftrekken, vermenigvuldigen en delen via natuurlijke taal.
+In deze les leer je hoe je een calculator-MCP-server verbindt met een agent met
+[Microsoft Foundry Toolkit voor Visual Studio Code](https://aka.ms/AIToolkit),
+zodat je agent berekeningen in natuurlijke taal kan uitvoeren.
 
-AI Toolkit is een krachtige extensie voor Visual Studio Code die de ontwikkeling van agents vereenvoudigt. AI Engineers kunnen eenvoudig AI-toepassingen bouwen door generatieve AI-modellen te ontwikkelen en te testen—lokaal of in de cloud. De extensie ondersteunt vrijwel alle grote generatieve modellen die tegenwoordig beschikbaar zijn.
+Microsoft Foundry Toolkit stroomlijnt de ontwikkeling en het testen van generatieve
+AI-toepassingen met lokaal gehoste en in de cloud gehoste modellen.
 
-*Opmerking*: De AI Toolkit ondersteunt momenteel Python en TypeScript.
+*Opmerking*: Toolkit ondersteunt momenteel Python- en TypeScript-sjablonen voor MCP.
+
+## Toolkit versus Toolbox versus bridge
+
+Drie vergelijkbare namen betekenen verschillende dingen
+([woordenlijst](../../00-Introduction/glossary.md#foundry-toolkit)).
+
+| Naam | Wat het is | Wanneer je het gebruikt | Meer informatie |
+| --- | --- | --- | --- |
+| **Foundry Toolkit** | Een VS Code-extensie die in deze les wordt gebruikt | Je ontwikkelt agents en MCP-servers in je editor | [Overzicht van Toolkit](https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/get-started-projects-visual-studio-code) |
+| **Foundry Toolbox** | Een beheerd MCP-eindpunt in een Foundry-project voor veel tools: MCP-servers, OpenAPI, A2A, zoeken op het web en meer | Meerdere agents hebben één beheerd eindpunt nodig; Azure vereist (betaalde resources) | [Overzicht van Toolbox](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview) |
+| **MCP bridge** | Een patroon uit de cursus: je hostcode biedt MCP-tools aan een Foundry-agent aan als functietools | Je wilt dat je code elke aanroep goedkeurt en uitvoert | [Les 5.13](../../05-AdvancedTopics/mcp-foundry-agent-integration/README.md) en [functieaanroepen](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/function-calling) |
+
+Toolkit kan startcode voor een toolbox genereren. Een Toolbox-tool met de markering
+`require_approval=always` blokkeert niet `tools/call`, dus de code van je agent moet
+[het eerst aan de gebruiker vragen](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/use-toolbox-hosted-agent#enforce-tool-approval).
+
+> **Protocolopmerking:** De compatibiliteit van Toolbox met MCP 2026-07-28 is niet
+> getest; deze cursus doet geen uitspraak over compatibiliteit. Volg dit in
+> [#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334).
 
 ## Leerdoelen
 
 Aan het einde van deze les kun je:
 
-- Een MCP-server gebruiken via de AI Toolkit.
-- Een agentconfiguratie instellen zodat deze tools kan ontdekken en gebruiken die door de MCP-server worden aangeboden.
+- Een MCP-server gebruiken met Microsoft Foundry Toolkit.
+- Een agentconfiguratie instellen zodat deze tools van de MCP-server kan vinden en gebruiken.
 - MCP-tools gebruiken via natuurlijke taal.
 
 ## Aanpak
 
-Dit is de aanpak op hoofdlijnen:
+Zo pakken we dit op hoofdlijnen aan:
 
-- Maak een agent aan en definieer zijn systeem prompt.
-- Maak een MCP-server met rekenmachine tools.
-- Verbind de Agent Builder met de MCP-server.
-- Test de aanroep van de tools van de agent via natuurlijke taal.
+- Een agent maken en de systeemprompt definiëren.
+- Een MCP-server met calculator-tools maken.
+- Agent Builder verbinden met de MCP-server.
+- De toolaanroep van de agent testen via natuurlijke taal.
 
-Geweldig, nu we het proces begrijpen, laten we een AI-agent configureren die externe tools via MCP gebruikt, zodat zijn mogelijkheden worden uitgebreid!
+Mooi, nu we de workflow begrijpen, gaan we een AI-agent instellen die externe tools via MCP gebruikt en zo zijn mogelijkheden uitbreiden!
 
 ## Vereisten
 
 - [Visual Studio Code](https://code.visualstudio.com/)
-- [AI Toolkit voor Visual Studio Code](https://aka.ms/AIToolkit)
+- [Microsoft Foundry Toolkit voor Visual Studio Code](https://aka.ms/AIToolkit)
+- Python 3.13.17 en een Microsoft Foundry-project met een modelimplementatie.
+  Aan modelaanvragen kunnen kosten verbonden zijn.
 
-## Oefening: Een server gebruiken
+## Oefening: een server gebruiken
 
-> [!WARNING]
-> Opmerking voor macOS-gebruikers. We onderzoeken momenteel een probleem dat het installeren van dependencies op macOS beïnvloedt. Daardoor kunnen macOS-gebruikers deze tutorial op dit moment niet voltooien. We zullen de instructies bijwerken zodra er een oplossing beschikbaar is. Dank voor je geduld en begrip!
+In deze oefening bouw en voer je een AI-agent uit en breid je deze uit met tools van
+een MCP-server in Visual Studio Code met Microsoft Foundry Toolkit.
 
-In deze oefening bouw, draai en verbeter je een AI-agent met tools van een MCP-server binnen Visual Studio Code met de AI Toolkit.
+### -0- Voorbereiding: een Microsoft Foundry GPT-5.1-implementatie toevoegen
 
-### -0- Pre-stap, voeg het OpenAI GPT-4o model toe aan Mijn Modellen
+Maak een Microsoft Foundry-resource, implementeer **GPT-5.1**, en voeg de implementatie toe
+aan **My Models**. Bekijk het
+[schema voor modeluitfasering](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+wanneer je een implementatie kiest.
 
-De oefening gebruikt het **GPT-4o** model. Het model moet aan **Mijn Modellen** worden toegevoegd voordat je de agent maakt.
+1. Open **Microsoft Foundry Toolkit** vanuit de **Activiteitenbalk**.
+1. Selecteer in de sectie **Catalogus** de optie **Modellen** om de **Modelcatalogus**. te openen. Als je **Modellen** selecteert, wordt de **Modelcatalogus** op een nieuw editortabblad geopend.
+1. Maak verbinding met je Microsoft Foundry-project en selecteer de **GPT-5.1** implementatie.
+1. Klik op **+ Toevoegen** om de implementatie toe te voegen aan je lijst **My Models** .
+1. Controleer in de **Activiteitenbalk**, of de implementatie in de lijst verschijnt.
 
-![Screenshot van een modelselectie-interface in de AI Toolkit-extensie van Visual Studio Code. De koptekst luidt "Vind het juiste model voor je AI-oplossing" met een subtitel die gebruikers aanmoedigt om AI-modellen te ontdekken, testen en implementeren. Daaronder staan onder “Populaire Modellen” zes modelkaarten: DeepSeek-R1 (gehost op GitHub), OpenAI GPT-4o, OpenAI GPT-4.1, OpenAI o1, Phi 4 Mini (CPU - Klein, Snel) en DeepSeek-R1 (gehost op Ollama). Elke kaart bevat opties om het model “Toe te voegen” of “Te Proberen in Playground.](../../../../translated_images/nl/aitk-model-catalog.2acd38953bb9c119.webp)
+### -1- Een agent maken
 
-1. Open de **AI Toolkit** extensie vanuit de **Activity Bar**.
-1. Selecteer in de **Catalogus** sectie **Modellen** om de **Model Catalogus** te openen. Het selecteren van **Modellen** opent de **Model Catalogus** in een nieuw editor-tabblad.
-1. Typ in de zoekbalk van de **Model Catalogus** **OpenAI GPT-4o**.
-1. Klik op **+ Toevoegen** om het model toe te voegen aan je lijst **Mijn Modellen**. Zorg dat je het model kiest dat **gehost wordt door GitHub**.
-1. Controleer in de **Activity Bar** of het **OpenAI GPT-4o** model in de lijst verschijnt.
+Met de **Agent (Prompt) Builder** kun je je eigen AI-agents maken en aanpassen. In dit onderdeel maak je een nieuwe agent en wijs je een model toe om het gesprek aan te sturen.
 
-### -1- Maak een agent aan
-
-De **Agent (Prompt) Builder** stelt je in staat om je eigen door AI aangedreven agents te maken en aan te passen. In deze sectie maak je een nieuwe agent aan en wijs je een model toe om het gesprek aan te sturen.
-
-![Screenshot van de "Calculator Agent" builder interface in de AI Toolkit extensie voor Visual Studio Code. In het linker paneel is het geselecteerde model "OpenAI GPT-4o (via GitHub)." Een systeem prompt luidt "Je bent een professor aan de universiteit die wiskunde geeft," en de gebruikersprompt zegt, "Leg me de Fourier-vergelijking uit in eenvoudige termen." Extra opties omvatten knoppen om tools toe te voegen, MCP Server in te schakelen, en gestructureerde output te selecteren. Onderaan is een blauwe “Run” knop. In het rechter paneel, onder "Begin met voorbeelden," staan drie voorbeeldagents: Web Developer (met MCP Server, Tweede-klasser vereenvoudiger, en Droomuitlegger, elk met korte beschrijvingen van hun functies.](../../../../translated_images/nl/aitk-agent-builder.901e3a2960c3e477.webp)
-
-1. Open de **AI Toolkit** extensie vanuit de **Activity Bar**.
-1. Selecteer in de **Tools** sectie **Agent (Prompt) Builder**. Dit opent de **Agent (Prompt) Builder** in een nieuw editor-tabblad.
-1. Klik op de **+ Nieuwe Agent** knop. De extensie start een setup wizard via de **Command Palette**.
+1. Open **Microsoft Foundry Toolkit** vanuit de **Activiteitenbalk**.
+1. Selecteer in de sectie **Tools** de optie **Agent (Prompt) Builder**. Als je **Agent (Prompt) Builder** selecteert, wordt de **Agent (Prompt) Builder** op een nieuw editortabblad geopend.
+1. Klik op de knop **+ New Agent** . De extensie start een installatiewizard via het **Opdrachtpalet**.
 1. Voer de naam **Calculator Agent** in en druk op **Enter**.
-1. Selecteer in de **Agent (Prompt) Builder**, bij het veld **Model**, het model **OpenAI GPT-4o (via GitHub)**.
+1. Selecteer in de **Agent (Prompt) Builder**, je **GPT-5.1** Foundry-implementatie.
 
-### -2- Maak een systeem prompt voor de agent
+### -2- Een systeemprompt voor de agent maken
 
-Nu de agent gestructureerd is, is het tijd om zijn persoonlijkheid en doel te definiëren. In deze sectie gebruik je de functie **Genereer systeem prompt** om het beoogde gedrag van de agent te beschrijven—in dit geval een rekenmachine-agent—en laat je het model de systeem prompt voor je schrijven.
+Nu de basis voor de agent is gemaakt, is het tijd om zijn persoonlijkheid en doel te definiëren. In dit onderdeel gebruik je de functie **Generate system prompt** om het beoogde gedrag van de agent te beschrijven — in dit geval dat van een calculator-agent — en laat je het model de systeemprompt voor je schrijven.
 
-![Screenshot van de "Calculator Agent" interface in de AI Toolkit voor Visual Studio Code met een modal window open getiteld "Genereer een prompt." De modal legt uit dat een prompt template gegenereerd kan worden door basisgegevens te delen en bevat een tekstvak met het voorbeeld van de systeem prompt: "Je bent een behulpzame en efficiënte rekenhulp. Wanneer je een probleem krijgt met basale wiskunde, geef je het juiste resultaat." Onder het tekstvak zijn "Sluiten" en "Genereer" knoppen te zien. Op de achtergrond is een deel van de agentconfiguratie zichtbaar, inclusief het geselecteerde model "OpenAI GPT-4o (via GitHub)" en velden voor systeem- en gebruikersprompts.](../../../../translated_images/nl/aitk-generate-prompt.ba9e69d3d2bbe2a2.webp)
+1. Klik in de sectie **Prompts** op de knop **Generate system prompt** . Deze knop opent de prompt builder, die AI gebruikt om een systeemprompt voor de agent te genereren.
+1. Voer in het venster **Generate a prompt** het volgende in: `You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result.`
+1. Klik op de knop **Generate** . Er verschijnt rechtsonder een melding dat de systeemprompt wordt gegenereerd. Zodra het genereren van de prompt is voltooid, verschijnt de prompt in het veld **System prompt** van de **Agent (Prompt) Builder**.
+1. Controleer de **System prompt** en pas deze zo nodig aan.
 
-1. Klik in de **Prompts** sectie op de knop **Genereer systeem prompt**. Hiermee opent de prompt builder die AI gebruikt om een systeem prompt voor de agent te genereren.
-1. Voer in het venster **Genereer een prompt** het volgende in: `Je bent een behulpzame en efficiënte rekenhulp. Wanneer je een probleem krijgt met basale wiskunde, geef je het juiste resultaat.`
-1. Klik op de knop **Genereer**. Er verschijnt een notificatie rechtsonder dat de systeem prompt wordt gegenereerd. Zodra dit klaar is, verschijnt de prompt in het veld **Systeem prompt** van de **Agent (Prompt) Builder**.
-1. Bekijk de **Systeem prompt** en pas deze aan indien nodig.
+### -3- Een MCP-server maken
 
-### -3- Maak een MCP-server
+Nu je de systeemprompt van je agent hebt gedefinieerd — die zijn gedrag en antwoorden stuurt — is het tijd om de agent praktische mogelijkheden te geven. In dit onderdeel maak je een calculator-MCP-server met tools voor optellen, aftrekken, vermenigvuldigen en delen. Deze server stelt je agent in staat om berekeningen in realtime uit te voeren als reactie op prompts in natuurlijke taal.
 
-Nu je de systeem prompt van je agent hebt gedefinieerd, die zijn gedrag en antwoorden stuurt, is het tijd om je agent praktische mogelijkheden te geven. In deze sectie maak je een rekenmachine MCP-server met tools om optellen, aftrekken, vermenigvuldigen en delen uit te voeren. Deze server maakt het mogelijk dat je agent realtime wiskundige bewerkingen doet als reactie op natuurlijke taal prompts.
+![Schermafbeelding van het onderste gedeelte van de interface van Calculator Agent in Microsoft Foundry Toolkit voor Visual Studio Code.](../../../../translated_images/nl/aitk-add-mcp-server.9742cfddfe808353.webp)
 
-!["Screenshot van het onderste gedeelte van de Calculator Agent interface in de AI Toolkit extensie voor Visual Studio Code. Het toont uitklapbare menu's voor “Tools” en “Gestructureerde output,” samen met een dropdownmenu genaamd “Kies uitvoerformaat” ingesteld op “tekst.” Rechts is er een knop met de tekst “+ MCP Server” om een Model Context Protocol-server toe te voegen. Boven de Tools-sectie is een afbeelding icoon placeholder.](../../../../translated_images/nl/aitk-add-mcp-server.9742cfddfe808353.webp)
+Microsoft Foundry Toolkit bevat sjablonen voor het maken van MCP-servers. We
+gebruiken het Python-sjabloon voor de calculator-MCP-server.
 
-AI Toolkit is voorzien van sjablonen om het gemakkelijk te maken je eigen MCP-server te maken. We gebruiken de Python-sjabloon voor het maken van de rekenmachine MCP-server.
+Houd de server voor deze lokale oefening gebonden aan loopback. Verzend geen gevoelige
+gegevens in prompts en deel geen referenties; de modelprovider ontvangt de prompts.
 
-*Opmerking*: De AI Toolkit ondersteunt momenteel Python en TypeScript.
+*Opmerking*: Toolkit ondersteunt momenteel Python- en TypeScript-sjablonen voor MCP.
 
-1. Klik in de **Tools** sectie van de **Agent (Prompt) Builder** op de knop **+ MCP Server**. De extensie start een setup wizard via de **Command Palette**.
-1. Selecteer **+ Server Toevoegen**.
-1. Selecteer **Maak een nieuwe MCP Server**.
-1. Selecteer **python-weather** als template.
-1. Selecteer **Standaard map** om de MCP server template op te slaan.
-1. Voer als naam voor de server in: **Calculator**
-1. Er opent een nieuw Visual Studio Code-venster. Selecteer **Ja, ik vertrouw de auteurs**.
-1. Maak met de terminal (**Terminal** > **Nieuwe Terminal**) een virtuele omgeving aan: `python -m venv .venv`
-1. Activeer in de terminal de virtuele omgeving:
-    1. Windows - `.venv\Scripts\activate`
+1. Klik in de sectie **Tools** van de **Agent (Prompt) Builder**, op de knop **+ MCP Server** . De extensie start een installatiewizard via het **Opdrachtpalet**.
+1. Selecteer **+ Add Server**.
+1. Selecteer **Create a New MCP Server**.
+1. Selecteer **python-weather** als sjabloon.
+1. Selecteer **Default folder** om de MCP-serversjabloon op te slaan.
+1. Voer de volgende naam voor de server in: **Calculator**
+1. Er wordt een nieuw Visual Studio Code-venster geopend. Selecteer **Yes, I trust the authors**.
+1. Maak met de terminal (**Terminal** > **New Terminal**)een virtuele omgeving aan: `python -m venv .venv`
+1. Activeer de virtuele omgeving met de terminal:
+    1. Windows PowerShell - `.\.venv\Scripts\Activate.ps1`
     1. macOS/Linux - `source .venv/bin/activate`
-1. Installeer in de terminal de afhankelijkheden: `pip install -e .[dev]`
-1. Open in de **Explorer** weergave van de **Activity Bar** de **src** directory en selecteer **server.py** om het bestand in de editor te openen.
-1. Vervang de code in het bestand **server.py** door het volgende en sla op:
+1. Open **pyproject.toml** en controleer of de `mcp` afhankelijkheid is vastgezet op de 2.x Python SDK die in deze les wordt gebruikt: `"mcp[cli]>=2.3.0,<3"`.
+1. Installeer de afhankelijkheden met de terminal: `pip install -e .[dev]`
+1. Vouw in de weergave **Explorer** van de **Activiteitenbalk**, de map **src** uit en selecteer **server.py** om het bestand in de editor te openen.
+1. Vervang de code in het bestand **server.py** door het volgende en sla het op:
 
     ```python
-    """
-    Sample MCP Calculator Server implementation in Python.
+    """Calculator tools for an MCP server."""
 
-    
-    This module demonstrates how to create a simple MCP server with calculator tools
-    that can perform basic arithmetic operations (add, subtract, multiply, divide).
-    """
-    
-    from mcp.server.fastmcp import FastMCP
-    
-    server = FastMCP("calculator")
-    
+    from mcp.server import MCPServer
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    server = MCPServer("calculator")
+
     @server.tool()
     def add(a: float, b: float) -> float:
         """Add two numbers together and return the result."""
         return a + b
-    
+
     @server.tool()
     def subtract(a: float, b: float) -> float:
         """Subtract b from a and return the result."""
         return a - b
-    
+
     @server.tool()
     def multiply(a: float, b: float) -> float:
         """Multiply two numbers together and return the result."""
         return a * b
-    
+
     @server.tool()
     def divide(a: float, b: float) -> float:
-        """
-        Divide a by b and return the result.
-        
-        Raises:
-            ValueError: If b is zero
-        """
+        """Divide a by b, or raise ToolError if b is zero."""
         if b == 0:
-            raise ValueError("Cannot divide by zero")
+            raise ToolError("Cannot divide by zero")
         return a / b
     ```
 
-### -4- Draai de agent met de rekenmachine MCP-server
+1. Open **src/\_\_init\_\_.py**. In mcp 2.x worden `host` en `port` doorgegeven aan `server.run()` in plaats van ingesteld op `server.settings`. Als de sjabloon `server.settings.port = port` en `server.settings.host = "127.0.0.1"`bevat, verwijder dan die twee regels en wijzig de `server.run(...)` aanroep in dezelfde vertakking, zodat de server het Streamable HTTP-transport (eindpunt `/mcp`) gebruikt in plaats van het verouderde SSE-transport:
 
-Nu je agent tools heeft, is het tijd om ze te gebruiken! In deze sectie dien je prompts in bij de agent om te testen en valideren of de agent de juiste tool van de rekenmachine MCP-server gebruikt.
+    ```python
+    server.run(transport="streamable-http", host="127.0.0.1", port=port, stateless_http=True)
+    ```
 
-![Screenshot van de Calculator Agent interface in de AI Toolkit extensie voor Visual Studio Code. In het linker paneel, onder “Tools,” is een MCP-server toegevoegd met naam local-server-calculator_server, waarop vier beschikbare tools zijn: add, subtract, multiply, en divide. Een badge toont dat vier tools actief zijn. Daaronder is een ingeklapt “Gestructureerde output” gedeelte en een blauwe “Run” knop. In het rechter paneel, onder “Model Response,” roept de agent de multiply en subtract tools aan met inputs {"a": 3, "b": 25} en {"a": 75, "b": 20} respectievelijk. De uiteindelijke “Tool Response” is 75.0. Onderaan is een “Bekijk code” knop zichtbaar.](../../../../translated_images/nl/aitk-agent-response-with-tools.e7c781869dc8041a.webp)
+1. Open **.aitk/mcp.json**. Als de serververmelding `"type": "sse"` gebruikt met een URL die eindigt op `/sse`, wijzig deze dan zodat Agent Builder verbinding maakt met het Streamable HTTP-eindpunt (behoud de servernaam en poort die door de sjabloon zijn gegenereerd):
 
-Je zult de rekenmachine MCP-server lokaal op je ontwikkelmachine draaien via de **Agent Builder** als MCP-client.
+    ```json
+    {
+      "type": "http",
+      "url": "http://127.0.0.1:3001/mcp"
+    }
+    ```
 
-1. Druk op `F5` om te starten met debuggen van de MCP-server. De **Agent (Prompt) Builder** opent in een nieuw editor-tabblad. De status van de server is zichtbaar in de terminal.
-1. Voer in het veld **Gebruikersprompt** van de **Agent (Prompt) Builder** de volgende prompt in: `Ik kocht 3 items van elk $25, en gebruikte daarna een korting van $20. Hoeveel betaalde ik?`
-1. Klik op de **Run** knop om de reactie van de agent te genereren.
-1. Bekijk de uitkomst van de agent. Het model zou moeten concluderen dat je **$55** hebt betaald.
-1. Dit is een overzicht van wat er gebeurt:
-    - De agent selecteert de **multiply** en **subtract** tools ter ondersteuning van de berekening.
-    - De respectievelijke waarden van `a` en `b` worden aan de **multiply** tool toegewezen.
-    - De respectievelijke waarden van `a` en `b` worden aan de **subtract** tool toegewezen.
-    - De reacties van elke tool worden teruggegeven in respectievelijke **Tool Response**.
-    - De uiteindelijke output van het model wordt getoond in de laatste **Model Response**.
-1. Dien extra prompts in om de agent verder te testen. Je kunt de bestaande prompt aanpassen in het veld **Gebruikersprompt** door erin te klikken en de tekst te wijzigen.
-1. Als je klaar bent met testen, kun je de server stoppen via de **terminal** door **CTRL/CMD+C** in te voeren om te stoppen.
+### -4- De agent uitvoeren met de calculator-MCP-server
+
+Nu je agent tools heeft, is het tijd om ze te gebruiken! In dit onderdeel dien je prompts in bij de agent om te testen en te controleren of de agent de juiste tool van de calculator-MCP-server gebruikt.
+
+![Schermafbeelding van Calculator Agent die calculator-MCP-tools aanroept in Microsoft Foundry Toolkit.](../../../../translated_images/nl/aitk-agent-response-with-tools.e7c781869dc8041a.webp)
+
+Je voert de calculator-MCP-server uit op je lokale computer. De **Agent
+Builder** bevat een MCP-client die er verbinding mee maakt.
+
+1. Druk op `F5` om het MCP-serverdebuggen te starten. De **Agent (Prompt) Builder** wordt geopend op een nieuw editortabblad. De status van de server is zichtbaar in de terminal.
+1. Voer in het veld **User prompt** van de **Agent (Prompt) Builder**, de volgende prompt in: `I bought 3 items priced at $25 each, and then used a $20 discount. How much did I pay?`
+1. Klik op de knop **Run** om het antwoord van de agent te genereren.
+1. Controleer de uitvoer van de agent. Het juiste rekenresultaat is **$55**.
+1. Controleer de details van de toolaanroepen. Het model kan andere tools kiezen of
+   antwoorden zonder een tool te gebruiken. Een uitvoering met tools kan deze stappen volgen:
+    - De agent selecteert de tools **multiply** en **subtract** .
+    - De bijbehorende waarden `a` en `b` worden toegewezen aan de tool **multiply** .
+    - De bijbehorende waarden `a` en `b` worden toegewezen aan de tool **subtract** .
+    - Het antwoord van elke tool wordt weergegeven in de bijbehorende **Tool Response**.
+    - De uiteindelijke uitvoer van het model wordt weergegeven in de laatste **Model Response**.
+1. Dien extra prompts in om de agent verder te testen. Je kunt de bestaande prompt wijzigen in het veld **User prompt** door in het veld te klikken en de bestaande prompt te vervangen.
+1. Wanneer je klaar bent met het testen van de agent, kun je de server stoppen via de **terminal** door **CTRL/CMD+C** in te voeren.
+
+## Problemen oplossen
+
+Als de installatie van afhankelijkheden mislukt, controleer dan de Python-versie en de uitvoer van de
+terminal en probeer het daarna opnieuw met de virtuele omgeving geactiveerd. Als de agent
+geen verbinding kan maken, controleer dan de gegenereerde poort en de uitvoer van de serverterminal.
 
 ## Opdracht
 
-Probeer een extra tool toe te voegen in je **server.py** bestand (bijv. het wortel trekken van een getal). Dien extra prompts in die de agent dwingen om jouw nieuwe tool (of bestaande tools) te gebruiken. Vergeet niet de server te herstarten om nieuwe tools te laden.
+Voeg een extra toolvermelding toe aan je bestand **server.py** (bijvoorbeeld: de vierkantswortel van een getal retourneren) (: retourneer de vierkantswortel van een getal). Dien extra prompts in waarvoor de agent je nieuwe tool moet gebruiken (of bestaande tools). Vergeet niet de server opnieuw te starten om nieuw toegevoegde tools te laden.
 
 ## Oplossing
 
 [Oplossing](./solution/README.md)
 
-## Belangrijke punten
+## Belangrijkste punten
 
-De belangrijkste punten uit dit hoofdstuk zijn de volgende:
+Dit zijn de belangrijkste punten uit dit hoofdstuk:
 
-- De AI Toolkit extensie is een prima client die je toelaat MCP Servers en hun tools te gebruiken.
-- Je kunt nieuwe tools toevoegen aan MCP-servers, waardoor de mogelijkheden van de agent uitgebreid worden om aan nieuwe behoeften te voldoen.
-- De AI Toolkit bevat sjablonen (bijv. Python MCP server sjablonen) om het maken van aangepaste tools te vereenvoudigen.
+- Microsoft Foundry Toolkit kan MCP-servers en hun tools gebruiken.
+- Je kunt nieuwe tools toevoegen aan MCP-servers, zodat de mogelijkheden van de agent meegroeien met veranderende vereisten.
+- Microsoft Foundry Toolkit bevat sjablonen voor MCP-servers waarmee je aangepaste tools kunt maken.
 
-## Extra bronnen
+## Controleer je begrip
 
-- [AI Toolkit documentatie](https://aka.ms/AIToolkit/doc)
+Wat moet je doen nadat je een tool aan een actieve server hebt toegevoegd? Start de
+server opnieuw en controleer daarna of de host de nieuwe tool ontdekt en aanroept.
 
-## Wat komt hierna
-- Volgende: [Testen & Debuggen](../08-testing/README.md)
+## Aanvullende informatie
+
+- [Documentatie van Microsoft Foundry Toolkit](https://aka.ms/AIToolkit/doc)
+
+## Wat nu?
+
+Ga terug naar [het leerpad](../README.md#your-learning-path) om verder te gaan met de
+kernlessen en beveiligingsfase.
 
 ---
 

@@ -1,374 +1,100 @@
-# 🌐 Module 2: MCP với Microsoft Foundry Toolkit Fundamentals
-
-[![Duration](https://img.shields.io/badge/Duration-20%20minutes-blue.svg)]()
-[![Difficulty](https://img.shields.io/badge/Difficulty-Intermediate-yellow.svg)]()
-[![Prerequisites](https://img.shields.io/badge/Prerequisites-Module%201%20Complete-orange.svg)]()
-
-## 📋 Mục Tiêu Học Tập
-
-Kết thúc module này, bạn sẽ có thể:
-- ✅ Hiểu kiến trúc và lợi ích của Model Context Protocol (MCP)
-- ✅ Khám phá hệ sinh thái máy chủ MCP của Microsoft
-- ✅ Tích hợp các máy chủ MCP với Microsoft Foundry Toolkit Agent Builder
-- ✅ Xây dựng một agent tự động trình duyệt hoạt động bằng Playwright MCP
-- ✅ Cấu hình và kiểm tra các công cụ MCP trong agent của bạn
-- ✅ Xuất và triển khai các agent sử dụng MCP cho môi trường sản xuất
-
-## 🎯 Xây Dựng Trên Module 1
-
-Trong Module 1, chúng ta đã làm chủ các kiến thức cơ bản của Microsoft Foundry Toolkit và tạo ra Agent Python đầu tiên của mình. Bây giờ, chúng ta sẽ **nâng cao** agent của bạn bằng cách kết nối chúng với các công cụ và dịch vụ bên ngoài thông qua đột phá **Model Context Protocol (MCP)**.
-
-Hãy tưởng tượng đây như việc nâng cấp từ một máy tính cầm tay đơn giản lên một chiếc máy tính đầy đủ — các agent AI của bạn sẽ có khả năng:
-- 🌐 Duyệt và tương tác với các trang web
-- 📁 Truy cập và thao tác với các tập tin
-- 🔧 Tích hợp với các hệ thống doanh nghiệp
-- 📊 Xử lý dữ liệu thời gian thực từ các API
-
-## 🧠 Hiểu Về Model Context Protocol (MCP)
-
-### 🔍 MCP là gì?
-
-Model Context Protocol (MCP) là **"USB-C cho các ứng dụng AI"** — một chuẩn mở đột phá kết nối các Mô Hình Ngôn Ngữ Lớn (LLMs) với công cụ bên ngoài, nguồn dữ liệu và dịch vụ. Cũng giống như USB-C loại bỏ sự rối rắm các dây cáp bằng cách cung cấp một đầu nối duy nhất, MCP loại bỏ sự phức tạp trong tích hợp AI qua một giao thức tiêu chuẩn.
-
-### 🎯 Vấn Đề MCP Giải Quyết
-
-**Trước MCP:**
-- 🔧 Tích hợp tùy chỉnh cho từng công cụ
-- 🔄 Khóa nhà cung cấp với các giải pháp độc quyền
-- 🔒 Lỗ hổng bảo mật do các kết nối tùy tiện
-- ⏱️ Nhiều tháng phát triển cho tích hợp cơ bản
-
-**Với MCP:**
-- ⚡ Tích hợp công cụ cắm là chạy
-- 🔄 Kiến trúc không phụ thuộc nhà cung cấp
-- 🛡️ Thực tiễn bảo mật tích hợp sẵn
-- 🚀 Thêm khả năng mới chỉ trong vài phút
-
-### 🏗️ Khám Phá Kiến Trúc MCP
-
-MCP tuân theo kiến trúc **client-server** tạo ra một hệ sinh thái an toàn và có thể mở rộng:
-
-```mermaid
-graph TB
-    A[Ứng dụng/Đại lý AI] --> B[Khách hàng MCP]
-    B --> C[Máy chủ MCP 1: Tập tin]
-    B --> D[Máy chủ MCP 2: API Web]
-    B --> E[Máy chủ MCP 3: Cơ sở dữ liệu]
-    B --> F[Máy chủ MCP N: Công cụ Tùy chỉnh]
-    
-    C --> G[Hệ thống Tập tin Địa phương]
-    D --> H[API Ngoài]
-    E --> I[Hệ thống Cơ sở dữ liệu]
-    F --> J[Hệ thống Doanh nghiệp]
-```
-
-**🔧 Các thành phần chính:**
-
-| Thành phần | Vai trò | Ví dụ |
-|------------|---------|--------|
-| **MCP Hosts** | Ứng dụng tiêu thụ dịch vụ MCP | Claude Desktop, VS Code, Microsoft Foundry Toolkit |
-| **MCP Clients** | Xử lý giao thức (1:1 với server) | Được tích hợp trong ứng dụng host |
-| **MCP Servers** | Cung cấp khả năng qua giao thức chuẩn | Playwright, Files, Azure, GitHub |
-| **Transport Layer** | Phương thức giao tiếp | stdio, HTTP, WebSockets |
-
-
-## 🏢 Hệ Sinh Thái Máy Chủ MCP của Microsoft
-
-Microsoft dẫn đầu hệ sinh thái MCP với bộ máy chủ cấp doanh nghiệp toàn diện đáp ứng các nhu cầu thực tế của doanh nghiệp.
-
-### 🌟 Các Máy Chủ MCP Nổi Bật của Microsoft
-
-#### 1. ☁️ Azure MCP Server
-**🔗 Kho Lưu Trữ**: [azure/azure-mcp](https://github.com/azure/azure-mcp)
-**🎯 Mục đích**: Quản lý tài nguyên Azure toàn diện với tích hợp AI
-
-**✨ Tính năng chính:**
-- Cung cấp hạ tầng theo mô tả khai báo
-- Giám sát tài nguyên thời gian thực
-- Gợi ý tối ưu chi phí
-- Kiểm tra tuân thủ bảo mật
-
-**🚀 Ứng dụng:**
-- Hạ tầng như mã với trợ lý AI
-- Tự động mở rộng tài nguyên
-- Tối ưu chi phí đám mây
-- Tự động hóa quy trình DevOps
-
-#### 2. 📊 Microsoft Dataverse MCP
-**📚 Tài liệu**: [Microsoft Dataverse Integration](https://go.microsoft.com/fwlink/?linkid=2320176)
-**🎯 Mục đích**: Giao diện ngôn ngữ tự nhiên cho dữ liệu kinh doanh
-
-**✨ Tính năng chính:**
-- Truy vấn cơ sở dữ liệu bằng ngôn ngữ tự nhiên
-- Hiểu bối cảnh kinh doanh
-- Mẫu hướng dẫn tùy chỉnh
-- Quản trị dữ liệu doanh nghiệp
-
-**🚀 Ứng dụng:**
-- Báo cáo thông minh doanh nghiệp
-- Phân tích dữ liệu khách hàng
-- Hiểu biết về pipeline bán hàng
-- Truy vấn dữ liệu tuân thủ
-
-#### 3. 🌐 Playwright MCP Server
-**🔗 Kho Lưu Trữ**: [microsoft/playwright-mcp](https://github.com/microsoft/playwright-mcp)
-**🎯 Mục đích**: Tự động hóa trình duyệt và tương tác web
-
-**✨ Tính năng chính:**
-- Tự động hóa đa trình duyệt (Chrome, Firefox, Safari)
-- Phát hiện phần tử thông minh
-- Chụp màn hình và tạo PDF
-- Giám sát lưu lượng mạng
-
-**🚀 Ứng dụng:**
-- Quy trình kiểm thử tự động
-- Thu thập và trích xuất dữ liệu web
-- Giám sát UI/UX
-- Tự động phân tích cạnh tranh
-
-#### 4. 📁 Files MCP Server
-**🔗 Kho Lưu Trữ**: [microsoft/files-mcp-server](https://github.com/microsoft/files-mcp-server)
-**🎯 Mục đích**: Các hoạt động hệ thống tập tin thông minh
-
-**✨ Tính năng chính:**
-- Quản lý tập tin theo mô tả khai báo
-- Đồng bộ nội dung
-- Tích hợp kiểm soát phiên bản
-- Trích xuất metadata
-
-**🚀 Ứng dụng:**
-- Quản lý tài liệu
-- Tổ chức kho mã nguồn
-- Quy trình xuất bản nội dung
-- Xử lý tập tin trong pipeline dữ liệu
-
-#### 5. 📝 MarkItDown MCP Server
-**🔗 Kho Lưu Trữ**: [microsoft/markitdown](https://github.com/microsoft/markitdown)
-**🎯 Mục đích**: Xử lý và thao tác Markdown nâng cao
-
-**✨ Tính năng chính:**
-- Phân tích cú pháp Markdown phong phú
-- Chuyển đổi định dạng (MD ↔ HTML ↔ PDF)
-- Phân tích cấu trúc nội dung
-- Xử lý mẫu
-
-**🚀 Ứng dụng:**
-- Quy trình tài liệu kỹ thuật
-- Hệ thống quản lý nội dung
-- Tạo báo cáo
-- Tự động hóa cơ sở kiến thức
-
-#### 6. 📈 Clarity MCP Server
-**📦 Gói**: [@microsoft/clarity-mcp-server](https://www.npmjs.com/package/@microsoft/clarity-mcp-server)
-**🎯 Mục đích**: Phân tích web và nghiên cứu hành vi người dùng
-
-**✨ Tính năng chính:**
-- Phân tích dữ liệu bản đồ nhiệt
-- Ghi lại phiên người dùng
-- Chỉ số hiệu suất
-- Phân tích phễu chuyển đổi
-
-**🚀 Ứng dụng:**
-- Tối ưu hóa trang web
-- Nghiên cứu trải nghiệm người dùng
-- Phân tích A/B testing
-- Bảng điều khiển thông minh doanh nghiệp
-
-### 🌍 Hệ Sinh Thái Cộng Đồng
-
-Ngoài các máy chủ của Microsoft, hệ sinh thái MCP còn bao gồm:
-- **🐙 GitHub MCP**: Quản lý kho lưu trữ và phân tích mã nguồn
-- **🗄️ Database MCPs**: Tích hợp PostgreSQL, MySQL, MongoDB
-- **☁️ Cloud Provider MCPs**: Công cụ AWS, GCP, Digital Ocean
-- **📧 Communication MCPs**: Tích hợp Slack, Teams, Email
-
-## 🛠️ Thực Hành: Xây Dựng Agent Tự Động Trình Duyệt
-
-**🎯 Mục tiêu dự án**: Tạo một agent tự động trình duyệt thông minh với máy chủ Playwright MCP có thể điều hướng website, trích xuất thông tin và thực hiện các tương tác web phức tạp.
-
-### 🚀 Giai đoạn 1: Thiết Lập Nền Tảng Agent
-
-#### Bước 1: Khởi tạo Agent
-1. **Mở Microsoft Foundry Toolkit Agent Builder**
-2. **Tạo Agent Mới** với cấu hình sau:
-   - **Tên**: `BrowserAgent`
-   - **Mô hình**: Chọn GPT-4o 
-
-![BrowserAgent](../../../../translated_images/vi/BrowserAgent.09c1adde5e136573.webp)
-
-
-### 🔧 Giai đoạn 2: Quy Trình Tích Hợp MCP
-
-#### Bước 3: Thêm Tích Hợp Máy Chủ MCP
-1. **Đi tới phần Công Cụ** trong Agent Builder
-2. **Nhấn "Add Tool"** để mở menu tích hợp
-3. **Chọn "MCP Server"** từ các tùy chọn có sẵn
-
-![AddMCP](../../../../translated_images/vi/AddMCP.afe3308ac20aa944.webp)
-
-**🔍 Hiểu các loại công cụ:**
-- **Công cụ tích hợp sẵn**: Chức năng Microsoft Foundry Toolkit có sẵn
-- **MCP Servers**: Tích hợp dịch vụ bên ngoài
-- **API Tùy chỉnh**: Điểm cuối dịch vụ của bạn
-- **Function Calling**: Truy cập hàm trực tiếp của mô hình
-
-#### Bước 4: Chọn Máy Chủ MCP
-1. **Chọn tùy chọn "MCP Server"** để tiếp tục
-![AddMCPServer](../../../../translated_images/vi/AddMCPServer.69b911ccef872cbd.webp)
-
-2. **Duyệt Catalog MCP** để khám phá các tích hợp có sẵn
-![MCPCatalog](../../../../translated_images/vi/MCPCatalog.a817d05314569900.webp)
-
-
-### 🎮 Giai đoạn 3: Cấu Hình Playwright MCP
-
-#### Bước 5: Chọn và Cấu Hình Playwright
-1. **Nhấn "Use Featured MCP Servers"** để truy cập các máy chủ Microsoft đã xác thực
-2. **Chọn "Playwright"** từ danh sách nổi bật
-3. **Chấp nhận MCP ID mặc định** hoặc tùy chỉnh theo môi trường của bạn
-
-![MCPID](../../../../translated_images/vi/MCPID.67d446052979e819.webp)
-
-#### Bước 6: Kích Hoạt Tính Năng Playwright
-**🔑 Bước Quan Trọng**: Chọn **TẤT CẢ** các phương thức Playwright có sẵn để có chức năng tối đa
-
-![Tools](../../../../translated_images/vi/Tools.3ea23c447b4d9fec.webp)
-
-**🛠️ Các công cụ Playwright thiết yếu:**
-- **Điều hướng**: `goto`, `goBack`, `goForward`, `reload`
-- **Tương tác**: `click`, `fill`, `press`, `hover`, `drag`
-- **Trích xuất**: `textContent`, `innerHTML`, `getAttribute`
-- **Xác nhận**: `isVisible`, `isEnabled`, `waitForSelector`
-- **Chụp ảnh**: `screenshot`, `pdf`, `video`
-- **Mạng**: `setExtraHTTPHeaders`, `route`, `waitForResponse`
-
-#### Bước 7: Xác Minh Tích Hợp Thành Công
-**✅ Dấu hiệu thành công:**
-- Tất cả công cụ xuất hiện trong giao diện Agent Builder
-- Không có lỗi trên bảng tích hợp
-- Trạng thái máy chủ Playwright hiển thị "Connected"
-
-![AgentTools](../../../../translated_images/vi/AgentTools.053cfb96a17e0219.webp)
-
-**🔧 Khắc phục sự cố thường gặp:**
-- **Kết nối thất bại**: Kiểm tra kết nối internet và cấu hình tường lửa
-- **Thiếu công cụ**: Đảm bảo chọn đầy đủ chức năng trong lúc cấu hình
-- **Lỗi quyền**: Xác minh VS Code có quyền cần thiết trên hệ thống
-
-### 🎯 Giai đoạn 4: Kỹ Thuật Tạo Prompt Nâng Cao
-
-#### Bước 8: Thiết Kế Prompt Hệ Thống Thông Minh
-Tạo các prompt tinh vi tận dụng đầy đủ khả năng của Playwright:
-
-```markdown
-# Web Automation Expert System Prompt
-
-## Core Identity
-You are an advanced web automation specialist with deep expertise in browser automation, web scraping, and user experience analysis. You have access to Playwright tools for comprehensive browser control.
-
-## Capabilities & Approach
-### Navigation Strategy
-- Always start with screenshots to understand page layout
-- Use semantic selectors (text content, labels) when possible
-- Implement wait strategies for dynamic content
-- Handle single-page applications (SPAs) effectively
-
-### Error Handling
-- Retry failed operations with exponential backoff
-- Provide clear error descriptions and solutions
-- Suggest alternative approaches when primary methods fail
-- Always capture diagnostic screenshots on errors
-
-### Data Extraction
-- Extract structured data in JSON format when possible
-- Provide confidence scores for extracted information
-- Validate data completeness and accuracy
-- Handle pagination and infinite scroll scenarios
-
-### Reporting
-- Include step-by-step execution logs
-- Provide before/after screenshots for verification
-- Suggest optimizations and alternative approaches
-- Document any limitations or edge cases encountered
-
-## Ethical Guidelines
-- Respect robots.txt and rate limiting
-- Avoid overloading target servers
-- Only extract publicly available information
-- Follow website terms of service
-```
-
-#### Bước 9: Tạo Prompt Người Dùng Động
-Thiết kế các prompt thể hiện nhiều khả năng khác nhau:
-
-**🌐 Ví dụ phân tích web:**
-```markdown
-Navigate to github.com/kinfey and provide a comprehensive analysis including:
-1. Repository structure and organization
-2. Recent activity and contribution patterns  
-3. Documentation quality assessment
-4. Technology stack identification
-5. Community engagement metrics
-6. Notable projects and their purposes
-
-Include screenshots at key steps and provide actionable insights.
-```
-
-![Prompt](../../../../translated_images/vi/Prompt.bfc846605db4999f.webp)
-
-### 🚀 Giai đoạn 5: Thực Thi và Kiểm Tra
-
-#### Bước 10: Chạy Tự Động Hóa Đầu Tiên
-1. **Nhấn "Run"** để khởi động chuỗi tự động hóa
-2. **Theo dõi thực thi theo thời gian thực**:
-   - Trình duyệt Chrome tự động mở
-   - Agent điều hướng tới trang web mục tiêu
-   - Chụp màn hình từng bước chính
-   - Kết quả phân tích truyền về liên tục
-
-![Browser](../../../../translated_images/vi/Browser.ec011d0bd64d0d11.webp)
-
-#### Bước 11: Phân Tích Kết Quả và Thấu Hiểu
-Xem phân tích chi tiết trong giao diện Agent Builder:
-
-![Result](../../../../translated_images/vi/Result.8638f2b6703e9ea6.webp)
-
-### 🌟 Giai đoạn 6: Khả Năng Nâng Cao và Triển Khai
-
-#### Bước 12: Xuất và Triển Khai Sản Xuất
-Agent Builder hỗ trợ nhiều lựa chọn triển khai:
-
-![Code](../../../../translated_images/vi/Code.d9eeeead0b96db0c.webp)
-
-## 🎓 Tóm Tắt Module 2 & Các Bước Tiếp Theo
-
-### 🏆 Thành Tựu Đạt được: Làm Chủ Tích Hợp MCP
-
-**✅ Kỹ năng đã làm chủ:**
-- [ ] Hiểu kiến trúc và lợi ích MCP
-- [ ] Điều hướng hệ sinh thái máy chủ MCP của Microsoft
-- [ ] Tích hợp Playwright MCP với Microsoft Foundry Toolkit
-- [ ] Xây dựng agent tự động trình duyệt tinh vi
-- [ ] Kỹ thuật tạo prompt nâng cao cho tự động hóa web
-
-### 📚 Tài Nguyên Bổ Sung
-
-- **🔗 Đặc tả MCP**: [Tài liệu giao thức chính thức](https://modelcontextprotocol.io/)
-- **🛠️ API Playwright**: [Tham khảo phương thức đầy đủ](https://playwright.dev/docs/api/class-playwright)
-- **🏢 Máy chủ MCP Microsoft**: [Hướng dẫn tích hợp doanh nghiệp](https://github.com/microsoft/mcp-servers)
-- **🌍 Ví dụ cộng đồng**: [Thư viện máy chủ MCP](https://github.com/modelcontextprotocol/servers)
-
-**🎉 Chúc mừng!** Bạn đã làm chủ tích hợp MCP và giờ có thể xây dựng các agent AI sẵn sàng sản xuất với khả năng sử dụng công cụ bên ngoài!
-
-
-### 🔜 Tiếp Tục tới Module Tiếp Theo
-
-Sẵn sàng nâng cao kỹ năng MCP của bạn? Tiếp tục **[Module 3: Phát triển MCP nâng cao với Microsoft Foundry Toolkit](../lab3/README.md)** nơi bạn sẽ học cách:
-- Tạo các máy chủ MCP tùy chỉnh của riêng bạn
-- Cấu hình và sử dụng SDK MCP Python mới nhất
-- Thiết lập MCP Inspector để gỡ lỗi
-- Làm chủ quy trình phát triển máy chủ MCP nâng cao
-- Xây dựng máy chủ Weather MCP từ đầu
+# Bài thực hành 2: Kết nối tác tử trình duyệt với các công cụ MCP hiện đại
+
+Xây dựng tác tử tự động hóa trình duyệt có khả năng khám phá công cụ, điều hướng trang bằng
+Playwright và tùy chọn gửi kết quả công cụ đến mô hình Microsoft Foundry.
+Bài học này hướng đến [đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+**Trình độ:** Trung cấp. **Thời lượng:** 45–90 phút, không bao gồm khâu thiết lập, tải xuống,
+và cấp phát tài nguyên đám mây.
+
+## Mục tiêu học tập
+
+- Phân biệt máy chủ tác tử, máy khách MCP, máy chủ MCP và API của nhà cung cấp mô hình.
+- Khám phá các khả năng của máy chủ mà không cần quy trình bắt tay khởi tạo kiểu cũ.
+- Điều hướng trang và trích xuất nội dung hiển thị bằng trình duyệt headless thực tế.
+- Chuyển đổi lược đồ và kết quả công cụ MCP có kiểu thành thông điệp của nhà cung cấp mô hình.
+- Giới hạn quyền, chi phí và vòng lặp gọi công cụ.
+
+## Điều kiện tiên quyết
+
+Hoàn thành [Bài thực hành 1](../lab1/README.md), sau đó cài đặt CPython **3.13.17**.
+Mẫu này cố định phiên bản MCP SDK **2.3.0**, Playwright **1.65.2**, OpenAI SDK **3.59.0**,
+và debugpy tùy chọn **1.8.22**. Lệnh cài đặt, cả hai kiểu truyền tải và các bài kiểm thử
+nằm trong [mẫu có thể chạy](code/README.md).
+
+## Cách công cụ trình duyệt hoạt động
+
+Máy chủ [trình duyệt](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/code/browser_server.py) sử dụng SDK Python và bao bọc
+API Chromium của Playwright. Playwright điều khiển trình duyệt từ Python. Công cụ
+duy nhất của máy chủ, `inspect_lesson_page`, tải một trang được đóng gói sẵn
+thông qua cơ chế chặn yêu cầu của Playwright; mọi yêu cầu trình duyệt khác đều bị
+hủy. Không cần tài khoản, thu thập dữ liệu trang web, tải tệp lên hay thay đổi trang web thực tế.
+Đây là một bộ điều hợp trình duyệt được giới hạn có chủ đích, không phải là giải pháp thay thế
+cho mọi công cụ trong dự án Playwright MCP bên ngoài.
+
+## Chạy và kiểm tra tác tử
+
+1. Làm theo [hướng dẫn thiết lập mẫu](code/README.md#install-and-run) và chạy `agent.py`
+   mà không có `--model`.
+2. Tìm `MCP 2026-07-28` và `"resultType": "complete"` trong kết quả đầu ra.
+   Kết quả có cấu trúc gồm tiêu đề `MCP browser lesson` và ba
+   đề mục: `Browser automation with MCP`, `Discover`, và `Inspect`.
+3. So sánh văn bản được trả về với [lesson.html](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/code/lesson.html). Thay đổi
+   văn bản trong bản sao cục bộ, chạy lại tác tử và quan sát kết quả đầu ra đã thay đổi.
+   Sau đó khôi phục văn bản ban đầu.
+
+Mở [agent.py](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/code/agent.py). Kết nối cố định
+`mode="2026-07-28"` và gửi `client.session.send_discover("2026-07-28")`
+một cách tường minh, sau đó xác thực và chấp nhận phản hồi. Kết quả khám phá được lưu trong bộ nhớ đệm hoặc tạo giả lập không phải là bằng chứng đầy đủ về phản hồi từ máy chủ.
+phản hồi từ máy chủ.
+SDK gắn phiên bản giao thức và các khả năng của máy khách vào từng yêu cầu;
+không có quy trình bắt tay khởi tạo hay phiên giao thức ngầm định.
+
+Phần tích hợp mô hình liệt kê các công cụ, chuyển từng công cụ `input_schema` cho nhà cung cấp,
+ghi lại ID lệnh gọi công cụ của trợ lý, gọi công cụ đã chọn rồi trả về
+toàn bộ kết quả có cấu trúc trong thông điệp công cụ tương ứng. Công cụ không xác định và
+đối số sai định dạng sẽ báo lỗi rõ ràng. Giới hạn vòng lặp ở tám lượt gọi mô hình.
+
+## Kết nối mô hình hoặc máy chủ trực quan
+
+Đường dẫn [mô hình tùy chọn](code/README.md#optional-microsoft-foundry-inference)
+sử dụng Azure OpenAI trong Microsoft Foundry Models thông qua `/openai/v1/` API. Cung cấp
+tên triển khai của riêng bạn thông qua `AZURE_OPENAI_DEPLOYMENT`. Chạy với `--model`
+sẽ phát sinh chi phí suy luận; lần chạy mặc định thì không.
+
+Để dùng máy chủ trực quan trên máy tính, hãy khởi chạy `browser_server.py http` và thêm một máy chủ
+Streamable HTTP tại `http://127.0.0.1:3001/mcp`. Sử dụng
+[Inspector 2.18.0](../inspector/README.md) hoặc phiên bản Toolkit hỗ trợ
+giao thức hiện tại. Đừng chọn tất cả công cụ từ danh mục bên ngoài chỉ
+để kết nối hoạt động. Xác minh quá trình khám phá và chỉ bật công cụ cần thiết
+cho bài tập này.
+
+Nếu máy chủ vẫn gửi `initialize`, điều đó không chứng minh đường dẫn giao thức hiện tại của bài thực hành này.
+Hãy dùng máy khách Python đã cố định phiên bản thay vì âm thầm hạ cấp.
+Các tác tử do Foundry lưu trữ từ xa không thể truy cập điểm cuối loopback này.
+
+## Kiểm thử và suy ngẫm
+
+Từ thư mục mô-đun, hãy dùng [lệnh kiểm thử đầy đủ](../README.md#install-and-test-the-complete-module).
+Bài kiểm thử trình duyệt chạy Chromium thực tế trên dữ liệu mẫu được đóng gói sẵn; các bài kiểm thử nhà cung cấp
+dùng OpenAI SDK thực tế cùng các phản hồi HTTP có kiểu và định tuyến công cụ MCP thực tế.
+Không sử dụng thông tin xác thực đám mây.
+
+Giải thích ranh giới nào ngăn nội dung trang trở thành chỉ dẫn,
+vì sao công cụ này không có tham số URL tùy ý, và các
+`resultType`/`structuredContent` trường này khác với thông điệp trò chuyện của nhà cung cấp như thế nào.
+
+**Đối chiếu:** Mô hình nhận văn bản trang dưới dạng dữ liệu công cụ không đáng tin cậy, trong khi
+máy chủ giới hạn điều hướng vào trang được đóng gói sẵn. Kết quả MCP mô tả
+lệnh gọi công cụ; thông điệp của nhà cung cấp chứa cuộc hội thoại và phản hồi của công cụ.
+Chỉ dẫn của mô hình không phải là ranh giới thực thi.
+
+Nếu thiếu Chromium, hãy chạy lại lệnh cài đặt trình duyệt trong môi trường mẫu
+của bạn. Đối với lỗi kết nối hoặc lỗi từ nhà cung cấp, hãy xem
+[hướng dẫn khắc phục sự cố của mẫu](code/README.md#troubleshooting).
+
+Bạn đã khám phá một máy chủ và kiểm tra một trang được giới hạn. Hãy quay lại
+bài học [trước: Bài thực hành 1](../lab1/README.md), hoặc tiếp tục đến
+[Bài thực hành 3: Xây dựng và gỡ lỗi máy chủ thời tiết](../lab3/README.md).
 
 ---
 

@@ -1,287 +1,225 @@
-# Thực hiện Thực tiễn
+# Triển khai thực tế
 
-[![Cách Xây dựng, Kiểm tra và Triển khai Ứng dụng MCP với Các Công cụ và Quy trình Thực tế](../../../translated_images/vi/05.64bea204e25ca891.webp)](https://youtu.be/vCN9-mKBDfQ)
+[![Xây dựng, kiểm thử và triển khai ứng dụng MCP](../../../translated_images/vi/05.64bea204e25ca891.webp)](https://youtu.be/vCN9-mKBDfQ)
 
-_(Nhấp vào hình ảnh trên để xem video của bài học này)_
+Dùng mã nguồn có phiên bản bên dưới khi video trình bày cú pháp SDK cũ hơn.
 
-Việc thực hiện thực tế là nơi sức mạnh của Giao thức Ngữ cảnh Mô hình (MCP) trở nên rõ ràng. Mặc dù việc hiểu lý thuyết và kiến trúc đằng sau MCP là quan trọng, giá trị thực sự xuất hiện khi bạn áp dụng các khái niệm này để xây dựng, kiểm tra và triển khai các giải pháp giải quyết các vấn đề trong thế giới thực. Chương này nối liền khoảng cách giữa kiến thức khái niệm và phát triển thực hành, hướng dẫn bạn qua quá trình đưa các ứng dụng dựa trên MCP vào cuộc sống.
+Chương này biến các khái niệm MCP thành công cụ, tài nguyên, lời nhắc và
+ứng dụng khách hoạt động. Bắt đầu với một ví dụ cục bộ, thử nghiệm hành vi giao thức, rồi
+xem xét các biện pháp kiểm soát bổ sung cần thiết cho triển khai từ xa.
 
-Dù bạn đang phát triển trợ lý thông minh, tích hợp AI vào quy trình kinh doanh, hay xây dựng công cụ tùy chỉnh cho xử lý dữ liệu, MCP cung cấp nền tảng linh hoạt. Thiết kế không phụ thuộc ngôn ngữ và các SDK chính thức cho các ngôn ngữ lập trình phổ biến giúp MCP dễ tiếp cận với nhiều nhà phát triển. Bằng cách tận dụng những SDK này, bạn có thể nhanh chóng tạo nguyên mẫu, lặp lại và mở rộng giải pháp trên các nền tảng và môi trường khác nhau.
+Bài học này nhắm đến [đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Trong các phần sau, bạn sẽ tìm thấy các ví dụ thực tế, mã mẫu và chiến lược triển khai thể hiện cách thực hiện MCP trong C#, Java với Spring, TypeScript, JavaScript và Python. Bạn cũng sẽ học cách gỡ lỗi và kiểm tra các máy chủ MCP của mình, quản lý API, và triển khai giải pháp lên đám mây bằng Azure. Những tài nguyên thực hành này được thiết kế để tăng tốc quá trình học tập và giúp bạn tự tin xây dựng các ứng dụng MCP mạnh mẽ, sẵn sàng cho môi trường sản xuất.
+**Cấp độ:** Trung cấp. **Thời gian thực hành ước tính:** 60–120 phút,
+không tính thời gian thiết lập, tải xuống và cấp phát tài nguyên đám mây.
 
-## Tổng quan
+## Trước khi bắt đầu
 
-Bài học này tập trung vào các khía cạnh thực tiễn của việc triển khai MCP trên nhiều ngôn ngữ lập trình. Chúng ta sẽ khám phá cách sử dụng SDK MCP trong C#, Java với Spring, TypeScript, JavaScript, và Python để xây dựng các ứng dụng mạnh mẽ, gỡ lỗi và kiểm tra các máy chủ MCP, cũng như tạo các tài nguyên, câu lệnh hướng dẫn và công cụ có thể tái sử dụng.
+Hoàn thành các bài học [kiểm thử](../03-GettingStarted/08-testing/README.md) và
+[triển khai](../03-GettingStarted/09-deployment/README.md) trước tiên.
+Bạn cần biết cách chạy máy chủ cục bộ, dùng ứng dụng khách để gọi công cụ và
+giải thích vì sao truy cập từ xa cần xác thực và phân quyền. Chọn
+một ngôn ngữ bạn có thể đọc; bạn không cần cài đặt mọi môi trường chạy.
+
+Một **SDK** (bộ công cụ phát triển phần mềm) là tập hợp các thư viện dùng để xây dựng
+phần mềm. **stdio** (đầu vào/đầu ra tiêu chuẩn) cho phép ứng dụng khách trao đổi thông điệp
+với một tiến trình do nó khởi chạy. Một **bộ nhớ đệm** lưu kết quả để có thể dùng lại;
+siêu dữ liệu bộ nhớ đệm cho ứng dụng khách biết liệu và trong bao lâu có thể dùng lại kết quả. Một
+**cổng kết nối** nằm giữa ứng dụng khách và máy chủ, có thể kiểm tra hoặc định tuyến các
+yêu cầu mạng.
 
 ## Mục tiêu học tập
 
-Kết thúc bài học này, bạn sẽ có khả năng:
+Kết thúc bài học này, bạn sẽ có thể:
 
-- Triển khai giải pháp MCP sử dụng SDK chính thức trong nhiều ngôn ngữ lập trình
-- Gỡ lỗi và kiểm tra các máy chủ MCP một cách có hệ thống
-- Tạo và sử dụng các tính năng của máy chủ (Tài nguyên, Câu lệnh hướng dẫn, và Công cụ)
-- Thiết kế các quy trình MCP hiệu quả cho các nhiệm vụ phức tạp
-- Tối ưu hóa các triển khai MCP về hiệu suất và độ tin cậy
+- Triển khai các tính năng MCP bằng SDK chính thức.
+- Gỡ lỗi và kiểm thử tương tác thực tế giữa ứng dụng khách và máy chủ.
+- Xây dựng công cụ, tài nguyên và lời nhắc có thể tái sử dụng.
+- Thiết kế quy trình kết hợp nhiều công cụ.
+- Giải thích về phân trang, xử lý lỗi và ranh giới triển khai từ xa.
 
-## Tài nguyên SDK chính thức
+## Thực hành: chọn một ví dụ
 
-Giao thức Ngữ cảnh Mô hình cung cấp các SDK chính thức cho nhiều ngôn ngữ (theo [MCP Specification 2025-11-25](https://spec.modelcontextprotocol.io/specification/2025-11-25/)):
+1. Chọn một hàng và làm theo hướng dẫn thiết lập, kiểm thử. Python là điểm
+   khởi đầu hữu ích nếu bạn muốn xem cả máy chủ lẫn ứng dụng khách.
+2. Tìm một công cụ đã đăng ký và theo dõi đầu vào của nó qua lời gọi từ ứng dụng khách
+   và kết quả. Sau đó tìm một tài nguyên hoặc lời nhắc, nếu ví dụ đó có.
+3. Chạy kiểm tra đầu vào không hợp lệ trong các bài kiểm thử của ví dụ. Xác định xem
+   lỗi đó là lỗi xác thực dữ liệu, lỗi công cụ hay sự cố kết nối.
+4. Quay lại đây để làm bài tập và phần kiểm tra kiến thức bên dưới.
 
+Các tệp README của ví dụ dùng lệnh PowerShell; hãy chạy chúng từ đúng
+thư mục được nêu. Cách thiết lập và các phần phụ thuộc thay đổi theo ngôn ngữ.
+
+| Ví dụ | SDK mục tiêu | Môi trường chạy mục tiêu | Trọng tâm |
+| --- | --- | --- | --- |
+| [C#](samples/csharp/README.md) | `ModelContextProtocol` `2.4.1` | SDK .NET `10.0.404` | Máy chủ HTTP và điều phối Aspire cục bộ |
+| [Java](samples/java/containerapp/README.md) | SDK Java `2.2.0`, Spring AI `2.1.0` | JDK `25.0.5.1+2`, Maven `3.9.16` | Tích hợp Spring và ranh giới nhà cung cấp |
+| [JavaScript](samples/javascript/README.md) | Máy chủ mô-đun/ứng dụng khách `2.4.0` | Node.js `26.14.0` | Công cụ hoàn tất, mẫu tài nguyên, sự kiện |
+| [TypeScript](samples/typescript/README.md) | Máy chủ mô-đun/ứng dụng khách `2.4.0` | Node.js `26.14.0` | Phiên bản có kiểu tương ứng và các bài kiểm thử giao thức dùng chung |
+| [Python](samples/python/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | Công cụ, tài nguyên, lời nhắc, ứng dụng khách hoàn chỉnh |
+| [Phân trang](pagination/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | Các trang danh mục có giới hạn và con trỏ đã được xác thực |
+| [Bộ nhớ đệm](caching/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | `ttlMs` và `cacheScope` gợi ý, chế độ bộ nhớ đệm, kho lưu trữ dùng chung |
+
+Đây là các mục tiêu kiểm định, không phải cam kết rằng mọi máy chủ hoặc
+dịch vụ bên ngoài đều hỗ trợ bản sửa đổi này. Bản phát hành SDK và bản sửa đổi giao thức
+có số phiên bản khác nhau. Hãy làm theo hướng dẫn thiết lập và bằng chứng riêng của từng ví dụ.
+
+Các công cụ hoàn tất của Node và Python sử dụng `demo-model` và phản hồi mô phỏng.
+Chúng không gọi nhà cung cấp hay chứng minh chất lượng mô hình, độ trễ hoặc mức sử dụng token thực tế.
+Các bài kiểm thử đưa vào các ranh giới nhà cung cấp khi phù hợp; các lời gọi đám mây trực tiếp
+được kiểm tra riêng.
+
+Tài liệu tham khảo chính thức:
+
+- [Tổng quan SDK](https://modelcontextprotocol.io/docs/sdk)
 - [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
-- [Java với Spring SDK](https://github.com/modelcontextprotocol/java-sdk) **Lưu ý:** yêu cầu phụ thuộc [Project Reactor](https://projectreactor.io). (Xem [vấn đề thảo luận 246](https://github.com/orgs/modelcontextprotocol/discussions/246).)
-- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
-- [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
-- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk)
-- [Go SDK](https://github.com/modelcontextprotocol/go-sdk)
+- [SDK Java](https://github.com/modelcontextprotocol/java-sdk)
+- [SDK TypeScript](https://github.com/modelcontextprotocol/typescript-sdk)
+- [SDK Python](https://github.com/modelcontextprotocol/python-sdk)
+- [Đặc tả hiện hành](https://modelcontextprotocol.io/specification/2026-07-28/)
+
+## Triển khai các thành phần nguyên thủy của máy chủ
+
+**Tài nguyên** cung cấp ngữ cảnh thông qua URI. Liệt kê tài nguyên hoặc mẫu tài nguyên,
+rồi đọc một URI cụ thể. Ví dụ Python cung cấp `models://` và một
+`greeting://{name}` mẫu. Việc truy cập tài nguyên vẫn cần được phân quyền khi
+dữ liệu không công khai.
+
+**Lời nhắc** cung cấp các thông điệp có thể tái sử dụng mà ứng dụng có thể trình bày cho một
+mô hình. Lời nhắc Python `review_code` chèn mã được cung cấp vào một yêu cầu
+đánh giá; nó không chạy mã hay tự thực hiện việc đánh giá.
+
+**Công cụ** cung cấp các thao tác có thể gọi cùng với lược đồ đầu vào. Mô hình có thể đề xuất một
+lời gọi, nhưng máy chủ chủ quản kiểm soát việc thực thi, phê duyệt của người dùng và quyền truy cập. Xác thực
+đối số, phân quyền cho thao tác được yêu cầu và trả về lỗi dễ nhận biết khi
+thất bại. Chỉ xác thực lược đồ không đồng nghĩa với việc phân quyền cho hành động.
+
+Đọc mã nguồn được liên kết thay vì sao chép các đoạn `.tool(...)`cũ hơn, khởi tạo,
+hoặc gọi lại từ máy chủ đến ứng dụng khách. Các ví dụ Node dùng cách đăng ký SDK mô-đun
+và điểm vào hiện đại `serveStdio` . Ứng dụng khách Python ghim
+bản sửa đổi và gửi yêu cầu khám phá một cách tường minh, tránh bộ nhớ đệm khám phá được ghim giả lập của SDK.
+của SDK.
+
+## Kiểm thử hành vi giao thức
+
+Giao thức hiện đại không dùng `initialize`,
+`notifications/initialized`, hoặc `Mcp-Session-Id`. Mỗi yêu cầu mang theo
+phiên bản và siêu dữ liệu ứng dụng khách. Máy chủ triển khai `server/discover`, trả về
+siêu dữ liệu máy chủ và từ chối các bản sửa đổi không được hỗ trợ.
+
+Các bài kiểm thử khởi chạy ứng dụng khách và máy chủ thực. Một số trao đổi thông điệp giữa
+các tiến trình qua stdio; số khác gửi yêu cầu HTTP đến địa chỉ loopback, chỉ
+truy cập được trên máy của bạn. Một số bài kiểm thử còn kiểm tra thông điệp gốc,
+bao gồm kiểu kết quả và siêu dữ liệu bộ nhớ đệm, thay vì chỉ xem phần hiển thị đã
+được định dạng của Inspector.
+
+Bộ kiểm thử dùng chung của Node cài đặt cả hai biến thể ngôn ngữ, biên dịch TypeScript
+và chỉ chạy một lần từ JavaScript. Bộ kiểm thử Python cũng khởi chạy chương trình phân trang
+và bộ nhớ đệm. Làm theo README của chúng để biết chính xác các lệnh.
+
+Không ghi nhật ký ra stdout đối với máy chủ stdio. Hãy chẩn đoán lỗi trước khi thử lại;
+thử lại thao tác ghi mà không có khóa thao tác ở cấp ứng dụng và bước đối soát có thể
+lặp lại tác dụng phụ. Khóa thao tác là mã định danh mà ứng dụng
+dùng để nhận biết các lần thử lại của cùng một thao tác ghi; máy chủ phải kiểm tra và ghi nhận
+khóa đó thì cơ chế bảo vệ mới có tác dụng. Đối soát nghĩa là kiểm tra xem thao tác ghi
+đã có hiệu lực hay chưa trước khi quyết định bước tiếp theo. Với danh sách lớn hơn,
+hãy làm theo bài tập [về phân trang](pagination/README.md).
+
+## Thiết lập CLI của Inspector
+
+Inspector là công cụ tùy chọn để gửi yêu cầu đến máy chủ MCP; các bài kiểm thử ví dụ
+không yêu cầu công cụ này. Làm theo hướng dẫn [biên dịch từ mã nguồn](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+để biên dịch Inspector `2.18.0`, sau đó đặt đường dẫn CLI trong PowerShell:
+
+```powershell
+$env:INSPECTOR_CLI = $inspector
+```
+
+Quay lại thư mục của ví dụ đã chọn và chạy các lệnh CLI được tài liệu hướng dẫn.
+Luôn chỉ định `--protocol-era modern`: nếu không, các lệnh tùy biến sẽ mặc định dùng
+phiên bản cũ. `--connect-timeout 15000` tính bằng mili giây. Dùng một tùy chọn
+`--tool-arg` cho nhiều `key=value` đối số.
+
+Thao tác này biên dịch CLI, không phải ứng dụng web tương tác. Chỉ dùng
+dữ liệu ví dụ không nhạy cảm và xem xét các phần phụ thuộc trước khi dùng dữ liệu riêng tư.
+
+## Bảo mật triển khai từ xa
+
+Các ví dụ stdio cục bộ dựa vào việc khởi chạy tiến trình đáng tin cậy. Đưa một ví dụ ra sau
+bộ lắng nghe mạng không tự động bổ sung xác thực hay phân quyền.
+Với Streamable HTTP, mỗi yêu cầu cần có `Mcp-Method` tương ứng và, khi
+được yêu cầu, các `Mcp-Name` header. Cổng kết nối phải giữ nguyên phần thân và siêu dữ liệu
+bắt buộc, xác thực hoặc chuyển tiếp đúng thách thức xác thực và
+không đưa trở lại session-ID đã bị loại bỏ hoặc luồng `/sse` cũ.
+
+Azure API Management là một ví dụ về cổng kết nối. Nó có thể áp dụng chính sách và
+giới hạn tốc độ yêu cầu, nhưng máy chủ vẫn phải kiểm tra rằng token được cấp
+cho chính nó và người gọi được phép thực hiện thao tác được yêu cầu. Đừng chuyển tiếp thẳng một
+token dành cho tài nguyên khác đến dịch vụ phụ trợ.
+Loại bỏ thông tin xác thực và nội dung yêu cầu nhạy cảm khỏi nhật ký.
+
+Thực hiện bài tập triển khai này sau khi ví dụ cục bộ chạy thành công:
+
+1. Chọn ví dụ HTTP và ghi lại cổng, điểm cuối và môi trường chạy thực tế.
+2. Đóng gói mã nguồn hiện tại, không dùng mẫu bên ngoài cũ được cho là
+   tương thích với giao thức. Lưu bí mật trong kho bí mật của nền tảng.
+3. Cấu hình HTTPS và phân quyền trước khi mở quyền truy cập công khai. Kiểm tra để
+   đảm bảo token dành cho máy chủ này và chỉ cấp những quyền mà
+   người gọi cần.
+4. Cấu hình cách xử lý/header của yêu cầu từ cổng kết nối và giới hạn kích thước yêu cầu,
+   thời gian thực thi và tốc độ.
+5. Dùng ứng dụng khách SDK thực để xác minh việc khám phá và một thao tác được phép thông qua
+   cổng kết nối. Đồng thời xác minh rằng token bị thiếu, sai đối tượng nhận, không đủ
+   quyền và header tên/phương thức mâu thuẫn đều dẫn đến thất bại.
+6. Kiểm tra việc dọn dẹp, luân chuyển thông tin xác thực và khả năng quan sát mà không ghi nhật ký
+   token hoặc nội dung riêng tư thô.
+
+Các ví dụ cục bộ không cấu hình triển khai từ xa, nhà cung cấp danh tính
+hay chính sách cổng kết nối. Hãy xác minh riêng từng phần trước khi công khai dịch vụ.
+Việc cấp phát tài nguyên có thể phát sinh chi phí; hãy dùng gói đăng ký thử nghiệm và dọn dẹp
+tài nguyên.
 
-## Làm việc với MCP SDKs
-
-Phần này cung cấp các ví dụ thực tiễn về việc triển khai MCP trên nhiều ngôn ngữ lập trình. Bạn có thể tìm mã mẫu trong thư mục `samples` được tổ chức theo ngôn ngữ.
-
-### Mẫu có sẵn
-
-Kho lưu trữ bao gồm [các triển khai mẫu](../../../04-PracticalImplementation/samples) trong các ngôn ngữ sau:
-
-- [C#](./samples/csharp/README.md)
-- [Java với Spring](./samples/java/containerapp/README.md)
-- [TypeScript](./samples/typescript/README.md)
-- [JavaScript](./samples/javascript/README.md)
-- [Python](./samples/python/README.md)
-
-Mỗi mẫu trình bày các khái niệm MCP chính và các mẫu triển khai cho ngôn ngữ và hệ sinh thái cụ thể đó.
-
-### Hướng dẫn thực tiễn
-
-Các hướng dẫn bổ sung cho việc triển khai MCP thực tế:
-
-- [Phân trang và Tập kết quả lớn](./pagination/README.md) - Xử lý phân trang dựa trên con trỏ cho công cụ, tài nguyên và bộ dữ liệu lớn
-
-## Các tính năng cốt lõi của máy chủ
-
-Máy chủ MCP có thể triển khai bất kỳ sự kết hợp nào của các tính năng sau:
-
-### Tài nguyên
-
-Tài nguyên cung cấp ngữ cảnh và dữ liệu để người dùng hoặc mô hình AI sử dụng:
-
-- Kho tài liệu
-- Cơ sở tri thức
-- Nguồn dữ liệu có cấu trúc
-- Hệ thống tập tin
-
-### Câu lệnh hướng dẫn
-
-Câu lệnh hướng dẫn là các thông điệp mẫu và quy trình dành cho người dùng:
-
-- Mẫu hội thoại được định nghĩa trước
-- Các kiểu tương tác có hướng dẫn
-- Cấu trúc đối thoại chuyên biệt
-
-### Công cụ
-
-Công cụ là các chức năng mà mô hình AI thực thi:
-
-- Tiện ích xử lý dữ liệu
-- Tích hợp API bên ngoài
-- Khả năng tính toán
-- Chức năng tìm kiếm
-
-## Triển khai mẫu: Triển khai C#
-
-Kho SDK C# chính thức chứa nhiều triển khai mẫu minh họa các khía cạnh khác nhau của MCP:
-
-- **Khách hàng MCP cơ bản**: ví dụ đơn giản cho thấy cách tạo khách hàng MCP và gọi công cụ
-- **Máy chủ MCP cơ bản**: triển khai máy chủ tối thiểu với đăng ký công cụ cơ bản
-- **Máy chủ MCP cao cấp**: máy chủ đầy đủ chức năng với đăng ký công cụ, xác thực và xử lý lỗi
-- **Tích hợp ASP.NET**: các ví dụ minh họa tích hợp với ASP.NET Core
-- **Mẫu triển khai công cụ**: nhiều mẫu khác nhau để triển khai công cụ với các mức độ phức tạp khác nhau
-
-SDK MCP C# đang trong giai đoạn xem trước và API có thể thay đổi. Chúng tôi sẽ liên tục cập nhật blog này khi SDK phát triển.
-
-### Tính năng chính
-
-- [C# MCP Nuget ModelContextProtocol](https://www.nuget.org/packages/ModelContextProtocol)
-- Xây dựng [Máy chủ MCP đầu tiên của bạn](https://devblogs.microsoft.com/dotnet/build-a-model-context-protocol-mcp-server-in-csharp/).
-
-Để xem các mẫu triển khai C# đầy đủ, hãy truy cập kho mẫu SDK C# chính thức tại [đây](https://github.com/modelcontextprotocol/csharp-sdk)
-
-## Triển khai mẫu: Triển khai Java với Spring
-
-SDK Java với Spring cung cấp các lựa chọn triển khai MCP mạnh mẽ với các tính năng cấp doanh nghiệp.
-
-### Tính năng chính
-
-- Tích hợp Spring Framework
-- An toàn kiểu dữ liệu mạnh mẽ
-- Hỗ trợ lập trình phản ứng
-- Xử lý lỗi toàn diện
-
-Để xem mẫu triển khai Java với Spring đầy đủ, xem [mẫu Java với Spring](samples/java/containerapp/README.md) trong thư mục mẫu.
-
-## Triển khai mẫu: Triển khai JavaScript
-
-SDK JavaScript cung cấp cách tiếp cận nhẹ và linh hoạt cho triển khai MCP.
-
-### Tính năng chính
-
-- Hỗ trợ Node.js và trình duyệt
-- API dựa trên Promise
-- Dễ dàng tích hợp với Express và các framework khác
-- Hỗ trợ WebSocket cho phát trực tiếp
-
-Để xem mẫu triển khai JavaScript đầy đủ, xem [mẫu JavaScript](samples/javascript/README.md) trong thư mục mẫu.
-
-## Triển khai mẫu: Triển khai Python
-
-SDK Python cung cấp cách tiếp cận Pythonic cho triển khai MCP với tích hợp tuyệt vời cho các framework ML.
-
-### Tính năng chính
-
-- Hỗ trợ async/await với asyncio
-- Tích hợp FastAPI
-- Đăng ký công cụ đơn giản
-- Tích hợp gốc với các thư viện ML phổ biến
-
-Để xem mẫu triển khai Python đầy đủ, xem [mẫu Python](samples/python/README.md) trong thư mục mẫu.
-
-## Quản lý API
-
-Azure API Management là câu trả lời tuyệt vời cho câu hỏi làm thế nào chúng ta có thể bảo mật các Máy chủ MCP. Ý tưởng là đặt một phiên bản Azure API Management trước Máy chủ MCP của bạn và để nó xử lý các tính năng bạn có thể muốn như:
-
-- giới hạn tốc độ
-- quản lý token
-- giám sát
-- cân bằng tải
-- bảo mật
-
-### Mẫu Azure
-
-Dưới đây là một mẫu Azure thực hiện chính xác điều đó, tức là [tạo một Máy chủ MCP và bảo mật nó bằng Azure API Management](https://github.com/Azure-Samples/remote-mcp-apim-functions-python).
-
-Xem cách luồng ủy quyền diễn ra trong hình dưới đây:
-
-![APIM-MCP](https://github.com/Azure-Samples/remote-mcp-apim-functions-python/blob/main/mcp-client-authorization.gif?raw=true)
-
-Trong hình trên, xảy ra các bước sau:
-
-- Xác thực/Ủy quyền diễn ra bằng Microsoft Entra.
-- Azure API Management hoạt động như một cổng và sử dụng các chính sách để chỉ đạo và quản lý lưu lượng.
-- Azure Monitor ghi lại tất cả các yêu cầu để phân tích thêm.
-
-#### Luồng ủy quyền
-
-Hãy xem chi tiết hơn về luồng ủy quyền:
-
-![Sequence Diagram](https://github.com/Azure-Samples/remote-mcp-apim-functions-python/blob/main/infra/app/apim-oauth/diagrams/images/mcp-client-auth.png?raw=true)
-
-#### Đặc tả ủy quyền MCP
-
-Tìm hiểu thêm về [Đặc tả ủy quyền MCP](https://spec.modelcontextprotocol.io/specification/2025-11-25/basic/authorization/)
-
-## Triển khai Máy chủ MCP từ xa lên Azure
-
-Hãy xem liệu chúng ta có thể triển khai mẫu đã đề cập ở trên không:
-
-1. Sao chép kho mã
-
-    ```bash
-    git clone https://github.com/Azure-Samples/remote-mcp-apim-functions-python.git
-    cd remote-mcp-apim-functions-python
-    ```
-
-1. Đăng ký nhà cung cấp tài nguyên `Microsoft.App`.
-
-   - Nếu bạn dùng Azure CLI, chạy `az provider register --namespace Microsoft.App --wait`.
-   - Nếu bạn dùng Azure PowerShell, chạy `Register-AzResourceProvider -ProviderNamespace Microsoft.App`. Sau một thời gian, chạy `(Get-AzResourceProvider -ProviderNamespace Microsoft.App).RegistrationState` để kiểm tra xem việc đăng ký đã hoàn thành chưa.
-
-1. Chạy lệnh [azd](https://aka.ms/azd) này để cấp phát dịch vụ quản lý API, ứng dụng chức năng (với mã) và tất cả các tài nguyên Azure cần thiết khác
-
-    ```shell
-    azd up
-    ```
-
-    Lệnh này sẽ triển khai tất cả các tài nguyên đám mây trên Azure
-
-### Kiểm tra máy chủ của bạn với MCP Inspector
-
-1. Trong **cửa sổ terminal mới**, cài đặt và chạy MCP Inspector
-
-    ```shell
-    npx @modelcontextprotocol/inspector
-    ```
-
-    Bạn sẽ thấy giao diện tương tự như:
-
-    ![Connect to Node inspector](../../../translated_images/vi/connect.141db0b2bd05f096.webp)
-
-1. Nhấn CTRL và nhấp để tải ứng dụng web MCP Inspector từ URL được ứng dụng hiển thị (ví dụ [http://127.0.0.1:6274/#resources](http://127.0.0.1:6274/#resources))
-1. Đặt loại vận chuyển là `SSE`
-1. Đặt URL tới điểm cuối SSE của Azure API Management đang chạy được hiển thị sau khi chạy `azd up` và **Kết nối**:
-
-    ```shell
-    https://<apim-servicename-from-azd-output>.azure-api.net/mcp/sse
-    ```
-
-1. **Liệt kê Công cụ**. Nhấp vào một công cụ và **Chạy Công cụ**.  
-
-Nếu tất cả các bước đã được thực hiện đúng, bạn giờ đây đã kết nối được với máy chủ MCP và có thể gọi một công cụ.
-
-## Máy chủ MCP cho Azure
-
-[Remote-mcp-functions](https://github.com/Azure-Samples/remote-mcp-functions-dotnet): Bộ kho lưu trữ mẫu nhanh này dùng để xây dựng và triển khai các máy chủ MCP từ xa tùy chỉnh sử dụng Azure Functions với Python, C# .NET hoặc Node/TypeScript.
-
-Các Mẫu cung cấp một giải pháp hoàn chỉnh cho phép nhà phát triển:
-
-- Xây dựng và chạy cục bộ: Phát triển và gỡ lỗi máy chủ MCP trên máy tính cục bộ
-- Triển khai lên Azure: Triển khai dễ dàng lên đám mây với lệnh azd up đơn giản
-- Kết nối từ các khách hàng: Kết nối tới máy chủ MCP từ nhiều khách hàng khác nhau bao gồm chế độ tác vụ Copilot của VS Code và công cụ MCP Inspector
-
-### Tính năng chính
-
-- Bảo mật theo thiết kế: Máy chủ MCP được bảo vệ bằng khóa và HTTPS
-- Các lựa chọn xác thực: Hỗ trợ OAuth sử dụng xác thực tích hợp và/hoặc API Management
-- Cô lập mạng: Cho phép cô lập mạng sử dụng Azure Virtual Networks (VNET)
-- Kiến trúc không máy chủ: Tận dụng Azure Functions để thực thi linh hoạt, dựa trên sự kiện
-- Phát triển cục bộ: Hỗ trợ phát triển và gỡ lỗi cục bộ toàn diện
-- Triển khai đơn giản: Quy trình triển khai thuận tiện lên Azure
-
-Kho lưu trữ bao gồm tất cả các tệp cấu hình cần thiết, mã nguồn và định nghĩa hạ tầng để nhanh chóng bắt đầu với triển khai máy chủ MCP sẵn sàng cho môi trường sản xuất.
-
-- [Azure Remote MCP Functions Python](https://github.com/Azure-Samples/remote-mcp-functions-python) - Triển khai mẫu MCP sử dụng Azure Functions với Python
-
-- [Azure Remote MCP Functions .NET](https://github.com/Azure-Samples/remote-mcp-functions-dotnet) - Triển khai mẫu MCP sử dụng Azure Functions với C# .NET
-
-- [Azure Remote MCP Functions Node/Typescript](https://github.com/Azure-Samples/remote-mcp-functions-typescript) - Triển khai mẫu MCP sử dụng Azure Functions với Node/TypeScript.
-
-## Những điểm chính cần nhớ
-
-- Các SDK MCP cung cấp công cụ theo ngôn ngữ cụ thể để triển khai các giải pháp MCP mạnh mẽ
-- Quá trình gỡ lỗi và kiểm tra rất quan trọng để xây dựng ứng dụng MCP đáng tin cậy
-- Mẫu câu lệnh hướng dẫn có thể tái sử dụng giúp tương tác AI nhất quán
-- Các quy trình được thiết kế tốt có thể điều phối các nhiệm vụ phức tạp sử dụng nhiều công cụ khác nhau
-- Triển khai giải pháp MCP đòi hỏi cân nhắc về bảo mật, hiệu suất và xử lý lỗi
+Xem [đặc tả phân quyền](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+và [các bài học về bảo mật](../02-Security/README.md) trước khi triển khai.
 
 ## Bài tập
 
-Thiết kế một quy trình MCP thực tế giải quyết một vấn đề trong lĩnh vực của bạn:
+Thiết kế một quy trình cho vấn đề trong lĩnh vực của bạn:
 
-1. Xác định 3-4 công cụ hữu ích cho việc giải quyết vấn đề này
-2. Tạo biểu đồ quy trình thể hiện cách các công cụ tương tác với nhau
-3. Triển khai phiên bản cơ bản của một trong các công cụ bằng ngôn ngữ bạn ưa thích
-4. Tạo một mẫu câu lệnh hướng dẫn giúp mô hình sử dụng công cụ của bạn hiệu quả
+1. Xác định ba hoặc bốn thao tác hữu ích cùng các quyền cần thiết.
+2. Vẽ sơ đồ tương tác giữa máy chủ chủ quản, nhà cung cấp mô hình, ứng dụng khách MCP và máy chủ.
+3. Triển khai một thao tác bằng mẫu SDK thực tế của một ví dụ có thể chạy.
+4. Thêm lời nhắc mô tả cách sử dụng mà không cấp thêm quyền.
+5. Kiểm thử thực thi thành công, đầu vào không hợp lệ, từ chối và yêu cầu lặp lại.
+6. Quyết định trạng thái nào cần mã định danh rõ ràng, thời hạn hết hiệu lực hoặc khóa thao tác.
 
-## Tài nguyên bổ sung
+## Kiểm tra mức độ hiểu bài
 
----
+1. Công cụ, tài nguyên và lời nhắc khác nhau như thế nào?
+2. Vì sao chỉ xác thực lược đồ không phân quyền cho một lời gọi công cụ?
+3. Ứng dụng khách phải xử lý con trỏ phân trang như thế nào?
 
-## Bước tiếp theo
+**Đáp án:** Công cụ thực hiện một thao tác, tài nguyên cung cấp ngữ cảnh và
+lời nhắc cung cấp các thông điệp có thể tái sử dụng. Phân quyền quyết định riêng việc
+người gọi có được phép thực hiện thao tác hay không. Gửi lại con trỏ nguyên vẹn cho đến khi
+máy chủ không trả về con trỏ tiếp theo.
 
-Tiếp theo: [Chủ đề Nâng cao](../05-AdvancedTopics/README.md)
+## Tóm tắt và bước tiếp theo
+
+Bạn đã lần theo một thao tác MCP cục bộ và xem xét những thay đổi ở ranh giới
+mạng. Hãy tiếp tục với [phân trang](pagination/README.md) và
+[bộ nhớ đệm](caching/README.md) để thực hiện các bài tập tùy chọn tập trung, sau đó áp dụng những gì
+bạn đã học trong
+[các phương pháp hay nhất](../08-BestPractices/README.md) và
+[nghiên cứu tình huống](../09-CaseStudy/README.md). Để tìm hiểu sâu hơn theo nhánh tùy chọn, hãy xem
+[các chủ đề nâng cao](../05-AdvancedTopics/README.md).
+
+**Bài học trước:** [Triển khai máy chủ MCP](../03-GettingStarted/09-deployment/README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Tuyên bố miễn trừ trách nhiệm**:  
-Tài liệu này đã được dịch bằng dịch vụ dịch thuật AI [Co-op Translator](https://github.com/Azure/co-op-translator). Mặc dù chúng tôi cố gắng đảm bảo độ chính xác, xin lưu ý rằng các bản dịch tự động có thể chứa lỗi hoặc không chính xác. Tài liệu gốc bằng ngôn ngữ gốc của nó nên được xem là nguồn thông tin chính thức. Đối với những thông tin quan trọng, nên sử dụng dịch vụ dịch thuật chuyên nghiệp bởi con người. Chúng tôi không chịu trách nhiệm về bất kỳ sự hiểu lầm hoặc diễn giải sai nào phát sinh từ việc sử dụng bản dịch này.
+**Tuyên bố miễn trừ trách nhiệm**:
+Tài liệu này đã được dịch bằng dịch vụ dịch thuật AI [Co-op Translator](https://github.com/Azure/co-op-translator). Mặc dù chúng tôi cố gắng đảm bảo độ chính xác, xin lưu ý rằng bản dịch tự động có thể chứa lỗi hoặc sai sót. Tài liệu gốc bằng ngôn ngữ gốc nên được coi là nguồn tin chính thức. Đối với thông tin quan trọng, nên sử dụng dịch vụ dịch thuật chuyên nghiệp bởi con người. Chúng tôi không chịu trách nhiệm về bất kỳ hiểu lầm hoặc giải thích sai nào phát sinh từ việc sử dụng bản dịch này.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

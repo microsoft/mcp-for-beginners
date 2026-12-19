@@ -1,638 +1,338 @@
-# Protokol Konteks Model untuk Streaming Data Waktu Nyata
+# Memproses data real-time melalui MCP
 
-## Ikhtisar
+> Pelajaran ini menargetkan [spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Streaming data waktu nyata telah menjadi esensial dalam dunia yang didorong oleh data saat ini, di mana bisnis dan aplikasi memerlukan akses segera ke informasi untuk membuat keputusan tepat waktu. Protokol Konteks Model (MCP) mewakili kemajuan signifikan dalam mengoptimalkan proses streaming waktu nyata ini, meningkatkan efisiensi pemrosesan data, menjaga integritas kontekstual, dan meningkatkan kinerja sistem secara keseluruhan.
+Contoh yang dapat dijalankan menggunakan Python **3.13.17** dan `mcp` **2.3.0** dari
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-Modul ini mengeksplorasi bagaimana MCP mengubah streaming data waktu nyata dengan menyediakan pendekatan standar untuk manajemen konteks di antara model AI, platform streaming, dan aplikasi.
+**Tahap 5 · Lanjutan · Perkiraan 60–120 menit**, tidak termasuk penyiapan, unduhan,
+dan penyediaan cloud. Selesaikan [Modul 09](../../09-CaseStudy/README.md)
+dan siapkan [lingkungan pengujian lokal](../README.md#run-and-validate).
+Broker adalah layanan yang menerima dan mendistribusikan peristiwa antar aplikasi.
+Langganan Pulsar menentukan cara konsumen berbagi dan mengakui pesan.
+Server-sent events (SSE) adalah cara bagi server untuk mengirim peristiwa melalui HTTP.
 
-## Pengenalan Streaming Data Waktu Nyata
+## Tujuan pembelajaran
 
-Streaming data waktu nyata adalah paradigma teknologi yang memungkinkan transfer, pemrosesan, dan analisis data secara berkelanjutan saat data dihasilkan, memungkinkan sistem merespons secara instan terhadap informasi baru. Berbeda dengan pemrosesan batch tradisional yang bekerja pada dataset statis, streaming memproses data dalam pergerakan, memberikan wawasan dan tindakan dengan latensi minimal.
+- Membedakan streaming data broker dari streaming respons MCP.
+- Memproses kumpulan peristiwa terbatas dengan progres yang terikat pada permintaan.
+- Menerapkan kebijakan tekanan balik, pembatalan, pengurutan, dan pemutaran ulang.
+- Memilih antara handel tugas, langganan, dan progres permintaan, serta
+  memulihkan diri dari kegagalan masing-masing.
+- Merancang integrasi Kafka/Pulsar di balik endpoint MCP yang interoperabel.
 
-### Konsep Inti Streaming Data Waktu Nyata:
+## Jalankan contoh
 
-- **Aliran Data Berkelanjutan**: Data diproses sebagai aliran peristiwa atau catatan yang terus menerus dan tidak berakhir.
-- **Pemrosesan Latensi Rendah**: Sistem dirancang untuk meminimalkan waktu antara pembuatan data dan pemrosesan.
-- **Skalabilitas**: Arsitektur streaming harus mampu menangani volume dan kecepatan data yang bervariasi.
-- **Toleransi Kesalahan**: Sistem harus tahan terhadap kegagalan untuk memastikan aliran data tidak terputus.
-- **Pemrosesan Stateful**: Mempertahankan konteks antar peristiwa sangat penting untuk analisis yang bermakna.
+Mulailah dengan `stream_observations` di
+[advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py). Ini memproses 1–10
+observasi sintetis, melaporkan progres setelah setiap observasi, dan mengembalikan
+hasil terstruktur akhir. Nilai sintetis tersebut adalah data uji eksplisit, bukan
+fallback produksi saat broker gagal.
 
-### Protokol Konteks Model dan Streaming Waktu Nyata
+Dari `05-AdvancedTopics`:
 
-Protokol Konteks Model (MCP) mengatasi beberapa tantangan kritis dalam lingkungan streaming waktu nyata:
-
-1. **Kontinuitas Kontekstual**: MCP menstandarisasi cara konteks dipertahankan di seluruh komponen streaming terdistribusi, memastikan model AI dan node pemrosesan memiliki akses ke konteks historis dan lingkungan yang relevan.
-
-2. **Manajemen State yang Efisien**: Dengan menyediakan mekanisme terstruktur untuk transmisi konteks, MCP mengurangi beban manajemen state dalam pipeline streaming.
-
-3. **Interoperabilitas**: MCP menciptakan bahasa umum untuk berbagi konteks antar teknologi streaming dan model AI yang beragam, memungkinkan arsitektur yang lebih fleksibel dan dapat diperluas.
-
-4. **Konteks yang Dioptimalkan untuk Streaming**: Implementasi MCP dapat memprioritaskan elemen konteks yang paling relevan untuk pengambilan keputusan waktu nyata, mengoptimalkan kinerja sekaligus akurasi.
-
-5. **Pemrosesan Adaptif**: Dengan manajemen konteks yang tepat melalui MCP, sistem streaming dapat menyesuaikan pemrosesan secara dinamis berdasarkan kondisi dan pola yang berkembang dalam data.
-
-Dalam aplikasi modern mulai dari jaringan sensor IoT hingga platform perdagangan keuangan, integrasi MCP dengan teknologi streaming memungkinkan pemrosesan yang lebih cerdas dan peka konteks yang dapat merespons sesuai dengan situasi kompleks dan berkembang secara waktu nyata.
-
-## Tujuan Pembelajaran
-
-Setelah menyelesaikan pelajaran ini, Anda akan mampu:
-
-- Memahami dasar-dasar streaming data waktu nyata dan tantangannya
-- Menjelaskan bagaimana Protokol Konteks Model (MCP) meningkatkan streaming data waktu nyata
-- Mengimplementasikan solusi streaming berbasis MCP menggunakan framework populer seperti Kafka dan Pulsar
-- Merancang dan menerapkan arsitektur streaming tahan kesalahan dan berkinerja tinggi dengan MCP
-- Menerapkan konsep MCP pada kasus penggunaan IoT, perdagangan keuangan, dan analitik berbasis AI
-- Mengevaluasi tren yang muncul dan inovasi masa depan dalam teknologi streaming berbasis MCP
-
-
-### Definisi dan Signifikansi
-
-Streaming data waktu nyata melibatkan pembuatan, pemrosesan, dan pengiriman data secara berkelanjutan dengan latensi minimal. Berbeda dengan pemrosesan batch, di mana data dikumpulkan dan diproses dalam kelompok, data streaming diproses secara bertahap saat tiba, memungkinkan wawasan dan tindakan segera.
-
-Karakteristik utama streaming data waktu nyata meliputi:
-
-- **Latensi Rendah**: Memproses dan menganalisis data dalam hitungan milidetik hingga detik
-- **Aliran Berkelanjutan**: Aliran data yang tidak terputus dari berbagai sumber
-- **Pemrosesan Segera**: Menganalisis data saat tiba, bukan secara batch
-- **Arsitektur Berbasis Peristiwa**: Merespons peristiwa saat terjadi
-
-### Tantangan dalam Streaming Data Tradisional
-
-Pendekatan streaming data tradisional menghadapi beberapa keterbatasan:
-
-1. **Kehilangan Konteks**: Kesulitan mempertahankan konteks di sistem terdistribusi
-2. **Masalah Skalabilitas**: Tantangan dalam menskalakan untuk menangani data bervolume dan berkecepatan tinggi
-3. **Kompleksitas Integrasi**: Masalah interoperabilitas antar sistem yang berbeda
-4. **Manajemen Latensi**: Menyeimbangkan throughput dengan waktu pemrosesan
-5. **Konsistensi Data**: Menjamin akurasi dan kelengkapan data di seluruh aliran
-
-## Memahami Protokol Konteks Model (MCP)
-
-### Apa itu MCP?
-
-Protokol Konteks Model (MCP) adalah protokol komunikasi standar yang dirancang untuk memfasilitasi interaksi efisien antara model AI dan aplikasi. Dalam konteks streaming data waktu nyata, MCP menyediakan kerangka kerja untuk:
-
-- Mempertahankan konteks sepanjang pipeline data
-- Menstandarisasi format pertukaran data
-- Mengoptimalkan transmisi dataset besar
-- Meningkatkan komunikasi model-ke-model dan model-ke-aplikasi
-
-### Komponen Inti dan Arsitektur
-
-Arsitektur MCP untuk streaming waktu nyata terdiri dari beberapa komponen utama:
-
-1. **Pengelola Konteks**: Mengelola dan memelihara informasi kontekstual di seluruh pipeline streaming
-2. **Processor Stream**: Memproses aliran data masuk dengan teknik yang peka konteks
-3. **Adaptor Protokol**: Mengonversi antar protokol streaming yang berbeda sambil mempertahankan konteks
-4. **Penyimpanan Konteks**: Menyimpan dan mengambil informasi kontekstual secara efisien
-5. **Konektor Streaming**: Menghubungkan ke berbagai platform streaming (Kafka, Pulsar, Kinesis, dll.)
-
-```mermaid
-graph TD
-    subgraph "Sumber Data"
-        IoT[Perangkat IoT]
-        APIs[API]
-        DB[Basis Data]
-        Apps[Aplikasi]
-    end
-
-    subgraph "Lapisan Streaming MCP"
-        SC[Konektor Streaming]
-        PA[Adaptor Protokol]
-        CH[Penangani Konteks]
-        SP[Prosesor Aliran]
-        CS[Penyimpanan Konteks]
-    end
-
-    subgraph "Pemrosesan & Analitik"
-        RT[Analitik Waktu Nyata]
-        ML[Model ML]
-        CEP[Pengolahan Peristiwa Kompleks]
-        Viz[Visualisasi]
-    end
-
-    subgraph "Aplikasi & Layanan"
-        DA[Otomasi Keputusan]
-        Alerts[Sistem Peringatan]
-        DL[Danau/Gudang Data]
-        API[Layanan API]
-    end
-
-    IoT -->|Data| SC
-    APIs -->|Data| SC
-    DB -->|Perubahan| SC
-    Apps -->|Peristiwa| SC
-    
-    SC -->|Aliran Mentah| PA
-    PA -->|Aliran Ternormalisasi| CH
-    CH <-->|Operasi Konteks| CS
-    CH -->|Data Diperkaya Konteks| SP
-    SP -->|Aliran Diproses| RT
-    SP -->|Fitur| ML
-    SP -->|Peristiwa| CEP
-    
-    RT -->|Wawasan| Viz
-    ML -->|Prediksi| DA
-    CEP -->|Peristiwa Kompleks| Alerts
-    Viz -->|Dasbor| Users((Pengguna))
-    
-    RT -.->|Data Historis| DL
-    ML -.->|Hasil Model| DL
-    CEP -.->|Log Peristiwa| DL
-    
-    DA -->|Tindakan| API
-    Alerts -->|Notifikasi| API
-    DL <-->|Akses Data| API
-    
-    classDef sources fill:#f9f,stroke:#333,stroke-width:2px
-    classDef mcp fill:#bbf,stroke:#333,stroke-width:2px
-    classDef processing fill:#bfb,stroke:#333,stroke-width:2px
-    classDef apps fill:#fbb,stroke:#333,stroke-width:2px
-    
-    class IoT,APIs,DB,Apps sources
-    class SC,PA,CH,SP,CS mcp
-    class RT,ML,CEP,Viz processing
-    class DA,Alerts,DL,API apps
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-### Bagaimana MCP Meningkatkan Penanganan Data Waktu Nyata
+Pengujian memanggil melalui SDK resmi, memverifikasi urutan observasi dan
+tiga pembaruan progres, serta memeriksa hasil akhir `resultType: "complete"`.
+Pada keluaran klien, cari hasil yang berisi tiga observasi dengan nilai
+urutan `0`, `1`, dan `2`. Jika impor Python gagal, aktifkan
+lingkungan dari [penyiapan modul](../README.md#run-and-validate).
+Adaptor [antrean](../../../../05-AdvancedTopics/samples/queue_transport.py) menunjukkan antrean berbatas
+satu pesan dan pembersihan transport yang deterministik.
 
-MCP mengatasi tantangan streaming tradisional melalui:
+## Tiga aliran yang berbeda
 
-- **Integritas Kontekstual**: Mempertahankan hubungan antar data di seluruh pipeline
-- **Transmisi yang Dioptimalkan**: Mengurangi redundansi dalam pertukaran data lewat manajemen konteks yang cerdas
-- **Antarmuka Standar**: Menyediakan API konsisten untuk komponen streaming
-- **Pengurangan Latensi**: Meminimalkan beban pemrosesan lewat penanganan konteks yang efisien
-- **Peningkatan Skalabilitas**: Mendukung skalabilitas horizontal sambil mempertahankan konteks
+| Aliran | Tujuan | Masa berlaku |
+| --- | --- | --- |
+| Topik broker | Peristiwa dan titik pemeriksaan yang persisten | Tidak bergantung pada MCP |
+| Respons alat/progres | Melaporkan pekerjaan untuk satu operasi | Permintaan itu |
+| `subscriptions/listen` | Notifikasi perubahan yang diikutsertakan secara opsional | Satu aliran POST |
 
-## Integrasi dan Implementasi
+Jangan kirim telemetri sembarang sebagai notifikasi perubahan resource MCP atau membiarkan
+permintaan alat terbuka selamanya sebagai langganan broker umum. Tampilkan kueri
+terbatas, snapshot, atau handel kursor yang dibuat server sesuai dengan
+aplikasi. Handel harus kedaluwarsa, dapat dicabut, dan diotorisasi setiap kali digunakan.
 
-Sistem streaming data waktu nyata memerlukan desain arsitektur dan implementasi yang cermat untuk menjaga kinerja sekaligus integritas konteks. Protokol Konteks Model menawarkan pendekatan standar untuk mengintegrasikan model AI dan teknologi streaming, memungkinkan pipeline pemrosesan yang lebih canggih dan peka konteks.
+MCP tidak memiliki inisialisasi yang berlaku untuk seluruh koneksi atau sesi protokol. Respons yang
+alirannya terputus akan kehilangan permintaan yang sedang berlangsung; Streamable HTTP saat ini tidak
+melanjutkan melalui ID peristiwa SSE atau `Last-Event-ID`. Kursor aplikasi dapat
+mendukung pemutaran ulang yang disengaja, tetapi itu bukan kemampuan melanjutkan transport.
 
-### Ikhtisar Integrasi MCP dalam Arsitektur Streaming
+## Tanyakan lagi nanti, beri tahu saya saat berubah, atau beri tahu saya perkembangannya
 
-Mengimplementasikan MCP dalam lingkungan streaming waktu nyata melibatkan beberapa pertimbangan penting:
+Saat klien tidak bisa sekadar menunggu balasan, ada tiga
+pertanyaan yang mungkin diajukan. MCP 2026-07-28 menjawab masing-masing dengan mekanisme berbeda, dan tiap
+mekanisme gagal dengan cara yang berbeda. Pilih berdasarkan pertanyaan yang Anda ajukan, bukan berdasarkan kata
+"streaming":
 
-1. **Serialisasi dan Transportasi Konteks**: MCP menyediakan mekanisme efisien untuk mengkodekan informasi kontekstual dalam paket data streaming, memastikan konteks penting mengikuti data sepanjang pipeline pemrosesan. Ini termasuk format serialisasi standar yang dioptimalkan untuk transportasi streaming.
+| Pola | Mekanisme MCP | Aliran yang digunakan | Pihak yang memulai | Yang terjadi saat kegagalan | Tindakan klien selanjutnya | Lab |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Tanyakan lagi nanti** | Ekstensi Tasks, `io.modelcontextprotocol/tasks`. Ini adalah ekstensi Beta yang harus Anda pilih untuk digunakan, bukan protokol inti. Pemanggilan mengembalikan handel tugas; selanjutnya Anda menggunakan `tasks/get`, `tasks/update`, dan `tasks/cancel`. | Tidak ada aliran yang dibiarkan terbuka. Setiap polling adalah permintaan singkat dengan responsnya sendiri. | Klien menyatakan ekstensi tersebut. Server memutuskan, untuk setiap permintaan, apakah akan mengembalikan handel. | Pemanggilan milik pihak lain `tasks/get` mendapatkan `-32602`. Sebuah `tasks/cancel` diakui saat tugas masih `working`. | Simpan ID tugas di penyimpanan persisten, lalu lakukan polling pada `pollIntervalMs` hingga tugas mencapai status terminal. | [Lab Tasks](../mcp-tasks/README.md#run-the-lab) |
+| **Beri tahu saya saat katalog berubah** | Inti `subscriptions/listen`, dengan filter seperti `toolsListChanged` atau `resourceSubscriptions`, pengakuan, dan notifikasi yang diberi tag ID langganan. | Aliran respons berumur panjang milik permintaan listen itu sendiri. | Klien, dengan menyebutkan jenis notifikasi yang diinginkannya. | Aliran berakhir tanpa `subscriptions/listen` hasil. Perubahan yang terjadi saat aliran terputus tidak diputar ulang. | Dengarkan lagi dengan ID permintaan baru, tunggu pengakuan baru, lalu baca ulang data yang Anda perlukan. | [Lab Subscriptions](../../03-GettingStarted/19-subscriptions/README.md#handle-every-way-a-stream-ends) |
+| **Beri tahu saya perkembangan permintaan ini** | Inti `notifications/progress`, dicocokkan dengan `progressToken` yang dikirim permintaan dalam `_meta`. | Aliran respons untuk satu permintaan tersebut. | Klien, dengan mengirimkan `progressToken`. Server memutuskan apakah akan melaporkan progres. | Balasan hilang setelah progres mencapai 2 dari 2. Tidak ada yang melanjutkan aliran atau mengirimkan ulang balasan. | Baca ulang untuk mengetahui hasilnya, atau kirim permintaan baru dengan ID permintaan baru. Sertakan kunci operasi saat melakukan penulisan. | [Lab Subscriptions, aliran pemanggilan](../../03-GettingStarted/19-subscriptions/README.md#retry-a-lost-write-without-duplicating-it) |
 
-2. **Pemrosesan Stream Stateful**: MCP memungkinkan pemrosesan stateful yang lebih cerdas dengan mempertahankan representasi konteks yang konsisten di antara node pemrosesan. Ini sangat berharga dalam arsitektur streaming terdistribusi di mana manajemen state umumnya menantang.
+Anda dapat menggunakannya secara bersamaan. Lab subscriptions mempertahankan aliran listen tetap terbuka
+saat memanggil alat yang melaporkan progres, dan klien membedakan keduanya
+berdasarkan `subscriptionId` dan `progressToken`.
 
-3. **Waktu Peristiwa vs. Waktu Pemrosesan**: Implementasi MCP dalam sistem streaming harus mengatasi tantangan umum membedakan kapan peristiwa terjadi dan kapan diproses. Protokol dapat menggabungkan konteks temporal yang mempertahankan semantik waktu peristiwa.
+### Rekam dan periksa jejak
 
-4. **Manajemen Backpressure**: Dengan menstandarisasi penanganan konteks, MCP membantu mengelola backpressure dalam sistem streaming, memungkinkan komponen saling mengkomunikasikan kapasitas pemrosesan dan menyesuaikan aliran data.
+Setiap jejak kegagalan di bawah ini berasal dari eksekusi nyata kode server milik lab,
+bukan contoh yang ditulis secara manual. [capture_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/capture_traces.py) menjalankan
+setiap skenario dalam proses Python terpisah, merekam setiap pesan, dan menyisipkan
+satu kegagalan. Dari `05-AdvancedTopics/mcp-realtimestreaming/traces`, jalankan:
 
-5. **Windowing dan Agregasi Konteks**: MCP memfasilitasi operasi windowing yang lebih canggih dengan menyediakan representasi terstruktur dari konteks temporal dan relasional, memungkinkan agregasi yang lebih bermakna di aliran peristiwa.
-
-6. **Pemrosesan Exactly-Once**: Dalam sistem streaming yang memerlukan semantik exactly-once, MCP dapat mengintegrasikan metadata pemrosesan untuk membantu melacak dan memverifikasi status pemrosesan di komponen terdistribusi.
-
-Implementasi MCP di berbagai teknologi streaming menciptakan pendekatan terpadu untuk manajemen konteks, mengurangi kebutuhan kode integrasi khusus sekaligus meningkatkan kemampuan sistem untuk mempertahankan konteks bermakna saat data mengalir melalui pipeline.
-
-### MCP dalam Berbagai Framework Streaming Data
-
-Contoh-contoh ini mengikuti spesifikasi MCP terkini yang fokus pada protokol berbasis JSON-RPC dengan mekanisme transportasi yang berbeda. Kode ini menunjukkan bagaimana Anda dapat mengimplementasikan transportasi kustom yang mengintegrasikan platform streaming seperti Kafka dan Pulsar sambil mempertahankan kompatibilitas penuh dengan protokol MCP.
-
-Contoh ini dirancang untuk menunjukkan bagaimana platform streaming dapat diintegrasikan dengan MCP guna menyediakan pemrosesan data waktu nyata sambil menjaga kesadaran konteks yang merupakan inti MCP. Pendekatan ini memastikan contoh kode mencerminkan kondisi spesifikasi MCP saat ini per Juni 2025.
-
-MCP dapat diintegrasikan dengan framework streaming populer termasuk:
-
-#### Integrasi Apache Kafka
-
-```python
-import asyncio
-import json
-from typing import Dict, Any, Optional
-from confluent_kafka import Consumer, Producer, KafkaError
-from mcp.client import Client, ClientCapabilities
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-
-# Kelas transportasi kustom untuk menghubungkan MCP dengan Kafka
-class KafkaMCPTransport(Transport):
-    def __init__(self, bootstrap_servers: str, input_topic: str, output_topic: str):
-        self.bootstrap_servers = bootstrap_servers
-        self.input_topic = input_topic
-        self.output_topic = output_topic
-        self.producer = Producer({'bootstrap.servers': bootstrap_servers})
-        self.consumer = Consumer({
-            'bootstrap.servers': bootstrap_servers,
-            'group.id': 'mcp-client-group',
-            'auto.offset.reset': 'earliest'
-        })
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-        
-    async def connect(self):
-        """Connect to Kafka and start consuming messages"""
-        self.consumer.subscribe([self.input_topic])
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-        
-    async def _consume_messages(self):
-        """Background task to consume messages from Kafka and queue them for processing"""
-        while self.running:
-            try:
-                msg = self.consumer.poll(1.0)
-                if msg is None:
-                    await asyncio.sleep(0.1)
-                    continue
-                
-                if msg.error():
-                    if msg.error().code() == KafkaError._PARTITION_EOF:
-                        continue
-                    print(f"Consumer error: {msg.error()}")
-                    continue
-                
-                # Mengurai nilai pesan sebagai JSON-RPC
-                try:
-                    message_str = msg.value().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                except Exception as e:
-                    print(f"Error parsing message: {e}")
-            except Exception as e:
-                print(f"Error in consumer loop: {e}")
-                await asyncio.sleep(1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Kafka output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.produce(
-                self.output_topic,
-                message_json.encode('utf-8'),
-                callback=self._delivery_report
-            )
-            self.producer.poll(0)  # Memicu callback
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    def _delivery_report(self, err, msg):
-        """Kafka producer delivery callback"""
-        if err is not None:
-            print(f'Message delivery failed: {err}')
-        else:
-            print(f'Message delivered to {msg.topic()} [{msg.partition()}]')
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.flush()
-
-# Contoh penggunaan transportasi Kafka MCP
-async def kafka_mcp_example():
-    # Membuat klien MCP dengan transportasi Kafka
-    client = Client(
-        {"name": "kafka-mcp-client", "version": "1.0.0"},
-        ClientCapabilities({})
-    )
-    
-    # Membuat dan menghubungkan transportasi Kafka
-    transport = KafkaMCPTransport(
-        bootstrap_servers="localhost:9092",
-        input_topic="mcp-responses",
-        output_topic="mcp-requests"
-    )
-    
-    await client.connect(transport)
-    
-    try:
-        # Menginisialisasi sesi MCP
-        await client.initialize()
-        
-        # Contoh menjalankan alat melalui MCP
-        response = await client.execute_tool(
-            "process_data",
-            {
-                "data": "sample data",
-                "metadata": {
-                    "source": "sensor-1",
-                    "timestamp": "2025-06-12T10:30:00Z"
-                }
-            }
-        )
-        
-        print(f"Tool execution response: {response}")
-        
-        # Matikan dengan bersih
-        await client.shutdown()
-    finally:
-        await transport.close()
-
-# Menjalankan contoh
-if __name__ == "__main__":
-    asyncio.run(kafka_mcp_example())
+```powershell
+python -m pip install -r requirements.txt
+python -W error capture_traces.py --check
+python -W error -m unittest -v test_traces
 ```
 
-#### Implementasi Apache Pulsar
+`--check` menjalankan ulang kedua lab dan membandingkan rekaman baru dengan
+fixture. Skrip ini mencetak `Checked 3 fixtures: a fresh capture of each lab matches.`
+Jalankan skrip tanpa `--check` untuk menulis ulang fixture setelah lab berubah.
+[test_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/test_traces.py) hanya membaca fixture yang tersimpan, sehingga
+tidak memerlukan jaringan. Skrip berakhir dengan `Ran 19 tests` dan `OK`, dan setiap pengujian
+diberi nama sesuai klaim yang diperiksanya, seperti
+`test_relisten_uses_a_new_id_and_gets_a_new_acknowledgement`.
 
-```python
-import asyncio
-import json
-import pulsar
-from typing import Dict, Any, Optional
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-from mcp.server import Server, ServerOptions
-from mcp.server.tools import Tool, ToolExecutionContext, ToolMetadata
+Setiap kutipan diringkas menjadi satu baris per pesan:
 
-# Buat transport MCP khusus yang menggunakan Pulsar
-class PulsarMCPTransport(Transport):
-    def __init__(self, service_url: str, request_topic: str, response_topic: str):
-        self.service_url = service_url
-        self.request_topic = request_topic
-        self.response_topic = response_topic
-        self.client = pulsar.Client(service_url)
-        self.producer = self.client.create_producer(response_topic)
-        self.consumer = self.client.subscribe(
-            request_topic,
-            "mcp-server-subscription",
-            consumer_type=pulsar.ConsumerType.Shared
-        )
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-    
-    async def connect(self):
-        """Connect to Pulsar and start consuming messages"""
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-    
-    async def _consume_messages(self):
-        """Background task to consume messages from Pulsar and queue them for processing"""
-        while self.running:
-            try:
-                # Terima non-blokir dengan batas waktu
-                msg = self.consumer.receive(timeout_millis=500)
-                
-                # Proses pesan
-                try:
-                    message_str = msg.data().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                    
-                    # Konfirmasi pesan
-                    self.consumer.acknowledge(msg)
-                except Exception as e:
-                    print(f"Error processing message: {e}")
-                    # Konfirmasi negatif jika terjadi kesalahan
-                    self.consumer.negative_acknowledge(msg)
-            except Exception as e:
-                # Tangani batas waktu atau pengecualian lainnya
-                await asyncio.sleep(0.1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Pulsar output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.send(message_json.encode('utf-8'))
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.close()
-        self.client.close()
+- `->` adalah klien ke server, `<-` adalah server ke klien, dan `XX` adalah pesan server
+  yang dibuang oleh relay pengujian.
+- `#` Baris menunjukkan apa yang dilihat aplikasi klien, atau langkah yang dilakukan lab.
+- Kutipan tidak menyertakan `jsonrpc`, `_meta` (versi protokol per permintaan,
+  info klien, dan kapabilitas), petunjuk cache, TTL, stempel waktu tugas,
+  `isError: false`, konten `type`, dan `uri` serta `mimeType` milik suatu resource di
+  hasil pembacaan. Kutipan juga tidak menyertakan pertukaran `server/discover` dan `tools/list`
+  . Kutipan mempertahankan `progressToken` dan ID langganan. Fixture
+  memuat setiap pesan, dan `test_readme_excerpts_come_from_the_fixtures`
+  memeriksa setiap baris kutipan terhadapnya.
 
-# Definisikan alat MCP contoh yang memproses data streaming
-@Tool(
-    name="process_streaming_data",
-    description="Process streaming data with context preservation",
-    metadata=ToolMetadata(
-        required_capabilities=["streaming"]
-    )
-)
-async def process_streaming_data(
-    ctx: ToolExecutionContext,
-    data: str,
-    source: str,
-    priority: str = "medium"
-) -> Dict[str, Any]:
-    """
-    Process streaming data while preserving context
-    
-    Args:
-        ctx: Tool execution context
-        data: The data to process
-        source: The source of the data
-        priority: Priority level (low, medium, high)
-        
-    Returns:
-        Dict containing processed results and context information
-    """
-    # Contoh pemrosesan yang memanfaatkan konteks MCP
-    print(f"Processing data from {source} with priority {priority}")
-    
-    # Akses konteks percakapan dari MCP
-    conversation_id = ctx.conversation_id if hasattr(ctx, 'conversation_id') else "unknown"
-    
-    # Kembalikan hasil dengan konteks yang ditingkatkan
-    return {
-        "processed_data": f"Processed: {data}",
-        "context": {
-            "conversation_id": conversation_id,
-            "source": source,
-            "priority": priority,
-            "processing_timestamp": ctx.get_current_time_iso()
-        }
-    }
+### Jejak kegagalan: tanyakan lagi nanti
 
-# Contoh implementasi server MCP menggunakan transport Pulsar
-async def run_mcp_server_with_pulsar():
-    # Buat server MCP
-    server = Server(
-        {"name": "pulsar-mcp-server", "version": "1.0.0"},
-        ServerOptions(
-            capabilities={"streaming": True}
-        )
-    )
-    
-    # Daftarkan alat kita
-    server.register_tool(process_streaming_data)
-    
-    # Buat dan hubungkan transport Pulsar
-    transport = PulsarMCPTransport(
-        service_url="pulsar://localhost:6650",
-        request_topic="mcp-requests",
-        response_topic="mcp-responses"
-    )
-    
-    try:
-        # Mulai server dengan transport Pulsar
-        await server.run(transport)
-    finally:
-        await transport.close()
+Sumber: [tasks-ask-again-later.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/tasks-ask-again-later.json),
+direkam dari [lab Tasks Python](../mcp-tasks/solution/python/README.md)
+melalui Streamable HTTP dalam memori. Setiap pasangan `->` dan `<-` terdiri dari satu POST dan respons
+HTTP-nya. Alice dan Bob adalah klien terpisah dengan token bearer masing-masing,
+sehingga keduanya memulai dari ID permintaan 1 dengan `server/discover`. `<taskId>`
+menggantikan ID tugas acak, dan fixture tidak pernah mencatat header `Authorization`
+.
 
-# Jalankan server
-if __name__ == "__main__":
-    asyncio.run(run_mcp_server_with_pulsar())
+```text
+alice -> {"id":2,"method":"tools/call","params":{"name":"generate_report","arguments":{"topic":"quarterly incidents"}}}
+alice <- {"id":2,"result":{"resultType":"task","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+bob   -> {"id":2,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+bob   <- {"id":2,"error":{"code":-32602,"message":"Failed to retrieve task: Task not found"}}
+bob   #  HTTP 400
+alice -> {"id":3,"method":"tasks/cancel","params":{"taskId":"<taskId>"}}
+alice <- {"id":3,"result":{"resultType":"complete"}}
+alice -> {"id":4,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":4,"result":{"resultType":"complete","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+lab   #  advance the fake clock 1000 ms: the worker reaches its next step and sees the cancel
+alice -> {"id":5,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":5,"result":{"resultType":"complete","taskId":"<taskId>","status":"cancelled","statusMessage":"Cancelled at the client's request."}}
 ```
 
-### Praktik Terbaik untuk Penyebaran
+**Yang ditunjukkannya:** handel tugas bukan kredensial, dan pengakuan pembatalan bukan berarti pekerjaan telah selesai. Bob ditolak, dan tugas Alice
+tetap
+sampai polling berikutnya menunjukkan `working` Dalam respons `cancelled`.
 
-Saat mengimplementasikan MCP untuk streaming waktu nyata:
+, `tasks/get` menjelaskan respons itu sendiri, `resultType: "complete"` dan
+menjelaskan tugas. Aturan ini berasal dari `status` spesifikasi Tasks
+[Pembatalan tugas](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md):
 
-1. **Rancang untuk Toleransi Kesalahan**:
-   - Terapkan penanganan kesalahan yang tepat
-   - Gunakan dead-letter queue untuk pesan yang gagal
-   - Rancang processor yang idempoten
+- ["Jika berhasil, server](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-cancellation):
+  HARUS **mengakui permintaan dengan** hasil kosong." Status tugas yang dapat diamati
+  BOLEH "**tetap** atau berada dalam status nonterminal lainnya `working` (setelah pengakuan." "Pembatalan bersifat
+  kooperatif) Permintaan menandakan niat, dan server memutuskan apakah
+  **dan kapan akan memenuhinya."**: Pertimbangan keamanan
+  "Server
+- [HARUS](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#security-considerations):
+  melakukan pemeriksaan autentikasi dan otorisasi pada setiap **permintaan terkait tugas untuk memastikan klien memiliki izin mengakses** tugas."
+  Polling tugas
+  "Klien
+- [SEBAIKNYA](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-polling):
+  menyimpan ID tugas di penyimpanan persisten agar polling dapat **dilanjutkan setelah crash atau mulai ulang."** Untuk "Invalid or nonexistent
+  ", bagian
 
-2. **Optimalkan untuk Performa**:
-   - Konfigurasi ukuran buffer yang sesuai
-   - Gunakan batching bila tepat
-   - Terapkan mekanisme backpressure
+kesalahan protokol `taskId`dalam spesifikasi menyatakan "Server
+[HARUS](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#protocol-errors)
+mengembalikan kesalahan ini untuk **", yang berarti** . Spesifikasi `tasks/get`tidak menentukan kesalahan untuk tugas milik pemanggil lain. Mengembalikan `-32602`yang sama
+adalah
+`-32602` praktik
+[lab, sehingga pemanggil tidak dapat](../mcp-tasks/README.md#practice-in-this-lab)mengetahui apakah tugas orang lain ada. Spesifikasi juga mengizinkan klien berhenti
+melakukan polling setelah memanggil
+. Jika hasilnya penting bagi Anda, terus lakukan `tasks/cancel`polling: pekerjaan masih dapat diselesaikan sebagai
+Jejak kegagalan: beri tahu saya saat katalog berubah `completed`.
 
-3. **Pantau dan Amati**:
-   - Lacak metrik pemrosesan stream
-   - Pantau propagasi konteks
-   - Atur peringatan untuk anomali
+### Sumber:
 
-4. **Amankan Aliran Data Anda**:
-   - Terapkan enkripsi untuk data sensitif
-   - Gunakan autentikasi dan otorisasi
-   - Terapkan kontrol akses yang tepat
+subscriptions-catalog-changes.json
+[direkam dari](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/subscriptions-catalog-changes.json),
+lab subscriptions [melalui aliran dalam memori SDK resmi, yang membawa pesan yang sama seperti](../../03-GettingStarted/19-subscriptions/README.md)
+stdio.
+, dan `A`, `writer`adalah tiga koneksi klien ke satu server dan `B` satu papan. ID permintaan adalah milik SDK itu sendiri, dan tidak ada yang disamarkan.
+Yang ditunjukkannya
 
-
-### MCP di IoT dan Edge Computing
-
-MCP meningkatkan streaming IoT dengan:
-
-- Mempertahankan konteks perangkat sepanjang pipeline pemrosesan
-- Memungkinkan streaming data efisien dari edge ke cloud
-- Mendukung analitik waktu nyata pada aliran data IoT
-- Memfasilitasi komunikasi perangkat-ke-perangkat dengan konteks
-
-Contoh: Jaringan Sensor Kota Pintar
+```text
+A      -> {"id":"listen-1","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+A      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 0, \"tasks\": []}"}],"resultType":"complete"}}
+A      #  server-to-client stream closed before any subscriptions/listen result
+A      #  app sees SubscriptionLost: subscription 'listen-1' ended without the server's graceful close; re-listen and refetch
+writer -> {"id":1,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Missed during disconnect"}}}
+writer <- {"id":1,"result":{"content":[{"text":"Added task 1: Missed during disconnect"}],"resultType":"complete"}}
+B      -> {"id":"listen-2","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+B      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 1, \"tasks\": [\"Missed during disconnect\"]}"}],"resultType":"complete"}}
+B      -> {"id":2,"method":"tools/call","params":{"name":"drain_subscriptions","arguments":{}}}
+B      <- {"id":2,"result":{"content":[{"text":"Asked every open subscription stream to close gracefully"}],"resultType":"complete"}}
+B      <- {"id":"listen-2","result":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"resultType":"complete"}}
+B      #  app sees no events before the graceful close
 ```
-Sensors → Edge Gateways → MCP Stream Processors → Real-time Analytics → Automated Responses
+
+**aliran listen baru mendapatkan ID baru dan:** pengakuan baru, tetapi bukan perubahan yang terlewat. Klien mengetahui perubahan itu
+hanya dengan membaca ulang papan, yang berubah dari
+`Missed during disconnect` revisi 0 menjadi revisi 1.
+Aturan ini berasal dari halaman
+
+Subscriptions
+[:](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+Pengakuan
+
+- ["Server](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#acknowledgment):
+  HARUS **mengirim** sebagai `notifications/subscriptions/acknowledged` pesan pertama yang membawa ID langganan dalam
+  di bawah `_meta` Penutupan yang baik
+  `io.modelcontextprotocol/subscriptionId`".
+- [transport yang ditutup tanpa hasil penyelesaian "menandakan pemutusan koneksi yang](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#graceful-closure):
+  tidak terduga, yang BOLEH diperlakukan klien sebagai pemicu untuk
+  menyambung kembali." Pada stdio, "klien **HARUS** mengirim ulang
+  untuk **membangun kembali langganannya — server tidak menyimpan status langganan** di antara penyambungan kembali." `subscriptions/listen` Tidak ada pesan pada aliran baru yang mengirim ulang perubahan yang terlewat, jadi membaca ulang setelah
+  pengakuan baru adalah cara klien mengejar ketertinggalan. Lab berlangganan pada pembaruan satu
+  resource. Filter
+
+dan
+menggunakan aliran listen, pengakuan, dan
+pemulihan yang sama, tetapi jejak ini tidak mengujinya. `toolsListChanged`, `promptsListChanged`Jejak kegagalan: beri tahu saya perkembangan permintaan ini
+`resourcesListChanged` Sumber:
+progress-request-status.json
+
+### direkam dari alat
+
+dan [lab subscriptions melalui aliran dalam memori yang sama. Koneksi](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/progress-request-status.json),
+sudah memiliki aliran listen yang `import_tasks` terbuka. Relay membuang dua balasan: `add_task` hasil setelah
+kedua notifikasi progres, dan balasan untuk permintaan `C` berkunci. Batas waktu SDK selama satu detik kemudian melaporkan
+`listen-1` Yang ditunjukkannya `import_tasks` progres mencapai 2 dari 2, tetapi balasan tidak pernah tiba, jadi
+Pola kegagalan: beri tahu saya perkembangan permintaan ini `add_task`Sumber:
+progress-request-status.json `-32001`.
+
+```text
+C -> {"id":1,"method":"tools/call","params":{"name":"import_tasks","arguments":{"titles":["Plan","Build"]},"_meta":{"progressToken":1}}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":1,"total":2,"message":"Imported Plan"}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":2,"total":2,"message":"Imported Build"}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":1,"result":{"content":[{"text":"Imported 2 tasks"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":1,"reason":"timed out after 1s"}}
+C -> {"id":2,"method":"resources/read","params":{"uri":"board://tasks"}}
+C <- {"id":2,"result":{"contents":[{"text":"{\"revision\": 2, \"tasks\": [\"Plan\", \"Build\"]}"}],"resultType":"complete"}}
+C -> {"id":3,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":3,"result":{"content":[{"text":"Added task 3: Ship"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":3,"reason":"timed out after 1s"}}
+C -> {"id":4,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"id":4,"result":{"content":[{"text":"Already applied: Added task 3: Ship"}],"resultType":"complete"}}
 ```
 
-### Peran dalam Transaksi Keuangan dan Perdagangan Frekuensi Tinggi
+**direkam dari lab subscriptions:** dan alatnya melalui aliran dalam memori yang sama.
+progres memberi tahu klien bahwa pekerjaan sedang berlangsung, bukan bagaimana hasilnya. Klien
+mengetahui hasil impor dengan membaca, lalu mencoba kembali penulisan sebagai permintaan baru
+(ID 4, bukan 3) dengan kunci operasi yang sama, yang tidak diterapkan server
+dua kali.
 
-MCP memberikan keuntungan signifikan untuk streaming data keuangan:
+Aturan ini berasal dari spesifikasi:
 
-- Pemrosesan latensi ultra-rendah untuk keputusan perdagangan
-- Mempertahankan konteks transaksi sepanjang pemrosesan
-- Mendukung pemrosesan peristiwa kompleks dengan kesadaran konteks
-- Menjamin konsistensi data di seluruh sistem perdagangan terdistribusi
+- [Catatan Perubahan, perubahan besar 4](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  "Notifikasi yang cakupannya terbatas pada permintaan, seperti `notifications/progress` dan
+  `notifications/message` terus mengalir melalui aliran respons dari
+  permintaan yang terkait dengannya, bukan melalui `subscriptions/listen` aliran tersebut".
+- [Catatan Perubahan, perubahan besar 9](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  "Jika aliran respons terputus, permintaan yang sedang berlangsung akan hilang; klien **WAJIB**
+  mengirimkannya kembali sebagai permintaan baru dengan ID permintaan baru".
+- [Progres](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/progress#implementation-notes):
+  "Notifikasi progres **WAJIB** berhenti setelah selesai".
+- [Pembatalan](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation#transport-specific-cancellation):
+  pada stdio, "Klien **WAJIB** mengirim `notifications/cancelled`
+  notifikasi yang merujuk ke ID permintaan tersebut." Pada Streamable HTTP, "Menutup aliran respons
+  SSE adalah sinyal pembatalan."
 
-### Meningkatkan Analitik Data Berbasis AI
+Pada aliran dalam memori ini, seperti pada stdio, pembaruan listen dan progres
+menggunakan satu kanal; `subscriptionId` dan `progressToken` pisahkan keduanya. Pada
+Streamable HTTP, progres akan dikirim melalui aliran respons SSE milik `tools/call` POST itu sendiri.
+adalah kode batas waktu SDK Python, bukan kesalahan spesifikasi: `-32001` catatan perubahan membiarkan
+tetap `-32000` ditentukan oleh `-32019` implementasi. Argumen
+`operation_key` adalah praktik rekayasa lab, bukan fitur protokol
+; lihat [sidecar keandalan](../../08-BestPractices/reliability-sidecars/README.md).
 
-MCP membuka kemungkinan baru untuk analitik streaming:
+## Hubungkan Kafka atau Pulsar di balik sebuah tool
 
-- Pelatihan dan inferensi model waktu nyata
-- Pembelajaran kontinu dari data streaming
-- Ekstraksi fitur peka konteks
-- Pipeline inferensi multi-model dengan konteks yang dipertahankan
+Pertahankan server MCP standar sebagai antarmuka publik dan gunakan broker
+otorisasi topik/partisi,
+kepemilikan grup konsumen, komit offset, dan penanganan duplikat. Untuk Pulsar,
+tentukan jenis langganan, acknowledgment, negative acknowledgment, dan
+kebijakan pengiriman ulang. Jangan gunakan topik atau langganan yang diberikan model untuk menghindari
+daftar yang diizinkan.
 
-## Tren dan Inovasi Masa Depan
+Batasi antrean internal dan gunakan backpressure alih-alih memori tanpa batas.
+Teruskan tenggat waktu dan pembatalan, serta tutup konsumen dalam pembersihan
+siklus hidup. Pisahkan acknowledgment penerimaan dari keberhasilan pemrosesan.
+Catat checkpoint yang aman hanya setelah invarian aplikasi Anda terpenuhi.
+MCP maupun broker tidak otomatis menjadikan efek samping berjalan tepat satu kali.
 
-### Evolusi MCP di Lingkungan Waktu Nyata
+Untuk IoT, gunakan waktu kejadian dan toleransi terhadap pembacaan yang terlambat. Untuk keputusan keuangan atau operasional,
+jangan samakan latensi rendah dengan kebenaran; tentukan kebijakan untuk data usang dan
+data yang tidak berurutan. Untuk analitik, pisahkan beban kerja replay/backfill dari
+permintaan interaktif dan lindungi kuota bersama.
 
-Ke depan, kami mengantisipasi MCP berkembang untuk mengatasi:
+## Uji dan buktikan batasan
 
-- **Integrasi Komputasi Kuantum**: Mempersiapkan sistem streaming berbasis kuantum
-- **Pemrosesan Edge-Natif**: Memindahkan lebih banyak pemrosesan peka konteks ke perangkat edge
-- **Manajemen Stream Otonom**: Pipeline streaming yang mengoptimalkan diri sendiri
-- **Streaming Federasi**: Pemrosesan terdistribusi sambil menjaga privasi
+Ganti produsen observasi sintetis dengan broker yang Anda kendalikan, sambil mempertahankan
+antarmuka tool yang dibatasi. Uji kejadian duplikat dan tidak berurutan, kegagalan konsumen,
+kursor yang kedaluwarsa, pembatalan, dan antrean internal yang penuh. Ukur
+usia kejadian dari awal hingga akhir serta latensi permintaan.
 
-### Potensi Kemajuan Teknologi
+Contoh lokal ini menguji batas MCP; contoh ini tidak membuktikan adanya
+Kafka/konektivitas Pulsar, pemutaran ulang yang tahan lama, deployment cloud, throughput, atau
+platform pemrosesan kejadian yang lengkap. Uji semua itu dengan broker yang telah disediakan.
 
-Teknologi baru yang akan membentuk masa depan streaming MCP:
+Jejak kegagalan menggunakan transport dalam memori dan jam palsu. Jejak tersebut tidak menunjukkan
+putusnya jaringan nyata, aliran respons Streamable HTTP yang terputus di tengah
+progres, atau# Lab Tasks C.
 
-1. **Protokol Streaming yang Dioptimalkan untuk AI**: Protokol khusus yang dirancang untuk beban kerja AI
-2. **Integrasi Komputasi Neuromorfik**: Komputasi terinspirasi otak untuk pemrosesan stream
-3. **Streaming Serverless**: Streaming skalabel berbasis event tanpa pengelolaan infrastruktur
-4. **Penyimpanan Konteks Terdistribusi**: Manajemen konteks yang didistribusikan secara global namun sangat konsisten
+## Periksa dan rangkum
 
-## Latihan Praktik
+Apakah aliran progres dari satu pemanggilan tool merupakan langganan broker yang tahan lama?
+Tidak. Aliran itu milik permintaan tersebut; pemutaran ulang yang tahan lama dan checkpoint merupakan urusan
+aplikasi dan broker yang terpisah. Contoh lokal memproses batch sintetis yang dibatasi,
+bukan kejadian langsung.
 
-### Latihan 1: Menyiapkan Pipeline Streaming MCP Dasar
+Server telah mengakui `tasks/cancel`. Apakah pekerjaannya sudah berhenti? Belum
+tentu. Pembatalan bersifat kooperatif, jadi terus lakukan polling jika hasilnya
+penting. Dan jika aliran listen Anda terputus, listen lagi dan baca ulang: aliran baru
+tidak akan memutar ulang hal yang Anda lewatkan.
 
-Dalam latihan ini, Anda akan belajar bagaimana:
-- Mengonfigurasi lingkungan streaming MCP dasar
-- Mengimplementasikan pengelola konteks untuk pemrosesan stream
-- Menguji dan memvalidasi pelestarian konteks
+## Berikutnya
 
-### Latihan 2: Membangun Dashboard Analitik Waktu Nyata
-
-Buat aplikasi lengkap yang:
-- Mengonsumsi data streaming menggunakan MCP
-- Memproses stream sambil menjaga konteks
-- Memvisualisasikan hasil secara waktu nyata
-
-### Latihan 3: Mengimplementasikan Pemrosesan Peristiwa Kompleks dengan MCP
-
-Latihan lanjutan yang meliputi:
-- Deteksi pola dalam stream
-- Korelasi kontekstual antar banyak stream
-- Menghasilkan peristiwa kompleks dengan konteks yang dipertahankan
-
-## Sumber Daya Tambahan
-
-- [Spesifikasi Protokol Konteks Model](https://modelcontextprotocol.io) - Spesifikasi resmi MCP dan dokumentasi
-- [Dokumentasi Apache Kafka](https://kafka.apache.org/documentation/) - Pelajari tentang Kafka untuk pemrosesan streaming
-- [Apache Pulsar](https://pulsar.apache.org/) - Platform pesan dan streaming terpadu
-- [Streaming Systems: The What, Where, When, and How of Large-Scale Data Processing](https://www.oreilly.com/library/view/streaming-systems/9781491983867/) - Buku komprehensif tentang arsitektur streaming
-- [Microsoft Azure Event Hubs](https://learn.microsoft.com/azure/event-hubs/event-hubs-about) - Layanan managed streaming event
-- [Dokumentasi MLflow](https://mlflow.org/docs/latest/index.html) - Untuk pelacakan dan penyebaran model ML
-- [Real-Time Analytics with Apache Storm](https://storm.apache.org/releases/current/index.html) - Kerangka kerja pemrosesan komputasi waktu nyata
-- [Flink ML](https://nightlies.apache.org/flink/flink-ml-docs-master/) - Perpustakaan machine learning untuk Apache Flink
-- [Dokumentasi LangChain](https://python.langchain.com/docs/get_started/introduction) - Membangun aplikasi dengan LLM
-
-
-## Hasil Pembelajaran
-
-Dengan menyelesaikan modul ini, Anda akan mampu:
-
-- Memahami dasar-dasar streaming data waktu nyata dan tantangannya
-- Menjelaskan bagaimana Protokol Konteks Model (MCP) meningkatkan streaming data waktu nyata
-- Mengimplementasikan solusi streaming berbasis MCP menggunakan framework populer seperti Kafka dan Pulsar
-- Merancang dan menerapkan arsitektur streaming tahan kesalahan dan berkinerja tinggi dengan MCP
-- Menerapkan konsep MCP pada kasus penggunaan IoT, perdagangan keuangan, dan analitik berbasis AI
-- Mengevaluasi tren yang muncul dan inovasi masa depan dalam teknologi streaming berbasis MCP
-
-## Apa Selanjutnya
-
-- [5.11 Pencarian Real-Time](../mcp-realtimesearch/README.md)
+**Sebelumnya:** [pencarian web](../web-search-mcp/README.md) ·
+**Berikutnya:** [pencarian web waktu nyata](../mcp-realtimesearch/README.md).
 
 ---
 

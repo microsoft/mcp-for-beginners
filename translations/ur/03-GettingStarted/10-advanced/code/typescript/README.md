@@ -1,191 +1,88 @@
-# نمونہ چلائیں
+# کم سطح کے ٹول ہینڈلرز
 
-## ضروریات انسٹال کریں
+یہ سبق ہدف بناتا ہے [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+ٹائپ شدہ ٹول رجسٹری اور کم سطح کے درخواست ہینڈلرز کے ساتھ ایک مقامی سرور چلائیں۔
+
+## آپ کیا سیکھیں گے
+
+ٹولز کی فہرست بنائیں اور ہینڈلر چلانے سے پہلے ان کے آرگیومنٹس کی توثیق کریں۔
+
+## ضروریات
+
+Node.js 26.14.0 LTS اور modular SDK 2.4.0 استعمال کریں۔ یہ مثال ایک ٹائپ شدہ
+ٹول رجسٹری برقرار رکھتی ہے اور ان کے لیے کم سطح کے اسٹرنگ طریقوں کے ہینڈلرز نصب کرتی ہے `tools/list`
+اور `tools/call` تک `McpServer.server`۔ Zod،
+کال بیکس چلنے سے پہلے آرگیومنٹس کی توثیق کرتا ہے؛ SDK جدید درخواست اور جواب کا لفافہ شامل کرتا ہے۔
+پہلے [جدید سرور کا سبق](../../README.md) ملاحظہ کریں۔
+
+## انسٹال کریں، بنائیں اور چلائیں
+
+اس ڈائریکٹری سے:
 
 ```sh
-npm install
-```
-
-## اسے بنائیں
-
-```sh
+npm ci
 npm run build
-```
-
-## اسے چلائیں
-
-```sh
 npm start
 ```
 
-آپ کو یہ متن نظر آنا چاہیے:
+سرور آغاز کی تشخیصی معلومات stderr پر لکھتا ہے اور JSON-RPC کے لیے
+stdin پر انتظار کرتا ہے۔ stdout پر خاموشی ناکامی نہیں ہے۔ اسے **Ctrl+C**.
 
-```text
-Registering tools...
-Starting server...
-```
-
-زبردست، اس کا مطلب ہے کہ یہ صحیح طریقے سے شروع ہو رہا ہے۔
-
-## سرور کی جانچ کریں
-
-درج ذیل کمانڈ کے ساتھ صلاحیتوں کو آزمائیں:
+## کے ذریعے روکیں
 
 ```sh
-npx @modelcontextprotocol/inspector node build/app.js
+npm test
 ```
 
-یہ انسپکٹر ٹول کے ویب انٹرفیس کو شروع کر دے گا۔
+ٹیسٹ نمونہ بناتا ہے، حسابی کال بیکس اور JSON اسکیما کی جانچ کرتا ہے،
+اور سرکاری SDK کلائنٹ کے ذریعے دونوں ٹولز کو کال کرتا ہے، جسے اس ورژن پر مقفل کیا گیا ہے `2026-07-28`.
 
-### CLI موڈ میں جانچ کریں
+Inspector 2.18.0 کے ساتھ:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-آپ کو درج ذیل آؤٹ پٹ نظر آنا چاہیے:
+فہرست میں `add` اور `subtract`شامل ہیں، ہر ایک کے لیے عددی `a` اور `b`.
+درکار ہیں۔ کال ایک متنی نتیجہ واپس کرتی ہے جس میں کال بیک کا جواب شامل ہوتا ہے۔ `3`.
+ٹول کے نتیجے میں فراہم کردہ آرگیومنٹس بھی شامل ہوتے ہیں؛ مثال آزماتے وقت
+غیر حساس قدریں استعمال کریں۔
 
-```json
-{
-  "tools": [
-    {
-      "name": "add",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    },
-    {
-      "name": "subtract",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    }
-  ]
-}
-```
+نامعلوم ٹول آزمانے کے لیے `--tool-name add2` استعمال کریں، یا مطلوبہ `--tool-arg a=1 c=2`
+کو چھوڑنے کے لیے `b`استعمال کریں۔ Inspector ڈسپیچ سے پہلے نامعلوم نام مسترد کر سکتا ہے؛
+براہِ راست کال سرور کے `isError: true` نتیجے تک پہنچتی ہے۔ غلط
+آرگیومنٹس پر Zod کی تشخیصی اطلاع کے ساتھ ٹول کی خرابی آتی ہے، کامیاب
+حسابی نتیجہ نہیں۔
 
-ایک ٹول چلائیں:
+ملاحظہ کریں [مشترکہ پروٹوکول سوٹ](../../../tests/javascript/README.md) میں
+خام وائر کی جانچ اور اس وقت سرکاری ماخذ والے Inspector کا متبادل بھی موجود ہے جب رجسٹری
+میں مقفل شدہ ریلیز شامل نہ ہو۔
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
+## مسائل کا حل
 
-آپ کو اس کے جیسا جواب نظر آنا چاہیے:
+اگر کسی کمانڈ کو بنائی گئی فائل یا پیکیج نہ ملے تو دوبارہ کوشش کرنے سے پہلے `npm ci` چلائیں اور
+`npm run build` اس ڈائریکٹری میں چلائیں۔
 
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Tool add called with arguments: {\"a\":1,\"b\":2}, result: {\"content\":[{\"type\":\"text\",\"text\":\"3\"}]}"
-    }
-  ]
-```
+## اپنی سمجھ جانچیں
 
-ایسا ٹول آزمائیں جو موجود نہ ہو جیسے "add2" اس کمانڈ کے ساتھ:
+جب کال کرنے والا کوئی لازمی آرگیومنٹ چھوڑ دے تو کیا ہوتا ہے؟ توثیق کار اطلاع دیتا ہے
+کہ حسابی نتیجہ لوٹانے کے بجائے ٹول میں خرابی ہوئی ہے۔
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add2 --tool-arg a=1 --tool-arg b=2
-```
+## خلاصہ
 
-اب آپ کو یہ پیغام نظر آنا چاہیے جو ظاہر کرتا ہے کہ آپ کی توثیق کام کر رہی ہے:
+رجسٹری ٹولز کی وضاحت کرتی ہے اور ڈسپیچ سے پہلے ان کے آرگیومنٹس کی توثیق کرتی ہے۔
 
-```text
-{
-  "content": [],
-  "error": {
-    "code": "tool_not_found",
-    "message": "Tool add2 not found."
-  }
-```
+## اگلا مرحلہ
 
-اس کے علاوہ ایک پیرامیٹر `c` بھیجنے کی کوشش کریں جو اسکیمہ کے ذریعے مسترد ہونا چاہیے، اس طرح:
-
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg c=2
-```
-
-اب آپ کو "غلط دلائل" کی خرابی نظر آنا چاہیے:
-
-```text
-{
-  "content": [],
-  "error": {
-    "code": "invalid_arguments",
-    "message": "Invalid arguments for tool add: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"b\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
-  }
-}
-```
+واپس جائیں [جدید سرور کے سبق پر۔](../../README.md).
 
 ---
 
-**ڈسکلیمر**:  
-یہ دستاویز AI ترجمہ سروس [Co-op Translator](https://github.com/Azure/co-op-translator) کا استعمال کرتے ہوئے ترجمہ کی گئی ہے۔ ہم درستگی کے لیے کوشش کرتے ہیں، لیکن براہ کرم آگاہ رہیں کہ خودکار ترجمے میں غلطیاں یا غیر درستیاں ہو سکتی ہیں۔ اصل دستاویز کو اس کی اصل زبان میں مستند ذریعہ سمجھا جانا چاہیے۔ اہم معلومات کے لیے، پیشہ ور انسانی ترجمہ کی سفارش کی جاتی ہے۔ ہم اس ترجمے کے استعمال سے پیدا ہونے والی کسی بھی غلط فہمی یا غلط تشریح کے ذمہ دار نہیں ہیں۔
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**ڈس کلیمر**:
+یہ دستاویز AI ترجمہ سروس [Co-op Translator](https://github.com/Azure/co-op-translator) کے ذریعے ترجمہ کی گئی ہے۔ جبکہ ہم درستگی کے لیے کوشاں ہیں، براہ کرم اس بات سے آگاہ رہیں کہ خودکار ترجمے میں غلطیاں یا عدم درستیاں ہو سکتی ہیں۔ اصل دستاویز اپنے مادری زبان میں مستند ماخذ سمجھی جائے گی۔ حساس معلومات کے لیے پیشہ ور انسانی ترجمہ کی سفارش کی جاتی ہے۔ اس ترجمے کے استعمال سے پیدا ہونے والی کسی بھی غلط فہمی یا غلط تشریح کی ذمہ داری ہم قبول نہیں کرتے۔
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

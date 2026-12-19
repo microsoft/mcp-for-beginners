@@ -1,110 +1,127 @@
-# ویڈر MCP سرور
+# GitHub ورک فلو MCP سرور
 
-یہ ایک نمونہ MCP سرور ہے جو Python میں موسم کے آلات کو موک جوابات کے ساتھ نافذ کرتا ہے۔ اسے آپ کے اپنے MCP سرور کے لیے ایک ڈھانچہ کے طور پر استعمال کیا جا سکتا ہے۔ اس میں درج ذیل خصوصیات شامل ہیں:
+Git کلون کرنے اور ایڈیٹر لانچ کرنے کے لیے واضح اجازت کے بارے میں جانیں۔
+یہ سبق ہدف بناتا ہے [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+CPython استعمال کریں **3.13.17**, MCP SDK **2.3.0**, اختیاری debugpy **1.8.22**,
+اور اختیاری Inspector **2.18.0**. یہ مقامی تدریسی ٹولز
+توثیق شدہ پروڈکشن سروس نہیں ہیں۔
 
-- **ویڈر ٹول**: ایک ٹول جو دی گئی جگہ کی بنیاد پر موک شدہ موسم کی معلومات فراہم کرتا ہے۔
-- **Git Clone Tool**: ایک ٹول جو گٹ ریپوزیٹری کو مخصوص فولڈر میں کلون کرتا ہے۔
-- **VS Code Open Tool**: ایک ٹول جو فولڈر کو VS Code یا VS Code Insiders میں کھولتا ہے۔
-- **ایجنٹ بلڈر سے رابطہ کریں**: ایک خصوصیت جو آپ کو MCP سرور کو ایجنٹ بلڈر سے ٹیسٹنگ اور ڈی بگنگ کے لیے جوڑنے کی اجازت دیتی ہے۔
-- **[MCP Inspector](https://github.com/modelcontextprotocol/inspector) میں ڈی بگ کریں**: ایک خصوصیت جو آپ کو MCP سرور کو MCP Inspector کے ذریعے ڈی بگ کرنے کی اجازت دیتی ہے۔
+یہ قابلِ اجرا ساتھی ہے [Lab 4](../../README.md)۔ سرور یہ فراہم کرتا ہے
+دو ٹولز، لیکن آپریٹر کو ان کے ضمنی اثرات کی واضح اجازت دینی ہوگی۔
+اجازت یافتہ فہرست ان ریپوزٹری URLs کا مجموعہ ہے جن کی آپریٹر اجازت دیتا ہے۔
 
-## ویڈر MCP سرور ٹیمپلیٹ کے ساتھ شروع کریں
+## انسٹال کریں اور چلائیں
 
-> **شرائط**
->
-> اپنے لوکل ڈویلپمنٹ مشین پر MCP سرور چلانے کے لیے آپ کو درکار ہیں:
->
-> - [Python](https://www.python.org/)
-> - [Git](https://git-scm.com/) (git_clone_repo ٹول کے لیے ضروری)
-> - [VS Code](https://code.visualstudio.com/) یا [VS Code Insiders](https://code.visualstudio.com/insiders/) (open_in_vscode ٹول کے لیے ضروری)
-> - (*اختیاری - اگر آپ uv پسند کرتے ہیں*) [uv](https://github.com/astral-sh/uv)
-> - [Python Debugger Extension](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+PowerShell میں اس ڈائریکٹری سے:
 
-## ماحول تیار کریں
+```powershell
+python -m venv "$env:TEMP\mcp10-github"
+$python = "$env:TEMP\mcp10-github\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-اس پروجیکٹ کے لیے ماحول تیار کرنے کے دو طریقے ہیں۔ آپ اپنی پسند کے مطابق کوئی بھی طریقہ منتخب کر سکتے ہیں۔
+اینڈپوائنٹ ہے `http://127.0.0.1:3001/mcp`۔ stdio کلائنٹس کے لیے وہی
+انٹرپریٹر استعمال کریں `src\__init__.py stdio`۔ دونوں ٹولز فوراً فہرست میں آ جاتے ہیں،
+لیکن آپریٹر کی جانب سے اجازتیں ترتیب دینے تک ضمنی اثرات کو مسترد کیا جاتا ہے۔
+کام مکمل ہونے پر HTTP سرور کو Ctrl+C سے روکیں۔
 
-> نوٹ: ورچوئل انوائرنمنٹ بنانے کے بعد VSCode یا ٹرمینل کو ری لوڈ کریں تاکہ ورچوئل انوائرنمنٹ کا Python استعمال ہو۔
+uv کے لیے، `UV_PROJECT_ENVIRONMENT` کو ایک مختصر مخصوص راستے پر سیٹ کریں، مثلاً
+`$env:TEMP\mcp10-github-uv`۔ طے شدہ transitive resolution کے لیے چلائیں
+`uv sync --frozen --extra dev
+--python 3.13.17`، پھر `uv run --frozen python src/__init__.py http`.
+دیکھیں [ماڈیول کے سیٹ اپ اور پلیٹ فارم سے متعلق نوٹس](../../../README.md#install-and-test-the-complete-module).
 
-| طریقہ | اقدامات |
-| -------- | ----- |
-| `uv` کا استعمال | 1. ورچوئل انوائرنمنٹ بنائیں: `uv venv` <br>2. VSCode کمانڈ "***Python: Select Interpreter***" چلائیں اور بنائی گئی ورچوئل انوائرنمنٹ کا Python منتخب کریں <br>3. انحصار (dependencies) انسٹال کریں (ڈویلپمنٹ انحصار سمیت): `uv pip install -r pyproject.toml --extra dev` |
-| `pip` کا استعمال | 1. ورچوئل انوائرنمنٹ بنائیں: `python -m venv .venv` <br>2. VSCode کمانڈ "***Python: Select Interpreter***" چلائیں اور بنائی گئی ورچوئل انوائرنمنٹ کا Python منتخب کریں<br>3. انحصار انسٹال کریں (ڈویلپمنٹ انحصار سمیت): `pip install -e .[dev]` | 
+## کسی مخصوص ورک فلو کی اجازت دیں
 
-ماحول سیٹ اپ کرنے کے بعد، آپ ایجنٹ بلڈر کے ذریعے MCP کلائنٹ کے طور پر اپنے لوکل مشین پر سرور چلانا شروع کر سکتے ہیں:
-1. VS Code کے Debug پینل کو کھولیں۔ `Debug in Agent Builder` منتخب کریں یا MCP سرور کو ڈی بگ کرنے کے لیے `F5` دبائیں۔
-2. AI Toolkit Agent Builder استعمال کریں اور [اس پرامپٹ](../../../../../../../../../../../open_prompt_builder) کے ذریعے سرور کا ٹیسٹ کریں۔ سرور خود بخود ایجنٹ بلڈر سے جڑ جائے گا۔
-3. پرامپٹ کے ساتھ سرور ٹیسٹ کرنے کے لیے `Run` پر کلک کریں۔
+ماحول تبدیل کرنے سے پہلے listener کو روکیں۔ اپنے ٹرمینل میں،
+ایک مخصوص موجودہ ورک اسپیس منتخب کریں جو نصاب کے checkout میں نہ ہو۔
+ایسی HTTPS GitHub ریپوزٹری استعمال کریں جسے پڑھنے کی آپ کو اجازت ہو:
 
-**مبارک ہو**! آپ نے کامیابی سے ایجنٹ بلڈر کے ذریعے MCP کلائنٹ کے طور پر اپنے لوکل مشین پر ویڈر MCP سرور چلایا ہے۔
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+```powershell
+$env:MCP_WORKSPACE = "C:\mcp-workshop"
+$env:MCP_ALLOWED_REPOSITORIES = "https://github.com/YOUR-OWNER/YOUR-REPOSITORY"
+# Optional, only after approving desktop launches:
+$env:MCP_ALLOW_EDITOR = "1"
+$env:MCP_VSCODE_EXE = "C:\PATH-TO-TRUSTED-VSCODE\Code.exe"
+& $python .\src\__init__.py http
+```
 
-## ٹیمپلیٹ میں کیا شامل ہے
+بنائیں `C:\mcp-workshop` پہلے خود؛ سرور آپ کے لیے ورک اسپیس منتخب نہیں کرے گا
+۔ macOS پر/Linux میں مطلق مقامی VS Code executable path استعمال کریں، نہ کہ
+شیل wrapper۔ Insiders استعمال کرتا ہے `MCP_VSCODE_INSIDERS_EXE` اور
+`use_insiders: true` ٹول کی دلیل۔
 
-| فولڈر / فائل | مواد                                     |
-| ------------ | -------------------------------------------- |
-| `.vscode`    | VSCode کی فائلیں ڈی بگنگ کے لیے               |
-| `.aitk`      | AI Toolkit کی کنفیگریشنز                          |
-| `src`        | ویڈر MCP سرور کا سورس کوڈ                      |
+| ٹول | دلائل | کامیاب ساختہ نتیجہ |
+| --- | --- | --- |
+| `git_clone_repo` | `repo_url`, `target_folder` | فولڈر اور URL |
+| `open_in_vscode` | `folder_path`, `use_insiders` | فولڈر اور ایڈیٹر |
 
-## ویڈر MCP سرور کو کس طرح ڈی بگ کریں
+کلون کرنے کے لیے اجازت یافتہ فہرست میں عین مطابق URL اور نیا نسبتی ہدفی فولڈر استعمال کریں۔
+ایڈیٹر لانچ کرنے کے لیے موجودہ نسبتی فولڈر اور اختیاری `use_insiders`.
+متعدد منظور شدہ ریپوزٹری URLs کو کوما سے الگ کیا جا سکتا ہے۔ وائلڈ کارڈز،
+URLs میں اسناد، مقامی Git URLs، یا من مانے میزبان قبول نہیں کیے جاتے۔
+سب ماڈیولز کو recursive طور پر کلون نہیں کیا جاتا۔ فولڈر کے دلائل کا لازماً
+ورک اسپیس کے اندر ہی حل ہونا چاہیے۔ غیر معتبر مقامی صارفین کو اس ورک اسپیس پر لکھنے کی اجازت نہ دیں: راستے کی جانچ، بیک وقت فائل سسٹم کی تبدیلیوں کے خلاف sandbox نہیں ہے۔
+اس ورک اسپیس پر
 
-> نوٹس:
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) ایک بصری ڈویلپر ٹول ہے جو MCP سرورز کی ٹیسٹنگ اور ڈی بگنگ کے لیے استعمال ہوتا ہے۔
-> - تمام ڈی بگنگ موڈز بریک پوائنٹس کی حمایت کرتے ہیں، لہٰذا آپ ٹول کے امپلیمنٹیشن کوڈ میں بریک پوائنٹس شامل کر سکتے ہیں۔
+پہلے ٹول کی دریافت اور انکار کے رویے کو آزمائیں، اس کے ساتھ
+[مشترکہ Inspector ہدایات](../../../inspector/README.md)۔ حقیقی کلون
+کے لیے آپریٹر کی منظوری اور نیٹ ورک تک رسائی درکار ہے۔ ایڈیٹر لانچ کی تصدیق کرنے والا ٹول نتیجہ یہ ثابت نہیں کرتا کہ اس کا GUI ظاہر ہوا یا پروجیکٹ قابلِ اعتماد ہے۔
+ایڈیٹر لانچ
+ایکسٹینشنز،
+کاموں یا پروجیکٹ اسکرپٹس کو فعال کرنے سے پہلے کلون کیے گئے کوڈ کا جائزہ لیں اور VS Code Workspace Trust استعمال کریں۔
 
-## دستیاب آلات
+## ڈیبگ اور ٹیسٹ
 
-### ویڈر ٹول
-`get_weather` ٹول دی گئی جگہ کے لیے موک شدہ موسم کی معلومات فراہم کرتا ہے۔
+listener کو روکیں اور اسے debugpy کے تحت شروع کریں:
 
-| پیرامیٹر | قسم | وضاحت |
-| --------- | ---- | ----------- |
-| `location` | سٹرنگ | موسم حاصل کرنے کے لیے جگہ (جیسے شہر کا نام، ریاست، یا کوآرڈینیٹس) |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-### Git Clone Tool
-`git_clone_repo` ٹول گٹ ریپوزیٹری کو مخصوص فولڈر میں کلون کرتا ہے۔
+VS Code میں ماحول منتخب کریں اور پورٹ 5678 پر Python Debugger سے منسلک ہوں۔
+MCP کلائنٹ کو الگ سے منسلک کریں؛ Toolkit کے لیے کوئی خودکار launch profile موجود نہیں۔
 
-| پیرامیٹر | قسم | وضاحت |
-| --------- | ---- | ----------- |
-| `repo_url` | سٹرنگ | کلون کرنے کے لیے گٹ ریپوزیٹری کا URL |
-| `target_folder` | سٹرنگ | فولڈر کا راستہ جہاں ریپوزیٹری کلون کرنی ہے |
+بیرونی GitHub یا ڈیسک ٹاپ کارروائیوں کے بغیر ٹولز آزمانے کے لیے، استعمال کریں
+[ماڈیول کی جڑ کا validation ماحول](../../../README.md#install-and-test-the-complete-module).
+ماڈیول ڈائریکٹری سے:
 
-یہ ٹول ایک JSON آبجیکٹ واپس کرتا ہے جس میں شامل ہیں:
-- `success`: بلیئن جو بتاتا ہے کہ آپریشن کامیاب ہوا یا نہیں
-- `target_folder` یا `error`: کلون کی گئی ریپوزیٹری کا راستہ یا کوئی ایرر پیغام
+```powershell
+& $python -m pytest -q tests\test_tools.py tests\test_protocol.py
+```
 
-### VS Code Open Tool
-`open_in_vscode` ٹول فولڈر کو VS Code یا VS Code Insiders ایپلیکیشن میں کھولتا ہے۔
+ٹیسٹ ایک عارضی Git ریپوزٹری، ریکارڈ کیے گئے ایڈیٹر پروسیس، اور حقیقی MCP
+ٹول dispatch استعمال کرتے ہیں۔ یہ GitHub سے کلون نہیں کرتے، نصاب کے checkout میں تبدیلی نہیں کرتے،
+یا حقیقی ایڈیٹر لانچ نہیں کرتے۔
 
-| پیرامیٹر | قسم | وضاحت |
-| --------- | ---- | ----------- |
-| `folder_path` | سٹرنگ | فولڈر کا راستہ جو کھولنا ہے |
-| `use_insiders` | بلیئن (اختیاری) | آیا عام VS Code کی بجائے VS Code Insiders استعمال کرنا ہے یا نہیں |
+## تعیناتی کی حدود
 
-یہ ٹول ایک JSON آبجیکٹ واپس کرتا ہے جس میں شامل ہیں:
-- `success`: بلیئن جو بتاتا ہے کہ آپریشن کامیاب تھا یا نہیں
-- `message` یا `error`: تصدیقی پیغام یا ایرر پیغام
+HTTP ایک عین Host کے ساتھ loopback پر bind ہوتا ہے/Origin کی اجازت یافتہ فہرست۔ تبدیل کرنے کے لیے سیٹ کریں `PORT` اور
+تمام کلائنٹ URLs کو اپ ڈیٹ کریں۔ غیر توثیق شدہ listener کو شائع نہ کریں۔
+ڈیسک ٹاپ ایپلی کیشنز کے لیے stdio کو ترجیح دیں۔ پروڈکشن میں استعمال کے لیے درکار ہیں
+[اجازت اور تنہائی کے کنٹرول](../../../README.md#connect-and-deploy-safely)
+جن کی وضاحت ماڈیول کے جائزے میں کی گئی ہے۔
 
-| ڈی بگ موڈ | وضاحت | ڈی بگ کرنے کے اقدامات |
-| ---------- | ----------- | --------------- |
-| Agent Builder | AI Toolkit کے ذریعے ایجنٹ بلڈر میں MCP سرور کو ڈی بگ کریں۔ | 1. VS Code کے Debug پینل کو کھولیں۔ `Debug in Agent Builder` منتخب کریں اور MCP سرور ڈی بگ کرنے کے لیے `F5` دبائیں۔<br>2. AI Toolkit Agent Builder کا استعمال کرتے ہوئے [اس پرامپٹ](../../../../../../../../../../../open_prompt_builder) کے ساتھ سرور کو ٹیسٹ کریں۔ سرور خود بخود ایجنٹ بلڈر سے جڑ جائے گا۔<br>3. پرامپٹ کے ساتھ سرور ٹیسٹ کرنے کے لیے `Run` پر کلک کریں۔ |
-| MCP Inspector | MCP Inspector کا استعمال کرتے ہوئے MCP سرور کو ڈی بگ کریں۔ | 1. [Node.js](https://nodejs.org/) انسٹال کریں<br> 2. Inspector سیٹ اپ کریں: `cd inspector` && `npm install` <br> 3. VS Code کے Debug پینل کو کھولیں۔ `Debug SSE in Inspector (Edge)` یا `Debug SSE in Inspector (Chrome)` منتخب کریں۔ ڈی بگنگ شروع کرنے کے لیے `F5` دبائیں۔<br> 4. جب MCP Inspector براؤزر میں لانچ ہو جائے، تو اس MCP سرور کو جوڑنے کے لیے `Connect` بٹن پر کلک کریں۔<br> 5. پھر آپ `List Tools` کر سکتے ہیں، کوئی ٹول منتخب کریں، پیرامیٹرز داخل کریں، اور `Run Tool` کر کے اپنے سرور کو ڈی بگ کر سکتے ہیں۔<br> |
+## مسائل کا حل
 
-## ڈیفالٹ پورٹس اور حسب ضرورت تبدیلیاں
+- اگر کلون مسترد ہو تو دیکھیں کہ URL فہرست میں موجود کسی اندراج سے عین مطابق میل کھاتا ہے
+  `MCP_ALLOWED_REPOSITORIES`، اور یہ کہ `MCP_WORKSPACE` موجود ہے۔ ماحولیاتی متغیرات تبدیل کرنے کے بعد
+  سرور دوبارہ شروع کریں۔
+- اگر ہدف پہلے سے موجود ہو تو کوئی دوسرا نسبتی فولڈر منتخب کریں۔
+  ٹائم آؤٹ کے بعد، دوبارہ کوشش کرنے سے پہلے کسی بھی جزوی ہدف کا معائنہ کریں۔
+- اگر ایڈیٹر لانچ مسترد ہو تو اپنی منظوری، `MCP_ALLOW_EDITOR`,
+  مقامی executable path، اور موجودہ فولڈر کی تصدیق کریں۔ لانچ کی کوشش
+  اس بات کا ثبوت نہیں کہ ایڈیٹر کی ونڈو کھلی۔
+- اگر پورٹ 3001 مصروف ہو تو دوسرے listener کو روکیں یا `PORT` سیٹ کریں اور
+  کلائنٹ URL اپ ڈیٹ کریں۔
 
-| ڈی بگ موڈ | پورٹس | تعریفیں | حسب ضرورت تبدیلیاں | نوٹ |
-| ---------- | ----- | ------------ | -------------- |-------------- |
-| Agent Builder | 3001 | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | مذکورہ پورٹس کو تبدیل کرنے کے لیے [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json)، [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json)، [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py)، [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) کو ترمیم کریں۔ | لاگو نہیں |
-| MCP Inspector | 3001 (سرور)؛ 5173 اور 3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | مذکورہ پورٹس کو تبدیل کرنے کے لیے [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json)، [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json)، [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py)، [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) کو ترمیم کریں۔ | لاگو نہیں |
-
-## تاثرات
-
-اگر آپ کے پاس اس ٹیمپلیٹ کے بارے میں کوئی فیڈبیک یا تجاویز ہیں، تو براہ کرم [AI Toolkit GitHub repository](https://github.com/microsoft/vscode-ai-toolkit/issues) پر مسئلہ کھولیں۔
+واپس جائیں [Lab 4](../../README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**انتباہ**:  
-یہ دستاویز AI ترجمہ سروس [Co-op Translator](https://github.com/Azure/co-op-translator) کے ذریعے ترجمہ کی گئی ہے۔ اگرچہ ہم درستگی کے لیے کوشاں ہیں، براہ کرم اس بات کا خیال رکھیں کہ خودکار ترجمے میں غلطیاں یا نقصانات ہو سکتے ہیں۔ اصل دستاویز اپنی مادری زبان میں ہی معتبر ماخذ سمجھی جانی چاہیے۔ اہم معلومات کے لیے پیشہ ور انسانی ترجمہ کی سفارش کی جاتی ہے۔ اس ترجمے کے استعمال سے ہونے والی کسی بھی غلط فہمی یا غلط تشریح کی ذمہ داری ہم پر عائد نہیں ہوتی۔
+**ڈس کلیمر**:
+یہ دستاویز AI ترجمہ سروس [Co-op Translator](https://github.com/Azure/co-op-translator) کے ذریعے ترجمہ کی گئی ہے۔ جبکہ ہم درستگی کے لیے کوشاں ہیں، براہ کرم اس بات سے آگاہ رہیں کہ خودکار ترجمے میں غلطیاں یا عدم درستیاں ہو سکتی ہیں۔ اصل دستاویز اپنے مادری زبان میں مستند ماخذ سمجھی جائے گی۔ حساس معلومات کے لیے پیشہ ور انسانی ترجمہ کی سفارش کی جاتی ہے۔ اس ترجمے کے استعمال سے پیدا ہونے والی کسی بھی غلط فہمی یا غلط تشریح کی ذمہ داری ہم قبول نہیں کرتے۔
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

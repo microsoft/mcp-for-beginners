@@ -1,142 +1,81 @@
-# Menjalankan Sampel Ini
+# Strim kemajuan MCP melalui HTTP
 
-Berikut adalah cara menjalankan pelayan dan klien penstriman HTTP klasik, serta pelayan dan klien penstriman MCP menggunakan Python.
+Pelajaran ini menyasarkan [Spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-### Gambaran Umum
+Jalankan pelayan dan klien HTTP setempat yang melaporkan kemajuan semasa panggilan alat.
 
-- Anda akan menyediakan pelayan MCP yang menstrimkan notifikasi kemajuan kepada klien semasa ia memproses item.
-- Klien akan memaparkan setiap notifikasi secara masa nyata.
-- Panduan ini merangkumi prasyarat, penyediaan, cara menjalankan, dan penyelesaian masalah.
+## Perkara yang akan anda pelajari
 
-### Prasyarat
+Terima pemberitahuan kemajuan khusus permintaan melalui Streamable HTTP.
+Pemberitahuan ini tergolong dalam permintaan alat yang mencetuskannya.
 
-- Python 3.9 atau lebih baru
-- Pakej Python `mcp` (pasang dengan `pip install mcp`)
+## Prasyarat
 
-### Pemasangan & Penyediaan
+Gunakan CPython **3.13.17** dan **mcp==2.3.0**.
 
-1. Klon repositori atau muat turun fail penyelesaian.
+## Sediakan dan jalankan
 
-   ```pwsh
-   git clone https://github.com/microsoft/mcp-for-beginners
-   ```
+Daripada direktori ini:
 
-1. **Buat dan aktifkan persekitaran maya (disarankan):**
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
+```
 
-   ```pwsh
-   python -m venv venv
-   .\venv\Scripts\Activate.ps1  # On Windows
-   # or
-   source venv/bin/activate      # On Linux/macOS
-   ```
+Pada macOS atau Linux, aktifkan dengan `source .venv/bin/activate`.
+Dalam terminal kedua menggunakan persekitaran yang sama, jalankan `python client.py`.
+Titik akhir ialah `http://127.0.0.1:8000/mcp`.
+Jangkakan laporan kemajuan yang semakin meningkat `1.0/3.0`, `2.0/3.0`, `3.0/3.0`, diikuti
+dengan nama fail yang diproses dan mesej `hello`.
 
-1. **Pasang kebergantungan yang diperlukan:**
+## Perkara yang anda pelajari
 
-   ```pwsh
-   pip install "mcp[cli]" fastapi requests
-   ```
+`process_files` mensimulasikan kerja; ia tidak membaca fail daripada cakera.
+`ctx.report_progress` menghantar pemberitahuan sebagai Peristiwa Dihantar Pelayan (SSE) dalam
+respons HTTP POST. Laluan FastAPI biasa `/stream` bukan pelaksanaan MCP
+dan tidak digunakan di sini. Yang lama `welcome.html` tidak disediakan oleh
+contoh ini.
 
-### Fail
+Pelayan ini tanpa keadaan: setiap permintaan membawa konteks protokolnya sendiri. Ia
+hanya terikat pada antara muka gelung balik (mesin setempat) serta mengesahkan pengepala Host dan Origin
+untuk mengehadkan alamat dan asal penyemak imbas yang diterimanya.
+Klien menggunakan penemuan moden dan metadata bagi setiap permintaan. Ia tidak menghantar
+`initialize`, menggunakan pengepala sesi atau membuka strim GET kendiri.
+Jangan dayakan `json_response=True` apabila anda memerlukan kemajuan yang distrim.
+Pelajaran setempat tanpa pengesahan ini bukan untuk penggunaan di internet; teruskan ke
+pelajaran kebenaran sebelum mendedahkan titik akhir kepada pengguna lain.
 
-- **Pelayan:** [server.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/server.py)
-- **Klien:** [client.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/client.py)
+Jalankan [ujian Python kongsi](../../../tests/python/README.md) dari
+akar repositori. Ujian ini mengesahkan kemajuan HTTP sebenar, pengepala penghalaan, ralat versi
+dan nilai Host/Origin yang ditolak.
 
-### Menjalankan Pelayan Penstriman HTTP Klasik
+Corak sumber: [kemajuan SDK](https://py.sdk.modelcontextprotocol.io/handlers/progress/)
+dan [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http).
 
-1. Pergi ke direktori penyelesaian:
+## Penyelesaian masalah
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
+Jika klien tidak dapat menyambung, pastikan pelayan masih berjalan dalam
+terminal pertama dan port 8000 belum digunakan. Jika import gagal,
+aktifkan persekitaran tempat anda memasang keperluan.
 
-2. Mulakan pelayan penstriman HTTP klasik:
+## Uji pemahaman anda
 
-   ```pwsh
-   python server.py
-   ```
+Adakah `process_files` membaca fail daripada cakera? Tidak. Ia mensimulasikan kerja dan melaporkan
+kemajuan untuk nama yang diberikan.
 
-3. Pelayan akan bermula dan memaparkan:
+## Ringkasan
 
-   ```
-   Starting FastAPI server for classic HTTP streaming...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
+Klien menerima kemajuan khusus permintaan semasa pelayan HTTP setempat berjalan.
 
-### Menjalankan Klien Penstriman HTTP Klasik
+## Seterusnya
 
-1. Buka terminal baru (aktifkan persekitaran maya dan direktori yang sama):
+Teruskan dengan [MCP Inspector](../../../13-mcp-inspector/README.md).
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py
-   ```
+---
 
-2. Anda akan melihat mesej yang distrim dicetak secara berurutan:
-
-   ```text
-   Running classic HTTP streaming client...
-   Connecting to http://localhost:8000/stream with message: hello
-   --- Streaming Progress ---
-   Processing file 1/3...
-   Processing file 2/3...
-   Processing file 3/3...
-   Here's the file content: hello
-   --- Stream Ended ---
-   ```
-
-### Menjalankan Pelayan Penstriman MCP
-
-1. Pergi ke direktori penyelesaian:
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
-2. Mulakan pelayan MCP dengan pengangkutan streamable-http:
-   ```pwsh
-   python server.py mcp
-   ```
-3. Pelayan akan bermula dan memaparkan:
-   ```
-   Starting MCP server with streamable-http transport...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
-
-### Menjalankan Klien Penstriman MCP
-
-1. Buka terminal baru (aktifkan persekitaran maya dan direktori yang sama):
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py mcp
-   ```
-2. Anda akan melihat notifikasi dicetak secara masa nyata semasa pelayan memproses setiap item:
-   ```
-   Running MCP client...
-   Starting client...
-   Session ID before init: None
-   Session ID after init: a30ab7fca9c84f5fa8f5c54fe56c9612
-   Session initialized, ready to call tools.
-   Received message: root=LoggingMessageNotification(...)
-   NOTIFICATION: root=LoggingMessageNotification(...)
-   ...
-   Tool result: meta=None content=[TextContent(type='text', text='Processed files: file_1.txt, file_2.txt, file_3.txt | Message: hello from client')]
-   ```
-
-### Langkah-Langkah Utama Pelaksanaan
-
-1. **Buat pelayan MCP menggunakan FastMCP.**
-2. **Tentukan alat yang memproses senarai dan menghantar notifikasi menggunakan `ctx.info()` atau `ctx.log()`.**
-3. **Jalankan pelayan dengan `transport="streamable-http"`.**
-4. **Laksanakan klien dengan pengendali mesej untuk memaparkan notifikasi semasa ia tiba.**
-
-### Penjelasan Kod
-- Pelayan menggunakan fungsi async dan konteks MCP untuk menghantar kemas kini kemajuan.
-- Klien melaksanakan pengendali mesej async untuk mencetak notifikasi dan hasil akhir.
-
-### Petua & Penyelesaian Masalah
-
-- Gunakan `async/await` untuk operasi yang tidak menyekat.
-- Sentiasa tangani pengecualian di kedua-dua pelayan dan klien untuk ketahanan.
-- Uji dengan pelbagai klien untuk melihat kemas kini masa nyata.
-- Jika anda menghadapi ralat, periksa versi Python anda dan pastikan semua kebergantungan telah dipasang.
-
-**Penafian**:  
-Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha untuk memastikan ketepatan, sila ambil maklum bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidaktepatan. Dokumen asal dalam bahasa asalnya harus dianggap sebagai sumber yang berwibawa. Untuk maklumat penting, terjemahan manusia profesional adalah disyorkan. Kami tidak bertanggungjawab atas sebarang salah faham atau salah tafsir yang timbul daripada penggunaan terjemahan ini.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Penafian**:
+Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha untuk ketepatan, sila ambil maklum bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidaktepatan. Dokumen asal dalam bahasa asalnya harus dianggap sebagai sumber yang sahih. Untuk maklumat penting, terjemahan oleh manusia profesional adalah disyorkan. Kami tidak bertanggungjawab terhadap sebarang salah faham atau salah tafsir yang timbul daripada penggunaan terjemahan ini.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,234 +1,316 @@
-# Basic Calculator MCP सेवा
+# बेसिक क्याल्कुलेटर MCP सेवा
 
-यो सेवा Model Context Protocol (MCP) मार्फत Spring Boot र WebFlux ट्रान्सपोर्ट प्रयोग गरी आधारभूत क्याल्कुलेटर अपरेसनहरू प्रदान गर्छ। यो MCP कार्यान्वयनहरू सिक्न चाहने शुरुवातीहरूका लागि सरल उदाहरणको रूपमा डिजाइन गरिएको हो।
+> [!NOTE]
+> यो पाठ लक्षित छ [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+> Java 25 LTS प्रयोग गर्नुहोस् (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
+> Spring AI 2.1.0, MCP Java SDK 2.2.0 र LangChain4j 1.24.1।
+> यो `MODERN` ट्रान्सपोर्टले यहाँ स्वतन्त्र POST अनुरोधहरू सेवा दिन्छ `/mcp`.
 
-थप जानकारीका लागि [MCP Server Boot Starter](https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html) सन्दर्भ दस्तावेज हेर्नुहोस्।
+यो सेवाले Model Context Protocol मार्फत आधारभूत क्याल्कुलेटर सञ्चालनहरू उपलब्ध गराउँछ (MCP) WebFlux Streamable HTTP ट्रान्सपोर्टसहित Spring Boot प्रयोग गरेर। MCP कार्यान्वयनबारे सिकिरहेका नयाँ प्रयोगकर्ताका लागि यसलाई सरल उदाहरणका रूपमा बनाइएको हो।
 
-## अवलोकन
+थप जानकारीका लागि, [MCP Server Boot Starter](https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html) सन्दर्भ दस्तावेज हेर्नुहोस्।
 
-यस सेवाले निम्न कुराहरू देखाउँछ:
-- SSE (Server-Sent Events) को समर्थन
-- Spring AI को `@Tool` एनोटेशन प्रयोग गरी स्वचालित उपकरण दर्ता
+## तपाईंले के सिक्नुहुनेछ
+
+स्थानीय क्याल्कुलेटर सर्भर बनाउने, यसका टुलहरू पत्ता लगाउने र छुट्याउने
+अफलाइन प्रोटोकल परीक्षण र मोडेलमा आधारित क्लाइन्टबीचको भिन्नता।
+
+## पूर्वापेक्षाहरू
+
+पुनरावलोकन गर्नुहोस् [पहिलो सर्भरसम्बन्धी पाठ](../../../01-first-server/README.md) र
+Java 25 स्थापना गर्नुहोस्। आवश्यक पर्दा समावेश गरिएको Maven wrapper ले Maven डाउनलोड गर्छ।
+Inspector का लागि Node.js 26.14.0 आवश्यक छ; वैकल्पिक मोडेल क्लाइन्टलाई पनि
+Microsoft Foundry deployment र प्रमाणहरू चाहिन्छ।
+
+## सिंहावलोकन
+
+यस सेवाले यी कुराहरू देखाउँछ:
+- Streamable HTTP ट्रान्सपोर्टको समर्थन (`/mcp` endpoint)
+- Spring AI को प्रयोग गरेर स्वचालित टुल दर्ता `@Tool` annotation
 - आधारभूत क्याल्कुलेटर कार्यहरू:
-  - जोड, घटाउ, गुणा, भाग
-  - घातांक गणना र वर्गमूल
-  - मोडुलस (अवशेष) र पूर्णांक मान
-  - अपरेसन विवरणका लागि सहायता कार्य
+  - जोड, घटाउ, गुणन, भाग
+  - घात गणना र वर्गमूल
+  - मोडुलस (शेष) र निरपेक्ष मान
+  - सञ्चालनहरूको विवरण दिने सहयोगी प्रकार्य
 
-## विशेषताहरू
+## सेवा प्रयोग गर्नुहोस्
 
-यस क्याल्कुलेटर सेवाले निम्न क्षमताहरू प्रदान गर्छ:
+सेवाले MCP प्रोटोकलमार्फत निम्न API endpoints उपलब्ध गराउँछ:
 
-1. **आधारभूत अंकगणितीय अपरेसनहरू**:
-   - दुई संख्याको जोड
-   - एउटा संख्या अर्कोबाट घटाउने
-   - दुई संख्याको गुणा
-   - एउटा संख्या अर्कोले भाग गर्ने (शून्य भाग जाँचसहित)
-
-2. **उन्नत अपरेसनहरू**:
-   - घातांक गणना (आधारलाई घातांकमा उठाउने)
-   - वर्गमूल गणना (ऋणात्मक संख्या जाँचसहित)
-   - मोडुलस (अवशेष) गणना
-   - पूर्णांक मान गणना
-
-3. **सहायता प्रणाली**:
-   - उपलब्ध सबै अपरेसनहरूको व्याख्या गर्ने इन-बिल्ट सहायता कार्य
-
-## सेवा प्रयोग गर्ने तरिका
-
-सेवाले MCP प्रोटोकल मार्फत निम्न API अन्तबिन्दुहरू प्रदान गर्छ:
-
-- `add(a, b)`: दुई संख्या जोड्ने
-- `subtract(a, b)`: दोस्रो संख्या पहिलोबाट घटाउने
-- `multiply(a, b)`: दुई संख्या गुणा गर्ने
-- `divide(a, b)`: पहिलो संख्या दोस्रोले भाग गर्ने (शून्य जाँचसहित)
-- `power(base, exponent)`: कुनै संख्याको घातांक गणना गर्ने
-- `squareRoot(number)`: वर्गमूल निकाल्ने (ऋणात्मक संख्या जाँचसहित)
-- `modulus(a, b)`: भाग गर्दा बाँकी रहेको अवशेष निकाल्ने
-- `absolute(number)`: पूर्णांक मान निकाल्ने
-- `help()`: उपलब्ध अपरेसनहरूको जानकारी प्राप्त गर्ने
+- `add(a, b)`: दुईवटा संख्या जोड्नुहोस्
+- `subtract(a, b)`: पहिलो संख्याबाट दोस्रो संख्या घटाउनुहोस्
+- `multiply(a, b)`: दुईवटा संख्या गुणन गर्नुहोस्
+- `divide(a, b)`: पहिलो संख्यालाई दोस्रो संख्याले भाग गर्नुहोस् (शून्य भए नभएको जाँचसहित)
+- `power(base, exponent)`: कुनै संख्याको घात गणना गर्नुहोस्
+- `squareRoot(number)`: वर्गमूल गणना गर्नुहोस् (ऋणात्मक संख्या भए नभएको जाँचसहित)
+- `modulus(a, b)`: भाग गर्दा आउने शेषफल गणना गर्नुहोस्
+- `absolute(number)`: निरपेक्ष मान गणना गर्नुहोस्
+- `help()`: उपलब्ध सञ्चालनहरूबारे जानकारी प्राप्त गर्नुहोस्
 
 ## परीक्षण क्लाइन्ट
 
-`com.microsoft.mcp.sample.client` प्याकेजमा एउटा सरल परीक्षण क्लाइन्ट समावेश छ। `SampleCalculatorClient` क्लासले क्याल्कुलेटर सेवाका उपलब्ध अपरेसनहरू प्रदर्शन गर्छ।
+यसमा एउटा सरल परीक्षण क्लाइन्ट समावेश गरिएको छ `com.microsoft.mcp.sample.client` प्याकेज। `SDKClient` क्लासले क्याल्कुलेटर सेवाका उपलब्ध सञ्चालनहरू देखाउँछ।
 
-## LangChain4j क्लाइन्ट प्रयोग गर्ने तरिका
+## LangChain4j क्लाइन्ट प्रयोग गर्नुहोस्
 
-यो प्रोजेक्टमा `com.microsoft.mcp.sample.client.LangChain4jClient` मा LangChain4j उदाहरण क्लाइन्ट समावेश छ जसले क्याल्कुलेटर सेवा LangChain4j र GitHub मोडेलहरूसँग कसरी एकीकृत गर्ने देखाउँछ:
+परियोजनामा LangChain4j उदाहरण क्लाइन्ट समावेश छ
+`com.microsoft.mcp.sample.client.LangChain4jClient` जसले कसरी
+क्याल्कुलेटर सेवालाई Microsoft Foundry मोडेलसँग एकीकृत गर्ने भनेर देखाउँछ।
 
-### पूर्वआवश्यकताहरू
+### पूर्वापेक्षाहरू
 
-1. **GitHub टोकन सेटअप**:
-   
-   GitHub का AI मोडेलहरू (जस्तै phi-4) प्रयोग गर्न तपाईंलाई GitHub व्यक्तिगत पहुँच टोकन चाहिन्छ:
+1. Microsoft Foundry स्रोत सिर्जना गर्नुहोस् र सक्रिय मोडेल डिप्लोय गर्नुहोस्, जस्तै
+   `gpt-5.1`.
+2. मोडेलको endpoint, API key र deployment name सेट गर्नुहोस्:
 
-   a. आफ्नो GitHub खाता सेटिङमा जानुहोस्: https://github.com/settings/tokens
-   
-   b. "Generate new token" → "Generate new token (classic)" मा क्लिक गर्नुहोस्
-   
-   c. टोकनलाई उपयुक्त नाम दिनुहोस्
-   
-   d. तलका स्कोपहरू चयन गर्नुहोस्:
-      - `repo` (निजी रिपोजिटोरीहरूको पूर्ण नियन्त्रण)
-      - `read:org` (संगठन र टिम सदस्यता पढ्ने, संगठन परियोजनाहरू पढ्ने)
-      - `gist` (गिस्टहरू सिर्जना गर्ने)
-      - `user:email` (प्रयोगकर्ताको इमेल ठेगाना पहुँच (पढ्न मात्र))
-   
-   e. "Generate token" मा क्लिक गरी नयाँ टोकन कपी गर्नुहोस्
-   
-   f. यसलाई वातावरण चर (environment variable) को रूपमा सेट गर्नुहोस्:
-      
-      Windows मा:
-      ```
-      set GITHUB_TOKEN=your-github-token
-      ```
-      
-      macOS/Linux मा:
-      ```bash
-      export GITHUB_TOKEN=your-github-token
-      ```
-
-   g. स्थायी सेटअपका लागि, यसलाई सिस्टम सेटिङमार्फत वातावरण चरमा थप्नुहोस्
-
-2. LangChain4j GitHub निर्भरता आफ्नो प्रोजेक्टमा थप्नुहोस् (pom.xml मा पहिले नै समावेश छ):
-   ```xml
-   <dependency>
-       <groupId>dev.langchain4j</groupId>
-       <artifactId>langchain4j-github</artifactId>
-       <version>${langchain4j.version}</version>
-   </dependency>
+   ```bash
+   export AZURE_OPENAI_ENDPOINT="https://<resource-name>.openai.azure.com"
+   export AZURE_OPENAI_API_KEY="<api-key>"
+   export AZURE_OPENAI_DEPLOYMENT="gpt-5.1"
    ```
 
-3. क्याल्कुलेटर सर्भर `localhost:8080` मा चलिरहेको छ भनी सुनिश्चित गर्नुहोस्
+   PowerShell मा, यसरी प्रयोग गर्नुहोस्:
 
-### LangChain4j क्लाइन्ट चलाउने तरिका
+   ```powershell
+   $env:AZURE_OPENAI_ENDPOINT = "https://<resource-name>.openai.azure.com"
+   $env:AZURE_OPENAI_API_KEY = "<api-key>"
+   $env:AZURE_OPENAI_DEPLOYMENT = "gpt-5.1"
+   ```
 
-यस उदाहरणले देखाउँछ:
-- SSE ट्रान्सपोर्ट मार्फत क्याल्कुलेटर MCP सर्भरसँग जडान गर्ने
-- LangChain4j प्रयोग गरी क्याल्कुलेटर अपरेसनहरू प्रयोग गर्ने च्याट बोट बनाउने
-- GitHub AI मोडेलहरूसँग एकीकृत गर्ने (हाल phi-4 मोडेल प्रयोग गर्दै)
+3. जाँच गर्नुहोस्
+   [Microsoft Foundry मोडेल अवकाश तालिका](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+   deployment छनोट गर्नुअघि।
+4. क्याल्कुलेटर सर्भर यहाँ चलिरहेको छ भनी सुनिश्चित गर्नुहोस् `localhost:8080`.
 
-क्लाइन्टले निम्न नमूना सोधपुछहरू पठाउँछ:
-1. दुई संख्याको योग गणना गर्ने
+### LangChain4j क्लाइन्ट चलाउनुहोस्
+
+यस उदाहरणले यी कुराहरू देखाउँछ:
+- Streamable HTTP ट्रान्सपोर्टमार्फत क्याल्कुलेटर MCP सर्भरसँग जडान गर्ने (`http://localhost:8080/mcp`)
+- क्याल्कुलेटर सञ्चालनहरू प्रयोग गर्ने च्याटबट बनाउन LangChain4j प्रयोग गर्ने
+- डिप्लोय गरिएको Microsoft Foundry मोडेलसँग एकीकरण गर्ने
+
+कार्यक्षमता देखाउन क्लाइन्टले निम्न नमुना प्रश्नहरू पठाउँछ:
+1. दुईवटा संख्याको योगफल गणना गर्ने
 2. कुनै संख्याको वर्गमूल निकाल्ने
-3. उपलब्ध क्याल्कुलेटर अपरेसनहरूको बारेमा सहायता जानकारी प्राप्त गर्ने
+3. उपलब्ध क्याल्कुलेटर सञ्चालनहरूबारे सहयोगी जानकारी प्राप्त गर्ने
 
-उदाहरण चलाएर कन्सोल आउटपुटमा हेर्नुहोस् कि AI मोडेलले क्याल्कुलेटर उपकरणहरू कसरी प्रयोग गरी प्रश्नहरूको जवाफ दिन्छ।
+सर्भर चलिरहेको अवस्थामा, यस परियोजना डाइरेक्टरीमा अर्को टर्मिनल खोल्नुहोस् र
+क्लाइन्ट चलाउनुहोस्। क्लाइन्ट परीक्षण स्रोतहरूमा भएकाले यसलाई परीक्षण
+classpath चाहिन्छ:
 
-### GitHub मोडेल कन्फिगरेसन
+```bash
+./mvnw test-compile org.codehaus.mojo:exec-maven-plugin:3.6.2:java \
+  -Dexec.classpathScope=test \
+  -Dexec.mainClass=com.microsoft.mcp.sample.client.LangChain4jClient
+```
 
-LangChain4j क्लाइन्ट GitHub को phi-4 मोडेल प्रयोग गर्न निम्न सेटिङहरूसँग कन्फिगर गरिएको छ:
+PowerShell मा, यसरी प्रयोग गर्नुहोस्:
+
+```powershell
+.\mvnw.cmd test-compile org.codehaus.mojo:exec-maven-plugin:3.6.2:java `
+  '-Dexec.classpathScope=test' `
+  '-Dexec.mainClass=com.microsoft.mcp.sample.client.LangChain4jClient'
+```
+
+मोडेलले क्याल्कुलेटर टुलहरू कसरी प्रयोग गर्छ भनेर हेर्न कन्सोलको आउटपुट जाँच गर्नुहोस्।
+प्रतिक्रियाहरू डिप्लोय गरिएको मोडेलमा निर्भर गर्छन्। क्लाइन्टले अनुरोध र
+प्रतिक्रियाहरू लग गर्छ, त्यसैले संवेदनशील जानकारी भएका लगहरू साझा नगर्नुहोस्।
+
+### Microsoft Foundry मोडेल कन्फिगरेसन
+
+LangChain4j क्लाइन्टले Microsoft Foundry ले उपलब्ध गराएको Azure OpenAI v1-सँग मिल्ने endpoint प्रयोग गर्छ:
+Microsoft Foundry:
 
 ```java
-ChatLanguageModel model = GitHubChatModel.builder()
-    .apiKey(System.getenv("GITHUB_TOKEN"))
+String endpoint = System.getenv("AZURE_OPENAI_ENDPOINT");
+ChatModel model = OpenAiOfficialChatModel.builder()
+   .baseUrl(endpoint.replaceAll("/+$", "") + "/openai/v1/")
+   .apiKey(System.getenv("AZURE_OPENAI_API_KEY"))
+   .isMicrosoftFoundry(true)
+   .modelName(System.getenv().getOrDefault("AZURE_OPENAI_DEPLOYMENT", "gpt-5.1"))
     .timeout(Duration.ofSeconds(60))
-    .modelName("phi-4")
-    .logRequests(true)
-    .logResponses(true)
     .build();
 ```
 
-विभिन्न GitHub मोडेलहरू प्रयोग गर्न, `modelName` प्यारामिटरलाई अन्य समर्थित मोडेलमा परिवर्तन गर्नुहोस् (जस्तै "claude-3-haiku-20240307", "llama-3-70b-8192", आदि)।
+`AZURE_OPENAI_DEPLOYMENT` डिप्लोय गर्दा तोकिएको नामसँग मिल्नुपर्छ
+डिप्लोय गरिएको, जुन अन्तर्निहित मोडेलको नामभन्दा फरक हुन सक्छ।
 
-## निर्भरता
+## निर्भरताहरू
 
-प्रोजेक्टले निम्न मुख्य निर्भरता आवश्यक पर्छ:
+परियोजनाका लागि निम्न मुख्य निर्भरताहरू आवश्यक छन्:
 
 ```xml
+<!-- Pinned BOMs manage the Spring AI and LangChain4j module versions -->
+<dependencyManagement>
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-bom</artifactId>
+            <version>2.1.0</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-bom</artifactId>
+            <version>${langchain4j.version}</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+    </dependencies>
+</dependencyManagement>
+
 <!-- For MCP Server -->
 <dependency>
     <groupId>org.springframework.ai</groupId>
     <artifactId>spring-ai-starter-mcp-server-webflux</artifactId>
 </dependency>
 
-<!-- For LangChain4j integration -->
+<!-- For LangChain4j integration (version managed by the BOM) -->
 <dependency>
     <groupId>dev.langchain4j</groupId>
     <artifactId>langchain4j-mcp</artifactId>
-    <version>${langchain4j.version}</version>
 </dependency>
 
-<!-- For GitHub models support -->
+<!-- For Microsoft Foundry's OpenAI-compatible endpoint -->
 <dependency>
     <groupId>dev.langchain4j</groupId>
-    <artifactId>langchain4j-github</artifactId>
-    <version>${langchain4j.version}</version>
+    <artifactId>langchain4j-open-ai-official</artifactId>
 </dependency>
 ```
 
-## प्रोजेक्ट निर्माण गर्ने तरिका
+सर्भरले Streamable HTTP ट्रान्सपोर्टमा स्विच गर्छ `src/main/resources/application.properties`:
 
-Maven प्रयोग गरी प्रोजेक्ट निर्माण गर्नुहोस्:
-```bash
-./mvnw clean install -DskipTests
+```properties
+spring.ai.mcp.server.protocol=MODERN
 ```
 
-## सर्भर चलाउने तरिका
+## परियोजना बिल्ड गर्नुहोस्
 
-### Java प्रयोग गरेर
+Maven प्रयोग गरेर परियोजना बिल्ड गर्नुहोस्:
+```bash
+./mvnw clean verify
+```
+
+Windows मा, चलाउनुहोस् `.\mvnw.cmd clean verify`. परीक्षणहरूले अनियमित loopback
+पोर्ट प्रयोग गर्छन् र प्रत्येक क्याल्कुलेटर टुल पत्ता लगाउन तथा चलाउन MCP Java SDK 2.2.0 र LangChain4j 1.24.1 प्रयोग गर्छन्।
+प्रत्येक क्याल्कुलेटर टुल।
+क्लाउडका प्रमाणहरू आवश्यक पर्दैन। Microsoft Foundry का प्रत्यक्ष कलहरू
+प्रमाणहरूमा निर्भर छुट्टै चरण हुन्।
+
+सर्भर यहाँ bind हुन्छ `127.0.0.1` र Host तथा Origin headers लाई
+loopback allowlists सँग जाँच्छ। प्रत्येक अनुरोधमा आफ्नै संस्करण र क्षमताहरू हुन्छन्।
+
+## सर्भर चलाउनुहोस्
+
+### Java प्रयोग गर्नुहोस्
 
 ```bash
 java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-### MCP Inspector प्रयोग गरेर
+### MCP Inspector प्रयोग गर्नुहोस्
 
-MCP Inspector MCP सेवाहरूसँग अन्तरक्रिया गर्न उपयोगी उपकरण हो। यस क्याल्कुलेटर सेवासँग प्रयोग गर्न:
+MCP Inspector, MCP सेवाहरूसँग अन्तरक्रिया गर्न उपयोगी टुल हो। यसलाई यो क्याल्कुलेटर सेवासँग प्रयोग गर्न:
 
-1. नयाँ टर्मिनल विन्डोमा MCP Inspector इन्स्टल गरी चलाउनुहोस्:
+1. **MCP Inspector स्थापना गरी चलाउनुहोस्** नयाँ टर्मिनल विन्डोमा:
    ```bash
-   npx @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0
    ```
 
-2. एपले देखाएको URL मा क्लिक गरी वेब UI पहुँच गर्नुहोस् (सामान्यतया http://localhost:6274)
+2. **वेब UI खोल्नुहोस्** एपले देखाएको URL मा क्लिक गरेर (सामान्यतया http://localhost:6274)
 
-3. जडान कन्फिगर गर्नुहोस्:
-   - ट्रान्सपोर्ट प्रकार "SSE" सेट गर्नुहोस्
-   - URL मा चलिरहेको सर्भरको SSE अन्तबिन्दु राख्नुहोस्: `http://localhost:8080/sse`
+3. **जडान कन्फिगर गर्नुहोस्**:
+   - ट्रान्सपोर्टको प्रकारलाई "Streamable HTTP" मा सेट गर्नुहोस्
+   - URL लाई चलिरहेको सर्भरको MCP endpoint मा सेट गर्नुहोस्: `http://127.0.0.1:8080/mcp`
    - "Connect" मा क्लिक गर्नुहोस्
 
-4. उपकरणहरू प्रयोग गर्नुहोस्:
-   - "List Tools" मा क्लिक गरी उपलब्ध क्याल्कुलेटर अपरेसनहरू हेर्नुहोस्
-   - कुनै उपकरण चयन गरी "Run Tool" मा क्लिक गरी अपरेसन चलाउनुहोस्
+4. **टुलहरू प्रयोग गर्नुहोस्**:
+   - उपलब्ध क्याल्कुलेटर सञ्चालनहरू हेर्न "List Tools" मा क्लिक गर्नुहोस्
+   - टुल छान्नुहोस् र सञ्चालन गर्न "Run Tool" मा क्लिक गर्नुहोस्
 
-![MCP Inspector Screenshot](../../../../../../translated_images/ne/tool.c75a0b2380efcf1a.webp)
+तलको Inspector v0.10.2 को पुरानो स्क्रिनसटले एउटा `divide`
+नतिजा मात्र देखाउँछ। यसको SSE ट्रान्सपोर्ट र `/sse` URL माथि दिइएको हालको सेटअप होइन।
 
-### Docker प्रयोग गरेर
+![भाग १ लाई २ ले गर्दा ०.५० को सफल नतिजा देखाउने पुरानो Inspector।](../../../../../../translated_images/ne/tool.c75a0b2380efcf1a.webp)
 
-प्रोजेक्टमा कन्टेनराइज्ड डिप्लोयमेन्टका लागि Dockerfile समावेश छ:
+हालको प्रोटोकल जाँचलाई दोहोर्‍याउन मिल्ने बनाउन, प्रोटोकल युग स्पष्ट रूपमा दिनुहोस्:
 
-1. Docker इमेज निर्माण गर्नुहोस्:
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --connect-timeout 15000 --method tools/call --tool-name add --tool-arg a=5 b=3
+```
+
+टुलले फर्काउँछ `5.00 + 3.00 = 8.00`. अन्यथा Inspector का अस्थायी लक्ष्यहरू
+पूर्वनिर्धारित रूपमा पुरानो प्रोटोकल युगमा जान्छन्।
+
+### Docker प्रयोग गर्नुहोस्
+
+परियोजनामा कन्टेनरमा डिप्लोय गर्न Dockerfile समावेश छ:
+
+1. **Docker image बिल्ड गर्नुहोस्**:
    ```bash
    docker build -t calculator-mcp-service .
    ```
 
-2. Docker कन्टेनर चलाउनुहोस्:
+2. **Docker कन्टेनर चलाउनुहोस्**:
    ```bash
-   docker run -p 8080:8080 calculator-mcp-service
+   docker run --rm -p 127.0.0.1:8080:8080 -e SERVER_ADDRESS=0.0.0.0 calculator-mcp-service
    ```
 
-यसले:
-- Maven 3.9.9 र Eclipse Temurin 24 JDK सहित मल्टि-स्टेज Docker इमेज बनाउने
-- अनुकूलित कन्टेनर इमेज सिर्जना गर्ने
-- सेवा पोर्ट 8080 मा एक्स्पोज गर्ने
-- कन्टेनर भित्र MCP क्याल्कुलेटर सेवा सुरु गर्नेछ
+यसले निम्न काम गर्नेछ:
+- Maven 3.9.16 र Eclipse Temurin 25 प्रयोग गरी बहु-चरणीय Docker image बिल्ड गर्ने
+- अनुकूलित कन्टेनर image सिर्जना गर्ने
+- सेवालाई पोर्ट 8080 मा उपलब्ध गराउने
+- कन्टेनरभित्र MCP क्याल्कुलेटर सेवा सुरु गर्ने
 
-कन्टेनर चलिरहेको अवस्थामा तपाईंले `http://localhost:8080` बाट सेवा पहुँच गर्न सक्नुहुन्छ।
+तपाईंले सेवालाई यहाँ पहुँच गर्न सक्नुहुन्छ `http://localhost:8080` कन्टेनर चल्न थालेपछि।
+`SERVER_ADDRESS` ले कन्टेनर पोर्ट फर्वार्डिङ गर्न दिन्छ; प्रकाशित होस्ट पोर्ट
+loopback मा मात्र उपलब्ध रहन्छ। गैर-स्थानीय डिप्लोयमेन्टअघि allowlists र प्राधिकरणको समीक्षा गर्नुहोस्।
+कन्टेनरमा सञ्चालन गर्नु Maven परीक्षणहरूभन्दा अलग छ।
 
-## समस्या समाधान
+## समस्या निवारण
 
-### GitHub टोकनसँग सम्बन्धित सामान्य समस्या
+### मोडेल जडानका सामान्य समस्याहरू
 
-1. **टोकन अनुमति समस्या**: यदि 403 Forbidden त्रुटि आउँछ भने, सुनिश्चित गर्नुहोस् कि टोकनमा पूर्वआवश्यकताहरूमा उल्लिखित सही अनुमति छन्।
+1. **प्रमाणीकरणसम्बन्धी त्रुटिहरू**: पुष्टि गर्नुहोस् कि `AZURE_OPENAI_API_KEY` यससँग सम्बन्धित छ
+   द्वारा पहिचान गरिएको स्रोत `AZURE_OPENAI_ENDPOINT`.
+2. **डिप्लोयमेन्ट फेला परेन**: पुष्टि गर्नुहोस् कि `AZURE_OPENAI_DEPLOYMENT` ठ्याक्कै मेल खान्छ
+   Microsoft Foundry मा रहेको deployment name सँग।
+3. **दर सीमा**: deployment को कोटा जाँच्नुहोस् र सेवाले दिएको
+   समयावधिपछि पुनः प्रयास गर्नुहोस्।
+4. **क्याल्कुलेटर जडान अस्वीकार भयो**: सर्भर पोर्टमा चलिरहेको छ भनी पुष्टि गर्नुहोस्
+   8080. LangChain4j क्लाइन्टले प्रयोग गर्छ `localhost`, जबकि सर्भर यहाँ सुनिरहेको हुन्छ
+   IPv4 loopback (`127.0.0.1`)। यदि `localhost` तपाईंको मेसिनमा IPv6 मा समाधान हुन्छ भने,
+   Maven क्लाइन्ट सुरु गर्नुअघि Java लाई IPv4 प्राथमिकता दिन कन्फिगर गर्नुहोस्:
 
-2. **टोकन फेला नपरेको**: "No API key found" त्रुटि आएमा, GITHUB_TOKEN वातावरण चर ठीकसँग सेट गरिएको छ कि छैन जाँच गर्नुहोस्।
+   ```powershell
+   $env:MAVEN_OPTS = "$env:MAVEN_OPTS -Djava.net.preferIPv4Stack=true"
+   ```
 
-3. **रेट लिमिटिङ**: GitHub API मा रेट लिमिट हुन्छ। यदि 429 स्थिति कोडको त्रुटि आयो भने, केही मिनेट पर्खनुहोस् र पुन: प्रयास गर्नुहोस्।
+   POSIX shell मा, प्रयोग गर्नुहोस्
+   `export MAVEN_OPTS="${MAVEN_OPTS} -Djava.net.preferIPv4Stack=true"` त्यसको सट्टा।
 
-4. **टोकन म्याद सकिएको**: GitHub टोकनहरू म्याद सक्न सक्छन्। केही समयपछि प्रमाणीकरण त्रुटि आएमा नयाँ टोकन बनाएर वातावरण चर अपडेट गर्नुहोस्।
+थप सहयोगका लागि, हेर्नुहोस्
+[LangChain4j दस्तावेज](https://github.com/langchain4j/langchain4j) र
+[Microsoft Foundry दस्तावेज](https://learn.microsoft.com/azure/ai-foundry/).
 
-थप सहयोगका लागि [LangChain4j दस्तावेज](https://github.com/langchain4j/langchain4j) वा [GitHub API दस्तावेज](https://docs.github.com/en/rest) हेर्नुहोस्।
+## आफ्नो बुझाइ जाँच्नुहोस्
 
-**अस्वीकरण**:  
-यो दस्तावेज AI अनुवाद सेवा [Co-op Translator](https://github.com/Azure/co-op-translator) प्रयोग गरी अनुवाद गरिएको हो। हामी शुद्धताका लागि प्रयासरत छौं, तर कृपया ध्यान दिनुहोस् कि स्वचालित अनुवादमा त्रुटि वा अशुद्धता हुनसक्छ। मूल दस्तावेज यसको मूल भाषामा नै आधिकारिक स्रोत मानिनुपर्छ। महत्वपूर्ण जानकारीका लागि व्यावसायिक मानव अनुवाद सिफारिस गरिन्छ। यस अनुवादको प्रयोगबाट उत्पन्न कुनै पनि गलतफहमी वा गलत व्याख्याका लागि हामी जिम्मेवार छैनौं।
+स्थानीय परीक्षण सफल हुन प्रत्यक्ष मोडेल deployment चाहिन्छ? पर्दैन। Maven परीक्षणहरूले
+स्थानीय fixtures प्रयोग गर्छन्; प्रत्यक्ष मोडेल कलका लागि छुट्टै प्रमाण र deployment चाहिन्छ।
+
+## सारांश
+
+क्याल्कुलेटरले स्थानीय Streamable HTTP मार्फत अंकगणितीय टुलहरू उपलब्ध गराउँछ। अफलाइन
+परीक्षणहरूले MCP सेवालाई वैकल्पिक मोडेल क्लाइन्टबाट अलग रूपमा जाँच्छन्।
+
+## अब के गर्ने
+
+अगाडि बढ्नुहोस् [आफ्नो पहिलो क्लाइन्टसँग](../../../02-client/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**अस्वीकरण**:
+यो दस्तावेज़ AI अनुवाद सेवा [Co-op Translator](https://github.com/Azure/co-op-translator) प्रयोग गरेर अनुवाद गरिएको हो। हामी सही हुन प्रयास गर्छौं, तर कृपया जानकार हुनुस् कि स्वचालित अनुवादमा त्रुटिहरू वा अशुद्धताहरू हुन सक्छन्। मूल दस्तावेज़ यसको मूल भाषामा आधिकारिक स्रोत मानिनुपर्छ। महत्वपूर्ण जानकारीका लागि व्यावसायिक मानव अनुवाद सिफारिस गरिन्छ। यस अनुवादको प्रयोगबाट उत्पन्न कुनै पनि गलत बुझाइ वा त्रुटिको लागि हामी जिम्मेवार छैनौं।
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

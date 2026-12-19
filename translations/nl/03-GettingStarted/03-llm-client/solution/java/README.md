@@ -1,20 +1,36 @@
-# Calculator LLM Client
+# Rekenmachine-LLM-client
 
 > [!NOTE]
-> Deze oplossing maakt verbinding met de legacy HTTP+SSE calculatorservice van de cursus en
-> richt zich op MCP `2025-11-25` SDK-API's. Het is geen `2026-07-28` Streamable HTTP
-> voorbeeld.
+> Deze les richt zich op [MCP-specificatie 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+> Er wordt gebruikgemaakt van LangChain4j 1.24.1 en Spring Boot 4.1.2. De client selecteert expliciet
+> `2026-07-28`, zodat deze nooit ongemerkt terugvalt op een verouderde handshake.
+> Start de server uit hoofdstuk 1 met Spring AI 2.1.0's `MODERN` transport.
 
-Een Java-toepassing die demonstreert hoe LangChain4j te gebruiken om verbinding te maken met een MCP (Model Context Protocol) calculatorservice via de MiniMax OpenAI-compatibele API.
+Een Java-applicatie die laat zien hoe je LangChain4j gebruikt om via de MiniMax OpenAI-compatibele API verbinding te maken met een MCP (Model Context Protocol) rekenmachineservice.
+Een LLM is een groot taalmodel. Een tooldefinitie vertelt het model welke
+bewerkingen beschikbaar zijn en welke argumenten ze accepteren.
+
+## Wat je leert
+
+Verbind een model met een rekenmachine-server en bekijk de antwoorden ervan.
 
 ## Vereisten
 
-- Java 21 of hoger
-- Maven 3.6+ (of gebruik de meegeleverde Maven-wrapper)
+- Java 25 LTS (Temurin 25.0.5.1+2)
+- Maven 3.9.16 (of gebruik de meegeleverde Maven-wrapper)
 - Een MiniMax API-sleutel
-- Een MCP calculatorservice die draait op `http://localhost:8080`
+- De [rekenmachineserver](../../../01-first-server/solution/java/README.md)
+  draait op `http://127.0.0.1:8080/mcp`
 
-## Het verkrijgen van de API-sleutel
+Voer opdrachten uit vanuit deze map. Verzoeken aan providers kunnen kosten met zich meebrengen.
+De voorbeeldprompts en tooldefinities worden naar MiniMax verzonden; gebruik
+niet-gevoelige voorbeelden als je ze wijzigt.
+
+Controleer voor elke door het model voorgestelde toolaanroep de weergegeven naam en argumenten.
+Voer `y` in om deze goed te keuren; elk ander antwoord of uitvoeren zonder een interactieve
+console wijst de aanroep af. Goedkeuring betekent niet dat een tool veilig is.
+
+## Een API-sleutel ophalen
 
 Deze applicatie gebruikt de MiniMax OpenAI-compatibele API. Volg deze stappen om je sleutel en endpoint te verkrijgen:
 
@@ -26,55 +42,69 @@ Deze applicatie gebruikt de MiniMax OpenAI-compatibele API. Volg deze stappen om
 1. Maak een MiniMax API-sleutel aan vanuit je MiniMax-account
 2. Bewaar de sleutel op een veilige plaats
 
-### 3. Stel de Omgevingsvariabelen in
+### 3. Stel de omgevingsvariabelen in
 
 #### Op Windows (Command Prompt):
 ```cmd
 set OPENAI_API_KEY=your_minimax_api_key_here
 set OPENAI_BASE_URL=https://api.minimax.io/v1
-set MINIMAX_MODEL_ID=MiniMax-M3
+set MINIMAX_MODEL_ID=MiniMax-M3.1-Flash
 ```
 
 #### Op Windows (PowerShell):
 ```powershell
 $env:OPENAI_API_KEY="your_minimax_api_key_here"
 $env:OPENAI_BASE_URL="https://api.minimax.io/v1"
-$env:MINIMAX_MODEL_ID="MiniMax-M3"
+$env:MINIMAX_MODEL_ID="MiniMax-M3.1-Flash"
 ```
 
 #### Op macOS/Linux:
 ```bash
 export OPENAI_API_KEY=your_minimax_api_key_here
 export OPENAI_BASE_URL=https://api.minimax.io/v1
-export MINIMAX_MODEL_ID=MiniMax-M3
+export MINIMAX_MODEL_ID=MiniMax-M3.1-Flash
 ```
 
-## Installatie en Configuratie
+## Installatie en configuratie
 
-1. **Clone of navigeer naar de projectmap**
+1. **Kloon de projectmap of navigeer ernaartoe**
 
-2. **Installeer dependencies**:
+2. **Installeer de afhankelijkheden**:
    ```cmd
    mvnw clean install
    ```
-   Of als Maven globaal geïnstalleerd is:
+   Op macOS/Linux:
+   ```bash
+   ./mvnw clean install
+   ```
+   Of als Maven wereldwijd is geïnstalleerd:
    ```cmd
    mvn clean install
    ```
 
-3. **Stel de omgevingsvariabelen in** (zie de sectie "Het verkrijgen van de API-sleutel" hierboven)
+3. **Stel de omgevingsvariabelen in** (zie hierboven het gedeelte "De API-sleutel verkrijgen")
 
 4. **Start de MCP Calculator Service**:
-   Zorg dat je hoofdstuk 1's MCP calculatorservice hebt draaien op `http://localhost:8080/sse`. Deze moet actief zijn voordat je de client start.
+   Start de gekoppelde calculatorserver voordat u de client start. Het Streamable HTTP
+   eindpunt is `http://127.0.0.1:8080/mcp`.
 
 ## De applicatie uitvoeren
+
+Op Windows:
 
 ```cmd
 mvnw clean package
 java -jar target\calculator-llm-client-0.0.1-SNAPSHOT.jar
 ```
 
-## Wat de Applicatie Doet
+Op macOS/Linux:
+
+```bash
+./mvnw clean package
+java -jar target/calculator-llm-client-0.0.1-SNAPSHOT.jar
+```
+
+## Wat de applicatie doet
 
 De applicatie demonstreert drie hoofdinteracties met de calculatorservice:
 
@@ -82,11 +112,12 @@ De applicatie demonstreert drie hoofdinteracties met de calculatorservice:
 2. **Vierkantswortel**: Bereken de vierkantswortel van 144
 3. **Help**: Toont beschikbare calculatorfuncties
 
-## Verwachte Uitvoer
+## Verwachte uitvoer
 
-Bij succesvol uitvoeren zou je een uitvoer moeten zien die lijkt op:
+Bij een succesvolle uitvoering zou je uitvoer moeten zien die lijkt op:
+De formulering van het model en de keuze van tools kunnen variëren.
 
-```
+```text
 The sum of 24.5 and 17.3 is 41.8.
 The square root of 144 is 12.
 The calculator service provides the following functions: add, subtract, multiply, divide, sqrt, power...
@@ -97,20 +128,20 @@ The calculator service provides the following functions: add, subtract, multiply
 ### Veelvoorkomende problemen
 
 1. **"OPENAI_API_KEY omgevingsvariabele is niet ingesteld"**
-   - Zorg dat je de `OPENAI_API_KEY` omgevingsvariabele hebt ingesteld
-   - Herstart je terminal/command prompt nadat je de variabele hebt ingesteld
+   - Stel `OPENAI_API_KEY` in dezelfde terminal in waarin u de applicatie uitvoert.
+   - Als u een nieuwe terminal opent, stelt u deze opnieuw in voordat u de applicatie uitvoert.
 
-2. **"Verbinding geweigerd naar localhost:8080"**
-   - Controleer of de MCP calculatorservice draait op poort 8080
-   - Controleer of een andere service poort 8080 niet al in gebruik heeft
+2. **Verbinding geweigerd met `127.0.0.1:8080`**
+   - Controleer of de MCP-calculatorservice actief is op poort 8080
+   - Controleer of een andere service poort 8080 gebruikt
 
 3. **"Authenticatie mislukt"**
-   - Controleer of je API-sleutel geldig is
-   - Controleer dat `OPENAI_BASE_URL` overeenkomt met het endpoint dat je wilde gebruiken
+   - Controleer of uw API-sleutel geldig is
+   - Controleer of `OPENAI_BASE_URL` overeenkomt met het endpoint dat u wilt gebruiken
 
-4. **Maven build fouten**
-   - Controleer dat je Java 21 of hoger gebruikt: `java -version`
-   - Probeer de build schoon te maken: `mvnw clean`
+4. **Maven-buildfouten**
+   - Zorg ervoor dat u Java 25 LTS gebruikt: `java -version`
+   - Probeer de build op te schonen: `mvnw clean`
 
 ### Debuggen
 
@@ -119,13 +150,20 @@ Om debug logging in te schakelen, voeg de volgende JVM-parameter toe bij het uit
 java -Dlogging.level.dev.langchain4j=DEBUG -jar target\calculator-llm-client-0.0.1-SNAPSHOT.jar
 ```
 
+Logboeken kunnen verzoekgegevens bevatten; gebruik niet-gevoelige voorbeelden en controleer ze
+voordat u ze deelt.
+
 ## Configuratie
 
 De applicatie is geconfigureerd om:
-- Standaard MiniMax-M3 te gebruiken; stel `MINIMAX_MODEL_ID` in om te kiezen tussen `MiniMax-M3` of `MiniMax-M2.7`
-- Verbinden met `OPENAI_BASE_URL` indien ingesteld; anders `https://api.minimaxi.com/v1` gebruiken wanneer `MINIMAX_REGION=cn_zh`, of standaard `https://api.minimax.io/v1`
-- Verbinden met MCP-service op `http://localhost:8080/sse`
-- Een timeout van 60 seconden gebruiken voor verzoeken
+
+- Gebruik `MiniMax-M3.1-Flash` standaard; stel `MINIMAX_MODEL_ID=MiniMax-M3` voor het
+  andere huidige model
+- Behoud expliciet geconfigureerde verouderde of aangepaste `MINIMAX_MODEL_ID` waarden;
+  beschikbaarheid hangt af van je endpoint
+- Maak verbinding met `OPENAI_BASE_URL` wanneer deze is ingesteld; gebruik anders `https://api.minimaxi.com/v1` wanneer `MINIMAX_REGION=cn_zh`, of `https://api.minimax.io/v1` standaard
+- Maak verbinding met de MCP-service op `http://127.0.0.1:8080/mcp` (Streamable HTTP)
+- Gebruik een time-out van 60 seconden voor verzoeken
 
 ## Afhankelijkheden
 
@@ -135,9 +173,29 @@ Belangrijke afhankelijkheden gebruikt in dit project:
 - **LangChain4j OpenAI officieel**: Voor MiniMax OpenAI-compatibele API-integratie
 - **Spring Boot**: Voor applicatiekader en dependency injection
 
+## Testen zonder cloudreferenties
+
+Voer `mvn clean verify` uit om de tests voor modelaanvragen met lokale mocks uit te voeren,
+plus een MCP-fixturetest voor het huidige protocol die de factory van de productieclient
+test. Er worden geen verzoeken naar MiniMax of Azure gedaan. Live modelaanroepen vereisen je
+eigen inloggegevens en worden niet aangetoond door de offlinesuite.
+
 ## Licentie
 
-Dit project is gelicenseerd onder de Apache License 2.0 - zie het [LICENSE](../../../../../../03-GettingStarted/03-llm-client/solution/java/LICENSE) bestand voor details.
+Bekijk de repository [licentie](../../../../../../LICENSE) voor details.
+
+## Controleer je begrip
+
+Bewijst de offline test dat uw providergegevens werken? Nee. Live aanroepen
+vereisen uw eigen providergegevens en een beschikbare deployment.
+
+## Samenvatting
+
+De client koppelt een model aan rekentools die door de MCP-server beschikbaar worden gesteld.
+
+## Wat nu?
+
+Ga verder met [het gebruik van een server in VS Code](../../../04-vscode/README.md).
 
 ---
 

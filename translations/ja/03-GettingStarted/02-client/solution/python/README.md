@@ -1,47 +1,75 @@
-# このサンプルの実行方法
+# Python MCPクライアント
 
-`uv` のインストールを推奨しますが必須ではありません。詳細は [instructions](https://docs.astral.sh/uv/#highlights) を参照してください。
+このレッスンの対象は [MCP仕様 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- 仮想環境の作成
+ローカルのMCPサーバーを起動して通信するクライアントを実行します。
 
-```bash
-python -m venv venv
-```
+## 学習内容
 
-## -1- 仮想環境の有効化
+サーバーの機能を検出し、リソースを読み取り、ツールを呼び出します。
 
-```bash
-venv\Scripts\activate
-```
+## 前提条件
 
-## -2- 依存関係のインストール
+CPython **3.13.17** および **mcp==2.3.0**.
 
-```bash
-pip install "mcp[cli]"
-```
+## セットアップと実行
 
-## -3- サンプルの実行
+このディレクトリで、次のようにします：
 
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python client.py
 ```
 
-以下のような出力が表示されるはずです:
+macOSまたはLinuxでは、次のコマンドで有効化します `source .venv/bin/activate`.
+クライアントは `server.py` 次を使ってstdio経由で `sys.executable`、検出し
+サーバーのツールとリソースを一覧表示し、 `greeting://World`を読み取り、
+`add(1, 7)`。ツールの結果は `{"result": 8}`.
+stdioとは、プロセスが標準入力と標準出力を介してメッセージを交換する方式です。
+`sys.executable` は、クライアントを実行しているPythonインタープリターを示します。
 
-```text
-LISTING RESOURCES
-Resource:  ('meta', None)
-Resource:  ('nextCursor', None)
-Resource:  ('resources', [])
-INFO Processing request of type ListToolsRequest server.py:534
-LISTING TOOLS
-Tool:  add
-READING RESOURCE
-INFO Processing request of type ReadResourceRequest server.py:534
-CALL TOOL
-INFO Processing request of type CallToolRequest server.py:534
-[TextContent(type='text', text='8', annotations=None)]
-```
+## 学べること
+
+`Client(..., mode="2026-07-28")` これにより、レガシーの
+ハンドシェイク (最初に行うプロトコルネゴシエーションのやり取り)。ピン留めモードでは、
+合成ディスカバリー結果、つまり
+サーバーから受信するのではなくローカルで生成された値がキャッシュされます。その結果、
+`session.discover()` はサーバーに接続せずに返すことができます。クライアントは
+明示的に使用し `send_discover("2026-07-28")`を検証し `DiscoverResult`、さらに
+返された結果を以降のリクエストに使用します。
+型付きの結果オブジェクトは `.tools`, `.resources`を公開し、 `.resource_templates`;
+単なるリストではありません。
+
+リポジトリのルートから、次を実行します：
+[共通のPythonテスト](../../../tests/python/README.md).
+これらのテストでは、異なる作業ディレクトリからクライアントも実行します。
+
+任意のローカルコード検索演習については、
+[stdio経由のコード検索](./code-lookup/README.md)をご覧ください。これは、フォルダーの選択、プロセスの権限、モデルデータの公開の違いを探ります。
+について説明します。
+
+ソースのパターン： [公式SDKクライアントのトランスポート](https://py.sdk.modelcontextprotocol.io/client/transports/).
+
+## トラブルシューティング
+
+クライアントが `mcp`をインポートできない場合は、
+依存関係をインストールした環境を有効化してください。検出に失敗する場合は、エラー出力を確認し、
+このソリューションディレクトリにクライアントとサーバーのファイルがあることを確認してください。
+
+## 理解度チェック
+
+このクライアントが明示的なディスカバリーリクエストを送信するのはなぜでしょうか？ピン留めモードだけでは、
+サーバーに接続する代わりに、キャッシュされた合成結果が返される場合があります。
+
+## まとめ
+
+クライアントはサーバーを起動し、その機能を検出して、ツールを呼び出します。
+
+## 次のステップ
+
+次のレッスンに進みます： [LLMクライアントのレッスン](../../../03-llm-client/README.md).
 
 ---
 

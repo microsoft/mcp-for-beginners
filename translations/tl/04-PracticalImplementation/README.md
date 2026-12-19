@@ -1,287 +1,225 @@
-# Praktikal na Pagpapatupad
+# Praktikal na pagpapatupad
 
-[![Paano Bumuo, Subukan, at I-deploy ang MCP Apps gamit ang Real Tools at Workflows](../../../translated_images/tl/05.64bea204e25ca891.webp)](https://youtu.be/vCN9-mKBDfQ)
+[![Bumuo, sumubok, at mag-deploy ng mga MCP application](../../../translated_images/tl/05.64bea204e25ca891.webp)](https://youtu.be/vCN9-mKBDfQ)
 
-_(I-click ang larawan sa itaas upang mapanood ang video ng leksyon na ito)_
+Gamitin ang source sa ibaba na may partikular na bersyon kapag mas lumang SDK syntax ang ipinapakita sa video.
 
-Ang praktikal na pagpapatupad ay kung saan nagiging konkreto ang kapangyarihan ng Model Context Protocol (MCP). Bagamat mahalaga ang pag-unawa sa teorya at arkitektura sa likod ng MCP, lumilitaw ang tunay na halaga kapag inilapat mo ang mga konseptong ito upang bumuo, subukan, at i-deploy ang mga solusyon na tumutugon sa mga totoong suliranin. Ang kabanatang ito ay nag-uugnay sa pagitan ng konseptuwal na kaalaman at aktwal na pagbuo, ginagabayan ka sa proseso ng pagbibigay-buhay sa mga aplikasyon batay sa MCP.
+Ginagawang mga gumaganang tool, resource, prompt, at
+client ng kabanatang ito ang mga konsepto ng MCP. Magsimula sa isang lokal na halimbawa, subukan ang asal nito sa protocol, at pagkatapos ay
+isaalang-alang ang mga karagdagang kontrol na kailangan para sa remote deployment.
 
-Kung ikaw ay nagde-develop ng mga intelligent assistants, nag-iintegrate ng AI sa mga business workflows, o gumagawa ng custom na mga tools para sa pagproseso ng data, nagbibigay ang MCP ng isang fleksibleng pundasyon. Ang disenyo nitong malaya sa wika at ang mga opisyal na SDK para sa mga sikat na programming languages ay ginagawang naaabot ito ng malawak na hanay ng mga developer. Sa pamamagitan ng paggamit ng mga SDK na ito, maaari kang mabilis na makabuo ng prototype, mag-iterate, at mag-scale ng iyong mga solusyon sa iba't ibang platform at kapaligiran.
+Ang araling ito ay nakabatay sa [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Sa mga sumusunod na seksyon, makikita mo ang mga praktikal na halimbawa, sample code, at mga estratehiya sa deployment na nagpapakita kung paano ipatupad ang MCP sa C#, Java gamit ang Spring, TypeScript, JavaScript, at Python. Malalaman mo rin kung paano i-debug at subukan ang iyong MCP servers, pamahalaan ang mga API, at i-deploy ang mga solusyon sa cloud gamit ang Azure. Dinisenyo ang mga hands-on na mapagkukunang ito upang pabilisin ang iyong pag-aaral at tulungan kang may kumpiyansang bumuo ng matibay at handang produksyon na MCP applications.
+**Antas:** Katamtaman. **Tinatayang oras ng pagsasanay:** 60–120 minuto,
+hindi kasama ang setup, mga download, at cloud provisioning.
 
-## Pangkalahatang-ideya
+## Bago magsimula
 
-Nakatuon ang leksyon na ito sa praktikal na mga aspeto ng pagpapatupad ng MCP sa iba't ibang programming languages. Tatalakayin natin kung paano gamitin ang MCP SDKs sa C#, Java gamit ang Spring, TypeScript, JavaScript, at Python upang bumuo ng matibay na mga aplikasyon, i-debug at subukan ang MCP servers, at gumawa ng mga reusable na resources, prompts, at tools.
+Tapusin muna ang mga aralin tungkol sa [pagsubok](../03-GettingStarted/08-testing/README.md) at
+[deployment](../03-GettingStarted/09-deployment/README.md) .
+Dapat ay kaya mong magpatakbo ng lokal na server, gumamit ng client para tumawag ng tool, at
+ipaliwanag kung bakit kailangan ng authentication at authorization ang remote access. Pumili ng
+isang wikang nababasa mo; hindi mo kailangang i-install ang bawat runtime.
 
-## Mga Layunin ng Pagkatuto
+Ang **SDK** (software development kit) ay isang hanay ng mga library para sa pagbuo ng
+software. Ang **stdio** (standard input/output) ay nagbibigay-daan sa client na makipagpalitan ng mga mensahe
+sa prosesong sinisimulan nito. Ang **cache** ay nag-iimbak ng resulta para posibleng magamit muli;
+sinasabi ng cache metadata sa client kung maaari nitong gamitin muli ang resulta at kung gaano katagal. Ang
+**gateway** ay nasa pagitan ng client at server at maaaring magsuri o magruta ng mga network
+request.
 
-Sa pagtatapos ng leksyon na ito, magagawa mong:
+## Mga layunin sa pagkatuto
 
-- Ipatupad ang mga solusyon ng MCP gamit ang mga opisyal na SDK sa iba't ibang programming languages
-- Sistematikong i-debug at subukan ang MCP servers
-- Gumawa at gumamit ng mga tampok ng server (Mga Resources, Prompts, at Tools)
-- Disenyuhin ang epektibong MCP workflows para sa mga kumplikadong gawain
-- I-optimize ang mga pagpapatupad ng MCP para sa performance at pagiging maaasahan
+Sa pagtatapos ng araling ito, magagawa mong:
 
-## Mga Opisyal na SDK Resources
+- Magpatupad ng mga feature ng MCP gamit ang isang opisyal na SDK.
+- Mag-debug at sumubok ng aktuwal na interaksiyon ng client at server.
+- Bumuo ng mga tool, resource, at prompt na magagamit muli.
+- Magdisenyo ng workflow na pinagsasama ang ilang tool.
+- Ipaliwanag ang pagination, paghawak ng pagkabigo, at mga hangganan ng remote deployment.
 
-Nagbibigay ang Model Context Protocol ng mga opisyal na SDK para sa maraming wika (ayon sa [MCP Specification 2025-11-25](https://spec.modelcontextprotocol.io/specification/2025-11-25/)):
+## Pagsasanay: pumili ng isang halimbawa
 
+1. Pumili ng isang row at sundin ang mga tagubilin nito para sa setup at pagsubok. Ang Python ay
+   isang kapaki-pakinabang na panimulang punto kung gusto mong makita nang magkasama ang server at client.
+2. Hanapin ang isang nakarehistrong tool at sundan ang mga input nito sa pagtawag ng client
+   hanggang sa resulta. Pagkatapos, maghanap ng resource o prompt, kung mayroon nito ang halimbawang iyon.
+3. Magpatakbo ng pagsusuri para sa di-wastong input sa mga test ng halimbawa. Tukuyin kung ang
+   pagkabigo ay error sa validation, error sa tool, o problema sa koneksyon.
+4. Bumalik dito para sa pagsasanay at pagsusuri ng kaalaman sa ibaba.
+
+Gumagamit ng mga PowerShell command ang mga README ng halimbawa; patakbuhin ang mga ito mula sa mga nakasaad na
+directory. Nag-iiba ang setup at mga dependency ayon sa wika.
+
+| Halimbawa | Target na SDK | Target na runtime | Pokus |
+| --- | --- | --- | --- |
+| [C#](samples/csharp/README.md) | `ModelContextProtocol` `2.4.1` | .NET SDK `10.0.404` | HTTP server at lokal na Aspire orchestration |
+| [Java](samples/java/containerapp/README.md) | Java SDK `2.2.0`, Spring AI `2.1.0` | JDK `25.0.5.1+2`, Maven `3.9.16` | Spring integration at mga hangganan ng provider |
+| [JavaScript](samples/javascript/README.md) | Modular na server/client `2.4.0` | Node.js `26.14.0` | Completion tool, resource template, mga event |
+| [TypeScript](samples/typescript/README.md) | Modular na server/client `2.4.0` | Node.js `26.14.0` | Katumbas na bersyong may mga type at mga ibinabahaging protocol test |
+| [Python](samples/python/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | Mga tool, resource, prompt, kumpletong client |
+| [Pagination](pagination/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | Mga pahina ng katalogo na may limitasyon at mga na-validate na cursor |
+| [Caching](caching/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | `ttlMs` at `cacheScope` mga pahiwatig, cache mode, mga ibinabahaging store |
+
+Mga target sa validation ang mga ito, hindi pangakong sinusuportahan ng bawat external na host o
+service ang rebisyong ito. Magkaiba ang mga numero ng bersyon ng SDK release at ng mga rebisyon ng
+protocol. Sundin ang sariling setup at ebidensya ng bawat halimbawa.
+
+Gumagamit ang mga completion tool sa Node at Python ng `demo-model` at mga kunwaring tugon.
+Hindi sila tumatawag ng provider o nagpapatunay ng aktuwal na kalidad ng modelo, latency, o paggamit ng
+token. Nag-iinject ang mga test ng mga hangganan ng provider kung naaangkop; ang mga live na cloud call
+ay nananatiling magkakahiwalay na pagsusuri.
+
+Mga opisyal na sanggunian:
+
+- [Pangkalahatang-ideya ng SDK](https://modelcontextprotocol.io/docs/sdk)
 - [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
-- [Java gamit ang Spring SDK](https://github.com/modelcontextprotocol/java-sdk) **Tandaan:** kailangan ng dependency sa [Project Reactor](https://projectreactor.io). (Tingnan ang [discussion issue 246](https://github.com/orgs/modelcontextprotocol/discussions/246).)
+- [Java SDK](https://github.com/modelcontextprotocol/java-sdk)
 - [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
 - [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
-- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk)
-- [Go SDK](https://github.com/modelcontextprotocol/go-sdk)
+- [Kasalukuyang espesipikasyon](https://modelcontextprotocol.io/specification/2026-07-28/)
+
+## Ipatupad ang mga primitive ng server
+
+**Mga resource** ay naglalantad ng konteksto sa pamamagitan ng mga URI. Ilista ang mga resource o resource template,
+pagkatapos ay basahin ang isang partikular na URI. Inilalantad ng halimbawa sa Python ang `models://` at isang
+`greeting://{name}` template. Kailangan pa rin ng authorization para sa access sa resource kapag
+hindi pampubliko ang data.
+
+**Mga prompt** ay nagbibigay ng mga mensaheng magagamit muli na maaaring iharap ng isang application sa isang
+modelo. Ang Python `review_code` prompt ay naglalagay ng ibinigay na code sa isang
+kahilingan sa review; hindi nito pinapatakbo ang code o isinasagawa mismo ang review.
+
+**Mga tool** ay naglalantad ng mga operasyong maaaring tawagin na may mga input schema. Maaaring magmungkahi ang isang modelo ng
+pagtawag, ngunit ang host ang kumokontrol sa pagpapatupad, pag-apruba ng user, at access. I-validate
+ang mga argumento, pahintulutan ang hinihinging operasyon, at magbalik ng nakikitang error kapag
+nabigo. Ang schema validation lamang ay hindi nagpapahintulot sa isang aksyon.
+
+Basahin ang naka-link na source sa halip na kopyahin ang mga lumang fragment ng `.tool(...)`, initialization,
+o callback mula server patungong client. Gumagamit ang mga halimbawa sa Node ng modular na SDK
+registration at ng makabagong `serveStdio` entrypoint. Pinipin ng Python client
+ang rebisyon at tahasang ipinapadala ang discovery, kaya naiiwasan ang synthetic na
+pinned-discovery cache ng SDK nito.
+
+## Subukan ang asal ng protocol
+
+Hindi ginagamit ng makabagong protocol ang `initialize`,
+`notifications/initialized`, o `Mcp-Session-Id`. Bawat request ay may dalang
+bersyon at metadata ng client. Ipinapatupad ng mga server ang `server/discover`, ibinabalik ang
+metadata ng server, at tinatanggihan ang mga hindi suportadong rebisyon.
+
+Nagpapasimula ang mga test ng mga totoong client at server. Ang ilan ay nagpapalitan ng mga mensahe sa pagitan ng
+mga proseso sa pamamagitan ng stdio; ang iba naman ay nagpapadala ng mga HTTP request sa isang loopback address, na
+nananatili sa sarili mong makina. Sinusuri rin ng ilang test ang mga orihinal na mensahe,
+kabilang ang uri ng resulta at cache metadata, sa halip na ang naka-format na display lamang ng
+Inspector.
+
+Ini-install ng shared suite ng Node ang parehong baryante ng wika, binubuo ang TypeScript,
+at tumatakbo nang isang beses mula sa JavaScript. Inilulunsad din ng Python suite ang mga programang pang-pagination
+at caching. Sundin ang mga README ng mga ito para sa eksaktong mga command.
+
+Huwag maglagay ng mga log sa stdout para sa mga stdio server. Suriin ang sanhi ng pagkabigo bago subukang muli;
+ang muling pagsubok ng write nang walang application operation key at reconciliation ay maaaring
+umulit sa side effect nito. Ang operation key ay isang identifier na ginagamit ng application
+upang makilala ang mga muling pagsubok ng parehong write; dapat itong suriin at itala ng server
+para gumana ang proteksyong iyon. Ang reconciliation ay nangangahulugang pagsuri kung ang
+write ay nagkabisa na bago magpasya kung ano ang susunod na gagawin. Para sa mas malalaking
+listahan, sundin ang [pagsasanay sa pagination](pagination/README.md).
+
+## Setup ng Inspector CLI
+
+Ang Inspector ay isang opsyonal na tool para sa pagpapadala ng mga request sa isang MCP server; hindi ito
+kailangan ng mga test ng halimbawa. Sundin ang [mga tagubilin sa pagbuo mula sa source](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+upang buuin ang Inspector `2.18.0`, pagkatapos ay itakda ang CLI path sa PowerShell:
+
+```powershell
+$env:INSPECTOR_CLI = $inspector
+```
+
+Bumalik sa napiling directory ng halimbawa at patakbuhin ang mga nakadokumentong CLI command nito.
+Palaging tukuyin ang `--protocol-era modern`: kung hindi, ang mga ad-hoc command ay magde-default sa
+legacy. Ang `--connect-timeout 15000` ay tumatanggap ng mga millisecond. Gumamit ng isang variadic na
+`--tool-arg` opsyon para sa ilang `key=value` argumento.
+
+Binubuo nito ang CLI, hindi ang interactive na web application. Gumamit lamang ng
+hindi sensitibong sample data, at suriin ang mga dependency bago gumamit ng pribadong data.
+
+## I-secure ang isang remote deployment
+
+Umaasa ang mga lokal na stdio halimbawa sa pinagkakatiwalaang paglulunsad ng proseso. Ang paglalagay ng isa sa likod ng
+network listener ay hindi awtomatikong nagdaragdag ng authentication o authorization.
+Para sa Streamable HTTP, bawat request ay nangangailangan ng katugmang `Mcp-Method` at, kung
+kinakailangan, mga `Mcp-Name` header. Dapat panatilihin ng gateway ang body at kinakailangang
+metadata, i-validate o ipasa ang naaangkop na authentication challenge, at
+huwag muling ipakilala ang inalis na session-ID o ang legacy na `/sse` flow.
+
+Ang Azure API Management ay isang halimbawa ng gateway. Maaari itong magpatupad ng mga patakaran at
+limitahan ang rate ng mga request, ngunit dapat pa ring suriin ng server kung ang token ay inilabas
+para rito at kung maaaring isagawa ng tumatawag ang hinihinging operasyon. Huwag direktang ipasa ang
+token na para sa ibang resource sa isang downstream service.
+Alisin ang mga credential at sensitibong request body mula sa mga log.
+
+Gamitin ang pagsasanay sa deployment na ito matapos pumasa ang lokal na halimbawa:
+
+1. Piliin ang HTTP halimbawa at idokumento ang aktuwal na port, endpoint, at runtime nito.
+2. I-package ang kasalukuyang source, hindi ang isang lumang external na template na ipinapalagay na
+   tugma sa protocol. Panatilihin ang mga secret sa secret store ng platform.
+3. I-configure ang HTTPS at authorization bago buksan ang pampublikong access. Suriing
+   ang token ay para sa server na ito at ibinibigay lamang ang mga pahintulot na
+   kailangan ng tumatawag.
+4. I-configure ang paghawak ng gateway sa request/header at mga limitasyon sa laki ng request,
+   oras ng pagpapatupad, at mga rate.
+5. Mula sa isang totoong SDK client, i-verify ang discovery at isang pinahihintulutang operasyon sa pamamagitan ng
+   gateway. I-verify rin na nabibigo ang mga request na may nawawalang token, maling audience, hindi sapat na
+   pahintulot, at magkasalungat na method/name header.
+6. Subukan ang cleanup, pag-rotate ng credential, at observability nang hindi nagla-log ng
+   mga token o hilaw na pribadong nilalaman.
+
+Hindi kino-configure ng mga lokal na halimbawa ang isang remote deployment, identity provider,
+o gateway policy. I-verify ang bawat isa nang hiwalay bago maglantad ng service.
+Maaaring magkaroon ng gastos sa pag-provision ng mga resource; gumamit ng test subscription at linisin
+ang mga resource.
 
-## Paggamit ng MCP SDKs
+Tingnan ang [espesipikasyon ng authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+at [mga aralin sa seguridad](../02-Security/README.md) bago mag-deploy.
 
-Nagbibigay ang seksyong ito ng mga praktikal na halimbawa ng pagpapatupad ng MCP sa iba't ibang programming languages. Makikita mo ang mga sample code sa direktoryo na `samples` na inayos ayon sa wika.
+## Pagsasanay
 
-### Mga Magagamit na Sample
+Magdisenyo ng workflow para sa isang problema sa iyong domain:
 
-Kasama sa repository ang [mga sample implementation](../../../04-PracticalImplementation/samples) sa mga sumusunod na wika:
+1. Tukuyin ang tatlo o apat na kapaki-pakinabang na operasyon at ang mga pahintulot na kailangan ng mga ito.
+2. Iguhit kung paano nakikipag-ugnayan ang host, model provider, MCP client, at server.
+3. Ipatupad ang isang operasyon gamit ang aktuwal na SDK pattern ng isang halimbawang maaaring patakbuhin.
+4. Magdagdag ng prompt na naglalarawan kung paano ito gamitin nang hindi nagbibigay ng dagdag na awtoridad.
+5. Subukan ang matagumpay na pagpapatupad, di-wastong input, pagtanggi, at paulit-ulit na request.
+6. Magpasya kung aling state ang nangangailangan ng tahasang handle, expiry, o operation key.
 
-- [C#](./samples/csharp/README.md)
-- [Java gamit ang Spring](./samples/java/containerapp/README.md)
-- [TypeScript](./samples/typescript/README.md)
-- [JavaScript](./samples/javascript/README.md)
-- [Python](./samples/python/README.md)
+## Suriin ang iyong pagkaunawa
 
-Ang bawat halimbawa ay nagpapakita ng mga pangunahing konsepto ng MCP at mga pattern ng pagpapatupad para sa partikular na wika at ecosystem.
+1. Ano ang pagkakaiba ng tool, resource, at prompt?
+2. Bakit hindi sapat ang schema validation lamang upang pahintulutan ang pagtawag ng tool?
+3. Ano ang dapat gawin ng client sa isang pagination cursor?
 
-### Mga Praktikal na Patnubay
+**Sagot:** Nagsasagawa ng operasyon ang tool, nagbibigay ng konteksto ang resource, at
+nagbibigay ng mga mensaheng magagamit muli ang prompt. Hiwalay na nagpapasya ang authorization kung
+maaaring isagawa ng tumatawag ang operasyon. Ibalik ang cursor nang hindi binabago hanggang
+sa wala nang ibalik na susunod na cursor ang server.
 
-Karagdagang mga patnubay para sa praktikal na pagpapatupad ng MCP:
+## Buod at mga susunod na hakbang
 
-- [Pagination at Malalaking Resulta ng Set](./pagination/README.md) - Pangasiwaan ang cursor-based pagination para sa mga tools, resources, at malalaking datasets
+Nasundan mo ang isang lokal na operasyon ng MCP at napag-isipan kung ano ang nagbabago sa hangganan ng
+network. Magpatuloy sa [pagination](pagination/README.md) at
+[caching](caching/README.md) para sa mga nakatuong opsyonal na pagsasanay, pagkatapos ay ilapat ang
+iyong natutuhan sa
+[mga pinakamahusay na kasanayan](../08-BestPractices/README.md) at
+[mga case study](../09-CaseStudy/README.md). Para sa mas malalim na opsyonal na sangay, tingnan ang
+[mga advanced na paksa](../05-AdvancedTopics/README.md).
 
-## Mga Pangunahing Tampok ng Server
-
-Maaaring ipatupad ng mga MCP server ang anumang kumbinasyon ng mga tampok na ito:
-
-### Resources
-
-Nagbibigay ang Resources ng konteksto at datos para magamit ng user o AI model:
-
-- Mga repositoryo ng dokumento
-- Mga knowledge base
-- Mga naka-istrukturang pinagkukunan ng data
-- Mga file system
-
-### Prompts
-
-Ang Prompts ay mga templated na mensahe at workflows para sa mga user:
-
-- Paunang-defined na mga template ng usapan
-- Mga ginabayang pattern ng interaksyon
-- Mga espesyal na estruktura ng dayalogo
-
-### Tools
-
-Ang Tools ay mga function para patakbuhin ng AI model:
-
-- Mga utility sa pagproseso ng data
-- Integrasyon sa mga external API
-- Mga kakayahan sa komputasyon
-- Functionality sa paghahanap
-
-## Mga Sample na Pagpapatupad: C# na Pagpapatupad
-
-Ang opisyal na C# SDK repository ay naglalaman ng ilang sample implementations na nagpapakita ng iba't ibang aspeto ng MCP:
-
-- **Basic MCP Client**: Simpleng halimbawa na nagpapakita kung paano gumawa ng MCP client at tumawag ng mga tools
-- **Basic MCP Server**: Minimal na pagpapatupad ng server na may pangunahing rehistrasyon ng tools
-- **Advanced MCP Server**: Full-featured na server na may tool registration, authentication, at error handling
-- **ASP.NET Integration**: Mga halimbawa ng integrasyon sa ASP.NET Core
-- **Mga Pattern ng Pagpapatupad ng Tool**: Iba't ibang pattern para sa pagpapatupad ng mga tools na may iba't ibang antas ng komplikasyon
-
-Ang MCP C# SDK ay nasa preview pa at maaaring magbago ang API. Patuloy naming ia-update ang blog na ito habang umuunlad ang SDK.
-
-### Mga Pangunahing Tampok
-
-- [C# MCP Nuget ModelContextProtocol](https://www.nuget.org/packages/ModelContextProtocol)
-- Pagtatayo ng iyong [unang MCP Server](https://devblogs.microsoft.com/dotnet/build-a-model-context-protocol-mcp-server-in-csharp/).
-
-Para sa kumpletong mga sample ng pagpapatupad ng C#, bisitahin ang [opisyal na C# SDK samples repository](https://github.com/modelcontextprotocol/csharp-sdk)
-
-## Sample na pagpapatupad: Java gamit ang Spring na Pagpapatupad
-
-Nag-aalok ang Java gamit ang Spring SDK ng matibay na mga pagpipilian para sa MCP na pagpapatupad na may enterprise-grade na mga tampok.
-
-### Mga Pangunahing Tampok
-
-- Integrasyon sa Spring Framework
-- Malakas na type safety
-- Suporta sa reactive programming
-- Komprehensibong error handling
-
-Para sa kumpletong sample ng Java gamit ang Spring na pagpapatupad, tingnan ang [Java with Spring sample](samples/java/containerapp/README.md) sa samples na direktoryo.
-
-## Sample na pagpapatupad: JavaScript na Pagpapatupad
-
-Nagbibigay ang JavaScript SDK ng magaan at fleksibleng paraan ng pagpapatupad ng MCP.
-
-### Mga Pangunahing Tampok
-
-- Suporta para sa Node.js at browser
-- Promise-based API
-- Madaling integrasyon sa Express at iba pang frameworks
-- Suporta sa WebSocket para sa streaming
-
-Para sa kumpletong sample ng JavaScript na pagpapatupad, tingnan ang [JavaScript sample](samples/javascript/README.md) sa samples na direktoryo.
-
-## Sample na pagpapatupad: Python na Pagpapatupad
-
-Nag-aalok ang Python SDK ng isang Pythonic na paraan para sa pagpapatupad ng MCP na may mahusay na integrasyon sa mga ML framework.
-
-### Mga Pangunahing Tampok
-
-- Suporta sa async/await gamit ang asyncio
-- Integrasyon sa FastAPI``
-- Simpleng tool registration
-- Lokal na integrasyon sa mga sikat na ML libraries
-
-Para sa kumpletong sample ng Python na pagpapatupad, tingnan ang [Python sample](samples/python/README.md) sa samples na direktoryo.
-
-## Pamamahala ng API
-
-Ang Azure API Management ay isang mahusay na sagot kung paano natin mapoprotektahan ang mga MCP Servers. Ang ideya ay ilagay ang isang Azure API Management instance sa harap ng iyong MCP Server at hayaang ito ang humawak ng mga tampok na madalas mong kailanganin tulad ng:
-
-- rate limiting
-- pamamahala ng token
-- monitoring
-- load balancing
-- seguridad
-
-### Sample sa Azure
-
-Narito ang isang Azure Sample na gumagawa ng ganoon, i.e. [gumagawa ng MCP Server at pinoprotektahan ito gamit ang Azure API Management](https://github.com/Azure-Samples/remote-mcp-apim-functions-python).
-
-Tingnan kung paano nangyayari ang authorization flow sa larawan sa ibaba:
-
-![APIM-MCP](https://github.com/Azure-Samples/remote-mcp-apim-functions-python/blob/main/mcp-client-authorization.gif?raw=true)
-
-Sa larawan sa itaas, nangyayari ang sumusunod:
-
-- Nangyayari ang Authentication/Authorization gamit ang Microsoft Entra.
-- Gumaganap ang Azure API Management bilang gateway at gumagamit ng mga polisiya para idirekta at pamahalaan ang trapiko.
-- Nilo-log ng Azure Monitor ang lahat ng request para sa karagdagang pagsusuri.
-
-#### Authorization flow
-
-Tingnan natin nang mas detalyado ang authorization flow:
-
-![Sequence Diagram](https://github.com/Azure-Samples/remote-mcp-apim-functions-python/blob/main/infra/app/apim-oauth/diagrams/images/mcp-client-auth.png?raw=true)
-
-#### MCP authorization specification
-
-Alamin pa ang tungkol sa [MCP Authorization specification](https://spec.modelcontextprotocol.io/specification/2025-11-25/basic/authorization/)
-
-## I-deploy ang Remote MCP Server sa Azure
-
-Tingnan natin kung kaya nating i-deploy ang sample na binanggit natin kanina:
-
-1. I-clone ang repo
-
-    ```bash
-    git clone https://github.com/Azure-Samples/remote-mcp-apim-functions-python.git
-    cd remote-mcp-apim-functions-python
-    ```
-
-1. Irehistro ang `Microsoft.App` resource provider.
-
-   - Kung gumagamit ka ng Azure CLI, patakbuhin ang `az provider register --namespace Microsoft.App --wait`.
-   - Kung gumagamit ka ng Azure PowerShell, patakbuhin ang `Register-AzResourceProvider -ProviderNamespace Microsoft.App`. Pagkatapos ay patakbuhin ang `(Get-AzResourceProvider -ProviderNamespace Microsoft.App).RegistrationState` pagkatapos ng ilang sandali upang suriin kung tapos na ang registration.
-
-1. Patakbuhin ang [azd](https://aka.ms/azd) na command na ito para mag-provision ng api management service, function app (kasama ang code) at lahat ng iba pang kinakailangang Azure resources
-
-    ```shell
-    azd up
-    ```
-
-    Ang mga command na ito ay dapat mag-deploy ng lahat ng cloud resources sa Azure
-
-### Pagsubok ng iyong server gamit ang MCP Inspector
-
-1. Sa isang **bagong terminal window**, i-install at patakbuhin ang MCP Inspector
-
-    ```shell
-    npx @modelcontextprotocol/inspector
-    ```
-
-    Makikita mo ang interface na katulad ng:
-
-    ![Connect to Node inspector](../../../translated_images/tl/connect.141db0b2bd05f096.webp)
-
-1. CTRL click para i-load ang MCP Inspector web app mula sa URL na ipinapakita ng app (hal. [http://127.0.0.1:6274/#resources](http://127.0.0.1:6274/#resources))
-1. Itakda ang uri ng transport sa `SSE`
-1. Itakda ang URL sa iyong tumatakbong API Management SSE endpoint na ipinakita pagkatapos ng `azd up` at **Connect**:
-
-    ```shell
-    https://<apim-servicename-from-azd-output>.azure-api.net/mcp/sse
-    ```
-
-1. **Mag-lista ng Tools**. I-click ang isang tool at **Run Tool**.  
-
-Kung nagtagumpay ang lahat ng hakbang, dapat ay nakakonekta ka na sa MCP server at nagawa mo nang tawagan ang isang tool.
-
-## Mga MCP server para sa Azure
-
-[Remote-mcp-functions](https://github.com/Azure-Samples/remote-mcp-functions-dotnet): Ang set ng mga repository na ito ay mga mabilisang template para sa pagbuo at deployment ng mga custom remote MCP (Model Context Protocol) servers gamit ang Azure Functions na may Python, C# .NET o Node/TypeScript.
-
-Nagbibigay ang Samples ng kumpletong solusyon na nagpapahintulot sa mga developer na:
-
-- Bumuo at magpatakbo nang lokal: Mag-develop at mag-debug ng MCP server sa lokal na makina
-- Mag-deploy sa Azure: Madaling mag-deploy sa cloud gamit ang simpleng utos na azd up
-- Kumonekta mula sa mga client: Kumonekta sa MCP server mula sa iba't ibang mga client kabilang na ang VS Code's Copilot agent mode at ang MCP Inspector tool
-
-### Mga Pangunahing Tampok
-
-- Seguridad ayon sa disenyo: Ang MCP server ay protektado gamit ang mga susi at HTTPS
-- Mga opsyon sa authentication: Sinusuportahan ang OAuth gamit ang built-in na auth at/o API Management
-- Network isolation: Pinapayagan ang network isolation gamit ang Azure Virtual Networks (VNET)
-- Serverless architecture: Ginagamit ang Azure Functions para sa scalable, event-driven na pagpapatupad
-- Lokal na pag-develop: Komprehensibong suporta sa lokal na pag-develop at pag-debug
-- Simpleng deployment: Pinadaling proseso ng deployment sa Azure
-
-Kasama sa repository ang lahat ng kinakailangang configuration files, source code, at mga infrastructure definitions para mabilis kang makapagsimula sa production-ready na MCP server implementation.
-
-- [Azure Remote MCP Functions Python](https://github.com/Azure-Samples/remote-mcp-functions-python) - Sample ng pagpapatupad ng MCP gamit ang Azure Functions na may Python
-
-- [Azure Remote MCP Functions .NET](https://github.com/Azure-Samples/remote-mcp-functions-dotnet) - Sample ng pagpapatupad ng MCP gamit ang Azure Functions na may C# .NET
-
-- [Azure Remote MCP Functions Node/Typescript](https://github.com/Azure-Samples/remote-mcp-functions-typescript) - Sample ng pagpapatupad ng MCP gamit ang Azure Functions na may Node/TypeScript.
-
-## Mga Pangunahing Punto
-
-- Nagbibigay ang MCP SDKs ng mga language-specific tools para sa pagpapatupad ng matibay na MCP solutions
-- Kritikal ang debugging at testing process para sa maaasahang MCP applications
-- Pinapahintulutan ng mga reusable prompt templates ang konsistent na AI interactions
-- Maaaring pag-orchestrate ng mahusay na disenyo ng workflows ang mga kumplikadong gawain gamit ang maraming tools
-- Nangangailangan ang pagpapatupad ng MCP solutions ng pagsasaalang-alang sa seguridad, performance, at error handling
-
-## Ehersisyo
-
-Disenyuhin ang isang praktikal na MCP workflow na tumutugon sa isang totoong problema sa iyong larangan:
-
-1. Tukuyin ang 3-4 na mga tools na magiging kapaki-pakinabang para malutas ang problemang ito
-2. Gumawa ng workflow diagram na nagpapakita kung paano nagsasama-sama ang mga tools na ito
-3. Ipatupad ang isang basic na bersyon ng isa sa mga tools gamit ang iyong preferidong wika
-4. Gumawa ng prompt template na makakatulong sa modelong epektibong gamitin ang iyong tool
-
-## Karagdagang Mga Resources
-
----
-
-## Ano ang Susunod
-
-Susunod: [Mga Advanced na Paksa](../05-AdvancedTopics/README.md)
+**Nakaraang aralin:** [Pag-deploy ng mga MCP server](../03-GettingStarted/09-deployment/README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Pahayag ng Pagsusuri**:  
-Ang dokumentong ito ay isinalin gamit ang AI translation service na [Co-op Translator](https://github.com/Azure/co-op-translator). Bagamat aming pinagsisikapang maging tumpak ang pagsasalin, pakatandaan na ang mga awtomatikong pagsasalin ay maaaring maglaman ng mga pagkakamali o di-tuwirang pagsasalin. Ang orihinal na dokumento sa orihinal nitong wika ang dapat ituring na pangunahing sanggunian. Para sa mahahalagang impormasyon, inirerekomenda ang pagsasalin ng isang propesyonal na tao. Hindi kami mananagot sa anumang hindi pagkakaunawaan o maling interpretasyon na maaaring magmula sa paggamit ng pagsasaling ito.
+**Pagtatanggi**:
+Ang dokumentong ito ay isinalin gamit ang serbisyo ng AI translation na [Co-op Translator](https://github.com/Azure/co-op-translator). Bagama't nagsusumikap kami para sa katumpakan, pakatandaan na ang awtomatikong pagsasalin ay maaaring maglaman ng mga pagkakamali o hindi pagkakatugma. Ang orihinal na dokumento sa orihinal nitong wika ang dapat ituring na pangunahing sanggunian. Para sa mahahalagang impormasyon, inirerekomenda ang propesyonal na pagsasalin ng tao. Hindi kami mananagot sa anumang maling pagkakaintindi o maling interpretasyon na nagmula sa paggamit ng pagsasaling ito.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

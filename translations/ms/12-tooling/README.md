@@ -1,33 +1,66 @@
-# 🚀 Alat MCP
+# Peralatan MCP
 
-## 🧠 Gambaran Keseluruhan Laluan Pembelajaran Integrasi Pangkalan Data MCP
+Pelajaran ini menyasarkan [Spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Di sini anda akan belajar cara menggunakan alat yang menggunakan MCP. Pengalaman anda menggunakan alat ini akan bertambah baik apabila anda menyambungkan pelayan MCP kepada mereka.
+## Peringkat terakhir anda: Pergi lebih jauh
 
-## 🔗 Sumber Rasmi MCP
+**Sebelumnya:** [Makmal pangkalan data MCP dan RAG](../11-MCPServerHandsOnLabs/README.md)
 
-- 📘 [Dokumentasi MCP](https://modelcontextprotocol.io/) – Tutorial terperinci dan panduan pengguna
-- 📜 [Spesifikasi MCP (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/) – Seni bina protokol dan rujukan teknikal
-- 🧑‍💻 [Repositori GitHub MCP](https://github.com/modelcontextprotocol) – SDK sumber terbuka, alat, dan contoh kod
-- 🌐 [Komuniti MCP](https://github.com/orgs/modelcontextprotocol/discussions) – Sertai perbincangan dan sumbang kepada komuniti
-- 🔒 [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) – Amalan keselamatan terbaik dan mitigasi risiko
+**Tahap:** Pertengahan. **Masa:** 20–40 minit untuk meneroka gambaran keseluruhan ini dan
+sumbernya, tidak termasuk pemasangan, muat turun dan penyediaan awan.
 
+Gunakan peringkat akhir pilihan ini selepas makmal pangkalan data dan RAG untuk menyambungkan pelayan MCP
+kepada aplikasi hos: iaitu
+program yang menyediakan alat pelayan kepada ejen AI. Anda tidak memerlukan sebarang
+deployment Azure atau pangkalan data yang sedang berjalan untuk latihan di sini.
 
+Anda sepatutnya sudah memahami klien, pelayan, alat dan penggunaan alat yang selamat daripada
+[konsep teras](../01-CoreConcepts/README.md) dan
+[keselamatan](../02-Security/README.md). Jika mana-mana istilah tersebut tidak biasa bagi anda,
+semak modul tersebut dahulu.
 
-## 🌟 Komuniti dan Sokongan
+## Pilih langkah seterusnya
 
-### Dapatkan Bantuan
+1. Ikuti [Menggunakan pelayan MCP dalam aplikasi GitHub Copilot](./01-copilot-app/README.md)
+   untuk menyambungkan pelayan dokumentasi awam dan kalkulator setempat, kemudian memeriksa
+   hasil alat sebenar. Panduan ini mengambil masa 45–90 minit, tidak termasuk persediaan.
+2. Bandingkan tingkah laku hos dan pelayan dengan spesifikasi semasa. Satu
+   panggilan alat yang berjaya sahaja tidak membuktikan semakan protokol yang digunakan.
+3. Gunakan sumber di bawah untuk meneroka pelayan yang berkaitan dengan kerja anda. Semak
+   penerbit, kebenaran dan panduan keselamatannya sebelum menyambungkannya.
 
-- **Azure AI Discord**: [Sertai untuk sokongan pakar](https://discord.com/invite/ByRwuEEgH4)
-- **Komuniti MCP**: [Sertai perbincangan MCP yang lebih luas](https://github.com/orgs/modelcontextprotocol/discussions)
+## Semak pemahaman anda
 
-## 🚀 Bersedia untuk Bermula?
+Sebelum meneruskan, jelaskan perbezaan antara jawapan AI dengan hasil daripada alat
+itu. Jawapan mungkin dijana tanpa memanggil pelayan; hasil alat
+menunjukkan pemanggilan pelayan dan data yang dikembalikannya.
 
-Mulakan perjalanan anda dengan **[aplikasi GitHub Copilot](./01-copilot-app/README.md)**
+## Sumber MCP Rasmi
 
----
+- 📘 [Dokumentasi MCP](https://modelcontextprotocol.io/) –
+  Tutorial terperinci dan panduan pengguna
+- 📜 [Spesifikasi MCP (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
+  Seni bina protokol dan rujukan teknikal
+- 🧑‍💻 [Organisasi GitHub MCP](https://github.com/modelcontextprotocol) –
+  SDK sumber terbuka, alat dan contoh kod
+- 🌐 [Komuniti MCP](https://modelcontextprotocol.io/community/communication) –
+  Sertai perbincangan dan menyumbang kepada komuniti
+- 🔒 [Panduan keselamatan MCP Azure](https://microsoft.github.io/mcp-azure-security-guide/mcp/)
+  Amalan terbaik keselamatan dan langkah mitigasi risiko
 
-*Kuasi ini menggunakan MCP dengan alat-alat ini untuk produktiviti yang dipertingkatkan dan integrasi yang lancar.*
+## Komuniti dan sokongan
+
+### Dapatkan bantuan
+
+- **Azure AI Discord**: [Sertai untuk mendapatkan sokongan pakar](https://discord.com/invite/ByRwuEEgH4)
+- **Komuniti MCP**: [Sertai perbincangan MCP yang lebih luas](https://modelcontextprotocol.io/community/communication)
+
+## Selesaikan perjalanan
+
+Selepas mengikuti panduan ini, pilih tugas yang ingin anda tingkatkan dengan MCP, kenal pasti
+alat dan data minimum yang diperlukan, dan semak kebenarannya sebelum menyambungkan
+pelayan. Kembali ke [laman utama kurikulum](../README.md) untuk mengulang kaji topik atau
+berkongsi perkara yang telah anda pelajari dengan komuniti di atas.
 
 ---
 

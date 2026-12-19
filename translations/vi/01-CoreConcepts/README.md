@@ -1,50 +1,54 @@
-# Các Khái Niệm Cốt Lõi MCP: Làm Chủ Giao Thức Ngữ Cảnh Mô Hình để Tích Hợp AI
+# Các khái niệm cốt lõi của MCP: host, client và server
+
+**Trước:** [Giới thiệu về MCP](../00-Introduction/README.md) ·
+**Tiếp theo:** [Bản sửa đổi ngày 2026-07-28](./mcp-2026-07-28.md)
+
+Bài học này hướng đến [Đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
 [![Các Khái Niệm Cốt Lõi MCP](../../../translated_images/vi/02.8203e26c6fb5a797.webp)](https://youtu.be/earDzWGtE84)
 
-_(Nhấn vào hình trên để xem video bài học này)_
+Chọn hình ảnh phía trên để xem video bài học tùy chọn. Video có thể trình bày một
+bản sửa đổi giao thức trước đây; hãy sử dụng bài học này cho mô hình yêu cầu hiện tại.
 
-[Giao Thức Ngữ Cảnh Mô Hình (Model Context Protocol - MCP)](https://github.com/modelcontextprotocol) là một khung chuẩn mạnh mẽ giúp tối ưu hóa giao tiếp giữa Mô Hình Ngôn Ngữ Lớn (LLMs) với các công cụ, ứng dụng, và nguồn dữ liệu bên ngoài.
-Hướng dẫn này sẽ đưa bạn qua các khái niệm cốt lõi của MCP. Bạn sẽ học về kiến trúc khách - máy chủ, các thành phần thiết yếu, cơ chế giao tiếp, và các phương pháp triển khai tốt nhất.
+Giao thức [Model Context Protocol (MCP)](https://github.com/modelcontextprotocol)
+cung cấp một cách thức tiêu chuẩn để các ứng dụng kết nối với các công cụ bên ngoài và
+dữ liệu. Một mô hình ngôn ngữ lớn (LLM) có thể đề xuất sử dụng một công cụ, nhưng
+ứng dụng quyết định có gửi yêu cầu hay không và chia sẻ những gì.
 
-- **Kiểm soát và Đồng ý của Người dùng**: Chủ máy chủ nên rõ ràng hiển thị dữ liệu và công cụ mà máy chủ cung cấp, cho phép người dùng từ chối thao tác, và lấy được xác nhận rõ ràng cho các hành động nhạy cảm hoặc quan trọng. MCP không yêu cầu hộp thoại xác nhận trước mỗi lần gọi công cụ.
+**Điều kiện tiên quyết:** Đọc phần [giới thiệu](../00-Introduction/README.md). Không
+cần môi trường lập trình, tài khoản hoặc kinh nghiệm MCP trước đó để thực hiện
+bài tập khái niệm.
 
+**Thời gian ước tính:** 20–40 phút, không bao gồm thời gian thiết lập và tải xuống. Đọc
+kiến trúc, các thành phần cơ bản của máy chủ, luồng thông tin và những điểm chính, rồi
+hoàn thành bài tập. Chi tiết về giao thức và mã dành riêng cho từng ngôn ngữ là
+tài liệu tham khảo tùy chọn; hãy quay lại xem sau bài học đầu tiên về máy chủ.
 
+## Các thuật ngữ cần biết
 
+- **Giao thức:** các quy tắc đã thống nhất để trao đổi thông điệp.
+- **Ứng dụng chủ:** ứng dụng bạn sử dụng. Nó có **máy khách** gửi thông điệp MCP đến một
+  **máy chủ**, chương trình cung cấp các khả năng.
+- **Truyền tải:** cách thông điệp được truyền. Đầu vào/đầu ra (stdio) kết nối
+  các tiến trình cục bộ; Streamable HTTP gửi thông điệp qua HTTP.
+- **JSON-RPC:** định dạng cho các yêu cầu và phản hồi được viết bằng JSON. Một
+  **lược đồ** mô tả cấu trúc và các ràng buộc của dữ liệu, chẳng hạn như dữ liệu đầu vào của công cụ.
+- **Khả năng:** một tính năng được hỗ trợ. **Khám phá** cho phép máy khách tìm hiểu những gì một
+  máy chủ hỗ trợ; một **URI** là mã định danh cho một tài nguyên.
+- **Yêu cầu nhiều lượt trao đổi (MRTR):** yêu cầu mà máy chủ trả về kết quả cho biết cần đầu vào
+  và máy khách có thể thử lại với dữ liệu đầu vào được yêu cầu.
 
-- **Bảo vệ Quyền riêng tư Dữ liệu**: Dữ liệu người dùng chỉ được tiết lộ khi có sự đồng ý rõ ràng và phải được bảo vệ bằng các biện pháp kiểm soát truy cập nghiêm ngặt trong suốt vòng đời tương tác. Triển khai cần ngăn chặn việc truyền dữ liệu trái phép và duy trì ranh giới quyền riêng tư chặt chẽ.
-
-- **An toàn Thực thi Công cụ**: Chủ máy chủ cần làm cho các cuộc gọi công cụ có thể nhận biết được và giữ cho con người có thể từ chối chúng. Các thao tác nhạy cảm cần hiển thị đầu vào công cụ và tác động trước khi thực thi, với các ranh giới bảo mật để ngăn chặn các hành động sai hoặc độc hại.
-
-
-
-
-- **Bảo mật Giao thức Vận chuyển**: Kết nối từ xa nên sử dụng HTTPS và mô hình ủy quyền MCP. Máy chủ stdio tại chỗ dựa trên tách biệt tiến trình, cấu hình tin cậy, và xử lý an toàn thông tin xác thực kế thừa.
-
-
-
-#### Hướng dẫn Triển khai:
-
-- **Quản lý Quyền hạn**: Triển khai hệ thống quyền hạn chi tiết cho phép người dùng kiểm soát các máy chủ, công cụ và tài nguyên có thể truy cập
-- **Xác thực & Ủy quyền**: Sử dụng các phương pháp xác thực an toàn (OAuth, khóa API) kèm quản lý token và thời hạn hợp lý  
-- **Kiểm tra Đầu vào**: Xác thực tất cả các tham số và đầu vào dữ liệu theo lược đồ định nghĩa để ngăn chặn tấn công chèn mã
-- **Ghi nhật ký Kiểm toán**: Duy trì nhật ký toàn diện mọi hoạt động để giám sát an ninh và tuân thủ
-
-## Tổng quan
-
-Bài học này khám phá kiến trúc cơ bản và các thành phần tạo nên hệ sinh thái Giao thức Ngữ cảnh Mô hình (MCP). Bạn sẽ học về kiến trúc khách - máy chủ, các thành phần chủ chốt, và cơ chế giao tiếp vận hành tương tác MCP.
-
-## Mục tiêu Học tập Chính
+## Các mục tiêu học tập chính
 
 Đến cuối bài học, bạn sẽ:
 
-- Hiểu kiến trúc khách - máy chủ của MCP.
-- Xác định vai trò và trách nhiệm của Chủ máy, Khách, và Máy chủ.
-- Phân tích các tính năng cốt lõi làm MCP trở thành lớp tích hợp linh hoạt.
-- Học cách luồng thông tin hoạt động trong hệ sinh thái MCP.
-- Thu nhận hiểu biết thực tiễn qua ví dụ mã trong .NET, Java, Python, và JavaScript.
+- Hiểu kiến trúc máy khách-máy chủ MCP.
+- Xác định vai trò và trách nhiệm của Host, Client và Server.
+- Phân tích các tính năng cốt lõi giúp MCP trở thành một lớp tích hợp linh hoạt.
+- Tìm hiểu cách thông tin luân chuyển trong hệ sinh thái MCP.
+- Mô tả một yêu cầu công cụ an toàn và kiểm tra mức độ hiểu của bạn bằng một ví dụ.
 
-## Kiến trúc MCP: Khám phá Sâu hơn
+## Kiến trúc MCP: tìm hiểu sâu hơn
 
 Hệ sinh thái MCP được xây dựng trên mô hình khách - máy chủ. Cấu trúc mô-đun này cho phép các ứng dụng AI tương tác hiệu quả với công cụ, cơ sở dữ liệu, API, và tài nguyên theo ngữ cảnh. Hãy cùng phân tích kiến trúc này thành các thành phần cốt lõi.
 
@@ -52,20 +56,23 @@ Về cơ bản, MCP tuân theo kiến trúc khách - máy chủ nơi một ứng
 
 ```mermaid
 flowchart LR
-    subgraph "Máy tính của bạn"
-        Host["Máy chủ với MCP (Visual Studio, VS Code, IDEs, Công cụ)"]
-        S1["Máy chủ MCP A"]
-        S2["Máy chủ MCP B"]
-        S3["Máy chủ MCP C"]
-        Host <-->|"Giao thức MCP"| S1
-        Host <-->|"Giao thức MCP"| S2
-        Host <-->|"Giao thức MCP"| S3
-        S1 <--> D1[("Nguồn dữ liệu cục bộ A")]
-        S2 <--> D2[("Nguồn dữ liệu cục bộ B")]
+    Model["Language model (local or remote)"]
+    subgraph "Host application"
+        Host["Orchestration, policy, and consent"]
+        C1["MCP client A"]
+        C2["MCP client B"]
+        C3["MCP client C"]
+        Host <--> C1
+        Host <--> C2
+        Host <--> C3
     end
-    subgraph "Internet"
-        S3 <-->|"API Web"| D3[("Dịch vụ từ xa")]
-    end
+    Host <-->|"Model provider API"| Model
+    C1 <-->|"MCP"| S1["Local MCP server A"]
+    C2 <-->|"MCP"| S2["Local MCP server B"]
+    C3 <-->|"MCP"| S3["Remote MCP server C"]
+    S1 <--> D1[("Local data source A")]
+    S2 <--> D2[("Local data source B")]
+    S3 <-->|"Web API"| D3[("Remote service")]
 ```
 
 - **Chủ MCP**: Các chương trình như VSCode, Claude Desktop, IDEs, hoặc công cụ AI muốn truy cập dữ liệu qua MCP
@@ -77,21 +84,22 @@ flowchart LR
 - **Nguồn Dữ liệu Cục bộ**: Các tệp, cơ sở dữ liệu và dịch vụ trên máy tính của bạn mà máy chủ MCP có thể truy cập một cách an toàn
 - **Dịch vụ Từ xa**: Các hệ thống bên ngoài có thể truy cập qua internet mà máy chủ MCP có thể kết nối thông qua API.
 
-Giao thức MCP là một tiêu chuẩn đang phát triển sử dụng phiên bản dựa trên ngày tháng
-(định dạng NĂM-THÁNG-NGÀY). Phiên bản giao thức hiện tại là **2026-07-28**. Xem
+Đặc tả MCP là một tiêu chuẩn đang phát triển sử dụng cách đánh số phiên bản dựa trên ngày
+(định dạng YYYY-MM-DD). Phiên bản giao thức ổn định hiện tại là **2026-07-28**
+(đã kiểm tra vào ngày 3 tháng 12 năm 2026). Xem
 [đặc tả giao thức 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/).
 
-> **Phiên bản hiện tại:** MCP `2026-07-28` làm cho giao thức không trạng thái ở
-> tầng truyền tải bằng cách loại bỏ bắt tay `initialize` và các ID phiên ở cấp giao thức.
-> Nó cũng chính thức hóa một khung Mở rộng và loại bỏ
-> Roots, Sampling, và Logging để ủng hộ các mẫu mới hơn. Xem
-> [Những thay đổi trong MCP: Đặc tả 2026-07-28](./mcp-2026-07-28.md)
-> để biết phân tích đầy đủ và hướng dẫn di chuyển. Các ví dụ nhắm mục tiêu rõ ràng
-> `2025-11-25` được giữ lại như bài học tương thích kế thừa.
+> **Bản phát hành hiện tại:** MCP `2026-07-28` khiến giao thức không còn trạng thái ở
+> tầng truyền tải bằng cách loại bỏ `initialize` quá trình bắt tay và cả ở cấp giao thức
+> các ID phiên. Đồng thời, bản phát hành này chính thức hóa khuôn khổ Extensions và ngừng khuyến nghị
+> Roots, Sampling và Logging để chuyển sang các mô hình mới hơn. Xem
+> [Những thay đổi trong MCP: Đặc tả ngày 2026-07-28](./mcp-2026-07-28.md)
+> để biết lời giải thích và hướng dẫn di chuyển. Các ví dụ mã tùy chọn bên dưới
+> nhắm đến `2026-07-28`; bài học về bản phát hành gọi đây là phần so sánh lịch sử.
 
 ### 1. Máy chủ
 
-Trong Giao thức Ngữ cảnh Mô hình (MCP), **Máy chủ** là các ứng dụng AI đóng vai trò là giao diện chính qua đó người dùng tương tác với giao thức. Máy chủ điều phối và quản lý kết nối đến nhiều máy chủ MCP bằng cách tạo các khách hàng MCP riêng biệt cho mỗi kết nối máy chủ. Ví dụ về các Máy chủ bao gồm:
+Trong Model Context Protocol (MCP), **Ứng dụng chủ** là các ứng dụng AI đóng vai trò giao diện chính để người dùng tương tác với giao thức. Các ứng dụng chủ điều phối nhiều máy chủ MCP thông qua các client chuyên dụng, với một mối quan hệ client logic cho mỗi máy chủ. Ví dụ về ứng dụng chủ bao gồm:
 
 - **Ứng dụng AI**: Claude Desktop, Visual Studio Code, Claude Code
 - **Môi trường Phát triển**: IDE và các trình soạn thảo mã với tích hợp MCP  
@@ -106,7 +114,6 @@ Trong Giao thức Ngữ cảnh Mô hình (MCP), **Máy chủ** là các ứng d�
 - **Thực thi An ninh**: Kiểm soát quyền, ràng buộc bảo mật và xác thực
 - **Xử lý Sự đồng ý của Người dùng**: Quản lý sự phê duyệt của người dùng đối với việc chia sẻ dữ liệu và thực thi công cụ
 
-
 ### 2. Khách hàng
 
 **Khách hàng** là các thành phần giao thức được tạo bởi một máy chủ cho các
@@ -116,31 +123,29 @@ tự chứa và có thể được xử lý bởi bất kỳ thể hiện máy c
 
 **Khách hàng** là các thành phần kết nối bên trong ứng dụng máy chủ. Chúng:
 
-- **Giao tiếp Giao thức**: Gửi các yêu cầu JSON-RPC 2.0 đến máy chủ với các prompt và chỉ dẫn
-- **Khám phá Khả năng**: Sử dụng `server/discover` để tìm hiểu các phiên bản giao thức, khả năng và phần mở rộng được máy chủ hỗ trợ
-
-- **Thực thi Công cụ**: Quản lý các yêu cầu thực thi công cụ từ mô hình và xử lý phản hồi
-- **Cập nhật Theo thời gian Thực**: Xử lý các thông báo và cập nhật theo thời gian thực từ máy chủ
-- **Xử lý Phản hồi**: Xử lý và định dạng phản hồi từ máy chủ để hiển thị cho người dùng
+- **Giao tiếp giao thức**: Gửi các yêu cầu JSON-RPC 2.0, chẳng hạn như `tools/call`, `resources/read`, và `prompts/get`; bản thân tin nhắn trò chuyện của người dùng không phải là một yêu cầu MCP
+- **Khám phá khả năng**: Sử dụng `server/discover` để tìm hiểu các phiên bản giao thức, khả năng và phần mở rộng mà máy chủ hỗ trợ
+  phiên bản giao thức, khả năng và phần mở rộng
+- **Thực thi công cụ**: Gửi các lệnh gọi công cụ được máy chủ lưu trữ cho phép và trả kết quả về cho máy chủ lưu trữ
+- **Cập nhật theo thời gian thực**: Chọn nhận các thông báo thay đổi được hỗ trợ bằng `subscriptions/listen`
+- **Xử lý phản hồi**: Giải mã kết quả giao thức; máy chủ lưu trữ quyết định nội dung nào được gửi đến mô hình và giao diện người dùng
 
 ### 3. Máy chủ
-
 
 **Máy chủ** là các chương trình cung cấp ngữ cảnh, công cụ và khả năng cho các khách hàng MCP. Chúng có thể thực thi cục bộ (trên cùng máy với Máy chủ) hoặc từ xa (trên các nền tảng bên ngoài), và chịu trách nhiệm xử lý các yêu cầu của khách hàng và cung cấp các phản hồi có cấu trúc. Máy chủ cung cấp chức năng cụ thể thông qua Giao thức Ngữ cảnh Mô hình tiêu chuẩn.
 
 **Máy chủ** là các dịch vụ cung cấp ngữ cảnh và khả năng. Chúng:
 
-
-- **Đăng ký Tính năng**: Đăng ký và công khai các nguyên thủy có sẵn (tài nguyên, lời nhắc, công cụ) cho khách hàng
-- **Xử lý Yêu cầu**: Nhận và thực thi các cuộc gọi công cụ, yêu cầu tài nguyên, và yêu cầu lời nhắc từ khách hàng
-- **Cung cấp Ngữ cảnh**: Cung cấp thông tin và dữ liệu ngữ cảnh nhằm nâng cao phản hồi của mô hình
-- **Quản lý Trạng thái**: Duy trì trạng thái ứng dụng với các tay cầm rõ ràng được truyền trong yêu cầu khi cần thiết; MCP `2026-07-28` không có các phiên cấp giao thức
-
-- **Thông báo Thời gian Thực**: Gửi thông báo về thay đổi và cập nhật khả năng đến các khách hàng đang kết nối
+- **Đăng ký tính năng**: Đăng ký và cung cấp các thành phần nguyên thủy hiện có (tài nguyên, lời nhắc, công cụ) cho máy khách
+- **Xử lý yêu cầu**: Nhận và thực thi các lệnh gọi công cụ, yêu cầu tài nguyên và yêu cầu lời nhắc từ máy khách
+- **Cung cấp ngữ cảnh**: Cung cấp thông tin và dữ liệu theo ngữ cảnh để cải thiện phản hồi của mô hình
+- **Quản lý trạng thái**: Duy trì trạng thái ứng dụng bằng các tham chiếu tường minh được truyền
+  trong các yêu cầu khi cần; MCP `2026-07-28` không có phiên ở cấp giao thức
+- **Thông báo theo thời gian thực**: Gửi thông báo thay đổi chỉ cho những máy khách đã chọn nhận thông báo thông qua `subscriptions/listen`; tiến độ liên quan đến yêu cầu vẫn nằm trên luồng phản hồi của yêu cầu gốc
 
 Các máy chủ có thể được phát triển bởi bất kỳ ai để mở rộng khả năng mô hình với các chức năng chuyên biệt, và chúng hỗ trợ cả các kịch bản triển khai cục bộ và từ xa.
 
-### 4. Nguyên thủy của Máy chủ
+### 4. Các nguyên thủy máy chủ
 
 Các máy chủ trong Giao thức Ngữ cảnh Mô hình (MCP) cung cấp ba **nguyên thủy** cốt lõi định nghĩa các khối xây dựng cơ bản cho các tương tác phong phú giữa khách hàng, máy chủ, và các mô hình ngôn ngữ. Các nguyên thủy này chỉ định các loại thông tin ngữ cảnh và hành động có sẵn thông qua giao thức.
 
@@ -159,20 +164,24 @@ Các máy chủ MCP có thể công khai bất kỳ sự kết hợp nào của 
 Tài nguyên được xác định bằng URI và hỗ trợ khám phá qua phương thức `resources/list` và truy xuất qua `resources/read`:
 
 ```text
-file://documents/project-spec.md
+file:///documents/project-spec.md
 database://production/users/schema
 api://weather/current
 ```
+
+Các URI này là những mã định danh mang tính minh họa, không phải yêu cầu truy cập các hệ thống đó.
+Các tài nguyên có tham số được công bố thông qua `resources/templates/list`.
+Máy chủ chọn nội dung tài nguyên nào sẽ được đưa vào ngữ cảnh của mô hình.
 
 #### Lời nhắc
 
 **Lời nhắc** là các mẫu có thể tái sử dụng giúp cấu trúc các tương tác với mô hình ngôn ngữ. Chúng cung cấp các mẫu tương tác chuẩn hóa và quy trình làm việc theo mẫu:
 
-- **Tương tác Dựa trên Mẫu**: Tin nhắn có cấu trúc sẵn và các câu mở đầu cuộc trò chuyện
-- **Mẫu Quy trình Làm việc**: Các chuỗi chuẩn hóa cho các tác vụ và tương tác thường gặp
-- **Ví dụ Few-shot**: Mẫu dựa trên ví dụ dùng để hướng dẫn mô hình
-- **Lời nhắc Hệ thống**: Lời nhắc nền tảng định nghĩa hành vi và ngữ cảnh mô hình
-- **Mẫu Động**: Lời nhắc tham số hóa thích nghi với các ngữ cảnh cụ thể
+- **Tương tác dựa trên mẫu**: Tin nhắn được cấu trúc sẵn và câu mở đầu cuộc trò chuyện
+- **Mẫu quy trình làm việc**: Các chuỗi được chuẩn hóa cho những tác vụ và tương tác phổ biến
+- **Ví dụ few-shot**: Mẫu dựa trên ví dụ để hướng dẫn mô hình
+- **Hướng dẫn do máy chủ chọn**: Các mẫu mà máy chủ có thể đưa vào ngữ cảnh của mô hình, không phải là cách để máy chủ ghi đè hướng dẫn hệ thống của máy chủ
+- **Mẫu động**: Lời nhắc có tham số, thích ứng với các ngữ cảnh cụ thể
 
 Lời nhắc hỗ trợ thay thế biến và có thể được khám phá qua `prompts/list` và truy xuất bằng `prompts/get`:
 
@@ -180,9 +189,13 @@ Lời nhắc hỗ trợ thay thế biến và có thể được khám phá qua 
 Generate a {{task_type}} for {{product}} targeting {{audience}} with the following requirements: {{requirements}}
 ```
 
+Đây là văn bản mẫu minh họa, không phải thông điệp MCP trên dây hay cú pháp nội suy bắt buộc
+Máy chủ thực hiện việc thay thế đối số; người dùng
+thường chọn một prompt thông qua ứng dụng host.
+
 #### Công cụ
 
-**Công cụ** là các hàm thực thi mà mô hình AI có thể gọi để thực hiện các hành động cụ thể. Chúng đại diện cho “động từ” trong hệ sinh thái MCP, cho phép mô hình tương tác với hệ thống bên ngoài:
+**Công cụ** là các hàm có thể thực thi mà mô hình có thể đề xuất sử dụng. Ứng dụng chủ áp dụng các bước kiểm tra chính sách và sự đồng thuận, sau đó ứng dụng khách MCP của ứng dụng đó gửi lệnh gọi đến máy chủ. Công cụ đại diện cho các “động từ” của hệ sinh thái MCP:
 
 - **Hàm Có thể Thực thi**: Các thao tác riêng biệt mà mô hình có thể gọi với các tham số cụ thể
 - **Tích hợp Hệ thống Bên ngoài**: Các cuộc gọi API, truy vấn cơ sở dữ liệu, thao tác tệp, tính toán
@@ -192,26 +205,37 @@ Generate a {{task_type}} for {{product}} targeting {{audience}} with the followi
 
 Công cụ được định nghĩa với JSON Schema để xác thực tham số và được khám phá qua `tools/list` và thực thi qua `tools/call`. Công cụ cũng có thể bao gồm **biểu tượng** như siêu dữ liệu bổ sung để trình bày giao diện người dùng tốt hơn.
 
-**Chú thích Công cụ**: Công cụ hỗ trợ các chú thích hành vi (ví dụ, `readOnlyHint`, `destructiveHint`) mô tả việc công cụ là chỉ đọc hay có tính phá hủy, giúp khách hàng đưa ra quyết định sáng suốt về việc thực thi công cụ.
+**Chú thích công cụ**: Công cụ hỗ trợ các chú thích về hành vi (ví dụ: `readOnlyHint`, `destructiveHint`) mô tả hành vi dự kiến. Đây là những gợi ý không đáng tin cậy, không phải quyền được cấp hay bằng chứng về tính an toàn.
 
-Ví dụ về định nghĩa công cụ:
+Định nghĩa công cụ mang tính khái niệm này là dữ liệu giao thức, không phải lệnh gọi đăng ký SDK:
 
-```typescript
-server.tool(
-  "search_products", 
-  {
-    query: z.string().describe("Search query for products"),
-    category: z.string().optional().describe("Product category filter"),
-    max_results: z.number().default(10).describe("Maximum results to return")
-  }, 
-  async (params) => {
-    // Thực hiện tìm kiếm và trả về kết quả có cấu trúc
-    return await productService.search(params);
+```json
+{
+  "name": "search_products",
+  "description": "Search the product catalog",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "query": { "type": "string", "minLength": 1 },
+      "category": { "type": "string" },
+      "max_results": { "type": "integer", "minimum": 1, "maximum": 100 }
+    },
+    "required": ["query"],
+    "additionalProperties": false
   }
-);
+}
 ```
 
-## Nguyên thủy của Khách hàng
+Máy chủ xác thực các đối số và áp dụng mọi giá trị mặc định cho đối số bị bỏ qua theo cách
+triển khai của nó; một chú thích JSON Schema `default` không điền giá trị.
+Khi điều chỉnh các công cụ MCP cho nhà cung cấp mô hình, hãy giữ nguyên toàn bộ
+`inputSchema`, bao gồm `$defs`, các tham chiếu và từ khóa kết hợp. Đừng
+tái tạo nó chỉ từ `properties` và `required`.
+hỗ trợ một tính năng của lược đồ, hãy báo cáo hạn chế đó thay vì âm thầm loại bỏ
+các ràng buộc. Hãy giữ nguyên bước xác thực ở phía máy chủ ngay cả khi máy chủ lưu trữ cũng xác thực.
+Xem phần cuối về [quy tắc lược đồ công cụ](https://modelcontextprotocol.io/specification/2026-07-28/server/tools).
+
+## Các thành phần nguyên thủy của máy khách
 
 Trong Giao thức Ngữ cảnh Mô hình (MCP), **khách hàng** có thể công khai nguyên thủy cho phép máy chủ yêu cầu các khả năng bổ sung từ ứng dụng máy chủ. Các nguyên thủy phía khách hàng này cho phép triển khai máy chủ giàu tính tương tác hơn, có thể truy cập các khả năng mô hình AI và tương tác người dùng.
 
@@ -225,14 +249,14 @@ Trong Giao thức Ngữ cảnh Mô hình (MCP), **khách hàng** có thể công
 
 **Lấy mẫu** cho phép máy chủ yêu cầu hoàn chỉnh mô hình ngôn ngữ từ ứng dụng AI của khách hàng. Nguyên thủy này cho phép máy chủ truy cập khả năng LLM mà không cần nhúng phụ thuộc mô hình của riêng họ:
 
-- **Truy cập Không phụ thuộc Mô hình**: Máy chủ có thể yêu cầu hoàn chỉnh mà không cần bao gồm SDK LLM hay quản lý truy cập mô hình
-- **AI Khởi tạo bởi Máy chủ**: Cho phép máy chủ tự động tạo nội dung sử dụng mô hình AI của khách hàng
-- **Tương tác LLM Đệ quy**: Hỗ trợ các kịch bản phức tạp nơi máy chủ cần trợ giúp AI để xử lý
-- **Tạo Nội dung Động**: Cho phép máy chủ tạo phản hồi ngữ cảnh sử dụng mô hình của máy chủ
-- **Hỗ trợ Gọi Công cụ**: Máy chủ có thể bao gồm tham số `tools` và `toolChoice` để cho phép mô hình khách hàng gọi công cụ trong lúc lấy mẫu
+- **Truy cập không phụ thuộc mô hình**: Máy chủ có thể yêu cầu tạo nội dung hoàn chỉnh mà không cần tích hợp SDK LLM hoặc quản lý quyền truy cập mô hình
+- **AI theo phạm vi yêu cầu**: Máy chủ có thể yêu cầu tạo nội dung hoàn chỉnh khi xử lý yêu cầu được hỗ trợ từ máy khách, tùy theo chính sách của máy chủ chủ quản
+- **Tương tác LLM đệ quy**: Hỗ trợ các tình huống phức tạp trong đó máy chủ cần AI hỗ trợ xử lý
+- **Tạo nội dung động**: Cho phép máy chủ tạo phản hồi theo ngữ cảnh bằng mô hình của máy chủ chủ quản
+- **Hỗ trợ gọi công cụ**: Máy chủ có thể bao gồm `tools` và `toolChoice` tham số để cho phép mô hình của máy khách gọi các công cụ trong quá trình lấy mẫu
 
-Lấy mẫu sử dụng phương thức `sampling/createMessage`, nơi máy chủ yêu cầu một
-hoàn chỉnh từ khách hàng.
+Trong bản sửa đổi này, việc lấy mẫu tương thích nhúng `sampling/createMessage` trong
+một `InputRequiredResult`; đây không phải là một RPC độc lập từ máy chủ đến máy khách.
 
 ### Gốc
 
@@ -264,11 +288,17 @@ trả về các gốc khi nó thử lại yêu cầu gốc đó.
 - **Quy trình Tương tác**: Cho phép máy chủ tạo tương tác người dùng theo từng bước
 - **Thu thập Tham số Động**: Thu thập các tham số thiếu hoặc tùy chọn trong quá trình thực thi công cụ
 
-Thu thập sử dụng phương thức `elicitation/create` bên trong một
-`InputRequiredResult` để thu thập dữ liệu người dùng qua giao diện của khách hàng.
+Elicitation sử dụng `elicitation/create` phương thức bên trong một
+`InputRequiredResult` để thu thập dữ liệu đầu vào của người dùng thông qua giao diện của ứng dụng khách.
+Ứng dụng host phải công bố khả năng elicitation liên quan. Ứng dụng có thể từ chối
+hoặc hủy, và máy chủ không được giả định rằng sẽ có lần thử lại. Elicitation dạng biểu mẫu
+không được thu thập mật khẩu, mã thông báo hoặc thông tin xác thực nhạy cảm khác.
 
-
-**Kích hoạt Chế độ URL**: Các máy chủ cũng có thể yêu cầu các tương tác dựa trên URL từ người dùng, cho phép máy chủ hướng người dùng đến các trang web bên ngoài để xác thực, xác nhận hoặc nhập dữ liệu.
+**Gợi ý thông tin ở chế độ URL**: Máy chủ có thể yêu cầu tương tác web ngoài luồng.
+Máy chủ hiển thị đích đến để người dùng xem xét; việc hoàn tất tương tác đó
+tự nó không phải là sự ủy quyền để thực hiện một hành động công cụ không liên quan. Trong phiên bản
+này, máy khách biết kết quả bằng cách thử lại yêu cầu ban đầu, chứ không
+thông qua `notifications/elicitation/complete`.
 
 ### Ghi nhật ký
 
@@ -285,432 +315,442 @@ Thu thập sử dụng phương thức `elicitation/create` bên trong một
 - **Báo cáo Lỗi**: Cung cấp ngữ cảnh lỗi chi tiết và thông tin chẩn đoán
 - **Theo dõi Kiểm toán**: Tạo các bản ghi tổng thể về hoạt động và quyết định của máy chủ
 
-Các thông báo ghi nhật ký được gửi đến khách hàng để cung cấp sự minh bạch vào hoạt động của máy chủ và hỗ trợ gỡ lỗi.
+Ghi nhật ký tương thích yêu cầu `io.modelcontextprotocol/logLevel` trong
+của yêu cầu ban đầu `_meta`; nếu thiếu nó, máy chủ không được phát ra
+`notifications/message`. `logging/setLevel` đã bị loại bỏ. Không bao giờ ghi nhật ký chẩn đoán
+vào stdout của máy chủ stdio, vốn dành riêng cho các thông điệp giao thức.
 
-## Luồng Thông tin trong MCP
+## Luồng thông tin trong MCP
 
 Giao thức Mô hình Ngữ cảnh (MCP) định nghĩa một luồng thông tin có cấu trúc giữa các chủ sở hữu, khách hàng, máy chủ và mô hình. Hiểu được luồng này giúp làm rõ cách các yêu cầu của người dùng được xử lý và cách công cụ bên ngoài và dữ liệu được tích hợp vào phản hồi của mô hình.
 
-- **Chủ sở hữu Khởi tạo Kết nối**  
-  Ứng dụng chủ sở hữu (chẳng hạn như IDE hoặc giao diện trò chuyện) thiết lập kết nối với một máy chủ MCP, thường qua STDIO, WebSocket hoặc một phương thức truyền tải được hỗ trợ khác.
+- **Ứng dụng chủ tạo một client**
+  Ứng dụng chủ tạo một client giao thức cho máy chủ bằng stdio hoặc Streamable HTTP, hai phương thức truyền tải tiêu chuẩn. Các phương thức truyền tải tùy chỉnh cần có thỏa thuận rõ ràng; WebSocket không phải là phương thức truyền tải MCP tiêu chuẩn.
 
-- **Đàm phán Khả năng**  
-  Khách hàng (nhúng trong chủ sở hữu) và máy chủ trao đổi thông tin về các tính năng, công cụ, tài nguyên và phiên bản giao thức được hỗ trợ. Điều này đảm bảo cả hai bên hiểu rõ các khả năng có sẵn cho phiên làm việc.
+- **Khám phá phiên bản và khả năng**
+  Client có thể gọi `server/discover` để tìm hiểu các phiên bản và khả năng mà máy chủ hỗ trợ. Mỗi yêu cầu mang theo phiên bản và các khả năng của client trong `_meta`; không có bước bắt tay khởi tạo nào thiết lập một phiên.
 
-- **Yêu cầu Người dùng**  
-  Người dùng tương tác với chủ sở hữu (ví dụ: nhập một lời nhắc hoặc lệnh). Chủ sở hữu thu thập đầu vào này và chuyển cho khách hàng để xử lý.
+- **Yêu cầu của người dùng**  
+  Người dùng tương tác với ứng dụng chủ ((ví dụ: nhập lời nhắc hoặc lệnh)). Ứng dụng chủ điều phối cuộc trò chuyện với mô hình; client MCP không thay thế ứng dụng chủ hoặc gọi mô hình thay cho ứng dụng chủ.
 
-- **Sử dụng Tài nguyên hoặc Công cụ**  
-  - Khách hàng có thể yêu cầu ngữ cảnh hoặc tài nguyên bổ sung từ máy chủ (chẳng hạn như tập tin, mục cơ sở dữ liệu hoặc bài viết trong cơ sở kiến thức) để làm giàu sự hiểu biết của mô hình.
-  - Nếu mô hình xác định cần một công cụ (ví dụ: lấy dữ liệu, thực hiện tính toán hoặc gọi API), khách hàng gửi yêu cầu gọi công cụ đến máy chủ, chỉ định tên công cụ và các tham số.
+- **Sử dụng tài nguyên hoặc công cụ**  
+  - Client có thể yêu cầu máy chủ cung cấp thêm ngữ cảnh hoặc tài nguyên (chẳng hạn như tệp, mục cơ sở dữ liệu hoặc bài viết trong cơ sở tri thức) để làm phong phú thêm hiểu biết của mô hình.
+  - Nếu mô hình đề xuất một công cụ ((ví dụ: để tìm nạp dữ liệu hoặc thực hiện phép tính)), ứng dụng chủ kiểm tra quyền và mọi phê duyệt bắt buộc trước khi client của ứng dụng gửi tên và đối số đến máy chủ.
 
-- **Thực thi bởi Máy chủ**  
-  Máy chủ nhận yêu cầu tài nguyên hoặc công cụ, thực hiện các thao tác cần thiết (chẳng hạn như chạy hàm, truy vấn cơ sở dữ liệu hoặc lấy tập tin), và trả kết quả cho khách hàng dưới định dạng có cấu trúc.
+- **Thực thi trên máy chủ**  
+  Máy chủ nhận yêu cầu về tài nguyên hoặc công cụ, thực hiện các thao tác cần thiết (chẳng hạn như chạy một hàm, truy vấn cơ sở dữ liệu hoặc truy xuất tệp), rồi trả kết quả cho client theo định dạng có cấu trúc.
 
-- **Tạo Phản hồi**  
-  Khách hàng tích hợp các phản hồi từ máy chủ (dữ liệu tài nguyên, đầu ra công cụ, v.v.) vào tương tác mô hình đang diễn ra. Mô hình dùng thông tin này để tạo ra phản hồi toàn diện và phù hợp với ngữ cảnh.
+- **Tạo phản hồi**  
+  Client trả kết quả giao thức về ứng dụng chủ. Ứng dụng chủ xem nội dung từ máy chủ là dữ liệu không đáng tin cậy và quyết định nội dung nào sẽ đưa vào tương tác với mô hình.
 
-- **Trình bày Kết quả**  
-  Chủ sở hữu nhận kết quả cuối cùng từ khách hàng và trình bày nó cho người dùng, thường bao gồm cả văn bản do mô hình sinh ra và bất kỳ kết quả nào từ thực thi công cụ hoặc tra cứu tài nguyên.
+- **Trình bày kết quả**  
+  Ứng dụng chủ trình bày phản hồi của mô hình cùng các kết quả liên quan từ công cụ hoặc tài nguyên cho người dùng. MCP không tiêu chuẩn hóa API của nhà cung cấp mô hình hoặc giao diện người dùng của ứng dụng chủ.
 
 Luồng này cho phép MCP hỗ trợ các ứng dụng AI nâng cao, tương tác và nhận biết ngữ cảnh bằng cách kết nối suôn sẻ các mô hình với công cụ và nguồn dữ liệu bên ngoài.
 
-## Kiến trúc & Các Lớp Giao thức
+## Kiến trúc và các lớp giao thức
 
 MCP bao gồm hai lớp kiến trúc riêng biệt hoạt động cùng nhau để cung cấp một khung giao tiếp hoàn chỉnh:
 
-### Lớp Dữ liệu
-
+### Lớp dữ liệu
 
 **Lớp Dữ liệu** triển khai giao thức MCP cốt lõi sử dụng **JSON-RPC 2.0** làm nền tảng. Lớp này định nghĩa cấu trúc thông điệp, ngữ nghĩa, và mẫu tương tác:
 
-#### Thành phần cốt lõi:
+#### Các thành phần cốt lõi
 
-- **Giao thức JSON-RPC 2.0**: Tất cả giao tiếp sử dụng định dạng thông điệp JSON-RPC 2.0 chuẩn hóa cho các cuộc gọi phương thức, phản hồi và thông báo
-- **Quản lý vòng đời**: Xử lý khởi tạo kết nối, đàm phán năng lực, và kết thúc phiên giữa các client và server
-- **Nguyên thủy bên máy chủ**: Cho phép máy chủ cung cấp chức năng cốt lõi thông qua công cụ, tài nguyên và lời nhắc
-- **Nguyên thủy bên client**: Cho phép máy chủ yêu cầu lấy mẫu từ LLM, gợi ý đầu vào người dùng, và gửi thông điệp ghi nhật ký
-- **Thông báo thời gian thực**: Hỗ trợ thông báo bất đồng bộ để cập nhật động mà không cần dò hỏi
+- **Giao thức JSON-RPC 2.0**: Mọi giao tiếp đều sử dụng định dạng thông điệp JSON-RPC 2.0 được chuẩn hóa cho các lệnh gọi phương thức, phản hồi và thông báo
+- **Phiên bản hóa và Khám phá**: Khai báo phiên bản giao thức và các khả năng của máy khách trong mỗi yêu cầu; `server/discover` công bố khả năng hỗ trợ của máy chủ
+- **Các thành phần nguyên thủy của máy chủ**: Cho phép máy chủ cung cấp chức năng cốt lõi thông qua công cụ, tài nguyên và lời nhắc
+- **Đầu vào từ máy khách**: Sử dụng MRTR để yêu cầu người dùng cung cấp thông tin (yêu cầu thêm thông tin); Sampling và Roots vẫn là các tính năng tương thích đã lỗi thời
+- **Thông báo**: Tách riêng các đăng ký nhận thay đổi tự nguyện khỏi tiến độ liên quan đến yêu cầu
 
-#### Tính năng chính:
+#### Các tính năng chính
 
-- **Đàm phán Phiên bản Giao thức**: Sử dụng phiên bản theo ngày (YYYY-MM-DD) để đảm bảo tương thích
-- **Khám phá Năng lực**: Client và server trao đổi thông tin tính năng được hỗ trợ trong quá trình khởi tạo
-- **Phiên Trạng thái**: Duy trì trạng thái kết nối qua nhiều tương tác để giữ liên tục ngữ cảnh
+- **Thương lượng phiên bản giao thức**: Sử dụng phiên bản hóa dựa trên ngày (YYYY-MM-DD) để đảm bảo tính tương thích
+- **Khám phá khả năng**: Máy khách có thể khám phá các khả năng của máy chủ và khai báo khả năng của riêng mình trong mỗi yêu cầu
+- **Trạng thái ứng dụng tường minh**: Trạng thái được định địa chỉ thông qua các đối số thông thường như mã tham chiếu giỏ hàng do máy chủ cấp, chứ không phải các phiên giao thức ẩn; mã tham chiếu không bao giờ thay thế việc phân quyền
 
-### Lớp Vận chuyển
+### Lớp truyền tải
 
 **Lớp Vận chuyển** quản lý các kênh giao tiếp, khung thông điệp, và xác thực giữa các thành phần MCP:
 
-#### Cơ chế Vận chuyển được hỗ trợ:
+#### Các cơ chế truyền tải được hỗ trợ
 
-1. **Vận chuyển STDIO**:
-   - Sử dụng luồng đầu vào/ra chuẩn để giao tiếp trực tiếp giữa các tiến trình
-   - Tối ưu cho các tiến trình cục bộ trên cùng một máy mà không có chi phí mạng
-   - Thường được dùng cho các triển khai server MCP cục bộ
+1. **Truyền tải STDIO**:
+   - Sử dụng JSON-RPC phân tách bằng dòng trên đầu vào tiêu chuẩn/đầu ra để giao tiếp trực tiếp giữa các tiến trình
+   - Phù hợp với các tiến trình cục bộ trên cùng máy không có trình lắng nghe HTTP
+   - Thường được dùng để triển khai máy chủ MCP cục bộ
 
-2. **Vận chuyển HTTP Có thể truyền dòng**:
-   - Sử dụng HTTP POST cho các thông điệp từ client đến server  
-   - Tùy chọn Sự kiện Gửi từ Server (SSE) để truyền dòng từ server đến client
-   - Cho phép giao tiếp server từ xa qua mạng
-   - Hỗ trợ xác thực HTTP tiêu chuẩn (token bearer, khóa API, header tùy chỉnh)
-   - MCP khuyến nghị OAuth để xác thực an toàn dựa trên token
+2. **Truyền tải HTTP có thể truyền theo luồng**:
+   - Sử dụng HTTP POST cho các thông điệp từ máy khách đến máy chủ  
+   - Trả về JSON hoặc luồng Server-Sent Events gắn với một yêu cầu (SSE) phản hồi, một luồng sự kiện qua HTTP; các máy khách HTTP phải hỗ trợ cả hai
+   - Cho phép giao tiếp với máy chủ từ xa qua mạng
+   - Sử dụng đặc tả ủy quyền OAuth của MCP cho các máy chủ từ xa được bảo vệ
+   - Không có luồng sự kiện GET độc lập; các thay đổi được bật tùy chọn sử dụng một POST `subscriptions/listen` luồng phản hồi
 
-#### Trừu tượng Vận chuyển:
+#### Lớp trừu tượng hóa truyền tải
 
 Lớp vận chuyển trừu tượng hoá chi tiết giao tiếp khỏi lớp dữ liệu, cho phép sử dụng cùng định dạng thông điệp JSON-RPC 2.0 trên tất cả cơ chế vận chuyển. Sự trừu tượng này cho phép ứng dụng chuyển đổi mượt mà giữa server cục bộ và từ xa.
 
-### Cân nhắc Bảo mật
+### Các cân nhắc về bảo mật
 
 Các triển khai MCP phải tuân thủ một số nguyên tắc bảo mật quan trọng để đảm bảo tương tác an toàn, đáng tin cậy và bảo mật trong tất cả các hoạt động giao thức:
 
-- **Sự đồng ý và kiểm soát của người dùng**: Người dùng phải cung cấp sự đồng ý rõ ràng trước khi bất kỳ dữ liệu nào được truy cập hoặc hoạt động nào được thực hiện. Họ cần có quyền kiểm soát rõ ràng dữ liệu được chia sẻ và các hành động được ủy quyền, được hỗ trợ bởi giao diện người dùng trực quan để xem xét và phê duyệt các hoạt động.
+- **Sự đồng ý và quyền kiểm soát của người dùng**: Người dùng phải đưa ra sự đồng ý rõ ràng trước khi bất kỳ dữ liệu nào được truy cập hoặc thao tác nào được thực hiện. Họ cần có quyền kiểm soát rõ ràng đối với dữ liệu được chia sẻ và những hành động được cho phép, với sự hỗ trợ của giao diện người dùng trực quan để xem xét và phê duyệt các hoạt động.
 
-- **Bảo mật dữ liệu**: Dữ liệu người dùng chỉ được tiết lộ với sự đồng ý rõ ràng và phải được bảo vệ bằng các kiểm soát truy cập phù hợp. Các triển khai MCP phải bảo vệ chống gửi dữ liệu trái phép và đảm bảo quyền riêng tư được duy trì suốt toàn bộ tương tác.
+- **Quyền riêng tư dữ liệu**: Chỉ được phép truy cập dữ liệu người dùng khi có sự đồng ý rõ ràng và phải bảo vệ dữ liệu bằng các biện pháp kiểm soát truy cập phù hợp. Các triển khai MCP phải ngăn chặn việc truyền dữ liệu trái phép và đảm bảo quyền riêng tư được duy trì trong suốt mọi tương tác.
 
-- **An toàn công cụ**: Trước khi gọi bất kỳ công cụ nào, phải có sự đồng ý rõ ràng từ người dùng. Người dùng cần hiểu rõ chức năng của từng công cụ, và các ranh giới bảo mật chặt chẽ phải được áp dụng để ngăn chặn việc thực thi công cụ không mong muốn hoặc không an toàn.
+- **An toàn công cụ**: Hiển thị các công cụ hiện có và những lần gọi chúng, cho phép người dùng từ chối và yêu cầu xác nhận đối với các thao tác nhạy cảm hoặc có hệ quả đáng kể. MCP không yêu cầu phải có hộp thoại xác nhận riêng cho mỗi lần gọi. Vẫn cần có cơ chế ủy quyền ở phía máy chủ ngay cả khi host đã phê duyệt lệnh gọi.
 
-Bằng cách tuân theo các nguyên tắc bảo mật này, MCP đảm bảo niềm tin, quyền riêng tư và an toàn của người dùng được duy trì trong tất cả các tương tác giao thức đồng thời cho phép tích hợp AI mạnh mẽ.
+Đây là các trách nhiệm triển khai, không phải những bảo đảm được cung cấp chỉ đơn thuần bởi
+việc sử dụng MCP. Đối với HTTP, hãy xác thực `Origin`, gắn các trình lắng nghe phát triển cục bộ vào
+giao diện loopback và xác thực các yêu cầu được bảo vệ. Xem các
+[yêu cầu bảo mật truyền tải](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#security-%26-endpoint).
 
-## Ví dụ mã: Các thành phần chính
+## Ví dụ mã: các thành phần chính
 
-Dưới đây là ví dụ mã trong một số ngôn ngữ lập trình phổ biến minh họa cách triển khai các thành phần server MCP chính và công cụ.
+Các máy chủ stdio hoàn chỉnh này cung cấp một `add` công cụ. Phép tính giúp ví dụ
+có tính xác định: không cần API thời tiết, thông tin xác thực hay tài khoản nhà cung cấp mô hình.
+Mỗi SDK xử lý việc định khung, khám phá, siêu dữ liệu theo từng yêu cầu và các gói kết quả.
+Dùng client được cấu hình cho MCP `2026-07-28`, chứ không phải client chỉ hỗ trợ `initialize`mà thôi.
+Đây là các bản triển khai tham khảo, không phải điều kiện tiên quyết cho bài
+thực hành khái niệm. Để thiết lập có hướng dẫn, hãy chạy
+[bài học máy chủ đầu tiên](../03-GettingStarted/01-first-server/README.md) thay vào đó;
+bài học này cung cấp môi trường và quy trình kiểm thử.
 
-### Ví dụ .NET: Tạo Server MCP đơn giản với Công cụ
+### .NET: thuộc tính và tiêm phụ thuộc
 
-Đây là ví dụ mã .NET thực tế minh họa cách triển khai server MCP đơn giản với các công cụ tùy chỉnh. Ví dụ này trình bày cách định nghĩa và đăng ký công cụ, xử lý yêu cầu, và kết nối server sử dụng Giao thức Ngữ cảnh Mô hình.
+Với .NET SDK 10, hãy tạo một dự án console và thêm các gói được ghim phiên bản:
+
+```shell
+dotnet new console -f net10.0 -n ConceptsServer
+cd ConceptsServer
+dotnet add package ModelContextProtocol --version 2.4.0
+dotnet add package Microsoft.Extensions.Hosting --version 10.0.15
+```
+
+Thay thế `Program.cs` bằng:
 
 ```csharp
-using System;
-using System.Threading.Tasks;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Server;
-using ModelContextProtocol.Server.Transport;
-using ModelContextProtocol.Server.Tools;
+using System.ComponentModel;
 
-public class WeatherServer
-{
-    public static async Task Main(string[] args)
-    {
-        // Create an MCP server
-        var server = new McpServer(
-            name: "Weather MCP Server",
-            version: "1.0.0"
-        );
-        
-        // Register our custom weather tool
-        server.AddTool<string, WeatherData>("weatherTool", 
-            description: "Gets current weather for a location",
-            execute: async (location) => {
-                // Call weather API (simplified)
-                var weatherData = await GetWeatherDataAsync(location);
-                return weatherData;
-            });
-        
-        // Connect the server using stdio transport
-        var transport = new StdioServerTransport();
-        await server.ConnectAsync(transport);
-        
-        Console.WriteLine("Weather MCP Server started");
-        
-        // Keep the server running until process is terminated
-        await Task.Delay(-1);
-    }
-    
-    private static async Task<WeatherData> GetWeatherDataAsync(string location)
-    {
-        // This would normally call a weather API
-        // Simplified for demonstration
-        await Task.Delay(100); // Simulate API call
-        return new WeatherData { 
-            Temperature = 72.5,
-            Conditions = "Sunny",
-            Location = location
-        };
-    }
-}
+var builder = Host.CreateApplicationBuilder(args);
+builder.Logging.AddConsole(options =>
+    options.LogToStandardErrorThreshold = LogLevel.Trace);
+builder.Services
+    .AddMcpServer(options => options.ProtocolVersion = "2026-07-28")
+    .WithStdioServerTransport()
+    .WithTools<CalculatorTools>();
 
-public class WeatherData
+await builder.Build().RunAsync();
+
+[McpServerToolType]
+public sealed class CalculatorTools
 {
-    public double Temperature { get; set; }
-    public string Conditions { get; set; }
-    public string Location { get; set; }
+    [McpServerTool(Name = "add"), Description("Add two numbers.")]
+    public static double Add(double a, double b) => a + b;
 }
 ```
 
+Biên dịch bằng `dotnet build`. Cấu hình ứng dụng khách MCP của bạn để khởi chạy `dotnet` với
+tệp đã biên dịch `ConceptsServer.dll` làm đối số. Sử dụng DLL đã biên dịch
+thay vì `dotnet run` để đầu ra bản dựng không làm hỏng stdout.
+Các thuộc tính mô tả công cụ; generic host của .NET đăng ký công cụ và quản lý
+việc tắt tiến trình máy chủ. Lớp trừu tượng lưu trữ .NET này không phải là máy chủ AI
+được mô tả trước đó trong bài học.
+Phiên bản giao thức được chỉ định rõ ràng sẽ từ chối quá trình khởi tạo kiểu cũ.
 
-### Ví dụ Java: Các thành phần máy chủ MCP
+Nguồn: [C# Hướng dẫn bắt đầu nhanh với C# SDK v2.4.0](https://github.com/modelcontextprotocol/csharp-sdk/blob/v2.4.0/samples/QuickstartWeatherServer/Program.cs)
+và [tùy chọn phiên bản giao thức](https://github.com/modelcontextprotocol/csharp-sdk/blob/v2.4.0/src/ModelContextProtocol.Core/Server/McpServerOptions.cs).
 
+### Java: các tính năng máy chủ hiện đại
 
-Ví dụ này trình bày cùng một máy chủ MCP và đăng ký công cụ như ví dụ .NET ở trên, nhưng được triển khai bằng Java.
+SDK Java tách giao thức hiện đại thành
+`io.modelcontextprotocol.modern`. Một tính năng công cụ cung cấp cả thao tác liệt kê
+và tra cứu tên; tầng truyền tải phục vụ giao thức mà không cần bước khởi tạo
+bắt tay.
+
+Với JDK 25 và Maven, hãy tạo một thư mục dự án trống và đặt nội dung này
+`pom.xml` vào đó:
+
+```xml
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>example</groupId>
+  <artifactId>concepts-server</artifactId>
+  <version>1.0.0</version>
+  <properties>
+    <maven.compiler.release>25</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.14.1</version>
+      </plugin>
+    </plugins>
+  </build>
+  <dependencies>
+    <dependency>
+      <groupId>io.modelcontextprotocol.sdk</groupId>
+      <artifactId>mcp</artifactId>
+      <version>2.2.0</version>
+    </dependency>
+  </dependencies>
+</project>
+```
+
+Tạo các `src/main/java` thư mục bên trong dự án, sau đó lưu nội dung này thành
+`src/main/java/AddServer.java`:
 
 ```java
-import io.modelcontextprotocol.server.McpServer;
-import io.modelcontextprotocol.server.McpToolDefinition;
-import io.modelcontextprotocol.server.transport.StdioServerTransport;
-import io.modelcontextprotocol.server.tool.ToolExecutionContext;
-import io.modelcontextprotocol.server.tool.ToolResponse;
+import io.modelcontextprotocol.json.McpJsonDefaults;
+import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
+import io.modelcontextprotocol.modern.McpSchema.Implementation;
+import io.modelcontextprotocol.modern.McpSchema.TextContent;
+import io.modelcontextprotocol.modern.McpSchema.Tool;
+import io.modelcontextprotocol.modern.server.McpRequestContext;
+import io.modelcontextprotocol.modern.server.McpServer;
+import io.modelcontextprotocol.modern.server.McpSyncResponse;
+import io.modelcontextprotocol.modern.server.feature.McpSyncTool;
+import io.modelcontextprotocol.modern.server.feature.McpSyncToolRepository;
+import io.modelcontextprotocol.modern.server.feature.ToolsFeature;
+import io.modelcontextprotocol.modern.server.feature.ToolsPage;
+import io.modelcontextprotocol.modern.server.transport.StdioMcpTransport;
+import java.util.List;
+import java.util.Map;
 
-public class WeatherMcpServer {
-    public static void main(String[] args) throws Exception {
-        // Tạo một server MCP
-        McpServer server = McpServer.builder()
-            .name("Weather MCP Server")
-            .version("1.0.0")
-            .build();
-            
-        // Đăng ký một công cụ thời tiết
-        server.registerTool(McpToolDefinition.builder("weatherTool")
-            .description("Gets current weather for a location")
-            .parameter("location", String.class)
-            .execute((ToolExecutionContext ctx) -> {
-                String location = ctx.getParameter("location", String.class);
-                
-                // Lấy dữ liệu thời tiết (đơn giản hóa)
-                WeatherData data = getWeatherData(location);
-                
-                // Trả về câu trả lời đã định dạng
-                return ToolResponse.content(
-                    String.format("Temperature: %.1f°F, Conditions: %s, Location: %s", 
-                    data.getTemperature(), 
-                    data.getConditions(), 
-                    data.getLocation())
-                );
-            })
-            .build());
-        
-        // Kết nối server sử dụng giao thức stdio
-        try (StdioServerTransport transport = new StdioServerTransport()) {
-            server.connect(transport);
-            System.out.println("Weather MCP Server started");
-            // Giữ cho server chạy cho đến khi tiến trình bị kết thúc
-            Thread.currentThread().join();
+public class AddServer {
+    public static void main(String[] args) {
+        var definition = Tool.builder("add", Map.of(
+                "type", "object",
+                "properties", Map.of("a", Map.of("type", "number"),
+                                     "b", Map.of("type", "number")),
+                "required", List.of("a", "b"),
+                "additionalProperties", false))
+                .description("Add two numbers.").build();
+        var add = McpSyncTool.of(definition, (context, request) -> {
+            double a = ((Number) request.arguments().get("a")).doubleValue();
+            double b = ((Number) request.arguments().get("b")).doubleValue();
+            return McpSyncResponse.result(CallToolResult.builder()
+                    .addContent(TextContent.builder(Double.toString(a + b)).build())
+                    .build());
+        });
+        var tools = new McpSyncToolRepository() {
+            public ToolsPage list(McpRequestContext context, String cursor) {
+                return ToolsPage.of(List.of(definition));
+            }
+            public McpSyncTool find(McpRequestContext context, String name) {
+                return "add".equals(name) ? add : null;
+            }
+        };
+        var server = McpServer.builder()
+                .serverInfo(Implementation.builder("Concepts", "1.0.0").build())
+                .supportedVersions(List.of("2026-07-28"))
+                .feature(ToolsFeature.ofSync(tools)).build();
+        var transport = new StdioMcpTransport(server, McpJsonDefaults.getMapper());
+        try {
+            transport.start().block();
+        } finally {
+            transport.closeGracefully().block();
+            server.closeGracefully();
         }
     }
-    
-    private static WeatherData getWeatherData(String location) {
-        // Cài đặt sẽ gọi một API thời tiết
-        // Đơn giản hóa cho mục đích ví dụ
-        return new WeatherData(72.5, "Sunny", location);
-    }
-}
-
-class WeatherData {
-    private double temperature;
-    private String conditions;
-    private String location;
-    
-    public WeatherData(double temperature, String conditions, String location) {
-        this.temperature = temperature;
-        this.conditions = conditions;
-        this.location = location;
-    }
-    
-    public double getTemperature() {
-        return temperature;
-    }
-    
-    public String getConditions() {
-        return conditions;
-    }
-    
-    public String getLocation() {
-        return location;
-    }
 }
 ```
 
-### Ví dụ Python: Xây dựng Máy chủ MCP
+Tạo lớp và sao chép các phần phụ thuộc thời gian chạy của nó:
 
-Ví dụ này sử dụng fastmcp, vì vậy hãy đảm bảo bạn đã cài đặt nó trước:
-
-```python
-pip install fastmcp
+```shell
+mvn -B -ntp compile dependency:copy-dependencies
 ```
-Mẫu mã:
+
+Cấu hình ứng dụng khách của bạn để khởi chạy `java` với các đối số `-cp`,
+`target/classes;target/dependency/*`, và `AddServer`, bằng cách sử dụng thư mục của dự án
+làm thư mục làm việc của nó. Trên Linux và macOS, hãy dùng `:` thay vì
+`;` làm dấu phân cách classpath. Tính năng này xác thực các đối số trước khi
+bộ xử lý chạy. Giữ tiến trình hoạt động bằng `start().block()` cho đến khi stdin đóng.
+
+Đối với dự án Java dựa trên framework và hướng dẫn xây dựng, hãy sử dụng
+[giải pháp Java máy chủ đầu tiên](../03-GettingStarted/01-first-server/solution/java/README.md).
+Nguồn: [fixture máy chủ stdio hiện đại](https://github.com/modelcontextprotocol/java-sdk/blob/v2.2.0/mcp-test/src/test/java/io/modelcontextprotocol/modern/client/StdioTestServer.java)
+và [tính năng công cụ đã được xác thực](https://github.com/modelcontextprotocol/java-sdk/blob/v2.2.0/mcp-core/src/main/java/io/modelcontextprotocol/modern/server/feature/ToolsFeature.java).
+
+### Python: Gợi ý kiểu và decorator
+
+Sử dụng Python 3.13.17 và gói chính thức `mcp` gói, không phải gói riêng biệt
+của bên thứ ba `fastmcp` gói:
+
+```shell
+python -m venv .venv
+python -m pip --python .venv install "mcp==2.3.0"
+```
+
+Chạy lệnh cài đặt bằng phiên bản pip mới hỗ trợ `--python`, hoặc
+kích hoạt `.venv` và chạy `python -m pip install "mcp==2.3.0"`.
+Lưu nội dung này dưới tên `server.py`:
 
 ```python
-#!/usr/bin/env python3
-import asyncio
-from fastmcp import FastMCP
-from fastmcp.transports.stdio import serve_stdio
+from mcp.server import MCPServer
 
-# Tạo một máy chủ FastMCP
-mcp = FastMCP(
-    name="Weather MCP Server",
-    version="1.0.0"
-)
+mcp = MCPServer("Concepts", version="1.0.0")
+
 
 @mcp.tool()
-def get_weather(location: str) -> dict:
-    """Gets current weather for a location."""
-    return {
-        "temperature": 72.5,
-        "conditions": "Sunny",
-        "location": location
-    }
+def add(a: float, b: float) -> float:
+    """Add two numbers."""
+    return a + b
 
-# Phương pháp thay thế sử dụng một lớp
-class WeatherTools:
-    @mcp.tool()
-    def forecast(self, location: str, days: int = 1) -> dict:
-        """Gets weather forecast for a location for the specified number of days."""
-        return {
-            "location": location,
-            "forecast": [
-                {"day": i+1, "temperature": 70 + i, "conditions": "Partly Cloudy"}
-                for i in range(days)
-            ]
-        }
 
-# Đăng ký các công cụ của lớp
-weather_tools = WeatherTools()
-
-# Khởi động máy chủ
 if __name__ == "__main__":
-    asyncio.run(serve_stdio(mcp))
+    mcp.run(transport="stdio")
 ```
 
-### Ví dụ JavaScript: Tạo Máy chủ MCP
+Định cấu hình ứng dụng khách để khởi chạy trình thông dịch Python của môi trường ảo
+bằng đường dẫn tuyệt đối `server.py` này. Gợi ý kiểu tạo lược đồ đối số;
+trình trang trí đăng ký hàm. Máy chủ này hỗ trợ các yêu cầu hiện đại;
+SDK cũng hỗ trợ các ứng dụng khách cũ, vì vậy hãy định cấu hình ứng dụng khách của bạn rõ ràng cho
+`2026-07-28` khi kiểm tra bài học này.
 
-Ví dụ này cho thấy cách tạo máy chủ MCP trong JavaScript và cách đăng ký hai công cụ liên quan đến thời tiết.
+Nguồn: [máy chủ tối giản Python SDK v2.3.0](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/docs_src/index/tutorial001.py)
+và [phần triển khai máy chủ](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/server/mcpserver/server.py).
+
+### JavaScript: lược đồ và hàm khởi tạo máy chủ
+
+Sử dụng Node.js 26.14.0. Trong một thư mục trống, cài đặt gói máy chủ mô-đun
+và Zod:
+
+```shell
+npm init -y
+npm install --save-exact @modelcontextprotocol/server@2.4.0 zod@4.6.7
+```
+
+Lưu nội dung này với tên `server.mjs` (đuôi `.mjs` cho phép ES modules):
 
 ```javascript
-// Sử dụng SDK chính thức của Model Context Protocol
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod"; // Để xác thực tham số
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { z } from "zod";
 
-// Tạo một máy chủ MCP
-const server = new McpServer({
-  name: "Weather MCP Server",
-  version: "1.0.0"
-});
-
-// Định nghĩa một công cụ thời tiết
-server.tool(
-  "weatherTool",
-  {
-    location: z.string().describe("The location to get weather for")
-  },
-  async ({ location }) => {
-    // Thông thường sẽ gọi API thời tiết
-    // Đơn giản hóa cho mục đích trình diễn
-    const weatherData = await getWeatherData(location);
-    
-    return {
-      content: [
-        { 
-          type: "text", 
-          text: `Temperature: ${weatherData.temperature}°F, Conditions: ${weatherData.conditions}, Location: ${weatherData.location}` 
-        }
-      ]
-    };
-  }
-);
-
-// Định nghĩa một công cụ dự báo
-server.tool(
-  "forecastTool",
-  {
-    location: z.string(),
-    days: z.number().default(3).describe("Number of days for forecast")
-  },
-  async ({ location, days }) => {
-    // Thông thường sẽ gọi API thời tiết
-    // Đơn giản hóa cho mục đích trình diễn
-    const forecast = await getForecastData(location, days);
-    
-    return {
-      content: [
-        { 
-          type: "text", 
-          text: `${days}-day forecast for ${location}: ${JSON.stringify(forecast)}` 
-        }
-      ]
-    };
-  }
-);
-
-// Các hàm trợ giúp
-async function getWeatherData(location) {
-  // Mô phỏng gọi API
-  return {
-    temperature: 72.5,
-    conditions: "Sunny",
-    location: location
-  };
+function createServer() {
+  const server = new McpServer({ name: "Concepts", version: "1.0.0" });
+  server.registerTool(
+    "add",
+    {
+      description: "Add two numbers.",
+      inputSchema: z.object({ a: z.number(), b: z.number() })
+    },
+    ({ a, b }) => ({
+      content: [{ type: "text", text: String(a + b) }]
+    })
+  );
+  return server;
 }
 
-async function getForecastData(location, days) {
-  // Mô phỏng gọi API
-  return Array.from({ length: days }, (_, i) => ({
-    day: i + 1,
-    temperature: 70 + Math.floor(Math.random() * 10),
-    conditions: i % 2 === 0 ? "Sunny" : "Partly Cloudy"
-  }));
-}
-
-// Kết nối máy chủ sử dụng giao thức stdio
-const transport = new StdioServerTransport();
-server.connect(transport).catch(console.error);
-
-console.log("Weather MCP Server started");
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
-Ví dụ JavaScript này minh họa cách tạo máy chủ MCP bằng SDK Model Context Protocol. Nó cho thấy cách đăng ký hai công cụ có tên `weatherTool` và `forecastTool` và làm cho chúng có sẵn cho các khách hàng MCP thông qua `StdioServerTransport`.
+Cấu hình ứng dụng khách của bạn để khởi chạy `node` với đường dẫn tuyệt đối `server.mjs` đường dẫn.
+`registerTool` liên kết một lược đồ đã được xác thực với phần triển khai tương ứng.
+`serveStdio` chọn hành vi phục vụ hiện đại; kết nối trực tiếp máy chủ với
+`StdioServerTransport` là cách thức cũ trong SDK này, ngay cả khi một phiên bản được
+cấu hình. `legacy: "reject"` ngăn việc vô tình quay về phương án dự phòng.
 
-## Bảo mật và Ủy quyền
+Nguồn: [các ví dụ đăng ký TypeScript SDK v2.4.0](https://github.com/modelcontextprotocol/typescript-sdk/blob/v2.4.0/packages/server/src/server/mcp.examples.ts)
+và [điểm vào stdio hiện đại](https://github.com/modelcontextprotocol/typescript-sdk/blob/v2.4.0/packages/server/src/server/serveStdio.ts).
+
+### Thử cùng một thao tác trên nhiều ngôn ngữ
+
+Nếu bạn đã cấu hình một ứng dụng khách hiện đại, hãy gửi `server/discover`, sau đó `tools/list`, và gọi `add`
+với `{"a": 2, "b": 3}`. Kết quả phải biểu diễn `5`. SDK có thể bao bọc
+một kết quả nguyên thủy theo cách khác, vì vậy hãy kiểm tra `content` và nếu có,
+`structuredContent` thay vì cho rằng mọi SDK đều trả về văn bản giống hệt nhau.
+Ngoài ra, hãy gửi một đối số không phải số và xác nhận rằng thao tác thất bại thay vì tạo ra một
+phép cộng thành công. Kiểm tra các phiên bản được discovery hỗ trợ và siêu dữ liệu yêu cầu thực tế:
+chỉ riêng một tiến trình đang chạy không chứng minh được giao thức mà nó cung cấp.
+
+Cả bốn máy chủ nội tuyến đều sử dụng stdio và chờ dữ liệu đầu vào từ client; chạy một máy chủ trong
+một terminal thông thường sẽ không in phản hồi trò chuyện. Chỉ dùng stdout
+cho các thông điệp MCP và dùng stderr để ghi thông tin chẩn đoán. Nếu client không thể khởi chạy
+máy chủ, hãy kiểm tra tệp thực thi, đường dẫn tuyệt đối đến tập lệnh hoặc DLL, thư mục làm việc
+và phiên bản SDK đã cài đặt. Nếu không thể phát hiện, hãy kiểm tra xem
+client có sử dụng `2026-07-28` thay vì quy trình bắt tay khởi tạo cũ hơn hay không.
+Hãy kiểm tra stderr của máy chủ thay vì cho rằng một tiến trình đang chạy là đang
+phản hồi. Để xem hướng dẫn về client, hãy xem
+[bài học về client](../03-GettingStarted/02-client/README.md).
+
+## Bảo mật và ủy quyền
 
 MCP bao gồm một số khái niệm và cơ chế tích hợp để quản lý bảo mật và ủy quyền trong toàn bộ giao thức:
 
-1. **Kiểm soát Quyền Công cụ**:  
-  Khách hàng có thể chỉ định công cụ mà một mô hình được phép sử dụng cho mỗi yêu cầu hoặc quy trình làm việc.
-  Điều này đảm bảo chỉ những công cụ được ủy quyền rõ ràng mới có thể truy cập, giảm bớt
-  rủi ro thực hiện các hoạt động không mong muốn hoặc không an toàn.
+1. **Kiểm soát quyền sử dụng công cụ**:  
+  Ứng dụng khách có thể chỉ định những công cụ mà một mô hình được phép sử dụng cho từng yêu cầu hoặc quy trình làm việc.
+  Điều này giảm nguy cơ vô tình để lộ thông tin cho mô hình, nhưng không phải là biện pháp kiểm soát quyền truy cập
+  phía máy chủ. Máy chủ phải tự xác thực quyền của bên gọi trên mỗi yêu cầu.
 
 2. **Xác thực**:  
-  Máy chủ có thể yêu cầu xác thực trước khi cấp quyền truy cập vào công cụ, tài nguyên hoặc các hoạt động nhạy cảm. Điều này có thể bao gồm khóa API, mã thông báo OAuth hoặc các phương thức xác thực khác. Xác thực đúng cách đảm bảo chỉ khách hàng và người dùng đáng tin cậy mới có thể gọi các khả năng phía máy chủ.
+  Các máy chủ từ xa được bảo vệ tuân theo thông số kỹ thuật ủy quyền OAuth của MCP.
+  Xác minh mã thông báo bearer cho đúng tài nguyên, đồng thời phân biệt
+  xác thực (ai đang gọi) với phân quyền (họ được phép làm gì).
 
-3. **Xác minh**:  
-  Việc xác minh tham số được thực thi cho tất cả lời gọi công cụ. Mỗi công cụ xác định các kiểu, định dạng và ràng buộc mong đợi cho các tham số của nó, và máy chủ xác minh các yêu cầu đến tương ứng. Điều này ngăn chặn đầu vào bị sai hoặc có ý đồ xấu tiếp cận các triển khai công cụ và giúp duy trì tính toàn vẹn của các hoạt động.
+3. **Kiểm tra tính hợp lệ**:  
+  Mỗi công cụ quy định các kiểu dữ liệu và ràng buộc dự kiến, và máy chủ phải kiểm tra tính hợp lệ của
+  các đối số trước khi thực thi. Chỉ kiểm tra lược đồ không ngăn được việc chèn mã độc:
+  hãy dùng truy vấn cơ sở dữ liệu có tham số, API an toàn để chạy tiến trình con và xác định rõ
+  các giới hạn đường dẫn trong phần triển khai.
 
-4. **Giới hạn Tốc độ**:  
-  Để ngăn chặn việc lạm dụng và đảm bảo sử dụng tài nguyên máy chủ công bằng, các máy chủ MCP có thể
-  thực hiện giới hạn tốc độ cho các cuộc gọi công cụ và truy cập tài nguyên. Giới hạn tốc độ có thể
-  được áp dụng cho từng người dùng, chứng chỉ, hoạt động, hoặc trên toàn cục.
+4. **Giới hạn tốc độ**:  
+  Để ngăn chặn hành vi lạm dụng và bảo đảm sử dụng tài nguyên máy chủ công bằng, các máy chủ MCP có thể
+  áp dụng giới hạn tốc độ cho các lệnh gọi công cụ và quyền truy cập tài nguyên. Có thể áp dụng giới hạn
+  theo từng người dùng, thông tin xác thực, thao tác hoặc trên toàn hệ thống.
 
 Bằng cách kết hợp các cơ chế này, MCP cung cấp nền tảng an toàn để tích hợp mô hình ngôn ngữ với các công cụ bên ngoài và nguồn dữ liệu, đồng thời trao cho người dùng và nhà phát triển quyền kiểm soát chi tiết đối với truy cập và sử dụng.
 
-## Tin nhắn Giao thức & Luồng Giao tiếp
+## Thông điệp giao thức và luồng giao tiếp
 
 Giao tiếp MCP sử dụng các tin nhắn **JSON-RPC 2.0** có cấu trúc để tạo điều kiện cho các tương tác rõ ràng và đáng tin cậy giữa máy chủ, khách hàng và máy chủ. Giao thức xác định các mẫu tin nhắn cụ thể cho các loại hoạt động khác nhau:
 
-### Các Loại Tin nhắn Cốt lõi
+### Các kiểu thông điệp cốt lõi
 
-#### **Siêu dữ liệu Yêu cầu và Khám phá**
+#### Siêu dữ liệu yêu cầu và khám phá
 
-- **Siêu dữ liệu từng yêu cầu**: Mỗi yêu cầu `2026-07-28` là tự chứa và
-  mang phiên bản giao thức, nhận dạng khách hàng và khả năng của khách hàng trong `_meta`.
-- **Yêu cầu `server/discover`**: Lấy các phiên bản giao thức được hỗ trợ, nhận dạng máy chủ,
-  khả năng và phần mở rộng khi khách hàng cần.
-- **Tiêu đề HTTP có thể truyền phát**: Các yêu cầu HTTP bao gồm `MCP-Protocol-Version` và
-  `Mcp-Method`; các phương thức liên quan đến công cụ hoặc tài nguyên được đặt tên cũng bao gồm
-  `Mcp-Name`.
+- **Siêu dữ liệu theo từng yêu cầu**: Mỗi `2026-07-28` yêu cầu đều độc lập và đầy đủ.
+  Phiên bản giao thức và khả năng của ứng dụng khách trong `_meta` là bắt buộc. Ứng dụng khách tự nhận
+  dạng (`clientInfo`) là SHOULD: các ví dụ trong khóa học này gửi nó dưới dạng
+  theo quy ước và chấp nhận các yêu cầu không có nó. Cả ba đều là những khai báo tự thân của
+  ứng dụng khách, không phải xác thực; không bao giờ cấp quyền cho một yêu cầu dựa trên
+  chúng. Bước `identity-is-optional` trong
+  [bản ghi trao đổi trên wire 3.17](../../../03-GettingStarted/17-stateless-core/wire-transcript.json)
+  kiểm thử điều này.
+- **`server/discover` Yêu cầu**: Truy xuất các phiên bản giao thức được hỗ trợ, danh tính máy chủ,
+  khả năng và phần mở rộng khi ứng dụng khách cần chúng.
+- **Tiêu đề Streamable HTTP**: Các yêu cầu HTTP bao gồm `MCP-Protocol-Version` và
+  `Mcp-Method`; `tools/call`, `resources/read`, đồng thời `prompts/get` cũng bao gồm
+  `Mcp-Name`, khớp với phần thân `name` hoặc tài nguyên `uri`. Tiêu đề giao thức
+  phải khớp với siêu dữ liệu phiên bản trong phần thân.
 
-Việc bắt tay `initialize`/`initialized` và các ID phiên cấp giao thức thuộc
-các phiên bản giao thức trước đây và không phải là một phần của MCP `2026-07-28`.
+Quy trình `initialize`/`notifications/initialized` bắt tay và các ID phiên ở cấp giao thức thuộc về
+các phiên bản giao thức trước đây và không thuộc MCP `2026-07-28`.
 
-#### **Tin nhắn Khám phá**
+#### Thông báo khám phá
+
 - **Yêu cầu `tools/list`**: Khám phá các công cụ có sẵn từ máy chủ
 - **Yêu cầu `resources/list`**: Liệt kê các tài nguyên có sẵn (nguồn dữ liệu)
 - **Yêu cầu `prompts/list`**: Lấy các mẫu lời nhắc có sẵn
 
-#### **Tin nhắn Thực thi**  
+#### Thông báo thực thi
+
 - **Yêu cầu `tools/call`**: Thực thi một công cụ cụ thể với các tham số được cung cấp
 - **Yêu cầu `resources/read`**: Lấy nội dung từ một tài nguyên cụ thể
 - **Yêu cầu `prompts/get`**: Lấy mẫu lời nhắc với các tham số tùy chọn
 
-#### **Yêu cầu Nhập liệu từ phía Khách hàng**
+#### Yêu cầu đầu vào phía máy khách
 
 - **`elicitation/create`**: Máy chủ yêu cầu nhập liệu từ người dùng qua giao diện khách hàng
   trong khi xử lý yêu cầu của khách hàng.
@@ -720,21 +760,45 @@ các phiên bản giao thức trước đây và không phải là một phần 
 Trong `2026-07-28`, các yêu cầu nhập liệu từ máy chủ đến khách hàng sử dụng mẫu
 `InputRequiredResult` nhiều vòng thay vì dựa vào phiên làm việc liên tục.
 
-#### **Tin nhắn Thông báo**
+#### Thông báo
+
+Để nhận thông báo thay đổi, cần có một `subscriptions/listen` yêu cầu được hỗ trợ với
+bộ lọc đăng ký nhận tương ứng và phản hồi xác nhận. Chúng không được phát đến
+mọi máy khách đang kết nối:
+
 - **`notifications/tools/list_changed`**: Máy chủ thông báo cho khách hàng về thay đổi công cụ
 - **`notifications/resources/list_changed`**: Máy chủ thông báo cho khách hàng về thay đổi tài nguyên  
 - **`notifications/prompts/list_changed`**: Máy chủ thông báo cho khách hàng về thay đổi mẫu lời nhắc
 
-### Cấu trúc Tin nhắn:
+Gắn với yêu cầu `notifications/progress` yêu cầu một mã thông báo tiến độ từ
+máy khách và vẫn gắn với yêu cầu khởi tạo tương ứng, chứ không phải
+luồng đăng ký nhận thay đổi. Các kết quả khám phá, liệt kê và đọc tài nguyên đã hoàn tất, có thể lưu vào bộ nhớ đệm,
+cần `ttlMs` và `cacheScope`; hãy dùng độ mới được công bố và cô lập bộ nhớ đệm riêng tư theo ngữ cảnh ủy quyền, chứ không chỉ theo
+người dùng. Đừng lưu vào bộ nhớ đệm các kết quả tạm thời MRTR hoặc kết quả của các lần thử lại mang theo
+hoặc
+`inputResponses` hoặc `requestState`. Xem
+[đăng ký](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+và [bộ nhớ đệm](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching).
+
+### Cấu trúc thông điệp
 
 Tất cả tin nhắn MCP tuân theo định dạng JSON-RPC 2.0 với:
-- **Tin nhắn Yêu cầu**: Bao gồm `id`, `method`, và `params` tùy chọn
-- **Tin nhắn Phản hồi**: Bao gồm `id` và hoặc `result` hoặc `error`  
-- **Tin nhắn Thông báo**: Bao gồm `method` và `params` tùy chọn (không có `id` hoặc không đợi phản hồi)
+
+- **Thông điệp yêu cầu**: Bao gồm `id` và `method`; các yêu cầu MCP hiện đại cũng yêu cầu `params._meta`, mặc dù JSON-RPC cơ bản quy định rằng `params` không bắt buộc
+- **Thông điệp phản hồi**: Bao gồm `id` và một trong hai `result` hoặc `error`  
+- **Thông điệp thông báo**: Bao gồm `method` và tùy chọn `params` (không có `id` hoặc không mong đợi phản hồi)
+
+Các đối tượng kết quả thành công cũng yêu cầu `resultType`: `"complete"` cho một kết quả cuối cùng
+kết quả, hoặc `"input_required"` cho một kết quả tạm thời MRTR. Xem trường hợp thiếu
+`resultType` là `"complete"` chỉ từ máy chủ trên phiên bản giao thức cũ hơn
+phiên bản; máy chủ 2026-07-28 PHẢI gửi nó. Máy khách PHẢI coi một
+`resultType` giá trị mà nó không nhận diện là không hợp lệ. Lỗi giao thức
+sử dụng JSON-RPC `error`; lỗi thực thi công cụ thay vào đó có thể là một kết quả
+công cụ đã hoàn tất với `isError: true`. Đừng coi trường hợp nào trong hai trường hợp này là đầu ra thành công.
 
 Giao tiếp có cấu trúc này đảm bảo các tương tác đáng tin cậy, có thể truy vết và mở rộng hỗ trợ các kịch bản nâng cao như cập nhật thời gian thực, xâu chuỗi công cụ, và xử lý lỗi vững chắc.
 
-### Mở rộng Nhiệm vụ
+### Phần mở rộng Tác vụ
 
 Trong MCP `2026-07-28`, Nhiệm vụ là một phần mở rộng chính thức thay vì một
 tính năng cốt lõi thử nghiệm. Nó sử dụng vòng đời được thiết kế lại với `tasks/get`, `tasks/update`, và
@@ -752,41 +816,47 @@ theo dõi trạng thái:
 
 Nhiệm vụ bọc các yêu cầu MCP tiêu chuẩn để cho phép các mẫu thực thi không đồng bộ cho các hoạt động không thể hoàn thành ngay lập tức.
 
-## Các Điểm Chính
+## Những điểm chính
 
-- **Kiến trúc**: MCP sử dụng kiến trúc khách-chủ trong đó các máy chủ quản lý nhiều kết nối khách hàng với các máy chủ
-- **Người tham gia**: Hệ sinh thái bao gồm máy chủ (ứng dụng AI), khách hàng (kết nối giao thức), và máy chủ (nhà cung cấp khả năng)
-- **Cơ chế Vận chuyển**: Giao tiếp hỗ trợ stdio (cục bộ) và Streamable
-  HTTP (từ xa); `2026-07-28` loại bỏ luồng sự kiện GET riêng biệt
-- **Nguyên thủy Cốt lõi**: Máy chủ phơi bày công cụ (hàm thực thi), tài nguyên (nguồn dữ liệu), và mẫu lời nhắc (mẫu)
-- **Nguyên thủy Khách hàng**: Elicitation hỗ trợ nhập liệu người dùng, trong khi Sampling và
+- **Kiến trúc**: MCP sử dụng kiến trúc máy khách-máy chủ, trong đó các máy chủ nền tảng quản lý nhiều kết nối máy khách tới các máy chủ
+- **Các bên tham gia**: Hệ sinh thái bao gồm các máy chủ nền tảng (ứng dụng AI), máy khách (bộ kết nối giao thức), và máy chủ (nhà cung cấp năng lực)
+- **Cơ chế truyền tải**: Giao tiếp hỗ trợ stdio (cục bộ) và Streamable
+  HTTP (từ xa); `2026-07-28` loại bỏ luồng sự kiện GET độc lập
+- **Các thành phần cốt lõi**: Máy chủ cung cấp công cụ (hàm có thể thực thi), tài nguyên (nguồn dữ liệu), và lời nhắc (mẫu)
+- **Các thành phần phía máy khách**: Elicitation hỗ trợ đầu vào của người dùng, còn Sampling và
   Roots chỉ được giữ lại như các tính năng tương thích đã lỗi thời
-- **Phần mở rộng**: Phần mở rộng Nhiệm vụ chính thức cung cấp các bọc thực thi bền vững
-  cho các hoạt động chạy dài
-
-- **Nền tảng Giao thức**: Xây dựng trên JSON-RPC 2.0 với phiên bản dựa trên ngày tháng
+- **Phần mở rộng**: Phần mở rộng Tasks chính thức cung cấp khả năng thực thi bền vững
+  lớp bao bọc cho các thao tác chạy lâu
+- **Nền tảng giao thức**: Được xây dựng trên JSON-RPC 2.0 với cơ chế phiên bản hóa dựa trên ngày tháng
   (hiện tại: `2026-07-28`)
-
-- **Khả năng Thời gian thực**: Hỗ trợ thông báo cho các cập nhật động và đồng bộ thời gian thực
-- **Ưu tiên An ninh**: Sự đồng ý rõ ràng của người dùng, bảo vệ quyền riêng tư dữ liệu và truyền tải an toàn là các yêu cầu cốt lõi
+- **Khả năng thời gian thực**: Hỗ trợ đăng ký nhận thay đổi theo lựa chọn và thông báo tiến độ trong phạm vi từng yêu cầu
+- **Ưu tiên bảo mật**: Sự đồng thuận rõ ràng của người dùng, bảo vệ quyền riêng tư dữ liệu và truyền tải an toàn là các yêu cầu cốt lõi
 
 ## Bài tập
 
-Thiết kế một công cụ MCP đơn giản hữu ích trong lĩnh vực của bạn. Xác định:
-1. Công cụ sẽ được đặt tên là gì
-2. Nó sẽ nhận những tham số gì
-3. Nó sẽ trả về kết quả gì
-4. Làm thế nào một mô hình có thể sử dụng công cụ này để giải quyết vấn đề của người dùng
+Thực hành mà không cần cài đặt gì:
 
+1. Một người dùng yêu cầu trợ lý cộng 2 và 3. Hãy xác định host, client, server,
+   công cụ, đầu vào và kết quả trong tình huống này.
+2. Nêu một hành động mà host nên thực hiện trước khi gọi một công cụ có hệ quả đáng kể.
+3. Thiết kế một công cụ hữu ích trong lĩnh vực của bạn. Viết tên, các tham số đầu vào,
+   đầu ra dự kiến và tình huống mà mô hình có thể đề xuất công cụ đó.
+
+**Kiểm tra bài làm của bạn:** Ứng dụng trợ lý là máy chủ lưu trữ, thành phần MCP của nó
+là máy khách, còn chương trình máy tính là máy chủ. Nó có `add` công cụ
+nhận `2` và `3` đồng thời trả về `5`. Máy chủ lưu trữ nên hiển thị hành động và yêu cầu
+xác nhận khi thao tác đó nhạy cảm hoặc có hậu quả đáng kể; máy chủ phải
+vẫn ủy quyền cho yêu cầu. Câu trả lời từ công cụ của bạn sẽ khác nhau.
 
 ---
 
 ## Tiếp theo
 
-Tiếp theo: [Chương 2: An ninh](../02-Security/README.md)
-
-Đọc [Có gì thay đổi trong MCP: Đặc tả 2026-07-28](./mcp-2026-07-28.md)
-để được hướng dẫn di cư từ `2025-11-25`.
+Tiếp tục đến [bản sửa đổi ngày 2026-07-28](./mcp-2026-07-28.md) để hiểu
+mô hình yêu cầu hiện tại và nhận biết các ví dụ cũ. Sau đó xây dựng một
+[máy chủ đầu tiên](../03-GettingStarted/01-first-server/README.md). Bài
+[học bảo mật](../02-Security/README.md) theo sau phần thực hành nhập môn
+theo trình tự.
 
 ---
 

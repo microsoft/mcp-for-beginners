@@ -1,83 +1,93 @@
-# דוגמה
+# שרת מעשי ב-TypeScript
 
-זו דוגמה ב-Typescript עבור שרת MCP
+השיעור הזה מיועד למשתמשים ב- [מפרט MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-הנה דוגמה ליצירת כלי:
+השתמשו ב-Node.js `26.14.0`, `@modelcontextprotocol/server` `2.4.0`, וב-Zod
+`4.6.7`. זו אפשרות אחת מתוך ה
+[שיעור יישום מעשי](../../README.md), שאורכו מוערך ב-60–120
+דקות, לא כולל התקנה והורדות. הכירו את הבסיס של TypeScript ושל כלי MCP.
+תבנו ותפעילו את השרת, תבדקו את הכלי ואת המשאב המוקלדים שלו, ות
+זהו אילו תגובות מדומות.
+ה-SDK הוא הספרייה המשמשת לבניית השרת. תבנית משאב מגדירה כתובות
+עם חלק משתנה, ואימות בודק את סוגי הארגומנטים של הכלי.
+אירועי ניטור הם הודעות שהתוכנית פולטת כדי לתעד מה התרחש.
 
-```typescript
-this.mcpServer.tool(
-'completion',
-{
-    model: z.string(),
-    prompt: z.string(),
-    options: z.object({
-        temperature: z.number().optional(),
-        max_tokens: z.number().optional(),
-        stream: z.boolean().optional()
-    }).optional()
-},
-async ({ model, prompt, options }) => {
-    console.log(`Processing completion request for model: ${model}`);
+[src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts) מדגים רישום מוקלד של כלים, אימות,
+אירועי ניטור, ואת `test://{query}` תבנית המשאב. ה `demo-model`
+השלמה ותוצאות החיפוש מדומות; אין צורך בפרטי גישה של ספק. אפשרויות ההשלמה אינן מהוות מימוש אמיתי של הזרמה או של יצירת מודל.
+יצירת מודל.
+יצירת מודל.
 
-    // Validate model
-    if (!this.models.includes(model)) {
-        throw new Error(`Model ${model} not supported`);
-    }
+## התקנה, בנייה והפעלה
 
-    // Emit event for monitoring/metrics
-    this.events.emit('request', { 
-        type: 'completion', 
-        model, 
-        timestamp: new Date() 
-    });
+מהספרייה הזו:
 
-    // In a real implementation, this would call an AI model
-    // Here we just echo back parts of the request with a mock response
-    const response = {
-        id: `mcp-resp-${Date.now()}`,
-        model,
-        text: `This is a response to: ${prompt.substring(0, 30)}...`,
-        usage: {
-        promptTokens: prompt.split(' ').length,
-        completionTokens: 20,
-        totalTokens: prompt.split(' ').length + 20
-        }
-    };
-
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-
-    // Emit completion event
-    this.events.emit('completion', {
-        model,
-        timestamp: new Date()
-    });
-
-    return {
-        content: [
-        {
-            type: 'text',
-            text: JSON.stringify(response)
-        }
-        ]
-    };
-}
-);
-```
-
-## התקנה
-
-הרץ את הפקודה הבאה:
-
-```bash
-npm install
-```
-
-## הרצה
-
-```bash
+```powershell
+npm ci
+npm run build
 npm start
 ```
 
-**כתב ויתור**:  
-מסמך זה תורגם באמצעות שירות תרגום מבוסס בינה מלאכותית [Co-op Translator](https://github.com/Azure/co-op-translator). למרות שאנו שואפים לדיוק, יש לקחת בחשבון כי תרגומים אוטומטיים עלולים להכיל שגיאות או אי-דיוקים. המסמך המקורי בשפת המקור שלו נחשב למקור הסמכותי. למידע קריטי מומלץ להשתמש בתרגום מקצועי על ידי מתרגם אנושי. אנו לא נושאים באחריות לכל אי-הבנה או פרשנות שגויה הנובעת משימוש בתרגום זה.
+השרת ממתין ללקוח דרך הקלט הסטנדרטי/והפלט (stdio). הוא משתמש ב-
+`serveStdio` כדי להפעיל את הפרוטוקול הנוכחי ולדחות חיבורים בפרוטוקולים ישנים יותר.
+היומנים נשלחים לשגיאה הסטנדרטית (stderr), ולא לפלט הסטנדרטי (stdout),
+שמעביר את הודעות הפרוטוקול.
+הקישו Ctrl+C כדי לעצור אותו. כדי לבדוק אותו בלי Inspector, עצרו אותו והריצו
+את הבדיקות המשותפות שלהלן; הן מפעילות שרת משלהן.
+
+## בדיקת שתי המימושים של Node
+
+חבילת הבדיקות המשותפת נמצאת ב-
+[../javascript/protocol.test.mjs](../../../../../04-PracticalImplementation/samples/javascript/protocol.test.mjs).
+התקינו גם את התלות של הלקוח שלה:
+
+```powershell
+Push-Location ..\javascript
+npm ci
+Pop-Location
+npm ci
+npm run build
+npm test
+```
+
+גילוי מאפשר ללקוח ללמוד באילו יכולות השרת תומך. ארבע הבדיקות מפעילות
+את שני השרתים ומכסות גילוי, פעולות של כלים ומשאבים, מודלים לא תקינים,
+וגרסאות שאינן נתמכות. הן גם בודקות את
+התוצאה ואת המטא-נתונים של המטמון: מטא-נתוני המטמון מתארים אם אפשר
+לאחסן תוצאה ולעשות בה שימוש חוזר.
+צפו לארבע בדיקות שעוברות וללא כישלונות. אם חסרה תלות, בדקו
+שהפקודה `npm ci` הסתיימה בהצלחה בשתי הספריות. אם הבנייה חסרה, הריצו שוב
+`npm run build` בספרייה הזו.
+
+## בדיקת השרת שעבר קומפילציה
+
+פעלו לפי ההוראות של [הגדרת Inspector CLI](../../README.md#inspector-cli-setup) תחילה:
+
+```powershell
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
+```
+
+בדוגמה אין מאזין HTTP או מימוש OAuth. OAuth היא
+תשתית למתן גישה לשירותים. אל תחשפו את התעבורה של תהליך המשנה הזה
+כשירות מרוחק ללא אימות.
+
+## בדקו והמשיכו
+
+אתרו את ה `completion` רישום המוקלד של הכלי ב- [src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts).
+מה מוחזר בלי ליצור קשר עם מודל?
+
+השרת משתמש ברישום מוקלד של כלים ומאמת את הקלטים. ההשלמה
+ותוצאות המשאב מדומות; לא נוצר קשר עם ספק. חזרו אל
+[תרגיל השיעור](../../README.md#exercise) או נסו את
+[העימוד](../../pagination/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**כתב ויתור**:
+מסמך זה תורגם באמצעות שירות תרגום אוטומטי [Co-op Translator](https://github.com/Azure/co-op-translator). למרות שאנו שואפים לדיוק, יש לקחת בחשבון שתרגומים אוטומטיים עלולים להכיל שגיאות או אי-דיוקים. יש להחשיב את המסמך המקורי בשפתו הטבעית כמקור הסמכות. למידע קריטי מומלץ להשתמש בתרגום מקצועי על ידי מתרגם אדם. אנו לא אחראים לכל אי-הבנה או פירוש שגוי הנובע מהשימוש בתרגום זה.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

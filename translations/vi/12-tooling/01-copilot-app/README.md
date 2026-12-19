@@ -1,127 +1,267 @@
-# Sử dụng Máy chủ MCP trong Ứng dụng GitHub Copilot
+# Sử dụng máy chủ MCP trong ứng dụng GitHub Copilot
 
-Đến nay bạn đã biết MCP hoạt động như thế nào. Bạn đã xây dựng máy chủ, định nghĩa công cụ và tài nguyên, và kết nối các khách hàng. Điều mà chúng ta chưa làm là đổi góc nhìn: thay vì bạn là người xây dựng máy chủ, thì trải nghiệm của bên *tiêu thụ* — như một người dùng ứng dụng AI hỗ trợ MCP — sẽ ra sao?
+Bài học này tập trung vào [Đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-[GitHub Copilot App](https://github.com/github/app) là một ứng dụng máy tính để bàn có thể sử dụng Máy chủ MCP. Bằng cách kết nối các máy chủ MCP với nó, bạn mở khóa một cấp độ mới: Copilot có thể truy cập vào tài liệu của bạn, gọi các API nội bộ, truy vấn cơ sở dữ liệu hoặc kết nối với bất kỳ dịch vụ nào bạn đã gói trong một máy chủ. Ứng dụng trở thành máy chủ chủ; các máy chủ MCP của bạn trở thành công cụ của nó.
+**Trước:** [Tổng quan Mô-đun 12](../README.md)
 
-Bài học này sẽ hướng dẫn bạn trải nghiệm đó từ đầu đến cuối — từ việc tìm bảng cài đặt MCP đến kết nối một máy chủ tài liệu thực và sau đó kết nối một máy chủ tùy chỉnh của riêng bạn.
+**Cấp độ:** Trung cấp. **Thời gian:** 45–90 phút, không bao gồm thời gian cài đặt,
+tải xuống các phần phụ thuộc và cấp phát tài nguyên đám mây.
+
+Kết nối một máy chủ tài liệu và một máy tính cục bộ với
+[ứng dụng GitHub Copilot](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app).
+Ứng dụng này là **máy chủ chủ quản**: máy khách MCP của ứng dụng kết nối với từng máy chủ và cung cấp các công cụ đã chọn
+khả dụng cho tác nhân. Một **công cụ** là một thao tác mà máy chủ cung cấp, chẳng hạn
+như phép cộng hai số. Chỉ riêng lời nhắc không chứng minh công cụ đã chạy; hãy kiểm tra
+lệnh gọi công cụ và kết quả của nó.
+
+Các bài tập sử dụng hai cách giao tiếp, được gọi là **phương thức truyền tải**. HTTP kết nối
+đến một điểm cuối mạng, hay URL. Với **stdio**, , ứng dụng khởi chạy một máy chủ cục bộ
+tiến trình và trao đổi thông điệp thông qua đầu vào và đầu ra tiêu chuẩn của nó.
 
 ## Mục tiêu học tập
 
-Sau bài học này, bạn sẽ có thể:
+- Tìm và quản lý các máy chủ MCP trong ứng dụng.
+- Kết nối máy chủ tài liệu được lưu trữ và kiểm tra kết quả công cụ của máy chủ đó.
+- Đăng ký máy chủ stdio cục bộ bằng tệp thực thi và các đối số.
+- Phân biệt cài đặt truyền tải, xác thực và khả năng tương thích giao thức.
 
-- Xác định và điều hướng bảng Máy chủ MCP trong cài đặt Ứng dụng Copilot.
-- Kết nối máy chủ tài liệu được lưu trữ và sử dụng nó trong phiên làm việc.
-- Đăng ký máy chủ tùy chỉnh và xác minh Copilot có thể gọi các công cụ của nó.
-- Cấu hình cách gọi máy chủ bằng cách cung cấp biến môi trường hoặc tiêu đề tùy chỉnh (nếu HTTP)
+## Trước khi bắt đầu
 
-## Ứng dụng Copilot như một Máy chủ MCP
+Bạn cần [ứng dụng GitHub Copilot](https://docs.github.com/en/copilot/get-started/quickstart-copilot-app),
+một tài khoản đã đăng nhập được phép sử dụng ứng dụng đó và quyền thêm máy chủ MCP.
+Bài thực hành Microsoft Learn cần có quyền truy cập internet. Bài thực hành máy tính
+cần một phiên cục bộ, một bản sao của kho lưu trữ này và CPython 3.13.17.
+Không cần tài nguyên đám mây hoặc khóa API.
 
-Ý tưởng cơ bản là: **Các tác nhân của Copilot rất thông minh, nhưng chúng chỉ biết những gì bạn nói cho chúng biết.** Theo mặc định, tác nhân có thể đọc các tập tin trong không gian làm việc của bạn và chạy các lệnh terminal, nhưng không thể truy vấn cơ sở dữ liệu, xem lịch trình của bạn hoặc gọi API tùy chỉnh mà không có sự trợ giúp. Đó là vai trò của các máy chủ MCP. Chúng đóng vai trò cầu nối giữa Copilot và các hệ thống của bạn — cơ sở dữ liệu, kiểm soát phiên bản, API, công cụ thiết kế — cung cấp cho các tác nhân quyền truy cập vào thông tin và hành động cần thiết để hoàn thành công việc.
+Đối với bài thực hành cục bộ, hãy tạo môi trường ảo và cài đặt
+[các phần phụ thuộc của mẫu calculator](../../03-GettingStarted/samples/python/README.md).
+Ứng dụng có thể không kế thừa môi trường đã kích hoạt trong terminal hoặc
+thư mục làm việc của bạn, vì vậy hãy ghi lại các đường dẫn tuyệt đối đến tệp thực thi Python của ứng dụng và đến
+`mcp_calculator_server.py`.
 
-Hãy bắt đầu bằng cách tìm cài đặt để quản lý Máy chủ MCP trong ứng dụng của bạn.
+Các bước làm theo [hướng dẫn tùy chỉnh ứng dụng](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app).
+Ảnh chụp màn hình hiển thị bố cục cũ hơn. Giao diện ứng dụng hiện tại và kết nối
+với các máy chủ này chưa được kiểm thử ở đây, vì vậy nhãn và lời nhắc có thể khác.
+Nếu bạn bị cản trở bởi chính sách của tổ chức, hãy hỏi quản trị viên.
 
-## Bước 1: Tìm bảng cài đặt MCP
+## Bước 1: Tìm các điều khiển MCP
 
-Mở Ứng dụng Copilot và tìm biểu tượng bánh răng ở góc dưới bên trái, rồi nhấp vào đó.
+1. Trong thanh bên của ứng dụng, chọn **Tùy chỉnh**, sau đó **MCP**.
+2. Duyệt qua các máy chủ hiện có hoặc chọn tùy chọn thêm máy chủ tùy chỉnh.
+3. Để quản lý máy chủ đã cài đặt, hãy mở **Đã cài đặt**.
 
-![Open MCP Settings](../../../../translated_images/vi/cog.a524c8846b1eaf3a.webp)
+Các máy chủ MCP được cấu hình ở cấp kho lưu trữ và qua CLI cũng khả dụng trong ứng dụng,
+theo hướng dẫn chính thức. Hãy kiểm tra phạm vi của cấu hình trước khi
+thay đổi: cài đặt cá nhân và máy chủ được định nghĩa trong kho lưu trữ không phải là cùng một thiết lập. Đừng sao chép cài đặt VS Code vào ứng dụng hoặc cho rằng mọi ứng dụng khách
+đều sử dụng cùng một lược đồ cấu hình.
+.
 
-Đảm bảo bạn chọn "MCP Servers" và bạn sẽ thấy máy chủ đã cấu hình ở trên cùng, một chợ máy chủ phổ biến ở dưới cùng, cùng nút "Add Server" ở trên đầu như sau:
+Hãy kiểm tra nhà phát hành, nguồn, quyền truy cập được yêu cầu và lệnh khởi chạy của máy chủ
+trước khi cài đặt. Máy chủ cục bộ chạy mã trên máy khởi chạy nó.
+Chỉ bật những công cụ cần thiết cho bài tập và xem xét quyền của các công cụ trước khi
+cho phép thực thi. Đừng cho rằng việc thêm máy chủ sẽ cấp quyền truy cập không hạn chế
+hoặc mọi phiên bản ứng dụng đều cần khởi động lại; hãy kiểm tra trạng thái và mọi hướng dẫn tải lại
+.
 
-![Setup window](../../../../translated_images/vi/install.51b2d7538537a5d2.webp)
+## Bước 2: Kết nối Microsoft Learn
 
-Đây là trung tâm điều khiển của bạn. Bạn thêm, xóa, bật và tắt máy chủ tại đây. Các thay đổi có hiệu lực cho các phiên làm việc mới; nếu bạn đang mở một phiên làm việc, bạn cần bắt đầu phiên mới sau khi thay đổi danh sách này.
+Máy chủ [Microsoft Learn MCP Server](https://learn.microsoft.com/en-us/training/support/mcp)
+tìm kiếm tài liệu chính thức và truy xuất các bài viết cùng mẫu mã. Điểm cuối được công bố của máy chủ
+sử dụng Streamable HTTP và không yêu cầu xác thực.
+Streamable HTTP có thể trả về phản hồi dưới dạng luồng sự kiện. Sự kiện do máy chủ gửi
+(SSE) là định dạng được dùng cho luồng như vậy; phương thức truyền tải SSE cũ là một
+tùy chọn riêng biệt.
 
-## Bước 2: Kết nối Máy chủ tài liệu
+1. Trong **Tùy chỉnh** > **MCP**, tìm kiếm Microsoft Learn. Nếu có trong danh sách, hãy chọn
+   nó và xem lại các lời nhắc cài đặt. Nếu không có trong danh sách, hãy thêm một máy chủ
+   tùy chỉnh bằng các giá trị sau:
 
-Hãy làm một điều hữu ích ngay lập tức. Máy chủ Microsoft Docs MCP cho phép Copilot truy cập vào tài liệu chính thức của Microsoft. Bao gồm Azure, .NET, TypeScript và nhiều hơn nữa. Thay vì tác nhân dựa vào dữ liệu huấn luyện (có ngày ngắt), nó có thể kéo tài liệu hiện tại vào lúc truy vấn.
+   | Cài đặt | Giá trị |
+   | --- | --- |
+   | Tên | `Microsoft Learn` |
+   | Giao thức truyền tải | HTTP (Streamable HTTP), không phải giao thức truyền tải SSE cũ |
+   | URL | `https://learn.microsoft.com/api/mcp` |
+   | Xác thực | Không có; đừng thêm thông tin xác thực |
 
-Cách thêm nó:
-
-1. Trong lưới máy chủ phổ biến, gõ **learn** và chọn máy chủ có tên "Microsoft Learn".
-
-   ![Install docs server](../../../../translated_images/vi/install-docs-server.03af2d457c3b8bf4.webp)
-
-   Khi nhấp vào, một biểu mẫu xuất hiện với tên, loại truyền và URL đã được điền sẵn, bạn chỉ phải nhấn "Add Server".
-
-2. Nhấn "Add Server", sẽ mất vài giây để kết nối máy chủ.
-
-   ![Add server](../../../../translated_images/vi/edit-docs-server.dc8cf9efa2685331.webp)
-
-   Khi thêm xong, máy chủ sẽ xuất hiện ở phía trên như một máy chủ đã cấu hình. Hãy thử dùng nó tiếp theo.
-
-3. Đóng hộp thoại và chọn Quick chat.
-
-4. Gõ lệnh sau để kích hoạt một công cụ trên máy chủ Microsoft Learn.
+2. Xác nhận điểm cuối và hoàn tất cài đặt. Trong mục **Đã cài đặt**, hãy kiểm tra
+   trạng thái kết nối và mọi lỗi được báo cáo.
+3. Trong một cuộc trò chuyện có sẵn máy chủ, hãy gửi:
 
    ```text
-   What's the current recommended approach for handling Azure Blob Storage 
-   retries using the .NET SDK?
+   Use Microsoft Learn's microsoft_docs_search tool to find the current
+   guidance for Azure Blob Storage retries with the .NET SDK.
+   Include the documentation links returned by the tool.
    ```
 
-   ![Demo using a prompt](../../../../translated_images/vi/demo.7924f7f30109eab9.webp)
+4. Kiểm tra lệnh gọi công cụ, các đối số của lệnh gọi và tài liệu được trả về
+   liên kết. Câu trả lời từ mô hình mà không có kết quả công cụ không phải là bằng chứng cho thấy
+   kết nối này đã hoạt động. Nếu không có công cụ, hãy kiểm tra trạng thái máy chủ,
+   các hạn chế chính sách và lỗi, thay vì xem câu trả lời là thành công.
 
-Bạn sẽ thấy cách nó tham chiếu đến Máy chủ MCP vừa thêm.
+Điểm cuối đã trả về kết quả bằng cách sử dụng phiên bản cũ `2025-03-26` bản sửa đổi.
+Khả năng hỗ trợ `2026-07-28` chưa được xác lập; một lần tìm kiếm thành công
+không chứng minh được ứng dụng của bạn đã sử dụng phiên bản nào.
 
-## Bước 3: Kết nối Máy chủ stdio tùy chỉnh
+Việc mở endpoint trong trình duyệt không phải là một bài kiểm tra MCP. Tài liệu Learn
+lưu ý rằng việc truy cập bằng trình duyệt có thể trả về HTTP 405. Kết nối thất bại cũng không phải là
+lý do để tắt xác minh TLS hoặc thêm thông tin xác thực vào endpoint công khai này.
 
-Các cấu hình sẵn rất tiện, nhưng sức mạnh thực sự là kết nối máy chủ riêng của bạn. Giả sử bạn đã xây dựng hoặc được cung cấp một máy chủ phơi bày API nội bộ hoặc cơ sở tri thức công ty. Trong trường hợp này, chúng ta sẽ dùng một Máy chủ MCP tự tạo xử lý quản lý kho hàng công ty.
+## Bước 3: Kết nối máy chủ stdio của riêng bạn
 
-1. Nhấp vào bánh răng và chọn lại "MCP servers".
+Sử dụng [máy tính Python](../../03-GettingStarted/samples/python/README.md).
+Nó cung cấp `add`, `subtract`, `multiply`, và `divide`, và không cần khóa API
+hoặc cơ sở dữ liệu.
 
-2. Nhấn nút "Add Server" rồi "+ Add Custom server", và nhập các giá trị sau:
+1. Trong terminal, chuyển đến `03-GettingStarted/samples/python` trong bản sao của bạn,
+   hãy kích hoạt môi trường ảo được mô tả trong README mẫu, rồi chạy:
 
-   - Name: `Inventory Server`
-   - Chọn loại truyền (ở bên phải), **http**
+   ```powershell
+   python -m pip install pytest==9.2.0
+   python -m pytest -q test_calculator.py
+   ```
 
-   Nhấn "Add Server" và máy chủ sẽ xuất hiện trong danh sách máy chủ đã cấu hình.
+   Sau khi kích hoạt môi trường, các lệnh tương tự cũng hoạt động trên macOS và Linux.
+   Kết quả mong đợi là `1 passed`. Bài kiểm thử khởi chạy máy tính bằng `-u` tùy chọn
+   để xuất không đệm. Bài kiểm thử kiểm tra máy tính qua stdio, chứ không kiểm tra kết nối
+   tới ứng dụng. Hãy xử lý mọi lỗi phụ thuộc hoặc lỗi kiểm thử trước khi tiếp tục.
+2. Trong **Tùy chỉnh** > **MCP**, , hãy thêm một máy chủ tùy chỉnh với các cài đặt sau.
+   Tên trường chính xác tùy thuộc vào phiên bản ứng dụng; ảnh chụp màn hình cũ bên dưới
+   gọi phương thức truyền tải là stdio **Cục bộ**.
 
-   ![Custom install values](../../../../translated_images/vi/custom-install-values.f39398b2de8b981e.webp)
+   | Cài đặt | Giá trị |
+   | --- | --- |
+   | Tên | `Calculator` |
+   | Phương thức truyền tải | stdio (Cục bộ), không phải HTTP hay SSE cũ |
+   | Lệnh | Đường dẫn tuyệt đối đến tệp thực thi Python của môi trường ảo của bạn |
+   | Đối số | `-u`, sau đó là đường dẫn tuyệt đối đến `mcp_calculator_server.py`, dưới dạng hai đối số |
+   | Biến môi trường | Mẫu này không yêu cầu biến nào |
 
-4. Để thử, gõ lệnh như sau:
+   Ví dụ, trên Windows, lệnh có thể là
+   `C:\work\mcp-for-beginners\03-GettingStarted\samples\python\.venv\Scripts\python.exe`
+   và đối số tập lệnh có thể là
+   `C:\work\mcp-for-beginners\03-GettingStarted\samples\python\mcp_calculator_server.py`.
+   Thay cả hai bằng đường dẫn thực tế của bạn. Nếu đường dẫn có dấu cách, hãy giữ
+   tệp thực thi riêng biệt với các đối số của nó. Nhập `-u` trước đường dẫn tập lệnh,
+   và giữ nguyên đường dẫn tập lệnh dưới dạng một đối số theo quy tắc nhập đối số
+   của biểu mẫu. Cấu hình này thiết lập quy trình máy chủ của ứng dụng riêng biệt với bài kiểm thử.
 
-    ```
-    list inventory
-    ```
+   ![Ảnh chụp màn hình biểu mẫu máy chủ tùy chỉnh cũ, hiển thị phương thức truyền tải Cục bộ, lệnh, đối số và biến môi trường.](../../../../translated_images/vi/config-stdio.7f605ca4d41a23a1.webp)
 
-   ![List inventory prompt](../../../../translated_images/vi/demo-custom-server.01e9c145372df687.webp)
+   Các giá trị giữ chỗ của máy chủ hệ thống tệp trong ảnh chụp màn hình không dùng cho bài tập máy tính này.
+   Ứng dụng chủ khởi chạy tiến trình stdio; đừng khởi chạy một
+   trình nghe HTTP riêng hoặc nhập URL. Ngoài Windows, hãy chọn tệp thực thi Python của môi trường ảo
+   dành cho hệ điều hành đó.
 
-   Bây giờ bạn sẽ thấy danh sách các mặt hàng kho được trả về từ máy chủ tùy chỉnh của bạn.
+3. Lưu cấu hình và kiểm tra trạng thái máy chủ cũng như các công cụ được cung cấp.
+4. Trong cuộc trò chuyện có máy chủ này, hãy gửi:
 
-Tuyệt vời, bạn đã hiểu cách thêm cả máy chủ bên ngoài cũng như máy chủ MCP của riêng bạn vào Ứng dụng Copilot. Tiếp theo, hãy nói về cách xử lý bí mật và biến môi trường.
+   ```text
+   Use the Calculator server's add tool with a=5 and b=3.
+   Show the tool result, not a mental calculation.
+   ```
 
-## Bước 4: Cài đặt nâng cao
+5. Xác nhận rằng `add` lệnh gọi đã thực sự chạy với các đối số đó và
+   trả về `8`Tùy ý, hãy lặp lại với `divide`, bằng cách dùng `a=10` và `b=0`, để
+   kiểm tra lỗi của công cụ thay vì diễn giải lỗi đó thành một kết quả hợp lệ.
 
-Cho đến nay, bạn đã thấy cách thêm Máy chủ MCP chỉ với tên và URL. Nhưng nếu máy chủ của bạn cần khóa API hoặc giá trị khác? Tùy thuộc loại truyền, bạn có thể cung cấp những gì nó cần.
+Với stdio, stdout truyền tải các thông điệp MCP. Thông tin chẩn đoán của máy chủ nên được ghi ra stderr
+thay vào đó. Một tiến trình đang chờ đầu vào MCP trong terminal không chứng minh được là đã xảy ra lỗi hay
+thành công; hãy dùng một MCP client để kiểm tra việc khám phá, liệt kê và gọi thực thi.
 
-- **truyền http hoặc SSE**: Ở đây ta có thể thiết lập tiêu đề tùy ý.
+Kết nối giữa ứng dụng và máy tính cùng cách hiển thị lỗi chưa được
+kiểm thử ở đây. Bài kiểm thử độc lập không xác định được phiên bản nào mà ứng dụng
+đã cài đặt của bạn sẽ sử dụng.
 
-   Để xác thực, bạn có thể chỉ định tiêu đề Authorization, ví dụ. Giá trị có thể là chuỗi tĩnh. Nếu bạn dùng OAuth, bạn có thể cung cấp ID khách hàng OAuth.
+## Bước 4: Cấu hình xác thực và biến môi trường
 
-   ![Config http](../../../../translated_images/vi/config-http.b30537274d2c549a.webp)
+Đối với máy chủ HTTP yêu cầu xác thực, hãy làm theo hướng dẫn của nhà cung cấp
+. Ưu tiên luồng đăng nhập OAuth được máy chủ hỗ trợ khi nhà cung cấp
+yêu cầu OAuth, một giao thức cấp quyền truy cập giới hạn vào một dịch vụ. Một OAuth
+client ID xác định một client; nó không phải là access
+token và chỉ nhập nó thì không hoàn tất quá trình cấp quyền.
 
-- **truyền stdio**: Có thể thiết lập biến môi trường.
+Nếu nhà cung cấp yêu cầu rõ ràng tiêu đề API-key, chỉ nhập tiêu đề đó vào
+cấu hình máy chủ được chỉ định và xác nhận cách máy chủ lưu trữ thông tin đó. Đừng dán
+token vào lời nhắc, ảnh chụp màn hình, mã nguồn hoặc cấu hình dùng chung. Hãy dùng
+HTTPS cho các điểm cuối từ xa; giữ mọi trình nghe HTTP dùng cho phát triển chỉ liên kết với
+địa chỉ loopback trên máy đang chạy ứng dụng khách.
 
-   Ở đây bạn khai báo các biến môi trường cần thiết để truyền vào máy chủ khi khởi động.
+![Ảnh chụp màn hình biểu mẫu máy chủ HTTP phiên bản cũ, hiển thị URL, header và trường ID ứng dụng khách OAuth tùy chọn.](../../../../translated_images/vi/config-http.b30537274d2c549a.webp)
 
-   ![Config stdio](../../../../translated_images/vi/config-stdio.7f605ca4d41a23a1.webp)
+Dạng cũ này minh họa các trường dành riêng cho phương thức truyền tải, chứ không phải khả năng hỗ trợ đã được xác minh
+cho quy trình OAuth của mọi nhà cung cấp. Việc lưu trữ thông tin xác thực, đăng ký OAuth,
+làm mới mã thông báo và các kết nối đã xác thực chưa được kiểm thử ở đây.
+
+Với stdio, hãy cung cấp các biến môi trường cần thiết cho tiến trình con thay
+vì đưa bí mật vào các đối số lệnh của nó. Đừng cho rằng các biến tùy ý từ shell tương tác sẽ được kế thừa.
+Máy tính không yêu cầu bí mật nào.
+Hãy xem xét quyền của máy chủ ngay cả khi không cần thông tin xác thực.
+
+## Kiểm tra tính tương thích của giao thức riêng biệt
+
+Bản [đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/)
+là nền tảng cơ sở, không phải là khẳng định bao quát về mọi host và dịch vụ bên ngoài.
+
+- [Quản lý phiên bản](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning):
+  mỗi yêu cầu hiện đại đều mang siêu dữ liệu giao thức; không có `initialize`
+  bắt tay. Máy chủ triển khai `server/discover`, mà máy khách có thể dùng để
+  tìm hiểu các phiên bản và khả năng được hỗ trợ.
+- [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http):
+  các yêu cầu sử dụng POST, tiêu đề phiên bản và phương thức, cùng siêu dữ liệu yêu cầu tương ứng.
+  `tools/call` cũng yêu cầu `Mcp-Name`. Các phiên giao thức và luồng SSE GET cũ
+  đã bị loại bỏ. Phản hồi cho một yêu cầu vẫn có thể là luồng SSE.
+- [stdio](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio):
+  một tiến trình con cục bộ giao tiếp qua stdin và stdout. Việc chọn stdio
+  không tự nó đồng nghĩa với việc chọn giao thức hiện đại.
+
+Tùy chọn truyền tải **SSE** kiểu cũ không giống với phản hồi SSE cho một
+yêu cầu Streamable HTTP. Chỉ sử dụng tùy chọn này khi cố ý kết nối một dịch vụ cũ
+với ứng dụng khách tương thích. Ghi nhận mọi kết nối legacy là legacy,
+không phải là bằng chứng về khả năng tương thích hiện đại.
+
+Bài kiểm tra độc lập của trình tính toán kiểm tra quá trình khám phá hiện đại và các lệnh gọi; nó không
+chứng minh bản sửa đổi mà ứng dụng đã chọn. Với kết nối của riêng bạn, hãy ghi lại máy chủ
+bản dựng, phiên bản máy chủ, phương thức truyền tải, bản sửa đổi giao thức được quan sát, đối số của công cụ,
+và kết quả hoặc lỗi. Các phiên bản SDK và chỉ báo kết nối màu xanh không phải là
+bằng chứng ở cấp đường truyền.
+
+## Khắc phục sự cố
+
+| Triệu chứng | Cần kiểm tra gì |
+| --- | --- |
+| Không thấy Microsoft Learn trong danh sách | Thêm dịch vụ này dưới dạng máy chủ HTTP tùy chỉnh bằng URL ở trên; kiểm tra chính sách của tổ chức và quyền truy cập mạng. |
+| Máy tính không khởi động | Kiểm tra đường dẫn tuyệt đối đến Python và tập lệnh, phương thức truyền tải stdio đã chọn, và xem các phần phụ thuộc đã được cài đặt trong môi trường Python đó chưa. Chạy lại lệnh pytest. |
+| Bài kiểm tra máy tính hết thời gian chờ trên `server/discover` | Kiểm tra phiên bản Python và SDK, rồi chạy lại bài kiểm tra. Bài kiểm tra khởi động máy chủ bằng `-u`; nếu vẫn không thành công, hãy ghi lại lỗi thay vì cho rằng kết nối hoạt động. |
+| Kết nối máy tính của ứng dụng hết thời gian chờ | Kiểm tra xem `-u` có đứng trước đường dẫn tập lệnh trong các đối số máy chủ của ứng dụng hay không. Nếu kết nối vẫn không thành công, hãy kiểm tra trạng thái máy chủ và lỗi. |
+| Công cụ không khả dụng trong cuộc trò chuyện | Kiểm tra trạng thái máy chủ và các công cụ đã bật trong **Đã cài đặt**, sau đó xem lại mọi lời nhắc cấp quyền hoặc lỗi. Xác nhận cuộc trò chuyện đang sử dụng môi trường có máy chủ khả dụng. |
+| Phản hồi không có lệnh gọi công cụ | Yêu cầu rõ ràng sử dụng công cụ có tên đó và kiểm tra lời gọi. Đừng xem câu trả lời không có hỗ trợ từ công cụ là kết nối thành công. |
+| Phép chia cho số không trả về lỗi | Đây là kết quả dự kiến: ví dụ này từ chối số chia bằng không. Hãy thử dùng số chia khác không để nhận kết quả thành công. |
+
+Đừng tắt xác minh TLS hoặc chia sẻ thông tin xác thực để khắc phục lỗi.
 
 ## Tóm tắt
 
-Ứng dụng Copilot coi máy chủ MCP như phần mở rộng hàng đầu của khả năng tác nhân. Bạn đã thấy toàn bộ quá trình trong bài học này từ thêm máy chủ MCP đến sử dụng chúng trong phiên làm việc. Bạn giờ có thể kết nối với máy chủ công khai, API nội bộ và công cụ tùy chỉnh, giúp tác nhân truy cập thông tin và hành động cần thiết để hoàn thành nhiệm vụ một cách tự chủ.
+Bạn đã tìm hiểu cách cấu hình một máy chủ HTTP được lưu trữ và một máy chủ stdio cục bộ,
+rồi phân biệt lời gọi công cụ thực sự với câu trả lời chưa được xác minh. Hãy coi
+việc xác thực, quyền sử dụng công cụ và khả năng tương thích giao thức là các bước kiểm tra riêng biệt
+khi kết nối các dịch vụ của riêng bạn.
 
-## 📚 Tài nguyên bổ sung
+Cuối cùng, hãy giải thích vì sao một kết quả thành công `add` không chứng minh rằng ứng dụng
+đã sử dụng `2026-07-28`: một kết nối cũ tương thích cũng có thể cho ra kết quả tương tự.
+Khi hoàn tất, hãy tắt hoặc xóa máy chủ máy tính trong **Tùy chỉnh** >
+**Đã cài đặt** nếu bạn không còn cần đến nó.
 
-### Tài liệu chính thức
+Quay lại phần [tổng quan mô-đun](../README.md#finish-the-journey) để chọn một
+dự án tiếp theo hoặc chia sẻ những gì bạn đã học.
 
-- [GitHub Copilot App](https://github.com/github/app)
-- [MCP Specification](https://modelcontextprotocol.io/specification/2025-03-26) - Đặc tả giao thức Model Context
+## Tài nguyên bổ sung
 
-### Cộng đồng
-- [MCP Community Discord](https://discord.com/invite/ByRwuEEgH4) - Thảo luận trực tiếp
-- [GitHub Discussions](https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail/discussions) - Hỏi đáp và chia sẻ
-- [Stack Overflow](https://stackoverflow.com/questions/tagged/model-context-protocol) - Câu hỏi kỹ thuật
+- [Tùy chỉnh ứng dụng GitHub Copilot](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app)
+- [Tài liệu tham khảo về cấu hình kho lưu trữ ứng dụng](https://docs.github.com/en/copilot/reference/github-copilot-app-reference/repository-configuration)
+  Sử dụng `.github/github-app.yml` cho cài đặt kho lưu trữ ứng dụng; đừng cho rằng đây là
+  lược đồ cấu hình máy chủ MCP.
+- [Máy chủ MCP của Microsoft Learn](https://learn.microsoft.com/en-us/training/support/mcp)
+- [Các kênh giao tiếp cộng đồng MCP](https://modelcontextprotocol.io/community/communication)
 
 ---
 

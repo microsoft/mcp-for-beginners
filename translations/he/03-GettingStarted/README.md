@@ -1,121 +1,139 @@
-## התחלה  
+# תחילת העבודה
 
-[![Build Your First MCP Server](../../../translated_images/he/04.0ea920069efd979a.webp)](https://youtu.be/sNDZO9N4m9Y)
+השיעור הזה תואם ל־ [מפרט MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-_(לחץ על התמונה למעלה לצפייה בסרטון של השיעור הזה)_
+[![בנו את שרת MCP הראשון שלכם](../../../translated_images/he/04.0ea920069efd979a.webp)](https://youtu.be/sNDZO9N4m9Y)
 
-קטע זה מורכב ממספר שיעורים:
+_(לחצו על התמונה למעלה כדי לצפות בסרטון של השיעור הזה)_
 
-- **1 השרת הראשון שלך**, בשיעור הראשון הזה תלמד כיצד ליצור את השרת הראשון שלך ולבדוק אותו באמצעות כלי הבודק, דרך חשובה לבחון ולתקן תקלות בשרת שלך, [לשיעור](01-first-server/README.md)
+## מסלול הלמידה שלכם
 
-- **2 לקוח**, בשיעור זה תלמד כיצד לכתוב לקוח שיכול להתחבר לשרת שלך, [לשיעור](02-client/README.md)
+תחילה השלימו את [מושגי הליבה](../01-CoreConcepts/README.md). לאחר מכן עקבו אחר
+השיעורים לפי הסדר. **שרת** חושף כלים או נתונים; **לקוח** מתחבר
+אליו. מודל שפה גדול (LLM) הוא אופציונלי בשני השיעורים הראשונים.
+Stdio פירושו קלט ופלט סטנדרטיים: הזרמים שבהם מארח משתמש כדי להחליף
+הודעות עם תהליך שרת מקומי.
 
-- **3 לקוח עם LLM**, דרך טובה יותר לכתוב לקוח היא להוסיף לו LLM כדי שיוכל "לנהל משא ומתן" עם השרת שלך על מה לעשות, [לשיעור](03-llm-client/README.md)
+1. [בנו את השרת הראשון שלכם](01-first-server/README.md).
+2. [צרו לקוח](02-client/README.md).
+3. [הוסיפו LLM ללקוח שלכם](03-llm-client/README.md).
+4. [השתמשו בשרת ב־Visual Studio Code](04-vscode/README.md).
+5. [השתמשו בתעבורת stdio מקומית](05-stdio-server/README.md).
+6. [השתמשו ב־Streamable HTTP](06-http-streaming/README.md).
+7. [בדקו שרת וניפו בו שגיאות](13-mcp-inspector/README.md).
 
-- **4 צריכת מצב סוכן GitHub Copilot ב-Visual Studio Code במצב שרת MCP**. כאן נסתכל על הרצת שרת MCP מתוך Visual Studio Code, [לשיעור](04-vscode/README.md)
+לאחר מכן למדו על [אבטחת MCP](../02-Security/README.md), ואז על
+[אימות פשוט](11-simple-auth/README.md),
+[OAuth](../05-AdvancedTopics/mcp-oauth2-demo/README.md), ועל
+[אבטחה של Microsoft Entra](../05-AdvancedTopics/mcp-security-entra/README.md).
+חזרו לכאן כדי לעסוק ב [בדיקות](08-testing/README.md) וב
+[פריסה](09-deployment/README.md), ואז המשיכו ל
+[מימוש מעשי](../04-PracticalImplementation/README.md).
 
-- **5 שרת תקשורת stdio** תקשורת stdio היא התקן המומלץ לתקשורת מקומית בין שרת ללקוח MCP, ומספקת תקשורת מאובטחת מבוססת תת-תהליכים עם בידוד תהליכים מובנה [לשיעור](05-stdio-server/README.md)
+### מסלולים אופציונליים
 
-- **6 שידור HTTP עם MCP (HTTP סטרימינג)**. למד על הפרוטוקול הסטנדרטי
-	להעברת מרוחקת ב-[MCP Specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http),
-	בנוסף ליישום הישן מבוסס מושבים שמוצג בשיעור.
-	[לשיעור](06-http-streaming/README.md)
+התנסו ב [Microsoft Foundry Toolkit](07-aitk/README.md) או ב
+[מארחי MCP אחרים](12-mcp-hosts/README.md) לאחר שתצליחו להפעיל שרת מקומי.
+לאחר מסלול הליבה, נסו [שימוש מתקדם בשרת](10-advanced/README.md),
+[בקשות חסרות מצב ומזהים מפורשים](17-stateless-core/README.md),
+[קלט משתמש לאורך כמה סבבים](18-multi-round-trip/README.md) (כולל
+מצב URL: שאלו שאלה בדפדפן בלי לחשוף פרטי גישה),
+[מנויים ואירועי שינוי](19-subscriptions/README.md),
+[העבירו עמית מנובמבר והוכיחו איזה פרוטוקול הופעל](20-migrate-legacy-peer/README.md), או
+[אפליקציות MCP](15-mcp-apps/README.md). הנושאים האלה חורגים ממסלול המתחילים.
 
-- **7 שימוש בכלי AI Toolkit ל-VSCode** לצריכה ובדיקת לקוחות ושרתים של MCP [לשיעור](07-aitk/README.md)
+הדגמות ה־Sampling העצמאיות הוסרו. ראו
+[לאן הועבר שיעור 3.14](14-sampling/README.md): בקשו ממשתמש להזין מידע ב־3.18, או קראו ל
+מודל ישירות ב־5.6.
 
-- **8 בדיקות**. כאן נתמקד במיוחד כיצד ניתן לבדוק את השרת והלקוח שלנו בדרכים שונות, [לשיעור](08-testing/README.md)
+**אופציונלי – נדרש ענן:** [מהו Foundry Toolbox?](16-foundry-toolbox/README.md)
+מפרט את הכלים ב־Microsoft Foundry toolbox. הוא דורש משאבי Azure (בתשלום)
+ואינו חלק ממסלול המתחילים החינמי.
 
-- **9 פריסה**. פרק זה יבחן דרכים שונות לפריסת פתרונות MCP שלך, [לשיעור](09-deployment/README.md)
+פרוטוקול הקשר למודלים (MCP) הוא פרוטוקול פתוח שמתקנן את האופן שבו יישומים מספקים הקשר למודלי LLM. חשבו על MCP כמו על יציאת USB-C ליישומי AI — הוא מספק דרך אחידה לחבר מודלי AI למקורות נתונים ולכלים שונים.
 
-- **10 שימוש מתקדם בשרת**. פרק זה מכסה שימוש מתקדם בשרת, [לשיעור](./10-advanced/README.md)
+## יעדי הלמידה
 
-- **11 אימות**. פרק זה מכסה כיצד להוסיף אימות פשוט, מאימות בסיסי ועד לשימוש ב-JWT ו-RBAC. מומלץ להתחיל כאן ואז להמשיך לנושאים מתקדמים בפרק 5 ולבצע החמרות אבטחה נוספות לפי המלצות בפרק 2, [לשיעור](./11-simple-auth/README.md)
+בסוף השיעור הזה תוכלו:
 
-- **12 מארחי MCP**. הגדר ושימוש בלקוחות מארחים פופולריים של MCP כולל Claude Desktop, Cursor, Cline ו-Windsurf. למד סוגי תקשורת ופתרון תקלות, [לשיעור](../../../03-GettingStarted/12-mcp-hosts/README.md)
+- להגדיר סביבות פיתוח ל־MCP ב־C#, Java, Python, TypeScript ו־JavaScript
+- לבנות ולפרוס שרתי MCP בסיסיים עם תכונות מותאמות אישית (משאבים, הנחיות וכלים)
+- ליצור יישומי מארח שמתחברים לשרתי MCP
+- לבדוק מימושי MCP ולנפות בהם שגיאות
+- להבין אתגרי התקנה נפוצים ואת הפתרונות להם
+- לחבר את מימושי ה־MCP שלכם לשירותי LLM פופולריים
 
-- **13 בודק MCP**. ניתוח ובדיקת שרתי MCP שלך באופן אינטראקטיבי בעזרת כלי MCP Inspector. למד לפתור תקלות בכלים, משאבים והודעות פרוטוקול, [לשיעור](./13-mcp-inspector/README.md)
+## הגדרת סביבת MCP
 
-- **14 דגימה**. למד את פרימיטיב הדגימה הישן לתאריך `2025-11-25` ו
-	כיצד להעביר עיצובים חדשים לאינטגרציה ישירה עם ספק LLM. דגימה
-	מנוטרלת ב-MCP `2026-07-28`. [לשיעור](./14-sampling/README.md)
+לפני שמתחילים לעבוד עם MCP, חשוב להכין את סביבת הפיתוח ולהבין את זרימת העבודה הבסיסית. סעיף זה ינחה אתכם בשלבי ההגדרה הראשוניים כדי להבטיח התחלה חלקה עם MCP.
 
-- **15 אפליקציות MCP**. בניית שרתי MCP שגם מגיבים עם הוראות ממשק משתמש, [לשיעור](./15-mcp-apps/README.md)
+### דרישות מקדימות
 
-פרוטוקול הקשר למודל (MCP) הוא פרוטוקול פתוח שמסטנדרט כיצד אפליקציות מספקות הקשר למודלים גדולים של שפה (LLMs). חשבו על MCP כמו יציאת USB-C לאפליקציות AI - הוא מספק דרך סטנדרטית לחבר מודלים של AI למקורות נתונים וכלים שונים.
+לפני שתתחילו בפיתוח MCP, ודאו שיש לכם:
 
-## מטרות הלמידה
-
-בסיום השיעור הזה תוכל:
-
-- להגדיר סביבת פיתוח ל-MCP ב-C#, Java, Python, TypeScript ו-JavaScript
-- לבנות ולפרוס שרתי MCP בסיסיים עם תכונות מותאמות אישית (משאבים, פרומים וכלים)
-- ליצור אפליקציות מארחות שמתחברות לשרתי MCP
-- לבדוק ולתקן יישומי MCP
-- להבין אתגרים נפוצים בהגדרה ופתרונותיהם
-- לחבר יישומי MCP שלך לשירותי LLM פופולריים
-
-## הגדרת סביבת MCP שלך
-
-לפני שתתחיל לעבוד עם MCP, חשוב להכין את סביבת הפיתוח שלך ולהבין את זרימת העבודה הבסיסית. קטע זה ינחה אותך בשלבי ההגדרה הראשוניים כדי להבטיח התחלה חלקה עם MCP.
-
-### דרישות מוקדמות
-
-לפני שתצלול לפיתוח MCP, ודא שיש לך:
-
-- **סביבת פיתוח**: עבור השפה שבחרת (C#, Java, Python, TypeScript או JavaScript)
-- **IDE/עורך**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm או כל עורך קוד מודרני
-- **מנהל חבילות**: NuGet, Maven/Gradle, pip או npm/yarn
-- **מפתחות API**: עבור כל שירותי AI שתכננת להשתמש בהם באפליקציות המארחות שלך
+- **סביבת פיתוח**: לשפה שבחרתם (C#, Java, Python, TypeScript או JavaScript)
+- **סביבת פיתוח משולבת/עורך**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm או כל עורך קוד מודרני
+- **מנהלי חבילות**: NuGet, Maven/Gradle, pip או npm/yarn
+- **מפתחות API**: רק עבור דוגמאות שקוראות לשירות AI חיצוני; השרת המקומי
+  והלקוח הראשונים אינם דורשים מפתח. אל תשמרו מפתחות במערכת בקרת הגרסאות.
 
 
-### ערכות פיתוח רשמיות (SDKs)
+### ערכות SDK רשמיות
 
-בפרקים הקרובים תראה פתרונות שנבנו באמצעות Python, TypeScript,
-Java ו-.NET. הנה ה-SDKs הרשמיים.
+בפרקים הבאים תראו פתרונות שנבנו באמצעות Python, TypeScript,
+Java ו־.NET. הנה ערכות ה־SDK הרשמיות.
 
-תמיכת SDK עבור MCP `2026-07-28` מתפתחת לתוך שפות בנפרד.
-לפני הרצת דוגמה, בדוק את גרסת החבילה והערות השחרור של ה-SDK
-עבור עדכוני הפרוטוקול הנתמכים. ראה את
-[רשימת ה-SDK הרשמית](https://modelcontextprotocol.io/docs/sdk):
+התמיכה של SDK ב־MCP `2026-07-28` מושקת באופן עצמאי בכל שפה.
+לפני הפעלת דוגמה, בדקו את גרסת החבילה שלה ואת הערות הגרסה של ה־SDK
+כדי לוודא אילו גרסאות פרוטוקול נתמכות. ראו את
+[רשימת ערכות ה־SDK הרשמיות](https://modelcontextprotocol.io/docs/sdk):
 - [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - מתוחזק בשיתוף פעולה עם Microsoft
-- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - מתוחזק בשיתוף פעולה עם Spring AI
-- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - היישום הרשמי ב-TypeScript
-- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - היישום הרשמי בפייתון (FastMCP)
-- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - היישום הרשמי בקוטלין
-- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - מתוחזק בשיתוף פעולה עם Loopwork AI
-- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - היישום הרשמי ב-Rust
-- [Go SDK](https://github.com/modelcontextprotocol/go-sdk) - היישום הרשמי ב-Go
+- [ערכת SDK ל־Java](https://github.com/modelcontextprotocol/java-sdk) - מתוחזקת בשיתוף פעולה עם Spring AI
+- [ערכת SDK ל־TypeScript](https://github.com/modelcontextprotocol/typescript-sdk) - המימוש הרשמי ל־TypeScript
+- [ערכת SDK ל־Python](https://github.com/modelcontextprotocol/python-sdk) - המימוש הרשמי ל־Python (`MCPServer`, שנקראה `FastMCP` לפני SDK 2.x)
+- [ערכת SDK ל־Kotlin](https://github.com/modelcontextprotocol/kotlin-sdk) - המימוש הרשמי ל־Kotlin
+- [ערכת SDK ל־Swift](https://github.com/modelcontextprotocol/swift-sdk) - מתוחזקת בשיתוף פעולה עם Loopwork AI
+- [ערכת SDK ל־Rust](https://github.com/modelcontextprotocol/rust-sdk) - המימוש הרשמי ל־Rust
+- [ערכת SDK ל־Go](https://github.com/modelcontextprotocol/go-sdk) - המימוש הרשמי ל־Go
 
-## נקודות עיקריות להבנה
+## בדקו את הבנתכם
 
-- הגדרת סביבת פיתוח MCP היא פשוטה באמצעות SDKs ספציפיים לשפות
-- בניית שרתי MCP כוללת יצירה והרשמה של כלים עם סכימות ברורות
-- לקוחות MCP מתחברים לשרתי ומודלים לניצול יכולות מורחבות
-- בדיקות ותיקון תקלות הם חיוניים ליישומים אמינים של MCP
-- אפשרויות פריסה נעות מפיתוח מקומי ועד פתרונות מבוססי ענן
+1. מה ההבדל בין לקוח MCP לשרת MCP?
+2. איזו תעבורה מפעילה שרת מקומי כתהליך משנה?
+3. מה כדאי ללמוד לפני שחושפים שרת למשתמשים אחרים?
+
+לקוח MCP מתחבר לשרת, שחושף יכולות כגון כלים.
+תעבורת stdio משתמשת בתהליך משנה מקומי. למדו את שלב האבטחה לפני
+שתעמידו שרת לרשות אחרים.
+
+## עיקרי הדברים
+
+- הגדרת סביבת פיתוח ל־MCP היא פשוטה בעזרת ערכות SDK ייעודיות לשפות השונות
+- בניית שרתי MCP כוללת יצירה ורישום של כלים בעלי סכמות ברורות
+- לקוחות MCP מתחברים לשרתים ולמודלים כדי לנצל יכולות מורחבות
+- בדיקה וניפוי שגיאות חיוניים למימושי MCP אמינים
+- אפשרויות הפריסה נעות מפיתוח מקומי ועד פתרונות מבוססי ענן
 
 ## תרגול
 
-
-יש לנו אוסף דוגמאות שמ ergänzt את התרגילים שתראו בכל הפרקים בחלק זה. בנוסף, לכל פרק יש גם את התרגילים והמשימות שלו
+יש לנו אוסף דוגמאות שמשלים את התרגילים שתראו בכל הפרקים שבסעיף הזה. בנוסף, לכל פרק יש גם תרגילים ומשימות משלו
 
 - [מחשבון Java](./samples/java/calculator/README.md)
-- [מחשבון .NET](../../../03-GettingStarted/samples/csharp)
+- [מחשבון .NET](./samples/csharp/README.md)
 - [מחשבון JavaScript](./samples/javascript/README.md)
 - [מחשבון TypeScript](./samples/typescript/README.md)
-- [מחשבון Python](../../../03-GettingStarted/samples/python)
+- [מחשבון Python](./samples/python/README.md)
 
 ## משאבים נוספים
 
-- [בניית סוכנים באמצעות Model Context Protocol ב-Azure](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
-- [MCP מרוחק עם Azure Container Apps (Node.js/TypeScript/JavaScript)](https://learn.microsoft.com/samples/azure-samples/mcp-container-ts/mcp-container-ts/)
-- [סוכן MCP ב-.NET OpenAI](https://learn.microsoft.com/samples/azure-samples/openai-mcp-agent-dotnet/openai-mcp-agent-dotnet/)
+- [בנו סוכנים באמצעות Model Context Protocol ב־Azure](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
 
 ## מה הלאה
 
-התחילו עם השיעור הראשון: [יצירת שרת MCP ראשון שלך](01-first-server/README.md)
+התחילו בשיעור הראשון: [יצירת שרת MCP הראשון שלכם](01-first-server/README.md)
 
-לאחר שסיימתם את המודול הזה, המשיכו ל: [מודול 4: יישום מעשי](../04-PracticalImplementation/README.md)
+לאחר Inspector, עקבו אחר שלבי האבטחה והבדיקות ב
+[מסלול הלמידה שלכם](#your-learning-path) לפני שתמשיכו למודול 4.
 
 ---
 

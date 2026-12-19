@@ -1,123 +1,139 @@
-## 入门  
+# 入门
+
+本课程针对 [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
 [![构建你的第一个 MCP 服务器](../../../translated_images/zh-CN/04.0ea920069efd979a.webp)](https://youtu.be/sNDZO9N4m9Y)
 
-_(点击上图观看本课程视频)_
+_(点击上方图片观看本课程视频)_
 
-本节内容包含多个课程：
+## 你的学习路径
 
-- **1 你的第一个服务器**，在本节课中，你将学习如何创建你的第一个服务器并使用 inspector 工具进行检查，这是测试和调试服务器的宝贵方法， [课程链接](01-first-server/README.md)
+首先完成 [核心概念](../01-CoreConcepts/README.md)。然后按顺序学习以下
+课程。一个 <strong>服务器</strong> 会提供工具或数据；一个 <strong>客户端</strong> 会连接
+到服务器。大型语言模型 (LLM) 在前两课中并非必需。
+Stdio 指标准输入和标准输出：主机用于与本地服务器进程交换
+消息的数据流。
 
-- **2 客户端**，本节课中，你将学习如何编写一个能连接服务器的客户端， [课程链接](02-client/README.md)
+1. [构建你的第一个服务器](01-first-server/README.md).
+2. [创建客户端](02-client/README.md).
+3. [为客户端添加 LLM](03-llm-client/README.md).
+4. [在 Visual Studio Code 中使用服务器](04-vscode/README.md).
+5. [使用本地 stdio 传输](05-stdio-server/README.md).
+6. [使用 Streamable HTTP](06-http-streaming/README.md).
+7. [检查和调试服务器](13-mcp-inspector/README.md).
 
-- **3 带 LLM 的客户端**，更好的客户端编写方式是为其添加大语言模型（LLM），使其可以与服务器“协商”应该执行的操作， [课程链接](03-llm-client/README.md)
+接下来，学习 [MCP 安全](../02-Security/README.md)，然后学习
+[简单身份验证](11-simple-auth/README.md),
+[OAuth](../05-AdvancedTopics/mcp-oauth2-demo/README.md)，以及
+[Microsoft Entra 安全](../05-AdvancedTopics/mcp-security-entra/README.md).
+之后返回这里学习 [测试](08-testing/README.md) 和
+[部署](09-deployment/README.md)，然后继续学习
+[实践实现](../04-PracticalImplementation/README.md).
 
-- **4 在 Visual Studio Code 中使用服务器 GitHub Copilot Agent 模式**。本课展示如何在 Visual Studio Code 内运行 MCP 服务器， [课程链接](04-vscode/README.md)
+### 可选学习路径
 
-- **5 stdio 传输服务器** stdio 传输是本地 MCP 服务器到客户端通信的推荐标准，提供基于子进程的安全通信，并内建进程隔离 [课程链接](05-stdio-server/README.md)
+探索 [Microsoft Foundry Toolkit](07-aitk/README.md) 或
+[其他 MCP 主机](12-mcp-hosts/README.md) （在你能够运行本地服务器之后）。
+完成核心学习路径后，试试 [高级服务器用法](10-advanced/README.md),
+[无状态请求和显式句柄](17-stateless-core/README.md),
+[多轮用户输入](18-multi-round-trip/README.md) (包括
+URL 模式：在浏览器中提问，无需暴露凭据),
+[订阅和变更事件](19-subscriptions/README.md),
+[迁移 November 对等端，并验证运行的是哪种协议](20-migrate-legacy-peer/README.md)，或者
+[MCP Apps](15-mcp-apps/README.md)。这些内容超出了初学者学习路径的范围。
 
-- **6 使用 MCP 的 HTTP 流式传输（可流式 HTTP）**。了解标准的
-	远程传输，详见 [MCP 规范 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)，
-	以及课程中保留的遗留基于会话的实现。
-	[课程链接](06-http-streaming/README.md)
+独立的 Sampling 演示已移除。请参阅
+[第 3.14 课的迁移位置](14-sampling/README.md)：在第 3.18 课中询问用户，或在
+第 5.6 课中直接调用模型。
 
-- **7 利用 AI 工具包在 VSCode 中** 消费和测试你的 MCP 客户端和服务器 [课程链接](07-aitk/README.md)
+**可选——需要云服务:** [什么是 Foundry Toolbox？](16-foundry-toolbox/README.md)
+列出了 Microsoft Foundry 工具箱中的工具。它需要 Azure (付费资源)
+，不属于免费的初学者课程。
 
-- **8 测试**。本课重点介绍如何以不同方式测试你的服务器和客户端， [课程链接](08-testing/README.md)
-
-- **9 部署**。本章介绍多种部署 MCP 解决方案的方法， [课程链接](09-deployment/README.md)
-
-- **10 高级服务器使用**。本章覆盖高级服务器使用， [课程链接](./10-advanced/README.md)
-
-- **11 认证**。本章介绍如何添加简单认证，从基本认证到使用 JWT 和 RBAC。建议你先从这里开始学习，然后查看第 5 章高级主题，同时通过第 2 章的建议进行额外的安全加固， [课程链接](./11-simple-auth/README.md)
-
-- **12 MCP 主机**。配置和使用流行的 MCP 主机客户端包括 Claude Desktop、Cursor、Cline 和 Windsurf。了解传输类型及故障排除， [课程链接](../../../03-GettingStarted/12-mcp-hosts/README.md)
-
-- **13 MCP 检查器**。使用 MCP Inspector 工具交互式调试和测试 MCP 服务器。学习故障排除工具、资源和协议消息， [课程链接](./13-mcp-inspector/README.md)
-
-
-- **14 采样**。学习 `2025-11-25` 版本的传统采样原语以及
-	如何将新设计迁移到直接的 LLM 提供商集成。采样在 MCP `2026-07-28` 中
-	已废弃。[前往课程](./14-sampling/README.md)
-
-- **15 MCP 应用**。构建同时回复 UI 指令的 MCP 服务器，[前往课程](./15-mcp-apps/README.md)
-
-模型上下文协议（MCP）是一种开放协议，规范了应用向 LLM 提供上下文的方式。可以把 MCP 想象成 AI 应用的 USB-C 端口——它提供了一种标准化的方法，将 AI 模型连接到不同的数据源和工具。
+模型上下文协议 (MCP) 是一种开放协议，用于规范应用程序向 LLM 提供上下文的方式。可以把 MCP 想象成 AI 应用的 USB-C 接口——它提供了一种标准化方式，可将 AI 模型连接到不同的数据源和工具。
 
 ## 学习目标
 
 完成本课后，你将能够：
 
-- 设置 C#、Java、Python、TypeScript 和 JavaScript 的 MCP 开发环境
-- 构建并部署具有自定义功能（资源、提示和工具）的基本 MCP 服务器
-- 创建连接 MCP 服务器的主机应用
+- 为 C#、Java、Python、TypeScript 和 JavaScript 设置 MCP 开发环境
+- 构建和部署具有自定义功能的基础 MCP 服务器 (资源、提示和工具)
+- 创建可连接到 MCP 服务器的主机应用程序
 - 测试和调试 MCP 实现
-- 理解常见的设置挑战及其解决方案
-- 将你的 MCP 实现连接到流行的 LLM 服务
+- 了解常见的设置难题及其解决方案
+- 将 MCP 实现连接到常用 LLM 服务
 
-## 设置你的 MCP 环境
+## 设置 MCP 环境
 
-在开始使用 MCP 之前，准备好你的开发环境并了解基本工作流程非常重要。本节将引导你完成初始设置步骤，确保你能够顺利开始使用 MCP。
+开始使用 MCP 之前，先准备好开发环境并了解基本工作流程非常重要。本节将引导你完成初始设置步骤，确保顺利开始使用 MCP。
 
-### 前提条件
+### 先决条件
 
-在深入 MCP 开发之前，请确保你具备以下条件：
+开始 MCP 开发之前，请确保你已准备好：
 
-- <strong>开发环境</strong>：你所选语言（C#、Java、Python、TypeScript 或 JavaScript）对应的开发环境
-- **IDE/编辑器**：Visual Studio、Visual Studio Code、IntelliJ、Eclipse、PyCharm 或任意现代代码编辑器
-- <strong>包管理器</strong>：NuGet、Maven/Gradle、pip 或 npm/yarn
-- **API 密钥**：对于你计划在主机应用中使用的任何 AI 服务
+- <strong>开发环境</strong>: 适用于你所选语言的 (C#、Java、Python、TypeScript 或 JavaScript)
+- **IDE/编辑器**: Visual Studio、Visual Studio Code、IntelliJ、Eclipse、PyCharm 或任何现代代码编辑器
+- <strong>包管理器</strong>: NuGet、Maven/Gradle、pip 或 npm/yarn
+- **API 密钥**: 仅用于调用外部 AI 服务的示例；第一个
+  本地服务器和客户端不需要密钥。请勿将密钥提交到源代码管理中。
 
 
 ### 官方 SDK
 
-在接下来的章节中，你将看到用 Python、TypeScript、
+在接下来的章节中，你将看到使用 Python、TypeScript、
 Java 和 .NET 构建的解决方案。以下是官方 SDK。
 
-MCP `2026-07-28` 的 SDK 支持正在按语言独立推出。
-在运行示例之前，请检查其包版本及 SDK 的发行说明，
-以了解支持的协议修订版本。参见
-[官方 SDK 列表](https://modelcontextprotocol.io/docs/sdk)：
-- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - 与微软合作维护
+MCP 的 SDK 支持 `2026-07-28` 正按不同语言分别推出。
+运行示例前，请检查其包版本和 SDK 的发行说明，
+以确认支持的协议修订版本。请参阅
+[官方 SDK 列表](https://modelcontextprotocol.io/docs/sdk):
+- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - 与 Microsoft 合作维护
 - [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - 与 Spring AI 合作维护
 - [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - 官方 TypeScript 实现
-- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - 官方 Python 实现 (FastMCP)
+- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - 官方 Python 实现 (`MCPServer`，在 `FastMCP` SDK 2.x 之前称为)
 - [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - 官方 Kotlin 实现
 - [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - 与 Loopwork AI 合作维护
 - [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - 官方 Rust 实现
 - [Go SDK](https://github.com/modelcontextprotocol/go-sdk) - 官方 Go 实现
 
-## 关键要点
+## 检查理解情况
 
-- 使用特定语言的 SDK 设置 MCP 开发环境非常简单
-- 构建 MCP 服务器需要创建并注册具有清晰架构的工具
+1. MCP 客户端和 MCP 服务器有什么区别？
+2. 哪种传输方式会将本地服务器作为子进程启动？
+3. 向其他用户开放服务器之前，你应该学习什么？
 
-- MCP 客户端连接到服务器和模型以利用扩展功能
-- 测试和调试对于可靠的 MCP 实现至关重要
+MCP 客户端连接到服务器，而服务器会提供工具等功能。
+stdio 传输使用本地子进程。在向他人开放服务器之前，
+请先学习安全阶段的内容。
+
+## 要点总结
+
+- 借助特定语言的 SDK，设置 MCP 开发环境很简单
+- 构建 MCP 服务器需要创建工具并使用清晰的架构注册工具
+- MCP 客户端连接到服务器和模型，以利用扩展功能
+- 测试和调试对于实现可靠的 MCP 至关重要
 - 部署选项涵盖从本地开发到基于云的解决方案
 
 ## 练习
 
-
-我们有一组示例，补充您将在本节所有章节中看到的练习。此外，每个章节也有其自己的练习和作业
+我们提供了一组示例，用于补充本节各章节中的练习。此外，每章还包含自己的练习和作业
 
 - [Java 计算器](./samples/java/calculator/README.md)
-- [.NET 计算器](../../../03-GettingStarted/samples/csharp)
+- [.NET 计算器](./samples/csharp/README.md)
 - [JavaScript 计算器](./samples/javascript/README.md)
 - [TypeScript 计算器](./samples/typescript/README.md)
-- [Python 计算器](../../../03-GettingStarted/samples/python)
+- [Python 计算器](./samples/python/README.md)
 
-## 额外资源
+## 其他资源
 
 - [在 Azure 上使用模型上下文协议构建代理](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
-- [使用 Azure 容器应用的远程 MCP（Node.js/TypeScript/JavaScript）](https://learn.microsoft.com/samples/azure-samples/mcp-container-ts/mcp-container-ts/)
-- [.NET OpenAI MCP 代理](https://learn.microsoft.com/samples/azure-samples/openai-mcp-agent-dotnet/openai-mcp-agent-dotnet/)
 
-## 接下来
+## 接下来是什么
 
-从第一课开始：[创建你的第一个 MCP 服务器](01-first-server/README.md)
+从第一课开始： [创建你的第一个 MCP 服务器](01-first-server/README.md)
 
-完成本模块后，继续进行：[模块4：实践实现](../04-PracticalImplementation/README.md)
+完成 Inspector 后，请按照
+[你的学习路径](#your-learning-path) 继续学习模块 4 之前，先完成安全和测试阶段。
 
 ---
 

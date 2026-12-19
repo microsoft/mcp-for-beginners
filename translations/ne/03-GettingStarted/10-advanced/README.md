@@ -1,107 +1,89 @@
 # उन्नत सर्भर प्रयोग
 
-MCP SDK मा दुई विभिन्न प्रकारका सर्भरहरू प्रकट छन्, तपाईंको सामान्य सर्भर र लो-लेवल सर्भर। सामान्यतया, तपाईं यसको लागि नियमित सर्भर प्रयोग गर्नुहुन्छ। तर केही केसहरूमा, तपाईं लो-लेवल सर्भरमा निर्भर रहन चाहनुहुन्छ, जस्तै:
+यो पाठ लक्षित छ [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- राम्रो वास्तुकला। दुवै नियमित र लो-लेवल सर्भरका साथ एक सफा वास्तुकला बनाउन सकिन्छ तर भनिन्छ कि यो अलि सजिलो हुन्छ लो-लेवल सर्भरसँग।
-- फिचर उपलब्धता। केही उन्नत सुविधाहरू केवल
-    लो-लेवल सर्भरमा मात्र प्रयोग गर्न सकिन्छ। पछि अध्यायहरूले Elicitation र legacy Sampling फ्रिचर समेट्छन्,
-    जुन MCP `2026-07-28` मा अप्रचलित छ।
+**स्तर:** उन्नत; ऐच्छिक। **योजनाका लागि अनुमानित समय:** ६०–१२० मिनेट, बाहेक
+सेटअप। **पूर्वापेक्षा:** यसमा सर्भर बनाउने र परीक्षण गर्ने
+[कोर सिकाइ मार्ग](../README.md#your-learning-path).
 
-## नियमित सर्भर बनाम लो-लेवल सर्भर
+**ऐच्छिक मार्ग:** बाट [सिकाइ मार्ग](../README.md#your-learning-path);
+त्यसपछि यसमा फर्कनुहोस् वा अन्वेषण गर्नुहोस्
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
-यहाँ नियमित सर्भरसँग MCP सर्भर सिर्जना गर्दा कस्तो देखिन्छ:
+## तपाईंले के सिक्नुहुनेछ
+
+उच्च-स्तरीय दर्तालाई निम्न-स्तरीय ह्यान्डलरसँग तुलना गर्नुहोस् र Pydantic वा Zod प्रयोग गरी टुलका
+तर्कहरू प्रमाणीकरण गर्नुहोस्।
+
+तलका कोडका अंशहरूले कार्यान्वयनका अलग-अलग भागहरू देखाउँछन्।
+पूर्ण सेटअप र चलाउन मिल्ने उदाहरणहरूका लागि, छान्नुहोस्
+[Python वा TypeScript मार्गदर्शिका](./code/README.md).
+
+MCP SDK मा दुई प्रकारका सर्भर उपलब्ध छन्: सामान्य सर्भर र निम्न-स्तरीय सर्भर। सामान्यतया, सुविधाहरू थप्न नियमित सर्भर प्रयोग गर्नुहुन्छ। तर केही अवस्थामा निम्न-स्तरीय सर्भरमा भर पर्न चाहनुहुन्छ, जस्तै:
+
+- राम्रो आर्किटेक्चर। नियमित सर्भर र निम्न-स्तरीय सर्भर दुवै प्रयोग गरेर सफा आर्किटेक्चर बनाउन सकिन्छ, तर निम्न-स्तरीय सर्भर प्रयोग गर्दा अलि सजिलो हुन्छ भन्न सकिन्छ।
+- प्रोटोकलमाथि नियन्त्रण। निम्न-स्तरीय सर्भरले टाइप गरिएका अनुरोध ह्यान्डलरहरू
+  प्रत्यक्ष रूपमा उपलब्ध गराउँछ। क्लाइन्टको स्वामित्वमा हुने मोडेल कलका लागि, प्रयोग गर्नुहोस्
+  [प्रत्यक्ष-प्रदायक LLM क्लाइन्टहरू](../03-llm-client/README.md), हटाइएको होइन
+  स्याम्पलिङ। संवेदनशील नभएको प्रयोगकर्ता इनपुटका लागि, प्रयोग गर्नुहोस्
+  [MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
+
+## नियमित सर्भर बनाम निम्न-स्तरीय सर्भर
+
+नियमित सर्भर प्रयोग गरेर MCP Server बनाउँदा यस्तो देखिन्छ
 
 **Python**
 
 ```python
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
 
-# थप्ने उपकरण थप्नुहोस्
+mcp = MCPServer("Demo")
+
+# Add an addition tool
+
 @mcp.tool()
+
 def add(a: int, b: int) -> int:
+
     """Add two numbers"""
+
     return a + b
 ```
 
 **TypeScript**
 
 ```typescript
-const server = new McpServer({
-  name: "demo-server",
-  version: "1.0.0"
-});
-
-// एक थप उपकरण थप्नुहोस्
-server.registerTool("add",
-  {
-    title: "Addition Tool",
-    description: "Add two numbers",
-    inputSchema: { a: z.number(), b: z.number() }
-  },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
+import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+const server = new McpServer({ name: "demo-server", version: "1.0.0" });
+server.registerTool("add", { inputSchema: z.object({ a: z.number(), b: z.number() }) }, async ({ a, b }) => ({ content: [{ type: "text", text: String(a + b) }] }));
 ```
 
-मुख्य कुरा यो हो कि तपाईं स्पष्ट रूपमा प्रत्येक उपकरण, स्रोत वा प्रम्प्ट थप्नुहुन्छ जुन तपाईंको सर्भरमा चाहिन्छ। यसमा केही समस्या छैन।  
+मुख्य कुरा के हो भने, सर्भरमा चाहिने प्रत्येक टुल, स्रोत वा प्रम्प्ट तपाईंले स्पष्ट रूपमा थप्नुहुन्छ। यसमा केही गलत छैन।  
 
-### लो-लेवल सर्भर तरिका
+### निम्न-स्तरीय सर्भरको तरिका
 
-तथापि, जब तपाईं लो-लेवल सर्भर विधि प्रयोग गर्नुहुन्छ, तपाईंले यसलाई फरक तरिकाले सोच्न आवश्यक हुन्छ। प्रत्येक उपकरण दर्ता गर्ने सट्टा, तपाईंले प्रत्येक फिचर प्रकार (उपकरण, स्रोत वा प्रम्प्ट) का लागि दुई ह्यान्डलरहरू सिर्जना गर्नुहुन्छ। उदाहरणका लागि उपकरणहरूका लागि यसरी केवल दुई फंक्शन हुन्छन्:
+निम्न-स्तरीय तरिकामा, तपाईंले प्रोटोकल विधिहरू प्रत्यक्ष रूपमा ह्यान्डल गर्नुहुन्छ। यस उदाहरणका
+टुलहरूका लागि, दुईवटा ह्यान्डलर परिभाषित गर्नुहोस्:
 
-- सबै उपकरणहरूको सूची बनाउने। एउटा फंक्शन सबै सूची बनाउनका लागि जिम्मेवार हुन्छ।
-- सबै उपकरण कॉलहरू सामाँने गर्ने। यहाँ पनि, एउटा मात्र फंक्शन उपकरणलाई कल गर्न ह्यान्डल गर्छ।
+- सबै टुल सूचीबद्ध गर्ने। एउटा फङ्सनले टुलहरू सूचीबद्ध गर्ने सबै अनुरोध सम्हाल्छ।
+- सबै टुलका कलहरू ह्यान्डल गर्ने। यहाँ पनि टुल कलहरू सम्हाल्ने एउटा मात्र फङ्सन हुन्छ
 
-यसले सम्भावित रूपमा कम काम जस्तो लाग्छ, हो? त्यसैले उपकरण दर्ता गर्ने सट्टा, मैले केवल पक्का गर्नुपर्छ कि उपकरण सूचीमा छ भने सबै उपकरणहरूको जब म सूची बनाउँछु र जब उपकरणलाई कल गर्ने अनुरोध आउँछ त्यस बेला यसलाई कल गरिन्छ।
+सुन्दा यसले कम काम लाग्ने जस्तो लाग्छ, हैन? त्यसो भए टुल दर्ता गर्नुको सट्टा, सबै टुल सूचीबद्ध गर्दा त्यो टुल सूचीमा परेको छ र टुल कल गर्ने अनुरोध आउँदा त्यसलाई कल गरिएको छ भन्ने सुनिश्चित गरे पुग्छ। 
 
-अब हामी हेरौं कि कोड अब कस्तो देखिन्छ:
+अब कोड कस्तो देखिन्छ, हेरौँ:
 
-**Python**
+**Python:** SDK 2.x मा (`mcp>=2.3.0,<3`), एसिन्क्रोनस ह्यान्डलरहरू
+`Server` कन्स्ट्रक्टरमा दिनुहोस्। प्रत्येकले अनुरोध सन्दर्भ र टाइप गरिएका प्यारामिटरहरू पाउँछ
+र पूर्ण नतिजा वस्तु फर्काउँछ। अभ्यासमा देखाइएको छ
+[सूचीकरण ह्यान्डलर](#-3--handle-tool-listing).
 
-```python
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    """List available tools."""
-    return [
-        types.Tool(
-            name="add",
-            description="Add two numbers",
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "a": {"type": "number", "description": "number to add"}, 
-                    "b": {"type": "number", "description": "number to add"}
-                },
-                "required": ["query"],
-            },
-        )
-    ]
-```
+को [TypeScript सूचीकरण ह्यान्डलर](#-3--handle-tool-listing) उही
+अभ्यासमा छ।
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // दर्ता गरिएका उपकरणहरूको सूची फर्काउनुहोस्
-  return {
-    tools: [{
-        name: "add",
-        description: "Add two numbers",
-        inputSchema: {
-            "type": "object",
-            "properties": {
-                "a": {"type": "number", "description": "number to add"},
-                "b": {"type": "number", "description": "number to add"}
-            },
-            "required": ["query"],
-        }
-    }]
-  };
-});
-```
-
-यहाँ हामीसँग फिचरहरूको सूची फर्काउने एउटा फंक्शन छ। उपकरणहरूको सूचीमा हरेक प्रविष्टिमा `name`, `description` र `inputSchema` जस्ता फिल्डहरू छन् जुन रिटर्न प्रकार अनुसार हुन्छन्। यसले हामीलाई उपकरण र फिचर परिभाषा अरू ठाउँमा राख्न सक्षम बनाउँछ। अब हामी सबै उपकरणहरू `tools` फोल्डरमा बनाउन सक्छौं र त्यस्तै तपाईंका सबै फिचरहरूका लागि पनि, त्यसैले तपाईंको प्रोजेक्ट यसरी व्यवस्थित हुन सक्छ:
+यी ह्यान्डलरहरूले टुल परिभाषाहरू फर्काउँछन्। प्रत्येक टुलको नाम र इनपुट
+स्किमा हुन्छ; Python अभ्यासमा विवरण पनि समावेश छ। परिभाषाहरूलाई छुट्टै
+फोल्डरमा राख्न सकिन्छ, उदाहरणका लागि:
 
 ```text
 app
@@ -115,211 +97,62 @@ app
 ----| product-description
 ```
 
-त्यो राम्रो छ, हाम्रो वास्तुकला अलि सफा देखाउन सकिन्छ।
+यो राम्रो भयो, हाम्रो आर्किटेक्चरलाई निकै सफा देखिने बनाउन सकिन्छ।
 
-उपकरणहरू कल गर्ने कुरा के हो, त्यो पनि त्यस्तै हो, एउटा ह्यान्डलर सबै उपकरणलाई कल गर्ने? हो, बिल्कुल, यहाँ कोड छ:
+टुलहरू कल गर्ने कुरा के हुन्छ? त्यसका लागि पनि यही विचार हो—जुनसुकै टुल कल गर्न एउटा ह्यान्डलर? हो, ठ्याक्कै। त्यसको कोड यस्तो छ:
 
-**Python**
+**Python:** हेर्नुहोस् [कल ह्यान्डलर](#-4--handle-calling-a-tool) अभ्यासमा।
+यसले नाम दिइएको टुल छान्छ, त्यसका तर्कहरू प्रमाणीकरण गर्छ र टुलको नतिजा फर्काउँछ।
 
-```python
-@server.call_tool()
-async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools लाई कुंजीको रूपमा उपकरण नामहरू रहेको शब्दकोश हो
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+को [TypeScript उदाहरण](#-3--handle-tool-listing) दुवै ह्यान्डलर समावेश गर्छ: यसले
+नाम दिइएको टुल फेला पार्छ, तर्कहरू प्रमाणीकरण गर्छ र त्यसको कलब्याक चलाउँछ।
 
-    result = "default"
-    try:
-        result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+## प्रमाणीकरणद्वारा तरिका सुधार
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ] 
-```
+टुल ह्यान्डलरहरूले प्राप्त गर्ने तर्कहरू पनि प्रमाणीकरण गर्नुपर्छ। Python मा यस उदाहरणमा
+Pydantic प्रयोग गरिएको छ र TypeScript मा Zod। यसको विचार यस्तो छ:
+
+- सुविधा बनाउने तर्क (टुल, स्रोत वा प्रम्प्ट) त्यसको समर्पित फोल्डरमा सार्नुहोस्।
+- उदाहरणका लागि, टुल कल गर्न अनुरोध गर्दा आउने अनुरोध प्रमाणीकरण गर्ने तरिका थप्नुहोस्।
+
+### सुविधा सिर्जना गर्नुहोस्
+
+सुविधाहरूका आवश्यक फिल्डहरू फरक-फरक हुन्छन्। [टुल अभ्यासले](#-2--creating-a-tool)
+एउटा `add` टुल र यसको इनपुट स्किमा परिभाषित गर्छ। Python ह्यान्डलरले यसको
+तर्कहरू Pydantic प्रयोग गरी प्रमाणीकरण गर्छ; प्रमाणीकरण त्रुटि क्लाइन्टलाई
+कल ह्यान्डलरले जानकारी गराउँछ।
 
 **TypeScript**
 
 ```typescript
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if(!tool) {
-        return {
-            error: {
-                code: "tool_not_found",
-                message: `Tool ${name} not found.`
-            }
-       };
-    }
-    
-    // args: request.params.arguments
-    // TODO उपकरणलाई कल गर्नुहोस्,
+// tools/tool.ts
+import { z } from 'zod';
+import type { CallToolResult } from "@modelcontextprotocol/server";
+import { MathInputSchema } from "./schema.js";
 
-    return {
-       content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-    };
-});
-```
-
-माथि कोडबाट देखिन्छ, हामीले उपकरण कल गर्न कुन उपकरण हो र कुन तर्कहरूसँग कल गर्नेछौं भनेर पार्स गर्नुपर्छ र त्यसपछि उपकरण कलमा अगाडि बढ्नुपर्छ।
-
-## मान्यताको साथ प्रक्रिया सुधार गर्दै
-
-अहिलेसम्म, तपाईंले देख्नुभएको छ कि कसरी उपकरण, स्रोत र प्रम्प्ट थप्नका लागि तपाईंले प्रत्येक फिचर प्रकारका लागि दुई ह्यान्डलरहरूले सबै दर्ताहरू प्रतिस्थापन गर्न सक्छ। अब हामीले के गर्नुपर्छ? हामीले उपकरणलाई सही तर्कहरूसँग कल गरिएको छ भन्ने सुनिश्चित गर्न केही प्रकारको मान्यता थप्नुपर्छ। हरेक रनटाइमको आफ्नै समाधान हुन्छ, उदाहरणका लागि Python ले Pydantic प्रयोग गर्छ र TypeScript ले Zod। विचार यस्तो छ:
-
-- फिचर (उपकरण, स्रोत वा प्रम्प्ट) बनाउनको लागि यसको समर्पित फोल्डरमा तर्क सिर्जना गर्ने तर्क सार्नुहोस्।
-- आउँदो अनुरोधलाई मान्य गर्नका लागि एउटा तरिका थप्नुहोस्, उदाहरणका लागि उपकरण कल गर्न।
-
-### फिचर सिर्जना गर्नुहोस्
-
-फिचर सिर्जना गर्न, हामीले त्यो फिचरको फाइल बनाउनुपर्छ र सुनिश्चित गर्नुपर्छ कि त्यहाँ आवश्यक फिल्डहरू छन्। यी फिल्डहरू उपकरण, स्रोत र प्रम्प्टहरू बीच अलि फरक हुन्छन्।
-
-**Python**
-
-```python
-# schema.py
-from pydantic import BaseModel
-
-class AddInputModel(BaseModel):
-    a: float
-    b: float
-
-# add.py
-
-from .schema import AddInputModel
-
-async def add_handler(args) -> float:
-    try:
-        # Pydantic मोडल प्रयोग गरेर इनपुट मान्य गर्नुहोस्
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: Pydantic थप्नुहोस्, ताकि हामी AddInputModel बनाउन सकौं र args मान्य गर्न सकौं
-
-    """Handler function for the add tool."""
-    return float(input_model.a) + float(input_model.b)
-
-tool_add = {
-    "name": "add",
-    "description": "Adds two numbers",
-    "input_schema": AddInputModel,
-    "handler": add_handler 
+export interface Tool {
+    name: string;
+    inputSchema: z.core.JSONSchema.JSONSchema;
+    rawSchema: typeof MathInputSchema;
+    callback: (args: z.infer<typeof MathInputSchema>) => Promise<CallToolResult>;
 }
 ```
 
-यहाँ तपाईं देख्नुहुन्छ हामीले निम्न गर्छौं:
+यो [TypeScript कल ह्यान्डलरले](#-3--handle-tool-listing) आउने
+तर्कहरू कलब्याक चलाउनुअघि टुलको Zod स्किमाबाट पार्स गर्छ। यसले
+प्रमाणीकरण र टुलको तर्कलाई सर्भरका अनुरोध ह्यान्डलरहरूबाट अलग गर्छ।
 
-- Pydantic `AddInputModel` प्रयोग गरी स्किमा बनाउने जसमा फिल्डहरू `a` र `b` छन् फाइल *schema.py* मा।
-- आउँदो अनुरोधलाई `AddInputModel` प्रकारको पार्स गर्ने प्रयास गर्ने, यदि प्यारामिटरहरू असम्बन्धित छन् भने क्र्यास हुनेछ:
+## अभ्यास: निम्न-स्तरीय सर्भर सिर्जना गर्नुहोस्
 
-   ```python
-   # add.py
-    try:
-        # Pydantic मोडेल प्रयोग गरेर इनपुट प्रमाणित गर्नुहोस्
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-   ```
+यस अभ्यासमा हामी निम्न काम गर्नेछौँ:
 
-तपाईं यो पार्सिङ तर्कलाई उपकरण कालमै वा ह्यान्डलर फंक्शनमै राख्न चयन गर्न सक्नुहुन्छ।
+1. टुलहरूको सूचीकरण र टुल कलहरू ह्यान्डल गर्ने निम्न-स्तरीय सर्भर सिर्जना गर्ने।
+1. आधार बनाएर विस्तार गर्न सकिने आर्किटेक्चर कार्यान्वयन गर्ने।
+1. टुल कलहरू ठीकसँग प्रमाणीकरण भएको सुनिश्चित गर्न प्रमाणीकरण थप्ने।
 
-**TypeScript**
+### -१- आर्किटेक्चर सिर्जना गर्नुहोस्
 
-```typescript
-// server.ts
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if (!tool) {
-       return {
-        error: {
-            code: "tool_not_found",
-            message: `Tool ${name} not found.`
-        }
-       };
-    }
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-
-       // @ts-ignore
-       const result = await tool.callback(input);
-
-       return {
-          content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-      };
-    } catch (error) {
-       return {
-          error: {
-             code: "invalid_arguments",
-             message: `Invalid arguments for tool ${name}: ${error instanceof Error ? error.message : String(error)}`
-          }
-    };
-   }
-
-});
-
-// schema.ts
-import { z } from 'zod';
-
-export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
-
-// add.ts
-import { Tool } from "./tool.js";
-import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
-
-export default {
-    name: "add",
-    rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
-    callback: async ({ a, b }) => {
-        return {
-            content: [{ type: "text", text: String(a + b) }]
-        };
-    }
-} as Tool;
-```
-
-- सबै उपकरण कालहरूमा ह्यान्डलर भित्र, हामीले आउँदो अनुरोधलाई उपकरणले परिभाषित गरेको स्किमा अनुसार पार्स गर्न प्रयास गर्छौं:
-
-    ```typescript
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-    ```
-
-    यदि त्यो सफल भयो भने हामी वास्तवमा उपकरण कल गर्न अगाडि बढ्छौं:
-
-    ```typescript
-    const result = await tool.callback(input);
-    ```
-
-देखाउन सकिन्छ, यस तरिकाले महान वास्तुकला सिर्जना हुन्छ किनभने सबै कुरा आफ्नो ठाउँमा हुन्छ, *server.ts* एउटा सानो फाइल हो जसले अनुरोध ह्यान्डलरहरूलाई मात्र जोड्छ र प्रत्येक फिचर तिनीहरूका सम्बन्धित फोल्डरहरूमा छन् जस्तै tools/, resources/ वा /prompts।
-
-राम्रो, अब हामी यसलाई निर्माण गर्न प्रयास गरौं।
-
-## अभ्यास: लो-लेवल सर्भर सिर्जना
-
-यस अभ्यासमा, हामीले निम्न गर्नेछौं:
-
-1. उपकरणहरूको सूची र उपकरण कल ह्यान्डल गर्ने लो-लेवल सर्भर सिर्जना गर्ने।
-1. तपाईंले विस्तार गर्न सक्ने वास्तुकला कार्यान्वयन गर्ने।
-1. उपकरण कलहरू ठीकसँग मान्य भए भन्ने सुनिश्चित गर्न मान्यता थप्ने।
-
-### -1- वास्तुकला सिर्जना
-
-पहिलो कुरा हामीले समाधान गर्नुपर्ने कुरा यस्तो वास्तुकला हो जसले हामीलाई फिचरहरू थप्दै विस्तार गर्न मद्दत गर्छ, यसले यसरी देखिन्छ:
+थप सुविधाहरू थप्दै जाँदा विस्तार गर्न मद्दत गर्ने आर्किटेक्चर तयार गर्नु पहिलो काम हो। यसको स्वरूप यस्तो छ:
 
 **Python**
 
@@ -342,11 +175,11 @@ server.ts
 client.ts
 ```
 
-अब हामीले एउटा वास्तुकला सेट गरेका छौं जसले हामी सजिलै उपकरणहरू tools फोल्डरमा थप्न सक्छौं। स्रोत र प्रम्प्टहरूका लागि उप-डिरेक्टोरीहरू थप्न यसलाई पालना गर्न स्वतन्त्र हुनुहोस्।
+अब tools फोल्डरमा सजिलै नयाँ टुल थप्न सकिने आर्किटेक्चर तयार भएको छ। स्रोत र प्रम्प्टका लागि उपनिर्देशिकाहरू थप्न पनि यही तरिका अपनाउन सक्नुहुन्छ।
 
-### -2- उपकरण सिर्जना
+### -२- टुल सिर्जना गर्नुहोस्
 
-अर्को, उपकरण सिर्जना कस्तो देखिन्छ हेर्नुहोस्। सुरुमा, यसलाई यसको *tool* उप-डिरेक्टरीमा यसरी बनाउनुपर्छ:
+अब टुल सिर्जना गर्दा कस्तो हुन्छ, हेरौँ। पहिले, यसलाई यसको *टुल* उपनिर्देशिकामा यसरी सिर्जना गर्नुपर्छ:
 
 **Python**
 
@@ -354,60 +187,55 @@ client.ts
 from .schema import AddInputModel
 
 async def add_handler(args) -> float:
-    try:
-        # Pydantic मोडेल प्रयोग गरी इनपुट प्रमाणित गर्नुहोस्
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: Pydantic थप्ने, ताकि हामी AddInputModel सिर्जना गरी args प्रमाणित गर्न सकौं
-
     """Handler function for the add tool."""
+    input_model = AddInputModel.model_validate(args)
     return float(input_model.a) + float(input_model.b)
 
-tool_add = {
+add = {
     "name": "add",
     "description": "Adds two numbers",
     "input_schema": AddInputModel,
-    "handler": add_handler 
+    "handler": add_handler
 }
 ```
 
-यहाँ देख्न सकिन्छ कि कसरी नाम, विवरण, र इनपुट स्किमा Pydantic प्रयोग गरी परिभाषित गरिन्छ र एउटा ह्यान्डलर हुन्छ जुन यो उपकरण कल हुँदा कार्यान्वयन हुन्छ। अन्ततः, `tool_add` एक्स्पोज गरिएको छ जुन यी सबै सम्पत्तिहरू समेटिएको डिक्शनरी हो।
+यो `add` डिक्शनरीमा नाम, विवरण, इनपुट स्किमा र ह्यान्डलर हुन्छन्।
 
-*schema.py* पनि छ जसले हाम्रो उपकरणले प्रयोग गर्ने इनपुट स्किमा परिभाषित गर्नका लागि प्रयोग हुन्छ:
+त्यहाँ *schema.py* पनि छ, जसलाई हाम्रो टुलले प्रयोग गर्ने इनपुट स्किमा परिभाषित गर्न प्रयोग गरिन्छ:
 
 ```python
 from pydantic import BaseModel
 
 class AddInputModel(BaseModel):
+
     a: float
+
     b: float
 ```
 
-हामीले *__init__.py* पनि भर्नु पर्छ ताकि tools डिरेक्टरीलाई एउटा मोड्युलको रुपमा व्यवहार गरियोस्। साथै, यसअन्तर्गतका मोड्युलहरूलाई यसरी एक्स्पोज गर्नुपर्छ:
+हामीले *__init__.py* लाई पनि भर्नुपर्छ, ताकि tools डाइरेक्टरीलाई मोड्युलका रूपमा लिइयोस्। साथै, यसभित्रका मोड्युलहरूलाई यसरी उपलब्ध गराउनुपर्छ:
 
 ```python
-from .add import tool_add
+from .add import add
 
 tools = {
-  tool_add["name"] : tool_add
+  add["name"] : add
 }
 ```
 
-नयाँ उपकरण थप्दा हामीले यस फाइलमा थप्न सक्छौं।
+थप टुलहरू थप्दै जाँदा हामी यो फाइलमा थप्न सक्छौँ।
 
 **TypeScript**
 
 ```typescript
 import { Tool } from "./tool.js";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { z } from "zod";
 
 export default {
     name: "add",
     rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
+    inputSchema: z.toJSONSchema(MathInputSchema, { target: "draft-7" }),
     callback: async ({ a, b }) => {
         return {
             content: [{ type: "text", text: String(a + b) }]
@@ -416,27 +244,14 @@ export default {
 } as Tool;
 ```
 
-यहाँ हामी एउटा डिक्शनरी बनाउँछौं जसमा सम्पत्तिहरू समावेश छन्:
+यहाँ हामी प्रोपर्टीहरू भएको डिक्शनरी बनाउँछौँ:
 
-- name, यो उपकरणको नाम हो।
-- rawSchema, यो Zod स्किमा हो, जसले यो उपकरण कल गर्ने अनुरोधहरूको मान्यता गर्नेछ।
-- inputSchema, यो स्किमा ह्यान्डलरले प्रयोग गर्नेछ।
-- callback, यो उपकरणलाई invoke गर्न प्रयोग हुन्छ।
+- name, टुलको नाम।
+- rawSchema, Zod स्किमा; यो टुल कल गर्न आउने अनुरोधहरू प्रमाणीकरण गर्न प्रयोग हुन्छ।
+- inputSchema, क्लाइन्टहरूले टुलहरू सूचीबद्ध गर्दा देखाइने JSON स्किमा।
+- callback, टुल चलाउन प्रयोग गरिन्छ।
 
-`Tool` पनि छ जुन यो डिक्शनरीलाई एक प्रकारमा रूपान्तरण गर्छ जुन mcp सर्भर ह्यान्डलरले स्वीकार गर्न सक्छ र यसो देखिन्छ:
-
-```typescript
-import { z } from 'zod';
-
-export interface Tool {
-    name: string;
-    inputSchema: any;
-    rawSchema: z.ZodTypeAny;
-    callback: (args: z.infer<z.ZodTypeAny>) => Promise<{ content: { type: string; text: string }[] }>;
-}
-```
-
-अनि *schema.ts* छ जहाँ हामी प्रत्येक उपकरणका लागि इनपुट स्किमाहरू राख्छौं जुन हाल केवल एउटा स्किमा मात्र छ तर उपकरण थप्दै जाँदा थप प्रविष्टिहरू थप्न सक्छौं:
+यो `schema.ts` फाइलले इनपुट स्किमा परिभाषित गर्छ:
 
 ```typescript
 import { z } from 'zod';
@@ -444,120 +259,174 @@ import { z } from 'zod';
 export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
 ```
 
-राम्ररी, अब हामी उपकरणहरूको सूची ह्यान्डल गर्न अघि बढौं।
+यो `index.ts` फाइलले सर्भरका लागि टुलहरू एकत्रित गर्छ:
 
-### -3- उपकरण सूची ह्यान्डल गर्नुहोस्
+```typescript
+import addTool from "./add.js";
+import subtractTool from "./subtract.js";
+import type { Tool } from "./tool.js";
 
-अर्को, उपकरण सूची ह्यान्डल गर्न हामीलाई अनुरोध ह्यान्डलर सेटअप गर्नुपर्छ। हाम्रो सर्भर फाइलमा निम्न थप्नु आवश्यक छ:
+export const tools: Tool[] = [addTool, subtractTool];
+```
+
+राम्रो, अब टुलहरूको सूचीकरण ह्यान्डल गर्न अघि बढौँ।
+
+### -३- टुल सूचीकरण ह्यान्डल गर्नुहोस्
+
+अब टुलहरूको सूचीकरण ह्यान्डल गर्न, त्यसका लागि अनुरोध ह्यान्डलर सेटअप गर्नुपर्छ। सर्भर फाइलमा थप्नुपर्ने कुरा यस्तो छ:
 
 **Python**
 
 ```python
-# संक्षिप्तताको लागि कोड हटाइएको छ
+import sys
+import mcp.types as types
+from mcp.server import ServerRequestContext
 from tools import tools
 
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    tool_list = []
-    print(tools)
+def convert_to_json(model_cls: type) -> dict:
+    return model_cls.model_json_schema()
 
+async def handle_list_tools(
+    ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
+) -> types.ListToolsResult:
+    """List available tools."""
+    vm_tools = []
     for tool in tools.values():
-        tool_list.append(
+        # stdio servers must keep stdout for MCP messages, so log to stderr
+        print(f"Registered tool: {tool['name']}", file=sys.stderr)
+        vm_tools.append(
             types.Tool(
                 name=tool["name"],
                 description=tool["description"],
-                inputSchema=pydantic_to_json(tool["input_schema"]),
+                input_schema=convert_to_json(tool["input_schema"]),
             )
         )
-    return tool_list
+    return types.ListToolsResult(tools=vm_tools)
 ```
 
-यहाँ, हामी `@server.list_tools` डेकोरेटर थप्छौं र कार्यान्वयन गर्ने फंक्शन `handle_list_tools`। यसमा हामीले उपकरणहरूको सूची उत्पादन गर्नुपर्छ। हरेक उपकरणसँग नाम, विवरण र inputSchema हुनु आवश्यक छ भन्नाले ध्यान दिनुहोस्।   
+यहाँ हामी फङ्सन कार्यान्वयन गर्छौँ `handle_list_tools` र पछि यसलाई सर्भरमा यस रूपमा दिन्छौँ `on_list_tools=handle_list_tools`. यो फङ्सनमा हामीले टुलहरूको सूची तयार गर्नुपर्छ। प्रत्येक टुलको नाम, विवरण र इनपुट स्किमा हुनुपर्ने कुरा ध्यान दिनुहोस् (`input_schema` Python मा, `inputSchema` वायरमा). `convert_to_json` Pydantic मोडेललाई JSON स्किमामा रूपान्तरण गर्छ; यसको कार्यान्वयनका लागि हेर्नुहोस् [server.py](../../../../03-GettingStarted/10-advanced/code/python/server.py) .   
 
 **TypeScript**
 
-सूची बनाउनका लागि अनुरोध ह्यान्डलर सेटअप गर्न, हामीले सर्भरमा `setRequestHandler` कल गर्नु पर्छ र स्किमालाई मिलाउनु पर्छ जुन हामी गर्न खोजिरहेका छौं, यस अवस्थामा `ListToolsRequestSchema`। 
+प्रयोग गर्नुहोस् `setRequestHandler` विधि स्ट्रिङसँग `"tools/list"` सूचीकरण ह्यान्डलर स्थापना गर्न:
 
 ```typescript
-// इंडेक्स.ts
-import addTool from "./add.js";
-import subtractTool from "./subtract.js";
-import {server} from "../server.js";
-import { Tool } from "./tool.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { tools } from "./tools/index.js";
+import { z } from "zod";
 
-export let tools: Array<Tool> = [];
-tools.push(addTool);
-tools.push(subtractTool);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" }, { capabilities: { tools: {} } });
+  server.server.setRequestHandler("tools/list", async () => ({
+    tools: tools.map(tool => ({
+      name: tool.name, inputSchema: {
+        ...tool.inputSchema,
+        type: "object" as const,
+        properties: z.record(z.string(), z.json()).parse(tool.inputSchema.properties),
+      },
+    })),
+  }));
+  server.server.setRequestHandler("tools/call", async request => {
+    const tool = tools.find(tool => tool.name === request.params.name);
+    if (!tool) {
+      return { isError: true, content: [{ type: "text", text: `Tool ${request.params.name} not found.` }] };
+    }
+    const parsed = tool.rawSchema.safeParse(request.params.arguments);
+    if (!parsed.success) {
+      return { isError: true, content: [{ type: "text", text: `Invalid arguments: ${parsed.error.message}` }] };
+    }
+    const input = parsed.data;
+    const result = await tool.callback(input);
+      return {
+        content: [{
+          type: "text",
+          text: `Tool ${tool.name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}`,
+        }],
+      };
+  });
+  return server;
+}
 
-// सर्भर.ts
-// brevity का लागि कोड हटाइएको
-import { tools } from './tools/index.js';
-
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // दर्ता गरिएका टूलहरूको सूची फर्काउनुहोस्
-  return {
-    tools: tools
-  };
-});
+export async function start(): Promise<void> {
+  serveStdio(createServer, { legacy: "reject", onerror: console.error });
+  console.error("Starting modern MCP server...");
+}
 ```
 
-राम्ररी, अब हामीले उपकरण सूचीको टुक्रा समाधान गर्यौं, अब हेरौं कि कसरी उपकरणहरू कल गर्न सक्छौं।
+राम्रो, अब टुल सूचीकरणको भाग पूरा भयो। अब टुलहरू कसरी कल गर्न सकिन्छ, हेरौँ।
 
-### -4- उपकरण कल ह्यान्डल गर्नुहोस्
+### -४- टुल कल ह्यान्डल गर्नुहोस्
 
-उपकरण कल गर्न, अर्को अनुरोध ह्यान्डलर सेटअप गर्नुपर्छ, यो पटक कुन फिचर कल गर्ने र कुन तर्कहरूसँग भन्ने निर्दिष्टीकरणको सामाना गर्न।
+टुल कल गर्न, अर्को अनुरोध ह्यान्डलर सेटअप गर्नुपर्छ। यसपटक, कुन सुविधा कल गर्ने र कुन तर्कहरू प्रयोग गर्ने भन्ने अनुरोध सम्हाल्नमा केन्द्रित हुनेछ।
 
 **Python**
 
-हामी डेकोरेटर `@server.call_tool` प्रयोग गर्छौं र यसलाई `handle_call_tool` जस्तो फंक्शनमार्फत कार्यान्वयन गर्छौं। त्यो फंक्शनभित्र, हामी उपकरणको नाम, यसको तर्कहरू पार्स गर्नुपर्छ र उपकरणका लागि तर्कहरू मान्य छन् वा छैनन् भन्ने सुनिश्चित गर्नुपर्छ। हामी यस फंक्शनमा वा वास्तविक उपकरणमा पनि तर्कहरू मान्य गर्न सक्छौं।
+यसजस्तै फङ्सन कार्यान्वयन गरौँ `handle_call_tool` र सर्भरमा यस रूपमा दिऔँ `on_call_tool=handle_call_tool`. त्यो फङ्सनभित्र, टुलको नाम र त्यसका तर्कहरू निकालेर सम्बन्धित टुलका लागि ती तर्कहरू मान्य छन् भन्ने सुनिश्चित गर्नुपर्छ। हामी तर्कहरू यसै फङ्सनमा वा त्यसपछिको वास्तविक टुलमा प्रमाणीकरण गर्न सक्छौँ।
 
 ```python
-@server.call_tool()
 async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools एउटा शब्दकोश हो जसका कुञ्जीहरू उपकरण नामहरू हुन्
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+    ctx: ServerRequestContext, params: types.CallToolRequestParams
+) -> types.CallToolResult:
+    name = params.name
+    arguments = params.arguments or {}
 
-    result = "default"
+    # tools is a dictionary with tool names as keys
+    if name not in tools:
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Unknown tool: {name}")],
+            is_error=True,
+        )
+
+    tool = tools[name]
+
     try:
-        # उपकरण चलाउनुहोस्
         result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+    except ValueError as e:
+        # Report tool failures as a result with is_error set, so the client
+        # (and the LLM behind it) sees the message instead of a protocol error
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Error calling tool {name}: {e}")],
+            is_error=True,
+        )
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ]
+    return types.CallToolResult(
+        content=[types.TextContent(type="text", text=str(result))]
+    )
+
+server = Server("example-server", on_list_tools=handle_list_tools, on_call_tool=handle_call_tool)
 ```
 
 यहाँ के हुन्छ:
 
-- हाम्रो उपकरण नाम इनपुट प्यारामिटर `name` रूपमा पहिलेबाट छ जुन `arguments` डिक्शनरीका हाम्रो तर्कहरू हुन्।
+- टुलको नाम र यसका तर्कहरू अनुरोध प्यारामिटरबाट आउँछन्, `params.name` र `params.arguments`.
 
-- `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)` ले उपकरणलाई कल गर्छ। तर्कहरूको मान्यता `handler` सम्पत्तिमा हुन्छ जुन एउटा फंक्शन हो, यदि यो असफल भयो भने अपवाद उठ्छ। 
+- टुललाई `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`प्रयोग गरेर कल गरिन्छ। तर्कहरूको प्रमाणीकरण `handler` प्रोपर्टीमा हुन्छ, जसले फङ्सनलाई जनाउँछ; प्रमाणीकरण असफल भएमा यसले अपवाद उठाउँछ। 
 
-यति, अब हामीसँग लो-लेवल सर्भर प्रयोग गरेर उपकरण सूची बनाउने र कल गर्ने पूर्ण बुझाइ छ।
+लौ त, अब निम्न-स्तरीय सर्भर प्रयोग गरेर टुलहरू सूचीबद्ध र कल गर्ने तरिका हामीले राम्ररी बुझ्यौँ।
 
-यहाँ [पूर्ण उदाहरण](./code/README.md) हेर्नुहोस्
+हेर्नुहोस् [पूर्ण उदाहरण](./code/README.md) यहाँ
 
-## कार्य
+## असाइनमेन्ट
 
-तपाईंले पाएको कोडलाई धेरै उपकरण, स्रोत र प्रम्प्टसँग विस्तार गर्नुहोस् र कसरी तपाईंले केवल tools डिरेक्टरीमा फाइलहरू मात्र थप्नुपर्ने देख्नुहुन्छ।
+tools डाइरेक्टरी र यसको इन्डेक्समा एउटा टुल थप्नुहोस्। स्रोत वा प्रम्प्टका लागि,
+सम्बन्धित ह्यान्डलर र दर्ताहरू पनि थप्नुहोस्।
 
-*कुनै समाधान दिइएको छैन*
+प्रारम्भिक आधारका रूपमा [पूरा उदाहरणहरू](./code/README.md) प्रयोग गर्नुहोस्।
 
 ## सारांश
 
-यस अध्यायमा, हामीले देख्यौं कि लो-लेवल सर्भर विधि कसरी काम गर्छ र यो कसरी राम्रो वास्तुकला सिर्जना गर्न मद्दत गर्छ जुन हामी निरन्तर निर्माण गर्न सक्छौं। हामीले मान्यताको विषयमा पनि छलफल गर्यौं र तपाईंलाई इनपुट मान्यताको लागि स्किमाहरू सिर्जना गर्न मान्यता पुस्तकालयहरू प्रयोग गर्ने तरिका देखाइयो।
+यस अध्यायमा, हामीले निम्न-स्तरीय सर्भरको तरिकाले कसरी काम गर्छ र त्यसले विस्तार गर्दै लैजान मिल्ने राम्रो आर्किटेक्चर बनाउन कसरी मद्दत गर्छ भन्ने देख्यौँ। प्रमाणीकरणबारे पनि छलफल गर्‍यौँ र इनपुट प्रमाणीकरणका लागि स्किमा बनाउन प्रमाणीकरण लाइब्रेरीहरूसँग कसरी काम गर्ने भनेर देखाइयो।
 
-## अर्को के छ
+## आफ्नो बुझाइ जाँच्नुहोस्
 
-- अर्को: [सरल प्रमाणीकरण](../11-simple-auth/README.md)
+निम्न-स्तरीय ह्यान्डलरमा तर्कहरू किन प्रमाणीकरण गर्ने? कल गर्ने पक्षले अमान्य इनपुट पठाउन सक्छ;
+ह्यान्डलरले त्यो विज्ञापित स्किमासँग मेल खान्छ भनी मान्नुको सट्टा त्यसलाई अस्वीकार गर्नुपर्छ।
+
+## अब के गर्ने
+
+फर्कनुहोस् [सिकाइ मार्गमा](../README.md#your-learning-path) वा अन्वेषण गर्नुहोस्
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
 ---
 

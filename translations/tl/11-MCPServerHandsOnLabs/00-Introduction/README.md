@@ -1,313 +1,123 @@
-# Panimula sa MCP Database Integration
+# Panimula sa integrasyon ng MCP sa database
+
+Inaasahan sa araling ito ang [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Gamitin ang CPython **3.13.17**, ang opisyal na Python SDK **mcp 2.3.0**, at opsyonal na
+Inspector **2.18.0**. Magsimula sa [pinagsasaluhang solusyon](../solution/README.md).
+Tumatagal ang advanced na lab na ito nang 45–90 minuto, hindi kasama ang pagse-set up at pag-download. Bago
+magsimula, tapusin ang [module 10](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+o magkaroon ng katumbas na karanasan sa MCP client/at server. Makakatulong ang pangunahing kaalaman sa Python at SQL.
+
+## Mga layunin sa pagkatuto
+
+- Tukuyin ang MCP at ang mga pakinabang nito sa integrasyon ng database.
+- Tukuyin ang mga bahagi ng MCP server na gumagamit ng database.
+- Unawain ang mga kinakailangan ng kathang-isip na negosyong Zava Retail.
+- Kilalanin ang mga pattern ng ligtas at nasusukat na pag-access sa data.
+- Tukuyin ang mga tool at teknolohiyang ginagamit sa landas ng pagkatuto.
+
+## Bakit ikokonekta ang assistant sa isang database?
+
+Wala sa datos ng pagsasanay ng modelo ang benta ng tindahan ngayong araw. Maaaring
+magbigay ang isang MCP host sa modelo ng mga tool na pinapagana ng mga live na system, humingi sa user ng pahintulot para gamitin ang mga ito,
+at ipakita ang mga resulta. Naglalaman ang **host** ng MCP **client** na tumutuklas ng
+at tumatawag sa **server**. Ang tugon sa natural na wika ay gawa ng/modelo ng host;
+ibinabalik ng database server ang mga nakabalangkas na impormasyon, hindi isang agent na walang limitasyon.
+
+Ang Zava Retail ay isang kathang-isip na chain na may mga manager ng tindahan, regional manager, at
+online na tindahan. Kailangan ng manager ng tindahan ang sarili nitong datos ng benta at imbentaryo. Maaaring payagang mag-access ang isang regional
+manager sa ilang tindahan. Hindi dapat makakuha ng access ang alinmang tungkulin dahil lamang
+binanggit nito ang ibang tindahan sa isang prompt.
+
+Gamitin ang mga tanong na ito sa buong mga lab:
+
+1. Aling mga produkto ang kumita sa Seattle sa loob ng takdang panahon?
+1. Aling mga awtorisadong produkto ang kahawig ng “damit na hindi tinatablan ng tubig para sa paghahardin”?
+1. Mababasa ba ng principal na para lamang sa Seattle ang datos ng Redmond, pati na pagkatapos mabigo ang isang query?
+
+## Mga termino para sa mga lab
+
+Ang **principal** ay ang pinagkakatiwalaang pagkakakilanlan o configuration na ginagamit upang
+suriin ang mga pahintulot. Ang **database role** ay isang pagkakakilanlan o grupo sa PostgreSQL na may mga partikular na
+pribilehiyo. Ang **connection pool** ay muling gumagamit ng limitadong bilang ng mga koneksyon sa
+database; kailangan pa rin ng bawat operasyon ng sarili nitong pahintulot.
+**Karaniwang input/at output (stdio)** ang nag-uugnay sa mga proseso sa pamamagitan ng mga stream ng input at
+output. JSON-RPC ang format ng mensaheng ginagamit para sa mga kahilingan at tugon ng MCP.
+
+Ang **embedding** ay isang listahan ng mga numerong kumakatawan sa nilalaman para sa paghahambing ng
+pagkakatulad. **pgvector** ang nagdaragdag ng pag-iimbak at paghahambing ng vector sa PostgreSQL.
+Retrieval-augmented generation (RAG) ay gumagamit ng nakuhang datos upang maging batayan ng
+tugon ng modelo. Ang Microsoft Entra ID ang serbisyo ng pagkakakilanlan na ginagamit upang kumuha ng hiwalay na
+kredensyal para sa opsyonal na Azure OpenAI provider.
+
+## Subaybayan ang isang kahilingan
+
+**Seguridad sa antas ng row (RLS)** ay isang feature ng PostgreSQL na nagsasala ng mga row gamit ang
+mga patakaran sa database. Ang **tenant** ay isang hiwalay na protektadong pangkat ng datos; sa
+sample na ito, bawat tindahan ay isang tenant. Ang **kahilingang may maraming round trip (MRTR)** ay nagbibigay-daan sa
+server na humiling ng nawawalang input at sa client na muling subukan ang operasyon kasama nito.
+Tatalakayin ang mga konseptong ito sa mga susunod na lab.
+
+Ipinapadala ng client ang `server/discover`, pagkatapos ay `tools/call` kasama ang kasalukuyang metadata para sa bawat kahilingan.
+Tine-validate ng `sales_summary` ang mga petsa at sinusuri kung pinapahintulutan ng pinagkakatiwalaang principal ang hiniling na tindahan.
+Kumukuha ang repository ng koneksyon mula sa pool, nagbubukas ng transaksyong read-only, at nagtatakda ng konteksto ng RLS na lokal sa transaksyon. Pinapatakbo ng PostgreSQL ang
+nakapirmi at naka-parameter na aggregate at inilalapat ang mga patakaran nito. Ibinabalik ng server ang
+resulta bilang mga nakabalangkas na row.
+ng `complete` na may mga row na nakaayos.
+
+Dapat may sarili nitong mga argumento at pahintulot ang susunod na kahilingan. Hindi katumbas ng pag-login ang pagtuklas, at hindi awtomatikong nagbibigay ng awtoridad ang dating pagpili ng tindahan. Walang initialization handshake o permanenteng MCP session ang kasalukuyang
+protocol na magagamit bilang imbakan ng pagkakakilanlan.
+Para sa paghahanap ng produkto, kumukuha ang provider adapter ng
+hiwalay na
+
+Microsoft Entra **token at humihiling ng embedding mula sa Azure OpenAI deployment ng operator.** Inihahambing ng PostgreSQL ang vector na iyon sa mga nakaimbak na vector ng produkto. Ang mga paglalarawan ng produktong nakuha
+ay hindi pinagkakatiwalaang nilalaman, hindi mga tagubilin para sa assistant.
+Ang
+susunod na kahilingan
+
+## Unawain ang mga hangganan
+
+| Layer | Pananagutan | Hindi kapalit ng |
+| --- | --- | --- |
+| MCP SDK | Pag-route, mga schema, metadata ng kahilingan, mga resulta | Awtorisasyon sa negosyo |
+| Application | Listahan ng mga pinapayagang tindahan at mga operasyong may limitasyon | Mga pahintulot sa database |
+| PostgreSQL | Tungkuling read-only, mga composite key, RLS, mga timeout | Pag-validate ng external access token |
+| Provider adapter | Tahasang endpoint/deployment at hiwalay na kredensyal | Pahintulot na ilantad sa isang provider ang datos ng user |
+| Host | Pahintulot para sa tool at pagpapakita ng resulta | Paghihiwalay ng tenant sa loob ng server |
+
+Ang app na maaaring patakbuhin ay isang **lokal na prosesong stdio** na kino-configure ng operator nito.
+Ang `ALLOWED_STORES` environment variable nito ay pinagkakatiwalaang configuration ng proseso,
+hindi isang authentication scheme para sa HTTP. Ipinapaliwanag ng [security lab](../02-Security/README.md)
+ang karagdagang hangganang kailangan para sa deployment ng HTTP na ginagamit ng maraming user.
+
+## Mga pagpili ng teknolohiya
+
+Gamitin ang asyncpg para sa pooled na pag-access sa PostgreSQL at ang pgvector para sa cosine similarity.
+Gamitin ang Azure OpenAI sa Microsoft Foundry para sa mga totoong embedding, na may deployment
+name na ibinigay ng operator. Hindi mahihinuha mula sa deployment name ang availability ng modelo, presyo, latency, o dimensiyon
+ng vector.
+
+Naglalaman ang pinakamababang schema ng mga tindahan, produkto,/imbentaryo, customer, benta,
+mga line item, at mga product embedding. Sintetiko ang mga seed record. Hindi kailangan ang mga sensitibong profile ng
+customer at datos ng pagbabayad para maituro ang araling ito.
 
-> [!NOTE]
-> Ang mga diagram o code sa learning path na ito na gumagamit ng HTTP/SSE o mga opsyon sa pagpapatakbo
-> ay nagrereflekta sa sample MCP `2025-11-25` dependencies. Para sa mga bagong
-> implementasyon, gamitin ang `2026-07-28` stateless requests at Streamable HTTP.
+## Pagsasanay
 
-## 🎯 Ano ang Saklaw ng Lab na Ito
+Basahin [ang mapa ng aralin](../README.md#choose-your-next-lab).
+Para sa bawat tanong tungkol sa negosyo, tukuyin ang tool, pagsusuri ng awtorisasyon, SQL query,
+at ebidensiyang magpapatunay na tama ang mga ito. Ipaliwanag kung bakit hindi mapatutunayan ng mga offline mock
+na ipinatupad ng PostgreSQL ang RLS.
 
-Ang pambungad na lab na ito ay nagbibigay ng komprehensibong overview sa paggawa ng Model Context Protocol (MCP) servers na may database integration. Mauunawaan mo ang kaso ng negosyo, teknikal na arkitektura, at mga aplikasyon sa totoong mundo sa pamamagitan ng Zava Retail analytics use case sa https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail.
+Suriin ang sagot: `sales_summary` sinusuri ang listahan ng mga pinapayagang tindahan bago patakbuhin
+ang nakapirming sales query. Pagsubok lamang sa PostgreSQL ang makapagpapatunay na ipinapatupad ng aktuwal na mga patakaran nito sa
+RLS ang paghihiwalay.
 
-## Pangkalahatang-ideya
+## Mga natutuhan mo
 
-**Model Context Protocol (MCP)** ay nagbibigay-daan sa AI assistants na ligtas na ma-access at makipag-ugnayan sa mga external na data source nang real-time. Kapag pinagsama sa database integration, binubuksan ng MCP ang makapangyarihang kakayahan para sa data-driven na AI applications.
-
-Itinuturo ng learning path na ito kung paano bumuo ng production-ready MCP servers na kumokonekta sa AI assistants sa retail sales data gamit ang PostgreSQL, na nagpapatupad ng mga enterprise pattern tulad ng Row Level Security, semantic search, at multi-tenant data access.
-
-## Mga Layunin sa Pagkatuto
-
-Sa pagtatapos ng lab na ito, magagawa mong:
-
-- **Ibigay ang Kahulugan sa** Model Context Protocol at ang pangunahing benepisyo nito para sa database integration
-- **Kilalanin** ang mga pangunahing bahagi ng isang MCP server architecture na may mga database
-- **Unawain** ang Zava Retail use case at ang mga pangangailangan sa negosyo nito
-- **Kilalanin** ang mga enterprise pattern para sa ligtas at scalable na database access
-- **Ilista** ang mga tool at teknolohiya na ginamit sa learning path na ito
-
-## 🧭 Ang Hamon: Pagsasanib ng AI at Totoong Mundo na Data
-
-### Mga Limitasyon ng Tradisyonal na AI
-
-Ang modernong AI assistants ay napakabisa ngunit nahaharap sa mga limitasyong malaki kapag nagtatrabaho sa totoong mundo ng data sa negosyo:
-
-| **Hamon** | **Paglalarawan** | **Epekto sa Negosyo** |
-|---------------|-----------------|-------------------|
-| **Static Knowledge** | Ang mga AI model na tinrain sa fixed datasets ay hindi makaka-access ng kasalukuyang data ng negosyo | Mga luma na insight, mga na-miss na oportunidad |
-| **Data Silos** | Mga impormasyon na nakakulong sa mga database, API, at sistema na di maabot ng AI | Hindi kompletong pagsusuri, pira-pirasong workflow |
-| **Security Constraints** | Direktang access sa database ay nagdudulot ng mga isyu sa seguridad at pagsunod | Limitadong deployment, manu-manong paghahanda ng data |
-| **Complex Queries** | Kailangan ng teknikal na kaalaman ng mga business user para makuha ang data insights | Mabagal na pagtanggap, hindi mahusay na mga proseso |
-
-### Ang Solusyon ng MCP
-
-Nilulutas ng Model Context Protocol ang mga hamon na ito sa pamamagitan ng pagbibigay:
-
-- **Access sa Data ng Real-time**: Ang AI assistants ay nag-que-ry sa live databases at APIs
-- **Ligtas na Integrasyon**: Kinokontrol na access gamit ang authentication at permissions
-- **Natural Language Interface**: Ang mga business user ay nagtatanong gamit ang payak na Ingles
-- **Standardized Protocol**: Gumagana sa iba't ibang AI platform at mga tool
-
-## 🏪 Kilalanin ang Zava Retail: Ang Aming Learning Case Study https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail
-
-Sa kabuuan ng learning path na ito, gagawa tayo ng MCP server para sa **Zava Retail**, isang kathang-isip na DIY retail chain na may maraming mga lokasyon ng tindahan. Ipinapakita ng realistic na scenario na ito ang enterprise-grade na implementasyon ng MCP.
-
-### Konteksto ng Negosyo
-
-Ang **Zava Retail** ay nagpapatakbo ng:
-- **8 pisikal na tindahan** sa iba't ibang bahagi ng estado ng Washington (Seattle, Bellevue, Tacoma, Spokane, Everett, Redmond, Kirkland)
-- **1 online store** para sa e-commerce na mga benta
-- **Iba't ibang katalogo ng produkto** kabilang ang mga kasangkapan, hardware, mga gamit sa hardin, at mga materyales sa gusali
-- **Multi-level na pamamahala** na may mga store manager, regional manager, at mga ehekutibo
-
-### Mga Pangunahing Pangangailangan sa Negosyo
-
-Kailangan ng mga store manager at mga ehekutibo ng AI-powered na analytics upang:
-
-1. **Suriin ang performance ng benta** sa mga tindahan at mga period ng oras
-2. **Subaybayan ang mga lebel ng imbentaryo** at tukuyin ang pangangailangan sa restocking
-3. **Unawain ang ugali ng customer** at mga pattern ng pagbili
-4. **Tuklasin ang mga insight tungkol sa produkto** sa pamamagitan ng semantic search
-5. **Gumawa ng mga ulat** gamit ang natural language na mga query
-6. **Panatilihin ang seguridad ng data** gamit ang role-based access control
-
-### Mga Teknikal na Pangangailangan
-
-Ang MCP server ay dapat magbigay ng:
-
-- **Multi-tenant data access** kung saan ang mga store manager ay makakakita lamang ng data ng kanilang sariling tindahan
-- **Flexible querying** na sumusuporta sa mga komplikadong operasyon ng SQL
-- **Semantic search** para sa pagtuklas at rekomendasyon ng produkto
-- **Real-time data** na nagrereflekta ng kasalukuyang estado ng negosyo
-- **Ligtas na authentication** na may row-level security
-- **Scalable architecture** na sumusuporta sa maraming sabay-sabay na gumagamit
-
-## 🏗️ Pangkalahatang-ideya ng Arkitektura ng MCP Server
-
-Isinasaayos ng aming MCP server ang layered architecture na optimized para sa database integration:
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    VS Code AI Client                       │
-│                  (Natural Language Queries)                │
-└─────────────────────┬───────────────────────────────────────┘
-                      │ HTTP/SSE
-                      ▼
-┌─────────────────────────────────────────────────────────────┐
-│                     MCP Server                             │
-│  ┌─────────────────┐ ┌─────────────────┐ ┌───────────────┐ │
-│  │   Tool Layer    │ │  Security Layer │ │  Config Layer │ │
-│  │                 │ │                 │ │               │ │
-│  │ • Query Tools   │ │ • RLS Context   │ │ • Environment │ │
-│  │ • Schema Tools  │ │ • User Identity │ │ • Connections │ │
-│  │ • Search Tools  │ │ • Access Control│ │ • Validation  │ │
-│  └─────────────────┘ └─────────────────┘ └───────────────┘ │
-└─────────────────────┬───────────────────────────────────────┘
-                      │ asyncpg
-                      ▼
-┌─────────────────────────────────────────────────────────────┐
-│                PostgreSQL Database                         │
-│  ┌─────────────────┐ ┌─────────────────┐ ┌───────────────┐ │
-│  │  Retail Schema  │ │   RLS Policies  │ │   pgvector    │ │
-│  │                 │ │                 │ │               │ │
-│  │ • Stores        │ │ • Store-based   │ │ • Embeddings  │ │
-│  │ • Customers     │ │   Isolation     │ │ • Similarity  │ │
-│  │ • Products      │ │ • Role Control  │ │   Search      │ │
-│  │ • Orders        │ │ • Audit Logs    │ │               │ │
-│  └─────────────────┘ └─────────────────┘ └───────────────┘ │
-└─────────────────────┬───────────────────────────────────────┘
-                      │ REST API
-                      ▼
-┌─────────────────────────────────────────────────────────────┐
-│                  Azure OpenAI                              │
-│               (Text Embeddings)                            │
-└─────────────────────────────────────────────────────────────┘
-```
-
-### Mga Pangunahing Bahagi
-
-#### **1. MCP Server Layer**
-- **FastMCP Framework**: Modernong implementasyon ng Python MCP server
-- **Tool Registration**: Deklaratibong pagtatakda ng tool na may type safety
-- **Request Context**: Pamamahala ng user identity at session
-- **Error Handling**: Matatag na pamamahala ng error at pag-log
-
-#### **2. Database Integration Layer**
-- **Connection Pooling**: Mahusay na asyncpg connection management
-- **Schema Provider**: Dinamikong pagtuklas ng schema ng table
-- **Query Executor**: Ligtas na pagpapatupad ng SQL na may RLS context
-- **Transaction Management**: ACID compliance at pamamahala ng rollback
-
-#### **3. Security Layer**
-- **Row Level Security**: PostgreSQL RLS para sa multi-tenant na pag-isolate ng data
-- **User Identity**: Authentication at authorization ng store manager
-- **Access Control**: Pinong detalye ng permissions at audit trails
-- **Input Validation**: Pag-iwas sa SQL injection at pag-validate ng query
-
-#### **4. AI Enhancement Layer**
-- **Semantic Search**: Vector embeddings para sa pagtuklas ng produkto
-- **Azure OpenAI Integration**: Pagbuo ng text embedding
-- **Similarity Algorithms**: pgvector cosine similarity search
-- **Search Optimization**: Pag-index at tuning para sa performance
-
-## 🔧 Teknolohiyang Ginamit
-
-### Pangunahing Teknolohiya
-
-| **Bahagi** | **Teknolohiya** | **Layunin** |
-|---------------|----------------|-------------|
-| **MCP Framework** | FastMCP (Python) | Modernong implementasyon ng MCP server |
-| **Database** | PostgreSQL 17 + pgvector | Relational data na may vector search |
-| **AI Services** | Azure OpenAI | Text embeddings at mga language model |
-| **Containerization** | Docker + Docker Compose | Development environment |
-| **Cloud Platform** | Microsoft Azure | Production deployment |
-| **IDE Integration** | VS Code | AI Chat at development workflow |
-
-### Mga Tool sa Pag-develop
-
-| **Tool** | **Layunin** |
-|----------|-------------|
-| **asyncpg** | Mataas na performance na PostgreSQL driver |
-| **Pydantic** | Pag-validate ng data at serialization |
-| **Azure SDK** | Integrasyon ng cloud service |
-| **pytest** | Testing framework |
-| **Docker** | Containerization at deployment |
-
-### Production Stack
-
-| **Serbisyo** | **Azure Resource** | **Layunin** |
-|-------------|-------------------|-------------|
-| **Database** | Azure Database for PostgreSQL | Managed database service |
-| **Container** | Azure Container Apps | Serverless container hosting |
-| **AI Services** | Microsoft Foundry | OpenAI models at endpoints |
-| **Monitoring** | Application Insights | Observability at diagnostics |
-| **Seguridad** | Azure Key Vault | Secrets at configuration management |
-
-## 🎬 Mga Sitwasyon sa Totoong Mundo ng Paggamit
-
-Tuklasin natin kung paano nakikipag-ugnayan ang iba't ibang user sa aming MCP server:
-
-### Scenario 1: Pagsusuri ng Performance ng Store Manager
-
-**User**: Sarah, Seattle Store Manager  
-**Layunin**: Suriin ang sales performance ng nakaraang quarter
-
-**Natural Language Query**:
-> "Ipakita sa akin ang top 10 produkto ayon sa kita para sa aking tindahan sa Q4 2024"
-
-**Ano ang Nangyayari**:
-1. Nagpapadala ng query ang VS Code AI Chat sa MCP server
-2. Tinutukoy ng MCP server ang konteksto ng tindahan ni Sarah (Seattle)
-3. Pinipili ng RLS policies ang data ng Seattle store lamang
-4. Binubuo at pinapatupad ang SQL query
-5. Inaayos at ibinabalik ang mga resulta sa AI Chat
-6. Nagbibigay ang AI ng pagsusuri at mga insight
-
-### Scenario 2: Pagtuklas ng Produkto gamit ang Semantic Search
-
-**User**: Mike, Inventory Manager  
-**Layunin**: Maghanap ng mga produktong kahawig ng hiling ng customer
-
-**Natural Language Query**:
-> "Anong mga produkto ang binebenta namin na kahawig ng 'waterproof electrical connectors para sa panlabas na gamit'?"
-
-**Ano ang Nangyayari**:
-1. Pinoproseso ng semantic search tool ang query
-2. Bumubuo ang Azure OpenAI ng embedding vector
-3. Nagsasagawa ng similarity search ang pgvector
-4. Niraranggo ang mga kaugnay na produkto ayon sa relevance
-5. Kasama sa resulta ang detalye ng produkto at availability
-6. Nagmumungkahi ang AI ng mga alternatibo at bundling opportunities
-
-### Scenario 3: Cross-Store Analytics
-
-**User**: Jennifer, Regional Manager  
-**Layunin**: Ihambing ang performance sa lahat ng mga tindahan
-
-**Natural Language Query**:
-> "Ihambing ang benta ayon sa kategorya para sa lahat ng tindahan sa nakaraang 6 na buwan"
-
-**Ano ang Nangyayari**:
-1. Itinatakda ang RLS context para sa access ng regional manager
-2. Binubuo ang komplikadong multi-store query
-3. Pinagsasama ang data mula sa iba't ibang lokasyon ng tindahan
-4. Kasama sa resulta ang mga trend at paghahambing
-5. Nakikilala ng AI ang mga insight at rekomendasyon
-
-## 🔒 Malalim na Pagsusuri sa Seguridad at Multi-Tenancy
-
-Binibigyang-priyoridad ng aming implementasyon ang enterprise-grade na seguridad:
-
-### Row Level Security (RLS)
-
-Tinitiyak ng PostgreSQL RLS ang isolation ng data:
-
-```sql
--- Store managers see only their store's data
-CREATE POLICY store_manager_policy ON retail.orders
-  FOR ALL TO store_managers
-  USING (store_id = get_current_user_store());
-
--- Regional managers see multiple stores
-CREATE POLICY regional_manager_policy ON retail.orders
-  FOR ALL TO regional_managers
-  USING (store_id = ANY(get_user_store_list()));
-```
-
-### Pamamahala ng User Identity
-
-Kasama sa bawat koneksyon sa MCP:
-- **Store Manager ID**: Natatanging identifier para sa RLS context
-- **Role Assignment**: Mga permiso at antas ng access
-- **Session Management**: Ligtas na authentication tokens
-- **Audit Logging**: Kumpletong kasaysayan ng access
-
-### Proteksyon ng Data
-
-Maramihang layer ng seguridad:
-- **Connection Encryption**: TLS para sa lahat ng koneksyon sa database
-- **SQL Injection Prevention**: Parameterized queries lamang
-- **Input Validation**: Komprehensibong validation ng request
-- **Error Handling**: Walang sensitibong data sa mga mensahe ng error
-
-## 🎯 Mga Pangunahing Aral
-
-Matapos makumpleto ang panimulang ito, dapat mong maunawaan ang:
-
-✅ **MCP Value Proposition**: Paano pinagdurugtong ng MCP ang AI assistants at totoong mundo na data  
-✅ **Konteksto ng Negosyo**: Mga pangangailangan at hamon ng Zava Retail  
-✅ **Pangkalahatang-ideya ng Arkitektura**: Mga pangunahing bahagi at ang kanilang interaksyon  
-✅ **Teknolohiyang Ginamit**: Mga tool at framework na ginamit sa kabuuan  
-✅ **Modelo ng Seguridad**: Multi-tenant data access at proteksyon  
-✅ **Mga Pattern ng Paggamit**: Mga scenario ng real-world query at workflow  
-
-## 🚀 Ano ang Susunod
-
-Handa ka na bang sumisid ng mas malalim? Magpatuloy sa:
-
-**[Lab 01: Core Architecture Concepts](../01-Architecture/README.md)**
-
-Alamin ang mga pattern ng arkitektura ng MCP server, prinsipyo ng database design, at detalyadong teknikal na implementasyon na nagpapagana sa aming retail analytics solution.
-
-## 📚 Karagdagang Mga Mapagkukunan
-
-### Dokumentasyon ng MCP
-- [MCP Specification](https://modelcontextprotocol.io/docs/) - Opisyal na dokumentasyon ng protocol
-- [MCP for Beginners](https://aka.ms/mcp-for-beginners) - Komprehensibong gabay sa pag-aaral ng MCP
-- [FastMCP Documentation](https://github.com/modelcontextprotocol/python-sdk) - Dokumentasyon ng Python SDK
-
-### Database Integration
-- [PostgreSQL Documentation](https://www.postgresql.org/docs/) - Kumpletong sanggunian ng PostgreSQL
-- [pgvector Guide](https://github.com/pgvector/pgvector) - Dokumentasyon ng vector extension
-- [Row Level Security](https://www.postgresql.org/docs/current/ddl-rowsecurity.html) - Gabay sa PostgreSQL RLS
-
-### Azure Services
-- [Azure OpenAI Documentation](https://docs.microsoft.com/azure/cognitive-services/openai/) - Integrasyon ng AI service
-- [Azure Database for PostgreSQL](https://docs.microsoft.com/azure/postgresql/) - Managed database service
-- [Azure Container Apps](https://docs.microsoft.com/azure/container-apps/) - Serverless containers
-
----
-
-**Paunawa**: Ito ay isang pagsasanay na gumagamit ng kathang-isip na retail data. Laging sundin ang mga patakaran sa pamahalaan ng data at seguridad ng iyong organisasyon kapag nag-iimplementa ng katulad na mga solusyon sa production environment.
+Isinasaayos ng MCP ang pag-access sa mga tool, hindi ang pahintulot na mag-access sa bawat row. Nagtutulungan ang mga tahasang
+argumento, awtorisasyon ng application, at paghihiwalay sa database.
+[Nakaraan: module 10](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md) |
+[Susunod: arkitektura](../01-Architecture/README.md).
 
 ---
 

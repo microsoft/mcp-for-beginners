@@ -1,49 +1,66 @@
-# Context Engineering: Isang Umuusbong na Konsepto sa MCP Ecosystem
+# Context engineering sa ekosistema ng MCP
+
+Tinatarget ng araling ito ang [espesipikasyon ng MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Gumagamit ng Python ang mga executable na halimbawa ng konteksto **3.13.17** at ng opisyal na
+`mcp` SDK **2.3.0**, na naka-pin sa [requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
+
+**Yugto 5 · Advanced · Tinatayang 60–120 minuto**, hindi kasama ang pag-setup, mga download,
+at provisioning ng cloud. Kumpletuhin ang [Module 09](../../09-CaseStudy/README.md)
+at ang [aralin tungkol sa tahasang konteksto](../mcp-root-contexts/README.md).
+Hinahati ng tokenization ang teksto sa mga yunit na pinoproseso ng modelo; hindi laging
+tumutugma nang paisa-isa ang mga token sa mga salita.
+
+Hindi awtomatikong nagtatago ang MCP ng pag-uusap o nagpapasimula ng sesyon ng protocol.
+Ipasa ang piniling konteksto sa mga argumento ng tool o mga URI ng resource, at gumamit ng mga awtorisado at
+inilabas ng server na handle para sa estado ng application sa pagitan ng mga tawag. Ipinapakita ng
+[aralin tungkol sa tahasang konteksto](../mcp-root-contexts/README.md) ang mga alternatibo
+sa hindi na ginagamit na Roots. Ipadala ang mga operational log sa stderr o
+OpenTelemetry sa halip na gamitin ang hindi na ginagamit na kakayahan ng protocol na Logging.
 
 ## Pangkalahatang-ideya
 
-Ang context engineering ay isang umuusbong na konsepto sa larangan ng AI na sumusuri kung paano iniayos, ipinapadala, at pinananatili ang impormasyon sa mga interaksyon sa pagitan ng mga kliyente at mga serbisyong AI. Habang umuunlad ang Model Context Protocol (MCP) ecosystem, nagiging mas mahalaga ang pag-unawa kung paano epektibong pamahalaan ang konteksto. Ipinapakilala ng module na ito ang konsepto ng context engineering at sinusuri ang mga potensyal nitong aplikasyon sa mga implementasyon ng MCP.
+Isang umuusbong na konsepto sa larangan ng AI ang context engineering. Sinusuri nito kung paano binubuo, inihahatid, at pinananatili ang impormasyon sa mga interaksiyon ng mga client at serbisyo ng AI. Habang umuunlad ang ekosistema ng Model Context Protocol (MCP) lalo pang nagiging mahalagang maunawaan kung paano mabisang pamahalaan ang konteksto. Ipinapakilala ng module na ito ang konsepto ng context engineering at sinusuri ang mga posibleng aplikasyon nito sa mga implementasyon ng MCP.
 
 ## Mga Layunin sa Pagkatuto
 
 Sa pagtatapos ng module na ito, magagawa mong:
 
-- Maunawaan ang umuusbong na konsepto ng context engineering at ang posibleng papel nito sa mga aplikasyon ng MCP
-- Tukuyin ang mga pangunahing hamon sa pamamahala ng konteksto na tinutugunan ng disenyo ng MCP protocol
-- Suriin ang mga teknik para mapabuti ang pagganap ng modelo sa pamamagitan ng mas mahusay na paghawak ng konteksto
-- Isaalang-alang ang mga paraan upang sukatin at suriin ang bisa ng konteksto
-- Ilapat ang mga umuusbong na konseptong ito upang pagandahin ang mga karanasan sa AI gamit ang MCP framework
+- Unawain ang umuusbong na konsepto ng context engineering at ang posibleng papel nito sa mga application ng MCP
+- Tukuyin ang mahahalagang hamon sa pamamahala ng konteksto na tinutugunan ng disenyo ng protocol ng MCP
+- Suriin ang mga teknik para pahusayin ang performance ng modelo sa pamamagitan ng mas mahusay na pangangasiwa sa konteksto
+- Pag-isipan ang mga paraan ng pagsukat at pagsusuri sa pagiging epektibo ng konteksto
+- Ilapat ang mga umuusbong na konseptong ito upang pahusayin ang mga karanasan sa AI gamit ang framework ng MCP
 
 ## Panimula sa Context Engineering
 
-Ang context engineering ay isang umuusbong na konsepto na nakatuon sa sinadyang disenyo at pamamahala ng daloy ng impormasyon sa pagitan ng mga gumagamit, aplikasyon, at mga modelo ng AI. Hindi tulad ng mga itinatag na larangan gaya ng prompt engineering, ang context engineering ay patuloy pang dine-develop ng mga praktisyoner habang nilulutas nila ang natatanging mga hamon sa pagbibigay sa mga AI model ng tamang impormasyon sa tamang oras.
+Isang umuusbong na konsepto ang context engineering na nakatuon sa maingat na pagdidisenyo at pamamahala sa daloy ng impormasyon sa pagitan ng mga user, application, at modelo ng AI. Di-gaya ng mga matatag nang larangan gaya ng prompt engineering, patuloy pang binibigyang-kahulugan ng mga practitioner ang context engineering habang nilulutas nila ang mga natatanging hamon ng pagbibigay sa mga modelo ng AI ng tamang impormasyon sa tamang oras.
 
-Habang umuunlad ang mga malalaking language model (LLMs), nagiging malinaw ang kahalagahan ng konteksto. Ang kalidad, kaugnayan, at ayos ng konteksto na ibinibigay natin ay direktang nakakaapekto sa mga output ng modelo. Pinag-aaralan ng context engineering ang ugnayang ito at hinahangad na gumawa ng mga prinsipyo para sa epektibong pamamahala ng konteksto.
+Habang umuunlad ang malalaking modelo ng wika (LLM) lalong nagiging malinaw ang kahalagahan ng konteksto. Direktang naaapektuhan ng kalidad, kaugnayan, at pagkakaayos ng kontekstong ibinibigay natin ang mga output ng modelo. Sinusuri ng context engineering ang ugnayang ito at nilalayon nitong bumuo ng mga prinsipyo para sa mabisang pamamahala ng konteksto.
 
-> "Noong 2025, napakatalino na ng mga modelo diyan. Pero kahit ang pinakamatalinong tao ay hindi magagampanan nang maayos ang kanilang trabaho kung wala ang konteksto ng kanilang hinihingi... Ang 'Context engineering' ang susunod na antas ng prompt engineering. Ito ay tungkol sa paggawa nito nang awtomatiko sa isang dinamikong sistema." — Walden Yan, Cognition AI
+> “Sa 2025, napakatalino ng mga modelong mayroon tayo. Pero kahit ang pinakamatalinong tao ay hindi magagawa nang mahusay ang trabaho niya kung wala siyang konteksto tungkol sa ipinagagawa sa kanya... Ang ‘context engineering’ ang susunod na antas ng prompt engineering. Tungkol ito sa awtomatikong paggawa nito sa isang dinamikong sistema.” — Walden Yan, Cognition AI
 
 Maaaring saklawin ng context engineering ang:
 
-1. **Pagpili ng Konteksto**: Pagtukoy kung anong impormasyon ang may kaugnayan para sa isang gawain
-2. **Pag-aayos ng Konteksto**: Pag-organisa ng impormasyon upang mapalawak ang pagkaunawa ng modelo
-3. **Paghahatid ng Konteksto**: Pag-optimize kung paano at kailan ipinapadala ang impormasyon sa mga modelo
-4. **Pagpapanatili ng Konteksto**: Pamamahala sa estado at pag-usbong ng konteksto sa paglipas ng panahon
-5. **Pagsusuri ng Konteksto**: Pagsusukat at pagpapabuti ng bisa ng konteksto
+1. **Pagpili ng Konteksto**: Pagtukoy kung anong impormasyon ang may kaugnayan sa isang partikular na gawain
+2. **Pag-aayos ng Konteksto**: Pag-oorganisa ng impormasyon upang mapahusay ang pag-unawa ng modelo
+3. **Paghahatid ng Konteksto**: Pag-optimize kung paano at kailan ipinadadala ang impormasyon sa mga modelo
+4. **Pagpapanatili ng Konteksto**: Pamamahala sa estado at pagbabago ng konteksto sa paglipas ng panahon
+5. **Pagsusuri sa Konteksto**: Pagsukat at pagpapahusay sa pagiging epektibo ng konteksto
 
-Ang mga larangang ito ay partikular na mahalaga sa MCP ecosystem, na nagbibigay ng isang sistematikong paraan para sa mga aplikasyon upang magbigay ng konteksto sa LLMs.
+Lalong mahalaga ang mga larangang ito sa ekosistema ng MCP, na nagbibigay ng istandardisadong paraan upang makapagbigay ang mga application ng konteksto sa mga LLM.
 
 
-## Ang Pananaw ng Paglalakbay ng Konteksto
+## Pananaw sa Daloy ng Konteksto
 
-Isang paraan upang mailarawan ang context engineering ay sundan ang paglalakbay ng impormasyon sa isang sistema ng MCP:
+Isang paraan para mailarawan ang context engineering ay subaybayan ang paglalakbay ng impormasyon sa isang sistema ng MCP:
 
 ```mermaid
 graph LR
-    A[Input ng User] --> B[Pagbuo ng Konteksto]
-    B --> C[Pagpoproseso ng Modelo]
-    C --> D[Paglikha ng Tugon]
-    D --> E[Pamamahala ng Estado]
-    E -->|Susunod na Interaksyon| A
+    A[User Input] --> B[Context Assembly]
+    B --> C[Model Processing]
+    C --> D[Response Generation]
+    D --> E[State Management]
+    E -->|Next Interaction| A
     
     style A fill:#A8D5BA,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
     style B fill:#7FB3D5,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -52,34 +69,37 @@ graph LR
     style E fill:#F9E79F,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-### Pangunahing Yugto sa Paglalakbay ng Konteksto:
+### Mahahalagang Yugto sa Daloy ng Konteksto:
 
-1. **Input ng Gumagamit**: Hilaw na impormasyon mula sa gumagamit (teksto, larawan, dokumento)
-2. **Pagsasama-sama ng Konteksto**: Pagsasama ng input ng gumagamit kasama ang konteksto ng sistema, kasaysayan ng pag-uusap, at iba pang nakuha na impormasyon
-3. **Pagproseso ng Modelo**: Pinoproseso ng AI model ang pinagsamang konteksto
-4. **Pagbuo ng Tugon**: Gumagawa ang modelo ng output base sa ibinigay na konteksto
-5. **Pamamahala ng Estado**: Ina-update ng sistema ang panloob nitong estado base sa interaksyon
+1. **Input ng User**: Hilaw na impormasyong mula sa user (teksto, mga larawan, mga dokumento)
+2. **Pagtitipon ng Konteksto**: Pagsasama ng input ng user sa konteksto ng sistema, kasaysayan ng pag-uusap, at iba pang nakuhang impormasyon
+3. **Pagproseso ng Modelo**: Pinoproseso ng modelo ng AI ang pinagsama-samang konteksto
+4. **Pagbuo ng Tugon**: Gumagawa ang modelo ng mga output batay sa ibinigay na konteksto
+5. **Pamamahala ng Estado**: Ina-update ng sistema ang panloob nitong estado batay sa interaksiyon
 
-Ipinapakita ng pananaw na ito ang dinamikong kalikasan ng konteksto sa mga AI system at naglalantad ng mahahalagang tanong tungkol sa pinakamahusay na paraan ng pamamahala ng impormasyon sa bawat yugto.
+Itinatampok ng pananaw na ito ang pagiging dinamiko ng konteksto sa mga sistema ng AI at nagbubukas ng mahahalagang tanong tungkol sa pinakamahusay na paraan ng pamamahala ng impormasyon sa bawat yugto.
 
 ## Mga Umuusbong na Prinsipyo sa Context Engineering
 
-Habang nabubuo ang larangan ng context engineering, may ilang mga unang prinsipyo na lumilitaw mula sa mga praktisyoner. Maaaring makatulong ang mga prinsipyong ito sa pagpili ng mga implementasyon sa MCP:
+Habang nahuhubog ang larangan ng context engineering, nagsisimula nang mabuo ang ilang paunang prinsipyo mula sa karanasan ng mga practitioner. Maaaring makatulong ang mga prinsipyong ito sa pagpili ng mga implementasyon ng MCP:
 
-### Prinsipyo 1: Ibahagi ang Konteksto nang Buo
+### Prinsipyo 1: Magbahagi ng may kaugnayan at awtorisadong konteksto
 
-Dapat ibahagi ang konteksto nang ganap sa lahat ng bahagi ng sistema kaysa hati-hatiin ito sa maraming ahente o proseso. Kapag naipamahagi ang konteksto, ang mga desisyon na ginagawa sa isang bahagi ng sistema ay maaaring salungat sa mga desisyon sa ibang bahagi.
+Panatilihing pare-pareho ang ebidensiyang kailangan para sa pagpapasya sa lahat ng component na
+awtorisadong magpasya tungkol dito. Huwag ibahagi ang buong kasaysayan, mga kredensyal,
+o pribadong dokumento para lamang maiwasan ang pagkakawatak-watak. Piliin ang may kaugnayang ebidensiya,
+panatilihin ang pinagmulan nito, at ipatupad ang mga pahintulot ng bawat tatanggap.
 
 ```mermaid
 graph TD
-    subgraph "Pinaghiwalay na Paraan ng Konteksto"
-    A1[Ahente 1] --- C1[Konteksto 1]
-    A2[Ahente 2] --- C2[Konteksto 2]
-    A3[Ahente 3] --- C3[Konteksto 3]
+    subgraph "Fragmented Context Approach"
+    A1[Agent 1] --- C1[Context 1]
+    A2[Agent 2] --- C2[Context 2]
+    A3[Agent 3] --- C3[Context 3]
     end
     
-    subgraph "Pinagsamang Paraan ng Konteksto"
-    B1[Ahente] --- D1[Pinagsamang Kumpletong Konteksto]
+    subgraph "Unified Context Approach"
+    B1[Agent] --- D1[Authorized shared evidence]
     end
     
     style A1 fill:#AED6F1,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -92,82 +112,86 @@ graph TD
     style D1 fill:#D7BDE2,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-Sa mga aplikasyon ng MCP, hinihikayat nito ang pagdidisenyo ng mga sistema kung saan dumadaloy nang tuloy-tuloy ang konteksto sa buong pipeline kaysa ihiwalay ito.
+Sa mga application ng MCP, ipasa ang tahasang mga pakete ng ebidensiya sa mga awtorisadong
+hangganan. Hindi dapat manaig ang pagiging pare-pareho sa prinsipyo ng pinakamababang pribilehiyo.
 
-### Prinsipyo 2: Kilalanin na ang mga Aksyon ay Nagdadala ng Implicit na mga Desisyon
+### Prinsipyo 2: Kilalaning May Kaakibat na Di-tuwirang Pagpapasya ang mga Aksyon
 
-Bawat kilos ng modelo ay naglalaman ng mga implicit na desisyon kung paano i-interpret ang konteksto. Kapag maraming bahagi ang kumikilos sa iba't ibang konteksto, maaari silang magka-konflik na nagdudulot ng hindi pagkakaparehong resulta.
+May kaakibat na di-tuwirang pagpapasya ang bawat aksyong ginagawa ng modelo tungkol sa kung paano bibigyang-kahulugan ang konteksto. Kapag magkakaibang konteksto ang ginagamit ng maraming component, maaaring magkasalungat ang mga di-tuwirang pagpapasyang ito at humantong sa hindi magkakatugmang resulta.
 
-Mahalaga ang implikasyong ito para sa mga aplikasyon ng MCP:
-- Mas mainam ang linear na pagproseso ng mga komplikadong gawain kaysa parallel execution na may fragmented context
-- Siguraduhing may access ang lahat ng punto ng desisyon sa parehong impormasyong kontekstwal
-- Disenyuhan ang mga sistema kung saan ang mga huling hakbang ay makakakita ng buong konteksto ng mga naunang desisyon
+May mahahalagang implikasyon ang prinsipyong ito para sa mga application ng MCP:
+- Mas piliin ang sunod-sunod na pagproseso ng mga komplikadong gawain kaysa sabayang pagpapatakbo gamit ang magkakahiwalay na konteksto
+- Ibigay sa bawat punto ng pagpapasya ang may kaugnayang impormasyong awtorisado itong basahin
+- Panatilihin ang mga naunang pagpapasya at identifier ng pinagmulan nang hindi ipinapasa ang mga lihim
 
-### Prinsipyo 3: Timbangin ang Lalim ng Konteksto sa Limitasyon ng Window
+### Prinsipyo 3: Balansehin ang Lalim ng Konteksto at ang mga Limitasyon ng Window
 
-Habang humahaba ang mga pag-uusap at proseso, napupuno ang context windows. Pinag-aaralan ng context engineering ang mga paraan para pamahalaan ang tensiyon sa pagitan ng komprehensibong konteksto at teknikal na limitasyon.
+Habang humahaba ang mga pag-uusap at proseso, kalaunan ay napupuno ang mga window ng konteksto. Sinusuri ng epektibong context engineering ang mga paraan upang mapangasiwaan ang tensiyon sa pagitan ng komprehensibong konteksto at mga teknikal na limitasyon.
 
-Ilan sa mga potensyal na diskarte na sinusubukan:
-- Pag-compress ng konteksto na pinapanatili ang mahalagang impormasyon habang pinapababa ang paggamit ng token
-- Unti-unting pag-load ng konteksto batay sa kaugnayan sa kasalukuyang pangangailangan
-- Pagbubuod ng mga naunang interaksyon habang pinapanatili ang mahahalagang desisyon at datos
+Kabilang sa mga posibleng sinusuring paraan ang:
+- Pag-compress ng konteksto nang pinananatili ang mahahalagang impormasyon habang binabawasan ang paggamit ng token
+- Unti-unting pag-load ng konteksto batay sa kaugnayan nito sa kasalukuyang pangangailangan
+- Pagbubuod ng mga naunang interaksiyon habang pinananatili ang mahahalagang pagpapasya at katotohanan
 
-## Mga Hamon sa Konteksto at Disenyo ng MCP Protocol
+## Mga Hamon sa Konteksto at Disenyo ng Protocol ng MCP
 
-Dinisenyo ang Model Context Protocol (MCP) na may kamalayan sa mga natatanging hamon sa pamamahala ng konteksto. Ang pag-unawa sa mga hamong ito ay tumutulong na ipaliwanag ang mga pangunahing aspeto ng disenyo ng MCP protocol:
+Idinisenyo ang Model Context Protocol (MCP) na isinasaalang-alang ang mga natatanging hamon sa pamamahala ng konteksto. Makakatulong ang pag-unawa sa mga hamong ito upang maipaliwanag ang mahahalagang aspekto ng disenyo ng protocol ng MCP:
 
 
-### Hamon 1: Limitasyon ng Context Window
-Karamihan sa mga AI model ay may nakapirming laki ng context window, na nililimitahan kung gaano karaming impormasyon ang kanilang maproseso nang sabay-sabay.
+### Hamon 1: Mga Limitasyon ng Window ng Konteksto
+May nakapirming laki ng window ng konteksto ang karamihan sa mga modelo ng AI, kaya limitado ang dami ng impormasyong mapoproseso ng mga ito nang sabay-sabay.
 
-**Sagot ng MCP sa Disenyo:** 
-- Sinusuportahan ng protocol ang nakaayos, resource-based na konteksto na maaaring epektibong i-refer
-- Maaaring hatiin ang mga resources sa mga pahina at unti-unting i-load
+**Tugon sa Disenyo ng MCP:** 
+- Sinusuportahan ng protocol ang nakabalangkas at resource-based na konteksto na mahusay na matutukoy bilang sanggunian
+- Maaaring lagyan ng pahina ang mga resource at i-load nang paunti-unti
 
-### Hamon 2: Pagtukoy ng Kaugnayan
-Mahirap tukuyin kung alin sa mga impormasyon ang pinaka-kaugnay para maisama sa konteksto.
+### Hamon 2: Pagtukoy sa Kaugnayan
+Mahirap tukuyin kung aling impormasyon ang pinakamahalagang isama sa konteksto.
 
-**Sagot ng MCP sa Disenyo:**
-- May malawak na kagamitan para sa dynamic na pagkuha ng impormasyon batay sa pangangailangan
-- Nagtataguyod ng istandard na prompts upang maging pare-pareho ang ayos ng konteksto
+**Tugon sa Disenyo ng MCP:**
+- Nagbibigay-daan ang mga flexible na tool sa dinamikong pagkuha ng impormasyon batay sa pangangailangan
+- Nagbibigay-daan ang mga nakabalangkas na prompt sa pare-parehong pag-oorganisa ng konteksto
 
-### Hamon 3: Pagpapanatili ng Konteksto
-Ang pamamahala ng estado sa mga interaksyon ay nangangailangan ng maingat na pagsubaybay sa konteksto.
+### Hamon 3: Pagpapatuloy ng Konteksto
+Nangangailangan ng maingat na pagsubaybay sa konteksto ang pamamahala ng estado sa iba’t ibang interaksiyon.
 
-**Sagot ng MCP sa Disenyo:**
-- Istandardisadong pamamahala ng session
-- Malinaw na itinakdang mga pattern ng interaksyon para sa pag-unlad ng konteksto
+**Tugon sa Disenyo ng MCP:**
+- Walang implicit na sesyon ng protocol o kasaysayan ng pag-uusap
+- Tahasan na ipinapasa ang estado ng application bilang mga argumento o awtorisadong handle
+- Muling pag-awtorisa, pag-expire, at pagbawi kapag hinahanap ang nakaimbak na handle
 
-### Hamon 4: Multi-Modal na Konteksto
-Iba't ibang uri ng datos (teksto, mga larawan, nakaayos na datos) ay nangangailangan ng iba't ibang paghawak.
+### Hamon 4: Kontekstong Multimodal
+Nangangailangan ng magkakaibang pangangasiwa ang iba’t ibang uri ng datos (teksto, mga larawan, nakabalangkas na datos) .
 
-**Sagot ng MCP sa Disenyo:**
-- Dinisenyo ang protocol upang tumanggap ng iba't ibang uri ng nilalaman
-- Istandardisadong representasyon ng multi-modal na impormasyon
+**Tugon sa Disenyo ng MCP:**
+- Kayang pangasiwaan ng disenyo ng protocol ang iba’t ibang uri ng nilalaman
+- Istandardisadong representasyon ng multimodal na impormasyon
 
-### Hamon 5: Seguridad at Pribasiya
-Madalas na naglalaman ang konteksto ng sensitibong impormasyon na kailangang protektahan.
+### Hamon 5: Seguridad at Pagkapribado
+Madalas maglaman ang konteksto ng sensitibong impormasyong kailangang protektahan.
 
-**Sagot ng MCP sa Disenyo:**
-- Malinaw na hangganan sa pagitan ng mga responsibilidad ng kliyente at server
-- Mga opsyon sa lokal na pagproseso upang mabawasan ang exposure ng datos
+**Tugon sa Disenyo ng MCP:**
+- Malinaw na mga hangganan sa pagitan ng mga responsibilidad ng client at server
+- Mga opsyon sa lokal na pagproseso upang mabawasan ang paglalantad ng datos
 
-Ang pag-unawa sa mga hamong ito at kung paano tinutugunan ng MCP ang mga ito ay nagbibigay ng pundasyon para tuklasin ang mas advanced na teknika sa context engineering.
+Nagbibigay ng batayan ang pag-unawa sa mga hamong ito at sa paraan ng pagtugon ng MCP sa mga ito para masuri ang mas advanced na mga teknik sa context engineering.
 
 ## Mga Umuusbong na Paraan sa Context Engineering
 
-Habang umuunlad ang larangan ng context engineering, may ilang promising na mga paraang lumilitaw. Ito ay kumakatawan sa kasalukuyang pag-iisip at hindi pa mga itinatag na pinakamahuhusay na pamamaraan, at malamang na magbabago habang nadaragdagan ang karanasan sa mga implementasyon ng MCP.
+Habang umuunlad ang larangan ng context engineering, lumilitaw ang ilang kapana-panabik na paraan. Sumasalamin ang mga ito sa kasalukuyang pag-iisip sa halip na sa mga napatunayang pinakamahuhusay na gawain, at malamang na magbabago pa habang dumarami ang karanasan natin sa mga implementasyon ng MCP.
 
-### 1. Single-Threaded Linear Processing
+### 1. Sunod-sunod na Pagproseso sa Isang Thread
 
-Sa kabaligtaran ng mga multi-agent na arkitektura na naghahati ng konteksto, natutuklasan ng ilang mga praktisyoner na mas consistent ang resulta ng single-threaded linear processing. Ito ay kaayon ng prinsipyo ng pagpapanatili ng pinag-isang konteksto.
+Di-gaya ng mga arkitekturang multi-agent na namamahagi ng konteksto, natutuklasan ng ilang practitioner na nagbubunga ng mas magkakatugmang resulta ang sunod-sunod na pagproseso sa iisang thread. Kaayon ito ng prinsipyong panatilihin ang pinag-isang konteksto.
+Ipinapakita ng sumusunod na diagram ang isang gawaing dumaraan sa tatlong sunod-sunod na hakbang ng pagproseso
+bago makagawa ng resulta.
 
 ```mermaid
 graph TD
-    A[Simula ng Gawain] --> B[Hakbang ng Proseso 1]
-    B --> C[Hakbang ng Proseso 2]
-    C --> D[Hakbang ng Proseso 3]
-    D --> E[Resulta]
+    A[Task Start] --> B[Process Step 1]
+    B --> C[Process Step 2]
+    C --> D[Process Step 3]
+    D --> E[Result]
     
     style A fill:#A9CCE3,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
     style B fill:#A3E4D7,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -176,36 +200,54 @@ graph TD
     style E fill:#D2B4DE,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-Bagamat ang paraang ito ay maaaring mukhang hindi kasing episyente ng parallel processing, madalas itong nagreresulta ng mas maayos at maasahang outputs dahil bawat hakbang ay nakabase sa kompletong pag-unawa sa mga naunang desisyon.
+Sa sunod-sunod na pagproseso, natatanggap ng bawat hakbang ang mga resulta ng naunang hakbang. Kung
+mas maaasahan o mahusay ito kaysa sa sabayang pagproseso ay nakadepende sa gawain;
+ihambing ang dalawang paraan gamit ang parehong hanay ng pagsusuri.
 
-### 2. Pagpiraso at Prayoritisasyon ng Konteksto
+### 2. Paghahati-hati at Pagbibigay-priyoridad sa Konteksto
 
-Paghahati-hati ng malalaking konteksto sa mga kayang pamahalaang bahagi at pagbibigay prayoridad sa pinakamahalaga.
+Paghahati ng malalaking konteksto sa mga bahaging madaling pamahalaan at pagbibigay-priyoridad sa pinakamahahalagang bahagi.
 
-```python
-# Konseptwal na Halimbawa: Pagpira-piraso ng Konteksto at Prayoritisasyon
-def process_with_chunked_context(documents, query):
-    # 1. Hatiin ang mga dokumento sa mas maliliit na bahagi
-    chunks = chunk_documents(documents)
-    
-    # 2. Kalkulahin ang mga iskor ng kaugnayan para sa bawat bahagi
-    scored_chunks = [(chunk, calculate_relevance(chunk, query)) for chunk in chunks]
-    
-    # 3. Ayusin ang mga bahagi ayon sa iskor ng kaugnayan
-    sorted_chunks = sorted(scored_chunks, key=lambda x: x[1], reverse=True)
-    
-    # 4. Gamitin ang pinaka-kaugnay na mga bahagi bilang konteksto
-    context = create_context_from_chunks([chunk for chunk, score in sorted_chunks[:5]])
-    
-    # 5. Proseso gamit ang prayoritisadong konteksto
-    return generate_response(context, query)
+Magsimula sa gumaganang [server ng konteksto](../../../../05-AdvancedTopics/samples/advanced_server.py) at
+[client](../../../../05-AdvancedTopics/samples/advanced_client.py). Naglalantad ang server ng katalogong pinapayagan at template ng resource ng dokumento; pinipili ng client ang isang dokumento at
+nagpapasa ng tahasang handle sa pagitan ng mga tawag sa tool. Hindi nagpapatupad ang fixture ng paghahati-hati, pagraranggo, o pagbuo ng nilalaman.
+.
+
+Para sa mas malaking kalipunan ng dokumento, mag-awtorisa muna ng mga dokumento bago magranggo, hatiin ang mga ito sa
+mga bahaging may hangganan, rangguhan batay sa query, at panatilihin ang mga identifier ng pinagmulan kapag
+binubuo ang piniling konteksto. Sukatin ang recall at paggamit ng token batay sa isang
+nakapirming hanay ng pagsusuri. Lohika ito ng pagkuha ng impormasyon sa application, hindi isang kakayahan ng MCP.
+Ibahagi lamang ang may kaugnayan at awtorisadong konteksto, hindi ang bawat dokumentong
+magagamit.
+
+Mula sa `05-AdvancedTopics`, patakbuhin ang halimbawa:
+
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-Ipinapakita ng konseptong nasa itaas kung paano natin hahatiin ang malalaking dokumento sa mga bahagi at pipiliin lamang ang pinakakaugnay para sa konteksto. Makakatulong ito lalo na sa mga limitasyon ng context window habang pinapakinabangan pa rin ang mga malalaking knowledge base.
+Gumagamit ang fixture ng mga pampublikong lokal na dokumento; hindi ito kumukuha mula sa isang live na retrieval
+index o sumusuri sa output ng modelo. Para hiwalay na masuri ang mga iyon, i-configure ang mga
+provider at ihambing ang mga resulta sa isang dataset ng pagsusuri.
+
+Suriin ang output para sa mga entry ng katalogo `security` at `weather`, kasunod
+nito ang napiling dokumento tungkol sa lagay ng panahon at isang panimulang brief. Tumutukoy ang handle ng konteksto sa estadong hawak ng server; hindi ito kredensyal o sesyon ng protocol.
+.
+Kung hindi ma-import ng client ang `mcp`, i-activate ang environment mula sa
+[pag-setup ng module](../README.md#run-and-validate) at patakbuhin itong muli.
+
+Subukan ang pagsusuring ito: kung tungkol sa lagay ng panahon ang tanong, aling fixture ang dapat mong
+piliin, at dapat mo bang ipadala ang buong katalogo bilang pribadong konteksto? Piliin
+`weather` at ipadala lamang ang may kaugnayan at awtorisadong impormasyon. Gawa-gawa ang katalogo;
+hindi pinatutunayan ng pagpili rito ang kalidad ng isang live na sistema ng pagkuha ng impormasyon.
 
 ### 3. Unti-unting Pag-load ng Konteksto
 
-Unti-unting pag-load ng konteksto ayon sa pangangailangan kaysa sabay-sabay na pag-load.
+Unti-unting pag-load ng konteksto kapag kailangan, sa halip na sabay-sabay itong i-load lahat.
+Sa sumusunod na diagram, nagpapadala ang isang application ng paunang kahilingan, nagtatanong ang server sa modelo gamit ang kaunting konteksto, at kung kinakailangan ay nagdaragdag ng konteksto bago
+magbalik ng pinal na tugon sa user.
+.
 
 ```mermaid
 sequenceDiagram
@@ -214,34 +256,34 @@ sequenceDiagram
     participant MCP Server
     participant AI Model
 
-    User->>App: Magtanong
-    App->>MCP Server: Paunang Kahilingan
-    MCP Server->>AI Model: Minimal na Konteksto
-    AI Model->>MCP Server: Paunang Tugon
+    User->>App: Ask Question
+    App->>MCP Server: Initial Request
+    MCP Server->>AI Model: Minimal Context
+    AI Model->>MCP Server: Initial Response
     
-    alt Kailangan ng Higit pang Konteksto
-        MCP Server->>MCP Server: Tukuyin ang Nawawalang Konteksto
-        MCP Server->>MCP Server: I-load ang Karagdagang Konteksto
-        MCP Server->>AI Model: Pinahusay na Konteksto
-        AI Model->>MCP Server: Pangwakas na Tugon
+    alt Needs More Context
+        MCP Server->>MCP Server: Identify Missing Context
+        MCP Server->>MCP Server: Load Additional Context
+        MCP Server->>AI Model: Enhanced Context
+        AI Model->>MCP Server: Final Response
     end
     
-    MCP Server->>App: Tugon
-    App->>User: Sagot
+    MCP Server->>App: Response
+    App->>User: Answer
 ```
 
-Magsisimula ang progressive context loading sa pinakamaliit na konteksto at palalawakin lamang kung kinakailangan. Malaki ang maitutulong nito sa pagbawas ng token usage para sa simpleng query habang nananatiling kaya ang pagproseso ng komplikadong tanong.
+Nagsisimula ang unti-unting pag-load ng konteksto sa kaunting konteksto at pinalalawak lamang ito kung kinakailangan. Malaki ang maitutulong nito sa pagbawas ng paggamit ng token para sa mga simpleng query, habang napapanatili ang kakayahang pangasiwaan ang mga komplikadong tanong.
 
 ### 4. Pag-compress at Pagbubuod ng Konteksto
 
-Pagbawas ng laki ng konteksto habang pinapanatili ang mahahalagang impormasyon.
+Pagbabawas sa laki ng konteksto habang pinananatili ang mahahalagang impormasyon.
 
 ```mermaid
 graph TD
-    A[Buong Konteksto] --> B[Modelo ng Pagkompres]
-    B --> C[Nakompres na Konteksto]
-    C --> D[Pangunahing Modelo ng Pagpoproseso]
-    D --> E[Tugon]
+    A[Full Context] --> B[Compression Model]
+    B --> C[Compressed Context]
+    C --> D[Main Processing Model]
+    D --> E[Response]
     
     style A fill:#A9CCE3,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
     style B fill:#A3E4D7,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -250,143 +292,149 @@ graph TD
     style E fill:#F9E79F,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-Nakatuon ang context compression sa:
-- Pag-aalis ng sobrang impormasyon
+Nakatuon ang pag-compress ng konteksto sa:
+- Pag-aalis ng paulit-ulit na impormasyon
 - Pagbubuod ng mahahabang nilalaman
 - Pagkuha ng mahahalagang katotohanan at detalye
-- Pagpapanatili ng kritikal na elemento ng konteksto
-- Pag-optimize para sa kahusayan ng token
+- Pagpapanatili ng mga kritikal na elemento ng konteksto
+- Pag-optimize para sa matipid na paggamit ng token
 
-Mahalaga ito lalo na sa pagpapanatili ng mahahabang pag-uusap sa loob ng context windows o para sa episyenteng pagproseso ng malalaking dokumento. May ilang praktisyoner na gumagamit ng espesyal na mga modelo para sa pag-compress at pagbubuod ng kasaysayan ng pag-uusap.
+Lalo itong kapaki-pakinabang para mapanatili ang mahahabang pag-uusap sa loob ng mga window ng konteksto o mahusay na maproseso ang malalaking dokumento. Gumagamit ang ilang practitioner ng mga espesyalisadong modelo para mismo sa pag-compress ng konteksto at pagbubuod ng kasaysayan ng pag-uusap.
 
 
-## Mga Pagsasaalang-alang sa Pagsasaliksik ng Context Engineering
+## Mga Pagsasaalang-alang sa Pagsusuri ng Context Engineering
 
-Habang tinutuklasan ang umuusbong na larangan ng context engineering, may ilang mga bagay na dapat tandaan kapag nagtatrabaho sa mga implementasyon ng MCP. Hindi ito mga mahigpit na best practice kundi mga larangang pwedeng tuklasin upang mapabuti ang iyong espesipikong paggamit.
+Habang sinusuri natin ang umuusbong na larangan ng context engineering, may ilang pagsasaalang-alang na dapat tandaan kapag nagtatrabaho sa mga implementasyon ng MCP. Hindi ito mga iniuutos na pinakamahuhusay na gawain, kundi mga larangang maaaring magdulot ng mga pagpapabuti sa partikular mong gamit.
 
-### Isaalang-alang ang Iyong Mga Layunin sa Konteksto
+### Isaalang-alang ang mga Layunin Mo sa Konteksto
 
-Bago magpatupad ng mga komplikadong solusyon sa pamamahala ng konteksto, malinaw na ipahayag kung ano ang nais mong makamit:
-- Anong espesipikong impormasyon ang kailangan ng modelo upang magtagumpay?
-- Alin sa mga impormasyon ang mahalaga kumpara sa mga pangsuporta lang?
-- Ano ang iyong mga limitasyon sa pagganap (latency, limitasyon ng token, gastusin)?
+Bago magpatupad ng mga komplikadong solusyon sa pamamahala ng konteksto, malinaw na ilahad kung ano ang nais mong makamit:
+- Anong partikular na impormasyon ang kailangan ng modelo para magtagumpay?
+- Aling impormasyon ang mahalaga at alin ang pandagdag lamang?
+- Ano ang mga limitasyon mo sa performance (latency, mga limitasyon ng token, mga gastos)?
 
-### Eksplorahin ang Mga Layered na Paraan ng Konteksto
+### Suriin ang mga Paraan ng Pag-aayos ng Konteksto sa mga Layer
 
-Nakakakita ng tagumpay ang ilang praktisyoner sa konteksto na inayos sa mga konseptual na layer:
-- **Core Layer**: Mahahalagang impormasyon na laging kailangan ng modelo
-- **Situational Layer**: Konteksto na espesipiko sa kasalukuyang interaksyon
-- **Supporting Layer**: Karagdagang impormasyon na maaaring makatulong
-- **Fallback Layer**: Impormasyon na ina-access lamang kapag kinakailangan
+May ilang practitioner na nagtatagumpay sa pag-aayos ng konteksto sa mga konseptuwal na layer:
+- **Pangunahing Layer**: Mahahalagang impormasyong laging kailangan ng modelo
+- **Layer para sa Sitwasyon**: Kontekstong partikular sa kasalukuyang interaksiyon
+- **Pantulong na Layer**: Karagdagang impormasyong maaaring makatulong
+- **Layer para sa Ibang Paraan**: Impormasyong kinukuha lamang kapag kailangan
 
-### Siyasatin ang Mga Estratehiya sa Pagkuha
+### Siyasatin ang mga Estratehiya sa Pagkuha ng Impormasyon
 
-Ang bisa ng iyong konteksto ay madalas nakadepende sa kung paano mo kinukuha ang impormasyon:
-- Semantic search at embeddings para mahanap ang konseptwal na kaugnayan
-- Keyword-based search para sa mga espesipikong detalye ng katotohanan
-- Hybrid na pamamaraan na pinagsasama ang iba't ibang paraan ng pagkuha
-- Metadata filtering para paliitin ang saklaw base sa mga kategorya, petsa, o pinanggalingan
+Madalas nakadepende sa paraan ng pagkuha mo ng impormasyon ang bisa ng konteksto:
+Ang embedding ay numerikong representasyong ginagamit upang ihambing ang pagkakahawig ng kahulugan.
 
-### Mag-eksperimento sa Koherensiya ng Konteksto
+- Semantikong paghahanap at mga embedding para makahanap ng impormasyong magkatulad ang konsepto
+- Paghahanap batay sa keyword para sa mga partikular na detalye ng katotohanan
+- Mga hybrid na paraang pinagsasama ang maraming pamamaraan ng pagkuha ng impormasyon
+- Pag-filter ng metadata upang paliitin ang saklaw batay sa mga kategorya, petsa, o pinagmulan
 
-Maaaring makaapekto ang istraktura at daloy ng iyong konteksto sa pagkaunawa ng modelo:
-- Pagsama-sama ng mga magkaugnay na impormasyon
-- Paggamit ng pare-parehong format at organisasyon
-- Pagpapanatili ng lohikal o kronolohikal na ayos kung nararapat
-- Pag-iwas sa salungat na impormasyon
+### Mag-eksperimento sa Pagkakaugnay-ugnay ng Konteksto
 
-### Timbangin ang mga Pagpapasya sa Multi-Agent na Arkitektura
+Maaaring makaapekto sa pag-unawa ng modelo ang pagkakaayos at daloy ng konteksto:
+- Pagsasama-sama ng magkakaugnay na impormasyon
+- Paggamit ng pare-parehong pag-format at pag-oorganisa
+- Pagpapanatili ng lohikal o kronolohikal na pagkakasunod-sunod kung naaangkop
+- Pag-iwas sa magkasalungat na impormasyon
 
-Bagamat popular ang multi-agent na mga arkitektura sa maraming AI framework, may mga malaking hamon ito sa pamamahala ng konteksto:
-- Ang fragmentasyon ng konteksto ay maaaring magdulot ng hindi magkakatugmang desisyon sa mga ahente
-- Maaaring magdulot ang parallel processing ng mga salungatan na mahirap lutasin
-- Ang komunikasyon sa pagitan ng mga ahente ay maaaring magbawas ng benepisyo sa pagganap
-- Kinakailangan ang masalimuot na pamamahala ng estado para mapanatili ang koherensiya
+### Timbangin ang mga Kompromiso ng mga Arkitekturang Multi-Agent
 
-Sa maraming kaso, maaaring mas maaasahan ang isang single-agent na diskarte na may komprehensibong pamamahala ng konteksto kaysa sa maramihang espesyalistang ahente na may hati-hating konteksto.
+Bagaman popular ang mga arkitekturang multi-agent sa maraming framework ng AI, nagdudulot ang mga ito ng malalaking hamon sa pamamahala ng konteksto:
+- Maaaring magdulot ng hindi magkakatugmang pagpapasya sa iba’t ibang agent ang pagkakawatak-watak ng konteksto
+- Maaaring lumikha ng mga salungatang mahirap lutasin ang sabayang pagproseso
+- Maaaring mapawi ng gastos sa komunikasyon sa pagitan ng mga agent ang mga pakinabang sa performance
+- Kailangan ang komplikadong pamamahala ng estado upang mapanatili ang pagkakaugnay-ugnay
 
-### Bumuo ng Mga Pamamaraan sa Pagsusuri
+Sa maraming pagkakataon, maaaring magbunga ng mas maaasahang resulta ang iisang agent na may komprehensibong pamamahala sa konteksto kaysa sa maraming espesyalisadong agent na may magkakahiwalay na konteksto.
 
-Upang mapabuti ang context engineering sa paglipas ng panahon, isaalang-alang kung paano mo susukatin ang tagumpay:
-- Pagsusuri sa A/B ng iba't ibang istraktura ng konteksto
+### Bumuo ng mga Paraan ng Pagsusuri
+
+Para patuloy na mapahusay ang context engineering, pag-isipan kung paano mo susukatin ang tagumpay:
+- A/pagsubok na maghambing ng iba’t ibang pagkakaayos ng konteksto
 - Pagsubaybay sa paggamit ng token at oras ng pagtugon
-- Pagtatala ng kasiyahan ng gumagamit at mga rate ng pagsasakatuparan ng gawain
+- Pagsubaybay sa kasiyahan ng user at mga rate ng pagkumpleto ng gawain
 - Pagsusuri kung kailan at bakit pumapalya ang mga estratehiya sa konteksto
 
-Ang mga pagsasaalang-alang na ito ay mga aktibong larangan ng pagsasaliksik sa context engineering. Habang humahasa ang larangan, malamang na lilitaw ang mas tiyak na mga pattern at pamamaraan.
+Aktibo pang sinasaliksik ang mga pagsasaalang-alang na ito sa larangan ng context engineering. Habang nahihinog ang larangan, malamang na lilitaw ang mas tiyak na mga padron at gawain.
 
-## Pagsusukat ng Bisa ng Konteksto: Isang Paunlarin na Framework
+## Pagsukat sa Bisa ng Konteksto: Isang Umuunlad na Balangkas
 
-Habang umuusbong ang context engineering bilang isang konsepto, nagsisimula nang tuklasin ng mga praktisyoner kung paano natin maaaring sukatin ang bisa nito. Wala pang establisadong framework, ngunit pinag-iisipan ang iba't ibang metrika na makatutulong sa paggabay sa mga susunod na gawain.
+Habang umuusbong bilang konsepto ang context engineering, sinisimulan nang suriin ng mga practitioner kung paano masusukat ang bisa nito. Wala pang itinatag na balangkas, pero pinag-iisipan na ang iba’t ibang sukatan na maaaring gumabay sa gawain sa hinaharap.
 
-### Mga Potensyal na Sukatan
+### Mga Posibleng Dimensiyon ng Pagsukat
 
 
-#### 1. Mga Pagsasaalang-alang sa Input Efficiency
+#### 1. Mga Pagsasaalang-alang sa Kahusayan ng Input
 
-- **Ratio ng Konteksto sa Tugon**: Gaano karaming konteksto ang kailangan kumpara sa laki ng tugon?
-- **Paggamit ng Token**: Anong porsyento ng mga token ng konteksto ang tila nakaapekto sa tugon?
-- **Pagbawas ng Konteksto**: Gaano kaepektibo natin mapapaliit ang hilaw na impormasyon?
+- **Ratio ng Konteksto sa Tugon**: Gaano karaming konteksto ang kailangan kaugnay ng laki ng tugon?
+- **Paggamit ng Token**: Ilang porsiyento ng mga token sa ibinigay na konteksto ang tila nakaaapekto sa tugon?
+- **Pagbawas ng Konteksto**: Gaano kaepektibo nating mapaiikli ang hilaw na impormasyon?
 
 #### 2. Mga Pagsasaalang-alang sa Pagganap
 
 - **Epekto sa Latency**: Paano naaapektuhan ng pamamahala ng konteksto ang oras ng pagtugon?
-- **Ekonomiya ng Token**: Optimizado ba ang paggamit ng token?
-- **Kaangkupan ng Pagkuha**: Gaano kaugnay ang nakuhang impormasyon?
-- **Paggamit ng Resources**: Anong mga computational na resources ang kailangan?
+- **Pagtitipid sa Token**: Epektibo ba nating ino-optimize ang paggamit ng token?
+- **Katumpakan ng Pagkuha**: Gaano kaangkop ang nakuhang impormasyon?
+- **Paggamit ng mga Resource**: Anong mga computational resource ang kailangan?
 
 #### 3. Mga Pagsasaalang-alang sa Kalidad
 
-- **Kaugnayan ng Tugon**: Gaano kabisa ang tugon sa pagtugon sa tanong?
-- **Katumpakan ng Katotohanan**: Pinapabuti ba ng pamamahala ng konteksto ang katumpakan ng impormasyon?
-- **Pagkakatugma**: Pare-pareho ba ang mga tugon sa katulad na mga tanong?
-- **Rate ng Hallucination**: Pinabababa ba ng mas mahusay na konteksto ang hallucinations ng modelo?
+- **Kaugnayan ng Tugon**: Gaano kahusay sinasagot ng tugon ang tanong?
+- **Katumpakan ng mga Katotohanan**: Pinahuhusay ba ng pamamahala ng konteksto ang katumpakan ng mga katotohanan?
+- **Pagkakapare-pareho**: Magkakapare-pareho ba ang mga tugon sa magkakatulad na tanong?
+- **Antas ng mga Guni-guning Sagot**: Nababawasan ba ng mas mahusay na konteksto ang mga guni-guning sagot ng modelo?
 
-#### 4. Mga Pagsasaalang-alang sa Karanasan ng Gumagamit
+#### 4. Mga Pagsasaalang-alang sa Karanasan ng User
 
-- **Rate ng Follow-up**: Gaano kadalas kailangang magtanong pa ng mga gumagamit ng paglilinaw?
-- **Pagtatapos ng Gawain**: Nakatatapos ba ng matagumpay ang mga gumagamit ng kanilang mga layunin?
-- **Mga Indikador ng Kasiyahan**: Paano nirate ng mga gumagamit ang kanilang karanasan?
+- **Dalas ng mga Follow-up**: Gaano kadalas nangangailangan ng paglilinaw ang mga user?
+- **Pagkumpleto ng Gawain**: Matagumpay bang nakakamit ng mga user ang kanilang mga layunin?
+- **Mga Palatandaan ng Kasiyahan**: Paano tinatasa ng mga user ang kanilang karanasan?
 
-### Mga Eksploratoryong Paraan sa Pagsusukat
+### Mga Paunang Paraan ng Pagsukat
 
-Kapag nag-eeksperimento sa context engineering sa mga implementasyon ng MCP, isaalang-alang ang mga sumusunod na eksploratoryong pamamaraan:
+Kapag nag-eeksperimento sa context engineering sa mga implementasyon ng MCP, isaalang-alang ang mga sumusunod na paunang paraan:
 
-1. **Baseline Comparisons**: Magtayo muna ng baseline gamit ang mga simpleng paraan ng konteksto bago subukan ang mas sopistikadong mga pamamaraan
+1. **Mga Paghahambing sa Baseline**: Magtakda ng baseline gamit ang mga simpleng paraan ng paghawak sa konteksto bago subukan ang mas sopistikadong mga pamamaraan
 
-2. **Paunti-unting Pagbabago**: Baguhin ang isang aspeto ng pamamahala ng konteksto sa bawat pagkakataon upang mapaghiwalay ang epekto nito
+2. **Mga Paunti-unting Pagbabago**: Baguhin nang paisa-isa ang isang aspeto ng pamamahala ng konteksto upang matukoy ang mga epekto nito
 
-3. **Pagsusuri Sentro sa Gumagamit**: Pagsamahin ang mga kwantitatibong metrika sa kwalitatibong feedback ng gumagamit
+3. **Pagtatasa na Nakasentro sa User**: Pagsamahin ang mga kwantitatibong sukatan at kwalitatibong feedback ng user
 
-4. **Pagsusuri ng Pagkabigo**: Suriin ang mga pagkakataong pumalpak ang mga estratehiya sa konteksto upang maunawaan ang posibleng mga pagpapabuti
+4. **Pagsusuri ng mga Pagkabigo**: Suriin ang mga pagkakataong pumalya ang mga estratehiya sa konteksto upang matukoy ang mga posibleng pagpapahusay
 
-5. **Multi-Dimensional na Pagsusuri**: Isaalang-alang ang mga pagpapalitan sa pagitan ng episyensya, kalidad, at karanasan ng gumagamit
+5. **Pagtatasa sa Maraming Dimensyon**: Isaalang-alang ang mga kompromiso sa pagitan ng kahusayan, kalidad, at karanasan ng user
 
-Ang eksperimental at maraming aspeto na paraang ito sa pagsusukat ay kaakibat ng umuusbong na katangian ng context engineering.
+Naaayon ang ganitong eksperimental at maraming anggulong paraan ng pagsukat sa umuusbong na katangian ng context engineering.
 
 ## Mga Pangwakas na Kaisipan
 
-Ang context engineering ay isang umuusbong na larangan na maaaring maging sentro sa epektibong mga aplikasyon ng MCP. Sa maingat na pagtingin kung paano dumadaloy ang impormasyon sa iyong sistema, maaari kang makapaglikha ng mga karanasan sa AI na mas episyente, tumpak, at mahalaga sa mga gumagamit.
+Umuusbong na larangan ng paggalugad ang context engineering, at maaaring maging sentro ito ng mga epektibong aplikasyon ng MCP. Sa maingat na pagsasaalang-alang sa daloy ng impormasyon sa iyong sistema, maaari kang lumikha ng mga karanasan sa AI na mas episyente, tumpak, at kapaki-pakinabang sa mga user.
 
-Ang mga teknik at paraan na inilahad sa module na ito ay mga unang ideya pa lamang sa larangang ito, hindi mga itinatag na pamamaraan. Maaaring maging mas malinaw na disiplina ang context engineering habang umuunlad ang mga kakayahan ng AI at lumalalim ang ating pag-unawa. Sa ngayon, ang eksperimento kasabay ng masusing pagsusukat ang tila pinakamabisang paraan.
+Ang mga teknik at paraang inilalarawan sa modyul na ito ay mga paunang ideya lamang sa larangang ito, hindi mga napatunayang kasanayan. Maaaring maging mas malinaw na disiplina ang context engineering habang umuunlad ang mga kakayahan ng AI at lumalalim ang ating pag-unawa. Sa ngayon, tila pinakamainam ang pag-eeksperimento kasabay ng maingat na pagsukat.
 
-## Mga Posibleng Direksyon sa Hinaharap
+## Mga Posibleng Direksiyon sa Hinaharap
 
-Ang larangan ng context engineering ay nasa mga unang hakbang pa lamang, ngunit may ilang promising na direksyon na lumilitaw:
+Nasa mga unang yugto pa lamang ang larangan ng context engineering, ngunit may ilang direksiyong nangangako nang umuusbong:
 
-- Malaki ang posibleng epekto ng mga prinsipyo ng context engineering sa pagganap ng modelo, episyensya, karanasan ng gumagamit, at pagiging maaasahan
-- Maaaring malampasan ng single-threaded na mga diskarte na may komprehensibong pamamahala ng konteksto ang mga multi-agent na arkitektura para sa maraming paggamit
-- Maaaring maging karaniwang bahagi sa mga pipeline ng AI ang mga espesyal na modelo para sa pag-compress ng konteksto
-- Ang tensiyon sa pagitan ng pagkakumpleto ng konteksto at limitasyon ng mga token ay maaaring magdala ng inobasyon sa paghawak ng konteksto
-- Habang nagiging mas mahusay ang mga modelo sa episyenteng komunikasyong parang tao, maaaring maging mas praktikal ang tunay na multi-agent na kolaborasyon
-- Maaaring umunlad ang mga implementasyon ng MCP upang standardisahin ang mga pattern ng pamamahala ng konteksto na lumilitaw mula sa kasalukuyang mga eksperimento
+- Maaaring magkaroon ng malaking epekto sa performance ng modelo, kahusayan, karanasan ng user, at pagiging maaasahan ang mga prinsipyo ng context engineering
+- Maaaring makahigit sa mga arkitekturang multi-agent ang mga paraang gumagamit ng iisang thread at komprehensibong pamamahala ng konteksto sa maraming gamit
+- Maaaring maging karaniwang bahagi ng mga pipeline ng AI ang mga espesyalisadong modelo para sa pagkompres ng konteksto
+- Malamang na magtutulak ng inobasyon sa paghawak ng konteksto ang tensiyon sa pagitan ng pagiging kumpleto ng konteksto at mga limitasyon sa token
+- Habang nagiging mas mahusay ang mga modelo sa mahusay at tulad-taong pakikipag-usap, maaaring maging mas praktikal ang tunay na kolaborasyong multi-agent
+- Maaaring umunlad ang mga implementasyon ng MCP upang gawing pamantayan ang mga padron ng pamamahala ng kontekstong mabubuo mula sa kasalukuyang pag-eeksperimento
+
+Inilalarawan ng sumusunod na diagram ang isang siklo: humahantong ang paggalugad sa mga umuusbong na
+padron; ang pagpapatibay, sa mga napatunayang kasanayan; ang aplikasyon, sa mga bagong hamon;
+at ang inobasyon, pabalik sa paggalugad.
 
 ```mermaid
 graph TD
-    A[Maagang Pagsisiyasat] -->|Eksperimentasyon| B[Lumilitaw na mga Pattern]
-    B -->|Pagpapatunay| C[Itinatag na mga Gawi]
-    C -->|Aplikasyon| D[Mga Bagong Hamon]
-    D -->|Inobasyon| A
+    A[Early Explorations] -->|Experimentation| B[Emerging Patterns]
+    B -->|Validation| C[Established Practices]
+    C -->|Application| D[New Challenges]
+    D -->|Innovation| A
     
     style A fill:#AED6F1,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
     style B fill:#A9DFBF,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -396,37 +444,37 @@ graph TD
 
 ## Mga Mapagkukunan
 
-### Opisyal na Mga Mapagkukunan ng MCP
-- [Model Context Protocol Website](https://modelcontextprotocol.io/)
-- [Model Context Protocol Specification](https://github.com/modelcontextprotocol/modelcontextprotocol)
-
-- [MCP Dokumentasyon](https://modelcontextprotocol.io/docs)
+### Mga Opisyal na Mapagkukunan ng MCP
+- [Website ng Model Context Protocol](https://modelcontextprotocol.io/)
+- [Espesipikasyon ng Model Context Protocol](https://github.com/modelcontextprotocol/modelcontextprotocol)
+- [Dokumentasyon ng MCP](https://modelcontextprotocol.io/docs)
 - [MCP C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
 - [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk)
 - [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
-- [MCP Inspector](https://github.com/modelcontextprotocol/inspector) - Visual na tool para sa pagsubok ng MCP server
+- [MCP Inspector](https://github.com/modelcontextprotocol/inspector) - Visual na tool sa pagsubok para sa mga server ng MCP
 
-### Mga Artikulo sa Context Engineering
-- [Huwag Gumawa ng Multi-Agents: Mga Prinsipyo ng Context Engineering](https://cognition.ai/blog/dont-build-multi-agents) - Mga pananaw ni Walden Yan sa mga prinsipyo ng context engineering
-- [Isang Praktikal na Gabay sa Paggawa ng Mga Ahente](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf) - Gabay ng OpenAI sa epektibong disenyo ng ahente
-- [Paggawa ng Epektibong Mga Ahente](https://www.anthropic.com/engineering/building-effective-agents) - Paraan ng Anthropic sa pagbuo ng ahente
+### Mga Artikulo tungkol sa Context Engineering
+- [Huwag Gumawa ng Multi-Agent: Mga Prinsipyo ng Context Engineering](https://cognition.ai/blog/dont-build-multi-agents) - Mga pananaw ni Walden Yan tungkol sa mga prinsipyo ng context engineering
+- [Praktikal na Gabay sa Pagbuo ng mga Agent](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf) - Gabay ng OpenAI sa epektibong disenyo ng agent
+- [Pagbuo ng mga Epektibong Agent](https://www.anthropic.com/engineering/building-effective-agents) - Paraan ng Anthropic sa pagbuo ng agent
 
 ### Kaugnay na Pananaliksik
-- [Dynamic Retrieval Augmentation para sa Malaking Modelo ng Wika](https://arxiv.org/abs/2310.01487) - Pananaliksik tungkol sa mga dynamic retrieval na pamamaraan
-- [Nawawala sa Gitna: Paano Ginagamit ng mga Modelo ng Wika ang Mahahabang Konteksto](https://arxiv.org/abs/2307.03172) - Mahalagang pananaliksik sa mga pattern ng pagproseso ng konteksto
-- [Hierarchical Text-Conditioned Image Generation gamit ang CLIP Latents](https://arxiv.org/abs/2204.06125) - Papel ng DALL-E 2 na may pananaw sa pagbuo ng konteksto
-- [Pagsusuri sa Papel ng Konteksto sa Mga Arkitektura ng Malalaking Modelo ng Wika](https://aclanthology.org/2023.findings-emnlp.124/) - Kamakailang pananaliksik tungkol sa paghawak ng konteksto
-- [Multi-Agent Collaboration: Isang Sarbey](https://arxiv.org/abs/2304.03442) - Pananaliksik sa mga sistema ng multi-agent at ang kanilang mga hamon
+- [Dynamic Retrieval Augmentation for Large Language Models](https://arxiv.org/abs/2310.01487) - Pananaliksik sa mga dinamikong paraan ng retrieval
+- [Lost in the Middle: How Language Models Use Long Contexts](https://arxiv.org/abs/2307.03172) - Mahalagang pananaliksik tungkol sa mga padron ng pagproseso ng konteksto
+- [Hierarchical Text-Conditioned Image Generation with CLIP Latents](https://arxiv.org/abs/2204.06125) - Papel ng DALL-E 2 na may mga pananaw tungkol sa pagsasaayos ng konteksto
+- [Exploring the Role of Context in Large Language Model Architectures](https://aclanthology.org/2023.findings-emnlp.124/) - Kamakailang pananaliksik tungkol sa paghawak ng konteksto
+- [Multi-Agent Collaboration: A Survey](https://arxiv.org/abs/2304.03442) - Pananaliksik tungkol sa mga sistemang multi-agent at mga hamon ng mga ito
 
-### Karagdagang Mga Resorses
-- [Mga Teknik sa Pag-optimize ng Context Window](https://learn.microsoft.com/en-us/azure/ai-services/openai/concepts/context-window)
-- [Mga Advanced na Teknik ng RAG](https://www.microsoft.com/en-us/research/blog/retrieval-augmented-generation-rag-and-frontier-models/)
-- [Documentation ng Semantic Kernel](https://github.com/microsoft/semantic-kernel)
-- [AI Toolkit para sa Pamamahala ng Konteksto](https://github.com/microsoft/aitoolkit)
+### Karagdagang Mapagkukunan
+- [Pamahalaan ang kasaysayan ng pag-uusap at mga window ng konteksto](https://learn.microsoft.com/azure/foundry/openai/how-to/chatgpt)
+- [GraphRAG: Dinamikong pagpili ng komunidad](https://www.microsoft.com/en-us/research/blog/graphrag-improving-global-search-via-dynamic-community-selection/)
+- [Dokumentasyon ng Semantic Kernel](https://github.com/microsoft/semantic-kernel)
+- [Microsoft Foundry Toolkit para sa Visual Studio Code](https://github.com/microsoft/foundry-dev-tools)
 
-## Ano ang susunod
+## Ano ang susunod 
 
-- [5.15 MCP Custom Transport](../mcp-transport/README.md)
+**Nakaraan:** [Integrasyon ng Foundry agent](../mcp-foundry-agent-integration/README.md) ·
+**Susunod:** [Pasadyang transportasyon ng MCP](../mcp-transport/README.md).
 
 ---
 

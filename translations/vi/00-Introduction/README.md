@@ -1,333 +1,417 @@
-# Giới thiệu Giao thức Ngữ cảnh Mô hình (MCP): Tại sao nó quan trọng đối với Các Ứng dụng AI mở rộng quy mô
+# Giới thiệu về Model Context Protocol (MCP)
 
-[![Giới thiệu Giao thức Ngữ cảnh Mô hình](../../../translated_images/vi/01.a467036d886b5fb5.webp)](https://youtu.be/agBbdiOPLQA)
+[![Video tùy chọn: giới thiệu về Model Context Protocol](../../../translated_images/vi/01.a467036d886b5fb5.webp)](https://youtu.be/agBbdiOPLQA)
 
-_(Nhấp vào hình ảnh trên để xem video bài học này)_
+Video là tùy chọn; bài học bằng văn bản này có đầy đủ thông tin bạn cần.
+Video có phụ đề tự động bằng tiếng Anh, nhưng độ chính xác của phụ đề chưa được
+xác minh. Nội dung có thể mô tả một phiên bản giao thức cũ hơn.
 
-Các ứng dụng AI tạo sinh là một bước tiến lớn vì thường cho phép người dùng tương tác với ứng dụng bằng các lệnh ngôn ngữ tự nhiên. Tuy nhiên, khi đầu tư nhiều thời gian và tài nguyên vào các ứng dụng như vậy, bạn sẽ muốn chắc chắn rằng có thể dễ dàng tích hợp chức năng và tài nguyên sao cho dễ dàng mở rộng, ứng dụng của bạn có thể hỗ trợ hơn một mô hình được sử dụng, và xử lý các phức tạp của mô hình khác nhau. Nói tóm lại, xây dựng ứng dụng Gen AI thì dễ bắt đầu, nhưng khi phát triển và phức tạp hơn, bạn cần bắt đầu định nghĩa kiến trúc và có thể cần dựa vào một tiêu chuẩn để đảm bảo ứng dụng của bạn được xây dựng theo cách nhất quán. Đây chính là nơi MCP vào vai trò tổ chức và cung cấp một tiêu chuẩn.
+Bài học này hướng đến [đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
----
+Trước khi trả lời, trợ lý AI có thể cần tra cứu tài liệu hoặc tính toán kết quả.
+Ứng dụng của nó kết nối với những chức năng này như thế nào mà không cần
+xây dựng một tích hợp riêng cho từng chức năng? MCP cung cấp một cách thức chung để
+ứng dụng giao tiếp với phần mềm cung cấp các chức năng đó.
 
-## **🔍 Giao thức Ngữ cảnh Mô hình (MCP) là gì?**
+**Thời lượng ước tính:** 20–40 phút để tìm hiểu các khái niệm, chưa tính thời gian thiết lập. Không cần
+cài đặt, tài khoản, khóa API hay kinh nghiệm lập trình để đọc
+bài học hoặc hoàn thành bài tập suy nghĩ. Biết sử dụng trợ lý AI
+sẽ hữu ích nhưng không bắt buộc. Phần thực hành cục bộ tùy chọn ở cuối mất thêm
+45–90 phút, chưa tính thời gian tải gói xuống.
 
-**Giao thức Ngữ cảnh Mô hình (MCP)** là một **giao diện mở, tiêu chuẩn hóa** cho phép Các Mô hình Ngôn ngữ Lớn (LLMs) tương tác một cách liền mạch với các công cụ bên ngoài, API và nguồn dữ liệu. Nó cung cấp kiến trúc nhất quán để nâng cao chức năng mô hình AI vượt ra ngoài dữ liệu huấn luyện, cho phép hệ thống AI thông minh hơn, có thể mở rộng và phản hồi nhanh hơn.
+## Mục tiêu học tập
 
----
+Sau bài học này, bạn sẽ có thể:
 
-## **🎯 Tại sao tiêu chuẩn hóa trong AI lại quan trọng**
+- Giải thích MCP kết nối những gì và vì sao giao thức chung lại hữu ích.
+- Xác định host, client, server và model trong một tương tác đơn giản.
+- Phân biệt tools, resources và prompts.
+- Mô tả vai trò của quyền và sự chấp thuận của người dùng trong một yêu cầu gọi tool.
 
-Khi các ứng dụng AI tạo sinh trở nên phức tạp hơn, việc áp dụng các tiêu chuẩn để đảm bảo **khả năng mở rộng, khả năng mở rộng thêm, khả năng bảo trì** và **tránh bị khóa nhà cung cấp** là điều cần thiết. MCP giải quyết các nhu cầu này bằng cách:
+## Model Context Protocol là gì?
 
-- Thống nhất tích hợp mô hình-công cụ
-- Giảm các giải pháp tùy chỉnh dễ vỡ, từng trường hợp một
-- Cho phép nhiều mô hình từ các nhà cung cấp khác nhau cùng tồn tại trong một hệ sinh thái
-
-**Lưu ý:** Mặc dù MCP tự xưng là một tiêu chuẩn mở, hiện không có kế hoạch tiêu chuẩn hóa MCP qua bất kỳ tổ chức tiêu chuẩn hiện có nào như IEEE, IETF, W3C, ISO hoặc bất kỳ tổ chức tiêu chuẩn nào khác.
-
----
-
-## **📚 Mục tiêu học tập**
-
-Khi kết thúc bài viết này, bạn sẽ có thể:
-
-- Định nghĩa **Giao thức Ngữ cảnh Mô hình (MCP)** và các trường hợp sử dụng của nó
-- Hiểu cách MCP tiêu chuẩn hóa giao tiếp giữa mô hình và công cụ
-- Nhận diện các thành phần cốt lõi trong kiến trúc MCP
-- Khám phá các ứng dụng thực tế của MCP trong ngữ cảnh doanh nghiệp và phát triển
-
----
-
-## **💡 Tại sao Giao thức Ngữ cảnh Mô hình (MCP) là bước đột phá**
-
-### **🔗 MCP giải quyết sự phân mảnh trong tương tác AI**
-
-Trước MCP, tích hợp mô hình với công cụ đòi hỏi:
-
-- Mã tùy chỉnh cho từng cặp mô hình-công cụ
-- API không tiêu chuẩn cho từng nhà cung cấp
-- Thường xuyên bị gián đoạn do cập nhật
-- Khả năng mở rộng kém với nhiều công cụ hơn
-
-### **✅ Lợi ích của việc tiêu chuẩn hóa MCP**
-
-| **Lợi ích**              | **Mô tả**                                                                |
-|--------------------------|-------------------------------------------------------------------------|
-| Tương tác liên thông     | LLM làm việc liền mạch với các công cụ từ các nhà cung cấp khác nhau    |
-| Tính nhất quán           | Hành vi đồng nhất trên các nền tảng và công cụ                          |
-| Tái sử dụng              | Công cụ xây dựng một lần có thể dùng trên nhiều dự án và hệ thống       |
-| Tăng tốc phát triển      | Giảm thời gian phát triển bằng cách sử dụng giao diện chuẩn, cắm và chạy|
+Model Context Protocol **Model Context Protocol (MCP)** là một **giao thức mở** mà qua đó các ứng dụng AI
+kết nối với dữ liệu và hoạt động. Một **giao thức** là tập hợp các quy tắc
+để trao đổi thông điệp. Một **mô hình ngôn ngữ lớn (LLM)** là mô hình được huấn luyện
+để hiểu và tạo ngôn ngữ. Một **tool** là một thao tác mà ứng dụng
+có thể yêu cầu, chẳng hạn như tìm kiếm hoặc tính toán. MCP **server** là một chương trình
+cung cấp tools hoặc dữ liệu. MCP **client** là một phần của ứng dụng
+gửi yêu cầu đến server. Giao diện lập trình ứng dụng (API) là một
+cách để phần mềm yêu cầu chức năng của một thành phần khác. LLM có thể
+đề xuất một hành động, nhưng ứng dụng quyết định có thực hiện hành động đó hay không và sẽ chia sẻ những
+kết quả nào với model.
 
 ---
 
-## **🧱 Tổng quan kiến trúc MCP cấp cao**
+## Vì sao giao thức chung lại quan trọng
 
-MCP tuân theo mô hình **khách-chủ**, trong đó:
+Khi các ứng dụng AI phát triển, giao thức chung có thể giúp việc xây dựng,
+thay đổi và tái sử dụng các tích hợp trở nên dễ dàng hơn. MCP hỗ trợ điều này bằng cách:
 
-- **Máy chủ MCP** chạy các mô hình AI
-- **Khách MCP** khởi tạo các yêu cầu
-- **Máy chủ MCP** cung cấp ngữ cảnh, công cụ và khả năng
+- Cung cấp giao diện chung giữa client của ứng dụng và server
+- Giảm các giải pháp tùy chỉnh riêng lẻ, dễ hỏng
+- Cho phép tái sử dụng các server tương thích trên nhiều ứng dụng host khác nhau
 
-### **Các thành phần chính:**
+Theo dõi
+[kho lưu trữ MCP chính thức](https://github.com/modelcontextprotocol/modelcontextprotocol)
+để biết các thay đổi về giao thức và quản trị. Giao thức mở không đảm bảo
+mọi bản triển khai đều hỗ trợ cùng một phiên bản hoặc các tính năng tùy chọn giống nhau.
 
-- **Tài nguyên** – Dữ liệu tĩnh hoặc động cho mô hình  
-- **Lệnh nhắc** – Các luồng công việc được định nghĩa sẵn để hướng dẫn tạo sinh  
-- **Công cụ** – Chức năng có thể thực thi như tìm kiếm, tính toán  
-- **Lấy mẫu** – Hành vi tác nhân qua các tương tác đệ quy (khai tử trong
-    MCP `2026-07-28`; các triển khai mới nên tích hợp trực tiếp với nhà cung cấp LLM)
+## MCP giảm công việc tích hợp lặp lại như thế nào
 
-- **Gợi ý** – Yêu cầu do máy chủ khởi tạo để lấy thông tin người dùng
-- **Gốc** – Vị trí hệ thống tập tin thông tin liên quan đến máy chủ
-    (khai tử trong MCP `2026-07-28`; ưu tiên tham số công cụ, URI tài nguyên,
-    hoặc cấu hình máy chủ)
+Nếu không có giao thức chung, ứng dụng có thể cần một tích hợp riêng
+cho từng tool hoặc nguồn dữ liệu. MCP thay thế một phần công việc lặp lại đó bằng
+các thông điệp chung. Mỗi server vẫn cần tích hợp riêng với dịch vụ
+mà nó cung cấp, và khả năng tương thích cũng như việc bảo trì vẫn rất quan trọng.
 
-### **Kiến trúc Giao thức:**
+### Lợi ích của giao thức chung
 
-MCP sử dụng kiến trúc hai lớp:
-- **Lớp Dữ liệu**: thông điệp JSON-RPC 2.0, siêu dữ liệu theo yêu cầu, khám phá và các nguyên thủy giao thức
-- **Lớp Vận chuyển**: stdio cho tiến trình con địa phương và HTTP có thể stream cho máy chủ từ xa. HTTP có thể stream sử dụng đóng khung SSE cho phản hồi streaming, nhưng phương thức truyền HTTP+SSE cũ bị khai tử.
-
-
-
+| Lợi ích | Mô tả |
+| --- | --- |
+| Khả năng tương thích | Cách thức chung để các ứng dụng khác nhau giao tiếp |
+| Tính nhất quán | Định dạng thông điệp chung |
+| Khả năng tái sử dụng | Có thể chia sẻ server với các host được phép sử dụng chúng |
+| Tốc độ phát triển | Thư viện dùng chung giúp giảm công việc tích hợp lặp lại |
 
 ---
 
-## Cách máy chủ MCP hoạt động
+## Kiến trúc MCP
 
-Máy chủ MCP hoạt động theo cách sau:
+MCP tuân theo **mô hình client-server**, trong đó:
 
-- **Luồng yêu cầu**:
-    1. Yêu cầu được khởi đầu bởi người dùng cuối hoặc phần mềm thay mặt họ.
-    2. **Khách MCP** gửi yêu cầu tới **Máy chủ MCP**, người quản lý runtime Mô hình AI.
-    3. **Mô hình AI** nhận lệnh nhắc người dùng và có thể yêu cầu truy cập công cụ hoặc dữ liệu bên ngoài qua một hay nhiều lệnh gọi công cụ.
-    4. **Máy chủ MCP**, chứ không phải mô hình trực tiếp, giao tiếp với **Máy chủ MCP** phù hợp sử dụng giao thức tiêu chuẩn.
-- **Chức năng của Máy chủ MCP**:
-    - **Đăng ký công cụ**: Duy trì danh mục công cụ có sẵn và khả năng của chúng.
-    - **Xác thực**: Xác thực quyền truy cập công cụ.
-    - **Xử lý yêu cầu**: Xử lý các yêu cầu công cụ đến từ mô hình.
-    - **Định dạng phản hồi**: Cấu trúc đầu ra công cụ theo định dạng mô hình hiểu được.
-- **Thực thi máy chủ MCP**:
-    - **Máy chủ MCP** chuyển các lệnh gọi công cụ tới một hoặc nhiều **Máy chủ MCP**, mỗi máy chủ cung cấp chức năng chuyên biệt (ví dụ: tìm kiếm, tính toán, truy vấn cơ sở dữ liệu).
-    - **Máy chủ MCP** thực thi các chức năng tương ứng và trả kết quả về cho **Máy chủ MCP** theo định dạng nhất quán.
-    - **Máy chủ MCP** định dạng và chuyển tiếp kết quả này tới **Mô hình AI**.
-- **Hoàn thiện phản hồi**:
-    - **Mô hình AI** kết hợp đầu ra công cụ vào phản hồi cuối cùng.
-    - **Máy chủ MCP** gửi phản hồi này trở lại cho **Khách MCP**, người chuyển tới người dùng cuối hoặc phần mềm gọi.
-    
+- **MCP host** là các ứng dụng, chẳng hạn như trình chỉnh sửa mã hoặc trợ lý, điều phối
+  quyền truy cập model, tương tác với người dùng và quyền hạn. Host có thể dùng model
+  cục bộ hoặc model từ nhà cung cấp từ xa.
+- **MCP client** là các thành phần giao thức bên trong host, gửi yêu cầu đến
+  MCP server.
+- **MCP server** cung cấp tools, resources, prompts và các tính năng giao thức khác.
+
+### Server có thể cung cấp những gì
+
+- **Resources** – Dữ liệu mà client có thể đọc, chẳng hạn như tài liệu.
+- **Prompts** – Mẫu thông điệp có thể tái sử dụng, giúp người dùng hoặc ứng dụng
+  định hướng cho model.
+- **Tools** – Các thao tác mà client có thể yêu cầu, chẳng hạn như tìm kiếm hoặc tính toán.
+
+Không cần biết các chi tiết giao thức tùy chọn sau đây để hoàn thành bài tập:
+
+- **Thông tin đầu vào bổ sung** – Nếu server cần thêm thông tin để hoàn tất một
+  thao tác, nó có thể yêu cầu host lấy thông tin đó. Host có thể hỏi
+  người dùng, kiểm tra các quy tắc của mình và gửi yêu cầu mới kèm câu trả lời đã được chấp thuận.
+- **Sampling** – Một tính năng cũ cho phép server yêu cầu host sử dụng
+  model của nó. Sampling đã bị phản đối (không còn được khuyến nghị cho các bản triển khai mới
+  trong MCP) MCP `2026-07-28`. Server mới không nên sử dụng Sampling.
+  Server cần model có thể dùng một kết nối riêng đã được chấp thuận tới
+  dịch vụ cung cấp model. MCP không chạy model.
+- **Roots** – Một tính năng cũ để chia sẻ các vị trí trong hệ thống tệp với server.
+  Roots đã bị phản đối (không còn được khuyến nghị cho các bản triển khai mới) trong MCP
+  `2026-07-28`. Thay vào đó, hãy dùng dữ liệu đầu vào của tool, mã định danh resource hoặc cấu hình server
+  đáng tin cậy.
+
+### Thông điệp được truyền đi như thế nào
+
+MCP quy định cả thông điệp lẫn cách thức truyền tải chúng:
+
+- **Thông điệp**: MCP sử dụng JSON-RPC 2.0, một cách thức phổ biến để phần mềm gửi
+  yêu cầu và phản hồi.
+- **Phương thức truyền tải**: Đầu vào và đầu ra tiêu chuẩn (stdio) cho phép host giao tiếp
+  với một chương trình cục bộ. Streamable HTTP kết nối với server qua HTTP;
+  server có thể chạy trên cùng máy tính hoặc một máy khác. Nó có thể sử dụng
+  server-sent events (SSE) để gửi phản hồi theo từng phần khi chúng sẵn sàng. Phương thức truyền tải HTTP+SSE cũ hơn
+  đã bị phản đối (không còn được khuyến nghị cho các bản triển khai mới).
+
+Bạn chưa cần ghi nhớ chi tiết thông điệp. Trong MCP `2026-07-28`, mỗi
+yêu cầu có chứa thông tin về giao thức và client trong siêu dữ liệu (thông tin bổ sung
+được đính kèm vào yêu cầu). Server có thể cho client biết những
+tính năng mà nó hỗ trợ. Nếu phiên bản giao thức của chúng không tương thích, server
+sẽ trả về lỗi. Ứng dụng vẫn chịu trách nhiệm theo dõi trạng thái của chính mình
+và quyết định ai được phép thực hiện từng hành động.
+
+---
+
+## Cách một yêu cầu MCP hoạt động
+
+Ví dụ, trợ lý có thể dùng server máy tính để trả lời câu hỏi:
+
+1. Người dùng đặt câu hỏi cho host. Host kiểm tra các tính năng server
+   cung cấp và liệt kê những tool hiện có thông qua MCP client của mình.
+2. Model nhận ngữ cảnh được phép cùng mô tả các tool và có thể đề xuất
+   một lệnh gọi tool.
+3. Host kiểm tra các quy tắc về hành động được phép, lấy mọi phê duyệt cần thiết,
+   rồi gửi lệnh gọi thông qua client. Server cũng tự kiểm tra
+   xem yêu cầu có được phép hay không.
+4. Server thực hiện thao tác và trả kết quả về cho host. Host
+   có thể chia sẻ kết quả với model, sau đó hiển thị câu trả lời cho người dùng.
+
+Sơ đồ sau cũng cho thấy một server thứ hai tùy chọn. Host
+giao tiếp với model riêng biệt với các MCP client của mình.
 
 ```mermaid
 ---
-title: MCP Architecture and Component Interactions
-description: A diagram showing the flows of the components in MCP.
+title: How an application uses MCP
+description: >-
+  An application connects separately to its AI model and to local or remote
+  MCP servers.
 ---
 graph TD
-    Client[Khách hàng/Ứng dụng MCP] -->|Gửi Yêu Cầu| H[Máy chủ MCP]
-    H -->|Gọi| A[Mô hình AI]
-    A -->|Yêu cầu Gọi Công cụ| H
-    H -->|MCP Protocol| T1[MCP Server Tool 01: Tìm kiếm Web]
-    H -->|MCP Protocol| T2[MCP Server Tool 02: Công cụ Máy tính]
-    H -->|MCP Protocol| T3[MCP Server Tool 03: Công cụ Truy cập Cơ sở Dữ liệu]
-    H -->|MCP Protocol| T4[MCP Server Tool 04: Công cụ Hệ thống Tệp]
-    H -->|Gửi Phản hồi| Client
-
-    subgraph "Các Thành phần Máy chủ MCP"
-        H
-        G[Đăng ký Công cụ]
-        I[Xác thực]
-        J[Xử lý Yêu cầu]
-        K[Định dạng Phản hồi]
+    accTitle: How an application uses MCP
+    accDescr: The application connects to an AI model separately from two MCP clients. One client connects to a local calculator server over standard input and output; the other connects to a remote search server over Streamable HTTP.
+    User[User] <-->|Question and answer| H[Application and permission rules]
+    H <-->|Model connection| A[Local or remote AI model]
+    subgraph Host["Application's MCP clients"]
+        H <-->|MCP messages| C1[MCP client A]
+        H <-->|MCP messages| C2[MCP client B]
     end
-
-    H <--> G
-    H <--> I
-    H <--> J
-    H <--> K
-
-    style A fill:#f9d5e5,stroke:#333,stroke-width:2px
-    style H fill:#eeeeee,stroke:#333,stroke-width:2px
-    style Client fill:#d5e8f9,stroke:#333,stroke-width:2px
-    style G fill:#fffbe6,stroke:#333,stroke-width:1px
-    style I fill:#fffbe6,stroke:#333,stroke-width:1px
-    style J fill:#fffbe6,stroke:#333,stroke-width:1px
-    style K fill:#fffbe6,stroke:#333,stroke-width:1px
-    style T1 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T2 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T3 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T4 fill:#c2f0c2,stroke:#333,stroke-width:1px
+    C1 <-->|MCP over stdio| S1[Local calculator server]
+    C2 <-->|MCP over Streamable HTTP| S2[Remote search server]
 ```
 
-## 👨‍💻 Cách xây dựng một máy chủ MCP (Có ví dụ)
+**Mô tả bằng văn bản:** Ứng dụng giao tiếp riêng với model AI. Ứng dụng
+dùng một MCP client để giao tiếp với server máy tính cục bộ và một MCP client khác
+để giao tiếp với server tìm kiếm từ xa. Người dùng gửi câu hỏi cho ứng dụng
+và nhận câu trả lời từ ứng dụng.
 
-Máy chủ MCP cho phép bạn mở rộng khả năng LLM bằng cách cung cấp dữ liệu và chức năng.
+## Sau này hãy xây dựng server
 
-Sẵn sàng thử chưa? Dưới đây là SDK cụ thể cho ngôn ngữ và/hoặc ngăn xếp cùng ví dụ tạo máy chủ MCP đơn giản ở các ngôn ngữ/ngăn xếp khác nhau:
+MCP server cho phép ứng dụng AI sử dụng thêm tools và dữ liệu.
 
-- **SDK Python**: https://github.com/modelcontextprotocol/python-sdk
+Sau bài học về các khái niệm cốt lõi, các bài học bắt đầu sẽ hướng dẫn bạn
+xây dựng server và client. Bộ công cụ phát triển phần mềm (SDK) cung cấp
+thư viện và ví dụ để làm việc với MCP:
 
-- **SDK TypeScript**: https://github.com/modelcontextprotocol/typescript-sdk
+- [SDK Python](https://github.com/modelcontextprotocol/python-sdk)
 
-- **SDK Java**: https://github.com/modelcontextprotocol/java-sdk
+- [SDK TypeScript](https://github.com/modelcontextprotocol/typescript-sdk)
 
-- **SDK C#/.NET**: https://github.com/modelcontextprotocol/csharp-sdk
+- [SDK Java](https://github.com/modelcontextprotocol/java-sdk)
 
+- [SDK C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
 
-## 🌍 Các trường hợp sử dụng thực tế cho MCP
+Bài học [server đầu tiên](../03-GettingStarted/01-first-server/README.md) là
+điểm bắt đầu thực hành sau khi học các khái niệm cốt lõi. Các
+[bản triển khai thực tế](../04-PracticalImplementation/README.md) là
+tài liệu tham khảo tùy chọn ở giai đoạn sau. Hãy làm theo hướng dẫn thiết lập và tương thích của từng bài; chỉ riêng phiên bản SDK không đảm bảo khả năng tương thích giao thức.
+;
 
-MCP cho phép phạm vi ứng dụng rộng lớn bằng cách mở rộng khả năng AI:
+## Các trường hợp sử dụng MCP
 
-| **Ứng dụng**                   | **Mô tả**                                                                |
-|-------------------------------|-------------------------------------------------------------------------|
-| Tích hợp dữ liệu doanh nghiệp  | Kết nối LLM với cơ sở dữ liệu, CRM hoặc công cụ nội bộ                   |
-| Hệ thống AI tác nhân           | Cho phép tác nhân tự chủ truy cập công cụ và quy trình ra quyết định    |
-| Ứng dụng đa phương thức        | Kết hợp văn bản, hình ảnh và âm thanh trong một ứng dụng AI thống nhất  |
-| Tích hợp dữ liệu thời gian thực | Đưa dữ liệu trực tiếp vào tương tác AI để có kết quả chính xác và cập nhật |
+MCP cho phép ứng dụng AI sử dụng nhiều tools và dữ liệu khác nhau:
 
+| Ứng dụng | Mô tả |
+| --- | --- |
+| Thông tin doanh nghiệp | Tìm thông tin trong các hệ thống doanh nghiệp được phê duyệt |
+| Tác vụ nhiều bước | Kết hợp các tool được cho phép để hoàn thành một tác vụ |
+| Ứng dụng văn bản, hình ảnh và âm thanh | Làm việc với các loại nội dung được hỗ trợ |
+| Dữ liệu hiện tại | Truy xuất thông tin mới từ nguồn dữ liệu |
 
-### 🧠 MCP = Tiêu chuẩn toàn cầu cho tương tác AI
+### Giao diện chung, không phải API của model
 
-Giao thức Ngữ cảnh Mô hình (MCP) hoạt động như một tiêu chuẩn toàn cầu cho các tương tác AI, tương tự như cách USB-C tiêu chuẩn hóa kết nối vật lý cho thiết bị. Trong thế giới AI, MCP cung cấp một giao diện nhất quán, cho phép các mô hình (khách) tích hợp liền mạch với các công cụ bên ngoài và nhà cung cấp dữ liệu (máy chủ). Điều này loại bỏ nhu cầu về các giao thức đa dạng, tùy chỉnh cho từng API hoặc nguồn dữ liệu.
+Phép so sánh với USB-C hữu ích để hiểu về giao diện chung, nhưng có
+giới hạn. MCP chuẩn hóa giao tiếp giữa client của ứng dụng và server,
+chứ không quy định cách mô hình ngôn ngữ tạo câu trả lời hay cách mọi dịch vụ hoạt động. Server
+vẫn cần mã để kết nối với nguồn dữ liệu của nó, còn host vẫn cần
+kết nối với mô hình ngôn ngữ, kiểm tra quyền và hỗ trợ cùng phiên bản MCP
+với các server của mình.
 
-Theo MCP, một công cụ tương thích MCP (gọi là máy chủ MCP) tuân theo tiêu chuẩn thống nhất. Những máy chủ này có thể liệt kê các công cụ hoặc hành động mà họ cung cấp và thực thi những hành động đó khi được yêu cầu bởi tác nhân AI. Nền tảng tác nhân AI hỗ trợ MCP có thể phát hiện các công cụ có sẵn từ các máy chủ và gọi chúng thông qua giao thức tiêu chuẩn này.
+Một server có thể cung cấp nhiều tool. Mỗi tool có tên, mô tả và
+lược đồ đầu vào (mô tả thông tin mà tool cần). Một
+client tương thích có thể liệt kê các tool và yêu cầu server chạy một tool. Tool là một
+thao tác do server cung cấp, không phải tên gọi khác của server.
 
-### 💡 Hỗ trợ truy cập kiến thức
+### Truy cập thông tin
 
-Ngoài việc cung cấp công cụ, MCP còn hỗ trợ truy cập kiến thức. Nó cho phép ứng dụng cung cấp ngữ cảnh cho các mô hình ngôn ngữ lớn (LLMs) bằng cách liên kết họ với các nguồn dữ liệu khác nhau. Ví dụ, một máy chủ MCP có thể đại diện cho kho tài liệu của một công ty, cho phép tác nhân truy xuất thông tin liên quan theo yêu cầu. Một máy chủ khác có thể xử lý các hành động cụ thể như gửi email hoặc cập nhật hồ sơ. Từ góc nhìn của tác nhân, đây đơn giản chỉ là các công cụ mà nó có thể dùng - một số công cụ trả về dữ liệu (ngữ cảnh kiến thức), trong khi số khác thực hiện các hành động. MCP quản lý cả hai hiệu quả.
+Server cũng có thể cung cấp thông tin cho ứng dụng. Ví dụ, một
+server có thể cho phép ứng dụng tìm tài liệu trong thư viện của công ty. Một server khác
+có thể cung cấp tools để gửi email hoặc cập nhật hồ sơ. Client có thể đọc
+tài liệu dưới dạng resource hoặc yêu cầu server chạy tool tìm kiếm; resources và
+tools là các tính năng khác nhau.
 
-Một tác nhân kết nối với máy chủ MCP tự động học được khả năng có sẵn và dữ liệu truy cập của máy chủ thông qua định dạng tiêu chuẩn. Việc tiêu chuẩn hóa này cho phép công cụ có thể thay đổi động. Ví dụ, khi thêm một máy chủ MCP mới vào hệ thống tác nhân thì các chức năng của máy chủ đó sẽ ngay lập tức có thể sử dụng được mà không cần tùy chỉnh thêm hướng dẫn cho tác nhân.
+Sau khi server được thiết lập và phê duyệt để sử dụng, host có thể tìm hiểu những
+tính năng mà server cung cấp, rồi liệt kê các tool hoặc resource được phép thông qua một
+định dạng tiêu chuẩn. Có thể vẫn cần cấu hình, thông tin đăng nhập, sự chấp thuận của người dùng hoặc model được hỗ trợ.
+Mô tả và nội dung được trả về là dữ liệu không đáng tin cậy, không phải
+quyền ghi đè các quy tắc của host.
 
-Việc tích hợp liền mạch này tương thích với luồng mô tả trong sơ đồ sau, nơi các máy chủ cung cấp cả công cụ và kiến thức, đảm bảo sự hợp tác trơn tru giữa các hệ thống.
+Sơ đồ sau cho thấy ứng dụng dùng hai server để xử lý các loại
+thông tin và thao tác khác nhau.
 
-### 👉 Ví dụ: Giải pháp Tác nhân mở rộng quy mô
+### Ví dụ: ứng dụng với hai server
 
 ```mermaid
 ---
-title: Scalable Agent Solution with MCP
-description: A diagram illustrating how a user interacts with an LLM that connects to multiple MCP servers, with each server providing both knowledge and tools, creating a scalable AI system architecture
+title: An application connected to two MCP servers
+description: >-
+  An application connects to its AI model and to two servers that offer
+  information and tools.
 ---
 graph TD
-    User -->|Lời nhắc| LLM
-    LLM -->|Phản hồi| User
-    LLM -->|MCP| ServerA
-    LLM -->|MCP| ServerB
-    ServerA -->|Bộ kết nối chung| ServerB
-    ServerA --> KnowledgeA
-    ServerA --> ToolsA
-    ServerB --> KnowledgeB
-    ServerB --> ToolsB
-
-    subgraph Máy chủ A
-        KnowledgeA[Kiến thức]
-        ToolsA[Công cụ]
+    accTitle: An application connected to two MCP servers
+    accDescr: The user asks the application a question. The application connects to its AI model and separately connects to two MCP servers that provide information and tools. The application controls which results it shares with the model.
+    User <-->|Prompt and response| Host
+    Host <-->|Model connection| LLM
+    Host <-->|MCP client A| ServerA
+    Host <-->|MCP client B| ServerB
+    subgraph ServerA["MCP server A"]
+        KnowledgeA[Information A]
+        ToolsA[Tools]
     end
 
-    subgraph Máy chủ B
-        KnowledgeB[Kiến thức]
-        ToolsB[Công cụ]
-    end
-```
-Trình Kết nối Toàn cầu cho phép các máy chủ MCP giao tiếp và chia sẻ khả năng với nhau, cho phép ServerA ủy nhiệm nhiệm vụ cho ServerB hoặc truy cập công cụ và kiến thức của nó. Điều này liên kết công cụ và dữ liệu giữa các máy chủ, hỗ trợ kiến trúc tác nhân mở rộng quy mô và mô-đun. Vì MCP tiêu chuẩn hóa việc phơi bày công cụ, các tác nhân có thể phát hiện động và chuyển hướng yêu cầu giữa các máy chủ mà không cần tích hợp cứng mã.
-
-
-Liên kết công cụ và kiến thức: Công cụ và dữ liệu có thể truy cập qua các máy chủ, cho phép kiến trúc tác nhân mở rộng và mô-đun hơn.
-
-### 🔄 Các kịch bản MCP nâng cao với tích hợp LLM phía khách
-
-Ngoài kiến trúc cơ bản của MCP, còn có các kịch bản nâng cao nơi cả khách và máy chủ chứa LLM, cho phép tương tác phức tạp hơn. Trong sơ đồ sau, **Ứng dụng Khách** có thể là một IDE với một số công cụ MCP có sẵn cho người dùng bởi LLM:
-
-```mermaid
----
-title: Advanced MCP Scenarios with Client-Server LLM Integration
-description: A sequence diagram showing the detailed interaction flow between user, client application, client LLM, multiple MCP servers, and server LLM, illustrating tool discovery, user interaction, direct tool calling, and feature negotiation phases
----
-sequenceDiagram
-    autonumber
-    actor User as 👤 Người dùng
-    participant ClientApp as 🖥️ Ứng dụng khách
-    participant ClientLLM as 🧠 LLM khách
-    participant Server1 as 🔧 Máy chủ MCP 1
-    participant Server2 as 📚 Máy chủ MCP 2
-    participant ServerLLM as 🤖 LLM máy chủ
-    
-    %% Giai đoạn khám phá
-    rect rgb(220, 240, 255)
-        Note over ClientApp, Server2: GIAI ĐOẠN KHÁM PHÁ CÔNG CỤ
-        ClientApp->>+Server1: Yêu cầu công cụ/tài nguyên có sẵn
-        Server1-->>-ClientApp: Trả về danh sách công cụ (JSON)
-        ClientApp->>+Server2: Yêu cầu công cụ/tài nguyên có sẵn
-        Server2-->>-ClientApp: Trả về danh sách công cụ (JSON)
-        Note right of ClientApp: Lưu danh mục công cụ<br/>kết hợp cục bộ
-    end
-    
-    %% Tương tác với người dùng
-    rect rgb(255, 240, 220)
-        Note over User, ClientLLM: GIAI ĐOẠN TƯƠNG TÁC NGƯỜI DÙNG
-        User->>+ClientApp: Nhập lệnh ngôn ngữ tự nhiên
-        ClientApp->>+ClientLLM: Chuyển tiếp lệnh + danh mục công cụ
-        ClientLLM->>-ClientLLM: Phân tích lệnh & chọn công cụ
-    end
-    
-    %% Kịch bản A: Gọi trực tiếp công cụ
-    alt Gọi trực tiếp công cụ
-        rect rgb(220, 255, 220)
-            Note over ClientApp, Server1: KỊCH BẢN A: GỌI TRỰC TIẾP CÔNG CỤ
-            ClientLLM->>+ClientApp: Yêu cầu thực thi công cụ
-            ClientApp->>+Server1: Thực thi công cụ cụ thể
-            Server1-->>-ClientApp: Trả về kết quả
-            ClientApp->>+ClientLLM: Xử lý kết quả
-            ClientLLM-->>-ClientApp: Tạo phản hồi
-            ClientApp-->>-User: Hiển thị câu trả lời cuối cùng
-        end
-    
-    %% Kịch bản B: Đàm phán tính năng (kiểu VS Code)
-    else Đàm phán tính năng (kiểu VS Code)
-        rect rgb(255, 220, 220)
-            Note over ClientApp, ServerLLM: KỊCH BẢN B: ĐÀM PHÁN TÍNH NĂNG
-            ClientLLM->>+ClientApp: Xác định các khả năng cần thiết
-            ClientApp->>+Server2: Đàm phán tính năng/khả năng
-            Server2->>+ServerLLM: Yêu cầu ngữ cảnh bổ sung
-            ServerLLM-->>-Server2: Cung cấp ngữ cảnh
-            Server2-->>-ClientApp: Trả về các tính năng có sẵn
-            ClientApp->>+Server2: Gọi công cụ đã đàm phán
-            Server2-->>-ClientApp: Trả về kết quả
-            ClientApp->>+ClientLLM: Xử lý kết quả
-            ClientLLM-->>-ClientApp: Tạo phản hồi
-            ClientApp-->>-User: Hiển thị câu trả lời cuối cùng
-        end
+    subgraph ServerB["MCP server B"]
+        KnowledgeB[Information B]
+        ToolsB[Tools]
     end
 ```
 
-## 🔐 Lợi ích thực tế của MCP
+**Mô tả bằng văn bản:** Người dùng đặt câu hỏi cho ứng dụng. Ứng dụng
+dùng một kết nối model để giao tiếp với model AI và các MCP client riêng biệt để kết nối với hai
+server. Mỗi server có thể cung cấp thông tin và tools. Ứng dụng
+kiểm soát những kết quả nào được chia sẻ với model.
 
-Dưới đây là lợi ích thực tế khi sử dụng MCP:
+Host kết hợp các tool và dữ liệu được phép từ nhiều server. MCP không
+tự động kết nối các server với nhau. Một server cũng có thể dùng MCP
+client để kết nối với server khác, nhưng việc đó cần thiết lập riêng,
+thông tin đăng nhập, quyền và các bước kiểm tra bảo mật.
 
-- **Sự mới mẻ**: Mô hình có thể truy cập thông tin cập nhật ngoài dữ liệu huấn luyện
-- **Mở rộng khả năng**: Mô hình có thể tận dụng các công cụ chuyên biệt cho nhiệm vụ không được huấn luyện
-- **Giảm ảo tưởng**: Nguồn dữ liệu bên ngoài cung cấp nền tảng thực tế
-- **Bảo mật**: Dữ liệu nhạy cảm có thể giữ trong môi trường an toàn thay vì nhúng vào lệnh nhắc
+Kết hợp các server không có nghĩa là kết hợp quyền của chúng. Chỉ cấp cho mỗi kết nối quyền truy cập cần thiết.
+Không bao giờ chuyển mã thông báo truy cập của một dịch vụ (một thông tin xác thực
+chứng minh quyền truy cập) cho dịch vụ khác.
 
-## 📌 Những điểm chính cần nhớ
+### Tùy chọn: yêu cầu thêm thông tin trong khi gọi tool
 
-Dưới đây là những điểm chính cần nhớ khi sử dụng MCP:
+Ví dụ tùy chọn này mở rộng phần về tính năng cung cấp thêm thông tin ở trên. Nếu
+server không thể hoàn tất thao tác khi thiếu thông tin, nó sẽ yêu cầu host
+cung cấp thông tin đó. Host quyết định có hỏi người dùng hay không và câu trả lời
+có được phép hay không. Sau đó, host gửi yêu cầu mới đến server. Server trả
+kết quả về cho host, rồi host quyết định sẽ chia sẻ thông tin nào với model.
 
-- **MCP** tiêu chuẩn hóa cách các mô hình AI tương tác với công cụ và dữ liệu
-- Thúc đẩy **khả năng mở rộng, tính nhất quán và tính tương tác**
-- MCP giúp **giảm thời gian phát triển, cải thiện độ tin cậy và mở rộng khả năng mô hình**
-- Kiến trúc khách-chủ **cho phép các ứng dụng AI linh hoạt và mở rộng**
+## Lợi ích và giới hạn trong thực tế
 
-## 🧠 Bài tập
+MCP có thể giúp ứng dụng:
 
-Hãy suy nghĩ về một ứng dụng AI bạn quan tâm muốn xây dựng.
+- **Tìm thông tin mới nhất**: Model có thể dùng thông tin từ một nguồn nằm ngoài
+  dữ liệu huấn luyện của chúng.
+- **Sử dụng các thao tác chuyên biệt**: Model có thể yêu cầu tool thực hiện những tác vụ mà chúng không thể
+  tự mình làm được.
+- **Sử dụng ngữ cảnh bổ sung**: Thông tin truy xuất được có thể giúp trả lời câu hỏi,
+  nhưng có thể không đầy đủ, không chính xác hoặc chứa nội dung độc hại nên cần được kiểm tra.
+- **Kiểm soát dữ liệu được chia sẻ**: Host có thể hạn chế dữ liệu được gửi đến model.
+  Chỉ riêng MCP không đảm bảo quyền riêng tư hoặc ngăn dữ liệu nhạy cảm lọt vào
+  prompt, nhật ký hoặc kết quả của tool
 
-- Các **công cụ hoặc dữ liệu bên ngoài** nào có thể cải thiện khả năng của nó?
-- MCP có thể làm cho việc tích hợp trở nên **đơn giản và tin cậy hơn** như thế nào?
+## Thực hành tùy chọn: chạy server máy tính cục bộ
+
+Bài tập suy nghĩ bên dưới không cần phần mềm. Nếu muốn xem MCP
+client giao tiếp với server thực, hãy chạy bài kiểm thử máy tính Python trong kho lưu trữ.
+Bài kiểm thử khởi chạy server dưới dạng một tiến trình cục bộ, kiểm tra khả năng
+hỗ trợ giao thức và gọi các tool máy tính của server qua đầu vào và đầu ra tiêu chuẩn
+(stdio). Bài kiểm thử không gọi dịch vụ đám mây và không cần khóa API. Mã nguồn
+server và các bài kiểm thử nằm trong
+[`03-GettingStarted/samples/python`](../03-GettingStarted/samples/python/README.md).
+
+**Yêu cầu:** Bản sao cục bộ của kho lưu trữ này, CPython 3.13.17 và kết nối
+Internet để tải các gói xuống. Tải xuống và giải nén kho lưu trữ,
+hoặc dùng bản sao đã có sẵn. Trong các lệnh này, thư mục gốc của kho lưu trữ là
+thư mục chứa `03-GettingStarted`; hãy bắt đầu tại đó. Ví dụ này ghim phiên bản Python
+MCP SDK ở mức 2.3.0. Các lệnh này tạo môi trường ảo bên trong
+thư mục ví dụ, do đó các gói sẽ không được cài vào Python của hệ thống. Bạn
+không cần kích hoạt môi trường hoặc tự khởi chạy server.
+
+1. Chuyển đến thư mục ví dụ và kiểm tra Python đã được cài đặt chưa. Lệnh
+   kiểm tra phiên bản sẽ cho kết quả `Python 3.13.17`.
+2. Tạo môi trường biệt lập, cài đặt các phần phụ thuộc của ví dụ và bài kiểm thử,
+   rồi chạy bài kiểm thử.
+
+**PowerShell (Windows):**
+
+```powershell
+cd 03-GettingStarted
+cd samples\python
+python --version
+python -m venv .venv
+$d = '.\.venv\Scripts'
+$p = "$d\python.exe"
+& $p -m pip install `
+  -r requirements.txt `
+  'pytest>=9.2.0,<10'
+& $p -m pytest -q `
+  test_calculator.py
+```
+
+**Bash (macOS và Linux):**
+
+```bash
+cd 03-GettingStarted
+cd samples/python
+python3 --version
+python3 -m venv .venv
+p=.venv/bin/python
+"$p" -m pip install \
+  -r requirements.txt \
+  'pytest>=9.2.0,<10'
+"$p" -m pytest -q \
+  test_calculator.py
+```
+
+**Kết quả mong đợi:** Pytest sẽ báo `1 passed`. Bài kiểm thử xác nhận rằng
+client phát hiện server hỗ trợ MCP `2026-07-28`, sau đó gọi các
+các công cụ máy tính để kiểm tra rằng phép cộng, phép trừ, phép nhân và
+phép chia cho kết quả như mong đợi, còn phép chia cho số 0 trả về lỗi.
+
+**Khắc phục sự cố:** Nếu Python báo phiên bản khác, hãy cài đặt CPython
+3.13.17 và dùng trình thông dịch đó để tạo môi trường. Nếu bạn thấy
+`ModuleNotFoundError` với `mcp` hoặc `pytest`, hãy chạy lại lệnh `pip install` lệnh
+ở trên rồi chạy bài kiểm tra bằng tệp thực thi Python của cùng môi trường ảo
+đó. Nếu không tìm thấy thư mục mẫu, hãy quay lại thư mục gốc của kho lưu trữ
+và thử lại. Bài kiểm tra thất bại sẽ có phần xác nhận hoặc lỗi máy chủ cần
+được xử lý; đừng xem đó là kết quả đạt.
+
+## Bài tập: theo dấu một yêu cầu
+
+Bài tập này không cần phần mềm hay tài khoản nào. Hãy tưởng tượng bạn yêu cầu một trợ lý
+tính `12 + 8`. Máy chủ của trợ lý có quyền truy cập vào một máy chủ MCP cung cấp máy tính.
+
+1. Xác định host, client, server và mô hình trong tình huống này.
+2. Theo dấu yêu cầu từ câu hỏi của người dùng đến câu trả lời. Ai quyết định
+   liệu phép tính được đề xuất có được thực hiện hay không?
+3. Nếu server cũng cung cấp một công cụ xóa tệp, chỉ riêng đề xuất của mô hình
+   có nên được xem là sự cho phép thực hiện hành động đó không?
+
+### Kiểm tra mức độ hiểu bài
+
+1. Ứng dụng trợ lý là **host**. Client MCP của ứng dụng này **client** gửi
+   yêu cầu đến máy chủ tính toán **server**. Mô hình ngôn ngữ **model** diễn giải
+   câu hỏi và có thể đề xuất phép tính.
+2. Host cung cấp cho mô hình các mô tả về những công cụ được phép sử dụng. Nếu mô hình
+   đề xuất một phép tính, host sẽ kiểm tra chính sách và mọi yêu cầu phê duyệt,
+   sau đó client của host gửi yêu cầu đến server. Server trả về `20`;
+   host có thể chuyển kết quả đó cho mô hình và hiển thị câu trả lời. Không có server nào
+   thực sự được chạy trong bài tập giả định này.
+3. Không. Host phải thực thi chính sách của mình và yêu cầu mọi phê duyệt cần thiết;
+   server cũng thực thi quyền kiểm soát truy cập một cách độc lập. Hãy xem kết quả từ công cụ là
+   dữ liệu không đáng tin cậy, không phải chỉ dẫn để bỏ qua các bước kiểm tra đó.
+
+Nếu bạn nhầm lẫn client với server, hãy xem lại [kiến trúc MCP](#mcp-architecture)
+và đọc phần mô tả bằng văn bản sau sơ đồ. Nếu bạn chưa chắc về việc
+phê duyệt, hãy xem lại [Cách một yêu cầu MCP hoạt động](#how-an-mcp-request-works).
+
+## Những điểm chính
+
+Sau đây là những điểm chính khi sử dụng MCP:
+
+- **MCP** chuẩn hóa cách các client ứng dụng giao tiếp với server
+  cung cấp công cụ và dữ liệu; việc tích hợp mô hình là riêng biệt
+- Giúp việc **thêm công cụ và dữ liệu** vào ứng dụng trở nên dễ dàng hơn
+- Sử dụng **các thông điệp nhất quán** để giao tiếp
+- Cho phép các ứng dụng **tái sử dụng các server tương thích** cho nhiều tác vụ hơn
 
 ## Tài nguyên bổ sung
 
-- [Kho GitHub MCP](https://github.com/modelcontextprotocol)
+- [Kho lưu trữ GitHub của MCP](https://github.com/modelcontextprotocol)
 
+## Tiếp tục hành trình
 
-## Tiếp theo
-
-Tiếp theo: [Chương 1: Khái niệm cốt lõi](../01-CoreConcepts/README.md)
+Trước: [Tổng quan chương trình học](../README.md) · Tiếp theo:
+[Các khái niệm cốt lõi](../01-CoreConcepts/README.md)
 
 ---
 

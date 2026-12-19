@@ -1,191 +1,88 @@
-# Jalankan Contoh
+# Penangan alat tingkat rendah
 
-## Instalasi dependensi
+Pelajaran ini menargetkan [spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Jalankan server lokal dengan registri alat bertipe dan penangan permintaan tingkat rendah.
+
+## Yang akan Anda pelajari
+
+Mencantumkan alat dan memvalidasi argumennya sebelum memanggil penangan.
+
+## Prasyarat
+
+Gunakan Node.js 26.14.0 LTS dan modular SDK 2.4.0. Contoh ini mempertahankan registri alat bertipe
+dan memasang penangan metode string tingkat rendah untuk `tools/list`
+dan `tools/call` hingga `McpServer.server`. Zod memvalidasi argumen sebelum
+callback dijalankan; SDK menambahkan pembungkus permintaan dan respons modern.
+Tinjau [pelajaran server tingkat lanjut](../../README.md) terlebih dahulu.
+
+## Instal, bangun, dan jalankan
+
+Dari direktori ini:
 
 ```sh
-npm install
-```
-
-## Bangun proyeknya
-
-```sh
+npm ci
 npm run build
-```
-
-## Jalankan
-
-```sh
 npm start
 ```
 
-Anda seharusnya melihat teks berikut:
+Server menulis diagnostik startup ke stderr dan menunggu JSON-RPC pada
+stdin. Tidak adanya keluaran di stdout bukan berarti gagal. Hentikan dengan **Ctrl+C**.
 
-```text
-Registering tools...
-Starting server...
-```
-
-Bagus, itu berarti aplikasi berhasil mulai dengan benar.
-
-## Uji server
-
-Uji kemampuan dengan perintah berikut:
+## Pengujian
 
 ```sh
-npx @modelcontextprotocol/inspector node build/app.js
+npm test
 ```
 
-Ini akan membuka antarmuka web dari alat inspeksi.
+Pengujian membangun sampel, memeriksa callback aritmetika dan skema JSON,
+serta memanggil kedua alat melalui klien SDK resmi yang dipatok ke `2026-07-28`.
 
-### Uji dalam mode CLI
+Dengan Inspector 2.18.0:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-Anda seharusnya melihat output berikut:
+Daftar tersebut berisi `add` dan `subtract`, yang masing-masing memerlukan nilai numerik `a` dan `b`.
+. Pemanggilan ini menghasilkan hasil teks yang berisi jawaban callback `3`.
+Hasil alat juga menyertakan argumen yang diberikan; gunakan nilai yang tidak sensitif
+saat mencoba contoh ini.
 
-```json
-{
-  "tools": [
-    {
-      "name": "add",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    },
-    {
-      "name": "subtract",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    }
-  ]
-}
-```
+Gunakan `--tool-name add2` untuk mencoba alat yang tidak dikenal, atau `--tool-arg a=1 c=2`
+untuk tidak menyertakan argumen wajib `b`. Inspector dapat menolak nama yang tidak dikenal sebelum dispatch;
+pemanggilan langsung mencapai `isError: true` hasilnya. Argumen yang tidak valid
+menghasilkan kesalahan alat dengan diagnostik Zod, bukan
+hasil aritmetika yang berhasil.
 
-Jalankan sebuah alat:
+Lihat [rangkaian protokol bersama](../../../tests/javascript/README.md) untuk
+pemeriksaan wire mentah dan opsi cadangan Inspector dari sumber resmi ketika registri
+tidak memuat rilis yang dipatok.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
+## Pemecahan masalah
 
-Anda seharusnya melihat respons yang mirip dengan:
+Jika perintah tidak dapat menemukan berkas hasil build atau paket, jalankan `npm ci` dan
+`npm run build` di direktori ini sebelum mencoba lagi.
 
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Tool add called with arguments: {\"a\":1,\"b\":2}, result: {\"content\":[{\"type\":\"text\",\"text\":\"3\"}]}"
-    }
-  ]
-```
+## Uji pemahaman Anda
 
-Coba uji alat yang tidak ada seperti "add2" dengan perintah ini:
+Apa yang terjadi jika pemanggil tidak menyertakan argumen wajib? Validator melaporkan
+kesalahan alat alih-alih mengembalikan hasil aritmetika.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add2 --tool-arg a=1 --tool-arg b=2
-```
+## Ringkasan
 
-Sekarang Anda seharusnya melihat pesan ini yang menunjukkan bahwa validasi Anda berfungsi:
+Registri menjelaskan alat dan memvalidasi argumennya sebelum dispatch.
 
-```text
-{
-  "content": [],
-  "error": {
-    "code": "tool_not_found",
-    "message": "Tool add2 not found."
-  }
-```
+## Langkah selanjutnya
 
-Coba juga kirimkan parameter `c` yang seharusnya ditolak oleh skema seperti ini:
-
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg c=2
-```
-
-Sekarang Anda seharusnya melihat kesalahan "invalid arguments":
-
-```text
-{
-  "content": [],
-  "error": {
-    "code": "invalid_arguments",
-    "message": "Invalid arguments for tool add: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"b\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
-  }
-}
-```
+Kembali ke [pelajaran server tingkat lanjut](../../README.md).
 
 ---
 
-**Penafian**:  
-Dokumen ini telah diterjemahkan menggunakan layanan penerjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Meskipun kami berusaha untuk memberikan hasil yang akurat, harap diketahui bahwa terjemahan otomatis mungkin mengandung kesalahan atau ketidakakuratan. Dokumen asli dalam bahasa aslinya harus dianggap sebagai sumber yang otoritatif. Untuk informasi yang bersifat kritis, disarankan menggunakan jasa penerjemahan manusia profesional. Kami tidak bertanggung jawab atas kesalahpahaman atau penafsiran yang keliru yang timbul dari penggunaan terjemahan ini.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Penafian**:
+Dokumen ini telah diterjemahkan menggunakan layanan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Meskipun kami berupaya untuk mencapai akurasi, harap diketahui bahwa terjemahan otomatis mungkin mengandung kesalahan atau ketidakakuratan. Dokumen asli dalam bahasa aslinya harus dianggap sebagai sumber yang sah. Untuk informasi penting, disarankan menggunakan terjemahan profesional oleh manusia. Kami tidak bertanggung jawab atas kesalahpahaman atau penafsiran yang keliru yang timbul dari penggunaan terjemahan ini.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

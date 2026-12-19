@@ -1,465 +1,234 @@
-# صفحه‌بندی و مجموعه‌های بزرگ نتایج در MCP
+# صفحه‌بندی و مجموعه‌نتایج بزرگ
 
-زمانی که سرور MCP شما با مجموعه‌داده‌های بزرگ کار می‌کند - چه فهرست‌بندی هزاران فایل، رکوردهای پایگاه داده، یا نتایج جستجو باشد - شما به صفحه‌بندی نیاز دارید تا حافظه را به‌طور کارآمد مدیریت کرده و تجربه کاربری پاسخگو ارائه دهید. این راهنما پوشش می‌دهد که چگونه صفحه‌بندی را در MCP پیاده‌سازی و استفاده کنید.
+این درس با هدف [مشخصات MCP نسخه 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## چرا صفحه‌بندی مهم است
+**سطح:** متوسط. **زمان تخمینی:** ۴۵ تا ۹۰ دقیقه، بدون احتساب راه‌اندازی
+و بارگیری‌ها. از CPython `3.13.17` و `mcp` SDK رسمی `2.3.0`.
 
-بدون صفحه‌بندی، پاسخ‌های بزرگ می‌توانند باعث شوند:
+پیش از شروع، [پیاده‌سازی عملی](../README.md) را تکمیل کنید یا
+با اجرای یک کلاینت و سرور پایتون از طریق ورودی استاندارد/و خروجی
+(`stdio`)آشنا باشید. نشانگر مکانی، نشانه‌ای است که سرور برای صفحه بعدی ارائه می‌کند؛
+نشانگر مکانی مبهم مقداری است که کلاینت آن را بدون تفسیر می‌پذیرد.
 
-- **تمام شدن حافظه** - بارگذاری میلیون‌ها رکورد همزمان
-- **زمان پاسخ‌دهی کند** - کاربران منتظر بارگذاری کامل داده‌ها می‌مانند
-- **خطاهای زمان انتظار** - درخواست‌ها از حد زمان انتظار می‌گذرند
-- **عملکرد ضعیف هوش مصنوعی** - مدل‌های زبانی بزرگ با متن حجیم مشکل دارند
+یاد بگیرید صفحه‌های محدود برگردانید، نشانگر مکانی مبهم را منتقل کنید، ترتیب پایدار را حفظ کنید،
+و نشانگرهای مکانی نامعتبر را رد کنید. نمونه‌های قابل اجرا برای
+[سرور](../../../../04-PracticalImplementation/pagination/server.py) و [کلاینت](../../../../04-PracticalImplementation/pagination/client.py) از SDK رسمی استفاده می‌کنند.
 
-MCP از **صفحه‌بندی مبتنی بر نشانگر (cursor)** برای صفحه‌بندی قابل اعتماد و یکنواخت در مجموعه‌نتایج استفاده می‌کند.
+## چرا صفحه‌بندی کنیم؟
 
----
+برگرداندن کل پایگاه داده یا پوشه می‌تواند حافظه را تمام کند، نخستین پاسخ
+مفید را به تأخیر بیندازد و از بودجه زمینه یا درخواست کلاینت فراتر رود. هر بار یک
+صفحه محدود را دریافت و پردازش کنید.
 
-## چگونه صفحه‌بندی MCP کار می‌کند
-
-### مفهوم نشانگر (Cursor)
-
-یک **نشانگر** رشته‌ای مبهم است که موقعیت شما در مجموعه‌نتایج را مشخص می‌کند. آن را مانند یک نشانک در یک کتاب بلند تصور کنید.
+MCP از صفحه‌بندی نشانگر مکانی در `tools/list`, `resources/list`,
+`prompts/list`و `resources/templates/list`پشتیبانی می‌کند. یک صفحه شامل مدخل‌هاست و اگر
+صفحه دیگری وجود داشته باشد، `nextCursor`را نیز در بر می‌گیرد. کلاینت همان مقدار را به‌عنوان
+`cursor` در درخواست بعدی ارسال می‌کند. مقدار ناموجود یا تهی `nextCursor` پیمایش را پایان می‌دهد.
 
 ```mermaid
 sequenceDiagram
     participant Client
     participant Server
-    
-    Client->>Server: ابزارها/لیست (بدون نشانگر)
-    Server-->>Client: ابزارها [1-10]، نشانگربعدی: "abc123"
-    
-    Client->>Server: ابزارها/لیست (نشانگر: "abc123")
-    Server-->>Client: ابزارها [11-20]، نشانگربعدی: "def456"
-    
-    Client->>Server: ابزارها/لیست (نشانگر: "def456")
-    Server-->>Client: ابزارها [21-25]، نشانگربعدی: null (پایان)
+    Client->>Server: resources/list, no cursor
+    Server-->>Client: Items 001-004, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 005-008, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 009-012, no nextCursor
 ```
 
-### صفحه‌بندی در متدهای MCP
+## اجرای نمونه کامل
 
-این متدهای MCP از صفحه‌بندی پشتیبانی می‌کنند:
+از این پوشه، از Python استفاده کنید `3.13.17`:
 
-| متد | بازمی‌گرداند | پشتیبانی از نشانگر |
-|--------|---------|----------------|
-| `tools/list` | تعاریف ابزار | ✅ |
-| `resources/list` | تعاریف منابع | ✅ |
-| `prompts/list` | تعاریف درخواست‌ها | ✅ |
-| `resources/templates/list` | قالب‌های منابع | ✅ |
-
----
-
-## پیاده‌سازی سرور
-
-### پایتون (FastMCP)
-
-```python
-from mcp.server import Server
-from mcp.types import Tool, ListToolsResult
-import math
-
-app = Server("paginated-server")
-
-# مجموعه داده بزرگ شبیه‌سازی شده
-ALL_TOOLS = [
-    Tool(name=f"tool_{i}", description=f"Tool number {i}", inputSchema={})
-    for i in range(100)
-]
-
-PAGE_SIZE = 10
-
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    """List tools with pagination support."""
-    
-    # رمزگشایی مکان‌نما برای به‌دست‌آوردن شاخص شروع
-    start_index = 0
-    if cursor:
-        try:
-            start_index = int(cursor)
-        except ValueError:
-            start_index = 0
-    
-    # دریافت صفحه نتایج
-    end_index = min(start_index + PAGE_SIZE, len(ALL_TOOLS))
-    page_tools = ALL_TOOLS[start_index:end_index]
-    
-    # محاسبه مکان‌نمای بعدی
-    next_cursor = None
-    if end_index < len(ALL_TOOLS):
-        next_cursor = str(end_index)
-    
-    return ListToolsResult(
-        tools=page_tools,
-        nextCursor=next_cursor
-    )
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r ..\samples\python\requirements-test.txt
+python client.py
+python -m pytest -q ..\samples\python\tests
 ```
 
-### تایپ‌اسکریپت
+کلاینت زیرفرایند خودش را راه‌اندازی می‌کند و نام هر دوازده مورد را به‌شکل JSON چاپ می‌کند.
+مجموعه آزمون‌ها این فهرست، یک نمونهٔ نشانگر مکانی تهی، آزمایشگاه ذخیره‌سازی موقت
+و نمونهٔ عملی پایتون را پوشش می‌دهد.
+دنبال `"items": ["Item 001", ... "Item 012"]` و
+`"supported_versions"` که شامل `2026-07-28`باشد بگردید. JSON دقیق در
+یک خط چاپ می‌شود. برای توقف زودهنگام، Ctrl+C را فشار دهید.
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { ListToolsResultSchema } from "@modelcontextprotocol/sdk/types.js";
+اگر PowerShell جلوی فعال‌سازی را می‌گیرد، مستقیماً از مفسر استفاده کنید:
+`.\.venv\Scripts\python.exe -m pip install -r ..\samples\python\requirements-test.txt`,
+سپس `.\.venv\Scripts\python.exe client.py` و
+`.\.venv\Scripts\python.exe -m pytest -q ..\samples\python\tests` پس از
+نصب. اگر واردسازی ناموفق بود، بررسی کنید که فرمان نصب در محیط فعال
+با موفقیت اجرا شده باشد.
 
-const server = new Server({
-  name: "paginated-server",
-  version: "1.0.0"
-});
+**عیب‌یابی Windows:** حتی با وجود
+`PYTHONUNBUFFERED=1`ممکن است کشف منابع به پایان مهلت برسد. اگر کلاینت یا آزمون‌ها هنگام انتظار برای
+`server/discover`با پایان مهلت مواجه شدند، نسخه‌های Python و `mcp` را بررسی کنید، خطا را ثبت کنید،
+و فرض نکنید که فهرست به‌طور کامل پیمایش شده است.
 
-// مجموعه داده بزرگ شبیه‌سازی شده
-const ALL_TOOLS = Array.from({ length: 100 }, (_, i) => ({
-  name: `tool_${i}`,
-  description: `Tool number ${i}`,
-  inputSchema: { type: "object", properties: {} }
-}));
+فهرست عمومی، تغییرناپذیر و عمداً کوچک است: دوازده منبع
+که در صفحه‌های چهارتایی ارائه می‌شوند. این نمونه عملکرد پایگاه داده یا
+مجوزدهی را نشان نمی‌دهد. هر دو نقطهٔ پایانی، فرایندهای محلی stdio هستند، نه سرویس‌های راه‌دور.
 
-const PAGE_SIZE = 10;
+## درک پیاده‌سازی
 
-server.setRequestHandler(ListToolsResultSchema, async (request) => {
-  // رمزگشایی مکان‌نما
-  let startIndex = 0;
-  if (request.params?.cursor) {
-    startIndex = parseInt(request.params.cursor, 10) || 0;
-  }
-  
-  // دریافت صفحه‌ای از نتایج
-  const endIndex = Math.min(startIndex + PAGE_SIZE, ALL_TOOLS.length);
-  const pageTools = ALL_TOOLS.slice(startIndex, endIndex);
-  
-  // محاسبه مکان‌نمای بعدی
-  const nextCursor = endIndex < ALL_TOOLS.length ? String(endIndex) : undefined;
-  
-  return {
-    tools: pageTools,
-    nextCursor
-  };
-});
+### فراخوانی‌های برگشتی سرور
+
+[server.py](../../../../04-PracticalImplementation/pagination/server.py) از `on_list_resources` فراخوانی برگشتی
+سطح پایین SDK استفاده می‌کند، چون باید صفحه‌بندی را صریحاً کنترل کند. فراخوانی برگشتی تابعی است که
+SDK هنگام دریافت یک درخواست فراخوانی می‌کند. این فراخوانی برگشتی، پارامترهای صفحه‌بندی را دریافت می‌کند
+و یک `ListResourcesResult`برمی‌گرداند. SDK جزئیات سرور
+و راهنمای ذخیره‌سازی موقت را اضافه می‌کند: private یعنی نتیجه برای حافظهٔ نهان مشترک نیست،
+و طول عمر صفر یعنی نباید دوباره به‌عنوان نتیجه‌ای تازه استفاده شود.
+
+سرور فقط نشانگرهای مکانی دقیقی را می‌پذیرد که می‌تواند برای نسخهٔ فهرست صادر کند
+نسخهٔ `v1`. هرگز ورودی دلخواه را به یک جابه‌جایی کنترل‌نشده در فهرست تبدیل نمی‌کند.
+نشانگر مکانی تهی، بدشکل، خارج از محدوده یا منقضی‌شده باعث برگرداندن `-32602`
+(`Invalid Params`)می‌شود، نه اینکه پیمایش بی‌سروصدا از صفحهٔ اول آغاز شود. این
+سرور هرگز `""`صادر نمی‌کند؛ بنابراین در اینجا، نشانگر مکانی تهی صرفاً نشانگری است که سرور صادر
+نکرده است. سرور دیگری ممکن است `""` را به‌عنوان نشانگر مکانی واقعی صادر کند؛ به
+[تمایز نشانگر مکانی تهی از نشانگر حذف‌شده](#tell-an-empty-cursor-from-an-omitted-one).
+`resources/read` مراجعه کنید. این تابع فقط URIهای موجود در همان فهرست را پیدا می‌کند؛ URI ناشناخته
+نیز باعث برگرداندن `-32602`.
+
+رشتهٔ نشانگرهای مکانی این نمونه، API کلاینت نیست. کلاینت‌ها
+نباید آن را تجزیه کنند، افزایش دهند یا نشانگر مکانی دلخواه بسازند.
+
+### پیمایش کلاینت
+
+[client.py](../../../../04-PracticalImplementation/pagination/client.py) نسخهٔ پروتکل فعلی را انتخاب می‌کند و
+`server/discover` را می‌فرستد تا بپرسد سرور از چه قابلیت‌هایی پشتیبانی می‌کند. SDK همچنین
+نتیجهٔ کشف ازپیش‌پرشده‌ای را هنگام انتخاب نسخه نگه می‌دارد. این نتیجهٔ محلی
+به‌تنهایی ثابت نمی‌کند که سرور درخواستی دریافت کرده است؛ بنابراین کلاینت پاسخ واقعی را بررسی می‌کند و
+از آن استفاده می‌کند.
+
+سپس پیمایش به این ترتیب انجام می‌شود:
+
+1. صفحهٔ نخست را بدون نشانگر مکانی درخواست می‌کند.
+2. مدخل‌های بازگشتی را پردازش می‌کند و منابعشان را می‌خواند.
+3. مقدار `next_cursor` را بدون تغییر منتقل می‌کند.
+4. فقط وقتی متوقف می‌شود که نشانگر مکانی بعدی وجود نداشته باشد. این بررسی `cursor is None`است؛ بنابراین
+   نشانگر مکانیِ رشتهٔ خالی باعث ادامهٔ پیمایش می‌شود.
+5. نشانگر مکانی تکراری را رد می‌کند تا وارد حلقهٔ بی‌پایان نشود.
+
+تابع کمکی `iter_pages(client)` در [client.py](../../../../04-PracticalImplementation/pagination/client.py) گام‌های ۱،
+۳، ۴ و ۵ را اجرا می‌کند و هر بار یک صفحه را تحویل می‌دهد.
+
+این نمونهٔ کوچک برای خوانایی خروجی، نام دوازده مورد را جمع‌آوری می‌کند.
+برای مجموعه‌داده‌های بزرگ، هر صفحه را درون حلقه پردازش کنید یا تحویل دهید، به‌جای اینکه
+همهٔ مدخل‌ها را نگه دارید. همچنین تعداد کل صفحه‌ها، زمان سپری‌شده و خواندن منابع پایین‌دستی را
+متناسب با بودجهٔ برنامهٔ خود محدود کنید.
+
+## تمایز نشانگر مکانی تهی از نشانگر حذف‌شده
+
+درخواستی که `cursor` ندارد، صفحهٔ نخست را می‌خواهد. درخواستی که
+`cursor: ""` دارد، صفحه‌ای را می‌خواهد که سرور با رشتهٔ خالی مشخص کرده است.
+این‌ها درخواست‌های متفاوتی هستند؛ پس با آن‌ها متفاوت رفتار کنید.
+
+مشخصات [صفحه‌بندی](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination)
+می‌گوید:
+
+- کلاینت‌ها **باید** نشانگرهای مکانی را توکن‌های مبهم در نظر بگیرند.
+- رشتهٔ خالی یک نشانگر مکانی معتبر است؛ بنابراین **نباید** آن را به‌عنوان
+  پایان نتایج در نظر گرفت.
+- کلاینت‌ها **بهتر است** نشانگر مکانیِ ناموجود را `nextCursor` پایان نتایج در نظر بگیرند.
+- نشانگرهای مکانی نامعتبر **بهتر است** با خطایی با کد `-32602`.
+- روبه‌رو شوند. **کلاینت‌ها نباید** اندازهٔ ثابتی برای صفحه فرض کنند.
+
+مشخصات [ذخیره‌سازی موقت](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching)
+نیز می‌گوید سرورها **باید** همان `cacheScope` را برای همهٔ صفحه‌های پاسخ
+یک درخواست فهرست مشخص اعمال کنند.
+
+تمرین: در پایتون، نشانگر مکانی را با `None`. `if not cursor` مقایسه کنید و
+`if cursor:` هر دو `""` را به‌معنای «صفحهٔ دیگری نیست» در نظر می‌گیرند؛ در نتیجه پیمایش زود متوقف می‌شود
+و باقی فهرست بی‌سروصدا از دست می‌رود. در TypeScript، به‌جای بررسی درست‌بودن مقدار، آن را با
+`undefined` مقایسه کنید.
+
+آزمون‌های [صفحه‌بندی](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) از یک
+سرور نمونهٔ کوچک استفاده می‌کنند که نخستین `nextCursor` آن `""`است. آن‌ها هر حالت را
+جداگانه بررسی می‌کنند:
+
+| آزمون | درخواست | آنچه اثبات می‌کند |
+| --- | --- | --- |
+| `test_omitted_cursor_requests_the_first_page` | بدون نشانگر مکانی | سرور صفحهٔ نخست را برمی‌گرداند و مقدار `nextCursor` آن `""`است؛ یعنی نتایج بیشتری در پی است. |
+| `test_empty_cursor_requests_the_page_it_names` | `cursor: ""` | سرور صفحهٔ دوم را برمی‌گرداند، نه صفحهٔ نخست را. |
+| `test_traversal_continues_past_an_empty_cursor` | `iter_pages` | پیمایش هیچ نشانگر مکانی نمی‌فرستد، سپس `""`و بعد `page-3`را می‌فرستد، هر پنج مورد را برمی‌گرداند و همهٔ صفحه‌ها مقدار یکسانی برای `ttlMs` و `cacheScope`. |
+| `test_empty_cursor_is_never_served_the_cached_first_page` | دارند. `cursor: ""` | کلاینت SDK فقط صفحهٔ نخستِ بدون نشانگر مکانی را در حافظهٔ نهان ذخیره کرده است. درخواست `""` بااین‌حال به سرور رسیده است. |
+
+برای بررسی آزمون‌ها، مقدار `if cursor is None` را در `iter_pages` به
+`if not cursor` تغییر دهید و آن‌ها را اجرا کنید. آزمون پیمایش ناموفق می‌شود، چون فقط صفحهٔ
+نخست دریافت می‌شود. پس از آن، تغییر را برگردانید.
+
+## انتخاب راهبرد نشانگر مکانی
+
+| داده | روش مناسب | محدودیت مهم |
+| --- | --- | --- |
+| فهرست تغییرناپذیر | نشانگرهای مکانی دقیق و نسخه‌دار | رد نسخه‌های منقضی‌شده |
+| جدول در حال تغییر | کلید پایدار به‌همراه مقدار ثانویه برای شکستن تساوی | رفتار درج و/حذف را تعریف کنید |
+| گزارش لحظه‌ای، ثابت در یک زمان مشخص | شناسهٔ لحظه‌ای و آخرین کلید | لحظه‌های نگه‌داری‌شده را منقضی کنید |
+| پرس‌وجوی خصوصی | وضعیت محافظت‌شده و وابسته به فراخواننده | مجوز را در هر صفحه دوباره بررسی کنید |
+
+وقتی چند ردیف مقدار مرتب‌سازی یکسانی دارند، مقدار ثانویه برای شکستن تساوی، مقداری یکتا و افزوده است،
+مانند شناسهٔ یک مورد، که ترتیب ثابتی برای آن‌ها فراهم می‌کند.
+
+مبهم‌بودن به‌معنای رمزگذاری‌شده یا غیرقابل حدس بودن نیست. نشانگر مکانی، احراز هویت
+یا مجوز خواندن یک مورد نیست. Base64 داده را به متن تبدیل می‌کند و به‌سادگی
+قابل رمزگشایی است؛ این روش رمزگذاری نیست. Base64 به‌تنهایی نه یکپارچگی فراهم می‌کند و نه
+محرمانگی. برای داده‌های حساس، وضعیت نشانگر مکانی را به فراخوانندهٔ تأییدشده،
+پرس‌وجو، ترتیب مرتب‌سازی، نسخهٔ مجموعه‌داده و زمان انقضا پیوند دهید. وضعیت دست‌کاری‌شده یا
+منقضی‌شده را رد کنید و از قرار دادن اطلاعات محرمانه در نشانگرهای مکانی بپرهیزید.
+
+برای پایگاه‌های داده، مرتب‌سازی، فیلترکردن و محدودیت صفحه را در منبع داده اعمال کنید.
+بارگیری همهٔ ردیف‌ها و سپس جداکردن بخشی از آن‌ها، فشار بر حافظه را حل نمی‌کند.
+فرض نکنید ترتیب پیمایش یک پوشه در درخواست‌های صفحهٔ مختلف پایدار می‌ماند.
+
+## اعتبارسنجی رفتار
+
+آزمون‌های [پروتکل](../../../../04-PracticalImplementation/samples/python/tests/test_protocol.py) از کلاینت‌ها و زیرفرایندهای واقعی SDK
+استفاده می‌کنند. آن‌ها موارد زیر را بررسی می‌کنند:
+
+- هر سه صفحه محدود، مرتب، کامل و بدون هم‌پوشانی هستند.
+- صفحهٔ آخر نشانگر مکانی برای ادامه ندارد.
+- درخواست تکراری صفحهٔ نخست، نتیجه‌ای قطعی و یکسان دارد.
+- نشانگرهای مکانی نامعتبر و منقضی‌شده به‌جای برگرداندن صفحه‌ای با ظاهر موفقیت، باعث خطا می‌شوند.
+- منابع فهرست‌شده قابل خواندن‌اند؛ منابع ناشناخته خطا می‌دهند.
+- نوع‌های نتیجهٔ فعلی و فیلدهای ذخیره‌سازی موقت وجود دارند.
+
+آزمون‌های [صفحه‌بندی](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) نشانگرهای مکانی حذف‌شده و رشتهٔ خالی را، همان‌طور که در بخش
+آمده، جداگانه بررسی می‌کنند:
+[تمایز نشانگر مکانی تهی از نشانگر حذف‌شده](#tell-an-empty-cursor-from-an-omitted-one).
+از این پوشه، هر دو فایل را اجرا کنید:
+
+```powershell
+python -m pytest -q -p no:cacheprovider `
+  ..\samples\python\tests\test_protocol.py ..\samples\python\tests\test_pagination.py
 ```
 
-### جاوا (Spring MCP)
+با [راه‌اندازی Inspector CLI](../README.md#inspector-cli-setup)، اجرا کنید:
 
-```java
-@Service
-public class PaginatedToolService {
-    
-    private static final int PAGE_SIZE = 10;
-    private final List<Tool> allTools;
-    
-    public PaginatedToolService() {
-        // مقداردهی اولیه مجموعه داده بزرگ
-        this.allTools = IntStream.range(0, 100)
-            .mapToObj(i -> new Tool("tool_" + i, "Tool number " + i, Map.of()))
-            .collect(Collectors.toList());
-    }
-    
-    @McpMethod("tools/list")
-    public ListToolsResult listTools(@Param("cursor") String cursor) {
-        // رمزگشایی مکان‌نمای کرسر
-        int startIndex = 0;
-        if (cursor != null && !cursor.isEmpty()) {
-            try {
-                startIndex = Integer.parseInt(cursor);
-            } catch (NumberFormatException e) {
-                startIndex = 0;
-            }
-        }
-        
-        // دریافت صفحه‌ای از نتایج
-        int endIndex = Math.min(startIndex + PAGE_SIZE, allTools.size());
-        List<Tool> pageTools = allTools.subList(startIndex, endIndex);
-        
-        // محاسبه کرسر بعدی
-        String nextCursor = endIndex < allTools.size() ? String.valueOf(endIndex) : null;
-        
-        return new ListToolsResult(pageTools, nextCursor);
-    }
-}
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/read --uri catalog://items/012 --protocol-era modern
 ```
 
----
+فرمان فهرست Inspector می‌تواند نشانگرهای مکانی را خودکار دنبال کند و هر
+دوازده مدخل را نمایش دهد. برای بررسی صفحه‌های تکی چهارتایی، از آزمون‌های SDK استفاده کنید.
 
-## پیاده‌سازی کلاینت
+## ادامهٔ یادگیری
 
-### کلاینت پایتون
+**بررسی کنید::** چرا کلاینت باید `nextCursor` را بدون تغییر منتقل کند؟ سرور
+معنای نشانگر مکانی را تعیین می‌کند؛ ساختن یا تغییر آن ممکن است صفحهٔ
+نادرستی را انتخاب کند یا خطای نشانگر مکانی نامعتبر ایجاد کند.
 
-```python
-from mcp import ClientSession
-
-async def get_all_tools(session: ClientSession) -> list:
-    """Fetch all tools using pagination."""
-    all_tools = []
-    cursor = None
-    
-    while True:
-        result = await session.list_tools(cursor=cursor)
-        all_tools.extend(result.tools)
-        
-        if result.nextCursor is None:
-            break
-        cursor = result.nextCursor
-    
-    return all_tools
-
-# استفاده
-async with client_session as session:
-    tools = await get_all_tools(session)
-    print(f"Found {len(tools)} tools")
-```
-
-### کلاینت تایپ‌اسکریپت
-
-```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-
-async function getAllTools(client: Client): Promise<Tool[]> {
-  const allTools: Tool[] = [];
-  let cursor: string | undefined = undefined;
-  
-  do {
-    const result = await client.listTools({ cursor });
-    allTools.push(...result.tools);
-    cursor = result.nextCursor;
-  } while (cursor);
-  
-  return allTools;
-}
-
-// استفاده
-const tools = await getAllTools(client);
-console.log(`Found ${tools.length} tools`);
-```
-
-### الگوی بارگذاری تنبل
-
-برای مجموعه‌داده‌های بسیار بزرگ، صفحات را به‌صورت درخواستی بارگذاری کنید:
-
-```python
-class PaginatedToolIterator:
-    """Lazily iterate through paginated tools."""
-    
-    def __init__(self, session: ClientSession):
-        self.session = session
-        self.cursor = None
-        self.buffer = []
-        self.exhausted = False
-    
-    async def __anext__(self):
-        # اگر موجود است از بافر بازگرداند
-        if self.buffer:
-            return self.buffer.pop(0)
-        
-        # بررسی کنید که آیا همه صفحات را تمام کرده‌ایم
-        if self.exhausted:
-            raise StopAsyncIteration
-        
-        # صفحه بعدی را دریافت کنید
-        result = await self.session.list_tools(cursor=self.cursor)
-        self.buffer = list(result.tools)
-        self.cursor = result.nextCursor
-        
-        if self.cursor is None:
-            self.exhausted = True
-        
-        if not self.buffer:
-            raise StopAsyncIteration
-        
-        return self.buffer.pop(0)
-    
-    def __aiter__(self):
-        return self
-
-# استفاده - حافظه بهینه برای مجموعه داده‌های بزرگ
-async for tool in PaginatedToolIterator(session):
-    process_tool(tool)
-```
-
----
-
-## صفحه‌بندی برای منابع
-
-منابع اغلب برای فهرست‌ها یا مجموعه‌داده‌های بزرگ به صفحه‌بندی نیاز دارند:
-
-```python
-from mcp.server import Server
-from mcp.types import Resource, ListResourcesResult
-import os
-
-app = Server("file-server")
-
-@app.list_resources()
-async def list_resources(cursor: str | None = None) -> ListResourcesResult:
-    """List files in directory with pagination."""
-    
-    directory = "/data/files"
-    all_files = sorted(os.listdir(directory))
-    
-    # رمزگشایی مکان نما (شاخص فایل)
-    start_index = int(cursor) if cursor else 0
-    page_size = 20
-    end_index = min(start_index + page_size, len(all_files))
-    
-    # ایجاد فهرست منابع برای این صفحه
-    resources = []
-    for filename in all_files[start_index:end_index]:
-        filepath = os.path.join(directory, filename)
-        resources.append(Resource(
-            uri=f"file://{filepath}",
-            name=filename,
-            mimeType="application/octet-stream"
-        ))
-    
-    # محاسبه مکان نمای بعدی
-    next_cursor = str(end_index) if end_index < len(all_files) else None
-    
-    return ListResourcesResult(
-        resources=resources,
-        nextCursor=next_cursor
-    )
-```
-
----
-
-## استراتژی‌های طراحی نشانگر
-
-### استراتژی 1: مبتنی بر اندیس (ساده)
-
-```python
-# مکان‌نما فقط نمایه است
-cursor = "50"  # شروع از آیتم ۵۰
-```
-
-**مزایا:** ساده، بدون حالت
-**معایب:** نتایج در صورت اضافه یا حذف موارد ممکن است جابجا شوند
-
-### استراتژی 2: مبتنی بر شناسه (پایدار)
-
-```python
-# مکان‌نما شناسه آخرین مورد مشاهده شده است
-cursor = "item_abc123"  # شروع بعد از این مورد
-```
-
-**مزایا:** پایدار حتی اگر موارد تغییر کنند
-**معایب:** نیاز به شناسه‌های مرتب شده دارد
-
-### استراتژی 3: وضعیت کدگذاری شده (پیچیده)
-
-```python
-import base64
-import json
-
-def encode_cursor(state: dict) -> str:
-    return base64.b64encode(json.dumps(state).encode()).decode()
-
-def decode_cursor(cursor: str) -> dict:
-    return json.loads(base64.b64decode(cursor).decode())
-
-# نشانگر شامل چندین فیلد وضعیت است
-cursor = encode_cursor({
-    "offset": 50,
-    "filter": "active",
-    "sort": "name"
-})
-```
-
-**مزایا:** می‌تواند وضعیت پیچیده را کدگذاری کند
-**معایب:** پیچیده‌تر، رشته‌های نشانگر بزرگ‌تر
-
----
-
-## بهترین روش‌ها
-
-### 1. انتخاب سایز مناسب صفحه
-
-```python
-# اندازه داده را در نظر بگیرید
-PAGE_SIZE_SMALL_ITEMS = 100   # فراداده ساده
-PAGE_SIZE_MEDIUM_ITEMS = 20   # اشیاء غنی‌تر
-PAGE_SIZE_LARGE_ITEMS = 5     # محتوای پیچیده
-```
-
-### 2. مدیریت نشانگرهای نامعتبر با نرمی
-
-```python
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    try:
-        start_index = int(cursor) if cursor else 0
-        if start_index < 0 or start_index >= len(ALL_TOOLS):
-            start_index = 0  # بازنشانی به ابتدا
-    except (ValueError, TypeError):
-        start_index = 0  # مکان‌نمای نامعتبر، از نو شروع کنید
-    # ...
-```
-
-### 3. شامل کردن شمارش کل (اختیاری)
-
-```python
-return ListToolsResult(
-    tools=page_tools,
-    nextCursor=next_cursor,
-    # برخی پیاده‌سازی‌ها شامل کل برای پیشرفت رابط کاربری هستند
-    _meta={"total": len(ALL_TOOLS)}
-)
-```
-
-### 4. تست موارد لبه
-
-```python
-async def test_pagination():
-    # مجموعه نتیجه خالی
-    result = await session.list_tools()
-    assert result.tools == []
-    assert result.nextCursor is None
-    
-    # صفحه‌ی واحد
-    result = await session.list_tools()
-    assert len(result.tools) <= PAGE_SIZE
-    
-    # کرسر نامعتبر
-    result = await session.list_tools(cursor="invalid")
-    assert result.tools  # باید صفحه اول را برگرداند
-```
-
----
-
-## اشتباهات رایج
-
-### ❌ بازگرداندن همه نتایج و سپس صفحه‌بندی در سمت کلاینت
-
-```python
-# بد: همه چیز را در حافظه بارگیری می‌کند
-@app.list_tools()
-async def list_tools() -> ListToolsResult:
-    all_tools = load_all_tools()  # ۱ میلیون ابزار!
-    return ListToolsResult(tools=all_tools)
-```
-
-### ✅ صفحه‌بندی در منبع داده
-
-```python
-# خوب: فقط موارد لازم را بارگذاری می‌کند
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    offset = int(cursor) if cursor else 0
-    tools = await db.query_tools(offset=offset, limit=PAGE_SIZE)
-    return ListToolsResult(tools=tools, nextCursor=...)
-```
-
----
-
-## مرحله بعد
-
-- [ماژول 5.14 - مهندسی زمینه](../../05-AdvancedTopics/mcp-contextengineering/README.md)
-- [ماژول 8 - بهترین روش‌ها](../../08-BestPractices/README.md)
-- [3.8 - تست سرور MCP خود](../../03-GettingStarted/08-testing/README.md)
-
----
-
-## منابع اضافی
-
-- [مشخصات MCP - صفحه‌بندی](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [شرح صفحه‌بندی مبتنی بر نشانگر](https://slack.engineering/evolving-api-pagination-at-slack/)
-- [تست‌های صفحه‌بندی Python SDK](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+شما سه صفحهٔ محدود را پیمایش کرده‌اید و آموخته‌اید که نشانگر مکانی،
+مجوز دسترسی نیست. به [پیاده‌سازی عملی](../README.md)برگردید یا
+به [بهترین شیوه‌ها](../../08-BestPractices/README.md) و
+[مطالعات موردی](../../09-CaseStudy/README.md)ادامه دهید. برای آشنایی بیشتر با مدیریت زمینه،
+به درس اختیاری [مهندسی زمینه](../../05-AdvancedTopics/mcp-contextengineering/README.md) مراجعه کنید.
 
 ---
 

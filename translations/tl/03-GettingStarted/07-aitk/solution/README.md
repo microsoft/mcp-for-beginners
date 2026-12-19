@@ -1,10 +1,25 @@
-# 📘 Solusyon sa Takdang-Aralin: Pagpapalawak ng Iyong Calculator MCP Server gamit ang Square Root Tool
+# 📘 Solusyon sa Assignment: Pagpapalawak sa Iyong Calculator MCP Server Gamit ang Square Root Tool
+
+Nakabatay ang araling ito sa [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Kumpletuhin muna ang [pagsasanay sa Foundry Toolkit](../README.md) . Ang Python
+fragment sa ibaba ay nagpapalawak sa isang calculator server; hindi ito isang kumpletong application
+hangga't hindi ka nagdaragdag ng startup block.
+
+## Mga matututunan mo
+
+Magrehistro ng square-root tool at pangasiwaan ang mga negatibong input.
+
+## Mga kinakailangan
+
+Gamitin ang Python 3.13.17 at ang environment na inilalarawan sa
+[pagse-set up ng Python calculator](../../samples/python/README.md).
 
 ## Pangkalahatang-ideya
-Sa takdang-aralin na ito, pinalawak mo ang iyong calculator MCP server sa pamamagitan ng pagdagdag ng bagong tool na nagkakalkula ng square root ng isang numero. Ang dagdag na ito ay nagpapahintulot sa iyong AI agent na sagutin ang mas komplikadong mga tanong sa matematika, tulad ng "Ano ang square root ng 16?" o "Kalkulahin ang √49," gamit ang natural na wika.
+Sa assignment na ito, pinahusay mo ang iyong calculator MCP server sa pamamagitan ng pagdaragdag ng bagong tool na kumukuwenta ng square root ng isang numero. Dahil sa karagdagan na ito, makasasagot ang iyong AI agent sa mas masasalimuot na tanong sa matematika, gaya ng “Ano ang square root ng 16?” o “Kuwentahin ang √49,” gamit ang mga prompt sa natural na wika.
 
-## 🛠️ Pagpapatupad ng Square Root Tool
-Para maidagdag ang functionality na ito, nagdefine ka ng bagong tool function sa iyong server.py file. Narito ang implementasyon:
+## 🛠️ Pagpapatupad sa Square Root Tool
+Para maidagdag ang functionality na ito, nagtakda ka ng bagong tool function sa iyong server.py file. Narito ang implementasyon:
 
 ```python
 """
@@ -14,10 +29,11 @@ This module demonstrates how to create a simple MCP server with calculator tools
 that can perform basic arithmetic operations (add, subtract, multiply, divide).
 """
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 import math
 
-server = FastMCP("calculator")
+server = MCPServer("calculator")
 
 @server.tool()
 def add(a: float, b: float) -> float:
@@ -38,12 +54,12 @@ def multiply(a: float, b: float) -> float:
 def divide(a: float, b: float) -> float:
     """
     Divide a by b and return the result.
-    
+
     Raises:
-        ValueError: If b is zero
+        ToolError: If b is zero
     """
     if b == 0:
-        raise ValueError("Cannot divide by zero")
+        raise ToolError("Cannot divide by zero")
     return a / b
 
 @server.tool()
@@ -52,42 +68,75 @@ def sqrt(a: float) -> float:
     Return the square root of a.
 
     Raises:
-        ValueError: If a is negative.
+        ToolError: If a is negative.
     """
     if a < 0:
-        raise ValueError("Cannot compute the square root of a negative number.")
+        raise ToolError("Cannot compute the square root of a negative number.")
     return math.sqrt(a)
 ```
 
+Para patakbuhin ang halimbawang ito bilang stdio server, i-save ang code bilang `server.py` at idagdag ang:
+
+```python
+if __name__ == "__main__":
+    server.run()
+```
+
+Gamitin ang [pagse-set up ng Python calculator](../../samples/python/README.md) para gumawa ng
+virtual environment at i-install ang naka-pin na SDK. Simulan `python server.py` mula sa
+direktoryong kinaroroonan ng iyong file. Naghihintay ito ng MCP client sa standard
+input; hindi ito nagbubukas ng web page.
+
 ## 🔍 Paano Ito Gumagana
 
-- **I-import ang `math` module**: Para makagawa ng mga operasyong matematika na lampas sa simpleng aritmetika, nagbibigay ang Python ng built-in na `math` module. Kasama dito ang iba't ibang mga mathematical functions at constants. Sa pag-import gamit ang `import math`, nagkakaroon ka ng access sa mga function tulad ng `math.sqrt()`, na nagkakalkula ng square root ng isang numero.
-- **Pagdeklara ng Function**: Ang `@server.tool()` decorator ay nagrerehistro sa `sqrt` function bilang isang tool na maaaring gamitin ng iyong AI agent.
-- **Input Parameter**: Tumatanggap ang function ng isang argumento na `a` na may uri na `float`.
-- **Pag-handle ng Error**: Kung ang `a` ay negatibo, magtataas ang function ng `ValueError` upang maiwasan ang pagkalkula ng square root ng negatibong numero, na hindi sinusuportahan ng `math.sqrt()` function.
-- **Return Value**: Para sa mga hindi negatibong input, ibinabalik ng function ang square root ng `a` gamit ang built-in na `math.sqrt()` method ng Python.
+- **I-import ang `math` module**: Para magsagawa ng mga operasyong matematikal na higit pa sa mga batayang aritmetika, may built-in na `math` module ang Python. Naglalaman ang module na ito ng iba't ibang function at constant sa matematika. Kapag in-import ito gamit ang `import math`, magkakaroon ka ng access sa mga function gaya ng `math.sqrt()`, na kumukuwenta ng square root ng isang numero.
+- **Depinisyon ng Function**: Ang `@server.tool()` decorator ang nagrerehistro sa `sqrt` function bilang tool na maa-access ng iyong AI agent.
+- **Input Parameter**: Tumatanggap ang function ng iisang argument na `a` may uri na `float`.
+- **Pangangasiwa ng Error**: Kung `a` ay negatibo, magtataas ang function ng `ToolError`
+  sa halip na tawagin ang `math.sqrt()` gamit ang halagang hindi nito sinusuportahan. Suriin ang
+  resulta ng tool sa iyong client para makita kung paano ipinapakita ang error.
+- **Return Value**: Para sa mga input na hindi negatibo, ibinabalik ng function ang square root ng `a` gamit ang built-in na `math.sqrt()` method ng Python.
 
-## 🔄 Pag-restart ng Server
-Matapos maidagdag ang bagong `sqrt` tool, mahalagang i-restart ang iyong MCP server upang matiyak na makikilala at magagamit ng agent ang bagong functionality.
+## 🔄 Pag-restart sa Server
+Matapos idagdag ang bagong `sqrt` tool, mahalagang i-restart ang iyong MCP server para matiyak na makikilala at magagamit ng agent ang bagong functionality.
 
 ## 💬 Mga Halimbawang Prompt para Subukan ang Bagong Tool
-Narito ang ilang natural na wika na prompt na maaari mong gamitin upang subukan ang square root functionality:
+Narito ang ilang prompt sa natural na wika na magagamit mo para subukan ang square root functionality:
 
-- "Ano ang square root ng 25?"
-- "Kalkulahin ang square root ng 81."
-- "Hanapin ang square root ng 0."
-- "Ano ang square root ng 2.25?"
+- “Ano ang square root ng 25?”
+- “Kuwentahin ang square root ng 81.”
+- “Hanapin ang square root ng 0.”
+- “Ano ang square root ng 2.25?”
 
-Dapat mag-trigger ang mga prompt na ito sa agent na gamitin ang `sqrt` tool at ibalik ang tamang resulta.
+Maaaring piliin ng agent na tawagin ang `sqrt`; siyasatin ang mga detalye ng tool call para masuri.
+Halimbawa, `sqrt(25)` ay nagbabalik ng `5.0`; nagtataas ng `ToolError`.
+
+## Pag-troubleshoot
+
+Kung hindi makita ng client ang `sqrt`, i-restart ang server matapos i-save ang iyong mga pagbabago
+at tiyaking ang na-update na `server.py`.
+
+## Suriin ang iyong pagkaunawa
+
+Ano ang mangyayari kung makatanggap ang `sqrt` ng negatibong numero? Nagtataas ito ng `ToolError`
+sa halip na magbalik ng numerong resulta.
 
 ## ✅ Buod
-Sa pagtapos ng takdang-aralin na ito, nagawa mong:
+Sa pagkumpleto ng assignment na ito, nagawa mong:
 
 - Palawakin ang iyong calculator MCP server gamit ang bagong `sqrt` tool.
-- Pahintulutan ang iyong AI agent na magsagawa ng kalkulasyon ng square root gamit ang natural na wika.
-- Magpraktis sa pagdagdag ng mga bagong tool at pag-restart ng server para maisama ang karagdagang functionality.
+- Bigyang-kakayahan ang iyong AI agent na magkalkula ng square root gamit ang mga prompt sa natural na wika.
+- Magsanay sa pagdaragdag ng mga bagong tool at pag-restart ng server para maisama ang karagdagang functionality.
 
-Huwag mag-atubiling mag-eksperimento pa sa pagdagdag ng iba pang mga mathematical tools, tulad ng exponentiation o logarithmic functions, upang lalo pang mapahusay ang kakayahan ng iyong agent!
+Huwag mag-atubiling mag-eksperimento pa sa pagdaragdag ng iba pang tool sa matematika, gaya ng exponentiation o mga logarithmic function, para patuloy na mapahusay ang mga kakayahan ng iyong agent!
 
-**Paalala**:  
-Ang dokumentong ito ay isinalin gamit ang AI translation service na [Co-op Translator](https://github.com/Azure/co-op-translator). Bagamat nagsusumikap kami para sa katumpakan, pakatandaan na ang mga awtomatikong pagsasalin ay maaaring maglaman ng mga pagkakamali o di-tumpak na impormasyon. Ang orihinal na dokumento sa orihinal nitong wika ang dapat ituring na pangunahing sanggunian. Para sa mahahalagang impormasyon, inirerekomenda ang propesyonal na pagsasalin ng tao. Hindi kami mananagot sa anumang hindi pagkakaunawaan o maling interpretasyon na maaaring magmula sa paggamit ng pagsasaling ito.
+## Ano ang susunod
+
+Bumalik sa aralin sa [Foundry Toolkit](../README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Pagtatanggi**:
+Ang dokumentong ito ay isinalin gamit ang serbisyo ng AI translation na [Co-op Translator](https://github.com/Azure/co-op-translator). Bagama't nagsusumikap kami para sa katumpakan, pakatandaan na ang awtomatikong pagsasalin ay maaaring maglaman ng mga pagkakamali o hindi pagkakatugma. Ang orihinal na dokumento sa orihinal nitong wika ang dapat ituring na pangunahing sanggunian. Para sa mahahalagang impormasyon, inirerekomenda ang propesyonal na pagsasalin ng tao. Hindi kami mananagot sa anumang maling pagkakaintindi o maling interpretasyon na nagmula sa paggamit ng pagsasaling ito.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

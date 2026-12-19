@@ -1,602 +1,383 @@
-# 🌟 先行導入者からの教訓
+# 早期導入から得た教訓
 
-[![Lessons from MCP Early Adopters](../../../translated_images/ja/08.980bb2babbaadd8a.webp)](https://youtu.be/jds7dSmNptE)
+[![MCPを早期導入したユーザーから得た教訓を紹介する動画](../../../translated_images/ja/08.980bb2babbaadd8a.webp)](https://youtu.be/jds7dSmNptE)
 
-_(上の画像をクリックすると、本レッスンのビデオをご覧いただけます)_
+動画で古いSDK構文が使われている場合は、以下のバージョン管理されたソースを使用してください。
 
-## 🎯 本モジュールの内容
+MCPはツール、リソース、プロンプトへのアクセスを標準化します。モデルを選択したり、
+業界コンプライアンスを強制したり、ツールの操作自体を安全にしたりするものではありません。
+このモジュールでは、 <strong>学習用の例</strong> と **文書化された
+外部プロジェクト**, を区別し、その後、例を実行可能なローカルアプリケーションにします。
 
-本モジュールでは、実際の組織や開発者がModel Context Protocol（MCP）を活用して具体的な課題を解決し、イノベーションを促進している方法を探ります。詳細なケーススタディ、実践的なプロジェクト、具体例を通じて、MCPがどのように言語モデル、ツール、企業データを接続する安全でスケーラブルなAI統合を実現しているかを理解します。
+このレッスンの対象は [MCP仕様 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-### 📚 MCPの実践例を見てみよう
+**レベル:** 中級（初心者向けのガイダンス付き）。 **所要時間:** 20～40分
+セットアップとダウンロードを除いた、レッスン本編とローカル演習の所要時間です。
+任意のプロジェクトには、さらに時間がかかります。
 
-これらの原則が実運用ツールに適用されている様子を見たいですか？本日利用可能なMicrosoft MCPサーバーの実例を紹介した[**10のMicrosoft MCPサーバーが開発者の生産性を変革している**](microsoft-mcp-servers.md)をご覧ください。
+## 始める前に
 
-## 概要
+次のモジュールから続けてください： [モジュール06：コミュニティと貢献](../06-CommunityContributions/README.md).
+そこで扱った概念を復習し、ホスト、クライアント、サーバー、ツール、リソース、
+プロンプトがどのように連携するかを把握してください。
+これらになじみがない場合は、 [基本概念](../01-CoreConcepts/README.md).
+ローカル演習にはPythonとターミナルが必要です。
+[セットアップ手順](samples/python/README.md) にはバージョンが記載されています。クラウド
+アカウントや実際の顧客データは必要ありません。
 
-このレッスンでは、先行導入者がModel Context Protocol（MCP）を活用して実世界の課題を解決し、業界横断的にイノベーションを推進してきた事例を探ります。詳細なケーススタディや実践的なプロジェクトを通じて、MCPにより大規模言語モデル、ツール、企業データを統合する標準化され安全でスケーラブルなAI統合が実現されている様子をご覧いただけます。MCPベースのソリューション設計と構築の実務経験を得て、確立された実装パターンから学び、MCPを本番環境に展開する際のベストプラクティスを発見しましょう。また、新たな動向や将来の展望、オープンソースリソースも紹介し、MCP技術とその進化するエコシステムの最前線に立てるよう支援します。
+このレッスンでは、 <strong>フィクスチャ</strong> は固定されたテストデータ、 <strong>モデルルーティング</strong> は
+リクエストを処理するモデルプロバイダーを選ぶこと、 <strong>認可</strong> は
+あるIDに操作の実行が許可されているか確認することを意味します。
+SDK <strong>は</strong> ソフトウェア開発キット、 <strong>スキーマ</strong> はデータの形式を
+記述するもので、 <strong>トランスポート</strong> はクライアントとサーバー間でメッセージを運びます。
+**JSON-RPC** は、MCPがリクエスト、レスポンス、
+通知に使用するメッセージ形式です。 <strong>メタデータ</strong> はメッセージに付加される追加情報です。
+キャッシュ <strong>は</strong> 結果を再利用できるよう一時的に保存するものです。 <strong>テナント</strong> とは
+組織、または他から隔離された顧客を指します。
+
+この順に進めてください：ローカルクライアントを実行し、3つのシナリオを読み、理解度を確認してから、
+任意で
+[Microsoftサーバーガイド](microsoft-mcp-servers.md)を参照してください。このガイドは任意の
+分岐であり、その後 [モジュール10：MCPワークフローの構築](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
 
 ## 学習目標
 
-- 業界ごとに異なる実際のMCP実装を分析する
-- MCPベースの完全なアプリケーションを設計・構築する
-- MCP技術における新興トレンドと将来の方向性を探る
-- 実際の開発シナリオでベストプラクティスを適用する
+このモジュールを終えると、次のことができるようになります。
 
-## 実際のMCP実装事例
+- カスタマーサポート、医療、金融の統合要件を分析する。
+- ツール、リソース、プロンプトを備えたMCPアプリケーションを構築し、操作する。
+- プロトコルの機能と、ホスト、プロバイダー、認可ポリシーを区別する。
+- 情報源と実行可能な証拠を使って、外部実装を評価する。
+- ルーティング、プロンプト管理、レビューを伴う生成の実験を設計する。
 
-### ケーススタディ1：企業のカスタマーサポート自動化
+## 学習用アプリケーションを実行する
 
-多国籍企業がMCPベースのソリューションを導入して、顧客サポートシステム全体でAIインタラクションの標準化を実現しました。これにより次が可能になりました：
+まずは [Pythonサンプル](samples/python/README.md)から始めてください。公式の
+`mcp==2.3.0` SDKと合成データのみを使用します。アカウント、APIキー、モデルのダウンロード、
+患者記録、データベース、有料リソースは必要ありません。
 
-- 複数のLLMプロバイダーに対する統一インターフェースの作成
-- 部門を横断した一貫したプロンプト管理の維持
-- 強固なセキュリティとコンプライアンス管理の実装
-- 特定のニーズに応じて異なるAIモデルを容易に切り替え可能
+この [サーバー](../../../07-LessonsfromEarlyAdoption/samples/python/server.py) は読み取り専用のツール3つと、リソース、
+そしてプロンプトを公開します。 [クライアント](../../../07-LessonsfromEarlyAdoption/samples/python/client.py) はそのサーバーを
+標準入出力 (stdio)経由で起動し、機能を検出して、それぞれの
+機能を呼び出します。サンプルのREADMEに従って一度実行し、以下のシナリオを読む間はJSON出力を開いたままにしてください。
+検出がタイムアウトした場合は、サンプルのトラブルシューティングのセクションを参照し、記載された想定値を使って概念を確認しながら、
+エラーの原因を調べてください。
+その間も、記載された想定値を使って概念を確認できます。
 
-**技術的実装：**
+実行可能な言語を1つにすることで、各分野のレッスンを比較しやすくしています。他の言語については、バージョン管理された
+次の動作する実装を確認してください。
+[C# サンプル](https://github.com/microsoft/mcp-for-beginners/tree/f2b321767b9f6197f950dc3e6ff5dd0b57542803/04-PracticalImplementation/samples/csharp)
+と [Javaサンプル](https://github.com/microsoft/mcp-for-beginners/tree/f2b321767b9f6197f950dc3e6ff5dd0b57542803/04-PracticalImplementation/samples/java/containerapp).
+これらはモジュール04の別の成果物であり、#/モジュール07のシナリオを実装したCやJavaの
+実装ではありません。
 
-```python
-# カスタマーサポートのためのPython MCPサーバー実装
-import logging
-import asyncio
-from modelcontextprotocol import create_server, ServerConfig
-from modelcontextprotocol.server import MCPServer
-from modelcontextprotocol.transports import create_http_transport
-from modelcontextprotocol.resources import ResourceDefinition
-from modelcontextprotocol.prompts import PromptDefinition
-from modelcontextprotocol.tool import ToolDefinition
+### プロトコルの変更点
 
-# ロギングを設定する
-logging.basicConfig(level=logging.INFO)
+以下の例に関係する変更は、 [2026-07-28の変更履歴](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+に記載されています。SDKがプロトコルメッセージを処理するため、アプリケーションコードはツールとデータに集中できます。
+SDKがプロトコルメッセージを処理するため、アプリケーションコードはツールとデータに集中できます。
 
-async def main():
-    # サーバー設定を作成する
-    config = ServerConfig(
-        name="Enterprise Customer Support Server",
-        version="1.0.0",
-        description="MCP server for handling customer support inquiries"
-    )
-    
-    # MCPサーバーを初期化する
-    server = create_server(config)
-    
-    # ナレッジベースリソースを登録する
-    server.resources.register(
-        ResourceDefinition(
-            name="customer_kb",
-            description="Customer knowledge base documentation"
-        ),
-        lambda params: get_customer_documentation(params)
-    )
-    
-    # プロンプトテンプレートを登録する
-    server.prompts.register(
-        PromptDefinition(
-            name="support_template",
-            description="Templates for customer support responses"
-        ),
-        lambda params: get_support_templates(params)
-    )
-    
-    # サポートツールを登録する
-    server.tools.register(
-        ToolDefinition(
-            name="ticketing",
-            description="Create and update support tickets"
-        ),
-        handle_ticketing_operations
-    )
-    
-    # HTTPトランスポートでサーバーを起動する
-    transport = create_http_transport(port=8080)
-    await server.run(transport)
+- 最新のリクエストは自己完結型で、
+  `initialize`/`notifications/initialized` ハンドシェイクやプロトコルレベルのセッションを必要としません。
+- `server/discover` サポートするバージョンと機能を通知します。
+- 各リクエストには、プロトコルバージョンとクライアントの機能が含まれます。 `_meta`.
+  結果には `resultType` 種類を示す情報が含まれます。キャッシュ可能な結果の場合、
+  `ttlMs` 鮮度をミリ秒単位で示し、 `cacheScope` は
+  レスポンスが公開用か非公開用かを示します。
+- リソースが存在しない場合はJSON-RPCの `-32602`を使用し、未対応のリビジョンには `-32022`.
+- Streamable HTTPリクエストでは `Mcp-Method` が必要であり、該当する場合は `Mcp-Name`.
+  このサンプルはstdioを使用しており、 **HTTPヘッダーやリモート認可はテストしません**.
+- 新しいアプリケーションでは、非推奨のRoots、Sampling、Loggingを採用しないでください。
+  モデルプロバイダーの呼び出しはアプリケーション側で行い、stdioの診断情報はstderrに出力してください。
 
-if __name__ == "__main__":
-    asyncio.run(main())
-```
+SDKがエンベロープを処理します。Pythonの `Client(mode="2026-07-28")` みでは、
+検出が行われた証拠になりません。このモードでは、ローカルの検出結果が事前に設定されます。サンプルは
+サブプロセスに明示的に検出を要求し、検証済みの応答を採用します。
+SDKは古いクライアントもサポートする場合があります。この例は、レガシーを拒否する例ではありません。
 
-**結果：** モデルコストを30%削減、応答の一貫性を45%向上させ、グローバル運用におけるコンプライアンスを強化。
+## 3つの学習用シナリオ
 
-### ケーススタディ2：医療診断アシスタント
+これらは **架空のトレーニング用シナリオであり、**, 実名または匿名の顧客に関する報告ではありません。
+コスト削減、臨床的改善、導入速度の向上、
+コンプライアンス認証について、測定された結果はありません。
 
-医療プロバイダーは、複数の専門的な医療AIモデルの統合と患者データの機密保護を両立させるためのMCPインフラを開発しました：
+### シナリオ1：企業のカスタマーサポート
 
-- 一般モデルと専門モデル間のシームレスな切り替え
-- 厳格なプライバシー管理と監査トレイル
-- 既存の電子カルテ（EHR）システムとの統合
-- 医療用語に特化した一貫したプロンプトエンジニアリング
+**課題:** さまざまなサポートチームが一貫した回答を求める一方で、異なるモデルプロバイダーを試したいと考えています。共有ナレッジはモデルの
+学習データに依存すべきではなく、モデルに顧客アカウントを更新する権限を与えるべきでもありません。
+モデルの学習データに依存せず、顧客アカウントを更新する権限も与えません。
 
-**技術的実装：**
+**アプリケーション設計:** 承認済みのサポート記事を読み取り専用ツールの背後に配置し、
+改訂履歴を確認できるようにして、再利用可能なレビュー用プロンプトを公開します。ホストはモデルを選択し、提案された回答をレビュー担当者に提示します。
+後からチケット書き込みツールを追加する場合は、独自の認可と確認の
+ポリシーが必要です。承認を求めるプロンプトは、強制力のある仕組みではありません。
+ポリシーが必要です。承認を求めるプロンプトは、強制力のある仕組みではありません。
 
-```csharp
-// C# MCP host application implementation in healthcare application
-using Microsoft.Extensions.DependencyInjection;
-using ModelContextProtocol.SDK.Client;
-using ModelContextProtocol.SDK.Security;
-using ModelContextProtocol.SDK.Resources;
+**試してみる:** クライアントの出力から、 `support`を見つけてください。クライアントは
+`lookup_support_article` を使って呼び出します。 `topic="billing"`.
+結果には記事 `KB-DEMO-001`、その改訂版、固定されたガイダンス、
+`requires_human_review=true`が含まれます。 `account_access` トピックでは、
+パスワードやアクセストークンを尋ねないよう注意を促しています。不明なトピックは明示的なツールエラーを返します。
 
-public class DiagnosticAssistant
+この `review_support_response` プロンプトには、選択した記事と改訂版が含まれます。
+プロンプトを取得しても、モデルが実行されたり、顧客への返信が送信されたりするわけではありません。
+`training://scenarios` リソースには固定データセットとデータ境界が記述されています。
+
+**ポイント:** MCPは、承認済みコンテキストへのインターフェースを標準化します。モデルルーティング、
+認証情報の保存、キャッシュの分離、レビューの強制、チケットシステムの
+権限は、引き続きアプリケーション側の責任です。ツールの注釈はヒントであり、
+アクセス制御ではありません。
+
+**設計演習:** テナント、記事の改訂版、認可
+コンテキスト、モデル構成を含むキャッシュキーを提案してください。アクセス権を取り消した際に、キャッシュされた回答がどのように
+無効になるかを説明してください。2つのリクエストが似ているというだけで、顧客のテキストをキャッシュしないでください。
+リクエストが似ているというだけで、顧客のテキストをキャッシュしないでください。
+
+**改善を主張する前に測定する:** 同じ合成質問と
+レビュー基準を各プロバイダーで使用します。回答の正確性、出典の明示、レイテンシ、トークン数、実際の価格入力を個別に記録してください。
+このサンプルはモデルを呼び出さないため、モデルのコストや回答品質を示す証拠はありません。
+モデルのコストや回答品質を示す証拠はありません。
+
+### シナリオ2：医療の参照情報と人によるレビュー
+
+**課題:** 臨床チームは、患者データを漏えいさせたり、参照情報の取得と診断を混同したりせずに、AI生成の要約をレビューする練習をしたいと考えています。
+患者データを漏えいさせたり、参照情報の取得と診断を混同したりせずに、AI生成の要約をレビューする練習をしたいと考えています。
+
+**アプリケーション設計:** 架空の固定症例と明示的な出典情報から始めます。
+実際に導入する場合は、本人確認、記録単位の認可、
+必要最小限のアクセス、保持規則、適切に保護された監査
+イベントが必要です。医療機関は、適用される法的、
+臨床的、契約上の要件を個別に評価しなければなりません。SDKの設定だけでHIPAA
+準拠が認証されるわけではありません。
+
+**試してみる:** を見つけてください。 `healthcare` クライアントは
+`get_training_case` を使って呼び出し、 `case_id="DEMO-001"` 架空のワークフローと3つのレビュー手順を返します。フィクスチャを確認し、承認済みの情報源と比較し、解釈については
+資格を持つ臨床専門家によるレビューを受けます。
+解釈については資格を持つ臨床専門家によるレビューを受けます。
+症状、病歴、患者識別子、任意のクエリは受け付けません。
+他の症例IDや必須引数の欠落はエラーになります。
+
+**ポイント:** 電子医療記録を追加する前に、データ境界を定義してください。
+(EHR) コネクター。この例はトレーニング用の参照情報を取得するもので、
+診断、治療の推奨、EHRとの統合、臨床的有効性の実証は行いません。
+診断、治療の推奨、EHRとの統合、臨床的有効性の実証は行いません。
+
+**設計演習:** ホスト、MCPサーバー、EHRストア間の認可境界を図示してください。
+要求した医療従事者のアクセス権をどこで検証するかを決めてください。
+すべてのリクエストで <strong>毎回</strong>. 患者のテキストを診断ログに記録せずに、有用な監査イベントを説明してください。
+患者のテキストを診断ログに記録しないでください。
+
+**改善を主張する前に測定する:** 臨床医が承認した合成
+フィクスチャを使って、出典への忠実性と情報の欠落を評価します。この例は臨床上の安全性、実環境での有効性、法令遵守を
+確立するものではありません。臨床研究、実環境での導入、コンプライアンス評価は行われていません。
+臨床研究、実環境での導入、コンプライアンス評価は行われていません。
+
+### シナリオ3：金融リスクの算術計算
+
+**課題:** 複数の部門が、レビューされていないモデル生成の数値ではなく、入力が明示され、
+計算式を追跡できる再現可能な計算を必要としています。
+
+**アプリケーション設計:** 決定論的な計算はアプリケーションコードに保持します。
+範囲を限定した入力と構造化された出力をMCP経由で公開します。計算式のバージョンは
+プロトコルとは独立して管理し、レビューに必要な出典情報を保持します。
+
+**試してみる:** を見つけてください。クライアントは `finance` を使って呼び出します。
+`estimate_demo_expected_loss` 文字列引数は次のとおりです。
+
+```json
 {
-    private readonly MCPHostClient _mcpClient;
-    private readonly PatientContext _patientContext;
-    
-    public DiagnosticAssistant(PatientContext patientContext)
-    {
-        _patientContext = patientContext;
-        
-        // Configure MCP client with healthcare-specific settings
-        var clientOptions = new ClientOptions
-        {
-            Name = "Healthcare Diagnostic Assistant",
-            Version = "1.0.0",
-            Security = new SecurityOptions
-            {
-                Encryption = EncryptionLevel.Medical,
-                AuditEnabled = true
-            }
-        };
-        
-        _mcpClient = new MCPHostClientBuilder()
-            .WithOptions(clientOptions)
-            .WithTransport(new HttpTransport("https://healthcare-mcp.example.org"))
-            .WithAuthentication(new HIPAACompliantAuthProvider())
-            .Build();
-    }
-    
-    public async Task<DiagnosticSuggestion> GetDiagnosticAssistance(
-        string symptoms, string patientHistory)
-    {
-        // Create request with appropriate resources and tool access
-        var resourceRequest = new ResourceRequest
-        {
-            Name = "patient_records",
-            Parameters = new Dictionary<string, object>
-            {
-                ["patientId"] = _patientContext.PatientId,
-                ["requestingProvider"] = _patientContext.ProviderId
-            }
-        };
-        
-        // Request diagnostic assistance using appropriate prompt
-        var response = await _mcpClient.SendPromptRequestAsync(
-            promptName: "diagnostic_assistance",
-            parameters: new Dictionary<string, object>
-            {
-                ["symptoms"] = symptoms,
-                patientHistory = patientHistory,
-                relevantGuidelines = _patientContext.GetRelevantGuidelines()
-            });
-            
-        return DiagnosticSuggestion.FromMCPResponse(response);
-    }
+  "exposure_usd": "1000.00",
+  "default_probability": "0.02",
+  "recovery_rate": "0.40"
 }
 ```
 
-**結果：** 医師向けの診断提案が改善され、HIPAA完全準拠を維持しつつシステム間のコンテキスト切替が大幅に減少。
-
-### ケーススタディ3：金融サービスのリスク分析
-
-金融機関が部門間でのリスク分析プロセスの標準化を目的にMCPを導入しました：
-
-- 信用リスク、詐欺検出、投資リスクモデルの統一インターフェースを作成
-- 厳格なアクセス制御とモデルバージョニングを実施
-- すべてのAI推奨の監査可能性を確保
-- 多様なシステム間で一貫したデータフォーマットを維持
-
-**技術的実装：**
-
-```java
-// 財務リスク評価のためのJava MCPサーバー
-import org.mcp.server.*;
-import org.mcp.security.*;
-
-public class FinancialRiskMCPServer {
-    public static void main(String[] args) {
-        // 金融コンプライアンス機能を備えたMCPサーバーを作成する
-        MCPServer server = new MCPServerBuilder()
-            .withModelProviders(
-                new ModelProvider("risk-assessment-primary", new AzureOpenAIProvider()),
-                new ModelProvider("risk-assessment-audit", new LocalLlamaProvider())
-            )
-            .withPromptTemplateDirectory("./compliance/templates")
-            .withAccessControls(new SOCCompliantAccessControl())
-            .withDataEncryption(EncryptionStandard.FINANCIAL_GRADE)
-            .withVersionControl(true)
-            .withAuditLogging(new DatabaseAuditLogger())
-            .build();
-            
-        server.addRequestValidator(new FinancialDataValidator());
-        server.addResponseFilter(new PII_RedactionFilter());
-        
-        server.start(9000);
-        
-        System.out.println("Financial Risk MCP Server running on port 9000");
-    }
-}
-```
-
-**結果：** 規制遵守の強化、モデル展開サイクルの40%高速化、部門間のリスク評価の一貫性向上。
-
-### ケーススタディ4：Microsoft Playwright MCPサーバーによるブラウザー自動化
-
-Microsoftは[Playwright MCPサーバー](https://github.com/microsoft/playwright-mcp)を開発し、Model Context Protocolを通じて安全かつ標準化されたブラウザー自動化を実現しています。この本番対応サーバーにより、AIエージェントやLLMが制御された監査可能で拡張性のある方法でWebブラウザとやり取りでき、自動化テスト、データ抽出、エンドツーエンドワークフローなどのユースケースを可能にします。
-
-> **🎯 本番対応ツール**
-> 
-> このケーススタディは、本日から使用可能な実際のMCPサーバーを紹介しています！Playwright MCPサーバーおよび他9つの本番対応Microsoft MCPサーバーについては[**Microsoft MCPサーバーガイド**](microsoft-mcp-servers.md#8--playwright-mcp-server)をご覧ください。
-
-**主な機能：**
-- ブラウザー自動化機能（ナビゲーション、フォーム入力、スクリーンショットなど）をMCPツールとして公開
-- 不正操作防止のための厳格なアクセス制御とサンドボックス化を実装
-- すべてのブラウザー操作に対して詳細な監査ログを提供
-- Azure OpenAIや他のLLMプロバイダーとの統合をサポートし、エージェント駆動の自動化を実現
-- GitHub Copilotのコーディングエージェントにウェブ閲覧機能を提供
-
-**技術的実装：**
-
-```typescript
-// TypeScript: MCPサーバーにPlaywrightブラウザ自動化ツールを登録する
-import { createServer, ToolDefinition } from 'modelcontextprotocol';
-import { launch } from 'playwright';
-
-const server = createServer({
-  name: 'Playwright MCP Server',
-  version: '1.0.0',
-  description: 'MCP server for browser automation using Playwright'
-});
-
-// URLに移動してスクリーンショットをキャプチャするツールを登録する
-server.tools.register(
-  new ToolDefinition({
-    name: 'navigate_and_screenshot',
-    description: 'Navigate to a URL and capture a screenshot',
-    parameters: {
-      url: { type: 'string', description: 'The URL to visit' }
-    }
-  }),
-  async ({ url }) => {
-    const browser = await launch();
-    const page = await browser.newPage();
-    await page.goto(url);
-    const screenshot = await page.screenshot();
-    await browser.close();
-    return { screenshot };
-  }
-);
-
-// MCPサーバーを起動する
-server.listen(8080);
-```
-
-**結果：**
-
-- AIエージェントやLLM向けの安全でプログラム可能なブラウザー自動化を実現
-- 手動テスト工数を削減し、Webアプリケーションのテストカバレッジを改善
-- 企業環境でのブラウザベースツール統合のための再利用可能で拡張可能なフレームワークを提供
-- GitHub CopilotのWeb閲覧機能を支援
-
-**参考資料：**
-
-- [Playwright MCP Server GitHubリポジトリ](https://github.com/microsoft/playwright-mcp)
-- [Microsoft AIおよび自動化ソリューション](https://azure.microsoft.com/en-us/products/ai-services/)
-
-### ケーススタディ5：Azure MCP – エンタープライズグレードのModel Context Protocolサービス
-
-Azure MCP Server ([https://aka.ms/azmcp](https://aka.ms/azmcp))は、Microsoftによるモデルコンテキストプロトコルのマネージドでエンタープライズ向けの実装であり、クラウドサービスとしてスケーラブルで安全かつコンプライアンス準拠のMCPサーバー機能を提供します。Azure MCPにより組織は高速でMCPサーバーを展開・管理し、Azure AI、データ、およびセキュリティサービスと統合して運用負荷を低減し、AI導入を加速できます。
-
-> **🎯 本番対応ツール**
-> 
-> これは本日から使用可能な実際のMCPサーバーです！Microsoft Foundry MCPサーバーの詳細は[**Microsoft MCPサーバーガイド**](microsoft-mcp-servers.md)をご覧ください。
-
-
-- スケーリング、監視、セキュリティを組み込んだフルマネージドMCPサーバーホスティング
-- Azure OpenAI、Azure AI Search、その他Azureサービスとのネイティブ統合
-- Microsoft Entra IDによるエンタープライズ認証と認可
-- カスタムツール、プロンプトテンプレート、リソースコネクタのサポート
-- エンタープライズのセキュリティと規制要件に準拠
-
-**技術的実装：**
-
-```yaml
-# Example: Azure MCP server deployment configuration (YAML)
-apiVersion: mcp.microsoft.com/v1
-kind: McpServer
-metadata:
-  name: enterprise-mcp-server
-spec:
-  modelProviders:
-    - name: azure-openai
-      type: AzureOpenAI
-      endpoint: https://<your-openai-resource>.openai.azure.com/
-      apiKeySecret: <your-azure-keyvault-secret>
-  tools:
-    - name: document_search
-      type: AzureAISearch
-      endpoint: https://<your-search-resource>.search.windows.net/
-      apiKeySecret: <your-azure-keyvault-secret>
-  authentication:
-    type: EntraID
-    tenantId: <your-tenant-id>
-  monitoring:
-    enabled: true
-    logAnalyticsWorkspace: <your-log-analytics-id>
-```
-
-**結果：**  
-- 企業のAIプロジェクトに対して即利用可能でコンプライアンス準拠のMCPサーバープラットフォームを提供し、価値創出までの時間を短縮
-- LLM、ツール、企業データソースの統合を簡素化
-- MCPワークロードのセキュリティ、可観測性、運用効率を向上
-- Azure SDKのベストプラクティスと最新の認証パターンによりコード品質を改善
-
-**参考資料：**  
-- [Azure MCP ドキュメント](https://aka.ms/azmcp)
-- [Azure MCP Server GitHubリポジトリ](https://github.com/Azure/azure-mcp)
-- [Azure AI サービス](https://azure.microsoft.com/en-us/products/ai-services/)
-- [Microsoft MCP Center](https://mcp.azure.com)
-
-## ケーススタディ6：NLWeb
-MCP（Model Context Protocol）は、チャットボットやAIアシスタントがツールとやり取りするための新興プロトコルです。すべてのNLWebインスタンスはMCPサーバーでもあり、自然言語でウェブサイトに質問するための1つのコアメソッドaskをサポートしています。返された応答は、ウェブデータの記述に広く使われる語彙であるschema.orgを活用します。ざっくり言えば、MCPはHttpに対するHTMLのようなNLWebです。NLWebはプロトコル、Schema.orgフォーマット、サンプルコードを組み合わせてサイトが迅速にこれらのエンドポイントを作成できるようにし、会話型インターフェースを通じて人間に、自然なエージェント間通信を通じて機械に利便性を提供します。
-
-NLWebには2つの明確なコンポーネントがあります。
-- 非常にシンプルなプロトコルで、サイトに自然言語でインターフェースし、jsonおよびschema.orgを使って回答するフォーマットです。REST APIのドキュメントを参照してください。
-- (1)のシンプルな実装で、既存のマークアップを活用し、製品、レシピ、観光地、レビューなどのアイテムリストとして抽象化可能なサイト向け。ユーザーインターフェースウィジェットと組み合わせて、サイトコンテンツに会話型インターフェースを簡単に提供できます。詳細はLife of a chat queryのドキュメントをご覧ください。
- 
-**参考資料：**  
-- [Azure MCP ドキュメント](https://aka.ms/azmcp)
-- [NLWeb](https://github.com/microsoft/NlWeb)
+デモ用の計算式は、エクスポージャーにデフォルト確率を掛け、
+さらに回収率を1から引いた値を掛けます。期待損失は `"12.00"` 米ドルです。
+出力には入力文字列、 `formula_version="demo-el-v1"`,
+`synthetic=true`が含まれ、この値が調整済みリスクモデルでも金融アドバイスでもないという制限事項が示されます。
+この値は調整済みリスクモデルでも金融アドバイスでもありません。
 
-### ケーススタディ7：Microsoft Foundry MCPサーバー – エンタープライズAIエージェント統合
-
-Microsoft Foundry MCPサーバーは、MCPがエンタープライズ環境でのAIエージェントやワークフローの管理・オーケストレーションにどのように活用できるかを示しています。MCPをMicrosoft Foundryと統合することで、組織はエージェント間のやり取りを標準化し、Foundryのワークフロー管理機能を活用し、安全でスケーラブルな展開を保証できます。
+金額は0から `999999999.99`までの10進文字列で、小数点以下は最大2桁です。
+確率と回収率は0から1の範囲で、小数点以下は最大4桁です。
+指数表記、非有限値、範囲外の入力は
+拒否されます。 `Decimal` 算術計算では2進
+浮動小数点の誤差を避け、最終金額はセント単位で四捨五入（五入）します。
 
-> **🎯 本番対応ツール**
-> 
-> これは本日から使える実際のMCPサーバーです！Microsoft Foundry MCPサーバーの詳細は[**Microsoft MCPサーバーガイド**](microsoft-mcp-servers.md#9--microsoft-foundry-mcp-server)をご覧ください。
+**ポイント:** 再現可能な計算式があっても、モデルの較正、
+公平性、規制当局の承認、融資や投資への適合性が確立されるわけではありません。
+これらには独立した証拠とガバナンスが必要です。
 
-**主な機能：**
-- モデルカタログや展開管理を含むAzureのAIエコシステムへの包括的アクセス
-- RAGアプリケーション向けAzure AI Searchを使用した知識インデックス化
-- AIモデル性能と品質保証のための評価ツール
-- Microsoft Foundry CatalogおよびLabsとの統合で先端の研究モデルに対応
-- 実運用向けのエージェント管理と評価機能
-
-**結果：**
-- AIエージェントワークフローの迅速なプロトタイピングと堅牢な監視
-- Azure AIサービスとのシームレスな統合による高度なシナリオ対応
-- エージェントパイプライン構築、展開、監視の統一インターフェース
-- エンタープライズ向けのセキュリティ、コンプライアンス、運用効率の改善
-- エージェント駆動の複雑なプロセスを制御しつつAI導入を加速
+**設計演習:** 合成フィクスチャを使って、2つ目の計算式バージョンを追加してください。
+明示的なバージョン選択と、丸め境界での回帰テストを必須にしてください。
+計算式の変更と入力の変更を監査人がどう見分けるかを説明してください。
 
-**参考資料：**
-- [Microsoft Foundry MCP Server GitHubリポジトリ](https://github.com/azure-ai-foundry/mcp-foundry)
-- [Azure AIエージェントをMCPで統合（Microsoft Foundryブログ）](https://devblogs.microsoft.com/foundry/integrating-azure-ai-agents-mcp/)
+**改善を主張する前に測定する:** 既知の出力、境界ケース、
+拒否の挙動を確認してください。テストで検証するのは算術計算とトランスポートの挙動であり、
+予測リスクの精度、不正検出、規制遵守ではありません。
 
-### ケーススタディ8：Foundry MCP Playground – 実験とプロトタイピング
+## 文書化された外部プロジェクトから学ぶ
 
-Foundry MCP PlaygroundはMCPサーバーおよびMicrosoft Foundry統合の実験に即利用可能な環境を提供します。開発者はMicrosoft Foundry CatalogやLabsのリソースを使って迅速にAIモデルやエージェントワークフローをプロトタイプ、テスト、評価できます。セットアップが簡便でサンプルプロジェクトを備え、協働開発をサポートし、ベストプラクティスや新規シナリオの検証を最小限のコストで行えます。特に複雑なインフラなしにアイディア検証、実験共有、学習促進を目指すチームに有益で、MCPとMicrosoft Foundryエコシステムにおけるイノベーションとコミュニティ貢献を促進します。
+次をお読みください： [Microsoft MCPサーバーガイド](microsoft-mcp-servers.md) 情報源、
+セットアップの制約、サーバーごとの互換性ステータスが記載されています。公開リポジトリやアクセス可能なウェブページがあるだけでは、
+ワイヤー互換性が確立されるわけではありません。 `2026-07-28` ワイヤー互換性が確立されるわけではありません。
 
-**参考資料：**
+### Playwright MCPによるブラウザー自動化
 
-- [Foundry MCP Playground GitHubリポジトリ](https://github.com/azure-ai-foundry/foundry-mcp-playground)
+この [Playwright MCPのソース](https://github.com/microsoft/playwright-mcp/blob/1c3292069e5e04b6f206734eaa64464c6fc10cea/README.md)
+では、構造化されたアクセシビリティスナップショットを使うブラウザーツールが説明されています。
+アクセシビリティスナップショットは、ページ上のアクセス可能な要素と
+それらの関係を構造化データとして表します。
+独自に実装し直すのではなく、公開元の実装を
+架空の `createServer` APIの代わりに使用してください。
 
-### ケーススタディ9：Microsoft Learn Docs MCPサーバー – AI駆動のドキュメントアクセス
+学習実験では、隔離されたブラウザープロファイルと使い捨ての
+ローカルページを使用します。まずナビゲーションと検査を行うよう依頼し、生成されたテストが明示的なアサーションと照合されているか確認します。
+ページのコンテンツは信頼できない入力として扱ってください。
+ブラウザーへのアクセスは認証情報を露出させたり、書き込みを実行したりする可能性があります。MCP自体がブラウザーをサンドボックス化したり、すべての操作を監査可能にしたりするわけではありません。
+すべての操作を監査可能にするわけではありません。
 
-Microsoft Learn Docs MCPサーバーは、Model Context Protocolを通じてAIアシスタントに公式Microsoftドキュメントへのリアルタイムアクセスを提供するクラウドサービスです。この本番対応サーバーはMicrosoft Learnの包括的エコシステムに接続し、公式Microsoftソース全体で意味検索を可能にします。
+Playwright MCPを利用する前に、使用するバージョンでサポートされているプロトコルリビジョンと
+ブラウザーの挙動を確認し、生産性への影響は
+個別に測定してください。
 
-> **🎯 本番対応ツール**
-> 
-> これは本日使える実際のMCPサーバーです！Microsoft Learn Docs MCPサーバーの詳細は[**Microsoft MCPサーバーガイド**](microsoft-mcp-servers.md#1--microsoft-learn-docs-mcp-server)をご覧ください。
+### Azure MCPとホスティングは別の問題
 
-**主な機能：**
-- Microsoft公式ドキュメント、Azureドキュメント、Microsoft 365ドキュメントへのリアルタイムアクセス
-- コンテキストと意図を理解する高度な意味検索機能
-- Microsoft Learnコンテンツが公開されるたびに常に最新情報を提供
-- Microsoft Learn、Azureドキュメント、Microsoft 365の全ソースを網羅
-- 記事タイトルとURL付きで最大10件の高品質コンテンツチャンクを返す
+次の [Azure MCP README](https://github.com/microsoft/mcp/blob/8806958dde090bd85d11f4a27c3bb5f2bed37db6/servers/Azure.Mcp.Server/README.md)
+では、Azureサービス向けのツールと、個別のリモートホスティングの選択肢が説明されています。
+Azure MCP Serverは、任意のMCP
+アプリケーション向けのマネージドホスティングと同じものではありません。デプロイする場合は、文書化されたデプロイテンプレートを使用してください。
+このレッスンには実行可能な `mcp.microsoft.com/v1` カスタムリソースはありません。
 
-**重要な理由：**
-- Microsoft技術に関する「古いAI知識」問題を解決
-- AIアシスタントが最新の.NET、C#、Azure、およびMicrosoft 365機能にアクセス可能に
-- 正確なコード生成のための権威ある一次情報を提供
-- 急速に進化するMicrosoft技術を扱う開発者に必須
+実験では、アカウントを接続する前に、読み取り専用の操作を1つ特定し、それに必要な最小権限の
+ロールを確認してください。カタログを見るためだけに書き込み操作を有効にしないでください。
+カタログを見るためだけに書き込み操作を有効にしないでください。
 
-**結果：**
-- Microsoft技術向けAI生成コードの精度が劇的に向上
-- 最新ドキュメントやベストプラクティスの検索時間を削減
-- コンテキスト対応のドキュメント取得で開発者の生産性向上
-- IDEを離れずに開発ワークフローへシームレス統合
+ご利用の環境で、Azureサービスへのアクセス、デプロイ、ID構成、クラウドの
+権限境界、プロトコルリビジョンを確認してください。
 
-**参考資料：**
-- [Microsoft Learn Docs MCP Server GitHubリポジトリ](https://github.com/MicrosoftDocs/mcp)
-- [Microsoft Learn ドキュメント](https://learn.microsoft.com/)
-
-## ハンズオンプロジェクト
-
-### プロジェクト1：マルチプロバイダMCPサーバーを構築する
-
-**目標：** 特定の条件に基づいて複数のAIモデルプロバイダーへリクエストをルーティングできるMCPサーバーを作成する。
-
-**要件：**
-
-- 少なくとも3つの異なるモデルプロバイダー（例：OpenAI、Anthropic、ローカルモデル）をサポート
-- リクエストメタデータに基づくルーティング機構を実装
-- プロバイダー認証情報管理のための設定システムを作成
-- パフォーマンスとコスト最適化のためのキャッシングを追加
-- 使用状況をモニタリングするシンプルなダッシュボードを構築
-
-**実装手順：**
-
-1. 基本的なMCPサーバーインフラをセットアップ
-2. 各AIモデルサービスのプロバイダーアダプターを実装
-3. リクエスト属性に基づくルーティングロジックを作成
-4. 頻繁なリクエスト向けのキャッシュ機構を追加
-5. モニタリングダッシュボードを開発
-6. 様々なリクエストパターンでテスト
-
-**技術：** Python（.NET/Java/Pythonはご希望に応じて選択）、キャッシュ用にRedis、ダッシュボードにはシンプルなWebフレームワークを選択。
-
-### プロジェクト2：企業向けプロンプト管理システム
-
-**目標：** 組織全体でプロンプトテンプレートを管理、バージョン管理、デプロイできるMCPベースのシステムを開発する。
-
-**要件：**
-
-
-- プロンプトテンプレートの集中管理リポジトリを作成する
-- バージョン管理と承認ワークフローを実装する
-- サンプル入力によるテンプレートテスト機能を構築する
-- ロールベースのアクセス制御を開発する
-- テンプレートの取得および展開用APIを作成する
-
-**実装手順:**
-
-1. テンプレート保存用のデータベーススキーマを設計する
-2. テンプレートのCRUD操作用コアAPIを作成する
-3. バージョニングシステムを実装する
-4. 承認ワークフローを構築する
-5. テストフレームワークを開発する
-6. 管理用の簡易ウェブインターフェースを作成する
-7. MCPサーバーと連携する
-
-**技術:** お好みのバックエンドフレームワーク、SQLまたはNoSQLデータベース、管理インターフェースのためのフロントエンドフレームワークを使用してください。
-
-### プロジェクト3: MCPベースのコンテンツ生成プラットフォーム
-
-**目的:** MCPを利用して、異なるコンテンツタイプにわたって一貫した結果を提供するコンテンツ生成プラットフォームを構築する。
-
-**要件:**
-
-- 複数のコンテンツ形式をサポート（ブログ投稿、ソーシャルメディア、マーケティングコピー）
-- カスタマイズオプションを備えたテンプレートベースの生成を実装する
-- コンテンツレビューおよびフィードバックシステムを作成する
-- コンテンツパフォーマンス指標を追跡する
-- コンテンツのバージョニングと反復に対応する
-
-**実装手順:**
-
-1. MCPクライアントのインフラをセットアップする
-2. 異なるコンテンツタイプのテンプレートを作成する
-3. コンテンツ生成パイプラインを構築する
-4. レビューシステムを実装する
-5. 指標追跡システムを開発する
-6. テンプレート管理およびコンテンツ生成用のユーザーインターフェースを作成する
-
-**技術:** お好みのプログラミング言語、ウェブフレームワーク、およびデータベースシステムを使用してください。
-
-## MCP技術の将来の方向性
-
-### 新興トレンド
-
-1. **マルチモーダルMCP**
-   - MCPの画像、音声、ビデオモデルとの標準化されたインタラクションへの拡張
-   - クロスモーダル推論能力の開発
-   - 異なるモダリティに対応した標準化されたプロンプト形式
-
-2. **フェデレーテッドMCPインフラストラクチャ**
-   - 組織間でリソースを共有できる分散型MCPネットワーク
-   - 安全なモデル共有のための標準化プロトコル
-   - プライバシー保護計算技術
-
-3. **MCPマーケットプレイス**
-   - MCPテンプレートやプラグインの共有および収益化のためのエコシステム
-   - 品質保証および認証プロセス
-   - モデルマーケットプレイスとの統合
-
-4. **エッジコンピューティング向けMCP**
-   - リソース制約のあるエッジデバイス向けのMCP標準の適応
-   - 低帯域幅環境向けの最適化プロトコル
-   - IoTエコシステム向けの特化型MCP実装
-
-5. <strong>規制フレームワーク</strong>
-   - 規制遵守のためのMCP拡張の開発
-   - 標準化された監査トレイルおよび説明可能性インターフェース
-   - 新興のAIガバナンスフレームワークとの統合
-
-### MicrosoftによるMCPソリューション
-
-MicrosoftとAzureは、様々なシナリオでMCPを実装するために開発者が利用できる複数のオープンソースリポジトリを提供しています：
-
-#### Microsoft組織
-
-1. [playwright-mcp](https://github.com/microsoft/playwright-mcp) - ブラウザ自動化およびテスト用のPlaywright MCPサーバー
-2. [files-mcp-server](https://github.com/microsoft/files-mcp-server) - ローカルテストやコミュニティ貢献向けのOneDrive MCPサーバー実装
-3. [NLWeb](https://github.com/microsoft/NlWeb) - NLWebはオープンプロトコルと関連するオープンソースツールのコレクションで、AI Webの基盤層の確立に注力
-
-#### Azure-Samples組織
-
-1. [mcp](https://github.com/Azure-Samples/mcp) - 複数言語でAzure上のMCPサーバー構築および統合用サンプル、ツール、リソースへのリンク
-2. [mcp-auth-servers](https://github.com/Azure-Samples/mcp-auth-servers) - 現行Model Context Protocol仕様での認証を示すリファレンスMCPサーバー
-3. [remote-mcp-functions](https://github.com/Azure-Samples/remote-mcp-functions) - Azure FunctionsでのリモートMCPサーバー実装のランディングページおよび言語別リポジトリリンク
-4. [remote-mcp-functions-python](https://github.com/Azure-Samples/remote-mcp-functions-python) - Azure Functions（Python）を使ったカスタムリモートMCPサーバー構築および展開のクイックスタートテンプレート
-5. [remote-mcp-functions-dotnet](https://github.com/Azure-Samples/remote-mcp-functions-dotnet) - Azure Functions（.NET/C#）を使ったカスタムリモートMCPサーバー構築および展開のクイックスタートテンプレート
-6. [remote-mcp-functions-typescript](https://github.com/Azure-Samples/remote-mcp-functions-typescript) - Azure Functions（TypeScript）を使ったカスタムリモートMCPサーバー構築および展開のクイックスタートテンプレート
-7. [remote-mcp-apim-functions-python](https://github.com/Azure-Samples/remote-mcp-apim-functions-python) - Pythonを用いたリモートMCPサーバーへのAzure API ManagementによるAIゲートウェイ
-8. [AI-Gateway](https://github.com/Azure-Samples/AI-Gateway) - MCP機能を含むAPIM ❤️ AI実験、Azure OpenAIおよびAI Foundryとの統合
-
-これらのリポジトリは、異なるプログラミング言語やAzureサービスを横断してModel Context Protocolを活用するためのさまざまな実装、テンプレート、リソースを提供しています。基本的なサーバー実装から認証、クラウド展開、企業統合シナリオに至るまで幅広いユースケースをカバーしています。
-
-#### MCPリソースディレクトリ
-
-公式Microsoft MCPリポジトリの[MCP Resourcesディレクトリ](https://github.com/microsoft/mcp/tree/main/Resources)は、Model Context Protocolサーバーで利用できるサンプルリソース、プロンプトテンプレート、ツール定義のキュレーションされたコレクションを提供しています。このディレクトリは開発者が再利用可能なビルディングブロックとベストプラクティス例を活用してMCPの使用を迅速に開始できるよう設計されています：
-
-- **プロンプトテンプレート:** 一般的なAIタスクやシナリオ用のすぐに使えるプロンプトテンプレートで、独自のMCPサーバー実装に適応可能
-- **ツール定義:** ツール統合と呼び出しを標準化するための例示的なツールスキーマとメタデータ
-- **リソースサンプル:** MCPフレームワーク内でデータソース、API、外部サービスに接続するための例示的リソース定義
-- **リファレンス実装:** 実際のMCPプロジェクトでリソース、プロンプト、およびツールを構造化・整理する方法を示す実践的なサンプル
-
-これらのリソースは開発を加速し、標準化を促進し、MCPベースのソリューションを構築および展開する際のベストプラクティスの確保に役立ちます。
-
-#### MCPリソースディレクトリ
-
-- [MCP Resources（サンプルプロンプト、ツール、およびリソース定義）](https://github.com/microsoft/mcp/tree/main/Resources)
-
-### 研究機会
-
-- MCPフレームワーク内での効率的なプロンプト最適化技術
-- マルチテナントMCP展開のためのセキュリティモデル
-- 異なるMCP実装間のパフォーマンスベンチマーク
-- MCPサーバーの形式的検証手法
-
-## 結論
-
-Model Context Protocol（MCP）は、業界を超えた標準化され、安全で相互運用可能なAI統合の未来を急速に形作っています。このレッスンの事例研究やハンズオンプロジェクトを通じて、MicrosoftやAzureをはじめとする初期採用者が、現実世界の課題を解決し、AIの採用を加速し、コンプライアンス、セキュリティ、スケーラビリティを確保するためにMCPをどのように活用しているかを示しました。MCPのモジュール式アプローチは、組織が大規模言語モデル、ツール、エンタープライズデータを統一された監査可能なフレームワークで接続できるようにします。MCPが進化し続ける中で、コミュニティとの関わり、オープンソースリソースの探求、ベストプラクティスの適用が堅牢で将来対応可能なAIソリューション構築の鍵となります。
+### NLWebとFoundry
+
+次の [NLWeb README](https://github.com/nlweb-ai/NLWeb/blob/b423f15d9aeaa023ce75993ac9deed2354597043/README.md)
+では、構造化されたウェブコンテンツを使う会話型ウェブサイトインターフェースと、
+MCP向けの `ask` 機能が説明されています。概念実証の実装が紹介されているのであり、
+あらゆるデプロイが一律に保証されるわけではありません。
+
+次の [旧実験版Foundryリポジトリ](https://github.com/microsoft-foundry/mcp-foundry/blob/93bc2600ad0e65f6aac4de319347236be8bed580/README.md)
+は、現在、リモートのFoundry MCP Serverプレビューを案内しています。
+旧実験版の起動手順を、現在のサービス向けの手順として利用しないでください。
+
+特定のデプロイについて、プロトコル対応状況と本番利用への準備状況を確認してください。
+どちらのプロジェクトにも、顧客に対する効果が測定済みだと決めつけないでください。
+
+## 実践プロジェクト
+
+これらは拡張課題であり、追加の完成済み・テスト済みサンプルではありません。
+合成フィクスチャとモックプロバイダーを使い、ローカルで始めましょう。
+
+### プロジェクト1：複数プロバイダーのルーティングを構築する
+
+**目標:** 3つのモデルアダプターを比較しながら、単一のMCPインターフェースを維持する。
+
+プロバイダーIDとモデルIDを明示した、ホスト側のルーティングポリシーを実装する。
+まず3つの決定論的なローカルスタブから始め、その後、利用できないプロバイダー、
+タイムアウト、異なるレスポンス形式をテストする。プロバイダーの認証情報を
+プロンプトやソース管理の対象から除外する。テナントを考慮したキャッシュは、無効化ルールを
+定義してから追加する。機密性の高いリクエスト本文を記録せずに、ルーティング判断、レイテンシ、エラーを
+報告する。
+
+**合格を示す証拠:** 同じフィクスチャ一式をすべてのアダプターで実行し、
+各リクエストを処理したプロバイダーを示し、タイムアウトの伝播をテストし、
+キャッシュエントリーがテナントや認可境界を越えないことを実証する。ダッシュボードが有用なのは、
+根拠のない節約額ではなく、これらの測定値を反映している場合に限られる。
+
+### プロジェクト2：承認済みプロンプトのバージョン管理
+
+**目標:** 一貫したAPIを通じて、プロンプトのバージョン管理、レビュー、取得を行う。
+
+サポートシナリオを拡張し、バージョン管理されたプロンプトストアを作成する。下書きと
+承認済みバージョンを分け、アプリケーションコードで承認を強制し、読み取りと
+変更をそれぞれ個別に認可する。評価記録にプロンプトのバージョンを含める。
+最新のMCPでは、接続の過去のリクエストに応じてツールカタログを変化させないこと。
+保護対象データへのアクセスは実行時に強制する。
+
+**合格を示す証拠:** 認可されていない変更が失敗し、未承認の
+バージョンが承認済みとして提供されず、指定したバージョンを使って評価を再現できることを示す。
+ローカルのテストストアのみを使用する。
+
+### プロジェクト3：レビュー付きコンテンツ生成
+
+**目標:** レビュー、フィードバック、来歴を含む生成ワークフローを構築する。
+
+サポートツールとプロンプトを使って、ローカルのモデルスタブ用のコンテキストを準備する。
+取得したコンテンツを信頼できる指示とは分離する。各下書きとともに、ソースの
+リビジョン、モデル設定、レビュー担当者の判断を保存する。
+公開は独立した、明示的に認可された操作にする。この演習では、実際の
+メール、チケット、ソーシャルメディアへの書き込みを追加しない。
+
+**合格を示す証拠:** 下書きの生成、却下および承認の
+レビューフロー、誤解を招く埋め込み指示を含む入力を実演する。
+出力の流暢さだけでなく、固定された記事との事実の一致度を測定する。
+
+## 今後の方向性と研究課題
+
+これらは、実装済みのプロトコル保証ではなく、調査すべき問いとして扱う。
+
+- 組織間で認可とキャッシュの鮮度をどのように連携させるべきか？
+- ツール入力よりもMCPリソースが適しているマルチモーダルワークフローはどれか？
+- 更新されたサーバーを有効にする前に、ホストはスキーマ、権限、バージョンの変更をどのように比較できるか？
+  この点をどう実現できるか？
+- 発行者の説明に加えて、レジストリにはどのような証拠を求めるべきか？
+- エッジ環境へのデプロイでは、リソース制限と応答レイテンシのバランスをどう取るべきか？
+
+提案を次のものと比較する。
+[現行の仕様](https://modelcontextprotocol.io/specification/2026-07-28/)
+および [拡張機能](https://modelcontextprotocol.io/extensions/overview).
+提案段階のコンプライアンス拡張や認証プロセスを、すでに存在する
+機能として説明しないこと。
+
+## 理解度を確認する
+
+1. クライアントの出力では、どのフィールドが医療事例が
+   合成データであることを示しているか？なぜその結果だけでは臨床的有効性を立証できないのか？
+2. 次が成り立つことを確認してください： `finance.expected_loss_usd` は `"12.00"`。計算し、
+   1,000 × 0.02 × (1 − 0.40) その結果と比較する。
+3. プロンプトで人間による承認が求められている場合、応答を公開する
+   前に、アプリケーションはほかに何を行う必要があるか？
+
+**確認:** 医療分野のオブジェクトの `synthetic` フィールドは `true`である。架空の
+フィクスチャは臨床研究ではない。計算結果は12 USDである。アプリケーションは
+レビューと認可を自ら強制しなければならない。プロンプトの文面だけでは、
+書き込みを防止できない。
+
+## 追加演習
+
+1. MCPインターフェースは維持したまま、あるシナリオのアプリケーションポリシーを置き換える。
+   どのテストを変更し、どれを変更せずに維持すべきかを特定する。
+2. データ境界、障害時の動作、実行可能な合格基準を含め、ハンズオンプロジェクトの
+   技術仕様書を作成する。
+3. 付属ガイドから外部サーバーを選ぶ。正確なリリース、
+   ホストのバージョン、トランスポート、ディスカバリー応答、読み取り専用ツールの結果を1つ記録する。
+   実行できなかった手順があれば記録し、その理由を説明する。
+4. 別の業界での実験を提案する。例示的な目標と
+   測定結果を区別し、仮説を否定するのはどのような結果かを述べる。
 
 ## 追加リソース
 
-- [MCP Foundry GitHubリポジトリ](https://github.com/azure-ai-foundry/mcp-foundry)
-- [Foundry MCP Playground](https://github.com/azure-ai-foundry/foundry-mcp-playground)
-- [Azure AIエージェントとMCPの統合（Microsoft Foundryブログ）](https://devblogs.microsoft.com/foundry/integrating-azure-ai-agents-mcp/)
-- [MCP GitHubリポジトリ（Microsoft）](https://github.com/microsoft/mcp)
-- [MCP Resourcesディレクトリ（サンプルプロンプト、ツール、およびリソース定義）](https://github.com/microsoft/mcp/tree/main/Resources)
-- [MCPコミュニティ＆ドキュメント](https://modelcontextprotocol.io/introduction)
-- [MCP仕様（2026-07-28）](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Azure MCPドキュメント](https://aka.ms/azmcp)
-- [OWASP MCPトップ10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - セキュリティベストプラクティス
-- [Playwright MCPサーバーGitHubリポジトリ](https://github.com/microsoft/playwright-mcp)
-- [Files MCPサーバー（OneDrive）](https://github.com/microsoft/files-mcp-server)
-- [Azure-Samples MCP](https://github.com/Azure-Samples/mcp)
-- [MCP Auth Servers（Azure-Samples）](https://github.com/Azure-Samples/mcp-auth-servers)
-- [Remote MCP Functions（Azure-Samples）](https://github.com/Azure-Samples/remote-mcp-functions)
-- [Remote MCP Functions Python（Azure-Samples）](https://github.com/Azure-Samples/remote-mcp-functions-python)
-- [Remote MCP Functions .NET（Azure-Samples）](https://github.com/Azure-Samples/remote-mcp-functions-dotnet)
-- [Remote MCP Functions TypeScript（Azure-Samples）](https://github.com/Azure-Samples/remote-mcp-functions-typescript)
-- [Remote MCP APIM Functions Python（Azure-Samples）](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
-- [AI-Gateway（Azure-Samples）](https://github.com/Azure-Samples/AI-Gateway)
-- [Microsoft AIおよび自動化ソリューション](https://azure.microsoft.com/en-us/products/ai-services/)
+- [公式Python SDK v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/2118f14f8a19bc158d8a1cf90af58d85d187f849)
+- [2026-07-28 ライフサイクル](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
+- [2026-07-28 認可](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [MicrosoftのMCPプロジェクトディレクトリ](https://github.com/microsoft/mcp)
 
-## 演習
+## まとめと次のステップ
 
-1. 事例研究の一つを分析し、代替の実装アプローチを提案してください。
-2. プロジェクトアイデアの一つを選択し、詳細な技術仕様を作成してください。
-3. 事例研究で扱われていない業界を調査し、その特有の課題に対してMCPがどのように対応できるかを概説してください。
-4. 将来の方向性の一つを探求し、それをサポートする新しいMCP拡張のコンセプトを作成してください。
+このサンプルでは、MCPを使って合成データの参照情報と決定論的な
+算術処理を公開する。権限、レビュー、モデルの呼び出しは、引き続きアプリケーションが
+管理する。外部サーバーに関するソースの説明だけでは、互換性や
+安全性は立証されない。
 
-## 次のステップ
-
-もっと探求する: [Microsoft MCP Servers](./microsoft-mcp-servers.md)
-
-続きを読む: [モジュール8：ベストプラクティス](../08-BestPractices/README.md)
+必要に応じて、 [Microsoftのサーバーガイド](microsoft-mcp-servers.md)を確認するか、
+ガイド付きの学習を続けて [モジュール10：MCPワークフローを構築する](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
 
 ---
 

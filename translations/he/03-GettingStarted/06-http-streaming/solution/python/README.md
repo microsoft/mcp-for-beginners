@@ -1,142 +1,81 @@
-# הפעלת הדוגמה הזו
+# הזרמת התקדמות MCP דרך HTTP
 
-כך ניתן להפעיל את שרת ולקוח הזרמת HTTP הקלאסי, כמו גם את שרת ולקוח הזרמת MCP באמצעות Python.
+השיעור הזה מיועד ל [מפרט MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-### סקירה כללית
+הפעילו שרת ולקוח HTTP מקומיים שמדווחים על התקדמות במהלך קריאה לכלי.
 
-- תגדיר שרת MCP שמזרים התראות התקדמות ללקוח בזמן שהוא מעבד פריטים.
-- הלקוח יציג כל התראה בזמן אמת.
-- מדריך זה מכסה דרישות מקדימות, הגדרה, הפעלה ופתרון בעיות.
+## מה תלמדו
 
-### דרישות מקדימות
+קבלו התראות התקדמות המשויכות לבקשה דרך Streamable HTTP.
+ההתראות האלה שייכות לבקשת הכלי שהפעילה אותן.
 
-- Python 3.9 או גרסה חדשה יותר
-- חבילת Python בשם `mcp` (ניתן להתקין באמצעות `pip install mcp`)
+## דרישות מוקדמות
 
-### התקנה והגדרה
+השתמשו ב-CPython **3.13.17** ו **mcp==2.3.0**.
 
-1. שיבט את המאגר או הורד את קבצי הפתרון.
+## הגדרה והפעלה
 
-   ```pwsh
-   git clone https://github.com/microsoft/mcp-for-beginners
-   ```
+מתוך הספרייה הזו:
 
-1. **צור והפעל סביבה וירטואלית (מומלץ):**
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
+```
 
-   ```pwsh
-   python -m venv venv
-   .\venv\Scripts\Activate.ps1  # On Windows
-   # or
-   source venv/bin/activate      # On Linux/macOS
-   ```
+ב-macOS או Linux, הפעילו באמצעות `source .venv/bin/activate`.
+בטרמינל שני, באמצעות אותה סביבה, הריצו `python client.py`.
+נקודת הקצה היא `http://127.0.0.1:8000/mcp`.
+צפו לדיווחי התקדמות הולכים וגדלים `1.0/3.0`, `2.0/3.0`, `3.0/3.0`, ולאחר מכן
+בשמות הקבצים שעובדו ובהודעה `hello`.
 
-1. **התקן את התלויות הנדרשות:**
+## מה תלמדו
 
-   ```pwsh
-   pip install "mcp[cli]" fastapi requests
-   ```
+`process_files` מדמה עבודה; הוא אינו קורא קבצים מהדיסק.
+`ctx.report_progress` שולח התראות כאירועי (SSE) בתוך
+תגובת HTTP POST. נתיב FastAPI רגיל `/stream` אינו
+מימוש MCP ואינו בשימוש כאן. הישן `welcome.html` אינו מוגש על ידי
+הדוגמה הזו.
 
-### קבצים
+השרת חסר מצב: כל בקשה נושאת את הקשר הפרוטוקול שלה. הוא
+נקשר רק לכתובת loopback (של המחשב המקומי) ומאמת את הכותרות Host ו-Origin
+כדי להגביל אילו כתובות ומקורות דפדפן הוא מקבל.
+הלקוח משתמש בגילוי מודרני ובמטא-נתונים לכל בקשה. הוא אינו שולח
+`initialize`, משתמש בכותרת session או פותח זרם GET עצמאי.
+אל תפעילו `json_response=True` כשנדרשת התקדמות בזרימה.
+השיעור המקומי הזה, שאינו מאומת, אינו מיועד לפריסה באינטרנט; המשיכו אל
+שיעור ההרשאה לפני חשיפת נקודת קצה למשתמשים אחרים.
 
-- **שרת:** [server.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/server.py)
-- **לקוח:** [client.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/client.py)
+הריצו את [בדיקות Python המשותפות](../../../tests/python/README.md) מתוך
+שורש המאגר. הן מאמתות התקדמות HTTP אמיתית, כותרות ניתוב, שגיאות
+גרסה וערכי Host/Origin שנדחו.
 
-### הפעלת שרת הזרמת HTTP הקלאסי
+דוגמאות קוד: [התקדמות SDK](https://py.sdk.modelcontextprotocol.io/handlers/progress/)
+ו [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http).
 
-1. נווט לתיקיית הפתרון:
+## פתרון בעיות
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
+אם הלקוח לא מצליח להתחבר, בדקו שהשרת עדיין פועל ב
+הטרמינל הראשון ושפורט 8000 אינו כבר בשימוש. אם הייבוא נכשל,
+הפעילו את הסביבה שבה התקנתם את הדרישות.
 
-2. הפעל את שרת הזרמת HTTP הקלאסי:
+## בדקו את הבנתכם
 
-   ```pwsh
-   python server.py
-   ```
+האם `process_files` קורא קבצים מהדיסק? לא. הוא מדמה עבודה ומדווח על
+התקדמות עבור השמות שסופקו.
 
-3. השרת יתחיל ויציג:
+## סיכום
 
-   ```
-   Starting FastAPI server for classic HTTP streaming...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
+הלקוח מקבל התקדמות המשויכת לבקשה בזמן ששרת HTTP מקומי פועל.
 
-### הפעלת לקוח הזרמת HTTP הקלאסי
+## מה הלאה
 
-1. פתח מסוף חדש (הפעל את אותה סביבה וירטואלית ותיקייה):
+המשיכו עם [MCP Inspector](../../../13-mcp-inspector/README.md).
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py
-   ```
+---
 
-2. תראה הודעות מוזרמות מודפסות ברצף:
-
-   ```text
-   Running classic HTTP streaming client...
-   Connecting to http://localhost:8000/stream with message: hello
-   --- Streaming Progress ---
-   Processing file 1/3...
-   Processing file 2/3...
-   Processing file 3/3...
-   Here's the file content: hello
-   --- Stream Ended ---
-   ```
-
-### הפעלת שרת הזרמת MCP
-
-1. נווט לתיקיית הפתרון:
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
-2. הפעל את שרת MCP עם פרוטוקול streamable-http:
-   ```pwsh
-   python server.py mcp
-   ```
-3. השרת יתחיל ויציג:
-   ```
-   Starting MCP server with streamable-http transport...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
-
-### הפעלת לקוח הזרמת MCP
-
-1. פתח מסוף חדש (הפעל את אותה סביבה וירטואלית ותיקייה):
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py mcp
-   ```
-2. תראה התראות מודפסות בזמן אמת כשהשרת מעבד כל פריט:
-   ```
-   Running MCP client...
-   Starting client...
-   Session ID before init: None
-   Session ID after init: a30ab7fca9c84f5fa8f5c54fe56c9612
-   Session initialized, ready to call tools.
-   Received message: root=LoggingMessageNotification(...)
-   NOTIFICATION: root=LoggingMessageNotification(...)
-   ...
-   Tool result: meta=None content=[TextContent(type='text', text='Processed files: file_1.txt, file_2.txt, file_3.txt | Message: hello from client')]
-   ```
-
-### שלבים מרכזיים ביישום
-
-1. **צור את שרת MCP באמצעות FastMCP.**
-2. **הגדר כלי שמעבד רשימה ושולח התראות באמצעות `ctx.info()` או `ctx.log()`.**
-3. **הפעל את השרת עם `transport="streamable-http"`.**
-4. **ממש לקוח עם מנהל הודעות שמציג התראות כשהן מגיעות.**
-
-### סקירת קוד
-- השרת משתמש בפונקציות אסינכרוניות ובהקשר MCP כדי לשלוח עדכוני התקדמות.
-- הלקוח מממש מנהל הודעות אסינכרוני שמדפיס התראות ותוצאה סופית.
-
-### טיפים ופתרון בעיות
-
-- השתמש ב-`async/await` לפעולות שאינן חוסמות.
-- תמיד טפל בחריגות הן בשרת והן בלקוח כדי להבטיח יציבות.
-- בדוק עם מספר לקוחות כדי לצפות בעדכונים בזמן אמת.
-- אם נתקלת בשגיאות, בדוק את גרסת Python שלך וודא שכל התלויות מותקנות.
-
-**כתב ויתור**:  
-מסמך זה תורגם באמצעות שירות תרגום מבוסס בינה מלאכותית [Co-op Translator](https://github.com/Azure/co-op-translator). למרות שאנו שואפים לדיוק, יש לקחת בחשבון שתרגומים אוטומטיים עשויים להכיל שגיאות או אי דיוקים. המסמך המקורי בשפתו המקורית צריך להיחשב כמקור סמכותי. עבור מידע קריטי, מומלץ להשתמש בתרגום מקצועי על ידי אדם. איננו נושאים באחריות לאי הבנות או לפרשנויות שגויות הנובעות משימוש בתרגום זה.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**כתב ויתור**:
+מסמך זה תורגם באמצעות שירות תרגום אוטומטי [Co-op Translator](https://github.com/Azure/co-op-translator). למרות שאנו שואפים לדיוק, יש לקחת בחשבון שתרגומים אוטומטיים עלולים להכיל שגיאות או אי-דיוקים. יש להחשיב את המסמך המקורי בשפתו הטבעית כמקור הסמכות. למידע קריטי מומלץ להשתמש בתרגום מקצועי על ידי מתרגם אדם. אנו לא אחראים לכל אי-הבנה או פירוש שגוי הנובע מהשימוש בתרגום זה.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,24 +1,46 @@
 # MCP Apps
 
-MCP Apps は MCP の新しいパラダイムです。これは、ツール呼び出しからデータを返すだけでなく、その情報がどのようにインタラクトされるべきかの情報も提供するという考え方です。つまり、ツールの結果に UI 情報が含まれることができるのです。なぜそれが必要なのでしょうか？今日、どのように作業を行っているか考えてみてください。おそらく MCP Server の結果を消費するために何らかのフロントエンドを用意し、それは自分でコードを書いて保守しなければなりません。それが望む場合もありますが、データからユーザーインターフェースまで全てを含んだ自己完結型の情報のスニペットを持ち込めれば素晴らしい時もあります。
+このレッスンの対象は [MCP仕様2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**レベル:** 上級者向け（任意）。 **所要時間の目安:** 60～120分（
+セットアップ時間を除く）。 **前提条件:** 「
+[コア学習パス](../README.md#your-learning-path).
+
+**任意の学習パス:** 「
+[MRTRのエリシテーション](../../05-AdvancedTopics/mcp-protocol-features/README.md) を探索するか、
+「 [学習パス](../README.md#your-learning-path).
+
+MCP Appsを使うと、サーバーはツールの
+結果とともにインタラクティブなインターフェースを提供できます。互換性のあるホストはそのインターフェースを表示できるため、学習者は別のフロントエンドを構築せずに
+結果を操作できます。
 
 ## 概要
 
-このレッスンでは MCP Apps の実践的なガイダンス、始め方、既存の Web Apps への統合方法を提供します。MCP Apps は MCP Standard の非常に新しい追加です。
+このレッスンでは、MCP Apps拡張機能を紹介し、互換性のあるホストでシンプルなアプリを作成して
+試す方法を説明します。
 
 ## 学習目標
 
-このレッスンの終わりまでに以下ができるようになります：
+完全なTypeScriptサンプルは `code/typescript/my-app`から実行します。
+`npm ci` の後に `npm test` をそのディレクトリから実行します。このテストではUIをビルドし、
+stdio経由で公式SDKクライアントを使って、すべてのツールを呼び出し、すべてのリソースを読み込みます。
+サンプルでは、モジュラーSDK 2.4.0、MCP Apps拡張機能2.0.4、
+およびプロトコル `2026-07-28`.
 
-- MCP Apps が何か説明できる。
-- MCP Apps を使うタイミングを理解する。
-- 独自の MCP Apps を構築し統合する。
+このレッスンを終えると、次のことができるようになります。
 
-## MCP Apps - 仕組み
+- MCP Appsとは何かを説明する。
+- MCP Appsを使う場面を説明する。
+- 独自のMCP Appsを作成して統合する。
 
-MCP Apps のアイデアは、基本的にレンダリングされるコンポーネントを提供することです。このようなコンポーネントは視覚的要素とインタラクティブ性（例えばボタンクリック、ユーザー入力など）を持つことができます。まずはサーバーサイド、MCP Server から始めましょう。MCP App コンポーネントを作成するにはツールに加え、アプリケーションリソースも作成する必要があります。これら二つは resourceUri で繋がれています。
+## MCP Appsの仕組み
 
-例を見てみましょう。関わるものや役割は何かを視覚化してみます：
+MCP Appsの考え方は、基本的にレンダリング対象のコンポーネントとなる応答を提供することです。このようなコンポーネントには、ボタンのクリックやユーザー入力などの表示要素とインタラクティブな機能の両方を含められます。まずはサーバー側、つまりMCPサーバーから始めましょう。MCP Appコンポーネントを作成するには、ツールとアプリケーションリソースの両方を作成する必要があります。この2つはresourceUriによって結び付けられます。 
+以下の断片で各要素を示します。すべてのインポート、リソース登録、および起動手順については、
+[完全なサンプル](./code/typescript/README.md) を参照してください。
+。
+
+例を見てみましょう。何が関係し、それぞれがどのような役割を担うのかを図で確認しましょう。
 
 ```text
 server.ts -- responsible for registering tools and the component as a UI component
@@ -27,43 +49,44 @@ src/
 mcp-app.html -- the user interface
 ```
 
-この図はコンポーネントとそのロジックを作成するアーキテクチャを示しています。
+この図は、コンポーネントとそのロジックを作成するためのアーキテクチャを示しています。
 
 ```mermaid
 flowchart LR
-  subgraph Backend[バックエンド: MCPサーバー]
-    T["ツール登録: registerAppTool()"]
-    C["コンポーネントリソース登録: registerAppResource()"]
+  subgraph Backend[Backend: MCP Server]
+    T["Register tools: registerAppTool()"]
+    C["Register component resource: registerAppResource()"]
     U[resourceUri]
     T --- U
     C --- U
   end
 
-  subgraph Parent[親ウェブページ]
-    H[ホストアプリケーション]
-    IFRAME[IFrameコンテナ]
-    H -->|MCPアプリUIを注入| IFRAME
+  subgraph Parent[Parent Web Page]
+    H[Host application]
+    IFRAME[IFrame container]
+    H -->|Inject MCP App UI| IFRAME
   end
 
-  subgraph Frontend[フロントエンド: IFrame内のMCPアプリ]
-    UI["ユーザーインターフェース: mcp-app.html"]
-    EH["イベントハンドラ: src/mcp-app.ts"]
+  subgraph Frontend[Frontend: MCP App inside IFrame]
+    UI["User interface: mcp-app.html"]
+    EH["Event handlers: src/mcp-app.ts"]
     UI --> EH
   end
 
   IFRAME --> UI
-  EH -->|クリックでサーバーツール呼び出し| T
-  T -->|ツール結果データ| EH
-  EH -->|親ページへメッセージ送信| H
+  EH -->|Click triggers server tool call| T
+  T -->|Tool result data| EH
+  EH -->|Send message to parent page| H
 ```
-次にバックエンドとフロントエンドのそれぞれの責務を説明してみます。
+
+次に、バックエンドとフロントエンドそれぞれの役割を説明します。
 
 ### バックエンド
 
-ここで行うべきことは二つあります：
+ここでは、次の2つを実現する必要があります。
 
-- 連携するツールを登録する。
-- コンポーネントを定義する。
+- 操作対象のツールを登録する。
+- コンポーネントを定義する。 
 
 <strong>ツールの登録</strong>
 
@@ -74,8 +97,8 @@ registerAppTool(
     {
       title: "Get Time",
       description: "Returns the current server time.",
-      inputSchema: {},
-      _meta: { ui: { resourceUri } }, // このツールをそのUIリソースにリンクします
+      inputSchema: zod.object({}),
+      _meta: { ui: { resourceUri } }, // Links this tool to its UI resource
     },
     async () => {
       const time = new Date().toISOString();
@@ -85,16 +108,16 @@ registerAppTool(
 
 ```
 
-上記コードは `get-time` というツールを公開する動作を示しています。入力を受け取らず現在時刻を生成します。ユーザー入力を受け入れる必要があるツール向けには `inputSchema` を定義できます。
+前述のコードでは、動作を定義し、 `get-time`というツールを公開しています。入力は受け取りませんが、現在時刻を生成します。ユーザー入力を受け付ける必要があるツールには、 `inputSchema` を定義できます。 
 
 <strong>コンポーネントの登録</strong>
 
-同じファイル内でコンポーネントも登録します：
+同じファイルで、コンポーネントも登録する必要があります。
 
 ```typescript
 const resourceUri = "ui://get-time/mcp-app.html";
 
-// UIのためのバンドルされたHTML/JavaScriptを返すリソースを登録します。
+// Register the resource, which returns the bundled HTML/JavaScript for the UI.
 registerAppResource(
   server,
   resourceUri,
@@ -112,14 +135,14 @@ registerAppResource(
 );
 ```
 
-`resourceUri` を使ってコンポーネントとツールを紐付けている点に注目してください。UI ファイルを読み込んでコンポーネントを返すコールバックも重要です。
+ここでは `resourceUri` を指定して、コンポーネントとそのツールを関連付けています。また、UIファイルを読み込んでコンポーネントを返すコールバックにも注目してください。
 
-### コンポーネントフロントエンド
+### コンポーネントのフロントエンド
 
-バックエンド同様、二つのパーツがあります：
+バックエンドと同様、ここにも2つの要素があります。
 
-- 純粋な HTML で書かれたフロントエンド。
-- イベント処理やツール呼び出し、親ウィンドウへのメッセージ送信などを行うコード。
+- 純粋なHTMLで記述したフロントエンド。
+- イベントやその処理（ツールの呼び出しや親ウィンドウへのメッセージ送信など）を扱うコード。
 
 <strong>ユーザーインターフェース</strong>
 
@@ -143,51 +166,76 @@ registerAppResource(
 </html>
 ```
 
-<strong>イベントの紐付け</strong>
+<strong>イベントの接続</strong>
 
-最後のパーツはイベントの紐付けです。UI のどの部分にイベントハンドラを付けるか、イベント発生時に何をするか決めます：
+最後はイベントの接続です。つまり、UIのどの部分にイベントハンドラーが必要か、イベントが発生したら何をするかを特定します。
 
 ```typescript
 // mcp-app.ts
 
 import { App } from "@modelcontextprotocol/ext-apps";
 
-// 要素の参照を取得
+// Get element references
 const serverTimeEl = document.getElementById("server-time")!;
 const getTimeBtn = document.getElementById("get-time-btn")!;
 
-// アプリインスタンスを作成
+// Create app instance
 const app = new App({ name: "Get Time App", version: "1.0.0" });
 
-// サーバーからのツール結果を処理。初期ツール結果の見逃しを防ぐために`app.connect()`の前に設定
-// 初期ツール結果の見逃しを防ぐために設定
+// Handle tool results from the server. Set before `app.connect()` to avoid
+// missing the initial tool result.
 app.ontoolresult = (result) => {
   const time = result.content?.find((c) => c.type === "text")?.text;
   serverTimeEl.textContent = time ?? "[ERROR]";
 };
 
-// ボタンクリックを接続
+// Wire up button click
 getTimeBtn.addEventListener("click", async () => {
-  // `app.callServerTool()`はUIがサーバーから新しいデータを要求できるようにする
+  // `app.callServerTool()` lets the UI request fresh data from the server
   const result = await app.callServerTool({ name: "get-time", arguments: {} });
   const time = result.content?.find((c) => c.type === "text")?.text;
   serverTimeEl.textContent = time ?? "[ERROR]";
 });
 
-// ホストに接続
+// Connect to host
 app.connect();
 ```
 
-上記のように、これは DOM 要素をイベントに接続する通常のコードです。特に `callServerTool` の呼び出しはバックエンドのツールを呼び出すところです。
+上記のとおり、これはDOM要素をイベントに接続する通常のコードです。特に注目したいのは、 `callServerTool` の呼び出しで、最終的にバックエンドのツールを呼び出します。
 
-## ユーザー入力の取り扱い
+## MCP Apps対応ホストと非対応ホスト
 
-これまではクリックでツールを呼び出すボタンだけのコンポーネントを見ました。次に入力フィールドなど UI 要素を増やし、ツールに引数を送れるか試します。FAQ 機能を実装してみましょう。動作は以下です：
+MCP Appsは、 `io.modelcontextprotocol/ui`.
+という名前の、安定版の任意拡張機能です。これに対応するホストは、各リクエストの
+`io.modelcontextprotocol/clientCapabilities` でこの拡張機能を通知します。
+[拡張機能の概要](https://modelcontextprotocol.io/extensions/overview#graceful-degradation)
+では、省略された拡張機能は非対応として扱うこと、またUI強化ツールを提供するサーバーも、
+UI拡張機能に対応していないクライアント向けに、意味のあるテキストコンテンツを引き続き返すべきだと説明されています。
+。
 
-- キーワードを入力する入力要素とボタンがあり、例えば「Shipping」を検索します。これはバックエンドのツールを呼び出して FAQ データを検索します。
-- その FAQ 検索をサポートするツール。
+| 手順 | 拡張機能を通知するホスト `io.modelcontextprotocol/ui` | 拡張機能のないホスト |
+| --- | --- | --- |
+| ツールの一覧表示 | を読み取り、 `_meta.ui.resourceUri` を事前に読み込む場合があります。 `ui://` リソース。 | 通常のツールとして認識し、UIメタデータは利用しません。 |
+| ツールの呼び出し | UIリソースをレンダリングします。通常は `_meta.ui.csp`を適用するサンドボックス化されたiframe内で表示し、その結果を渡します。 | ツールの `content`だけを表示します。たとえば、 `get-time`. |
+| から得られる時刻文字列などです。 | 後続の操作 `callServerTool()` アプリはホストを通じて | を呼び出します。 |
+| モデルまたはユーザーがツールを直接呼び出します。 | サーバーが前提にできること | 拡張機能が通知されたことだけです。ホストはそれでもレンダリングしないと判断できます。 |
 
-まずバックエンドに必要なサポートを追加します：
+レンダリングについては何も前提にできません。テキストの結果だけで意味が通じる必要があります。
+このレッスンのサンプルにあるすべてのツールはテキスト結果を返すため、インターフェースをレンダリングできないホストでも動作します。サンプルの
+[サーバーテスト](../../../../03-GettingStarted/15-mcp-apps/code/typescript/my-app/server.test.mjs) では、UI拡張機能を通知しない通常のSDKクライアントを使い、
+すべてのツールを呼び出して、各結果のテキストを確認します。実践では、インターフェースにしか情報を載せないようにし、
+プロトコル
+への対応をMCP Appsへの対応とみなさず、 `2026-07-28` 代わりに通知された拡張機能を確認してください。
+。
+
+## ユーザー入力の処理
+
+ここまでは、クリックするとツールを呼び出すボタンを持つコンポーネントを見てきました。入力欄などのUI要素を追加し、ツールに引数を送信できるか試してみましょう。FAQ機能を実装します。動作は次のとおりです。
+
+- ボタンと入力要素を用意し、ユーザーが「Shipping」などの検索キーワードを入力できるようにします。これにより、バックエンドのツールを呼び出し、FAQデータを検索します。
+- 前述のFAQ検索に対応するツール。
+
+まず、バックエンドに必要な機能を追加しましょう。
 
 ```typescript
 const faq: { [key: string]: string } = {
@@ -195,6 +243,8 @@ const faq: { [key: string]: string } = {
     "return policy": "You can return any item within 30 days of purchase.",
     "warranty": "All products come with a 1-year warranty covering manufacturing defects.",
   }
+
+const faqResourceUri = "ui://get-faq/mcp-faq.html";
 
 registerAppTool(
     server,
@@ -205,7 +255,7 @@ registerAppTool(
       inputSchema: zod.object({
         query: zod.string().default("shipping"),
       }),
-      _meta: { ui: { resourceUri: faqResourceUri } }, // このツールをそのUIリソースにリンクします
+      _meta: { ui: { resourceUri: faqResourceUri } }, // Links this tool to its UI resource
     },
     async ({ query }) => {
       const answer: string = faq[query.toLowerCase()] || "Sorry, I don't have an answer for that.";
@@ -214,7 +264,7 @@ registerAppTool(
   );
 ```
 
-ここでは `inputSchema` を `zod` スキーマで設定する方法が示されています：
+ここでは、 `inputSchema` に値を設定し、 `zod` 次のようなスキーマを指定しています。
 
 ```typescript
 inputSchema: zod.object({
@@ -222,24 +272,27 @@ inputSchema: zod.object({
 })
 ```
 
-上記スキーマでは `query` という入力パラメータがあり、省略可能でデフォルト値は "shipping" です。
+上記のスキーマでは、 `query` という入力パラメーターを宣言し、任意項目としてデフォルト値を「shipping」にしています。 
 
-では *mcp-app.html* に進み、この UI を作成しましょう：
+では次に、 *mcp-app.html* に進み、作成するUIを見てみましょう。
 
 ```html
 <div class="faq">
     <h1>FAQ response</h1>
     <p>FAQ Response: <code id="faq-response">Loading...</code></p>
+    <label for="faq-query">FAQ query</label>
     <input type="text" id="faq-query" placeholder="Enter FAQ query" />
     <button id="get-faq-btn">Get FAQ Response</button>
   </div>
 ```
 
-良いですね。入力欄とボタンができました。次に *mcp-app.ts* に行き、イベントを紐付けます：
+表示されるラベルで入力内容を示します。次に、
+*mcp-app.ts*:
 
 ```typescript
 const getFaqBtn = document.getElementById("get-faq-btn")!;
 const faqQueryInput = document.getElementById("faq-query") as HTMLInputElement;
+const faqResponseEl = document.getElementById("faq-response")!;
 
 getFaqBtn.addEventListener("click", async () => {
   const query = faqQueryInput.value;
@@ -249,85 +302,88 @@ getFaqBtn.addEventListener("click", async () => {
 });
 ```
 
-上記コードでは：
+のイベントを設定します。
 
-- インタラクティブな UI 要素への参照を作成。
-- ボタンのクリックで入力値を解析し、`app.callServerTool()` を `name` と `arguments` （`query` を渡す）で呼び出す。
+- 上記のコードでは、次のことを行います。
+- インタラクティブなUI要素への参照を作成する。 `app.callServerTool()` ボタンのクリックを処理して入力要素の値を取り出し、さらに `name` を呼び出して `arguments` と `query` を値として渡す。 
 
-`callServerTool` は親ウィンドウにメッセージを送り、親が MCP Server を呼ぶ動きをします。
+を呼び出すと、実際には親ウィンドウにメッセージが送信され、そのウィンドウがMCPサーバーを呼び出します。 `callServerTool` 。
 
-### 動作確認
+### 試してみる
 
-試してみると以下のようになります：
+実行すると、次のように表示されます。
+以下の画像は例を示しています。ホストのインターフェースは異なる場合があります。
 
-![](../../../../translated_images/ja/faq.f78abe6b2cc68c83.webp)
+![読み込み中の応答と「Get FAQ Response」ボタンを表示したFAQ検索欄](../../../../translated_images/ja/faq.f78abe6b2cc68c83.webp)
 
-「warranty」という入力例は以下の通りです：
+次に、「warranty」のような入力で試した例です。
 
-![](../../../../translated_images/ja/faq-input.3e276f1c3d7e061e.webp)
+![「warranty」の検索結果に1年間の保証の応答とサーバー時刻を表示](../../../../translated_images/ja/faq-input.3e276f1c3d7e061e.webp)
 
-このコードを実行するには、[コードセクション](./code/README.md) をご覧ください。
+このコードを実行するには、 [コードのセクション](./code/README.md)
 
-## Visual Studio Code でのテスト
+## Visual Studio Codeでのテスト
 
-Visual Studio Code は MCP Apps に優れたサポートを持ち、MCP Apps をテストする最も簡単な方法の一つです。使用するには *mcp.json* にサーバーエントリを追加します：
+サンプルサーバーを実行した状態で、 **Copilot** をVS Codeのセッション
+対象として選択します。「 **MCP: Add Server**, 」を実行し、 **HTTP**, を選んで、
+`http://127.0.0.1:3001/mcp`を入力します。サーバーに名前を付けてから、 **Global** >
+**を選択します。**. 信頼に関する確認が表示されたら、内容を確認してから承認してください。他の設定先については、
+[構成リファレンス](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+を参照してください。
 
-```json
-"my-mcp-server-7178eca7": {
-    "url": "http://localhost:3001/mcp",
-    "type": "http"
-  }
-```
+ホストに `get-faq` を使うよう指示し、ツール呼び出しの詳細を確認します。モデルの選択と
+ホストのインターフェースは異なる場合があります。
 
-サーバーを起動したら、GitHub Copilot がインストールされていればチャットウィンドウを通じて MCP App と通信できます。
+![VS CodeがSearch FAQツールの実行許可を求めています。](../../../../translated_images/ja/vscode-run.16cbab9436499f32.webp)
 
-プロンプトで例えば "#get-faq" をトリガーできます：
+たとえば、ホストはFAQインターフェースを表示できます。
 
-![Visual Studio run prompt](../../../../translated_images/ja/vscode-run.16cbab9436499f32.webp)
-
-ブラウザで実行した場合と同様にレンダリングされます：
-
-![UI Visual Studio Code](../../../../translated_images/ja/vscode-ui.f2771dcfce25ca0f.webp)
+![保証に関する応答を表示した、VS CodeのFAQインターフェース。](../../../../translated_images/ja/vscode-ui.f2771dcfce25ca0f.webp)
 
 ## 課題
 
-ジャンケンゲームを作成しましょう。以下の構成にしてください：
+じゃんけんゲームを作成してください。次の要素を含めます。
 
 UI：
 
-- オプション付きドロップダウンリスト
+- 選択肢のドロップダウンリスト
 - 選択を送信するボタン
-- 誰が何を出して誰が勝ったかを示すラベル
+- 誰が何を選び、誰が勝ったかを表示するラベル
 
 サーバー：
 
-- "choice" を入力としてとり、ジャンケンツールとして機能する。
-- コンピュータの選択をレンダリングし勝者を決定する。
+- 「choice」を入力として受け取るじゃんけんツールを用意します。また、コンピューター側の選択肢を表示して勝者を判定します。
 
-## 解答例
+## 解答
 
-[解答例](./assignment/README.md)
+[解答](./assignment/README.md)
 
 ## まとめ
 
-新しいパラダイム MCP Apps について学びました。MCP Servers がデータだけでなく、そのデータの提示方法にも意見を持てる新しい考え方です。
+MCP Appsを使うと、サーバーはデータとともにインターフェースを提供できます。ホストは
+インターフェースをiframe内に表示し、そのメッセージをサーバーに中継できます。
+JavaScriptとReactのライブラリを使うと、この通信を管理できます。
 
-さらに MCP Apps は IFrame 内でホストされており、MCP Server と通信するには親の Web アプリにメッセージを送る必要があることもわかりました。プレーン JavaScript や React などで通信を容易にするライブラリも多数あります。
+## 重要なポイント
 
-## 重要ポイント
+このレッスンで学んだことは次のとおりです。
 
-学んだこと：
+- MCP Appsは、データとUI機能の両方を提供したい場合に役立つ新しい標準です。
+- ホストはアプリのインターフェースをiframe内に分離できます。ただし、分離するだけでは、
+  アプリやその権限、ホストのセキュリティ制御を確認する必要がなくなるわけではありません。
 
-- MCP Apps はデータと UI 機能の両方を提供したいときに便利な新しい標準。
-- セキュリティ上の理由からこれらのアプリは IFrame 内で動作する。
+## 理解度を確認する
 
-## 次に進むには
+アプリをiframeに配置するだけで、安全だと信頼できるようになりますか？いいえ。
+アプリ、権限、メッセージ処理、ホストのセキュリティ制御も確認してください。
 
-- [第4章](../../04-PracticalImplementation/README.md)
+## 次のステップ
+
+「 [学習パス](../README.md#your-learning-path).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**免責事項**:  
-本書類は AI 翻訳サービス [Co-op Translator](https://github.com/Azure/co-op-translator) を使用して翻訳されています。正確性を期していますが、自動翻訳には誤りや不正確な部分が含まれる可能性があることをご了承ください。原文のネイティブ言語の文書が正式な情報源と見なされるべきです。重要な情報については、専門の人間による翻訳を推奨します。本翻訳の利用に起因する誤解や誤訳について、一切の責任を負いかねます。
+**免責事項**：
+本書類は AI 翻訳サービス [Co-op Translator](https://github.com/Azure/co-op-translator) を使用して翻訳されています。正確性を期していますが、自動翻訳には誤りや不正確な部分が含まれる可能性があることをご承知おきください。原文の原語版が正式な情報源とみなされるべきです。重要な情報については、専門の人間による翻訳を推奨します。本翻訳の利用により生じたいかなる誤解や解釈違いについても、当方は責任を負いかねます。
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

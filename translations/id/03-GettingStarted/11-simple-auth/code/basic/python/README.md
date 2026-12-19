@@ -1,42 +1,94 @@
-# Jalankan Contoh
+# Lindungi endpoint MCP
 
-Contoh ini memulai MCP Server dengan middleware yang memeriksa header Authorization yang valid.
+Pelajaran ini menargetkan [Spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Instalasi dependensi
+Hubungkan klien MCP lokal ke server yang dilindungi oleh token dari penerbit.
 
-```bash
-pip install "mcp[cli]" 
+## Yang akan Anda pelajari
+
+Konfigurasikan verifikasi token dan bedakan autentikasi dari penerbitan token.
+
+## Prasyarat
+
+Gunakan CPython **3.13.17**, **mcp==2.3.0**, dan **PyJWT==2.15.1**.
+Anda memerlukan penerbit tepercaya yang dapat menerbitkan token akses untuk sumber daya lokal ini.
+Untuk istilah JWT, RS256, dan JWKS, lihat [lab JWT](../../jwt-lab/python/README.md).
+
+## Siapkan dan jalankan
+
+Dari direktori ini:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-## Mulai server
+Di macOS atau Linux, gunakan `source .venv/bin/activate` dan
+`[ -e .env ] || cp .env.example .env`. Langkah penyalinan ini mempertahankan file
+`.env` .
+Atur `OAUTH_ISSUER` dan `OAUTH_JWKS_URL` ke penerbit tepercaya Anda dan URL kumpulan kunci
+publiknya, lalu atur
+`MCP_RESOURCE=http://127.0.0.1:8000/mcp`.
+Dapatkan token akses RS256 dari penerbit tersebut dengan audiens/sumber daya yang sama
+dengan `MCP_RESOURCE` dan cakupan persis `mcp:read`. Simpan di `MCP_ACCESS_TOKEN`.
+Gunakan HTTPS untuk penerbit dan JWKS di luar pengembangan lokal.
 
-```bash
+```powershell
 python server.py
 ```
 
-jalankan klien di terminal lain
+Jalankan `python client.py` di terminal kedua dengan lingkungan yang sama.
+Klien menemukan server modern dan memanggil `get_time`, yang mengembalikan
+stempel waktu UTC dengan informasi zona waktu. Jangan pernah melakukan commit terhadap `.env` atau menggunakan kunci API penyedia sebagai token akses
+MCP.
 
-```bash
-python client.py
-```
+## Yang akan Anda pelajari
 
-Anda seharusnya melihat hasil yang mirip dengan:
+SDK resmi `TokenVerifier` dan `AuthSettings` menerapkan autentikasi,
+cakupan persis, dan pengikatan sumber daya. Tahap ini menggunakan
+[`JWTVerifier`](../../../../../../../03-GettingStarted/11-simple-auth/solution/python/util.py), yang memeriksa tanda tangan
+RS256 terhadap JWKS, penerbit, audiens, klaim identitas wajib, dan
+Tahap solusi mewajibkan `Admin.Write` alih-alih `mcp:read`.
+Tidak ada token tetap atau middleware penguraian header khusus yang tersisa.
 
-```text
-2025-09-30 13:25:54 - mcp_client - INFO - Tool result: meta=None content=[TextContent(type='text', text='{\n  "current_time": "2025-09-30T13:25:54.311900",\n  "timezone": "UTC",\n  "timestamp": 1759238754.3119,\n  "formatted": "2025-09-30 13:25:54"\n}', annotations=None, meta=None)] structuredContent={'current_time': '2025-09-30T13:25:54.311900', 'timezone': 'UTC', 'timestamp': 1759238754.3119, 'formatted': '2025-09-30 13:25:54'} isError=False
-```
+SDK menyediakan `/.well-known/oauth-protected-resource/mcp` (RFC 9728).
+Panggilan tanpa autentikasi menerima 401 dengan `WWW-Authenticate` penunjuk metadata.
+Token valid tanpa cakupan yang diwajibkan menerima 403.
+Meminta token untuk sumber daya yang persis sama mengikuti RFC 8707.
+Contoh ini menggunakan token yang sudah ada; contoh ini tidak memperagakan
+login interaktif, persetujuan, atau PKCE.
 
-ini berarti kredensial yang dikirimkan telah diizinkan.
+Jalankan [pengujian Python bersama](../../../../tests/python/README.md) dari
+akar repositori. Pengujian ini menggunakan penerbit JWKS lokal khusus pengujian dengan tanda tangan RSA sungguhan,
+bukan verifier yang melewati pemeriksaan. Integrasi penerbit eksternal memerlukan
+kredensial dan penerbit tepercaya.
 
-Coba ubah kredensial di `client.py` menjadi "secret-token2", lalu Anda seharusnya melihat teks ini sebagai bagian dari respons:
+Pola sumber: [otorisasi SDK resmi](https://py.sdk.modelcontextprotocol.io/run/authorization/).
 
-```text
-2025-09-30 13:27:44 - httpx - INFO - HTTP Request: POST http://localhost:8000/mcp "HTTP/1.1 403 Forbidden"
-```
+## Periksa pemahaman Anda
 
-ini berarti Anda telah diautentikasi (Anda memiliki kredensial), tetapi kredensial tersebut tidak valid.
+Apakah contoh ini menerbitkan token akses? Tidak. Contoh ini memvalidasi token dari penerbit
+tepercaya.
+
+## Pemecahan masalah
+
+Jika klien tidak dapat terhubung, pastikan server berjalan di port 8000.
+Untuk respons 401 atau 403, pastikan penerbit, audiens, masa berlaku, dan `mcp:read`
+cakupan token sesuai dengan pengaturan. Jangan bagikan token atau log yang memuatnya.
+
+## Ringkasan
+
+Server memvalidasi token dari penerbit sebelum melayani permintaan.
+
+## Langkah berikutnya
+
+Lanjutkan dengan [solusi autentikasi](../../../solution/README.md).
 
 ---
 
-**Penafian**:  
-Dokumen ini telah diterjemahkan menggunakan layanan penerjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Meskipun kami berupaya untuk memberikan hasil yang akurat, harap diperhatikan bahwa terjemahan otomatis mungkin mengandung kesalahan atau ketidakakuratan. Dokumen asli dalam bahasa aslinya harus dianggap sebagai sumber yang otoritatif. Untuk informasi yang penting, disarankan menggunakan jasa penerjemahan manusia profesional. Kami tidak bertanggung jawab atas kesalahpahaman atau penafsiran yang keliru yang timbul dari penggunaan terjemahan ini.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Penafian**:
+Dokumen ini telah diterjemahkan menggunakan layanan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Meskipun kami berupaya untuk mencapai akurasi, harap diketahui bahwa terjemahan otomatis mungkin mengandung kesalahan atau ketidakakuratan. Dokumen asli dalam bahasa aslinya harus dianggap sebagai sumber yang sah. Untuk informasi penting, disarankan menggunakan terjemahan profesional oleh manusia. Kami tidak bertanggung jawab atas kesalahpahaman atau penafsiran yang keliru yang timbul dari penggunaan terjemahan ini.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

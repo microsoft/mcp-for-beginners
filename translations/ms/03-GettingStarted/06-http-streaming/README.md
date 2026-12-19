@@ -1,117 +1,169 @@
-# Penstriman HTTPS dengan Protokol Konteks Model (MCP)
+# HTTP Boleh Strim dengan Model Context Protocol (MCP)
 
-Bab ini menyediakan panduan menyeluruh untuk melaksanakan penstriman yang selamat, boleh diskalakan, dan masa nyata dengan Protokol Konteks Model (MCP) menggunakan HTTPS. Ia merangkumi motivasi untuk penstriman, mekanisme pengangkutan yang tersedia, cara melaksanakan HTTP yang boleh distrim dalam MCP, amalan keselamatan terbaik, migrasi daripada SSE, dan panduan praktikal untuk membina aplikasi MCP penstriman anda sendiri.
+Pelajaran ini menyasarkan [Spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-> [!WARNING]
-> Contoh pelaksanaan dalam pelajaran ini menyasarkan **Spesifikasi MCP
-> `2025-11-25`** dan menunjukkan jeda tangan `initialize` warisan,
-> `Mcp-Session-Id`, GET aliran acara, dan model boleh disambung semula. MCP `2026-07-28`
-> mengeluarkan ciri-ciri tersebut. Permintaan HTTP Boleh Distrim semasa adalah permintaan
-> POST yang berdiri sendiri dengan tajuk `MCP-Protocol-Version` dan `Mcp-Method`, serta
-> `Mcp-Name` apabila diperlukan. Lihat
-> [Apa yang Berubah dalam MCP: Spesifikasi 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md)
-> sebelum menggunakan contoh ini dalam pelaksanaan baru.
+**Tahap:** Pemula. **Anggaran masa:** 45–90 minit, tidak termasuk persediaan.
+**Prasyarat:** [Pengangkutan stdio](../05-stdio-server/README.md) dan
+pengetahuan asas tentang HTTP.
+
+**Laluan:** [Sebelumnya: pengangkutan stdio](../05-stdio-server/README.md) |
+[Seterusnya: MCP Inspector](../13-mcp-inspector/README.md).
+
+Pelajaran ini memperkenalkan penstriman dengan HTTP Boleh Strim. Contoh setempat menggunakan
+HTTP pada gelung balik; penggunaan jarak jauh memerlukan HTTPS serta kebenaran yang sesuai
+dan kawalan rangkaian. Anda akan meneroka pengangkutan, pemberitahuan kemajuan dan
+migrasi daripada pengangkutan HTTP+SSE yang lebih lama.
+
+## Perkara yang akan dipelajari
+
+- Pilih antara stdio dengan HTTP Boleh Strim untuk penggunaan.
+- Terangkan pemberitahuan kemajuan yang terikat pada permintaan.
+- Jalankan contoh HTTP setempat dan kenal pasti kawalan yang diperlukan untuk penggunaan jarak jauh.
+
+> [!NOTE]
+> Penyelesaian yang disertakan menyasarkan **Spesifikasi MCP `2026-07-28`**.
+> Permintaan HTTP Boleh Strim semasa berdikari
+> permintaan POST dengan `MCP-Protocol-Version` dan `Mcp-Method` pengepala, serta
+> `Mcp-Name` jika diperlukan. Lihat
+> [Perkara yang Berubah dalam MCP: Spesifikasi 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md)
+> sebelum menggunakan contoh ini dalam pelaksanaan baharu.
 
 ## Mekanisme Pengangkutan dan Penstriman dalam MCP
 
-Seksyen ini meneroka pelbagai mekanisme pengangkutan yang tersedia dalam MCP dan peranan mereka dalam membolehkan kebolehan penstriman untuk komunikasi masa nyata antara klien dan pelayan.
+Bahagian ini meneroka pelbagai mekanisme pengangkutan yang tersedia dalam MCP dan peranannya dalam membolehkan keupayaan penstriman untuk komunikasi masa nyata antara klien dengan pelayan.
 
 ### Apakah Mekanisme Pengangkutan?
 
-Mekanisme pengangkutan mentakrifkan bagaimana data dipertukarkan antara klien dan pelayan. MCP menyokong pelbagai jenis pengangkutan untuk sesuai dengan persekitaran dan keperluan yang berbeza:
+Mekanisme pengangkutan mentakrifkan cara data ditukar antara klien dengan pelayan. MCP menyokong berbilang jenis pengangkutan untuk memenuhi persekitaran dan keperluan yang berbeza:
 
-- **stdio**: Input/output standard, sesuai untuk alat berasaskan tempatan dan CLI. Mudah tetapi tidak sesuai untuk web atau awan.
-- **HTTP+SSE**: Pengangkutan jauh warisan, sudah tidak digunakan dalam MCP `2025-03-26`
-    dan digantikan oleh Streamable HTTP. Jangan gunakan untuk pelaksanaan baru.
-- **Streamable HTTP**: Pengangkutan penstriman berasaskan HTTP moden, menyokong notifikasi dan skala yang lebih baik. Disyorkan untuk kebanyakan senario produksi dan awan.
+- **stdio**: Input standard/output, sesuai untuk alat setempat dan berasaskan CLI. Ringkas tetapi tidak sesuai untuk web atau awan.
+- **HTTP+SSE**: Pengangkutan jarak jauh legasi, yang ditamatkan penggunaannya dalam MCP `2025-03-26`
+    dan digantikan dengan HTTP Boleh Strim. Jangan gunakannya untuk pelaksanaan baharu.
+- **HTTP Boleh Strim**: Pengangkutan penstriman moden berasaskan HTTP, yang menyokong pemberitahuan dan kebolehskalaan lebih baik. Disyorkan untuk kebanyakan senario awan dan produksi.
 
 ### Jadual Perbandingan
 
 Lihat jadual perbandingan di bawah untuk memahami perbezaan antara mekanisme pengangkutan ini:
 
-| Pengangkutan | Status | Notifikasi | Kegunaan tipikal |
+| Pengangkutan | Status | Pemberitahuan | Kegunaan lazim |
 |---|---|---|---|
-| stdio | Semasa | Ya | Proses subtempatan |
-| HTTP+SSE | Tidak digunakan | Ya | Pelaksanaan jauh warisan |
-| Streamable HTTP | Semasa | Ya | Pelayan jauh dan awan |
+| stdio | Semasa | Ya | Subproses setempat |
+| HTTP+SSE | Ditamatkan | Ya | Pelaksanaan jarak jauh legasi |
+| HTTP Boleh Strim | Semasa | Ya | Pelayan jarak jauh dan awan |
 
-> **Petua:** Memilih pengangkutan yang betul memberi impak kepada prestasi, skala, dan pengalaman pengguna. **Streamable HTTP** disyorkan untuk aplikasi moden, boleh diskalakan, dan sedia awan.
+> **Petua:** Pemilihan pengangkutan yang tepat mempengaruhi prestasi, kebolehskalaan dan pengalaman pengguna. **HTTP Boleh Strim** disyorkan untuk aplikasi moden, boleh skala dan sedia untuk awan.
 
-Pengangkutan standard ialah stdio dan Streamable HTTP. HTTP+SSE hanya muncul dalam
-contoh lama sahaja.
+Pengangkutan standard ialah stdio dan HTTP Boleh Strim. HTTP+SSE hanya muncul dalam
+contoh lama.
 
 ## Penstriman: Konsep dan Motivasi
 
-Memahami konsep asas dan motivasi di sebalik penstriman adalah penting untuk melaksanakan sistem komunikasi masa nyata yang berkesan.
+Memahami konsep asas dan motivasi di sebalik penstriman penting untuk melaksanakan sistem komunikasi masa nyata yang berkesan.
 
-**Penstriman** adalah teknik dalam pengaturcaraan rangkaian yang membolehkan data dihantar dan diterima dalam bahagian kecil yang boleh diurus atau sebagai urutan acara, bukannya menunggu keseluruhan respons siap. Ini sangat berguna untuk:
+**Penstriman** ialah teknik dalam pengaturcaraan rangkaian yang membolehkan data dihantar dan diterima dalam cebisan kecil yang mudah diurus atau sebagai jujukan peristiwa, dan bukannya menunggu sehingga keseluruhan respons tersedia. Teknik ini amat berguna untuk:
 
-- Fail besar atau set data.
-- Kemas kini masa nyata (contohnya, chat, bar kemajuan).
-- Pengiraan lama di mana anda mahu terus memaklumkan pengguna.
+- Fail atau set data yang besar.
+- Kemas kini masa nyata (cth., sembang, bar kemajuan).
+- Pengiraan yang mengambil masa lama dan anda mahu pengguna sentiasa dimaklumkan.
 
-Berikut adalah perkara yang perlu anda tahu mengenai penstriman pada tahap tinggi:
+Berikut perkara yang perlu diketahui tentang penstriman secara umum:
 
-- Data dihantar secara berperingkat, bukan sekaligus.
-- Klien boleh memproses data apabila ia sampai.
-- Mengurangkan kelewatan yang dirasai dan memperbaiki pengalaman pengguna.
+- Data dihantar secara beransur-ansur, bukan sekali gus.
+- Klien boleh memproses data semasa data diterima.
+- Mengurangkan kependaman yang dirasai dan meningkatkan pengalaman pengguna.
 
-### Kenapa guna penstriman?
+### Mengapa menggunakan penstriman?
 
-Sebab-sebab menggunakan penstriman adalah seperti berikut:
+Sebab menggunakan penstriman adalah seperti berikut:
 
-- Pengguna mendapat maklum balas segera, bukan hanya di akhir
-- Membolehkan aplikasi masa nyata dan UI responsif
-- Penggunaan sumber rangkaian dan pengiraan yang lebih cekap
+- Pengguna menerima maklum balas serta-merta, bukan hanya pada penghujungnya
+- Membolehkan aplikasi masa nyata dan UI yang responsif
+- Penggunaan sumber rangkaian dan pengkomputeran yang lebih cekap
 
-### Contoh Mudah: Pelayan & Klien Penstriman HTTP
+### Contoh: penstriman MCP semasa dan HTTP umum
 
-Berikut adalah contoh mudah bagaimana penstriman boleh dilaksanakan:
+Contoh Python menggunakan MCP semasa. Perbandingan ringkas Java WebFlux
+di bawah ialah HTTP umum, **bukan pelaksanaan MCP**: titik akhir GETnya
+tidak melaksanakan penemuan, alat atau metadata permintaan. Untuk pelaksanaan MCP Java
+semasa yang lengkap, gunakan panduan [pelayan dan klien](solution/java/README.md),
+yang melaporkan kemajuan semasa `calculate` panggilan alat.
 
 #### Python
 
-**Pelayan (Python, menggunakan FastAPI dan StreamingResponse):**
+**Pelayan (Python, menggunakan aplikasi HTTP MCP rasmi):**
 
 ```python
-from fastapi import FastAPI
-from fastapi.responses import StreamingResponse
-import time
+"""Stateless MCP Streamable HTTP with request-scoped progress."""
 
-app = FastAPI()
+import asyncio
 
-async def event_stream():
-    for i in range(1, 6):
-        yield f"data: Message {i}\n\n"
-        time.sleep(1)
+from mcp.server import MCPServer
+from mcp.server.mcpserver import Context
+from mcp.server.transport_security import TransportSecuritySettings
 
-@app.get("/stream")
-def stream():
-    return StreamingResponse(event_stream(), media_type="text/event-stream")
+mcp = MCPServer("File processing")
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
+)
+
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
+
+
+app = mcp.streamable_http_app(
+    stateless_http=True, transport_security=security, host="127.0.0.1",
+)
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
-**Klien (Python, menggunakan requests):**
+**Klien (Python, menggunakan klien MCP rasmi):**
 
 ```python
-import requests
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
 
-with requests.get("http://localhost:8000/stream", stream=True) as r:
-    for line in r.iter_lines():
-        if line:
-            print(line.decode())
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
+
+
+async def main() -> None:
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
-Contoh ini menunjukkan pelayan menghantar satu siri mesej kepada klien apabila tersedia, bukan menunggu semua mesej siap.
-
-**Cara ia berfungsi:**
-
-- Pelayan menghantar setiap mesej apabila ia sudah siap.
-- Klien menerima dan mencetak setiap bahagian apabila ia sampai.
-
-**Keperluan:**
-
-- Pelayan mesti menggunakan respons penstriman (contohnya, `StreamingResponse` dalam FastAPI).
-- Klien mesti memproses respons sebagai aliran (`stream=True` dalam requests).
-- Content-Type biasanya `text/event-stream` atau `application/octet-stream`.
+Pelayan melaporkan tiga pemberitahuan kemajuan sebelum memulangkan satu hasil alat
+yang lengkap. SDK mengurus strim respons POST dan mengaitkan kemajuan
+dengan panggil balik panggilan itu. Tiada kebergantungan pada `requests` atau FastAPI diperlukan.
 
 #### Java
 
@@ -180,321 +232,272 @@ public class CalculatorClientApplication implements CommandLineRunner {
 
 **Nota Pelaksanaan Java:**
 
-- Menggunakan stack reaktif Spring Boot dengan `Flux` untuk penstriman
-- `ServerSentEvent` menyediakan penstriman acara berstruktur dengan jenis acara
-- `WebClient` dengan `bodyToFlux()` membolehkan penggunaan penstriman reaksif
-- `delayElements()` mensimulasikan masa pemprosesan antara acara
-- Acara boleh mempunyai jenis (`info`, `result`) untuk pengendalian klien yang lebih baik
+- Menggunakan tindanan reaktif Spring Boot dengan `Flux` untuk penstriman
+- `ServerSentEvent` menyediakan penstriman peristiwa berstruktur dengan jenis peristiwa
+- `WebClient` dengan `bodyToFlux()` membolehkan penggunaan penstriman reaktif
+- `delayElements()` mensimulasikan masa pemprosesan antara peristiwa
+- Peristiwa boleh mempunyai jenis (`info`, `result`) untuk pengendalian klien yang lebih baik
 
-### Perbandingan: Penstriman Klasik vs Penstriman MCP
+### Perbandingan: Penstriman Klasik berbanding Penstriman MCP
 
-Perbezaan cara penstriman berfungsi dalam cara "klasik" berbanding bagaimana ia berfungsi dalam MCP boleh digambarkan seperti berikut:
+Perbezaan cara penstriman berfungsi secara "klasik" berbanding cara ia berfungsi dalam MCP boleh digambarkan seperti berikut:
 
-| Ciri                   | Penstriman HTTP Klasik        | Penstriman MCP (Notifikasi)       |
+| Ciri                | Penstriman HTTP Klasik         | Penstriman MCP (Pemberitahuan)      |
 |------------------------|-------------------------------|-------------------------------------|
-| Respons utama           | Berbahagian                   | Tunggal, di akhir                 |
-| Kemas kini kemajuan     | Dihantar sebagai bahagian data| Dihantar sebagai notifikasi       |
-| Keperluan klien        | Mesti memproses aliran         | Mesti melaksanakan pengendal mesej |
-| Kes penggunaan          | Fail besar, aliran token AI    | Kemajuan, log, maklum balas masa nyata |
+| Respons utama          | Berbahagian                       | Satu, pada penghujungnya                      |
+| Kemas kini kemajuan       | Dihantar sebagai cebisan data           | Dihantar sebagai pemberitahuan               |
+| Keperluan klien    | Mesti memproses strim           | Panggil balik kemajuan SDK bagi setiap panggilan      |
+| Kes penggunaan               | Fail besar, strim token AI | Kemajuan terikat pada permintaan             |
 
-### Perbezaan Utama yang Diperhatikan
+### Syor
 
-Selain itu, berikut adalah beberapa perbezaan utama:
-
-- **Corak Komunikasi:**
-  - Penstriman HTTP klasik: Menggunakan pengkodingan penghantaran berbahagian mudah untuk menghantar data dalam bahagian
-  - Penstriman MCP: Menggunakan sistem notifikasi berstruktur dengan protokol JSON-RPC
-
-- **Format Mesej:**
-  - HTTP klasik: Bahagian teks biasa dengan baris baru
-  - MCP: Objek Notifikasi LoggingMessage berstruktur dengan metadata
-
-- **Pelaksanaan Klien:**
-  - HTTP klasik: Klien mudah yang memproses respons penstriman
-  - MCP: Klien lebih kompleks dengan pengendal mesej untuk memproses jenis mesej berbeza
-
-- **Kemas Kini Kemajuan:**
-  - HTTP klasik: Kemajuan adalah sebahagian daripada aliran respons utama
-  - MCP: Kemajuan dihantar melalui mesej notifikasi berasingan manakala respons utama sampai di akhir
-
-### Cadangan
-
-Terdapat beberapa perkara yang kami cadangkan apabila memilih antara melaksanakan penstriman klasik (sebagai titik akhir yang kami tunjukkan di atas menggunakan `/stream`) berbanding memilih penstriman melalui MCP.
-
-- **Untuk keperluan penstriman mudah:** Penstriman HTTP klasik lebih mudah dilaksanakan dan mencukupi untuk keperluan penstriman asas.
-
-
-- **Untuk aplikasi kompleks dan interaktif:** Penstriman MCP menyediakan pendekatan yang lebih tersusun dengan metadata yang lebih kaya dan pemisahan antara pemberitahuan dan keputusan akhir.
-
-- **Untuk aplikasi AI:** Sistem pemberitahuan MCP amat berguna untuk tugas AI yang berjalan lama di mana anda ingin memastikan pengguna sentiasa maklum tentang kemajuan.
+Pilih antara titik akhir HTTP umum, seperti `/calculate`
+perbandingan Java, dengan MCP berdasarkan kontrak klien. Titik akhir umum mungkin sesuai untuk
+strim data ringkas; pemberitahuan kemajuan MCP membantu melaporkan status
+panggilan alat yang mengambil masa lama sambil mengasingkan hasil akhir.
 
 ## Penstriman dalam MCP
 
-Baik, jadi anda sudah melihat beberapa cadangan dan perbandingan setakat ini mengenai perbezaan antara penstriman klasik dan penstriman dalam MCP. Mari kita terokai secara terperinci bagaimana anda boleh memanfaatkan penstriman dalam MCP.
-
-Memahami bagaimana penstriman berfungsi dalam rangka kerja MCP adalah penting untuk membina aplikasi responsif yang memberikan maklum balas masa nyata kepada pengguna semasa operasi yang berjalan lama.
-
-Dalam MCP, penstriman bukan tentang menghantar respon utama secara bersegmen, tetapi tentang menghantar **pemberitahuan** kepada klien semasa alat memproses permintaan. Pemberitahuan ini boleh termasuk kemas kini kemajuan, log, atau acara lain.
+Dalam MCP, respons alat akhir kekal sebagai hasil JSON-RPC yang lengkap.
+Semasa permintaan sedang berjalan, strim responsnya boleh membawa
+`notifications/progress` mesej yang dikaitkan dengan token kemajuan permintaan itu.
 
 ### Cara ia berfungsi
 
-Keputusan utama masih dihantar sebagai satu respon tunggal. Namun, pemberitahuan boleh dihantar sebagai mesej berasingan semasa pemprosesan dan dengan itu mengemas kini klien secara masa nyata. Klien mesti boleh mengendalikan dan memaparkan pemberitahuan ini.
+Hasil utama masih dihantar sebagai satu respons. Walau bagaimanapun, pemberitahuan boleh dihantar sebagai mesej berasingan semasa pemprosesan lalu mengemas kini klien dalam masa nyata. Klien mesti dapat mengendalikan dan memaparkan pemberitahuan ini.
 
-### Latihan pilihan: sambung ke pelayan MCP yang dihoskan
+### Latihan: gunakan kemajuan terikat pada permintaan
 
-Anda juga boleh menggunakan Streamable HTTP tanpa menjalankan pelayan tempatan. Contoh ini
-menyambung ke [Parallel Search MCP](https://docs.parallel.ai/integrations/mcp/search-mcp),
-mengesan alatan, dan mencari dokumentasi MCP awam menggunakan SDK
-Python yang sama seperti [klien tempatan](../../../../03-GettingStarted/06-http-streaming/solution/python/client.py).
+Mulakan [pelayan Python setempat](./solution/python/README.md). Klien ini
+menggunakan alat yang disertakan dan bukannya mengandaikan bahawa perkhidmatan luaran yang `process_files` dihoskan menyokong spesifikasi semasa. Tiada data meninggalkan gelung balik.
+Tiada data meninggalkan gelung balik.
 
-Titik laluan tanpa nama Parallel tidak memerlukan akaun atau kunci API. Akses percuma adalah
-terhad pada kadar. Menjalankan skrip ini menghantar pertanyaan carian, objektif, dan
-pengecam sesi rawak kepada Parallel. Perkhidmatan juga menawarkan `web_fetch`,
-yang menghantar URL yang diminta dan sebarang konteks yang diberikan kepada Parallel. Gunakan
-maklumat awam untuk latihan ini; lihat [terma](https://parallel.ai/customer-terms)
-dan [dasar privasi](https://parallel.ai/privacy-policy).
-
-Dengan Python 3.10 atau lebih baru dan persekitaran maya diaktifkan, pasang SDK:
+Dengan CPython 3.13.17 dan persekitaran maya yang diaktifkan, pasang SDK:
 
 ```sh
-python -m pip install "mcp>=1.10,<2"
+python -m pip install "mcp==2.3.0"
 ```
 
-Simpan ini sebagai `hosted_search.py` dan jalankan `python hosted_search.py`:
+Simpan ini sebagai `progress_client.py` dan jalankannya `python progress_client.py`:
 
 ```python
-import asyncio
-from uuid import uuid4
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
 
-from mcp import ClientSession
-from mcp.client.streamable_http import streamablehttp_client
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
 
 
 async def main() -> None:
-    session_id = str(uuid4())
-    async with streamablehttp_client("https://search.parallel.ai/mcp") as (
-        read_stream,
-        write_stream,
-        _,
-    ):
-        async with ClientSession(read_stream, write_stream) as session:
-            await session.initialize()
-            tools = await session.list_tools()
-            print("Available tools:", [tool.name for tool in tools.tools])
-
-            result = await session.call_tool(
-                "web_search",
-                {
-                    "objective": "Find the official MCP Streamable HTTP documentation",
-                    "search_queries": ["MCP Streamable HTTP documentation"],
-                    "session_id": session_id,
-                },
-            )
-            if result.isError:
-                raise RuntimeError(f"Search tool failed: {result.content}")
-            for block in result.content:
-                if block.type == "text":
-                    print(block.text)
-
-
-async def run() -> None:
-    await asyncio.wait_for(main(), timeout=60)
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
 
 
 if __name__ == "__main__":
-    asyncio.run(run())
+    asyncio.run(main())
 ```
 
-Jangkaan penemuan termasuk `web_search` dan `web_fetch`, diikuti oleh respons carian
-yang mengandungi URL sumber dan petikan. Keputusan boleh berbeza atau kosong.
-Skrip memeriksa `isError` kerana alat boleh gagal walaupun permintaan HTTP
-berjaya. Jika akses dihadkan pada kadar, tunggu sebelum mencuba lagi. Gunakan semula
-`session_id` yang sama jika anda melanjutkan skrip dengan panggilan carian atau fetch berkaitan.
-
-Streamable HTTP membenarkan kedua-dua respons JSON dan SSE; pelayan ini boleh mengembalikan
-keputusan JSON lengkap tanpa pemberitahuan kemajuan. SDK mengendalikan
-pengangkutan. Teruskan dengan contoh tempatan di bawah untuk belajar tentang pemberitahuan.
-Skrip pilihan ini membuat satu carian eksplisit dan menutup sambungannya apabila
-selesai. Jika anda kemudian pendedahkan alatan ini kepada agen, agen mungkin akan memanggil
-mereka semasa kerjanya; anggap teks web yang diperoleh sebagai data yang tidak boleh dipercayai.
+Jangkakan tiga kemas kini kemajuan yang meningkat diikuti hasil fail yang lengkap.
+Skrip ini menyemak `is_error` kerana alat boleh gagal walaupun HTTP berjaya.
+Kemajuan tergolong dalam respons POST ini; tiada sesi protokol berterusan,
+strim GET kendiri atau pengecam sesi diperlukan.
 
 ## Apakah Pemberitahuan?
 
-Kami sebut "Pemberitahuan", apa maksudnya dalam konteks MCP?
+Kita menyebut "Pemberitahuan"; apakah maksudnya dalam konteks MCP?
 
-Pemberitahuan adalah mesej JSON-RPC yang tidak mempunyai `id` dan tidak
-menerima respons. MCP menggunakan pemberitahuan untuk kemajuan, pembatalan, dan
-acara satu hala lain.
+Pemberitahuan ialah mesej JSON-RPC yang tidak mempunyai `id` dan tidak
+menerima respons. MCP menggunakan pemberitahuan untuk kemajuan, pembatalan dan
+peristiwa sehala yang lain.
 
-Dalam MCP `2025-11-25`, klien menghantar `notifications/initialized` selepas
-jabat tangan inisialisasi. MCP `2026-07-28` tidak mempunyai jabat tangan inisialisasi, jadi
-pemberitahuan ini adalah tingkah laku warisan.
+MCP `2026-07-28` tidak mempunyai jabat tangan pemulaan atau
+`notifications/initialized`. SDK menghantar metadata permintaan secara berasingan
+pada setiap operasi.
 
-Pemberitahuan kelihatan seperti ini sebagai mesej JSON:
-
-```json
-{
-  jsonrpc: "2.0";
-  method: string;
-  params?: {
-    [key: string]: unknown;
-  };
-}
-```
-
-Logging adalah satu ciri yang menggunakan pemberitahuan; pemberitahuan sendiri adalah
-jenis mesej JSON-RPC umum.
-
-> **Tamat tempoh dalam MCP `2026-07-28`:** ciri Logging kekal tersedia
-> untuk keserasian tetapi layak untuk dikeluarkan dalam semakan spesifikasi pertama
-> yang dikeluarkan pada atau selepas 28 Julai 2027. Pelaksanaan baru harus menggunakan
-> `stderr` dengan stdio atau OpenTelemetry untuk kebolehlihatan berstruktur.
-
-Untuk pelaksanaan warisan `2025-11-25`, pelayan mengaktifkan kemampuan Logging
-seperti berikut:
+Pemberitahuan kelihatan seperti berikut sebagai mesej JSON:
 
 ```json
 {
-  "capabilities": {
-    "logging": {}
+  "jsonrpc": "2.0",
+  "method": "notifications/progress",
+  "params": {
+    "progressToken": "request-42",
+    "progress": 1,
+    "total": 3,
+    "message": "Processed file 1"
   }
 }
 ```
 
-> [!NOTE]
-> Bergantung pada SDK yang digunakan, logging mungkin diaktifkan secara lalai, atau anda mungkin perlu mengaktifkannya secara eksplisit dalam konfigurasi pelayan anda.
-
-Terdapat jenis pemberitahuan yang berbeza:
-
-| Tahap     | Penerangan                    | Contoh Kes Penggunaan               |
-|-----------|------------------------------|------------------------------------|
-| debug     | Maklumat pengesanan terperinci | Titik masuk/keluar fungsi          |
-| info      | Mesej maklumat umum          | Kemas kini kemajuan operasi        |
-| notice    | Acara normal tetapi penting  | Perubahan konfigurasi              |
-| warning   | Keadaan amaran               | Penggunaan ciri yang tidak disarankan |
-| error     | Keadaan ralat                | Kegagalan operasi                  |
-| critical  | Keadaan kritikal             | Kegagalan komponen sistem          |
-| alert     | Tindakan mesti diambil segera | Pengesanan kerosakan data          |
-| emergency | Sistem tidak boleh digunakan | Kegagalan sistem sepenuhnya        |
+Klien membekalkan token kemajuan dalam metadata permintaan yang memulakan proses.
+Gunakan panggil balik kemajuan SDK dan bukannya membina token secara manual.
+Kemajuan bukan saluran luar jalur: ia tergolong dalam permintaan yang sedang aktif.
+Untuk diagnostik, gunakan stderr dengan stdio atau kebolehcerapan berstruktur seperti
+OpenTelemetry, bukan ciri Pengelogan protokol yang telah ditamatkan.
 
 ## Melaksanakan Pemberitahuan dalam MCP
 
-Untuk melaksanakan pemberitahuan dalam MCP, anda perlu menyediakan kedua-dua pihak pelayan dan klien untuk mengendalikan kemas kini masa nyata. Ini membolehkan aplikasi anda memberikan maklum balas segera kepada pengguna semasa operasi yang berjalan lama.
+Untuk melaksanakan pemberitahuan dalam MCP, anda perlu menyediakan bahagian pelayan dan klien supaya dapat mengendalikan kemas kini masa nyata. Ini membolehkan aplikasi anda memberikan maklum balas segera kepada pengguna semasa operasi yang mengambil masa lama.
 
-### Pihak pelayan: Menghantar Pemberitahuan
+### Bahagian pelayan: Menghantar Pemberitahuan
 
-Mari mulakan dengan pihak pelayan. Dalam MCP, anda mentakrif alat yang boleh menghantar pemberitahuan semasa memproses permintaan. Pelayan menggunakan objek konteks (biasanya `ctx`) untuk menghantar mesej kepada klien.
+Mari mulakan dengan bahagian pelayan. Dalam MCP, anda mentakrifkan alat yang boleh menghantar pemberitahuan semasa memproses permintaan. Pelayan menggunakan objek konteks (biasanya `ctx`) untuk menghantar mesej kepada klien.
 
 #### Python
 
 ```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    await ctx.info("Processing file 1/3...")
-    await ctx.info("Processing file 2/3...")
-    await ctx.info("Processing file 3/3...")
-    return TextContent(type="text", text=f"Done: {message}")
+from mcp.server.mcpserver import Context
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
 ```
 
-Dalam contoh sebelumnya, alat `process_files` menghantar tiga pemberitahuan kepada klien semasa memproses setiap fail. Kaedah `ctx.info()` digunakan untuk menghantar mesej maklumat.
+Alat `process_files` melaporkan kemajuan semasa memproses fail.
+`ctx.report_progress(...)` menghantar `notifications/progress`; ia tidak menggunakan
+panggil balik pengelogan yang telah ditamatkan.
 
-Selain itu, untuk mengaktifkan pemberitahuan, pastikan pelayan anda menggunakan pengangkutan penstriman (seperti `streamable-http`) dan klien anda melaksanakan pengendali mesej untuk memproses pemberitahuan. Berikut ialah cara anda boleh menetapkan pelayan untuk menggunakan pengangkutan `streamable-http`:
+Pastikan penstriman respons HTTP didayakan untuk kemajuan dan berikan
+`progress_callback` semasa memanggil alat. Pelayan yang disertakan berjalan seperti berikut:
 
 ```python
-mcp.run(transport="streamable-http")
+# app was built with stateless_http=True and Host/Origin checks.
+import uvicorn
+uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
 #### .NET
 
 ```csharp
-[Tool("A tool that sends progress notifications")]
-public async Task<TextContent> ProcessFiles(string message, ToolContext ctx)
+using System.ComponentModel;
+using ModelContextProtocol;
+using ModelContextProtocol.Server;
+
+[McpServerToolType]
+public sealed class FileTools
 {
-    await ctx.Info("Processing file 1/3...");
-    await ctx.Info("Processing file 2/3...");
-    await ctx.Info("Processing file 3/3...");
-    return new TextContent
+    [McpServerTool, Description("A tool that sends progress notifications")]
+    public static async Task<string> ProcessFiles(
+        string message,
+        IProgress<ProgressNotificationValue> progress,
+        CancellationToken cancellationToken)
     {
-        Type = "text",
-        Text = $"Done: {message}"
-    };
+        for (int i = 1; i <= 3; i++)
+        {
+            progress.Report(new ProgressNotificationValue
+            {
+                Progress = i,
+                Total = 3,
+                Message = $"Processing file {i}/3..."
+            });
+            await Task.Delay(500, cancellationToken);
+        }
+
+        return $"Done: {message}";
+    }
 }
 ```
 
-Dalam contoh .NET ini, alat `ProcessFiles` dihias dengan atribut `Tool` dan menghantar tiga pemberitahuan kepada klien semasa memproses setiap fail. Kaedah `ctx.Info()` digunakan untuk menghantar mesej maklumat.
+Dalam contoh .NET ini, alat `ProcessFiles` ditandakan dengan atribut `[McpServerTool]` dan menghantar tiga pemberitahuan kemajuan kepada klien semasa memproses setiap fail. SDK menyuntik parameter `IProgress<ProgressNotificationValue>` secara automatik (parameter itu tidak muncul dalam skema input alat), dan setiap panggilan `progress.Report(...)` menghantar mesej `notifications/progress` kepada klien.
 
-Untuk mengaktifkan pemberitahuan dalam pelayan MCP .NET anda, pastikan anda menggunakan pengangkutan penstriman:
+Untuk mendayakan pemberitahuan dalam pelayan MCP .NET anda, pastikan anda menggunakan pengangkutan HTTP Boleh Strim daripada `ModelContextProtocol.AspNetCore` pakej:
 
 ```csharp
-var builder = McpBuilder.Create();
-await builder
-    .UseStreamableHttp() // Enable streamable HTTP transport
-    .Build()
-    .RunAsync();
+var builder = WebApplication.CreateBuilder(args);
+builder.Configuration["AllowedHosts"] = "localhost;127.0.0.1;[::1]";
+builder.WebHost.UseUrls("http://127.0.0.1:5000");
+
+builder.Services
+    .AddMcpServer()
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithTools<FileTools>();
+
+var app = builder.Build();
+app.Use(async (context, next) =>
+{
+    var origin = context.Request.Headers.Origin;
+    if (origin.Count > 0 &&
+        (origin.Count != 1 || !string.Equals(origin[0],
+            $"{context.Request.Scheme}://{context.Request.Host}", StringComparison.OrdinalIgnoreCase)))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+    await next(context);
+});
+app.MapMcp("/mcp");
+app.Run();
 ```
 
-### Pihak klien: Menerima Pemberitahuan
+### Bahagian klien: Menerima Pemberitahuan
 
-Klien mesti melaksanakan pengendali mesej untuk memproses dan memaparkan pemberitahuan semasa ia tiba.
+Klien mesti melaksanakan pengendali mesej untuk memproses dan memaparkan pemberitahuan apabila diterima.
 
 #### Python
 
-```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
-
-async with ClientSession(
-   read_stream, 
-   write_stream,
-   logging_callback=logging_collector,
-   message_handler=message_handler,
-) as session:
-```
-
-Dalam kod sebelumnya, fungsi `message_handler` menyemak jika mesej yang masuk adalah pemberitahuan. Jika ya, ia mencetak pemberitahuan; jika tidak, ia memprosesnya sebagai mesej pelayan biasa. Juga ambil perhatian bagaimana `ClientSession` diinisialisasi dengan `message_handler` untuk mengendalikan pemberitahuan yang masuk.
+Dalam klien latihan [ini](#exercise-consume-request-scoped-progress),
+`show_progress` mengendalikan kemajuan panggilan. Penemuan wire yang jelas memasang keupayaan
+pelayan sebelum `call_tool`; SDK mengaitkan kemas kini dengan
+permintaan yang memulakan proses.
 
 #### .NET
 
 ```csharp
-// Define a message handler
-void MessageHandler(IJsonRpcMessage message)
+using ModelContextProtocol;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+
+var transport = new HttpClientTransport(new()
 {
-    if (message is ServerNotification notification)
-    {
-        Console.WriteLine($"NOTIFICATION: {notification}");
-    }
-    else
-    {
-        Console.WriteLine($"SERVER MESSAGE: {message}");
-    }
-}
+    Endpoint = new Uri("http://127.0.0.1:5000/mcp")
+});
 
-// Create and use a client session with the message handler
-var clientOptions = new ClientSessionOptions
-{
-    MessageHandler = MessageHandler,
-    LoggingCallback = (level, message) => Console.WriteLine($"[{level}] {message}")
-};
+await using var client = await McpClient.CreateAsync(transport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 
-using var client = new ClientSession(readStream, writeStream, clientOptions);
-await client.InitializeAsync();
+// Handle progress notifications as they arrive
+var progress = new Progress<ProgressNotificationValue>(p =>
+    Console.WriteLine($"NOTIFICATION: {p.Progress}/{p.Total} {p.Message}"));
 
-// Now the client will process notifications through the MessageHandler
+var result = await client.CallToolAsync(
+    "process_files",
+    new Dictionary<string, object?> { ["message"] = "hello" },
+    progress);
+
+Console.WriteLine(result.Content.OfType<TextContentBlock>().First().Text);
 ```
 
+Dalam contoh .NET ini, klien memberikan pengendali `IProgress<ProgressNotificationValue>`
+kepada `CallToolAsync`. SDK melampirkan token kemajuan pada permintaan
+dan menghalakan mesej `notifications/progress` yang sepadan kepada pengendali itu.
+Penjadualan panggil balik boleh mempengaruhi masa output dipaparkan. Untuk jenis pemberitahuan
+lain, anda boleh mendaftarkan pengendali dengan `client.RegisterNotificationHandler(...)`.
 
-Dalam contoh .NET ini, fungsi `MessageHandler` memeriksa sama ada mesej yang masuk adalah notifikasi. Jika ya, ia mencetak notifikasi itu; jika tidak, ia memprosesnya sebagai mesej pelayan biasa. `ClientSession` diinisialisasi dengan pengendali mesej melalui `ClientSessionOptions`.
+Untuk HTTP Boleh Strim, pastikan penstriman respons didayakan dan sediakan panggil balik
+kemajuan pada permintaan. Stdio juga menyokong pemberitahuan.
 
-Untuk membolehkan notifikasi, pastikan pelayan anda menggunakan pengangkutan penstriman (seperti `streamable-http`) dan klien anda mengimplimentasikan pengendali mesej untuk memproses notifikasi.
+## Pemberitahuan Kemajuan & Senario
 
-## Notifikasi Kemajuan & Senario
+Bahagian ini menerangkan konsep pemberitahuan kemajuan dalam MCP, sebab pemberitahuan itu penting dan cara melaksanakannya menggunakan HTTP Boleh Strim. Anda juga akan menemui tugasan praktikal untuk mengukuhkan pemahaman anda.
 
-Bahagian ini menerangkan konsep notifikasi kemajuan dalam MCP, mengapa ia penting, dan bagaimana untuk melaksanakannya menggunakan Streamable HTTP. Anda juga akan menemui tugasan praktikal untuk mengukuhkan pemahaman anda.
-
-Notifikasi kemajuan adalah mesej masa nyata yang dihantar dari pelayan ke klien semasa operasi yang berjalan lama. Daripada menunggu keseluruhan proses selesai, pelayan memaklumkan klien tentang status semasa. Ini meningkatkan ketelusan, pengalaman pengguna, dan memudahkan penyahpepijatan.
+Pemberitahuan kemajuan ialah mesej masa nyata yang dihantar daripada pelayan kepada klien semasa operasi yang mengambil masa lama. Daripada menunggu keseluruhan proses selesai, pelayan terus memaklumkan klien tentang status semasa. Ini meningkatkan ketelusan dan pengalaman pengguna serta memudahkan penyahpepijatan.
 
 **Contoh:**
 
@@ -507,143 +510,129 @@ Notifikasi kemajuan adalah mesej masa nyata yang dihantar dari pelayan ke klien 
 
 ```
 
-### Mengapa Gunakan Notifikasi Kemajuan?
+### Cara Melaksanakan Pemberitahuan Kemajuan
 
-Notifikasi kemajuan adalah penting untuk beberapa sebab:
+Berikut cara anda boleh melaksanakan pemberitahuan kemajuan dalam MCP:
 
-- **Pengalaman pengguna yang lebih baik:** Pengguna melihat kemas kini semasa kerja sedang dijalankan, bukan hanya pada akhirnya.
-- **Maklum balas masa nyata:** Klien boleh memaparkan bar kemajuan atau log, menjadikan aplikasi rasa responsif.
-- **Mudah untuk penyahpepijatan dan pemantauan:** Pembangun dan pengguna dapat melihat di mana proses mungkin lambat atau tersekat.
+- **Pada pelayan:** Gunakan `ctx.report_progress(progress, total, message)` semasa
+  setiap item diproses, sebelum memulangkan hasil akhir.
+- **Pada klien:** Laksanakan pengendali mesej yang mendengar dan memaparkan pemberitahuan apabila diterima. Pengendali ini membezakan pemberitahuan daripada hasil akhir.
 
-### Cara Melaksanakan Notifikasi Kemajuan
-
-Berikut adalah cara anda boleh melaksanakan notifikasi kemajuan dalam MCP:
-
-- **Pada pelayan:** Gunakan `ctx.info()` atau `ctx.log()` untuk menghantar notifikasi setiap kali item diproses. Ini menghantar mesej kepada klien sebelum keputusan utama siap.
-- **Pada klien:** Laksanakan pengendali mesej yang mendengar dan memaparkan notifikasi semasa ia tiba. Pengendali ini membezakan antara notifikasi dan keputusan akhir.
-
-**Contoh Pelayan:**
-
-#### Python
-
-```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    for i in range(1, 11):
-        await ctx.info(f"Processing document {i}/10")
-    await ctx.info("Processing complete!")
-    return TextContent(type="text", text=f"Done: {message}")
-```
-
-**Contoh Klien:**
-
-#### Python
-
-```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
-```
+Latihan [ini](#exercise-consume-request-scoped-progress) merangkumi klien Python yang lengkap serta pautan ke pelayannya.
+merangkumi klien Python yang lengkap serta pautan ke pelayannya.
 
 ## Pertimbangan Keselamatan
 
-Keselamatan harus menjadi keutamaan apabila melaksanakan sebarang pelayan, terutamanya apabila menggunakan pengangkutan berasaskan HTTP seperti Streamable HTTP dalam MCP.
+Keselamatan harus menjadi keutamaan utama semasa melaksanakan mana-mana pelayan, khususnya apabila menggunakan pengangkutan berasaskan HTTP seperti HTTP Boleh Strim dalam MCP.
 
-Apabila melaksanakan pelayan MCP dengan pengangkutan berasaskan HTTP, keselamatan menjadi perkara utama yang memerlukan perhatian teliti terhadap pelbagai vektor serangan dan mekanisme perlindungan.
+Apabila melaksanakan pelayan MCP dengan pengangkutan berasaskan HTTP, keselamatan menjadi perkara amat penting yang memerlukan perhatian teliti terhadap pelbagai vektor serangan dan mekanisme perlindungan.
 
 ### Gambaran Keseluruhan
 
-Keselamatan adalah penting apabila mendedahkan pelayan MCP melalui HTTP. Streamable HTTP memperkenalkan permukaan serangan baru dan memerlukan konfigurasi teliti.
+Keselamatan amat penting apabila mendedahkan pelayan MCP melalui HTTP. HTTP Boleh Strim memperkenalkan permukaan serangan baharu dan memerlukan konfigurasi yang teliti.
 
-Berikut adalah beberapa pertimbangan keselamatan utama:
+Berikut ialah beberapa pertimbangan keselamatan utama:
 
-- **Pengesahan Header Origin**: Sentiasa sahkan header `Origin` bagi mengelakkan serangan DNS rebinding.
-- **Pengikatan Localhost**: Untuk pembangunan tempatan, kaitkan pelayan ke `localhost` supaya tidak didedahkan ke internet awam.
-- **Pengesahan**: Laksanakan pengesahan (contoh, kunci API, OAuth) untuk penyebaran pengeluaran.
-- **CORS**: Tetapkan polisi Cross-Origin Resource Sharing (CORS) untuk mengehadkan akses.
-- **HTTPS**: Gunakan HTTPS dalam pengeluaran untuk menyulitkan trafik.
+- **Pengesahan Host dan Origin**: Sahkan host HTTP dan sebarang pengepala `Origin`
+  seperti yang diperlukan oleh pengangkutan untuk membantu mempertahankan diri daripada pengikatan semula DNS.
+  Semakan Origin bukan pengesahan; klien bukan pelayar boleh menggugurkan pengepala itu.
+- **Pengikatan gelung balik**: Untuk pembangunan setempat, ikat pada alamat gelung balik
+  seperti `127.0.0.1` dan bukannya antara muka awam.
+- **Pengesahan**: Laksanakan pengesahan (cth., kunci API, OAuth) untuk penggunaan produksi.
+- **CORS**: Konfigurasikan Perkongsian Sumber Silang Asal (CORS) untuk mengehadkan akses.
+- **HTTPS**: Gunakan HTTPS dalam produksi untuk menyulitkan trafik.
 
 ### Amalan Terbaik
 
-Selain itu, berikut adalah beberapa amalan terbaik yang harus diikuti semasa melaksanakan keselamatan dalam pelayan penstriman MCP anda:
+Selain itu, berikut ialah beberapa amalan terbaik yang perlu diikuti semasa melaksanakan keselamatan dalam pelayan penstriman MCP anda:
 
-- Jangan sekali-kali percaya pada permintaan masuk tanpa pengesahan.
-- Log dan pantau semua akses dan ralat.
+- Jangan sekali-kali mempercayai permintaan masuk tanpa pengesahan.
+- Pantau akses dan ralat tanpa merekodkan kelayakan atau input sensitif.
 - Kemas kini kebergantungan secara berkala untuk menampal kelemahan keselamatan.
 
 ### Cabaran
 
-Anda akan menghadapi beberapa cabaran apabila melaksanakan keselamatan dalam pelayan penstriman MCP:
+Anda akan menghadapi beberapa cabaran semasa melaksanakan keselamatan dalam pelayan penstriman MCP:
 
-- Menyeimbangkan keselamatan dengan kemudahan pembangunan
+- Mengimbangi keselamatan dengan kemudahan pembangunan
 - Memastikan keserasian dengan pelbagai persekitaran klien
 
+## Menaik taraf daripada SSE kepada HTTP Boleh Strim
 
-## Meningkatkan dari SSE ke Streamable HTTP
+Bagi aplikasi yang menggunakan pengangkutan HTTP+SSE legasi, beralih kepada Streamable
+HTTP. Server-Sent Events (SSE) kekal sebagai format respons dalam Streamable HTTP.
 
-Untuk aplikasi yang kini menggunakan Server-Sent Events (SSE), migrasi ke Streamable HTTP menyediakan keupayaan yang dipertingkat dan kelestarian jangka panjang yang lebih baik untuk pelaksanaan MCP anda.
+### Mengapa Naik Taraf?
 
-### Mengapa Meningkatkan?
-
-Terdapat dua sebab kukuh untuk meningkatkan dari SSE ke Streamable HTTP:
-
-- Streamable HTTP menawarkan skala lebih baik, keserasian, dan sokongan notifikasi yang lebih kaya berbanding SSE.
-- Ia adalah pengangkutan yang disyorkan untuk aplikasi MCP baru.
+Gunakan Streamable HTTP moden untuk pelayan MCP jauh. SSE masih boleh mengekodkan
+kemajuan dalam respons POST; ini bukan alasan untuk mengekalkan pengangkutan
+HTTP+SSE kendiri atau sesi protokol yang telah ditamatkan.
 
 ### Langkah Migrasi
 
-Berikut adalah cara anda boleh migrasi dari SSE ke Streamable HTTP dalam aplikasi MCP anda:
+Berikut cara untuk berhijrah daripada HTTP+SSE kepada Streamable HTTP:
 
-- **Kemas kini kod pelayan** untuk menggunakan `transport="streamable-http"` dalam `mcp.run()`.
-- **Kemas kini kod klien** untuk menggunakan `streamablehttp_client` menggantikan klien SSE.
-- **Implimentasikan pengendali mesej** dalam klien untuk memproses notifikasi.
-- **Uji keserasian** dengan alat dan aliran kerja sedia ada.
+- **Kemas kini pelayan** kepada aplikasi HTTP tanpa keadaan yang ditunjukkan dalam penyelesaian yang disertakan.
+- **Tetapkan versi klien** kepada `2026-07-28` dan temui keupayaan sebenar secara jelas.
+- **Lampirkan panggil balik kemajuan** pada setiap panggilan alat yang berjalan lama.
+- **Uji kontrak wayar**: metadata permintaan, pengepala penghalaan, hasil lengkap,
+  ralat versi tidak disokong dan semakan Host/Origin.
 
 ### Mengekalkan Keserasian
 
-Adalah disarankan untuk mengekalkan keserasian dengan klien SSE sedia ada semasa proses migrasi. Berikut adalah beberapa strategi:
-
-- Anda boleh menyokong kedua-dua SSE dan Streamable HTTP dengan menjalankan kedua-dua pengangkutan pada titik akhir berbeza.
-- Migrasi klien secara berperingkat ke pengangkutan baru.
+Sampel ini menolak rundingan legasi dan bukannya beralih secara senyap kepada versi lebih rendah.
+Migrasikan klien dan pelayan secara serentak. Jika titik akhir keserasian produksi yang berasingan
+diperlukan, asingkannya dan dokumentasikan penamatannya; titik akhir itu bukan sebahagian
+daripada sampel spesifikasi semasa ini.
 
 ### Cabaran
 
 Pastikan anda menangani cabaran berikut semasa migrasi:
 
 - Memastikan semua klien dikemas kini
-- Mengendalikan perbezaan dalam penghantaran notifikasi
+- Mengendalikan perbezaan dalam penghantaran pemberitahuan
 
 ### Tugasan: Bina Aplikasi MCP Penstriman Anda Sendiri
 
 **Senario:**
-Bina pelayan dan klien MCP di mana pelayan memproses senarai item (contoh, fail atau dokumen) dan menghantar notifikasi untuk setiap item yang diproses. Klien harus memaparkan setiap notifikasi semasa tiba.
+Bina pelayan dan klien MCP, dengan pelayan memproses senarai item (contohnya, fail atau dokumen) dan menghantar pemberitahuan bagi setiap item yang diproses. Klien harus memaparkan setiap pemberitahuan sebaik sahaja diterima.
 
-**Langkah:**
+**Langkah-langkah:**
 
-1. Laksanakan alat pelayan yang memproses senarai dan menghantar notifikasi untuk setiap item.
-2. Laksanakan klien dengan pengendali mesej untuk memaparkan notifikasi secara masa nyata.
-3. Uji pelaksanaan anda dengan menjalankan kedua-dua pelayan dan klien, dan perhatikan notifikasi.
+1. Laksanakan alat pelayan yang memproses senarai dan menghantar pemberitahuan bagi setiap item.
+2. Laksanakan klien dengan panggil balik kemajuan bagi setiap panggilan untuk memaparkan kemas kini.
+3. Uji pelaksanaan anda dengan menjalankan kedua-dua pelayan dan klien, kemudian perhatikan pemberitahuan yang diterima.
 
 [Penyelesaian](./solution/README.md)
 
-## Bacaan Lanjut & Apa Seterusnya?
+## Ringkasan
 
-Untuk meneruskan perjalanan anda dengan penstriman MCP dan mengembangkan pengetahuan anda, bahagian ini menyediakan sumber tambahan dan langkah seterusnya yang disyorkan untuk membina aplikasi yang lebih maju.
+Streamable HTTP menghantar permintaan kendiri dan boleh mengembalikan pemberitahuan kemajuan
+semasa permintaan sedang berjalan. Contoh gelung balik setempat memerlukan
+kawalan keselamatan tambahan sebelum digunakan dari jauh.
+
+## Uji pemahaman anda
+
+Di manakah pemberitahuan kemajuan yang terikat pada skop permintaan diterima? Pada strim respons
+bagi permintaan yang menghasilkannya, sebelum respons akhirnya.
+
+## Bacaan Lanjut & Langkah Seterusnya?
+
+Untuk meneruskan perjalanan anda dengan penstriman MCP dan memperluas pengetahuan, bahagian ini menyediakan sumber tambahan serta langkah seterusnya yang disarankan untuk membina aplikasi yang lebih canggih.
 
 ### Bacaan Lanjut
 
-- [Microsoft: Pengenalan kepada Penstriman HTTP](https://learn.microsoft.com/aspnet/core/fundamentals/http-requests?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430#streaming)
-- [Microsoft: Server-Sent Events (SSE)](https://learn.microsoft.com/azure/application-gateway/for-containers/server-sent-events?tabs=server-sent-events-gateway-api&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
+- [Microsoft: Membaca strim respons HTTP dalam .NET](https://learn.microsoft.com/dotnet/fundamentals/networking/http/httpclient#handle-an-http-response)
+- [Microsoft: Peristiwa Dihantar Pelayan (SSE)](https://learn.microsoft.com/azure/application-gateway/for-containers/server-sent-events?tabs=server-sent-events-gateway-api&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
 - [Microsoft: CORS dalam ASP.NET Core](https://learn.microsoft.com/aspnet/core/security/cors?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
 - [Python requests: Permintaan Penstriman](https://requests.readthedocs.io/en/latest/user/advanced/#streaming-requests)
 
-### Apa Seterusnya?
+### Langkah Seterusnya?
 
-- Cuba bina alat MCP yang lebih maju yang menggunakan penstriman untuk analitis masa nyata, sembang, atau penyuntingan kolaboratif.
-- Terokai integrasi penstriman MCP dengan rangka kerja frontend (React, Vue, dll.) untuk kemas kini UI langsung.
-- Seterusnya: [Menggunakan AI Toolkit untuk VSCode](../07-aitk/README.md)
+- Cuba bina alat MCP yang lebih canggih menggunakan penstriman untuk analitik masa nyata, sembang atau penyuntingan kolaboratif.
+- Terokai penyepaduan penstriman MCP dengan rangka kerja bahagian hadapan (React, Vue dan sebagainya) untuk kemas kini UI secara langsung.
+- Seterusnya: [Menyahpepijat dengan MCP Inspector](../13-mcp-inspector/README.md).
+- Pilihan: [Gunakan Microsoft Foundry Toolkit](../07-aitk/README.md).
 
 ---
 

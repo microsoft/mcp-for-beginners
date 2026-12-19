@@ -1,100 +1,211 @@
-# Studieplan Generator met Chainlit & Microsoft Learn Docs MCP
+# Documentatie zoeken en studieplannen met MCP
 
-## Vereisten
+Gebruik de officiële MCP Python-SDK om documentatie te doorzoeken en een
+studieplan per week op te stellen. Beide CLI-scenario's worden standaard uitgevoerd met een echte lokale
+MCP-server, zonder inloggegevens of netwerktoegang na de installatie.
+Dezelfde clients ondersteunen externe Streamable HTTP-eindpunten.
 
-- Python 3.8 of hoger
-- pip (Python package manager)
-- Internettoegang om verbinding te maken met de Microsoft Learn Docs MCP-server
+Deze les richt zich op [MCP-specificatie 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Installatie
+Deze oplossing ondersteunt de [documentatiecasus](../../README.md), een
+tussenliggende oefening die naar schatting 45–90 minuten duurt, exclusief installatie. Voltooi
+de [introductie voor de client](../../../../03-GettingStarted/02-client/README.md)
+eerst. De client vraagt om een zoekopdracht; de lokale server levert een kleine,
+zorgvuldig samengestelde set referenties. De onderstaande handleiding maakt verbinding met de lokale server
+via Streamable HTTP met behulp van `--server`. Zonder `--server` (of met
+`--server demo`), start de client de lokale server en communiceert via
+standaardinvoer en -uitvoer (stdio) in plaats daarvan.
 
-1. Clone deze repository of download de projectbestanden.
-2. Installeer de benodigde afhankelijkheden:
+## Vereisten en installatie
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+Gebruik Python 3.10 of hoger. Dit voorbeeld is getest met Python 3.13.17 en
+`mcp==2.3.0`. Vanuit deze map:
 
-## Gebruik
-
-### Scenario 1: Simpele Query naar Docs MCP
-Een commandoregelclient die verbinding maakt met de Docs MCP-server, een query verstuurt en het resultaat afdrukt.
-
-1. Voer het script uit:
-   ```bash
-   python scenario1.py
-   ```
-2. Voer je documentatievraag in bij de prompt.
-
-### Scenario 2: Studieplan Generator (Chainlit Web App)
-Een web-gebaseerde interface (met Chainlit) waarmee gebruikers een gepersonaliseerd studieplan per week kunnen genereren voor elk technisch onderwerp.
-
-1. Start de Chainlit app:
-   ```bash
-   chainlit run scenario2.py
-   ```
-2. Open de lokale URL die in je terminal wordt weergegeven (bijv. http://localhost:8000) in je browser.
-3. Voer in het chatvenster je studiethema en het aantal weken dat je wilt studeren in (bijv. "AI-900 certificering, 8 weken").
-4. De app reageert met een per week gestructureerd studieplan, inclusief links naar relevante Microsoft Learn documentatie.
-
-**Vereiste Omgevingsvariabelen:**
-
-Om Scenario 2 te gebruiken (de Chainlit web app met Azure OpenAI), moet je de volgende omgevingsvariabelen instellen in een `.env` bestand in de `python` map:
-
-```
-AZURE_OPENAI_CHAT_DEPLOYMENT_NAME=
-AZURE_OPENAI_API_KEY=
-AZURE_OPENAI_ENDPOINT=
-AZURE_OPENAI_API_VERSION=
+```shell
+python -m venv .venv
 ```
 
-Vul deze waarden in met je Azure OpenAI resource gegevens voordat je de app start.
+Activeer de omgeving:
 
-> [!TIP]
-> Je kunt eenvoudig je eigen modellen deployen met [Microsoft Foundry](https://ai.azure.com/).
+```powershell
+# Windows PowerShell
+.\.venv\Scripts\Activate.ps1
+```
 
-### Scenario 3: Documentatie in Editor met MCP Server in VS Code
+```bash
+# macOS or Linux
+source .venv/bin/activate
+```
 
-In plaats van van browser-tabblad te wisselen om documentatie te zoeken, kun je Microsoft Learn Docs direct in VS Code gebruiken met de MCP-server. Dit maakt het mogelijk om:
-- Documentatie te zoeken en lezen binnen VS Code zonder de programmeeromgeving te verlaten.
-- Documentatie verwijzingen toevoegen en links invoegen rechtstreeks in je README of cursusbestanden.
-- GitHub Copilot en MCP samen gebruiken voor een naadloze, AI-gestuurde documentatieworkflow.
+```shell
+python -m pip install -r requirements.txt
+python -m pip check
+```
 
-**Voorbeeldtoepassingen:**
-- Snel referentielinks toevoegen aan een README tijdens het schrijven van cursus- of projectdocumentatie.
-- Copilot gebruiken om code te genereren en MCP om direct relevante documentatie te vinden en aan te halen.
-- Gefocust blijven in je editor en de productiviteit verhogen.
+Er is geen Azure OpenAI-model, Azure-inloggegevens of betaalde implementatie vereist.
 
-> [!BELANGRIJK]
-> Zorg dat je een geldige [`mcp.json`](../../../../../../09-CaseStudy/docs-mcp/solution/scenario3/mcp.json) configuratie in je werkruimte hebt (locatie is `.vscode/mcp.json`).
+## Start de offline server
 
-## Waarom Chainlit voor Scenario 2?
+Start vanuit deze map de demo op loopback in een geactiveerde terminal:
 
-Chainlit is een modern open-source framework voor het bouwen van conversationele webapplicaties. Het maakt het gemakkelijk om chat-gebaseerde gebruikersinterfaces te creëren die verbinding maken met backend services zoals de Microsoft Learn Docs MCP server. Dit project gebruikt Chainlit om een eenvoudige, interactieve manier te bieden om gepersonaliseerde studieplannen in real-time te genereren. Door Chainlit te gebruiken, kun je snel chat-gebaseerde tools bouwen en implementeren die productiviteit en leren verbeteren.
+```shell
+python -c "from demo_server import server; server.run(transport='streamable-http', host='127.0.0.1', port=8000)"
+```
 
-## Wat Dit Doet
+Laat het tijdens de oefeningen draaien en voer de onderstaande clientopdrachten uit in een
+tweede geactiveerde terminal in dezelfde map. Stop de server met Ctrl+C
+wanneer je klaar bent. Loopback accepteert alleen verbindingen vanaf je eigen machine; deze demo
+heeft geen authenticatie en is geen productieomgeving.
 
-Deze app laat gebruikers een gepersonaliseerd studieplan maken door eenvoudig een onderwerp en duur in te voeren. De app verwerkt je invoer, vraagt het Microsoft Learn Docs MCP server om relevante content en organiseert de resultaten in een gestructureerd, per week gesplitst plan. De aanbevelingen per week worden in de chat weergegeven, wat het gemakkelijk maakt om te volgen en je voortgang bij te houden. De integratie zorgt ervoor dat je altijd de nieuwste, meest relevante leermaterialen krijgt.
+## Scenario 1: Documentatie zoeken
 
-## Voorbeeldvragen
+Voer een interactieve zoekopdracht uit:
 
-Probeer deze queries in het chatvenster om te zien hoe de app reageert:
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp
+```
 
-- `AI-900 certificering, 8 weken`
-- `Leer Azure Functions, 4 weken`
-- `Azure DevOps, 6 weken`
-- `Data engineering op Azure, 10 weken`
-- `Microsoft security fundamentals, 5 weken`
-- `Power Platform, 7 weken`
-- `Azure AI services, 12 weken`
-- `Cloud architectuur, 9 weken`
+Voer in `Azure Functions`, `Key Vault`, of `MCP`; voer in `exit` of `quit` om te stoppen.
+Voor één reproduceerbare query:
 
-Deze voorbeelden tonen de flexibiliteit van de app voor verschillende leerdoelen en tijdsbestekken.
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp --query "Azure Functions"
+```
 
-## Referenties
+De `demo_server.py` server biedt de `microsoft_docs_search` tool via
+`MCPServer`. Het doorzoekt een kleine, zorgvuldig samengestelde referentieset en labelt
+elk antwoord `OFFLINE DEMO`; het doet niet alsof het actuele Learn-inhoud ophaalt.
+Een niet-overeenkomend onderwerp levert expliciet het bericht "Geen lokale referenties komen overeen" op.
+Verwacht bij de opdracht voor één query `MCP 2026-07-28: server discovery verified.`
+en een `OFFLINE DEMO` resultaat met de URL van het overzicht van Azure Functions.
 
-- [Chainlit Documentatie](https://docs.chainlit.io/)
-- [MCP Documentatie](https://github.com/MicrosoftDocs/mcp)
+## Scenario 2: Genereer een studieplan
+
+```shell
+python scenario2.py --server http://127.0.0.1:8000/mcp --topic "Azure Functions" --weeks 4
+```
+
+Laat de argumenten weg om het onderwerp en de duur interactief in te voeren. De duur is
+beperkt tot 1-12 weken om externe verzoeken te begrenzen. De client zoekt naar
+basisprincipes in week 1, tutorials in tussenliggende weken en een project/beoordeling in
+de laatste week. Een plan van één week begint met basisprincipes.
+
+De uitvoer bevat één sectie per week en de documentatie-inhoud van de tool,
+inclusief eventuele bron-URL's. Dit is een deterministisch, op zoeken gebaseerd plan, **geen**
+door een LLM gegenereerd antwoord of een geverifieerde certificeringssyllabus. Resultaten kunnen elkaar overlappen
+tussen weken; de offline demo bevat bewust slechts enkele verwijzingen. Bekijk
+de bronnen en pas de oefeningen aan je leerdoelen aan.
+Controleer bij de bovenstaande opdracht op `# Study plan: Azure Functions` en secties
+`## Week 1` tot en met `## Week 4`. Een waarde van nul weken wordt afgewezen voordat er verbinding wordt gemaakt.
+
+## Probleemoplossing
+
+- **`No module named mcp`:** Activeer de virtuele omgeving en voer de
+  installatieopdrachten hierboven opnieuw uit met hetzelfde `python` uitvoerbare bestand.
+- **Activering wordt geblokkeerd in PowerShell:** Voer de
+  interpreter van de virtuele omgeving rechtstreeks uit met `-m pip` voor de installatie en voor zowel de server-
+  als de clientopdrachten hierboven, waarbij je `python` vervangt door `.\.venv\Scripts\python.exe`.
+- **Geen lokale verwijzingen komen overeen met:** Probeer `Azure Functions`, `Key Vault`, of `MCP`.
+  De offlinedemo zoekt niet naar willekeurige onderwerpen.
+- **Detectie op afstand mislukt:** Controleer de URL en de ondersteunde revisie van de provider.
+  Gebruik alleen `--legacy-server` doelbewust voor een ouder endpoint; dit bewijst geen
+  ondersteuning van het huidige protocol.
+- **De zoekfunctie ontbreekt:** Controleer of de geselecteerde server
+  `microsoft_docs_search`beschikbaar stelt; niet elke MCP-server biedt deze tool.
+- **Lokale stdio-detectie loopt vast:** Op Windows met Python 3.13.14 en
+  `mcp==2.3.0`liep de standaarddemo vast tijdens `server/discover` in één
+  omgeving. Instellen van `$env:PYTHONUNBUFFERED = "1"` in PowerShell maakte het mogelijk
+  dat sommige stdio-aanroepen in die omgeving slaagden, maar niet elke
+  time-out. Gebruik de [HTTP-server op de loopback-interface](#start-the-offline-server) in plaats daarvan
+  als een aanroep nog steeds mislukt. Resultaten kunnen verschillen bij andere configuraties.
+
+## Moderne externe servers
+
+Selecteer je eigen moderne endpoint met `--server`:
+
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp --query "MCP"
+```
+
+De [offline server](#start-the-offline-server) hierboven is één voorbeeld. Houd deze
+gebonden aan loopback; deze heeft geen authenticatie.
+
+De client gebruikt **MCP 2026-07-28** expliciet. Het verzendt `server/discover`,
+valideert de door de server opgegeven `supportedVersions`, neemt dat resultaat over, somt tools op en
+roept vervolgens aan `microsoft_docs_search`. Alleen de SDK-datummodus kan de ontdekking vooraf lokaal initiëren
+dus de expliciete `send_discover` is belangrijk bij het controleren van een server.
+Er is geen moderne `initialize` handshake. De SDK levert metadata per verzoek
+en HTTP-routeringsheaders, waaronder `Mcp-Method` en `Mcp-Name` voor toolaanroepen.
+
+Een afgewezen discovery mislukt met een niet-nul procesafsluitstatus. De client wordt nooit
+automatisch teruggeschakeld. Tekstinhoud wordt niet als JSON beschouwd; alleen gestructureerde
+resultaten worden geserialiseerd, en toolfouten, lege resultaten en niet-ondersteunde niet-tekstuele
+inhoud mislukken expliciet in plaats van een succesvol studieplan op te leveren.
+
+## Microsoft Learn: Expliciete interoperabiliteit met oudere systemen
+
+Op **3 december 2026**, een echt SDK-verzoek aan
+`https://learn.microsoft.com/api/mcp` retourneerde
+`Method 'server/discover' is not available.` Live zoeken en een plan voor twee weken
+slaagden alleen met expliciete interoperabiliteit met oudere versies, waarbij werd onderhandeld over **2025-06-18**.
+Dat is geen bewijs dat de externe service MCP 2026-07-28 ondersteunt.
+
+De [wire-observaties van 5 december](../../../../03-GettingStarted/20-migrate-legacy-peer/remote-observations/README.md)
+behouden de moderne fout in discovery en een afzonderlijke legacy-handshakecatalogus/vermelding
+Ze hebben opnieuw 2025-06-18 waargenomen, zonder een tool aan te roepen. Deze gedateerde
+opnamen vormen een aanvulling op, en geen vervanging van, de waarneming van 3 december.
+
+```shell
+python scenario1.py --server https://learn.microsoft.com/api/mcp --legacy-server --query "Azure Functions best practices"
+python scenario2.py --server https://learn.microsoft.com/api/mcp --legacy-server --topic "Azure Functions" --weeks 2
+```
+
+Dit zijn alleen-lezen netwerkoproepen. `--legacy-server` de daadwerkelijk onderhandelde
+revisie naar stderr afdrukt en een expliciet geselecteerd eindpunt vereist. Gebruik dit alleen wanneer
+je een oudere externe server wilt testen, niet om moderne ondersteuning te certificeren.
+Verwijder de vlag wanneer de provider een upgrade uitvoert en voer de strikte detectiecontrole opnieuw uit.
+Voor deze Learn-query's is geen API-sleutel of Azure-account nodig.
+
+## Reproduceerbare offlinevalidatie
+
+Voer vanuit de hoofdmap van de repository, nadat u de vereisten voor dit voorbeeld hebt geïnstalleerd:
+
+```shell
+python -m unittest discover -s 09-CaseStudy/docs-mcp/solution/python -p "test_*.py" -v
+python -m compileall -q 09-CaseStudy/docs-mcp/solution/python
+```
+
+De tests starten daadwerkelijke `MCPServer` instanties, gebruiken de geïnstalleerde `Client`, en
+injecteren uitsluitend uitvoer van de documentatieprovider. HTTP-tests controleren verzoeken die daadwerkelijk
+via loopback zijn verzonden: ontdekking, tools weergeven/aanroepen, versiegegevens,
+`Mcp-Method`, `Mcp-Name`, en de afwezigheid van een initialisatiehandshake of sessieheader
+Ze testen ook de CLI-subprocessen, de standaardinstelling voor stdio, wekelijkse
+inhoud, invoerlimieten en foutpropagatie. Ze maken geen verbinding met clouddiensten.
+
+De offline tests stellen niet vast dat VS Code, geauthenticeerde providers of
+cloudimplementaties van derden de doelrevisie ondersteunen.
+
+## Scenario 3: Documentatie in de editor
+
+Raadpleeg voor de native Copilot-configuratie het `mcpServers` voorbeeld in de
+[rondleiding in de editor](../scenario3/README.md). Het bijbehorende
+[configuratiebestand](../../../../../../09-CaseStudy/docs-mcp/solution/scenario3/mcp.json) maakt gebruik van het door de editor beheerde `servers`
+formaat alleen voor compatibiliteit met bestaande Local-harnassen; gebruik dit niet als native
+werkruimteroot `.mcp.json`. VS Code regelt zelf de protocolcompatibiliteit, dus
+de configuratie op zichzelf bevestigt niet dat de doelrevisie wordt ondersteund.
+
+## Bronnen
+
+- [Officiële Python SDK op v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+- [Clientimplementatie](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/client/client.py)
+- [Implementatie van sessiedetectie](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/client/session.py)
+- [MCP-versiebeheer voor 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)
+- [Microsoft Learn MCP-server](https://github.com/MicrosoftDocs/mcp)
+
+## Wat nu?
+
+Ga terug naar de [casestudy](../../README.md#check-your-understanding) om
+lokale en externe zoekopdrachten te vergelijken, of probeer de optionele [VS Code-branch](../scenario3/README.md).
 
 ---
 

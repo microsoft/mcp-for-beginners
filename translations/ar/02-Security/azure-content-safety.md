@@ -1,12 +1,38 @@
 # الأمان المتقدم لـ MCP مع أمان محتوى Azure
 
+يستهدف هذا الدرس [مواصفة MCP بتاريخ 2026-07-28][mcp-spec].
+اتبع ما هو سارٍ من [متطلبات التفويض](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+و [أفضل ممارسات الأمان](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
+قبل إضافة فحص المحتوى. تصفية المحتوى طبقة دفاع واحدة،
+وليست دليلًا على أن العملية مصرح بها أو أن مخرجات الأداة آمنة.
+
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
+
+**المستوى:** مفهوم للمبتدئين إلى متوسط المستوى. **الوقت المقدّر:** 20 دقيقة،
+باستثناء الإعداد.
+
+**المتطلبات المسبقة:** أكمل [درس الأمان](./README.md) أولًا. إنَّ
+**محاولة كسر الحماية** تحاول دفع نظام ذكاء اصطناعي إلى تجاهل ضمانات السلامة الخاصة به.
+يفحص فحص المحتوى النص بحثًا عن المخاطر؛ ولا يحدد ما إذا كان المتصل
+لديه إذن. لا يتطلب هذا المفهوم حساب Azure أو نشرًا.
+
+## أهداف التعلّم
+
+بعد قراءة هذا المفهوم، ستتمكن من:
+
+- صِف كيف يمكن لفحص المحتوى أن يساعد في تحديد النصوص الخطِرة.
+- اشرح لماذا لا تُغني نتيجة الفحص الناجحة عن التفويض.
+
+للاطلاع على JWT وMRTR، راجع [المصطلحات المتقدمة](./README.md#terms-for-the-advanced-references).
+
 > **مخاطرة OWASP MCP المعالجة**: [MCP06 - التحايل على تدفق النوايا](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
 
 يوفر أمان محتوى Azure عدة أدوات قوية يمكنها تعزيز أمان تطبيقات MCP الخاصة بك. للحصول على تجربة تطبيق عملية، انظر [ورشة عمل قمة أمان MCP (شيربا)](https://azure-samples.github.io/sherpa/) المخيم 3: أمان الإدخال/الإخراج.
 
 ## دروع الموجهات
 
-توفر دروع الموجهات الذكية من Microsoft حماية قوية ضد هجمات حقن الموجهات المباشرة وغير المباشرة من خلال:
+تساعد AI Prompt Shields من Microsoft في اكتشاف محاولات حقن المطالبات المباشرة وغير المباشرة
+من خلال:
 
 1. **الكشف المتقدم**: يستخدم التعلم الآلي لتحديد التعليمات الضارة المضمنة في المحتوى.
 2. **التسليط الضوئي**: يحول نص الإدخال لمساعدة أنظمة الذكاء الاصطناعي في التمييز بين التعليمات الصحيحة والمدخلات الخارجية.
@@ -16,31 +42,61 @@
 
 ## تنفيذ أمان محتوى Azure مع MCP
 
-يوفر هذا النهج حماية متعددة الطبقات:
+يمكن للتطبيق الجمع بين عناصر تحكم متعددة:
 - مسح المدخلات قبل المعالجة
 - التحقق من صحة المخرجات قبل الإرجاع
 - استخدام قوائم الحظر للأنماط الضارة المعروفة
 - الاستفادة من نماذج أمان المحتوى المحدثة باستمرار من Azure
 
+## الحفاظ على حدود الطلب والثقة
+
+فوّض كل طلب على حدة. تحقّق من `_meta` الحقول
+وHTTP `MCP-Protocol-Version`, `Mcp-Method`، وذات الصلة `Mcp-Name`
+والرؤوس قبل الإرسال. لا توجد مصافحة MCP أو جلسة بروتوكول.
+استخدم `server/discover`، ومعلمات الأدوات الصريحة والحالة المرتبطة بالهوية الأمنية
+المقابض كما هو موضح في [قائمة التحقق الخاصة بالوحدة](./README.md#secure-the-current-request-model).
+
+تعامل مع المستندات المسترجعة ومخرجات الأدوات على أنها بيانات غير موثوق بها حتى بعد أن
+يقبلها المصنِّف. قيِّد أذونات الأدوات، واعزل الوصول إلى نظام الملفات،
+واشترط الموافقة على الإجراءات الحساسة. قد يفوت الكاشف محاولة حقن؛
+ويجب ألا يمنح مطلقًا أذونات جديدة أو يستبدل JWT/التحقق من النطاق.
+تتطلب محاولات MRTR المتكررة تجديد التفويض وفحوص المحتوى.
+
+## تحقق من مدى فهمك
+
+يطلب متصل مخوّل ملخصًا لوثيقة مسترجعة. خدمة فحص المحتوى
+لا ترصد الوثيقة، لكنها تتضمن تعليمة
+بإرسال ملفات أخرى إلى مكان آخر. هل ينبغي للمساعد إرسالها؟
+
+**الإجابة:** لا. قد لا يرصد الكاشف هجومًا، والنتيجة التي تجتاز الفحص لا
+تمنح تصريحًا بإرسال الملفات. تعامل مع المستند على أنه غير موثوق، وبشكل منفصل
+أذِن بالإجراء المقترح، واطلب الموافقة عند الاقتضاء.
+
 ## موارد أمان محتوى Azure
 
 لتعلم المزيد عن تنفيذ أمان محتوى Azure مع خوادم MCP الخاصة بك، استشر هذه الموارد الرسمية:
 
-1. [وثائق أمان محتوى Azure AI](https://learn.microsoft.com/azure/ai-services/content-safety/) - الوثائق الرسمية لأمان محتوى Azure.
-2. [وثائق درع الموجه](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/prompt-shield) - تعرف على كيفية منع هجمات حقن الموجهات.
-3. [مرجع API لأمان المحتوى](https://learn.microsoft.com/rest/api/contentsafety/) - مرجع API مفصل لتنفيذ أمان المحتوى.
-4. [البدء السريع: أمان محتوى Azure مع C#](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-csharp) - دليل تنفيذ سريع باستخدام C#.
-5. [مكتبات عملاء أمان المحتوى](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-client-libraries-rest-api) - مكتبات عملاء لمختلف لغات البرمجة.
-6. [كشف محاولات كسر الحماية](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection) - إرشادات محددة لكشف ومنع محاولات كسر الحماية.
-7. [أفضل الممارسات لأمان المحتوى](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/best-practices) - أفضل الممارسات لتنفيذ أمان المحتوى بشكل فعال.
+1. [وثائق Azure AI Content Safety](https://learn.microsoft.com/azure/ai-services/content-safety/) - الوثائق الرسمية لـ Azure Content Safety.
+2. [وثائق Prompt Shield](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection) - تعرّف على كيفية منع هجمات حقن المطالبات.
+3. [مرجع API لـ Content Safety](https://learn.microsoft.com/rest/api/contentsafety/operation-groups) - مرجع API مفصّل لتنفيذ Content Safety.
+4. [البدء السريع: Azure Content Safety باستخدام C#](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-text?pivots=programming-language-csharp) - دليل تنفيذ سريع باستخدام C#.
+5. [مكتبات عميل Content Safety](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-text) - مكتبات عميل لمختلف لغات البرمجة.
+6. [اكتشاف محاولات كسر الحماية](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection) - إرشادات محددة لاكتشاف محاولات كسر الحماية ومنعها.
+7. [أفضل ممارسات الأمان لـ Azure AI](https://learn.microsoft.com/azure/security/fundamentals/ai-security-best-practices) - إرشادات الدفاع متعدد الطبقات، بما في ذلك تصفية المحتوى وPrompt Shields.
 
 للحصول على تطبيق أكثر عمقًا، انظر دليل [تنفيذ أمان محتوى Azure](./azure-content-safety-implementation.md).
 
+## الخلاصة
+
+يساعد فحص المحتوى على تحديد النصوص المحفوفة بالمخاطر، لكنه لا يحوّل المحتوى غير الموثوق
+إلى تعليمة مصرّح بها.
+
 ## ما التالي
 
-- اقرأ: [تنفيذ أمان محتوى Azure](./azure-content-safety-implementation.md)
+- السابق: [درس الأمان](./README.md)
+- التالي الاختياري: [نمط تنفيذ Azure Content Safety](./azure-content-safety-implementation.md)
 - العودة إلى: [نظرة عامة على وحدة الأمان](./README.md)
-- المتابعة إلى: [الوحدة 3: البدء](../03-GettingStarted/README.md)
+- تابع المسار الأساسي: [المصادقة البسيطة](../03-GettingStarted/11-simple-auth/README.md)
 
 ---
 

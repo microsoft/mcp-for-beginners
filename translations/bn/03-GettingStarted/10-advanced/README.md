@@ -1,107 +1,89 @@
 # উন্নত সার্ভার ব্যবহার
 
-MCP SDK-তে দুই ধরনের সার্ভার প্রদর্শিত হয়েছে, আপনার নিয়মিত সার্ভার এবং লো-লেভেল সার্ভার। সাধারণত, আপনি এতে ফিচার যুক্ত করতে নিয়মিত সার্ভার ব্যবহার করবেন। তবে কিছু ক্ষেত্রে, আপনি লো-লেভেল সার্ভারের উপর নির্ভর করতে চাইবেন যেমন:
+এই পাঠটি লক্ষ্য করে [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- উন্নত স্থাপত্য। নিয়মিত সার্ভার এবং একটি লো-লেভেল সার্ভার উভয়ের মাধ্যমে একটি পরিচ্ছন্ন স্থাপত্য তৈরি করা সম্ভব, তবে কিছুটা সহজ বলা যেতে পারে লো-লেভেল সার্ভারের মাধ্যমে।
-- ফিচার প্রাপ্যতা। কিছু উন্নত ফিচার শুধুমাত্র
-    লো-লেভেল সার্ভার দিয়ে ব্যবহার করা যায়। পরবর্তী অধ্যায়ে
-    Elicitation এবং legacy Sampling ফিচার আলোচনা করা হয়েছে, যা MCP `2026-07-28`-এ নিষিদ্ধ করা হয়েছে।
+**স্তর:** উন্নত; ঐচ্ছিক। **পরিকল্পিত সময়:** ৬০–১২০ মিনিট, বাদে
+সেটআপ। **পূর্বশর্ত:** এখানে সার্ভার তৈরি ও পরীক্ষা করুন
+[মূল শেখার পথে](../README.md#your-learning-path).
 
-## নিয়মিত সার্ভার বনাম লো-লেভেল সার্ভার
+**ঐচ্ছিক পথ:** থেকে [শেখার পথ](../README.md#your-learning-path);
+তারপর এখানে ফিরে আসুন অথবা ঘুরে দেখুন
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
-নিয়মিত সার্ভার দিয়ে MCP সার্ভার তৈরি কেমন দেখায় এখানে:
+## আপনি যা শিখবেন
+
+উচ্চ-স্তরের নিবন্ধনকে নিম্ন-স্তরের হ্যান্ডলারের সঙ্গে তুলনা করা এবং টুলের
+আর্গুমেন্ট Pydantic বা Zod ব্যবহার করে যাচাই করা।
+
+নিচের কোডের অংশগুলো বাস্তবায়নের পৃথক অংশ দেখায়।
+সম্পূর্ণ সেটআপ ও চালানো যায় এমন উদাহরণের জন্য বেছে নিন
+[Python বা TypeScript গাইড](./code/README.md).
+
+MCP SDK-তে প্রকাশিত সার্ভার দুই ধরনের: আপনার স্বাভাবিক সার্ভার এবং নিম্ন-স্তরের সার্ভার। সাধারণত, এতে বৈশিষ্ট্য যোগ করতে নিয়মিত সার্ভার ব্যবহার করবেন। তবে কিছু ক্ষেত্রে নিম্ন-স্তরের সার্ভারের ওপর নির্ভর করতে চাইতে পারেন, যেমন:
+
+- উন্নত আর্কিটেকচার। নিয়মিত সার্ভার এবং নিম্ন-স্তরের সার্ভার—দুটো দিয়েই পরিষ্কার আর্কিটেকচার তৈরি করা সম্ভব, তবে বলা যায় যে নিম্ন-স্তরের সার্ভার দিয়ে এটি করা সামান্য সহজ।
+- প্রোটোকল নিয়ন্ত্রণ। নিম্ন-স্তরের সার্ভার টাইপযুক্ত অনুরোধ হ্যান্ডলারগুলো সরাসরি প্রকাশ করে
+  । ক্লায়েন্টের মালিকানাধীন মডেল কলের জন্য ব্যবহার করুন
+  [সরাসরি প্রদানকারীর LLM ক্লায়েন্ট](../03-llm-client/README.md)—অবচিত
+  স্যাম্পলিং। সংবেদনশীল নয় এমন ব্যবহারকারীর ইনপুটের জন্য ব্যবহার করুন
+  [MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
+
+## নিয়মিত সার্ভার বনাম নিম্ন-স্তরের সার্ভার
+
+নিয়মিত সার্ভার ব্যবহার করে MCP Server তৈরি করলে তা দেখতে এমন হয়
 
 **Python**
 
 ```python
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
 
-# একটি যোগ করার সরঞ্জাম যোগ করুন
+mcp = MCPServer("Demo")
+
+# Add an addition tool
+
 @mcp.tool()
+
 def add(a: int, b: int) -> int:
+
     """Add two numbers"""
+
     return a + b
 ```
 
 **TypeScript**
 
 ```typescript
-const server = new McpServer({
-  name: "demo-server",
-  version: "1.0.0"
-});
-
-// একটি সংযোজন সরঞ্জাম যোগ করুন
-server.registerTool("add",
-  {
-    title: "Addition Tool",
-    description: "Add two numbers",
-    inputSchema: { a: z.number(), b: z.number() }
-  },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
+import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+const server = new McpServer({ name: "demo-server", version: "1.0.0" });
+server.registerTool("add", { inputSchema: z.object({ a: z.number(), b: z.number() }) }, async ({ a, b }) => ({ content: [{ type: "text", text: String(a + b) }] }));
 ```
 
-মূল পয়েন্ট হল আপনি স্পষ্টভাবে প্রতিটি টুল, রিসোর্স বা প্রম্পট সার্ভারে যুক্ত করছেন যেটা আপনি চান। এতে কিছু ভুল নেই।  
+মূল কথা হলো, সার্ভারে যে টুল, রিসোর্স বা প্রম্পট চান, প্রতিটিই স্পষ্টভাবে যোগ করতে হবে। এতে কোনো সমস্যা নেই।  
 
-### লো-লেভেল সার্ভার পদ্ধতি
+### নিম্ন-স্তরের সার্ভার পদ্ধতি
 
-তবে, যখন আপনি লো-লেভেল সার্ভার পদ্ধতি ব্যবহার করেন তখন এটি ভিন্নভাবে ভাবতে হবে। প্রতিটি টুল, রিসোর্স বা প্রম্পটের জন্য দুইটি হ্যান্ডলার তৈরি করতে হবে। যেমন, টুলগুলোর জন্য দুইটি ফাংশন থাকবে:
+নিম্ন-স্তরের পদ্ধতিতে, আপনি সরাসরি প্রোটোকল মেথড পরিচালনা করেন। এই উদাহরণের
+টুলগুলোর জন্য দুটি হ্যান্ডলার সংজ্ঞায়িত করুন:
 
-- সব টুলের তালিকা দেওয়া। একটি ফাংশন হবে সব টুল তালিকা প্রদানের জন্য।
-- টুল কল হ্যান্ডল করা। এখানে একটি ফাংশন থাকবে যেটা টুল কল গুলো হ্যান্ডল করবে।
+- সব টুলের তালিকা তৈরি। টুলের তালিকা তৈরির সব অনুরোধের দায়িত্বে থাকবে একটি ফাংশন।
+- সব টুল কল পরিচালনা। এখানেও, একটি টুল কলের অনুরোধগুলো পরিচালনার দায়িত্বে থাকবে একটি মাত্র ফাংশন
 
-এটা কম কাজের মতো মনে হচ্ছে, তাই না? অর্থাৎ টুল রেজিস্টার করার বদলে, আমাকে শুধু নিশ্চিত করতে হবে যে টুল তালিকাভুক্ত আছে যখন সব টুল তালিকা দেখানো হয় এবং যখন টুল কল করার অনুরোধ আসে তখন কল হয়। 
+শুনতে তো কম কাজ মনে হচ্ছে, তাই না? তাহলে টুল নিবন্ধন না করে, শুধু নিশ্চিত করলেই হবে যে সব টুলের তালিকা তৈরির সময় টুলটি তালিকাভুক্ত হয় এবং টুল কলের অনুরোধ এলে সেটি কল করা হয়। 
 
-এখন দেখি কোড কেমন দেখাচ্ছে:
+কোডটি এখন কেমন দেখায়, দেখা যাক:
 
-**Python**
+**Python:** SDK 2.x-এ (`mcp>=2.3.0,<3`)অ্যাসিঙ্ক হ্যান্ডলারগুলো
+`Server` কনস্ট্রাক্টরে দিন। প্রতিটি হ্যান্ডলার একটি অনুরোধের কনটেক্সট এবং টাইপযুক্ত প্যারামিটার পায়
+এবং একটি সম্পূর্ণ ফলাফল অবজেক্ট ফেরত দেয়। অনুশীলনে দেখানো হয়েছে
+[তালিকা তৈরির হ্যান্ডলারটি](#-3--handle-tool-listing).
 
-```python
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    """List available tools."""
-    return [
-        types.Tool(
-            name="add",
-            description="Add two numbers",
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "a": {"type": "number", "description": "number to add"}, 
-                    "b": {"type": "number", "description": "number to add"}
-                },
-                "required": ["query"],
-            },
-        )
-    ]
-```
+অনুশীলনে [TypeScript-এর তালিকা তৈরির হ্যান্ডলারটি](#-3--handle-tool-listing) একই
+অনুশীলনে রয়েছে।
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // নিবন্ধিত সরঞ্জামগুলির তালিকা প্রদান করুন
-  return {
-    tools: [{
-        name: "add",
-        description: "Add two numbers",
-        inputSchema: {
-            "type": "object",
-            "properties": {
-                "a": {"type": "number", "description": "number to add"},
-                "b": {"type": "number", "description": "number to add"}
-            },
-            "required": ["query"],
-        }
-    }]
-  };
-});
-```
-
-এখন আমাদের কাছে একটি ফাংশন আছে যা ফিচারগুলোর তালিকা ফেরত দেয়। টুল তালিকার প্রতিটি এন্ট্রিতে যেমন `name`, `description` এবং `inputSchema` ফিল্ড রয়েছে যা ফেরত দেয়ার টাইপ অনুসরণ করে। এটি আমাদের টুল এবং ফিচার ডিফিনিশন অন্য কোথাও রাখার সুযোগ দেয়। এখন আমরা সব টুল `tools` ফোল্ডারে রাখতে পারি এবং একইভাবে আপনার সব ফিচারও যাতে আলাদা আলাদা ফোল্ডারে থাকে, তাই আপনার প্রজেক্টের সংগঠন এমন হতে পারে:
+এই হ্যান্ডলারগুলো টুলের সংজ্ঞা ফেরত দেয়। প্রতিটি টুলের একটি নাম ও ইনপুট
+স্কিমা থাকে; Python অনুশীলনে একটি বিবরণও রয়েছে। সংজ্ঞাগুলো
+আলাদা ফোল্ডারে রাখা যেতে পারে, যেমন:
 
 ```text
 app
@@ -115,211 +97,62 @@ app
 ----| product-description
 ```
 
-এটা দারুণ, আমাদের স্থাপত্যকে অনেক পরিষ্কার ভাবে সাজানো যায়।
+দারুণ, আমাদের আর্কিটেকচারকে বেশ পরিষ্কার দেখানো সম্ভব।
 
-টুল কল করার ব্যাপারে, এটা কি একই ধারণা? একটি হ্যান্ডলার যেকোনো টুল কল করবে? হ্যাঁ, ঠিক তাই, এখানে সেই কোড:
+টুল কল করার ক্ষেত্রেও কি একই ধারণা—যে কোনো টুল কল করার জন্য একটি হ্যান্ডলার? হ্যাঁ, ঠিক তাই। এর কোডটি দেখুন:
 
-**Python**
+**Python:** দেখুন [অনুশীলনের কল হ্যান্ডলারটি](#-4--handle-calling-a-tool) ।
+এটি নামযুক্ত টুলটি বেছে নেয়, এর আর্গুমেন্ট যাচাই করে এবং একটি টুল ফলাফল ফেরত দেয়।
 
-```python
-@server.call_tool()
-async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # টুলগুলি একটি অভিধান যার চাবি হিসেবে টুলের নাম রয়েছে
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+অনুশীলনের [TypeScript উদাহরণে](#-3--handle-tool-listing) দুটি হ্যান্ডলারই
+আছে: এটি নামযুক্ত টুলটি খুঁজে বের করে, আর্গুমেন্ট যাচাই করে এবং এর কলব্যাক কল করে।
 
-    result = "default"
-    try:
-        result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+## যাচাইকরণের মাধ্যমে পদ্ধতির উন্নতি
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ] 
-```
+টুল হ্যান্ডলারগুলোকে প্রাপ্ত আর্গুমেন্টও যাচাই করতে হবে। এই উদাহরণে Python ব্যবহার করে
+Pydantic, আর TypeScript ব্যবহার করে Zod। উদ্দেশ্য হলো:
+
+- বৈশিষ্ট্য তৈরির লজিক (টুল, রিসোর্স বা প্রম্পট) তার নির্দিষ্ট ফোল্ডারে সরানো।
+- যেমন, টুল কল করার অনুরোধসহ আগত অনুরোধ যাচাই করার ব্যবস্থা যোগ করা।
+
+### একটি বৈশিষ্ট্য তৈরি
+
+বৈশিষ্ট্যগুলোর প্রয়োজনীয় ফিল্ড ভিন্ন ভিন্ন হয়। [টুল অনুশীলনে](#-2--creating-a-tool)
+একটি `add` টুল এবং এর ইনপুট স্কিমা সংজ্ঞায়িত করা হয়েছে। Python হ্যান্ডলারটি এর
+আর্গুমেন্ট Pydantic দিয়ে যাচাই করে; যাচাইয়ের ত্রুটি ক্লায়েন্টকে জানায়
+কল হ্যান্ডলার।
 
 **TypeScript**
 
 ```typescript
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if(!tool) {
-        return {
-            error: {
-                code: "tool_not_found",
-                message: `Tool ${name} not found.`
-            }
-       };
-    }
-    
-    // আর্গুমেন্টস: request.params.arguments
-    // TODO টুলটি কল করুন,
+// tools/tool.ts
+import { z } from 'zod';
+import type { CallToolResult } from "@modelcontextprotocol/server";
+import { MathInputSchema } from "./schema.js";
 
-    return {
-       content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-    };
-});
-```
-
-উপরের কোড থেকে দেখা যাচ্ছে, আমাদের টুল এবং আর্গুমেন্ট পার্স করতে হবে এবং তারপর টুল কল করতে হবে।
-
-## স্বীকৃতি দিয়ে পদ্ধতি উন্নতকরণ
-
-এখন পর্যন্ত, আপনি দেখেছেন কিভাবে আপনার সব রেজিস্ট্রেশন—টুল, রিসোর্স এবং প্রম্পট যোগ করার জন্য—প্রতিটি ফিচার টাইপের জন্য এই দুই হ্যান্ডলার দ্বারা প্রতিস্থাপিত হতে পারে। আর কি করা উচিত? অবশ্যই, কিছু যাচাইকরণ যুক্ত করা উচিত যাতে টুল সঠিক আর্গুমেন্ট নিয়ে কল হয়। প্রতিটি রানটাইমের নিজস্ব সমাধান আছে, যেমন Python Pydantic ব্যবহার করে এবং TypeScript Zod ব্যবহার করে। ধারণা হলো আমরা নিম্নলিখিত করব:
-
-- একটি ফিচার (টুল, রিসোর্স বা প্রম্পট) তৈরি করার লজিক সেটাই সংশ্লিষ্ট ফোল্ডারে স্থানান্তরিত করব।
-- আগত অনুরোধ যাচাই করার উপায় যোগ করব, যেমন একটি টুল কল করার অনুরোধ।
-
-### একটি ফিচার তৈরি করা
-
-একটি ফিচার তৈরি করতে হবে, ফিচারের জন্য একটি ফাইল তৈরি করতে হবে এবং অবশ্যই সেটাতে ওই ফিচারের জন্য প্রয়োজনীয় বাধ্যতামূলক ফিল্ড থাকতে হবে। টুল, রিসোর্স এবং প্রম্পট ফিল্ডের মধ্যে কিছু পার্থক্য আছে।
-
-**Python**
-
-```python
-# schema.py
-from pydantic import BaseModel
-
-class AddInputModel(BaseModel):
-    a: float
-    b: float
-
-# add.py
-
-from .schema import AddInputModel
-
-async def add_handler(args) -> float:
-    try:
-        # Pydantic মডেল ব্যবহার করে ইনপুট যাচাই করুন
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: Pydantic যোগ করুন, যাতে আমরা একটি AddInputModel তৈরি করতে পারি এবং args যাচাই করতে পারি
-
-    """Handler function for the add tool."""
-    return float(input_model.a) + float(input_model.b)
-
-tool_add = {
-    "name": "add",
-    "description": "Adds two numbers",
-    "input_schema": AddInputModel,
-    "handler": add_handler 
+export interface Tool {
+    name: string;
+    inputSchema: z.core.JSONSchema.JSONSchema;
+    rawSchema: typeof MathInputSchema;
+    callback: (args: z.infer<typeof MathInputSchema>) => Promise<CallToolResult>;
 }
 ```
 
-এখানে দেখানো হয়েছে কিভাবে আমরা নিম্নলিখিত কাজ করি:
+অনুশীলনের [TypeScript কল হ্যান্ডলারটি](#-3--handle-tool-listing) কলব্যাক চালানোর আগে টুলের Zod স্কিমা দিয়ে আগত
+আর্গুমেন্ট পার্স করে। এর ফলে যাচাই এবং টুলের লজিক সার্ভারের অনুরোধ
+হ্যান্ডলারগুলো থেকে আলাদা থাকে।
 
-- Pydantic ব্যবহার করে *schema.py* ফাইলে `AddInputModel` স্কিমা তৈরি করা হয়েছে যার ফিল্ড `a` এবং `b`।
-- আগত অনুরোধকে `AddInputModel` টাইপে পার্স করার চেষ্টা করা হয়, যদি প্যারামিটার মেল না খায় তবে ক্র্যাশ হবে:
+## অনুশীলন: একটি নিম্ন-স্তরের সার্ভার তৈরি
 
-   ```python
-   # add.py
-    try:
-        # Pydantic মডেল ব্যবহার করে ইনপুট যাচাই করুন
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-   ```
+এই অনুশীলনে আমরা যা করব:
 
-পার্সিং লজিক সরাসরি টুল কলেই বা হ্যান্ডলার ফাংশনে রাখতে পারেন।
+1. টুলের তালিকা তৈরি ও টুল কল পরিচালনা করে এমন একটি নিম্ন-স্তরের সার্ভার তৈরি করব।
+1. এমন একটি আর্কিটেকচার বাস্তবায়ন করব যার ওপর ভিত্তি করে আরও কাজ করা যায়।
+1. টুল কল সঠিকভাবে যাচাই হচ্ছে কি না তা নিশ্চিত করতে ভ্যালিডেশন যোগ করব।
 
-**TypeScript**
+### -১- একটি আর্কিটেকচার তৈরি
 
-```typescript
-// সার্ভার.ts
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if (!tool) {
-       return {
-        error: {
-            code: "tool_not_found",
-            message: `Tool ${name} not found.`
-        }
-       };
-    }
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-
-       // @ts-অমর্যাদা
-       const result = await tool.callback(input);
-
-       return {
-          content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-      };
-    } catch (error) {
-       return {
-          error: {
-             code: "invalid_arguments",
-             message: `Invalid arguments for tool ${name}: ${error instanceof Error ? error.message : String(error)}`
-          }
-    };
-   }
-
-});
-
-// স্কিমা.ts
-import { z } from 'zod';
-
-export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
-
-// যোগ করুন.ts
-import { Tool } from "./tool.js";
-import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
-
-export default {
-    name: "add",
-    rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
-    callback: async ({ a, b }) => {
-        return {
-            content: [{ type: "text", text: String(a + b) }]
-        };
-    }
-} as Tool;
-```
-
-- সব টুল কল হ্যান্ডলারের ভেতরে এখন আমরা আগত অনুরোধ টুলের নির্ধারিত স্কিমাতে পার্স করার চেষ্টা করি:
-
-    ```typescript
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-    ```
-
-    তা কাজ করলে আমরা আসল টুল কল করি:
-
-    ```typescript
-    const result = await tool.callback(input);
-    ```
-
-যেমন দেখা যায়, এই পদ্ধতিতে একটি দারুণ স্থাপত্য তৈরি হয় কারণ সবকিছুই তাদের নিজ নিজ জায়গায় থাকে, *server.ts* একটি ছোট ফাইল যা শুধুমাত্র রিকোয়েস্ট হ্যান্ডলার সংযুক্ত করে এবং প্রতিটি ফিচার তাদের নিজ নিজ ফোল্ডারে থাকে যেমন tools/, resources/ বা prompts/।
-
-দারুণ, চলুন এবার এটা তৈরি করার চেষ্টা করি।
-
-## অনুশীলন: একটি লো-লেভেল সার্ভার তৈরি করা
-
-এই অনুশীলনে, আমরা নিম্নলিখিত কাজ করব:
-
-১। একটি লো-লেভেল সার্ভার তৈরি করব যা টুল তালিকা দেখানো এবং টুল কল হ্যান্ডেল করবে।
-১। একটি স্থাপত্য তৈরি করব যা আপনি ভবিষ্যতে বাড়াতে পারবেন।
-১। যাচাইকরণ যুক্ত করব যাতে আপনার টুল কল সঠিকভাবে যাচাই করা হয়।
-
-### -1- একটি স্থাপত্য তৈরি করা
-
-প্রথমে আমাদের এমন একটি স্থাপত্য সেটআপ করতে হবে যা ফিচার বাড়ানো সহজ করবে, এটির রূপ নিচের মতো:
+প্রথমে আমাদের এমন একটি আর্কিটেকচার তৈরি করতে হবে, যা আরও বৈশিষ্ট্য যোগ করার সঙ্গে সঙ্গে সহজে সম্প্রসারণ করা যায়। এটি দেখতে এমন:
 
 **Python**
 
@@ -342,11 +175,11 @@ server.ts
 client.ts
 ```
 
-এখন আমরা একটি স্থাপত্য সজ্জিত করেছি যা সহজে নতুন টুল `tools` ফোল্ডারে যুক্ত করার সুযোগ দেয়। রিসোর্স এবং প্রম্পটের জন্য সাবডিরেক্টরি যোগ করতেও পারেন।
+এখন আমরা এমন একটি আর্কিটেকচার তৈরি করেছি, যাতে tools ফোল্ডারে সহজেই নতুন টুল যোগ করা যায়। রিসোর্স ও প্রম্পটের জন্যও সাবডিরেক্টরি তৈরি করতে পারেন।
 
-### -2- একটি টুল তৈরি করা
+### -২- একটি টুল তৈরি
 
-এখন দেখি টুল তৈরি কেমন হবে। প্রথমে এটি তার *tool* সাবডিরেক্টরিতে তৈরি করতে হবে, নিম্নরূপ:
+এরপর দেখা যাক, একটি টুল তৈরি করতে হয় কীভাবে। প্রথমে, এটি তার *tool* সাবডিরেক্টরিতে তৈরি করতে হবে, যেমন:
 
 **Python**
 
@@ -354,60 +187,55 @@ client.ts
 from .schema import AddInputModel
 
 async def add_handler(args) -> float:
-    try:
-        # Pydantic মডেল ব্যবহার করে ইনপুট যাচাই করুন
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: Pydantic যোগ করুন, যাতে আমরা একটি AddInputModel তৈরি করতে পারি এবং আর্গুমেন্টগুলি যাচাই করতে পারি
-
     """Handler function for the add tool."""
+    input_model = AddInputModel.model_validate(args)
     return float(input_model.a) + float(input_model.b)
 
-tool_add = {
+add = {
     "name": "add",
     "description": "Adds two numbers",
     "input_schema": AddInputModel,
-    "handler": add_handler 
+    "handler": add_handler
 }
 ```
 
-এখানে দেখা যাচ্ছে আমরা কিভাবে নাম, বর্ণনা, এবং ইনপুট স্কিমা Pydantic দিয়ে ডিফাইন করি এবং একটি হ্যান্ডলার থাকে যে টুল কল হলে চালিত হবে। সবশেষে `tool_add` নামের ডিকশনারি এক্সপোজ করি যা এসব প্রপার্টি ধারণ করে।
+এই `add` ডিকশনারিতে রয়েছে নাম, বিবরণ, ইনপুট স্কিমা এবং হ্যান্ডলার।
 
-*schema.py* ফাইলও আছে যা টুলের ইনপুট স্কিমা নির্ধারণে ব্যবহৃত হয়:
+এছাড়াও রয়েছে *schema.py* যা আমাদের টুলে ব্যবহৃত ইনপুট স্কিমা সংজ্ঞায়িত করতে কাজে লাগে:
 
 ```python
 from pydantic import BaseModel
 
 class AddInputModel(BaseModel):
+
     a: float
+
     b: float
 ```
 
-আমরা *__init__.py* ফাইলও পূরণ করব যাতে tools ডিরেক্টরি মডিউল হিসেবে বিবেচিত হয়। পাশাপাশি, এর ভিতরের মডিউলগুলো প্রকাশ করতে হবে এভাবে:
+আমাদের আরও পূরণ করতে হবে *__init__.py* যাতে tools ডিরেক্টরিকে একটি মডিউল হিসেবে বিবেচনা করা হয়। এ ছাড়া, এর মধ্যে থাকা মডিউলগুলোও এভাবে প্রকাশ করতে হবে:
 
 ```python
-from .add import tool_add
+from .add import add
 
 tools = {
-  tool_add["name"] : tool_add
+  add["name"] : add
 }
 ```
 
-আরো টুল যোগ করলে এই ফাইলে আমরা আরো এন্ট্রি যোগ করব।
+আরও টুল যোগ করার সঙ্গে সঙ্গে এই ফাইলে যোগ করতে থাকব।
 
 **TypeScript**
 
 ```typescript
 import { Tool } from "./tool.js";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { z } from "zod";
 
 export default {
     name: "add",
     rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
+    inputSchema: z.toJSONSchema(MathInputSchema, { target: "draft-7" }),
     callback: async ({ a, b }) => {
         return {
             content: [{ type: "text", text: String(a + b) }]
@@ -416,27 +244,14 @@ export default {
 } as Tool;
 ```
 
-এখানে একটি ডিকশনারি তৈরি করা হয়েছে যা প্রপার্টি ধারণ করে:
+এখানে আমরা প্রপার্টিগুলো নিয়ে একটি ডিকশনারি তৈরি করি:
 
-- name, টুলটির নাম।
-- rawSchema, Zod স্কিমা যা ইনকামিং টুল কল অনুরোধ যাচাইতে ব্যবহৃত হয়।
-- inputSchema, হ্যান্ডলার ব্যবহার করে এই স্কিমা।
-- callback, টুল কল করতে যেটা ব্যবহৃত হয়।
+- name—এটি টুলটির নাম।
+- rawSchema—এটি Zod স্কিমা, যা এই টুল কল করার আগত অনুরোধ যাচাই করতে ব্যবহৃত হবে।
+- inputSchema—ক্লায়েন্টরা টুলের তালিকা চাইলে তাদের জানানো JSON স্কিমা।
+- callback—এটি টুলটি চালু করতে ব্যবহৃত হয়।
 
-পাশাপাশি একটি `Tool` আছে যা এই ডিকশনারিকে একটি টাইপে রূপান্তর করে যেটা mcp সার্ভার হ্যান্ডলার গ্রহণ করতে পারে, মানে এটি এরকম:
-
-```typescript
-import { z } from 'zod';
-
-export interface Tool {
-    name: string;
-    inputSchema: any;
-    rawSchema: z.ZodTypeAny;
-    callback: (args: z.infer<z.ZodTypeAny>) => Promise<{ content: { type: string; text: string }[] }>;
-}
-```
-
-*schema.ts* ফাইলেও ইনপুট স্কিমা আছে যা প্রতিটি টুলের জন্য সংরক্ষিত, বর্তমানে একটি স্কিমা আছে, ভবিষ্যতে টুল বাড়ালে আরো থাকবে:
+এই `schema.ts` ফাইলটি ইনপুট স্কিমা সংজ্ঞায়িত করে:
 
 ```typescript
 import { z } from 'zod';
@@ -444,120 +259,174 @@ import { z } from 'zod';
 export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
 ```
 
-দারুণ, এবার দেখি কিভাবে টুল তালিকা পরিচালনা করা যায়।
+এই `index.ts` ফাইলটি সার্ভারের টুলগুলো একত্র করে:
 
-### -3- টুল তালিকা হ্যান্ডল করা
+```typescript
+import addTool from "./add.js";
+import subtractTool from "./subtract.js";
+import type { Tool } from "./tool.js";
 
-এবার টুল তালিকা পরিচালনার জন্য একটি রিকোয়েস্ট হ্যান্ডলার সেটআপ করতে হবে। আমাদের সার্ভার ফাইলে নিচের কোড যোগ করতে হবে:
+export const tools: Tool[] = [addTool, subtractTool];
+```
+
+চমৎকার, এবার আমাদের টুলগুলোর তালিকা তৈরি করা যাক।
+
+### -৩- টুলের তালিকা তৈরি পরিচালনা
+
+এরপর, আমাদের টুলগুলোর তালিকা তৈরি পরিচালনা করতে একটি অনুরোধ হ্যান্ডলার সেট আপ করতে হবে। সার্ভার ফাইলে যা যোগ করতে হবে তা হলো:
 
 **Python**
 
 ```python
-# সংক্ষিপ্ততার জন্য কোড বাদ দেওয়া হয়েছে
+import sys
+import mcp.types as types
+from mcp.server import ServerRequestContext
 from tools import tools
 
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    tool_list = []
-    print(tools)
+def convert_to_json(model_cls: type) -> dict:
+    return model_cls.model_json_schema()
 
+async def handle_list_tools(
+    ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
+) -> types.ListToolsResult:
+    """List available tools."""
+    vm_tools = []
     for tool in tools.values():
-        tool_list.append(
+        # stdio servers must keep stdout for MCP messages, so log to stderr
+        print(f"Registered tool: {tool['name']}", file=sys.stderr)
+        vm_tools.append(
             types.Tool(
                 name=tool["name"],
                 description=tool["description"],
-                inputSchema=pydantic_to_json(tool["input_schema"]),
+                input_schema=convert_to_json(tool["input_schema"]),
             )
         )
-    return tool_list
+    return types.ListToolsResult(tools=vm_tools)
 ```
 
-এখানে, আমরা `@server.list_tools` ডেকোরেটর এবং `handle_list_tools` ফাংশন যুক্ত করেছি। এতে টুলের তালিকা তৈরি করতে হয়। দেখুন প্রতিটি টুলে নাম, বর্ণনা এবং inputSchema থাকতে হবে।  
+এখানে, আমরা ফাংশনটি বাস্তবায়ন করি `handle_list_tools` এবং পরে সেটিকে সার্ভারে এভাবে দিই `on_list_tools=handle_list_tools`। এই ফাংশনে আমাদের টুলের একটি তালিকা তৈরি করতে হবে। খেয়াল করুন, প্রতিটি টুলের একটি নাম, বিবরণ এবং ইনপুট স্কিমা থাকতে হবে (`input_schema` Python-এ, `inputSchema` তার পাঠানোর সময়). `convert_to_json` Pydantic মডেলটিকে JSON স্কিমায় রূপান্তর করে; বাস্তবায়ন দেখতে [server.py](../../../../03-GettingStarted/10-advanced/code/python/server.py) দেখুন।   
 
 **TypeScript**
 
-টুল তালিকা হ্যান্ডলারের জন্য, সার্ভারে `setRequestHandler` কল করতে হবে যেটি একটি সঠিক স্কিমা নেয় যে কাজটি করছে, এখানে `ListToolsRequestSchema`।
+ব্যবহার করুন `setRequestHandler` এবং মেথড স্ট্রিংটি দিয়ে `"tools/list"` তালিকা তৈরির হ্যান্ডলার ইনস্টল করুন:
 
 ```typescript
-// ইনডেক্স.ts
-import addTool from "./add.js";
-import subtractTool from "./subtract.js";
-import {server} from "../server.js";
-import { Tool } from "./tool.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { tools } from "./tools/index.js";
+import { z } from "zod";
 
-export let tools: Array<Tool> = [];
-tools.push(addTool);
-tools.push(subtractTool);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" }, { capabilities: { tools: {} } });
+  server.server.setRequestHandler("tools/list", async () => ({
+    tools: tools.map(tool => ({
+      name: tool.name, inputSchema: {
+        ...tool.inputSchema,
+        type: "object" as const,
+        properties: z.record(z.string(), z.json()).parse(tool.inputSchema.properties),
+      },
+    })),
+  }));
+  server.server.setRequestHandler("tools/call", async request => {
+    const tool = tools.find(tool => tool.name === request.params.name);
+    if (!tool) {
+      return { isError: true, content: [{ type: "text", text: `Tool ${request.params.name} not found.` }] };
+    }
+    const parsed = tool.rawSchema.safeParse(request.params.arguments);
+    if (!parsed.success) {
+      return { isError: true, content: [{ type: "text", text: `Invalid arguments: ${parsed.error.message}` }] };
+    }
+    const input = parsed.data;
+    const result = await tool.callback(input);
+      return {
+        content: [{
+          type: "text",
+          text: `Tool ${tool.name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}`,
+        }],
+      };
+  });
+  return server;
+}
 
-// সার্ভার.ts
-// সংক্ষিপ্ততার জন্য কোড বাদ দেওয়া হয়েছে
-import { tools } from './tools/index.js';
-
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // নিবন্ধিত টুলগুলির তালিকা ফেরত দিন
-  return {
-    tools: tools
-  };
-});
+export async function start(): Promise<void> {
+  serveStdio(createServer, { legacy: "reject", onerror: console.error });
+  console.error("Starting modern MCP server...");
+}
 ```
 
-দারুণ, এখন টুল তালিকা দেখানোর অংশ সমাধান হলো, চালিয়ে যাই টুল কল করার পদ্ধতিতে।
+চমৎকার, এখন টুলের তালিকা তৈরির অংশটি সমাধান হয়েছে। এবার দেখা যাক, কীভাবে টুল কল করা যায়।
 
-### -4- টুল কল হ্যান্ডল করা
+### -৪- টুল কল পরিচালনা
 
-টুল কল করার জন্য আরেকটি রিকোয়েস্ট হ্যান্ডলার সেটআপ করতে হবে যা ফিচার এবং আর্গুমেন্ট নির্দিষ্ট অনুরোধ পরিচালনা করবে।
+টুল কল করতে, আমাদের আরেকটি অনুরোধ হ্যান্ডলার সেট আপ করতে হবে। এবার সেটি এমন অনুরোধ পরিচালনায় মনোযোগ দেবে, যেখানে কোন বৈশিষ্ট্যটি কল করতে হবে এবং কী আর্গুমেন্ট দিতে হবে তা নির্দিষ্ট করা থাকে।
 
 **Python**
 
-`@server.call_tool` ডেকোরেটর ব্যবহার করে `handle_call_tool` ফাংশন তৈরি করুন। সেখানে টুল নাম, আর্গুমেন্ট পার্স করতে হবে এবং যাচাই করতে হবে আর্গুমেন্ট সঠিক কিনা। যাচাই এই ফাংশনে বা টুলের ভেতরে দুই জায়গায় হতে পারে।
+চলুন, এই ধরনের একটি ফাংশন বাস্তবায়ন করি `handle_call_tool` এবং সেটিকে সার্ভারে এভাবে দিই `on_call_tool=handle_call_tool`। এই ফাংশনের মধ্যে টুলের নাম ও আর্গুমেন্ট বের করতে হবে এবং নিশ্চিত করতে হবে যে আর্গুমেন্টগুলো সংশ্লিষ্ট টুলের জন্য বৈধ। এই ফাংশনে অথবা পরবর্তী ধাপে প্রকৃত টুলের ভেতরে আর্গুমেন্ট যাচাই করা যায়।
 
 ```python
-@server.call_tool()
 async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools হল একটি অভিধান যেখানে টুলগুলির নামগুলি কী হিসেবে থাকে
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+    ctx: ServerRequestContext, params: types.CallToolRequestParams
+) -> types.CallToolResult:
+    name = params.name
+    arguments = params.arguments or {}
 
-    result = "default"
+    # tools is a dictionary with tool names as keys
+    if name not in tools:
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Unknown tool: {name}")],
+            is_error=True,
+        )
+
+    tool = tools[name]
+
     try:
-        # টুলটি চালান
         result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+    except ValueError as e:
+        # Report tool failures as a result with is_error set, so the client
+        # (and the LLM behind it) sees the message instead of a protocol error
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Error calling tool {name}: {e}")],
+            is_error=True,
+        )
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ]
+    return types.CallToolResult(
+        content=[types.TextContent(type="text", text=str(result))]
+    )
+
+server = Server("example-server", on_list_tools=handle_list_tools, on_call_tool=handle_call_tool)
 ```
 
-এখানে যা হয়:
+এখানে যা ঘটে:
 
-- টুল নাম ইতোমধ্যে `name` ইনপুট প্যারামিটার হিসেবে আছে এবং `arguments` ডিকশনারি আকারে আর্গুমেন্ট।
+- টুলের নাম এবং এর আর্গুমেন্ট অনুরোধের প্যারামিটার থেকে আসে, `params.name` এবং `params.arguments`.
 
-- টুল কল করা হয় `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)` দিয়ে। আর্গুমেন্ট যাচাই `handler` ফাংশনে হয়, ব্যর্থ হলে exception উঠবে। 
+- টুলটি কল করা হয় `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`। আর্গুমেন্ট যাচাই করা হয় `handler` প্রপার্টিতে, যা একটি ফাংশনকে নির্দেশ করে; যাচাই ব্যর্থ হলে এটি একটি এক্সেপশন ছুড়ে দেয়। 
 
-এইভাবে আমরা লো-লেভেল সার্ভার ব্যবহার করে টুল তালিকা দেখা এবং কল করার পূর্ণ ধারণা পেলাম।
+এই তো, নিম্ন-স্তরের সার্ভার ব্যবহার করে টুলের তালিকা তৈরি ও টুল কল করার সম্পূর্ণ ধারণা এখন আমাদের জানা হলো।
 
-সম্পূর্ণ উদাহরণ দেখতে এখানে ক্লিক করুন [full example](./code/README.md)
+দেখুন [সম্পূর্ণ উদাহরণটি](./code/README.md) এখানে
 
-## দায়িত্ব
+## অ্যাসাইনমেন্ট
 
-আপনাকে দেওয়া কোডে আরও টুল, রিসোর্স এবং প্রম্পট যোগ করুন এবং লক্ষ্য করুন কিভাবে আপনাকে শুধু tools ডিরেক্টরিতে ফাইল যোগ করতে হয়, অন্য কোথাও নয়।
+tools ডিরেক্টরি ও এর ইনডেক্সে একটি টুল যোগ করুন। রিসোর্স বা প্রম্পটের জন্য,
+সংশ্লিষ্ট হ্যান্ডলার ও নিবন্ধনও যোগ করুন।
 
-*কোন সমাধান দেওয়া হয়নি*
+ব্যবহার করুন [সম্পূর্ণ উদাহরণগুলোকে](./code/README.md) শুরুর ভিত্তি হিসেবে।
 
 ## সারসংক্ষেপ
 
-এই অধ্যায়ে আমরা দেখলাম লো-লেভেল সার্ভার পদ্ধতি কিভাবে কাজ করে এবং কিভাবে এটি আমাদের একটি সুন্দর স্থাপত্য তৈরি করতে সাহায্য করে যা আমরা তৈরি করে যেতে পারি। আমরা যাচাইকরণ নিয়ে আলোচনা করেছি এবং দেখানো হয়েছে কিভাবে যাচাইকরণ লাইব্রেরি ব্যবহার করে ইনপুট যাচাইকরণের স্কিমা তৈরি করা যায়।
+এই অধ্যায়ে আমরা দেখেছি নিম্ন-স্তরের সার্ভার পদ্ধতি কীভাবে কাজ করে এবং কীভাবে এটি এমন একটি সুন্দর আর্কিটেকচার তৈরি করতে সাহায্য করতে পারে, যার ওপর ভিত্তি করে আরও কাজ করা যায়। আমরা ভ্যালিডেশন নিয়েও আলোচনা করেছি এবং ইনপুট যাচাইয়ের স্কিমা তৈরি করতে ভ্যালিডেশন লাইব্রেরি কীভাবে ব্যবহার করতে হয় তা দেখানো হয়েছে।
 
-## পরবর্তী কী
+## আপনার বোধগম্যতা যাচাই করুন
 
-- পরবর্তী: [Simple Authentication](../11-simple-auth/README.md)
+নিম্ন-স্তরের হ্যান্ডলারে আর্গুমেন্ট যাচাই করবেন কেন? কোনো কলকারী অবৈধ ইনপুট পাঠাতে পারে;
+হ্যান্ডলারকে সেটি প্রত্যাখ্যান করতে হবে, বিজ্ঞাপিত স্কিমার সঙ্গে মেলে বলে ধরে নেওয়া যাবে না।
+
+## এরপর কী
+
+ফিরে যান [শেখার পথে](../README.md#your-learning-path) অথবা ঘুরে দেখুন
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
 ---
 

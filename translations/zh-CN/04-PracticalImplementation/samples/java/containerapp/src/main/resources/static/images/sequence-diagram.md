@@ -1,39 +1,46 @@
 ```mermaid
 sequenceDiagram
     actor User
-    participant WebApp as 网络应用<br/>(ContentSafetyController)
-    participant SafetyService as 内容安全服务
-    participant AzureAPI as Azure 内容安全 API
+    participant WebApp as Web App<br/>(ContentSafetyController)
+    participant SafetyService as Content Safety Service
+    participant AzureAPI as Azure Content Safety API
     participant LangChain as LangChain4j
-    participant McpClient as MCP 客户端
-    participant McpServer as MCP 计算服务器<br/>(端口 8080)
-    participant CalcService as 计算服务
+    participant McpClient as MCP Client
+    participant McpServer as MCP Calculator Server<br/>(Port 8080)
+    participant CalcService as Calculator Service
 
-    %% 用户交互
-    User->>WebApp: 输入计算提示
-    WebApp->>WebApp: 创建 PromptRequest
+    %% User Interaction
+    User->>WebApp: Enter calculation prompt
+    WebApp->>WebApp: Create PromptRequest
 
-    %% 内容安全检查
+    %% Content Safety Check
     WebApp->>SafetyService: processPrompt(prompt)
     SafetyService->>AzureAPI: analyzeText(prompt)
     AzureAPI-->>SafetyService: AnalyzeTextResult
-    SafetyService->>SafetyService: 检查内容是否安全<br/>(所有类别严重性均小于 2)
+    SafetyService->>SafetyService: Check if content is safe<br/>(severity < 2 for all categories)
 
-    %% 处理流程 - 安全内容
-    alt 内容安全
-        SafetyService->>LangChain: 将提示传递给 Bot.chat()
-        LangChain->>McpClient: 处理提示
-        McpClient->>McpServer: 通过 SSE 调用相应计算器工具
-        McpServer->>CalcService: 执行计算<br/>(加、减、乘等)
-        CalcService-->>McpServer: 计算结果
-        McpServer-->>McpClient: 工具执行结果
-        McpClient-->>LangChain: 工具结果
-        LangChain-->>SafetyService: 机器人响应
-        SafetyService-->>WebApp: 返回结果映射<br/>{isSafe: "true", botResponse: 结果, safetyResult: 详情}
-        WebApp-->>User: 显示计算结果和安全信息
-    else 内容不安全
-        SafetyService-->>WebApp: 返回结果映射<br/>{isSafe: "false", safetyResult: 详情}
-        WebApp-->>User: 显示安全警告<br/>(不进行计算)
+    %% Processing Flow - Safe Content
+    alt Content is safe
+        SafetyService->>LangChain: Pass prompt to Bot.chat()
+        LangChain->>McpClient: Process prompt
+        McpClient->>McpServer: Call calculator tool via Streamable HTTP
+        McpServer->>CalcService: Execute calculation<br/>(add, subtract, multiply, etc.)
+        CalcService-->>McpServer: Calculation result
+        McpServer-->>McpClient: Tool execution result
+        McpClient-->>LangChain: Tool result
+        LangChain-->>SafetyService: Bot response
+        SafetyService->>AzureAPI: Analyze bot response
+        AzureAPI-->>SafetyService: Output safety analysis
+        alt Response is safe
+            SafetyService-->>WebApp: Return response and both analyses
+            WebApp-->>User: Display calculation result and safety info
+        else Response is unsafe
+            SafetyService-->>WebApp: Return warning and analyses
+            WebApp-->>User: Display warning and safety analyses<br/>(analysis includes the flagged response)
+        end
+    else Content is unsafe
+        SafetyService-->>WebApp: Return result map<br/>{isSafe: "false", safetyResult: details}
+        WebApp-->>User: Display safety warning<br/>(without calculation)
     end
 ```
 

@@ -1,636 +1,338 @@
-# פרוטוקול הקשר למודל לזרימת נתונים בזמן אמת
+# עיבוד נתונים בזמן אמת באמצעות MCP
 
-## סקירה כללית
+> השיעור הזה מתמקד ב [מפרט MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-זרימת נתונים בזמן אמת הפכה לחיונית בעולם הנתונים של היום, שבו עסקים ויישומים דורשים גישה מיידית למידע על מנת לקבל החלטות בזמן. פרוטוקול הקשר למודל (MCP) מייצג התקדמות משמעותית באופטימיזציה של תהליכי הזרימה בזמן אמת הללו, משפר את יעילות עיבוד הנתונים, שומר על שלמות הקשר ומשפר את ביצועי המערכת הכוללים.
+דוגמאות הניתנות להרצה משתמשות ב-Python **3.13.17** ובגרסה `mcp` **2.3.0** מתוך
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-מודול זה בוחן כיצד MCP משנה את זרימת הנתונים בזמן אמת על ידי מתן גישה תקנית לניהול הקשר בין מודלי AI, פלטפורמות זרימה ויישומים.
+**שלב 5 · מתקדם · זמן משוער: 60–120 דקות**, לא כולל הגדרה, הורדות,
+והקצאת משאבי ענן. יש להשלים את [מודול 09](../../09-CaseStudy/README.md)
+ולהכין את [סביבת הבדיקה המקומית](../README.md#run-and-validate).
+מתווך הודעות הוא שירות שמקבל אירועים ומפיץ אותם בין יישומים.
+מינוי של Pulsar מגדיר כיצד צרכנים משתפים הודעות ומאשרים את קבלתן.
+אירועים שנשלחים מהשרת (SSE) הם דרך שבה שרת יכול לשלוח אירועים באמצעות HTTP.
 
-## מבוא לזרימת נתונים בזמן אמת
+## יעדי למידה
 
-זרימת נתונים בזמן אמת היא פרדיגמה טכנולוגית המאפשרת העברה, עיבוד וניתוח מתמשכים של נתונים כשהם נוצרים, ומאפשרת למערכות להגיב מיד למידע חדש. בשונה מעיבוד אצוות מסורתי הפועל על מערכי נתונים סטטיים, תהליכי הזרימה מעבדים נתונים בתנועה, ומספקים תובנות ופעולות עם זמן השיהוי מינימלי.
+- להבחין בין הזרמת נתונים דרך מתווך הודעות לבין הזרמת תגובות MCP.
+- לעבד אצווה מוגבלת של אירועים עם דיווח התקדמות בהיקף הבקשה.
+- להחיל מדיניות של בקרת עומס, ביטול, סדר וניגון חוזר.
+- לבחור בין מזהה משימה, מינוי ודיווח התקדמות של בקשה, ולדעת כיצד
+  להתאושש מכשל של כל אחד מהם.
+- לתכנן שילוב של Kafka/או Pulsar מאחורי נקודת קצה של MCP שתומכת בפעולה הדדית.
 
-### מושגים מרכזיים בזרימת נתונים בזמן אמת:
+## הרצת הדוגמה
 
-- **זרם נתונים רציף**: הנתונים מעובדים כזרם רציף, בלתי פוסק של אירועים או רשומות.
-- **עיבוד עם השיהוי נמוך**: מערכות מתוכננות למזער את הזמן בין יצירת הנתונים לעיבודם.
-- **סקלאביליות**: ארכיטקטורות הזרימה חייבות להתמודד עם נפחי נתונים ומהירויות משתנות.
-- **עמידות לתקלות**: מערכות נדרשות להיות חסינות לישלונות על מנת להבטיח זרימת נתונים ללא הפרעה.
-- **עיבוד שומר-מצב**: שמירת הקשר לאורך האירועים חיונית לניתוחים משמעותיים.
+התחילו עם `stream_observations` שנמצא ב-
+[advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py). הוא מעבד בין 1 ל-10
+תצפיות סינתטיות, מדווח על התקדמות אחרי כל אחת מהן ומחזיר תוצאה
+מובנית סופית. הערכים הסינתטיים הם נתוני בדיקה מפורשים, ולא מנגנון חלופי
+לסביבת ייצור במקרה של כשל במתווך הודעות.
 
-### פרוטוקול הקשר למודל וזרימה בזמן אמת
+מתוך `05-AdvancedTopics`:
 
-פרוטוקול הקשר למודל (MCP) מתמודד עם מספר אתגרים מרכזיים בסביבות זרימה בזמן אמת:
-
-1. **המשכיות הקשר**: MCP מסטנדרט את האופן שבו שומרים על הקשר בין רכיבי הזרימה המופצים, ומבטיח שמודלי AI וציודים בעיבוד יקבלו גישה להקשרים היסטוריים וסביבתיים רלוונטיים.
-
-2. **ניהול מצב יעיל**: על ידי מתן מנגנונים מבניים להעברת הקשר, MCP מפחית את העומס של ניהול מצב בצינורות הזרימה.
-
-3. **אינטרופרביליות**: MCP יוצר שפה משותפת לשיתוף הקשר בין טכנולוגיות זרימה שונות ומודלי AI, ומאפשר ארכיטקטורות גמישות ומורחבות יותר.
-
-4. **קשר מותאם לזרימה**: יישומי MCP יכולים להעדיף אילו אלמנטים של הקשר רלוונטיים ביותר לקבלת החלטות בזמן אמת, ואופטימיזציה הן לביצועים והן לדיוק.
-
-5. **עיבוד אדפטיבי**: עם ניהול הקשר הנכון דרך MCP, מערכות הזרימה יכולות להתאים את העיבוד דינמית על בסיס תנאים ודפוסים מתפתחים בנתונים.
-
-ביישומים מודרניים, החל מרשתות חיישנים של IoT ועד פלטפורמות מסחר פיננסיות, שילוב MCP עם טכנולוגיות זרימה מאפשר עיבוד חכם יותר, מודע להקשר, שיכול להגיב בהתאם למצבים מורכבים ומתפתחים בזמן אמת.
-
-## מטרות למידה
-
-בסוף שיעור זה, תוכלו:
-
-- להבין את יסודות זרימת הנתונים בזמן אמת ואת האתגרים שלה  
-- להסביר כיצד פרוטוקול הקשר למודל (MCP) משפר את זרימת הנתונים בזמן אמת  
-- ליישם פתרונות זרימה מבוססי MCP באמצעות מסגרות פופולריות כמו Kafka ו-Pulsar  
-- לעצב ולפרוס ארכיטקטורות זרימה עמידות לתקלות ובעלות ביצועים גבוהים עם MCP  
-- ליישם מושגי MCP במקרים שימוש ב-IoT, מסחר פיננסי וניתוחי AI  
-- להעריך מגמות מתפתחות וחדשנויות עתידיות בטכנולוגיות זרימה מבוססות MCP  
-
-### הגדרה ומשמעות
-
-זרימת נתונים בזמן אמת כוללת יצירה, עיבוד והעברה רציפה של נתונים עם השיהוי מינימלי. בניגוד לעיבוד אצוות, שבו הנתונים נאספים ומעובדים בקבוצות, זרימת הנתונים מעובדת בהדרגה עם הגעתם, ומאפשרת תובנות ופעולות מיידיות.
-
-מאפיינים מרכזיים של זרימת נתונים בזמן אמת כוללים:
-
-- **השיהוי נמוך**: עיבוד וניתוח הנתונים בתוך מילישניות עד שניות  
-- **זרימה רציפה**: זרם בלתי מנותק של נתונים ממקורות שונים  
-- **עיבוד מיידי**: ניתוח הנתונים עם הגעתם במקום באצוות  
-- **ארכיטקטורת מבוססת אירועים**: תגובה לאירועים כשהם מתרחשים  
-
-### אתגרים בזרימת נתונים מסורתית
-
-גישות מסורתיות לזרימת נתונים מתמודדות עם הגבלות רבות:
-
-1. **אובדן קשר**: קושי בשמירת הקשר בין מערכות מופצות  
-2. **בעיות סקלאביליות**: אתגרים בקנה מידה להתמודדות עם נפחי ומהירויות גבוהות  
-3. **מורכבות אינטגרציה**: בעיות באינטגרציה בין מערכות שונות  
-4. **ניהול השיהוי**: איזון בין תפוקה לזמן עיבוד  
-5. **עקביות נתונים**: הבטחת דיוק ושלמות הנתונים לאורך כל הזרם  
-
-## הבנת פרוטוקול הקשר למודל (MCP)
-
-### מהו MCP?
-
-פרוטוקול הקשר למודל (MCP) הוא פרוטוקול תקשורת תקני שנועד להקל על אינטראקציה יעילה בין מודלי AI ויישומים. במסגרת זרימת נתונים בזמן אמת, MCP מספק מסגרת ל:
-
-- שימור הקשר לאורך צינור הנתונים  
-- סטנדרטיזציה של פורמטים להחלפת נתונים  
-- אופטימיזציה של העברת מערכי נתונים גדולים  
-- שיפור התקשורת בין מודל-למודל ובין מודל ליישום  
-
-### רכיבים מרכזיים וארכיטקטורה
-
-ארכיטקטורת MCP לזרימה בזמן אמת כוללת מספר רכיבים מרכזיים:
-
-1. **מנהלני קשר**: מנהלים ושומרים על מידע הקשר לאורך צינור הזרימה  
-2. **מעבדי זרם**: מעבדים זרמי נתונים נכנסים בטכניקות מודעות הקשר  
-3. **ממירים פרוטוקול**: ממירים בין פרוטוקולי זרימה שונים תוך שמירה על הקשר  
-4. **מאגר קשר**: מאחסן ומחזיר מידע הקשר ביעילות  
-5. **מחברי זרימה**: מחברים לפלטפורמות זרימה שונות (Kafka, Pulsar, Kinesis, ועוד)
-
-```mermaid
-graph TD
-    subgraph "מקורות נתונים"
-        IoT[מכשירי IoT]
-        APIs[ממשקי API]
-        DB[מאגרי נתונים]
-        Apps[יישומים]
-    end
-
-    subgraph "שכבת סטרימינג של MCP"
-        SC[מחברי סטרימינג]
-        PA[מתאמי פרוטוקול]
-        CH[מטפלי הקשר]
-        SP[מעבדי סטרימינג]
-        CS[מאגר הקשר]
-    end
-
-    subgraph "עיבוד וניתוח"
-        RT[ניתוח בזמן אמת]
-        ML[מודלים ללמידת מכונה]
-        CEP[עיבוד אירועים מורכבים]
-        Viz[הדמיה]
-    end
-
-    subgraph "יישומים ושירותים"
-        DA[אוטומציה של החלטות]
-        Alerts[מערכות התראה]
-        DL[אגם/מחסן נתונים]
-        API[שירותי API]
-    end
-
-    IoT -->|נתונים| SC
-    APIs -->|נתונים| SC
-    DB -->|שינויים| SC
-    Apps -->|אירועים| SC
-    
-    SC -->|זרמים גולמיים| PA
-    PA -->|זרמים מנורמלים| CH
-    CH <-->|פעולות הקשר| CS
-    CH -->|נתונים מועשרים בהקשר| SP
-    SP -->|זרמים מעובדים| RT
-    SP -->|תכונות| ML
-    SP -->|אירועים| CEP
-    
-    RT -->|תובנות| Viz
-    ML -->|תחזיות| DA
-    CEP -->|אירועים מורכבים| Alerts
-    Viz -->|לוחות מחוונים| Users((משתמשים))
-    
-    RT -.->|נתונים היסטוריים| DL
-    ML -.->|תוצאות מודל| DL
-    CEP -.->|יומני אירועים| DL
-    
-    DA -->|פעולות| API
-    Alerts -->|התראות| API
-    DL <-->|גישה לנתונים| API
-    
-    classDef sources fill:#f9f,stroke:#333,stroke-width:2px
-    classDef mcp fill:#bbf,stroke:#333,stroke-width:2px
-    classDef processing fill:#bfb,stroke:#333,stroke-width:2px
-    classDef apps fill:#fbb,stroke:#333,stroke-width:2px
-    
-    class IoT,APIs,DB,Apps sources
-    class SC,PA,CH,SP,CS mcp
-    class RT,ML,CEP,Viz processing
-    class DA,Alerts,DL,API apps
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-### כיצד MCP משפר את ניהול הנתונים בזמן אמת
+הבדיקה שולחת קריאות באמצעות ה-SDK הרשמי, מאמתת את סדר התצפיות ואת שלושת
+עדכוני ההתקדמות, ובודקת את ה- `resultType: "complete"`.
+בפלט של הלקוח, חפשו תוצאה שמכילה שלוש תצפיות עם ערכי
+רצף `0`, `1`, וכן `2`. אם ייבוא Python נכשל, הפעילו את
+הסביבה לפי [הוראות ההגדרה של המודול](../README.md#run-and-validate).
+מתאם [התור](../../../../05-AdvancedTopics/samples/queue_transport.py) מדגים תורים מוגבלים של הודעה אחת וניקוי דטרמיניסטי של התעבורה.
+תורים של הודעה אחת וניקוי דטרמיניסטי של התעבורה.
 
-MCP מתמודד עם אתגרי הזרימה המסורתיים באמצעות:
+## שלושה זרמים שונים
 
-- **שלמות הקשר**: שמירת הקשרים בין נקודות נתונים לאורך כל צינור הזרימה  
-- **העברה אופטימלית**: צמצום כפילויות בהחלפת הנתונים דרך ניהול הקשר החכם  
-- **ממשקים סטנדרטיים**: מתן APIs עקביים לרכיבי הזרימה  
-- **הפחתת השיהוי**: הקטנת העומס בעיבוד דרך טיפול יעיל בקשר  
-- **שיפור הסקלאביליות**: תמיכה בקנה מידה אופקי תוך שמירת הקשר  
+| זרם | מטרה | משך חיים |
+| --- | --- | --- |
+| נושא במתווך ההודעות | אירועים מתמידים ונקודות ביקורת | בלתי תלוי ב-MCP |
+| תגובת כלי/התקדמות | דיווח על עבודה של פעולה אחת | אותה בקשה |
+| `subscriptions/listen` | התראות על שינויים שנרשמת אליהן במפורש | זרם POST אחד |
 
-## אינטגרציה ויישום
+אל תשלחו נתוני טלמטריה שרירותיים כהתראות על שינויי משאבים של MCP, ואל תשאירו
+בקשת כלי פתוחה ללא הגבלת זמן כמינוי כללי למתווך הודעות. חשפו שאילתות
+מוגבלות, תמונות מצב או מזהי סמן שהשרת מנפיק, בהתאם ליישום.
+על המזהים לפוג, לאפשר ביטול ולהיות מורשים בכל שימוש.
 
-מערכות זרימת נתונים בזמן אמת דורשות תכנון ארכיטקטוני ויישום קפדניים לשמירה על ביצועים ושלמות הקשר. פרוטוקול הקשר למודל מספק גישה תקנית לשילוב מודלי AI וטכנולוגיות זרימה, ומאפשר צינורות עיבוד מתוחכמים ומודעי הקשר.
+ל-MCP אין אתחול ברמת החיבור או הפעלת פרוטוקול. זרם תגובה שנקטע
+מאבד את הבקשה שבמהלכה; HTTP Streamable הנוכחי אינו ממשיך
+מחדש באמצעות מזהי אירוע SSE או `Last-Event-ID`. סמן יישומי יכול
+לתמוך בניגון חוזר יזום, אך הוא אינו מאפשר חידוש של התעבורה.
 
-### סקירה של אינטגרציה MCP בארכיטקטורות זרימה
+## לשאול שוב מאוחר יותר, להודיע לי כשיחול שינוי או לומר לי מה מצב ההתקדמות
 
-יישום MCP בסביבות זרימה בזמן אמת מחייב התייחסות למספר היבטים חשובים:
+כשלקוח אינו יכול פשוט להמתין לתשובה, הוא שואל אחת משלוש
+השאלות. MCP 2026-07-28 משיב לכל אחת מהן באמצעות מנגנון אחר, וכל אחד
+מהם נכשל בצורה שונה. בחרו לפי השאלה שאתם שואלים, ולא לפי המילה
+"הזרמה":
 
-1. **סיריאליזציה והעברת הקשר**: MCP מספק מנגנונים יעילים לקידוד מידע הקשר בתוך חבילות נתונים זורמות, ומבטיח שהקשר הדרוש עוקב אחרי הנתונים לאורך הצינור. זה כולל פורמטים סטנדרטיים של סיריאליזציה המותאמים לזרימת העברת נתונים.
+| תבנית | מנגנון MCP | הזרם שבו הוא משתמש | מי יוזם | מה קורה במקרה של כשל | מה הלקוח עושה לאחר מכן | מעבדה |
+| --- | --- | --- | --- | --- | --- | --- |
+| **לשאול שוב מאוחר יותר** | הרחבת Tasks, `io.modelcontextprotocol/tasks`. זו הרחבת Beta שצריך לבחור להצטרף אליה, ולא חלק מליבת הפרוטוקול. קריאה מחזירה מזהה משימה; לאחר מכן משתמשים ב- `tasks/get`, `tasks/update`, וב- `tasks/cancel`. | לא נשאר זרם פתוח. כל תשאול הוא בקשה קצרה עם תגובה משלו. | הלקוח מצהיר על ההרחבה. השרת מחליט, עבור כל בקשה, אם להחזיר מזהה. | קריאה של משתמש אחר ל- `tasks/get` מקבלת `-32602`. בקשה ל- `tasks/cancel` מקבלת אישור בעוד המשימה עדיין `working`. | שמרו את מזהה המשימה באחסון מתמיד, ובצעו תשאול כל `pollIntervalMs` עד שהמשימה מגיעה למצב סופי. | [מעבדת Tasks](../mcp-tasks/README.md#run-the-lab) |
+| **להודיע לי כשקטלוג משתנה** | ליבת הפרוטוקול `subscriptions/listen`, עם מסננים כגון `toolsListChanged` או `resourceSubscriptions`, אישור והתראות המתויגות במזהה המינוי. | זרם התגובה המתמשך של בקשת ההאזנה עצמה. | הלקוח, באמצעות ציון סוגי ההתראות שהוא מעוניין לקבל. | הזרם מסתיים בלי `subscriptions/listen` תוצאה. שינוי שהתרחש בזמן שהזרם לא פעל אינו מנוגן מחדש. | האזינו שוב באמצעות מזהה בקשה חדש, המתינו לאישור החדש ואז קראו מחדש את המידע שעליו אתם מסתמכים. | [מעבדת המינויים](../../03-GettingStarted/19-subscriptions/README.md#handle-every-way-a-stream-ends) |
+| **לספר לי מה מצב ההתקדמות של הבקשה הזאת** | ליבת הפרוטוקול `notifications/progress`, בהתאמה ל- `progressToken` שהבקשה שלחה ב- `_meta`. | זרם התגובה של אותה בקשה. | הלקוח, באמצעות שליחת `progressToken`. השרת מחליט אם לדווח. | התשובה אובדת אחרי שההתקדמות הגיעה ל-2 מתוך 2. שום דבר אינו מחדש את הזרם או שולח את התשובה שוב. | קראו שוב כדי לגלות מה התוצאה, או שלחו בקשה חדשה עם מזהה בקשה חדש. בכתיבה, שלחו מפתח פעולה. | [מעבדת המינויים, זרם קריאות](../../03-GettingStarted/19-subscriptions/README.md#retry-a-lost-write-without-duplicating-it) |
 
-2. **עיבוד שומר-מצב בזרם**: MCP מאפשר עיבוד מודע מצב חכם יותר על ידי שמירת ייצוג עקבי של הקשר לרוחב נקודות העיבוד. זה חשוב במיוחד בארכיטקטורות זרימה מבוזרות שבהן ניהול מצב הוא אתגר מסורתי.
+אפשר להשתמש בהם יחד. מעבדת המינויים משאירה זרם האזנה פתוח
+בזמן שהיא קוראת לכלי שמדווח על התקדמות, והלקוח מבחין בין השניים
+באמצעות `subscriptionId` ו- `progressToken`.
 
-3. **זמן אירוע לעומת זמן עיבוד**: יישומי MCP במערכות זרימה צריכים להתמודד עם ההבדל בין מועד התרחשות אירועים למועד עיבודם. הפרוטוקול יכול לכלול הקשר זמני המייצג את סמנטיקת זמן האירוע.
+### לכידת המעקבים ובדיקתם
 
-4. **ניהול לחץ חוזר** (Backpressure): על ידי סטנדרטיזציה של הטיפול בקשר, MCP מסייע בניהול לחץ חוזר במערכות זרימה, ומאפשר לרכיבים לתקשר את יכולות העיבוד שלהם ולהתאים את זרימת הנתונים בהתאם.
+כל מעקב כשל שלהלן נוצר בהרצה אמיתית של קוד השרת של המעבדות עצמן,
+ולא מדוגמה שנכתבה ידנית. [capture_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/capture_traces.py) מריץ
+כל תרחיש בתהליך Python נפרד, מתעד כל הודעה ומחדיר
+כשל אחד. מתוך `05-AdvancedTopics/mcp-realtimestreaming/traces`, הריצו:
 
-5. **חלונות ואגירה של הקשר**: MCP מאפשר פעולות חלון מורכבות יותר באמצעות ייצוגים מבניים של הקשרים זמניים ויחסיים, ומאפשר אגירות משמעותיות בטווחי זרמי אירועים.
-
-6. **עיבוד חד-פעמי מדויק**: במערכות זרימה הדורשות סמנטיקה של עיבוד חד-פעמי מדויק (exactly-once), MCP יכול לשלב מטא-נתוני עיבוד לעקוב ולאמת את מצב העיבוד בין רכיבים מופצים.
-
-יישום MCP על פני טכנולוגיות זרימה שונות יוצר גישה מאוחדת לניהול הקשר, מפחית את הצורך בקוד אינטגרציה מותאם בזמן ששומר על יכולת המערכת לשמור על הקשר משמעותי כשהנתונים זורמים בצינור.
-
-### MCP במסגרת מסגרות זרימת נתונים שונות
-
-דוגמאות אלו מבוססות על מפרט MCP הנוכחי המתמקד בפרוטוקול JSON-RPC עם מנגנוני העברה מובחנים. הקוד מדגים כיצד ניתן ליישם מנגנוני העברה מותאמים שמשלבים פלטפורמות זרימה כמו Kafka ו-Pulsar תוך שמירת תאימות מלאה לפרוטוקול MCP.
-
-הדוגמאות נועדו להראות כיצד פלטפורמות זרימה יכולות להשתלב עם MCP לספק עיבוד נתונים בזמן אמת תוך שמירת מודעות הקשר שהיא מרכזית ל-MCP. גישה זו מבטיחה שמדגמי הקוד משקפים בדיוק את מצב המפרט של MCP נכון ליוני 2025.
-
-MCP ניתן לשילוב עם מסגרות זרימה פופולריות הכוללות:
-
-#### אינטגרציה עם Apache Kafka
-
-```python
-import asyncio
-import json
-from typing import Dict, Any, Optional
-from confluent_kafka import Consumer, Producer, KafkaError
-from mcp.client import Client, ClientCapabilities
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-
-# מחלקת תחבורה מותאמת לחיבור MCP עם Kafka
-class KafkaMCPTransport(Transport):
-    def __init__(self, bootstrap_servers: str, input_topic: str, output_topic: str):
-        self.bootstrap_servers = bootstrap_servers
-        self.input_topic = input_topic
-        self.output_topic = output_topic
-        self.producer = Producer({'bootstrap.servers': bootstrap_servers})
-        self.consumer = Consumer({
-            'bootstrap.servers': bootstrap_servers,
-            'group.id': 'mcp-client-group',
-            'auto.offset.reset': 'earliest'
-        })
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-        
-    async def connect(self):
-        """Connect to Kafka and start consuming messages"""
-        self.consumer.subscribe([self.input_topic])
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-        
-    async def _consume_messages(self):
-        """Background task to consume messages from Kafka and queue them for processing"""
-        while self.running:
-            try:
-                msg = self.consumer.poll(1.0)
-                if msg is None:
-                    await asyncio.sleep(0.1)
-                    continue
-                
-                if msg.error():
-                    if msg.error().code() == KafkaError._PARTITION_EOF:
-                        continue
-                    print(f"Consumer error: {msg.error()}")
-                    continue
-                
-                # פרש את ערך ההודעה כ-JSON-RPC
-                try:
-                    message_str = msg.value().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                except Exception as e:
-                    print(f"Error parsing message: {e}")
-            except Exception as e:
-                print(f"Error in consumer loop: {e}")
-                await asyncio.sleep(1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Kafka output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.produce(
-                self.output_topic,
-                message_json.encode('utf-8'),
-                callback=self._delivery_report
-            )
-            self.producer.poll(0)  # הפעל קריאות חוזרות
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    def _delivery_report(self, err, msg):
-        """Kafka producer delivery callback"""
-        if err is not None:
-            print(f'Message delivery failed: {err}')
-        else:
-            print(f'Message delivered to {msg.topic()} [{msg.partition()}]')
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.flush()
-
-# דוגמה לשימוש בתחבורת Kafka MCP
-async def kafka_mcp_example():
-    # צור לקוח MCP עם תחבורת Kafka
-    client = Client(
-        {"name": "kafka-mcp-client", "version": "1.0.0"},
-        ClientCapabilities({})
-    )
-    
-    # צור וקשור את תחבורת Kafka
-    transport = KafkaMCPTransport(
-        bootstrap_servers="localhost:9092",
-        input_topic="mcp-responses",
-        output_topic="mcp-requests"
-    )
-    
-    await client.connect(transport)
-    
-    try:
-        # אתחול סשן MCP
-        await client.initialize()
-        
-        # דוגמה להרצת כלי דרך MCP
-        response = await client.execute_tool(
-            "process_data",
-            {
-                "data": "sample data",
-                "metadata": {
-                    "source": "sensor-1",
-                    "timestamp": "2025-06-12T10:30:00Z"
-                }
-            }
-        )
-        
-        print(f"Tool execution response: {response}")
-        
-        # כיבוי נקי
-        await client.shutdown()
-    finally:
-        await transport.close()
-
-# הרץ את הדוגמה
-if __name__ == "__main__":
-    asyncio.run(kafka_mcp_example())
+```powershell
+python -m pip install -r requirements.txt
+python -W error capture_traces.py --check
+python -W error -m unittest -v test_traces
 ```
 
-#### יישום Apache Pulsar
+`--check` מריץ מחדש את שתי המעבדות ומשווה לכידה חדשה ל-
+נתוני הבדיקה. הוא מדפיס `Checked 3 fixtures: a fresh capture of each lab matches.`
+הריצו את הסקריפט בלי `--check` כדי לשכתב את נתוני הבדיקה לאחר שינוי במעבדה.
+[test_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/test_traces.py) קורא רק את נתוני הבדיקה השמורים, ולכן
+אינו זקוק לרשת. הוא מסתיים עם `Ran 19 tests` ו- `OK`, וכל בדיקה
+נקראת על שם הטענה שהיא בודקת, כגון
+`test_relisten_uses_a_new_id_and_gets_a_new_acknowledgement`.
 
-```python
-import asyncio
-import json
-import pulsar
-from typing import Dict, Any, Optional
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-from mcp.server import Server, ServerOptions
-from mcp.server.tools import Tool, ToolExecutionContext, ToolMetadata
+כל קטע מוצג בשורה אחת לכל הודעה:
 
-# צור תחבורה מותאמת אישית ל-MCP המשתמשת ב-Pulsar
-class PulsarMCPTransport(Transport):
-    def __init__(self, service_url: str, request_topic: str, response_topic: str):
-        self.service_url = service_url
-        self.request_topic = request_topic
-        self.response_topic = response_topic
-        self.client = pulsar.Client(service_url)
-        self.producer = self.client.create_producer(response_topic)
-        self.consumer = self.client.subscribe(
-            request_topic,
-            "mcp-server-subscription",
-            consumer_type=pulsar.ConsumerType.Shared
-        )
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-    
-    async def connect(self):
-        """Connect to Pulsar and start consuming messages"""
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-    
-    async def _consume_messages(self):
-        """Background task to consume messages from Pulsar and queue them for processing"""
-        while self.running:
-            try:
-                # קבלה לא חוסמת עם זמן המתנה
-                msg = self.consumer.receive(timeout_millis=500)
-                
-                # עבד את ההודעה
-                try:
-                    message_str = msg.data().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                    
-                    # אשר את ההודעה
-                    self.consumer.acknowledge(msg)
-                except Exception as e:
-                    print(f"Error processing message: {e}")
-                    # אשר שלילי אם הייתה תקלה
-                    self.consumer.negative_acknowledge(msg)
-            except Exception as e:
-                # טיפול בזמן המתנה או בשגיאות אחרות
-                await asyncio.sleep(0.1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Pulsar output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.send(message_json.encode('utf-8'))
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.close()
-        self.client.close()
+- `->` הוא מלקוח לשרת, `<-` הוא משרת ללקוח, ו- `XX` היא הודעת שרת
+  שממסר הבדיקה השמיט.
+- `#` שורות מציגות את מה שיישום הלקוח ראה, או שלב שהמעבדה ביצעה.
+- הקטעים משמיטים את `jsonrpc`, את גרסת הפרוטוקול לכל בקשה, `_meta` (פרטי הלקוח והיכולות
+  שלו), רמזי מטמון, זמני TTL, חותמות הזמן של המשימות,
+  `isError: false`, תוכן `type`, ואת ה- `uri` ו- `mimeType` של משאב בתוצאות
+  קריאה. הם גם משמיטים את חילופי `server/discover` ואת `tools/list`
+  . הם שומרים את `progressToken` ואת מזהה המינוי. נתוני הבדיקה
+  כוללים כל הודעה, ו- `test_readme_excerpts_come_from_the_fixtures`
+  בודק כל שורת קטע מולם.
 
-# הגדר כלי MCP לדוגמה שמעבד נתוני סטרימינג
-@Tool(
-    name="process_streaming_data",
-    description="Process streaming data with context preservation",
-    metadata=ToolMetadata(
-        required_capabilities=["streaming"]
-    )
-)
-async def process_streaming_data(
-    ctx: ToolExecutionContext,
-    data: str,
-    source: str,
-    priority: str = "medium"
-) -> Dict[str, Any]:
-    """
-    Process streaming data while preserving context
-    
-    Args:
-        ctx: Tool execution context
-        data: The data to process
-        source: The source of the data
-        priority: Priority level (low, medium, high)
-        
-    Returns:
-        Dict containing processed results and context information
-    """
-    # עיבוד לדוגמה המשתמש בקונטקסט של MCP
-    print(f"Processing data from {source} with priority {priority}")
-    
-    # גש להקשר השיחה מ-MCP
-    conversation_id = ctx.conversation_id if hasattr(ctx, 'conversation_id') else "unknown"
-    
-    # החזר תוצאות עם הקשר משודרג
-    return {
-        "processed_data": f"Processed: {data}",
-        "context": {
-            "conversation_id": conversation_id,
-            "source": source,
-            "priority": priority,
-            "processing_timestamp": ctx.get_current_time_iso()
-        }
-    }
+### מעקב כשל: לשאול שוב מאוחר יותר
 
-# מימוש שרת MCP לדוגמה באמצעות תחבורה של Pulsar
-async def run_mcp_server_with_pulsar():
-    # צור שרת MCP
-    server = Server(
-        {"name": "pulsar-mcp-server", "version": "1.0.0"},
-        ServerOptions(
-            capabilities={"streaming": True}
-        )
-    )
-    
-    # רשם את הכלי שלנו
-    server.register_tool(process_streaming_data)
-    
-    # צור ותחבר תחבורת Pulsar
-    transport = PulsarMCPTransport(
-        service_url="pulsar://localhost:6650",
-        request_topic="mcp-requests",
-        response_topic="mcp-responses"
-    )
-    
-    try:
-        # הפעל את השרת עם תחבורת Pulsar
-        await server.run(transport)
-    finally:
-        await transport.close()
+מקור: [tasks-ask-again-later.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/tasks-ask-again-later.json),
+נלכד מתוך [מעבדת Tasks ב-Python](../mcp-tasks/solution/python/README.md)
+באמצעות Streamable HTTP בזיכרון. כל זוג של `->` ו- `<-` הוא בקשת POST אחת ותגובת ה-HTTP שלה. אליס ובוב הם לקוחות נפרדים עם אסימוני bearer משלהם, ולכן כל אחד מהם מתחיל במזהה בקשה 1, ו-
+מחליף את מזהה המשימה האקראי, ונתוני הבדיקה אף פעם אינם מתעדים את כותרת
+. `server/discover`. `<taskId>`
+כותרת `Authorization`
+אינה נרשמת בנתוני הבדיקה.
 
-# הפעל את השרת
-if __name__ == "__main__":
-    asyncio.run(run_mcp_server_with_pulsar())
+```text
+alice -> {"id":2,"method":"tools/call","params":{"name":"generate_report","arguments":{"topic":"quarterly incidents"}}}
+alice <- {"id":2,"result":{"resultType":"task","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+bob   -> {"id":2,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+bob   <- {"id":2,"error":{"code":-32602,"message":"Failed to retrieve task: Task not found"}}
+bob   #  HTTP 400
+alice -> {"id":3,"method":"tasks/cancel","params":{"taskId":"<taskId>"}}
+alice <- {"id":3,"result":{"resultType":"complete"}}
+alice -> {"id":4,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":4,"result":{"resultType":"complete","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+lab   #  advance the fake clock 1000 ms: the worker reaches its next step and sees the cancel
+alice -> {"id":5,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":5,"result":{"resultType":"complete","taskId":"<taskId>","status":"cancelled","statusMessage":"Cancelled at the client's request."}}
 ```
 
-### שיטות עבודה מומלצות לפריסה
+**מה זה מראה:** מזהה משימה אינו אמצעי אימות, ואישור ביטול
+אינו סוף העבודה. בקשתו של בוב נדחית, והמשימה של אליס נשארת
+במצב `working` עד שתשאול מאוחר יותר יציג `cancelled`.
 
-בעת יישום MCP לזרימה בזמן אמת:
+בתגובת `tasks/get` ל- `resultType: "complete"` מתארת את התגובה עצמה,
+ו- `status` מתאר את המשימה. הכללים האלה מגיעים מתוך
+[מפרט Tasks](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md):
 
-1. **עיצוב לעמידות לתקלות**:
-   - יישום טיפול שגיאות מתאים  
-   - שימוש בתורים של הודעות שנכשלו (dead-letter)  
-   - עיצוב מעבדים איפדומנטיים (idempotent)  
+- [ביטול משימה](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-cancellation):
+  "בהצלחה, השרת **חייב** לאשר את הבקשה באמצעות
+  ריק." המצב הנצפה של המשימה "**עשוי** להישאר `working` (או להיות במצב
+  אחר שאינו מצב סופי) לאחר האישור." "הביטול הוא
+  **שיתופי**: הבקשה מסמנת את הכוונה, והשרת מחליט אם
+  ומתי להיענות לה."
+- [שיקולי אבטחה](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#security-considerations):
+  "שרתים **חייבים** לבצע בדיקות אימות והרשאה בכל בקשה הקשורה
+  למשימה, כדי לוודא שללקוח יש הרשאה לגשת אליה."
+  "
+- [תשאול משימה](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-polling):
+  "לקוחות **מומלץ** לשמור מזהי משימות באחסון מתמיד כדי שאפשר יהיה להמשיך בתשאול
+  לאחר קריסה או הפעלה מחדש."
 
-2. **אופטימיזציה לביצועים**:
-   - קביעת גדלי זיכרון מטמון מתאימים  
-   - שימוש באצווה במידת הצורך  
-   - יישום מנגנוני לחץ חוזר  
+עבור "מזהה `taskId`לא תקף או שאינו קיים", סעיף ה-
+[שגיאות פרוטוקול](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#protocol-errors)
+קובע ששרתים **חייבים** להחזיר שגיאה זו עבור `tasks/get`", כלומר `-32602`. ה-
+מפרט אינו מגדיר שגיאה עבור משימה של משתמש אחר. החזרת אותה
+`-32602` שגיאה היא נוהג
+[של המעבדה](../mcp-tasks/README.md#practice-in-this-lab), כך שהמשתמש הקורא אינו יכול
+לגלות אם המשימה של מישהו אחר קיימת. המפרט גם מאפשר ללקוח להפסיק
+לתשאל לאחר שהוא מפעיל את `tasks/cancel`. אם התוצאה חשובה לכם, המשיכו
+לתשאל: העבודה עדיין יכולה להסתיים כ- `completed`.
 
-3. **ניטור ותצפית**:
-   - מעקב אחרי מדדי עיבוד זרם  
-   - ניטור הפצת הקשר  
-   - הקמת התראות לחריגות  
+### מעקב כשל: להודיע לי כשקטלוג משתנה
 
-4. **אבטחת הזרמים**:
-   - יישום הצפנה לנתונים רגישים  
-   - שימוש באימות והרשאות  
-   - הטמעת בקרות גישה נאותות  
+מקור:
+[subscriptions-catalog-changes.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/subscriptions-catalog-changes.json),
+נלכד מתוך [מעבדת המינויים](../../03-GettingStarted/19-subscriptions/README.md)
+באמצעות זרמי הזיכרון של ה-SDK הרשמי, שמעבירים את אותן הודעות כמו
+stdio. `A`, `writer`, ו- `B` הם שלושה חיבורי לקוח לשרת אחד וללוח אחד.
+מזהי הבקשות הם אלה של ה-SDK, ושום דבר אינו מוסתר.
 
-
-### MCP ב-IoT ומחשוב קצה
-
-MCP משפר את הזרימה של IoT על ידי:
-
-- שימור הקשר של התקנים לאורך צינור העיבוד  
-- אפשרות זרימת נתונים יעילה מקצה לענן  
-- תמיכה בניתוח בזמן אמת של זרמי נתוני IoT  
-- הקלה על תקשורת בין התקנים עם הקשר  
-
-דוגמה: רשתות חיישנים לעיר חכמה  
+```text
+A      -> {"id":"listen-1","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+A      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 0, \"tasks\": []}"}],"resultType":"complete"}}
+A      #  server-to-client stream closed before any subscriptions/listen result
+A      #  app sees SubscriptionLost: subscription 'listen-1' ended without the server's graceful close; re-listen and refetch
+writer -> {"id":1,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Missed during disconnect"}}}
+writer <- {"id":1,"result":{"content":[{"text":"Added task 1: Missed during disconnect"}],"resultType":"complete"}}
+B      -> {"id":"listen-2","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+B      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 1, \"tasks\": [\"Missed during disconnect\"]}"}],"resultType":"complete"}}
+B      -> {"id":2,"method":"tools/call","params":{"name":"drain_subscriptions","arguments":{}}}
+B      <- {"id":2,"result":{"content":[{"text":"Asked every open subscription stream to close gracefully"}],"resultType":"complete"}}
+B      <- {"id":"listen-2","result":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"resultType":"complete"}}
+B      #  app sees no events before the graceful close
 ```
-Sensors → Edge Gateways → MCP Stream Processors → Real-time Analytics → Automated Responses
+
+**מה זה מראה:** זרם ההאזנה החדש מקבל מזהה חדש ו-
+אישור חדש, אך לא את השינוי שהחמיץ. הלקוח מגלה על
+`Missed during disconnect` השינוי רק באמצעות קריאה מחדש של הלוח, שעבר
+מגרסה 0 לגרסה 1.
+
+הכללים האלה מגיעים מתוך דף
+[המינויים](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+:
+
+- [אישור](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#acknowledgment):
+  "השרת **חייב** לשלוח את `notifications/subscriptions/acknowledged` בתור
+  ההודעה הראשונה שנושאת את מזהה המינוי ב- `_meta` מתחת ל-
+  `io.modelcontextprotocol/subscriptionId`".
+- [סגירה תקינה](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#graceful-closure):
+  תעבורה שנסגרת בלי תוצאת השלמה "מצביעה על ניתוק
+  בלתי צפוי, שהלקוח **רשאי** להתייחס אליו כאל סיבה ל-
+  התחברות מחדש." ב-stdio, "הלקוח **חייב** לשלוח מחדש את `subscriptions/listen` כדי
+  ליצור מחדש את המינויים שלו — השרת אינו שומר מצב של מינויים
+  בין חיבורים מחדש."
+
+שום דבר בזרם החדש אינו שולח שוב את השינוי שהוחמץ, ולכן קריאה מחדש לאחר
+האישור החדש מאפשר ללקוח להתעדכן. המעבדה נרשמת לעדכונים של משאב אחד. ה-
+והמסננים `toolsListChanged`, `promptsListChanged`, ו-
+`resourcesListChanged` משתמשים באותו זרם האזנה, באישור וב-
+התאוששות, אך המעקב הזה אינו בודק אותם.
+
+### מעקב כשל: לספר לי מה מצב ההתקדמות של הבקשה הזאת
+
+מקור: [progress-request-status.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/progress-request-status.json),
+נלכד מתוך כלי ה- `import_tasks` ו- `add_task` של מעבדת המינויים באמצעות
+אותם זרמים בזיכרון. לחיבור `C` כבר יש זרם האזנה
+`listen-1` פתוח. הממסר משמיט שתי תשובות: את ה- `import_tasks` אחרי
+שתי התראות ההתקדמות, ואת התשובה ל- `add_task`עם מפתח. פסק הזמן של שנייה אחת ב-SDK
+מדווח לאחר מכן על `-32001`.
+
+```text
+C -> {"id":1,"method":"tools/call","params":{"name":"import_tasks","arguments":{"titles":["Plan","Build"]},"_meta":{"progressToken":1}}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":1,"total":2,"message":"Imported Plan"}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":2,"total":2,"message":"Imported Build"}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":1,"result":{"content":[{"text":"Imported 2 tasks"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":1,"reason":"timed out after 1s"}}
+C -> {"id":2,"method":"resources/read","params":{"uri":"board://tasks"}}
+C <- {"id":2,"result":{"contents":[{"text":"{\"revision\": 2, \"tasks\": [\"Plan\", \"Build\"]}"}],"resultType":"complete"}}
+C -> {"id":3,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":3,"result":{"content":[{"text":"Added task 3: Ship"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":3,"reason":"timed out after 1s"}}
+C -> {"id":4,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"id":4,"result":{"content":[{"text":"Already applied: Added task 3: Ship"}],"resultType":"complete"}}
 ```
 
-### תפקיד במסחר פיננסי ותדירות גבוהה
+**מה זה מראה:** ההתקדמות הגיעה ל-2 מתוך 2, אך התשובה לא הגיעה, ולכן
+עדכון ההתקדמות סיפר ללקוח שמתבצעת עבודה, ולא איך היא הסתיימה. הלקוח
+לומד את תוצאת הייבוא באמצעות קריאה, ומנסה שוב את הכתיבה כבקשה חדשה
+(מזהה 4, ולא 3) עם אותו מפתח פעולה, שהשרת אינו מחיל
+פעמיים.
 
-MCP מספק יתרונות משמעותיים לזרימת נתונים פיננסית:
+הכללים האלה לקוחים מהמפרט:
 
-- עיבוד עם השיהוי נמוך במיוחד לקבלת החלטות מסחר  
-- שמירת הקשר העסקה לאורך כל תהליך העיבוד  
-- תמיכה בעיבוד אירועים מורכב עם מודעות הקשר  
-- הבטחת עקביות הנתונים במערכות מסחר מופצות  
+- [יומן שינויים, שינוי משמעותי 4](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  „התראות בהיקף של בקשה, כגון `notifications/progress` וכן
+  `notifications/message` ממשיכות לזרום בזרם התגובה של
+  הבקשה שאליה הן קשורות, ולא בזרם `subscriptions/listen` שלה.”
+- [יומן שינויים, שינוי משמעותי 9](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  „זרם תגובה שנקטע מאבד את הבקשה שבטיפול; לקוחות **MUST**
+  לשלוח אותה מחדש כבקשה חדשה עם מזהה בקשה חדש.”
+- [התקדמות](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/progress#implementation-notes):
+  „התראות התקדמות **MUST** להיפסק לאחר השלמת הבקשה.”
+- [ביטול](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation#transport-specific-cancellation):
+  ב־stdio, „הלקוח **MUST** לשלוח הודעת `notifications/cancelled`
+  המתייחסת למזהה הבקשה.” ב־Streamable HTTP, „סגירת זרם התגובה של
+  SSE היא אות הביטול.”
 
-### שיפור ניתוח נתונים מונחה AI
+בזרמים האלה שבזיכרון, כמו ב־stdio, עדכון ההאזנה ועדכון ההתקדמות
+משתפים ערוץ אחד; `subscriptionId` ו־ `progressToken` נשארים נפרדים. ב־
+ב־Streamable HTTP, ההתקדמות הייתה עוברת בזרם `tools/call` SSE משלו של בקשת ה־POST.
+זרם התגובה `-32001` הוא קוד פסק הזמן של Python SDK, ולא שגיאה במפרט:
+יומן השינויים משאיר את `-32000` ל `-32019` להגדרה על ידי המימוש. ה
+`operation_key` ארגומנט הוא נוהג הנדסי של המעבדה, ולא תכונה של הפרוטוקול
+ראו [נספחי אמינות](../../08-BestPractices/reliability-sidecars/README.md).
 
-MCP יוצר אפשרויות חדשות לניתוח זרימה:
+## חיבור Kafka או Pulsar מאחורי כלי
 
-- אימון מודל והסקה בזמן אמת  
-- למידה מתמשכת מנתוני זרם  
-- חילוץ תכונות מודעי הקשר  
-- צינורות הסקה מרובי מודלים עם הקשר שנשמר  
+השאירו את שרת MCP הסטנדרטי כממשק הציבורי והשתמשו במתווך
+כצרכן פנימי. עבור Kafka, הגדירו נושא/הרשאות למחיצות, בעלות על קבוצת צרכנים, אישור היסטים וטיפול בכפילויות. עבור Pulsar,
+הגדירו את סוג המינוי, אישורים, אישורים שליליים ומדיניות
+מסירה מחדש. אל תשתמשו בנושא או במינוי שסופקו על ידי מודל כדי לעקוף
+את רשימת ההיתרים.
+רשימת היתרים.
 
-## מגמות עתידיות וחדשנות
+הגבילו תורים פנימיים והשתמשו בבקרת זרימה לאחור במקום בזיכרון בלתי מוגבל.
+העבירו מועדי יעד וביטולים, וסגרו צרכנים במסגרת ניקוי מחזור החיים.
+הפרידו בין אישור קבלה לבין עיבוד מוצלח.
+תעדו נקודת ביקורת בטוחה רק לאחר שאינווריאנט היישום שלכם מתקיים.
+לא MCP ולא מתווך מבטיחים אוטומטית שתופעת לוואי תתרחש בדיוק פעם אחת.
 
-### התפתחות MCP בסביבות זמן אמת
+ב־IoT, השתמשו בזמן האירוע והביאו בחשבון קריאות מאוחרות. עבור החלטות פיננסיות או תפעוליות,
+אל תשוו זמן השהיה נמוך לנכונות; הגדירו מדיניות לנתונים מיושנים ולנתונים
+שאינם לפי הסדר. בניתוח נתונים, הפרידו עומסי עבודה של הפעלה חוזרת/ומילוי נתונים היסטוריים מ־
+בקשות אינטראקטיביות והגנו על מכסות משותפות.
 
-מבט לעתיד, אנו מצפים ש-MCP יתפתח כדי להתמודד עם:
+## תרגול והוכחת מגבלות
 
-- **אינטגרציה של מחשוב קוונטי**: התכוננות למערכות זרימה מבוססות קוונטים  
-- **עיבוד כבני קצה**: העברת עיבוד מודע-הקשר למכשירי הקצה  
-- **ניהול זרימה אוטונומי**: צינורות זרימה המתאימים את עצמם אוטומטית  
-- **זרימה מפוזרת**: עיבוד מופץ תוך שמירת פרטיות  
+החליפו את יצרן התצפיות הסינתטי במתווך שבשליטתכם, תוך שמירה על
+ממשק הכלי המוגבל. בדקו אירועים כפולים ולא לפי הסדר, כשל של צרכן,
+סמן המשך שפג תוקפו, ביטול ותור פנימי מלא. מדדו
+את גיל האירוע מקצה לקצה, לצד זמן ההשהיה של הבקשה.
 
-### התפתחויות טכנולוגיות אפשריות
+הדוגמה המקומית מתרגלת את גבול MCP; היא אינה מוכיחה חיבור חי ל־
+Kafka/או ל־Pulsar, הפעלה חוזרת עמידה, פריסה בענן, תפוקה או קיום של
+פלטפורמה מלאה לעיבוד אירועים. בדקו את אלה מול מתווכים שהוקצו לכך.
 
-טכנולוגיות מתקדמות שיצרו את עתיד זרימת MCP:
+עקבות הכשלים משתמשים בתעבורות בזיכרון ובשעון מדומה. הם אינם מציגים
+ניתוק רשת אמיתי, שבירה באמצע של זרם תגובה ב־Streamable HTTP
+במהלך ההתקדמות, או את מעבדת# C Tasks.
 
-1. **פרוטוקולי זרימה מותאמים ל-AI**: פרוטוקולים ייעודיים לעומסי עבודה של AI  
-2. **אינטגרציה של מחשוב ניורומורפי**: מחשוב בהשראת המוח לעיבוד זרם  
-3. **זרימה ללא שרתים**: זרימה מבוססת אירועים, מדרגית ללא ניהול תשתית  
-4. **מאגרי קשר מפוזרים**: ניהול קשר עקבי ברחבי העולם  
+## בדיקה וסיכום
 
-## תרגילים מעשיים
+האם זרם ההתקדמות של קריאה לכלי הוא מינוי עמיד למתווך?
+לא. הוא שייך לבקשה; הפעלה חוזרת עמידה ונקודות ביקורת הן עניינים נפרדים של
+היישום ושל המתווך. הדוגמה המקומית מעבדת אצווה סינתטית מוגבלת,
+ולא אירועים בזמן אמת.
 
-### תרגיל 1: הקמת צינור זרימה בסיסי עם MCP
+שרת אישר את `tasks/cancel`. האם העבודה הסתיימה? לא
+בהכרח. הביטול הוא שיתופי, לכן המשיכו לבדוק אם התוצאה חשובה. ואם זרם
+ההאזנה שלכם מתנתק, התחילו להאזין שוב וקראו מחדש: הזרם החדש לא ישחזר את מה שהחמצתם.
+הזרם החדש לא ישחזר את מה שהחמצתם.
 
-בתרגיל זה תלמדו כיצד:  
-- להגדיר סביבה בסיסית לזרימת MCP  
-- ליישם מנהלי קשר לעיבוד זרם  
-- לבדוק ולאמת את שימור הקשר  
+## השלב הבא
 
-### תרגיל 2: בניית לוח מחוונים לניתוח בזמן אמת
-
-צרו יישום שלם שמבצע:  
-- קליטת נתוני זרימה באמצעות MCP  
-- עיבוד הזרם תוך שמירת הקשר  
-- הצגת תוצאות בזמן אמת  
-
-### תרגיל 3: יישום עיבוד אירועים מורכב עם MCP
-
-תרגיל מתקדם הכולל:  
-- זיהוי דפוסים בזרמים  
-- קורלציה הקשרית בין זרמים מרובים  
-- יצירת אירועים מורכבים עם הקשר שנשמר  
-
-## מקורות מידע נוספים
-
-- [Model Context Protocol Specification](https://modelcontextprotocol.io) - מפרט ותיעוד רשמי של MCP  
-- [Apache Kafka Documentation](https://kafka.apache.org/documentation/) - למידה על Kafka לעיבוד זרם  
-- [Apache Pulsar](https://pulsar.apache.org/) - פלטפורמת הודעות וזרימה מאוחדת  
-- [Streaming Systems: The What, Where, When, and How of Large-Scale Data Processing](https://www.oreilly.com/library/view/streaming-systems/9781491983867/) - ספר מקיף על ארכיטקטורות זרימה  
-- [Microsoft Azure Event Hubs](https://learn.microsoft.com/azure/event-hubs/event-hubs-about) - שירות זרימת אירועים מנוהל  
-- [MLflow Documentation](https://mlflow.org/docs/latest/index.html) - לניטור ופריסת מודלי ML  
-- [Real-Time Analytics with Apache Storm](https://storm.apache.org/releases/current/index.html) - מסגרת לעיבוד בזמן אמת  
-- [Flink ML](https://nightlies.apache.org/flink/flink-ml-docs-master/) - ספריית למידת מכונה ל-Apache Flink  
-- [LangChain Documentation](https://python.langchain.com/docs/get_started/introduction) - בניית יישומים עם LLMs  
-
-## תוצאות הלמידה
-
-עם השלמת מודול זה תוכלו:
-
-- להבין את יסודות זרימת הנתונים בזמן אמת ואת האתגרים שלה  
-- להסביר כיצד פרוטוקול הקשר למודל (MCP) משפר את זרימת הנתונים בזמן אמת  
-- ליישם פתרונות זרימה מבוססי MCP באמצעות מסגרות פופולריות כמו Kafka ו-Pulsar  
-- לעצב ולפרוס ארכיטקטורות זרימה עמידות לתקלות ובעלות ביצועים גבוהים עם MCP  
-- ליישם מושגי MCP ב-IoT, מסחר פיננסי וניתוחי AI  
-- להעריך מגמות מתפתחות וחדשנויות עתידיות בטכנולוגיות זרימה מבוססות MCP  
-
-## מה הלאה
-
-- [5.11 חיפוש בזמן אמת](../mcp-realtimesearch/README.md)
+**הקודם:** [חיפוש באינטרנט](../web-search-mcp/README.md) ·
+**הבא:** [חיפוש באינטרנט בזמן אמת](../mcp-realtimesearch/README.md).
 
 ---
 

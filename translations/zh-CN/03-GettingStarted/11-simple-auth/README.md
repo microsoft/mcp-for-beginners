@@ -1,25 +1,44 @@
 # 简单身份验证
 
-MCP SDK 支持使用 OAuth 2.1，公平地说，这个过程相当复杂，涉及身份验证服务器、资源服务器、提交凭据、获取代码、用代码换取承载令牌，直到最终获得资源数据等概念。如果你不熟悉 OAuth，这本是一个很棒的实现方案，那么先从一些基础的身份验证开始，并逐步构建更好更安全的方案是个不错的主意。这就是本章存在的原因，带你深入理解更高级的身份验证。
+本课程面向 [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## 身份验证，我们指的是什么？
+**级别:** 中级。 **预计时长:** 60–120 分钟，不包括环境设置。
+**先修内容:** [MCP 安全](../../02-Security/README.md) 以及一个可运行的
+本地 MCP 服务器。
 
-身份验证是 authentication 和 authorization 的缩写。我们的目标是完成两件事情：
+**学习路径:** [上一步：MCP 安全](../../02-Security/README.md) |
+[下一步：MCP 的 OAuth](../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
-- **Authentication** ：这是确定是否允许某人进入我们“房子”的过程，也就是确认他们有权“在此”，即访问我们 MCP 服务器功能所在的资源服务器的过程。
-- **Authorization** ：这是确认用户是否应当访问他们请求的具体资源的过程，例如这些订单、这些产品，或者他们是否有权限读取内容但不能删除，作为另一种示例。
+本课程介绍凭据和令牌验证，为后续的 OAuth
+课程做准备。授权服务器会签发访问令牌；MCP 服务器是一个
+资源服务器，会在授予访问权限之前验证令牌。Python 示例
+需要外部签发方。TypeScript 示例使用本地教学用
+凭据，并非完整的 OAuth 实现。
 
-## 凭据：我们如何告诉系统我们是谁
+## 身份验证和授权指什么？
 
-大多数 Web 开发者习惯于向服务器提供凭据，通常是一个秘密，用来表明他们是否被允许访问（即身份验证）。这个凭据通常是用户名和密码的 base64 编码形式，或者唯一标识某个用户的 API 密钥。
+Auth 是 authentication（身份验证）和 authorization（授权）的简称。我们需要做两件事：
 
-这通常通过一个名为 "Authorization" 的头部发送，格式如下：
+- <strong>身份验证</strong> 用于确认调用方的身份。
+- <strong>授权</strong>, 用于判断用户是否应该访问其请求的特定资源，例如这些订单或这些产品；又或者判断用户是否可以读取内容但不能删除内容。
 
-```json
-{ "Authorization": "secret123" }
+## 凭据：我们如何向系统表明身份
+
+客户端向服务器提供凭据。示例包括密码、API
+密钥或访问令牌。API 密钥或持有者令牌不一定能识别
+某个特定的人。
+
+这需要通过名为“Authorization”的标头发送，例如：
+
+```http
+Authorization: Bearer secret123
 ```
 
-这通常被称为基本身份验证（basic authentication）。整体流程如下：
+这里用一个简单示例展示持有者凭据，而非 HTTP Basic 身份验证。Basic 使用不同的标头格式， `Authorization: Basic <base64(username:password)>`。在真实应用中，绝不要将任何一种机密信息硬编码。整体流程如下：
+
+用户向客户端请求数据。客户端将请求及其
+凭据发送到服务器。服务器要么返回数据，要么在凭据无效时
+返回 401。
 
 ```mermaid
 sequenceDiagram
@@ -27,541 +46,490 @@ sequenceDiagram
    participant Client
    participant Server
 
-   User->>Client: 给我看数据
-   Client->>Server: 给我看数据，这是我的凭证
-   Server-->>Client: 1a，我认识你，这是你的数据
-   Server-->>Client: 1b，我不认识你，401 
+   User->>Client: show me data
+   Client->>Server: show me data, here's my credential
+   Server-->>Client: 1a, I know you, here's your data
+   Server-->>Client: 1b, I don't know you, 401 
 ```
 
-理解了流程之后，我们如何实现呢？大多数 Web 服务器都有中间件（middleware）这个概念，它是请求部分执行的代码，可以验证凭据，如果凭据有效就放行请求。如果请求没有有效凭据，则返回身份验证错误。来看一个实现示例：
+在 MCP 处理程序运行前，身份验证层会检查凭据。
+这个 [Python 练习](#-2--implement-a-middleware-for-the-server) 会配置
+SDK，以验证签发方提供的令牌并要求具备 `Admin.Write` 范围。
+它还会检查不带凭据的请求是否收到 401 质询。
+这个 [TypeScript 客户端练习](#-3--send-web-request-with-credential-via-header)
+会向本地教学服务器发送持有者令牌。
 
-**Python**
+Python 基本示例需要 `mcp:read` ；请使用
+正在运行的服务器所要求的范围来请求令牌。
 
-```python
-class AuthMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
-
-        has_header = request.headers.get("Authorization")
-        if not has_header:
-            print("-> Missing Authorization header!")
-            return Response(status_code=401, content="Unauthorized")
-
-        if not valid_token(has_header):
-            print("-> Invalid token!")
-            return Response(status_code=403, content="Forbidden")
-
-        print("Valid token, proceeding...")
-       
-        response = await call_next(request)
-        # 添加任何客户头或以某种方式更改响应
-        return response
-
-
-starlette_app.add_middleware(CustomHeaderMiddleware)
-```
-
-这里我们：
-
-- 创建了一个名为 `AuthMiddleware` 的中间件，其 `dispatch` 方法被 Web 服务器调用。
-- 把中间件添加到 Web 服务器：
-
-    ```python
-    starlette_app.add_middleware(AuthMiddleware)
-    ```
-
-- 编写了验证逻辑，检查是否存在 Authorization 头部及其秘密是否有效：
-
-    ```python
-    has_header = request.headers.get("Authorization")
-    if not has_header:
-        print("-> Missing Authorization header!")
-        return Response(status_code=401, content="Unauthorized")
-
-    if not valid_token(has_header):
-        print("-> Invalid token!")
-        return Response(status_code=403, content="Forbidden")
-    ```
-
-    如果秘密存在且有效，则通过调用 `call_next` 放行请求并返回响应。
-
-    ```python
-    response = await call_next(request)
-    # 添加任何客户标头或以某种方式更改响应
-    return response
-    ```
-
-工作原理是：当有 Web 请求发送到服务器时，中间件被调用，根据实现要么放行请求，要么返回错误，说明客户端不允许继续操作。
-
-**TypeScript**
-
-在这里，我们使用流行的 Express 框架创建了一个中间件，在请求到达 MCP Server 之前拦截它。代码如下：
-
-```typescript
-function isValid(secret) {
-    return secret === "secret123";
-}
-
-app.use((req, res, next) => {
-    // 1. 有授权头吗？
-    if(!req.headers["Authorization"]) {
-        res.status(401).send('Unauthorized');
-    }
-    
-    let token = req.headers["Authorization"];
-
-    // 2. 检查有效性。
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-    }
-
-   
-    console.log('Middleware executed');
-    // 3. 将请求传递到请求管道中的下一步。
-    next();
-});
-```
-
-该代码中：
-
-1. 首先检查是否存在 Authorization 头部，如果没有，发送 401 错误。
-2. 确保凭据/令牌有效，否则发送 403 错误。
-3. 最后将请求继续传递，返回请求的资源。
+服务器会对缺少凭据或凭据无效的请求返回 401。凭据有效但
+权限不足时，可能会收到 403。
 
 ## 练习：实现身份验证
 
-现在让我们应用所学尝试实现身份验证，计划如下：
+让我们运用所学知识，尝试实现身份验证。计划如下：
 
 服务器
 
-- 创建一个 Web 服务器和 MCP 实例。
+- 创建 Web 服务器和 MCP 实例。
 - 为服务器实现中间件。
 
-客户端
+客户端 
 
-- 通过头部发送带凭证的 Web 请求。
+- 通过标头发送带凭据的 Web 请求。
 
 ### -1- 创建 Web 服务器和 MCP 实例
 
-> **前瞻:** 下方的 TypeScript 示例根据 **MCP 规范 2025-11-25** 通过 `mcp-session-id` 键维护 HTTP 传输映射 `transports`。`2026-07-28` 版本候选移除了 `initialize` 握手和会话 ID，因此该每会话传输映射将被无状态且自包含的请求所替代。详情见 [MCP 的变更：2026-07-28 版本候选](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md)。
+> [!NOTE]
+> TypeScript 示例使用模块化 SDK 2.4.0，并采用经过身份验证的、
+> 自包含的 `2026-07-28` 请求。这里没有初始化握手
+> 或协议会话 ID。请参阅
+> [MCP 中的变化：2026-07-28 规范](../../01-CoreConcepts/mcp-2026-07-28.md).
 
-第一步，我们需要创建 Web 服务器实例和 MCP Server。
+第一步，我们需要创建 Web 服务器实例和 MCP 服务器。
 
 **Python**
 
-这里创建一个 MCP 服务器实例，创建一个 starlette Web 应用，并通过 uvicorn 托管它。
+使用 Python SDK 2.3.0 的身份验证接口创建 MCP 服务器，
+并运行其无状态 HTTP 应用。请按照
+[基本示例设置](./code/basic/python/README.md) 或
+[解决方案设置](./solution/python/README.md) 在单独的环境中进行。
 
 ```python
-# 创建MCP服务器
+"""An OAuth protected MCP resource server; tokens come from an external issuer."""
 
-app = FastMCP(
-    name="MCP Resource Server",
-    instructions="Resource Server that validates tokens via Authorization Server introspection",
-    host=settings["host"],
-    port=settings["port"],
-    debug=True
+from datetime import datetime, timezone
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+from pydantic import AnyHttpUrl
+from mcp.server import MCPServer
+from mcp.server.auth.settings import AuthSettings
+from mcp.server.transport_security import TransportSecuritySettings
+
+from util import JWTVerifier
+
+
+def create_server(issuer: str, resource: str, jwks_url: str) -> MCPServer:
+    """Configure the verifier and RFC 9728 metadata together."""
+    server = MCPServer(
+        "Protected clock",
+        token_verifier=JWTVerifier(issuer, resource, jwks_url),
+        auth=AuthSettings(
+            issuer_url=AnyHttpUrl(issuer),
+            resource_server_url=AnyHttpUrl(resource),
+            required_scopes=["Admin.Write"],
+            validate_token_resource=True,
+        ),
+    )
+
+    @server.tool()
+    def get_time() -> dict[str, str | float]:
+        """Return the current UTC time to authorized callers."""
+        now = datetime.now(timezone.utc)
+        return {"current_time": now.isoformat(), "timezone": "UTC", "timestamp": now.timestamp()}
+
+    return server
+
+
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
 )
 
-# 创建starlette网络应用
-starlette_app = app.streamable_http_app()
 
-# 通过uvicorn提供应用服务
-async def run(starlette_app):
-    import uvicorn
-    config = uvicorn.Config(
-            starlette_app,
-            host=app.settings.host,
-            port=app.settings.port,
-            log_level=app.settings.log_level.lower(),
-        )
-    server = uvicorn.Server(config)
-    await server.serve()
-
-run(starlette_app)
+if __name__ == "__main__":
+    load_dotenv(Path(__file__).with_name(".env"))
+    mcp = create_server(os.environ["OAUTH_ISSUER"], os.environ["MCP_RESOURCE"], os.environ["OAUTH_JWKS_URL"])
+    mcp.run(
+        transport="streamable-http", host="127.0.0.1", port=8000,
+        stateless_http=True, transport_security=security,
+    )
 ```
 
-代码中：
+在这段代码中，我们将：
 
-- 创建 MCP Server。
-- 从 MCP Server 构造 starlette Web 应用，`app.streamable_http_app()`。
-- 使用 uvicorn 托管并服务 Web 应用 `server.serve()`。
+- 配置验证器、所需范围和受保护资源元数据。
+- 注册一个时钟工具，并在回环地址上运行服务器，同时检查 Host 和 Origin。
 
 **TypeScript**
 
-这里创建一个 MCP Server 实例。
+这里我们创建一个 MCP Server 实例。
 
 ```typescript
-const server = new McpServer({
-      name: "example-server",
-      version: "1.0.0"
-    });
-
-    // ... 设置服务器资源、工具和提示 ...
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { toNodeHandler } from "@modelcontextprotocol/node";
 ```
 
-这个 MCP Server 的创建需要放在我们的 POST /mcp 路由定义中，所以我们将上面代码移到这里：
+使用 `createMcpHandler` 为每个请求构造一个全新的服务器。在转发请求之前先进行身份验证， `toNodeHandler`；不要存储会话传输对象：
 
 ```typescript
-import express from "express";
-import { randomUUID } from "node:crypto";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js"
+import { createServer } from "node:http";
+import { timingSafeEqual } from "node:crypto";
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { localhostHostValidation, toNodeHandler } from "@modelcontextprotocol/node";
 
-const app = express();
-app.use(express.json());
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN to a random local teaching token");
+const expected = Buffer.from(`Bearer ${token}`);
+const port = Number(process.env.PORT ?? 8000);
+const allowedOrigins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
+const validHost = localhostHostValidation();
+const handler = toNodeHandler(createMcpHandler(() => {
+  const server = new McpServer({ name: "example-server", version: "1.0.0" });
+  server.registerTool("get-current-time", { description: "Get the current UTC time" }, async () => ({
+    content: [{ type: "text", text: new Date().toISOString() }],
+  }));
+  return server;
+}, { legacy: "reject" }), { onerror: console.error });
 
-// 用于按会话ID存储传输的映射
-const transports: { [sessionId: string]: StreamableHTTPServerTransport } = {};
-
-// 处理客户端到服务器的POST请求
-app.post('/mcp', async (req, res) => {
-  // 检查是否存在会话ID
-  const sessionId = req.headers['mcp-session-id'] as string | undefined;
-  let transport: StreamableHTTPServerTransport;
-
-  if (sessionId && transports[sessionId]) {
-    // 重用现有传输
-    transport = transports[sessionId];
-  } else if (!sessionId && isInitializeRequest(req.body)) {
-    // 新的初始化请求
-    transport = new StreamableHTTPServerTransport({
-      sessionIdGenerator: () => randomUUID(),
-      onsessioninitialized: (sessionId) => {
-        // 按会话ID存储传输
-        transports[sessionId] = transport;
-      },
-      // DNS重绑定保护默认禁用以保持向后兼容性。如果您在本地运行此服务器
-      // 请确保设置：
-      // enableDnsRebindingProtection: true,
-      // allowedHosts: ['127.0.0.1'],
-    });
-
-    // 关闭时清理传输
-    transport.onclose = () => {
-      if (transport.sessionId) {
-        delete transports[transport.sessionId];
-      }
-    };
-    const server = new McpServer({
-      name: "example-server",
-      version: "1.0.0"
-    });
-
-    // ... 设置服务器资源、工具和提示 ...
-
-    // 连接到MCP服务器
-    await server.connect(transport);
-  } else {
-    // 无效请求
-    res.status(400).json({
-      jsonrpc: '2.0',
-      error: {
-        code: -32000,
-        message: 'Bad Request: No valid session ID provided',
-      },
-      id: null,
-    });
+createServer(async (req, res) => {
+  if (!validHost(req, res)) return;
+  if (req.headers.origin && !allowedOrigins.has(req.headers.origin)) {
+    res.writeHead(403).end("Forbidden origin");
     return;
   }
-
-  // 处理请求
-  await transport.handleRequest(req, res, req.body);
-});
-
-// 可重用的GET和DELETE请求处理程序
-const handleSessionRequest = async (req: express.Request, res: express.Response) => {
-  const sessionId = req.headers['mcp-session-id'] as string | undefined;
-  if (!sessionId || !transports[sessionId]) {
-    res.status(400).send('Invalid or missing session ID');
+  const supplied = Buffer.from(req.headers.authorization ?? "");
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+    res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-mcp-lesson"' }).end("Unauthorized");
     return;
   }
-  
-  const transport = transports[sessionId];
-  await transport.handleRequest(req, res);
-};
-
-// 处理通过SSE进行的服务器到客户端通知的GET请求
-app.get('/mcp', handleSessionRequest);
-
-// 处理会话终止的DELETE请求
-app.delete('/mcp', handleSessionRequest);
-
-app.listen(3000);
+  if (req.url !== "/mcp") { res.writeHead(404).end("Not found"); return; }
+  await handler(req, res);
+}).listen(port, "127.0.0.1", () => console.error(`MCP listening on http://127.0.0.1:${port}/mcp`));
 ```
 
-这样你会看到 MCP Server 创建是在 `app.post("/mcp")` 里面。
+此处理程序提供现代的按请求处理 HTTP。它不会初始化会话，也不会打开独立的 GET 流。
 
-接下来我们创建中间件以验证传入凭据。
+接下来，在处理 MCP 请求之前验证传入的凭据。
 
 ### -2- 为服务器实现中间件
 
-下面进入中间件部分。我们将创建一个中间件，检查 `Authorization` 头部中的凭证并验证它。如果接受则请求继续执行（例如列出工具、读取资源或执行客户端请求的 MCP 功能）。
+身份验证层会在请求 `Authorization` 标头中检查凭据，确保请求
+才能列出工具、读取资源或调用其他 MCP 功能。Python SDK
+提供此身份验证层；TypeScript 示例则自行执行本地令牌检查。
 
 **Python**
 
-创建中间件需要继承 `BaseHTTPMiddleware` 类，有两个重要参数：
-
-- 请求参数 `request`，我们从中读取头信息。
-- `call_next` 回调，如果客户端凭据被接受，我们调用它。
-
-先处理缺失 `Authorization` 头部的情况：
+SDK 提供身份验证层。服务器运行后，检查一个缺少
+标头的 `Authorization` 请求：
 
 ```python
-has_header = request.headers.get("Authorization")
+import httpx2
 
-# 没有头部，返回401错误，否则继续。
-if not has_header:
-    print("-> Missing Authorization header!")
-    return Response(status_code=401, content="Unauthorized")
+response = httpx2.post(
+    "http://127.0.0.1:8000/mcp",
+    headers={
+        "Accept": "application/json, text/event-stream",
+        "MCP-Protocol-Version": "2026-07-28",
+        "Mcp-Method": "server/discover",
+    },
+    json={
+        "jsonrpc": "2.0", "id": 1, "method": "server/discover",
+        "params": {"_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {},
+        }},
+    },
+)
+assert response.status_code == 401
+assert "resource_metadata=" in response.headers["WWW-Authenticate"]
 ```
 
-这里发送 401 未授权消息，因为客户端身份验证失败。
+由于客户端身份验证失败，我们在这里发送一条 401 未授权消息。
 
-如果提交了凭据，我们验证其有效性：
+凭据无效时也应返回 401 Unauthorized。凭据有效但权限不足时，
+可以返回 403 Forbidden。配置 SDK 验证器：
 
 ```python
- if not valid_token(has_header):
-    print("-> Invalid token!")
-    return Response(status_code=403, content="Forbidden")
+import os
+from pydantic import AnyHttpUrl
+from mcp.server import MCPServer
+from mcp.server.auth.settings import AuthSettings
+# Use the verifier in solution/python/util.py, not a fixed-token lookup.
+from util import JWTVerifier
+
+issuer = os.environ["OAUTH_ISSUER"]
+resource = os.environ["MCP_RESOURCE"]
+server = MCPServer(
+    "Protected clock",
+    token_verifier=JWTVerifier(issuer, resource, os.environ["OAUTH_JWKS_URL"]),
+    auth=AuthSettings(
+        issuer_url=AnyHttpUrl(issuer), resource_server_url=AnyHttpUrl(resource),
+        required_scopes=["Admin.Write"], validate_token_resource=True,
+    ),
+)
 ```
 
-上面发送了 403 禁止访问消息。下面是完整的中间件代码，包括上述所有逻辑：
+解决方案中的 `JWTVerifier` 实现使用签发方的 JWKS 验证签发方、
+受众、签名、有效期和所需声明，JWKS 即
+(JSON Web Key Set):
 
 ```python
-class AuthMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
+"""Verify access tokens with the configured authorization server's JWKS."""
 
-        has_header = request.headers.get("Authorization")
-        if not has_header:
-            print("-> Missing Authorization header!")
-            return Response(status_code=401, content="Unauthorized")
+import asyncio
+import logging
+from urllib.parse import urlparse
 
-        if not valid_token(has_header):
-            print("-> Invalid token!")
-            return Response(status_code=403, content="Forbidden")
+import jwt
+from jwt import PyJWKClient
+from jwt.exceptions import InvalidTokenError, PyJWKClientError
+from mcp.server.auth.provider import AccessToken, TokenVerifier
 
-        print("Valid token, proceeding...")
-        print(f"-> Received {request.method} {request.url}")
-        response = await call_next(request)
-        response.headers['Custom'] = 'Example'
-        return response
+logger = logging.getLogger(__name__)
 
+
+class JWTVerifier(TokenVerifier):
+    """An SDK TokenVerifier using RS256, issuer, audience, expiry and scopes."""
+
+    def __init__(self, issuer: str, resource: str, jwks_url: str) -> None:
+        parsed = urlparse(jwks_url)
+        if parsed.scheme != "https" and not (
+            parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost"}
+        ):
+            raise ValueError("JWKS requires HTTPS (HTTP is allowed only on loopback)")
+        self.issuer = issuer
+        self.resource = resource
+        self.keys = PyJWKClient(jwks_url, timeout=10)
+
+    async def verify_token(self, token: str) -> AccessToken | None:
+        try:
+            key = await asyncio.to_thread(self.keys.get_signing_key_from_jwt, token)
+            claims = jwt.decode(
+                token, key.key, algorithms=["RS256"],
+                issuer=self.issuer, audience=self.resource,
+                options={"require": ["iss", "aud", "exp", "iat", "sub", "client_id", "scope"]},
+            )
+            if not all(isinstance(claims[name], str) and claims[name] for name in (
+                "iss", "sub", "client_id",
+            )) or not isinstance(claims["scope"], str):
+                raise jwt.InvalidTokenError("Invalid identity or scope claims")
+            return AccessToken(
+                token=token, client_id=claims["client_id"], subject=claims["sub"],
+                scopes=claims["scope"].split(), expires_at=int(claims["exp"]),
+                resource=self.resource, claims=claims,
+            )
+        except (InvalidTokenError, PyJWKClientError, ValueError, TypeError):
+            logger.warning("Access token verification failed")
+            return None
 ```
 
-很好，那么 `valid_token` 函数呢？代码如下：
-
-```python
-# 不要用于生产环境 - 需要改进！！
-def valid_token(token: str) -> bool:
-    # 删除 "Bearer " 前缀
-    if token.startswith("Bearer "):
-        token = token[7:]
-        return token == "secret-token"
-    return False
-```
-
-这个函数显然还可以改进。
-
-重要：你绝不应该把秘密写死在代码里。理想情况下，应从数据源或身份服务提供者（IDP）获取比较值，或者更好由 IDP 进行验证。
+不要将凭据放入源代码；请通过可信的部署配置来设置可信的签发方
+及其密钥。
 
 **TypeScript**
 
-使用 Express 实现时，我们调用 `use` 方法，接收中间件函数。
+上面的 Node HTTP 服务器会在转发请求之前检查凭据。
 
 我们需要：
 
-- 访问请求变量，检查 `Authorization` 中传递的凭证。
-- 验证凭证，若有效允许请求继续，执行客户的 MCP 请求（如列出工具、读资源或其他 MCP 相关功能）。
+- 与 request 变量交互，以检查其 `Authorization` 属性中传入的凭据。
+- 验证凭据；如果有效，就让请求继续，并让客户端的 MCP 请求执行相应操作， (例如列出工具、读取资源或执行其他 MCP 相关操作).
 
-这里我们检查是否存在 Authorization 头部，不存在则阻止请求：
+首先，在启动时要求提供服务器端的教学用令牌：
 
 ```typescript
-if(!req.headers["authorization"]) {
-    res.status(401).send('Unauthorized');
-    return;
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN before starting the server");
+```
+
+接下来，比较请求中的凭据，并拒绝缺失或无效的凭据：
+
+```typescript
+const supplied = Buffer.from(req.headers.authorization ?? "");
+if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+  res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-mcp-lesson"' }).end("Unauthorized");
+  return;
 }
 ```
 
-头部缺失时，返回 401。
+凭据无效时返回 401。凭据有效但权限不足以执行某项操作时，返回 403。
 
-接着检查凭证有效性，无效时返回不同的消息阻止请求：
-
-```typescript
-if(!isValid(token)) {
-    res.status(403).send('Forbidden');
-    return;
-} 
-```
-
-注意这里返回 403 错误。
-
-完整代码如下：
+通过检查的请求会继续进入 MCP 处理程序：
 
 ```typescript
-app.use((req, res, next) => {
-    console.log('Request received:', req.method, req.url, req.headers);
-    console.log('Headers:', req.headers["authorization"]);
-    if(!req.headers["authorization"]) {
-        res.status(401).send('Unauthorized');
-        return;
-    }
-    
-    let token = req.headers["authorization"];
-
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-        return;
-    }  
-
-    console.log('Middleware executed');
-    next();
-});
+// Only authenticated requests reach this adapter.
+await handler(req, res);
 ```
 
-我们已配置服务器中间件，验证客户端发送的凭证。那么客户端部分怎么办呢？
+我们已经设置好 Web 服务器，使其能够接受一个中间件来检查客户端可能发送给我们的凭据。那么客户端本身又该如何处理呢？
 
-### -3- 通过头部发送带凭据的 Web 请求
+### -3- 通过标头发送带凭据的 Web 请求
 
-确保客户端通过头部传递凭据。我们将使用 MCP 客户端实现这一点，接下来看看怎么做。
+我们需要确保客户端通过标头传递凭据。由于我们将使用 MCP 客户端来完成此操作，因此需要弄清楚该怎么做。
 
 **Python**
 
-客户端需要带上凭证的头部，如下：
+对于客户端，我们需要像这样传递一个带有凭据的标头：
 
 ```python
-# 不要硬编码该值，至少应将其保存在环境变量或更安全的存储中
-token = "secret-token"
+"""Use an issuer-provided token bound to this MCP resource (RFC 8707)."""
 
-async with streamablehttp_client(
-        url = f"http://localhost:{port}/mcp",
-        headers = {"Authorization": f"Bearer {token}"}
-    ) as (
-        read_stream,
-        write_stream,
-        session_callback,
-    ):
-        async with ClientSession(
-            read_stream,
-            write_stream
-        ) as session:
-            await session.initialize()
-      
-            # 待办，你希望在客户端完成的操作，例如列出工具、调用工具等。
+import asyncio
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+import httpx2
+from mcp import Client
+from mcp.client.streamable_http import streamable_http_client
+from mcp.types import DiscoverResult
+
+
+async def main(env_file: Path | None = None) -> None:
+    load_dotenv(env_file or Path(__file__).with_name(".env"))
+    async with httpx2.AsyncClient(
+        headers={"Authorization": f"Bearer {os.environ['MCP_ACCESS_TOKEN']}"},
+        timeout=httpx2.Timeout(30, read=300),
+    ) as http:
+        transport = streamable_http_client(os.environ["MCP_RESOURCE"], http_client=http)
+        async with Client(transport, mode="2026-07-28") as client:
+            discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+            client.session.adopt(discovery)
+            result = await client.call_tool("get_time", {})
+            if result.is_error:
+                raise RuntimeError(str(result.content))
+            print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
-注意我们是这么填充 `headers` 属性的：`headers = {"Authorization": f"Bearer {token}"}`。
+请注意，我们会像这样填充 HTTP 客户端的 `headers` 属性 `headers={"Authorization": f"Bearer {token}"}`。在 Python SDK 2.x 中，标头、超时和身份验证都配置在传递给 `httpx2.AsyncClient` 的对象上 `streamable_http_client`.
 
 **TypeScript**
 
-我们分两步实现：
+我们可以分两步完成：
 
-1. 用凭证填充配置对象。
-2. 把配置对象传给传输层。
+1. 使用凭据填充配置对象。
+2. 将配置对象传递给传输层。
 
 ```typescript
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 
-// 不要像这里显示的那样硬编码值。至少将其作为环境变量，并在开发模式下使用类似 dotenv 的东西。
-let token = "secret123"
-
-// 定义一个客户端传输选项对象
-let options: StreamableHTTPClientTransportOptions = {
-  sessionId: sessionId,
-  requestInit: {
-    headers: {
-      "Authorization": "secret123"
-    }
-  }
-};
-
-// 将选项对象传递给传输层
-async function main() {
-   const transport = new StreamableHTTPClientTransport(
-      new URL(serverUrl),
-      options
-   );
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN to the same local teaching token as the server");
+const client = new Client({ name: "example-client", version: "1.0.0" }, {
+  versionNegotiation: { mode: { pin: "2026-07-28" } },
+});
+try {
+  await client.connect(new StreamableHTTPClientTransport(new URL("http://127.0.0.1:8000/mcp"), {
+    requestInit: { headers: { Authorization: `Bearer ${token}` } },
+  }));
+  console.log("Available tools:", (await client.listTools()).tools.map(tool => tool.name));
+  console.log("Tool result:", await client.callTool({ name: "get-current-time", arguments: {} }));
+} finally {
+  await client.close();
+}
 ```
 
-这里你看到我们是创建了一个 `options` 对象，把头部放在了 `requestInit` 属性下。
+如上所示，我们必须创建一个 `options` 对象，并将标头放在其 `requestInit` 属性下。
 
-重要：如何进一步改进？当前实现存在一定风险，至少需要 HTTPS，否则凭据可能被窃取。你需要一个系统能方便地撤销令牌，并进行额外检查，比如请求发自何处、请求频率（防机器人行为）等，总之有很多安全考量。
+重要：不过，我们如何在此基础上改进呢？当前实现存在一些问题。首先，除非至少使用 HTTPS，否则像这样传递凭据相当危险。即使使用 HTTPS，凭据仍可能被窃取，因此你需要一个能够轻松撤销令牌并添加额外检查的系统，例如检查请求来自世界上的哪个位置、请求频率是否过高 (（类似机器人行为）)；简而言之，需要考虑的问题很多。 
 
-总体来说，对于非常简单的 API，若不希望任何未认证的调用，这是一个不错的起点。
+这个本地示例是用于学习的起点，并非生产环境中的
+身份验证设计。接下来，了解 JSON Web Token (（JWT）) 格式以及基于令牌的设计所需的
+其他检查。
 
-话虽如此，让我们尝试使用标准化格式 JSON Web Token（JWT，又称 JOT 令牌）来加强安全。
+## JSON Web Token（JWT）
 
-## JSON Web 令牌，JWT
+JWT 包含声明，通常经过签名，以便接收方检查其
+完整性。仅有 JWT 并不能验证调用方的身份，也不能保证
+授权安全：
 
-我们正在尝试改进发送简单凭据的做法。那么采用 JWT 的直接改进有哪些？
+- **使用前进行验证.** 检查签名、允许的算法、签发方、
+  受众、有效期以及策略要求的其他声明。解码令牌
+  并不等于验证令牌。
+- **限制访问.** 针对每项操作检查范围或角色。声明不会
+  自动强制实施权限，已签名的负载也不一定
+  经过加密。
+- **保护凭据.** 除本地回环地址外，请使用 HTTPS；避免共享
+  令牌，并根据应用设置适当的短有效期。
+- **规划撤销机制.** 自包含令牌不会自动提供
+  撤销或内省功能。这些功能需要身份系统
+  和资源服务器提供支持。
 
-- <strong>安全改进</strong>。基本验证中，用户名和密码（或 API key）是反复 base64 编码发送的，风险较高。JWT 中，你先发送用户名和密码拿到一个令牌，且令牌有过期时间。JWT 方便使用基于角色、范围和权限的细粒度访问控制。
-- <strong>无状态和可扩展性</strong>。JWT 是自包含的，携带所有用户信息，无需服务器端会话存储。令牌能在本地验证。
-- <strong>互操作性和联合身份验证</strong>。JWT 是 Open ID Connect 的核心，用于 Entra ID、Google Identity、Auth0 等身份提供方，也支持单点登录等企业级功能。
-- <strong>模块化和灵活性</strong>。JWT 也可用于 API 网关如 Azure API Management、NGINX 等 ，支持用户认证和服务间通信场景，包括仿冒和委托。
-- <strong>性能和缓存</strong>。JWT 解码后可缓存，减少解析需求。对高流量应用来说，提高吞吐率，减轻基础设施负载。
-- <strong>高级特性</strong>。支持服务端有效性检查（introspection）和撤销（revocation）。
+身份提供方可以通过 OAuth 和 OpenID Connect
+流程签发令牌。这个本地练习演示的是令牌机制，而非完整的 OAuth 流程。
 
-有了这些好处，来看看我们如何将实现提升到新水平。
+## 探索 JWT 验证
 
-## 将基本身份验证转为 JWT
+那么，从宏观层面看，我们需要做出的更改包括：
 
-我们需要做的主要改动是：
-
-- **学习构造 JWT 令牌**，让它能从客户端发送到服务器。
-- **验证 JWT 令牌**，若有效，允许客户端访问资源。
-- <strong>安全存储令牌</strong>，我们如何存储令牌。
-- <strong>保护路由</strong>，保护路由和具体 MCP 功能。
-- <strong>添加刷新令牌</strong>，确保短期令牌加长效刷新令牌，支持获取新令牌，且有刷新端点和旋转策略。
+- **学习构造 JWT 令牌，** 并使其能够从客户端发送到服务器。
+- **验证 JWT 令牌，**, 如果验证通过，就让客户端访问我们的资源。
+- <strong>安全存储令牌</strong>. 了解如何存储此令牌。
+- <strong>保护路由</strong>. 我们需要保护路由；在此例中，我们需要保护路由和特定的 MCP 功能。
+- <strong>考虑令牌续期</strong>. 生产环境中的身份系统可能会签发并轮换
+  刷新令牌；这个本地练习并未实现该流程。
 
 ### -1- 构造 JWT 令牌
 
-JWT 令牌包含以下部分：
+首先，JWT 令牌由以下部分组成：
 
-- **header**，使用的算法和令牌类型。
-- **payload**，声明，如 sub（代表令牌的用户或实体，认证场景通常是用户 ID）、exp（过期时间）、role（角色）。
-- **signature**，使用秘密或私钥签名。
+- <strong>标头</strong>, 所用算法和令牌类型。
+- <strong>负载</strong>, 声明，例如 sub (表示令牌所代表的用户或实体。在身份验证场景中，这通常是用户 ID)、exp (表示令牌何时过期) role (表示角色)
+- <strong>签名</strong>, 使用密钥或私钥签名。
 
-我们需要构造 header、payload 并编码令牌。
+为此，我们需要构造标头、负载以及编码后的令牌。
 
 **Python**
 
 ```python
+"""JWT mechanics only: a generated RSA key is not an OAuth authorization server."""
 
+from datetime import datetime, timedelta, timezone
+
+from cryptography.hazmat.primitives.asymmetric import rsa
 import jwt
-import jwt
-from jwt.exceptions import ExpiredSignatureError, InvalidTokenError
-import datetime
 
-# 用于签署 JWT 的密钥
-secret_key = 'your-secret-key'
+ISSUER = "https://issuer.example/"
+RESOURCE = "http://127.0.0.1:8000/mcp"
 
-header = {
-    "alg": "HS256",
-    "typ": "JWT"
-}
 
-# 用户信息及其声明和过期时间
-payload = {
-    "sub": "1234567890",               # 主题（用户ID）
-    "name": "User Userson",                # 自定义声明
-    "admin": True,                     # 自定义声明
-    "iat": datetime.datetime.utcnow(),# 签发时间
-    "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=1)  # 过期时间
-}
+def demonstrate() -> dict[str, object]:
+    """Sign and verify a short-lived, resource-bound RS256 token locally."""
+    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    now = datetime.now(timezone.utc)
+    token = jwt.encode(
+        {
+            "iss": ISSUER, "aud": RESOURCE, "sub": "learner", "client_id": "jwt-lab",
+            "scope": "mcp:read", "iat": now, "exp": now + timedelta(minutes=5),
+        },
+        private_key, algorithm="RS256", headers={"kid": "ephemeral-lab-key"},
+    )
+    return jwt.decode(
+        token, private_key.public_key(), algorithms=["RS256"],
+        issuer=ISSUER, audience=RESOURCE,
+        options={"require": ["iss", "aud", "sub", "iat", "exp", "client_id", "scope"]},
+    )
 
-# 编码它
-encoded_jwt = jwt.encode(payload, secret_key, algorithm="HS256", headers=header)
+
+if __name__ == "__main__":
+    print(demonstrate())
 ```
 
-以上代码：
+在上面的代码中，我们：
 
-- 定义了 header，算法是 HS256，类型是 JWT。
-- 构造了 payload，包含主题（用户 ID）、用户名、角色、签发时间和过期时间，实现了前面提到的时限特性。
+- 使用 RS256 和生成的 RSA 私钥对令牌签名。
+- 添加了签发方、受众、主题、客户端 ID、范围、签发时间和过期时间
+  等声明，然后使用对应的公钥验证令牌。
 
 **TypeScript**
 
-我们需要一些依赖库帮助构造 JWT 令牌。
+这里需要一些依赖项来帮助我们构造 JWT 令牌。
+请按照 [TypeScript 解决方案指南](./solution/typescript/README.md) 中的
+设置说明操作。其生成器会替换 `.env.token` ，且不会打印令牌或
+修改 `.env`。请勿分享令牌或提交该文件。
+在 POSIX 系统上，生成器会在写入前将新建和现有令牌文件的访问权限限制为
+仅所有者可访问。在 Windows 上，请自行限制该文件的 ACL；
+POSIX 权限位无法提供 Windows ACL 保护。
 
-依赖
+依赖项
 
 ```sh
 
@@ -569,423 +537,304 @@ npm install jsonwebtoken
 npm install --save-dev @types/jsonwebtoken
 ```
 
-有了依赖，创建 header 和 payload，然后生成编码令牌：
+现在已做好准备，让我们创建标头和负载，并据此生成编码后的令牌。
 
 ```typescript
 import jwt from 'jsonwebtoken';
+import fs from 'fs';
+import path from 'path';
+import { pathToFileURL } from "node:url";
+import { config } from "dotenv";
 
-const secretKey = 'your-secret-key'; // 在生产环境中使用环境变量
+config();
+const secretKey = process.env.JWT_SECRET;
+if (!secretKey || Buffer.byteLength(secretKey) < 32) {
+    throw new Error("Set JWT_SECRET to at least 32 random bytes for this local lesson");
+}
 
-// 定义负载
-const payload = {
-  sub: '1234567890',
-  name: 'User usersson',
-  admin: true,
-  iat: Math.floor(Date.now() / 1000), // 签发时间
-  exp: Math.floor(Date.now() / 1000) + 60 * 60 // 1小时后过期
-};
+export function createToken() {
+    // Define the payload
+    const payload = {
+        sub: '1234567890',
+        name: 'User usersson',
+        admin: true,
+        iat: Math.floor(Date.now() / 1000), // Issued at
+        exp: Math.floor(Date.now() / 1000) + 60 * 60, // Expires in 1 hour
+        scopes: ["Admin.Write", "User.Read"]
+    };
 
-// 定义头部（可选，jsonwebtoken 会设置默认值）
-const header = {
-  alg: 'HS256',
-  typ: 'JWT'
-};
+    // Define the header (optional, jsonwebtoken sets defaults)
+    const header = {
+        alg: 'HS256',
+        typ: 'JWT'
+    };
 
-// 创建令牌
-const token = jwt.sign(payload, secretKey, {
-  algorithm: 'HS256',
-  header: header
-});
+    // Create the token
+    const token = jwt.sign(payload, secretKey, {
+        algorithm: 'HS256',
+        header: header,
+        issuer: "local-mcp-lesson",
+        audience: "http://127.0.0.1:8000/mcp"
+    });
 
-console.log('JWT:', token);
-```
+    const fd = fs.openSync(path.join(process.cwd(), '.env.token'), 'w', 0o600);
+    try {
+        if (process.platform !== "win32") fs.fchmodSync(fd, 0o600);
+        fs.writeFileSync(fd, `token=${token}\n`);
+    } finally {
+        fs.closeSync(fd);
+    }
+    console.log('Token stored in .env.token; keep this file private.');
+}
 
-令牌特征：
+export function verifyToken(token: string): { name: string; scopes: string[] } | null {
+    try {
+        const decoded = jwt.verify(token, secretKey, {
+            algorithms: ["HS256"],
+            issuer: "local-mcp-lesson",
+            audience: "http://127.0.0.1:8000/mcp",
+        });
+        if (typeof decoded === "string" || typeof decoded.name !== "string"
+            || !Array.isArray(decoded.scopes) || !decoded.scopes.every(scope => typeof scope === "string")) {
+            console.error("Token has invalid name or scopes");
+            return null;
+        }
+        return { name: decoded.name, scopes: decoded.scopes };
+    } catch (err) {
+        console.error('Token verification failed:', err);
+        return null;
+    }
+}
 
-使用 HS256 签名
-有效期 1 小时
-包含 sub、name、admin、iat、exp 等声明
-
-### -2- 验证令牌
-
-我们还需验证令牌，这在服务器端完成，确保客户端传递的是有效的令牌。可做多项验证，包括结构和有效性检查，还建议检查用户是否在系统中等。
-
-验证令牌步骤是先解码，再开始校验有效性：
-
-**Python**
-
-```python
-
-# 解码并验证 JWT
-try:
-    decoded = jwt.decode(token, secret_key, algorithms=["HS256"])
-    print("✅ Token is valid.")
-    print("Decoded claims:")
-    for key, value in decoded.items():
-        print(f"  {key}: {value}")
-except ExpiredSignatureError:
-    print("❌ Token has expired.")
-except InvalidTokenError as e:
-    print(f"❌ Invalid token: {e}")
-
-```
-
-
-在这段代码中，我们调用 `jwt.decode`，使用 token、密钥和选定的算法作为输入。注意我们使用了 try-catch 结构，因为验证失败会导致抛出错误。
-
-**TypeScript**
-
-这里我们需要调用 `jwt.verify` 来获取一个已解码的 token 版本，以便进一步分析。如果此调用失败，意味着 token 的结构不正确或者它已经无效。
-
-```typescript
-
-try {
-  const decoded = jwt.verify(token, secretKey);
-  console.log('Decoded Payload:', decoded);
-} catch (err) {
-  console.error('Token verification failed:', err);
+// if run as script, create a token
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+    createToken();
 }
 ```
 
-注意：如前所述，我们应执行额外检查，确保此 token 指向我们系统中的某个用户，并确保该用户拥有它声称的权限。
+此令牌：
 
-接下来，让我们来看一下基于角色的访问控制，也称为 RBAC。
+使用 HS256 签名
+有效期为 1 小时
+包含 sub、name、admin、iat 和 exp 等声明。
 
-## 添加基于角色的访问控制
+### -2- 验证令牌
 
-其核心思想是为不同角色表达不同权限。例如，我们假设管理员拥有所有权限，普通用户拥有读写权限，访客只能读取权限。因此，这里列出一些可能的权限等级：
+我们还需要验证令牌。这应当在服务器上进行，以确保客户端发送给我们的令牌确实有效。我们需要进行许多检查，从验证其结构到检查其有效性。也建议你添加其他检查，例如确认用户是否存在于系统中等。
 
-- Admin.Write 
-- User.Read
-- Guest.Read
-
-下面我们看看如何通过中间件实现这种控制。中间件可以为单一路由添加，也可以为所有路由添加。
+要验证令牌，我们需要先对其解码以便读取，然后开始检查其有效性：
 
 **Python**
 
 ```python
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.responses import JSONResponse
-import jwt
-
-# 不要像这样在代码中包含密钥，这仅用于演示目的。请从安全的位置读取它。
-SECRET_KEY = "your-secret-key" # 将其放入环境变量中
-REQUIRED_PERMISSION = "User.Read"
-
-class JWTPermissionMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
-        auth_header = request.headers.get("Authorization")
-        if not auth_header or not auth_header.startswith("Bearer "):
-            return JSONResponse({"error": "Missing or invalid Authorization header"}, status_code=401)
-
-        token = auth_header.split(" ")[1]
-        try:
-            decoded = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
-        except jwt.ExpiredSignatureError:
-            return JSONResponse({"error": "Token expired"}, status_code=401)
-        except jwt.InvalidTokenError:
-            return JSONResponse({"error": "Invalid token"}, status_code=401)
-
-        permissions = decoded.get("permissions", [])
-        if REQUIRED_PERMISSION not in permissions:
-            return JSONResponse({"error": "Permission denied"}, status_code=403)
-
-        request.state.user = decoded
-        return await call_next(request)
-
-
+# After defining demonstrate() from the JWT lab:
+claims = demonstrate()
+print(claims)
 ```
 
-有几种不同的方法来添加以下中间件：
+该 `demonstrate` 函数会使用公钥验证签名，并
+检查已配置的声明。验证失败时会引发异常。
+
+**TypeScript**
+
+这里需要调用 `jwt.verify` 来获取解码后的令牌，以便进一步分析。如果此调用失败，则说明令牌结构不正确或已失效。 
+
+```typescript
+const claims = verifyToken(token);
+if (!claims) throw new Error("Invalid or expired token");
+```
+
+注意：如前所述，我们还应进行额外检查，以确保此令牌对应于系统中的某位用户，并确认该用户确实拥有其声明的权限。
+
+接下来，我们来看看基于角色的访问控制，也称为 RBAC。
+
+## 添加基于角色的访问控制
+
+我们的目标是表达不同角色拥有不同权限。例如，我们假设管理员可以执行所有操作，普通用户可以读取和/写入，而访客只能读取。因此，以下是一些可能的权限级别：
+
+- 管理员.写入 
+- 用户.读取
+- 访客.读取
+
+角色和 OAuth 范围并不相同：身份系统可以将角色映射到
+范围，但以下示例检查的是范围，并未实现这种
+映射。针对整个端点的检查适用于每个请求；还必须对各项操作
+实施更细粒度的授权。
+
+**Python**
+
+该 [先前的验证器配置](#-2--implement-a-middleware-for-the-server)
+使用 `required_scopes=["Admin.Write"]` 来检查整个端点。更改此
+设置即可要求不同的范围。这不是针对单个工具的权限检查。
+
+使用 Host 和 Origin 验证在本地运行服务器：
 
 ```python
+from mcp.server.transport_security import TransportSecuritySettings
 
-# 选项 1：在构造 starlette 应用时添加中间件
-middleware = [
-    Middleware(JWTPermissionMiddleware)
-]
-
-app = Starlette(routes=routes, middleware=middleware)
-
-# 选项 2：在 starlette 应用构造完成后添加中间件
-starlette_app.add_middleware(JWTPermissionMiddleware)
-
-# 选项 3：为每个路由添加中间件
-routes = [
-    Route(
-        "/mcp",
-        endpoint=..., # 处理函数
-        middleware=[Middleware(JWTPermissionMiddleware)]
-    )
-]
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
+)
+server.run(
+    transport="streamable-http", host="127.0.0.1", port=8000,
+    stateless_http=True, transport_security=security,
+)
 ```
 
 **TypeScript**
 
-我们可以使用 `app.use` 来添加一个会对所有请求运行的中间件。
+此 Node HTTP 处理程序会在转发每个请求之前检查令牌。
 
 ```typescript
-app.use((req, res, next) => {
-    console.log('Request received:', req.method, req.url, req.headers);
-    console.log('Headers:', req.headers["authorization"]);
+import { createServer } from "node:http";
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { localhostHostValidation, toNodeHandler } from "@modelcontextprotocol/node";
+import { config } from "dotenv";
+import { z } from "zod";
+import { verifyToken } from "./util.js";
 
-    // 1. 检查是否已发送授权头
+config();
+const port = Number(process.env.PORT ?? 8000);
+const allowedOrigins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
+const validHost = localhostHostValidation();
+const handler = toNodeHandler(createMcpHandler(() => {
+  const server = new McpServer({ name: "authorized-files", version: "1.0.0" });
+  server.registerTool("process-files", {
+    description: "Process the explicitly supplied filenames for this request",
+    inputSchema: z.object({ files: z.array(z.enum(["sales1.csv", "sales2.csv", "sales3.csv"])) }),
+  }, async ({ files }) => ({
+    content: [{ type: "text", text: `Files processed: ${new Set(files).size}` }],
+  }));
+  return server;
+}, { legacy: "reject" }), { onerror: console.error });
 
-    if(!req.headers["authorization"]) {
-        res.status(401).send('Unauthorized');
-        return;
-    }
-    
-    let token = req.headers["authorization"];
-
-    // 2. 检查令牌是否有效
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-        return;
-    }  
-
-    // 3. 检查令牌用户是否存在于我们的系统中
-    if(!isExistingUser(token)) {
-        res.status(403).send('Forbidden');
-        console.log("User does not exist");
-        return;
-    }
-    console.log("User exists");
-
-    // 4. 验证令牌是否具有正确的权限
-    if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-    }
-
-    console.log("User has required scopes");
-
-    console.log('Middleware executed');
-    next();
-});
-
+createServer(async (req, res) => {
+  if (!validHost(req, res)) return;
+  if (req.headers.origin && !allowedOrigins.has(req.headers.origin)) {
+    res.writeHead(403).end("Forbidden origin"); return;
+  }
+  const authorization = req.headers.authorization;
+  const claims = authorization?.startsWith("Bearer ") ? verifyToken(authorization.slice(7)) : null;
+  if (!claims) {
+    res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-jwt-lesson"' }).end("Unauthorized"); return;
+  }
+  if (!["user1", "User usersson"].includes(claims.name) || !claims.scopes.includes("User.Read")) {
+    res.writeHead(403).end("Forbidden: unknown user or insufficient scopes"); return;
+  }
+  if (req.url !== "/mcp") { res.writeHead(404).end("Not found"); return; }
+  await handler(req, res);
+}).listen(port, "127.0.0.1", () => console.error(`MCP listening on http://127.0.0.1:${port}/mcp`));
 ```
 
-我们可以让中间件完成许多事情，并且中间件应该做的有：
+处理程序使用 `verifyToken`，然后检查一个小型硬编码的教学用户
+列表和 `User.Read` 作用域。真实应用需要可信的身份
+数据，以及适用于每项操作的授权规则。
 
-1. 检查是否存在 authorization 头部
-2. 检查 token 是否有效，我们调用了 `isValid` 方法，这个方法用于检测 JWT token 的完整性和有效性。
-3. 验证用户是否存在于我们的系统中，我们应检查此项。
-
-   ```typescript
-    // 数据库中的用户
-   const users = [
-     "user1",
-     "User usersson",
-   ]
-
-   function isExistingUser(token) {
-     let decodedToken = verifyToken(token);
-
-     // 待办，检查用户是否存在于数据库中
-     return users.includes(decodedToken?.name || "");
-   }
-   ```
-
-   上面，我们创建了一个非常简单的 `users` 列表，显然这应存储在数据库中。
-
-4. 此外，我们还应检查 token 是否拥有正确的权限。
-
-   ```typescript
-   if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-   }
-   ```
-
-   上面中间件的代码中，我们检查 token 是否包含 User.Read 权限，如果没有，则返回 403 错误。下面是 `hasScopes` 辅助方法。
-
-   ```typescript
-   function hasScopes(scope: string, requiredScopes: string[]) {
-     let decodedToken = verifyToken(scope);
-    return requiredScopes.every(scope => decodedToken?.scopes.includes(scope));
-  }
-   ```
-
-Have a think which additional checks you should be doing, but these are the absolute minimum of checks you should be doing.
-
-Using Express as a web framework is a common choice. There are helpers library when you use JWT so you can write less code.
-
-- `express-jwt`, helper library that provides a middleware that helps decode your token.
-- `express-jwt-permissions`, this provides a middleware `guard` that helps check if a certain permission is on the token.
-
-Here's what these libraries can look like when used:
+客户端将生成的 JWT 发送到本地处理程序：
 
 ```typescript
-const express = require('express');
-const jwt = require('express-jwt');
-const guard = require('express-jwt-permissions')();
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { readGeneratedToken } from "./token-file.js";
 
-const app = express();
-const secretKey = 'your-secret-key'; // put this in env variable
-
-// Decode JWT and attach to req.user
-app.use(jwt({ secret: secretKey, algorithms: ['HS256'] }));
-
-// Check for User.Read permission
-app.use(guard.check('User.Read'));
-
-// multiple permissions
-// app.use(guard.check(['User.Read', 'Admin.Access']));
-
-app.get('/protected', (req, res) => {
-  res.json({ message: `Welcome ${req.user.name}` });
+const token = readGeneratedToken();
+const client = new Client({ name: "example-client", version: "1.0.0" }, {
+  versionNegotiation: { mode: { pin: "2026-07-28" } },
 });
-
-// Error handler
-app.use((err, req, res, next) => {
-  if (err.code === 'permission_denied') {
-    return res.status(403).send('Forbidden');
-  }
-  next(err);
-});
-
+try {
+  await client.connect(new StreamableHTTPClientTransport(new URL("http://127.0.0.1:8000/mcp"), {
+    requestInit: { headers: { Authorization: `Bearer ${token}` } },
+  }));
+  console.log("Available tools:", await client.listTools());
+  console.log("Result:", await client.callTool({
+    name: "process-files", arguments: { files: ["sales1.csv", "sales2.csv", "sales3.csv"] },
+  }));
+} finally {
+  await client.close();
+}
 ```
 
-现在你已经看到中间件如何同时用于身份验证和授权，那么 MCP 呢，它是否改变了我们的认证方式？让我们在下一节找出答案。
+接下来，检查对特定 MCP 工具的授权。
 
-### -3- 向 MCP 添加 RBAC
+### 为 MCP 添加 RBAC
 
-到目前为止你已经看到如何通过中间件添加 RBAC，然而对于 MCP，没有简单的方法添加每个 MCP 功能的 RBAC，那我们怎么办？我们只能添加这样的代码，检查客户端是否有权调用特定工具：
+授权也可能需要根据工具、资源或提示而有所不同。此
+示例检查的是令牌作用域，而不是直接检查角色。基于角色的系统还
+需要可信的角色到权限映射。Python SDK 会在工具处理程序中提供
+经过验证的访问令牌：
 
-你有几种不同选择来实现每个功能的 RBAC，下面是一些方式：
+```python
+from mcp.server.auth.middleware.auth_context import get_access_token
+from mcp.server.mcpserver.exceptions import ToolError
 
-- 为每个需要检查权限级别的工具、资源、提示添加检查。
+def require_scope(required: str) -> None:
+    token = get_access_token()
+    if token is None or required not in token.scopes:
+        raise ToolError("Insufficient permission")
 
-   **python**
+@server.tool()
+def admin_status() -> str:
+    require_scope("Admin.Write")
+    return "The authenticated caller has Admin.Write."
+```
 
-   ```python
-   @tool()
-   def delete_product(id: int):
-      try:
-          check_permissions(role="Admin.Write", request)
-      catch:
-        pass # 客户端授权失败，抛出授权错误
-   ```
-
-   **typescript**
-
-   ```typescript
-   server.registerTool(
-    "delete-product",
-    {
-      title: Delete a product",
-      description: "Deletes a product",
-      inputSchema: { id: z.number() }
-    },
-    async ({ id }) => {
-      
-      try {
-        checkPermissions("Admin.Write", request);
-        // 待办，发送ID到productService和远程入口
-      } catch(Exception e) {
-        console.log("Authorization error, you're not allowed");  
-      }
-
-      return {
-        content: [{ type: "text", text: `Deletected product with id ${id}` }]
-      };
-    }
-   );
-   ```
-
-
-- 使用高级服务器方法和请求处理函数，尽量减少需要检查权限的地方数量。
-
-   **Python**
-
-   ```python
-   
-   tool_permission = {
-      "create_product": ["User.Write", "Admin.Write"],
-      "delete_product": ["Admin.Write"]
-   }
-
-   def has_permission(user_permissions, required_permissions) -> bool:
-      # user_permissions: 用户拥有的权限列表
-      # required_permissions: 工具所需的权限列表
-      return any(perm in user_permissions for perm in required_permissions)
-
-   @server.call_tool()
-   async def handle_call_tool(
-     name: str, arguments: dict[str, str] | None
-   ) -> list[types.TextContent]:
-    # 假设 request.user.permissions 是用户的权限列表
-     user_permissions = request.user.permissions
-     required_permissions = tool_permission.get(name, [])
-     if not has_permission(user_permissions, required_permissions):
-        # 抛出错误 "您没有权限调用工具 {name}"
-        raise Exception(f"You don't have permission to call tool {name}")
-     # 继续并调用工具
-     # ...
-   ```   
-   
-
-   **TypeScript**
-
-   ```typescript
-   function hasPermission(userPermissions: string[], requiredPermissions: string[]): boolean {
-       if (!Array.isArray(userPermissions) || !Array.isArray(requiredPermissions)) return false;
-       // 如果用户至少拥有一个所需权限，则返回真
-       
-       return requiredPermissions.some(perm => userPermissions.includes(perm));
-   }
-  
-   server.setRequestHandler(CallToolRequestSchema, async (request) => {
-      const { params: { name } } = request;
-  
-      let permissions = request.user.permissions;
-  
-      if (!hasPermission(permissions, toolPermissions[name])) {
-         return new Error(`You don't have permission to call ${name}`);
-      }
-  
-      // 继续..
-   });
-   ```
-
-   注意，你需要确保中间件将解码的 token 分配给请求的 user 属性，这样上述代码才能简化。
+上面的 TypeScript 处理程序会检查 `User.Read` 整个端点；它
+没有实现针对每个工具的授权。在执行任何特权操作之前，添加
+针对特定请求的检查，而不要只依赖该端点的
+检查。
 
 ### 总结
 
-现在我们讨论了如何一般性地添加 RBAC 支持，尤其是针对 MCP，接下来是自己动手实现安全机制，确保你理解所讲的概念。
+尝试在下面的练习中应用身份验证和作用域检查。
 
-## 任务 1：使用基础认证构建 MCP 服务器和 MCP 客户端
+## 练习 1：使用承载凭据构建 MCP 服务器和客户端
 
-这里你将使用之前学到的通过头部发送凭据的知识。
+在这里，你将运用所学知识，通过标头发送凭据。
 
-## 解决方案 1
+## 解答 1
 
-[解决方案 1](./code/basic/README.md)
+[解答 1](./code/README.md)
 
-## 任务 2：升级任务 1 的解决方案使用 JWT
+## 练习 2：将练习 1 中的解决方案升级为使用 JWT
 
-采用第一个解决方案，但这次我们来改进它。
+采用第一个解决方案，不过这次我们来改进一下。 
 
-不再使用基础认证，而是使用 JWT。
+用 JWT 练习替换本地固定的承载凭据。
 
-## 解决方案 2
+## 解答 2
 
-[解决方案 2](./solution/jwt-solution/README.md)
+[解答 2](./solution/README.md)
 
 ## 挑战
 
-根据“向 MCP 添加 RBAC”章节描述，为每个工具添加 RBAC。
+添加类似“为 MCP 添加 RBAC”中所示的逐工具作用域检查。对于基于角色的
+访问控制，还要定义并强制执行可信的角色到权限映射。
 
 ## 总结
 
-希望你在本章学到了很多，从没有安全，到基础安全，再到 JWT 以及如何将其添加到 MCP。
+本课介绍身份验证、授权、JSON Web Token (JWT),
+以及基于角色的访问控制 (RBAC)。本地示例是教学工具，
+不能替代生产环境中的身份和授权控制。
 
-我们已经用自定义 JWT 建立了坚实的基础，但随着规模增长，我们正向基于标准的身份模型转变。采用像 Entra 或 Keycloak 这样的 IdP，可以将令牌的签发、验证和生命周期管理交由可信平台处理 —— 让我们可以专注于应用逻辑和用户体验。
+我们已经通过自定义 JWT 打下了坚实的基础，但随着规模扩大，我们正转向基于标准的身份模型。采用 Entra 或 Keycloak 这样的 IdP，可以将令牌的签发、验证和生命周期管理交给可信平台处理，让我们能够专注于应用逻辑和用户体验。
 
-为此，我们准备了更[高级的 Entra 章节](../../05-AdvancedTopics/mcp-security-entra/README.md)
+为此，我们还有一个更 [深入介绍 Entra 的进阶章节](../../05-AdvancedTopics/mcp-security-entra/README.md)
 
-## 接下来是什么
+## 检查理解情况
 
-- 下一步：[设置 MCP 主机](../../../../03-GettingStarted/12-mcp-hosts/README.md)
+1. 身份验证和授权有什么区别？
+2. 持有令牌是否意味着调用方可以调用所有工具？
+
+身份验证用于确认调用方是谁。授权则决定
+该调用方可以执行哪些操作。应针对每个工具检查授权；仅持有令牌并不
+意味着可以访问所有操作。
+
+## 接下来
+
+- 接下来： [适用于 MCP 的 OAuth](../../05-AdvancedTopics/mcp-oauth2-demo/README.md),
+  随后是 [Microsoft Entra 安全性](../../05-AdvancedTopics/mcp-security-entra/README.md).
+- 可选： [设置其他 MCP 主机](../12-mcp-hosts/README.md).
 
 ---
 

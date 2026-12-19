@@ -1,239 +1,312 @@
-# שירות מחשבון בסיסי MCP
+# שירות MCP של מחשבון בסיסי
 
 > [!NOTE]
-> דוגמה זו משתמשת בפרוטוקול הישן HTTP+SSE ומיועדת ל-SDK תואם
-> ל-MCP ב-`2025-11-25`. שרתים חדשים צריכים להשתמש בתמיכה ב-HTTP סטרימינג
-> בגרסה `2026-07-28`.
+> השיעור הזה מיועד ל [מפרט MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+> השתמשו ב-Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
+> Spring AI 2.1.0, MCP Java SDK 2.2.0 ו-LangChain4j 1.24.1.
+> התעבורה `MODERN` משרתת בקשות POST עצמאיות ב `/mcp`.
 
-שירות זה מספק פעולות מחשבון בסיסיות דרך פרוטוקול Model Context Protocol (MCP) בשימוש עם Spring Boot ו-WebFlux כתחבורה. הוא מיועד כדוגמה פשוטה למתחילים הלומדים על יישומי MCP.
+השירות מספק פעולות מחשבון בסיסיות באמצעות Model Context Protocol (MCP) בעזרת Spring Boot ותעבורת Streamable HTTP של WebFlux. הוא נועד לשמש דוגמה פשוטה למתחילים הלומדים על מימושים של MCP.
 
-למידע נוסף, ראה את התיעוד של [MCP Server Boot Starter](https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html).
+למידע נוסף, עיינו בתיעוד העזר של [MCP Server Boot Starter](https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html) .
+
+## מה תלמדו
+
+לבנות שרת מחשבון מקומי, לגלות את הכלים שלו ולהבחין בין
+בדיקת פרוטוקול לא מקוונת לבין לקוח המבוסס על מודל.
+
+## דרישות מוקדמות
+
+עיינו ב [שיעור השרת הראשון](../../../01-first-server/README.md) וה
+תקינו Java 25. מעטפת Maven המצורפת מורידה את Maven בעת הצורך.
+Inspector דורש Node.js 26.14.0; לקוח המודל האופציונלי דורש גם פריסה ופרטי גישה של
+Microsoft Foundry.
 
 ## סקירה כללית
 
 השירות מדגים:
-- תמיכה ב-SSE (אירועים שנשלחים מהשרת)
-- רישום אוטומטי של כלים באמצעות ההערה `@Tool` של Spring AI
+- תמיכה בתעבורת Streamable HTTP (`/mcp` נקודת קצה)
+- רישום אוטומטי של כלים באמצעות `@Tool` ההערות של Spring AI
 - פונקציות מחשבון בסיסיות:
-  - חיבור, חיסור, כפל, חילוק
-  - חישוב חזקות ושורש ריבועי
+  - חיבור, חיסור, כפל וחילוק
+  - חישוב חזקה ושורש ריבועי
   - מודולו (שארית) וערך מוחלט
-  - פונקציית עזרה לתיאורי פעולות
-
-## תכונות
-
-שירות המחשבון מציע את היכולות הבאות:
-
-1. **פעולות אריתמטיות בסיסיות**:
-   - הצגה של שני מספרים
-   - חיסור של מספר אחד מהשני
-   - כפל של שני מספרים
-   - חילוק של מספר אחד באחר (עם בדיקת אפס)
-
-2. **פעולות מתקדמות**:
-   - חישוב חזקה (העלאת בסיס למעריך)
-   - חישוב שורש ריבועי (עם בדיקת מספר שלילי)
-   - חישוב מודולו (שארית)
-   - חישוב ערך מוחלט
-
-3. **מערכת עזרה**:
-   - פונקציית עזרה מובנית המפרטת את כל הפעולות הזמינות
+  - פונקציית עזרה לתיאור פעולות
 
 ## שימוש בשירות
 
-השירות מציג את נקודות הקצה API הבאות דרך פרוטוקול MCP:
+השירות חושף את נקודות הקצה הבאות של API באמצעות פרוטוקול MCP:
 
 - `add(a, b)`: חיבור שני מספרים
 - `subtract(a, b)`: חיסור המספר השני מהראשון
-- `multiply(a, b)`: כפל של שני מספרים
-- `divide(a, b)`: חילוק המספר הראשון בשני (עם בדיקת אפס)
+- `multiply(a, b)`: הכפלת שני מספרים
+- `divide(a, b)`: חלוקת המספר הראשון בשני (עם בדיקה למניעת חלוקה באפס)
 - `power(base, exponent)`: חישוב חזקה של מספר
-- `squareRoot(number)`: חישוב שורש ריבועי (עם בדיקת מספר שלילי)
-- `modulus(a, b)`: חישוב השארית בחילוק
-- `absolute(number)`: חישוב ערך מוחלט
+- `squareRoot(number)`: חישוב השורש הריבועי (עם בדיקה למספר שלילי)
+- `modulus(a, b)`: חישוב השארית בחלוקה
+- `absolute(number)`: חישוב הערך המוחלט
 - `help()`: קבלת מידע על הפעולות הזמינות
 
 ## לקוח בדיקה
 
-דוגמת לקוח פשוטה כלולה בחבילת `com.microsoft.mcp.sample.client`. מחלקת `SampleCalculatorClient` מדגימה את הפעולות הזמינות של שירות המחשבון.
+לקוח בדיקה פשוט כלול בחבילה `com.microsoft.mcp.sample.client` . המחלקה `SDKClient` מדגימה את הפעולות הזמינות של שירות המחשבון.
 
 ## שימוש בלקוח LangChain4j
 
-הפרויקט כולל לקוח דוגמה של LangChain4j ב-`com.microsoft.mcp.sample.client.LangChain4jClient` המדגים כיצד לשלב את שירות המחשבון עם LangChain4j ודגמי GitHub:
+הפרויקט כולל לקוח לדוגמה של LangChain4j בקובץ
+`com.microsoft.mcp.sample.client.LangChain4jClient` שמדגים כיצד
+לשלב את שירות המחשבון עם מודל של Microsoft Foundry.
 
 ### דרישות מוקדמות
 
-1. **הגדרת טוקן GitHub**:
-   
-   לשימוש בדגמי ה-AI של GitHub (כמו phi-4), נדרש טוקן גישה אישי מ-GitHub:
+1. צרו משאב Microsoft Foundry ופרסו מודל פעיל, כגון
+   `gpt-5.1`.
+2. הגדירו את נקודת הקצה של המודל, מפתח ה-API ושם הפריסה:
 
-   a. עבור להגדרות החשבון שלך ב-GitHub: https://github.com/settings/tokens
-   
-   b. לחץ על "Generate new token" → "Generate new token (classic)"
-   
-   c. תן לטוקן שם תיאורי
-   
-   d. בחר את ההרשאות הבאות:
-      - `repo` (שליטה מלאה על מאגרים פרטיים)
-      - `read:org` (קריאה של חברות בארגון ובקבוצות, קריאת פרויקטים בארגון)
-      - `gist` (יצירת gist)
-      - `user:email` (גישה לכתובות הדואר האלקטרוני של המשתמש (קריאה בלבד))
-   
-   e. לחץ על "Generate token" והעתק את הטוקן החדש
-   
-   f. הגדר אותו כמשתנה סביבה:
-      
-      ב-Windows:
-      ```
-      set GITHUB_TOKEN=your-github-token
-      ```
-      
-      ב-macOS/Linux:
-      ```bash
-      export GITHUB_TOKEN=your-github-token
-      ```
-
-   g. להגדרה קבועה, הוסף אותו למשתני הסביבה דרך הגדרות המערכת
-
-2. הוסף את התלות LangChain4j GitHub לפרויקט שלך (כבר כלול ב-pom.xml):
-   ```xml
-   <dependency>
-       <groupId>dev.langchain4j</groupId>
-       <artifactId>langchain4j-github</artifactId>
-       <version>${langchain4j.version}</version>
-   </dependency>
+   ```bash
+   export AZURE_OPENAI_ENDPOINT="https://<resource-name>.openai.azure.com"
+   export AZURE_OPENAI_API_KEY="<api-key>"
+   export AZURE_OPENAI_DEPLOYMENT="gpt-5.1"
    ```
 
-3. ודא ששירות המחשבון רץ ב-`localhost:8080`
+   ב-PowerShell, השתמשו ב:
+
+   ```powershell
+   $env:AZURE_OPENAI_ENDPOINT = "https://<resource-name>.openai.azure.com"
+   $env:AZURE_OPENAI_API_KEY = "<api-key>"
+   $env:AZURE_OPENAI_DEPLOYMENT = "gpt-5.1"
+   ```
+
+3. בדקו את
+   [לוח הזמנים להוצאה משימוש של מודלים ב-Microsoft Foundry](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+   לפני בחירת פריסה.
+4. ודאו ששרת המחשבון פועל ב `localhost:8080`.
 
 ### הרצת לקוח LangChain4j
 
 דוגמה זו מדגימה:
-- התחברות לשרת MCP של המחשבון דרך תחבורת SSE
-- שימוש ב-LangChain4j ליצירת בוט שיחה המשתמש בפעולות המחשבון
-- אינטגרציה עם דגמי AI של GitHub (כעת משתמשים בדגם phi-4)
+- התחברות לשרת MCP של המחשבון באמצעות תעבורת Streamable HTTP (`http://localhost:8080/mcp`)
+- שימוש ב-LangChain4j ליצירת צ'אטבוט המסתייע בפעולות המחשבון
+- שילוב עם מודל שנפרס ב-Microsoft Foundry
 
-הלקוח שולח את שאילתות הדוגמה הבאות להדגמת הפונקציונליות:
+הלקוח שולח את שאילתות הדוגמה הבאות כדי להדגים את הפונקציונליות:
 1. חישוב סכום של שני מספרים
-2. מציאת שורש ריבועי של מספר
+2. מציאת השורש הריבועי של מספר
 3. קבלת מידע עזרה על פעולות המחשבון הזמינות
 
-הרץ את הדוגמה ובדוק את פלט הקונסולה כדי לראות כיצד מודל ה-AI משתמש בכלי המחשבון כדי להשיב על השאילתות.
+כשהשרת פועל, פתחו מסוף שני בתיקיית הפרויקט הזו ו
+הריצו את הלקוח. הלקוח נמצא במקורות הבדיקה, לכן הוא זקוק לנתיב המחלקות של
+הבדיקות:
 
-### הגדרת דגם GitHub
+```bash
+./mvnw test-compile org.codehaus.mojo:exec-maven-plugin:3.6.2:java \
+  -Dexec.classpathScope=test \
+  -Dexec.mainClass=com.microsoft.mcp.sample.client.LangChain4jClient
+```
 
-לקוח LangChain4j מוגדר להשתמש בדגם phi-4 של GitHub עם ההגדרות הבאות:
+ב-PowerShell, השתמשו ב:
+
+```powershell
+.\mvnw.cmd test-compile org.codehaus.mojo:exec-maven-plugin:3.6.2:java `
+  '-Dexec.classpathScope=test' `
+  '-Dexec.mainClass=com.microsoft.mcp.sample.client.LangChain4jClient'
+```
+
+בדקו את הפלט במסוף כדי לראות כיצד המודל משתמש בכלי המחשבון.
+התגובות תלויות במודל שנפרס. הלקוח רושם בקשות ו
+תגובות, לכן אל תשתפו יומנים המכילים מידע רגיש.
+
+### הגדרת מודל Microsoft Foundry
+
+לקוח LangChain4j משתמש בנקודת הקצה התואמת ל-Azure OpenAI v1, שנחשפת על ידי
+Microsoft Foundry:
 
 ```java
-ChatLanguageModel model = GitHubChatModel.builder()
-    .apiKey(System.getenv("GITHUB_TOKEN"))
+String endpoint = System.getenv("AZURE_OPENAI_ENDPOINT");
+ChatModel model = OpenAiOfficialChatModel.builder()
+   .baseUrl(endpoint.replaceAll("/+$", "") + "/openai/v1/")
+   .apiKey(System.getenv("AZURE_OPENAI_API_KEY"))
+   .isMicrosoftFoundry(true)
+   .modelName(System.getenv().getOrDefault("AZURE_OPENAI_DEPLOYMENT", "gpt-5.1"))
     .timeout(Duration.ofSeconds(60))
-    .modelName("phi-4")
-    .logRequests(true)
-    .logResponses(true)
     .build();
 ```
 
-לשימוש בדגמי GitHub אחרים, פשוט שנה את פרמטר `modelName` לדגם נתמך אחר (למשל "claude-3-haiku-20240307", "llama-3-70b-8192", וכו').
+`AZURE_OPENAI_DEPLOYMENT` חייב להתאים לשם שהוקצה בעת פריסת המודל
+, שעשוי להיות שונה משם המודל הבסיסי.
 
-## תלותים
+## תלויות
 
-הפרויקט דורש את התלותים המרכזיים הבאים:
+הפרויקט דורש את התלויות המרכזיות הבאות:
 
 ```xml
+<!-- Pinned BOMs manage the Spring AI and LangChain4j module versions -->
+<dependencyManagement>
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-bom</artifactId>
+            <version>2.1.0</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-bom</artifactId>
+            <version>${langchain4j.version}</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+    </dependencies>
+</dependencyManagement>
+
 <!-- For MCP Server -->
 <dependency>
     <groupId>org.springframework.ai</groupId>
     <artifactId>spring-ai-starter-mcp-server-webflux</artifactId>
 </dependency>
 
-<!-- For LangChain4j integration -->
+<!-- For LangChain4j integration (version managed by the BOM) -->
 <dependency>
     <groupId>dev.langchain4j</groupId>
     <artifactId>langchain4j-mcp</artifactId>
-    <version>${langchain4j.version}</version>
 </dependency>
 
-<!-- For GitHub models support -->
+<!-- For Microsoft Foundry's OpenAI-compatible endpoint -->
 <dependency>
     <groupId>dev.langchain4j</groupId>
-    <artifactId>langchain4j-github</artifactId>
-    <version>${langchain4j.version}</version>
+    <artifactId>langchain4j-open-ai-official</artifactId>
 </dependency>
+```
+
+השרת עובר לתעבורת Streamable HTTP ב `src/main/resources/application.properties`:
+
+```properties
+spring.ai.mcp.server.protocol=MODERN
 ```
 
 ## בניית הפרויקט
 
-בניית הפרויקט באמצעות Maven:
+בנו את הפרויקט באמצעות Maven:
 ```bash
-./mvnw clean install -DskipTests
+./mvnw clean verify
 ```
 
-## הרצת השרת
+ב-Windows, הריצו `.\mvnw.cmd clean verify`. הבדיקות מפעילות יציאת loopback אקראית
+ומשתמשות ב-MCP Java SDK 2.2.0 וב-LangChain4j 1.24.1 כדי לגלות ולהפעיל
+כל כלי מחשבון.
+אין צורך בפרטי גישה לענן. קריאות פעילות אל Microsoft Foundry הן שלב נפרד
+התלוי בפרטי גישה.
 
-### שימוש ב-Java
+השרת מאזין ב `127.0.0.1` ומאמת את כותרות Host ו-Origin מול רשימות היתרים של loopback. כל בקשה נושאת גרסה ויכולות משלה.
+כל בקשה נושאת גרסה ויכולות משלה.
+
+## הפעלת השרת
+
+### השתמשו ב-Java
 
 ```bash
 java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-### שימוש ב-MCP Inspector
+### השתמשו ב-MCP Inspector
 
-MCP Inspector הוא כלי שימושי לאינטראקציה עם שירותי MCP. לשימוש בו עם שירות המחשבון הזה:
+MCP Inspector הוא כלי שימושי לאינטראקציה עם שירותי MCP. כדי להשתמש בו עם שירות המחשבון הזה:
 
-1. **התקן והרץ את MCP Inspector** בחלון טרמינל חדש:
+1. **התקינו והפעילו את MCP Inspector** בחלון מסוף חדש:
    ```bash
-   npx @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0
    ```
 
-2. **גש לממשק המשתמש דרך דפדפן** על ידי לחיצה על כתובת ה-URL שמופיעה באפליקציה (בדרך כלל http://localhost:6274)
+2. **גשו לממשק המשתמש באינטרנט** על ידי לחיצה על כתובת ה-URL שמוצגת באפליקציה (בדרך כלל http://localhost:6274)
 
-3. **הגדר את החיבור**:
-   - הגדר את סוג התחבורה ל-"SSE"
-   - הגדר את ה-URL לנקודת הקצה SSE של השרת שלך: `http://localhost:8080/sse`
-   - לחץ על "Connect"
+3. **הגדירו את החיבור**:
+   - הגדירו את סוג התעבורה ל-"Streamable HTTP"
+   - הגדירו את כתובת ה-URL לנקודת הקצה של MCP בשרת הפועל: `http://127.0.0.1:8080/mcp`
+   - לחצו על "Connect"
 
-4. **השתמש בכלים**:
-   - לחץ על "List Tools" כדי לראות את פעולות המחשבון הזמינות
-   - בחר כלי ולחץ על "Run Tool" לביצוע פעולה
+4. **השתמשו בכלים**:
+   - לחצו על "List Tools" כדי לראות את פעולות המחשבון הזמינות
+   - בחרו כלי ולחצו על "Run Tool" כדי לבצע פעולה
 
-![צילום מסך של MCP Inspector](../../../../../../translated_images/he/tool.c75a0b2380efcf1a.webp)
+צילום המסך ההיסטורי הבא של Inspector v0.10.2 מציג `divide`
+תוצאה בלבד. תעבורת ה-SSE וכתובת ה `/sse` URL שבו אינן ההגדרות הנוכחיות שלמעלה.
+
+![Inspector ישן המציג חילוק של 1 ב-2 עם תוצאה מוצלחת של 0.50.](../../../../../../translated_images/he/tool.c75a0b2380efcf1a.webp)
+
+לבדיקת CLI דטרמיניסטית בפרוטוקול הנוכחי, ציינו במפורש את תקופת הפרוטוקול:
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --connect-timeout 15000 --method tools/call --tool-name add --tool-arg a=5 b=3
+```
+
+הכלי מחזיר `5.00 + 3.00 = 8.00`. אחרת, יעדי Inspector שנוספו באופן ידני
+משתמשים כברירת מחדל בתקופת הפרוטוקול הישנה יותר.
 
 ### שימוש ב-Docker
 
-הפרויקט כולל Dockerfile לפריסה מכולתית:
+הפרויקט כולל Dockerfile לפריסה במכולה:
 
-1. **בנה את תמונת Docker**:
+1. **בנו את תמונת Docker**:
    ```bash
    docker build -t calculator-mcp-service .
    ```
 
-2. **הרץ את מכולת Docker**:
+2. **הפעילו את מכולת Docker**:
    ```bash
-   docker run -p 8080:8080 calculator-mcp-service
+   docker run --rm -p 127.0.0.1:8080:8080 -e SERVER_ADDRESS=0.0.0.0 calculator-mcp-service
    ```
 
-זה י:
-- יבנה תמונת Docker רב-שלבית עם Maven 3.9.9 ו-Eclipse Temurin 24 JDK
-- ייצור תמונת מכולה אופטימלית
-- יפותח השירות בפורט 8080
-- יפעיל את שירות המחשבון MCP בתוך המכולה
+פעולה זו תבצע את הפעולות הבאות:
+- בניית תמונת Docker רב-שלבית עם Maven 3.9.16 ו-Eclipse Temurin 25
+- יצירת תמונת מכולה ממוטבת
+- חשיפת השירות ביציאה 8080
+- הפעלת שירות מחשבון MCP בתוך המכולה
 
-תוכל לגשת לשירות דרך `http://localhost:8080` לאחר שהמכולה רצה.
+ניתן לגשת לשירות ב `http://localhost:8080` לאחר הפעלת המכולה.
+`SERVER_ADDRESS` מאפשר העברת יציאות של המכולה; יציאת המארח שפורסמה
+נותרת מוגבלת ל-loopback. בדקו את רשימות ההיתרים ואת ההרשאות לפני פריסה
+שאינה מקומית. הפעלה במכולה נפרדת מבדיקות Maven.
 
 ## פתרון בעיות
 
-### בעיות נפוצות עם טוקן GitHub
+### בעיות נפוצות בחיבור למודל
 
-1. **בעיות הרשאת טוקן**: אם אתה מקבל שגיאת 403 Forbidden, בדוק שהטוקן שלך כולל את ההרשאות הנכונות כפי שמפורט בדרישות המוקדמות.
+1. **שגיאות אימות**: ודאו ש `AZURE_OPENAI_API_KEY` שייך ל
+   משאב המזוהה על ידי `AZURE_OPENAI_ENDPOINT`.
+2. **הפריסה לא נמצאה**: ודאו ש `AZURE_OPENAI_DEPLOYMENT` תואם בדיוק ל
+   שם הפריסה ב-Microsoft Foundry.
+3. **הגבלת קצב**: בדקו את מכסת הפריסה ונסו שוב לאחר פרק הזמן
+   שהשירות החזיר.
+4. **החיבור למחשבון נדחה**: ודאו שהשרת פועל ביציאה
+   8080. לקוח LangChain4j משתמש ב `localhost`, ואילו השרת מאזין ב
+   כתובת loopback של IPv4 (`127.0.0.1`). אם `localhost` נפתרת לכתובת IPv6 במחשב שלכם, הגדירו את Java כך שיעדיף IPv4 לפני הפעלת לקוח Maven:
+   במחשב שלכם, הגדירו את Java כך שיעדיף IPv4 לפני הפעלת לקוח Maven:
 
-2. **טוקן לא נמצא**: אם אתה מקבל שגיאה "No API key found", ודא שמשתנה הסביבה GITHUB_TOKEN מוגדר כראוי.
+   ```powershell
+   $env:MAVEN_OPTS = "$env:MAVEN_OPTS -Djava.net.preferIPv4Stack=true"
+   ```
 
-3. **הגבלת קצב**: ל-API של GitHub יש מגבלות קצב. אם נתקלת בשגיאת הגבלת קצב (קוד סטטוס 429), המתן כמה דקות לפני ניסיון נוסף.
+   במעטפת POSIX, השתמשו ב
+   `export MAVEN_OPTS="${MAVEN_OPTS} -Djava.net.preferIPv4Stack=true"` במקום זאת.
 
-4. **פג תוקף טוקן**: לטוקנים של GitHub יש תוקף. אם אתה מקבל שגיאות אימות לאחר זמן מה, צור טוקן חדש ועדכן את משתנה הסביבה.
+לעזרה נוספת, עיינו בתיעוד של
+[LangChain4j](https://github.com/langchain4j/langchain4j) ושל
+[Microsoft Foundry](https://learn.microsoft.com/azure/ai-foundry/).
 
-אם דרושה עזרה נוספת, בדוק את [התיעוד של LangChain4j](https://github.com/langchain4j/langchain4j) או את [התיעוד של GitHub API](https://docs.github.com/en/rest).
+## בדיקת הבנתכם
+
+האם בדיקה מקומית שעוברת מחייבת פריסה פעילה של מודל? לא. בדיקות Maven
+משתמשות בנתוני בדיקה מקומיים; קריאות פעילות למודל דורשות פרטי גישה ופריסה נפרדים.
+
+## סיכום
+
+המחשבון חושף כלי חשבון באמצעות Streamable HTTP מקומי. בדיקות לא מקוונות
+בודקות את שירות MCP בנפרד מלקוח המודל האופציונלי.
+
+## השלב הבא
+
+המשיכו אל [הלקוח הראשון שלכם](../../../02-client/README.md).
 
 ---
 

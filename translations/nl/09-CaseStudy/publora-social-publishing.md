@@ -4,9 +4,34 @@
 
 ## Overzicht
 
-Agents zijn goed in het opstellen van content maar slecht in het daadwerkelijk publiceren ervan. Een model kan in seconden een persbericht schrijven, en daarna stopt het werk: publiceren betekent een API per netwerk, een OAuth-app per netwerk, en een andere set mediavoorschriften voor elk. De meeste teams lossen dit op door de tekst handmatig in een browser te kopiëren.
+Deze les richt zich op [MCP-specificatie 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Deze casestudy bekijkt hoe deze laatste stap gesloten wordt met een enkele externe MCP-server, en — nuttiger voor iedereen die er een bouwt — de ontwerpbeslissingen die een **write-capable** server goed moet maken. Gegevens lezen is vergevingsgezind. Publiceren niet: een foute tool-aanroep is zichtbaar voor een publiek en kan niet ongedaan worden gemaakt.
+**Niveau:** Gemiddeld. **Tijd:** 20–40 minuten, exclusief het instellen van een account.
+Voltooi de [documentatiecase](./docs-mcp/README.md) en bekijk de
+[beveiliging](../02-Security/README.md). Dit is een oefening op papier; er
+is geen Publora-account of toegang tot een sociaal netwerk voor nodig.
+
+Een *schrijfbevoegde* tool wijzigt gegevens of voert een externe actie uit. Een concept is
+niet hetzelfde als een afgedwongen goedkeuringspoort. *Idempotentie* betekent dat het herhalen van
+hetzelfde verzoek onder een gedocumenteerd contract alleen eenmaal het beoogde effect heeft.
+OAuth is een manier waarop een gebruiker een toepassing beperkte toegang kan verlenen zonder
+een wachtwoord te delen. PKCE (Proof Key for Code Exchange) helpt een OAuth-
+autorisatiecode te beschermen tegen onderschepping.
+
+## Leerdoelen
+
+- Onderscheid een concept van een goedkeuringsgrens die door de server wordt afgedwongen.
+- Bepaal wat veilig gedrag is wanneer de uitkomst van een publicatieverzoek onzeker is.
+
+De onderstaande productmogelijkheden worden toegeschreven aan de door de leverancier gepubliceerde
+[README op revisie baa17aa7](https://github.com/publora/mcp-server/blob/baa17aa7e3ad103abb08973022b6cef752cd84a6/README.md).
+De bronmomentopname en de gehoste dienst verschillen. Het protocol, de publicatie,
+het retry- en testgedrag van de gehoste dienst zijn hier niet geverifieerd; geen van beide versies
+is hier bevestigd als een implementatie van MCP 2026-07-28.
+
+Een agent kan een bericht opstellen voor verschillende netwerken, elk met een eigen API en
+regels voor media. Een publicatietool kan de volgende stap uitvoeren, maar een verkeerde aanroep
+kan inhoud openbaar maken. Deze casus richt zich op waarborgen voor die schrijfactie.
 
 ## Scenario
 
@@ -22,16 +47,30 @@ Cruciaal is dat ze willen dat de agent *niet* per ongeluk kan publiceren terwijl
 
 ## Gebruikte tools
 
-- [Publora MCP Server](https://github.com/publora/mcp-server) — een externe MCP-server (`streamable-http`) die publicatie-, planning-, media- en LinkedIn-analysetools aanbiedt. Geregistreerd in het officiële MCP-register als `com.publora/mcp-server`.
+- [Publora MCP Server](https://github.com/publora/mcp-server) — de leverancier
+  documenteert een gehoste Streamable HTTP-service met tools voor publiceren, plannen,
+  media en accounts. In de huidige README staat dat LinkedIn-analyses
+  beschikbaar zijn via de REST API, **niet** gehoste MCP. Vermeldingen in registers en
+  toolnamen zijn geen bewijs van protocolconformiteit of veilige autorisatie.
 
-## Stapsgewijze workflow
+## Conceptuele workflow
 
-1. **Verbind de server.** Clients die OAuth spreken voltooien de authorization-code flow met PKCE tegen het eigen toestemmingsscherm van de server; clients die dat niet doen, zoals headless CLI's, gebruiken een Publora API-sleutel in een header. Beide routes worden ondersteund, en welke je krijgt hangt af van de client, niet van de server.
-2. **Lijst verbindingen.** De agent roept `list_connections` aan en ontvangt de gekoppelde accounts met hun identificatoren.
-3. **Concept.** De agent roept `create_post` aan *zonder* geplande tijd. Het bericht wordt als concept opgeslagen — er wordt niets gepubliceerd.
-4. **Voeg media toe.** Publieke afbeeldings-URL's worden in dezelfde aanroep meegegeven; de server downloadt en valideert ze.
-5. **Plan in.** Na goedkeuring door een mens stelt `update_post` de status in op ingepland met een ISO 8601 tijd.
-6. **Meet.** Voor LinkedIn geeft `linkedin_post_stats` de betrokkenheid terug zodra het bericht live is.
+De onderstaande reeks beschrijft een beoogde workflow, geen geverifieerde gehoste
+uitvoering. Controleer de huidige toolschema's en machtigingen voordat je vertrouwt op
+een bewerking. Koppel voor deze les geen account en publiceer geen bericht.
+
+1. **Verbind de server.** De leverancier documenteert aanmelden via de browser voor ondersteunde
+   OAuth-clients en API-sleutels voor andere omgevingen. Headless uitvoering houdt niet
+   automatisch in dat OAuth niet wordt ondersteund. Controleer de daadwerkelijke mogelijkheden van de client en
+   server; neem inloggegevens niet op in vastgelegde configuratie.
+2. **Verbindingen weergeven.** De agent roept `list_connections` aan en ontvangt de verbonden accounts met hun identificaties.
+3. **Concept.** De agent roept `create_post` *zonder* een gepland tijdstip aan. Het bericht wordt als concept opgeslagen — er wordt niets gepubliceerd.
+4. **Media toevoegen.** Openbare URL's van afbeeldingen worden in dezelfde aanroep doorgegeven; de server downloadt ze en valideert ze.
+5. **Inplannen.** Nadat een persoon goedkeuring heeft gegeven, `update_post` stelt de status in op ingepland met een ISO 8601-tijdstip.
+6. **Meten.** Ontdek welke statistiekentools beschikbaar zijn voor je netwerk.
+   De leverancier documenteert `post_stats` voor ondersteunde Mastodon- en Bluesky-accounts;
+   raadpleeg de REST API-documentatie voor LinkedIn-analyses in plaats van ervan uit te gaan
+   dat de oudere `linkedin_post_stats` MCP-tool nog steeds bestaat op de gehoste service.
 
 ## Voorbeeld prompt
 
@@ -46,94 +85,136 @@ Once I approve, schedule it to LinkedIn and Bluesky for tomorrow at 09:00 UTC.
 
 ```mermaid
 flowchart TD
-    A[Gebruikersprompt in een MCP-client] --> B[Client voert OAuth uit met de server]
-    B --> C[lijst_verbindingen]
-    C --> D{Doelnetwerken verbonden?}
-    D -- No --> E[Agent rapporteert welke ontbreken]
-    D -- Yes --> F[maak_bericht zonder geplandeTijd -> concept]
-    F --> G[Mens beoordeelt het concept]
-    G -- Approved --> H[update_post: status=gepland]
-    G -- Rejected --> I[verwijder_bericht]
-    H --> J[Server publiceert op de geplande tijd]
-    J --> K[linkedin_bericht_statistieken voor betrokkenheid]
+    A[User prompt in an MCP client] --> B[Client authenticates with the server]
+    B --> C[list_connections]
+    C --> D{Target networks connected?}
+    D -- No --> E[Agent reports which ones are missing]
+    D -- Yes --> F[create_post without scheduledTime -> draft]
+    F --> G[Human reviews the draft]
+    G -- Approved --> H[update_post: status=scheduled]
+    G -- Rejected --> I[Stop without scheduling]
+    H --> J[Server publishes at the scheduled time]
+    J --> K[Use supported statistics tool or documented REST API]
 ```
 
 ## Technische implementatie
 
-De lessen hieronder zijn het overdraagbare deel van deze casestudy.
+De onderstaande lessen zijn ontwerpvereisten die moeten worden geëvalueerd in een schrijfbevoegde
+integratie, geen beweringen dat niet-uitgevoerd gedrag van leveranciers is geverifieerd.
 
 ### Open discovery, geauthenticeerde uitvoering
 
-`tools/list` wordt zonder credentials aangeboden; elke `tools/call` vereist een token
-en geeft anders `401` terug met een `WWW-Authenticate` header die wijst naar de
-protected-resource metadata. De legacy endpoint van de server antwoordt ook op een
-ongeauthenticeerde `initialize` voor clients op protocolversies vóór
-`2026-07-28`; huidige clients gebruiken die handdruk niet.
+Een implementatie kan de schema's van tools openbaar maken, terwijl autorisatie vereist is
+voor uitvoering, of beide afschermen. Ga er niet van uit dat Publora toegang voor
+anonieme gebruikers toestaat `tools/list`: de gepubliceerde momentopname van de broncode controleert een API-sleutel voordat
+MCP-verzoeken worden afgehandeld
+([broncode](https://github.com/publora/mcp-server/blob/baa17aa7e3ad103abb08973022b6cef752cd84a6/src/index.js#L411-L434)).
 
-Deze serverspecifieke splitsing laat registries, catalogi en clients toe om tool
-namen, schema's en annotaties te inspecteren zonder een geheim terwijl anonieme
-uitvoering wordt voorkomen. Open discovery is een keuze in deployment, geen MCP-vereiste; een
-beschermde deployment kan ook autorisatie voor `tools/list` vereisen.
+Gebruik voor een implementatie van het huidige protocol metadata per verzoek en
+`server/discover`, niet een `initialize` handshake. Gebruik voor OAuth-beveiligde bewerkingen,
+volg de vereisten uit de huidige specificatie voor `401` challenge, metadata voor beveiligde resources,
+en vereisten voor detectie van autorisatieservers. Open discovery is een implementatie-
+keuze, geen toestemming om een tool aan te roepen.
 
 ### Registratie: dynamische clientregistratie en wat het vervangt
 
-De server adverteert `/.well-known/oauth-protected-resource` en `/.well-known/oauth-authorization-server`, en ondersteunt de authorization-code flow met PKCE (`S256`), refresh tokens en **dynamische clientregistratie**.
+De leverancier documenteert OAuth-aanmelding via de browser, maar gehoste metadata, PKCE,
+het gedrag van refresh-tokens en registratiemechanismen zijn hier niet geverifieerd.
+Inspecteer de daadwerkelijke metadata van de beveiligde resource en de bijbehorende autorisatie
+server voordat u een registratiestroom kiest.
 
-Dynamische registratie verwijderde de handmatige stap voor legacy clients: zonder deze
-had elke client een vooraf uitgegeven `client_id` van de leverancier nodig.
-
-Behandel dit als compatibiliteitsgedrag in plaats van als ontwerp om te kopiëren. De `2026-07-28` herziening van de specificatie deprecieert dynamische clientregistratie ten gunste van Client ID Metadata Documenten, waarbij de client een metadata-document host op een stabiele HTTPS-URL en die URL *de* `client_id` is. DCR werkt voorlopig door, maar een server die vandaag wordt gebouwd moet plannen voor CIMD en DCR alleen aanhouden voor oudere clients.
+Dynamische clientregistratie (DCR) laat een client zich registreren bij een autorisatie
+server. Beschouw dit in MCP 2026-07-28 als verouderd compatibiliteitsgedrag.
+Het aanbevolen alternatief is een Client ID Metadata Document (CIMD): de client
+plaatst zijn metadata op een HTTPS-URL die wordt gebruikt als zijn `client_id`. Voorafgaande registratie wordt
+ook ondersteund. Clients valideren de issuer van het autorisatieantwoord, gebruiken PKCE,
+en vragen tokens aan voor de beoogde resource. Controleer de daadwerkelijke server voordat u
+ervan uitgaat dat deze CIMD ondersteunt.
 
 ### Toolannotaties zijn geen versiering
 
-Elke tool draagt een `title` en de toepasselijke hints: `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`.
+Geef tools voor je implementatie nuttige titels en passende aanwijzingen:
+`readOnlyHint`, `destructiveHint`, `idempotentHint`, en `openWorldHint`.
 
-Twee redenen om erin te investeren. Ten eerste gebruiken clients de hints om te beslissen wat zij met de gebruiker bevestigen — een client kan een alleen-lezen opzoeking automatisch uitvoeren en stoppen voor goedkeuring vóór het verwijderen. De specificatie is expliciet dat annotaties onvertrouwde hints zijn, geen autorisatiemechanisme: ze bepalen wat een client aanbiedt te doen, ze stoppen niets op de server, en een server moet nog steeds zijn eigen regels afhandelen. Ten tweede vereisen de belangrijkste connectordirectories ze nu *voor review*; een server met tools zonder titels en hints zal worden teruggestuurd ongeacht hoe goed hij werkt.
+Clients kunnen deze hints gebruiken wanneer ze bevestigingskeuzes presenteren. Het zijn
+niet-vertrouwde hints, geen afdwinging van autorisatie of goedkeuring; een server moet
+zijn eigen regels afdwingen. Controleer de huidige beoordelingsvereisten van elke connector-map
+in plaats van uit te gaan van een universeel beleid.
 
 ### Maak identificatoren onuitvindbaar
 
-Platform-identificatoren zijn ondoorzichtige strings teruggegeven door `list_connections`, en de schema-beschrijving zegt expliciet dat ze letterlijk gekopieerd moeten worden en nooit geraden. De server wijst anders af.
+Kopieer platform-ID's uit `list_connections` in plaats van ze te raden.
+Valideer op je server die ID's en het eigenaarschap ervan voordat je wijzigingen aanbrengt
+of een bericht publiceert. Het afwijzingsgedrag aan de kant van de leverancier is hier niet geverifieerd.
 
-Modellen zijn gevorderde gokkers. Elke write-capable server moet aannemen dat een identificator ooit gehallucineerd wordt en dat pad luid en vroeg laten falen, in plaats van een plausibel-uitsendende waarde te accepteren.
+Wijs onbekende of niet-geautoriseerde identificatoren af in plaats van te handelen op basis van een geraden waarde.
 
 ### Faal vóór publiceren, met een acteerbaar bericht
 
-Sommige netwerken weigeren tekst-alleen berichten en vereisen een afbeelding of video. Dat wordt gevalideerd wanneer het bericht wordt ingepland, en de fout noemt het platform en de ontbrekende vereiste.
+Sommige netwerken vereisen media. Controleer de platformspecifieke vereisten voordat
+je content inplant en geef een foutmelding die de ontbrekende vereiste aangeeft.
 
-Een agent kan herstellen van "Instagram vereist media — voeg een afbeelding of video toe" zonder een extra omweg. Hij kan niet herstellen van een generieke `400`.
+Bijvoorbeeld: "Instagram vereist media — voeg een afbeelding of video toe" is meer
+concreet bruikbaar dan een algemene `400` fout.
 
 ### Maak herhalingen veilig
 
-De twee tools die content maken, `create_post` en `update_post`, accepteren een idempotentiesleutel: hergebruik ervan met een identieke aanvraag herhaalt het oorspronkelijke antwoord in plaats van een tweede bericht aan te maken. Agent runtime-omgevingen proberen opnieuw bij time-outs; zonder idempotentie wordt een trage respons een dubbele publicatie. De andere write-tools — verwijderingen, media-stappen, LinkedIn-reacties en opmerkingen — nemen dit niet, dus een retry is daar niet automatisch veilig. Het is goed te weten welke eigen mutaties beschermd zijn en welke niet.
+Ga er niet van uit dat `create_post` of `update_post` accepteert of afdwingt een
+idempotentiesleutel: hun gedrag in de gehoste omgeving is niet geverifieerd. Zoek de actuele
+schema's op en lees het retrycontract van de provider. Als een time-out de publicatie
+onzeker laat, controleer dan het bestaande bericht voordat je het opnieuw probeert, in plaats van
+er nog een te maken.
+
+Voor een server die u beheert, accepteert u een idempotentiesleutel en koppelt u die aan de aanroeper en
+het verzoek, wijst u conflicterend hergebruik af en geeft u de vastgelegde uitkomst opnieuw terug bij identieke
+herhaalverzoeken. Test dubbele en gelijktijdige verzoeken met een geïnjecteerde provider voor publicatie
+voordat u op die garantie vertrouwt.
 
 ### Voorzie een manier om te testen zonder iets te publiceren
 
-De server accepteert een gereserveerd doel, `publora-playground`, dat wordt gevalideerd en erkend als een echte bestemming en dan wordt weggegooid — niets bereikt een live account. Het wordt beschreven in het tool-schema zelf, dat elke client zonder credentials kan lezen: het `platforms` veld van `create_post` documenteert dit als "een connectietestdoel dat geen echte verbinding vereist — het bericht wordt erkend en weggegooid, er wordt niets gepubliceerd". Roep het aan door het als enige invoer mee te geven: `platforms: ["publora-playground"]`.
+Gebruik een door de provider gedocumenteerde sandbox of een geïnjecteerde publisher bij het testen van schrijf-
+paden. Een verzonnen doeltekenreeks is geen veiligheidsgrens; ga er niet van uit dat deze
+publicatie voorkomt.
 
-Dit bleek een van de meest nuttige details van het hele oppervlak. Beoordelaars van connector directories, bijdragers en CI kunnen het volledige schrijfpad end-to-end oefenen zonder risico op een echt publiek. Elke MCP-server met onomkeerbare acties profiteert van een gedocumenteerd no-op doel.
+Scheid voor een server die u beheert testreferenties en bestemmingen af van
+productie, test de goedkeuring en afhandeling van dubbele verzoeken, en bevestig dat de
+publisher geen verzoek voor een echte account heeft ontvangen. Voer geen mutatieprobes uit alleen
+om te ontdekken of er een niet-gedocumenteerde no-op bestaat.
 
-## Resultaten en impact
+## Oefen en controleer
 
-- De publicatiestap verplaatste van een browser naar hetzelfde gesprek waar de content wordt geschreven, en een draft-first gewoonte houdt een mens in de lus. Wees precies over wat dat is: een concept is een conventie, geen grens. Dezelfde credential kan plannen of publiceren, dus wie een echte goedkeuringspoort nodig heeft, moet die buiten het tooloppervlak afdwingen — aparte credentials, of een beleidslaag voor de server.
-- Verschillen per netwerk — media-eisen, threading, reply-controles — worden één keer in de server afgehandeld in plaats van in elke agent die ermee praat.
-- Dezelfde server ondersteunt meerdere MCP-clients zonder vooraf uitgegeven credentials.
-    Huidige clients kunnen Client ID Metadata Documenten gebruiken; DCR blijft een fallback
-    voor oudere clients.
-- De hierboven genoemde ontwerpbeperkingen zijn gevormd door connector-directory reviews evenzeer als door gebruikers: annotaties, OAuth en een veilig testdoel werden elk door minstens één geëist.
+Gebruik het bovenstaande scenario en schrijf een voorstel in drie stappen: toon het concept en
+de bestemming aan een medewerker, leg de goedkeuring vast en plan vervolgens de goedgekeurde inhoud in.
+Stel nu dat de aanroep voor het inplannen een time-out krijgt. Voer niet blindelings een tweede schrijfactie uit:
+inspecteer eerst het bestaande bericht en het retrycontract van de provider. Een prompt
+alleen dwingt geen goedkeuring af; een beleidslaag of afzonderlijke inloggegevens moeten dit
+afdwingen.
+
+Als een alleen-lezen ontdekkingsverzoek mislukt, controleer dan de authenticatie van de provider en
+de protocoldocumentatie. Test machtigingen niet door naar een echt
+account te publiceren. Houd deze oefening op papier als er geen gedocumenteerde sandbox is.
+
+## Samenvatting
+
+- De publicatiestap is verplaatst van een browser naar dezelfde conversatie waarin de inhoud wordt geschreven, en door eerst met concepten te werken blijft een mens betrokken. Wees precies over wat dat inhoudt: een concept is een afspraak, geen grens. Met dezelfde inloggegevens kun je content inplannen of publiceren, dus wie een echte goedkeuringsprocedure nodig heeft, moet die buiten de toolomgeving afdwingen — met aparte inloggegevens of met een beleidslaag vóór de server.
+- Verschillen per netwerk — vereisten voor media, threads en instellingen voor reacties — worden één keer in de server afgehandeld in plaats van in elke agent die ermee communiceert.
+- De leverancier documenteert meerdere clientintegraties. Of een bepaalde
+  integratie ondersteuning biedt voor ontdekking van het huidige protocol of CIMD, moet worden vastgesteld
+  via onafhankelijke controle; geen van beide is hier geverifieerd.
 
 ## Referenties
 
-- [Publora MCP Server (bron)](https://github.com/publora/mcp-server)
-- [Publora API en MCP documentatie](https://docs.publora.com)
-- [MCP Register entry: `com.publora/mcp-server`](https://registry.modelcontextprotocol.io/v0/servers?search=com.publora/mcp-server)
+- [Publora MCP-server (bron)](https://github.com/publora/mcp-server)
+- [Publora API- en MCP-documentatie](https://docs.publora.com)
+- [MCP Registry-vermelding: `com.publora/mcp-server`](https://registry.modelcontextprotocol.io/v0/servers?search=com.publora/mcp-server)
 - [MCP-specificatie — Autorisatie](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
-- [MCP-specificatie — Toolannotaties](https://modelcontextprotocol.io/docs/concepts/tools)
+- [MCP-specificatie — Tools en annotaties](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
 
 ## Wat nu?
 
-- Pak een MCP-server die je bouwt en check de drie goedkoopste winstpunten hier: annotaties op elke tool, een idempotentiesleutel voor elke write, en een gedocumenteerd no-op doel.
-- Probeer de open-discovery splitsing: bel `tools/list` bij een publieke externe server zonder credentials, roep daarna een tool aan en inspecteer de `401` challenge.
-- Overweeg wat "ongedaan maken" betekent voor je domein. Publiceren kent concepten en verwijderen; als je acties dat niet kennen, hoort bevestiging in het toolontwerp, niet in de prompt.
+- Vorige optionele casus: [API Management](./apimsample.md)
+- Terug naar: [Overzicht van casestudy's](./README.md)
+- Na de casussen: [Geavanceerde onderwerpen](../05-AdvancedTopics/README.md)
 
 ---
 

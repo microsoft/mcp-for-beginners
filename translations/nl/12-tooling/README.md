@@ -1,33 +1,66 @@
-# 🚀 MCP Gereedschap
+# MCP-hulpmiddelen
 
-## 🧠 Overzicht van het MCP Database Integratie Leerpad
+Deze les is gericht op [MCP-specificatie 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Hier leert u hoe u tools kunt gebruiken die MCP gebruiken. Uw ervaring met deze tools zal verbeteren naarmate u MCP-servers eraan koppelt.
+## Je laatste fase: Ga verder
 
-## 🔗 Officiële MCP Bronnen
+**Vorige:** [MCP-database- en RAG-labs](../11-MCPServerHandsOnLabs/README.md)
 
-- 📘 [MCP Documentatie](https://modelcontextprotocol.io/) – Gedetailleerde tutorials en gebruikershandleidingen
-- 📜 [MCP Specificatie (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/) – Protocol architectuur en technische referenties
-- 🧑‍💻 [MCP GitHub Repository](https://github.com/modelcontextprotocol) – Open-source SDK's, tools en voorbeeldcode
-- 🌐 [MCP Community](https://github.com/orgs/modelcontextprotocol/discussions) – Doe mee aan discussies en draag bij aan de community
-- 🔒 [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) – Best practices voor beveiliging en risicobeperking
+**Niveau:** Gemiddeld. **Tijd:** 20–40 minuten om dit overzicht en
+de bijbehorende bronnen te verkennen, exclusief installatie, downloads en cloudprovisioning.
 
+Gebruik deze optionele laatste fase na de database- en RAG-labs om MCP
+servers te verbinden met een hosttoepassing: het
+programma dat servertools beschikbaar maakt voor een AI-agent. Je hebt geen
+Azure-implementatie of draaiende database nodig voor de oefeningen hier.
 
+Je zou clients, servers, tools en veilig toolgebruik al moeten begrijpen uit
+[de kernconcepten](../01-CoreConcepts/README.md) en
+[beveiliging](../02-Security/README.md). Als een van die termen je onbekend voorkomt,
+neem die modules dan eerst door.
 
-## 🌟 Community en Ondersteuning
+## Kies je volgende stap
 
-### Hulp Krijgen
+1. Volg [MCP-servers gebruiken in de GitHub Copilot-app](./01-copilot-app/README.md)
+   om een openbare documentatieserver en een lokale rekenmachine te verbinden en vervolgens
+   een echt toolresultaat te bekijken. De rondleiding duurt 45–90 minuten, exclusief de installatie.
+2. Vergelijk het gedrag van de host en de server met de huidige specificatie. Een
+   geslaagde toolaanroep alleen bewijst niet welke protocolrevisie is gebruikt.
+3. Gebruik de onderstaande bronnen om een server te verkennen die relevant is voor je werk. Bekijk
+   de uitgever, machtigingen en beveiligingsrichtlijnen voordat je verbinding maakt.
 
-- **Azure AI Discord**: [Doe mee voor deskundige ondersteuning](https://discord.com/invite/ByRwuEEgH4)
-- **MCP Community**: [Doe mee aan bredere MCP discussies](https://github.com/orgs/modelcontextprotocol/discussions)
+## Controleer je begrip
 
-## 🚀 Klaar om te Beginnen?
+Voordat je verdergaat, leg het verschil uit tussen een AI-antwoord en een tool
+resultaat. Een antwoord kan worden gegenereerd zonder een server aan te roepen; een toolresultaat
+toont een serveraanroep en de gegevens die deze heeft teruggegeven.
 
-Begin je reis met **[GitHub Copilot app](./01-copilot-app/README.md)**
+## Officiële MCP-bronnen
 
----
+- 📘 [MCP-documentatie](https://modelcontextprotocol.io/) –
+  Uitgebreide tutorials en gebruikershandleidingen
+- 📜 [MCP-specificatie (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
+  Protocolarchitectuur en technische naslaginformatie
+- 🧑‍💻 [MCP GitHub-organisatie](https://github.com/modelcontextprotocol) –
+  Open-sourcesoftware-ontwikkelkits (SDK's), tools en codevoorbeelden
+- 🌐 [MCP-community](https://modelcontextprotocol.io/community/communication) –
+  Neem deel aan discussies en draag bij aan de community
+- 🔒 [MCP Azure-beveiligingsgids](https://microsoft.github.io/mcp-azure-security-guide/mcp/)
+  Aanbevolen beveiligingspraktijken en risicobeperkende maatregelen
 
-*Beheers deze met MCP met deze tools voor verbeterde productiviteit en naadloze integratie.*
+## Community en ondersteuning
+
+### Hulp krijgen
+
+- **Azure AI Discord**: [Word lid voor deskundige ondersteuning](https://discord.com/invite/ByRwuEEgH4)
+- **MCP-community**: [Doe mee aan bredere MCP-discussies](https://modelcontextprotocol.io/community/communication)
+
+## Voltooi de reis
+
+Kies na de rondleiding een taak die je met MCP wilt verbeteren en identificeer de
+minimale tools en gegevens die hiervoor nodig zijn, en controleer de machtigingen voordat je verbinding maakt met
+een server. Ga terug naar de [startpagina van het curriculum](../README.md) om een onderwerp opnieuw te bekijken of
+deel hierboven met de community wat je hebt geleerd.
 
 ---
 

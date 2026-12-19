@@ -1,643 +1,338 @@
-# پروتکل مدل زمینه برای جریان داده‌های زمان واقعی
+# پردازش داده‌های بلادرنگ از طریق MCP
 
-## مرور کلی
+> این درس مبتنی است بر [مشخصات MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-جریان داده‌های زمان واقعی در دنیای مبتنی بر داده امروزی ضروری شده است، جایی که کسب‌وکارها و برنامه‌ها نیاز به دسترسی فوری به اطلاعات برای تصمیم‌گیری به موقع دارند. پروتکل مدل زمینه (MCP) پیشرفت مهمی در بهینه‌سازی این فرآیندهای جریان داده زمان واقعی فراهم می‌کند، کارایی پردازش داده‌ها را افزایش می‌دهد، یکپارچگی زمینه‌ای را حفظ می‌کند و عملکرد کلی سیستم را بهبود می‌بخشد.
+نمونه‌های قابل اجرا از Python استفاده می‌کنند **3.13.17** و `mcp` **2.3.0** از
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-این ماژول بررسی می‌کند که چگونه MCP جریان داده‌های زمان واقعی را با ارائه رویکردی استاندارد برای مدیریت زمینه در میان مدل‌های هوش مصنوعی، پلتفرم‌های جریان و برنامه‌ها دگرگون می‌کند.
-
-## معرفی جریان داده‌های زمان واقعی
-
-جریان داده‌های زمان واقعی یک الگوی فناوری است که انتقال، پردازش و تحلیل مداوم داده‌ها را در زمان تولید آن‌ها ممکن می‌سازد، و به سیستم‌ها اجازه می‌دهد فوراً به اطلاعات جدید واکنش نشان دهند. برخلاف پردازش دسته‌ای سنتی که روی داده‌های ایستا کار می‌کند، جریان‌ها داده‌ها را در حرکت پردازش می‌کنند و بینش‌ها و اقدامات را با کمترین تأخیر ارائه می‌دهند.
-
-### مفاهیم اصلی جریان داده‌های زمان واقعی:
-
-- **جریان مداوم داده‌ها**: داده‌ها به صورت جریان پیوسته و بی‌پایان از رویدادها یا رکوردها پردازش می‌شوند.
-- **پردازش با تأخیر کم**: سیستم‌ها برای به حداقل رساندن زمان بین تولید داده و پردازش طراحی شده‌اند.
-- **مقیاس‌پذیری**: معماری‌های جریان باید حجم و سرعت داده‌های متغیر را مدیریت کنند.
-- **تحمل خطا**: سیستم‌ها نیازمند مقاومت در برابر خطاها برای تضمین جریان بدون وقفه داده‌ها هستند.
-- **پردازش حالت‌دار**: حفظ زمینه در سراسر رویدادها برای تحلیل معنادار حیاتی است.
-
-### پروتکل مدل زمینه و جریان زمان واقعی
-
-پروتکل مدل زمینه (MCP) چندین چالش حیاتی در محیط‌های جریان زمان واقعی را هدف قرار می‌دهد:
-
-1. **ادامه‌داری زمینه‌ای**: MCP استاندارد می‌کند که چگونه زمینه در اجزای توزیع شده جریان حفظ می‌شود، اطمینان می‌دهد که مدل‌های هوش مصنوعی و گره‌های پردازشی به زمینه تاریخی و محیطی مرتبط دسترسی دارند.
-
-2. **مدیریت کارآمد حالت**: با ارائه مکانیزم‌های ساختاریافته برای انتقال زمینه، MCP سربار مدیریت حالت در خطوط جریان را کاهش می‌دهد.
-
-3. **توان عملیاتی متقابل**: MCP زبان مشترکی برای به اشتراک‌گذاری زمینه بین فناوری‌های جریان مختلف و مدل‌های هوش مصنوعی ایجاد می‌کند و امکان معماری‌های انعطاف‌پذیرتر و قابل توسعه‌تر را فراهم می‌سازد.
-
-4. **زمینه بهینه‌شده برای جریان**: پیاده‌سازی‌های MCP می‌توانند عناصری از زمینه که برای تصمیم‌گیری زمان واقعی مهم‌تر هستند را اولویت‌دهی کنند و هم عملکرد و هم دقت را بهینه نمایند.
-
-5. **پردازش تطبیقی**: با مدیریت مناسب زمینه از طریق MCP، سیستم‌های جریان می‌توانند بر اساس شرایط و الگوهای در حال تحول داده‌ها به صورت پویا پردازش را تنظیم کنند.
-
-در برنامه‌های مدرن از شبکه‌های حسگر IoT گرفته تا پلتفرم‌های معاملات مالی، ادغام MCP با فناوری‌های جریان امکان پردازش هوشمند، آگاه به زمینه را فراهم می‌آورد که می‌تواند به درستی به شرایط پیچیده و در حال تحول به صورت زمان واقعی واکنش نشان دهد.
+**مرحلهٔ ۵ · پیشرفته · زمان تخمینی ۶۰ تا ۱۲۰ دقیقه**, بدون احتساب راه‌اندازی، دانلودها،
+و آماده‌سازی سرویس‌های ابری. ابتدا [ماژول 09](../../09-CaseStudy/README.md)
+را کامل کنید و [محیط آزمایش محلی](../README.md#run-and-validate).
+کارگزار سرویسی است که رویدادها را بین برنامه‌ها دریافت و توزیع می‌کند.
+اشتراک Pulsar تعیین می‌کند مصرف‌کنندگان چگونه پیام‌ها را به‌اشتراک بگذارند و تأیید کنند.
+رویدادهای ارسالی از سوی سرور (SSE) روشی برای فرستادن رویدادها از سرور به‌وسیلهٔ HTTP هستند.
 
 ## اهداف یادگیری
 
-تا پایان این درس، شما قادر خواهید بود:
+- جریان دادهٔ کارگزار را از جریان پاسخ MCP متمایز کنید.
+- یک دستهٔ محدود از رویدادها را همراه با گزارش پیشرفتِ مختص درخواست پردازش کنید.
+- سیاست‌های فشار معکوس، لغو، ترتیب و بازپخش را به‌کار بگیرید.
+- بین یک شناسهٔ وظیفه، یک اشتراک و پیشرفت درخواست انتخاب کنید و
+  از خطای هرکدام بازیابی کنید.
+- یکپارچه‌سازی Kafka/و Pulsar را پشت یک نقطهٔ پایانی MCP سازگار طراحی کنید.
 
-- اصول جریان داده‌های زمان واقعی و چالش‌های آن را درک کنید
-- توضیح دهید که چگونه پروتکل مدل زمینه (MCP) جریان داده‌های زمان واقعی را بهبود می‌بخشد
-- راه‌حل‌های مبتنی بر MCP را با استفاده از چارچوب‌های محبوبی مانند Kafka و Pulsar پیاده‌سازی کنید
-- معماری‌های جریان با عملکرد بالا و تحمل خطا را با MCP طراحی و اجرا نمایید
-- مفاهیم MCP را در موارد استفاده IoT، معاملات مالی، و تحلیلات مبتنی بر هوش مصنوعی به کار ببرید
-- روندها و نوآوری‌های آینده در فناوری‌های جریان مبتنی بر MCP را ارزیابی کنید
+## اجرای نمونه
 
-### تعریف و اهمیت
+با `stream_observations` در
+[advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py)شروع کنید. این برنامه ۱ تا ۱۰ مشاهدهٔ
+مصنوعی را پردازش می‌کند، پس از هرکدام پیشرفت را گزارش می‌دهد و یک نتیجهٔ
+ساختاریافتهٔ نهایی برمی‌گرداند. مقادیر مصنوعی، داده‌های آزمایشی صریح هستند، نه
+راهکار جایگزین در محیط عملیاتی هنگام ازکارافتادن کارگزار.
 
-جریان داده‌های زمان واقعی شامل تولید، پردازش و تحویل مداوم داده‌ها با کمترین تأخیر است. برخلاف پردازش دسته‌ای که داده‌ها به صورت گروهی جمع‌آوری و پردازش می‌شوند، داده‌های جریان یافته به‌تدریج هنگام رسیدن پردازش می‌شوند که امکان بینش‌ها و اقدامات فوری را فراهم می‌کند.
+از `05-AdvancedTopics`:
 
-ویژگی‌های کلیدی جریان داده‌های زمان واقعی عبارتند از:
-
-- **تأخیر پایین**: پردازش و تحلیل داده‌ها در عرض میلی‌ثانیه تا ثانیه
-- **جریان مداوم**: جریان‌های بدون وقفه داده از منابع مختلف
-- **پردازش فوری**: تحلیل داده هنگام رسیدن به جای پردازش دسته‌ای
-- **معماری رویدادمحور**: واکنش به رویدادها در زمان وقوع آن‌ها
-
-### چالش‌ها در جریان داده‌های سنتی
-
-رویکردهای سنتی جریان داده با محدودیت‌های متعددی مواجه هستند:
-
-1. **از دست رفتن زمینه**: دشواری حفظ زمینه در سیستم‌های توزیع شده
-2. **مشکلات مقیاس‌پذیری**: چالش در مقیاس‌دهی برای حجم و سرعت بالای داده
-3. **پیچیدگی یکپارچه‌سازی**: مشکلات در توان عملیاتی بین سیستم‌های مختلف
-4. **مدیریت تأخیر**: تعادل بین توان عملیاتی و زمان پردازش
-5. **یکپارچگی داده**: تضمین دقت و کامل بودن داده در جریان
-
-## درک پروتکل مدل زمینه (MCP)
-
-### MCP چیست؟
-
-پروتکل مدل زمینه (MCP) یک پروتکل ارتباطی استاندارد شده است که برای تسهیل تعامل کارآمد بین مدل‌های هوش مصنوعی و برنامه‌ها طراحی شده است. در زمینه جریان داده‌های زمان واقعی، MCP چارچوبی برای:
-
-- حفظ زمینه در سراسر خط لوله داده
-- استانداردسازی قالب‌های تبادل داده
-- بهینه‌سازی انتقال مجموعه داده‌های بزرگ
-- بهبود ارتباط بین مدل‌ها و برنامه‌ها
-
-فراهم می‌آورد.
-
-### اجزا و معماری اصلی
-
-معماری MCP برای جریان زمان واقعی شامل چندین جزء کلیدی است:
-
-1. **مدیران زمینه**: مدیریت و نگهداری اطلاعات زمینه‌ای در سراسر خط لوله جریان
-2. **پردازشگرهای جریان**: پردازش جریان‌های داده ورودی با استفاده از تکنیک‌های آگاه به زمینه
-3. **مبدل‌های پروتکل**: تبدیل بین پروتکل‌های مختلف جریان در حالی که زمینه حفظ می‌شود
-4. **ذخیره‌ساز زمینه**: ذخیره و بازیابی کارآمد اطلاعات زمینه‌ای
-5. **کانکتورهای جریان**: اتصال به پلتفرم‌های مختلف جریان (Kafka، Pulsar، Kinesis و غیره)
-
-```mermaid
-graph TD
-    subgraph "منابع داده"
-        IoT[دستگاه‌های اینترنت اشیاء]
-        APIs[رابط‌های برنامه‌نویسی]
-        DB[پایگاه‌های داده]
-        Apps[برنامه‌ها]
-    end
-
-    subgraph "لایه پخش MCP"
-        SC[کانکتورهای پخش]
-        PA[آداپتورهای پروتکل]
-        CH[مدیران زمینه]
-        SP[پردازشگرهای جریان]
-        CS[مخزن زمینه]
-    end
-
-    subgraph "پردازش و تحلیل"
-        RT[تحلیل لحظه‌ای]
-        ML[مدل‌های یادگیری ماشین]
-        CEP[پردازش رویدادهای پیچیده]
-        Viz[بصری‌سازی]
-    end
-
-    subgraph "برنامه‌ها و خدمات"
-        DA[اتوماسیون تصمیم‌گیری]
-        Alerts[سیستم‌های هشدار]
-        DL[دریاچه/انبار داده]
-        API[خدمات API]
-    end
-
-    IoT -->|داده| SC
-    APIs -->|داده| SC
-    DB -->|تغییرات| SC
-    Apps -->|رویدادها| SC
-    
-    SC -->|جریان‌های خام| PA
-    PA -->|جریان‌های نرمال‌شده| CH
-    CH <-->|عملیات زمینه‌ای| CS
-    CH -->|داده غنی‌شده با زمینه| SP
-    SP -->|جریان‌های پردازش‌شده| RT
-    SP -->|ویژگی‌ها| ML
-    SP -->|رویدادها| CEP
-    
-    RT -->|بینش‌ها| Viz
-    ML -->|پیش‌بینی‌ها| DA
-    CEP -->|رویدادهای پیچیده| Alerts
-    Viz -->|داشبوردها| Users((کاربران))
-    
-    RT -.->|داده‌های تاریخی| DL
-    ML -.->|نتایج مدل| DL
-    CEP -.->|لاگ‌های رویداد| DL
-    
-    DA -->|اقدامات| API
-    Alerts -->|اطلاع‌رسانی‌ها| API
-    DL <-->|دسترسی به داده| API
-    
-    classDef sources fill:#f9f,stroke:#333,stroke-width:2px
-    classDef mcp fill:#bbf,stroke:#333,stroke-width:2px
-    classDef processing fill:#bfb,stroke:#333,stroke-width:2px
-    classDef apps fill:#fbb,stroke:#333,stroke-width:2px
-    
-    class IoT,APIs,DB,Apps sources
-    class SC,PA,CH,SP,CS mcp
-    class RT,ML,CEP,Viz processing
-    class DA,Alerts,DL,API apps
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-### چگونه MCP مدیریت داده‌های زمان واقعی را بهبود می‌بخشد
+آزمون با SDK رسمی فراخوانی می‌کند، ترتیب مشاهده‌ها و سه به‌روزرسانی پیشرفت را
+تأیید می‌کند و نتیجهٔ نهایی `resultType: "complete"`.
+در خروجی کلاینت، دنبال نتیجه‌ای با سه مشاهده باشید که مقادیر دنبالهٔ آن‌ها
+برابر با `0`, `1`و `2`است. اگر واردکردن Python با خطا مواجه شد،
+محیط را از [راه‌اندازی ماژول](../README.md#run-and-validate).
+آداپتور [صف](../../../../05-AdvancedTopics/samples/queue_transport.py) صف‌های تک‌پیامی محدود و پاک‌سازی قطعی انتقال را نشان می‌دهد.
+را فعال کنید.
 
-MCP چالش‌های جریان سنتی را از طریق:
+## سه جریان متفاوت
 
-- **یکپارچگی زمینه‌ای**: حفظ روابط بین نقاط داده در سراسر خط لوله
-- **انتقال بهینه**: کاهش افزونگی در تبادل داده با مدیریت هوشمند زمینه
-- **رابط‌های استاندارد**: ارائه APIهای متمایز برای اجزای جریان
-- **کاهش تأخیر**: کاهش بار پردازش با مدیریت کارآمد زمینه
-- **مقیاس‌پذیری بهبود یافته**: حمایت از مقیاس‌افزایی افقی در حالی که زمینه حفظ می‌شود
+| جریان | کاربرد | طول عمر |
+| --- | --- | --- |
+| موضوع کارگزار | رویدادها و نقاط وارسی پایدار | مستقل از MCP |
+| پاسخ ابزار/پیشرفت | گزارش کار برای یک عملیات | همان درخواست |
+| `subscriptions/listen` | اعلان‌های تغییرِ انتخاب‌شده | یک جریان POST |
 
-حل می‌کند.
+داده‌های تله‌متری دلخواه را به‌عنوان اعلان‌های تغییر منبع MCP ارسال نکنید و
+درخواست ابزار را هم به‌عنوان اشتراک عمومی کارگزار تا ابد باز نگه ندارید. نقاط پایانی
+پرس‌وجوی محدود، نماهای لحظه‌ای یا شناسه‌های مکان‌نمای صادرشده از سوی سرور را که مناسب
+برنامه هستند در دسترس بگذارید. شناسه‌ها باید منقضی‌شونده و قابل ابطال باشند و در هر بار استفاده مجوزدهی شوند.
 
-## یکپارچه‌سازی و پیاده‌سازی
+MCP هیچ مقداردهی اولیهٔ سراسری برای اتصال یا نشست پروتکل ندارد. اگر جریان
+پاسخ قطع شود، درخواست در حال اجرا از دست می‌رود؛ HTTP جریانی فعلی از طریق شناسه‌های رویداد SSE یا
+ازسرگیری نمی‌شود `Last-Event-ID`. مکان‌نمای برنامه می‌تواند
+بازپخش عمدی را پشتیبانی کند، اما این به‌معنای ازسرگیری انتقال نیست.
 
-سیستم‌های جریان داده زمان واقعی نیازمند طراحی معماری دقیق و پیاده‌سازی هستند تا هم عملکرد و هم یکپارچگی زمینه‌ای حفظ شود. پروتکل مدل زمینه رویکردی استاندارد برای ادغام مدل‌های هوش مصنوعی و فناوری‌های جریان ارائه می‌دهد که امکان ایجاد خطوط پردازش هوشمندتر و آگاه به زمینه را فراهم می‌کند.
+## بعداً دوباره بپرس، بگو وقتی تغییر کرد به من اطلاع بده یا بگو اوضاع چطور پیش می‌رود
 
-### مروری بر ادغام MCP در معماری‌های جریان
+وقتی کلاینت نمی‌تواند صرفاً منتظر پاسخ بماند، یکی از سه
+پرسش را مطرح می‌کند. MCP 2026-07-28 برای هرکدام سازوکاری جداگانه دارد و هرکدام
+به‌شکلی متفاوت از کار می‌افتد. بر اساس پرسشی که مطرح می‌کنید انتخاب کنید، نه بر اساس واژهٔ
+«جریان»:
 
-پیاده‌سازی MCP در محیط‌های جریان زمان واقعی شامل ملاحظات کلیدی زیر است:
+| الگو | سازوکار MCP | جریانی که استفاده می‌کند | آغازکننده | آنچه هنگام خطا رخ می‌دهد | اقدام بعدی کلاینت | آزمایشگاه |
+| --- | --- | --- | --- | --- | --- | --- |
+| **بعداً دوباره بپرس** | افزونهٔ Tasks، `io.modelcontextprotocol/tasks`. این یک افزونهٔ بتاست که باید آن را انتخاب و فعال کنید، نه بخشی از پروتکل اصلی. یک فراخوانی شناسهٔ وظیفه برمی‌گرداند؛ سپس از `tasks/get`, `tasks/update`و `tasks/cancel`. | هیچ‌کدام باز نگه داشته نمی‌شود. هر نظرسنجی، درخواستی کوتاه با پاسخ مستقل خودش است. | کلاینت افزونه را اعلام می‌کند. سرور برای هر درخواست جداگانه تصمیم می‌گیرد که شناسه برگرداند یا نه. | درخواستِ فراخوانندهٔ دیگری `tasks/get` می‌شود `-32602`. یک `tasks/cancel` وقتی وظیفه هنوز `working`. | است، تأیید می‌شود. `pollIntervalMs` شناسهٔ وظیفه را در فضای ذخیره‌سازی پایدار نگه دارید و با فاصلهٔ زمانی | [نظرسنجی کنید تا وظیفه به وضعیت پایانی برسد.](../mcp-tasks/README.md#run-the-lab) |
+| **آزمایشگاه Tasks** | وقتی فهرست منابع تغییر کرد به من اطلاع بده `subscriptions/listen`هستهٔ اصلی، `toolsListChanged` همراه با فیلترهایی مانند `resourceSubscriptions`یا | ، یک درخواست شنود، تأیید و اعلان‌هایی با برچسب شناسهٔ اشتراک. | جریان پاسخِ بلندمدتِ همان درخواست شنود. | کلاینت، با مشخص‌کردن انواع اعلان‌های موردنظرش. `subscriptions/listen` جریان بدون یک نتیجهٔ | پایان می‌یابد. تغییری که هنگام قطع جریان رخ داده باشد بازپخش نمی‌شود. | [دوباره با یک شناسهٔ درخواست جدید شنود کنید، منتظر تأیید جدید بمانید و سپس آنچه به آن وابسته‌اید دوباره بخوانید.](../../03-GettingStarted/19-subscriptions/README.md#handle-every-way-a-stream-ends) |
+| **آزمایشگاه اشتراک‌ها** | بگو این درخواست چطور پیش می‌رود `notifications/progress`هستهٔ اصلی، `progressToken` که با `_meta`. | مطابقت دارد و درخواست آن را در | فرستاده است. `progressToken`جریان پاسخِ همان درخواست. | کلاینت، با فرستادن یک | . سرور تصمیم می‌گیرد که گزارشی ارائه کند یا نه. | [پاسخ پس از رسیدن پیشرفت به ۲ از ۲ از دست می‌رود. هیچ سازوکاری جریان را ازسر نمی‌گیرد یا پاسخ را دوباره تحویل نمی‌دهد.](../../03-GettingStarted/19-subscriptions/README.md#retry-a-lost-write-without-duplicating-it) |
 
-1. **سریال‌سازی و انتقال زمینه**: MCP مکانیزم‌های موثری برای کدگذاری اطلاعات زمینه در بسته‌های داده جریان فراهم می‌کند تا اطمینان حاصل شود که زمینه ضروری در سراسر خط لوله پردازش همراه داده باقی می‌ماند. این شامل قالب‌های سریال‌سازی استاندارد شده بهینه‌شده برای انتقال جریان است.
+برای دانستن نتیجه دوباره بخوانید، یا درخواست تازه‌ای با شناسهٔ درخواست جدید بفرستید. هنگام نوشتن، یک کلید عملیات بفرستید.
+آزمایشگاه اشتراک‌ها، جریان فراخوانی
+می‌توانید آن‌ها را با هم به‌کار ببرید. آزمایشگاه اشتراک‌ها جریان شنود را باز نگه می‌دارد `subscriptionId` و هم‌زمان ابزاری را فراخوانی می‌کند که پیشرفت را گزارش می‌دهد؛ کلاینت این دو را با `progressToken`.
 
-2. **پردازش حالت‌دار جریان**: MCP پردازش حالت‌دار هوشمندانه‌تری را با حفظ نمایش زمینه‌های سازگار در گره‌های پردازشی ممکن می‌سازد، که در معماری‌های توزیع شده جریان که مدیریت حالت در آن‌ها به طور سنتی چالش‌برانگیز است، بسیار ارزشمند است.
+### و
 
-3. **زمان رویداد در مقابل زمان پردازش**: پیاده‌سازی‌های MCP در سیستم‌های جریان باید به چالش رایج تمایز بین زمان وقوع رویدادها و زمان پردازش آن‌ها پاسخ دهند. این پروتکل می‌تواند زمینه زمانی را که معناشناسی زمان رویداد را حفظ می‌کند، در بر گیرد.
+از هم متمایز می‌کند.
+ثبت و بررسی ردگیری‌ها [capture_tracesهر ردگیری خطای زیر از اجرای واقعی کد سرور خود آزمایشگاه‌ها به‌دست آمده است،](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/capture_traces.py) نه از نمونه‌ای دست‌نویس.
+.py
+هر سناریو را در یک فرایند جداگانهٔ Python اجرا می‌کند، همهٔ پیام‌ها را ثبت می‌کند و `05-AdvancedTopics/mcp-realtimestreaming/traces`یک خطا را تزریق می‌کند. از
 
-4. **مدیریت فشار معکوس**: با استانداردسازی مدیریت زمینه، MCP به مدیریت فشار معکوس در سیستم‌های جریان کمک می‌کند، به اجزا اجازه می‌دهد قابلیت‌های پردازش خود را منتقل و جریان را متناسب تنظیم کنند.
-
-5. **پنجره‌بندی و تجمع زمینه‌ای**: MCP با ارائه نمایش‌های ساختاریافته از زمینه‌های زمانی و رابطه‌ای، امکان عملیات پنجره‌بندی پیشرفته‌تر را فراهم می‌آورد و تجمع‌های معنادارتری را در سراسر جریان رویدادها ممکن می‌کند.
-
-6. **پردازش دقیقا یک بار**: در سیستم‌های جریان که به معنای پردازش دقیقا یک بار نیاز دارند، MCP می‌تواند فراداده پردازش را وارد کند تا به ردیابی و تأیید وضعیت پردازش در اجزای توزیع شده کمک نماید.
-
-پیاده‌سازی MCP در فناوری‌های مختلف جریان، رویکرد یکپارچه‌ای برای مدیریت زمینه ایجاد می‌کند، نیاز به کد یکپارچه‌سازی سفارشی را کاهش می‌دهد و در عین حال قابلیت سیستم برای حفظ زمینه معنادار در هنگام عبور داده‌ها از خط لوله را افزایش می‌دهد.
-
-### MCP در چارچوب‌های مختلف جریان داده
-
-این مثال‌ها طبق مشخصات فعلی MCP است که بر یک پروتکل مبتنی بر JSON-RPC با مکانیزم‌های انتقال متمایز تمرکز دارد. کد نشان می‌دهد چگونه می‌توانید انتقال‌های سفارشی را پیاده‌سازی کنید که پلتفرم‌های جریان مانند Kafka و Pulsar را ادغام کرده و در عین حال سازگاری کامل با پروتکل MCP داشته باشند.
-
-این نمونه‌ها به گونه‌ای طراحی شده‌اند که نشان دهند چگونه پلتفرم‌های جریان می‌توانند با MCP ادغام شوند تا پردازش داده‌های زمان واقعی را در حالی که آگاهی زمینه‌ای که مرکز MCP است، حفظ می‌کنند، فراهم کنند. این رویکرد اطمینان می‌دهد که نمونه‌های کد به طور دقیق وضعیت فعلی مشخصات MCP را تا ژوئن ۲۰۲۵ منعکس می‌کنند.
-
-MCP می‌تواند با چارچوب‌های جریان محبوب از جمله:
-
-#### ادغام Apache Kafka
-
-```python
-import asyncio
-import json
-from typing import Dict, Any, Optional
-from confluent_kafka import Consumer, Producer, KafkaError
-from mcp.client import Client, ClientCapabilities
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-
-# کلاس حمل و نقل سفارشی برای ارتباط MCP با Kafka
-class KafkaMCPTransport(Transport):
-    def __init__(self, bootstrap_servers: str, input_topic: str, output_topic: str):
-        self.bootstrap_servers = bootstrap_servers
-        self.input_topic = input_topic
-        self.output_topic = output_topic
-        self.producer = Producer({'bootstrap.servers': bootstrap_servers})
-        self.consumer = Consumer({
-            'bootstrap.servers': bootstrap_servers,
-            'group.id': 'mcp-client-group',
-            'auto.offset.reset': 'earliest'
-        })
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-        
-    async def connect(self):
-        """Connect to Kafka and start consuming messages"""
-        self.consumer.subscribe([self.input_topic])
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-        
-    async def _consume_messages(self):
-        """Background task to consume messages from Kafka and queue them for processing"""
-        while self.running:
-            try:
-                msg = self.consumer.poll(1.0)
-                if msg is None:
-                    await asyncio.sleep(0.1)
-                    continue
-                
-                if msg.error():
-                    if msg.error().code() == KafkaError._PARTITION_EOF:
-                        continue
-                    print(f"Consumer error: {msg.error()}")
-                    continue
-                
-                # تجزیه مقدار پیام به عنوان JSON-RPC
-                try:
-                    message_str = msg.value().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                except Exception as e:
-                    print(f"Error parsing message: {e}")
-            except Exception as e:
-                print(f"Error in consumer loop: {e}")
-                await asyncio.sleep(1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Kafka output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.produce(
-                self.output_topic,
-                message_json.encode('utf-8'),
-                callback=self._delivery_report
-            )
-            self.producer.poll(0)  # فراخوانی بازگشت‌ها
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    def _delivery_report(self, err, msg):
-        """Kafka producer delivery callback"""
-        if err is not None:
-            print(f'Message delivery failed: {err}')
-        else:
-            print(f'Message delivered to {msg.topic()} [{msg.partition()}]')
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.flush()
-
-# نمونه استفاده از حمل و نقل Kafka MCP
-async def kafka_mcp_example():
-    # ایجاد کلاینت MCP با حمل و نقل Kafka
-    client = Client(
-        {"name": "kafka-mcp-client", "version": "1.0.0"},
-        ClientCapabilities({})
-    )
-    
-    # ایجاد و اتصال حمل و نقل Kafka
-    transport = KafkaMCPTransport(
-        bootstrap_servers="localhost:9092",
-        input_topic="mcp-responses",
-        output_topic="mcp-requests"
-    )
-    
-    await client.connect(transport)
-    
-    try:
-        # مقداردهی اولیه جلسه MCP
-        await client.initialize()
-        
-        # نمونه‌ای از اجرای یک ابزار از طریق MCP
-        response = await client.execute_tool(
-            "process_data",
-            {
-                "data": "sample data",
-                "metadata": {
-                    "source": "sensor-1",
-                    "timestamp": "2025-06-12T10:30:00Z"
-                }
-            }
-        )
-        
-        print(f"Tool execution response: {response}")
-        
-        # خاموش‌کردن تمیز
-        await client.shutdown()
-    finally:
-        await transport.close()
-
-# اجرای نمونه
-if __name__ == "__main__":
-    asyncio.run(kafka_mcp_example())
+```powershell
+python -m pip install -r requirements.txt
+python -W error capture_traces.py --check
+python -W error -m unittest -v test_traces
 ```
 
-#### پیاده‌سازی Apache Pulsar
+`--check` اجرا کنید:
+هر دو آزمایشگاه را دوباره اجرا می‌کند و یک ثبت تازه را با `Checked 3 fixtures: a fresh capture of each lab matches.`
+داده‌های آزمایشی ذخیره‌شده مقایسه می‌کند. این برنامه `--check` چاپ می‌کند.
+[test_tracesاین اسکریپت را بدون](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/test_traces.py) اجرا کنید تا پس از تغییر یک آزمایشگاه، داده‌های آزمایشی بازنویسی شوند.
+.py `Ran 19 tests` فقط داده‌های آزمایشی ذخیره‌شده را می‌خواند، بنابراین `OK`به شبکه نیاز ندارد. در پایان
+و
+`test_relisten_uses_a_new_id_and_gets_a_new_acknowledgement`.
 
-```python
-import asyncio
-import json
-import pulsar
-from typing import Dict, Any, Optional
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-from mcp.server import Server, ServerOptions
-from mcp.server.tools import Tool, ToolExecutionContext, ToolMetadata
+را گزارش می‌کند و نام هر آزمون نشان‌دهندهٔ ادعایی است که بررسی می‌کند، مانند
 
-# ایجاد یک انتقال سفارشی MCP که از Pulsar استفاده می‌کند
-class PulsarMCPTransport(Transport):
-    def __init__(self, service_url: str, request_topic: str, response_topic: str):
-        self.service_url = service_url
-        self.request_topic = request_topic
-        self.response_topic = response_topic
-        self.client = pulsar.Client(service_url)
-        self.producer = self.client.create_producer(response_topic)
-        self.consumer = self.client.subscribe(
-            request_topic,
-            "mcp-server-subscription",
-            consumer_type=pulsar.ConsumerType.Shared
-        )
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-    
-    async def connect(self):
-        """Connect to Pulsar and start consuming messages"""
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-    
-    async def _consume_messages(self):
-        """Background task to consume messages from Pulsar and queue them for processing"""
-        while self.running:
-            try:
-                # دریافت غیرمسدودکننده با زمان‌تعیین‌شده
-                msg = self.consumer.receive(timeout_millis=500)
-                
-                # پردازش پیام
-                try:
-                    message_str = msg.data().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                    
-                    # تایید دریافت پیام
-                    self.consumer.acknowledge(msg)
-                except Exception as e:
-                    print(f"Error processing message: {e}")
-                    # تایید منفی اگر خطایی رخ داده باشد
-                    self.consumer.negative_acknowledge(msg)
-            except Exception as e:
-                # رسیدگی به انقضای زمان یا سایر استثناء‌ها
-                await asyncio.sleep(0.1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Pulsar output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.send(message_json.encode('utf-8'))
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.close()
-        self.client.close()
+- `->` هر گزیده برای هر پیام به یک خط خلاصه شده است: `<-` پیام از کلاینت به سرور است، `XX` از سرور به کلاینت است و
+  پیامی از سرور است
+- `#` که رلهٔ آزمون آن را حذف کرده است.
+- خطوط نشان می‌دهند برنامهٔ کلاینت چه چیزی دیده، یا آزمایشگاه چه مرحله‌ای را اجرا کرده است. `jsonrpc`از گزیده‌ها حذف شده‌اند `_meta` (، نسخهٔ پروتکل مختص هر درخواست،
+  اطلاعات کلاینت و قابلیت‌ها)، نکته‌های حافظهٔ نهان، زمان انقضا، زمان‌مهرهای وظیفه،
+  `isError: false`، محتوا `type`، و `uri` یک منبع `mimeType` و
+  در نتایج خواندن حذف شده‌اند. همچنین مبادلات `server/discover` و `tools/list`
+  حذف شده‌اند. اما `progressToken` و شناسهٔ اشتراک حفظ شده‌اند. داده‌های آزمایشی
+  شامل همهٔ پیام‌ها هستند و `test_readme_excerpts_come_from_the_fixtures`
+  هر خط از گزیده را با آن‌ها تطبیق می‌دهد.
 
-# تعریف یک ابزار نمونه MCP که داده‌های جریانی را پردازش می‌کند
-@Tool(
-    name="process_streaming_data",
-    description="Process streaming data with context preservation",
-    metadata=ToolMetadata(
-        required_capabilities=["streaming"]
-    )
-)
-async def process_streaming_data(
-    ctx: ToolExecutionContext,
-    data: str,
-    source: str,
-    priority: str = "medium"
-) -> Dict[str, Any]:
-    """
-    Process streaming data while preserving context
-    
-    Args:
-        ctx: Tool execution context
-        data: The data to process
-        source: The source of the data
-        priority: Priority level (low, medium, high)
-        
-    Returns:
-        Dict containing processed results and context information
-    """
-    # نمونه پردازشی که از زمینه MCP بهره می‌برد
-    print(f"Processing data from {source} with priority {priority}")
-    
-    # دسترسی به زمینه مکالمه از MCP
-    conversation_id = ctx.conversation_id if hasattr(ctx, 'conversation_id') else "unknown"
-    
-    # بازگرداندن نتایج با زمینه بهبود یافته
-    return {
-        "processed_data": f"Processed: {data}",
-        "context": {
-            "conversation_id": conversation_id,
-            "source": source,
-            "priority": priority,
-            "processing_timestamp": ctx.get_current_time_iso()
-        }
-    }
+### ردگیری خطا: بعداً دوباره بپرس
 
-# نمونه پیاده‌سازی سرور MCP با استفاده از انتقال Pulsar
-async def run_mcp_server_with_pulsar():
-    # ساخت سرور MCP
-    server = Server(
-        {"name": "pulsar-mcp-server", "version": "1.0.0"},
-        ServerOptions(
-            capabilities={"streaming": True}
-        )
-    )
-    
-    # ثبت ابزار ما
-    server.register_tool(process_streaming_data)
-    
-    # ایجاد و اتصال انتقال Pulsar
-    transport = PulsarMCPTransport(
-        service_url="pulsar://localhost:6650",
-        request_topic="mcp-requests",
-        response_topic="mcp-responses"
-    )
-    
-    try:
-        # شروع سرور با انتقال Pulsar
-        await server.run(transport)
-    finally:
-        await transport.close()
+منبع: [tasks-ask-again-later.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/tasks-ask-again-later.json),
+ثبت‌شده از [آزمایشگاه Tasks در Python](../mcp-tasks/solution/python/README.md)
+روی HTTP جریانی درون‌حافظه‌ای. هر جفت `->` و `<-` یک POST و پاسخ
+HTTP مربوط به آن است. Alice و Bob کلاینت‌های جداگانه‌ای با توکن‌های حامل خودشان هستند،
+پس هرکدام با شناسهٔ درخواست ۱ آغاز می‌کنند و `server/discover`. `<taskId>`
+شناسهٔ تصادفی وظیفه را جایگزین می‌کند؛ دادهٔ آزمایشی هرگز سربرگ `Authorization`
+را ثبت نمی‌کند.
 
-# اجرای سرور
-if __name__ == "__main__":
-    asyncio.run(run_mcp_server_with_pulsar())
+```text
+alice -> {"id":2,"method":"tools/call","params":{"name":"generate_report","arguments":{"topic":"quarterly incidents"}}}
+alice <- {"id":2,"result":{"resultType":"task","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+bob   -> {"id":2,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+bob   <- {"id":2,"error":{"code":-32602,"message":"Failed to retrieve task: Task not found"}}
+bob   #  HTTP 400
+alice -> {"id":3,"method":"tasks/cancel","params":{"taskId":"<taskId>"}}
+alice <- {"id":3,"result":{"resultType":"complete"}}
+alice -> {"id":4,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":4,"result":{"resultType":"complete","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+lab   #  advance the fake clock 1000 ms: the worker reaches its next step and sees the cancel
+alice -> {"id":5,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":5,"result":{"resultType":"complete","taskId":"<taskId>","status":"cancelled","statusMessage":"Cancelled at the client's request."}}
 ```
 
-### بهترین شیوه‌ها برای استقرار
+**آنچه نشان می‌دهد:** شناسهٔ وظیفه یک اعتبارنامه نیست و تأیید
+لغو به‌معنای پایان کار نیست. درخواست Bob رد می‌شود و وظیفهٔ Alice
+در وضعیت `working` می‌ماند تا نظرسنجی بعدی وضعیت `cancelled`.
 
-هنگام پیاده‌سازی MCP برای جریان زمان واقعی:
+را نشان دهد. `tasks/get` در پاسخ `resultType: "complete"` ،
+خود پاسخ را توصیف می‌کند، `status` و
+[وظیفه را توصیف می‌کند. این قواعد از](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md):
 
-1. **طراحی برای تحمل خطا**:
-   - پیاده‌سازی مدیریت خطا مناسب
-   - استفاده از صف‌های مرگ برای پیام‌های ناموفق
-   - طراحی پردازشگرهای ایدئمپوتنت
+- [مشخصات Tasks](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-cancellation):
+  می‌آیند. **لغو وظیفه** «در صورت موفقیت، سرور
+  باید "**درخواست را با یک نتیجهٔ خالی تأیید کند.» وضعیت قابل مشاهدهٔ وظیفه** ممکن است `working` («پس از تأیید،
+  یا وضعیت غیرپایانی دیگری باشد.» «لغو) تعاونی است.
+  **درخواست قصد را اعلام می‌کند و سرور تصمیم می‌گیرد که**: آیا
+  و چه زمانی به آن ترتیب اثر بدهد.»
+- [ملاحظات امنیتی](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#security-considerations):
+  «سرورها **باید** در هر درخواست مرتبط با وظیفه، احراز هویت و بررسی مجوز را
+  انجام دهند تا اطمینان حاصل شود کلاینت اجازهٔ دسترسی به یک
+  وظیفه را دارد.»
+- [نظرسنجی وظیفه](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-polling):
+  «کلاینت‌ها **باید** شناسه‌های وظیفه را در فضای ذخیره‌سازی پایدار نگه دارند تا نظرسنجی بتواند
+  پس از خرابی یا راه‌اندازی دوباره از سر گرفته شود.»
 
-2. **بهینه‌سازی برای عملکرد**:
-   - پیکربندی اندازه بافرهای مناسب
-   - استفاده از دسته‌بندی‌ها در مواقع لازم
-   - پیاده‌سازی مکانیزم‌های فشار معکوس
+برای یک «نامعتبر یا ناموجود `taskId`»،
+[خطاهای پروتکل](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#protocol-errors)
+مشخصات می‌گویند: «سرورها **باید** این خطا را برای `tasks/get`برگردانند»، یعنی `-32602`. مشخصات
+خطایی برای وظیفهٔ متعلق به فراخواننده‌ای دیگر تعریف نمی‌کند. برگرداندن همان
+`-32602` رویکرد
+[آزمایشگاه است](../mcp-tasks/README.md#practice-in-this-lab)تا فراخواننده نتواند
+پی ببرد که آیا وظیفهٔ شخص دیگری وجود دارد یا نه. همچنین مشخصات به کلاینت اجازه می‌دهد پس از فراخوانی
+نظرسنجی را متوقف کند. اگر دانستن نتیجه برایتان مهم است، `tasks/cancel`نظرسنجی را ادامه دهید: کار همچنان می‌تواند به پایان برسد و
+باشد. `completed`.
 
-3. **نظارت و مشاهده**:
-   - پیگیری معیارهای پردازش جریان
-   - نظارت بر انتشار زمینه
-   - تنظیم هشدارها برای انحرافات
+### ردگیری خطا: وقتی فهرست منابع تغییر کرد به من اطلاع بده
 
-4. **امن‌سازی جریان‌های خود**:
-   - پیاده‌سازی رمزنگاری برای داده‌های حساس
-   - استفاده از احراز هویت و مجوزدهی
-   - اعمال کنترل‌های دسترسی مناسب
+منبع:
+[subscriptions-catalog-changes.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/subscriptions-catalog-changes.json),
+ثبت‌شده از [آزمایشگاه اشتراک‌ها](../../03-GettingStarted/19-subscriptions/README.md)
+روی جریان‌های درون‌حافظه‌ای SDK رسمی که همان پیام‌های
+stdio را منتقل می‌کنند. `A`, `writer`، و `B` سه اتصال کلاینت به یک سرور و یک تخته هستند. شناسه‌های درخواست همان شناسه‌هایی هستند که SDK ایجاد کرده و چیزی از آن‌ها پوشانده نشده است.
+آنچه نشان می‌دهد
 
-
-### MCP در اینترنت اشیا و محاسبات لبه
-
-MCP جریان‌های IoT را با:
-
-- حفظ زمینه دستگاه در سراسر خط لوله پردازش
-- امکان جریان داده‌ای کارآمد از لبه به ابر
-- پشتیبانی از تحلیلات زمان واقعی روی جریان‌های داده IoT
-- تسهیل ارتباط دستگاه به دستگاه با زمینه
-
-بهبود می‌بخشد.
-
-مثال: شبکه‌های حسگر شهر هوشمند
+```text
+A      -> {"id":"listen-1","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+A      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 0, \"tasks\": []}"}],"resultType":"complete"}}
+A      #  server-to-client stream closed before any subscriptions/listen result
+A      #  app sees SubscriptionLost: subscription 'listen-1' ended without the server's graceful close; re-listen and refetch
+writer -> {"id":1,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Missed during disconnect"}}}
+writer <- {"id":1,"result":{"content":[{"text":"Added task 1: Missed during disconnect"}],"resultType":"complete"}}
+B      -> {"id":"listen-2","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+B      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 1, \"tasks\": [\"Missed during disconnect\"]}"}],"resultType":"complete"}}
+B      -> {"id":2,"method":"tools/call","params":{"name":"drain_subscriptions","arguments":{}}}
+B      <- {"id":2,"result":{"content":[{"text":"Asked every open subscription stream to close gracefully"}],"resultType":"complete"}}
+B      <- {"id":"listen-2","result":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"resultType":"complete"}}
+B      #  app sees no events before the graceful close
 ```
-Sensors → Edge Gateways → MCP Stream Processors → Real-time Analytics → Automated Responses
+
+**جریان شنود جدید شناسه و تأیید تازه‌ای می‌گیرد، اما تغییری را که از دست داده است دریافت نمی‌کند. کلاینت از:** فقط با خواندن دوبارهٔ تخته باخبر می‌شود؛ شمارهٔ بازبینی آن از
+به
+`Missed during disconnect` تغییر کرده است.
+این قواعد از صفحهٔ
+
+Subscriptions
+[می‌آیند:](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+تأیید
+
+- [«سرور](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#acknowledgment):
+  باید **ارسال کند** را به‌عنوان `notifications/subscriptions/acknowledged` اولین پیام دارای شناسهٔ اشتراک در
+  و در دستهٔ `_meta` بستن محترمانه
+  `io.modelcontextprotocol/subscriptionId`".
+- [انتقالی که بدون نتیجهٔ تکمیل بسته شود، «نشان‌دهندهٔ قطع ارتباط غیرمنتظره است؛ کلاینت](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#graceful-closure):
+  ممکن است
+  آن را محرکی برای **اتصال مجدد بداند.» در stdio، «کلاینت** باید
+  دوباره بفرستد **تا اشتراک‌های خود را** از سر بگیرد؛ سرور هیچ وضعیت اشتراکی را `subscriptions/listen` در اتصال‌های مجدد حفظ نمی‌کند.»
+  جریان جدید تغییر ازدست‌رفته را دوباره تحویل نمی‌دهد؛ بنابراین کلاینت با خواندن دوباره پس از تأیید جدید، تغییرات را جبران می‌کند. آزمایشگاه مشترک یک منبع را دنبال می‌کند.
+  به‌روزرسانی‌های آن منبع را دنبال می‌کند. فیلترهای
+
+و
+از همان جریان شنود، تأیید و
+سازوکار بازیابی استفاده می‌کنند، اما این ردگیری آن‌ها را آزمایش نمی‌کند. `toolsListChanged`, `promptsListChanged`ردگیری خطا: بگو این درخواست چطور پیش می‌رود
+`resourcesListChanged` منبع:
+progress-request-status.json
+
+### ثبت‌شده از ابزارهای
+
+و [آزمایشگاه اشتراک‌ها از طریق همان جریان‌های درون‌حافظه‌ای. اتصال](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/progress-request-status.json),
+جریان شنود `import_tasks` را از قبل باز نگه داشته است. رله دو پاسخ را حذف می‌کند: `add_task` نتیجه پس از
+هر دو اعلان پیشرفت و پاسخ یک `C` کلیددار. مهلت یک‌ثانیه‌ای
+`listen-1` SDK سپس `import_tasks` را گزارش می‌کند.
+آنچه نشان می‌دهد `add_task`پیشرفت به ۲ از ۲ رسید، اما پاسخ هرگز دریافت نشد؛ بنابراین
+و پاسخ گم شده است، پس `-32001`.
+
+```text
+C -> {"id":1,"method":"tools/call","params":{"name":"import_tasks","arguments":{"titles":["Plan","Build"]},"_meta":{"progressToken":1}}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":1,"total":2,"message":"Imported Plan"}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":2,"total":2,"message":"Imported Build"}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":1,"result":{"content":[{"text":"Imported 2 tasks"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":1,"reason":"timed out after 1s"}}
+C -> {"id":2,"method":"resources/read","params":{"uri":"board://tasks"}}
+C <- {"id":2,"result":{"contents":[{"text":"{\"revision\": 2, \"tasks\": [\"Plan\", \"Build\"]}"}],"resultType":"complete"}}
+C -> {"id":3,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":3,"result":{"content":[{"text":"Added task 3: Ship"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":3,"reason":"timed out after 1s"}}
+C -> {"id":4,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"id":4,"result":{"content":[{"text":"Already applied: Added task 3: Ship"}],"resultType":"complete"}}
 ```
 
-### نقش در تراکنش‌های مالی و معاملات با فرکانس بالا
+**وضعیت نهایی دریافت نشد.:** پاسخ هرگز نرسید، با اینکه پیشرفت به ۲ از ۲ رسیده بود؛ بنابراین
+پیشرفت به کلاینت می‌گفت که کار در حال انجام است، نه اینکه چگونه پایان یافته است. کلاینت
+با خواندن، از نتیجهٔ درون‌ریزی مطلع می‌شود و نوشتن را به‌عنوان درخواستی جدید با شناسهٔ
+(ID 4، نه 3) درخواست یکسان دوباره تلاش می‌کند؛ سرور آن را
+دو بار اعمال نمی‌کند.
 
-MCP مزایای قابل توجهی برای جریان داده‌های مالی فراهم می‌کند:
+این قواعد از مشخصات می‌آیند:
 
-- پردازش فوق‌العاده کم تأخیر برای تصمیمات معاملاتی
-- حفظ زمینه تراکنش در سراسر پردازش
-- پشتیبانی از پردازش رویداد پیچیده با آگاهی زمینه‌ای
-- تضمین یکپارچگی داده در سیستم‌های معاملاتی توزیع شده
+- [تغییرنامه، تغییر عمدهٔ 4](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  «اعلان‌های وابسته به درخواست، مانند `notifications/progress` و
+  `notifications/message` همچنان روی جریان پاسخِ
+  درخواستی که به آن مربوط‌اند جریان می‌یابند، نه روی `subscriptions/listen` جریان»
+- [تغییرنامه، تغییر عمدهٔ 9](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  «قطع‌شدن جریان پاسخ باعث ازدست‌رفتن درخواستِ در حال اجرا می‌شود؛ کلاینت‌ها **MUST**
+  آن را به‌عنوان درخواستی جدید با شناسهٔ درخواست جدید دوباره ارسال کنند.»
+- [پیشرفت](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/progress#implementation-notes):
+  «اعلان‌های پیشرفت **MUST** پس از تکمیل متوقف شوند.»
+- [لغو](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation#transport-specific-cancellation):
+  در stdio، «کلاینت **MUST** یک اعلان `notifications/cancelled`
+  با ارجاع به شناسهٔ درخواست ارسال کند.» در Streamable HTTP، «بستن جریان پاسخ
+  SSE سیگنال لغو است.»
 
-### تقویت تحلیلات داده‌های مبتنی بر هوش مصنوعی
+در این جریان‌های درون‌حافظه‌ای، درست مانند stdio، به‌روزرسانی شنونده و پیشرفت
+یک کانال مشترک دارند؛ `subscriptionId` و `progressToken` آن‌ها را از هم جدا نگه می‌دارند. در
+Streamable HTTP، پیشرفت از طریق جریان `tools/call` SSE مربوط به خود POST
+منتقل می‌شد. `-32001` کد مهلت‌زمانی SDK پایتون
+است، نه خطای مشخصات: تغییرنامه تعیین `-32000` را به `-32019` پیاده‌سازی واگذار می‌کند. این
+`operation_key` استدلال، رویهٔ مهندسی آزمایشگاه است، نه قابلیتی از پروتکل؛ به
+مراجعه کنید به [افزونه‌های جانبی قابلیت اطمینان](../../08-BestPractices/reliability-sidecars/README.md).
 
-MCP امکانات جدیدی برای تحلیل‌های جریان ایجاد می‌کند:
+## اتصال Kafka یا Pulsar به یک ابزار
 
-- آموزش و استنباط مدل زمان واقعی
-- یادگیری مستمر از داده‌های جریان یافته
-- استخراج ویژگی آگاه به زمینه
-- خطوط لوله استنباط چند مدلی با زمینه حفظ شده
+سرور استاندارد MCP را به‌عنوان رابط عمومی حفظ کنید و در پشت آن از یک کارگزار
+موضوع/و مجوزدهی پارتیشن، مالکیت گروه مصرف‌کننده، ثبت آفست و مدیریت موارد تکراری را در داخل تعریف کنید. برای Pulsar،
+نوع اشتراک، تأیید دریافت، تأییدهای منفی و
+سیاست تحویل مجدد را تعریف کنید. از موضوع یا اشتراکی که مدل ارائه می‌دهد برای دور زدن
+فهرست مجاز استفاده نکنید.
+از فهرست مجاز استفاده نکنید.
 
-## روندها و نوآوری‌های آینده
+صف‌های داخلی را محدود کنید و به‌جای حافظهٔ نامحدود از کنترل فشار استفاده کنید.
+مهلت‌ها و لغو را منتقل کنید و مصرف‌کننده‌ها را هنگام
+پاک‌سازی چرخهٔ عمر ببندید. تأیید دریافت را از پردازش موفق جدا کنید.
+تنها پس از برآورده‌شدن ناورداهای برنامهٔ خود، یک نقطهٔ وارسی امن ثبت کنید.
+نه MCP و نه کارگزار، به‌طور خودکار اثر جانبی را دقیقاً یک‌بار اجرا نمی‌کنند.
 
-### تکامل MCP در محیط‌های زمان واقعی
+برای اینترنت اشیا، از زمان رویداد استفاده کنید و خوانش‌های دیررس را بپذیرید. برای تصمیم‌های مالی یا عملیاتی،
+تأخیر کم را معادل درستی ندانید؛ سیاست‌های دادهٔ کهنه و
+نامرتب را تعریف کنید. برای تحلیل داده، بارهای کاری بازپخش/و تکمیلِ داده‌های گذشته را از
+درخواست‌های تعاملی جدا کنید و از سهمیه‌های مشترک محافظت کنید.
 
-با نگاه به آینده، انتظار می‌رود MCP جهت حل موارد زیر توسعه یابد:
+## آزمایش محدودیت‌ها و گردآوری شواهد
 
-- **ادغام محاسبات کوانتومی**: آماده‌سازی برای سیستم‌های جریان مبتنی بر کوانتوم
-- **پردازش بومی لبه**: انتقال پردازش‌های آگاه به زمینه بیشتر به دستگاه‌های لبه
-- **مدیریت خودکار جریان**: خطوط جریان خودبهینه‌کننده
-- **جریان فدراسیون‌شده**: پردازش توزیع شده با حفظ حریم خصوصی
+تولیدکنندهٔ مشاهدهٔ ساختگی را با کارگزاری که خودتان کنترل می‌کنید جایگزین کنید و
+رابط ابزار محدودشده را حفظ کنید. رویدادهای تکراری و نامرتب، ازکارافتادن مصرف‌کننده،
+منقضی‌شدن مکان‌نما، لغو و پرشدن صف داخلی را آزمایش کنید. افزون بر تأخیر درخواست،
+عمر رویداد را از ابتدا تا انتها اندازه‌گیری کنید.
 
-### پیشرفت‌های بالقوه فناوری
+مثال محلی مرز MCP را آزمایش می‌کند؛ اما اتصال زندهٔ
+Kafka/یا Pulsar، بازپخش پایدار، استقرار ابری، توان عملیاتی یا یک
+سکوی کامل پردازش رویداد را اثبات نمی‌کند. این موارد را با کارگزارهای فراهم‌شده آزمایش کنید.
 
-فناوری‌های نوظهوری که آینده جریان MCP را شکل خواهند داد:
+ردگیری‌های خطا از انتقال‌های درون‌حافظه‌ای و ساعت ساختگی استفاده می‌کنند. آن‌ها
+قطع واقعی شبکه، نیمه‌کاره ماندن جریان پاسخ Streamable HTTP
+هنگام پیشرفت، یا آزمایشگاه# C Tasks را نشان نمی‌دهند.
 
-1. **پروتکل‌های جریان بهینه‌شده برای هوش مصنوعی**: پروتکل‌های سفارشی طراحی شده به طور خاص برای بارهای کاری هوش مصنوعی
-2. **ادغام محاسبات نورومورفیک**: پردازش شبیه‌ساخت مغزی برای جریان پردازشی
-3. **جریان بدون سرور**: جریان رویدادمحور، مقیاس‌پذیر بدون مدیریت زیرساخت
-4. **ذخیره‌سازهای زمینه توزیع شده**: مدیریت زمینه‌ای بسیار سازگار اما توزیع شده جهانی
+## بررسی و مرور
 
-## تمرین‌های عملی
+آیا جریان پیشرفتِ یک فراخوانی ابزار، اشتراک پایدار کارگزار است؟
+خیر. این جریان به همان درخواست تعلق دارد؛ بازپخش پایدار و نقاط وارسی، دغدغه‌های جداگانهٔ
+برنامه و کارگزار هستند. مثال محلی یک دستهٔ ساختگی محدودشده را پردازش می‌کند،
+نه رویدادهای زنده را.
 
-### تمرین ۱: راه‌اندازی خط لوله اولیه جریان MCP
+یک سرور درخواست شما را تأیید کرد `tasks/cancel`. آیا کار متوقف شده است؟ نه
+لزوماً. لغو مشارکتی است، پس اگر نتیجه اهمیت دارد، به نظرسنجی ادامه دهید. و اگر جریان شنونده‌تان قطع شد، دوباره شنونده را برقرار کنید و دوباره بخوانید: جریان جدید
+آنچه را از دست داده‌اید بازپخش نمی‌کند.
+آنچه را از دست داده‌اید بازپخش نمی‌کند.
 
-در این تمرین، خواهید آموخت که چگونه:
-- یک محیط جریان MCP پایه را پیکربندی کنید
-- مدیران زمینه برای پردازش جریان پیاده‌سازی کنید
-- حفظ زمینه را تست و تأیید نمایید
+## گام بعدی
 
-### تمرین ۲: ساخت داشبورد تحلیلات زمان واقعی
-
-یک برنامه کامل ایجاد کنید که:
-- داده‌های جریان یافته را با MCP دریافت می‌کند
-- جریان را در حالی که زمینه را حفظ می‌کند، پردازش می‌کند
-- نتایج را به صورت زمان واقعی نمایش می‌دهد
-
-### تمرین ۳: پیاده‌سازی پردازش رویداد پیچیده با MCP
-
-تمرین پیشرفته شامل:
-- تشخیص الگو در جریان‌ها
-- همبستگی زمینه‌ای بین چندین جریان
-- تولید رویدادهای پیچیده با زمینه حفظ شده
-
-## منابع اضافی
-
-- [مشخصات پروتکل مدل زمینه](https://modelcontextprotocol.io) - مشخصات رسمی و مستندات MCP
-- [مستندات Apache Kafka](https://kafka.apache.org/documentation/) - یادگیری درباره Kafka برای پردازش جریان
-- [Apache Pulsar](https://pulsar.apache.org/) - پلتفرم یکپارچه پیام‌رسانی و جریان
-- [سیستم‌های جریان: چیست، کجا، چه زمانی و چگونه پردازش داده‌های در مقیاس بزرگ](https://www.oreilly.com/library/view/streaming-systems/9781491983867/) - کتاب جامع در مورد معماری‌های جریان
-- [Microsoft Azure Event Hubs](https://learn.microsoft.com/azure/event-hubs/event-hubs-about) - سرویس جریان رویداد مدیریت‌شده
-- [مستندات MLflow](https://mlflow.org/docs/latest/index.html) - برای ردیابی و استقرار مدل‌های ML
-- [تحلیل‌های زمان واقعی با Apache Storm](https://storm.apache.org/releases/current/index.html) - چارچوب پردازش محاسبه زمان واقعی
-- [Flink ML](https://nightlies.apache.org/flink/flink-ml-docs-master/) - کتابخانه یادگیری ماشین برای Apache Flink
-- [مستندات LangChain](https://python.langchain.com/docs/get_started/introduction) - ساخت برنامه‌ها با مدلهای زبان بزرگ (LLMs)
-
-
-## نتایج یادگیری
-
-با تکمیل این ماژول، قادر خواهید بود:
-
-- اصول جریان داده‌های زمان واقعی و چالش‌های آن را درک کنید
-- توضیح دهید که چگونه پروتکل مدل زمینه (MCP) جریان داده‌های زمان واقعی را بهبود می‌بخشد
-- راه‌حل‌های مبتنی بر MCP را با استفاده از چارچوب‌های محبوبی مانند Kafka و Pulsar پیاده‌سازی کنید
-- معماری‌های جریان با عملکرد بالا و تحمل خطا را با MCP طراحی و اجرا نمایید
-- مفاهیم MCP را در موارد استفاده IoT، معاملات مالی و تحلیلات مبتنی بر هوش مصنوعی به کار ببرید
-- روندها و نوآوری‌های آینده در فناوری‌های جریان مبتنی بر MCP را ارزیابی کنید
-
-## مرحله بعد
-
-- [5.11 جستجوی زمان واقعی](../mcp-realtimesearch/README.md)
+**قبلی:** [جست‌وجوی وب](../web-search-mcp/README.md) ·
+**بعدی:** [جست‌وجوی وب بلادرنگ](../mcp-realtimesearch/README.md).
 
 ---
 

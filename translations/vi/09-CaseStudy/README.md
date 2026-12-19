@@ -1,184 +1,161 @@
-# MCP trong Thực Tiễn: Các Nghiên Cứu Tình Huống Thế Giới Thực
+# MCP trong thực tế: Các nghiên cứu tình huống thực tế
 
-[![MCP trong Thực Tiễn: Các Nghiên Cứu Tình Huống Thế Giới Thực](../../../translated_images/vi/10.3262cc80b4de5071.webp)](https://youtu.be/IxshWb2Az5w)
+[![MCP trong thực tế: Các nghiên cứu tình huống thực tế](../../../translated_images/vi/10.3262cc80b4de5071.webp)](https://youtu.be/IxshWb2Az5w)
 
-_(Nhấn vào hình trên để xem video của bài học này)_
+_(Nhấp vào hình ảnh phía trên để xem video bài học này)_
 
-Giao thức Ngữ cảnh Mô hình (MCP) đang biến đổi cách các ứng dụng AI tương tác với dữ liệu, công cụ và dịch vụ. Phần này trình bày các nghiên cứu tình huống thực tế minh họa các ứng dụng thực tiễn của MCP trong các kịch bản doanh nghiệp khác nhau.
+Model Context Protocol (MCP) đang thay đổi cách các ứng dụng AI tương tác với dữ liệu, công cụ và dịch vụ. Phần này trình bày các nghiên cứu tình huống thực tế, cho thấy những ứng dụng thiết thực của MCP trong nhiều bối cảnh doanh nghiệp.
 
-## Tổng Quan
+## Tổng quan
 
-Phần này trình bày các ví dụ cụ thể về việc triển khai MCP, nhấn mạnh cách các tổ chức đang tận dụng giao thức này để giải quyết các thách thức kinh doanh phức tạp. Bằng việc xem xét các nghiên cứu tình huống này, bạn sẽ có được cái nhìn sâu sắc về tính linh hoạt, khả năng mở rộng và lợi ích thực tiễn của MCP trong các kịch bản thực tế.
+Phần này giới thiệu các ví dụ cụ thể về việc triển khai MCP, nêu bật cách các tổ chức tận dụng giao thức này để giải quyết những thách thức kinh doanh phức tạp. Qua việc xem xét các nghiên cứu tình huống này, bạn sẽ hiểu rõ hơn về tính linh hoạt, khả năng mở rộng và lợi ích thiết thực của MCP trong các tình huống thực tế.
 
-## Mục Tiêu Học Tập Chính
+Bài học này hướng đến [đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Các máy chủ bên ngoài có thể hỗ trợ một bản sửa đổi khác; hãy kiểm tra khả năng tương thích của chúng
+trước khi kết nối. Ví dụ tài liệu cục bộ hỗ trợ bản sửa đổi mục tiêu.
 
-Qua việc khám phá các nghiên cứu tình huống này, bạn sẽ:
+## Lộ trình của bạn qua các tình huống
 
-- Hiểu cách MCP có thể được áp dụng để giải quyết các vấn đề kinh doanh cụ thể
-- Tìm hiểu về các mẫu tích hợp và phương pháp kiến trúc khác nhau
-- Nhận biết các thực tiễn tốt nhất khi triển khai MCP trong môi trường doanh nghiệp
-- Có được cái nhìn về các thách thức và giải pháp gặp phải trong các triển khai thực tế
-- Xác định cơ hội áp dụng các mẫu tương tự trong dự án của bạn
+Sau [mô-đun 8](../08-BestPractices/README.md), hãy bắt đầu với
+[tình huống tài liệu](./docs-mcp/README.md): bài thực hành ngoại tuyến này cần Python
+nhưng không cần tài khoản đám mây. Sau đó, hãy chọn một tình huống mà bạn quan tâm. Các tình huống còn lại
+chủ yếu là những khảo sát về thiết kế; quy trình trực tiếp tùy chọn của chúng cần
+các dịch vụ bên ngoài và có thể phát sinh chi phí.
 
-## Các Nghiên Cứu Tình Huống Nổi Bật
+| Tình huống | Bạn sẽ thực hành gì | Cấp độ và thời lượng |
+|---|---|---|
+| [Truy xuất tài liệu](./docs-mcp/README.md) | Chạy một ứng dụng khách cục bộ và so sánh kết quả ngoại tuyến với tài liệu trực tiếp. | Trung cấp, 45–90 phút |
+| [Đại lý du lịch](./travelagentsample.md) | Theo dõi một yêu cầu qua ứng dụng và các công cụ MCP. | Trung cấp, 20–40 phút |
+| [Azure DevOps và YouTube](./UpdateADOItemsFromYT.md) | Thiết kế một bản cập nhật đã được phê duyệt và kiểm tra bản sửa đổi. | Trung cấp, 20–40 phút |
+| [API Management](./apimsample.md) | Cung cấp một thao tác REST dưới dạng công cụ và xem xét các biện pháp kiểm soát truy cập. | Trung cấp, 20–40 phút |
+| [Đăng nội dung lên mạng xã hội](./publora-social-publishing.md) | Thiết kế các biện pháp bảo vệ cho một công cụ làm thay đổi dữ liệu bên ngoài. | Trung cấp, 20–40 phút |
+| [Thư mục GitHub MCP](#7-github-mcp-registry--accelerating-agentic-integration) | Đánh giá một tích hợp trước khi tin cậy nó. | Trung cấp, 20–40 phút |
 
-### 1. [Đại Lý Du Lịch AI Azure – Triển Khai Tham Chiếu](./travelagentsample.md)
+Các ước tính không bao gồm cài đặt, tải xuống, thiết lập tài khoản và cấp phát tài nguyên
+trên đám mây. Danh mục này dùng để điều hướng, không phải một bài học có thời lượng bổ sung.
+Trước khi bắt đầu, hãy hoàn thành các bài thực hành cốt lõi về máy chủ và ứng dụng khách trong
+[mô-đun 3](../03-GettingStarted/README.md) và xem lại
+[bảo mật](../02-Security/README.md). Một *máy chủ chủ* MCP là ứng dụng
+sử dụng ứng dụng khách MCP để giao tiếp với máy chủ; một *công cụ* là một thao tác mà
+máy chủ cung cấp. Xem [các khái niệm cốt lõi](../01-CoreConcepts/README.md) để ôn lại.
 
-Nghiên cứu tình huống này xem xét giải pháp tham chiếu toàn diện của Microsoft, minh họa cách xây dựng ứng dụng lập kế hoạch du lịch đa đại lý, sử dụng AI với MCP, Azure OpenAI và Azure AI Search. Dự án trình bày:
+## Mục tiêu học tập chính
 
-- Điều phối đa đại lý thông qua MCP
-- Tích hợp dữ liệu doanh nghiệp với Azure AI Search
-- Kiến trúc bảo mật, có khả năng mở rộng sử dụng các dịch vụ Azure
-- Công cụ có thể mở rộng với các thành phần MCP tái sử dụng được
-- Trải nghiệm người dùng hội thoại được hỗ trợ bởi Azure OpenAI
+Qua việc tìm hiểu các nghiên cứu tình huống này, bạn sẽ:
 
-Kiến trúc và chi tiết triển khai cung cấp cái nhìn giá trị về cách xây dựng hệ thống đa đại lý phức tạp với MCP làm lớp điều phối.
+- Hiểu cách áp dụng MCP để giải quyết các vấn đề kinh doanh cụ thể
+- Tìm hiểu các mẫu tích hợp và phương pháp kiến trúc khác nhau
+- Nhận biết các phương pháp hay nhất để triển khai MCP trong môi trường doanh nghiệp
+- Hiểu rõ những thách thức và giải pháp gặp phải trong các triển khai thực tế
+- Xác định cơ hội áp dụng các mẫu tương tự trong dự án của chính bạn
 
-### 2. [Cập Nhật Mục Azure DevOps Từ Dữ Liệu YouTube](./UpdateADOItemsFromYT.md)
+## Các nghiên cứu tình huống nổi bật
 
-Nghiên cứu tình huống này minh họa ứng dụng thực tiễn của MCP để tự động hóa quy trình làm việc. Nó cho thấy cách các công cụ MCP có thể được sử dụng để:
+### 1. [Đại lý du lịch Azure AI – Triển khai tham chiếu](./travelagentsample.md)
 
-- Trích xuất dữ liệu từ các nền tảng trực tuyến (YouTube)
-- Cập nhật mục công việc trong hệ thống Azure DevOps
-- Tạo các quy trình tự động lặp lại
-- Tích hợp dữ liệu giữa các hệ thống khác biệt
+Theo dõi một yêu cầu du lịch qua bộ điều phối ứng dụng và các công cụ MCP
+được lưu trữ độc lập. Bộ điều phối phối hợp các tác nhân; MCP cung cấp ranh giới
+công cụ giữa ứng dụng khách và máy chủ.
 
-Ví dụ này minh chứng cách các triển khai MCP tương đối đơn giản cũng có thể mang lại lợi ích lớn về hiệu suất bằng cách tự động hóa các tác vụ thường xuyên và cải thiện tính nhất quán dữ liệu trên các hệ thống.
+### 2. [Cập nhật mục Azure DevOps từ dữ liệu YouTube](./UpdateADOItemsFromYT.md)
 
-### 3. [Truy Xuất Tài Liệu Thời Gian Thực với MCP](./docs-mcp/README.md)
+Lập kế hoạch cập nhật một mục công việc Azure DevOps đã được phê duyệt bằng số lượt xem
+trên YouTube. Xem lại nguồn, số lượt xem, dấu thời gian và bản sửa đổi của mục trước khi ghi dữ liệu.
 
-Nghiên cứu tình huống này hướng dẫn bạn kết nối một client console Python với server MCP để truy xuất và ghi nhận tài liệu Microsoft theo ngữ cảnh, thời gian thực. Bạn sẽ học được cách:
+### 3. [Truy xuất tài liệu theo thời gian thực bằng MCP](./docs-mcp/README.md)
 
-- Kết nối đến server MCP bằng Python client và SDK MCP chính thức
-- Sử dụng các client HTTP streaming để truy xuất dữ liệu hiệu quả, thời gian thực
-- Gọi các công cụ tài liệu trên server và ghi nhận phản hồi trực tiếp vào console
-- Tích hợp tài liệu Microsoft cập nhật vào quy trình làm việc mà không cần rời khỏi terminal
+Chạy một ứng dụng khách Python trên máy chủ tài liệu được tuyển chọn cục bộ. Tùy chọn,
+so sánh kết quả với tìm kiếm trực tiếp trên Microsoft Learn bằng chế độ tương thích
+cũ được chỉ định rõ.
 
-Chương này bao gồm một bài tập thực hành, mã ví dụ tối giản và liên kết đến tài nguyên bổ sung để học sâu hơn. Xem toàn bộ hướng dẫn và mã trong chương liên kết để hiểu rõ cách MCP có thể biến đổi việc truy cập tài liệu và năng suất nhà phát triển trong môi trường console.
+### 4. [Trình tạo kế hoạch học tập tương tác với MCP](./docs-mcp/README.md)
 
-### 4. [Ứng Dụng Web Tạo Kế Hoạch Học Tương Tác với MCP](./docs-mcp/README.md)
+Trong cùng tình huống tài liệu, nhập một chủ đề và thời lượng để tạo các phần học hàng tuần
+từ kết quả tìm kiếm. Kết quả không phải là câu trả lời do LLM tạo ra hay
+đề cương chứng chỉ đã được xác minh.
 
-Nghiên cứu tình huống này trình bày cách xây dựng một ứng dụng web tương tác sử dụng Chainlit và MCP để tạo kế hoạch học cá nhân cho bất kỳ chủ đề nào. Người dùng có thể chọn một môn học (ví dụ "chứng chỉ AI-900") và thời gian học (ví dụ 8 tuần), ứng dụng sẽ cung cấp chi tiết nội dung theo tuần. Chainlit cung cấp giao diện trò chuyện tương tác, mang lại trải nghiệm hấp dẫn và thích ứng.
+### 5. [Tài liệu trong trình soạn thảo với máy chủ MCP trong VS Code](./docs-mcp/README.md)
 
-- Ứng dụng web hội thoại do Chainlit hỗ trợ
-- Lời nhắc do người dùng điều khiển chủ đề và thời lượng
-- Khuyến nghị nội dung từng tuần sử dụng MCP
-- Phản hồi thích ứng thời gian thực trong giao diện chat
+Tình huống tài liệu tương tự có hướng dẫn thực hành VS Code tùy chọn. Cấu hình
+máy chủ từ xa, yêu cầu tìm kiếm chỉ đọc và kiểm tra các nguồn.
 
-Dự án minh họa cách kết hợp AI hội thoại và MCP để tạo ra công cụ giáo dục năng động, do người dùng điều khiển trong môi trường web hiện đại.
+### 6. [Tạo máy chủ MCP APIM](./apimsample.md)
 
-### 5. [Tài Liệu Trong Trình Soạn Thảo với Server MCP trong VS Code](./docs-mcp/README.md)
+Chọn một thao tác API để cung cấp dưới dạng công cụ và xem xét các biện pháp kiểm soát truy cập.
+Một hướng dẫn thực hành tùy chọn sử dụng Azure API Management (APIM), có thể phát sinh chi phí.
 
-Nghiên cứu tình huống này cho thấy cách bạn có thể đưa Microsoft Learn Docs trực tiếp vào môi trường VS Code bằng server MCP — không phải chuyển đổi tab trình duyệt nữa! Bạn sẽ thấy cách:
+### 7. [Sổ đăng ký GitHub MCP — Thúc đẩy tích hợp theo tác nhân](https://github.com/mcp)
 
-- Tìm kiếm và đọc tài liệu ngay trong VS Code qua bảng MCP hoặc command palette
-- Tham khảo tài liệu và chèn liên kết trực tiếp vào README hoặc file markdown khoá học
-- Sử dụng GitHub Copilot cùng MCP cho quy trình tài liệu và mã tự động, AI-hóa liền mạch
-- Xác thực và nâng cao tài liệu với phản hồi thời gian thực và độ chính xác từ Microsoft
-- Tích hợp MCP với quy trình GitHub để kiểm tra tài liệu liên tục
+Thư mục GitHub MCP giúp bạn tìm các tích hợp máy chủ.
 
-Việc triển khai có bao gồm:
+#### Tổng quan
+Máy chủ kết nối ứng dụng với các công cụ và dữ liệu bên ngoài. Một thư mục có thể giúp
+bạn tìm các lựa chọn; nhưng không xác nhận độ an toàn hay khả năng tương thích của chúng.
 
-- Cấu hình ví dụ `.vscode/mcp.json` để thiết lập dễ dàng
-- Hướng dẫn qua ảnh chụp màn hình trải nghiệm trong trình soạn thảo
-- Mẹo kết hợp Copilot và MCP để tối đa năng suất
+#### Mô tả vấn đề
+Máy chủ khác nhau về nhà phát hành, quyền hạn, chất lượng và phiên bản giao thức được hỗ trợ.
+Cần xem xét một tích hợp chưa quen thuộc trước khi kết nối.
 
-Kịch bản này lý tưởng cho tác giả khoá học, người viết tài liệu và nhà phát triển muốn tập trung làm việc trong trình soạn thảo trong khi sử dụng tài liệu, Copilot và công cụ kiểm tra — tất cả được hỗ trợ bởi MCP.
+#### Kiến trúc giải pháp
+Kiểm tra danh sách cùng nguồn và hướng dẫn thiết lập của nhà phát hành. Kiểm tra
+các quyền được yêu cầu và khả năng tương thích với ứng dụng khách trước khi kết nối.
 
-### 6. [Tạo Server MCP APIM](./apimsample.md)
+#### Lợi ích tiềm năng
+Các danh sách có thể giúp bạn dễ tìm thông tin cấu hình hơn. Chúng là những điểm
+khởi đầu để đánh giá, không phải sự chứng thực.
 
-Nghiên cứu tình huống này cung cấp hướng dẫn từng bước về cách tạo server MCP sử dụng Azure API Management (APIM). Nó bao gồm:
+#### Giá trị chiến lược
+Ghi lại phiên bản và các quyền mà bạn đã xem xét để người khác có thể
+lặp lại quá trình đánh giá.
 
-- Thiết lập server MCP trong Azure API Management
-- Phơi bày các thao tác API dưới dạng công cụ MCP
-- Cấu hình chính sách giới hạn tốc độ và bảo mật
-- Thử nghiệm server MCP bằng Visual Studio Code và GitHub Copilot
+#### Thử ngay: Đánh giá một mục
 
-Ví dụ này minh họa cách tận dụng khả năng của Azure để tạo server MCP mạnh mẽ có thể sử dụng trong các ứng dụng khác nhau, nâng cao tích hợp hệ thống AI với API doanh nghiệp.
+Mở [thư mục GitHub MCP](https://github.com/mcp), chọn một mục,
+và ghi lại nhà phát hành, kho lưu trữ nguồn, các quyền được yêu cầu và
+phiên bản giao thức được ghi trong tài liệu. Đừng cài đặt mục đó trong bài thực hành này. Nếu thiếu bất kỳ
+chi tiết nào trong số đó, hãy đánh dấu là chưa rõ và xem tài liệu của nhà phát hành
+trước khi kết nối. Danh sách trong thư mục chỉ hỗ trợ khám phá, không phải
+bằng chứng rằng máy chủ an toàn hay hỗ trợ một bản sửa đổi giao thức cụ thể.
 
-### 7. [GitHub MCP Registry — Thúc Đẩy Tích Hợp Đại Lý](https://github.com/mcp)
+### 8. [Đăng lên mạng xã hội từ một tác nhân](./publora-social-publishing.md)
 
-Nghiên cứu tình huống này xem xét cách GitHub MCP Registry, ra mắt tháng 9 năm 2025, giải quyết một thách thức quan trọng trong hệ sinh thái AI: việc phân mảnh trong việc phát hiện và triển khai server Model Context Protocol (MCP).
+Nghiên cứu tình huống này tìm hiểu một **máy chủ MCP từ xa có khả năng ghi** — tức là máy chủ có các công cụ
+có thể thực hiện hành động bên ngoài — với ví dụ thực hành về đăng nội dung lên mạng xã hội. Tình huống
+này xem xét bản nháp, sự phê duyệt của con người và việc lên lịch mà không cần đăng bài thật.
 
-#### Tổng Quan
-**MCP Registry** giải quyết vấn đề ngày càng tăng của việc server MCP bị phân tán khắp các kho lưu trữ và registry trước đây dẫn đến quá trình tích hợp chậm và dễ sai sót. Các server này cho phép các đại lý AI tương tác với các hệ thống bên ngoài như API, cơ sở dữ liệu và nguồn tài liệu.
+Hãy cân nhắc việc cấp quyền, sự phê duyệt của con người, thử lại an toàn và kiểm thử trong môi trường cô lập.
+Chú thích công cụ chỉ mang tính gợi ý, không thực thi quyền hạn.
 
-#### Vấn Đề Cần Giải Quyết
-Các nhà phát triển xây dựng luồng công việc đại lý gặp phải nhiều thách thức:
-- **Khó tìm kiếm** các server MCP trên các nền tảng khác nhau
-- **Các câu hỏi thiết lập thừa thãi** phân tán trên diễn đàn và tài liệu
-- **Rủi ro bảo mật** từ các nguồn chưa được xác minh và không đáng tin cậy
-- **Thiếu chuẩn hóa** về chất lượng và khả năng tương thích của server
+## Kết luận
 
-#### Kiến Trúc Giải Pháp
-GitHub MCP Registry tập trung các server MCP được tin cậy với các tính năng chính:
-- **Cài đặt một lần nhấp** tích hợp qua VS Code để thiết lập nhanh chóng
-- **Sắp xếp tín hiệu trên tiếng ồn** theo số sao, hoạt động và xác nhận cộng đồng
-- **Tích hợp trực tiếp** với GitHub Copilot và các công cụ tương thích MCP khác
-- **Mô hình đóng góp mở** cho phép cộng đồng và đối tác doanh nghiệp đóng góp
+Các tình huống này cho thấy những cách sử dụng MCP khác nhau: đọc tài liệu, kết nối
+các API hiện có và điều phối công việc có thể làm thay đổi dữ liệu bên ngoài. Hãy dùng các
+mẫu này làm điểm khởi đầu, không phải chứng nhận sẵn sàng cho môi trường sản xuất.
+Xác minh bản sửa đổi giao thức, SDK, hành vi của nhà cung cấp và quyền hạn
+trong môi trường nơi bạn định chạy từng tích hợp.
 
-#### Tác Động Kinh Doanh
-Registry đã mang lại những cải tiến đo lường được:
-- **Gia nhập nhanh hơn** cho các nhà phát triển sử dụng các công cụ như Microsoft Learn MCP Server, truyền tài liệu chính thức trực tiếp vào đại lý
-- **Tăng năng suất** thông qua các server chuyên biệt như `github-mcp-server`, cho phép tự động hóa ngôn ngữ tự nhiên trên GitHub (tạo PR, chạy lại CI, quét mã)
-- **Niềm tin hệ sinh thái mạnh mẽ hơn** thông qua danh sách được tuyển chọn và tiêu chuẩn cấu hình minh bạch
+## Tài nguyên bổ sung
 
-#### Giá Trị Chiến Lược
-Đối với các chuyên gia chuyên về quản lý vòng đời đại lý và các luồng công việc có thể tái tạo, MCP Registry cung cấp:
-- **Triển khai đại lý mô-đun** với các thành phần chuẩn hóa
-- **Các luồng đánh giá dựa trên registry** cho kiểm thử và xác nhận nhất quán
-- **Tương tác công cụ chéo** cho phép tích hợp liền mạch trên các nền tảng AI khác nhau
+- [Kho lưu trữ GitHub của Azure AI Travel Agents](https://github.com/Azure-Samples/azure-ai-travel-agents)
+- [Công cụ MCP Azure DevOps](https://github.com/microsoft/azure-devops-mcp)
+- [Công cụ MCP Playwright](https://github.com/microsoft/playwright-mcp)
+- [Máy chủ MCP Microsoft Docs](https://github.com/MicrosoftDocs/mcp)
+- [Sổ đăng ký GitHub MCP — Thúc đẩy tích hợp theo tác nhân](https://github.com/mcp)
+- [Ví dụ từ cộng đồng MCP](https://github.com/microsoft/mcp)
 
-Nghiên cứu tình huống này chứng minh MCP Registry không chỉ là một thư mục — mà còn là nền tảng cơ bản cho việc tích hợp mô hình mở rộng và triển khai hệ thống đại lý trong thực tế.
+## Kiểm tra mức độ hiểu bài
 
-### 8. [Xuất bản lên Mạng Xã Hội từ một Đại Lý](./publora-social-publishing.md)
+Chọn một tình huống và giải thích ứng dụng nào điều phối công việc, thao tác nào
+là công cụ MCP và công cụ đó cần quyền gì. Ví dụ, trong
+tình huống tài liệu, ứng dụng khách Python gọi một công cụ tìm kiếm chỉ đọc;
+máy chủ không điều phối kế hoạch học tập.
 
-Nghiên cứu tình huống này hướng dẫn qua một **server MCP từ xa có khả năng ghi**, tức là công cụ có thể thực hiện các hành động không thể đảo ngược thay mặt người dùng — sử dụng xuất bản xã hội làm ví dụ minh họa. Một đại lý soạn bài đăng, người dùng duyệt, và server lên lịch phát hành trên các mạng xã hội.
+## Tiếp theo
 
-Phần thú vị là các ràng buộc thiết kế mà việc xuất bản áp đặt, áp dụng cho bất kỳ server nào ghi dữ liệu thay vì chỉ đọc:
-
-- **Khám phá mở, thực thi xác thực** — `tools/list` trả lời không cần thông tin xác thực để các registry và client có thể quét, trong khi mọi `tools/call` yêu cầu token và trả về `401` kèm header `WWW-Authenticate` nếu thiếu
-- **Đăng ký OAuth không cần bước ngoài luồng** — đăng ký client động hiện nay, với Tài liệu Metadata Client ID được chỉ hướng bởi đặc tả `2026-07-28`
-- **Chú thích công cụ** (`readOnlyHint`, `destructiveHint`, `idempotentHint`) mà client sử dụng để quyết định cần xác nhận gì — chỉ là gợi ý chứ không bắt buộc, điều mà thư mục kết nối giờ đây yêu cầu khi duyệt
-- **Định danh không thể phát minh**, để giá trị ảo bị báo lỗi rõ ràng thay vì hành động trên một giá trị có vẻ hợp lý
-- **Khóa idempotency trên công cụ tạo bài đăng**, để việc thử lại từ runtime đại lý không tạo ra xuất bản trùng lặp
-- **Mục tiêu không hoạt động mô tả trong schema công cụ** thử nghiệm đầy đủ đường dẫn ghi mà không xuất bản gì, dành cho người duyệt và CI
-
-Chương kết thúc với danh sách kiểm tra ngắn bạn có thể áp dụng cho server bạn đang xây dựng.
-
-## Kết Luận
-
-Tám nghiên cứu tình huống đầy đủ này chứng minh sự đa năng đáng kinh ngạc và các ứng dụng thực tiễn của Giao thức Ngữ cảnh Mô hình trong các kịch bản thực tế đa dạng. Từ hệ thống lập kế hoạch du lịch đa đại lý phức tạp và quản lý API doanh nghiệp đến quy trình tài liệu hiệu quả và MCP Registry cách mạng của GitHub, các ví dụ này cho thấy MCP cung cấp cách tiêu chuẩn, có thể mở rộng để kết nối các hệ thống AI với công cụ, dữ liệu và dịch vụ họ cần để đem lại giá trị vượt trội.
-
-Các nghiên cứu tình huống bao quát nhiều khía cạnh triển khai MCP:
-- **Tích hợp Doanh nghiệp**: Azure API Management và tự động hóa Azure DevOps
-- **Điều phối Đa Đại Lý**: Lập kế hoạch du lịch với các đại lý AI phối hợp
-- **Năng suất Nhà Phát Triển**: Tích hợp VS Code và truy cập tài liệu thời gian thực
-- **Phát Triển Hệ Sinh Thái**: MCP Registry của GitHub làm nền tảng cơ bản
-- **Ứng Dụng Giáo Dục**: Tạo kế hoạch học tương tác và giao diện hội thoại
-
-Qua việc nghiên cứu các triển khai này, bạn sẽ có được cái nhìn quan trọng về:
-- **Mẫu kiến trúc** cho các quy mô và trường hợp sử dụng khác nhau
-- **Chiến lược triển khai** cân bằng giữa chức năng và khả năng bảo trì
-- **Xem xét bảo mật và khả năng mở rộng** cho các triển khai sản xuất
-- **Thực tiễn tốt nhất** cho phát triển server MCP và tích hợp client
-- **Tư duy hệ sinh thái** để xây dựng các giải pháp AI kết nối liên hoàn
-
-Các ví dụ này cùng nhau chứng minh MCP không chỉ là khuôn khổ lý thuyết mà là giao thức trưởng thành, sẵn sàng sản xuất, thúc đẩy các giải pháp thực tiễn cho các thách thức kinh doanh phức tạp. Dù bạn xây dựng công cụ tự động hóa đơn giản hay hệ thống đa đại lý tinh vi, các mẫu và phương pháp được minh họa ở đây cung cấp nền tảng vững chắc cho dự án MCP của bạn.
-
-## Tài Nguyên Bổ Sung
-
-- [Kho GitHub Azure AI Travel Agents](https://github.com/Azure-Samples/azure-ai-travel-agents)
-- [Công Cụ MCP Azure DevOps](https://github.com/microsoft/azure-devops-mcp)
-- [Công Cụ MCP Playwright](https://github.com/microsoft/playwright-mcp)
-- [Server MCP Microsoft Docs](https://github.com/MicrosoftDocs/mcp)
-- [GitHub MCP Registry — Thúc Đẩy Tích Hợp Đại Lý](https://github.com/mcp)
-- [Ví Dụ Cộng Đồng MCP](https://github.com/microsoft/mcp)
-
-## Tiếp Theo Là Gì
-
-- Trước: [Module 8: Thực Tiễn Tốt Nhất](../08-BestPractices/README.md)
-- Tiếp: [Module 10: Tinh Giản Quy Trình AI: Xây Dựng Server MCP Với Bộ Công Cụ AI](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+- Trước đó: [Mô-đun 8: Các phương pháp hay nhất](../08-BestPractices/README.md)
+- Bắt đầu: [Truy xuất tài liệu](./docs-mcp/README.md)
+- Sau các tình huống: [Mô-đun 5: Chủ đề nâng cao](../05-AdvancedTopics/README.md)
+- Bài thực hành tùy chọn sau này: [Mô-đun 10: Quy trình làm việc AI](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
 
 ---
 

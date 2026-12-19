@@ -1,69 +1,100 @@
-# Weather MCP Server
+# Máy chủ Weather MCP
 
-Đây là một ví dụ về MCP Server bằng Python thực hiện các công cụ thời tiết với phản hồi giả lập. Nó có thể được sử dụng làm khuôn mẫu cho MCP Server của bạn. Nó bao gồm các tính năng sau:
+Tìm hiểu các công cụ, tài nguyên và lời nhắc có kiểu dữ liệu.
+Bài học này hướng đến [đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Sử dụng CPython **3.13.17**, MCP SDK **2.3.0**, debugpy tùy chọn **1.8.22**,
+và Inspector tùy chọn **2.18.0**. Dữ liệu thời tiết là dữ liệu mẫu xác định,
+không phải dự báo trực tiếp; không cần tài khoản dịch vụ thời tiết bên ngoài.
 
-- **Weather Tool**: Một công cụ cung cấp thông tin thời tiết giả lập dựa trên vị trí được cho.
-- **Kết nối với Agent Builder**: Tính năng cho phép bạn kết nối MCP server với Agent Builder để kiểm thử và gỡ lỗi.
-- **Gỡ lỗi trong [MCP Inspector](https://github.com/modelcontextprotocol/inspector)**: Tính năng cho phép bạn gỡ lỗi MCP Server bằng MCP Inspector.
+Đây là tài liệu đồng hành có thể chạy được cho [Lab 3](../../README.md). Một công cụ thực thi
+việc tra cứu thời tiết, một tài nguyên giải thích dữ liệu mẫu và một lời nhắc cung cấp
+yêu cầu có thể tái sử dụng cho mô hình.
 
-## Bắt đầu với mẫu Weather MCP Server
+## Cài đặt và chạy
 
-> **Yêu cầu trước**
->
-> Để chạy MCP Server trên máy phát triển cục bộ của bạn, bạn cần:
->
-> - [Python](https://www.python.org/)
-> - (*Tùy chọn - nếu bạn thích uv*) [uv](https://github.com/astral-sh/uv)
-> - [Phần mở rộng Python Debugger](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+Trong PowerShell, từ thư mục này:
 
-## Chuẩn bị môi trường
+```powershell
+python -m venv "$env:TEMP\mcp10-weather"
+$python = "$env:TEMP\mcp10-weather\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-Có hai cách để thiết lập môi trường cho dự án này. Bạn có thể chọn một trong hai dựa trên sở thích của bạn.
+Hãy để máy chủ tiếp tục chạy. Điểm cuối của máy chủ là `http://127.0.0.1:3001/mcp`.
+Thay vào đó, để dùng stdio, hãy chạy `& $python .\src\__init__.py stdio` thông qua một
+ứng dụng khách MCP; stdout dành riêng cho các thông điệp giao thức. Dừng máy chủ HTTP bằng
+Ctrl+C khi hoàn tất.
 
-> Lưu ý: Tải lại VSCode hoặc terminal để đảm bảo python trong môi trường ảo được sử dụng sau khi tạo môi trường ảo.
+Với uv, hãy đặt `UV_PROJECT_ENVIRONMENT` thành một đường dẫn chuyên biệt ngắn, chẳng hạn như
+`$env:TEMP\mcp10-weather-uv`. Để sử dụng cấu hình phân giải bắc cầu đã được commit, hãy chạy
+`uv sync --frozen --extra dev
+--python 3.13.17`, sau đó `uv run --frozen python src/__init__.py http`.
+Xem [ghi chú thiết lập và nền tảng của mô-đun](../../../README.md#install-and-test-the-complete-module).
 
-| Cách làm | Các bước |
-| -------- | -------- |
-| Sử dụng `uv` | 1. Tạo môi trường ảo: `uv venv` <br>2. Chạy lệnh VSCode "***Python: Select Interpreter***" và chọn python từ môi trường ảo đã tạo <br>3. Cài đặt các phụ thuộc (bao gồm phụ thuộc phát triển): `uv pip install -r pyproject.toml --extra dev` |
-| Sử dụng `pip` | 1. Tạo môi trường ảo: `python -m venv .venv` <br>2. Chạy lệnh VSCode "***Python: Select Interpreter***" và chọn python từ môi trường ảo đã tạo<br>3. Cài đặt các phụ thuộc (bao gồm phụ thuộc phát triển): `pip install -e .[dev]` |
+## Thử tất cả các khả năng
 
-Sau khi thiết lập môi trường, bạn có thể chạy server trên máy phát triển cục bộ thông qua Agent Builder làm MCP Client để bắt đầu:
-1. Mở bảng Debug của VS Code. Chọn `Debug in Agent Builder` hoặc nhấn `F5` để bắt đầu gỡ lỗi MCP server.
-2. Sử dụng Microsoft Foundry Toolkit Agent Builder để kiểm thử server với [prompt này](../../../../../../../../../../../open_prompt_builder). Server sẽ được tự động kết nối với Agent Builder.
-3. Nhấn `Run` để kiểm thử server với prompt.
+Làm theo [hướng dẫn thiết lập Inspector dùng chung](../../../inspector/README.md) thay vì
+cài gói phụ thuộc Inspector 2.0 cũ. Đây là tùy chọn và không phải là
+một phần trong các phụ thuộc thời gian chạy của máy chủ.
 
-**Chúc mừng**! Bạn đã thành công chạy Weather MCP Server trên máy phát triển cục bộ của mình qua Agent Builder làm MCP Client.
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+| Thao tác | Đầu vào | Kết quả mong đợi |
+| --- | --- | --- |
+| `server/discover` | Không có đối số | Bao gồm `2026-07-28` và danh tính máy chủ |
+| `tools/list` | Không có đối số | `get_weather` cùng với lược đồ đầu vào và đầu ra |
+| `tools/call` | `get_weather`, Seattle | `temperature_c: 21`, `condition: Sunny`, và nguồn dữ liệu tổng hợp |
+| `resources/read` | `weather://guide` | Giải thích dữ liệu mẫu |
+| `prompts/get` | `weather_report`, Seattle | Lưu ý về dữ liệu tổng hợp |
 
-## Những gì có trong mẫu
+Liệt kê tài nguyên và lời nhắc trước khi đọc chúng. Vị trí trống sẽ tạo ra một
+kết quả công cụ với `isError: true`; tài nguyên không tồn tại sẽ dùng lỗi JSON-RPC
+`-32602`. SDK cung cấp các thành phần bắt buộc `resultType`, siêu dữ liệu nhận dạng và
+gợi ý bộ nhớ đệm mà không cần tự tuần tự hóa giao thức.
 
-| Thư mục / Tập tin | Nội dung                                     |
-| ------------ | -------------------------------------------- |
-| `.vscode`    | Các tập tin VSCode cho việc gỡ lỗi                   |
-| `.aitk`      | Cấu hình cho Microsoft Foundry Toolkit                |
-| `src`        | Mã nguồn cho weather mcp server   |
+Đối với Agent Builder, hãy thêm thủ công điểm cuối Streamable HTTP cục bộ và
+chọn một bản triển khai sẵn có của riêng bạn. Không có `.aitk` cấu hình hay kết nối tự động
+nào được cung cấp. Một tác nhân lưu trữ trên đám mây không thể truy cập máy chủ loopback của bạn.
 
-## Cách gỡ lỗi Weather MCP Server
+## Gỡ lỗi và kiểm thử
 
-> Ghi chú:
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) là công cụ trực quan dành cho nhà phát triển để kiểm thử và gỡ lỗi các MCP server.
-> - Tất cả các chế độ gỡ lỗi đều hỗ trợ điểm ngắt, vì vậy bạn có thể thêm điểm ngắt vào mã triển khai công cụ.
+Dừng trình nghe hiện có, chọn môi trường này trong VS Code và khởi động:
 
-| Chế độ gỡ lỗi | Mô tả | Các bước để gỡ lỗi |
-| ---------- | ----------- | --------------- |
-| Agent Builder | Gỡ lỗi MCP server trong Agent Builder thông qua Microsoft Foundry Toolkit. | 1. Mở bảng Debug của VS Code. Chọn `Debug in Agent Builder` và nhấn `F5` để bắt đầu gỡ lỗi MCP server.<br>2. Sử dụng Microsoft Foundry Toolkit Agent Builder để kiểm thử server với [prompt này](../../../../../../../../../../../open_prompt_builder). Server sẽ tự động kết nối với Agent Builder.<br>3. Nhấn `Run` để kiểm thử server với prompt. |
-| MCP Inspector | Gỡ lỗi MCP server bằng MCP Inspector. | 1. Cài đặt [Node.js](https://nodejs.org/)<br> 2. Thiết lập Inspector: `cd inspector` && `npm install` <br> 3. Mở bảng Debug của VS Code. Chọn `Debug SSE in Inspector (Edge)` hoặc `Debug SSE in Inspector (Chrome)`. Nhấn F5 để bắt đầu gỡ lỗi.<br> 4. Khi MCP Inspector khởi chạy trong trình duyệt, nhấn nút `Connect` để kết nối MCP server này.<br> 5. Sau đó bạn có thể `List Tools`, chọn một công cụ, nhập tham số, và `Run Tool` để gỡ lỗi mã server của bạn.<br> |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-## Các cổng mặc định và tuỳ chỉnh
+Gắn Python Debugger vào `127.0.0.1:5678`, đặt điểm ngắt trong `get_weather`,
+và kết nối Inspector riêng. Không có cấu hình khởi chạy tổ hợp nào được thiết lập sẵn
+. Để xác thực tự động, hãy cài đặt môi trường kiểm thử ở
+[thư mục gốc mô-đun](../../../README.md#install-and-test-the-complete-module),
+rồi chạy từ thư mục mô-đun:
 
-| Chế độ gỡ lỗi | Các cổng | Định nghĩa | Tùy chỉnh | Ghi chú |
-| ---------- | ----- | ------------ | -------------- |-------------- |
-| Agent Builder | 3001 | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | Chỉnh sửa [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) để thay đổi các cổng trên. | Không áp dụng |
-| MCP Inspector | 3001 (Server); 5173 và 3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | Chỉnh sửa [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) để thay đổi các cổng trên.| Không áp dụng |
+```powershell
+& $python -m pytest -q tests\test_protocol.py tests\test_tools.py
+```
 
-## Phản hồi
+Các bài kiểm thử bao quát công cụ thời tiết, tài nguyên và lời nhắc thông qua SDK thực.
+Gỡ lỗi trực quan và kết nối Agent Builder cần được kiểm tra tương tác.
 
-Nếu bạn có bất kỳ phản hồi hoặc đề xuất nào cho mẫu này, vui lòng mở một issue trên [kho Microsoft Foundry Toolkit GitHub](https://github.com/microsoft/vscode-ai-toolkit/issues)
+## Cấu hình HTTP an toàn
+
+Đặt `PORT` trước khi khởi động để chọn cổng khác, rồi cập nhật URL ứng dụng khách.
+Máy chủ chỉ chấp nhận Host loopback tương ứng/và Origin. Máy chủ không có
+xác thực: đừng công khai máy chủ qua tunnel hoặc liên kết nó với địa chỉ công khai.
+Để biết về ủy quyền, TLS, cách ly và quyền theo từng người dùng trong môi trường sản xuất, hãy xem
+tài liệu [ranh giới triển khai](../../../README.md#connect-and-deploy-safely).
+
+## Khắc phục sự cố
+
+- Nếu không thể khởi động trình nghe vì cổng 3001 đang được sử dụng, hãy dừng máy chủ khác
+  hoặc đặt `PORT` rồi cập nhật URL ứng dụng khách.
+- Nếu Inspector không thể kết nối, hãy kiểm tra máy chủ đang chạy và bạn
+  đã chọn HTTP cho URL loopback hoặc stdio cho lệnh Python.
+- Nếu công cụ báo vị trí không hợp lệ, hãy cung cấp chuỗi không trống có tối đa
+  120 ký tự. Tài nguyên không tồn tại là lỗi giao thức, không phải dữ liệu thời tiết.
+
+Quay lại [Lab 3](../../README.md).
 
 ---
 

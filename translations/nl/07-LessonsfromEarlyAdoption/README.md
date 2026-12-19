@@ -1,602 +1,383 @@
-# 🌟 Lessen van Vroege Gebruikers
+# Lessen uit vroege toepassing
 
-[![Lessen van MCP Vroege Gebruikers](../../../translated_images/nl/08.980bb2babbaadd8a.webp)](https://youtu.be/jds7dSmNptE)
+[![Video waarin lessen van de eerste MCP-gebruikers worden geïntroduceerd](../../../translated_images/nl/08.980bb2babbaadd8a.webp)](https://youtu.be/jds7dSmNptE)
 
-_(Klik op de afbeelding hierboven om de video van deze les te bekijken)_
+Gebruik de versiegebonden bron hieronder als de video oudere SDK-syntaxis toont.
 
-## 🎯 Wat Dit Module Behandelt
+MCP standaardiseert de toegang tot tools, resources en prompts. Het kiest geen
+model, dwingt geen naleving van sectorregels af en maakt de acties van een tool niet vanzelf veilig.
+Deze module maakt onderscheid tussen **illustratieve leerscenario's** en **gedocumenteerde
+externe projecten**, en zet de scenario's vervolgens om in een uitvoerbare lokale applicatie.
 
-Deze module verkent hoe echte organisaties en ontwikkelaars het Model Context Protocol (MCP) gebruiken om daadwerkelijke uitdagingen op te lossen en innovatie te stimuleren. Door middel van gedetailleerde casestudies, praktische projecten en voorbeelden ontdek je hoe MCP veilige, schaalbare AI-integratie mogelijk maakt die taalmodellen, tools en bedrijfsdata met elkaar verbindt.
+Deze les is gericht op [MCP-specificatie 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-### 📚 Zie MCP in Actie
+**Niveau:** Gemiddeld, met uitleg die geschikt is voor beginners. **Tijdsduur:** 20–40 minuten
+voor de kernles en lokale oefening, exclusief installatie en downloads. De
+optionele projecten kosten meer tijd.
 
-Wil je zien hoe deze principes worden toegepast op productieklare tools? Bekijk onze [**10 Microsoft MCP Servers Die de Productiviteit van Ontwikkelaars Transformeren**](microsoft-mcp-servers.md), die echte Microsoft MCP-servers laat zien die je vandaag kunt gebruiken.
+## Voordat je begint
 
-## Overzicht
+Ga verder vanaf [Module 06: Community en bijdragen](../06-CommunityContributions/README.md).
+Herhaal de concepten en zorg dat je weet hoe een host, client, server, tool, resource en
+prompt op elkaar aansluiten.
+Als deze begrippen nieuw voor je zijn, bekijk dan opnieuw [Kernconcepten](../01-CoreConcepts/README.md).
+Voor de lokale oefening heb je Python en een terminal nodig; de
+[installatie-instructies](samples/python/README.md) vermelden de versies. Een cloudaccount
+of echte klantgegevens zijn niet nodig.
 
-Deze les verkent hoe vroege gebruikers het Model Context Protocol (MCP) hebben ingezet om echte uitdagingen in de praktijk op te lossen en innovatie in verschillende sectoren te bevorderen. Door gedetailleerde casestudies en praktische projecten zie je hoe MCP gestandaardiseerde, veilige en schaalbare AI-integratie mogelijk maakt—door grote taalmodellen, tools en bedrijfsdata te verbinden in een uniform kader. Je doet praktische ervaring op met het ontwerpen en bouwen van op MCP gebaseerde oplossingen, leert van bewezen implementatiepatronen en ontdekt best practices voor het inzetten van MCP in productieomgevingen. De les benadrukt ook opkomende trends, toekomstige richtingen en open-source bronnen om je aan de voorhoede van MCP-technologie en het evoluerende ecosysteem te houden.
+In deze les is een **fixture** vaste testdata, **modelroutering** het
+kiezen van de modelprovider die een verzoek afhandelt, en **autorisatie** het
+controleren of een identiteit een actie mag uitvoeren.
+Een **SDK** is een softwareontwikkelingskit, een **schema** beschrijft de structuur van
+gegevens en een **transport** vervoert berichten tussen een client en server.
+**JSON-RPC** is de berichtindeling die MCP gebruikt voor verzoeken, antwoorden en
+meldingen; **metadata** is aanvullende informatie die aan een bericht is gekoppeld.
+Een **cache** slaat tijdelijk resultaten op voor hergebruik; een **tenant** is een
+organisatie of andere geïsoleerde klant.
+
+Volg deze route: voer de lokale client uit, lees de drie scenario's, toets je
+begrip en kies vervolgens of je de
+[Microsoft-serverhandleiding](microsoft-mcp-servers.md)wilt verkennen. Deze handleiding is een optionele
+aftakking voordat je verdergaat naar [Module 10: MCP-workflows bouwen](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
 
 ## Leerdoelen
 
-- Analyseer implementaties van MCP in de praktijk in verschillende sectoren
-- Ontwerp en bouw complete op MCP gebaseerde applicaties
-- Verken opkomende trends en toekomstrichtingen in MCP-technologie
-- Pas best practices toe in echte ontwikkelscenario’s
+Na afloop van deze module kun je:
 
-## Implementaties van MCP in de Praktijk
+- Vereisten voor klantondersteuning, gezondheidszorg en financiële integraties analyseren.
+- Een MCP-applicatie met tools, resources en prompts bouwen en testen.
+- Protocolmogelijkheden onderscheiden van beleid van de host, provider en autorisatie.
+- Een externe implementatie beoordelen aan de hand van bronnen en uitvoerbaar bewijs.
+- Experimenten ontwerpen voor routering, promptbeheer en generatie met controle achteraf.
 
-### Casestudy 1: Automatisering van Klantenservice in Bedrijven
+## De leerapplicatie uitvoeren
 
-Een multinational implementeerde een op MCP gebaseerde oplossing om AI-interacties binnen hun klantenservicesystemen te standaardiseren. Dit stelde hen in staat om:
+Begin met het [Python-voorbeeld](samples/python/README.md). Het gebruikt uitsluitend de officiële
+`mcp==2.3.0` SDK en synthetische gegevens. Er is geen account, API-sleutel, modeldownload,
+patiëntendossier, database of betaalde resource nodig.
 
-- Een uniforme interface te creëren voor meerdere LLM-aanbieders
-- Consistente promptbeheersing te behouden over afdelingen heen
-- Robuuste beveiligings- en compliance-controles te implementeren
-- Eenvoudig te schakelen tussen verschillende AI-modellen op basis van specifieke behoeften
+De [server](../../../07-LessonsfromEarlyAdoption/samples/python/server.py) biedt drie alleen-lezen-tools, een resource,
+en een prompt. De [client](../../../07-LessonsfromEarlyAdoption/samples/python/client.py) start die server via
+standaardinvoer en -uitvoer (stdio), ontdekt de mogelijkheden ervan en roept elke
+functie aan. Volg de README van het voorbeeld om het één keer uit te voeren en houd vervolgens de JSON-uitvoer
+bij de hand terwijl je de scenario's hieronder leest. Als de ontdekking een time-out oplevert, raadpleeg dan de
+sectie voor probleemoplossing van het voorbeeld en gebruik de vermelde verwachte waarden om de
+concepten te volgen terwijl je de fout onderzoekt.
 
-**Technische Implementatie:**
+Eén uitvoerbare programmeertaal houdt de domeinlessen vergelijkbaar. Bestudeer voor andere talen de werkende implementaties in het versiegebonden
+voorbeeld in
+[C# en het](https://github.com/microsoft/mcp-for-beginners/tree/f2b321767b9f6197f950dc3e6ff5dd0b57542803/04-PracticalImplementation/samples/csharp)
+en [Java-voorbeeld](https://github.com/microsoft/mcp-for-beginners/tree/f2b321767b9f6197f950dc3e6ff5dd0b57542803/04-PracticalImplementation/samples/java/containerapp).
+Dit zijn afzonderlijke artefacten uit Module 04, geen C-#/of Java-implementaties van
+deze scenario's uit Module 07.
 
-```python
-# Python MCP-serverimplementatie voor klantenondersteuning
-import logging
-import asyncio
-from modelcontextprotocol import create_server, ServerConfig
-from modelcontextprotocol.server import MCPServer
-from modelcontextprotocol.transports import create_http_transport
-from modelcontextprotocol.resources import ResourceDefinition
-from modelcontextprotocol.prompts import PromptDefinition
-from modelcontextprotocol.tool import ToolDefinition
+### Wat is er veranderd in het protocol
 
-# Logging configureren
-logging.basicConfig(level=logging.INFO)
+Het [wijzigingslogboek van 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+beschrijft de wijzigingen die voor deze voorbeelden van belang zijn. De SDK verwerkt protocol
+berichten, zodat applicatiecode zich op tools en gegevens kan richten.
 
-async def main():
-    # Maak serverconfiguratie aan
-    config = ServerConfig(
-        name="Enterprise Customer Support Server",
-        version="1.0.0",
-        description="MCP server for handling customer support inquiries"
-    )
-    
-    # Initialiseer MCP-server
-    server = create_server(config)
-    
-    # Registreer kennisbasisbronnen
-    server.resources.register(
-        ResourceDefinition(
-            name="customer_kb",
-            description="Customer knowledge base documentation"
-        ),
-        lambda params: get_customer_documentation(params)
-    )
-    
-    # Registreer prompt-sjablonen
-    server.prompts.register(
-        PromptDefinition(
-            name="support_template",
-            description="Templates for customer support responses"
-        ),
-        lambda params: get_support_templates(params)
-    )
-    
-    # Registreer ondersteuningshulpmiddelen
-    server.tools.register(
-        ToolDefinition(
-            name="ticketing",
-            description="Create and update support tickets"
-        ),
-        handle_ticketing_operations
-    )
-    
-    # Start server met HTTP-transport
-    transport = create_http_transport(port=8080)
-    await server.run(transport)
+- Moderne verzoeken zijn zelfstandig; er is geen
+  `initialize`/`notifications/initialized` handshake of sessie op protocolniveau nodig.
+- `server/discover` kondigt ondersteunde versies en mogelijkheden aan.
+- Elk verzoek bevat de protocolversie en clientmogelijkheden in `_meta`.
+  Resultaten bevatten `resultType` om hun soort aan te geven. Voor resultaten die in de cache kunnen worden opgeslagen,
+  `ttlMs` geeft de geldigheidsduur in milliseconden aan en `cacheScope` geeft aan
+  of een antwoord openbaar of privé bedoeld is.
+- Ontbrekende resources gebruiken JSON-RPC `-32602`; niet-ondersteunde revisies gebruiken `-32022`.
+- Streamable HTTP-verzoeken vereisen `Mcp-Method` en, waar van toepassing, `Mcp-Name`.
+  Dit voorbeeld gebruikt stdio en **test geen HTTP-headers of autorisatie op afstand**.
+- Nieuwe applicaties moeten verouderde Roots, Sampling of Logging niet gebruiken.
+  Houd aanroepen van modelproviders in de applicatie en stdio-diagnostiek op stderr.
 
-if __name__ == "__main__":
-    asyncio.run(main())
-```
+De SDK verwerkt de enveloppen. Python `Client(mode="2026-07-28")` op zichzelf is geen
+bewijs van ontdekking: die modus vult een lokaal ontdekkingsresultaat in. Het voorbeeld
+verstuurt de ontdekkingsaanvraag expliciet naar het subprocess en neemt het gevalideerde antwoord over.
+De SDK ondersteunt mogelijk ook oudere clients; dit is geen voorbeeld van afwijzing van verouderde versies.
 
-**Resultaten:** 30% kostenreductie in modellen, 45% verbetering in responsconsistentie en verbeterde compliance in wereldwijde operaties.
+## Drie illustratieve scenario's
 
-### Casestudy 2: Diagnostische Assistent in de Gezondheidszorg
+Dit zijn **verzonnen trainingsscenario's**, en geen verslagen over met naam genoemde of anonieme
+klanten. Er zijn geen gemeten kostenbesparingen, klinische verbeteringen,
+verbeteringen in implementatiesnelheid of nalevingscertificeringen aan verbonden.
 
-Een zorgaanbieder ontwikkelde een MCP-infrastructuur om meerdere gespecialiseerde medische AI-modellen te integreren, terwijl gevoelige patiëntgegevens beschermd bleven:
+### Scenario 1: Klantondersteuning voor bedrijven
 
-- Naadloos schakelen tussen generalistische en specialistische medische modellen
-- Strikte privacycontroles en audit trails
-- Integratie met bestaande Elektronische Patiëntenregistratiesystemen (EPR)
-- Consistente prompt-engineering voor medische terminologie
+**Probleem:** Verschillende ondersteuningsteams willen consistente antwoorden terwijl ze met verschillende modelproviders experimenteren. Gedeelde kennis mag niet afhangen van de trainingsgegevens van een model of het model toestemming geven om klantaccounts bij te werken.
+De gedeelde kennis mag niet afhangen van de trainingsgegevens van een model of het model toestemming geven om klantaccounts bij te werken.
+of het model toestemming geven om klantaccounts bij te werken.
 
-**Technische Implementatie:**
+**Ontwerp van de applicatie:** Plaats goedgekeurde ondersteuningsartikelen achter een alleen-lezen-tool,
+maak revisies ervan zichtbaar en bied een herbruikbare beoordelingsprompt aan. De host
+kiest het model en toont het voorgestelde antwoord aan een beoordelaar. Een afzonderlijke
+tool voor het schrijven van tickets heeft, als die later wordt toegevoegd, een eigen autorisatie- en bevestigingsbeleid nodig; een prompt die om goedkeuring vraagt, is geen handhavingsmechanisme.
+beleid nodig; een prompt die om goedkeuring vraagt, is geen handhavingsmechanisme.
 
-```csharp
-// C# MCP host application implementation in healthcare application
-using Microsoft.Extensions.DependencyInjection;
-using ModelContextProtocol.SDK.Client;
-using ModelContextProtocol.SDK.Security;
-using ModelContextProtocol.SDK.Resources;
+**Probeer het:** Zoek in de clientuitvoer naar `support`. De client roept aan
+`lookup_support_article` met `topic="billing"`.
+Het resultaat bevat artikel `KB-DEMO-001`, de revisie ervan, vaste richtlijnen en
+`requires_human_review=true`. Het `account_access` onderwerp waarschuwt ervoor niet om
+wachtwoorden of toegangstokens te vragen. Onbekende onderwerpen leveren expliciete toolfouten op.
 
-public class DiagnosticAssistant
+De `review_support_response` prompt bevat het geselecteerde artikel en de revisie ervan.
+Een prompt ophalen voert geen model uit en verstuurt geen klantantwoord. De
+`training://scenarios` resource beschrijft de vaste dataset en de gegevensgrens.
+
+**Les:** MCP standaardiseert de interface voor goedgekeurde context. Modelroutering,
+opslag van inloggegevens, cache-isolatie, handhaving van beoordelingen en machtigingen voor het ticketsysteem
+blijven de verantwoordelijkheid van de applicatie. Toolannotaties zijn aanwijzingen,
+geen toegangscontroles.
+
+**Ontwerpoefening:** Stel een cachesleutel voor met tenant, artikelrevisie,
+autorisatiecontext en modelconfiguratie. Leg uit hoe het intrekken van toegang
+antwoorden uit de cache ongeldig maakt. Sla geen klanttekst op in de cache alleen omdat twee
+verzoeken op elkaar lijken.
+
+**Meet voordat je verbetering claimt:** Gebruik dezelfde synthetische vragen en
+beoordelingscriteria voor elke provider. Registreer afzonderlijk de juistheid van antwoorden, bronvermelding,
+latentie, tokens en werkelijke prijsgegevens. Het voorbeeld doet geen modelaanroepen
+en levert dus geen bewijs over modelkosten of antwoordkwaliteit.
+
+### Scenario 2: Referentie-informatie in de gezondheidszorg en menselijke beoordeling
+
+**Probleem:** Een klinisch team wil het beoordelen van door AI gegenereerde samenvattingen oefenen
+zonder patiëntgegevens bloot te stellen of het ophalen van referentie-informatie te verwarren met een diagnose.
+
+**Ontwerp van de applicatie:** Begin met een vaste fictieve casus en expliciete herkomstinformatie.
+Een echte implementatie vereist verificatie van identiteit, autorisatie op recordniveau,
+toegang tot uitsluitend de minimaal noodzakelijke gegevens, bewaartermijnen en passende bescherming van auditgebeurtenissen. Een zorgorganisatie moet zelf de toepasselijke wettelijke,
+klinische en contractuele vereisten beoordelen; een SDK-instelling kan geen HIPAA-
+naleving certificeren.
+Probeer het
+
+**Zoek:** in de clientuitvoer. De client roept aan `healthcare` met
+`get_training_case` en retourneert een `case_id="DEMO-001"` fictieve workflow en drie beoordelingsstappen: bevestig de fixture, vergelijk die met
+een goedgekeurde bron en vraag een gekwalificeerde klinische beoordeling voor de interpretatie aan.
+Er worden geen symptomen, voorgeschiedenis, patiëntidentificatie of willekeurige zoekopdracht geaccepteerd.
+Andere casus-ID's en ontbrekende verplichte argumenten worden afgewezen.
+Les
+
+**Bepaal de gegevensgrens voordat je een elektronisch patiëntendossier:** EPD
+(connector toevoegt. Dit voorbeeld haalt een trainingsreferentie op; het stelt geen) diagnose, beveelt geen behandeling aan, integreert niet met een EPD en toont geen
+klinische doeltreffendheid aan.
+Ontwerpoefening
+
+**Teken de autorisatiegrens tussen de host, MCP-:** server en EPD-gegevensopslag. Bepaal waar je de
+toegang van de aanvragende zorgprofessional bij
+elk verzoek **verifieert. Beschrijf nuttige auditgebeurtenissen zonder**. patiënttekst in diagnostische logboeken op te nemen.
+Meet voordat je verbetering claimt
+
+**Evalueer met door clinici goedgekeurde synthetische:** fixtures de brongetrouwheid en ontbrekende informatie. Het voorbeeld toont geen klinische veiligheid,
+effectiviteit in de praktijk of wettelijke naleving aan: er is geen
+klinisch onderzoek, implementatie in de praktijk of nalevingsbeoordeling uitgevoerd.
+Scenario 3: Rekenkundige berekening van financieel risico
+
+### Probleem
+
+**Meerdere afdelingen hebben behoefte aan een reproduceerbare berekening met expliciete:** invoer en een traceerbare formule, in plaats van niet-beoordeelde, door een model gegenereerde getallen.
+Ontwerp van de applicatie
+
+**Houd deterministische berekeningen in applicatiecode.:** Bied begrensde invoer en gestructureerde uitvoer aan via MCP. Versiebeheer de formule
+onafhankelijk van het protocol en bewaar voldoende herkomstinformatie voor beoordeling.
+Probeer het
+
+**Zoek:** in de clientuitvoer. De client roept aan `finance` met deze tekenreeksargumenten:
+`estimate_demo_expected_loss` De demonstratieformule is blootstelling vermenigvuldigd met de kans op wanbetaling,
+
+```json
 {
-    private readonly MCPHostClient _mcpClient;
-    private readonly PatientContext _patientContext;
-    
-    public DiagnosticAssistant(PatientContext patientContext)
-    {
-        _patientContext = patientContext;
-        
-        // Configure MCP client with healthcare-specific settings
-        var clientOptions = new ClientOptions
-        {
-            Name = "Healthcare Diagnostic Assistant",
-            Version = "1.0.0",
-            Security = new SecurityOptions
-            {
-                Encryption = EncryptionLevel.Medical,
-                AuditEnabled = true
-            }
-        };
-        
-        _mcpClient = new MCPHostClientBuilder()
-            .WithOptions(clientOptions)
-            .WithTransport(new HttpTransport("https://healthcare-mcp.example.org"))
-            .WithAuthentication(new HIPAACompliantAuthProvider())
-            .Build();
-    }
-    
-    public async Task<DiagnosticSuggestion> GetDiagnosticAssistance(
-        string symptoms, string patientHistory)
-    {
-        // Create request with appropriate resources and tool access
-        var resourceRequest = new ResourceRequest
-        {
-            Name = "patient_records",
-            Parameters = new Dictionary<string, object>
-            {
-                ["patientId"] = _patientContext.PatientId,
-                ["requestingProvider"] = _patientContext.ProviderId
-            }
-        };
-        
-        // Request diagnostic assistance using appropriate prompt
-        var response = await _mcpClient.SendPromptRequestAsync(
-            promptName: "diagnostic_assistance",
-            parameters: new Dictionary<string, object>
-            {
-                ["symptoms"] = symptoms,
-                patientHistory = patientHistory,
-                relevantGuidelines = _patientContext.GetRelevantGuidelines()
-            });
-            
-        return DiagnosticSuggestion.FromMCPResponse(response);
-    }
+  "exposure_usd": "1000.00",
+  "default_probability": "0.02",
+  "recovery_rate": "0.40"
 }
 ```
 
-**Resultaten:** Verbeterde diagnostische suggesties voor artsen, terwijl volledige HIPAA-compliance behouden bleef en aanzienlijke vermindering van contextwisselingen tussen systemen.
-
-### Casestudy 3: Risicoanalyse in Financiële Dienstverlening
-
-Een financiële instelling paste MCP toe om hun risicoanalyseprocessen af te stemmen over verschillende afdelingen:
-
-- Een uniforme interface gecreëerd voor kredietrisico, fraudedetectie en investeringsrisicomodellen
-- Strikte toegangscontroles en versiebeheer van modellen geïmplementeerd
-- Auditbaarheid van alle AI-aanbevelingen gegarandeerd
-- Consistente dataformattering gehandhaafd over diverse systemen
-
-**Technische Implementatie:**
-
-```java
-// Java MCP-server voor financiële risicoanalyse
-import org.mcp.server.*;
-import org.mcp.security.*;
-
-public class FinancialRiskMCPServer {
-    public static void main(String[] args) {
-        // Maak MCP-server met functies voor financiële naleving
-        MCPServer server = new MCPServerBuilder()
-            .withModelProviders(
-                new ModelProvider("risk-assessment-primary", new AzureOpenAIProvider()),
-                new ModelProvider("risk-assessment-audit", new LocalLlamaProvider())
-            )
-            .withPromptTemplateDirectory("./compliance/templates")
-            .withAccessControls(new SOCCompliantAccessControl())
-            .withDataEncryption(EncryptionStandard.FINANCIAL_GRADE)
-            .withVersionControl(true)
-            .withAuditLogging(new DatabaseAuditLogger())
-            .build();
-            
-        server.addRequestValidator(new FinancialDataValidator());
-        server.addResponseFilter(new PII_RedactionFilter());
-        
-        server.start(9000);
-        
-        System.out.println("Financial Risk MCP Server running on port 9000");
-    }
-}
-```
-
-**Resultaten:** Verhoogde naleving van regelgeving, 40% snellere modeluitrol cycli en verbeterde consistentie in risico-inschattingen over afdelingen.
-
-### Casestudy 4: Microsoft Playwright MCP Server voor Browserautomatisering
-
-Microsoft ontwikkelde de [Playwright MCP server](https://github.com/microsoft/playwright-mcp) om veilige, gestandaardiseerde browserautomatisering mogelijk te maken via het Model Context Protocol. Deze productieklare server laat AI-agenten en LLM's op een gecontroleerde, auditeerbare en uitbreidbare manier met webbrowsers interacteren—wat gebruiksscenario’s zoals geautomatiseerd webtesten, data-extractie en end-to-end workflows mogelijk maakt.
-
-> **🎯 Productieklaar Hulpmiddel**
-> 
-> Deze casestudy toont een echte MCP-server die je vandaag kunt gebruiken! Leer meer over de Playwright MCP Server en 9 andere productieklare Microsoft MCP-servers in onze [**Microsoft MCP Servers Gids**](microsoft-mcp-servers.md#8--playwright-mcp-server).
-
-**Belangrijkste Kenmerken:**
-- Browserautomatiseringsmogelijkheden (navigatie, formulier invullen, screenshot maken, enz.) als MCP-tools blootgesteld
-- Strikte toegangscontroles en sandboxing geïmplementeerd om ongeautoriseerde acties te voorkomen
-- Gedetailleerde auditlogs voor alle browserinteracties verstrekt
-- Integratie met Azure OpenAI en andere LLM-aanbieders voor agentgedreven automatisering ondersteund
-- Voedt GitHub Copilot's Coding Agent met webbrowse-mogelijkheden
-
-**Technische Implementatie:**
-
-```typescript
-// TypeScript: Registreren van Playwright browserautomatiseringstools in een MCP-server
-import { createServer, ToolDefinition } from 'modelcontextprotocol';
-import { launch } from 'playwright';
-
-const server = createServer({
-  name: 'Playwright MCP Server',
-  version: '1.0.0',
-  description: 'MCP server for browser automation using Playwright'
-});
-
-// Registreer een tool voor het navigeren naar een URL en het vastleggen van een screenshot
-server.tools.register(
-  new ToolDefinition({
-    name: 'navigate_and_screenshot',
-    description: 'Navigate to a URL and capture a screenshot',
-    parameters: {
-      url: { type: 'string', description: 'The URL to visit' }
-    }
-  }),
-  async ({ url }) => {
-    const browser = await launch();
-    const page = await browser.newPage();
-    await page.goto(url);
-    const screenshot = await page.screenshot();
-    await browser.close();
-    return { screenshot };
-  }
-);
-
-// Start de MCP-server
-server.listen(8080);
-```
-
-**Resultaten:**
-
-- Maakte veilige, programmeerbare browserautomatisering mogelijk voor AI-agenten en LLMs
-- Verminderde handmatige testinspanningen en verbeterde testdekking voor webapplicaties
-- Bood een herbruikbaar, uitbreidbaar kader voor browsergebaseerde tool-integratie in bedrijfsomgevingen
-- Voedt de webbrowse-mogelijkheden van GitHub Copilot
-
-**Referenties:**
-
-- [Playwright MCP Server GitHub Repository](https://github.com/microsoft/playwright-mcp)
-- [Microsoft AI en Automatiseringsoplossingen](https://azure.microsoft.com/en-us/products/ai-services/)
-
-### Casestudy 5: Azure MCP – Enterprise-Grade Model Context Protocol als Service
-
-Azure MCP Server ([https://aka.ms/azmcp](https://aka.ms/azmcp)) is Microsoft’s beheerde, enterprise-grade implementatie van het Model Context Protocol, ontworpen om schaalbare, veilige en conforme MCP-serverfunctionaliteit als clouddienst te leveren. Azure MCP stelt organisaties in staat om MCP-servers snel te implementeren, beheren en integreren met Azure AI, data en beveiligingsdiensten, waardoor operationele overhead wordt verminderd en AI-adoptie wordt versneld.
-
-> **🎯 Productieklaar Hulpmiddel**
-> 
-> Dit is een echte MCP-server die je vandaag kunt gebruiken! Leer meer over de Microsoft Foundry MCP Server in onze [**Microsoft MCP Servers Gids**](microsoft-mcp-servers.md).
-
-
-- Volledig beheerde MCP-serverhosting met ingebouwde schaalbaarheid, monitoring en beveiliging
-- Natuurlijke integratie met Azure OpenAI, Azure AI Search en andere Azure-diensten
-- Enterprise-authenticatie en autorisatie via Microsoft Entra ID
-- Ondersteuning voor aangepaste tools, promptsjablonen en resourceconnectors
-- Naleving van enterprise beveiligings- en regelgevingsvereisten
-
-**Technische Implementatie:**
-
-```yaml
-# Example: Azure MCP server deployment configuration (YAML)
-apiVersion: mcp.microsoft.com/v1
-kind: McpServer
-metadata:
-  name: enterprise-mcp-server
-spec:
-  modelProviders:
-    - name: azure-openai
-      type: AzureOpenAI
-      endpoint: https://<your-openai-resource>.openai.azure.com/
-      apiKeySecret: <your-azure-keyvault-secret>
-  tools:
-    - name: document_search
-      type: AzureAISearch
-      endpoint: https://<your-search-resource>.search.windows.net/
-      apiKeySecret: <your-azure-keyvault-secret>
-  authentication:
-    type: EntraID
-    tenantId: <your-tenant-id>
-  monitoring:
-    enabled: true
-    logAnalyticsWorkspace: <your-log-analytics-id>
-```
-
-**Resultaten:**  
-- Verminderde time-to-value voor enterprise AI-projecten door een kant-en-klaar, compliant MCP-serverplatform te bieden
-- Vereenvoudigde integratie van LLMs, tools en bedrijfsdatasources
-- Verbeterde beveiliging, observeerbaarheid en operationele efficiëntie voor MCP-workloads
-- Verbeterde codekwaliteit met Azure SDK best practices en actuele authenticatiepatronen
-
-**Referenties:**  
-- [Azure MCP Documentatie](https://aka.ms/azmcp)
-- [Azure MCP Server GitHub Repository](https://github.com/Azure/azure-mcp)
-- [Azure AI Diensten](https://azure.microsoft.com/en-us/products/ai-services/)
-- [Microsoft MCP Centrum](https://mcp.azure.com)
-
-## Casestudy 6: NLWeb 
-MCP (Model Context Protocol) is een opkomend protocol voor chatbots en AI-assistenten om te interacteren met tools. Elke NLWeb-instantie is ook een MCP-server, die één kernmethode ondersteunt, ask, die gebruikt wordt om een website een vraag te stellen in natuurlijke taal. Het teruggegeven antwoord maakt gebruik van schema.org, een veelgebruikt vocabulaire voor het beschrijven van webdata. Vrij vertaald is MCP voor NLWeb wat Http is voor HTML. NLWeb combineert protocollen, Schema.org-formats en voorbeeldcode om sites te helpen deze endpoints snel te creëren, wat zowel mensen via conversatie-interfaces als machines via natuurlijke agent-tot-agent interactie ten goede komt.
-
-Er zijn twee afzonderlijke componenten in NLWeb.
-- Een protocol, heel eenvoudig om mee te beginnen, om te interfacen met een site in natuurlijke taal en een format, gebruikmakend van json en schema.org voor het teruggegeven antwoord. Zie de documentatie over de REST API voor meer details.
-- Een eenvoudige implementatie van (1) die gebruikmaakt van bestaande opmaak, voor sites die als lijsten van items (producten, recepten, attracties, recensies, enz.) kunnen worden geabstraheerd. Samen met een set van gebruikersinterface-widgets kunnen sites eenvoudig conversatie-interfaces voor hun inhoud bieden. Zie de documentatie over Life of a chat query voor meer details over hoe dit werkt.
- 
-**Referenties:**  
-- [Azure MCP Documentatie](https://aka.ms/azmcp)
-- [NLWeb](https://github.com/microsoft/NlWeb)
+vermenigvuldigd met één min het terugwinningspercentage. Het verwachte verlies bedraagt
+USD. `"12.00"` De uitvoer bevat de invoertekenreeksen,
+en een beperking die aangeeft dat dit geen gekalibreerd risicomodel `formula_version="demo-el-v1"`,
+`synthetic=true`of financieel advies is.
+Bedragen zijn decimale tekenreeksen van nul tot en met
 
-### Casestudy 7: Microsoft Foundry MCP Server – Enterprise AI Agent Integratie
-
-Microsoft Foundry MCP-servers demonstreren hoe MCP kan worden gebruikt om AI-agenten en workflows in enterprise-omgevingen te orkestreren en beheren. Door MCP te integreren met Microsoft Foundry kunnen organisaties agentinteracties standaardiseren, gebruikmaken van Foundry’s workflowbeheer en zorgen voor veilige, schaalbare uitrol.
+, met maximaal twee `999999999.99`decimalen. Waarschijnlijkheden en terugwinningspercentages lopen van nul tot één, met
+maximaal vier decimalen. Wetenschappelijke notatie, niet-eindige waarden en
+waarden buiten het bereik worden afgewezen.
+De rekenkunde vermijdt afwijkingen door binaire `Decimal` drijvendekommagetallen; het eindbedrag wordt afgerond met half-omhoog op centen.
+Les
 
-> **🎯 Productieklaar Hulpmiddel**
-> 
-> Dit is een echte MCP-server die je vandaag kunt gebruiken! Leer meer over de Microsoft Foundry MCP Server in onze [**Microsoft MCP Servers Gids**](microsoft-mcp-servers.md#9--microsoft-foundry-mcp-server).
+**Een reproduceerbare formule toont geen kalibratie van het model aan,:** noch eerlijkheid, wettelijke goedkeuring of geschiktheid voor leningen of beleggingen.
+Daarvoor zijn onafhankelijk bewijs en governance nodig.
+Ontwerpoefening
 
-**Belangrijkste Kenmerken:**
-- Uitgebreide toegang tot het Azure AI-ecosysteem, inclusief modelcatalogi en beheer van uitrol
-- Kennisindexering met Azure AI Search voor RAG-toepassingen
-- Evaluatietools voor AI-modelprestaties en kwaliteitszorg
-- Integratie met Microsoft Foundry Catalog en Labs voor baanbrekende onderzoeksmodellen
-- Agentbeheer en evaluatiecapaciteiten voor productiescenario's
-
-**Resultaten:**
-- Snelle prototyping en robuuste monitoring van AI-agentworkflows
-- Naadloze integratie met Azure AI-diensten voor geavanceerde scenario’s
-- Uniforme interface voor het bouwen, uitrollen en monitoren van agentpipelines
-- Verbeterde beveiliging, compliance en operationele efficiëntie voor enterprises
-- Versnelde AI-adoptie terwijl de controle over complexe agentgestuurde processen behouden blijft
+**Voeg een tweede formuleversie toe met synthetische fixtures.:** Vereis expliciete versieselectie en regressiegevallen bij afrondingsgrenzen.
+Leg uit hoe een auditor een gewijzigde formule kan onderscheiden van gewijzigde invoer.
+Meet voordat je verbetering claimt
 
-**Referenties:**
-- [Microsoft Foundry MCP Server GitHub Repository](https://github.com/azure-ai-foundry/mcp-foundry)
-- [Integratie van Azure AI Agents met MCP (Microsoft Foundry Blog)](https://devblogs.microsoft.com/foundry/integrating-azure-ai-agents-mcp/)
+**Controleer bekende uitvoerwaarden, randgevallen:** en afwijzingsgedrag. De tests verifiëren rekenkunde en transportgedrag,
+geen nauwkeurigheid van risicovoorspellingen, fraudedetectie of naleving van regelgeving.
+Leren van gedocumenteerde externe projecten
 
-### Casestudy 8: Foundry MCP Playground – Experimenteren en Prototyping
+## Lees de
 
-De Foundry MCP Playground biedt een kant-en-klare omgeving om te experimenteren met MCP-servers en Microsoft Foundry-integraties. Ontwikkelaars kunnen snel AI-modellen en agentworkflows prototypen, testen en evalueren met bronnen uit de Microsoft Foundry Catalog en Labs. De playground vereenvoudigt de setup, biedt voorbeeldprojecten en ondersteunt samenwerking bij ontwikkeling, waardoor het makkelijk is om best practices en nieuwe scenario’s met minimale overhead te verkennen. Het is vooral nuttig voor teams die ideeën willen valideren, experimenten delen en leren versnellen zonder complexe infrastructuur. Door de instapdrempel te verlagen, bevordert de playground innovatie en communitybijdragen in het MCP- en Microsoft Foundry-ecosysteem.
+Microsoft-handleiding voor MCP-servers [voor bronnen,](microsoft-mcp-servers.md) grenzen aan de installatie en een compatibiliteitsstatus per server. Een openbare repository
+of toegankelijke webpagina bewijst geen
+compatibiliteit op de wire. `2026-07-28` Browserautomatisering met Playwright MCP
 
-**Referenties:**
+### De
 
-- [Foundry MCP Playground GitHub Repository](https://github.com/azure-ai-foundry/foundry-mcp-playground)
+Playwright MCP-broncode [beschrijft browsertools die gestructureerde toegankelijkheidssnapshots gebruiken.](https://github.com/microsoft/playwright-mcp/blob/1c3292069e5e04b6f206734eaa64464c6fc10cea/README.md)
+Een toegankelijkheidssnapshot geeft de toegankelijke elementen van een pagina en
+hun onderlinge relaties weer als gestructureerde gegevens.
+Gebruik de implementatie van de uitgever in plaats van die na te bouwen met een
+verzonnen
+API. `createServer` Gebruik voor een leereexperiment een geïsoleerd browserprofiel en een tijdelijke
 
-### Casestudy 9: Microsoft Learn Docs MCP Server – Met AI Aangedreven Toegang tot Documentatie
+lokale pagina. Vraag eerst om navigatie en inspectie en vergelijk vervolgens elke gegenereerde
+test met expliciete beweringen. Behandel pagina-inhoud als niet-vertrouwde invoer.
+Browsertoegang kan inloggegevens blootleggen en schrijfbewerkingen uitvoeren; MCP zelf
+isoleert een browser niet in een sandbox en maakt niet elke interactie controleerbaar.
+Controleer voordat je op Playwright MCP vertrouwt welke protocolrevisies en
 
-De Microsoft Learn Docs MCP Server is een cloudgehoste dienst die AI-assistenten realtime toegang geeft tot officiële Microsoft-documentatie via het Model Context Protocol. Deze productieklare server is verbonden met het uitgebreide Microsoft Learn-ecosysteem en maakt semantische zoekopdrachten over alle officiële Microsoft-bronnen mogelijk.
+welk browsergedrag worden ondersteund voor de versie die je gebruikt; meet de productiviteitseffecten
+afzonderlijk.
+Azure MCP en hosting zijn verschillende zaken
 
-> **🎯 Productieklaar Hulpmiddel**
-> 
-> Dit is een echte MCP-server die je vandaag kunt gebruiken! Leer meer over de Microsoft Learn Docs MCP Server in onze [**Microsoft MCP Servers Gids**](microsoft-mcp-servers.md#1--microsoft-learn-docs-mcp-server).
+### De
 
-**Belangrijkste Kenmerken:**
-- Realtime toegang tot officiële Microsoft-documentatie, Azure-docs en Microsoft 365-documentatie
-- Geavanceerde semantische zoekmogelijkheden die context en intentie begrijpen
-- Altijd up-to-date informatie omdat Microsoft Learn-inhoud gepubliceerd wordt
-- Uitgebreide dekking van Microsoft Learn, Azure-documentatie en Microsoft 365-bronnen
-- Biedt tot 10 hoogwaardige contentstukken met artikeltitels en URL's
+Azure MCP-README [beschrijft tools voor Azure-services en afzonderlijke opties voor externe hosting.](https://github.com/microsoft/mcp/blob/8806958dde090bd85d11f4a27c3bb5f2bed37db6/servers/Azure.Mcp.Server/README.md)
+Azure MCP Server is niet hetzelfde als beheerde hosting voor willekeurige MCP-
+applicaties. Gebruik gedocumenteerde implementatiesjablonen als je besluit te implementeren;
+er is geen uitvoerbare
+aangepaste resource in deze les. `mcp.microsoft.com/v1` Bepaal voor een experiment één alleen-lezenbewerking en de minst bevoorrechte
 
-**Waarom het Kritisch is:**
-- Lost het probleem van "verouderde AI-kennis" voor Microsoft-technologieën op
-- Zorgt dat AI-assistenten toegang hebben tot de nieuwste .NET, C#, Azure en Microsoft 365-functies
-- Biedt gezaghebbende, eerstelijnsinformatie voor nauwkeurige codegeneratie
-- Essentieel voor ontwikkelaars die werken met snel evoluerende Microsoft-technologieën
+rol die daarvoor nodig is voordat je een account koppelt. Schakel geen schrijfbewerkingen in
+alleen om de catalogus te verkennen.
+Controleer de toegang tot Azure-services, implementatie, identiteitsconfiguratie, grenzen aan
 
-**Resultaten:**
-- Dramatisch verbeterde nauwkeurigheid van AI-gegenereerde code voor Microsoft-technologieën
-- Verminderde tijd besteed aan het zoeken naar actuele documentatie en best practices
-- Verhoogde ontwikkelaarsproductiviteit door contextbewuste documentatietoegang
-- Naadloze integratie met ontwikkelworkflows zonder de IDE te verlaten
+cloudmachtigingen en protocolrevisies voor je eigen omgeving.
+NLWeb en Foundry
 
-**Referenties:**
-- [Microsoft Learn Docs MCP Server GitHub Repository](https://github.com/MicrosoftDocs/mcp)
-- [Microsoft Learn Documentatie](https://learn.microsoft.com/)
+### De
+
+NLWeb-README [beschrijft conversatiegerichte website-interfaces met gestructureerde webinhoud en](https://github.com/nlweb-ai/NLWeb/blob/b423f15d9aeaa023ce75993ac9deed2354597043/README.md)
+een MCP-gerichte
+mogelijkheid. De README presenteert proof-of-concept-implementaties, `ask` geen algemene garantie voor elke implementatie.
+De
+
+oude experimentele Foundry-repository [verwijst gebruikers nu naar een preview van een externe Foundry MCP Server. Volg de](https://github.com/microsoft-foundry/mcp-foundry/blob/93bc2600ad0e65f6aac4de319347236be8bed580/README.md)
+oude experimentele startinstructies niet alsof ze bij de huidige service horen.
+Controleer de protocolondersteuning en productiegereedheid voor een specifieke implementatie;
+
+ga er niet van uit dat een van beide projecten gemeten klantresultaten heeft.
+Praktijkprojecten
+
+## Dit zijn uitbreidingsopdrachten, geen aanvullende voltooide of geteste voorbeelden.
 
-## Hands-on Projecten
+Begin lokaal met synthetische fixtures en nagebootste providers.
+Project 1: Routering voor meerdere providers bouwen
+
+### Project 1: Routering voor meerdere providers bouwen
 
-### Project 1: Bouw een Multi-Provider MCP Server
-
-**Doel:** Maak een MCP-server die verzoeken kan routeren naar meerdere AI-modelaanbieders op basis van specifieke criteria.
-
-**Vereisten:**
-
-- Ondersteun minimaal drie verschillende modelaanbieders (bijv. OpenAI, Anthropic, lokale modellen)
-- Implementeer een routeringsmechanisme op basis van verzoekmetadata
-- Maak een configuratiesysteem voor het beheren van providerreferenties
-- Voeg caching toe om prestaties en kosten te optimaliseren
-- Bouw een eenvoudig dashboard voor gebruiksmonitoring
-
-**Stappen voor Implementatie:**
-
-1. Richt de basisinfrastructuur van de MCP-server in
-2. Implementeer provider-adapters voor elke AI-modelservice
-3. Creëer de routeringslogica op basis van verzoekattributen
-4. Voeg cachingmechanismen toe voor frequente verzoeken
-5. Ontwikkel het monitoringdashboard
-6. Test met diverse verzoekpatronen
-
-**Technologieën:** Kies uit Python (.NET/Java/Python op basis van je voorkeur), Redis voor caching en een eenvoudig webframework voor het dashboard.
-
-### Project 2: Enterprise Prompt Management System
-
-**Doel:** Ontwikkel een op MCP gebaseerd systeem voor het beheren, versies bijhouden en uitrollen van promptsjablonen binnen een organisatie.
-
-**Vereisten:**
-
-
-- Maak een gecentraliseerde opslagplaats voor prompttemplates
-- Implementeer versiebeheer en goedkeuringsworkflows
-- Bouw testmogelijkheden voor templates met voorbeeldinvoer
-- Ontwikkel toegangscontroles op basis van rollen
-- Maak een API voor het ophalen en inzetten van templates
-
-**Implementatiestappen:**
-
-1. Ontwerp het databaseschema voor templateopslag
-2. Maak de kern-API voor CRUD-bewerkingen van templates
-3. Implementeer het versiebeheersysteem
-4. Bouw de goedkeuringsworkflow
-5. Ontwikkel het testframework
-6. Maak een eenvoudige webinterface voor beheer
-7. Integreer met een MCP-server
-
-**Technologieën:** Jouw keuze van backendframework, SQL- of NoSQL-database, en een frontendframework voor de beheerinterface.
-
-### Project 3: MCP-gebaseerd contentgeneratieplatform
-
-**Doel:** Bouw een contentgeneratieplatform dat MCP benut om consistente resultaten te bieden voor verschillende contenttypes.
-
-**Vereisten:**
-
-- Ondersteuning voor meerdere contentformaten (blogposts, sociale media, marketingteksten)
-- Implementeer template-gebaseerde generatie met aanpassingsopties
-- Maak een contentreview- en feedbacksysteem
-- Volg prestatie-indicatoren voor content
-- Ondersteun contentversiebeheer en iteratie
-
-**Implementatiestappen:**
-
-1. Zet de MCP-clientinfrastructuur op
-2. Maak templates voor verschillende contenttypen
-3. Bouw de contentgeneratiepijplijn
-4. Implementeer het reviewsysteem
-5. Ontwikkel het systeem voor het volgen van prestatiegegevens
-6. Maak een gebruikersinterface voor templatebeheer en contentgeneratie
-
-**Technologieën:** Jouw favoriete programmeertaal, webframework en databasesysteem.
-
-## Toekomstige Richtingen voor MCP-technologie
-
-### Opkomende Trends
-
-1. **Multimodale MCP**
-   - Uitbreiding van MCP om interacties met beeld-, audio- en videomodellen te standaardiseren
-   - Ontwikkeling van cross-modale redeneervermogen
-   - Gestandaardiseerde promptformaten voor verschillende modaliteiten
-
-2. **Gefedereerde MCP-infrastructuur**
-   - Gedistribueerde MCP-netwerken die middelen kunnen delen tussen organisaties
-   - Gestandaardiseerde protocollen voor veilig model-delen
-   - Privacybeschermende berekeningstechnieken
-
-3. **MCP-marktplaatsen**
-   - Ecosystemen voor het delen en gelde maken van MCP-templates en -plug-ins
-   - Kwaliteitsborging en certificeringsprocessen
-   - Integratie met modelmarktplaatsen
-
-4. **MCP voor edge computing**
-   - Aanpassing van MCP-standaarden voor resource-beperkte edge-apparaten
-   - Geoptimaliseerde protocollen voor omgevingen met lage bandbreedte
-   - Gespecialiseerde MCP-implementaties voor IoT-ecosystemen
-
-5. **Regelgevende Kaders**
-   - Ontwikkeling van MCP-uitbreidingen voor naleving van regelgeving
-   - Gestandaardiseerde audittrajecten en uitlegbaarheidsinterfaces
-   - Integratie met opkomende AI-governancekaders
-
-### MCP-oplossingen van Microsoft
-
-Microsoft en Azure hebben verschillende open-source repositories ontwikkeld om ontwikkelaars te helpen MCP in diverse scenario’s te implementeren:
-
-#### Microsoft Organization
-
-1. [playwright-mcp](https://github.com/microsoft/playwright-mcp) - Een Playwright MCP-server voor browserautomatisering en testing
-2. [files-mcp-server](https://github.com/microsoft/files-mcp-server) - Een OneDrive MCP-serverimplementatie voor lokale testing en communitybijdragen
-3. [NLWeb](https://github.com/microsoft/NlWeb) - NLWeb is een verzameling van open protocollen en bijbehorende open source tools. De focus ligt op het creëren van een fundamentele laag voor het AI-web
-
-#### Azure-Samples Organization
-
-1. [mcp](https://github.com/Azure-Samples/mcp) - Links naar voorbeelden, tools en bronnen voor het bouwen en integreren van MCP-servers op Azure met meerdere talen
-2. [mcp-auth-servers](https://github.com/Azure-Samples/mcp-auth-servers) - Referentie-MCP-servers die authenticatie demonstreren met de huidige Model Context Protocol-specificatie
-3. [remote-mcp-functions](https://github.com/Azure-Samples/remote-mcp-functions) - Landingpage voor Remote MCP Server-implementaties in Azure Functions met linken naar taal-specifieke repositories
-4. [remote-mcp-functions-python](https://github.com/Azure-Samples/remote-mcp-functions-python) - Quickstart-sjabloon voor het bouwen en uitrollen van aangepaste remote MCP-servers met Azure Functions en Python
-5. [remote-mcp-functions-dotnet](https://github.com/Azure-Samples/remote-mcp-functions-dotnet) - Quickstart-sjabloon voor het bouwen en uitrollen van aangepaste remote MCP-servers met Azure Functions en .NET/C#
-6. [remote-mcp-functions-typescript](https://github.com/Azure-Samples/remote-mcp-functions-typescript) - Quickstart-sjabloon voor het bouwen en uitrollen van aangepaste remote MCP-servers met Azure Functions en TypeScript
-7. [remote-mcp-apim-functions-python](https://github.com/Azure-Samples/remote-mcp-apim-functions-python) - Azure API Management als AI-gateway naar Remote MCP-servers met Python
-8. [AI-Gateway](https://github.com/Azure-Samples/AI-Gateway) - APIM ❤️ AI-experimenten inclusief MCP-mogelijkheden, integratie met Azure OpenAI en AI Foundry
-
-Deze repositories bieden diverse implementaties, templates en bronnen om te werken met het Model Context Protocol in verschillende programmeertalen en Azure-diensten. Ze omvatten een scala aan gebruiksscenario’s, van basis serverimplementaties tot authenticatie, clouddeployments en enterprise-integratiescenario’s.
-
-#### MCP Resources Directory
-
-De [MCP Resources directory](https://github.com/microsoft/mcp/tree/main/Resources) in de officiële Microsoft MCP-repository biedt een zorgvuldig samengestelde verzameling van voorbeeldbronnen, prompttemplates en tooldefinities voor gebruik met Model Context Protocol-servers. Deze directory is ontworpen om ontwikkelaars snel aan de slag te helpen met MCP door herbruikbare bouwstenen en best-practicevoorbeelden te bieden voor:
-
-- **Prompt Templates:** Direct bruikbare prompttemplates voor gangbare AI-taken en scenario’s, die kunnen worden aangepast voor eigen MCP-serverimplementaties.
-- **Tool Definitions:** Voorbeeldtoolschemas en metadata om toolintegratie en -aanroep te standaardiseren over verschillende MCP-servers heen.
-- **Resource Samples:** Voorbeeldbronnendefinities voor het verbinden met databronnen, API’s en externe diensten binnen het MCP-framework.
-- **Reference Implementations:** Praktische voorbeelden die laten zien hoe je bronnen, prompts en tools structureert en organiseert in echte MCP-projecten.
-
-Deze bronnen versnellen de ontwikkeling, bevorderen standaardisering en helpen best practices te waarborgen bij het bouwen en uitrollen van op MCP gebaseerde oplossingen.
-
-#### MCP Resources Directory
-
-- [MCP Resources (Voorbeeldprompts, Tools en Bronnendefinities)](https://github.com/microsoft/mcp/tree/main/Resources)
-
-### Onderzoeksmogelijkheden
-
-- Efficiënte optimalisatietechnieken voor prompts binnen MCP-frameworks
-- Beveiligingsmodellen voor multi-tenant MCP-implementaties
-- Prestatiemeting over verschillende MCP-implementaties heen
-- Formele verificatiemethoden voor MCP-servers
-
-## Conclusie
-
-Het Model Context Protocol (MCP) vormt snel de toekomst van gestandaardiseerde, veilige en interoperabele AI-integratie in uiteenlopende sectoren. Door de casestudies en praktische projecten in deze les heb je gezien hoe vroege gebruikers—including Microsoft en Azure—MCP inzetten om echte uitdagingen op te lossen, de AI-adoptie te versnellen en naleving, veiligheid en schaalbaarheid te waarborgen. De modulaire aanpak van MCP stelt organisaties in staat grote taalmodellen, tools en bedrijfsdata te verbinden in een uniform en controleerbaar kader. Naarmate MCP zich blijft ontwikkelen, zal betrokken blijven bij de community, het verkennen van open-source-resources en het toepassen van best practices cruciaal zijn voor het bouwen van robuuste, toekomstbestendige AI-oplossingen.
-
-## Aanvullende Bronnen
-
-- [MCP Foundry GitHub-repository](https://github.com/azure-ai-foundry/mcp-foundry)
-- [Foundry MCP Playground](https://github.com/azure-ai-foundry/foundry-mcp-playground)
-- [Integratie van Azure AI-agents met MCP (Microsoft Foundry Blog)](https://devblogs.microsoft.com/foundry/integrating-azure-ai-agents-mcp/)
-- [MCP GitHub-repository (Microsoft)](https://github.com/microsoft/mcp)
-- [MCP Resources Directory (voorbeeldprompts, tools en bronndefinities)](https://github.com/microsoft/mcp/tree/main/Resources)
-- [MCP-community & documentatie](https://modelcontextprotocol.io/introduction)
-- [MCP-specificatie (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Azure MCP-documentatie](https://aka.ms/azmcp)
-- [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - Beveiligingsbest practices
-- [Playwright MCP Server GitHub-repository](https://github.com/microsoft/playwright-mcp)
-- [Files MCP Server (OneDrive)](https://github.com/microsoft/files-mcp-server)
-- [Azure-Samples MCP](https://github.com/Azure-Samples/mcp)
-- [MCP Auth Servers (Azure-Samples)](https://github.com/Azure-Samples/mcp-auth-servers)
-- [Remote MCP Functions (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions)
-- [Remote MCP Functions Python (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-python)
-- [Remote MCP Functions .NET (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-dotnet)
-- [Remote MCP Functions TypeScript (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-typescript)
-- [Remote MCP APIM Functions Python (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
-- [AI-Gateway (Azure-Samples)](https://github.com/Azure-Samples/AI-Gateway)
-- [Microsoft AI- en automatiseringsoplossingen](https://azure.microsoft.com/en-us/products/ai-services/)
-
-## Oefeningen
-
-1. Analyseer een van de casestudies en stel een alternatieve implementatieaanpak voor.
-2. Kies een van de projectideeën en maak een gedetailleerde technische specificatie.
-3. Onderzoek een industrie die niet in de casestudies is behandeld en beschrijf hoe MCP de specifieke uitdagingen ervan zou kunnen aanpakken.
-4. Verken een van de toekomstige richtingen en ontwikkel een concept voor een nieuwe MCP-uitbreiding ter ondersteuning hiervan.
-
-## Wat Nu?
-
-Verken meer: [Microsoft MCP Servers](./microsoft-mcp-servers.md)
-
-Ga verder naar: [Module 8: Best Practices](../08-BestPractices/README.md)
+**Doel:** Eén MCP-interface behouden en drie modeladapters vergelijken.
+
+Implementeer een routeringsbeleid aan de hostzijde met expliciete provider- en model-ID's.
+Begin met drie deterministische lokale stubs en test vervolgens niet-beschikbare providers,
+time-outs en verschillende responsindelingen. Houd providerreferenties buiten
+prompts en versiebeheer. Voeg pas een tenantbewuste cache toe nadat de
+ongeldigingsregels zijn vastgelegd. Rapporteer routeringsbeslissingen, latentie en fouten zonder
+gevoelige aanvraaginhoud te loggen.
+
+**Acceptatiebewijs:** Voer dezelfde testset uit via elke adapter en toon
+welke provider elk verzoek heeft afgehandeld, test de doorgifte van time-outs en laat zien
+dat een cachevermelding geen tenant- of autorisatiegrenzen kan overschrijden. Een dashboard
+is alleen nuttig als het deze metingen weergeeft en geen besparingen verzint.
+
+### Project 2: Beheer goedgekeurde promptversies
+
+**Doel:** Versiebeheer prompts, laat ze beoordelen en haal ze op via een consistente API.
+
+Breid het ondersteuningsscenario uit met een promptopslag met versiebeheer. Scheid concept- en
+goedgekeurde versies, dwing goedkeuring af in applicatiecode en autoriseer lees- en
+wijzigingsbewerkingen afzonderlijk. Neem de promptversie op in evaluatierecords.
+Laat de toolcatalogus voor moderne MCP niet afhangen van eerdere
+verzoeken van een verbinding; dwing toegang tot beschermde gegevens af tijdens de uitvoering.
+
+**Acceptatiebewijs:** Toon aan dat een onbevoegde wijziging mislukt, dat een niet-goedgekeurde
+versie niet als goedgekeurd kan worden aangeboden en dat een evaluatie kan worden herhaald
+aan de hand van een opgegeven versie. Gebruik alleen een lokale testopslag.
+
+### Project 3: Genereer inhoud met beoordeling
+
+**Doel:** Bouw een generatieproces met beoordeling, feedback en herkomstgegevens.
+
+Gebruik de ondersteuningstool en prompt om context voor een lokale modelstub voor te bereiden.
+Houd opgehaalde inhoud gescheiden van vertrouwde instructies. Sla de bronrevisie,
+modelconfiguratie en beoordelaarsbeslissing op bij elk concept.
+Maak publicatie een afzonderlijke, expliciet geautoriseerde bewerking; voeg voor deze oefening geen echte
+e-mail-, ticket- of socialemediabewerkingen toe.
+
+**Acceptatiebewijs:** Demonstreer het genereren van concepten, afgewezen en goedgekeurde
+beoordelingspaden en een invoer met misleidende, ingesloten instructies.
+Meet de feitelijke overeenstemming met de vaste artikelen, niet alleen de vloeiendheid van de uitvoer.
+
+## Toekomstige richtingen en onderzoek
+
+Beschouw dit als vragen om te onderzoeken, niet als garanties die het protocol biedt:
+
+- Hoe moeten autorisatie en cacheactualiteit op elkaar inwerken tussen organisaties?
+- Welke multimodale workflows hebben baat bij MCP-resources in plaats van toolinvoer?
+- Hoe kan een host wijzigingen in schema's, machtigingen en versies vergelijken voordat een
+  bijgewerkte server wordt ingeschakeld?
+- Welk bewijs moet een register vereisen naast de beschrijving van een uitgever?
+- Hoe moet een edge-implementatie beperkingen op resources afwegen tegen responstijd?
+
+Vergelijk voorstellen met de
+[huidige specificatie](https://modelcontextprotocol.io/specification/2026-07-28/)
+en [uitbreidingen](https://modelcontextprotocol.io/extensions/overview).
+Beschrijf een voorgestelde compliance-uitbreiding of certificeringsprocedure niet als een
+functie die al bestaat.
+
+## Test je begrip
+
+1. Welk veld in de clientuitvoer laat zien dat de zorgcasus
+   synthetisch is? Waarom bewijst dat resultaat geen klinische effectiviteit?
+2. Controleer of `finance.expected_loss_usd` is `"12.00"`. Bereken
+   1,000 × 0.02 × (1 − 0.40) en vergelijk dit met het resultaat.
+3. Als een prompt om menselijke goedkeuring vraagt, wat moet de applicatie dan nog doen
+   voordat een antwoord wordt gepubliceerd?
+
+**Controleer:** Het veld van het zorgobject `synthetic` is `true`; een fictieve
+testfixture is geen klinische studie. De berekening is 12 USD. De applicatie
+moet beoordeling en autorisatie zelf afdwingen: prompttekst alleen voorkomt niet
+dat er iets wordt weggeschreven.
+
+## Verdere oefeningen
+
+1. Vervang het applicatiebeleid van één scenario en behoud de MCP-interface.
+   Bepaal welke tests moeten veranderen en welke ongewijzigd moeten blijven.
+2. Schrijf een technische specificatie voor één praktisch project, inclusief gegevens-
+   grenzen, foutafhandeling en uitvoerbare acceptatiecriteria.
+3. Kies een externe server uit de bijbehorende handleiding. Noteer de exacte release,
+   hostversie, het transport, het ontdekkingsantwoord en één alleen-lezen-toolresultaat.
+   Noteer welke stappen je niet kunt uitvoeren en leg uit waarom.
+4. Stel een experiment in een andere sector voor. Maak onderscheid tussen illustratieve doelen en
+   gemeten resultaten en geef aan wat je hypothese zou weerleggen.
+
+## Aanvullende bronnen
+
+- [Officiële Python SDK v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/2118f14f8a19bc158d8a1cf90af58d85d187f849)
+- [Levenscyclus van 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
+- [Autorisatie van 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [MCP-projectmap van Microsoft](https://github.com/microsoft/mcp)
+
+## Samenvatting en vervolgstappen
+
+Het voorbeeld gebruikt MCP om synthetische referenties en deterministische
+rekenkundige bewerkingen beschikbaar te maken. De applicatie blijft verantwoordelijk voor machtigingen, beoordeling en eventuele model-
+aanroepen. Bronbeschrijvingen van externe servers bewijzen geen compatibiliteit
+of veiligheid.
+
+Verken desgewenst de [serverhandleiding van Microsoft](microsoft-mcp-servers.md), of
+vervolg de begeleide route naar [Module 10: MCP-workflows bouwen](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
 
 ---
 

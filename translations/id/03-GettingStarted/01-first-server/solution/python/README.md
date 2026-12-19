@@ -1,113 +1,82 @@
-# Menjalankan contoh ini
+# Server MCP pertama dengan Python
 
-Disarankan untuk menginstal `uv` tetapi tidak wajib, lihat [instruksi](https://docs.astral.sh/uv/#highlights)
+Pelajaran ini menargetkan [Spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- Buat lingkungan virtual
+Buat server lokal yang menyediakan alat aritmetika dan sumber daya sapaan.
+Server menggunakan input dan output standar (stdio) untuk bertukar pesan
+JSON-RPC dengan klien.
 
-```bash
-python -m venv venv
+## Yang akan Anda pelajari
+
+Jalankan server stdio dan hubungkan klien ke alat serta sumber dayanya.
+
+## Prasyarat
+
+Gunakan CPython **3.13.17** dan SDK resmi Python **mcp==2.3.0**.
+
+## Penyiapan dan menjalankan
+
+Dari direktori ini, buat dan aktifkan lingkungan virtual:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
 ```
 
-## -1- Aktifkan lingkungan virtual
+Di macOS atau Linux, aktifkan dengan `source .venv/bin/activate` sebagai gantinya.
+Server menunggu JSON-RPC melalui stdin; terminal yang tidak melakukan apa-apa memang diharapkan.
+Tekan Ctrl+C untuk menghentikannya. Untuk mencoba klien contoh, buka terminal kedua,
+aktifkan lingkungan virtual yang sama, lalu jalankan dari direktori ini:
 
-```bash
-venv\Scripts\activate
+```sh
+python ../../../02-client/client_example_python.py
 ```
 
-## -2- Instal dependensi
+Klien memulai servernya sendiri, menemukannya, memanggil `add` dan `subtract`,
+serta membaca `greeting://World`. Hasilnya mencakup keluaran `8` dan `6` serta
+sapaan `Hello, World!`. Jalur server ditentukan secara terpisah dari
+direktori kerja Anda. Hentikan server pertama secara terpisah setelah selesai.
 
-```bash
-pip install "mcp[cli]"
-```
+## Yang Anda pelajari
 
-## -3- Jalankan contoh
+`MCPServer` menurunkan skema alat dari petunjuk tipe dan mendaftarkan template sumber daya dinamis
+Template sumber daya. Skema menjelaskan masukan yang diharapkan oleh sebuah alat; template sumber daya
+menyertakan variabel, seperti `{name}` di `greeting://{name}`. Petunjuk tipe
+seperti `a: int`, menyatakan tipe nilai Python yang diharapkan. SDK menangani
+penemuan, metadata permintaan (informasi yang menyertai permintaan), dan kesalahan.
+Tidak diperlukan adaptor aliran protokol khusus atau jabat tangan inisialisasi.
 
-```bash
-mcp run server.py
-```
+Dari root repositori, ikuti
+[petunjuk pengujian Python bersama](../../../tests/python/README.md).
+Petunjuk tersebut menguji server stdio yang sebenarnya, kedua alat, template sumber daya,
+argumen tidak valid, daftar deterministik, petunjuk cache, dan versi yang tidak didukung.
 
-## -4- Uji contoh
+Pola sumber: [langkah awal SDK resmi](https://py.sdk.modelcontextprotocol.io/get-started/first-steps/).
 
-Dengan server berjalan di satu terminal, buka terminal lain dan jalankan perintah berikut:
+## Pemecahan masalah
 
-```bash
-mcp dev server.py
-```
+Jika klien tidak dapat mengimpor `mcp`, aktifkan lingkungan tempat Anda memasang
+persyaratan. Jika server tampak tidak aktif, itu memang diharapkan sampai klien
+mengirim permintaan melalui stdio.
 
-Ini akan memulai server web dengan antarmuka visual yang memungkinkan Anda untuk menguji contoh.
+## Uji pemahaman Anda
 
-Setelah server terhubung:
+Apakah klien contoh memerlukan server yang Anda jalankan di terminal pertama?
+Tidak. Klien memulai proses servernya sendiri.
 
-- coba daftar alat dan jalankan `add`, dengan argumen 2 dan 4, Anda akan melihat hasilnya adalah 6.
+## Ringkasan
 
-- pergi ke sumber daya dan template sumber daya lalu panggil get_greeting, masukkan nama, dan Anda akan melihat salam dengan nama yang Anda berikan.
+Server menyediakan alat aritmetika dan sumber daya sapaan melalui stdio.
 
-### Pengujian dalam mode CLI
+## Selanjutnya
 
-Inspector yang Anda jalankan sebenarnya adalah aplikasi Node.js dan `mcp dev` adalah pembungkus di sekitarnya.
-
-Anda dapat meluncurkannya langsung dalam mode CLI dengan menjalankan perintah berikut:
-
-```bash
-npx @modelcontextprotocol/inspector --cli mcp run server.py --method tools/list
-```
-
-Ini akan menampilkan semua alat yang tersedia di server. Anda akan melihat output berikut:
-
-```text
-{
-  "tools": [
-    {
-      "name": "add",
-      "description": "Add two numbers",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "title": "A",
-            "type": "integer"
-          },
-          "b": {
-            "title": "B",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "title": "addArguments"
-      }
-    }
-  ]
-}
-```
-
-Untuk memanggil alat, ketik:
-
-```bash
-npx @modelcontextprotocol/inspector --cli mcp run server.py --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
-
-Anda akan melihat output berikut:
-
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "3"
-    }
-  ],
-  "isError": false
-}
-```
-
-> [!TIP]
-> Biasanya jauh lebih cepat menjalankan inspector dalam mode CLI daripada di browser.
-> Baca lebih lanjut tentang inspector [di sini](https://github.com/modelcontextprotocol/inspector).
+Lanjutkan dengan [klien pertama Anda](../../../02-client/README.md).
 
 ---
 
-**Penafian**:  
-Dokumen ini telah diterjemahkan menggunakan layanan penerjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Meskipun kami berusaha untuk memberikan hasil yang akurat, harap diingat bahwa terjemahan otomatis mungkin mengandung kesalahan atau ketidakakuratan. Dokumen asli dalam bahasa aslinya harus dianggap sebagai sumber yang otoritatif. Untuk informasi yang bersifat kritis, disarankan menggunakan jasa penerjemahan profesional oleh manusia. Kami tidak bertanggung jawab atas kesalahpahaman atau penafsiran yang keliru yang timbul dari penggunaan terjemahan ini.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Penafian**:
+Dokumen ini telah diterjemahkan menggunakan layanan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Meskipun kami berupaya untuk mencapai akurasi, harap diketahui bahwa terjemahan otomatis mungkin mengandung kesalahan atau ketidakakuratan. Dokumen asli dalam bahasa aslinya harus dianggap sebagai sumber yang sah. Untuk informasi penting, disarankan menggunakan terjemahan profesional oleh manusia. Kami tidak bertanggung jawab atas kesalahpahaman atau penafsiran yang keliru yang timbul dari penggunaan terjemahan ini.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

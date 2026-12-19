@@ -1,142 +1,81 @@
-# Ausführen dieses Beispiels
+# MCP-Fortschritt über HTTP streamen
 
-So führen Sie den klassischen HTTP-Streaming-Server und -Client sowie den MCP-Streaming-Server und -Client mit Python aus.
+Diese Lektion richtet sich nach [der MCP-Spezifikation 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-### Überblick
+Führe einen lokalen HTTP-Server und Client aus, die während eines Tool-Aufrufs Fortschritt melden.
 
-- Sie richten einen MCP-Server ein, der Fortschrittsbenachrichtigungen an den Client streamt, während er Elemente verarbeitet.
-- Der Client zeigt jede Benachrichtigung in Echtzeit an.
-- Diese Anleitung behandelt Voraussetzungen, Einrichtung, Ausführung und Fehlerbehebung.
+## Das lernst du
 
-### Voraussetzungen
+Empfange anfragenbezogene Fortschrittsbenachrichtigungen über Streamable HTTP.
+Diese Benachrichtigungen gehören zu der Tool-Anfrage, durch die sie ausgelöst wurden.
 
-- Python 3.9 oder neuer
-- Das Python-Paket `mcp` (installieren mit `pip install mcp`)
+## Voraussetzungen
 
-### Installation & Einrichtung
+Verwende CPython **3.13.17** und **mcp==2.3.0**.
 
-1. Klonen Sie das Repository oder laden Sie die Lösungsdateien herunter.
+## Einrichten und ausführen
 
-   ```pwsh
-   git clone https://github.com/microsoft/mcp-for-beginners
-   ```
+In diesem Verzeichnis:
 
-1. **Erstellen und aktivieren Sie eine virtuelle Umgebung (empfohlen):**
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
+```
 
-   ```pwsh
-   python -m venv venv
-   .\venv\Scripts\Activate.ps1  # On Windows
-   # or
-   source venv/bin/activate      # On Linux/macOS
-   ```
+Aktiviere die Umgebung unter macOS oder Linux mit `source .venv/bin/activate`.
+Führe in einem zweiten Terminal mit derselben Umgebung Folgendes aus: `python client.py`.
+Der Endpunkt ist `http://127.0.0.1:8000/mcp`.
+Rechne mit steigenden Fortschrittsmeldungen `1.0/3.0`, `2.0/3.0`, `3.0/3.0`, gefolgt
+von den verarbeiteten Dateinamen und der Nachricht `hello`.
 
-1. **Installieren Sie die erforderlichen Abhängigkeiten:**
+## Was du lernst
 
-   ```pwsh
-   pip install "mcp[cli]" fastapi requests
-   ```
+`process_files` simuliert Arbeit; es liest keine Dateien von der Festplatte.
+`ctx.report_progress` sendet Benachrichtigungen als Server-Sent Events (SSE) in der
+HTTP-POST-Antwort. Eine reguläre FastAPI `/stream` Route ist keine MCP-
+Implementierung und wird hier nicht verwendet. Der alte `welcome.html` wird nicht von
+diesem Beispiel bereitgestellt.
 
-### Dateien
+Der Server ist zustandslos: Jede Anfrage enthält ihren eigenen Protokollkontext. Er
+bindet nur an Loopback ((den lokalen Rechner)) und validiert Host- und Origin-
+Header, um einzuschränken, welche Adressen und Browser-Ursprünge er akzeptiert.
+Der Client verwendet moderne Discovery und Metadaten pro Anfrage. Er sendet weder
+`initialize`, verwendet einen Session-Header noch öffnet er einen eigenständigen GET-Stream.
+Aktiviere `json_response=True` nicht, wenn du gestreamten Fortschritt benötigst.
+Diese nicht authentifizierte lokale Lektion ist keine Bereitstellung im Internet. Bevor du einen Endpunkt für andere Nutzer freigibst, fahre mit
+der Lektion zur Autorisierung fort.
 
-- **Server:** [server.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/server.py)
-- **Client:** [client.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/client.py)
+Führe die [gemeinsamen Python-Tests](../../../tests/python/README.md) im
+Stammverzeichnis des Repositorys aus. Sie überprüfen echten HTTP-Fortschritt, Routing-Header, Versionsfehler und abgewiesene Host-
+und Origin-Werte./Origin-Werte.
 
-### Ausführen des klassischen HTTP-Streaming-Servers
+Quellcode-Muster: [SDK-Fortschritt](https://py.sdk.modelcontextprotocol.io/handlers/progress/)
+und [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http).
 
-1. Wechseln Sie in das Verzeichnis der Lösung:
+## Fehlerbehebung
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
+Falls der Client keine Verbindung herstellen kann, überprüfe, ob der Server im ersten Terminal noch läuft und ob Port 8000 nicht bereits belegt ist. Falls Importe fehlschlagen,
+aktiviere die Umgebung, in der du die Abhängigkeiten installiert hast.
+aktiviere die Umgebung, in der du die Abhängigkeiten installiert hast.
 
-2. Starten Sie den klassischen HTTP-Streaming-Server:
+## Überprüfe dein Verständnis
 
-   ```pwsh
-   python server.py
-   ```
+Liest `process_files` Dateien von der Festplatte? Nein. Es simuliert Arbeit und meldet
+Fortschritt für die angegebenen Namen.
 
-3. Der Server wird gestartet und zeigt Folgendes an:
+## Zusammenfassung
 
-   ```
-   Starting FastAPI server for classic HTTP streaming...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
+Der Client empfängt anfragenbezogene Fortschrittsmeldungen, während der lokale HTTP-Server läuft.
 
-### Ausführen des klassischen HTTP-Streaming-Clients
+## Wie geht es weiter?
 
-1. Öffnen Sie ein neues Terminal (aktivieren Sie dieselbe virtuelle Umgebung und wechseln Sie in das gleiche Verzeichnis):
+Fahre fort mit [MCP Inspector](../../../13-mcp-inspector/README.md).
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py
-   ```
+---
 
-2. Sie sollten gestreamte Nachrichten sehen, die nacheinander ausgegeben werden:
-
-   ```text
-   Running classic HTTP streaming client...
-   Connecting to http://localhost:8000/stream with message: hello
-   --- Streaming Progress ---
-   Processing file 1/3...
-   Processing file 2/3...
-   Processing file 3/3...
-   Here's the file content: hello
-   --- Stream Ended ---
-   ```
-
-### Ausführen des MCP-Streaming-Servers
-
-1. Wechseln Sie in das Verzeichnis der Lösung:
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
-2. Starten Sie den MCP-Server mit dem Transport "streamable-http":
-   ```pwsh
-   python server.py mcp
-   ```
-3. Der Server wird gestartet und zeigt Folgendes an:
-   ```
-   Starting MCP server with streamable-http transport...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
-
-### Ausführen des MCP-Streaming-Clients
-
-1. Öffnen Sie ein neues Terminal (aktivieren Sie dieselbe virtuelle Umgebung und wechseln Sie in das gleiche Verzeichnis):
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py mcp
-   ```
-2. Sie sollten Benachrichtigungen in Echtzeit sehen, während der Server jedes Element verarbeitet:
-   ```
-   Running MCP client...
-   Starting client...
-   Session ID before init: None
-   Session ID after init: a30ab7fca9c84f5fa8f5c54fe56c9612
-   Session initialized, ready to call tools.
-   Received message: root=LoggingMessageNotification(...)
-   NOTIFICATION: root=LoggingMessageNotification(...)
-   ...
-   Tool result: meta=None content=[TextContent(type='text', text='Processed files: file_1.txt, file_2.txt, file_3.txt | Message: hello from client')]
-   ```
-
-### Wichtige Implementierungsschritte
-
-1. **Erstellen Sie den MCP-Server mit FastMCP.**
-2. **Definieren Sie ein Tool, das eine Liste verarbeitet und Benachrichtigungen mit `ctx.info()` oder `ctx.log()` sendet.**
-3. **Führen Sie den Server mit `transport="streamable-http"` aus.**
-4. **Implementieren Sie einen Client mit einem Nachrichten-Handler, um Benachrichtigungen bei deren Eintreffen anzuzeigen.**
-
-### Code-Durchlauf
-- Der Server verwendet asynchrone Funktionen und den MCP-Kontext, um Fortschrittsaktualisierungen zu senden.
-- Der Client implementiert einen asynchronen Nachrichten-Handler, um Benachrichtigungen und das Endergebnis auszugeben.
-
-### Tipps & Fehlerbehebung
-
-- Verwenden Sie `async/await` für nicht blockierende Operationen.
-- Behandeln Sie immer Ausnahmen sowohl im Server als auch im Client, um Robustheit zu gewährleisten.
-- Testen Sie mit mehreren Clients, um Echtzeitaktualisierungen zu beobachten.
-- Wenn Fehler auftreten, überprüfen Sie Ihre Python-Version und stellen Sie sicher, dass alle Abhängigkeiten installiert sind.
-
-**Haftungsausschluss**:  
-Dieses Dokument wurde mit dem KI-Übersetzungsdienst [Co-op Translator](https://github.com/Azure/co-op-translator) übersetzt. Obwohl wir uns um Genauigkeit bemühen, beachten Sie bitte, dass automatisierte Übersetzungen Fehler oder Ungenauigkeiten enthalten können. Das Originaldokument in seiner ursprünglichen Sprache sollte als maßgebliche Quelle betrachtet werden. Für kritische Informationen wird eine professionelle menschliche Übersetzung empfohlen. Wir übernehmen keine Haftung für Missverständnisse oder Fehlinterpretationen, die sich aus der Nutzung dieser Übersetzung ergeben.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Haftungsausschluss**:
+Dieses Dokument wurde mit dem KI-Übersetzungsdienst [Co-op Translator](https://github.com/Azure/co-op-translator) übersetzt. Obwohl wir uns um Genauigkeit bemühen, beachten Sie bitte, dass automatisierte Übersetzungen Fehler oder Ungenauigkeiten enthalten können. Das Originaldokument in seiner Ursprungssprache gilt als maßgebliche Quelle. Bei kritischen Informationen wird eine professionelle menschliche Übersetzung empfohlen. Wir übernehmen keine Haftung für Missverständnisse oder Fehlinterpretationen, die aus der Verwendung dieser Übersetzung entstehen.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

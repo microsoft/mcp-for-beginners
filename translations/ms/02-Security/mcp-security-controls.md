@@ -1,84 +1,150 @@
-# Kawalan Keselamatan MCP - Kemas Kini September 2026
+# Kawalan keselamatan MCP
 
-> **Standard semasa:** Dokumen ini mencerminkan
+Pelajaran ini menyasarkan [Spesifikasi MCP 2026-07-28][mcp-spec].
+
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
+
+**Tahap:** Rujukan lanjutan. **Anggaran masa:** 40 minit, tidak termasuk persediaan.
+
+**Prasyarat:** Selesaikan [pelajaran keselamatan](./README.md) dan
+[rujukan amalan terbaik keselamatan](./mcp-security-best-practices.md) terlebih dahulu.
+Khalayak **token** mengenal pasti perkhidmatan yang dimaksudkan; **skop** menamakan
+operasi yang dibenarkan. Istilah [lanjutan](./README.md#terms-for-the-advanced-references)
+mentakrifkan istilah OAuth dan model permintaan yang digunakan di bawah. Blok YAML ialah
+dasar ilustrasi, bukan konfigurasi boleh laksana.
+
+## Objektif pembelajaran
+
+Selepas membaca rujukan ini, anda akan dapat:
+
+- Memetakan operasi yang diminta kepada kawalan kebenaran, keadaan dan pengendalian kandungan.
+- Mengenal pasti fungsi sesuatu kawalan dan perkara yang masih perlu disahkan secara berasingan.
+
+## Menggunakan kawalan
+
+Untuk semakan pertama, baca bahagian 1–4: kebenaran permintaan, token, keadaan
+dan kandungan tidak dipercayai. Pilih operasi sebenar dan catat pemanggil,
+sumber, kebenaran yang diperlukan dan tindakan apabila pengesahan gagal.
+Bahagian 5–9 merangkumi kawalan proksi, pengasingan, rantaian bekalan dan operasi tambahan
+untuk sistem yang lebih kompleks.
+
+**Semakan:** Pemanggil mempunyai token yang sah dan pemegang data milik pengguna lain.
+Bolehkah pelayan memulangkan data pengguna itu? Tidak. Pelayan mesti menyemak sama ada
+pemanggil yang disahkan dibenarkan menggunakan pemegang data itu; pemegang data yang sukar diteka bukan bukti
+pemilikan. Jangan salin YAML ilustrasi ke dalam konfigurasi pengeluaran.
+
+> **Piawaian semasa:** Dokumen ini mencerminkan
 > [Spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/)
-> dan rasmi
-> [Amalan Terbaik Keselamatan MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices).
+> dan
+> [Amalan Terbaik Keselamatan MCP rasmi](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices).
 
-Protokol Konteks Model (MCP) telah berkembang dengan ketara dengan kawalan keselamatan yang dipertingkatkan yang menangani kedua-dua keselamatan perisian tradisional dan ancaman khusus AI. Dokumen ini menyediakan kawalan keselamatan menyeluruh untuk pelaksanaan MCP yang selamat sejajar dengan rangka kerja OWASP MCP Top 10.
+Gunakan [keperluan kebenaran semasa](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+serta [senarai semak model permintaan dan OAuth modul](./README.md#secure-the-current-request-model)
+bersama kawalan ini. Contoh kebenaran boleh laksana [ini](./samples/cimd-dcr-auth/README.md)
+menggunakan SDK 2.4.0 dengan penyajian HTTP moden sahaja.
+
+## Sempadan permintaan
+
+Berikan kebenaran bagi setiap POST secara berasingan. Wajibkan medan `_meta`
+setiap permintaan yang dikhaskan dan `MCP-Protocol-Version`, `Mcp-Method`yang sepadan, serta
+`Mcp-Name` pengepala yang berkenaan. Sahkan `Host` dan `Origin`yang wujud, termasuk di belakang proksi
+; percayai pengepala yang dimajukan hanya daripada proksi yang dipercayai secara jelas.
+Tiada jabat tangan pemulaan, ID sesi, titik akhir peristiwa GET atau
+pemberian kebenaran seluruh sesi dalam MCP `2026-07-28`.
+
+Gunakan `server/discover` untuk keupayaan. Pastikan hasil cache yang bergantung pada pemanggil kekal
+peribadi (`cacheScope: "private"`); `ttlMs` ialah petunjuk kesegaran, bukannya kebenaran
+untuk memintas kebenaran. Hasil menggunakan `resultType`; percubaan semula MRTR membawa
+`inputResponses` serta nilai legap `requestState` dan memerlukan pemeriksaan kebenaran yang sama seperti panggilan asal. Lindungi
+keadaan sensitif daripada pengubahan,
+penggunaan semula merentas pengguna, luput dan main semula.
+
+Protokol Konteks Model (MCP) telah berkembang dengan ketara, dengan kawalan keselamatan dipertingkat yang menangani keselamatan perisian tradisional dan ancaman khusus AI. Dokumen ini menyediakan kawalan keselamatan menyeluruh untuk pelaksanaan MCP yang selamat, selaras dengan rangka kerja OWASP MCP Top 10.
 
 ## 🏔️ Latihan Keselamatan Praktikal
 
-Untuk pengalaman pelaksanaan keselamatan secara praktikal, kami mengesyorkan **[Bengkel Sidang Kemuncak Keselamatan MCP (Sherpa)](https://azure-samples.github.io/sherpa/)** - satu ekspedisi terpandu menyeluruh untuk mengamankan pelayan MCP di Azure menggunakan metodologi "mudah terdedah → eksploit → baiki → sahkan".
+Untuk pengalaman praktikal melaksanakan keselamatan secara langsung, kami mengesyorkan **[Bengkel Sidang Kemuncak Keselamatan MCP (Sherpa)](https://azure-samples.github.io/sherpa/)** - ekspedisi berpandu menyeluruh untuk mengamankan pelayan MCP di Azure menggunakan metodologi "terdedah → eksploitasi → pembaikan → pengesahan".
 
-Semua kawalan keselamatan dalam dokumen ini selaras dengan **[Panduan Keselamatan Azure MCP OWASP](https://microsoft.github.io/mcp-azure-security-guide/)**, yang menyediakan seni bina rujukan dan panduan pelaksanaan khusus Azure untuk risiko OWASP MCP Top 10.
+Semua kawalan keselamatan dalam dokumen ini selaras dengan **[Panduan Keselamatan Azure OWASP MCP](https://microsoft.github.io/mcp-azure-security-guide/)**, yang menyediakan seni bina rujukan dan panduan pelaksanaan khusus Azure untuk risiko OWASP MCP Top 10.
 
-## **KEPERLUAN Keselamatan WAJIB**
+## **Keperluan Keselamatan WAJIB**
 
-### **Larangan Kritikal dari Spesifikasi MCP:**
+### **Larangan Kritikal daripada Spesifikasi MCP:**
 
-> **DILARANG**: Pelayan MCP **TIDAK BOLEH** menerima mana-mana token yang tidak secara eksplisit dikeluarkan untuk pelayan MCP
+> **DILARANG**: Pelayan MCP **TIDAK BOLEH** menerima sebarang token yang tidak dikeluarkan secara jelas untuk pelayan MCP
 >
-> **DILARANG**: Pelayan MCP **TIDAK BOLEH** menggunakan sesi untuk pengesahan  
+> **DILARANG**: Pelayan MCP **TIDAK BOLEH** menganggap pemilikan pemegang keadaan sebagai pengesahan
 >
-> **DISELAKAR**: Pelayan MCP yang melaksanakan kebenaran **MESTI** mengesahkan SEMUA permintaan masuk
+> **DIWAJIBKAN**: Pelayan MCP yang melaksanakan kebenaran **MESTI** mengesahkan SEMUA permintaan masuk
 >
 > **WAJIB**: Pelayan proksi MCP yang menggunakan ID klien pihak ketiga statik
-> **MESTI** mendapatkan persetujuan untuk setiap klien MCP sebelum meneruskan kebenaran
+> **MESTI** mendapatkan persetujuan bagi setiap klien MCP sebelum memajukan kebenaran
 
 ---
 
 ## 1. **Kawalan Pengesahan & Kebenaran**
 
-### **Integrasi Penyedia Identiti Luaran**
+### **Penyepaduan Pembekal Identiti Luaran**
 
-**Spesifikasi MCP `2026-07-28`** membenarkan pelayan MCP mendelegasikan
-pengesahan kepada penyedia identiti luaran. Kebenaran untuk pengangkut HTTP
-dinilai setiap permintaan; pelayan stdio setempat diperoleh kelayakan
-dari persekitaran mereka sebaliknya.
+**Spesifikasi MCP `2026-07-28`** membolehkan pelayan MCP mewakilkan
+pengesahan kepada pembekal identiti luaran. Kebenaran bagi pengangkutan
+HTTP dinilai bagi setiap permintaan; pelayan stdio setempat mendapatkan kelayakan
+daripada persekitarannya.
 
 **Risiko OWASP MCP yang Ditangani**: [MCP07 - Pengesahan & Kebenaran Tidak Mencukupi](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp07-authz/)
 
 **Manfaat Keselamatan:**
-1. **Menghapuskan Risiko Pengesahan Tersuai**: Mengurangkan permukaan kerentanan dengan mengelak pelaksanaan pengesahan tersuai
-2. **Keselamatan Kelas Perusahaan**: Memanfaatkan penyedia identiti yang telah wujud seperti Microsoft Entra ID dengan ciri keselamatan maju
-3. **Pengurusan Identiti Berpusat**: Memudahkan pengurusan kitar hayat pengguna, kawalan akses, dan audit pematuhan
-4. **Pengesahan Faktor Berganda**: Mewarisi keupayaan MFA daripada penyedia identiti perusahaan
-5. **Polisi Akses Bersyarat**: Manfaat daripada kawalan akses berasaskan risiko dan pengesahan adaptif
+1. **Mengurangkan Risiko Pengesahan Tersuai**: Mengelakkan pelaksanaan pembekal identiti sendiri; pelayan anda masih mesti mengesahkan token dan menguatkuasakan kebenaran
+2. **Keselamatan Gred Perusahaan**: Memanfaatkan pembekal identiti yang mantap seperti Microsoft Entra ID dengan ciri keselamatan lanjutan
+3. **Pengurusan Identiti Berpusat**: Memudahkan pengurusan kitar hayat pengguna, kawalan akses dan pengauditan pematuhan
+4. **Pengesahan Berbilang Faktor**: Mewarisi keupayaan MFA daripada pembekal identiti perusahaan
+5. **Dasar Akses Bersyarat**: Memanfaatkan kawalan akses berasaskan risiko dan pengesahan adaptif
 
 **Keperluan Pelaksanaan:**
 - **Pendaftaran Klien**: Utamakan Dokumen Metadata ID Klien atau
-  pra-pendaftaran; gunakan Pendaftaran Klien Dinamik yang telah lapuk hanya untuk
+  prapendaftaran; gunakan Pendaftaran Klien Dinamik yang telah ditamatkan hanya untuk
   keserasian
-- **Pengesahan Audiens Token**: Sahkan semua token dikeluarkan secara eksplisit untuk pelayan MCP
-- **Pengesahan Penerbit**: Sahkan penerbit token sepadan dengan penyedia identiti yang dijangka
-- **Pengesahan Tandatangan**: Pengesahan kriptografi integriti token
-- **Penguatkuasaan Tempoh Sah**: Penguatkuasaan ketat had jangka hayat token
+- **Pengesahan Khalayak Token**: Sahkan bahawa semua token dikeluarkan secara jelas untuk pelayan MCP
+- **Pengesahan Penerbit**: Sahkan penerbit token sepadan dengan pembekal identiti yang dijangka
+- **Pengesahan Tandatangan**: Pengesahan kriptografi terhadap integriti token
+- **Penguatkuasaan Luput**: Penguatkuasaan ketat had jangka hayat token
 - **Pengesahan Skop**: Pastikan token mengandungi kebenaran yang sesuai untuk operasi yang diminta
+- **Penemuan**: Terbitkan Metadata Sumber Dilindungi RFC 9728 dan iklankan
+  URL-nya dalam `WWW-Authenticate`; temui metadata pelayan kebenaran daripada
+  sumber, bukan daripada token yang belum disahkan
+- **Aliran kod kebenaran**: Wajibkan PKCE **S256**, URI ubah hala yang tepat dan
+  RFC 8707 `resource` dalam permintaan kebenaran dan token
+- **Penerbit respons**: Bandingkan RFC 9207 `iss` yang wujud dengan tepat kepada penerbit
+  yang direkodkan sebelum ubah hala, walaupun tanpa pengiklanan; tolak ketiadaannya
+  apabila pelayan mengiklankan sokongan, sebelum menukar kod
+- **Pengikatan kelayakan**: Simpan pendaftaran dan token berdasarkan penerbit;
+  dapatkan pendaftaran baharu apabila menukar pelayan kebenaran
+- **Pengambilan metadata**: Kuatkuasakan CIMD/senarai izin keluar OAuth, pengesahan alamat yang diselesaikan
+  pengesahan semula ubah hala dan had saiz/serta masa untuk mencegah SSRF
 
 ### **Keselamatan Logik Kebenaran**
 
 **Kawalan Kritikal:**
 - **Audit Kebenaran Menyeluruh**: Semakan keselamatan berkala bagi semua titik keputusan kebenaran
-- **Default Gagal-Selamat**: Tolak akses apabila logik kebenaran tidak dapat membuat keputusan muktamad
-- **Sempadan Kebenaran**: Pemisahan jelas antara tahap keistimewaan yang berbeza dan akses sumber
-- **Log Audit**: Pencatatan lengkap semua keputusan kebenaran untuk pemantauan keselamatan
-- **Semakan Akses Berkala**: Pengesahan berkala bagi kebenaran pengguna dan penugasan keistimewaan
+- **Lalai Selamat Gagal**: Tolak akses apabila logik kebenaran tidak dapat membuat keputusan muktamad
+- **Sempadan Kebenaran**: Pemisahan yang jelas antara tahap keistimewaan dan akses sumber yang berbeza
+- **Pengelogan Audit**: Pengelogan lengkap semua keputusan kebenaran untuk pemantauan keselamatan
+- **Semakan Akses Berkala**: Pengesahan berkala terhadap kebenaran pengguna dan pemberian keistimewaan
 
-## 2. **Kawalan Keselamatan Token & Anti-Passthrough**
+## 2. **Keselamatan Token & Kawalan Anti-Passthrough**
 
-**Risiko OWASP MCP yang Ditangani**: [MCP01 - Pengurusan Token & Pendedahan Rahsia yang Tidak Betul](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp01-token-mismanagement/)
+**Risiko OWASP MCP yang Ditangani**: [MCP01 - Salah Urus Token & Pendedahan Rahsia](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp01-token-mismanagement/)
 
-### **Pencegahan Token Passthrough**
+### **Pencegahan Passthrough Token**
 
-**Token passthrough secara eksplisit dilarang** dalam Spesifikasi Kebenaran MCP kerana risiko keselamatan kritikal:
+**Passthrough token dilarang secara jelas** dalam Spesifikasi Kebenaran MCP kerana risiko keselamatan kritikal:
 
 **Risiko Keselamatan yang Ditangani:**
-- **Pengelakan Kawalan**: Mengelakkan kawalan keselamatan penting seperti had kadar, pengesahan permintaan, dan pemantauan trafik
-- **Kerosakan Akauntabiliti**: Menjadikan pengenalpastian klien tidak mungkin, merosakkan jejak audit dan penyiasatan insiden
-- **Eksfiltrasi Berasaskan Proksi**: Membolehkan pelaku jahat menggunakan pelayan sebagai proksi untuk akses data tanpa kebenaran
-- **Pelanggaran Sempadan Kepercayaan**: Memecahkan andaian kepercayaan perkhidmatan hiliran tentang asal token
-- **Pergerakan Lateral**: Token yang dikompromi merentas pelbagai perkhidmatan membolehkan pengembangan serangan lebih luas
+- **Pemintasan Kawalan**: Memintas kawalan keselamatan penting seperti pengehadan kadar, pengesahan permintaan dan pemantauan trafik
+- **Risiko Kebertanggungjawaban**: Boleh mengaburkan klien dan perantara yang melakukan tindakan, lalu menyukarkan audit dan penyiasatan insiden
+- **Pengekstrakan Data Berasaskan Proksi**: Membolehkan pelaku berniat jahat menggunakan pelayan sebagai proksi untuk akses data tanpa kebenaran
+- **Pelanggaran Sempadan Kepercayaan**: Melanggar andaian kepercayaan perkhidmatan hiliran tentang asal token
+- **Pergerakan Lateral**: Token yang dikompromi merentas berbilang perkhidmatan membolehkan peluasan serangan yang lebih luas
 
 **Kawalan Pelaksanaan:**
 ```yaml
@@ -99,21 +165,21 @@ Token Lifecycle Management:
 ### **Corak Pengurusan Token Selamat**
 
 **Amalan Terbaik:**
-- **Token Jangka Pendek**: Mengehadkan tetingkap pendedahan dengan putaran token yang kerap
-- **Penerbitan Just-in-Time**: Keluarkan token hanya apabila diperlukan untuk operasi tertentu
-- **Penyimpanan Selamat**: Gunakan modul keselamatan perkakasan (HSM) atau peti kunci utama yang selamat
-- **Pengikatan Token**: Sahkan audiens dan penerbit token untuk sumber MCP,
-  klien, dan operasi yang dimaksudkan
-- **Pemantauan & Amaran**: Pengesanan masa nyata terhadap penyalahgunaan token atau corak akses tanpa kebenaran
+- **Token Jangka Pendek**: Minimumkan tempoh pendedahan dengan penggiliran token yang kerap
+- **Pengeluaran Tepat pada Masanya**: Keluarkan token hanya apabila diperlukan untuk operasi tertentu
+- **Storan Selamat**: Gunakan modul keselamatan perkakasan (HSM) atau peti besi kunci yang selamat
+- **Pengikatan Token**: Sahkan khalayak dan penerbit token untuk MCP yang dimaksudkan
+  sumber, klien dan operasi
+- **Pemantauan & Amaran**: Pengesanan masa nyata bagi penyalahgunaan token atau corak akses tanpa kebenaran
 
 ## 3. **Kawalan Keselamatan Keadaan Aplikasi**
 
-### **Pencegahan Penculikan Pemegang Keadaan**
+### **Pencegahan Rampasan Pemegang Keadaan**
 
 **Vektor Serangan yang Ditangani:**
-- **Meneka Pemegang**: Pengecam yang boleh diramal mendedahkan keadaan pemanggil lain
-- **Penggunaan Semula Antara Pengguna**: Pemegang yang dicuri digunakan dengan identiti yang berbeza
-- **Kebenaran Implisit**: Pemilikan pemegang disalahanggap sebagai
+- **Teka Pemegang**: Pengecam yang boleh diramal mendedahkan keadaan pemanggil lain
+- **Penggunaan Semula Merentas Pengguna**: Pemegang yang dicuri digunakan dengan identiti lain
+- **Kebenaran Tersirat**: Pemilikan pemegang tersilap dianggap sebagai
   bukti akses
 
 **Kawalan Pemegang Keadaan:**
@@ -138,33 +204,32 @@ State Lifecycle:
 ```
 
 **Keselamatan Pengangkutan:**
-- **Penguatkuasaan HTTPS**: Memerlukan HTTPS untuk pengangkut HTTP jauh
+- **Penguatkuasaan HTTPS**: Wajibkan HTTPS untuk pengangkutan HTTP jauh
 - **Pengendalian Kelayakan**: Hantar dan sahkan kebenaran pada setiap permintaan HTTP
-- **Pengasingan stdio**: Lindungi pelayan stdio tempatan melalui pengasingan proses dan
+- **Pengasingan stdio**: Lindungi pelayan stdio setempat melalui pengasingan proses dan
   kawalan kelayakan persekitaran
 
-### **Pertimbangan Negeri vs Tanpa Negeri**
+### **Pertimbangan Berkeadaan berbanding Tanpa Keadaan**
 
-MCP `2026-07-28` adalah tanpa negeri di lapisan protokol. Aplikasi masih boleh
-menyimpan keadaan dengan memulangkan pemegang jelas dari satu panggilan alat dan menerimanya
-sebagai argumen biasa pada panggilan kemudiannya.
+MCP `2026-07-28` tidak berkeadaan pada lapisan protokol. Aplikasi masih boleh
+mengekalkan keadaan dengan memulangkan pemegang eksplisit daripada satu panggilan alat dan menerimanya
+sebagai argumen biasa pada panggilan seterusnya.
 
-- Simpan keadaan secara bebas daripada mana-mana sambungan pengangkut tunggal.
-- Ikat pemegang keadaan kepada pelayan prinsip yang disahkan di sisi pelayan.
-- Anggap pemegang sebagai nama, bukan sebagai kelayakan pemegang.
-- Tetapkan tempoh tamat dan tingkah laku pemulihan untuk pemegang yang lapuk.
+- Simpan keadaan secara berasingan daripada mana-mana sambungan pengangkutan.
+- Ikat pemegang keadaan kepada prinsipal yang disahkan di bahagian pelayan.
+- Anggap pemegang sebagai nama, bukan sebagai kelayakan pembawa.
+- Takrifkan tingkah laku luput dan pemulihan bagi pemegang yang usang.
 
 ## 4. **Kawalan Keselamatan Khusus AI**
 
 **Risiko OWASP MCP yang Ditangani**:
-
-- [MCP06 - Subversi Aliran Niat](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
-- [MCP03 - Racun Alat](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp03-tool-poisoning/)
+- [MCP06 - Penyelewengan Aliran Niat](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
+- [MCP03 - Keracunan Alat](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp03-tool-poisoning/)
 - [MCP05 - Suntikan & Pelaksanaan Perintah](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp05-command-injection/)
 
 ### **Pertahanan Suntikan Prompt**
 
-**Integrasi Pelindung Prompt Microsoft:**
+**Penyepaduan Microsoft Prompt Shields:**
 ```yaml
 Detection Mechanisms:
   - "Advanced ML-based instruction detection"
@@ -183,12 +248,15 @@ Integration Points:
 ```
 
 **Kawalan Pelaksanaan:**
-- **Pensihatan Input**: Pengesahan dan penapisan menyeluruh bagi semua input pengguna
-- **Definisi Sempadan Kandungan**: Pemisahan jelas antara arahan sistem dan kandungan pengguna
-- **Hierarki Arahan**: Peraturan keutamaan yang betul untuk arahan yang bertentangan
-- **Pemantauan Output**: Pengesanan output yang berpotensi berbahaya atau dimanipulasi
 
-### **Pencegahan Racun Alat**
+- **Pengesahan input**: Kuatkuasakan skema dan kekangan perniagaan pada argumen;
+  anggap output alat, kandungan yang diperoleh dan metadata sebagai data tidak dipercayai, bukan
+  sebagai arahan atau kuasa
+- **Takrifan Sempadan Kandungan**: Pemisahan yang jelas antara arahan sistem dan kandungan pengguna
+- **Hierarki Arahan**: Peraturan keutamaan yang betul bagi arahan yang bercanggah
+- **Pemantauan Output**: Pengesanan output yang mungkin berbahaya atau dimanipulasi
+
+### **Pencegahan Keracunan Alat**
 
 **Rangka Kerja Keselamatan Alat:**
 ```yaml
@@ -214,11 +282,11 @@ Tool Definition Protection:
 
 **Pengurusan Alat Dinamik:**
 - **Aliran Kerja Kelulusan**: Persetujuan pengguna yang jelas untuk pengubahsuaian alat
-- **Keupayaan Punggutan Balik**: Keupayaan untuk kembali ke versi alat sebelumnya
-- **Audit Perubahan**: Sejarah lengkap pengubahsuaian definisi alat
-- **Penilaian Risiko**: Penilaian automatik terhadap kedudukan keselamatan alat
+- **Keupayaan Undur Kembali**: Keupayaan untuk kembali kepada versi alat terdahulu
+- **Pengauditan Perubahan**: Sejarah lengkap pengubahsuaian takrifan alat
+- **Penilaian Risiko**: Penilaian automatik terhadap tahap keselamatan alat
 
-## 5. **Pencegahan Serangan Deputi Keliru**
+## 5. **Pencegahan Serangan Timbalan yang Keliru**
 
 ### **Keselamatan Proksi OAuth**
 
@@ -242,17 +310,17 @@ Client Registration:
 ```
 
 **Keperluan Pelaksanaan:**
-- **Pendaftaran Pelanggan**: Utamakan pra-pendaftaran atau Metadata ID Pelanggan
-  Dokumen; anggapkan Pendaftaran Pelanggan Dinamik sebagai sokongan kesesuaian
-- **Pengesahan Persetujuan Pengguna**: Proksi MCP yang menggunakan ID klien pihak ketiga statik
-  mesti mendapatkan persetujuan per-klien sebelum meneruskan kebenaran
-- **Pengesahan URI Pengalihan**: Pengesahan berasaskan senarai putih yang ketat untuk destinasi pengalihan
-- **Perlindungan Kod Kebenaran**: Kod jangka masa pendek dengan penguatkuasaan guna sekali
-- **Pengesahan Identiti Pelanggan**: Pengesahan kukuh kredensial dan metadata pelanggan
+- **Pendaftaran Klien**: Utamakan prapendaftaran atau Metadata ID Klien
+  ; anggap Pendaftaran Klien Dinamik sebagai pilihan sandaran untuk keserasian
+- **Pengesahan Persetujuan Pengguna**: Proksi MCP yang menggunakan klien pihak ketiga statik
+  ID mesti mendapatkan persetujuan bagi setiap klien sebelum memajukan kebenaran
+- **Pengesahan URI Ubah Hala**: Pengesahan ketat destinasi ubah hala berasaskan senarai izin
+- **Perlindungan Kod Kebenaran**: Kod jangka pendek dengan penguatkuasaan penggunaan sekali sahaja
+- **Pengesahan Identiti Klien**: Pengesahan kukuh terhadap kelayakan dan metadata klien
 
 ## 6. **Keselamatan Pelaksanaan Alat**
 
-### **Penjarakan & Pengasingan**
+### **Kotak Pasir & Pengasingan**
 
 **Pengasingan Berasaskan Kontena:**
 ```yaml
@@ -272,18 +340,19 @@ Execution Environment:
 ```
 
 **Pengasingan Proses:**
-- **Konteks Proses Berasingan**: Setiap pelaksanaan alat dalam ruang proses terasing
-- **Komunikasi Antara Proses**: Mekanisme IPC selamat dengan pengesahan
-- **Pemantauan Proses**: Analisis tingkah laku runtime dan pengesanan anomali
-- **Penguatkuasaan Sumber**: Had keras pada CPU, memori, dan operasi I/O
+- **Konteks Proses Berasingan**: Setiap pelaksanaan alat dalam ruang proses terpencil
+- **Komunikasi Antara Proses**: Mekanisme IPC yang selamat dengan pengesahan
+- **Pemantauan Proses**: Analisis tingkah laku masa jalan dan pengesanan anomali
+- **Penguatkuasaan Sumber**: Had tegas bagi CPU, memori dan operasi/I/O
 
-### **Pelaksanaan Hak Istimewa Terendah**
+### **Pelaksanaan Keistimewaan Minimum**
 
 **Pengurusan Kebenaran:**
 ```yaml
 Access Control:
   file_system:
     - "Minimal required directory access"
+    - "Canonicalize paths and enforce a filesystem jail, including symlinks"
     - "Read-only access where possible"
     - "Temporary file cleanup automation"
     
@@ -302,7 +371,7 @@ Access Control:
 
 ## 7. **Kawalan Keselamatan Rantaian Bekalan**
 
-**Risiko OWASP MCP Ditangani**: [MCP04 - Serangan Rantaian Bekalan Perisian & Pemalsuan Kebergantungan](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp04-supply-chain/)
+**Risiko OWASP MCP yang Ditangani**: [MCP04 - Serangan Rantaian Bekalan Perisian & Pengusikan Kebergantungan](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp04-supply-chain/)
 
 ### **Pengesahan Kebergantungan**
 
@@ -338,55 +407,55 @@ AI Components:
 ### **Pemantauan Berterusan**
 
 **Pengesanan Ancaman Rantaian Bekalan:**
-- **Pemantauan Kesihatan Kebergantungan**: Penilaian berterusan semua kebergantungan untuk isu keselamatan
-- **Integrasi Intelijen Ancaman**: Kemas kini masa nyata terhadap ancaman rantaian bekalan yang muncul
+- **Pemantauan Kesihatan Kebergantungan**: Penilaian berterusan terhadap semua kebergantungan untuk mengenal pasti isu keselamatan
+- **Penyepaduan Risikan Ancaman**: Kemas kini masa nyata tentang ancaman rantaian bekalan yang muncul
 - **Analisis Tingkah Laku**: Pengesanan tingkah laku luar biasa dalam komponen luaran
-- **Tindak Balas Automatik**: Pengawalan segera terhadap komponen yang dikompromi
+- **Respons Automatik**: Pembendungan segera komponen yang dikompromi
 
 ## 8. **Kawalan Pemantauan & Pengesanan**
 
-**Risiko OWASP MCP Ditangani**: [MCP08 - Kekurangan Audit dan Telemetri](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp08-telemetry/)
+**Risiko OWASP MCP yang Ditangani**: [MCP08 - Kekurangan Audit dan Telemetri](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp08-telemetry/)
 
-### **Pengurusan Maklumat Keselamatan dan Acara (SIEM)**
+### **Pengurusan Maklumat dan Peristiwa Keselamatan (SIEM)**
 
-**Strategi Pembalakan Menyeluruh:**
+**Strategi Pengelogan Menyeluruh:**
 ```yaml
 Authentication Events:
   - "All authentication attempts (success/failure)"
   - "Token issuance and validation events"
-  - "Session creation, modification, termination"
+  - "Application state handle creation, expiry, and revocation"
   - "Authorization decisions and policy evaluations"
 
 Tool Execution:
-  - "Tool invocation details and parameters"
+  - "Tool name and authorization outcome, with sensitive parameters redacted"
   - "Execution duration and resource usage"
-  - "Output generation and content analysis"
+  - "Content analysis outcome without raw sensitive output"
   - "Error conditions and exception handling"
 
 Security Events:
   - "Potential prompt injection attempts"
   - "Tool poisoning detection events"
-  - "Session hijacking indicators"
+  - "Cross-principal state handle use"
   - "Unusual access patterns and anomalies"
 ```
 
 ### **Pengesanan Ancaman Masa Nyata**
 
-**Analitik Tingkah Laku:**
-- **Analitik Tingkah Laku Pengguna (UBA)**: Pengesanan corak akses pengguna yang luar biasa
-- **Analitik Tingkah Laku Entiti (EBA)**: Pemantauan tingkah laku pelayan dan alat MCP
-- **Pengesanan Anomali Pembelajaran Mesin**: Pengenalpastian ancaman keselamatan dikuasakan oleh AI
-- **Korelasi Intelijen Ancaman**: Memadankan aktiviti yang diperhatikan dengan corak serangan yang diketahui
+**Analisis Tingkah Laku:**
+- **Analisis Tingkah Laku Pengguna (UBA)**: Pengesanan corak akses pengguna yang luar biasa
+- **Analisis Tingkah Laku Entiti (EBA)**: Pemantauan tingkah laku pelayan dan alat MCP
+- **Pengesanan Anomali Pembelajaran Mesin**: Pengenalpastian ancaman keselamatan berasaskan AI
+- **Korelasi Risikan Ancaman**: Pemadanan aktiviti yang diperhatikan dengan corak serangan yang diketahui
 
-## 9. **Tindak Balas & Pemulihan Insiden**
+## 9. **Respons dan Pemulihan Insiden**
 
-### **Keupayaan Tindak Balas Automatik**
+### **Keupayaan Respons Automatik**
 
-**Tindakan Tindak Balas Segera:**
+**Tindakan Respons Segera:**
 ```yaml
 Threat Containment:
-  session_management:
-    - "Immediate session termination"
+  access_containment:
+    - "Revoke affected credentials and application state handles"
     - "Account lockout procedures"
     - "Access privilege revocation"
   
@@ -410,27 +479,27 @@ Recovery Procedures:
 ### **Keupayaan Forensik**
 
 **Sokongan Penyiasatan:**
-- **Pemeliharaan Jejak Audit**: Pembalakan tidak berubah dengan integriti kriptografi
-- **Pengumpulan Bukti**: Pengumpulan automatik artifak keselamatan berkaitan
-- **Pembinaan Semula Garis Masa**: Susunan terperinci acara yang membawa kepada insiden keselamatan
-- **Penilaian Impak**: Penilaian skop kompromi dan pendedahan data
+- **Pengekalan Jejak Audit**: Pengelogan tidak boleh ubah dengan integriti kriptografi
+- **Pengumpulan Bukti**: Pengumpulan automatik artifak keselamatan yang berkaitan
+- **Pembinaan Semula Garis Masa**: Urutan peristiwa terperinci yang membawa kepada insiden keselamatan
+- **Penilaian Impak**: Penilaian skop pencerobohan dan pendedahan data
 
 ## **Prinsip Utama Seni Bina Keselamatan**
 
 ### **Pertahanan Berlapis**
-- **Berbilang Lapisan Keselamatan**: Tiada titik kegagalan tunggal dalam seni bina keselamatan
-- **Kawalan Redundan**: Langkah keselamatan bertindih untuk fungsi kritikal
-- **Mekanisme Gagal Selamat**: Lalai selamat apabila sistem menghadapi ralat atau serangan
+- **Berbilang Lapisan Keselamatan**: Tiada satu titik kegagalan dalam seni bina keselamatan
+- **Kawalan Berlebihan**: Langkah keselamatan bertindih untuk fungsi kritikal
+- **Mekanisme Gagal Selamat**: Lalai yang selamat apabila sistem menghadapi ralat atau serangan
 
-### **Pelaksanaan Kepercayaan Sifar**
-- **Jangan Pernah Percaya, Sentiasa Sahkan**: Pengesahan berterusan semua entiti dan permintaan
-- **Prinsip Hak Istimewa Terendah**: Hak akses minimum untuk semua komponen
-- **Micro-segmentasi**: Kawalan rangkaian dan akses granular
+### **Pelaksanaan Zero Trust**
+- **Jangan Percaya, Sentiasa Sahkan**: Pengesahan berterusan bagi semua entiti dan permintaan
+- **Prinsip Keistimewaan Minimum**: Hak akses minimum untuk semua komponen
+- **Pembahagian Mikro**: Kawalan rangkaian dan akses yang terperinci
 
 ### **Evolusi Keselamatan Berterusan**
-- **Penyesuaian Lanskap Ancaman**: Kemas kini berkala untuk menangani ancaman yang muncul
-- **Keberkesanan Kawalan Keselamatan**: Penilaian dan penambahbaikan berterusan kawalan
-- **Pematuhan Spesifikasi**: Penyesuaian dengan piawaian keselamatan MCP yang berkembang
+- **Penyesuaian terhadap Landskap Ancaman**: Kemas kini berkala untuk menangani ancaman baharu
+- **Keberkesanan Kawalan Keselamatan**: Penilaian dan penambahbaikan kawalan secara berterusan
+- **Pematuhan Spesifikasi**: Penjajaran dengan piawaian keselamatan MCP yang sentiasa berkembang
 
 ---
 
@@ -441,10 +510,10 @@ Recovery Procedures:
 - [Amalan Terbaik Keselamatan MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
 - [Spesifikasi Kebenaran MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
 
-### **Sumber Keselamatan OWASP MCP**
-- [Panduan Keselamatan OWASP MCP Azure](https://microsoft.github.io/mcp-azure-security-guide/) - Top 10 OWASP MCP lengkap dengan pelaksanaan Azure
-- [OWASP MCP Top 10](https://owasp.org/www-project-mcp-top-10/) - Risiko keselamatan rasmi OWASP MCP
-- [Bengkel Sidang Kemuncak Keselamatan MCP (Sherpa)](https://azure-samples.github.io/sherpa/) - Latihan keselamatan praktikal untuk MCP di Azure
+### **Sumber Keselamatan MCP OWASP**
+- [Panduan Keselamatan MCP Azure OWASP](https://microsoft.github.io/mcp-azure-security-guide/) - OWASP MCP Top 10 yang menyeluruh dengan pelaksanaan Azure
+- [OWASP MCP Top 10](https://owasp.org/www-project-mcp-top-10/) - Risiko keselamatan MCP rasmi OWASP
+- [Bengkel Sidang Kemuncak Keselamatan MCP (Sherpa)](https://azure-samples.github.io/sherpa/) - Latihan keselamatan amali untuk MCP pada Azure
 
 ### **Penyelesaian Keselamatan Microsoft**
 - [Microsoft Prompt Shields](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection)
@@ -454,22 +523,26 @@ Recovery Procedures:
 
 ### **Piawaian Keselamatan**
 - [Amalan Terbaik Keselamatan OAuth 2.0 (RFC 9700)](https://datatracker.ietf.org/doc/html/rfc9700)
-
 - [OWASP Top 10 untuk Model Bahasa Besar](https://genai.owasp.org/)
-
 - [Rangka Kerja Keselamatan Siber NIST](https://www.nist.gov/cyberframework)
 
 ---
 
 > **Penting:** Kawalan keselamatan ini mencerminkan Spesifikasi MCP
-> `2026-07-28`. Sentiasa sahkan dengan
+> `2026-07-28`. Sentiasa sahkan berdasarkan
 > [dokumentasi rasmi terkini](https://modelcontextprotocol.io/specification/2026-07-28/)
 > kerana piawaian terus berkembang.
 
-## Apa Seterusnya
+## Inti pati
 
-- Kembali ke: [Gambaran Keseluruhan Modul Keselamatan](./README.md)
-- Teruskan ke: [Modul 3: Bermula](../03-GettingStarted/README.md)
+Pilih kawalan untuk setiap sempadan kepercayaan, kemudian sahkan pelaksanaannya;
+senarai dasar contoh bukan pengganti penguatkuasaan.
+
+## Langkah Seterusnya
+
+- Sebelumnya: [amalan terbaik keselamatan MCP](./mcp-security-best-practices.md)
+- Kembali ke: [Pelajaran keselamatan](./README.md)
+- Teruskan perjalanan teras: [Pengesahan ringkas](../03-GettingStarted/11-simple-auth/README.md)
 
 ---
 

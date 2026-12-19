@@ -1,83 +1,99 @@
-# サンプル
+# JavaScript実践サーバー
 
-これはMCPサーバー用のJavaScriptサンプルです
+このレッスンは [MCP仕様2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-以下は、LLMへのモックコールを行うツールを登録する例です：
+Node.jsを使い `26.14.0`, `@modelcontextprotocol/server` テストクライアントと `2.4.0`,
+Zodを使います `4.6.7`。これは
+[実践的な実装レッスン](../../README.md)の一つで、所要時間はセットアップとダウンロードを除き60～120
+分です。基本的なJavaScriptとMCPツールの知識が必要です。サーバーを実行して、ツールとリソースを試し、どの応答がシミュレートされたものかを確認します。
+SDKはサーバーの構築に使うライブラリです。リソーステンプレートは変数部分を含む
+アドレスを定義します。スキーマ検証はツール引数が想定どおりの形式であるかを確認します。モニタリングイベントは、何が起きたかを記録するためにプログラムが出力するメッセージです。
+リソーステンプレートは
+スキーマ検証はツール引数が想定どおりの形式であるかを確認します。
+モニタリングイベントは、プログラムが起きたことを記録するために出力するメッセージです。
+何が起きたかを記録するためのものです。
 
-```javascript
-this.mcpServer.tool(
-    'completion',
-    {
-    model: z.string(),
-    prompt: z.string(),
-    options: z.object({
-        temperature: z.number().optional(),
-        max_tokens: z.number().optional(),
-        stream: z.boolean().optional()
-    }).optional()
-    },
-    async ({ model, prompt, options }) => {
-    console.log(`Processing completion request for model: ${model}`);
-    
-    // Validate model
-    if (!this.models.includes(model)) {
-        throw new Error(`Model ${model} not supported`);
-    }
-    
-    // Emit event for monitoring/metrics
-    this.events.emit('request', { 
-        type: 'completion', 
-        model, 
-        timestamp: new Date() 
-    });
-    
-    // In a real implementation, this would call an AI model
-    // Here we just echo back parts of the request with a mock response
-    const response = {
-        id: `mcp-resp-${Date.now()}`,
-        model,
-        text: `This is a response to: ${prompt.substring(0, 30)}...`,
-        usage: {
-        promptTokens: prompt.split(' ').length,
-        completionTokens: 20,
-        totalTokens: prompt.split(' ').length + 20
-        }
-    };
-    
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-    
-    // Emit completion event
-    this.events.emit('completion', {
-        model,
-        timestamp: new Date()
-    });
-    
-    return {
-        content: [
-        {
-            type: 'text',
-            text: JSON.stringify(response)
-        }
-        ]
-    };
-    }
-);
-```
+[index.js](../../../../../04-PracticalImplementation/samples/javascript/index.js) 補完ツールとテンプレート化された
+`search://{query}` リソース、スキーマ検証、ローカルのモニタリングイベントを示します。
+モデル識別子は `demo-model`です。応答、トークン数、遅延はシミュレートされています。
+AIや検索プロバイダーには接続せず、ストリーミング生成の例でもありません。
+トークンはモデルが使用するテキストの断片です。この例の
+トークン数はシミュレーションであり、モデル使用量の測定値ではありません。
 
-## インストール
+## インストールして実行する
 
-次のコマンドを実行してください：
+このディレクトリから実行します。
 
-```bash
-npm install
-```
-
-## 実行
-
-```bash
+```powershell
+npm ci
 npm start
 ```
 
-**免責事項**：  
-本書類はAI翻訳サービス「[Co-op Translator](https://github.com/Azure/co-op-translator)」を使用して翻訳されました。正確性を期しておりますが、自動翻訳には誤りや不正確な部分が含まれる可能性があります。原文の言語によるオリジナル文書が正式な情報源とみなされるべきです。重要な情報については、専門の人間による翻訳を推奨します。本翻訳の利用により生じた誤解や誤訳について、当方は一切の責任を負いかねます。
+サーバーは標準入力/出力 (stdio)を介してクライアントからの接続を待ちます。ここにシェルコマンドを入力しないでください。
+ログは標準エラー出力 (stderr)に出力されます。標準出力
+(stdout) はMCPメッセージ専用です。
+Ctrl+Cを押してサーバーを停止します。Inspectorを使わずに試すには、サーバーを停止して、以下の共通テストスイートを実行してください。
+テストスイートが独自にサーバーを起動します。
+
+この実装ではSDKの `registerTool` と `registerResource`
+メソッドを使用します。 `serveStdio` は現在のプロトコルを使って通信を開始し、
+古い接続開始方式を拒否します。サポートするバージョンの一覧だけでは、メッセージの送信方法は選択されません。
+サポートするバージョンの一覧だけでは、メッセージの送信方法は選択されません。
+
+## 共通プロトコルテストを実行する
+
+このテストスイートは、このサーバーとビルド済みのTypeScript版の両方を起動します。
+
+```powershell
+npm ci
+Push-Location ..\typescript
+npm ci
+npm run build
+Pop-Location
+npm test
+```
+
+ディスカバリーにより、クライアントはサーバーが対応している機能を確認できます。4つのテストでは、実際のディスカバリー、補完ツール、不正なモデル入力、リソーステンプレートと読み取り、ツール一覧の一貫性、リクエストと
+キャッシュのメタデータ、未対応バージョン、古いハンドシェイクがないことを検証します。
+キャッシュメタデータは、結果を保存して再利用できるかどうかを示します。
+4つのテストが成功し、失敗がないことを確認してください。
+キャッシュメタデータは、結果を保存して再利用できるかどうかを示します。
+モックのプロトコルではなく、公式SDKと生のstdioメッセージを使用します。
+が `npm ci` 失敗する場合は、Nodeの
+バージョンとパッケージレジストリへの接続を確認してください。テストスイートでTypeScriptのビルドが見つからない場合は、
+を実行する前に、インストールとビルドの手順をもう一度行ってください。 `npm test`.
+
+## サーバーを確認する
+
+まず [Inspector CLIのセットアップ](../../README.md#inspector-cli-setup) に従ってください。
+このディレクトリから実行します。
+
+```powershell
+node $env:INSPECTOR_CLI node index.js `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI node index.js `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
+```
+
+個別に実行するInspectorコマンドは、それ以外の場合、旧プロトコル時代の設定がデフォルトになります。
+このサンプルにはリモートリスナーもOAuth実装もありません。OAuthはサービスへのアクセスを許可するための
+フレームワークです。ここでの信頼境界は、サーバーを起動するローカルプロセスです。
+サーバーを起動するローカルプロセスです。
+
+## 確認して次に進む
+
+次の `completion` 登録箇所を [index.js](../../../../../04-PracticalImplementation/samples/javascript/index.js)で確認してください。モデルに接続せずに、何を
+返しますか？
+
+サーバーはツール入力を検証し、リソーステンプレートを提供します。補完と検索の応答はいずれもシミュレートされたものです。
+補完と検索の応答はいずれもシミュレートされたものです。
+[レッスンの演習](../../README.md#exercise) に戻るか、
+[ページネーション](../../pagination/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**免責事項**：
+本書類は AI 翻訳サービス [Co-op Translator](https://github.com/Azure/co-op-translator) を使用して翻訳されています。正確性を期していますが、自動翻訳には誤りや不正確な部分が含まれる可能性があることをご承知おきください。原文の原語版が正式な情報源とみなされるべきです。重要な情報については、専門の人間による翻訳を推奨します。本翻訳の利用により生じたいかなる誤解や解釈違いについても、当方は責任を負いかねます。
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

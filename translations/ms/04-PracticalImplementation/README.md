@@ -1,287 +1,225 @@
-# Pelaksanaan Praktikal
+# Pelaksanaan praktikal
 
-[![Cara Membina, Menguji, dan Melancarkan Apl MCP dengan Alat dan Aliran Kerja Sebenar](../../../translated_images/ms/05.64bea204e25ca891.webp)](https://youtu.be/vCN9-mKBDfQ)
+[![Bina, uji dan gunakan aplikasi MCP](../../../translated_images/ms/05.64bea204e25ca891.webp)](https://youtu.be/vCN9-mKBDfQ)
 
-_(Klik imej di atas untuk menonton video pelajaran ini)_
+Gunakan sumber berversi di bawah apabila video menunjukkan sintaks SDK yang lebih lama.
 
-Pelaksanaan praktikal adalah di mana kuasa Model Context Protocol (MCP) menjadi nyata. Walaupun memahami teori dan seni bina di belakang MCP adalah penting, nilai sebenar muncul apabila anda menerapkan konsep-konsep ini untuk membina, menguji, dan melancarkan penyelesaian yang menyelesaikan masalah dunia sebenar. Bab ini menghubungkan jurang antara pengetahuan konsep dan pembangunan praktikal, membimbing anda melalui proses membawa aplikasi berasaskan MCP ke kehidupan.
+Bab ini mengubah konsep MCP menjadi alat, sumber, gesaan dan
+klien yang berfungsi. Mulakan dengan contoh setempat, uji tingkah laku protokolnya, kemudian
+pertimbangkan kawalan tambahan yang diperlukan untuk penggunaan jarak jauh.
 
-Sama ada anda sedang membangunkan pembantu pintar, mengintegrasikan AI ke dalam aliran kerja perniagaan, atau membina alat khusus untuk pemprosesan data, MCP menyediakan asas yang fleksibel. Reka bentuk yang tidak bergantung bahasa dan SDK rasmi untuk bahasa pengaturcaraan popular menjadikannya boleh diakses oleh pelbagai pembangun. Dengan menggunakan SDK ini, anda boleh dengan cepat membuat prototaip, iterasi, dan skala penyelesaian anda merentas platform dan persekitaran yang berbeza.
+Pelajaran ini menyasarkan [spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Dalam bahagian berikut, anda akan menemui contoh praktikal, kod sampel, dan strategi pelancaran yang menunjukkan cara melaksanakan MCP dalam C#, Java dengan Spring, TypeScript, JavaScript, dan Python. Anda juga akan belajar cara untuk mengesan ralat dan menguji pelayan MCP anda, mengurus API, dan melancarkan penyelesaian ke awan menggunakan Azure. Sumber praktikal ini direka untuk mempercepatkan pembelajaran anda dan membantu anda membina aplikasi MCP yang kukuh dan sedia untuk pengeluaran dengan yakin.
+**Tahap:** Pertengahan. **Anggaran masa latihan:** 60–120 minit,
+tidak termasuk persediaan, muat turun dan penyediaan sumber awan.
 
-## Gambaran Keseluruhan
+## Sebelum bermula
 
-Pelajaran ini menumpukan pada aspek praktikal pelaksanaan MCP merentas pelbagai bahasa pengaturcaraan. Kami akan meneroka cara menggunakan SDK MCP dalam C#, Java dengan Spring, TypeScript, JavaScript, dan Python untuk membina aplikasi kukuh, mengesan ralat dan menguji pelayan MCP, serta mencipta sumber, arahan, dan alat yang boleh digunakan semula.
+Selesaikan pelajaran [pengujian](../03-GettingStarted/08-testing/README.md) dan
+[penggunaan](../03-GettingStarted/09-deployment/README.md) terlebih dahulu.
+Anda sepatutnya boleh menjalankan pelayan setempat, menggunakan klien untuk memanggil alat dan
+menerangkan sebab akses jarak jauh memerlukan pengesahan dan kebenaran. Pilih
+satu bahasa yang boleh anda baca; anda tidak perlu memasang setiap persekitaran masa jalan.
 
-## Objektif Pembelajaran
+SDK **SDK** (kit pembangunan perisian) ialah set pustaka untuk membina
+perisian. **stdio** (input standard/output) membolehkan klien bertukar-tukar mesej
+dengan proses yang dimulakannya. Cache **cache** menyimpan hasil untuk kemungkinan penggunaan semula;
+metadata cache memberitahu klien sama ada dan berapa lama hasil itu boleh digunakan semula. Gerbang
+**gerbang** berada di antara klien dengan pelayan dan boleh menyemak atau menghala permintaan
+rangkaian.
 
-Menjelang akhir pelajaran ini, anda akan dapat:
+## Objektif pembelajaran
 
-- Melaksanakan penyelesaian MCP menggunakan SDK rasmi dalam pelbagai bahasa pengaturcaraan
-- Mengesan ralat dan menguji pelayan MCP secara sistematik
-- Mencipta dan menggunakan ciri pelayan (Sumber, Arahan, dan Alat)
-- Mereka bentuk aliran kerja MCP yang berkesan untuk tugasan kompleks
-- Mengoptimumkan pelaksanaan MCP untuk prestasi dan kebolehpercayaan
+Pada akhir pelajaran ini, anda akan dapat:
 
-## Sumber SDK Rasmi
+- Melaksanakan ciri MCP menggunakan SDK rasmi.
+- Menyahpepijat dan menguji interaksi klien-pelayan sebenar.
+- Membina alat, sumber dan gesaan yang boleh digunakan semula.
+- Mereka bentuk aliran kerja yang menggabungkan beberapa alat.
+- Menerangkan penomboran halaman, pengendalian kegagalan dan batas penggunaan jarak jauh.
 
-Model Context Protocol menawarkan SDK rasmi untuk pelbagai bahasa (selaras dengan [Spesifikasi MCP 2025-11-25](https://spec.modelcontextprotocol.io/specification/2025-11-25/)):
+## Latihan: pilih satu contoh
 
+1. Pilih satu baris dan ikuti arahan persediaan serta pengujiannya. Python ialah
+   permulaan yang baik jika anda mahu melihat pelayan dan klien bersama-sama.
+2. Cari satu alat berdaftar dan jejaki inputnya melalui panggilan klien
+   dan hasilnya. Kemudian cari sumber atau gesaan, jika contoh itu menyediakannya.
+3. Jalankan semakan input tidak sah dalam ujian contoh itu. Kenal pasti sama ada
+   kegagalan itu ralat pengesahan, ralat alat atau masalah sambungan.
+4. Kembali ke sini untuk latihan dan semakan pengetahuan di bawah.
+
+README contoh menggunakan arahan PowerShell; jalankannya dari direktori yang dinyatakan.
+Persediaan dan kebergantungan berbeza mengikut bahasa.
+
+| Contoh | Sasaran SDK | Sasaran masa jalan | Fokus |
+| --- | --- | --- | --- |
+| [C#](samples/csharp/README.md) | `ModelContextProtocol` `2.4.1` | SDK .NET `10.0.404` | Pelayan HTTP dan pengaturan tempatan Aspire |
+| [Java](samples/java/containerapp/README.md) | SDK Java `2.2.0`, Spring AI `2.1.0` | JDK `25.0.5.1+2`, Maven `3.9.16` | Integrasi Spring dan sempadan penyedia |
+| [JavaScript](samples/javascript/README.md) | Pelayan modular/klien `2.4.0` | Node.js `26.14.0` | Alat pelengkapan, templat sumber, peristiwa |
+| [TypeScript](samples/typescript/README.md) | Pelayan modular/klien `2.4.0` | Node.js `26.14.0` | Padanan bertip dan ujian protokol bersama |
+| [Python](samples/python/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | Alat, sumber, gesaan, klien lengkap |
+| [Penomboran halaman](pagination/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | Halaman katalog terhad dan kursor yang disahkan |
+| [Penyimpanan cache](caching/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | `ttlMs` dan `cacheScope` petunjuk, mod cache, stor kongsi |
+
+Ini ialah sasaran pengesahan, bukannya jaminan bahawa setiap hos atau
+perkhidmatan luaran menyokong semakan ini. Keluaran SDK dan semakan protokol ialah
+nombor versi yang berbeza. Ikuti persediaan dan bukti setiap contoh.
+
+Alat pelengkapan Node dan Python menggunakan `demo-model` serta respons simulasi.
+Alat tersebut tidak memanggil penyedia atau membuktikan kualiti, kependaman atau penggunaan token
+model sebenar. Ujian menyuntik sempadan penyedia apabila berkenaan; panggilan awan langsung
+kekal sebagai semakan berasingan.
+
+Rujukan rasmi:
+
+- [Gambaran keseluruhan SDK](https://modelcontextprotocol.io/docs/sdk)
 - [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
-- [Java dengan Spring SDK](https://github.com/modelcontextprotocol/java-sdk) **Nota:** memerlukan kebergantungan pada [Project Reactor](https://projectreactor.io). (Lihat [isu perbincangan 246](https://github.com/orgs/modelcontextprotocol/discussions/246).)
-- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
-- [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
-- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk)
-- [Go SDK](https://github.com/modelcontextprotocol/go-sdk)
+- [SDK Java](https://github.com/modelcontextprotocol/java-sdk)
+- [SDK TypeScript](https://github.com/modelcontextprotocol/typescript-sdk)
+- [SDK Python](https://github.com/modelcontextprotocol/python-sdk)
+- [Spesifikasi semasa](https://modelcontextprotocol.io/specification/2026-07-28/)
+
+## Laksanakan primitif pelayan
+
+**Sumber** mendedahkan konteks melalui URI. Senaraikan sumber atau templat sumber,
+kemudian baca URI tertentu. Contoh Python mendedahkan `models://` dan
+`greeting://{name}` templat. Akses sumber masih memerlukan kebenaran apabila
+data itu bukan untuk umum.
+
+**Gesaan** menyediakan mesej boleh guna semula yang boleh dipersembahkan oleh aplikasi kepada
+model. Gesaan Python `review_code` menyisipkan kod yang diberikan ke dalam permintaan
+semakan; ia tidak menjalankan kod atau melakukan semakan itu sendiri.
+
+**Alat** mendedahkan operasi yang boleh dipanggil berserta skema input. Model boleh mencadangkan
+panggilan, tetapi hos mengawal pelaksanaan, kelulusan pengguna dan akses. Sahkan
+argumen, beri kebenaran untuk operasi yang diminta dan pulangkan ralat yang jelas apabila
+berlaku kegagalan. Pengesahan skema sahaja tidak memberikan kebenaran untuk tindakan.
+
+Baca sumber yang dipautkan dan bukannya menyalin `.tool(...)`yang lebih lama, pemulaan,
+atau fragmen panggil balik pelayan-ke-klien. Contoh Node menggunakan pendaftaran SDK
+modular dan titik masuk `serveStdio` moden. Klien Python menetapkan
+semakan itu dan menghantar penemuan secara jelas, bagi mengelakkan cache penemuan tersemat SDK yang
+ditetapkan versinya.
+
+## Uji tingkah laku protokol
+
+Protokol moden tidak menggunakan `initialize`,
+`notifications/initialized`, atau `Mcp-Session-Id`. Setiap permintaan membawa
+versi dan metadata kliennya. Pelayan melaksanakan `server/discover`, memulangkan
+metadata pelayan dan menolak semakan yang tidak disokong.
+
+Ujian memulakan klien dan pelayan sebenar. Sesetengahnya bertukar-tukar mesej antara
+proses melalui stdio; yang lain menghantar permintaan HTTP ke alamat gelung balik, yang
+kekal pada mesin anda sendiri. Sesetengah ujian turut memeriksa mesej asal,
+termasuk jenis hasil dan metadata cache, dan bukannya hanya paparan berformat Inspector.
+sahaja.
+
+Suite kongsi Node memasang kedua-dua varian bahasa, membina TypeScript,
+dan berjalan sekali daripada JavaScript. Suite Python turut melancarkan program penomboran halaman
+dan penyimpanan cache. Ikuti README masing-masing untuk arahan tepat.
+
+Jauhkan log daripada stdout untuk pelayan stdio. Diagnosis kegagalan sebelum mencuba semula;
+mencuba semula operasi tulis tanpa kunci operasi aplikasi dan penyelarasan boleh
+mengulangi kesan sampingannya. Kunci operasi ialah pengecam yang digunakan aplikasi
+untuk mengenali percubaan semula bagi operasi tulis yang sama; pelayan mesti menyemak dan merekodkannya
+agar perlindungan itu berfungsi. Penyelarasan bermaksud menyemak sama ada operasi tulis
+telah pun berkuat kuasa sebelum memutuskan tindakan seterusnya. Untuk senarai yang lebih besar,
+ikuti latihan [penomboran halaman](pagination/README.md).
+
+## Persediaan CLI Inspector
+
+Inspector ialah alat pilihan untuk menghantar permintaan kepada pelayan MCP;
+ujian contoh tidak memerlukannya. Ikuti arahan [binaan daripada sumber](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+untuk membina Inspector `2.18.0`, kemudian tetapkan laluan CLI dalam PowerShell:
+
+```powershell
+$env:INSPECTOR_CLI = $inspector
+```
+
+Kembali ke direktori contoh yang dipilih dan jalankan arahan CLI yang didokumenkan.
+Sentiasa nyatakan `--protocol-era modern`: arahan ad hoc sebaliknya akan menggunakan lalai
+legasi. `--connect-timeout 15000` mengambil masa dalam milisaat. Gunakan satu pilihan
+`--tool-arg` variadik untuk beberapa `key=value` argumen.
+
+Ini membina CLI, bukan aplikasi web interaktif. Gunakan hanya
+data contoh yang tidak sensitif dan semak kebergantungan sebelum menggunakan data peribadi.
+
+## Lindungi penggunaan jarak jauh
+
+Contoh stdio setempat bergantung pada pelancaran proses yang dipercayai. Meletakkannya di belakang
+pendengar rangkaian tidak secara automatik menambah pengesahan atau kebenaran.
+Untuk HTTP Boleh Strim, setiap permintaan memerlukan `Mcp-Method` yang sepadan dan, jika
+diperlukan, pengepala `Mcp-Name` . Gerbang mesti mengekalkan isi dan
+metadata yang diperlukan, mengesahkan atau meneruskan cabaran pengesahan yang sesuai, dan
+tidak memperkenalkan semula ID sesi yang telah dibuang atau aliran `/sse` legasi.
+
+Azure API Management ialah salah satu contoh gerbang. Ia boleh menggunakan dasar dan
+mengehadkan kadar permintaan, tetapi pelayan masih perlu menyemak bahawa token dikeluarkan
+untuknya dan bahawa pemanggil dibenarkan melakukan operasi yang diminta. Jangan hantarkan
+terus token yang ditujukan kepada sumber lain kepada perkhidmatan hiliran.
+Buang kelayakan dan isi permintaan sensitif daripada log.
+
+Gunakan latihan penggunaan ini selepas contoh setempat berjaya:
+
+1. Pilih contoh HTTP dan dokumentasikan port, titik akhir serta masa jalan sebenar.
+2. Pakejkan sumber semasa, bukan templat luaran legasi yang dianggap
+   serasi dengan protokol. Simpan rahsia dalam stor rahsia platform.
+3. Konfigurasikan HTTPS dan kebenaran sebelum membuka akses awam. Semak bahawa
+   token itu ditujukan kepada pelayan ini dan hanya memberikan keizinan yang
+   diperlukan oleh pemanggil.
+4. Konfigurasikan pengendalian pengepala/permintaan gerbang dan saiz permintaan yang terhad,
+   masa pelaksanaan dan kadar.
+5. Daripada klien SDK sebenar, sahkan penemuan dan operasi yang dibenarkan melalui
+   gerbang. Sahkan juga bahawa token yang tiada, khalayak yang salah, keizinan yang tidak mencukupi
+   dan pengepala nama kaedah yang bercanggah/akan gagal.
+6. Uji pembersihan, penggiliran kelayakan dan kebolehcerapan tanpa merekodkan
+   token atau kandungan peribadi mentah.
+
+Contoh setempat tidak mengkonfigurasikan penggunaan jarak jauh, penyedia identiti
+atau dasar gerbang. Sahkan setiap satunya secara berasingan sebelum mendedahkan perkhidmatan.
+Penyediaan sumber mungkin dikenakan kos; gunakan langganan ujian dan bersihkan
+sumber.
 
-## Bekerja dengan SDK MCP
-
-Bahagian ini menyediakan contoh praktikal pelaksanaan MCP merentas pelbagai bahasa pengaturcaraan. Anda boleh menemui kod sampel dalam direktori `samples` yang disusun mengikut bahasa.
-
-### Sampel Tersedia
-
-Repositori ini termasuk [pelaksanaan sampel](../../../04-PracticalImplementation/samples) dalam bahasa berikut:
-
-- [C#](./samples/csharp/README.md)
-- [Java dengan Spring](./samples/java/containerapp/README.md)
-- [TypeScript](./samples/typescript/README.md)
-- [JavaScript](./samples/javascript/README.md)
-- [Python](./samples/python/README.md)
-
-Setiap sampel menunjukkan konsep utama MCP dan corak pelaksanaan untuk bahasa dan ekosistem khusus tersebut.
-
-### Panduan Praktikal
-
-Panduan tambahan untuk pelaksanaan MCP praktikal:
-
-- [Penomboran dan Set Keputusan Besar](./pagination/README.md) - Mengendalikan penomboran berasaskan penuding bagi alat, sumber, dan set data besar
-
-## Ciri Teras Pelayan
-
-Pelayan MCP boleh melaksanakan mana-mana gabungan ciri ini:
-
-### Sumber
-
-Sumber menyediakan konteks dan data untuk digunakan oleh pengguna atau model AI:
-
-- Repositori dokumen
-- Pangkalan pengetahuan
-- Sumber data berstruktur
-- Sistem fail
-
-### Arahan
-
-Arahan adalah mesej dan aliran kerja yang berasaskan templat untuk pengguna:
-
-- Templat perbualan yang telah ditetapkan
-- Corak interaksi berpandu
-- Struktur dialog khusus
-
-### Alat
-
-Alat adalah fungsi untuk model AI laksanakan:
-
-- Utiliti pemprosesan data
-- Integrasi API luaran
-- Keupayaan pengiraan
-- Fungsi carian
-
-## Pelaksanaan Sampel: Pelaksanaan C#
-
-Repositori SDK C# rasmi mengandungi beberapa pelaksanaan sampel yang menunjukkan aspek berbeza MCP:
-
-- **Klien MCP Asas**: Contoh mudah menunjukkan cara mencipta klien MCP dan memanggil alat
-- **Pelayan MCP Asas**: Pelaksanaan pelayan minimum dengan pendaftaran alat asas
-- **Pelayan MCP Lanjutan**: Pelayan penuh ciri dengan pendaftaran alat, pengesahan, dan pengendalian ralat
-- **Integrasi ASP.NET**: Contoh menunjukkan integrasi dengan ASP.NET Core
-- **Corak Pelaksanaan Alat**: Pelbagai corak untuk melaksanakan alat dengan pelbagai tahap kerumitan
-
-SDK MCP C# masih dalam pratinjau dan API mungkin berubah. Kami akan terus mengemas kini blog ini seiring evolusi SDK.
-
-### Ciri Utama
-
-- [C# MCP Nuget ModelContextProtocol](https://www.nuget.org/packages/ModelContextProtocol)
-- Membina [Pelayan MCP pertama anda](https://devblogs.microsoft.com/dotnet/build-a-model-context-protocol-mcp-server-in-csharp/).
-
-Untuk sampel pelaksanaan C# lengkap, lawati [repositori sampel SDK C# rasmi](https://github.com/modelcontextprotocol/csharp-sdk)
-
-## Pelaksanaan sampel: Pelaksanaan Java dengan Spring
-
-SDK Java dengan Spring menawarkan pilihan pelaksanaan MCP yang kukuh dengan ciri tahap perusahaan.
-
-### Ciri Utama
-
-- Integrasi Spring Framework
-- Keselamatan jenis yang kukuh
-- Sokongan pengaturcaraan reaktif
-- Pengendalian ralat menyeluruh
-
-Untuk sampel pelaksanaan Java dengan Spring lengkap, lihat [sampel Java dengan Spring](samples/java/containerapp/README.md) dalam direktori sampel.
-
-## Pelaksanaan sampel: Pelaksanaan JavaScript
-
-SDK JavaScript menyediakan pendekatan ringan dan fleksibel untuk pelaksanaan MCP.
-
-### Ciri Utama
-
-- Sokongan Node.js dan pelayar
-- API berasaskan janji
-- Integrasi mudah dengan Express dan rangka kerja lain
-- Sokongan WebSocket untuk penstriman
-
-Untuk sampel pelaksanaan JavaScript lengkap, lihat [sampel JavaScript](samples/javascript/README.md) dalam direktori sampel.
-
-## Pelaksanaan sampel: Pelaksanaan Python
-
-SDK Python menawarkan pendekatan Pythonik untuk pelaksanaan MCP dengan integrasi rangka kerja ML yang sangat baik.
-
-### Ciri Utama
-
-- Sokongan async/await dengan asyncio
-- Integrasi FastAPI
-- Pendaftaran alat mudah
-- Integrasi asli dengan perpustakaan ML popular
-
-Untuk sampel pelaksanaan Python lengkap, lihat [sampel Python](samples/python/README.md) dalam direktori sampel.
-
-## Pengurusan API
-
-Azure API Management adalah jawapan hebat bagi bagaimana kita dapat mengamankan Pelayan MCP. Idea adalah untuk meletakkan instans Azure API Management di hadapan Pelayan MCP anda dan membiarkannya mengendalikan ciri-ciri yang mungkin anda mahu seperti:
-
-- had kadar
-- pengurusan token
-- pemantauan
-- pengimbangan beban
-- keselamatan
-
-### Sampel Azure
-
-Berikut adalah Sampel Azure yang melakukan perkara tersebut, iaitu [mencipta Pelayan MCP dan mengamankannya dengan Azure API Management](https://github.com/Azure-Samples/remote-mcp-apim-functions-python).
-
-Lihat bagaimana aliran kebenaran berlaku dalam imej di bawah:
-
-![APIM-MCP](https://github.com/Azure-Samples/remote-mcp-apim-functions-python/blob/main/mcp-client-authorization.gif?raw=true)
-
-Dalam imej sebelum ini, perkara berikut berlaku:
-
-- Pengesahan/Kebenaran berlaku menggunakan Microsoft Entra.
-- Azure API Management bertindak sebagai pintu masuk dan menggunakan dasar untuk mengarahkan dan mengurus trafik.
-- Azure Monitor merekod semua permintaan untuk analisis lanjut.
-
-#### Aliran kebenaran
-
-Mari lihat aliran kebenaran dengan lebih terperinci:
-
-![Sequence Diagram](https://github.com/Azure-Samples/remote-mcp-apim-functions-python/blob/main/infra/app/apim-oauth/diagrams/images/mcp-client-auth.png?raw=true)
-
-#### Spesifikasi kebenaran MCP
-
-Ketahui lebih lanjut tentang [Spesifikasi Kebenaran MCP](https://spec.modelcontextprotocol.io/specification/2025-11-25/basic/authorization/)
-
-## Melancarkan Pelayan MCP Jauh ke Azure
-
-Mari lihat jika kita boleh melancarkan sampel yang disebut sebelum ini:
-
-1. Klon repositori
-
-    ```bash
-    git clone https://github.com/Azure-Samples/remote-mcp-apim-functions-python.git
-    cd remote-mcp-apim-functions-python
-    ```
-
-1. Daftarkan penyedia sumber `Microsoft.App`.
-
-   - Jika anda menggunakan Azure CLI, jalankan `az provider register --namespace Microsoft.App --wait`.
-   - Jika anda menggunakan Azure PowerShell, jalankan `Register-AzResourceProvider -ProviderNamespace Microsoft.App`. Kemudian jalankan `(Get-AzResourceProvider -ProviderNamespace Microsoft.App).RegistrationState` selepas beberapa ketika untuk memeriksa jika pendaftaran selesai.
-
-1. Jalankan perintah [azd](https://aka.ms/azd) ini untuk menyediakan perkhidmatan pengurusan api, aplikasi fungsi (dengan kod) dan semua sumber Azure lain yang diperlukan
-
-    ```shell
-    azd up
-    ```
-
-    Perintah ini harus melancarkan semua sumber awan di Azure
-
-### Menguji pelayan anda dengan MCP Inspector
-
-1. Dalam **tetingkap terminal baru**, pasang dan jalankan MCP Inspector
-
-    ```shell
-    npx @modelcontextprotocol/inspector
-    ```
-
-    Anda sepatutnya melihat antara muka seperti:
-
-    ![Connect to Node inspector](../../../translated_images/ms/connect.141db0b2bd05f096.webp)
-
-1. CTRL klik untuk memuatkan aplikasi web MCP Inspector dari URL yang dipaparkan oleh aplikasi (contoh: [http://127.0.0.1:6274/#resources](http://127.0.0.1:6274/#resources))
-1. Tetapkan jenis pengangkutan kepada `SSE`
-1. Tetapkan URL ke titik akhir SSE Pengurusan API anda yang sedang berjalan yang dipaparkan selepas `azd up` dan **Sambungkan**:
-
-    ```shell
-    https://<apim-servicename-from-azd-output>.azure-api.net/mcp/sse
-    ```
-
-1. **Senaraikan Alat**. Klik pada alat dan **Jalankan Alat**.
-
-Jika semua langkah berjaya, anda kini berhubung dengan pelayan MCP dan anda telah dapat memanggil alat.
-
-## Pelayan MCP untuk Azure
-
-[Remote-mcp-functions](https://github.com/Azure-Samples/remote-mcp-functions-dotnet): Set repositori ini adalah templat permulaan pantas untuk membina dan melancarkan pelayan MCP (Model Context Protocol) jauh tersuai menggunakan Azure Functions dengan Python, C# .NET atau Node/TypeScript.
-
-Sampel ini menyediakan penyelesaian lengkap yang membolehkan pembangun untuk:
-
-- Membina dan jalankan secara lokal: Membangun dan mengesan ralat pelayan MCP di mesin lokal
-- Lancarkan ke Azure: Lancarkan ke awan dengan mudah menggunakan arahan azd up yang ringkas
-- Sambungkan dari klien: Sambungkan ke pelayan MCP dari pelbagai klien termasuk mod agen Copilot VS Code dan alat MCP Inspector
-
-### Ciri Utama
-
-- Keselamatan secara reka bentuk: Pelayan MCP diamankan menggunakan kunci dan HTTPS
-- Pilihan pengesahan: Menyokong OAuth menggunakan pengesahan terbina dalam dan/atau Pengurusan API
-- Pengasingan rangkaian: Membenarkan pengasingan rangkaian menggunakan Rangkaian Maya Azure (VNET)
-- Seni bina tanpa pelayan: Menggunakan Azure Functions untuk pelaksanaan berasaskan acara yang boleh diskalakan
-- Pembangunan tempatan: Sokongan pembangunan dan pengesanan ralat tempatan yang menyeluruh
-- Pelancaran mudah: Proses pelancaran yang dipermudahkan ke Azure
-
-Repositori termasuk semua fail konfigurasi yang diperlukan, kod sumber, dan definisi infrastruktur untuk memulakan dengan cepat pelaksanaan pelayan MCP yang sedia untuk pengeluaran.
-
-- [Azure Remote MCP Functions Python](https://github.com/Azure-Samples/remote-mcp-functions-python) - Pelaksanaan sampel MCP menggunakan Azure Functions dengan Python
-
-- [Azure Remote MCP Functions .NET](https://github.com/Azure-Samples/remote-mcp-functions-dotnet) - Pelaksanaan sampel MCP menggunakan Azure Functions dengan C# .NET
-
-- [Azure Remote MCP Functions Node/Typescript](https://github.com/Azure-Samples/remote-mcp-functions-typescript) - Pelaksanaan sampel MCP menggunakan Azure Functions dengan Node/TypeScript.
-
-## Penemuan Utama
-
-- SDK MCP menyediakan alat khusus bahasa untuk melaksanakan penyelesaian MCP yang kukuh
-- Proses mengesan ralat dan menguji adalah penting untuk aplikasi MCP yang boleh dipercayai
-- Templat arahan boleh digunakan semula membolehkan interaksi AI yang konsisten
-- Aliran kerja yang direka dengan baik boleh mengatur tugasan kompleks menggunakan pelbagai alat
-- Melaksanakan penyelesaian MCP memerlukan pertimbangan keselamatan, prestasi, dan pengendalian ralat
+Lihat [spesifikasi kebenaran](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+dan [pelajaran keselamatan](../02-Security/README.md) sebelum penggunaan.
 
 ## Latihan
 
-Reka aliran kerja MCP praktikal yang menangani masalah dunia sebenar dalam domain anda:
+Reka aliran kerja untuk masalah dalam bidang anda:
 
-1. Kenal pasti 3-4 alat yang berguna untuk menyelesaikan masalah ini
-2. Cipta diagram aliran kerja yang menunjukkan bagaimana alat-alat ini berinteraksi
-3. Laksanakan versi asas salah satu alat menggunakan bahasa pilihan anda
-4. Cipta templat arahan yang akan membantu model menggunakan alat anda dengan berkesan
+1. Kenal pasti tiga atau empat operasi berguna serta keizinan yang diperlukan.
+2. Lukiskan cara hos, penyedia model, klien MCP dan pelayan berinteraksi.
+3. Laksanakan satu operasi menggunakan corak SDK sebenar daripada contoh yang boleh dijalankan.
+4. Tambah gesaan yang menerangkan cara menggunakannya tanpa memberikan kuasa tambahan.
+5. Uji pelaksanaan yang berjaya, input tidak sah, penolakan dan permintaan berulang.
+6. Tentukan keadaan yang memerlukan pemegang, tamat tempoh atau kunci operasi yang jelas.
 
-## Sumber Tambahan
+## Uji pemahaman anda
 
----
+1. Apakah perbezaan antara alat, sumber dan gesaan?
+2. Mengapakah pengesahan skema sahaja tidak memberikan kebenaran untuk panggilan alat?
+3. Apakah yang mesti dilakukan oleh klien dengan kursor penomboran halaman?
 
-## Apakah Seterusnya
+**Semakan:** Alat melaksanakan operasi, sumber membekalkan konteks dan
+gesaan membekalkan mesej boleh guna semula. Kebenaran secara berasingan menentukan sama ada
+pemanggil boleh melaksanakan operasi. Hantar semula kursor tanpa mengubahnya sehingga
+pelayan tidak lagi memulangkan kursor seterusnya.
 
-Seterusnya: [Topik Lanjutan](../05-AdvancedTopics/README.md)
+## Ringkasan dan langkah seterusnya
+
+Anda telah menjejaki operasi MCP setempat dan mempertimbangkan perubahan pada sempadan
+rangkaian. Teruskan dengan [penomboran halaman](pagination/README.md) dan
+[penyimpanan cache](caching/README.md) untuk latihan pilihan yang lebih tertumpu, kemudian gunakan perkara yang
+telah anda pelajari dalam
+[amalan terbaik](../08-BestPractices/README.md) dan
+[kajian kes](../09-CaseStudy/README.md). Untuk cabang pilihan yang lebih mendalam, lihat
+[topik lanjutan](../05-AdvancedTopics/README.md).
+
+**Pelajaran terdahulu:** [Menggunakan pelayan MCP](../03-GettingStarted/09-deployment/README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Penafian**:  
-Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha untuk ketepatan, sila ambil perhatian bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidaktepatan. Dokumen asal dalam bahasa asalnya hendaklah dianggap sebagai sumber yang sah dan utama. Untuk maklumat yang kritikal, terjemahan profesional oleh manusia adalah disyorkan. Kami tidak bertanggungjawab terhadap sebarang salah faham atau tafsiran yang timbul daripada penggunaan terjemahan ini.
+**Penafian**:
+Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha untuk ketepatan, sila ambil maklum bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidaktepatan. Dokumen asal dalam bahasa asalnya harus dianggap sebagai sumber yang sahih. Untuk maklumat penting, terjemahan oleh manusia profesional adalah disyorkan. Kami tidak bertanggungjawab terhadap sebarang salah faham atau salah tafsir yang timbul daripada penggunaan terjemahan ini.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

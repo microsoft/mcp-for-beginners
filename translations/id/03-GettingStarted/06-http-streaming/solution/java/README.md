@@ -1,193 +1,120 @@
-# Calculator HTTP Streaming Demo
+# Alirkan progres perhitungan MCP melalui HTTP
 
-Proyek ini mendemonstrasikan HTTP streaming menggunakan Server-Sent Events (SSE) dengan Spring Boot WebFlux. Terdiri dari dua aplikasi:
+Pelajaran ini menargetkan [spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- **Calculator Server**: Layanan web reaktif yang melakukan perhitungan dan mengalirkan hasil menggunakan SSE
-- **Calculator Client**: Aplikasi klien yang mengonsumsi endpoint streaming
+Jalankan server dan klien Java yang mengalirkan progres perhitungan melalui HTTP.
 
 ## Prasyarat
 
-- Java 17 atau lebih tinggi
-- Maven 3.6 atau lebih tinggi
+Gunakan Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
+Spring AI 2.1.0 dan MCP Java SDK 2.2.0.
+Tinjau [pelajaran Streamable HTTP](../../README.md) terlebih dahulu.
 
-## Struktur Proyek
+## Yang akan Anda pelajari
 
-```
-java/
-├── calculator-server/     # Spring Boot server with SSE endpoint
-│   ├── src/main/java/com/example/calculatorserver/
-│   │   ├── CalculatorServerApplication.java
-│   │   └── CalculatorController.java
-│   └── pom.xml
-├── calculator-client/     # Spring Boot client application
-│   ├── src/main/java/com/example/calculatorclient/
-│   │   └── CalculatorClientApplication.java
-│   └── pom.xml
-└── README.md
-```
+- Menyediakan operasi aritmetika sebagai alat MCP sungguhan melalui Streamable HTTP.
+- Mengirim notifikasi progres sebelum perhitungan selesai.
+- Mengonsumsi progres yang dialirkan dan hasil akhir dengan SDK resmi.
+- Mengembalikan kesalahan alat secara eksplisit untuk operasi yang tidak valid.
 
-## Cara Kerja
+**Catatan lama:** Demonstrasi ad-hoc sebelumnya `GET /calculate` SSE telah
+digantikan oleh `POST /mcp`. SSE tetap membingkai respons POST yang dialirkan; SSE
+bukan transport lama terpisah ataupun koneksi GET yang dapat dilanjutkan.
 
-1. **Calculator Server** menyediakan endpoint `/calculate` yang:
-   - Menerima parameter query: `a` (angka), `b` (angka), `op` (operasi)
-   - Operasi yang didukung: `add`, `sub`, `mul`, `div`
-   - Mengembalikan Server-Sent Events dengan progres perhitungan dan hasil
+## Penyiapan
 
-2. **Calculator Client** terhubung ke server dan:
-   - Membuat permintaan untuk menghitung `7 * 5`
-   - Mengonsumsi respons streaming
-   - Mencetak setiap event ke konsol
+Di dalam `calculator-server` direktori:
 
-## Menjalankan Aplikasi
-
-### Opsi 1: Menggunakan Maven (Direkomendasikan)
-
-#### 1. Mulai Calculator Server
-
-Buka terminal dan masuk ke direktori server:
-
-```bash
-cd calculator-server
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-Server akan berjalan di `http://localhost:8080`
+Server terikat pada `127.0.0.1:8080` dan hanya mengizinkan header Host dan Origin loopback
+. Server tidak memerlukan sesi atau jabat tangan inisialisasi.
+Contoh lokal ini tidak memiliki autentikasi; jangan publikasikan.
 
-Anda akan melihat output seperti:
-```
-Started CalculatorServerApplication in X.XXX seconds
-Netty started on port 8080 (http)
-```
+Di terminal lain, dari `calculator-client`:
 
-#### 2. Jalankan Calculator Client
-
-Buka **terminal baru** dan masuk ke direktori client:
-
-```bash
-cd calculator-client
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-Client akan terhubung ke server, melakukan perhitungan, dan menampilkan hasil streaming.
+Di macOS dan Linux, gunakan `/` di jalur JAR.
 
-### Opsi 2: Menggunakan Java langsung
+## Cara kerja streaming
 
-#### 1. Kompilasi dan jalankan server:
+`CalculatorController.calculate` adalah sebuah `@McpTool` metode. Parameternya
+`McpSyncNotifier` memberi tahu Spring AI untuk mengalirkan respons.
+`notifier.progress` mengirim notifikasi progres sebelum alat mengembalikan
+hasil MCP akhir. SDK menangani pembingkaian HTTP dan metadata permintaan.
 
-```bash
-cd calculator-server
-mvn clean package
-java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
+Klien menemukan server dan memanggil:
+
+```java
+static CallToolResult calculate(McpSyncClient client) {
+    return client.tool("calculate")
+        .arguments(Map.of("a", 7, "b", 5, "op", "mul"))
+        .progress(progress -> System.out.println(progress.message()))
+        .call();
+}
 ```
 
-#### 2. Kompilasi dan jalankan client:
+Anda akan melihat `Calculating: 7.0 mul 5.0`, `Calculation complete`, dan
+hasil alat yang berisi `35.0`. Setiap hasil membawa `resultType`.
 
-```bash
-cd calculator-client
-mvn clean package
-java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
+## Operasi dan kesalahan
+
+Alat `calculate` memerlukan nilai numerik untuk `a`, nilai numerik untuk `b`, dan sebuah `op` string:
+`add`, `sub`, `mul`, atau `div`. Pembagian dengan nol dan operasi yang tidak dikenal menghasilkan
+kesalahan alat, bukan `NaN`.
+
+## Pengujian
+
+`mvn clean verify` di server akan memulai port lokal acak dan menjalankan klien
+SDK resmi. Pengujian ini memeriksa penemuan, daftar alat, keempat operasi,
+peristiwa progres yang berurutan, kasus kesalahan, dan daftar sumber daya serta/prompt yang kosong.
+Tidak diperlukan kredensial atau layanan eksternal.
+
+Saat server berjalan, periksa alat dari baris perintah:
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 `
+  --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern `
+  --connect-timeout 15000 --method tools/call --tool-name calculate `
+  --tool-arg a=7 b=5 op=mul
 ```
 
-## Menguji Server Secara Manual
+Era protokol yang ditentukan secara eksplisit menghindari nilai bawaan Inspector yang lebih lama untuk target
+ad-hoc. Konten alat akhir adalah `35.0`.
 
-Anda juga bisa menguji server menggunakan browser atau curl:
+Klien menggunakan `127.0.0.1:8080` sebagai endpoint tetapnya. Jika port 8080
+sedang digunakan, hentikan layanan lain jika Anda memilikinya, lalu mulai server. Hentikan
+aplikasi dengan Ctrl+C di terminal tempat aplikasi tersebut berjalan.
 
-### Menggunakan browser:
-Kunjungi: `http://localhost:8080/calculate?a=10&b=5&op=add`
+## Pemecahan masalah
 
-### Menggunakan curl:
-```bash
-curl "http://localhost:8080/calculate?a=10&b=5&op=add" -H "Accept: text/event-stream"
-```
+Jika klien tidak dapat terhubung, periksa apakah server berjalan di
+`127.0.0.1:8080`. Jika perintah Maven tidak ditemukan, instal Maven 3.9.16 dan
+pastikan Maven tercantum di PATH.
 
-## Output yang Diharapkan
+## Periksa pemahaman Anda
 
-Saat menjalankan client, Anda akan melihat output streaming seperti:
+Kapan klien menerima notifikasi progres? Selama permintaan berlangsung,
+sebelum hasil alat akhir.
 
-```
-event:info
-data:Calculating: 7.0 mul 5.0
+## Ringkasan
 
-event:result
-data:35.0
-```
+Server mengalirkan notifikasi progres sebelum mengembalikan hasil alat.
 
-## Operasi yang Didukung
+## Selanjutnya
 
-- `add` - Penjumlahan (a + b)
-- `sub` - Pengurangan (a - b)
-- `mul` - Perkalian (a * b)
-- `div` - Pembagian (a / b, mengembalikan NaN jika b = 0)
+Lanjutkan dengan [MCP Inspector](../../../13-mcp-inspector/README.md).
 
-## Referensi API
+---
 
-### GET /calculate
-
-**Parameter:**
-- `a` (wajib): Angka pertama (double)
-- `b` (wajib): Angka kedua (double)
-- `op` (wajib): Operasi (`add`, `sub`, `mul`, `div`)
-
-**Respons:**
-- Content-Type: `text/event-stream`
-- Mengembalikan Server-Sent Events dengan progres perhitungan dan hasil
-
-**Contoh Permintaan:**
-```
-GET /calculate?a=7&b=5&op=mul HTTP/1.1
-Host: localhost:8080
-Accept: text/event-stream
-```
-
-**Contoh Respons:**
-```
-event: info
-data: Calculating: 7.0 mul 5.0
-
-event: result
-data: 35.0
-```
-
-## Pemecahan Masalah
-
-### Masalah Umum
-
-1. **Port 8080 sudah digunakan**
-   - Hentikan aplikasi lain yang menggunakan port 8080
-   - Atau ubah port server di `calculator-server/src/main/resources/application.yml`
-
-2. **Koneksi ditolak**
-   - Pastikan server sudah berjalan sebelum menjalankan client
-   - Periksa apakah server berhasil dijalankan di port 8080
-
-3. **Masalah nama parameter**
-   - Proyek ini sudah menyertakan konfigurasi compiler Maven dengan flag `-parameters`
-   - Jika mengalami masalah binding parameter, pastikan proyek dibangun dengan konfigurasi ini
-
-### Menghentikan Aplikasi
-
-- Tekan `Ctrl+C` di terminal tempat aplikasi berjalan
-- Atau gunakan `mvn spring-boot:stop` jika dijalankan sebagai proses latar belakang
-
-## Teknologi yang Digunakan
-
-- **Spring Boot 3.3.1** - Framework aplikasi
-- **Spring WebFlux** - Framework web reaktif
-- **Project Reactor** - Library reactive streams
-- **Netty** - Server I/O non-blocking
-- **Maven** - Alat build
-- **Java 17+** - Bahasa pemrograman
-
-## Langkah Selanjutnya
-
-Coba modifikasi kode untuk:
-- Menambahkan operasi matematika lainnya
-- Menyertakan penanganan error untuk operasi yang tidak valid
-- Menambahkan logging request/response
-- Mengimplementasikan autentikasi
-- Menambahkan unit test
-
-**Penafian**:  
-Dokumen ini telah diterjemahkan menggunakan layanan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Meskipun kami berupaya untuk mencapai akurasi, harap diketahui bahwa terjemahan otomatis mungkin mengandung kesalahan atau ketidakakuratan. Dokumen asli dalam bahasa aslinya harus dianggap sebagai sumber yang sahih. Untuk informasi penting, disarankan menggunakan terjemahan profesional oleh manusia. Kami tidak bertanggung jawab atas kesalahpahaman atau penafsiran yang keliru yang timbul dari penggunaan terjemahan ini.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Penafian**:
+Dokumen ini telah diterjemahkan menggunakan layanan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Meskipun kami berupaya untuk mencapai akurasi, harap diketahui bahwa terjemahan otomatis mungkin mengandung kesalahan atau ketidakakuratan. Dokumen asli dalam bahasa aslinya harus dianggap sebagai sumber yang sah. Untuk informasi penting, disarankan menggunakan terjemahan profesional oleh manusia. Kami tidak bertanggung jawab atas kesalahpahaman atau penafsiran yang keliru yang timbul dari penggunaan terjemahan ini.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

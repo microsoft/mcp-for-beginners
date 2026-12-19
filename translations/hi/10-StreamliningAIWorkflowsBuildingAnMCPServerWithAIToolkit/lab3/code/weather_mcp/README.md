@@ -1,69 +1,100 @@
-# Weather MCP Server
+# मौसम MCP सर्वर
 
-यह Python में एक नमूना MCP Server है जो नकली उत्तरों के साथ मौसम उपकरणों को लागू करता है। इसे अपने स्वयं के MCP Server के लिए एक आधार के रूप में उपयोग किया जा सकता है। इसमें निम्नलिखित विशेषताएँ शामिल हैं:
+टाइप किए गए टूल, संसाधन और प्रॉम्प्ट सीखें।
+यह पाठ लक्षित करता है [MCP विनिर्देश 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+CPython का उपयोग करें **3.13.17**, MCP SDK **2.3.0**, वैकल्पिक debugpy **1.8.22**,
+और वैकल्पिक Inspector **2.18.0**. मौसम डेटा एक नियतात्मक फ़िक्स्चर है,
+लाइव पूर्वानुमान नहीं; किसी बाहरी मौसम खाते की आवश्यकता नहीं है।
 
-- **Weather Tool**: एक उपकरण जो दिए गए स्थान के आधार पर नकली मौसम जानकारी प्रदान करता है।
-- **Agent Builder से कनेक्ट करें**: एक फीचर जो आपको परीक्षण और डीबगिंग के लिए MCP सर्वर को Agent Builder से कनेक्ट करने की अनुमति देता है।
-- **[MCP Inspector](https://github.com/modelcontextprotocol/inspector) में डीबग करें**: एक फीचर जो आपको MCP Inspector का उपयोग करके MCP Server को डीबग करने की अनुमति देता है।
+यह चलाने योग्य साथी है [लैब 3](../../README.md)। एक टूल निष्पादित करता है
+मौसम की खोज, एक संसाधन फ़िक्स्चर की व्याख्या करता है, और एक प्रॉम्प्ट मॉडल को
+पुनः उपयोग योग्य अनुरोध देता है।
 
-## Weather MCP Server टेम्पलेट के साथ शुरू करें
+## इंस्टॉल करें और चलाएँ
 
-> **पूर्वापेक्षाएँ**
->
-> आपके स्थानीय विकास मशीन पर MCP Server चलाने के लिए, आपको निम्नलिखित की आवश्यकता होगी:
->
-> - [Python](https://www.python.org/)
-> - (*वैकल्पिक - यदि आप uv पसंद करते हैं*) [uv](https://github.com/astral-sh/uv)
-> - [Python Debugger Extension](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+इस डायरेक्टरी से PowerShell में:
 
-## वातावरण तैयार करें
+```powershell
+python -m venv "$env:TEMP\mcp10-weather"
+$python = "$env:TEMP\mcp10-weather\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-इस परियोजना के लिए वातावरण सेटअप करने के दो तरीके हैं। आप अपनी पसंद के अनुसार किसी एक को चुन सकते हैं।
+सर्वर चालू रखें। इसका एंडपॉइंट है `http://127.0.0.1:3001/mcp`.
+इसके बजाय stdio के लिए, चलाएँ `& $python .\src\__init__.py stdio` किसी MCP
+क्लाइंट के माध्यम से; stdout प्रोटोकॉल संदेशों के लिए आरक्षित है। HTTP सर्वर को रोकें
+काम पूरा होने पर Ctrl+C दबाकर।
 
-> नोट: वर्चुअल वातावरण बनाने के बाद सुनिश्चित करने के लिए VSCode या टर्मिनल को रीलोड करें कि वर्चुअल वातावरण का Python उपयोग हो रहा है।
+uv के लिए, सेट करें `UV_PROJECT_ENVIRONMENT` किसी छोटे, समर्पित पाथ पर, जैसे
+`$env:TEMP\mcp10-weather-uv`कमिट किए गए ट्रांज़िटिव रिज़ॉल्यूशन का उपयोग करने के लिए, चलाएँ
+`uv sync --frozen --extra dev
+--python 3.13.17`फिर `uv run --frozen python src/__init__.py http`.
+देखें [मॉड्यूल के सेटअप और प्लेटफ़ॉर्म संबंधी नोट्स](../../../README.md#install-and-test-the-complete-module).
 
-| तरीका | कदम |
-| -------- | ----- |
-| `uv` का उपयोग करते हुए | 1. वर्चुअल वातावरण बनाएं: `uv venv` <br>2. VSCode कमांड "***Python: Select Interpreter***" चलाएं और बनाए गए वर्चुअल वातावरण से Python चुनें <br>3. डिपेंडेंसियां (डेव डिपेंडेंसियां सहित) इंस्टॉल करें: `uv pip install -r pyproject.toml --extra dev` |
-| `pip` का उपयोग करते हुए | 1. वर्चुअल वातावरण बनाएं: `python -m venv .venv` <br>2. VSCode कमांड "***Python: Select Interpreter***" चलाएं और बनाए गए वर्चुअल वातावरण से Python चुनें<br>3. डिपेंडेंसियां (डेव डिपेंडेंसियां सहित) इंस्टॉल करें: `pip install -e .[dev]` | 
+## सभी क्षमताओं का अभ्यास करें
 
-पर्यावरण सेटअप करने के बाद, आप Agent Builder के माध्यम से MCP क्लाइंट के रूप में अपने स्थानीय विकास मशीन में सर्वर चला सकते हैं:
-1. VS Code डीबग पैनल खोलें। `Debug in Agent Builder` चुनें या MCP सर्वर को डीबग करना शुरू करने के लिए `F5` दबाएं।
-2. Microsoft Foundry Toolkit Agent Builder का उपयोग करके [इस प्रॉम्प्ट](../../../../../../../../../../../open_prompt_builder) के साथ सर्वर का परीक्षण करें। सर्वर स्वतः Agent Builder से जुड़ जाएगा।
-3. प्रॉम्प्ट के साथ सर्वर का परीक्षण करने के लिए `Run` पर क्लिक करें।
+अनुसरण करें [साझा Inspector सेटअप का](../../../inspector/README.md) बजाय
+पुराने Inspector 2.0 निर्भरता बंडल को इंस्टॉल करने के। यह वैकल्पिक है और
+सर्वर की रनटाइम निर्भरताओं का हिस्सा नहीं है।
 
-**बधाई हो**! आपने सफलतापूर्वक Agent Builder के माध्यम से MCP क्लाइंट के रूप में अपने स्थानीय विकास मशीन में Weather MCP Server चलाया है।
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+| ऑपरेशन | इनपुट | अपेक्षित परिणाम |
+| --- | --- | --- |
+| `server/discover` | कोई तर्क नहीं | इसमें शामिल है `2026-07-28` और सर्वर की पहचान |
+| `tools/list` | कोई तर्क नहीं | `get_weather` इनपुट और आउटपुट स्कीमा के साथ |
+| `tools/call` | `get_weather`, सिएटल | `temperature_c: 21`, `condition: Sunny`, और एक सिंथेटिक-डेटा स्रोत |
+| `resources/read` | `weather://guide` | फ़िक्स्चर डेटा की व्याख्या करता है |
+| `prompts/get` | `weather_report`, सिएटल | सिंथेटिक डेटा संबंधी सावधानी |
 
-## टेम्पलेट में क्या शामिल है
+संसाधनों को पढ़ने से पहले उनकी और प्रॉम्प्ट की सूची बनाएँ। खाली स्थानों से
+टूल परिणाम मिलता है, जिसमें `isError: true`होता है; अनुपलब्ध संसाधनों पर JSON-RPC त्रुटि आती है
+`-32602`. SDK आवश्यक `resultType`, पहचान मेटाडेटा और
+कैश संकेत उपलब्ध कराता है, बिना कस्टम प्रोटोकॉल सीरियलाइज़ेशन के।
 
-| फ़ोल्डर / फ़ाइल| सामग्री                                     |
-| ------------ | -------------------------------------------- |
-| `.vscode`    | डीबगिंग के लिए VSCode फाइलें                 |
-| `.aitk`      | Microsoft Foundry Toolkit के लिए कॉन्फ़िगरेशन               |
-| `src`        | weather mcp सर्वर का स्रोत कोड                 |
+Agent Builder के लिए, स्थानीय Streamable HTTP एंडपॉइंट को मैन्युअल रूप से जोड़ें और
+अपना उपलब्ध डिप्लॉयमेंट चुनें। कोई `.aitk` कॉन्फ़िगरेशन या स्वचालित
+कनेक्शन उपलब्ध नहीं कराया गया है। क्लाउड-होस्टेड एजेंट आपके लूपबैक सर्वर तक नहीं पहुँच सकता।
 
-## Weather MCP Server को कैसे डीबग करें
+## डिबग और परीक्षण करें
 
-> नोट्स:
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) MCP सर्वरों के परीक्षण और डीबगिंग के लिए एक दृश्य डेवलपर टूल है।
-> - सभी डीबगिंग मोड ब्रेकपॉइंट्स का समर्थन करते हैं, इसलिए आप टूल इम्प्लीमेंटेशन कोड में ब्रेकपॉइंट्स जोड़ सकते हैं।
+मौजूदा लिसनर रोकें, VS Code में यह एनवायरनमेंट चुनें, और शुरू करें:
 
-| डीबग मोड | विवरण | डीबग करने के कदम |
-| ---------- | ----------- | --------------- |
-| Agent Builder | Microsoft Foundry Toolkit के माध्यम से Agent Builder में MCP सर्वर को डीबग करें। | 1. VS Code डीबग पैनल खोलें। `Debug in Agent Builder` चुनें और MCP सर्वर को डीबग करना शुरू करने के लिए `F5` दबाएं।<br>2. Microsoft Foundry Toolkit Agent Builder का उपयोग करके [इस प्रॉम्प्ट](../../../../../../../../../../../open_prompt_builder) के साथ सर्वर का परीक्षण करें। सर्वर स्वतः Agent Builder से जुड़ जाएगा।<br>3. प्रॉम्प्ट के साथ सर्वर का परीक्षण करने के लिए `Run` पर क्लिक करें। |
-| MCP Inspector | MCP Inspector का उपयोग करके MCP सर्वर को डीबग करें। | 1. [Node.js](https://nodejs.org/) इंस्टॉल करें।<br> 2. Inspector सेटअप करें: `cd inspector` && `npm install` <br> 3. VS Code डीबग पैनल खोलें। `Debug SSE in Inspector (Edge)` या `Debug SSE in Inspector (Chrome)` चुनें। डीबग शुरू करने के लिए F5 दबाएं।<br> 4. जब MCP Inspector ब्राउज़र में लॉन्च हो, तो इस MCP सर्वर को कनेक्ट करने के लिए `Connect` बटन क्लिक करें।<br> 5. फिर आप `List Tools` कर सकते हैं, एक टूल चुन सकते हैं, पैरामीटर इनपुट कर सकते हैं, और अपने सर्वर को डीबग करने के लिए `Run Tool` कर सकते हैं।<br> |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-## डिफ़ॉल्ट पोर्ट और कस्टमाइज़ेशन
+Python Debugger को इससे अटैच करें `127.0.0.1:5678`, इसमें एक ब्रेकपॉइंट सेट करें `get_weather`,
+और Inspector को अलग से कनेक्ट करें। कोई पूर्व-कॉन्फ़िगर किया हुआ कंपाउंड लॉन्च
+प्रोफ़ाइल नहीं है। स्वचालित सत्यापन के लिए, इंस्टॉल करें
+[मॉड्यूल-रूट परीक्षण एनवायरनमेंट](../../../README.md#install-and-test-the-complete-module),
+फिर मॉड्यूल डायरेक्टरी से चलाएँ:
 
-| डीबग मोड | पोर्ट्स | परिभाषाएँ | कस्टमाइज़ेशन | नोट |
-| ---------- | ----- | ------------ | -------------- |-------------- |
-| Agent Builder | 3001 | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | ऊपर दिए गए पोर्ट्स को बदलने के लिए [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) संपादित करें। | लागू नहीं |
-| MCP Inspector | 3001 (सर्वर); 5173 और 3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | ऊपर दिए गए पोर्ट्स को बदलने के लिए [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) संपादित करें। | लागू नहीं |
+```powershell
+& $python -m pytest -q tests\test_protocol.py tests\test_tools.py
+```
 
-## प्रतिक्रिया
+परीक्षण वास्तविक SDK के माध्यम से मौसम टूल, संसाधन और प्रॉम्प्ट को जाँचते हैं।
+दृश्य डिबगिंग और Agent Builder कनेक्शन के लिए इंटरैक्टिव जाँच आवश्यक है।
 
-यदि आपके पास इस टेम्पलेट के लिए कोई प्रतिक्रिया या सुझाव हैं, तो कृपया [Microsoft Foundry Toolkit GitHub रिपॉजिटरी](https://github.com/microsoft/vscode-ai-toolkit/issues) पर एक इश्यू खोलें।
+## HTTP को सुरक्षित रूप से कॉन्फ़िगर करें
+
+सेट करें `PORT` शुरू करने से पहले किसी दूसरे पोर्ट को चुनने के लिए, और क्लाइंट URL अपडेट करें।
+सर्वर केवल संबंधित लूपबैक Host/Origin स्वीकार करता है। इसमें कोई
+प्रमाणीकरण नहीं है: इसे टनल के ज़रिए प्रकाशित न करें या सार्वजनिक रूप से बाइंड न करें।
+प्रोडक्शन प्राधिकरण, TLS, आइसोलेशन और प्रति-उपयोगकर्ता अनुमतियों के लिए देखें
+यह [डिप्लॉयमेंट सीमा](../../../README.md#connect-and-deploy-safely).
+
+## समस्या निवारण
+
+- अगर पोर्ट 3001 व्यस्त होने के कारण लिसनर शुरू नहीं हो सकता, तो दूसरे
+  सर्वर को रोकें या सेट करें `PORT` और अपने क्लाइंट URL को अपडेट करें।
+- अगर Inspector कनेक्ट नहीं हो पाता, तो जाँचें कि सर्वर चल रहा है और आपने
+  लूपबैक URL के लिए HTTP या Python कमांड के लिए stdio चुना है।
+- अगर कोई टूल अमान्य स्थान की सूचना देता है, तो अधिकतम इतने वर्णों वाली गैर-रिक्त स्ट्रिंग दें
+  120 वर्ण। अनुपलब्ध संसाधन एक प्रोटोकॉल त्रुटि है, मौसम डेटा नहीं।
+
+वापस जाएँ [लैब 3](../../README.md).
 
 ---
 

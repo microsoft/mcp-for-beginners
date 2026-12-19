@@ -1,191 +1,88 @@
-# Chạy mẫu
+# Trình xử lý công cụ cấp thấp
 
-## Cài đặt các phụ thuộc
+Bài học này hướng đến [đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Chạy máy chủ cục bộ với registry công cụ có kiểu và trình xử lý yêu cầu cấp thấp.
+
+## Bạn sẽ học được
+
+Liệt kê các công cụ và xác thực đối số trước khi gọi trình xử lý.
+
+## Điều kiện tiên quyết
+
+Sử dụng Node.js 26.14.0 LTS và SDK mô-đun 2.4.0. Ví dụ này duy trì một registry công cụ có kiểu
+và cài đặt các trình xử lý phương thức chuỗi cấp thấp cho `tools/list`
+và `tools/call` đến `McpServer.server`. Zod xác thực đối số trước khi
+các hàm callback chạy; SDK bổ sung lớp bao yêu cầu và phản hồi hiện đại.
+Trước tiên, hãy xem [bài học nâng cao về máy chủ](../../README.md) này.
+
+## Cài đặt, biên dịch và chạy
+
+Từ thư mục này:
 
 ```sh
-npm install
-```
-
-## Xây dựng
-
-```sh
+npm ci
 npm run build
-```
-
-## Chạy
-
-```sh
 npm start
 ```
 
-Bạn sẽ thấy dòng chữ:
+Máy chủ ghi thông tin chẩn đoán khởi động vào stderr và chờ JSON-RPC trên
+stdin. Không có gì xuất hiện trên stdout không có nghĩa là đã xảy ra lỗi. Dừng máy chủ bằng **Ctrl+C**.
 
-```text
-Registering tools...
-Starting server...
-```
-
-Tuyệt vời, điều đó có nghĩa là nó đã khởi động đúng cách.
-
-## Kiểm tra máy chủ
-
-Kiểm tra các khả năng với lệnh sau:
+## Kiểm thử
 
 ```sh
-npx @modelcontextprotocol/inspector node build/app.js
+npm test
 ```
 
-Điều này sẽ khởi động giao diện web của công cụ kiểm tra.
+Bài kiểm thử biên dịch ví dụ, kiểm tra các hàm callback số học và lược đồ JSON,
+đồng thời gọi cả hai công cụ thông qua ứng dụng khách SDK chính thức được ghim ở phiên bản `2026-07-28`.
 
-### Kiểm tra ở chế độ CLI
+Với Inspector 2.18.0:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-Bạn sẽ thấy đầu ra sau:
+Danh sách chứa `add` và `subtract`, mỗi công cụ đều yêu cầu giá trị số `a` và `b`.
+Lệnh gọi trả về kết quả văn bản chứa câu trả lời của hàm callback `3`.
+Kết quả công cụ cũng bao gồm các đối số đã cung cấp; hãy dùng các giá trị không nhạy cảm
+khi thử ví dụ.
 
-```json
-{
-  "tools": [
-    {
-      "name": "add",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    },
-    {
-      "name": "subtract",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    }
-  ]
-}
-```
+Dùng `--tool-name add2` để thử một công cụ không xác định, hoặc `--tool-arg a=1 c=2`
+để bỏ qua đối số bắt buộc `b`. Inspector có thể từ chối tên không xác định trước khi điều phối;
+một lệnh gọi trực tiếp sẽ đến được kết quả `isError: true` của máy chủ. Đối số không hợp lệ
+trả về lỗi công cụ kèm thông báo chẩn đoán của Zod, chứ không trả về kết quả
+phép tính số học thành công.
 
-Chạy một công cụ:
+Xem [bộ kiểm thử giao thức dùng chung](../../../tests/javascript/README.md) để biết các bước kiểm tra
+giao thức thô và phương án dự phòng Inspector dùng nguồn chính thức khi registry
+không có bản phát hành đã ghim.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
+## Khắc phục sự cố
 
-Bạn sẽ thấy phản hồi tương tự như:
+Nếu một lệnh không tìm thấy tệp hoặc gói đã biên dịch, hãy chạy `npm ci` và
+`npm run build` trong thư mục này trước khi thử lại.
 
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Tool add called with arguments: {\"a\":1,\"b\":2}, result: {\"content\":[{\"type\":\"text\",\"text\":\"3\"}]}"
-    }
-  ]
-```
+## Kiểm tra mức độ hiểu bài
 
-Thử kiểm tra một công cụ không tồn tại như "add2" với lệnh này:
+Điều gì xảy ra khi bên gọi bỏ qua một đối số bắt buộc? Bộ xác thực sẽ báo
+lỗi công cụ thay vì trả về kết quả phép tính số học.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add2 --tool-arg a=1 --tool-arg b=2
-```
+## Tóm tắt
 
-Bây giờ bạn sẽ thấy thông báo này cho biết rằng việc xác thực của bạn hoạt động:
+Registry mô tả các công cụ và xác thực đối số của chúng trước khi điều phối.
 
-```text
-{
-  "content": [],
-  "error": {
-    "code": "tool_not_found",
-    "message": "Tool add2 not found."
-  }
-```
+## Tiếp theo
 
-Ngoài ra, thử gửi tham số `c` mà sẽ bị từ chối bởi schema như sau:
-
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg c=2
-```
-
-Bây giờ bạn sẽ thấy lỗi "invalid arguments":
-
-```text
-{
-  "content": [],
-  "error": {
-    "code": "invalid_arguments",
-    "message": "Invalid arguments for tool add: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"b\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
-  }
-}
-```
+Quay lại [bài học nâng cao về máy chủ](../../README.md).
 
 ---
 
-**Tuyên bố miễn trừ trách nhiệm**:  
-Tài liệu này đã được dịch bằng dịch vụ dịch thuật AI [Co-op Translator](https://github.com/Azure/co-op-translator). Mặc dù chúng tôi cố gắng đảm bảo độ chính xác, xin lưu ý rằng các bản dịch tự động có thể chứa lỗi hoặc không chính xác. Tài liệu gốc bằng ngôn ngữ bản địa nên được coi là nguồn thông tin chính thức. Đối với các thông tin quan trọng, khuyến nghị sử dụng dịch vụ dịch thuật chuyên nghiệp bởi con người. Chúng tôi không chịu trách nhiệm cho bất kỳ sự hiểu lầm hoặc diễn giải sai nào phát sinh từ việc sử dụng bản dịch này.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Tuyên bố miễn trừ trách nhiệm**:
+Tài liệu này đã được dịch bằng dịch vụ dịch thuật AI [Co-op Translator](https://github.com/Azure/co-op-translator). Mặc dù chúng tôi cố gắng đảm bảo độ chính xác, xin lưu ý rằng bản dịch tự động có thể chứa lỗi hoặc sai sót. Tài liệu gốc bằng ngôn ngữ gốc nên được coi là nguồn tin chính thức. Đối với thông tin quan trọng, nên sử dụng dịch vụ dịch thuật chuyên nghiệp bởi con người. Chúng tôi không chịu trách nhiệm về bất kỳ hiểu lầm hoặc giải thích sai nào phát sinh từ việc sử dụng bản dịch này.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

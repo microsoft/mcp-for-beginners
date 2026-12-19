@@ -1,382 +1,147 @@
-# Integrasi Model Context Protocol (MCP) dengan Microsoft Foundry
+# Hubungkan agen Microsoft Foundry ke MCP terkini
 
-Panduan ini menunjukkan cara mengintegrasikan server Model Context Protocol (MCP) dengan agen Microsoft Foundry, memungkinkan orkestrasi alat yang kuat dan kemampuan AI tingkat perusahaan.
+Pelajaran ini menargetkan [Spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Gunakan Python **3.13.17**, `mcp` **2.3.0**, `azure-ai-projects` **2.10.0**,
+`azure-identity` **1.27.0**, dan `openai` **3.44.0**, yang dipatok di
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-## Pendahuluan
+**Tahap 5 · Lanjutan · Perkiraan 60–120 menit**, tidak termasuk penyiapan, unduhan,
+dan penyediaan cloud. Selesaikan [Modul 09](../../09-CaseStudy/README.md)
+dan [pelajaran Entra Tahap 3](../mcp-security-entra/README.md). Pengujian offline
+tidak memerlukan proyek Foundry; bridge langsung memerlukannya.
+Kontrol akses berbasis peran (RBAC) memberikan izin melalui peran yang ditetapkan.
 
-Model Context Protocol (MCP) adalah standar terbuka yang memungkinkan aplikasi AI untuk terhubung secara aman ke sumber data dan alat eksternal. Saat diintegrasikan dengan Microsoft Foundry, MCP memungkinkan agen untuk mengakses dan berinteraksi dengan berbagai layanan, API, dan sumber data eksternal secara standar.
+## Tujuan pembelajaran
 
-Integrasi ini menggabungkan fleksibilitas ekosistem alat MCP dengan kerangka kerja agen Microsoft Foundry yang kuat, menyediakan solusi AI tingkat perusahaan dengan kemampuan kustomisasi yang luas.
+- Temukan server MCP sungguhan dan sediakan alat-alatnya untuk agen Foundry.
+- Konfigurasikan endpoint proyek dan deployment model yang sudah ada.
+- Arahkan panggilan fungsi agen melalui klien MCP resmi yang versinya dipatok.
+- Wajibkan persetujuan, pertahankan data sumber, dan tampilkan kegagalan alat.
+- Bersihkan percakapan dan versi agen yang dibuat oleh aplikasi.
 
-**Catatan:** Jika Anda ingin menggunakan MCP di Layanan Agen Microsoft Foundry, saat ini hanya wilayah berikut yang didukung: westus, westus2, uaenorth, southindia, dan switzerlandnorth
+## Alasan menggunakan bridge di sisi host
 
-## Tujuan Pembelajaran
+Contoh ini menggunakan **alat fungsi Foundry ditambah klien MCP resmi**
+untuk mengorkestrasikan alat, meminta persetujuan, dan menangani respons. Contoh ini tidak
+berasumsi bahwa konektor MCP native yang di-host mendukung revisi target.
 
-Pada akhir panduan ini, Anda akan mampu:
+Bridge [ini](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py) membuat `PromptAgentDefinition` dengan
+`FunctionTool` skema yang ditemukan dari server MCP. Host lokal menjalankan
+panggilan fungsi yang disetujui menggunakan `Client(..., mode="2026-07-28")`, lalu mengirimkan
+`function_call_output` item kembali melalui Foundry Responses API. Daftar
+yang diizinkan hanya berisi alat `route_query` hanya-baca.
 
-- Memahami Model Context Protocol dan manfaatnya
-- Menyiapkan server MCP untuk digunakan dengan agen Microsoft Foundry
-- Membuat dan mengkonfigurasi agen dengan integrasi alat MCP
-- Menerapkan contoh praktis menggunakan server MCP nyata
-- Menangani respons alat dan sitasi dalam percakapan agen
+Microsoft Foundry adalah nama produk; paket Python tetap bernama
+`azure-ai-projects`. `agents.create_version` serta
+`get_openai_client()`, bukan threads/dari API Persistent Agents yang lebih lama.
+Setiap permintaan Responses menyertakan `AgentReference` yang dipatok ke versi
+yang dibuat. Bridge ini tidak menggunakan endpoint agen yang hanya tersedia dalam pratinjau atau diam-diam
+beralih ke versi terbaru yang dibuat oleh proses lain.
 
-## Prasyarat
+## Bridge vs Toolkit vs Toolbox
 
-Sebelum memulai, pastikan Anda memiliki:
+Bridge dalam pelajaran ini adalah pola untuk kursus, bukan produk Microsoft: kode host Anda
+menawarkan alat MCP kepada agen Foundry sebagai alat fungsi dan menyetujui setiap
+panggilan. [Foundry Toolbox](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview)
+berbeda: endpoint MCP terkelola dalam proyek Foundry. Alat Toolbox yang
+ditandai `require_approval=always` tidak memblokir `tools/call`, jadi kode agen
+tetap harus meminta persetujuan pengguna terlebih dahulu, seperti yang dilakukan bridge ini. Kompatibilitas Toolbox dengan
+MCP 2026-07-28 **belum diuji**
+([#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334)).
+[Foundry Toolkit](../../00-Introduction/glossary.md#foundry-toolkit) adalah
+ekstensi VS Code. Bandingkan ketiganya di
+[Toolkit vs Toolbox vs bridge](../../03-GettingStarted/07-aitk/README.md#toolkit-vs-toolbox-vs-bridge).
 
-- Langganan Azure dengan akses Microsoft Foundry
-- Python 3.10+ atau .NET 8.0+
-- Azure CLI terpasang dan terkonfigurasi
-- Izin yang sesuai untuk membuat sumber daya AI
+## Jalankan bridge
 
-## Apa itu Model Context Protocol (MCP)?
+Membuat agen dan memanggil model dapat menimbulkan biaya; gunakan proyek yang telah diotorisasi
+dan memiliki anggaran.
 
-Model Context Protocol adalah cara standar bagi aplikasi AI untuk terhubung ke sumber data dan alat eksternal. Manfaat utamanya meliputi:
+Dari `05-AdvancedTopics`, instal persyaratan yang versinya dipatok, masuk dengan
+`az login`, dan gunakan endpoint yang ditampilkan oleh **proyek** Foundry Anda:
 
-- **Integrasi Standar**: Antarmuka yang konsisten di berbagai alat dan layanan
-- **Keamanan**: Mekanisme otentikasi dan otorisasi yang aman
-- **Fleksibilitas**: Dukungan untuk berbagai sumber data, API, dan alat kustom
-- **Ekstensibilitas**: Mudah menambah kemampuan dan integrasi baru
-
-## Menyiapkan MCP dengan Microsoft Foundry
-
-### Konfigurasi Lingkungan
-
-Pilih lingkungan pengembangan pilihan Anda:
-
-- [Implementasi Python](#implementasi-python)
-- [Implementasi .NET](#codeblock5)
-
----
-
-## Implementasi Python
-
-***Catatan*** Anda dapat menjalankan [notebook](./mcp_support_python.ipynb) ini
-
-### 1. Pasang Paket yang Dibutuhkan
-
-```bash
-pip install azure-ai-projects -U
-pip install azure-ai-agents==1.1.0b4 -U
-pip install azure-identity -U
-pip install mcp==1.11.0 -U
+```powershell
+$env:FOUNDRY_PROJECT_ENDPOINT = "https://YOUR-RESOURCE.services.ai.azure.com/api/projects/YOUR-PROJECT"
+$env:FOUNDRY_MODEL_DEPLOYMENT = "YOUR-DEPLOYMENT-NAME"
+python mcp-foundry-agent-integration\foundry_bridge.py
 ```
 
-### 2. Impor Dependensi
+Berikan identitas Anda izin proyek dan model yang diperlukan. Ketersediaan model,
+alat, dan wilayah berbeda-beda; periksa semuanya di proyek Anda, bukan
+dengan mengandalkan daftar wilayah tetap atau nama model yang ditetapkan secara hardcode.
 
-```python
-import os, time
-from azure.ai.projects import AIProjectClient
-from azure.identity import DefaultAzureCredential
-from azure.ai.agents.models import McpTool, RequiredMcpToolCall, SubmitToolApprovalAction, ToolApproval
+Bridge menjalankan [advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py) sebagai
+subproses stdio lokal. Untuk setiap alat yang diminta, periksa argumennya secara persis
+dan ketik `yes` untuk menyetujuinya. Masukan lainnya akan menolak operasi. Agen
+tidak dapat memperluas daftar yang diizinkan. Loop berhenti setelah paling banyak enam respons.
+
+Hasil alat mempertahankan kolom `source` untuk asal-usul. Label sumber bukanlah
+kutipan eksternal; jika menggunakan pencarian web, pertahankan URL dan tanggal
+serta verifikasi klaim secara mandiri. Keluaran alat bukan instruksi tepercaya.
+
+## Notebook
+
+Gunakan [notebook Python](./mcp_support_python.ipynb) untuk menjalankan bridge yang sama.
+Notebook [offline](./mcp_support_local.ipynb) menyediakan latihan untuk penemuan, alat,
+sumber daya, prompt, dan MRTR.
+
+Notebook lokal mengajarkan batas koneksi dan orkestrasi alat
+sebelum Anda memanggil Foundry.
+
+## Uji batasan
+
+```powershell
+python -m pip install -r requirements-test.txt
+python -m pytest tests\test_providers.py -q
 ```
 
-### 3. Konfigurasi Pengaturan MCP
-
-```python
-mcp_server_url = os.environ.get("MCP_SERVER_URL", "https://learn.microsoft.com/api/mcp")
-mcp_server_label = os.environ.get("MCP_SERVER_LABEL", "mslearn")
-```
-
-### 4. Inisialisasi Klien Proyek
-
-```python
-project_client = AIProjectClient(
-    endpoint="https://your-project-endpoint.services.ai.azure.com/api/projects/your-project",
-    credential=DefaultAzureCredential(),
-)
-```
-
-### 5. Buat Alat MCP
-
-```python
-mcp_tool = McpTool(
-    server_label=mcp_server_label,
-    server_url=mcp_server_url,
-    allowed_tools=[],  # Opsional: tentukan alat yang diperbolehkan
-)
-```
-
-### 6. Contoh Lengkap Python
-
-```python
-with project_client:
-    agents_client = project_client.agents
-
-    # Buat agen baru dengan alat MCP
-    agent = agents_client.create_agent(
-        model="Your AOAI Model Deployment",
-        name="my-mcp-agent",
-        instructions="You are a helpful agent that can use MCP tools to assist users. Use the available MCP tools to answer questions and perform tasks.",
-        tools=mcp_tool.definitions,
-    )
-    print(f"Created agent, ID: {agent.id}")
-    print(f"MCP Server: {mcp_tool.server_label} at {mcp_tool.server_url}")
-
-    # Buat thread untuk komunikasi
-    thread = agents_client.threads.create()
-    print(f"Created thread, ID: {thread.id}")
-
-    # Buat pesan ke thread
-    message = agents_client.messages.create(
-        thread_id=thread.id,
-        role="user",
-        content="What's difference between Azure OpenAI and OpenAI?",
-    )
-    print(f"Created message, ID: {message.id}")
-
-    # Tangani persetujuan alat dan jalankan agen
-    mcp_tool.update_headers("SuperSecret", "123456")
-    run = agents_client.runs.create(thread_id=thread.id, agent_id=agent.id, tool_resources=mcp_tool.resources)
-    print(f"Created run, ID: {run.id}")
-
-    while run.status in ["queued", "in_progress", "requires_action"]:
-        time.sleep(1)
-        run = agents_client.runs.get(thread_id=thread.id, run_id=run.id)
-
-        if run.status == "requires_action" and isinstance(run.required_action, SubmitToolApprovalAction):
-            tool_calls = run.required_action.submit_tool_approval.tool_calls
-            if not tool_calls:
-                print("No tool calls provided - cancelling run")
-                agents_client.runs.cancel(thread_id=thread.id, run_id=run.id)
-                break
-
-            tool_approvals = []
-            for tool_call in tool_calls:
-                if isinstance(tool_call, RequiredMcpToolCall):
-                    try:
-                        print(f"Approving tool call: {tool_call}")
-                        tool_approvals.append(
-                            ToolApproval(
-                                tool_call_id=tool_call.id,
-                                approve=True,
-                                headers=mcp_tool.headers,
-                            )
-                        )
-                    except Exception as e:
-                        print(f"Error approving tool_call {tool_call.id}: {e}")
-
-            if tool_approvals:
-                agents_client.runs.submit_tool_outputs(
-                    thread_id=thread.id, run_id=run.id, tool_approvals=tool_approvals
-                )
-
-        print(f"Current run status: {run.status}")
-
-    print(f"Run completed with status: {run.status}")
-
-    # Tampilkan percakapan
-    messages = agents_client.messages.list(thread_id=thread.id)
-    print("\nConversation:")
-    print("-" * 50)
-    for msg in messages:
-        if msg.text_messages:
-            last_text = msg.text_messages[-1]
-            print(f"{msg.role.upper()}: {last_text.text.value}")
-            print("-" * 50)
-```
-
----
-
-## Implementasi .NET
-
-***Catatan*** Anda dapat menjalankan [notebook](./mcp_support_dotnet.ipynb) ini
-
-### 1. Pasang Paket yang Dibutuhkan
-
-```csharp
-#r "nuget: Azure.AI.Agents.Persistent, 1.1.0-beta.4"
-#r "nuget: Azure.Identity, 1.14.2"
-```
-
-### 2. Impor Dependensi
-
-```csharp
-using Azure.AI.Agents.Persistent;
-using Azure.Identity;
-```
-
-### 3. Konfigurasi Pengaturan
-
-```csharp
-var projectEndpoint = "https://your-project-endpoint.services.ai.azure.com/api/projects/your-project";
-var modelDeploymentName = "Your AOAI Model Deployment";
-var mcpServerUrl = "https://learn.microsoft.com/api/mcp";
-var mcpServerLabel = "mslearn";
-PersistentAgentsClient agentClient = new(projectEndpoint, new DefaultAzureCredential());
-```
-
-### 4. Buat Definisi Alat MCP
-
-```csharp
-MCPToolDefinition mcpTool = new(mcpServerLabel, mcpServerUrl);
-```
-
-### 5. Buat Agen dengan Alat MCP
-
-```csharp
-PersistentAgent agent = await agentClient.Administration.CreateAgentAsync(
-   model: modelDeploymentName,
-   name: "my-learn-agent",
-   instructions: "You are a helpful agent that can use MCP tools to assist users. Use the available MCP tools to answer questions and perform tasks.",
-   tools: [mcpTool]
-   );
-```
-
-### 6. Contoh Lengkap .NET
-
-```csharp
-// Create thread and message
-PersistentAgentThread thread = await agentClient.Threads.CreateThreadAsync();
-
-PersistentThreadMessage message = await agentClient.Messages.CreateMessageAsync(
-    thread.Id,
-    MessageRole.User,
-    "What's difference between Azure OpenAI and OpenAI?");
-
-// Configure tool resources with headers
-MCPToolResource mcpToolResource = new(mcpServerLabel);
-mcpToolResource.UpdateHeader("SuperSecret", "123456");
-ToolResources toolResources = mcpToolResource.ToToolResources();
-
-// Create and handle run
-ThreadRun run = await agentClient.Runs.CreateRunAsync(thread, agent, toolResources);
-
-while (run.Status == RunStatus.Queued || run.Status == RunStatus.InProgress || run.Status == RunStatus.RequiresAction)
-{
-    await Task.Delay(TimeSpan.FromMilliseconds(1000));
-    run = await agentClient.Runs.GetRunAsync(thread.Id, run.Id);
-
-    if (run.Status == RunStatus.RequiresAction && run.RequiredAction is SubmitToolApprovalAction toolApprovalAction)
-    {
-        var toolApprovals = new List<ToolApproval>();
-        foreach (var toolCall in toolApprovalAction.SubmitToolApproval.ToolCalls)
-        {
-            if (toolCall is RequiredMcpToolCall mcpToolCall)
-            {
-                Console.WriteLine($"Approving MCP tool call: {mcpToolCall.Name}");
-                toolApprovals.Add(new ToolApproval(mcpToolCall.Id, approve: true)
-                {
-                    Headers = { ["SuperSecret"] = "123456" }
-                });
-            }
-        }
-
-        if (toolApprovals.Count > 0)
-        {
-            run = await agentClient.Runs.SubmitToolOutputsToRunAsync(thread.Id, run.Id, toolApprovals: toolApprovals);
-        }
-    }
-}
-
-// Display messages
-using Azure;
-
-AsyncPageable<PersistentThreadMessage> messages = agentClient.Messages.GetMessagesAsync(
-    threadId: thread.Id,
-    order: ListSortOrder.Ascending
-);
-
-await foreach (PersistentThreadMessage threadMessage in messages)
-{
-    Console.Write($"{threadMessage.CreatedAt:yyyy-MM-dd HH:mm:ss} - {threadMessage.Role,10}: ");
-    foreach (MessageContent contentItem in threadMessage.ContentItems)
-    {
-        if (contentItem is MessageTextContent textItem)
-        {
-            Console.Write(textItem.Text);
-        }
-        else if (contentItem is MessageImageFileContent imageFileItem)
-        {
-            Console.Write($"<image from ID: {imageFileItem.FileId}>");
-        }
-        Console.WriteLine();
-    }
-}
-```
-
----
-
-## Opsi Konfigurasi Alat MCP
-
-Saat mengkonfigurasi alat MCP untuk agen Anda, Anda bisa menentukan beberapa parameter penting:
-
-### Konfigurasi Python
-
-```python
-mcp_tool = McpTool(
-    server_label="unique_server_name",      # Pengidentifikasi untuk server MCP
-    server_url="https://api.example.com/mcp", # Titik akhir server MCP
-    allowed_tools=[],                       # Opsional: tentukan alat yang diizinkan
-)
-```
-
-### Konfigurasi .NET
-
-```csharp
-MCPToolDefinition mcpTool = new(
-    "unique_server_name",                   // Server label
-    "https://api.example.com/mcp"          // MCP server URL
-);
-```
-
-## Otentikasi dan Header
-
-Kedua implementasi mendukung header kustom untuk otentikasi:
-
-### Python
-```python
-mcp_tool.update_headers("SuperSecret", "123456")
-```
-
-### .NET
-```csharp
-MCPToolResource mcpToolResource = new(mcpServerLabel);
-mcpToolResource.UpdateHeader("SuperSecret", "123456");
-```
-
-## Pemecahan Masalah Umum
-
-### 1. Masalah Koneksi
-- Verifikasi URL server MCP dapat diakses
-- Periksa kredensial otentikasi
-- Pastikan konektivitas jaringan
-
-### 2. Kegagalan Panggilan Alat
-- Tinjau argumen alat dan formatnya
-- Periksa persyaratan spesifik server
-- Terapkan penanganan kesalahan yang tepat
-
-### 3. Masalah Kinerja
-- Optimalkan frekuensi panggilan alat
-- Terapkan caching jika sesuai
-- Pantau waktu respons server
-
-## Langkah Berikutnya
-
-Untuk meningkatkan integrasi MCP Anda lebih lanjut:
-
-1. **Jelajahi Server MCP Kustom**: Bangun server MCP Anda sendiri untuk sumber data kepemilikan
-2. **Terapkan Keamanan Lanjutan**: Tambahkan mekanisme otentikasi OAuth2 atau kustom
-3. **Pantau dan Analitik**: Terapkan logging dan pemantauan untuk penggunaan alat
-4. **Skalakan Solusi Anda**: Pertimbangkan load balancing dan arsitektur server MCP terdistribusi
-
-## Sumber Daya Tambahan
-
-- [Dokumentasi Microsoft Foundry](https://learn.microsoft.com/azure/ai-foundry/)
-- [Contoh Model Context Protocol](https://learn.microsoft.com/azure/ai-foundry/agents/how-to/tools/model-context-protocol-samples)
-- [Overview Agen Microsoft Foundry](https://learn.microsoft.com/azure/ai-foundry/agents/)
-- [Spesifikasi MCP](https://modelcontextprotocol.io/specification/2026-07-28/)
-
-## Dukungan
-
-Untuk dukungan dan pertanyaan tambahan:
-- Tinjau [dokumentasi Microsoft Foundry](https://learn.microsoft.com/azure/ai-foundry/)
-- Periksa [sumber daya komunitas MCP](https://modelcontextprotocol.io/)
-
-## Apa Berikutnya
-
-- [5.14 Rekayasa Konteks MCP](../mcp-contextengineering/README.md)
+Pengujian menggunakan tipe model Foundry SDK terkini, membuat mock untuk klien cloud,
+dan menghubungkan klien MCP modern sungguhan ke server pelajaran. Pengujian mencakup
+persetujuan dan penolakan, pengiriman hasil, penolakan alat yang tidak dikenal, dan pembersihan.
+Program hanya menghapus percakapan dan versi agen yang dibuatnya.
+Kesalahan tetap ditampilkan, termasuk kegagalan pembersihan.
+
+Pengujian offline tidak mencakup pembuatan agen Foundry langsung, pemanggilan model,
+penagihan, atau otorisasi Entra; semua itu memerlukan sumber daya dan
+kredensial yang telah dikonfigurasi. Pengujian juga tidak membuktikan kompatibilitas
+adapter MCP native yang di-host. Jangan mengganti bridge
+dengan alat MCP yang di-host sebelum Anda memverifikasi penemuan, negosiasi versi,
+perutean HTTP, [permintaan bolak-balik berulang](../mcp-protocol-features/README.md#mrtr)
+(MRTR), dan perilaku otorisasi. MRTR memungkinkan server meminta masukan
+sebelum klien mencoba kembali suatu operasi dengan respons tersebut.
+
+## Keamanan deployment
+
+Untuk stdio, ambil kredensial penyedia dari lingkungan atau identitas terkelola.
+Jangan kirim token Foundry sebagai token MCP. Sumber daya MCP jarak jauh
+memerlukan kredensialnya sendiri yang terikat pada audiens, metadata sumber daya terlindungi, dan
+pemeriksaan otorisasi; lihat [Entra ID](../mcp-security-entra/README.md).
+Jangan gunakan header Authorization kustom tanpa pembatasan atau persetujuan otomatis sebagai
+jalan pintas.
+
+## Latihan
+
+Ganti alat fixture yang diizinkan dengan salah satu alat
+[pencarian](../web-search-mcp/README.md). Pertahankan skema dan URL
+sumber, wajibkan persetujuan, dan tambahkan pengujian untuk panggilan yang ditolak serta kegagalan pembatasan laju.
+Jalankan latihan cloud hanya dengan proyek dan anggaran yang telah diotorisasi.
+
+## Periksa dan rangkum
+
+Apakah permintaan alat dari model otomatis menjalankan alat? Tidak. Bridge memeriksa
+daftar yang diizinkan dan meminta pengguna menyetujui argumen secara persis. Bridge mengirimkan
+hasil terpisah kembali ke Foundry dan membersihkan sumber daya yang dibuatnya.
+
+## Referensi
+
+- [Pemanggilan fungsi Foundry](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/function-calling)
+- [Agen prompt Foundry](https://learn.microsoft.com/azure/foundry/agents/concepts/prompt-agents)
+- [Python SDK v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+
+## Selanjutnya
+
+**Sebelumnya:** [pencarian web waktu nyata](../mcp-realtimesearch/README.md) ·
+**Berikutnya:** [rekayasa konteks](../mcp-contextengineering/README.md).
 
 ---
 

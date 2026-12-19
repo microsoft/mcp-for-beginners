@@ -1,465 +1,234 @@
-# Paginasi dan Set Hasil Besar di MCP
+# Paginasi dan kumpulan hasil besar
 
-Ketika server MCP Anda menangani dataset besar - baik itu listing ribuan file, catatan database, atau hasil pencarian - Anda memerlukan paginasi untuk mengelola memori dengan efisien dan memberikan pengalaman pengguna yang responsif. Panduan ini membahas cara mengimplementasikan dan menggunakan paginasi di MCP.
+Pelajaran ini ditujukan untuk [spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Mengapa Paginasi Penting
+**Tingkat:** Menengah. **Perkiraan waktu:** 45–90 menit, tidak termasuk penyiapan
+dan unduhan. Gunakan CPython `3.13.17` dan `mcp` SDK resmi `2.3.0`.
 
-Tanpa paginasi, respons besar dapat menyebabkan:
+Sebelum memulai, selesaikan [implementasi praktis](../README.md) atau
+nyaman menjalankan klien dan server Python melalui input standar/output
+(`stdio`). Kursor adalah penanda halaman berikutnya yang diberikan server; kursor
+opak adalah nilai yang diperlakukan klien sebagai nilai tanpa interpretasi.
 
-- **Kehabisan memori** - Memuat jutaan catatan sekaligus
-- **Waktu respons lambat** - Pengguna menunggu saat semua data dimuat
-- **Kesalahan timeout** - Permintaan melebihi batas waktu
-- **Kinerja AI buruk** - LLM kesulitan dengan konteks masif
+Pelajari cara mengembalikan halaman terbatas, membawa kursor opak, mempertahankan urutan yang stabil,
+dan menolak kursor yang tidak valid. Contoh yang dapat dijalankan
+[server](../../../../04-PracticalImplementation/pagination/server.py) dan [klien](../../../../04-PracticalImplementation/pagination/client.py) menggunakan SDK resmi.
 
-MCP menggunakan **paginasi berbasis kursor** untuk penelusuran hasil yang andal dan konsisten.
+## Mengapa perlu melakukan paginasi?
 
----
+Mengembalikan seluruh basis data atau direktori dapat menghabiskan memori, menunda respons
+berguna pertama, dan melampaui batas konteks atau permintaan klien. Ambil dan
+proses satu halaman terbatas setiap kali.
 
-## Cara Kerja Paginasi MCP
-
-### Konsep Kursor
-
-**Kursor** adalah string opak yang menandai posisi Anda dalam set hasil. Anggaplah seperti penanda halaman dalam buku panjang.
+MCP mendukung paginasi berbasis kursor pada `tools/list`, `resources/list`,
+`prompts/list`, dan `resources/templates/list`. Sebuah halaman berisi entri dan,
+jika ada halaman berikutnya, `nextCursor`. Klien mengirim nilai yang sama persis sebagai
+`cursor` dalam permintaan berikutnya. Kursor yang tidak ada atau bernilai null `nextCursor` mengakhiri penelusuran.
 
 ```mermaid
 sequenceDiagram
     participant Client
     participant Server
-    
-    Client->>Server: tools/list (tanpa kursor)
-    Server-->>Client: tools [1-10], nextCursor: "abc123"
-    
-    Client->>Server: tools/list (kursor: "abc123")
-    Server-->>Client: tools [11-20], nextCursor: "def456"
-    
-    Client->>Server: tools/list (kursor: "def456")
-    Server-->>Client: tools [21-25], nextCursor: null (akhir)
+    Client->>Server: resources/list, no cursor
+    Server-->>Client: Items 001-004, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 005-008, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 009-012, no nextCursor
 ```
 
-### Paginasi di Metode MCP
+## Jalankan contoh lengkap
 
-Metode MCP berikut mendukung paginasi:
+Dari direktori ini, gunakan Python `3.13.17`:
 
-| Metode | Mengembalikan | Dukungan Kursor |
-|--------|---------|----------------|
-| `tools/list` | Definisi alat | ✅ |
-| `resources/list` | Definisi sumber daya | ✅ |
-| `prompts/list` | Definisi prompt | ✅ |
-| `resources/templates/list` | Template sumber daya | ✅ |
-
----
-
-## Implementasi Server
-
-### Python (FastMCP)
-
-```python
-from mcp.server import Server
-from mcp.types import Tool, ListToolsResult
-import math
-
-app = Server("paginated-server")
-
-# Dataset besar simulasi
-ALL_TOOLS = [
-    Tool(name=f"tool_{i}", description=f"Tool number {i}", inputSchema={})
-    for i in range(100)
-]
-
-PAGE_SIZE = 10
-
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    """List tools with pagination support."""
-    
-    # Dekode kursor untuk mendapatkan indeks awal
-    start_index = 0
-    if cursor:
-        try:
-            start_index = int(cursor)
-        except ValueError:
-            start_index = 0
-    
-    # Dapatkan halaman hasil
-    end_index = min(start_index + PAGE_SIZE, len(ALL_TOOLS))
-    page_tools = ALL_TOOLS[start_index:end_index]
-    
-    # Hitung kursor berikutnya
-    next_cursor = None
-    if end_index < len(ALL_TOOLS):
-        next_cursor = str(end_index)
-    
-    return ListToolsResult(
-        tools=page_tools,
-        nextCursor=next_cursor
-    )
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r ..\samples\python\requirements-test.txt
+python client.py
+python -m pytest -q ..\samples\python\tests
 ```
 
-### TypeScript
+Klien memulai subprosesnya sendiri dan mencetak nama kedua belas item dalam JSON.
+Rangkaian pengujian mencakup katalog ini, fixture kursor kosong, lab caching,
+dan contoh Python implementasi praktis.
+Cari `"items": ["Item 001", ... "Item 012"]` dan
+`"supported_versions"` yang berisi `2026-07-28`. JSON yang persis akan dicetak pada
+satu baris. Untuk berhenti lebih awal, tekan Ctrl+C.
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { ListToolsResultSchema } from "@modelcontextprotocol/sdk/types.js";
+Jika PowerShell memblokir aktivasi, gunakan interpreter secara langsung:
+`.\.venv\Scripts\python.exe -m pip install -r ..\samples\python\requirements-test.txt`,
+lalu `.\.venv\Scripts\python.exe client.py` dan
+`.\.venv\Scripts\python.exe -m pytest -q ..\samples\python\tests` setelah
+instalasi. Jika impor gagal, pastikan perintah instalasi berhasil
+di lingkungan aktif.
 
-const server = new Server({
-  name: "paginated-server",
-  version: "1.0.0"
-});
+**Pemecahan masalah Windows:** Penemuan dapat mengalami timeout meskipun
+`PYTHONUNBUFFERED=1`. Jika klien atau pengujian mengalami timeout saat menunggu
+`server/discover`, periksa versi Python dan `mcp` Anda, catat kesalahannya,
+dan jangan berasumsi katalog telah ditelusuri.
 
-// Dataset besar yang disimulasikan
-const ALL_TOOLS = Array.from({ length: 100 }, (_, i) => ({
-  name: `tool_${i}`,
-  description: `Tool number ${i}`,
-  inputSchema: { type: "object", properties: {} }
-}));
+Katalog ini bersifat publik, tidak dapat diubah, dan sengaja dibuat kecil: dua belas resource
+yang disajikan dalam halaman berisi empat item. Ini tidak menunjukkan kinerja basis data atau
+otorisasi. Kedua endpoint adalah proses stdio lokal, bukan layanan jarak jauh.
 
-const PAGE_SIZE = 10;
+## Pahami implementasinya
 
-server.setRequestHandler(ListToolsResultSchema, async (request) => {
-  // Dekode kursor
-  let startIndex = 0;
-  if (request.params?.cursor) {
-    startIndex = parseInt(request.params.cursor, 10) || 0;
-  }
-  
-  // Ambil halaman hasil
-  const endIndex = Math.min(startIndex + PAGE_SIZE, ALL_TOOLS.length);
-  const pageTools = ALL_TOOLS.slice(startIndex, endIndex);
-  
-  // Hitung kursor berikutnya
-  const nextCursor = endIndex < ALL_TOOLS.length ? String(endIndex) : undefined;
-  
-  return {
-    tools: pageTools,
-    nextCursor
-  };
-});
+### Callback server
+
+[server.py](../../../../04-PracticalImplementation/pagination/server.py) menggunakan `on_list_resources` callback
+SDK tingkat rendah karena perlu mengendalikan paginasi secara eksplisit. Callback adalah fungsi yang
+dipanggil SDK saat permintaan masuk. Callback ini menerima parameter
+paginasi dan mengembalikan sebuah `ListResourcesResult`. SDK menambahkan detail
+server dan petunjuk cache: private berarti hasilnya bukan untuk cache bersama,
+dan masa berlaku nol berarti hasil tersebut tidak boleh digunakan kembali sebagai hasil baru.
+
+Server hanya mengenali penanda halaman persis yang dapat diterbitkannya untuk versi
+katalog `v1`. Server tidak mengubah masukan sembarang menjadi offset daftar tanpa pemeriksaan.
+Kursor kosong, berformat tidak benar, di luar rentang, atau kedaluwarsa akan mengembalikan `-32602`
+(`Invalid Params`), bukan diam-diam memulai ulang dari halaman pertama. Server ini
+tidak pernah menerbitkan `""`, jadi di sini kursor kosong hanyalah kursor yang tidak
+diterbitkannya. Server lain mungkin menerbitkan `""` sebagai kursor sungguhan; lihat
+[Bedakan kursor kosong dari kursor yang tidak disertakan](#tell-an-empty-cursor-from-an-omitted-one).
+`resources/read` hanya menyelesaikan URI yang ada dalam katalog yang sama; item yang tidak dikenal
+juga mengembalikan `-32602`.
+
+Representasi string dari penanda halaman ini bukan API untuk klien. Klien
+tidak boleh menguraikan, menambah, atau membuat sendiri penanda halaman.
+
+### Penelusuran klien
+
+[client.py](../../../../04-PracticalImplementation/pagination/client.py) memilih protokol saat ini dan mengirim
+`server/discover` untuk menanyakan dukungan server. SDK juga menyimpan hasil penemuan yang
+telah diisi sebelumnya saat versi dipilih. Hasil lokal itu saja tidak membuktikan
+bahwa server menerima permintaan, jadi klien memeriksa dan
+menggunakan respons sebenarnya.
+
+Selanjutnya, penelusuran akan:
+
+1. Meminta halaman pertama tanpa kursor.
+2. Memproses entri yang dikembalikan dan membaca resource-nya.
+3. Meneruskan `next_cursor` tanpa perubahan.
+4. Berhenti hanya jika tidak ada kursor berikutnya. Pemeriksaannya menggunakan `cursor is None`, sehingga
+   kursor string kosong melanjutkan penelusuran.
+5. Menolak kursor berulang agar tidak terjebak dalam perulangan tanpa akhir.
+
+Helper `iter_pages(client)` di [client.py](../../../../04-PracticalImplementation/pagination/client.py) menerapkan langkah 1,
+3, 4, dan 5 serta menghasilkan satu halaman setiap kali.
+
+Demonstrasi kecil ini mengumpulkan nama kedua belas item agar keluarannya mudah dibaca.
+Untuk kumpulan data besar, proses atau hasilkan setiap halaman di dalam perulangan, alih-alih
+menyimpan semua entri. Batasi juga jumlah halaman, waktu yang berlalu, dan pembacaan
+resource hilir sesuai anggaran aplikasi Anda.
+
+## Bedakan kursor kosong dari kursor yang tidak disertakan
+
+Permintaan tanpa `cursor` meminta halaman pertama. Permintaan dengan
+`cursor: ""` meminta halaman mana pun yang ditunjuk server dengan string kosong.
+Ini adalah permintaan yang berbeda, jadi perlakukan secara berbeda.
+
+Spesifikasi [paginasi](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination)
+menyatakan:
+
+- Klien **WAJIB** memperlakukan kursor sebagai token opak.
+- String kosong adalah kursor yang valid sehingga **TIDAK BOLEH** diperlakukan sebagai
+  akhir hasil.
+- Klien **SEBAIKNYA** memperlakukan `nextCursor` yang tidak ada sebagai akhir hasil.
+- Kursor tidak valid **SEBAIKNYA** menghasilkan kesalahan dengan kode `-32602`.
+- Klien **TIDAK BOLEH** mengasumsikan ukuran halaman tetap.
+
+Spesifikasi [caching](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching)
+menambahkan bahwa server **WAJIB** menerapkan `cacheScope` yang sama pada semua halaman respons
+untuk permintaan daftar tertentu.
+
+Latihan: di Python, bandingkan kursor dengan `None`. `if not cursor` dan
+`if cursor:` keduanya memperlakukan `""` sebagai "tidak ada halaman lagi", sehingga penelusuran berhenti lebih awal
+dan diam-diam menghilangkan sisa daftar. Di TypeScript, bandingkan dengan
+`undefined` alih-alih menguji nilai truthy.
+
+Pengujian [paginasi](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) menggunakan server fixture kecil yang respons
+pertamanya `nextCursor` adalah `""`. Setiap kasus diperiksa
+secara terpisah:
+
+| Pengujian | Permintaan | Hal yang dibuktikan |
+| --- | --- | --- |
+| `test_omitted_cursor_requests_the_first_page` | Tanpa kursor | Server mengembalikan halaman pertama, dan `nextCursor` -nya bernilai `""`, yang berarti masih ada hasil berikutnya. |
+| `test_empty_cursor_requests_the_page_it_names` | `cursor: ""` | Server mengembalikan halaman kedua, bukan halaman pertama. |
+| `test_traversal_continues_past_an_empty_cursor` | `iter_pages` | Penelusuran mengirim tanpa kursor, lalu `""`, kemudian `page-3`, mengembalikan kelima item, dan setiap halaman memiliki `ttlMs` serta `cacheScope`. |
+| `test_empty_cursor_is_never_served_the_cached_first_page` | Halaman pertama yang dicache, lalu `cursor: ""` | Klien SDK hanya mencache halaman tanpa kursor. Permintaan `""` tetap diterima server. |
+
+Untuk memeriksa pengujian sendiri, ubah `if cursor is None` di `iter_pages` menjadi
+`if not cursor` lalu jalankan pengujian. Pengujian penelusuran gagal karena hanya halaman
+pertama yang diambil. Kembalikan perubahan setelahnya.
+
+## Pilih strategi kursor
+
+| Data | Pendekatan yang sesuai | Batasan penting |
+| --- | --- | --- |
+| Katalog yang tidak dapat diubah | Penanda halaman berversi yang persis | Tolak versi yang kedaluwarsa |
+| Tabel yang berubah | Kunci stabil ditambah pemecah seri | Tentukan perilaku penyisipan/dan penghapusan |
+| Laporan snapshot, ditetapkan pada satu waktu tertentu | ID snapshot dan kunci terakhir | Kedaluwarsakan snapshot yang disimpan |
+| Kueri privat | Status dilindungi dan dikaitkan dengan pemanggil | Otorisasi ulang setiap halaman |
+
+Jika beberapa baris memiliki nilai pengurutan yang sama, pemecah seri adalah nilai unik tambahan,
+seperti ID item, yang memberi urutan konsisten.
+
+Opak bukan berarti terenkripsi atau sulit ditebak. Kursor bukan autentikasi
+atau izin untuk membaca item. Base64 merepresentasikan data sebagai teks dan mudah
+didekode; ini bukan enkripsi. Base64 saja tidak memberikan integritas maupun
+kerahasiaan. Untuk data sensitif, ikat status kursor apa pun ke pemanggil terverifikasi,
+kueri, urutan pengurutan, versi kumpulan data, dan masa berlaku. Tolak status yang diubah atau
+kedaluwarsa dan hindari menyimpan rahasia di dalam kursor.
+
+Untuk basis data, terapkan pengurutan, pemfilteran, dan batas halaman pada sumber data.
+Memuat semua baris lalu memotongnya tidak mengatasi tekanan memori.
+Jangan berasumsi urutan iterasi direktori akan tetap stabil di seluruh permintaan halaman.
+
+## Validasi perilaku
+
+Pengujian [protokol](../../../../04-PracticalImplementation/samples/python/tests/test_protocol.py) menggunakan klien SDK
+dan subproses sungguhan. Pengujian ini memverifikasi:
+
+- Ketiga halaman memiliki batas, berurutan, lengkap, dan tidak tumpang tindih.
+- Halaman terakhir tidak memiliki kursor lanjutan.
+- Permintaan halaman pertama yang diulang selalu memberikan hasil yang sama.
+- Kursor tidak valid dan kedaluwarsa gagal, alih-alih mengembalikan halaman yang tampak berhasil.
+- Resource yang terdaftar dapat dibaca; resource yang tidak dikenal gagal.
+- Tipe hasil dan kolom cache terkini tersedia.
+
+Pengujian [paginasi](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) memeriksa
+kursor yang tidak disertakan dan kursor string kosong secara terpisah, seperti dijelaskan dalam
+[Bedakan kursor kosong dari kursor yang tidak disertakan](#tell-an-empty-cursor-from-an-omitted-one).
+Jalankan kedua berkas dari direktori ini:
+
+```powershell
+python -m pytest -q -p no:cacheprovider `
+  ..\samples\python\tests\test_protocol.py ..\samples\python\tests\test_pagination.py
 ```
 
-### Java (Spring MCP)
+Dengan [penyiapan CLI Inspector](../README.md#inspector-cli-setup), jalankan:
 
-```java
-@Service
-public class PaginatedToolService {
-    
-    private static final int PAGE_SIZE = 10;
-    private final List<Tool> allTools;
-    
-    public PaginatedToolService() {
-        // Inisialisasi dataset besar
-        this.allTools = IntStream.range(0, 100)
-            .mapToObj(i -> new Tool("tool_" + i, "Tool number " + i, Map.of()))
-            .collect(Collectors.toList());
-    }
-    
-    @McpMethod("tools/list")
-    public ListToolsResult listTools(@Param("cursor") String cursor) {
-        // Mendekode cursor
-        int startIndex = 0;
-        if (cursor != null && !cursor.isEmpty()) {
-            try {
-                startIndex = Integer.parseInt(cursor);
-            } catch (NumberFormatException e) {
-                startIndex = 0;
-            }
-        }
-        
-        // Dapatkan halaman hasil
-        int endIndex = Math.min(startIndex + PAGE_SIZE, allTools.size());
-        List<Tool> pageTools = allTools.subList(startIndex, endIndex);
-        
-        // Hitung cursor berikutnya
-        String nextCursor = endIndex < allTools.size() ? String.valueOf(endIndex) : null;
-        
-        return new ListToolsResult(pageTools, nextCursor);
-    }
-}
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/read --uri catalog://items/012 --protocol-era modern
 ```
 
----
+Perintah list milik Inspector dapat mengikuti kursor secara otomatis dan menampilkan seluruh
+dua belas entri. Gunakan pengujian SDK untuk memeriksa tiap halaman berisi empat entri.
 
-## Implementasi Klien
+## Lanjutkan pembelajaran
 
-### Klien Python
+**Periksa:** Mengapa klien harus meneruskan `nextCursor` tanpa perubahan? Makna penanda halaman ditentukan oleh server; membuat atau mengubahnya dapat memilih
+halaman yang salah atau menghasilkan kesalahan kursor tidak valid.
+halaman yang salah atau menghasilkan kesalahan kursor tidak valid.
 
-```python
-from mcp import ClientSession
-
-async def get_all_tools(session: ClientSession) -> list:
-    """Fetch all tools using pagination."""
-    all_tools = []
-    cursor = None
-    
-    while True:
-        result = await session.list_tools(cursor=cursor)
-        all_tools.extend(result.tools)
-        
-        if result.nextCursor is None:
-            break
-        cursor = result.nextCursor
-    
-    return all_tools
-
-# Penggunaan
-async with client_session as session:
-    tools = await get_all_tools(session)
-    print(f"Found {len(tools)} tools")
-```
-
-### Klien TypeScript
-
-```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-
-async function getAllTools(client: Client): Promise<Tool[]> {
-  const allTools: Tool[] = [];
-  let cursor: string | undefined = undefined;
-  
-  do {
-    const result = await client.listTools({ cursor });
-    allTools.push(...result.tools);
-    cursor = result.nextCursor;
-  } while (cursor);
-  
-  return allTools;
-}
-
-// Penggunaan
-const tools = await getAllTools(client);
-console.log(`Found ${tools.length} tools`);
-```
-
-### Pola Lazy Loading
-
-Untuk dataset yang sangat besar, muat halaman sesuai permintaan:
-
-```python
-class PaginatedToolIterator:
-    """Lazily iterate through paginated tools."""
-    
-    def __init__(self, session: ClientSession):
-        self.session = session
-        self.cursor = None
-        self.buffer = []
-        self.exhausted = False
-    
-    async def __anext__(self):
-        # Kembalikan dari buffer jika tersedia
-        if self.buffer:
-            return self.buffer.pop(0)
-        
-        # Periksa apakah kita telah menghabiskan semua halaman
-        if self.exhausted:
-            raise StopAsyncIteration
-        
-        # Ambil halaman berikutnya
-        result = await self.session.list_tools(cursor=self.cursor)
-        self.buffer = list(result.tools)
-        self.cursor = result.nextCursor
-        
-        if self.cursor is None:
-            self.exhausted = True
-        
-        if not self.buffer:
-            raise StopAsyncIteration
-        
-        return self.buffer.pop(0)
-    
-    def __aiter__(self):
-        return self
-
-# Penggunaan - efisien memori untuk dataset besar
-async for tool in PaginatedToolIterator(session):
-    process_tool(tool)
-```
-
----
-
-## Paginasi untuk Sumber Daya
-
-Sumber daya sering memerlukan paginasi untuk direktori atau dataset besar:
-
-```python
-from mcp.server import Server
-from mcp.types import Resource, ListResourcesResult
-import os
-
-app = Server("file-server")
-
-@app.list_resources()
-async def list_resources(cursor: str | None = None) -> ListResourcesResult:
-    """List files in directory with pagination."""
-    
-    directory = "/data/files"
-    all_files = sorted(os.listdir(directory))
-    
-    # Dekode kursor (indeks file)
-    start_index = int(cursor) if cursor else 0
-    page_size = 20
-    end_index = min(start_index + page_size, len(all_files))
-    
-    # Buat daftar sumber daya untuk halaman ini
-    resources = []
-    for filename in all_files[start_index:end_index]:
-        filepath = os.path.join(directory, filename)
-        resources.append(Resource(
-            uri=f"file://{filepath}",
-            name=filename,
-            mimeType="application/octet-stream"
-        ))
-    
-    # Hitung kursor berikutnya
-    next_cursor = str(end_index) if end_index < len(all_files) else None
-    
-    return ListResourcesResult(
-        resources=resources,
-        nextCursor=next_cursor
-    )
-```
-
----
-
-## Strategi Desain Kursor
-
-### Strategi 1: Berdasarkan Indeks (Sederhana)
-
-```python
-# Kursor hanyalah indeks
-cursor = "50"  # Mulai dari item 50
-```
-
-**Kelebihan:** Sederhana, tanpa status
-**Kekurangan:** Hasil bisa bergeser jika item ditambah/dihapus
-
-### Strategi 2: Berdasarkan ID (Stabil)
-
-```python
-# Kursor adalah ID yang terakhir terlihat
-cursor = "item_abc123"  # Mulai setelah item ini
-```
-
-**Kelebihan:** Stabil meskipun item berubah
-**Kekurangan:** Memerlukan ID yang terurut
-
-### Strategi 3: Status Terenkripsi (Kompleks)
-
-```python
-import base64
-import json
-
-def encode_cursor(state: dict) -> str:
-    return base64.b64encode(json.dumps(state).encode()).decode()
-
-def decode_cursor(cursor: str) -> dict:
-    return json.loads(base64.b64decode(cursor).decode())
-
-# Kursor berisi beberapa bidang status
-cursor = encode_cursor({
-    "offset": 50,
-    "filter": "active",
-    "sort": "name"
-})
-```
-
-**Kelebihan:** Bisa mengenkripsi status kompleks
-**Kekurangan:** Lebih kompleks, string kursor lebih besar
-
----
-
-## Praktik Terbaik
-
-### 1. Pilih Ukuran Halaman yang Tepat
-
-```python
-# Pertimbangkan ukuran data
-PAGE_SIZE_SMALL_ITEMS = 100   # Metadata sederhana
-PAGE_SIZE_MEDIUM_ITEMS = 20   # Objek yang lebih kaya
-PAGE_SIZE_LARGE_ITEMS = 5     # Konten kompleks
-```
-
-### 2. Tangani Kursor Tidak Valid dengan Baik
-
-```python
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    try:
-        start_index = int(cursor) if cursor else 0
-        if start_index < 0 or start_index >= len(ALL_TOOLS):
-            start_index = 0  # Atur ulang ke awal
-    except (ValueError, TypeError):
-        start_index = 0  # Kursor tidak valid, mulai dari awal
-    # ...
-```
-
-### 3. Sertakan Total Hitungan (Opsional)
-
-```python
-return ListToolsResult(
-    tools=page_tools,
-    nextCursor=next_cursor,
-    # Beberapa implementasi menyertakan total untuk kemajuan UI
-    _meta={"total": len(ALL_TOOLS)}
-)
-```
-
-### 4. Uji Kasus Tepi
-
-```python
-async def test_pagination():
-    # Set hasil kosong
-    result = await session.list_tools()
-    assert result.tools == []
-    assert result.nextCursor is None
-    
-    # Satu halaman
-    result = await session.list_tools()
-    assert len(result.tools) <= PAGE_SIZE
-    
-    # Kursor tidak valid
-    result = await session.list_tools(cursor="invalid")
-    assert result.tools  # Harus mengembalikan halaman pertama
-```
-
----
-
-## Kesalahan Umum
-
-### ❌ Mengembalikan Semua Hasil Lalu Melakukan Paginasi di Klien
-
-```python
-# BURUK: Memuat semuanya ke dalam memori
-@app.list_tools()
-async def list_tools() -> ListToolsResult:
-    all_tools = load_all_tools()  # 1 juta alat!
-    return ListToolsResult(tools=all_tools)
-```
-
-### ✅ Lakukan Paginasi di Sumber Data
-
-```python
-# BAGUS: Hanya memuat apa yang dibutuhkan
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    offset = int(cursor) if cursor else 0
-    tools = await db.query_tools(offset=offset, limit=PAGE_SIZE)
-    return ListToolsResult(tools=tools, nextCursor=...)
-```
-
----
-
-## Apa Selanjutnya
-
-- [Modul 5.14 - Rekayasa Konteks](../../05-AdvancedTopics/mcp-contextengineering/README.md)
-- [Modul 8 - Praktik Terbaik](../../08-BestPractices/README.md)
-- [3.8 - Menguji Server MCP Anda](../../03-GettingStarted/08-testing/README.md)
-
----
-
-## Sumber Daya Tambahan
-
-- [Spesifikasi MCP - Paginasi](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Penjelasan Paginasi Berbasis Kursor](https://slack.engineering/evolving-api-pagination-at-slack/)
-- [Tes paginasi SDK Python](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+Anda telah menelusuri tiga halaman terbatas dan mempelajari bahwa kursor bukan
+pemberian otorisasi. Kembali ke [implementasi praktis](../README.md), atau
+lanjutkan ke [praktik terbaik](../../08-BestPractices/README.md) dan
+[studi kasus](../../09-CaseStudy/README.md). Untuk konteks pengelolaan konteks yang lebih mendalam,
+lihat pelajaran [rekayasa konteks](../../05-AdvancedTopics/mcp-contextengineering/README.md) opsional.
 
 ---
 

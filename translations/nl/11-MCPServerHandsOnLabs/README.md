@@ -1,160 +1,82 @@
-# 🚀 MCP Server met PostgreSQL - Complete Leerhandleiding
+# MCP-database- en ophaallabs
 
-## 🧠 Overzicht van het MCP Database Integratie Leerpad
+Deze les is gericht op [MCP-specificatie 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Deze uitgebreide leerhandleiding leert je hoe je productieklare **Model Context Protocol (MCP) servers** bouwt die integreren met databases via een praktische implementatie voor retail analytics. Je leert enterprise-grade patronen waaronder **Row Level Security (RLS)**, **semantisch zoeken**, **Azure AI integratie**, en **multi-tenant data toegang**.
+Dit optionele, gevorderde traject volgt op module 10 en past eerdere MCP-concepten toe
+op een retailscenario. Bouw een alleen-lezen retailanalyseserver met PostgreSQL,
+beveiliging op rijniveau (RLS), en productgegevens ophalen met Azure OpenAI in Microsoft
+Foundry. Gebruik **CPython 3.13.17**, **mcp 2.3.0**, en, optioneel,
+**MCP Inspector 2.18.0**.
+De [vastgelegde afhankelijkheden](../../../11-MCPServerHandsOnLabs/solution/requirements.txt) en de
+[uitvoerbare oplossing](./solution/README.md) maken deel uit van dit curriculum.
+Retrieval-augmented generation (RAG) gebruikt opgehaalde gegevens om de antwoorden van een model te onderbouwen.
+Een verzoek met meerdere retourrondes (MRTR) stelt een server in staat de client om ontbrekende invoer te vragen
+voordat een bewerking wordt voltooid.
 
-Of je nu een backendontwikkelaar, AI-engineer of data-architect bent, deze gids biedt gestructureerd leren met praktijkvoorbeelden en hands-on oefeningen die je begeleiden door de volgende MCP server https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail.
+## Kies je volgende lab
 
-## 🔗 Officiële MCP Bronnen
+Deze 13 labs gebruiken één gedeelde toepassing; het zijn geen afzonderlijke servers. Plan
+45–90 minuten per lab, exclusief installatie, downloads en het inrichten van clouddiensten.
+In de eerste labs wordt het ontwerp uitgelegd; de latere labs bouwen voort op de installatie en het databasewerk.
+De cloud- en hostoefeningen zijn optioneel en vereisen aanvullende services.
+Dit lesmateriaal is geen productiecertificering.
 
-- 📘 [MCP Documentatie](https://modelcontextprotocol.io/) – Gedetailleerde tutorials en gebruikershandleidingen
-- 📜 [MCP Specificatie (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/) – Protocolarchitectuur en technische referenties
-- 🧑‍💻 [MCP GitHub Repository](https://github.com/modelcontextprotocol) – Open-source SDK’s, tools, en codevoorbeelden
-- 🌐 [MCP Community](https://github.com/orgs/modelcontextprotocol/discussions) – Neem deel aan discussies en draag bij aan de community
-- 🔒 [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) – Best practices voor beveiliging en risicobeperking
+| Les | Focus | Bron of oefening |
+| --- | --- | --- |
+| [00 Inleiding](./00-Introduction/README.md) | Voordelen van MCP, retailvereisten, architectuur, enterprisepatronen, technologieën | Businesscase en vertrouwensgrenzen |
+| [01 Architectuur](./01-Architecture/README.md) | Lagen, multi-tenancy, pooling, levensduur van resources, fouten en afwegingen | `server.py`, `retail.py`, `schema.sql` |
+| [02 Beveiliging](./02-Security/README.md) | RLS, Azure-identiteit, autorisatie, controle, testen en reactie op bedreigingen | Controles van principal, transactie-lokale context, huidig HTTP-autorisatieontwerp |
+| [03 Installatie](./03-Setup/README.md) | Tools, Azure-inrichting, containers, connectiviteit, probleemoplossing, workflow | Begin met offline-installatie; optionele services onder beheer van de operator |
+| [04 Database](./04-Database/README.md) | Retailschema, pgvector, RLS, synthetische gegevens, prestaties, back-up en herstel | `schema.sql`, `seed.sql`, verificatie van de echte database |
+| [05 Server](./05-MCP-Server/README.md) | SDK-server, pooling, introspectie, query-uitvoering, context, statuscontrole, lokaal testen | Officiële `MCPServer`, samenstelling van discovery en stdio |
+| [06 Tools](./06-Tools/README.md) | Validatie, veilige query's, introspectie, analyses, fouten, optimalisatie | Vijf gerouteerde tools en winkelkeuze via MRTR |
+| [07 Zoeken](./07-Semantic-Search/README.md) | Embeddings, pgvector, semantisch/hybride zoeken, optimalisatie, aanbevelingen | Provideradapter, gegevensinvoer, rangschikking en aanbevelingstools |
+| [08 Testen](./08-Testing/README.md) | Eenheids-/en integratietests, foutopsporing, realistische belasting, monitoring, CI | Offline SDK-/wiretests plus opt-in live RLS-test |
+| [09 VS Code](./09-VS-Code/README.md) | Hostinstellingen, chat, foutopsporing, prompts, workspace en meerdere servers | Huidige stdio-configuratie en expliciete verzoekargumenten |
+| [10 Implementatie](./10-Deployment/README.md) | Container met meerdere fasen, Container Apps, netwerken, PostgreSQL HA, CI/CD, schaling, monitoring | Stdio-container en oefening voor implementatie op afstand met voorwaarden; keuzevak [lab met twee replica's](./10-Deployment/two-replicas/README.md) |
+| [11 Monitoring](./11-Monitoring/README.md) | Application Insights, logboeken, metrische gegevens, waarschuwingen, dashboards, runbooks | Lokale telemetrie en optionele oefeningen voor cloudobservability |
+| [12 Best practices](./12-Best-Practices/README.md) | Prestaties, beveiliging, schaling, bedrijfsvoering, kosten, community | Meetbare eindopdracht en acceptatiecriteria voor productie |
 
+## Begin hier
 
-## 🧭 MCP Database Integratie Leerpad
+**Eerder traject:** [module 10](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
+Als je al vergelijkbare ervaring hebt met het uitvoeren van een MCP-server en -client,
+kun je doorgaan met deze optionele fase. Kennis van Python, een terminal, basis-
+SQL en omgevingsvariabelen is handig.
+Lees [de inleiding](./00-Introduction/README.md), en doorloop daarna de labs
+op volgorde. Begin met [offlinetests](./solution/README.md#run-without-external-services)
+voordat je iets inricht. Python en het downloaden van afhankelijkheden zijn vereist;
+Azure, PostgreSQL, Docker en VS Code zijn niet nodig voor offlinetests.
 
-### 📚 Complete Leerstructuur voor https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail
+De app biedt benoemde, geparametriseerde leesbewerkingen in plaats van onbeperkte
+door het model geschreven SQL. De les over veilig queryen behandelt ook introspectie en
+analyses, zonder te suggereren dat een filter op SQL-trefwoorden een beveiligingsgrens vormt.
+De winkelkeuze wordt bij elke aanroep expliciet opgegeven; als deze ontbreekt, wordt een
+verzoek met meerdere retourrondes (MRTR)gebruikt, niet de verbindingsstatus.
 
-| Lab | Onderwerp | Beschrijving | Link |
-|--------|-------|-------------|------|
-| **Lab 1-3: Basisprincipes** | | | |
-| 00 | [Introductie tot MCP Database Integratie](./00-Introduction/README.md) | Overzicht van MCP met database-integratie en retail analytics use case | [Begin Hier](./00-Introduction/README.md) |
-| 01 | [Kernarchitectuur Concepten](./01-Architecture/README.md) | Begrip van MCP serverarchitectuur, databaselagen, en beveiligingspatronen | [Leer](./01-Architecture/README.md) |
-| 02 | [Beveiliging en Multi-Tenancy](./02-Security/README.md) | Row Level Security, authenticatie, en multi-tenant data toegang | [Leer](./02-Security/README.md) |
-| 03 | [Omgevingsconfiguratie](./03-Setup/README.md) | Het opzetten van ontwikkelomgeving, Docker, Azure resources | [Installeer](./03-Setup/README.md) |
-| **Lab 4-6: Bouwen van de MCP Server** | | | |
-| 04 | [Databaseontwerp en Schema](./04-Database/README.md) | PostgreSQL setup, retail schema ontwerp, en voorbeelddata | [Bouw](./04-Database/README.md) |
-| 05 | [MCP Server Implementatie](./05-MCP-Server/README.md) | Het bouwen van de FastMCP server met database-integratie | [Bouw](./05-MCP-Server/README.md) |
-| 06 | [Toolontwikkeling](./06-Tools/README.md) | Creëren van database query tools en schema-introspectie | [Bouw](./06-Tools/README.md) |
-| **Lab 7-9: Geavanceerde Functies** | | | |
-| 07 | [Integratie van Semantisch Zoeken](./07-Semantic-Search/README.md) | Implementatie van vector embeddings met Azure OpenAI en pgvector | [Versterk](./07-Semantic-Search/README.md) |
-| 08 | [Testen en Debuggen](./08-Testing/README.md) | Teststrategieën, debugging tools, en validatiebenaderingen | [Test](./08-Testing/README.md) |
-| 09 | [VS Code Integratie](./09-VS-Code/README.md) | Configuratie van VS Code MCP integratie en AI Chat gebruik | [Integreer](./09-VS-Code/README.md) |
-| **Lab 10-12: Productie en Best Practices** | | | |
-| 10 | [Uitrolstrategieën](./10-Deployment/README.md) | Docker-uitrol, Azure Container Apps, en schaaloverwegingen | [Rol Uit](./10-Deployment/README.md) |
-| 11 | [Monitoring en Observeerbaarheid](./11-Monitoring/README.md) | Application Insights, logging, prestatiemonitoring | [Monitor](./11-Monitoring/README.md) |
-| 12 | [Best Practices en Optimalisatie](./12-Best-Practices/README.md) | Prestatieoptimalisatie, beveiligingsversteviging, en productietips | [Optimaliseer](./12-Best-Practices/README.md) |
+## Kies de juiste controles
 
-### 💻 Wat Je Gaat Bouwen
+Offlinetests oefenen de **daadwerkelijke officiële SDK**, discovery, JSON-RPC via stdio,
+vereiste `resultType`, afwijzing van versies, alle vijf tools, MRTR, argument-
+validatie, operatorlogboekregistratie naar stderr en geïnjecteerde database-/providergrenzen.
+Ze **bewijzen** niet dat PostgreSQL-RLS, de kwaliteit van pgvector-rangschikking, Azure-identiteit,
+beschikbaarheid van de Foundry-implementatie, VS Code-interoperabiliteit, containerbuilds,
+of Azure-infrastructuur goed werken.
 
-Aan het einde van dit leerpad heb je een complete **Zava Retail Analytics MCP Server** gebouwd met:
+De live-databasetest wordt alleen uitgevoerd wanneer `TEST_DATABASE_URL` een reeds ingerichte
+database voor een lab met vooraf geladen gegevens en bedoeld voor tijdelijk gebruik aangeeft. Zonder die instelling
+slaat pytest de livetest over; gebruik een echte database om RLS te controleren. De standaardtestopdracht
+implementeert geen cloudresources, start Docker niet en brengt geen cloudkosten met zich mee.
 
-- **Meerdere tabellen retaildatabase** met klantorders, producten, en voorraad
-- **Row Level Security** voor winkelgebonden data-isolatie
-- **Semantisch product zoeken** met Azure OpenAI embeddings
-- **VS Code AI Chat integratie** voor natuurlijke taalvragen
-- **Productieklaar uitrollen** met Docker en Azure
-- **Uitgebreide monitoring** met Application Insights
+## Officiële referenties
 
-## 🎯 Vereisten voor het Leren
+- [Wijzigingslogboek van revisies](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [Python-SDK 2.3.0](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0)
+- [Autorisatie](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [Best practices voor beveiliging](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
+- [MCP-community](https://modelcontextprotocol.io/community/communication)
 
-Om het meeste uit dit leerpad te halen, dien je te beschikken over:
-
-- **Programmeervaardigheden**: Vertrouwdheid met Python (voorkeur) of vergelijkbare talen
-- **Databasekennis**: Basiskennis van SQL en relationele databases
-- **API Concepten**: Begrip van REST API’s en HTTP-concepten
-- **Ontwikkeltools**: Ervaring met command line, Git, en code-editors
-- **Cloudbasiskennis**: (Optioneel) Basiskennis van Azure of vergelijkbare cloudplatformen
-- **Docker Bekendheid**: (Optioneel) Begrip van containerisatieconcepten
-
-### Vereiste Tools
-
-- **Docker Desktop** - Voor het draaien van PostgreSQL en de MCP server
-- **Azure CLI** - Voor cloud resource uitrol
-- **VS Code** - Voor ontwikkeling en MCP integratie
-- **Git** - Voor versiebeheer
-- **Python 3.8+** - Voor MCP serverontwikkeling
-
-## 📚 Studiegids & Bronnen
-
-Dit leerpad bevat uitgebreide bronnen om je effectief te begeleiden:
-
-### Studiegids
-
-Elke lab bevat:
-- **Duidelijke leerdoelen** - Wat je zult bereiken
-- **Stapsgewijze instructies** - Gedetailleerde implementatiehandleidingen
-- **Codevoorbeelden** - Werkende voorbeelden met uitleg
-- **Oefeningen** - Praktijkmogelijkheden
-- **Probleemoplossingsgids** - Veelvoorkomende problemen en oplossingen
-- **Extra bronnen** - Verdere literatuur en verkenning
-
-### Vereisten Check
-
-Voor aanvang van elke lab vind je:
-- **Benodigde kennis** - Wat je vooraf moet weten
-- **Configuratievalidatie** - Hoe je je omgeving controleert
-- **Tijdsindicaties** - Verwachte doorlooptijd
-- **Leerresultaten** - Wat je weet na afronding
-
-### Aanbevolen Leerwegen
-
-Kies je pad op basis van je ervaringsniveau:
-
-#### 🟢 **Beginner Pad** (Nieuw bij MCP)
-1. Zorg dat je eerst 0-10 van [MCP voor Beginners](https://aka.ms/mcp-for-beginners) hebt afgerond
-2. Voltooi labs 00-03 om je basiskennis te versterken
-3. Volg labs 04-06 voor hands-on bouwen
-4. Probeer labs 07-09 voor praktische toepassingen
-
-#### 🟡 **Intermediate Pad** (Enige ervaring met MCP)
-1. Herzie labs 00-01 voor databasespecifieke concepten
-2. Focus op labs 02-06 voor implementatie
-3. Duik diep in labs 07-12 voor geavanceerde functies
-
-#### 🔴 **Geavanceerd Pad** (Ervaren met MCP)
-1. Bekijk labs 00-03 voor context
-2. Focus op labs 04-09 voor database-integratie
-3. Richt je op labs 10-12 voor productie-uitrol
-
-## 🛠️ Hoe Gebruik Je Dit Leerpad Effectief
-
-### Opeenvolgend Leren (Aanbevolen)
-
-Volg de labs op volgorde voor een volledig begrip:
-
-1. **Lees het overzicht** - Begrijp wat je zult leren
-2. **Controleer vereisten** - Zorg dat je benodigde kennis hebt
-3. **Volg stapsgewijze handleidingen** - Implementeer terwijl je leert
-4. **Maak oefeningen** - Versterk je begrip
-5. **Bekijk kernpunten** - Veranker leerresultaten
-
-### Gericht Leren
-
-Als je specifieke vaardigheden nodig hebt:
-
-- **Database Integratie**: Focus op labs 04-06
-- **Beveiligingsimplementatie**: Concentreer je op labs 02, 08, 12
-- **AI/Semantisch Zoeken**: Duik dieper in lab 07
-- **Productie-uitrol**: Bestudeer labs 10-12
-
-### Hands-on Oefeningen
-
-Elke lab bevat:
-- **Werkende codevoorbeelden** - Kopieer, pas aan, en experimenteer
-- **Praktijkvoorbeelden uit de echte wereld** - Praktische retail analytics use cases
-- **Oplopende complexiteit** - Bouwen van simpel naar geavanceerd
-- **Validatiestappen** - Controleer dat je implementatie werkt
-
-## 🌟 Community en Ondersteuning
-
-### Hulp Krijgen
-
-- **Azure AI Discord**: [Word lid voor deskundige ondersteuning](https://discord.com/invite/ByRwuEEgH4)
-- **GitHub Repo en Implementatievoorbeeld**: [Uitrolvoorbeeld en bronnen](https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail/)
-- **MCP Community**: [Doe mee aan bredere MCP-discussies](https://github.com/orgs/modelcontextprotocol/discussions)
-
-## 🚀 Klaar om te Beginnen?
-
-Begin je reis met **[Lab 00: Introductie tot MCP Database Integratie](./00-Introduction/README.md)**
-
----
-
-*Beheers het bouwen van productieklare MCP servers met database-integratie via deze uitgebreide, hands-on leerervaring.*
+Ga na de eindopdracht verder met [module 12](../12-tooling/README.md).
 
 ---
 

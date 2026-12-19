@@ -1,113 +1,120 @@
-# Menerapkan Server MCP
+# Menerapkan server MCP
 
-> [!NOTE]
-> Contoh konfigurasi yang menggunakan endpoint `/sse` menargetkan transport HTTP+SSE warisan.
-> Server jarak jauh MCP `2026-07-28` menggunakan HTTP Streamable, biasanya pada
-> endpoint yang ditentukan server seperti `/mcp`.
+Pelajaran ini ditujukan pada [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Menerapkan server MCP Anda memungkinkan orang lain mengakses alat dan sumber dayanya di luar lingkungan lokal Anda. Ada beberapa strategi penerapan yang perlu dipertimbangkan, tergantung pada kebutuhan Anda untuk skalabilitas, keandalan, dan kemudahan pengelolaan. Di bawah ini Anda akan menemukan panduan untuk menerapkan server MCP secara lokal, dalam kontainer, dan ke cloud.
+**Tingkat:** Menengah. **Perkiraan waktu:** 60–120 menit, tidak termasuk penyiapan
+dan penyediaan. **Prasyarat:** [Pengujian](../08-testing/README.md) dan
+tahap keamanan yang dijelaskan dalam [jalur pembelajaran](../README.md#your-learning-path).
 
-## Ikhtisar
+**Perjalanan:** [Sebelumnya: Pengujian](../08-testing/README.md) |
+[Berikutnya: Implementasi praktis](../../04-PracticalImplementation/README.md).
 
-Pelajaran ini membahas cara menerapkan aplikasi Server MCP Anda.
+Paketkan server MCP terkini sebelum memilih platform hosting. Paket
+upgrade saja tidak cukup: klien yang telah di-deploy harus menggunakan mekanisme penemuan modern dan
+mengirim metadata permintaan dan header perutean HTTP pada setiap panggilan.
 
-## Tujuan Pembelajaran
+## Tujuan pembelajaran
 
-Pada akhir pelajaran ini, Anda akan dapat:
+- Pilih antara subprocess lokal dan layanan jaringan.
+- Kemas server saat ini yang sudah masuk ke repositori ke dalam kontainer.
+- Identifikasi kontrol otorisasi dan jaringan yang diperlukan sebelum penerapan di cloud.
 
-- Mengevaluasi berbagai pendekatan penerapan.
-- Menerapkan aplikasi Anda.
+## Subproses Lokal
 
-## Pengembangan dan penerapan lokal
+Host stdio memulai server itu sendiri. Bangun
+[server TypeScript pertama](../01-first-server/solution/typescript/README.md)
+dengan Node.js 26.14.0 LTS:
+Jalankan perintah berikut dari `03-GettingStarted/01-first-server/solution/typescript`:
 
-Jika server Anda dimaksudkan untuk digunakan dengan menjalankannya di mesin pengguna, Anda dapat mengikuti langkah-langkah berikut:
+```sh
+npm ci
+npm run build
+```
 
-1. **Unduh server**. Jika Anda tidak menulis server, maka unduh dulu ke mesin Anda.
-1. **Mulai proses server**: Jalankan aplikasi server MCP Anda
+Konfigurasikan host agar menjalankan `node` dengan jalur absolut ke `build/index.js`.
+Gunakan host yang mendukung `2026-07-28`; klien khusus harus mengunci revisi tersebut.
+Jangan keluarkan diagnostik saat startup ke stdout.
 
-Untuk SSE (tidak diperlukan untuk server tipe stdio)
+## Kontainer HTTP Lokal
 
-1. **Konfigurasi jaringan**: Pastikan server dapat diakses pada port yang diharapkan
-1. **Hubungkan klien**: Gunakan URL koneksi lokal seperti `http://localhost:3000`
+Gunakan yang sudah ada di repositori [kalkulator Java](../samples/java/calculator/README.md),
+yang mengimplementasikan MCP modern, bukan server cuaca lama yang tidak terkait.
+Dockerfile-nya dibangun menggunakan Java 25 dan Maven 3.9.16.
 
-## Penerapan Cloud
+Dari `03-GettingStarted/samples/java/calculator`, jalankan:
 
-Server MCP dapat diterapkan ke berbagai platform cloud:
+```sh
+docker build -t mcp-calculator .
+docker run --rm -p 127.0.0.1:8080:8080 mcp-calculator --server.address=0.0.0.0
+```
 
-- **Fungsi Serverless**: Terapkan server MCP ringan sebagai fungsi serverless
-- **Layanan Kontainer**: Gunakan layanan seperti Azure Container Apps, AWS ECS, atau Google Cloud Run
-- **Kubernetes**: Terapkan dan kelola server MCP dalam klaster Kubernetes untuk ketersediaan tinggi
+Penggantian alamat memungkinkan layanan menerima lalu lintas **di dalam kontainer**.
+Port host tetap hanya terikat ke loopback. Jangan ubah pengikatan port host menjadi
+`0.0.0.0` atau memublikasikannya ke internet: kalkulator lokal ini bukan sebuah
+layanan jarak jauh yang diautentikasi.
 
-### Contoh: Azure Container Apps
+Hubungkan Inspector 2.18.0:
 
-Azure Container Apps mendukung penerapan Server MCP. Ini masih dalam pengerjaan dan saat ini mendukung server SSE.
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --method tools/list
+```
 
-Berikut cara Anda melakukannya:
+Modern Streamable HTTP menggunakan permintaan POST mandiri, bukan `/sse`,
+`initialize`, ID sesi, atau aliran notifikasi GET mandiri. SDK
+menetapkan `MCP-Protocol-Version`, `Mcp-Method`, dan, untuk operasi bernama,
+`Mcp-Name`, secara konsisten dengan isi JSON-RPC.
 
-1. Kloning repositori:
+## Penerapan cloud
 
-  ```sh
-  git clone https://github.com/anthonychu/azure-container-apps-mcp-sample.git
-  ```
+Layanan kontainer, Kubernetes, dan platform serverless yang sesuai dapat meng-host
+protokol yang sama. Sebelum mengekspos contoh lokal ini, implementasikan dan verifikasi:
 
-1. Jalankan secara lokal untuk menguji:
+1. HTTPS dan otorisasi sesuai dengan
+   [persyaratan otorisasi saat ini](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
+1. Kebijakan Host dan Origin tepercaya yang tepat untuk endpoint yang diterapkan.
+1. Penyimpanan rahasia, validasi audiens token, dan otorisasi pada setiap operasi.
+1. Batas permintaan, pembatalan, batas waktu, probe kesehatan, dan pencatatan stderr atau telemetri.
+1. Penyimpanan persisten bersama untuk handle aplikasi eksplisit bila diperlukan, dengan
+   pengikatan ke pemanggil, kedaluwarsa, dan otorisasi per operasi.
 
-  ```sh
-  uv venv
-  uv sync
+Jangan gunakan sesi protokol sebagai identitas atau otorisasi. Konfigurasikan
+klien untuk yang telah di-deploy `/mcp` endpoint dan verifikasi discovery, setiap
+tool yang terekspos, penolakan header perutean, dan kesalahan versi yang tidak didukung `-32022`.
 
-  # linux/macOS
-  export API_KEYS=<AN_API_KEY>
-  # windows
-  set API_KEYS=<AN_API_KEY>
+**Batas validasi:** pengujian protokol Java lokal berjalan tanpa sumber daya cloud.
+Pembuatan image Docker, penyediaan platform, ingress publik, dan otorisasi cloud produksi
+tetap perlu diperiksa di lingkungan Anda.
+Latihan ini tidak mencakup deployment cloud atau pembuatan sumber daya yang dikenai biaya.
 
-  uv run fastapi dev main.py
-  ```
+## Pemecahan Masalah
 
-1. Untuk mencoba secara lokal, buat file *mcp.json* di direktori *.vscode* dan tambahkan konten berikut:
+Jika kontainer lokal tidak dapat dijalankan, periksa keluaran Docker dan apakah port
+8080 sedang digunakan. Jika Inspector tidak dapat terhubung, periksa apakah kontainer
+sedang berjalan dan apakah port host terikat ke loopback.
 
-  ```json
-  {
-      "inputs": [
-          {
-              "type": "promptString",
-              "id": "weather-api-key",
-              "description": "Weather API Key",
-              "password": true
-          }
-      ],
-      "servers": {
-          "weather-sse": {
-              "type": "sse",
-              "url": "http://localhost:8000/sse",
-              "headers": {
-                  "x-api-key": "${input:weather-api-key}"
-              }
-          }
-      }
-  }
-  ```
+## Periksa pemahaman Anda
 
-Setelah server SSE dijalankan, Anda dapat mengklik ikon putar di file JSON, Anda sekarang harus melihat alat di server yang diambil oleh GitHub Copilot, lihat ikon Alat.
+1. Mengapa contoh kontainer mengikat port host ke `127.0.0.1`?
+2. Apakah sesi protokol MCP merupakan mekanisme autentikasi?
 
-1. Untuk menerapkan, jalankan perintah berikut:
+Binding loopback membatasi akses dari host lain. Sesi protokol bukanlah
+mekanisme autentikasi; terapkan otorisasi pada setiap operasi sebagai gantinya.
 
-  ```sh
-  az containerapp up -g <RESOURCE_GROUP_NAME> -n weather-mcp --environment mcp -l westus --env-vars API_KEYS=<AN_API_KEY> --source .
-  ```
+## Ringkasan
 
-Begitulah, terapkan secara lokal, terapkan ke Azure melalui langkah-langkah ini.
+Jalankan server lokal dengan paparan terbatas, dan verifikasi transportasi serta otorisasi
+kontrol sebelum menerapkan server untuk akses jarak jauh.
 
-## Sumber Daya Tambahan
+## Sumber daya tambahan
 
-- [Azure Functions + MCP](https://learn.microsoft.com/en-us/samples/azure-samples/remote-mcp-functions-dotnet/remote-mcp-functions-dotnet/)
-- [Artikel Azure Container Apps](https://techcommunity.microsoft.com/blog/appsonazureblog/host-remote-mcp-servers-in-azure-container-apps/4403550)
-- [Repositori Azure Container Apps MCP](https://github.com/anthonychu/azure-container-apps-mcp-sample)
+- [Ikhtisar Azure Container Apps](https://learn.microsoft.com/azure/container-apps/overview)
+- [Persyaratan transportasi MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [Praktik terbaik keamanan MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
 
+## Selanjutnya apa
 
-## Selanjutnya
-
-- Selanjutnya: [Topik Server Lanjutan](../10-advanced/README.md)
+Lanjutkan ke [implementasi praktis](../../04-PracticalImplementation/README.md).
+Untuk pembahasan lebih mendalam yang opsional, pelajari [topik server tingkat lanjut](../10-advanced/README.md).
 
 ---
 

@@ -1,410 +1,311 @@
+# ماڈل کانٹیکسٹ پروٹوکول (MCP) ابتدائی افراد کے لیے
+
 ![MCP-for-beginners](../../translated_images/ur/mcp-beginners.2ce2b317996369ff.webp) 
 
-[![GitHub contributors](https://img.shields.io/github/contributors/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/graphs/contributors)
-[![GitHub issues](https://img.shields.io/github/issues/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/issues)
-[![GitHub pull-requests](https://img.shields.io/github/issues-pr/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/pulls)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](http://makeapullrequest.com)
-[![MCP Toplist](https://mcptoplist.com/badge/mcp.so%2Fmcp-for-beginners%2Fmicrosoft.svg)](https://mcptoplist.com/server/mcp.so%2Fmcp-for-beginners%2Fmicrosoft)
+[![GitHub کے معاونین](https://img.shields.io/github/contributors/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/graphs/contributors)
+[![GitHub کے مسائل](https://img.shields.io/github/issues/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/issues)
+[![GitHub پل ریکویسٹس](https://img.shields.io/github/issues-pr/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/pulls)
+[![پل ریکویسٹس کا خیرمقدم ہے](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](http://makeapullrequest.com)
+[![MCP ٹاپ لسٹ](https://mcptoplist.com/badge/mcp.so%2Fmcp-for-beginners%2Fmicrosoft.svg)](https://mcptoplist.com/server/mcp.so%2Fmcp-for-beginners%2Fmicrosoft)
 
-[![GitHub watchers](https://img.shields.io/github/watchers/microsoft/mcp-for-beginners.svg?style=social&label=Watch)](https://GitHub.com/microsoft/mcp-for-beginners/watchers)
-[![GitHub forks](https://img.shields.io/github/forks/microsoft/mcp-for-beginners.svg?style=social&label=Fork)](https://GitHub.com/microsoft/mcp-for-beginners/fork)
-[![GitHub stars](https://img.shields.io/github/stars/microsoft/mcp-for-beginners?style=social&label=Star)](https://GitHub.com/microsoft/mcp-for-beginners/stargazers)
+[![GitHub کے ناظرین](https://img.shields.io/github/watchers/microsoft/mcp-for-beginners.svg?style=social&label=Watch)](https://github.com/microsoft/mcp-for-beginners)
+[![GitHub کے فورکس](https://img.shields.io/github/forks/microsoft/mcp-for-beginners.svg?style=social&label=Fork)](https://GitHub.com/microsoft/mcp-for-beginners/fork)
+[![GitHub کے ستارے](https://img.shields.io/github/stars/microsoft/mcp-for-beginners?style=social&label=Star)](https://github.com/microsoft/mcp-for-beginners)
 
 
 [![Microsoft Foundry Discord](https://dcbadge.limes.pink/api/server/nTYy5BXMWG)](https://discord.gg/nTYy5BXMWG)
 
-ان وسائل کو استعمال کرتے ہوئے شروع کرنے کے لیے یہ مراحل فالو کریں:
-1. **ریپوزیٹری کو فورک کریں**: کلک کریں [![GitHub forks](https://img.shields.io/github/forks/microsoft/mcp-for-beginners.svg?style=social&label=Fork)](https://GitHub.com/microsoft/mcp-for-beginners/fork)
-2. **ریپوزیٹری کو کلون کریں**:   `git clone https://github.com/microsoft/mcp-for-beginners.git`
-3. **شامل ہوں** [![Microsoft Foundry Discord](https://dcbadge.limes.pink/api/server/nTYy5BXMWG)](https://discord.gg/nTYy5BXMWG)
+یہ اوپن سورس نصاب ماڈل کانٹیکسٹ پروٹوکول کی بنیادی باتوں کا تعارف کراتا ہے (MCP) حقیقی دنیا کی، مختلف زبانوں میں مثالوں کے ذریعے، .NET (C#), Java، TypeScript، JavaScript، Rust، اور Python میں۔ یہ ڈویلپرز کے لیے تیار کیا گیا ہے اور ماڈیولر، قابلِ توسیع، اور محفوظ AI ورک فلو بنانے کی عملی تکنیکوں پر توجہ دیتا ہے—آپ کے پہلے درخواست پر مبنی سرور سے لے کر دریافت، اجازت نامے، ٹیسٹنگ، تعیناتی، روٹنگ، اور توسیع تک۔
 
+## آپ کیا سیکھیں گے
 
-### 🌐 کثیرالزبانی سپورٹ
+- MCP ہوسٹس، کلائنٹس، سرورز، اور ان کی صلاحیتوں کی وضاحت کریں۔
+- وضاحت کریں کہ MCP کا اسٹیٹ لیس، درخواست پر مبنی ماڈل کیسے کام کرتا ہے: کوئی سیشن ترتیب دینے کی ضرورت نہیں، سرور اپنی وضاحت `server/discover`کے ذریعے کرتے ہیں، اور ہر درخواست اپنا میٹاڈیٹا ساتھ لے کر آتی ہے۔
+- MCP سرور بنائیں اور ٹیسٹ کریں، اور کسی کلائنٹ کو اس سے جوڑیں۔
+- MCP ایپلیکیشنز میں حفاظتی طریقے اپنائیں۔
+- عملی منصوبوں میں MCP استعمال کریں اور جدید انداز دریافت کریں۔
 
-#### GitHub ایکشن کے ذریعے سپورٹ شدہ (خودکار اور ہمیشہ تازہ ترین)
+## فوری آغاز
+
+آپ کو پروگرامنگ کا بنیادی علم درکار ہوگا، [Git](https://git-scm.com/downloads), [Visual Studio Code](https://code.visualstudio.com/), اور [Node.js 26.14.0 LTS](https://nodejs.org/dist/v26.14.0/), جس میں npm شامل ہے۔
+
+1. ریپوزٹری کلون کریں اور اسے VS Code میں کھولیں:
+
+   ```bash
+   git clone https://github.com/microsoft/mcp-for-beginners.git
+   cd mcp-for-beginners
+   code .
+   ```
+
+   ترجموں کے بغیر ڈاؤن لوڈ کرنے کے لیے، [کثیر لسانی معاونت](#multi-language-support).
+2. انسٹال کریں اور بنائیں [TypeScript کا پہلا سرور نمونہ](./03-GettingStarted/01-first-server/solution/typescript/README.md):
+
+   ```bash
+   cd 03-GettingStarted/01-first-server/solution/typescript
+   npm ci
+   npm run build
+   ```
+
+3. چلائیں `npm run inspector` جیسا کہ نمونے میں بتایا گیا ہے۔ پیچ شدہ Inspector 2.18.0 ریلیز استعمال کریں، جدید پروٹوکول منتخب کریں، کنیکٹ کریں، اور `add` کو چلائیں `1` اور `2`؛ نتیجہ یہ ہونا چاہیے `3`۔ [Inspector کی رہنما ہدایات](./03-GettingStarted/13-mcp-inspector/README.md) اس ٹول اور 2.17.0 کے حفاظتی مشورے کی وضاحت کرتی ہیں۔
+
+   اگر Inspector پیکیج آپ کی رجسٹری میں دستیاب نہ ہو تو [سورس سے بنانے کی ہدایات](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md)پر عمل کریں، پھر نمونے کی ڈائریکٹری سے یہ کمانڈ چلائیں اور `<inspector-cli-path>` کی جگہ بنے ہوئے CLI کا راستہ دیں:
+
+   ```bash
+   node "<inspector-cli-path>" node build/index.js stdio --method tools/call --tool-name add --tool-arg a=1 b=2 --protocol-era modern
+   ```
+4۔ آگے جاری رکھیں [پہلے سرور کے سبق](./03-GettingStarted/01-first-server/README.md) اور [سیکھنے کے سفر](#your-learning-journey)کے ساتھ۔ کوئی دوسری زبان استعمال کرنے کے لیے، ایک [کیلکولیٹر نمونہ](#basic-mcp-calculator-samples)منتخب کریں، مثلاً [Python کیلکولیٹر](./03-GettingStarted/samples/python/README.md).
+
+## MCP ورژن
+
+یہ نصاب ہدف بناتا ہے [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28)۔ MCP میں پروٹوکول کے ورژنز تاریخ کے مطابق ہوتے ہیں؛ دیکھیے [specification کی ورژن بندی](https://modelcontextprotocol.io/specification/versioning) اور [MCP میں کیا تبدیل ہوا](./01-CoreConcepts/mcp-2026-07-28.md) مزید تفصیلات کے لیے۔
+
+ورژن `2026-07-28` کو ہٹاتا ہے `initialize` ہینڈشیک اور `Mcp-Session-Id` پروٹوکول سیشن۔ کسی ٹول کو کال کرنے سے پہلے سیشن شروع نہیں کرتے: ہر درخواست میں پروٹوکول ورژن اور کلائنٹ کی صلاحیتیں شامل ہوتی ہیں، اور کلائنٹ پہلے `server/discover` چلا کر جان سکتا ہے کہ سرور کیا کچھ سپورٹ کرتا ہے۔ ایپلیکیشنز اب بھی اپنی حالت برقرار رکھ سکتی ہیں؛ MCP بس یہ تقاضا نہیں کرتا کہ پروٹوکول اسے اپنے ساتھ لے کر چلے۔ جو اسباق جان بوجھ کر پرانا طرزِ عمل برقرار رکھتے ہیں، انہیں لیگیسی کے طور پر نشان زد کیا گیا ہے۔
+
+## موجودہ صورتِ حال
+
+4 دسمبر 2026 تک، ماڈیولز 00-12 کے اسباق اور فرسٹ پارٹی نمونے MCP کو ہدف بناتے ہیں `2026-07-28`۔ اسباق میں مذکور بیرونی سرورز، ہوسٹس، اور فراہم کنندگان دوسرے نظرثانی شدہ ورژنز کو سپورٹ کر سکتے ہیں۔
+
+- **خودکار جانچ:** یہ [نمونوں کی توثیق کا ورک فلو](https://github.com/microsoft/mcp-for-beginners/actions/runs/48531343374) ([تعریف](../../.github/workflows/samples-ci.yml)) نے `main` کمٹ پر 60 جابز پاس کیے `7977ad14`؛ ایک مشروط جاب چھوڑ دی گئی۔ اس میں Rust، Java، JavaScript اور TypeScript، .NET، اور Python شامل ہیں۔ بعض جابز مشترکہ ٹیسٹ سوئٹس ہیں جو کئی نمونوں کا احاطہ کرتی ہیں۔ بعد کی تبدیلیوں کی توثیق ان کی اپنی پل ریکویسٹس میں کی جاتی ہے۔
+- **جانچ سے کیا ثابت نہیں ہوتا:** ان میں آف لائن بلڈز اور ٹیسٹ چلائے جاتے ہیں۔ یہ اسباق کے ہر کوڈ اسنیپٹ کو نہیں چلاتے، نہ ہی لائیو ماڈل یا کلاؤڈ فراہم کنندگان، سائن اِن کے مراحل، یا گرافیکل ٹولز کو آزماتے ہیں۔ ان مراحل کے لیے ہر سبق کی پیشگی شرائط دیکھیں جن میں آپ کے اپنے اکاؤنٹس یا وسائل درکار ہوں۔
+- **تفصیلات اور تاریخ:** یہ [تبدیلیوں کی فہرست](./changelog.md) نصاب کی تبدیلیوں کو تاریخ کے لحاظ سے درج کرتی ہے۔ [تدارک کی رپورٹ](./REMEDIATION_REPORT.md) توثیق کے دائرۂ کار اور باقی ماندہ خلا کا ریکارڈ رکھتی ہے، اور [آڈٹ رپورٹ](./AUDIT_REPORT.md) 2 دسمبر کی تاریخی بنیادی صورت ہے۔
+- **تراجم:** صرف انگریزی فائلیں دستی طور پر اپ ڈیٹ کی جاتی ہیں۔ ترجمہ شدہ نقول خودکار طور پر تیار ہوتی ہیں اور حالیہ انگریزی تبدیلیوں سے پیچھے رہ سکتی ہیں۔
+
+## آپ کا سیکھنے کا سفر
+
+ان مراحل پر ترتیب سے عمل کریں، یا کسی موضوع کے انتخاب کے لیے نصاب کا جدول استعمال کریں۔
+
+1. **سمجھیں:** آغاز کریں [تعارف](./00-Introduction/README.md) اور [بنیادی تصورات](./01-CoreConcepts/README.md).
+2. **بنائیں:** بنائیں [پہلا سرور](./03-GettingStarted/01-first-server/README.md), [کلائنٹ](./03-GettingStarted/02-client/README.md)، اور [LLM کلائنٹ](./03-GettingStarted/03-llm-client/README.md)۔ پھر دریافت کریں [VS Code](./03-GettingStarted/04-vscode/README.md), [stdio](./03-GettingStarted/05-stdio-server/README.md), [Streamable HTTP](./03-GettingStarted/06-http-streaming/README.md)، اور [Inspector](./03-GettingStarted/13-mcp-inspector/README.md)۔ چاہیں تو آزمائیں [Foundry Toolkit](./03-GettingStarted/07-aitk/README.md) اور دیگر [MCP ہوسٹس](./03-GettingStarted/12-mcp-hosts/README.md).
+3. **محفوظ کریں:** مطالعہ کریں [سیکیورٹی](./02-Security/README.md), [سادہ توثیق](./03-GettingStarted/11-simple-auth/README.md), [OAuth](./05-AdvancedTopics/mcp-oauth2-demo/README.md)، اور [Microsoft Entra ID](./05-AdvancedTopics/mcp-security-entra/README.md).
+4. **استعمال کریں:** دریافت کریں [ٹیسٹنگ](./03-GettingStarted/08-testing/README.md), [تعیناتی](./03-GettingStarted/09-deployment/README.md), [عملی نفاذ](./04-PracticalImplementation/README.md), [بہترین طریقے](./08-BestPractices/README.md)، اور [کیس اسٹڈیز](./09-CaseStudy/README.md).
+5. **مزید آگے بڑھیں:** باقی میں سے انتخاب کریں [جدید موضوعات](./05-AdvancedTopics/README.md), [کمیونٹی کی شراکتیں](./06-CommunityContributions/README.md), [ابتدائی اپنانے کے اسباق](./07-LessonsfromEarlyAdoption/README.md), [ورکشاپ](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md), [ڈیٹابیس لیبز](./11-MCPServerHandsOnLabs/README.md)، اور [ٹولنگ](./12-tooling/README.md)۔ چاہیں تو دریافت کریں [سرور کا جدید استعمال](./03-GettingStarted/10-advanced/README.md), [MRTR کی رہنمائی](./05-AdvancedTopics/mcp-protocol-features/README.md)، اور [MCP ایپس](./03-GettingStarted/15-mcp-apps/README.md).
+
+## مکمل نصاب
+
+اوقات صرف منصوبہ بندی کے تخمینے ہیں، ناپی گئی مدت نہیں، اور ان میں سیٹ اپ، ڈاؤن لوڈز، اور کلاؤڈ کی فراہمی شامل نہیں۔ اشاریے صرف رہنمائی کے لیے ہیں، اضافی وقت والے اسباق نہیں۔ **ابتدائی** سطح کے لیے MCP کا کوئی تجربہ درکار نہیں؛ **درمیانی** سطح کے لیے فرض کیا گیا ہے کہ آپ مقامی ٹول بنا سکتے ہیں؛ **اعلیٰ** سطح کے لیے فرض کیا گیا ہے کہ آپ اسے محفوظ اور ٹیسٹ کر سکتے ہیں۔ ہر منسلک سبق اپنی پیشگی شرائط فراہم کرتا ہے۔
+
+| ماڈیول | موضوع | تفصیل | لنک | سطح | تخمینی وقت |
+|--------|-------|-------------|------|-------|----------------|
+| 00 | MCP کا تعارف | ماڈل کانٹیکسٹ پروٹوکول کا جائزہ اور AI پائپ لائنز میں اس کی اہمیت | [مزید پڑھیں](./00-Introduction/README.md) | ابتدائی | 20–40 منٹ |
+| 0.1 | MCP کی اصطلاحات | ہوسٹس، کلائنٹس، سرورز، دریافت، اجازت نامے، اور دیگر بنیادی اصطلاحات کی سادہ زبان میں تعریفیں | [اصطلاحات](./00-Introduction/glossary.md) | ابتدائی | حوالہ |
+| 01 | بنیادی تصورات کی وضاحت | MCP کے بنیادی تصورات کا گہرائی سے جائزہ | [مزید پڑھیں](./01-CoreConcepts/README.md) | ابتدائی | 20–40 منٹ |
+| 1.1 | MCP میں کیا تبدیل ہوا (2026-07-28) | موجودہ specification میں اسٹیٹ لیس پروٹوکول، Extensions فریم ورک، اور فیچرز کی فرسودگی | [رہنما](./01-CoreConcepts/mcp-2026-07-28.md) | ابتدائی | 20–40 منٹ |
+| 02 | MCP میں سیکیورٹی | سیکیورٹی خطرات اور بہترین طریقے؛ انٹرپرائز چیک لسٹس اختیاری ہیں | [مزید پڑھیں](./02-Security/README.md) | ابتدائی | 20–40 منٹ |
+| 2.1 | CIMD اور DCR کی اجازت | محفوظ MCP سرور کے ذریعے ترجیحی CIMD رجسٹریشن کا فرسودہ DCR متبادل سے موازنہ | [نمونہ](./02-Security/samples/cimd-dcr-auth/README.md) | اعلیٰ | 60–120 منٹ |
+| 03 | MCP کے ساتھ شروعات | ماحول کی تیاری، بنیادی سرورز/کلائنٹس، انضمام | [مزید پڑھیں](./03-GettingStarted/README.md) | ابتدائی | رہنمائی |
+| 3.1 | پہلا سرور | اپنا پہلا MCP سرور بنائیں | [رہنما](./03-GettingStarted/01-first-server/README.md) | ابتدائی | 45–90 منٹ |
+| 3.2 | پہلا کلائنٹ | ایک بنیادی MCP کلائنٹ تیار کریں | [رہنما](./03-GettingStarted/02-client/README.md) | ابتدائی | 45–90 منٹ |
+| 3.3 | LLM کے ساتھ کلائنٹ | بڑے زبان کے ماڈلز کو مربوط کریں | [رہنما](./03-GettingStarted/03-llm-client/README.md) | ابتدائی | 45–90 منٹ |
+| 3.4 | VS Code انضمام | VS Code میں MCP سرورز استعمال کریں | [رہنما](./03-GettingStarted/04-vscode/README.md) | ابتدائی | 45–90 منٹ |
+| 3.5 | stdio سرور | stdio ٹرانسپورٹ استعمال کرتے ہوئے سرورز بنائیں | [رہنما](./03-GettingStarted/05-stdio-server/README.md) | ابتدائی | 45–90 منٹ |
+| 3.6 | HTTP اسٹریمنگ | MCP میں HTTP اسٹریمنگ نافذ کریں | [رہنما](./03-GettingStarted/06-http-streaming/README.md) | ابتدائی | 45–90 منٹ |
+| 3.7 | Microsoft Foundry Toolkit | MCP کے ساتھ Microsoft Foundry Toolkit استعمال کریں | [رہنما](./03-GettingStarted/07-aitk/README.md) | ابتدائی | 45–90 منٹ |
+| 3.8 | ٹیسٹنگ | اپنے MCP سرور کے نفاذ کو ٹیسٹ کریں | [رہنما](./03-GettingStarted/08-testing/README.md) | درمیانی | 45–90 منٹ |
+| 3.9 | تعیناتی | MCP سرورز کو پروڈکشن میں تعینات کریں | [رہنما](./03-GettingStarted/09-deployment/README.md) | درمیانی | 60–120 منٹ |
+| 3.10 | سرور کا جدید استعمال | جدید فیچرز کے استعمال اور بہتر آرکیٹیکچر کے لیے جدید سرورز استعمال کریں | [رہنما](./03-GettingStarted/10-advanced/README.md) | اعلیٰ | 60–120 منٹ |
+| 3.11 | سادہ توثیق | ایک باب جو ابتدا سے توثیق اور RBAC دکھاتا ہے | [رہنما](./03-GettingStarted/11-simple-auth/README.md) | درمیانی | 60–120 منٹ |
+| 3.12 | MCP ہوسٹس | Claude Desktop، Cursor، Cline، اور دیگر MCP ہوسٹس ترتیب دیں | [رہنما](./03-GettingStarted/12-mcp-hosts/README.md) | ابتدائی | 45–90 منٹ |
+| 3.13 | MCP Inspector | Inspector ٹول کے ذریعے MCP سرورز کی ڈیبگنگ اور ٹیسٹنگ کریں | [رہنما](./03-GettingStarted/13-mcp-inspector/README.md) | ابتدائی | 30–45 منٹ |
+| 3.14 | کسی صارف یا ماڈل سے پوچھیں (منتقل کیا گیا) | پرانے بُک مارکس کے لیے برقرار رکھا گیا: 3.18 میں صارف سے پوچھیں، 5.6 یا 3.3 میں ماڈل سے پوچھیں | [اب آگے کہاں جائیں](./03-GettingStarted/14-sampling/README.md) | حوالہ | 5 منٹ |
+| 3.15 | MCP ایپس | MCP ایپس بنائیں | [رہنما](./03-GettingStarted/15-mcp-apps/README.md) | اعلیٰ | 60–120 منٹ |
+| 3.16 | Foundry Toolbox کیا ہے؟ | **اختیاری — کلاؤڈ درکار ہے.** MCP Inspector اور Python کے ذریعے Microsoft Foundry toolbox میں موجود ٹولز کی فہرست دیکھیں؛ Azure درکار ہے (بامعاوضہ وسائل) | [رہنما](./03-GettingStarted/16-foundry-toolbox/README.md) | درمیانی | 30–45 منٹ |
+| 3.17 | بغیر حالت کی درخواستیں اور واضح ہینڈلز | دریافت، میٹا ڈیٹا، کالر سے منسلک باسکٹس، اور راؤنڈ رابن روٹنگ کے پیچھے دو ریپلیکس؛ Python، TypeScript، C#، نیز بنیادی تبادلے کے Java اور Rust پورٹس | [رہنما](./03-GettingStarted/17-stateless-core/README.md) | درمیانی | 45–60 منٹ |
+| 3.18 | متعدد راؤنڈ ٹرپس پر مشتمل صارف کا اِن پٹ | ایلیسیٹیشن، واضح رضامندی، محفوظ تسلسل کی حالت، اور محفوظ ری ٹرائز؛ URL موڈ براؤزر میں سوال کرتا ہے، اس طرح اسناد ظاہر نہیں ہوتیں؛ Python، TypeScript، C#، نیز Java کا URL موڈ پیریٹی کلائنٹ | [رہنما](./03-GettingStarted/18-multi-round-trip/README.md) | درمیانی | 45–60 منٹ |
+| 3.19 | سبسکرپشنز اور تبدیلی کے ایونٹس | تبدیلیوں کو سنیں، تصدیق کریں، فلٹر کریں، منقطع اسٹریم کے بعد دوبارہ سنیں، اور آپریشن کی کلید کے ذریعے ری ٹرائز کی نقلیں ختم کریں؛ Python | [رہنما](./03-GettingStarted/19-subscriptions/README.md) | درمیانی | 30–45 منٹ |
+| 3.20 | نومبر کے ایک پیئر کو منتقل کریں | پرانے اور نئے پیئرز کو جانچیں، صرف اجازت ہونے پر متبادل اختیار کریں اور اجازت کی خرابی کی صورت میں کبھی نہیں، اور وائر ٹریس سے ثابت کریں کہ کون سی ریویژن چلی؛ Python لیب، جس میں Python، TypeScript، C#، Java، اور Rust کے لیے مائیگریشن کارڈز ہیں | [رہنما](./03-GettingStarted/20-migrate-legacy-peer/README.md) | اعلیٰ | 60–75 منٹ |
+| 04 | عملی نفاذ | SDKs، ڈیبگنگ، ٹیسٹنگ، دوبارہ قابلِ استعمال پرامپٹ ٹیمپلیٹس | [مزید پڑھیں](./04-PracticalImplementation/README.md) | درمیانی | 60–120 منٹ |
+| 4.1 | صفحہ بندی | کرسر پر مبنی صفحہ بندی کے ذریعے بڑے نتائج کے مجموعوں کو سنبھالیں | [رہنما](./04-PracticalImplementation/pagination/README.md) | درمیانی | 45–90 منٹ |
+| 4.2 | کیشنگ | کسی ٹیننٹ کا ڈیٹا دوسروں کے ساتھ شیئر کیے بغیر کیٹلاگ کیش کریں: `ttlMs`, `cacheScope`، اجازت کے سیاق و سباق کے مطابق نجی کیشز، اور تبدیلی پر ان کی تنسیخ | [رہنما](./04-PracticalImplementation/caching/README.md) | درمیانی | 30–45 منٹ |
+| 05 | MCP کے اعلیٰ موضوعات | ملٹی موڈل AI، اسکیلنگ، انٹرپرائز کا استعمال | [مزید پڑھیں](./05-AdvancedTopics/README.md) | اعلیٰ | نیویگیشن |
+| 5.1 | Azure انٹیگریشن | Azure کے ساتھ MCP انٹیگریشن | [رہنما](./05-AdvancedTopics/mcp-integration/README.md) | اعلیٰ | 60–120 منٹ |
+| 5.2 | ملٹی موڈیلٹی | متعدد موڈیلٹیز کے ساتھ کام کرنا | [رہنما](./05-AdvancedTopics/mcp-multi-modality/README.md) | اعلیٰ | 60–120 منٹ |
+| 5.3 | OAuth2 ڈیمو | OAuth2 توثیق نافذ کریں | [رہنما](./05-AdvancedTopics/mcp-oauth2-demo/README.md) | درمیانی | 60–120 منٹ |
+| 5.4 | واضح سیاق و سباق | آرگیومنٹس، ریسورس URIs، اور سرور کے جاری کردہ ہینڈلز استعمال کریں؛ MCP میں پرانے Roots متروک ہیں `2026-07-28` | [رہنما](./05-AdvancedTopics/mcp-root-contexts/README.md) | اعلیٰ | 60–120 منٹ |
+| 5.5 | روٹنگ | MCP روٹنگ کی حکمتِ عملیاں | [رہنما](./05-AdvancedTopics/mcp-routing/README.md) | اعلیٰ | 60–120 منٹ |
+| 5.6 | ماڈل کو براہِ راست کال کریں | لاگت کی حدود اور الگ رضامندی کے ساتھ، ماڈل فراہم کنندہ کے ذریعے براہِ راست مواد تیار کریں؛ MCP میں پرانی Sampling متروک ہے `2026-07-28` | [رہنما](./05-AdvancedTopics/mcp-sampling/README.md) | اعلیٰ | 60–120 منٹ |
+| 5.7 | اسکیلنگ | MCP نفاذات کو اسکیل کریں | [رہنما](./05-AdvancedTopics/mcp-scaling/README.md) | اعلیٰ | 60–120 منٹ |
+| 5.8 | سیکیورٹی | اعلیٰ درجے کے سیکیورٹی پہلو | [رہنما](./05-AdvancedTopics/mcp-security/README.md) | اعلیٰ | 60–120 منٹ |
+| 5.9 | ویب تلاش | ویب تلاش کی صلاحیتیں نافذ کریں | [رہنما](./05-AdvancedTopics/web-search-mcp/README.md) | اعلیٰ | 60–120 منٹ |
+| 5.10 | ریئل ٹائم اسٹریمنگ | ریئل ٹائم اسٹریمنگ کی فعالیت بنائیں | [رہنما](./05-AdvancedTopics/mcp-realtimestreaming/README.md) | اعلیٰ | 60–120 منٹ |
+| 5.11 | ریئل ٹائم تلاش | ریئل ٹائم تلاش نافذ کریں | [رہنما](./05-AdvancedTopics/mcp-realtimesearch/README.md) | اعلیٰ | 60–120 منٹ |
+| 5.12 | Entra ID توثیق | Microsoft Entra ID کے ساتھ توثیق | [رہنما](./05-AdvancedTopics/mcp-security-entra/README.md) | درمیانی | 60–120 منٹ |
+| 5.13 | Foundry انٹیگریشن | Microsoft Foundry کے ساتھ انٹیگریٹ کریں | [رہنما](./05-AdvancedTopics/mcp-foundry-agent-integration/README.md) | اعلیٰ | 60–120 منٹ |
+| 5.14 | سیاق و سباق کی انجینئرنگ | موثر سیاق و سباق کی انجینئرنگ کی تکنیکیں | [رہنما](./05-AdvancedTopics/mcp-contextengineering/README.md) | اعلیٰ | 60–120 منٹ |
+| 5.15 | MCP کسٹم ٹرانسپورٹ | کسٹم ٹرانسپورٹ کے نفاذات | [رہنما](./05-AdvancedTopics/mcp-transport/README.md) | اعلیٰ | 60–120 منٹ |
+| 5.16 | پروٹوکول کی خصوصیات | پیش رفت کی اطلاعات، منسوخی، ریسورس ٹیمپلیٹس | [رہنما](./05-AdvancedTopics/mcp-protocol-features/README.md) | اعلیٰ | 60–120 منٹ |
+| 5.17 | مخاصمانہ کثیر ایجنٹ استدلال | دو ایجنٹس مشترکہ MCP ٹولز استعمال کرتے ہوئے مخالف مؤقف پیش کرتے ہیں، اور ایک جج ایجنٹ ان کا جائزہ لیتا ہے | [رہنما](./05-AdvancedTopics/mcp-adversarial-agents/README.md) | اعلیٰ | 60–120 منٹ |
+| 5.18 | Foundry Toolbox کے ساتھ ہوسٹڈ ایجنٹ | **اختیاری – کلاؤڈ درکار ہے.** Python یا .NET کا ہوسٹڈ ایجنٹ جو Foundry toolbox استعمال کرتا ہے، اس میں کالر کی جانب سے منظوری کی جانچ، ورژن پننگ، اور ٹول سرچ شامل ہیں؛ Azure درکار ہے (معاوضے والے وسائل) | [رہنما](./05-AdvancedTopics/mcp-foundry-toolbox/README.md) | اعلیٰ | 60–90 منٹ |
+| 5.19 | بیٹا ایکسٹینشنز | **اختیاری.** لائف سائیکل کے مرحلے کے لحاظ سے Skills، Server Cards، اور Events کا موازنہ کریں؛ مقامی پول موڈ Events فکسچر چلائیں | [رہنما](./05-AdvancedTopics/mcp-beta-extensions/README.md) | اعلیٰ | 45–60 منٹ |
+| 5.20 | Tasks ایکسٹینشن | وعدہ نہیں، ایک ٹاسک واپس کریں: آپٹ اِن کریں، پول کریں، اِن پٹ فراہم کریں، منسوخ کریں، اور دوبارہ شروع ہونے کے بعد پھر جاری کریں (بیٹا ایکسٹینشن)؛ Python، C# | [رہنما](./05-AdvancedTopics/mcp-tasks/README.md) | اعلیٰ | 60–75 منٹ |
+| 5.21 | گیٹ وے پالیسی | اس درخواست کو مجاز قرار دیں جسے گیٹ وے حقیقتاً آگے بھیجتا ہے: روٹنگ اور `Mcp-Param-*` باڈی کے مقابلے میں ہیڈرز کی جانچ کریں، ٹوکن سے اجازت دیں، اسکوپس کی سطح بڑھائیں، W3C ٹریس سیاق و سباق آگے منتقل کریں، اور ضائع شدہ رائٹس کو محفوظ طریقے سے دوبارہ آزمائیں؛ Python، TypeScript؛ اختیاری APIM پالیسی | [رہنما](./05-AdvancedTopics/mcp-gateway-policy/README.md) | اعلیٰ | 75–90 منٹ |
+| 5.22 | انٹرپرائز توثیق (اختیاری) | یہ ٹوکن کس نے جاری کیا، اور کس کے لیے؟ صارف کی ڈیلیگیشن، کلائنٹ اسناد (M2M) اور Enterprise-Managed Authorization ID-JAG تبادلے کا، جاری کنندہ اور آڈینس کے لحاظ سے موازنہ کریں؛ صرف مقامی جاری کنندگان کے ساتھ؛ Python، TypeScript | [رہنما](./05-AdvancedTopics/mcp-enterprise-auth/README.md) | اعلیٰ | 60–90 منٹ |
+| 06 | کمیونٹی میں شراکت | MCP ایکو سسٹم میں تعاون کرنے کا طریقہ | [رہنما](./06-CommunityContributions/README.md) | درمیانی | 20–40 منٹ |
+| 6.1 | دریافت، اعتماد کے برابر نہیں | رجسٹری کی فہرست کی توثیق کریں، ٹول کی تعریفیں پن کریں، اور دریافت کو اجازت سے الگ رکھیں | [رہنما](./06-CommunityContributions/discover-vs-trust/README.md) | درمیانی | 45–60 منٹ |
+| 07 | ابتدائی اختیار سے حاصل ہونے والی بصیرتیں | حقیقی دنیا کے نفاذ کی کہانیاں | [رہنما](./07-LessonsfromEarlyAdoption/README.md) | درمیانی | 20–40 منٹ |
+| 7.1 | Microsoft MCP سرورز | Microsoft MCP سرور کی مثالیں دیکھیں | [رہنما](./07-LessonsfromEarlyAdoption/microsoft-mcp-servers.md) | درمیانی | 20–40 منٹ |
+| 08 | MCP کے بہترین طریقے | کارکردگی، خرابیوں سے تحفظ، لچک | [رہنما](./08-BestPractices/README.md) | درمیانی | 20–40 منٹ |
+| 8.1 | قابلِ اعتماد سائیڈ کارز | قابلِ اعتماد ہونے کے نمونے دیکھیں | [رہنما](./08-BestPractices/reliability-sidecars/README.md) | درمیانی | 60–120 منٹ |
+| 8.2 | ٹول ڈیزائن | ایسے ٹولز ڈیزائن کریں جنہیں ماڈل منتخب کر سکے اور کلائنٹ قابلِ اعتماد سمجھے: ساختہ نتائج، اسکیما کی حدود، پن کی گئی تعریفیں | [رہنما](./08-BestPractices/tool-design/README.md) | درمیانی | 60–90 منٹ |
+| 09 | MCP کیس اسٹڈیز | عملی نفاذ کی مثالیں | [رہنما](./09-CaseStudy/README.md) | درمیانی | 20–40 منٹ |
+| 9.1 | دستاویزات MCP کیس اسٹڈی | دستاویزات کے سرور کا منظرنامہ دیکھیں | [رہنما](./09-CaseStudy/docs-mcp/README.md) | درمیانی | 45–90 منٹ |
+| 10 | عملی ورکشاپ | Microsoft Foundry Toolkit کے ساتھ MCP سرور بنانا | [ورکشاپ](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md) | درمیانی | نیویگیشن |
+| 10.1 | ماڈلز اور ایجنٹس | ماڈلز اور ایجنٹس دیکھیں | [لیب 1](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab1/README.md) | درمیانی | 45–90 منٹ |
+| 10.2 | براؤزر ایجنٹ | براؤزر ایجنٹ منسلک کریں | [لیب 2](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/README.md) | درمیانی | 45–90 منٹ |
+| 10.3 | موسم کا سرور | موسم کا سرور بنائیں | [لیب 3](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/README.md) | درمیانی | 45–90 منٹ |
+| 10.4 | ترقیاتی ورک فلو | Git اور ایڈیٹر کے ورک فلو کو خودکار بنائیں | [لیب 4](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/README.md) | درمیانی | 45–90 منٹ |
+| 11 | MCP سرور کا ڈیٹابیس انٹیگریشن | PostgreSQL انٹیگریشن کے لیے 13 لیبز پر مشتمل جامع عملی تعلیمی راستہ | [لیبز](./11-MCPServerHandsOnLabs/README.md) | اعلیٰ | نیویگیشن |
+| 11.1 | تعارف | ڈیٹابیس انٹیگریشن اور ریٹیل اینالیٹکس کے استعمال کے معاملے کے ساتھ MCP کا جائزہ | [لیب 00](./11-MCPServerHandsOnLabs/00-Introduction/README.md) | اعلیٰ | ہر ایک 45–90 منٹ |
+| 11.2 | بنیادی آرکیٹیکچر | MCP سرور آرکیٹیکچر، ڈیٹابیس کی تہوں، اور سیکیورٹی کے نمونوں کو سمجھنا | [لیب 01](./11-MCPServerHandsOnLabs/01-Architecture/README.md) | اعلیٰ | ہر ایک 45–90 منٹ |
+| 11.3 | سیکیورٹی اور ملٹی ٹیننسی | Row Level Security، توثیق، اور متعدد ٹیننٹس کے ڈیٹا تک رسائی | [لیب 02](./11-MCPServerHandsOnLabs/02-Security/README.md) | اعلیٰ | ہر ایک 45–90 منٹ |
+| 11.4 | ماحول کی سیٹ اپ | ترقیاتی ماحول، Docker، اور Azure وسائل کی سیٹ اپ | [لیب 03](./11-MCPServerHandsOnLabs/03-Setup/README.md) | اعلیٰ | ہر ایک 45–90 منٹ |
+| 11.5 | ڈیٹابیس ڈیزائن | PostgreSQL سیٹ اپ، ریٹیل اسکیما ڈیزائن، اور نمونہ ڈیٹا | [لیب 04](./11-MCPServerHandsOnLabs/04-Database/README.md) | اعلیٰ | ہر ایک 45–90 منٹ |
+| 11.6 | MCP سرور کا نفاذ | ڈیٹابیس انٹیگریشن کے ساتھ سرور بنانا | [لیب 05](./11-MCPServerHandsOnLabs/05-MCP-Server/README.md) | اعلیٰ | ہر ایک 45–90 منٹ |
+| 11.7 | ٹول کی تیاری | ڈیٹابیس کوئری ٹولز اور اسکیما کی خودکار جانچ بنانا | [لیب 06](./11-MCPServerHandsOnLabs/06-Tools/README.md) | اعلیٰ | ہر ایک 45–90 منٹ |
+| 11.8 | سیمینٹک تلاش | Azure OpenAI اور pgvector کے ساتھ ویکٹر ایمبیڈنگز نافذ کرنا | [لیب 07](./11-MCPServerHandsOnLabs/07-Semantic-Search/README.md) | اعلیٰ | ہر ایک 45–90 منٹ |
+| 11.9 | ٹیسٹنگ اور ڈیبگنگ | ٹیسٹنگ کی حکمتِ عملیاں، ڈیبگنگ ٹولز، اور توثیق کے طریقے | [لیب 08](./11-MCPServerHandsOnLabs/08-Testing/README.md) | اعلیٰ | ہر ایک 45–90 منٹ |
+| 11.10 | VS Code انٹیگریشن | VS Code MCP انٹیگریشن اور AI Chat کے استعمال کی تشکیل | [لیب 09](./11-MCPServerHandsOnLabs/09-VS-Code/README.md) | اعلیٰ | ہر ایک 45–90 منٹ |
+| 11.11 | تعیناتی کی حکمتِ عملیاں | Docker تعیناتی، Azure Container Apps، اور اسکیلنگ کے پہلو | [لیب 10](./11-MCPServerHandsOnLabs/10-Deployment/README.md) | اعلیٰ | ہر ایک 45–90 منٹ |
+| 11.11a | دو حقیقی ریپلیکس | **اختیاری.** مشترکہ اسٹور کے ساتھ دو ریپلیکا پراسیسز پر ایک ہی کال چلائیں، ایک کو دوبارہ شروع کریں، محفوظ طریقے سے دوبارہ کوشش کریں، اور ٹریسز کو باہم مربوط کریں؛ اختیاری بجٹ کی حد والا Azure ٹیمپلیٹ | [رہنما](./11-MCPServerHandsOnLabs/10-Deployment/two-replicas/README.md) | اعلیٰ | 45–60 منٹ |
+| 11.12 | مانیٹرنگ | Application Insights، لاگنگ، کارکردگی کی نگرانی | [لیب 11](./11-MCPServerHandsOnLabs/11-Monitoring/README.md) | اعلیٰ | ہر ایک 45–90 منٹ |
+| 11.13 | بہترین طریقے | کارکردگی کی بہتری، سیکیورٹی کو مضبوط بنانا، اور پروڈکشن کے مشورے | [لیب 12](./11-MCPServerHandsOnLabs/12-Best-Practices/README.md) | اعلیٰ | ہر ایک 45–90 منٹ |
+| 12 | ٹولنگ | MCP سرورز کو ہوسٹ ایپلیکیشنز سے منسلک کریں | [رہنما](./12-tooling/README.md) | درمیانی | 20–40 منٹ |
+| 12.1 | Copilot ایپ | Copilot ایپ میں MCP سرورز استعمال کریں | [رہنما](./12-tooling/01-copilot-app/README.md) | درمیانی | 45–90 منٹ |
+
+## نمونہ کوڈ پروجیکٹس
+
+شروع کرنے کے لیے کیلکولیٹر کا نمونہ منتخب کریں، پھر عملی نفاذات دیکھیں۔
+
+### MCP کیلکولیٹر کے بنیادی نمونے
+
+| زبان | تفصیل | لنک |
+|----------|-------------|------|
+| C# | MCP سرور کی مثال | [کوڈ دیکھیں](./03-GettingStarted/samples/csharp/README.md) |
+| Java | MCP کیلکولیٹر | [کوڈ دیکھیں](./03-GettingStarted/samples/java/calculator/README.md) |
+| JavaScript | MCP ڈیمو | [کوڈ دیکھیں](./03-GettingStarted/samples/javascript/README.md) |
+| Python | MCP سرور | [کوڈ دیکھیں](./03-GettingStarted/samples/python/README.md) |
+| TypeScript | MCP مثال | [کوڈ دیکھیں](./03-GettingStarted/samples/typescript/README.md) |
+| Rust | MCP مثال | [کوڈ دیکھیں](./03-GettingStarted/samples/rust/README.md) |
+
+### اعلیٰ درجے کی MCP تنفیذات
+
+| زبان | تفصیل | لنک |
+|----------|-------------|------|
+| C# | اعلیٰ درجے کی مثال | [کوڈ دیکھیں](./04-PracticalImplementation/samples/csharp/README.md) |
+| Java with Spring | کنٹینر ایپ کی مثال | [کوڈ دیکھیں](./04-PracticalImplementation/samples/java/containerapp/README.md) |
+| JavaScript | اعلیٰ درجے کی مثال | [کوڈ دیکھیں](./04-PracticalImplementation/samples/javascript/README.md) |
+| Python | پیچیدہ تنفیذ | [کوڈ دیکھیں](./04-PracticalImplementation/samples/python/README.md) |
+| TypeScript | کنٹینر کی مثال | [کوڈ دیکھیں](./04-PracticalImplementation/samples/typescript/README.md) |
+
+## ضروری پس منظر
+
+MCP ایک پروٹوکول ہے: معلومات کے تبادلے کے لیے مشترکہ اصولوں کا ایک مجموعہ۔ MCP **میزبان** ایک ایسی ایپلیکیشن ہے جو ماڈل کے ساتھ تعاملات کا انتظام کرتی ہے اور ہر MCP کے لیے ایک **کلائنٹ** بناتی ہے جس سے یہ **سرور** جڑتا ہے۔ ہر کلائنٹ صرف ایک سرور کے ساتھ رابطہ کرتا ہے۔ سرورز ٹولز، وسائل اور پرامپٹس جیسی صلاحیتیں فراہم کرتے ہیں۔ ماڈل بذاتِ خود MCP کلائنٹ نہیں ہے۔
+
+## مدد اور وسائل
+
+- استعمال کریں [مطالعے کی رہنما کتاب](./study_guide.md) بصری نقشے اور تجویز کردہ سیکھنے کے راستوں کے لیے، [اصطلاحات کی لغت](./00-Introduction/glossary.md) نامانوس اصطلاحات کے لیے، اور [تبدیلیوں کا ریکارڈ](./changelog.md) نصاب کی تازہ کاریوں کے لیے۔
+- شامل ہوں [Microsoft Foundry Discord](https://discord.gg/nTYy5BXMWG) MCP پر گفتگو کے لیے، یا تشریف لائیں [Microsoft Foundry Developer Forum](https://aka.ms/foundry/forum) مصنوعات کے بارے میں رائے اور مسائل کے لیے۔
+- دیکھیں [MCP دستاویزات](https://modelcontextprotocol.io/) اور [MCP کمیونٹی](https://modelcontextprotocol.io/community/communication).
+
+### کثیر لسانی معاونت
+
+#### ترجمے جن کی دیکھ بھال کی جاتی ہے [Co-op Translator](https://github.com/Azure/co-op-translator)
 
 <!-- CO-OP TRANSLATOR LANGUAGES TABLE START -->
-[Arabic](../ar/README.md) | [Bengali](../bn/README.md) | [Bulgarian](../bg/README.md) | [Burmese (Myanmar)](../my/README.md) | [Chinese (Simplified)](../zh-CN/README.md) | [Chinese (Traditional, Hong Kong)](../zh-HK/README.md) | [Chinese (Traditional, Macau)](../zh-MO/README.md) | [Chinese (Traditional, Taiwan)](../zh-TW/README.md) | [Croatian](../hr/README.md) | [Czech](../cs/README.md) | [Danish](../da/README.md) | [Dutch](../nl/README.md) | [Estonian](../et/README.md) | [Finnish](../fi/README.md) | [French](../fr/README.md) | [German](../de/README.md) | [Greek](../el/README.md) | [Hebrew](../he/README.md) | [Hindi](../hi/README.md) | [Hungarian](../hu/README.md) | [Indonesian](../id/README.md) | [Italian](../it/README.md) | [Japanese](../ja/README.md) | [Kannada](../kn/README.md) | [Khmer](../km/README.md) | [Korean](../ko/README.md) | [Lithuanian](../lt/README.md) | [Malay](../ms/README.md) | [Malayalam](../ml/README.md) | [Marathi](../mr/README.md) | [Nepali](../ne/README.md) | [Nigerian Pidgin](../pcm/README.md) | [Norwegian](../no/README.md) | [Persian (Farsi)](../fa/README.md) | [Polish](../pl/README.md) | [Portuguese (Brazil)](../pt-BR/README.md) | [Portuguese (Portugal)](../pt-PT/README.md) | [Punjabi (Gurmukhi)](../pa/README.md) | [Romanian](../ro/README.md) | [Russian](../ru/README.md) | [Serbian (Cyrillic)](../sr/README.md) | [Slovak](../sk/README.md) | [Slovenian](../sl/README.md) | [Spanish](../es/README.md) | [Swahili](../sw/README.md) | [Swedish](../sv/README.md) | [Tagalog (Filipino)](../tl/README.md) | [Tamil](../ta/README.md) | [Telugu](../te/README.md) | [Thai](../th/README.md) | [Turkish](../tr/README.md) | [Ukrainian](../uk/README.md) | [Urdu](./README.md) | [Vietnamese](../vi/README.md)
+[عربی](../ar/README.md) | [بنگالی](../bn/README.md) | [بلغاری](../bg/README.md) | [برمی (میانمار)](../my/README.md) | [چینی (آسان چینی)](../zh-CN/README.md) | [چینی (روایتی، ہانگ کانگ)](../zh-HK/README.md) | [چینی (روایتی، مکاؤ)](../zh-MO/README.md) | [چینی (روایتی، تائیوان)](../zh-TW/README.md) | [کروشیائی](../hr/README.md) | [چیک](../cs/README.md) | [ڈینش](../da/README.md) | [ڈچ](../nl/README.md) | [ایسٹونین](../et/README.md) | [فنش](../fi/README.md) | [فرانسیسی](../fr/README.md) | [جرمن](../de/README.md) | [یونانی](../el/README.md) | [عبرانی](../he/README.md) | [ہندی](../hi/README.md) | [ہنگیرین](../hu/README.md) | [انڈونیشی](../id/README.md) | [اطالوی](../it/README.md) | [جاپانی](../ja/README.md) | [کنڑ](../kn/README.md) | [خمیر](../km/README.md) | [کوریائی](../ko/README.md) | [لتھوانیائی](../lt/README.md) | [ملائی](../ms/README.md) | [ملیالم](../ml/README.md) | [مراٹھی](../mr/README.md) | [نیپالی](../ne/README.md) | [نائجیریائی پِجن](../pcm/README.md) | [نارویجین](../no/README.md) | [فارسی (فارسی)](../fa/README.md) | [پولش](../pl/README.md) | [پرتگالی (برازیل)](../pt-BR/README.md) | [پرتگالی (پرتگال)](../pt-PT/README.md) | [پنجابی (گورمکھی)](../pa/README.md) | [رومانیائی](../ro/README.md) | [روسی](../ru/README.md) | [سربیائی (سیریلک)](../sr/README.md) | [سلوواک](../sk/README.md) | [سلووینیائی](../sl/README.md) | [ہسپانوی](../es/README.md) | [سواحلی](../sw/README.md) | [سویڈش](../sv/README.md) | [تاگالوگ (فلپائنی)](../tl/README.md) | [تمل](../ta/README.md) | [تیلگو](../te/README.md) | [تھائی](../th/README.md) | [ترکی](../tr/README.md) | [یوکرینی](../uk/README.md) | [اردو](./README.md) | [ویتنامی](../vi/README.md)
 
-> **کیا آپ مقامی طور پر کلون کرنا ترجیح دیں گے؟**
+> **مقامی طور پر کلون کرنا پسند ہے؟?**
 >
-> اس ریپوزیٹری میں 50+ زبانوں کے تراجم شامل ہیں جو ڈاؤن لوڈ سائز کو نمایاں طور پر بڑھاتے ہیں۔ بغير تراجم کے کلون کرنے کے لئے، سپارس چیک آؤٹ استعمال کریں:
+> اس ریپوزٹری میں 50 سے زیادہ زبانوں کے تراجم شامل ہیں، جس سے ڈاؤن لوڈ کا سائز خاصا بڑھ جاتا ہے۔ تراجم کے بغیر کلون کرنے کے لیے sparse checkout استعمال کریں:
 >
-> **باش / میک او ایس / لینکس:**
+> **Bash / macOS / Linux:**
 > ```bash
 > git clone --filter=blob:none --sparse https://github.com/microsoft/mcp-for-beginners.git
 > cd mcp-for-beginners
 > git sparse-checkout set --no-cone '/*' '!translations' '!translated_images'
 > ```
 >
-> **سی ایم ڈی (ونڈوز):**
+> **CMD (Windows):**
 > ```cmd
 > git clone --filter=blob:none --sparse https://github.com/microsoft/mcp-for-beginners.git
 > cd mcp-for-beginners
 > git sparse-checkout set --no-cone "/*" "!translations" "!translated_images"
 > ```
 >
-> یہ آپ کو کورس مکمل کرنے کے لیے تمام چیزیں فراہم کرتا ہے، اور ڈاؤن لوڈ بھی زیادہ تیز ہے۔
+> اس طرح آپ کو کورس مکمل کرنے کے لیے درکار ہر چیز بہت تیز ڈاؤن لوڈ کے ساتھ مل جائے گی۔
 <!-- CO-OP TRANSLATOR LANGUAGES TABLE END -->
 
-# 🚀 ماڈل کانٹیکسٹ پروٹوکول (MCP) نصاب برائے ابتدائی افراد
+## 🤝 سیکھنے کی کمیونٹی میں تعاون
 
-## **C#, Java, JavaScript, Rust, Python، اور TypeScript میں عملی کوڈ کی مثالوں کے ساتھ MCP سیکھیں**
+آپ جیسے سیکھنے والوں کے تعاون سے یہ نصاب مزید مضبوط ہوتا ہے! چاہے آپ کوئی املا کی غلطی درست کر رہے ہوں، زیادہ واضح وضاحت تجویز کر رہے ہوں یا کوئی نئی مثال شامل کر رہے ہوں، آپ کا تعاون دوسرے مبتدیوں کو کامیاب ہونے میں مدد دیتا ہے۔
 
-## 🧠 ماڈل کانٹیکسٹ پروٹوکول نصاب کا جائزہ
-ماڈل کانٹیکسٹ پروٹوکول کی آپ کی سفر میں خوش آمدید! اگر آپ نے کبھی سوچا کہ AI ایپلیکیشنز مختلف ٹولز اور سروسز سے کیسے بات چیت کرتی ہیں، تو آپ ایک خوبصورت حل کو دریافت کرنے والے ہیں جو ڈیولپرز کے لیے ذہین نظام تعمیر کرنے کے انداز کو بدل رہا ہے۔
+Microsoft کے معزز پیشہ ور کا شکریہ [Shivam Goyal](https://www.linkedin.com/in/shivam2003/) کوڈ کے نمونے فراہم کرنے پر۔
 
-MCP کو ایک عالمی مترجم تصور کریں جو AI ایپلیکیشنز کے لیے ہے — بالکل اسی طرح جیسے USB پورٹس آپ کو کسی بھی ڈیوائس کو کمپیوٹر سے جوڑنے دیتی ہیں، ویسے ہی MCP AI ماڈلز کو کسی بھی ٹول یا سروس سے معياری طریقے سے جوڑنے دیتا ہے۔ چاہے آپ پہلا چیٹ بوٹ بنا رہے ہوں یا پیچیدہ AI ورک فلو پر کام کر رہے ہوں، MCP کو سمجھنا آپ کو زیادہ قابل اور لچکدار ایپلیکیشنز بنانے کی طاقت دے گا۔
+تعاون کا عمل خوش آئند اور معاون ہونے کے لیے بنایا گیا ہے۔ زیادہ تر تعاون کے لیے Contributor License Agreement (CLA)درکار ہوتا ہے، لیکن خودکار ٹولز اس عمل میں آپ کی آسانی سے رہنمائی کریں گے۔
 
-یہ نصاب آپ کی سیکھنے کی سفر کے لیے صبر اور احتیاط کے ساتھ ڈیزائن کیا گیا ہے۔ ہم سادہ تصورات سے شروع کریں گے جو آپ پہلے سے جانتے ہیں اور آپ کی ماہرین صلاحیتوں کو آپ کی پسندیدہ پروگرامنگ زبان میں عملی مشق کے ذریعے بتدریج بڑھائیں گے۔ ہر قدم میں واضح وضاحتیں، عملی مثالیں، اور بھرپور حوصلہ افزائی شامل ہوگی۔
+## 📜 اوپن سورس کے ذریعے سیکھنا
 
-جب آپ یہ سفر مکمل کریں گے، تو آپ کو اپنے MCP سرورز بنانے، انہیں مشہور AI پلیٹ فارمز کے ساتھ جوڑنے، اور یہ سمجھنے کا اعتماد حاصل ہوگا کہ یہ ٹیکنالوجی AI ڈیولپمنٹ کے مستقبل کو کیسے شکل دے رہی ہے۔ آئیے اس شاندار مہم کا آغاز کرتے ہیں!
-
-### سرکاری دستاویزات اور مخصوصات
-
-موجودہ پروٹوکول نظر ثانی ہے **MCP Specification 2026-07-28**۔ MCP
-مخصوصات تاریخ پر مبنی ورژننگ (YYYY-MM-DD فارمیٹ) استعمال کرتی ہے تاکہ پروٹوکول
-مطابقت واضح ہو۔
-
-> **ورژن نوٹ:** یہ نصاب موجودہ `2026-07-28`
-> تصورات سکھاتا ہے، جن میں اسٹَیٹ لیس ریکوئیسٹس، ایکسٹینشنز فریم ورک، اور
-> رُوٹس، سیمپلنگ، اور لاگنگ کی ختمی شامل ہے۔ کچھ عملی مثالیں 
-> واضح طور پر `2025-11-25` پر مشتمل ہیں جب تک کہ SDK حمایت تیار ہو۔ مزید دیکھیں
-> [MCP میں کیا بدلا ہے: 2026-07-28 مخصوصات](./01-CoreConcepts/mcp-2026-07-28.md)
-> تبدیلیوں اور منتقلی کی رہنمائی کے لیے۔
-
-یہ وسائل آپ کی سمجھ بڑھنے پر مزید قیمتی ہو جائیں گے، لیکن فی الحال سب کچھ پڑھنے کا دباؤ محسوس نہ کریں۔ سب سے زیادہ دلچسپی والے حصوں سے شروع کریں!
-- 📘 [MCP Documentation](https://modelcontextprotocol.io/) – یہاں آپ کو مرحلہ وار ٹیوٹوریلز اور یوزر گائیڈز ملیں گے۔ دستاویزات ابتدائی افراد کو مد نظر رکھتے ہوئے لکھی گئی ہیں، واضح مثالوں کے ساتھ جو آپ اپنی رفتار سے فالو کر سکتے ہیں۔
-- 📜 [MCP Specification](https://modelcontextprotocol.io/specification/2026-07-28) – اسے اپنے جامع حوالہ جاتی دستی کے طور پر سوچیں۔ جیسے جیسے آپ نصاب پر کام کرتے ہیں، آپ یہاں مخصوص تفصیلات دیکھنے اور اعلی خصوصیات کو دریافت کرنے واپس آئیں گے۔
-- 📜 [MCP Specification Versioning](https://modelcontextprotocol.io/specification/versioning) – اس میں پروٹوکول ورژن کی تاریخ اور MCP کی تاریخ پر مبنی ورژننگ (YYYY-MM-DD فارمیٹ) کی معلومات شامل ہیں۔
-- 🧑‍💻 [MCP GitHub Repository](https://github.com/modelcontextprotocol) – یہاں آپ کو SDKs، ٹولز، اور مختلف پروگرامنگ زبانوں میں کوڈ کے نمونے ملیں گے۔ یہ عملی مثالوں اور استعمال کے لئے تیار اجزاء کا خزانہ ہے۔
-- 🌐 [MCP Community](https://github.com/orgs/modelcontextprotocol/discussions) – MCP کے بارے میں تبادلہ خیال کرنے کے لیے ساتھی سیکھنے والوں اور تجربہ کار ڈیولپرز سے شامل ہوں۔ یہ ایک مددگار کمیونٹی ہے جہاں سوالات کی حوصلہ افزائی ہوتی ہے اور علم آزادانہ طور پر شئیر کیا جاتا ہے۔
-  
-## سیکھنے کے مقاصد
-
-اس نصاب کے اختتام تک، آپ اپنی نئی صلاحیتوں کے بارے میں پر اعتماد اور پرجوش محسوس کریں گے۔ یہ ہیں آپ کے حاصل کرنے والے اہداف:
-
-• **MCP کی بنیادوں کو سمجھیں**: آپ سمجھ جائیں گے کہ ماڈل کانٹیکسٹ پروٹوکول کیا ہے اور یہ AI ایپلیکیشنز کے ایک ساتھ کام کرنے کا طریقہ کس طرح تبدیل کر رہا ہے، مثالوں اور تشبیہات کے ذریعے جو آپ کے لیے آسان ہوں۔
-
-• **اپنا پہلا MCP سرور بنائیں**: آپ اپنی پسندیدہ پروگرامنگ زبان میں ایک کام کرنے والا MCP سرور بنائیں گے، سادہ مثالوں سے شروع کر کے مرحلہ وار مہارتیں بڑھائیں گے۔
-
-• **AI ماڈلز کو حقیقی ٹولز سے جوڑیں**: آپ سیکھیں گے کہ AI ماڈلز اور عملی خدمات کے درمیان پل کیسے بنایا جائے، اور اپنے ایپلیکیشنز کو طاقتور نئی قابلیتیں دیں۔
-
-• **سلامتی کے بہترین طریقے نافذ کریں**: آپ جانیں گے کہ اپنے MCP نفاذ کو محفوظ اور محفوظ کیسے رکھیں، ایسا کرتے ہوئے اپنی ایپلیکیشنز اور صارفین کی حفاظت کریں۔
-
-• **اعتماد کے ساتھ تعینات کریں**: آپ جانیں گے کہ کس طرح MCP پروجیکٹس کی ترقی سے لے کر پروڈکشن تک لے جانا ہے، اور عملی تعیناتی کی حکمت عملی استعمال کریں جو حقیقی دنیا میں کام کرتی ہیں۔
-
-• **MCP کمیونٹی میں شامل ہوں**: آپ ایک بڑھتی ہوئی کمیونٹی کا حصہ بنیں گے جو AI ایپلیکیشن ڈیولپمنٹ کے مستقبل کو تشکیل دے رہی ہے۔ 
-
-## بنیادی پس منظر
-
-MCP کی مخصوصات میں جانے سے پہلے، آئیں اس بات کو یقینی بنائیں کہ آپ کچھ بنیادی تصورات میں راحت محسوس کرتے ہیں۔ اگر آپ ان میں ماہر نہیں ہیں تو فکر نہ کریں - ہم آپ کو ہر چیز سمجھائیں گے جب ہم آگے بڑھیں گے!
-
-### پروٹوکولز کو سمجھنا (بنیاد)
-
-ایک پروٹوکول کو بات چیت کے قواعد کے طور پر سوچیں۔ جب آپ اپنے دوست کو کال کرتے ہیں، تو آپ دونوں جانتے ہیں کہ جواب میں "ہیلو" کہنا ہے، باری باری بات کرنی ہے، اور کام ختم ہونے پر "الوداع" کہنا ہے۔ کمپیوٹر پروگرامز کو بھی موثر بات چیت کے لیے ایسے قواعد کی ضرورت ہوتی ہے۔
-
-MCP ایک پروٹوکول ہے - متفقہ قواعد کا ایک مجموعہ جو AI ماڈلز اور ایپلیکیشنز کو ٹولز اور خدمات کے ساتھ نتیجہ خیز "بات چیت" کرنے میں مدد دیتا ہے۔ بالکل اسی طرح جیسے بات چیت کے قواعد انسانی مواصلات کو ہموار کرتے ہیں، MCP AI ایپلیکیشنز کی بات چیت کو بہت زیادہ قابل اعتماد اور طاقتور بناتا ہے۔
-
-### کلائنٹ-سرور تعلقات (پروگرامز کس طرح ساتھ کام کرتے ہیں)
-
-آپ روزانہ کلائنٹ-سرور تعلقات استعمال کرتے ہیں! جب آپ ویب براؤزر (کلائنٹ) استعمال کرتے ہوئے کسی ویب سائٹ پر جاتے ہیں، تو آپ ایک ویب سرور سے جڑ رہے ہوتے ہیں جو آپ کو صفحہ کا مواد بھیجتا ہے۔ براؤزر معلومات مانگنا جانتا ہے، اور سرور جواب دینا جانتا ہے۔
-
-MCP میں، ہمارے پاس ایک ملتا جلتا تعلق ہے: AI ماڈلز کلائنٹس کی طرح کام کرتے ہیں جو معلومات یا اعمال کی درخواست کرتے ہیں، جبکہ MCP سرورز یہ صلاحیت فراہم کرتے ہیں۔ یہ ایک مددگار معاون (سرور) کی طرح ہے جس سے AI مخصوص کاموں کو انجام دینے کے لیے پوچھ سکتا ہے۔
-
-### معیاری کاری کی اہمیت (چیزوں کو ساتھ کام کرنے کے قابل بنانا)
-
-تصور کریں اگر ہر کار بنانے والا مختلف قسم کے گیس پمپ استعمال کرتا - ہر کار کے لیے ایک الگ اڈاپٹر چاہیے ہوتا! معیاری کاری کا مطلب ہے مشترکہ طریقوں پر اتفاق کرنا تاکہ چیزیں بغیر رکاوٹ کام کریں۔
-
-MCP AI ایپلیکیشنز کے لیے یہ معیاری کاری فراہم کرتا ہے۔ ہر AI ماڈل کو ہر ٹول کے ساتھ کام کرنے کے لیے کسٹم کوڈ لکھنے کے بجائے، MCP ایک عالمی طریقہ بناتا ہے جس سے وہ بات چیت کر سکیں۔ اس کا مطلب ہے کہ ڈیولپرز ایک بار ٹول بنا کر اسے مختلف AI سسٹمز کے ساتھ آزما سکتے ہیں۔
-
-## 🧭 آپ کا سیکھنے کا راستہ کا جائزہ
-
-آپ کا MCP کا سفر احتیاط سے ترتیب دیا گیا ہے تاکہ آپ کا اعتماد اور مہارتیں بتدریج بڑھ سکیں۔ ہر مرحلہ نئے تصورات متعارف کراتا ہے جبکہ آپ نے جو کچھ سیکھا ہے اس کی بھی مضبوطی کرتا ہے۔
-
-### 🌱 بنیاد کا مرحلہ: بنیادی باتوں کو سمجھنا (ماڈیولز 0-2)
-
-یہ وہ جگہ ہے جہاں آپ کا سفر شروع ہوتا ہے! ہم آپ کو MCP تصورات سے متعارف کرائیں گے جو مانوس تشبیہات اور آسان مثالوں پر مبنی ہیں۔ آپ سمجھیں گے کہ MCP کیا ہے، کیوں موجود ہے، اور یہ AI ترقی کی وسیع دنیا میں کیسے فٹ بیٹھتا ہے۔
-
-
-• **ماڈیول 0 - MCP کا تعارف**: ہم یہ سمجھنے سے شروع کریں گے کہ MCP کیا ہے اور یہ جدید AI ایپلیکیشنز کے لیے اتنا اہم کیوں ہے۔ آپ حقیقی دنیا کی مثالیں دیکھیں گے جہاں MCP کام کر رہا ہے اور سمجھیں گے کہ یہ عام مسائل کو کیسے حل کرتا ہے جن کا سامنا ڈویلپرز کو ہوتا ہے۔
-
-• **ماڈیول 1 - بنیادی تصورات کی وضاحت**: یہاں آپ MCP کے لازمی بنیادی اجزاء سیکھیں گے۔ ہم بہت سے تشبیہات اور بصری مثالیں استعمال کریں گے تاکہ یہ تصورات آپ کے لیے قدرتی اور قابل فہم لگیں۔
-
-• **ماڈیول 2 - MCP میں سیکیورٹی**: سیکیورٹی سن کر خوفزدہ نہ ہوں، ہم آپ کو دکھائیں گے کہ MCP میں بلٹ ان حفاظتی خصوصیات شامل ہیں اور آپ کو بہترین طریقے سکھائیں گے جو آپ کی ایپلیکیشنز کو آغاز سے محفوظ رکھتے ہیں۔
-
-### 🔨 تعمیراتی مرحلہ: آپ کی پہلی امپلیمنٹیشنز بنانا (ماڈیول 3)
-
-اب اصل مزہ شروع ہوتا ہے! آپ کو عملی تجربہ ملے گا MCP کے حقیقی سرورز اور کلائنٹس بنانے کا۔ فکر نہ کریں - ہم آسانی سے شروع کریں گے اور ہر قدم پر آپ کی رہنمائی کریں گے۔
-
-اس ماڈیول میں کئی عملی گائیڈز شامل ہیں جو آپ کو اپنی پسندیدہ پروگرامنگ زبان میں مشق کرنے دیتے ہیں۔ آپ اپنا پہلا سرور بنائیں گے، ایک کلائنٹ تیار کریں گے جو اس سے جڑے گا، اور یہاں تک کہ VS Code جیسے مشہور ڈیولپمنٹ ٹولز کے ساتھ انضمام کریں گے۔
-
-ہر گائیڈ میں مکمل کوڈ کی مثالیں، مسائل کا حل کرنے کے نکات، اور یہ وضاحتیں شامل ہیں کہ ہم مخصوص ڈیزائن کے انتخاب کیوں کرتے ہیں۔ اس مرحلے کے آخر تک آپ کے پاس MCP کی کام کرنے والی امپلیمنٹیشنز ہوں گی جن پر آپ فخر کر سکتے ہیں!
-
-### 🚀 ترقیاتی مرحلہ: اعلیٰ درجے کے تصورات اور حقیقی دنیا کی ایپلیکیشن (ماڈیولز 4-5)
-
-بنیادی باتوں کو سمجھنے کے بعد، آپ زیادہ پیچیدہ MCP خصوصیات کو دریافت کرنے کے لیے تیار ہیں۔ ہم عملی نفاذ کے طریقے، ڈیبگنگ کی تکنیکیں، اور اعلیٰ درجے کے موضوعات جیسے کہ ملٹی موڈل AI انٹیگریشن پر بات کریں گے۔
-
-آپ یہ بھی سیکھیں گے کہ MCP کی امپلیمنٹیشنز کو پروڈکشن میں بڑے پیمانے پر کیسے بڑھایا جائے اور Azure جیسے کلاؤڈ پلیٹ فارمز کے ساتھ انضمام کیسے کیا جائے۔ یہ ماڈیولز آپ کو ایسے MCP حل بنانے کے لیے تیار کریں گے جو حقیقی دنیا کی ضروریات کو پورا کر سکیں۔
-
-### 🌟 مہارت کا مرحلہ: کمیونٹی اور اختصاص (ماڈیولز 6-11)
-
-آخری مرحلہ MCP کمیونٹی میں شامل ہونے اور ان شعبوں میں تخصص کرنے پر مرکوز ہے جو آپ کے سب سے زیادہ دلچسپی کے حامل ہیں۔ آپ سیکھیں گے کہ اوپن سورس MCP پروجیکٹس میں کیسے حصہ لیا جاتا ہے، اعلیٰ درجے کے توثیقی پیٹرنز کیسے نافذ کیے جاتے ہیں، اور جامع ڈیٹا بیس انٹیگریٹڈ حل کیسے بنائے جاتے ہیں۔
-
-ماڈیول 11 خاص ذکر کا مستحق ہے - یہ ایک مکمل 13 لیب پر مشتمل عملی سیکھنے کا راستہ ہے جو آپ کو PostgreSQL انٹیگریشن کے ساتھ پروڈکشن کی تیاری والے MCP سرورز بنانے کی تعلیم دیتا ہے۔ یہ ایک کیپ اسٹون پروجیکٹ کی طرح ہے جو آپ نے سیکھا ہوا سب کچھ یکجا کرتا ہے!
-
-### 📚 مکمل نصاب کا ڈھانچہ
-
-| ماڈیول | موضوع | وضاحت | لنک |
-|--------|-------|-------------|------|
-| **ماڈیول 0-3: بنیادیات** | | | |
-| 00 | MCP کا تعارف | ماڈل کانٹیکسٹ پروٹوکول کا جائزہ اور AI پائپ لائنز میں اس کی اہمیت | [مزید پڑھیں](./00-Introduction/README.md) |
-| 01 | بنیادی تصورات کی وضاحت | MCP کے بنیادی تصورات کی گہرائی میں جانچ | [مزید پڑھیں](./01-CoreConcepts/README.md) |
-| 1.1 | MCP میں کیا بدلا (2026-07-28) | بے ریاست پروٹوکول، ایکسٹینشنز فریم ورک، اور موجودہ وضاحت میں فیچر کے خاتمے | [رہنمائی](./01-CoreConcepts/mcp-2026-07-28.md) |
-| 02 | MCP میں سیکیورٹی | سیکیورٹی خطرات اور بہترین طریقے | [مزید پڑھیں](./02-Security/README.md) |
-| 2.1 | CIMD اور DCR اجازت نامے | محفوظ MCP سرور کے ساتھ ترجیحی CIMD رجسٹریشن اور DCR فیل بیک کا موازنہ | [نمونہ](./02-Security/samples/cimd-dcr-auth/README.md) |
-| 03 | MCP کے ساتھ شروعات | ماحول کی ترتیب، بنیادی سرورز/کلائنٹس، انضمام | [مزید پڑھیں](./03-GettingStarted/README.md) |
-| **ماڈیول 3: اپنے پہلے سرور اور کلائنٹ کی تعمیر** | | | |
-| 3.1 | پہلا سرور | اپنا پہلا MCP سرور بنائیں | [رہنمائی](./03-GettingStarted/01-first-server/README.md) |
-| 3.2 | پہلا کلائنٹ | ایک بنیادی MCP کلائنٹ تیار کریں | [رہنمائی](./03-GettingStarted/02-client/README.md) |
-| 3.3 | LLM کے ساتھ کلائنٹ | بڑے زبان کے ماڈلز کو انٹیگریٹ کریں | [رہنمائی](./03-GettingStarted/03-llm-client/README.md) |
-| 3.4 | VS کوڈ انضمام | VS کوڈ میں MCP سرورز استعمال کریں | [رہنمائی](./03-GettingStarted/04-vscode/README.md) |
-| 3.5 | stdio سرور | stdio ٹرانسپورٹ کے ذریعے سرورز بنائیں | [رہنمائی](./03-GettingStarted/05-stdio-server/README.md) |
-| 3.6 | HTTP اسٹریمنگ | MCP میں HTTP اسٹریمنگ نافذ کریں | [رہنمائی](./03-GettingStarted/06-http-streaming/README.md) |
-| 3.7 | مائیکروسافٹ فاؤنڈری ٹول کٹ | MCP کے ساتھ مائیکروسافٹ فاؤنڈری ٹول کٹ استعمال کریں | [رہنمائی](./03-GettingStarted/07-aitk/README.md) |
-| 3.8 | ٹیسٹنگ | اپنے MCP سرور کی امپلیمنٹیشن کو ٹیسٹ کریں | [رہنمائی](./03-GettingStarted/08-testing/README.md) |
-| 3.9 | تعیناتی | MCP سرورز کو پیداوار میں تعینات کریں | [رہنمائی](./03-GettingStarted/09-deployment/README.md) |
-| 3.10 | اعلیٰ درجے کے سرور کا استعمال | اعلیٰ خصوصیات کے استعمال اور بہتر فن تعمیر کے لیے ایڈوانس سرورز استعمال کریں | [رہنمائی](./03-GettingStarted/10-advanced/README.md) |
-| 3.11 | سادہ توثیق | ایک باب جو آپ کو ابتدا سے توثیق اور RBAC دکھاتا ہے | [رہنمائی](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | MCP میزبان | Claude Desktop، Cursor، Cline، اور دیگر MCP میزبان ترتیب دیں | [رہنمائی](../../03-GettingStarted/12-mcp-hosts/README.md) |
-| 3.13 | MCP انسپکٹر | Inspector ٹول کے ساتھ MCP سرورز کی ڈیبگنگ اور ٹیسٹنگ کریں | [رہنمائی](./03-GettingStarted/13-mcp-inspector/README.md) |
-| 3.14 | سیمپلنگ | کلائنٹ کے ساتھ تعاون کے لیے سیمپلنگ استعمال کریں | [رہنمائی](./03-GettingStarted/14-sampling/README.md) |
-| 3.15 | MCP ایپس | MCP ایپس بنائیں | [رہنمائی](./03-GettingStarted/15-mcp-apps/README.md) |
-| **ماڈیول 4-5: عملی اور اعلیٰ درجے کے موضوعات** | | | |
-| 04 | عملی نفاذ | SDKs، ڈیبگنگ، ٹیسٹنگ، قابل استعمال پرومپٹ ٹیمپلیٹس | [مزید پڑھیں](./04-PracticalImplementation/README.md) |
-| 4.1 | صف بندی | بڑی نتائج کی سیٹس کے لیے کرسر پر مبنی صف بندی | [رہنمائی](./04-PracticalImplementation/pagination/README.md) |
-| 05 | MCP میں اعلیٰ درجے کے موضوعات | ملٹی موڈل AI، اسکیلنگ، کاروباری استعمال | [مزید پڑھیں](./05-AdvancedTopics/README.md) |
-| 5.1 | Azure انٹیگریشن | MCP کا Azure کے ساتھ انضمام | [رہنمائی](./05-AdvancedTopics/mcp-integration/README.md) |
-| 5.2 | ملٹی ماڈیالٹی | متعدد ماڈیالٹیز کے ساتھ کام کرنا | [رہنمائی](./05-AdvancedTopics/mcp-multi-modality/README.md) |
-| 5.3 | OAuth2 ڈیمو | OAuth2 تصدیق کی نفاذ | [رہنمائی](./05-AdvancedTopics/mcp-oauth2-demo/README.md) |
-| 5.4 | روٹ کانٹیکسٹس | روٹ کانٹیکسٹس کو سمجھیں اور نافذ کریں | [رہنمائی](./05-AdvancedTopics/mcp-root-contexts/README.md) |
-| 5.5 | روٹنگ | MCP روٹنگ کی حکمت عملی | [رہنمائی](./05-AdvancedTopics/mcp-routing/README.md) |
-| 5.6 | سیمپلنگ | MCP میں سیمپلنگ کی تکنیکیں | [رہنمائی](./05-AdvancedTopics/mcp-sampling/README.md) |
-| 5.7 | اسکیلنگ | MCP امپلیمنٹیشنز کو اسکیل کریں | [رہنمائی](./05-AdvancedTopics/mcp-scaling/README.md) |
-| 5.8 | سیکیورٹی | اعلیٰ درجے کے سیکیورٹی پہلو | [رہنمائی](./05-AdvancedTopics/mcp-security/README.md) |
-| 5.9 | ویب سرچ | ویب سرچ کی صلاحیتیں نافذ کریں | [رہنمائی](./05-AdvancedTopics/web-search-mcp/README.md) |
-| 5.10 | ریئل ٹائم اسٹریمنگ | ریئل ٹائم اسٹریمنگ فنکشنلٹی بنائیں | [رہنمائی](./05-AdvancedTopics/mcp-realtimestreaming/README.md) |
-| 5.11 | ریئل ٹائم سرچ | ریئل ٹائم سرچ نافذ کریں | [رہنمائی](./05-AdvancedTopics/mcp-realtimesearch/README.md) |
-| 5.12 | Entra ID توثیق | مائیکروسافٹ Entra ID کے ساتھ توثیق | [رہنمائی](./05-AdvancedTopics/mcp-security-entra/README.md) |
-| 5.13 | فاؤنڈری انٹیگریشن | مائیکروسافٹ فاؤنڈری کے ساتھ انٹیگریٹ کریں | [رہنمائی](./05-AdvancedTopics/mcp-foundry-agent-integration/README.md) |
-| 5.14 | کانٹیکسٹ انجینئرنگ | مؤثر کانٹیکسٹ انجینئرنگ کی تکنیکیں | [رہنمائی](./05-AdvancedTopics/mcp-contextengineering/README.md) |
-| 5.15 | MCP کسٹم ٹرانسپورٹ | کسٹم ٹرانسپورٹ امپلیمنٹیشنز | [رہنمائی](./05-AdvancedTopics/mcp-transport/README.md) |
-| 5.16 | پروٹوکول خصوصیات | پیش رفت کی اطلاعات، منسوخی، وسائل کے ٹیمپلیٹس | [رہنمائی](./05-AdvancedTopics/mcp-protocol-features/README.md) |
-| 5.17 | تنازعہ انگیز ملٹی ایجنٹ استدلال | دو ایجنٹ مشترکہ MCP ٹولز استعمال کرتے ہوئے متضاد دلائل دیتے ہیں، جس کا جائزہ ایک جج ایجنٹ لیتا ہے | [رہنمائی](./05-AdvancedTopics/mcp-adversarial-agents/README.md) |
-| **ماڈیول 6-10: کمیونٹی اور بہترین طریقے** | | | |
-| 06 | کمیونٹی کا حصہ | MCP ماحولیاتی نظام میں حصہ ڈالنے کا طریقہ | [رہنمائی](./06-CommunityContributions/README.md) |
-| 07 | ابتدائی اپنانے کے اسباق | حقیقی دنیا کی نفاذ کی کہانیاں | [رہنمائی](./07-LessonsfromEarlyAdoption/README.md) |
-| 08 | MCP کے بہترین طریقے | کارکردگی، خرابی رواداری، مزاحمت | [رہنمائی](./08-BestPractices/README.md) |
-| 09 | MCP کیس اسٹڈیز | عملی نفاذ کی مثالیں | [رہنمائی](./09-CaseStudy/README.md) |
-| 10 | عملی ورکشاپ | Microsoft Foundry Toolkit کے ساتھ MCP سرور کی تعمیر | [لیب](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md) |
-| **ماڈیول 11: MCP سرور ہینڈز آن لیب** | | | |
-| 11 | MCP سرور ڈیٹا بیس انٹیگریشن | PostgreSQL انٹیگریشن کے لیے جامع 13 لیب عملی سیکھنے کا راستہ | [لیبز](./11-MCPServerHandsOnLabs/README.md) |
-| 11.1 | تعارف | ڈیٹا بیس انٹیگریشن اور ریٹیل اینالٹکس استعمال کی صورت کے ساتھ MCP کا جائزہ | [لیب 00](./11-MCPServerHandsOnLabs/00-Introduction/README.md) |
-| 11.2 | بنیادی فن تعمیر | MCP سرور فن تعمیر، ڈیٹا بیس کی تہیں، اور حفاظتی پیٹرنز کو سمجھنا | [لیب 01](./11-MCPServerHandsOnLabs/01-Architecture/README.md) |
-| 11.3 | سیکیورٹی اور ملٹی ٹینینسی | رو لیول سیکیورٹی، توثیق، اور ملٹی ٹینینٹ ڈیٹا تک رسائی | [لیب 02](./11-MCPServerHandsOnLabs/02-Security/README.md) |
-| 11.4 | ماحول کی ترتیب | ڈیولپمنٹ ماحول کی ترتیب، ڈاکر، Azure وسائل | [لیب 03](./11-MCPServerHandsOnLabs/03-Setup/README.md) |
-| 11.5 | ڈیٹا بیس ڈیزائن | PostgreSQL کی ترتیب، ریٹیل اسکیمہ ڈیزائن، اور نمونہ ڈیٹا | [لیب 04](./11-MCPServerHandsOnLabs/04-Database/README.md) |
-| 11.6 | MCP سرور کی امپلیمنٹیشن | ڈیٹا بیس انٹیگریشن کے ساتھ FastMCP سرور کی تعمیر | [لیب 05](./11-MCPServerHandsOnLabs/05-MCP-Server/README.md) |
-| 11.7 | ٹول کی ترقی | ڈیٹا بیس سوال کے اوزار اور اسکیمہ کی انٹروسپیکشن بنانا | [لیب 06](./11-MCPServerHandsOnLabs/06-Tools/README.md) |
-| 11.8 | سیمانٹک سرچ | Azure OpenAI اور pgvector کے ساتھ ویکٹر ایمبیڈنگز نافذ کرنا | [لیب 07](./11-MCPServerHandsOnLabs/07-Semantic-Search/README.md) |
-| 11.9 | ٹیسٹنگ اور ڈیبگنگ | ٹیسٹنگ کی حکمت عملیاں، ڈیبگنگ کے اوزار، اور توثیقی طریقے | [لیب 08](./11-MCPServerHandsOnLabs/08-Testing/README.md) |
-| 11.10 | VS کوڈ انضمام | VS کوڈ MCP انٹیگریشن اور AI چیٹ کے استعمال کی ترتیب | [لیب 09](./11-MCPServerHandsOnLabs/09-VS-Code/README.md) |
-| 11.11 | تعیناتی کی حکمت عملی | ڈاکر تعیناتی، Azure کنٹینر ایپس، اور اسکیلنگ کے غور و فکر | [لیب 10](./11-MCPServerHandsOnLabs/10-Deployment/README.md) |
-| 11.12 | مانیٹرنگ | اپلیکیشن انسائٹس، لاگنگ، کارکردگی کی نگرانی | [لیب 11](./11-MCPServerHandsOnLabs/11-Monitoring/README.md) |
-| 11.13 | بہترین طریقے | کارکردگی کی اصلاح، سیکیورٹی کی سختی، اور پیداوار کے مشورے | [لیب 12](./11-MCPServerHandsOnLabs/12-Best-Practices/README.md) |
-| **ماڈیول 12: MCP ٹولز** | | | |
-| 12.1 | ٹولز | کوپائلٹ ایپ میں MCP کا استعمال | [رہنمائی](./12-tooling/README.md) |
-
-### 💻 سیمپل کوڈ پروجیکٹس
-
-
-MCP سیکھنے کے سب سے دلچسپ حصوں میں سے ایک آپ کی کوڈنگ مہارتوں کا بتدریج ترقی پانا ہے۔ ہم نے اپنے کوڈ کے نمونے اس طرح ڈیزائن کیے ہیں کہ وہ آسان سے شروع ہوں اور جیسے جیسے آپ کی سمجھ گہری ہوتی جائے، مزید پیچیدہ ہوتے جائیں۔ یہاں ہم خیالات کو اس طرح متعارف کرواتے ہیں - ایسے کوڈ کے ساتھ جو سمجھنے میں آسان ہو لیکن حقیقی MCP اصولوں کو ظاہر کرتا ہو، آپ نہ صرف یہ سمجھیں گے کہ یہ کوڈ کیا کرتا ہے، بلکہ یہ بھی کہ اسے اس طرح کیوں بنایا گیا ہے اور یہ بڑے MCP ایپلیکیشنز میں کیسے فٹ بیٹھتا ہے۔
-
-#### بنیادی MCP کیلکولیٹر کے نمونے
-
-| زبان | وضاحت | لنک |
-|----------|-------------|------|
-| C# | MCP سرور کی مثال | [View Code](./03-GettingStarted/samples/csharp/README.md) |
-| Java | MCP کیلکولیٹر | [View Code](./03-GettingStarted/samples/java/calculator/README.md) |
-| JavaScript | MCP ڈیمو | [View Code](./03-GettingStarted/samples/javascript/README.md) |
-| Python | MCP سرور | [View Code](../../03-GettingStarted/samples/python/mcp_calculator_server.py) |
-| TypeScript | MCP کی مثال | [View Code](./03-GettingStarted/samples/typescript/README.md) |
-| Rust | MCP کی مثال | [View Code](./03-GettingStarted/samples/rust/README.md) |
-
-#### جدید MCP عملدرآمدات
-
-| زبان | وضاحت | لنک |
-|----------|-------------|------|
-| C# | جدید مثال | [View Code](./04-PracticalImplementation/samples/csharp/README.md) |
-| Java کے ساتھ Spring | کنٹینر ایپ کی مثال | [View Code](./04-PracticalImplementation/samples/java/containerapp/README.md) |
-| JavaScript | جدید مثال | [View Code](./04-PracticalImplementation/samples/javascript/README.md) |
-| Python | پیچیدہ عملدرآمد | [View Code](./04-PracticalImplementation/samples/python/README.md) |
-| TypeScript | کنٹینر کا نمونہ | [View Code](./04-PracticalImplementation/samples/typescript/README.md) |
-
-
-## 🎯 MCP سیکھنے کی ضروریات
-
-اس نصاب سے زیادہ سے زیادہ فائدہ اٹھانے کے لیے آپ کے پاس یہ ہونا چاہیے:
-
-- کم از کم ایک درج ذیل زبانوں میں بنیادی پروگرامنگ کا علم: C#, Java, JavaScript, Python، یا TypeScript
-- کلائنٹ-سرور ماڈل اور APIs کی سمجھ
-- REST اور HTTP کے تصورات سے واقفیت
-- (اختیاری) AI/ML تصورات کا پس منظر
-
-- ہمارا کمیونٹی مباحثے میں شامل ہو کر مدد حاصل کرنا
-
-## 📚 مطالعہ گائیڈ اور وسائل
-
-یہ ریپوزٹری کئی وسائل فراہم کرتی ہے تاکہ آپ مؤثر طریقے سے رہنمائی کے ساتھ سیکھ سکیں:
-
-### مطالعہ گائیڈ
-
-ایک جامع [مطالعہ گائیڈ](./study_guide.md) دستیاب ہے جو آپ کو اس ریپوزٹری کو مؤثر طریقے سے نیویگیٹ کرنے میں مدد دیتا ہے۔ یہ بصری نصابی نقشہ دکھاتا ہے کہ تمام موضوعات کس طرح جڑے ہوئے ہیں اور نمونہ پروجیکٹس کو کیسے مؤثر طریقے سے استعمال کیا جائے۔ یہ خاص طور پر ان لوگوں کے لیے مددگار ہے جو بصری انداز میں بڑا منظر دیکھنا پسند کرتے ہیں۔
-
-گائیڈ میں شامل ہیں:
-- ایک بصری نصابی نقشہ جس میں تمام موضوعات شامل ہیں
-- ہر ریپوزٹری سیکشن کی تفصیلی تقسیم
-- نمونہ پروجیکٹس کو استعمال کرنے کی رہنمائی
-- مختلف مہارتوں کے لیے تجویز کردہ تعلیمی راستے
-- آپ کے تعلیمی سفر کی تکمیل کے لیے اضافی وسائل
-
-### تبدیلی لاگ
-
-ہم ایک مفصل [تبدیلی لاگ](./changelog.md) برقرار رکھتے ہیں جو نصاب کے مواد میں تمام اہم اپ ڈیٹس کو ٹریک کرتا ہے، تاکہ آپ تازہ ترین بہتریوں اور اضافوں سے باخبر رہ سکیں۔
-- نئے مواد کے اضافے
-- ساختی تبدیلیاں
-- خصوصیات کی بہتری
-- دستاویزات کی تازہ کاری
-
-## 🛠️ اس نصاب کو مؤثر طریقے سے کیسے استعمال کریں
-
-اس گائیڈ کے ہر سبق میں شامل ہیں:
-
-1. MCP تصورات کی واضح وضاحت  
-2. کئی زبانوں میں زندہ کوڈ کے نمونے  
-3. اصلی MCP ایپلیکیشنز بنانے کے لیے مشقیں  
-4. پیشرفتہ سیکھنے والوں کے لیے اضافی وسائل
-
-### آئیے C# کے ساتھ MCP سیکھیں - ٹیوٹوریل سیریز
-آئیے ماڈل کانٹیکسٹ پروٹوکول (MCP) کے بارے میں جانیں، ایک جدید فریم ورک جو AI ماڈلز اور کلائنٹ ایپلیکیشنز کے درمیان رابطوں کو معیاری بنانے کے لیے ڈیزائن کیا گیا ہے۔ اس ابتدائی مرحلے میں، ہم آپ کو MCP سے متعارف کروائیں گے اور آپ کی پہلی MCP سرور بنانے میں مدد کریں گے۔
-#### C#: [https://aka.ms/letslearnmcp-csharp](https://aka.ms/letslearnmcp-csharp)
-#### Java: [https://aka.ms/letslearnmcp-java](https://aka.ms/letslearnmcp-java)
-#### JavaScript: [https://aka.ms/letslearnmcp-javascript](https://aka.ms/letslearnmcp-javascript)
-#### Python: [https://aka.ms/letslearnmcp-python](https://aka.ms/letslearnmcp-python)
-
-## 🎓 آپ کا MCP سفر شروع ہوتا ہے
-
-مبارک ہو! آپ نے ایک دلچسپ سفر کا پہلا قدم اٹھایا ہے جو آپ کی پروگرامنگ صلاحیتوں کو بڑھائے گا اور آپ کو AI کی جدید ترین ترقیوں سے جوڑے گا۔
-
-### جو کچھ آپ نے پہلے ہی حاصل کیا ہے
-
-اس تعارف کو پڑھ کر، آپ نے پہلے ہی اپنی MCP کی معلوماتی بنیاد بنانا شروع کر دی ہے۔ آپ سمجھتے ہیں کہ MCP کیا ہے، اس کی اہمیت کیا ہے، اور یہ نصاب آپ کے تعلیمی سفر کی کس طرح مدد کرے گا۔ یہ ایک اہم کامیابی ہے اور اس اہم ٹیکنالوجی میں آپ کی مہارت کی شروعات ہے۔
-
-### آئندہ کی مہم
-
-جیسے جیسے آپ ماڈیولز میں آگے بڑھیں گے، یاد رکھیں کہ ہر ماہر کبھی نہ کبھی مبتدی تھا۔ جو تصورات اب آپ کو پیچیدہ لگتے ہیں، وہ مشق اور استعمال کے ساتھ آپ کی دوسری فطرت بن جائیں گے۔ ہر چھوٹا قدم طاقتور صلاحیتوں کی جانب لے جاتا ہے جو آپ کو آپ کے ترقیاتی کیریئر میں مدد دیں گی۔
-
-### آپ کا معاون نیٹ ورک
-
-آپ ایک ایسے کمیونٹی کا حصہ بن رہے ہیں جو MCP کے شوقین سیکھنے والوں اور ماہرین پر مشتمل ہے جو دوسروں کی کامیابی میں مدد کرنے کے لیے پرجوش ہیں۔ چاہے آپ کوڈنگ کے چیلنج میں پھنس جائیں یا کسی کامیابی کا اشتراک کرنا چاہیں، کمیونٹی آپ کے سفر میں آپ کا ساتھ دے گی۔
-
-اگر آپ پھنس جائیں یا AI ایپس بنانے کے بارے میں کوئی سوال ہو۔ MCP کے بارے میں fellow learners اور تجربہ کار ڈویلپرز کے ساتھ مباحثے میں شامل ہوں۔ یہ ایک معاون کمیونٹی ہے جہاں سوالات خوش آمدید ہیں اور علم آزادانہ طور پر بانٹا جاتا ہے۔
-
-[![Microsoft Foundry Discord](https://dcbadge.limes.pink/api/server/nTYy5BXMWG)](https://discord.gg/nTYy5BXMWG)
-
-اگر آپ کے پاس مصنوعات کے لیے رائے یا کوڈنگ کے دوران غلطیاں ہوں تو یہاں جائیں:
-
-[![Microsoft Foundry Developer Forum](https://img.shields.io/badge/GitHub-Microsoft_Foundry_Developer_Forum-blue?style=for-the-badge&logo=github&color=000000&logoColor=fff)](https://aka.ms/foundry/forum)
-
-### شروع کرنے کے لیے تیار؟
-
-آپ کا MCP کا سفر ابھی شروع ہوتا ہے! Module 0 سے شروع کریں تاکہ اپنے پہلے MCP تجربات میں مشغول ہوں، یا نمونہ پروجیکٹس کو دیکھیں کہ آپ کیا بنانے جا رہے ہیں۔ یاد رکھیں - ہر ماہر نے بالکل وہاں سے شروع کیا جہاں آپ ہیں، اور صبر اور مشق سے آپ حیران رہ جائیں گے کہ آپ کیا حاصل کر سکتے ہیں۔
-
-ماڈل کانٹیکسٹ پروٹوکول کی دنیا میں خوش آمدید۔ آئیے مل کر کچھ حیرت انگیز بنائیں!
-
-## 🤝 سیکھنے والی کمیونٹی میں تعاون
-
-یہ نصاب آپ جیسے سیکھنے والوں کی کوششوں سے مضبوط ہوتا ہے! چاہے آپ ایک ٹائپو درست کر رہے ہوں، وضاحت کو بہتر بنانے کی تجویز دے رہے ہوں، یا ایک نیا نمونہ شامل کر رہے ہوں، آپ کی مدد دوسرے مبتدیوں کی کامیابی میں مددگار ہے۔
-
-مائیکروسافٹ ویلیوڈ پروفیشنل [Shivam Goyal](https://www.linkedin.com/in/shivam2003/) کا کوڈ نمونے فراہم کرنے پر شکریہ۔
-
-تعاون کا عمل خوش آئند اور معاون ہے۔ زیادہ تر تعاون کے لیے Contributor License Agreement (CLA) کی ضرورت ہوتی ہے، لیکن خودکار ٹولز آپ کو عمل کے دوران آسانی سے رہنمائی کریں گے۔
-
-## 📜 اوپن سورس لرننگ
-
-یہ پورا نصاب MIT [LICENSE](../../LICENSE) کے تحت دستیاب ہے، جس کا مطلب ہے کہ آپ اسے آزادانہ طور پر استعمال، ترمیم، اور شیئر کر سکتے ہیں۔ اس سے ہمارا مقصد ہے کہ MCP کا علم دنیا بھر کے ڈویلپرز تک پہنچے۔
+یہ پورا نصاب MIT [لائسنس](../../LICENSE)کے تحت دستیاب ہے، یعنی آپ اسے آزادانہ طور پر استعمال، ترمیم اور شیئر کر سکتے ہیں۔ اس سے دنیا بھر کے ڈویلپرز کے لیے MCP کا علم قابلِ رسائی بنانے کے ہمارے مشن کو تقویت ملتی ہے۔
 ## 🤝 تعاون کے رہنما اصول
 
-یہ پروجیکٹ تعاون اور تجاویز کا خیرمقدم کرتا ہے۔ زیادہ تر تعاون کے لیے آپ کو ایک
-Contributor License Agreement (CLA) پر اتفاق کرنا ہوگا جس میں آپ اعلان کریں کہ آپ کے پاس اس تعاون کے حقوق ہیں اور آپ واقعی ہمیں
-اپنے تعاون کے استعمال کا حق دیتے ہیں۔ مزید تفصیلات کے لیے، یہاں وزٹ کریں: <https://cla.opensource.microsoft.com>۔
+یہ منصوبہ تعاون اور تجاویز کا خیرمقدم کرتا ہے۔ زیادہ تر تعاون کے لیے آپ کو اس بات سے اتفاق کرنا ہوگا کہ آپ
+Contributor License Agreement (CLA) پر رضامند ہیں، جس میں آپ اقرار کرتے ہیں کہ آپ کو ہمیں یہ حق دینے کا اختیار حاصل ہے، اور آپ واقعی یہ حق ہمیں دیتے ہیں
+کہ ہم آپ کے تعاون کو استعمال کر سکیں۔ تفصیلات کے لیے ملاحظہ کریں <https://cla.opensource.microsoft.com>.
 
-جب آپ ایک pull request جمع کراتے ہیں، تو ایک CLA بوٹ خود بخود فیصلہ کرے گا کہ آیا آپ کو
-CLA فراہم کرنے کی ضرورت ہے اور PR کو مناسب طریقے سے نشان زد کرے گا (جیسے کہ status check، comment)۔ صرف بوٹ کی ہدایات پر عمل کریں۔
-آپ کو یہ عمل تمام ریپوزٹریز میں صرف ایک بار کرنا ہوگا۔
+جب آپ پل ریکویسٹ جمع کرائیں گے، تو CLA بوٹ خودکار طور پر تعین کرے گا کہ آیا آپ کو فراہم کرنا ہوگا
+CLA، اور PR کو مناسب طور پر نشان زد کرے گا (مثلاً، اسٹیٹس چیک، تبصرہ)۔ بس ان ہدایات پر عمل کریں
+جو بوٹ فراہم کرے گا۔ ہمارے CLA کو استعمال کرنے والے تمام ریپوز میں یہ عمل آپ کو صرف ایک بار کرنا ہوگا۔
 
-اس پروجیکٹ نے [Microsoft Open Source Code of Conduct](https://opensource.microsoft.com/codeofconduct/) اپنایا ہے۔
-مزید معلومات کے لیے [Code of Conduct FAQ](https://opensource.microsoft.com/codeofconduct/faq/) دیکھیں یا
-کسی اضافی سوال یا تبصرے کے لیے [opencode@microsoft.com](mailto:opencode@microsoft.com) سے رابطہ کریں۔
+اس منصوبے نے اختیار کیا ہے [Microsoft Open Source Code of Conduct](https://opensource.microsoft.com/codeofconduct/).
+مزید معلومات کے لیے دیکھیں [ضابطۂ اخلاق کے اکثر پوچھے جانے والے سوالات](https://opensource.microsoft.com/codeofconduct/faq/) یا
+رابطہ کریں [opencode@microsoft.com](mailto:opencode@microsoft.com) اگر آپ کے مزید سوالات یا تبصرے ہوں۔
 
 ---
 
-*اپنا MCP سفر شروع کرنے کے لیے تیار؟ [Module 00 - Introduction to MCP](./00-Introduction/README.md) سے شروع کریں اور ماڈل کانٹیکسٹ پروٹوکول کی دنیا میں اپنے پہلے قدم اٹھائیں!*
+*کیا آپ اپنا MCP کا سفر شروع کرنے کے لیے تیار ہیں؟ آغاز کریں [ماڈیول 00 - MCP کا تعارف](./00-Introduction/README.md) اور Model Context Protocol کی ترقی کی دنیا میں اپنے پہلے قدم اٹھائیں!*
 
 
 
 ## 🎒 دیگر کورسز
-ہماری ٹیم دیگر کورسز بھی تیار کرتی ہے! دیکھیں:
+ہماری ٹیم دوسرے کورسز بھی تیار کرتی ہے! یہ بھی دیکھیں:
 
 <!-- CO-OP TRANSLATOR OTHER COURSES START -->
 ### LangChain
-[![LangChain4j for Beginners](https://img.shields.io/badge/LangChain4j%20for%20Beginners-22C55E?style=for-the-badge&&labelColor=E5E7EB&color=0553D6)](https://aka.ms/langchain4j-for-beginners)
-[![LangChain.js for Beginners](https://img.shields.io/badge/LangChain.js%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=0553D6)](https://aka.ms/langchainjs-for-beginners?WT.mc_id=m365-94501-dwahlin)
-[![LangChain for Beginners](https://img.shields.io/badge/LangChain%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=0553D6)](https://github.com/microsoft/langchain-for-beginners?WT.mc_id=m365-94501-dwahlin)
+[![مبتدیوں کے لیے LangChain4j](https://img.shields.io/badge/LangChain4j%20for%20Beginners-22C55E?style=for-the-badge&&labelColor=E5E7EB&color=0553D6)](https://aka.ms/langchain4j-for-beginners)
+[![مبتدیوں کے لیے LangChain.js](https://img.shields.io/badge/LangChain.js%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=0553D6)](https://aka.ms/langchainjs-for-beginners?WT.mc_id=m365-94501-dwahlin)
+[![مبتدیوں کے لیے LangChain](https://img.shields.io/badge/LangChain%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=0553D6)](https://github.com/microsoft/langchain-for-beginners?WT.mc_id=m365-94501-dwahlin)
 ---
 
-### Azure / Edge / MCP / Agents
-[![AZD for Beginners](https://img.shields.io/badge/AZD%20for%20Beginners-0078D4?style=for-the-badge&labelColor=E5E7EB&color=0078D4)](https://github.com/microsoft/AZD-for-beginners?WT.mc_id=academic-105485-koreyst)
-[![Edge AI for Beginners](https://img.shields.io/badge/Edge%20AI%20for%20Beginners-00B8E4?style=for-the-badge&labelColor=E5E7EB&color=00B8E4)](https://github.com/microsoft/edgeai-for-beginners?WT.mc_id=academic-105485-koreyst)
-[![MCP for Beginners](https://img.shields.io/badge/MCP%20for%20Beginners-009688?style=for-the-badge&labelColor=E5E7EB&color=009688)](https://github.com/microsoft/mcp-for-beginners?WT.mc_id=academic-105485-koreyst)
-[![AI Agents for Beginners](https://img.shields.io/badge/AI%20Agents%20for%20Beginners-00C49A?style=for-the-badge&labelColor=E5E7EB&color=00C49A)](https://github.com/microsoft/ai-agents-for-beginners?WT.mc_id=academic-105485-koreyst)
+### Azure / Edge / MCP / ایجنٹس
+[![مبتدیوں کے لیے AZD](https://img.shields.io/badge/AZD%20for%20Beginners-0078D4?style=for-the-badge&labelColor=E5E7EB&color=0078D4)](https://github.com/microsoft/AZD-for-beginners?WT.mc_id=academic-105485-koreyst)
+[![مبتدیوں کے لیے Edge AI](https://img.shields.io/badge/Edge%20AI%20for%20Beginners-00B8E4?style=for-the-badge&labelColor=E5E7EB&color=00B8E4)](https://github.com/microsoft/edgeai-for-beginners?WT.mc_id=academic-105485-koreyst)
+[![مبتدیوں کے لیے MCP](https://img.shields.io/badge/MCP%20for%20Beginners-009688?style=for-the-badge&labelColor=E5E7EB&color=009688)](https://github.com/microsoft/mcp-for-beginners?WT.mc_id=academic-105485-koreyst)
+[![مبتدیوں کے لیے AI ایجنٹس](https://img.shields.io/badge/AI%20Agents%20for%20Beginners-00C49A?style=for-the-badge&labelColor=E5E7EB&color=00C49A)](https://github.com/microsoft/ai-agents-for-beginners?WT.mc_id=academic-105485-koreyst)
 
 ---
  
-### جنریٹیو AI سیریز
-[![Generative AI for Beginners](https://img.shields.io/badge/Generative%20AI%20for%20Beginners-8B5CF6?style=for-the-badge&labelColor=E5E7EB&color=8B5CF6)](https://github.com/microsoft/generative-ai-for-beginners?WT.mc_id=academic-105485-koreyst)
-[![Generative AI (.NET)](https://img.shields.io/badge/Generative%20AI%20(.NET)-9333EA?style=for-the-badge&labelColor=E5E7EB&color=9333EA)](https://github.com/microsoft/Generative-AI-for-beginners-dotnet?WT.mc_id=academic-105485-koreyst)
-[![Generative AI (Java)](https://img.shields.io/badge/Generative%20AI%20(Java)-C084FC?style=for-the-badge&labelColor=E5E7EB&color=C084FC)](https://github.com/microsoft/generative-ai-for-beginners-java?WT.mc_id=academic-105485-koreyst)
-[![Generative AI (JavaScript)](https://img.shields.io/badge/Generative%20AI%20(JavaScript)-E879F9?style=for-the-badge&labelColor=E5E7EB&color=E879F9)](https://github.com/microsoft/generative-ai-with-javascript?WT.mc_id=academic-105485-koreyst)
+### جنریٹو AI سلسلہ
+[![مبتدیوں کے لیے جنریٹو AI](https://img.shields.io/badge/Generative%20AI%20for%20Beginners-8B5CF6?style=for-the-badge&labelColor=E5E7EB&color=8B5CF6)](https://github.com/microsoft/generative-ai-for-beginners?WT.mc_id=academic-105485-koreyst)
+[![جنریٹو AI (.NET)](https://img.shields.io/badge/Generative%20AI%20(.NET)-9333EA?style=for-the-badge&labelColor=E5E7EB&color=9333EA)](https://github.com/microsoft/Generative-AI-for-beginners-dotnet?WT.mc_id=academic-105485-koreyst)
+[![جنریٹو AI (Java)](https://img.shields.io/badge/Generative%20AI%20(Java)-C084FC?style=for-the-badge&labelColor=E5E7EB&color=C084FC)](https://github.com/microsoft/generative-ai-for-beginners-java?WT.mc_id=academic-105485-koreyst)
+[![جنریٹو AI (JavaScript)](https://img.shields.io/badge/Generative%20AI%20(JavaScript)-E879F9?style=for-the-badge&labelColor=E5E7EB&color=E879F9)](https://github.com/microsoft/generative-ai-with-javascript?WT.mc_id=academic-105485-koreyst)
 
 ---
  
 ### بنیادی تعلیم
-[![ML for Beginners](https://img.shields.io/badge/ML%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=22C55E)](https://aka.ms/ml-beginners?WT.mc_id=academic-105485-koreyst)
-[![Data Science for Beginners](https://img.shields.io/badge/Data%20Science%20for%20Beginners-84CC16?style=for-the-badge&labelColor=E5E7EB&color=84CC16)](https://aka.ms/datascience-beginners?WT.mc_id=academic-105485-koreyst)
-
-[![ابتدائیوں کے لیے اے آئی](https://img.shields.io/badge/AI%20for%20Beginners-A3E635?style=for-the-badge&labelColor=E5E7EB&color=A3E635)](https://aka.ms/ai-beginners?WT.mc_id=academic-105485-koreyst)
-[![ابتدائیوں کے لیے سائبرسیکیوریٹی](https://img.shields.io/badge/Cybersecurity%20for%20Beginners-F97316?style=for-the-badge&labelColor=E5E7EB&color=F97316)](https://github.com/microsoft/Security-101?WT.mc_id=academic-96948-sayoung)
-[![ابتدائیوں کے لیے ویب ڈیولپمنٹ](https://img.shields.io/badge/Web%20Dev%20for%20Beginners-EC4899?style=for-the-badge&labelColor=E5E7EB&color=EC4899)](https://aka.ms/webdev-beginners?WT.mc_id=academic-105485-koreyst)
-[![ابتدائیوں کے لیے آئی او ٹی](https://img.shields.io/badge/IoT%20for%20Beginners-14B8A6?style=for-the-badge&labelColor=E5E7EB&color=14B8A6)](https://aka.ms/iot-beginners?WT.mc_id=academic-105485-koreyst)
-[![ابتدائیوں کے لیے ایکس آر ڈیولپمنٹ](https://img.shields.io/badge/XR%20Development%20for%20Beginners-38BDF8?style=for-the-badge&labelColor=E5E7EB&color=38BDF8)](https://github.com/microsoft/xr-development-for-beginners?WT.mc_id=academic-105485-koreyst)
+[![مبتدیوں کے لیے ML](https://img.shields.io/badge/ML%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=22C55E)](https://aka.ms/ml-beginners?WT.mc_id=academic-105485-koreyst)
+[![مبتدیوں کے لیے ڈیٹا سائنس](https://img.shields.io/badge/Data%20Science%20for%20Beginners-84CC16?style=for-the-badge&labelColor=E5E7EB&color=84CC16)](https://aka.ms/datascience-beginners?WT.mc_id=academic-105485-koreyst)
+[![مبتدیوں کے لیے AI](https://img.shields.io/badge/AI%20for%20Beginners-A3E635?style=for-the-badge&labelColor=E5E7EB&color=A3E635)](https://aka.ms/ai-beginners?WT.mc_id=academic-105485-koreyst)
+[![مبتدیوں کے لیے سائبر سیکیورٹی](https://img.shields.io/badge/Cybersecurity%20for%20Beginners-F97316?style=for-the-badge&labelColor=E5E7EB&color=F97316)](https://github.com/microsoft/Security-101?WT.mc_id=academic-96948-sayoung)
+[![مبتدیوں کے لیے ویب ڈویلپمنٹ](https://img.shields.io/badge/Web%20Dev%20for%20Beginners-EC4899?style=for-the-badge&labelColor=E5E7EB&color=EC4899)](https://aka.ms/webdev-beginners?WT.mc_id=academic-105485-koreyst)
+[![مبتدیوں کے لیے IoT](https://img.shields.io/badge/IoT%20for%20Beginners-14B8A6?style=for-the-badge&labelColor=E5E7EB&color=14B8A6)](https://aka.ms/iot-beginners?WT.mc_id=academic-105485-koreyst)
+[![مبتدیوں کے لیے XR ڈویلپمنٹ](https://img.shields.io/badge/XR%20Development%20for%20Beginners-38BDF8?style=for-the-badge&labelColor=E5E7EB&color=38BDF8)](https://github.com/microsoft/xr-development-for-beginners?WT.mc_id=academic-105485-koreyst)
 
 ---
  
-### کوپائلٹ سیریز
-[![AI کے لیے جوڑی پروگرامنگ کے لیے کوپائلٹ](https://img.shields.io/badge/Copilot%20for%20AI%20Paired%20Programming-FACC15?style=for-the-badge&labelColor=E5E7EB&color=FACC15)](https://aka.ms/GitHubCopilotAI?WT.mc_id=academic-105485-koreyst)
-[![C#/.NET کے لیے کوپائلٹ](https://img.shields.io/badge/Copilot%20for%20C%23/.NET-FBBF24?style=for-the-badge&labelColor=E5E7EB&color=FBBF24)](https://github.com/microsoft/mastering-github-copilot-for-dotnet-csharp-developers?WT.mc_id=academic-105485-koreyst)
-[![کوپائلٹ ایڈونچر](https://img.shields.io/badge/Copilot%20Adventure-FDE68A?style=for-the-badge&labelColor=E5E7EB&color=FDE68A)](https://github.com/microsoft/CopilotAdventures?WT.mc_id=academic-105485-koreyst)
+### Copilot سلسلہ
+[![AI کے ساتھ جوڑی پروگرامنگ کے لیے Copilot](https://img.shields.io/badge/Copilot%20for%20AI%20Paired%20Programming-FACC15?style=for-the-badge&labelColor=E5E7EB&color=FACC15)](https://aka.ms/GitHubCopilotAI?WT.mc_id=academic-105485-koreyst)
+[![C کے لیے Copilot#/.NET](https://img.shields.io/badge/Copilot%20for%20C%23/.NET-FBBF24?style=for-the-badge&labelColor=E5E7EB&color=FBBF24)](https://github.com/microsoft/mastering-github-copilot-for-dotnet-csharp-developers?WT.mc_id=academic-105485-koreyst)
+[![Copilot ایڈونچر](https://img.shields.io/badge/Copilot%20Adventure-FDE68A?style=for-the-badge&labelColor=E5E7EB&color=FDE68A)](https://github.com/microsoft/CopilotAdventures?WT.mc_id=academic-105485-koreyst)
 <!-- CO-OP TRANSLATOR OTHER COURSES END -->
 
 ---

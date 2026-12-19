@@ -1,83 +1,99 @@
-# নমুনা
+# JavaScript ব্যবহারিক সার্ভার
 
-এটি একটি MCP সার্ভারের জন্য একটি JavaScript নমুনা
+এই পাঠটি লক্ষ্য করে [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-এখানে একটি টুল রেজিস্ট্রেশনের উদাহরণ দেওয়া হয়েছে যেখানে আমরা একটি টুল রেজিস্টার করি যা LLM-এ একটি মক কল করে:
+Node.js ব্যবহার করুন `26.14.0`, `@modelcontextprotocol/server` এবং টেস্ট ক্লায়েন্ট `2.4.0`,
+এবং Zod `4.6.7`। এটি
+[ব্যবহারিক বাস্তবায়ন পাঠ](../../README.md)-এর একটি বিকল্প, যার আনুমানিক সময় ৬০–১২০
+মিনিট; সেটআপ ও ডাউনলোডের সময় বাদে। JavaScript এবং MCP টুল সম্পর্কে প্রাথমিক ধারণা থাকা দরকার।
+আপনি সার্ভার চালাবেন, একটি টুল ও রিসোর্স পরীক্ষা করবেন, এবং শনাক্ত করবেন কোন
+প্রতিক্রিয়াগুলো সিমুলেটেড।
+সার্ভার তৈরিতে ব্যবহৃত লাইব্রেরিটি হলো SDK। রিসোর্স টেমপ্লেট এমন
+ঠিকানা নির্ধারণ করে যার একটি অংশ পরিবর্তনশীল; স্কিমা যাচাইকরণ পরীক্ষা করে টুলের আর্গুমেন্টগুলোর
+প্রত্যাশিত কাঠামো আছে কি না। মনিটরিং ইভেন্ট হলো প্রোগ্রাম কী ঘটেছে তা নথিবদ্ধ করতে
+যে বার্তা পাঠায়।
 
-```javascript
-this.mcpServer.tool(
-    'completion',
-    {
-    model: z.string(),
-    prompt: z.string(),
-    options: z.object({
-        temperature: z.number().optional(),
-        max_tokens: z.number().optional(),
-        stream: z.boolean().optional()
-    }).optional()
-    },
-    async ({ model, prompt, options }) => {
-    console.log(`Processing completion request for model: ${model}`);
-    
-    // Validate model
-    if (!this.models.includes(model)) {
-        throw new Error(`Model ${model} not supported`);
-    }
-    
-    // Emit event for monitoring/metrics
-    this.events.emit('request', { 
-        type: 'completion', 
-        model, 
-        timestamp: new Date() 
-    });
-    
-    // In a real implementation, this would call an AI model
-    // Here we just echo back parts of the request with a mock response
-    const response = {
-        id: `mcp-resp-${Date.now()}`,
-        model,
-        text: `This is a response to: ${prompt.substring(0, 30)}...`,
-        usage: {
-        promptTokens: prompt.split(' ').length,
-        completionTokens: 20,
-        totalTokens: prompt.split(' ').length + 20
-        }
-    };
-    
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-    
-    // Emit completion event
-    this.events.emit('completion', {
-        model,
-        timestamp: new Date()
-    });
-    
-    return {
-        content: [
-        {
-            type: 'text',
-            text: JSON.stringify(response)
-        }
-        ]
-    };
-    }
-);
-```
+[index.js](../../../../../04-PracticalImplementation/samples/javascript/index.js) একটি completion tool, টেমপ্লেটযুক্ত
+`search://{query}` রিসোর্স, স্কিমা যাচাইকরণ এবং স্থানীয় মনিটরিং ইভেন্ট প্রদর্শন করে।
+মডেলের শনাক্তকারী হলো `demo-model`: প্রতিক্রিয়া, টোকেনের সংখ্যা এবং বিলম্ব
+সিমুলেটেড। কোনো AI বা সার্চ প্রদানকারীর সঙ্গে যোগাযোগ করা হয় না, এবং এটি কোনো স্ট্রিমিং
+জেনারেশনের উদাহরণ নয়। টোকেন হলো মডেল ব্যবহৃত লেখার অংশ; এই উদাহরণের
+টোকেনের সংখ্যাগুলো সিমুলেটেড, মডেল ব্যবহারের পরিমাপ নয়।
 
-## ইনস্টল
+## ইনস্টল ও চালান
 
-নিম্নলিখিত কমান্ডটি চালান:
+এই ডিরেক্টরি থেকে:
 
-```bash
-npm install
-```
-
-## চালান
-
-```bash
+```powershell
+npm ci
 npm start
 ```
 
-**অস্বীকৃতি**:  
-এই নথিটি AI অনুবাদ সেবা [Co-op Translator](https://github.com/Azure/co-op-translator) ব্যবহার করে অনূদিত হয়েছে। আমরা যথাসাধ্য সঠিকতার চেষ্টা করি, তবে স্বয়ংক্রিয় অনুবাদে ত্রুটি বা অসঙ্গতি থাকতে পারে। মূল নথিটি তার নিজস্ব ভাষায়ই কর্তৃত্বপূর্ণ উৎস হিসেবে বিবেচিত হওয়া উচিত। গুরুত্বপূর্ণ তথ্যের জন্য পেশাদার মানব অনুবাদ গ্রহণ করার পরামর্শ দেওয়া হয়। এই অনুবাদের ব্যবহারে সৃষ্ট কোনো ভুল বোঝাবুঝি বা ভুল ব্যাখ্যার জন্য আমরা দায়ী নই।
+সার্ভারটি স্ট্যান্ডার্ড ইনপুট/আউটপুট (stdio)দিয়ে ক্লায়েন্টের জন্য অপেক্ষা করে। এতে
+শেল কমান্ড টাইপ করবেন না। লগ যায় স্ট্যান্ডার্ড এররে (stderr); স্ট্যান্ডার্ড আউটপুট
+(stdout) MCP বার্তার জন্য সংরক্ষিত।
+সার্ভার বন্ধ করতে Ctrl+C চাপুন। Inspector ছাড়া পরীক্ষা করতে, সার্ভারটি বন্ধ করুন
+এবং নিচের শেয়ার করা টেস্ট স্যুট চালান; স্যুটটি নিজেই একটি সার্ভার চালু করে।
+
+বাস্তবায়নটি SDK-এর `registerTool` এবং `registerResource`
+মেথড ব্যবহার করে। `serveStdio` বর্তমান প্রোটোকল ব্যবহার করে যোগাযোগ শুরু করে এবং
+পুরোনো সংযোগ শুরুর পদ্ধতি প্রত্যাখ্যান করে। সমর্থিত সংস্করণগুলোর তালিকা একাই
+বার্তা পাঠানোর পদ্ধতি নির্ধারণ করে না।
+
+## শেয়ার করা প্রোটোকল টেস্ট চালান
+
+স্যুটটি এই সার্ভার এবং বিল্ট TypeScript ভ্যারিয়েন্ট—দুটিই চালু করে:
+
+```powershell
+npm ci
+Push-Location ..\typescript
+npm ci
+npm run build
+Pop-Location
+npm test
+```
+
+ডিসকভারি ক্লায়েন্টকে সার্ভারের সমর্থিত বিষয়গুলো জানতে দেয়। চারটি টেস্ট
+প্রকৃত ডিসকভারি, completion tool, অবৈধ মডেল
+ইনপুট, রিসোর্স টেমপ্লেট ও রিড, সামঞ্জস্যপূর্ণ টুল তালিকা, অনুরোধ ও
+ক্যাশের মেটাডেটা, অসমর্থিত সংস্করণ এবং পুরোনো হ্যান্ডশেকের অনুপস্থিতি পরীক্ষা করে। ক্যাশের
+মেটাডেটা বর্ণনা করে কোনো ফলাফল সংরক্ষণ করে আবার ব্যবহার করা যাবে কি না।
+এগুলো মক প্রোটোকল নয়, প্রকৃত অফিসিয়াল SDK এবং raw stdio বার্তা ব্যবহার করে।
+চারটি টেস্ট পাস হবে এবং কোনো ব্যর্থতা থাকবে না। যদি `npm ci` ব্যর্থ হয়, Node-এর
+সংস্করণ এবং প্যাকেজ রেজিস্ট্রির সংযোগ পরীক্ষা করুন। স্যুটটি যদি
+TypeScript বিল্ড খুঁজে না পায়, তাহলে চালানোর আগে ইনস্টল ও বিল্ডের ধাপগুলো আবার করুন `npm test`.
+
+## সার্ভার পরিদর্শন করুন
+
+আগে [Inspector CLI সেটআপ](../../README.md#inspector-cli-setup) সম্পন্ন করুন।
+এই ডিরেক্টরি থেকে:
+
+```powershell
+node $env:INSPECTOR_CLI node index.js `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI node index.js `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
+```
+
+অন্যথায়, Inspector-এর তাৎক্ষণিক কমান্ডগুলো ডিফল্টভাবে পুরোনো প্রোটোকল যুগ ব্যবহার করে।
+এই নমুনায় কোনো রিমোট লিসেনার বা OAuth বাস্তবায়ন নেই। OAuth হলো
+সার্ভিসে প্রবেশাধিকার দেওয়ার একটি কাঠামো; এখানে আস্থার সীমানা হলো সেই
+স্থানীয় প্রক্রিয়া, যা সার্ভারটি চালু করে।
+
+## যাচাই করে এগিয়ে যান
+
+খুঁজে দেখুন `completion` নিবন্ধনটি [index.js](../../../../../04-PracticalImplementation/samples/javascript/index.js)ফাইলে। এটি
+কোনো মডেলের সঙ্গে যোগাযোগ না করে কী ফেরত দেয়?
+
+সার্ভারটি টুলের ইনপুট যাচাই করে এবং একটি রিসোর্স টেমপ্লেট সরবরাহ করে; এর completion ও
+সার্চ প্রতিক্রিয়া—দুটিই সিমুলেটেড। ফিরে যান
+[পাঠের অনুশীলনে](../../README.md#exercise) অথবা চেষ্টা করুন
+[পৃষ্ঠায় বিভাজন](../../pagination/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**অস্বীকৃতি**:
+এই নথিটি AI অনুবাদ পরিষেবা [Co-op Translator](https://github.com/Azure/co-op-translator) ব্যবহার করে অনূদিত হয়েছে। যদিও আমরা শুদ্ধতার জন্য চেষ্টা করি, অনুগ্রহ করে মনে রাখবেন যে স্বয়ংক্রিয় অনুবাদে ত্রুটি বা অসঙ্গতি থাকতে পারে। মূল নথিটি তার স্বভাষায় কর্তৃত্বপূর্ণ উৎস হিসেবে বিবেচিত হওয়া উচিত। গুরুত্বপূর্ণ তথ্যের জন্য পেশাদার মানব অনুবাদ সুপারিশ করা হয়। এই অনুবাদের ব্যবহারে প্রয়োজনীয় ভুল বোঝাবুঝি বা ভুল ব্যাখ্যার জন্য আমরা দায়বদ্ধ নই।
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

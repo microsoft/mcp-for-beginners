@@ -1,118 +1,166 @@
 # AGENTS.md
 
-## Pangkalahatang Pagtingin ng Proyekto
+## Pangkalahatang-ideya ng Proyekto
 
-**MCP para sa Mga Baguhan** ay isang open-source na pang-edukasyong kurikulum para matutunan ang Model Context Protocol (MCP) - isang pinagsanib na balangkas para sa mga interaksyon sa pagitan ng mga AI model at mga kliyenteng aplikasyon. Ang repository na ito ay nagbibigay ng malawak na materyales sa pag-aaral kasama ang mga halimbawa ng kodigo sa maraming programming languages.
+**MCP para sa mga Nagsisimula** ay isang open-source na kurikulum pang-edukasyon para matutuhan ang Model Context Protocol (MCP) - isang istandardisadong balangkas para sa mga ugnayan sa pagitan ng mga modelo ng AI at mga client application. Nagbibigay ang repositoryong ito ng komprehensibong materyales sa pag-aaral na may mga praktikal na halimbawa ng code sa maraming programming language.
 
 ### Mga Pangunahing Teknolohiya
 
-- **Mga Programming Languages**: C#, Java, JavaScript, TypeScript, Python, Rust
-- **Mga Framework at SDKs**: 
-  - MCP SDK (`@modelcontextprotocol/sdk`)
+- **Mga Programming Language**: C#, Java, JavaScript, TypeScript, Python, Rust
+- **Mga Framework at SDK**: 
+  - Modular MCP SDK (`@modelcontextprotocol/server`, `@modelcontextprotocol/client`)
   - Spring Boot (Java)
-  - FastMCP (Python)
+  - MCP Python SDK 2.x (`MCPServer`, dating FastMCP) para sa Python
   - LangChain4j (Java)
-- **Mga Database**: PostgreSQL na may pgvector extension
-- **Mga Cloud Platforms**: Azure (Container Apps, OpenAI, Content Safety, Application Insights)
-- **Mga Build Tools**: npm, Maven, pip, Cargo
-- **Dokumentasyon**: Markdown na may awtomatikong pagsasalin sa maraming wika (48+ na mga wika)
+- **Mga Database**: PostgreSQL na may extension na pgvector
+- **Mga Cloud Platform**: Azure (Container Apps, OpenAI, Content Safety, Application Insights)
+- **Mga Build Tool**: npm, Maven, pip, Cargo
+- **Dokumentasyon**: Markdown na may awtomatikong pagsasalin sa maraming wika (mahigit 48 wika)
 
 ### Arkitektura
 
-- **11 Core Modules (00-11)**: Sunod-sunod na landas sa pag-aaral mula sa mga pundamental hanggang sa mga advanced na paksa
-- **Hands-on Labs**: Praktikal na mga pagsasanay na may kumpletong solution code sa maraming wika
-- **Mga Halimbawang Proyekto**: Gumaganang MCP server at client implementations
-- **Sistemang Pagsasalin**: Awtomatikong GitHub Actions workflow para sa suporta sa maraming wika
-- **Mga Larawan**: Sentralisadong direktoryo ng mga larawan na may mga salin na bersyon
+- **13 module ng kurikulum (00-12)**: Sunud-sunod na landas sa pag-aaral mula sa mga batayan hanggang sa mga advanced na paksa
+- **Mga Praktikal na Lab**: Mga praktikal na ehersisyo na may kumpletong solution code sa maraming wika
+- **Mga Halimbawang Proyekto**: Gumaganang mga implementasyon ng MCP server at client
+- **Sistema ng Pagsasalin**: Awtomatikong workflow ng GitHub Actions para sa suporta sa maraming wika
+- **Mga Asset ng Larawan**: Sentralisadong direktoryo ng mga larawan na may mga isinaling bersyon
 
-## Mga Utos para sa Setup
+## Mga kasalukuyang bersyon ng MCP
 
-Ito ay isang dokumentasyong nakatuon na repository. Karamihan sa setup ay ginagawa sa mga indibidwal na halimbawang proyekto at mga labs.
+Sinuri noong **2026-12-04 (UTC)** batay sa mga opisyal na mapagkukunan sa ibaba. Mga target ito sa
+paglipat, hindi pahayag na nailipat na ang bawat halimbawa.
+Parehong tinutukoy ng pahina ng detalye at kumpletong inilathalang kasaysayan ng mga release
+na **2026-07-28** ang pinakabagong matatag na rebisyon. Huwag mag-target ng
+draft o release candidate.
 
-### Setup ng Repository
+| Bahagi | Target na bersyon | Suporta sa protocol o patakaran sa runtime | Opisyal na mapagkukunan |
+|---|---|---|---|
+| Espesipikasyon ng MCP | `2026-07-28` | Kasalukuyang matatag na rebisyon | [Espesipikasyon](https://modelcontextprotocol.io/specification/2026-07-28), [mga release](https://github.com/modelcontextprotocol/modelcontextprotocol/releases), [talaan ng mga pagbabago](https://modelcontextprotocol.io/specification/2026-07-28/changelog) |
+| Python SDK (`mcp`) | `2.3.0` | Gamitin ang kasalukuyang `MCPServer` API at tiyakin ang target na protocol | [Release](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0) |
+| TypeScript/JavaScript SDK | `2.4.0` | Gamitin ang mga modular na client, server, at core package; huwag gamitin ang lumang adapter para sa mga bagong halimbawa | [Release](https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/v2.4.0) |
+| TypeScript/JavaScript Node adapter | `2.1.2` | May sarili nitong pagkakasunod-sunod ng bersyon ang mga release ng adapter | [Mga bersyon ng SDK package](https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/v2.4.0) |
+| C# SDK (`ModelContextProtocol`) | `2.4.1` | Tiyakin ang modernong discovery at negosasyon sa bawat request, hindi lang ang bersyon ng package; inaayos ng 2.4.1 (2026-12-04) ang serialization ng annotated-content, isinusulat ang mga property na tinukoy ng user na null, at inaayos ang dobleng base64 sa sampling; hiwalay na `ModelContextProtocol.Extensions.Tasks` 2.4.1 package (dependency na may eksaktong bersyon) | [Release](https://github.com/modelcontextprotocol/csharp-sdk/releases/tag/v2.4.1) |
+| Java SDK | `2.2.0` | Gamitin ang `io.modelcontextprotocol.modern`; hindi target ang lumang API | [Release](https://github.com/modelcontextprotocol/java-sdk/releases/tag/v2.2.0) |
+| Spring AI | `2.1.0` | Tahasan piliin ang `MODERN` ; hindi patunay ng pagsunod ang lumang default | [Release](https://github.com/spring-projects/spring-ai/releases/tag/v2.1.0) |
+| Rust SDK (`rmcp`) | `3.12.1` | Tiyakin ang gawi sa target na protocol pagkatapos ilipat ang API | [Release](https://github.com/modelcontextprotocol/rust-sdk/releases/tag/rmcp-v3.12.1) |
+| Go SDK, kung kailangan ng pamalit na Go | `1.9.0` | Sumusuporta sa target na rebisyon; huwag magdagdag ng ibang wika nang walang partikular na dahilan sa aralin | [Release](https://github.com/modelcontextprotocol/go-sdk/releases/tag/v1.9.0) |
+| MCP Inspector | `2.18.0` | Gamitin ang matatag na release na ito, hindi ang mas lumang default ng package mirror | [Release](https://github.com/modelcontextprotocol/inspector/releases/tag/2.18.0) |
+| Upstream conformance suite | `0.2.0-alpha.12` (commit `c37eec888e1c6ff140af79987a40008548b7cc5f`) | Naka-pin sa [`.github/workflows/conformance.yml`](../../.github/workflows/conformance.yml); itinatala bilang baseline ang mga inaasahang pagkabigo sa [`.github/conformance/canonical-expected-failures.yml`](../../.github/conformance/canonical-expected-failures.yml). Pre-release pin ito: ang npm `latest` tag (`0.1.16`) ay nauna sa `2026-07-28` at wala itong requirement set para rito. I-pin muli sa matatag na release kapag may sumaklaw na rito `2026-07-28` | [Conformance repository](https://github.com/modelcontextprotocol/conformance) |
+| Node.js | `26.14.0` | Sinuri ang pinakabagong LTS release; gamitin ang parehong target sa mga tagubilin ng halimbawa at sa CI | [Indeks ng mga release](https://nodejs.org/dist/index.json) |
+| .NET SDK / runtime | `10.0.404` / `10.0.15` | Kasalukuyang aktibong LTS channel; i-target ang `net10.0` | [Metadata ng release](https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json) |
+| Java | `25.0.5.1+2` (Temurin) | 25 ang pinakabagong pamilya ng LTS Java | [Mga pamilya ng LTS](https://api.adoptium.net/v3/info/available_releases), [release](https://github.com/adoptium/temurin25-binaries/releases/tag/jdk-25.0.5.1%2B2) |
+| Python | `3.13.17` | Sinusuportahang release ng CPython na pinili para sa reproducible na validation ng halimbawa; hindi ito pahayag na 3.13 ang pinakabagong minor release | [Mga release ng Windows](https://www.python.org/downloads/windows/), [release](https://www.python.org/downloads/release/python-31317/) |
+| Rust | `1.100.1` | Sinuri ang kasalukuyang matatag na compiler | [Manifest ng stable channel](https://static.rust-lang.org/dist/channel-rust-stable.toml) |
+
+Dapat nakasaad sa bawat kasalukuyang aralin at README ng halimbawa ang:
+
+> Ang araling ito ay para sa [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Gamitin ang [talaan ng mga pagbabago sa rebisyon](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+bilang checklist sa paglipat. Hindi sapat ang pag-upgrade lang ng SDK: subukan ang
+`server/discover`, metadata ng request, `resultType`, mga error sa bersyon, at bawat
+feature na inilalantad ng halimbawa. I-upgrade o palitan ang mga halimbawa sa halip na ipakita ang
+lumang gawi ng protocol bilang kasalukuyan. Panatilihing nakikita ang mga hindi maiiwasang hadlang at
+markahang HINDI NASURI **UNVERIFIED** kasama ang dahilan.
+
+Magkakaibang tanong ang sinasagot ng matagumpay na tawag sa MCP Inspector, matagumpay na package restore, at pumasa na upstream conformance scenario: “sumasagot ba ang kapantay sa tawag na ito?”, “nalulutas ba ang mga package na ito?”, at “natutugunan ba ng implementasyong ito ang mga pagsusuri sa sitwasyong ito?” Huwag ituring ang isa bilang ebidensiya para sa iba.
+Magkakaibang tanong ang sinasagot ng matagumpay na tawag sa MCP Inspector, matagumpay na package restore, at pumasa na upstream conformance scenario: “sumasagot ba ang kapantay sa tawag na ito?”, “nalulutas ba ang mga package na ito?”, at “natutugunan ba ng implementasyong ito ang mga pagsusuri sa sitwasyong ito?” Huwag ituring ang isa bilang ebidensiya para sa iba.
+Magkakaibang tanong ang sinasagot ng matagumpay na tawag sa MCP Inspector, matagumpay na package restore, at pumasa na upstream conformance scenario: “sumasagot ba ang kapantay sa tawag na ito?”, “nalulutas ba ang mga package na ito?”, at “natutugunan ba ng implementasyong ito ang mga pagsusuri sa sitwasyong ito?” Huwag ituring ang isa bilang ebidensiya para sa iba.
+Huwag ipakitang ebidensiya ang isa para sa iba.
+Huwag ipakitang ebidensiya ang isa para sa iba.
+
+**Kasaysayan ng pag-audit:** Nananatili sa kasaysayan ang mga naunang audit at pagsusuri sa kakulangan na may petsa para sa traceability.
+Kung hindi magkatugma ang mas bagong audit o talahanayang ito at ang mas luma, mananaig ang mas bagong pinagmulan na may petsa. Tahasang sabihin ito kapag ina-update ang
+pahina na bumabanggit ng mas lumang audit, sa halip na burahin ang naunang tala.
+pahina na bumabanggit ng mas lumang audit, sa halip na burahin ang naunang tala.
+
+## Mga Utos sa Pag-setup
+
+Nakatuon ang repositoryong ito sa dokumentasyon. Karamihan sa pag-setup ay nagaganap sa loob ng mga indibidwal na halimbawang proyekto at lab.
+
+### Pag-setup ng Repositoryo
 
 ```bash
-# Kopyahin ang repositoryo
+# Clone the repository
 git clone https://github.com/microsoft/mcp-for-beginners.git
 cd mcp-for-beginners
 ```
 
 ### Paggawa sa mga Halimbawang Proyekto
 
-Ang mga halimbawang proyekto ay matatagpuan sa:
-- `03-GettingStarted/samples/` - Mga halimbawa ayon sa wika
-- `03-GettingStarted/01-first-server/solution/` - Mga unang implementasyon ng server
-- `03-GettingStarted/02-client/solution/` - Mga implementasyon ng client
-- `11-MCPServerHandsOnLabs/` - Komprehensibong pagsasanay sa integrasyon ng database
+Matatagpuan ang mga halimbawang proyekto sa:
+- `03-GettingStarted/samples/` Mga halimbawang para sa partikular na wika
+- `03-GettingStarted/01-first-server/solution/` Mga unang implementasyon ng server
+- `03-GettingStarted/02-client/solution/` Mga implementasyon ng client
+- `11-MCPServerHandsOnLabs/` Mga komprehensibong lab para sa integrasyon ng database
 
-Bawat halimbawang proyekto ay may sariling mga tagubilin sa setup:
+May sariling mga tagubilin sa pag-setup ang bawat halimbawang proyekto:
 
-#### Mga Proyekto sa TypeScript/JavaScript
+#### TypeScript/Mga Proyektong JavaScript
 ```bash
 cd <project-directory>
 npm install
 npm start
 ```
 
-#### Mga Proyekto sa Python
+#### Mga Proyektong Python
 ```bash
 cd <project-directory>
 pip install -r requirements.txt
-# o
+# or
 pip install -e .
 python main.py
 ```
 
-#### Mga Proyekto sa Java
+#### Mga Proyektong Java
 ```bash
 cd <project-directory>
 mvn clean install
 mvn spring-boot:run
 ```
 
-## Daloy ng Pag-unlad
+## Workflow sa Pag-develop
 
 ### Kahandaan sa MCP 7-28
 
-#### Checklist para sa kahandaan ng repo
+#### Checklist ng kahandaan ng repositoryo
 
-- [x] **Kalidad para sa mga bagong kontribyutor**: Ang file na ito ay naglalarawan ng layunin ng repositoryo,
-  istruktura, mga alituntunin sa kontribusyon, at mga landas para sa halimbawang setup.
-- [x] **Mga utos para sa build/test/lint na may eksaktong mga flag**:
-  - Lint sa dokumentasyon ng repositoryo:
+- [x] **Kalinawan para sa mga bagong contributor**: Tinutukoy ng file na ito ang layunin ng repositoryo,
+  istruktura, mga tuntunin sa kontribusyon, at mga landas sa pag-setup ng halimbawa.
+- [x] **Mga utos sa build/test/at lint kasama ang eksaktong mga flag**:
+  - Lint ng dokumentasyon ng repositoryo:
     `npx --yes markdownlint-cli2 "**/*.md" "#node_modules" "#translations" "#translated_images"`
   - Audit ng pattern ng link sa dokumentasyon ng repositoryo:
     `find . -name "*.md" -not -path "*/node_modules/*" -not -path "./translations/*" -not -path "./translated_images/*" -print0 | xargs -0 grep -En "\[.*\]\(.*\)"`
-  - Validation ng sample sa TypeScript:
+  - Validation ng halimbawa ng TypeScript:
     `cd 03-GettingStarted/samples/typescript && npm ci && npm test && npm run build`
-  - Validation ng sample sa Python:
-    `cd 10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp && python -m pip install -e . && pytest -q`
-  - Validation ng sample sa Java:
+  - Validation ng halimbawa ng Python:
+    `cd 03-GettingStarted/samples/python && python -m pip install -r requirements.txt "pytest>=9.2.0,<10" && python -m pytest -q`
+  - Validation ng halimbawa ng Java:
     `cd 03-GettingStarted/samples/java/calculator && mvn -B -ntp test verify`
-
-- [x] **Isang realistiko na workflow na maaaring maging MCP tool**:
+- [x] **Isang makatotohanang workflow na maaaring gawing MCP tool**:
   `validate_curriculum_change`
-- [x] **Malinaw ang mga inputs/outputs** (tingnan ang espesipikasyon sa ibaba).
-- [x] **Naitala ang mga permiso at failure modes** (tingnan ang espesipikasyon sa ibaba).
-- [x] **Malinaw ang CI testability** (deterministic na mga utos, malinaw na
-  exit codes, at machine-readable na mga outputs).
+- [x] **Tahasan ang mga input/at output** (tingnan ang espesipikasyon sa ibaba).
+- [x] **Nakadokumento ang mga pahintulot at paraan ng pagpalya** (tingnan ang espesipikasyon sa ibaba).
+- [x] **Tahasan ang pagiging masusubukan sa CI** (mga deterministikong utos, tahasang
+  mga exit code, at output na nababasa ng makina).
 
-#### Kandidato na workflow para sa MCP tool: `validate_curriculum_change`
+#### Kandidatong workflow ng MCP tool: `validate_curriculum_change`
 
 ##### Layunin
 
-Suriin ang mga pagbabago sa dokumentasyon ng kurikulum at kalagayan ng representative sample code
-bago i-merge.
+I-validate ang mga pagbabago sa dokumentasyon ng kurikulum at ang kalusugan ng kinatawang sample code
+bago ang merge.
 
-##### Mga Inputs
+##### Mga Input
 
-- `changed_paths: string[]` (kinakailangan) - mga relative na path na binago sa PR.
+- `changed_paths: string[]` (kinakailangan) - mga relatibong path na binago sa PR.
 - `run_docs_lint: boolean` (default `true`)
 - `run_links_audit: boolean` (default `true`)
 - `run_samples: { typescript?: boolean, python?: boolean, java?: boolean }`
-  (default lahat ay `false`)
+  (lahat bilang default `false`)
 
-##### Mga Outputs
+##### Mga Output
 
 - `status: "ok" | "failed"`
 - `checks: Array<{ name: string, command: string, exit_code: number,
@@ -120,108 +168,107 @@ bago i-merge.
 - `artifacts: Array<{ type: "log" | "report", path: string }>`
 - `failed_checks: string[]`
 
-##### Mga Permiso
+##### Mga Pahintulot
 
-- Basahin ang mga file sa workspace at isulat lang ang mga tool-generated na artifacts (hal. lint
-  reports, test logs); walang pagsusulat sa `translations/` o
+- Magbasa ng mga file sa workspace at magsulat ng mga artifact na ginawa ng tool (hal., mga ulat ng lint
+  mga log ng test) lamang; walang pagsusulat sa `translations/` o
   `translated_images/`.
-- Patakbuhin ang mga lokal na shell commands.
-- Opsiyonal na access sa network para lang sa package restore (`npm ci`,
-  `python -m pip install`, `mvn` dependency resolution).
-- Walang permiso na mag-push, mag-merge, o mag-modify ng `translations/` o
+- Magpatakbo ng mga lokal na shell command.
+- Opsyonal na access sa network para lang sa package restore (`npm ci`,
+  `python -m pip install`, `mvn` paglutas ng dependency).
+- Walang pahintulot na mag-push, mag-merge, o magbago ng `translations/` o
   `translated_images/`.
 
-##### Mga Failure modes
+##### Mga paraan ng pagpalya
 
-- `E_NO_INPUT_PATHS`: walang laman ang `changed_paths`.
-- `E_INVALID_PATH`: ang input path ay lumalabas sa root ng repository.
-- `E_LINT_FAILED`: nag-exit ng non-zero ang markdown lint.
-- `E_LINK_AUDIT_FAILED`: nag-exit ng non-zero ang link audit command.
-- `E_SAMPLE_TEST_FAILED`: nag-exit ng non-zero ang sample test/build.
-- `E_TIMEOUT`: lumampas sa nakatakdang timeout ang utos.
+- `E_NO_INPUT_PATHS`: `changed_paths` walang laman.
+- `E_INVALID_PATH`: lumalabas sa root ng repositoryo ang input path.
+- `E_LINT_FAILED`: nagbalik ng non-zero ang markdown lint.
+- `E_LINK_AUDIT_FAILED`: nagbalik ng non-zero ang link audit command.
+- `E_SAMPLE_TEST_FAILED`: ang sample test/o build ay nagbalik ng non-zero.
+- `E_TIMEOUT`: lumampas ang command sa itinakdang timeout.
 
-##### Inirekomendang CI contract
+##### Inirerekomendang kontrata ng CI
 
-Para i-automate ang validation, i-configure ang isang CI job na:
+Para i-automate ang validation, mag-configure ng CI job na:
 
-- Magti-trigger sa mga pull request na tumatama sa `*.md`, sample code, o file na ito.
-- Patakbuhin ang eksaktong mga utos na nakalista sa itaas.
-- I-save bilang artifacts ang mga logs.
-- I-fail ang job kapag mayroong non-zero exit code.
+- Tumatakbo kapag may pull request na bumabago sa `*.md`, sample code, o file na ito.
+- Nagpapatakbo ng eksaktong mga utos na nakalista sa itaas.
+- Nagtatabi ng mga log bilang artifact.
+- Nagpapabigo sa job kapag non-zero ang anumang exit code.
 
-#### Kung maghahain ka ng MCP server mula sa repo na ito
+#### Kung maglalabas ka ng MCP server mula sa repositoryong ito
 
-- [ ] Basahin ang pangwakas na MCP `2026-07-28` changelog:
+- [ ] Basahin ang panghuling MCP `2026-07-28` talaan ng mga pagbabago:
   <https://modelcontextprotocol.io/specification/2026-07-28/changelog>
-- [ ] Siguraduhing sinusuportahan ng napiling SDK release ang MCP `2026-07-28`:
+- [ ] Tiyaking sinusuportahan ng napiling SDK release ang MCP `2026-07-28`:
   <https://modelcontextprotocol.io/docs/sdk>
-- [ ] I-alis ang mga assumptions tungkol sa session at handshake; ituring ang bawat request bilang
-  self-contained:
+- [ ] Alisin ang mga palagay tungkol sa session at handshake; ituring na
+  sariling-sapat ang bawat request:
   <https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle>
-- [ ] Ipadala ang mga header na `Mcp-Method` at `Mcp-Name` para sa raw na HTTP requests:
+- [ ] Ipadala ang `Mcp-Method` at `Mcp-Name` mga header para sa mga raw HTTP request:
   <https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http>
-- [ ] Suriin ang mga hardcoded na error codes (`missing resource` inilipat mula `-32002` papuntang `-32602`).
-
-- [ ] Ilipat ang deprecated na Roots, Sampling, Logging, at Dynamic Client
+- [ ] Ibalik ang Invalid Params (`-32602`) kapag walang resource.
+- [ ] Ilipat ang mga hindi na ginagamit na Roots, Sampling, Logging, at Dynamic Client
   Registration:
   <https://modelcontextprotocol.io/specification/2026-07-28/deprecated>
-- [ ] Ilipat mula sa experimental na `2025-11-25` Tasks API:
+- [ ] Gamitin ang extension na Tasks sa halip na ang dating eksperimental na core API:
   <https://modelcontextprotocol.io/extensions/tasks>
-- [ ] Suriin ang awtorisasyon para sa OAuth at OpenID Connect hardening:
+- [ ] Suriin ang awtorisasyon para sa pagpapatibay ng OAuth at OpenID Connect:
   <https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization>
 
-### Estruktura ng Dokumentasyon
+### Istruktura ng Dokumentasyon
 
-- **Mga Module 00-11**: Pangunahing nilalaman ng kurikulum ayon sa pagkakasunod-sunod
-- **translations/**: Mga bersyon sa partikular na wika (auto-generated, huwag direktang baguhin)
-- **translated_images/**: Lokal na bersyon ng mga imahe (auto-generated)
-- **images/**: Pinagmulan ng mga imahe at diagram
+- **Mga Module 00-12**: Pangunahing nilalaman ng kurikulum ayon sa pagkakasunod-sunod (ang module 12 ay `12-tooling`)
+- **mga pagsasalin/**: Mga bersyong para sa partikular na wika (awtomatikong binubuo, huwag direktang i-edit)
+- **translated_images/**: Mga lokal na bersyon ng larawan (awtomatikong binubuo)
+- **images//**: Mga pinagmulang larawan at diagram
 
-### Paggawa ng Mga Pagbabago sa Dokumentasyon
+### Paggawa ng mga Pagbabago sa Dokumentasyon
 
-1. I-edit lamang ang mga English markdown files sa root module directories (00-11)
-2. I-update ang mga imahe sa `images/` directory kung kinakailangan
-3. Awtomatikong gagawa ng mga pagsasalin ang co-op-translator GitHub Action
-4. Muling nililikha ang mga pagsasalin kapag may push sa main branch
+1. I-edit lamang ang mga English markdown file sa mga root module directory (00-12)
+2. I-update ang mga larawan sa direktoryong `images/` kung kinakailangan
+3. Awtomatikong bubuo ng mga pagsasalin ang co-op-translator GitHub Action
+4. Muling binubuo ang mga pagsasalin kapag nag-push sa main branch
 
-### Paggamit sa Mga Pagsasalin
+### Paggawa sa mga Pagsasalin
 
-- **Awtomatikong Pagsasalin**: Isang workflow ng GitHub Actions ang humahawak sa lahat ng pagsasalin
-- **Huwag mano-manong mag-edit** ng mga file sa `translations/` directory
-- Nakapaloob ang metadata ng pagsasalin sa bawat isinaling file
-- Suportadong mga wika: 48+ na wika kabilang ang Arabic, Chinese, French, German, Hindi, Japanese, Korean, Portuguese, Russian, Spanish, at iba pa
+- **Awtomatikong Pagsasalin**: Pinangangasiwaan ng workflow ng GitHub Actions ang lahat ng pagsasalin
+- **HUWAG manu-manong i-edit ang** mga file sa direktoryong `translations/` ito
+- Naka-embed sa bawat isinaling file ang metadata ng pagsasalin
+- Mga sinusuportahang wika: mahigit 48 wika, kabilang ang Arabic, Chinese, French, German, Hindi, Japanese, Korean, Portuguese, Russian, Spanish, at marami pang iba
 
 ## Mga Tagubilin sa Pagsubok
 
-### Pag-validate ng Dokumentasyon
+### Validation ng Dokumentasyon
 
-Dahil ito ay pangunahing isang repositoryong dokumentasyon, ang pagsubok ay nakatuon sa:
+Dahil pangunahing repositoryo ito ng dokumentasyon, nakatuon ang pagsubok sa:
 
-1. **Audit ng Pattern ng Link**: Ilahad ang mga Markdown link para suriin
+1. **Audit ng Pattern ng Link**: Ilista ang mga Markdown link para masuri
 
    ```bash
-   # Ilista ang mga Markdown na link (pattern audit)
+   # List Markdown links (pattern audit)
    find . -name "*.md" -not -path "*/node_modules/*" -not -path "./translations/*" -not -path "./translated_images/*" -print0 | xargs -0 grep -En "\[.*\]\(.*\)"
    ```
 
-2. **Pag-validate ng Code Sample**: Subukang mag-compile/patakbuhin ang mga halimbawa ng code
+2. **Validation ng Halimbawang Code**: Subukan kung nako-compile ang mga halimbawa ng code/at patakbuhin ang
 
    ```bash
-   # Mag-navigate sa tiyak na sample at patakbuhin ang mga pagsusuri nito
+   # Navigate to specific sample and run its tests
    cd 03-GettingStarted/samples/typescript
    npm install && npm test
    ```
 
-3. **Markdown Linting**: Suriin ang pagkakapare-pareho ng format
+3. **Lint ng Markdown**: Suriin ang pagkakapare-pareho ng format
 
    ```bash
-   # Gamitin ang markdownlint kung kinakailangan
+   # Use markdownlint if needed
    npx --yes markdownlint-cli2 "**/*.md" "#node_modules" "#translations" "#translated_images"
    ```
 
-### Pagsubok sa Sample na Proyekto
+### Pagsubok sa Halimbawang Proyekto
 
-Ang bawat halimbawa sa partikular na wika ay may sariling paraan ng pagsusuri:
+May sariling paraan ng pagsubok ang bawat halimbawang partikular sa wika:
 
 #### TypeScript/JavaScript
 ```bash
@@ -241,39 +288,39 @@ mvn test
 mvn verify
 ```
 
-## Mga Patnubay sa Estilo ng Code
+## Mga Alituntunin sa Estilo ng Code
 
 ### Estilo ng Dokumentasyon
 
-- Gumamit ng malinaw, pangkaraniwang wikang madaling maintindihan
-- Isama ang mga halimbawa ng code sa maraming wika kung naaangkop
-- Sundan ang mga pinakamahusay na kasanayan sa markdown:
-  - Gumamit ng ATX-style headers (`#` syntax)
-  - Gumamit ng fenced code blocks na may mga tag ng wika
-  - Isama ang deskriptibong alt na teksto para sa mga larawan
-  - Panatilihin ang makatwirang haba ng mga linya (walang mahigpit na limitasyon, ngunit maging maingat)
+- Gumamit ng malinaw at madaling maunawaang wika para sa mga baguhan
+- Magsama ng mga halimbawa ng code sa maraming wika kung naaangkop
+- Sundin ang pinakamahuhusay na kasanayan sa Markdown:
+  - Gumamit ng mga header na istilong ATX (`#` sintaks)
+  - Gumamit ng mga code block na may bakod at mga identifier ng wika
+  - Magsama ng mapaglarawang alt text para sa mga larawan
+  - Panatilihing makatwiran ang haba ng mga linya (walang mahigpit na limitasyon, pero gumamit ng mabuting pagpapasya)
 
-### Estilo ng Sample na Code
+### Estilo ng mga Halimbawa ng Code
 
 #### TypeScript/JavaScript
 - Gumamit ng ES modules (`import`/`export`)
-- Sundan ang TypeScript strict mode conventions
-- Isama ang mga type annotations
-- Target ES2022
+- Sundin ang mga kumbensiyon ng strict mode ng TypeScript
+- Magsama ng mga type annotation
+- Itakda ang target sa ES2022
 
 #### Python
-- Sundan ang mga Patnubay sa istilo ng PEP 8
-- Gumamit ng mga type hints kung naaangkop
-- Isama ang mga docstrings para sa mga function at klase
-- Gumamit ng mga modernong tampok ng Python (3.8+)
+- Sundin ang mga alituntunin sa estilo ng PEP 8
+- Gumamit ng mga type hint kung naaangkop
+- Magsama ng mga docstring para sa mga function at class
+- Gumamit ng mga makabagong feature ng Python (3.10+, ang minimum na sinusuportahan ng `mcp` SDK)
 
 #### Java
-- Sundan ang mga Spring Boot conventions
-- Gumamit ng mga tampok ng Java 21
-- Sundan ang karaniwang istruktura ng Maven project
-- Isama ang mga komento ng Javadoc
+- Sundin ang mga kumbensiyon ng Spring Boot
+- Gumamit ng mga feature ng Java 21
+- Sundin ang karaniwang istruktura ng proyekto ng Maven
+- Magsama ng mga komento sa Javadoc
 
-### Organisasyon ng File
+### Organisasyon ng mga File
 
 ```
 <module-number>-<ModuleName>/
@@ -287,115 +334,113 @@ mvn verify
     └── <language>/
 ```
 
-## Build at Deployment
+## Pagbuo at Pag-deploy
 
-### Deployment ng Dokumentasyon
+### Pag-deploy ng Dokumentasyon
 
-Ang repositoryo ay gumagamit ng GitHub Pages o katulad para sa pagho-host ng dokumentasyon (kung naaangkop). Ang mga pagbabago sa main branch ay nagpapasimula ng:
+Gumagamit ang repository ng GitHub Pages o katulad nito para sa pagho-host ng dokumentasyon (kung naaangkop). Magti-trigger ang mga pagbabago sa main branch ng:
 
-1. Workflow ng pagsasalin (`.github/workflows/co-op-translator.yml`)
-2. Awtomatikong pagsasalin ng lahat ng English markdown files
-3. Lokal na pagsalin ng mga imahe kung kinakailangan
+1. Daloy ng trabaho sa pagsasalin (`.github/workflows/co-op-translator.yml`)
+2. Awtomatikong pagsasalin ng lahat ng English markdown file
+3. Lokalisasyon ng mga larawan kung kinakailangan
 
-### Walang Kinakailangang Build Process
+### Hindi Kinakailangan ang Proseso ng Pagbuo
 
-Ang repositoryong ito ay pangunahing naglalaman ng markdown dokumentasyon. Walang kinakailangang compilation o build step para sa pangunahing kurikulum na nilalaman.
+Pangunahing naglalaman ang repository na ito ng dokumentasyong Markdown. Hindi kailangan ng compilation o hakbang sa pagbuo para sa pangunahing nilalaman ng kurikulum.
 
-### Deployment ng Sample na Proyekto
+### Pag-de-deploy ng mga Halimbawang Proyekto
 
-Ang bawat indibidwal na sample proyekto ay maaaring may mga tagubilin sa deployment:
-- Tingnan ang `03-GettingStarted/09-deployment/` para sa gabay sa MCP server deployment
-- Mga halimbawa ng Azure Container Apps deployment sa `11-MCPServerHandsOnLabs/`
+Maaaring may mga tagubilin sa pag-deploy ang mga indibidwal na halimbawang proyekto:
+- Tingnan ang `03-GettingStarted/09-deployment/` para sa gabay sa pag-deploy ng MCP server
+- Mga halimbawa ng pag-de-deploy ng Azure Container Apps sa `11-MCPServerHandsOnLabs/`
 
-## Mga Patnubay sa Pag-ambag
+## Mga Alituntunin sa Pag-aambag
 
 ### Proseso ng Pull Request
 
-1. **Fork at Clone**: I-fork ang repositoryo at i-clone ang iyong fork sa lokal
-2. **Gumawa ng Branch**: Gumamit ng mga mapanuring pangalan ng branch (hal., `fix/typo-module-3`, `add/python-example`)
-3. **Gumawa ng Mga Pagbabago**: I-edit lamang ang mga English markdown files (huwag ang mga pagsasalin)
-4. **Subukan Lokal**: Suriin na tama ang pag-render ng markdown
-5. **Isumite ang PR**: Gumamit ng malinaw na mga pamagat at paglalarawan ng PR
+1. **I-fork at I-clone**: I-fork ang repository at i-clone ang iyong fork sa iyong lokal na makina
+2. **Gumawa ng Branch**: Gumamit ng mga mapaglarawang pangalan ng branch (hal., `fix/typo-module-3`, `add/python-example`)
+3. **Gumawa ng mga Pagbabago**: I-edit lamang ang mga English markdown file (hindi ang mga salin)
+4. **Subukan nang Lokal**: Tiyaking tama ang pag-render ng Markdown
+5. **Magsumite ng PR**: Gumamit ng malinaw na mga pamagat at paglalarawan ng PR
 6. **CLA**: Lagdaan ang Microsoft Contributor License Agreement kapag hiniling
 
 ### Format ng Pamagat ng PR
 
-Gumamit ng malinaw at mapanuring mga pamagat:
-- `[Module XX] Maikling paglalarawan` para sa mga pagbabago sa module na partikular
-- `[Samples] Paglalarawan` para sa mga pagbabago sa sample code
-- `[Docs] Paglalarawan` para sa pangkalahatang update sa dokumentasyon
+Gumamit ng malinaw at mapaglarawang mga pamagat:
+- `[Module XX] Brief description` para sa mga pagbabagong partikular sa module
+- `[Samples] Description` para sa mga pagbabago sa halimbawang code
+- `[Docs] Description` para sa mga pangkalahatang update sa dokumentasyon
 
-### Ano ang Iaambag
+### Mga Maaaring Ambagan
 
-- Mga pag-ayos ng bug sa dokumentasyon o mga halimbawa ng code
-- Mga bagong halimbawa ng code sa dagdag na mga wika
-- Mga paglilinaw at pagpapabuti sa umiiral na nilalaman
-- Mga bagong case studies o praktikal na halimbawa
-- Mga ulat ng isyu para sa hindi malinaw o maling nilalaman
+- Mga pag-aayos ng bug sa dokumentasyon o mga halimbawa ng code
+- Mga bagong halimbawa ng code sa iba pang wika
+- Mga paglilinaw at pagpapahusay sa umiiral na nilalaman
+- Mga bagong case study o praktikal na halimbawa
+- Mga ulat ng isyu tungkol sa malabo o maling nilalaman
 
-### Ano ang Huwag Gawin
+### Mga Hindi Dapat Gawin
 
-- Huwag direktang i-edit ang mga file sa `translations/` directory
-- Huwag i-edit ang `translated_images/` directory
-- Huwag magdagdag ng malalaking binary files nang walang pag-uusap
-- Huwag baguhin ang mga workflow file ng pagsasalin nang walang koordinasyon
+- Huwag direktang mag-edit ng mga file sa `translations/` direktoryo
+- Huwag i-edit ang `translated_images/` direktoryo
+- Huwag magdagdag ng malalaking binary file nang walang talakayan
+- Huwag baguhin ang mga file ng daloy ng trabaho sa pagsasalin nang walang pakikipag-ugnayan
 
-## Karagdagang Tala
+## Mga Karagdagang Tala
 
-### Pangangalaga ng Repositoryo
+### Pagpapanatili ng Repository
 
-- **Changelog**: Lahat ng mahahalagang pagbabago ay dokumentado sa `changelog.md`
-- **Study Guide**: Gamitin ang `study_guide.md` para sa pangkalahatang overview ng pag-navigate sa kurikulum
-- **Issue Templates**: Gamitin ang mga template ng isyu ng GitHub para sa ulat ng bug at kahilingan para sa feature
-- **Code of Conduct**: Lahat ng contributor ay dapat sumunod sa Microsoft Open Source Code of Conduct
+- **Talaan ng mga Pagbabago**: Nakadokumento ang lahat ng mahahalagang pagbabago sa `changelog.md`
+- **Gabay sa Pag-aaral**: Gamitin ang `study_guide.md` para sa pangkalahatang-ideya ng nabigasyon sa kurikulum
+- **Mga Template ng Isyu**: Gumamit ng mga template ng isyu ng GitHub para sa mga ulat ng bug at kahilingan ng feature
+- **Kodigo ng Asal**: Dapat sundin ng lahat ng contributor ang Microsoft Open Source Code of Conduct
 
-### Learning Path
+### Landas ng Pag-aaral
 
-Sundan ang mga module ayon sa pagkakasunod-sunod (00-11) para sa pinakamainam na pagkatuto:
-1. **00-02**: Mga Pangunahing Kaalaman (Introduksyon, Pangunahing Konsepto, Seguridad)
-2. **03**: Pagsisimula na may praktikal na implementasyon
+Sundin ang mga module nang sunod-sunod (00-12) para sa pinakamainam na pag-aaral:
+1. **00-02**: Mga Pangunahing Kaalaman (Panimula, Mga Pangunahing Konsepto, Seguridad)
+2. **03**: Pagsisimula sa pamamagitan ng praktikal na implementasyon
 3. **04-05**: Praktikal na implementasyon at mga advanced na paksa
-4. **06-10**: Komunidad, pinakamahusay na mga praktis, at mga totoong aplikasyon
-5. **11**: Komprehensibong mga lab sa pagsasama ng database (13 magkakasunod na lab)
+4. **06-10**: Komunidad, pinakamahuhusay na kasanayan, at mga aplikasyon sa totoong mundo
+5. **11**: Mga komprehensibong lab para sa integrasyon ng database (13 magkakasunod na lab)
+6. **12**: Mga tool para sa pagbuo ng MCP
 
-### Mga Suportang Mapagkukunan
+### Mga Mapagkukunan ng Suporta
 
 - **Dokumentasyon**: https://modelcontextprotocol.io/
-- **Spezipikasyon**: https://modelcontextprotocol.io/specification/2026-07-28/
-- **Komunidad**: https://github.com/orgs/modelcontextprotocol/discussions
-- **Discord**: Microsoft Foundry Discord server
-- **Mga Kaugnay na Kurso**: Tingnan ang README.md para sa iba pang mga landas sa pag-aaral ng Microsoft
+- **Espesipikasyon**: https://modelcontextprotocol.io/specification/2026-07-28/
+- **Komunidad at talakayan**: [Microsoft Foundry Discord](https://aka.ms/foundry/discord)
+- **Mga Kaugnay na Kurso**: Tingnan ang README.md para sa iba pang landas ng pag-aaral ng Microsoft
 
-### Karaniwang Pag-aayos ng Problema
+### Karaniwang Pag-troubleshoot
 
-**Q: Ang aking PR ay bumabagsak sa translation check**
-A: Siguraduhing English markdown files lamang sa root module directories ang na-edit, hindi ang mga isinalin na bersyon.
+**T: Hindi pumapasa sa pagsusuri ng pagsasalin ang PR ko**
+S: Tiyaking mga English markdown file lamang sa mga direktoryo ng root module ang in-edit mo, hindi ang mga isinaling bersyon.
 
-**Q: Paano ako magdadagdag ng bagong wika?**
-A: Ang suporta sa wika ay pinamamahalaan sa pamamagitan ng co-op-translator workflow. Magbukas ng isyu upang pag-usapan ang pagdagdag ng mga bagong wika.
+**T: Paano ako magdaragdag ng bagong wika?**
+S: Pinamamahalaan ang suporta sa wika sa pamamagitan ng daloy ng trabaho ng co-op-translator. Magbukas ng isyu para talakayin ang pagdaragdag ng mga bagong wika.
 
-**Q: Hindi gumagana ang mga halimbawa ng code**
-A: Siguraduhing nasundan mo ang mga tagubilin sa setup sa README ng partikular na sample. Tingnan kung tama ang mga bersyon ng dependencies na naka-install.
+**T: Hindi gumagana ang mga halimbawa ng code**
+S: Tiyaking sinunod mo ang mga tagubilin sa pag-set up sa README ng partikular na halimbawa. Suriin kung naka-install ang mga tamang bersyon ng mga dependency.
 
-
-**Q: Hindi lumalabas ang mga larawan**
-
-A: Tiyakin na ang mga landas ng larawan ay relative at gumagamit ng forward slashes. Ang mga larawan ay dapat nasa `images/` na direktoryo o `translated_images/` para sa mga lokal na bersyon.
+**T: Hindi lumalabas ang mga larawan**
+S: Tiyaking relative ang mga path ng larawan at gumagamit ang mga ito ng forward slash. Dapat nasa `images/` direktoryo o `translated_images/` para sa mga isinaling bersyon.
 
 ### Mga Pagsasaalang-alang sa Pagganap
 
-- Maaaring tumagal ng ilang minuto ang workflow ng pagsasalin upang makumpleto
-- Ang mga malalaking larawan ay dapat ma-optimize bago i-commit
-- Panatilihing nakatuon at makatwiran ang laki ng mga indibidwal na markdown file
-- Gumamit ng relative links para sa mas mahusay na portability
+- Maaaring abutin ng ilang minuto bago makumpleto ang daloy ng trabaho sa pagsasalin
+- Dapat i-optimize ang malalaking larawan bago mag-commit
+- Panatilihing nakatuon at makatwiran ang laki ng bawat markdown file
+- Gumamit ng mga relative link para mas madaling mailipat
 
 ### Pamamahala ng Proyekto
 
-Sinusunod ng proyektong ito ang mga open source na gawain ng Microsoft:
-- MIT License para sa code at dokumentasyon
+Sinusunod ng proyektong ito ang mga kasanayan ng Microsoft sa open source:
+- Lisensyang MIT para sa code at dokumentasyon
 - Microsoft Open Source Code of Conduct
-- Kinakailangang CLA para sa mga kontribusyon
-- Mga isyu sa seguridad: Sundin ang mga patnubay ng SECURITY.md
+- Kinakailangan ang CLA para sa mga kontribusyon
+- Mga isyung pangseguridad: Sundin ang mga alituntunin sa SECURITY.md
 - Suporta: Tingnan ang SUPPORT.md para sa mga mapagkukunan ng tulong
 
 ---

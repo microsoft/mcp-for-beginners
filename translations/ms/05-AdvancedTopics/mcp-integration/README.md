@@ -1,307 +1,120 @@
-# Integrasi Perusahaan
+# Mengintegrasikan MCP dengan perkhidmatan AI perusahaan
 
-Apabila membina Server MCP dalam konteks perusahaan, anda sering perlu mengintegrasikan dengan platform dan perkhidmatan AI sedia ada. Bahagian ini merangkumi cara mengintegrasikan MCP dengan sistem perusahaan seperti Azure OpenAI dan Microsoft AI Foundry, membolehkan keupayaan AI lanjutan dan orkestrasi alat.
+Pelajaran ini menyasarkan [spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Gunakan Python **3.13.17**, `mcp` **2.3.0**, `openai` **3.44.0**,
+`azure-identity` **1.27.0**, `azure-ai-projects` **2.10.0**, dan
+`azure-ai-ml` **1.35.2**, yang dipinkan dalam [requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-## Pengenalan
+**Peringkat 5 · Lanjutan · Anggaran 60–120 minit**, tidak termasuk persediaan, muat turun,
+dan penyediaan awan. Lengkapkan [Modul 09](../../09-CaseStudy/README.md)
+sebelum kembali kepada pelajaran ini. Untuk persekitaran ujian setempat, ikuti
+[persediaan modul](../README.md#run-and-validate).
+Kawalan akses berasaskan peranan (RBAC) memberikan kebenaran melalui peranan yang ditetapkan.
+Microsoft Foundry menyediakan perkhidmatan untuk membina aplikasi AI. Azure
+Pembelajaran Mesin (Azure ML) menyediakan perkhidmatan untuk mengurus tugas dan model ML.
 
-Dalam pelajaran ini, anda akan belajar bagaimana mengintegrasikan Model Context Protocol (MCP) dengan sistem AI perusahaan, tertumpu pada Azure OpenAI dan Microsoft AI Foundry. Integrasi ini membolehkan anda memanfaatkan model dan alat AI yang berkuasa sambil mengekalkan fleksibiliti dan kebolehusuaian MCP.
+## Objektif pembelajaran
 
-## Objektif Pembelajaran
+- Panggil model Azure OpenAI/Foundry yang dikonfigurasikan daripada alat MCP.
+- Sambungkan ejen Microsoft Foundry kepada alat melalui klien MCP rasmi.
+- Serahkan saluran paip Azure ML yang dikonfigurasikan oleh operator dan dedahkan metadata model.
+- Pastikan kelayakan awan dan pemilihan sumber tidak termasuk dalam input yang dikawal model.
 
-Menjelang akhir pelajaran ini, anda akan dapat:
+## Pilih contoh
 
-- Mengintegrasikan MCP dengan Azure OpenAI untuk memanfaatkan keupayaan AI-nya.
-- Melaksanakan orkestrasi alat MCP dengan Azure OpenAI.
-- Menggabungkan MCP dengan Microsoft AI Foundry untuk keupayaan ejen AI yang lanjutan.
-- Memanfaatkan Azure Machine Learning (ML) untuk melaksanakan saluran paip ML dan mendaftar model sebagai alat MCP.
+Fail sumber ini menggunakan SDK semasa. Ujiannya menggunakan penyedia olokan dan
+klien MCP rasmi:
 
-## Integrasi Azure OpenAI
+| Integrasi | Sumber | Sempadan |
+| --- | --- | --- |
+| Penjanaan model langsung | [generation_server.py](../../../../05-AdvancedTopics/samples/generation_server.py) | Alat MCP memanggil penggunaan Responses API yang dikonfigurasikan |
+| Orkestrasi ejen Foundry | [foundry_bridge.py](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py) | Hos memetakan panggilan fungsi yang diluluskan kepada MCP moden |
+| Azure Machine Learning | [ml_server.py](../../../../05-AdvancedTopics/samples/ml_server.py) | Pelayan setempat mendedahkan tugas yang telah disemak dan versi model berdaftar yang tepat |
 
-Azure OpenAI menyediakan akses kepada model AI yang berkuasa seperti GPT-4 dan lain-lain. Mengintegrasikan MCP dengan Azure OpenAI membolehkan anda menggunakan model ini sambil mengekalkan fleksibiliti orkestrasi alat MCP.
+MCP mengangkut permintaan, skema dan hasil. Inferens model, keadaan
+perbualan ejen dan pengkomputeran ML kekal sebagai perkhidmatan di luar protokol.
+Penemuan mahupun anotasi alat tidak memberikan kebenaran untuk menggunakannya.
 
-### Pelaksanaan C#
+## Persediaan model dan ejen langsung
 
-Dalam petikan kod ini, kami menunjukkan cara mengintegrasikan MCP dengan Azure OpenAI menggunakan Azure OpenAI SDK.
+Ikuti [penjanaan penyedia langsung](../mcp-sampling/README.md) untuk
+titik akhir yang serasi dengan OpenAI dan [integrasi Foundry](../mcp-foundry-agent-integration/README.md)
+untuk titik akhir projek. Gunakan nama penggunaan sebenar daripada sumber anda,
+bukan nama model yang disalin daripada tutorial. Jenis titik akhir tidak boleh saling menggantikan.
 
-```csharp
-// .NET Azure OpenAI Integration
-using Microsoft.Mcp.Client;
-using Azure.AI.OpenAI;
-using Microsoft.Extensions.Configuration;
-using System.Threading.Tasks;
+`DefaultAzureCredential` menggunakan identiti pembangunan anda yang dibenarkan atau identiti terurus bagi
+penggunaan. Berikan hanya peranan yang diperlukan oleh setiap perkhidmatan.
+Token pembawa perkhidmatan model bukan token akses MCP; jangan hantarkannya
+kepada sumber lain.
 
-namespace EnterpriseIntegration
-{
-    public class AzureOpenAiMcpClient
-    {
-        private readonly string _endpoint;
-        private readonly string _apiKey;
-        private readonly string _deploymentName;
-        
-        public AzureOpenAiMcpClient(IConfiguration config)
-        {
-            _endpoint = config["AzureOpenAI:Endpoint"];
-            _apiKey = config["AzureOpenAI:ApiKey"];
-            _deploymentName = config["AzureOpenAI:DeploymentName"];
-        }
-        
-        public async Task<string> GetCompletionWithToolsAsync(string prompt, params string[] allowedTools)
-        {
-            // Create OpenAI client
-            var client = new OpenAIClient(new Uri(_endpoint), new AzureKeyCredential(_apiKey));
-            
-            // Create completion options with tools
-            var completionOptions = new ChatCompletionsOptions
-            {
-                DeploymentName = _deploymentName,
-                Messages = { new ChatMessage(ChatRole.User, prompt) },
-                Temperature = 0.7f,
-                MaxTokens = 800
-            };
-            
-            // Add tool definitions
-            foreach (var tool in allowedTools)
-            {
-                completionOptions.Tools.Add(new ChatCompletionsFunctionToolDefinition
-                {
-                    Name = tool,
-                    // In a real implementation, you'd add the tool schema here
-                });
-            }
-            
-            // Get completion response
-            var response = await client.GetChatCompletionsAsync(completionOptions);
-            
-            // Handle tool calls in the response
-            foreach (var toolCall in response.Value.Choices[0].Message.ToolCalls)
-            {
-                // Implementation to handle Azure OpenAI tool calls with MCP
-                // ...
-            }
-            
-            return response.Value.Choices[0].Message.Content;
-        }
-    }
-}
+## Konfigurasi Azure ML
+
+Contoh ML tidak menerima langganan, model, laluan sistem fail
+atau tugas boleh laku sewenang-wenangnya dalam argumen alatnya. Operator menetapkan:
+
+| Pemboleh ubah | Nilai |
+| --- | --- |
+| `AZURE_SUBSCRIPTION_ID` | Langganan yang mengandungi ruang kerja |
+| `AZURE_RESOURCE_GROUP` | Kumpulan sumber ruang kerja |
+| `AZURE_ML_WORKSPACE` | Ruang kerja sedia ada |
+| `AZURE_ML_JOB_FILE` | Laluan mutlak ke tugas yang telah disemak/YAML saluran paip |
+| `AZURE_ML_MODEL_NAME` | Nama model berdaftar sedia ada |
+| `AZURE_ML_MODEL_VERSION` | Versi model berdaftar yang tepat |
+
+Daripada `05-AdvancedTopics`, dengan keperluan yang dipinkan telah dipasang dan identiti yang
+dibenarkan:
+
+```powershell
+python samples\ml_server.py
 ```
 
-Dalam kod sebelum ini kami telah:
+Konfigurasikan hos MCP anda untuk melancarkan arahan stdio itu. `model_metadata` membaca
+identiti dan versi model yang dikonfigurasikan. `submit_pipeline` memanggil
+`MLClient.jobs.create_or_update` dengan tugas yang dimuatkan oleh `load_job`; alat itu
+memulangkan nama, ID dan status penyerahan, bukannya mendakwa tugas telah selesai.
+YAML yang telah disemak mesti merujuk kepada pengkomputeran, persekitaran dan input yang dibenarkan.
 
-- Mengkonfigurasi klien Azure OpenAI dengan titik akhir, nama penempatan dan kunci API.
-- Membuat kaedah `GetCompletionWithToolsAsync` untuk mendapatkan penyelesaian dengan sokongan alat.
-- Mengendalikan panggilan alat dalam respons.
+**Penyerahan saluran paip ialah kesan sampingan dan boleh dikenakan caj.** Wajibkan kelulusan hos
+dan RBAC Azure sebelum pelaksanaan. Anotasi yang memusnahkan dan/tidak idempoten
+ialah petunjuk, bukan mekanisme penguatkuasaan. Jangan dedahkan proses setempat ini
+sebagai perkhidmatan jauh tanpa pengesahan atau cuba semula secara automatik bagi penyerahan yang
+tidak pasti. Penggunaan titik akhir model dalam talian yang baharu sengaja dijadikan
+tugas operator, bukannya kesan sampingan yang tersembunyi dalam penemuan model.
 
-Anda digalakkan untuk melaksanakan logik pengendalian alat sebenar berdasarkan persediaan server MCP anda yang khusus.
+## Pengesahan dan latihan
 
-## Integrasi Microsoft Foundry
-
-Microsoft Foundry menyediakan platform untuk membina dan melaksanakan ejen AI. Mengintegrasikan MCP dengan Microsoft Foundry membolehkan anda memanfaatkan keupayaannya sambil mengekalkan fleksibiliti MCP.
-
-Dalam kod di bawah, kami membangunkan integrasi Ejen yang memproses permintaan dan mengendalikan panggilan alat menggunakan MCP.
-
-### Pelaksanaan Java
-
-```java
-// Integrasi Ejen Java AI Foundry
-package com.example.mcp.enterprise;
-
-import com.microsoft.aifoundry.AgentClient;
-import com.microsoft.aifoundry.AgentToolResponse;
-import com.microsoft.aifoundry.models.AgentRequest;
-import com.microsoft.aifoundry.models.AgentResponse;
-import com.mcp.client.McpClient;
-import com.mcp.tools.ToolRequest;
-import com.mcp.tools.ToolResponse;
-
-public class AIFoundryMcpBridge {
-    private final AgentClient agentClient;
-    private final McpClient mcpClient;
-    
-    public AIFoundryMcpBridge(String aiFoundryEndpoint, String mcpServerUrl) {
-        this.agentClient = new AgentClient(aiFoundryEndpoint);
-        this.mcpClient = new McpClient.Builder()
-            .setServerUrl(mcpServerUrl)
-            .build();
-    }
-    
-    public AgentResponse processAgentRequest(AgentRequest request) {
-        // Proses permintaan Ejen AI Foundry
-        AgentResponse initialResponse = agentClient.processRequest(request);
-        
-        // Semak jika ejen meminta menggunakan alat
-        if (initialResponse.getToolCalls() != null && !initialResponse.getToolCalls().isEmpty()) {
-            // Untuk setiap panggilan alat, lalukan ke alat MCP yang sesuai
-            for (AgentToolCall toolCall : initialResponse.getToolCalls()) {
-                String toolName = toolCall.getName();
-                Map<String, Object> parameters = toolCall.getArguments();
-                
-                // Laksanakan alat menggunakan MCP
-                ToolResponse mcpResponse = mcpClient.executeTool(toolName, parameters);
-                
-                // Buat tindak balas alat untuk AI Foundry
-                AgentToolResponse toolResponse = new AgentToolResponse(
-                    toolCall.getId(),
-                    mcpResponse.getResult()
-                );
-                
-                // Hantar balik tindak balas alat kepada ejen
-                initialResponse = agentClient.submitToolResponse(
-                    request.getConversationId(), 
-                    toolResponse
-                );
-            }
-        }
-        
-        return initialResponse;
-    }
-}
+```powershell
+python -m pytest tests\test_providers.py -q
 ```
 
-Dalam kod sebelum ini, kami telah:
+Ujian menggunakan jenis model SDK semasa dan olokan untuk operasi awan/berbayar.
+Ujian tersebut tidak menjalankan penjanaan Foundry langsung, penciptaan ejen, penyerahan
+Azure ML, akses model atau penggunaan. Uji perkara ini dengan kelayakan dan
+sumber yang telah disediakan; tingkah laku olokan bukan bukti kebenaran langsung atau
+ketersediaan model.
 
-- Mencipta kelas `AIFoundryMcpBridge` yang mengintegrasikan kedua-dua AI Foundry dan MCP.
-- Melaksanakan kaedah `processAgentRequest` yang memproses permintaan ejen AI Foundry.
-- Mengendalikan panggilan alat dengan melaksanakannya melalui klien MCP dan menyerahkan hasil kembali kepada ejen AI Foundry.
+Pilih satu integrasi dan lukiskan sempadan identiti, persetujuan, pengekalan data dan
+kosnya. Uji kegagalan penyedia dan operasi yang dinafikan sebelum menjalankan
+latihan langsung. Simpan ID tugas yang dipulangkan supaya operator boleh memeriksa atau
+membatalkan tugas tanpa menghantarnya sekali lagi.
 
-## Mengintegrasikan MCP dengan Azure ML
+## Semakan dan rumusan
 
-Mengintegrasikan MCP dengan Azure Machine Learning (ML) membolehkan anda memanfaatkan keupayaan ML Azure yang berkuasa sambil mengekalkan fleksibiliti MCP. Integrasi ini boleh digunakan untuk melaksanakan saluran paip ML, mendaftar model sebagai alat, dan mengurus sumber pengkomputeran.
+Jika `submit_pipeline` memulangkan ID tugas, adakah latihan telah selesai? Tidak. ID itu
+mengesahkan penyerahan, bukan penyelesaian; periksa status tugas secara berasingan. Hos
+mesti meluluskan kesan sampingan itu, dan kelayakan awan kekal berasingan daripada
+pengesahan MCP.
 
-### Pelaksanaan Python
+## Rujukan
 
-```python
-# Integrasi Python Azure AI
-from mcp_client import McpClient
-from azure.ai.ml import MLClient
-from azure.identity import DefaultAzureCredential
-from azure.ai.ml.entities import Environment, AmlCompute
-import os
-import asyncio
+- [Azure ML SDK 1.35.2](https://learn.microsoft.com/python/api/overview/azure/ai-ml-readme)
+- [Panggilan fungsi Foundry](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/function-calling)
+- [Sokongan Azure OpenAI SDK](https://learn.microsoft.com/azure/foundry/openai/supported-languages)
 
-class EnterpriseAiIntegration:
-    def __init__(self, mcp_server_url, subscription_id, resource_group, workspace_name):
-        # Sediakan klien MCP
-        self.mcp_client = McpClient(server_url=mcp_server_url)
-        
-        # Sediakan klien Azure ML
-        self.credential = DefaultAzureCredential()
-        self.ml_client = MLClient(
-            self.credential,
-            subscription_id,
-            resource_group,
-            workspace_name
-        )
-    
-    async def execute_ml_pipeline(self, pipeline_name, input_data):
-        """Executes an ML pipeline in Azure ML"""
-        # Pertama proses data input menggunakan alat MCP
-        processed_data = await self.mcp_client.execute_tool(
-            "dataPreprocessor",
-            {
-                "data": input_data,
-                "operations": ["normalize", "clean", "transform"]
-            }
-        )
-        
-        # Hantar saluran kerja ke Azure ML
-        pipeline_job = self.ml_client.jobs.create_or_update(
-            entity={
-                "name": pipeline_name,
-                "display_name": f"MCP-triggered {pipeline_name}",
-                "experiment_name": "mcp-integration",
-                "inputs": {
-                    "processed_data": processed_data.result
-                }
-            }
-        )
-        
-        # Pulangkan maklumat kerja
-        return {
-            "job_id": pipeline_job.id,
-            "status": pipeline_job.status,
-            "creation_time": pipeline_job.creation_context.created_at
-        }
-    
-    async def register_ml_model_as_tool(self, model_name, model_version="latest"):
-        """Registers an Azure ML model as an MCP tool"""
-        # Dapatkan butiran model
-        if model_version == "latest":
-            model = self.ml_client.models.get(name=model_name, label="latest")
-        else:
-            model = self.ml_client.models.get(name=model_name, version=model_version)
-        
-        # Cipta persekitaran penerapan
-        env = Environment(
-            name="mcp-model-env",
-            conda_file="./environments/inference-env.yml"
-        )
-        
-        # Sediakan pengkomputeran
-        compute = self.ml_client.compute.get("mcp-inference")
-        
-        # Terapkan model sebagai titik akhir dalam talian
-        deployment = self.ml_client.online_deployments.create_or_update(
-            endpoint_name=f"mcp-{model_name}",
-            deployment={
-                "name": f"mcp-{model_name}-deployment",
-                "model": model.id,
-                "environment": env,
-                "compute": compute,
-                "scale_settings": {
-                    "scale_type": "auto",
-                    "min_instances": 1,
-                    "max_instances": 3
-                }
-            }
-        )
-        
-        # Cipta skema alat MCP berdasarkan skema model
-        tool_schema = {
-            "type": "object",
-            "properties": {},
-            "required": []
-        }
-        
-        # Tambah sifat input berdasarkan skema model
-        for input_name, input_spec in model.signature.inputs.items():
-            tool_schema["properties"][input_name] = {
-                "type": self._map_ml_type_to_json_type(input_spec.type)
-            }
-            tool_schema["required"].append(input_name)
-        
-        # Daftar sebagai alat MCP
-        # Dalam pelaksanaan sebenar, anda akan mencipta alat yang memanggil titik akhir
-        return {
-            "model_name": model_name,
-            "model_version": model.version,
-            "endpoint": deployment.endpoint_uri,
-            "tool_schema": tool_schema
-        }
-    
-    def _map_ml_type_to_json_type(self, ml_type):
-        """Maps ML data types to JSON schema types"""
-        mapping = {
-            "float": "number",
-            "int": "integer",
-            "bool": "boolean",
-            "str": "string",
-            "object": "object",
-            "array": "array"
-        }
-        return mapping.get(ml_type, "string")
-```
+## Langkah seterusnya
 
-Dalam kod sebelum ini, kami telah:
-
-- Mencipta kelas `EnterpriseAiIntegration` yang mengintegrasikan MCP dengan Azure ML.
-- Melaksanakan kaedah `execute_ml_pipeline` yang memproses data input menggunakan alat MCP dan menyerahkan saluran paip ML kepada Azure ML.
-- Melaksanakan kaedah `register_ml_model_as_tool` yang mendaftar model Azure ML sebagai alat MCP, termasuk mencipta persekitaran penempatan dan sumber pengkomputeran yang diperlukan.
-- Memetakan jenis data Azure ML kepada jenis skema JSON untuk pendaftaran alat.
-- Menggunakan pengaturcaraan tak segerak untuk mengendalikan operasi yang mungkin mengambil masa lama seperti pelaksanaan saluran paip ML dan pendaftaran model.
-
-## Apa seterusnya
-
-- [5.2 Multi modaliti](../mcp-multi-modality/README.md)
+**Sebelumnya:** [Kajian kes Modul 09](../../09-CaseStudy/README.md) ·
+**Seterusnya:** [kandungan multimodal](../mcp-multi-modality/README.md).
 
 ---
 

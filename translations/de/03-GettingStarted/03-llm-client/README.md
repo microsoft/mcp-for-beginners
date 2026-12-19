@@ -1,68 +1,68 @@
-# Einen Client mit einem LLM erstellen
+# Einen Client mit LLM erstellen
 
-Diese Lektion bezieht sich auf die [MCP-Spezifikation 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Diese Lektion richtet sich nach [MCP-Spezifikation 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-**Niveau:** Anfänger. **Geschätzter Zeitaufwand:** 45–90 Minuten, ohne Einrichtung
+**Niveau:** Anfänger. **Geschätzter Zeitaufwand:** 45–90 Minuten, ohne Einrichtungsaufwand
 und Bereitstellung des Dienstes. **Voraussetzung:** [Einen Client erstellen](../02-client/README.md).
-Für einige Beispiele sind ein externer Modelldienst und Zugangsdaten erforderlich.
+Einige Beispiele erfordern einen externen Modelldienst und Zugangsdaten.
 
 **Lernpfad:** [Zurück: Einen Client erstellen](../02-client/README.md) |
 [Weiter: VS Code](../04-vscode/README.md).
 
 > [!NOTE]
-> Die Java-Clientbeispiele stellen über Streamable HTTP eine Verbindung her unter
-> `http://127.0.0.1:8080/mcp`. Der Java-Rechnerserver handelt MCP
-> `2026-07-28` über moderne Discovery ohne Legacy-Fallback aus.
+> Die Java-Beispiele stellen über Streamable HTTP eine Verbindung her, und zwar mit
+> `http://127.0.0.1:8080/mcp`. Der Java-Rechner-Server handelt MCP
+> `2026-07-28` über moderne Erkennung ohne Rückgriff auf eine veraltete Alternative aus.
 
-Bisher hast du einen Server und einen Client erstellt, der ihn direkt aufruft. In dieser
-Lektion fügst du dem Client ein großes Sprachmodell (LLM) hinzu. Das Modell kann
-eine Anfrage in natürlicher Sprache interpretieren und ein MCP-Tool vorschlagen; der Client
-sendet diesen Toolaufruf dann an den Server. Prüfe Toolaufrufe, bevor du
-Vorgänge mit Nebenwirkungen zulässt. Die Lösungen für Python, TypeScript, .NET, Java und Rust
-verlangen eine Genehmigung. Verwende für die Übung nur vertrauenswürdige, nicht destruktive Tools.
-Die folgenden Lernfragmente enthalten nicht alle diese Genehmigungsprüfungen; verwende die
-verlinkten vollständigen Lösungen, anstatt ein ungeschütztes Fragment zu kopieren.
-Prompts, Tooldefinitionen und in einigen Beispielen auch Toolergebnisse werden an den
-Modellanbieter gesendet. Verwende keine vertraulichen Daten und prüfe dessen Bedingungen und Kosten.
+Bisher haben Sie einen Server und einen Client erstellt, der ihn direkt aufruft. In dieser
+Lektion fügen Sie dem Client ein großes Sprachmodell (LLM) hinzu. Das Modell kann
+eine natürlichsprachliche Anfrage interpretieren und ein MCP-Tool vorschlagen; der Client
+sendet diesen Tool-Aufruf anschließend an den Server. Prüfen Sie Tool-Aufrufe, bevor Sie
+Operationen mit Nebenwirkungen zulassen. Die Lösungen für Python, TypeScript, .NET, Java und Rust
+fordern eine Bestätigung an. Verwenden Sie für diese Übung nur vertrauenswürdige, nicht destruktive Tools.
+Die folgenden Lehrbeispiele enthalten nicht alle diese Bestätigungsprüfungen. Verwenden Sie daher die
+verlinkten vollständigen Lösungen, statt ein ungeschütztes Beispiel zu kopieren.
+Prompts, Tooldefinitionen und in manchen Beispielen auch Tool-Ergebnisse werden an den
+Modellanbieter gesendet. Verwenden Sie keine sensiblen Daten und prüfen Sie dessen Bedingungen und Kosten.
 
-## Überblick
+## Übersicht
 
-Erfahre, wie ein Client einem Modell Servertools bereitstellt und einen vorgeschlagenen
-Toolaufruf verarbeitet.
+Erfahren Sie, wie ein Client einem Modell Server-Tools anbietet und einen vorgeschlagenen
+Tool-Aufruf verarbeitet.
 
 ## Lernziele
 
-Am Ende dieser Lektion kannst du:
+Am Ende dieser Lektion können Sie:
 
-- Einen Client mit einem LLM erstellen.
-- Nahtlos mithilfe eines LLM mit einem MCP-Server interagieren.
-- Eine bessere Benutzererfahrung auf der Clientseite bieten.
+- einen Client mit einem LLM erstellen.
+- nahtlos über ein LLM mit einem MCP-Server interagieren.
+- die Endnutzererfahrung auf der Clientseite verbessern.
 
 ## Vorgehensweise
 
 So interagiert der Client mit dem Server:
 
-1. Eine Verbindung zum Server herstellen und dessen Tools sowie Eingabeschemas auflisten.
-1. Eine Benutzeranfrage und die Tooldefinitionen an das Modell senden.
-1. Wenn das Modell einen Toolaufruf vorschlägt, diesen Aufruf an den Server senden.
-1. Das vom Server zurückgegebene Ergebnis prüfen.
+1. Stellen Sie eine Verbindung zum Server her und listen Sie dessen Tools und Eingabeschemas auf.
+1. Senden Sie eine Benutzeranfrage und die Tooldefinitionen an das Modell.
+1. Wenn das Modell einen Tool-Aufruf vorschlägt, senden Sie diesen Aufruf an den Server.
+1. Prüfen Sie das vom Server zurückgegebene Ergebnis.
 
 ## Übung: Einen Client mit einem LLM erstellen
 
-In dieser Übung lernen wir, unserem Client ein LLM hinzuzufügen.
-Wähle eine Sprache aus und folge der zugehörigen Lösungsanleitung für Abhängigkeiten,
+In dieser Übung lernen wir, einem Client ein LLM hinzuzufügen.
+Wählen Sie eine Sprache aus und folgen Sie dem zugehörigen Lösungsleitfaden für Abhängigkeiten,
 Befehle, erwartetes Verhalten und Fehlerbehebung. Die Ausschnitte veranschaulichen
 die einzelnen Schritte; sie sind nicht alle eigenständige Programme.
 
-### Deinen Modellanbieter konfigurieren
+### Modellanbieter konfigurieren
 
 Die Beispiele für TypeScript, .NET und Rust verwenden Microsoft Foundry. Das
 [Python-Beispiel](./solution/python/README.md) verwendet einen OpenAI-kompatiblen
-Anbieter, und das folgende Java-Beispiel verwendet MiniMax. Konfiguriere nur den
-Anbieter, der für die von dir gewählte Sprache erforderlich ist.
+Anbieter, und das Java-Beispiel unten verwendet MiniMax. Konfigurieren Sie nur den
+für Ihre gewählte Sprache erforderlichen Anbieter.
 
-Erstelle für TypeScript, .NET oder Rust eine Microsoft Foundry-Ressource,
-stelle ein aktives Modell wie `gpt-5.1` bereit und lege diese Umgebungsvariablen fest:
+Erstellen Sie für TypeScript, .NET oder Rust eine Microsoft-Foundry-Ressource,
+stellen Sie ein aktives Modell wie zum Beispiel `gpt-5.1`bereit und legen Sie diese Umgebungsvariablen fest:
 
 ```bash
 export AZURE_OPENAI_ENDPOINT="https://<resource-name>.openai.azure.com"
@@ -70,20 +70,20 @@ export AZURE_OPENAI_API_KEY="<api-key>"
 export AZURE_OPENAI_DEPLOYMENT="gpt-5.1"
 ```
 
-Verwende in API-Aufrufen den Bereitstellungsnamen. Er kann sich vom Namen des zugrunde liegenden Modells
-unterscheiden. Lies den
-[Zeitplan für die Einstellung von Modellen in Microsoft Foundry](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
-durch, bevor du ein Modell auswählst.
+Verwenden Sie in API-Aufrufen den Namen der Bereitstellung. Er kann vom Namen des zugrunde liegenden Modells
+abweichen. Beachten Sie den
+[Zeitplan für die Einstellung von Microsoft-Foundry-Modellen](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+bei der Auswahl eines Modells.
 
 GitHub Models wurde am 30. Juli 2026 eingestellt.
 
-### -1- Mit dem Server verbinden
+### -1- Verbindung zum Server herstellen
 
-Erstellen wir zuerst unseren Client:
+Erstellen wir zunächst unseren Client:
 
 #### TypeScript
 
-Verwende die [ausführbare TypeScript-Lösung](solution/typescript/README.md) mit Node.js 26.14.0. Sie verwendet `@modelcontextprotocol/client@2.4.0` und legt moderne Discovery fest:
+Verwenden Sie die [ausführbare TypeScript-Lösung](solution/typescript/README.md) mit Node.js 26.14.0. Sie verwendet `@modelcontextprotocol/client@2.4.0` und legt moderne Erkennung fest:
 
 ```typescript
 import { Client } from "@modelcontextprotocol/client";
@@ -97,8 +97,8 @@ await client.connect(new StdioClientTransport({ command: process.execPath, args:
 
 #### Python
 
-Verwende die [Python-Lösungsanleitung](./solution/python/README.md), um
-Abhängigkeiten zu installieren, den Anbieter zu konfigurieren und den vollständigen Client auszuführen.
+Folgen Sie dem [Python-Lösungsleitfaden](./solution/python/README.md) zur Installation der
+Abhängigkeiten, Konfiguration des Anbieters und Ausführung des vollständigen Clients.
 
 ```python
 from mcp.types import DiscoverResult
@@ -120,15 +120,15 @@ if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-Im vorangegangenen Code haben wir:
+Im vorangehenden Code haben wir:
 
-- Die benötigten Bibliotheken für MCP importiert
-- Einen Client erstellt
+- die erforderlichen MCP-Bibliotheken importiert
+- einen Client erstellt
 
 #### .NET
 
-Verwende die [.NET-Lösungsanleitung](./solution/dotnet/README.md), um den
-Server und den Client zu erstellen, bevor du das Beispiel ausführst.
+Verwenden Sie den [.NET-Lösungsleitfaden](./solution/dotnet/README.md) zum Erstellen des
+Servers und Clients, bevor Sie das Beispiel ausführen.
 
 ```csharp
 using ModelContextProtocol.Client;
@@ -174,10 +174,10 @@ await using var mcpClient = await McpClient.CreateAsync(clientTransport,
 
 #### Java
 
-Starte den Rechnerserver wie in der
-[Java-Lösungsanleitung](./solution/java/README.md) beschrieben.
+Starten Sie den Rechner-Server wie im
+[Java-Lösungsleitfaden](./solution/java/README.md).
 
-Zuerst musst du die LangChain4j-Abhängigkeiten zu deiner Datei `pom.xml` hinzufügen. Füge diese Abhängigkeiten hinzu, um die MCP-Integration und die OpenAI-kompatible MiniMax-API zu aktivieren:
+beschrieben. Fügen Sie zunächst die LangChain4j-Abhängigkeiten zu Ihrer `pom.xml` Datei hinzu. Ergänzen Sie diese Abhängigkeiten, um die MCP-Integration und die OpenAI-kompatible MiniMax-API zu aktivieren:
 
 ```xml
 <properties>
@@ -219,11 +219,11 @@ Zuerst musst du die LangChain4j-Abhängigkeiten zu deiner Datei `pom.xml` hinzuf
 </dependencies>
 ```
 
-Lege deinen MiniMax-API-Schlüssel und optional den Endpunkt und das Modell fest.
-Das Standardmodell ist `MiniMax-M3.1-Flash`; verwende `MiniMax-M3` für das andere
-aktuelle Modell. Explizite ältere oder benutzerdefinierte Werte für `MINIMAX_MODEL_ID` werden
-unverändert weitergegeben; ihre Verfügbarkeit hängt von deinem Endpunkt ab. Wenn `OPENAI_BASE_URL`
-nicht festgelegt ist, unterstützt `MINIMAX_REGION` `global_en` und `cn_zh`.
+Legen Sie Ihren MiniMax-API-Schlüssel sowie optional den Endpunkt und das Modell fest.
+Das Standardmodell ist `MiniMax-M3.1-Flash`; verwenden Sie `MiniMax-M3` für das andere
+aktuelle Modell. Explizite veraltete oder benutzerdefinierte `MINIMAX_MODEL_ID` Werte werden unverändert weitergegeben; die Verfügbarkeit hängt von Ihrem Endpunkt ab. Wenn
+nicht festgelegt ist, `OPENAI_BASE_URL`
+unterstützt `MINIMAX_REGION` und `global_en` Um stattdessen den Endpunkt nach Region auszuwählen, lassen Sie `cn_zh`.
 
 ```bash
 export OPENAI_API_KEY=your_minimax_api_key_here
@@ -231,14 +231,14 @@ export OPENAI_BASE_URL=https://api.minimax.io/v1
 export MINIMAX_MODEL_ID=MiniMax-M3.1-Flash
 ```
 
-Um stattdessen den Endpunkt nach Region auszuwählen, lasse `OPENAI_BASE_URL` weg:
+weg. `OPENAI_BASE_URL`:
 
 ```bash
 unset OPENAI_BASE_URL
 export MINIMAX_REGION=cn_zh
 ```
 
-Erstelle dann deine Java-Clientklasse:
+Erstellen Sie anschließend Ihre Java-Clientklasse:
 
 ```java
 import dev.langchain4j.mcp.McpToolProvider;
@@ -324,19 +324,19 @@ public class LangChain4jClient {
 }
 ```
 
-Im vorangegangenen Code haben wir:
+Im vorangehenden Code haben wir:
 
 - **LangChain4j-Abhängigkeiten hinzugefügt**: Erforderlich für die MCP-Integration und die OpenAI-kompatible MiniMax-API
-- **Die LangChain4j-Bibliotheken importiert**: Für die MCP-Integration und die OpenAI-Chatmodellfunktionalität
-- **Ein `ChatModel` erstellt**: Für die Verwendung von MiniMax mit deinem MiniMax-API-Schlüssel, Endpunkt und unterstützten Modell-ID konfiguriert
-- **HTTP-Transport eingerichtet**: Verbindung zum MCP-Server unter `http://127.0.0.1:8080/mcp` über Streamable HTTP herstellen.
-- **Einen MCP-Client erstellt**: Dieser übernimmt die Kommunikation mit dem Server
-- **Die integrierte MCP-Unterstützung von LangChain4j verwendet**: Sie vereinfacht die Integration zwischen LLMs und MCP-Servern
+- **die LangChain4j-Bibliotheken importiert**: Für die MCP-Integration und die Funktionalität des OpenAI-Chatmodells
+- **ein `ChatModel`**: erstellt, das mit Ihrem MiniMax-API-Schlüssel, Endpunkt und einer unterstützten Modell-ID MiniMax verwendet
+- **HTTP-Transport eingerichtet**: Verbindung zum MCP-Server herstellen unter `http://127.0.0.1:8080/mcp` über Streamable HTTP.
+- **einen MCP-Client erstellt**: Der die Kommunikation mit dem Server übernimmt
+- **die integrierte MCP-Unterstützung von LangChain4j verwendet**: Die die Integration von LLMs und MCP-Servern vereinfacht
 
 #### Rust
 
 Die eingecheckte [Rust-Lösung](./solution/rust/README.md) startet das
-[Rust-Beispiel des ersten Servers](../01-first-server/solution/rust/README.md) als
+[Rust-Beispiel first-server](../01-first-server/solution/rust/README.md) als
 untergeordneten Prozess. Das Projekt enthält diese Abhängigkeiten bereits:
 
 ```toml
@@ -348,9 +348,9 @@ tokio = { version = "1.46.1", features = ["rt-multi-thread"] }
 ```
 
 > [!NOTE]
-> Es gibt keine offizielle Rust-Bibliothek für OpenAI. Das Crate `async-openai` ist jedoch eine [von der Community gepflegte Bibliothek](https://docs.rs/async-openai/latest/async_openai/), die häufig verwendet wird.
+> Es gibt keine offizielle Rust-Bibliothek für OpenAI, aber die `async-openai` Crate ist eine [von der Community gepflegte Bibliothek,](https://docs.rs/async-openai/latest/async_openai/) die häufig verwendet wird.
 
-Öffne die Datei `src/main.rs` und ersetze ihren Inhalt durch den folgenden Code:
+Öffnen Sie die `src/main.rs` Datei und ersetzen Sie ihren Inhalt durch den folgenden Code:
 
 ```rust
 use async_openai::{Client, config::OpenAIConfig};
@@ -408,22 +408,22 @@ async fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-Dieser Code richtet eine Rust-Anwendung ein, die für LLM-Interaktionen eine Verbindung zu einem MCP-Server und einer
-Microsoft Foundry-Modellbereitstellung herstellt.
+Dieser Code richtet eine Rust-Anwendung ein, die eine Verbindung zu einem MCP-Server und einer
+Microsoft-Foundry-Modellbereitstellung für LLM-Interaktionen herstellt.
 
 > [!IMPORTANT]
-> Lege `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY` und
-> `AZURE_OPENAI_DEPLOYMENT` fest, bevor du die Anwendung ausführst.
+> Legen Sie `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY`, und
+> `AZURE_OPENAI_DEPLOYMENT` fest, bevor Sie die Anwendung ausführen.
 
 Gut, listen wir als Nächstes die Funktionen des Servers auf.
 
 ### -2- Serverfunktionen auflisten
 
-Verbinden wir uns nun mit dem Server und fragen seine Funktionen ab:
+Jetzt stellen wir eine Verbindung zum Server her und fragen seine Funktionen ab:
 
 #### TypeScript
 
-Rufe vollständige Toolschemas ab. Sende nicht nur deren `properties` an das Modell:
+Rufen Sie vollständige Tool-Schemas ab. Senden Sie dem Modell nicht nur deren `properties` :
 
 ```typescript
 const toolsResult = await client.listTools();
@@ -445,7 +445,7 @@ for tool in tools.tools:
 
 Folgendes haben wir hinzugefügt:
 
-- Ressourcen und Tools aufgelistet und ausgegeben. Für Tools listen wir außerdem `input_schema` auf (das `inputSchema` des Tools im MCP-Protokoll), das wir später verwenden.
+- Ressourcen und Tools aufgelistet und ausgegeben. Bei den Tools listen wir außerdem `input_schema` (das `inputSchema` des Tools im MCP-Protokoll auf,) das wir später verwenden.
 
 #### .NET
 
@@ -470,16 +470,16 @@ async Task<List<ChatTool>> GetMcpTools()
 }
 ```
 
-Im vorangegangenen Code haben wir:
+Im vorangehenden Code haben wir:
 
-- Die auf dem MCP-Server verfügbaren Tools aufgelistet
-- Für jedes Tool Name, Beschreibung und Schema aufgelistet. Letzteres verwenden wir gleich für den Aufruf der Tools.
+- die auf dem MCP-Server verfügbaren Tools aufgelistet
+- Für jedes Tool Name, Beschreibung und Schema aufgelistet. Letzteres verwenden wir gleich, um die Tools aufzurufen.
 
 #### Java
 
-Dieses Lernfragment fragt nicht nach einer Genehmigung. Die
-[Java-Lösung](./solution/java/README.md) umschließt den Anbieter, sodass vor
-der Ausführung eines vom Modell vorgeschlagenen Tools eine Genehmigung erforderlich ist.
+Dieses Lehrbeispiel fordert keine Bestätigung an. Die
+[Java-Lösung](./solution/java/README.md) umschließt den Anbieter, um eine
+Bestätigung vor der Ausführung eines vom Modell vorgeschlagenen Tools zu verlangen.
 
 ```java
 // Create a tool provider that automatically discovers MCP tools
@@ -493,15 +493,15 @@ ToolProvider toolProvider = McpToolProvider.builder()
 // - Managing tool execution and responses
 ```
 
-Im vorangegangenen Code haben wir:
+Im vorangehenden Code haben wir:
 
-- Ein `McpToolProvider` erstellt, das alle Tools des MCP-Servers automatisch erkennt und registriert
-- Der Toolanbieter übernimmt intern die Konvertierung zwischen MCP-Toolschemas und dem Toolformat von LangChain4j
-- Dieser Ansatz macht das manuelle Auflisten und Konvertieren von Tools überflüssig
+- einen `McpToolProvider` erstellt, der alle Tools des MCP-Servers automatisch erkennt und registriert
+- Der Tool-Anbieter übernimmt intern die Konvertierung zwischen MCP-Tool-Schemas und dem Tool-Format von LangChain4j
+- Dieser Ansatz abstrahiert die manuelle Auflistung und Konvertierung der Tools
 
 #### Rust
 
-Tools vom MCP-Server werden mit der Methode `list_tools` abgerufen. Füge in deiner Funktion `main` nach dem Einrichten des MCP-Clients den folgenden Code hinzu:
+Tools vom MCP-Server werden mit der `list_tools` Methode abgerufen. Fügen Sie in Ihrer `main` Funktion nach dem Einrichten des MCP-Clients den folgenden Code hinzu:
 
 ```rust
 // Get MCP tool listing 
@@ -510,11 +510,11 @@ let tools = mcp_client.list_tools(Default::default()).await?;
 
 ### -3- Serverfunktionen in LLM-Tools umwandeln
 
-Der nächste Schritt nach dem Auflisten der Serverfunktionen besteht darin, sie in ein Format umzuwandeln, das das LLM versteht. Sobald wir das erledigt haben, können wir unserem LLM diese Funktionen als Tools bereitstellen.
+Nachdem wir die Serverfunktionen aufgelistet haben, wandeln wir sie in ein Format um, das das LLM versteht. Anschließend können wir diese Funktionen unserem LLM als Tools bereitstellen.
 
 #### TypeScript
 
-Übergebe das vollständige MCP-`inputSchema` als `parameters` der Modellfunktion. Behalte `type`, `properties`, `required` und alle verschachtelten Einschränkungen unverändert bei:
+Übergeben Sie das vollständige MCP- `inputSchema` als `parameters`der Modellfunktion. Behalten Sie `type`, `properties`, `required`und alle verschachtelten Einschränkungen bei:
 
 ```typescript
 import type { Tool } from "@modelcontextprotocol/client";
@@ -543,19 +543,19 @@ function openAiToolAdapter(tool: Tool) {
         }
     ```
 
-    In der obigen Funktion nehmen wir in `convert_to_llm_tools` eine MCP-Toolantwort entgegen und wandeln sie in ein Format um, das das LLM versteht.
+    In der obigen Funktion `convert_to_llm_tools` wandeln wir eine MCP-Tool-Antwort in ein Format um, das das LLM versteht.
 
-2. Aktualisieren wir als Nächstes unseren Clientcode, damit er diese Funktion wie folgt nutzt:
+2. Aktualisieren wir nun unseren Clientcode, damit er diese Funktion verwendet:
 
     ```python
     functions = [convert_to_llm_tool(tool) for tool in tools.tools]
     ```
 
-    Hier fügen wir einen Aufruf von `convert_to_llm_tool` hinzu, um die MCP-Toolantwort in etwas umzuwandeln, das wir später dem LLM übergeben können.
+    Hier fügen wir einen Aufruf von `convert_to_llm_tool` hinzu, um die MCP-Tool-Antwort in ein Format umzuwandeln, das wir später dem LLM übergeben können.
 
 #### .NET
 
-1. Fügen wir Code hinzu, um die MCP-Toolantwort in etwas umzuwandeln, das das LLM versteht
+1. Fügen wir Code hinzu, um die MCP-Tool-Antwort in ein Format umzuwandeln, das das LLM versteht
 
 ```csharp
 ChatTool ConvertFrom(string name, string description, JsonElement jsonElement)
@@ -567,10 +567,10 @@ ChatTool ConvertFrom(string name, string description, JsonElement jsonElement)
 }
 ```
 
-Im vorangegangenen Code haben wir:
+Im vorangehenden Code haben wir:
 
-- Eine Funktion `ConvertFrom` erstellt, die Name, Beschreibung und Eingabeschema entgegennimmt.
-- Ein OpenAI-`ChatTool` aus dem JSON-Schema des MCP-Tools erstellt.
+- eine Funktion erstellt, `ConvertFrom` die Name, Beschreibung und Eingabeschema entgegennimmt.
+- ein OpenAI- `ChatTool` aus dem JSON-Schema des MCP-Tools erstellt.
 
 2. Sehen wir uns an, wie wir vorhandenen Code aktualisieren können, um diese Funktion zu nutzen:
 
@@ -597,9 +597,9 @@ Im vorangegangenen Code haben wir:
     }
     ```
 
-Im vorangegangenen Code haben wir:
+Im vorangehenden Code haben wir:
 
-- Die Funktion so aktualisiert, dass sie die MCP-Toolantwort in ein LLM-Tool umwandelt. Sehen wir uns den hinzugefügten Code an:
+- die Funktion aktualisiert, um die MCP-Tool-Antwort in ein LLM-Tool umzuwandeln. Sehen wir uns den hinzugefügten Code genauer an:
 
    ```csharp
    var def = ConvertFrom(tool.Name, tool.Description, tool.JsonSchema);
@@ -607,7 +607,7 @@ Im vorangegangenen Code haben wir:
    toolDefinitions.Add(def);
    ```
 
-Übergib das vollständige `Tool.JsonSchema` an `ConvertFrom`, einschließlich `type`, `properties` und `required`. Wenn du nur `properties` übergibst, gehen Validierungseinschränkungen verloren. Das lokale Modell-Fixture überprüft dieses vollständige Schema.
+Übergeben Sie das vollständige `Tool.JsonSchema` an `ConvertFrom`, einschließlich `type`, `properties`und `required`. Wenn Sie nur `properties` übergeben, gehen Validierungseinschränkungen verloren. Die lokale Modell-Fixture überprüft dieses vollständige Schema.
 
 #### Java
 
@@ -624,16 +624,16 @@ Bot bot = AiServices.builder(Bot.class)
         .build();
 ```
 
-Im vorangegangenen Code haben wir:
+Im vorangehenden Code haben wir:
 
-- Ein einfaches `Bot`-Interface für Interaktionen in natürlicher Sprache definiert
-- LangChain4js `AiServices` verwendet, um das LLM automatisch an den MCP-Toolanbieter zu binden
-- Das Framework übernimmt die Konvertierung von Toolschemas und den Funktionsaufruf automatisch im Hintergrund
-- Dieser Ansatz macht die manuelle Toolkonvertierung überflüssig – LangChain4j übernimmt die gesamte komplexe Umwandlung von MCP-Tools in ein LLM-kompatibles Format
+- ein einfaches `Bot` -Interface für Interaktionen in natürlicher Sprache definiert
+- die `AiServices` von LangChain4j verwendet, um das LLM automatisch an den MCP-Tool-Anbieter zu binden
+- Das Framework übernimmt die Konvertierung des Tool-Schemas und den Funktionsaufruf automatisch im Hintergrund
+- Dieser Ansatz macht die manuelle Tool-Konvertierung überflüssig – LangChain4j übernimmt die gesamte komplexe Umwandlung von MCP-Tools in ein LLM-kompatibles Format
 
 #### Rust
 
-Um die MCP-Toolantwort in ein Format umzuwandeln, das das LLM versteht, fügen wir eine Hilfsfunktion hinzu, die die Toolauflistung formatiert. Füge den folgenden Code in deiner Datei `main.rs` unterhalb der Funktion `main` ein. Dieser Code wird beim Senden von Anfragen an das LLM aufgerufen:
+Um die MCP-Tool-Antwort in ein Format umzuwandeln, das das LLM versteht, fügen wir eine Hilfsfunktion hinzu, die die Tool-Auflistung formatiert. Fügen Sie den folgenden Code zu Ihrer `main.rs` Datei unterhalb der `main` Funktion hinzu. Diese wird beim Senden von Anfragen an das LLM aufgerufen:
 
 ```rust
 fn format_tools(tools: &ListToolsResult) -> Result<Vec<Value>, Box<dyn Error>> {
@@ -660,7 +660,7 @@ fn format_tools(tools: &ListToolsResult) -> Result<Vec<Value>, Box<dyn Error>> {
 }
 ```
 
-Gut, wir sind noch nicht darauf vorbereitet, Benutzeranfragen zu verarbeiten. Kümmern wir uns als Nächstes darum.
+Gut, nun können wir Benutzeranfragen verarbeiten. Kümmern wir uns als Nächstes darum.
 
 ### -4- Benutzeranfrage verarbeiten
 
@@ -668,11 +668,11 @@ In diesem Teil des Codes verarbeiten wir Benutzeranfragen.
 
 #### TypeScript
 
-Die [TypeScript-Lösung](./solution/typescript/README.md) validiert die vom Modell gelieferten Argumente
-und verlangt vor deren Verwendung eine Genehmigung. Das folgende Lernfragment
-ruft Tools automatisch auf; verwende es nicht mit Tools, die Nebenwirkungen haben. Führe
-`npm test` für ein lokales Modell-Fixture aus; Live-Aufrufe an Azure OpenAI erfordern
-Zugangsdaten und werden von diesem Test nicht abgedeckt.
+Die [TypeScript-Lösung](./solution/typescript/README.md) validiert Argumente des Modells und fordert
+eine Bestätigung an. Das folgende Lehrbeispiel
+ruft Tools automatisch auf; verwenden Sie es nicht mit Tools, die Nebenwirkungen haben. Führen Sie
+`npm test` für eine lokale Modell-Fixture aus; für Live-Aufrufe an Azure OpenAI sind
+Zugangsdaten erforderlich, die durch diesen Test nicht abgedeckt werden.
 
 ```typescript
 import { Client, type Tool } from "@modelcontextprotocol/client";
@@ -808,7 +808,7 @@ await client.connectToServer(transport);
 
 #### Python
 
-1. Fügen wir einige Importe hinzu, die für den Aufruf eines LLM benötigt werden
+1. Fügen wir einige Importe hinzu, die für den Aufruf eines LLM erforderlich sind
 
     ```python
     import json
@@ -816,13 +816,13 @@ await client.connectToServer(transport);
     from openai import AsyncOpenAI
     ```
 
-2. Fügen wir als Nächstes die Funktion hinzu, die das LLM aufruft. Dieses Lernfragment
+2. Fügen wir als Nächstes die Funktion hinzu, die das LLM aufruft. Dieses Lehrbeispiel
     führt Aufrufe automatisch aus; die
-    [Python-Lösung](./solution/python/README.md) verlangt stattdessen eine Genehmigung.
-    Dieses Beispiel verwendet das aktive
-    Modell `gpt-5.1`. Sieh im
-    [Zeitplan für die Einstellung von Modellen in Microsoft Foundry](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
-    nach, wenn du ein Modell für deine Anwendung auswählst.
+    [Python-Lösung](./solution/python/README.md) fordert stattdessen eine Bestätigung an.
+    Dieses Beispiel verwendet das
+    aktive `gpt-5.1` Modell. Beachten Sie den
+    [Zeitplan für die Einstellung von Microsoft-Foundry-Modellen](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+    bei der Auswahl eines Modells für Ihre Anwendung.
 
     ```python
     async def answer(client: Client, provider: AsyncOpenAI, model: str, prompt: str) -> str:
@@ -861,12 +861,12 @@ await client.connectToServer(transport);
         return message.content
     ```
 
-    Im vorangegangenen Code haben wir:
+    Im vorangehenden Code haben wir:
 
-    - Haben unsere Funktionen, die wir auf dem MCP-Server gefunden und konvertiert haben, an das LLM übergeben.
-    - Dann haben wir das LLM mit den genannten Funktionen aufgerufen.
-    - Anschließend prüfen wir das Ergebnis, um zu sehen, welche Funktionen wir gegebenenfalls aufrufen sollten.
-    - Schließlich übergeben wir ein Array von aufzurufenden Funktionen.
+    - Passed our functions, that we found on the MCP server and converted, to the LLM.
+    - Then we called the LLM with said functions.
+    - Then, we're inspecting the result to see what functions we should call, if any.
+    - Finally, we pass an array of functions to call.
 
 3. Letzter Schritt: Aktualisieren wir unseren Hauptcode:
 
@@ -878,18 +878,18 @@ await client.connectToServer(transport);
         print(await answer(client, provider, os.environ["OPENAI_MODEL"], "Add 2 to 20"))
     ```
 
-    Damit ist der letzte Schritt abgeschlossen. Im obigen Code:
+    Das war der letzte Schritt. Im obigen Code tun wir Folgendes:
 
-    - Rufen wir mithilfe von `call_tool` ein MCP-Tool auf, indem wir eine Funktion verwenden, die das LLM auf Grundlage unseres Prompts als aufzurufen erachtet hat.
-    - Geben wir das Ergebnis des Tool-Aufrufs auf dem MCP-Server aus.
+    - Calling an MCP tool via `call_tool` using a function that the LLM thought we should call based on our prompt.
+    - Printing the result of the tool call to the MCP Server.
 
 #### .NET
 
-Die folgenden Lehrfragmente führen vorgeschlagene Tools ohne Genehmigung aus.
-Verwenden Sie die [.NET-Lösung](./solution/dotnet/README.md), um den Namen und die Argumente
-des Tools vor der Ausführung zu überprüfen und zu genehmigen.
+Die folgenden Lernbeispiele führen vorgeschlagene Tools ohne Genehmigung aus.
+Verwenden Sie die [.NET-Lösung](./solution/dotnet/README.md) um
+den Toolnamen und die Argumente vor der Ausführung zu überprüfen und zu genehmigen.
 
-1. Sehen wir uns Code für eine LLM-Promptanfrage an:
+1. Sehen wir uns etwas Code für eine LLM-Promptanfrage an:
 
     ```csharp
     var tools = await GetMcpTools();
@@ -919,12 +919,12 @@ des Tools vor der Ausführung zu überprüfen und zu genehmigen.
 
     ```
 
-    Im vorangehenden Code haben wir:
+    Im vorangegangenen Code haben wir:
 
-    - Tools vom MCP-Server abgerufen, `var tools = await GetMcpTools()`.
-    - Einen Benutzer-Prompt definiert, `userMessage`.
-    - Ein Optionsobjekt mit Angaben zu Modell und Tools erstellt.
-    - Eine Anfrage an das LLM gestellt.
+    - Fetched tools from the MCP server, `var tools = await GetMcpTools()`.
+    - Defined a user prompt `userMessage`.
+    - Constructor an options object specifying model and tools.
+    - Made a request towards the LLM.
 
 2. Ein letzter Schritt: Sehen wir nach, ob das LLM der Meinung ist, dass wir eine Funktion aufrufen sollten:
 
@@ -952,10 +952,10 @@ des Tools vor der Ausführung zu überprüfen und zu genehmigen.
     }
     ```
 
-    Im vorangehenden Code haben wir:
+    Im vorangegangenen Code haben wir:
 
-    - Eine Liste von Funktionsaufrufen durchlaufen.
-    - Für jeden Tool-Aufruf den Namen und die Argumente extrahiert und das Tool mithilfe des MCP-Clients auf dem MCP-Server aufgerufen. Schließlich geben wir die Ergebnisse aus.
+    - Looped through a list of function calls.
+    - For each tool call, parse out name and arguments and call the tool on the MCP server using the MCP client. Finally we print the results.
 
 Hier ist der vollständige Code:
 
@@ -1104,28 +1104,28 @@ try {
 }
 ```
 
-Im vorangehenden Code haben wir:
+Im vorangegangenen Code haben wir:
 
 - Einfache Prompts in natürlicher Sprache verwendet, um mit den Tools des MCP-Servers zu interagieren
 - Das LangChain4j-Framework übernimmt automatisch:
-  - Bei Bedarf Benutzer-Prompts in Tool-Aufrufe umzuwandeln
-  - Die passenden MCP-Tools auf Grundlage der Entscheidung des LLM aufzurufen
-  - Den Gesprächsablauf zwischen dem LLM und dem MCP-Server zu verwalten
-- Die Methode `bot.chat()` gibt Antworten in natürlicher Sprache zurück, die Ergebnisse von MCP-Tool-Ausführungen enthalten können
-- Dieser Ansatz sorgt für eine nahtlose Benutzererfahrung, bei der Benutzer nichts über die zugrunde liegende MCP-Implementierung wissen müssen
+  - Die Umwandlung von Benutzer-Prompts in Toolaufrufe, wenn nötig
+  - Den Aufruf der passenden MCP-Tools entsprechend der Entscheidung des LLM
+  - Die Verwaltung des Gesprächsablaufs zwischen dem LLM und dem MCP-Server
+- Die `bot.chat()` Methode gibt Antworten in natürlicher Sprache zurück, die Ergebnisse aus MCP-Toolausführungen enthalten können
+- Dieser Ansatz sorgt für eine nahtlose Benutzererfahrung, bei der die Benutzer die zugrunde liegende MCP-Implementierung nicht kennen müssen
 
-Den vollständigen Client einschließlich der Schnittstelle `Bot` finden Sie im
-[Java-Lösungsleitfaden](./solution/java/README.md).
+Den vollständigen Client, einschließlich der `Bot` Schnittstelle, finden Sie in der
+[Java-Lösungsanleitung](./solution/java/README.md).
 
 #### Rust
 
-Hier findet der Großteil der Arbeit statt. Wir rufen das LLM mit dem ursprünglichen Benutzer-Prompt auf und verarbeiten dann die Antwort, um festzustellen, ob Tools aufgerufen werden müssen. Falls ja, rufen wir diese Tools auf und setzen das Gespräch mit dem LLM so lange fort, bis keine weiteren Tool-Aufrufe erforderlich sind und wir eine endgültige Antwort erhalten.
+Hier findet der Großteil der Arbeit statt. Wir rufen das LLM mit dem anfänglichen Benutzer-Prompt auf und verarbeiten anschließend die Antwort, um festzustellen, ob Tools aufgerufen werden müssen. Falls ja, rufen wir diese Tools auf und setzen die Unterhaltung mit dem LLM fort, bis keine weiteren Toolaufrufe erforderlich sind und wir eine endgültige Antwort erhalten.
 
-Das folgende Lehrfragment führt vorgeschlagene Tools ohne Genehmigung aus.
-Verwenden Sie die [Rust-Lösung](./solution/rust/README.md), um den Namen und die Argumente
-des Tools vor der Ausführung zu überprüfen und zu genehmigen.
+Das folgende Lernbeispiel führt vorgeschlagene Tools ohne Genehmigung aus.
+Verwenden Sie die [Rust-Lösung](./solution/rust/README.md) um
+den Toolnamen und die Argumente vor der Ausführung zu überprüfen und zu genehmigen.
 
-Wir werden mehrere Aufrufe an das LLM durchführen. Definieren wir daher eine Funktion, die den LLM-Aufruf übernimmt. Fügen Sie die folgende Funktion zu Ihrer Datei `main.rs` hinzu:
+Wir werden das LLM mehrmals aufrufen. Definieren wir daher eine Funktion, die den LLM-Aufruf übernimmt. Fügen Sie die folgende Funktion zu Ihrer `main.rs` Datei hinzu:
 
 ```rust
 async fn call_llm(
@@ -1146,9 +1146,9 @@ async fn call_llm(
 }
 ```
 
-Diese Funktion nimmt den LLM-Client, eine Liste von Nachrichten (einschließlich des Benutzer-Prompts) und Tools vom MCP-Server entgegen, sendet eine Anfrage an das LLM und gibt die Antwort zurück.
+Diese Funktion nimmt den LLM-Client, eine Liste von Nachrichten (einschließlich des Benutzer-Prompts), Tools vom MCP-Server entgegen, sendet eine Anfrage an das LLM und gibt die Antwort zurück.
 
-Die Antwort des LLM enthält ein Array von `choices`. Wir müssen das Ergebnis verarbeiten, um festzustellen, ob `tool_calls` vorhanden sind. Daran erkennen wir, dass das LLM anfordert, ein bestimmtes Tool mit Argumenten aufzurufen. Fügen Sie den folgenden Code am Ende Ihrer Datei `main.rs` hinzu, um eine Funktion zur Verarbeitung der LLM-Antwort zu definieren:
+Die Antwort des LLM enthält ein Array von `choices`. Wir müssen das Ergebnis verarbeiten, um festzustellen, ob `tool_calls` vorhanden sind. So erkennen wir, dass das LLM den Aufruf eines bestimmten Tools mit Argumenten anfordert. Fügen Sie den folgenden Code am Ende Ihrer `main.rs` Datei hinzu, um eine Funktion zur Verarbeitung der LLM-Antwort zu definieren:
 
 ```rust
 async fn process_llm_response(
@@ -1211,9 +1211,9 @@ async fn process_llm_response(
 }
 ```
 
-Wenn `tool_calls` vorhanden sind, extrahiert die Funktion die Tool-Informationen, ruft den MCP-Server mit der Tool-Anfrage auf und fügt die Ergebnisse zu den Gesprächsnachrichten hinzu. Anschließend setzt sie das Gespräch mit dem LLM fort; die Nachrichten werden mit der Antwort des Assistenten und den Ergebnissen der Tool-Aufrufe aktualisiert.
+Wenn `tool_calls` vorhanden sind, extrahiert die Funktion die Toolinformationen, ruft den MCP-Server mit der Toolanfrage auf und fügt die Ergebnisse den Nachrichten der Unterhaltung hinzu. Anschließend wird die Unterhaltung mit dem LLM fortgesetzt und die Nachrichten werden mit der Antwort des Assistenten und den Ergebnissen der Toolaufrufe aktualisiert.
 
-Um die Tool-Aufrufinformationen zu extrahieren, die das LLM für MCP-Aufrufe zurückgibt, fügen wir eine weitere Hilfsfunktion hinzu, die alle für den Aufruf erforderlichen Informationen extrahiert. Fügen Sie den folgenden Code am Ende Ihrer Datei `main.rs` hinzu:
+Um die Toolaufrufinformationen zu extrahieren, die das LLM für MCP-Aufrufe zurückgibt, fügen wir eine weitere Hilfsfunktion hinzu, die alle für den Aufruf benötigten Informationen extrahiert. Fügen Sie den folgenden Code am Ende Ihrer `main.rs` Datei hinzu:
 
 ```rust
 fn extract_tool_call_info(tool_call: &Value) -> Result<(String, String, String), Box<dyn Error>> {
@@ -1239,7 +1239,7 @@ fn extract_tool_call_info(tool_call: &Value) -> Result<(String, String, String),
 }
 ```
 
-Nachdem nun alle Teile bereitstehen, können wir den ursprünglichen Benutzer-Prompt verarbeiten und das LLM aufrufen. Aktualisieren Sie Ihre Funktion `main` und fügen Sie folgenden Code hinzu:
+Da nun alle Teile bereitstehen, können wir den anfänglichen Benutzer-Prompt verarbeiten und das LLM aufrufen. Aktualisieren Sie Ihre `main` Funktion mit dem folgenden Code:
 
 ```rust
 // LLM conversation with tool calls
@@ -1255,27 +1255,27 @@ process_llm_response(
 mcp_client.cancel().await?;
 ```
 
-Dadurch wird das LLM mit dem ursprünglichen Benutzer-Prompt abgefragt, in dem die Summe zweier Zahlen angefordert wird. Anschließend wird die Antwort verarbeitet, um Tool-Aufrufe dynamisch zu behandeln.
+Damit wird das LLM mit dem anfänglichen Benutzer-Prompt abgefragt, in dem die Summe zweier Zahlen angefordert wird. Anschließend wird die Antwort verarbeitet, um Toolaufrufe dynamisch zu handhaben.
 
-Großartig, Sie haben es geschafft!
+Großartig, Sie haben es geschafft!!
 
 ## Aufgabe
 
-Nehmen Sie den Code aus der Übung und erweitern Sie den Server um weitere Tools. Erstellen Sie anschließend wie in der Übung einen Client mit einem LLM und testen Sie ihn mit verschiedenen Prompts, um sicherzustellen, dass alle Server-Tools dynamisch aufgerufen werden. Mit dieser Methode zum Erstellen eines Clients erhalten Endbenutzer eine hervorragende Benutzererfahrung: Sie können Prompts statt exakter Client-Befehle verwenden und müssen nicht wissen, dass ein MCP-Server aufgerufen wird.
+Erweitern Sie den Server, indem Sie den Code aus der Übung übernehmen und weitere Tools hinzufügen. Erstellen Sie dann wie in der Übung einen Client mit einem LLM und testen Sie ihn mit verschiedenen Prompts, um sicherzustellen, dass alle Server-Tools dynamisch aufgerufen werden. Mit dieser Art von Client profitieren die Endbenutzer von einer großartigen Benutzererfahrung: Sie können Prompts statt präziser Clientbefehle verwenden und müssen nicht wissen, dass ein MCP-Server aufgerufen wird.
 
 ## Lösung
 
 [Lösung](./solution/README.md)
 
-## Wichtigste Erkenntnisse
+## Wichtige Erkenntnisse
 
-- Wenn Sie Ihrem Client ein LLM hinzufügen, können Benutzer besser mit MCP-Servern interagieren.
-- Sie müssen die Antwort des MCP-Servers in etwas umwandeln, das das LLM verstehen kann.
+- Durch die Integration eines LLM in Ihren Client können Benutzer einfacher mit MCP-Servern interagieren.
+- Sie müssen die Antwort des MCP-Servers in ein Format umwandeln, das das LLM verstehen kann.
 
-## Verständnis überprüfen
+## Testen Sie Ihr Verständnis
 
-Führt das Modell das MCP-Tool direkt aus? Nein. Der Client erhält die
-Tool-Auswahl des Modells und ruft den Server auf. Einige Clients geben das Ergebnis an
+Führt das Modell das MCP-Tool direkt aus? Nein. Der Client empfängt die
+vom Modell gewählte Toolaktion und ruft den Server auf. Einige Clients geben das Ergebnis an
 das Modell zurück; die TypeScript- und .NET-Beispiele geben es stattdessen aus.
 
 ## Beispiele
@@ -1291,8 +1291,7 @@ das Modell zurück; die TypeScript- und .NET-Beispiele geben es stattdessen aus.
 
 ## Wie geht es weiter?
 
-- Weiter: [Einen Server mit Visual Studio Code verwenden](../04-vscode/README.md)
-
+- Weiter: [Verwenden eines Servers mit Visual Studio Code](../04-vscode/README.md)
 
 ---
 

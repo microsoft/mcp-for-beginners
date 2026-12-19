@@ -1,107 +1,89 @@
-# Sử dụng máy chủ nâng cao
+# Cách sử dụng máy chủ nâng cao
 
-Có hai loại máy chủ khác nhau được cung cấp trong MCP SDK, máy chủ thông thường và máy chủ cấp thấp. Thông thường, bạn sẽ sử dụng máy chủ thông thường để thêm các tính năng cho nó. Tuy nhiên trong một số trường hợp, bạn muốn dựa vào máy chủ cấp thấp như:
+Bài học này hướng đến [đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- Kiến trúc tốt hơn. Có thể tạo một kiến trúc sạch với cả máy chủ thông thường và máy chủ cấp thấp nhưng có thể lập luận rằng nó hơi dễ dàng hơn với máy chủ cấp thấp.
-- Khả năng tính năng. Một số tính năng nâng cao chỉ có thể sử dụng với
-    máy chủ cấp thấp. Các chương sau sẽ đề cập đến Elicitation và tính năng Sampling kế thừa,
-    tính năng này bị ngừng sử dụng trong MCP `2026-07-28`.
+**Cấp độ:** Nâng cao; không bắt buộc. **Thời lượng dự kiến:** 60–120 phút, không bao gồm
+thời gian thiết lập. **Điều kiện tiên quyết:** Xây dựng và kiểm thử một máy chủ trong
+[lộ trình học cốt lõi](../README.md#your-learning-path).
 
-## Máy chủ thông thường vs máy chủ cấp thấp
+**Lộ trình tùy chọn:** Từ [lộ trình học](../README.md#your-learning-path);
+sau đó quay lại hoặc khám phá
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
-Đây là cách tạo một MCP Server với máy chủ thông thường
+## Bạn sẽ học được gì
+
+So sánh cách đăng ký cấp cao với các trình xử lý cấp thấp, đồng thời xác thực
+đối số của công cụ bằng Pydantic hoặc Zod.
+
+Các đoạn mã dưới đây minh họa từng phần riêng lẻ của quá trình triển khai.
+Để xem hướng dẫn thiết lập đầy đủ và các ví dụ có thể chạy, hãy chọn hướng dẫn
+[Python hoặc TypeScript](./code/README.md).
+
+Có hai loại máy chủ khác nhau được cung cấp trong SDK MCP: máy chủ thông thường và máy chủ cấp thấp. Thông thường, bạn sẽ dùng máy chủ thông thường để bổ sung tính năng. Tuy nhiên, trong một số trường hợp, bạn có thể muốn dựa vào máy chủ cấp thấp, chẳng hạn như:
+
+- Kiến trúc tốt hơn. Có thể tạo một kiến trúc rõ ràng với cả máy chủ thông thường lẫn máy chủ cấp thấp, nhưng có thể nói rằng việc này dễ hơn đôi chút với máy chủ cấp thấp.
+- Kiểm soát giao thức. Máy chủ cấp thấp cung cấp các trình xử lý yêu cầu có kiểu
+  trực tiếp. Với các lệnh gọi mô hình do ứng dụng khách thực hiện, hãy dùng
+  [các ứng dụng khách LLM từ nhà cung cấp trực tiếp](../03-llm-client/README.md), chứ không phải tính năng
+  Sampling đã lỗi thời. Với dữ liệu đầu vào không nhạy cảm của người dùng, hãy dùng
+  [MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
+
+## Máy chủ thông thường và máy chủ cấp thấp
+
+Sau đây là cách tạo Máy chủ MCP bằng máy chủ thông thường
 
 **Python**
 
 ```python
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
 
-# Thêm một công cụ cộng thêm
+mcp = MCPServer("Demo")
+
+# Add an addition tool
+
 @mcp.tool()
+
 def add(a: int, b: int) -> int:
+
     """Add two numbers"""
+
     return a + b
 ```
 
 **TypeScript**
 
 ```typescript
-const server = new McpServer({
-  name: "demo-server",
-  version: "1.0.0"
-});
-
-// Thêm một công cụ cộng
-server.registerTool("add",
-  {
-    title: "Addition Tool",
-    description: "Add two numbers",
-    inputSchema: { a: z.number(), b: z.number() }
-  },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
+import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+const server = new McpServer({ name: "demo-server", version: "1.0.0" });
+server.registerTool("add", { inputSchema: z.object({ a: z.number(), b: z.number() }) }, async ({ a, b }) => ({ content: [{ type: "text", text: String(a + b) }] }));
 ```
 
-Ý chính là bạn thêm rõ ràng từng công cụ, tài nguyên hoặc prompt mà bạn muốn máy chủ có. Không có gì sai với điều đó.  
+Điểm mấu chốt là bạn thêm rõ ràng từng công cụ, tài nguyên hoặc lời nhắc mà bạn muốn máy chủ có. Làm như vậy hoàn toàn ổn.  
 
 ### Cách tiếp cận máy chủ cấp thấp
 
-Tuy nhiên, khi sử dụng cách tiếp cận máy chủ cấp thấp bạn cần suy nghĩ khác đi. Thay vì đăng ký từng công cụ, bạn thay vào đó tạo hai handler cho mỗi loại tính năng (công cụ, tài nguyên hoặc prompt). Ví dụ như công cụ sẽ có hai hàm như sau:
+Với cách tiếp cận cấp thấp, bạn xử lý trực tiếp các phương thức giao thức. Với
+các công cụ trong ví dụ này, hãy định nghĩa hai trình xử lý:
 
-- Liệt kê tất cả công cụ. Một hàm chịu trách nhiệm cho tất cả các lần cố gắng liệt kê công cụ.
-- Xử lý gọi tất cả công cụ. Ở đây cũng chỉ có một hàm xử lý gọi đến một công cụ
+- Liệt kê tất cả công cụ. Một hàm chịu trách nhiệm xử lý mọi yêu cầu liệt kê công cụ.
+- Xử lý lệnh gọi tất cả công cụ. Ở đây cũng vậy, chỉ có một hàm xử lý các lệnh gọi công cụ
 
-Nghe có vẻ công việc ít hơn đúng không? Vậy thay vì đăng ký một công cụ, tôi chỉ cần đảm bảo công cụ được liệt kê khi tôi liệt kê tất cả công cụ và nó được gọi khi có yêu cầu gọi một công cụ. 
+Nghe có vẻ có thể sẽ tốn ít công hơn, phải không? Thay vì đăng ký một công cụ, tôi chỉ cần đảm bảo công cụ được liệt kê khi liệt kê tất cả công cụ và được gọi khi có yêu cầu gọi công cụ đến. 
 
 Hãy xem mã lúc này trông như thế nào:
 
-**Python**
+**Python:** Trong SDK 2.x (`mcp>=2.3.0,<3`), hãy truyền các trình xử lý bất đồng bộ vào
+`Server` hàm khởi tạo. Mỗi trình xử lý nhận ngữ cảnh yêu cầu và các tham số có kiểu
+rồi trả về một đối tượng kết quả đầy đủ. Bài tập minh họa
+[trình xử lý liệt kê](#-3--handle-tool-listing).
 
-```python
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    """List available tools."""
-    return [
-        types.Tool(
-            name="add",
-            description="Add two numbers",
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "a": {"type": "number", "description": "number to add"}, 
-                    "b": {"type": "number", "description": "number to add"}
-                },
-                "required": ["query"],
-            },
-        )
-    ]
-```
+Trình xử lý liệt kê [TypeScript](#-3--handle-tool-listing) cũng xuất hiện trong cùng
+bài tập.
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // Trả về danh sách các công cụ đã đăng ký
-  return {
-    tools: [{
-        name: "add",
-        description: "Add two numbers",
-        inputSchema: {
-            "type": "object",
-            "properties": {
-                "a": {"type": "number", "description": "number to add"},
-                "b": {"type": "number", "description": "number to add"}
-            },
-            "required": ["query"],
-        }
-    }]
-  };
-});
-```
-
-Đây bây giờ chúng ta có một hàm trả về danh sách các tính năng. Mỗi mục trong danh sách công cụ hiện có các trường như `name`, `description` và `inputSchema` để tuân theo kiểu trả về. Điều này cho phép chúng ta đặt công cụ và định nghĩa tính năng ở nơi khác. Chúng ta giờ có thể tạo tất cả công cụ trong một thư mục tools và tương tự cho tất cả tính năng của bạn, dự án của bạn có thể được tổ chức như sau:
+Các trình xử lý này trả về định nghĩa công cụ. Mỗi công cụ có tên và lược đồ
+đầu vào; bài tập Python cũng bao gồm phần mô tả. Có thể đặt các định nghĩa
+trong một thư mục riêng, chẳng hạn như:
 
 ```text
 app
@@ -115,211 +97,62 @@ app
 ----| product-description
 ```
 
-Thật tuyệt, kiến trúc của chúng ta có thể được tạo ra khá sạch sẽ.
+Thật tuyệt, chúng ta có thể tạo một kiến trúc trông khá gọn gàng.
 
-Còn việc gọi công cụ thì sao, có phải ý tưởng giống nhau không, một handler để gọi một công cụ, bất kể công cụ nào? Đúng rồi, đây là mã cho việc đó:
+Còn việc gọi công cụ thì sao? Có phải cũng theo ý tưởng tương tự, một trình xử lý để gọi bất kỳ công cụ nào không? Đúng vậy, chính xác. Đây là mã cho việc đó:
 
-**Python**
+**Python:** Xem [trình xử lý gọi](#-4--handle-calling-a-tool) trong bài tập.
+Trình xử lý này chọn công cụ theo tên, xác thực các đối số rồi trả về kết quả công cụ.
 
-```python
-@server.call_tool()
-async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools là một từ điển với tên công cụ làm khóa
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+Ví dụ [TypeScript](#-3--handle-tool-listing) bao gồm cả hai trình xử lý: nó
+tìm công cụ theo tên, xác thực các đối số và gọi hàm callback của công cụ.
 
-    result = "default"
-    try:
-        result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+## Cải thiện cách tiếp cận bằng xác thực
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ] 
-```
+Các trình xử lý công cụ cũng phải xác thực những đối số nhận được. Trong ví dụ này, Python dùng
+Pydantic còn TypeScript dùng Zod. Ý tưởng là:
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if(!tool) {
-        return {
-            error: {
-                code: "tool_not_found",
-                message: `Tool ${name} not found.`
-            }
-       };
-    }
-    
-    // args: request.params.arguments
-    // TODO gọi công cụ,
-
-    return {
-       content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-    };
-});
-```
-
-Như bạn thấy trong mã trên, chúng ta cần phân tích công cụ để gọi và các đối số với nó, rồi sau đó tiến hành gọi công cụ.
-
-## Cải thiện cách tiếp cận với xác thực
-
-Cho đến nay, bạn đã thấy cách tất cả các đăng ký để thêm công cụ, tài nguyên và prompt có thể được thay thế bằng hai handler cho mỗi loại tính năng. Vậy còn gì chúng ta cần làm? Chúng ta nên thêm một hình thức xác thực để đảm bảo công cụ được gọi với các đối số đúng. Mỗi runtime có giải pháp riêng cho việc này, ví dụ Python sử dụng Pydantic và TypeScript sử dụng Zod. Ý tưởng là chúng ta làm như sau:
-
-- Di chuyển logic tạo một tính năng (công cụ, tài nguyên hoặc prompt) vào thư mục riêng biệt của nó.
-- Thêm cách để xác thực yêu cầu đến ví dụ gọi một công cụ.
+- Chuyển logic tạo một tính năng (công cụ, tài nguyên hoặc lời nhắc) vào thư mục riêng tương ứng.
+- Thêm cách xác thực yêu cầu đầu vào, chẳng hạn như yêu cầu gọi một công cụ.
 
 ### Tạo một tính năng
 
-Để tạo một tính năng, chúng ta sẽ cần tạo một tệp cho tính năng đó và đảm bảo nó có các trường bắt buộc cần thiết cho tính năng đó. Các trường khác nhau một chút giữa công cụ, tài nguyên và prompt.
-
-**Python**
-
-```python
-# schema.py
-from pydantic import BaseModel
-
-class AddInputModel(BaseModel):
-    a: float
-    b: float
-
-# add.py
-
-from .schema import AddInputModel
-
-async def add_handler(args) -> float:
-    try:
-        # Xác thực đầu vào bằng cách sử dụng mô hình Pydantic
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: thêm Pydantic, để chúng ta có thể tạo AddInputModel và xác thực các đối số
-
-    """Handler function for the add tool."""
-    return float(input_model.a) + float(input_model.b)
-
-tool_add = {
-    "name": "add",
-    "description": "Adds two numbers",
-    "input_schema": AddInputModel,
-    "handler": add_handler 
-}
-```
-
-ở đây bạn có thể thấy cách chúng ta làm như sau:
-
-- Tạo một schema dùng Pydantic `AddInputModel` với các trường `a` và `b` trong tệp *schema.py*.
-- Cố gắng phân tích yêu cầu đến thành kiểu `AddInputModel`, nếu có sự không khớp tham số thì sẽ gây lỗi:
-
-   ```python
-   # add.py
-    try:
-        # Xác thực đầu vào sử dụng mô hình Pydantic
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-   ```
-
-Bạn có thể chọn đặt logic phân tích này trong chính hàm gọi công cụ hoặc trong hàm handler.
+Các tính năng có những trường bắt buộc khác nhau. Bài tập về [công cụ](#-2--creating-a-tool)
+định nghĩa một `add` công cụ và lược đồ đầu vào của nó. Trình xử lý Python xác thực
+các đối số bằng Pydantic; lỗi xác thực được trình xử lý gọi báo cho ứng dụng khách.
+trình xử lý gọi.
 
 **TypeScript**
 
 ```typescript
-// server.ts
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if (!tool) {
-       return {
-        error: {
-            code: "tool_not_found",
-            message: `Tool ${name} not found.`
-        }
-       };
-    }
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-
-       // @ts-ignore
-       const result = await tool.callback(input);
-
-       return {
-          content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-      };
-    } catch (error) {
-       return {
-          error: {
-             code: "invalid_arguments",
-             message: `Invalid arguments for tool ${name}: ${error instanceof Error ? error.message : String(error)}`
-          }
-    };
-   }
-
-});
-
-// schema.ts
+// tools/tool.ts
 import { z } from 'zod';
-
-export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
-
-// add.ts
-import { Tool } from "./tool.js";
+import type { CallToolResult } from "@modelcontextprotocol/server";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
 
-export default {
-    name: "add",
-    rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
-    callback: async ({ a, b }) => {
-        return {
-            content: [{ type: "text", text: String(a + b) }]
-        };
-    }
-} as Tool;
+export interface Tool {
+    name: string;
+    inputSchema: z.core.JSONSchema.JSONSchema;
+    rawSchema: typeof MathInputSchema;
+    callback: (args: z.infer<typeof MathInputSchema>) => Promise<CallToolResult>;
+}
 ```
 
-- Trong handler xử lý tất cả các lần gọi công cụ, giờ ta cố gắng phân tích yêu cầu đến thành theo schema đã định nghĩa của công cụ:
-
-    ```typescript
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-    ```
-
-    nếu thành công thì ta tiếp tục gọi công cụ thực tế:
-
-    ```typescript
-    const result = await tool.callback(input);
-    ```
-
-Như bạn thấy, cách tiếp cận này tạo ra một kiến trúc tuyệt vời vì mọi thứ đều có chỗ của nó, tệp *server.ts* rất nhỏ chỉ để kết nối các handler yêu cầu và mỗi tính năng nằm trong thư mục riêng của nó ví dụ tools/, resources/ hoặc prompts/.
-
-Tuyệt vời, hãy thử xây dựng tiếp theo sau đây. 
+Trình xử lý gọi [TypeScript](#-3--handle-tool-listing) phân tích cú pháp các
+đối số đầu vào bằng lược đồ Zod của công cụ trước khi gọi hàm callback. Điều này
+tách biệt việc xác thực và logic công cụ khỏi các trình xử lý yêu cầu của máy chủ.
 
 ## Bài tập: Tạo máy chủ cấp thấp
 
-Trong bài tập này, chúng ta sẽ làm những việc sau:
+Trong bài tập này, chúng ta sẽ thực hiện những việc sau:
 
-1. Tạo một máy chủ cấp thấp xử lý liệt kê công cụ và gọi công cụ.
-1. Triển khai một kiến trúc bạn có thể phát triển tiếp.
-1. Thêm xác thực để đảm bảo các lần gọi công cụ được xác thực đúng cách.
+1. Tạo máy chủ cấp thấp xử lý việc liệt kê và gọi công cụ.
+1. Triển khai một kiến trúc để bạn có thể tiếp tục xây dựng dựa trên đó.
+1. Thêm xác thực để đảm bảo các lệnh gọi công cụ được xác thực đúng cách.
 
 ### -1- Tạo kiến trúc
 
-Điều đầu tiên chúng ta cần giải quyết là kiến trúc giúp ta dễ mở rộng khi thêm nhiều tính năng, đây là cách nó trông như sau:
+Việc đầu tiên cần giải quyết là tạo một kiến trúc giúp chúng ta mở rộng quy mô khi thêm tính năng. Kiến trúc sẽ trông như sau:
 
 **Python**
 
@@ -342,11 +175,11 @@ server.ts
 client.ts
 ```
 
-Giờ ta đã thiết lập kiến trúc đảm bảo ta có thể dễ dàng thêm công cụ mới trong thư mục tools. Bạn có thể theo cách này để thêm thư mục con cho resources và prompts.
+Giờ đây, chúng ta đã thiết lập một kiến trúc giúp dễ dàng thêm công cụ mới vào thư mục tools. Bạn có thể làm tương tự để thêm các thư mục con cho tài nguyên và lời nhắc.
 
 ### -2- Tạo công cụ
 
-Tiếp theo, hãy xem việc tạo một công cụ trông như thế nào. Đầu tiên, nó cần được tạo trong thư mục con *tool* như sau:
+Tiếp theo, hãy xem việc tạo công cụ trông như thế nào. Trước tiên, cần tạo công cụ trong thư mục con *tool* của nó như sau:
 
 **Python**
 
@@ -354,60 +187,55 @@ Tiếp theo, hãy xem việc tạo một công cụ trông như thế nào. Đ�
 from .schema import AddInputModel
 
 async def add_handler(args) -> float:
-    try:
-        # Xác thực đầu vào bằng cách sử dụng mô hình Pydantic
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: thêm Pydantic, để chúng ta có thể tạo một AddInputModel và xác thực các arg
-
     """Handler function for the add tool."""
+    input_model = AddInputModel.model_validate(args)
     return float(input_model.a) + float(input_model.b)
 
-tool_add = {
+add = {
     "name": "add",
     "description": "Adds two numbers",
     "input_schema": AddInputModel,
-    "handler": add_handler 
+    "handler": add_handler
 }
 ```
 
-Điều ta thấy ở đây là cách định nghĩa tên, mô tả và schema đầu vào sử dụng Pydantic cùng handler sẽ được gọi khi công cụ này được gọi. Cuối cùng, ta expose `tool_add` là một dictionary chứa tất cả các thuộc tính này.
+Từ điển `add` chứa tên, phần mô tả, lược đồ đầu vào và trình xử lý.
 
-Còn có *schema.py* dùng để định nghĩa schema đầu vào của công cụ:
+Ngoài ra còn có *schema.py* được dùng để định nghĩa lược đồ đầu vào cho công cụ:
 
 ```python
 from pydantic import BaseModel
 
 class AddInputModel(BaseModel):
+
     a: float
+
     b: float
 ```
 
-Chúng ta cũng cần điền *__init__.py* để đảm bảo thư mục tools được coi là một module. Thêm vào đó, ta cần expose các module bên trong như sau:
+Chúng ta cũng cần điền nội dung vào *__init__.py* để đảm bảo thư mục tools được xem là một mô-đun. Ngoài ra, chúng ta cần hiển thị các mô-đun bên trong thư mục đó như sau:
 
 ```python
-from .add import tool_add
+from .add import add
 
 tools = {
-  tool_add["name"] : tool_add
+  add["name"] : add
 }
 ```
 
-Ta có thể tiếp tục thêm vào tệp này khi thêm nhiều công cụ hơn.
+Chúng ta có thể tiếp tục bổ sung vào tệp này khi thêm công cụ mới.
 
 **TypeScript**
 
 ```typescript
 import { Tool } from "./tool.js";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { z } from "zod";
 
 export default {
     name: "add",
     rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
+    inputSchema: z.toJSONSchema(MathInputSchema, { target: "draft-7" }),
     callback: async ({ a, b }) => {
         return {
             content: [{ type: "text", text: String(a + b) }]
@@ -416,27 +244,14 @@ export default {
 } as Tool;
 ```
 
-Ở đây ta tạo một dictionary gồm các thuộc tính:
+Ở đây, chúng ta tạo một từ điển gồm các thuộc tính:
 
-- name, đây là tên công cụ.
-- rawSchema, đây là schema Zod, sẽ được dùng để xác thực các yêu cầu gọi công cụ.
-- inputSchema, schema này được dùng bởi handler.
-- callback, đây dùng để gọi công cụ.
+- name: tên của công cụ.
+- rawSchema: lược đồ Zod, được dùng để xác thực các yêu cầu gọi công cụ này.
+- inputSchema: lược đồ JSON được cung cấp cho ứng dụng khách khi chúng liệt kê công cụ.
+- callback: được dùng để gọi công cụ.
 
-Còn có `Tool` được dùng để chuyển đổi dictionary này thành kiểu mà handler của mcp server có thể chấp nhận, nó trông như thế này:
-
-```typescript
-import { z } from 'zod';
-
-export interface Tool {
-    name: string;
-    inputSchema: any;
-    rawSchema: z.ZodTypeAny;
-    callback: (args: z.infer<z.ZodTypeAny>) => Promise<{ content: { type: string; text: string }[] }>;
-}
-```
-
-Và có *schema.ts* nơi lưu các schema đầu vào cho từng công cụ, hiện tại chỉ có một schema nhưng khi thêm công cụ có thể thêm nhiều mục:
+Tệp `schema.ts` định nghĩa lược đồ đầu vào:
 
 ```typescript
 import { z } from 'zod';
@@ -444,120 +259,174 @@ import { z } from 'zod';
 export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
 ```
 
-Tuyệt, hãy tiếp tục xử lý việc liệt kê công cụ.
+Tệp `index.ts` tập hợp các công cụ cho máy chủ:
 
-### -3- Xử lý liệt kê công cụ
+```typescript
+import addTool from "./add.js";
+import subtractTool from "./subtract.js";
+import type { Tool } from "./tool.js";
 
-Tiếp theo, để xử lý việc liệt kê công cụ, ta cần thiết lập một handler cho yêu cầu đó. Đây là những gì cần thêm vào tệp server:
+export const tools: Tool[] = [addTool, subtractTool];
+```
+
+Tốt rồi, tiếp theo hãy xử lý việc liệt kê các công cụ.
+
+### -3- Xử lý việc liệt kê công cụ
+
+Tiếp theo, để xử lý việc liệt kê công cụ, chúng ta cần thiết lập một trình xử lý yêu cầu. Đây là phần cần thêm vào tệp máy chủ:
 
 **Python**
 
 ```python
-# mã được bỏ qua để ngắn gọn
+import sys
+import mcp.types as types
+from mcp.server import ServerRequestContext
 from tools import tools
 
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    tool_list = []
-    print(tools)
+def convert_to_json(model_cls: type) -> dict:
+    return model_cls.model_json_schema()
 
+async def handle_list_tools(
+    ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
+) -> types.ListToolsResult:
+    """List available tools."""
+    vm_tools = []
     for tool in tools.values():
-        tool_list.append(
+        # stdio servers must keep stdout for MCP messages, so log to stderr
+        print(f"Registered tool: {tool['name']}", file=sys.stderr)
+        vm_tools.append(
             types.Tool(
                 name=tool["name"],
                 description=tool["description"],
-                inputSchema=pydantic_to_json(tool["input_schema"]),
+                input_schema=convert_to_json(tool["input_schema"]),
             )
         )
-    return tool_list
+    return types.ListToolsResult(tools=vm_tools)
 ```
 
-Ở đây, ta thêm decorator `@server.list_tools` và hàm triển khai `handle_list_tools`. Trong hàm này, ta cần tạo ra danh sách công cụ. Lưu ý mỗi công cụ cần có name, description và inputSchema.   
+Ở đây, chúng ta triển khai hàm `handle_list_tools` rồi truyền hàm đó cho máy chủ làm `on_list_tools=handle_list_tools`. Trong hàm này, chúng ta cần tạo danh sách công cụ. Lưu ý rằng mỗi công cụ cần có tên, phần mô tả và lược đồ đầu vào (`input_schema` trong Python, `inputSchema` trên dây truyền). `convert_to_json` chuyển mô hình Pydantic thành lược đồ JSON; xem [server.py](../../../../03-GettingStarted/10-advanced/code/python/server.py) để biết cách triển khai.   
 
 **TypeScript**
 
-Để thiết lập handler yêu cầu liệt kê công cụ, ta gọi `setRequestHandler` trên server với một schema phù hợp với mục đích, trong trường hợp này là `ListToolsRequestSchema`. 
+Dùng `setRequestHandler` với chuỗi phương thức `"tools/list"` để cài đặt trình xử lý liệt kê:
 
 ```typescript
-// index.ts
-import addTool from "./add.js";
-import subtractTool from "./subtract.js";
-import {server} from "../server.js";
-import { Tool } from "./tool.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { tools } from "./tools/index.js";
+import { z } from "zod";
 
-export let tools: Array<Tool> = [];
-tools.push(addTool);
-tools.push(subtractTool);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" }, { capabilities: { tools: {} } });
+  server.server.setRequestHandler("tools/list", async () => ({
+    tools: tools.map(tool => ({
+      name: tool.name, inputSchema: {
+        ...tool.inputSchema,
+        type: "object" as const,
+        properties: z.record(z.string(), z.json()).parse(tool.inputSchema.properties),
+      },
+    })),
+  }));
+  server.server.setRequestHandler("tools/call", async request => {
+    const tool = tools.find(tool => tool.name === request.params.name);
+    if (!tool) {
+      return { isError: true, content: [{ type: "text", text: `Tool ${request.params.name} not found.` }] };
+    }
+    const parsed = tool.rawSchema.safeParse(request.params.arguments);
+    if (!parsed.success) {
+      return { isError: true, content: [{ type: "text", text: `Invalid arguments: ${parsed.error.message}` }] };
+    }
+    const input = parsed.data;
+    const result = await tool.callback(input);
+      return {
+        content: [{
+          type: "text",
+          text: `Tool ${tool.name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}`,
+        }],
+      };
+  });
+  return server;
+}
 
-// server.ts
-// mã đã bỏ qua để ngắn gọn
-import { tools } from './tools/index.js';
-
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // Trả về danh sách các công cụ đã đăng ký
-  return {
-    tools: tools
-  };
-});
+export async function start(): Promise<void> {
+  serveStdio(createServer, { legacy: "reject", onerror: console.error });
+  console.error("Starting modern MCP server...");
+}
 ```
 
-Tuyệt, giờ ta đã xử lý phần liệt kê công cụ, hãy xem cách gọi công cụ tiếp theo.
+Tốt rồi, vậy là chúng ta đã xử lý xong phần liệt kê công cụ. Tiếp theo, hãy xem cách gọi công cụ.
 
-### -4- Xử lý gọi một công cụ
+### -4- Xử lý lệnh gọi công cụ
 
-Để gọi một công cụ, ta cần thiết lập một handler yêu cầu khác, lần này tập trung vào xử lý yêu cầu xác định gọi tính năng nào và với những đối số gì.
+Để gọi một công cụ, chúng ta cần thiết lập một trình xử lý yêu cầu khác, lần này tập trung xử lý yêu cầu chỉ định tính năng cần gọi và các đối số cần dùng.
 
 **Python**
 
-Hãy dùng decorator `@server.call_tool` và triển khai nó với hàm `handle_call_tool`. Trong hàm này, ta cần phân tích tên công cụ, đối số của nó và đảm bảo các đối số hợp lệ với công cụ đang được gọi. Ta có thể xác thực đối số trong hàm này hoặc ở phía bên dưới trong chính công cụ.
+Hãy triển khai một hàm như `handle_call_tool` rồi truyền hàm đó cho máy chủ làm `on_call_tool=handle_call_tool`. Trong hàm này, chúng ta cần phân tích tên công cụ và các đối số, đồng thời đảm bảo các đối số hợp lệ với công cụ tương ứng. Chúng ta có thể xác thực đối số ngay trong hàm này hoặc ở bước tiếp theo, bên trong công cụ thực tế.
 
 ```python
-@server.call_tool()
 async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools là một từ điển với tên công cụ làm khóa
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+    ctx: ServerRequestContext, params: types.CallToolRequestParams
+) -> types.CallToolResult:
+    name = params.name
+    arguments = params.arguments or {}
 
-    result = "default"
+    # tools is a dictionary with tool names as keys
+    if name not in tools:
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Unknown tool: {name}")],
+            is_error=True,
+        )
+
+    tool = tools[name]
+
     try:
-        # gọi công cụ
         result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+    except ValueError as e:
+        # Report tool failures as a result with is_error set, so the client
+        # (and the LLM behind it) sees the message instead of a protocol error
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Error calling tool {name}: {e}")],
+            is_error=True,
+        )
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ]
+    return types.CallToolResult(
+        content=[types.TextContent(type="text", text=str(result))]
+    )
+
+server = Server("example-server", on_list_tools=handle_list_tools, on_call_tool=handle_call_tool)
 ```
 
-Đây là những gì diễn ra:
+Diễn tiến như sau:
 
-- Tên công cụ đã có dưới dạng tham số đầu vào `name`, tương tự đối số nằm trong dictionary `arguments`.
+- Tên công cụ và các đối số của nó được lấy từ tham số yêu cầu, `params.name` và `params.arguments`.
 
-- Công cụ được gọi với `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`. Việc xác thực đối số diễn ra trong thuộc tính `handler` trỏ đến một hàm, nếu thất bại sẽ ném ngoại lệ. 
+- Công cụ được gọi bằng `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`. Việc xác thực đối số diễn ra trong thuộc tính `handler` trỏ đến một hàm; nếu xác thực thất bại, hàm sẽ phát sinh ngoại lệ. 
 
-Vậy là ta đã hiểu đầy đủ về cách liệt kê và gọi công cụ dùng máy chủ cấp thấp.
+Vậy là chúng ta đã hiểu đầy đủ cách liệt kê và gọi công cụ bằng máy chủ cấp thấp.
 
 Xem [ví dụ đầy đủ](./code/README.md) tại đây
 
 ## Bài tập
 
-Mở rộng mã bạn đã có với một số công cụ, tài nguyên và prompt và nhận thấy bạn chỉ cần thêm file trong thư mục tools mà không cần ở nơi khác. 
+Thêm một công cụ vào thư mục tools và chỉ mục của thư mục đó. Với tài nguyên hoặc lời nhắc,
+hãy thêm các trình xử lý và đăng ký tương ứng.
 
-*Không có giải pháp được cung cấp*
+Dùng [các ví dụ hoàn chỉnh](./code/README.md) làm điểm khởi đầu.
 
 ## Tóm tắt
 
-Trong chương này, chúng ta đã thấy cách tiếp cận máy chủ cấp thấp hoạt động ra sao và cách nó giúp ta tạo ra kiến trúc đẹp mà ta có thể tiếp tục phát triển. Chúng ta cũng thảo luận về xác thực và bạn được chỉ dẫn cách làm việc với thư viện xác thực để tạo schema kiểm tra đầu vào.
+Trong chương này, chúng ta đã tìm hiểu cách thức hoạt động của cách tiếp cận máy chủ cấp thấp và cách nó giúp tạo ra một kiến trúc tốt để tiếp tục phát triển. Chúng ta cũng đã thảo luận về việc xác thực và được hướng dẫn cách dùng các thư viện xác thực để tạo lược đồ xác thực đầu vào.
+
+## Kiểm tra mức độ hiểu bài
+
+Vì sao cần xác thực đối số trong trình xử lý cấp thấp? Bên gọi có thể gửi dữ liệu đầu vào không hợp lệ;
+trình xử lý phải từ chối dữ liệu đó thay vì cho rằng nó khớp với lược đồ đã công bố.
 
 ## Tiếp theo
 
-- Tiếp theo: [Xác thực đơn giản](../11-simple-auth/README.md)
+Quay lại [lộ trình học](../README.md#your-learning-path) hoặc khám phá
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
 ---
 

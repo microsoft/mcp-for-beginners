@@ -1,47 +1,75 @@
-# हा नमुना चालवित आहे
+# Python MCP क्लायंट
 
-`uv` इंस्टॉल करण्याची शिफारस केली जाते पण ते आवश्यक नाही, पहा [सूचना](https://docs.astral.sh/uv/#highlights)
+या धड्याचे लक्ष्य आहे [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- एक आभासी वातावरण तयार करा
+स्थानिक MCP सर्व्हर सुरू करून त्याच्याशी संवाद साधणारा क्लायंट चालवा.
 
-```bash
-python -m venv venv
-```
+## तुम्ही काय शिकाल
 
-## -1- आभासी वातावरण सक्रिय करा
+सर्व्हरची क्षमता शोधा, संसाधन वाचा आणि टूल कॉल करा.
 
-```bash
-venv\Scripts\activate
-```
+## पूर्वतयारी
 
-## -2- अवलंबित्वे इंस्टॉल करा
+CPython वापरा **3.13.17** आणि **mcp==2.3.0**.
 
-```bash
-pip install "mcp[cli]"
-```
+## सेटअप आणि चालवा
 
-## -3- नमुना चालवा
+या डिरेक्टरीमधून:
 
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python client.py
 ```
 
-तुम्हाला खालीलप्रमाणे आउटपुट दिसेल:
+macOS किंवा Linux वर, याच्या मदतीने सक्रिय करा `source .venv/bin/activate`.
+क्लायंट सुरू करतो `server.py` stdio द्वारे `sys.executable`शोधतो
+सर्व्हर, टूल्स आणि संसाधनांची यादी करतो, वाचतो `greeting://World`आणि कॉल करतो
+`add(1, 7)`टूलचा परिणाम आहे `{"result": 8}`.
+Stdio म्हणजे प्रक्रिया मानक इनपुट आणि आउटपुटद्वारे संदेशांची देवाणघेवाण करतात;
+`sys.executable` क्लायंट चालवणारा Python इंटरप्रिटर ओळखतो.
 
-```text
-LISTING RESOURCES
-Resource:  ('meta', None)
-Resource:  ('nextCursor', None)
-Resource:  ('resources', [])
-INFO Processing request of type ListToolsRequest server.py:534
-LISTING TOOLS
-Tool:  add
-READING RESOURCE
-INFO Processing request of type ReadResourceRequest server.py:534
-CALL TOOL
-INFO Processing request of type CallToolRequest server.py:534
-[TextContent(type='text', text='8', annotations=None)]
-```
+## तुम्ही काय शिकाल
+
+`Client(..., mode="2026-07-28")` जुन्या आवृत्तीकडे स्वयंचलित फॉलबॅक होण्यास प्रतिबंध करते
+हँडशेक (प्रोटोकॉलची प्रारंभिक वाटाघाटी)Pinned mode एक कॅश केलेला
+कृत्रिम डिस्कव्हरी परिणाम जतन करतो: तयार केलेले मूल्य
+स्थानिक पातळीवर, सर्व्हरकडून मिळवलेले नसते. परिणामी,
+`session.discover()` सर्व्हरशी संपर्क न करता परत करू शकतो. क्लायंट
+स्पष्टपणे वापरतो `send_discover("2026-07-28")`पडताळतो `DiscoverResult`आणि
+त्यानंतरच्या विनंत्यांसाठी परत आलेला परिणाम स्वीकारतो.
+टाइप केलेल्या परिणाम ऑब्जेक्टमध्ये उपलब्ध असतात `.tools`, `.resources`आणि `.resource_templates`;
+त्या साध्या याद्या नसतात.
+
+रिपॉझिटरीच्या मूळ डिरेक्टरीतून, चालवा
+[सामायिक Python चाचण्या](../../../tests/python/README.md).
+त्या क्लायंट वेगळ्या कार्यरत डिरेक्टरीतूनही चालवतात.
+
+पर्यायी स्थानिक कोड-लुकअप सरावासाठी, पाहा
+[stdio द्वारे कोड लुकअप](./code-lookup/README.md). यातला फरक पाहायला मिळतो
+फोल्डर निवडणे, प्रक्रिया परवानग्या आणि मॉडेल डेटाचा उघड होणारा प्रवेश यांमधला.
+
+स्रोत नमुना: [अधिकृत SDK क्लायंट ट्रान्सपोर्ट्स](https://py.sdk.modelcontextprotocol.io/client/transports/).
+
+## समस्यानिवारण
+
+क्लायंटला इंपोर्ट करता येत नसल्यास `mcp`आवश्यकता स्थापित केलेले वातावरण सक्रिय करा. डिस्कव्हरी अयशस्वी झाल्यास,
+त्रुटीचा आउटपुट तपासा आणि याची खात्री करा की
+या सोल्यूशन डिरेक्टरीमध्ये क्लायंट आणि सर्व्हरच्या फाइल्स आहेत.
+
+## तुमचे आकलन तपासा
+
+हा क्लायंट स्पष्ट डिस्कव्हरी विनंती का पाठवतो? केवळ Pinned mode मुळे
+सर्व्हरशी संपर्क न करता कॅश केलेला कृत्रिम परिणाम परत मिळू शकतो.
+
+## सारांश
+
+क्लायंट सर्व्हर सुरू करतो, त्याची क्षमता शोधतो आणि टूल कॉल करतो.
+
+## पुढे काय
+
+पुढे सुरू ठेवा [LLM क्लायंट धडा](../../../03-llm-client/README.md).
 
 ---
 

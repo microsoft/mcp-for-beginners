@@ -1,174 +1,204 @@
-# Spring AI MCP アプリを Azure Container Apps にデプロイする
+# Azure を使用した OAuth 保護付き MCP デプロイを計画する
 
-> [!WARNING]
-> この結合された認可/リソースサーバーは学習および開発/テスト用途を目的としています。 
-> 本番システムでは専用のアイデンティティプロバイダー、永続的なサインキー、および管理されたシークレットストアに格納された資格情報を使用してください。
+このレッスンでは [MCP 仕様 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Azure Container Apps がコンテナーをホストし、Azure API Management (APIM) がその
+MCP エンドポイントの前段にあるゲートウェイとなります。
 
+**ステージ 5 · 上級 · 所要時間の目安 60～120 分**, セットアップ、ダウンロード、
+クラウドのプロビジョニングを除く。まず以下を完了してください： [モジュール 02 のセキュリティ](../../02-Security/README.md),
+、 [ローカル OAuth レッスン](README.md)、および [モジュール 09](../../09-CaseStudy/README.md).
+APIM は、バックエンドに到達する前にリクエストを認証してルーティングできるゲートウェイです。
+バックエンドの認可チェックに取って代わるものではありません。
+クロスオリジンリソース共有 (CORS) は、どのブラウザーオリジンが
+レスポンスを読み取れるかを制御します。認可の代わりにはなりません。
+OpenID Connect (OIDC) は OAuth 上に構築された ID レイヤーです。
 
+> [!IMPORTANT]
+> この付録はデプロイ設計のチェックリストであり、テスト済みの Azure
+> デプロイ手順ではありません。変更を加えていないローカルデモは、
+> パブリックな受信トラフィックを受け入れられる状態ではありません。ローカルテストでは、Container App、APIM ポリシー、外部 ID
+> プロバイダー、またはクラウド認証情報を使用していません。
 
+## 学習内容
 
-```bash
-az containerapp up \
-  --name my-mcp-app \
-  --resource-group MyResourceGroup \
-  --location eastus \
-  --environment MyContainerEnv \
-  --image myregistry.azurecr.io/my-mcp-server:latest \
-  --ingress external \
-  --target-port 8080 \
-  --query properties.configuration.ingress.fqdn
-```
+- パブリック MCP リソースと認可サーバーの発行者を特定する。
+- ゲートウェイとバックエンドで必要なチェックを説明する。
+- デプロイを本番環境対応と呼ぶ前に、受け入れテストを計画する。
 
-これにより、HTTPS が有効なパブリックにアクセス可能なコンテナ アプリが作成されます（Azure はデフォルトの `*.azurecontainerapps.io` ドメインに無料の TLS 証明書を発行します ([Custom domain names and free managed certificates in Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements))). コマンド出力にはアプリのFQDN（例：`my-mcp-app.eastus.azurecontainerapps.io`）が含まれ、これが<strong>issuer URL</strong> のベースになります。APIM からアプリに接続できるように HTTP イングレスが有効であることを確認してください（上記のとおり）。テスト/開発環境では `--ingress external` オプションを使用するか、[Microsoftドキュメント](https://learn.microsoft.com/azure/container-apps/custom-domains-managed-certificates)に従いカスタムドメインを TLS でバインドします（[Custom domain names and free managed certificates in Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)）。OAuth クライアントシークレットなどの機密情報は、Container Apps シークレットまたは Azure Key Vault に保存し、環境変数としてコンテナにマッピングしてください。
+## 対象バージョンとテスト済みソース
 
-## Spring Authorization Server の設定
+| コンポーネント | 対象 |
+|---|---|
+| MCP 仕様 | 2026-07-28 |
+| Java LTS | Temurin 25.0.5.1+2 |
+| Maven | 3.9.16 |
+| Spring Boot | 参照先： [pom.xml](../../../../05-AdvancedTopics/mcp-oauth2-demo/pom.xml) |
+| Spring AI | 2.1.0 |
+| MCP Java SDK | 2.2.0 |
+| MCP Inspector | 2.18.0 |
+| Inspector 用 Node.js | 26.14.0 |
 
-Spring Boot アプリのコードに Spring Authorization Server と Resource Server のスターターを含めます。`RegisteredClient`（開発/テスト用に `client_credentials` グラント）と JWT キーソースを設定します。たとえば、`application.properties` に次を設定します:
+まずは [ローカルのセットアップと Inspector の手順](README.md)を参照してください。実際の
+実装を基準とし、別の構成例は用いません。
 
-```properties
-# OAuth2 client (for testing token issuance)
-demo.oauth.client-id=${OAUTH_CLIENT_ID:mcp-client}
-demo.oauth.client-secret=${OAUTH_CLIENT_SECRET}
-```
+- [Application.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/java/com/example/mcp/Application.java) では以下を登録しています：
+  greeting ツールとループバック用の Host/および Origin の許可リスト。
+- [SecurityConfiguration.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/java/com/example/mcp/SecurityConfiguration.java)
+  では認可サーバーとリソースサーバーのフィルターを分離し、
+  保護されたリソースのメタデータを公開して、発行者、リソースのオーディエンス、スコープを検証します。
+- [application.properties](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/resources/application.properties) では以下を定義しています：
+  ローカルの発行者、リソース、ポート。
+- [OAuthMcpProtocolTest.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/test/java/com/example/mcp/OAuthMcpProtocolTest.java)
+  では、ローカルでのトークン発行、メタデータ、認証済み MCP 呼び出し、および
+  トランスポートの拒否ケースをテストします。
+- [SecurityConfigurationTest.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/test/java/com/example/mcp/SecurityConfigurationTest.java)
+  では、クライアント構成を確認し、誤った JWT 発行者とオーディエンスを拒否します。
 
-セキュリティフィルターチェーンを定義して Authorization Server と Resource Server を有効化します。例：
+これらのテストによって、ゲートウェイが同じ動作を維持することが証明されるわけではありません。
+この演習では、デプロイ可能な APIM ポリシーは提供しません。
 
-```java
-@Configuration
-@EnableWebSecurity
-public class SecurityConfiguration {
+## パブリックリソースと発行者を選択する
 
-    @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        OAuth2AuthorizationServerConfigurer<HttpSecurity> authzServer = OAuth2AuthorizationServerConfigurer.authorizationServer();
-        http
-            .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
-            // 認可サーバーのエンドポイントを有効にする
-            .apply(authzServer.and())
-            // リソースサーバーを有効にする（受信リクエストでJWTを検証）
-            .oauth2ResourceServer(oauth2 -> oauth2.jwt(withDefaults()))
-            // CSRFを無効化する（MCPサーバーはブラウザベースではない）
-            .csrf(csrf -> csrf.disable())
-            // クライアントデモツールのためにCORSを許可する
-            .cors(withDefaults());
-        return http.build();
-    }
+「 <strong>発行者</strong> 」は、トークンに署名する認可サーバーを識別します。
+「 <strong>リソースオーディエンス</strong> 」は、トークンがアクセスできる API を識別します。クライアント ID は
+呼び出し元アプリケーションを識別するもので、MCP リソースのオーディエンスではありません。
 
-    // インメモリクライアント（RegisteredClient）およびJWKソースを定義する
-    @Bean
-    public RegisteredClientRepository registeredClientRepository(
-        @Value("${demo.oauth.client-id}") String clientId,
-        @Value("${demo.oauth.client-secret}") String clientSecret) {
-      PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
-        RegisteredClient client = RegisteredClient.withId("1")
-        .clientId(clientId)
-        .clientSecret(encoder.encode(clientSecret))
-            .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
-            .scope("mcp.read")
-            .clientSettings(ClientSettings.builder().build())
-            .tokenSettings(TokenSettings.builder().build())
-            .build();
-        return new InMemoryRegisteredClientRepository(client);
-    }
+たとえば、以下は設計上のプレースホルダーであり、デプロイ済みのエンドポイントではありません。
 
-    @Bean
-    public JWKSource<SecurityContext> jwkSource() {
-        // RSAキーを生成する（開発／テスト用で、起動時に新規生成）
-        RSAKey rsaKey = new RSAKeyGenerator(2048).keyID("1").generate();
-        JWKSet jwkSet = new JWKSet(rsaKey);
-        return (selector, context) -> selector.select(jwkSet);
-    }
-}
-```
+| 設定 | 例 | 合意が必要な内容 |
+|---|---|---|
+| パブリック MCP リソース | `https://mcp.example.com/mcp` | クライアントの `resource` パラメーター、JWT オーディエンス、APIM のオーディエンスチェック、バックエンドのオーディエンスチェック |
+| 認可サーバーの発行者 | `https://login.example.com/tenant` | プロバイダーのメタデータ、JWT 発行者、APIM の信頼設定、バックエンドの信頼設定 |
+| 必須の権限 | `mcp.access` | トークンの権限と、ゲートウェイおよび/バックエンド双方の認可ルール |
+| 保護されたリソースのメタデータ | MCP チャレンジで通知されるパブリック HTTPS URL | メタデータの `resource` はパブリック MCP リソースであり、 `authorization_servers` は信頼する発行者を示します |
 
-これによりデフォルトの OAuth2 エンドポイント `/oauth2/token`（トークン発行）と `/oauth2/jwks`（JSON Web Key Set）が公開されます。（Spring のデフォルトの `AuthorizationServerSettings` は `/oauth2/token` と `/oauth2/jwks` にマッピングします ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize))。）サーバーは上記のRSAキーで署名されたJWTアクセストークンを発行し、その公開キーを `https://<your-app>:/oauth2/jwks` で公開します。
+APIM が異なるプライベートバックエンドのホスト名に接続する場合でも、オーディエンスにはパブリック MCP リソース URI を使用します。
+これらの値を一貫させ、
+クライアント ID や無関係な API のトークンを受け入れるように検証を弱めないでください。
 
-**OpenID Connect 発見を有効にする:** APIM が発行者と JWKS を自動取得できるよう、セキュリティ設定に `.oidc(Customizer.withDefaults())` を追加して OIDC プロバイダー設定エンドポイントを有効にします ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build))。例：
+サンプルでは、ローカルのクライアント認証情報グラント、メモリー内のクライアントレジストリ、
+および起動時に生成される署名キーを使用します。 `DEMO_OAUTH_ISSUER` または
+`DEMO_OAUTH_RESOURCE` を変更するとデモのアドレスは変わりますが、外部の
+ID プロバイダーとの統合、キーの永続化、本番環境の信頼設定は行われません。
 
-```java
-http
-  .apply(authzServer.and())
-  .securityMatcher(authzServer.getEndpointsMatcher())
-  .with(authzServer, authz -> authz
-      .oidc(Customizer.withDefaults()));  // <– /.well-known/openid-configuration を有効にします
-```
+本番環境へのデプロイ前に、永続的なキーのローテーションと認証情報管理を備えた
+専用の認可サーバー連携を実装し、検証してください。
+対話型クライアントには、PKCE を用いた OAuth 2.1 認可コードフロー、
+認可レスポンスの発行者検証、および最新のクライアント登録要件が必要です。
+非推奨の DCR より CIMD を優先してください。ローカルのマシン間通信
+デモでは、これらの対話型フローを実装していません。
+[最新の MCP 認可要件](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
 
-これにより `/.well-known/openid-configuration` が公開され、APIM がメタデータに利用できます。最後に、JWT の **audience** クレームをカスタマイズして APIM の `<audiences>` チェックに合格させることもできます。例として、トークンカスタマイザを追加します：
+## Container App の境界を準備する
 
-```java
-@Bean
-public OAuth2TokenCustomizer<OAuth2TokenClaimsContext> tokenCustomizer() {
-    return context -> {
-        // カスタムオーディエンスを設定します（例：クライアントIDまたはAPI識別子）
-        context.getClaims().audience(Collections.singletonList("mcp-client"));
-    };
-}
-```
+このカスタム Java サーバーには、スタンドアロンのコンテナーアプリを使用します。コンテナーを
+ホストしても、MCP 認可が自動的に追加またはアップグレードされるわけではありません。
 
-これによりトークンは `"aud": ["mcp-client"]` を含み、APIM が期待するクライアントIDまたはスコープに合致します。
+1. プロジェクトをローカルでビルドして検証するには、 [README](README.md)に従い、
+   Dockerfile を [Docker が使える環境で](../../../../05-AdvancedTopics/mcp-oauth2-demo/Dockerfile) ビルドしてください。コンテナーの
+   実行は、ローカルの Maven テストでは対象としていません。
+2. このサンプルに合わせて、受信トラフィックの転送先ポートを **8081**, に設定する計画を立てます。デフォルトの
+   `SERVER_ADDRESS=127.0.0.1` 設定では、コンテナーポートフォワーディング経由で到達できません。
+   コンテナー内で `SERVER_ADDRESS=0.0.0.0` にバインドすることは、受信トラフィックに必要ですが、
+   アプリケーションがパブリック利用に対応した状態になるわけではありません。
+3. SDK のヘッダー検証機能は維持してください。ローカル専用の許可リストを、
+   レビュー済みで明示的なバックエンドの/ゲートウェイ Host 値と、選択したトポロジーで許可されたブラウザー Origin
+   に置き換えます。ルーティングを機能させるために検証を削除したり、制限のない
+   ワイルドカードを使用したりしないでください。転送ヘッダーを信頼するのは、
+   管理下にあるゲートウェイからのものに限ります。
+4. APIM から到達できるプライベートバックエンドを優先するか、バックエンドの受信トラフィックを
+   想定するゲートウェイネットワークに制限します。ゲートウェイ構成を
+   簡単にするためだけに、Container App をパブリックに公開しないでください。
+5. パブリック境界では HTTPS を必須とし、バックエンドの TLS 証明書を検証します。
+   認証情報は、イメージのレイヤー、コマンド、ソースファイルではなく、
+   マネージドシークレットまたは Key Vault に保存します。
+6. レプリカを追加する前に、キーの永続化とプロバイダーとの連携を解決してください。
+   変更を加えていないデモのプロセスごとの署名キーは、共有 ID
+   サービスではなく、再起動のたびに変わります。
 
-## トークンおよび JWKS エンドポイントの公開
+対応しているホスティングと受信トラフィックの選択肢については、以下を参照してください：
+[Container Apps 上の MCP](https://learn.microsoft.com/azure/container-apps/mcp-overview)
+および [Container Apps の受信トラフィック](https://learn.microsoft.com/azure/container-apps/ingress-overview).
 
-デプロイ後、アプリの<strong>issuer URL</strong> は `https://<app-fqdn>` となります（例：`https://my-mcp-app.eastus.azurecontainerapps.io`）。OAuth2 エンドポイントは以下です:
+## APIM の境界を構成する
 
-- **トークンエンドポイント:** `https://<app-fqdn>/oauth2/token` – クライアントがトークンを取得するための場所（client_credentials フロー）。
-- **JWKS エンドポイント:** `https://<app-fqdn>/oauth2/jwks` – JWK セットを返す場所（APIMが署名キー取得に使用）。
-- **OpenID 設定:** `https://<app-fqdn>/.well-known/openid-configuration` – OIDC 発見のJSON（`issuer`、`token_endpoint`、`jwks_uri`などを含む）。
+APIM を使用して、既存の MCP HTTP エンドポイントを保護し、ルーティングします。
+マネージド MCP 機能を有効にすると、バックエンドのプロトコルもアップグレードされるとは考えないでください。
 
-APIM は **OpenID 設定 URL** を使用して `jwks_uri` を検出します。たとえば、コンテナアプリの FQDN が `my-mcp-app.eastus.azurecontainerapps.io` の場合、APIM の `<openid-config url="...">` は `https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration` を使用してください。（Spring はデフォルトでメタデータ内の `issuer` を同じベースURLに設定します ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize))。）
+**両方の境界で検証する.** 適切なトークン検証
+ポリシーを構成し、ツールリクエストをルーティングする前に、信頼できる署名、発行者、有効期限、パブリック MCP オーディエンス、
+および必須の権限を確認します。プロバイダーが実際に使用するスコープまたはアプリケーション権限のクレーム形式に合わせてください。
+APIM が同じリクエストを検証する場合でも、バックエンドの JWT および
+権限の検証は有効にしておきます。
 
-## Azure API Management (`validate-jwt`) の設定
+APIM の `validate-jwt` ポリシーでは、プロバイダーの OpenID Connect ディスカバリー
+ドキュメントを使用して署名キーを特定できます。実際のプロバイダーがサポートするメタデータと
+キーのローテーション構成を使用してください。このデモでは OIDC ディスカバリーを有効にしていません。
+が存在すると `/.well-known/openid-configuration` 想定しないでください。また、
+認可サーバーのディスカバリーと MCP の保護されたリソースのメタデータを混同しないでください。
 
-Azure APIM で、インバウンドポリシーに `<validate-jwt>` を使用して Spring Authorization Server の JWT を検証するポリシーを追加します。簡単な設定では、OpenID Connect メタデータ URL を使用できます。ポリシースニペット例：
+**ディスカバリーを利用可能にしておく.** クライアントが取得しようとしているアクセストークンを要求せずに、保護されたリソースのメタデータへ
+ルーティングします。401
+`WWW-Authenticate` チャレンジとその `resource_metadata` URL を維持してください。このチャレンジ
+とメタデータには、ループバックやプライベートコンテナーのアドレスではなく、到達可能なパブリック HTTPS URL を含めます。APIM がバックエンドに到達する前に
+リクエストを拒否する場合、APIM 自身の 401 が適切なメタデータチャレンジを
+返す必要があります。
+認可サーバーのディスカバリーとトークンエンドポイントは、MCP ツール
+ルートでアクセストークンを要求する対象から除外してください。ただし、トークンエンドポイントでは引き続き
+プロバイダーのクライアント認証が必要です。
 
-```xml
-<inbound>
-  <validate-jwt header-name="Authorization" require-scheme="Bearer">
-    <openid-config url="https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration" />
-    <audiences>
-      <audience>mcp-client</audience>  <!-- Expected audience in the JWT -->
-    </audiences>
-    <issuers>
-      <issuer>https://my-mcp-app.eastus.azurecontainerapps.io</issuer>
-    </issuers>
-  </validate-jwt>
-  <!-- (optional) other policies -->
-</inbound>
-```
+統合されたローカルデモでは、認可サーバーと MCP リソースの両方が同じオリジンを共有するため、
+ローカルの発行者を基にメタデータチャレンジを構築します。認可サーバーを
+MCP リソースから分離するには、そのロジックを調整し、ゲートウェイ経由でテストする
+必要があります。アドレスプロパティを変更するだけでは不十分です。
 
-このポリシーにより、APIM は Spring Auth Server から OpenID 構成を取得し、JWKS を取得して各トークンが信頼できるキーで署名され、正しい audience を持つことを検証します。(`<issuers>` を省略した場合、APIM はメタデータから自動的に `issuer` クレームを使用します)。`<audience>` はトークン内のクライアントIDまたは API リソース識別子に一致させてください（この例では `"mcp-client"` に設定しました）。これは Microsoft の `validate-jwt` と `<openid-config>` の使用に関するドキュメントにも合致します ([Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation))。
+**プロトコルを維持する.** POST `/mcp`と、次を含む JSON ボディを転送します：
+リクエストごとの `_meta`, `MCP-Protocol-Version`, `Mcp-Method`, `Mcp-Name`と
+必須のコンテンツネゴシエーションヘッダー。JSON-RPC エラーとストリーミング
+POST レスポンスを維持し、ログイン用 HTML への置き換え、完了までの進行状況のバッファリング、
+または不適切なタイムアウトの適用をしないでください。起動時のハンドシェイク、
+セッションヘッダー、再開可能な GET トランスポートを追加しないでください。認証済みの
+MCP の結果を呼び出し元間で共有キャッシュしないでください。
 
-検証後、APIM はリクエスト（元の `Authorization` ヘッダーを含む）をバックエンドへ転送します。Spring アプリはリソースサーバーでもあるためトークンを再検証しますが、APIM が既に有効性を保証しています。（開発時は APIM のチェックだけに頼り、アプリのチェックを無効化できますが、両方残すのが安全です。）
+**無関係なトークンを転送しない.** 同じ MCP リソースに紐付いたベアラー
+トークンは、APIM を経由してその MCP バックエンドに渡し、そこで再度検証できます。
+これは、1 つの論理リソースに対するゲートウェイ転送であり、
+別の API 向けに発行されたトークンを受け入れたり、下流サービスに中継したりする許可ではありません。
+下流呼び出しには、個別に認可され、適切な対象を指定した認証情報を取得してください。
+トークンを受け入れさせるために、バックエンドの検証を無効化したり、
+オーディエンスチェックを置き換えたりしないでください。
 
-## 設定例
+参照先： [APIM での MCP アクセスの保護](https://learn.microsoft.com/azure/api-management/secure-mcp-servers)
+および [validate-jwt ポリシーのリファレンス](https://learn.microsoft.com/azure/api-management/validate-jwt-policy).
 
-| セット項目          | 例の値                                                             | 備考                                       |
-|--------------------|----------------------------------------------------------------------|--------------------------------------------|
-| **Issuer**         | `https://my-mcp-app.eastus.azurecontainerapps.io`                    | コンテナアプリの URL（ベース URI）          |
-| <strong>トークンエンドポイント</strong> | `https://my-mcp-app.eastus.azurecontainerapps.io/oauth2/token`       | Spring のデフォルトトークンエンドポイント ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize))  |
-| **JWKS エンドポイント**  | `https://my-mcp-app.eastus.azurecontainerapps.io/oauth2/jwks`        | デフォルト JWK セットエンドポイント ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize))    |
-| **OpenID 設定**  | `https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration` | OIDC 発見ドキュメント（自動生成）             |
-| **APIM audience**  | `mcp-client`                                                         | OAuth クライアント ID または API リソース名  |
-| **APIM ポリシー**    | `<openid-config url="https://.../.well-known/openid-configuration" />` | `<validate-jwt>` がこの URL を使用 ([Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)) |
+## デプロイの受け入れチェックリスト
 
-## よくある落とし穴
+パブリックゲートウェイに対して以下のチェックを実行し、デプロイが動作すると説明する前に、実際のコマンドと
+出力を記録してください。
 
-- **HTTPS/TLS:** APIM ゲートウェイは OpenID/JWKS エンドポイントに対し有効な証明書の HTTPS が必要です。Azure Container Apps はデフォルトで Azure 管理ドメインに信頼された TLS 証明書を提供します ([Custom domain names and free managed certificates in Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements))。カスタムドメインを使用する場合は証明書をバインドしてください（Azure の無料管理証明書機能を利用可能） ([Custom domain names and free managed certificates in Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements))。APIM がエンドポイント証明書を信用できなければ `<validate-jwt>` はメタデータの取得に失敗します。
+- トークンがない場合は、到達可能な保護されたリソースのメタデータチャレンジを伴う 401 が返される。
+  メタデータにはパブリックリソースと信頼された発行者が記載されている。
+- 発行者、オーディエンス、権限が誤っているトークン、期限切れのトークン、および無効な署名は、
+  APIM とバックエンドの両方で拒否される。チェックを迂回できる別ルートがない。
+- 認可された最新プロトコル対応クライアントがサーバーを検出し、一覧を取得して
+  `hello`を呼び出し、APIM 経由で想定される挨拶を受け取る。
+- 生のレスポンスでは `resultType`が維持され、未対応のバージョンは拒否される。
+  Origin/と Host の保護、および POST のみを許可する動作が維持される。
+- ストリーミングを使用する場合は、進行状況と完了が維持される。ゲートウェイのキャッシュ、
+  CORS、エラーポリシー、タイムアウトが MCP の契約を変えない。
+- 再起動、署名キーのローテーション、レプリカのテストを行っても、意図した
+  認可動作が維持され、ログにトークンが露出しない。
 
-- **エンドポイントのアクセス可能性:** Spring アプリのエンドポイントが APIM から到達可能である必要があります。`--ingress external`（またはポータルでのイングレス有効化）が最も簡単です。内部または vNet バウンド環境を選択した場合、APIM（デフォルトでパブリック）がアプリに到達できない可能性があります（同じ VNet に配置しない限り）。テスト環境では、APIM が `.well-known` と `/jwks` URL にアクセスできるようにパブリックイングレスを推奨します。
+ローカルの Java と Inspector のテスト結果が適用されるのはローカルサンプルのみです。Azure の
+デプロイ動作を証明するものではありません。Azure リソース、ルーティング、ポリシー、
+プロバイダーの信頼設定、デプロイ費用を、構成済みのご自身のデプロイ環境で検証してください。
 
-- **OpenID Discovery 有効化:** Spring Authorization Server はデフォルトで OIDC が有効化されていない限り、`/.well-known/openid-configuration` を公開しません。上記の `.oidc(Customizer.withDefaults())` をセキュリティ設定に含め、プロバイダー設定エンドポイントを有効にしてください ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build))。そうでないと APIM の `<openid-config>` 呼び出しは 404 エラーになります。
+## 確認と次のステップ
 
-- **Audience クレーム:** Spring のデフォルトは `aud` クレームにクライアントIDを設定します。APIM の `<audience>` チェックが失敗する場合は、トークンカスタマイズ（前述のとおり）を行うか、APIM ポリシーを調整してください。JWT の audience が `<audience>` 設定と一致していることを確認してください。
-
-- **JSON メタデータ解析:** OpenID 設定の JSON は有効でなければなりません。Spring のデフォルト設定は標準的な OIDC メタデータドキュメントを生成します。正しい `issuer` と `jwks_uri` を含むことを確認してください。Spring をプロキシやパスベースのルートの背後にホストしている場合は、このメタデータ内の URL を再確認してください。APIM はこれらの値をそのまま使用します。
-
-- **ポリシーの順序:** APIM ポリシーでは `<validate-jwt>` をバックエンドへのルーティングの<strong>前</strong>に配置してください。そうしないと、有効なトークンなしで呼び出しがアプリに到達する可能性があります。また、`<validate-jwt>` は `<inbound>` の直下に置き（別の条件の内側にネストしない）、APIM が適用するようにしてください。
-
-上記の手順に従うことで、Azure Container Apps 上で Spring AI MCP サーバーを実行し、Azure API Management で最小限のポリシーで OAuth2 JWT の検証が可能になります。重要なポイントは、Spring 認証エンドポイントを TLS 有効のパブリックアクセスで公開し、OIDC 発見を有効化し、APIM の `validate-jwt` を OpenID 設定 URL に向けて JWKS を自動取得させることです。この構成は開発/テスト環境に適しています。本番環境では適切なシークレット管理、トークン有効期間設定、JWKS キーのローテーションなどを検討してください。
-
-
-**参考:** デフォルトエンドポイントについては Spring Authorization Server のドキュメントを参照してください（[Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)）および OIDC 設定については（[Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)）; `validate-jwt` の例については Microsoft APIM のドキュメントを参照してください（[Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)）; また、デプロイと証明書に関しては Azure Container Apps のドキュメントを参照してください（[Deploy Java Spring Boot apps to Azure Container Apps - Java on Azure | Microsoft Learn](https://learn.microsoft.com/en-us/azure/developer/java/identity/deploy-spring-boot-to-azure-container-apps#:~:text=Now%20you%20can%20deploy%20your,CLI%20command)）（[Custom domain names and free managed certificates in Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)）。
+ゲートウェイがトークンを検証する場合、バックエンドは独自のオーディエンスおよび
+権限チェックを省略してもよいでしょうか？いいえ。両方の境界で認可を適用し、検証してください。
+この付録は設計演習であり、デプロイ手順ではありません。
+[上級トピックのインデックス](../README.md) に戻り、別のステージ 5 のトピックを選択してください。
 
 ---
 

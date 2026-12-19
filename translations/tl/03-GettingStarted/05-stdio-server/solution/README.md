@@ -1,22 +1,29 @@
-# MCP stdio Server Solutions
+# Mga solusyon para sa MCP stdio server
 
-> **⚠️ Mahalaga**: Ang mga solusyong ito ay na-update upang gumamit ng **stdio transport** ayon sa rekomendasyon ng MCP Specification 2025-06-18. Ang orihinal na SSE (Server-Sent Events) transport ay hindi na ginagamit.
+Itinatarget ng araling ito ang [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Narito ang mga kumpletong solusyon para sa paggawa ng MCP servers gamit ang stdio transport sa bawat runtime:
+Pagkatapos ng [aralin tungkol sa stdio](../README.md), pumili ng solusyon. Ipinapaliwanag ng bawat gabay ang
+mga kinakailangan ng runtime nito at kung paano ito patakbuhin. Ang stdio (standard input at output)
+ay nagkokonekta ng client sa isang lokal na proseso. Gamitin ang Streamable HTTP para sa isang hiwalay na
+naka-host na server; hindi na ginagamit ang legacy HTTP+SSE.
 
-- [TypeScript](../../../../../03-GettingStarted/05-stdio-server/solution/typescript) - Kumpletong implementasyon ng stdio server
-- [Python](../../../../../03-GettingStarted/05-stdio-server/solution/python) - Python stdio server gamit ang asyncio
-- [.NET](../../../../../03-GettingStarted/05-stdio-server/solution/dotnet) - .NET stdio server na may dependency injection
+Pumili ng runtime:
 
-Ang bawat solusyon ay nagpapakita ng:
-- Pagsasaayos ng stdio transport
-- Pagde-define ng mga server tools
-- Tamang paghawak ng JSON-RPC messages
-- Integrasyon sa MCP clients tulad ng Claude
+- [TypeScript](./typescript/README.md)
+- [Python](./python/README.md)
+- [.NET](./dotnet/README.md)
 
-Ang lahat ng solusyon ay sumusunod sa kasalukuyang MCP specification at gumagamit ng inirerekomendang stdio transport para sa pinakamainam na performance at seguridad.
+Ipinapakita ng mga solusyon ang mga tool gamit ang stdio. Iniiwasan ng stdio ang lokal na HTTP listener
+ngunit hindi nito pinapalitan ang ligtas na pagpapatupad ng tool o awtorisasyon. Sundin ang bawat
+tagubilin ng gabay para sa isang client na sumusuporta sa target na protocol.
+
+## Ano ang susunod
+
+Magpatuloy sa [Streamable HTTP](../../06-http-streaming/README.md).
 
 ---
 
-**Paunawa**:  
-Ang dokumentong ito ay isinalin gamit ang AI translation service na [Co-op Translator](https://github.com/Azure/co-op-translator). Bagama't sinisikap naming maging tumpak, tandaan na ang mga awtomatikong pagsasalin ay maaaring maglaman ng mga pagkakamali o hindi pagkakatugma. Ang orihinal na dokumento sa kanyang katutubong wika ang dapat ituring na opisyal na pinagmulan. Para sa mahalagang impormasyon, inirerekomenda ang propesyonal na pagsasalin ng tao. Hindi kami mananagot sa anumang hindi pagkakaunawaan o maling interpretasyon na dulot ng paggamit ng pagsasaling ito.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Pagtatanggi**:
+Ang dokumentong ito ay isinalin gamit ang serbisyo ng AI translation na [Co-op Translator](https://github.com/Azure/co-op-translator). Bagama't nagsusumikap kami para sa katumpakan, pakatandaan na ang awtomatikong pagsasalin ay maaaring maglaman ng mga pagkakamali o hindi pagkakatugma. Ang orihinal na dokumento sa orihinal nitong wika ang dapat ituring na pangunahing sanggunian. Para sa mahahalagang impormasyon, inirerekomenda ang propesyonal na pagsasalin ng tao. Hindi kami mananagot sa anumang maling pagkakaintindi o maling interpretasyon na nagmula sa paggamit ng pagsasaling ito.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

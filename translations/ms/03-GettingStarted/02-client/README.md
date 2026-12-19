@@ -1,29 +1,58 @@
-# Membuat klien
+# Membina klien
 
-Klien adalah aplikasi atau skrip khusus yang berkomunikasi secara langsung dengan Pelayan MCP untuk meminta sumber, alat, dan arahan. Berbeza dengan menggunakan alat pemeriksa, yang menyediakan antara muka grafik untuk berinteraksi dengan pelayan, menulis klien anda sendiri membolehkan interaksi secara berprogram dan automatik. Ini membolehkan pembangun mengintegrasikan keupayaan MCP ke dalam aliran kerja mereka sendiri, mengautomasikan tugas, dan membina penyelesaian khusus yang disesuaikan dengan keperluan tertentu.
+Pelajaran ini menyasarkan [Spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Gambaran Keseluruhan
+**Tahap:** Pemula. **Anggaran masa:** 45–90 minit, tidak termasuk persediaan.
+**Prasyarat:** [Pelayan pertama anda](../01-first-server/README.md).
 
-Pelajaran ini memperkenalkan konsep klien dalam ekosistem Protokol Konteks Model (MCP). Anda akan belajar cara menulis klien sendiri dan menghubungkannya ke Pelayan MCP.
+**Perjalanan:** [Sebelumnya: Pelayan pertama](../01-first-server/README.md) |
+[Seterusnya: Klien dengan LLM](../03-llm-client/README.md).
 
-## Objektif Pembelajaran
+Klien ialah aplikasi atau skrip tersuai yang berkomunikasi secara langsung dengan Pelayan MCP untuk meminta sumber, alat dan gesaan. Tidak seperti menggunakan alat pemeriksa, yang menyediakan antara muka grafik untuk berinteraksi dengan pelayan, menulis klien sendiri membolehkan interaksi secara terprogram dan automatik. Ini membolehkan pembangun menyepadukan keupayaan MCP ke dalam aliran kerja mereka sendiri, mengautomasikan tugas dan membina penyelesaian tersuai yang memenuhi keperluan tertentu.
+
+## Gambaran keseluruhan
+
+Pelajaran ini memperkenalkan konsep klien dalam ekosistem Model Context Protocol (MCP) . Anda akan belajar cara menulis klien sendiri dan menyambungkannya kepada Pelayan MCP.
+
+## Objektif pembelajaran
 
 Pada akhir pelajaran ini, anda akan dapat:
 
-- Memahami apa yang boleh dilakukan oleh klien.
-- Menulis klien anda sendiri.
-- Menghubungkan dan menguji klien dengan pelayan MCP untuk memastikan ia berfungsi seperti yang dijangka.
+- Memahami perkara yang boleh dilakukan oleh klien.
+- Menulis klien sendiri.
+- Menyambungkan dan menguji klien dengan pelayan MCP untuk memastikan pelayan itu berfungsi seperti yang dijangka.
 
-## Apa yang terlibat dalam menulis klien?
+## Apakah yang diperlukan untuk menulis klien?
 
 Untuk menulis klien, anda perlu melakukan perkara berikut:
 
-- **Mengimport perpustakaan yang betul**. Anda akan menggunakan perpustakaan yang sama seperti sebelum ini, hanya konstruksi yang berbeza.
-- **Mewujudkan klien**. Ini akan melibatkan penciptaan instans klien dan menyambungkannya ke kaedah pengangkutan yang dipilih.
-- **Memutuskan sumber apa yang hendak disenaraikan**. Pelayan MCP anda mempunyai sumber, alat dan arahan, anda perlu memutuskan yang mana satu untuk disenaraikan.
-- **Mengintegrasikan klien ke dalam aplikasi hos**. Setelah anda tahu keupayaan pelayan, anda perlu mengintegrasikannya ke dalam aplikasi hos supaya jika pengguna menaip arahan atau perintah lain, ciri pelayan yang sepadan akan dipanggil.
+- **Import pustaka yang betul**. Anda akan menggunakan pustaka yang sama seperti sebelum ini, cuma binaan yang berbeza.
+- **Mewujudkan instans klien**. Ini melibatkan penciptaan instans klien dan penyambungannya kepada kaedah pengangkutan yang dipilih.
+- **Tentukan sumber yang hendak disenaraikan**. Pelayan MCP anda mempunyai sumber, alat dan gesaan; anda perlu menentukan yang mana hendak disenaraikan.
+- **Sepadukan klien dengan aplikasi hos**. Setelah mengetahui keupayaan pelayan, anda perlu menyepadukannya dengan aplikasi hos supaya apabila pengguna menaip gesaan atau arahan lain, ciri pelayan yang sepadan akan dipanggil.
 
-Sekarang setelah kita memahami secara keseluruhan apa yang akan kita lakukan, mari kita lihat contoh seterusnya.
+Setelah memahami secara umum perkara yang akan kita lakukan, mari lihat satu contoh.
+
+### Permintaan yang manakah datang dahulu?
+
+Dalam `2026-07-28` tiada `initialize` jabat tangan dan tiada panggilan pertama yang diwajibkan.
+Setiap permintaan membawa versi protokol dan keupayaan kliennya dalam `_meta`,
+jadi kedua-dua permintaan berikut sah sebagai permintaan pertama:
+
+| Permintaan pertama | Apabila klien memilihnya | Perkara yang dikembalikan oleh pelayan |
+| --- | --- | --- |
+| `server/discover` | Klien mahukan versi yang disokong dan keupayaan pelayan sebelum melakukan perkara lain. | `supportedVersions`, keupayaan dan maklumat pelayan. |
+| `tools/list` (atau mana-mana permintaan biasa yang lain) | Klien sudah mengetahui versi yang dikehendakinya. | Hasil biasa, atau `-32022` dengan versi yang disokong jika versi itu salah. |
+
+Pelayan MESTI melaksanakan `server/discover`; klien BOLEH memanggilnya. Beberapa
+contoh di bawah membuat penemuan dahulu; itu ialah pilihan klien tersebut, bukan
+peraturan protokol. Langkah `first-request-without-discovery` dalam
+[transkrip wayar 3.17](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json) membuktikan bahawa susunan
+yang satu lagi berfungsi dengan pelayan sebenar.
+
+Untuk latihan pilihan menggunakan kod setempat dan kebenaran proses, cuba
+[latihan carian kod stdio Python](./solution/python/code-lookup/README.md).
+Latihan ini menggunakan repositori sementara dan tidak memerlukan model atau akaun awan.
 
 ### Contoh klien
 
@@ -31,111 +60,130 @@ Mari kita lihat contoh klien ini:
 
 ### TypeScript
 
+Klien lengkap ini dijalankan daripada `solution/typescript` selepas `npm ci` dan `npm run build`:
+
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
 const transport = new StdioClientTransport({
   command: "node",
-  args: ["server.js"]
+  args: ["./build/index.js"]
 });
 
 const client = new Client(
   {
     name: "example-client",
     version: "1.0.0"
-  }
+  },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } }
 );
 
 await client.connect(transport);
 
-// Senarai arahan
+// List prompts
 const prompts = await client.listPrompts();
 
-// Dapatkan arahan
+// Get a prompt
 const prompt = await client.getPrompt({
-  name: "example-prompt",
+  name: "review-code",
   arguments: {
-    arg1: "value"
+    code: "console.log(\"hello\");"
   }
 });
 
-// Senarai sumber
+console.log("Prompt: ", prompt.messages[0].content);
+
+// List resources
 const resources = await client.listResources();
+for(let resource in resources.resources) {
+  console.log("Resource: ", resource);
+}
 
-// Baca sumber
+// List resource templates
+const templates = await client.listResourceTemplates();
+for(let template of templates.resourceTemplates) {
+  console.log("Resource template: ", template.name);
+}
+
+// Read a resource
 const resource = await client.readResource({
-  uri: "file:///example.txt"
+  uri: "greeting://hello"
 });
+const content = resource.contents[0];
+console.log("Resource: ", "text" in content ? content.text : content.blob);
 
-// Panggil alat
+// Call a tool
 const result = await client.callTool({
-  name: "example-tool",
+  name: "add",
   arguments: {
-    arg1: "value"
+    a: 1,
+    b: 8
   }
 });
+
+console.log("Tool result: ", result);
+
+await client.close();
 ```
 
-Dalam kod sebelumnya kita:
-
-- Mengimport perpustakaan
-- Membuat instans klien dan menyambungkannya menggunakan stdio sebagai pengangkutan.
-- Menyenaraikan arahan, sumber dan alat dan memanggilnya semua.
-
-Itulah dia, klien yang boleh bercakap dengan Pelayan MCP.
-
-Mari kita ambil masa dalam bahagian latihan seterusnya dan pecahkan setiap petikan kod serta jelaskan apa yang sedang berlaku.
+Gelung klien yang disertakan dalam repositori `for...in` mencetak indeks sumber, bukan nama sumber
+. Ia tidak mencetak sebarang indeks sumber apabila pelayan tidak menyenaraikan sumber konkrit; templat disenaraikan secara berasingan.
+Templat disenaraikan secara berasingan.
 
 ## Latihan: Menulis klien
 
-Seperti yang disebutkan di atas, mari kita ambil masa untuk menerangkan kodnya, dan anda boleh mengikutnya dengan menulis kod jika mahu.
+Seperti yang dinyatakan di atas, mari kita luangkan masa untuk menerangkan kod ini; anda juga boleh menulis kod bersama-sama jika mahu.
+Pilih satu bahasa. Snippet berikut dibina berdasarkan satu sama lain; untuk Python,
+letakkan snippet penyenaraian dan pemanggilan di dalam blok tersambung `async with`
+sebelum blok itu tamat. Penyelesaian yang dipautkan menyediakan fail lengkap.
 
-### -1- Mengimport perpustakaan
+### -1- Import pustaka
 
-Mari import perpustakaan yang kita perlukan, kita akan memerlukan rujukan ke klien dan protokol pengangkutan pilihan kita, stdio. stdio adalah protokol untuk perkara yang dimaksudkan untuk dijalankan pada mesin tempatan anda. SSE adalah protokol pengangkutan lain yang akan kita tunjukkan dalam bab akan datang tetapi itu adalah pilihan lain anda. Untuk sekarang, mari teruskan dengan stdio.
+Import pustaka klien dan pengangkutan. Dengan **stdio**, klien melancarkan
+pelayan setempat dan bertukar-tukar mesej melalui input dan output standardnya.
+Untuk pelayan yang dihoskan secara berasingan, lihat
+[Streamable HTTP](../06-http-streaming/README.md). Pengangkutan HTTP+SSE yang lebih lama
+tidak lagi disokong; jangan gunakannya untuk pelaksanaan baharu.
 
 #### TypeScript
 
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 ```
 
 #### Python
 
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp import Client, StdioServerParameters
 ```
 
 #### .NET
 
 ```csharp
-using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 ```
 
 #### Java
 
-Untuk Java, anda akan membuat klien yang menyambung ke pelayan MCP dari latihan sebelumnya. Menggunakan struktur projek Java Spring Boot yang sama dari [Getting Started with MCP Server](../../../../03-GettingStarted/01-first-server/solution/java), buat kelas Java baru bernama `SDKClient` dalam folder `src/main/java/com/microsoft/mcp/sample/client/` dan tambahkan import berikut:
+Untuk Java, anda akan mencipta klien yang bersambung kepada pelayan MCP daripada latihan sebelumnya. Dengan menggunakan struktur projek Java Spring Boot yang sama daripada [Bermula dengan Pelayan MCP](../../../../03-GettingStarted/01-first-server/solution/java), cipta kelas Java baharu bernama `SDKClient` dalam folder `src/main/java/com/microsoft/mcp/sample/client/` dan tambahkan import berikut:
 
 ```java
 import java.util.Map;
-import org.springframework.web.reactive.function.client.WebClient;
-import io.modelcontextprotocol.client.McpClient;
-import io.modelcontextprotocol.client.transport.WebFluxSseClientTransport;
-import io.modelcontextprotocol.spec.McpClientTransport;
-import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
-import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
-import io.modelcontextprotocol.spec.McpSchema.ListToolsResult;
+import io.modelcontextprotocol.modern.client.McpClient;
+import io.modelcontextprotocol.modern.client.transport.HttpClientMcpTransport;
+import io.modelcontextprotocol.modern.client.transport.McpClientTransport;
+import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
+import io.modelcontextprotocol.modern.McpSchema.ListToolsResult;
 ```
 
 #### Rust
 
-Anda perlu menambah kebergantungan berikut ke dalam fail `Cargo.toml` anda.
+Anda perlu menambahkan kebergantungan berikut pada fail `Cargo.toml` anda.
 
 ```toml
 [package]
@@ -144,117 +192,84 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-rmcp = { version = "0.5.0", features = ["client", "transport-child-process"] }
+rmcp = { version = "3.12.1", features = ["client", "transport-child-process"] }
 serde_json = "1.0.141"
 tokio = { version = "1.46.1", features = ["rt-multi-thread"] }
 ```
 
-Dari situ, anda boleh mengimport perpustakaan yang diperlukan dalam kod klien anda.
+Selepas itu, anda boleh mengimport pustaka yang diperlukan ke dalam kod klien anda.
 
 ```rust
 use rmcp::{
     RmcpError,
-    model::CallToolRequestParam,
-    service::ServiceExt,
+    model::{CallToolRequestParams, ClientConfig, ProtocolVersion},
+    service::{ClientLifecycleMode, ClientServiceExt},
     transport::{ConfigureCommandExt, TokioChildProcess},
 };
 use tokio::process::Command;
 ```
 
-Mari kita teruskan ke penciptaan instans.
+Mari beralih kepada penginstanan.
 
-### -2- Mencipta instans klien dan pengangkutan
+### -2- Menginstankan klien dan pengangkutan
 
-Kita perlu membuat instans pengangkutan dan instans klien kita:
+Kita perlu mencipta instans pengangkutan dan instans klien:
 
 #### TypeScript
+
+Tetapkan semakan secara eksplisit. `connect()` melaksanakan `server/discover`; pelayan yang tidak menawarkan versi ini akan gagal dan bukannya turun taraf secara senyap.
 
 ```typescript
 const transport = new StdioClientTransport({
   command: "node",
-  args: ["server.js"]
+  args: ["./build/index.js"]
 });
 
 const client = new Client(
   {
     name: "example-client",
     version: "1.0.0"
-  }
+  },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } }
 );
 
 await client.connect(transport);
 ```
 
-Dalam kod sebelumnya kita telah:
-
-- Membuat instans pengangkutan stdio. Perhatikan bagaimana ia menentukan command dan args untuk cara mencari dan memulakan pelayan kerana itulah sesuatu yang kita perlu lakukan ketika mencipta klien.
-
-    ```typescript
-    const transport = new StdioClientTransport({
-        command: "node",
-        args: ["server.js"]
-    });
-    ```
-
-- Mewujudkan klien dengan memberi nama dan versi.
-
-    ```typescript
-    const client = new Client(
-    {
-        name: "example-client",
-        version: "1.0.0"
-    });
-    ```
-
-- Menyambungkan klien ke pengangkutan yang dipilih.
-
-    ```typescript
-    await client.connect(transport);
-    ```
-
 #### Python
 
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp.types import DiscoverResult
+import asyncio
+from pathlib import Path
+import sys
+from mcp import Client, StdioServerParameters
 
-# Cipta parameter pelayan untuk sambungan stdio
-server_params = StdioServerParameters(
-    command="mcp",  # Boleh laksana
-    args=["run", "server.py"],  # Argumen baris arahan pilihan
-    env=None,  # Pembolehubah persekitaran pilihan
-)
-
-async def run():
-    async with stdio_client(server_params) as (read, write):
-        async with ClientSession(
-            read, write
-        ) as session:
-            # Mulakan sambungan
-            await session.initialize()
-
-          
+async def main() -> None:
+    parameters = StdioServerParameters(
+        command=sys.executable, args=[str(Path(__file__).with_name("server.py"))],
+    )
+    async with Client(parameters, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        print(discovery.supported_versions)
 
 if __name__ == "__main__":
-    import asyncio
-
-    asyncio.run(run())
+    asyncio.run(main())
 ```
 
-Dalam kod sebelumnya kita telah:
-
-- Mengimport perpustakaan yang diperlukan
-- Mewujudkan objek parameter pelayan kerana kita akan menggunakan ini untuk menjalankan pelayan supaya kita boleh menyambung kepadanya dengan klien kita.
-- Mendefinisikan kaedah `run` yang seterusnya memanggil `stdio_client` yang memulakan sesi klien.
-- Membuat titik masuk di mana kita menyediakan kaedah `run` kepada `asyncio.run`.
+Dalam contoh ini, `StdioServerParameters` mengenal pasti proses pelayan.
+`main` menyambungkan klien, menghantar permintaan penemuan, mengesahkan respons,
+dan menggunakan keupayaan yang diiklankan oleh pelayan. Titik masuk dijalankan `main`
+dengan `asyncio.run`.
 
 #### .NET
 
-```dotnet
-using Microsoft.Extensions.AI;
+```csharp
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -262,24 +277,30 @@ builder.Configuration
     .AddEnvironmentVariables()
     .AddUserSecrets<Program>();
 
-
-
 var clientTransport = new StdioClientTransport(new()
 {
     Name = "Demo Server",
-    Command = "dotnet",
-    Arguments = ["run", "--project", "path/to/file.csproj"],
+    Command = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet",
+    Arguments = [Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
+        "../../../../server/bin/Debug/net10.0/server.dll"))],
+    InheritEnvironmentVariables = false,
+    EnvironmentVariables = new Dictionary<string, string?>
+    {
+        ["DOTNET_ROOT"] = Environment.GetEnvironmentVariable("DOTNET_ROOT")
+    },
 });
 
-await using var mcpClient = await McpClient.CreateAsync(clientTransport);
+await using var mcpClient = await McpClient.CreateAsync(clientTransport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 ```
 
-Dalam kod sebelumnya kita telah:
+Dalam kod sebelumnya, kita telah:
 
-- Mengimport perpustakaan yang diperlukan.
-- Membuat pengangkutan stdio dan mencipta klien `mcpClient`. Klien ini adalah sesuatu yang akan kita gunakan untuk menyenaraikan dan memanggil ciri pada Pelayan MCP.
+- Mengimport pustaka yang diperlukan.
+- Mencipta pengangkutan stdio dan klien `mcpClient`. Klien itu akan kita gunakan untuk menyenaraikan dan memanggil ciri pada Pelayan MCP.
 
-Perhatikan, dalam "Arguments", anda boleh menunjuk sama ada kepada *.csproj* atau ke fail boleh laku.
+Argumen ini merujuk kepada DLL pelayan yang telah dikompil. Bina
+[projek pelayan](./solution/server/README.md) yang bersebelahan sebelum menjalankan klien ini.
 
 #### Java
 
@@ -287,7 +308,7 @@ Perhatikan, dalam "Arguments", anda boleh menunjuk sama ada kepada *.csproj* ata
 public class SDKClient {
     
     public static void main(String[] args) {
-        var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl("http://localhost:8080"));
+        var transport = HttpClientMcpTransport.builder("http://127.0.0.1:8080/mcp").build();
         new SDKClient(transport).run();
     }
     
@@ -299,46 +320,48 @@ public class SDKClient {
 
     public void run() {
         var client = McpClient.sync(this.transport).build();
-        client.initialize();
+        System.out.println("Server = " + client.discover());
         
-        // Logik pelanggan anda bermula di sini
+        // Your client logic goes here
     }
 }
 ```
 
-Dalam kod sebelumnya kita telah:
+Dalam kod sebelumnya, kita telah:
 
-- Membuat kaedah utama yang menyediakan pengangkutan SSE yang menunjuk ke `http://localhost:8080` di mana pelayan MCP kita akan berjalan.
-- Membuat kelas klien yang mengambil pengangkutan sebagai parameter konstruktor.
-- Dalam kaedah `run`, kita mencipta klien MCP segerak menggunakan pengangkutan dan memulakan sambungan.
-- Menggunakan pengangkutan SSE (Server-Sent Events) yang sesuai untuk komunikasi berasaskan HTTP dengan pelayan MCP Java Spring Boot.
+- Mencipta kaedah utama yang menyediakan pengangkutan Streamable HTTP yang menunjuk kepada `http://localhost:8080`; ia berkomunikasi dengan titik akhir MCP lalai pelayan, `/mcp`.
+- Mencipta kelas klien yang menerima pengangkutan sebagai parameter pembina.
+- Mencipta klien segerak daripada pakej `io.modelcontextprotocol.modern` SDK rasmi dan membuat penemuan `2026-07-28`.
+- Gunakan `HttpClientMcpTransport` untuk Streamable HTTP bagi setiap permintaan, tanpa pemulaan legasi atau sesi protokol.
 
 #### Rust
 
-Perhatikan klien Rust ini menganggap pelayan adalah projek bersebelahan yang bernama "calculator-server" dalam direktori yang sama. Kod di bawah akan memulakan pelayan dan menyambung kepadanya.
+Klien Rust yang disertakan dalam repositori memulakan pelayan daripada `03-GettingStarted/01-first-server/solution/rust`. Ia menggunakan penemuan dengan `2026-07-28` sebagai satu-satunya versi pilihan.
 
 ```rust
-async fn main() -> Result<(), RmcpError> {
-    // Anggap pelayan adalah projek adik bernama "calculator-server" dalam direktori yang sama
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let server_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .expect("failed to locate workspace root")
-        .join("calculator-server");
+        .join("../../../01-first-server/solution/rust");
 
-    let client = ()
-        .serve(
+    let client = ClientConfig::default()
+        .with_protocol_version(ProtocolVersion::V_2026_07_28)
+        .serve_with_lifecycle(
             TokioChildProcess::new(Command::new("cargo").configure(|cmd| {
-                cmd.arg("run").current_dir(server_dir);
+                cmd.args(["run", "--quiet", "--locked"])
+                    .current_dir(server_dir);
             }))
             .map_err(RmcpError::transport_creation::<TokioChildProcess>)?,
+            ClientLifecycleMode::Discover {
+                preferred_versions: vec![ProtocolVersion::V_2026_07_28],
+            },
         )
         .await?;
 
-    // TODO: Mulakan
+    // Discovery has completed; later requests carry their own protocol context.
 
-    // TODO: Senaraikan alat
+    // TODO: List tools
 
-    // TODO: Panggil alat tambah dengan argumen = {"a": 3, "b": 2}
+    // TODO: Call add tool with arguments = {"a": 3, "b": 2}
 
     client.cancel().await?;
     Ok(())
@@ -347,183 +370,105 @@ async fn main() -> Result<(), RmcpError> {
 
 ### -3- Menyenaraikan ciri pelayan
 
-Kini, kita mempunyai klien yang boleh disambungkan jika program dijalankan. Namun, ia tidak sebenarnya menyenaraikan cirinya jadi mari kita lakukan itu seterusnya:
+Kini, kita mempunyai klien yang boleh bersambung apabila program dijalankan. Namun, klien itu sebenarnya tidak menyenaraikan cirinya, jadi mari kita lakukan perkara itu seterusnya:
 
 #### TypeScript
 
+Periksa ciri yang diiklankan oleh pelayan:
+
 ```typescript
-// Senarai arahan
-const prompts = await client.listPrompts();
-
-// Senarai sumber
-const resources = await client.listResources();
-
-// senarai alat
 const tools = await client.listTools();
+const resources = await client.listResources();
+const templates = await client.listResourceTemplates();
+const prompts = await client.listPrompts();
 ```
 
 #### Python
 
 ```python
-# Senaraikan sumber yang tersedia
-resources = await session.list_resources()
-print("LISTING RESOURCES")
-for resource in resources:
-    print("Resource: ", resource)
-
-# Senaraikan alat yang tersedia
-tools = await session.list_tools()
-print("LISTING TOOLS")
-for tool in tools.tools:
-    print("Tool: ", tool.name)
+# Inside the connected Client block:
+resources = await client.list_resources()
+print([str(resource.uri) for resource in resources.resources])
+tools = await client.list_tools()
+print([tool.name for tool in tools.tools])
+templates = await client.list_resource_templates()
+print([template.uri_template for template in templates.resource_templates])
 ```
 
-Di sini kita menyenaraikan sumber yang tersedia, `list_resources()` dan alat, `list_tools` dan mencetak keluar.
+Di sini kita menyenaraikan sumber yang tersedia, `list_resources()` serta alat, `list_tools` dan mencetaknya.
 
 #### .NET
 
-```dotnet
-foreach (var tool in await client.ListToolsAsync())
+```csharp
+Console.WriteLine("Listing tools");
+var tools = await mcpClient.ListToolsAsync();
+foreach (var tool in tools)
 {
-    Console.WriteLine($"{tool.Name} ({tool.Description})");
+    Console.WriteLine($"Connected to server with tools: {tool.Name}");
 }
 ```
 
-Di atas adalah contoh bagaimana kita boleh menyenaraikan alat di pelayan. Untuk setiap alat, kita kemudian mencetak namanya.
+Di atas ialah contoh cara kita boleh menyenaraikan alat pada pelayan. Bagi setiap alat, kita kemudian mencetak namanya.
 
 #### Java
 
 ```java
-// Senaraikan dan tunjukkan alat
-ListToolsResult toolsList = client.listTools();
+// List and demonstrate tools
+ListToolsResult toolsList = client.tools().list();
 System.out.println("Available Tools = " + toolsList);
-
-// Anda juga boleh ping pelayan untuk mengesahkan sambungan
-client.ping();
 ```
 
-Dalam kod sebelumnya kita telah:
+Dalam kod sebelumnya, kita telah:
 
-- Memanggil `listTools()` untuk mendapatkan semua alat yang tersedia dari pelayan MCP.
-- Menggunakan `ping()` untuk mengesahkan sambungan ke pelayan berfungsi.
-- `ListToolsResult` mengandungi maklumat tentang semua alat termasuk nama, penerangan, dan skema input mereka.
+- Memanggil `client.tools().list()` untuk mendapatkan alat pelayan.
+- Menerima `ListToolsResult` yang mengandungi maklumat tentang semua alat, termasuk nama, perihalan dan skema inputnya.
 
-Bagus, kini kita telah menangkap semua ciri tersebut. Soalnya bila kita menggunakannya? Baiklah, klien ini agak mudah, mudah dari segi bahawa kita perlu memanggil ciri-ciri tersebut secara nyata apabila kita mahu. Dalam bab seterusnya, kita akan membuat klien yang lebih maju yang mempunyai akses kepada model bahasa berskala besar, LLM sendiri. Untuk kini, mari lihat bagaimana kita boleh memanggil ciri-ciri pada pelayan:
+Protokol ini tidak lagi mentakrifkan `ping`. Apabila anda perlu menyemak sokongan versi atau keupayaan, panggil `server/discover`.
+
+Bagus, kini kita telah mendapatkan semua ciri. Persoalannya sekarang, bila kita menggunakannya? Klien ini agak ringkas, maksudnya kita perlu memanggil ciri secara eksplisit apabila kita mahu menggunakannya. Dalam bab seterusnya, kita akan mencipta klien yang lebih canggih yang mempunyai akses kepada model bahasa besar (LLM) sendiri. Buat masa ini, mari lihat cara memanggil ciri pada pelayan:
 
 #### Rust
 
-Dalam fungsi utama, selepas memulakan klien, kita boleh memulakan pelayan dan menyenaraikan beberapa cirinya.
+Dalam fungsi `main` , selepas menyambungkan klien, baca maklumat pelayan dan senaraikan beberapa cirinya. Tiada `initialize` jabat tangan; setiap permintaan membawa metadata protokolnya sendiri.
 
 ```rust
-// Inisialisasi
 let server_info = client.peer_info();
 println!("Server info: {:?}", server_info);
 
-// Senaraikan alat
+// List tools
 let tools = client.list_tools(Default::default()).await?;
 println!("Available tools: {:?}", tools);
 ```
 
-### -4- Memanggil ciri-ciri
+### -4- Memanggil ciri
 
-Untuk memanggil ciri-ciri kita perlu memastikan kita menentukan argumen yang betul dan dalam beberapa kes nama apa yang kita cuba panggil.
+Untuk memanggil ciri, kita perlu memastikan bahawa kita menetapkan argumen yang betul dan, dalam sesetengah keadaan, nama perkara yang cuba dipanggil.
 
 #### TypeScript
 
+Baca ucapan salam, dapatkan gesaan semakan dan panggil operasi tambah:
+
 ```typescript
-
-// Baca sumber
-const resource = await client.readResource({
-  uri: "file:///example.txt"
-});
-
-// Panggil alat
-const result = await client.callTool({
-  name: "example-tool",
-  arguments: {
-    arg1: "value"
-  }
-});
-
-// panggil arahan
-const promptResult = await client.getPrompt({
-    name: "review-code",
-    arguments: {
-        code: "console.log(\"Hello world\")"
-    }
-})
+const resource = await client.readResource({ uri: "greeting://Ada" });
+const prompt = await client.getPrompt({ name: "review-code", arguments: { code: "const x = 1;" } });
+const result = await client.callTool({ name: "add", arguments: { a: 1, b: 8 } });
+console.log(resource.contents, prompt.messages, result.content);
+await client.close();
 ```
-
-Dalam kod sebelumnya kita:
-
-- Membaca sumber, kita panggil sumber dengan memanggil `readResource()` sambil menentukan `uri`. Ini kemungkinan besar kelihatan seperti pada pelayan:
-
-    ```typescript
-    server.resource(
-        "readFile",
-        new ResourceTemplate("file://{name}", { list: undefined }),
-        async (uri, { name }) => ({
-          contents: [{
-            uri: uri.href,
-            text: `Hello, ${name}!`
-          }]
-        })
-    );
-    ```
-
-    Nilai `uri` kami `file://example.txt` sepadan dengan `file://{name}` pada pelayan. `example.txt` akan dipetakan ke `name`.
-
-- Memanggil alat, kita panggil dengan menentukan `name` dan `arguments` seperti berikut:
-
-    ```typescript
-    const result = await client.callTool({
-        name: "example-tool",
-        arguments: {
-            arg1: "value"
-        }
-    });
-    ```
-
-- Mendapat arahan, untuk mendapatkan arahan, anda panggil `getPrompt()` dengan `name` dan `arguments`. Kod pelayan kelihatan seperti berikut:
-
-    ```typescript
-    server.prompt(
-        "review-code",
-        { code: z.string() },
-        ({ code }) => ({
-            messages: [{
-            role: "user",
-            content: {
-                type: "text",
-                text: `Please review this code:\n\n${code}`
-            }
-            }]
-        })
-    );
-    ```
-
-    dan kod klien hasil anda kelihatan seperti ini untuk sepadan dengan apa yang diisytiharkan pada pelayan:
-
-    ```typescript
-    const promptResult = await client.getPrompt({
-        name: "review-code",
-        arguments: {
-            code: "console.log(\"Hello world\")"
-        }
-    })
-    ```
 
 #### Python
 
 ```python
-# Baca satu sumber
-print("READING RESOURCE")
-content, mime_type = await session.read_resource("greeting://hello")
+from mcp.types import TextResourceContents
 
-# Panggil satu alat
-print("CALL TOOL")
-result = await session.call_tool("add", arguments={"a": 1, "b": 7})
-print(result.content)
+resource = await client.read_resource("greeting://World")
+for content in resource.contents:
+    if isinstance(content, TextResourceContents):
+        print(content.text)
+result = await client.call_tool("add", {"a": 1, "b": 7})
+if result.is_error:
+    raise RuntimeError(str(result.content))
+print(result.structured_content)
 ```
 
 Dalam kod sebelumnya, kita telah:
@@ -533,83 +478,88 @@ Dalam kod sebelumnya, kita telah:
 
 #### .NET
 
-1. Mari tambah kod untuk memanggil alat:
+1. Mari tambahkan kod untuk memanggil alat:
 
   ```csharp
   var result = await mcpClient.CallToolAsync(
-      "Add",
+      "add",
       new Dictionary<string, object?>() { ["a"] = 1, ["b"] = 3  },
       cancellationToken:CancellationToken.None);
   ```
 
-1. Untuk mencetak keputusan, ini adalah beberapa kod untuk mengendalikannya:
+1. Untuk mencetak hasilnya, berikut ialah kod untuk mengendalikannya:
 
   ```csharp
-  Console.WriteLine(result.Content.First(c => c.Type == "text").Text);
-  // Sum 4
+  Console.WriteLine("Result: " + ((TextContentBlock)result.Content[0]).Text);
+  // Result: Sum 4
   ```
 
 #### Java
 
 ```java
-// Panggil pelbagai alat kalkulator
-CallToolResult resultAdd = client.callTool(new CallToolRequest("add", Map.of("a", 5.0, "b", 3.0)));
+// Call various calculator tools
+CallToolResult resultAdd = client.tool("add").arguments(Map.of("a", 5.0, "b", 3.0)).call();
 System.out.println("Add Result = " + resultAdd);
 
-CallToolResult resultSubtract = client.callTool(new CallToolRequest("subtract", Map.of("a", 10.0, "b", 4.0)));
+CallToolResult resultSubtract = client.tool("subtract").arguments(Map.of("a", 10.0, "b", 4.0)).call();
 System.out.println("Subtract Result = " + resultSubtract);
 
-CallToolResult resultMultiply = client.callTool(new CallToolRequest("multiply", Map.of("a", 6.0, "b", 7.0)));
+CallToolResult resultMultiply = client.tool("multiply").arguments(Map.of("a", 6.0, "b", 7.0)).call();
 System.out.println("Multiply Result = " + resultMultiply);
 
-CallToolResult resultDivide = client.callTool(new CallToolRequest("divide", Map.of("a", 20.0, "b", 4.0)));
+CallToolResult resultDivide = client.tool("divide").arguments(Map.of("a", 20.0, "b", 4.0)).call();
 System.out.println("Divide Result = " + resultDivide);
 
-CallToolResult resultHelp = client.callTool(new CallToolRequest("help", Map.of()));
+CallToolResult resultHelp = client.tool("help").arguments(Map.of()).call();
 System.out.println("Help = " + resultHelp);
 ```
 
-Dalam kod sebelumnya kita telah:
+Dalam kod sebelumnya, kita telah:
 
-- Memanggil beberapa alat kalkulator menggunakan kaedah `callTool()` dengan objek `CallToolRequest`.
-- Setiap panggilan alat menentukan nama alat dan `Map` argumen yang diperlukan oleh alat itu.
-- Alat pelayan mengharapkan nama parameter tertentu (seperti "a", "b" untuk operasi matematik).
-- Keputusan dikembalikan sebagai objek `CallToolResult` yang mengandungi respons dari pelayan.
+- Memanggil alat kalkulator menggunakan pembina SDK moden `client.tool(...).arguments(...).call()` .
+- Setiap panggilan alat menetapkan nama alat dan `Map` argumen yang diperlukan oleh alat tersebut.
+- Alat pelayan menjangkakan nama parameter tertentu, (seperti "a", "b" untuk operasi matematik).
+- Hasil dikembalikan sebagai objek `CallToolResult` yang mengandungi respons daripada pelayan.
 
 #### Rust
 
 ```rust
-// Panggil alat tambah dengan argumen = {"a": 3, "b": 2}
+// Call add tool with arguments = {"a": 3, "b": 2}
 let a = 3;
 let b = 2;
 let tool_result = client
-    .call_tool(CallToolRequestParam {
-        name: "add".into(),
-        arguments: serde_json::json!({ "a": a, "b": b }).as_object().cloned(),
-    })
+    .call_tool(
+        CallToolRequestParams::new("add").with_arguments(
+            serde_json::json!({ "a": a, "b": b })
+                .as_object()
+                .cloned()
+                .unwrap_or_default(),
+        ),
+    )
     .await?;
 println!("Result of {:?} + {:?}: {:?}", a, b, tool_result);
 ```
 
 ### -5- Menjalankan klien
 
-Untuk menjalankan klien, taipkan arahan berikut di terminal:
+Untuk menjalankan klien, taip perintah berikut dalam terminal:
 
 #### TypeScript
 
-Tambahkan entri berikut ke bahagian "scripts" dalam *package.json* anda:
-
-```json
-"client": "tsc && node build/client.js"
-```
+Daripada `solution/typescript`, jalankan:
 
 ```sh
+npm ci
+npm run build
 npm run client
 ```
 
+Klien memulakan pelayan `build/index.js` yang bersebelahan; terminal pelayan yang berasingan tidak diperlukan.
+
 #### Python
 
-Panggil klien dengan arahan berikut:
+Daripada `solution/python`, ikuti arahan
+[persediaannya](./solution/python/README.md), kemudian jalankan:
 
 ```sh
 python client.py
@@ -617,34 +567,40 @@ python client.py
 
 #### .NET
 
+Bina [projek pelayan](./solution/server/README.md)yang bersebelahan, kemudian jalankan
+klien daripada `solution/dotnet`:
+
 ```sh
 dotnet run
 ```
 
 #### Java
 
-Mula-mula, pastikan pelayan MCP anda berjalan pada `http://localhost:8080`. Kemudian jalankan klien:
+Mula-mula, pastikan pelayan MCP anda sedang berjalan pada `http://localhost:8080`. Kemudian jalankan klien:
 
 ```bash
-# Bina projek anda
+# Build you project
 ./mvnw clean compile
 
-# Jalankan klien
+# Run the client
 ./mvnw exec:java -Dexec.mainClass="com.microsoft.mcp.sample.client.SDKClient"
 ```
 
 Sebagai alternatif, anda boleh menjalankan projek klien lengkap yang disediakan dalam folder penyelesaian `03-GettingStarted\02-client\solution\java`:
 
 ```bash
-# Navigasi ke direktori penyelesaian
+# Navigate to the solution directory
 cd 03-GettingStarted/02-client/solution/java
 
-# Bina dan jalankan JAR
+# Build and run the JAR
 ./mvnw clean package
 java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
 #### Rust
+
+Daripada `solution/rust`, ikuti
+[panduan persediaan Rust](./solution/rust/README.md), kemudian jalankan:
 
 ```bash
 cargo fmt
@@ -653,35 +609,38 @@ cargo run
 
 ## Tugasan
 
-Dalam tugasan ini, anda akan menggunakan apa yang telah anda pelajari dalam membuat klien tetapi mencipta klien anda sendiri.
+Dalam tugasan ini, anda akan menggunakan perkara yang telah dipelajari untuk mencipta klien, tetapi anda akan membina klien anda sendiri.
 
-Berikut adalah pelayan yang boleh anda gunakan dan anda perlu memanggilnya melalui kod klien anda, cuba lihat jika anda boleh menambah lebih banyak ciri ke pelayan untuk menjadikannya lebih menarik.
+Berikut ialah pelayan yang boleh anda gunakan dan panggil melalui kod klien anda. Lihat sama ada anda boleh menambahkan lebih banyak ciri pada pelayan itu supaya lebih menarik.
 
 ### TypeScript
 
+Gunakan pelayan semasa ini untuk tugasan. Tambah satu lagi alat, kemudian lanjutkan klien yang ditetapkan versinya supaya dapat memanggilnya:
+
 ```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 
-// Cipta pelayan MCP
+function createServer(): McpServer {
 const server = new McpServer({
   name: "Demo",
   version: "1.0.0"
 });
 
-// Tambah alat penambahan
-server.tool("add",
-  { a: z.number(), b: z.number() },
+// Add an addition tool
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-// Tambah sumber salam dinamik
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -690,43 +649,52 @@ server.resource(
   })
 );
 
-// Mula menerima mesej pada stdin dan menghantar mesej pada stdout
+server.registerPrompt(
+  "review-code",
+  { argsSchema: z.object({ code: z.string() }) },
+  ({ code }) => ({
+    messages: [{
+      role: "user",
+      content: {
+        type: "text",
+        text: `Please review this code:\n\n${code}`
+      }
+    }]
+  })
+);
 
-async function main() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-  console.error("MCPServer started on stdin/stdout");
+return server;
 }
 
-main().catch((error) => {
-  console.error("Fatal error: ", error);
-  process.exit(1);
-});
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
 ### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
-# Cipta pelayan MCP
-mcp = FastMCP("Demo")
+# Create an MCP server
+mcp = MCPServer("Demo")
 
 
-# Tambah alat penambahan
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
 
-# Tambah sumber ucapan selamat dinamik
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 
+
+if __name__ == "__main__":
+    mcp.run()
 ```
 
 ### .NET
@@ -759,141 +727,104 @@ public static class CalculatorTool
 }
 ```
 
-Lihat projek ini untuk melihat bagaimana anda boleh [menambah arahan dan sumber](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/samples/EverythingServer/Program.cs).
+Lihat contoh rasmi untuk menambahkan [gesaan](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/EverythingServer.Core/Prompts) dan [sumber](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/EverythingServer.Core/Resources).
 
-Juga, semak pautan ini untuk cara memanggil [arahan dan sumber](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/src/ModelContextProtocol/Client/).
+Selain itu, lihat pautan ini untuk mengetahui cara memanggil [gesaan dan sumber](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/src/ModelContextProtocol.Core/Client).
 
 ### Rust
 
-Dalam [bahagian sebelumnya](../../../../03-GettingStarted/01-first-server), anda telah belajar bagaimana mencipta pelayan MCP ringkas dengan Rust. Anda boleh terus membina daripada situ atau semak pautan ini untuk lebih banyak contoh pelayan MCP berasaskan Rust: [Contoh Pelayan MCP](https://github.com/modelcontextprotocol/rust-sdk/tree/main/examples/servers)
+Dalam bahagian [sebelumnya](../../../../03-GettingStarted/01-first-server), anda telah belajar cara mencipta pelayan MCP ringkas dengan Rust. Anda boleh terus mengembangkannya atau melihat pautan ini untuk contoh pelayan MCP berasaskan Rust yang lain: [Contoh Pelayan MCP](https://github.com/modelcontextprotocol/rust-sdk/tree/main/examples/servers)
 
 ## Penyelesaian
 
-**Folder penyelesaian** mengandungi pelaksanaan klien lengkap yang sedia dijalankan yang menunjukkan semua konsep yang dibincangkan dalam tutorial ini. Setiap penyelesaian termasuk kod klien dan pelayan yang disusun dalam projek berasingan dan lengkap.
+Folder **penyelesaian** mengandungi klien khusus bahasa. Sesetengahnya melancarkan pelayan
+setempat, manakala klien Java bersambung kepada pelayan yang dijalankan secara berasingan.
+Keupayaan dan persediaan berbeza-beza; ikuti README untuk bahasa anda.
 
 ### 📁 Struktur Penyelesaian
 
-Direktori penyelesaian disusun mengikut bahasa pengaturcaraan:
+Pilih bahasa dalam [indeks penyelesaian](./solution/README.md). Setiap penyelesaian
+mempunyai fail projek dan panduan persediaannya sendiri. Direktori `solution/server` nya
+mengandungi pelayan .NET tambahan.
 
-```text
-solution/
-├── typescript/          # TypeScript client with npm/Node.js setup
-│   ├── package.json     # Dependencies and scripts
-│   ├── tsconfig.json    # TypeScript configuration
-│   └── src/             # Source code
-├── java/                # Java Spring Boot client project
-│   ├── pom.xml          # Maven configuration
-│   ├── src/             # Java source files
-│   └── mvnw             # Maven wrapper
-├── python/              # Python client implementation
-│   ├── client.py        # Main client code
-│   ├── server.py        # Compatible server
-│   └── README.md        # Python-specific instructions
-├── dotnet/              # .NET client project
-│   ├── dotnet.csproj    # Project configuration
-│   ├── Program.cs       # Main client code
-│   └── dotnet.sln       # Solution file
-├── rust/                # Rust client implementation
-|  ├── Cargo.lock        # Cargo lock file
-|  ├── Cargo.toml        # Project configuration and dependencies
-|  ├── src               # Source code
-|  │   └── main.rs       # Main client code
-└── server/              # Additional .NET server implementation
-    ├── Program.cs       # Server code
-    └── server.csproj    # Server project file
-```
+### 🚀 Kandungan Setiap Penyelesaian
 
-### 🚀 Apa yang Disertakan dalam Setiap Penyelesaian
-
-Setiap penyelesaian khusus bahasa menyediakan:
-
-- **Pelaksanaan klien lengkap** dengan semua ciri dari tutorial
-- **Struktur projek yang berfungsi** dengan kebergantungan dan konfigurasi yang betul
-- **Skrip bina dan jalankan** untuk pemasangan dan pelaksanaan yang mudah
-- **README terperinci** dengan arahan khusus bahasa
-- **Contoh pengendalian ralat** dan pemprosesan keputusan
+Setiap penyelesaian khusus bahasa merangkumi projek atau skrip serta README
+yang mengandungi arahan persediaan dan cara menjalankannya.
 
 ### 📖 Menggunakan Penyelesaian
 
-1. **Pergi ke folder bahasa pilihan anda**:
+Ikuti README bahasa yang dipilih untuk memasang kebergantungan, membina dan menjalankan
+klien. **Contoh output TypeScript** merangkumi objek gesaan dan ucapan salam
+templat, teks sumber dan hasil alat. Contohnya:
 
-   ```bash
-   cd solution/typescript/    # Untuk TypeScript
-   cd solution/java/          # Untuk Java
-   cd solution/python/        # Untuk Python
-   cd solution/dotnet/        # Untuk .NET
-   ```
-
-2. **Ikuti arahan README** dalam setiap folder untuk:
-   - Memasang kebergantungan
-   - Membina projek
-   - Menjalankan klien
-
-3. **Contoh output** yang sepatutnya anda lihat:
-
-   ```text
-   Prompt: Please review this code: console.log("hello");
-   Resource template: file
-   Tool result: { content: [ { type: 'text', text: '9' } ] }
-   ```
+```text
+Prompt:  { type: 'text', text: 'Please review this code:\n\nconsole.log("hello");' }
+Resource template:  greeting
+Resource:  Hello, hello!
+Tool result:  { _meta: ..., content: [ { type: 'text', text: '9' } ] }
+```
 
 Untuk dokumentasi lengkap dan arahan langkah demi langkah, lihat: **[📖 Dokumentasi Penyelesaian](./solution/README.md)**
 
 ## 🎯 Contoh Lengkap
 
-Kami telah menyediakan pelaksanaan klien lengkap dan berfungsi untuk semua bahasa pengaturcaraan yang dibincangkan dalam tutorial ini. Contoh ini menunjukkan fungsi penuh seperti yang diterangkan di atas dan boleh digunakan sebagai pelaksanaan rujukan atau titik permulaan untuk projek anda sendiri.
+Contoh kendiri ini menggambarkan pelbagai operasi klien. Contoh-contoh ini tidak
+semuanya melaksanakan ciri yang sama atau menggunakan pengangkutan yang sama.
 
-### Contoh Lengkap Tersedia
+### Contoh Lengkap yang Tersedia
 
-| Bahasa | Fail | Penerangan |
+| Bahasa | Fail | Perihalan |
 |----------|------|-------------|
-| **Java** | [`client_example_java.java`](../../../../03-GettingStarted/02-client/client_example_java.java) | Klien Java lengkap menggunakan pengangkutan SSE dengan pengendalian ralat yang menyeluruh |
-| **C#** | [`client_example_csharp.cs`](../../../../03-GettingStarted/02-client/client_example_csharp.cs) | Klien C# lengkap menggunakan pengangkutan stdio dengan permulaan pelayan automatik |
-| **TypeScript** | [`client_example_typescript.ts`](../../../../03-GettingStarted/02-client/client_example_typescript.ts) | Klien TypeScript lengkap dengan sokongan penuh protokol MCP |
-| **Python** | [`client_example_python.py`](../../../../03-GettingStarted/02-client/client_example_python.py) | Klien Python lengkap menggunakan corak async/await |
-| **Rust** | [`client_example_rust.rs`](../../../../03-GettingStarted/02-client/client_example_rust.rs) | Klien Rust lengkap menggunakan Tokio untuk operasi async |
+| **Java** | [`client_example_java.java`](../../../../03-GettingStarted/02-client/client_example_java.java) | Klien Java yang menggunakan Streamable HTTP |
+| **C#** | [`client_example_csharp.cs`](../../../../03-GettingStarted/02-client/client_example_csharp.cs) | Klien C lengkap yang menggunakan pengangkutan stdio dengan permulaan pelayan secara automatik# klien menggunakan pengangkutan stdio dengan permulaan pelayan secara automatik |
+| **TypeScript** | [`client_example_typescript.ts`](../../../../03-GettingStarted/02-client/client_example_typescript.ts) | Klien TypeScript yang menunjukkan alat, sumber dan prompt |
+| **Python** | [`client_example_python.py`](../../../../03-GettingStarted/02-client/client_example_python.py) | Klien Python tak segerak yang mengikuti kursor penomboran halaman untuk menyenaraikan setiap alat yang tersedia |
+| **Rust** | [`solution/rust/README.md`](./solution/rust/README.md) | Klien Rust semasa yang menggunakan Tokio untuk operasi tak segerak |
 
-Setiap contoh lengkap merangkumi:
+**Penggantinya:** Senarai Rust pendua telah dialih keluar kerana menggunakan
+kitar hayat legasi dan laluan pelayan setara yang tidak wujud. Gunakan penyelesaian Rust yang boleh dijalankan
+[Penyelesaian Rust](./solution/rust/README.md), yang memilih penemuan moden.
+Lihat [log perubahan 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+untuk jabat tangan yang dialih keluar.
 
-- ✅ **Penubuhan sambungan** dan pengendalian ralat
-- ✅ **Penerokaan pelayan** (alat, sumber, arahan apabila berkenaan)
-- ✅ **Operasi kalkulator** (tambah, tolak, darab, bahagi, bantuan)
-- ✅ **Pemprosesan keputusan** dan output yang diformatkan
-- ✅ **Pengendalian ralat yang menyeluruh**
+### Bermula dengan Contoh Lengkap
 
-- ✅ **Kod yang bersih dan didokumentasi** dengan komen langkah demi langkah
-
-### Memulakan dengan Contoh Lengkap
-
-1. **Pilih bahasa pilihan anda** dari jadual di atas
+1. **Pilih bahasa pilihan anda** daripada jadual di atas
 2. **Semak fail contoh lengkap** untuk memahami pelaksanaan sepenuhnya
-3. **Jalankan contoh** mengikut arahan dalam [`complete_examples.md`](./complete_examples.md)
-4. **Ubah suai dan kembangkan** contoh tersebut untuk kegunaan khusus anda
+3. **Jalankan contoh** menggunakan [`complete_examples.md`](./complete_examples.md)
+   atau panduan penyelesaian Rust
+4. **Ubah suai dan lanjutkan** contoh untuk kes penggunaan khusus anda
 
-Untuk dokumentasi terperinci mengenai menjalankan dan menyesuaikan contoh-contoh ini, lihat: **[📖 Dokumentasi Contoh Lengkap](./complete_examples.md)**
+Untuk dokumentasi terperinci tentang cara menjalankan dan menyesuaikan contoh ini, lihat: **[📖 Dokumentasi Contoh Lengkap](./complete_examples.md)**
 
-### 💡 Penyelesaian vs. Contoh Lengkap
+### 💡 Penyelesaian berbanding Contoh Lengkap
 
 | **Folder Penyelesaian** | **Contoh Lengkap** |
 |--------------------|--------------------- |
-| Struktur projek penuh dengan fail pembinaan | Pelaksanaan satu fail |
-| Sedia dijalankan dengan kebergantungan | Contoh kod fokus |
-| Persediaan seperti produksi | Rujukan pendidikan |
-| Alat khusus bahasa | Perbandingan antara bahasa |
+| Struktur projek penuh dengan fail binaan | Pelaksanaan dalam satu fail |
+| Sedia untuk dijalankan dengan kebergantungan | Contoh kod yang berfokus |
+| Projek khusus bahasa | Rujukan pendidikan |
+| Perkakasan khusus bahasa | Perbandingan merentas bahasa |
 
-Kedua-dua pendekatan berharga - gunakan **folder penyelesaian** untuk projek lengkap dan **contoh lengkap** untuk pembelajaran dan rujukan.
+Kedua-dua pendekatan ini bernilai - gunakan **folder penyelesaian** untuk projek lengkap dan **contoh lengkap** untuk pembelajaran dan rujukan.
 
-## Perkara Penting Yang Perlu Diambil
+## Perkara Utama
 
-Perkara penting untuk bab ini mengenai klien ialah:
+Perkara utama tentang klien dalam bab ini adalah seperti berikut:
 
-- Boleh digunakan untuk mencari dan memanggil ciri pada pelayan.
-- Boleh memulakan pelayan sewaktu ia sendiri bermula (seperti dalam bab ini) tetapi klien juga boleh berhubung dengan pelayan yang sudah berjalan.
-- Cara yang baik untuk menguji keupayaan pelayan berbanding alternatif seperti Inspector seperti yang diterangkan dalam bab sebelumnya.
+- Boleh digunakan untuk menemukan dan menggunakan ciri pada pelayan.
+- Boleh memulakan pelayan semasa klien itu sendiri dimulakan (seperti dalam bab ini) tetapi klien juga boleh menyambung kepada pelayan yang sedang berjalan.
+- Cara yang bagus untuk menguji keupayaan pelayan berbanding alternatif seperti Inspector, seperti yang diterangkan dalam bab sebelumnya.
+
+## Uji pemahaman anda
+
+Mengapa perlu menyenaraikan alat sebelum memanggilnya? Senarai itu memberitahu klien alat yang
+tersedia dan input yang diperlukan oleh setiap alat.
 
 ## Sumber Tambahan
 
-- [Membangunkan klien dalam MCP](https://modelcontextprotocol.io/quickstart/client)
+- [Membina klien dalam MCP](https://modelcontextprotocol.io/quickstart/client)
 
 ## Contoh
 
@@ -906,7 +837,7 @@ Perkara penting untuk bab ini mengenai klien ialah:
 
 ## Apa Seterusnya
 
-- Seterusnya: [Mewujudkan klien dengan LLM](../03-llm-client/README.md)
+- Seterusnya: [Mencipta klien dengan LLM](../03-llm-client/README.md)
 
 ---
 

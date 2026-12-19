@@ -1,723 +1,183 @@
-# MCP Protocol Features Deep Dive
+# Các tính năng giao thức trong ứng dụng MCP không trạng thái
 
-Hướng dẫn này khám phá các tính năng nâng cao của giao thức MCP vượt ra ngoài việc xử lý công cụ và tài nguyên cơ bản. Hiểu được các tính năng này giúp bạn xây dựng các máy chủ MCP mạnh mẽ hơn, thân thiện với người dùng và sẵn sàng cho sản xuất.
+Bài học này hướng đến [đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Tất cả ví dụ Python có thể thực thi đều dùng **3.13.17** và `mcp` SDK chính thức
+**2.3.0**. Cài đặt [requirements-test.txt](../../../../05-AdvancedTopics/requirements-test.txt) cho
+`pytest` **9.2.0** và bộ phụ thuộc được ghim phiên bản.
 
-> **Nhìn về phía trước:** phiên bản ứng cử viên phát hành `2026-07-28` ngừng sử dụng nguyên thủy Logging (ưu tiên `stderr` cho stdio và OpenTelemetry cho khả năng quan sát cấu trúc), loại bỏ mô hình `initialize`/phiên làm việc được tham chiếu trong Sự kiện Chu kỳ Máy chủ dưới đây, và chuyển tính năng Tasks thử nghiệm sang phần mở rộng Tasks riêng biệt với vòng đời mới `tasks/get`/`tasks/update`/`tasks/cancel`. Xem thêm [Chuyện gì thay đổi trong MCP: Phiên bản ứng cử viên phát hành 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md).
+**Giai đoạn 5 · Nâng cao · Thời lượng ước tính 60–120 phút**, không bao gồm thiết lập, tải xuống,
+và cấp phát tài nguyên đám mây. Hoàn thành [Module 09](../../09-CaseStudy/README.md),
+rồi chuẩn bị [môi trường kiểm thử cục bộ](../README.md#run-and-validate).
+Thời gian tồn tại (TTL) cho biết kết quả đã lưu trong bộ nhớ đệm có thể được dùng lại trong bao lâu.
+JSON-RPC là định dạng thông điệp được dùng cho yêu cầu, phản hồi và lỗi.
+Sự kiện do máy chủ gửi (SSE) truyền các sự kiện máy chủ qua HTTP.
 
-## Các Tính Năng Được Đề Cập
+## Mục tiêu học tập
 
-1. **Thông báo tiến trình** - Báo cáo tiến trình cho các hoạt động chạy lâu
-2. **Hủy yêu cầu** - Cho phép khách hàng hủy các yêu cầu đang xử lý
-3. **Mẫu tài nguyên** - URI tài nguyên động với tham số
-4. **Sự kiện Chu kỳ Máy chủ** - Khởi tạo và tắt máy đúng cách
-5. **Điều khiển ghi nhật ký** - Cấu hình ghi nhật ký phía máy chủ
-6. **Mẫu xử lý lỗi** - Phản hồi lỗi nhất quán
+- Khám phá các khả năng của máy chủ mà không cần bắt tay khởi tạo.
+- Thử nghiệm công cụ, tài nguyên, mẫu tài nguyên và lời nhắc.
+- Báo cáo tiến độ theo phạm vi yêu cầu và dọn dẹp công việc đã bị hủy.
+- Hoàn tất một yêu cầu gồm nhiều lượt trao đổi (MRTR).
+- Phân biệt lỗi giao thức với lỗi thực thi công cụ.
+- Áp dụng các gợi ý bộ nhớ đệm, quy tắc ghi nhật ký và ranh giới phần mở rộng hiện hành.
 
----
+## Chạy các ví dụ thực tế
 
-## 1. Thông báo tiến trình
+Từ `05-AdvancedTopics`:
 
-Đối với các hoạt động mất thời gian (xử lý dữ liệu, tải xuống tập tin, gọi API), thông báo tiến trình giữ người dùng được cập nhật.
-
-### Hoạt động như thế nào
-
-```mermaid
-sequenceDiagram
-    participant Client
-    participant Server
-    
-    Client->>Server: tools/call (thao tác dài)
-    Server-->>Client: thông báo: tiến trình 10%
-    Server-->>Client: thông báo: tiến trình 50%
-    Server-->>Client: thông báo: tiến trình 90%
-    Server->>Client: kết quả (hoàn thành)
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-### Triển khai Python
-
-```python
-from mcp.server import Server, NotificationOptions
-from mcp.types import ProgressNotification
-import asyncio
-
-app = Server("progress-server")
-
-@app.tool()
-async def process_large_file(file_path: str, ctx) -> str:
-    """Process a large file with progress updates."""
-    
-    # Lấy kích thước tệp để tính tiến trình
-    file_size = os.path.getsize(file_path)
-    processed = 0
-    
-    with open(file_path, 'rb') as f:
-        while chunk := f.read(8192):
-            # Xử lý khối dữ liệu
-            await process_chunk(chunk)
-            processed += len(chunk)
-            
-            # Gửi thông báo tiến trình
-            progress = (processed / file_size) * 100
-            await ctx.send_notification(
-                ProgressNotification(
-                    progressToken=ctx.request_id,
-                    progress=progress,
-                    total=100,
-                    message=f"Processing: {progress:.1f}%"
-                )
-            )
-    
-    return f"Processed {file_size} bytes"
-
-@app.tool()
-async def batch_operation(items: list[str], ctx) -> str:
-    """Process multiple items with progress."""
-    
-    results = []
-    total = len(items)
-    
-    for i, item in enumerate(items):
-        result = await process_item(item)
-        results.append(result)
-        
-        # Báo cáo tiến trình sau mỗi mục
-        await ctx.send_notification(
-            ProgressNotification(
-                progressToken=ctx.request_id,
-                progress=i + 1,
-                total=total,
-                message=f"Processed {i + 1}/{total}: {item}"
-            )
-        )
-    
-    return f"Completed {total} items"
-```
-
-### Triển khai TypeScript
-
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-
-server.setRequestHandler(CallToolSchema, async (request, extra) => {
-  const { name, arguments: args } = request.params;
-  
-  if (name === "process_data") {
-    const items = args.items as string[];
-    const results = [];
-    
-    for (let i = 0; i < items.length; i++) {
-      const result = await processItem(items[i]);
-      results.push(result);
-      
-      // Gửi thông báo tiến trình
-      await extra.sendNotification({
-        method: "notifications/progress",
-        params: {
-          progressToken: request.id,
-          progress: i + 1,
-          total: items.length,
-          message: `Processing item ${i + 1}/${items.length}`
-        }
-      });
-    }
-    
-    return { content: [{ type: "text", text: JSON.stringify(results) }] };
-  }
-});
-```
-
-### Xử lý bên khách hàng (Python)
-
-```python
-async def handle_progress(notification):
-    """Handle progress notifications from server."""
-    params = notification.params
-    print(f"Progress: {params.progress}/{params.total} - {params.message}")
-
-# Đăng ký bộ xử lý
-session.on_notification("notifications/progress", handle_progress)
-
-# Gọi công cụ (cập nhật tiến trình sẽ đến thông qua bộ xử lý)
-result = await session.call_tool("process_large_file", {"file_path": "/data/large.csv"})
-```
-
----
-
-## 2. Hủy yêu cầu
-
-Cho phép khách hàng hủy các yêu cầu không còn cần thiết hoặc mất quá nhiều thời gian.
-
-### Triển khai Python
-
-```python
-from mcp.server import Server
-from mcp.types import CancelledError
-import asyncio
-
-app = Server("cancellable-server")
-
-@app.tool()
-async def long_running_search(query: str, ctx) -> str:
-    """Search that can be cancelled."""
-    
-    results = []
-    
-    try:
-        for page in range(100):  # Tìm kiếm qua nhiều trang
-            # Kiểm tra xem có yêu cầu hủy không
-            if ctx.is_cancelled:
-                raise CancelledError("Search cancelled by user")
-            
-            # Mô phỏng tìm kiếm trang
-            page_results = await search_page(query, page)
-            results.extend(page_results)
-            
-            # Trễ nhỏ cho phép kiểm tra hủy
-            await asyncio.sleep(0.1)
-            
-    except CancelledError:
-        # Trả về kết quả một phần
-        return f"Cancelled. Found {len(results)} results before cancellation."
-    
-    return f"Found {len(results)} total results"
-
-@app.tool()
-async def download_file(url: str, ctx) -> str:
-    """Download with cancellation support."""
-    
-    async with aiohttp.ClientSession() as session:
-        async with session.get(url) as response:
-            total_size = int(response.headers.get('content-length', 0))
-            downloaded = 0
-            chunks = []
-            
-            async for chunk in response.content.iter_chunked(8192):
-                if ctx.is_cancelled:
-                    return f"Download cancelled at {downloaded}/{total_size} bytes"
-                
-                chunks.append(chunk)
-                downloaded += len(chunk)
-            
-            return f"Downloaded {downloaded} bytes"
-```
-
-### Triển khai bối cảnh hủy
-
-```python
-class CancellableContext:
-    """Context object that tracks cancellation state."""
-    
-    def __init__(self, request_id: str):
-        self.request_id = request_id
-        self._cancelled = asyncio.Event()
-        self._cancel_reason = None
-    
-    @property
-    def is_cancelled(self) -> bool:
-        return self._cancelled.is_set()
-    
-    def cancel(self, reason: str = "Cancelled"):
-        self._cancel_reason = reason
-        self._cancelled.set()
-    
-    async def check_cancelled(self):
-        """Raise if cancelled, otherwise continue."""
-        if self.is_cancelled:
-            raise CancelledError(self._cancel_reason)
-    
-    async def sleep_or_cancel(self, seconds: float):
-        """Sleep that can be interrupted by cancellation."""
-        try:
-            await asyncio.wait_for(
-                self._cancelled.wait(),
-                timeout=seconds
-            )
-            raise CancelledError(self._cancel_reason)
-        except asyncio.TimeoutError:
-            pass  # Hết thời gian bình thường, tiếp tục
-```
-
-### Hủy phía khách hàng
-
-```python
-import asyncio
-
-async def search_with_timeout(session, query, timeout=30):
-    """Search with automatic cancellation on timeout."""
-    
-    task = asyncio.create_task(
-        session.call_tool("long_running_search", {"query": query})
-    )
-    
-    try:
-        result = await asyncio.wait_for(task, timeout=timeout)
-        return result
-    except asyncio.TimeoutError:
-        # Yêu cầu hủy bỏ
-        await session.send_notification({
-            "method": "notifications/cancelled",
-            "params": {"requestId": task.request_id, "reason": "Timeout"}
-        })
-        return "Search timed out"
-```
-
----
-
-## 3. Mẫu tài nguyên
-
-Mẫu tài nguyên cho phép xây dựng URI động với tham số, hữu ích cho API và cơ sở dữ liệu.
-
-### Định nghĩa mẫu
-
-```python
-from mcp.server import Server
-from mcp.types import ResourceTemplate
-
-app = Server("template-server")
-
-@app.list_resource_templates()
-async def list_templates() -> list[ResourceTemplate]:
-    """Return available resource templates."""
-    return [
-        ResourceTemplate(
-            uriTemplate="db://users/{user_id}",
-            name="User Profile",
-            description="Fetch user profile by ID",
-            mimeType="application/json"
-        ),
-        ResourceTemplate(
-            uriTemplate="api://weather/{city}/{date}",
-            name="Weather Data",
-            description="Historical weather for city and date",
-            mimeType="application/json"
-        ),
-        ResourceTemplate(
-            uriTemplate="file://{path}",
-            name="File Content",
-            description="Read file at given path",
-            mimeType="text/plain"
-        )
-    ]
-
-@app.read_resource()
-async def read_resource(uri: str) -> str:
-    """Read resource, expanding template parameters."""
-    
-    # Phân tích URI để trích xuất các tham số
-    if uri.startswith("db://users/"):
-        user_id = uri.split("/")[-1]
-        return await fetch_user(user_id)
-    
-    elif uri.startswith("api://weather/"):
-        parts = uri.replace("api://weather/", "").split("/")
-        city, date = parts[0], parts[1]
-        return await fetch_weather(city, date)
-    
-    elif uri.startswith("file://"):
-        path = uri.replace("file://", "")
-        return await read_file(path)
-    
-    raise ValueError(f"Unknown resource URI: {uri}")
-```
-
-### Triển khai TypeScript
-
-```typescript
-server.setRequestHandler(ListResourceTemplatesSchema, async () => {
-  return {
-    resourceTemplates: [
-      {
-        uriTemplate: "github://repos/{owner}/{repo}/issues/{issue_number}",
-        name: "GitHub Issue",
-        description: "Fetch a specific GitHub issue",
-        mimeType: "application/json"
-      },
-      {
-        uriTemplate: "db://tables/{table}/rows/{id}",
-        name: "Database Row",
-        description: "Fetch a row from a database table",
-        mimeType: "application/json"
-      }
-    ]
-  };
-});
-
-server.setRequestHandler(ReadResourceSchema, async (request) => {
-  const uri = request.params.uri;
-  
-  // Phân tích URI của vấn đề GitHub
-  const githubMatch = uri.match(/^github:\/\/repos\/([^/]+)\/([^/]+)\/issues\/(\d+)$/);
-  if (githubMatch) {
-    const [_, owner, repo, issueNumber] = githubMatch;
-    const issue = await fetchGitHubIssue(owner, repo, parseInt(issueNumber));
-    return {
-      contents: [{
-        uri,
-        mimeType: "application/json",
-        text: JSON.stringify(issue, null, 2)
-      }]
-    };
-  }
-  
-  throw new Error(`Unknown resource URI: ${uri}`);
-});
-```
-
----
-
-## 4. Sự kiện Chu kỳ Máy chủ
-
-Xử lý khởi tạo và tắt máy đúng cách đảm bảo quản lý tài nguyên sạch sẽ.
-
-### Quản lý chu kỳ mẫu Python
-
-```python
-from mcp.server import Server
-from contextlib import asynccontextmanager
-
-app = Server("lifecycle-server")
-
-# Trạng thái chia sẻ
-db_connection = None
-cache = None
-
-@asynccontextmanager
-async def lifespan(server: Server):
-    """Manage server lifecycle."""
-    global db_connection, cache
-    
-    # Khởi động
-    print("🚀 Server starting...")
-    db_connection = await create_database_connection()
-    cache = await create_cache_client()
-    print("✅ Resources initialized")
-    
-    yield  # Máy chủ chạy ở đây
-    
-    # Tắt máy
-    print("🛑 Server shutting down...")
-    await db_connection.close()
-    await cache.close()
-    print("✅ Resources cleaned up")
-
-app = Server("lifecycle-server", lifespan=lifespan)
-
-@app.tool()
-async def query_database(sql: str) -> str:
-    """Use the shared database connection."""
-    result = await db_connection.execute(sql)
-    return str(result)
-```
-
-### Chu kỳ mẫu TypeScript
-
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-
-class ManagedServer {
-  private server: Server;
-  private dbConnection: DatabaseConnection | null = null;
-  
-  constructor() {
-    this.server = new Server({
-      name: "lifecycle-server",
-      version: "1.0.0"
-    });
-    
-    this.setupHandlers();
-  }
-  
-  async start() {
-    // Khởi tạo tài nguyên
-    console.log("🚀 Server starting...");
-    this.dbConnection = await createDatabaseConnection();
-    console.log("✅ Database connected");
-    
-    // Khởi động máy chủ
-    await this.server.connect(transport);
-  }
-  
-  async stop() {
-    // Dọn dẹp tài nguyên
-    console.log("🛑 Server shutting down...");
-    if (this.dbConnection) {
-      await this.dbConnection.close();
-    }
-    await this.server.close();
-    console.log("✅ Cleanup complete");
-  }
-  
-  private setupHandlers() {
-    this.server.setRequestHandler(CallToolSchema, async (request) => {
-      // Sử dụng this.dbConnection một cách an toàn
-      // ...
-    });
-  }
-}
-
-// Sử dụng với việc tắt máy khéo léo
-const server = new ManagedServer();
-
-process.on('SIGINT', async () => {
-  await server.stop();
-  process.exit(0);
-});
-
-await server.start();
-```
-
----
-
-## 5. Điều khiển ghi nhật ký
-
-MCP hỗ trợ mức độ ghi nhật ký phía máy chủ mà khách hàng có thể điều khiển.
-
-### Triển khai mức ghi nhật ký
-
-```python
-from mcp.server import Server
-from mcp.types import LoggingLevel
-import logging
-
-app = Server("logging-server")
-
-# Ánh xạ các cấp độ MCP sang các cấp độ ghi nhật ký của Python
-LEVEL_MAP = {
-    LoggingLevel.DEBUG: logging.DEBUG,
-    LoggingLevel.INFO: logging.INFO,
-    LoggingLevel.WARNING: logging.WARNING,
-    LoggingLevel.ERROR: logging.ERROR,
-}
-
-logger = logging.getLogger("mcp-server")
-
-@app.set_logging_level()
-async def set_logging_level(level: LoggingLevel) -> None:
-    """Handle client request to change logging level."""
-    python_level = LEVEL_MAP.get(level, logging.INFO)
-    logger.setLevel(python_level)
-    logger.info(f"Logging level set to {level}")
-
-@app.tool()
-async def debug_operation(data: str) -> str:
-    """Tool with various logging levels."""
-    logger.debug(f"Processing data: {data}")
-    
-    try:
-        result = process(data)
-        logger.info(f"Successfully processed: {result}")
-        return result
-    except Exception as e:
-        logger.error(f"Processing failed: {e}")
-        raise
-```
-
-### Gửi thông báo ghi nhật ký đến khách hàng
-
-```python
-@app.tool()
-async def complex_operation(input: str, ctx) -> str:
-    """Operation that logs to client."""
-    
-    # Gửi thông báo nhật ký đến khách hàng
-    await ctx.send_log(
-        level="info",
-        message=f"Starting complex operation with input: {input}"
-    )
-    
-    # Thực hiện công việc...
-    result = await do_work(input)
-    
-    await ctx.send_log(
-        level="debug",
-        message=f"Operation complete, result size: {len(result)}"
-    )
-    
-    return result
-```
-
----
-
-## 6. Mẫu xử lý lỗi
-
-Xử lý lỗi nhất quán cải thiện gỡ lỗi và trải nghiệm người dùng.
-
-### Mã lỗi MCP
-
-```python
-from mcp.types import McpError, ErrorCode
-
-class ToolError(McpError):
-    """Base class for tool errors."""
-    pass
-
-class ValidationError(ToolError):
-    """Invalid input parameters."""
-    def __init__(self, message: str):
-        super().__init__(ErrorCode.INVALID_PARAMS, message)
-
-class NotFoundError(ToolError):
-    """Requested resource not found."""
-    def __init__(self, resource: str):
-        super().__init__(ErrorCode.INVALID_REQUEST, f"Not found: {resource}")
-
-class PermissionError(ToolError):
-    """Access denied."""
-    def __init__(self, action: str):
-        super().__init__(ErrorCode.INVALID_REQUEST, f"Permission denied: {action}")
-
-class InternalError(ToolError):
-    """Internal server error."""
-    def __init__(self, message: str):
-        super().__init__(ErrorCode.INTERNAL_ERROR, message)
-```
-
-### Phản hồi lỗi có cấu trúc
-
-```python
-@app.tool()
-async def safe_operation(input: str) -> str:
-    """Tool with comprehensive error handling."""
-    
-    # Xác thực đầu vào
-    if not input:
-        raise ValidationError("Input cannot be empty")
-    
-    if len(input) > 10000:
-        raise ValidationError(f"Input too large: {len(input)} chars (max 10000)")
-    
-    try:
-        # Kiểm tra quyền
-        if not await check_permission(input):
-            raise PermissionError(f"read {input}")
-        
-        # Thực hiện thao tác
-        result = await perform_operation(input)
-        
-        if result is None:
-            raise NotFoundError(input)
-        
-        return result
-        
-    except ConnectionError as e:
-        raise InternalError(f"Database connection failed: {e}")
-    except TimeoutError as e:
-        raise InternalError(f"Operation timed out: {e}")
-    except Exception as e:
-        # Ghi nhận lỗi không mong muốn
-        logger.exception(f"Unexpected error in safe_operation")
-        raise InternalError(f"Unexpected error: {type(e).__name__}")
-```
-
-### Xử lý lỗi trong TypeScript
-
-```typescript
-import { McpError, ErrorCode } from "@modelcontextprotocol/sdk/types.js";
-
-function validateInput(data: unknown): asserts data is ValidInput {
-  if (typeof data !== "object" || data === null) {
-    throw new McpError(
-      ErrorCode.InvalidParams,
-      "Input must be an object"
-    );
-  }
-  // Thêm xác thực...
-}
-
-server.setRequestHandler(CallToolSchema, async (request) => {
-  try {
-    validateInput(request.params.arguments);
-    
-    const result = await performOperation(request.params.arguments);
-    
-    return {
-      content: [{ type: "text", text: JSON.stringify(result) }]
-    };
-    
-  } catch (error) {
-    if (error instanceof McpError) {
-      throw error;  // Đã là lỗi MCP
-    }
-    
-    // Chuyển đổi các lỗi khác
-    if (error instanceof NotFoundError) {
-      throw new McpError(ErrorCode.InvalidRequest, error.message);
-    }
-    
-    // Lỗi không xác định
-    console.error("Unexpected error:", error);
-    throw new McpError(
-      ErrorCode.InternalError,
-      "An unexpected error occurred"
-    );
-  }
-});
-```
-
----
-
-## Các Tính Năng Thử Nghiệm (MCP 2025-11-25)
-
-Các tính năng này được đánh dấu là thử nghiệm trong đặc tả:
-
-### Tasks (Các hoạt động chạy lâu)
-
-```python
-# Các tác vụ cho phép theo dõi các hoạt động chạy dài với trạng thái
-@app.task()
-async def training_task(model_id: str, data_path: str, ctx) -> str:
-    """Long-running ML training task."""
-    
-    # Báo cáo tác vụ đã bắt đầu
-    await ctx.report_status("running", "Initializing training...")
-    
-    # Vòng lặp đào tạo
-    for epoch in range(100):
-        await train_epoch(model_id, data_path, epoch)
-        await ctx.report_status(
-            "running",
-            f"Training epoch {epoch + 1}/100",
-            progress=epoch + 1,
-            total=100
-        )
-    
-    await ctx.report_status("completed", "Training finished")
-    return f"Model {model_id} trained successfully"
-```
-
-### Ghi chú công cụ
-
-```python
-# Chú thích cung cấp siêu dữ liệu về hành vi công cụ
-@app.tool(
-    annotations={
-        "destructive": False,      # Không sửa đổi dữ liệu
-        "idempotent": True,        # An toàn để thử lại
-        "timeout_seconds": 30,     # Thời gian tối đa dự kiến
-        "requires_approval": False # Không cần sự chấp thuận của người dùng
-    }
-)
-async def safe_query(query: str) -> str:
-    """A read-only database query tool."""
-    return await execute_read_query(query)
-```
-
----
-
-## Tiếp theo
-
-- [Module 8 - Thực hành tốt nhất](../../08-BestPractices/README.md)
-- [5.14 - Kỹ thuật bối cảnh](../mcp-contextengineering/README.md)
-- [Nhật ký thay đổi đặc tả MCP](https://spec.modelcontextprotocol.io/)
-
----
-
-## Tài nguyên bổ sung
-
-- [Đặc tả MCP 2025-11-25](https://spec.modelcontextprotocol.io/specification/2025-11-25/)
-- [Mã lỗi JSON-RPC 2.0](https://www.jsonrpc.org/specification#error_object)
-- [Ví dụ SDK Python](https://github.com/modelcontextprotocol/python-sdk/tree/main/examples)
-- [Ví dụ SDK TypeScript](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples)
+Mã nguồn của [máy chủ](../../../../05-AdvancedTopics/samples/advanced_server.py) và
+[máy khách](../../../../05-AdvancedTopics/samples/advanced_client.py) có thể thực thi và là phần mã nguồn dùng cho bài học này
+Bài học này. Máy khách khởi chạy một tiến trình con stdio thực sự bằng `sys.executable`,
+dùng `Client(..., mode="2026-07-28")`và gọi các thao tác khám phá, liệt kê công cụ,
+đọc tài nguyên, truy xuất lời nhắc và một công cụ yêu cầu cung cấp thông tin. Nó không gọi
+`initialize()` hoặc quảng bá Roots, Sampling hay Logging.
+
+Máy khách in ra `Protocol: 2026-07-28 complete`, danh sách công cụ, tài nguyên
+và kết quả từ các công cụ brief và observation. Lệnh kiểm thử hiển thị bản tóm tắt
+đạt/không đạt. Nếu `mcp` lệnh nhập
+thất bại, hãy kích hoạt môi trường từ [phần thiết lập mô-đun](../README.md#run-and-validate) rồi chạy lại các lệnh.
+
+## Khám phá và siêu dữ liệu yêu cầu
+
+`server/discover` công bố các phiên bản được hỗ trợ, khả năng và thông tin nhận dạng máy chủ
+. Mỗi yêu cầu mang phiên bản và khả năng của máy khách riêng
+trong `_meta`; nên cung cấp thông tin nhận dạng máy khách. SDK
+tự động điền các trường này. Khám phá không phải là một phiên đăng nhập đã xác thực hay sự
+cấp quyền. Đừng coi siêu dữ liệu nhận dạng máy khách là bằng chứng về người gọi.
+
+Máy khách gọi rõ ràng `client.session.send_discover("2026-07-28")`,
+xác thực kết quả trả về `DiscoverResult`và áp dụng kết quả đó. Trong SDK 2.3.0, việc buộc dùng
+chế độ hiện đại có thể điền sẵn dữ liệu khám phá tổng hợp; chỉ gọi
+`session.discover()` sau đó không chứng minh rằng đã thực hiện dò tìm trên đường truyền.
+Việc áp dụng kết quả thực tế cập nhật siêu dữ liệu cục bộ mà không tạo ra một
+phiên giao thức.
+
+Các kết quả thông thường thành công có `resultType: "complete"`. Các thao tác khám phá,
+liệt kê, đọc tài nguyên và liệt kê mẫu tài nguyên cũng có `ttlMs`
+và `cacheScope`. TTL bằng 0 nghĩa là không dùng lại dữ liệu theo thời hạn tươi mới. Dữ liệu riêng tư đã lưu trong bộ nhớ đệm
+phải luôn được giới hạn trong phạm vi người gọi được phép truy cập, ngay cả khi URI tài nguyên trùng khớp.
+Trả về thứ tự công cụ xác định được; không nhất thiết phải theo thứ tự bảng chữ cái.
+
+## MRTR
+
+Công cụ `prepare_brief` cần một lựa chọn đối tượng không nhạy cảm:
+
+1. Máy khách gọi công cụ với một chủ đề.
+2. Máy chủ kiểm tra khả năng yêu cầu cung cấp thông tin của máy khách rồi trả về một
+   `InputRequiredResult` cùng với một yêu cầu `elicitation/create` và lược đồ đối tượng.
+3. Máy khách thu thập đối tượng rồi gọi lại cùng công cụ với
+   `inputResponses`, sử dụng ID yêu cầu JSON-RPC mới.
+4. Máy chủ đọc `ctx.input_responses`, xác thực câu trả lời rồi trả về
+   bản tóm lược đã hoàn tất.
+
+Cấp độ cao `Client` xử lý việc gọi lại thông qua hàm callback. Bài kiểm thử cũng
+dùng `client.session.call_tool(..., allow_input_required=True)` để kiểm tra
+kết quả tạm thời và cung cấp câu trả lời một cách tường minh. Hàm trợ giúp kênh ngược cũ của SDK 2.3.0 được
+`ctx.elicit()` cố ý **không** dùng trong máy chủ hiện đại
+. Không thực hiện công việc có tác dụng phụ trước khi câu trả lời được xác thực.
+
+Giá trị `requestState`mờ đục, nếu có, phải được gửi lại nguyên trạng. Hãy bảo vệ
+trạng thái máy chủ ảnh hưởng đến quyền truy cập hoặc logic nghiệp vụ bằng cách ràng buộc trạng thái đó với tính toàn vẹn, danh tính chủ thể,
+tham số yêu cầu và thời hạn hết hiệu lực. Các hành động chỉ được thực hiện một lần cũng cần cơ chế
+chống phát lại ở phía máy chủ. Ví dụ chỉ đọc về đối tượng này không cần trạng thái tiếp diễn
+và không coi yêu cầu cung cấp thông tin là xác thực hay phê duyệt hành động.
+
+## Tiến độ và hủy
+
+`stream_observations` xử lý một lô dữ liệu tổng hợp có giới hạn. Mỗi bản ghi hoàn tất
+sẽ tạo ra `ctx.report_progress(...)`; kết quả chỉ được trả về khi
+lô đã hoàn tất. Máy khách cung cấp một hàm callback tiến độ để nhận các thông báo
+trong phạm vi yêu cầu này.
+
+Dùng các thao tác chờ có hỗ trợ hủy, lô có giới hạn, thời hạn và `finally`
+dọn dẹp. Đừng bắt `BaseException` hoặc chặn việc hủy. Việc hủy một
+yêu cầu MCP không hoàn tác thao tác ghi ở hệ thống phía sau. Trước khi thử lại một
+yêu cầu bị lỗi, hãy xác định xem ứng dụng có cần khóa idempotency hay không.
+
+Thông báo thay đổi tồn tại lâu dài thuộc về `subscriptions/listen`, luồng phản hồi POST cần chủ động đăng ký
+, chứ không phải GET độc lập hay kênh SSE dùng chung cho cả phiên.
+Tiến độ của một thao tác luôn nằm trên luồng phản hồi của chính thao tác đó.
+
+## Tài nguyên, lời nhắc và lỗi
+
+Máy chủ cung cấp `lesson://catalog`, mẫu
+`lesson://documents/{document}`và `review_evidence`. Tham số tài liệu
+được giới hạn trong danh sách cho phép, chứ không được diễn giải như một đường dẫn hệ thống tệp. Lời nhắc
+tạo đầu vào gợi ý cho mô hình; đó không phải là chính sách cấp quyền thực thi.
+
+| Trường hợp lỗi | Cách xử lý hiện hành |
+| --- | --- |
+| Phiên bản không được hỗ trợ | JSON-RPC `-32022`, kèm theo các phiên bản được hỗ trợ |
+| Định tuyến HTTP/tiêu đề không khớp | JSON-RPC `-32020` |
+| Thiếu khả năng bắt buộc | JSON-RPC `-32021` |
+| Thiếu tài nguyên hoặc tham số không hợp lệ | JSON-RPC `-32602` |
+| Phương thức không xác định | JSON-RPC `-32601` |
+| Xác thực công cụ/nhà cung cấp gặp lỗi | Kết quả công cụ có `isError: true` |
+
+Với Streamable HTTP, mã trạng thái cũng mang một phần câu trả lời:
+
+- Một phương thức không được hỗ trợ, chẳng hạn như phương thức đã bị loại bỏ `ping`sẽ trả về HTTP `404` với
+  `-32601`. Điều đó khác với một phản hồi `404` trống từ một điểm cuối hoàn toàn không hỗ trợ
+  MCP.
+- POST thông báo được chấp nhận sẽ trả về `202 Accepted` mà không có phần thân. Bản lõi tháng 7
+  không quy định thông báo nào từ máy khách mà ứng dụng HTTP cần gửi; để hủy một
+  yêu cầu HTTP, hãy đóng phản hồi của nó.
+- Khi một lệnh gọi phát ra tiến độ trước khi hoàn tất, máy chủ gửi một
+  `text/event-stream` phản hồi. Máy chủ NÊN gửi `X-Accel-Buffering: no` để
+  các proxy không đệm dữ liệu; bình luận SSE định kỳ giúp duy trì kết nối. Một lệnh gọi
+  không phát ra gì sẽ trả về JSON thuần.
+
+`test_http_request_contract_and_boundary` và
+`test_progress_commits_an_unbuffered_sse_response_and_plain_results_stay_json`
+trong [test/test_advanced.py](../../../../05-AdvancedTopics/tests/test_advanced.py) kiểm tra từng trường hợp.
+
+Ném lỗi `ToolError` của SDK đối với các lỗi công cụ được dự kiến; đừng trả về một chuỗi có vẻ thành công nhưng bắt đầu bằng "Error". Đừng để lộ URL
+của nhà cung cấp có chứa khóa, token hoặc dữ liệu ngoại lệ thô.
+Không để lộ URL của nhà cung cấp có chứa khóa, token hoặc dữ liệu ngoại lệ thô.
+
+## Ghi nhật ký và phần mở rộng
+
+Ghi nhật ký vận hành vào stderr khi dùng stdio, tuyệt đối không ghi vào stdout. Ưu tiên
+OpenTelemetry cho hoạt động giám sát khi triển khai. Protocol Logging đã bị đánh dấu không dùng nữa; nếu
+vẫn duy trì nó, hãy đặt `io.modelcontextprotocol/logLevel` trên **mỗi** lệnh gọi yêu cầu
+và không phát thông điệp giao thức nào đối với các lệnh gọi không yêu cầu nó. `logging/setLevel`
+và `ping` đã bị loại bỏ.
+
+Tasks chạy lâu đã được chuyển khỏi phần lõi sang
+[phần mở rộng Tasks](https://modelcontextprotocol.io/extensions/tasks).
+Thương lượng rõ ràng khả năng hỗ trợ phần mở rộng. Đừng sao chép các ví dụ thử nghiệm trước đây
+`tasks/result` hoặc `tasks/list` vào một bản triển khai hiện hành. Mẫu
+lõi có giới hạn này không quảng bá Tasks.
+
+## Thực hành
+
+Kiểm tra kết quả MRTR thô trong bài kiểm thử. Từ chối yêu cầu cung cấp thông tin và xác nhận
+rằng không có bản tóm lược nào được trả về. Thêm bài kiểm thử hủy xoay quanh một thao tác của nhà cung cấp
+mà bạn kiểm soát, bao gồm cả việc dọn dẹp tài nguyên của thao tác đó, thay vì cho rằng việc hủy
+sẽ hoàn tác một hành động bên ngoài.
+
+## Kiểm tra và ôn tập
+
+Một kết quả `input_required` có cho phép thực hiện tác dụng phụ không? Không. Nó yêu cầu
+thêm thông tin; việc cấp quyền và mọi phê duyệt cần thiết vẫn là các bước riêng biệt.
+Khám phá mô tả các khả năng, còn mỗi yêu cầu hiện hành đều mang siêu dữ liệu riêng
+thay vì dựa vào một phiên giao thức.
+
+## Tài liệu tham khảo
+
+- [Nhật ký thay đổi phiên bản](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [MRTR](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
+- [Mã nguồn Python SDK tại v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+
+## Tiếp theo là gì
+
+**Trước:** [truyền tải tùy chỉnh](../mcp-transport/README.md) ·
+**Tiếp:** [lập luận đối kháng đa tác tử](../mcp-adversarial-agents/README.md).
 
 ---
 

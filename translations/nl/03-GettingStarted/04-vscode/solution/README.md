@@ -1,31 +1,73 @@
-# De sample draaien
+# Voorbeeld van VS Code-configuratie
 
-Hier gaan we ervan uit dat je al werkende server code hebt. Zoek een server uit een van de eerdere hoofdstukken.
+Deze les richt zich op [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Stel mcp.json in
+Configureer een lokale server voor Copilot in VS Code en vergelijk vervolgens de verouderde
+door de editor beheerde configuratie-indeling.
 
-Hier is een bestand dat je als referentie gebruikt, [mcp.json](../../../../../03-GettingStarted/04-vscode/solution/mcp.json).
+## Wat je leert
 
-Pas de server entry aan indien nodig om het absolute pad naar je server aan te geven inclusief de volledige benodigde opdracht om te starten.
+Voeg een stdio-server toe en controleer het resultaat van een toolaanroep.
 
-In het voorbeeldbestand hierboven ziet de server entry er als volgt uit:
+## Vereisten
+
+Gebruik VS Code met Copilot en de [TypeScript first server](../../01-first-server/solution/typescript/README.md)
+gebouwd in een volledige kloon van de repository.
+
+## Huidige Copilot-configuratie
+
+Bouw de [TypeScript first server](../../01-first-server/solution/typescript/README.md).
+Start in een Copilot-sessie **MCP: Add Server**, kies **Command (stdio)**,
+en voer in `node` gevolgd door het absolute pad naar de gebouwde `build/index.js`.
+Geef deze de naam `hello-mcp` en kies **Global** > **Copilot Global**. Vraag Copilot
+om de `add` tool te gebruiken en controleer het resultaat van de tool. Zie de [les](../README.md)
+voor de volledige stappen.
+
+## Verouderd configuratievoorbeeld
+
+De onderstaande configuratie is een ouder, door de editor beheerd voorbeeld voor de verouderde
+Local-harness. Geschikte vermeldingen kunnen worden doorgestuurd naar Copilot, maar de
+invoerprompt die specifiek is voor Local in het .NET-voorbeeld kan dat niet. Zie de
+[configuratiereferentie](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+voordat je deze opnieuw gebruikt.
+
+### Verouderd, door de editor beheerd mcp.json
+
+Dit is een bestand dat je als referentie kunt gebruiken, [mcp.json](../../../../../03-GettingStarted/04-vscode/solution/mcp.json). Kopieer het naar een `.vscode` map in de werkruimte die je opent in VS Code.
+
+Wijzig indien nodig de serververmelding zodat deze naar je server verwijst, inclusief de volledige opdracht om deze uit te voeren. Gebruik een absoluut pad of `${workspaceFolder}`: een relatief pad zoals `build/index.js` werkt alleen wanneer de werkruimte die je hebt geopend de eigen map van de server is.
+
+In het voorbeeldbestand waarnaar hierboven wordt verwezen, ziet de serververmelding er als volgt uit. Er wordt aangenomen dat je deze repository als werkruimte hebt geopend en de TypeScript-server start vanuit [01-first-server](../../../../../03-GettingStarted/01-first-server/solution/typescript), dus bouw die server eerst:
+
+```bash
+cd 03-GettingStarted/01-first-server/solution/typescript
+npm install
+npm run build
+```
 
 <details>
 <summary>node.js</summary>
+
 ```json
-"hello-mcp": {
-    "command": "node",
-    "args": [
-        "build/index.js"
-    ]
+{
+    "servers": {
+        "hello-mcp": {
+            "type": "stdio",
+            "command": "node",
+            "args": [
+                "${workspaceFolder}/03-GettingStarted/01-first-server/solution/typescript/build/index.js"
+            ]
+        }
+    }
 }
 ```
+
 </details>
 
 <details>
 <summary>.NET</summary>
 
-Je moet mogelijk de root van de GitHub repository invoeren, die kan worden opgehaald met het commando `git rev-parse --show-toplevel`.
+Mogelijk moet je de hoofdmap van de GitHub-repository invoeren; die kun je ophalen met de opdracht, `git rev-parse --show-toplevel`.
 
 ```jsonc
 {
@@ -52,25 +94,45 @@ Je moet mogelijk de root van de GitHub repository invoeren, die kan worden opgeh
 
 </details>
 
-Dit komt overeen met het uitvoeren van een opdracht zoals: `node build/index.js`.
+De node.js-vermelding komt overeen met het uitvoeren van `node <repository-root>/03-GettingStarted/01-first-server/solution/typescript/build/index.js`. De .NET-vermelding werkt ook met `${workspaceFolder}` in plaats van `${input:repository-root}` wanneer je de repository als werkruimte hebt geopend.
 
-- Pas deze server entry aan zodat deze past bij waar je serverbestand zich bevindt of wat er nodig is om je server te starten, afhankelijk van de runtime en serverlocatie die je hebt gekozen.
+- Pas deze serververmelding aan aan de locatie van je serverbestand of aan wat nodig is om je server te starten, afhankelijk van de gekozen runtime en serverlocatie.
 
-## Gebruik de functionaliteiten in de server
+## De functies in de verouderde server gebruiken
 
-- Klik op het `play` icoon zodra je *mcp.json* hebt toegevoegd aan de *./vscode* map,
+- Klik op het `play` pictogram zodra je *mcp.json* aan de map *.vscode* hebt toegevoegd,
 
-    Zie dat het tool-icoon verandert om het aantal beschikbare tools te vergroten. Het tool-icoon bevindt zich direct boven het chatveld in GitHub Copilot.
+    Je ziet dat het toolpictogram verandert en het aantal beschikbare tools toeneemt. Het toolpictogram staat direct boven het chatveld in GitHub Copilot.
 
-## Een tool uitvoeren
+## Een tool uitvoeren in de verouderde interface
 
-- Typ een prompt in je chatvenster die overeenkomt met de beschrijving van je tool. Bijvoorbeeld om de tool `add` te starten typ iets als "add 3 to 20".
+- Typ een prompt in je chatvenster die overeenkomt met de beschrijving van je tool. Om bijvoorbeeld de tool `add` te activeren, typ je iets als 'tel 3 op bij 20'.
 
-    Je zou een tool boven het tekstvak van de chat moeten zien worden gepresenteerd die je vraagt deze tool te selecteren om uit te voeren, zoals in deze afbeelding:
+    Je zou boven het chattekstvak een tool moeten zien verschijnen die je kunt selecteren om uit te voeren, zoals in deze afbeelding:
 
-    ![VS Code indicating it wanting to run a tool](../../../../../translated_images/nl/vscode-agent.d5a0e0b897331060.webp)
+    ![Eerdere chatinterface waarin om toestemming wordt gevraagd om de add-tool uit te voeren.](../../../../../translated_images/nl/vscode-agent.d5a0e0b897331060.webp)
 
-    Het selecteren van de tool zou een numeriek resultaat moeten opleveren met de waarde "23" als je prompt was zoals hierboven aangegeven.
+    Als je de tool selecteert, krijg je een numeriek resultaat '23' als je prompt overeenkwam met het eerder genoemde voorbeeld.
+
+## Probleemoplossing
+
+Als Copilot de server niet kan starten, controleer dan of de server is gebouwd en of het
+geconfigureerde absolute pad verwijst naar `build/index.js`.
+
+## Controleer je begrip
+
+Waar verwijst `${workspaceFolder}` naar in het door de editor beheerde voorbeeld? Dit is de
+map die je hebt geopend in VS Code, dus het serverpad moet relatief zijn ten opzichte van die
+map. De native Copilot-configuratie gebruikt een andere indeling.
+
+## Samenvatting
+
+De huidige Copilot-configuratie en de verouderde, door de editor beheerde configuratie gebruiken verschillende
+indelingen voor het registreren van een server.
+
+## Volgende stap
+
+Ga verder met het [stdio-transport](../../05-stdio-server/README.md).
 
 ---
 

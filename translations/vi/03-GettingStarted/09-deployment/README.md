@@ -1,113 +1,120 @@
-# Triển khai Máy chủ MCP
+# Triển khai các máy chủ MCP
 
-> [!NOTE]
-> Ví dụ cấu hình sử dụng điểm cuối `/sse` nhắm mục tiêu giao thức HTTP+SSE cũ.
-> Máy chủ từ xa MCP `2026-07-28` sử dụng HTTP có thể truyền luồng (Streamable HTTP), thường ở
-> một điểm cuối do máy chủ định nghĩa như `/mcp`.
+Bài học này hướng đến [Đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Triển khai máy chủ MCP của bạn cho phép người khác truy cập các công cụ và tài nguyên vượt ra ngoài môi trường cục bộ của bạn. Có một số chiến lược triển khai cần xem xét, tùy theo yêu cầu về khả năng mở rộng, độ tin cậy và dễ quản lý. Dưới đây bạn sẽ tìm thấy hướng dẫn để triển khai máy chủ MCP cục bộ, trong container và lên đám mây.
+**Cấp độ:** Trung cấp. **Thời lượng dự kiến:** 60–120 phút, không bao gồm thiết lập
+và cấp phát. **Điều kiện tiên quyết:** [Kiểm thử](../08-testing/README.md) và
+giai đoạn bảo mật được mô tả trong [lộ trình học tập](../README.md#your-learning-path).
 
-## Tổng quan
+**Hành trình:** [Trước: Kiểm thử](../08-testing/README.md) |
+[Tiếp theo: Triển khai thực tế](../../04-PracticalImplementation/README.md).
 
-Bài học này hướng dẫn cách triển khai ứng dụng Máy chủ MCP của bạn.
+Hãy đóng gói một máy chủ MCP hiện đại trước khi chọn nền tảng lưu trữ. Chỉ nâng cấp gói
+thôi là chưa đủ: các ứng dụng khách đã triển khai phải sử dụng cơ chế khám phá hiện đại và
+gửi siêu dữ liệu yêu cầu cùng các tiêu đề định tuyến HTTP trong mỗi lệnh gọi.
 
 ## Mục tiêu học tập
 
-Đến cuối bài học này, bạn sẽ có thể:
+- Chọn giữa tiến trình con cục bộ và dịch vụ mạng.
+- Đóng gói máy chủ hiện tại đã được đưa vào kho mã trong một container.
+- Xác định các biện pháp kiểm soát quyền truy cập và mạng cần thiết trước khi triển khai lên đám mây.
 
-- Đánh giá các cách tiếp cận triển khai khác nhau.
-- Triển khai ứng dụng của bạn.
+## Các tiến trình con cục bộ
 
-## Phát triển và triển khai cục bộ
+Một máy chủ stdio tự khởi chạy máy chủ. Hãy xây dựng
+[máy chủ ưu tiên TypeScript](../01-first-server/solution/typescript/README.md)
+với Node.js 26.14.0 LTS:
+Chạy các lệnh sau từ `03-GettingStarted/01-first-server/solution/typescript`:
 
-Nếu máy chủ của bạn được thiết kế để chạy trên máy người dùng, bạn có thể làm theo các bước sau:
+```sh
+npm ci
+npm run build
+```
 
-1. **Tải máy chủ về**. Nếu bạn không viết máy chủ, hãy tải nó về máy của bạn trước.
-1. **Khởi động tiến trình máy chủ**: Chạy ứng dụng máy chủ MCP của bạn
+Cấu hình máy chủ để khởi chạy `node` với đường dẫn tuyệt đối đến `build/index.js`.
+Sử dụng máy chủ hỗ trợ `2026-07-28`; các ứng dụng khách tùy chỉnh phải ghim vào bản sửa đổi đó.
+Không ghi thông tin chẩn đoán khi khởi động ra stdout.
 
-Đối với SSE (không cần cho máy chủ loại stdio)
+## Các container HTTP cục bộ
 
-1. **Cấu hình mạng**: Đảm bảo máy chủ có thể truy cập được trên cổng dự kiến
-1. **Kết nối các client**: Dùng URL kết nối cục bộ như `http://localhost:3000`
+Sử dụng phiên bản đã được đưa vào kho mã [máy tính Java](../samples/java/calculator/README.md),
+vốn triển khai MCP hiện đại thay vì một máy chủ thời tiết cũ không liên quan.
+Dockerfile của nó được xây dựng trên Java 25 với Maven 3.9.16.
 
-## Triển khai lên đám mây
+Từ `03-GettingStarted/samples/java/calculator`, chạy:
 
-Máy chủ MCP có thể được triển khai lên nhiều nền tảng đám mây khác nhau:
+```sh
+docker build -t mcp-calculator .
+docker run --rm -p 127.0.0.1:8080:8080 mcp-calculator --server.address=0.0.0.0
+```
 
-- **Hàm Serverless**: Triển khai máy chủ MCP nhẹ dưới dạng hàm serverless
-- **Dịch vụ Container**: Sử dụng các dịch vụ như Azure Container Apps, AWS ECS hoặc Google Cloud Run
-- **Kubernetes**: Triển khai và quản lý máy chủ MCP trên các cụm Kubernetes để có độ sẵn sàng cao
+Ghi đè địa chỉ cho phép dịch vụ nhận lưu lượng truy cập **bên trong container**.
+Cổng trên máy chủ vẫn chỉ khả dụng qua loopback. Đừng thay đổi cấu hình gắn kết cổng trên máy chủ thành
+`0.0.0.0` hoặc công khai nó trên Internet: ứng dụng tính toán cục bộ này không phải là một dịch vụ từ xa có
+xác thực.
 
-### Ví dụ: Azure Container Apps
+Kết nối Inspector 2.18.0:
 
-Azure Container Apps hỗ trợ triển khai Máy chủ MCP. Đây vẫn là một dự án đang phát triển và hiện hỗ trợ máy chủ SSE.
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --method tools/list
+```
 
-Dưới đây là cách bạn có thể thực hiện:
+HTTP Streamable hiện đại sử dụng các yêu cầu POST tự chứa, chứ không dùng `/sse`,
+`initialize`, ID phiên hoặc luồng thông báo GET độc lập. SDK
+thiết lập `MCP-Protocol-Version`, `Mcp-Method`, và, đối với các thao tác có tên,
+`Mcp-Name`nhất quán với phần thân JSON-RPC.
 
-1. Clone một repo:
+## Triển khai trên đám mây
 
-  ```sh
-  git clone https://github.com/anthonychu/azure-container-apps-mcp-sample.git
-  ```
+Các dịch vụ container, Kubernetes và các nền tảng serverless phù hợp có thể lưu trữ
+cùng một giao thức. Trước khi công khai ví dụ cục bộ này, hãy triển khai và xác minh:
 
-1. Chạy nó cục bộ để thử nghiệm:
+1. HTTPS và cơ chế ủy quyền theo
+   [các yêu cầu ủy quyền hiện hành](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
+1. Các chính sách chính xác về Host và Origin đáng tin cậy cho endpoint được triển khai.
+1. Lưu trữ bí mật, xác thực đối tượng nhận của token và ủy quyền cho mọi thao tác.
+1. Giới hạn yêu cầu, hủy, thời gian chờ, kiểm tra tình trạng hoạt động và ghi nhật ký stderr hoặc telemetry.
+1. Lưu trữ bền vững dùng chung cho các handle ứng dụng được chỉ định khi cần, kèm theo
+   liên kết với bên gọi, thời hạn hết hiệu lực và ủy quyền cho từng thao tác.
 
-  ```sh
-  uv venv
-  uv sync
+Đừng dùng các phiên giao thức làm danh tính hoặc cơ chế ủy quyền. Hãy cấu hình
+ứng dụng khách cho môi trường đã triển khai `/mcp` điểm cuối và xác minh quá trình khám phá, mọi
+công cụ được cung cấp, việc từ chối tiêu đề định tuyến và lỗi phiên bản không được hỗ trợ `-32022`.
 
-  # linux/macOS
-  export API_KEYS=<AN_API_KEY>
-  # windows
-  set API_KEYS=<AN_API_KEY>
+**Các giới hạn kiểm định:** các bài kiểm thử giao thức Java cục bộ chạy mà không cần tài nguyên đám mây.
+Việc tạo image Docker, cấp phát nền tảng, ingress công khai và trong môi trường đám mây thực tế, việc
+ủy quyền vẫn cần được kiểm tra trong môi trường của bạn.
+Bài tập này không bao gồm việc triển khai lên đám mây hoặc tạo tài nguyên tính phí.
 
-  uv run fastapi dev main.py
-  ```
+## Khắc phục sự cố
 
-1. Để thử nghiệm cục bộ, tạo một tệp *mcp.json* trong thư mục *.vscode* và thêm nội dung sau:
+Nếu container cục bộ không thể khởi động, hãy kiểm tra đầu ra của Docker và xem cổng
+8080 đã được sử dụng chưa. Nếu Inspector không thể kết nối, hãy kiểm tra xem container
+có đang chạy và cổng máy chủ có được liên kết với loopback hay không.
 
-  ```json
-  {
-      "inputs": [
-          {
-              "type": "promptString",
-              "id": "weather-api-key",
-              "description": "Weather API Key",
-              "password": true
-          }
-      ],
-      "servers": {
-          "weather-sse": {
-              "type": "sse",
-              "url": "http://localhost:8000/sse",
-              "headers": {
-                  "x-api-key": "${input:weather-api-key}"
-              }
-          }
-      }
-  }
-  ```
+## Kiểm tra mức độ hiểu của bạn
 
-  Khi máy chủ SSE đã khởi động, bạn có thể nhấn biểu tượng chạy trong tệp JSON, bạn sẽ thấy các công cụ trên máy chủ được GitHub Copilot nhận diện, xem biểu tượng Công cụ.
+1. Tại sao ví dụ về container lại liên kết cổng trên máy chủ với `127.0.0.1`?
+2. Một phiên giao thức MCP có phải là cơ chế xác thực không?
 
-1. Để triển khai, chạy lệnh sau:
+Việc liên kết loopback hạn chế quyền truy cập từ các máy chủ khác. Các phiên giao thức không phải là
+cơ chế xác thực; thay vào đó, hãy áp dụng phân quyền cho mọi thao tác.
 
-  ```sh
-  az containerapp up -g <RESOURCE_GROUP_NAME> -n weather-mcp --environment mcp -l westus --env-vars API_KEYS=<AN_API_KEY> --source .
-  ```
+## Tóm tắt
 
-Vậy là bạn đã có, triển khai cục bộ, triển khai lên Azure thông qua các bước này.
+Chạy các máy chủ cục bộ với mức độ phơi lộ hạn chế, đồng thời xác minh các biện pháp kiểm soát về truyền tải và ủy quyền
+trước khi triển khai máy chủ để truy cập từ xa.
 
 ## Tài nguyên bổ sung
 
-- [Azure Functions + MCP](https://learn.microsoft.com/en-us/samples/azure-samples/remote-mcp-functions-dotnet/remote-mcp-functions-dotnet/)
-- [Bài viết Azure Container Apps](https://techcommunity.microsoft.com/blog/appsonazureblog/host-remote-mcp-servers-in-azure-container-apps/4403550)
-- [Repo Azure Container Apps MCP](https://github.com/anthonychu/azure-container-apps-mcp-sample)
-
+- [Tổng quan về Azure Container Apps](https://learn.microsoft.com/azure/container-apps/overview)
+- [Yêu cầu về truyền tải MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [Các phương pháp bảo mật tốt nhất cho MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
 
 ## Tiếp theo là gì
 
-- Tiếp theo: [Chủ đề Máy chủ nâng cao](../10-advanced/README.md)
+Tiếp tục đến [triển khai thực tế](../../04-PracticalImplementation/README.md).
+Để tìm hiểu sâu hơn nếu muốn, hãy khám phá [các chủ đề nâng cao về máy chủ](../10-advanced/README.md).
 
 ---
 

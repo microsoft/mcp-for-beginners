@@ -1,138 +1,201 @@
-# Pelanggan LLM Kalkulator
+# Klien LLM Kalkulator
 
-Aplikasi Java yang menunjukkan cara menggunakan LangChain4j untuk menyambung ke perkhidmatan kalkulator MCP (Model Context Protocol) melalui API MiniMax yang serasi dengan OpenAI.
+> [!NOTE]
+> Pelajaran ini menyasarkan [spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+> Ia menggunakan LangChain4j 1.24.1 dan Spring Boot 4.1.2. Klien memilih secara jelas
+> `2026-07-28`, jadi ia tidak akan beralih secara senyap kepada jabat tangan protokol legasi.
+> Mulakan pelayan bab 1 dengan `MODERN` pengangkutan Spring AI 2.1.0.
+
+Aplikasi Java yang menunjukkan cara menggunakan LangChain4j untuk menyambung kepada MCP (Model Context Protocol) perkhidmatan kalkulator melalui API serasi OpenAI MiniMax.
+LLM ialah model bahasa besar. Takrif alat memberitahu model operasi yang
+tersedia dan jenis argumen yang diterimanya.
+
+## Perkara yang akan dipelajari
+
+Sambungkan model kepada pelayan kalkulator dan periksa responsnya.
 
 ## Prasyarat
 
-- Java 21 atau lebih tinggi
-- Maven 3.6+ (atau gunakan pembungkus Maven yang disertakan)
+- Java 25 LTS (Temurin 25.0.5.1+2)
+- Maven 3.9.16 (atau gunakan pembalut Maven yang disertakan)
 - Kunci API MiniMax
-- Perkhidmatan kalkulator MCP berjalan di `http://localhost:8080`
+- Pelayan [kalkulator](../../../01-first-server/solution/java/README.md)
+  yang berjalan di `http://127.0.0.1:8080/mcp`
 
-## Mendapatkan Kunci API
+Jalankan arahan dari direktori ini. Permintaan kepada penyedia mungkin dikenakan caj.
+Contoh prompt dan takrif alat dihantar kepada MiniMax; gunakan contoh
+yang tidak sensitif jika anda mengubahnya.
 
-Aplikasi ini menggunakan API MiniMax yang serasi dengan OpenAI. Ikuti langkah-langkah ini untuk mendapatkan kunci dan titik hujung anda:
+Bagi setiap panggilan alat yang dicadangkan model, semak nama dan argumen yang dipaparkan.
+Tekan Enter `y` untuk meluluskannya; jawapan lain, atau menjalankan aplikasi tanpa konsol
+interaktif, akan menolak panggilan tersebut. Kelulusan tidak bermakna alat itu selamat.
 
-### 1. Pilih titik hujung
-1. Gunakan `https://api.minimax.io/v1` untuk titik hujung global
-2. Gunakan `https://api.minimaxi.com/v1` untuk titik hujung China
+## Dapatkan kunci API
 
-### 2. Buat kunci API
-1. Buat kunci API MiniMax dari akaun MiniMax anda
+Aplikasi ini menggunakan API serasi OpenAI MiniMax. Ikuti langkah berikut untuk mendapatkan kunci dan titik akhir anda:
+
+### 1. Pilih titik akhir
+1. Gunakan `https://api.minimax.io/v1` untuk titik akhir global
+2. Gunakan `https://api.minimaxi.com/v1` untuk titik akhir China
+
+### 2. Cipta kunci API
+1. Cipta kunci API MiniMax daripada akaun MiniMax anda
 2. Simpan kunci itu di tempat yang selamat
 
-### 3. Tetapkan Pemboleh Ubah Persekitaran
+### 3. Tetapkan pemboleh ubah persekitaran
 
 #### Pada Windows (Command Prompt):
 ```cmd
 set OPENAI_API_KEY=your_minimax_api_key_here
 set OPENAI_BASE_URL=https://api.minimax.io/v1
-set MINIMAX_MODEL_ID=MiniMax-M3
+set MINIMAX_MODEL_ID=MiniMax-M3.1-Flash
 ```
 
 #### Pada Windows (PowerShell):
 ```powershell
 $env:OPENAI_API_KEY="your_minimax_api_key_here"
 $env:OPENAI_BASE_URL="https://api.minimax.io/v1"
-$env:MINIMAX_MODEL_ID="MiniMax-M3"
+$env:MINIMAX_MODEL_ID="MiniMax-M3.1-Flash"
 ```
 
 #### Pada macOS/Linux:
 ```bash
 export OPENAI_API_KEY=your_minimax_api_key_here
 export OPENAI_BASE_URL=https://api.minimax.io/v1
-export MINIMAX_MODEL_ID=MiniMax-M3
+export MINIMAX_MODEL_ID=MiniMax-M3.1-Flash
 ```
 
-## Persediaan dan Pemasangan
+## Persediaan dan pemasangan
 
-1. **Klona atau navigasi ke direktori projek**
+1. **Klonkan atau pergi ke direktori projek**
 
 2. **Pasang kebergantungan**:
    ```cmd
    mvnw clean install
    ```
-   Atau jika anda mempunyai Maven dipasang secara global:
+   Pada macOS/Linux:
+   ```bash
+   ./mvnw clean install
+   ```
+   Atau jika Maven dipasang secara global:
    ```cmd
    mvn clean install
    ```
 
-3. **Tetapkan pemboleh ubah persekitaran** (lihat bahagian "Mendapatkan Kunci API" di atas)
+3. **Sediakan pemboleh ubah persekitaran** (lihat bahagian "Mendapatkan Kunci API" di atas)
 
 4. **Mulakan Perkhidmatan Kalkulator MCP**:
-   Pastikan anda mempunyai perkhidmatan kalkulator MCP bab 1 berjalan di `http://localhost:8080/sse`. Ini harus berjalan sebelum anda memulakan pelanggan.
+   Mulakan pelayan kalkulator yang dipautkan sebelum klien. Titik akhir HTTP boleh strimnya
+   ialah `http://127.0.0.1:8080/mcp`.
 
-## Menjalankan Aplikasi
+## Jalankan aplikasi
+
+Pada Windows:
 
 ```cmd
 mvnw clean package
 java -jar target\calculator-llm-client-0.0.1-SNAPSHOT.jar
 ```
 
-## Apa yang Aplikasi Lakukan
+Pada macOS/Linux:
+
+```bash
+./mvnw clean package
+java -jar target/calculator-llm-client-0.0.1-SNAPSHOT.jar
+```
+
+## Perkara yang dilakukan oleh aplikasi
 
 Aplikasi ini menunjukkan tiga interaksi utama dengan perkhidmatan kalkulator:
 
 1. **Penambahan**: Mengira jumlah 24.5 dan 17.3
-2. **Akar Kuasa Dua**: Mengira akar kuasa dua bagi 144
+2. **Punca Kuasa Dua**: Mengira punca kuasa dua bagi 144
 3. **Bantuan**: Menunjukkan fungsi kalkulator yang tersedia
 
-## Output Dijangka
+## Output yang dijangkakan
 
-Apabila berjalan dengan jayanya, anda harus melihat output serupa:
+Apabila berjaya dijalankan, anda sepatutnya melihat output yang serupa dengan:
+Pilihan kata dan alat yang dipilih model mungkin berbeza.
 
-```
+```text
 The sum of 24.5 and 17.3 is 41.8.
 The square root of 144 is 12.
 The calculator service provides the following functions: add, subtract, multiply, divide, sqrt, power...
 ```
 
-## Penyelesaian Masalah
+## Penyelesaian masalah
 
-### Masalah Biasa
+### Masalah lazim
 
-1. **"Pemboleh ubah persekitaran OPENAI_API_KEY tidak ditetapkan"**
-   - Pastikan anda telah menetapkan pemboleh ubah persekitaran `OPENAI_API_KEY`
-   - Mulakan semula terminal/command prompt anda selepas menetapkan pemboleh ubah itu
+1. **"OPENAI_API_KEY pemboleh ubah persekitaran tidak ditetapkan"**
+   - Tetapkan `OPENAI_API_KEY` dalam terminal yang sama tempat anda menjalankan aplikasi.
+   - Jika anda membuka terminal baharu, tetapkannya sekali lagi sebelum menjalankan aplikasi.
 
-2. **"Sambungan ditolak ke localhost:8080"**
-   - Pastikan perkhidmatan kalkulator MCP berjalan pada port 8080
-   - Semak jika perkhidmatan lain menggunakan port 8080
+2. **Sambungan ditolak ke `127.0.0.1:8080`**
+   - Pastikan perkhidmatan kalkulator MCP sedang berjalan pada port 8080
+   - Periksa sama ada perkhidmatan lain menggunakan port 8080
 
 3. **"Pengesahan gagal"**
-   - Sahkan kunci API anda adalah sah
-   - Semak bahawa `OPENAI_BASE_URL` sepadan dengan titik hujung yang anda ingin gunakan
+   - Sahkan bahawa kunci API anda sah
+   - Periksa bahawa `OPENAI_BASE_URL` sepadan dengan titik akhir yang ingin anda gunakan
 
 4. **Ralat binaan Maven**
-   - Pastikan anda menggunakan Java 21 atau lebih tinggi: `java -version`
+   - Pastikan anda menggunakan Java 25 LTS: `java -version`
    - Cuba bersihkan binaan: `mvnw clean`
 
-### Pengesanan Ralat
+### Nyahpepijat
 
-Untuk mengaktifkan log debug, tambah argumen JVM berikut ketika menjalankan:
+Untuk mendayakan pengelogan nyahpepijat, tambahkan argumen JVM berikut semasa menjalankan aplikasi:
 ```cmd
 java -Dlogging.level.dev.langchain4j=DEBUG -jar target\calculator-llm-client-0.0.1-SNAPSHOT.jar
 ```
 
+Log mungkin mengandungi data permintaan; gunakan contoh yang tidak sensitif dan semaknya
+sebelum berkongsi.
+
 ## Konfigurasi
 
 Aplikasi ini dikonfigurasikan untuk:
-- Menggunakan MiniMax-M3 secara lalai, atau MiniMax-M2.7 apabila `MINIMAX_MODEL_ID` ditetapkan
-- Menyambung ke `OPENAI_BASE_URL` apabila ia ditetapkan; jika tidak gunakan `https://api.minimaxi.com/v1` apabila `MINIMAX_REGION=cn_zh`, atau `https://api.minimax.io/v1` secara lalai
-- Menyambung ke perkhidmatan MCP di `http://localhost:8080/sse`
-- Menggunakan masa tamat 60 saat untuk permintaan
+
+- Gunakan `MiniMax-M3.1-Flash` secara lalai; tetapkan `MINIMAX_MODEL_ID=MiniMax-M3` untuk
+  model semasa yang lain
+- Kekalkan nilai legasi atau tersuai `MINIMAX_MODEL_ID` yang dikonfigurasikan secara jelas;
+  ketersediaannya bergantung pada titik akhir anda
+- Sambung kepada `OPENAI_BASE_URL` jika ia ditetapkan; jika tidak, gunakan `https://api.minimaxi.com/v1` apabila `MINIMAX_REGION=cn_zh`, atau `https://api.minimax.io/v1` secara lalai
+- Sambung kepada perkhidmatan MCP di `http://127.0.0.1:8080/mcp` (HTTP boleh strim)
+- Gunakan tamat masa 60 saat untuk permintaan
 
 ## Kebergantungan
 
 Kebergantungan utama yang digunakan dalam projek ini:
 - **LangChain4j**: Untuk integrasi AI dan pengurusan alat
 - **LangChain4j MCP**: Untuk sokongan Model Context Protocol
-- **LangChain4j OpenAI rasmi**: Untuk integrasi API MiniMax yang serasi dengan OpenAI
+- **LangChain4j OpenAI rasmi**: Untuk integrasi API serasi OpenAI MiniMax
 - **Spring Boot**: Untuk rangka kerja aplikasi dan suntikan kebergantungan
+
+## Uji tanpa kelayakan awan
+
+Jalankan `mvn clean verify` untuk melaksanakan ujian permintaan model menggunakan mock setempat,
+serta ujian lekapan MCP protokol semasa yang menguji kilang klien pengeluaran.
+Tiada permintaan MiniMax atau Azure dibuat. Panggilan model langsung memerlukan
+kelayakan anda sendiri dan tidak dibuktikan oleh suit luar talian.
 
 ## Lesen
 
-Projek ini dilesenkan di bawah Lesen Apache 2.0 - lihat fail [LICENSE](../../../../../../03-GettingStarted/03-llm-client/solution/java/LICENSE) untuk butiran.
+Lihat [lesen](../../../../../../LICENSE) repositori untuk mendapatkan butiran.
+
+## Semak pemahaman anda
+
+Adakah ujian luar talian membuktikan bahawa kelayakan penyedia anda berfungsi? Tidak. Panggilan langsung
+memerlukan kelayakan anda sendiri dan deployment yang tersedia.
+
+## Ringkasan
+
+Klien menyambungkan model kepada alat kalkulator yang didedahkan oleh pelayan MCP.
+
+## Langkah seterusnya
+
+Teruskan dengan [menggunakan pelayan dalam VS Code](../../../04-vscode/README.md).
 
 ---
 

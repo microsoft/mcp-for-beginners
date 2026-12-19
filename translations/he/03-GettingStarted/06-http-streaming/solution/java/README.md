@@ -1,193 +1,120 @@
-# הדגמת סטרימינג HTTP של מחשבון
+# הזרמת התקדמות חישובים של MCP באמצעות HTTP
 
-הפרויקט הזה מדגים סטרימינג HTTP באמצעות Server-Sent Events (SSE) עם Spring Boot WebFlux. הוא מורכב משתי אפליקציות:
+השיעור הזה מיועד ל [מפרט MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- **Calculator Server**: שירות ווב ריאקטיבי שמבצע חישובים ומשדר תוצאות באמצעות SSE  
-- **Calculator Client**: אפליקציית לקוח שצורכת את נקודת הקצה של הסטרימינג
+הריצו שרת ולקוח Java שמזרימים התקדמות של חישובים באמצעות HTTP.
 
-## דרישות מוקדמות
+## דרישות קדם
 
-- Java 17 ומעלה  
-- Maven 3.6 ומעלה  
+השתמשו ב-Java 25 LTS (Temurin 25.0.5.1+2),‏ Maven 3.9.16,‏ Spring Boot 4.1.2,
+Spring AI 2.1.0 ו-MCP Java SDK 2.2.0.
+עיינו ב [שיעור HTTP הניתן להזרמה](../../README.md) תחילה.
 
-## מבנה הפרויקט
+## מה תלמדו
 
-```
-java/
-├── calculator-server/     # Spring Boot server with SSE endpoint
-│   ├── src/main/java/com/example/calculatorserver/
-│   │   ├── CalculatorServerApplication.java
-│   │   └── CalculatorController.java
-│   └── pom.xml
-├── calculator-client/     # Spring Boot client application
-│   ├── src/main/java/com/example/calculatorclient/
-│   │   └── CalculatorClientApplication.java
-│   └── pom.xml
-└── README.md
-```
+- לחשוף פעולות חשבון ככלי MCP אמיתי באמצעות Streamable HTTP.
+- לשלוח התראות התקדמות לפני שהחישוב מסתיים.
+- לצרוך התקדמות מוזרמת ואת התוצאה הסופית באמצעות ה-SDK הרשמי.
+- להחזיר שגיאות כלי מפורשות עבור פעולות לא תקינות.
 
-## איך זה עובד
+**הערה על הגרסה הקודמת:** ההדגמה המאולתרת הקודמת של `GET /calculate` הוחלפה ב
+הוחלפה על ידי `POST /mcp`. ‏SSE עדיין ממסגרת תגובת POST זורמת; היא
+אינה תעבורה נפרדת מהגרסה הקודמת או חיבור GET שניתן לחדש.
 
-1. ה-**Calculator Server** חושף נקודת קצה `/calculate` שמבצעת:  
-   - מקבלת פרמטרים בשאילתה: `a` (מספר), `b` (מספר), `op` (פעולה)  
-   - פעולות נתמכות: `add`, `sub`, `mul`, `div`  
-   - מחזירה Server-Sent Events עם התקדמות החישוב והתוצאה  
+## הגדרה
 
-2. ה-**Calculator Client** מתחבר לשרת ומבצע:  
-   - שולח בקשה לחישוב `7 * 5`  
-   - צורך את תגובת הסטרימינג  
-   - מדפיס כל אירוע למסוף  
+בתיקייה `calculator-server` :
 
-## הפעלת האפליקציות
-
-### אפשרות 1: שימוש ב-Maven (מומלץ)
-
-#### 1. הפעלת ה-Calculator Server
-
-פתח טרמינל ונווט לתיקיית השרת:
-
-```bash
-cd calculator-server
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-השרת יפעל בכתובת `http://localhost:8080`
+השרת נקשר ל- `127.0.0.1:8080` ומתיר רק כותרות Host ו-Origin של loopback
+הוא אינו דורש הפעלה של session או לחיצת יד לאתחול.
+בדוגמה המקומית הזאת אין אימות; אל תחשפו אותה לציבור.
 
-תראה פלט דומה ל:  
-```
-Started CalculatorServerApplication in X.XXX seconds
-Netty started on port 8080 (http)
-```
+בטרמינל אחר, מתוך `calculator-client`:
 
-#### 2. הפעלת ה-Calculator Client
-
-פתח **טרמינל חדש** ונווט לתיקיית הלקוח:
-
-```bash
-cd calculator-client
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-הלקוח יתחבר לשרת, יבצע את החישוב ויציג את תוצאות הסטרימינג.
+ב-macOS וב-Linux, השתמשו ב- `/` בנתיבי ה-JAR.
 
-### אפשרות 2: שימוש ב-Java ישירות
+## איך פועלת ההזרמה
 
-#### 1. קומפילציה והפעלה של השרת:
+`CalculatorController.calculate` היא מתודת `@McpTool` הפרמטר שלה מורה ל-Spring AI להזרים את התגובה.
+`McpSyncNotifier` פולטת התראות התקדמות לפני שהכלי מחזיר
+`notifier.progress` תוצאת MCP סופית. ה-SDK מטפל במסגור HTTP ובמטא-נתונים של הבקשה.
+ה-SDK מטפל במסגור HTTP ובמטא-נתונים של הבקשה.
 
-```bash
-cd calculator-server
-mvn clean package
-java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
+הלקוח מגלה את השרת וקורא ל-:
+
+```java
+static CallToolResult calculate(McpSyncClient client) {
+    return client.tool("calculate")
+        .arguments(Map.of("a", 7, "b", 5, "op", "mul"))
+        .progress(progress -> System.out.println(progress.message()))
+        .call();
+}
 ```
 
-#### 2. קומפילציה והפעלה של הלקוח:
+תראו `Calculating: 7.0 mul 5.0`, `Calculation complete`, ולבסוף
+תוצאת כלי שמכילה `35.0`. כל תוצאה נושאת `resultType`.
 
-```bash
-cd calculator-client
-mvn clean package
-java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
+## פעולות ושגיאות
+
+הכלי `calculate` דורש ערך מספרי `a`, ערך מספרי `b`ו- `op` מחרוזת:
+`add`, `sub`, `mul`, או `div`. חלוקה באפס ופעולות לא מוכרות גורמות ל-
+שגיאות כלי במקום ל- `NaN`.
+
+## בדיקות
+
+`mvn clean verify` בשרת מפעיל יציאה מקומית אקראית ומריץ לקוח של ה-SDK הרשמי. הוא בודק את גילוי השרת, רשימת הכלים, את כל ארבע הפעולות,
+את אירועי ההתקדמות לפי הסדר, מקרי שגיאה ורשימות ריקות של משאבים
+רשימות ריקות של משאבים/פרומפטים
+אין צורך בפרטי התחברות או בשירותים חיצוניים.
+
+כשהשרת פועל, בדקו את הכלי משורת הפקודה:
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 `
+  --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern `
+  --connect-timeout 15000 --method tools/call --tool-name calculate `
+  --tool-arg a=7 b=5 op=mul
 ```
 
-## בדיקת השרת ידנית
+הציון המפורש של גרסת הפרוטוקול מונע את ברירת המחדל הישנה יותר של Inspector עבור יעדי ad-hoc
+יעדים. תוכן הכלי הסופי הוא `35.0`.
 
-ניתן גם לבדוק את השרת באמצעות דפדפן או curl:
+הלקוח משתמש ב- `127.0.0.1:8080` ככתובת קבועה. אם יציאה 8080
+תפוסה, עצרו את השירות האחר אם הוא בבעלותכם ואז הפעילו את השרת. עצרו
+יישומים באמצעות Ctrl+C בטרמינלים שבהם הם פועלים.
 
-### שימוש בדפדפן:  
-גש לכתובת: `http://localhost:8080/calculate?a=10&b=5&op=add`
+## פתרון בעיות
 
-### שימוש ב-curl:  
-```bash
-curl "http://localhost:8080/calculate?a=10&b=5&op=add" -H "Accept: text/event-stream"
-```
+אם הלקוח לא מצליח להתחבר, בדקו שהשרת פועל בכתובת
+`127.0.0.1:8080`. אם פקודות Maven אינן נמצאות, התקינו את Maven 3.9.16 ו-
+ודאו שהוא נמצא בנתיב שלכם.
 
-## פלט צפוי
+## בדקו את הבנתכם
 
-בעת הרצת הלקוח, תראה פלט סטרימינג דומה ל:
+מתי הלקוח מקבל התראות התקדמות? במהלך הבקשה,
+לפני תוצאת הכלי הסופית.
 
-```
-event:info
-data:Calculating: 7.0 mul 5.0
+## סיכום
 
-event:result
-data:35.0
-```
+השרת מזרים התראות התקדמות לפני שהוא מחזיר תוצאת כלי.
 
-## פעולות נתמכות
+## מה הלאה
 
-- `add` - חיבור (a + b)  
-- `sub` - חיסור (a - b)  
-- `mul` - כפל (a * b)  
-- `div` - חילוק (a / b, מחזיר NaN אם b = 0)  
+המשיכו אל [MCP Inspector](../../../13-mcp-inspector/README.md).
 
-## תיעוד API
+---
 
-### GET /calculate
-
-**פרמטרים:**  
-- `a` (נדרש): מספר ראשון (double)  
-- `b` (נדרש): מספר שני (double)  
-- `op` (נדרש): פעולה (`add`, `sub`, `mul`, `div`)  
-
-**תגובה:**  
-- Content-Type: `text/event-stream`  
-- מחזיר Server-Sent Events עם התקדמות החישוב והתוצאה  
-
-**בקשת דוגמה:**  
-```
-GET /calculate?a=7&b=5&op=mul HTTP/1.1
-Host: localhost:8080
-Accept: text/event-stream
-```
-
-**תגובה לדוגמה:**  
-```
-event: info
-data: Calculating: 7.0 mul 5.0
-
-event: result
-data: 35.0
-```
-
-## פתרון תקלות
-
-### בעיות נפוצות
-
-1. **פורט 8080 כבר בשימוש**  
-   - עצור כל אפליקציה אחרת שמשתמשת בפורט 8080  
-   - או שנה את פורט השרת בקובץ `calculator-server/src/main/resources/application.yml`  
-
-2. **חיבור נדחה**  
-   - ודא שהשרת רץ לפני הפעלת הלקוח  
-   - בדוק שהשרת התחיל בהצלחה על פורט 8080  
-
-3. **בעיות בשמות פרמטרים**  
-   - הפרויקט כולל קונפיגורציית קומפילציה של Maven עם הדגל `-parameters`  
-   - אם נתקלת בבעיות בקישור פרמטרים, ודא שהפרויקט נבנה עם הקונפיגורציה הזו  
-
-### עצירת האפליקציות
-
-- לחץ `Ctrl+C` בטרמינל שבו רצה כל אפליקציה  
-- או השתמש בפקודה `mvn spring-boot:stop` אם רצה כרקע  
-
-## טכנולוגיות בשימוש
-
-- **Spring Boot 3.3.1** - מסגרת אפליקציה  
-- **Spring WebFlux** - מסגרת ווב ריאקטיבית  
-- **Project Reactor** - ספריית סטרימינג ריאקטיבית  
-- **Netty** - שרת I/O לא חוסם  
-- **Maven** - כלי בנייה  
-- **Java 17+** - שפת תכנות  
-
-## צעדים הבאים
-
-נסה לשנות את הקוד כדי:  
-- להוסיף פעולות מתמטיות נוספות  
-- לכלול טיפול בשגיאות עבור פעולות לא חוקיות  
-- להוסיף רישום בקשות/תגובות  
-- לממש אימות  
-- להוסיף בדיקות יחידה
-
-**כתב ויתור**:  
-מסמך זה תורגם באמצעות שירות תרגום מבוסס בינה מלאכותית [Co-op Translator](https://github.com/Azure/co-op-translator). למרות שאנו שואפים לדיוק, יש לקחת בחשבון כי תרגומים אוטומטיים עלולים להכיל שגיאות או אי-דיוקים. המסמך המקורי בשפת המקור שלו נחשב למקור הסמכותי. למידע קריטי מומלץ להשתמש בתרגום מקצועי על ידי מתרגם אנושי. אנו לא נושאים באחריות לכל אי-הבנה או פרשנות שגויה הנובעת משימוש בתרגום זה.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**כתב ויתור**:
+מסמך זה תורגם באמצעות שירות תרגום אוטומטי [Co-op Translator](https://github.com/Azure/co-op-translator). למרות שאנו שואפים לדיוק, יש לקחת בחשבון שתרגומים אוטומטיים עלולים להכיל שגיאות או אי-דיוקים. יש להחשיב את המסמך המקורי בשפתו הטבעית כמקור הסמכות. למידע קריטי מומלץ להשתמש בתרגום מקצועי על ידי מתרגם אדם. אנו לא אחראים לכל אי-הבנה או פירוש שגוי הנובע מהשימוש בתרגום זה.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

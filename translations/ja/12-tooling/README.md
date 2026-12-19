@@ -1,33 +1,66 @@
-# 🚀 MCP ツーリング
+# MCPツール
 
-## 🧠 MCP データベース統合ラーニングパスの概要
+このレッスンの対象は [MCP仕様 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-ここでは MCP を使用するツールの使い方を学びます。MCP サーバーをこれらのツールに接続することで、使用体験が向上します。
+## 最終ステージ：さらに学ぶ
 
-## 🔗 公式 MCP リソース
+**前へ:** [MCPデータベースとRAGの演習](../11-MCPServerHandsOnLabs/README.md)
 
-- 📘 [MCP Documentation](https://modelcontextprotocol.io/) – 詳細なチュートリアルとユーザーガイド
-- 📜 [MCP Specification (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/) – プロトコルアーキテクチャと技術参照
-- 🧑‍💻 [MCP GitHub Repository](https://github.com/modelcontextprotocol) – オープンソースのSDK、ツール、コードサンプル
-- 🌐 [MCP Community](https://github.com/orgs/modelcontextprotocol/discussions) – 議論に参加し、コミュニティに貢献
-- 🔒 [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) – セキュリティのベストプラクティスとリスク軽減
+**レベル:** 中級。 **所要時間:** この概要と
+リソースの確認に20～40分（インストール、ダウンロード、クラウドのプロビジョニングは除く）。
 
+データベースとRAGの演習を終えた後、この任意の最終ステージに取り組み、MCPサーバーをホストアプリケーションに接続しましょう。
+ホストアプリケーションとは、
+AIエージェントがサーバーのツールを利用できるようにする
+プログラムです。ここでの演習にAzureへのデプロイや稼働中のデータベースは必要ありません。
 
+クライアント、サーバー、ツール、安全なツールの使い方については、すでに
+[基本概念](../01-CoreConcepts/README.md) と
+[セキュリティ](../02-Security/README.md)を理解しているはずです。これらの用語になじみがない場合は、
+まず該当するモジュールを復習してください。
 
-## 🌟 コミュニティとサポート
+## 次のステップを選ぶ
 
-### ヘルプを得る
+1. 「 [GitHub CopilotアプリでMCPサーバーを使う](./01-copilot-app/README.md)
+   」に沿って、公開ドキュメントサーバーとローカルの計算機を接続し、
+   実際のツールの結果を確認しましょう。セットアップを除き、所要時間は45～90分です。
+2. ホストとサーバーの動作を、現行の仕様と比較しましょう。
+   ツール呼び出しに成功しただけでは、どのプロトコルのリビジョンが使われたかは分かりません。
+3. 以下のリソースを使って、自分の仕事に関係するサーバーを調べましょう。接続する前に、
+   提供元、権限、セキュリティに関するガイダンスを確認してください。
 
-- **Azure AI Discord**: [専門家サポートに参加](https://discord.com/invite/ByRwuEEgH4)
-- **MCP Community**: [広範な MCP 議論に参加](https://github.com/orgs/modelcontextprotocol/discussions)
+## 理解度を確認する
 
-## 🚀 始める準備はできましたか？
+先に進む前に、AIの回答とツールの結果の違いを説明してみましょう。
+サーバーを呼び出さずに生成される回答もあります。一方、ツールの結果には、
+サーバーの呼び出しと、そこから返されたデータが示されます。
 
-**[GitHub Copilot app](./01-copilot-app/README.md)** から旅を始めましょう
+## MCP公式リソース
 
----
+- 📘 [MCPドキュメント](https://modelcontextprotocol.io/) –
+  詳しいチュートリアルとユーザーガイド
+- 📜 [MCP仕様 (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
+  プロトコルのアーキテクチャと技術資料
+- 🧑‍💻 [MCPのGitHub組織](https://github.com/modelcontextprotocol) –
+  オープンソースのSDK、ツール、コードサンプル
+- 🌐 [MCPコミュニティ](https://modelcontextprotocol.io/community/communication) –
+  ディスカッションに参加して、コミュニティに貢献しましょう
+- 🔒 [MCP Azureセキュリティガイド](https://microsoft.github.io/mcp-azure-security-guide/mcp/)
+  セキュリティのベストプラクティスとリスク軽減策
 
-*これらのツールで MCP を使いこなして、生産性向上とシームレスな統合を実現しましょう。*
+## コミュニティとサポート
+
+### サポートを受ける
+
+- **Azure AI Discord**: [専門家によるサポートを受ける](https://discord.com/invite/ByRwuEEgH4)
+- **MCPコミュニティ**: [幅広いMCPのディスカッションに参加する](https://modelcontextprotocol.io/community/communication)
+
+## 学習を締めくくる
+
+チュートリアルを終えたら、MCPで改善したいタスクを選び、必要最小限の
+ツールとデータを特定し、接続する前にそれらの権限を確認しましょう。
+サーバーを接続したら、 [カリキュラムのホーム](../README.md) に戻ってトピックを復習したり、
+上記のコミュニティで学んだことを共有したりしましょう。
 
 ---
 

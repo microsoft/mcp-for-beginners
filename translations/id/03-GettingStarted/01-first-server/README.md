@@ -1,237 +1,225 @@
-# Memulai dengan MCP
+# Memulai MCP
 
-> [!NOTE]
-> Contoh HTTP Java dalam pelajaran ini menggunakan transport HTTP+SSE warisan dan
-> menargetkan SDK yang kompatibel dengan MCP `2025-11-25`. Untuk server jarak jauh baru, gunakan
-> transport Streamable HTTP `2026-07-28` dan verifikasi dukungan di SDK Anda.
+Pelajaran ini mengacu pada [spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Selamat datang di langkah pertama Anda dengan Model Context Protocol (MCP)! Baik Anda baru mengenal MCP atau ingin memperdalam pemahaman, panduan ini akan membimbing Anda melalui proses pengaturan dan pengembangan penting. Anda akan menemukan bagaimana MCP memungkinkan integrasi mulus antara model AI dan aplikasi, serta belajar bagaimana segera menyiapkan lingkungan Anda untuk membangun dan menguji solusi bertenaga MCP.
+**Level:** Pemula. **Perkiraan waktu:** 45–90 menit, tidak termasuk penyiapan.
+**Prasyarat:** [Konsep inti](../../01-CoreConcepts/README.md) dan dasar-dasar
+pemrograman dalam bahasa pilihan Anda.
 
-> TLDR; Jika Anda membangun aplikasi AI, Anda tahu bahwa Anda dapat menambahkan alat dan sumber daya lain ke LLM (model bahasa besar) Anda, untuk membuat LLM lebih berpengetahuan. Namun jika Anda menempatkan alat dan sumber daya itu pada server, aplikasi dan kemampuan server bisa digunakan oleh klien mana pun dengan/atau tanpa LLM.
+**Panduan:** [Sebelumnya: Konsep inti](../../01-CoreConcepts/README.md) |
+[Berikutnya: Membuat klien](../02-client/README.md).
 
-## Ikhtisar
+Selamat datang di langkah pertama Anda mempelajari Model Context Protocol (MCP)! Baik Anda baru mengenal MCP maupun ingin memperdalam pemahaman, panduan ini akan memandu Anda melalui proses penyiapan dan pengembangan yang penting. Anda akan mengetahui cara MCP memungkinkan integrasi yang lancar antara model AI dan aplikasi, serta mempelajari cara menyiapkan lingkungan dengan cepat untuk membangun dan menguji solusi yang didukung MCP.
 
-Pelajaran ini memberikan panduan praktis tentang pengaturan lingkungan MCP dan membangun aplikasi MCP pertama Anda. Anda akan belajar cara mengatur alat dan kerangka kerja yang diperlukan, membangun server MCP dasar, membuat aplikasi host, dan menguji implementasi Anda.
+> TLDR; Jika Anda membangun aplikasi AI, Anda pasti tahu bahwa Anda dapat menambahkan alat dan sumber daya lain ke LLM (model bahasa besar), agar LLM memiliki lebih banyak pengetahuan. Namun, jika Anda menempatkan alat dan sumber daya tersebut di server, kemampuan aplikasi dan server dapat digunakan oleh klien mana pun/tanpa LLM.
 
-Model Context Protocol (MCP) adalah protokol terbuka yang menstandarisasi bagaimana aplikasi menyediakan konteks kepada LLM. Anggaplah MCP seperti port USB-C untuk aplikasi AI - ia menyediakan cara standar untuk menghubungkan model AI ke berbagai sumber data dan alat.
+## Ringkasan
+
+Pelajaran ini memandu Anda membuat dan menguji server MCP dasar. Pelajaran
+berikutnya memperkenalkan klien yang terhubung ke server tersebut.
+
+Model Context Protocol (MCP) adalah protokol terbuka yang menstandarkan cara aplikasi menyediakan konteks bagi LLM. Anggap MCP seperti port USB-C untuk aplikasi AI—protokol ini menyediakan cara standar untuk menghubungkan model AI ke berbagai sumber data dan alat.
 
 ## Tujuan Pembelajaran
 
-Pada akhir pelajaran ini, Anda akan dapat:
+Di akhir pelajaran ini, Anda akan mampu:
 
-- Menyiapkan lingkungan pengembangan untuk MCP dalam C#, Java, Python, TypeScript, dan Rust
-- Membangun dan men-deploy server MCP dasar dengan fitur kustom (sumber daya, prompt, dan alat)
-- Membuat aplikasi host yang terhubung ke server MCP
-- Menguji dan debug implementasi MCP
+- Menyiapkan lingkungan pengembangan MCP dalam C#, Java, Python, TypeScript, dan Rust
+- Membangun server MCP lokal dengan alat dan sumber daya khusus bahasa
+- Menguji server dan mengatasi masalah penyiapan umum
 
 ## Menyiapkan Lingkungan MCP Anda
 
-Sebelum mulai bekerja dengan MCP, penting untuk menyiapkan lingkungan pengembangan Anda dan memahami alur kerja dasar. Bagian ini akan membimbing Anda melalui langkah pengaturan awal untuk memastikan mulai yang lancar dengan MCP.
+Sebelum mulai bekerja dengan MCP, penting untuk menyiapkan lingkungan pengembangan dan memahami alur kerja dasar. Bagian ini akan memandu Anda melalui langkah-langkah penyiapan awal agar Anda dapat memulai dengan lancar menggunakan MCP.
 
 ### Prasyarat
 
-Sebelum terjun ke pengembangan MCP, pastikan Anda memiliki:
+Sebelum mulai mengembangkan MCP, pastikan Anda memiliki:
 
 - **Lingkungan Pengembangan**: Untuk bahasa pilihan Anda (C#, Java, Python, TypeScript, atau Rust)
 - **IDE/Editor**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm, atau editor kode modern lainnya
 - **Manajer Paket**: NuGet, Maven/Gradle, pip, npm/yarn, atau Cargo
-- **Kunci API**: Untuk layanan AI apa pun yang Anda rencanakan gunakan di aplikasi host Anda
+- **Kunci API**: Tidak diperlukan untuk server lokal. Contoh yang memanggil layanan AI
+  mungkin memerlukan kunci; jangan pernah memasukkannya ke kontrol sumber.
 
 ## Struktur Server MCP Dasar
 
 Server MCP biasanya mencakup:
 
-- **Konfigurasi Server**: Menyiapkan port, autentikasi, dan pengaturan lainnya
-- **Sumber Daya**: Data dan konteks yang tersedia untuk LLM
+- **Konfigurasi Server**: Atur port, autentikasi, dan pengaturan lainnya
+- **Sumber daya**: Data dan konteks yang tersedia bagi LLM
 - **Alat**: Fungsionalitas yang dapat dipanggil oleh model
-- **Prompt**: Template untuk menghasilkan atau menyusun teks
+- **Prompt**: Templat untuk membuat atau menyusun teks
 
-Berikut contoh sederhana dalam TypeScript:
+Dalam latihan ini, Anda akan membuat server, mendaftarkan alat, dan menjalankannya untuk
+menangani permintaan. Contoh TypeScript juga mendaftarkan sumber daya sapaan
+dan prompt peninjauan kode.
 
-```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod";
+### Seperti apa satu permintaan dan respons
 
-// Buat server MCP
-const server = new McpServer({
-  name: "Demo",
-  version: "1.0.0"
-});
+SDK menyusun amplop JSON-RPC untuk Anda, tetapi ada baiknya mengenalinya
+saat membaca log atau jejak Inspector. Berikut `tools/call` permintaan untuk
+`add` alat yang akan Anda bangun, diikuti hasilnya. Bentuknya sesuai dengan
+transkrip di kawat bersama [yang digunakan kursus ini](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json).
 
-// Tambahkan alat penjumlahan
-server.tool("add",
-  { a: z.number(), b: z.number() },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
-
-// Tambahkan sumber salam dinamis
-server.resource(
-  "file",
-  // Parameter 'list' mengontrol bagaimana sumber mencantumkan file yang tersedia. Mengaturnya ke undefined menonaktifkan daftar untuk sumber ini.
-  new ResourceTemplate("file://{path}", { list: undefined }),
-  async (uri, { path }) => ({
-    contents: [{
-      uri: uri.href,
-      text: `File, ${path}!`
-    }]
-  })
-);
-
-// Tambahkan sumber file yang membaca isi file
-server.resource(
-  "file",
-  new ResourceTemplate("file://{path}", { list: undefined }),
-  async (uri, { path }) => {
-    let text;
-    try {
-      text = await fs.readFile(path, "utf8");
-    } catch (err) {
-      text = `Error reading file: ${err.message}`;
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "method": "tools/call",
+  "params": {
+    "name": "add",
+    "arguments": { "a": 5, "b": 3 },
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {},
+      "io.modelcontextprotocol/clientInfo": { "name": "my-client", "version": "1.0.0" }
     }
-    return {
-      contents: [{
-        uri: uri.href,
-        text
-      }]
-    };
   }
-);
-
-server.prompt(
-  "review-code",
-  { code: z.string() },
-  ({ code }) => ({
-    messages: [{
-      role: "user",
-      content: {
-        type: "text",
-        text: `Please review this code:\n\n${code}`
-      }
-    }]
-  })
-);
-
-// Mulai menerima pesan dari stdin dan mengirim pesan ke stdout
-const transport = new StdioServerTransport();
-await server.connect(transport);
+}
 ```
 
-Dalam kode sebelumnya kami:
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "result": {
+    "resultType": "complete",
+    "content": [{ "type": "text", "text": "8" }],
+    "_meta": {
+      "io.modelcontextprotocol/serverInfo": { "name": "Demo", "version": "1.0.0" }
+    }
+  }
+}
+```
 
-- Mengimpor kelas yang diperlukan dari SDK MCP TypeScript.
-- Membuat dan mengonfigurasi instance server MCP baru.
-- Mendaftarkan alat kustom (`calculator`) dengan fungsi handler.
-- Memulai server untuk mendengarkan permintaan MCP yang masuk.
+| Kolom | Artinya |
+| --- | --- |
+| `jsonrpc`, `id` | Pembingkaian JSON-RPC 2.0. Respons mengulangi ID permintaan `id` agar klien dapat mencocokkannya. Percobaan ulang menggunakan ID baru `id`. |
+| `method`, `params.name`, `params.arguments` | Tindakan: panggil alat `add` dengan argumen berikut. |
+| `_meta` › `protocolVersion` | Wajib ada di setiap permintaan. Server menjawab `-32022` jika tidak mendukung versi tersebut. |
+| `_meta` › `clientCapabilities` | Wajib ada di setiap permintaan, bahkan jika kosong. Server TIDAK BOLEH menyimpulkan kemampuan dari permintaan sebelumnya. |
+| `_meta` › `clientInfo` | Opsional. Klien SEBAIKNYA mengirimkannya. Nilainya dilaporkan sendiri dan tidak diverifikasi, sehingga server SEBAIKNYA TIDAK menggunakannya untuk keputusan keamanan. Kredensial dikirim melalui transport, seperti header HTTP `Authorization` , bukan di sini. |
+| `result.resultType` | Wajib ada pada hasil dalam 2026-07-28. `complete` berarti ini jawaban akhir. |
+| `result.content` | Keluaran alat. Pemanggilan alat yang gagal tetap merupakan hasil, dengan `isError: true`. |
+| `result._meta` › `serverInfo` | Opsional. Server SEBAIKNYA mengirimkannya; nilainya dilaporkan sendiri, seperti `clientInfo`. |
+
+Tidak ada `initialize` jabat tangan sebelum permintaan ini dan tidak ada ID sesi: setiap
+permintaan membawa versinya sendiri dan kemampuan. Melalui HTTP, nilai yang sama
+juga dicerminkan dalam `Mcp-Method`, `Mcp-Name`, serta `MCP-Protocol-Version`
+header, yang akan Anda pelajari di [HTTP streaming](../06-http-streaming/README.md).
+Untuk daftar lengkap kolom per permintaan, lihat
+[Kolom umum: `_meta`](https://modelcontextprotocol.io/specification/2026-07-28/basic#_meta).
 
 ## Pengujian dan Debugging
 
-Sebelum mulai menguji server MCP Anda, penting untuk memahami alat-alat yang tersedia dan praktik terbaik untuk debugging. Pengujian efektif memastikan server Anda berperilaku seperti yang diharapkan dan membantu Anda dengan cepat mengidentifikasi dan menyelesaikan masalah. Bagian berikut menguraikan pendekatan yang dianjurkan untuk memvalidasi implementasi MCP Anda.
+Sebelum mulai menguji server MCP, penting untuk memahami alat yang tersedia dan praktik terbaik untuk debugging. Pengujian yang efektif memastikan server Anda berperilaku sesuai harapan dan membantu Anda mengidentifikasi serta mengatasi masalah dengan cepat. Bagian berikut menguraikan pendekatan yang disarankan untuk memvalidasi implementasi MCP Anda.
 
-MCP menyediakan alat untuk membantu Anda menguji dan debug server Anda:
+MCP menyediakan alat untuk membantu menguji dan men-debug server:
 
-- **Alat Inspector**, antarmuka grafis ini memungkinkan Anda terhubung ke server Anda dan menguji alat, prompt, dan sumber daya Anda.
+- **Alat Inspector**, antarmuka grafis ini memungkinkan Anda terhubung ke server serta menguji alat, prompt, dan sumber daya.
 - **curl**, Anda juga dapat terhubung ke server menggunakan alat baris perintah seperti curl atau klien lain yang dapat membuat dan menjalankan perintah HTTP.
 
 ### Menggunakan MCP Inspector
 
-[MCP Inspector](https://github.com/modelcontextprotocol/inspector) adalah alat pengujian visual yang membantu Anda:
+MCP [Inspector](https://github.com/modelcontextprotocol/inspector) adalah alat pengujian visual yang membantu Anda:
 
-1. **Menemukan Kapabilitas Server**: Secara otomatis mendeteksi sumber daya, alat, dan prompt yang tersedia
-2. **Mengujicoba Eksekusi Alat**: Mencoba parameter berbeda dan melihat respons secara real-time
-3. **Melihat Metadata Server**: Memeriksa informasi server, skema, dan konfigurasi
+1. **Menemukan Kemampuan Server**: Mendeteksi sumber daya, alat, dan prompt yang tersedia secara otomatis
+2. **Menguji Eksekusi Alat**: Mencoba berbagai parameter dan melihat respons secara langsung
+3. **Melihat Metadata Server**: Memeriksa informasi, skema, dan konfigurasi server
 
 ```bash
-# contoh TypeScript, menginstal dan menjalankan MCP Inspector
-npx @modelcontextprotocol/inspector node build/index.js
+# ex TypeScript, installing and running MCP Inspector
+npx @modelcontextprotocol/inspector@2.18.0 node build/index.js
 ```
 
-Saat Anda menjalankan perintah di atas, MCP Inspector akan membuka antarmuka web lokal di browser Anda. Anda akan melihat dashboard yang menampilkan server MCP yang Anda daftarkan, alat, sumber daya, dan prompt yang tersedia. Antarmuka ini memungkinkan Anda menguji eksekusi alat secara interaktif, memeriksa metadata server, dan melihat respons secara real-time, memudahkan validasi dan debugging implementasi server MCP Anda.
+Jalankan ini dari solusi [TypeScript yang sudah dibangun](./solution/typescript/README.md).
+Pilih era protokol modern di Inspector, lalu hubungkan ke server dan
+daftarkan alatnya. Jika versi 2.18.0 tidak tersedia di registri npm Anda, lihat
+pelajaran [Inspector](../13-mcp-inspector/README.md#installation) untuk alternatif
+rilis resmi.
 
-Berikut adalah tangkapan layar tampilannya:
+Tangkapan layar Inspector 0.8.0 yang lebih lama ini memperlihatkan server stdio yang terhubung:
+indikator **Terhubung** berwarna hijau terlihat. Tata letak dan tabnya bukan
+acuan untuk Inspector 2.18.0.
 
-![MCP Inspector server connection](../../../../translated_images/id/connected.73d1e042c24075d3.webp)
+![Inspector 0.8.0 memperlihatkan server stdio yang terhubung dan indikator Terhubung berwarna hijau.](../../../../translated_images/id/connected.73d1e042c24075d3.webp)
 
-## Masalah dan Solusi Umum dalam Pengaturan
+## Masalah Penyiapan Umum dan Solusinya
 
-| Masalah | Solusi Mungkin |
+| Masalah | Solusi yang Mungkin |
 |-------|-------------------|
-| Koneksi ditolak | Periksa apakah server berjalan dan port benar |
+| Koneksi ditolak | Periksa apakah server berjalan dan port sudah benar |
 | Kesalahan eksekusi alat | Tinjau validasi parameter dan penanganan kesalahan |
-| Gagal autentikasi | Verifikasi kunci API dan izin |
-| Kesalahan validasi skema | Pastikan parameter sesuai skema yang didefinisikan |
-| Server tidak mulai | Periksa konflik port atau dependensi yang hilang |
-| Kesalahan CORS | Konfigurasikan header CORS yang tepat untuk permintaan lintas origin |
-| Masalah autentikasi | Verifikasi keabsahan token dan izin |
+| Kegagalan autentikasi | Verifikasi kunci API dan izin |
+| Kesalahan validasi skema | Pastikan parameter sesuai dengan skema yang ditentukan |
+| Server tidak dapat dimulai | Periksa konflik port atau dependensi yang hilang |
+| Kesalahan CORS | Konfigurasikan header CORS yang tepat untuk permintaan lintas asal |
+| Masalah autentikasi | Verifikasi validitas token dan izin |
 
 ## Pengembangan Lokal
 
-Untuk pengembangan lokal dan pengujian, Anda dapat menjalankan server MCP langsung di mesin Anda:
-
-1. **Mulai proses server**: Jalankan aplikasi server MCP Anda
-2. **Konfigurasi jaringan**: Pastikan server dapat diakses pada port yang diharapkan
-3. **Hubungkan klien**: Gunakan URL koneksi lokal seperti `http://localhost:3000`
-
-```bash
-# Contoh: Menjalankan server MCP TypeScript secara lokal
-npm run start
-# Server berjalan di http://localhost:3000
-```
+Untuk pengembangan lokal, klien dapat menjalankan server sebagai subproses dan
+bertukar pesan melalui masukan dan keluaran standar (stdio). Solusi
+[TypeScript](./solution/typescript/README.md) menjelaskan cara membangun
+dan menjalankannya. Server menunggu pesan MCP di stdin dan tidak membuka port HTTP;
+jangan coba menghubungkannya dengan URL browser.
 
 ## Membangun Server MCP Pertama Anda
 
-Kami telah membahas [Konsep Inti](../../01-CoreConcepts/README.md) dalam pelajaran sebelumnya, sekarang saatnya menerapkan pengetahuan itu.
+Kita telah membahas [Konsep inti](../../01-CoreConcepts/README.md) dalam pelajaran sebelumnya; sekarang saatnya menerapkan pengetahuan tersebut.
 
-### Apa yang bisa dilakukan server
+### Kemampuan server
 
-Sebelum mulai menulis kode, mari kita ingat kembali apa yang bisa dilakukan server:
+Sebelum mulai menulis kode, mari ingat kembali hal-hal yang dapat dilakukan server:
 
-Server MCP dapat misalnya:
+Contohnya, server MCP dapat:
 
-- Mengakses file lokal dan basis data
+- Mengakses berkas dan basis data lokal
 - Terhubung ke API jarak jauh
-- Melakukan perhitungan
+- Melakukan komputasi
 - Berintegrasi dengan alat dan layanan lain
-- Menyediakan antarmuka pengguna untuk interaksi
+- Menyediakan antarmuka pengguna untuk berinteraksi
 
-Bagus, sekarang setelah kita tahu apa yang bisa dilakukan, mari mulai mengkode.
+Baik, setelah mengetahui apa yang dapat kita lakukan dengannya, mari mulai menulis kode.
 
 ## Latihan: Membuat server
 
-Untuk membuat server, Anda perlu mengikuti langkah-langkah berikut:
+Pilih satu bahasa dan ikuti bagian yang sesuai pada setiap langkah. Untuk membuat server:
 
 - Instal SDK MCP.
-- Buat proyek dan atur struktur proyek.
+- Buat proyek dan siapkan struktur proyek.
 - Tulis kode server.
 - Uji server.
 
-### -1- Buat proyek
+### -1- Membuat proyek
 
 #### TypeScript
 
+Gunakan solusi [TypeScript](solution/typescript/README.md)yang sudah disertakan, atau buat proyek modul ES baru:
+
 ```sh
-# Buat direktori proyek dan inisialisasi proyek npm
-mkdir calculator-server
-cd calculator-server
+mkdir mcp-server
+cd mcp-server
 npm init -y
+npm pkg set type=module
+npm pkg set "scripts.build=tsc" "scripts.start=node build/index.js"
 ```
 
 #### Python
 
 ```sh
-# Buat direktori proyek
+# Create project dir
 mkdir calculator-server
 cd calculator-server
-# Buka folder di Visual Studio Code - Lewati ini jika Anda menggunakan IDE yang berbeda
+# Open the folder in Visual Studio Code - Skip this if you are using a different IDE
 code .
 ```
 
 #### .NET
 
 ```sh
-dotnet new console -n McpCalculatorServer
+dotnet new console -n McpCalculatorServer --framework net10.0
 cd McpCalculatorServer
 ```
 
@@ -242,7 +230,7 @@ Untuk Java, buat proyek Spring Boot:
 ```bash
 curl https://start.spring.io/starter.zip \
   -d dependencies=web \
-  -d javaVersion=21 \
+  -d javaVersion=25 \
   -d type=maven-project \
   -d groupId=com.example \
   -d artifactId=calculator-server \
@@ -251,16 +239,14 @@ curl https://start.spring.io/starter.zip \
   -o calculator-server.zip
 ```
 
-Ekstrak file zip:
+Ekstrak berkas zip:
 
 ```bash
 unzip calculator-server.zip -d calculator-server
 cd calculator-server
-# opsional hapus tes yang tidak digunakan
-rm -rf src/test/java
 ```
 
-Tambahkan konfigurasi lengkap berikut ke file *pom.xml* Anda:
+Tambahkan konfigurasi lengkap berikut ke berkas *pom.xml* :
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -273,7 +259,7 @@ Tambahkan konfigurasi lengkap berikut ke file *pom.xml* Anda:
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.5.0</version>
+        <version>4.1.2</version>
         <relativePath />
     </parent>
 
@@ -286,9 +272,9 @@ Tambahkan konfigurasi lengkap berikut ke file *pom.xml* Anda:
 
     <!-- Properties -->
     <properties>
-        <java.version>21</java.version>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
+        <java.version>25</java.version>
+        <maven.compiler.source>25</maven.compiler.source>
+        <maven.compiler.target>25</maven.compiler.target>
     </properties>
 
     <!-- Spring AI BOM for version management -->
@@ -297,7 +283,7 @@ Tambahkan konfigurasi lengkap berikut ke file *pom.xml* Anda:
             <dependency>
                 <groupId>org.springframework.ai</groupId>
                 <artifactId>spring-ai-bom</artifactId>
-                <version>1.0.0-SNAPSHOT</version>
+                <version>2.1.0</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -332,33 +318,36 @@ Tambahkan konfigurasi lengkap berikut ke file *pom.xml* Anda:
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <configuration>
-                    <release>21</release>
+                    <release>25</release>
                 </configuration>
             </plugin>
         </plugins>
     </build>
-
-    <!-- Repositories for Spring AI snapshots -->
-    <repositories>
-        <repository>
-            <id>spring-milestones</id>
-            <name>Spring Milestones</name>
-            <url>https://repo.spring.io/milestone</url>
-            <snapshots>
-                <enabled>false</enabled>
-            </snapshots>
-        </repository>
-        <repository>
-            <id>spring-snapshots</id>
-            <name>Spring Snapshots</name>
-            <url>https://repo.spring.io/snapshot</url>
-            <releases>
-                <enabled>false</enabled>
-            </releases>
-        </repository>
-    </repositories>
 </project>
 ```
+
+Contoh yang disertakan menggunakan Spring Boot 4.1.2, Spring AI 2.1.0, MCP Java SDK
+2.2.0, dan Java 25. Repositori snapshot maupun milestone tidak diperlukan.
+
+Pilih protokol modern mandiri yang disajikan di `/mcp`, dalam
+*src/main/resources/application.properties*. Jangan mengandalkan transport
+default atau menggantinya dengan mode Streamable HTTP lama yang berbasis sesi:
+
+```properties
+spring.application.name=calculator-server
+server.address=127.0.0.1
+
+# Serve MCP over the Streamable HTTP transport at http://localhost:8080/mcp
+spring.ai.mcp.server.name=calculator-server
+spring.ai.mcp.server.version=1.0.0
+spring.ai.mcp.server.protocol=MODERN
+```
+
+Untuk server HTTP lokal, salin berkas yang sudah disertakan
+[`TransportSecurityConfig.java`](../../../../03-GettingStarted/01-first-server/solution/java/src/main/java/com/microsoft/mcp/sample/server/config/TransportSecurityConfig.java)
+ke jalur paket yang sama di proyek Anda. Berkas ini memvalidasi header Host dan Origin
+untuk akses loopback. Server ini adalah contoh lokal, bukan untuk penerapan jarak jauh
+yang aman.
 
 #### Rust
 
@@ -368,118 +357,62 @@ cd calculator-server
 cargo init
 ```
 
-### -2- Tambahkan dependensi
+### -2- Menambahkan dependensi
 
-Sekarang proyek Anda telah dibuat, selanjutnya mari tambahkan dependensi:
+Setelah membuat proyek, mari tambahkan dependensinya:
 
 #### TypeScript
 
-```sh
-# Jika belum terpasang, pasang TypeScript secara global
-npm install typescript -g
+Gunakan Node.js 26.14.0 LTS. Instal SDK terpisah, bukan paket monolitik lama:
 
-# Pasang MCP SDK dan Zod untuk validasi skema
-npm install @modelcontextprotocol/sdk zod
-npm install -D @types/node typescript
+```sh
+npm install @modelcontextprotocol/server@2.4.0 zod@^4.6.7
+npm install --save-dev typescript @types/node
 ```
 
 #### Python
 
 ```sh
-# Buat lingkungan virtual dan pasang dependensi
+# Create a virtual env and install dependencies
 python -m venv venv
 venv\Scripts\activate
-pip install "mcp[cli]"
+pip install "mcp[cli]>=2.3.0,<3"
 ```
+
+Di macOS atau Linux, aktifkan lingkungan dengan `source venv/bin/activate`
+sebagai gantinya.
 
 #### Java
 
 ```bash
-cd calculator-server
 ./mvnw clean install -DskipTests
 ```
 
 #### Rust
 
 ```sh
-cargo add rmcp --features server,transport-io
+cargo add rmcp@3.12.1 --features server,transport-io
 cargo add serde
 cargo add tokio --features rt-multi-thread
 ```
 
-### -3- Buat file proyek
+### -3- Membuat berkas proyek
 
 #### TypeScript
 
-Buka file *package.json* dan ganti isinya dengan yang berikut agar Anda dapat membangun dan menjalankan server:
-
-```json
-{
-  "name": "calculator-server",
-  "version": "1.0.0",
-  "main": "index.js",
-  "type": "module",
-  "scripts": {
-    "build": "tsc",
-    "start": "npm run build && node ./build/index.js",
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "A simple calculator server using Model Context Protocol",
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.16.0",
-    "zod": "^3.25.76"
-  },
-  "devDependencies": {
-    "@types/node": "^24.0.14",
-    "typescript": "^5.8.3"
-  }
-}
-```
-
-Buat *tsconfig.json* dengan isi berikut:
-
-```json
-{
-  "compilerOptions": {
-    "target": "ES2022",
-    "module": "Node16",
-    "moduleResolution": "Node16",
-    "outDir": "./build",
-    "rootDir": "./src",
-    "strict": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true
-  },
-  "include": ["src/**/*"],
-  "exclude": ["node_modules"]
-}
-```
-
-Buat direktori untuk kode sumber Anda:
-
-```sh
-mkdir src
-touch src/index.ts
-```
+Paket [solusi](../../../../03-GettingStarted/01-first-server/solution/typescript/package.json) mencakup berkas lock dan skrip build yang dapat direproduksi. Gunakan skrip `tsconfig.json`, buat `src/index.ts`, dan build dengan `npm run build`.
 
 #### Python
 
-Buat file *server.py*
-
-```sh
-touch server.py
-```
+Buat berkas bernama *server.py* di editor Anda.
 
 #### .NET
 
-Instal paket NuGet yang diperlukan:
+Instal paket NuGet yang diperlukan (pelajaran ini menggunakan .NET 10 SDK):
 
 ```sh
-dotnet add package ModelContextProtocol --prerelease
-dotnet add package Microsoft.Extensions.Hosting
+dotnet add package ModelContextProtocol --version 2.4.1
+dotnet add package Microsoft.Extensions.Hosting --version 10.0.15
 ```
 
 #### Java
@@ -488,36 +421,35 @@ Untuk proyek Java Spring Boot, struktur proyek dibuat secara otomatis.
 
 #### Rust
 
-Untuk Rust, file *src/main.rs* dibuat secara default saat Anda menjalankan `cargo init`. Buka file dan hapus kode default.
+Untuk Rust, berkas *src/main.rs* dibuat secara default saat Anda menjalankan `cargo init`. Buka berkas tersebut dan hapus kode bawaannya.
 
-### -4- Buat kode server
+### -4- Membuat kode server
 
 #### TypeScript
 
-Buat file *index.ts* dan tambahkan kode berikut:
+Impor server modern dan entri penyaji. Tempatkan pendaftaran dalam factory; entri penyaji menambahkan penemuan, metadata per permintaan, dan kolom hasil pada kawat.
 
 ```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
- 
-// Buat server MCP
-const server = new McpServer({
-  name: "Calculator MCP Server",
-  version: "1.0.0"
-});
-```
 
-Sekarang Anda memiliki server, tapi belum banyak fungsinya, mari perbaiki itu.
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" });
+  // Add the registrations from the next step here.
+  return server;
+}
+```
 
 #### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
 
-# Buat server MCP
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
+
+# Create an MCP server
+mcp = MCPServer("Demo")
 ```
 
 #### .NET
@@ -721,7 +653,11 @@ public class CalculatorService {
 }
 ```
 
-**Komponen opsional untuk layanan siap produksi:**
+<details>
+<summary>Komponen diagnostik Java opsional</summary>
+
+Penambahan ini tidak mengamankan server
+untuk produksi; penerapan jarak jauh memerlukan kontrol tambahan.
 
 Buat konfigurasi startup *src/main/java/com/microsoft/mcp/sample/server/config/StartupConfig.java*:
 
@@ -740,7 +676,7 @@ public class StartupConfig {
         return args -> {
             System.out.println("\n" + "=".repeat(60));
             System.out.println("Calculator MCP Server is starting...");
-            System.out.println("SSE endpoint: http://localhost:8080/sse");
+            System.out.println("MCP endpoint (Streamable HTTP): http://localhost:8080/mcp");
             System.out.println("Health check: http://localhost:8080/actuator/health");
             System.out.println("=".repeat(60) + "\n");
         };
@@ -748,7 +684,7 @@ public class StartupConfig {
 }
 ```
 
-Buat kontroler kesehatan *src/main/java/com/microsoft/mcp/sample/server/controller/HealthController.java*:
+Buat pengendali kesehatan *src/main/java/com/microsoft/mcp/sample/server/controller/HealthController.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.controller;
@@ -774,7 +710,7 @@ public class HealthController {
 }
 ```
 
-Buat handler pengecualian *src/main/java/com/microsoft/mcp/sample/server/exception/GlobalExceptionHandler.java*:
+Buat penangan pengecualian *src/main/java/com/microsoft/mcp/sample/server/exception/GlobalExceptionHandler.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.exception;
@@ -804,14 +740,14 @@ public class GlobalExceptionHandler {
             this.message = message;
         }
 
-        // Pengambil nilai
+        // Getters
         public String getCode() { return code; }
         public String getMessage() { return message; }
     }
 }
 ```
 
-Buat banner kustom *src/main/resources/banner.txt*:
+Buat banner khusus *src/main/resources/banner.txt*:
 
 ```text
 _____      _            _       _             
@@ -829,12 +765,12 @@ Spring Boot MCP Application
 
 #### Rust
 
-Tambahkan kode berikut ke bagian atas file *src/main.rs*. Ini mengimpor perpustakaan dan modul yang diperlukan untuk server MCP Anda.
+Tambahkan kode berikut di bagian atas *src/main.rs* file ini. Ini mengimpor pustaka dan modul yang diperlukan untuk server MCP Anda.
 
 ```rust
 use rmcp::{
-    handler::server::{router::tool::ToolRouter, tool::Parameters},
-    model::{ServerCapabilities, ServerInfo},
+    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
+    model::{ProtocolVersion, ServerCapabilities, ServerConfig},
     schemars, tool, tool_handler, tool_router,
     transport::stdio,
     ServerHandler, ServiceExt,
@@ -842,7 +778,7 @@ use rmcp::{
 use std::error::Error;
 ```
 
-Server kalkulator akan sederhana yang dapat menjumlahkan dua angka. Mari buat struct untuk mewakili permintaan kalkulator.
+Server kalkulator akan dibuat sederhana, yaitu dapat menjumlahkan dua angka. Mari buat struct untuk merepresentasikan permintaan kalkulator.
 
 ```rust
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
@@ -852,7 +788,7 @@ pub struct CalculatorRequest {
 }
 ```
 
-Selanjutnya, buat struct untuk mewakili server kalkulator. Struct ini akan memegang router alat, yang digunakan untuk mendaftarkan alat.
+Selanjutnya, buat struct untuk merepresentasikan server kalkulator. Struct ini akan menyimpan tool router, yang digunakan untuk mendaftarkan tool.
 
 ```rust
 #[derive(Debug, Clone)]
@@ -861,7 +797,7 @@ pub struct Calculator {
 }
 ```
 
-Sekarang, kita dapat mengimplementasikan struct `Calculator` untuk membuat instance baru server dan mengimplementasikan handler server untuk menyediakan informasi server.
+Sekarang, kita dapat mengimplementasikan `Calculator` struct untuk membuat instance server baru dan mengimplementasikan handler server guna menyediakan informasi server.
 
 ```rust
 #[tool_router]
@@ -873,19 +809,21 @@ impl Calculator {
     }
 }
 
-#[tool_handler]
+#[tool_handler(router = self.tool_router)]
 impl ServerHandler for Calculator {
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo {
-            instructions: Some("A simple calculator tool".into()),
-            capabilities: ServerCapabilities::builder().enable_tools().build(),
-            ..Default::default()
-        }
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_protocol_version(ProtocolVersion::V_2026_07_28)
+            .with_instructions("A simple calculator tool")
+    }
+
+    fn supported_protocol_versions(&self) -> std::borrow::Cow<'static, [ProtocolVersion]> {
+        std::borrow::Cow::Borrowed(&[ProtocolVersion::V_2026_07_28])
     }
 }
 ```
 
-Akhirnya, kita perlu mengimplementasikan fungsi utama untuk memulai server. Fungsi ini akan membuat instance struct `Calculator` dan melayaninya melalui input/output standar.
+Terakhir, kita perlu mengimplementasikan fungsi main untuk memulai server. Fungsi ini akan membuat instance `Calculator` struct dan menyajikannya melalui input standar/output.
 
 ```rust
 #[tokio::main]
@@ -896,26 +834,29 @@ async fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-Server sekarang sudah siap memberi informasi dasar tentang dirinya. Selanjutnya, kita akan menambahkan alat untuk melakukan penjumlahan.
+Server kini telah disiapkan untuk menyediakan informasi dasar tentang dirinya. Selanjutnya, kita akan menambahkan tool untuk melakukan penjumlahan.
 
-### -5- Menambahkan alat dan sumber daya
+### -5- Menambahkan tool dan resource
 
-Tambahkan alat dan sumber daya dengan menambahkan kode berikut:
+Tambahkan tool dan resource dengan menambahkan kode berikut:
 
 #### TypeScript
 
+Di dalam factory, daftarkan tool dengan skema lengkap dan template resource:
+
 ```typescript
-server.tool(
-  "add",
-  { a: z.number(), b: z.number() },
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -925,46 +866,28 @@ server.resource(
 );
 ```
 
-Alat Anda mengambil parameter `a` dan `b` dan menjalankan fungsi yang menghasilkan respons dalam bentuk:
-
-```typescript
-{
-  contents: [{
-    type: "text", content: "some content"
-  }]
-}
-```
-
-Sumber daya Anda diakses melalui string "greeting" dan mengambil parameter `name` serta menghasilkan respons serupa dengan alat:
-
-```typescript
-{
-  uri: "<href>",
-  text: "a text"
-}
-```
+Hasil tool berisi `content`; hasil resource berisi `contents`. SDK menambahkan `resultType: "complete"` di batas wire.
 
 #### Python
 
 ```python
-# Tambahkan alat penjumlahan
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
-
-# Tambahkan sumber sapaan dinamis
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 ```
 
-Dalam kode sebelumnya kami telah:
+Dalam kode sebelumnya, kita telah:
 
-- Mendefinisikan alat `add` yang mengambil parameter `a` dan `b`, keduanya integer.
-- Membuat sumber daya bernama `greeting` yang mengambil parameter `name`.
+- Mendefinisikan tool `add` yang menerima parameter `a` dan `b`, keduanya bilangan bulat.
+- Membuat resource bernama `greeting` yang menerima parameter `name`.
 
 #### .NET
 
@@ -981,11 +904,11 @@ public static class CalculatorTool
 
 #### Java
 
-Alat sudah dibuat pada langkah sebelumnya.
+Tool sudah dibuat pada langkah sebelumnya.
 
 #### Rust
 
-Tambahkan alat baru di dalam blok `impl Calculator`:
+Tambahkan tool baru di dalam blok `impl Calculator` :
 
 ```rust
 #[tool(description = "Adds a and b")]
@@ -997,45 +920,38 @@ async fn add(
 }
 ```
 
-### -6- Kode terakhir
+### -6- Kode akhir
 
-Mari tambahkan kode terakhir yang kita perlukan agar server dapat mulai:
+Mari tambahkan kode terakhir yang diperlukan agar server dapat dimulai:
 
 #### TypeScript
 
-```typescript
-// Mulai menerima pesan di stdin dan mengirim pesan di stdout
-const transport = new StdioServerTransport();
-await server.connect(transport);
-```
-
-Berikut kode lengkapnya:
+Sajikan factory alih-alih merangkai koneksi lama secara manual. Lengkapi `src/index.ts`:
 
 ```typescript
-// index.ts
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 
-// Buat server MCP
+function createServer(): McpServer {
 const server = new McpServer({
-  name: "Calculator MCP Server",
+  name: "Demo",
   version: "1.0.0"
 });
 
-// Tambahkan alat penjumlahan
-server.tool(
-  "add",
-  { a: z.number(), b: z.number() },
+// Add an addition tool
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-// Tambahkan sumber daya sapaan dinamis
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -1044,42 +960,62 @@ server.resource(
   })
 );
 
-// Mulai menerima pesan di stdin dan mengirim pesan di stdout
-const transport = new StdioServerTransport();
-server.connect(transport);
+server.registerPrompt(
+  "review-code",
+  { argsSchema: z.object({ code: z.string() }) },
+  ({ code }) => ({
+    messages: [{
+      role: "user",
+      content: {
+        type: "text",
+        text: `Please review this code:\n\n${code}`
+      }
+    }]
+  })
+);
+
+return server;
+}
+
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
 #### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
-# Buat server MCP
-mcp = FastMCP("Demo")
+# Create an MCP server
+mcp = MCPServer("Demo")
 
 
-# Tambahkan alat penjumlahan
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
+@mcp.tool()
+def subtract(a: int, b: int) -> int:
+    """Subtract two numbers"""
+    return a - b
 
-# Tambahkan sumber sapaan dinamis
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 
-# Blok eksekusi utama - ini diperlukan untuk menjalankan server
+
+# Main execution block - this is required to run the server
 if __name__ == "__main__":
     mcp.run()
 ```
 
 #### .NET
 
-Buat file Program.cs dengan isi berikut:
+Buat file Program.cs dengan konten berikut:
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -1111,7 +1047,7 @@ public static class CalculatorTool
 
 #### Java
 
-Kelas aplikasi utama lengkap Anda seharusnya seperti ini:
+Kelas aplikasi utama Anda yang lengkap seharusnya terlihat seperti ini:
 
 ```java
 // McpServerApplication.java
@@ -1140,17 +1076,22 @@ public class McpServerApplication {
 
 #### Rust
 
-Kode akhir untuk server Rust harus seperti ini:
+Kode akhir untuk server Rust seharusnya terlihat seperti ini:
 
 ```rust
 use rmcp::{
     ServerHandler, ServiceExt,
-    handler::server::{router::tool::ToolRouter, tool::Parameters},
-    model::{ServerCapabilities, ServerInfo},
+    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
+    model::{ProtocolVersion, ServerCapabilities, ServerConfig},
     schemars, tool, tool_handler, tool_router,
     transport::stdio,
 };
 use std::error::Error;
+
+#[derive(Debug, Clone)]
+pub struct Calculator {
+    tool_router: ToolRouter<Self>,
+}
 
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
 pub struct CalculatorRequest {
@@ -1158,9 +1099,10 @@ pub struct CalculatorRequest {
     pub b: f64,
 }
 
-#[derive(Debug, Clone)]
-pub struct Calculator {
-    tool_router: ToolRouter<Self>,
+impl Default for Calculator {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 #[tool_router]
@@ -1170,7 +1112,7 @@ impl Calculator {
             tool_router: Self::tool_router(),
         }
     }
-    
+
     #[tool(description = "Adds a and b")]
     async fn add(
         &self,
@@ -1180,14 +1122,16 @@ impl Calculator {
     }
 }
 
-#[tool_handler]
+#[tool_handler(router = self.tool_router)]
 impl ServerHandler for Calculator {
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo {
-            instructions: Some("A simple calculator tool".into()),
-            capabilities: ServerCapabilities::builder().enable_tools().build(),
-            ..Default::default()
-        }
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_protocol_version(ProtocolVersion::V_2026_07_28)
+            .with_instructions("A simple calculator tool")
+    }
+
+    fn supported_protocol_versions(&self) -> std::borrow::Cow<'static, [ProtocolVersion]> {
+        std::borrow::Cow::Borrowed(&[ProtocolVersion::V_2026_07_28])
     }
 }
 
@@ -1199,15 +1143,19 @@ async fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-### -7- Uji server
+### -7- Menguji server
 
 Mulai server dengan perintah berikut:
 
 #### TypeScript
 
+Build sebelum menghubungkan klien:
+
 ```sh
 npm run build
 ```
+
+`npm start` menunggu JSON-RPC melalui stdin. Klien atau Inspector biasanya meluncurkan proses ini sendiri.
 
 #### Python
 
@@ -1215,14 +1163,14 @@ npm run build
 mcp run server.py
 ```
 
-> Untuk menggunakan MCP Inspector, gunakan `mcp dev server.py` yang secara otomatis meluncurkan Inspector dan menyediakan token sesi proxy yang diperlukan. Jika menggunakan `mcp run server.py`, Anda harus memulai Inspector secara manual dan mengonfigurasi koneksi.
+Server menunggu klien melalui stdio. Hentikan dengan Ctrl+C sebelum memulai
+Inspector, yang meluncurkan proses servernya sendiri.
 
 #### .NET
 
-Pastikan Anda berada di direktori proyek Anda:
+Dari direktori proyek:
 
 ```sh
-cd McpCalculatorServer
 dotnet run
 ```
 
@@ -1242,142 +1190,141 @@ cargo fmt
 cargo run
 ```
 
-### -8- Jalankan menggunakan inspector
+### -8- Menjalankan dengan inspector
 
-Inspector adalah alat hebat yang dapat memulai server Anda dan memungkinkan Anda berinteraksi dengannya agar bisa diuji apakah berfungsi. Mari kita mulai:
+Inspector adalah tool hebat yang dapat memulai server dan memungkinkan Anda berinteraksi dengannya untuk menguji apakah server berfungsi. Mari kita mulai:
 
 > [!NOTE]
-> mungkin terlihat berbeda di bidang "command" karena berisi perintah untuk menjalankan server dengan runtime spesifik Anda/
+> tampilan kolom "command" mungkin berbeda karena berisi perintah untuk menjalankan server dengan runtime tertentu yang Anda gunakan/
 
 #### TypeScript
 
+Jalankan Inspector 2.18.0 dengan penemuan modern diaktifkan:
+
 ```sh
-npx @modelcontextprotocol/inspector node build/index.js
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-atau tambahkan ke *package.json* Anda seperti ini: `"inspector": "npx @modelcontextprotocol/inspector node build/index.js"` kemudian jalankan `npm run inspector`
+Pilih era protokol **modern** juga di UI Inspector. Klien harus menetapkan `2026-07-28`; default klien SDK adalah legacy.
 
 #### Python
 
-Python membungkus alat Node.js yang disebut inspector. Anda bisa memanggil alat tersebut seperti ini:
+Dari direktori yang berisi `server.py`, mulai Inspector yang versinya telah ditetapkan:
 
 ```sh
-mcp dev server.py
+npx @modelcontextprotocol/inspector@2.18.0 mcp run server.py
 ```
 
-
-Namun, ini tidak mengimplementasikan semua metode yang tersedia di alat tersebut sehingga disarankan untuk menjalankan alat Node.js langsung seperti di bawah ini:
-
-```sh
-npx @modelcontextprotocol/inspector mcp run server.py
-```
-
-Jika Anda menggunakan alat atau IDE yang memungkinkan Anda mengkonfigurasi perintah dan argumen untuk menjalankan skrip,
-pastikan untuk mengatur `python` di bidang `Command` dan `server.py` sebagai `Arguments`. Ini memastikan skrip berjalan dengan benar.
+Jika Anda menggunakan tool atau IDE yang memungkinkan Anda mengonfigurasi perintah dan argumen untuk menjalankan skrip, 
+pastikan untuk menetapkan `python` di kolom `Command` dan `server.py` sebagai `Arguments`. Ini memastikan skrip berjalan dengan benar.
 
 #### .NET
 
-Pastikan Anda berada di direktori proyek Anda:
+Dari direktori proyek:
 
 ```sh
-cd McpCalculatorServer
-npx @modelcontextprotocol/inspector dotnet run
+npx @modelcontextprotocol/inspector@2.18.0 dotnet run
 ```
 
 #### Java
 
-Pastikan server kalkulator Anda berjalan
-Jalankan inspector:
+Pastikan server kalkulator Anda berjalan, lalu mulai Inspector:
 
 ```cmd
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
-Di antarmuka web inspector:
+Di antarmuka web Inspector:
 
-1. Pilih "SSE" sebagai jenis transport
-2. Setel URL ke: `http://localhost:8080/sse`
+1. Pilih "Streamable HTTP" sebagai jenis transport
+2. Atur URL ke: `http://127.0.0.1:8080/mcp`
 3. Klik "Connect"
 
-![Connect](../../../../translated_images/id/tool.163d33e3ee307e20.webp)
+Tangkapan layar Inspector 0.10.2 yang lebih lama berikut menunjukkan hasil tool. Tangkapan layar ini
+menampilkan transport HTTP+SSE yang sudah tidak digunakan lagi, bukan pengaturan Java saat ini di atas.
 
-**Anda sekarang terhubung ke server**
-**Bagian pengujian server Java selesai sekarang**
+![Inspector 0.10.2 menampilkan hasil pembagian melalui HTTP+SSE lama.](../../../../translated_images/id/tool.163d33e3ee307e20.webp)
 
-Bagian berikutnya adalah tentang berinteraksi dengan server.
+Selanjutnya, berinteraksilah dengan server.
 
-Anda seharusnya melihat antarmuka pengguna berikut:
+Dua tangkapan layar berikutnya menampilkan Inspector 0.8.0 dengan server stdio yang berbeda.
+Keduanya hanya menunjukkan status koneksi, bukan konfigurasi Java atau
+tata letak Inspector saat ini.
 
-![Connect](../../../../translated_images/id/connect.141db0b2bd05f096.webp)
+![Inspector 0.8.0 menampilkan server stdio yang terputus dan tombol Connect.](../../../../translated_images/id/connect.141db0b2bd05f096.webp)
 
-1. Hubungkan ke server dengan memilih tombol Connect
-  Setelah Anda terhubung ke server, sekarang Anda harus melihat berikut:
+1. Hubungkan ke server. Tangkapan layar lama di bawah ini menampilkan indikator
+   **Terhubung** .
 
-  ![Connected](../../../../translated_images/id/connected.73d1e042c24075d3.webp)
+   ![Inspector 0.8.0 menampilkan server stdio yang terhubung dan indikator Terhubung berwarna hijau.](../../../../translated_images/id/connected.73d1e042c24075d3.webp)
 
-1. Pilih "Tools" dan "listTools", Anda akan melihat "Add" muncul, pilih "Add" dan isi nilai parameter.
+1. Pilih **Tools**, untuk menampilkan daftar tool, pilih `add`, lalu isi nilai parameter.
 
-  Anda harus melihat respons berikut, yaitu hasil dari alat "add":
+   Tangkapan layar stdio lama di bawah ini menunjukkan hasil `add` :
 
-  ![Result of running add](../../../../translated_images/id/ran-tool.a5a6ee878c1369ec.webp)
+   ![Inspector 0.8.0 menampilkan input penjumlahan 7 dan 9 serta hasil 16.](../../../../translated_images/id/ran-tool.a5a6ee878c1369ec.webp)
 
-Selamat, Anda telah berhasil membuat dan menjalankan server pertama Anda!
+Selamat, Anda berhasil membuat dan menjalankan server pertama Anda!
 
 #### Rust
 
-Untuk menjalankan server Rust dengan MCP Inspector CLI, gunakan perintah berikut:
+Untuk menjalankan server Rust dengan CLI MCP Inspector, gunakan perintah berikut:
 
 ```sh
-npx @modelcontextprotocol/inspector cargo run --cli --method tools/call --tool-name add --tool-arg a=1 b=2
+npx @modelcontextprotocol/inspector@2.18.0 --cli cargo run --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-### SDK Resmi
+### SDK resmi
 
 MCP menyediakan SDK resmi untuk berbagai bahasa:
 
-- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - Dikelola bekerja sama dengan Microsoft
-- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - Dikelola bekerja sama dengan Spring AI
-- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - Implementasi resmi TypeScript
-- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - Implementasi resmi Python
-- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - Implementasi resmi Kotlin
-- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - Dikelola bekerja sama dengan Loopwork AI
-- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - Implementasi resmi Rust
+- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - Dikelola bersama Microsoft
+- [SDK Java](https://github.com/modelcontextprotocol/java-sdk) - Dikelola bersama Spring AI
+- [SDK TypeScript](https://github.com/modelcontextprotocol/typescript-sdk) - Implementasi resmi TypeScript
+- [SDK Python](https://github.com/modelcontextprotocol/python-sdk) - Implementasi resmi Python
+- [SDK Kotlin](https://github.com/modelcontextprotocol/kotlin-sdk) - Implementasi resmi Kotlin
+- [SDK Swift](https://github.com/modelcontextprotocol/swift-sdk) - Dikelola bersama Loopwork AI
+- [SDK Rust](https://github.com/modelcontextprotocol/rust-sdk) - Implementasi resmi Rust
 
-## Poin-poin Penting
+## Hal-hal penting
 
-- Menyiapkan lingkungan pengembangan MCP cukup sederhana dengan SDK spesifik bahasa
-- Membangun server MCP melibatkan pembuatan dan pendaftaran alat dengan skema yang jelas
-- Pengujian dan debug sangat penting untuk implementasi MCP yang dapat diandalkan
+- Menyiapkan lingkungan pengembangan MCP mudah dilakukan dengan SDK khusus bahasa
+- Membangun server MCP mencakup pembuatan dan pendaftaran tool dengan skema yang jelas
+- Pengujian dan penelusuran kesalahan sangat penting untuk implementasi MCP yang andal
+
+## Uji pemahaman Anda
+
+Apa yang terjadi ketika klien memanggil tool server? Server menjalankan
+handler tool dan mengembalikan hasilnya kepada klien. Handler yang aman harus memvalidasi
+inputnya.
 
 ## Contoh
 
-- [Java Calculator](../samples/java/calculator/README.md)
-- [Calculator .NET](../../../../03-GettingStarted/samples/csharp)
-- [JavaScript Calculator](../samples/javascript/README.md)
-- [TypeScript Calculator](../samples/typescript/README.md)
-- [Python Calculator](../../../../03-GettingStarted/samples/python)
-- [Rust Calculator](../../../../03-GettingStarted/samples/rust)
+- [Kalkulator Java](../samples/java/calculator/README.md)
+- [Kalkulator .NET](../../../../03-GettingStarted/samples/csharp)
+- [Kalkulator JavaScript](../samples/javascript/README.md)
+- [Kalkulator TypeScript](../samples/typescript/README.md)
+- [Kalkulator Python](../../../../03-GettingStarted/samples/python)
+- [Kalkulator Rust](../../../../03-GettingStarted/samples/rust)
 
 ## Tugas
 
-Buat server MCP sederhana dengan alat pilihan Anda:
+Buat server MCP sederhana dengan tool pilihan Anda:
 
-1. Implementasikan alat dalam bahasa favorit Anda (.NET, Java, Python, TypeScript, atau Rust).
-2. Definisikan parameter input dan nilai pengembalian.
-3. Jalankan alat inspector untuk memastikan server bekerja sebagaimana mestinya.
+1. Implementasikan tool dalam bahasa pilihan Anda (.NET, Java, Python, TypeScript, atau Rust).
+2. Tentukan parameter input dan nilai yang dikembalikan.
+3. Jalankan tool Inspector untuk memastikan server berfungsi sebagaimana mestinya.
 4. Uji implementasi dengan berbagai input.
 
 ## Solusi
 
 [Solusi](./solution/README.md)
 
-## Sumber Daya Tambahan
+## Sumber daya tambahan
 
-- [Bangun Agen menggunakan Model Context Protocol di Azure](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
-- [MCP Remote dengan Azure Container Apps (Node.js/TypeScript/JavaScript)](https://learn.microsoft.com/samples/azure-samples/mcp-container-ts/mcp-container-ts/)
-- [Agen OpenAI MCP .NET](https://learn.microsoft.com/samples/azure-samples/openai-mcp-agent-dotnet/openai-mcp-agent-dotnet/)
+- [Membangun Agen menggunakan Model Context Protocol di Azure](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
 
-## Berikutnya
+## Selanjutnya
 
 Berikutnya: [Memulai dengan Klien MCP](../02-client/README.md)
 

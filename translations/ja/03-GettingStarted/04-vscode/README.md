@@ -1,142 +1,142 @@
-# GitHub Copilot Agentモードからサーバーを利用する
+# GitHub Copilot Agent モードでサーバーを利用する
 
-Visual Studio CodeとGitHub Copilotはクライアントとして動作し、MCPサーバーを利用することができます。それでなぜそうしたいのかと思われるかもしれませんが、それはMCPサーバーが持つ機能をIDE内から利用できることを意味します。例えばGitHubのMCPサーバーを追加すると、特定のコマンドをターミナルで打つ代わりにプロンプトでGitHubを操作できるようになります。あるいは、自然言語で制御できる開発者体験を向上させる何かを想像してください。こうした利点がお分かりいただけたでしょう？
+このレッスンは [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**レベル:** 初級。 **所要時間の目安:** セットアップを除き45～90分。
+**前提条件:** [クライアントを作成する](../02-client/README.md)、ローカル MCP
+サーバー、Visual Studio Code、GitHub Copilot 拡張機能。
+この演習では Node.js 26.14.0 LTS とリポジトリ全体のクローンを使用します。
+
+**学習の流れ:** [前へ：LLM を使うクライアント](../03-llm-client/README.md) |
+[次へ：stdio トランスポート](../05-stdio-server/README.md).
+
+GitHub Copilot を備えた Visual Studio Code は MCP ホストです。ホストは
+サーバーごとに MCP クライアントを作成し、そのサーバーのツールを
+エディターで利用できるようにします。たとえば、GitHub MCP サーバーを使えば、
+ターミナルですべてのコマンドを入力する代わりに、プロンプトから GitHub を操作できます。
 
 ## 概要
 
-このレッスンでは、Visual Studio CodeとGitHub CopilotのAgentモードをクライアントとして利用してMCPサーバーを使用する方法を解説します。
+このレッスンでは、Visual Studio Code の Copilot セッションに MCP サーバーを
+接続する方法を説明します。
 
 ## 学習目標
 
-このレッスンの終わりまでに、以下ができるようになります：
+このレッスンを終えると、次のことができるようになります。
 
-- Visual Studio Code経由でMCPサーバーを利用する。
-- GitHub Copilotを通じてツールなどの機能を実行する。
-- Visual Studio Codeを設定してMCPサーバーを見つけ管理する。
+- Visual Studio Code 経由で MCP サーバーを利用する。
+- GitHub Copilot 経由でツールなどの機能を実行する。
+- MCP サーバーを検出して管理できるように Visual Studio Code を設定する。
 
-## 使用方法
+## 使い方
 
-MCPサーバーは2つの方法で操作できます：
+VS Code のインターフェースを使って、サーバーを Copilot セッションに追加します。サーバーを起動する前に、
+サーバーのコマンドと権限を確認してください。
 
-- ユーザーインターフェイスで、本章の後半で方法を説明します。
-- ターミナルで、`code`実行ファイルを使って制御できます：
+### 以前のインターフェースの例
 
-  ユーザープロファイルにMCPサーバーを追加するには、--add-mcpコマンドラインオプションを使用し、{\"name\":\"server-name\",\"command\":...}の形でJSONサーバー設定を指定します。
+これらのスクリーンショットは以前のインターフェースを示しています。Copilot セッションでは、
+以下の最新の手順に従ってください。
 
-  ```
-  code --add-mcp "{\"name\":\"my-server\",\"command\": \"uvx\",\"args\": [\"mcp-server-fetch\"]}"
-  ```
+![Agent が選択された以前のチャットモードメニュー。](../../../../translated_images/ja/chat-mode-agent.729a22473f822216.webp)
+![fetch および memory サーバーのツールが表示された以前のツール選択画面。](../../../../translated_images/ja/agent-mode-select-tools.522c7ba5df0848f8.webp)
+![停止中の fetch および memory サーバーが表示された以前のサーバー一覧。](../../../../translated_images/ja/mcp-list-servers.fce89eefe3f30032.webp)
 
-### スクリーンショット
-
-![Visual Studio CodeでのMCPサーバー設定のガイド](../../../../translated_images/ja/chat-mode-agent.729a22473f822216.webp)
-![エージェントセッションごとのツール選択](../../../../translated_images/ja/agent-mode-select-tools.522c7ba5df0848f8.webp)
-![MCP開発中のエラーを簡単にデバッグ](../../../../translated_images/ja/mcp-list-servers.fce89eefe3f30032.webp)
-
-次のセクションでは、ビジュアルインターフェイスの使い方について詳しく説明します。
+以降のセクションでは、ビジュアルインターフェースの使い方を詳しく説明します。
 
 ## アプローチ
 
-全体の流れは次のようになります：
+大まかな手順は次のとおりです。
 
-- MCPサーバーを見つけるためのファイルを設定する。
-- サーバーを起動/接続し、機能一覧を取得する。
-- その機能をGitHub Copilot Chatインターフェイスを通じて使用する。
+- MCP サーバーを検出できるようにファイルを設定する。
+- 起動する/そのサーバーに接続して、利用可能な機能を一覧表示する。
+- GitHub Copilot Chat インターフェースを通じて、それらの機能を使用する。
 
-では流れが理解できたので、Visual Studio Codeを使ってMCPサーバーを利用する演習をしてみましょう。
+流れがわかったところで、演習を通じて Visual Studio Code から MCP サーバーを使ってみましょう。
 
-## 演習：サーバー利用
+## 演習：サーバーの利用
 
-この演習では、Visual Studio Codeを設定してMCPサーバーを見つけ、GitHub Copilot Chatインターフェイスから利用できるようにします。
+この演習では、GitHub Copilot Chat インターフェースから MCP サーバーを利用できるように、Visual Studio Code でサーバーを検出するための設定を行います。
 
-### -0- 事前準備、MCPサーバーディスカバリーの有効化
+### -1- サーバーをビルドする
 
-MCPサーバーのディスカバリーを有効化する必要があるかもしれません。
+この例では、このリポジトリを VS Code で開いていることを前提としています。また、
+[最初の TypeScript サーバー](../01-first-server/solution/typescript/README.md).
+を独自のプロジェクトフォルダーで先にビルドしてください。
 
-1. Visual Studio Codeの「ファイル -> 設定 -> 設定」に移動します。
-
-1. 「MCP」を検索し、settings.jsonファイル内で`chat.mcp.discovery.enabled`を有効化します。
-
-### -1- 設定ファイルを作成する
-
-プロジェクトルートに設定ファイルを作成します。.vscodeというフォルダーにMCP.jsonという名前でファイルを配置してください。内容は次のようになります：
-
-```text
-.vscode
-|-- mcp.json
+```bash
+cd 03-GettingStarted/01-first-server/solution/typescript
+npm install
+npm run build
 ```
 
-次にサーバーエントリを追加する方法を見てみましょう。
+### -2- Copilot にサーバーを追加する
 
-### -2- サーバーを設定する
+1. VS Code のチャットセッションで、 **Copilot** をセッションの対象として選択します。
+1. コマンドパレットを開き、 **MCP: Add Server**, を実行して、 **Command
+   (stdio)**.
+1. を選択します。 `node` を入力し、その後にビルド済みファイルの
+   `01-first-server/solution/typescript/build/index.js` チェックアウト内での絶対パスを入力します。
+   パスにスペースが含まれる場合は、引用符で囲んでください。
+1. サーバーに名前を付け `hello-mcp`、 **Global** > **Copilot Global**.
+   を選択します。承認する前に、サーバーの信頼確認プロンプトを確認してください。
 
-<em>mcp.json</em>に以下の内容を追加してください：
+ガイド付きセットアップでは、Copilot のネイティブ設定を使用します。以前の
+`.vscode/mcp.json` `servers` 形式はエディターが管理するもので、非推奨の
+Local ハーネスに属します。条件を満たす既存の項目は転送できますが、
+新しい Copilot セットアップの既定として使用すべきではありません。
+[設定リファレンス](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+で、ワークスペース共有と互換性について確認してください。
 
-```json
-{
-    "inputs": [],
-    "servers": {
-       "hello-mcp": {
-           "command": "node",
-           "args": [
-               "build/index.js"
-           ]
-       }
-    }
-}
-```
+### -3- ツールを実行する
 
-上の例はNode.jsで書かれたサーバーを起動するシンプルな例です。その他のランタイムの場合は、`command`と`args`でサーバー起動用の適切なコマンドを指定してください。
+1. Copilot に `hello-mcp` 加算ツールを使って 22 と 1 を足すように依頼します。
+1. プロンプトが表示されたら、ツール呼び出しを確認して承認します。ツール呼び出しの詳細を確認し、
+   その呼び出しで `add` ツールが使用され、23 が返されたことを確認します。
 
-### -3- サーバーを起動する
-
-エントリを追加したので、サーバーを起動してみましょう：
-
-1. <em>mcp.json</em>の自分のエントリを見つけ、「再生」アイコンがあることを確認します：
-
-  ![Visual Studio Codeでサーバーを起動](../../../../translated_images/ja/vscode-start-server.8e3c986612e3555d.webp)  
-
-1. 「再生」アイコンをクリックすると、GitHub Copilot Chatのツールアイコンに登録ツールの数が増えたのが見えます。そのツールアイコンをクリックすると、登録済みツールの一覧が表示されます。GitHub Copilotにコンテキストとして使用させたいツールのチェック/チェック解除ができます：
-
-  ![Visual Studio Codeでツールの操作](../../../../translated_images/ja/vscode-tool.0b3bbea2fb7d8c26.webp)
-
-1. ツールを実行するには、ツールの説明に合致するプロンプトを入力します。例えば、「add 22 to 1」のようなプロンプトです：
-
-  ![GitHub Copilotからツールを実行](../../../../translated_images/ja/vscode-agent.d5a0e0b897331060.webp)
-
-  23と返答が表示されるはずです。
+サーバーが起動しない場合は、絶対パスを確認し、 `node` が
+PATH 上にあることを確認して、 **MCP: List Servers**. からサーバーの出力を調べてください。
+詳しい情報については、 [MCP のトラブルシューティング](https://code.visualstudio.com/docs/agents/run/manage-mcp-servers).
 
 ## 課題
 
-<em>mcp.json</em>ファイルにサーバーエントリを追加し、サーバーの起動/停止ができるか試してみてください。また、GitHub Copilot Chatインターフェイス経由でサーバーのツールと通信できることを確認してください。
+サーバーを Copilot に追加し、その `add` ツールを呼び出して、結果を確認します。
+その後、不要になったらサーバーを無効にしてください。
 
-## 解答例
+## 解答
 
-[解答例](./solution/README.md)
+[解答](./solution/README.md)
 
-## 重要ポイント
+## 重要なポイント
 
-この章の重要なポイントは以下の通りです：
+この章の重要なポイントは次のとおりです。
 
-- Visual Studio Codeは複数のMCPサーバーとそのツールを利用する優れたクライアントです。
-- GitHub Copilot Chatインターフェイスがサーバーとのやり取りの窓口です。
-- APIキーのような入力をユーザーにプロンプトし、<em>mcp.json</em>のサーバーエントリ設定時にMCPサーバーに渡すことが可能です。
+- GitHub Copilot を備えた Visual Studio Code はホストであり、接続する MCP サーバー
+  ごとにクライアントを作成します。
+- サーバーとのやり取りには GitHub Copilot Chat インターフェースを使います。
+- Copilot のネイティブ設定は、以前のエディター管理形式とは異なります。
+  共有設定ファイルに API キーを記載しないでください。
+
+## 理解度を確認する
+
+チャットの応答だけでなく、ツール呼び出しも確認する必要があるのはなぜでしょうか。ツール呼び出しの詳細には、
+どの MCP ツールが呼び出され、何が返されたかが表示されます。
 
 ## サンプル
 
-- [Java Calculator](../samples/java/calculator/README.md)
-- [.NET Calculator](../../../../03-GettingStarted/samples/csharp)
-- [JavaScript Calculator](../samples/javascript/README.md)
-- [TypeScript Calculator](../samples/typescript/README.md)
-- [Python Calculator](../../../../03-GettingStarted/samples/python)
+- [Java 電卓](../samples/java/calculator/README.md)
+- [.NET 電卓](../samples/csharp/README.md)
+- [JavaScript 電卓](../samples/javascript/README.md)
+- [TypeScript 電卓](../samples/typescript/README.md)
+- [Python 電卓](../samples/python/README.md)
 
 ## 追加リソース
 
-- [Visual Studio ドキュメント](https://code.visualstudio.com/docs/copilot/chat/mcp-servers)
+- [Visual Studio のドキュメント](https://code.visualstudio.com/docs/copilot/chat/mcp-servers)
 
-## 次のステップ
+## 次の内容
 
-- 次へ: [stdioサーバーの作成](../05-stdio-server/README.md)
+- 次へ： [stdio サーバーの作成](../05-stdio-server/README.md)
 
 ---
 

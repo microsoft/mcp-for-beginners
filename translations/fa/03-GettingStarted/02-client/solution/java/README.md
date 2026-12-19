@@ -1,168 +1,94 @@
-# کلاینت جاوا MCP - دمو ماشین حساب
+# کلاینت ماشین‌حساب جاوا برای MCP
 
-این پروژه نشان می‌دهد چگونه یک کلاینت جاوا بسازیم که به سرور MCP (پروتکل مدل کانتکست) متصل شده و با آن تعامل داشته باشد. در این مثال، به سرور ماشین حساب از فصل ۰۱ متصل می‌شویم و عملیات مختلف ریاضی را انجام می‌دهیم.
+این درس بر اساس [مشخصات MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+از SDK رسمی جاوای MCP نسخهٔ 2.2.0 استفاده می‌کند که از طریق Spring AI 2.1.0 مدیریت می‌شود،
+و بر Spring Boot 4.1.2 اجرا می‌شود.
+
+## آنچه خواهید آموخت
+
+- یک سرور را پیدا کنید و ابزارهای آن را فهرست کنید.
+- با سازنده‌های درخواستِ نوع‌دار SDK هر ابزار ماشین‌حساب را فراخوانی کنید.
+- درخواست‌های HTTP مستقل و بدون نشست یا دست‌دهی اولیه ارسال کنید.
 
 ## پیش‌نیازها
 
-قبل از اجرای این کلاینت، باید:
+- Java 25 LTS، مانند Temurin 25.0.5.1+2.
+- Maven 3.9.16 یا Maven wrapper همراه پروژه.
+- سرورِ [ماشین‌حساب فصل ۱](../../../01-first-server/solution/java/README.md)
+  که در نشانیِ `http://127.0.0.1:8080/mcp` با `spring.ai.mcp.server.protocol=MODERN`.
+- مرور کنید [درس نخست کلاینت](../../README.md).
 
-1. **سرور ماشین حساب را از فصل ۰۱ راه‌اندازی کنید**:
-   - به دایرکتوری سرور ماشین حساب بروید: `03-GettingStarted/01-first-server/solution/java/`
-   - سرور ماشین حساب را بسازید و اجرا کنید:
-     ```cmd
-     cd ..\01-first-server\solution\java
-     .\mvnw clean install -DskipTests
-     java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
-     ```
-   - سرور باید روی `http://localhost:8080` در حال اجرا باشد
+## ساخت و آزمایش
 
-2. **جاوا ۲۱ یا بالاتر** روی سیستم شما نصب باشد
-3. **Maven** (از طریق Maven Wrapper شامل شده است)
+از این پوشه:
 
-## SDKClient چیست؟
-
-`SDKClient` یک برنامه جاوا است که نشان می‌دهد چگونه:
-- با استفاده از انتقال Server-Sent Events (SSE) به سرور MCP متصل شویم
-- ابزارهای موجود روی سرور را فهرست کنیم
-- توابع مختلف ماشین حساب را به صورت ریموت فراخوانی کنیم
-- پاسخ‌ها را مدیریت کرده و نتایج را نمایش دهیم
-
-## نحوه کار
-
-کلاینت از فریمورک Spring AI MCP استفاده می‌کند تا:
-
-1. **برقراری اتصال**: یک کلاینت WebFlux SSE ایجاد کند تا به سرور ماشین حساب متصل شود
-2. **راه‌اندازی کلاینت**: کلاینت MCP را تنظیم کرده و اتصال را برقرار کند
-3. **کشف ابزارها**: تمام عملیات‌های موجود ماشین حساب را فهرست کند
-4. **اجرای عملیات**: توابع ریاضی مختلف را با داده‌های نمونه فراخوانی کند
-5. **نمایش نتایج**: نتایج هر محاسبه را نمایش دهد
-
-## ساختار پروژه
-
-```
-src/
-└── main/
-    └── java/
-        └── com/
-            └── microsoft/
-                └── mcp/
-                    └── sample/
-                        └── client/
-                            └── SDKClient.java    # Main client implementation
+```powershell
+.\mvnw.cmd clean verify
 ```
 
-## وابستگی‌های کلیدی
+در macOS یا Linux، از `./mvnw clean verify`.
 
-پروژه از وابستگی‌های کلیدی زیر استفاده می‌کند:
+## اجرا
 
-```xml
-<dependency>
-    <groupId>org.springframework.ai</groupId>
-    <artifactId>spring-ai-starter-mcp-server-webflux</artifactId>
-</dependency>
+سرور ماشین‌حساب را در ترمینال دیگری در حال اجرا نگه دارید:
+
+```powershell
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-این وابستگی شامل موارد زیر است:
-- `McpClient` - رابط اصلی کلاینت
-- `WebFluxSseClientTransport` - انتقال SSE برای ارتباط وب
-- اسکیمای پروتکل MCP و انواع درخواست/پاسخ
+کلاینت فرایند کشف، فهرست ابزارها و نتایج جمع،
+تفریق، ضرب، تقسیم، توان، جذر و پیمانه را چاپ می‌کند؛
+قدر مطلق و راهنما را هم نمایش می‌دهد. برای نمونه، جمع مقدارِ `5.00 + 3.00 = 8.00`.
+جداکنندهٔ اعشار از تنظیمات محلی شما پیروی می‌کند.
 
-## ساخت پروژه
+## نحوهٔ کار درخواست‌ها
 
-پروژه را با استفاده از Maven wrapper بسازید:
+`SDKClient.java` از بسته‌های مدرن SDK رسمی استفاده می‌کند:
 
-```cmd
-.\mvnw clean install
-```
-
-## اجرای کلاینت
-
-```cmd
-java -jar .\target\calculator-client-0.0.1-SNAPSHOT.jar
-```
-
-**توجه**: قبل از اجرای هر یک از این دستورات، مطمئن شوید سرور ماشین حساب روی `http://localhost:8080` در حال اجرا است.
-
-## عملکرد کلاینت
-
-وقتی کلاینت را اجرا می‌کنید، این کارها را انجام می‌دهد:
-
-1. **اتصال** به سرور ماشین حساب در `http://localhost:8080`
-2. **فهرست ابزارها** - نمایش تمام عملیات‌های موجود ماشین حساب
-3. **انجام محاسبات**:
-   - جمع: ۵ + ۳ = ۸
-   - تفریق: ۱۰ - ۴ = ۶
-   - ضرب: ۶ × ۷ = ۴۲
-   - تقسیم: ۲۰ ÷ ۴ = ۵
-   - توان: ۲^۸ = ۲۵۶
-   - جذر: √۱۶ = ۴
-   - قدر مطلق: |-۵.۵| = ۵.۵
-   - راهنما: نمایش عملیات‌های موجود
-
-## خروجی مورد انتظار
-
-```
-Available Tools = ListToolsResult[tools=[Tool[name=add, description=Add two numbers together, ...], ...]]
-Add Result = CallToolResult[content=[TextContent[text="5,00 + 3,00 = 8,00"]], isError=false]
-Subtract Result = CallToolResult[content=[TextContent[text="10,00 - 4,00 = 6,00"]], isError=false]
-Multiply Result = CallToolResult[content=[TextContent[text="6,00 * 7,00 = 42,00"]], isError=false]
-Divide Result = CallToolResult[content=[TextContent[text="20,00 / 4,00 = 5,00"]], isError=false]
-Power Result = CallToolResult[content=[TextContent[text="2,00 ^ 8,00 = 256,00"]], isError=false]
-Square Root Result = CallToolResult[content=[TextContent[text="√16,00 = 4,00"]], isError=false]
-Absolute Result = CallToolResult[content=[TextContent[text="|-5,50| = 5,50"]], isError=false]
-Help = CallToolResult[content=[TextContent[text="Basic Calculator MCP Service\n\nAvailable operations:\n1. add(a, b) - Adds two numbers\n2. subtract(a, b) - Subtracts the second number from the first\n..."]], isError=false]
-```
-
-**توجه**: ممکن است در پایان هشدارهایی از Maven درباره رشته‌های فعال باقی‌مانده ببینید - این موضوع برای برنامه‌های واکنشی طبیعی است و به معنای خطا نیست.
-
-## درک کد
-
-### ۱. تنظیم انتقال
 ```java
-var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl("http://localhost:8080"));
+var transport = HttpClientMcpTransport.builder("http://127.0.0.1:8080/mcp").build();
 ```
-این کد یک انتقال SSE (Server-Sent Events) ایجاد می‌کند که به سرور ماشین حساب متصل می‌شود.
 
-### ۲. ایجاد کلاینت
+یک کلاینت همگام ایجاد کنید و سرور را پیدا کنید:
+
 ```java
 var client = McpClient.sync(this.transport).build();
-client.initialize();
+System.out.println("Server = " + client.discover());
 ```
-یک کلاینت MCP همزمان ایجاد کرده و اتصال را راه‌اندازی می‌کند.
 
-### ۳. فراخوانی ابزارها
+یک ابزار را فراخوانی کنید:
+
 ```java
-CallToolResult resultAdd = client.callTool(new CallToolRequest("add", Map.of("a", 5.0, "b", 3.0)));
-```
-ابزار "add" را با پارامترهای a=5.0 و b=3.0 فراخوانی می‌کند.
-
-## رفع اشکال
-
-### سرور اجرا نمی‌شود
-اگر خطاهای اتصال دریافت کردید، مطمئن شوید سرور ماشین حساب از فصل ۰۱ در حال اجرا است:
-```
-Error: Connection refused
-```
-**راه‌حل**: ابتدا سرور ماشین حساب را راه‌اندازی کنید.
-
-### پورت در حال استفاده است
-اگر پورت ۸۰۸۰ مشغول است:
-```
-Error: Address already in use
-```
-**راه‌حل**: برنامه‌های دیگر که از پورت ۸۰۸۰ استفاده می‌کنند را متوقف کنید یا سرور را طوری تنظیم کنید که از پورت دیگری استفاده کند.
-
-### خطاهای ساخت
-اگر با خطاهای ساخت مواجه شدید:
-```cmd
-.\mvnw clean install -DskipTests
+CallToolResult resultAdd = client.tool("add").arguments(Map.of("a", 5.0, "b", 3.0)).call();
 ```
 
-## اطلاعات بیشتر
+SDK فرادادهٔ نسخه و قابلیت را برای هر درخواست فراهم می‌کند، به‌علاوهٔ
+`MCP-Protocol-Version`, `Mcp-Method` و `Mcp-Name` سربرگ‌های HTTP.
+سرور نتایج را همراه با `resultType: "complete"` و فرادادهٔ حافظهٔ نهان برمی‌گرداند
+برای فرایند کشف و فهرست‌ها.
 
-- [مستندات Spring AI MCP](https://docs.spring.io/spring-ai/reference/api/mcp/)
-- [مشخصات پروتکل مدل کانتکست](https://modelcontextprotocol.io/)
-- [مستندات Spring WebFlux](https://docs.spring.io/spring-framework/docs/current/reference/html/web-reactive.html)
+## عیب‌یابی
 
-**سلب مسئولیت**:  
-این سند با استفاده از سرویس ترجمه هوش مصنوعی [Co-op Translator](https://github.com/Azure/co-op-translator) ترجمه شده است. در حالی که ما در تلاش برای دقت هستیم، لطفاً توجه داشته باشید که ترجمه‌های خودکار ممکن است حاوی خطاها یا نادرستی‌هایی باشند. سند اصلی به زبان بومی خود باید به عنوان منبع معتبر در نظر گرفته شود. برای اطلاعات حیاتی، ترجمه حرفه‌ای انسانی توصیه می‌شود. ما مسئول هیچ گونه سوءتفاهم یا تفسیر نادرستی که از استفاده از این ترجمه ناشی شود، نیستیم.
+اگر اتصال رد شد، ابتدا سرور فصل ۱ را راه‌اندازی کنید. اگر فرایند کشف
+با شکست مواجه شد، مطمئن شوید که از Spring AI 2.1.0 و `MODERN`، نه انتقال قدیمیِ مبتنی بر نشست
+استفاده می‌کند. این کلاینت سرور توکار راه‌اندازی نمی‌کند.
+
+## درک خود را بسنجید
+
+چرا سرور ماشین‌حساب را جداگانه راه‌اندازی می‌کنیم؟ این کلاینت به نقطهٔ پایانی
+Streamable HTTP آن وصل می‌شود، نه اینکه فرایند سرور را اجرا کند.
+
+## خلاصه
+
+کلاینت یک سرور HTTP در حال اجرا را پیدا می‌کند و ابزارهای ماشین‌حساب آن را فراخوانی می‌کند.
+
+## گام بعدی
+
+با [درس کلاینت LLM](../../../03-llm-client/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**سلب مسئولیت**:
+این سند با استفاده از سرویس ترجمه هوش مصنوعی [Co-op Translator](https://github.com/Azure/co-op-translator) ترجمه شده است. در حالی که ما در تلاش برای دقت هستیم، لطفاً توجه داشته باشید که ترجمه‌های خودکار ممکن است شامل خطاها یا نادرستی‌هایی باشند. سند اصلی به زبان مادری خود باید به عنوان منبع معتبر در نظر گرفته شود. برای اطلاعات حیاتی، ترجمه حرفه‌ای انسانی توصیه می‌شود. ما در قبال هرگونه سوء تفاهم یا برداشت نادرست ناشی از استفاده از این ترجمه مسئولیتی نداریم.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

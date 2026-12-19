@@ -1,50 +1,78 @@
-# Contoh
+# Contoh kalkulator JavaScript
 
-Ini adalah contoh JavaScript untuk MCP Server
+Pelajaran ini ditujukan kepada [spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Ini adalah bagaimana bahagian kalkulatornya kelihatan:
+Kalkulator ini menggunakan SDK modular 2.4.0 dan stdio moden bagi setiap permintaan. Mesej permulaan
+dihantar ke stderr; stdout dikhaskan untuk mesej MCP JSON-RPC. Gunakan
+Node.js 26.14.0 LTS.
+
+Contoh pilihan ini mengiringi [pelayan pertama anda](../../01-first-server/README.md).
+Contoh ini menyediakan alat aritmetik kepada klien MCP tempatan tanpa perkhidmatan AI atau kunci API.
+
+## Perkara yang akan anda pelajari
+
+Jalankan dan uji kalkulator tempatan yang menyediakan alat aritmetik melalui stdio.
+
+## Prasyarat
+
+Semak pelajaran pelayan pertama di atas dan gunakan Node.js 26.14.0 LTS.
+Stdio bermaksud input dan output standard; pelayan menerima permintaan daripada klien
+tempatan melalui aliran tersebut.
+
+Berikut ialah pelaksanaan kalkulator dalam [`index.js`](../../../../../03-GettingStarted/samples/javascript/index.js):
 
 ```javascript
+// index.js - Sample MCP Calculator Server implementation in JavaScript
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { z } from "zod";
+
+function createServer() {
+const server = new McpServer({
+  name: "Calculator MCP Server",
+  version: "1.0.0"
+});
+
 // Define calculator tools for each operation
-server.tool(
+server.registerTool(
   "add",
-  {
+  { inputSchema: z.object({
     a: z.number(),
     b: z.number()
-  },
+  }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-server.tool(
+server.registerTool(
   "subtract",
-  {
+  { inputSchema: z.object({
     a: z.number(),
     b: z.number()
-  },
+  }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a - b) }]
   })
 );
 
-server.tool(
+server.registerTool(
   "multiply",
-  {
+  { inputSchema: z.object({
     a: z.number(),
     b: z.number()
-  },
+  }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a * b) }]
   })
 );
 
-server.tool(
+server.registerTool(
   "divide",
-  {
+  { inputSchema: z.object({
     a: z.number(),
     b: z.number()
-  },
+  }) },
   async ({ a, b }) => {
     if (b === 0) {
       return {
@@ -57,11 +85,17 @@ server.tool(
     };
   }
 );
+
+return server;
+}
+
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
+console.error("Calculator MCP Server started");
 ```
 
 ## Pasang
 
-Jalankan arahan berikut:
+Dari `03-GettingStarted/samples/javascript`, jalankan:
 
 ```bash
 npm install
@@ -73,5 +107,38 @@ npm install
 npm start
 ```
 
-**Penafian**:  
-Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha untuk ketepatan, sila ambil maklum bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidaktepatan. Dokumen asal dalam bahasa asalnya harus dianggap sebagai sumber yang sahih. Untuk maklumat penting, terjemahan profesional oleh manusia adalah disyorkan. Kami tidak bertanggungjawab atas sebarang salah faham atau salah tafsir yang timbul daripada penggunaan terjemahan ini.
+Pelayan menunggu mesej MCP pada input standard; pelayan ini bukan pelayan web.
+Tekan Ctrl+C untuk menghentikannya. Hos MCP yang serasi mesti melancarkannya sebagai subproses.
+
+## Uji
+
+Jalankan ujian ringkas stdio tempatan, yang memulakan pelayan, menyenaraikan dan memanggil setiap
+alat kalkulator, serta menguji pembahagian dengan sifar:
+
+```bash
+npm test
+```
+
+Ujian ini menyemak penemuan, empat operasi aritmetik dan ralat pembahagian dengan sifar.
+Jika kebergantungan tiada, jalankan langkah pemasangan dalam direktori ini;
+jika pelayan tidak dapat dimulakan, pastikan Node.js 26.14.0 dipilih.
+
+## Uji pemahaman anda
+
+Mengapa `npm start` membuka halaman web? Pelayan ini menunggu mesej MCP
+melalui stdio daripada klien.
+
+## Ringkasan
+
+Kalkulator ini menyediakan alat aritmetik kepada klien stdio tempatan.
+
+## Langkah seterusnya
+
+Teruskan dengan [klien pertama anda](../../02-client/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Penafian**:
+Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha untuk ketepatan, sila ambil maklum bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidaktepatan. Dokumen asal dalam bahasa asalnya harus dianggap sebagai sumber yang sahih. Untuk maklumat penting, terjemahan oleh manusia profesional adalah disyorkan. Kami tidak bertanggungjawab terhadap sebarang salah faham atau salah tafsir yang timbul daripada penggunaan terjemahan ini.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

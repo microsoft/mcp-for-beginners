@@ -1,168 +1,94 @@
-# MCP Java Client - Calculator Demo
+# MCP Java calculator client
 
-Ipinapakita ng proyektong ito kung paano gumawa ng Java client na kumokonekta at nakikipag-ugnayan sa isang MCP (Model Context Protocol) server. Sa halimbawang ito, kokonekta tayo sa calculator server mula sa Kabanata 01 at gagawa ng iba't ibang operasyong matematika.
+Tinutukoy ng araling ito ang [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Gumagamit ito ng opisyal na MCP Java SDK 2.2.0, na pinamamahalaan sa pamamagitan ng Spring AI 2.1.0,
+sa Spring Boot 4.1.2.
 
-## Mga Kinakailangan
+## Mga matututuhan mo
 
-Bago patakbuhin ang client na ito, kailangan mong:
+- Tumuklas ng server at ilista ang mga tool nito.
+- Tawagin ang bawat calculator tool gamit ang mga naka-type na SDK request builder.
+- Magpadala ng mga independiyenteng HTTP request nang walang session o handshake sa pagsisimula.
 
-1. **Simulan ang Calculator Server** mula sa Kabanata 01:
-   - Pumunta sa direktoryo ng calculator server: `03-GettingStarted/01-first-server/solution/java/`
-   - I-build at patakbuhin ang calculator server:
-     ```cmd
-     cd ..\01-first-server\solution\java
-     .\mvnw clean install -DskipTests
-     java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
-     ```
-   - Dapat tumatakbo ang server sa `http://localhost:8080`
+## Mga kailangan
 
-2. **Java 21 o mas mataas** na naka-install sa iyong sistema
-3. **Maven** (kasama sa pamamagitan ng Maven Wrapper)
+- Java 25 LTS, gaya ng Temurin 25.0.5.1+2.
+- Maven 3.9.16, o ang kasamang Maven wrapper.
+- Ang [calculator server ng kabanata 1](../../../01-first-server/solution/java/README.md)
+  na tumatakbo sa `http://127.0.0.1:8080/mcp` gamit ang `spring.ai.mcp.server.protocol=MODERN`.
+- Balikan ang [unang aralin tungkol sa client](../../README.md).
 
-## Ano ang SDKClient?
+## Buuin at subukan
 
-Ang `SDKClient` ay isang Java application na nagpapakita kung paano:
-- Kumonekta sa isang MCP server gamit ang Server-Sent Events (SSE) transport
-- Ilista ang mga available na tools mula sa server
-- Tawagan ang iba't ibang calculator functions nang remote
-- Pangasiwaan ang mga tugon at ipakita ang mga resulta
+Mula sa direktoryong ito:
 
-## Paano Ito Gumagana
-
-Gumagamit ang client ng Spring AI MCP framework para:
-
-1. **Mag-establish ng Koneksyon**: Gumagawa ng WebFlux SSE client transport para kumonekta sa calculator server
-2. **I-initialize ang Client**: Inaayos ang MCP client at itinatag ang koneksyon
-3. **I-discover ang Mga Tools**: Nililista ang lahat ng available na calculator operations
-4. **Isagawa ang Mga Operasyon**: Tinatawagan ang iba't ibang mathematical functions gamit ang sample na data
-5. **Ipakita ang Mga Resulta**: Ipinapakita ang mga resulta ng bawat kalkulasyon
-
-## Istruktura ng Proyekto
-
-```
-src/
-└── main/
-    └── java/
-        └── com/
-            └── microsoft/
-                └── mcp/
-                    └── sample/
-                        └── client/
-                            └── SDKClient.java    # Main client implementation
+```powershell
+.\mvnw.cmd clean verify
 ```
 
-## Pangunahing Mga Dependency
+Sa macOS o Linux, gamitin ang `./mvnw clean verify`.
 
-Ginagamit ng proyekto ang mga sumusunod na pangunahing dependency:
+## Patakbuhin ang
 
-```xml
-<dependency>
-    <groupId>org.springframework.ai</groupId>
-    <artifactId>spring-ai-starter-mcp-server-webflux</artifactId>
-</dependency>
+Panatilihing tumatakbo ang calculator server sa ibang terminal:
+
+```powershell
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-Ang dependency na ito ay nagbibigay ng:
-- `McpClient` - Pangunahing client interface
-- `WebFluxSseClientTransport` - SSE transport para sa web-based na komunikasyon
-- MCP protocol schemas at mga uri ng request/response
+Ipinapakita ng client ang discovery, ang listahan ng mga tool, at ang mga resulta ng pagdaragdag,
+pagbabawas, pagpaparami, paghahati, pagtaas sa kapangyarihan, square root, modulus,
+absolute value at tulong. Halimbawa, ibinabalik ng pagdaragdag ang `5.00 + 3.00 = 8.00`.
+Nakasalalay sa iyong locale ang separator ng desimal.
 
-## Pagbuo ng Proyekto
+## Paano gumagana ang mga request
 
-I-build ang proyekto gamit ang Maven wrapper:
+`SDKClient.java` ay gumagamit ng mga makabagong package ng opisyal na SDK:
 
-```cmd
-.\mvnw clean install
-```
-
-## Pagpapatakbo ng Client
-
-```cmd
-java -jar .\target\calculator-client-0.0.1-SNAPSHOT.jar
-```
-
-**Note**: Siguraduhing tumatakbo ang calculator server sa `http://localhost:8080` bago patakbuhin ang alinman sa mga utos na ito.
-
-## Ano ang Ginagawa ng Client
-
-Kapag pinatakbo mo ang client, ito ay:
-
-1. **Kumokonekta** sa calculator server sa `http://localhost:8080`
-2. **Naglilista ng Mga Tools** - Ipinapakita ang lahat ng available na calculator operations
-3. **Gumagawa ng Mga Kalkulasyon**:
-   - Addition: 5 + 3 = 8
-   - Subtraction: 10 - 4 = 6
-   - Multiplication: 6 × 7 = 42
-   - Division: 20 ÷ 4 = 5
-   - Power: 2^8 = 256
-   - Square Root: √16 = 4
-   - Absolute Value: |-5.5| = 5.5
-   - Help: Ipinapakita ang mga available na operasyon
-
-## Inaasahang Output
-
-```
-Available Tools = ListToolsResult[tools=[Tool[name=add, description=Add two numbers together, ...], ...]]
-Add Result = CallToolResult[content=[TextContent[text="5,00 + 3,00 = 8,00"]], isError=false]
-Subtract Result = CallToolResult[content=[TextContent[text="10,00 - 4,00 = 6,00"]], isError=false]
-Multiply Result = CallToolResult[content=[TextContent[text="6,00 * 7,00 = 42,00"]], isError=false]
-Divide Result = CallToolResult[content=[TextContent[text="20,00 / 4,00 = 5,00"]], isError=false]
-Power Result = CallToolResult[content=[TextContent[text="2,00 ^ 8,00 = 256,00"]], isError=false]
-Square Root Result = CallToolResult[content=[TextContent[text="√16,00 = 4,00"]], isError=false]
-Absolute Result = CallToolResult[content=[TextContent[text="|-5,50| = 5,50"]], isError=false]
-Help = CallToolResult[content=[TextContent[text="Basic Calculator MCP Service\n\nAvailable operations:\n1. add(a, b) - Adds two numbers\n2. subtract(a, b) - Subtracts the second number from the first\n..."]], isError=false]
-```
-
-**Note**: Maaaring makakita ka ng mga babala mula sa Maven tungkol sa mga natitirang thread sa dulo - normal ito para sa mga reactive na aplikasyon at hindi nangangahulugang may error.
-
-## Pag-unawa sa Code
-
-### 1. Pagsasaayos ng Transport
 ```java
-var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl("http://localhost:8080"));
+var transport = HttpClientMcpTransport.builder("http://127.0.0.1:8080/mcp").build();
 ```
-Gumagawa ito ng SSE (Server-Sent Events) transport na kumokonekta sa calculator server.
 
-### 2. Paglikha ng Client
+Gumawa ng synchronous client at tuklasin ang server:
+
 ```java
 var client = McpClient.sync(this.transport).build();
-client.initialize();
+System.out.println("Server = " + client.discover());
 ```
-Lumilikha ng synchronous MCP client at ini-initialize ang koneksyon.
 
-### 3. Pagtawag sa Mga Tools
+Tumawag ng tool:
+
 ```java
-CallToolResult resultAdd = client.callTool(new CallToolRequest("add", Map.of("a", 5.0, "b", 3.0)));
+CallToolResult resultAdd = client.tool("add").arguments(Map.of("a", 5.0, "b", 3.0)).call();
 ```
-Tinutawag ang "add" tool na may mga parameter na a=5.0 at b=3.0.
+
+Nagbibigay ang SDK ng metadata ng bersyon at kakayahan sa bawat request, pati na rin ng mga
+`MCP-Protocol-Version`, `Mcp-Method` at `Mcp-Name` HTTP header.
+Ibinabalik ng server ang mga resulta kasama ang `resultType: "complete"` at metadata ng cache
+para sa discovery at mga listahan.
 
 ## Pag-troubleshoot
 
-### Hindi Tumakbo ang Server
-Kung nakakaranas ka ng mga error sa koneksyon, siguraduhing tumatakbo ang calculator server mula sa Kabanata 01:
-```
-Error: Connection refused
-```
-**Solusyon**: Simulan muna ang calculator server.
+Kung tinanggihan ang koneksyon, simulan muna ang server ng kabanata 1. Kung pumalya ang discovery,
+tiyaking gumagamit ito ng Spring AI 2.1.0 at `MODERN`, hindi ng legacy na transport na nakabatay sa session
+Hindi nagsisimula ng naka-embed na server ang client na ito.
 
-### Port Ay Ginagamit Na
-Kung abala ang port 8080:
-```
-Error: Address already in use
-```
-**Solusyon**: Itigil ang ibang mga aplikasyon na gumagamit ng port 8080 o baguhin ang server upang gumamit ng ibang port.
+## Subukan ang iyong kaalaman
 
-### Mga Error sa Pagbuo
-Kung nakakaranas ng mga error sa pagbuo:
-```cmd
-.\mvnw clean install -DskipTests
-```
+Bakit kailangang hiwalay na simulan ang calculator server? Kumokonekta ang client na ito sa
+Streamable HTTP endpoint nito sa halip na maglunsad ng proseso ng server.
 
-## Dagdag Pang Kaalaman
+## Buod
 
-- [Spring AI MCP Documentation](https://docs.spring.io/spring-ai/reference/api/mcp/)
-- [Model Context Protocol Specification](https://modelcontextprotocol.io/)
-- [Spring WebFlux Documentation](https://docs.spring.io/spring-framework/docs/current/reference/html/web-reactive.html)
+Tinutuklas ng client ang isang tumatakbong HTTP server at tinatawag ang mga calculator tool nito.
 
-**Paalala**:  
-Ang dokumentong ito ay isinalin gamit ang AI translation service na [Co-op Translator](https://github.com/Azure/co-op-translator). Bagamat nagsusumikap kami para sa katumpakan, pakatandaan na ang mga awtomatikong pagsasalin ay maaaring maglaman ng mga pagkakamali o di-tumpak na impormasyon. Ang orihinal na dokumento sa orihinal nitong wika ang dapat ituring na pangunahing sanggunian. Para sa mahahalagang impormasyon, inirerekomenda ang propesyonal na pagsasalin ng tao. Hindi kami mananagot sa anumang hindi pagkakaunawaan o maling interpretasyon na maaaring magmula sa paggamit ng pagsasaling ito.
+## Ano ang susunod
+
+Magpatuloy sa [aralin tungkol sa LLM client](../../../03-llm-client/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Pagtatanggi**:
+Ang dokumentong ito ay isinalin gamit ang serbisyo ng AI translation na [Co-op Translator](https://github.com/Azure/co-op-translator). Bagama't nagsusumikap kami para sa katumpakan, pakatandaan na ang awtomatikong pagsasalin ay maaaring maglaman ng mga pagkakamali o hindi pagkakatugma. Ang orihinal na dokumento sa orihinal nitong wika ang dapat ituring na pangunahing sanggunian. Para sa mahahalagang impormasyon, inirerekomenda ang propesyonal na pagsasalin ng tao. Hindi kami mananagot sa anumang maling pagkakaintindi o maling interpretasyon na nagmula sa paggamit ng pagsasaling ito.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

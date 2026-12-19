@@ -1,92 +1,148 @@
-# Kajian Kes: Ejen Perjalanan Azure AI – Pelaksanaan Rujukan
+# Kajian kes: Ejen Perjalanan Azure AI
 
 ## Gambaran Keseluruhan
 
-[Ejen Perjalanan Azure AI](https://github.com/Azure-Samples/azure-ai-travel-agents) adalah penyelesaian rujukan yang komprehensif dibangunkan oleh Microsoft yang menunjukkan cara membina aplikasi perancangan perjalanan berbilang ejen bertenaga AI menggunakan Protokol Konteks Model (MCP), Azure OpenAI, dan Azure AI Search. Projek ini mempamerkan amalan terbaik untuk mengatur pelbagai ejen AI, mengintegrasikan data perusahaan, dan menyediakan platform yang selamat dan boleh dikembangkan untuk senario dunia sebenar.
+[Ejen Perjalanan Azure AI](https://github.com/Azure-Samples/azure-ai-travel-agents)
+ialah aplikasi rujukan berbilang ejen. Orkestratornya mentafsir permintaan perjalanan
+dan memanggil alat khusus melalui klien MCP. MCP menyeragamkan interaksi alat tersebut;
+MCP tidak mengorkestrakan ejen atau menyimpan perbualan.
 
-## Ciri-ciri Utama
-- **Pengurusan Berbilang Ejen:** Menggunakan MCP untuk menyelaraskan ejen khusus (contohnya, ejen penerbangan, hotel, dan jadual perjalanan) yang bekerjasama untuk memenuhi tugas perancangan perjalanan yang kompleks.
-- **Integrasi Data Perusahaan:** Berhubung dengan Azure AI Search dan sumber data perusahaan lain untuk menyediakan maklumat terkini dan relevan bagi cadangan perjalanan.
-- **Seni Bina Selamat dan Boleh Skala:** Memanfaatkan perkhidmatan Azure untuk pengesahan, kebenaran, dan pengurusan pelaksanaan yang boleh diskalakan, mengikut amalan keselamatan perusahaan terbaik.
-- **Peralatan Boleh Dikembangkan:** Melaksanakan alat MCP yang boleh digunakan semula dan templat arahan, membolehkan penyesuaian pantas kepada domain baru atau keperluan perniagaan.
-- **Pengalaman Pengguna:** Menyediakan antara muka perbualan untuk pengguna berinteraksi dengan ejen perjalanan, dikuasakan oleh Azure OpenAI dan MCP.
+Pelajaran ini menyasarkan [Spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Tahap:** Pertengahan. **Masa:** 20–40 minit, tidak termasuk persediaan, muat turun,
+dan penyediaan awan. Selesaikan [kes dokumentasi](./docs-mcp/README.md)
+terlebih dahulu. Penyiasatan ini memerlukan pelayar dan sumber yang dipautkan; menjalankan
+aplikasi adalah pilihan.
+
+Sebuah *orkestrator* ialah kod aplikasi yang menyelaraskan langkah. Klien MCP
+menyambungkan aplikasi itu kepada pelayan, yang mendedahkan operasi yang dipanggil alat.
+
+Penerangan ini mengikuti
+[README hulu pada revisi c80ca461](https://github.com/Azure-Samples/azure-ai-travel-agents/blob/c80ca461ca69b5a074e6ff754d52ebcd89c05de2/README.md),
+yang disemak pada 3 Disember 2026. Keserasian aplikasi luaran dengan
+MCP 2026-07-28 belum disahkan di sini. Penerangan seni bina bukan bukti
+sokongan protokol atau kesediaan untuk produksi.
+
+## Objektif pembelajaran
+
+- Bezakan orkestrasi aplikasi daripada akses alat MCP.
+- Ikuti permintaan pengguna melalui perkhidmatan khusus dan kembali ke UI.
+- Bandingkan rangka kerja orkestrasi sambil mengekalkan sempadan alat yang konsisten.
+- Kenal pasti tempat pelaksanaan, identiti, inferens model dan kebolehcerapan sepatutnya berada.
 
 ## Seni Bina
-![Architecture](https://raw.githubusercontent.com/Azure-Samples/azure-ai-travel-agents/main/docs/ai-travel-agents-architecture-diagram.png)
 
-### Penerangan Rajah Seni Bina
+![UI aplikasi perjalanan, pengorkestra dan pelayan alat MCP yang dihoskan secara berasingan](https://raw.githubusercontent.com/Azure-Samples/azure-ai-travel-agents/c80ca461ca69b5a074e6ff754d52ebcd89c05de2/docs/ai-travel-agents-architecture-diagram.png)
 
-Penyelesaian Ejen Perjalanan Azure AI direka bagi modulariti, kebolehsuaian, dan integrasi selamat pelbagai ejen AI dan sumber data perusahaan. Komponen utama dan aliran data adalah seperti berikut:
+Aplikasi huluan mendokumentasikan tiga pilihan orkestrasi kendiri:
+**LangChain.js**, **LlamaIndex.TS**, dan **Microsoft Agent Framework**. Setiap
+penyelaras mengatur ejen dan klien MCP. Pelayan MCP dilaksanakan
+secara berasingan dalam Python, Node.js, Java dan .NET.
 
-- **Antara Muka Pengguna:** Pengguna berinteraksi dengan sistem melalui UI perbualan (seperti sembang web atau bot Teams), yang menghantar pertanyaan pengguna dan menerima cadangan perjalanan.
-- **Pelayan MCP:** Berfungsi sebagai penyelaras utama, menerima input pengguna, mengurus konteks, dan menyelaraskan tindakan ejen khusus (contohnya, FlightAgent, HotelAgent, ItineraryAgent) melalui Protokol Konteks Model.
-- **Ejen AI:** Setiap ejen bertanggungjawab untuk domain tertentu (penerbangan, hotel, jadual perjalanan) dan dilaksanakan sebagai alat MCP. Ejen menggunakan templat arahan dan logik untuk memproses permintaan dan menjana respons.
-- **Perkhidmatan Azure OpenAI:** Menyediakan pemahaman dan penjanaan bahasa semulajadi yang canggih, membolehkan ejen mentafsir niat pengguna dan menjana respons perbualan.
-- **Azure AI Search & Data Perusahaan:** Ejen membuat pertanyaan ke Azure AI Search dan sumber data perusahaan lain untuk mendapatkan maklumat terkini mengenai penerbangan, hotel, dan pilihan perjalanan.
-- **Pengesahan & Keselamatan:** Berintegrasi dengan Microsoft Entra ID untuk pengesahan selamat dan menggunakan kawalan akses keutamaan terendah untuk semua sumber.
-- **Penggubahan:** Direka untuk penggubahan pada Azure Container Apps, memastikan kebolehsuaian, pemantauan, dan kecekapan operasi.
+Tanggungjawab ejen yang didokumenkan ialah:
 
-Seni bina ini membolehkan penyelarasan lancar pelbagai ejen AI, integrasi selamat dengan data perusahaan, dan platform yang kukuh dan boleh dikembangkan untuk membina penyelesaian AI khusus domain.
+| Komponen | Tanggungjawab |
+|---|---|
+| Pemahaman pertanyaan pelanggan | Ekstrak pilihan perjalanan daripada permintaan pengguna. |
+| Cadangan destinasi | Cadangkan destinasi berdasarkan pilihan tersebut. |
+| Perancangan jadual perjalanan | Susun jadual perjalanan dan rancangan perjalanan. |
+| Echo Ping | Berikan contoh pelayan MCP kecil untuk pemeriksaan ketersambungan. |
 
-## Penjelasan Langkah demi Langkah Rajah Seni Bina
-Bayangkan merancang satu perjalanan besar dan mempunyai satu pasukan pembantu pakar yang membantu anda dengan setiap butiran. Sistem Ejen Perjalanan Azure AI berfungsi secara yang serupa, menggunakan bahagian yang berbeza (seperti ahli pasukan) yang masing-masing mempunyai tugas khusus. Berikut cara semuanya bersatu:
+Kontena menyokong penggunaan pada Azure Container Apps. README huluan
+juga menerangkan instrumentasi OpenTelemetry dan Aspire Dashboard. Orkestrator,
+penyedia model dan pelayan MCP ialah perkara yang berasingan: menukar
+titik akhir model tidak semestinya mengubah skema input alat.
 
-### Antara Muka Pengguna (UI):
-Fikirkan ini sebagai meja hadapan ejen perjalanan anda. Di sinilah anda (pengguna) bertanya soalan atau membuat permintaan, seperti “Cari penerbangan ke Paris.” Ini boleh menjadi tetingkap sembang di laman web atau aplikasi mesej.
+Jangan menganggap bahawa setiap pelaksanaan merangkumi Azure AI Search, bahawa pelayan MCP
+mengurus perbualan, atau bahawa kawalan identiti didayakan semata-mata
+kerana aplikasi berjalan dalam Azure. Periksa varian huluan yang dipilih
+dan konfigurasi pelaksanaan untuk sifat-sifat tersebut.
 
-### Pelayan MCP (Penyelaras):
-Pelayan MCP seperti pengurus yang mendengar permintaan anda di meja hadapan dan memutuskan pakar mana yang harus mengendalikan setiap bahagian. Ia mengawasi perbualan anda dan memastikan semuanya berjalan lancar.
+## Ikuti permohonan perjalanan
 
-### Ejen AI (Pembantu Pakar):
-Setiap ejen adalah pakar dalam bidang tertentu—salah seorang tahu tentang penerbangan, seorang lagi tentang hotel, dan seorang lagi tentang merancang jadual perjalanan anda. Bila anda membuat permintaan, Pelayan MCP menghantar permintaan anda ke ejen yang betul. Ejen ini menggunakan pengetahuan dan alat mereka untuk mencari pilihan terbaik untuk anda.
+Pertimbangkan permintaan: "Rancang lawatan tiga hari ke Paris dengan muzium dan awam
+pengangkutan."
 
-### Perkhidmatan Azure OpenAI (Pakar Bahasa):
-Ini seperti mempunyai seorang pakar bahasa yang memahami tepat apa yang anda minta, tidak kira bagaimana cara anda mengatakannya. Ia membantu ejen memahami permintaan anda dan membalas menggunakan bahasa perbualan semulajadi.
+1. UI menghantar permintaan kepada pengorkestra aplikasi yang dipilih.
+2. Komponen pemahaman pertanyaan mengekstrak destinasi, tempoh dan
+   keutamaan. Hos mengekalkan sebarang keadaan perbualan yang diperlukan.
+3. Pengorkestra menggunakan klien MCP untuk memanggil destinasi dan
+   alat jadual perjalanan yang sesuai. Setiap pelayan mengesahkan argumen alatnya secara berasingan.
+4. Pengorkestra menggabungkan hasil alat dengan output model lalu memulangkan pelan
+   kepada UI.
+5. Kebolehcerapan merekodkan panggilan individu supaya kegagalan dapat
+   dibezakan daripada saranan yang tidak lengkap atau tidak disokong.
 
-### Azure AI Search & Data Perusahaan (Perpustakaan Maklumat):
-Bayangkan sebuah perpustakaan besar yang sentiasa dikemas kini dengan semua maklumat perjalanan terkini—jadual penerbangan, ketersediaan hotel, dan lain-lain. Ejen mencari perpustakaan ini untuk mendapatkan jawapan yang paling tepat untuk anda.
+Ini ialah jejak konseptual bagi komponen yang didokumenkan, bukan satu
+pelaksanaan yang dirakam. Syor perjalanan bukan tempahan yang disahkan. Sebarang sambungan
+yang membuat tempahan atau pembayaran memerlukan kelulusan nyata dan kebenaran di pihak pelayan;
+anotasi alat ialah petunjuk, bukan penguatkuasaan kebenaran.
 
-### Pengesahan & Keselamatan (Pengawal Keselamatan):
-Seperti pengawal keselamatan yang memeriksa siapa yang boleh masuk ke kawasan tertentu, bahagian ini memastikan hanya orang dan ejen yang diberi kuasa boleh mengakses maklumat sensitif. Ia menjaga data anda selamat dan peribadi.
+## Penyiasatan secara langsung
 
-### Penggubahan pada Azure Container Apps (Bangunan):
-Semua pembantu dan alat ini bekerja bersama dalam sebuah bangunan yang selamat dan boleh diskalakan (awan). Ini bermakna sistem boleh mengendalikan ramai pengguna serentak dan sentiasa tersedia bila anda memerlukannya.
+Gunakan panduan daripada sumber huluan, iaitu
+[arahan persediaan dan seni bina](https://github.com/Azure-Samples/azure-ai-travel-agents/blob/c80ca461ca69b5a074e6ff754d52ebcd89c05de2/README.md)
+bagi semakan yang dipilih dan bukannya menyalin skrip penggunaan lama.
 
-## Cara semuanya berfungsi bersama:
+1. Dalam README yang dipautkan, cari rajah seni bina dan pilih satu
+   orkestrator. Kenal pasti UI, orkestrator dan pelayan alat dalam rajah itu.
+2. Catat laluan permintaan Paris daripada pengguna ke perkhidmatan jadual perjalanan
+   dan kembali. Bandingkannya dengan [jejak konseptual di atas](#follow-a-travel-request).
+3. Pilihan: periksa pelaksanaan yang dipilih untuk menjejaki skema dan
+   pelaksanaan sesuatu alat. Catat input, output, sumber data dan kegagalannya.
+4. Jika menjalankannya dalam persekitaran anda sendiri, periksa semakan protokol sebenar.
+   Untuk MCP 2026-07-28, hantar permintaan dengan `2026-07-28` versi dalam
+   `_meta` (contohnya `server/discover`, kemudian periksa `supportedVersions`),
+   kemudian senaraikan dan panggil alat baca sahaja. Jabat tangan yang berfungsi `initialize` membuktikan
+   kebolehoperasian warisan sahaja, bukannya sokongan protokol semasa.
+5. Bandingkan sempadan alat yang sama dalam varian orkestrasi lain. Asingkan
+   keadaan khusus rangka kerja daripada mesej protokol dan logik perniagaan.
 
-Anda mula dengan bertanya soalan di meja hadapan (UI).  
-Pengurus (Pelayan MCP) menentukan pakar (ejen) yang patut membantu anda.  
-Pakar menggunakan pakar bahasa (OpenAI) untuk memahami permintaan anda dan perpustakaan (AI Search) untuk mencari jawapan terbaik.  
-Pengawal keselamatan (Pengesahan) memastikan semuanya selamat.  
-Semua ini berlaku di dalam bangunan yang boleh dipercayai dan boleh diskalakan (Azure Container Apps), supaya pengalaman anda lancar dan selamat.  
-Kerjasama ini membolehkan sistem dengan cepat dan selamat membantu anda merancang perjalanan, seperti satu pasukan ejen perjalanan pakar yang bekerjasama dalam pejabat moden!
+Pratonton setempat huluan menggunakan Docker Model Runner dan model besar; ia
+bukan sebahagian daripada suite ujian Python luar talian modul ini. Penggunaan Azure boleh mewujudkan
+sumber yang dikenakan bayaran. Semak prasyarat, anggaran kos, tetapan identiti,
+dan arahan pembersihan sebelum menjalankannya.
 
-## Pelaksanaan Teknikal
-- **Pelayan MCP:** Mengehoskan logik pengurusan teras, mendedahkan alat ejen, dan mengurus konteks untuk aliran kerja perancangan perjalanan multi-langkah.
-- **Ejen:** Setiap ejen (contohnya FlightAgent, HotelAgent) dilaksanakan sebagai alat MCP dengan templat arahan dan logiknya sendiri.
-- **Integrasi Azure:** Menggunakan Azure OpenAI untuk pemahaman bahasa semulajadi dan Azure AI Search untuk pengambilan data.
-- **Keselamatan:** Berintegrasi dengan Microsoft Entra ID untuk pengesahan dan menggunakan kawalan akses keutamaan terendah untuk semua sumber.
-- **Penggubahan:** Menyokong penggubahan ke Azure Container Apps untuk kebolehsuaian dan kecekapan operasi.
+Jika laluan sumber telah berubah, gunakan README yang dipinkan di atas dan bukannya menganggap
+cabang terkini adalah serupa. Jika model tempatan atau bekas gagal dimulakan,
+semak prasyarat huluan dan log; latihan rajah itu tidak
+memerlukan penerapan.
 
-## Keputusan dan Impak
-- Menunjukkan bagaimana MCP boleh digunakan untuk mengatur pelbagai ejen AI dalam senario dunia sebenar yang berskala pengeluaran.
-- Mempercepat pembangunan penyelesaian dengan menyediakan corak boleh guna semula untuk penyelarasan ejen, integrasi data, dan penggubahan selamat.
-- Berfungsi sebagai cetak biru untuk membina aplikasi bertenaga AI khusus domain menggunakan MCP dan perkhidmatan Azure.
+## Semak pemahaman anda
+
+Komponen manakah yang menyelaraskan ejen? Orkestrator yang melakukannya; MCP membawa
+permintaan alat antara klien dengan pelayan. Cadangan bukan tempahan yang disahkan.
+Untuk alat tempahan, perlukan kelulusan yang jelas dan kuatkuasakan kebenaran pada
+pelayan, bukan sekadar dalam prompt.
+
+## Corak yang boleh dipindahkan
+
+Kekalkan orkestrasi dalam aplikasi, dedahkan antara muka alat yang khusus, dan
+sahkan data di sempadan pelayan. Gunakan identiti dan keizinan bagi setiap permintaan
+untuk alat HTTP yang dilindungi, bukannya bergantung pada sambungan terdahulu atau
+pengecam sesi. Utamakan
+[aliran kebenaran MCP semasa](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+untuk pelayan jauh yang dilindungi; dapatkan kelayakan stdio daripada persekitaran.
+
+Ini ialah cadangan reka bentuk untuk pelaksanaan anda, bukannya dakwaan bahawa
+setiap varian huluan sudah pun melaksanakannya.
 
 ## Rujukan
-- [Repositori GitHub Ejen Perjalanan Azure AI](https://github.com/Azure-Samples/azure-ai-travel-agents)
-- [Perkhidmatan Azure OpenAI](https://azure.microsoft.com/en-us/products/ai-services/openai-service/)
-- [Azure AI Search](https://azure.microsoft.com/en-us/products/ai-services/ai-search/)
-- [Protokol Konteks Model (MCP)](https://modelcontextprotocol.io/)
 
-## Apa Seterusnya
+- [Sumber Azure AI Travel Agents](https://github.com/Azure-Samples/azure-ai-travel-agents)
+- [Penversionan MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)
+- [Azure Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/)
+- [Klien dokumentasi MCP moden setempat](./docs-mcp/solution/python/README.md)
 
-- Kembali ke: [Gambaran Kes Kajian](./README.md)  
-- Seterusnya: [Mengemaskini Item ADO dari YouTube](./UpdateADOItemsFromYT.md)
+## Apa seterusnya
+
+- Sebelumnya: [Pengambilan dokumentasi](./docs-mcp/README.md)
+- Kes seterusnya (pilihan): [Mengemas kini item Azure DevOps daripada YouTube](./UpdateADOItemsFromYT.md)
+- Kembali ke: [Gambaran keseluruhan kajian kes](./README.md)
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Penafian**:  
-Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha mencapai ketepatan, sila ambil maklum bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidaktepatan. Dokumen asal dalam bahasa asalnya harus dianggap sebagai sumber yang sahih. Untuk maklumat penting, terjemahan profesional oleh manusia adalah disyorkan. Kami tidak bertanggungjawab atas sebarang salah faham atau salah tafsir yang timbul daripada penggunaan terjemahan ini.
+**Penafian**:
+Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha untuk ketepatan, sila ambil maklum bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidaktepatan. Dokumen asal dalam bahasa asalnya harus dianggap sebagai sumber yang sahih. Untuk maklumat penting, terjemahan oleh manusia profesional adalah disyorkan. Kami tidak bertanggungjawab terhadap sebarang salah faham atau salah tafsir yang timbul daripada penggunaan terjemahan ini.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

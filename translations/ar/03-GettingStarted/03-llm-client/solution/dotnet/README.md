@@ -1,17 +1,50 @@
-# تشغيل هذا المثال
+# شغّل هذا النموذج
 
-> [!NOTE]  
-> يفترض هذا المثال أنك تستخدم بيئة GitHub Codespaces. إذا كنت ترغب في تشغيله محليًا، فستحتاج إلى إعداد رمز وصول شخصي (PAT) على GitHub.  
->  
+يستهدف هذا الدرس [مواصفة MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) مع حزمة C الرسمية# SDK 2.4.1.
+
+شغّل عميل .NET يربط نموذجًا بخادم آلة حاسبة محلي.
+
+## ما ستتعلّمه
+
+حوّل أدوات MCP إلى تعريفات أدوات للنموذج ونفّذ أداة يختارها.
+
+## المتطلبات الأساسية
+
+> [!NOTE]
+> انشر نموذجًا نشطًا مثل `gpt-5.1` في Microsoft Foundry واضبط
+> نقطة النهاية ومفتاح API واسم النشر الخاص به.
+>
 > ```bash
 > # zsh/bash
-> export GITHUB_TOKEN="{{YOUR_GITHUB_PAT}}"
-> ```  
->  
+> export AZURE_OPENAI_ENDPOINT="https://<resource-name>.openai.azure.com"
+> export AZURE_OPENAI_API_KEY="<api-key>"
+> export AZURE_OPENAI_DEPLOYMENT="gpt-5.1"
+> ```
+>
 > ```powershell
 > # PowerShell
-> $env:GITHUB_TOKEN = "{{YOUR_GITHUB_PAT}}"
+> $env:AZURE_OPENAI_ENDPOINT = "https://<resource-name>.openai.azure.com"
+> $env:AZURE_OPENAI_API_KEY = "<api-key>"
+> $env:AZURE_OPENAI_DEPLOYMENT = "gpt-5.1"
 > ```
+
+استخدم حزمة [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) ((وقت التشغيل 10.0.15)).
+استخدم نسخة كاملة من المستودع وشغّل الأوامر من هذا الدليل. قد تترتب على طلبات الموفّر
+تكاليف. يُرسل موجّه الحساب الثابت وتعريفات الأدوات
+إلى موفّر النموذج؛ استخدم أمثلة غير حساسة إذا غيّرتها.
+تُطبع وسيطات استدعاء الأداة، لذا راجع المخرجات قبل مشاركتها.
+
+يثبّت عميل MCP إصدار البروتوكول `2026-07-28` حتى لا يعود اكتشاف الأدوات والبيانات الوصفية لكل طلب بصمت إلى مصافحة قديمة. يستدعي عميل OpenAI النموذج مباشرة؛ ولا يستخدم هذا النموذج أخذ عينات MCP التي يبدأها الخادم.
+
+## إنشاء الخادم
+
+يبدأ العميل تشغيل خادم .NET المُترجَم من `02-client/solution/server`، لذا أنشئه أولًا:
+
+```sh
+cd ../../../02-client/solution/server
+dotnet build
+cd ../../../03-llm-client/solution/dotnet
+```
 
 ## تثبيت المكتبات
 
@@ -19,30 +52,63 @@
 dotnet restore
 ```
 
-يجب تثبيت المكتبات التالية: Azure AI Inference، Azure Identity، Microsoft.Extension، Model.Hosting، ModelContextProtcol
+يثبّت هذا عميل OpenAI لـ .NET وحزمة تطوير البرامج (SDK) لبروتوكول Model Context Protocol.
 
-## التشغيل
+## تشغيل
 
-```sh 
+```sh
 dotnet run
 ```
 
-يجب أن ترى ناتجًا مشابهًا لـ:
+عند استخدام نموذج يختار أداة `add` ، راجع اسمها ووسيطاتها ثم
+أدخل `y` للموافقة. يؤدي الرفض أو الإدخال غير التفاعلي إلى الفشل الآمن. قد تشبه المخرجات
+ما يلي؛ وقد يختلف اختيار النموذج وردّه.
 
 ```text
 Setting up stdio transport
 Listing tools
-Connected to server with tools: Add
+Connected to server with tools: add
 Tool description: Adds two numbers
-Tool parameters: {"title":"Add","description":"Adds two numbers","type":"object","properties":{"a":{"type":"integer"},"b":{"type":"integer"}},"required":["a","b"]}
-Tool definition: Azure.AI.Inference.ChatCompletionsToolDefinition
-Properties: {"a":{"type":"integer"},"b":{"type":"integer"}}
-MCP Tools def: 0: Azure.AI.Inference.ChatCompletionsToolDefinition
-Tool call 0: Add with arguments {"a":2,"b":4}
+Tool parameters: {"type":"object","properties":{"a":{"type":"integer"},"b":{"type":"integer"}},"required":["a","b"]}
+Tool definition: OpenAI.Chat.ChatTool
+MCP Tools def: 0: OpenAI.Chat.ChatTool
+Approve tool call {"tool":"add","arguments":{"a":2,"b":4}}? [y/N] y
 Sum 6
 ```
 
-الكثير من الناتج هو مجرد تصحيح، لكن المهم هو أنك تقوم بسرد الأدوات من خادم MCP، وتحويلها إلى أدوات LLM، وفي النهاية تحصل على استجابة عميل MCP "Sum 6".
+يسرد العميل أدوات الخادم، ويزوّد النموذج بتعريفاتها،
+ويطبع النتيجة عندما يختار النموذج أداة. لا يرسل هذا النموذج
+نتيجة الأداة إلى النموذج للحصول على رد آخر.
 
-**إخلاء المسؤولية**:  
-تمت ترجمة هذا المستند باستخدام خدمة الترجمة الآلية [Co-op Translator](https://github.com/Azure/co-op-translator). بينما نسعى لتحقيق الدقة، يرجى العلم أن الترجمات الآلية قد تحتوي على أخطاء أو عدم دقة. يجب اعتبار المستند الأصلي بلغته الأصلية المصدر الموثوق به. للمعلومات الهامة، يُنصح بالترجمة البشرية المهنية. نحن غير مسؤولين عن أي سوء فهم أو تفسير ناتج عن استخدام هذه الترجمة.
+## الاختبار دون بيانات اعتماد سحابية
+
+من نسخة كاملة من المستودع، اتبع [تعليمات اختبار .NET](../../../tests/dotnet/README.md). تبدأ مجموعة الاختبارات نقطة نهاية محلية لنموذج وهمي، وتتحقق من تعريف الأداة المُنشأ، وتتأكد من رفض استدعاء أداة غير تفاعلي. ولا تجري أي اتصالات سحابية ولا تحتاج إلى بيانات اعتماد.
+
+يتطلب التنفيذ الفعلي في Microsoft Foundry بيانات اعتماد ونشرًا نشطًا.
+لا يتحقق النموذج الوهمي من التفويض السحابي أو توفر النموذج.
+
+## استكشاف الأخطاء وإصلاحها
+
+إذا تعذّر على العميل بدء تشغيل خادمه، فتحقق من أن `dotnet build` اكتمل في
+دليل الخادم. وبالنسبة إلى أخطاء الموفّر، تحقّق من نقطة النهاية واسم النشر
+ومفتاح API في الطرفية نفسها؛ لا تشارك المفتاح.
+
+## تحقّق من فهمك
+
+هل يتحقق النموذج الوهمي غير المتصل من الوصول إلى النشر السحابي؟ لا. فهو يختبر
+العميل وخادم MCP دون إجراء طلب سحابي.
+
+## الملخص
+
+يزوّد العميل النموذج بتعريفات أدوات MCP ويستدعي الخادم.
+
+## الخطوات التالية
+
+تابع مع [استخدام خادم في VS Code](../../../04-vscode/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**تنويه**:
+تمت ترجمة هذا المستند باستخدام خدمة الترجمة بالذكاء الاصطناعي [Co-op Translator](https://github.com/Azure/co-op-translator). بينما نسعى للدقة، يرجى العلم أن الترجمات الآلية قد تحتوي على أخطاء أو عدم دقة. يجب اعتبار المستند الأصلي بلغته الأصلية المصدر الرسمي والمعتمد. للمعلومات الهامة، يُنصح بالاستعانة بترجمة بشرية محترفة. نحن غير مسؤولين عن أي سوء فهم أو تفسير ناتج عن استخدام هذه الترجمة.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

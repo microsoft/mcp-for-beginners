@@ -1,111 +1,173 @@
-# 使用模型上下文协议（MCP）的 HTTPS 流式传输
+# 基于模型上下文协议的流式 HTTP (MCP)
 
-本章提供了使用 HTTPS 和模型上下文协议 (MCP) 实现安全、可扩展且实时流式传输的全面指南。涵盖了流媒体的动机、可用的传输机制、如何在 MCP 中实现支持流的 HTTP、最佳安全实践、从 SSE 迁移的方案，以及构建自己流式 MCP 应用的实用指导。
+本课程面向 [MCP 规范 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-> **前瞻：** 本课描述了在 **MCP 规范 2025-11-25** 下的可流式 HTTP，其中会在 `initialize` 时建立会话，并通过 `Mcp-Session-Id` 头进行绑定。2026-07-28 版本候选将完全移除握手和会话 ID，使每个请求自包含且可路由至任何服务器实例，无需粘滞会话。详情见 [MCP 的变更：2026-07-28 版本候选](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md)。
+**级别:** 初级。 **预计用时:** 45–90 分钟，不包括环境设置。
+**前置要求:** [stdio 传输](../05-stdio-server/README.md) 以及
+对 HTTP 的基本了解。
 
-## MCP 中的传输机制和流式传输
+**学习路径:** [上一步：stdio 传输](../05-stdio-server/README.md) |
+[下一步：MCP Inspector](../13-mcp-inspector/README.md).
 
-本节探讨 MCP 中的不同传输机制及其在实现客户端与服务器之间实时通信流式传输功能中的作用。
+本课程将介绍使用 Streamable HTTP 进行流式传输。本地示例使用
+环回地址上的 HTTP；远程部署则需要 HTTPS、适当的授权
+和网络控制。你将了解传输方式、进度通知，以及
+如何从旧版 HTTP+SSE 传输迁移。
+
+## 你将学到什么
+
+- 为部署选择 stdio 或 Streamable HTTP。
+- 说明请求范围内的进度通知。
+- 运行本地 HTTP 示例，并了解远程部署所需的控制措施。
+
+> [!NOTE]
+> 仓库中的解决方案面向 **MCP 规范 `2026-07-28`**.
+> 当前的 Streamable HTTP 请求是自包含的
+> POST 请求，带有 `MCP-Protocol-Version` 和 `Mcp-Method` 标头，以及
+> `Mcp-Name` （需要时）。请参阅
+> [MCP 有何变化：2026-07-28 规范](../../01-CoreConcepts/mcp-2026-07-28.md)
+> 再将这些示例用于新的实现。
+
+## MCP 中的传输机制与流式传输
+
+本节将探讨 MCP 中可用的不同传输机制，以及它们在实现客户端与服务器之间实时通信的流式传输能力方面所发挥的作用。
 
 ### 什么是传输机制？
 
-传输机制定义了客户端和服务器之间数据的交换方式。MCP 支持多种传输类型以适应不同的环境和需求：
+传输机制定义了客户端与服务器之间如何交换数据。MCP 支持多种传输类型，以适应不同的环境和需求：
 
-- **stdio**：标准输入/输出，适用于本地和基于命令行的工具，简单但不适合 Web 或云环境。
-- **SSE（服务器发送事件）**：允许服务器通过 HTTP 向客户端推送实时更新，适合 Web UI，但在可扩展性和灵活性方面有限。根据 MCP 规范 2025-06-18，独立的 SSE 传输已被弃用，替换为“可流式 HTTP”传输。
-- **可流式 HTTP**：基于现代 HTTP 的流式传输，支持通知和更好的可扩展性。推荐用于大多数生产和云场景。
+- **stdio**: 标准输入/输出，适用于本地工具和命令行工具。简单易用，但不适用于 Web 或云环境。
+- **HTTP+SSE**: 旧版远程传输方式，已在 MCP 中弃用 `2025-03-26`
+    并由 Streamable HTTP 取代。不要将其用于新的实现。
+- **Streamable HTTP**: 基于现代 HTTP 的流式传输方式，支持通知且可扩展性更佳。建议用于大多数生产和云场景。
 
 ### 对比表
 
-请参见下表，了解这些传输机制之间的区别：
+请查看下方的对比表，了解这些传输机制之间的差异：
 
-| 传输方式          | 实时更新     | 流式传输    | 可扩展性   | 使用场景                |
-|-------------------|--------------|-------------|-----------|-------------------------|
-| stdio             | 不支持       | 不支持      | 低        | 本地命令行工具          |
-| SSE               | 支持         | 支持        | 中        | Web，实时更新           |
-| 可流式 HTTP       | 支持         | 支持        | 高        | 云，多客户端            |
+| 传输方式 | 状态 | 通知 | 典型用途 |
+|---|---|---|---|
+| stdio | 当前 | 是 | 本地子进程 |
+| HTTP+SSE | 已弃用 | 是 | 旧版远程实现 |
+| Streamable HTTP | 当前 | 是 | 远程和云服务器 |
 
-> **提示：** 选择合适的传输方式会影响性能、可扩展性和用户体验。**可流式 HTTP** 推荐用于现代、可扩展且云就绪的应用。
+> **提示:** 选择合适的传输方式会影响性能、可扩展性和用户体验。 **Streamable HTTP** 推荐用于现代化、可扩展且适用于云环境的应用。
 
-请注意前几章介绍的 stdio 和 SSE 传输，以及本章所讲的流式 HTTP 传输。
+标准传输方式是 stdio 和 Streamable HTTP。HTTP+SSE 只会出现在
+较旧的示例中。
 
 ## 流式传输：概念与动机
 
-理解流式传输的基本概念和动机，对于实现高效的实时通信系统至关重要。
+了解流式传输的基本概念和动机，对于实现有效的实时通信系统至关重要。
 
-<strong>流式传输</strong> 是一种网络编程技术，允许以小块数据或事件序列的形式发送和接收数据，而不必等待整个响应准备完毕。这对于以下情形尤其有用：
+<strong>流式传输</strong> 是网络编程中的一种技术，它允许数据以小块、易于处理的形式发送和接收，或以一系列事件的形式传输，而不必等待整个响应准备就绪。这对于以下情况尤其有用：
 
 - 大型文件或数据集。
-- 实时更新（如聊天、进度条）。
-- 长时间计算过程中保持用户信息更新。
+- 实时更新 (例如聊天、进度条).
+- 需要让用户随时了解进展的长时间运行计算。
 
-高层次你需要了解的流式传输特性：
+以下是你需要了解的流式传输概述：
 
-- 数据是渐进式传递的，而不是一次性发送。
-- 客户端可以实时处理到达的数据。
-- 减少感知延迟，提升用户体验。
+- 数据逐步交付，而不是一次性全部交付。
+- 客户端可以在数据到达时进行处理。
+- 降低感知延迟并改善用户体验。
 
-### 为什么使用流式传输？
+### 为什么要使用流式传输？
 
-使用流式传输的原因包括：
+使用流式传输的原因如下：
 
-- 用户能立即获得反馈，而不仅仅是在操作结束时。
-- 支持实时应用和响应式 UI。
-- 更高效地利用网络和计算资源。
+- 用户能立即获得反馈，而不必等到最后
+- 支持实时应用和响应迅速的用户界面
+- 更有效地利用网络和计算资源
 
-### 简单示例：HTTP 流式服务器与客户端
+### 示例：当前 MCP 与通用 HTTP 流式传输
 
-以下是一个简单的流式实现示例：
+Python 示例使用当前版本的 MCP。下面简短的 Java WebFlux 对比示例
+是通用 HTTP， **并非 MCP 实现；**: 其 GET 端点
+未实现发现、工具或请求元数据。有关完整的当前版本
+Java MCP 实现，请参阅 [服务器和客户端指南](solution/java/README.md),
+该指南会在一次 `calculate` 工具调用期间报告进度。
 
 #### Python
 
-**服务器（Python，使用 FastAPI 和 StreamingResponse）：**
+**服务器 (Python，使用官方 MCP HTTP 应用):**
 
 ```python
-from fastapi import FastAPI
-from fastapi.responses import StreamingResponse
-import time
+"""Stateless MCP Streamable HTTP with request-scoped progress."""
 
-app = FastAPI()
+import asyncio
 
-async def event_stream():
-    for i in range(1, 6):
-        yield f"data: Message {i}\n\n"
-        time.sleep(1)
+from mcp.server import MCPServer
+from mcp.server.mcpserver import Context
+from mcp.server.transport_security import TransportSecuritySettings
 
-@app.get("/stream")
-def stream():
-    return StreamingResponse(event_stream(), media_type="text/event-stream")
+mcp = MCPServer("File processing")
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
+)
+
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
+
+
+app = mcp.streamable_http_app(
+    stateless_http=True, transport_security=security, host="127.0.0.1",
+)
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
-**客户端（Python，使用 requests）：**
+**客户端 (Python，使用官方 MCP 客户端):**
 
 ```python
-import requests
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
 
-with requests.get("http://localhost:8000/stream", stream=True) as r:
-    for line in r.iter_lines():
-        if line:
-            print(line.decode())
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
+
+
+async def main() -> None:
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
-该示例展示服务器在消息就绪后逐条发送给客户端，而不是等待所有消息准备完成。
-
-**工作原理：**
-
-- 服务器在消息准备好时逐条生成（yield）。
-- 客户端接收并打印每个接收到的数据块。
-
-**要求：**
-
-- 服务器必须使用流式响应（如 FastAPI 中的 `StreamingResponse`）。
-- 客户端须将响应作为流处理（requests 中需要 `stream=True`）。
-- Content-Type 通常为 `text/event-stream` 或 `application/octet-stream`。
+服务器在返回一个完整的工具结果之前，会报告三条进度通知。
+SDK 会管理 POST 响应流，并将进度与调用的回调关联起来。无需
+或 FastAPI `requests` 依赖项。
 
 #### Java
 
-**服务器（Java，使用 Spring Boot 和服务器发送事件 SSE）：**
+**服务器 (Java，使用 Spring Boot 和服务器发送事件):**
 
 ```java
 @RestController
@@ -140,7 +202,7 @@ public class CalculatorController {
 }
 ```
 
-**客户端（Java，使用 Spring WebFlux WebClient）：**
+**客户端 (Java，使用 Spring WebFlux WebClient):**
 
 ```java
 @SpringBootApplication
@@ -168,236 +230,276 @@ public class CalculatorClientApplication implements CommandLineRunner {
 }
 ```
 
-**Java 实现说明：**
+**Java 实现说明:**
 
-- 使用 Spring Boot 的响应式栈和 `Flux` 进行流式处理
-- `ServerSentEvent` 提供结构化事件流及事件类型支持
-- `WebClient` 通过 `bodyToFlux()` 实现响应式流消费
-- `delayElements()` 模拟事件之间处理时间
-- 事件可带类型（如 `info`、`result`）以便客户端更好处理
+- 使用 Spring Boot 的响应式技术栈和 `Flux` 进行流式传输
+- `ServerSentEvent` 提供带事件类型的结构化事件流
+- `WebClient` ，而 `bodyToFlux()` 支持响应式流式传输消费
+- `delayElements()` 模拟事件之间的处理耗时
+- 事件可以带有以下类型 (`info`, `result`) 以便客户端更好地处理
 
-### 对比：经典流式传输 vs MCP 流式传输
+### 对比：传统流式传输与 MCP 流式传输
 
-经典流式传输和 MCP 流式传输的不同工作方式如下表所示：
+传统方式与 MCP 中的流式传输工作方式之间的差异如下：
 
-| 特性                  | 经典 HTTP 流式传输           | MCP 流式传输（通知）            |
-|----------------------|-----------------------------|--------------------------------|
-| 主要响应              | 分块传输                    | 单次响应，尾部发送              |
-| 进度更新              | 作为数据块发送              | 作为通知发送                    |
-| 客户端要求            | 必须处理流式数据            | 必须实现消息处理器              |
-| 使用场景              | 大文件，AI 令牌流            | 进度，日志，实时反馈            |
-
-### 关键差异总结
-
-另外，还有一些关键差异：
-
-- **通信模式：**
-  - 经典 HTTP 流式：用简单的分块编码以数据块形式发送数据
-  - MCP 流式：使用 JSON-RPC 协议的结构化通知系统
-
-- **消息格式：**
-  - 经典 HTTP：纯文本块，带换行符
-  - MCP：结构化 LoggingMessageNotification 对象，包含元数据
-
-- **客户端实现：**
-  - 经典 HTTP：简单客户端，直接处理流式响应
-  - MCP：更复杂的客户端，包含消息处理器以处理不同消息类型
-
-- **进度更新：**
-  - 经典 HTTP：进度包含在主响应流中
-  - MCP：通过独立通知消息发送进度，主响应最后发出
+| 特性                | 传统 HTTP 流式传输         | MCP 流式传输 (通知)      |
+|------------------------|-------------------------------|-------------------------------------|
+| 主要响应          | 分块                       | 仅在最后发送一次                      |
+| 进度更新       | 作为数据块发送           | 作为通知发送               |
+| 客户端要求    | 必须处理数据流           | 每次调用的 SDK 进度回调      |
+| 用例               | 大型文件、AI 令牌流 | 请求范围内的进度             |
 
 ### 建议
 
-对于选择经典流式（如上文 `/stream` 端点示例）还是 MCP 流式的选择，我们有以下建议：
-
-- **简单流式需求：** 经典 HTTP 流式实现更简单，适合基础流式需求。
-
-- **复杂、交互式应用：** MCP 流式提供更结构化的方案，拥有更丰富的元数据区分通知和最终结果。
-
-- **AI 应用：** MCP 的通知系统非常适合长时间运行的 AI 任务，方便用户实时了解进度。
+根据客户端约定，在通用 HTTP 端点（例如 Java `/calculate`
+对比示例）与 MCP 之间进行选择。通用端点可能适用于
+简单的数据流；MCP 进度通知则有助于报告
+长时间运行的工具调用状态，同时将最终结果单独返回。
 
 ## MCP 中的流式传输
 
-好的，到目前为止你已经看到了一些关于经典流式与 MCP 流式的推荐和对比。接下来详细介绍如何在 MCP 中利用流式传输。
-
-理解 MCP 内流式传输的工作原理，对于构建响应式应用、在长时间操作中为用户提供实时反馈非常重要。
-
-在 MCP 中，流式传输并不是将主响应分块传送，而是在工具处理请求时向客户端发送<strong>通知</strong>，这些通知可以包含进度更新、日志或其它事件。
+在 MCP 中，最终工具响应仍然是一个完整的 JSON-RPC 结果。
+请求运行期间，其响应流可以承载
+`notifications/progress` 与该请求的进度令牌相关联的消息。
 
 ### 工作原理
 
-主结果仍作为单个响应发送。但通知会在处理过程中作为独立消息发送，从而实时更新客户端。客户端必须能够处理并显示这些通知。
+主要结果仍作为单个响应发送。不过，处理期间可以发送单独的通知消息，从而实时更新客户端。客户端必须能够处理并显示这些通知。
+
+### 练习：使用请求范围内的进度
+
+启动 [本地 Python 服务器](./solution/python/README.md)。此客户端
+使用仓库中提供的 `process_files` 工具，而不是假定某个外部托管服务支持当前规范。数据不会离开环回地址。
+。
+
+激活 CPython 3.13.17 和虚拟环境后，安装 SDK：
+
+```sh
+python -m pip install "mcp==2.3.0"
+```
+
+将其保存为 `progress_client.py` 并运行 `python progress_client.py`:
+
+```python
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
+
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
+
+
+async def main() -> None:
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+预期会收到三条递增的进度更新，随后是完整的文件结果。
+该脚本会检查 `is_error` 因为即使 HTTP 请求成功，工具调用仍可能失败。
+进度属于此 POST 响应；无需持久协议会话、
+独立的 GET 数据流或会话标识符。
 
 ## 什么是通知？
 
-提到“通知”，在 MCP 的上下文中它指的是什么？
+我们说了“通知”，那么在 MCP 中这是什么意思？
 
-通知是服务器向客户端发送的消息，用于告知长时间运行操作中的进展、状态或其他事件。通知提升了透明度和用户体验。
+通知是一种 JSON-RPC 消息，它没有 `id` ，也不会
+收到响应。MCP 使用通知来传递进度、取消操作以及
+其他单向事件。
 
-例如，客户端应在与服务器完成初始握手后发送通知。
+MCP `2026-07-28` 没有初始化握手，也没有
+`notifications/initialized`。SDK 会在每项操作中独立发送请求元数据。
+。
 
-通知的 JSON 消息结构示例如下：
-
-```json
-{
-  jsonrpc: "2.0";
-  method: string;
-  params?: {
-    [key: string]: unknown;
-  };
-}
-```
-
-通知属于 MCP 中称为 ["Logging"](https://modelcontextprotocol.io/specification/draft/server/utilities/logging) 的主题。
-
-> **弃用通知：** 2026-07-28 MCP 规范版本候选标记 Logging 原语为弃用，推荐 stdio 传输使用 `stderr`，结构化可观测性使用 OpenTelemetry。Logging 在 2025-11-25 及至少一年内仍然有效。详见 [MCP 的变更：2026-07-28 版本候选](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md)。
-
-要启用记录，服务器需像下面这样开启该功能/能力：
+通知的 JSON 消息形式如下：
 
 ```json
 {
-  "capabilities": {
-    "logging": {}
+  "jsonrpc": "2.0",
+  "method": "notifications/progress",
+  "params": {
+    "progressToken": "request-42",
+    "progress": 1,
+    "total": 3,
+    "message": "Processed file 1"
   }
 }
 ```
 
-> [!NOTE]
-> 取决于所用 SDK，记录可能默认启用，或需在服务器配置中显式启用。
-
-有多种类型的通知：
-
-| 级别       | 描述                           | 示例用例                      |
-|------------|--------------------------------|------------------------------|
-| debug      | 详细调试信息                   | 函数入口/出口                |
-| info       | 普通信息消息                   | 操作进度更新                |
-| notice     | 正常但重要事件                 | 配置变更                    |
-| warning    | 警告条件                       | 已弃用功能的使用            |
-| error      | 错误条件                       | 操作失败                    |
-| critical   | 严重条件                       | 系统组件故障                |
-| alert      | 必须立即采取行动               | 检测到数据损坏              |
-| emergency  | 系统不可用                     | 完整系统故障                |
+客户端会在发起请求的元数据中提供进度令牌。
+请使用 SDK 进度回调，而不要手动构造令牌。
+进度不是带外通道：它属于当前活动请求。
+进行诊断时，对于 stdio，请使用 stderr；也可以使用结构化可观测性工具，例如
+OpenTelemetry，而不要使用已弃用的协议 Logging 功能。
 
 ## 在 MCP 中实现通知
 
-要在 MCP 中实现通知，需要同时设置服务器端和客户端以处理实时更新。这允许应用在长时间运行操作期间为用户提供即时反馈。
+要在 MCP 中实现通知，需要设置服务器端和客户端，以便处理实时更新。这样，应用程序就能在长时间运行的操作期间向用户提供即时反馈。
 
 ### 服务器端：发送通知
 
-从服务器端开始。在 MCP 中，你定义可在处理请求时发送通知的工具。服务器使用上下文对象（通常是 `ctx`）向客户端发送消息。
+先从服务器端开始。在 MCP 中，你可以定义工具，使其在处理请求时发送通知。服务器会使用上下文对象 (通常是 `ctx`) 向客户端发送消息。
 
 #### Python
 
 ```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    await ctx.info("Processing file 1/3...")
-    await ctx.info("Processing file 2/3...")
-    await ctx.info("Processing file 3/3...")
-    return TextContent(type="text", text=f"Done: {message}")
+from mcp.server.mcpserver import Context
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
 ```
 
-在上面的示例中，`process_files` 工具在处理每个文件时向客户端发送三条通知。使用 `ctx.info()` 方法发送信息性消息。
+这个 `process_files` 工具会在处理文件时报告进度。
+`ctx.report_progress(...)` 会发送 `notifications/progress`；它不会使用
+已弃用的日志回调。
 
-此外，为启用通知，请确保服务器使用流式传输（如 `streamable-http`），且客户端实现消息处理器处理通知。下面是服务器使用 `streamable-http` 传输的设置方法：
+为支持进度通知，请保持 HTTP 响应流式传输处于启用状态，并在调用工具时提供一个
+`progress_callback` 。仓库中的服务器按如下方式运行：
 
 ```python
-mcp.run(transport="streamable-http")
+# app was built with stateless_http=True and Host/Origin checks.
+import uvicorn
+uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
 #### .NET
 
 ```csharp
-[Tool("A tool that sends progress notifications")]
-public async Task<TextContent> ProcessFiles(string message, ToolContext ctx)
+using System.ComponentModel;
+using ModelContextProtocol;
+using ModelContextProtocol.Server;
+
+[McpServerToolType]
+public sealed class FileTools
 {
-    await ctx.Info("Processing file 1/3...");
-    await ctx.Info("Processing file 2/3...");
-    await ctx.Info("Processing file 3/3...");
-    return new TextContent
+    [McpServerTool, Description("A tool that sends progress notifications")]
+    public static async Task<string> ProcessFiles(
+        string message,
+        IProgress<ProgressNotificationValue> progress,
+        CancellationToken cancellationToken)
     {
-        Type = "text",
-        Text = $"Done: {message}"
-    };
+        for (int i = 1; i <= 3; i++)
+        {
+            progress.Report(new ProgressNotificationValue
+            {
+                Progress = i,
+                Total = 3,
+                Message = $"Processing file {i}/3..."
+            });
+            await Task.Delay(500, cancellationToken);
+        }
+
+        return $"Done: {message}";
+    }
 }
 ```
 
-在此 .NET 示例中，`ProcessFiles` 工具使用了 `Tool` 特性并在处理每个文件时向客户端发送三条通知。`ctx.Info()` 用于发送信息性消息。
+在这个 .NET 示例中， `ProcessFiles` 工具使用了 `[McpServerTool]` 属性，并在处理每个文件时向客户端发送三条进度通知。SDK 会自动注入 `IProgress<ProgressNotificationValue>` 参数 (它不会出现在工具的输入架构中)，并且每次 `progress.Report(...)` 调用都会向客户端发送一条 `notifications/progress` 消息。
 
-若要在你的 .NET MCP 服务器中启用通知，请确保你使用的是流式传输：
+要在 .NET MCP 服务器中启用通知，请确保使用来自 `ModelContextProtocol.AspNetCore` 包的 Streamable HTTP 传输：
 
 ```csharp
-var builder = McpBuilder.Create();
-await builder
-    .UseStreamableHttp() // Enable streamable HTTP transport
-    .Build()
-    .RunAsync();
+var builder = WebApplication.CreateBuilder(args);
+builder.Configuration["AllowedHosts"] = "localhost;127.0.0.1;[::1]";
+builder.WebHost.UseUrls("http://127.0.0.1:5000");
+
+builder.Services
+    .AddMcpServer()
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithTools<FileTools>();
+
+var app = builder.Build();
+app.Use(async (context, next) =>
+{
+    var origin = context.Request.Headers.Origin;
+    if (origin.Count > 0 &&
+        (origin.Count != 1 || !string.Equals(origin[0],
+            $"{context.Request.Scheme}://{context.Request.Host}", StringComparison.OrdinalIgnoreCase)))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+    await next(context);
+});
+app.MapMcp("/mcp");
+app.Run();
 ```
 
 ### 客户端：接收通知
 
-客户端必须实现消息处理器，能够在通知到达时进行处理和显示。
+客户端必须实现消息处理程序，以便在通知到达时处理并显示它们。
 
 #### Python
 
-```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
-
-async with ClientSession(
-   read_stream, 
-   write_stream,
-   logging_callback=logging_collector,
-   message_handler=message_handler,
-) as session:
-```
-
-上述代码中，`message_handler` 函数检查接收到的消息是否为通知，是则打印，否则作为普通服务器消息处理。注意 `ClientSession` 初始化时传入了 `message_handler` 以处理接收的通知。
+在 [练习客户端](#exercise-consume-request-scoped-progress),
+`show_progress` 中，会处理调用的进度。显式的线路发现会在
+之前安装服务器的能力；SDK 会将更新与 `call_tool`发起请求关联起来。
+。
 
 #### .NET
 
 ```csharp
-// Define a message handler
-void MessageHandler(IJsonRpcMessage message)
+using ModelContextProtocol;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+
+var transport = new HttpClientTransport(new()
 {
-    if (message is ServerNotification notification)
-    {
-        Console.WriteLine($"NOTIFICATION: {notification}");
-    }
-    else
-    {
-        Console.WriteLine($"SERVER MESSAGE: {message}");
-    }
-}
+    Endpoint = new Uri("http://127.0.0.1:5000/mcp")
+});
 
-// Create and use a client session with the message handler
-var clientOptions = new ClientSessionOptions
-{
-    MessageHandler = MessageHandler,
-    LoggingCallback = (level, message) => Console.WriteLine($"[{level}] {message}")
-};
+await using var client = await McpClient.CreateAsync(transport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 
-using var client = new ClientSession(readStream, writeStream, clientOptions);
-await client.InitializeAsync();
+// Handle progress notifications as they arrive
+var progress = new Progress<ProgressNotificationValue>(p =>
+    Console.WriteLine($"NOTIFICATION: {p.Progress}/{p.Total} {p.Message}"));
 
-// Now the client will process notifications through the MessageHandler
+var result = await client.CallToolAsync(
+    "process_files",
+    new Dictionary<string, object?> { ["message"] = "hello" },
+    progress);
+
+Console.WriteLine(result.Content.OfType<TextContentBlock>().First().Text);
 ```
 
-在此 .NET 示例中，`MessageHandler` 函数检查接收到的消息是否为通知，是则打印，否则作为普通服务器消息处理。`ClientSession` 通过 `ClientSessionOptions` 传入消息处理器进行初始化。
+在这个 .NET 示例中，客户端将一个 `IProgress<ProgressNotificationValue>`
+处理程序传递给 `CallToolAsync`。SDK 会为请求附加进度令牌
+，并将匹配的 `notifications/progress` 消息路由到该处理程序。
+回调调度可能会影响输出显示的时间。对于其他通知
+类型，可以使用 `client.RegisterNotificationHandler(...)`.
 
-要启用通知，请确保服务器使用流式传输（如 `streamable-http`），且客户端实现消息处理器处理通知。
+注册处理程序。对于 Streamable HTTP，请保持响应流式传输处于启用状态，并为请求提供进度回调。stdio 也支持通知。
+。
 
-## 进度通知与场景
+## 进度通知与使用场景
 
-本节讲解 MCP 中进度通知的概念、重要性，以及如何使用可流式 HTTP 实现。还有一个实践作业帮你巩固理解。
+本节将介绍 MCP 中进度通知的概念、其重要性，以及如何使用 Streamable HTTP 实现进度通知。你还会看到一个实践任务，以巩固所学内容。
 
-进度通知是服务器在长时间运行操作过程中向客户端发送的实时消息。服务器不必等待整个过程结束，而是持续更新客户端当前状态。这提升透明度、用户体验，并简化调试。
+进度通知是服务器在长时间运行的操作期间发送给客户端的实时消息。客户端不必等待整个过程完成，服务器会持续更新当前状态。这能提高透明度和用户体验，也让调试变得更容易。
 
-**示例：**
+**示例:**
 
 ```text
 
@@ -408,144 +510,129 @@ await client.InitializeAsync();
 
 ```
 
-### 为什么使用进度通知？
-
-使用进度通知的若干理由：
-
-- **更好用户体验：** 用户可在操作进行中看到更新，而不仅仅在结束时。
-- **实时反馈：** 客户端可显示进度条或日志，应用更显响应迅速。
-- **便捷调试与监控：** 开发者和用户能看到过程哪个环节可能变慢或卡住。
-
 ### 如何实现进度通知
 
-在 MCP 中实现进度通知的方法：
+以下是在 MCP 中实现进度通知的方法：
 
-- **服务器端：** 使用 `ctx.info()` 或 `ctx.log()` 来发送通知，每处理完一项就发送一条消息，在主结果准备好前通知客户端。
-- **客户端：** 实现消息处理器，监听并展示通知，消息处理器能区分通知和最终结果。
+- **在服务器端:** 使用 `ctx.report_progress(progress, total, message)` ，在处理每个项目时发送
+  ，然后再返回最终结果。
+- **在客户端:** 实现一个消息处理程序，用于监听并显示到达的通知。此处理程序会区分通知和最终结果。
 
-**服务器示例：**
-
-
-#### Python
-
-```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    for i in range(1, 11):
-        await ctx.info(f"Processing document {i}/10")
-    await ctx.info("Processing complete!")
-    return TextContent(type="text", text=f"Done: {message}")
-```
-
-**客户端示例：**
-
-#### Python
-
-```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
-```
+此 [练习](#exercise-consume-request-scoped-progress) 提供了完整的
+Python 客户端，并链接到对应的服务器。
 
 ## 安全注意事项
 
-实现任何服务器时，安全应是首要考虑，尤其是在使用基于 HTTP 传输（如 MCP 中的可流式 HTTP）时。
+实现任何服务器时，安全都应是首要考虑因素；尤其是使用 MCP 中的 Streamable HTTP 等基于 HTTP 的传输方式时。
 
-在使用基于 HTTP 传输的 MCP 服务器实现时，安全成为至关重要的问题，需要仔细关注多种攻击向量和防护机制。
+使用基于 HTTP 的传输方式实现 MCP 服务器时，安全至关重要，需要仔细考虑多种攻击途径和防护机制。
 
 ### 概述
 
-通过 HTTP 公开 MCP 服务器时，安全非常关键。可流式 HTTP 引入了新的攻击面，需要细致配置。
+通过 HTTP 暴露 MCP 服务器时，安全至关重要。Streamable HTTP 会带来新的攻击面，因此需要仔细配置。
 
-以下是一些主要的安全注意事项：
+以下是一些重要的安全注意事项：
 
-- **Origin 头验证**：始终验证 `Origin` 头以防止 DNS 反绑定攻击。
-- <strong>本地主机绑定</strong>：在本地开发时，将服务器绑定到 `localhost`，避免暴露在公共互联网。
-- <strong>认证</strong>：在生产部署中实现认证（例如 API 密钥、OAuth）。
-- **CORS**：配置跨域资源共享（CORS）策略以限制访问。
-- **HTTPS**：生产环境中使用 HTTPS 进行流量加密。
+- **Host 和 Origin 验证**: 验证 HTTP Host，以及传输方式要求的任何 `Origin`
+  标头，以帮助防御 DNS 重绑定攻击。
+  Origin 检查不等于身份验证；非浏览器客户端可以省略该标头。
+- <strong>绑定到环回地址</strong>: 本地开发时，请绑定到环回地址
+  例如 `127.0.0.1` 而不是公共网络接口。
+- <strong>身份验证</strong>: 在生产部署中实现身份验证 (例如 API 密钥、OAuth) 。
+- **CORS**: 配置跨源资源共享 (（CORS）) 策略以限制访问。
+- **HTTPS**: 在生产环境中使用 HTTPS 加密流量。
 
 ### 最佳实践
 
-此外，以下是在实现 MCP 流式服务器安全时应遵循的一些最佳实践：
+此外，在为 MCP 流式服务器实现安全措施时，还应遵循以下最佳实践：
 
-- 切勿信任未经验证的传入请求。
-- 记录并监控所有访问和错误。
-- 定期更新依赖项以修补安全漏洞。
+- 切勿未经验证就信任传入的请求。
+- 监控访问情况和错误，但不要记录凭据或敏感输入。
+- 定期更新依赖项，以修补安全漏洞。
 
 ### 挑战
 
-实施 MCP 流式服务器安全时将面临一些挑战：
+在 MCP 流式服务器中实现安全措施时，你会面临一些挑战：
 
 - 在安全性与开发便利性之间取得平衡
 - 确保与各种客户端环境兼容
 
+## 从 SSE 迁移到 Streamable HTTP
 
-## 从 SSE 升级到可流式 HTTP
+对于使用旧版 HTTP+SSE 传输的应用，请迁移到 Streamable
+HTTP。服务器发送事件 (SSE) 仍是 Streamable HTTP 中的一种响应格式。
 
-对于当前使用服务端事件（SSE）的应用，迁移到可流式 HTTP 可为您的 MCP 实现提供更强的功能和更好的长期可持续性。
+### 为何升级？
 
-### 为什么升级？
-
-有两个令人信服的理由从 SSE 升级到可流式 HTTP：
-
-- 可流式 HTTP 提供比 SSE 更好的可扩展性、兼容性及更丰富的通知支持。
-- 它是新 MCP 应用推荐的传输方式。
+远程 MCP 服务器应使用现代的 Streamable HTTP。SSE 仍可用于编码
+POST 响应中的进度；这并不是保留已弃用的独立 HTTP+SSE
+传输或协议会话的理由。
 
 ### 迁移步骤
 
-以下是在 MCP 应用中从 SSE 迁移到可流式 HTTP 的步骤：
+以下是从 HTTP+SSE 迁移到 Streamable HTTP 的方法：
 
-- <strong>更新服务器代码</strong>，在 `mcp.run()` 中使用 `transport="streamable-http"`。
-- <strong>更新客户端代码</strong>，使用 `streamablehttp_client` 替代 SSE 客户端。
-- <strong>在客户端实现消息处理器</strong> 处理通知。
-- <strong>测试兼容性</strong>，确保与现有工具和工作流兼容。
+- <strong>更新服务器</strong> 使用已检入解决方案中展示的无状态 HTTP 应用。
+- <strong>固定客户端</strong> 到 `2026-07-28` ，并明确发现实际功能。
+- <strong>附加进度回调</strong> 到每个长时间运行的工具调用。
+- <strong>测试线路契约</strong>: 请求元数据、路由标头、完整结果、
+  不支持的版本错误，以及 Host/和 Origin 检查。
 
-### 维护兼容性
+### 保持兼容性
 
-建议在迁移过程中保持与现有 SSE 客户端的兼容。以下是一些策略：
-
-- 通过在不同端点运行 SSE 和可流式 HTTP 两种传输，实现双重支持。
-- 逐步将客户端迁移到新传输。
+这些示例会拒绝旧版协商，而不会静默降级。
+同时迁移客户端和服务器。如果需要单独的生产兼容性
+端点，请将其隔离并记录其退役计划；它不属于这些当前规范的
+示例。
 
 ### 挑战
 
-迁移过程中需解决以下挑战：
+迁移期间，请确保应对以下挑战：
 
-- 确保所有客户端均已更新
-- 处理通知传递中的差异
+- 确保所有客户端都已更新
+- 处理通知传递方式的差异
 
-### 任务：构建您自己的流式 MCP 应用
+### 作业：构建自己的流式 MCP 应用
 
-**场景：**
-构建一个 MCP 服务器和客户端，服务器处理一个项目列表（如文件或文档），并为每个已处理项目发送通知。客户端应实时显示每条通知。
+**场景:**
+构建一个 MCP 服务器和客户端，其中服务器会处理一系列项目， (例如文件或文档，) 并为每个已处理的项目发送一条通知。客户端应在每条通知到达时显示它。
 
-**步骤：**
+**步骤:**
 
-1. 实现一个服务器工具，处理列表并为每个项目发送通知。
-2. 实现包含消息处理器的客户端，实时显示通知。
-3. 通过同时运行服务器和客户端测试您的实现，观察通知。
+1. 实现一个服务器工具，用于处理列表并为每个项目发送通知。
+2. 实现一个客户端，并为每次调用配置进度回调以显示更新。
+3. 运行服务器和客户端来测试实现，并观察通知。
 
 [解决方案](./solution/README.md)
 
-## 进一步阅读与下一步
+## 总结
 
-为了继续您的 MCP 流式学习之旅并扩展知识，本节提供额外资源和建议的下一步，以构建更高级的应用。
+Streamable HTTP 会发送独立完整的请求，并可在请求运行期间返回进度
+通知。本地回环示例在部署到远程环境之前需要
+额外的安全控制。
 
-### 进一步阅读
+## 检查你的理解
 
-- [Microsoft：HTTP 流式介绍](https://learn.microsoft.com/aspnet/core/fundamentals/http-requests?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430#streaming)
-- [Microsoft：服务端事件（SSE）](https://learn.microsoft.com/azure/application-gateway/for-containers/server-sent-events?tabs=server-sent-events-gateway-api&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
+请求级进度通知会在哪里到达？在产生这些通知的请求对应的响应流中，
+并且会先于该请求的最终响应到达。
+
+## 延伸阅读与后续步骤
+
+若要继续探索 MCP 流式传输并扩展知识，本节提供了更多资源和建议的后续步骤，助你构建更高级的应用程序。
+
+### 延伸阅读
+
+- [Microsoft：在 .NET 中读取 HTTP 响应流](https://learn.microsoft.com/dotnet/fundamentals/networking/http/httpclient#handle-an-http-response)
+- [Microsoft：服务器发送事件 (SSE)](https://learn.microsoft.com/azure/application-gateway/for-containers/server-sent-events?tabs=server-sent-events-gateway-api&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
 - [Microsoft：ASP.NET Core 中的 CORS](https://learn.microsoft.com/aspnet/core/security/cors?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
 - [Python requests：流式请求](https://requests.readthedocs.io/en/latest/user/advanced/#streaming-requests)
 
-### 下一步
+### 接下来做什么？
 
-- 尝试构建更高级的 MCP 工具，使用流式实现实时分析、聊天或协作编辑。
-- 探索将 MCP 流式集成到前端框架（React、Vue 等）以实现实时 UI 更新。
-- 下一节：[VSCode 的 AI 工具包使用](../07-aitk/README.md)
+- 尝试构建更高级的 MCP 工具，利用流式传输进行实时分析、聊天或协作编辑。
+- 探索将 MCP 流式传输与前端框架集成 (React、Vue 等) 以实现实时 UI 更新。
+- 下一节： [使用 MCP Inspector 进行调试](../13-mcp-inspector/README.md).
+- 可选： [使用 Microsoft Foundry Toolkit](../07-aitk/README.md).
 
 ---
 

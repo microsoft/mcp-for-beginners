@@ -1,168 +1,94 @@
-# MCP Java Client - عرض توضيحي للآلة الحاسبة
+# عميل آلة حاسبة MCP بلغة Java
 
-يُظهر هذا المشروع كيفية إنشاء عميل Java يتصل بخادم MCP (بروتوكول سياق النموذج) ويتفاعل معه. في هذا المثال، سنقوم بالاتصال بخادم الآلة الحاسبة من الفصل 01 وتنفيذ عمليات رياضية مختلفة.
+يستهدف هذا الدرس [مواصفة MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+ويستخدم SDK الرسمي لـ MCP بلغة Java بالإصدار 2.2.0، وتديره Spring AI 2.1.0،
+على Spring Boot 4.1.2.
+
+## ما ستتعلمه
+
+- اكتشاف خادم وسرد أدواته.
+- استدعاء كل أداة من أدوات الآلة الحاسبة باستخدام منشئات طلبات SDK ذات الأنواع المحددة.
+- إرسال طلبات HTTP مستقلة من دون جلسة أو مصافحة بدء التشغيل.
 
 ## المتطلبات الأساسية
 
-قبل تشغيل هذا العميل، تحتاج إلى:
+- Java 25 LTS، مثل Temurin 25.0.5.1+2.
+- Maven 3.9.16، أو غلاف Maven المضمّن.
+- الـ [خادم الآلة الحاسبة في الفصل 1](../../../01-first-server/solution/java/README.md)
+  الذي يعمل على `http://127.0.0.1:8080/mcp` مع `spring.ai.mcp.server.protocol=MODERN`.
+- راجع [درس العميل الأول](../../README.md).
 
-1. **تشغيل خادم الآلة الحاسبة** من الفصل 01:
-   - انتقل إلى مجلد خادم الآلة الحاسبة: `03-GettingStarted/01-first-server/solution/java/`
-   - قم ببناء وتشغيل خادم الآلة الحاسبة:
-     ```cmd
-     cd ..\01-first-server\solution\java
-     .\mvnw clean install -DskipTests
-     java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
-     ```
-   - يجب أن يكون الخادم قيد التشغيل على `http://localhost:8080`
+## البناء والاختبار
 
-2. **تثبيت Java 21 أو أحدث** على نظامك  
-3. **Maven** (مضمن عبر Maven Wrapper)
+من هذا المجلد:
 
-## ما هو SDKClient؟
-
-`SDKClient` هو تطبيق Java يوضح كيفية:
-- الاتصال بخادم MCP باستخدام نقل Server-Sent Events (SSE)  
-- عرض الأدوات المتاحة من الخادم  
-- استدعاء وظائف الآلة الحاسبة المختلفة عن بُعد  
-- معالجة الردود وعرض النتائج  
-
-## كيف يعمل
-
-يستخدم العميل إطار عمل Spring AI MCP لـ:
-
-1. **إقامة الاتصال**: ينشئ عميل WebFlux SSE للاتصال بخادم الآلة الحاسبة  
-2. **تهيئة العميل**: يضبط عميل MCP ويؤسس الاتصال  
-3. **اكتشاف الأدوات**: يعرض جميع عمليات الآلة الحاسبة المتاحة  
-4. **تنفيذ العمليات**: يستدعي وظائف رياضية مختلفة باستخدام بيانات تجريبية  
-5. **عرض النتائج**: يعرض نتائج كل عملية حسابية  
-
-## هيكل المشروع
-
-```
-src/
-└── main/
-    └── java/
-        └── com/
-            └── microsoft/
-                └── mcp/
-                    └── sample/
-                        └── client/
-                            └── SDKClient.java    # Main client implementation
+```powershell
+.\mvnw.cmd clean verify
 ```
 
-## التبعيات الرئيسية
+على macOS أو Linux، استخدم `./mvnw clean verify`.
 
-يستخدم المشروع التبعيات الرئيسية التالية:
+## التشغيل
 
-```xml
-<dependency>
-    <groupId>org.springframework.ai</groupId>
-    <artifactId>spring-ai-starter-mcp-server-webflux</artifactId>
-</dependency>
+أبقِ خادم الآلة الحاسبة قيد التشغيل في نافذة طرفية أخرى:
+
+```powershell
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-تقدم هذه التبعية:
-- `McpClient` - واجهة العميل الرئيسية  
-- `WebFluxSseClientTransport` - نقل SSE للاتصالات عبر الويب  
-- مخططات بروتوكول MCP وأنواع الطلبات/الردود  
+يطبع العميل نتائج الاكتشاف وقائمة الأدوات ونتائج الجمع،
+والطرح والضرب والقسمة والأس والقيمة التربيعية والجذر التربيعي والباقي،
+والقيمة المطلقة والمساعدة. على سبيل المثال، تعيد عملية الجمع `5.00 + 3.00 = 8.00`.
+يتبع الفاصل العشري إعدادات اللغة المحلية لديك.
 
-## بناء المشروع
+## آلية عمل الطلبات
 
-قم ببناء المشروع باستخدام Maven wrapper:
+`SDKClient.java` يستخدم حزم SDK الرسمية الحديثة:
 
-```cmd
-.\mvnw clean install
-```
-
-## تشغيل العميل
-
-```cmd
-java -jar .\target\calculator-client-0.0.1-SNAPSHOT.jar
-```
-
-**ملاحظة**: تأكد من تشغيل خادم الآلة الحاسبة على `http://localhost:8080` قبل تنفيذ أي من هذه الأوامر.
-
-## ما الذي يفعله العميل
-
-عند تشغيل العميل، سيقوم بـ:
-
-1. **الاتصال** بخادم الآلة الحاسبة على `http://localhost:8080`  
-2. **عرض الأدوات** - يعرض جميع عمليات الآلة الحاسبة المتاحة  
-3. **إجراء الحسابات**:  
-   - الجمع: 5 + 3 = 8  
-   - الطرح: 10 - 4 = 6  
-   - الضرب: 6 × 7 = 42  
-   - القسمة: 20 ÷ 4 = 5  
-   - الأس: 2^8 = 256  
-   - الجذر التربيعي: √16 = 4  
-   - القيمة المطلقة: |-5.5| = 5.5  
-   - المساعدة: يعرض العمليات المتاحة  
-
-## المخرجات المتوقعة
-
-```
-Available Tools = ListToolsResult[tools=[Tool[name=add, description=Add two numbers together, ...], ...]]
-Add Result = CallToolResult[content=[TextContent[text="5,00 + 3,00 = 8,00"]], isError=false]
-Subtract Result = CallToolResult[content=[TextContent[text="10,00 - 4,00 = 6,00"]], isError=false]
-Multiply Result = CallToolResult[content=[TextContent[text="6,00 * 7,00 = 42,00"]], isError=false]
-Divide Result = CallToolResult[content=[TextContent[text="20,00 / 4,00 = 5,00"]], isError=false]
-Power Result = CallToolResult[content=[TextContent[text="2,00 ^ 8,00 = 256,00"]], isError=false]
-Square Root Result = CallToolResult[content=[TextContent[text="√16,00 = 4,00"]], isError=false]
-Absolute Result = CallToolResult[content=[TextContent[text="|-5,50| = 5,50"]], isError=false]
-Help = CallToolResult[content=[TextContent[text="Basic Calculator MCP Service\n\nAvailable operations:\n1. add(a, b) - Adds two numbers\n2. subtract(a, b) - Subtracts the second number from the first\n..."]], isError=false]
-```
-
-**ملاحظة**: قد تظهر تحذيرات Maven حول وجود خيوط متبقية في النهاية - هذا أمر طبيعي في التطبيقات التفاعلية ولا يشير إلى وجود خطأ.
-
-## فهم الكود
-
-### 1. إعداد النقل  
 ```java
-var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl("http://localhost:8080"));
-```  
-هذا ينشئ نقل SSE (Server-Sent Events) يتصل بخادم الآلة الحاسبة.
+var transport = HttpClientMcpTransport.builder("http://127.0.0.1:8080/mcp").build();
+```
 
-### 2. إنشاء العميل  
+أنشئ عميلاً متزامناً واكتشف الخادم:
+
 ```java
 var client = McpClient.sync(this.transport).build();
-client.initialize();
-```  
-ينشئ عميل MCP متزامن ويهيئ الاتصال.
+System.out.println("Server = " + client.discover());
+```
 
-### 3. استدعاء الأدوات  
+استدعِ أداة:
+
 ```java
-CallToolResult resultAdd = client.callTool(new CallToolRequest("add", Map.of("a", 5.0, "b", 3.0)));
-```  
-يستدعي أداة "add" مع المعاملات a=5.0 و b=3.0.
+CallToolResult resultAdd = client.tool("add").arguments(Map.of("a", 5.0, "b", 3.0)).call();
+```
+
+يوفر SDK بيانات وصفية للإصدار والقدرات لكل طلب، بالإضافة إلى
+`MCP-Protocol-Version`, `Mcp-Method` و `Mcp-Name` ترويسات HTTP.
+يعيد الخادم النتائج مع `resultType: "complete"` وبيانات وصفية للتخزين المؤقت
+لعمليات الاكتشاف والقوائم.
 
 ## استكشاف الأخطاء وإصلاحها
 
-### الخادم غير قيد التشغيل  
-إذا واجهت أخطاء في الاتصال، تأكد من تشغيل خادم الآلة الحاسبة من الفصل 01:  
-```
-Error: Connection refused
-```  
-**الحل**: قم بتشغيل خادم الآلة الحاسبة أولاً.
+إذا رُفض الاتصال، فابدأ خادم الفصل 1 أولاً. وإذا فشل الاكتشاف،
+فتأكد من أنه يستخدم Spring AI 2.1.0 و `MODERN`، لا وسيلة النقل القديمة المعتمدة على الجلسات
+لا يبدأ هذا العميل خادماً مضمّناً.
 
-### المنفذ مستخدم بالفعل  
-إذا كان المنفذ 8080 مشغولاً:  
-```
-Error: Address already in use
-```  
-**الحل**: أوقف التطبيقات الأخرى التي تستخدم المنفذ 8080 أو قم بتعديل الخادم لاستخدام منفذ مختلف.
+## اختبر مدى فهمك
 
-### أخطاء البناء  
-إذا واجهت أخطاء في البناء:  
-```cmd
-.\mvnw clean install -DskipTests
-```
+لماذا يجب بدء خادم الآلة الحاسبة بشكل منفصل؟ يتصل هذا العميل بنقطة النهاية الخاصة به
+عبر HTTP القابل للبث، بدلاً من تشغيل عملية خادم.
 
-## تعلم المزيد
+## الملخص
 
-- [توثيق Spring AI MCP](https://docs.spring.io/spring-ai/reference/api/mcp/)  
-- [مواصفات بروتوكول سياق النموذج](https://modelcontextprotocol.io/)  
-- [توثيق Spring WebFlux](https://docs.spring.io/spring-framework/docs/current/reference/html/web-reactive.html)
+يكتشف العميل خادماً يعمل عبر HTTP ويستدعي أدوات الآلة الحاسبة لديه.
 
-**إخلاء المسؤولية**:  
-تمت ترجمة هذا المستند باستخدام خدمة الترجمة الآلية [Co-op Translator](https://github.com/Azure/co-op-translator). بينما نسعى لتحقيق الدقة، يرجى العلم أن الترجمات الآلية قد تحتوي على أخطاء أو عدم دقة. يجب اعتبار المستند الأصلي بلغته الأصلية المصدر الموثوق به. للمعلومات الهامة، يُنصح بالاعتماد على الترجمة البشرية المهنية. نحن غير مسؤولين عن أي سوء فهم أو تفسير ناتج عن استخدام هذه الترجمة.
+## ما الخطوة التالية
+
+تابع مع [درس عميل LLM](../../../03-llm-client/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**تنويه**:
+تمت ترجمة هذا المستند باستخدام خدمة الترجمة بالذكاء الاصطناعي [Co-op Translator](https://github.com/Azure/co-op-translator). بينما نسعى للدقة، يرجى العلم أن الترجمات الآلية قد تحتوي على أخطاء أو عدم دقة. يجب اعتبار المستند الأصلي بلغته الأصلية المصدر الرسمي والمعتمد. للمعلومات الهامة، يُنصح بالاستعانة بترجمة بشرية محترفة. نحن غير مسؤولين عن أي سوء فهم أو تفسير ناتج عن استخدام هذه الترجمة.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

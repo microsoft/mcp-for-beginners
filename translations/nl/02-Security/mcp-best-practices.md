@@ -1,4 +1,35 @@
-# MCP Beveiligingsrichtlijnen - Update september 2026
+# Korte referentie voor MCP-beveiliging
+
+Deze les richt zich op [MCP-specificatie 2026-07-28][mcp-spec].
+
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
+
+**Niveau:** Referentie op gemiddeld niveau. **Geschatte tijd:** 30 minuten, exclusief
+installatie.
+
+**Vereisten:** Voltooi de [beveiligingsles](./README.md) eerst. Een
+token- **doelgroep** identificeert de service waarvoor deze bedoeld is; de **scope**
+geeft een toegestane bewerking aan. Zie de [geavanceerde termen](./README.md#terms-for-the-advanced-references)
+voor OAuth- en verzoekterminologie.
+
+## Leerdoelen
+
+Na het lezen van deze referentie kunt u:
+
+- Identificeer controles voor authenticatie, autorisatie en invoerverwerking voor een tool.
+- Leg uit waarom een statusreferentie of inhoudsfilter geen toestemming verleent.
+
+## Hoe u deze naslag kunt gebruiken
+
+Richt je bij een eerste beoordeling op de verplichte beveiligingsmaatregelen, invoervalidatie,
+authenticatie en de applicatiestatus. De overige secties bevatten optionele
+ideeën voor complexere implementaties, geen lijst met producten die je moet installeren.
+Als een tool bijvoorbeeld een bestand leest, controleer dan of de aanroeper dat bestand mag lezen
+en of het opgeloste pad binnen de toegestane map blijft.
+
+**Controle:** Is een onvoorspelbare bestandsreferentie voldoende om het lezen te autoriseren?
+Nee. Controleer bij elk verzoek wie de aanroeper is en of die toegang heeft tot dat specifieke bestand.
+Gebruik de [naslaggids voor toegangscontroles](./mcp-security-controls.md) voor een grondigere beoordeling.
 
 Deze uitgebreide gids beschrijft essentiële beveiligingsrichtlijnen voor
 het implementeren van Model Context Protocol (MCP)-systemen gebaseerd op
@@ -6,31 +37,61 @@ het implementeren van Model Context Protocol (MCP)-systemen gebaseerd op
 richtlijnen behandelen zowel traditionele beveiligingsvraagstukken als AI-specifieke bedreigingen
 die uniek zijn voor MCP-implementaties.
 
+Gebruik de [MCP `2026-07-28` specificatie](https://modelcontextprotocol.io/specification/2026-07-28/),
+[autorisatievereisten](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization),
+en [officiële beveiligingsrichtlijnen](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
+als bron voor protocolvereisten.
+
+## Huidig aanvraagmodel
+
+Stuur de gereserveerde protocolversie, clientidentiteit en mogelijkheden mee in
+`_meta` bij elk verzoek. HTTP vereist ook `MCP-Protocol-Version`,
+`Mcp-Method`, en `Mcp-Name` voor benoemde bewerkingen. Gebruik `server/discover`;
+er is geen handshake of protocolsessie. Valideer Host en Origin voordat u
+de aanvraag doorstuurt. Gebruik `resultType` en private cachehints voor gegevens die afhankelijk zijn van de aanroeper.
+
+Gebruik MRTR voor aanvullende invoer, autoriseer elke nieuwe poging opnieuw en koppel beschermde
+`requestState` aan de principal, bewerking en vervaldatum. Behandel de uitvoer van tools en
+de tekst van resources als niet-vertrouwde gegevens. Gebruik expliciete argumenten en principalgebonden
+handles, niet een verbinding, voor de applicatiestatus. Zie de
+[volledige checklist voor het aanvraagmodel](./README.md#secure-the-current-request-model)
+en [autorisatievoorbeeld](./samples/cimd-dcr-auth/README.md).
+
 ## Kritische Beveiligingseisen
 
 ### Verplichte Beveiligingscontroles (MOET-eisen)
 
-1. **Tokenvalidatie**: MCP-servers **MOETEN GEEN** tokens accepteren die niet expliciet zijn uitgegeven voor de MCP-server zelf
-2. **Autorisatieverificatie**: MCP-servers die autorisatie implementeren **MOETEN** ALLE inkomende verzoeken verifiëren en **MOETEN GEEN** sessies gebruiken voor authenticatie  
-3. **Gebruikersinzichten**: MCP-proxyservers die statische client-ID's van derden gebruiken **MOETEN** expliciete toestemming verkrijgen voor elke MCP-client voordat een autorisatiestroom wordt doorgestuurd
-4. **Beveiliging van State Handles**: MCP-servers **MOETEN GEEN** bezit van een
-	application state handle beschouwen als authenticatie en **MOETEN** elke
-	aanvraag die er één gebruikt autoriseren
+1. **Tokenvalidatie**: MCP-servers **MOGEN ... NIET** tokens accepteren die niet expliciet voor de MCP-server zelf zijn uitgegeven
+2. **Autorisatieverificatie**: MCP-servers die autorisatie implementeren **MOETEN** ALLE binnenkomende verzoeken verifiëren
+3. **Toestemming van de gebruiker**: MCP-proxyservers die statische client-ID's van derden gebruiken **MOETEN** expliciete toestemming verkrijgen voor elke MCP-client voordat ze een autorisatieproces doorsturen
+4. **Beveiliging van statushandles**: MCP-servers **MOGEN ... NIET** het bezit van een
+	statushandle van de toepassing als authenticatie beschouwen en **MOETEN** elk
+	verzoek autoriseren dat er een gebruikt
 
 ## Kernbeveiligingspraktijken
 
 ### 1. Invoervalidatie & Sanitisatie
-- **Uitgebreide invoervalidatie**: Valideer en sanitizeer alle invoer om injectieaanvallen, confused deputy-problemen en kwetsbaarheden voor promptinjectie te voorkomen
-- **Parameter schema-handhaving**: Implementeer strikte JSON-schema validatie voor alle toolparameters en API-invoer
-- **Inhoudsfiltering**: Gebruik Microsoft Prompt Shields en Azure Content Safety om kwaadaardige inhoud in prompts en reacties te filteren
-- **Output sanitisatie**: Valideer en sanitizeer alle modeloutputs voordat deze aan gebruikers of downstream systemen worden gepresenteerd
+- **Invoervalidatie**: Valideer toolargumenten aan de hand van schema's en bedrijfsregels. Behandel opgehaalde inhoud als niet-vertrouwd; validatie alleen kan niet elke promptinjectie voorkomen.
+- **Afdwingen van parameterschema's**: Implementeer strikte JSON-schemavalidatie voor alle toolparameters en API-invoer
+- **Inhoudsfiltering**: Gebruik waar passend detectietools zoals Microsoft Prompt Shields en Azure Content Safety; een geslaagde controle garandeert niet dat de inhoud veilig is
+- **Uitvoersanering**: Valideer en saniteer alle modeluitvoer voordat je die aan gebruikers of downstreamsystemen presenteert
 
 ### 2. Authenticatie & Autorisatie Uitmuntendheid  
-- **Externe identiteitsproviders**: Delegeer authenticatie aan gevestigde identiteitsproviders (Microsoft Entra ID, OAuth 2.1 providers) in plaats van aangepaste authenticatie te implementeren
-- **Clientregistratie**: Geef voorkeur aan Client ID Metadata Documenten of preregistratie; gebruik alleen verouderde Dynamic Client Registration voor compatibiliteit
-- **Fijngranulaire permissies**: Implementeer gedetailleerde, tool-specifieke permissies volgens het principe van de minste rechten
-- **Token levenscyclusbeheer**: Gebruik kortlevende toegangstokens met veilige rotatie en juiste audience-validatie
-- **Multi-Factor Authenticatie**: Vereis MFA voor alle administratieve toegang en gevoelige handelingen
+- **Externe identiteitsproviders**: Delegeer authenticatie aan gevestigde identiteitsproviders (Microsoft Entra ID, OAuth 2.1-providers) in plaats van aangepaste authenticatie te implementeren
+- **Clientregistratie**: Geef de voorkeur aan Client ID Metadata Documents of voorafgaande registratie; gebruik verouderde Dynamic Client Registration alleen voor compatibiliteit
+- **OAuth-ontdekking**: Publiceer RFC 9728-resource metadata en een
+  `resource_metadata` uitdaging. Neem RFC 8707 `resource` op in zowel
+  autorisatie- en tokenverzoeken
+- **PKCE en responsvalidatie**: Gebruik S256. Valideer een aanwezige RFC 9207 `iss`
+  door deze vóór de tokenuitwisseling exact te vergelijken, zelfs zonder aankondiging;
+  Wijs een ontbrekende `iss` af als ondersteuning was aangekondigd
+- **Issuergebonden credentials**: Koppel registraties en tokens aan de issuer;
+  registreer opnieuw wanneer u van autorisatieserver wisselt
+- **Metadata ophalen**: Pas CIMD-identiteits/omleidingsvalidatie en SSRF-
+  controles toe voor opgeloste adressen, omleidingen, DNS-wijzigingen, groottes en time-outs
+- **Fijnmazige machtigingen**: Implementeer granulaire, toolspecifieke machtigingen volgens het principe van minimale bevoegdheden
+- **Tokenlevenscyclusbeheer**: Gebruik kortlevende toegangstokens met veilige rotatie en correcte audience-validatie
+- **Meervoudige verificatie**: Vereis MFA voor menselijke administratieve toegang; gebruik geschikte niet-interactieve inloggegevens voor serviceworkloads
 
 ### 3. Veilige Communicatieprotocollen
 - **Transportlaagbeveiliging**: Gebruik HTTPS met juiste certificaatvalidatie
@@ -85,10 +146,12 @@ die uniek zijn voor MCP-implementaties.
 - **Bescherming van contextvensters**: Implementeer controles om contextvenstervergiftiging en manipulatie-aanvallen te voorkomen
 
 ### 10. Beveiliging van Tooluitvoering
-- **Uitvoeringssandboxen**: Voer tooluitvoeringen uit in gecontaineriseerde, geïsoleerde omgevingen met resource-limieten
-- **Privilegescheiding**: Voer tools uit met minimale vereiste rechten en gescheiden service-accounts
-- **Netwerkisolatie**: Implementeer netwerkscheiding voor tooluitvoeringsomgevingen
-- **Monitoring van uitvoering**: Monitor tooluitvoering op abnormaal gedrag, resourcegebruik en beveiligingsschendingen
+- **Sandboxing van uitvoeringen**: Voer tools uit in gecontaineriseerde, geïsoleerde omgevingen met resourcebeperkingen
+- **Bestandssysteemisolatie**: Canonicaliseer paden en los symbolische koppelingen op voordat u
+  de toegestane map afdwingt; een padparameter of resource-URI is geen autorisatie
+- **Scheiding van bevoegdheden**: Voer tools uit met de minimaal vereiste bevoegdheden en aparte serviceaccounts
+- **Netwerkisolatie**: Implementeer netwerksegmentatie voor omgevingen waarin tools worden uitgevoerd
+- **Bewaking van uitvoeringen**: Houd de uitvoering van tools in de gaten op afwijkend gedrag, resourcegebruik en beveiligingsschendingen
 
 ### 11. Continue Beveiligingsvalidatie
 - **Geautomatiseerd beveiligingstesten**: Integreer beveiligingstests in CI/CD-pijplijnen met tools zoals GitHub Advanced Security
@@ -103,6 +166,13 @@ die uniek zijn voor MCP-implementaties.
 - **Supply chain monitoring**: Monitor continu op compromitteringen bij AI-serviceproviders en modelrepositories
 
 ## Geavanceerde Beveiligingspatronen
+
+### Oude notities
+
+[Roots, Sampling, Logging en DCR zijn verouderd, niet verwijderd](https://modelcontextprotocol.io/specification/2026-07-28/deprecated).
+Geef de voorkeur aan expliciete argumenten, directe LLM-provider-API's, stderr/OpenTelemetry,
+en CIMD of voorafgaande registratie. Behouden protocollogging gebruikt per aanvraag
+`_meta["io.modelcontextprotocol/logLevel"]`, niet `logging/setLevel`.
 
 ### Zero Trust Architectuur voor MCP
 - **Nooit vertrouwen, altijd verifiëren**: Implementeer continue verificatie voor alle MCP-deelnemers
@@ -149,35 +219,34 @@ die uniek zijn voor MCP-implementaties.
 - [ISO 27001:2022](https://www.iso.org/standard/27001) - Managementsystemen voor informatiebeveiliging
 
 ### Implementatierichtlijnen & Tutorials
-- [Azure API Management als MCP Auth Gateway](https://techcommunity.microsoft.com/blog/integrationsonazureblog/azure-api-management-your-auth-gateway-for-mcp-servers/4402690) - Enterprise authenticatiepatronen
-- [Microsoft Entra ID met MCP-servers](https://den.dev/blog/mcp-server-auth-entra-id-session/) - Integratie van identiteitsprovider
-- [Veilige tokenopslag implementatie](https://youtu.be/uRdX37EcCwg?si=6fSChs1G4glwXRy2) - Best practices voor tokenbeheer
-- [End-to-end encryptie voor AI](https://learn.microsoft.com/azure/architecture/example-scenario/confidential/end-to-end-encryption) - Geavanceerde encryptiepatronen
+- [Azure API Management als MCP-authenticatiegateway](https://techcommunity.microsoft.com/blog/integrationsonazureblog/azure-api-management-your-auth-gateway-for-mcp-servers/4402690) - Patronen voor bedrijfsverificatie
+- [Microsoft Entra ID met MCP-servers](https://den.dev/blog/mcp-server-auth-entra-id-session/) - Integratie van identiteitsproviders
+- [Implementatie van veilige tokenopslag](https://youtu.be/uRdX37EcCwg?si=6fSChs1G4glwXRy2) - Best practices voor tokenbeheer
+- [Vertrouwelijke AI](https://learn.microsoft.com/azure/confidential-computing/confidential-ai) - Bescherm gegevens en modellen tijdens gebruik met confidential computing
 
 ### Geavanceerde beveiligingsbronnen
-- [Microsoft Security Development Lifecycle](https://www.microsoft.com/sdl) - Praktijken voor veilige ontwikkeling
-- [AI Red Team Richtlijnen](https://learn.microsoft.com/security/ai-red-team/) - AI-specifieke beveiligingstests
-- [Threat Modeling voor AI-systemen](https://learn.microsoft.com/security/adoption/approach/threats-ai) - Methodologie voor AI-dreigingsmodellering
-- [Privacy Engineering voor AI](https://www.microsoft.com/security/blog/2021/07/13/microsofts-pet-project-privacy-enhancing-technologies-in-action/) - Privacyvriendelijke AI-technieken
+- [Microsoft-levenscyclus voor beveiligde ontwikkeling](https://www.microsoft.com/sdl) - Beveiligde ontwikkelpraktijken
+- [Richtlijnen voor AI-red-teaming](https://learn.microsoft.com/security/ai-red-team/) - AI-specifieke beveiligingstests
+- [Dreigingsmodellering voor AI-systemen](https://learn.microsoft.com/en-us/security/engineering/threat-modeling-aiml) - Methodologie voor AI-dreigingsmodellering
+- [Privacy-engineering voor AI](https://www.microsoft.com/en-us/research/group/privacy-preserving-machine-learning-innovation/) - AI-technieken die de privacy beschermen
 
 ### Compliance & Governance
-- [GDPR-compliance voor AI](https://learn.microsoft.com/compliance/regulatory/gdpr-data-protection-impact-assessments) - Privacycompliance in AI-systemen
-- [AI Governance Framework](https://learn.microsoft.com/azure/architecture/guide/responsible-ai/responsible-ai-overview) - Verantwoorde AI-implementatie
-- [SOC 2 voor AI-services](https://learn.microsoft.com/compliance/regulatory/offering-soc) - Beveiligingscontroles voor AI-serviceproviders
-- [HIPAA-compliance voor AI](https://learn.microsoft.com/compliance/regulatory/offering-hipaa-hitech) - Compliance-eisen voor AI in de gezondheidszorg
+- [AVG-naleving voor AI](https://learn.microsoft.com/compliance/regulatory/gdpr-data-protection-impact-assessments) - Privacy-naleving in AI-systemen
+- [Governancekader voor AI](https://learn.microsoft.com/azure/foundry/responsible-use-of-ai-overview) - Verantwoorde implementatie van AI
+- [SOC 2 voor AI-diensten](https://learn.microsoft.com/compliance/regulatory/offering-soc) - Beveiligingsmaatregelen voor aanbieders van AI-diensten
+- [HIPAA-naleving voor AI](https://learn.microsoft.com/compliance/regulatory/offering-hipaa-hitech) - Vereisten voor naleving in AI voor de gezondheidszorg
 
 ### DevSecOps & Automatisering
-- [DevSecOps-pijplijn voor AI](https://learn.microsoft.com/azure/devops/migrate/security-validation-cicd-pipeline) - Veilige AI-ontwikkelpijplijnen
-- [Geautomatiseerd beveiligingstesten](https://learn.microsoft.com/security/engineering/devsecops) - Continue beveiligingsvalidatie
-- [Infrastructure as Code-beveiliging](https://learn.microsoft.com/security/engineering/infrastructure-security) - Veilige infrastructuuruitrol
-- [Containerveiligheid voor AI](https://learn.microsoft.com/azure/container-instances/container-instances-image-security) - Beveiliging van AI workload-containerisatie
+- [DevSecOps-pipeline voor AI](https://learn.microsoft.com/azure/devops/migrate/security-validation-cicd-pipeline) - Beveiligde ontwikkelpijplijnen voor AI
+- [Geautomatiseerde beveiligingstests](https://learn.microsoft.com/azure/architecture/solution-ideas/articles/devsecops-infrastructure-as-code) - Continue beveiligingsvalidatie
+- [Beveiliging van Infrastructure as Code](https://learn.microsoft.com/azure/architecture/solution-ideas/articles/devsecops-infrastructure-as-code) - Veilige infrastructuurimplementatie
+- [Containerbeveiliging voor AI](https://learn.microsoft.com/azure/container-instances/container-instances-image-security) - Beveiliging van AI-workloadcontainerisatie
 
 ### Monitoring & Incidentrespons  
-- [Azure Monitor voor AI workloads](https://learn.microsoft.com/azure/azure-monitor/overview) - Uitgebreide monitoringsoplossingen
-- [AI-beveiligingsincidentrespons](https://learn.microsoft.com/security/compass/incident-response-playbooks) - AI-specifieke incidentprocedures
+- [Azure Monitor voor AI-workloads](https://learn.microsoft.com/azure/azure-monitor/overview) - Uitgebreide bewakingsoplossingen
+- [Respons op AI-beveiligingsincidenten](https://learn.microsoft.com/security/compass/incident-response-playbooks) - Procedures voor AI-specifieke incidenten
 - [SIEM voor AI-systemen](https://learn.microsoft.com/azure/sentinel/overview) - Beveiligingsinformatie- en gebeurtenisbeheer
-
-- [Threat Intelligence for AI](https://learn.microsoft.com/security/compass/security-operations-videos-and-decks#threat-intelligence) - AI bronnen voor dreigingsinformatie
+- [Bedreigingsinformatie van Microsoft Sentinel](https://learn.microsoft.com/azure/sentinel/threat-intelligence-integration) - Integreer feeds met bedreigingsinformatie in de beveiligingsbewaking
 
 ## 🔄 Continu Verbeteren
 
@@ -199,11 +268,17 @@ die uniek zijn voor MCP-implementaties.
 gebaseerd op MCP Specificatie `2026-07-28`. Beveiligingspraktijken moeten regelmatig
 worden herzien naarmate het protocol en het dreigingslandschap evolueren.*
 
+## Belangrijkste punt
+
+Autoriseer elke bewerking afzonderlijk, behandel externe inhoud als niet-vertrouwd,
+en bescherm de status zonder te vertrouwen op het bezit van een handle.
+
 ## Wat Nu?
 
-- Lees: [MCP Security Best Practices](./mcp-security-best-practices.md)
-- Terug naar: [Security Module Overview](./README.md)
-- Ga verder naar: [Module 3: Getting Started](../03-GettingStarted/README.md)
+- Vorige: [Beveiligingsles](./README.md)
+- Volgende (optioneel): [Aanbevolen beveiligingspraktijken voor MCP](./mcp-security-best-practices.md)
+- Terug naar: [Overzicht van de beveiligingsmodule](./README.md)
+- Vervolg de hoofdroute: [Eenvoudige authenticatie](../03-GettingStarted/11-simple-auth/README.md)
 
 ---
 

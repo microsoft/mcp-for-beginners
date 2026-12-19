@@ -1,160 +1,82 @@
-# 🚀 Pelayan MCP dengan PostgreSQL - Panduan Pembelajaran Lengkap
+# Makmal pangkalan data dan pengambilan MCP
 
-## 🧠 Gambaran Keseluruhan Laluan Pembelajaran Integrasi Pangkalan Data MCP
+Pelajaran ini menyasarkan [spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Panduan pembelajaran menyeluruh ini mengajar anda cara membina **pelayan Model Context Protocol (MCP)** yang sedia untuk pengeluaran yang berintegrasi dengan pangkalan data melalui pelaksanaan analitik runcit praktikal. Anda akan mempelajari corak tahap perusahaan termasuk **Keselamatan Tahap Baris (RLS)**, **carian semantik**, **integrasi Azure AI**, dan **akses data berbilang penyewa**.
+Laluan pilihan lanjutan ini mengikuti modul 10 dan menerapkan konsep MCP terdahulu
+pada senario runcit. Bina pelayan analitik runcit baca sahaja dengan PostgreSQL,
+keselamatan peringkat baris (RLS), dan pengambilan produk menggunakan Azure OpenAI dalam Microsoft
+Foundry. Gunakan **CPython 3.13.17**, **mcp 2.3.0**, dan, secara pilihan,
+**MCP Inspector 2.18.0**.
+Kebergantungan [yang dikunci versinya](../../../11-MCPServerHandsOnLabs/solution/requirements.txt) dan
+[penyelesaian yang boleh dijalankan](./solution/README.md) termasuk dalam kurikulum ini.
+Penjanaan dipertingkat pengambilan (RAG) menggunakan data yang diperoleh untuk mendasari
+Respons berbilang pusingan perjalanan pergi balik (MRTR) membolehkan pelayan meminta klien memberikan
+input yang tiada sebelum melengkapkan operasi.
 
-Sama ada anda seorang pembangun backend, jurutera AI, atau arkitek data, panduan ini menyediakan pembelajaran berstruktur dengan contoh dunia sebenar dan latihan praktikal yang membimbing anda melalui pelayan MCP berikut https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail.
+## Pilih makmal seterusnya
 
-## 🔗 Sumber Rasmi MCP
+13 makmal ini menggunakan satu aplikasi yang dikongsi; makmal ini bukan pelayan yang berasingan. Rancang
+45–90 minit bagi setiap makmal, tidak termasuk persediaan, muat turun dan penyediaan sumber awan.
+Makmal awal menerangkan reka bentuk; makmal seterusnya dibina berdasarkan persediaan dan kerja pangkalan data
+. Latihan awan dan hos adalah pilihan serta memerlukan perkhidmatan tambahan.
+Sampel pengajaran ini bukan pensijilan produksi.
 
-- 📘 [Dokumentasi MCP](https://modelcontextprotocol.io/) – Tutorial terperinci dan panduan pengguna
-- 📜 [Spesifikasi MCP (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/) – Seni bina protokol dan rujukan teknikal
-- 🧑‍💻 [Repositori GitHub MCP](https://github.com/modelcontextprotocol) – SDK sumber terbuka, alat, dan contoh kod
-- 🌐 [Komuniti MCP](https://github.com/orgs/modelcontextprotocol/discussions) – Sertai perbincangan dan sumbang kepada komuniti
-- 🔒 [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) – Amalan keselamatan terbaik dan mitigasi risiko
+| Pelajaran | Fokus | Sumber atau latihan |
+| --- | --- | --- |
+| [00 Pengenalan](./00-Introduction/README.md) | Manfaat MCP, keperluan runcit, seni bina, corak perusahaan, teknologi | Kes perniagaan dan sempadan kepercayaan |
+| [01 Seni bina](./01-Architecture/README.md) | Lapisan, berbilang penyewa, pengumpulan, jangka hayat sumber, ralat dan pertukaran | `server.py`, `retail.py`, `schema.sql` |
+| [02 Keselamatan](./02-Security/README.md) | RLS, identiti Azure, kebenaran, audit, pengujian dan tindak balas ancaman | Semakan prinsipal, konteks setempat transaksi, reka bentuk kebenaran HTTP semasa |
+| [03 Persediaan](./03-Setup/README.md) | Alat, penyediaan Azure, bekas, kesalinghubungan, penyelesaian masalah, aliran kerja | Persediaan luar talian dahulu; perkhidmatan pilihan yang dikawal pengendali |
+| [04 Pangkalan data](./04-Database/README.md) | Skema runcit, pgvector, RLS, data sintetik, prestasi, sandaran dan pemulihan | `schema.sql`, `seed.sql`, pengesahan pangkalan data sebenar |
+| [05 Pelayan](./05-MCP-Server/README.md) | Pelayan SDK, pengumpulan, introspeksi, pelaksanaan pertanyaan, konteks, kesihatan, pengujian setempat | Rasmi `MCPServer`, penemuan, penggubahan stdio |
+| [06 Alat](./06-Tools/README.md) | Pengesahan, pertanyaan selamat, introspeksi, analitik, ralat, pengoptimuman | Lima alat terhala dan pemilihan stor MRTR |
+| [07 Carian](./07-Semantic-Search/README.md) | Benaman, pgvector, semantik/carian hibrid, pengoptimuman, pengesyoran | Penyesuai penyedia, pengingesan, pemeringkatan dan alat pengesyoran |
+| [08 Pengujian](./08-Testing/README.md) | Ujian unit/ujian integrasi, penyahpepijatan, beban realistik, pemantauan, CI | SDK luar talian/ujian wayar serta ujian RLS langsung yang dipilih secara ikut serta |
+| [09 VS Code](./09-VS-Code/README.md) | Tetapan hos, sembang, penyahpepijatan, gesaan, ruang kerja dan berbilang pelayan | Konfigurasi stdio semasa dan argumen permintaan yang dinyatakan dengan jelas |
+| [10 Pelaksanaan](./10-Deployment/README.md) | Bekas berbilang peringkat, Container Apps, rangkaian, PostgreSQL HA, CI/CD, penskalaan, pemantauan | Bekas stdio dan latihan pelaksanaan jauh berpagar; elektif [makmal dua replika](./10-Deployment/two-replicas/README.md) |
+| [11 Pemantauan](./11-Monitoring/README.md) | Application Insights, log, metrik, amaran, papan pemuka, buku panduan operasi | Telemetri setempat dan latihan pemerhatian awan pilihan |
+| [12 Amalan terbaik](./12-Best-Practices/README.md) | Prestasi, pengukuhan keselamatan, penskalaan, operasi, kos, komuniti | Projek kemuncak yang boleh diukur dan kriteria penerimaan produksi |
 
+## Mulakan di sini
 
-## 🧭 Laluan Pembelajaran Integrasi Pangkalan Data MCP
+**Perjalanan terdahulu:** [modul 10](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
+Jika anda sudah mempunyai pengalaman setara menjalankan pelayan dan klien MCP,
+teruskan dengan peringkat pilihan ini. Pengetahuan tentang Python, terminal, asas
+SQL dan pemboleh ubah persekitaran amat berguna.
+Baca [pengenalan](./00-Introduction/README.md), kemudian ikuti makmal
+mengikut turutan. Mulakan dengan [ujian luar talian](./solution/README.md#run-without-external-services)
+sebelum menyediakan apa-apa. Python dan muat turun kebergantungan diperlukan;
+Azure, PostgreSQL, Docker dan VS Code tidak diperlukan untuk ujian luar talian.
 
-### 📚 Struktur Pembelajaran Lengkap untuk https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail
+Aplikasi ini mendedahkan operasi baca bernama dengan parameter, bukannya
+SQL tanpa sekatan yang ditulis oleh model. Pelajaran tentang pertanyaan selamat turut merangkumi introspeksi dan
+analitik tanpa mencadangkan bahawa penapis kata kunci SQL ialah sempadan keselamatan.
+Pemilihan stor dinyatakan secara jelas pada setiap panggilan; jika tiada pilihan, permintaan
+berbilang pusingan perjalanan pergi balik (MRTR)digunakan, bukan keadaan sambungan.
 
-| Makmal | Tajuk | Penerangan | Pautan |
-|--------|-------|-------------|------|
-| **Makmal 1-3: Asas** | | | |
-| 00 | [Pengenalan kepada Integrasi Pangkalan Data MCP](./00-Introduction/README.md) | Gambaran keseluruhan MCP dengan integrasi pangkalan data dan kes penggunaan analitik runcit | [Mula Di Sini](./00-Introduction/README.md) |
-| 01 | [Konsep Seni Bina Teras](./01-Architecture/README.md) | Memahami seni bina pelayan MCP, lapisan pangkalan data, dan corak keselamatan | [Belajar](./01-Architecture/README.md) |
-| 02 | [Keselamatan dan Multi-Penyewa](./02-Security/README.md) | Keselamatan Tahap Baris, pengesahan, dan akses data berbilang penyewa | [Belajar](./02-Security/README.md) |
-| 03 | [Persediaan Persekitaran](./03-Setup/README.md) | Menyediakan persekitaran pembangunan, Docker, sumber Azure | [Persediaan](./03-Setup/README.md) |
-| **Makmal 4-6: Membina Pelayan MCP** | | | |
-| 04 | [Reka Bentuk Pangkalan Data dan Skema](./04-Database/README.md) | Penyediaan PostgreSQL, reka bentuk skema runcit, dan data contoh | [Bina](./04-Database/README.md) |
-| 05 | [Pelaksanaan Pelayan MCP](./05-MCP-Server/README.md) | Membina pelayan FastMCP dengan integrasi pangkalan data | [Bina](./05-MCP-Server/README.md) |
-| 06 | [Pembangunan Alat](./06-Tools/README.md) | Mencipta alat pertanyaan pangkalan data dan introspeksi skema | [Bina](./06-Tools/README.md) |
-| **Makmal 7-9: Ciri-ciri Lanjutan** | | | |
-| 07 | [Integrasi Carian Semantik](./07-Semantic-Search/README.md) | Melaksanakan penyerapan vektor dengan Azure OpenAI dan pgvector | [Maju](./07-Semantic-Search/README.md) |
-| 08 | [Pengujian dan Penyahpepijatan](./08-Testing/README.md) | Strategi pengujian, alat penyahpepijatan, dan pendekatan pengesahan | [Uji](./08-Testing/README.md) |
-| 09 | [Integrasi VS Code](./09-VS-Code/README.md) | Mengkonfigurasi integrasi MCP VS Code dan penggunaan Chat AI | [Integrasi](./09-VS-Code/README.md) |
-| **Makmal 10-12: Pengeluaran dan Amalan Terbaik** | | | |
-| 10 | [Strategi Penempatan](./10-Deployment/README.md) | Pelaksanaan Docker, Azure Container Apps, dan pertimbangan skala | [Tempatkan](./10-Deployment/README.md) |
-| 11 | [Pemantauan dan Kebolehpantauan](./11-Monitoring/README.md) | Application Insights, log, pemantauan prestasi | [Pantau](./11-Monitoring/README.md) |
-| 12 | [Amalan Terbaik dan Pengoptimuman](./12-Best-Practices/README.md) | Pengoptimuman prestasi, pengukuhan keselamatan, dan petua pengeluaran | [Optimakan](./12-Best-Practices/README.md) |
+## Pilih semakan yang sesuai
 
-### 💻 Apa Yang Akan Anda Bina
+Ujian luar talian menguji **SDK rasmi sebenar**, penemuan, stdio JSON-RPC,
+yang diperlukan `resultType`, penolakan versi, kesemua lima alat, MRTR, pengesahan argumen,
+pengelogan operator pada stderr dan sempadan penyedia pangkalan data/yang disuntik.
+Ujian tersebut **tidak** membuktikan RLS PostgreSQL, kualiti pemeringkatan pgvector, identiti Azure,
+ketersediaan pelaksanaan Foundry, kesalingoperasian VS Code, pembinaan bekas,
+atau infrastruktur Azure.
 
-Pada akhir laluan pembelajaran ini, anda akan membina **Pelayan MCP Analitik Runcit Zava** lengkap yang mempunyai:
+Ujian pangkalan data langsung hanya dijalankan apabila `TEST_DATABASE_URL` menunjukkan pangkalan data makmal yang sudah
+disediakan, diisi dengan data dan boleh dilupuskan. Tanpa tetapan itu, pytest
+melangkau ujian langsung; gunakan pangkalan data sebenar untuk menyemak RLS. Perintah ujian lalai
+tidak melaksanakan sumber awan, memulakan Docker atau mengenakan caj awan.
 
-- **Pangkalan data runcit berbilang jadual** dengan pesanan pelanggan, produk, dan inventori
-- **Keselamatan Tahap Baris** untuk pengasingan data berdasarkan kedai
-- **Carian produk semantik** menggunakan penyerapan Azure OpenAI
-- **Integrasi Chat AI VS Code** untuk pertanyaan bahasa semula jadi
-- **Penempatan sedia produksi** dengan Docker dan Azure
-- **Pemantauan menyeluruh** dengan Application Insights
+## Rujukan rasmi
 
-## 🎯 Prasyarat untuk Pembelajaran
+- [Log perubahan semakan](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [Python SDK 2.3.0](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0)
+- [Kebenaran](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [Amalan terbaik keselamatan](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
+- [Komuniti MCP](https://modelcontextprotocol.io/community/communication)
 
-Untuk mendapatkan manfaat maksimum daripada laluan pembelajaran ini, anda harus:
-
-- **Pengalaman Pengaturcaraan**: Kefahaman dengan Python (lebih digalakkan) atau bahasa serupa
-- **Pengetahuan Pangkalan Data**: Pemahaman asas SQL dan pangkalan data berhubung
-- **Konsep API**: Memahami API REST dan konsep HTTP
-- **Alat Pembangunan**: Pengalaman menggunakan baris arahan, Git, dan penyunting kod
-- **Asas Awan**: (Pilihan) Pengetahuan asas Azure atau platform awan serupa
-- **Familiariti Docker**: (Pilihan) Memahami konsep pengkontenan
-
-### Alat Diperlukan
-
-- **Docker Desktop** - Untuk menjalankan PostgreSQL dan pelayan MCP
-- **Azure CLI** - Untuk penempatan sumber awan
-- **VS Code** - Untuk pembangunan dan integrasi MCP
-- **Git** - Untuk kawalan versi
-- **Python 3.8+** - Untuk pembangunan pelayan MCP
-
-## 📚 Panduan Kajian & Sumber
-
-Laluan pembelajaran ini merangkumi sumber menyeluruh untuk membantu anda menavigasi dengan berkesan:
-
-### Panduan Kajian
-
-Setiap makmal mengandungi:
-- **Objektif pembelajaran yang jelas** - Apa yang akan anda capai
-- **Arahan langkah demi langkah** - Panduan pelaksanaan terperinci
-- **Contoh kod** - Sampel berfungsi dengan penjelasan
-- **Latihan** - Peluang amali secara langsung
-- **Panduan penyelesaian masalah** - Isu biasa dan penyelesaian
-- **Sumber tambahan** - Bacaan dan penerokaan lanjut
-
-### Semakan Prasyarat
-
-Sebelum memulakan setiap makmal, anda akan menemui:
-- **Pengetahuan diperlukan** - Apa yang harus anda tahu terlebih dahulu
-- **Pengesahan persediaan** - Cara mengesahkan persekitaran anda
-- **Anggaran masa** - Jangka masa yang dijangkakan untuk selesai
-- **Hasil pembelajaran** - Apa yang anda akan tahu selepas selesai
-
-### Laluan Pembelajaran Disyorkan
-
-Pilih laluan anda berdasarkan tahap pengalaman anda:
-
-#### 🟢 **Laluan Permulaan** (Baru kepada MCP)
-1. Pastikan anda telah menamatkan 0-10 dari [MCP untuk Pemula](https://aka.ms/mcp-for-beginners) terlebih dahulu
-2. Lengkapkan makmal 00-03 untuk mengukuhkan asas anda
-3. Ikuti makmal 04-06 untuk pembinaan praktikal
-4. Cuba makmal 07-09 untuk penggunaan praktikal
-
-#### 🟡 **Laluan Pertengahan** (Sedikit Pengalaman MCP)
-1. Tinjau makmal 00-01 untuk konsep khusus pangkalan data
-2. Fokus pada makmal 02-06 untuk pelaksanaan
-3. Selami makmal 07-12 untuk ciri lanjutan
-
-#### 🔴 **Laluan Lanjutan** (Berkemahiran dengan MCP)
-1. Lihat makmal 00-03 untuk konteks
-2. Fokus pada makmal 04-09 untuk integrasi pangkalan data
-3. Tumpukan pada makmal 10-12 untuk penempatan pengeluaran
-
-## 🛠️ Cara Menggunakan Laluan Pembelajaran Ini dengan Berkesan
-
-### Pembelajaran Berurutan (Disyorkan)
-
-Kerjakan makmal mengikut urutan untuk pemahaman menyeluruh:
-
-1. **Baca gambaran keseluruhan** - Fahami apa yang akan anda pelajari
-2. **Semak prasyarat** - Pastikan anda mempunyai pengetahuan yang diperlukan
-3. **Ikuti panduan langkah demi langkah** - Laksanakan semasa belajar
-4. **Lengkapkan latihan** - Kukuhkan pemahaman anda
-5. **Ulas perkara penting** - Kukuhkan hasil pembelajaran
-
-### Pembelajaran Bertarget
-
-Jika anda memerlukan kemahiran tertentu:
-
-- **Integrasi Pangkalan Data**: Fokus pada makmal 04-06
-- **Pelaksanaan Keselamatan**: Kelompok pada makmal 02, 08, 12
-- **Carian AI/Semantik**: Selami makmal 07
-- **Penempatan Pengeluaran**: Kajian makmal 10-12
-
-### Amali Praktikal
-
-Setiap makmal mengandungi:
-- **Contoh kod yang berfungsi** - Salin, ubah suai, dan eksperimen
-- **Senario dunia sebenar** - Kes penggunaan analitik runcit praktikal
-- **Kerumitan progresif** - Membina dari mudah ke lanjutan
-- **Langkah pengesahan** - Sahkan pelaksanaan berfungsi
-
-## 🌟 Komuniti dan Sokongan
-
-### Dapatkan Bantuan
-
-- **Azure AI Discord**: [Sertai untuk sokongan pakar](https://discord.com/invite/ByRwuEEgH4)
-- **Repositori GitHub dan Contoh Pelaksanaan**: [Contoh Penempatan dan Sumber](https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail/)
-- **Komuniti MCP**: [Sertai perbincangan MCP yang lebih luas](https://github.com/orgs/modelcontextprotocol/discussions)
-
-## 🚀 Sedia untuk Bermula?
-
-Mulakan perjalanan anda dengan **[Makmal 00: Pengenalan kepada Integrasi Pangkalan Data MCP](./00-Introduction/README.md)**
-
----
-
-*Menguasai pembangunan pelayan MCP sedia produksi dengan integrasi pangkalan data melalui pengalaman pembelajaran praktikal yang lengkap ini.*
+Selepas projek kemuncak, teruskan ke [modul 12](../12-tooling/README.md).
 
 ---
 

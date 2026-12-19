@@ -1,34 +1,34 @@
-# Übung mit einem älteren Peer in TypeScript
+# Übung mit alten Gegenstellen in TypeScript
 
-> Diese Lektion richtet sich an [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+> Diese Lektion behandelt die [MCP-Spezifikation 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Dies ist die TypeScript-Version der Übung mit einem älteren Peer aus der Lektion/mit einem modernen Peer.
-Du verbindest den offiziellen TypeScript-Client mit denselben eingefrorenen Peers wie in der
-[Python-Lösung](../../../../../../03-GettingStarted/20-migrate-legacy-peer/solution/python) und weist dann anhand der übertragenen Daten nach, welche Protokoll
-revision verwendet wurde. Die Tests zeigen, wann SDK 2.4.0 auf 2025-11-25 zurückfällt, wann
+Dies ist die TypeScript-Version der Übung der Lektion mit alten/modernen Gegenstellen.
+Sie verbinden den offiziellen TypeScript-Client mit denselben eingefrorenen Gegenstellen, die auch die
+[Python-Lösung](../../../../../../03-GettingStarted/20-migrate-legacy-peer/solution/python) verwendet, und weisen anschließend anhand des Netzwerkverkehrs nach, welche Protokollrevision
+verwendet wurde. Die Tests zeigen, wann SDK 2.4.0 auf 2025-11-25 zurückgreift, wann
 es die Verbindung verweigert und wie sich ein stilles Downgrade verhindern lässt.
 
-Lies zuerst die [Lektion](../../README.md) und die
-[TypeScript-Migrationskarte](../../cards/typescript.md) . Sie erklären die
+Lesen Sie zuerst die [Lektion](../../README.md) und die
+[TypeScript-Migrationskarte](../../cards/typescript.md) . Sie erläutern die
 Regeln, die diese Testsuite prüft.
 
-## Was du benötigst
+## Voraussetzungen
 
 - Node.js 26.14.0.
-- Python 3.10 oder neuer auf deinem `PATH` unter `python`. Die Peers verwenden ausschließlich die
-  Python-Standardbibliothek, du musst also nichts für sie installieren. Wenn dein
-  Interpreter `python3`heißt, setze `PYTHON=python3` bevor du die
-  Tests ausführst.
+- Python 3.10 oder neuer auf Ihrem `PATH` als `python`. Die Gegenstellen verwenden nur die
+  Python-Standardbibliothek, sodass Sie für sie nichts installieren müssen. Falls Ihr
+  Interpreter `python3`heißt, setzen Sie `PYTHON=python3` , bevor Sie die
+  Tests ausführen.
 
-Der Client ist auf `@modelcontextprotocol/client` 2.4.0 festgelegt. TypeScript ist auf
-6.0.3 und `@types/node` auf 26.0.0 festgelegt. Die `cross-spawn` Override-Einstellung legt
-den Upstream-Release-Commit 7.1.1 fest, `f408280b07671b1c24d22c7282259016da80403a`,
-dieselbe Repository-Konvention, die auch die [zustandslose Core-Lösung](../../../17-stateless-core/solution/typescript/README.md)
-verwendet. npm prüft die Archivintegrität der Lockdatei.
+Der Client ist `@modelcontextprotocol/client` auf Version 2.4.0 festgelegt. TypeScript ist
+auf 6.0.3 und `@types/node` auf 26.0.0 festgelegt. Der `cross-spawn` Override legt
+den Upstream-Release-Commit 7.1.1 fest `f408280b07671b1c24d22c7282259016da80403a`,
+– dieselbe Repository-Konvention, die auch die [zustandslose Kernlösung](../../../17-stateless-core/solution/typescript/README.md)
+verwendet. npm prüft die Archivintegrität anhand der Lockdatei.
 
 ## Tests ausführen
 
-Führe in diesem Ordner Folgendes aus:
+Führen Sie in diesem Ordner Folgendes aus:
 
 ```powershell
 npm ci
@@ -36,115 +36,114 @@ npm run build
 npm test
 ```
 
-Erwarte `tests 30`, `pass 30` und `fail 0` in weniger als 15 Sekunden. Jeder Test
-startet einen eigenen Peer-Prozess und beendet ihn, sobald der Test abgeschlossen ist.
+Erwarten Sie `tests 30`, `pass 30` und `fail 0` in weniger als 15 Sekunden. Jeder Test
+startet einen eigenen Gegenstellenprozess und beendet ihn am Ende des Tests.
 
-## So funktioniert die Testsuite
+## Funktionsweise der Testsuite
 
-Die Tests enthalten keinen MCP-Server. Sie starten die Python-Peers aus
+Die Tests enthalten keinen MCP-Server. Sie starten die Python-Gegenstellen aus
 `../python` mit `python <peer>.py`:
 
-| Peer | Beschreibung |
+| Gegenstelle | Beschreibung |
 | --- | --- |
-| `auth_error_peer.py` | Ein strikter stdio-Server für 2026-07-28. `get_forecast` benötigt `WEATHER_TOKEN=let-me-in`, andernfalls gibt er `-32010`zurück. Er antwortet `initialize` mit `-32022`. |
-| `legacy_peer.py` | Ein eingefrorener stdio-Server für 2025-11-25. `--discover-error` legt fest, wie er antwortet `server/discover`. |
-| `broken_peer.py` | Ein toter Peer, der schweigt oder unleserliche Daten schreibt. |
-| `http_peer.py` | Ein eingefrorener Streamable-HTTP-Server für 2025-11-25, der mit 400, 401 oder 403 antwortet. `server/discover` mit 400, 401 oder 403. |
+| `auth_error_peer.py` | Ein strikter stdio-Server für 2026-07-28. `get_forecast` benötigt `WEATHER_TOKEN=let-me-in`, andernfalls gibt er `-32010`zurück. Er beantwortet `initialize` mit `-32022`. |
+| `legacy_peer.py` | Ein eingefrorener stdio-Server für 2025-11-25. `--discover-error` bestimmt, wie er antwortet auf `server/discover`. |
+| `broken_peer.py` | Eine ausgefallene Gegenstelle, die nicht antwortet oder ungültige Daten ausgibt. |
+| `http_peer.py` | Ein eingefrorener Streamable-HTTP-Server für 2025-11-25, der `server/discover` mit 400, 401 oder 403 beantwortet. |
 
-Die Helfer in `src` übernehmen die Laborarbeit:
+Die Hilfsfunktionen in `src` erledigen die Arbeit des Labs:
 
 - `trace.ts` zeichnet jede JSON-RPC-Nachricht auf, über stdio (`recordTransport`) oder
-  HTTP (`recordingFetch`). `proveRevision()` ermittelt allein anhand des Mitschnitts,
-  welche Revision verwendet wurde. `requireModern()` wirft einen Fehler, `SilentDowngradeError` wenn
-  der Mitschnitt keinen erfolgreichen `server/discover` und jede spätere Anfrage
-  mit `2026-07-28` in `_meta`enthält. Verwende es als CI-Schutz.
-- `peers.ts` startet die Peers. `InPlaceStdioClientTransport` ist eine leere
-  Unterklasse von `StdioClientTransport`. SDK 2.4.0 führt die stdio-Sondierung nur für die Basisklasse in einem
-  kurzlebigen separaten Prozess aus. Die Unterklasse hält die
-  Sondierung deshalb im Prozess der Sitzung, wo der Mitschnitt sie erfassen kann.
-- `outcomes.ts` meldet `unsupported` wenn der Peer keine
-  Fähigkeit ankündigt oder kein Tool auflistet, ohne die Anfrage zu senden. Es meldet
-  `failed` wenn eine Anfrage gesendet wurde und fehlschlug.
-- `policy.ts` enthält die Berechtigungsregel des Labors, beschrieben unter
+  HTTP (`recordingFetch`). `proveRevision()` entscheidet allein anhand des Traces,
+  welche Revision verwendet wurde. `requireModern()` löst `SilentDowngradeError` aus, sofern
+  der Trace nicht ein erfolgreiches `server/discover` und in jeder späteren Anfrage
+  den Wert `2026-07-28` in `_meta`nachweist. Verwenden Sie dies als CI-Schutzprüfung.
+- `peers.ts` startet die Gegenstellen. `InPlaceStdioClientTransport` ist eine leere
+  Unterklasse von `StdioClientTransport`. SDK 2.4.0 führt die stdio-Sondierung nur für die Basisklasse auf einem
+  kurzlebigen Schwesterprozess aus. Die Unterklasse hält
+  die Sondierung daher auf dem Prozess der Sitzung, wo sie im Trace sichtbar ist.
+- `outcomes.ts` meldet `unsupported` , wenn die Gegenstelle eine
+  Funktion nicht bekannt gibt oder ein Tool nicht auflistet, ohne die Anfrage zu senden. Es meldet
+  `failed` , wenn eine Anfrage gesendet wurde und fehlgeschlagen ist.
+- `policy.ts` enthält die Berechtigungsregel des Labs, die in
   [Beobachtetes SDK-Verhalten](#observed-sdk-behavior).
 
 ## Was die einzelnen Tests nachweisen
 
-Die Testnamen sind als `suite > test`.
+Testnamen werden dargestellt als `suite > test`.
 
 | Test | Nachweis | Regel |
 | --- | --- | --- |
-| ein Peer für 2026-07-28 im Auto-Modus > ermittelt 2026-07-28, sendet niemals initialize und erhält schema-konforme strukturierte Inhalte | `mode: 'auto'` liefert `getProtocolEra() === 'modern'` und `2026-07-28`. Der Mitschnitt ist `server/discover`, `tools/list`, `tools/call`, jede Anfrage enthält `2026-07-28` in `_meta`und `requireModern()` ist erfolgreich. | stdio: ein Client für beide Protokollgenerationen "**SOLLTE** mit `server/discover` sonden, bevor er eine andere Anfrage sendet" ([stdio](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio#backward-compatibility)) |
-| ein Peer für 2026-07-28 im Auto-Modus > sondiert mit dem Basiswert StdioClientTransport in einem separaten Prozess, sodass der Sitzungsmitschnitt die Protokollgeneration nicht belegen kann | Mit dem Basiswert `StdioClientTransport`beginnt der Sitzungsmitschnitt bei `tools/list`, daher `proveRevision()` besagt `unproven` und `requireModern()` wirft einen Fehler, obwohl `getProtocolEra()` besagt `modern`. | Übung: Belege die Protokollgeneration anhand eines aufgezeichneten Datenverkehrs |
-| ein Peer für 2025-11-25 im Auto-Modus > fällt auf initialize zurück, wenn der Server bei/discover mit method-not-found, invalid-params, einer implementierungsdefinierten Antwort oder einem leeren Ergebnis antwortet (4 Tests) | `-32601`, `-32602`, `-32000` und ein leeres Ergebnis führen alle zum Rückfall auf `initialize` bei `2025-11-25`. Der Aufruf funktioniert weiterhin, und `requireModern()` wirft einen Fehler. | stdio: „Der Rückfall **DARF NICHT** von einem bestimmten Fehlercode abhängen“ |
-| ein Peer für 2025-11-25 im Auto-Modus > zeigt initialize, aber nicht die Sondierung, wenn das Basis-StdioClientTransport in einem separaten Prozess sondiert | Mit der Sondierung im separaten Prozess zeigt der Sitzungsmitschnitt `initialize` und `notifications/initialized` und kein `server/discover`. | Übung wie oben |
-| ein stilles Downgrade schlägt fehl > der Pin-Modus verweigert einen Peer für 2025-11-25 vor initialize | `{ pin: '2026-07-28' }` weist mit `SdkError` Code `EraNegotiationFailed`ab. Nur `server/discover` wurde gesendet. | [Versionierung](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning#compatibility-matrix): moderner Client mit älterem Server: „Bei stdio SOLLTEN Clients **SOLLTE** zuerst `server/discover` senden, um deterministisch fehlzuschlagen“ |
-| ein stilles Downgrade schlägt fehl > der Pin-Modus mit einer Sondierung in einem separaten Prozess startet den sitzungseigenen Prozess nie | Mit der Sondierung im separaten Prozess schlägt der Pin-Modus fehl, bevor der Sitzungsprozess etwas sendet. | Übung wie oben |
-| ein stilles Downgrade schlägt fehl > der Standardmodus verwendet 2025-11-25 ohne Sondierung, und die Mitschnittprüfung erkennt das | Der Standardmodus (`'legacy'`) sendet `initialize` zuerst, stellt die Verbindung mit `2025-11-25`her und der Aufruf funktioniert. Nur `requireModern()` bemerkt es. | Übung: die Mitschnittprüfung des Labors |
-| ein stilles Downgrade schlägt fehl > der Standardmodus schlägt bei einem Peer fehl, der ausschließlich 2026-07-28 unterstützt | Der strikte Peer verweigert `initialize` mit `UnsupportedProtocolVersionError` (`-32022`) und `supported: ['2026-07-28']`, daher `connect()` wird die Anfrage abgelehnt. | [Versionierung](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning#compatibility-matrix): Ein älterer Client mit einem modernen Server schlägt fehl, und der Fehlercode ist implementierungsdefiniert. Ein Server, der ausschließlich moderne Versionen unterstützt, "**SOLLTE** die unterstützten Protokollversionen in jedem Fehler nennen, den er an eine `initialize` Anfrage zurückgibt“ |
-| ein Peer, der nie auf die Sondierung antwortet > gilt nach dem 500-ms-Timeout der Sondierung im Auto-Modus bei stdio als veraltet | Keine Antwort innerhalb von `probe.timeoutMs` führt zum Rückfall auf `initialize`. | stdio: „antwortet nicht innerhalb eines angemessenen Zeitlimits: Der Server ist veraltet“ |
-| ein Peer, der nie auf die Sondierung antwortet > wird im Pin-Modus abgelehnt, statt auf eine ältere Version zurückzufallen | Dasselbe Schweigen führt im Pin-Modus zur Ablehnung mit `EraNegotiationFailed` . | Versionierung wie oben: deterministisch fehlschlagen |
-| ein Peer, der nie auf die Sondierung antwortet > schlägt innerhalb des Zeitlimits fehl, wenn der Peer tot ist (schweigt oder unleserliche Daten sendet) | Ein toter Peer wird mit `SdkError` Code `RequestTimeout` innerhalb der Zeitlimits für Sondierung und Anfrage abgelehnt. Der Mitschnitt bleibt `unproven`. | Übung: Jede Wartezeit begrenzen |
-| Die Authentifizierung wählt über Streamable HTTP nie eine Protokollgeneration aus > ein 401 bei der Sondierung lehnt die Verbindung ab() und sendet niemals initialize | Ein 401 führt zur Ablehnung mit `SdkHttpError` Code `ClientHttpAuthentication`, Status 401. Der einzige HTTP-Austausch ist die Sondierung. | Übung: 401 und 403 stammen von der [Autorisierung](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization), nicht von der Versionierung |
-| Die Authentifizierung wählt über Streamable HTTP nie eine Protokollgeneration aus > ein 403 mit insufficient_scope wird als InsufficientScopeError weitergegeben und sendet niemals initialize | Ein 403 mit `WWW-Authenticate: Bearer error="insufficient_scope"` wird mit `InsufficientScopeError`abgelehnt, was kein `SdkError`ist. Kein `initialize`. | Wie oben |
-| Die Authentifizierung wählt über Streamable HTTP nie eine Protokollgeneration aus > ein einfacher 403 bei der Sondierung führt zur Ablehnung mit ClientHttpForbidden | Ein 403 ohne diesen Header führt zur Ablehnung mit `SdkHttpError` Code `ClientHttpForbidden`. Der Test beantwortet die Sondierung mit einem lokalen `fetch` Stub. | Wie oben |
-| Ein Ausfall ist über Streamable HTTP kein Beleg für eine Protokollgeneration > ein 500 bei der Sondierung führt zur Ablehnung mit EraNegotiationFailed | Ein 500 führt zur Ablehnung mit `SdkHttpError` Code `EraNegotiationFailed`, Status 500. Verwendet einen Stub. | Übung: Ein Ausfall ist kein Beleg für eine Protokollgeneration |
-| Ein Ausfall ist über Streamable HTTP kein Beleg für eine Protokollgeneration > keine Antwort innerhalb des Sondierungszeitlimits führt zur Ablehnung mit RequestTimeout | Eine hängende Sondierung führt zur Ablehnung mit `SdkError` Code `RequestTimeout` über HTTP. Es erfolgt kein Rückfall. Verwendet einen Stub. | Wie oben |
-| ein leeres 400 bei der Sondierung > führt im Auto-Modus zum Rückfall auf 2025-11-25 | Ein leeres 400 führt zum Rückfall auf `initialize`, dann `tools/list` und `tools/call` funktionieren. | Streamable HTTP: Bei 400 "**SOLLTE** der Client den Antworttext untersuchen“; ein leerer Antworttext bedeutet „auf `initialize`" ([Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#backward-compatibility)) |
-| ein leeres 400 bei der Sondierung > wird im Pin-Modus abgelehnt, statt auf eine ältere Version zurückzufallen | Dasselbe 400 führt zur Ablehnung mit `EraNegotiationFailed` im Pin-Modus. | Wie oben |
-| Nicht unterstützt ist nicht fehlgeschlagen > meldet eine fehlende Fähigkeit und ein fehlendes Tool als nicht unterstützt, ohne sie zu senden | `resources` und `get_alerts` werden als `unsupported`gemeldet. Weder `resources/list` noch `tools/call` wird gesendet. | Übung: Nicht unterstützt und fehlgeschlagen erfordern unterschiedliche Lösungen |
-| Ein Berechtigungsfehler ist ein Fehlschlag, niemals ein Grund für ein Downgrade > ein verweigerter tools/Aufruf gilt als fehlgeschlagen, und die Sitzung bleibt bei 2026-07-28 | `-32010` bei `tools/call` lautet `failed`, die Protokollgeneration bleibt `modern`, und kein `initialize` wird gesendet. Mit dem Token ist der Aufruf `ok`. | Übung: Zugangsdaten korrigieren, niemals ein Downgrade durchführen |
-| Ein Berechtigungsfehler ist ein Fehlschlag, niemals ein Grund für ein Downgrade > Der Auto-Modus von SDK 2.4.0 interpretiert eine verweigerte stdio-Sondierung als veraltet und sendet initialize | Mit `--guard-discover`erhält die Sondierung `-32010`, und `'auto'` sendet trotzdem `initialize` . Zeichnet das SDK-Verhalten auf. | stdio, wörtlich genommen: „jeder andere Fehler ... der Server ist veraltet“ |
-| Ein Berechtigungsfehler ist ein Fehlschlag, niemals ein Grund für ein Downgrade > Die Schutzprüfung des Labors verhindert initialize nach einer verweigerten stdio-Sondierung | `refusePermissionFallback()` weist mit `connect()` ab, bevor `PermissionDeniedError` gesendet wird `initialize` gesendet wird. | Übung: die bewusste Abweichung des Labors vom Wortlaut |
-| Ein Berechtigungsfehler ist ein Fehlschlag, niemals ein Grund für ein Downgrade > Auch der Pin-Modus verhindert initialize nach einer verweigerten stdio-Sondierung | Der Pin-Modus lehnt mit `EraNegotiationFailed`ab, und nur `server/discover` wurde gesendet. | Versionierung wie oben: deterministisch fehlschlagen |
-| Strukturierter Inhalt, der das Ausgabeschema verletzt > wird vom Client abgelehnt und als fehlgeschlagen gemeldet (modern, legacy) | Mit `--bad-output`, `callTool()` wirft `ProtocolError` `-32602` „Strukturierter Inhalt entspricht nicht dem Ausgabeschema“, in beiden Epochen. Der fehlerhafte Inhalt wurde übermittelt, also wurde das Tool ausgeführt. | [Tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools#output-schema): „Server **MÜSSEN** bereitstellen, die diesem Schema entsprechen“ und „Clients **SOLLTEN** strukturierte Ergebnisse anhand dieses Schemas validieren“ |
-| Strukturierter Inhalt, der das Ausgabeschema verletzt > wird von SDK 2.4.0 nicht überprüft, wenn callTool() ausgeführt wird, bevor listTools() | Ohne ein früheres `listTools()`, `callTool()` gibt den fehlerhaften Inhalt ohne Fehler zurück. Dokumentiert das SDK-Verhalten. | Wie oben |
+| eine Gegenstelle mit 2026-07-28 im Auto-Modus > erkennt 2026-07-28, sendet nie initialize und erhält schemakonforme strukturierte Inhalte | `mode: 'auto'` liefert `getProtocolEra() === 'modern'` und `2026-07-28`. Der Trace ist `server/discover`, `tools/list`, `tools/call`, jede Anfrage trägt `2026-07-28` in `_meta`, und `requireModern()` ist erfolgreich. | stdio: Ein Client für beide Protokollgenerationen "**SOLLTE** mit `server/discover` sondieren, bevor er eine andere Anfrage sendet“ ([stdio](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio#backward-compatibility)) |
+| eine Gegenstelle mit 2026-07-28 im Auto-Modus > sondiert mit dem Basis-StdioClientTransport auf einem Schwesterprozess, sodass der Sitzungstrace die Protokollgeneration nicht nachweisen kann | Mit dem Basis- `StdioClientTransport`beginnt der Sitzungstrace bei `tools/list`, sodass `proveRevision()` meldet `unproven` und `requireModern()` eine Ausnahme auslöst, obwohl `getProtocolEra()` meldet `modern`. | Praxis: Die Protokollgeneration anhand eines aufgezeichneten Datenverkehrs nachweisen |
+| eine Gegenstelle mit 2025-11-25 im Auto-Modus > greift auf initialize zurück, wenn server/discover method-not-found, invalid-params, einen implementierungsdefinierten Fehler oder ein leeres Ergebnis zurückgibt (4 Tests) | `-32601`, `-32602`, `-32000` und ein leeres Ergebnis führen alle zum Rückgriff auf `initialize` bei `2025-11-25`. Der Aufruf funktioniert weiterhin und `requireModern()` löst eine Ausnahme aus. | stdio: „Der Rückgriff **DARF NICHT** an einen bestimmten Fehlercode gebunden sein“ |
+| eine Gegenstelle mit 2025-11-25 im Auto-Modus > zeigt initialize, aber nicht die Sondierung, wenn der Basis-StdioClientTransport auf einem Schwesterprozess sondiert | Bei der Sondierung auf einem Schwesterprozess zeigt der Sitzungstrace `initialize` und `notifications/initialized` und kein `server/discover`. | Praxis, wie oben |
+| ein stilles Downgrade schlägt fehl > der Pin-Modus verweigert eine Gegenstelle mit 2025-11-25 vor initialize | `{ pin: '2026-07-28' }` weist mit `SdkError` dem Code `EraNegotiationFailed`zurück. Nur `server/discover` wurde gesendet. | [Versionierung](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning#compatibility-matrix), moderner Client gegenüber Legacy-Server: „Bei stdio **SOLLTEN** Clients zuerst `server/discover` senden, um deterministisch fehlzuschlagen“ |
+| ein stilles Downgrade schlägt fehl > der Pin-Modus mit Sondierung auf einem Schwesterprozess startet den eigenen Prozess der Sitzung nie | Bei der Sondierung auf einem Schwesterprozess schlägt der Pin-Modus fehl, bevor der Sitzungsprozess etwas sendet. | Versionierung, wie oben |
+| ein stilles Downgrade schlägt fehl > der Standardmodus verwendet 2025-11-25 ohne Sondierung, und die Trace-Schutzprüfung erkennt dies | Der Standardmodus (`'legacy'`) sendet zuerst `initialize` , stellt eine Verbindung mit `2025-11-25`her, und der Aufruf funktioniert. Nur `requireModern()` bemerkt dies. | Praxis: die Trace-Schutzprüfung des Labs |
+| ein stilles Downgrade schlägt fehl > der Standardmodus schlägt gegenüber einer Gegenstelle, die nur 2026-07-28 unterstützt, ausdrücklich fehl | Die strikte Gegenstelle weist `initialize` mit `UnsupportedProtocolVersionError` (`-32022`) und `supported: ['2026-07-28']`zurück, sodass `connect()` ablehnt. | [Versionierung](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning#compatibility-matrix): Ein Legacy-Client gegenüber einem modernen Server schlägt fehl, und der Fehlercode ist implementierungsdefiniert. Ein ausschließlich moderner Server "**SOLLTE** die unterstützten Protokollversionen in jedem Fehler nennen, den er auf eine `initialize` -Anfrage zurückgibt“ |
+| eine Gegenstelle, die nie auf die Sondierung antwortet > gilt bei stdio im Auto-Modus nach dem Sondierungs-Timeout von 500 ms als Legacy | Keine Antwort innerhalb von `probe.timeoutMs` führt zum Rückgriff auf `initialize`. | stdio: „antwortet nicht innerhalb eines angemessenen Zeitlimits: Der Server ist Legacy“ |
+| eine Gegenstelle, die nie auf die Sondierung antwortet > schlägt im Pin-Modus fehl, statt zurückzugreifen | Dasselbe Ausbleiben einer Antwort führt im Pin-Modus zur Ablehnung mit `EraNegotiationFailed` . | Versionierung, wie oben: deterministisch fehlschlagen |
+| eine Gegenstelle, die nie auf die Sondierung antwortet > schlägt innerhalb der Zeitgrenze fehl, wenn die Gegenstelle ausgefallen ist (keine Antwort, ungültige Daten) | Eine ausgefallene Gegenstelle führt innerhalb der Timeouts für Sondierung und Anfrage zur Ablehnung mit `SdkError` dem Code `RequestTimeout` . Der Trace bleibt `unproven`. | Praxis: Jede Wartezeit begrenzen |
+| Authentifizierung wählt bei Streamable HTTP nie eine Protokollgeneration > ein 401 bei der Sondierung führt zur Ablehnung von connect() und sendet nie initialize | Ein 401 führt zur Ablehnung mit `SdkHttpError` dem Code `ClientHttpAuthentication`, Status 401. Der einzige HTTP-Austausch ist die Sondierung. | Praxis: 401 und 403 stammen aus der [Autorisierung](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization), nicht aus der Versionierung |
+| Authentifizierung wählt bei Streamable HTTP nie eine Protokollgeneration > ein 403 mit insufficient_scope wird als InsufficientScopeError weitergegeben und sendet nie initialize | Ein 403 mit `WWW-Authenticate: Bearer error="insufficient_scope"` führt zur Ablehnung mit `InsufficientScopeError`, was kein `SdkError`ist. Kein `initialize`. | Wie oben |
+| Authentifizierung wählt bei Streamable HTTP nie eine Protokollgeneration > ein 403 ohne Zusatz bei der Sondierung führt zur Ablehnung mit ClientHttpForbidden | Ein 403 ohne diesen Header führt zur Ablehnung mit `SdkHttpError` dem Code `ClientHttpForbidden`. Der Test beantwortet die Sondierung mit einem lokalen `fetch` -Stub. | Wie oben |
+| ein Ausfall ist bei Streamable HTTP kein Nachweis einer Protokollgeneration > ein 500 bei der Sondierung führt zur Ablehnung mit EraNegotiationFailed | Ein 500 führt zur Ablehnung mit `SdkHttpError` dem Code `EraNegotiationFailed`, Status 500. Verwendet einen Stub. | Praxis: Ein Ausfall ist kein Nachweis einer Protokollgeneration |
+| ein Ausfall ist bei Streamable HTTP kein Nachweis einer Protokollgeneration > keine Antwort innerhalb des Sondierungs-Timeouts führt zur Ablehnung mit RequestTimeout | Eine hängende Sondierung führt über HTTP zur Ablehnung mit `SdkError` dem Code `RequestTimeout` . Es erfolgt kein Rückgriff. Verwendet einen Stub. | Wie oben |
+| ein leerer 400 bei der Sondierung > greift im Auto-Modus auf 2025-11-25 zurück | Ein leerer 400 führt zum Rückgriff auf `initialize`, danach funktionieren `tools/list` und `tools/call` . | Streamable HTTP: Bei 400 "**SOLLTE** der Client den Antworttext untersuchen“; ein leerer Text bedeutet „Rückgriff auf `initialize`" ([Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#backward-compatibility)) |
+| ein leerer 400 bei der Sondierung > schlägt im Pin-Modus fehl, statt zurückzugreifen | Derselbe 400 führt im Pin-Modus zur Ablehnung mit `EraNegotiationFailed` . | Wie oben |
+| nicht unterstützt ist nicht fehlgeschlagen > meldet eine fehlende Funktion und ein fehlendes Tool als nicht unterstützt, ohne entsprechende Anfragen zu senden | `resources` und `get_alerts` sind `unsupported`. Weder `resources/list` noch `tools/call` wird gesendet. | Praxis: Nicht unterstützte und fehlgeschlagene Vorgänge erfordern unterschiedliche Lösungen |
+| ein Berechtigungsfehler ist ein Fehlschlag, nie ein Downgrade > ein verweigerter tools/Aufruf ist fehlgeschlagen, und die Sitzung bleibt bei 2026-07-28 | `-32010` bei `tools/call` ist `failed`, die Protokollgeneration bleibt `modern`, und kein `initialize` wird gesendet. Mit dem Token ist der Aufruf `ok`. | Praxis: Zugangsdaten korrigieren, nie ein Downgrade durchführen |
+| ein Berechtigungsfehler ist ein Fehlschlag, nie ein Downgrade > der Auto-Modus von SDK 2.4.0 deutet eine verweigerte stdio-Sondierung als Legacy und sendet initialize | Mit `--guard-discover`erhält die Sondierung `-32010`, und `'auto'` sendet dennoch `initialize` . Dokumentiert das SDK-Verhalten. | stdio, dem Wortlaut nach: „jeder andere Fehler ... der Server ist Legacy“ |
+| ein Berechtigungsfehler ist ein Fehlschlag, nie ein Downgrade > die Schutzprüfung des Labs stoppt eine verweigerte stdio-Sondierung vor initialize | `refusePermissionFallback()` weist `connect()` mit `PermissionDeniedError` zurück, bevor `initialize` gesendet wird. | Praxis: die bewusste Abweichung des Labs vom Wortlaut |
+| ein Berechtigungsfehler ist ein Fehlschlag, nie ein Downgrade > auch der Pin-Modus stoppt eine verweigerte stdio-Sondierung vor initialize | Der Pin-Modus lehnt mit `EraNegotiationFailed`ab, und nur `server/discover` wurde gesendet. | Versionierung, wie oben: deterministisch fehlschlagen |
+| strukturierte Inhalte, die gegen das Ausgabeschema verstoßen > wird vom Client abgelehnt und als fehlgeschlagen gemeldet (modern, legacy) | Mit `--bad-output`, `callTool()` wirft `ProtocolError` `-32602` „Structured content does not match the tool's output schema“, in beiden Epochen. Der fehlerhafte Inhalt wird übertragen, also wurde das Tool ausgeführt. | [Werkzeuge](https://modelcontextprotocol.io/specification/2026-07-28/server/tools#output-schema): „Server **MÜSSEN** strukturierte Ergebnisse bereitstellen, die diesem Schema entsprechen“ und „Clients **SOLLTEN** strukturierte Ergebnisse anhand dieses Schemas validieren“ |
+| strukturierte Inhalte, die gegen das Ausgabeschema verstoßen > wird von SDK 2.4.0 nicht geprüft, wenn callTool() vor listTools ausgeführt wird() | Ohne einen vorherigen `listTools()`, `callTool()` gibt es den fehlerhaften Inhalt ohne Fehler zurück. Dokumentiert das SDK-Verhalten. | Wie oben |
 
 ## Beobachtetes SDK-Verhalten
 
-Diese Ergebnisse stammen aus den Testläufen am 2026-12-05 mit SDK 2.4.0, Node.js 26.14.0
+Diese Ergebnisse stammen aus den Testläufen vom 2026-12-05 mit SDK 2.4.0, Node.js 26.14.0
 und Python 3.13.14 unter Windows.
 
-- **Die stdio-Sonde läuft in einem Geschwisterprozess.** Die Basisklasse
-  `StdioClientTransport` führt die Sonde in einem kurzlebigen zweiten Prozess aus, sodass deine
-  Sitzungsspur nie `server/discover`. Verwende eine Unterklasse wie
-  `InPlaceStdioClientTransport`, wenn du die Sonde in derselben Spur benötigst.
-- **Authentifizierung über HTTP wählt nie eine Ära aus.** Ein 401 liefert
-  `SdkHttpError(ClientHttpAuthentication)` und ein nacktes 403 liefert
+- **Die stdio-Probe wird in einem separaten Prozess ausgeführt.** Die Basis
+  `StdioClientTransport` führt die Proben in einem kurzlebigen zweiten Prozess aus, sodass Ihr
+  Sitzungs-Trace niemals `server/discover`anzeigt. Verwenden Sie eine Unterklasse wie
+  `InPlaceStdioClientTransport`, wenn Sie die Probe im selben Trace benötigen.
+- **Die Authentifizierung über HTTP wählt niemals eine Epoche aus.** Ein 401 liefert
+  `SdkHttpError(ClientHttpAuthentication)` und ein schlichtes 403 liefert
   `SdkHttpError(ClientHttpForbidden)`. Ein 403 mit
   `error="insufficient_scope"` liefert `InsufficientScopeError` stattdessen: Der
-  Scope-Eskalationspfad des Transports wirft es, wenn du keinen
-  OAuth-Anbieter konfiguriert hast, und der Fehler erreicht `connect()` unverändert. Fange beide ab, wenn
-  du 403 behandelst. Das Python-SDK 2.3.0 fällt bei einem nackten 401 zurück; das TypeScript-SDK
+  Scope-Eskalationspfad des Transports löst ihn aus, wenn Sie keinen
+  OAuth-Anbieter konfiguriert haben, und der Fehler erreicht `connect()` unverändert. Fangen Sie beide ab, wenn
+  Sie 403 behandeln. Python SDK 2.3.0 greift bei einem schlichten 401 auf die ältere Variante zurück; TypeScript SDK
   2.4.0 tut das nicht.
-- **Ein Berechtigungsfehler bei der stdio-Sonde wählt eine Ära aus.** `'auto'`
+- **Ein Berechtigungsfehler bei der stdio-Probe wählt eine Epoche aus.** `'auto'`
   behandelt `-32010` wie jeden anderen nicht erkannten Fehler und sendet `initialize`.
   Das entspricht dem Wortlaut der stdio-Regel, verbirgt aber das eigentliche Problem.
-  Verwende den Pin-Modus oder eine Schutzvorrichtung wie `refusePermissionFallback()`.
-- **Die Ausgabevalidierung benötigt einen aufgewärmten Cache.** `callTool()` prüft
-  `structuredContent` gegen den `outputSchema` der durch einen früheren
-  `listTools()`zwischengespeichert wurde, in beiden Epochen. Ohne diesen Aufruf wird nicht validiert. Deshalb
-  das `tryTool()` listet zuerst die Tools auf.
-- **Ein nicht erreichbarer stdio-Peer erreicht `initialize`.** Stille bei der stdio-Sonde
-  bedeutet legacy, also `'auto'` sendet `initialize` und läuft dann mit
-  `RequestTimeout`in einen Timeout. Übergib `{ timeout }` an `connect()` um diese Wartezeit zu begrenzen.
+  Verwenden Sie den Pin-Modus oder eine Schutzbedingung wie `refusePermissionFallback()`.
+- **Die Ausgabevalidierung benötigt einen gefüllten Cache.** `callTool()` prüft
+  `structuredContent` gegen die `outputSchema` die durch einen früheren
+  `listTools()`im Cache gespeichert wurde, und zwar in beiden Epochen. Ohne diesen Aufruf wird die Ausgabe nicht validiert. Deshalb
+  listet `tryTool()` zuerst die Tools auf.
+- **Ein nicht reagierender stdio-Peer erreicht `initialize`.** Stille bei der stdio-Probe
+  bedeutet legacy, also sendet `'auto'` und läuft dann mit `initialize` in eine Zeitüberschreitung. Übergeben Sie
+  `RequestTimeout`, um `{ timeout }` zu `connect()` damit diese Wartezeit zu begrenzen.
 
 ## Nicht abgedeckt
 
 **NICHT VERIFIZIERT:**
 
-- **Linux und macOS.** Die Suite lief nur unter Windows. Die Beispiel-CI führt sie unter
-  Linux aus, und bisher hat kein CI-Lauf sie ausgeführt.
-- **Der `-32022` Korrektur-Retry.** Die Python-Suite prüft, dass ein Client
-  nach `-32022`noch einmal mit einer gemeinsamen Version versucht. Dieser Port tut das nicht, weil
-  dafür zuerst eine unbekannte Version anbieten müsste. Die
-  `supportedProtocolVersions` Option des SDK könnte das ermöglichen, wurde aber nicht ausprobiert.
-- **`-32020` und `-32021` bei der Sonde.** Kein eingefrorener Peer sendet sie, daher wurde die
+- **Linux und macOS.** Die Testsuite wurde nur unter Windows ausgeführt. Die Beispiel-CI führt sie unter
+  Linux aus, aber bisher hat kein CI-Lauf sie tatsächlich ausgeführt.
+- **Der `-32022` korrigierende Retry.** prüft, dass ein Client
+  einmal mit einer gemeinsamen Version erneut versucht, nachdem `-32022`. Dieser Port tut das nicht, denn
+  dafür müsste der Client zunächst eine unbekannte Version anbieten. Die
+  `supportedProtocolVersions` Option des SDK könnte dies ermöglichen, wurde aber nicht getestet.
+- **`-32020` und `-32021` bei der Probe.** Kein eingefrorener Peer sendet sie, daher wurde die
   Behandlung durch das SDK nicht getestet.
-- **Öffentlich `npm ci`.** Die Lockdatei enthält den internen npm-Proxy, den die
+- **Öffentliches `npm ci`.** Die Lockdatei enthält den internen npm-Proxy, den auch die
   anderen eingecheckten Lockdateien verwenden. `npm ci` aus der öffentlichen Registry wurde nicht
   ausgeführt.
-
 
 ---
 

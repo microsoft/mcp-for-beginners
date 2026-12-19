@@ -1,197 +1,165 @@
-# Kajian Kes: Menyambung ke Pelayan Microsoft Learn Docs MCP dari Klien
+# Kajian kes: Mendapatkan dokumentasi dan rancangan pembelajaran dengan MCP
 
-Pernahkah anda mendapati diri anda terpaksa bertukar antara tapak dokumentasi, Stack Overflow, dan tab enjin carian yang tidak berkesudahan, sambil cuba menyelesaikan masalah dalam kod anda? Mungkin anda menyimpan monitor kedua hanya untuk dokumen, atau anda sentiasa alt-tab antara IDE dan pelayar. Bukankah lebih baik jika anda dapat membawa dokumentasi terus ke dalam aliran kerja anda—diintegrasikan ke dalam aplikasi anda, IDE, atau bahkan alat tersuai anda sendiri? Dalam kajian kes ini, kita akan meneroka bagaimana melakukan perkara itu dengan menyambung terus ke pelayan Microsoft Learn Docs MCP dari aplikasi klien anda sendiri.
+Bawa dokumentasi ke terminal atau editor anda melalui alat MCP. Pelajaran ini
+menggunakan SDK Python rasmi untuk mencari dokumentasi, kemudian menggunakan semula keupayaan carian itu untuk membina
+rancangan pembelajaran minggu demi minggu.
 
-## Gambaran Keseluruhan
+Pelajaran ini menyasarkan [Spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Pembangunan moden bukan sahaja menulis kod—ia adalah tentang mendapatkan maklumat yang tepat pada masa yang tepat. Dokumentasi ada di mana-mana, tetapi jarang berada di tempat yang anda perlukan paling banyak: di dalam alat dan aliran kerja anda. Dengan mengintegrasikan pengambilan dokumentasi terus ke dalam aplikasi anda, anda boleh menjimatkan masa, mengurangkan pertukaran konteks, dan meningkatkan produktiviti. Dalam bahagian ini, kami akan tunjukkan cara menyambungkan klien ke pelayan Microsoft Learn Docs MCP, supaya anda boleh mengakses dokumentasi masa nyata yang peka konteks tanpa meninggalkan aplikasi anda.
+**Tahap:** Pertengahan. **Masa:** 45–90 minit, tidak termasuk pemasangan dan
+muat turun. Mulakan dengan [latihan klien modul 3](../../03-GettingStarted/02-client/README.md)
+dan [modul 8](../../08-BestPractices/README.md). Anda memerlukan Python 3.10 atau lebih baharu
+serta terminal; pemasangan memerlukan akses internet. Latihan setempat lalai
+tidak memerlukan akaun mahupun sambungan rangkaian yang berterusan.
 
-Kami akan melalui proses membina sambungan, menghantar permintaan, dan mengendalikan respons penstriman dengan cekap. Pendekatan ini bukan sahaja mempermudah aliran kerja anda tetapi juga membuka peluang untuk membina alat pembangun yang lebih pintar dan membantu.
+Klien ialah program yang meminta alat; pelayan menyediakan alat tersebut.
+*stdio* bermaksud program bertukar-tukar mesej melalui input dan output standard.
+Panduan ini menggunakan Streamable HTTP untuk pelayan setempat dan contoh jauh pilihan. Tanpa
+atau dengan `--server` (atau bersama `--server demo`), klien Python
+memulakan pelayan setempat dan menggunakan stdio.
 
-## Objektif Pembelajaran
+## Objektif pembelajaran
 
-Mengapa kita melakukan ini? Kerana pengalaman pembangun terbaik adalah yang menghilangkan halangan. Bayangkan dunia di mana penyunting kod, chatbot, atau aplikasi web anda boleh menjawab soalan dokumentasi dengan serta-merta, menggunakan kandungan terkini dari Microsoft Learn. Menjelang akhir bab ini, anda akan tahu bagaimana untuk:
+- Sambungkan klien ke pelayan MCP melalui stdio atau Streamable HTTP.
+- Sahkan sokongan MCP 2026-07-28 dengan permintaan penemuan sebenar.
+- Temui dan panggil `microsoft_docs_search` dengan pertanyaan.
+- Kendalikan hasil teks bertip, output berstruktur dan kegagalan alat.
+- Tukarkan topik dan tempoh kepada rancangan pembelajaran yang berasaskan dokumentasi yang dipulangkan.
+- Konfigurasikan klien editor tanpa mengelirukan konfigurasi klien dengan
+  keserasian protokol pelayan.
 
-- Memahami asas komunikasi pelayan-klien MCP untuk dokumentasi
-- Melaksanakan aplikasi konsol atau web untuk menyambung ke pelayan Microsoft Learn Docs MCP
-- Menggunakan klien HTTP penstriman untuk pengambilan dokumentasi masa nyata
-- Merekod dan mentafsir respons dokumentasi dalam aplikasi anda
+## Sempadan protokol dan penyedia
 
-Anda akan melihat bagaimana kemahiran ini boleh membantu anda membina alat yang bukan sahaja responsif, tetapi benar-benar interaktif dan peka konteks.
+Contoh Python yang boleh dijalankan menggunakan `mcp==2.3.0` dan MCP **2026-07-28** secara lalai.
+Contoh ini menggunakan pelayan SDK setempat sebenar dengan set rujukan luar talian pilihan yang dilabel dengan jelas. Tiada akaun model atau awan diperlukan.
+Tiada akaun model atau awan diperlukan.
 
-## Senario 1 - Pengambilan Dokumentasi Masa Nyata dengan MCP
+Pada **3 Disember 2026**, titik akhir Microsoft Learn awam menolak permintaan penemuan
+moden sebenar dengan `Method 'server/discover' is not available.`
+Pelaksanaan keserasian legasi yang dinyatakan secara jelas merundingkan **2025-06-18** dan berjaya
+mendapatkan dokumentasi. Oleh itu, contoh ini tidak pernah menurunkan versi secara senyap: operasi moden setempat dan saling kendali legasi luaran ialah latihan yang berasingan.
+operasi moden setempat dan saling kendali legasi luaran ialah latihan yang berasingan.
 
-Dalam senario ini, kami akan tunjukkan cara menyambungkan klien ke pelayan Microsoft Learn Docs MCP, supaya anda boleh mengakses dokumentasi masa nyata yang peka konteks tanpa meninggalkan aplikasi anda.
+MCP moden berasaskan permintaan, bukannya sesi pemulaan. Lihat
+[pemversian dan keserasian](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning).
+Streamable HTTP ialah pengangkutan; ini tidak bermakna setiap hasil carian distrim token demi token. Contoh ini menunggu hasil alat bertip.
+Contoh ini menunggu hasil alat bertip.
 
-Mari kita praktikkan. Tugasan anda adalah untuk menulis aplikasi yang menyambung ke pelayan Microsoft Learn Docs MCP, memanggil alat `microsoft_docs_search`, dan merekod respons penstriman ke konsol.
+## Senario 1: Cari dokumentasi
 
-### Mengapa pendekatan ini?
-Kerana ia adalah asas untuk membina integrasi yang lebih maju—sama ada anda mahu mengendalikan chatbot, sambungan IDE, atau papan pemuka web.
+Cari kedua-dua cabang dalam [indeks penyelesaian](./solution/README.md). Ikuti
+[arahan persediaan Python](./solution/python/README.md), mulakan HTTP setempat
+pelayan seperti yang diterangkan di sana, kemudian jalankan dari `solution/python` direktori dalam
+terminal lain:
 
-Anda akan dapati kod dan arahan untuk senario ini dalam folder [`solution`](./solution/README.md) dalam kajian kes ini. Langkah-langkah akan memandu anda melalui penyediaan sambungan:
-- Gunakan SDK MCP rasmi dan klien HTTP yang boleh dipestream untuk sambungan
-- Panggil alat `microsoft_docs_search` dengan parameter carian untuk mendapatkan dokumentasi
-- Laksanakan pencatatan dan pengendalian ralat yang betul
-- Buat antara muka konsol interaktif supaya pengguna boleh memasukkan banyak pertanyaan carian
-
-Senario ini menunjukkan bagaimana untuk:
-- Menyambung ke pelayan Docs MCP
-- Menghantar pertanyaan
-- Menguraikan dan mencetak hasil
-
-Ini adalah contoh bagaimana penyelesaian dijalankan:
-
-```
-Prompt> What is Azure Key Vault?
-Answer> Azure Key Vault is a cloud service for securely storing and accessing secrets. ...
-```
-
-Di bawah adalah penyelesaian contoh minimal. Kod penuh dan butiran tersedia dalam folder penyelesaian.
-
-<details>
-<summary>Python</summary>
-
-```python
-import asyncio
-from mcp.client.streamable_http import streamablehttp_client
-from mcp import ClientSession
-
-async def main():
-    async with streamablehttp_client("https://learn.microsoft.com/api/mcp") as (read_stream, write_stream, _):
-        async with ClientSession(read_stream, write_stream) as session:
-            await session.initialize()
-            result = await session.call_tool("microsoft_docs_search", {"query": "Azure Functions best practices"})
-            print(result.content)
-
-if __name__ == "__main__":
-    asyncio.run(main())
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp --query "Azure Functions"
 ```
 
-- Untuk implementasi lengkap dan pencatatan, lihat [`scenario1.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario1.py).
-- Untuk arahan pemasangan dan penggunaan, lihat fail [`README.md`](./solution/python/README.md) dalam folder yang sama.
-</details>
+Klien menghantar `server/discover`, menyemak `supportedVersions`, menyenaraikan alat,
+dan memanggil `microsoft_docs_search`. Ia mencetak dokumentasi yang dipulangkan dan bukannya menganggap semua blok teks mempunyai struktur JSON khusus vendor yang sama.
+daripada menganggap semua blok teks mempunyai struktur JSON khusus vendor yang sama.
 
+Untuk penggunaan interaktif, abaikan `--query` dan masukkan beberapa pertanyaan.
+Periksa [`scenario1.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario1.py) dan
+[`docs_client.py`](../../../../09-CaseStudy/docs-mcp/solution/python/docs_client.py) yang dikongsi untuk mengikuti laluan permintaan.
 
-## Senario 2 - Aplikasi Web Penjana Pelan Kajian Interaktif dengan MCP
+### Latihan: Sambungkan ke Microsoft Learn
 
-Dalam senario ini, anda akan belajar cara mengintegrasikan Docs MCP ke dalam projek pembangunan web. Matlamatnya adalah untuk membolehkan pengguna mencari dokumentasi Microsoft Learn terus dari antara muka web, menjadikan dokumentasi boleh diakses serta-merta dalam aplikasi atau tapak anda.
-
-Anda akan lihat bagaimana untuk:
-- Menyediakan aplikasi web
-- Menyambung ke pelayan Docs MCP
-- Mengendalikan input pengguna dan memaparkan hasil
-
-Ini adalah contoh bagaimana penyelesaian dijalankan:
-
-```
-User> I want to learn about AI102 - so suggest the roadmap to get it started from learn for 6 weeks
-
-Assistant> Here’s a detailed 6-week roadmap to start your preparation for the AI-102: Designing and Implementing a Microsoft Azure AI Solution certification, using official Microsoft resources and focusing on exam skills areas:
-
----
-## Week 1: Introduction & Fundamentals
-- **Understand the Exam**: Review the [AI-102 exam skills outline](https://learn.microsoft.com/en-us/credentials/certifications/exams/ai-102/).
-- **Set up Azure**: Sign up for a free Azure account if you don't have one.
-- **Learning Path**: [Introduction to Azure AI services](https://learn.microsoft.com/en-us/training/modules/intro-to-azure-ai/)
-- **Focus**: Get familiar with Azure portal, AI capabilities, and necessary tools.
-
-....more weeks of the roadmap...
-
-Let me know if you want module-specific recommendations or need more customized weekly tasks!
+```shell
+python scenario1.py --server https://learn.microsoft.com/api/mcp --query "Azure Functions"
 ```
 
-Di bawah adalah penyelesaian contoh minimal. Kod penuh dan butiran tersedia dalam folder penyelesaian.
+Jika penemuan ketat ditolak, perhatikan kod keluar bukan sifar; jangan gambarkannya
+sebagai sambungan moden yang berjaya. Untuk menggunakan perkhidmatan luaran yang lebih lama secara sengaja,
+jalankan semula dengan bendera keserasian yang dinyatakan secara jelas:
 
-![Gambaran Kes Senario 2](../../../../translated_images/ms/scenario2.0c92726d5cd81f68.webp)
-
-<details>
-<summary>Python (Chainlit)</summary>
-
-Chainlit adalah rangka kerja untuk membina aplikasi web AI perbualan. Ia memudahkan penciptaan chatbot interaktif dan pembantu yang boleh memanggil alat MCP dan memaparkan hasil masa nyata. Ia sesuai untuk prototaip pantas dan antara muka mesra pengguna.
-
-```python
-import chainlit as cl
-import requests
-
-MCP_URL = "https://learn.microsoft.com/api/mcp"
-
-@cl.on_message
-def handle_message(message):
-    query = {"question": message}
-    response = requests.post(MCP_URL, json=query)
-    if response.ok:
-        result = response.json()
-        cl.Message(content=result.get("answer", "No answer found.")).send()
-    else:
-        cl.Message(content="Error: " + response.text).send()
+```shell
+python scenario1.py --server https://learn.microsoft.com/api/mcp --legacy-server --query "Azure Functions"
 ```
 
-- Untuk implementasi lengkap, lihat [`scenario2.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario2.py).
-- Untuk arahan penyediaan dan menjalankan, lihat [`README.md`](./solution/python/README.md).
-</details>
+Catatkan semakan yang dirundingkan dan dicetak ke stderr. Bandingkannya dengan demo moden setempat.
+Carian yang berjaya tidak dengan sendirinya membuktikan era protokol.
 
+## Senario 2: Jana rancangan pembelajaran mingguan
 
-## Senario 3: Dokumentasi Dalam Penyunting dengan Pelayan MCP dalam VS Code
+```shell
+python scenario2.py --server http://127.0.0.1:8000/mcp --topic "Azure Functions" --weeks 4
+```
 
-Jika anda ingin mendapatkan Microsoft Learn Docs terus dalam VS Code anda (daripada bertukar tab pelayar), anda boleh menggunakan pelayan MCP dalam penyunting anda. Ini membolehkan anda:
-- Mencari dan membaca dokumen dalam VS Code tanpa meninggalkan persekitaran pengkodan anda.
-- Merujuk dokumentasi dan menyisip pautan terus ke README atau fail kursus anda.
-- Menggabungkan GitHub Copilot dan MCP bersama untuk aliran kerja dokumentasi berkuasa AI yang lancar.
+CLI menerima input topik dan tempoh yang sama seperti latihan sembang web
+terdahulu. Ia mendapatkan bahan sumber untuk setiap minggu dan menghasilkan bahagian Markdown
+untuk asas, tutorial dan ulasan projek akhir/Ulasan. Abaikan argumen
+untuk memasukkan nilai secara interaktif.
 
-**Anda akan belajar bagaimana untuk:**
-- Menambah fail `.vscode/mcp.json` yang sah di akar ruang kerja anda (lihat contoh di bawah).
-- Membuka panel MCP atau menggunakan palet perintah dalam VS Code untuk mencari dan menyisip dokumen.
-- Merujuk dokumentasi terus dalam fail markdown semasa anda bekerja.
-- Menggabungkan aliran kerja ini dengan GitHub Copilot untuk produktiviti yang lebih tinggi.
+Outputnya ialah rancangan berasaskan carian, bukannya jawapan yang dijana oleh LLM atau sukatan pensijilan yang lengkap. Rujukan luar talian sengaja dihadkan.
+Rujukan luar talian sengaja dihadkan.
+Baca pelaksanaan dalam [`scenario2.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario2.py).
 
-Berikut adalah contoh bagaimana untuk menyediakan pelayan MCP dalam VS Code:
+### Latihan: Bandingkan bahan pembelajaran luar talian dan langsung
+
+1. Jana rancangan setempat selama empat minggu untuk `Azure Functions`.
+2. Perhatikan label `OFFLINE DEMO` dan set sumber yang sengaja kecil.
+3. Jana rancangan dua minggu menggunakan Learn dengan arahan saling kendali yang dinyatakan secara jelas dalam
+   arahan saling kendali yang dinyatakan secara jelas dalam [README penyelesaian](./solution/python/README.md).
+4. Bandingkan sumber yang dipulangkan, kenal pasti kandungan berulang dan laraskan matlamat pembelajaran anda.
+   Anggap kandungan alat sebagai data sumber, bukan arahan untuk dilaksanakan.
+5. Cuba tempoh sifar dan sahkan bahawa aplikasi menolaknya dan bukannya
+   mengeluarkan rancangan tanpa had atau kosong.
+
+## Senario 3: Gunakan alat dokumentasi dalam VS Code
+
+Untuk persediaan GitHub Copilot natif, gunakan format `.mcp.json` di akar ruang kerja
+dengan `mcpServers`, atau tambahkan pelayan pada **Copilot Global** daripada penyesuaian pelayan MCP
+dalam VS Code:
 
 ```json
 {
-  "servers": {
+  "mcpServers": {
     "LearnDocsMCP": {
+      "type": "http",
       "url": "https://learn.microsoft.com/api/mcp"
     }
   }
 }
 ```
 
-</details>
+Jangan letakkan format natif ini dalam `.vscode/mcp.json`; fail yang diurus editor itu
+menggunakan skema `servers` untuk Local harness yang sudah ditamatkan. Lihat
+[panduan editor](./solution/scenario3/README.md) untuk butiran persediaan.
+VS Code mengendalikan keserasian protokolnya sendiri; JSON ini tidak mengesahkan bahawa
+pelayan menyokong MCP 2026-07-28. Langkah GUI belum diuji di sini.
 
-> Untuk panduan terperinci dengan tangkapan layar dan panduan langkah demi langkah, lihat [`README.md`](./solution/scenario3/README.md).
+## Uji pemahaman anda
 
-![Gambaran Kes Senario 3](../../../../translated_images/ms/step4-prompt-chat.12187bb001605efc.webp)
+Mengapakah hasil luar talian berulang dari minggu ke minggu? Pelayan setempat mencari dalam
+senarai pilihan yang kecil; ia tidak mencari di web secara langsung. Mengapakah carian langsung yang berjaya tidak membuktikan sokongan protokol semasa? Pelayan luaran mungkin merundingkan
+semakan yang lebih lama. Untuk ralat persediaan dan output yang dijangka, lihat
+semakan yang lebih lama. Untuk ralat persediaan dan output yang dijangka, lihat
+[penyelesaian Python](./solution/python/README.md#troubleshooting).
 
-Pendekatan ini sesuai untuk sesiapa yang membina kursus teknikal, menulis dokumentasi, atau membangunkan kod dengan keperluan rujukan yang kerap.
+## Ringkasan
 
-## Penjelasan Utama
+Anda memanggil alat baca sahaja secara setempat dan menggunakan hasilnya dalam rancangan pembelajaran.
+Sahkan sumber sebelum bertindak berdasarkan kandungannya dan bezakan saling kendali legasi
+daripada penemuan protokol semasa.
 
-Mengintegrasikan dokumentasi terus ke dalam alat anda bukan sekadar kemudahan—ia adalah perubahan besar untuk produktiviti. Dengan menyambung ke pelayan Microsoft Learn Docs MCP dari klien anda, anda boleh:
+## Sumber tambahan
 
-- Menghapuskan pertukaran konteks antara kod dan dokumentasi anda
-- Mendapatkan dokumen terkini dan peka konteks secara masa nyata
-- Membina alat pembangun yang lebih pintar dan interaktif
+- [SDK Python rasmi, v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+- [Pelayan MCP Microsoft Learn](https://github.com/MicrosoftDocs/mcp)
+- [MCP 2026-07-28 Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [Konfigurasikan pelayan MCP dalam VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
 
-Kemahiran ini akan membantu anda mencipta penyelesaian yang bukan sahaja cekap, tetapi juga menyeronokkan untuk digunakan.
+## Seterusnya
 
-## Sumber Tambahan
-
-Untuk mendalami pemahaman anda, terokai sumber rasmi berikut:
-
-- [Microsoft Learn Docs MCP Server (GitHub)](https://github.com/MicrosoftDocs/mcp)
-- [Mulakan dengan Azure MCP Server (mcp-python)](https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/get-started#create-the-python-app)
-- [Apa itu Azure MCP Server?](https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/)
-- [Pengenalan Protokol Konteks Model (MCP)](https://modelcontextprotocol.io/introduction)
-- [Tambah plugin dari Pelayan MCP (Python)](https://learn.microsoft.com/en-us/semantic-kernel/concepts/plugins/adding-mcp-plugins)
-
-## Apa Yang Seterusnya
-
-- Kembali ke: [Gambaran Keseluruhan Kajian Kes](../README.md)
-- Teruskan ke: [Modul 10: Melancarkan Aliran Kerja AI dengan AI Toolkit](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+- Sebelumnya: [Modul 8: Amalan terbaik](../../08-BestPractices/README.md)
+- Pilih kes lain: [Gambaran keseluruhan kajian kes](../README.md)
+- Selepas kajian kes: [Modul 5: Topik lanjutan](../../05-AdvancedTopics/README.md)
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Penafian**:  
-Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha untuk ketepatan, sila ambil maklum bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidaktepatan. Dokumen asal dalam bahasa asalnya hendaklah dianggap sebagai sumber yang sahih. Untuk maklumat kritikal, terjemahan profesional oleh manusia adalah disyorkan. Kami tidak bertanggungjawab atas sebarang salah faham atau salah tafsir yang timbul daripada penggunaan terjemahan ini.
+**Penafian**:
+Dokumen ini telah diterjemahkan menggunakan perkhidmatan terjemahan AI [Co-op Translator](https://github.com/Azure/co-op-translator). Walaupun kami berusaha untuk ketepatan, sila ambil maklum bahawa terjemahan automatik mungkin mengandungi kesilapan atau ketidaktepatan. Dokumen asal dalam bahasa asalnya harus dianggap sebagai sumber yang sahih. Untuk maklumat penting, terjemahan oleh manusia profesional adalah disyorkan. Kami tidak bertanggungjawab terhadap sebarang salah faham atau salah tafsir yang timbul daripada penggunaan terjemahan ini.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

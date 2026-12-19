@@ -1,205 +1,112 @@
-# 🐙 מודול 4: פיתוח MCP מעשי - שרת שיבוט GitHub מותאם אישית
+# מעבדה 4: אוטומציה של תהליך עבודה עם GitHub ו-VS Code
 
-![Duration](https://img.shields.io/badge/Duration-30_minutes-blue?style=flat-square)
-![Difficulty](https://img.shields.io/badge/Difficulty-Intermediate-orange?style=flat-square)
-![MCP](https://img.shields.io/badge/MCP-Custom%20Server-purple?style=flat-square&logo=github)
-![VS Code](https://img.shields.io/badge/VS%20Code-Integration-blue?style=flat-square&logo=visualstudiocode)
-![GitHub Copilot](https://img.shields.io/badge/GitHub%20Copilot-Agent%20Mode-green?style=flat-square&logo=github)
+בנו כלי MCP שמשכפלים מאגר GitHub שההרשאה אליו ניתנה במפורש ופותחים
+את התיקייה שנוצרה ב-VS Code באמצעות MCP SDK **2.3.0**.
+השיעור הזה מיועד ל- [מפרט MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+**רמה:** בינונית. **משך:** 45–90 דקות, לא כולל התקנה, הורדות,
+והקצאת משאבי ענן.
 
-> **⚡ התחלה מהירה:** בנה שרת MCP מוכן לייצור שמבצע אוטומציה לשיבוט ריפוזיטוריות GitHub ואינטגרציה עם VS Code תוך 30 דקות בלבד!
+## מטרות הלמידה
 
-## 🎯 יעדי הלמידה
+- הפרידו בין כוונת המודל לבין ההרשאה של המפעיל.
+- הגבילו את הגישה למערכת הקבצים ולתהליכים לפני הוספת כלים לסוכן.
+- החזירו תוצאות מטיפוסים מוגדרים ושגיאות ביצוע מפורשות.
+- בדקו כלים שמשנים מצב באמצעות נתיבי MCP אמיתיים ונתוני בדיקה מבודדים.
+- הבחינו בין קוד לימודי מקומי לבין שירות ייצור מאומת.
 
-בסוף המעבדה הזו תוכל:
+## דרישות מקדימות
 
-- ✅ ליצור שרת MCP מותאם אישית עבור זרמי עבודה בפיתוח בעולם האמיתי  
-- ✅ לממש פונקציונליות שיבוט ריפוזיטוריות GitHub באמצעות MCP  
-- ✅ לשלב שרתי MCP מותאמים אישית עם VS Code ו-Agent Builder  
-- ✅ להשתמש במצב Agent של GitHub Copilot עם כלי MCP מותאמים אישית  
-- ✅ לבדוק ולפרוס שרתי MCP מותאמים בסביבות ייצור
+השלימו את [מעבדות 1–3](../README.md#learning-path). התקינו את CPython **3.13.17**
+ואת Git. כדי להפעיל את העורך בפועל נדרשים גם VS Code או VS Code
+Insiders ואישור מפורש של המפעיל. לצורך ניפוי שגיאות אפשר להשתמש ב-debugpy
+**1.8.22** וב- [Inspector **2.18.0**](../inspector/README.md).
+לבדיקות אין צורך במנוי למודל.
 
-## 📋 דרישות מוקדמות
+## תכננו את הכלים
 
-- השלמת מעבדות 1-3 (יסודות MCP ופיתוח מתקדם)  
-- מנוי GitHub Copilot ([רישום חינם זמין](https://github.com/github-copilot/signup))  
-- VS Code עם Microsoft Foundry Toolkit והרחבות GitHub Copilot  
-- התקנת Git CLI והגדרתו
+קראו את [src/server.py](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/server.py). הוא מספק את
+`git_clone_repo` ואת `open_in_vscode`; כלי מזג האוויר שהועתק הוסר.
+הכלים מחזירים מודלים של Pydantic, כך שלקוחות מקבלים פלט קריא למכונה.
 
-## 🏗️ סקירת הפרויקט
+המפעיל (האדם שמריץ את השרת) מגדיר נתיב קיים וייעודי
+`MCP_WORKSPACE`. רשימת היתרים היא קבוצה מפורשת של ערכים מותרים.
+כל תיקייה מבוקשת חייבת להיפתר באופן מחמיר בתוך הנתיב הזה. שכפול דורש בנוסף
+כתובת HTTPS מדויקת של GitHub בתוך `MCP_ALLOWED_REPOSITORIES`.
+יעדים קיימים נדחים. תהליך Git אינו משכפל רקורסיבית תתי-מודולים
+ויש לו פסק זמן מוגבל. לא נעשה שימוש במעטפת.
 
-### **אתגר פיתוח בעולם האמיתי**  
-כמפתחים, אנו משתמשים לעתים קרובות ב-GitHub כדי לשכפל ריפוזיטוריות ולפתוח אותן ב-VS Code או VS Code Insiders. תהליך ידני זה כולל:  
-1. פתיחת הטרמינל/שורת הפקודה  
-2. ניווט לתיקייה הרצויה  
-3. הרצת פקודת `git clone`  
-4. פתיחת VS Code בתיקיית השיבוט
+פתיחת פרויקט היא תופעת לוואי נפרדת. יש לדרוש את `MCP_ALLOW_EDITOR=1`
+ואת קובץ ההפעלה המהימן המקורי בתוך `MCP_VSCODE_EXE` או
+`MCP_VSCODE_INSIDERS_EXE`. הכלים אינם ממירים נתיב שסיפק המודל ל-
+פקודת מעטפת ואינם מסתמכים על שיוכי קבצים ב-Windows.
 
-**פתרון MCP שלנו מפשט זאת לפקודה אינטליגנטית יחידה!**
+הערה כגון `destructiveHint: false` היא מטא-נתונים תיאוריים, ולא
+הענקת הרשאה. פריסה מאומתת עדיין דורשת הרשאות לכל משתמש
+ותהליך אישור לפני שכפול או הפעלת עורך.
 
-### **מה תבנה**  
-שרת **GitHub Clone MCP** (`git_mcp_server`) המספק:
+## הפעילו את הדוגמה
 
-| תכונה | תיאור | יתרון |
-|---------|-------------|---------|
-| 🔄 **שיבוט ריפוזיטוריות חכם** | שיבוט ריפוזיטוריות GitHub עם אימות | בדיקת שגיאות אוטומטית |
-| 📁 **ניהול תיקיות אינטליגנטי** | בדיקה ויצירת תיקיות בבטחה | מונע כתיבה על תוכן קיים |
-| 🚀 **אינטגרציה בין פלטפורמות ל-VS Code** | פתיחת פרויקטים ב-VS Code/Insiders | מעבר חלק בזרם העבודה |
-| 🛡️ **טיפול חזק בשגיאות** | טיפול בבעיות רשת, הרשאות ונתיבים | אמינות מוכנה לייצור |
+פעלו לפי [הגדרות ההתקנה והפקודות המדויקות של הדוגמה](code/github_mcp_server/README.md).
+כברירת מחדל, גילוי הכלים פועל, אך שני הכלים מסרבים לגרום לתופעות לוואי. השאירו את
+ברירת המחדל הזאת בזמן שאתם בוחנים סכמות ותוצאות שגיאה ב-Inspector.
+נסו את `git_clone_repo` עם כתובת HTTPS של GitHub ותיקייה יחסית חדשה
+בלי להגדיר רשימת היתרים. צפו לשגיאה המציינת שהמאגר אינו
+בתוך `MCP_ALLOWED_REPOSITORIES`; השכפול לא אמור להתחיל.
 
----
+לצורך Agent Builder למחשב שולחני או מצב סוכן של Copilot, הוסיפו ידנית את נקודת הקצה המקומית של
+Streamable HTTP, או הגדירו את תהליך stdio. השתמשו רק בגרסת מארח
+שתומכת בפרוטוקול היעד, ואשרו רק את הכלים המיועדים.
+בחרו מודל זמין בחשבון שלכם; אל תסתמכו על שם של מודל
+מהסדנה הישנה.
 
-## 📖 יישום שלב אחר שלב
+לאחר שהמפעיל מגדיר את סביבת העבודה, רשימת ההיתרים של המאגרים והעורך,
+אפשר להשתמש בהנחיה לדוגמה:
 
-### שלב 1: יצירת סוכן GitHub ב-Agent Builder
-
-1. **הפעל את Agent Builder** דרך הרחבת Microsoft Foundry Toolkit  
-2. **צור סוכן חדש** עם התצורה הבאה:  
-   ```
-   Agent Name: GitHubAgent
-   ```
-  
-3. **אתחל שרת MCP מותאם אישית:**  
-   - עבור ל-**כלים** → **הוסף כלי** → **שרת MCP**  
-   - בחר **"Create A new MCP Server"**  
-   - בחר **תבנית Python** לגמישות מירבית  
-   - **שם השרת:** `git_mcp_server`
-
-### שלב 2: הגדרת מצב Agent של GitHub Copilot
-
-1. **פתח את GitHub Copilot** ב-VS Code (Ctrl/Cmd + Shift + P → "GitHub Copilot: Open")  
-2. **בחר מודל סוכן** בממשק Copilot  
-3. **בחר במודל Claude 3.7** עבור יכולות הסקת מסקנות משופרות  
-4. **אפשר אינטגרציית MCP** לגישה לכלים
-
-> **💡 טיפ מקצועי:** Claude 3.7 מספק הבנה מעמיקה של זרמי עבודה בפיתוח ודפוסי טיפול בשגיאות.
-
-### שלב 3: מימוש הפונקציונליות העיקרית של שרת MCP
-
-**השתמש בפקודת הפרומפט המפורטת הבאה עם מצב Agent של GitHub Copilot:**  
-```
-Create two MCP tools with the following comprehensive requirements:
-
-🔧 TOOL A: clone_repository
-Requirements:
-- Clone any GitHub repository to a specified local folder
-- Return the absolute path of the successfully cloned project
-- Implement comprehensive validation:
-  ✓ Check if target directory already exists (return error if exists)
-  ✓ Validate GitHub URL format (https://github.com/user/repo)
-  ✓ Verify git command availability (prompt installation if missing)
-  ✓ Handle network connectivity issues
-  ✓ Provide clear error messages for all failure scenarios
-
-🚀 TOOL B: open_in_vscode
-Requirements:
-- Open specified folder in VS Code or VS Code Insiders
-- Cross-platform compatibility (Windows/Linux/macOS)
-- Use direct application launch (not terminal commands)
-- Auto-detect available VS Code installations
-- Handle cases where VS Code is not installed
-- Provide user-friendly error messages
-
-Additional Requirements:
-- Follow MCP 1.9.3 best practices
-- Include proper type hints and documentation
-- Implement logging for debugging purposes
-- Add input validation for all parameters
-- Include comprehensive error handling
+```text
+Clone the approved repository into a new lesson-project folder.
+Show the result and ask before opening that folder in the editor.
+Don't change, commit, push, or deploy anything in the cloned repository.
 ```
 
+הנחיות לכלים אינן מחליפות אישור שנאכף על ידי המארח. אל תספקו
+פרטי התחברות ואל תפעילו את ההנחיה הזאת מול מאגר אמיתי במהלך
+אימות אוטומטי.
 
-### שלב 4: בדוק את שרת MCP שלך
+## בדקו בלי לבצע שינויים חיצוניים
 
-#### 4a. בדיקה ב-Agent Builder
+מתוך [סביבת האימות של שורש המודול](../README.md#install-and-test-the-complete-module):
 
-1. **הפעל את קונפיגורציית הדיבאג** עבור Agent Builder  
-2. **הגדר את הסוכן שלך עם פרומפט המערכת הבא:**  
+```powershell
+& $python -m pytest -q tests\test_tools.py tests\test_protocol.py
 ```
-SYSTEM_PROMPT:
-You are my intelligent coding repository assistant. You help developers efficiently clone GitHub repositories and set up their development environment. Always provide clear feedback about operations and handle errors gracefully.
-```
-  
-3. **בצע בדיקות עם תרחישי משתמש ריאליסטיים:**  
-```
-USER_PROMPT EXAMPLES:
 
-Scenario : Basic Clone and Open
-"Clone {Your GitHub Repo link such as https://github.com/kinfey/GHCAgentWorkshop
- } and save to {The global path you specify}, then open it with VS Code Insiders"
-```
-  
-![Agent Builder Testing](../../../../translated_images/he/DebugAgent.81d152370c503241.webp)
+בדיקת Git יוצרת מאגר מקומי זמני ומשכפלת אותו. היא מחליפה רק
+את המקור המרוחק של GitHub, כך שהתנהגות Git ומערכת הקבצים בפועל מתרחשת בתוך
+נתוני הבדיקה. בדיקת העורך לוכדת את ההפעלה המדויקת של התהליך המקורי
+בלי לפתוח יישום. מקרים של יעד חוזר, כתובת URL לא תקינה, חריגה מהנתיב,
+הרשאות ופסק זמן מחזירים שגיאות מפורשות דרך MCP.
 
-**תוצאות צפויות:**  
-- ✅ שיבוט מוצלח עם אישור נתיב  
-- ✅ הפעלת VS Code אוטומטית  
-- ✅ הודעות שגיאה ברורות בתרחישים לא חוקיים  
-- ✅ טיפול נאות במקרים קיצוניים
+בדיקות אלה אינן מוכיחות שכפול אמיתי מ-GitHub או פעולה של ממשק גרפי למחשב שולחני. בצעו בדיקות כאלה
+רק עם הרשאה נפרדת ובתיקייה ייעודית. עיינו ב-
+[גבולות הייצור](../README.md#connect-and-deploy-safely) לפני פריסה של
+כל שירות שמפעיל תהליכים.
 
-#### 4b. בדיקה ב-MCP Inspector
+## בדיקה ופתרון בעיות
 
+מדוע ההנחיה לדוגמה אינה מספיקה כהרשאה? המודל יכול לבקש
+להפעיל כלי, אך השרת אוכף את סביבת העבודה, רשימת ההיתרים של כתובות ה-URL ומתג
+העורך; מארח לייצור זקוק גם לאישור ספציפי לכל משתמש. אם קריאה
+נדחית לאחר האישור, בדקו את כתובת ה-URL המדויקת, סביבת העבודה הקיימת ואת
+התיקייה היחסית באמצעות [ההוראות שבדוגמה](code/github_mcp_server/README.md#troubleshooting).
 
-![MCP Inspector Testing](../../../../translated_images/he/DebugInspector.eb5c95f94c69a8ba.webp)
+## תוצאות הסדנה
 
----
-
-**🎉 כל הכבוד!** יצרת בהצלחה שרת MCP מעשי ומוכן לייצור הפותר את אתגרי זרימת העבודה הפיתוחית בעולם האמיתי. שרת השיבוט המותאם שלך מראה את עוצמת ה-MCP לאוטומציה ולשיפור פרודוקטיביות המפתחים.
-
-### 🏆 הישג שהושג:  
-- ✅ **מפתח MCP** - יצירת שרת MCP מותאם אישית  
-- ✅ **אוטומטור זרימות עבודה** - פישוט תהליכי פיתוח  
-- ✅ **מומחה אינטגרציה** - חיבור מספר כלים לפיתוח  
-- ✅ **מוכן לייצור** - פתרונות פרוסים
-
----
-
-## 🎓 סיום הסדנה: המסע שלך עם פרוטוקול הקשר למודל
-
-**משתתף יקר,**
-
-ברכות על השלמת כל ארבעת המודולים בסדנת פרוטוקול הקשר למודל! עברת דרך ארוכה מהבנת יסודות Microsoft Foundry Toolkit ועד לבניית שרתי MCP מוכנים לייצור הפותרים אתגרי פיתוח אמיתיים.
-
-### 🚀 סיכום מסלול הלמידה שלך:
-
-**[מודול 1](../lab1/README.md)**: התחלת בחקר יסודות Microsoft Foundry Toolkit, בדיקות מודלים ויצירת סוכן AI ראשון.
-
-**[מודול 2](../lab2/README.md)**: למדת ארכיטקטורת MCP, שילוב Playwright MCP ובנית סוכן אוטומציה לדפדפן ראשון.
-
-**[מודול 3](../lab3/README.md)**: התקדמת לפיתוח שרתי MCP מותאמים עם שרת מזג האוויר וצבירת מומחיות בכלי דיבאג.
-
-**[מודול 4](../lab4/README.md)**: יישמת הכל ליצירת כלי אוטומציה למערכי ריפוזיטוריות GitHub מעשיים.
-
-### 🌟 מה שלטת בו:
-
-- ✅ **אקוסיסטם Microsoft Foundry Toolkit**: מודלים, סוכנים ודפוסי אינטגרציה  
-- ✅ **ארכיטקטורת MCP**: עיצוב לקוח-שרת, פרוטוקולי תקשורת ואבטחה  
-- ✅ **כלי מפתחים**: מפלטפורמת Playground ל-Inspector ועד לפריסה  
-- ✅ **פיתוח מותאם אישית**: בנייה, בדיקה ופריסה של שרתי MCP אישיים  
-- ✅ **יישומים מעשיים**: פתרון אתגרי זרימות עבודה אמיתיים עם AI
-
-### 🔮 הצעדים הבאים שלך:
-
-1. **בנה את שרת MCP שלך**: יישם את הכישורים לאוטומציה של זרימות עבודה ייחודיות  
-2. **הצטרף לקהילת MCP**: שתף יצירות ולמד מאחרים  
-3. **חקור אינטגרציה מתקדמת**: קשר שרתי MCP למערכות ארגוניות  
-4. **תורם בקוד פתוח**: סייע בשיפור כלי MCP והתיעוד
-
-זכור, הסדנה היא רק ההתחלה. אקוסיסטם פרוטוקול הקשר למודל מתפתח במהירות, ואתה מצויד להיות בחזית כלי פיתוח מבוססי AI.
-
-**תודה על ההשתתפות והמסירות ללמידה!**
-
-אנו מקווים שסדנה זו עוררה בך רעיונות שישנו את אופן בניית הכלים והאינטראקציה שלך עם AI במסע הפיתוח.
-
-**קידוד מהנה!**
-
----
-
-## מה הלאה
-
-ברכות על השלמת כל המעבדות במודול 10!
-
-- חזור ל: [סקירת מודול 10](../README.md)  
-- המשך ל: [מודול 11: מעבדות מעשיות לשרת MCP](../../11-MCPServerHandsOnLabs/README.md)
+התנסיתם בבחירת מודלים, בגילוי כלים מודרני, באוטומציה בדפדפן,
+ביכולות מזג אוויר מטיפוסים מוגדרים ובכלי תהליך עבודה שמביאים בחשבון הרשאות.
+הקודם: [מעבדה 3: בניית שרת מזג אוויר וניפוי שגיאות בו](../lab3/README.md).
+המשיכו אל
+[מודול 11](../../11-MCPServerHandsOnLabs/README.md), או עיינו שוב ב-
+[סקירה כללית של מודול 10](../README.md).
 
 ---
 

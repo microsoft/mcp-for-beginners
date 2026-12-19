@@ -1,174 +1,204 @@
-# Menyebarkan Aplikasi Spring AI MCP ke Azure Container Apps
+# Rancang pelaksanaan MCP yang dilindungi OAuth dengan Azure
 
-> [!WARNING]
-> Pelayan gabungan kebenaran/sumber ini bertujuan untuk pembelajaran dan
-> penggunaan pembangunan/ujian. Sistem pengeluaran harus menggunakan penyedia identiti khusus,
-> kunci tandatangan yang berterusan, dan kelayakan yang disimpan dalam stor rahsia yang diurus.
+Pelajaran ini ditujukan kepada [spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Azure Container Apps menjadi hos kontena; Azure API Management (APIM) ialah
+gerbang di hadapan titik akhir MCP-nya.
 
- ([Melindungi pelayan Spring AI MCP dengan OAuth2](https://spring.io/blog/2025/04/02/mcp-server-oauth2)) *Rajah: Pelayan Spring AI MCP dilindungi dengan Spring Authorization Server. Pelayan mengeluarkan token akses kepada klien dan mengesahkannya pada permintaan masuk (sumber: blog Spring) ([Melindungi pelayan Spring AI MCP dengan OAuth2](https://spring.io/blog/2025/04/02/mcp-server-oauth2#:~:text=,server%20with%20the%20MCP%20inspector)).* Untuk menyebarkan pelayan Spring MCP, bina ia sebagai bekas dan gunakan Azure Container Apps dengan ingress luaran. Sebagai contoh, menggunakan Azure CLI anda boleh jalankan:
+**Peringkat 5 · Lanjutan · Anggaran 60–120 minit**, tidak termasuk persediaan, muat turun,
+dan penyediaan perkhidmatan awan. Lengkapkan dahulu [keselamatan Modul 02](../../02-Security/README.md),
+satu [pelajaran OAuth tempatan](README.md), serta [Modul 09](../../09-CaseStudy/README.md).
+APIM ialah gerbang yang boleh mengesahkan dan menghalakan permintaan sebelum permintaan itu sampai ke
+sistem bahagian belakang anda; ia tidak menggantikan semakan kebenaran akses pada sistem bahagian belakang.
+Perkongsian sumber rentas asal (CORS) mengawal asal pelayar yang boleh membaca
+respons; ia bukan pengganti kebenaran akses.
+OpenID Connect (OIDC) ialah lapisan identiti yang dibina berasaskan OAuth.
 
-```bash
-az containerapp up \
-  --name my-mcp-app \
-  --resource-group MyResourceGroup \
-  --location eastus \
-  --environment MyContainerEnv \
-  --image myregistry.azurecr.io/my-mcp-server:latest \
-  --ingress external \
-  --target-port 8080 \
-  --query properties.configuration.ingress.fqdn
-```
+> [!IMPORTANT]
+> Lampiran ini ialah senarai semak reka bentuk penyebaran, bukannya kaedah Azure yang telah diuji
+> untuk penyebaran. Demo setempat yang tidak diubah suai belum
+> bersedia untuk menerima trafik masuk awam. Tiada Container App, dasar APIM atau penyedia identiti luaran
+> atau bukti kelayakan awan telah diuji dalam ujian setempat.
 
-Ini menghasilkan Aplikasi Bekas yang boleh diakses secara umum dengan HTTPS diaktifkan (Azure mengeluarkan sijil TLS percuma untuk domain lalai `*.azurecontainerapps.io` ([Nama domain tersuai dan sijil yang diurus percuma dalam Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements))). Output arahan termasuk FQDN aplikasi (contoh `my-mcp-app.eastus.azurecontainerapps.io`), yang menjadi asas **URL penerbit**. Pastikan ingress HTTP diaktifkan (seperti di atas) supaya APIM dapat mencapai aplikasi. Dalam setup ujian/pembangunan, gunakan pilihan `--ingress external` (atau pautkan domain tersuai dengan TLS mengikut [dokumen Microsoft](https://learn.microsoft.com/azure/container-apps/custom-domains-managed-certificates) ([Nama domain tersuai dan sijil yang diurus percuma dalam Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements))). Simpan mana-mana sifat sensitif (seperti rahsia klien OAuth) dalam rahsia Container Apps atau Azure Key Vault, dan mapkannya ke dalam bekas sebagai pembolehubah persekitaran. 
+## Perkara yang akan anda pelajari
 
-## Mengkonfigurasi Spring Authorization Server
+- Kenal pasti sumber MCP awam dan penerbit pelayan kebenaran.
+- Huraikan pemeriksaan yang diperlukan di gerbang dan bahagian belakang.
+- Rancang ujian penerimaan sebelum menganggap pelaksanaan sedia untuk pengeluaran.
 
-Dalam kod aplikasi Spring Boot anda, sertakan permulaan Spring Authorization Server dan Resource Server. Konfigurasikan `RegisteredClient` (untuk pemberian `client_credentials` dalam dev/test) dan sumber kunci JWT. Sebagai contoh, dalam `application.properties` anda boleh menetapkan:
+## Versi sasaran dan sumber yang diuji
 
-```properties
-# OAuth2 client (for testing token issuance)
-demo.oauth.client-id=${OAUTH_CLIENT_ID:mcp-client}
-demo.oauth.client-secret=${OAUTH_CLIENT_SECRET}
-```
+| Komponen | Sasaran |
+|---|---|
+| Spesifikasi MCP | 2026-07-28 |
+| Java LTS | Temurin 25.0.5.1+2 |
+| Maven | 3.9.16 |
+| Spring Boot | Lihat [pom.xml](../../../../05-AdvancedTopics/mcp-oauth2-demo/pom.xml) |
+| Spring AI | 2.1.0 |
+| MCP Java SDK | 2.2.0 |
+| MCP Inspector | 2.18.0 |
+| Node.js for Inspector | 26.14.0 |
 
-Hidupkan Authorization Server dan Resource Server dengan mendefinisikan rantai penapis keselamatan. Sebagai contoh:
+Mulakan dengan [persediaan setempat dan arahan Inspector](README.md). Pelaksanaan
+sebenar, bukannya contoh konfigurasi kedua, ialah rujukan:
 
-```java
-@Configuration
-@EnableWebSecurity
-public class SecurityConfiguration {
+- [Application.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/java/com/example/mcp/Application.java) mendaftarkan
+  alat sapaan dan senarai dibenarkan Host loopback/senarai dibenarkan Origin.
+- [SecurityConfiguration.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/java/com/example/mcp/SecurityConfiguration.java)
+  memisahkan penapis pelayan kebenaran dan pelayan sumber, menerbitkan
+  metadata sumber terlindung, serta mengesahkan penerbit, khalayak sumber dan skop.
+- [application.properties](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/resources/application.properties) mentakrifkan
+  penerbit, sumber dan port setempat.
+- [OAuthMcpProtocolTest.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/test/java/com/example/mcp/OAuthMcpProtocolTest.java)
+  menguji pengeluaran token setempat, metadata, panggilan MCP yang disahkan dan
+  kes penolakan pengangkutan.
+- [SecurityConfigurationTest.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/test/java/com/example/mcp/SecurityConfigurationTest.java)
+  memeriksa konfigurasi klien dan menolak penerbit serta khalayak JWT yang tidak betul.
 
-    @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        OAuth2AuthorizationServerConfigurer<HttpSecurity> authzServer = OAuth2AuthorizationServerConfigurer.authorizationServer();
-        http
-            .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
-            // Hidupkan endpoint Authorization Server
-            .apply(authzServer.and())
-            // Hidupkan Resource Server (sahkan JWT pada permintaan masuk)
-            .oauth2ResourceServer(oauth2 -> oauth2.jwt(withDefaults()))
-            // Matikan CSRF (server MCP bukan berasaskan pelayar)
-            .csrf(csrf -> csrf.disable())
-            // Benarkan CORS untuk alat demo klien
-            .cors(withDefaults());
-        return http.build();
-    }
+Ujian tersebut tidak membuktikan bahawa gerbang mengekalkan tingkah laku yang sama.
+Latihan ini tidak menyediakan dasar APIM yang sedia untuk dilaksanakan.
 
-    // Tetapkan klien dalam memori (RegisteredClient) dan sumber JWK:
-    @Bean
-    public RegisteredClientRepository registeredClientRepository(
-        @Value("${demo.oauth.client-id}") String clientId,
-        @Value("${demo.oauth.client-secret}") String clientSecret) {
-      PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
-        RegisteredClient client = RegisteredClient.withId("1")
-        .clientId(clientId)
-        .clientSecret(encoder.encode(clientSecret))
-            .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
-            .scope("mcp.read")
-            .clientSettings(ClientSettings.builder().build())
-            .tokenSettings(TokenSettings.builder().build())
-            .build();
-        return new InMemoryRegisteredClientRepository(client);
-    }
+## Pilih sumber awam dan pengeluar
 
-    @Bean
-    public JWKSource<SecurityContext> jwkSource() {
-        // Jana kekunci RSA (untuk dev/test, jana semula semasa permulaan)
-        RSAKey rsaKey = new RSAKeyGenerator(2048).keyID("1").generate();
-        JWKSet jwkSet = new JWKSet(rsaKey);
-        return (selector, context) -> selector.select(jwkSet);
-    }
-}
-```
+Pihak **penerbit** mengenal pasti pelayan kebenaran yang menandatangani token.
+Nilai **audiens sumber** mengenal pasti API yang boleh diakses oleh token. ID klien
+mengenal pasti aplikasi yang membuat panggilan; ia bukan audiens sumber MCP.
 
-Setup ini akan mendedahkan endpoint OAuth2 lalai: `/oauth2/token` untuk token dan `/oauth2/jwks` untuk Set Kunci Web JSON. (Secara lalai `AuthorizationServerSettings` Spring memetakan `/oauth2/token` dan `/oauth2/jwks` ([Model Konfigurasi :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)).) Pelayan akan mengeluarkan token akses JWT yang ditandatangani dengan kunci RSA di atas, dan menerbitkan kunci awamnya di `https://<your-app>:/oauth2/jwks`. 
+Sebagai contoh, yang berikut ialah ruang letak reka bentuk, bukannya endpoint yang telah digunakan:
 
-**Hidupkan penemuan OpenID Connect:** Untuk membolehkan APIM secara automatik mengambil penerbit dan JWKS, hidupkan endpoint konfigurasi penyedia OIDC dengan menambah `.oidc(Customizer.withDefaults())` dalam konfigurasi keselamatan anda ([Model Konfigurasi :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)). Sebagai contoh:
+| Tetapan | Contoh | Perjanjian yang diperlukan |
+|---|---|---|
+| Sumber MCP awam | `https://mcp.example.com/mcp` | Bagi klien `resource` parameter, audien JWT, semakan audien APIM dan semakan audien bahagian belakang |
+| Penerbit pelayan kebenaran | `https://login.example.com/tenant` | Metadata pembekal, penerbit JWT, kepercayaan APIM dan kepercayaan bahagian belakang |
+| Kebenaran yang diperlukan | `mcp.access` | Kebenaran token dan kedua-dua get laluan/peraturan kebenaran bahagian belakang |
+| Metadata sumber terlindung | URL HTTPS awam yang diiklankan oleh cabaran MCP | Metadata `resource` ialah sumber MCP awam; `authorization_servers` menamakan penerbit yang dipercayai |
 
-```java
-http
-  .apply(authzServer.and())
-  .securityMatcher(authzServer.getEndpointsMatcher())
-  .with(authzServer, authz -> authz
-      .oidc(Customizer.withDefaults()));  // <– mengaktifkan /.well-known/openid-configuration
-```
+Gunakan URI sumber MCP awam sebagai audiens walaupun APIM mencapai nama hos bahagian belakang peribadi yang
+berbeza. Pastikan nilai-nilai ini konsisten dan bukannya
+melonggarkan pengesahan untuk menerima ID klien atau token API lain yang tidak berkaitan.
 
-Ini mendedahkan `/.well-known/openid-configuration`, yang boleh digunakan APIM untuk metadata. Akhir sekali, anda mungkin mahu menyesuaikan tuntutan **audience** JWT supaya pemeriksaan `<audiences>` APIM akan lulus. Sebagai contoh, tambah penyesuai token:
+Sampel ini menggunakan pemberian kelayakan klien setempat, pendaftaran klien dalam ingatan
+dan kunci tandatangan yang dijana semasa permulaan. Mengubah `DEMO_OAUTH_ISSUER` atau
+`DEMO_OAUTH_RESOURCE` akan mengubah alamat demo; ia tidak berintegrasi dengan penyedia
+identiti luaran, menyimpan kunci secara berterusan atau mengkonfigurasi kepercayaan untuk persekitaran produksi.
 
-```java
-@Bean
-public OAuth2TokenCustomizer<OAuth2TokenClaimsContext> tokenCustomizer() {
-    return context -> {
-        // Tetapkan penonton tersuai (contoh ID klien atau pengecam API)
-        context.getClaims().audience(Collections.singletonList("mcp-client"));
-    };
-}
-```
+Untuk penggunaan produksi, laksanakan dan sahkan pelayan kebenaran khusus
+yang mempunyai penggiliran kunci berterusan dan pengurusan kelayakan sebelum
+pelaksanaan. Klien interaktif memerlukan kod kebenaran OAuth 2.1 dengan
+PKCE, pengesahan penerbit respons kebenaran dan keperluan pendaftaran klien semasa,
+dengan mengutamakan CIMD berbanding DCR yang telah ditamatkan. Demo mesin-ke-mesin setempat
+tidak melaksanakan aliran interaktif tersebut. Ikuti
+[keperluan kebenaran MCP semasa](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
 
-Ini memastikan token membawa `"aud": ["mcp-client"]`, sepadan dengan ID klien atau skop yang dijangka oleh APIM. 
+## Sediakan sempadan Aplikasi Kontena
 
-## Mendedahkan Endpoint Token dan JWKS
+Gunakan aplikasi kontena kendiri untuk pelayan Java tersuai ini. Mengehos kontena
+tidak secara automatik menambah atau menaik taraf kebenaran MCP.
 
-Selepas penyebaran, **URL penerbit** aplikasi anda akan menjadi `https://<app-fqdn>`, contohnya `https://my-mcp-app.eastus.azurecontainerapps.io`. Endpoint OAuth2nya adalah:
+1. Bina dan sahkan projek secara setempat menggunakan [README](README.md), kemudian
+   bina [Dockerfile](../../../../05-AdvancedTopics/mcp-oauth2-demo/Dockerfile) dalam persekitaran yang mempunyai Docker. Pelaksanaan kontena
+   tidak diliputi oleh ujian Maven setempat.
+2. Tetapkan port sasaran ingress kepada **8081**, seperti dalam contoh ini. Tetapan lalainya
+   `SERVER_ADDRESS=127.0.0.1` tidak boleh dicapai melalui pemajuan port kontena.
+   Pengikatan di dalam kontena menggunakan `SERVER_ADDRESS=0.0.0.0` diperlukan untuk
+   ingress tetapi tidak menjadikan aplikasi sedia untuk kegunaan awam.
+3. Kekalkan pengesah pengepala SDK. Gantikan senarai benarkan setempatnya dengan nilai
+   backend gateway yang disemak dan dinyatakan secara eksplisit bagi/Host serta Origins pelayar yang diluluskan
+   untuk topologi yang dipilih. Jangan buang pengesahan atau gunakan kad bebas tanpa sekatan untuk
+   membolehkan penghalaan berfungsi. Percayai pengepala yang dimajukan hanya daripada
+   gateway yang anda kawal.
+4. Utamakan backend persendirian yang boleh dicapai oleh APIM, atau hadkan ingress backend kepada
+   rangkaian gateway yang dimaksudkan. Jangan jadikan Container App boleh dicapai secara awam
+   semata-mata untuk memudahkan konfigurasi gateway.
+5. Wajibkan HTTPS di sempadan awam dan sahkan sijil TLS backend.
+   Simpan bukti kelayakan dalam rahsia terurus atau Key Vault, bukan dalam lapisan imej,
+   arahan atau fail sumber.
+6. Selesaikan isu ketekalan kunci dan penyepaduan penyedia sebelum menambah replika.
+   Kunci tandatangan bagi setiap proses dalam demo yang tidak diubah suai bukanlah perkhidmatan identiti
+   yang dikongsi dan berubah apabila perkhidmatan dimulakan semula.
 
-- **Endpoint Token:** `https://<app-fqdn>/oauth2/token` – klien mendapat token di sini (aliran client_credentials).
-- **Endpoint JWKS:** `https://<app-fqdn>/oauth2/jwks` – mengembalikan set JWK (digunakan oleh APIM untuk mendapatkan kunci tandatangan).
-- **Konfigurasi OpenID:** `https://<app-fqdn>/.well-known/openid-configuration` – JSON penemuan OIDC (mengandungi `issuer`, `token_endpoint`, `jwks_uri`, dll.).  
+Untuk pilihan pengehosan dan ingress yang disokong, lihat
+[MCP pada Container Apps](https://learn.microsoft.com/azure/container-apps/mcp-overview)
+dan [ingress Container Apps](https://learn.microsoft.com/azure/container-apps/ingress-overview).
 
-APIM akan menunjuk ke **URL konfigurasi OpenID**, dari situ ia menemui `jwks_uri`. Contohnya, jika FQDN Container App anda adalah `my-mcp-app.eastus.azurecontainerapps.io`, maka `<openid-config url="...">` APIM harus menggunakan `https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration`. (Secara lalai Spring akan menetapkan `issuer` dalam metadata tersebut kepada URL asas yang sama ([Model Konfigurasi :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)).)
+## Konfigurasikan sempadan APIM
 
-## Mengkonfigurasi Azure API Management (`validate-jwt`)
+Gunakan APIM untuk melindungi dan menghalakan titik akhir HTTP MCP sedia ada. Jangan anggap
+bahawa mendayakan ciri MCP terurus menaik taraf protokol bahagian belakang.
 
-Dalam Azure APIM, tambah dasar inbound yang menggunakan dasar `<validate-jwt>` untuk memeriksa JWT masuk terhadap Spring Authorization Server anda. Untuk setup ringkas, anda boleh menggunakan URL metadata OpenID Connect. Contoh petikan dasar:
+**Sahkan pada kedua-dua sempadan.** Konfigurasikan dasar pengesahan token yang sesuai
+untuk menyemak tandatangan yang dipercayai, penerbit, tarikh luput, audiens MCP awam
+serta kebenaran yang diperlukan sebelum menghalakan permintaan alat. Padankan format tuntutan skop atau kebenaran aplikasi sebenar penyedia.
+Pastikan pengesahan JWT dan kebenaran bahagian belakang kekal diaktifkan walaupun APIM mengesahkan permintaan yang sama.
+Kekalkan pengesahan JWT dan kebenaran bahagian belakang diaktifkan walaupun APIM mengesahkan permintaan yang sama.
 
-```xml
-<inbound>
-  <validate-jwt header-name="Authorization" require-scheme="Bearer">
-    <openid-config url="https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration" />
-    <audiences>
-      <audience>mcp-client</audience>  <!-- Expected audience in the JWT -->
-    </audiences>
-    <issuers>
-      <issuer>https://my-mcp-app.eastus.azurecontainerapps.io</issuer>
-    </issuers>
-  </validate-jwt>
-  <!-- (optional) other policies -->
-</inbound>
-```
+APIM `validate-jwt` dasar boleh menggunakan dokumen penemuan OpenID Connect daripada penyedia
+untuk mencari kunci tandatangan. Gunakan metadata sebenar yang disokong oleh penyedia
+dan konfigurasi putaran kunci. Demo ini tidak mendayakan penemuan OIDC:
+jangan anggap `/.well-known/openid-configuration` wujud, dan jangan kelirukan
+penemuan pelayan kebenaran dengan metadata sumber terlindung MCP.
 
-Dasar ini memberitahu APIM untuk mengambil konfigurasi OpenID dari Spring Auth Server, mendapatkan JWKSnya, dan mengesahkan bahawa setiap token ditandatangani oleh kunci yang dipercayai dan mempunyai audience yang betul. (Jika anda tidak sertakan `<issuers>`, APIM akan menggunakan tuntutan `issuer` dari metadata secara automatik.) `<audience>` harus sepadan dengan ID klien atau pengenalpasti sumber API dalam token (dalam contoh di atas, kami menetapkannya kepada `"mcp-client"`). Ini sejajar dengan dokumentasi Microsoft mengenai penggunaan `validate-jwt` dengan `<openid-config>` ([Rujukan dasar Azure API Management - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)).
+**Pastikan penemuan kekal boleh dicapai.** Halakan metadata sumber terlindung tanpa
+memerlukan token akses yang cuba diperoleh oleh klien. Kekalkan 401
+`WWW-Authenticate` cabaran dan `resource_metadata` URL.
+dan metadata mesti mengandungi URL HTTPS awam yang boleh dicapai, bukan alamat gelung balik atau alamat kontena peribadi.
+Jika APIM menolak permintaan sebelum permintaan itu sampai ke
+bahagian belakang, 401 APIM sendiri mesti memberikan cabaran metadata yang sesuai.
+Kekalkan penemuan pelayan kebenaran dan titik akhir token di luar keperluan token akses bagi laluan alat MCP; titik akhir token tetap memerlukan
+pengesahan klien penyedianya.
+.
 
-Selepas pengesahan, APIM akan meneruskan permintaan (termasuk tajuk `Authorization` asal) kepada backend. Oleh kerana aplikasi Spring juga merupakan pelayan sumber, ia akan mengesahkan semula token, tetapi APIM telah memastikan kesahihannya terlebih dahulu. (Untuk pembangunan, anda boleh bergantung pada pemeriksaan APIM dan mematikan pemeriksaan tambahan dalam aplikasi jika dikehendaki, tetapi lebih selamat untuk mengekalkan kedua-duanya.)
+Demo tempatan gabungan membina cabaran metadatanya daripada penerbit tempatannya
+kerana kedua-dua peranan berkongsi satu asal. Memisahkan pelayan kebenaran
+daripada sumber MCP memerlukan logik itu disesuaikan dan diuji melalui
+get laluan; mengubah sifat alamat sahaja tidak mencukupi.
 
-## Contoh Tetapan
+**Kekalkan protokol.** Majukan POST `/mcp`, badan JSON termasuk
+setiap permintaan `_meta`, `MCP-Protocol-Version`, `Mcp-Method`, `Mcp-Name`, dan
+pengepala rundingan kandungan yang diperlukan. Kekalkan ralat JSON-RPC dan penstriman
+respons POST tanpa menggantikan dengan HTML log masuk, menimbal kemajuan sehingga
+selesai, atau mengenakan tamat masa yang tidak sesuai. Jangan tambah jabat tangan permulaan,
+pengepala sesi atau pengangkutan GET yang boleh disambung semula. Jangan cache bersama hasil MCP yang disahkan
+antara pemanggil.
 
-| Tetapan           | Nilai Contoh                                                       | Nota                                       |
-|-------------------|--------------------------------------------------------------------|--------------------------------------------|
-| **Penerbit**      | `https://my-mcp-app.eastus.azurecontainerapps.io`                  | URL aplikasi Container App anda (URI asas)|
-| **Endpoint Token**| `https://my-mcp-app.eastus.azurecontainerapps.io/oauth2/token`     | Endpoint token Spring lalai ([Model Konfigurasi :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize))  |
-| **Endpoint JWKS** | `https://my-mcp-app.eastus.azurecontainerapps.io/oauth2/jwks`      | Endpoint Set JWK lalai ([Model Konfigurasi :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize))    |
-| **Konfigurasi OpenID** | `https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration` | Dokumen penemuan OIDC (auto-dihasilkan)    |
-| **Audience APIM** | `mcp-client`                                                      | ID klien OAuth atau nama sumber API         |
-| **Dasar APIM**    | `<openid-config url="https://.../.well-known/openid-configuration" />` | `<validate-jwt>` menggunakan URL ini ([Rujukan Dasar Azure API Management - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)) |
+**Jangan teruskan token yang tidak berkaitan.** Token pembawa yang sama yang terikat pada sumber MCP
+boleh melalui APIM ke bahagian belakang MCP yang sepadan dengannya, tempat token itu disahkan sekali lagi.
+Itu ialah pemajuan gerbang untuk satu sumber logik, bukannya kebenaran untuk menerima
+token yang dikeluarkan untuk API lain atau menyampaikannya kepada perkhidmatan hiliran. Dapatkan
+kelayakan yang dibenarkan secara berasingan dan disasarkan dengan betul untuk panggilan hiliran.
+Jangan sekali-kali nyahdayakan pengesahan bahagian belakang atau menggantikan pemeriksaan audiens demi membolehkan token
+diterima.
 
-## Kesilapan Biasa
+Lihat [mengamankan akses MCP dalam APIM](https://learn.microsoft.com/azure/api-management/secure-mcp-servers)
+dan [rujukan dasar validate-jwt](https://learn.microsoft.com/azure/api-management/validate-jwt-policy).
 
-- **HTTPS/TLS:** Gateway APIM menghendaki endpoint OpenID/JWKS menggunakan HTTPS dengan sijil yang sah. Secara lalai, Azure Container Apps menyediakan sijil TLS yang dipercayai untuk domain yang diurus Azure ([Nama domain tersuai dan sijil yang diurus percuma dalam Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)). Jika anda menggunakan domain tersuai, pastikan anda pautkan sijil (anda boleh menggunakan ciri sijil yang diurus percuma Azure) ([Nama domain tersuai dan sijil yang diurus percuma dalam Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)). Jika APIM tidak boleh mempercayai sijil endpoint, `<validate-jwt>` akan gagal mendapatkan metadata.  
+## Senarai semak penerimaan pelaksanaan
 
-- **Kebolehcapaian Endpoint:** Pastikan endpoint aplikasi Spring boleh dicapai dari APIM. Menggunakan `--ingress external` (atau mengaktifkan ingress di portal) adalah paling mudah. Jika anda memilih persekitaran dalaman atau terikat vNet, APIM (yang secara lalai awam) mungkin tidak dapat menjangka kecuali ia diletakkan dalam VNet yang sama. Dalam setup ujian, utamakan ingress awam supaya APIM dapat memanggil URL `.well-known` dan `/jwks`. 
+Jalankan pemeriksaan ini terhadap gerbang awam dan rekodkan arahan sebenar
+serta output sebelum menyifatkan deployment sebagai berfungsi:
 
-- **Penemuan OpenID Diaktifkan:** Secara lalai, Spring Authorization Server **tidak mendedahkan** `/.well-known/openid-configuration` melainkan OIDC diaktifkan. Pastikan anda sertakan `.oidc(Customizer.withDefaults())` dalam konfigurasi keselamatan anda (lihat di atas) supaya endpoint konfigurasi penyedia aktif ([Model Konfigurasi :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)). Jika tidak, panggilan `<openid-config>` APIM akan memaparkan 404.
+- Token yang tiada menghasilkan respons 401 dengan metadata sumber terlindung yang boleh dicapai
+  dalam cabaran; metadata mengenal pasti sumber awam dan penerbit yang dipercayai.
+- Penerbit, khalayak, kebenaran yang salah, token tamat tempoh dan tandatangan tidak sah
+  ditolak oleh APIM dan bahagian belakang. Tiada laluan alternatif yang memintas pemeriksaan.
+- Klien protokol semasa yang dibenarkan menemui pelayan, menyenaraikan dan memanggil
+  `hello`, serta menerima ucapan yang dijangka melalui APIM.
+- Respons mentah mengekalkan `resultType`; versi yang tidak disokong ditolak;
+  Perlindungan Origin/dan Host serta tingkah laku POST sahaja kekal berkesan.
+- Penstriman, jika digunakan, mengekalkan kemajuan dan penyelesaian. Cache get laluan,
+  CORS, dasar ralat dan had masa tidak mengubah kontrak MCP.
+- Ujian mula semula, penggiliran kunci tandatangan dan replika mengekalkan tingkah laku
+  kebenaran yang dimaksudkan tanpa mendedahkan token dalam log.
 
-- **Tuntutan Audience:** Tingkah laku lalai Spring ialah menetapkan tuntutan `aud` kepada ID klien. Jika pemeriksaan `<audience>` oleh APIM gagal, anda mungkin perlu menyesuaikan token (seperti yang ditunjukkan di atas) atau laraskan dasar APIM. Pastikan audience dalam JWT anda sepadan dengan apa yang anda konfigurasikan dalam `<audience>`. 
+Hasil Java dan Inspector setempat hanya terpakai pada sampel setempat; hasil tersebut tidak
+membuktikan tingkah laku deployment Azure. Sahkan sumber Azure, penghalaan, dasar,
+kepercayaan penyedia dan kos deployment berdasarkan deployment anda sendiri yang dikonfigurasikan.
 
-- **Parsing Metadata JSON:** Konfigurasi OpenID perlu sah. Konfigurasi lalai Spring akan mengeluarkan dokumen metadata OIDC standard. Sahkan ia mengandungi `issuer` dan `jwks_uri` yang betul. Jika anda menghoskan Spring di belakang proksi atau laluan berasaskan laluan, semak URL dalam metadata ini. APIM akan menggunakan nilai ini seperti adanya. 
+## Semakan dan langkah seterusnya
 
-- **Urutan Dasar:** Dalam dasar APIM, letakkan `<validate-jwt>` **sebelum** apa-apa routing ke backend. Jika tidak, panggilan mungkin sampai ke aplikasi anda tanpa token yang sah. Juga pastikan `<validate-jwt>` muncul terus di bawah `<inbound>` (tidak terbenam dalam syarat lain) supaya APIM boleh mengaplikasikannya.
-
-Dengan mengikuti langkah-langkah di atas, anda boleh menjalankan pelayan Spring AI MCP dalam Azure Container Apps dan membolehkan Azure API Management mengesahkan JWT OAuth2 masuk dengan dasar minimal. Titik utama adalah: dedahkan endpoint Spring Auth secara umum dengan TLS, aktifkan penemuan OIDC, dan arahkan `validate-jwt` APIM ke URL konfigurasi OpenID (supaya ia boleh mengambil JWKS secara automatik). Setup ini sesuai untuk persekitaran dev/test; untuk pengeluaran, pertimbangkan pengurusan rahsia yang betul, jangka hayat token, dan putaran kunci dalam JWKS jika perlu. 
-
-
-**Rujukan:** Lihat dokumen Spring Authorization Server untuk titik akhir lalai ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)) dan konfigurasi OIDC ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)); lihat dokumen Microsoft APIM untuk contoh `validate-jwt` ([Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)); dan dokumen Azure Container Apps untuk penyebaran dan sijil ([Deploy Java Spring Boot apps to Azure Container Apps - Java on Azure | Microsoft Learn](https://learn.microsoft.com/en-us/azure/developer/java/identity/deploy-spring-boot-to-azure-container-apps#:~:text=Now%20you%20can%20deploy%20your,CLI%20command)) ([Custom domain names and free managed certificates in Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)).
+Jika gerbang mengesahkan token, bolehkah bahagian belakang melangkau pemeriksaan audien dan
+kebenarannya sendiri? Tidak. Laksanakan dan sahkan kebenaran pada kedua-dua sempadan.
+Lampiran ini ialah latihan reka bentuk, bukan panduan pelaksanaan. Kembali ke
+[indeks topik lanjutan](../README.md) untuk memilih topik Stage 5 yang lain.
 
 ---
 

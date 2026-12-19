@@ -1,465 +1,234 @@
-# ការបំបែកទំព័រ និង សំណុំនៃលទ្ធផលធំនៅក្នុង MCP
+# ការបែងទំព័រ និងសំណុំលទ្ធផលធំៗ
 
-នៅពេលម៉ាស៊ីនមេ MCP របស់អ្នកដំណើរការ សំណុំទិន្នន័យធំៗ - មិនថា បញ្ជីឯកសារពាន់រយ, បង្កត់ត្រា ទិន្នន័យ ឬ លទ្ធផលស្វែងរក - អ្នកត្រូវការការបំបែកទំព័រ ដើម្បីគ្រប់គ្រងអង្គចងចាំយ៉ាងមានប្រសិទ្ធភាព និងផ្តល់បទពិសោធន៍អ្នកប្រើប្រាស់ឆាប់ដែលមានប្រសិទ្ធភាព។ មាគ្គុទេសក៍នេះគ្របដណ្តប់ពីវិធីអនុវត្តន៍ និង ប្រើប្រាស់ការបំបែកទំព័រនៅក្នុង MCP។
+មេរៀននេះផ្អែកលើ [លក្ខណៈបច្ចេកទេស MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## ហេតុអ្វីបានជា Pagination មានសារៈសំខាន់
+**កម្រិត:** មធ្យម។ **ពេលវេលាប៉ាន់ស្មាន:** ៤៥–៩០ នាទី ដោយមិនរាប់បញ្ចូលការរៀបចំ
+និងការទាញយក។ ប្រើ CPython `3.13.17` និង `mcp` SDK ផ្លូវការ `2.3.0`.
 
-ប្រសិនបើគ្មានការបំបែកទំព័រ, លទ្ធផលធំៗអាចបណ្តាលឲ្យមានៈ
+មុនចាប់ផ្ដើម សូមបញ្ចប់ [ការអនុវត្តជាក់ស្ដែង](../README.md) ឬ
+ស្រួលក្នុងការដំណើរការ client និង server របស់ Python តាមរយៈ standard input/និង output
+(`stdio`)។ cursor គឺជាចំណាំដែល server ផ្ដល់ឱ្យ ដើម្បីចង្អុលទៅទំព័របន្ទាប់;
+cursor ដែលស្រអាប់ គឺជាតម្លៃដែល client ចាត់ទុកថាមិនត្រូវបកស្រាយ។
 
-- **ការបញ្ចប់អង្គចងចាំ** - ដំណើរការពាក់កណ្តាលលក្ខណៈវិញ្ញាណលើកាលលើកមួយនៃបង្កត់ត្រាច្រេីនលាន
-- **ពេលចម្លើយយឺតយ៉ាវ** - អ្នកប្រើប្រាស់រង់ចាំពេលទិន្នន័យទាំងអស់ត្រូវបានដំណើរការ
-- **កំហុសពេលអស់កំណត់** - សំណើលើសកំណត់ពេលអស់កំណត់
-- **ការសមត្ថភាព AI យឺត** - LLMs មានការលំបាកជាមួយបរិបទធំៗ
+ស្វែងយល់ពីរបៀបត្រឡប់ទំព័រដែលមានទំហំកំណត់ រក្សាទុក cursor ដែលស្រអាប់ រក្សាលំដាប់ឱ្យមានស្ថិរភាព
+និងបដិសេធ cursor មិនត្រឹមត្រូវ។
+[server](../../../../04-PracticalImplementation/pagination/server.py) និង [client](../../../../04-PracticalImplementation/pagination/client.py) ដែលអាចដំណើរការបាន ប្រើ SDK ផ្លូវការ។
 
-MCP ប្រើប្រាស់ **ការបំបែកទំព័រដោយ Cursor** សម្រាប់ការកំណត់ទំព័រដោយទាន់ចិត្ត និងអាចទុកចិត្តបានតាមលំដាប់លទ្ធផល។
+## ហេតុអ្វីត្រូវបែងទំព័រ?
 
----
+ការត្រឡប់មូលដ្ឋានទិន្នន័យ ឬថតទាំងមូលអាចធ្វើឱ្យអង្គចងចាំអស់ ពន្យារពេលមុនទទួលបានចម្លើយ
+មានប្រយោជន៍ដំបូង និងលើសកម្រិតបរិបទ ឬថវិកាសំណើរបស់ client។ ទាញយក និង
+ដំណើរការទំព័រដែលមានទំហំកំណត់ម្ដងមួយ។
 
-## របៀបដែលការបំបែកទំព័រនៅ MCP ដំណើរការ
-
-### គំនិត Cursor
-
-**Cursor** គឺជាច្រកពាក្យដែលមិនបញ្ចេញតម្លៃ សម្គាល់ទីតាំងរបស់អ្នកនៅក្នុងសំណុំលទ្ធផល។ គិតថាវាដូចជាគន្លងសៀវភៅនៅក្នុងសៀវភៅវែងមួយ។
+MCP គាំទ្រការបែងទំព័រដោយប្រើ cursor លើ `tools/list`, `resources/list`,
+`prompts/list`និង `resources/templates/list`។ ទំព័រមួយមានធាតុ ហើយ
+នៅពេលមានទំព័របន្ទាប់ `nextCursor`។ client ផ្ញើតម្លៃដដែលនោះជា
+`cursor` ក្នុងសំណើបន្ទាប់។ បើគ្មាន ឬមានតម្លៃ null `nextCursor` នោះការរុករកត្រូវបញ្ចប់។
 
 ```mermaid
 sequenceDiagram
     participant Client
     participant Server
-    
-    Client->>Server: tools/list (គ្មានកូសរ)
-    Server-->>Client: tools [1-10], nextCursor: "abc123"
-    
-    Client->>Server: tools/list (cursor: "abc123")
-    Server-->>Client: tools [11-20], nextCursor: "def456"
-    
-    Client->>Server: tools/list (cursor: "def456")
-    Server-->>Client: tools [21-25], nextCursor: null (បញ្ចប់)
+    Client->>Server: resources/list, no cursor
+    Server-->>Client: Items 001-004, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 005-008, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 009-012, no nextCursor
 ```
 
-### ការបំបែកទំព័រនៅក្នុងវិធីសាស្រ្ត MCP
+## ដំណើរការឧទាហរណ៍ពេញលេញ
 
-វិធីសាស្រ្ត MCP ទាំងនេះគាំទ្រការបំបែកទំព័រ៖
+ពីថតនេះ ប្រើ Python `3.13.17`:
 
-| វិធីសាស្រ្ត | ត្រឡប់ | គាំទ្រ Cursor |
-|--------|---------|----------------|
-| `tools/list` | ការបញ្ជាក់ឧបករណ៍ | ✅ |
-| `resources/list` | ការបញ្ជាក់ធនធាន | ✅ |
-| `prompts/list` | ការបញ្ជាក់សំណើ | ✅ |
-| `resources/templates/list` | គំរូធនធាន | ✅ |
-
----
-
-## ការអនុវត្តន៍ម៉ាស៊ីនមេ
-
-### Python (FastMCP)
-
-```python
-from mcp.server import Server
-from mcp.types import Tool, ListToolsResult
-import math
-
-app = Server("paginated-server")
-
-# ទិន្នន័យធំដែលបានច្រកស៊ុម
-ALL_TOOLS = [
-    Tool(name=f"tool_{i}", description=f"Tool number {i}", inputSchema={})
-    for i in range(100)
-]
-
-PAGE_SIZE = 10
-
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    """List tools with pagination support."""
-    
-    # បកស្រាយក័រហ្ស័រដើម្បីទទួលបានលេខសម្គាល់ចាប់ផ្ដើម
-    start_index = 0
-    if cursor:
-        try:
-            start_index = int(cursor)
-        except ValueError:
-            start_index = 0
-    
-    # ទទួលយកទំព័រវិលតប
-    end_index = min(start_index + PAGE_SIZE, len(ALL_TOOLS))
-    page_tools = ALL_TOOLS[start_index:end_index]
-    
-    # គណនាក័រហ្ស័របន្ទាប់
-    next_cursor = None
-    if end_index < len(ALL_TOOLS):
-        next_cursor = str(end_index)
-    
-    return ListToolsResult(
-        tools=page_tools,
-        nextCursor=next_cursor
-    )
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r ..\samples\python\requirements-test.txt
+python client.py
+python -m pytest -q ..\samples\python\tests
 ```
 
-### TypeScript
+client ចាប់ផ្ដើម subprocess របស់វា ហើយបោះពុម្ពឈ្មោះធាតុទាំងដប់ពីរជា JSON។
+សំណុំតេស្តគ្របដណ្ដប់លើកាតាឡុកនេះ fixture ដែលមាន cursor ទទេ មន្ទីរពិសោធន៍ caching
+និងគំរូ Python សម្រាប់ការអនុវត្តជាក់ស្ដែង។
+ស្វែងរក `"items": ["Item 001", ... "Item 012"]` និង
+`"supported_versions"` ដែលមាន `2026-07-28`។ JSON ពេញលេញត្រូវបានបោះពុម្ពលើ
+បន្ទាត់តែមួយ។ ដើម្បីបញ្ឈប់មុនកំណត់ ចុច Ctrl+C។
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { ListToolsResultSchema } from "@modelcontextprotocol/sdk/types.js";
+ប្រសិនបើ PowerShell រារាំងការបើកដំណើរការ សូមប្រើ interpreter ដោយផ្ទាល់ជំនួសវិញ៖
+`.\.venv\Scripts\python.exe -m pip install -r ..\samples\python\requirements-test.txt`,
+បន្ទាប់មក `.\.venv\Scripts\python.exe client.py` ហើយ
+`.\.venv\Scripts\python.exe -m pytest -q ..\samples\python\tests` ក្រោយពី
+ដំឡើងរួច។ ប្រសិនបើការនាំចូលបរាជ័យ សូមពិនិត្យថាពាក្យបញ្ជាដំឡើងដំណើរការដោយជោគជ័យ
+ក្នុង environment ដែលកំពុងប្រើ។
 
-const server = new Server({
-  name: "paginated-server",
-  version: "1.0.0"
-});
+**ដោះស្រាយបញ្ហា Windows:** ការរកឃើញអាចអស់ពេល ទោះបីមាន
+`PYTHONUNBUFFERED=1`ក៏ដោយ។ ប្រសិនបើ client ឬតេស្តអស់ពេលរង់ចាំ
+`server/discover`សូមពិនិត្យកំណែ Python និង `mcp` របស់អ្នក កត់ត្រាកំហុស
+ហើយកុំសន្និដ្ឋានថាកាតាឡុកត្រូវបានរុករករួចហើយ។
 
-// ចំណងជើងទិន្នន័យធំបានចាក់សោ
-const ALL_TOOLS = Array.from({ length: 100 }, (_, i) => ({
-  name: `tool_${i}`,
-  description: `Tool number ${i}`,
-  inputSchema: { type: "object", properties: {} }
-}));
+កាតាឡុកនេះបើកជាសាធារណៈ មិនប្រែប្រួល និងតូចដោយចេតនា៖ មានធនធានដប់ពីរ
+ដែលបម្រើជាទំព័រមានបួនធាតុ។ វាមិនបង្ហាញអំពីប្រសិទ្ធភាពមូលដ្ឋានទិន្នន័យ ឬ
+ការអនុញ្ញាតទេ។ endpoint ទាំងពីរជាដំណើរការ stdio ក្នុងម៉ាស៊ីនតែមួយ មិនមែនជាសេវាពីចម្ងាយទេ។
 
-const PAGE_SIZE = 10;
+## ស្វែងយល់ពីការអនុវត្ត
 
-server.setRequestHandler(ListToolsResultSchema, async (request) => {
-  // បកស្រាយ cursor
-  let startIndex = 0;
-  if (request.params?.cursor) {
-    startIndex = parseInt(request.params.cursor, 10) || 0;
-  }
-  
-  // ទាញយកទំព័រនៃលទ្ធផល
-  const endIndex = Math.min(startIndex + PAGE_SIZE, ALL_TOOLS.length);
-  const pageTools = ALL_TOOLS.slice(startIndex, endIndex);
-  
-  // គណនាត្រង់ពេល cursor បន្ទាប់
-  const nextCursor = endIndex < ALL_TOOLS.length ? String(endIndex) : undefined;
-  
-  return {
-    tools: pageTools,
-    nextCursor
-  };
-});
+### callback របស់ Server
+
+[server.py](../../../../04-PracticalImplementation/pagination/server.py) ប្រើ `on_list_resources` callback
+កម្រិតទាបរបស់ SDK ព្រោះវាត្រូវការគ្រប់គ្រងការបែងទំព័រដោយផ្ទាល់។ callback គឺជាអនុគមន៍ដែល
+SDK ហៅនៅពេលមានសំណើចូលមក។ callback នេះទទួលប៉ារ៉ាម៉ែត្រ
+ការបែងទំព័រ ហើយត្រឡប់ `ListResourcesResult`។ SDK បន្ថែមព័ត៌មាន
+លម្អិត និងព័ត៌មានជំនួយអំពី cache របស់ server៖ private មានន័យថាលទ្ធផលមិនមែនសម្រាប់ cache ចែករំលែកទេ
+ហើយអាយុកាលសូន្យមានន័យថាមិនគួរប្រើវាឡើងវិញជាលទ្ធផលថ្មីទេ។
+
+Server ទទួលស្គាល់តែចំណាំពិតប្រាកដដែលវាអាចចេញឱ្យ សម្រាប់កំណែ
+របស់កាតាឡុក `v1`ប៉ុណ្ណោះ។ វាមិនបម្លែងធាតុបញ្ចូលតាមអំពើចិត្តទៅជាលេខរំលងក្នុងបញ្ជីដែលមិនបានត្រួតពិនិត្យទេ។
+cursor ទទេ ខូចទ្រង់ទ្រាយ លើសជួរ ឬហួសសុពលភាព នឹងត្រឡប់ `-32602`
+(`Invalid Params`)ជំនួសឱ្យការចាប់ផ្ដើមទំព័រដំបូងឡើងវិញដោយស្ងាត់ៗ។
+server នេះមិនដែលចេញ `""`ទេ ដូច្នេះនៅទីនេះ cursor ទទេគឺជាតម្លៃដែលវាមិនបាន
+ចេញឱ្យ។ Server ផ្សេងទៀតអាចចេញ `""` ជាអ្វីមួយដែលប្រើជ cursor ពិតប្រាកដ; សូមមើល
+[បែងចែក cursor ទទេពីតម្លៃដែលមិនបានផ្ដល់](#tell-an-empty-cursor-from-an-omitted-one).
+`resources/read` ដោះស្រាយតែ URI ដែលមាននៅក្នុងកាតាឡុកដូចគ្នាប៉ុណ្ណោះ; ធាតុ
+ដែលមិនស្គាល់ក៏ត្រឡប់ `-32602`.
+
+ការបង្ហាញជាខ្សែអក្សររបស់ចំណាំទាំងនេះ មិនមែនជា API សម្រាប់ client ទេ។ Client
+មិនត្រូវញែកវា បង្កើនតម្លៃវា ឬបង្កើតចំណាំដោយខ្លួនឯងទេ។
+
+### ការរុករករបស់ Client
+
+[client.py](../../../../04-PracticalImplementation/pagination/client.py) ជ្រើស protocol បច្ចុប្បន្ន ហើយផ្ញើ
+`server/discover` ដើម្បីសួរថា server គាំទ្រអ្វីខ្លះ។ SDK ក៏មានលទ្ធផលស្វែងរកដែល
+បានបំពេញទុកជាមុន នៅពេលជ្រើសកំណែ។ លទ្ធផលក្នុងស្រុកនោះតែមួយមុខ
+មិនបញ្ជាក់ថា server បានទទួលសំណើទេ ដូច្នេះ client ពិនិត្យ និង
+ប្រើចម្លើយពិតប្រាកដ។
+
+បន្ទាប់មកការរុករក៖
+
+1. ស្នើទំព័រដំបូងដោយមិនផ្ដល់ cursor។
+2. ដំណើរការធាតុដែលបានត្រឡប់ ហើយអានធនធានរបស់វា។
+3. ផ្ញើ `next_cursor` ត្រឡប់ទៅវិញដោយមិនកែប្រែ។
+4. ឈប់តែនៅពេលគ្មាន cursor បន្ទាប់។ ការត្រួតពិនិត្យគឺ `cursor is None`ដូច្នេះ
+   cursor ជាខ្សែអក្សរទទេនឹងបន្តការរុករក។
+5. បដិសេធ cursor ដែលកើតឡើងដដែល ជំនួសឱ្យការរង្វិលជុំគ្មានទីបញ្ចប់។
+
+ជំនួយការ `iter_pages(client)` នៅក្នុង [client.py](../../../../04-PracticalImplementation/pagination/client.py) អនុវត្តជំហានទី ១
+ទី ៣ ទី ៤ និងទី ៥ ហើយផ្ដល់ទំព័រម្ដងមួយ។
+
+ការបង្ហាញតូចនេះប្រមូលឈ្មោះធាតុទាំងដប់ពីរ ដើម្បីឱ្យលទ្ធផលងាយអាន។
+សម្រាប់សំណុំទិន្នន័យធំ សូមដំណើរការ ឬផ្ដល់ទំព័រនីមួយៗនៅក្នុងរង្វិលជុំ ជំនួសឱ្យ
+ការរក្សាទុកធាតុទាំងអស់។ កំណត់ព្រំដែនចំនួនទំព័រសរុប រយៈពេល និងការអាន
+ធនធានបន្ត តាមថវិកាកម្មវិធីរបស់អ្នកផងដែរ។
+
+## បែងចែក cursor ទទេពីតម្លៃដែលមិនបានផ្ដល់
+
+សំណើដែលគ្មាន `cursor` ស្នើសុំទំព័រដំបូង។ សំណើដែលមាន
+`cursor: ""` ស្នើសុំទំព័រណាមួយដែល server បានកំណត់ដោយខ្សែអក្សរទទេ។
+ទាំងនេះជាសំណើខុសគ្នា ដូច្នេះត្រូវចាត់ទុកវាខុសគ្នា។
+
+លក្ខណៈបច្ចេកទេស [សម្រាប់ការបែងទំព័រ](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination)
+ចែងថា៖
+
+- Client **ត្រូវតែ** ចាត់ទុក cursor ជាសញ្ញាសម្ងាត់ដែលស្រអាប់។
+- ខ្សែអក្សរទទេគឺជា cursor ត្រឹមត្រូវ ដូច្នេះ **មិនត្រូវ** ចាត់ទុកវាជា
+  ការបញ្ចប់លទ្ធផលទេ។
+- Client **គួរតែ** ចាត់ទុកការខ្វះ `nextCursor` ថាជាការបញ្ចប់លទ្ធផល។
+- cursor មិនត្រឹមត្រូវ **គួរតែ** បណ្ដាលឱ្យមានកំហុសដែលមានកូដ `-32602`.
+- Client **មិនត្រូវ** សន្មតថាទំហំទំព័រថេរទេ។
+
+លក្ខណៈបច្ចេកទេស [សម្រាប់ caching](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching)
+បន្ថែមថា Server **ត្រូវតែ** អនុវត្ត `cacheScope` ដូចគ្នាចំពោះទំព័រចម្លើយទាំងអស់
+សម្រាប់សំណើបញ្ជីតែមួយ។
+
+អនុវត្ត៖ ក្នុង Python ប្រៀបធៀប cursor ជាមួយ `None`. `if not cursor` និង
+`if cursor:` ទាំងពីរចាត់ទុក `""` ថាមានន័យថា «គ្មានទំព័របន្ទាប់ទៀត» ដូច្នេះការរុករកឈប់មុនកំណត់
+ហើយទម្លាក់បញ្ជីដែលនៅសល់ដោយមិនបង្ហាញកំហុស។ ក្នុង TypeScript ប្រៀបធៀបជាមួយ
+`undefined` ជំនួសឱ្យការត្រួតពិនិត្យភាពពិត/មិនពិត។
+
+តេស្ត [សម្រាប់ការបែងទំព័រ](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) ប្រើ
+server fixture តូចមួយ ដែល `nextCursor` ដំបូងរបស់វាគឺ `""`។ តេស្តទាំងនេះពិនិត្យករណីនីមួយៗ
+ដោយឡែកពីគ្នា៖
+
+| តេស្ត | សំណើ | អ្វីដែលវាបញ្ជាក់ |
+| --- | --- | --- |
+| `test_omitted_cursor_requests_the_first_page` | គ្មាន cursor | Server ត្រឡប់ទំព័រដំបូង ហើយ `nextCursor` របស់វាគឺ `""`ដែលមានន័យថានៅមានលទ្ធផលបន្តទៀត។ |
+| `test_empty_cursor_requests_the_page_it_names` | `cursor: ""` | Server ត្រឡប់ទំព័រទីពីរ មិនមែនទំព័រដំបូងទេ។ |
+| `test_traversal_continues_past_an_empty_cursor` | `iter_pages` | ការរុករកមិនផ្ញើ cursor បន្ទាប់មក `""`បន្ទាប់មក `page-3`ត្រឡប់ធាតុទាំងប្រាំ ហើយគ្រប់ទំព័រមាន `ttlMs` ដូចគ្នា និង `cacheScope`. |
+| `test_empty_cursor_is_never_served_the_cached_first_page` | ទំព័រដំបូងដែលបាន cache បន្ទាប់មក `cursor: ""` | Client SDK បាន cache តែទំព័រដែលគ្មាន cursor ប៉ុណ្ណោះ។ សំណើ `""` នៅតែទៅដល់ server។ |
+
+ដើម្បីសាកល្បងតេស្តដោយខ្លួនឯង សូមប្ដូរ `if cursor is None` នៅក្នុង `iter_pages` ទៅជា
+`if not cursor` ហើយដំណើរការវា។ តេស្តការរុករកនឹងបរាជ័យ ព្រោះទាញយកបានតែ
+ទំព័រដំបូងប៉ុណ្ណោះ។ បន្ទាប់មកប្ដូរវាត្រឡប់វិញ។
+
+## ជ្រើសរើសយុទ្ធសាស្ត្រ cursor
+
+| ទិន្នន័យ | វិធីសាស្ត្រដែលសមស្រប | ដែនកំណត់សំខាន់ |
+| --- | --- | --- |
+| កាតាឡុកដែលមិនប្រែប្រួល | ចំណាំតាមកំណែជាក់លាក់ | បដិសេធកំណែដែលហួសសុពលភាព |
+| តារាងដែលមានការផ្លាស់ប្ដូរ | គន្លឹះថេរបូកនឹងគន្លឹះបំបែកស្មើ | កំណត់ឥរិយាបថពេលបញ្ចូល/និងលុប |
+| របាយការណ៍ snapshot ដែលកំណត់នៅចំណុចពេលវេលាមួយ | Snapshot ID និងគន្លឹះចុងក្រោយ | កំណត់អាយុកាល snapshot ដែលរក្សាទុក |
+| សំណួរឯកជន | ស្ថានភាពដែលការពារ និងភ្ជាប់ទៅនឹងអ្នកហៅ | ផ្ទៀងផ្ទាត់ការអនុញ្ញាតឡើងវិញនៅគ្រប់ទំព័រ |
+
+នៅពេលជួរដេកមានតម្លៃតម្រៀបដូចគ្នា គន្លឹះបំបែកស្មើគឺជាតម្លៃតែមួយគត់បន្ថែម
+ដូចជា ID ធាតុ ដែលផ្ដល់ឱ្យវានូវលំដាប់ស្របគ្នា។
+
+ភាពស្រអាប់មិនមានន័យថាត្រូវបានអ៊ិនគ្រីប ឬមិនអាចទាយបានទេ។ cursor មិនមែនជាការផ្ទៀងផ្ទាត់អត្តសញ្ញាណ
+ឬការអនុញ្ញាតឱ្យអានធាតុទេ។ Base64 តំណាងទិន្នន័យជាអត្ថបទ ហើយងាយស្រួល
+បកស្រាយត្រឡប់មកវិញ; វាមិនមែនជាការអ៊ិនគ្រីបទេ។ Base64 តែមួយមុខមិនផ្ដល់ទាំងសុចរិតភាពទិន្នន័យ និង
+ការរក្សាការសម្ងាត់ទេ។ សម្រាប់ទិន្នន័យរសើប ត្រូវភ្ជាប់ស្ថានភាព cursor ទៅនឹង
+អ្នកហៅដែលបានផ្ទៀងផ្ទាត់ សំណួរ លំដាប់តម្រៀប កំណែសំណុំទិន្នន័យ និងពេលផុតកំណត់។ បដិសេធស្ថានភាពដែលត្រូវបានកែប្រែ ឬ
+ផុតកំណត់ ហើយជៀសវាងដាក់ព័ត៌មានសម្ងាត់ក្នុង cursor។
+
+សម្រាប់មូលដ្ឋានទិន្នន័យ អនុវត្តការតម្រៀប ការច្រោះ និងកំណត់ចំនួនទំព័រនៅប្រភពទិន្នន័យ។
+ការផ្ទុកគ្រប់ជួរដេក រួចទើបកាត់ជាទំព័រ មិនអាចដោះស្រាយសម្ពាធលើអង្គចងចាំបានទេ។
+កុំសន្មតថាលំដាប់ការវិលតាមធាតុក្នុងថតមានស្ថិរភាពនៅពេលស្នើទំព័រផ្សេងៗ។
+
+## ផ្ទៀងផ្ទាត់ឥរិយាបថ
+
+តេស្ត [protocol](../../../../04-PracticalImplementation/samples/python/tests/test_protocol.py) ប្រើ client SDK ពិតប្រាកដ
+និង subprocess។ វាផ្ទៀងផ្ទាត់ថា៖
+
+- ទំព័រទាំងបីមានទំហំកំណត់ តម្រៀបបានត្រឹមត្រូវ គ្រប់ជ្រុងជ្រោយ និងមិនត្រួតគ្នា។
+- ទំព័រចុងក្រោយគ្មាន cursor បន្តទៀត។
+- សំណើទៅទំព័រដំបូងម្ដងទៀតផ្ដល់លទ្ធផលដូចគ្នា។
+- cursor មិនត្រឹមត្រូវ និងហួសសុពលភាពបង្កកំហុស ជំនួសឱ្យការត្រឡប់ទំព័រដែលមើលទៅដូចជាជោគជ័យ។
+- ធនធានដែលមានក្នុងបញ្ជីអាចអានបាន; ធនធានដែលមិនស្គាល់អានមិនបាន។
+- ប្រភេទលទ្ធផលបច្ចុប្បន្ន និងវាល cache មានវត្តមាន។
+
+តេស្ត [សម្រាប់ការបែងទំព័រ](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) ពិនិត្យ
+cursor ដែលមិនបានផ្ដល់ និង cursor ជាខ្សែអក្សរទទេដោយឡែកពីគ្នា ដូចដែលបានពិពណ៌នាក្នុង
+[បែងចែក cursor ទទេពីតម្លៃដែលមិនបានផ្ដល់](#tell-an-empty-cursor-from-an-omitted-one).
+ពីថតនេះ ដំណើរការឯកសារទាំងពីរ៖
+
+```powershell
+python -m pytest -q -p no:cacheprovider `
+  ..\samples\python\tests\test_protocol.py ..\samples\python\tests\test_pagination.py
 ```
 
-### Java (Spring MCP)
+ដោយប្រើ [ការរៀបចំ Inspector CLI](../README.md#inspector-cli-setup)រួចដំណើរការ៖
 
-```java
-@Service
-public class PaginatedToolService {
-    
-    private static final int PAGE_SIZE = 10;
-    private final List<Tool> allTools;
-    
-    public PaginatedToolService() {
-        // ចាប់ផ្តើមបង្កើតសំណុំទិន្នន័យធំ
-        this.allTools = IntStream.range(0, 100)
-            .mapToObj(i -> new Tool("tool_" + i, "Tool number " + i, Map.of()))
-            .collect(Collectors.toList());
-    }
-    
-    @McpMethod("tools/list")
-    public ListToolsResult listTools(@Param("cursor") String cursor) {
-        // បកប្រែ cursor
-        int startIndex = 0;
-        if (cursor != null && !cursor.isEmpty()) {
-            try {
-                startIndex = Integer.parseInt(cursor);
-            } catch (NumberFormatException e) {
-                startIndex = 0;
-            }
-        }
-        
-        // ទទួលបានទំព័រវិញនៃលទ្ធផល
-        int endIndex = Math.min(startIndex + PAGE_SIZE, allTools.size());
-        List<Tool> pageTools = allTools.subList(startIndex, endIndex);
-        
-        // គណនារាបរបួស cursor បន្ទាប់
-        String nextCursor = endIndex < allTools.size() ? String.valueOf(endIndex) : null;
-        
-        return new ListToolsResult(pageTools, nextCursor);
-    }
-}
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/read --uri catalog://items/012 --protocol-era modern
 ```
 
----
+ពាក្យបញ្ជារាយបញ្ជីរបស់ Inspector អាចតាម cursor ដោយស្វ័យប្រវត្តិ ហើយបង្ហាញធាតុទាំង
+ដប់ពីរ។ ប្រើតេស្ត SDK ដើម្បីពិនិត្យទំព័រនីមួយៗដែលមានបួនធាតុ។
 
-## ការអនុវត្តន៍ភាគីអតិថិជន
+## បន្តការសិក្សា
 
-### អតិថិជន Python
+**សូមពិនិត្យ:** ហេតុអ្វី client ត្រូវផ្ញើ `nextCursor` ត្រឡប់ទៅវិញដោយមិនកែប្រែ? Server
+ជាអ្នកកំណត់អត្ថន័យរបស់ចំណាំ; ការបង្កើត ឬកែប្រែវាអាចជ្រើសរើស
+ទំព័រខុស ឬបង្កើតកំហុស cursor មិនត្រឹមត្រូវ។
 
-```python
-from mcp import ClientSession
-
-async def get_all_tools(session: ClientSession) -> list:
-    """Fetch all tools using pagination."""
-    all_tools = []
-    cursor = None
-    
-    while True:
-        result = await session.list_tools(cursor=cursor)
-        all_tools.extend(result.tools)
-        
-        if result.nextCursor is None:
-            break
-        cursor = result.nextCursor
-    
-    return all_tools
-
-# ការប្រើប្រាស់
-async with client_session as session:
-    tools = await get_all_tools(session)
-    print(f"Found {len(tools)} tools")
-```
-
-### អតិថិជន TypeScript
-
-```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-
-async function getAllTools(client: Client): Promise<Tool[]> {
-  const allTools: Tool[] = [];
-  let cursor: string | undefined = undefined;
-  
-  do {
-    const result = await client.listTools({ cursor });
-    allTools.push(...result.tools);
-    cursor = result.nextCursor;
-  } while (cursor);
-  
-  return allTools;
-}
-
-// ការប្រើប្រាស់
-const tools = await getAllTools(client);
-console.log(`Found ${tools.length} tools`);
-```
-
-### លំនាំបញ្ចូលដាក់យឺត
-
-សម្រាប់សំណុំទិន្នន័យធំធេង, ដាក់បង្ហាញទំព័រតាមតម្រូវការ៖
-
-```python
-class PaginatedToolIterator:
-    """Lazily iterate through paginated tools."""
-    
-    def __init__(self, session: ClientSession):
-        self.session = session
-        self.cursor = None
-        self.buffer = []
-        self.exhausted = False
-    
-    async def __anext__(self):
-        # ត្រឡប់ពីហត្ថភារក្នុងបារម្ភបើមាន
-        if self.buffer:
-            return self.buffer.pop(0)
-        
-        # ពិនិត្យមើលថាតើយើងបានប្រើប្រាស់ទំព័រទាំងអស់រួចរួមទេ
-        if self.exhausted:
-            raise StopAsyncIteration
-        
-        # ទាញយកទំព័របន្ទាប់
-        result = await self.session.list_tools(cursor=self.cursor)
-        self.buffer = list(result.tools)
-        self.cursor = result.nextCursor
-        
-        if self.cursor is None:
-            self.exhausted = True
-        
-        if not self.buffer:
-            raise StopAsyncIteration
-        
-        return self.buffer.pop(0)
-    
-    def __aiter__(self):
-        return self
-
-# ការប្រើប្រាស់ - មានប្រសិទ្ធភាពកន្លះចងចាំសម្រាប់ប្រភេទទិន្នន័យធំនា
-async for tool in PaginatedToolIterator(session):
-    process_tool(tool)
-```
-
----
-
-## ការបំបែកទំព័រសម្រាប់ធនធាន
-
-ធនធានជាញឹកញាប់ត្រូវការការបំបែកទំព័រសម្រាប់ថតឯកសារ ឬសំណុំទិន្នន័យធំៗ៖
-
-```python
-from mcp.server import Server
-from mcp.types import Resource, ListResourcesResult
-import os
-
-app = Server("file-server")
-
-@app.list_resources()
-async def list_resources(cursor: str | None = None) -> ListResourcesResult:
-    """List files in directory with pagination."""
-    
-    directory = "/data/files"
-    all_files = sorted(os.listdir(directory))
-    
-    # បកប្រែ​សរសេរ​យោង (ផ្សាយ​ឯកសារ)
-    start_index = int(cursor) if cursor else 0
-    page_size = 20
-    end_index = min(start_index + page_size, len(all_files))
-    
-    # បង្កើត បញ្ជីធនធាន សម្រាប់ទំព័រនេះ
-    resources = []
-    for filename in all_files[start_index:end_index]:
-        filepath = os.path.join(directory, filename)
-        resources.append(Resource(
-            uri=f"file://{filepath}",
-            name=filename,
-            mimeType="application/octet-stream"
-        ))
-    
-    # គណនា​សរសេរ​យោង​បន្ទាប់
-    next_cursor = str(end_index) if end_index < len(all_files) else None
-    
-    return ListResourcesResult(
-        resources=resources,
-        nextCursor=next_cursor
-    )
-```
-
----
-
-## យុទ្ធសាស្រ្តការរចនា Cursor
-
-### យុទ្ធសាស្រ្ត ១៖ អាស្រ័យលើវិញ្ញាណ (សាមញ្ញ)
-
-```python
-# អក្សរម៉ោងគឺជាផ្ទាំងលេខតែប៉ុណ្ណោះ
-cursor = "50"  # ចាប់ផ្តើមពីធាតុ ៥០
-```
-
-**អត្ថប្រយោជន៍៖** សាមញ្ញ, មិនអាចរកឃើញស្ថានភាព
-**គុណវិបត្តិ៖** លទ្ធផលអាចផ្លាស់ប្តូរបើធាតុត្រូវបានបន្ថែម/យកចេញ
-
-### យុទ្ធសាស្រ្ត ២៖ អាស្រ័យលើ ID (មានស្ថិតិភាព)
-
-```python
-# កូនសោគឺជាផ្ទាំង ID ចុងក្រោយដែលបានឃើញ
-cursor = "item_abc123"  # ចាប់ផ្តើមបន្ទាប់ពីធាតុនេះ
-```
-
-**អត្ថប្រយោជន៍៖** មានស្ថិតិភាពទោះបីធាតុផ្លាស់ប្តូរនោះក៏ដោយ
-**គុណវិបត្តិ៖** ត្រូវការលំដាប់ ID
-
-### យុទ្ធសាស្រ្ត ៣៖ ស្ថានភាពអាស្រ័យលើកូដ (ស្មុគស្មាញ)
-
-```python
-import base64
-import json
-
-def encode_cursor(state: dict) -> str:
-    return base64.b64encode(json.dumps(state).encode()).decode()
-
-def decode_cursor(cursor: str) -> dict:
-    return json.loads(base64.b64decode(cursor).decode())
-
-# មួយចំនួននៃកន្លែងស្ថិតិក្នុងអ័ក្សឈរ​មានច្រើន​ស្ថានភាព
-cursor = encode_cursor({
-    "offset": 50,
-    "filter": "active",
-    "sort": "name"
-})
-```
-
-**អត្ថប្រយោជន៍៖** អាចកូដស្ថានភាពស្មុគស្មាញ
-**គុណវិបត្តិ៖** ស្មុគស្មាញជាងនេះ, ខ្សែឈរនៃ Cursor ធំជាង
-
----
-
-## គោលបទល្អបំផុត
-
-### ១. ជ្រើសរើសទំហំទំព័រឱ្យសមរម្យ
-
-```python
-# ពិចារណាអំពីទំហំទិន្នន័យ
-PAGE_SIZE_SMALL_ITEMS = 100   # ព័ត៌មានមេតាទិន្នន័យងាយស្រួល
-PAGE_SIZE_MEDIUM_ITEMS = 20   # វត្ថុមានភាពសំបូរជាង
-PAGE_SIZE_LARGE_ITEMS = 5     # មាតិកាស្មុគស្មាញ
-```
-
-### ២. ជួយកាន់តែផ្តោតលើ Cursor មិនត្រឹមត្រូវ
-
-```python
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    try:
-        start_index = int(cursor) if cursor else 0
-        if start_index < 0 or start_index >= len(ALL_TOOLS):
-            start_index = 0  # កំណត់ឡើងវិញទៅដើម
-    except (ValueError, TypeError):
-        start_index = 0  # តំណក្រិចមិនត្រឹមត្រូវ ចាប់ផ្តើមថ្មី
-    # ...
-```
-
-### ៣. បញ្ចូល បរិមាណសរុប (អាចជាជម្រើស)
-
-```python
-return ListToolsResult(
-    tools=page_tools,
-    nextCursor=next_cursor,
-    # ការអនុវត្តខ្លះមានរួមបញ្ចូលទាំងសរុបសម្រាប់វឌ្ឍនភាព UI
-    _meta={"total": len(ALL_TOOLS)}
-)
-```
-
-### ៤. សាកល្បងករណីគ្រោងកាច់
-
-```python
-async def test_pagination():
-    # តម្លៃលទ្ធផលទទេ
-    result = await session.list_tools()
-    assert result.tools == []
-    assert result.nextCursor is None
-    
-    # មួយទំព័រ
-    result = await session.list_tools()
-    assert len(result.tools) <= PAGE_SIZE
-    
-    # អក្សរបង្ហាញមិនត្រឹមត្រូវ
-    result = await session.list_tools(cursor="invalid")
-    assert result.tools  # ត្រូវតែបញ្ជូនទំព័រដំបូងវិញ
-```
-
----
-
-## កំហុសទូទៅ
-
-### ❌ ត្រឡប់លទ្ធផលទាំងអស់ហើយធ្វើការបំបែកទំព័រក្នុងភាគីអតិថិជន
-
-```python
-# អាក្រក់៖ ផ្ទុករឿងគ្រប់យ៉ាងចូលទៅក្នុងអង្គចងចាំ
-@app.list_tools()
-async def list_tools() -> ListToolsResult:
-    all_tools = load_all_tools()  # ឧបករណ៍ 1 លាន!
-    return ListToolsResult(tools=all_tools)
-```
-
-### ✅ បំបែកទំព័រនៅប្រភពទិន្នន័យ
-
-```python
-# ល្អ: ផ្ទុកតែអ្វីដែលចាំបាច់តែប៉ុណ្ណោះ
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    offset = int(cursor) if cursor else 0
-    tools = await db.query_tools(offset=offset, limit=PAGE_SIZE)
-    return ListToolsResult(tools=tools, nextCursor=...)
-```
-
----
-
-## តើអ្វីទៅជាផ្នែកបន្ទាប់
-
-- [Module 5.14 - Context Engineering](../../05-AdvancedTopics/mcp-contextengineering/README.md)
-- [Module 8 - Best Practices](../../08-BestPractices/README.md)
-- [3.8 - Testing Your MCP Server](../../03-GettingStarted/08-testing/README.md)
-
----
-
-## ធនធានបន្ថែម
-
-- [MCP Specification - Pagination](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Cursor-Based Pagination Explained](https://slack.engineering/evolving-api-pagination-at-slack/)
-- [Python SDK pagination tests](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+អ្នកបានរុករកទំព័រមានទំហំកំណត់ចំនួនបី ហើយបានរៀនថា cursor មិនមែនជា
+ការអនុញ្ញាតទេ។ ត្រឡប់ទៅ [ការអនុវត្តជាក់ស្ដែង](../README.md)ឬ
+បន្តទៅ [ការអនុវត្តល្អបំផុត](../../08-BestPractices/README.md) និង
+[ករណីសិក្សា](../../09-CaseStudy/README.md)។ ដើម្បីស្វែងយល់បន្ថែមអំពីការគ្រប់គ្រងបរិបទ
+សូមមើលមេរៀន [វិស្វកម្មបរិបទ](../../05-AdvancedTopics/mcp-contextengineering/README.md) ដែលជាជម្រើស។
 
 ---
 

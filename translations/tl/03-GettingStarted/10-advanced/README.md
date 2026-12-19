@@ -1,107 +1,89 @@
-# Advanced na paggamit ng server
+# Mas advanced na paggamit ng server
 
-Mayroong dalawang magkaibang uri ng mga server na ipinapakita sa MCP SDK, ang iyong normal na server at ang low-level na server. Karaniwan, gagamitin mo ang regular na server upang magdagdag ng mga tampok dito. Ngunit sa ilang mga kaso, nais mong umasa sa low-level na server tulad ng:
+Para sa araling ito, kailangan ang [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- Mas magandang arkitektura. Posibleng gumawa ng malinis na arkitektura gamit parehong regular na server at low-level na server ngunit maaaring masasabing mas madali ito sa low-level na server.
-- Availability ng mga tampok. Ang ilang mga advanced na tampok ay maaari lamang magamit gamit ang
-    low-level na server. Tatalakayin sa mga susunod na kabanata ang Elicitation at ang legacy Sampling
-    na tampok, na hindi na ginagamit sa MCP `2026-07-28`.
+**Antas:** Advanced; opsyonal. **Tinatayang oras:** 60–120 minuto, hindi kasama ang
+pagse-set up. **Kinakailangan:** Bumuo at sumubok ng server sa
+[pangunahing landas ng pagkatuto](../README.md#your-learning-path).
 
-## Regular na server kumpara sa low-level na server
+**Opsyonal na landas:** Mula sa [landas ng pagkatuto](../README.md#your-learning-path);
+pagkatapos ay balikan ito o tuklasin ang
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
-Ganito ang itsura ng paglikha ng isang MCP Server gamit ang regular na server
+## Ano ang matututuhan mo
+
+Ihambing ang high-level na pagpaparehistro sa mga low-level na handler at patunayan ang mga
+argumento ng tool gamit ang Pydantic o Zod.
+
+Ipinapakita ng mga code fragment sa ibaba ang magkakahiwalay na bahagi ng implementasyon.
+Para sa kumpletong setup at mga halimbawang maaaring patakbuhin, piliin ang
+[gabay sa Python o TypeScript](./code/README.md).
+
+May dalawang magkaibang uri ng server na inilalantad sa MCP SDK: ang karaniwang server at ang low-level server. Karaniwan, ginagamit mo ang regular na server para magdagdag ng mga feature. Gayunman, sa ilang sitwasyon, maaaring gusto mong umasa sa low-level server gaya ng mga sumusunod:
+
+- Mas mahusay na arkitektura. Posibleng bumuo ng malinis na arkitektura gamit ang regular na server at low-level server, pero maaaring mas madali nang kaunti gamit ang low-level server.
+- Kontrol sa protocol. Direktang inilalantad ng low-level server ang mga naka-type na request handler
+  Para sa mga model call na pagmamay-ari ng client, gamitin ang
+  [mga direct-provider LLM client](../03-llm-client/README.md), hindi ang mga hindi na ginagamit
+  Sampling. Para sa input ng user na hindi sensitibo, gamitin ang
+  [MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
+
+## Regular na server kumpara sa low-level server
+
+Ganito ang hitsura ng paggawa ng MCP Server gamit ang regular na server
 
 **Python**
 
 ```python
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
 
-# Magdagdag ng kasangkapan para sa karagdagan
+mcp = MCPServer("Demo")
+
+# Add an addition tool
+
 @mcp.tool()
+
 def add(a: int, b: int) -> int:
+
     """Add two numbers"""
+
     return a + b
 ```
 
 **TypeScript**
 
 ```typescript
-const server = new McpServer({
-  name: "demo-server",
-  version: "1.0.0"
-});
-
-// Magdagdag ng kasangkapang pantambal
-server.registerTool("add",
-  {
-    title: "Addition Tool",
-    description: "Add two numbers",
-    inputSchema: { a: z.number(), b: z.number() }
-  },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
+import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+const server = new McpServer({ name: "demo-server", version: "1.0.0" });
+server.registerTool("add", { inputSchema: z.object({ a: z.number(), b: z.number() }) }, async ({ a, b }) => ({ content: [{ type: "text", text: String(a + b) }] }));
 ```
 
-Ang punto ay sadyang ina-ad ang bawat tool, resource o prompt na gusto mong magkaroon ang server. Wala namang mali doon.  
+Ang punto ay tahasan mong idinaragdag ang bawat tool, resource o prompt na gusto mong magkaroon ang server. Walang masama rito.  
 
-### Diskarte ng low-level na server
+### Paraan gamit ang low-level server
 
-Gayunman, kapag ginamit mo ang diskarte ng low-level na server kailangan mong pag-isipan ito nang iba. Sa halip na irehistro ang bawat tool, gagawa ka ng dalawang handler bawat uri ng tampok (mga tool, resources o prompts). Kaya halimbawa ang mga tool ay may dalawang function lang tulad nito:
+Sa low-level na paraan, ikaw mismo ang humahawak sa mga protocol method. Para sa mga
+tool sa halimbawang ito, magtakda ng dalawang handler:
 
-- Pag-lista ng lahat ng mga tool. Isang function ang responsable sa lahat ng pagtatangkang maglista ng mga tool.
-- Paghawak ng pagtawag sa lahat ng mga tool. Dito rin, isang function lang ang humahawak sa mga pagtawag sa isang tool
+- Paglilista ng lahat ng tool. Isang function ang mamamahala sa lahat ng pagtatangkang maglista ng mga tool.
+- Paghawak sa pagtawag sa lahat ng tool. Dito rin, iisang function lang ang humahawak sa mga pagtawag sa tool
 
-Mukhang mas konti ang trabaho di ba? Kaya sa halip na irehistro ang isang tool, kailangan ko lang siguraduhin na nakalista ang tool kapag nililista ko ang lahat ng mga tool at tinatawag ito kapag may dumating na kahilingan na tawagan ang tool. 
+Mukhang posibleng mas kaunti ang kailangang gawin, ’di ba? Kaya sa halip na magparehistro ng tool, kailangan ko lang tiyaking nakalista ang tool kapag inililista ko ang lahat ng tool, at natatawag ito kapag may papasok na kahilingang tumawag ng tool. 
 
-Tingnan natin kung ano na ang itsura ng code ngayon:
+Tingnan natin kung ano na ang hitsura ng code:
 
-**Python**
+**Python:** Sa SDK 2.x (`mcp>=2.3.0,<3`), magpasa ng mga async handler sa
+`Server` constructor. Tumatanggap ang bawat isa ng request context at mga naka-type na parameter
+at nagbabalik ng kumpletong result object. Ipinapakita sa pagsasanay ang
+[handler sa paglilista](#-3--handle-tool-listing).
 
-```python
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    """List available tools."""
-    return [
-        types.Tool(
-            name="add",
-            description="Add two numbers",
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "a": {"type": "number", "description": "number to add"}, 
-                    "b": {"type": "number", "description": "number to add"}
-                },
-                "required": ["query"],
-            },
-        )
-    ]
-```
+Ang [handler sa paglilista ng TypeScript](#-3--handle-tool-listing) ay nasa kaparehong
+pagsasanay.
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // Ibalik ang listahan ng mga rehistradong kasangkapan
-  return {
-    tools: [{
-        name: "add",
-        description: "Add two numbers",
-        inputSchema: {
-            "type": "object",
-            "properties": {
-                "a": {"type": "number", "description": "number to add"},
-                "b": {"type": "number", "description": "number to add"}
-            },
-            "required": ["query"],
-        }
-    }]
-  };
-});
-```
-
-Dito ay mayroon tayong function na nagbabalik ng listahan ng mga tampok. Bawat entry sa listahan ng tools ay may mga field tulad ng `name`, `description` at `inputSchema` upang sumunod sa return type. Pinapayagan tayo nitong ilagay ang ating mga tools at depinisyon ng tampok sa iba pang lugar. Maaari na nating gawin lahat ng ating tools sa isang tools folder at ganoon din para sa lahat ng iyong mga tampok kaya biglang magiging maayos ang iyong proyekto tulad nito:
+Nagbabalik ang mga handler na ito ng mga depinisyon ng tool. May pangalan at input
+schema ang bawat tool; may kasama ring paglalarawan ang pagsasanay sa Python. Maaaring
+ilagay ang mga depinisyon sa hiwalay na folder, halimbawa:
 
 ```text
 app
@@ -115,211 +97,62 @@ app
 ----| product-description
 ```
 
-Ayos na ayos, maaaring gawing malinis ang ating arkitektura.
+Ayos, maaari nating gawing mas malinis ang arkitektura natin.
 
-Paano naman ang pagtawag ng mga tool, pareho lang ba ang ideya, isang handler para tawagin ang isang tool, alinmang tool? Oo, eksakto, ito ang code para doon:
+Paano naman ang pagtawag sa mga tool? Pareho ba ang ideya, na iisang handler ang tumatawag sa alinmang tool? Oo, eksakto. Narito ang code para rito:
 
-**Python**
+**Python:** Tingnan ang [handler ng pagtawag](#-4--handle-calling-a-tool) sa pagsasanay.
+Pinipili nito ang pinangalanang tool, bineberipika ang mga argumento nito at nagbabalik ng resulta ng tool.
 
-```python
-@server.call_tool()
-async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # ang tools ay isang diksyunaryo na may mga pangalan ng tools bilang mga susi
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+Kasama sa [halimbawa ng TypeScript](#-3--handle-tool-listing) ang dalawang handler:
+hinahanap nito ang pinangalanang tool, bineberipika ang mga argumento at tinatawag ang callback nito.
 
-    result = "default"
-    try:
-        result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+## Pagpapahusay sa paraan sa pamamagitan ng validation
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ] 
-```
+Kailangan ding beripikahin ng mga tool handler ang mga argumentong natatanggap nila. Gumagamit ang Python ng
+Pydantic sa halimbawang ito, at Zod naman ang ginagamit ng TypeScript. Ang ideya ay:
+
+- Ilipat ang lohika para sa paggawa ng isang feature (tool, resource o prompt) sa nakalaang folder nito.
+- Magdagdag ng paraan para beripikahin ang papasok na kahilingang, halimbawa, tumawag ng tool.
+
+### Gumawa ng feature
+
+Magkakaiba ang mga kinakailangang field ng bawat feature. Ang [pagsasanay sa tool](#-2--creating-a-tool)
+ay nagtatakda ng isang `add` tool at ng input schema nito. Bineberipika ng Python handler ang mga
+argumento nito gamit ang Pydantic; ipinapaalam ng call handler sa client ang error sa validation.
+handler.
 
 **TypeScript**
 
 ```typescript
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if(!tool) {
-        return {
-            error: {
-                code: "tool_not_found",
-                message: `Tool ${name} not found.`
-            }
-       };
-    }
-    
-    // args: request.params.arguments
-    // TODO tawagan ang tool,
+// tools/tool.ts
+import { z } from 'zod';
+import type { CallToolResult } from "@modelcontextprotocol/server";
+import { MathInputSchema } from "./schema.js";
 
-    return {
-       content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-    };
-});
-```
-
-Makikita mo sa nasa itaas na code na kailangan nating i-parse ang tool na tatawagin, at kung ano ang mga argumento, at pagkatapos ay kailangan nating ituloy ang pagtawag sa tool.
-
-## Pagpapabuti ng diskarte gamit ang validation
-
-Sa ngayon, nakita mo kung paano pinalitan ng dalawang handler bawat uri ng tampok ang lahat ng iyong mga rehistrasyon para magdagdag ng tools, resources at prompts. Ano pa ang kailangan nating gawin? Dapat tayong magdagdag ng ilang uri ng validation upang matiyak na tinatawag ang tool gamit ang tamang mga argumento. May sarili-sariling solusyon ang bawat runtime para dito, halimbawa ang Python ay gumagamit ng Pydantic at ang TypeScript ay gumagamit ng Zod. Ang ideya ay gawin ang mga sumusunod:
-
-- Ilipat ang lohika para gumawa ng isang tampok (tool, resource o prompt) sa dedikadong folder nito.
-- Magdagdag ng paraan para ma-validate ang isang papasok na request na humihiling halimbawa ng pagtawag sa isang tool.
-
-### Gumawa ng isang tampok
-
-Para gumawa ng isang tampok, kailangang gumawa ng isang file para sa tampok na iyon at siguraduhing mayroon itong mga mandatory na field na kinakailangan ng tampok na iyon. Ang mga field ay bahagyang nagkakaiba sa pagitan ng mga tool, resources at prompts.
-
-**Python**
-
-```python
-# schema.py
-from pydantic import BaseModel
-
-class AddInputModel(BaseModel):
-    a: float
-    b: float
-
-# add.py
-
-from .schema import AddInputModel
-
-async def add_handler(args) -> float:
-    try:
-        # I-validate ang input gamit ang Pydantic model
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: idagdag ang Pydantic, para makagawa tayo ng AddInputModel at ma-validate ang mga args
-
-    """Handler function for the add tool."""
-    return float(input_model.a) + float(input_model.b)
-
-tool_add = {
-    "name": "add",
-    "description": "Adds two numbers",
-    "input_schema": AddInputModel,
-    "handler": add_handler 
+export interface Tool {
+    name: string;
+    inputSchema: z.core.JSONSchema.JSONSchema;
+    rawSchema: typeof MathInputSchema;
+    callback: (args: z.infer<typeof MathInputSchema>) => Promise<CallToolResult>;
 }
 ```
 
-dito makikita kung paano natin ginagawa ang mga sumusunod:
+Ang [call handler ng TypeScript](#-3--handle-tool-listing) ay nagpa-parse ng mga papasok na
+argumento gamit ang Zod schema ng tool bago tawagin ang callback nito. Dahil dito, naihihiwalay ang validation at lohika ng tool sa mga request handler ng server.
+naipaghihiwalay ang validation at lohika ng tool sa mga request handler ng server.
 
-- Gumawa ng isang schema gamit ang Pydantic `AddInputModel` na may mga field na `a` at `b` sa file na *schema.py*.
-- Subukang i-parse ang papasok na request upang maging uri na `AddInputModel`, kung may mismatch sa mga parametro, magka-crash ito:
+## Pagsasanay: Paggawa ng low-level server
 
-   ```python
-   # add.py
-    try:
-        # Suriin ang input gamit ang Pydantic na modelo
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-   ```
+Sa pagsasanay na ito, gagawin natin ang sumusunod:
 
-Maaari mong piliin kung ilalagay ang lohika ng parsing na ito sa mismong pagtawag ng tool o sa handler function.
+1. Gumawa ng low-level server na humahawak sa paglilista at pagtawag sa mga tool.
+1. Magpatupad ng arkitekturang maaari mong palawakin.
+1. Magdagdag ng validation para matiyak na wastong nabeberipika ang mga pagtawag sa tool.
 
-**TypeScript**
+### -1- Gumawa ng arkitektura
 
-```typescript
-// server.ts
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if (!tool) {
-       return {
-        error: {
-            code: "tool_not_found",
-            message: `Tool ${name} not found.`
-        }
-       };
-    }
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-
-       // @ts-ignore
-       const result = await tool.callback(input);
-
-       return {
-          content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-      };
-    } catch (error) {
-       return {
-          error: {
-             code: "invalid_arguments",
-             message: `Invalid arguments for tool ${name}: ${error instanceof Error ? error.message : String(error)}`
-          }
-    };
-   }
-
-});
-
-// schema.ts
-import { z } from 'zod';
-
-export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
-
-// add.ts
-import { Tool } from "./tool.js";
-import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
-
-export default {
-    name: "add",
-    rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
-    callback: async ({ a, b }) => {
-        return {
-            content: [{ type: "text", text: String(a + b) }]
-        };
-    }
-} as Tool;
-```
-
-- Sa handler na humahawak sa lahat ng tawag sa tool, sinusubukan nating i-parse ang papasok na request sa schema na itinakda ng tool:
-
-    ```typescript
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-    ```
-
-    kung magtagumpay ito saka natin itutuloy ang pagtawag sa mismong tool:
-
-    ```typescript
-    const result = await tool.callback(input);
-    ```
-
-Makikita mo na ang diskarteng ito ay lumilikha ng magandang arkitektura dahil lahat ay may kanya-kanyang lugar, ang *server.ts* ay isang napakaliit na file na nag-uugnay lang ng mga request handlers at bawat tampok ay nasa kani-kanilang folder gaya ng tools/, resources/ o /prompts.
-
-Ayos, subukan nating buuin ito sunod. 
-
-## Ehersisyo: Paglikha ng low-level na server
-
-Sa ehersisyong ito, gagawin natin ang mga sumusunod:
-
-1. Gumawa ng low-level na server na humahawak sa paglista ng mga tool at pagtawag ng mga tool.
-1. Ipatupad ang isang arkitektura na maaari mong dagdagan pa.
-1. Magdagdag ng validation upang matiyak na ang iyong mga tawag sa tool ay tama ang pag-validate.
-
-### -1- Gumawa ng isang arkitektura
-
-Ang unang bagay na kailangan nating pagtuunan ay ang isang arkitektura na tumutulong sa ating mag-scale habang dadami ang mga tampok na idaragdag natin, ganito ang hitsura nito:
+Ang unang kailangan nating asikasuhin ay isang arkitekturang makatutulong sa pagpapalawak habang nagdaragdag tayo ng mga feature. Ganito ang hitsura nito:
 
 **Python**
 
@@ -342,11 +175,11 @@ server.ts
 client.ts
 ```
 
-Ngayon ay nakasetup na tayo ng arkitektura na nagsisigurong madali tayong makakagdagdag ng bagong mga tool sa isang tools folder. Malaya kang sundan ito upang magdagdag ng mga subdirectory para sa mga resources at prompts.
+Nakapagtatag na tayo ngayon ng arkitekturang nagbibigay-daan sa madaling pagdaragdag ng mga bagong tool sa folder ng tools. Maaari kang magdagdag ng mga subdirectory para sa resources at prompts.
 
-### -2- Paglikha ng isang tool
+### -2- Gumawa ng tool
 
-Tingnan natin kung paano ang paggawa ng isang tool. Una, kailangan itong malikha sa *tool* subdirectory nito gaya nito:
+Tingnan naman natin kung paano gumawa ng tool. Una, kailangan itong gawin sa sarili nitong *tool* subdirectory, gaya nito:
 
 **Python**
 
@@ -354,60 +187,55 @@ Tingnan natin kung paano ang paggawa ng isang tool. Una, kailangan itong malikha
 from .schema import AddInputModel
 
 async def add_handler(args) -> float:
-    try:
-        # I-validate ang input gamit ang Pydantic na modelo
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: magdagdag ng Pydantic, para makagawa tayo ng AddInputModel at ma-validate ang mga args
-
     """Handler function for the add tool."""
+    input_model = AddInputModel.model_validate(args)
     return float(input_model.a) + float(input_model.b)
 
-tool_add = {
+add = {
     "name": "add",
     "description": "Adds two numbers",
     "input_schema": AddInputModel,
-    "handler": add_handler 
+    "handler": add_handler
 }
 ```
 
-Nakikita natin dito kung paano natin idinedefine ang pangalan, deskripsyon, at input schema gamit ang Pydantic at isang handler na tatawagin kapag tumawag ang tool na ito. Panghuli, inilalantad natin ang `tool_add` na isang diksyunaryo na may lahat ng mga property na ito.
+Ang `add` dictionary ay naglalaman ng pangalan, paglalarawan, input schema at handler.
 
-Meron ding *schema.py* na ginagamit para idefine ang input schema na ginagamit ng ating tool:
+Mayroon ding *schema.py* na ginagamit para tukuyin ang input schema na ginagamit ng ating tool:
 
 ```python
 from pydantic import BaseModel
 
 class AddInputModel(BaseModel):
+
     a: float
+
     b: float
 ```
 
-Kailangan din nating punan ang *__init__.py* upang matiyak na ang tools directory ay itinuturing bilang isang module. Bukod dito, kailangan nating ilantad ang mga module sa loob nito tulad nito:
+Kailangan din nating punan ang *__init__.py* para matiyak na itinuturing na module ang direktoryo ng tools. Bukod dito, kailangan nating ilantad ang mga module sa loob nito gaya nito:
 
 ```python
-from .add import tool_add
+from .add import add
 
 tools = {
-  tool_add["name"] : tool_add
+  add["name"] : add
 }
 ```
 
-Maaari nating patuloy na dagdagan ang file na ito habang nadaragdagan ang mga tool.
+Maaari tayong patuloy na magdagdag sa file na ito habang nagdaragdag tayo ng mga tool.
 
 **TypeScript**
 
 ```typescript
 import { Tool } from "./tool.js";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { z } from "zod";
 
 export default {
     name: "add",
     rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
+    inputSchema: z.toJSONSchema(MathInputSchema, { target: "draft-7" }),
     callback: async ({ a, b }) => {
         return {
             content: [{ type: "text", text: String(a + b) }]
@@ -416,27 +244,14 @@ export default {
 } as Tool;
 ```
 
-Dito gumawa tayo ng isang diksyunaryo na binubuo ng mga properties:
+Dito tayo gagawa ng dictionary na binubuo ng mga property:
 
 - name, ito ang pangalan ng tool.
-- rawSchema, ito ang Zod schema, gagamitin ito para i-validate ang mga papasok na request na tumatawag sa tool na ito.
-- inputSchema, gagamitin ng handler ang schema na ito.
-- callback, ito ay ginagamit para tawagin ang tool.
+- rawSchema, ito ang Zod schema na gagamitin para beripikahin ang mga papasok na kahilingang tumawag sa tool na ito.
+- inputSchema, ang JSON schema na ipinapaalam sa mga client kapag inililista nila ang mga tool.
+- callback, ginagamit ito para tawagin ang tool.
 
-Mayroon ding `Tool` na ginagamit para i-convert ang diksyunaryo na ito sa isang type na matatanggap ng mcp server handler at ganito ang itsura:
-
-```typescript
-import { z } from 'zod';
-
-export interface Tool {
-    name: string;
-    inputSchema: any;
-    rawSchema: z.ZodTypeAny;
-    callback: (args: z.infer<z.ZodTypeAny>) => Promise<{ content: { type: string; text: string }[] }>;
-}
-```
-
-At meron ding *schema.ts* kung saan natin iniimbak ang mga input schema para sa bawat tool na ganito ang itsura, sa ngayon ay may isang schema lang pero habang nadadagdagan ang mga tools, maaari tayong magdagdag ng mas maraming entries:
+Ang `schema.ts` file ang tumutukoy sa input schema:
 
 ```typescript
 import { z } from 'zod';
@@ -444,120 +259,174 @@ import { z } from 'zod';
 export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
 ```
 
-Ayos, magpatuloy tayo sa paghawak ng paglist ng ating mga tool.
+Ang `index.ts` file ang nangangalap ng mga tool para sa server:
 
-### -3- Hawakan ang paglist ng tool
+```typescript
+import addTool from "./add.js";
+import subtractTool from "./subtract.js";
+import type { Tool } from "./tool.js";
 
-Susunod, upang hawakan ang paglist ng mga tool, kailangan nating mag-setup ng request handler para dito. Ganito ang kailangang idagdag sa ating server file:
+export const tools: Tool[] = [addTool, subtractTool];
+```
+
+Ayos, magpatuloy naman tayo sa paghawak sa paglilista ng mga tool.
+
+### -3- Pangasiwaan ang paglilista ng mga tool
+
+Susunod, para pangasiwaan ang paglilista ng mga tool, kailangan nating mag-set up ng request handler. Narito ang kailangang idagdag sa file ng server:
 
 **Python**
 
 ```python
-# inalis ang code para sa kasimplehan
+import sys
+import mcp.types as types
+from mcp.server import ServerRequestContext
 from tools import tools
 
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    tool_list = []
-    print(tools)
+def convert_to_json(model_cls: type) -> dict:
+    return model_cls.model_json_schema()
 
+async def handle_list_tools(
+    ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
+) -> types.ListToolsResult:
+    """List available tools."""
+    vm_tools = []
     for tool in tools.values():
-        tool_list.append(
+        # stdio servers must keep stdout for MCP messages, so log to stderr
+        print(f"Registered tool: {tool['name']}", file=sys.stderr)
+        vm_tools.append(
             types.Tool(
                 name=tool["name"],
                 description=tool["description"],
-                inputSchema=pydantic_to_json(tool["input_schema"]),
+                input_schema=convert_to_json(tool["input_schema"]),
             )
         )
-    return tool_list
+    return types.ListToolsResult(tools=vm_tools)
 ```
 
-Dito, idinadagdag natin ang decorator na `@server.list_tools` at ang function na nagpapatupad nito na `handle_list_tools`. Sa function na ito, kailangan nating gumawa ng isang listahan ng mga tool. Pansinin na bawat tool ay kailangang magkaroon ng pangalan, deskripsyon at inputSchema.   
+Dito natin ipinapatupad ang function `handle_list_tools` at pagkatapos ay ipinapasa ito sa server bilang `on_list_tools=handle_list_tools`. Sa function na ito, kailangan nating gumawa ng listahan ng mga tool. Pansinin na kailangang may pangalan, paglalarawan at input schema ang bawat tool (`input_schema` sa Python, `inputSchema` sa wire). `convert_to_json` ginagawang JSON schema ng Pydantic model; tingnan ang [server.py](../../../../03-GettingStarted/10-advanced/code/python/server.py) para sa implementasyon nito.   
 
 **TypeScript**
 
-Para mag-setup ng request handler para sa paglist ng tool, kailangan nating tawagin ang `setRequestHandler` sa server na may schema na akma sa ginagawa natin, sa kasong ito `ListToolsRequestSchema`. 
+Gamitin ang `setRequestHandler` kasama ang method string na `"tools/list"` para i-install ang handler sa paglilista:
 
 ```typescript
-// index.ts
-import addTool from "./add.js";
-import subtractTool from "./subtract.js";
-import {server} from "../server.js";
-import { Tool } from "./tool.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { tools } from "./tools/index.js";
+import { z } from "zod";
 
-export let tools: Array<Tool> = [];
-tools.push(addTool);
-tools.push(subtractTool);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" }, { capabilities: { tools: {} } });
+  server.server.setRequestHandler("tools/list", async () => ({
+    tools: tools.map(tool => ({
+      name: tool.name, inputSchema: {
+        ...tool.inputSchema,
+        type: "object" as const,
+        properties: z.record(z.string(), z.json()).parse(tool.inputSchema.properties),
+      },
+    })),
+  }));
+  server.server.setRequestHandler("tools/call", async request => {
+    const tool = tools.find(tool => tool.name === request.params.name);
+    if (!tool) {
+      return { isError: true, content: [{ type: "text", text: `Tool ${request.params.name} not found.` }] };
+    }
+    const parsed = tool.rawSchema.safeParse(request.params.arguments);
+    if (!parsed.success) {
+      return { isError: true, content: [{ type: "text", text: `Invalid arguments: ${parsed.error.message}` }] };
+    }
+    const input = parsed.data;
+    const result = await tool.callback(input);
+      return {
+        content: [{
+          type: "text",
+          text: `Tool ${tool.name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}`,
+        }],
+      };
+  });
+  return server;
+}
 
-// server.ts
-// code na inalis para sa ikinababawas ng haba
-import { tools } from './tools/index.js';
-
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // Ibalik ang listahan ng nakarehistrong mga tool
-  return {
-    tools: tools
-  };
-});
+export async function start(): Promise<void> {
+  serveStdio(createServer, { legacy: "reject", onerror: console.error });
+  console.error("Starting modern MCP server...");
+}
 ```
 
-Ayos, ngayon ay naresolba na natin ang bahaging paglist ng mga tool, tingnan naman natin kung paano natin tatawagin ang mga tool.
+Ayos, natapos na natin ang bahagi ng paglilista ng mga tool. Tingnan naman natin kung paano tayo makakatawag ng mga tool.
 
-### -4- Hawakan ang pagtawag ng isang tool
+### -4- Pangasiwaan ang pagtawag sa tool
 
-Para tawagan ang isang tool, kailangan nating mag-setup ng isa pang request handler, na nakatuon sa paghawak ng request na tumutukoy kung aling tampok ang tatawagin at kung ano ang mga argumento.
+Para tumawag ng tool, kailangan nating mag-set up ng isa pang request handler, na tututok naman sa paghawak sa kahilingang tumutukoy kung aling feature ang tatawagin at kung anong mga argumento ang gagamitin.
 
 **Python**
 
-Gamitin natin ang decorator na `@server.call_tool` at ipatupad ito ng isang function tulad ng `handle_call_tool`. Sa function na ito, kailangan nating i-parse ang pangalan ng tool, ang mga argumento nito at tiyakin na tama ang mga argumento para sa tool na iyon. Maaaring i-validate natin ang mga argumento dito o sa mismong tool.
+Magpatupad tayo ng function gaya ng `handle_call_tool` at ipasa ito sa server bilang `on_call_tool=handle_call_tool`. Sa loob ng function na iyon, kailangan nating kunin ang pangalan ng tool at ang mga argumento nito, at tiyaking wasto ang mga argumento para sa kaukulang tool. Maaari nating beripikahin ang mga argumento sa function na ito o sa ibabang bahagi ng daloy, sa mismong tool.
 
 ```python
-@server.call_tool()
 async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # ang tools ay isang diksyunaryo na may mga pangalan ng tool bilang mga susi
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+    ctx: ServerRequestContext, params: types.CallToolRequestParams
+) -> types.CallToolResult:
+    name = params.name
+    arguments = params.arguments or {}
 
-    result = "default"
+    # tools is a dictionary with tool names as keys
+    if name not in tools:
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Unknown tool: {name}")],
+            is_error=True,
+        )
+
+    tool = tools[name]
+
     try:
-        # tawagin ang tool
         result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+    except ValueError as e:
+        # Report tool failures as a result with is_error set, so the client
+        # (and the LLM behind it) sees the message instead of a protocol error
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Error calling tool {name}: {e}")],
+            is_error=True,
+        )
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ]
+    return types.CallToolResult(
+        content=[types.TextContent(type="text", text=str(result))]
+    )
+
+server = Server("example-server", on_list_tools=handle_list_tools, on_call_tool=handle_call_tool)
 ```
 
-Ganito ang nangyayari:
+Narito ang nangyayari:
 
-- Ang pangalan ng tool ay nasa input parameter na `name` na tumutugma rin para sa mga argumento sa anyo ng `arguments` dictionary.
+- Nagmumula sa mga parameter ng request ang pangalan ng tool at mga argumento nito, `params.name` at `params.arguments`.
 
-- Ang tool ay tinatawag gamit ang `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`. Ang validation ng mga argumento ay nangyayari sa `handler` property na tumutukoy sa isang function, kung mabigo ito magta-throw ng exception.
+- Tinatawag ang tool gamit ang `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`. Nagaganap ang validation ng mga argumento sa `handler` property na tumutukoy sa isang function; kung mabigo ito, magtataas ito ng exception. 
 
-Ayan, ngayon ay may buong pagkakaintindi na tayo sa paglist at pagtawag ng mga tool gamit ang low-level na server.
+Ayan, kumpleto na ang pag-unawa natin sa paglilista at pagtawag sa mga tool gamit ang low-level server.
 
-Tingnan ang [buong halimbawa](./code/README.md) dito
+Tingnan ang [kumpletong halimbawa](./code/README.md) dito
 
-## Takdang Aralin
+## Takdang-aralin
 
-Palawakin ang code na ibinigay sa iyo ng ilang mga tool, resources at prompt at pag-isipan kung paano mo mapapansin na kailangan mo lang magdagdag ng mga file sa tools directory at wala nang ibang lugar. 
+Magdagdag ng tool sa direktoryo ng tools at sa index nito. Para sa resources o prompts,
+idagdag din ang mga kaukulang handler at pagpaparehistro.
 
-*Walang ibinigay na solusyon*
+Gamitin ang [kumpletong mga halimbawa](./code/README.md) bilang panimulang punto.
 
 ## Buod
 
-Sa kabanatang ito, nakita natin kung paano gumagana ang diskarte ng low-level na server at paano nito matutulungan tayong lumikha ng maayos na arkitektura na maaari nating ipagpatuloy na buuin. Tinalakay din natin ang validation at ipinakita kung paano gumamit ng mga validation library upang gumawa ng mga schema para sa input validation.
+Sa kabanatang ito, nakita natin kung paano gumagana ang paraan gamit ang low-level server at kung paano ito makatutulong sa paggawa ng maayos na arkitekturang maaari pa nating palawakin. Tinalakay rin natin ang validation at ipinakita sa iyo kung paano gamitin ang mga library para sa validation upang gumawa ng mga schema para sa pag-validate ng input.
 
-## Ano ang Susunod
+## Suriin ang iyong pagkaunawa
 
-- Susunod: [Simple Authentication](../11-simple-auth/README.md)
+Bakit kailangang beripikahin ang mga argumento sa low-level handler? Maaaring magpadala ng di-wastong input ang tumatawag;
+kailangang tanggihan ito ng handler sa halip na ipagpalagay na tumutugma ito sa ipinahayag na schema.
+
+## Ano ang susunod
+
+Bumalik sa [landas ng pagkatuto](../README.md#your-learning-path) o tuklasin ang
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
 ---
 

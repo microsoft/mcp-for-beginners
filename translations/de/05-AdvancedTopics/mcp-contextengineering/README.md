@@ -1,40 +1,58 @@
-# Kontext-Engineering: Ein aufstrebendes Konzept im MCP-Ökosystem
+# Kontext-Engineering im MCP-Ökosystem
+
+Diese Lektion richtet sich an [MCP-Spezifikation 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Die ausführbaren Kontextbeispiele verwenden Python **3.13.17** und das offizielle
+`mcp` SDK **2.3.0**, festgelegt in [requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
+
+**Stufe 5 · Fortgeschritten · Geschätzte Dauer: 60–120 Minuten**, ohne Einrichtung, Downloads
+und Bereitstellung von Cloud-Ressourcen. Schließen Sie [Modul 09](../../09-CaseStudy/README.md)
+und die [Lektion zu explizitem Kontext](../mcp-root-contexts/README.md).
+Bei der Tokenisierung wird Text in Einheiten aufgeteilt, die ein Modell verarbeitet; Token entsprechen nicht immer
+einzelnen Wörtern.
+
+MCP speichert Unterhaltungen nicht implizit dauerhaft und initialisiert keine Protokollsitzung.
+Übergeben Sie ausgewählten Kontext in Tool-Argumenten oder Ressourcen-URIs und verwenden Sie autorisierte,
+vom Server ausgestellte Handles für den anwendungsübergreifenden Zustand. Die
+[Lektion zu explizitem Kontext](../mcp-root-contexts/README.md) zeigt Alternativen
+zu den veralteten Roots. Betriebsprotokolle werden an stderr oder
+OpenTelemetry statt über eine veraltete Protokollierungsfunktion von MCP ausgegeben.
 
 ## Überblick
 
-Kontext-Engineering ist ein aufstrebendes Konzept im Bereich der KI, das untersucht, wie Informationen strukturiert, bereitgestellt und während der Interaktionen zwischen Kunden und KI-Diensten aufrechterhalten werden. Mit der Weiterentwicklung des Model Context Protocol (MCP)-Ökosystems wird das Verständnis für effektives Kontextmanagement immer wichtiger. Dieses Modul führt in das Konzept des Kontext-Engineering ein und beleuchtet dessen potenzielle Anwendungen in MCP-Implementierungen.
+Kontext-Engineering ist ein aufkommendes Konzept im Bereich der KI. Es untersucht, wie Informationen während der Interaktionen zwischen Clients und KI-Diensten strukturiert, bereitgestellt und verwaltet werden. Da sich das Model Context Protocol (MCP) Ökosystem weiterentwickelt, wird es immer wichtiger, den Kontext effektiv zu verwalten. Dieses Modul führt in das Konzept des Kontext-Engineerings ein und untersucht mögliche Anwendungen in MCP-Implementierungen.
 
 ## Lernziele
 
-Am Ende dieses Moduls werden Sie in der Lage sein:
+Am Ende dieses Moduls können Sie:
 
-- Das aufstrebende Konzept des Kontext-Engineering und dessen potenzielle Rolle in MCP-Anwendungen zu verstehen
-- Wichtige Herausforderungen im Kontextmanagement zu identifizieren, die durch das MCP-Protokolldesign adressiert werden
-- Techniken zur Verbesserung der Modellleistung durch besseres Kontextmanagement zu erkunden
-- Ansätze zur Messung und Bewertung der Kontext-Effektivität zu berücksichtigen
-- Diese neuen Konzepte anzuwenden, um KI-Erfahrungen durch das MCP-Framework zu verbessern
+- das aufkommende Konzept des Kontext-Engineerings und seine mögliche Rolle in MCP-Anwendungen verstehen
+- zentrale Herausforderungen der Kontextverwaltung erkennen, denen das MCP-Protokolldesign begegnet
+- Techniken zur Verbesserung der Modellleistung durch eine bessere Kontextverarbeitung untersuchen
+- Ansätze zur Messung und Bewertung der Wirksamkeit von Kontext in Betracht ziehen
+- diese aufkommenden Konzepte anwenden, um KI-Erlebnisse mit dem MCP-Framework zu verbessern
 
 ## Einführung in das Kontext-Engineering
 
-Kontext-Engineering ist ein aufstrebendes Konzept, das sich auf die gezielte Gestaltung und Verwaltung des Informationsflusses zwischen Nutzern, Anwendungen und KI-Modellen konzentriert. Im Gegensatz zu etablierten Bereichen wie dem Prompt-Engineering wird das Kontext-Engineering noch von Praktikern definiert, die daran arbeiten, die einzigartigen Herausforderungen zu lösen, KI-Modellen zur richtigen Zeit die richtigen Informationen bereitzustellen.
+Kontext-Engineering ist ein aufkommendes Konzept, das sich auf die gezielte Gestaltung und Verwaltung des Informationsflusses zwischen Nutzern, Anwendungen und KI-Modellen konzentriert. Anders als etablierte Bereiche wie Prompt-Engineering wird Kontext-Engineering von Fachleuten noch definiert, während sie daran arbeiten, die besonderen Herausforderungen zu bewältigen, KI-Modellen zur richtigen Zeit die richtigen Informationen bereitzustellen.
 
-Mit der Weiterentwicklung großer Sprachmodelle (LLMs) ist die Bedeutung des Kontexts immer deutlicher geworden. Die Qualität, Relevanz und Struktur des bereitgestellten Kontexts wirken sich direkt auf die Modell-Ausgaben aus. Kontext-Engineering untersucht diese Beziehung und strebt die Entwicklung von Prinzipien für effektives Kontextmanagement an.
+Mit der Weiterentwicklung großer Sprachmodelle (LLMs) ist die Bedeutung des Kontexts immer deutlicher geworden. Qualität, Relevanz und Struktur des bereitgestellten Kontexts wirken sich unmittelbar auf die Modellausgaben aus. Kontext-Engineering untersucht diesen Zusammenhang und zielt darauf ab, Grundsätze für eine effektive Kontextverwaltung zu entwickeln.
 
-> "Im Jahr 2025 sind die Modelle extrem intelligent. Aber selbst der klügste Mensch wird seine Arbeit nicht effektiv erledigen können, ohne den Kontext dessen, was von ihm verlangt wird... 'Kontext-Engineering' ist die nächste Stufe des Prompt-Engineering. Es geht darum, dies automatisch in einem dynamischen System zu tun." — Walden Yan, Cognition AI
+> „Im Jahr 2025 sind die verfügbaren Modelle extrem intelligent. Aber selbst der intelligenteste Mensch kann seine Arbeit nicht effektiv erledigen, wenn ihm der Kontext dazu fehlt, was von ihm verlangt wird … ‚Kontext-Engineering‘ ist die nächste Stufe des Prompt-Engineerings. Es geht darum, dies in einem dynamischen System automatisch zu erledigen.“ — Walden Yan, Cognition AI
 
 Kontext-Engineering könnte Folgendes umfassen:
 
-1. **Kontextauswahl**: Bestimmen, welche Informationen für eine bestimmte Aufgabe relevant sind
-2. **Kontextstrukturierung**: Organisieren von Informationen, um das Modellverständnis zu maximieren
-3. **Kontextbereitstellung**: Optimieren, wie und wann Informationen an Modelle gesendet werden
-4. **Kontextpflege**: Verwalten des Zustands und der Entwicklung des Kontexts im Laufe der Zeit
-5. **Kontextevaluation**: Messen und Verbessern der Effektivität des Kontexts
+1. **Kontextauswahl**: Ermitteln, welche Informationen für eine bestimmte Aufgabe relevant sind
+2. **Kontextstrukturierung**: Informationen so organisieren, dass das Modell sie möglichst gut versteht
+3. **Kontextbereitstellung**: Optimieren, wie und wann Informationen an Modelle übermittelt werden
+4. **Kontextpflege**: Zustand und Entwicklung des Kontexts im Zeitverlauf verwalten
+5. **Kontextbewertung**: Wirksamkeit des Kontexts messen und verbessern
 
-Diese Schwerpunkte sind besonders relevant für das MCP-Ökosystem, das eine standardisierte Methode bietet, um Anwendungen Kontext für LLMs bereitzustellen.
+Diese Schwerpunkte sind für das MCP-Ökosystem besonders relevant, da es Anwendungen eine standardisierte Möglichkeit bietet, LLMs Kontext bereitzustellen.
+
 
 ## Die Perspektive der Kontextreise
 
-Eine Möglichkeit, Kontext-Engineering zu visualisieren, besteht darin, die Reise der Informationen durch ein MCP-System nachzuverfolgen:
+Eine Möglichkeit, Kontext-Engineering zu veranschaulichen, besteht darin, den Weg nachzuverfolgen, den Informationen durch ein MCP-System nehmen:
 
 ```mermaid
 graph LR
@@ -51,23 +69,26 @@ graph LR
     style E fill:#F9E79F,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-### Wichtige Phasen der Kontextreise:
+### Wichtige Stationen der Kontextreise:
 
-1. **Benutzereingabe**: Rohinformationen vom Benutzer (Text, Bilder, Dokumente)
-2. **Kontextzusammenstellung**: Kombinieren von Benutzereingaben mit Systemkontext, Gesprächsverlauf und anderen abgerufenen Informationen
+1. **Nutzereingabe**: Unverarbeitete Informationen des Nutzers (Text, Bilder, Dokumente)
+2. **Kontextzusammenstellung**: Nutzereingaben mit Systemkontext, Gesprächsverlauf und anderen abgerufenen Informationen kombinieren
 3. **Modellverarbeitung**: Das KI-Modell verarbeitet den zusammengestellten Kontext
-4. **Antwortgenerierung**: Das Modell erzeugt Ausgaben basierend auf dem bereitgestellten Kontext
-5. **Zustandsmanagement**: Das System aktualisiert seinen internen Zustand basierend auf der Interaktion
+4. **Antwortgenerierung**: Das Modell erzeugt Ausgaben auf Grundlage des bereitgestellten Kontexts
+5. **Zustandsverwaltung**: Das System aktualisiert seinen internen Zustand auf Grundlage der Interaktion
 
-Diese Perspektive verdeutlicht die dynamische Natur des Kontexts in KI-Systemen und wirft wichtige Fragen auf, wie Informationen in jeder Phase am besten verwaltet werden können.
+Diese Perspektive verdeutlicht den dynamischen Charakter von Kontext in KI-Systemen und wirft wichtige Fragen dazu auf, wie Informationen in jeder Phase am besten verwaltet werden.
 
-## Aufkommende Prinzipien im Kontext-Engineering
+## Aufkommende Grundsätze des Kontext-Engineerings
 
-Während sich das Feld des Kontext-Engineering entwickelt, zeichnen sich einige frühe Prinzipien ab, die von Praktikern formuliert werden. Diese Prinzipien können MCP-Implementierungsentscheidungen beeinflussen:
+Während sich das Gebiet des Kontext-Engineerings herausbildet, zeichnen sich bei Fachleuten erste Grundsätze ab. Diese Grundsätze können bei der Wahl der MCP-Implementierung helfen:
 
-### Prinzip 1: Kontext vollständig teilen
+### Grundsatz 1: Relevanten, autorisierten Kontext teilen
 
-Kontext sollte vollständig zwischen allen Komponenten eines Systems geteilt werden, anstatt fragmentiert über mehrere Agenten oder Prozesse verteilt zu sein. Wenn Kontext verteilt ist, können Entscheidungen, die in einem Teil des Systems getroffen werden, mit denen in anderen Teilen in Konflikt geraten.
+Sorgen Sie dafür, dass die für eine Entscheidung benötigten Belege bei allen Komponenten übereinstimmen, die
+zur betreffenden Entscheidung befugt sind. Teilen Sie nicht den gesamten Verlauf, Zugangsdaten
+oder private Dokumente, nur um eine Aufteilung zu vermeiden. Wählen Sie relevante Belege aus,
+bewahren Sie deren Herkunftsinformationen und setzen Sie die Berechtigungen aller Empfänger durch.
 
 ```mermaid
 graph TD
@@ -78,7 +99,7 @@ graph TD
     end
     
     subgraph "Unified Context Approach"
-    B1[Agent] --- D1[Shared Complete Context]
+    B1[Agent] --- D1[Authorized shared evidence]
     end
     
     style A1 fill:#AED6F1,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -91,74 +112,79 @@ graph TD
     style D1 fill:#D7BDE2,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-In MCP-Anwendungen deutet dies darauf hin, Systeme so zu gestalten, dass der Kontext nahtlos durch die gesamte Pipeline fließt, anstatt fragmentiert zu sein.
+Übergeben Sie in MCP-Anwendungen explizite Belegpakete über autorisierte
+Grenzen hinweg. Konsistenz setzt das Prinzip der geringsten Berechtigung nicht außer Kraft.
 
-### Prinzip 2: Handlungen beinhalten implizite Entscheidungen
+### Grundsatz 2: Erkennen, dass Handlungen implizite Entscheidungen beinhalten
 
-Jede Handlung, die ein Modell ausführt, beinhaltet implizite Entscheidungen darüber, wie der Kontext interpretiert wird. Wenn mehrere Komponenten auf unterschiedlichen Kontexten agieren, können diese impliziten Entscheidungen in Konflikt geraten, was zu inkonsistenten Ergebnissen führt.
+Jede Handlung eines Modells beinhaltet implizite Entscheidungen darüber, wie der Kontext zu interpretieren ist. Wenn mehrere Komponenten mit unterschiedlichen Kontexten arbeiten, können diese impliziten Entscheidungen miteinander in Konflikt geraten und zu uneinheitlichen Ergebnissen führen.
 
-Dieses Prinzip hat wichtige Implikationen für MCP-Anwendungen:
-- Bevorzugen Sie lineare Verarbeitung komplexer Aufgaben gegenüber paralleler Ausführung mit fragmentiertem Kontext
-- Stellen Sie sicher, dass alle Entscheidungspunkte Zugriff auf dieselben Kontextinformationen haben
-- Entwerfen Sie Systeme, bei denen spätere Schritte den vollständigen Kontext früherer Entscheidungen sehen können
+Dieser Grundsatz hat wichtige Auswirkungen auf MCP-Anwendungen:
+- Bevorzugen Sie bei komplexen Aufgaben eine lineare Verarbeitung gegenüber einer parallelen Ausführung mit fragmentiertem Kontext
+- Stellen Sie an jedem Entscheidungspunkt die relevanten Informationen bereit, zu deren Einsicht er berechtigt ist
+- Bewahren Sie frühere Entscheidungen und Quellenkennungen, ohne Geheimnisse weiterzugeben
 
-### Prinzip 3: Kontexttiefe mit Fensterbegrenzungen ausbalancieren
+### Grundsatz 3: Kontexttiefe und Fensterbegrenzungen in Einklang bringen
 
-Mit zunehmender Länge von Gesprächen und Prozessen laufen Kontextfenster schließlich über. Effektives Kontext-Engineering untersucht Ansätze, um diese Spannung zwischen umfassendem Kontext und technischen Einschränkungen zu bewältigen.
+Wenn Unterhaltungen und Prozesse länger werden, laufen Kontextfenster irgendwann über. Effektives Kontext-Engineering untersucht Ansätze, um dieses Spannungsverhältnis zwischen umfassendem Kontext und technischen Einschränkungen zu bewältigen.
 
-Mögliche Ansätze, die erforscht werden, umfassen:
-- Kontextkompression, die wesentliche Informationen beibehält und gleichzeitig die Token-Nutzung reduziert
-- Progressives Laden von Kontext basierend auf der Relevanz für aktuelle Bedürfnisse
-- Zusammenfassung früherer Interaktionen unter Beibehaltung wichtiger Entscheidungen und Fakten
+Zu den untersuchten möglichen Ansätzen gehören:
+- Kontextkomprimierung, die wesentliche Informationen erhält und zugleich die Anzahl der verwendeten Token reduziert
+- Schrittweises Laden des Kontexts, abhängig von seiner Relevanz für den aktuellen Bedarf
+- Zusammenfassen vorheriger Interaktionen unter Beibehaltung wichtiger Entscheidungen und Fakten
 
-## Herausforderungen im Kontext und MCP-Protokolldesign
+## Herausforderungen beim Kontext und MCP-Protokolldesign
 
-Das Model Context Protocol (MCP) wurde mit einem Bewusstsein für die einzigartigen Herausforderungen des Kontextmanagements entwickelt. Das Verständnis dieser Herausforderungen hilft, wichtige Aspekte des MCP-Protokolldesigns zu erklären:
+Das Model Context Protocol (MCP) wurde unter Berücksichtigung der besonderen Herausforderungen der Kontextverwaltung entwickelt. Das Verständnis dieser Herausforderungen hilft, zentrale Aspekte des MCP-Protokolldesigns nachzuvollziehen:
+
 
 ### Herausforderung 1: Begrenzungen des Kontextfensters
-Die meisten KI-Modelle haben feste Kontextfenstergrößen, die begrenzen, wie viele Informationen sie gleichzeitig verarbeiten können.
+Die meisten KI-Modelle haben eine festgelegte Kontextfenstergröße, wodurch begrenzt ist, wie viele Informationen sie auf einmal verarbeiten können.
 
-**MCP-Designantwort:** 
-- Das Protokoll unterstützt strukturierten, ressourcenbasierten Kontext, der effizient referenziert werden kann
-- Ressourcen können paginiert und progressiv geladen werden
+**Reaktion des MCP-Designs:** 
+- Das Protokoll unterstützt strukturierten, ressourcenbasierten Kontext, auf den effizient verwiesen werden kann
+- Ressourcen können paginiert und schrittweise geladen werden
 
 ### Herausforderung 2: Relevanzbestimmung
-Es ist schwierig zu bestimmen, welche Informationen am relevantesten sind, um in den Kontext aufgenommen zu werden.
+Es ist schwierig zu bestimmen, welche Informationen für den Kontext am relevantesten sind.
 
-**MCP-Designantwort:**
-- Flexible Werkzeuge ermöglichen die dynamische Abrufung von Informationen basierend auf Bedarf
-- Strukturierte Prompts ermöglichen eine konsistente Kontextorganisation
+**Reaktion des MCP-Designs:**
+- Flexible Tools ermöglichen den bedarfsgesteuerten, dynamischen Abruf von Informationen
+- Strukturierte Prompts ermöglichen eine einheitliche Organisation des Kontexts
 
 ### Herausforderung 3: Kontextpersistenz
-Das Verwalten des Zustands über Interaktionen hinweg erfordert eine sorgfältige Nachverfolgung des Kontexts.
+Die Verwaltung des Zustands über mehrere Interaktionen hinweg erfordert eine sorgfältige Nachverfolgung des Kontexts.
 
-**MCP-Designantwort:**
-- Standardisiertes Sitzungsmanagement
-- Klar definierte Interaktionsmuster für die Kontextentwicklung
+**Reaktion des MCP-Designs:**
+- Keine implizite Protokollsitzung und kein impliziter Gesprächsverlauf
+- Expliziter Anwendungszustand, der als Argumente oder autorisierte Handles übergeben wird
+- Erneute Autorisierung, Ablauf und Widerruf beim Auflösen eines gespeicherten Handles
 
 ### Herausforderung 4: Multimodaler Kontext
-Verschiedene Datentypen (Text, Bilder, strukturierte Daten) erfordern unterschiedliche Handhabung.
+Unterschiedliche Datentypen (Text, Bilder, strukturierte Daten) erfordern eine unterschiedliche Verarbeitung.
 
-**MCP-Designantwort:**
-- Das Protokolldesign berücksichtigt verschiedene Inhaltstypen
+**Reaktion des MCP-Designs:**
+- Das Protokolldesign unterstützt verschiedene Inhaltstypen
 - Standardisierte Darstellung multimodaler Informationen
 
 ### Herausforderung 5: Sicherheit und Datenschutz
 Kontext enthält oft sensible Informationen, die geschützt werden müssen.
 
-**MCP-Designantwort:**
-- Klare Abgrenzung der Verantwortlichkeiten zwischen Client und Server
-- Lokale Verarbeitungsoptionen zur Minimierung der Datenexposition
+**Reaktion des MCP-Designs:**
+- Klare Grenzen zwischen den Verantwortlichkeiten von Client und Server
+- Möglichkeiten zur lokalen Verarbeitung, um die Offenlegung von Daten zu minimieren
 
-Das Verständnis dieser Herausforderungen und wie MCP sie adressiert, bietet eine Grundlage für die Erforschung fortgeschrittener Techniken des Kontext-Engineering.
+Das Verständnis dieser Herausforderungen und der Art und Weise, wie MCP ihnen begegnet, bildet die Grundlage für die Untersuchung fortgeschrittenerer Techniken des Kontext-Engineerings.
 
 ## Aufkommende Ansätze im Kontext-Engineering
 
-Während sich das Feld des Kontext-Engineering entwickelt, zeichnen sich mehrere vielversprechende Ansätze ab. Diese repräsentieren aktuelle Überlegungen und keine etablierten Best Practices und werden sich wahrscheinlich weiterentwickeln, wenn wir mehr Erfahrung mit MCP-Implementierungen sammeln.
+Mit der Weiterentwicklung des Kontext-Engineerings zeichnen sich mehrere vielversprechende Ansätze ab. Sie spiegeln den aktuellen Stand der Überlegungen wider, nicht etablierte Best Practices, und werden sich wahrscheinlich weiterentwickeln, wenn wir mehr Erfahrung mit MCP-Implementierungen sammeln.
 
-### 1. Lineare Verarbeitung in einem einzigen Thread
+### 1. Lineare Verarbeitung in einem einzelnen Thread
 
-Im Gegensatz zu Multi-Agent-Architekturen, die den Kontext verteilen, stellen einige Praktiker fest, dass die lineare Verarbeitung in einem einzigen Thread konsistentere Ergebnisse liefert. Dies steht im Einklang mit dem Prinzip der Aufrechterhaltung eines einheitlichen Kontexts.
+Im Gegensatz zu Multi-Agenten-Architekturen, die den Kontext aufteilen, stellen manche Fachleute fest, dass die lineare Verarbeitung in einem einzelnen Thread zu konsistenteren Ergebnissen führt. Das entspricht dem Grundsatz, einen einheitlichen Kontext beizubehalten.
+Das folgende Diagramm zeigt, wie eine Aufgabe drei aufeinanderfolgende Verarbeitungsschritte durchläuft,
+bevor ein Ergebnis ausgegeben wird.
 
 ```mermaid
 graph TD
@@ -174,36 +200,54 @@ graph TD
     style E fill:#D2B4DE,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-Obwohl dieser Ansatz weniger effizient erscheinen mag als parallele Verarbeitung, liefert er oft kohärentere und zuverlässigere Ergebnisse, da jeder Schritt auf einem vollständigen Verständnis früherer Entscheidungen aufbaut.
+Bei der linearen Verarbeitung erhält jeder Schritt die Ergebnisse des vorherigen. Ob sie
+zuverlässiger oder effizienter als parallele Verarbeitung ist, hängt von der Aufgabe ab;
+vergleichen Sie beide Ansätze mit demselben Evaluationsdatensatz.
 
-### 2. Kontext-Chunks und Priorisierung
+### 2. Kontext in Abschnitte unterteilen und priorisieren
 
-Große Kontexte in handhabbare Stücke zerlegen und das Wichtigste priorisieren.
+Große Kontexte in überschaubare Teile zerlegen und die wichtigsten priorisieren.
 
-```python
-# Conceptual Example: Context Chunking and Prioritization
-def process_with_chunked_context(documents, query):
-    # 1. Break documents into smaller chunks
-    chunks = chunk_documents(documents)
-    
-    # 2. Calculate relevance scores for each chunk
-    scored_chunks = [(chunk, calculate_relevance(chunk, query)) for chunk in chunks]
-    
-    # 3. Sort chunks by relevance score
-    sorted_chunks = sorted(scored_chunks, key=lambda x: x[1], reverse=True)
-    
-    # 4. Use the most relevant chunks as context
-    context = create_context_from_chunks([chunk for chunk, score in sorted_chunks[:5]])
-    
-    # 5. Process with the prioritized context
-    return generate_response(context, query)
+Beginnen Sie mit dem ausführbaren [Kontextserver](../../../../05-AdvancedTopics/samples/advanced_server.py) und dem
+[Client](../../../../05-AdvancedTopics/samples/advanced_client.py). Der Server stellt einen Positivlisten-Katalog und eine Dokumentressourcenvorlage bereit; der Client wählt ein Dokument aus und
+übergibt ein explizites Handle zwischen Tool-Aufrufen. Das Fixture implementiert weder die Unterteilung in Abschnitte noch Ranking oder Generierung.
+Bei einem größeren Korpus sollten Sie Dokumente vor dem Ranking autorisieren, sie in
+
+begrenzte Abschnitte unterteilen, anhand der Abfrage ranken und die Quellenkennungen beim
+Zusammenstellen des ausgewählten Kontexts beibehalten. Messen Sie den Recall und die Token-Nutzung anhand eines
+festgelegten Evaluationsdatensatzes. Dies ist Abruflogik der Anwendung und keine
+MCP-Funktion. Teilen Sie nur relevanten, autorisierten Kontext und nicht jedes verfügbare
+Dokument.
+Aus
+
+führen Sie das Beispiel aus: `05-AdvancedTopics`Das Fixture verwendet öffentliche lokale Dokumente. Es fragt keinen Live-Abrufindex ab und bewertet keine Modellausgabe.
+
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-Das oben beschriebene Konzept zeigt, wie große Dokumente in handhabbare Stücke zerlegt und nur die relevantesten Teile für den Kontext ausgewählt werden können. Dieser Ansatz kann helfen, innerhalb der Begrenzungen des Kontextfensters zu arbeiten und dennoch große Wissensbasen zu nutzen.
+Um diese Aspekte separat zu bewerten, konfigurieren Sie die
+Anbieter und vergleichen Sie die Ergebnisse mit einem Evaluationsdatensatz.
+Prüfen Sie die Ausgabe auf die Katalogeinträge
 
-### 3. Progressives Laden von Kontext
+und `security` , gefolgt `weather`vom ausgewählten Wetterdokument und einer Einführungskurzübersicht. Das Kontext-Handle
+verweist auf serverseitig gespeicherten Zustand; es ist weder ein Zugangsschlüssel noch eine Protokollsitzung.
+Falls der Client
+nicht importieren kann, aktivieren Sie die Umgebung anhand der `mcp`Einrichtungsanleitung des Moduls
+[und führen Sie das Programm erneut aus.](../README.md#run-and-validate) Versuchen Sie diese Überprüfung: Wenn es um das Wetter geht, welches Fixture sollten Sie
 
-Kontext nach Bedarf progressiv laden, anstatt alles auf einmal.
+auswählen, und sollten Sie den gesamten Katalog als privaten Kontext übermitteln? Wählen Sie
+nur relevante, autorisierte Informationen aus und übermitteln Sie nur diese. Der Katalog ist
+`weather` synthetisch; seine Auswahl belegt nicht die Qualität eines Live-Abrufsystems.
+3. Kontext schrittweise laden
+
+### Kontext nach Bedarf schrittweise laden, statt alles auf einmal.
+
+Im folgenden Diagramm sendet eine Anwendung eine erste Anfrage, der Server
+fragt das Modell mit minimalem Kontext ab und ergänzt bei Bedarf Kontext, bevor
+er dem Nutzer eine endgültige Antwort zurückgibt.
+Beim schrittweisen Laden des Kontexts wird mit minimalem Kontext begonnen und dieser nur bei Bedarf erweitert. Dadurch kann die Token-Nutzung bei einfachen Anfragen deutlich sinken, während komplexe Fragen weiterhin bearbeitet werden können.
 
 ```mermaid
 sequenceDiagram
@@ -228,11 +272,11 @@ sequenceDiagram
     App->>User: Answer
 ```
 
-Progressives Laden von Kontext beginnt mit minimalem Kontext und erweitert sich nur bei Bedarf. Dies kann die Token-Nutzung für einfache Abfragen erheblich reduzieren und gleichzeitig die Fähigkeit erhalten, komplexe Fragen zu bearbeiten.
+4. Kontextkomprimierung und Zusammenfassungen
 
-### 4. Kontextkompression und -zusammenfassung
+### Kontext verkleinern und dabei wesentliche Informationen erhalten.
 
-Kontextgröße reduzieren und gleichzeitig wesentliche Informationen bewahren.
+Bei der Kontextkomprimierung geht es um Folgendes:
 
 ```mermaid
 graph TD
@@ -248,134 +292,142 @@ graph TD
     style E fill:#F9E79F,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-Kontextkompression konzentriert sich auf:
-- Entfernen redundanter Informationen
-- Zusammenfassen langer Inhalte
-- Extrahieren wichtiger Fakten und Details
-- Bewahren kritischer Kontextelemente
-- Optimieren der Token-Effizienz
+Redundante Informationen entfernen
+- Lange Inhalte zusammenfassen
+- Wichtige Fakten und Einzelheiten extrahieren
+- Entscheidende Kontextelemente bewahren
+- Die Token-Effizienz optimieren
+- Dieser Ansatz kann besonders nützlich sein, um lange Unterhaltungen innerhalb der Kontextfenster zu halten oder große Dokumente effizient zu verarbeiten. Manche Fachleute verwenden spezielle Modelle, um den Kontext zu komprimieren und den Gesprächsverlauf zusammenzufassen.
 
-Dieser Ansatz kann besonders wertvoll sein, um lange Gespräche innerhalb der Kontextfenster zu halten oder große Dokumente effizient zu verarbeiten. Einige Praktiker verwenden spezialisierte Modelle speziell für die Kontextkompression und Zusammenfassung von Gesprächsverläufen.
+Überlegungen zum explorativen Kontext-Engineering
 
-## Explorative Überlegungen zum Kontext-Engineering
 
-Während wir das aufstrebende Feld des Kontext-Engineering erkunden, gibt es mehrere Überlegungen, die bei der Arbeit mit MCP-Implementierungen beachtet werden sollten. Diese sind keine vorschreibenden Best Practices, sondern vielmehr Bereiche der Erkundung, die in Ihrem spezifischen Anwendungsfall Verbesserungen bringen könnten.
+## Bei der Arbeit mit MCP-Implementierungen sollten Sie einige Überlegungen im Blick behalten, während wir das aufkommende Gebiet des Kontext-Engineerings untersuchen. Dabei handelt es sich nicht um verbindliche Best Practices, sondern um Untersuchungsbereiche, die in Ihrem konkreten Anwendungsfall Verbesserungen ermöglichen können.
 
-### Berücksichtigen Sie Ihre Kontextziele
+Berücksichtigen Sie Ihre Kontextziele
 
-Bevor Sie komplexe Lösungen für das Kontextmanagement implementieren, formulieren Sie klar, was Sie erreichen möchten:
-- Welche spezifischen Informationen benötigt das Modell, um erfolgreich zu sein?
-- Welche Informationen sind wesentlich und welche ergänzend?
-- Welche Leistungsbeschränkungen haben Sie (Latenz, Token-Limits, Kosten)?
+### Bevor Sie komplexe Lösungen für die Kontextverwaltung implementieren, formulieren Sie klar, was Sie erreichen möchten:
 
-### Erkunden Sie geschichtete Kontextansätze
+Welche konkreten Informationen benötigt das Modell, um erfolgreich zu sein?
+- Welche Informationen sind unverzichtbar und welche ergänzend?
+- Welche Leistungsbeschränkungen gelten für Sie
+- Latenz, Token-Begrenzungen, Kosten (Untersuchen Sie mehrschichtige Kontextansätze)?
 
-Einige Praktiker erzielen Erfolge mit Kontext, der in konzeptionellen Schichten angeordnet ist:
-- **Kernschicht**: Wesentliche Informationen, die das Modell immer benötigt
-- **Situationsschicht**: Kontext, der spezifisch für die aktuelle Interaktion ist
-- **Unterstützungsschicht**: Zusätzliche Informationen, die hilfreich sein könnten
-- **Fallback-Schicht**: Informationen, die nur bei Bedarf abgerufen werden
+### Manche Fachleute erzielen gute Ergebnisse, indem sie den Kontext in konzeptuellen Schichten anordnen:
 
-### Untersuchen Sie Abrufstrategien
+Kernschicht
+- **Wesentliche Informationen, die das Modell immer benötigt**: Situationsschicht
+- **Kontext, der sich auf die aktuelle Interaktion bezieht**: Unterstützungsschicht
+- **Zusätzliche Informationen, die hilfreich sein könnten**: Ebenenschicht
+- **Informationen, auf die nur bei Bedarf zugegriffen wird**: Untersuchen Sie Abrufstrategien
 
-Die Effektivität Ihres Kontexts hängt oft davon ab, wie Sie Informationen abrufen:
-- Semantische Suche und Einbettungen, um konzeptionell relevante Informationen zu finden
-- Schlüsselwortbasierte Suche für spezifische Fakten
+### Die Wirksamkeit Ihres Kontexts hängt oft davon ab, wie Sie Informationen abrufen:
+
+Ein Embedding ist eine numerische Darstellung, mit der semantische Ähnlichkeit verglichen wird.
+Semantische Suche und Embeddings, um konzeptuell relevante Informationen zu finden
+
+- Stichwortbasierte Suche nach bestimmten Fakten
 - Hybride Ansätze, die mehrere Abrufmethoden kombinieren
-- Metadatenfilterung, um den Umfang basierend auf Kategorien, Daten oder Quellen einzugrenzen
+- Metadatenfilterung, um den Umfang anhand von Kategorien, Daten oder Quellen einzugrenzen
+- Experimentieren Sie mit der Kohärenz des Kontexts
 
-### Experimentieren Sie mit Kontextkohärenz
+### Die Struktur und der Ablauf Ihres Kontexts können sich auf das Verständnis des Modells auswirken:
 
-Die Struktur und der Fluss Ihres Kontexts können das Modellverständnis beeinflussen:
-- Gruppieren verwandter Informationen
-- Konsistente Formatierung und Organisation verwenden
-- Logische oder chronologische Reihenfolge beibehalten, wo angemessen
+Zusammengehörige Informationen gruppieren
+- Einheitliche Formatierung und Gliederung verwenden
+- Wo sinnvoll, eine logische oder chronologische Reihenfolge beibehalten
 - Widersprüchliche Informationen vermeiden
+- Wägen Sie die Kompromisse von Multi-Agenten-Architekturen ab
 
-### Abwägen der Vor- und Nachteile von Multi-Agent-Architekturen
+### Multi-Agenten-Architekturen sind zwar in vielen KI-Frameworks beliebt, bringen jedoch erhebliche Herausforderungen für die Kontextverwaltung mit sich:
 
-Obwohl Multi-Agent-Architekturen in vielen KI-Frameworks beliebt sind, bringen sie erhebliche Herausforderungen für das Kontextmanagement mit sich:
-- Kontextfragmentierung kann zu inkonsistenten Entscheidungen zwischen Agenten führen
-- Parallele Verarbeitung kann Konflikte einführen, die schwer zu lösen sind
-- Kommunikationsaufwand zwischen Agenten kann Leistungsgewinne ausgleichen
-- Komplexes Zustandsmanagement ist erforderlich, um Kohärenz zu bewahren
+Die Fragmentierung des Kontexts kann zu uneinheitlichen Entscheidungen verschiedener Agenten führen
+- Parallele Verarbeitung kann Konflikte verursachen, die sich nur schwer auflösen lassen
+- Der Kommunikationsaufwand zwischen Agenten kann Leistungsgewinne zunichtemachen
+- Um Kohärenz zu gewährleisten, ist eine komplexe Zustandsverwaltung erforderlich
+- In vielen Fällen kann ein Einzelagentenansatz mit umfassender Kontextverwaltung zuverlässigere Ergebnisse liefern als mehrere spezialisierte Agenten mit fragmentiertem Kontext.
 
-In vielen Fällen kann ein Ansatz mit einem einzigen Agenten und umfassendem Kontextmanagement zuverlässigere Ergebnisse liefern als mehrere spezialisierte Agenten mit fragmentiertem Kontext.
+Entwickeln Sie Evaluationsmethoden
 
-### Entwicklung von Bewertungsmethoden
+### Um das Kontext-Engineering im Laufe der Zeit zu verbessern, sollten Sie überlegen, wie Sie den Erfolg messen:
 
-Um das Kontext-Engineering im Laufe der Zeit zu verbessern, sollten Sie überlegen, wie Sie den Erfolg messen:
-- A/B-Tests verschiedener Kontextstrukturen
-- Überwachung der Token-Nutzung und Antwortzeiten
-- Verfolgung der Benutzerzufriedenheit und Erfolgsraten bei Aufgaben
-- Analyse, wann und warum Kontextstrategien scheitern
+Ein
+- A/B-Tests verschiedener Kontextstrukturen/Token-Nutzung und Antwortzeiten überwachen
+- Nutzerzufriedenheit und Aufgabenerledigungsraten erfassen
+- Analysieren, wann und warum Kontextstrategien scheitern
+- Diese Überlegungen betreffen aktive Untersuchungsbereiche im Kontext-Engineering. Mit der Reifung des Fachgebiets werden sich wahrscheinlich klarere Muster und Vorgehensweisen herausbilden.
 
-Diese Überlegungen repräsentieren aktive Bereiche der Erkundung im Kontext-Engineering. Während das Feld reift, werden wahrscheinlich klarere Muster und Praktiken entstehen.
+Die Wirksamkeit von Kontext messen: ein sich entwickelnder Rahmen
 
-## Messung der Kontext-Effektivität: Ein sich entwickelnder Rahmen
+## Während sich Kontext-Engineering als Konzept herausbildet, beginnen Fachleute zu untersuchen, wie sich seine Wirksamkeit messen lässt. Einen etablierten Rahmen gibt es noch nicht, doch verschiedene Kennzahlen werden in Betracht gezogen, die künftige Arbeit unterstützen könnten.
 
-Da Kontext-Engineering als Konzept entsteht, beginnen Praktiker zu untersuchen, wie dessen Effektivität gemessen werden könnte. Es gibt noch keinen etablierten Rahmen, aber verschiedene Metriken werden in Betracht gezogen, die zukünftige Arbeiten leiten könnten.
+Mögliche Bewertungsdimensionen
 
-### Potenzielle Messdimensionen
+### 1. Überlegungen zur Eingabeeffizienz
 
-#### 1. Effizienz der Eingabe
 
-- **Kontext-zu-Antwort-Verhältnis**: Wie viel Kontext wird im Verhältnis zur Antwortgröße benötigt?
-- **Token-Nutzung**: Welcher Prozentsatz der bereitgestellten Kontext-Tokens scheint die Antwort zu beeinflussen?
-- **Kontextreduktion**: Wie effektiv können wir Rohinformationen komprimieren?
+#### Verhältnis von Kontext zu Antwort
 
-#### 2. Leistungsüberlegungen
+- **Wie viel Kontext wird im Verhältnis zur Größe der Antwort benötigt?**: Wie viel Kontext wird im Verhältnis zur Größe der Antwort benötigt?
+- **Token-Nutzung**: Wie viel Prozent der bereitgestellten Kontext-Tokens beeinflussen die Antwort?
+- **Kontextreduzierung**: Wie effektiv lassen sich Rohinformationen komprimieren?
 
-- **Latenzeinfluss**: Wie wirkt sich das Kontextmanagement auf die Antwortzeit aus?
-- **Token-Wirtschaftlichkeit**: Optimieren wir die Token-Nutzung effektiv?
-- **Abrufpräzision**: Wie relevant sind die abgerufenen Informationen?
+#### 2. Leistungsaspekte
+
+- **Auswirkungen auf die Latenz**: Wie wirkt sich die Kontextverwaltung auf die Antwortzeit aus?
+- **Token-Ökonomie**: Optimieren wir die Token-Nutzung effektiv?
+- **Präzision des Abrufs**: Wie relevant sind die abgerufenen Informationen?
 - **Ressourcennutzung**: Welche Rechenressourcen werden benötigt?
 
-#### 3. Qualitätsüberlegungen
+#### 3. Qualitätsaspekte
 
-- **Antwortrelevanz**: Wie gut adressiert die Antwort die Anfrage?
-- **Faktengenauigkeit**: Verbessert das Kontextmanagement die faktische Korrektheit?
-- **Konsistenz**: Sind Antworten bei ähnlichen Anfragen konsistent?
-- **Halluzinationsrate**: Reduziert besserer Kontext Modellhalluzinationen?
+- **Relevanz der Antwort**: Wie gut geht die Antwort auf die Anfrage ein?
+- **Faktische Genauigkeit**: Verbessert die Kontextverwaltung die faktische Korrektheit?
+- **Konsistenz**: Sind die Antworten bei ähnlichen Anfragen konsistent?
+- **Halluzinationsrate**: Verringert ein besserer Kontext die Halluzinationen des Modells?
 
-#### 4. Benutzererfahrungsüberlegungen
+#### 4. Aspekte der Nutzererfahrung
 
-- **Nachfragequote**: Wie oft benötigen Benutzer Klarstellungen?
-- **Aufgabenerfüllung**: Erreichen Benutzer erfolgreich ihre Ziele?
-- **Zufriedenheitsindikatoren**: Wie bewerten Benutzer ihre Erfahrung?
+- **Rückfragequote**: Wie oft benötigen Nutzer eine Klarstellung?
+- **Aufgabenerfüllung**: Erreichen Nutzer ihre Ziele erfolgreich?
+- **Zufriedenheitsindikatoren**: Wie bewerten Nutzer ihre Erfahrung?
 
-### Explorative Ansätze zur Messung
+### Explorative Messansätze
 
-Beim Experimentieren mit Kontext-Engineering in MCP-Implementierungen sollten Sie diese explorativen Ansätze berücksichtigen:
+Berücksichtigen Sie bei Experimenten mit Context Engineering in MCP-Implementierungen die folgenden explorativen Ansätze:
 
-1. **Vergleich mit Basiswerten**: Etablieren Sie eine Basis mit einfachen Kontextansätzen, bevor Sie komplexere Methoden testen
+1. **Basisvergleiche**: Legen Sie eine Basis mit einfachen Kontextansätzen fest, bevor Sie anspruchsvollere Methoden testen
 
-2. **Schrittweise Änderungen**: Ändern Sie jeweils einen Aspekt des Kontextmanagements, um dessen Auswirkungen zu isolieren
+2. **Schrittweise Änderungen**: Ändern Sie jeweils nur einen Aspekt der Kontextverwaltung, um dessen Auswirkungen zu isolieren
 
-3. **Benutzerzentrierte Bewertung**: Kombinieren Sie quantitative Metriken mit qualitativem Benutzerfeedback
+3. **Nutzerzentrierte Bewertung**: Kombinieren Sie quantitative Kennzahlen mit qualitativem Nutzerfeedback
 
-4. **Fehleranalyse**: Untersuchen Sie Fälle, in denen Kontextstrategien scheitern, um potenzielle Verbesserungen zu verstehen
+4. **Fehleranalyse**: Untersuchen Sie Fälle, in denen Kontextstrategien versagen, um mögliche Verbesserungen zu erkennen
 
-5. **Multidimensionale Bewertung**: Berücksichtigen Sie Kompromisse zwischen Effizienz, Qualität und Benutzererfahrung
+5. **Mehrdimensionale Bewertung**: Berücksichtigen Sie die Kompromisse zwischen Effizienz, Qualität und Nutzererfahrung
 
-Dieser experimentelle, facettenreiche Ansatz zur Messung steht im Einklang mit der aufstrebenden Natur des Kontext-Engineering.
+Dieser experimentelle, facettenreiche Messansatz passt zum noch jungen Charakter des Context Engineering.
 
 ## Abschließende Gedanken
 
-Kontext-Engineering ist ein aufstrebender Bereich der Erkundung, der möglicherweise zentral für effektive MCP-Anwendungen wird. Durch eine sorgfältige Betrachtung des Informationsflusses in Ihrem System können Sie möglicherweise KI-Erfahrungen schaffen, die effizienter, genauer und wertvoller für Benutzer sind.
+Context Engineering ist ein aufstrebendes Forschungsgebiet, das sich als zentral für effektive MCP-Anwendungen erweisen könnte. Wenn Sie sorgfältig berücksichtigen, wie Informationen durch Ihr System fließen, können Sie möglicherweise KI-Erlebnisse schaffen, die effizienter, präziser und für Nutzer wertvoller sind.
 
-Die in diesem Modul skizzierten Techniken und Ansätze repräsentieren frühes Denken in diesem Bereich, keine etablierten Praktiken. Kontext-Engineering könnte sich zu einer klarer definierten Disziplin entwickeln, während sich die KI-Fähigkeiten weiterentwickeln und unser Verständnis vertieft. Für den Moment scheint Experimentieren in Kombination mit sorgfältiger Messung der produktivste Ansatz zu sein.
+Die in diesem Modul vorgestellten Techniken und Ansätze sind frühe Überlegungen zu diesem Thema und keine etablierten Praktiken. Mit der Weiterentwicklung der KI-Fähigkeiten und einem tieferen Verständnis könnte sich Context Engineering zu einer stärker definierten Disziplin entwickeln. Vorerst scheint das Experimentieren in Verbindung mit sorgfältiger Messung der produktivste Ansatz zu sein.
 
-## Potenzielle zukünftige Richtungen
+## Mögliche zukünftige Entwicklungen
 
-Das Feld des Kontext-Engineering befindet sich noch in den Anfängen, aber mehrere vielversprechende Richtungen zeichnen sich ab:
+Das Gebiet des Context Engineering steckt noch in den Anfängen, doch zeichnen sich bereits mehrere vielversprechende Entwicklungen ab:
 
-- Prinzipien des Kontext-Engineering könnten die Modellleistung, Effizienz, Benutzererfahrung und Zuverlässigkeit erheblich beeinflussen
-- Ansätze mit einem einzigen Thread und umfassendem Kontextmanagement könnten Multi-Agent-Architekturen für viele Anwendungsfälle übertreffen
-- Spezialisierte Modelle zur Kontextkompression könnten zu Standardkomponenten in KI-Pipelines werden
-- Die Spannung zwischen Kontextvollständigkeit und Token-Begrenzungen wird wahrscheinlich Innovationen im Kontextmanagement vorantreiben
-- Mit zunehmender Fähigkeit von Modellen zu effizienter, menschenähnlicher Kommunikation könnte echte Multi-Agent-Zusammenarbeit praktikabler werden
-- MCP-Implementierungen könnten sich weiterentwickeln, um Kontextmanagementmuster zu standardisieren, die aus aktuellen Experimenten hervorgehen
+- Grundsätze des Context Engineering könnten die Modellleistung, Effizienz, Nutzererfahrung und Zuverlässigkeit erheblich beeinflussen
+- Einfädige Ansätze mit umfassender Kontextverwaltung könnten bei vielen Anwendungsfällen Mehr-Agenten-Architekturen überlegen sein
+- Spezialisierte Modelle zur Kontextkomprimierung könnten zu Standardkomponenten in KI-Pipelines werden
+- Das Spannungsverhältnis zwischen Vollständigkeit des Kontexts und Token-Begrenzungen wird wahrscheinlich Innovationen im Umgang mit Kontext vorantreiben
+- Wenn Modelle zunehmend besser in der effizienten, menschenähnlichen Kommunikation werden, könnte echte Zusammenarbeit mehrerer Agenten praktikabler werden
+- MCP-Implementierungen könnten sich weiterentwickeln und Muster der Kontextverwaltung standardisieren, die sich aus den aktuellen Experimenten ergeben
+
+Das folgende Diagramm veranschaulicht einen Kreislauf: Aus Erkundung entstehen neue
+Muster, Validierung führt zu etablierten Praktiken, Anwendung zu neuen Herausforderungen
+und Innovation zurück zur Erkundung.
 
 ```mermaid
 graph TD
@@ -393,37 +445,40 @@ graph TD
 ## Ressourcen
 
 ### Offizielle MCP-Ressourcen
-- [Model Context Protocol Website](https://modelcontextprotocol.io/)
-- [Model Context Protocol Specification](https://github.com/modelcontextprotocol/modelcontextprotocol)
-- [MCP Dokumentation](https://modelcontextprotocol.io/docs)
+- [Model Context Protocol-Website](https://modelcontextprotocol.io/)
+- [Spezifikation des Model Context Protocol](https://github.com/modelcontextprotocol/modelcontextprotocol)
+- [MCP-Dokumentation](https://modelcontextprotocol.io/docs)
 - [MCP C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
 - [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk)
 - [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
-- [MCP Inspector](https://github.com/modelcontextprotocol/inspector) - Visuelles Testwerkzeug für MCP-Server
+- [MCP Inspector](https://github.com/modelcontextprotocol/inspector) - Visuelles Testtool für MCP-Server
 
-### Artikel zur Kontextentwicklung
-- [Don't Build Multi-Agents: Principles of Context Engineering](https://cognition.ai/blog/dont-build-multi-agents) - Walden Yans Einblicke in die Prinzipien der Kontextentwicklung
-- [A Practical Guide to Building Agents](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf) - OpenAIs Leitfaden für effektives Agentendesign
-- [Building Effective Agents](https://www.anthropic.com/engineering/building-effective-agents) - Anthropics Ansatz zur Agentenentwicklung
+### Artikel zum Context Engineering
+- [Keine Mehr-Agenten-Systeme entwickeln: Grundsätze des Context Engineering](https://cognition.ai/blog/dont-build-multi-agents) - Einblicke von Walden Yan in die Grundsätze des Context Engineering
+- [Ein praktischer Leitfaden zum Entwickeln von Agenten](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf) - OpenAIs Leitfaden für effektives Agentendesign
+- [Effektive Agenten entwickeln](https://www.anthropic.com/engineering/building-effective-agents) - Anthropics Ansatz zur Agentenentwicklung
 
-### Verwandte Forschung
-- [Dynamic Retrieval Augmentation for Large Language Models](https://arxiv.org/abs/2310.01487) - Forschung zu dynamischen Retrieval-Ansätzen
-- [Lost in the Middle: How Language Models Use Long Contexts](https://arxiv.org/abs/2307.03172) - Wichtige Forschung zu Kontextverarbeitungsmustern
-- [Hierarchical Text-Conditioned Image Generation with CLIP Latents](https://arxiv.org/abs/2204.06125) - DALL-E 2-Papier mit Einblicken in die Kontextstrukturierung
-- [Exploring the Role of Context in Large Language Model Architectures](https://aclanthology.org/2023.findings-emnlp.124/) - Aktuelle Forschung zur Kontextverarbeitung
-- [Multi-Agent Collaboration: A Survey](https://arxiv.org/abs/2304.03442) - Forschung zu Multi-Agenten-Systemen und deren Herausforderungen
+### Weiterführende Forschung
+- [Dynamische Abruf-Erweiterung für große Sprachmodelle](https://arxiv.org/abs/2310.01487) - Forschung zu dynamischen Abrufansätzen
+- [In der Mitte verloren: Wie Sprachmodelle lange Kontexte nutzen](https://arxiv.org/abs/2307.03172) - Wichtige Forschung zu Mustern der Kontextverarbeitung
+- [Hierarchische, textkonditionierte Bildgenerierung mit CLIP-Latents](https://arxiv.org/abs/2204.06125) - DALL-E-2-Artikel mit Erkenntnissen zur Kontextstrukturierung
+- [Die Rolle des Kontexts in Architekturen großer Sprachmodelle untersuchen](https://aclanthology.org/2023.findings-emnlp.124/) - Aktuelle Forschung zum Umgang mit Kontext
+- [Zusammenarbeit mehrerer Agenten: Ein Überblick](https://arxiv.org/abs/2304.03442) - Forschung zu Mehr-Agenten-Systemen und ihren Herausforderungen
 
-### Zusätzliche Ressourcen
-- [Techniken zur Optimierung des Kontextfensters](https://learn.microsoft.com/en-us/azure/ai-services/openai/concepts/context-window)
-- [Fortgeschrittene RAG-Techniken](https://www.microsoft.com/en-us/research/blog/retrieval-augmented-generation-rag-and-frontier-models/)
-- [Semantic Kernel Dokumentation](https://github.com/microsoft/semantic-kernel)
-- [AI Toolkit für Kontextmanagement](https://github.com/microsoft/aitoolkit)
+### Weitere Ressourcen
+- [Gesprächsverlauf und Kontextfenster verwalten](https://learn.microsoft.com/azure/foundry/openai/how-to/chatgpt)
+- [GraphRAG: Dynamische Auswahl von Communities](https://www.microsoft.com/en-us/research/blog/graphrag-improving-global-search-via-dynamic-community-selection/)
+- [Dokumentation zu Semantic Kernel](https://github.com/microsoft/semantic-kernel)
+- [Microsoft Foundry Toolkit für Visual Studio Code](https://github.com/microsoft/foundry-dev-tools)
 
-## Was kommt als Nächstes
+## Wie geht es weiter? 
 
-- [5.15 MCP Custom Transport](../mcp-transport/README.md)
+**Zurück:** [Foundry-Agentenintegration](../mcp-foundry-agent-integration/README.md) ·
+**Weiter:** [Benutzerdefinierter MCP-Transport](../mcp-transport/README.md).
 
 ---
 
-**Haftungsausschluss**:  
-Dieses Dokument wurde mit dem KI-Übersetzungsdienst [Co-op Translator](https://github.com/Azure/co-op-translator) übersetzt. Obwohl wir uns um Genauigkeit bemühen, beachten Sie bitte, dass automatisierte Übersetzungen Fehler oder Ungenauigkeiten enthalten können. Das Originaldokument in seiner ursprünglichen Sprache sollte als maßgebliche Quelle betrachtet werden. Für kritische Informationen wird eine professionelle menschliche Übersetzung empfohlen. Wir übernehmen keine Haftung für Missverständnisse oder Fehlinterpretationen, die sich aus der Nutzung dieser Übersetzung ergeben.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Haftungsausschluss**:
+Dieses Dokument wurde mit dem KI-Übersetzungsdienst [Co-op Translator](https://github.com/Azure/co-op-translator) übersetzt. Obwohl wir uns um Genauigkeit bemühen, beachten Sie bitte, dass automatisierte Übersetzungen Fehler oder Ungenauigkeiten enthalten können. Das Originaldokument in seiner Ursprungssprache gilt als maßgebliche Quelle. Bei kritischen Informationen wird eine professionelle menschliche Übersetzung empfohlen. Wir übernehmen keine Haftung für Missverständnisse oder Fehlinterpretationen, die aus der Verwendung dieser Übersetzung entstehen.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

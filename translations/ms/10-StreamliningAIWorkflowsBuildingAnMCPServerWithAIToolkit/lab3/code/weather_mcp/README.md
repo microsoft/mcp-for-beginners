@@ -1,69 +1,100 @@
 # Pelayan MCP Cuaca
 
-Ini adalah contoh Pelayan MCP dalam Python yang melaksanakan alat cuaca dengan maklum balas tiruan. Ia boleh digunakan sebagai kerangka untuk Pelayan MCP anda sendiri. Ia termasuk ciri-ciri berikut: 
+Pelajari alat, sumber dan prompt bertip.
+Pelajaran ini menyasarkan [Spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Gunakan CPython **3.13.17**, MCP SDK **2.3.0**, debugpy pilihan **1.8.22**,
+dan Inspector pilihan **2.18.0**. Data cuaca ialah data contoh yang deterministik,
+bukan ramalan langsung; akaun cuaca luaran tidak diperlukan.
 
-- **Alat Cuaca**: Alat yang menyediakan maklumat cuaca tiruan berdasarkan lokasi yang diberikan.
-- **Sambung ke Pembina Agen**: Ciri yang membolehkan anda menyambungkan pelayan MCP ke Pembina Agen untuk ujian dan pengesanan ralat.
-- **Debug dalam [Pemeriksa MCP](https://github.com/modelcontextprotocol/inspector)**: Ciri yang membolehkan anda mengesan ralat Pelayan MCP menggunakan Pemeriksa MCP.
+Ini ialah bahan pendamping yang boleh dijalankan untuk [Makmal 3](../../README.md). Alat melaksanakan
+carian cuaca, sumber menerangkan data contoh dan prompt membekalkan
+permintaan boleh guna semula kepada model.
 
-## Mulakan dengan templat Pelayan MCP Cuaca
+## Pasang dan jalankan
 
-> **Prasyarat**
->
-> Untuk menjalankan Pelayan MCP di mesin pembangunan tempatan anda, anda memerlukan:
->
-> - [Python](https://www.python.org/)
-> - (*Pilihan - jika anda lebih suka uv*) [uv](https://github.com/astral-sh/uv)
-> - [Sambungan Penyahpepijat Python](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+Dari direktori ini dalam PowerShell:
 
-## Sediakan persekitaran
+```powershell
+python -m venv "$env:TEMP\mcp10-weather"
+$python = "$env:TEMP\mcp10-weather\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-Terdapat dua pendekatan untuk menyediakan persekitaran bagi projek ini. Anda boleh memilih salah satu mengikut kesukaan anda.
+Biarkan pelayan terus berjalan. Titik akhir ialah `http://127.0.0.1:3001/mcp`.
+Sebagai ganti, untuk stdio, jalankan `& $python .\src\__init__.py stdio` melalui klien MCP
+; stdout dikhaskan untuk mesej protokol. Hentikan pelayan HTTP dengan
+Ctrl+C apabila selesai.
 
-> Nota: Muat semula VSCode atau terminal untuk memastikan python persekitaran maya digunakan selepas mewujudkan persekitaran maya.
+Untuk uv, tetapkan `UV_PROJECT_ENVIRONMENT` kepada laluan khusus yang pendek seperti
+`$env:TEMP\mcp10-weather-uv`. Untuk menggunakan penyelesaian transitif yang dikomitkan, jalankan
+`uv sync --frozen --extra dev
+--python 3.13.17`, kemudian `uv run --frozen python src/__init__.py http`.
+Lihat nota persediaan dan platform [modul](../../../README.md#install-and-test-the-complete-module).
 
-| Pendekatan | Langkah-langkah |
-| -------- | ----- |
-| Menggunakan `uv` | 1. Cipta persekitaran maya: `uv venv` <br>2. Jalankan Perintah VSCode "***Python: Select Interpreter***" dan pilih python dari persekitaran maya yang dicipta <br>3. Pasang kebergantungan (termasuk kebergantungan pembangunan): `uv pip install -r pyproject.toml --extra dev` |
-| Menggunakan `pip` | 1. Cipta persekitaran maya: `python -m venv .venv` <br>2. Jalankan Perintah VSCode "***Python: Select Interpreter***" dan pilih python dari persekitaran maya yang dicipta<br>3. Pasang kebergantungan (termasuk kebergantungan pembangunan): `pip install -e .[dev]` | 
+## Cuba semua keupayaan
 
-Setelah menyediakan persekitaran, anda boleh menjalankan pelayan di mesin pembangunan tempatan anda melalui Pembina Agen sebagai Klien MCP untuk bermula:
-1. Buka panel Debug VS Code. Pilih `Debug in Agent Builder` atau tekan `F5` untuk mula mengesan ralat pelayan MCP.
-2. Gunakan Microsoft Foundry Toolkit Agent Builder untuk menguji pelayan dengan [prompt ini](../../../../../../../../../../../open_prompt_builder). Pelayan akan disambungkan secara automatik ke Pembina Agen.
-3. Klik `Run` untuk menguji pelayan dengan prompt.
+Ikuti persediaan Inspector [yang dikongsi](../../../inspector/README.md) dan bukannya
+memasang himpunan kebergantungan Inspector 2.0 yang lama. Ia pilihan dan bukan
+sebahagian daripada kebergantungan masa jalan pelayan.
 
-**Tahniah**! Anda telah berjaya menjalankan Pelayan MCP Cuaca di mesin pembangunan tempatan anda melalui Pembina Agen sebagai Klien MCP.
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+| Operasi | Input | Hasil yang dijangka |
+| --- | --- | --- |
+| `server/discover` | Tiada argumen | Termasuk `2026-07-28` serta identiti pelayan |
+| `tools/list` | Tiada argumen | `get_weather` dengan skema input dan output |
+| `tools/call` | `get_weather`, Seattle | `temperature_c: 21`, `condition: Sunny`, dan sumber data sintetik |
+| `resources/read` | `weather://guide` | Menerangkan data contoh |
+| `prompts/get` | `weather_report`, Seattle | Amaran tentang data sintetik |
 
-## Apa yang termasuk dalam templat
+Senaraikan sumber dan prompt sebelum membacanya. Lokasi kosong menghasilkan
+hasil alat dengan `isError: true`; sumber yang tiada menggunakan ralat JSON-RPC
+`-32602`. SDK menyediakan yang diperlukan `resultType`, metadata identiti dan
+petunjuk cache tanpa pensirian protokol tersuai.
 
-| Folder / Fail| Kandungan                                     |
-| ------------ | -------------------------------------------- |
-| `.vscode`    | Fail VSCode untuk penyahpepijatan                   |
-| `.aitk`      | Konfigurasi untuk Microsoft Foundry Toolkit                |
-| `src`        | Kod sumber untuk pelayan mcp cuaca   |
+Untuk Agent Builder, tambahkan titik akhir Streamable HTTP tempatan secara manual dan
+pilih deployment yang tersedia untuk anda sendiri. Tiada konfigurasi `.aitk` atau sambungan automatik
+disediakan. Ejen yang dihoskan awan tidak dapat mengakses pelayan loopback anda.
 
-## Cara mengesan ralat Pelayan MCP Cuaca
+## Nyahpepijat dan uji
 
-> Nota:
-> - [Pemeriksa MCP](https://github.com/modelcontextprotocol/inspector) ialah alat pembangun visual untuk menguji dan mengesan ralat pelayan MCP.
-> - Semua mod penyahpepijatan menyokong titik henti, jadi anda boleh menambah titik henti pada kod pelaksanaan alat.
+Hentikan listener sedia ada, pilih persekitaran ini dalam VS Code dan mulakan:
 
-| Mod Penyahpepijatan | Penerangan | Langkah untuk mengesan ralat |
-| ---------- | ----------- | --------------- |
-| Pembina Agen | Mengesan ralat pelayan MCP dalam Pembina Agen melalui Microsoft Foundry Toolkit. | 1. Buka panel Debug VS Code. Pilih `Debug in Agent Builder` dan tekan `F5` untuk mula mengesan ralat pelayan MCP.<br>2. Gunakan Microsoft Foundry Toolkit Agent Builder untuk menguji pelayan dengan [prompt ini](../../../../../../../../../../../open_prompt_builder). Pelayan akan disambungkan secara automatik ke Pembina Agen.<br>3. Klik `Run` untuk menguji pelayan dengan prompt. |
-| Pemeriksa MCP | Mengesan ralat pelayan MCP menggunakan Pemeriksa MCP. | 1. Pasang [Node.js](https://nodejs.org/)<br> 2. Sediakan Pemeriksa: `cd inspector` && `npm install` <br> 3. Buka panel Debug VS Code. Pilih `Debug SSE in Inspector (Edge)` atau `Debug SSE in Inspector (Chrome)`. Tekan F5 untuk mula mengesan ralat.<br> 4. Apabila Pemeriksa MCP dilancarkan dalam pelayar, klik butang `Connect` untuk menyambungkan pelayan MCP ini.<br> 5. Kemudian anda boleh `List Tools`, pilih alat, input parameter, dan `Run Tool` untuk mengesan ralat kod pelayan anda.<br> |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-## Pelabuhan Lalai dan pengubahsuaian
+Lampirkan Python Debugger pada `127.0.0.1:5678`, tetapkan titik henti dalam `get_weather`,
+dan sambungkan Inspector secara berasingan. Tiada profil pelancaran gabungan
+yang diprakonfigurasi. Untuk pengesahan automatik, pasang persekitaran ujian
+[akar modul](../../../README.md#install-and-test-the-complete-module),
+kemudian jalankan dari direktori modul:
 
-| Mod Penyahpepijatan | Pelabuhan | Definisi | Pengubahsuaian | Nota |
-| ---------- | ----- | ------------ | -------------- |-------------- |
-| Pembina Agen | 3001 | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | Edit [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) untuk menukar pelabuhan di atas. | N/A |
-| Pemeriksa MCP | 3001 (Pelayan); 5173 dan 3000 (Pemeriksa) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | Edit [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) untuk menukar pelabuhan di atas.| N/A |
+```powershell
+& $python -m pytest -q tests\test_protocol.py tests\test_tools.py
+```
 
-## Maklum balas
+Ujian meliputi alat cuaca, sumber dan prompt melalui SDK sebenar.
+Penyahpepijatan visual dan sambungan Agent Builder memerlukan pemeriksaan interaktif.
 
-Jika anda mempunyai maklum balas atau cadangan untuk templat ini, sila buka isu di [Repositori GitHub Microsoft Foundry Toolkit](https://github.com/microsoft/vscode-ai-toolkit/issues)
+## Konfigurasikan HTTP dengan selamat
+
+Tetapkan `PORT` sebelum memulakan untuk memilih port lain, dan kemas kini URL klien.
+Pelayan hanya menerima Host loopback yang sepadan/dan Origin. Ia tidak mempunyai
+pengesahan: jangan terbitkannya melalui terowong atau ikatkannya kepada alamat awam.
+Untuk kebenaran produksi, TLS, pengasingan dan keizinan setiap pengguna, lihat
+sempadan [deployment](../../../README.md#connect-and-deploy-safely).
+
+## Penyelesaian masalah
+
+- Jika listener tidak dapat dimulakan kerana port 3001 sedang digunakan, hentikan
+  pelayan lain atau tetapkan `PORT` dan kemas kini URL klien anda.
+- Jika Inspector tidak dapat bersambung, pastikan pelayan sedang berjalan dan anda
+  memilih HTTP untuk URL loopback atau stdio untuk arahan Python.
+- Jika alat melaporkan lokasi tidak sah, berikan rentetan bukan kosong yang panjangnya tidak melebihi
+  120 aksara. Sumber yang tiada ialah ralat protokol, bukannya data cuaca.
+
+Kembali ke [Makmal 3](../../README.md).
 
 ---
 

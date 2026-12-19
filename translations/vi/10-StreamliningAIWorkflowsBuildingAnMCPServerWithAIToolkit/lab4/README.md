@@ -1,209 +1,112 @@
-# 🐙 Mô-đun 4: Phát Triển MCP Thực Tiễn - Máy Chủ GitHub Clone Tùy Chỉnh
+# Bài thực hành 4: Tự động hóa quy trình GitHub và VS Code
 
-![Duration](https://img.shields.io/badge/Duration-30_minutes-blue?style=flat-square)
-![Difficulty](https://img.shields.io/badge/Difficulty-Intermediate-orange?style=flat-square)
-![MCP](https://img.shields.io/badge/MCP-Custom%20Server-purple?style=flat-square&logo=github)
-![VS Code](https://img.shields.io/badge/VS%20Code-Integration-blue?style=flat-square&logo=visualstudiocode)
-![GitHub Copilot](https://img.shields.io/badge/GitHub%20Copilot-Agent%20Mode-green?style=flat-square&logo=github)
+Tạo các công cụ MCP để sao chép một kho lưu trữ GitHub đã được ủy quyền rõ ràng và mở
+thư mục vừa tạo trong VS Code bằng MCP SDK **2.3.0**.
+Bài học này hướng đến [đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+**Cấp độ:** Trung cấp. **Thời lượng:** 45–90 phút, chưa tính thời gian thiết lập, tải xuống,
+và cấp phát tài nguyên đám mây.
 
-> **⚡ Khởi Động Nhanh:** Xây dựng máy chủ MCP sẵn sàng sản xuất tự động hóa việc sao chép kho GitHub và tích hợp VS Code chỉ trong 30 phút!
+## Mục tiêu học tập
 
-## 🎯 Mục Tiêu Học Tập
+- Phân biệt ý định của mô hình với sự cho phép của người vận hành.
+- Giới hạn quyền truy cập hệ thống tệp và quy trình trước khi thêm công cụ vào tác tử.
+- Trả về kết quả có kiểu dữ liệu và lỗi thực thi rõ ràng.
+- Kiểm thử các công cụ có tác dụng phụ qua các tuyến MCP thực tế với dữ liệu kiểm thử biệt lập.
+- Phân biệt mã hướng dẫn cục bộ với dịch vụ sản xuất có xác thực.
 
-Cuối khóa lab này, bạn sẽ có thể:
+## Điều kiện tiên quyết
 
-- ✅ Tạo máy chủ MCP tùy chỉnh cho quy trình phát triển thực tế
-- ✅ Triển khai chức năng sao chép kho GitHub qua MCP
-- ✅ Tích hợp máy chủ MCP tùy chỉnh với VS Code và Agent Builder
-- ✅ Sử dụng Chế Độ Agent của GitHub Copilot với công cụ MCP tùy chỉnh
-- ✅ Kiểm tra và triển khai máy chủ MCP tùy chỉnh trong môi trường sản xuất
+Hoàn thành [Bài thực hành 1–3](../README.md#learning-path). Cài đặt CPython **3.13.17**
+và Git. Để thực sự khởi chạy trình soạn thảo, bạn cũng cần VS Code hoặc VS Code
+Insiders và sự chấp thuận rõ ràng của người vận hành. Việc gỡ lỗi tùy chọn sử dụng debugpy
+**1.8.22** và [Inspector **2.18.0**](../inspector/README.md).
+Không cần đăng ký mô hình để chạy các bài kiểm thử.
 
-## 📋 Yêu Cầu Tiền Đề
+## Thiết kế các công cụ
 
-- Hoàn thành các Lab 1-3 (kiến thức cơ bản và phát triển MCP nâng cao)
-- Đăng ký GitHub Copilot ([đăng ký miễn phí có sẵn](https://github.com/github-copilot/signup))
-- VS Code với Microsoft Foundry Toolkit và các extension GitHub Copilot
-- Cài đặt và cấu hình Git CLI
+Đọc [src/server.py](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/server.py). Tệp này cung cấp
+`git_clone_repo` và `open_in_vscode`; công cụ thời tiết được sao chép đã bị loại bỏ.
+Các công cụ trả về mô hình Pydantic để máy khách nhận được đầu ra mà máy có thể đọc.
 
-## 🏗️ Tổng Quan Dự Án
+Người vận hành (người chạy máy chủ) cấu hình một
+`MCP_WORKSPACE`danh sách cho phép hiện có, chuyên biệt. Danh sách cho phép là một tập hợp tường minh các giá trị được phép.
+Mọi thư mục được yêu cầu phải được phân giải nghiêm ngặt bên trong danh sách này. Ngoài ra, thao tác sao chép
+yêu cầu URL GitHub HTTPS khớp chính xác trong `MCP_ALLOWED_REPOSITORIES`.
+Các đích đã tồn tại sẽ bị từ chối. Tiến trình Git không đệ quy vào các mô-đun con
+và có thời gian chờ giới hạn. Không sử dụng shell.
 
-### **Thách Thức Phát Triển Thực Tế**
-Là các nhà phát triển, chúng ta thường xuyên dùng GitHub để sao chép kho và mở chúng trong VS Code hoặc VS Code Insiders. Quá trình thủ công này bao gồm:
-1. Mở terminal/cmd
-2. Điều hướng tới thư mục mong muốn
-3. Chạy lệnh `git clone`
-4. Mở VS Code trong thư mục đã sao chép
+Mở dự án là một tác dụng phụ riêng biệt. Hãy yêu cầu `MCP_ALLOW_EDITOR=1`
+và một tệp thực thi gốc đáng tin cậy trong `MCP_VSCODE_EXE` hoặc
+`MCP_VSCODE_INSIDERS_EXE`. Các công cụ không biến đường dẫn do mô hình cung cấp thành
+lệnh shell và không phụ thuộc vào liên kết tệp của Windows.
 
-**Giải pháp MCP của chúng tôi đơn giản hóa thành một lệnh thông minh duy nhất!**
+Chú thích như `destructiveHint: false` chỉ là siêu dữ liệu mô tả, không phải
+sự cấp quyền. Dịch vụ triển khai có xác thực vẫn cần quyền theo từng người dùng
+và quy trình xác nhận trước khi sao chép hoặc khởi chạy trình soạn thảo.
 
-### **Bạn Sẽ Xây Dựng**
-Một **GitHub Clone MCP Server** (`git_mcp_server`) cung cấp:
+## Chạy ví dụ
 
-| Tính Năng | Mô Tả | Lợi Ích |
-|---------|-------------|---------|
-| 🔄 **Sao Chép Kho Thông Minh** | Sao chép kho GitHub với xác thực | Tự động kiểm tra lỗi |
-| 📁 **Quản Lý Thư Mục Thông Minh** | Kiểm tra và tạo thư mục an toàn | Ngăn chặn ghi đè dữ liệu |
-| 🚀 **Tích Hợp VS Code Đa Nền Tảng** | Mở dự án trong VS Code/Insiders | Chuyển đổi quy trình liền mạch |
-| 🛡️ **Xử Lý Lỗi Mạnh Mẽ** | Xử lý sự cố mạng, quyền truy cập, và đường dẫn | Độ tin cậy sẵn sàng sản xuất |
+Làm theo [các bước thiết lập và lệnh chính xác của ví dụ](code/github_mcp_server/README.md).
+Theo mặc định, quá trình khám phá hoạt động nhưng cả hai công cụ đều từ chối thực hiện tác dụng phụ. Hãy giữ nguyên
+thiết lập mặc định này khi tìm hiểu lược đồ và kết quả lỗi trong Inspector.
+Thử `git_clone_repo` với URL GitHub HTTPS và một thư mục tương đối mới
+mà không cấu hình danh sách cho phép. Dự kiến sẽ có lỗi cho biết kho lưu trữ không nằm
+trong `MCP_ALLOWED_REPOSITORIES`; thao tác sao chép không được bắt đầu.
 
----
+Với Agent Builder trên máy tính hoặc chế độ tác tử Copilot, hãy thêm thủ công
+điểm cuối HTTP Streamable cục bộ hoặc cấu hình tiến trình stdio. Chỉ dùng phiên bản máy chủ
+hỗ trợ giao thức mục tiêu và chỉ phê duyệt những công cụ cần thiết.
+Chọn một mô hình có sẵn trong tài khoản của bạn; đừng phụ thuộc vào tên mô hình
+từ buổi thực hành cũ.
 
-## 📖 Triển Khai Từng Bước
+Sau khi người vận hành cấu hình không gian làm việc, danh sách cho phép kho lưu trữ và trình soạn thảo,
+một câu lệnh mẫu là:
 
-### Bước 1: Tạo Agent GitHub trong Agent Builder
-
-1. **Khởi chạy Agent Builder** qua extension Microsoft Foundry Toolkit
-2. **Tạo agent mới** với cấu hình sau:
-   ```
-   Agent Name: GitHubAgent
-   ```
-
-3. **Khởi tạo máy chủ MCP tùy chỉnh:**
-   - Điều hướng tới **Tools** → **Add Tool** → **MCP Server**
-   - Chọn **"Create A new MCP Server"**
-   - Chọn **mẫu Python** để linh hoạt cao nhất
-   - **Tên máy chủ:** `git_mcp_server`
-
-### Bước 2: Cấu Hình Chế Độ Agent GitHub Copilot
-
-1. **Mở GitHub Copilot** trong VS Code (Ctrl/Cmd + Shift + P → "GitHub Copilot: Open")
-2. **Chọn Agent Model** trong giao diện Copilot
-3. **Chọn mô hình Claude 3.7** để tăng cường khả năng suy luận
-4. **Bật tích hợp MCP** để truy cập công cụ
-
-> **💡 Mẹo Chuyên Nghiệp:** Claude 3.7 cung cấp khả năng hiểu biết vượt trội về quy trình phát triển và mẫu xử lý lỗi.
-
-### Bước 3: Triển Khai Chức Năng Cốt Lõi MCP Server
-
-**Sử dụng prompt chi tiết sau với Chế Độ Agent GitHub Copilot:**
-
-```
-Create two MCP tools with the following comprehensive requirements:
-
-🔧 TOOL A: clone_repository
-Requirements:
-- Clone any GitHub repository to a specified local folder
-- Return the absolute path of the successfully cloned project
-- Implement comprehensive validation:
-  ✓ Check if target directory already exists (return error if exists)
-  ✓ Validate GitHub URL format (https://github.com/user/repo)
-  ✓ Verify git command availability (prompt installation if missing)
-  ✓ Handle network connectivity issues
-  ✓ Provide clear error messages for all failure scenarios
-
-🚀 TOOL B: open_in_vscode
-Requirements:
-- Open specified folder in VS Code or VS Code Insiders
-- Cross-platform compatibility (Windows/Linux/macOS)
-- Use direct application launch (not terminal commands)
-- Auto-detect available VS Code installations
-- Handle cases where VS Code is not installed
-- Provide user-friendly error messages
-
-Additional Requirements:
-- Follow MCP 1.9.3 best practices
-- Include proper type hints and documentation
-- Implement logging for debugging purposes
-- Add input validation for all parameters
-- Include comprehensive error handling
+```text
+Clone the approved repository into a new lesson-project folder.
+Show the result and ask before opening that folder in the editor.
+Don't change, commit, push, or deploy anything in the cloned repository.
 ```
 
-### Bước 4: Kiểm Tra Máy Chủ MCP
+Câu lệnh cho công cụ không thay thế xác nhận do máy chủ thực thi. Đừng cung cấp
+thông tin xác thực hoặc chạy câu lệnh này trên kho lưu trữ thực trong quá trình
+kiểm định tự động.
 
-#### 4a. Kiểm tra trong Agent Builder
+## Kiểm thử mà không gây thay đổi bên ngoài
 
-1. **Khởi chạy cấu hình gỡ lỗi** cho Agent Builder
-2. **Cấu hình agent của bạn với prompt hệ thống này:**
+Từ [môi trường kiểm định ở thư mục gốc của mô-đun](../README.md#install-and-test-the-complete-module):
 
-```
-SYSTEM_PROMPT:
-You are my intelligent coding repository assistant. You help developers efficiently clone GitHub repositories and set up their development environment. Always provide clear feedback about operations and handle errors gracefully.
-```
-
-3. **Kiểm tra với các kịch bản người dùng thực tế:**
-
-```
-USER_PROMPT EXAMPLES:
-
-Scenario : Basic Clone and Open
-"Clone {Your GitHub Repo link such as https://github.com/kinfey/GHCAgentWorkshop
- } and save to {The global path you specify}, then open it with VS Code Insiders"
+```powershell
+& $python -m pytest -q tests\test_tools.py tests\test_protocol.py
 ```
 
-![Agent Builder Testing](../../../../translated_images/vi/DebugAgent.81d152370c503241.webp)
+Bài kiểm thử Git tạo và sao chép một kho lưu trữ cục bộ tạm thời. Bài kiểm thử chỉ thay thế
+nguồn GitHub từ xa thực tế, vì vậy các thao tác Git và hệ thống tệp thực sự chạy trong
+dữ liệu kiểm thử. Bài kiểm thử trình soạn thảo ghi lại chính xác lệnh gọi tiến trình gốc
+mà không mở ứng dụng. Các trường hợp đích đã tồn tại, URL không hợp lệ, đường dẫn vượt phạm vi,
+quyền truy cập và hết thời gian chờ sẽ trả về lỗi rõ ràng qua MCP.
 
-**Kết quả mong đợi:**
-- ✅ Sao chép thành công với xác nhận đường dẫn
-- ✅ Tự động mở VS Code
-- ✅ Thông báo lỗi rõ ràng khi có tình huống không hợp lệ
-- ✅ Xử lý đúng các trường hợp đặc biệt
+Các bài kiểm thử này không chứng minh việc sao chép GitHub thực tế hay giao diện đồ họa máy tính. Chỉ chạy những
+kiểm tra đó khi có sự cho phép riêng trong một thư mục chuyên biệt. Xem
+[ranh giới triển khai sản xuất](../README.md#connect-and-deploy-safely) trước khi triển khai
+bất kỳ dịch vụ nào khởi chạy tiến trình.
 
-#### 4b. Kiểm tra trong MCP Inspector
+## Kiểm tra và khắc phục sự cố
 
+Vì sao câu lệnh ví dụ không đủ để cấp quyền? Mô hình có thể yêu cầu
+một công cụ, nhưng máy chủ thực thi các giới hạn về không gian làm việc, danh sách cho phép URL và tùy chọn trình soạn thảo;
+máy chủ sản xuất cũng cần xác nhận theo từng người dùng. Nếu một lệnh gọi
+bị từ chối sau khi được phê duyệt, hãy kiểm tra URL chính xác, không gian làm việc hiện có và
+thư mục tương đối bằng cách làm theo [hướng dẫn của ví dụ](code/github_mcp_server/README.md#troubleshooting).
 
-![MCP Inspector Testing](../../../../translated_images/vi/DebugInspector.eb5c95f94c69a8ba.webp)
+## Kết quả đạt được sau buổi thực hành
 
----
-
-
-
-**🎉 Chúc mừng!** Bạn đã tạo thành công một máy chủ MCP thực tế, sẵn sàng sản xuất, giải quyết các thách thức quy trình phát triển thực tế. Máy chủ sao chép GitHub tùy chỉnh của bạn thể hiện sức mạnh của MCP trong tự động hóa và nâng cao năng suất của nhà phát triển.
-
-### 🏆 Thành Tựu Đạt Được:
-- ✅ **Nhà Phát Triển MCP** - Tạo máy chủ MCP tùy chỉnh
-- ✅ **Tự Động Hóa Quy Trình** - Tinh giản các quy trình phát triển  
-- ✅ **Chuyên Gia Tích Hợp** - Kết nối nhiều công cụ phát triển
-- ✅ **Sẵn Sàng Sản Xuất** - Xây dựng giải pháp triển khai
-
----
-
-## 🎓 Hoàn Thành Workshop: Hành Trình Với Model Context Protocol
-
-**Kính gửi Người Tham Gia Workshop,**
-
-Chúc mừng bạn đã hoàn thành toàn bộ bốn mô-đun của workshop Model Context Protocol! Bạn đã tiến xa từ việc hiểu các khái niệm cơ bản của Microsoft Foundry Toolkit đến xây dựng máy chủ MCP sẵn sàng sản xuất giải quyết các thách thức phát triển thực tế.
-
-### 🚀 Tóm Tắt Lộ Trình Học Tập:
-
-**[Mô-đun 1](../lab1/README.md)**: Bạn bắt đầu bằng cách khám phá các kiến thức cơ bản Microsoft Foundry Toolkit, kiểm tra mô hình và tạo agent AI đầu tiên.
-
-**[Mô-đun 2](../lab2/README.md)**: Bạn học kiến trúc MCP, tích hợp Playwright MCP và xây dựng agent tự động trình duyệt đầu tiên.
-
-**[Mô-đun 3](../lab3/README.md)**: Bạn tiến tới phát triển máy chủ MCP tùy chỉnh với máy chủ Weather MCP và thành thạo các công cụ gỡ lỗi.
-
-**[Mô-đun 4](../lab4/README.md)**: Bạn áp dụng mọi thứ để tạo công cụ tự động quy trình sao chép kho GitHub thực tế.
-
-### 🌟 Bạn Đã Thành Thục:
-
-- ✅ **Hệ Sinh Thái Microsoft Foundry Toolkit**: Mô hình, agent và mẫu tích hợp
-- ✅ **Kiến Trúc MCP**: Thiết kế client-server, giao thức truyền tải và bảo mật
-- ✅ **Công Cụ Phát Triển**: Từ Playground đến Inspector đến triển khai sản xuất
-- ✅ **Phát Triển Tùy Chỉnh**: Xây dựng, kiểm tra và triển khai máy chủ MCP riêng
-- ✅ **Ứng Dụng Thực Tiễn**: Giải quyết thách thức quy trình phát triển thực tế bằng AI
-
-### 🔮 Bước Tiếp Theo Của Bạn:
-
-1. **Xây Dựng Máy Chủ MCP Của Riêng Bạn**: Áp dụng kỹ năng để tự động hóa quy trình độc đáo của bạn
-2. **Tham Gia Cộng Đồng MCP**: Chia sẻ sản phẩm và học hỏi từ người khác
-3. **Khám Phá Tích Hợp Nâng Cao**: Kết nối máy chủ MCP với hệ thống doanh nghiệp
-4. **Đóng Góp Cho Mã Nguồn Mở**: Cải thiện công cụ và tài liệu MCP
-
-Hãy nhớ rằng, workshop này chỉ là khởi đầu. Hệ sinh thái Model Context Protocol đang phát triển nhanh chóng và bạn đã sẵn sàng dẫn đầu các công cụ phát triển AI hỗ trợ.
-
-**Xin cảm ơn bạn đã tham gia và nhiệt huyết học tập!**
-
-Chúng tôi hy vọng workshop đã khơi dậy ý tưởng giúp bạn thay đổi cách xây dựng và tương tác với công cụ AI trên hành trình phát triển.
-
-**Chúc bạn viết mã vui vẻ!**
-
----
-
-## Tiếp Theo Là Gì
-
-Chúc mừng bạn đã hoàn thành toàn bộ các lab trong Mô-đun 10!
-
-- Quay lại: [Tổng Quan Mô-đun 10](../README.md)
-- Tiếp tục đến: [Mô-đun 11: Lab Thực Hành Máy Chủ MCP](../../11-MCPServerHandsOnLabs/README.md)
+Bạn đã thực hành chọn mô hình, khám phá công cụ hiện đại, tự động hóa trình duyệt,
+các chức năng thời tiết có kiểu dữ liệu và công cụ quy trình có xét đến quyền hạn.
+Trước đó: [Bài thực hành 3: Tạo và gỡ lỗi máy chủ thời tiết](../lab3/README.md).
+Tiếp tục đến
+[Mô-đun 11](../../11-MCPServerHandsOnLabs/README.md), hoặc xem lại
+[tổng quan Mô-đun 10](../README.md).
 
 ---
 

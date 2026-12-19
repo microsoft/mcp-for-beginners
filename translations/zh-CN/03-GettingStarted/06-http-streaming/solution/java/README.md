@@ -1,193 +1,120 @@
-# Calculator HTTP Streaming 演示
+# 通过 HTTP 流式传输 MCP 计算进度
 
-本项目演示了使用 Spring Boot WebFlux 通过 Server-Sent Events (SSE) 实现 HTTP 流式传输。它包含两个应用：
+本课程针对 [MCP 规范 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- **Calculator Server**：一个响应式 Web 服务，执行计算并通过 SSE 传输结果
-- **Calculator Client**：一个客户端应用，消费流式传输的端点
+运行一个通过 HTTP 流式传输计算进度的 Java 服务器和客户端。
 
-## 前提条件
+## 先决条件
 
-- Java 17 或更高版本
-- Maven 3.6 或更高版本
+使用 Java 25 LTS (Temurin 25.0.5.1+2)、Maven 3.9.16、Spring Boot 4.1.2，
+Spring AI 2.1.0 和 MCP Java SDK 2.2.0。
+请先阅读 [Streamable HTTP 课程](../../README.md) 。
 
-## 项目结构
+## 你将学到
 
-```
-java/
-├── calculator-server/     # Spring Boot server with SSE endpoint
-│   ├── src/main/java/com/example/calculatorserver/
-│   │   ├── CalculatorServerApplication.java
-│   │   └── CalculatorController.java
-│   └── pom.xml
-├── calculator-client/     # Spring Boot client application
-│   ├── src/main/java/com/example/calculatorclient/
-│   │   └── CalculatorClientApplication.java
-│   └── pom.xml
-└── README.md
-```
+- 通过 Streamable HTTP 将算术运算作为真正的 MCP 工具公开。
+- 在计算完成前发送进度通知。
+- 使用官方 SDK 接收流式进度和最终结果。
+- 对无效操作返回明确的工具错误。
 
-## 工作原理
+**旧版说明:** 较早的临时 `GET /calculate` SSE 演示已
+被替换为 `POST /mcp`。SSE 仍用于对流式 POST 响应进行分帧；它
+不是独立的旧版传输方式，也不是可恢复的 GET 连接。
 
-1. **Calculator Server** 提供 `/calculate` 端点：
-   - 接收查询参数：`a`（数字）、`b`（数字）、`op`（操作）
-   - 支持的操作：`add`、`sub`、`mul`、`div`
-   - 返回带有计算进度和结果的 Server-Sent Events
+## 设置
 
-2. **Calculator Client** 连接服务器：
-   - 发送请求计算 `7 * 5`
-   - 消费流式响应
-   - 将每个事件打印到控制台
+在 `calculator-server` 目录中：
 
-## 运行应用程序
-
-### 选项 1：使用 Maven（推荐）
-
-#### 1. 启动 Calculator Server
-
-打开终端，进入服务器目录：
-
-```bash
-cd calculator-server
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-服务器将在 `http://localhost:8080` 启动
+服务器绑定到 `127.0.0.1:8080` ，并且仅允许回环 Host 和 Origin
+标头。它不需要会话或初始化握手。
+此本地示例没有身份验证；请勿将其公开。
 
-你应该会看到类似如下的输出：
-```
-Started CalculatorServerApplication in X.XXX seconds
-Netty started on port 8080 (http)
-```
+在另一个终端中，从 `calculator-client`:
 
-#### 2. 运行 Calculator Client
-
-打开**新终端**，进入客户端目录：
-
-```bash
-cd calculator-client
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-客户端将连接服务器，执行计算，并显示流式结果。
+在 macOS 和 Linux 上，在 JAR 路径中使用 `/` 。
 
-### 选项 2：直接使用 Java
+## 流式传输的工作原理
 
-#### 1. 编译并运行服务器：
+`CalculatorController.calculate` 是一个 `@McpTool` 方法。它的
+`McpSyncNotifier` 参数会指示 Spring AI 流式传输响应。
+`notifier.progress` 会在工具返回
+最终 MCP 结果之前发出进度通知。SDK 会处理 HTTP 分帧和请求元数据。
 
-```bash
-cd calculator-server
-mvn clean package
-java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
+客户端会发现服务器并调用：
+
+```java
+static CallToolResult calculate(McpSyncClient client) {
+    return client.tool("calculate")
+        .arguments(Map.of("a", 7, "b", 5, "op", "mul"))
+        .progress(progress -> System.out.println(progress.message()))
+        .call();
+}
 ```
 
-#### 2. 编译并运行客户端：
+你会看到 `Calculating: 7.0 mul 5.0`, `Calculation complete`，以及最终的
+工具结果，其中包含 `35.0`。每个结果都带有 `resultType`.
 
-```bash
-cd calculator-client
-mvn clean package
-java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
+## 操作和错误
+
+该 `calculate` 工具要求提供数值 `a`、数值 `b`以及一个 `op` 字符串：
+`add`, `sub`, `mul`，或 `div`。除以零和未知操作会产生
+工具错误，而不是成功的 `NaN`.
+
+## 测试
+
+`mvn clean verify` 中的服务器会启动一个随机本地端口，并运行一个
+官方 SDK 客户端。它会检查服务发现、工具列表、全部四种操作、
+有序的进度事件、错误情况，以及空的资源/和提示列表。
+无需凭据或外部服务。
+
+在服务器运行时，从命令行检查工具：
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 `
+  --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern `
+  --connect-timeout 15000 --method tools/call --tool-name calculate `
+  --tool-arg a=7 b=5 op=mul
 ```
 
-## 手动测试服务器
+明确指定协议版本可避免 Inspector 对临时
+目标使用较旧的默认值。最终工具内容为 `35.0`.
 
-你也可以使用浏览器或 curl 测试服务器：
-
-### 使用浏览器：
-访问：`http://localhost:8080/calculate?a=10&b=5&op=add`
-
-### 使用 curl：
-```bash
-curl "http://localhost:8080/calculate?a=10&b=5&op=add" -H "Accept: text/event-stream"
-```
-
-## 预期输出
-
-运行客户端时，你应该看到类似如下的流式输出：
-
-```
-event:info
-data:Calculating: 7.0 mul 5.0
-
-event:result
-data:35.0
-```
-
-## 支持的操作
-
-- `add` - 加法 (a + b)
-- `sub` - 减法 (a - b)
-- `mul` - 乘法 (a * b)
-- `div` - 除法 (a / b，若 b = 0 返回 NaN)
-
-## API 参考
-
-### GET /calculate
-
-**参数：**
-- `a`（必填）：第一个数字（double）
-- `b`（必填）：第二个数字（double）
-- `op`（必填）：操作类型（`add`、`sub`、`mul`、`div`）
-
-**响应：**
-- Content-Type: `text/event-stream`
-- 返回带有计算进度和结果的 Server-Sent Events
-
-**示例请求：**
-```
-GET /calculate?a=7&b=5&op=mul HTTP/1.1
-Host: localhost:8080
-Accept: text/event-stream
-```
-
-**示例响应：**
-```
-event: info
-data: Calculating: 7.0 mul 5.0
-
-event: result
-data: 35.0
-```
+客户端使用 `127.0.0.1:8080` 作为固定端点。如果端口 8080
+已被占用，且你有权限管理占用它的服务，请先停止该服务，然后启动服务器。请在各应用所在的终端中按 Ctrl+C 将其停止。
+。
 
 ## 故障排除
 
-### 常见问题
+如果客户端无法连接，请确认服务器正在
+`127.0.0.1:8080`上运行。如果找不到 Maven 命令，请安装 Maven 3.9.16，并
+确认它位于 PATH 中。
 
-1. **端口 8080 已被占用**
-   - 停止占用端口 8080 的其他应用
-   - 或修改 `calculator-server/src/main/resources/application.yml` 中的服务器端口
+## 检查你是否理解
 
-2. **连接被拒绝**
-   - 确保服务器已启动后再启动客户端
-   - 检查服务器是否成功启动并监听端口 8080
+客户端何时会收到进度通知？在请求期间，
+且在最终工具结果之前。
 
-3. **参数名问题**
-   - 本项目包含带有 `-parameters` 标志的 Maven 编译配置
-   - 如果遇到参数绑定问题，确认项目已使用该配置构建
+## 总结
 
-### 停止应用程序
+服务器会在返回工具结果之前流式传输进度通知。
 
-- 在运行应用的终端按 `Ctrl+C`
-- 或者如果作为后台进程运行，使用 `mvn spring-boot:stop`
+## 接下来
 
-## 技术栈
+继续学习 [MCP Inspector](../../../13-mcp-inspector/README.md).
 
-- **Spring Boot 3.3.1** - 应用框架
-- **Spring WebFlux** - 响应式 Web 框架
-- **Project Reactor** - 响应式流库
-- **Netty** - 非阻塞 I/O 服务器
-- **Maven** - 构建工具
-- **Java 17+** - 编程语言
+---
 
-## 后续步骤
-
-尝试修改代码以：
-- 添加更多数学运算
-- 包含无效操作的错误处理
-- 添加请求/响应日志
-- 实现身份验证
-- 添加单元测试
-
-**免责声明**：  
-本文件使用 AI 翻译服务 [Co-op Translator](https://github.com/Azure/co-op-translator) 进行翻译。虽然我们力求准确，但请注意，自动翻译可能包含错误或不准确之处。原始文件的母语版本应被视为权威来源。对于重要信息，建议采用专业人工翻译。我们不对因使用本翻译而产生的任何误解或误释承担责任。
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**免责声明**：
+本文件由 AI 翻译服务 [Co-op Translator](https://github.com/Azure/co-op-translator) 翻译完成。尽管我们力求准确，但请注意，自动翻译可能包含错误或不准确之处。原始语言版文件应视为权威来源。对于重要信息，建议使用专业人工翻译。我们对因使用本翻译而产生的任何误解或误释不承担责任。
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

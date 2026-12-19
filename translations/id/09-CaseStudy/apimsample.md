@@ -1,68 +1,103 @@
-# Studi Kasus: Mengekspos REST API di Manajemen API sebagai server MCP
+# Studi Kasus: Mengekspos REST API di API Management sebagai server MCP
 
-Azure API Management, adalah layanan yang menyediakan Gateway di atas Endpoint API Anda. Cara kerjanya adalah Azure API Management bertindak seperti proxy di depan API Anda dan dapat memutuskan apa yang harus dilakukan dengan permintaan yang masuk.
+Pelajaran ini menargetkan [Spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Dengan menggunakannya, Anda menambahkan serangkaian fitur seperti:
+**Tingkat:** Menengah. **Waktu:** 20–40 menit, tidak termasuk penyiapan akun dan
+penyediaan cloud. Selesaikan [dokumentasi kasus](./docs-mcp/README.md)
+dan tinjau [keamanan](../02-Security/README.md) terlebih dahulu. Latihan tanpa biaya
+di bawah hanya memerlukan skenario contoh; panduan portal opsional
+memerlukan langganan Azure, instans API Management, REST API yang diimpor,
+VS Code, dan akses Copilot. Sumber daya Azure dapat dikenai biaya.
 
-- **Keamanan**, Anda dapat menggunakan segala sesuatu mulai dari kunci API, JWT hingga managed identity.
-- **Pembatasan laju (Rate limiting)**, fitur hebat adalah kemampuan untuk memutuskan berapa banyak panggilan yang diterima per satuan waktu tertentu. Ini membantu memastikan semua pengguna memiliki pengalaman yang baik dan juga bahwa layanan Anda tidak kewalahan dengan permintaan.
-- **Skalabilitas & Penyeimbangan beban (Load balancing)**. Anda dapat mengatur beberapa endpoint untuk menyeimbangkan beban dan juga dapat memutuskan bagaimana cara "load balance".
-- **Fitur AI seperti caching semantik**, batas token dan pemantauan token, dan lainnya. Ini adalah fitur hebat yang meningkatkan responsivitas serta membantu Anda mengendalikan pengeluaran token. [Baca lebih lanjut di sini](https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities).
+Titik akhir API adalah alamat untuk suatu operasi. Gateway berada di depan
+API dan menerapkan aturan yang dikonfigurasi pada permintaan. JSON Web Token (JWT) dapat memuat
+klaim yang digunakan untuk otorisasi; batas laju membatasi permintaan dalam jangka waktu tertentu.
+
+## Tujuan pembelajaran
+
+- Jelaskan bagaimana operasi API menjadi alat MCP melalui gateway.
+- Pilih operasi hanya-baca dan identifikasi kebutuhan akses serta batas lajunya.
+
+Azure API Management menempatkan gateway di depan API. Bergantung pada
+konfigurasi Anda, gateway dapat memeriksa kredensial, membatasi laju permintaan, dan merutekan
+permintaan ke titik akhir backend. Layanan ini juga menawarkan
+[kemampuan gateway AI](https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities).
 
 ## Mengapa MCP + Azure API Management?
 
-Model Context Protocol dengan cepat menjadi standar untuk aplikasi AI agentik dan cara mengekspos alat serta data secara konsisten. Azure API Management adalah pilihan alami ketika Anda perlu "mengelola" API. Server MCP sering terintegrasi dengan API lain untuk menyelesaikan permintaan ke alat misalnya. Oleh karena itu, menggabungkan Azure API Management dengan MCP sangat masuk akal.
+Alat MCP dapat menggunakan operasi API yang sudah ada. API Management mengekspos operasi tertentu
+melalui server MCP sambil menerapkan kebijakan gateway yang Anda konfigurasi.
 
-## Ikhtisar
+## Gambaran umum
 
-Dalam kasus penggunaan ini, kita akan belajar cara mengekspos endpoint API sebagai Server MCP. Dengan melakukan ini, kita bisa dengan mudah membuat endpoint ini bagian dari aplikasi agentik sambil juga memanfaatkan fitur dari Azure API Management.
+Kasus ini membahas cara mengekspos operasi API tertentu sebagai alat MCP.
 
-## Fitur Kunci
+Alur kerja portal opsional mengikuti
+[petunjuk API Management](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server).
+Dukungan deployment Anda untuk revisi yang dituju harus diuji secara terpisah.
+Untuk memverifikasi dukungan MCP 2026-07-28 bagi titik akhir Streamable HTTP,
+gunakan klien SDK modern yang ketat
+untuk mengirimkan `server/discover`, memeriksa `supportedVersions`dan menguji
+`tools/list` serta yang hanya-baca `tools/call`. Klien
+[dokumentasi](./docs-mcp/solution/python/README.md) menunjukkan
+batas penemuan; deployment APIM juga memerlukan penyiapan autentikasinya sendiri.
 
-- Anda memilih metode endpoint yang ingin diekspos sebagai alat.
-- Fitur tambahan yang Anda dapatkan tergantung pada apa yang Anda konfigurasikan di bagian kebijakan untuk API Anda. Namun di sini kami akan menunjukkan cara menambahkan pembatasan laju.
+## Fitur utama
 
-## Langkah Awal: impor sebuah API
+- Pilih operasi mana yang diekspos sebagai alat.
+- Konfigurasikan kebijakan, seperti batas laju, untuk operasi tersebut.
 
-Jika Anda sudah memiliki API di Azure API Management, bagus, maka Anda bisa melewati langkah ini. Jika belum, lihat tautan ini, [mengimpor API ke Azure API Management](https://learn.microsoft.com/en-us/azure/api-management/import-and-publish#import-and-publish-a-backend-api).
+## Berlatih tanpa melakukan deployment
 
-## Mengekspos API sebagai Server MCP
+Bayangkan sebuah API dengan `GET /orders/{id}` dan `DELETE /orders/{id}`. Pilih operasi
+hanya-baca `GET` sebagai alat pertama. Catat ID pesanan yang diperlukan,
+izin yang diperlukan pemanggil, dan apa yang seharusnya terjadi jika pesanan
+tidak ditemukan. Batas laju melindungi kapasitas, tetapi tidak mengotorisasi akses; jangan
+mengekspos operasi penghapusan tanpa kebutuhan bisnis dan persetujuan yang jelas.
 
-Untuk mengekspos endpoint API, mari ikuti langkah-langkah ini:
+## Opsional: Impor API
 
-1. Navigasi ke Azure Portal dan alamat berikut <https://portal.azure.com/?Microsoft_Azure_ApiManagement=mcp>
-Navigasi ke instance API Management Anda.
+Jika instans API Management Anda belum memiliki API, ikuti
+[Impor dan publikasikan API backend](https://learn.microsoft.com/en-us/azure/api-management/import-and-publish#import-and-publish-a-backend-api).
 
-1. Di menu sebelah kiri, pilih APIs > MCP Servers > + Buat server MCP baru.
+## Opsional: Ekspos API sebagai server MCP
 
-1. Pada API, pilih REST API yang ingin diekspos sebagai server MCP.
+Untuk mengekspos titik akhir API, ikuti langkah-langkah berikut:
 
-1. Pilih satu atau lebih Operasi API untuk diekspos sebagai alat. Anda bisa memilih semua operasi atau hanya operasi tertentu.
+1. Buka Azure Portal dan alamat berikut <https://portal.azure.com/?Microsoft_Azure_ApiManagement=mcp> 
+Buka instans API Management Anda.
+
+1. Di menu sebelah kiri, pilih APIs > MCP Servers > + Create new MCP Server.
+
+1. Di bagian API, pilih REST API yang akan diekspos sebagai server MCP.
+
+1. Pilih satu atau beberapa Operasi API untuk diekspos sebagai alat. Anda dapat memilih semua operasi atau hanya operasi tertentu.
 
     ![Pilih metode yang akan diekspos](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/create-mcp-server-small.png)
 
 
 1. Pilih **Buat**.
 
-1. Navigasi ke opsi menu **APIs** dan **MCP Servers**, Anda akan melihat hal berikut:
+1. Buka opsi menu **APIs** dan **MCP Servers**, Anda akan melihat tampilan berikut:
 
-    ![Lihat server MCP di panel utama](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-list.png)
+    ![Lihat Server MCP di panel utama](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-list.png)
 
-    Server MCP telah dibuat dan operasi API diekspos sebagai alat. Server MCP terdaftar di panel MCP Servers. Kolom URL menunjukkan endpoint server MCP yang bisa Anda panggil untuk pengujian atau di dalam aplikasi klien.
+    Server MCP dibuat dan operasi API diekspos sebagai alat. Server MCP tercantum di panel MCP Servers. Kolom URL menampilkan titik akhir server MCP yang dapat Anda panggil untuk pengujian atau di dalam aplikasi klien.
 
-## Opsional: Konfigurasi kebijakan
+## Opsional: Konfigurasikan kebijakan
 
-Azure API Management memiliki konsep inti kebijakan di mana Anda menetapkan aturan berbeda untuk endpoint Anda seperti misalnya pembatasan laju atau caching semantik. Kebijakan ini dibuat dalam format XML.
+Kebijakan adalah aturan XML yang diterapkan pada permintaan. Contoh berikut membatasi panggilan
+berdasarkan alamat IP klien. Batas laju tidak menggantikan autentikasi atau otorisasi.
 
-Berikut cara Anda dapat mengatur kebijakan untuk membatasi laju server MCP Anda:
+Berikut cara menyiapkan kebijakan untuk membatasi laju server MCP Anda:
 
-1. Di portal, di bawah APIs, pilih **MCP Servers**.
+1. Di portal, pada bagian APIs, pilih **MCP Servers**.
 
 1. Pilih server MCP yang Anda buat.
 
-1. Di menu sebelah kiri, di bawah MCP, pilih **Policies**.
+1. Di menu sebelah kiri, pada bagian MCP, pilih **Policies**.
 
-1. Di editor kebijakan, tambahkan atau edit kebijakan yang ingin Anda terapkan ke alat server MCP. Kebijakan didefinisikan dalam format XML. Misalnya, Anda bisa menambahkan kebijakan untuk membatasi panggilan ke alat server MCP (dalam contoh ini, 5 panggilan per 30 detik per alamat IP klien). Berikut XML yang akan menyebabkan pembatasan laju:
+1. Di editor kebijakan, tambahkan atau edit kebijakan yang ingin diterapkan pada alat server MCP. Kebijakan ditentukan dalam format XML. Misalnya, Anda dapat menambahkan kebijakan untuk membatasi panggilan ke alat server MCP (dalam contoh ini, 5 panggilan per 30 detik untuk setiap alamat IP klien). Berikut XML yang akan membatasi lajunya:
 
     ```xml
      <rate-limit-by-key calls="5" 
@@ -72,124 +107,136 @@ Berikut cara Anda dapat mengatur kebijakan untuk membatasi laju server MCP Anda:
     />
     ```
 
-    Berikut adalah gambar editor kebijakan:
+    Berikut gambar editor kebijakan:
 
-    ![Editor kebijakan](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-policies-small.png)
+    ![Policy editor](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-policies-small.png)
  
 ## Coba
 
-Mari kita pastikan Server MCP kita berfungsi sebagaimana mestinya.
+Mari pastikan server MCP berfungsi sebagaimana mestinya.
 
 > [!NOTE]
-> Azure API Management saat ini mengekspos server ini melalui Streamable
-> HTTP endpoint `/mcp`. Transport HTTP+SSE `/sse` yang lama sudah usang dan
-> sebaiknya hanya digunakan untuk klien lawas.
+> Azure API Management saat ini mengekspos server ini melalui titik akhir Streamable
+> HTTP `/mcp` . Transport HTTP+SSE yang lebih lama `/sse` sudah tidak digunakan lagi dan
+> sebaiknya hanya digunakan dengan klien lama.
 
-Untuk ini, kita akan menggunakan Visual Studio Code dan GitHub Copilot serta mode Agentnya. Kita akan menambahkan server MCP ke *mcp.json* sambil. Dengan melakukan itu, Visual Studio Code akan bertindak sebagai klien dengan kemampuan agentik dan pengguna akhir bisa mengetik permintaan dan berinteraksi dengan server tersebut.
+VS Code dengan GitHub Copilot adalah aplikasi host; aplikasi ini membuat klien MCP
+untuk setiap server yang dikonfigurasi. Untuk penyiapan native, gunakan **MCP: Add Server** lalu simpan
+server ke **Copilot Global** atau, jika tersedia, ke akar ruang kerja `.mcp.json`.
+. Tujuan native ini menggunakan skema `mcpServers` :
 
-Mari kita lihat bagaimana caranya, menambahkan server MCP di Visual Studio Code:
-
-1. Gunakan perintah MCP: **Add Server dari Command Palette**.
-
-1. Saat diminta, pilih tipe server: **HTTP (HTTP atau Server Sent Events)**.
-
-1. Masukkan URL Streamable HTTP yang ditampilkan untuk server MCP di API Management.
-    Misalnya:
-    `https://<apim-service-name>.azure-api.net/<api-name>-mcp/mcp`.
-
-1. Masukkan ID server sesuai pilihan Anda. Ini bukan nilai penting tapi ini membantu Anda mengingat instance server ini.
-
-1. Pilih apakah akan menyimpan konfigurasi ke pengaturan workspace atau pengaturan pengguna.
-
-  - **Pengaturan workspace** - Konfigurasi server disimpan ke file .vscode/mcp.json yang hanya tersedia di workspace saat ini.
-
-    *mcp.json*
-
-    ```json
-    "servers": {
-        "APIM petstore" : {
-            "type": "http",
-            "url": "url-to-mcp-server/mcp"
-        }
+```json
+{
+  "mcpServers": {
+    "APIM petstore": {
+      "type": "http",
+      "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp"
     }
-    ```
+  }
+}
+```
 
-  - **Pengaturan pengguna** - Konfigurasi server ditambahkan ke file *settings.json* global Anda dan tersedia di semua workspace. Konfigurasinya terlihat seperti berikut:
+Jangan gunakan `.vscode/mcp.json` untuk penyiapan Copilot baru. File yang dikelola editor itu
+menggunakan skema `servers` untuk Local harness yang sudah tidak digunakan lagi. Lihat
+[panduan konfigurasi MCP VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+untuk mengetahui tujuan dan detail kompatibilitas terkini.
 
-    ![Pengaturan pengguna](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-servers-visual-studio-code.png)
+Jika produk APIM Anda memerlukan kunci langganan, konfigurasikan
+**Ocp-Apim-Subscription-Key**. Mekanisme akses khusus APIM ini bukan
+token bearer OAuth. Berikan kunci tanpa `Bearer` awalan, dan jangan menyimpannya
+dalam file konfigurasi bersama. Konfigurasi native dapat merujuk ke sebuah
+variabel lingkungan:
 
-1. Anda juga perlu menambahkan konfigurasi, sebuah header untuk memastikan autentikasi yang benar ke Azure API Management. Ini menggunakan header bernama **Ocp-Apim-Subscription-Key*.
-
-    - Berikut cara menambahkannya ke pengaturan:
-
-    ![Menambahkan header untuk autentikasi](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-with-header-visual-studio-code.png), ini akan menampilkan prompt untuk meminta nilai kunci API yang bisa Anda temukan di Azure Portal untuk instance Azure API Management Anda.
-
-   - Untuk menambahkannya ke *mcp.json*, Anda bisa menambahkannya seperti ini:
-
-    ```json
-    "inputs": [
-      {
-        "type": "promptString",
-        "id": "apim_key",
-        "description": "API Key for Azure API Management",
-        "password": true
+```json
+{
+  "mcpServers": {
+    "APIM petstore": {
+      "type": "http",
+      "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp",
+      "headers": {
+        "Ocp-Apim-Subscription-Key": "${APIM_KEY}"
       }
-    ]
-    "servers": {
-        "APIM petstore" : {
-            "type": "http",
-            "url": "url-to-mcp-server/mcp",
-            "headers": {
-                "Ocp-Apim-Subscription-Key": "Bearer ${input:apim_key}"
-            }
-        }
     }
-    ```
+  }
+}
+```
+
+Tetapkan `APIM_KEY` di lingkungan yang tersedia bagi host Copilot. Untuk deployment MCP yang
+dilindungi OAuth, ikuti
+[panduan keamanan MCP APIM](https://learn.microsoft.com/en-us/azure/api-management/secure-mcp-servers)
+dan [spesifikasi otorisasi MCP terkini](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization);
+kunci langganan bukan pengganti otorisasi pengguna.
+
+Tangkapan layar APIM yang ditautkan menampilkan penyiapan lama yang dikelola editor dan mungkin tidak
+sesuai dengan antarmuka Copilot saat ini. Langkah-langkah antarmuka VS Code dan titik akhir jarak jauh belum
+diuji dalam pelajaran ini.
 
 ### Gunakan mode Agent
 
-Sekarang semua sudah siap di pengaturan atau di *.vscode/mcp.json*. Mari kita coba.
+Setelah menambahkan server melalui tujuan Copilot native, buka mode Agent
+dan periksa apakah alatnya tercantum. Antarmuka saat ini mungkin berbeda dari
+tangkapan layar yang ditautkan, yang menampilkan alur penyiapan lama.
 
-Akan ada ikon Tools seperti ini, di mana alat yang diekspos dari server Anda terdaftar:
+Seharusnya ada ikon Tools seperti berikut, yang menampilkan alat-alat yang diekspos dari server Anda:
 
 ![Alat dari server](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/tools-button-visual-studio-code.png)
 
-1. Klik ikon alat dan Anda akan melihat daftar alat seperti ini:
+1. Klik ikon alat dan Anda akan melihat daftar alat seperti berikut:
 
     ![Alat](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/select-tools-visual-studio-code.png)
 
-1. Masukkan prompt di chat untuk memanggil alat tersebut. Misalnya, jika Anda memilih alat untuk mendapatkan informasi tentang pesanan, Anda bisa menanyakan agen tentang pesanan. Berikut contoh prompt:
+1. Masukkan prompt di obrolan untuk memanggil alat. Misalnya, jika Anda memilih alat untuk mendapatkan informasi tentang pesanan, Anda dapat bertanya kepada agen tentang suatu pesanan. Berikut contoh prompt:
 
     ```text
     get information from order 2
     ```
 
-    Anda sekarang akan melihat ikon alat yang meminta Anda untuk melanjutkan memanggil alat. Pilih untuk melanjutkan menjalankan alat, Anda sekarang harus melihat output seperti ini:
+    Ikon alat akan muncul dan meminta Anda melanjutkan pemanggilan alat. Pilih untuk melanjutkan menjalankan alat; Anda akan melihat keluaran seperti berikut:
 
-    ![Hasil dari prompt](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/chat-results-visual-studio-code.png)
+    ![Result from prompt](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/chat-results-visual-studio-code.png)
 
-    **apa yang Anda lihat di atas tergantung pada alat yang telah Anda siapkan, tetapi idenya adalah Anda mendapatkan respons tekstual seperti di atas**
+    **what you see above depends on what tools you've setup, but the ideas is that you get a textual response like above**
+
+## Periksa dan atasi masalah
+
+Untuk alat pesanan hanya-baca, harapkan respons untuk pesanan yang boleh dibaca oleh
+pemanggil, atau kesalahan eksplisit jika pesanan tidak ada. Respons persisnya
+bergantung pada backend; ID pesanan contoh belum tentu ada.
+Jika server tidak tercantum di VS Code, periksa URL dan konfigurasi dengan merujuk ke
+[panduan konfigurasi MCP VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+Untuk permintaan yang ditolak, periksa langganan APIM dan kebijakan otorisasi;
+jangan pernah menempelkan kunci ke file yang dikontrol versi. Jika penemuan gagal, verifikasi
+versi protokol yang didukung oleh gateway yang di-deploy, alih-alih menganggap titik akhir
+HTTP tersebut sudah menggunakan versi terkini.
+
+## Ringkasan
+
+Gateway mengekspos operasi API tertentu sebagai alat dan menerapkan kebijakan
+yang dikonfigurasi. Pemilihan, otorisasi, dan pembatasan laju adalah keputusan yang terpisah.
+Hapus sumber daya apa pun yang dibuat untuk latihan ini jika sudah tidak diperlukan, dengan mengikuti
+kebijakan pembersihan dan retensi organisasi Anda.
 
 
 ## Referensi
 
-Berikut cara Anda bisa belajar lebih banyak:
+Berikut beberapa bacaan untuk mempelajari lebih lanjut:
 
 - [Tutorial tentang Azure API Management dan MCP](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server)
-- [Contoh Python: Amankan server MCP jarak jauh menggunakan Azure API Management (eksperimental)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
+- [Contoh Python: Mengamankan server MCP jarak jauh menggunakan Azure API Management (eksperimental)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
 
 - [Lab otorisasi klien MCP](https://github.com/Azure-Samples/AI-Gateway/tree/main/labs/mcp-client-authorization)
 
-- [Gunakan ekstensi Azure API Management untuk VS Code untuk mengimpor dan mengelola API](https://learn.microsoft.com/en-us/azure/api-management/visual-studio-code-tutorial)
+- [Gunakan ekstensi Azure API Management untuk VS Code guna mengimpor dan mengelola API](https://learn.microsoft.com/en-us/azure/api-management/visual-studio-code-tutorial)
 
-- [Daftar dan temukan server MCP jarak jauh di Azure API Center](https://learn.microsoft.com/en-us/azure/api-center/register-discover-mcp-server)
-- [AI Gateway](https://github.com/Azure-Samples/AI-Gateway) Repositori hebat yang menunjukkan banyak kemampuan AI dengan Azure API Management
-- [Workshop AI Gateway](https://azure-samples.github.io/AI-Gateway/) Berisi workshop menggunakan Azure Portal, ini adalah cara yang bagus untuk mulai mengevaluasi kemampuan AI.
+- [Daftarkan dan temukan server MCP jarak jauh di Azure API Center](https://learn.microsoft.com/en-us/azure/api-center/register-discover-mcp-server)
+- [Gateway AI](https://github.com/Azure-Samples/AI-Gateway) Repositori bagus yang menunjukkan banyak kemampuan AI dengan Azure API Management
+- [Lokakarya Gateway AI](https://azure-samples.github.io/AI-Gateway/)  Berisi lokakarya yang menggunakan Azure Portal, cara yang bagus untuk mulai mengevaluasi kemampuan AI.
 
 ## Selanjutnya
 
-- Kembali ke: [Ikhtisar Studi Kasus](./README.md)
-- Berikutnya: [Agen Perjalanan Azure AI](./travelagentsample.md)
+- Kasus opsional sebelumnya: [Azure DevOps dan YouTube](./UpdateADOItemsFromYT.md)
+- Kasus opsional berikutnya: [Penerbitan sosial](./publora-social-publishing.md)
+- Kembali ke: [Ikhtisar studi kasus](./README.md)
 
 ---
 

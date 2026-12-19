@@ -4,9 +4,34 @@
 
 ## Pangkalahatang-ideya
 
-Magaling ang mga ahente sa paggawa ng draft ng nilalaman ngunit hindi sa paghahatid nito. Maaaring makabuo ang isang modelo ng anunsyo sa loob ng ilang segundo, tapos humihinto ang trabaho: ang pag-publish nito ay nangangailangan ng isang API sa bawat network, isang OAuth app kada network, at iba’t ibang mga patakaran sa media para sa bawat isa. Karamihan sa mga koponan ay nagagawa ito sa pamamagitan ng mano-manong pagkopya ng teksto sa browser.
+Nakatuon ang araling ito sa [espesipikasyon ng MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Tinutukoy ng pag-aaral na ito kung paano nagsasara ang huling hakbang sa pamamagitan ng isang solong remote MCP server, at — mas kapaki-pakinabang para sa sinumang bumubuo nito — sa mga desisyong disenyo na kailangang maitama ng isang **write-capable** server. Ang pagbabasa ng data ay mapagpatawad. Ang pag-publish ay hindi: ang maling tawag sa tool ay makikita ng audience at hindi na maaaring bawiin.
+**Antas:** Panggitna. **Oras:** 20–40 minuto, hindi kasama ang pag-setup ng account.
+Kumpletuhin ang [kaso sa dokumentasyon](./docs-mcp/README.md) at suriin ang
+[seguridad](../02-Security/README.md). Isa itong pagsasanay na nakabatay sa papel; hindi ito
+nangangailangan ng Publora account o access sa isang social network.
+
+Isang *tool na may kakayahang magsulat* ay nagbabago ng data o nagsasagawa ng panlabas na aksyon. Ang isang draft ay
+ay hindi katulad ng isang ipinapatupad na gate ng pag-apruba. *Idempotency* ay nangangahulugang ang pag-uulit sa
+parehong kahilingan ay magkakaroon lamang ng nilalayong epekto nang isang beses, ayon sa isang dokumentadong kontrata.
+Ang OAuth ay isang paraan upang bigyan ng user ang isang application ng limitadong access nang hindi
+ibinabahagi ang password. Tinutulungan ng PKCE (Proof Key for Code Exchange) na maprotektahan ang isang OAuth
+authorization code laban sa pagharang.
+
+## Mga layunin sa pagkatuto
+
+- Ihiwalay ang draft sa hangganan ng pag-apruba na ipinapatupad ng server.
+- Tukuyin ang ligtas na pagkilos kapag hindi tiyak ang kinalabasan ng kahilingang maglathala.
+
+Ang mga sumusunod na kakayahan ng produkto ay iniuugnay sa vendor na may
+[README sa rebisyong baa17aa7](https://github.com/publora/mcp-server/blob/baa17aa7e3ad103abb08973022b6cef752cd84a6/README.md).
+Magkaiba ang snapshot ng source at ang naka-host na serbisyo. Hindi pa nasusuri rito ang protocol ng naka-host na serbisyo, paglalathala,
+mga retry, at gawi sa pagsubok; hindi rin
+nakumpirma rito na alinman sa dalawang bersyon ay isang implementasyon ng MCP 2026-07-28.
+
+Maaaring gumawa ang isang ahente ng draft ng post para sa ilang network, na bawat isa ay may sariling API at
+mga patakaran sa media. Maaaring isagawa ng isang tool sa paglalathala ang susunod na hakbang, ngunit ang isang maling API call
+ay maaaring maglantad sa publiko ng nilalaman. Nakatuon ang kasong ito sa mga pananggalang para sa operasyong iyon.
 
 ## Senaryo
 
@@ -22,16 +47,30 @@ Mahalaga, nais nilang *hindi* makapag-publish nang aksidente ang ahente habang s
 
 ## Mga Ginamit na Tool
 
-- [Publora MCP Server](https://github.com/publora/mcp-server) — isang remote MCP server (`streamable-http`) na naglalantad ng mga tool para sa pag-publish, pag-iskedyul, media at LinkedIn analytics. Nakarehistro sa opisyal na MCP registry bilang `com.publora/mcp-server`.
+- [Publora MCP Server](https://github.com/publora/mcp-server) — ang vendor
+  nagdodokumento ng naka-host na Streamable HTTP service na may mga tool para sa pag-publish, pag-iskedyul,
+  media, at mga account. Nakasaad sa kasalukuyang README nito na available ang analytics ng LinkedIn
+  sa pamamagitan ng REST API nito, **hindi** MCP na naka-host. Hindi patunay ng pagsunod sa protocol o kaligtasan ng awtorisasyon ang mga listahan sa registry at
+  mga pangalan ng tool.
 
-## Hakbang-hakbang na Workflow
+## Konseptuwal na daloy ng trabaho
 
-1. **Ikonekta ang server.** Ang mga client na gumagamit ng OAuth ay tinatapos ang authorization-code flow na may PKCE laban sa sariling consent screen ng server; ang mga client na hindi, tulad ng headless CLI, ay gumagamit ng Publora API key sa header. Suportado ang parehong paraan, at alin man ang makukuha mo ay depende sa client, hindi sa server.
-2. **Ilista ang mga koneksyon.** Tinatawag ng ahente ang `list_connections` at natatanggap ang mga nakakonektang account kasama ang kanilang mga identifier.
-3. **Gumawa ng draft.** Tinatawag ng ahente ang `create_post` *nang walang* naka-iskedyul na oras. Ang post ay iniimbak bilang draft — walang naipublish.
-4. **Maglakip ng media.** Ipinapasa ang mga pampublikong URL ng imahe sa parehong tawag; dinadownload at kinukumpirma ng server ang mga ito.
-5. **Mag-iskedyul.** Pagkatapos aprubahan ng tao, tinatakda ng `update_post` ang status sa scheduled gamit ang ISO 8601 na oras.
-6. **Sukatin.** Para sa LinkedIn, ibinabalik ng `linkedin_post_stats` ang engagement kapag live na ang post.
+Ang pagkakasunod-sunod sa ibaba ay naglalarawan ng nilalayong daloy ng trabaho, hindi ng isang naka-host na
+pagpapatakbo. Suriin ang kasalukuyang mga schema at pahintulot ng tool bago umasa sa
+anumang operasyon. Para sa araling ito, huwag magkonekta ng account o maglathala ng post.
+
+1. **Ikonekta ang server.** Inilalarawan ng vendor ang pag-sign in sa browser para sa mga sinusuportahang
+   OAuth client at API key para sa iba pang environment. Hindi
+   likas na nangangahulugan ang headless execution na hindi sinusuportahan ang OAuth. Tiyakin ang aktuwal na kakayahan ng client at
+   ng server; huwag isama ang mga kredensyal sa naka-commit na configuration.
+2. **Ilista ang mga koneksyon.** Tumatawag ang agent sa `list_connections` at natatanggap ang mga nakakonektang account kasama ang mga identifier ng mga ito.
+3. **Gumawa ng draft.** Tumatawag ang agent sa `create_post` *nang walang* nakatakdang oras. Naka-save ang post bilang draft — walang ipa-publish.
+4. **Mag-attach ng media.** Ipinapasa ang mga pampublikong URL ng larawan sa parehong tawag; dina-download at bine-validate ng server ang mga ito.
+5. **Mag-iskedyul.** Pagkatapos aprubahan ng isang tao, `update_post` itatakda ang status sa naka-iskedyul gamit ang oras na ISO 8601.
+6. **Sukatin.** Tuklasin ang mga available na tool para sa estadistika ng iyong network.
+   Idinodokumento ng vendor ang `post_stats` para sa mga sinusuportahang account sa Mastodon at Bluesky;
+   gamitin ang dokumentasyon ng REST API nito para sa analytics ng LinkedIn sa halip na ipagpalagay
+   na umiiral pa ang mas lumang `linkedin_post_stats` tool ng MCP sa naka-host na serbisyo.
 
 ## Halimbawa ng Prompt
 
@@ -46,94 +85,136 @@ Once I approve, schedule it to LinkedIn and Bluesky for tomorrow at 09:00 UTC.
 
 ```mermaid
 flowchart TD
-    A[User prompt sa isang MCP client] --> B[Client nagsasagawa ng OAuth sa server]
+    A[User prompt in an MCP client] --> B[Client authenticates with the server]
     B --> C[list_connections]
-    C --> D{Nakakonekta ba ang mga target na network?}
-    D -- No --> E[Nag-uulat ang agent kung alin ang nawawala]
-    D -- Yes --> F[create_post nang walang scheduledTime -> draft]
-    F --> G[Sinasuri ng tao ang draft]
+    C --> D{Target networks connected?}
+    D -- No --> E[Agent reports which ones are missing]
+    D -- Yes --> F[create_post without scheduledTime -> draft]
+    F --> G[Human reviews the draft]
     G -- Approved --> H[update_post: status=scheduled]
-    G -- Rejected --> I[delete_post]
-    H --> J[Naglalathala ang server sa naka-schedule na oras]
-    J --> K[linkedin_post_stats para sa pakikipag-ugnayan]
+    G -- Rejected --> I[Stop without scheduling]
+    H --> J[Server publishes at the scheduled time]
+    J --> K[Use supported statistics tool or documented REST API]
 ```
 
 ## Teknikal na Pagpapatupad
 
-Ang mga aral sa ibaba ay ang mga maaaring ilipat na bahagi ng pag-aaral na ito.
+Ang mga aral sa ibaba ay mga kinakailangan sa disenyo na dapat suriin sa isang integrasyong may kakayahang
+magsulat, hindi mga pahayag na napatunayan na ang pag-uugali ng vendor na hindi pa naisagawa.
 
 ### Bukas na pagtuklas, na-authenticate na pagpapatupad
 
-Ang `tools/list` ay ipinapasa nang walang credentials; bawat `tools/call` ay nangangailangan ng token
-at kung hindi, nagbabalik ng `401` na may `WWW-Authenticate` na header na nagtuturo sa
-protected-resource metadata. Ang legacy endpoint ng server ay tumutugon din sa
-hindi-authenticated na `initialize` para sa mga client na nasa mga bersyon ng protocol bago
-`2026-07-28`; ang kasalukuyang mga client ay hindi na gumagamit ng handshake na iyon.
+Maaaring gawing pampubliko ng isang implementasyon ang mga schema ng tool habang nangangailangan ng pahintulot
+para sa pagpapatupad, o maaari nitong protektahan ang pareho. Huwag ipagpalagay na pinapayagan ng Publora ang
+hindi nagpapakilalang pag-access `tools/list`: sinusuri ng inilathalang snapshot ng source ang isang API key bago nito pangasiwaan ang
+mga kahilingan sa MCP
+([pinagmulan](https://github.com/publora/mcp-server/blob/baa17aa7e3ad103abb08973022b6cef752cd84a6/src/index.js#L411-L434)).
 
-Ang paghahati na ito na specific sa server ay nagpapahintulot sa mga registry, katalogo, at mga client na inspeksyunin ang mga pangalan ng tool,
-schema, at anotasyon nang walang sikreto habang pinipigilan ang anonymous
-na pagpapatupad. Ang bukas na pagtuklas ay isang pagpipiliang deployment, hindi isang kinakailangan ng MCP; ang
-isang sinesegurowang deployment ay maaaring mangailangan din ng awtorisasyon para sa `tools/list`.
+Para sa implementasyong sumusunod sa kasalukuyang protocol, gumamit ng metadata kada request at
+`server/discover`, hindi isang `initialize` handshake. Para sa mga operasyong protektado ng OAuth,
+sundin ang kasalukuyang espesipikasyon para sa `401` challenge, metadata ng protected resource,
+at mga kinakailangan sa pagtuklas ng authorization server. Ang open discovery ay isang pagpili sa deployment
+hindi pahintulot na tumawag ng tool.
 
 ### Rehistrasyon: dynamic client registration, at ano ang pumapalit dito
 
-Ipinapahayag ng server ang `/.well-known/oauth-protected-resource` at `/.well-known/oauth-authorization-server`, at sinusuportahan ang authorization-code flow na may PKCE (`S256`), refresh tokens, at **dynamic client registration**.
+Inilalarawan ng vendor ang pag-sign in sa browser gamit ang OAuth, ngunit hindi pa nabe-verify rito ang naka-host na metadata, PKCE,
+gawi ng refresh token, at mga mekanismo ng pagpaparehistro.
+Suriin ang aktuwal na metadata ng protektadong resource at ang kaugnay na authorization
+server bago pumili ng daloy ng pagpaparehistro.
 
-Tinanggal ng dynamic registration ang manwal na hakbang para sa mga legacy client: kung wala ito,
-bawat client ay kailangan ng naunang `client_id` mula sa vendor.
-
-Ituring ito bilang compatibility behaviour at hindi bilang disenyo na kokopyahin. Binabawal ng rebisyon ng specification noong `2026-07-28` ang dynamic client registration pabor sa Client ID Metadata Documents, kung saan nagho-host ang client ng metadata document sa isang matatag na HTTPS URL at ang URL na iyon *ay* ang `client_id`. Patuloy pa rin ang DCR ngayon, pero ang isang server na ginagawa ngayon ay dapat magplano para sa CIMD at panatilihin ang DCR para lamang sa mga lumang client.
+Dinamikong pagpaparehistro ng kliyente (DCR) nagbibigay-daan sa isang kliyente na magparehistro sa isang awtorisasyon
+server. Sa MCP 2026-07-28, ituring ito bilang hindi na inirerekomendang gawi para sa compatibility.
+Ang inirerekomendang alternatibo ay isang Dokumento ng Metadata ng Client ID (CIMD): ang kliyente
+ay nagho-host ng metadata nito sa isang HTTPS URL na ginagamit bilang `client_id`.
+Sinusuportahan din ang paunang pagpaparehistro. Bine-validate ng mga kliyente ang issuer ng tugon sa awtorisasyon, gumagamit ng PKCE,
+at humihiling ng mga token para sa nilalayong resource. Suriin ang aktuwal na server bago
+ipagpalagay na sinusuportahan nito ang CIMD.
 
 ### Hindi dekorasyon ang mga anotasyon ng tool
 
-Bawat tool ay may `title` at mga naaangkop na pahiwatig: `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`.
+Para sa iyong implementasyon, bigyan ang mga tool ng kapaki-pakinabang na mga pamagat at naaangkop na mga pahiwatig:
+`readOnlyHint`, `destructiveHint`, `idempotentHint`, at `openWorldHint`.
 
-Dalawang dahilan para pag-ibayuhin ang mga ito. Una, ginagamit ng mga client ang mga pahiwatig upang magpasya kung ano ang dapat i-confirm sa user — maaaring awtomatikong patakbuhin ng isang client ang isang read-only lookup at huminto para sa pag-apruba bago mag-delete. Malinaw sa specification na ang mga anotasyon ay mga hindi pinagkakatiwalaang pahiwatig, hindi mekanismo ng awtorisasyon: nililikha nila kung ano ang inaalok ng client, hindi nito pinipigilan ang anumang bagay sa server, at dapat pa ring ipatupad ng server ang sarili nitong mga patakaran. Pangalawa, ang mga pangunahing directory ng connector ngayon ay *nangangailangan* nito para sa review; ang isang server na ang mga tools ay walang pamagat at pahiwatig ay ibabalik kahit gaano pa ito kagana.
+Maaaring gamitin ng mga kliyente ang mga pahiwatig na ito kapag nagpapakita ng mga pagpipilian sa pagkumpirma. Ang mga ito ay
+mga pahiwatig na hindi pinagkakatiwalaan, hindi pagpapatupad ng awtorisasyon o pag-apruba; dapat ipatupad ng server
+ang sarili nitong mga tuntunin. Suriin ang kasalukuyang mga kinakailangan sa pagsusuri ng bawat direktoryo ng connector
+sa halip na ipagpalagay na may iisang pangkalahatang patakaran.
 
 ### Gawing hindi mahuhulaan ang mga identifier
 
-Ang mga platform identifier ay opaque strings na ibinabalik ng `list_connections`, at malinaw na sinasabi ng schema description na dapat kopyahin ang mga ito nang eksakto at hindi hulaan. Tinanggihan ng server ang anumang iba pa.
+Kopyahin ang mga platform identifier mula sa `list_connections` sa halip na hulaan ang mga ito.
+Sa iyong server, tiyakin ang mga identifier na iyon at kung sino ang may-ari ng mga ito bago baguhin
+o mag-publish ng post. Hindi pa nabe-verify dito ang gawi ng pagtanggi sa panig ng vendor.
 
-Magaling sa paghuhula ang mga modelo. Ang kahit anong write-capable server ay dapat mag-assume na may identifier na balak mapanghula at dapat gumawa ng maliwanag at maagang pagkabigo sa ganitong pangyayari, kaysa iakto ang isang kahawig na halaga.
+Tanggihan ang mga hindi kilala o hindi awtorisadong identifier sa halip na kumilos batay sa hinulaang halaga.
 
 ### Mag-fail bago mag-publish, na may makatwirang mensahe
 
-May ilang network na tumatanggi sa text-only posts at nangangailangan ng imahe o video. Kinukumpirma ito kapag ang post ay naka-iskedyul na, at nilalagay ng error ang pangalan ng platform at ang kulang na pangangailangan.
+May ilang network na nangangailangan ng media. Suriin ang mga kinakailangang partikular sa platform bago
+mag-iskedyul at magbalik ng error na tumutukoy sa nawawalang kinakailangan.
 
-Maaaring makabangon ang ahente mula sa "Instagram requires media — maglakip ng imahe o video" nang walang dagdag na pagbalik. Hindi ito makakabangon mula sa pangkalahatang `400`.
+Halimbawa, mas
+madaling maaksyunan kaysa sa isang pangkalahatang `400` error.
 
 ### Gawing ligtas ang mga retry
 
-Ang dalawang tool na lumilikha ng nilalaman, `create_post` at `update_post`, ay tumatanggap ng isang idempotency key: ang muling paggamit nito sa magkatulad na kahilingan ay inuulit ang orihinal na tugon sa halip na gumawa ng pangalawang post. Nagre-retry ang mga agent runtime sa mga timeout; kung walang idempotency, ang mabagal na tugon ay nagdudulot ng duplicate na pag-publish. Ang iba pang mga write tool — deletions, media steps, LinkedIn reactions at comments — ay hindi tumatanggap nito, kaya ang pag-retry doon ay hindi awtomatikong ligtas. Magandang malaman kung alin sa iyong mga pagbabago ang protektado at alin ang hindi.
+Huwag ipagpalagay na `create_post` o `update_post` tumatanggap o nagpapatupad ng isang
+idempotency key: hindi na-verify ang asal ng mga ito sa naka-host na kapaligiran. Tuklasin ang kasalukuyang
+mga schema at basahin ang kontrata ng provider tungkol sa muling pagsubok. Kung dahil sa timeout ay may paglalathalang
+hindi tiyak ang kinalabasan, siyasatin ang umiiral na post bago muling sumubok sa halip na gumawa ng
+isa pa.
+
+Para sa server na kontrolado mo, tumanggap ng idempotency key, itali ito sa tumatawag at
+kahilingan, tanggihan ang salungat na muling paggamit, at ibalik ang naitalang resulta para sa magkakaparehong
+muling pagtatangka. Subukan ang mga duplicate at sabayang kahilingan gamit ang ini-inject na provider sa pag-publish
+bago umasa sa garantiyang iyon.
 
 ### Magbigay ng paraan na subukan na walang nai-publish
 
-Tinatanggap ng server ang isang reserved target, `publora-playground`, na kinukumpirma at kinikilala tulad ng totoong destinasyon at pagkatapos ay tinatanggihan — walang umaabot sa isang live na account. Inilarawan ito sa mismong schema ng tool, na maaaring basahin ng anumang client nang walang credentials: ang `platforms` field ng `create_post` ay nagdodokumento nito bilang "isang connection-test target na hindi nangangailangan ng totoong koneksyon — kinikilala at tinatanggihan ang post, walang naipublish". Tawagin ito sa pamamagitan ng pagpasa nito bilang nag-iisang entry: `platforms: ["publora-playground"]`.
+Gumamit ng sandbox na dokumentado ng provider o injected publisher kapag sinusubukan ang mga write
+path. Ang gawa-gawang target string ay hindi hangganan ng kaligtasan; huwag ipagpalagay na
+pinipigilan nito ang paglalathala.
 
-Ito ay isa sa pinaka-kapaki-pakinabang na detalye sa buong surface. Pinapayagan ng mga reviewer ng connector directory, mga contributor at CI na maisagawa ang buong write path mula simula hanggang dulo nang walang panganib sa totoong audience. Anumang MCP server na may hindi mababalik na aksyon ay nakikinabang mula sa dokumentadong no-op target.
+Para sa server na kontrolado mo, ihiwalay ang mga kredensyal at destinasyon ng pagsubok mula sa
+produksyon, subukan ang pag-apruba at paghawak sa mga duplicate na kahilingan, at tiyakin na ang
+publisher ay walang natanggap na kahilingan para sa totoong account. Huwag magpatakbo ng mga probe ng pagbabago para lamang
+matuklasan kung may umiiral na hindi dokumentadong no-op.
 
-## Mga Resulta at Epekto
+## Magsanay at suriin
 
-- Ang hakbang ng pag-publish ay nailipat mula sa browser papunta sa parehong usapan kung saan isinusulat ang nilalaman, at ang draft-first na gawi ay nagpapanatili ng tao sa loop. Maging tumpak sa kung ano ang ibig sabihin nito: ang draft ay isang kaugalian, hindi isang hangganan. Ang parehong credential ay maaaring mag-iskedyul o mag-publish, kaya ang sinumang nangangailangan ng tunay na aprubal ay kailangang ipatupad ito sa labas ng tool surface — hiwalay na credentials, o isang patakaran sa harap ng server.
-- Ang mga pagkakaiba-iba sa bawat network — mga pangangailangan sa media, threading, reply controls — ay pinangangasiwaan nang isang beses sa server sa halip na bawat ahenteng nakikipag-usap dito.
-- Ang parehong server ay sumusuporta sa ilang MCP client nang walang paunang inilabas na credentials.
-    Maaaring gumamit ang mga kasalukuyang client ng Client ID Metadata Documents; nananatiling fallback
-    ang DCR para sa mga lumang client.
-- Ang mga constraints sa disenyo sa itaas ay hinubog ng mga review sa connector directory pati na rin ng mga user: ang mga anotasyon, OAuth at isang ligtas na test target ay hinihingi ng kahit isa sa kanila.
+Gamit ang sitwasyon sa itaas, bumuo ng panukalang may tatlong hakbang: ipakita ang draft at
+ang destinasyon nito sa isang tao, itala ang pag-apruba, saka iiskedyul ang naaprubahang content.
+Ipagpalagay naman na nag-time out ang tawag sa pag-iiskedyul. Huwag basta magpadala ng pangalawang write:
+suriin muna ang umiiral na post at ang kontrata ng provider para sa mga muling pagsubok. Ang isang prompt
+lang ay hindi nagpapatupad ng pag-apruba; isang layer ng patakaran o magkakahiwalay na kredensyal ang dapat
+magpatupad nito.
+
+Kung mabigo ang isang read-only na kahilingan sa pagtuklas, tingnan ang authentication ng provider at
+dokumentasyon ng protocol. Huwag subukan ang mga pahintulot sa pamamagitan ng pag-publish sa isang totoong
+account. Kung walang dokumentadong sandbox, gawin lang sa papel ang pagsasanay na ito.
+
+## Buod
+
+- Inilipat ang hakbang ng paglalathala mula sa browser papunta sa mismong pag-uusap kung saan isinusulat ang content, at tinitiyak ng gawi na unahin ang draft na may taong nakasubaybay pa rin. Maging tiyak sa kung ano ito: kumbensiyon ang draft, hindi hangganan. Maaaring gamitin ang parehong credential para mag-iskedyul o maglathala, kaya kailangang ipatupad ito sa labas ng tool kung kailangan ng isang tao ng tunay na gate ng pag-apruba — sa pamamagitan ng magkakahiwalay na credential o isang layer ng patakaran sa harap ng server.
+- Isang beses lang hinahawakan sa server ang mga pagkakaiba sa bawat network — mga kinakailangan sa media, pag-thread, mga kontrol sa pagtugon — sa halip na sa bawat agent na nakikipag-ugnayan dito.
+- Nagdodokumento ang vendor ng maraming integrasyon ng client. Kung ang isang partikular na
+  integrasyon ay sumusuporta sa pagtuklas ng kasalukuyang protocol o sa CIMD, kailangang tiyakin
+  nang hiwalay; hindi napatunayan ang alinman dito.
 
 ## Mga Sanggunian
 
-- [Publora MCP Server (source)](https://github.com/publora/mcp-server)
-- [Publora API and MCP documentation](https://docs.publora.com)
-- [MCP Registry entry: `com.publora/mcp-server`](https://registry.modelcontextprotocol.io/v0/servers?search=com.publora/mcp-server)
-- [MCP specification — Authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
-- [MCP specification — Tool annotations](https://modelcontextprotocol.io/docs/concepts/tools)
+- [Publora MCP Server (pinagmulan)](https://github.com/publora/mcp-server)
+- [Dokumentasyon ng Publora API at MCP](https://docs.publora.com)
+- [Entry sa MCP Registry: `com.publora/mcp-server`](https://registry.modelcontextprotocol.io/v0/servers?search=com.publora/mcp-server)
+- [Espesipikasyon ng MCP — Awtorisasyon](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [Espesipikasyon ng MCP — Mga tool at anotasyon](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
 
 ## Ano ang Susunod
 
-- Kunin ang MCP server na iyong binubuo at tingnan ang tatlong pinakamurang mga pagpapabuti dito: mga anotasyon sa bawat tool, isang idempotency key sa bawat pagsusulat, at isang dokumentadong no-op target.
-- Subukan ang paghahati ng open-discovery: tawagan ang `tools/list` laban sa isang pampublikong remote server nang walang credentials, pagkatapos tawagan ang isang tool at inspeksyunin ang `401` na hamon.
-- Isaalang-alang kung ano ang ibig sabihin ng "undo" para sa iyong domain. May mga draft at pagtanggal ang pag-publish; kung walang katumbas ang iyong mga aksyon, ang kumpirmasyon ay dapat nasa disenyo ng tool, hindi sa prompt.
+- Nakaraang opsyonal na kaso: [API Management](./apimsample.md)
+- Bumalik sa: [Pangkalahatang-ideya ng mga case study](./README.md)
+- Pagkatapos ng mga kaso: [Mga advanced na paksa](../05-AdvancedTopics/README.md)
 
 ---
 

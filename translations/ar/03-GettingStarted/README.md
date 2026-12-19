@@ -1,111 +1,139 @@
-## البدء  
+# البدء
 
-[![بناء أول خادم MCP خاص بك](../../../translated_images/ar/04.0ea920069efd979a.webp)](https://youtu.be/sNDZO9N4m9Y)
+يستهدف هذا الدرس [مواصفات MCP ‏2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+[![أنشئ أول خادم MCP لك](../../../translated_images/ar/04.0ea920069efd979a.webp)](https://youtu.be/sNDZO9N4m9Y)
 
 _(انقر على الصورة أعلاه لمشاهدة فيديو هذا الدرس)_
 
-يتضمن هذا القسم عدة دروس:
+## مسار التعلّم
 
-- **1 الخادم الأول لك**، في هذا الدرس الأول، ستتعلم كيفية إنشاء خادمك الأول وفحصه باستخدام أداة الفاحص، وهي طريقة قيمة لاختبار وتصحيح الخادم الخاص بك، [إلى الدرس](01-first-server/README.md)
+أكمل أولاً [المفاهيم الأساسية](../01-CoreConcepts/README.md). ثم اتبع هذه
+الدروس بالترتيب. يقوم **الخادم** بإتاحة الأدوات أو البيانات؛ بينما **العميل** يتصل به
+. ويُعد النموذج اللغوي الكبير (LLM) اختياريًا في أول درسين.
+يعني stdio الإدخال والإخراج القياسيين: وهما التدفقان اللذان يستخدمهما المضيف لتبادل
+الرسائل مع عملية خادم محلية.
 
-- **2 العميل**، في هذا الدرس ستتعلم كيفية كتابة عميل يمكنه الاتصال بخادمك، [إلى الدرس](02-client/README.md)
+1. [أنشئ أول خادم لك](01-first-server/README.md).
+2. [أنشئ عميلاً](02-client/README.md).
+3. [أضف نموذجًا لغويًا كبيرًا إلى عميلك](03-llm-client/README.md).
+4. [استخدم خادمًا في Visual Studio Code](04-vscode/README.md).
+5. [استخدم نقل stdio المحلي](05-stdio-server/README.md).
+6. [استخدم HTTP القابل للبث](06-http-streaming/README.md).
+7. [افحص خادمًا وصحّح أخطاءه](13-mcp-inspector/README.md).
 
-- **3 العميل مع LLM**، طريقة أفضل لكتابة عميل هي بإضافة LLM له ليتمكن من "التفاوض" مع الخادم الخاص بك حول ما يجب فعله، [إلى الدرس](03-llm-client/README.md)
+بعد ذلك، تعرّف على [أمان MCP](../02-Security/README.md)، ثم
+[المصادقة البسيطة](11-simple-auth/README.md),
+[وOAuth](../05-AdvancedTopics/mcp-oauth2-demo/README.md)، و
+[أمان Microsoft Entra](../05-AdvancedTopics/mcp-security-entra/README.md).
+عُد إلى هنا من أجل [الاختبار](08-testing/README.md) و
+[النشر](09-deployment/README.md)، ثم تابع إلى
+[التنفيذ العملي](../04-PracticalImplementation/README.md).
 
-- **4 استخدام وضع وكيل GitHub Copilot للخادم داخل Visual Studio Code**. هنا، ننظر إلى تشغيل خادم MCP من داخل Visual Studio Code، [إلى الدرس](04-vscode/README.md)
+### مسارات اختيارية
 
-- **5 خادم النقل stdio** نقل stdio هو المعيار الموصى به للتواصل المحلي بين خادم MCP والعميل، ويوفر اتصالًا آمنًا قائمًا على العمليات الفرعية مع عزل مدمج للعملية [إلى الدرس](05-stdio-server/README.md)
+استكشف [Microsoft Foundry Toolkit](07-aitk/README.md) أو
+[مضيفات MCP الأخرى](12-mcp-hosts/README.md) بعد أن تتمكن من تشغيل خادم محلي.
+بعد إكمال المسار الأساسي، جرّب [الاستخدام المتقدم للخادم](10-advanced/README.md),
+[الطلبات عديمة الحالة والمقابض الصريحة](17-stateless-core/README.md),
+[إدخال المستخدم على جولات متعددة](18-multi-round-trip/README.md) (بما في ذلك
+وضع URL: اطلب في المتصفح دون كشف بيانات الاعتماد),
+[الاشتراكات وأحداث التغيير](19-subscriptions/README.md),
+[ترحيل نظير من إصدار نوفمبر وإثبات البروتوكول الذي تم تشغيله](20-migrate-legacy-peer/README.md)، أو
+[تطبيقات MCP](15-mcp-apps/README.md). تتجاوز هذه الموضوعات مسار المبتدئين.
 
-- **6 البث عبر HTTP مع MCP (HTTP قابل للبث)**. تعرف على نقل البث الحديث عبر HTTP (النهج الموصى به لخوادم MCP البعيدة وفقًا [لمواصفة MCP بتاريخ 2025-11-25](https://spec.modelcontextprotocol.io/specification/2025-11-25/basic/transports/#streamable-http))، إشعارات التقدم، وكيفية تنفيذ خوادم وعملاء MCP قابلة للتوسع وفي الوقت الحقيقي باستخدام HTTP قابل للبث. [إلى الدرس](06-http-streaming/README.md)
+أُزيلت عروض Sampling التوضيحية المستقلة. راجع
+[مكان انتقال الدرس 3.14](14-sampling/README.md): اسأل مستخدمًا في 3.18، أو استدعِ
+نموذجًا مباشرةً في 5.6.
 
-- **7 استخدام مجموعة أدوات AI لـ VSCode** لاستهلاك واختبار عملاء وخوادم MCP الخاصة بك [إلى الدرس](07-aitk/README.md)
+**اختياري – يتطلب السحابة:** [ما هي Foundry Toolbox؟](16-foundry-toolbox/README.md)
+تسرد الأدوات الموجودة في مجموعة أدوات Microsoft Foundry. وهي تتطلب موارد Azure (مدفوعة)
+ولا تندرج ضمن مسار المبتدئين المجاني.
 
-- **8 الاختبار**. هنا سنركز بشكل خاص على كيفية اختبار الخادم والعميل بطرق مختلفة، [إلى الدرس](08-testing/README.md)
+بروتوكول سياق النموذج (MCP) هو بروتوكول مفتوح يوحّد طريقة توفير التطبيقات للسياق إلى النماذج اللغوية الكبيرة. فكّر في MCP كأنه منفذ USB-C لتطبيقات الذكاء الاصطناعي؛ إذ يوفر طريقة موحّدة لربط نماذج الذكاء الاصطناعي بمصادر بيانات وأدوات مختلفة.
 
-- **9 النشر**. هذا الفصل سينظر في الطرق المختلفة لنشر حلول MCP الخاصة بك، [إلى الدرس](09-deployment/README.md)
+## أهداف التعلّم
 
-- **10 استخدام الخادم المتقدم**. يغطي هذا الفصل استخدام الخادم المتقدم، [إلى الدرس](./10-advanced/README.md)
+بنهاية هذا الدرس، ستتمكن من:
 
-- **11 التوثيق**. يغطي هذا الفصل كيفية إضافة توثيق بسيط، من التوثيق الأساسي إلى استخدام JWT وRBAC. يُشجع على البدء هنا ثم الاطلاع على المواضيع المتقدمة في الفصل 5 وإجراء تعزيزات أمانية إضافية عبر التوصيات في الفصل 2، [إلى الدرس](./11-simple-auth/README.md)
-
-- **12 مضيفو MCP**. تكوين واستخدام عملاء MCP المشهورين بما في ذلك Claude Desktop وCursor وCline وWindsurf. تعرف على أنواع النقل واستكشاف الأخطاء وإصلاحها، [إلى الدرس](../../../03-GettingStarted/12-mcp-hosts/README.md)
-
-- **13 مكشف MCP**. تصحيح الأخطاء واختبار خوادم MCP الخاصة بك بشكل تفاعلي باستخدام أداة مكشف MCP. تعلم كيفية استكشاف الأدوات والموارد ورسائل البروتوكول، [إلى الدرس](./13-mcp-inspector/README.md)
-
-- **14 العينة**. إنشاء خوادم MCP تتعاون مع عملاء MCP في مهام تتعلق بـ LLM (غير مدعوم في إصدار المرشح `2026-07-28`؛ لا يزال صالحًا لـ `2025-11-25`). [إلى الدرس](./14-sampling/README.md)
-
-- **15 تطبيقات MCP**. بناء خوادم MCP ترد أيضًا بتعليمات واجهة المستخدم، [إلى الدرس](./15-mcp-apps/README.md)
-
-بروتوكول سياق النموذج (MCP) هو بروتوكول مفتوح يوحد كيفية توفير التطبيقات للسياق لنماذج اللغة الكبيرة. فكر في MCP كبورت USB-C لتطبيقات الذكاء الاصطناعي - فهو يوفر طريقة موحدة لربط نماذج الذكاء الاصطناعي بمصادر بيانات وأدوات مختلفة.
-
-## أهداف التعلم
-
-بنهاية هذا الدرس، ستكون قادرًا على:
-
-- إعداد بيئات التطوير لـ MCP في C# وJava وPython وTypeScript وJavaScript
-- بناء ونشر خوادم MCP الأساسية مع ميزات مخصصة (الموارد، المطالبات، والأدوات)
+- إعداد بيئات تطوير لـ MCP باستخدام C#وJava وPython وTypeScript وJavaScript
+- إنشاء خوادم MCP أساسية ونشرها بميزات مخصصة (مثل الموارد والمطالبات والأدوات)
 - إنشاء تطبيقات مضيفة تتصل بخوادم MCP
-- اختبار وتصحيح تطبيقات MCP
+- اختبار تطبيقات MCP وتصحيح أخطائها
 - فهم تحديات الإعداد الشائعة وحلولها
-- ربط تطبيقات MCP الخاصة بك بخدمات LLM الشهيرة
+- ربط تطبيقات MCP بخدمات النماذج اللغوية الكبيرة الشائعة
 
-## إعداد بيئة MCP الخاصة بك
+## إعداد بيئة MCP
 
-قبل البدء في العمل مع MCP، من المهم تجهيز بيئة التطوير وفهم سير العمل الأساسي. سيرشدك هذا القسم خلال خطوات الإعداد الأولية لضمان بداية سلسة مع MCP.
+قبل البدء بالعمل مع MCP، من المهم إعداد بيئة التطوير وفهم سير العمل الأساسي. سيرشدك هذا القسم عبر خطوات الإعداد الأولية لضمان بداية سلسة مع MCP.
 
 ### المتطلبات الأساسية
 
-قبل الغوص في تطوير MCP، تأكد من أن لديك:
+قبل البدء بتطوير MCP، تأكد من توفر ما يلي:
 
-- **بيئة التطوير**: للغة التي اخترتها (C#، Java، Python، TypeScript، أو JavaScript)
-- **IDE/محرر**: Visual Studio، Visual Studio Code، IntelliJ، Eclipse، PyCharm، أو أي محرر كود حديث
-- **مديرو الحزم**: NuGet، Maven/Gradle، pip، أو npm/yarn
-- **مفاتيح API**: لأي خدمات ذكاء اصطناعي تخطط لاستخدامها في تطبيقات المضيف الخاصة بك
+- **بيئة التطوير**: للغة التي اخترتها (C#أو Java أو Python أو TypeScript أو JavaScript)
+- **بيئة تطوير متكاملة/محرر**: Visual Studio أو Visual Studio Code أو IntelliJ أو Eclipse أو PyCharm أو أي محرر تعليمات برمجية حديث
+- **مديرو الحزم**: NuGet وMaven/وGradle أو pip أو npm/وyarn
+- **مفاتيح API**: للأمثلة التي تستدعي خدمة ذكاء اصطناعي خارجية فقط؛ أما الخادم والعميل
+  المحليان الأولان فلا يحتاجان إلى مفتاح. أبقِ المفاتيح خارج نظام التحكم بالمصدر.
 
 
 ### حزم SDK الرسمية
 
-في الفصول القادمة سترى حلولًا مبنية باستخدام Python وTypeScript وJava و.NET. إليك جميع حزم SDK الرسمية المدعومة.
+في الفصول القادمة، ستشاهد حلولاً مبنية باستخدام Python وTypeScript،
+وJava و.NET. فيما يلي حزم SDK الرسمية.
 
-يوفر MCP حزم SDK رسمية لعدة لغات (متوافقة مع [مواصفة MCP بتاريخ 2025-11-25](https://spec.modelcontextprotocol.io/specification/2025-11-25/)):
-- [حزمة C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - تُصان بالتعاون مع مايكروسوفت
-- [حزمة Java SDK](https://github.com/modelcontextprotocol/java-sdk) - تُصان بالتعاون مع Spring AI
-- [حزمة TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - التنفيذ الرسمي لـ TypeScript
-- [حزمة Python SDK](https://github.com/modelcontextprotocol/python-sdk) - التنفيذ الرسمي لـ Python (FastMCP)
-- [حزمة Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - التنفيذ الرسمي لـ Kotlin
-- [حزمة Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - تُصان بالتعاون مع Loopwork AI
-- [حزمة Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - التنفيذ الرسمي لـ Rust
-- [حزمة Go SDK](https://github.com/modelcontextprotocol/go-sdk) - التنفيذ الرسمي لـ Go
+يجري طرح دعم MCP في حزم SDK `2026-07-28` بشكل مستقل لكل لغة.
+قبل تشغيل أي مثال، تحقق من إصدار حزمتها وملاحظات إصدار SDK
+لمعرفة إصدارات البروتوكول المدعومة. راجع
+[قائمة حزم SDK الرسمية](https://modelcontextprotocol.io/docs/sdk):
+- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - تتم صيانته بالتعاون مع Microsoft
+- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - تتم صيانته بالتعاون مع Spring AI
+- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - التطبيق الرسمي لـ TypeScript
+- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - التطبيق الرسمي لـ Python (`MCPServer`، وكان يُسمى `FastMCP` قبل SDK 2.x)
+- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - التطبيق الرسمي لـ Kotlin
+- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - تتم صيانته بالتعاون مع Loopwork AI
+- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - التطبيق الرسمي لـ Rust
+- [Go SDK](https://github.com/modelcontextprotocol/go-sdk) - التطبيق الرسمي لـ Go
+
+## تحقق من فهمك
+
+1. ما الفرق بين عميل MCP وخادم MCP؟
+2. أي وسيلة نقل تبدأ خادمًا محليًا كعملية فرعية؟
+3. ما الذي ينبغي أن تدرسه قبل إتاحة خادم لمستخدمين آخرين؟
+
+يتصل عميل MCP بخادم يتيح إمكانات مثل الأدوات.
+يستخدم نقل stdio عملية فرعية محلية. ادرس مرحلة الأمان قبل
+إتاحة خادم للآخرين.
 
 ## النقاط الرئيسية
 
-- إعداد بيئة تطوير MCP سهل باستخدام حزم SDK الخاصة بكل لغة
-- بناء خوادم MCP يتضمن إنشاء وتسجيل أدوات مع مخططات واضحة
-- عملاء MCP يتصلون بالخوادم والنماذج للاستفادة من القدرات الموسعة
-- الاختبار وتصحيح الأخطاء ضروريان لتطبيقات MCP موثوقة
-- خيارات النشر تتراوح من التطوير المحلي إلى الحلول السحابية
+- من السهل إعداد بيئة تطوير MCP باستخدام حزم SDK الخاصة بكل لغة
+- يتضمن إنشاء خوادم MCP إنشاء الأدوات وتسجيلها بمخططات واضحة
+- تتصل عملاء MCP بالخوادم والنماذج للاستفادة من الإمكانات الموسعة
+- يُعد الاختبار وتصحيح الأخطاء ضروريين لضمان موثوقية تطبيقات MCP
+- تتراوح خيارات النشر بين التطوير المحلي والحلول المستندة إلى السحابة
 
-## الممارسة
+## التدريب العملي
 
-لدينا مجموعة من العينات التي تكمل التمارين التي سترى في جميع الفصول في هذا القسم. بالإضافة إلى ذلك، لكل فصل تمارينه ومهامه الخاصة
+لدينا مجموعة من الأمثلة التي تكمّل التمارين التي ستراها في جميع فصول هذا القسم. إضافةً إلى ذلك، يتضمن كل فصل تمارينه وواجباته الخاصة
 
 - [آلة حاسبة Java](./samples/java/calculator/README.md)
-- [آلة حاسبة .Net](../../../03-GettingStarted/samples/csharp)
+- [آلة حاسبة .NET](./samples/csharp/README.md)
 - [آلة حاسبة JavaScript](./samples/javascript/README.md)
 - [آلة حاسبة TypeScript](./samples/typescript/README.md)
-- [آلة حاسبة Python](../../../03-GettingStarted/samples/python)
+- [آلة حاسبة Python](./samples/python/README.md)
 
-## مصادر إضافية
+## موارد إضافية
 
-- [بناء وكلاء باستخدام بروتوكول سياق النموذج على Azure](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
-- [MCP عن بُعد مع تطبيقات الحاويات Azure (Node.js/TypeScript/JavaScript)](https://learn.microsoft.com/samples/azure-samples/mcp-container-ts/mcp-container-ts/)
-- [وكيل .NET OpenAI MCP](https://learn.microsoft.com/samples/azure-samples/openai-mcp-agent-dotnet/openai-mcp-agent-dotnet/)
+- [أنشئ وكلاء باستخدام بروتوكول سياق النموذج على Azure](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
 
-## ما القادم
+## ما التالي
 
-ابدأ بالدرس الأول: [إنشاء خادم MCP الأول الخاص بك](01-first-server/README.md)
+ابدأ بالدرس الأول: [إنشاء أول خادم MCP لك](01-first-server/README.md)
 
-بمجرد إكمال هذه الوحدة، تابع إلى: [الوحدة 4: التنفيذ العملي](../04-PracticalImplementation/README.md)
+بعد Inspector، اتبع مرحلتي الأمان والاختبار في
+[مسار التعلّم](#your-learning-path) قبل المتابعة إلى الوحدة 4.
 
 ---
 

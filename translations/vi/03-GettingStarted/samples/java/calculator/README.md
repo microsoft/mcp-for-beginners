@@ -1,175 +1,207 @@
-# Dịch vụ Máy tính Cơ bản MCP
+# Dịch vụ MCP máy tính cơ bản
 
 > [!NOTE]
-> Ví dụ này sử dụng giao thức truyền tải HTTP+SSE cũ và hướng đến một SDK tương thích
-> với MCP `2025-11-25`. Các máy chủ từ xa mới nên sử dụng hỗ trợ HTTP Streamable
-> `2026-07-28`.
+> Bài học này nhắm đến [đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+> Sử dụng Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
+> Spring AI 2.1.0, MCP Java SDK 2.2.0 và LangChain4j 1.24.1.
+> Giao thức truyền tải `MODERN` phục vụ các yêu cầu POST độc lập tại `/mcp`.
 
-Dịch vụ này cung cấp các phép tính cơ bản qua Giao thức Ngữ cảnh Mô hình (MCP) sử dụng Spring Boot với giao thức WebFlux. Nó được thiết kế như một ví dụ đơn giản cho người mới bắt đầu tìm hiểu về triển khai MCP.
+Dịch vụ này cung cấp các thao tác máy tính cơ bản thông qua Model Context Protocol (MCP) bằng Spring Boot với giao thức truyền tải WebFlux Streamable HTTP. Đây là một ví dụ đơn giản dành cho người mới tìm hiểu về các triển khai MCP.
 
-Để biết thêm thông tin, xem tài liệu tham khảo [MCP Server Boot Starter](https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html).
+Để biết thêm thông tin, hãy xem [MCP Server Boot Starter](https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html) trong tài liệu tham khảo.
+
+## Bạn sẽ học được gì
+
+Xây dựng một máy chủ máy tính cục bộ, khám phá các công cụ của máy chủ và phân biệt
+bài kiểm tra giao thức ngoại tuyến với ứng dụng khách dựa trên mô hình.
+
+## Điều kiện tiên quyết
+
+Xem lại [bài học về máy chủ đầu tiên](../../../01-first-server/README.md) và
+cài đặt Java 25. Maven wrapper đi kèm sẽ tải Maven xuống khi cần.
+Inspector yêu cầu Node.js 26.14.0; ứng dụng khách mô hình tùy chọn cũng cần một bản triển khai
+Microsoft Foundry và thông tin xác thực.
 
 ## Tổng quan
 
-Dịch vụ trình diễn:
-- Hỗ trợ SSE (Sự kiện do máy chủ gửi)
-- Đăng ký công cụ tự động sử dụng chú thích `@Tool` của Spring AI
-- Các chức năng máy tính cơ bản:
+Dịch vụ minh họa các tính năng sau:
+- Hỗ trợ giao thức truyền tải Streamable HTTP (`/mcp` điểm cuối)
+- Tự động đăng ký công cụ bằng cách sử dụng `@Tool` chú thích của Spring AI
+- Các hàm máy tính cơ bản:
   - Cộng, trừ, nhân, chia
   - Tính lũy thừa và căn bậc hai
-  - Phép lấy phần dư (modulus) và giá trị tuyệt đối
+  - Phép modulo (phần dư) và giá trị tuyệt đối
   - Hàm trợ giúp mô tả các phép toán
 
-## Tính năng
+## Sử dụng dịch vụ
 
-Dịch vụ máy tính này cung cấp các khả năng sau:
+Dịch vụ cung cấp các điểm cuối API sau thông qua giao thức MCP:
 
-1. **Các phép toán số học cơ bản**:
-   - Cộng hai số
-   - Trừ số thứ hai từ số thứ nhất
-   - Nhân hai số
-   - Chia số thứ nhất cho số thứ hai (có kiểm tra chia cho 0)
-
-2. **Phép toán nâng cao**:
-   - Tính lũy thừa (nâng cơ số lên mũ)
-   - Tính căn bậc hai (có kiểm tra số âm)
-   - Tính phần dư (modulus)
-   - Tính giá trị tuyệt đối
-
-3. **Hệ thống trợ giúp**:
-   - Hàm trợ giúp tích hợp giải thích tất cả các phép toán có sẵn
-
-## Sử dụng Dịch vụ
-
-Dịch vụ cung cấp các điểm cuối API sau qua giao thức MCP:
-
-- `add(a, b)`: Cộng hai số lại với nhau
-- `subtract(a, b)`: Trừ số thứ hai từ số thứ nhất
+- `add(a, b)`: Cộng hai số
+- `subtract(a, b)`: Trừ số thứ hai khỏi số thứ nhất
 - `multiply(a, b)`: Nhân hai số
-- `divide(a, b)`: Chia số thứ nhất cho số thứ hai (có kiểm tra số 0)
+- `divide(a, b)`: Chia số thứ nhất cho số thứ hai (có kiểm tra chia cho không)
 - `power(base, exponent)`: Tính lũy thừa của một số
 - `squareRoot(number)`: Tính căn bậc hai (có kiểm tra số âm)
-- `modulus(a, b)`: Tính phần dư khi chia
+- `modulus(a, b)`: Tính phần dư của phép chia
 - `absolute(number)`: Tính giá trị tuyệt đối
-- `help()`: Lấy thông tin về các phép toán có sẵn
+- `help()`: Lấy thông tin về các phép toán hiện có
 
-## Khách hàng Thử nghiệm
+## Ứng dụng khách kiểm thử
 
-Một khách hàng thử nghiệm đơn giản được bao gồm trong gói `com.microsoft.mcp.sample.client`. Lớp `SampleCalculatorClient` trình bày các phép toán có sẵn của dịch vụ máy tính.
+Một ứng dụng khách kiểm thử đơn giản được bao gồm trong `com.microsoft.mcp.sample.client` gói. Lớp `SDKClient` minh họa các phép toán hiện có của dịch vụ máy tính.
 
-## Sử dụng Khách hàng LangChain4j
+## Sử dụng ứng dụng khách LangChain4j
 
-Dự án bao gồm một khách hàng LangChain4j ví dụ trong `com.microsoft.mcp.sample.client.LangChain4jClient` minh họa cách tích hợp dịch vụ máy tính với LangChain4j và các mô hình GitHub:
+Dự án có một ứng dụng khách ví dụ LangChain4j trong
+`com.microsoft.mcp.sample.client.LangChain4jClient` để minh họa cách
+tích hợp dịch vụ máy tính với mô hình Microsoft Foundry.
 
-### Yêu cầu Trước
+### Điều kiện tiên quyết
 
-1. **Cài đặt Token GitHub**:
-   
-   Để sử dụng các mô hình AI của GitHub (như phi-4), bạn cần một token truy cập cá nhân GitHub:
+1. Tạo tài nguyên Microsoft Foundry và triển khai một mô hình đang hoạt động, chẳng hạn như
+   `gpt-5.1`.
+2. Đặt điểm cuối mô hình, khóa API và tên bản triển khai:
 
-   a. Vào phần cài đặt tài khoản GitHub của bạn: https://github.com/settings/tokens
-   
-   b. Nhấn "Generate new token" → "Generate new token (classic)"
-   
-   c. Đặt tên mô tả cho token
-   
-   d. Chọn các phạm vi sau:
-      - `repo` (Quản lý đầy đủ kho riêng tư)
-      - `read:org` (Đọc tổ chức và thành viên nhóm, đọc dự án tổ chức)
-      - `gist` (Tạo gists)
-      - `user:email` (Truy cập địa chỉ email người dùng (chỉ đọc))
-   
-   e. Nhấn "Generate token" và sao chép token mới
-   
-   f. Đặt nó làm biến môi trường:
-      
-      Trên Windows:
-      ```
-      set GITHUB_TOKEN=your-github-token
-      ```
-      
-      Trên macOS/Linux:
-      ```bash
-      export GITHUB_TOKEN=your-github-token
-      ```
-
-   g. Để thiết lập lâu dài, thêm vào biến môi trường qua cài đặt hệ thống
-
-2. Thêm phụ thuộc LangChain4j GitHub vào dự án của bạn (đã có trong pom.xml):
-   ```xml
-   <dependency>
-       <groupId>dev.langchain4j</groupId>
-       <artifactId>langchain4j-github</artifactId>
-       <version>${langchain4j.version}</version>
-   </dependency>
+   ```bash
+   export AZURE_OPENAI_ENDPOINT="https://<resource-name>.openai.azure.com"
+   export AZURE_OPENAI_API_KEY="<api-key>"
+   export AZURE_OPENAI_DEPLOYMENT="gpt-5.1"
    ```
 
-3. Đảm bảo máy chủ máy tính đang chạy tại `localhost:8080`
+   Trong PowerShell, dùng:
 
-### Chạy Khách hàng LangChain4j
+   ```powershell
+   $env:AZURE_OPENAI_ENDPOINT = "https://<resource-name>.openai.azure.com"
+   $env:AZURE_OPENAI_API_KEY = "<api-key>"
+   $env:AZURE_OPENAI_DEPLOYMENT = "gpt-5.1"
+   ```
 
-Ví dụ này trình bày:
-- Kết nối với máy chủ MCP máy tính qua giao thức SSE
-- Sử dụng LangChain4j để tạo chatbot tận dụng các phép toán máy tính
-- Tích hợp với các mô hình AI của GitHub (hiện dùng mô hình phi-4)
+3. Kiểm tra
+   [lịch ngừng hỗ trợ mô hình Microsoft Foundry](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+   trước khi chọn bản triển khai.
+4. Đảm bảo máy chủ máy tính đang chạy tại `localhost:8080`.
 
-Khách hàng gửi các truy vấn ví dụ sau để minh họa chức năng:
+### Chạy ứng dụng khách LangChain4j
+
+Ví dụ này minh họa:
+- Kết nối với máy chủ MCP máy tính qua giao thức truyền tải Streamable HTTP (`http://localhost:8080/mcp`)
+- Sử dụng LangChain4j để tạo bot trò chuyện tận dụng các phép toán máy tính
+- Tích hợp với một mô hình Microsoft Foundry đã triển khai
+
+Ứng dụng khách gửi các truy vấn mẫu sau để minh họa chức năng:
 1. Tính tổng hai số
 2. Tìm căn bậc hai của một số
-3. Lấy thông tin trợ giúp về các phép toán máy tính có sẵn
+3. Lấy thông tin trợ giúp về các phép toán máy tính hiện có
 
-Chạy ví dụ và xem đầu ra console để thấy cách mô hình AI sử dụng các công cụ máy tính để trả lời truy vấn.
+Khi máy chủ đang chạy, hãy mở một cửa sổ dòng lệnh thứ hai trong thư mục dự án này và
+chạy ứng dụng khách. Ứng dụng khách nằm trong mã nguồn kiểm thử, vì vậy cần có
+classpath kiểm thử:
 
-### Cấu hình Mô hình GitHub
+```bash
+./mvnw test-compile org.codehaus.mojo:exec-maven-plugin:3.6.2:java \
+  -Dexec.classpathScope=test \
+  -Dexec.mainClass=com.microsoft.mcp.sample.client.LangChain4jClient
+```
 
-Khách hàng LangChain4j được cấu hình sử dụng mô hình phi-4 của GitHub với các thiết lập sau:
+Trong PowerShell, dùng:
+
+```powershell
+.\mvnw.cmd test-compile org.codehaus.mojo:exec-maven-plugin:3.6.2:java `
+  '-Dexec.classpathScope=test' `
+  '-Dexec.mainClass=com.microsoft.mcp.sample.client.LangChain4jClient'
+```
+
+Kiểm tra đầu ra trên bảng điều khiển để xem mô hình sử dụng các công cụ máy tính như thế nào.
+Phản hồi phụ thuộc vào mô hình đã triển khai. Ứng dụng khách ghi nhật ký các yêu cầu và
+phản hồi, vì vậy đừng chia sẻ nhật ký có chứa thông tin nhạy cảm.
+
+### Cấu hình mô hình Microsoft Foundry
+
+Ứng dụng khách LangChain4j sử dụng điểm cuối tương thích Azure OpenAI v1 do
+Microsoft Foundry cung cấp:
 
 ```java
-ChatLanguageModel model = GitHubChatModel.builder()
-    .apiKey(System.getenv("GITHUB_TOKEN"))
+String endpoint = System.getenv("AZURE_OPENAI_ENDPOINT");
+ChatModel model = OpenAiOfficialChatModel.builder()
+   .baseUrl(endpoint.replaceAll("/+$", "") + "/openai/v1/")
+   .apiKey(System.getenv("AZURE_OPENAI_API_KEY"))
+   .isMicrosoftFoundry(true)
+   .modelName(System.getenv().getOrDefault("AZURE_OPENAI_DEPLOYMENT", "gpt-5.1"))
     .timeout(Duration.ofSeconds(60))
-    .modelName("phi-4")
-    .logRequests(true)
-    .logResponses(true)
     .build();
 ```
 
-Để dùng các mô hình GitHub khác, chỉ cần thay đổi tham số `modelName` sang mô hình được hỗ trợ khác (ví dụ: "claude-3-haiku-20240307", "llama-3-70b-8192", v.v.).
+`AZURE_OPENAI_DEPLOYMENT` phải khớp với tên được gán khi mô hình được
+triển khai; tên này có thể khác với tên mô hình cơ sở.
 
-## Phụ thuộc
+## Các phần phụ thuộc
 
-Dự án yêu cầu các phụ thuộc chính sau:
+Dự án yêu cầu các phần phụ thuộc chính sau:
 
 ```xml
+<!-- Pinned BOMs manage the Spring AI and LangChain4j module versions -->
+<dependencyManagement>
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-bom</artifactId>
+            <version>2.1.0</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-bom</artifactId>
+            <version>${langchain4j.version}</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+    </dependencies>
+</dependencyManagement>
+
 <!-- For MCP Server -->
 <dependency>
     <groupId>org.springframework.ai</groupId>
     <artifactId>spring-ai-starter-mcp-server-webflux</artifactId>
 </dependency>
 
-<!-- For LangChain4j integration -->
+<!-- For LangChain4j integration (version managed by the BOM) -->
 <dependency>
     <groupId>dev.langchain4j</groupId>
     <artifactId>langchain4j-mcp</artifactId>
-    <version>${langchain4j.version}</version>
 </dependency>
 
-<!-- For GitHub models support -->
+<!-- For Microsoft Foundry's OpenAI-compatible endpoint -->
 <dependency>
     <groupId>dev.langchain4j</groupId>
-    <artifactId>langchain4j-github</artifactId>
-    <version>${langchain4j.version}</version>
+    <artifactId>langchain4j-open-ai-official</artifactId>
 </dependency>
 ```
 
-## Xây dựng Dự án
+Máy chủ chuyển sang giao thức truyền tải Streamable HTTP trong `src/main/resources/application.properties`:
+
+```properties
+spring.ai.mcp.server.protocol=MODERN
+```
+
+## Xây dựng dự án
 
 Xây dựng dự án bằng Maven:
 ```bash
-./mvnw clean install -DskipTests
+./mvnw clean verify
 ```
 
-## Chạy Máy chủ
+Trên Windows, chạy `.\mvnw.cmd clean verify`. Các bài kiểm thử khởi chạy một cổng loopback ngẫu nhiên
+và sử dụng MCP Java SDK 2.2.0 cùng LangChain4j 1.24.1 để khám phá và gọi
+mọi công cụ máy tính.
+Không cần thông tin xác thực đám mây. Các lệnh gọi Microsoft Foundry trực tiếp vẫn là một
+bước riêng biệt cần thông tin xác thực.
+
+Máy chủ liên kết với `127.0.0.1` và xác thực tiêu đề Host và Origin theo các danh sách cho phép loopback. Mỗi yêu cầu mang theo phiên bản và các khả năng riêng.
+Các yêu cầu khác nhau có phiên bản và khả năng riêng.
+
+## Chạy máy chủ
 
 ### Sử dụng Java
 
@@ -179,29 +211,41 @@ java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
 
 ### Sử dụng MCP Inspector
 
-MCP Inspector là công cụ hữu ích để tương tác với các dịch vụ MCP. Để sử dụng nó với dịch vụ máy tính này:
+MCP Inspector là công cụ hữu ích để tương tác với các dịch vụ MCP. Để sử dụng công cụ này với dịch vụ máy tính:
 
-1. **Cài đặt và chạy MCP Inspector** trong cửa sổ terminal mới:
+1. **Cài đặt và chạy MCP Inspector** trong một cửa sổ dòng lệnh mới:
    ```bash
-   npx @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0
    ```
 
-2. **Truy cập giao diện web** bằng cách nhấp vào URL được ứng dụng hiển thị (thông thường là http://localhost:6274)
+2. **Truy cập giao diện web** bằng cách nhấp vào URL mà ứng dụng hiển thị (thường là http://localhost:6274)
 
 3. **Cấu hình kết nối**:
-   - Đặt loại giao thức truyền tải thành "SSE"
-   - Đặt URL đến điểm cuối SSE của máy chủ đang chạy: `http://localhost:8080/sse`
-   - Nhấn "Connect"
+   - Đặt loại giao thức truyền tải thành "Streamable HTTP"
+   - Đặt URL thành điểm cuối MCP của máy chủ đang chạy: `http://127.0.0.1:8080/mcp`
+   - Nhấp vào "Connect"
 
 4. **Sử dụng các công cụ**:
-   - Nhấn "List Tools" để xem các phép toán máy tính sẵn có
-   - Chọn một công cụ và nhấn "Run Tool" để thực thi phép toán
+   - Nhấp vào "List Tools" để xem các phép toán máy tính hiện có
+   - Chọn một công cụ rồi nhấp vào "Run Tool" để thực hiện phép toán
 
-![MCP Inspector Screenshot](../../../../../../translated_images/vi/tool.c75a0b2380efcf1a.webp)
+Ảnh chụp màn hình Inspector v0.10.2 cũ sau đây chỉ minh họa `divide`
+kết quả. Giao thức truyền tải SSE và `/sse` URL trong ảnh không phải cấu hình hiện tại ở trên.
+
+![Inspector phiên bản cũ hiển thị phép chia 1 cho 2 với kết quả thành công là 0.50.](../../../../../../translated_images/vi/tool.c75a0b2380efcf1a.webp)
+
+Để kiểm tra CLI theo giao thức hiện tại một cách xác định, hãy chỉ rõ thời kỳ giao thức:
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --connect-timeout 15000 --method tools/call --tool-name add --tool-arg a=5 b=3
+```
+
+Công cụ trả về `5.00 + 3.00 = 8.00`. Nếu không, các đích Inspector tùy ý sẽ
+mặc định dùng thời kỳ giao thức cũ hơn.
 
 ### Sử dụng Docker
 
-Dự án bao gồm Dockerfile để triển khai đóng gói:
+Dự án có Dockerfile để triển khai trong container:
 
 1. **Xây dựng ảnh Docker**:
    ```bash
@@ -210,30 +254,59 @@ Dự án bao gồm Dockerfile để triển khai đóng gói:
 
 2. **Chạy container Docker**:
    ```bash
-   docker run -p 8080:8080 calculator-mcp-service
+   docker run --rm -p 127.0.0.1:8080:8080 -e SERVER_ADDRESS=0.0.0.0 calculator-mcp-service
    ```
 
-Việc này sẽ:
-- Xây dựng ảnh Docker đa giai đoạn với Maven 3.9.9 và Eclipse Temurin 24 JDK
-- Tạo ảnh container tối ưu hóa
-- Mở cổng dịch vụ trên 8080
-- Khởi động dịch vụ máy tính MCP bên trong container
+Thao tác này sẽ:
+- Xây dựng ảnh Docker nhiều giai đoạn với Maven 3.9.16 và Eclipse Temurin 25
+- Tạo ảnh container được tối ưu hóa
+- Cung cấp dịch vụ trên cổng 8080
+- Khởi chạy dịch vụ MCP máy tính bên trong container
 
-Bạn có thể truy cập dịch vụ tại `http://localhost:8080` sau khi container chạy.
+Bạn có thể truy cập dịch vụ tại `http://localhost:8080` sau khi container khởi chạy.
+`SERVER_ADDRESS` cho phép chuyển tiếp cổng của container; cổng được công bố trên máy chủ
+vẫn chỉ khả dụng qua loopback. Hãy xem lại danh sách cho phép và cơ chế ủy quyền trước khi
+triển khai không cục bộ. Việc chạy trong container tách biệt với các bài kiểm thử Maven.
 
 ## Khắc phục sự cố
 
-### Các vấn đề thường gặp với Token GitHub
+### Các vấn đề kết nối mô hình thường gặp
 
-1. **Vấn đề quyền Token**: Nếu bạn nhận lỗi 403 Forbidden, hãy kiểm tra token của bạn có quyền đúng như yêu cầu trong phần cài đặt trước hay không.
+1. **Lỗi xác thực**: Xác nhận rằng `AZURE_OPENAI_API_KEY` thuộc về
+   tài nguyên được xác định bởi `AZURE_OPENAI_ENDPOINT`.
+2. **Không tìm thấy bản triển khai**: Xác nhận rằng `AZURE_OPENAI_DEPLOYMENT` khớp chính xác với
+   tên bản triển khai trong Microsoft Foundry.
+3. **Giới hạn tốc độ**: Kiểm tra hạn mức của bản triển khai và thử lại sau khoảng thời gian
+   mà dịch vụ trả về.
+4. **Kết nối đến máy tính bị từ chối**: Xác nhận máy chủ đang chạy trên cổng
+   8080. Ứng dụng khách LangChain4j sử dụng `localhost`, trong khi máy chủ lắng nghe trên
+   loopback IPv4 (`127.0.0.1`). Nếu `localhost` được phân giải thành IPv6 trên
+   máy của bạn, hãy cấu hình Java ưu tiên IPv4 trước khi khởi chạy ứng dụng khách Maven:
 
-2. **Không tìm thấy Token**: Nếu bạn nhận lỗi "No API key found", đảm bảo biến môi trường GITHUB_TOKEN đã được thiết lập đúng.
+   ```powershell
+   $env:MAVEN_OPTS = "$env:MAVEN_OPTS -Djava.net.preferIPv4Stack=true"
+   ```
 
-3. **Giới hạn tốc độ**: API của GitHub có giới hạn tốc độ. Nếu gặp lỗi giới hạn (mã trạng thái 429), hãy chờ vài phút rồi thử lại.
+   Trong shell POSIX, dùng
+   `export MAVEN_OPTS="${MAVEN_OPTS} -Djava.net.preferIPv4Stack=true"` thay vào đó.
 
-4. **Token hết hạn**: Token GitHub có thể hết hạn. Nếu nhận lỗi xác thực sau một thời gian, hãy tạo token mới và cập nhật biến môi trường.
+Để được trợ giúp thêm, hãy xem
+[tài liệu LangChain4j](https://github.com/langchain4j/langchain4j) và
+[tài liệu Microsoft Foundry](https://learn.microsoft.com/azure/ai-foundry/).
 
-Nếu cần thêm trợ giúp, hãy xem [tài liệu LangChain4j](https://github.com/langchain4j/langchain4j) hoặc [tài liệu API GitHub](https://docs.github.com/en/rest).
+## Kiểm tra mức độ hiểu bài
+
+Một bài kiểm thử cục bộ thành công có cần bản triển khai mô hình trực tiếp không? Không. Các bài kiểm thử Maven
+dùng dữ liệu giả lập cục bộ; các lệnh gọi mô hình trực tiếp cần thông tin xác thực và bản triển khai riêng.
+
+## Tóm tắt
+
+Máy tính cung cấp các công cụ số học qua Streamable HTTP cục bộ. Các bài
+kiểm thử ngoại tuyến kiểm tra dịch vụ MCP riêng biệt với ứng dụng khách mô hình tùy chọn.
+
+## Tiếp theo
+
+Tiếp tục với [ứng dụng khách đầu tiên của bạn](../../../02-client/README.md).
 
 ---
 

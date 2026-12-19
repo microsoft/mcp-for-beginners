@@ -1,85 +1,94 @@
-# Beispiel ausführen
+# Lokale JWT-Autorisierung
 
-## Abhängigkeiten installieren
+Diese Lektion richtet sich nach [MCP-Spezifikation 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Führen Sie einen lokalen Server aus, der ein signiertes Lehrtoken und dessen Geltungsbereich überprüft.
+
+## Was Sie lernen werden
+
+Erzeugen Sie ein Token, rufen Sie ein geschütztes Tool auf und untersuchen Sie einen abgelehnten Geltungsbereich.
+
+## Voraussetzungen
+
+Verwenden Sie Node.js 26.14.0 LTS. Diese lokale HS256-Übung vermittelt Tokenvalidierung und
+die Prüfung des Geltungsbereichs, nicht OAuth für den Produktiveinsatz. Machen Sie sie nicht öffentlich zugänglich und verwenden Sie ihre
+Lehrtokens nicht erneut.
+Sehen Sie sich zuerst die [Authentifizierungslektion](../../README.md) an.
+
+## Einrichten und ausführen
+
+Installieren Sie in diesem Verzeichnis die Abhängigkeiten und erstellen Sie den Build:
 
 ```sh
-npm install
-```
-
-## Build
-
-```sh
+npm ci
 npm run build
 ```
 
-## Tokens generieren
+Erzeugen Sie in PowerShell ein Signaturgeheimnis und anschließend ein kurzlebiges Token:
 
-```sh
+```powershell
+$env:JWT_SECRET = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
 npm run generate
-```
-
-Dies erstellt einen Token in einer Datei *.env*. Der Client wird diesen Token aus der Datei lesen.
-
-## Code ausführen
-
-Starte den Server mit:
-
-```sh
 npm start
 ```
 
-Führe den Client in einem separaten Terminal aus mit:
+Der Generator speichert das Token in der ignorierten `.env.token` Datei, ohne es
+auszugeben oder zu ändern `.env`. Wenn Sie ein weiteres Token erzeugen, wird `.env.token`.
+Teilen Sie das Token nicht und committen Sie die Datei nicht. Beschränken Sie den Zugriff auf die Datei mithilfe der Berechtigungen
+Ihres Betriebssystems. Das Token läuft nach einer Stunde ab.
+Auf POSIX-Systemen legt der Generator vor dem Schreiben Besitzerberechtigungen fest,
+auch wenn eine vorhandene Datei ersetzt wird. Unter Windows müssen Sie die ACL der Datei
+selbst konfigurieren; POSIX-Modusbits bieten keinen Schutz durch Windows-ACLs.
+Führen Sie in einem zweiten Terminal in diesem Verzeichnis `npm run client`aus. Der Client liest
+dieses Token ein und fixiert `2026-07-28`;
+überprüft bei jeder Anfrage HS256, Ablaufzeit, Aussteller, Zielgruppe, Benutzer und `User.Read` den Geltungsbereich
+. Legen Sie beim Neustart des Servers denselben `JWT_SECRET` fest.
 
-```sh
-npm run client
-```
+Der Server bindet sich an `127.0.0.1:8000/mcp`und weist nicht vertrauenswürdige Host/Origin-Werte zurück
+und verwaltet keine sitzungsbasierten Transports. `process-files` erhält seine Dateiliste
+explizit, statt verborgenen sitzungsbezogenen Zustand zu speichern. Der Client
+meldet `Files processed: 3`: Das Beispiel zählt die angegebenen Namen; es
+liest diese Dateien nicht. Ändern Sie in `src/server.ts`den erforderlichen Geltungsbereich von `User.Read`
+zu `User.Write`, erstellen Sie den Build neu und starten Sie den Server neu, um einen `403`zu beobachten. Stellen Sie den ursprünglichen
+Geltungsbereich wieder her und erstellen Sie den Build erneut, wenn Sie fertig sind.
 
-Im Terminal des Servers solltest du eine Ausgabe sehen, die ähnlich aussieht wie:
+## Konzepte
 
-```text
-User exists
-User has required scopes
-Middleware executed
-```
+Ein JSON Web Token (JWT) enthält Claims wie Aussteller und Zielgruppe.
+HS256 signiert das Token mit einem gemeinsamen Geheimnis; ein Geltungsbereich bezeichnet eine Berechtigung.
+Diese lokale Übung ist kein OAuth-Autorisierungsserver.
 
-und im Terminal des Clients solltest du eine Ausgabe sehen, die ähnlich aussieht wie:
+## Fehlerbehebung
 
-```text
-Connected to MCP server with session ID: c1e50d7b-acff-4f11-8f96-5ae490ca1eaa
-Available tools: { tools: [ { name: 'process-files', inputSchema: [Object] } ] }
-Client disconnected.
-Exiting...
-```
+Wenn der Client oder das Token-Prüfskript `Run npm run generate first`,
+meldet, führen Sie `npm run generate` in diesem Verzeichnis aus, um `.env.token`zu erstellen, und versuchen Sie es erneut.
 
-### Änderungen vornehmen
+Wenn der Client `401`erhält, erzeugen Sie ein neues Token mit demselben `JWT_SECRET`
+, das der laufende Server verwendet. Prüfen Sie, ob der Server läuft, falls die Verbindung
+abgelehnt wird.
 
-Lass uns sicherstellen, dass wir die Scopes verstehen. Öffne die Datei *server.ts* und finde diesen Code:
+## Regressionstests ausführen
 
-```typescript
- if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-    }
-```
+Führen Sie `npm test` in diesem Verzeichnis aus, um die Regressionen bei der Token-Erzeugung und der Token-Datei
+auszuführen. Die gemeinsame JavaScript-Validierungssuite führt diese Tests ebenfalls aus.
+Der POSIX-Berechtigungstest wird unter Windows übersprungen und überprüft keine Windows-ACLs.
 
-Das bedeutet, dass der übergebene Token "User.Read" enthalten muss. Ändern wir das zu "User.Write". Führe nun `npm run build` aus und starte den Server neu mit `npm start`. Du solltest jetzt sehen, dass die Authentifizierung fehlschlägt, da wir diesen Scope nicht haben (wir haben User.Read und Admin.Write):
+## Überprüfen Sie Ihr Verständnis
 
-Der Client zeigt jetzt an:
+Gewährt eine gültige Signatur allein Zugriff? Nein. Dieser Server prüft außerdem
+die Claims des Tokens und den erforderlichen Geltungsbereich.
 
-```text
-Error initializing client: Error: Error POSTing to endpoint (HTTP 403): Forbidden - insufficient scopes
-```
+## Zusammenfassung
 
-und im Terminal des Servers kannst du sehen, dass es sagt:
+Der Server prüft die Signatur, die Claims und den erforderlichen Geltungsbereich eines Tokens.
 
-```text
-User exists
-```
+## Wie geht es weiter?
 
-und dass es nicht über diesen Punkt hinausgeht.
-
-Entweder füge diesen Scope "User.Write" hinzu, führe `npm run generate` aus und starte den Client erneut, ODER ändere den Servercode zurück.
+Fahren Sie fort mit [OAuth](../../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
 ---
 
-**Haftungsausschluss**:  
-Dieses Dokument wurde mit dem KI-Übersetzungsdienst [Co-op Translator](https://github.com/Azure/co-op-translator) übersetzt. Obwohl wir uns um Genauigkeit bemühen, beachten Sie bitte, dass automatisierte Übersetzungen Fehler oder Ungenauigkeiten enthalten können. Das Originaldokument in seiner ursprünglichen Sprache sollte als maßgebliche Quelle betrachtet werden. Für kritische Informationen wird eine professionelle menschliche Übersetzung empfohlen. Wir übernehmen keine Haftung für Missverständnisse oder Fehlinterpretationen, die sich aus der Nutzung dieser Übersetzung ergeben.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Haftungsausschluss**:
+Dieses Dokument wurde mit dem KI-Übersetzungsdienst [Co-op Translator](https://github.com/Azure/co-op-translator) übersetzt. Obwohl wir uns um Genauigkeit bemühen, beachten Sie bitte, dass automatisierte Übersetzungen Fehler oder Ungenauigkeiten enthalten können. Das Originaldokument in seiner Ursprungssprache gilt als maßgebliche Quelle. Bei kritischen Informationen wird eine professionelle menschliche Übersetzung empfohlen. Wir übernehmen keine Haftung für Missverständnisse oder Fehlinterpretationen, die aus der Verwendung dieser Übersetzung entstehen.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,47 +1,75 @@
-# הפעלת הדוגמה הזו
+# לקוח MCP של Python
 
-מומלץ להתקין את `uv` אך זה לא חובה, עיין ב[הוראות](https://docs.astral.sh/uv/#highlights)
+השיעור הזה מתמקד ב [מפרט MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- צור סביבת עבודה וירטואלית
+הפעילו לקוח שמפעיל שרת MCP מקומי ומתקשר איתו.
 
-```bash
-python -m venv venv
-```
+## מה תלמדו
 
-## -1- הפעל את סביבת העבודה הווירטואלית
+גלה את יכולות השרת, קרא משאב והפעל כלי.
 
-```bash
-venv\Scripts\activate
-```
+## דרישות קדם
 
-## -2- התקן את התלויות
+השתמשו ב-CPython **3.13.17** וגם **mcp==2.3.0**.
 
-```bash
-pip install "mcp[cli]"
-```
+## הגדרה והפעלה
 
-## -3- הפעל את הדוגמה
+מתוך התיקייה הזו:
 
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python client.py
 ```
 
-אתה אמור לראות פלט דומה ל:
+ב-macOS או Linux, הפעילו באמצעות `source .venv/bin/activate`.
+הלקוח מפעיל `server.py` דרך stdio באמצעות `sys.executable`, מגלה
+את השרת, מציג כלים ומשאבים, קורא `greeting://World`, ומפעיל
+`add(1, 7)`. תוצאת הכלי היא `{"result": 8}`.
+stdio פירושו שהתהליכים מחליפים הודעות דרך הקלט והפלט הסטנדרטיים;
+`sys.executable` מזהה את מפרש Python שמפעיל את הלקוח.
 
-```text
-LISTING RESOURCES
-Resource:  ('meta', None)
-Resource:  ('nextCursor', None)
-Resource:  ('resources', [])
-INFO Processing request of type ListToolsRequest server.py:534
-LISTING TOOLS
-Tool:  add
-READING RESOURCE
-INFO Processing request of type ReadResourceRequest server.py:534
-CALL TOOL
-INFO Processing request of type CallToolRequest server.py:534
-[TextContent(type='text', text='8', annotations=None)]
-```
+## מה תלמדו
+
+`Client(..., mode="2026-07-28")` מונע חזרה אוטומטית ל
+לחיצת יד מדור קודם (החלפת הודעות ראשונית לצורך משא ומתן על הפרוטוקול). מצב נעוץ שומר במטמון
+תוצאת גילוי סינתטית: ערך שנוצר
+באופן מקומי ולא התקבל מהשרת. כתוצאה מכך,
+`session.discover()` יכול להחזיר בלי ליצור קשר עם השרת. הלקוח
+משתמש במפורש ב־ `send_discover("2026-07-28")`, מאמת את `DiscoverResult`, ו
+מאמץ את התוצאה שהוחזרה עבור בקשות עוקבות.
+אובייקטי תוצאה מטיפוסים מוגדרים מציגים את `.tools`, `.resources`, וכן את `.resource_templates`;
+הם אינם רשימות פשוטות.
+
+מתיקיית השורש של המאגר, הריצו את
+[בדיקות Python המשותפות](../../../tests/python/README.md).
+הן גם מריצות את הלקוח מתוך ספריית עבודה אחרת.
+
+לתרגיל רשות מקומי לחיפוש בקוד, ראו
+[חיפוש קוד באמצעות stdio](./code-lookup/README.md). הוא בוחן את ההבדל
+בין בחירת תיקייה, הרשאות התהליך וחשיפת נתוני המודל.
+
+תבנית המקור: [תעבורות לקוח רשמיות של ה-SDK](https://py.sdk.modelcontextprotocol.io/client/transports/).
+
+## פתרון בעיות
+
+אם הלקוח אינו יכול לייבא `mcp`, הפעל את הסביבה שבה התקנת
+את הדרישות. אם האיתור נכשל, בדוק את פלט השגיאה וודא שקובצי
+הלקוח והשרת נמצאים בתיקיית הפתרון הזו.
+
+## בדקו את הבנתכם
+
+למה הלקוח הזה שולח בקשת גילוי מפורשת? מצב ההצמדה לבדו יכול
+להחזיר תוצאה סינתטית שמורה במטמון במקום ליצור קשר עם השרת.
+
+## סיכום
+
+הלקוח מפעיל שרת, מגלה את היכולות שלו ומפעיל כלי.
+
+## מה הלאה
+
+המשך ל [שיעור על לקוח LLM](../../../03-llm-client/README.md).
 
 ---
 

@@ -1,69 +1,100 @@
-# Weather MCP Server
+# שרת MCP למזג אוויר
 
-זהו שרת MCP לדוגמה בפייתון שמממש כלים למזג האוויר עם תגובות מדומות. ניתן להשתמש בו כבסיס לשרת MCP משלך. הוא כולל את התכונות הבאות:
+למדו על כלים, משאבים והנחיות מטיפוסים מוגדרים.
+שיעור זה תואם ל [מפרט MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+השתמשו ב-CPython **3.13.17**, ב-SDK של MCP **2.3.0**, ובאופן אופציונלי ב-debugpy **1.8.22**,
+ובאופן אופציונלי ב-Inspector **2.18.0**. נתוני מזג האוויר הם נתוני דוגמה דטרמיניסטיים,
+ולא תחזית עדכנית; אין צורך בחשבון חיצוני של שירות מזג אוויר.
 
-- **כלי מזג אוויר**: כלי שמספק מידע מדומה על מזג האוויר על בסיס המיקום הנתון.
-- **חיבור ל-Agent Builder**: תכונה שמאפשרת לך לחבר את שרת ה-MCP ל-Agent Builder לצורך בדיקות וניפוי שגיאות.
-- **ניפוי שגיאות ב-[MCP Inspector](https://github.com/modelcontextprotocol/inspector)**: תכונה שמאפשרת לך לנפות תקלות בשרת ה-MCP באמצעות MCP Inspector.
+זהו המדריך הנלווה שניתן להריץ עבור [מעבדה 3](../../README.md). כלי מבצע
+את חיפוש מזג האוויר, משאב מסביר את נתוני הדוגמה, והנחיה מספקת
+בקשה לשימוש חוזר עבור מודל.
 
-## התחלה עם תבנית Weather MCP Server
+## התקנה והפעלה
 
-> **דרישות מוקדמות**
->
-> להרצת שרת ה-MCP במחשב הפיתוח המקומי שלך, תזדקק ל:
->
-> - [Python](https://www.python.org/)
-> - (*לא חובה - אם אתה מעדיף uv*) [uv](https://github.com/astral-sh/uv)
-> - [הרחבת ניפוי שגיאות לפייתון](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+מתיקייה זו ב-PowerShell:
 
-## הכנת הסביבה
+```powershell
+python -m venv "$env:TEMP\mcp10-weather"
+$python = "$env:TEMP\mcp10-weather\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-יש שתי גישות להגדרת הסביבה לפרויקט זה. תוכל לבחור את אחת מהן לפי העדפתך.
+השאירו את השרת פועל. נקודת הקצה שלו היא `http://127.0.0.1:3001/mcp`.
+במקום זאת, להרצה באמצעות stdio, הריצו `& $python .\src\__init__.py stdio` דרך לקוח MCP
+; ‏stdout שמור להודעות פרוטוקול. בסיום עצרו את שרת HTTP באמצעות
+Ctrl+C.
 
-> שים לב: טען מחדש את VSCode או את המסוף כדי לוודא שמשתמשים בפייתון של הסביבה הווירטואלית לאחר יצירת הסביבה הווירטואלית.
+עבור uv, הגדירו `UV_PROJECT_ENVIRONMENT` לנתיב ייעודי וקצר, כגון
+`$env:TEMP\mcp10-weather-uv`. כדי להשתמש ברזולוציה הטרנזיטיבית שנכללה במאגר, הריצו
+`uv sync --frozen --extra dev
+--python 3.13.17`, ואז `uv run --frozen python src/__init__.py http`.
+עיינו בהערות ההתקנה והפלטפורמות של [המודול](../../../README.md#install-and-test-the-complete-module).
 
-| גישה | שלבים |
-| -------- | ----- |
-| שימוש ב-`uv` | 1. צור סביבה וירטואלית: `uv venv` <br>2. הרץ ב-VSCode את הפקודה "***Python: Select Interpreter***" ובחר את הפייתון מהסביבה הווירטואלית שנוצרה <br>3. התקן את התלויות (כולל תלויות פיתוח): `uv pip install -r pyproject.toml --extra dev` |
-| שימוש ב-`pip` | 1. צור סביבה וירטואלית: `python -m venv .venv` <br>2. הרץ ב-VSCode את הפקודה "***Python: Select Interpreter***" ובחר את הפייתון מהסביבה הווירטואלית שנוצרה<br>3. התקן את התלויות (כולל תלויות פיתוח): `pip install -e .[dev]` |
+## תרגלו את כל היכולות
 
-לאחר שהגדרת את הסביבה, תוכל להריץ את השרת במחשב הפיתוח המקומי שלך דרך Agent Builder כלקוח MCP כדי להתחיל:
-1. פתח את לוח הבקרה לניפוי שגיאות ב-VS Code. בחר `Debug in Agent Builder` או לחץ על `F5` כדי להתחיל בניפוי שגיאות של שרת ה-MCP.
-2. השתמש ב-Agent Builder של Microsoft Foundry Toolkit כדי לבדוק את השרת עם [הבקשה הזו](../../../../../../../../../../../open_prompt_builder). השרת יתחבר אוטומטית ל-Agent Builder.
-3. לחץ על `Run` כדי לבדוק את השרת עם ההוראה.
+פעלו לפי [הגדרת Inspector המשותפת](../../../inspector/README.md) במקום
+להתקין את חבילת התלויות הישנה של Inspector 2.0. היא אופציונלית ואינה
+חלק מתלויות זמן הריצה של השרת.
 
-**כל הכבוד**! הצלחת להריץ בהצלחה את Weather MCP Server במחשב הפיתוח המקומי שלך דרך Agent Builder כלקוח MCP.
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+| פעולה | קלט | תוצאה צפויה |
+| --- | --- | --- |
+| `server/discover` | ללא ארגומנטים | כולל `2026-07-28` וזהות השרת |
+| `tools/list` | ללא ארגומנטים | `get_weather` עם סכמות קלט ופלט |
+| `tools/call` | `get_weather`, סיאטל | `temperature_c: 21`, `condition: Sunny`, ומקור נתונים סינתטיים |
+| `resources/read` | `weather://guide` | מסביר את נתוני הדוגמה |
+| `prompts/get` | `weather_report`, סיאטל | הבהרה לגבי נתונים סינתטיים |
 
-## מה כלול בתבנית
+הציגו את רשימת המשאבים וההנחיות לפני קריאתם. מיקומים ריקים מחזירים
+תוצאת כלי עם `isError: true`; משאבים חסרים גורמים לשגיאת JSON-RPC
+`-32602`. ה-SDK מספק את הנדרשים `resultType`, מטא-נתוני זהות ו
+רמזים למטמון ללא סריאליזציה מותאמת אישית של הפרוטוקול.
 
-| תיקיה / קובץ| תוכן                                     |
-| ------------ | -------------------------------------------- |
-| `.vscode`    | קבצי VSCode לניפוי שגיאות                   |
-| `.aitk`      | הגדרות עבור Microsoft Foundry Toolkit                |
-| `src`        | קוד המקור של שרת ה-MCP למזג האוויר   |
+עבור Agent Builder, הוסיפו ידנית נקודת קצה מקומית מסוג Streamable HTTP ו
+אין `.aitk` תצורה או התחברות אוטומטית
+מסופקת. סוכן שמתארח בענן אינו יכול לגשת לשרת המקומי שלכם.
 
-## איך לנפות שגיאות ב-Weather MCP Server
+## ניפוי שגיאות ובדיקות
 
-> הערות:
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) הוא כלי ויזואלי למפתחים לבדיקות וניפוי שגיאות של שרתי MCP.
-> - כל מצבי הניפוי תומכים בנקודות עצירה, כך שתוכל להוסיף נקודות עצירה בקוד מימוש הכלי.
+עצרו את המאזין הקיים, בחרו סביבה זו ב-VS Code והפעילו:
 
-| מצב ניפוי | תיאור | שלבים לניפוי שגיאות |
-| ---------- | ----------- | --------------- |
-| Agent Builder | ניפוי שגיאות של שרת ה-MCP ב-Agent Builder דרך Microsoft Foundry Toolkit. | 1. פתח את לוח הבקרה לניפוי שגיאות ב-VS Code. בחר `Debug in Agent Builder` ולחץ על `F5` כדי להתחיל בניפוי שגיאות של שרת ה-MCP.<br>2. השתמש ב-Agent Builder של Microsoft Foundry Toolkit כדי לבדוק את השרת עם [הבקשה הזו](../../../../../../../../../../../open_prompt_builder). השרת יתחבר אוטומטית ל-Agent Builder.<br>3. לחץ על `Run` כדי לבדוק את השרת עם ההוראה. |
-| MCP Inspector | ניפוי שגיאות של שרת ה-MCP באמצעות MCP Inspector. | 1. התקן [Node.js](https://nodejs.org/)<br> 2. הגדר Inspector: `cd inspector` && `npm install` <br> 3. פתח את לוח הבקרה לניפוי שגיאות ב-VS Code. בחר `Debug SSE in Inspector (Edge)` או `Debug SSE in Inspector (Chrome)`. לחץ על F5 כדי להתחיל בניפוי שגיאות.<br> 4. כאשר MCP Inspector יופעל בדפדפן, לחץ על כפתור `Connect` כדי להתחבר לשרת MCP זה.<br> 5. לאחר מכן תוכל ל`List Tools`, לבחור כלי, להזין פרמטרים, ו`Run Tool` כדי לנפות את קוד השרת שלך.<br> |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-## יציאות ברירת מחדל והתאמות אישיות
+חברו את Python Debugger אל `127.0.0.1:5678`, הגדירו נקודת עצירה בתוך `get_weather`,
+והתחברו ל-Inspector בנפרד. אין פרופיל הפעלה מורכב שהוגדר מראש
+לאימות אוטומטי, התקינו את סביבת הבדיקות של
+[שורש המודול](../../../README.md#install-and-test-the-complete-module),
+ואז הריצו מתוך תיקיית המודול:
 
-| מצב ניפוי | יציאות | הגדרות | התאמות אישיות | הערה |
-| ---------- | ----- | ------------ | -------------- |-------------- |
-| Agent Builder | 3001 | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | ערוך את [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) כדי לשנות יציאות אלה. | אין |
-| MCP Inspector | 3001 (שרת); 5173 ו-3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | ערוך את [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) כדי לשנות יציאות אלה.| אין |
+```powershell
+& $python -m pytest -q tests\test_protocol.py tests\test_tools.py
+```
 
-## משוב
+הבדיקות מכסות את כלי מזג האוויר, המשאב וההנחיה באמצעות ה-SDK האמיתי.
+ניפוי שגיאות חזותי וחיבורים ל-Agent Builder דורשים בדיקה אינטראקטיבית.
 
-אם יש לך משוב או הצעות לתבנית זו, אנא פתח נושא ב-[מאגר GitHub של Microsoft Foundry Toolkit](https://github.com/microsoft/vscode-ai-toolkit/issues)
+## הגדירו את HTTP באופן בטוח
+
+הגדירו `PORT` לפני ההפעלה כדי לבחור יציאה אחרת, ועדכנו את כתובת הלקוח.
+השרת מקבל רק את כותרת Host המקומית המתאימה/ואת Origin. אין לו
+אימות: אל תחשפו אותו דרך מנהרה ואל תקשרו אותו לכתובת ציבורית.
+למידע על הרשאות, TLS, בידוד והרשאות לכל משתמש בסביבת ייצור, עיינו ב
+גבול [הפריסה](../../../README.md#connect-and-deploy-safely).
+
+## פתרון בעיות
+
+- אם המאזין אינו יכול לפעול כי יציאה 3001 תפוסה, עצרו את השרת האחר
+  או הגדירו `PORT` ועדכנו את כתובת הלקוח.
+- אם Inspector אינו מצליח להתחבר, בדקו שהשרת פועל וש
+  בחרתם HTTP עבור הכתובת המקומית או stdio עבור פקודת Python.
+- אם כלי מדווח על מיקום לא תקין, ספקו מחרוזת שאינה ריקה שאורכה לכל היותר
+  120 תווים. משאב חסר הוא שגיאת פרוטוקול, לא נתוני מזג אוויר.
+
+חזרו אל [מעבדה 3](../../README.md).
 
 ---
 

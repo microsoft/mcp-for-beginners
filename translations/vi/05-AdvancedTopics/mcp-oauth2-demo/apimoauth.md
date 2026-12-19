@@ -1,174 +1,204 @@
-# Triển khai Ứng dụng Spring AI MCP lên Azure Container Apps
+# Lập kế hoạch triển khai MCP được bảo vệ bằng OAuth với Azure
 
-> [!WARNING]
-> Máy chủ ủy quyền/tài nguyên kết hợp này nhằm mục đích học tập và sử dụng thử/nghiệm. Các hệ thống sản xuất nên sử dụng nhà cung cấp danh tính riêng biệt,
-> khóa ký bền vững và thông tin đăng nhập được lưu trữ trong kho bí mật được quản lý.
+Bài học này hướng đến [đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Azure Container Apps lưu trữ container; Azure API Management (APIM) là
+cổng nằm trước điểm cuối MCP của ứng dụng.
 
+**Giai đoạn 5 · Nâng cao · Ước tính 60–120 phút**, không tính thiết lập, tải xuống,
+và cấp phát tài nguyên đám mây. Trước tiên hãy hoàn thành [Bảo mật Mô-đun 02](../../02-Security/README.md),
+bài học OAuth [cục bộ](README.md), và [Mô-đun 09](../../09-CaseStudy/README.md).
+APIM là một cổng có thể xác thực và định tuyến các yêu cầu trước khi chúng đến
+phần phụ trợ của bạn; nó không thay thế các bước kiểm tra ủy quyền ở phần phụ trợ.
+Chia sẻ tài nguyên giữa các nguồn gốc (CORS) kiểm soát những nguồn gốc trình duyệt nào có thể đọc
+phản hồi; đây không phải là giải pháp thay thế cho việc ủy quyền.
+OpenID Connect (OIDC) là một lớp định danh được xây dựng trên OAuth.
 
+> [!IMPORTANT]
+> Phụ lục này là danh sách kiểm tra thiết kế triển khai, không phải hướng dẫn triển khai Azure đã được thử nghiệm.
+> Bản demo cục bộ chưa chỉnh sửa
+> chưa sẵn sàng để mở cổng truy cập công khai. Các bài kiểm tra cục bộ không sử dụng Container App, chính sách APIM, nhà cung cấp danh tính bên ngoài
+> hay thông tin xác thực đám mây nào.
 
+## Bạn sẽ học được gì
 
-```bash
-az containerapp up \
-  --name my-mcp-app \
-  --resource-group MyResourceGroup \
-  --location eastus \
-  --environment MyContainerEnv \
-  --image myregistry.azurecr.io/my-mcp-server:latest \
-  --ingress external \
-  --target-port 8080 \
-  --query properties.configuration.ingress.fqdn
-```
+- Xác định tài nguyên MCP công khai và nhà phát hành của máy chủ ủy quyền.
+- Mô tả các bước kiểm tra cần thiết ở cổng và phần phụ trợ.
+- Lập kế hoạch kiểm thử nghiệm thu trước khi tuyên bố một bản triển khai đã sẵn sàng cho môi trường sản xuất.
 
-Lệnh này tạo một Container App có thể truy cập công khai với HTTPS được bật (Azure cấp chứng chỉ TLS miễn phí cho tên miền mặc định `*.azurecontainerapps.io` ([Tên miền tùy chỉnh và chứng chỉ được quản lý miễn phí trong Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements))). Kết quả lệnh bao gồm tên miền đầy đủ của ứng dụng (ví dụ `my-mcp-app.eastus.azurecontainerapps.io`), đây là cơ sở của **URL issuer**. Đảm bảo đã bật ingress HTTP (như trên) để APIM có thể truy cập ứng dụng. Trong cấu hình kiểm thử/ phát triển, sử dụng tùy chọn `--ingress external` (hoặc liên kết một tên miền tùy chỉnh với TLS theo [tài liệu Microsoft](https://learn.microsoft.com/azure/container-apps/custom-domains-managed-certificates) ([Tên miền tùy chỉnh và chứng chỉ được quản lý miễn phí trong Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements))). Lưu trữ các thuộc tính nhạy cảm (như bí mật client OAuth) trong secrets của Container Apps hoặc Azure Key Vault, và ánh xạ chúng vào container dưới dạng biến môi trường. 
+## Phiên bản mục tiêu và mã nguồn đã kiểm thử
 
-## Cấu hình Spring Authorization Server
+| Thành phần | Mục tiêu |
+|---|---|
+| Đặc tả MCP | 2026-07-28 |
+| Java LTS | Temurin 25.0.5.1+2 |
+| Maven | 3.9.16 |
+| Spring Boot | Xem [pom.xml](../../../../05-AdvancedTopics/mcp-oauth2-demo/pom.xml) |
+| Spring AI | 2.1.0 |
+| MCP Java SDK | 2.2.0 |
+| MCP Inspector | 2.18.0 |
+| Node.js cho Inspector | 26.14.0 |
 
-Trong mã ứng dụng Spring Boot của bạn, bao gồm các starter của Spring Authorization Server và Resource Server. Cấu hình một `RegisteredClient` (cho grant `client_credentials` trong dev/test) và nguồn khóa JWT. Ví dụ, trong `application.properties` bạn có thể thiết lập:
+Bắt đầu với [hướng dẫn thiết lập cục bộ và Inspector](README.md). Phần
+triển khai thực tế, thay vì một ví dụ cấu hình thứ hai, mới là tài liệu tham chiếu:
 
-```properties
-# OAuth2 client (for testing token issuance)
-demo.oauth.client-id=${OAUTH_CLIENT_ID:mcp-client}
-demo.oauth.client-secret=${OAUTH_CLIENT_SECRET}
-```
+- [Application.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/java/com/example/mcp/Application.java) đăng ký
+  công cụ greeting và các danh sách cho phép Host/và Origin trên loopback.
+- [SecurityConfiguration.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/java/com/example/mcp/SecurityConfiguration.java)
+  tách biệt bộ lọc máy chủ ủy quyền và máy chủ tài nguyên, công bố
+  siêu dữ liệu tài nguyên được bảo vệ, đồng thời xác thực nhà phát hành, đối tượng người nhận tài nguyên và phạm vi.
+- [application.properties](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/resources/application.properties) định nghĩa
+  nhà phát hành, tài nguyên và cổng cục bộ.
+- [OAuthMcpProtocolTest.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/test/java/com/example/mcp/OAuthMcpProtocolTest.java)
+  kiểm thử việc cấp mã thông báo cục bộ, siêu dữ liệu, các lệnh gọi MCP đã xác thực và
+  các trường hợp từ chối truyền tải.
+- [SecurityConfigurationTest.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/test/java/com/example/mcp/SecurityConfigurationTest.java)
+  kiểm tra cấu hình máy khách và từ chối nhà phát hành cũng như đối tượng người nhận JWT không chính xác.
 
-Kích hoạt Authorization Server và Resource Server bằng cách định nghĩa chuỗi bộ lọc bảo mật. Ví dụ:
+Các bài kiểm thử đó không chứng minh rằng một cổng sẽ giữ nguyên hành vi tương tự.
+Bài thực hành này không cung cấp chính sách APIM có thể triển khai.
 
-```java
-@Configuration
-@EnableWebSecurity
-public class SecurityConfiguration {
+## Chọn tài nguyên công khai và nhà phát hành
 
-    @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        OAuth2AuthorizationServerConfigurer<HttpSecurity> authzServer = OAuth2AuthorizationServerConfigurer.authorizationServer();
-        http
-            .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
-            // Bật các điểm cuối của Máy chủ Ủy quyền
-            .apply(authzServer.and())
-            // Bật Máy chủ Tài nguyên (xác thực JWT trên các yêu cầu đến)
-            .oauth2ResourceServer(oauth2 -> oauth2.jwt(withDefaults()))
-            // Tắt CSRF (máy chủ MCP không dựa trên trình duyệt)
-            .csrf(csrf -> csrf.disable())
-            // Cho phép CORS cho các công cụ demo của khách hàng
-            .cors(withDefaults());
-        return http.build();
-    }
+Mục **nhà phát hành** xác định máy chủ ủy quyền ký mã thông báo.
+Mục **đối tượng người nhận tài nguyên** xác định API mà mã thông báo có thể truy cập. ID máy khách
+xác định ứng dụng gọi; nó không phải đối tượng người nhận tài nguyên MCP.
 
-    // Định nghĩa một khách hàng bộ nhớ trong (RegisteredClient) và một nguồn JWK:
-    @Bean
-    public RegisteredClientRepository registeredClientRepository(
-        @Value("${demo.oauth.client-id}") String clientId,
-        @Value("${demo.oauth.client-secret}") String clientSecret) {
-      PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
-        RegisteredClient client = RegisteredClient.withId("1")
-        .clientId(clientId)
-        .clientSecret(encoder.encode(clientSecret))
-            .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
-            .scope("mcp.read")
-            .clientSettings(ClientSettings.builder().build())
-            .tokenSettings(TokenSettings.builder().build())
-            .build();
-        return new InMemoryRegisteredClientRepository(client);
-    }
+Ví dụ sau đây là các giá trị giữ chỗ cho thiết kế, không phải điểm cuối đã triển khai:
 
-    @Bean
-    public JWKSource<SecurityContext> jwkSource() {
-        // Tạo khóa RSA (dành cho phát triển/kiểm thử, tạo mới mỗi lần khởi động)
-        RSAKey rsaKey = new RSAKeyGenerator(2048).keyID("1").generate();
-        JWKSet jwkSet = new JWKSet(rsaKey);
-        return (selector, context) -> selector.select(jwkSet);
-    }
-}
-```
+| Thiết lập | Ví dụ | Thỏa thuận cần thiết |
+|---|---|---|
+| Tài nguyên MCP công khai | `https://mcp.example.com/mcp` | Tham số `resource` của máy khách, đối tượng người nhận JWT, kiểm tra đối tượng người nhận của APIM và kiểm tra đối tượng người nhận ở phần phụ trợ |
+| Nhà phát hành của máy chủ ủy quyền | `https://login.example.com/tenant` | Siêu dữ liệu nhà cung cấp, nhà phát hành JWT, độ tin cậy của APIM và độ tin cậy của phần phụ trợ |
+| Quyền cần thiết | `mcp.access` | Quyền của mã thông báo và các quy tắc ủy quyền ở cả/cổng lẫn phần phụ trợ |
+| Siêu dữ liệu tài nguyên được bảo vệ | URL HTTPS công khai được thông báo trong thử thách MCP | Mục `resource` trong siêu dữ liệu là tài nguyên MCP công khai; `authorization_servers` xác định nhà phát hành đáng tin cậy |
 
-Cấu hình này sẽ tiết lộ các endpoint OAuth2 mặc định: `/oauth2/token` để lấy token và `/oauth2/jwks` cho JSON Web Key Set. (Mặc định Spring’s `AuthorizationServerSettings` ánh xạ `/oauth2/token` và `/oauth2/jwks` ([Mô hình Cấu hình :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)).) Máy chủ phát hành token truy cập JWT được ký bởi khóa RSA ở trên và công bố khóa công khai tại `https://<your-app>:/oauth2/jwks`. 
+Dùng URI tài nguyên MCP công khai làm đối tượng người nhận, kể cả khi APIM truy cập một
+tên máy chủ phần phụ trợ riêng khác. Giữ cho các giá trị này nhất quán thay vì
+nới lỏng xác thực để chấp nhận ID máy khách hoặc mã thông báo của một API không liên quan.
 
-**Kích hoạt khám phá OpenID Connect:** Để APIM tự động lấy issuer và JWKS, hãy kích hoạt endpoint cấu hình nhà cung cấp OIDC bằng cách thêm `.oidc(Customizer.withDefaults())` trong cấu hình bảo mật của bạn ([Mô hình Cấu hình :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)). Ví dụ:
+Mẫu sử dụng quy trình cấp thông tin xác thực máy khách cục bộ, một danh mục máy khách trong bộ nhớ
+và các khóa ký được tạo khi khởi động. Thay đổi `DEMO_OAUTH_ISSUER` hoặc
+`DEMO_OAUTH_RESOURCE` sẽ thay đổi địa chỉ demo; việc đó không tích hợp với nhà cung cấp
+danh tính bên ngoài, lưu trữ khóa lâu dài hay cấu hình độ tin cậy cho môi trường sản xuất.
 
-```java
-http
-  .apply(authzServer.and())
-  .securityMatcher(authzServer.getEndpointsMatcher())
-  .with(authzServer, authz -> authz
-      .oidc(Customizer.withDefaults()));  // <– cho phép /.well-known/openid-configuration
-```
+Đối với môi trường sản xuất, hãy triển khai và xác thực tích hợp riêng với máy chủ ủy quyền
+cùng quy trình luân chuyển khóa và quản lý thông tin xác thực bền vững trước khi
+triển khai. Máy khách tương tác cần dùng quy trình mã ủy quyền OAuth 2.1 với
+PKCE, xác thực nhà phát hành của phản hồi ủy quyền và các yêu cầu đăng ký máy khách
+hiện hành, ưu tiên CIMD thay cho DCR đã lỗi thời. Bản demo máy-máy cục bộ
+không triển khai các luồng tương tác đó. Hãy làm theo
+[các yêu cầu ủy quyền MCP hiện hành](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
 
-Endpoint này tiết lộ `/.well-known/openid-configuration` mà APIM có thể dùng để lấy metadata. Cuối cùng, bạn có thể muốn tùy chỉnh claim **audience** trong JWT để kiểm tra `<audiences>` của APIM sẽ vượt qua. Ví dụ, thêm một token customizer:
+## Chuẩn bị ranh giới Container App
 
-```java
-@Bean
-public OAuth2TokenCustomizer<OAuth2TokenClaimsContext> tokenCustomizer() {
-    return context -> {
-        // Đặt một đối tượng tùy chỉnh (ví dụ: ID khách hàng hoặc nhận dạng API)
-        context.getClaims().audience(Collections.singletonList("mcp-client"));
-    };
-}
-```
+Dùng một ứng dụng container độc lập cho máy chủ Java tùy chỉnh này. Việc lưu trữ container
+không tự động bổ sung hay nâng cấp khả năng ủy quyền MCP.
 
-Điều này đảm bảo token mang `"aud": ["mcp-client"]`, khớp với client ID hoặc phạm vi mà APIM mong đợi. 
+1. Tạo bản dựng và xác minh dự án cục bộ bằng cách sử dụng [README](README.md), sau đó
+   tạo bản dựng từ [Dockerfile](../../../../05-AdvancedTopics/mcp-oauth2-demo/Dockerfile) trong môi trường có Docker. Việc
+   thực thi container không nằm trong phạm vi các bài kiểm thử Maven cục bộ.
+2. Lập kế hoạch cổng đích ingress là **8081**, để khớp với mẫu này. Cấu hình mặc định của mẫu
+   `SERVER_ADDRESS=127.0.0.1` không thể truy cập thông qua chuyển tiếp cổng container.
+   Việc liên kết bên trong container bằng `SERVER_ADDRESS=0.0.0.0` là cần thiết cho
+   ingress nhưng không khiến ứng dụng sẵn sàng sử dụng công khai.
+3. Giữ trình xác thực tiêu đề SDK. Thay các danh sách cho phép chỉ dùng cục bộ bằng
+   các giá trị Host phần phụ trợ được xem xét rõ ràng,/cùng các Origin trình duyệt được phê duyệt cho cấu trúc liên kết đã chọn. Đừng xóa bước xác thực hoặc dùng ký tự đại diện
+   không giới hạn để khiến định tuyến hoạt động. Chỉ tin cậy các tiêu đề chuyển tiếp từ
+   cổng mà bạn kiểm soát.
+   Hãy chỉ tin cậy các tiêu đề chuyển tiếp từ cổng mà bạn kiểm soát.
+4. Ưu tiên phần phụ trợ riêng tư mà APIM có thể truy cập, hoặc giới hạn ingress của phần phụ trợ trong
+   mạng cổng dự kiến. Đừng khiến Container App có thể truy cập công khai
+   chỉ để đơn giản hóa cấu hình cổng.
+5. Yêu cầu HTTPS tại ranh giới công khai và xác thực chứng chỉ TLS của phần phụ trợ.
+   Lưu thông tin xác thực trong kho bí mật được quản lý hoặc Key Vault, không lưu trong các lớp ảnh,
+   lệnh hay tệp mã nguồn.
+6. Giải quyết vấn đề lưu trữ khóa lâu dài và tích hợp nhà cung cấp trước khi thêm bản sao.
+   Các khóa ký theo từng tiến trình trong bản demo chưa chỉnh sửa không phải là một dịch vụ
+   định danh dùng chung và sẽ thay đổi khi dịch vụ khởi động lại.
 
-## Tiết lộ các Endpoint Token và JWKS
+Để biết các lựa chọn lưu trữ và ingress được hỗ trợ, hãy xem
+[MCP trên Container Apps](https://learn.microsoft.com/azure/container-apps/mcp-overview)
+và [ingress của Container Apps](https://learn.microsoft.com/azure/container-apps/ingress-overview).
 
-Sau khi triển khai, **URL issuer** của ứng dụng bạn sẽ là `https://<app-fqdn>`, ví dụ `https://my-mcp-app.eastus.azurecontainerapps.io`. Các endpoint OAuth2 của nó là:
+## Cấu hình ranh giới APIM
 
-- **Token endpoint:** `https://<app-fqdn>/oauth2/token` – client lấy token ở đây (luồng client_credentials).
-- **JWKS endpoint:** `https://<app-fqdn>/oauth2/jwks` – trả về tập JWK (APIM dùng để lấy khóa ký).
-- **Cấu hình OpenID:** `https://<app-fqdn>/.well-known/openid-configuration` – JSON khám phá OIDC (chứa `issuer`, `token_endpoint`, `jwks_uri`, vv.).  
+Dùng APIM để bảo vệ và định tuyến điểm cuối HTTP MCP hiện có. Đừng cho rằng
+việc bật tính năng MCP được quản lý sẽ nâng cấp giao thức của phần phụ trợ.
 
-APIM sẽ dùng **URL cấu hình OpenID**, từ đó phát hiện `jwks_uri`. Ví dụ, nếu FQDN Container App của bạn là `my-mcp-app.eastus.azurecontainerapps.io`, thì `<openid-config url="...">` của APIM nên dùng `https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration`. (Mặc định Spring sẽ đặt `issuer` trong metadata này giống URL cơ sở ([Mô hình Cấu hình :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)).)
+**Xác thực ở cả hai ranh giới.** Cấu hình một chính sách xác thực mã thông báo phù hợp
+để kiểm tra chữ ký đáng tin cậy, nhà phát hành, thời hạn, đối tượng người nhận MCP công khai
+và quyền bắt buộc trước khi định tuyến các yêu cầu gọi công cụ. Khớp với định dạng khai báo phạm vi
+hoặc quyền ứng dụng thực tế của nhà cung cấp. Giữ nguyên việc xác thực JWT và
+quyền ở phần phụ trợ, kể cả khi APIM xác thực cùng yêu cầu đó.
 
-## Cấu hình Azure API Management (`validate-jwt`)
+Chính sách `validate-jwt` của APIM có thể dùng tài liệu khám phá OpenID Connect của nhà cung cấp
+để tìm khóa ký. Dùng siêu dữ liệu và cấu hình luân chuyển khóa được nhà cung cấp thực tế hỗ trợ.
+Bản demo này không bật tính năng khám phá OIDC:
+đừng giả định rằng `/.well-known/openid-configuration` tồn tại, và đừng nhầm lẫn
+việc khám phá máy chủ ủy quyền với siêu dữ liệu tài nguyên MCP được bảo vệ.
 
-Trong Azure APIM, thêm một chính sách inbound sử dụng `<validate-jwt>` để kiểm tra JWT đến với Spring Authorization Server của bạn. Với cấu hình đơn giản, bạn có thể dùng URL metadata OpenID Connect. Ví dụ đoạn chính sách:
+**Giữ cho tính năng khám phá có thể truy cập.** Định tuyến siêu dữ liệu tài nguyên được bảo vệ mà không
+yêu cầu mã thông báo truy cập mà máy khách đang cố lấy. Giữ nguyên
+`WWW-Authenticate` thử thách 401 cùng `resource_metadata` URL của thử thách. Thử thách
+và siêu dữ liệu phải chứa các URL HTTPS công khai có thể truy cập, không phải địa chỉ loopback hay
+địa chỉ container riêng. Nếu APIM từ chối yêu cầu trước khi yêu cầu đến
+phần phụ trợ, phản hồi 401 của chính APIM phải cung cấp thử thách siêu dữ liệu thích hợp.
+Để việc khám phá máy chủ ủy quyền và các điểm cuối mã thông báo nằm ngoài yêu cầu mã thông báo truy cập của
+tuyến công cụ MCP; điểm cuối mã thông báo vẫn yêu cầu xác thực máy khách
+của nhà cung cấp đó.
 
-```xml
-<inbound>
-  <validate-jwt header-name="Authorization" require-scheme="Bearer">
-    <openid-config url="https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration" />
-    <audiences>
-      <audience>mcp-client</audience>  <!-- Expected audience in the JWT -->
-    </audiences>
-    <issuers>
-      <issuer>https://my-mcp-app.eastus.azurecontainerapps.io</issuer>
-    </issuers>
-  </validate-jwt>
-  <!-- (optional) other policies -->
-</inbound>
-```
+Bản demo cục bộ kết hợp tạo thử thách siêu dữ liệu từ nhà phát hành cục bộ
+vì cả hai vai trò dùng chung một nguồn gốc. Việc tách máy chủ ủy quyền
+khỏi tài nguyên MCP đòi hỏi phải điều chỉnh logic đó và kiểm thử qua
+cổng; chỉ thay đổi các thuộc tính địa chỉ là chưa đủ.
 
-Chính sách này yêu cầu APIM lấy cấu hình OpenID từ Spring Auth Server, lấy JWKS của nó và xác thực mỗi token được ký bởi khóa tin cậy và có audience đúng. (Nếu bạn bỏ qua `<issuers>`, APIM sẽ tự động dùng claim `issuer` trong metadata.) `<audience>` phải khớp với client ID hoặc định danh tài nguyên API trong token (ví dụ trên, chúng ta đặt `"mcp-client"`). Điều này phù hợp với tài liệu Microsoft về sử dụng `validate-jwt` với `<openid-config>` ([Tham khảo chính sách Azure API Management - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)).
+**Giữ nguyên giao thức.** Chuyển tiếp POST `/mcp`, phần thân JSON bao gồm
+mỗi yêu cầu `_meta`, `MCP-Protocol-Version`, `Mcp-Method`, `Mcp-Name`, cùng các
+tiêu đề thương lượng nội dung bắt buộc. Giữ nguyên lỗi JSON-RPC và phản hồi POST dạng luồng
+mà không thay bằng HTML đăng nhập, đệm tiến trình cho đến khi hoàn tất
+hoặc áp dụng thời gian chờ không phù hợp. Đừng thêm bắt tay khởi động,
+tiêu đề phiên hay truyền tải GET có thể tiếp tục. Đừng dùng chung bộ nhớ đệm cho kết quả
+MCP đã xác thực giữa các bên gọi.
 
-Sau khi xác thực, APIM sẽ chuyển tiếp yêu cầu (bao gồm header `Authorization` gốc) tới backend. Vì ứng dụng Spring cũng là máy chủ tài nguyên, nó sẽ xác thực lại token, nhưng APIM đã đảm bảo token hợp lệ. (Trong phát triển, bạn có thể chỉ dựa vào kiểm tra của APIM và tắt kiểm tra thêm trong ứng dụng nếu muốn, nhưng tốt nhất là giữ cả hai.)
+**Đừng chuyển tiếp các mã thông báo không liên quan.** Cùng một mã thông báo bearer gắn với tài nguyên MCP
+có thể đi qua APIM đến phần phụ trợ MCP của chính tài nguyên đó, nơi mã này được xác thực lại.
+Đó là chuyển tiếp qua cổng cho một tài nguyên logic, không phải quyền chấp nhận
+mã thông báo được cấp cho API khác hay chuyển tiếp mã đó đến dịch vụ hạ nguồn. Hãy lấy
+thông tin xác thực được ủy quyền riêng và nhắm đúng đối tượng cho các lệnh gọi hạ nguồn.
+Không bao giờ tắt xác thực ở phần phụ trợ hoặc thay thế kiểm tra đối tượng người nhận để khiến mã thông báo
+được chấp nhận.
 
-## Ví dụ Cài đặt
+Xem [bảo vệ quyền truy cập MCP trong APIM](https://learn.microsoft.com/azure/api-management/secure-mcp-servers)
+và tài liệu tham khảo về chính sách [validate-jwt](https://learn.microsoft.com/azure/api-management/validate-jwt-policy).
 
-| Cài đặt           | Giá trị Ví dụ                                                     | Ghi chú                                    |
-|-------------------|------------------------------------------------------------------|--------------------------------------------|
-| **Issuer**        | `https://my-mcp-app.eastus.azurecontainerapps.io`                | URL Container App của bạn (URI cơ sở)      |
-| **Token endpoint**| `https://my-mcp-app.eastus.azurecontainerapps.io/oauth2/token`   | Endpoint token mặc định của Spring ([Mô hình Cấu hình :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize))  |
-| **JWKS endpoint** | `https://my-mcp-app.eastus.azurecontainerapps.io/oauth2/jwks`    | Endpoint JWK Set mặc định ([Mô hình Cấu hình :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize))    |
-| **OpenID Config** | `https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration` | Tài liệu khám phá OIDC (tạo tự động)        |
-| **APIM audience** | `mcp-client`                                                     | ID client OAuth hoặc tên tài nguyên API    |
-| **Chính sách APIM**| `<openid-config url="https://.../.well-known/openid-configuration" />` | `<validate-jwt>` sử dụng URL này ([Tham khảo chính sách Azure API Management - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)) |
+## Danh sách kiểm tra nghiệm thu triển khai
 
-## Những lỗi Thường Gặp
+Chạy các bước kiểm tra này đối với cổng công khai và ghi lại các lệnh
+cùng kết quả thực tế trước khi mô tả bản triển khai là hoạt động tốt:
 
-- **HTTPS/TLS:** Gateway APIM yêu cầu endpoint OpenID/JWKS phải dùng HTTPS với chứng chỉ hợp lệ. Mặc định, Azure Container Apps cung cấp chứng chỉ TLS tin cậy cho tên miền được Azure quản lý ([Tên miền tùy chỉnh và chứng chỉ được quản lý miễn phí trong Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)). Nếu bạn dùng tên miền tùy chỉnh, hãy chắc chắn liên kết chứng chỉ (bạn có thể dùng tính năng chứng chỉ quản lý miễn phí của Azure) ([Tên miền tùy chỉnh và chứng chỉ được quản lý miễn phí trong Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)). Nếu APIM không tin cậy chứng chỉ của endpoint, `<validate-jwt>` sẽ không thể lấy metadata.  
+- Yêu cầu thiếu mã thông báo trả về 401 kèm thử thách siêu dữ liệu tài nguyên được bảo vệ có thể truy cập;
+  siêu dữ liệu xác định tài nguyên công khai và nhà phát hành đáng tin cậy.
+- Nhà phát hành, đối tượng người nhận hoặc quyền sai, mã thông báo hết hạn và chữ ký không hợp lệ
+  đều bị APIM và phần phụ trợ từ chối. Không có tuyến thay thế nào bỏ qua bước kiểm tra.
+- Máy khách dùng giao thức hiện hành đã được cấp quyền có thể khám phá máy chủ, liệt kê và gọi
+  `hello`, đồng thời nhận được lời chào mong đợi qua APIM.
+- Phản hồi thô giữ nguyên `resultType`; phiên bản không được hỗ trợ sẽ bị từ chối;
+  các biện pháp bảo vệ Origin/và Host cùng hành vi chỉ cho phép POST vẫn có hiệu lực.
+- Nếu có dùng truyền tải dạng luồng, tiến trình và việc hoàn tất vẫn được giữ nguyên. Bộ nhớ đệm của cổng,
+  CORS, chính sách lỗi và thời gian chờ không làm thay đổi hợp đồng MCP.
+- Các bài kiểm thử khởi động lại, luân chuyển khóa ký và bản sao giữ nguyên hành vi
+  ủy quyền dự kiến mà không làm lộ mã thông báo trong nhật ký.
 
-- **Truy cập Endpoint:** Đảm bảo các endpoint của ứng dụng Spring có thể truy cập từ APIM. Dùng `--ingress external` (hoặc kích hoạt ingress trong portal) là cách đơn giản nhất. Nếu bạn chọn môi trường nội bộ hoặc ràng buộc vNet, APIM (mặc định công khai) có thể không truy cập được trừ khi đặt cùng trong VNet. Trong thiết lập thử nghiệm, ưu tiên ingress công khai để APIM có thể gọi các URL `.well-known` và `/jwks`. 
+Kết quả Java và Inspector cục bộ chỉ áp dụng cho mẫu cục bộ; chúng không
+chứng minh hành vi triển khai trên Azure. Hãy xác minh tài nguyên Azure, định tuyến, chính sách,
+độ tin cậy của nhà cung cấp và chi phí triển khai theo cấu hình triển khai của riêng bạn.
 
-- **Kích hoạt khám phá OpenID:** Theo mặc định, Spring Authorization Server **không công bố** `/.well-known/openid-configuration` nếu không bật OIDC. Hãy chắc chắn thêm `.oidc(Customizer.withDefaults())` trong cấu hình bảo mật của bạn (xem trên) để kích hoạt endpoint cấu hình nhà cung cấp ([Mô hình Cấu hình :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)). Nếu không, lệnh gọi `<openid-config>` của APIM sẽ trả về 404.
+## Kiểm tra và bước tiếp theo
 
-- **Claim Audience:** Hành vi mặc định của Spring là đặt claim `aud` thành client ID. Nếu kiểm tra `<audience>` của APIM thất bại, bạn có thể cần tùy chỉnh token (như đã trình bày) hoặc điều chỉnh chính sách APIM. Đảm bảo audience trong JWT của bạn khớp với cấu hình trong `<audience>`. 
-
-- **Phân tích Metadata JSON:** JSON cấu hình OpenID phải hợp lệ. Cấu hình mặc định của Spring sẽ xuất một tài liệu metadata OIDC chuẩn. Kiểm tra xem có chứa `issuer` và `jwks_uri` đúng không. Nếu bạn host Spring phía sau proxy hoặc tuyến đường dựa trên đường dẫn, hãy kiểm tra kỹ các URL trong metadata này. APIM sẽ dùng các giá trị đó y nguyên. 
-
-- **Thứ tự Chính sách:** Trong chính sách APIM, đặt `<validate-jwt>` **trước** bất kỳ định tuyến nào tới backend. Nếu không, các cuộc gọi có thể đến ứng dụng của bạn mà không có token hợp lệ. Cũng đảm bảo `<validate-jwt>` nằm ngay dưới `<inbound>` (không lồng trong điều kiện khác) để APIM áp dụng chính sách.
-
-Bằng cách thực hiện theo các bước trên, bạn có thể chạy máy chủ Spring AI MCP của mình trong Azure Container Apps và để Azure API Management xác thực JWT OAuth2 đến với chính sách tối giản. Các điểm chính là: tiết lộ các endpoint Spring Auth công khai với TLS, bật khám phá OIDC, và trỏ `validate-jwt` của APIM tới URL cấu hình OpenID (để có thể tự động lấy JWKS). Cấu hình này phù hợp với môi trường dev/test; với sản xuất, hãy cân nhắc quản lý bí mật đúng cách, thời gian sống token và xoay khóa trong JWKS khi cần.
-
-
-**Tài liệu tham khảo:** Xem tài liệu Spring Authorization Server cho các điểm cuối mặc định ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)) và cấu hình OIDC ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)); xem tài liệu Microsoft APIM cho ví dụ `validate-jwt` ([Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)); và tài liệu Azure Container Apps cho triển khai và chứng chỉ ([Deploy Java Spring Boot apps to Azure Container Apps - Java on Azure | Microsoft Learn](https://learn.microsoft.com/en-us/azure/developer/java/identity/deploy-spring-boot-to-azure-container-apps#:~:text=Now%20you%20can%20deploy%20your,CLI%20command)) ([Custom domain names and free managed certificates in Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)).
+Nếu một cổng xác thực mã thông báo, phần phụ trợ có thể bỏ qua việc tự kiểm tra đối tượng người nhận và
+quyền của nó không? Không. Hãy áp dụng và xác minh việc ủy quyền ở cả hai ranh giới.
+Phụ lục này là bài tập thiết kế, không phải hướng dẫn triển khai. Hãy quay lại
+[mục lục các chủ đề nâng cao](../README.md) để chọn một chủ đề Giai đoạn 5 khác.
 
 ---
 

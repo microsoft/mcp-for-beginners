@@ -1,47 +1,75 @@
-# Ausführen dieses Beispiels
+# Python-MCP-Client
 
-Es wird empfohlen `uv` zu installieren, ist aber nicht zwingend erforderlich, siehe [Anleitung](https://docs.astral.sh/uv/#highlights)
+Diese Lektion richtet sich nach der [MCP-Spezifikation 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- Erstellen Sie eine virtuelle Umgebung
+Führen Sie einen Client aus, der einen lokalen MCP-Server startet und mit ihm kommuniziert.
 
-```bash
-python -m venv venv
-```
+## Was Sie lernen werden
 
-## -1- Aktivieren Sie die virtuelle Umgebung
+Serverfunktionen ermitteln, eine Ressource lesen und ein Tool aufrufen.
 
-```bash
-venv\Scripts\activate
-```
+## Voraussetzungen
 
-## -2- Installieren Sie die Abhängigkeiten
+Verwenden Sie CPython **3.13.17** und **mcp==2.3.0**.
 
-```bash
-pip install "mcp[cli]"
-```
+## Einrichten und Ausführen
 
-## -3- Führen Sie das Beispiel aus
+In diesem Verzeichnis:
 
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python client.py
 ```
 
-Sie sollten eine ähnliche Ausgabe sehen:
+Unter macOS oder Linux aktivieren Sie die Umgebung mit `source .venv/bin/activate`.
+Der Client startet `server.py` über stdio mit `sys.executable`, ermittelt
+den Server, listet Tools und Ressourcen auf, liest `greeting://World`und ruft
+`add(1, 7)`. Das Tool-Ergebnis ist `{"result": 8}`.
+Stdio bedeutet, dass die Prozesse Nachrichten über die Standardeingabe und -ausgabe austauschen;
+`sys.executable` identifiziert den Python-Interpreter, der den Client ausführt.
 
-```text
-LISTING RESOURCES
-Resource:  ('meta', None)
-Resource:  ('nextCursor', None)
-Resource:  ('resources', [])
-INFO Processing request of type ListToolsRequest server.py:534
-LISTING TOOLS
-Tool:  add
-READING RESOURCE
-INFO Processing request of type ReadResourceRequest server.py:534
-CALL TOOL
-INFO Processing request of type CallToolRequest server.py:534
-[TextContent(type='text', text='8', annotations=None)]
-```
+## Was Sie lernen
+
+`Client(..., mode="2026-07-28")` verhindert den automatischen Rückfall auf einen veralteten
+Handshake (einen anfänglichen Protokoll-Aushandlungsaustausch). Im fixierten Modus wird ein
+synthetisches Discovery-Ergebnis zwischengespeichert: ein Wert, der
+lokal statt vom Server erzeugt wird. Daher
+`session.discover()` kann ohne Kontakt zum Server zurückgegeben werden. Der Client
+verwendet explizit `send_discover("2026-07-28")`, validiert `DiscoverResult`und
+übernimmt das zurückgegebene Ergebnis für nachfolgende Anfragen.
+Typisierte Ergebnisobjekte stellen `.tools`, `.resources`, sowie `.resource_templates`;
+sie sind keine einfachen Listen.
+
+Führen Sie vom Stammverzeichnis des Repositorys aus die
+[gemeinsam genutzten Python-Tests](../../../tests/python/README.md).
+Sie führen den Client auch aus einem anderen Arbeitsverzeichnis aus.
+
+Eine optionale lokale Code-Suchübung finden Sie unter
+[Codesuche über stdio](./code-lookup/README.md). Dabei wird der Unterschied untersucht
+zwischen der Auswahl eines Ordners, Prozessberechtigungen und der Offenlegung von Modelldaten.
+
+Quellmuster: [Client-Transporte des offiziellen SDK](https://py.sdk.modelcontextprotocol.io/client/transports/).
+
+## Fehlerbehebung
+
+Wenn der Client `mcp`nicht importieren kann, aktivieren Sie die Umgebung, in der Sie
+die Anforderungen installiert haben. Wenn die Ermittlung fehlschlägt, überprüfen Sie die Fehlerausgabe und vergewissern Sie sich, dass die
+Client- und Serverdateien in diesem Lösungsverzeichnis vorhanden sind.
+
+## Überprüfen Sie Ihr Verständnis
+
+Warum sendet dieser Client eine explizite Discovery-Anfrage? Der fixierte Modus allein kann
+ein zwischengespeichertes synthetisches Ergebnis zurückgeben, anstatt den Server zu kontaktieren.
+
+## Zusammenfassung
+
+Der Client startet einen Server, ermittelt dessen Funktionen und ruft ein Tool auf.
+
+## Wie geht es weiter?
+
+Fahren Sie mit der [Lektion zum LLM-Client](../../../03-llm-client/README.md).
 
 ---
 

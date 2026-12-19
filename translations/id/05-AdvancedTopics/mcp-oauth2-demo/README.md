@@ -1,168 +1,182 @@
-# Demo OAuth2 MCP
+# Sapaan MCP yang dilindungi OAuth
+
+Pelajaran ini menargetkan [Spesifikasi MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Gunakan Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring AI 2.1.0,
+dan MCP Java SDK 2.2.0. Temukan versi Spring Boot di [pom.xml](../../../../05-AdvancedTopics/mcp-oauth2-demo/pom.xml).
+
+**Tahap 3 · Menengah · Perkiraan 60–120 menit**, di luar penyiapan,
+pengunduhan, dan penyediaan cloud. Selesaikan terlebih dahulu [Keamanan Modul 02](../../02-Security/README.md)
+dan [autentikasi sederhana](../../03-GettingStarted/11-simple-auth/README.md).
+
+OAuth memungkinkan klien memperoleh token akses untuk sumber daya yang dilindungi. Di sini
+sumber daya tersebut adalah endpoint MCP, dan audiens token mengidentifikasi
+endpoint tersebut. Contoh ini menggunakan pemberian kredensial klien untuk program yang bertindak
+atas namanya sendiri; contoh ini tidak menunjukkan pengguna yang masuk.
+Token akses adalah JSON Web Token (JWT): sekumpulan klaim yang ditandatangani, termasuk
+penerbit, audiens yang dituju, dan izin. Cakupan menyebutkan izin
+yang diminta oleh klien.
+
+Sang **penerbit** adalah server otorisasi yang menerbitkan token. Sebuah
+**token bearer** disajikan oleh klien untuk mengakses sumber daya yang dituju,
+jadi rahasiakan. Metadata sumber daya yang dilindungi memberi tahu klien sumber daya mana yang dilindungi
+dan di mana menemukan server otorisasinya.
 
 > [!WARNING]
-> Ini adalah contoh pembelajaran lokal, bukan layanan otorisasi produksi. Ini
-> menggunakan klien dalam memori dan menghasilkan kunci tanda tangan baru saat startup. Jangan
-> menerapkannya dengan rahasia klien yang dibagikan, default, atau dikontrol sumbernya.
+> Ini adalah contoh pembelajaran mesin-ke-mesin lokal, bukan penyedia identitas
+> produksi. Klien dan token disimpan di memori, dan kunci penandatanganan berubah
+> saat startup. Jangan pernah menerapkan rahasia klien bersama atau yang dikontrol versi sumber.
 
-## Pendahuluan
+## Yang akan dipelajari
 
-OAuth2 adalah protokol standar industri untuk otorisasi, memungkinkan akses aman ke sumber daya tanpa berbagi kredensial. Dalam implementasi MCP (Model Context Protocol), OAuth2 menyediakan cara yang kuat untuk mengautentikasi dan mengotorisasi klien (seperti agen AI) untuk mengakses server MCP dan alat-alatnya.
+- Menerbitkan token akses dengan pemberian kredensial klien OAuth.
+- Menemukan metadata sumber daya yang dilindungi menggunakan RFC 9728.
+- Meminta token untuk sumber daya MCP menggunakan `resource` parameter dari RFC 8707.
+- Memvalidasi penerbit, audiens, dan cakupan JWT `mcp.access` pada permintaan MCP.
+- Memanggil alat MCP sungguhan menggunakan SDK resmi dan autentikasi bearer.
 
-Pelajaran ini menunjukkan cara mengimplementasikan autentikasi OAuth2 untuk server MCP menggunakan Spring Boot, pola umum untuk penyebaran perusahaan dan produksi.
+Alat `hello` MCP tersedia di `/mcp`. Tidak ada sesi atau jabat tangan saat startup
+. SDK menyediakan metadata per permintaan dan header HTTP.
 
-## Tujuan Pembelajaran
+## Penyiapan
 
-Pada akhir pelajaran ini, Anda akan:
-- Memahami bagaimana OAuth2 terintegrasi dengan server MCP
-- Mengimplementasikan Spring Authorization Server untuk penerbitan token
-- Melindungi endpoint MCP dengan autentikasi berbasis JWT
-- Mengonfigurasi alur kredensial klien untuk komunikasi mesin-ke-mesin
-
-## Prasyarat
-
-- Pemahaman dasar Java dan Spring Boot
-- Familiar dengan konsep MCP dari modul sebelumnya
-- Maven atau Gradle terpasang
-
----
-
-## Gambaran Proyek
-
-Proyek ini adalah **aplikasi Spring Boot minimal** yang berfungsi sebagai:
-
-* **Spring Authorization Server** (mengeluarkan token akses JWT melalui alur `client_credentials`), dan  
-* **Resource Server** (melindungi endpoint `/hello` sendiri).
-
-Ini mencerminkan pengaturan yang ditunjukkan dalam [posting blog Spring (2 Apr 2025)](https://spring.io/blog/2025/04/02/mcp-server-oauth2).
-
----
-
-## Mulai cepat (lokal)
-
-```bash
-# Gunakan nilai lokal unik dan simpan di luar riwayat shell jika memungkinkan.
-export OAUTH_CLIENT_SECRET="replace-with-a-random-local-secret"
-mvn spring-boot:run
-
-# dapatkan token
-curl -u "mcp-client:${OAUTH_CLIENT_SECRET}" -d grant_type=client_credentials \
-     http://localhost:8081/oauth2/token | jq -r .access_token > token.txt
-
-# panggil endpoint yang dilindungi
-curl -H "Authorization: Bearer $(cat token.txt)" http://localhost:8081/hello
-```
-
----
-
-## Menguji Konfigurasi OAuth2
-
-Anda dapat menguji konfigurasi keamanan OAuth2 dengan langkah-langkah berikut:
-
-### 1. Verifikasi server berjalan dan terlindungi
-
-```bash
-# Ini harus mengembalikan 401 Unauthorized, mengonfirmasi bahwa keamanan OAuth2 aktif
-curl -v http://localhost:8081/
-```
-
-### 2. Dapatkan token akses menggunakan kredensial klien
-
-```bash
-# Dapatkan dan ekstrak respons token lengkap
-curl -v -X POST http://localhost:8081/oauth2/token \
-  -H "Content-Type: application/x-www-form-urlencoded" \
-  -u "mcp-client:${OAUTH_CLIENT_SECRET}" \
-  -d "grant_type=client_credentials&scope=mcp.access"
-
-# Atau untuk mengekstrak hanya tokennya (memerlukan jq)
-curl -s -X POST http://localhost:8081/oauth2/token \
-  -H "Content-Type: application/x-www-form-urlencoded" \
-  -u "mcp-client:${OAUTH_CLIENT_SECRET}" \
-  -d "grant_type=client_credentials&scope=mcp.access" | jq -r .access_token > token.txt
-```
-
-Di PowerShell, atur rahasia lokal sebelum menjalankan Maven:
+Buka PowerShell di `05-AdvancedTopics\mcp-oauth2-demo`. Tetapkan
+`OAUTH_CLIENT_SECRET` ke nilai lokal yang unik dan jangan masukkan ke berkas sumber
+atau riwayat shell. Masukkan nilainya saat diminta:
 
 ```powershell
-$env:OAUTH_CLIENT_SECRET = "replace-with-a-random-local-secret"
+$secret = Read-Host "Local client secret" -AsSecureString
+$env:OAUTH_CLIENT_SECRET = [System.Net.NetworkCredential]::new("", $secret).Password
+```
+
+`.env.example` menampilkan pengaturan;
+Spring Boot tidak otomatis memuat berkas `.env` .
+
+```powershell
+mvn clean verify
+```
+
+Pengujian menyediakan rahasia lokal sementara, memulai port lokal acak, memperoleh
+token, lalu menggunakan SDK resmi untuk menemukan dan memanggil alat sapaan.
+Tidak ada kredensial Azure atau penyedia otorisasi eksternal yang digunakan.
+Build seharusnya diakhiri dengan `BUILD SUCCESS`. Jika Maven atau Java tidak ditemukan,
+instal versi yang tercantum di atas lalu buka kembali terminal; jika build gagal,
+baca kesalahan Maven pertama, jangan lanjutkan ke perintah server.
+
+## Jalankan secara lokal
+
+Dari direktori ini, dengan `OAUTH_CLIENT_SECRET` yang sudah ditetapkan:
+
+```powershell
 mvn spring-boot:run
 ```
 
-### 3. Akses endpoint terlindungi menggunakan token
+Layanan terikat ke `127.0.0.1:8081`. Transport MCP hanya mengizinkan header Host dan Origin
+loopback. Token bearer yang tidak ada menghasilkan 401 dengan
+`WWW-Authenticate` tantangan yang tertaut ke metadata sumber daya yang dilindungi:
 
-```bash
-# Menggunakan token yang disimpan
-curl -H "Authorization: Bearer $(cat token.txt)" http://localhost:8081/hello
-
-# Atau langsung dengan nilai token
-curl -H "Authorization: Bearer eyJra...token_value...xyz" http://localhost:8081/hello
+```powershell
+curl.exe -i http://127.0.0.1:8081/mcp
+curl.exe http://127.0.0.1:8081/.well-known/oauth-protected-resource
 ```
 
-Respon sukses dengan "Hello from MCP OAuth2 Demo!" mengonfirmasi bahwa konfigurasi OAuth2 berfungsi dengan benar.
+Di terminal PowerShell lain, tetapkan nilai lokal yang sama `OAUTH_CLIENT_SECRET`,
+lalu minta token tanpa menuliskannya ke berkas:
 
----
+```powershell
+$credentials = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("mcp-client:$env:OAUTH_CLIENT_SECRET"))
+$response = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8081/oauth2/token `
+    -Headers @{ Authorization = "Basic $credentials" } `
+    -Body @{ grant_type = "client_credentials"; scope = "mcp.access"; resource = "http://127.0.0.1:8081/mcp" }
+$token = $response.access_token
+```
 
-## Membangun kontainer
+Server otorisasi menolak indikator sumber daya yang tidak ada atau berbeda.
+Server sumber daya hanya menerima JWT yang ditandatangani dengan kunci demo ini, dengan
+penerbit yang dikonfigurasi, sumber daya MCP sebagai audiens, dan cakupan yang diwajibkan.
 
-```bash
+`OAuthMcpProtocolTest.java` menunjukkan cara melampirkan token ke setiap permintaan
+SDK resmi:
+
+```java
+var transport = HttpClientMcpTransport.builder(base + "/mcp")
+        .requestCustomizer(McpHttpRequestCustomizer.fromSync(
+                (request, headers, context) -> headers.set("Authorization", "Bearer " + token)))
+        .build();
+```
+
+Panggil `client.discover()`, `client.tools().list()`, lalu
+`client.tool("hello").arguments(Map.of()).call()`. Sapaannya adalah
+`Hello from MCP OAuth2 Demo!`; hasil alat memiliki `resultType: "complete"`.
+Sumber daya dan prompt kosong.
+
+Dengan nilai yang sama di memori `$token`, periksa sapaan melalui Inspector:
+Langkah opsional ini memerlukan Node.js **26.14.0** dan akses jaringan untuk memperoleh
+paket Inspector yang ditentukan.
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8081/mcp --transport http --protocol-era modern --connect-timeout 15000 --stored-auth-only --method tools/call --tool-name hello --header "Authorization: Bearer $token"
+```
+
+Tentukan era protokol secara eksplisit dan jangan masukkan token ke berkas atau
+kontrol versi. `--stored-auth-only` mencegah proses masuk interaktif yang tidak diharapkan; perintah ini
+memberikan token bearer secara langsung, bukan menggunakan OAuth melalui browser.
+Harapkan `Hello from MCP OAuth2 Demo!` dalam hasil alat yang selesai. Jika Anda mendapatkan
+401, periksa apakah server sedang berjalan, kedua terminal menggunakan rahasia yang sama,
+dan token diminta untuk `http://127.0.0.1:8081/mcp`. Hentikan server
+dengan Ctrl+C setelah selesai.
+
+## Uji pemahaman Anda
+
+Mengapa token akses untuk API lain tidak memadai di sini? Server
+memeriksa audiens token terhadap sumber daya MCP miliknya sendiri. Contoh lokal
+ini memvalidasi batas tersebut; contoh ini tidak membangun layanan identitas produksi.
+
+## Kontainer
+
+```powershell
 docker build -t mcp-oauth2-demo .
-docker run --rm -p 8081:8081 \
-  -e OAUTH_CLIENT_SECRET="$OAUTH_CLIENT_SECRET" \
-  mcp-oauth2-demo
+docker run --rm -p 127.0.0.1:8081:8081 -e SERVER_ADDRESS=0.0.0.0 -e OAUTH_CLIENT_SECRET mcp-oauth2-demo
 ```
 
-## Keamanan Produksi
+Kontainer menggunakan Java 25. Port host yang dipublikasikan tetap terbatas pada loopback.
+Eksekusi kontainer terpisah dari pengujian Maven. Jalankan di terminal
+tempat `OAUTH_CLIENT_SECRET` masih ditetapkan, lalu hentikan dengan Ctrl+C.
 
-Untuk penyebaran produksi, gunakan penyedia identitas khusus daripada
-server otorisasi demo in-process ini. Simpan kredensial dalam
-penyimpanan rahasia yang dikelola, lakukan rotasi, gunakan kunci tanda tangan yang persisten, batasi cakupan, dan
-tetapkan penerbit secara eksplisit. Jangan pernah meletakkan rahasia klien dalam kode sumber, gambar kontainer,
-manifes penyebaran, atau keluaran perintah.
+Setelah latihan lokal atau kontainer opsional, hapus variabel dan
+pengaturan lingkungan di setiap terminal PowerShell:
 
-Untuk Azure Container Apps, simpan nilai sebagai rahasia Container Apps yang didukung oleh
-Key Vault jika memungkinkan, lalu hanya ekspos referensi rahasia melalui
-variabel lingkungan `OAUTH_CLIENT_SECRET`.
-
----
-
-## Terapkan ke **Azure Container Apps**
-
-```bash
-az containerapp up -n mcp-oauth2 \
-  -g demo-rg -l westeurope \
-  --image <your-registry>/mcp-oauth2-demo:latest \
-  --ingress external --target-port 8081
+```powershell
+Remove-Variable secret, credentials, response, token -ErrorAction SilentlyContinue
+Remove-Item Env:\OAUTH_CLIENT_SECRET -ErrorAction SilentlyContinue
 ```
 
-FQDN ingress menjadi **penerbit** Anda (`https://<fqdn>`).  
-Azure menyediakan sertifikat TLS terpercaya secara otomatis untuk `*.azurecontainerapps.io`.
+## Masuk produksi dan interaktif
 
----
+Gunakan server otorisasi OAuth 2.1 eksternal untuk klien interaktif, dengan
+kode otorisasi ditambah PKCE, pemeriksaan penerbit, kunci persisten, token terikat
+sumber daya berumur singkat, dan kredensial terkelola. Pemberian kredensial klien pada contoh ini
+tidak menerapkan proses masuk browser, PKCE, CIMD, atau DCR.
+Pendaftaran Klien Dinamis (DCR) mendaftarkan klien ke server
+otorisasi. Demo ini tidak meneruskan token penyedia model ke server MCP.
+PKCE mengikat kode otorisasi ke klien yang memintanya; metode S256
+menghasilkan tantangan menggunakan fungsi hash SHA-256. CIMD
+(Dokumen Metadata ID Klien) menjelaskan klien melalui metadata yang dipublikasikan.
+Pelajaran [Entra](../mcp-security-entra/README.md) menjelaskan alur interaktif
+secara lebih rinci.
 
-## Integrasi ke **Azure API Management**
+Jika mengubah alamat lokal, konfigurasikan `DEMO_OAUTH_ISSUER` dan
+`DEMO_OAUTH_RESOURCE` secara konsisten dengan permintaan token dan metadata, lalu
+tinjau daftar izin HTTP. Jangan paparkan server otorisasi dalam proses ini
+sebagai layanan produksi. Alur Entra ID langsung, penyedia eksternal, deployment Azure
+dan kontainer tetap merupakan validasi terpisah yang bergantung pada kredensial.
 
-Tambahkan kebijakan inbound ini ke API Anda:
+Lihat [persyaratan otorisasi terkini](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
 
-```xml
-<inbound>
-  <validate-jwt header-name="Authorization">
-    <openid-config url="https://<fqdn>/.well-known/openid-configuration"/>
-    <audiences>
-      <audience>mcp-client</audience>
-    </audiences>
-  </validate-jwt>
-  <base/>
-</inbound>
-```
+## Langkah berikutnya
 
-APIM akan mengambil JWKS dan memvalidasi setiap permintaan.
-
----
-
-## Selanjutnya
-
-- [5.4 Root contexts](../mcp-root-contexts/README.md)
+**Sebelumnya:** [autentikasi sederhana](../../03-GettingStarted/11-simple-auth/README.md) ·
+**Berikutnya:** [Microsoft Entra ID dan otorisasi MCP](../mcp-security-entra/README.md).
+Desain [deployment Azure](./apimoauth.md) adalah peninjauan lanjutan yang bersifat opsional.
 
 ---
 

@@ -1,124 +1,74 @@
-# MCP stdio 服务器 - TypeScript 解决方案
+# TypeScript 标准输入/输出服务器
 
-> **⚠️ 重要**: 此解决方案已更新为使用 **stdio 传输**，根据 MCP 规范 2025-06-18 的推荐。原来的 SSE 传输已被弃用。
+本课程面向 [MCP 规范 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## 概述
+运行一个通过标准输入和标准输出进行通信的本地 MCP 服务器。
+宿主会将服务器作为子进程启动，并通过这些数据流交换结构化的 JSON-RPC
+请求和响应。
 
-此 TypeScript 解决方案展示了如何使用当前的 stdio 传输构建 MCP 服务器。相比已弃用的 SSE 方法，stdio 传输更简单、更安全，并且性能更优。
+## 你将学到
 
-## 前置条件
+使用 stdio 传输方式发现并调用工具。
 
-- Node.js 18 或更高版本
-- npm 或 yarn 包管理工具
+## 先决条件
 
-## 设置说明
+使用 Node.js 26.14.0 LTS 和模块化 SDK 2.4.0。
+此示例与 [stdio 教程](../../README.md).
 
-### 步骤 1: 安装依赖
+## 设置并运行
 
-```bash
-npm install
-```
+在此目录中执行：
 
-### 步骤 2: 构建项目
-
-```bash
+```sh
+npm ci
 npm run build
-```
-
-## 运行服务器
-
-stdio 服务器的运行方式与旧的 SSE 服务器不同。它不启动一个 Web 服务器，而是通过 stdin/stdout 进行通信：
-
-```bash
-npm start
-```
-
-**重要**: 服务器看起来会像是挂起了——这是正常现象！它正在等待来自 stdin 的 JSON-RPC 消息。
-
-## 测试服务器
-
-### 方法 1: 使用 MCP Inspector（推荐）
-
-```bash
 npm run inspector
 ```
 
-这将会：
-1. 将您的服务器作为子进程启动
-2. 打开一个用于测试的 Web 界面
-3. 允许您交互式测试所有服务器工具
+在 Inspector 中选择现代协议时期。若只进行 CLI 检查：
 
-### 方法 2: 直接使用命令行测试
-
-您也可以通过直接启动 Inspector 进行测试：
-
-```bash
-npx @modelcontextprotocol/inspector node build/index.js
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-### 可用工具
+工具列表包含 `add`, `multiply`, `get_greeting`，以及 `get_server_info`.
+例如， `add` 设为 `a` 的 `2` 并且 `b` 设为 `3` 会返回
+`2 + 3 = 5`.
 
-服务器提供以下工具：
+如果你的软件包注册表中找不到 Inspector 2.18.0，请使用
+[从源代码构建的说明](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+作为仅使用 CLI 的替代方案。
 
-- **add(a, b)**: 将两个数字相加
-- **multiply(a, b)**: 将两个数字相乘  
-- **get_greeting(name)**: 生成个性化问候语
-- **get_server_info()**: 获取服务器信息
+调用 `add(a,b)`, `multiply(a,b)`, `get_greeting(name)`，并且 `get_server_info()`.
+`serveStdio(createServer)` 负责发现以及现代请求封装
+(随每个请求附带的信息)。SDK 还会添加线路 `resultType`
+和缓存字段，用于描述响应的完整性和重用情况；调用方无需
+初始化 MCP 会话。启动诊断信息会发送到 stderr，而不会发送到 stdout。
 
-### 使用 Claude Desktop 进行测试
+`npm start` 会等待 JSON-RPC 输入，不会打开 HTTP 端口。宿主
+通常会自行启动此进程。请使用支持 `2026-07-28`
+发现功能的宿主，并固定使用该版本，而不要假定 SDK 的默认版本。
 
-要在 Claude Desktop 中使用此服务器，请将以下配置添加到您的 `claude_desktop_config.json` 文件中：
+## 故障排除
 
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "node",
-      "args": ["path/to/build/index.js"]
-    }
-  }
-}
-```
+如果 Inspector 无法启动服务器，请检查是否已在此目录中 `npm ci` 以及 `npm run build`
+完成，然后重试。
 
-## 项目结构
+## 检查你的理解
 
-```
-typescript/
-├── src/
-│   └── index.ts          # Main server implementation
-├── build/                # Compiled JavaScript (generated)
-├── package.json          # Project configuration
-├── tsconfig.json         # TypeScript configuration
-└── README.md            # This file
-```
+是否会 `npm start` 打开 HTTP 端口？不会。服务器会等待 stdio 消息。
 
-## 与 SSE 的关键区别
+## 总结
 
-**stdio 传输（当前）：**
-- ✅ 设置更简单 - 不需要 HTTP 服务器
-- ✅ 更高的安全性 - 无需 HTTP 端点
-- ✅ 基于子进程的通信
-- ✅ 通过 stdin/stdout 使用 JSON-RPC
-- ✅ 性能更优
+MCP 宿主会将服务器作为子进程启动，并通过 stdio 交换消息。
 
-**SSE 传输（已弃用）：**
-- ❌ 需要设置 Express 服务器
-- ❌ 需要复杂的路由和会话管理
-- ❌ 更多依赖项（Express、HTTP 处理）
-- ❌ 额外的安全性考虑
-- ❌ 在 MCP 2025-06-18 中已被弃用
+## 下一步
 
-## 开发提示
-
-- 使用 `console.error()` 进行日志记录（不要使用 `console.log()`，因为它会写入 stdout）
-- 在测试之前使用 `npm run build` 进行构建
-- 使用 Inspector 进行可视化调试
-- 确保所有 JSON 消息格式正确
-- 服务器会在接收到 SIGINT/SIGTERM 时自动处理优雅关闭
-
-此解决方案遵循当前 MCP 规范，并展示了使用 TypeScript 实现 stdio 传输的最佳实践。
+继续学习 [Streamable HTTP](../../../06-http-streaming/README.md).
 
 ---
 
-**免责声明**：  
-本文档使用AI翻译服务[Co-op Translator](https://github.com/Azure/co-op-translator)进行翻译。尽管我们努力确保翻译的准确性，但请注意，自动翻译可能包含错误或不准确之处。应以原始语言的文档作为权威来源。对于关键信息，建议使用专业人工翻译。我们对因使用此翻译而引起的任何误解或误读不承担责任。
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**免责声明**：
+本文件由 AI 翻译服务 [Co-op Translator](https://github.com/Azure/co-op-translator) 翻译完成。尽管我们力求准确，但请注意，自动翻译可能包含错误或不准确之处。原始语言版文件应视为权威来源。对于重要信息，建议使用专业人工翻译。我们对因使用本翻译而产生的任何误解或误释不承担责任。
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

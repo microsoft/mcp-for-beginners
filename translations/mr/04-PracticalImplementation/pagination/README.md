@@ -1,465 +1,234 @@
-# MCP मध्ये पेजिनेशन आणि मोठ्या परिणाम संच
+# पृष्ठांकन आणि मोठे निकाल संच
 
-जेव्हा तुमचा MCP सर्व्हर मोठ्या डेटासेट्ससह हाताळतो - हजारो फाइल्स, डेटाबेस रेकॉर्ड्स किंवा शोध परिणामांची यादी करत असो - तुम्हाला मेमरी कार्यक्षमतेने व्यवस्थापित करण्यासाठी आणि प्रतिसादात्मक वापरकर्ता अनुभव देण्यासाठी पेजिनेशन आवश्यक आहे. ही मार्गदर्शिका MCP मध्ये पेजिनेशन कसे अंमलात आणायचे आणि वापरायचे हे स्पष्ट करते.
+हा धडा यासाठी आहे [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## पेजिनेशन का महत्त्वाचे आहे
+**पातळी:** मध्यम. **अंदाजे वेळ:** सेटअप वगळून ४५–९० मिनिटे
+आणि डाउनलोड. CPython `3.13.17` आणि अधिकृत `mcp` SDK `2.3.0`.
 
-पेजिनेशनशिवाय, मोठ्या प्रतिसादांमुळे खालील समस्या उद्भवू शकतात:
+सुरू करण्यापूर्वी, पूर्ण करा [व्यावहारिक अंमलबजावणी](../README.md) किंवा तुम्हाला
+मानक इनपुटवरून Python क्लायंट आणि सर्व्हर चालवण्याची/आउटपुटची
+(`stdio`). कर्सर म्हणजे पुढील पानासाठी सर्व्हरने दिलेली खूण;
+अस्पष्ट कर्सर असे मूल्य असते ज्याचा क्लायंट अर्थ न लावता वापरतो.
 
-- **मेमरी संपुष्टात येणे** - एकावेळी लाखो रेकॉर्ड लोड करणे
-- **हळू प्रतिसाद वेळा** - सर्व डेटा लोड होईपर्यंत वापरकर्त्यांना वाट पाहावी लागते
-- **टाइमआउट त्रुटी** - विनंत्या टाइमआउट मर्यादा ओलांडतात
-- **वाईट AI कार्यक्षमता** - LLMs मोठ्या संदर्भामुळे अडचणीत येतात
+मर्यादित पृष्ठे परत करणे, अस्पष्ट कर्सर पुढे नेणे, स्थिर क्रम राखणे,
+आणि अवैध कर्सर नाकारणे शिका. चालवता येणारे
+[सर्व्हर](../../../../04-PracticalImplementation/pagination/server.py) आणि [क्लायंट](../../../../04-PracticalImplementation/pagination/client.py) अधिकृत SDK वापरतात.
 
-MCP मध्ये परिणाम संचांमधून विश्वसनीय, सुसंगत पेजिंगसाठी **कर्सर-आधारित पेजिनेशन** वापरले जाते.
+## पृष्ठांकन का करावे?
 
----
+संपूर्ण डेटाबेस किंवा डिरेक्टरी परत केल्याने मेमरी संपुष्टात येऊ शकते, पहिला
+उपयुक्त प्रतिसाद मिळण्यास विलंब होऊ शकतो आणि क्लायंटची संदर्भ किंवा विनंती
+मर्यादा ओलांडली जाऊ शकते. एका वेळी मर्यादित पान आणा आणि त्यावर प्रक्रिया करा.
 
-## MCP पेजिनेशन कसे कार्य करते
-
-### कर्सर संकल्पना
-
-एक **कर्सर** हा एक अस्पष्ट स्ट्रिंग आहे जो परिणाम संचामधील तुमची स्थान दर्शवतो. त्याला एका लांब पुस्तकातल्या बुकमार्कसारखा समजा.
+MCP मध्ये `tools/list`, `resources/list`,
+`prompts/list`वर कर्सर पृष्ठांकन उपलब्ध आहे, तसेच `resources/templates/list`वरही. एका पानात नोंदी असतात आणि,
+आणखी पान उपलब्ध असल्यास, `nextCursor`असते. क्लायंट पुढील विनंतीमध्ये तेच मूल्य
+`cursor` म्हणून पाठवतो. कर्सर नसल्यास किंवा तो null असल्यास `nextCursor` पृष्ठांचा क्रम संपतो.
 
 ```mermaid
 sequenceDiagram
     participant Client
     participant Server
-    
-    Client->>Server: tools/list (कर्सर नाही)
-    Server-->>Client: tools [1-10], nextCursor: "abc123"
-    
-    Client->>Server: tools/list (कर्सर: "abc123")
-    Server-->>Client: tools [11-20], nextCursor: "def456"
-    
-    Client->>Server: tools/list (कर्सर: "def456")
-    Server-->>Client: tools [21-25], nextCursor: null (समाप्ती)
+    Client->>Server: resources/list, no cursor
+    Server-->>Client: Items 001-004, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 005-008, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 009-012, no nextCursor
 ```
 
-### MCP पद्धतींमधील पेजिनेशन
+## संपूर्ण उदाहरण चालवा
 
-खालील MCP पद्धती पेजिनेशनला समर्थन देतात:
+या डिरेक्टरीतून Python वापरा `3.13.17`:
 
-| पद्धत | परत करते | कर्सर समर्थन |
-|--------|---------|----------------|
-| `tools/list` | साधनाची व्याख्या | ✅ |
-| `resources/list` | संसाधन व्याख्या | ✅ |
-| `prompts/list` | प्रॉम्प्ट व्याख्या | ✅ |
-| `resources/templates/list` | संसाधन टेम्पलेट्स | ✅ |
-
----
-
-## सर्व्हर अंमलबजावणी
-
-### Python (FastMCP)
-
-```python
-from mcp.server import Server
-from mcp.types import Tool, ListToolsResult
-import math
-
-app = Server("paginated-server")
-
-# अनुकरण केलेला मोठा डेटासेट
-ALL_TOOLS = [
-    Tool(name=f"tool_{i}", description=f"Tool number {i}", inputSchema={})
-    for i in range(100)
-]
-
-PAGE_SIZE = 10
-
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    """List tools with pagination support."""
-    
-    # सुरूवातीचा निर्देशांक मिळवण्यासाठी कर्सर डिकोड करा
-    start_index = 0
-    if cursor:
-        try:
-            start_index = int(cursor)
-        except ValueError:
-            start_index = 0
-    
-    # निकालांचा पृष्ठ मिळवा
-    end_index = min(start_index + PAGE_SIZE, len(ALL_TOOLS))
-    page_tools = ALL_TOOLS[start_index:end_index]
-    
-    # पुढचा कर्सर गणना करा
-    next_cursor = None
-    if end_index < len(ALL_TOOLS):
-        next_cursor = str(end_index)
-    
-    return ListToolsResult(
-        tools=page_tools,
-        nextCursor=next_cursor
-    )
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r ..\samples\python\requirements-test.txt
+python client.py
+python -m pytest -q ..\samples\python\tests
 ```
 
-### TypeScript
+क्लायंट स्वतःची सबप्रोसेस सुरू करतो आणि सर्व बारा आयटमची नावे JSON मध्ये छापतो.
+चाचणी संचामध्ये हा कॅटलॉग, रिकाम्या कर्सरचा फिक्स्चर, कॅशिंग लॅब
+आणि व्यावहारिक Python नमुना समाविष्ट आहेत.
+शोधा `"items": ["Item 001", ... "Item 012"]` आणि
+`"supported_versions"` ज्यात आहे `2026-07-28`. अचूक JSON
+एका ओळीत छापला जातो. लवकर थांबण्यासाठी Ctrl+C दाबा.
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { ListToolsResultSchema } from "@modelcontextprotocol/sdk/types.js";
+PowerShell सक्रियकरण रोखत असल्यास, त्याऐवजी इंटरप्रिटर थेट वापरा:
+`.\.venv\Scripts\python.exe -m pip install -r ..\samples\python\requirements-test.txt`,
+त्यानंतर `.\.venv\Scripts\python.exe client.py` आणि
+`.\.venv\Scripts\python.exe -m pytest -q ..\samples\python\tests` नंतर
+स्थापना. इम्पोर्ट अयशस्वी झाल्यास, सक्रिय वातावरणात इन्स्टॉल कमांड यशस्वी झाली
+आहे याची खात्री करा.
 
-const server = new Server({
-  name: "paginated-server",
-  version: "1.0.0"
-});
+**Windows मधील समस्यानिवारण:** शोध प्रक्रियेला वेळ मर्यादा लागू होऊ शकते, जरी
+`PYTHONUNBUFFERED=1`असले तरी. क्लायंट किंवा चाचण्या
+`server/discover`ची वाट पाहताना वेळ संपत असल्यास, तुमच्या Python आणि `mcp` आवृत्त्या तपासा, त्रुटी नोंदवा,
+आणि कॅटलॉगची संपूर्ण तपासणी झाली असे गृहीत धरू नका.
 
-// सिम्युलेट केलेला मोठा डेटासेट
-const ALL_TOOLS = Array.from({ length: 100 }, (_, i) => ({
-  name: `tool_${i}`,
-  description: `Tool number ${i}`,
-  inputSchema: { type: "object", properties: {} }
-}));
+कॅटलॉग सार्वजनिक, अपरिवर्तनीय आणि मुद्दाम लहान आहे: बारा संसाधने
+चारच्या पानांमध्ये दिली जातात. यात डेटाबेसची कामगिरी किंवा
+प्राधिकरण दाखवलेले नाही. दोन्ही एंडपॉइंट स्थानिक stdio प्रक्रिया आहेत, दूरस्थ सेवा नाहीत.
 
-const PAGE_SIZE = 10;
+## अंमलबजावणी समजून घ्या
 
-server.setRequestHandler(ListToolsResultSchema, async (request) => {
-  // कर्सर डीकोड करा
-  let startIndex = 0;
-  if (request.params?.cursor) {
-    startIndex = parseInt(request.params.cursor, 10) || 0;
-  }
-  
-  // निकालाचा पृष्ठ मिळवा
-  const endIndex = Math.min(startIndex + PAGE_SIZE, ALL_TOOLS.length);
-  const pageTools = ALL_TOOLS.slice(startIndex, endIndex);
-  
-  // पुढचा कर्सर मोजा
-  const nextCursor = endIndex < ALL_TOOLS.length ? String(endIndex) : undefined;
-  
-  return {
-    tools: pageTools,
-    nextCursor
-  };
-});
+### सर्व्हर कॉलबॅक
+
+[server.py](../../../../04-PracticalImplementation/pagination/server.py) मध्ये SDK चा लो-लेव्हल `on_list_resources` कॉलबॅक
+वापरला आहे, कारण त्याला पृष्ठांकनावर स्पष्ट नियंत्रण हवे आहे. कॉलबॅक हे असे फंक्शन असते जे
+विनंती आल्यावर SDK चालवते. या कॉलबॅकला पृष्ठांकनाचे
+पॅरामीटर्स मिळतात आणि ते एक `ListResourcesResult`परत करते. SDK सर्व्हरचे
+तपशील आणि कॅशे सूचना जोडते: private म्हणजे निकाल सामायिक कॅशेसाठी नाही,
+आणि शून्य कालावधी म्हणजे तो नवीन निकाल म्हणून पुन्हा वापरू नये.
+
+सर्व्हर कॅटलॉगच्या
+आवृत्ती `v1`साठी जारी करू शकणाऱ्या नेमक्या खूणा ओळखतो. तो कोणतेही अनियंत्रित इनपुट तपासणी न करता यादीतील ऑफसेटमध्ये रूपांतरित करत नाही.
+रिकामा, चुकीच्या स्वरूपाचा, मर्यादेबाहेरील किंवा कालबाह्य कर्सर दिल्यास, पहिल्या पानापासून `-32602`
+(`Invalid Params`)गुपचूप पुन्हा सुरुवात करण्याऐवजी त्रुटी मिळते. हा
+सर्व्हर कधीही जारी करत नाही `""`म्हणून येथे रिकामा कर्सर म्हणजे त्याने जारी न केलेला कर्सर. दुसरा
+सर्व्हर `""` खरा कर्सर म्हणून जारी करू शकतो; पाहा
+[रिकामा कर्सर आणि कर्सर न दिलेला असणे यांत फरक ओळखा](#tell-an-empty-cursor-from-an-omitted-one).
+`resources/read` फक्त त्याच कॅटलॉगमध्ये असलेल्या URI चे निराकरण करते; अज्ञात
+आयटमसाठीही `-32602`.
+
+या खूणांचे स्ट्रिंगमधील रूप हे क्लायंट API नाही. क्लायंटने
+त्यांचा अर्थ लावू नये, त्यात वाढ करू नये किंवा स्वतःच्या खुणा तयार करू नयेत.
+
+### क्लायंटकडून पृष्ठांची तपासणी
+
+[client.py](../../../../04-PracticalImplementation/pagination/client.py) सध्याचा प्रोटोकॉल निवडते आणि
+`server/discover` सर्व्हर काय समर्थित करतो हे विचारण्यासाठी पाठवते. आवृत्ती निवडल्यावर SDK कडे
+आधीच भरलेला शोध निकालही असतो. तो स्थानिक निकाल
+एकट्याने सर्व्हरला विनंती मिळाली हे सिद्ध करत नाही; म्हणून क्लायंट प्रत्यक्ष प्रतिसाद तपासतो आणि
+तो वापरतो.
+
+त्यानंतर पृष्ठांची तपासणी अशी होते:
+
+1. कर्सर न देता पहिल्या पानाची विनंती करा.
+2. परत आलेल्या नोंदींवर प्रक्रिया करा आणि त्यांची संसाधने वाचा.
+3. पुढील `next_cursor` जसेच्या तसे पुढे पाठवा.
+4. पुढील कर्सर नसल्यावरच थांबा. तपासणी `cursor is None`अशी आहे, त्यामुळे
+   रिकाम्या स्ट्रिंगचा कर्सर असल्यासही पृष्ठांची तपासणी पुढे चालू राहते.
+5. तोच कर्सर पुन्हा आल्यास अनंत लूपमध्ये जाण्याऐवजी नकार द्या.
+
+मधील `iter_pages(client)` सहाय्यक [client.py](../../../../04-PracticalImplementation/pagination/client.py) १,
+३, ४ आणि ५ पायऱ्या राबवते आणि एका वेळी एक पान देते.
+
+वाचायला सोप्या आउटपुटसाठी या छोट्या प्रात्यक्षिकात बारा आयटमची नावे एकत्र केली आहेत.
+मोठ्या डेटासंचांसाठी, सर्व नोंदी साठवण्याऐवजी लूपमध्ये प्रत्येक पानावर प्रक्रिया करा किंवा ते पुढे द्या.
+तसेच, तुमच्या अनुप्रयोगाच्या अंदाजपत्रकानुसार एकूण पृष्ठे, लागणारा वेळ आणि पुढील
+संसाधन वाचनांची संख्या मर्यादित ठेवा.
+
+## रिकामा कर्सर आणि कर्सर न दिलेला असणे यांत फरक ओळखा
+
+विनंतीमध्ये `cursor` नसल्यास पहिले पान मागितले जाते. विनंतीमध्ये
+`cursor: ""` असल्यास, सर्व्हरने रिकाम्या स्ट्रिंगद्वारे सांगितलेले पान मागितले जाते.
+या वेगवेगळ्या विनंत्या आहेत, त्यामुळे त्यांच्याशी वेगवेगळे वागा.
+
+च्या [पृष्ठांकन विनिर्देशात](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination)
+म्हटले आहे:
+
+- क्लायंटनी **अवश्य** कर्सरला अपारदर्शक टोकन मानावे.
+- रिकामी स्ट्रिंग वैध कर्सर आहे आणि म्हणून तिला **अजिबात** निकाल संपल्याचे चिन्ह
+  मानू नये.
+- क्लायंटनी **करावे** नसलेल्या `nextCursor` कर्सरला निकाल संपल्याचे चिन्ह मानावे.
+- अवैध कर्सरमुळे **पाहिजे** कोड असलेली त्रुटी निर्माण व्हावी `-32602`.
+- क्लायंटनी **अजिबात** निश्चित पृष्ठ आकार गृहीत धरू नये.
+
+मध्ये [कॅशिंग विनिर्देश](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching)
+असेही नमूद आहे की सर्व्हरनी **अवश्य** तेच `cacheScope` दिलेल्या यादीच्या विनंतीतील सर्व प्रतिसाद पानांना
+लागू करावे.
+
+सराव: Python मध्ये कर्सरची तुलना `None`. `if not cursor` शी करा आणि
+`if cursor:` दोन्ही `""` यांना “आणखी पाने नाहीत” असे मानतात, त्यामुळे पृष्ठांची तपासणी लवकर थांबते
+आणि यादीचा उर्वरित भाग गुपचूप गाळला जातो. TypeScript मध्ये, सत्यता तपासण्याऐवजी
+`undefined` शी तुलना करा.
+
+च्या [पृष्ठांकन चाचण्यांमध्ये](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) एक छोटा
+फिक्स्चर सर्व्हर वापरला आहे, ज्याचे पहिले `nextCursor` असे `""`आहे. प्रत्येक प्रकरण
+स्वतंत्रपणे तपासले जाते:
+
+| चाचणी | विनंती | यातून काय सिद्ध होते |
+| --- | --- | --- |
+| `test_omitted_cursor_requests_the_first_page` | कर्सर नाही | सर्व्हर पहिले पान परत करतो आणि त्याचा `nextCursor` असा `""`असतो, म्हणजे आणखी निकाल उपलब्ध आहेत. |
+| `test_empty_cursor_requests_the_page_it_names` | `cursor: ""` | सर्व्हर पहिल्याऐवजी दुसरे पान परत करतो. |
+| `test_traversal_continues_past_an_empty_cursor` | `iter_pages` | पृष्ठांची तपासणी कर्सर न पाठवता सुरू होते, नंतर `""`, मग `page-3`पाठवते, सर्व पाच आयटम परत करते आणि प्रत्येक पानामध्ये समान `ttlMs` आणि `cacheScope`. |
+| `test_empty_cursor_is_never_served_the_cached_first_page` | कॅश केलेले पहिले पान, नंतर `cursor: ""` | SDK क्लायंटने फक्त कर्सर नसलेले पान कॅश केले. तरीही `""` विनंती सर्व्हरपर्यंत पोहोचली. |
+
+चाचण्या स्वतः तपासण्यासाठी, मध्ये `if cursor is None` बदला `iter_pages` मध्ये
+`if not cursor` आणि त्या चालवा. पृष्ठांकन चाचणी अयशस्वी होते कारण फक्त पहिले
+पान आणले जाते. नंतर तो बदल पूर्ववत करा.
+
+## कर्सरची पद्धत निवडा
+
+| डेटा | योग्य पद्धत | महत्त्वाची मर्यादा |
+| --- | --- | --- |
+| अपरिवर्तनीय कॅटलॉग | अचूक आवृत्ती-विशिष्ट खुणा | कालबाह्य आवृत्त्या नाकारा |
+| बदलणारा तक्ता | स्थिर की आणि दुय्यम क्रमसूचक | नोंदी घालण्याची/आणि हटवण्याची पद्धत ठरवा |
+| एका ठरावीक वेळचा स्नॅपशॉट अहवाल | स्नॅपशॉट आयडी आणि शेवटची की | साठवलेले स्नॅपशॉट कालबाह्य करा |
+| खाजगी क्वेरी | स्थिती सुरक्षित करा आणि वापरकर्त्याशी जोडा | प्रत्येक पानासाठी पुन्हा अधिकृतता तपासा |
+
+जेव्हा अनेक ओळींचे क्रमवारी मूल्य समान असते, तेव्हा दुय्यम क्रमसूचक म्हणजे अतिरिक्त अद्वितीय मूल्य,
+उदाहरणार्थ आयटम आयडी, जे त्यांना सुसंगत क्रम देते.
+
+अपारदर्शक म्हणजे एन्क्रिप्ट केलेले किंवा ओळखता न येण्यासारखे असे नाही. कर्सर म्हणजे प्रमाणीकरण
+नाही किंवा एखादा आयटम वाचण्याची परवानगीही नाही. Base64 डेटाचे मजकुरात रूपांतर करते आणि ते सहज
+डीकोड करता येते; ते एन्क्रिप्शन नाही. Base64 एकट्याने अखंडता किंवा
+गोपनीयता देत नाही. संवेदनशील डेटासाठी, कर्सरची स्थिती सत्यापित
+वापरकर्ता, क्वेरी, क्रमवारी, डेटासंचाची आवृत्ती आणि कालमर्यादेशी जोडा. छेडछाड केलेली किंवा
+कालबाह्य स्थिती नाकारा आणि कर्सरमध्ये गुपिते ठेवू नका.
+
+डेटाबेससाठी, क्रमवारी, फिल्टरिंग आणि पृष्ठमर्यादा डेटा स्रोतावर लागू करा.
+सर्व ओळी लोड करून नंतर त्यांचे तुकडे करणे म्हणजे मेमरीवरील दबाव कमी करणे नव्हे.
+पृष्ठांच्या विनंत्यांदरम्यान डिरेक्टरीचा पुनरावृत्तीचा क्रम स्थिर असेल असे गृहीत धरू नका.
+
+## वर्तनाची पडताळणी करा
+
+मधील [प्रोटोकॉल चाचण्या](../../../../04-PracticalImplementation/samples/python/tests/test_protocol.py) प्रत्यक्ष SDK
+क्लायंट आणि सबप्रोसेस वापरतात. त्या पुढील बाबी तपासतात:
+
+- तिन्ही पाने मर्यादित, क्रमबद्ध, पूर्ण आणि एकमेकांशी न जुळणारी आहेत.
+- शेवटच्या पानाला पुढे चालू ठेवण्याचा कर्सर नसतो.
+- पहिल्या पानाची पुनरावृत्तीची विनंती निर्धारक असते.
+- अवैध आणि कालबाह्य कर्सरमुळे यशस्वी दिसणारे पान परत येण्याऐवजी त्रुटी येते.
+- सूचीतली संसाधने वाचता येतात; अज्ञात संसाधनांमुळे त्रुटी येते.
+- सध्याचे निकाल प्रकार आणि कॅशे फील्ड उपलब्ध आहेत.
+
+मधील [पृष्ठांकन चाचण्या](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) तपासतात
+कर्सर न दिलेली विनंती आणि रिकाम्या स्ट्रिंगचा कर्सर असलेली विनंती स्वतंत्रपणे, जसे
+[रिकामा कर्सर आणि कर्सर न दिलेला असणे यांत फरक ओळखा](#tell-an-empty-cursor-from-an-omitted-one).
+या डिरेक्टरीतून, दोन्ही फाइल्स चालवा:
+
+```powershell
+python -m pytest -q -p no:cacheprovider `
+  ..\samples\python\tests\test_protocol.py ..\samples\python\tests\test_pagination.py
 ```
 
-### Java (Spring MCP)
+सह [Inspector CLI सेटअप](../README.md#inspector-cli-setup), चालवा:
 
-```java
-@Service
-public class PaginatedToolService {
-    
-    private static final int PAGE_SIZE = 10;
-    private final List<Tool> allTools;
-    
-    public PaginatedToolService() {
-        // मोठा डेटासेट प्रारंभ करा
-        this.allTools = IntStream.range(0, 100)
-            .mapToObj(i -> new Tool("tool_" + i, "Tool number " + i, Map.of()))
-            .collect(Collectors.toList());
-    }
-    
-    @McpMethod("tools/list")
-    public ListToolsResult listTools(@Param("cursor") String cursor) {
-        // कर्सर डीकोड करा
-        int startIndex = 0;
-        if (cursor != null && !cursor.isEmpty()) {
-            try {
-                startIndex = Integer.parseInt(cursor);
-            } catch (NumberFormatException e) {
-                startIndex = 0;
-            }
-        }
-        
-        // निकालांचे पृष्ठ मिळवा
-        int endIndex = Math.min(startIndex + PAGE_SIZE, allTools.size());
-        List<Tool> pageTools = allTools.subList(startIndex, endIndex);
-        
-        // पुढचा कर्सर मोजा
-        String nextCursor = endIndex < allTools.size() ? String.valueOf(endIndex) : null;
-        
-        return new ListToolsResult(pageTools, nextCursor);
-    }
-}
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/read --uri catalog://items/012 --protocol-era modern
 ```
 
----
+Inspector ची सूची कमांड कर्सरचा आपोआप मागोवा घेऊ शकते आणि सर्व
+बारा नोंदी दाखवू शकते. प्रत्येकी चार नोंदींची स्वतंत्र पाने तपासण्यासाठी SDK चाचण्या वापरा.
 
-## क्लायंट अंमलबजावणी
+## पुढील शिक्षण
 
-### Python क्लायंट
+**तपासा:** क्लायंटने `nextCursor` जसेच्या तसे परत का पाठवले पाहिजे? सर्व्हरकडे
+खुणेचा अर्थ असतो; ती तयार करणे किंवा बदलणे यामुळे चुकीचे पान निवडले जाऊ शकते
+किंवा अवैध-कर्सर त्रुटी येऊ शकते.
 
-```python
-from mcp import ClientSession
-
-async def get_all_tools(session: ClientSession) -> list:
-    """Fetch all tools using pagination."""
-    all_tools = []
-    cursor = None
-    
-    while True:
-        result = await session.list_tools(cursor=cursor)
-        all_tools.extend(result.tools)
-        
-        if result.nextCursor is None:
-            break
-        cursor = result.nextCursor
-    
-    return all_tools
-
-# वापर
-async with client_session as session:
-    tools = await get_all_tools(session)
-    print(f"Found {len(tools)} tools")
-```
-
-### TypeScript क्लायंट
-
-```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-
-async function getAllTools(client: Client): Promise<Tool[]> {
-  const allTools: Tool[] = [];
-  let cursor: string | undefined = undefined;
-  
-  do {
-    const result = await client.listTools({ cursor });
-    allTools.push(...result.tools);
-    cursor = result.nextCursor;
-  } while (cursor);
-  
-  return allTools;
-}
-
-// वापर
-const tools = await getAllTools(client);
-console.log(`Found ${tools.length} tools`);
-```
-
-### रिलॅक्स पद्धत (Lazy Loading Pattern)
-
-अत्यंत मोठ्या डेटासेटसाठी, पानं गरजेनुसार लोड करा:
-
-```python
-class PaginatedToolIterator:
-    """Lazily iterate through paginated tools."""
-    
-    def __init__(self, session: ClientSession):
-        self.session = session
-        self.cursor = None
-        self.buffer = []
-        self.exhausted = False
-    
-    async def __anext__(self):
-        # उपलब्ध असल्यास बफरमधून परत करा
-        if self.buffer:
-            return self.buffer.pop(0)
-        
-        # सर्व पानांचा वापर झाला आहे का ते तपासा
-        if self.exhausted:
-            raise StopAsyncIteration
-        
-        # पुढील पान मिळवा
-        result = await self.session.list_tools(cursor=self.cursor)
-        self.buffer = list(result.tools)
-        self.cursor = result.nextCursor
-        
-        if self.cursor is None:
-            self.exhausted = True
-        
-        if not self.buffer:
-            raise StopAsyncIteration
-        
-        return self.buffer.pop(0)
-    
-    def __aiter__(self):
-        return self
-
-# वापर - मोठ्या डेटासेटसाठी स्मृती कार्यक्षम
-async for tool in PaginatedToolIterator(session):
-    process_tool(tool)
-```
-
----
-
-## संसाधनांसाठी पेजिनेशन
-
-संसाधनांना बहुतेकदा निर्देशिका किंवा मोठ्या डेटासेटसाठी पेजिनेशन आवश्यक असते:
-
-```python
-from mcp.server import Server
-from mcp.types import Resource, ListResourcesResult
-import os
-
-app = Server("file-server")
-
-@app.list_resources()
-async def list_resources(cursor: str | None = None) -> ListResourcesResult:
-    """List files in directory with pagination."""
-    
-    directory = "/data/files"
-    all_files = sorted(os.listdir(directory))
-    
-    # कर्सर डीकोड करा (फाइल निर्देशांक)
-    start_index = int(cursor) if cursor else 0
-    page_size = 20
-    end_index = min(start_index + page_size, len(all_files))
-    
-    # या पानासाठी संसाधनांची यादी तयार करा
-    resources = []
-    for filename in all_files[start_index:end_index]:
-        filepath = os.path.join(directory, filename)
-        resources.append(Resource(
-            uri=f"file://{filepath}",
-            name=filename,
-            mimeType="application/octet-stream"
-        ))
-    
-    # पुढील कर्सर कॅल्क्युलेट करा
-    next_cursor = str(end_index) if end_index < len(all_files) else None
-    
-    return ListResourcesResult(
-        resources=resources,
-        nextCursor=next_cursor
-    )
-```
-
----
-
-## कर्सर डिझाइन धोरणे
-
-### धोरण 1: निर्देशांक-आधारित (सोपे)
-
-```python
-# कर्सर हे फक्त निर्देशांक आहे
-cursor = "50"  # आयटम ५० वर सुरू करा
-```
-
-**तरीका:** सोपे, स्टेटलेस
-**कमी:** जर आयटम जोडले/काढले गेले तर निकाल हलू शकतो
-
-### धोरण 2: आयडी-आधारित (स्थिर)
-
-```python
-# कर्सर म्हणजे शेवटचे पाहिलेले आयडी
-cursor = "item_abc123"  # या आयटम नंतर शुरू करा
-```
-
-**तरीका:** आयटम बदलले तरी स्थिर
-**कमी:** क्रमबद्ध आयडी आवश्यक
-
-### धोरण 3: एन्कोड केलेली अवस्था (कठीण)
-
-```python
-import base64
-import json
-
-def encode_cursor(state: dict) -> str:
-    return base64.b64encode(json.dumps(state).encode()).decode()
-
-def decode_cursor(cursor: str) -> dict:
-    return json.loads(base64.b64decode(cursor).decode())
-
-# कर्सरमध्ये अनेक स्थिती फील्ड्स आहेत
-cursor = encode_cursor({
-    "offset": 50,
-    "filter": "active",
-    "sort": "name"
-})
-```
-
-**तरीका:** गुंतागुंतीची अवस्था एन्कोड करू शकते
-**कमी:** जास्त क्लिष्ट, मोठे कर्सर स्ट्रिंग्ज
-
----
-
-## सर्वोत्तम सराव
-
-### 1. योग्य पान आकार निवडा
-
-```python
-# डेटा आकाराचा विचार करा
-PAGE_SIZE_SMALL_ITEMS = 100   # साधे मेटाडेटा
-PAGE_SIZE_MEDIUM_ITEMS = 20   # समृद्ध ऑब्जेक्ट्स
-PAGE_SIZE_LARGE_ITEMS = 5     # गुंतागुंतीचा मजकूर
-```
-
-### 2. अवैध कर्सर सुंदरपणे हाताळा
-
-```python
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    try:
-        start_index = int(cursor) if cursor else 0
-        if start_index < 0 or start_index >= len(ALL_TOOLS):
-            start_index = 0  # सुरुवातीला रीसेट करा
-    except (ValueError, TypeError):
-        start_index = 0  # अमान्य कर्सर, नवीन सुरुवात करा
-    # ...
-```
-
-### 3. एकूण गणना समाविष्ट करा (ऐच्छिक)
-
-```python
-return ListToolsResult(
-    tools=page_tools,
-    nextCursor=next_cursor,
-    # काही अंमलबजावणीमध्ये UI प्रगतीसाठी एकूण समाविष्ट आहे
-    _meta={"total": len(ALL_TOOLS)}
-)
-```
-
-### 4. सीमांत प्रकरणांची चाचणी करा
-
-```python
-async def test_pagination():
-    # रिकामा निकाल संच
-    result = await session.list_tools()
-    assert result.tools == []
-    assert result.nextCursor is None
-    
-    # एकल पृष्ठ
-    result = await session.list_tools()
-    assert len(result.tools) <= PAGE_SIZE
-    
-    # अवैध कर्सर
-    result = await session.list_tools(cursor="invalid")
-    assert result.tools  # पहिला पृष्ठ परत करावा
-```
-
----
-
-## सामान्य चुका
-
-### ❌ सर्व निकाल परत करून नंतर क्लायंट बाजूने पेजिनेशन करणे
-
-```python
-# वाईट: सर्वकाही मेमरीमध्ये लोड करते
-@app.list_tools()
-async def list_tools() -> ListToolsResult:
-    all_tools = load_all_tools()  # १ दशलक्ष साधने!
-    return ListToolsResult(tools=all_tools)
-```
-
-### ✅ डेटा स्रोतावरच पेजिनेशन करा
-
-```python
-# चांगले: फक्त आवश्यक तेच लोड करते
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    offset = int(cursor) if cursor else 0
-    tools = await db.query_tools(offset=offset, limit=PAGE_SIZE)
-    return ListToolsResult(tools=tools, nextCursor=...)
-```
-
----
-
-## पुढे काय
-
-- [Module 5.14 - Context Engineering](../../05-AdvancedTopics/mcp-contextengineering/README.md)
-- [Module 8 - Best Practices](../../08-BestPractices/README.md)
-- [3.8 - Testing Your MCP Server](../../03-GettingStarted/08-testing/README.md)
-
----
-
-## अतिरिक्त संसाधने
-
-- [MCP Specification - Pagination](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Cursor-Based Pagination Explained](https://slack.engineering/evolving-api-pagination-at-slack/)
-- [Python SDK pagination tests](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+तुम्ही मर्यादित तीन पानांचा मागोवा घेतला आहे आणि कर्सर हा
+प्राधिकरणाचा अधिकार नसतो हे शिकलात. परत जा [व्यावहारिक अंमलबजावणीकडे](../README.md)किंवा
+पुढे जा [उत्तम पद्धतींकडे](../../08-BestPractices/README.md) आणि
+[प्रकरण अभ्यासांकडे](../../09-CaseStudy/README.md). संदर्भ व्यवस्थापनाची अधिक माहिती मिळवण्यासाठी,
+पर्यायी [संदर्भ अभियांत्रिकी](../../05-AdvancedTopics/mcp-contextengineering/README.md) धडा पाहा.
 
 ---
 

@@ -1,192 +1,246 @@
-# ការប្រើប្រាស់ម៉ាស៊ីនមួយពីផ្នែកបន្ថែម AI Toolkit សម្រាប់ Visual Studio Code
+# ការប្រើប្រាស់ម៉ាស៊ីនមេជាមួយ Microsoft Foundry Toolkit សម្រាប់ Visual Studio Code
 
-នៅពេលដែលអ្នកកំពុងបង្កើតភ្នាក់ងារបញ្ញាសិប្បនិម្មិត (AI agent) មួយ វាមិនត្រឹមតែការបង្កើតចម្លើយឆ្លាតវៃទេ; វាក៏ជាការផ្តល់សមត្ថភាពឲ្យភ្នាក់ងាររបស់អ្នកអាចធ្វើសកម្មភាពបានផងដែរ។ នេះជាកន្លែងដែល Model Context Protocol (MCP) មកលេង។ MCP ធ្វើឲ្យមានភាពងាយស្រួលសម្រាប់ភ្នាក់ងារដើម្បីចូលដំណើរការឧបករណ៍និងសេវាកម្មខាងក្រៅដោយមានរបៀបស្របគ្នា។ គិតថាវាត្រូវបានភ្ជាប់ភ្នាក់ងាររបស់អ្នកទៅក្នុងប្រអប់ឧបករណ៍ដែលវា *ពិតប្រាកដ* អាចប្រើបាន។
+មេរៀននេះផ្អែកលើ [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-ឧទាហរណ៍ អ្នកភ្ជាប់ភ្នាក់ងារមួយទៅម៉ាស៊ីន MCP គណនាប្រាក់របស់អ្នក។ យ៉ាងឆាប់រហ័ស ភ្នាក់ងាររបស់អ្នកអាចបំពេញប្រតិបត្តិការគណិតវិទ្យាត្រឹមតែទទួលបានសេចក្តីថ្លែងថា "តើ ៤៧ គុណ ៨៩ បានប៉ុន្មាន?" — មិនចាំបាច់កូដភាសាដែលជាផ្លូវការ ឬកសាង API ផ្ទាល់ខ្លួនឡើយ។
+**កម្រិត:** កម្រិតដំបូង; ជាជម្រើស។ **ការប៉ាន់ប្រមាណពេលវេលា:** ៤៥–៩០ នាទី ដោយមិនរាប់បញ្ចូល
+ការដំឡើង។ **តម្រូវការមុន:** [ម៉ាស៊ីនមេដំបូងរបស់អ្នក](../01-first-server/README.md).
+
+**ផ្លូវសិក្សាជាជម្រើស:** ពី [ម៉ាស៊ីនមេដំបូងរបស់អ្នក](../01-first-server/README.md);
+បន្ទាប់មកត្រឡប់ទៅ [ផ្លូវសិក្សា](../README.md#your-learning-path).
+
+នៅពេលអ្នកកំពុងបង្កើតភ្នាក់ងារ AI វាមិនមែនគ្រាន់តែជាការបង្កើតចម្លើយឆ្លាតវៃប៉ុណ្ណោះទេ ប៉ុន្តែថែមទាំងផ្តល់សមត្ថភាពឱ្យភ្នាក់ងាររបស់អ្នកអាចចាត់វិធានការបានផងដែរ។ នេះហើយជាកន្លែងដែល Model Context Protocol (MCP) ចូលមកមានតួនាទី។ MCP ធ្វើឱ្យភ្នាក់ងារអាចចូលប្រើឧបករណ៍ និងសេវាកម្មខាងក្រៅតាមរបៀបស្របគ្នាបានយ៉ាងងាយស្រួល។ ស្រមៃថាដូចជាការដោតភ្នាក់ងាររបស់អ្នកទៅក្នុងប្រអប់ឧបករណ៍មួយដែលវាអាច *យ៉ាងពិតប្រាកដ* ប្រើប្រាស់។
+នេះគ្រាន់តែជាការប្រៀបធៀបប៉ុណ្ណោះ មិនមែនជាផលិតផល Microsoft Foundry Toolbox ទេ; សូមមើល
+[Toolkit ប្រៀបធៀបនឹង Toolbox និង bridge](#toolkit-vs-toolbox-vs-bridge).
+
+ឧបមាថាអ្នកភ្ជាប់ភ្នាក់ងារទៅនឹងម៉ាស៊ីនមេ MCP ម៉ាស៊ីនគិតលេខរបស់អ្នក។ ភ្លាមៗនោះ ភ្នាក់ងាររបស់អ្នកអាចធ្វើប្រមាណវិធីគណិតវិទ្យាបាន ដោយគ្រាន់តែទទួលប្រអប់បញ្ចូលដូចជា “តើ 47 គុណនឹង 89 ស្មើប៉ុន្មាន?” — មិនចាំបាច់សរសេរកូដតក្កវិជ្ជាជាមុន ឬបង្កើត APIs ផ្ទាល់ខ្លួនទេ។
 
 ## ទិដ្ឋភាពទូទៅ
 
-មេរៀននេះដាក់បង្ហាញពីរបៀបភ្ជាប់ម៉ាស៊ីន MCP គណនាប្រាក់ទៅភ្នាក់ងារជាមួយនឹងផ្នែកបន្ថែម [AI Toolkit](https://aka.ms/AIToolkit) នៅក្នុង Visual Studio Code ដែលអនុញ្ញាតឲ្យភ្នាក់ងាររបស់អ្នកធ្វើប្រតិបត្តិការគណិតវិទ្យាដូចជា បូក កាត់ គុណ និង ចែក តាមរយៈភាសាធម្មជាតិ។
+មេរៀននេះបង្ហាញពីរបៀបភ្ជាប់ម៉ាស៊ីនមេ MCP ម៉ាស៊ីនគិតលេខទៅនឹងភ្នាក់ងារដោយប្រើ
+[Microsoft Foundry Toolkit សម្រាប់ Visual Studio Code](https://aka.ms/AIToolkit),
+ដើម្បីឱ្យភ្នាក់ងាររបស់អ្នកអាចធ្វើប្រមាណវិធីគណិតវិទ្យាតាមរយៈភាសាធម្មជាតិ។
 
-AI Toolkit គឺជាឧបករណ៍បន្ថែមមួយដែលមានសមត្ថភាពខ្ពស់សម្រាប់ Visual Studio Code ដែលជួយឲ្យការអភិវឌ្ឍភ្នាក់ងារអាយអាយ (AI) មានភាពរលូន។ វាសាមញ្ញសម្រាប់វិស្វករអាយអាយក្នុងការបង្កើតកម្មវិធី AI ដោយអភិវឌ្ឍនិងសាកល្បងម៉ូដែល AI ផ្សិតបង្កើត—ទាំងនៅលើម៉ាស៊ីនផ្ទាល់ និងក្នុងពពក។ ផ្នែកបន្ថែមនេះគាំទ្រម៉ូដែល AI ផ្សិតបច្ចុប្បន្នភាគច្រើន។
+Microsoft Foundry Toolkit ជួយសម្រួលដល់ការអភិវឌ្ឍ និងការសាកល្បងកម្មវិធី
+AI បង្កើតថ្មី ដោយប្រើម៉ូដែលក្នុងមូលដ្ឋាន និងម៉ូដែលដែលបង្ហោះលើ cloud។
 
-*សម្គាល់*: AI Toolkit បច្ចុប្បន្នគាំទ្រភាសា Python និង TypeScript។
+*ចំណាំ*: បច្ចុប្បន្ន Toolkit គាំទ្រគំរូ MCP សម្រាប់ Python និង TypeScript។
+
+## Toolkit ប្រៀបធៀបនឹង Toolbox និង bridge
+
+ឈ្មោះបីដែលស្រដៀងគ្នា មានន័យខុសៗគ្នា
+([សទ្ទានុក្រម](../../00-Introduction/glossary.md#foundry-toolkit)).
+
+| ឈ្មោះ | ជាអ្វី | ប្រើវានៅពេលណា | ស្វែងយល់បន្ថែម |
+| --- | --- | --- | --- |
+| **Foundry Toolkit** | ផ្នែកបន្ថែម VS Code ដែលប្រើក្នុងមេរៀននេះ | អ្នកអភិវឌ្ឍភ្នាក់ងារ និងម៉ាស៊ីនមេ MCP នៅក្នុងកម្មវិធីកែសម្រួលរបស់អ្នក | [ទិដ្ឋភាពទូទៅរបស់ Toolkit](https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/get-started-projects-visual-studio-code) |
+| **Foundry Toolbox** | ចំណុចបញ្ចប់ MCP ដែលគ្រប់គ្រងនៅក្នុងគម្រោង Foundry សម្រាប់ឧបករណ៍ជាច្រើន៖ ម៉ាស៊ីនមេ MCP, OpenAPI, A2A, ការស្វែងរកតាមបណ្ដាញ និងអ្វីៗជាច្រើនទៀត | ភ្នាក់ងារជាច្រើនត្រូវការចំណុចបញ្ចប់តែមួយដែលមានការគ្រប់គ្រង; ត្រូវការ Azure (ធនធានដែលមានការគិតថ្លៃ) | [ទិដ្ឋភាពទូទៅរបស់ Toolbox](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview) |
+| **MCP bridge** | គំរូក្នុងវគ្គសិក្សា៖ កូដ host របស់អ្នកផ្តល់ឧបករណ៍ MCP ដល់ភ្នាក់ងារ Foundry ជាឧបករណ៍ function | អ្នកចង់ឱ្យកូដរបស់អ្នកអនុម័ត និងដំណើរការការហៅនីមួយៗ | [មេរៀន 5&#46;13](../../05-AdvancedTopics/mcp-foundry-agent-integration/README.md) និង [ការហៅ function](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/function-calling) |
+
+Toolkit អាចបង្កើតកូដគំរូដំបូងសម្រាប់ toolbox។ ឧបករណ៍ Toolbox ដែលបានសម្គាល់ថា
+`require_approval=always` មិនរារាំងទេ `tools/call`ដូច្នេះ កូដភ្នាក់ងាររបស់អ្នកត្រូវតែ
+[សួរអ្នកប្រើជាមុនសិន](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/use-toolbox-hosted-agent#enforce-tool-approval).
+
+> **កំណត់សម្គាល់អំពី protocol:** ភាពឆបគ្នារបស់ Toolbox ជាមួយ MCP 2026&#45;07&#45;28 មិនទាន់ត្រូវបាន
+> សាកល្បងទេ; វគ្គសិក្សានេះមិនអះអាងអំពីភាពឆបគ្នាឡើយ។ តាមដានវានៅក្នុង
+> [#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334).
 
 ## គោលបំណងនៃការសិក្សា
 
-នៅចុងមេរៀននេះ អ្នកនឹងអាចធ្វើការបានៈ
+នៅចុងបញ្ចប់នៃមេរៀននេះ អ្នកនឹងអាច៖
 
-- ប្រើម៉ាស៊ីន MCP ដោយប្រើ AI Toolkit។
-- កំណត់រចនាសម្ព័ន្ធភ្នាក់ងារដើម្បីឲ្យវាអាចស្វែងរកនិងប្រើប្រាស់ឧបករណ៍ដែលមានពីម៉ាស៊ីន MCP។
-- ប្រើប្រាស់ឧបករណ៍ MCP តាមរយៈភាសាធម្មជាតិ។
+- ប្រើម៉ាស៊ីនមេ MCP ជាមួយ Microsoft Foundry Toolkit។
+- កំណត់រចនាសម្ព័ន្ធភ្នាក់ងារ ដើម្បីឱ្យវាអាចស្វែងរក និងប្រើឧបករណ៍ដែលម៉ាស៊ីនមេ MCP ផ្តល់ឱ្យ។
+- ប្រើឧបករណ៍ MCP តាមរយៈភាសាធម្មជាតិ។
 
 ## វិធីសាស្ត្រ
 
-នេះជាវិធីដែលយើងត្រូវអនុវត្តនៅកម្រិតខ្ពស់៖
+នេះជាវិធីសាស្ត្រទូទៅដែលយើងត្រូវអនុវត្ត៖
 
-- បង្កើតភ្នាក់ងារ និងកំណត់សារបង្កើតប្រព័ន្ធរបស់វា។
-- បង្កើតម៉ាស៊ីន MCP ជាមួយឧបករណ៍គណនាប្រាក់។
-- ភ្ជាប់ក្រុមបង្កើតភ្នាក់ងារទៅម៉ាស៊ីន MCP។
-- សាកល្បងការអំពាវនាវឧបករណ៍របស់ភ្នាក់ងារតាមភាសាធម្មជាតិ។
+- បង្កើតភ្នាក់ងារ និងកំណត់ system prompt របស់វា។
+- បង្កើតម៉ាស៊ីនមេ MCP ដែលមានឧបករណ៍ម៉ាស៊ីនគិតលេខ។
+- ភ្ជាប់ Agent Builder ទៅនឹងម៉ាស៊ីនមេ MCP។
+- សាកល្បងការហៅឧបករណ៍របស់ភ្នាក់ងារតាមរយៈភាសាធម្មជាតិ។
 
-ល្អណាស់ ឥលូវនេះដែលយើងយល់ដឹងពីលំហូរ មកកំណត់រចនាសម្ព័ន្ធភ្នាក់ងារអាយអាយហើយប្រើប្រាស់ឧបករណ៍ខាងក្រៅតាមរយៈ MCP ដើម្បីបង្កើតសមត្ថភាពបន្ថែម!
+ល្អណាស់ ឥឡូវយើងយល់ពីលំហូរការងារហើយ តោះកំណត់រចនាសម្ព័ន្ធភ្នាក់ងារ AI ដើម្បីប្រើឧបករណ៍ខាងក្រៅតាមរយៈ MCP និងពង្រឹងសមត្ថភាពរបស់វា!
 
-## មុនដែលចាប់ផ្តើម
+## តម្រូវការជាមុន
 
 - [Visual Studio Code](https://code.visualstudio.com/)
-- [AI Toolkit សម្រាប់ Visual Studio Code](https://aka.ms/AIToolkit)
+- [Microsoft Foundry Toolkit សម្រាប់ Visual Studio Code](https://aka.ms/AIToolkit)
+- Python 3&#46;13&#46;17 និងគម្រោង Microsoft Foundry ដែលមានការដាក់ឱ្យប្រើប្រាស់ម៉ូដែល។
+  សំណើទៅកាន់ម៉ូដែលអាចនឹងមានការគិតថ្លៃ។
 
-## លំហាត់៖ ប្រើម៉ាស៊ីនមួយ
+## លំហាត់៖ ការប្រើប្រាស់ម៉ាស៊ីនមេ
 
-> [!WARNING]
-> សម្គាល់សម្រាប់អ្នកប្រើ macOS។ យើងកំពុងស៊ើបអង្កេតបញ្ហានៅលើក្បាលការដំឡើងអាស្រ័យភាពនៅលើ macOS។ ដូច្នេះ អ្នកប្រើ macOS នឹងមិនអាចបញ្ចប់មេរៀននេះបាននៅពេលនេះទេ។ យើងនឹងធ្វើការអាប់ដេតការណែនាំប៉ុន្តែមានដំណោះស្រាយ។ សូមអរគុណចំពោះការអត់ធ្មត់ និងការយល់ដឹងរបស់អ្នក!
+ក្នុងលំហាត់នេះ អ្នកនឹងបង្កើត ដំណើរការ និងបង្កើនសមត្ថភាពភ្នាក់ងារ AI ដោយប្រើឧបករណ៍ពី
+ម៉ាស៊ីនមេ MCP នៅក្នុង Visual Studio Code ដោយប្រើ Microsoft Foundry Toolkit។
 
-ក្នុងលំហាត់នេះ អ្នកនឹងបង្កើត ប្រតិបត្តិ និងពង្រីកភ្នាក់ងារអាយអាយមួយដែលមានឧបករណ៍ពីម៉ាស៊ីន MCP នៅក្នុង Visual Studio Code ដោយប្រើ AI Toolkit។
+### &#45;0&#45; ជំហានមុន៖ បន្ថែមការដាក់ឱ្យប្រើប្រាស់ Microsoft Foundry GPT&#45;5&#46;1
 
-### -0- ជំហានមុនគេចូរពាក្យ, បន្ថែមម៉ូដែល OpenAI GPT-4o ទៅ My Models
+បង្កើតធនធាន Microsoft Foundry ដាក់ឱ្យប្រើប្រាស់ **GPT-5.1**, ហើយបន្ថែមការដាក់ឱ្យប្រើប្រាស់នោះ
+ទៅកាន់ **My Models**. ពិនិត្យមើល
+[កាលវិភាគដកម៉ូដែលចេញពីការប្រើប្រាស់](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+នៅពេលជ្រើសរើសការដាក់ឱ្យប្រើប្រាស់។
 
-លំហាត់នេះប្រើម៉ូដែល **GPT-4o**។ ម៉ូដែលនេះគួរត្រូវបានបន្ថែមទៅក្នុង **My Models** មុនពេលបង្កើតភ្នាក់ងារ។
+1. បើក **Microsoft Foundry Toolkit** ពី **Activity Bar**.
+1. នៅក្នុងផ្នែក **Catalog** ជ្រើសរើស **Models** ដើម្បីបើក **Model Catalog**. ការជ្រើសរើស **Models** នឹងបើក **Model Catalog** នៅក្នុងផ្ទាំងកម្មវិធីកែសម្រួលថ្មី។
+1. ភ្ជាប់គម្រោង Microsoft Foundry របស់អ្នក ហើយជ្រើសរើសការដាក់ឱ្យប្រើប្រាស់ **GPT-5.1** របស់អ្នក។
+1. ចុច **+ Add** ដើម្បីបន្ថែមការដាក់ឱ្យប្រើប្រាស់ទៅក្នុងបញ្ជី **My Models** របស់អ្នក។
+1. នៅក្នុង **Activity Bar**, សូមបញ្ជាក់ថាការដាក់ឱ្យប្រើប្រាស់នេះបង្ហាញក្នុងបញ្ជី។
 
-![Screenshot of a model selection interface in Visual Studio Code's AI Toolkit extension. The heading reads "Find the right model for your AI Solution" with a subtitle encouraging users to discover, test, and deploy AI models. Below, under “Popular Models,” six model cards are displayed: DeepSeek-R1 (GitHub-hosted), OpenAI GPT-4o, OpenAI GPT-4.1, OpenAI o1, Phi 4 Mini (CPU - Small, Fast), and DeepSeek-R1 (Ollama-hosted). Each card includes options to “Add” the model or “Try in Playground](../../../../translated_images/km/aitk-model-catalog.2acd38953bb9c119.webp)
+### &#45;1&#45; បង្កើតភ្នាក់ងារ
 
-1. បើកផ្នែកបន្ថែម **AI Toolkit** ពី **Activity Bar**។
-1. នៅផ្នែក **Catalog** ជ្រើសរៀបចំ **Models** ដើម្បីបើក **Model Catalog**។ ជ្រើស **Models** នឹងបើក **Model Catalog** នៅក្នុងតាបនិចថ្មី។
-1. នៅស្ពតបារស្វែងរក **Model Catalog** សូមបញ្ចូល **OpenAI GPT-4o**។
-1. ចុច **+ Add** ដើម្បីបន្ថែមម៉ូដែលទៅក្នុងបញ្ជី **My Models**។ សូមប្រាកដថាអ្នកបានជ្រើសម៉ូដែលដែល **ផ្ទុកនៅលើ GitHub**។
-1. នៅក្នុង **Activity Bar** សូមបញ្ជាក់ថាម៉ូដែល **OpenAI GPT-4o** បានបង្ហាញក្នុងបញ្ជី។
+កម្មវិធី **Agent (Prompt) Builder** អនុញ្ញាតឱ្យអ្នកបង្កើត និងកែសម្រួលភ្នាក់ងារដែលដំណើរការដោយ AI ផ្ទាល់ខ្លួន។ នៅក្នុងផ្នែកនេះ អ្នកនឹងបង្កើតភ្នាក់ងារថ្មី ហើយកំណត់ម៉ូដែលមួយឱ្យដំណើរការការសន្ទនា។
 
-### -1- បង្កើតភ្នាក់ងារ
+1. បើក **Microsoft Foundry Toolkit** ពី **Activity Bar**.
+1. នៅក្នុងផ្នែក **Tools** ជ្រើសរើស **Agent (Prompt) Builder**. ការជ្រើសរើស **Agent (Prompt) Builder** នឹងបើក **Agent (Prompt) Builder** នៅក្នុងផ្ទាំងកម្មវិធីកែសម្រួលថ្មី។
+1. ចុចប៊ូតុង **+ New Agent** ផ្នែកបន្ថែមនឹងបើកអ្នកជំនួយការរៀបចំតាមរយៈ **Command Palette**.
+1. បញ្ចូលឈ្មោះ **Calculator Agent** ហើយចុច **Enter**.
+1. នៅក្នុង **Agent (Prompt) Builder**, ជ្រើសរើសការដាក់ឱ្យប្រើប្រាស់ Foundry **GPT-5.1** របស់អ្នក។
 
-**Agent (Prompt) Builder** អនុញ្ញាតឲ្យអ្នកបង្កើតនិងប្ដូរតាមបំណងភ្នាក់ងារអាយអាយផ្ទាល់ខ្លួន។ នៅក្នុងផ្នែកនេះ អ្នកនឹងបង្កើតភ្នាក់ងារថ្មីមួយ ហើយផ្ដល់ម៉ូដែលសម្រាប់បើកបរ ការពិភាក្សា។
+### &#45;2&#45; បង្កើត system prompt សម្រាប់ភ្នាក់ងារ
 
-![Screenshot of the "Calculator Agent" builder interface in the AI Toolkit extension for Visual Studio Code. On the left panel, the model selected is "OpenAI GPT-4o (via GitHub)." A system prompt reads "You are a professor in university teaching math," and the user prompt says, "Explain to me the Fourier equation in simple terms." Additional options include buttons for adding tools, enabling MCP Server, and selecting structured output. A blue “Run” button is at the bottom. On the right panel, under "Get Started with Examples," three sample agents are listed: Web Developer (with MCP Server, Second-Grade Simplifier, and Dream Interpreter, each with brief descriptions of their functions.](../../../../translated_images/km/aitk-agent-builder.901e3a2960c3e477.webp)
+បន្ទាប់ពីបង្កើតគ្រោងភ្នាក់ងាររួចហើយ ដល់ពេលកំណត់បុគ្គលិកលក្ខណៈ និងគោលបំណងរបស់វា។ នៅក្នុងផ្នែកនេះ អ្នកនឹងប្រើមុខងារ **Generate system prompt** ដើម្បីពណ៌នាអំពីឥរិយាបថដែលចង់បានរបស់ភ្នាក់ងារ — ក្នុងករណីនេះ គឺភ្នាក់ងារម៉ាស៊ីនគិតលេខ — ហើយឱ្យម៉ូដែលសរសេរ system prompt ជំនួសអ្នក។
 
-1. បើកផ្នែកបន្ថែម **AI Toolkit** ពី **Activity Bar**។
-1. នៅផ្នែក **Tools** ជ្រើស **Agent (Prompt) Builder**។ ជ្រើស **Agent (Prompt) Builder** នឹងបើក **Agent (Prompt) Builder** នៅក្នុងតាបនិចថ្មី។
-1. ចុចប៊ូតុង **+ New Agent**។ ផ្នែកបន្ថែមនឹងបង្ហាញកម្មវិធីដឹកនាំតាមរយៈ **Command Palette**។
-1. បញ្ចូលឈ្មោះ **Calculator Agent** ហើយចុច **Enter**។
-1. នៅក្នុង **Agent (Prompt) Builder**, សម្រាប់ប្រអប់ **Model**, ជ្រើសម៉ូដែល **OpenAI GPT-4o (via GitHub)**។
+1. សម្រាប់ផ្នែក **Prompts** ចុចប៊ូតុង **Generate system prompt** ប៊ូតុងនេះនឹងបើកក្នុង prompt builder ដែលប្រើ AI ដើម្បីបង្កើត system prompt សម្រាប់ភ្នាក់ងារ។
+1. នៅក្នុងផ្ទាំង **Generate a prompt** បញ្ចូលអត្ថបទខាងក្រោម៖ `You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result.`
+1. ចុចប៊ូតុង **Generate** ការជូនដំណឹងនឹងបង្ហាញនៅជ្រុងខាងក្រោមស្តាំ ដើម្បីបញ្ជាក់ថាកំពុងបង្កើត system prompt។ នៅពេលការបង្កើត prompt រួចរាល់ វានឹងបង្ហាញក្នុងវាល **System prompt** របស់ **Agent (Prompt) Builder**.
+1. ពិនិត្យមើល **System prompt** ហើយកែសម្រួលបើចាំបាច់។
 
-### -2- បង្កើតសារប្រព័ន្ធសម្រាប់ភ្នាក់ងារ
+### &#45;3&#45; បង្កើតម៉ាស៊ីនមេ MCP
 
-បន្ទាប់ពីបានបង្កើតស៊ុមភ្នាក់ងារ ហើយបានកំណត់ឲ្យមានលក្ខណៈនិងគោលបំណងរបស់វា អ្នកនឹងប្រើមុខងារ **Generate system prompt** ដើម្បីពិពណ៌នាចំពោះការប្រព្រឹត្តិរបស់ភ្នាក់ងារ — ក្នុងករណីនេះគឺជាភ្នាក់ងារគណនាប្រាក់ — ហើយអោយម៉ូដែលសរសេរសារប្រព័ន្ធសម្រាប់អ្នក។
+ឥឡូវនេះអ្នកបានកំណត់ system prompt របស់ភ្នាក់ងារហើយ — ដែលណែនាំឥរិយាបថ និងចម្លើយរបស់វា — ដល់ពេលផ្តល់សមត្ថភាពជាក់ស្តែងដល់ភ្នាក់ងារហើយ។ នៅក្នុងផ្នែកនេះ អ្នកនឹងបង្កើតម៉ាស៊ីនមេ MCP ម៉ាស៊ីនគិតលេខដែលមានឧបករណ៍សម្រាប់ធ្វើប្រមាណវិធីបូក ដក គុណ និងចែក។ ម៉ាស៊ីនមេនេះនឹងអនុញ្ញាតឱ្យភ្នាក់ងារធ្វើប្រមាណវិធីគណិតវិទ្យាតាមពេលជាក់ស្តែង ដើម្បីឆ្លើយតបទៅនឹងប្រអប់បញ្ចូលជាភាសាធម្មជាតិ។
 
-![Screenshot of the "Calculator Agent" interface in the AI Toolkit for Visual Studio Code with a modal window open titled "Generate a prompt." The modal explains that a prompt template can be generated by sharing basic details and includes a text box with the sample system prompt: "You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result." Below the text box are "Close" and "Generate" buttons. In the background, part of the agent configuration is visible, including the selected model "OpenAI GPT-4o (via GitHub)" and fields for system and user prompts.](../../../../translated_images/km/aitk-generate-prompt.ba9e69d3d2bbe2a2.webp)
+![រូបថតអេក្រង់នៃផ្នែកខាងក្រោមរបស់ចំណុចប្រទាក់ Calculator Agent ក្នុង Microsoft Foundry Toolkit សម្រាប់ Visual Studio Code។](../../../../translated_images/km/aitk-add-mcp-server.9742cfddfe808353.webp)
 
-1. សម្រាប់ផ្នែក **Prompts**, ចុចប៊ូតុង **Generate system prompt**។ ប៊ូតុងនេះនឹងបើកអ្នកបង្កើត prompt ដែលប្រើ AI ដើម្បីបង្កើតសារប្រព័ន្ធសម្រាប់ភ្នាក់ងារ។
-1. នៅក្នុងជញ្ជាំង **Generate a prompt**, បញ្ចូល៖ `You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result.`
-1. ចុចប៊ូតុង **Generate**។ ជាមួយនឹងការជូនព័ត៌មាននៅខាងក្រោមខាងស្តាំបញ្ជាក់ថាសារប្រព័ន្ធកំពុងត្រូវបានបង្កើត។ បន្ទាប់ពីបង្កើតរួច សារនឹងបង្ហាញនៅក្នុងប្រអប់ **System prompt** របស់ **Agent (Prompt) Builder**។
-1. ពិនិត្យមើល **System prompt** ហើយកែប្រែបើចាំបាច់។
+Microsoft Foundry Toolkit មានគំរូសម្រាប់បង្កើតម៉ាស៊ីនមេ MCP។ យើងនឹង
+ប្រើគំរូ Python សម្រាប់ម៉ាស៊ីនមេ MCP ម៉ាស៊ីនគិតលេខ។
 
-### -3- បង្កើតម៉ាស៊ីន MCP
+កំណត់ម៉ាស៊ីនមេឱ្យភ្ជាប់តែ loopback សម្រាប់លំហាត់ក្នុងមូលដ្ឋាននេះ។ កុំផ្ញើព័ត៌មានរសើប
+នៅក្នុងប្រអប់បញ្ចូល ឬចែករំលែកព័ត៌មានសម្ងាត់ឡើយ; អ្នកផ្តល់សេវាម៉ូដែលនឹងទទួលបានប្រអប់បញ្ចូលទាំងនេះ។
 
-ឥលូវនេះដែលអ្នកបានកំណត់សារប្រព័ន្ធរបស់ភ្នាក់ងាររួចហើយ — ដែលគ្រប់គ្រងអាកប្បកិច្ចនិងចម្លើយ — វានៅកំឡុងពេលចំណែកកម្មវិធីដើម្បីអនុវត្តសមត្ថភាពជាក់លាក់។ នៅក្នុងផ្នែកនេះ អ្នកនឹងបង្កើតម៉ាស៊ីន MCP គណនាប្រាក់មួយជាមួយឧបករណ៍ដើម្បីបរិច្ឆេទបូក កាត់ គុណ និងចែក។ ម៉ាស៊ីននេះនឹងអនុញ្ញាតឲ្យភ្នាក់ងាររបស់អ្នកអាចធ្វើការគណនាប្រតិទិននៅពេលជា​ពិត បន្ទាន់តាមបញ្ហាភាសាធម្មជាតិ។
+*ចំណាំ*: បច្ចុប្បន្ន Toolkit គាំទ្រគំរូ MCP សម្រាប់ Python និង TypeScript។
 
-!["Screenshot of the lower section of the Calculator Agent interface in the AI Toolkit extension for Visual Studio Code. It shows expandable menus for “Tools” and “Structure output,” along with a dropdown menu labeled “Choose output format” set to “text.” To the right, there is a button labeled “+ MCP Server” for adding a Model Context Protocol server. An image icon placeholder is shown above the Tools section.](../../../../translated_images/km/aitk-add-mcp-server.9742cfddfe808353.webp)
-
-AI Toolkit ត្រូវបានបំពាក់ដោយតំបន់ទម្រង់សម្រាប់ភាពងាយស្រួលក្នុងការបង្កើតម៉ាស៊ីន MCP របស់អ្នក។ យើងនឹងប្រើតំបន់ទម្រង់ Python សម្រាប់បង្កើតម៉ាស៊ីន MCP គណនាប្រាក់។
-
-*សម្គាល់*: AI Toolkit បច្ចុប្បន្នគាំទ្រភាសា Python និង TypeScript។
-
-1. នៅក្នុងផ្នែក **Tools** របស់ **Agent (Prompt) Builder**, ចុចប៊ូតុង **+ MCP Server**។ ផ្នែកបន្ថែមនឹងបង្ហាញកម្មវិធីដឹកនាំតាមរយៈ **Command Palette**។
-1. ជ្រើស **+ Add Server**។
-1. ជ្រើស **Create a New MCP Server**។
-1. ជ្រើសតំបន់ទម្រង់ **python-weather**។
-1. ជ្រើស **Default folder** ដើម្បីសន្សំតំបន់ទម្រង់ម៉ាស៊ីន MCP។
-1. បញ្ចូលឈ្មោះសម្រាប់ម៉ាស៊ីន៖ **Calculator**
-1. បង្អួចថ្មីនៃ Visual Studio Code នឹងបើកឡើង។ ជ្រើស **Yes, I trust the authors**។
-1. ប្រើទឺរមិនល(terminal) (**Terminal** > **New Terminal**), បង្កើតបរិយាកាសវេនឆ័រ: `python -m venv .venv`
-1. ប្រើទឺរមិនល ដើម្បីបើកបរិយាកាសវេនឆ័រ:
-    1. វីនដូ - `.venv\Scripts\activate`
+1. នៅក្នុងផ្នែក **Tools** របស់ **Agent (Prompt) Builder**, ចុចប៊ូតុង **+ MCP Server** ផ្នែកបន្ថែមនឹងបើកអ្នកជំនួយការរៀបចំតាមរយៈ **Command Palette**.
+1. ជ្រើសរើស **+ Add Server**.
+1. ជ្រើសរើស **Create a New MCP Server**.
+1. ជ្រើសរើស **python-weather** ជាគំរូ។
+1. ជ្រើសរើស **Default folder** ដើម្បីរក្សាទុកគំរូម៉ាស៊ីនមេ MCP។
+1. បញ្ចូលឈ្មោះខាងក្រោមសម្រាប់ម៉ាស៊ីនមេ៖ **Calculator**
+1. បង្អួច Visual Studio Code ថ្មីនឹងបើក។ ជ្រើសរើស **Yes, I trust the authors**.
+1. ដោយប្រើ terminal (**Terminal** > **New Terminal**)បង្កើតបរិស្ថាននិម្មិត៖ `python -m venv .venv`
+1. ដោយប្រើ terminal សូមបើកដំណើរការបរិស្ថាននិម្មិត៖
+    1. Windows PowerShell - `.\.venv\Scripts\Activate.ps1`
     1. macOS/Linux - `source .venv/bin/activate`
-1. ប្រើទឺរមិនល ដើម្បីដំឡើងអាស្រ័យភាព: `pip install -e .[dev]`
-1. នៅក្នុងទិដ្ឋភាព **Explorer** នៃ **Activity Bar**, ពង្រីកថត **src** ហើយជ្រើស **server.py** ដើម្បីបើកឯកសារនៅក្នុងកម្មវិធីកែសម្រួល។
-1. ផ្លាស់ប្ដូរកូដក្នុងឯកសារ **server.py** ជាមួយខាងក្រោម ហើយរក្សាទុក៖
+1. បើក **pyproject.toml** ហើយត្រូវប្រាកដថា `mcp` dependency ត្រូវបានកំណត់ឱ្យប្រើ Python SDK ជំនាន់ 2&#46;x ដែលប្រើក្នុងមេរៀននេះ៖ `"mcp[cli]>=2.3.0,<3"`.
+1. ដោយប្រើ terminal សូមដំឡើង dependencies៖ `pip install -e .[dev]`
+1. នៅក្នុងទិដ្ឋភាព **Explorer** របស់ **Activity Bar**, ពង្រីកថត **src** ហើយជ្រើសរើស **server.py** ដើម្បីបើកឯកសារនៅក្នុងកម្មវិធីកែសម្រួល។
+1. ជំនួសកូដក្នុងឯកសារ **server.py** ដោយកូដខាងក្រោម រួចរក្សាទុក៖
 
     ```python
-    """
-    Sample MCP Calculator Server implementation in Python.
+    """Calculator tools for an MCP server."""
 
-    
-    This module demonstrates how to create a simple MCP server with calculator tools
-    that can perform basic arithmetic operations (add, subtract, multiply, divide).
-    """
-    
-    from mcp.server.fastmcp import FastMCP
-    
-    server = FastMCP("calculator")
-    
+    from mcp.server import MCPServer
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    server = MCPServer("calculator")
+
     @server.tool()
     def add(a: float, b: float) -> float:
         """Add two numbers together and return the result."""
         return a + b
-    
+
     @server.tool()
     def subtract(a: float, b: float) -> float:
         """Subtract b from a and return the result."""
         return a - b
-    
+
     @server.tool()
     def multiply(a: float, b: float) -> float:
         """Multiply two numbers together and return the result."""
         return a * b
-    
+
     @server.tool()
     def divide(a: float, b: float) -> float:
-        """
-        Divide a by b and return the result.
-        
-        Raises:
-            ValueError: If b is zero
-        """
+        """Divide a by b, or raise ToolError if b is zero."""
         if b == 0:
-            raise ValueError("Cannot divide by zero")
+            raise ToolError("Cannot divide by zero")
         return a / b
     ```
 
-### -4- រត់ភ្នាក់ងារជាមួយម៉ាស៊ីន MCP គណនាប្រាក់
+1. បើក **src/\_\_&#95;&#95;init&#95;&#95;\_\_.py**. នៅក្នុង mcp 2&#46;x, `host` និង `port` ត្រូវបានបញ្ជូនទៅ `server.run()` ជំនួសឱ្យការកំណត់នៅលើ `server.settings`។ ប្រសិនបើគំរូមាន `server.settings.port = port` និង `server.settings.host = "127.0.0.1"`សូមលុបបន្ទាត់ទាំងពីរនោះ ហើយប្តូរ `server.run(...)` ការហៅនៅក្នុង branch ដូចគ្នា ដើម្បីឱ្យម៉ាស៊ីនមេប្រើការដឹកជញ្ជូន Streamable HTTP (ចំណុចបញ្ចប់ `/mcp`) ជំនួសឱ្យការដឹកជញ្ជូន SSE ដែលលែងណែនាំឱ្យប្រើ៖
 
-ឥលូវដែលភ្នាក់ងាររបស់អ្នកមានឧបករណ៍ហើយ វាពេលវេលា​ប្រើប្រាស់វា! នៅក្នុងផ្នែកនេះ អ្នកនឹងបញ្ចូនសំណើទៅភ្នាក់ងារ ដើម្បីសាកល្បងនិងផ្ទៀងផ្ទាត់ថា ភ្នាក់ងារប្រើប្រាស់ឧបករណ៍ត្រឹមត្រូវពីម៉ាស៊ីន MCP គណនាប្រាក់។
+    ```python
+    server.run(transport="streamable-http", host="127.0.0.1", port=port, stateless_http=True)
+    ```
 
-![Screenshot of the Calculator Agent interface in the AI Toolkit extension for Visual Studio Code. On the left panel, under “Tools,” an MCP server named local-server-calculator_server is added, showing four available tools: add, subtract, multiply, and divide. A badge shows that four tools are active. Below is a collapsed “Structure output” section and a blue “Run” button. On the right panel, under “Model Response,” the agent invokes the multiply and subtract tools with inputs {"a": 3, "b": 25} and {"a": 75, "b": 20} respectively. The final “Tool Response” is shown as 75.0. A “View Code” button appears at the bottom.](../../../../translated_images/km/aitk-agent-response-with-tools.e7c781869dc8041a.webp)
+1. បើក **.aitk/mcp.json**. ប្រសិនបើធាតុម៉ាស៊ីនមេប្រើ `"type": "sse"` ដែល URL បញ្ចប់ដោយ `/sse`សូមកែវា ដើម្បីឱ្យ Agent Builder ភ្ជាប់ទៅចំណុចបញ្ចប់ Streamable HTTP (រក្សាឈ្មោះម៉ាស៊ីនមេ និងច្រកដែលគំរូបង្កើតឱ្យដដែល):
 
-អ្នកនឹងរត់ម៉ាស៊ីន MCP គណនាប្រាក់នៅលើម៉ាស៊ីនអភិវឌ្ឍន៍តំបន់របស់អ្នក តាមរយៈ **Agent Builder** ដែលជាអតិថិជន MCP។
+    ```json
+    {
+      "type": "http",
+      "url": "http://127.0.0.1:3001/mcp"
+    }
+    ```
 
-1. ចុច `F5` ដើម្បីចាប់ផ្តើមដេវរស្សិនកូដសម្រាប់ម៉ាស៊ីន MCP។ **Agent (Prompt) Builder** នឹងបើកក្នុងតាបថ្មី។ ស្ថានភាពម៉ាស៊ីនទាំងនេះអាចមើលឃើញនៅទីម៉ោងទឺរមិនល។
-1. នៅក្នុងប្រអប់ **User prompt** របស់ **Agent (Prompt) Builder**, បញ្ចូលសំណួរដូចខាងក្រោម៖ `I bought 3 items priced at $25 each, and then used a $20 discount. How much did I pay?`
-1. ចុចប៊ូតុង **Run** ដើម្បីបង្កើតចម្លើយពីភ្នាក់ងារ។
-1. ពិនិត្យលទ្ធផលចេញពីភ្នាក់ងារ។ ម៉ូដែលគួរតែសន្និដ្ឋានថាអ្នកបានបង់ **$55**។
-1. នេះជាការពិពណ៌នាថាត្រូវមានអ្វីកើតឡើង៖
-    - ភ្នាក់ងារជ្រើសឧបករណ៍ **multiply** និង **subtract** ដើម្បីជួយគណនាប្រតិបត្តិការ។
-    - តម្លៃ `a` និង `b` ត្រូវបានផ្ដល់សម្រាប់ឧបករណ៍ **multiply**។
-    - តម្លៃ `a` និង `b` ត្រូវបានផ្ដល់សម្រាប់ឧបករណ៍ **subtract**។
-    - ចម្លើយពីឧបករណ៍នីមួយៗត្រូវបានផ្តល់នៅក្នុង **Tool Response** ផ្ទាល់ខ្លួន។
-    - លទ្ធផលចុងក្រោយពីម៉ូដែលត្រូវបានផ្តល់នៅក្នុង **Model Response** ចុងក្រោយ។
-1. ផ្តល់សំណើបន្ថែមដើម្បីសាកល្បងភ្នាក់ងារបន្ថែមទៀត។ អ្នកអាចកែប្រែនៅក្នុងប្រអប់ **User prompt** ដោយចុចចូលហើយដាក់សំណើថ្មី។
-1. បន្ទាប់ពីសាកល្បងរួច អ្នកអាចបញ្ឈប់ម៉ាស៊ីនដោយប្រើ **terminal** ដោយចុច **CTRL/CMD+C** ដើម្បីបញ្ឈប់។
+### &#45;4&#45; ដំណើរការភ្នាក់ងារជាមួយម៉ាស៊ីនមេ MCP ម៉ាស៊ីនគិតលេខ
 
-## បេសកកម្ម
+ឥឡូវនេះភ្នាក់ងាររបស់អ្នកមានឧបករណ៍ហើយ ដល់ពេលប្រើវា! នៅក្នុងផ្នែកនេះ អ្នកនឹងផ្ញើប្រអប់បញ្ចូលទៅកាន់ភ្នាក់ងារ ដើម្បីសាកល្បង និងផ្ទៀងផ្ទាត់ថា តើភ្នាក់ងារប្រើឧបករណ៍ត្រឹមត្រូវពីម៉ាស៊ីនមេ MCP ម៉ាស៊ីនគិតលេខឬអត់។
 
-ព្យាយាមបន្ថែមឧបករណ៍ថ្មីមួយចូលក្នុងឯកសារ **server.py** របស់អ្នក (ឧទាហរណ៍៖ បង្វិលសរូបគុណរបស់ចំនួនមួយ)។ ផ្តល់សំណើបន្ថែមដើម្បីឲ្យភ្នាក់ងារប្រើឧបករណ៍ថ្មីរបស់អ្នក (ឬឧបករណ៍ដែលមានរួច)។ ចាំបាច់ផ្តើមម៉ាស៊ីនឡើងវិញដើម្បីផ្ទុកឧបករណ៍ថ្មី។
+![រូបថតអេក្រង់របស់ Calculator Agent ដែលហៅឧបករណ៍ម៉ាស៊ីនគិតលេខ MCP ក្នុង Microsoft Foundry Toolkit។](../../../../translated_images/km/aitk-agent-response-with-tools.e7c781869dc8041a.webp)
+
+អ្នកនឹងដំណើរការម៉ាស៊ីនមេ MCP ម៉ាស៊ីនគិតលេខនៅលើម៉ាស៊ីនក្នុងមូលដ្ឋានរបស់អ្នក។ **Agent
+Builder** មាន MCP client ដែលភ្ជាប់ទៅកាន់វា។
+
+1. ចុច `F5` ដើម្បីចាប់ផ្តើមបំបាត់កំហុសម៉ាស៊ីនមេ MCP។ **Agent (Prompt) Builder** នឹងបើកនៅក្នុងផ្ទាំងកម្មវិធីកែសម្រួលថ្មី។ ស្ថានភាពម៉ាស៊ីនមេអាចមើលឃើញនៅក្នុង terminal។
+1. នៅក្នុងវាល **User prompt** របស់ **Agent (Prompt) Builder**, បញ្ចូលប្រអប់បញ្ចូលខាងក្រោម៖ `I bought 3 items priced at $25 each, and then used a $20 discount. How much did I pay?`
+1. ចុចប៊ូតុង **Run** ដើម្បីបង្កើតចម្លើយរបស់ភ្នាក់ងារ។
+1. ពិនិត្យមើលលទ្ធផលរបស់ភ្នាក់ងារ។ លទ្ធផលគណនាត្រឹមត្រូវគឺ **$55**.
+1. ពិនិត្យមើលព័ត៌មានលម្អិតនៃការហៅឧបករណ៍។ ម៉ូដែលអាចជ្រើសរើសឧបករណ៍ផ្សេង ឬឆ្លើយ
+   ដោយមិនប្រើឧបករណ៍ណាមួយ។ ការដំណើរការដែលផ្អែកលើឧបករណ៍អាចអនុវត្តតាមជំហានទាំងនេះ៖
+    - ភ្នាក់ងារជ្រើសរើសឧបករណ៍ **multiply** និង **subtract** ។
+    - តម្លៃដែលត្រូវគ្នា `a` និង `b` ត្រូវបានកំណត់សម្រាប់ឧបករណ៍ **multiply** ។
+    - តម្លៃដែលត្រូវគ្នា `a` និង `b` ត្រូវបានកំណត់សម្រាប់ឧបករណ៍ **subtract** ។
+    - ចម្លើយពីឧបករណ៍នីមួយៗត្រូវបានផ្តល់នៅក្នុង **Tool Response**.
+    - លទ្ធផលចុងក្រោយពីម៉ូដែលត្រូវបានផ្តល់នៅក្នុង **Model Response**.
+1. ផ្ញើប្រអប់បញ្ចូលបន្ថែម ដើម្បីសាកល្បងភ្នាក់ងារបន្ថែម។ អ្នកអាចកែប្រែប្រអប់បញ្ចូលដែលមានស្រាប់ក្នុងវាល **User prompt** ដោយចុចលើវាល ហើយជំនួសប្រអប់បញ្ចូលដែលមានស្រាប់។
+1. នៅពេលសាកល្បងភ្នាក់ងាររួច អ្នកអាចបញ្ឈប់ម៉ាស៊ីនមេតាមរយៈ **terminal** ដោយបញ្ចូល **CTRL/CMD+C** ដើម្បីបិទ។
+
+## ការដោះស្រាយបញ្ហា
+
+ប្រសិនបើការដំឡើង dependency បរាជ័យ សូមពិនិត្យមើលកំណែ Python និងលទ្ធផល
+ក្នុង terminal បន្ទាប់មកសាកល្បងម្ដងទៀត បន្ទាប់ពីបើកដំណើរការបរិស្ថាននិម្មិត។ ប្រសិនបើភ្នាក់ងារ
+មិនអាចភ្ជាប់បានទេ សូមពិនិត្យមើលច្រកដែលបានបង្កើត និងលទ្ធផលនៅក្នុង terminal របស់ម៉ាស៊ីនមេ។
+
+## កិច្ចការអនុវត្ត
+
+សាកល្បងបន្ថែមធាតុឧបករណ៍មួយទៀតទៅក្នុងឯកសារ **server.py** របស់អ្នក (ឧទាហរណ៍៖ ត្រឡប់ឫសការ៉េនៃចំនួនមួយ)។ ផ្ញើប្រអប់បញ្ចូលបន្ថែមដែលតម្រូវឱ្យភ្នាក់ងារប្រើឧបករណ៍ថ្មីរបស់អ្នក (ឬឧបករណ៍ដែលមានស្រាប់)។ ត្រូវប្រាកដថាចាប់ផ្តើមម៉ាស៊ីនមេឡើងវិញ ដើម្បីផ្ទុកឧបករណ៍ដែលបានបន្ថែមថ្មី។
 
 ## ដំណោះស្រាយ
 
-[Solution](./solution/README.md)
+[ដំណោះស្រាយ](./solution/README.md)
 
 ## ចំណុចសំខាន់ៗ
 
 ចំណុចសំខាន់ៗពីជំពូកនេះមានដូចខាងក្រោម៖
 
-- ផ្នែកបន្ថែម AI Toolkit គឺជាអតិថិជនល្អសម្រាប់ប្រើម៉ាស៊ីន MCP និងឧបករណ៍របស់វា។
-- អ្នកអាចបន្ថែមឧបករណ៍ថ្មីទៅម៉ាស៊ីន MCP ដើម្បីពង្រីកសមត្ថភាពភ្នាក់ងារដើម្បីបំពេញតម្រូវការកំពុងរីកចម្រើន។
-- AI Toolkit រួមបញ្ចូលតំបន់ទម្រង់ (ឧ. តំបន់ទម្រង់ម៉ាស៊ីន MCP Python) សម្រាប់ធ្វើឲ្យការបង្កើតឧបករណ៍ផ្ទាល់ខ្លួនមានភាពងាយស្រួល។
+- Microsoft Foundry Toolkit អាចប្រើម៉ាស៊ីនមេ MCP និងឧបករណ៍របស់វាបាន។
+- អ្នកអាចបន្ថែមឧបករណ៍ថ្មីទៅម៉ាស៊ីនមេ MCP ដើម្បីពង្រីកសមត្ថភាពរបស់ភ្នាក់ងារឱ្យស្របតាមតម្រូវការដែលកំពុងវិវឌ្ឍ។
+- Microsoft Foundry Toolkit មានគំរូម៉ាស៊ីនមេ MCP សម្រាប់បង្កើតឧបករណ៍ផ្ទាល់ខ្លួន។
 
-## ឯកសារបន្ថែម
+## ពិនិត្យការយល់ដឹងរបស់អ្នក
 
-- [ឯកសារ AI Toolkit](https://aka.ms/AIToolkit/doc)
+បន្ទាប់ពីបន្ថែមឧបករណ៍ទៅម៉ាស៊ីនមេដែលកំពុងដំណើរការ តើអ្នកគួរធ្វើអ្វី? ចាប់ផ្តើម
+ម៉ាស៊ីនមេឡើងវិញ បន្ទាប់មកពិនិត្យថា host រកឃើញ និងហៅឧបករណ៍ថ្មី។
 
-## តើអ្វីទៅជាបន្ទាប់
-- បន្ទាប់: [Testing & Debugging](../08-testing/README.md)
+## ធនធានបន្ថែម
+
+- [ឯកសារ Microsoft Foundry Toolkit](https://aka.ms/AIToolkit/doc)
+
+## បន្ទាប់
+
+ត្រឡប់ទៅកាន់ [ផ្លូវសិក្សា](../README.md#your-learning-path) ដើម្បីបន្ត
+មេរៀនស្នូល និងដំណាក់កាលសុវត្ថិភាព។
 
 ---
 

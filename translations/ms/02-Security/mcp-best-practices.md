@@ -1,4 +1,35 @@
-# Amalan Terbaik Keselamatan MCP - Kemas Kini September 2026
+# Rujukan pantas keselamatan MCP
+
+Pelajaran ini ditujukan kepada [Spesifikasi MCP 2026-07-28][mcp-spec].
+
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
+
+**Tahap:** Rujukan peringkat pertengahan. **Anggaran masa:** 30 minit, tidak termasuk
+persediaan.
+
+**Prasyarat:** Selesaikan [pelajaran keselamatan](./README.md) terlebih dahulu. Medan
+token **audience** mengenal pasti perkhidmatan yang ditujukan kepadanya; **skop**
+menamakan operasi yang dibenarkan. Lihat [istilah lanjutan](./README.md#terms-for-the-advanced-references)
+untuk terminologi OAuth dan permintaan.
+
+## Objektif pembelajaran
+
+Selepas membaca rujukan ini, anda akan dapat:
+
+- Kenal pasti semakan pengesahan, pemberian kuasa dan pengendalian input untuk alat.
+- Terangkan sebab pemegang keadaan atau penapis kandungan tidak memberikan kebenaran.
+
+## Cara menggunakan rujukan ini
+
+Untuk semakan awal, tumpukan pada kawalan wajib, pengesahan input,
+pengesahan identiti dan keadaan aplikasi. Bahagian selebihnya ialah pilihan
+idea untuk penggunaan yang lebih kompleks, bukannya senarai produk yang mesti anda pasang.
+Sebagai contoh, jika alat membaca fail, semak bahawa pemanggil dibenarkan membaca fail itu
+dan bahawa laluan yang diselesaikan kekal dalam direktori yang dibenarkan.
+
+**Semakan:** Adakah pemegang fail yang tidak dapat diramal mencukupi untuk membenarkan pembacaan?
+Tidak. Sahkan pemanggil dan akses mereka kepada fail tertentu itu pada setiap permintaan.
+Gunakan [rujukan kawalan](./mcp-security-controls.md) untuk semakan yang lebih mendalam.
 
 Panduan komprehensif ini menggariskan amalan terbaik keselamatan penting untuk
 melaksanakan sistem Protokol Konteks Model (MCP) berdasarkan
@@ -6,31 +37,61 @@ melaksanakan sistem Protokol Konteks Model (MCP) berdasarkan
 menangani kedua-dua keprihatinan keselamatan tradisional dan ancaman khusus AI
 yang unik kepada pelaksanaan MCP.
 
+Gunakan [MCP `2026-07-28` spesifikasi](https://modelcontextprotocol.io/specification/2026-07-28/),
+[keperluan kebenaran](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization),
+dan [panduan keselamatan rasmi](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
+sebagai sumber keperluan protokol.
+
+## Model permintaan semasa
+
+Hantar versi protokol yang dikhaskan, identiti klien dan keupayaan dalam
+`_meta` pada setiap permintaan. HTTP juga memerlukan `MCP-Protocol-Version`,
+`Mcp-Method`, dan `Mcp-Name` untuk operasi bernama. Gunakan `server/discover`;
+tiada jabat tangan atau sesi protokol. Sahkan Host dan Origin sebelum
+penghantaran. Gunakan `resultType` dan petunjuk cache peribadi untuk data yang bergantung pada pemanggil.
+
+Gunakan MRTR untuk input tambahan, beri kebenaran semula bagi setiap percubaan semula, dan ikat yang dilindungi
+`requestState` kepada prinsipal, operasi dan tempoh luputnya. Anggap output alat dan
+teks sumber sebagai data yang tidak dipercayai. Gunakan argumen eksplisit dan pemegang
+yang terikat pada prinsipal, bukan sambungan, untuk keadaan aplikasi. Lihat
+[senarai semak model permintaan lengkap](./README.md#secure-the-current-request-model)
+dan [contoh kebenaran](./samples/cimd-dcr-auth/README.md).
+
 ## Keperluan Keselamatan Kritikal
 
 ### Kawalan Keselamatan Wajib (Keperluan MESTI)
 
-1. **Pengesahan Token**: Pelayan MCP **TIDAK MESTI** menerima mana-mana token yang tidak dikeluarkan secara eksplisit untuk pelayan MCP itu sendiri
-2. **Pengesahan Kebenaran**: Pelayan MCP yang melaksanakan kebenaran **MESTI** mengesahkan SEMUA permintaan masuk dan **TIDAK MESTI** menggunakan sesi untuk pengesahan  
-3. **Persetujuan Pengguna**: Pelayan proksi MCP yang menggunakan ID klien pihak ketiga statik **MESTI** mendapatkan persetujuan jelas untuk setiap klien MCP sebelum meneruskan aliran kebenaran
-4. **Keselamatan Pemegang Negara**: Pelayan MCP **TIDAK MESTI** menganggap pegangan pemegang negara aplikasi sebagai pengesahan dan **MESTI** menganugerahkan kebenaran setiap
+1. **Pengesahan Token**: pelayan MCP **TIDAK BOLEH** menerima sebarang token yang tidak dikeluarkan secara jelas khusus untuk pelayan MCP itu sendiri
+2. **Pengesahan Kebenaran**: pelayan MCP yang melaksanakan kebenaran **MESTI** mengesahkan SEMUA permintaan masuk
+3. **Persetujuan Pengguna**: pelayan proksi MCP yang menggunakan ID klien pihak ketiga statik **MESTI** mendapatkan persetujuan yang jelas bagi setiap klien MCP sebelum memajukan aliran kebenaran
+4. **Keselamatan Pengendali Keadaan**: pelayan MCP **TIDAK BOLEH** menganggap pemilikan suatu
+	pengendali keadaan aplikasi sebagai pengesahan dan **MESTI** mengesahkan setiap
 	permintaan yang menggunakannya
-
 
 ## Amalan Keselamatan Teras
 
 ### 1. Pengesahan & Penyucian Input
-- **Pengesahan Input Komprehensif**: Sahkan dan nyahcemar semua input untuk mengelakkan serangan suntikan, masalah ‘confused deputy’, dan kerentanan suntikan prompt
+- **Pengesahan Input**: Sahkan argumen alat berdasarkan skema dan peraturan perniagaan. Anggap kandungan yang diperoleh sebagai tidak dipercayai; pengesahan sahaja tidak dapat mencegah setiap suntikan prompt.
 - **Penguatkuasaan Skema Parameter**: Laksanakan pengesahan skema JSON yang ketat untuk semua parameter alat dan input API
-- **Penapisan Kandungan**: Gunakan Microsoft Prompt Shields dan Azure Content Safety untuk menapis kandungan berniat jahat dalam prompt dan respons
-- **Penyucian Output**: Sahkan dan nyahcemar semua output model sebelum disampaikan kepada pengguna atau sistem hiliran
+- **Penapisan Kandungan**: Gunakan alat pengesanan seperti Microsoft Prompt Shields dan Azure Content Safety apabila sesuai; keputusan lulus tidak menjamin kandungan selamat
+- **Pembersihan Output**: Sahkan dan bersihkan semua output model sebelum menyampaikannya kepada pengguna atau sistem hiliran
 
 ### 2. Kecemerlangan Pengesahan & Kebenaran  
-- **Penyedia Identiti Luaran**: Delegasikan pengesahan kepada penyedia identiti yang sudah wujud (Microsoft Entra ID, penyedia OAuth 2.1) daripada melaksanakan pengesahan khusus
-- **Pendaftaran Klien**: Utamakan Dokumen Metadata ID Klien atau prapendaftaran; gunakan Pendaftaran Klien Dinamik yang sudah tidak digunakan hanya untuk keserasian
-- **Kebenaran Halus**: Laksanakan kebenaran terperinci khusus alat mengikut prinsip hak sebaik mungkin
-- **Pengurusan Kitaran Hayat Token**: Gunakan token akses jangka pendek dengan putaran selamat dan pengesahan audien yang betul
-- **Pengesahan Pelbagai Faktor**: Perlukan MFA untuk semua akses pentadbiran dan operasi sensitif
+- **Penyedia Identiti Luaran**: Serahkan pengesahan kepada penyedia identiti yang mantap (Microsoft Entra ID, penyedia OAuth 2.1) dan bukannya melaksanakan pengesahan tersuai
+- **Pendaftaran Klien**: Utamakan Dokumen Metadata ID Klien atau prapendaftaran; gunakan Pendaftaran Klien Dinamik yang telah ditamatkan hanya untuk keserasian
+- **Penemuan OAuth**: Terbitkan metadata sumber RFC 9728 dan satu
+  `resource_metadata` cabaran. Sertakan RFC 8707 `resource` dalam kedua-dua
+  permintaan kebenaran dan token
+- **PKCE dan pengesahan respons**: Gunakan S256. Sahkan RFC 9207 yang hadir `iss`
+  melalui perbandingan tepat sebelum pertukaran token, walaupun tanpa pengiklanan;
+  tolak nilai yang tiada `iss` apabila sokongan telah diiklankan
+- **Kredensial berkunci penerbit**: Ikat pendaftaran dan token pada penerbit;
+  daftar semula apabila menukar pelayan kebenaran
+- **Pengambilan metadata**: Gunakan identiti CIMD/pengesahan ubah hala dan SSRF
+  kawalan untuk alamat yang diselesaikan, ubah hala, perubahan DNS, saiz dan tamat masa
+- **Kebenaran Terperinci**: Laksanakan kebenaran terperinci yang khusus bagi setiap alat mengikut prinsip keistimewaan minimum
+- **Pengurusan Kitar Hayat Token**: Gunakan token akses berjangka pendek dengan penggiliran selamat dan pengesahan khalayak yang betul
+- **Pengesahan berbilang faktor**: Wajibkan MFA untuk akses pentadbiran manusia; gunakan kredensial bukan interaktif yang sesuai untuk beban kerja perkhidmatan
 
 ### 3. Protokol Komunikasi Selamat
 - **Keselamatan Lapisan Pengangkutan**: Gunakan HTTPS dengan pengesahan sijil yang betul
@@ -39,7 +100,6 @@ yang unik kepada pelaksanaan MCP.
 - **Penyulitan Hujung-ke-Hujung**: Laksanakan lapisan penyulitan tambahan untuk data sangat sensitif dalam transit dan semasa disimpan
 - **Pengurusan Sijil**: Kekalkan pengurusan kitaran hayat sijil yang betul dengan proses pembaharuan automatik
 - **Penguatkuasaan Versi Protokol**: Gunakan MCP `2026-07-28`, sertakan metadata versi yang diperlukan pada setiap permintaan, dan tolak versi yang tidak disokong
-
 
 ### 4. Hadkan Kadar & Perlindungan Sumber Lanjutan
 - **Hadkan Kadar Berbilang Lapisan**: Laksanakan had kadar mengikut pengguna, perakuan,
@@ -85,10 +145,12 @@ yang unik kepada pelaksanaan MCP.
 - **Perlindungan Tetingkap Konteks**: Laksanakan kawalan untuk mengelakkan peracunan tetingkap konteks dan serangan manipulasi
 
 ### 10. Keselamatan Pelaksanaan Alat
-- **Pelaksanaan Sandboxing**: Jalankan pelaksanaan alat dalam persekitaran terasing berbekas dengan had sumber
-- **Pemisahan Keistimewaan**: Laksanakan alat dengan keistimewaan minimum yang diperlukan dan akaun servis berasingan
-- **Pengasingan Rangkaian**: Laksanakan segmentasi rangkaian untuk persekitaran pelaksanaan alat
-- **Pemantauan Pelaksanaan**: Pantau pelaksanaan alat untuk tingkah laku anomali, penggunaan sumber, dan pelanggaran keselamatan
+- **Pengasingan pelaksanaan dalam kotak pasir**: Jalankan pelaksanaan alat dalam persekitaran terpencil berasaskan kontena dengan had sumber
+- **Kurungan sistem fail**: Seragamkan laluan dan selesaikan pautan simbolik sebelum menguatkuasakan
+  direktori yang dibenarkan; parameter laluan atau URI sumber bukan kebenaran
+- **Pengasingan keistimewaan**: Jalankan alat dengan keistimewaan minimum yang diperlukan dan akaun perkhidmatan yang berasingan
+- **Pengasingan rangkaian**: Laksanakan segmentasi rangkaian untuk persekitaran pelaksanaan alat
+- **Pemantauan pelaksanaan**: Pantau pelaksanaan alat untuk mengesan tingkah laku luar biasa, penggunaan sumber dan pelanggaran keselamatan
 
 ### 11. Pengesahan Keselamatan Berterusan
 - **Ujian Keselamatan Automatik**: Integrasikan ujian keselamatan ke dalam saluran CI/CD dengan alat seperti GitHub Advanced Security
@@ -102,8 +164,14 @@ yang unik kepada pelaksanaan MCP.
 - **Repositori Dipercayai**: Gunakan sumber yang disahkan dan dipercayai untuk semua model AI, perpustakaan, dan alat
 - **Pemantauan Rantaian Bekalan**: Pantau secara berterusan untuk kompromi dalam penyedia perkhidmatan AI dan repositori model
 
-
 ## Corak Keselamatan Lanjutan
+
+### Nota warisan
+
+[Roots, Sampling, Logging dan DCR telah ditandai sebagai usang, bukan dibuang](https://modelcontextprotocol.io/specification/2026-07-28/deprecated).
+Utamakan argumen eksplisit, API penyedia LLM secara langsung, stderr/OpenTelemetry,
+dan CIMD atau prapendaftaran. Pengelogan protokol yang dikekalkan menggunakan kaedah mengikut permintaan
+`_meta["io.modelcontextprotocol/logLevel"]`, bukan `logging/setLevel`.
 
 ### Seni Bina Zero Trust untuk MCP
 - **Jangan Percaya, Sentiasa Sahkan**: Laksanakan pengesahan berterusan untuk semua peserta MCP
@@ -150,35 +218,34 @@ yang unik kepada pelaksanaan MCP.
 - [ISO 27001:2022](https://www.iso.org/standard/27001) - Sistem pengurusan keselamatan maklumat
 
 ### Panduan & Tutorial Pelaksanaan
-- [Pengurusan API Azure sebagai Pintu Masuk Kebenaran MCP](https://techcommunity.microsoft.com/blog/integrationsonazureblog/azure-api-management-your-auth-gateway-for-mcp-servers/4402690) - Corak pengesahan perusahaan
+- [Azure API Management sebagai Gerbang Pengesahan MCP](https://techcommunity.microsoft.com/blog/integrationsonazureblog/azure-api-management-your-auth-gateway-for-mcp-servers/4402690) - Corak pengesahan perusahaan
 - [Microsoft Entra ID dengan Pelayan MCP](https://den.dev/blog/mcp-server-auth-entra-id-session/) - Integrasi penyedia identiti
 - [Pelaksanaan Penyimpanan Token Selamat](https://youtu.be/uRdX37EcCwg?si=6fSChs1G4glwXRy2) - Amalan terbaik pengurusan token
-- [Penyulitan Dari Hujung ke Hujung untuk AI](https://learn.microsoft.com/azure/architecture/example-scenario/confidential/end-to-end-encryption) - Corak penyulitan lanjutan
+- [AI Sulit](https://learn.microsoft.com/azure/confidential-computing/confidential-ai) - Lindungi data dan model semasa digunakan dengan pengkomputeran sulit
 
 ### Sumber Keselamatan Lanjutan
-- [Kitaran Hayat Pembangunan Keselamatan Microsoft](https://www.microsoft.com/sdl) - Amalan pembangunan selamat
-- [Panduan Pasukan Merah AI](https://learn.microsoft.com/security/ai-red-team/) - Ujian keselamatan khusus AI
-- [Pemodelan Ancaman untuk Sistem AI](https://learn.microsoft.com/security/adoption/approach/threats-ai) - Metodologi pemodelan ancaman AI
-- [Kejuruteraan Privasi untuk AI](https://www.microsoft.com/security/blog/2021/07/13/microsofts-pet-project-privacy-enhancing-technologies-in-action/) - Teknik AI pemeliharaan privasi
+- [Kitar Hayat Pembangunan Keselamatan Microsoft](https://www.microsoft.com/sdl) - Amalan pembangunan yang selamat
+- [Panduan Pasukan Merah AI](https://learn.microsoft.com/security/ai-red-team/) - Pengujian keselamatan khusus AI
+- [Pemodelan Ancaman untuk Sistem AI](https://learn.microsoft.com/en-us/security/engineering/threat-modeling-aiml) - Metodologi pemodelan ancaman AI
+- [Kejuruteraan Privasi untuk AI](https://www.microsoft.com/en-us/research/group/privacy-preserving-machine-learning-innovation/) - Teknik AI yang memelihara privasi
 
 ### Pematuhan & Tadbir Urus
 - [Pematuhan GDPR untuk AI](https://learn.microsoft.com/compliance/regulatory/gdpr-data-protection-impact-assessments) - Pematuhan privasi dalam sistem AI
-- [Kerangka Tadbir Urus AI](https://learn.microsoft.com/azure/architecture/guide/responsible-ai/responsible-ai-overview) - Pelaksanaan AI bertanggungjawab
-- [SOC 2 untuk Perkhidmatan AI](https://learn.microsoft.com/compliance/regulatory/offering-soc) - Kawalan keselamatan untuk pembekal perkhidmatan AI
-- [Pematuhan HIPAA untuk AI](https://learn.microsoft.com/compliance/regulatory/offering-hipaa-hitech) - Keperluan pematuhan AI penjagaan kesihatan
+- [Rangka Kerja Tadbir Urus AI](https://learn.microsoft.com/azure/foundry/responsible-use-of-ai-overview) - Pelaksanaan AI yang bertanggungjawab
+- [SOC 2 untuk Perkhidmatan AI](https://learn.microsoft.com/compliance/regulatory/offering-soc) - Kawalan keselamatan untuk penyedia perkhidmatan AI
+- [Pematuhan HIPAA untuk AI](https://learn.microsoft.com/compliance/regulatory/offering-hipaa-hitech) - Keperluan pematuhan AI dalam penjagaan kesihatan
 
 ### DevSecOps & Automasi
-- [Paip DevSecOps untuk AI](https://learn.microsoft.com/azure/devops/migrate/security-validation-cicd-pipeline) - Paip pembangunan AI yang selamat
-- [Ujian Keselamatan Automatik](https://learn.microsoft.com/security/engineering/devsecops) - Pengesahan keselamatan berterusan
-- [Keselamatan Infrastruktur sebagai Kod](https://learn.microsoft.com/security/engineering/infrastructure-security) - Penghantaran infrastruktur yang selamat
-- [Keselamatan Kontena untuk AI](https://learn.microsoft.com/azure/container-instances/container-instances-image-security) - Keselamatan pengkontenan beban kerja AI
+- [Saluran Paip DevSecOps untuk AI](https://learn.microsoft.com/azure/devops/migrate/security-validation-cicd-pipeline) - Saluran paip pembangunan AI yang selamat
+- [Pengujian Keselamatan Automatik](https://learn.microsoft.com/azure/architecture/solution-ideas/articles/devsecops-infrastructure-as-code) - Pengesahan keselamatan berterusan
+- [Keselamatan Infrastruktur sebagai Kod](https://learn.microsoft.com/azure/architecture/solution-ideas/articles/devsecops-infrastructure-as-code) - Penggunaan infrastruktur yang selamat
+- [Keselamatan Kontena untuk AI](https://learn.microsoft.com/azure/container-instances/container-instances-image-security) - Keselamatan pengkontenaan beban kerja AI
 
 ### Pemantauan & Respons Insiden  
 - [Azure Monitor untuk Beban Kerja AI](https://learn.microsoft.com/azure/azure-monitor/overview) - Penyelesaian pemantauan menyeluruh
 - [Respons Insiden Keselamatan AI](https://learn.microsoft.com/security/compass/incident-response-playbooks) - Prosedur insiden khusus AI
-- [SIEM untuk Sistem AI](https://learn.microsoft.com/azure/sentinel/overview) - Pengurusan maklumat dan acara keselamatan
-
-- [Intelijen Ancaman untuk AI](https://learn.microsoft.com/security/compass/security-operations-videos-and-decks#threat-intelligence) - sumber intelijen ancaman AI
+- [SIEM untuk Sistem AI](https://learn.microsoft.com/azure/sentinel/overview) - Pengurusan maklumat dan peristiwa keselamatan
+- [Perisikan ancaman Microsoft Sentinel](https://learn.microsoft.com/azure/sentinel/threat-intelligence-integration) - Integrasikan suapan perisikan ancaman ke dalam pemantauan keselamatan
 
 ## 🔄 Penambahbaikan Berterusan
 
@@ -200,11 +267,17 @@ yang unik kepada pelaksanaan MCP.
 berdasarkan Spesifikasi MCP `2026-07-28`. Amalan keselamatan harus disemak secara berkala
 selaras dengan perkembangan protokol dan landskap ancaman.*
 
+## Rumusan
+
+Benarkan setiap operasi secara berasingan, anggap kandungan luaran sebagai tidak dipercayai,
+dan lindungi keadaan tanpa bergantung pada pemilikan handle.
+
 ## Apa Seterusnya
 
-- Baca: [Amalan Terbaik Keselamatan MCP](./mcp-security-best-practices.md)
+- Sebelumnya: [Pelajaran keselamatan](./README.md)
+- Pilihan seterusnya: [Amalan Terbaik Keselamatan MCP](./mcp-security-best-practices.md)
 - Kembali ke: [Gambaran Keseluruhan Modul Keselamatan](./README.md)
-- Terus ke: [Modul 3: Mula Bermula](../03-GettingStarted/README.md)
+- Teruskan perjalanan teras: [Pengesahan ringkas](../03-GettingStarted/11-simple-auth/README.md)
 
 ---
 

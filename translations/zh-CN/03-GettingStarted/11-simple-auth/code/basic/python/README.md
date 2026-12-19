@@ -1,42 +1,94 @@
-# 运行示例
+# 保护 MCP 端点
 
-此示例启动一个 MCP 服务器，并添加一个中间件，用于检查是否存在有效的 Authorization 头。
+本课程面向 [MCP 规范 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## 安装依赖项
+将本地 MCP 客户端连接到由颁发方提供的令牌保护的服务器。
 
-```bash
-pip install "mcp[cli]" 
+## 你将学到什么
+
+配置令牌验证，并区分身份验证与令牌颁发。
+
+## 先决条件
+
+使用 CPython **3.13.17**, **mcp==2.3.0**, 和 **PyJWT==2.15.1**.
+你需要一个可信的颁发方，它能够为此本地资源颁发访问令牌。
+有关 JWT、RS256 和 JWKS 术语，请参阅 [JWT 实验](../../jwt-lab/python/README.md).
+
+## 设置并运行
+
+在此目录中：
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-## 启动服务器
+在 macOS 或 Linux 上，使用 `source .venv/bin/activate` 和
+`[ -e .env ] || cp .env.example .env`。复制步骤会保留已有的
+`.env` 文件。
+将 `OAUTH_ISSUER` 和 `OAUTH_JWKS_URL` 设置为可信颁发方及其公开
+密钥集 URL，并设置
+`MCP_RESOURCE=http://127.0.0.1:8000/mcp`.
+从该颁发方获取 RS256 访问令牌，其受众/资源等于
+，且范围 `MCP_RESOURCE` 必须精确为 `mcp:read`。将其放入 `MCP_ACCESS_TOKEN`.
+在本地开发环境之外，请对颁发方和 JWKS 使用 HTTPS。
 
-```bash
+```powershell
 python server.py
 ```
 
-在另一个终端中启动客户端
+运行 `python client.py` 并在第二个终端中使用相同的环境。
+客户端会发现现代服务器并调用 `get_time`，它会返回
+带时区的 UTC 时间戳。切勿提交 `.env` ，也不要将提供商 API 密钥用作
+MCP 访问令牌。
 
-```bash
-python client.py
-```
+## 你将学到什么
 
-你应该会看到类似以下的结果：
+官方 SDK 的 `TokenVerifier` 和 `AuthSettings` 会强制实施身份验证、
+精确范围和资源绑定。本阶段使用共享的
+[`JWTVerifier`](../../../../../../../03-GettingStarted/11-simple-auth/solution/python/util.py)，它会根据 JWKS 检查 RS256
+签名、颁发方、受众、必需的身份声明以及
+解决方案阶段要求使用 `Admin.Write` 而不是 `mcp:read`.
+不再保留固定令牌或自定义标头解析中间件。
 
-```text
-2025-09-30 13:25:54 - mcp_client - INFO - Tool result: meta=None content=[TextContent(type='text', text='{\n  "current_time": "2025-09-30T13:25:54.311900",\n  "timezone": "UTC",\n  "timestamp": 1759238754.3119,\n  "formatted": "2025-09-30 13:25:54"\n}', annotations=None, meta=None)] structuredContent={'current_time': '2025-09-30T13:25:54.311900', 'timezone': 'UTC', 'timestamp': 1759238754.3119, 'formatted': '2025-09-30 13:25:54'} isError=False
-```
+SDK 会发布 `/.well-known/oauth-protected-resource/mcp` (RFC 9728).
+未进行身份验证的调用会收到 401 响应，其中包含 `WWW-Authenticate` 以及指向元数据的
+指针。令牌有效但缺少所需范围时，会收到 403 响应。
+为精确的资源请求令牌遵循 RFC 8707。
+此示例使用现有令牌；它不演示交互式
+登录、同意或 PKCE。
 
-这表示发送的凭据被允许通过。
+从以下位置运行 [共享 Python 测试](../../../../tests/python/README.md) （位于
+仓库根目录）。测试使用仅供本地测试的 JWKS 颁发方和真实 RSA
+签名，而不是绕过验证的验证器。与外部颁发方集成需要
+凭据和可信颁发方。
 
-尝试将 `client.py` 中的凭据更改为 "secret-token2"，然后你应该会在响应中看到以下文本：
+源代码模式： [官方 SDK 授权](https://py.sdk.modelcontextprotocol.io/run/authorization/).
 
-```text
-2025-09-30 13:27:44 - httpx - INFO - HTTP Request: POST http://localhost:8000/mcp "HTTP/1.1 403 Forbidden"
-```
+## 检查你是否理解
 
-这表示你已通过身份验证（你提供了凭据），但凭据无效。
+此示例会颁发访问令牌吗？不会。它会验证可信
+颁发方提供的令牌。
+
+## 故障排除
+
+如果客户端无法连接，请检查服务器是否正在 8000 端口上运行。
+如果收到 401 或 403，请确认令牌的颁发方、受众、有效期和 `mcp:read`
+范围与设置相符。不要分享令牌或包含令牌的日志。
+
+## 总结
+
+服务器会先验证颁发方提供的令牌，然后再处理请求。
+
+## 下一步
+
+继续学习 [身份验证解决方案](../../../solution/README.md).
 
 ---
 
-**免责声明**：  
-本文档使用AI翻译服务 [Co-op Translator](https://github.com/Azure/co-op-translator) 进行翻译。尽管我们努力确保翻译的准确性，但请注意，自动翻译可能包含错误或不准确之处。原始语言的文档应被视为权威来源。对于关键信息，建议使用专业人工翻译。我们对因使用此翻译而产生的任何误解或误读不承担责任。
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**免责声明**：
+本文件由 AI 翻译服务 [Co-op Translator](https://github.com/Azure/co-op-translator) 翻译完成。尽管我们力求准确，但请注意，自动翻译可能包含错误或不准确之处。原始语言版文件应视为权威来源。对于重要信息，建议使用专业人工翻译。我们对因使用本翻译而产生的任何误解或误释不承担责任。
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

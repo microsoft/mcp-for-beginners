@@ -1,398 +1,103 @@
-# 🔧 मोड्युल ३: Microsoft Foundry Toolkit सँग उन्नत MCP विकास
+# ल्याब ३: मौसम सर्भर बनाउनुहोस् र डिबग गर्नुहोस्
 
-> [!NOTE]
-> यस प्रयोगशालामा Inspector URL हरूले पुरानो `/sse` अन्तबिन्दु प्रयोग गर्छन् र लक्षित गर्दछ
-> पिन गरिएको MCP SDK `1.9.3` र Inspector `0.14.0` निर्भरता। यी
-> वर्तमान `2026-07-28` Streamable HTTP उदाहरणहरू होइनन्।
+MCP SDK प्रयोग गरेर प्रकार निर्दिष्ट गरिएको मौसम उपकरण, स्रोत र प्रम्प्ट प्रकाशित गर्नुहोस् **2.3.0**,
+त्यसपछि stdio र Streamable HTTP मार्फत तिनको व्यवहार जाँच्नुहोस्।
+यो पाठमा [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+**स्तर:** मध्यम। **समय:** ४५–९० मिनेट, सेटअप, डाउनलोड
+र क्लाउड प्रावधानको समयबाहेक।
 
-![Duration](https://img.shields.io/badge/Duration-20_minutes-blue?style=flat-square)
-![Microsoft Foundry Toolkit](https://img.shields.io/badge/Microsoft_Foundry_Toolkit-Required-orange?style=flat-square)
-![Python](https://img.shields.io/badge/Python-3.10+-green?style=flat-square)
-![MCP SDK](https://img.shields.io/badge/MCP_SDK-1.9.3-purple?style=flat-square)
-![Inspector](https://img.shields.io/badge/MCP_Inspector-0.14.0-blue?style=flat-square)
+## सिकाइका उद्देश्यहरू
 
-## 🎯 सिकाइका उद्देश्यहरू
+- इनपुटका सीमाहरू र संरचित उपकरण आउटपुटहरू घोषणा गर्नुहोस्।
+- उपकरण कार्यान्वयनका त्रुटिहरू र JSON-RPC प्रोटोकल त्रुटिहरू छुट्याउनुहोस्।
+- उपकरणसँगै स्रोत र प्रम्प्ट पनि उपलब्ध गराउनुहोस्।
+- लेगेसी ह्यान्डशेकबिना हालको प्रोटोकल सर्भर डिबग गर्नुहोस्।
+- उत्पन्न Toolkit फाइलहरू छन् भनी नठानी मिल्दो डेस्कटप होस्टमा जडान गर्नुहोस्।
 
-यस प्रयोगशालाको अन्त्यसम्म, तपाईं सक्षम हुनुहुनेछ:
+## पूर्वापेक्षाहरू
 
-- ✅ Microsoft Foundry Toolkit प्रयोग गरेर अनुकूलित MCP सर्भरहरू सिर्जना गर्न
-- ✅ नवीनतम MCP Python SDK (v1.9.3) कन्फिगर गर्न र प्रयोग गर्न
-- ✅ डिबगिङको लागि MCP Inspector सेट अप गर्न र उपयोग गर्न
-- ✅ Agent Builder र Inspector दुवै वातावरणमा MCP सर्भरहरू डिबग गर्न
-- ✅ उन्नत MCP सर्भर विकास कार्यप्रवाहहरू बुझ्न
+पूरा गर्नुहोस् [ल्याब २](../lab2/README.md)। CPython **3.13.17**, वैकल्पिक
+debugpy **1.8.22**, र वैकल्पिक Inspector **2.18.0** Node.js सहित **२६.१४.० LTS**.
+सबै स्थापना/रन आदेशहरू यसमा छन् [मौसम नमुनाको README](code/weather_mcp/README.md).
 
-## 📋 पूर्वसर्तहरू
+## सर्भरको निरीक्षण गर्नुहोस्
 
-- प्रयोगशाला २ (MCP आधारभूत) सम्पन्न भएको हुनुपर्ने
-- Microsoft Foundry Toolkit एक्सटेन्शन भएको VS Code
-- Python 3.10+ वातावरण
-- Inspector सेटअपको लागि Node.js र npm
+MCP **उपकरण** एउटा कार्य सञ्चालन गर्छ, **स्रोतले** द्वारा पहिचान गरिएका डेटा उपलब्ध गराउँछ
+URI, र **प्रम्प्ट** पुनःप्रयोग गर्न मिल्ने सन्देश टेम्प्लेट हो। स्किमाले वर्णन गर्छ
+कुनै उपकरण चलाउनुअघि क्लाइन्टले जाँच्न सक्ने क्षेत्रहरू र सीमाहरू।
 
-## 🏗️ तपाईं के बनाउने हुनुहुन्छ
+खोल्नुहोस् [src/server.py](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/server.py).
+`MCPServer` SDK 2.x मा उच्च-स्तरको सर्भर क्लास हो; यसले 1.x को
+`FastMCP` नामलाई प्रतिस्थापन गर्छ। `get_weather` फङ्सनले सीमित लम्बाइ भएको, खाली नभएको
+स्थान स्वीकार गर्छ र Pydantic `Weather` मोडेल फर्काउँछ। SDK ले इनपुट र आउटपुट दुवैका स्किमा स्वतः बनाउँछ र
+उत्पन्न गर्छ `structuredContent`.
 
-यस प्रयोगशालामा, तपाईंले **Weather MCP Server** सिर्जना गर्नु हुनेछ जसले देखाउँछ:
-- अनुकूलित MCP सर्भर कार्यान्वयन
-- Microsoft Foundry Toolkit Agent Builder सँग एकीकरण
-- व्यावसायिक डिबगिङ कार्यप्रवाहहरू
-- आधुनिक MCP SDK उपयोग रीतिहरू
+यो उपकरणले अनियमित पूर्वानुमानको सट्टा शिक्षणका लागि स्थिर डेटा फर्काउँछ।
+यसको `source` फिल्डले नतिजा प्रत्यक्ष मौसमसम्बन्धी डेटा होइन भन्ने जनाउँछ। खाली वा खाली ठाउँ मात्र भएका
+स्थानले त्रुटि दिन्छ; त्रुटि सफल स्ट्रिङका रूपमा फर्काइँदैन।
 
----
+यो `weather://guide` स्रोतले यो सीमाबारे बताउँछ। `weather_report`
+प्रम्प्टले मोडेललाई यो कुरा खुलाउन भन्छ। Inspector प्रयोग गरी तीनै प्रकारका क्षमता सूचीबद्ध गर्नुहोस् र चलाउनुहोस्; प्रम्प्ट टेम्प्लेटलाई स्वचालित रूपमा उपकरण चलाउने निर्देशन नठान्नुहोस्
+।
+स्वतः।
 
-## 🔧 मुख्य घटकहरूको अवलोकन
+## चलाउनुहोस् र जडान गर्नुहोस्
 
-### 🐍 MCP Python SDK
-Model Context Protocol Python SDK ले अनुकूलित MCP सर्भरहरू निर्माणका लागि आधार प्रदान गर्छ। तपाईं संस्करण 1.9.3 प्रयोग गर्नु हुनेछ जसमा प्रवर्द्धित डिबगिङ क्षमता छ।
+पालना गर्नुहोस् [नमुना सेटअप](code/weather_mcp/README.md#install-and-run).
+प्रवेश बिन्दुले समर्थन गर्छ `stdio`, `http`, र `streamable-http` उपनाम।
+HTTP यहाँ सुन्छ `http://127.0.0.1:3001/mcp`, स्पष्ट Host सहित/Origin जाँचहरू,
+JSON प्रतिक्रियाहरू र स्टेटलेस अनुरोधहरू।
 
-### 🔍 MCP Inspector
-शक्तिशाली डिबगिङ उपकरण जसले प्रदान गर्छ:
-- वास्तविक-समय सर्भर अनुगमन
-- उपकरण कार्यान्वयन दृश्यांकन
-- नेटवर्क अनुरोध/प्रतिक्रिया निरीक्षण
-- अन्तरक्रियात्मक परीक्षण वातावरण
+हालको प्रोटोकल भएको Toolkit Agent Builder मा, यो endpoint लाई आफूअनुकूल
+Streamable HTTP MCP सर्भरका रूपमा थप्नुहोस् र उपलब्ध मोडेल परिनियोजन चयन गर्नुहोस्। सोध्नुहोस्:
+`What does the Seattle weather fixture say, and is it a live forecast?`
+उत्तरले कृत्रिम डेटा भएको कुरा खुलाउँछ कि खुलाउँदैन जाँच गर्नुहोस्।
 
----
+यदि तपाईंसँग स्वीकृत परिनियोजन छैन भने, Agent Builder छोडेर
+तलका Inspector वा स्वचालित परीक्षणहरू प्रयोग गर्नुहोस्। यो नमुनाले
+स्वचालित Agent Builder लन्च प्रोफाइल उपलब्ध गराउँदैन।
 
-## 📖 चरण-दर-चरण कार्यान्वयन
+## डिबग गर्नुहोस् र प्रमाणीकरण गर्नुहोस्
 
-### चरण १: Agent Builder मा WeatherAgent सिर्जना गर्नुहोस्
+प्रयोग गर्नुहोस् [Inspector स्रोत सेटअप र CLI आदेशहरू](../inspector/README.md).
+सर्भर पत्ता लगाउनुहोस्, उपकरणहरू/स्रोतहरू/प्रम्प्टहरू सूचीबद्ध गर्नुहोस्, चलाउनुहोस् `get_weather`, पढ्नुहोस्
+`weather://guide`, र प्राप्त गर्नुहोस् `weather_report` स्थान आर्गुमेन्टसहित।
+संरचित उपकरण सामग्री र उपलब्ध क्यास सङ्केतहरू निरीक्षण गर्नुहोस्। Inspector को
+CLI ले तारमा पठाइएको सन्देशको आवरण `resultType: "complete"`.
+नदेखाउन सक्छ। सियाटलका लागि अपेक्षा गर्नुहोस् `temperature_c` 21, `condition` `Sunny`, र `source`
+जसले नतिजा शिक्षणका लागि तयार गरिएको नमुना हो भन्ने जनाउँछ। उही मानहरू कुनै पनि सहरको
+मौसम पूर्वानुमान होइनन्।
 
-१. Microsoft Foundry Toolkit एक्सटेन्शन मार्फत VS Code मा **Agent Builder सुरु गर्नुहोस्**
-२. निम्न कन्फिगरेसनसहित **नयाँ एजेन्ट सिर्जना गर्नुहोस्**:
-   - एजेन्ट नाम: `WeatherAgent`
+यो [नमुना डिबगिङ निर्देशनहरूले](code/weather_mcp/README.md#debug-and-test)
+debugpy लाई लुपब्याकमा मात्र सुरु गर्छन्। `get_weather`मा ब्रेकपोइन्ट राख्नुहोस्,
+VS Code जोड्नुहोस्, र क्लाइन्टबाट यसलाई चलाउनुहोस्। डिबगर प्रक्रिया सुरु हुनु
+कुनै दृश्य होस्ट जडान भएको प्रमाण होइन।
 
-![Agent Creation](../../../../translated_images/ne/Agent.c9c33f6a412b4cde.webp)
+मोड्युलको मूल प्रमाणीकरण वातावरणबाट चलाउनुहोस्:
 
-### चरण २: MCP सर्भर प्रोजेक्ट प्रारम्भ गर्नुहोस्
-
-१. Agent Builder मा **Tools** → **Add Tool** मा जानुहोस्
-२. उपलब्ध विकल्पहरूबाट **"MCP Server" चयन गर्नुहोस्**
-३. **"नयाँ MCP Server सिर्जना गर्नुहोस्" चयन गर्नुहोस्**
-४. `python-weather` टेम्प्लेट चयन गर्नुहोस्
-५. आफ्नो सर्भरको नाम राख्नुहोस्: `weather_mcp`
-
-![Python Template Selection](../../../../translated_images/ne/Pythontemplate.9d0a2913c6491500.webp)
-
-### चरण ३: प्रोजेक्ट खोल्नुहोस् र परीक्षण गर्नुहोस्
-
-१. VS Code मा उत्पन्न प्रोजेक्ट खोल्नुहोस्
-२. प्रोजेक्ट संरचनाको समीक्षा गर्नुहोस्:
-   ```
-   weather_mcp/
-   ├── src/
-   │   ├── __init__.py
-   │   └── server.py
-   ├── inspector/
-   │   ├── package.json
-   │   └── package-lock.json
-   ├── .vscode/
-   │   ├── launch.json
-   │   └── tasks.json
-   ├── pyproject.toml
-   └── README.md
-   ```
-
-### चरण ४: नवीनतम MCP SDK मा अपग्रेड गर्नुहोस्
-
-> **🔍 किन अपग्रेड गर्ने?** हामीले नवीनतम MCP SDK (v1.9.3) र Inspector सेवा (0.14.0) प्रयोग गर्न चाहन्छौं उत्कृष्ट सुविधा र बेहतर डिबगिङ क्षमताका लागि।
-
-#### ४a. Python निर्भरता अपडेट गर्नुहोस्
-
-**`pyproject.toml` सम्पादन गर्नुहोस्:** [./code/weather_mcp/pyproject.toml](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/pyproject.toml) अपडेट गर्नुहोस्
-
-
-#### ४b. Inspector कन्फिगरेसन अपडेट गर्नुहोस्
-
-**`inspector/package.json` सम्पादन गर्नुहोस्:** [./code/weather_mcp/inspector/package.json](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/inspector/package.json) अपडेट गर्नुहोस्
-
-#### ४c. Inspector निर्भरता अपडेट गर्नुहोस्
-
-**`inspector/package-lock.json` सम्पादन गर्नुहोस्:** [./code/weather_mcp/inspector/package-lock.json](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/inspector/package-lock.json) अपडेट गर्नुहोस्
-
-> **📝 नोट:** यस फाइलमा व्यापक निर्भरता परिभाषाहरु छन्। तल आवश्यक संरचना छ - पूरा सामग्रीले सही निर्भरता समाधान सुनिश्चित गर्छ।
-
-
-> **⚡ पूर्ण प्याकेज लक:** पूर्ण package-lock.json मा लगभग ३००० लाइन निर्भरता परिभाषाहरु छन्। माथिको संरचनाले मुख्य अंश देखाउँछ - पूरा निर्भरता समाधानका लागि प्रदान गरिएको फाइल प्रयोग गर्नुहोस्।
-
-### चरण ५: VS Code डिबगिङ कन्फिगरेसन गर्नुहोस्
-
-*सूचना: निर्दिष्ट पथमा फाइल प्रतिलिपि गरेर सम्बन्धित स्थानीय फाइल प्रतिस्थापन गर्नुहोस्*
-
-#### ५a. लॉन्च कन्फिगरेसन अपडेट गर्नुहोस्
-
-**`.vscode/launch.json` सम्पादन गर्नुहोस्:**
-
-```json
-{
-  "version": "0.2.0",
-  "configurations": [
-    {
-      "name": "Attach to Local MCP",
-      "type": "debugpy",
-      "request": "attach",
-      "connect": {
-        "host": "localhost",
-        "port": 5678
-      },
-      "presentation": {
-        "hidden": true
-      },
-      "internalConsoleOptions": "neverOpen",
-      "postDebugTask": "Terminate All Tasks"
-    },
-    {
-      "name": "Launch Inspector (Edge)",
-      "type": "msedge",
-      "request": "launch",
-      "url": "http://localhost:6274?timeout=60000&serverUrl=http://localhost:3001/sse#tools",
-      "cascadeTerminateToConfigurations": [
-        "Attach to Local MCP"
-      ],
-      "presentation": {
-        "hidden": true
-      },
-      "internalConsoleOptions": "neverOpen"
-    },
-    {
-      "name": "Launch Inspector (Chrome)",
-      "type": "chrome",
-      "request": "launch",
-      "url": "http://localhost:6274?timeout=60000&serverUrl=http://localhost:3001/sse#tools",
-      "cascadeTerminateToConfigurations": [
-        "Attach to Local MCP"
-      ],
-      "presentation": {
-        "hidden": true
-      },
-      "internalConsoleOptions": "neverOpen"
-    }
-  ],
-  "compounds": [
-    {
-      "name": "Debug in Agent Builder",
-      "configurations": [
-        "Attach to Local MCP"
-      ],
-      "preLaunchTask": "Open Agent Builder",
-    },
-    {
-      "name": "Debug in Inspector (Edge)",
-      "configurations": [
-        "Launch Inspector (Edge)",
-        "Attach to Local MCP"
-      ],
-      "preLaunchTask": "Start MCP Inspector",
-      "stopAll": true
-    },
-    {
-      "name": "Debug in Inspector (Chrome)",
-      "configurations": [
-        "Launch Inspector (Chrome)",
-        "Attach to Local MCP"
-      ],
-      "preLaunchTask": "Start MCP Inspector",
-      "stopAll": true
-    }
-  ]
-}
+```powershell
+& $python -m pytest -q tests\test_protocol.py tests\test_tools.py
 ```
 
-**`.vscode/tasks.json` सम्पादन गर्नुहोस्:**
+यी SDK का वास्तविक रुटहरू हुन्, केवल Python फङ्सनमा गरिएका कल होइनन्। परीक्षणहरूले
+हालको मेटाडेटा र रुटिङ हेडरहरू, स्रोतहरू/प्रम्प्टहरू, अमान्य इनपुटहरू,
+हराइरहेको स्रोतको त्रुटि `-32602`र सुरुआतीकरण वा सत्र ID बिनाका स्वतन्त्र HTTP अनुरोधहरू परीक्षण गर्छन्।
+।
 
-```
-{
-  "version": "2.0.0",
-  "tasks": [
-    {
-      "label": "Start MCP Server",
-      "type": "shell",
-      "command": "python -m debugpy --listen 127.0.0.1:5678 src/__init__.py sse",
-      "isBackground": true,
-      "options": {
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "PORT": "3001"
-        }
-      },
-      "problemMatcher": {
-        "pattern": [
-          {
-            "regexp": "^.*$",
-            "file": 0,
-            "location": 1,
-            "message": 2
-          }
-        ],
-        "background": {
-          "activeOnStart": true,
-          "beginsPattern": ".*",
-          "endsPattern": "Application startup complete|running"
-        }
-      }
-    },
-    {
-      "label": "Start MCP Inspector",
-      "type": "shell",
-      "command": "npm run dev:inspector",
-      "isBackground": true,
-      "options": {
-        "cwd": "${workspaceFolder}/inspector",
-        "env": {
-          "CLIENT_PORT": "6274",
-          "SERVER_PORT": "6277",
-        }
-      },
-      "problemMatcher": {
-        "pattern": [
-          {
-            "regexp": "^.*$",
-            "file": 0,
-            "location": 1,
-            "message": 2
-          }
-        ],
-        "background": {
-          "activeOnStart": true,
-          "beginsPattern": "Starting MCP inspector",
-          "endsPattern": "Proxy server listening on port"
-        }
-      },
-      "dependsOn": [
-        "Start MCP Server"
-      ]
-    },
-    {
-      "label": "Open Agent Builder",
-      "type": "shell",
-      "command": "echo ${input:openAgentBuilder}",
-      "presentation": {
-        "reveal": "never"
-      },
-      "dependsOn": [
-        "Start MCP Server"
-      ],
-    },
-    {
-      "label": "Terminate All Tasks",
-      "command": "echo ${input:terminate}",
-      "type": "shell",
-      "problemMatcher": []
-    }
-  ],
-  "inputs": [
-    {
-      "id": "openAgentBuilder",
-      "type": "command",
-      "command": "ai-mlstudio.agentBuilder",
-      "args": {
-        "initialMCPs": [ "local-server-weather_mcp" ],
-        "triggeredFrom": "vsc-tasks"
-      }
-    },
-    {
-      "id": "terminate",
-      "type": "command",
-      "command": "workbench.action.tasks.terminate",
-      "args": "terminateAll"
-    }
-  ]
-}
-```
+## जाँच गर्नुहोस् र समस्या समाधान गर्नुहोस्
 
+उपकरण र स्रोत दुवै किन उपलब्ध गराउने? उपकरणले कुनै स्थानको संरचित
+अवलोकन फर्काउँछ; स्रोतले त्यसको अर्थ कसरी लगाउने भनेर बताउँछ।
+प्रम्प्ट एउटा टेम्प्लेट हो र आफैँले उपकरण चलाउँदैन। खाली स्थान
+पूर्वानुमान होइन, त्रुटि हो।
 
----
+यदि HTTP पोर्ट व्यस्त छ वा Inspector जडान हुन सक्दैन भने, अर्को लिस्नर बन्द गर्नुहोस्
+र URL तथा ट्रान्सपोर्ट जाँच्नुहोस्
+[नमुना समस्या निवारण](code/weather_mcp/README.md#troubleshooting).
 
-## 🚀 तपाईँको MCP सर्भर चलाउनुहोस् र परीक्षण गर्नुहोस्
-
-### चरण ६: निर्भरता स्थापना गर्नुहोस्
-
-कन्फिगरेसन परिवर्तनहरू गरेपछि तलका आदेशहरू चलाउनुहोस्:
-
-**Python निर्भरता स्थापना गर्नुहोस्:**
-```bash
-uv sync
-```
-
-**Inspector निर्भरता स्थापना गर्नुहोस्:**
-```bash
-cd inspector
-npm install
-```
-
-### चरण ७: Agent Builder सँग डिबग गर्नुहोस्
-
-१. **F5 थिच्नुहोस्** वा **"Debug in Agent Builder"** कन्फिगरेसन प्रयोग गर्नुहोस्
-२. डिबग प्यानलबाट संयुक्त कन्फिगरेसन चयन गर्नुहोस्
-३. सर्भर सुरु हुने र Agent Builder खुल्ने पर्खनुहोस्
-४. प्राकृतिक भाषा प्रश्नहरू प्रयोग गरी आफ्नो weather MCP सर्भर परीक्षण गर्नुहोस्
-
-यसरी इनपुट प्रम्प्ट दिनुहोस्
-
-SYSTEM_PROMPT
-
-```
-You are my weather assistant
-```
-
-USER_PROMPT
-
-```
-How's the weather like in Seattle
-```
-
-![Agent Builder Debug Result](../../../../translated_images/ne/Result.6ac570f7d2b1d538.webp)
-
-### चरण ८: MCP Inspector सँग डिबग गर्नुहोस्
-
-१. **"Debug in Inspector"** कन्फिगरेसन प्रयोग गर्नुहोस् (Edge वा Chrome)
-२. `http://localhost:6274` मा Inspector इन्टरफेस खोल्नुहोस्
-३. अन्तरक्रियात्मक परीक्षण वातावरण अन्वेषण गर्नुहोस्:
-   - उपलब्ध उपकरणहरू हेर्नुहोस्
-   - उपकरण कार्यान्वयन परीक्षण गर्नुहोस्
-   - नेटवर्क अनुरोधहरू अनुगमन गर्नुहोस्
-   - सर्भर प्रतिक्रिया डिबग गर्नुहोस्
-
-![MCP Inspector Interface](../../../../translated_images/ne/Inspector.5672415cd02fe873.webp)
-
----
-
-## 🎯 मुख्य सिकाइ नतिजाहरू
-
-यस प्रयोगशाला पूरा गरेर, तपाईंले:
-
-- [x] **अनुकूलित MCP सर्भर सिर्जना गर्नुभयो** Microsoft Foundry Toolkit टेम्प्लेट प्रयोग गरी
-- [x] **नवीनतम MCP SDK** (v1.9.3) मा अपग्रेड गर्नुभयो उन्नत कार्यक्षमताका लागि
-- [x] **Agent Builder र Inspector दुवैका लागि व्यावसायिक डिबगिङ कार्यप्रवाह कन्फिगर गर्नुभयो**
-- [x] **अन्तरक्रियात्मक सर्भर परीक्षणका लागि MCP Inspector सेट अप गर्नुभयो**
-- [x] **MCP विकासका लागि VS Code डिबगिङ कन्फिगरेसनहरूमा दक्षता हासिल गर्नुभयो**
-
-## 🔧 अन्वेषण गरिएको उन्नत सुविधाहरू
-
-| सुविधा | वर्णन | प्रयोग केस |
-|---------|-------------|----------|
-| **MCP Python SDK v1.9.3** | नवीनतम प्रोटोकल कार्यान्वयन | आधुनिक सर्भर विकास |
-| **MCP Inspector 0.14.0** | अन्तरक्रियात्मक डिबगिङ उपकरण | वास्तविक-समय सर्भर परीक्षण |
-| **VS Code Debugging** | एकीकृत विकास वातावरण | व्यावसायिक डिबगिङ कार्यप्रवाह |
-| **Agent Builder Integration** | सिधा Microsoft Foundry Toolkit कनेक्शन | अन्त-देखि-अन्त एजेन्ट परीक्षण |
-
-## 📚 अतिरिक्त स्रोतहरू
-
-- [MCP Python SDK कागजात](https://modelcontextprotocol.io/docs/sdk/python)
-- [Microsoft Foundry Toolkit एक्सटेन्शन गाइड](https://code.visualstudio.com/docs/ai/ai-toolkit)
-- [VS Code डिबगिङ कागजात](https://code.visualstudio.com/docs/editor/debugging)
-- [Model Context Protocol विशिष्टता](https://modelcontextprotocol.io/docs/concepts/architecture)
-
----
-
-**🎉 बधाई!** तपाईंले सफलतापूर्वक प्रयोगशाला ३ पूरा गर्नुभयो र अब व्यावसायिक विकास कार्यप्रवाह प्रयोग गरी अनुकूलित MCP सर्भरहरू सिर्जना, डिबग, र वितरण गर्न सक्नुहुन्छ।
-
-### 🔜 अर्को मोड्युलमा जारी राख्नुहोस्
-
-तपाईंको MCP सीपहरू वास्तविक विश्व विकास कार्यप्रवाहमा लागू गर्न तयार हुनुहुन्छ? **[मोड्युल ४: व्यावहारिक MCP विकास - अनुकूलित GitHub Clone Server](../lab4/README.md)** मा जारी राख्नुहोस् जहाँ तपाईं:
-- उत्पादन-तैयार MCP सर्भर बनाउनुहुनेछ जसले GitHub रिपोजिटोरी अपरेशनहरू स्वचालित गर्छ
-- MCP मार्फत GitHub रिपोजिटोरी क्लोनिङ कार्यक्षमता कार्यान्वयन गर्नुहुनेछ
-- VS Code र GitHub Copilot Agent Mode सँग अनुकूलित MCP सर्भरहरू एकीकृत गर्नुहुनेछ
-- उत्पादन वातावरणमा अनुकूलित MCP सर्भरहरू परीक्षण र तैनाथ गर्नुहुनेछ
-- विकासकर्ताहरूका लागि व्यावहारिक कार्यप्रवाह स्वचालन सिक्नुहुनेछ
+तपाईंले तीनै प्रकारका क्षमता र तिनका सीमाहरू अन्वेषण गर्नुभयो। फर्कनुहोस्
+[अघिल्लो पाठमा: ल्याब २](../lab2/README.md), वा अघि बढ्नुहोस्
+[ल्याब ४: विकास कार्यप्रवाह स्वचालित गर्नुहोस्](../lab4/README.md).
 
 ---
 

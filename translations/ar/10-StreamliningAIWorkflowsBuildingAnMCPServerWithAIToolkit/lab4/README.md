@@ -1,206 +1,112 @@
-# 🐙 الوحدة 4: تطوير MCP عملي - خادم استنساخ GitHub مخصص
+# المختبر 4: أتمتة سير عمل GitHub وVS Code
 
-![المدة](https://img.shields.io/badge/Duration-30_minutes-blue?style=flat-square)
-![الصعوبة](https://img.shields.io/badge/Difficulty-Intermediate-orange?style=flat-square)
-![MCP](https://img.shields.io/badge/MCP-Custom%20Server-purple?style=flat-square&logo=github)
-![VS Code](https://img.shields.io/badge/VS%20Code-Integration-blue?style=flat-square&logo=visualstudiocode)
-![GitHub Copilot](https://img.shields.io/badge/GitHub%20Copilot-Agent%20Mode-green?style=flat-square&logo=github)
+أنشئ أدوات MCP تستنسخ مستودع GitHub مُصرَّحًا به صراحةً وتفتح
+المجلد الناتج في VS Code باستخدام MCP SDK **2.3.0**.
+يستهدف هذا الدرس [مواصفة MCP بتاريخ 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+**المستوى:** متوسط. **المدة:** 45–90 دقيقة، باستثناء الإعداد والتنزيلات،
+وتجهيز الموارد السحابية.
 
-> **⚡ بداية سريعة:** بناء خادم MCP جاهز للإنتاج يقوم بأتمتة استنساخ مستودعات GitHub وتكامل VS Code في 30 دقيقة فقط!
+## أهداف التعلّم
 
-## 🎯 أهداف التعلم
+- ميّز بين نية النموذج وتفويض المشغّل.
+- قيّد الوصول إلى نظام الملفات والعمليات قبل إضافة أدوات إلى وكيل.
+- أعِد نتائج ذات أنواع محددة وأخطاء تنفيذ صريحة.
+- اختبر الأدوات ذات الآثار الجانبية عبر مسارات MCP فعلية باستخدام تجهيزات اختبار معزولة.
+- ميّز بين الشيفرة التعليمية المحلية والخدمة الإنتاجية المصادَق عليها.
 
-بحلول نهاية هذا المختبر، ستكون قادرًا على:
+## المتطلبات المسبقة
 
-- ✅ إنشاء خادم MCP مخصص لسير عمل تطوير في العالم الحقيقي
-- ✅ تنفيذ وظيفة استنساخ مستودعات GitHub عبر MCP
-- ✅ دمج خوادم MCP المخصصة مع VS Code وAgent Builder
-- ✅ استخدام وضع Agent الخاص بـ GitHub Copilot مع أدوات MCP المخصصة
-- ✅ اختبار ونشر خوادم MCP المخصصة في بيئات الإنتاج
+أكمل [المختبرات 1–3](../README.md#learning-path). ثبّت CPython **3.13.17**
+وGit. يتطلب تشغيل المحرر فعليًا أيضًا VS Code أو VS Code
+Insiders وموافقة صريحة من المشغّل. يستخدم تصحيح الأخطاء debugpy الاختياري
+**1.8.22** و [Inspector **2.18.0**](../inspector/README.md).
+لا يلزم اشتراك في نموذج لإجراء الاختبارات.
 
-## 📋 المتطلبات السابقة
+## صمّم الأدوات
 
-- إتمام المختبرات 1-3 (أساسيات MCP وتطوير متقدم)
-- اشتراك GitHub Copilot ([تسجيل مجاني متاح](https://github.com/github-copilot/signup))
-- VS Code مع ملحقات Microsoft Foundry Toolkit و GitHub Copilot
-- تثبيت وتكوين Git CLI
+اقرأ [src/server.py](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/server.py). يوفّر
+`git_clone_repo` و `open_in_vscode`وقد أُزيلت أداة الطقس المنسوخة.
+تعيد الأدوات نماذج Pydantic ليحصل العملاء على مخرجات قابلة للقراءة آليًا.
 
-## 🏗️ نظرة عامة على المشروع
+يقوم المشغّل (الشخص الذي يشغّل الخادم) بتهيئة
+`MCP_WORKSPACE`. قائمة السماح هي مجموعة صريحة من القيم المسموح بها.
+يجب أن يُحلّ مسار كل مجلد مطلوب داخلها حصرًا. ويتطلب الاستنساخ أيضًا
+عنوان URL دقيقًا من GitHub عبر HTTPS في `MCP_ALLOWED_REPOSITORIES`.
+تُرفض الوجهات الموجودة مسبقًا. لا تتعمق عملية Git في الوحدات الفرعية
+ولها مهلة زمنية محددة. ولا يُستخدم أي غلاف أوامر.
 
-### **تحدي تطوير بالعالم الحقيقي**
-كمطورين، نستخدم GitHub كثيرًا لاستنساخ المستودعات وفتحها في VS Code أو VS Code Insiders. هذه العملية اليدوية تشمل:
-1. فتح الطرفية/موجه الأوامر
-2. التنقل إلى الدليل المطلوب
-3. تنفيذ أمر `git clone`
-4. فتح VS Code في الدليل المستنسخ
+فتح مشروع أثر جانبي منفصل. اشترط `MCP_ALLOW_EDITOR=1`
+ووجود ملف تنفيذي أصلي موثوق في `MCP_VSCODE_EXE` أو
+`MCP_VSCODE_INSIDERS_EXE`. لا تحوّل الأدوات مسارًا يقدمه النموذج إلى
+أمر غلاف، ولا تعتمد على ارتباطات الملفات في Windows.
 
-**حل MCP الخاص بنا يبسط هذا إلى أمر ذكي واحد!**
+إن التعليق التوضيحي مثل `destructiveHint: false` هو بيانات وصفية توضيحية، وليس
+تفويضًا. ويظل النشر المصادَق عليه بحاجة إلى أذونات لكل مستخدم
+وتدفق تأكيد قبل استنساخ المستودع أو تشغيل المحرر.
 
-### **ما ستبنيه**
-خادم **GitHub Clone MCP** (`git_mcp_server`) الذي يوفر:
+## شغّل المثال
 
-| الميزة | الوصف | الفائدة |
-|---------|-------------|---------|
-| 🔄 **استنساخ مستودعات ذكي** | استنساخ مستودعات GitHub مع التحقق | فحص الأخطاء تلقائيًا |
-| 📁 **إدارة أدلة ذكية** | التحقق وإنشاء الأدلة بأمان | يمنع الكتابة فوق الملفات |
-| 🚀 **تكامل عبر الأنظمة مع VS Code** | فتح المشاريع في VS Code/Insiders | انتقال سلس لسير العمل |
-| 🛡️ **معالجة أخطاء قوية** | التعامل مع مشكلات الشبكة، الصلاحيات، والمسارات | موثوقية جاهزة للإنتاج |
+اتبع [إعدادات المثال وأوامره حرفيًا](code/github_mcp_server/README.md).
+افتراضيًا، يعمل الاستكشاف، لكن الأداتين ترفضان تنفيذ الآثار الجانبية. أبقِ هذا
+الإعداد الافتراضي أثناء استكشاف المخططات ونتائج الأخطاء في Inspector.
+جرّب `git_clone_repo` باستخدام عنوان URL لمستودع GitHub عبر HTTPS ومجلد نسبي جديد
+من دون إعداد قائمة سماح. توقّع ظهور خطأ يفيد بأن المستودع ليس
+ضمن `MCP_ALLOWED_REPOSITORIES`؛ ولا ينبغي أن يبدأ الاستنساخ.
 
----
+في Agent Builder لسطح المكتب أو وضع وكيل Copilot، أضف يدويًا
+نقطة نهاية Streamable HTTP المحلية، أو اضبط عملية stdio. استخدم إصدارًا للمضيف
+يدعم البروتوكول المستهدف، ولا توافق إلا على الأدوات المقصودة.
+اختر نموذجًا متاحًا في حسابك؛ ولا تعتمد على اسم نموذج من
+ورشة العمل القديمة.
 
-## 📖 التنفيذ خطوة بخطوة
+بعد أن يضبط المشغّل مساحة العمل وقائمة المستودعات المسموح بها والمحرر،
+يمكن استخدام الطلب التالي مثالًا:
 
-### الخطوة 1: إنشاء وكيل GitHub في Agent Builder
-
-1. **فتح Agent Builder** عبر ملحق Microsoft Foundry Toolkit  
-2. **إنشاء وكيل جديد** بالتكوين التالي:  
-   ```
-   Agent Name: GitHubAgent
-   ```
-  
-3. **تهيئة خادم MCP مخصص:**  
-   - اذهب إلى **الأدوات** → **إضافة أداة** → **خادم MCP**  
-   - اختر **"إنشاء خادم MCP جديد"**  
-   - اختر **قالب Python** لأقصى مرونة  
-   - **اسم الخادم:** `git_mcp_server`  
-
-### الخطوة 2: تكوين وضع GitHub Copilot Agent
-
-1. **افتح GitHub Copilot** في VS Code (Ctrl/Cmd + Shift + P → "GitHub Copilot: Open")  
-2. **اختر نموذج الوكيل** في واجهة Copilot  
-3. **اختر نموذج Claude 3.7** لتحسين قدرات الاستدلال  
-4. **فعل دمج MCP** للوصول إلى الأدوات  
-
-> **💡 نصيحة احترافية:** يوفر Claude 3.7 فهمًا متفوقًا لسير عمل التطوير وأنماط معالجة الأخطاء.
-
-### الخطوة 3: تنفيذ وظيفة خادم MCP الأساسية
-
-**استخدم الموجه التفصيلي التالي مع وضع GitHub Copilot Agent:**  
-
+```text
+Clone the approved repository into a new lesson-project folder.
+Show the result and ask before opening that folder in the editor.
+Don't change, commit, push, or deploy anything in the cloned repository.
 ```
-Create two MCP tools with the following comprehensive requirements:
 
-🔧 TOOL A: clone_repository
-Requirements:
-- Clone any GitHub repository to a specified local folder
-- Return the absolute path of the successfully cloned project
-- Implement comprehensive validation:
-  ✓ Check if target directory already exists (return error if exists)
-  ✓ Validate GitHub URL format (https://github.com/user/repo)
-  ✓ Verify git command availability (prompt installation if missing)
-  ✓ Handle network connectivity issues
-  ✓ Provide clear error messages for all failure scenarios
+لا تغني طلبات الأدوات عن التأكيد الذي يفرضه المضيف. لا تقدّم
+بيانات اعتماد، ولا تنفّذ هذا الطلب على مستودع حقيقي أثناء التحقق
+الآلي.
 
-🚀 TOOL B: open_in_vscode
-Requirements:
-- Open specified folder in VS Code or VS Code Insiders
-- Cross-platform compatibility (Windows/Linux/macOS)
-- Use direct application launch (not terminal commands)
-- Auto-detect available VS Code installations
-- Handle cases where VS Code is not installed
-- Provide user-friendly error messages
+## اختبر دون إجراء تغييرات خارجية
 
-Additional Requirements:
-- Follow MCP 1.9.3 best practices
-- Include proper type hints and documentation
-- Implement logging for debugging purposes
-- Add input validation for all parameters
-- Include comprehensive error handling
+من بيئة التحقق الخاصة بـ [جذر الوحدة النمطية](../README.md#install-and-test-the-complete-module):
+
+```powershell
+& $python -m pytest -q tests\test_tools.py tests\test_protocol.py
 ```
-  
-### الخطوة 4: اختبار خادم MCP الخاص بك
 
-#### 4a. اختبار في Agent Builder
+ينشئ اختبار Git مستودعًا محليًا مؤقتًا ويستنسخه. وهو يستبدل مصدر GitHub
+البعيد فقط، لذا تُنفّذ سلوكيات Git ونظام الملفات الفعلية داخل
+تجهيزة الاختبار. يلتقط اختبار المحرر الاستدعاء الدقيق للعملية الأصلية
+من دون فتح تطبيق. وتعيد حالات الهدف المتكرر، وعنوان URL غير الصالح، والخروج عن المسار،
+والأذونات، وانتهاء المهلة أخطاء صريحة عبر MCP.
 
-1. **تشغيل تكوين التصحيح** لـ Agent Builder  
-2. **تهيئة وكيلك مع موجه النظام هذا:**  
+لا تثبت هذه الاختبارات حصول استنساخ فعلي من GitHub أو عمل واجهة رسومية لسطح المكتب. أجرِ مثل هذه
+الاختبارات فقط بإذن منفصل وفي مجلد مخصص. راجع
+[حدود بيئة الإنتاج](../README.md#connect-and-deploy-safely) قبل النشر
+لأي خدمة تشغّل عمليات.
 
-```
-SYSTEM_PROMPT:
-You are my intelligent coding repository assistant. You help developers efficiently clone GitHub repositories and set up their development environment. Always provide clear feedback about operations and handle errors gracefully.
-```
-  
-3. **اختبر بسيناريوهات مستخدم واقعية:**  
+## تحقّق واستكشاف الأخطاء وإصلاحها
 
-```
-USER_PROMPT EXAMPLES:
+لماذا لا يُعد الطلب النموذجي تفويضًا كافيًا؟ يمكن للنموذج طلب
+أداة، لكن الخادم يفرض مساحة العمل وقائمة عناوين URL المسموح بها ومفتاح المحرر
+؛ كما يحتاج المضيف الإنتاجي إلى تأكيد خاص بكل مستخدم. إذا رُفض استدعاء
+بعد الموافقة، فتحقّق من عنوان URL الدقيق ومساحة العمل الموجودة و
+المجلد النسبي باستخدام [تعليمات المثال](code/github_mcp_server/README.md#troubleshooting).
 
-Scenario : Basic Clone and Open
-"Clone {Your GitHub Repo link such as https://github.com/kinfey/GHCAgentWorkshop
- } and save to {The global path you specify}, then open it with VS Code Insiders"
-```
-  
-![اختبار Agent Builder](../../../../translated_images/ar/DebugAgent.81d152370c503241.webp)
+## نتائج ورشة العمل
 
-**النتائج المتوقعة:**  
-- ✅ استنساخ ناجح مع تأكيد المسار  
-- ✅ بدء تشغيل VS Code تلقائيًا  
-- ✅ رسائل خطأ واضحة للسيناريوهات غير الصحيحة  
-- ✅ التعامل الجيد مع حالات الحافة  
-
-#### 4b. اختبار في MCP Inspector
-
-![اختبار MCP Inspector](../../../../translated_images/ar/DebugInspector.eb5c95f94c69a8ba.webp)
-
----
-
-**🎉 تهانينا!** لقد أنشأت بنجاح خادم MCP عملي وجاهز للإنتاج يحل تحديات سير عمل التطوير الحقيقية. يبرهن خادم استنساخ GitHub المخصص الخاص بك على قوة MCP في أتمتة وتحسين إنتاجية المطورين.
-
-### 🏆 الإنجاز الذي تم فتحه:  
-- ✅ **مطور MCP** - أنشأت خادم MCP مخصص  
-- ✅ **محرك سير العمل** - بسّطت عمليات التطوير  
-- ✅ **خبير التكامل** - ربطت أدوات تطوير متعددة  
-- ✅ **جاهز للإنتاج** - بنيت حلول قابلة للنشر  
-
----
-
-## 🎓 إكمال الورشة: رحلتك مع بروتوكول سياق النموذج
-
-**عزيزي مشارك الورشة،**
-
-تهانينا على إكمال جميع الوحدات الأربع لورشة بروتوكول سياق النموذج! لقد قطعت شوطًا طويلاً من فهم أساسيات Microsoft Foundry Toolkit إلى بناء خوادم MCP جاهزة للإنتاج تحل تحديات تطوير العالم الحقيقي.
-
-### 🚀 ملخص مسار تعلمك:
-
-**[الوحدة 1](../lab1/README.md)**: بدأت باستكشاف أساسيات Microsoft Foundry Toolkit، اختبار النماذج، وإنشاء وكيل AI الأول.
-
-**[الوحدة 2](../lab2/README.md)**: تعلمت بنية MCP، دمج Playwright MCP، وبناء وكيل أتمتة المتصفح الأول.
-
-**[الوحدة 3](../lab3/README.md)**: تقدمت إلى تطوير خادم MCP مخصص مع خادم الطقس MCP وتعلمت أدوات التصحيح.
-
-**[الوحدة 4](../lab4/README.md)**: طبقت الآن كل شيء لإنشاء أداة أتمتة سير عمل مستودع GitHub عملية.
-
-### 🌟 ما أتقنته:
-
-- ✅ **نظام Microsoft Foundry Toolkit**: النماذج، الوكلاء، وأنماط التكامل  
-- ✅ **بنية MCP**: تصميم العميل-الخادم، بروتوكولات النقل، والأمان  
-- ✅ **أدوات المطور**: من Playground إلى Inspector إلى النشر الإنتاجي  
-- ✅ **التطوير المخصص**: بناء، اختبار، ونشر خوادم MCP الخاصة بك  
-- ✅ **التطبيقات العملية**: حل تحديات سير العمل الحقيقية بالذكاء الاصطناعي  
-
-### 🔮 خطواتك القادمة:
-
-1. **ابنِ خادم MCP خاص بك**: طبق هذه المهارات لأتمتة سير عملك الفريد  
-2. **انضم إلى مجتمع MCP**: شارك إبداعاتك وتعلم من الآخرين  
-3. **استكشف التكامل المتقدم**: اربط خوادم MCP بأنظمة المؤسسات  
-4. **ساهم في المصادر المفتوحة**: ساعد في تحسين أدوات MCP والوثائق  
-
-تذكر، هذه الورشة هي البداية فقط. نظام بروتوكول سياق النموذج يتطور بسرعة، وأنت الآن مجهز لتكون في طليعة أدوات التطوير المدعومة بالذكاء الاصطناعي.
-
-**شكرًا لمشاركتك وتفانيك في التعلم!**
-
-نأمل أن تكون هذه الورشة قد أطلقت أفكارًا ستغير طريقة بناءك وتفاعلك مع أدوات الذكاء الاصطناعي في رحلتك التطويرية.
-
-**برمجة سعيدة!**
-
----
-
-## ما هو التالي
-
-تهانينا على إكمال جميع المختبرات في الوحدة 10!
-
-- العودة إلى: [نظرة عامة على الوحدة 10](../README.md)  
-- الانتقال إلى: [الوحدة 11: مختبرات عملية لخادم MCP](../../11-MCPServerHandsOnLabs/README.md)
+تدرّبت على اختيار النماذج، واكتشاف الأدوات الحديثة، وأتمتة المتصفح،
+وإمكانات الطقس ذات الأنواع المحددة، وأدوات سير العمل المراعية للتفويض.
+السابق: [المختبر 3: أنشئ خادم طقس وصحّح أخطاءه](../lab3/README.md).
+تابع إلى
+[الوحدة 11](../../11-MCPServerHandsOnLabs/README.md)، أو راجع
+[نظرة عامة على الوحدة 10](../README.md).
 
 ---
 

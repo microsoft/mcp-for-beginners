@@ -1,40 +1,58 @@
-# Context Engineering: Een Opkomend Concept in het MCP-ecosysteem
+# Contextengineering in het MCP-ecosysteem
+
+Deze les is gericht op [MCP-specificatie 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+De uitvoerbare contextvoorbeelden gebruiken Python **3.13.17** en de officiële
+`mcp` SDK **2.3.0**, vastgepind in [requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
+
+**Fase 5 · Gevorderd · Geschatte duur: 60–120 minuten**, exclusief installatie, downloads
+en cloudinrichting. Voltooi [Module 09](../../09-CaseStudy/README.md)
+en de les over [expliciete context](../mcp-root-contexts/README.md).
+Tokenisatie splitst tekst op in eenheden die een model verwerkt; tokens komen niet altijd
+één-op-één overeen met woorden.
+
+MCP slaat een gesprek niet impliciet op en initialiseert geen protocolsessie.
+Geef geselecteerde context mee in toolargumenten of resource-URI's, en gebruik geautoriseerde,
+door de server aangemaakte handles voor toepassingsstatus tussen aanroepen. De
+[les over expliciete context](../mcp-root-contexts/README.md) laat alternatieven zien
+voor verouderde Roots. Operationele logs gaan naar stderr of
+OpenTelemetry, niet naar de verouderde protocolmogelijkheid Logging.
 
 ## Overzicht
 
-Context engineering is een opkomend concept binnen de AI-wereld dat onderzoekt hoe informatie wordt gestructureerd, geleverd en onderhouden tijdens interacties tussen klanten en AI-diensten. Naarmate het Model Context Protocol (MCP)-ecosysteem zich ontwikkelt, wordt het steeds belangrijker om te begrijpen hoe context effectief kan worden beheerd. Deze module introduceert het concept van context engineering en verkent de mogelijke toepassingen ervan in MCP-implementaties.
+Contextengineering is een opkomend concept in de AI-wereld dat onderzoekt hoe informatie wordt gestructureerd, aangeleverd en beheerd tijdens interacties tussen clients en AI-diensten. Naarmate het Model Context Protocol (MCP) -ecosysteem zich ontwikkelt, wordt inzicht in effectief contextbeheer steeds belangrijker. Deze module introduceert contextengineering en verkent mogelijke toepassingen ervan in MCP-implementaties.
 
 ## Leerdoelen
 
 Aan het einde van deze module kun je:
 
-- Het opkomende concept van context engineering begrijpen en de mogelijke rol ervan in MCP-toepassingen identificeren
-- Belangrijke uitdagingen in contextbeheer herkennen die door het MCP-protocolontwerp worden aangepakt
-- Technieken verkennen om de prestaties van modellen te verbeteren door beter contextbeheer
-- Benaderingen overwegen om de effectiviteit van context te meten en te evalueren
-- Deze opkomende concepten toepassen om AI-ervaringen te verbeteren via het MCP-framework
+- het opkomende concept contextengineering en de mogelijke rol ervan in MCP-toepassingen begrijpen
+- belangrijke uitdagingen in contextbeheer herkennen waarop het MCP-protocolontwerp inspeelt
+- technieken verkennen om modelprestaties te verbeteren door context beter te beheren
+- methoden overwegen om de effectiviteit van context te meten en te evalueren
+- deze opkomende concepten toepassen om AI-ervaringen met het MCP-framework te verbeteren
 
-## Introductie tot Context Engineering
+## Inleiding tot contextengineering
 
-Context engineering richt zich op het doelbewust ontwerpen en beheren van de informatiestroom tussen gebruikers, applicaties en AI-modellen. In tegenstelling tot gevestigde gebieden zoals prompt engineering, wordt context engineering nog steeds gedefinieerd door beoefenaars die werken aan het oplossen van de unieke uitdagingen van het voorzien van AI-modellen van de juiste informatie op het juiste moment.
+Contextengineering is een opkomend concept dat zich richt op het doelbewust ontwerpen en beheren van de informatiestroom tussen gebruikers, applicaties en AI-modellen. In tegenstelling tot gevestigde vakgebieden zoals promptengineering wordt contextengineering nog vormgegeven door professionals die werken aan oplossingen voor de unieke uitdagingen van het aanbieden van de juiste informatie aan AI-modellen op het juiste moment.
 
-Naarmate grote taalmodellen (LLMs) zich hebben ontwikkeld, is het belang van context steeds duidelijker geworden. De kwaliteit, relevantie en structuur van de context die we bieden, hebben directe invloed op de output van modellen. Context engineering onderzoekt deze relatie en streeft naar het ontwikkelen van principes voor effectief contextbeheer.
+Naarmate grote taalmodellen (LLM's) zich hebben ontwikkeld, is het belang van context steeds duidelijker geworden. De kwaliteit, relevantie en structuur van de context die we aanleveren, hebben rechtstreeks invloed op de uitvoer van modellen. Contextengineering onderzoekt deze relatie en probeert principes voor effectief contextbeheer te ontwikkelen.
 
-> "In 2025 zijn de modellen extreem intelligent. Maar zelfs de slimste mens kan zijn werk niet effectief doen zonder de context van wat hem wordt gevraagd... 'Context engineering' is het volgende niveau van prompt engineering. Het gaat erom dit automatisch te doen in een dynamisch systeem." — Walden Yan, Cognition AI
+> "In 2025 zijn de modellen die er zijn ontzettend intelligent. Maar zelfs de slimste mens kan zijn werk niet goed doen zonder de context van wat er van hem wordt gevraagd... 'Contextengineering' is het volgende niveau van promptengineering. Het gaat erom dit automatisch te doen in een dynamisch systeem." — Walden Yan, Cognition AI
 
-Context engineering kan omvatten:
+Contextengineering kan onder meer het volgende omvatten:
 
 1. **Contextselectie**: Bepalen welke informatie relevant is voor een bepaalde taak
-2. **Contextstructurering**: Informatie organiseren om de modelbegrip te maximaliseren
-3. **Contextlevering**: Optimaliseren hoe en wanneer informatie naar modellen wordt gestuurd
-4. **Contextonderhoud**: Beheren van de staat en evolutie van context in de tijd
-5. **Contextevaluatie**: Meten en verbeteren van de effectiviteit van context
+2. **Contextstructurering**: Informatie ordenen om het begrip van het model te maximaliseren
+3. **Contextaanlevering**: Optimaliseren hoe en wanneer informatie naar modellen wordt gestuurd
+4. **Contextbeheer**: De status en ontwikkeling van context in de loop van de tijd beheren
+5. **Contextbeoordeling**: De effectiviteit van context meten en verbeteren
 
-Deze aandachtsgebieden zijn bijzonder relevant voor het MCP-ecosysteem, dat een gestandaardiseerde manier biedt voor applicaties om context te leveren aan LLMs.
+Deze aandachtspunten zijn bijzonder relevant voor het MCP-ecosysteem, dat applicaties een gestandaardiseerde manier biedt om context aan LLM's aan te leveren.
 
-## Het Perspectief van de Contextreis
 
-Een manier om context engineering te visualiseren is door de reis te volgen die informatie aflegt binnen een MCP-systeem:
+## Het perspectief van de contextreis
+
+Een manier om contextengineering te visualiseren, is door de reis te volgen die informatie door een MCP-systeem aflegt:
 
 ```mermaid
 graph LR
@@ -51,23 +69,26 @@ graph LR
     style E fill:#F9E79F,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-### Belangrijke Stadia in de Contextreis:
+### Belangrijke fasen in de contextreis:
 
 1. **Gebruikersinvoer**: Ruwe informatie van de gebruiker (tekst, afbeeldingen, documenten)
-2. **Contextassemblage**: Het combineren van gebruikersinvoer met systeemcontext, gespreksgeschiedenis en andere opgehaalde informatie
+2. **Context samenstellen**: Gebruikersinvoer combineren met systeemcontext, gespreksgeschiedenis en andere opgehaalde informatie
 3. **Modelverwerking**: Het AI-model verwerkt de samengestelde context
-4. **Responsgeneratie**: Het model produceert output op basis van de verstrekte context
-5. **Staatbeheer**: Het systeem werkt zijn interne staat bij op basis van de interactie
+4. **Antwoord genereren**: Het model produceert uitvoer op basis van de aangeleverde context
+5. **Statusbeheer**: Het systeem werkt zijn interne status bij op basis van de interactie
 
-Dit perspectief benadrukt de dynamische aard van context in AI-systemen en roept belangrijke vragen op over hoe informatie het beste kan worden beheerd in elk stadium.
+Dit perspectief benadrukt het dynamische karakter van context in AI-systemen en roept belangrijke vragen op over hoe informatie in elke fase het beste kan worden beheerd.
 
-## Opkomende Principes in Context Engineering
+## Opkomende principes van contextengineering
 
-Naarmate het veld van context engineering vorm krijgt, beginnen enkele vroege principes naar voren te komen uit de praktijk. Deze principes kunnen helpen bij het informeren van MCP-implementatiekeuzes:
+Nu het vakgebied contextengineering vorm krijgt, beginnen zich onder professionals enkele eerste principes af te tekenen. Deze principes kunnen helpen bij het maken van keuzes voor MCP-implementaties:
 
-### Principe 1: Deel Context Volledig
+### Principe 1: Deel relevante, geautoriseerde context
 
-Context moet volledig worden gedeeld tussen alle componenten van een systeem in plaats van gefragmenteerd te zijn over meerdere agents of processen. Wanneer context wordt verdeeld, kunnen beslissingen die in één deel van het systeem worden genomen conflicteren met die elders.
+Zorg ervoor dat de informatie die nodig is voor een beslissing consistent beschikbaar is voor de onderdelen die
+bevoegd zijn om die beslissing te nemen. Deel niet de volledige geschiedenis, inloggegevens
+of privédocumenten alleen om versnippering te voorkomen. Selecteer relevante informatie,
+behoud de herkomst ervan en handhaaf de toegangsrechten van elke ontvanger.
 
 ```mermaid
 graph TD
@@ -78,7 +99,7 @@ graph TD
     end
     
     subgraph "Unified Context Approach"
-    B1[Agent] --- D1[Shared Complete Context]
+    B1[Agent] --- D1[Authorized shared evidence]
     end
     
     style A1 fill:#AED6F1,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -91,74 +112,79 @@ graph TD
     style D1 fill:#D7BDE2,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-In MCP-toepassingen suggereert dit het ontwerpen van systemen waarin context naadloos door de hele pijplijn stroomt in plaats van te worden opgesplitst.
+Geef in MCP-applicaties expliciete informatiebundels door over geautoriseerde
+grenzen heen. Consistentie gaat niet boven het principe van minimale bevoegdheden.
 
-### Principe 2: Erken Dat Acties Impliciete Beslissingen Bevatten
+### Principe 2: Erken dat acties impliciete beslissingen met zich meebrengen
 
-Elke actie die een model onderneemt, bevat impliciete beslissingen over hoe de context moet worden geïnterpreteerd. Wanneer meerdere componenten handelen op verschillende contexten, kunnen deze impliciete beslissingen conflicteren, wat leidt tot inconsistente resultaten.
+Elke actie van een model omvat impliciete beslissingen over hoe de context moet worden geïnterpreteerd. Wanneer meerdere onderdelen met verschillende contexten werken, kunnen deze impliciete beslissingen botsen en tot inconsistente resultaten leiden.
 
-Dit principe heeft belangrijke implicaties voor MCP-toepassingen:
-- Geef de voorkeur aan lineaire verwerking van complexe taken boven parallelle uitvoering met gefragmenteerde context
-- Zorg ervoor dat alle beslissingspunten toegang hebben tot dezelfde contextinformatie
-- Ontwerp systemen waarin latere stappen de volledige context van eerdere beslissingen kunnen zien
+Dit principe heeft belangrijke gevolgen voor MCP-applicaties:
+- Geef bij complexe taken de voorkeur aan lineaire verwerking boven parallelle uitvoering met versnipperde context
+- Geef elk beslispunt de relevante informatie waartoe het bevoegd is
+- Behoud eerdere beslissingen en bronidentificaties zonder geheimen door te geven
 
-### Principe 3: Balans Contextdiepte met Vensterbeperkingen
+### Principe 3: Breng de diepgang van context in evenwicht met vensterbeperkingen
 
-Naarmate gesprekken en processen langer worden, raken contextvensters uiteindelijk vol. Effectieve context engineering onderzoekt benaderingen om deze spanning tussen uitgebreide context en technische beperkingen te beheren.
+Naarmate gesprekken en processen langer worden, raken contextvensters uiteindelijk vol. Effectieve contextengineering onderzoekt manieren om de spanning tussen volledige context en technische beperkingen te beheersen.
 
-Mogelijke benaderingen die worden verkend zijn:
-- Contextcompressie die essentiële informatie behoudt terwijl het tokengebruik wordt verminderd
-- Progressieve contextladen op basis van relevantie voor huidige behoeften
-- Samenvatting van eerdere interacties terwijl belangrijke beslissingen en feiten worden behouden
+Mogelijke methoden die worden onderzocht, zijn onder meer:
+- Context comprimeren met behoud van essentiële informatie en minder tokens
+- Context stapsgewijs laden op basis van de relevantie voor de huidige behoeften
+- Eerdere interacties samenvatten met behoud van belangrijke beslissingen en feiten
 
-## Contextuitdagingen en MCP Protocolontwerp
+## Contextuitdagingen en het MCP-protocolontwerp
 
-Het Model Context Protocol (MCP) is ontworpen met een bewustzijn van de unieke uitdagingen van contextbeheer. Het begrijpen van deze uitdagingen helpt bij het verklaren van belangrijke aspecten van het MCP-protocolontwerp:
+Het Model Context Protocol (MCP) is ontworpen met oog voor de unieke uitdagingen van contextbeheer. Inzicht in deze uitdagingen helpt belangrijke aspecten van het MCP-protocolontwerp te verklaren:
 
-### Uitdaging 1: Beperkingen van Contextvensters
-De meeste AI-modellen hebben vaste contextvenstergroottes, wat beperkt hoeveel informatie ze tegelijkertijd kunnen verwerken.
 
-**MCP Ontwerpreactie:** 
-- Het protocol ondersteunt gestructureerde, resource-gebaseerde context die efficiënt kan worden geraadpleegd
-- Resources kunnen worden gepagineerd en progressief worden geladen
+### Uitdaging 1: Beperkingen van contextvensters
+De meeste AI-modellen hebben een vaste venstergrootte voor context, wat beperkt hoeveel informatie ze tegelijk kunnen verwerken.
 
-### Uitdaging 2: Relevantiebepaling
-Bepalen welke informatie het meest relevant is om in de context op te nemen, is moeilijk.
+**Oplossing in het MCP-ontwerp:** 
+- Het protocol ondersteunt gestructureerde context op basis van resources, waar efficiënt naar kan worden verwezen
+- Resources kunnen gepagineerd en stapsgewijs geladen worden
 
-**MCP Ontwerpreactie:**
-- Flexibele tools maken dynamisch ophalen van informatie mogelijk op basis van behoefte
-- Gestructureerde prompts zorgen voor consistente contextorganisatie
+### Uitdaging 2: Relevantie bepalen
+Het is moeilijk om te bepalen welke informatie het relevantst is om in de context op te nemen.
+
+**Oplossing in het MCP-ontwerp:**
+- Flexibele tools maken het mogelijk om informatie dynamisch op te halen wanneer dat nodig is
+- Gestructureerde prompts zorgen voor een consistente ordening van context
 
 ### Uitdaging 3: Contextpersistentie
-Het beheren van de staat over interacties heen vereist zorgvuldig bijhouden van context.
+Het beheren van de status tussen interacties vereist een zorgvuldige registratie van context.
 
-**MCP Ontwerpreactie:**
-- Gestandaardiseerd sessiebeheer
-- Duidelijk gedefinieerde interactiepatronen voor contextevolutie
+**Oplossing in het MCP-ontwerp:**
+- Geen impliciete protocolsessie of gespreksgeschiedenis
+- Expliciete toepassingsstatus die als argumenten of geautoriseerde handles wordt doorgegeven
+- Opnieuw autoriseren, laten verlopen en intrekken bij het ophalen van een opgeslagen handle
 
-### Uitdaging 4: Multi-Modale Context
-Verschillende soorten gegevens (tekst, afbeeldingen, gestructureerde gegevens) vereisen verschillende verwerking.
+### Uitdaging 4: Multimodale context
+Verschillende soorten gegevens (tekst, afbeeldingen, gestructureerde gegevens) vereisen verschillende verwerkingsmethoden.
 
-**MCP Ontwerpreactie:**
-- Protocolontwerp ondersteunt verschillende inhoudstypen
-- Gestandaardiseerde representatie van multi-modale informatie
+**Oplossing in het MCP-ontwerp:**
+- Het protocolontwerp ondersteunt verschillende inhoudstypen
+- Gestandaardiseerde weergave van multimodale informatie
 
-### Uitdaging 5: Veiligheid en Privacy
+### Uitdaging 5: Beveiliging en privacy
 Context bevat vaak gevoelige informatie die moet worden beschermd.
 
-**MCP Ontwerpreactie:**
-- Duidelijke grenzen tussen verantwoordelijkheden van client en server
-- Lokale verwerkingsopties om gegevensblootstelling te minimaliseren
+**Oplossing in het MCP-ontwerp:**
+- Duidelijke grenzen tussen de verantwoordelijkheden van client en server
+- Mogelijkheden voor lokale verwerking om blootstelling van gegevens te beperken
 
-Het begrijpen van deze uitdagingen en hoe MCP ze aanpakt, biedt een basis voor het verkennen van meer geavanceerde technieken voor context engineering.
+Inzicht in deze uitdagingen en in hoe MCP erop inspeelt, vormt de basis voor het verkennen van geavanceerdere technieken voor contextengineering.
 
-## Opkomende Benaderingen in Context Engineering
+## Opkomende benaderingen voor contextengineering
 
-Naarmate het veld van context engineering zich ontwikkelt, komen verschillende veelbelovende benaderingen naar voren. Deze vertegenwoordigen huidige inzichten in plaats van gevestigde best practices en zullen waarschijnlijk evolueren naarmate we meer ervaring opdoen met MCP-implementaties.
+Naarmate contextengineering zich ontwikkelt, dienen zich verschillende veelbelovende benaderingen aan. Dit zijn de huidige ideeën, geen gevestigde best practices; ze zullen waarschijnlijk verder veranderen naarmate we meer ervaring opdoen met MCP-implementaties.
 
-### 1. Single-Threaded Lineaire Verwerking
+### 1. Sequentiële verwerking met één thread
 
-In tegenstelling tot multi-agent architecturen die context verdelen, ontdekken sommige beoefenaars dat single-threaded lineaire verwerking consistentere resultaten oplevert. Dit sluit aan bij het principe van het behouden van eenheid in context.
+In tegenstelling tot architecturen met meerdere agents, die context verdelen, merken sommige professionals dat sequentiële verwerking met één thread consistentere resultaten oplevert. Dit sluit aan bij het principe van het behouden van een samenhangende context.
+In het volgende diagram wordt een taak door drie opeenvolgende verwerkingsstappen
+geleid voordat er een resultaat wordt geproduceerd.
 
 ```mermaid
 graph TD
@@ -174,36 +200,54 @@ graph TD
     style E fill:#D2B4DE,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-Hoewel deze aanpak minder efficiënt lijkt dan parallelle verwerking, levert het vaak meer samenhangende en betrouwbare resultaten op omdat elke stap voortbouwt op een volledig begrip van eerdere beslissingen.
+Bij lineaire verwerking ontvangt elke stap de resultaten van de voorgaande stap. Of dit
+betrouwbaarder of efficiënter is dan parallelle verwerking hangt af van de taak;
+vergelijk beide benaderingen met dezelfde evaluatieset.
 
-### 2. Context Chunking en Prioritering
+### 2. Context opdelen en prioriteren
 
-Grote contexten opdelen in beheersbare stukken en prioriteit geven aan wat het belangrijkst is.
+Grote contexten opdelen in hanteerbare stukken en bepalen wat het belangrijkst is.
 
-```python
-# Conceptual Example: Context Chunking and Prioritization
-def process_with_chunked_context(documents, query):
-    # 1. Break documents into smaller chunks
-    chunks = chunk_documents(documents)
-    
-    # 2. Calculate relevance scores for each chunk
-    scored_chunks = [(chunk, calculate_relevance(chunk, query)) for chunk in chunks]
-    
-    # 3. Sort chunks by relevance score
-    sorted_chunks = sorted(scored_chunks, key=lambda x: x[1], reverse=True)
-    
-    # 4. Use the most relevant chunks as context
-    context = create_context_from_chunks([chunk for chunk, score in sorted_chunks[:5]])
-    
-    # 5. Process with the prioritized context
-    return generate_response(context, query)
+Begin met de uitvoerbare [contextserver](../../../../05-AdvancedTopics/samples/advanced_server.py) en
+[client](../../../../05-AdvancedTopics/samples/advanced_client.py). De server biedt een toegestane
+catalogus en documentsjabloon voor resources; de client selecteert een document en
+geeft een expliciete handle door tussen toolaanroepen. De testopstelling implementeert geen opdeling, rangschikking of generatie.
+
+Autoriseer bij een grotere verzameling eerst documenten, voordat je ze rangschikt; deel ze op in
+begrensde stukken, rangschik ze op basis van de vraag en behoud bronidentificaties bij het
+samenstellen van de geselecteerde context. Meet de volledigheid en het tokengebruik aan de hand van een
+vaste evaluatieset. Dit is ophaallogica van de applicatie, geen MCP-
+mogelijkheid. Deel alleen relevante, geautoriseerde context, niet elk beschikbaar
+document.
+
+Voer vanuit `05-AdvancedTopics`, het voorbeeld uit:
+
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-Het bovenstaande concept illustreert hoe we grote documenten kunnen opdelen in beheersbare stukken en alleen de meest relevante delen voor context kunnen selecteren. Deze aanpak kan helpen om binnen de beperkingen van contextvensters te werken terwijl toch gebruik wordt gemaakt van grote kennisbases.
+De testopstelling gebruikt openbare lokale documenten; er wordt geen live ophaalindex
+bevraagd en er wordt geen modeluitvoer geëvalueerd. Als je die afzonderlijk wilt beoordelen, configureer je de
+providers en vergelijk je de resultaten met een evaluatiedataset.
 
-### 3. Progressieve Contextladen
+Controleer de uitvoer op de catalogusitems `security` en `weather`, gevolgd
+door het geselecteerde weerdocument en een briefing voor beginners. De context-handle
+verwijst naar status die door de server wordt bijgehouden; het is geen inloggegeven of protocolsessie.
+Als de client `mcp`niet kan importeren, activeer dan
+[de module-installatie](../README.md#run-and-validate) en voer het opnieuw uit.
 
-Context progressief laden wanneer nodig in plaats van alles in één keer.
+Probeer deze controle: als de vraag over het weer gaat, welke testopstelling moet je
+dan selecteren, en moet je de volledige catalogus als privécontext versturen? Selecteer
+`weather` en verstuur alleen relevante, geautoriseerde informatie. De catalogus is
+synthetisch; de selectie ervan bewijst niet hoe goed een live ophaalsysteem werkt.
+
+### 3. Context stapsgewijs laden
+
+Context stapsgewijs laden wanneer dat nodig is, in plaats van alles tegelijk.
+In het volgende diagram stuurt een applicatie een eerste verzoek; de server
+stelt het model een vraag met minimale context en voegt, indien nodig, context toe voordat
+het uiteindelijke antwoord aan de gebruiker wordt teruggegeven.
 
 ```mermaid
 sequenceDiagram
@@ -228,11 +272,11 @@ sequenceDiagram
     App->>User: Answer
 ```
 
-Progressieve contextladen begint met minimale context en breidt alleen uit wanneer nodig. Dit kan het tokengebruik aanzienlijk verminderen voor eenvoudige vragen terwijl de mogelijkheid behouden blijft om complexe vragen aan te pakken.
+Bij stapsgewijs laden van context begin je met minimale context en breid je die alleen uit wanneer dat nodig is. Hierdoor kan het tokengebruik bij eenvoudige vragen aanzienlijk dalen, terwijl complexe vragen nog steeds kunnen worden beantwoord.
 
-### 4. Contextcompressie en Samenvatting
+### 4. Context comprimeren en samenvatten
 
-Context verkleinen terwijl essentiële informatie behouden blijft.
+De omvang van de context verkleinen met behoud van essentiële informatie.
 
 ```mermaid
 graph TD
@@ -248,134 +292,142 @@ graph TD
     style E fill:#F9E79F,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-Contextcompressie richt zich op:
-- Het verwijderen van redundante informatie
-- Het samenvatten van lange inhoud
-- Het extraheren van belangrijke feiten en details
-- Het behouden van kritieke contextelementen
-- Het optimaliseren voor tokenefficiëntie
+Bij contextcompressie ligt de nadruk op:
+- Overbodige informatie verwijderen
+- Lange inhoud samenvatten
+- Belangrijke feiten en details extraheren
+- Essentiële contextelementen behouden
+- Het tokengebruik optimaliseren
 
-Deze aanpak kan bijzonder waardevol zijn voor het behouden van lange gesprekken binnen contextvensters of voor het efficiënt verwerken van grote documenten. Sommige beoefenaars gebruiken gespecialiseerde modellen specifiek voor contextcompressie en samenvatting van gespreksgeschiedenis.
+Deze benadering kan bijzonder waardevol zijn om lange gesprekken binnen contextvensters te houden of grote documenten efficiënt te verwerken. Sommige professionals gebruiken gespecialiseerde modellen specifiek voor het comprimeren van context en het samenvatten van de gespreksgeschiedenis.
 
-## Verkennende Overwegingen in Context Engineering
 
-Bij het verkennen van het opkomende veld van context engineering zijn er verschillende overwegingen die de moeite waard zijn om in gedachten te houden bij het werken met MCP-implementaties. Dit zijn geen voorschrijvende best practices, maar eerder gebieden van verkenning die verbeteringen kunnen opleveren voor jouw specifieke gebruikssituatie.
+## Verkennende aandachtspunten voor contextengineering
 
-### Overweeg Je Contextdoelen
+Bij het verkennen van het opkomende vakgebied contextengineering zijn er verschillende aandachtspunten om in gedachten te houden bij het werken met MCP-implementaties. Dit zijn geen voorschrijvende best practices, maar gebieden voor verder onderzoek die in specifieke gebruikssituaties verbeteringen kunnen opleveren.
 
-Voordat je complexe oplossingen voor contextbeheer implementeert, formuleer duidelijk wat je probeert te bereiken:
+### Bepaal je contextdoelen
+
+Voordat je complexe oplossingen voor contextbeheer implementeert, moet je duidelijk formuleren wat je wilt bereiken:
 - Welke specifieke informatie heeft het model nodig om succesvol te zijn?
-- Welke informatie is essentieel versus aanvullend?
+- Welke informatie is essentieel en welke is aanvullend?
 - Wat zijn je prestatiebeperkingen (latentie, tokenlimieten, kosten)?
 
-### Verken Gelaagde Contextbenaderingen
+### Verken gelaagde contextbenaderingen
 
-Sommige beoefenaars hebben succes met context die is gerangschikt in conceptuele lagen:
+Sommige professionals boeken succes met context die in conceptuele lagen is ingedeeld:
 - **Kernlaag**: Essentiële informatie die het model altijd nodig heeft
-- **Situationele Laag**: Context specifiek voor de huidige interactie
-- **Ondersteunende Laag**: Aanvullende informatie die nuttig kan zijn
-- **Fallback Laag**: Informatie die alleen wordt geraadpleegd wanneer nodig
+- **Situationele laag**: Context die specifiek is voor de huidige interactie
+- **Ondersteunende laag**: Aanvullende informatie die nuttig kan zijn
+- **Terugvalllaag**: Informatie die alleen wordt geraadpleegd wanneer dat nodig is
 
-### Onderzoek Retrievalstrategieën
+### Onderzoek ophaalstrategieën
 
-De effectiviteit van je context hangt vaak af van hoe je informatie ophaalt:
-- Semantische zoekopdrachten en embeddings om conceptueel relevante informatie te vinden
-- Zoekopdrachten op basis van trefwoorden voor specifieke feitelijke details
-- Hybride benaderingen die meerdere retrievalmethoden combineren
-- Metadatafiltering om de scope te verkleinen op basis van categorieën, datums of bronnen
+De effectiviteit van je context hangt vaak af van de manier waarop je informatie ophaalt:
+Een embedding is een numerieke weergave die wordt gebruikt om semantische gelijkenis te vergelijken.
 
-### Experimenteer met Contextcoherentie
+- Semantisch zoeken en embeddings om conceptueel relevante informatie te vinden
+- Zoeken op trefwoorden voor specifieke feitelijke details
+- Hybride benaderingen die verschillende ophaalmethoden combineren
+- Filteren op metadata om het bereik te beperken op basis van categorieën, datums of bronnen
 
-De structuur en stroom van je context kunnen modelbegrip beïnvloeden:
+### Experimenteer met contextcoherentie
+
+De structuur en opbouw van je context kunnen het begrip van het model beïnvloeden:
 - Gerelateerde informatie bij elkaar groeperen
-- Consistente opmaak en organisatie gebruiken
-- Logische of chronologische ordening behouden waar passend
+- Een consistente opmaak en ordening gebruiken
+- Waar passend een logische of chronologische volgorde aanhouden
 - Tegenstrijdige informatie vermijden
 
-### Weeg de Afwegingen van Multi-Agent Architecturen
+### Weeg de voor- en nadelen van architecturen met meerdere agents af
 
-Hoewel multi-agent architecturen populair zijn in veel AI-frameworks, brengen ze aanzienlijke uitdagingen met zich mee voor contextbeheer:
-- Contextfragmentatie kan leiden tot inconsistente beslissingen tussen agents
-- Parallelle verwerking kan conflicten introduceren die moeilijk te verzoenen zijn
-- Communicatieoverhead tussen agents kan prestatievoordelen tenietdoen
-- Complex staatbeheer is vereist om samenhang te behouden
+Hoewel architecturen met meerdere agents populair zijn in veel AI-frameworks, brengen ze aanzienlijke uitdagingen voor contextbeheer met zich mee:
+- Contextversnippering kan leiden tot inconsistente beslissingen tussen agents
+- Parallelle verwerking kan conflicten veroorzaken die moeilijk op te lossen zijn
+- De communicatieoverhead tussen agents kan de prestatiewinst tenietdoen
+- Complex statusbeheer is nodig om de samenhang te behouden
 
-In veel gevallen kan een single-agent aanpak met uitgebreid contextbeheer betrouwbaardere resultaten opleveren dan meerdere gespecialiseerde agents met gefragmenteerde context.
+In veel gevallen kan één agent met uitgebreid contextbeheer betrouwbaardere resultaten opleveren dan meerdere gespecialiseerde agents met versnipperde context.
 
-### Ontwikkel Evaluatiemethoden
+### Ontwikkel evaluatiemethoden
 
-Om context engineering in de loop van de tijd te verbeteren, overweeg hoe je succes zult meten:
+Denk na over hoe je succes gaat meten om contextengineering in de loop van de tijd te verbeteren:
 - A/B-testen van verschillende contextstructuren
-- Monitoring van tokengebruik en responstijden
-- Bijhouden van gebruikerstevredenheid en taakvoltooiingspercentages
-- Analyseren wanneer en waarom contextstrategieën falen
+- Tokengebruik en reactietijden monitoren
+- Gebruikerstevredenheid en taakvoltooiingspercentages volgen
+- Analyseren wanneer en waarom contextstrategieën mislukken
 
-Deze overwegingen vertegenwoordigen actieve gebieden van verkenning in de context engineering ruimte. Naarmate het veld volwassen wordt, zullen waarschijnlijk meer definitieve patronen en praktijken ontstaan.
+Deze aandachtspunten zijn actieve onderzoeksgebieden binnen contextengineering. Naarmate het vakgebied volwassener wordt, zullen waarschijnlijk duidelijkere patronen en werkwijzen ontstaan.
 
-## Meten van Contexteffectiviteit: Een Evoluerend Framework
+## De effectiviteit van context meten: een raamwerk in ontwikkeling
 
-Naarmate context engineering opkomt als een concept, beginnen beoefenaars te onderzoeken hoe we de effectiviteit ervan kunnen meten. Er bestaat nog geen vastgesteld framework, maar verschillende metrics worden overwogen die kunnen helpen toekomstige werkzaamheden te sturen.
+Nu contextengineering als concept opkomt, onderzoeken professionals hoe we de effectiviteit ervan kunnen meten. Er bestaat nog geen vastgesteld raamwerk, maar er worden verschillende meetwaarden overwogen die toekomstig werk kunnen sturen.
 
-### Potentiële Meetdimensies
+### Mogelijke meetdimensies
 
-#### 1. Overwegingen over Inputefficiëntie
 
-- **Context-tot-Responsverhouding**: Hoeveel context is nodig in verhouding tot de grootte van de respons?
-- **Tokenbenutting**: Welk percentage van de verstrekte contexttokens lijkt invloed te hebben op de respons?
+#### 1. Aandachtspunten voor invoerefficiëntie
+
+- **Verhouding tussen context en antwoord**: Hoeveel context is er nodig in verhouding tot de omvang van het antwoord?
+- **Tokenbenutting**: Welk percentage van de verstrekte contexttokens lijkt van invloed te zijn op het antwoord?
 - **Contextreductie**: Hoe effectief kunnen we ruwe informatie comprimeren?
 
 #### 2. Prestatieoverwegingen
 
-- **Latentie-impact**: Hoe beïnvloedt contextbeheer de responstijd?
-- **Tokeneconomie**: Optimaliseren we het tokengebruik effectief?
-- **Retrievalprecisie**: Hoe relevant is de opgehaalde informatie?
-- **Resourcebenutting**: Welke computermiddelen zijn vereist?
+- **Invloed op latentie**: Welke invloed heeft contextbeheer op de responstijd?
+- **Tokenefficiëntie**: Optimaliseren we het tokengebruik effectief?
+- **Precisie van informatieopvraging**: Hoe relevant is de opgehaalde informatie?
+- **Brongebruik**: Welke rekenbronnen zijn vereist?
 
 #### 3. Kwaliteitsoverwegingen
 
-- **Responsrelevantie**: Hoe goed behandelt de respons de vraag?
+- **Relevantie van antwoorden**: In hoeverre beantwoordt het antwoord de vraag?
 - **Feitelijke nauwkeurigheid**: Verbetert contextbeheer de feitelijke juistheid?
-- **Consistentie**: Zijn responsen consistent over vergelijkbare vragen?
-- **Hallucinatiepercentage**: Vermindert betere context modelhallucinaties?
+- **Consistentie**: Zijn antwoorden consistent bij vergelijkbare vragen?
+- **Hallucinatiepercentage**: Vermindert betere context het aantal hallucinaties van het model?
 
-#### 4. Gebruikerservaringsoverwegingen
+#### 4. Overwegingen voor de gebruikerservaring
 
-- **Follow-uppercentage**: Hoe vaak hebben gebruikers verduidelijking nodig?
+- **Aantal vervolgvragen**: Hoe vaak hebben gebruikers verduidelijking nodig?
 - **Taakvoltooiing**: Slagen gebruikers erin hun doelen te bereiken?
 - **Tevredenheidsindicatoren**: Hoe beoordelen gebruikers hun ervaring?
 
-### Verkennende Benaderingen voor Meting
+### Verkennende meetmethoden
 
-Bij het experimenteren met context engineering in MCP-implementaties, overweeg deze verkennende benaderingen:
+Houd bij experimenten met context-engineering in MCP-implementaties rekening met de volgende verkennende methoden:
 
-1. **Baselinevergelijkingen**: Stel een basislijn vast met eenvoudige contextbenaderingen voordat je meer geavanceerde methoden test
+1. **Vergelijkingen met een nulmeting**: Stel een nulmeting vast met eenvoudige contextmethoden voordat je geavanceerdere methoden test
 
-2. **Incrementele Veranderingen**: Verander één aspect van contextbeheer tegelijk om de effecten ervan te isoleren
+2. **Stapsgewijze wijzigingen**: Wijzig telkens één aspect van contextbeheer om de effecten ervan te isoleren
 
-3. **Gebruikersgerichte Evaluatie**: Combineer kwantitatieve metrics met kwalitatieve gebruikersfeedback
+3. **Gebruikersgerichte evaluatie**: Combineer kwantitatieve meetgegevens met kwalitatieve feedback van gebruikers
 
-4. **Foutanalyse**: Onderzoek gevallen waarin contextstrategieën falen om mogelijke verbeteringen te begrijpen
+4. **Analyse van mislukte gevallen**: Bestudeer gevallen waarin contextstrategieën tekortschieten om mogelijke verbeteringen te vinden
 
-5. **Multidimensionale Beoordeling**: Overweeg afwegingen tussen efficiëntie, kwaliteit en gebruikerservaring
+5. **Meerdimensionale beoordeling**: Houd rekening met de afwegingen tussen efficiëntie, kwaliteit en gebruikerservaring
 
-Deze experimentele, veelzijdige aanpak voor meting sluit aan bij de opkomende aard van context engineering.
+Deze experimentele, veelzijdige meetaanpak sluit aan bij het opkomende karakter van context-engineering.
 
-## Slotgedachten
+## Afsluitende gedachten
 
-Context engineering is een opkomend gebied van verkenning dat mogelijk centraal staat in effectieve MCP-toepassingen. Door zorgvuldig te overwegen hoe informatie door je systeem stroomt, kun je mogelijk AI-ervaringen creëren die efficiënter, nauwkeuriger en waardevoller zijn voor gebruikers.
+Context-engineering is een opkomend onderzoeksgebied dat mogelijk essentieel blijkt voor effectieve MCP-toepassingen. Door zorgvuldig na te denken over hoe informatie door je systeem stroomt, kun je mogelijk AI-ervaringen creëren die efficiënter en nauwkeuriger zijn en meer waarde bieden aan gebruikers.
 
-De technieken en benaderingen die in deze module worden beschreven, vertegenwoordigen vroege inzichten in dit gebied, geen gevestigde praktijken. Context engineering kan zich ontwikkelen tot een meer gedefinieerde discipline naarmate AI-capaciteiten evolueren en ons begrip verdiept. Voorlopig lijkt experimenteren in combinatie met zorgvuldige meting de meest productieve aanpak.
+De technieken en benaderingen in deze module zijn vroege ideeën op dit gebied, geen gevestigde werkwijzen. Context-engineering kan zich ontwikkelen tot een duidelijker afgebakende discipline naarmate AI-mogelijkheden zich ontwikkelen en ons inzicht toeneemt. Voorlopig lijkt experimenteren in combinatie met zorgvuldige metingen de meest productieve aanpak.
 
-## Potentiële Toekomstige Richtingen
+## Mogelijke toekomstige ontwikkelingen
 
-Het veld van context engineering bevindt zich nog in de beginfase, maar er komen verschillende veelbelovende richtingen naar voren:
+Het vakgebied context-engineering staat nog in de kinderschoenen, maar er tekenen zich al enkele veelbelovende ontwikkelingen af:
 
-- Principes van context engineering kunnen aanzienlijke invloed hebben op modelprestaties, efficiëntie, gebruikerservaring en betrouwbaarheid
-- Single-threaded benaderingen met uitgebreid contextbeheer kunnen multi-agent architecturen overtreffen voor veel gebruikssituaties
-- Gespecialiseerde contextcompressiemodellen kunnen standaardcomponenten worden in AI-pijplijnen
-- De spanning tussen contextvolledigheid en tokenbeperkingen zal waarschijnlijk innovatie in contextbeheer stimuleren
-- Naarmate modellen beter worden in efficiënte mensachtige communicatie, kan echte multi-agent samenwerking levensvatbaarder worden
-- MCP-implementaties kunnen evolueren om contextbeheerpatronen te standaardiseren die voortkomen uit huidige experimenten
+- Principes van context-engineering kunnen grote invloed hebben op de prestaties, efficiëntie, gebruikerservaring en betrouwbaarheid van modellen
+- Eenbenaderingsmethoden met uitgebreid contextbeheer kunnen voor veel gebruikssituaties beter presteren dan multi-agentarchitecturen
+- Gespecialiseerde modellen voor contextcompressie kunnen standaardonderdelen van AI-pijplijnen worden
+- De spanning tussen volledige context en tokenlimieten zal waarschijnlijk innovatie in de verwerking van context stimuleren
+- Naarmate modellen beter worden in efficiënte, mensachtige communicatie, kan echte samenwerking tussen meerdere agents haalbaarder worden
+- MCP-implementaties kunnen zich ontwikkelen en contextbeheerpatronen standaardiseren die voortkomen uit huidige experimenten
+
+Het volgende diagram toont een cyclus: verkenning leidt tot opkomende
+patronen, validatie leidt tot gevestigde werkwijzen, toepassing leidt tot nieuwe uitdagingen,
+en innovatie leidt weer tot verkenning.
 
 ```mermaid
 graph TD
@@ -393,37 +445,40 @@ graph TD
 ## Bronnen
 
 ### Officiële MCP-bronnen
-- [Model Context Protocol Website](https://modelcontextprotocol.io/)
-- [Model Context Protocol Specificatie](https://github.com/modelcontextprotocol/modelcontextprotocol)
-- [MCP Documentatie](https://modelcontextprotocol.io/docs)
+- [Website van Model Context Protocol](https://modelcontextprotocol.io/)
+- [Specificatie van Model Context Protocol](https://github.com/modelcontextprotocol/modelcontextprotocol)
+- [MCP-documentatie](https://modelcontextprotocol.io/docs)
 - [MCP C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
 - [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk)
 - [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
 - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) - Visuele testtool voor MCP-servers
 
-### Artikelen over Context Engineering
-- [Bouw geen Multi-Agents: Principes van Context Engineering](https://cognition.ai/blog/dont-build-multi-agents) - Walden Yan's inzichten over principes van context engineering
-- [Een Praktische Handleiding voor het Bouwen van Agents](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf) - OpenAI's gids voor effectief agentontwerp
-- [Effectieve Agents Bouwen](https://www.anthropic.com/engineering/building-effective-agents) - Anthropics aanpak voor agentontwikkeling
+### Artikelen over context-engineering
+- [Bouw geen multi-agents: principes van context-engineering](https://cognition.ai/blog/dont-build-multi-agents) - Inzichten van Walden Yan over principes van context-engineering
+- [Een praktische gids voor het bouwen van agents](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf) - De gids van OpenAI voor effectief agentontwerp
+- [Effectieve agents bouwen](https://www.anthropic.com/engineering/building-effective-agents) - De aanpak van Anthropic voor agentontwikkeling
 
-### Gerelateerd Onderzoek
-- [Dynamische Retrieval Augmentatie voor Grote Taalmodellen](https://arxiv.org/abs/2310.01487) - Onderzoek naar dynamische retrieval-methoden
-- [Verdwaald in het Midden: Hoe Taalmodellen Lange Contexten Gebruiken](https://arxiv.org/abs/2307.03172) - Belangrijk onderzoek naar contextverwerkingspatronen
-- [Hiërarchische Tekst-geconditioneerde Beeldgeneratie met CLIP Latents](https://arxiv.org/abs/2204.06125) - DALL-E 2 paper met inzichten over contextstructurering
-- [De Rol van Context in Architecturen van Grote Taalmodellen Verkennen](https://aclanthology.org/2023.findings-emnlp.124/) - Recent onderzoek naar contextverwerking
-- [Samenwerking tussen Multi-Agents: Een Overzicht](https://arxiv.org/abs/2304.03442) - Onderzoek naar multi-agent systemen en hun uitdagingen
+### Verwant onderzoek
+- [Dynamische retrieval-augmentatie voor grote taalmodellen](https://arxiv.org/abs/2310.01487) - Onderzoek naar dynamische retrievalmethoden
+- [Verdwaald in het midden: hoe taalmodellen lange contexten gebruiken](https://arxiv.org/abs/2307.03172) - Belangrijk onderzoek naar patronen in contextverwerking
+- [Hiërarchische tekstgeconditioneerde beeldgeneratie met CLIP-latenten](https://arxiv.org/abs/2204.06125) - Het DALL-E 2-artikel met inzichten over contextstructurering
+- [De rol van context in architecturen voor grote taalmodellen onderzoeken](https://aclanthology.org/2023.findings-emnlp.124/) - Recent onderzoek naar contextverwerking
+- [Samenwerking tussen meerdere agents: een overzicht](https://arxiv.org/abs/2304.03442) - Onderzoek naar multi-agentsystemen en hun uitdagingen
 
-### Aanvullende Bronnen
-- [Optimalisatietechnieken voor Contextvensters](https://learn.microsoft.com/en-us/azure/ai-services/openai/concepts/context-window)
-- [Geavanceerde RAG-technieken](https://www.microsoft.com/en-us/research/blog/retrieval-augmented-generation-rag-and-frontier-models/)
-- [Semantic Kernel Documentatie](https://github.com/microsoft/semantic-kernel)
-- [AI Toolkit voor Contextbeheer](https://github.com/microsoft/aitoolkit)
+### Aanvullende bronnen
+- [Gespreksgeschiedenis en contextvensters beheren](https://learn.microsoft.com/azure/foundry/openai/how-to/chatgpt)
+- [GraphRAG: dynamische selectie van gemeenschappen](https://www.microsoft.com/en-us/research/blog/graphrag-improving-global-search-via-dynamic-community-selection/)
+- [Documentatie van Semantic Kernel](https://github.com/microsoft/semantic-kernel)
+- [Microsoft Foundry Toolkit voor Visual Studio Code](https://github.com/microsoft/foundry-dev-tools)
 
-## Wat komt hierna
+## Wat nu? 
 
-- [5.15 MCP Custom Transport](../mcp-transport/README.md)
+**Vorige:** [Integratie van Foundry-agent](../mcp-foundry-agent-integration/README.md) ·
+**Volgende:** [Aangepast MCP-transport](../mcp-transport/README.md).
 
 ---
 
-**Disclaimer**:  
-Dit document is vertaald met behulp van de AI-vertalingsservice [Co-op Translator](https://github.com/Azure/co-op-translator). Hoewel we streven naar nauwkeurigheid, dient u zich ervan bewust te zijn dat geautomatiseerde vertalingen fouten of onnauwkeurigheden kunnen bevatten. Het originele document in zijn oorspronkelijke taal moet worden beschouwd als de gezaghebbende bron. Voor cruciale informatie wordt professionele menselijke vertaling aanbevolen. Wij zijn niet aansprakelijk voor eventuele misverstanden of verkeerde interpretaties die voortvloeien uit het gebruik van deze vertaling.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Disclaimer**:
+Dit document is vertaald met behulp van de AI vertaaldienst [Co-op Translator](https://github.com/Azure/co-op-translator). Hoewel we streven naar nauwkeurigheid, dient u er rekening mee te houden dat geautomatiseerde vertalingen fouten of onnauwkeurigheden kunnen bevatten. Het originele document in de oorspronkelijke taal moet worden beschouwd als de gezaghebbende bron. Voor kritieke informatie wordt professionele menselijke vertaling aanbevolen. Wij zijn niet aansprakelijk voor eventuele misverstanden of verkeerde interpretaties die voortvloeien uit het gebruik van deze vertaling.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

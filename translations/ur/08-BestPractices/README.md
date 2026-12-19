@@ -1,2414 +1,539 @@
-# MCP ترقی کے بہترین طریقے
+# MCP کی ترقی کے بہترین طریقے
 
-[![MCP Development Best Practices](../../../translated_images/ur/09.d0f6d86c9d72134c.webp)](https://youtu.be/W56H9W7x-ao)
+[![MCP کی ترقی کے بہترین طریقوں پر سبق کی ویڈیو](../../../translated_images/ur/09.d0f6d86c9d72134c.webp)](https://youtu.be/W56H9W7x-ao)
 
-_(فصلے کے اس سبق کی ویڈیو دیکھنے کے لیے اوپر تصویر پر کلک کریں)_
+ویڈیو اضافی مواد ہے۔ موجودہ پروٹوکول کے لیے درج ذیل ورژن شدہ رہنمائی اور قابلِ اجرا مثالیں استعمال کریں
+۔
 
 ## جائزہ
 
-یہ سبق MCP سرورز اور فیچرز کو پروڈکشن ماحول میں تیار کرنے، جانچنے اور تعینات کرنے کے لیے جدید بہترین طریقوں پر توجہ مرکوز کرتا ہے۔ جیسے جیسے MCP ایکو سسٹمز کی پیچیدگی اور اہمیت بڑھتی ہے، قائم شدہ طریقہ کار پر عمل کرنا یقین دہانی کرتا ہے کہ بھروسہ مندی، برقرار رکھنے کی آسانی، اور باہمی تعاون ممکن ہو۔ یہ سبق حقیقی دنیا کی MCP عمل درآمد سے حاصل شدہ عملی حکمت عملی کو یکجا کرتا ہے تاکہ آپ کو مضبوط، مؤثر سرورز بنانے کے لیے رہنمائی فراہم کی جا سکے جن میں مؤثر وسائل، پرامپٹس، اور آلات شامل ہوں۔
+قابلِ اعتماد Model Context Protocol (MCP) ٹولز بنانے کے لیے تین چیزیں جانچیں:
+کلائنٹ اور سرور کے درمیان پیغامات، آپ کی ایپلیکیشن کا رویہ، اور وہ
+بیرونی سروسز جنہیں یہ کال کرتی ہے۔ صرف یونٹ ٹیسٹ پاس ہونا یہ ثابت نہیں کرتا کہ
+کلائنٹ اور سرور آپس میں بات چیت کر سکتے ہیں یا تعیناتی پروڈکشن کے لیے تیار ہے۔
+
+یہ سبق ان کے لیے ہے [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+اس میں مقامی Python MCP سرور اور کلائنٹ کے علاوہ، اختیاری SQLite
+قابلِ اعتماد ہونے کی مشق بھی شامل ہے۔ مثالوں میں فرضی ڈیٹا استعمال ہوتا ہے اور کسی کلاؤڈ
+اکاؤنٹ یا ماڈل API کلید کی ضرورت نہیں۔
+
+**سطح:** درمیانی۔ **دورانیہ:** 20–40 منٹ، سیٹ اپ اور ڈاؤن لوڈز کے علاوہ۔
+
+## شروع کرنے سے پہلے
+
+مکمل کریں [عملی نفاذ](../04-PracticalImplementation/README.md)
+یا اس کے مساوی، پہلے MCP سرور اور کلائنٹ کی مشق۔ آپ کو
+Python فنکشنز، JSON آبجیکٹس، کمانڈ لائن ٹولز، اور MCP کی اصطلاحات سے واقف ہونا چاہیے:
+*کلائنٹ*, *سرور*, اور *ٹول*. آپ کو پروڈکشن میں تعیناتی کا تجربہ درکار نہیں۔
+
+نیچے دیے گئے دستاویز کی تلاش سے آغاز کریں، پھر اس کے ٹیسٹ استعمال کرکے ہر
+مشق کو قابلِ مشاہدہ نتیجے سے جوڑیں۔ علم کی جانچ کے بعد،
+اختیاری قابلِ اعتماد ہونے کا سبق منتخب کریں یا کیس اسٹڈیز جاری رکھیں۔
 
 ## سیکھنے کے مقاصد
 
-اس سبق کے اختتام تک، آپ قابل ہوں گے:
+اس سبق کے اختتام تک، آپ یہ کر سکیں گے:
 
-- MCP سرور اور فیچر ڈیزائن میں صنعتی بہترین طریقے اپنانا
-- MCP سرورز کے لیے جامع جانچ کی حکمت عملیاں تیار کرنا
-- پیچیدہ MCP ایپلیکیشنز کے لیے مؤثر، قابل دوبارہ استعمال ورک فلو پیٹرنز ڈیزائن کرنا
-- MCP سرورز میں مناسب ایرر ہینڈلنگ، لاگنگ، اور آبزرویبیلٹی نافذ کرنا
-- کارکردگی، سلامتی، اور برقرار رکھنے کے لیے MCP عمل درآمد کو بہتر بنانا
+- محدود ان پٹس اور منظم آؤٹ پٹس کے ساتھ مخصوص ٹولز ڈیزائن کرنا۔
+- پروٹوکول کی خرابیوں اور ٹول کے اجرا کی ناکامیوں میں فرق کرنا۔
+- ناکامیوں کو چھپائے یا غیر یقینی تحریری کارروائیاں دہرائے بغیر ٹولز کو یکجا کرنا۔
+- ایپلیکیشن کے رویے، کلائنٹ اور سرور کے درمیان مواصلت، اور خام پیغامات کو
+  الگ الگ جانچنا۔
+- رسائی کے کنٹرولز، نگرانی، کیشنگ، اور کارکردگی کے ٹیسٹ کی منصوبہ بندی کرنا، اور
+  مشق کو پروڈکشن میں تعیناتی نہ سمجھنا۔
 
 ## MCP کے بنیادی اصول
 
-مخصوص عمل درآمد کے طریقوں میں غوطہ لگانے سے پہلے، یہ ضروری ہے کہ ان بنیادی اصولوں کو سمجھا جائے جو مؤثر MCP ترقی کی رہنمائی کرتے ہیں:
+MCP، JSON-RPC 2.0 استعمال کرتا ہے۔ (درخواستیں ایک طریقہ متعین کرتی ہیں اور ان میں جواب کی شناخت کے لیے ایک ID ہوتی ہے
+جواب کو اس سے ملانے کے لیے)؛ یہ REST روٹس کا کوئی معیاری مجموعہ نہیں، مثلاً
+`GET /tools` یا `POST /mcp/execute`۔ Streamable HTTP کے لیے، JSON-RPC طریقے
+سرور کے MCP POST اینڈپوائنٹ پر بھیجیں۔ stdio کے لیے، سرور کے عمل کے معیاری ان پٹ اور آؤٹ پٹ اسٹریمز کے ذریعے
+نئی لائن سے جدا پیغامات کا تبادلہ کریں۔
 
-1. **معیاری مواصلات**: MCP اپنی بنیاد کے طور پر JSON-RPC 2.0 استعمال کرتا ہے، جو تمام عمل درآمدات میں درخواستوں، جوابات، اور ایرر ہینڈلنگ کے لیے ایک مستقل فارمیٹ فراہم کرتا ہے۔
+ایک SDK (سافٹ ویئر ڈیولپمنٹ کٹ) کلائنٹ یا
+سرور نافذ کرنے کے لیے کوڈ فراہم کرتا ہے۔ اسکیما، ان پٹ یا آؤٹ پٹ کی ساخت اور حدود بیان کرتا ہے۔
+اجازت یہ طے کرتی ہے کہ شناخت شدہ کالر کوئی کارروائی کر سکتا ہے یا نہیں۔
+کوئی عمل *دہرائے جانے پر بھی اثر نہیں دہراتا* تو اسے idempotent کہتے ہیں۔
 
-2. **صارف مرکزیت طراحی**: ہمیشہ اپنے MCP عمل درآمدات میں صارف کی رضا، کنٹرول، اور شفافیت کو ترجیح دیں۔
+### دریافت اور ٹول کال سے آغاز کریں
 
-3. **سلامتی پہلے**: مضبوط سلامتی کے اقدامات نافذ کریں جن میں تصدیق، اجازت، توثیق، اور ریٹ لمیٹنگ شامل ہو۔
+اس سبق میں آگے دی گئی مقامی مثال ان مراحل پر عمل کرتی ہے:
 
-4. **ماڈیولر فن تعمیر**: اپنے MCP سرورز کو ماڈیولر انداز میں ڈیزائن کریں، جہاں ہر آلہ اور وسیلہ کا واضح، مرکوز مقصد ہو۔
+1. کلائنٹ سرور سے پوچھتا ہے کہ وہ پروٹوکول کے کون سے ورژنز اور صلاحیتیں
+   فراہم کرتا ہے۔ اس مرحلے کو *دریافت* کہتے ہیں اور اس میں `server/discover`.
+2. کلائنٹ جانچتا ہے کہ سرور یہ فراہم کرتا ہے `2026-07-28` اور کال کرتا ہے
+   `search_documents`۔ ٹیسٹ دستیاب ٹولز بھی جانچتے ہیں۔
+3. سرور نتیجہ لوٹاتا ہے؛ کلائنٹ ٹول کی خرابی کی جانچ کرتا ہے اور
+   نتیجہ استعمال کرنے سے پہلے اس کی توثیق کرتا ہے۔
 
-5. **واضح حالت**: MCP `2026-07-28` پروٹوکول کی سطح پر بے حالت ہے۔
-   جب ورک فلو کو کراس کال حالت کی ضرورت ہو، تو واضح ہینڈلز یا
-   عام آلے کے دلائل استعمال کریں جنہیں مستقل ایپلیکیشن حالت کی حمایت حاصل ہو۔
+ہر درخواست میں پروٹوکول ورژن، کلائنٹ کی شناخت، اور کلائنٹ کی
+صلاحیتیں ایک میٹاڈیٹا آبجیکٹ میں ہوتی ہیں جس کا نام `_meta`ہے۔ یہ میٹاڈیٹا شناخت کا ثبوت نہیں:
+محفوظ کارروائیوں کے لیے پھر بھی توثیق اور اجازت درکار ہوتی ہے۔
+اس نظرثانی میں، درخواستیں MCP ہینڈشیک یا پروٹوکول سیشن پر انحصار نہیں کرتیں۔
 
-## سرکاری MCP بہترین طریقے
+Streamable HTTP کے لیے، `MCP-Protocol-Version` اور `Mcp-Method` ہیڈرز بھیجیں۔
+یہ بھی بھیجیں `Mcp-Name` کے لیے `tools/call`, `resources/read`، اور `prompts/get`.
+ہر ہیڈر کی قدر درخواست کے باڈی میں متعلقہ فیلڈ سے مطابقت رکھنی چاہیے۔
+مقامی مشق stdio استعمال کرتی ہے، اس لیے یہ HTTP ہیڈرز کی جانچ نہیں کرتی۔
 
-مندرجہ ذیل بہترین طریقے سرکاری ماڈل کانٹیکسٹ پروٹوکول دستاویزات سے اخذ کیے گئے ہیں:
+### ضرورت کے وقت جانچنے والی خصوصیات
 
-### سلامتی کے بہترین طریقے
+نمونہ MCP کا ایک چھوٹا حصہ استعمال کرتا ہے۔ جب آپ کی ایپلیکیشن میں دوسری
+خصوصیات شامل ہوں، تو انہیں الگ سے جانچیں:
 
-1. **صارف کی رضا اور کنٹرول**: کسی بھی ڈیٹا تک رسائی یا آپریشن انجام دینے سے پہلے ہمیشہ واضح صارف کی رضا حاصل کریں۔ یہ واضح کنٹرول فراہم کریں کہ کون سا ڈیٹا شیئر کیا جاتا ہے اور کون سے عمل مجاز ہیں۔
+| اگر آپ کی ایپلیکیشن کو درکار ہو... | یہ رویہ جانچیں |
+| --- | --- |
+| نتائج یا دوبارہ قابلِ استعمال جوابات | `resultType` یہ ہے `"complete"` یا `"input_required"`، یا `"task"` جب Tasks ایکسٹینشن پر بات چیت ہوئی ہو۔ ایسی قدر مسترد کریں جسے آپ نہ پہچانتے ہوں۔ دریافت، فہرستوں، اور وسائل کے مطالعے میں کیش کے اشارے شامل ہوتے ہیں: `ttlMs` بیان کرتا ہے کہ جواب کتنی دیر تک دوبارہ استعمال کیا جا سکتا ہے، اور `cacheScope` بتاتا ہے کہ اسے کہاں دوبارہ استعمال کیا جا سکتا ہے۔ |
+| تبدیلی کی اطلاعات | اس کے ذریعے فعال کریں `subscriptions/listen`۔ تبدیلی کی اطلاع، کسی انفرادی درخواست کے لیے پیش رفت کی تازہ کاریوں سے الگ ہوتی ہے۔ |
+| درخواست مکمل کرنے کے لیے ایک سے زیادہ تبادلے | ایک کثیر مرحلہ درخواست (MRTR) اسی `requestState` اور نئی JSON-RPC ID کے ساتھ جاری رہتی ہے۔ اس حالت پر بھروسا کرنے سے پہلے، سرور اس کی سالمیت، کالر، اصل درخواست، اور میعاد ختم ہونے کی جانچ کرتا ہے۔ |
+| طویل دورانیے کا کام | تجرباتی Tasks API کے بجائے اختیاری Tasks ایکسٹینشن استعمال کریں، جو `2025-11-25`میں موجود ہے۔ Task ID، تحریری کارروائیوں کی تکرار نہیں روکتی۔ |
 
-2. **ڈیٹا کی رازداری**: صرف واضح رضا کے ساتھ صارف کا ڈیٹا ظاہر کریں اور اسے مناسب رسائی کنٹرولز سے محفوظ رکھیں۔ غیر مجاز ڈیٹا ترسیل کے خلاف حفاظت کریں۔
+منتخب نظرثانی نافذ کرنے والا SDK استعمال کریں، پھر اصل ٹرانسپورٹ پر بھیجے جانے والے
+پیغامات کی جانچ کریں۔ صرف کامیاب امپورٹ یا ورژن کی ترتیب سے مطابقت
+ثابت نہیں ہوتی۔ پرانے کلائنٹس کی معاونت ایک الگ
+انتخاب ہے جس کے لیے اپنے ٹیسٹ درکار ہیں۔ [ورژننگ کے قواعد][versioning],
+[ٹرانسپورٹ بائنڈنگ][http]اور [تبدیلیوں کی فہرست][changelog] مزید تفصیل فراہم کرتے ہیں۔
 
-3. **آلے کی حفاظت**: کسی بھی آلے کو بلانے سے پہلے واضح صارف کی رضا درکار ہے۔ یقینی بنائیں کہ صارفین ہر آلے کی فعالیت کو سمجھیں اور مضبوط سلامتی کی حدود نافذ کریں۔
+## MCP کے سرکاری بہترین طریقے
 
-4. **آلے کی اجازت کنٹرول**: طے کریں کہ ماڈل ہر درخواست اور اجازت سیاق و سباق کے لیے کون سے آلات استعمال کر سکتا ہے، اس بات کو یقینی بنائیں کہ صرف واضح طور پر مجاز آلات تک رسائی حاصل ہو۔
+### صارف کا کنٹرول اور اجازت
 
+کی [ٹولز کی تفصیلات][tools] انسانی نگرانی، ٹول کی سرگرمی کی نمائش،
+اور تصدیقی اشاروں کی سفارش کرتی ہیں، خصوصاً حساس کارروائیوں کے لیے۔ یہ
+نہیں **کرتی** کہ کسی ایک مخصوص یوزر انٹرفیس یا ہر ٹول کال سے پہلے نئے تصدیقی
+ڈائیلاگ کا استعمال لازمی ہو۔ ایپلیکیشن کی منظوری کی ایسی پالیسی منتخب کریں جو
+کارروائی کے خطرے کے مطابق ہو؛ منظوری کو سرور کی اجازت کے
+متبادل کے طور پر کبھی استعمال نہ کریں۔
 
+ہر محفوظ درخواست پر شناخت اور اجازت کی توثیق کریں۔
+معتبر ٹرانسپورٹ یا سرور کے سیاق سے اصل فریق اخذ کریں، ماڈل کی فراہم کردہ
+`caller_id`، کردار، یا ٹیننٹ سے نہیں۔ لوٹایا گیا دستاویز ID یا ورک فلو ہینڈل حالت کی شناخت کرتا ہے؛
+اس تک رسائی نہیں دیتا۔
 
-5. **تصدیق**: آلات، وسائل، یا حساس آپریشنز تک رسائی سے پہلے مناسب تصدیق کی ضرورت ہوتی ہے، جیسے API کیز، OAuth ٹوکنز، یا دیگر محفوظ تصدیقی طریقے۔
+ریموٹ HTTP تعیناتیوں کے لیے، [اجازت کی تفصیلات][auth]
+اور ٹرانسپورٹ کے تقاضوں پر عمل کریں، جن میں Origin کی توثیق، مناسب
+توثیق، درخواستوں کی شرح کی حد، اور محدود درخواست سائز شامل ہیں۔ اسناد کو
+مطلوبہ issuer اور audience تک محدود رکھیں۔ کسی اپ اسٹریم
+ٹوکن کو عمومی مقصد کی سند کے طور پر آگے نہ بھیجیں۔
 
-6. **پیرامیٹر توثیق**: تمام آلے کی کالز کے لیے توثیق نافذ کریں تاکہ خراب یا بدنیتی پر مبنی ان پٹ کے آلات کی عمل درآمد تک پہنچنے سے روکا جا سکے۔
+### ان پٹ، آؤٹ پٹ، اور خصوصیات کی حدود
 
-7. **ریٹ لمیٹنگ**: غلط استعمال کو روکنے اور سرور وسائل کے منصفانہ استعمال کو یقینی بنانے کے لیے ریٹ لمیٹنگ نافذ کریں۔
+JSON Schema سے ان پٹس بیان کریں اور اجرا کے وقت انہی پابندیوں کو نافذ کریں۔
+محدود کارروائیاں استعمال کریں، مثلاً `search_documents(category, limit)` کے بجائے
+عمومی مقصد کا SQL اجرا کرنے والا ٹول۔ ڈیٹابیس کی قدروں کو placeholders کے ساتھ باندھیں؛
+آرگومنٹس جوڑ کر SQL نہ بنائیں اور نہ ہی مطلوبہ الفاظ کی فلٹرنگ پر بھروسا کریں۔
 
-### عمل درآمد کے بہترین طریقے
+صرف وہ فیلڈز لوٹائیں جن کی کالر کو ضرورت ہے۔ جب کوئی ٹول `outputSchema`,
+بیان کرے تو اس کا `structuredContent` مطابق ہونا چاہیے۔ ٹول کی تفصیلات، تشریحات،
+وسائل کے متن، اور ڈاؤن اسٹریم مواد کو ڈیٹا سمجھیں، ہدایات یا اختیار نہیں۔
 
-1. **صلاحیت کی گفت و شنید**: سپورٹڈ پروٹوکول ورژنز اور صلاحیتوں پر بات چیت کریں۔ MCP `2026-07-28` میں، ہر درخواست خود مختار ہوتی ہے اور `server/discover` استعمال کر سکتی ہے؛ پرانے ریویژن initialization handshake استعمال کرتے ہیں۔
+فرسودہ Roots، Sampling، Logging، یا Dynamic Client Registration پر نئی
+انحصاریاں شامل نہ کریں۔ [فرسودہ خصوصیات کی رجسٹری][deprecated] بیان کرتی ہے
+کہ منتقلی کے راستے اور مطابقت کی مدت کیا ہیں۔
 
+## عملی نفاذ کی مثالیں
 
+### دستاویز تلاش کریں
 
-2. **آلے کا ڈیزائن**: ایسے مرکوز آلات تیار کریں جو ایک کام بخوبی انجام دیں، بجائے اس کے کہ ایسے بڑے آلات تیار کریں جو متعدد پہلوؤں کو سنبھالیں۔
+ضروریات: **Python 3.13**, بشمول `sqlite3`، اور پن کردہ انحصاریاں
+انسٹال کرنے کے لیے انٹرنیٹ تک رسائی۔ ریپوزٹری کے روٹ سے ورچوئل
+ماحول بنائیں اور اسے فعال کریں:
 
-3. **ایرر ہینڈلنگ**: معیاری ایرر پیغامات اور کوڈز نافذ کریں تاکہ مسائل کی تشخیص میں مدد ملے، ناکامیوں کو ہنر مندی سے سنبھالا جا سکے، اور قابل عمل تاثرات فراہم کیے جا سکیں۔
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
 
-4. **آبزرویبیلٹی**: stdio تجزیہ کے لیے `stderr` استعمال کریں اور ساخت شدہ آبزرویبیلٹی کے لیے OpenTelemetry استعمال کریں۔ MCP لاگنگ فیچر `2026-07-28` وضاحت میں ختم کر دیا گیا ہے۔
+macOS یا Linux پر، استعمال کریں `python3 -m venv .venv` اور
+`source .venv/bin/activate` اس کے بجائے۔ پھر ریپوزٹری کے روٹ سے درج ذیل چلائیں۔
+ماحول کا متغیر Python کے معیاری اسٹریمز کو کلائنٹ اور اس کے سرور سب پروسیس کے لیے بفرنگ سے پاک رکھتا ہے:
+،
 
+```powershell
+$env:PYTHONUNBUFFERED = "1"
+python -m pip install -r 08-BestPractices\samples\python\requirements.txt
+python 08-BestPractices\samples\python\client.py
+python -m unittest discover -s 08-BestPractices\samples\python -p "test_*.py" -v
+```
 
+macOS یا Linux پر، اس کے بجائے `export PYTHONUNBUFFERED=1` سیٹ کریں اور راستوں میں فارورڈ
+سلیش استعمال کریں۔
 
-5. **ترقی کا سراغ لگانا**: طویل مدتی آپریشنز کے لیے، پیش رفت کی اپ ڈیٹس رپورٹ کریں تاکہ جوابدہ صارف انٹرفیسز ممکن ہوں۔
+کلائنٹ اپنا stdio سرور خود شروع اور بند کرتا ہے۔ معیاری آؤٹ پٹ پر موجود JSON میں دو رہنما اور ایک
+حوالہ شامل ہے:
 
-6. **درخواست کی منسوخی**: کلائنٹس کو اجازت دیں کہ وہ ایسے ان فلائٹ درخواستوں کو منسوخ کر سکیں جو اب درکار نہیں یا زیادہ وقت لے رہی ہوں۔
-
-## اضافی حوالہ جات
-
-MCP کے بہترین طریقوں پر تازہ ترین معلومات کے لیے، رجوع کریں:
-
-- [MCP Documentation](https://modelcontextprotocol.io/)
-- [MCP Specification (2026-07-28)][mcp-2026-spec]
-- [Previous MCP Specification (2025-11-25)](https://modelcontextprotocol.io/specification/2025-11-25)
-- [MCP Tasks Extension][mcp-tasks-extension]
-- [GitHub Repository](https://github.com/modelcontextprotocol)
-- [Security Best Practices](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
-- [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/) - سلامتی کے خطرات اور ان کے تدارک
-- [MCP Security Summit Workshop (Sherpa)](https://azure-samples.github.io/sherpa/) - عملی سلامتی کی تربیت
-
-### اعتماد پذیری ساتھی سبق
-
-عمومی ری ٹرائی لوپس ایسے آلات کے لیے غیر محفوظ ہیں جو ٹکٹس، ادائیگیاں، پیغامات، تعیناتیاں، یا دیگر حقیقی دنیا کے اثرات پیدا کرتے ہیں۔
-ایک جواب اثرات کے کمٹ ہونے کے بعد کھو بھی سکتا ہے۔
-
-
-اعتماد پذیری ساتھی سبق کا استعمال کریں،
-[MCP آلے کے لیے محفوظ ری ٹرائیز: ایک اعتماد پذیری سائڈ کار پیٹرن][reliability-sidecar],
-تاکہ آپ مستحکم آپریشن کیز، نقل داخلہ، چیک پوائنٹنگ، مفاہمت، ثبوت کی سطحیں، اور ناکامی کا انجیکشن سیکھ سکیں۔
-
-
-[mcp-2026-spec]: https://modelcontextprotocol.io/specification/2026-07-28
-[mcp-tasks-extension]: https://modelcontextprotocol.io/extensions/tasks/overview
-[reliability-sidecar]: ./reliability-sidecars/README.md
-
-## عملی عمل درآمد کی مثالیں
-
-### آلے کے ڈیزائن کے بہترین طریقے
-
-#### 1. ایک ذمہ داری کا اصول
-
-ہر MCP آلے کا ایک واضح، مرکوز مقصد ہونا چاہیے۔ متعدد پہلوؤں کو سنبھالنے کی کوشش کرنے والے بڑے آلات بنانے کی بجائے، ایسے خصوصی آلات تیار کریں جو مخصوص کاموں میں مہارت رکھتے ہوں۔
-
-```csharp
-// A focused tool that does one thing well
-public class WeatherForecastTool : ITool
+```json
 {
-    private readonly IWeatherService _weatherService;
-    
-    public WeatherForecastTool(IWeatherService weatherService)
-    {
-        _weatherService = weatherService;
-    }
-    
-    public string Name => "weatherForecast";
-    public string Description => "Gets weather forecast for a specific location";
-    
-    public ToolDefinition GetDefinition()
-    {
-        return new ToolDefinition
-        {
-            Name = Name,
-            Description = Description,
-            Parameters = new Dictionary<string, ParameterDefinition>
-            {
-                ["location"] = new ParameterDefinition
-                {
-                    Type = ParameterType.String,
-                    Description = "City or location name"
-                },
-                ["days"] = new ParameterDefinition
-                {
-                    Type = ParameterType.Integer,
-                    Description = "Number of forecast days",
-                    Default = 3
-                }
-            },
-            Required = new[] { "location" }
-        };
-    }
-    
-    public async Task<ToolResponse> ExecuteAsync(IDictionary<string, object> parameters)
-    {
-        var location = parameters["location"].ToString();
-        var days = parameters.ContainsKey("days") 
-            ? Convert.ToInt32(parameters["days"]) 
-            : 3;
-            
-        var forecast = await _weatherService.GetForecastAsync(location, days);
-        
-        return new ToolResponse
-        {
-            Content = new List<ContentItem>
-            {
-                new TextContent(JsonSerializer.Serialize(forecast))
-            }
-        };
-    }
+  "guide": {
+    "matches": [
+      {"document_id": 1, "title": "Build your first tool"},
+      {"document_id": 2, "title": "Test your tool"}
+    ],
+    "returned_count": 2
+  },
+  "reference": {
+    "matches": [
+      {"document_id": 3, "title": "Reader's reference"}
+    ],
+    "returned_count": 1
+  }
 }
 ```
 
-#### 2. یکساں ایرر ہینڈلنگ
+ٹیسٹ کمانڈ کا اختتام `Ran 7 tests` اور `OK`پر ہوتا ہے۔ ایک حد کا معائنہ کرنے کے لیے،
+کھولیں `test_practices.py` اور
+`test_workflow_does_not_report_partial_success`تلاش کریں: مطلوبہ تلاش ناکام ہو تو
+ادھوری مطالعے کی فہرست لوٹانے کے بجائے ورک فلو ناکام ہونا چاہیے۔
 
-مضبوط ایرر ہینڈلنگ نافذ کریں جس میں معلوماتی ایرر پیغامات اور مناسب بازیابی کے طریقے شامل ہوں۔
+اگر `python` نہیں ملتا، تو Python 3.13 انسٹال کرکے ٹرمینل دوبارہ کھولیں۔ اگر
+`No module named 'mcp'` دکھائی دے، تو انسٹالیشن کے لیے استعمال کیا گیا وہی ورچوئل ماحول فعال کریں
+اور کمانڈ دوبارہ چلائیں۔ اگر `pip install` وقت ختم ہو جائے، تو تصدیق کریں کہ `server/discover`
+چلانے والے ٹرمینل میں متعین ہے۔ Windows پر، اس ترتیب کے باوجود وقت `PYTHONUNBUFFERED` ختم ہو سکتا ہے۔ اگر ٹائم آؤٹ
+برقرار رہے، تو کمانڈ دوبارہ چلائیں اور اس کی خرابی دیکھیں۔ آپ
+تحقیق کے دوران جاری رکھ سکتے ہیں۔ اگر کوئی ٹیسٹ ناکام ہو، تو تصدیق کریں کہ وہ ریپوزٹری
+[روٹ سے پن کردہ انحصاریوں کے ساتھ چلتا ہے؛ جزوی نتیجے کو کامیابی نہ سمجھیں۔](./reliability-sidecars/README.md)
+ریپوزٹری کے روٹ سے پن کردہ انحصاریوں کے ساتھ چلائیں؛ جزوی نتیجے کو کامیابی نہ سمجھیں۔
+جزوی نتیجے کو کامیابی نہ سمجھیں۔
+
+SDK کو ٹکڑوں سے دوبارہ بنانے کے بجائے مکمل سورس فائلیں کھولیں:
+
+- [سرور اور ڈیٹابیس کی کارروائی](../../../08-BestPractices/samples/python/server.py)
+- [SDK کلائنٹ اور محدود ورک فلو](../../../08-BestPractices/samples/python/client.py)
+- [ایپلیکیشن، SDK، اور وائر ٹیسٹس](../../../08-BestPractices/samples/python/test_practices.py)
+- [پن کردہ انحصاری](../../../08-BestPractices/samples/python/requirements.txt)
+
+> [!IMPORTANT]
+> یہ ایک مقامی stdio مشق ہے، جس میں ایک طے شدہ مظاہراتی شناخت اور
+> عارضی ڈیٹابیس ہے۔ یہ ریموٹ، توثیق شدہ، متعدد صارفین والی سروس نہیں۔
+> مالک کا فلٹر دکھاتا ہے کہ معتبر شناخت استفسار کو کیسے محدود کرتی ہے؛
+> یہ توثیق یا پروڈکشن میں شرح محدود کرنے کا نظام نافذ نہیں کرتا۔
+
+### ٹول کو مخصوص رکھیں
+
+`search_documents` ایک زمرہ اور حد قبول کرتا ہے۔ اس کی Python قسم کی تشریحات
+اور Pydantic کی پابندیاں SDK کا ان پٹ اسکیما تیار کرتی ہیں: زمرہ ایک
+فہرست میں سے منتخب ہوتا ہے اور حد 1 سے 20 تک سخت عدد صحیح ہوتی ہے۔ ماڈل منتخب نہیں کر سکتا
+کہ ٹول کے اعلان کردہ آرگومنٹس کے ذریعے کون سا ڈیٹابیس راستہ یا کالر استعمال ہو۔
+
+ہینڈلر کام سونپتا ہے `query_documents`کو، جو آزادانہ طور پر اپنے
+ایپلیکیشن ان پٹس کی جانچ کرتا ہے۔ اس طرح MCP
+سرور چلائے بغیر بھی براہِ راست کالز کی جانچ کی جا سکتی ہے۔ یہ ڈیٹابیس کو صرف پڑھنے کے لیے کھولتا ہے اور واضح
+کالم منتخب کرتا ہے، ایک مقررہ ترتیب اور محدود حد کے ساتھ:
 
 ```python
-# جامع نقص کی سنبھال کے ساتھ پائتھن کی مثال
-class DataQueryTool:
-    def get_name(self):
-        return "dataQuery"
-        
-    def get_description(self):
-        return "Queries data from specified database tables"
-    
-    async def execute(self, parameters):
-        try:
-            # پیرا میٹر کی تصدیق
-            if "query" not in parameters:
-                raise ToolParameterError("Missing required parameter: query")
-                
-            query = parameters["query"]
-            
-            # سیکیورٹی کی تصدیق
-            if self._contains_unsafe_sql(query):
-                raise ToolSecurityError("Query contains potentially unsafe SQL")
-            
-            try:
-                # ڈیٹا بیس آپریشن ٹائم آؤٹ کے ساتھ
-                async with timeout(10):  # 10 سیکنڈ کا ٹائم آؤٹ
-                    result = await self._database.execute_query(query)
-                    
-                return ToolResponse(
-                    content=[TextContent(json.dumps(result))]
-                )
-            except asyncio.TimeoutError:
-                raise ToolExecutionError("Database query timed out after 10 seconds")
-            except DatabaseConnectionError as e:
-                # کنکشن کی خرابی عارضی ہو سکتی ہیں
-                self._log_error("Database connection error", e)
-                raise ToolExecutionError(f"Database connection error: {str(e)}")
-            except DatabaseQueryError as e:
-                # سوال کی خرابی ممکنہ طور پر کلائنٹ کی خرابی ہے
-                self._log_error("Database query error", e)
-                raise ToolExecutionError(f"Invalid query: {str(e)}")
-                
-        except ToolError:
-            # مخصوص ٹول کی خرابیوں کو گزرنے دیں
-            raise
-        except Exception as e:
-            # غیر متوقع خرابیوں کے لیے جامع گرفت
-            self._log_error("Unexpected error in DataQueryTool", e)
-            raise ToolExecutionError(f"An unexpected error occurred: {str(e)}")
-    
-    def _contains_unsafe_sql(self, query):
-        # ایس کیو ایل انجیکشن کی نشاندہی کا نفاذ
-        pass
-        
-    def _log_error(self, message, error):
-        # نقصاندہی کے ریکارڈ کا نفاذ
-        pass
+rows = connection.execute(
+    "SELECT id, title FROM documents "
+    "WHERE owner_id = ? AND category = ? ORDER BY id LIMIT ?",
+    (caller_id, category, limit),
+).fetchall()
 ```
 
-#### 3. پیرامیٹر کی توثیق
+یہ اقتباس `query_documents`سے ہے، کوئی خودمختار پروگرام نہیں۔
+بنیادی API کے لیے [SQLite میں پیرامیٹر بائنڈنگ کی رہنمائی][sqlite] دیکھیں۔
+تعینات سروس میں، `caller_id` مصدقہ درخواست کے سیاق سے حاصل کریں اور
+کم سے کم ضروری اجازتوں والا ڈیٹابیس اکاؤنٹ استعمال کریں۔
 
-ہمیشہ پیرامیٹرز کی مکمل توثیق کریں تاکہ خراب یا بدنیتی پر مبنی ان پٹ کو روکا جا سکے۔
+### نتائج اور خرابیوں کے معاہدے واضح بنائیں
 
-```javascript
-// جاوا اسکرپٹ/ٹائپ اسکرپٹ کی مثال تفصیلی پیرامیٹر کی توثیق کے ساتھ
-class FileOperationTool {
-  getName() {
-    return "fileOperation";
-  }
-  
-  getDescription() {
-    return "Performs file operations like read, write, and delete";
-  }
-  
-  getDefinition() {
-    return {
-      name: this.getName(),
-      description: this.getDescription(),
-      parameters: {
-        operation: {
-          type: "string",
-          description: "Operation to perform",
-          enum: ["read", "write", "delete"]
-        },
-        path: {
-          type: "string",
-          description: "File path (must be within allowed directories)"
-        },
-        content: {
-          type: "string",
-          description: "Content to write (only for write operation)",
-          optional: true
-        }
-      },
-      required: ["operation", "path"]
-    };
-  }
-  
-  async execute(parameters) {
-    // 1. پیرامیٹر کی موجودگی کی توثیق کریں
-    if (!parameters.operation) {
-      throw new ToolError("Missing required parameter: operation");
-    }
-    
-    if (!parameters.path) {
-      throw new ToolError("Missing required parameter: path");
-    }
-    
-    // 2. پیرامیٹر کی اقسام کی توثیق کریں
-    if (typeof parameters.operation !== "string") {
-      throw new ToolError("Parameter 'operation' must be a string");
-    }
-    
-    if (typeof parameters.path !== "string") {
-      throw new ToolError("Parameter 'path' must be a string");
-    }
-    
-    // 3. پیرامیٹر کے اقدار کی توثیق کریں
-    const validOperations = ["read", "write", "delete"];
-    if (!validOperations.includes(parameters.operation)) {
-      throw new ToolError(`Invalid operation. Must be one of: ${validOperations.join(", ")}`);
-    }
-    
-    // 4. تحریری آپریشن کے لیے مواد کی موجودگی کی توثیق کریں
-    if (parameters.operation === "write" && !parameters.content) {
-      throw new ToolError("Content parameter is required for write operation");
-    }
-    
-    // 5. راستے کی سلامتی کی توثیق
-    if (!this.isPathWithinAllowedDirectories(parameters.path)) {
-      throw new ToolError("Access denied: path is outside of allowed directories");
-    }
-    
-    // توثیق شدہ پیرامیٹرز کی بنیاد پر نفاذ
-    // ...
-  }
-  
-  isPathWithinAllowedDirectories(path) {
-    // راستے کی سلامتی کی جانچ کا نفاذ
-    // ...
-  }
-}
+`SearchResult` متعین کرتا ہے `matches` اور `returned_count`۔ SDK اس کا
+آؤٹ پٹ اسکیما تیار کرتا ہے اور JSON متنی مواد کے ساتھ منظم مواد بھی خارج کرتا ہے
+۔ `returned_count` اس محدود صفحے کی لمبائی ہے، نہ کہ
+تمام مماثلتوں کا تخمینہ۔
+
+خالی نتیجہ ایک کامیاب استفسار ہے جس میں کوئی مماثل ریکارڈ نہیں۔ ڈیٹابیس کی
+ناکامی، خالی نتیجہ نہیں ہوتی: ہینڈلر ایک استثنا درج کرتا ہے `stderr`
+اور SDK کا `ToolError` ایک قابو شدہ، قابلِ عمل پیغام کے ساتھ ابھارتا ہے۔ یہ
+کلائنٹ کو ڈیٹابیس کے راستے یا استثنا کا متن واپس نہیں کرتا۔
+
+یہ [ٹول کی خرابی کا معاہدہ][tools] پروٹوکول کی خرابیوں میں فرق کرتا ہے (ایسی درخواست جو
+MCP پیغام کے طور پر کارروائی کے قابل نہ ہو) اور ٹول کی خرابیوں سے (جب مطلوبہ
+کارروائی ناکام ہو جائے):
+
+| ناکامی | متوقع برتاؤ |
+| --- | --- |
+| خراب JSON-RPC یا نامعلوم طریقہ | پروٹوکول کی خرابی؛ اس کے کوڈ کا معائنہ کریں۔ |
+| غیر معاون پروٹوکول ورژن | باہمی طور پر معاون ورژن منتخب کریں یا رک جائیں۔ |
+| ٹول کی توثیق یا اجرا میں ناکامی | اس کے ساتھ ٹول کا نتیجہ `isError: true`. |
+| نامعلوم وسیلہ | غلط Params (`-32602`)، پرانے `-32002`. |
+| تحریری کارروائی بھیجنے کے بعد رابطہ منقطع ہو جائے | نتیجہ نامعلوم ہے؛ پہلے اس کی تطبیق کریں۔ |
+
+غیر معاون ورژن سے `UnsupportedProtocolVersionError` (`-32022`).
+پیدا ہوتا ہے۔ خرابی والے ٹول کے نتیجے کو کبھی کامیاب کاروباری آؤٹ پٹ نہ سمجھیں۔
+
+کلائنٹ جانچتا ہے `is_error` اور توثیق کرتا ہے `structured_content` کو
+`SearchResult` استعمال کرنے سے پہلے۔ صرف HTTP 200 سے ٹول کی کامیابی اخذ نہ کریں۔
+
+## ٹیسٹنگ کے بہترین طریقے
+
+### ایپلیکیشن ٹیسٹس
+
+نمونے کے `QueryTests` مالک کے دائرے میں آنے والے نتائج، مقررہ ترتیب،
+حدود، درست خالی صفحہ، غلط ان پٹ، اقتباس شدہ قدروں، اور ڈیٹابیس نہ ملنے کے
+رویے کی توثیق کرتے ہیں۔ عارضی فکسچرز ٹیسٹس کو الگ تھلگ رکھتے ہیں اور ہر اجرا کے بعد ہٹا دیے جاتے ہیں۔
+انہیں کلاؤڈ اکاؤنٹ یا LLM کی ضرورت نہیں۔
+
+بیرونی سروس کو ٹیسٹ ڈبل سے صرف وہاں بدلیں جہاں اسے الگ تھلگ کرنا
+ضروری ہو۔ مثال کے طور پر، فرضی MCP کلائنٹ ورک فلو کی خرابیوں سے نمٹنے کی جانچ کر سکتا ہے، لیکن
+یہ ثابت نہیں کر سکتا کہ حقیقی پیغامات، دریافت، اسکیمے، یا ٹرانسپورٹ کام کرتے ہیں۔
+
+### SDK اور وائر ٹیسٹس
+
+`ProtocolTests` حقیقی سرور پراسیس شروع کرتے ہیں اور نصب شدہ MCP
+کلائنٹ استعمال کرتے ہیں۔ یہ بھیجتے ہیں `server/discover`، پیش کردہ نظرثانی کی جانچ کرتے ہیں، اور
+جواب کو ٹولز کی فہرست اور کال سے پہلے استعمال کرتے ہیں۔ یہ اہم ہے کیونکہ ٹیسٹ کیا گیا SDK اپنی دریافت کیش
+سے بھر سکتا ہے `Client(..., mode="2026-07-28")` سرور سے پوچھے بغیر۔ صرف ورژن کی ترتیب سرور کی معاونت کا ثبوت نہیں۔
+ورژن کی ترتیب اکیلے سرور کی معاونت کا ثبوت نہیں۔
+
+SDK ٹیسٹ ٹول اسکیما، منظم اور JSON متنی نتائج، اور
+غلط کالز کی جانچ کرتا ہے۔ ایک الگ خام stdio ٹیسٹ خود پیغامات کا معائنہ کرتا ہے،
+درخواست کے میٹاڈیٹا سمیت، `resultType`، کیش کے اشارے، سرور کی شناخت، اور
+غیر معاون ورژن کی خرابی۔ اس سے SDK کی جانب سے چھپائے گئے فرق سامنے آ سکتے ہیں۔
+
+سب پروسیس ٹیسٹ دستاویزی کلائنٹ کمانڈ چلاتا ہے اور اس کے آؤٹ پٹ کو پارس کرتا ہے۔
+ورک فلو کی ناکامی کا ٹیسٹ جانچتا ہے کہ ناکام لازمی تلاش،
+مطالعے کی کامیاب جزوی فہرست میں تبدیل نہ ہو جائے۔
+
+یہ ہدفی رجعتی ٹیسٹ ہیں، **مکمل MCP مطابقتی ٹیسٹ سوٹ نہیں**.
+یہ HTTP ہیڈرز، Origin چیکس، OAuth، سبسکرپشنز، MRTR،
+Tasks یا پروڈکشن لوڈ کو نہیں آزماتے۔ جن خصوصیات اور تعیناتی کو آپ استعمال کرتے ہیں، ان کے لیے ٹیسٹ شامل کریں
+اس سے پہلے کہ معاونت کا دعویٰ کریں۔
+
+### ٹیسٹ آٹومیشن
+
+دستاویزی `unittest` کمانڈز کو پن شدہ انحصار
+انسٹال کرکے CI میں چلائیں۔ نان زیرو ایگزٹ کوڈز کو جاب ناکام کرنے دیں، اور رن ٹائم ورژن،
+انحصار کے ورژنز، کمانڈز اور آؤٹ پٹس کو شواہد کے طور پر محفوظ رکھیں۔
+
+شواہد کی تین اقسام الگ الگ رکھیں:
+
+1. ایپلیکیشن ٹیسٹ کاروباری رویے اور ناکامی سے نمٹنے کی صلاحیت ثابت کرتے ہیں۔
+2. پروٹوکول ٹیسٹ آزمائے گئے ٹرانسپورٹ اور فیچر کے رویے کو ثابت کرتے ہیں۔
+3. تعیناتی کے ٹیسٹ آپ کے پراکسی، شناخت فراہم کنندہ،
+   ڈیٹابیس، وسائل کی حدود اور آبزرویبیلٹی کی ترتیب کے ساتھ رویہ ثابت کرتے ہیں۔
+
+ماڈل کے ذریعے چلایا جانے والا اینڈ ٹو اینڈ ٹیسٹ، ٹول کے انتخاب،
+منظوری کے تجربے اور نتائج کی پیشکش کے بارے میں اضافی شواہد فراہم کرتا ہے۔ یہ بار بار چلائے جانے والے
+پروٹوکول ٹیسٹوں کا متبادل نہیں ہے۔
+مقررہ bearer token کے بجائے فرضی ٹیسٹ ڈیٹا اور کم سے کم مراعات والی
+ٹیسٹ شناختیں استعمال کریں۔
+
+## MCP ورک فلو کے ڈیزائن کے نمونے
+
+### چین اور کمپوزیشن
+
+استعمال کریں [کلائنٹ کے `reading_list`](../../../08-BestPractices/samples/python/client.py) کو ایک چھوٹی سی
+کمپوزیشن کی مثال کے طور پر۔ یہ دو آزاد تلاشیں کرتا ہے، دونوں
+نتائج کی توثیق کرتا ہے، پھر زمرے کے لحاظ سے کلید والا ایک آؤٹ پٹ بناتا ہے۔ ورک فلو کی
+10 سیکنڈ کی آخری مدت ہے اور یہ بالکل دو چائلڈ ٹاسکس بناتا ہے۔
+
+مثال کے طور پر، ایک ہی اثر والی ٹکٹ بنانے کی کارروائی کو دوبارہ آزمانے سے دوسری
+ٹکٹ نہیں بننی چاہیے۔ صرف پڑھنے والی تلاش زیادہ آسان ہے، لیکن اسے بھی آخری مدت اور
+خرابی سے نمٹنے کی ضرورت ہوتی ہے۔
+
+دستاویزات کی پروسیسنگ کے چین کے لیے، ہر منتقلی واضح بنائیں:
+
+| مرحلہ | اگلے مرحلے سے پہلے توثیق کے لیے معاہدہ |
+| --- | --- |
+| حاصل کرنا | مجاز دستاویز ID، محدود بائٹس، اور معاون میڈیا ٹائپ۔ |
+| اخذ کرنا | متن اور اخذ کرنے کی حیثیت؛ ناکام اخذ کاری کا کوئی خلاصہ نہیں۔ |
+| درجہ بندی | دستاویزی زمرہ جاتی سیٹ کی ایک قدر، جس کے ساتھ ماخذ کی معلومات ہوں۔ |
+| خلاصہ | ماخذ ID اور مواد کے ورژن سے منسلک خلاصہ۔ |
+
+پورے پچھلے ٹول کے نتیجے کے بجائے صرف درکار فیلڈز آگے بھیجیں۔ ضرورت پڑنے پر
+کالز کے درمیان حالت کو ایک واضح ہینڈل کے تحت محفوظ کریں، اور اس ہینڈل کے ہر استعمال کی
+اجازت کی توثیق کریں۔ یہ نہ سمجھیں کہ کنکشن کو پچھلی کال یاد رہے گی۔
+
+### ڈسپیچر اور متوازی پروسیسنگ
+
+اگر ڈسپیچر ایکسٹریکٹرز میں سے انتخاب کرتا ہے، تو فارمیٹ سے ہینڈلر تک اجازت یافتہ
+میپنگ استعمال کریں۔ غیر معاون فارمیٹس کو مسترد کریں، بجائے اس کے کہ کوڈ کو متحرک طور پر امپورٹ کریں یا
+من مانے اِن پٹ سے ٹول کا نام بنائیں۔ منزل پر اجازتوں کی دوبارہ توثیق کریں؛
+روٹنگ سے اختیار منتقل نہیں ہوتا۔
+
+صرف آزادانہ کام کو متوازی چلائیں۔ نمونے کا `TaskGroup` لازمی برانچ ناکام ہونے پر ہم مرتبہ کام منسوخ کر دیتا ہے
+اور دونوں برانچز کے مکمل ہونے تک کامیابی کی اطلاع نہیں دیتا۔ اِن پٹ کے حجم کے مطابق پھیلاؤ کے لیے،
+ہر دستاویز کے لیے ایک ٹاسک بنانے کے بجائے محدود قطار اور ورکرز کی تعداد استعمال کریں۔ طے کریں کہ آیا جزوی نتائج
+قابل قبول ہیں، اور انہیں واضح طور پر ظاہر کریں۔
+قابل قبول ہیں، اور انہیں واضح طور پر ظاہر کریں۔
+
+### خرابی سے بحالی اور محفوظ دوبارہ کوششیں
+
+صرف دستاویزی عارضی ناکامیوں کی صورت میں، صرف پڑھنے والے انحصار کو دوبارہ آزمائیں، اور اس کے لیے
+کوششوں کی محدود تعداد، مجموعی آخری مدت، بیک آف، جِٹر اور قابل اطلاق
+`Retry-After` ہدایت استعمال کریں۔ توثیق یا اجازت کی ناکامیوں پر دوبارہ کوشش نہ کریں۔
+منظور شدہ متبادل کے ماخذ اور تازگی کی نشاندہی کریں، بجائے اس کے کہ خاموشی سے
+مختلف مفہوم والا ڈیٹا استعمال کریں۔
+
+لکھنے کی کارروائیوں میں، ٹائم آؤٹ یا منسوخی اس بات کا ثبوت نہیں کہ کارروائی
+کامیابی سے مکمل نہیں ہوئی۔ وہی مستحکم آپریشن کلید برقرار رکھیں، اسے کال کرنے والے، ٹول کے ورژن،
+اور اثر متعین کرنے والے اِن پٹس سے منسلک کریں، پھر ایک اور کوشش سے پہلے مستند حالت
+کی مطابقت کریں۔ MRTR کے تسلسل بھی ضمنی اثرات کو idempotent نہیں بناتے۔
+تسلسل کی سالمیت محفوظ رکھیں، اور سرور کی طرف سے ایک بار استعمال یا
+ڈی ڈپلیکیشن نافذ کریں، جب ایپلیکیشن کو اس کی ضرورت ہو۔
+
+## ٹول ڈیزائن سے متعلق تکمیلی سبق
+
+[ایسے ٹولز ڈیزائن کریں جنہیں ماڈل منتخب کر سکے اور کلائنٹ قابل اعتماد سمجھے](./tool-design/README.md)
+میں ساختہ نتائج، JSON Schema 2020-12 کی حدود، آؤٹ پٹ اسکیمہ کی
+خلاف ورزیوں، ٹول کے ناموں کے قواعد، مستحکم `tools/list` ترتیب، اور جانچے گئے
+تعریفوں کو پن کرنے پر مزید تفصیل ہے، تاکہ تبدیل شدہ وضاحت کو استعمال سے پہلے مسترد کیا جائے۔ اس کے ٹیسٹ
+ان پروسیس کلائنٹ کے ساتھ آف لائن چلتے ہیں:
+
+```powershell
+Push-Location 08-BestPractices\tool-design\solution\python
+python -m unittest test_tool_design -v
+Pop-Location
 ```
 
-### سلامتی کے عمل درآمد کی مثالیں
+## قابل اعتماد ہونے سے متعلق تکمیلی سبق
 
-#### 1. تصدیق اور اجازت
+[MCP ٹولز کے لیے محفوظ دوبارہ کوششیں: قابل اعتماد سائیڈ کار پیٹرن][sidecar] میں
+کھوئے ہوئے جوابات، دوبارہ آغاز کے بعد بحالی، تبدیل شدہ اِن پٹس، غیر یقینی نتائج کے دعووں، اور بیک وقت داخلے کا احاطہ کرنے والے
+چھ متعین ناکامی انجیکشن ٹیسٹ شامل ہیں۔
 
-```java
-// جاوا کی مثال مصدقہ کاری اور اجازت کے ساتھ
-public class SecureDataAccessTool implements Tool {
-    private final AuthenticationService authService;
-    private final AuthorizationService authzService;
-    private final DataService dataService;
-    
-    // انحصار انجیکشن
-    public SecureDataAccessTool(
-            AuthenticationService authService,
-            AuthorizationService authzService,
-            DataService dataService) {
-        this.authService = authService;
-        this.authzService = authzService;
-        this.dataService = dataService;
-    }
-    
-    @Override
-    public String getName() {
-        return "secureDataAccess";
-    }
-    
-    @Override
-    public ToolResponse execute(ToolRequest request) {
-        // 1. تصدیقی سیاق و سباق نکالیں
-        String authToken = request.getContext().getAuthToken();
-        
-        // 2. صارف کی تصدیق کریں
-        UserIdentity user;
-        try {
-            user = authService.validateToken(authToken);
-        } catch (AuthenticationException e) {
-            return ToolResponse.error("Authentication failed: " + e.getMessage());
-        }
-        
-        // 3. مخصوص آپریشن کے لیے اجازت چیک کریں
-        String dataId = request.getParameters().get("dataId").getAsString();
-        String operation = request.getParameters().get("operation").getAsString();
-        
-        boolean isAuthorized = authzService.isAuthorized(user, "data:" + dataId, operation);
-        if (!isAuthorized) {
-            return ToolResponse.error("Access denied: Insufficient permissions for this operation");
-        }
-        
-        // 4. مجاز آپریشن کے ساتھ آگے بڑھیں
-        try {
-            switch (operation) {
-                case "read":
-                    Object data = dataService.getData(dataId, user.getId());
-                    return ToolResponse.success(data);
-                case "update":
-                    JsonNode newData = request.getParameters().get("newData");
-                    dataService.updateData(dataId, newData, user.getId());
-                    return ToolResponse.success("Data updated successfully");
-                default:
-                    return ToolResponse.error("Unsupported operation: " + operation);
-            }
-        } catch (Exception e) {
-            return ToolResponse.error("Operation failed: " + e.getMessage());
-        }
-    }
-}
+ریپوزٹری کی روٹ سے چلائیں:
+
+```powershell
+Push-Location 08-BestPractices\reliability-sidecars\python
+python -m unittest discover -p "test_*.py" -v
+Pop-Location
 ```
 
-#### 2. ریٹ لمیٹنگ
+یہ ہیلپرز صرف Python اور SQLite استعمال کرتے ہیں۔ یہ **عام ایپلیکیشن
+کوڈ ہیں، MCP وائر اینڈ پوائنٹس نہیں**. ان کے کامیاب ٹیسٹ بحالی کے
+الگورتھم کو ثابت کرتے ہیں، پروٹوکول کی مطابقت کو نہیں۔ تکمیلی حصے میں تجویز کردہ ٹول کی تعریف
+اڈاپٹر کے معاہدے کی مثال ہے؛ ہیلپر اسے رجسٹر یا اس کی توثیق نہیں کرتا۔
 
-```csharp
-// C# rate limiting implementation
-public class RateLimitingMiddleware
-{
-    private readonly RequestDelegate _next;
-    private readonly IMemoryCache _cache;
-    private readonly ILogger<RateLimitingMiddleware> _logger;
-    
-    // Configuration options
-    private readonly int _maxRequestsPerMinute;
-    
-    public RateLimitingMiddleware(
-        RequestDelegate next,
-        IMemoryCache cache,
-        ILogger<RateLimitingMiddleware> logger,
-        IConfiguration config)
-    {
-        _next = next;
-        _cache = cache;
-        _logger = logger;
-        _maxRequestsPerMinute = config.GetValue<int>("RateLimit:MaxRequestsPerMinute", 60);
-    }
-    
-    public async Task InvokeAsync(HttpContext context)
-    {
-        // 1. Get client identifier (API key or user ID)
-        string clientId = GetClientIdentifier(context);
-        
-        // 2. Get rate limiting key for this minute
-        string cacheKey = $"rate_limit:{clientId}:{DateTime.UtcNow:yyyyMMddHHmm}";
-        
-        // 3. Check current request count
-        if (!_cache.TryGetValue(cacheKey, out int requestCount))
-        {
-            requestCount = 0;
-        }
-        
-        // 4. Enforce rate limit
-        if (requestCount >= _maxRequestsPerMinute)
-        {
-            _logger.LogWarning("Rate limit exceeded for client {ClientId}", clientId);
-            
-            context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
-            context.Response.Headers.Add("Retry-After", "60");
-            
-            await context.Response.WriteAsJsonAsync(new
-            {
-                error = "Rate limit exceeded",
-                message = "Too many requests. Please try again later.",
-                retryAfterSeconds = 60
-            });
-            
-            return;
-        }
-        
-        // 5. Increment request count
-        _cache.Set(cacheKey, requestCount + 1, TimeSpan.FromMinutes(2));
-        
-        // 6. Add rate limit headers
-        context.Response.Headers.Add("X-RateLimit-Limit", _maxRequestsPerMinute.ToString());
-        context.Response.Headers.Add("X-RateLimit-Remaining", (_maxRequestsPerMinute - requestCount - 1).ToString());
-        
-        // 7. Continue with the request
-        await _next(context);
-    }
-    
-    private string GetClientIdentifier(HttpContext context)
-    {
-        // Implementation to extract API key or user ID
-        // ...
-    }
-}
-```
-
-## جانچ کے بہترین طریقے
-
-### 1. MCP آلات کی یونٹ جانچ
-
-ہمیشہ اپنے آلات کو تنہا ٹیسٹ کریں، بیرونی انحصار کو موک کرکے:
-
-```typescript
-// ٹائپ اسکرپٹ کی مثال ایک ٹول یونٹ ٹیسٹ کی
-describe('WeatherForecastTool', () => {
-  let tool: WeatherForecastTool;
-  let mockWeatherService: jest.Mocked<IWeatherService>;
-  
-  beforeEach(() => {
-    // ایک جعلی موسم کی خدمت بنائیں
-    mockWeatherService = {
-      getForecasts: jest.fn()
-    } as any;
-    
-    // ٹول کو جعلی انحصار کے ساتھ بنائیں
-    tool = new WeatherForecastTool(mockWeatherService);
-  });
-  
-  it('should return weather forecast for a location', async () => {
-    // ترتیب دیں
-    const mockForecast = {
-      location: 'Seattle',
-      forecasts: [
-        { date: '2025-07-16', temperature: 72, conditions: 'Sunny' },
-        { date: '2025-07-17', temperature: 68, conditions: 'Partly Cloudy' },
-        { date: '2025-07-18', temperature: 65, conditions: 'Rain' }
-      ]
-    };
-    
-    mockWeatherService.getForecasts.mockResolvedValue(mockForecast);
-    
-    // عمل کریں
-    const response = await tool.execute({
-      location: 'Seattle',
-      days: 3
-    });
-    
-    // تصدیق کریں
-    expect(mockWeatherService.getForecasts).toHaveBeenCalledWith('Seattle', 3);
-    expect(response.content[0].text).toContain('Seattle');
-    expect(response.content[0].text).toContain('Sunny');
-  });
-  
-  it('should handle errors from the weather service', async () => {
-    // ترتیب دیں
-    mockWeatherService.getForecasts.mockRejectedValue(new Error('Service unavailable'));
-    
-    // عمل اور تصدیق کریں
-    await expect(tool.execute({
-      location: 'Seattle',
-      days: 3
-    })).rejects.toThrow('Weather service error: Service unavailable');
-  });
-});
-```
-
-### 2. انٹیگریشن ٹیسٹنگ
-
-کلائنٹ درخواستوں سے لے کر سرور جوابات تک مکمل عمل کا ٹیسٹ کریں:
-
-```python
-# پائتھن انٹیگریشن ٹیسٹ کی مثال
-@pytest.mark.asyncio
-async def test_mcp_server_integration():
-    # ایک ٹیسٹ سرور شروع کریں
-    server = McpServer()
-    server.register_tool(WeatherForecastTool(MockWeatherService()))
-    await server.start(port=5000)
-    
-    try:
-        # ایک کلائنٹ بنائیں
-        client = McpClient("http://localhost:5000")
-        
-        # ٹیسٹ ٹول کی دریافت کریں
-        tools = await client.discover_tools()
-        assert "weatherForecast" in [t.name for t in tools]
-        
-        # ٹیسٹ ٹول کی اجرا کریں
-        response = await client.execute_tool("weatherForecast", {
-            "location": "Seattle",
-            "days": 3
-        })
-        
-        # جواب کی تصدیق کریں
-        assert response.status_code == 200
-        assert "Seattle" in response.content[0].text
-        assert len(json.loads(response.content[0].text)["forecasts"]) == 3
-        
-    finally:
-        # صفائی کریں
-        await server.stop()
-```
+آپریشن چیک پوائنٹ اس بات کا ثبوت ہے کہ آپ کی ایپلیکیشن نے کیا ریکارڈ کیا۔
+منزل سے مستند ڈیٹا دوبارہ پڑھنا بیرونی اثر کو ثابت کرتا ہے۔
+اگر یہ ثبوت موجود نہ ہو یا متضاد ہو، تو یہ اندازہ لگانے کے بجائے رک جائیں کہ
+دوبارہ کوشش محفوظ ہے۔
 
 ## کارکردگی کی بہتری
 
-### 1. کیشنگ کی حکمت عملیاں
-
-تاخیر اور وسائل کے استعمال کو کم کرنے کے لیے مناسب کیشنگ نافذ کریں:
-
-
-```csharp
-// C# example with caching
-public class CachedWeatherTool : ITool
-{
-    private readonly IWeatherService _weatherService;
-    private readonly IDistributedCache _cache;
-    private readonly ILogger<CachedWeatherTool> _logger;
-    
-    public CachedWeatherTool(
-        IWeatherService weatherService,
-        IDistributedCache cache,
-        ILogger<CachedWeatherTool> logger)
-    {
-        _weatherService = weatherService;
-        _cache = cache;
-        _logger = logger;
-    }
-    
-    public string Name => "weatherForecast";
-    
-    public async Task<ToolResponse> ExecuteAsync(IDictionary<string, object> parameters)
-    {
-        var location = parameters["location"].ToString();
-        var days = Convert.ToInt32(parameters.GetValueOrDefault("days", 3));
-        
-        // Create cache key
-        string cacheKey = $"weather:{location}:{days}";
-        
-        // Try to get from cache
-        string cachedForecast = await _cache.GetStringAsync(cacheKey);
-        if (!string.IsNullOrEmpty(cachedForecast))
-        {
-            _logger.LogInformation("Cache hit for weather forecast: {Location}", location);
-            return new ToolResponse
-            {
-                Content = new List<ContentItem>
-                {
-                    new TextContent(cachedForecast)
-                }
-            };
-        }
-        
-        // Cache miss - get from service
-        _logger.LogInformation("Cache miss for weather forecast: {Location}", location);
-        var forecast = await _weatherService.GetForecastAsync(location, days);
-        string forecastJson = JsonSerializer.Serialize(forecast);
-        
-        // Store in cache (weather forecasts valid for 1 hour)
-        await _cache.SetStringAsync(
-            cacheKey,
-            forecastJson,
-            new DistributedCacheEntryOptions
-            {
-                AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(1)
-            });
-        
-        return new ToolResponse
-        {
-            Content = new List<ContentItem>
-            {
-                new TextContent(forecastJson)
-            }
-        };
-    }
-}
-```
-
-#### 2. انحصار انجیکشن اور جانچ پذیری
-
-ایسے آلات ڈیزائن کریں جو اپنے انحصارات کنسٹرکٹر انجیکشن کے ذریعہ وصول کریں، اس طرح انہیں جانچنے اور ترتیب دینے کے قابل بنایا جا سکے:
-
-```java
-// جاوا کی مثال ساتھ انحصار انجکشن
-public class CurrencyConversionTool implements Tool {
-    private final ExchangeRateService exchangeService;
-    private final CacheService cacheService;
-    private final Logger logger;
-    
-    // کنسٹرکٹر کے ذریعے انجکت شدہ انحصار
-    public CurrencyConversionTool(
-            ExchangeRateService exchangeService,
-            CacheService cacheService,
-            Logger logger) {
-        this.exchangeService = exchangeService;
-        this.cacheService = cacheService;
-        this.logger = logger;
-    }
-    
-    // ٹول کا نفاذ
-    // ...
-}
-```
-
-#### 3. تشکیل پذیر آلات
-
-ایسے آلات ڈیزائن کریں جو ایک ساتھ جوڑے جا سکیں تاکہ مزید پیچیدہ ورک فلو بنائے جا سکیں:
-
-```python
-# پائتھن کی مثال جو قابل ملاپ اوزار دکھا رہی ہے
-class DataFetchTool(Tool):
-    def get_name(self):
-        return "dataFetch"
-    
-    # نفاذ...
-
-class DataAnalysisTool(Tool):
-    def get_name(self):
-        return "dataAnalysis"
-    
-    # یہ آلہ dataFetch آلے کے نتائج استعمال کر سکتا ہے
-    async def execute_async(self, request):
-        # نفاذ...
-        pass
-
-class DataVisualizationTool(Tool):
-    def get_name(self):
-        return "dataVisualize"
-    
-    # یہ آلہ dataAnalysis آلے کے نتائج استعمال کر سکتا ہے
-    async def execute_async(self, request):
-        # نفاذ...
-        pass
-
-# یہ اوزار خود مختار طور پر یا ورک فلو کے حصہ کے طور پر استعمال کیے جا سکتے ہیں
-```
-
-### اسکیمہ ڈیزائن کی بہترین مشقیں
-
-اسکیمہ ماڈل اور آپ کے آلے کے درمیان معاہدہ ہے۔ اچھی طرح ڈیزائن کیے گئے اسکیمے بہتر آلے کی قابلِ استعمالیت کا باعث بنتے ہیں۔
-
-#### 1. واضح پیرامیٹر کی تفصیلات
-
-ہر پیرامیٹر کے لئے وضاحتی معلومات ہمیشہ شامل کریں:
-
-```csharp
-public object GetSchema()
-{
-    return new {
-        type = "object",
-        properties = new {
-            query = new { 
-                type = "string", 
-                description = "Search query text. Use precise keywords for better results." 
-            },
-            filters = new {
-                type = "object",
-                description = "Optional filters to narrow down search results",
-                properties = new {
-                    dateRange = new { 
-                        type = "string", 
-                        description = "Date range in format YYYY-MM-DD:YYYY-MM-DD" 
-                    },
-                    category = new { 
-                        type = "string", 
-                        description = "Category name to filter by" 
-                    }
-                }
-            },
-            limit = new { 
-                type = "integer", 
-                description = "Maximum number of results to return (1-50)",
-                default = 10
-            }
-        },
-        required = new[] { "query" }
-    };
-}
-```
-
-#### 2. توثیقی پابندیاں
-
-غلط ان پٹ کو روکنے کے لیے توثیقی پابندیاں شامل کریں:
-
-```java
-Map<String, Object> getSchema() {
-    Map<String, Object> schema = new HashMap<>();
-    schema.put("type", "object");
-    
-    Map<String, Object> properties = new HashMap<>();
-    
-    // ای میل پراپرٹی فارمیٹ کی تصدیق کے ساتھ
-    Map<String, Object> email = new HashMap<>();
-    email.put("type", "string");
-    email.put("format", "email");
-    email.put("description", "User email address");
-    
-    // عمر پراپرٹی عددی پابندیوں کے ساتھ
-    Map<String, Object> age = new HashMap<>();
-    age.put("type", "integer");
-    age.put("minimum", 13);
-    age.put("maximum", 120);
-    age.put("description", "User age in years");
-    
-    // گنتی کی گئی پراپرٹی
-    Map<String, Object> subscription = new HashMap<>();
-    subscription.put("type", "string");
-    subscription.put("enum", Arrays.asList("free", "basic", "premium"));
-    subscription.put("default", "free");
-    subscription.put("description", "Subscription tier");
-    
-    properties.put("email", email);
-    properties.put("age", age);
-    properties.put("subscription", subscription);
-    
-    schema.put("properties", properties);
-    schema.put("required", Arrays.asList("email"));
-    
-    return schema;
-}
-```
-
-#### 3. مستقل واپسی کے ڈھانچے
-
-نتائج کی تشریح کو آسان بنانے کے لیے آپ کے جواب کے ڈھانچے میں مستقل مزاجی برقرار رکھیں:
-
-```python
-async def execute_async(self, request):
-    try:
-        # درخواست کو پروسیس کریں
-        results = await self._search_database(request.parameters["query"])
-        
-        # ہمیشہ ایک مستقل ساخت واپس کریں
-        return ToolResponse(
-            result={
-                "matches": [self._format_item(item) for item in results],
-                "totalCount": len(results),
-                "queryTime": calculation_time_ms,
-                "status": "success"
-            }
-        )
-    except Exception as e:
-        return ToolResponse(
-            result={
-                "matches": [],
-                "totalCount": 0,
-                "queryTime": 0,
-                "status": "error",
-                "error": str(e)
-            }
-        )
-    
-def _format_item(self, item):
-    """Ensures each item has a consistent structure"""
-    return {
-        "id": item.id,
-        "title": item.title,
-        "summary": item.summary[:100] + "..." if len(item.summary) > 100 else item.summary,
-        "url": item.url,
-        "relevance": item.score
-    }
-```
-
-### ایرر ہینڈلنگ
-
-معتبر ایرر ہینڈلنگ MCP آلات کی پائداری کو برقرار رکھنے کے لیے اہم ہے۔
-
-#### 1. نرم مزاج ایرر ہینڈلنگ
-
-مناسب سطحوں پر ایرر کو سنبھالیں اور معلوماتی پیغامات فراہم کریں:
-
-```csharp
-public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-{
-    try
-    {
-        string fileId = request.Parameters.GetProperty("fileId").GetString();
-        
-        try
-        {
-            var fileData = await _fileService.GetFileAsync(fileId);
-            return new ToolResponse { 
-                Result = JsonSerializer.SerializeToElement(fileData) 
-            };
-        }
-        catch (FileNotFoundException)
-        {
-            throw new ToolExecutionException($"File not found: {fileId}");
-        }
-        catch (UnauthorizedAccessException)
-        {
-            throw new ToolExecutionException("You don't have permission to access this file");
-        }
-        catch (Exception ex) when (ex is IOException || ex is TimeoutException)
-        {
-            _logger.LogError(ex, "Error accessing file {FileId}", fileId);
-            throw new ToolExecutionException("Error accessing file: The service is temporarily unavailable");
-        }
-    }
-    catch (JsonException)
-    {
-        throw new ToolExecutionException("Invalid file ID format");
-    }
-    catch (Exception ex)
-    {
-        _logger.LogError(ex, "Unexpected error in FileAccessTool");
-        throw new ToolExecutionException("An unexpected error occurred");
-    }
-}
-```
-
-#### 2. منظم ایرر جوابات
-
-جب ممکن ہو تو منظم ایرر معلومات واپس کریں:
-
-```java
-@Override
-public ToolResponse execute(ToolRequest request) {
-    try {
-        // عمل درآمد
-    } catch (Exception ex) {
-        Map<String, Object> errorResult = new HashMap<>();
-        
-        errorResult.put("success", false);
-        
-        if (ex instanceof ValidationException) {
-            ValidationException validationEx = (ValidationException) ex;
-            
-            errorResult.put("errorType", "validation");
-            errorResult.put("errorMessage", validationEx.getMessage());
-            errorResult.put("validationErrors", validationEx.getErrors());
-            
-            return new ToolResponse.Builder()
-                .setResult(errorResult)
-                .build();
-        }
-        
-        // دیگر استثنائیں ToolExecutionException کے طور پر دوبارہ پھینکیں
-        throw new ToolExecutionException("Tool execution failed: " + ex.getMessage(), ex);
-    }
-}
-```
-
-#### 3. ریٹری لاجک
-
-عمومی ریٹری لاجک صرف پڑھنے-صرف کالز یا ایسی کارروائیوں کے لیے استعمال کریں جن کے
-نیچے کے معاہدے پہلے ہی مطلق ہوں۔ مؤثر کارروائیوں کے لیے، درخواست بھیجنے کے بعد
-ٹائم آؤٹ مبہم ہوتا ہے۔ مقتدر اسٹیٹ کو درست کریں اور
-دوبارہ چلانے سے پہلے ایک ہی مستحکم آپریشن کلید کو دوبارہ استعمال کریں۔ دیکھیں
-[reliability sidecar companion lesson](./reliability-sidecars/README.md).
-
-درج ذیل محدود ریٹری لوپ پڑھنے-صرف تلاش کے لیے مناسب ہے:
-
-```python
-async def execute_async(self, request):
-    max_retries = 3
-    retry_count = 0
-    base_delay = 1  # سیکنڈ
-    
-    while retry_count < max_retries:
-        try:
-            # ایک ریڈ اونلی بیرونی API کال کریں
-            return await self._call_read_only_api(request.parameters)
-        except TransientError as e:
-            retry_count += 1
-            if retry_count >= max_retries:
-                raise ToolExecutionException(f"Operation failed after {max_retries} attempts: {str(e)}")
-                
-            # نمایاں بیک آف
-            delay = base_delay * (2 ** (retry_count - 1))
-            logging.warning(f"Transient error, retrying in {delay}s: {str(e)}")
-            await asyncio.sleep(delay)
-        except Exception as e:
-            # غیر عارضی خرابی، دوبارہ کوشش نہ کریں
-            raise ToolExecutionException(f"Operation failed: {str(e)}")
-```
-
-### کارکردگی کی اصلاح
-
-#### 1. کیشنگ
-
-مہنگی کارروائیوں کے لیے کیشنگ کو نافذ کریں:
-
-```csharp
-public class CachedDataTool : IMcpTool
-{
-    private readonly IDatabase _database;
-    private readonly IMemoryCache _cache;
-    
-    public CachedDataTool(IDatabase database, IMemoryCache cache)
-    {
-        _database = database;
-        _cache = cache;
-    }
-    
-    public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-    {
-        var query = request.Parameters.GetProperty("query").GetString();
-        
-        // Create cache key based on parameters
-        var cacheKey = $"data_query_{ComputeHash(query)}";
-        
-        // Try to get from cache first
-        if (_cache.TryGetValue(cacheKey, out var cachedResult))
-        {
-            return new ToolResponse { Result = cachedResult };
-        }
-        
-        // Cache miss - perform actual query
-        var result = await _database.QueryAsync(query);
-        
-        // Store in cache with expiration
-        var cacheOptions = new MemoryCacheEntryOptions()
-            .SetAbsoluteExpiration(TimeSpan.FromMinutes(15));
-            
-        _cache.Set(cacheKey, JsonSerializer.SerializeToElement(result), cacheOptions);
-        
-        return new ToolResponse { Result = JsonSerializer.SerializeToElement(result) };
-    }
-    
-    private string ComputeHash(string input)
-    {
-        // Implementation to generate stable hash for cache key
-    }
-}
-```
-
-#### 2. غیر ہم آہنگی پراسیسنگ
-
-آئی/او-باؤنڈ کارروائیوں کے لیے غیر ہم آہنگی پروگرامنگ نمونوں کا استعمال کریں:
-
-```java
-public class AsyncDocumentProcessingTool implements Tool {
-    private final DocumentService documentService;
-    private final ExecutorService executorService;
-    
-    @Override
-    public ToolResponse execute(ToolRequest request) {
-        String documentId = request.getParameters().get("documentId").asText();
-        
-        // طویل مدتی آپریشنز کے لیے فوری طور پر پراسیسنگ ID لوٹائیں
-        String processId = UUID.randomUUID().toString();
-        
-        // اسینک پروسیسنگ شروع کریں
-        CompletableFuture.runAsync(() -> {
-            try {
-                // طویل مدتی آپریشن انجام دیں
-                documentService.processDocument(documentId);
-                
-                // اسٹیٹس اپڈیٹ کریں (عام طور پر ڈیٹا بیس میں محفوظ کی جاتی ہے)
-                processStatusRepository.updateStatus(processId, "completed");
-            } catch (Exception ex) {
-                processStatusRepository.updateStatus(processId, "failed", ex.getMessage());
-            }
-        }, executorService);
-        
-        // عمل کی ID کے ساتھ فوری جواب دیں
-        Map<String, Object> result = new HashMap<>();
-        result.put("processId", processId);
-        result.put("status", "processing");
-        result.put("estimatedCompletionTime", ZonedDateTime.now().plusMinutes(5));
-        
-        return new ToolResponse.Builder().setResult(result).build();
-    }
-    
-    // ساتھی اسٹیٹس چیک ٹول
-    public class ProcessStatusTool implements Tool {
-        @Override
-        public ToolResponse execute(ToolRequest request) {
-            String processId = request.getParameters().get("processId").asText();
-            ProcessStatus status = processStatusRepository.getStatus(processId);
-            
-            return new ToolResponse.Builder().setResult(status).build();
-        }
-    }
-}
-```
-
-#### 3. وسائل کی تھروٹلنگ
-
-اوورلوڈ روکنے کے لیے وسائل کی تھروٹلنگ نافذ کریں:
-
-```python
-class ThrottledApiTool(Tool):
-    def __init__(self):
-        self.rate_limiter = TokenBucketRateLimiter(
-            tokens_per_second=5,  # ہر سیکنڈ 5 درخواستیں اجازت دیں
-            bucket_size=10        # ایک دم میں 10 درخواستیں تک کی اجازت دیں
-        )
-    
-    async def execute_async(self, request):
-        # چیک کریں کہ کیا ہم آگے بڑھ سکتے ہیں یا انتظار کرنا ہوگا
-        delay = self.rate_limiter.get_delay_time()
-        
-        if delay > 0:
-            if delay > 2.0:  # اگر انتظار بہت زیادہ ہو جائے
-                raise ToolExecutionException(
-                    f"Rate limit exceeded. Please try again in {delay:.1f} seconds."
-                )
-            else:
-                # مناسب تأخیر کے وقت کے لئے انتظار کریں
-                await asyncio.sleep(delay)
-        
-        # ایک ٹوکن استعمال کریں اور درخواست کے ساتھ آگے بڑھیں
-        self.rate_limiter.consume()
-        
-        # API کو کال کریں
-        result = await self._call_api(request.parameters)
-        return ToolResponse(result=result)
-
-class TokenBucketRateLimiter:
-    def __init__(self, tokens_per_second, bucket_size):
-        self.tokens_per_second = tokens_per_second
-        self.bucket_size = bucket_size
-        self.tokens = bucket_size
-        self.last_refill = time.time()
-        self.lock = asyncio.Lock()
-    
-    async def get_delay_time(self):
-        async with self.lock:
-            self._refill()
-            if self.tokens >= 1:
-                return 0
-            
-            # اگلے دستیاب ٹوکن تک کا وقت حساب کریں
-            return (1 - self.tokens) / self.tokens_per_second
-    
-    async def consume(self):
-        async with self.lock:
-            self._refill()
-            self.tokens -= 1
-    
-    def _refill(self):
-        now = time.time()
-        elapsed = now - self.last_refill
-        
-        # گذرے ہوئے وقت کی بنیاد پر نئے ٹوکن شامل کریں
-        new_tokens = elapsed * self.tokens_per_second
-        self.tokens = min(self.bucket_size, self.tokens + new_tokens)
-        self.last_refill = now
-```
-
-### سیکیورٹی کی بہترین مشقیں
-
-#### 1. ان پٹ کی توثیق
-
-ان پٹ پیرامیٹرز کی مکمل جانچ کریں:
-
-```csharp
-public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-{
-    // Validate parameters exist
-    if (!request.Parameters.TryGetProperty("query", out var queryProp))
-    {
-        throw new ToolExecutionException("Missing required parameter: query");
-    }
-    
-    // Validate correct type
-    if (queryProp.ValueKind != JsonValueKind.String)
-    {
-        throw new ToolExecutionException("Query parameter must be a string");
-    }
-    
-    var query = queryProp.GetString();
-    
-    // Validate string content
-    if (string.IsNullOrWhiteSpace(query))
-    {
-        throw new ToolExecutionException("Query parameter cannot be empty");
-    }
-    
-    if (query.Length > 500)
-    {
-        throw new ToolExecutionException("Query parameter exceeds maximum length of 500 characters");
-    }
-    
-    // Check for SQL injection attacks if applicable
-    if (ContainsSqlInjection(query))
-    {
-        throw new ToolExecutionException("Invalid query: contains potentially unsafe SQL");
-    }
-    
-    // Proceed with execution
-    // ...
-}
-```
-
-#### 2. اجازت کی جانچ
-
-مناسب اجازت کی جانچ نافذ کریں:
-
-```java
-@Override
-public ToolResponse execute(ToolRequest request) {
-    // درخواست سے صارف کا سیاق و سباق حاصل کریں
-    UserContext user = request.getContext().getUserContext();
-    
-    // چیک کریں کہ آیا صارف کے پاس مطلوبہ اجازتیں ہیں
-    if (!authorizationService.hasPermission(user, "documents:read")) {
-        throw new ToolExecutionException("User does not have permission to access documents");
-    }
-    
-    // مخصوص وسائل کے لیے، اس وسیلہ تک رسائی کی جانچ کریں
-    String documentId = request.getParameters().get("documentId").asText();
-    if (!documentService.canUserAccess(user.getId(), documentId)) {
-        throw new ToolExecutionException("Access denied to the requested document");
-    }
-    
-    // آلے کے نفاذ کے ساتھ آگے بڑھیں
-    // ...
-}
-```
-
-#### 3. حساس ڈیٹا کی ہینڈلنگ
-
-حساس ڈیٹا کو احتیاط سے سنبھالیں:
-
-```python
-class SecureDataTool(Tool):
-    def get_schema(self):
-        return {
-            "type": "object",
-            "properties": {
-                "userId": {"type": "string"},
-                "includeSensitiveData": {"type": "boolean", "default": False}
-            },
-            "required": ["userId"]
-        }
-    
-    async def execute_async(self, request):
-        user_id = request.parameters["userId"]
-        include_sensitive = request.parameters.get("includeSensitiveData", False)
-        
-        # صارف کا ڈیٹا حاصل کریں
-        user_data = await self.user_service.get_user_data(user_id)
-        
-        # حساس فیلڈز کو فلٹر کریں جب تک کہ کھلے عام درخواست نہ کی گئی ہو اور اجازت نہ دی گئی ہو
-        if not include_sensitive or not self._is_authorized_for_sensitive_data(request):
-            user_data = self._redact_sensitive_fields(user_data)
-        
-        return ToolResponse(result=user_data)
-    
-    def _is_authorized_for_sensitive_data(self, request):
-        # درخواست کے سیاق و سباق میں اجازت کی سطح چیک کریں
-        auth_level = request.context.get("authorizationLevel")
-        return auth_level == "admin"
-    
-    def _redact_sensitive_fields(self, user_data):
-        # اصل کو تبدیل کرنے سے بچنے کے لیے ایک نقل بنائیں
-        redacted = user_data.copy()
-        
-        # مخصوص حساس فیلڈز کو مسخ کریں
-        sensitive_fields = ["ssn", "creditCardNumber", "password"]
-        for field in sensitive_fields:
-            if field in redacted:
-                redacted[field] = "REDACTED"
-        
-        # نیسٹڈ حساس ڈیٹا کو مسخ کریں
-        if "financialInfo" in redacted:
-            redacted["financialInfo"] = {"available": True, "accessRestricted": True}
-        
-        return redacted
-```
-
-## MCP آلات کے لیے جانچ کی بہترین مشقیں
-
-مکمل جانچ اس بات کو یقینی بناتی ہے کہ MCP آلات درست طریقے سے کام کریں، ایج کیسز کو سنبھالیں، اور نظام کے باقی حصے کے ساتھ مناسب انضمام کریں۔
-
-### یونٹ ٹیسٹنگ
-
-#### 1. ہر آلے کی علیحدہ جانچ کریں
-
-ہر آلے کی فعالیت کے لیے مخصوص ٹیسٹ بنائیں:
-
-```csharp
-[Fact]
-public async Task WeatherTool_ValidLocation_ReturnsCorrectForecast()
-{
-    // Arrange
-    var mockWeatherService = new Mock<IWeatherService>();
-    mockWeatherService
-        .Setup(s => s.GetForecastAsync("Seattle", 3))
-        .ReturnsAsync(new WeatherForecast(/* test data */));
-    
-    var tool = new WeatherForecastTool(mockWeatherService.Object);
-    
-    var request = new ToolRequest(
-        toolName: "weatherForecast",
-        parameters: JsonSerializer.SerializeToElement(new { 
-            location = "Seattle", 
-            days = 3 
-        })
-    );
-    
-    // Act
-    var response = await tool.ExecuteAsync(request);
-    
-    // Assert
-    Assert.NotNull(response);
-    var result = JsonSerializer.Deserialize<WeatherForecast>(response.Result);
-    Assert.Equal("Seattle", result.Location);
-    Assert.Equal(3, result.DailyForecasts.Count);
-}
-
-[Fact]
-public async Task WeatherTool_InvalidLocation_ThrowsToolExecutionException()
-{
-    // Arrange
-    var mockWeatherService = new Mock<IWeatherService>();
-    mockWeatherService
-        .Setup(s => s.GetForecastAsync("InvalidLocation", It.IsAny<int>()))
-        .ThrowsAsync(new LocationNotFoundException("Location not found"));
-    
-    var tool = new WeatherForecastTool(mockWeatherService.Object);
-    
-    var request = new ToolRequest(
-        toolName: "weatherForecast",
-        parameters: JsonSerializer.SerializeToElement(new { 
-            location = "InvalidLocation", 
-            days = 3 
-        })
-    );
-    
-    // Act & Assert
-    var exception = await Assert.ThrowsAsync<ToolExecutionException>(
-        () => tool.ExecuteAsync(request)
-    );
-    
-    Assert.Contains("Location not found", exception.Message);
-}
-```
-
-#### 2. اسکیمہ توثیق کی جانچ
-
-جانچ کریں کہ اسکیمے درست ہیں اور پابندیاں مناسب طریقے سے لاگو کر رہے ہیں:
-
-```java
-@Test
-public void testSchemaValidation() {
-    // ٹول کی مثال بنائیں
-    SearchTool searchTool = new SearchTool();
-    
-    // خاکہ حاصل کریں
-    Object schema = searchTool.getSchema();
-    
-    // تصدیق کے لئے خاکہ کو JSON میں تبدیل کریں
-    String schemaJson = objectMapper.writeValueAsString(schema);
-    
-    // تصدیق کریں کہ خاکہ درست JSONSchema ہے
-    JsonSchemaFactory factory = JsonSchemaFactory.byDefault();
-    JsonSchema jsonSchema = factory.getJsonSchema(schemaJson);
-    
-    // درست پیرا میٹرز کا آزمائش کریں
-    JsonNode validParams = objectMapper.createObjectNode()
-        .put("query", "test query")
-        .put("limit", 5);
-        
-    ProcessingReport validReport = jsonSchema.validate(validParams);
-    assertTrue(validReport.isSuccess());
-    
-    // مطلوبہ پیرا میٹر کے بغیر آزمائش کریں
-    JsonNode missingRequired = objectMapper.createObjectNode()
-        .put("limit", 5);
-        
-    ProcessingReport missingReport = jsonSchema.validate(missingRequired);
-    assertFalse(missingReport.isSuccess());
-    
-    // غلط پیرا میٹر قسم کا آزمائش کریں
-    JsonNode invalidType = objectMapper.createObjectNode()
-        .put("query", "test")
-        .put("limit", "not-a-number");
-        
-    ProcessingReport invalidReport = jsonSchema.validate(invalidType);
-    assertFalse(invalidReport.isSuccess());
-}
-```
-
-#### 3. ایرر ہینڈلنگ ٹیسٹس
-
-مخصوص ایرر حالات کے لیے ٹیسٹ بنائیں:
-
-```python
-@pytest.mark.asyncio
-async def test_api_tool_handles_timeout():
-    # ترتیب دیں
-    tool = ApiTool(timeout=0.1)  # بہت کم وقت ختم ہونا
-    
-    # ایک درخواست کی نقاب کشائی کریں جو وقت ختم ہو جائے گی
-    with aioresponses() as mocked:
-        mocked.get(
-            "https://api.example.com/data",
-            callback=lambda *args, **kwargs: asyncio.sleep(0.5)  # وقت ختم ہونے سے زیادہ طویل
-        )
-        
-        request = ToolRequest(
-            tool_name="apiTool",
-            parameters={"url": "https://api.example.com/data"}
-        )
-        
-        # عمل کریں اور یقین دہانی کریں
-        with pytest.raises(ToolExecutionException) as exc_info:
-            await tool.execute_async(request)
-        
-        # استثناء کے پیغام کی تصدیق کریں
-        assert "timed out" in str(exc_info.value).lower()
-
-@pytest.mark.asyncio
-async def test_api_tool_handles_rate_limiting():
-    # ترتیب دیں
-    tool = ApiTool()
-    
-    # ایک حد شدہ ردعمل کی نقاب کشائی کریں
-    with aioresponses() as mocked:
-        mocked.get(
-            "https://api.example.com/data",
-            status=429,
-            headers={"Retry-After": "2"},
-            body=json.dumps({"error": "Rate limit exceeded"})
-        )
-        
-        request = ToolRequest(
-            tool_name="apiTool",
-            parameters={"url": "https://api.example.com/data"}
-        )
-        
-        # عمل کریں اور یقین دہانی کریں
-        with pytest.raises(ToolExecutionException) as exc_info:
-            await tool.execute_async(request)
-        
-        # استثناء میں حد رفتار کی معلومات شامل ہونے کی تصدیق کریں
-        error_msg = str(exc_info.value).lower()
-        assert "rate limit" in error_msg
-        assert "try again" in error_msg
-```
-
-### انضمامی جانچ
-
-#### 1. ٹول چین ٹیسٹنگ
-
-متوقع امتزاج میں مل کر کام کرنے والے آلات کی جانچ کریں:
-
-```csharp
-[Fact]
-public async Task DataProcessingWorkflow_CompletesSuccessfully()
-{
-    // Arrange
-    var dataFetchTool = new DataFetchTool(mockDataService.Object);
-    var analysisTools = new DataAnalysisTool(mockAnalysisService.Object);
-    var visualizationTool = new DataVisualizationTool(mockVisualizationService.Object);
-    
-    var toolRegistry = new ToolRegistry();
-    toolRegistry.RegisterTool(dataFetchTool);
-    toolRegistry.RegisterTool(analysisTools);
-    toolRegistry.RegisterTool(visualizationTool);
-    
-    var workflowExecutor = new WorkflowExecutor(toolRegistry);
-    
-    // Act
-    var result = await workflowExecutor.ExecuteWorkflowAsync(new[] {
-        new ToolCall("dataFetch", new { source = "sales2023" }),
-        new ToolCall("dataAnalysis", ctx => new { 
-            data = ctx.GetResult("dataFetch"),
-            analysis = "trend" 
-        }),
-        new ToolCall("dataVisualize", ctx => new {
-            analysisResult = ctx.GetResult("dataAnalysis"),
-            type = "line-chart"
-        })
-    });
-    
-    // Assert
-    Assert.NotNull(result);
-    Assert.True(result.Success);
-    Assert.NotNull(result.GetResult("dataVisualize"));
-    Assert.Contains("chartUrl", result.GetResult("dataVisualize").ToString());
-}
-```
-
-#### 2. MCP سرور کی جانچ
-
-مکمل ٹول رجسٹریشن اور عمل درآمد کے ساتھ MCP سرور کی جانچ کریں:
-
-```java
-@SpringBootTest
-@AutoConfigureMockMvc
-public class McpServerIntegrationTest {
-    
-    @Autowired
-    private MockMvc mockMvc;
-    
-    @Autowired
-    private ObjectMapper objectMapper;
-    
-    @Test
-    public void testToolDiscovery() throws Exception {
-        // دریافت کے اینڈ پوائنٹ کا ٹیسٹ کریں
-        mockMvc.perform(get("/mcp/tools"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.tools").isArray())
-            .andExpect(jsonPath("$.tools[*].name").value(hasItems(
-                "weatherForecast", "calculator", "documentSearch"
-            )));
-    }
-    
-    @Test
-    public void testToolExecution() throws Exception {
-        // ٹول کی درخواست بنائیں
-        Map<String, Object> request = new HashMap<>();
-        request.put("toolName", "calculator");
-        
-        Map<String, Object> parameters = new HashMap<>();
-        parameters.put("operation", "add");
-        parameters.put("a", 5);
-        parameters.put("b", 7);
-        request.put("parameters", parameters);
-        
-        // درخواست بھیجیں اور جواب کی تصدیق کریں
-        mockMvc.perform(post("/mcp/execute")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(request)))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.result.value").value(12));
-    }
-    
-    @Test
-    public void testToolValidation() throws Exception {
-        // غلط ٹول کی درخواست بنائیں
-        Map<String, Object> request = new HashMap<>();
-        request.put("toolName", "calculator");
-        
-        Map<String, Object> parameters = new HashMap<>();
-        parameters.put("operation", "divide");
-        parameters.put("a", 10);
-        // پیرامیٹر "b" غائب ہے
-        request.put("parameters", parameters);
-        
-        // درخواست بھیجیں اور غلطی کے جواب کی تصدیق کریں
-        mockMvc.perform(post("/mcp/execute")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(request)))
-            .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.error").exists());
-    }
-}
-```
-
-#### 3. مکمل ورک فلو کی جانچ
-
-ماڈل پرامپٹ سے لے کر ٹول کے عمل درآمد تک مکمل ورک فلو کی جانچ کریں:
-
-
-```python
-@pytest.mark.asyncio
-async def test_model_interaction_with_tool():
-    # ترتیب دیں - MCP کلائنٹ اور ماک ماڈل ترتیب دیں
-    mcp_client = McpClient(server_url="http://localhost:5000")
-    
-    # ماک ماڈل جوابات
-    mock_model = MockLanguageModel([
-        MockResponse(
-            "What's the weather in Seattle?",
-            tool_calls=[{
-                "tool_name": "weatherForecast",
-                "parameters": {"location": "Seattle", "days": 3}
-            }]
-        ),
-        MockResponse(
-            "Here's the weather forecast for Seattle:\n- Today: 65°F, Partly Cloudy\n- Tomorrow: 68°F, Sunny\n- Day after: 62°F, Rain",
-            tool_calls=[]
-        )
-    ])
-    
-    # ماک موسم کا آلہ جواب
-    with aioresponses() as mocked:
-        mocked.post(
-            "http://localhost:5000/mcp/execute",
-            payload={
-                "result": {
-                    "location": "Seattle",
-                    "forecast": [
-                        {"date": "2023-06-01", "temperature": 65, "conditions": "Partly Cloudy"},
-                        {"date": "2023-06-02", "temperature": 68, "conditions": "Sunny"},
-                        {"date": "2023-06-03", "temperature": 62, "conditions": "Rain"}
-                    ]
-                }
-            }
-        )
-        
-        # عمل کریں
-        response = await mcp_client.send_prompt(
-            "What's the weather in Seattle?",
-            model=mock_model,
-            allowed_tools=["weatherForecast"]
-        )
-        
-        # یقین دہانی کریں
-        assert "Seattle" in response.generated_text
-        assert "65" in response.generated_text
-        assert "Sunny" in response.generated_text
-        assert "Rain" in response.generated_text
-        assert len(response.tool_calls) == 1
-        assert response.tool_calls[0].tool_name == "weatherForecast"
-```
-
-### کارکردگی کی جانچ
-
-#### 1. لوڈ ٹیسٹنگ
-
-جانچیں کہ آپ کا MCP سرور کتنے متوازی درخواستیں سنبھال سکتا ہے:
-
-```csharp
-[Fact]
-public async Task McpServer_HandlesHighConcurrency()
-{
-    // Arrange
-    var server = new McpServer(
-        name: "TestServer",
-        version: "1.0",
-        maxConcurrentRequests: 100
-    );
-    
-    server.RegisterTool(new FastExecutingTool());
-    await server.StartAsync();
-    
-    var client = new McpClient("http://localhost:5000");
-    
-    // Act
-    var tasks = new List<Task<McpResponse>>();
-    for (int i = 0; i < 1000; i++)
-    {
-        tasks.Add(client.ExecuteToolAsync("fastTool", new { iteration = i }));
-    }
-    
-    var results = await Task.WhenAll(tasks);
-    
-    // Assert
-    Assert.Equal(1000, results.Length);
-    Assert.All(results, r => Assert.NotNull(r));
-}
-```
-
-#### 2. اسٹریس ٹیسٹنگ
-
-نظام کو انتہائی بوجھ کے تحت جانچیں:
-
-```java
-@Test
-public void testServerUnderStress() {
-    int maxUsers = 1000;
-    int rampUpTimeSeconds = 60;
-    int testDurationSeconds = 300;
-    
-    // جے میٹر کو اسٹریس ٹیسٹنگ کے لیے سیٹ اپ کریں
-    StandardJMeterEngine jmeter = new StandardJMeterEngine();
-    
-    // جے میٹر ٹیسٹ پلان کو ترتیب دیں
-    HashTree testPlanTree = new HashTree();
-    
-    // ٹیسٹ پلان، تھریڈ گروپ، سیمپلرز وغیرہ بنائیں
-    TestPlan testPlan = new TestPlan("MCP Server Stress Test");
-    testPlanTree.add(testPlan);
-    
-    ThreadGroup threadGroup = new ThreadGroup();
-    threadGroup.setNumThreads(maxUsers);
-    threadGroup.setRampUp(rampUpTimeSeconds);
-    threadGroup.setScheduler(true);
-    threadGroup.setDuration(testDurationSeconds);
-    
-    testPlanTree.add(threadGroup);
-    
-    // ٹول کے نفاذ کے لیے HTTP سیمپلر شامل کریں
-    HTTPSampler toolExecutionSampler = new HTTPSampler();
-    toolExecutionSampler.setDomain("localhost");
-    toolExecutionSampler.setPort(5000);
-    toolExecutionSampler.setPath("/mcp/execute");
-    toolExecutionSampler.setMethod("POST");
-    toolExecutionSampler.addArgument("toolName", "calculator");
-    toolExecutionSampler.addArgument("parameters", "{\"operation\":\"add\",\"a\":5,\"b\":7}");
-    
-    threadGroup.add(toolExecutionSampler);
-    
-    // لسنرز شامل کریں
-    SummaryReport summaryReport = new SummaryReport();
-    threadGroup.add(summaryReport);
-    
-    // ٹیسٹ چلائیں
-    jmeter.configure(testPlanTree);
-    jmeter.run();
-    
-    // نتائج کی توثیق کریں
-    assertEquals(0, summaryReport.getErrorCount());
-    assertTrue(summaryReport.getAverage() < 200); // اوسط ردعمل کا وقت < 200 ملی سیکنڈ
-    assertTrue(summaryReport.getPercentile(90.0) < 500); // 90 ویں فیصدی < 500 ملی سیکنڈ
-}
-```
-
-#### 3. مانیٹرنگ اور پروفائلنگ
-
-طویل مدتی کارکردگی کے تجزیے کے لیے مانیٹرنگ قائم کریں:
-
-```python
-# ایم سی پی سرور کے لیے مانیٹرنگ کو ترتیب دیں
-def configure_monitoring(server):
-    # پرومیٹھیئس میٹرکس کو سیٹ اپ کریں
-    prometheus_metrics = {
-        "request_count": Counter("mcp_requests_total", "Total MCP requests"),
-        "request_latency": Histogram(
-            "mcp_request_duration_seconds", 
-            "Request duration in seconds",
-            buckets=[0.01, 0.05, 0.1, 0.5, 1.0, 2.5, 5.0, 10.0]
-        ),
-        "tool_execution_count": Counter(
-            "mcp_tool_executions_total", 
-            "Tool execution count",
-            labelnames=["tool_name"]
-        ),
-        "tool_execution_latency": Histogram(
-            "mcp_tool_duration_seconds", 
-            "Tool execution duration in seconds",
-            labelnames=["tool_name"],
-            buckets=[0.01, 0.05, 0.1, 0.5, 1.0, 2.5, 5.0, 10.0]
-        ),
-        "tool_errors": Counter(
-            "mcp_tool_errors_total",
-            "Tool execution errors",
-            labelnames=["tool_name", "error_type"]
-        )
-    }
-    
-    # میٹرکس کی وقت بندی اور ریکارڈنگ کے لیے مڈل ویئر شامل کریں
-    server.add_middleware(PrometheusMiddleware(prometheus_metrics))
-    
-    # میٹرکس اینڈ پوائنٹ کو ظاہر کریں
-    @server.router.get("/metrics")
-    async def metrics():
-        return generate_latest()
-    
-    return server
-```
-
-## MCP ورک فلو ڈیزائن پیٹرنز
-
-اچھی طرح سے ڈیزائن کیے گئے MCP ورک فلو افادیت، بھروسے مندی، اور دیکھ بھال کی صلاحیت کو بہتر بناتے ہیں۔ یہاں کلیدی پیٹرنز درج ہیں جن پر عمل کرنا چاہیے:
-
-### 1. چین آف ٹولز پیٹرن
-
-متعدد ٹولز کو ایک سلسلہ وار طور پر مربوط کریں جہاں ہر ٹول کی آؤٹ پٹ اگلے کے ان پٹ بن جائے:
-
-```python
-# پائتھن چین آف ٹولز کی تنفیذ
-class ChainWorkflow:
-    def __init__(self, tools_chain):
-        self.tools_chain = tools_chain  # تسلسل میں چلانے کے لیے ٹولز کے ناموں کی فہرست
-    
-    async def execute(self, mcp_client, initial_input):
-        current_result = initial_input
-        all_results = {"input": initial_input}
-        
-        for tool_name in self.tools_chain:
-            # چین میں ہر ٹول کو چلائیں، پچھلا نتیجہ پاس کریں
-            response = await mcp_client.execute_tool(tool_name, current_result)
-            
-            # نتیجہ محفوظ کریں اور اگلے ٹول کے لیے ان پٹ کے طور پر استعمال کریں
-            all_results[tool_name] = response.result
-            current_result = response.result
-        
-        return {
-            "final_result": current_result,
-            "all_results": all_results
-        }
-
-# استعمال کی مثال
-data_processing_chain = ChainWorkflow([
-    "dataFetch",
-    "dataCleaner",
-    "dataAnalyzer",
-    "dataVisualizer"
-])
-
-result = await data_processing_chain.execute(
-    mcp_client,
-    {"source": "sales_database", "table": "transactions"}
-)
-```
-
-### 2. ڈسپیچر پیٹرن
-
-ایک مرکزی ٹول استعمال کریں جو ان پٹ کی بنیاد پر مخصوص ٹولز کو تقسیم کرے:
-
-```csharp
-public class ContentDispatcherTool : IMcpTool
-{
-    private readonly IMcpClient _mcpClient;
-    
-    public ContentDispatcherTool(IMcpClient mcpClient)
-    {
-        _mcpClient = mcpClient;
-    }
-    
-    public string Name => "contentProcessor";
-    public string Description => "Processes content of various types";
-    
-    public object GetSchema()
-    {
-        return new {
-            type = "object",
-            properties = new {
-                content = new { type = "string" },
-                contentType = new { 
-                    type = "string",
-                    enum = new[] { "text", "html", "markdown", "csv", "code" }
-                },
-                operation = new { 
-                    type = "string",
-                    enum = new[] { "summarize", "analyze", "extract", "convert" }
-                }
-            },
-            required = new[] { "content", "contentType", "operation" }
-        };
-    }
-    
-    public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-    {
-        var content = request.Parameters.GetProperty("content").GetString();
-        var contentType = request.Parameters.GetProperty("contentType").GetString();
-        var operation = request.Parameters.GetProperty("operation").GetString();
-        
-        // Determine which specialized tool to use
-        string targetTool = DetermineTargetTool(contentType, operation);
-        
-        // Forward to the specialized tool
-        var specializedResponse = await _mcpClient.ExecuteToolAsync(
-            targetTool,
-            new { content, options = GetOptionsForTool(targetTool, operation) }
-        );
-        
-        return new ToolResponse { Result = specializedResponse.Result };
-    }
-    
-    private string DetermineTargetTool(string contentType, string operation)
-    {
-        return (contentType, operation) switch
-        {
-            ("text", "summarize") => "textSummarizer",
-            ("text", "analyze") => "textAnalyzer",
-            ("html", _) => "htmlProcessor",
-            ("markdown", _) => "markdownProcessor",
-            ("csv", _) => "csvProcessor",
-            ("code", _) => "codeAnalyzer",
-            _ => throw new ToolExecutionException($"No tool available for {contentType}/{operation}")
-        };
-    }
-    
-    private object GetOptionsForTool(string toolName, string operation)
-    {
-        // Return appropriate options for each specialized tool
-        return toolName switch
-        {
-            "textSummarizer" => new { length = "medium" },
-            "htmlProcessor" => new { cleanUp = true, operation },
-            // Options for other tools...
-            _ => new { }
-        };
-    }
-}
-```
-
-### 3. متوازی پروسیسنگ پیٹرن
-
-افادیت کے لیے متعدد ٹولز کو بیک وقت چلائیں:
-
-```java
-public class ParallelDataProcessingWorkflow {
-    private final McpClient mcpClient;
-    
-    public ParallelDataProcessingWorkflow(McpClient mcpClient) {
-        this.mcpClient = mcpClient;
-    }
-    
-    public WorkflowResult execute(String datasetId) {
-        // مرحلہ 1: ڈیٹا سیٹ میٹا ڈیٹا حاصل کریں (ہم وقت ساز)
-        ToolResponse metadataResponse = mcpClient.executeTool("datasetMetadata", 
-            Map.of("datasetId", datasetId));
-        
-        // مرحلہ 2: متعدد تجزیے متوازی طور پر شروع کریں
-        CompletableFuture<ToolResponse> statisticalAnalysis = CompletableFuture.supplyAsync(() ->
-            mcpClient.executeTool("statisticalAnalysis", Map.of(
-                "datasetId", datasetId,
-                "type", "comprehensive"
-            ))
-        );
-        
-        CompletableFuture<ToolResponse> correlationAnalysis = CompletableFuture.supplyAsync(() ->
-            mcpClient.executeTool("correlationAnalysis", Map.of(
-                "datasetId", datasetId,
-                "method", "pearson"
-            ))
-        );
-        
-        CompletableFuture<ToolResponse> outlierDetection = CompletableFuture.supplyAsync(() ->
-            mcpClient.executeTool("outlierDetection", Map.of(
-                "datasetId", datasetId,
-                "sensitivity", "medium"
-            ))
-        );
-        
-        // تمام متوازی کاموں کے مکمل ہونے کا انتظار کریں
-        CompletableFuture<Void> allAnalyses = CompletableFuture.allOf(
-            statisticalAnalysis, correlationAnalysis, outlierDetection
-        );
-        
-        allAnalyses.join();  // تکمیل کے انتظار میں رہیں
-        
-        // مرحلہ 3: نتائج کو یکجا کریں
-        Map<String, Object> combinedResults = new HashMap<>();
-        combinedResults.put("metadata", metadataResponse.getResult());
-        combinedResults.put("statistics", statisticalAnalysis.join().getResult());
-        combinedResults.put("correlations", correlationAnalysis.join().getResult());
-        combinedResults.put("outliers", outlierDetection.join().getResult());
-        
-        // مرحلہ 4: خلاصہ رپورٹ تیار کریں
-        ToolResponse summaryResponse = mcpClient.executeTool("reportGenerator", 
-            Map.of("analysisResults", combinedResults));
-        
-        // مکمل ورک فلو کے نتائج واپس کریں
-        WorkflowResult result = new WorkflowResult();
-        result.setDatasetId(datasetId);
-        result.setAnalysisResults(combinedResults);
-        result.setSummaryReport(summaryResponse.getResult());
-        
-        return result;
-    }
-}
-```
-
-### 4. ایرر ریکوری پیٹرن
-
-ٹول ناکامیوں کے لیے نرم تبدیلیاں نافذ کریں:
-
-```python
-class ResilientWorkflow:
-    def __init__(self, mcp_client):
-        self.client = mcp_client
-    
-    async def execute_with_fallback(self, primary_tool, fallback_tool, parameters):
-        try:
-            # پہلے بنیادی آلے کو آزمائیں
-            response = await self.client.execute_tool(primary_tool, parameters)
-            return {
-                "result": response.result,
-                "source": "primary",
-                "tool": primary_tool
-            }
-        except ToolExecutionException as e:
-            # ناکامی کو لاگ کریں
-            logging.warning(f"Primary tool '{primary_tool}' failed: {str(e)}")
-            
-            # ثانوی آلے کی طرف رجوع کریں
-            try:
-                # شايد فالبیک آلے کے لئے پیرامیٹرز کی تبدیلی کی ضرورت ہو
-                fallback_params = self._adapt_parameters(parameters, primary_tool, fallback_tool)
-                
-                response = await self.client.execute_tool(fallback_tool, fallback_params)
-                return {
-                    "result": response.result,
-                    "source": "fallback",
-                    "tool": fallback_tool,
-                    "primaryError": str(e)
-                }
-            except ToolExecutionException as fallback_error:
-                # دونوں آلے ناکام ہوگئے
-                logging.error(f"Both primary and fallback tools failed. Fallback error: {str(fallback_error)}")
-                raise WorkflowExecutionException(
-                    f"Workflow failed: primary error: {str(e)}; fallback error: {str(fallback_error)}"
-                )
-    
-    def _adapt_parameters(self, params, from_tool, to_tool):
-        """Adapt parameters between different tools if needed"""
-        # یہ عمل درآمد مخصوص آلے پر منحصر ہوگا
-        # اس مثال کے لئے، ہم صرف اصل پیرامیٹرز واپس کریں گے
-        return params
-
-# مثال کا استعمال
-async def get_weather(workflow, location):
-    return await workflow.execute_with_fallback(
-        "premiumWeatherService",  # بنیادی (ادائیگی والا) موسم کا API
-        "basicWeatherService",    # فالبیک (مفت) موسم کا API
-        {"location": location}
-    )
-```
-
-### 5. ورک فلو کمپوزیشن پیٹرن
-
-آسان ورک فلو کو کمپوز کرکے پیچیدہ ورک فلو تعمیر کریں:
-
-```csharp
-public class CompositeWorkflow : IWorkflow
-{
-    private readonly List<IWorkflow> _workflows;
-    
-    public CompositeWorkflow(IEnumerable<IWorkflow> workflows)
-    {
-        _workflows = new List<IWorkflow>(workflows);
-    }
-    
-    public async Task<WorkflowResult> ExecuteAsync(WorkflowContext context)
-    {
-        var results = new Dictionary<string, object>();
-        
-        foreach (var workflow in _workflows)
-        {
-            var workflowResult = await workflow.ExecuteAsync(context);
-            
-            // Store each workflow's result
-            results[workflow.Name] = workflowResult;
-            
-            // Update context with the result for the next workflow
-            context = context.WithResult(workflow.Name, workflowResult);
-        }
-        
-        return new WorkflowResult(results);
-    }
-    
-    public string Name => "CompositeWorkflow";
-    public string Description => "Executes multiple workflows in sequence";
-}
-
-// Example usage
-var documentWorkflow = new CompositeWorkflow(new IWorkflow[] {
-    new DocumentFetchWorkflow(),
-    new DocumentProcessingWorkflow(),
-    new InsightGenerationWorkflow(),
-    new ReportGenerationWorkflow()
-});
-
-var result = await documentWorkflow.ExecuteAsync(new WorkflowContext {
-    Parameters = new { documentId = "12345" }
-});
-```
-
-# MCP سرورز کی جانچ: بہترین طریقے اور اعلیٰ تجاویز
-
-## جائزہ
-
-جانچ معتبر، اعلیٰ معیار کے MCP سرورز کی ترقی کا ایک اہم پہلو ہے۔ یہ رہنما آپ کے MCP سرورز کی پورے ترقیاتی عمل کے دوران یونٹ ٹیسٹس سے لے کر انٹیگریشن ٹیسٹس اور اختتامی سے اختتامی تصدیق تک جامع بہترین طریقے اور تجاویز فراہم کرتی ہے۔
-
-## MCP سرورز کے لیے جانچ کیوں ضروری ہے
-
-MCP سرورز AI ماڈلز اور کلائنٹ ایپلیکیشنز کے درمیان ایک اہم مڈل ویئر کے طور پر کام کرتے ہیں۔ جامع جانچ یقینی بناتی ہے کہ:
-
-- پروڈکشن ماحول میں بھروسے مندی
-- درخواستوں اور جوابات کی درست ہینڈلنگ
-- MCP مواصفات کا مناسب نفاذ
-- ناکامیوں اور حدی معاملات کے خلاف مضبوطی
-- مختلف بوجھ کے تحت یکساں کارکردگی
-
-## MCP سرورز کے لیے یونٹ ٹیسٹنگ
-
-### یونٹ ٹیسٹنگ (بنیاد)
-
-یونٹ ٹیسٹ آپ کے MCP سرور کے ہر ایک جزو کی علیحدہ جانچ کرتے ہیں۔
-
-#### کیا جانچنا ہے
-
-1. **وسائل کے ہینڈلرز**: ہر وسائل کی ہینڈلر کی منطق کو آزادانہ طور پر جانچیں
-2. **ٹول کی تنفیذ**: مختلف ان پٹس کے ساتھ ٹول کے رویے کی تصدیق کریں
-3. **پرومپٹ ٹیمپلیٹس**: یقین کریں کہ پرومپٹ ٹیمپلیٹس درست طریقے سے رینڈر ہوتے ہیں
-4. **اسکیمہ کی توثیق**: پیرامیٹر کی توثیق کی منطق کو جانچیں
-5. **ایرر ہینڈلنگ**: نا جائز ان پٹس کے لیے ایرر جوابات کی تصدیق کریں
-
-#### یونٹ ٹیسٹنگ کے لیے بہترین طریقے
-
-```csharp
-// Example unit test for a calculator tool in C#
-[Fact]
-public async Task CalculatorTool_Add_ReturnsCorrectSum()
-{
-    // Arrange
-    var calculator = new CalculatorTool();
-    var parameters = new Dictionary<string, object>
-    {
-        ["operation"] = "add",
-        ["a"] = 5,
-        ["b"] = 7
-    };
-    
-    // Act
-    var response = await calculator.ExecuteAsync(parameters);
-    var result = JsonSerializer.Deserialize<CalculationResult>(response.Content[0].ToString());
-    
-    // Assert
-    Assert.Equal(12, result.Value);
-}
-```
-
-```python
-# پائیتھن میں کیلکولیٹر ٹول کے لیے مثال یونٹ ٹیسٹ
-def test_calculator_tool_add():
-    # بندوبست کریں
-    calculator = CalculatorTool()
-    parameters = {
-        "operation": "add",
-        "a": 5,
-        "b": 7
-    }
-    
-    # عمل کریں
-    response = calculator.execute(parameters)
-    result = json.loads(response.content[0].text)
-    
-    # یقین دہانی کریں
-    assert result["value"] == 12
-```
-
-### انٹیگریشن ٹیسٹنگ (درمیانی تہہ)
-
-انٹیگریشن ٹیسٹس آپ کے MCP سرور کے اجزاء کے مابین تعاملات کی جانچ کرتے ہیں۔
-
-#### کیا جانچنا ہے
-
-1. **سرور کی شروعات**: مختلف کنفیگریشنز کے ساتھ سرور کے آغاز کی جانچ کریں
-2. **روٹ رجسٹریشن**: تمام اینڈپوائنٹس کی درست رجسٹریشن کی تصدیق کریں
-3. **درخواست کا عمل**: درخواست-جواب کے مکمل چکر کی جانچ کریں
-4. **ایرر کی منتقلی**: یقینی بنائیں کہ غلطیاں مناسب طریقے سے تمام اجزاء میں سنبھالی جاتی ہیں
-5. **توثیق اور اجازت**: سیکورٹی میکانزم کی جانچ کریں
-
-#### انٹیگریشن ٹیسٹنگ کے لیے بہترین طریقے
-
-```csharp
-// Example integration test for MCP server in C#
-[Fact]
-public async Task Server_ProcessToolRequest_ReturnsValidResponse()
-{
-    // Arrange
-    var server = new McpServer();
-    server.RegisterTool(new CalculatorTool());
-    await server.StartAsync();
-    
-    var request = new McpRequest
-    {
-        Tool = "calculator",
-        Parameters = new Dictionary<string, object>
-        {
-            ["operation"] = "multiply",
-            ["a"] = 6,
-            ["b"] = 7
-        }
-    };
-    
-    // Act
-    var response = await server.ProcessRequestAsync(request);
-    
-    // Assert
-    Assert.NotNull(response);
-    Assert.Equal(McpStatusCodes.Success, response.StatusCode);
-    // Additional assertions for response content
-    
-    // Cleanup
-    await server.StopAsync();
-}
-```
-
-### اختتامی سے اختتامی جانچ (اوپری تہہ)
-
-اختتامی سے اختتامی ٹیسٹس مکمل نظام کے رویے کی جانچ کرتے ہیں، کلائنٹ سے سرور تک۔
-
-#### کیا جانچنا ہے
-
-1. **کلائنٹ-سرور مواصلات**: مکمل درخواست-جواب کے چکروں کی جانچ کریں
-2. **حقیقی کلائنٹ SDKs**: اصل کلائنٹ تنفیذات کے ساتھ جانچ کریں
-3. **لوڈ کے تحت کارکردگی**: متعدد متوازی درخواستوں کے ساتھ رویے کی تصدیق کریں
-4. **ایرر کی بحالی**: ناکامیوں سے نظام کی بحالی کی جانچ کریں
-
-5. **طویل مدتی آپریشنز**: اسٹریمینگ اور طویل آپریشنز کی ہینڈلنگ کی تصدیق کریں
-
-#### ای2ای ٹیسٹنگ کے لیے بہترین طریقے
-
-```typescript
-// ٹائپ اسکرپٹ میں کلائنٹ کے ساتھ مثال E2E ٹیسٹ
-describe('MCP Server E2E Tests', () => {
-  let client: McpClient;
-  
-  beforeAll(async () => {
-    // ٹیسٹ ماحول میں سرور شروع کریں
-    await startTestServer();
-    client = new McpClient('http://localhost:5000');
-  });
-  
-  afterAll(async () => {
-    await stopTestServer();
-  });
-  
-  test('Client can invoke calculator tool and get correct result', async () => {
-    // عمل کریں
-    const response = await client.invokeToolAsync('calculator', {
-      operation: 'divide',
-      a: 20,
-      b: 4
-    });
-    
-    // تصدیق کریں
-    expect(response.statusCode).toBe(200);
-    expect(response.content[0].text).toContain('5');
-  });
-});
-```
-
-## MCP ٹیسٹنگ کے لیے نقلی حکمت عملیاں
-
-ٹیسٹنگ کے دوران اجزاء کو الگ تھلگ کرنے کے لیے نقلی کرنا ضروری ہے۔
-
-### نقلی کرنے کے لیے اجزاء
-
-1. **بیرونی AI ماڈلز**: قابل پیش گوئی ٹیسٹنگ کے لیے ماڈل کے جوابات کی نقلی کریں
-2. **بیرونی خدمات**: API انحصارات کی نقلی (ڈیٹا بیس، تیسرے فریق کی خدمات)
-3. **تصدیقی خدمات**: شناخت فراہم کرنے والوں کی نقلی کریں
-4. **وسیلہ فراہم کرنے والے**: مہنگے وسائل کے ہینڈلرز کی نقلی کریں
-
-### مثال: AI ماڈل کے جواب کی نقلی
-
-```csharp
-// C# example with Moq
-var mockModel = new Mock<ILanguageModel>();
-mockModel
-    .Setup(m => m.GenerateResponseAsync(
-        It.IsAny<string>(),
-        It.IsAny<McpRequestContext>()))
-    .ReturnsAsync(new ModelResponse { 
-        Text = "Mocked model response",
-        FinishReason = FinishReason.Completed
-    });
-
-var server = new McpServer(modelClient: mockModel.Object);
-```
-
-```python
-# پائتھن کی مثال unittest.mock کے ساتھ
-@patch('mcp_server.models.OpenAIModel')
-def test_with_mock_model(mock_model):
-    # موک کو ترتیب دیں
-    mock_model.return_value.generate_response.return_value = {
-        "text": "Mocked model response",
-        "finish_reason": "completed"
-    }
-    
-    # ٹیسٹ میں موک کا استعمال کریں
-    server = McpServer(model_client=mock_model)
-    # ٹیسٹ جاری رکھیں
-```
-
-## کارکردگی کی جانچ
-
-پیداوار MCP سرورز کے لیے کارکردگی کی جانچ بہت اہم ہے۔
-
-### کیا ماپنا ہے
-
-1. **لاکافتہ**: درخواستوں کے جوابی وقت
-2. **تھروپٹ**: فی سیکنڈ ہینڈل کی گئی درخواستیں
-3. **وسائل کا استعمال**: CPU، میموری، نیٹ ورک کا استعمال
-4. **ہم وقتی ہینڈلنگ**: متوازی درخواستوں کے تحت رویہ
-5. **اسکیلنگ کی خصوصیات**: بوجھ بڑھنے پر کارکردگی
-
-### کارکردگی کی جانچ کے لیے اوزار
-
-- **k6**: اوپن سورس لوڈ ٹیسٹنگ ٹول
-- **JMeter**: جامع کارکردگی کی جانچ
-- **Locust**: پائتھون پر مبنی لوڈ ٹیسٹنگ
-- **Azure Load Testing**: کلاؤڈ پر مبنی کارکردگی کی جانچ
-
-### مثال: k6 کے ساتھ بنیادی لوڈ ٹیسٹ
-
-```javascript
-// MCP سرور کے لوڈ ٹیسٹنگ کے لیے k6 اسکرپٹ
-import http from 'k6/http';
-import { check, sleep } from 'k6';
-
-export const options = {
-  vus: 10,  // ۱۰ ورچوئل صارفین
-  duration: '30s',
-};
-
-export default function () {
-  const payload = JSON.stringify({
-    tool: 'calculator',
-    parameters: {
-      operation: 'add',
-      a: Math.floor(Math.random() * 100),
-      b: Math.floor(Math.random() * 100)
-    }
-  });
-
-  const params = {
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': 'Bearer test-token'
-    },
-  };
-
-  const res = http.post('http://localhost:5000/api/tools/invoke', payload, params);
-  
-  check(res, {
-    'status is 200': (r) => r.status === 200,
-    'response time < 500ms': (r) => r.timings.duration < 500,
-  });
-  
-  sleep(1);
-}
-```
-
-## MCP سرورز کے لیے ٹیسٹ آٹومیشن
-
-آپ کے ٹیسٹ کو خودکار بنانے سے مستقل معیار اور تیز تر فیڈبیک لوپ یقینی بنتے ہیں۔
-
-### CI/CD انضمام
-
-1. **پُل درخواستوں پر یونٹ ٹیسٹ چلائیں**: یقینی بنائیں کہ کوڈ تبدیلیاں موجودہ فعالیت کو خراب نہ کریں
-2. **اسٹیجنگ میں انضمامی ٹیسٹ**: پیشگی پیداوار ماحول میں انضمامی ٹیسٹ چلائیں
-3. **کارکردگی کی بنچ مارکس**: پس ماندگی کو پکڑنے کے لیے کارکردگی کے معیار کو برقرار رکھیں
-4. **سیکیورٹی اسکینز**: پائپ لائن کے حصے کے طور پر سیکیورٹی ٹیسٹنگ کو خودکار کریں
-
-### مثال CI پائپ لائن (GitHub Actions)
-
-```yaml
-name: MCP Server Tests
-
-on:
-  push:
-    branches: [ main ]
-  pull_request:
-    branches: [ main ]
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    
-    steps:
-    - uses: actions/checkout@v2
-    
-    - name: Set up Runtime
-      uses: actions/setup-dotnet@v1
-      with:
-        dotnet-version: '8.0.x'
-    
-    - name: Restore dependencies
-      run: dotnet restore
-    
-    - name: Build
-      run: dotnet build --no-restore
-    
-    - name: Unit Tests
-      run: dotnet test --no-build --filter Category=Unit
-    
-    - name: Integration Tests
-      run: dotnet test --no-build --filter Category=Integration
-      
-    - name: Performance Tests
-      run: dotnet run --project tests/PerformanceTests/PerformanceTests.csproj
-```
-
-## MCP وضاحت کے مطابق جانچ
-
-تصدیق کریں کہ آپ کا سرور MCP وضاحت کو صحیح طریقے سے نافذ کرتا ہے۔
-
-### کلیدی تعمیل کے علاقے
-
-1. **API اینڈ پوائنٹس**: ضروری اینڈ پوائنٹس کی جانچ کریں (/resources, /tools, وغیرہ)
-2. **درخواست/جواب کا فارمیٹ**: اسکیمہ کی تعمیل کی توثیق کریں
-3. **ایرر کوڈز**: مختلف حالات کے لیے درست اسٹیٹس کوڈز کی تصدیق کریں
-4. **مواد کی اقسام**: مختلف مواد کی اقسام کی ہینڈلنگ کی جانچ کریں
-5. **تصدیق کے عمل**: وضاحت کے مطابق توثیقی طریقہ کار کی تصدیق کریں
-
-### تعمیل کا ٹیسٹ سوئٹ
-
-```csharp
-[Fact]
-public async Task Server_ResourceEndpoint_ReturnsCorrectSchema()
-{
-    // Arrange
-    var client = new HttpClient();
-    client.DefaultRequestHeaders.Add("Authorization", "Bearer test-token");
-    
-    // Act
-    var response = await client.GetAsync("http://localhost:5000/api/resources");
-    var content = await response.Content.ReadAsStringAsync();
-    var resources = JsonSerializer.Deserialize<ResourceList>(content);
-    
-    // Assert
-    Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    Assert.NotNull(resources);
-    Assert.All(resources.Resources, resource => 
-    {
-        Assert.NotNull(resource.Id);
-        Assert.NotNull(resource.Type);
-        // Additional schema validation
-    });
-}
-```
-
-## MCP سرور کی موثر جانچ کے لیے ٹاپ 10 ٹپس
-
-1. **ٹول کی تعریفوں کو الگ سے ٹیسٹ کریں**: ٹول کی منطق سے اسکیمہ کی تعریفوں کی الگ سے تصدیق کریں
-2. **پیرامیٹرائزڈ ٹیسٹ استعمال کریں**: مختلف ان پٹس بشمول ایج کیسز کے ساتھ ٹولز کی جانچ کریں
-3. **ایرر جوابات کی جانچ کریں**: تمام ممکنہ ایرر شرائط کے لیے مناسب ہینڈلنگ کی تصدیق کریں
-4. **اجازت کے منطقی ٹیسٹ کریں**: مختلف صارف کرداروں کے لیے مناسب رسائی کنٹرول کو یقینی بنائیں
-5. **ٹیسٹ کوریج مانیٹر کریں**: اہم راستہ کوڈ کی اعلیٰ کوریج کا ہدف رکھیں
-6. **اسٹریمینگ جوابات کی جانچ کریں**: اسٹریمینگ مواد کی مناسب ہینڈلنگ کی تصدیق کریں
-7. **نیٹ ورک مسائل کی تقلید کریں**: خراب نیٹ ورک حالات کے تحت رویے کی جانچ کریں
-8. **وسیلہ کی حدود کی جانچ کریں**: کوٹہ یا ریٹ لمٹس تک پہنچنے پر رویے کی تصدیق کریں
-9. **ریگریشن ٹیسٹ کو خودکار کریں**: ہر کوڈ تبدیلی پر چلنے والا سوئٹ بنائیں
-10. **ٹیسٹ کیسز کی دستاویزات بنائیں**: ٹیسٹ منظرناموں کی واضح دستاویزات رکھیں
-
-## عام ٹیسٹنگ کی غلطیاں
-
-- **صرف خوشگوار راستے کی جانچ پر زیادہ انحصار**: یقینی بنائیں کہ ایرر کیسز کو مکمل طور پر ٹیسٹ کیا جائے
-- **کارکردگی کی جانچ کو نظر انداز کرنا**: پیداوار کو متاثر کرنے والے رکاوٹوں کی شناخت کریں
-- **صرف الگ تھلگ ٹیسٹنگ**: یونٹ، انضمامی، اور ای2ای ٹیسٹ کو یکجا کریں
-- **ادھوری API کوریج**: یقینی بنائیں کہ تمام اینڈ پوائنٹس اور خصوصیات کی جانچ کی گئی ہو
-- **ٹیسٹ ماحول کا غیر مستقل ہونا**: مستقل ماحول کے لیے کنٹینرز استعمال کریں
-
-## نتیجہ
-
-ایک جامع ٹیسٹنگ حکمت عملی قابل اعتماد، اعلی معیار کے MCP سرورز کی ترقی کے لیے ضروری ہے۔ اس گائیڈ میں دی گئی بہترین طریقوں اور نکات کو نافذ کر کے آپ یقینی بنا سکتے ہیں کہ آپ کی MCP امپلیمنٹیشنز اعلی ترین معیار، اعتماد اور کارکردگی کے معیار پر پورا اترتی ہیں۔
-
-
-## اہم نکات
-
-1. **ٹول ڈیزائن**: سنگل ذمہ داری اصول کی پیروی کریں، انحصاری انجیکشن استعمال کریں، اور مرکب سازی کے لیے ڈیزائن کریں
-2. **اسکیمہ ڈیزائن**: واضح، اچھی دستاویزی اسکیمہ بنائیں جس میں مناسب تصدیقی قیود ہوں
-3. **ایرر ہینڈلنگ**: نرم ہینڈلنگ، منظم ایرر جوابات، اور نتیجہ سے آگاہ ریٹری منطق نافذ کریں
-   جوابات اور نتیجہ آگاہ ریٹری منطق
-4. **کارکردگی**: کیشنگ، غیر ہم وقت پروسیسنگ، اور وسائل کی تھروٹلنگ استعمال کریں
-5. **سیکیورٹی**: مکمل ان پٹ ویلیڈیشن، اجازت جانچ، اور حساس ڈیٹا کی ہینڈلنگ اپنائیں
-6. **ٹیسٹنگ**: جامع یونٹ، انضمامی، اور اختتامی ٹیسٹ بنائیں
-7. **ورک فلو پیٹرنز**: قائم شدہ پیٹرنز جیسے چینز، ڈسپیچرز، اور متوازی پروسیسنگ اپنائیں
+### کیشنگ اور وسائل کی حدود
+
+کیشنگ سے پہلے پیمائش کریں۔ دستاویز کا نمونہ زیادہ سے زیادہ 20 چھوٹے ریکارڈ واپس کرتا ہے،
+نتائج کا کیش برقرار نہیں رکھتا، اور SQLite لاک کے انتظار کے لیے ٹائم آؤٹ استعمال کرتا ہے۔ یہ
+ٹائم آؤٹ **نہیں ہے** عمومی استفسار کی تکمیل کی آخری مدت۔ کلائنٹ کے ورک فلو کی
+آخری مدت انتظار کو محدود کرتی ہے؛ منسوخی اس بات کی ضمانت نہیں دیتی کہ بلاک کرنے والا
+ڈیٹابیس کام فوراً رک گیا۔
+
+پروڈکشن کے نتائج کے کیش کے لیے، کیش کلید میں اجازت کا دائرہ، معمول پر لائے گئے
+آرگیومنٹس، اسکیمہ کا ورژن، اور متعلقہ ڈیٹا ورژن شامل کریں۔
+کیش تک رسائی کی اجازت دوبارہ جانچیں، محدود مدت تک محفوظ رکھیں، اور تبدیلیوں کے بعد اسے باطل کریں۔
+ایک ٹیننٹ کا کیش شدہ نتیجہ کسی دوسرے ٹیننٹ کے لیے کبھی استعمال نہ کریں۔
+
+پروٹوکول کے کیش اشارے ایک مختلف معاہدہ ہیں۔ `ttlMs` اور
+`cacheScope` کی دریافت، فہرستوں اور وسائل کے لیے ہدایات پر عمل کریں؛ یہ خود بخود
+من مانے ٹول نتائج کو قابلِ کیش نہیں بناتے۔ ٹول کی فہرستیں متعین ترتیب میں واپس کریں۔
+
+بیک وقت کام، قطار کی لمبائی، پے لوڈ کا حجم، کنکشن پولز اور ڈاؤن اسٹریم
+آخری مدت محدود رکھیں۔ تعیناتی کی مناسب حد پر ایٹامک ریٹ لیمیٹر استعمال کریں؛
+صرف ایک پروسیس کا کاؤنٹر متعدد ریپلیکسز کے درمیان مشترکہ کوٹہ نہیں ہوتا۔
+
+### آبزرویبیلٹی اور لوڈ ٹیسٹ
+
+stdio کو `stdout` صرف MCP پیغامات کے لیے مخصوص رکھیں۔ تشخیصی معلومات `stderr`
+کو بھیجیں اور ساختہ ٹریسنگ کے لیے OpenTelemetry استعمال کریں۔ ٹوکنز، دستاویز کا
+مواد یا خام صارف شناختیں لاگ نہ کریں۔ میٹرک لیبلز کے لیے ریکویسٹ ID کے بجائے ٹول
+کے نام اور نتیجے جیسے محدود تعداد والے لیبل استعمال کریں۔
+
+تاخیر کی تقسیم (مثلاً p50، p95 اور p99)ریکارڈ کریں، ساتھ ہی تھروپٹ، خرابی کی
+شرح، قطار میں انتظار کا وقت، میموری، CPU اور ڈاؤن اسٹریم کی حد سے بھرنے کی کیفیت۔ ایپلیکیشن کی
+خرابیوں کو ٹرانسپورٹ کی ناکامیوں سے الگ رکھیں۔ قبولیت کی حدیں کسی بیان کردہ
+ورک لوڈ اور سروس کے مقصد کی بنیاد پر مقرر کریں، نہ کہ کسی غیر واضح اوسط پر۔
+
+حقیقی ٹرانسپورٹ کو درست MCP درخواستوں اور حقیقت پسندانہ ٹیسٹ ڈیٹا کے ساتھ لوڈ ٹیسٹ کریں۔
+وارم اپ، ریمپ اپ، مستحکم لوڈ، اور بحالی کا دورانیہ شامل کریں۔ تصدیق کریں کہ
+ہم وقت کام، ریٹ لیمیٹنگ اور داخل کردہ ناکامیوں کے تحت نتائج درست رہتے ہیں۔
+کسی کسٹم `/execute` روٹ کے خلاف عمومی HTTP ٹیسٹ، MCP کی باہمی مطابقت
+یا گنجائش ثابت نہیں کرتا۔
+
+## ماخذ سے منسلک SDK نفاذ
+
+SDK رجسٹریشن اور ٹرانسپورٹ کی ترتیب کا زبانوں کے درمیان موازنہ کرتے وقت [ماڈیول 04](../04-PracticalImplementation/README.md)
+میں مکمل پروجیکٹس استعمال کریں:
+
+- [Python سرور](../../../04-PracticalImplementation/samples/python/server.py)
+  اور [کلائنٹ](../../../04-PracticalImplementation/samples/python/client.py).
+- [TypeScript سرور](../../../04-PracticalImplementation/samples/typescript/src/index.ts).
+- [JavaScript سرور](../../../04-PracticalImplementation/samples/javascript/index.js).
+- [C# ٹول](../../../04-PracticalImplementation/samples/csharp/src/Calculator/Tools/CalculatorTool.cs)
+  اور [میزبان](../../../04-PracticalImplementation/samples/csharp/src/Calculator/Program.cs).
+- [Java ایپلیکیشن](../04-PracticalImplementation/samples/java/containerapp/README.md).
+
+ان پروجیکٹس کے اپنے انحصار اور توثیق کے تقاضے ہیں۔
+ماڈیول 08 کے ٹیسٹ ان پروجیکٹس کو نہ بناتے ہیں نہ ان کی تصدیق کرتے ہیں۔ ہر پروجیکٹ کو چلانے سے پہلے
+اس کے README میں درج ہدفی ریویژن اور سیٹ اپ دیکھیں۔
+
+مقامی Python مثال وہی حقیقی `MCPServer`, `@server.tool()`,
+`Client`، اور `StdioServerParameters` API استعمال کرتی ہے جو Python پروجیکٹ میں ہیں۔ یہ
+کسی متبادل `ITool` انٹرفیس، خود ساختہ ٹول رسپانس کلاسز، یا
+کسٹم REST اینڈ پوائنٹس کو MCP SDK APIs کے طور پر پیش نہیں کرتی۔
 
 ## مشق
 
-ایک MCP ٹول اور ورک فلو ڈیزائن کریں جو ایک دستاویزی پراسیسنگ سسٹم کے لیے ہو جو:
+سب سے پہلے، موجودہ ٹیسٹ استعمال کرکے ان سوالات کے جواب دیں:
 
-1. دستاویزات کو متعدد فارمیٹس میں قبول کرے (PDF, DOCX, TXT)
-2. دستاویزات سے متن اور کلیدی معلومات نکالے
-3. دستاویزات کو قسم اور مواد کے لحاظ سے درجہ بندی کرے
-4. ہر دستاویز کا خلاصہ تیار کرے
+1. جب لازمی تلاشوں میں سے کوئی ایک ناکام ہو تو کیا ہوتا ہے؟
+2. کامیاب مقامی ٹیسٹ یہ کیوں ثابت نہیں کرتا کہ دور دراز صارف کو اجازت حاصل ہے؟
+3. اگر ٹکٹ بنانے کا جواب کھو جائے، تو کیا ٹکٹ دوبارہ بنانا محفوظ ہے؟
 
-اس منظرنامے کے لیے موزوں بہترین ٹول اسکیمہ، ایرر ہینڈلنگ، اور ورک فلو پیٹرن نافذ کریں۔ غور کریں کہ آپ اس نفاذ کی جانچ کیسے کریں گے۔
+اپنے جواب چیک کریں: ورک فلو ناکام ہو جاتا ہے؛ نمونہ دور دراز توثیق کے بجائے ایک مقررہ نمائشی
+شناخت استعمال کرتا ہے؛ اور لکھنے کی کارروائی کا نتیجہ نامعلوم ہوتا ہے،
+لہٰذا دوبارہ کوشش سے پہلے اس کی مطابقت کریں۔
 
-## وسائل
+اختیاری توسیع کے طور پر، دستاویز کے ورک فلو میں TXT، PDF،
+اور DOCX کو واضح اور
+مجاز دستاویزی حوالوں کے ذریعے قبول کرنے کی سہولت شامل کریں۔ پہلے ایک فارمیٹ نافذ کریں، پھر یہ شامل کریں:
 
-1. MCP کمیونٹی جوائن کریں [Microsoft Foundry Discord Community](https://aka.ms/foundrydevs) پر تاکہ تازہ ترین ترقیات سے باخبر رہیں
-2. اوپن سورس [MCP پروجیکٹس](https://github.com/modelcontextprotocol) میں تعاون کریں
-3. اپنے ادارے کی AI پہل کاریوں میں MCP اصول نافذ کریں
-4. اپنی صنعت کے لیے مخصوص MCP نفاذ کو دریافت کریں۔
-5. مخصوص MCP موضوعات جیسے کہ کثیرالمسیری انضمام یا انٹرپرائز ایپلیکیشن انضمام پر اعلیٰ کورسز لینے پر غور کریں۔
-6. [Hands on Lab](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md) کے ذریعہ سیکھی گئی اصولوں کا استعمال کرتے ہوئے اپنے MCP ٹولز اور ورک فلو بنانے کا تجربہ کریں
+1. محدود اِن پٹس، دستاویزی آؤٹ پٹس، اور غیر معاون فارمیٹ کی خرابیوں والی اسکیمہ۔
+2. فرضی ٹیسٹ ڈیٹا کے ساتھ اخذ کاری اور درجہ بندی کے یونٹ ٹیسٹ۔
+3. ایک SDK انٹیگریشن ٹیسٹ جو حقیقی دریافت اور ساختہ نتائج کی جانچ کرے۔
+4. ایک ناکامی کا ٹیسٹ جو اخذ کاری ناکام ہونے کے بعد خلاصہ بنانے سے روکے۔
+5. ایک محدود متوازی بیچ، جس میں جزوی ناکامی کے لیے واضح پالیسی ہو۔
+6. لکھنے کی کوئی کارروائی شامل کرنے سے پہلے ایک علیحدہ idempotency اور مطابقت کا ڈیزائن۔
+
+عین کمانڈز اور مشاہدہ شدہ نتائج ریکارڈ کریں۔ جو کچھ آپ نے آزمایا ہے اسے
+اس سے الگ رکھیں جو آپ نے نہیں آزمایا۔ مقامی ٹیسٹ ڈیٹا پروڈکشن کی
+توثیق، کارکردگی یا کلاؤڈ تعیناتی ثابت نہیں کرتا۔
+
+## خلاصہ
+
+محدود دائرے والے ہدفی ٹولز اور واضح خرابیاں ورک فلو کو ٹیسٹ کرنا آسان بناتی ہیں۔
+ایپلیکیشن کے رویے، حقیقی MCP پیغامات، اور تعیناتی کے کنٹرولز کو
+الگ الگ ٹیسٹ کریں۔ غیر یقینی تحریری کارروائی دوبارہ آزمانے سے پہلے منزل چیک کریں۔
+
+## مزید حوالہ جات
+
+- [MCP `2026-07-28` تفصیلات][spec]
+- [ورژننگ اور مطابقت][versioning]
+- [ٹولز، اسکیمے، نتائج، اور خرابیاں][tools]
+- [Streamable HTTP][http]
+- [ملٹی راؤنڈ ٹرپ درخواستیں][mrtr]
+- [Tasks ایکسٹینشن](https://modelcontextprotocol.io/extensions/tasks/overview)
+- [فرسودہ خصوصیات][deprecated]
+- [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
+- [Microsoft Foundry ڈویلپر کمیونٹی](https://aka.ms/foundrydevs)
 
 ## اگلا کیا ہے
 
-اگلا: [کیس اسٹڈیز](../09-CaseStudy/README.md)
+پچھلا: [عملی نفاذ](../04-PracticalImplementation/README.md).
+اختیاری: [محفوظ دوبارہ کوششیں اور قابل اعتماد سائیڈ کارز][sidecar] مزید گہرائی سے
+غیر یقینی تحریری کارروائی کے معاملے کا جائزہ لیتا ہے اور اس سبق کی طرف واپس آتا ہے۔
+اگلا: [کیس اسٹڈیز](../09-CaseStudy/README.md).
+
+[spec]: https://modelcontextprotocol.io/specification/2026-07-28
+[versioning]: https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning
+[changelog]: https://modelcontextprotocol.io/specification/2026-07-28/changelog
+[tools]: https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+[http]: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http
+[mrtr]: https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr
+[auth]: https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization
+[deprecated]: https://modelcontextprotocol.io/specification/2026-07-28/deprecated
+[sqlite]: https://docs.python.org/3.13/library/sqlite3.html#sqlite3-placeholders
+[sidecar]: ./reliability-sidecars/README.md
 
 ---
 

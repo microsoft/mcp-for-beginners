@@ -1,141 +1,189 @@
-# ការបង្កើតមួយកាន់តែម្ដង
+# ការបង្កើតកម្មវិធីអតិថិជន
 
-កាន់តែម្ដង គឺជាកម្មវិធីឯកជន ឬស្គ្រីបដែល​ទំនាក់ទំនងដោយផ្ទាល់ជាមួយម៉ាស៊ីនមើល MCP ដើម្បីស្នើរសុំធនធាន ឧបករណ៍ និងបម្ដៅ។ ផ្ទុយពីការប្រើឧបករណ៍ inspector ដែលផ្តល់អ៊ីនធ័រផ្សារដែកសម្រាប់អន្តរកម្មជាមួយម៉ាស៊ីនមើល ការសរសេរកាន់តែម្ដងរបស់អ្នកឲ្យអាចធ្វើបានការអន្តរកម្មតាមរយៈកម្មវិធី និងស្វ័យកាល។ នេះអនុញ្ញាតឲ្យអ្នកអភិវឌ្ឍបញ្ចូលសមត្ថភាព MCP ទៅក្នុងចំណោមការងាររបស់ពួកគេ រៀបចំកិច្ចការជាស្វ័យប្រវត្តិ និងបង្កើតដំណោះស្រាយតាមការទាមទារពិសេស។
+មេរៀននេះផ្អែកលើ [លក្ខណៈបច្ចេកទេស MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**កម្រិត:** អ្នកចាប់ផ្តើម។ **ការប៉ាន់ស្មានពេលវេលា:** ៤៥–៩០ នាទី ដោយមិនរាប់បញ្ចូលការរៀបចំបរិស្ថាន។
+**តម្រូវការជាមុន:** [សឺវើរដំបូងរបស់អ្នក](../01-first-server/README.md).
+
+**លំដាប់មេរៀន:** [មុន៖ សឺវើរដំបូង](../01-first-server/README.md) |
+[បន្ទាប់៖ កម្មវិធីអតិថិជនដែលមាន LLM](../03-llm-client/README.md).
+
+កម្មវិធីអតិថិជនគឺជាកម្មវិធីផ្ទាល់ខ្លួន ឬស្គ្រីបដែលទាក់ទងដោយផ្ទាល់ជាមួយសឺវើរ MCP ដើម្បីស្នើសុំធនធាន ឧបករណ៍ និងប្រអប់បញ្ចូល។ ខុសពីការប្រើឧបករណ៍ inspector ដែលផ្តល់ចំណុចប្រទាក់ក្រាហ្វិកសម្រាប់ធ្វើអន្តរកម្មជាមួយសឺវើរ ការសរសេរកម្មវិធីអតិថិជនដោយខ្លួនឯងអនុញ្ញាតឱ្យធ្វើអន្តរកម្មតាមកម្មវិធី និងស្វ័យប្រវត្តិកម្ម។ វាអនុញ្ញាតឱ្យអ្នកអភិវឌ្ឍន៍បញ្ចូលសមត្ថភាព MCP ទៅក្នុងលំហូរការងាររបស់ខ្លួន ស្វ័យប្រវត្តិកម្មកិច្ចការ និងបង្កើតដំណោះស្រាយផ្ទាល់ខ្លួនដែលឆ្លើយតបនឹងតម្រូវការជាក់លាក់។
 
 ## ទិដ្ឋភាពទូទៅ
 
-មេរៀននេះណែនាំអំពីគំនិតអតិថិជននៅក្នុងប្រព័ន្ធ Model Context Protocol (MCP)។ អ្នកនឹងបានរៀនពីរបៀបសរសេរកាន់តែម្ដងរបស់អ្នក និងធ្វើឲ្យវាតភ្ជាប់ទៅម៉ាស៊ីនមើល MCP។
+មេរៀននេះណែនាំអំពីគំនិតនៃកម្មវិធីអតិថិជនក្នុងប្រព័ន្ធអេកូឡូស៊ីនៃពិធីការបរិបទម៉ូដែល (MCP) ។ អ្នកនឹងរៀនពីរបៀបសរសេរកម្មវិធីអតិថិជនដោយខ្លួនឯង និងភ្ជាប់វាទៅសឺវើរ MCP។
 
-## គោលបំណងរៀន
+## គោលបំណងនៃការសិក្សា
 
-នៅចុងបញ្ចប់មេរៀននេះ អ្នកនឹងអាច៖
+នៅចុងបញ្ចប់នៃមេរៀននេះ អ្នកនឹងអាច៖
 
-- យល់ដឹងថាកាន់តែម្ដងអាចធ្វើអ្វីបានខ្លះ។
-- សរសេរកាន់តែម្ដងជារបស់អ្នក។
-- ភ្ជាប់ និងសាកល្បងកាន់តែម្ដងជាមួយម៉ាស៊ីនមើល MCP ដើម្បីធានាថាវាធ្វើការត្រឹមត្រូវ។
+- យល់ពីអ្វីដែលកម្មវិធីអតិថិជនអាចធ្វើបាន។
+- សរសេរកម្មវិធីអតិថិជនដោយខ្លួនឯង។
+- ភ្ជាប់ និងសាកល្បងកម្មវិធីអតិថិជនជាមួយសឺវើរ MCP ដើម្បីធានាថាសឺវើរដំណើរការដូចការរំពឹងទុក។
 
-## តើមានអ្វីនៅក្នុងការសរសេរកាន់តែម្ដង?
+## តើការសរសេរកម្មវិធីអតិថិជនត្រូវមានអ្វីខ្លះ?
 
-ដើម្បីសរសេរកាន់តែម្ដង អ្នកនឹងត្រូវធ្វើដូចខាងក្រោម៖
+ដើម្បីសរសេរកម្មវិធីអតិថិជន អ្នកត្រូវធ្វើដូចខាងក្រោម៖
 
-- ** នាំយកបណ្ណាល័យត្រឹមត្រូវ **។ អ្នកនឹងប្រើបណ្ណាល័យដូចគ្នាថ្មីដូចមុន ប៉ុន្តែជាសំណុំផ្សេងគ្នា។
-- ** បង្កើតតំណាងអតិថិជន **។ នេះនឹងពាក់ព័ន្ធនឹងការបង្កើតបំណលាងអតិថិជន និងភ្ជាប់វានឹងវិធីសាស្រ្តផ្ទេរដែលបានជ្រើសរើស។
-- ** សំរេចចិត្តពីធនធានត្រូវបញ្ជី **។ ម៉ាស៊ីនមើល MCP របស់អ្នកមានធនធាន ឧបករណ៍ និងបម្ដៅ អ្នកត្រូវសំរេចចិត្តពីអ្វីដែលត្រូវបញ្ជី។
-- ** បញ្ចូលអតិថិជនទៅកម្មវិធីម៉ាស៊ីនម៉ាស៊ីនចាស់ **។ ពេលដែលអាចដឹងពីសមត្ថភាពនៃម៉ាស៊ីនមើល អ្នកត្រូវបញ្ចូលវាទៅកម្មវិធីម៉ាស៊ីនម៉ាស៊ីនចាស់របស់អ្នក ដូច្នេះបើអ្នកប្រើប្រាស់វាយបម្ដៅ ឬបញ្ជា មុខងារម៉ាស៊ីនមើលដែលពាក់ព័ន្ធនឹងត្រូវបានហៅ។
+- **នាំចូលបណ្ណាល័យត្រឹមត្រូវ**. អ្នកនឹងប្រើបណ្ណាល័យដដែលដូចមុន ប៉ុន្តែប្រើសំណង់ផ្សេងៗ។
+- **បង្កើតធាតុកម្មវិធីអតិថិជន**. នេះរួមមានការបង្កើតធាតុកម្មវិធីអតិថិជនមួយ ហើយភ្ជាប់វាទៅវិធីដឹកជញ្ជូនដែលបានជ្រើសរើស។
+- **សម្រេចថាតើត្រូវរាយបញ្ជីធនធានអ្វីខ្លះ**. សឺវើរ MCP របស់អ្នកមានធនធាន ឧបករណ៍ និងប្រអប់បញ្ចូល។ អ្នកត្រូវសម្រេចថាតើមួយណាដែលត្រូវរាយបញ្ជី។
+- **បញ្ចូលកម្មវិធីអតិថិជនទៅក្នុងកម្មវិធីម៉ាស៊ីនមេ**. នៅពេលអ្នកដឹងពីសមត្ថភាពរបស់សឺវើរ អ្នកត្រូវបញ្ចូលវាទៅក្នុងកម្មវិធីម៉ាស៊ីនមេ ដើម្បីឱ្យមុខងារសឺវើរដែលត្រូវគ្នាត្រូវបានហៅ នៅពេលអ្នកប្រើវាយបញ្ចូលប្រអប់បញ្ចូល ឬពាក្យបញ្ជាផ្សេងទៀត។
 
-ឥឡូវនេះយើងបានយល់នៅកម្រិតខ្ពស់ពីអ្វីដែលយើងត្រូវធ្វើ តោះមើលឧទាហរណ៍ខាងក្រោម។
+ឥឡូវយើងយល់ជាទូទៅហើយអំពីអ្វីដែលយើងនឹងធ្វើ សូមមើលឧទាហរណ៍បន្ទាប់។
 
-### អតិថិជនឧទាហរណ៍
+### តើសំណើណាមកមុនគេ?
 
-តោះមើលអតិថិជនឧទាហរណ៍នេះ៖
+នៅក្នុង `2026-07-28` មិនមាន `initialize` ការចាប់ដៃគ្នា ហើយក៏មិនតម្រូវឱ្យមានការហៅដំបូងណាមួយដែរ។
+រាល់សំណើមានកំណែពិធីការរបស់វា និងសមត្ថភាពរបស់កម្មវិធីអតិថិជននៅក្នុង `_meta`,
+ដូច្នេះ សំណើទាំងពីរនេះអាចជាសំណើដំបូងបាន៖
+
+| សំណើដំបូង | នៅពេលកម្មវិធីអតិថិជនជ្រើសរើសវា | អ្វីដែលសឺវើរត្រឡប់មកវិញ |
+| --- | --- | --- |
+| `server/discover` | វាចង់ដឹងពីកំណែដែលគាំទ្រ និងសមត្ថភាពរបស់សឺវើរ មុនពេលធ្វើអ្វីផ្សេងទៀត។ | `supportedVersions`, សមត្ថភាព និងព័ត៌មានសឺវើរ។ |
+| `tools/list` (ឬសំណើធម្មតាផ្សេងទៀត) | វាដឹងរួចហើយថាចង់ប្រើកំណែណា។ | លទ្ធផលធម្មតា ឬ `-32022` ដែលមានកំណែដែលគាំទ្រ ក្នុងករណីកំណែមិនត្រឹមត្រូវ។ |
+
+សឺវើរត្រូវតែអនុវត្ត `server/discover`; កម្មវិធីអតិថិជនអាចហៅវាបាន។ ឧទាហរណ៍ជាច្រើនខាងក្រោមធ្វើការស្វែងរកជាមុន។ នោះជាជម្រើសរបស់កម្មវិធីអតិថិជនទាំងនោះ មិនមែនជា
+ច្បាប់ពិធីការទេ។ ជំហាន
+នៃ `first-request-without-discovery` នៅក្នុង
+[កំណត់ត្រាប្រតិបត្តិការតាមខ្សែ 3.17](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json) បញ្ជាក់ថា
+លំដាប់ផ្ទុយក៏ដំណើរការជាមួយសឺវើរពិតដែរ។
+
+សម្រាប់ការអនុវត្តបន្ថែមជាមួយកូដមូលដ្ឋាន និងសិទ្ធិដំណើរការ សាកល្បង
+[លំហាត់ស្វែងរកកូដ Python stdio](./solution/python/code-lookup/README.md).
+វាប្រើឃ្លាំងកូដដែលអាចបោះចោលបាន ហើយមិនត្រូវការម៉ូដែល ឬគណនីក្លោដទេ។
+
+### ឧទាហរណ៍កម្មវិធីអតិថិជន
+
+សូមមើលឧទាហរណ៍កម្មវិធីអតិថិជននេះ៖
 
 ### TypeScript
 
+កម្មវិធីអតិថិជនពេញលេញនេះដំណើរការពី `solution/typescript` បន្ទាប់ពី `npm ci` និង `npm run build`:
+
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
 const transport = new StdioClientTransport({
   command: "node",
-  args: ["server.js"]
+  args: ["./build/index.js"]
 });
 
 const client = new Client(
   {
     name: "example-client",
     version: "1.0.0"
-  }
+  },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } }
 );
 
 await client.connect(transport);
 
-// បញ្ជីពាក្យបង្ហាញ
+// List prompts
 const prompts = await client.listPrompts();
 
-// ទទួលបានពាក្យបង្ហាញ
+// Get a prompt
 const prompt = await client.getPrompt({
-  name: "example-prompt",
+  name: "review-code",
   arguments: {
-    arg1: "value"
+    code: "console.log(\"hello\");"
   }
 });
 
-// បញ្ជីធនធាន
+console.log("Prompt: ", prompt.messages[0].content);
+
+// List resources
 const resources = await client.listResources();
+for(let resource in resources.resources) {
+  console.log("Resource: ", resource);
+}
 
-// អានធនធាន
+// List resource templates
+const templates = await client.listResourceTemplates();
+for(let template of templates.resourceTemplates) {
+  console.log("Resource template: ", template.name);
+}
+
+// Read a resource
 const resource = await client.readResource({
-  uri: "file:///example.txt"
+  uri: "greeting://hello"
 });
+const content = resource.contents[0];
+console.log("Resource: ", "text" in content ? content.text : content.blob);
 
-// ហៅឧបករណ៍
+// Call a tool
 const result = await client.callTool({
-  name: "example-tool",
+  name: "add",
   arguments: {
-    arg1: "value"
+    a: 1,
+    b: 8
   }
 });
+
+console.log("Tool result: ", result);
+
+await client.close();
 ```
 
-នៅក្នុងកូដខាងលើ យើងបាន:
+រង្វិលជុំនៅក្នុងកម្មវិធីអតិថិជនដែលបានដាក់បញ្ចូលក្នុងឃ្លាំង `for...in` បង្ហាញលិបិក្រមធនធាន មិនមែនឈ្មោះធនធានទេ។ វាមិនបង្ហាញលិបិក្រមធនធានណាមួយទេ ប្រសិនបើសឺវើរមិនរាយបញ្ជីធនធានជាក់លាក់
+។ គំរូធនធានត្រូវបានរាយបញ្ជីដាច់ដោយឡែក។
+។
 
-- នាំយកបណ្ណាល័យ
-- បង្កើតធាតុអតិថិជន និងភ្ជាប់វា​ប្រើ stdio ជាវិធីផ្ទេរ។
-- បញ្ជីបម្ដៅធនធាន និងឧបករណ៍ និងហៅពួកវាទាំងអស់។
+## លំហាត់៖ ការសរសេរកម្មវិធីអតិថិជន
 
-នេះហើយជាកាន់តែម្ដងដែលអាចនិយាយទៅម៉ាស៊ីនមើល MCP។
+ដូចដែលបាននិយាយខាងលើ យើងនឹងពន្យល់កូដដោយយកចិត្តទុកដាក់ ហើយអ្នកអាចសរសេរកូដតាមបាន ប្រសិនបើចង់។
+ជ្រើសរើសភាសាមួយ។ ឃ្លីបកូដខាងក្រោមបន្តពីគ្នាទៅវិញទៅមក។ សម្រាប់ Python,
+ដាក់កូដរាយបញ្ជី និងហៅមុខងារនៅក្នុងប្លុកដែលបានភ្ជាប់ `async with`
+មុនពេលវាបញ្ចប់។ ដំណោះស្រាយដែលមានតំណភ្ជាប់ផ្តល់ឯកសារពេញលេញ។
 
-តោះយើងយកពេលវេលារបស់យើងនៅក្នុងផ្នែកហាត់ប្រាណបន្ទាប់ ហើយបំបែករៀបរាប់កូដនីតិវិធីនីមួយ និងពន្យល់អំពីអ្វីដែលកើតឡើង។
+### -១- នាំចូលបណ្ណាល័យ
 
-## ហាត់ប្រាណ៖ សរសេរកាន់តែម្ដង
-
-ដូចបាននិយាយខាងលើ តោះយើងយកពេលវេលារយៈពេលពន្យល់កូដ ហើយបើចង់អាចសរសេរជាមួយគ្នា។
-
-### -1- នាំយកបណ្ណាល័យ
-
-តោះនាំយកបណ្ណាល័យដែលយើងត្រូវការ អ្នកនឹងត្រូវការតំណភ្ជាប់ទៅអតិថិជន និងរបៀបផ្ទេរដែលបានជ្រើសរើស stdio។ stdio ជាប្រព័ន្ធផ្ទេរដើម្បីបដិសណ្ឋារកម្មនៅលើម៉ាស៊ីនរបស់អ្នក។ SSE គឺជាប្រព័ន្ធផ្ទេរផ្សេងមួយដែលយើងនឹងបង្ហាញនៅជំពូកខាងក្រោយ ប៉ុន្តេសម្រាប់ឥឡូវនេះ តោះបន្តជាមួយ stdio។
+នាំចូលបណ្ណាល័យកម្មវិធីអតិថិជន និងដឹកជញ្ជូន។ ជាមួយ **stdio**, កម្មវិធីអតិថិជនបើកដំណើរការ
+សឺវើរមូលដ្ឋាន និងផ្លាស់ប្តូរសារតាមរយៈច្រកបញ្ចូល និងច្រកចេញស្តង់ដាររបស់វា។
+សម្រាប់សឺវើរដែលបង្ហោះដាច់ដោយឡែក សូមមើល
+[Streamable HTTP](../06-http-streaming/README.md)។ ការដឹកជញ្ជូន HTTP+SSE ចាស់
+ត្រូវបានលែងណែនាំហើយ។ កុំប្រើវាសម្រាប់ការអនុវត្តថ្មី។
 
 #### TypeScript
 
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 ```
 
 #### Python
 
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp import Client, StdioServerParameters
 ```
 
 #### .NET
 
 ```csharp
-using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 ```
 
 #### Java
 
-សម្រាប់ Java អ្នកនឹងបង្កើតអតិថិជនដែលភ្ជាប់ទៅម៉ាស៊ីនមើល MCP ពីហាត់ប្រាណមុន។ ប្រើរចនាសម្ព័ន្ធគម្រោង Java Spring Boot ដូចក្នុង [Getting Started with MCP Server](../../../../03-GettingStarted/01-first-server/solution/java) បង្កើតថ្នាក់ Java ថ្មីឈ្មោះ `SDKClient` ក្នុងថត `src/main/java/com/microsoft/mcp/sample/client/` ហើយបន្ថែមការនាំចូលដូចខាងក្រោម៖
+សម្រាប់ Java អ្នកនឹងបង្កើតកម្មវិធីអតិថិជនដែលភ្ជាប់ទៅសឺវើរ MCP ពីលំហាត់មុន។ ដោយប្រើរចនាសម្ព័ន្ធគម្រោង Java Spring Boot ដដែលពី [ការចាប់ផ្តើមជាមួយសឺវើរ MCP](../../../../03-GettingStarted/01-first-server/solution/java)បង្កើតថ្នាក់ Java ថ្មីមួយឈ្មោះ `SDKClient` នៅក្នុងថត `src/main/java/com/microsoft/mcp/sample/client/` ហើយបន្ថែមការនាំចូលខាងក្រោម៖
 
 ```java
 import java.util.Map;
-import org.springframework.web.reactive.function.client.WebClient;
-import io.modelcontextprotocol.client.McpClient;
-import io.modelcontextprotocol.client.transport.WebFluxSseClientTransport;
-import io.modelcontextprotocol.spec.McpClientTransport;
-import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
-import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
-import io.modelcontextprotocol.spec.McpSchema.ListToolsResult;
+import io.modelcontextprotocol.modern.client.McpClient;
+import io.modelcontextprotocol.modern.client.transport.HttpClientMcpTransport;
+import io.modelcontextprotocol.modern.client.transport.McpClientTransport;
+import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
+import io.modelcontextprotocol.modern.McpSchema.ListToolsResult;
 ```
 
 #### Rust
 
-អ្នកនឹងត្រូវបន្ថែមការគាំទ្រខាងក្រោមទៅឯកសារ `Cargo.toml` របស់អ្នក។
+អ្នកត្រូវបន្ថែមភាពពឹងផ្អែកខាងក្រោមទៅក្នុងឯកសារ `Cargo.toml` របស់អ្នក។
 
 ```toml
 [package]
@@ -144,117 +192,84 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-rmcp = { version = "0.5.0", features = ["client", "transport-child-process"] }
+rmcp = { version = "3.12.1", features = ["client", "transport-child-process"] }
 serde_json = "1.0.141"
 tokio = { version = "1.46.1", features = ["rt-multi-thread"] }
 ```
 
-ពីទីនេះ អ្នកអាចនាំយកបណ្ណាល័យចាំបាច់នៅក្នុងកូដអតិថិជនរបស់អ្នក។
+បន្ទាប់មក អ្នកអាចនាំចូលបណ្ណាល័យចាំបាច់ទៅក្នុងកូដកម្មវិធីអតិថិជនរបស់អ្នក។
 
 ```rust
 use rmcp::{
     RmcpError,
-    model::CallToolRequestParam,
-    service::ServiceExt,
+    model::{CallToolRequestParams, ClientConfig, ProtocolVersion},
+    service::{ClientLifecycleMode, ClientServiceExt},
     transport::{ConfigureCommandExt, TokioChildProcess},
 };
 use tokio::process::Command;
 ```
 
-តោះបន្តទៅកាន់ការបង្កើត។
+បន្តទៅការបង្កើតធាតុកម្មវិធី។
 
-### -2- បង្កើតអតិថិជន និងការផ្ទេរ
+### -២- បង្កើតកម្មវិធីអតិថិជន និងការដឹកជញ្ជូន
 
-យើងត្រូវបង្កើតធាតុផ្ទេរ និងអតិថិជនរបស់យើង៖
+យើងត្រូវបង្កើតធាតុសម្រាប់ការដឹកជញ្ជូន និងកម្មវិធីអតិថិជនរបស់យើង៖
 
 #### TypeScript
+
+កំណត់កំណែជាក់លាក់ដោយបញ្ជាក់ការកែប្រែ។ `connect()` អនុវត្ត `server/discover`; ប្រសិនបើសឺវើរមិនផ្តល់កំណែនេះទេ វានឹងបរាជ័យ ជាជាងបន្ថយកំណែដោយស្ងៀមស្ងាត់។
 
 ```typescript
 const transport = new StdioClientTransport({
   command: "node",
-  args: ["server.js"]
+  args: ["./build/index.js"]
 });
 
 const client = new Client(
   {
     name: "example-client",
     version: "1.0.0"
-  }
+  },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } }
 );
 
 await client.connect(transport);
 ```
 
-នៅក្នុងកូដខាងលើ យើងបាន:
-
-- បង្កើតធាតុផ្ទេរ stdio។ ចំណាំថាវាចែងបញ្ជា និងអាគុយម៉ង់ចំពោះរបៀបរកនិងចាប់ផ្ដើមម៉ាស៊ីនមើល ដូចជា។ វាជាអ្វីដែលយើងត្រូវធ្វើក្នុងការបង្កើតអតិថិជន។
-
-    ```typescript
-    const transport = new StdioClientTransport({
-        command: "node",
-        args: ["server.js"]
-    });
-    ```
-
-- បង្កើតអតិថិជនដោយផ្ដល់ឈ្មោះ និងកំណែ។
-
-    ```typescript
-    const client = new Client(
-    {
-        name: "example-client",
-        version: "1.0.0"
-    });
-    ```
-
-- ភ្ជាប់អតិថិជនទៅវិធីផ្ទេរដែលបានជ្រើសរើស។
-
-    ```typescript
-    await client.connect(transport);
-    ```
-
 #### Python
 
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp.types import DiscoverResult
+import asyncio
+from pathlib import Path
+import sys
+from mcp import Client, StdioServerParameters
 
-# បង្កើតប៉ារ៉ាម៉ែត្រប្រតិបត្តិការសម្រាប់ការតភ្ជាប់ stdio
-server_params = StdioServerParameters(
-    command="mcp",  # ឯកសារអាចបញ្ជាលើច
-    args=["run", "server.py"],  # ពាក្យបញ្ជាជម្រើស
-    env=None,  # បំលែងបរិស្ថានជម្រើស
-)
-
-async def run():
-    async with stdio_client(server_params) as (read, write):
-        async with ClientSession(
-            read, write
-        ) as session:
-            # ដំណើរការការតភ្ជាប់
-            await session.initialize()
-
-          
+async def main() -> None:
+    parameters = StdioServerParameters(
+        command=sys.executable, args=[str(Path(__file__).with_name("server.py"))],
+    )
+    async with Client(parameters, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        print(discovery.supported_versions)
 
 if __name__ == "__main__":
-    import asyncio
-
-    asyncio.run(run())
+    asyncio.run(main())
 ```
 
-នៅក្នុងកូដខាងលើ យើងបាន:
-
-- នាំយកបណ្ណាល័យចាំបាច់
-- បង្កើតវត្ថុប៉ារ៉ាម៉ែត្រម៉ាស៊ីនមើល ដែលយើងនឹងប្រើដើម្បីបើកម៉ាស៊ីនមើល ដើម្បីភ្ជាប់វាជាមួយអតិថិជនរបស់យើង។
-- កំណត់វិធីសាស្រ្ត `run` ដែលហៅ `stdio_client` ដែលចាប់ផ្ដើមសម័យអតិថិជន។
-- បង្កើតចំណុចចូលដែលផ្ដល់វិធីសាស្រ្ត `run` ទៅ `asyncio.run`។
+ក្នុងឧទាហរណ៍នេះ `StdioServerParameters` កំណត់អត្តសញ្ញាណដំណើរការសឺវើរ។
+`main` ភ្ជាប់កម្មវិធីអតិថិជន ផ្ញើសំណើស្វែងរក និងផ្ទៀងផ្ទាត់ចម្លើយតប
+ហើយទទួលយកសមត្ថភាពដែលសឺវើរបានប្រកាស។ ចំណុចចាប់ផ្តើមដំណើរការ `main`
+ជាមួយ `asyncio.run`.
 
 #### .NET
 
-```dotnet
-using Microsoft.Extensions.AI;
+```csharp
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -262,24 +277,30 @@ builder.Configuration
     .AddEnvironmentVariables()
     .AddUserSecrets<Program>();
 
-
-
 var clientTransport = new StdioClientTransport(new()
 {
     Name = "Demo Server",
-    Command = "dotnet",
-    Arguments = ["run", "--project", "path/to/file.csproj"],
+    Command = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet",
+    Arguments = [Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
+        "../../../../server/bin/Debug/net10.0/server.dll"))],
+    InheritEnvironmentVariables = false,
+    EnvironmentVariables = new Dictionary<string, string?>
+    {
+        ["DOTNET_ROOT"] = Environment.GetEnvironmentVariable("DOTNET_ROOT")
+    },
 });
 
-await using var mcpClient = await McpClient.CreateAsync(clientTransport);
+await using var mcpClient = await McpClient.CreateAsync(clientTransport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 ```
 
-នៅក្នុងកូដខាងលើ យើងបាន:
+នៅក្នុងកូដខាងលើ យើងបាន៖
 
-- នាំយកបណ្ណាល័យចាំបាច់។
-- បង្កើតផ្ទេរប្រភេទ stdio និងបង្កើតអតិថិជន `mcpClient`។ វាជាអ្វីដែលយើងប្រើសម្រាប់បញ្ជីនិងហៅមុខងារនៅលើម៉ាស៊ីនមើល MCP។
+- នាំចូលបណ្ណាល័យដែលត្រូវការ។
+- បង្កើតការដឹកជញ្ជូន stdio និងបង្កើតកម្មវិធីអតិថិជន `mcpClient`។ កម្មវិធីអតិថិជននេះជាអ្វីដែលយើងនឹងប្រើដើម្បីរាយបញ្ជី និងហៅមុខងារនៅលើសឺវើរ MCP។
 
-ចំណាំ នៅក្នុង "Arguments" អ្នកអាចបញ្ជូនទៅ *.csproj* ឬទៅឯកសារប្រតិបត្តិការណ៍។
+អាគុយម៉ង់នេះចង្អុលទៅឯកសារ DLL របស់សឺវើរដែលបានចងក្រង។ បង្កើត
+[គម្រោងសឺវើរ](./solution/server/README.md) ដែលនៅក្បែរនោះ មុនពេលដំណើរការកម្មវិធីអតិថិជននេះ។
 
 #### Java
 
@@ -287,7 +308,7 @@ await using var mcpClient = await McpClient.CreateAsync(clientTransport);
 public class SDKClient {
     
     public static void main(String[] args) {
-        var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl("http://localhost:8080"));
+        var transport = HttpClientMcpTransport.builder("http://127.0.0.1:8080/mcp").build();
         new SDKClient(transport).run();
     }
     
@@ -299,317 +320,246 @@ public class SDKClient {
 
     public void run() {
         var client = McpClient.sync(this.transport).build();
-        client.initialize();
+        System.out.println("Server = " + client.discover());
         
-        // តារាជីវិតអតិថិជនរបស់អ្នកនៅទីនេះ
+        // Your client logic goes here
     }
 }
 ```
 
-នៅក្នុងកូដខាងលើ យើងបាន:
+នៅក្នុងកូដខាងលើ យើងបាន៖
 
-- បង្កើតវិធីសាស្រ្ត main ដែលកំណត់ផ្ទេរ SSE វាយសម្លេងទៅ `http://localhost:8080` ដែលម៉ាស៊ីនមើល MCP របស់យើងនឹងដំណើរការ។
-- បង្កើតថ្នាក់អតិថិជន ដែលទទួលផ្ទេរ ជាពារពាស់ដើម្បីគេន់ក្នុងការសាងសង់។
-- ក្នុងវិធី run យើងបង្កើតអតិថិជន MCP ប្រើផ្ទេរ និងចាប់ផ្ដើមការភ្ជាប់។
-- ប្រើផ្ទេរប្រភេទ SSE (Server-Sent Events) ដែលសមស្របសម្រាប់ការទំនាក់ទំនង HTTP ជាមួយម៉ាស៊ីនមើល MCP Spring Boot Java។
+- បង្កើតមេតូដ main ដែលរៀបចំការដឹកជញ្ជូន Streamable HTTP ដែលចង្អុលទៅ `http://localhost:8080`; វាទាក់ទងទៅចំណុចបញ្ចប់ MCP លំនាំដើមរបស់សឺវើរ `/mcp`.
+- បង្កើតថ្នាក់កម្មវិធីអតិថិជនដែលទទួលការដឹកជញ្ជូនជាប៉ារ៉ាម៉ែត្ររបស់ constructor។
+- បង្កើតកម្មវិធីអតិថិជនសមកាលកម្មពី `io.modelcontextprotocol.modern` កញ្ចប់របស់ SDK ផ្លូវការ និងស្វែងរក `2026-07-28`.
+- ប្រើ `HttpClientMcpTransport` សម្រាប់ការដឹកជញ្ជូន Streamable HTTP តាមសំណើនីមួយៗ ដោយមិនប្រើការចាប់ផ្តើមចាស់ ឬសម័យពិធីការទេ។
 
 #### Rust
 
-ចំណាំថា អតិថិជន Rust នេះសន្មតថាម៉ាស៊ីនមើលគឺជាគម្រោងបងប្អូនឈ្មោះ "calculator-server" នៅក្នុងថតតែមួយ។ កូដខាងក្រោមនឹងចាប់ផ្ដើមម៉ាស៊ីនមើល និងភ្ជាប់ទៅវា។
+កម្មវិធីអតិថិជន Rust ដែលបានដាក់បញ្ចូលក្នុងឃ្លាំង បើកដំណើរការសឺវើរពី `03-GettingStarted/01-first-server/solution/rust`។ វាប្រើការស្វែងរកជាមួយ `2026-07-28` ជាកំណែដែលវាជ្រើសរើសតែមួយគត់។
 
 ```rust
-async fn main() -> Result<(), RmcpError> {
-    // សន្មត់ថា server គឺជា​គម្រោង​ប្អូនប្រុស​ដែល​មានឈ្មោះ "calculator-server" នៅ​ក្នុងថតដដែលគ្នា
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let server_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .expect("failed to locate workspace root")
-        .join("calculator-server");
+        .join("../../../01-first-server/solution/rust");
 
-    let client = ()
-        .serve(
+    let client = ClientConfig::default()
+        .with_protocol_version(ProtocolVersion::V_2026_07_28)
+        .serve_with_lifecycle(
             TokioChildProcess::new(Command::new("cargo").configure(|cmd| {
-                cmd.arg("run").current_dir(server_dir);
+                cmd.args(["run", "--quiet", "--locked"])
+                    .current_dir(server_dir);
             }))
             .map_err(RmcpError::transport_creation::<TokioChildProcess>)?,
+            ClientLifecycleMode::Discover {
+                preferred_versions: vec![ProtocolVersion::V_2026_07_28],
+            },
         )
         .await?;
 
-    // TODO: ចាប់ផ្តើម
+    // Discovery has completed; later requests carry their own protocol context.
 
-    // TODO: បញ្ជីឧបករណ៍
+    // TODO: List tools
 
-    // TODO: ហៅឧបករណ៍បន្ថែមជាមួយអា​រ៉ឺមិន = {"a": 3, "b": 2}
+    // TODO: Call add tool with arguments = {"a": 3, "b": 2}
 
     client.cancel().await?;
     Ok(())
 }
 ```
 
-### -3- បញ្ជីមុខងារម៉ាស៊ីនមើល
+### -៣- រាយបញ្ជីមុខងាររបស់សឺវើរ
 
-ឥឡូវនេះ យើងមានអតិថិជនដែលអាចភ្ជាប់បានបើកម្មវិធីត្រូវបានដំណើរការ។ ទោះជាយ៉ាងណា វាមិនបញ្ជីមុខងាររបស់វានោះទេ ដូច្នេះតោះធ្វើទៅឲ្យវា៖
+ឥឡូវយើងមានកម្មវិធីអតិថិជនដែលអាចភ្ជាប់បាន ប្រសិនបើដំណើរការកម្មវិធី។ ប៉ុន្តែវាមិនទាន់រាយបញ្ជីមុខងាររបស់វាទេ ដូច្នេះចូរធ្វើវាបន្ទាប់៖
 
 #### TypeScript
 
+ពិនិត្យមើលមុខងារដែលសឺវើរបានប្រកាស៖
+
 ```typescript
-// បញ្ជីប្រធានបទ
-const prompts = await client.listPrompts();
-
-// បញ្ជីធនធាន
-const resources = await client.listResources();
-
-// បញ្ជីឧបករណ៍
 const tools = await client.listTools();
+const resources = await client.listResources();
+const templates = await client.listResourceTemplates();
+const prompts = await client.listPrompts();
 ```
 
 #### Python
 
 ```python
-# បញ្ជីធនធានដែលមានស្រាប់
-resources = await session.list_resources()
-print("LISTING RESOURCES")
-for resource in resources:
-    print("Resource: ", resource)
-
-# បញ្ជីឧបករណ៍ដែលមានស្រាប់
-tools = await session.list_tools()
-print("LISTING TOOLS")
-for tool in tools.tools:
-    print("Tool: ", tool.name)
+# Inside the connected Client block:
+resources = await client.list_resources()
+print([str(resource.uri) for resource in resources.resources])
+tools = await client.list_tools()
+print([tool.name for tool in tools.tools])
+templates = await client.list_resource_templates()
+print([template.uri_template for template in templates.resource_templates])
 ```
 
-នៅទីនេះយើងបញ្ជីធនធានដែលអាចប្រើបាន `list_resources()` និងឧបករណ៍ `list_tools` ហើយបោះពុម្ពអោយឃើញ។
+នៅទីនេះយើងរាយបញ្ជីធនធានដែលមាន `list_resources()` និងឧបករណ៍ `list_tools` ហើយបង្ហាញពួកវា។
 
 #### .NET
 
-```dotnet
-foreach (var tool in await client.ListToolsAsync())
+```csharp
+Console.WriteLine("Listing tools");
+var tools = await mcpClient.ListToolsAsync();
+foreach (var tool in tools)
 {
-    Console.WriteLine($"{tool.Name} ({tool.Description})");
+    Console.WriteLine($"Connected to server with tools: {tool.Name}");
 }
 ```
 
-ខាងលើគឺជាឧទាហរណ៍ពីរបៀបយើងអាចបញ្ជីឧបករណ៍នៅលើម៉ាស៊ីនមើល។ សម្រាប់ឧបករណ៍មួយៗ យើងបោះពុម្ពឈ្មោះវា។
+ខាងលើជាឧទាហរណ៍អំពីរបៀបរាយបញ្ជីឧបករណ៍នៅលើសឺវើរ។ សម្រាប់ឧបករណ៍នីមួយៗ យើងបង្ហាញឈ្មោះរបស់វា។
 
 #### Java
 
 ```java
-// បញ្ជី និងបង្ហាញឧបករណ៍
-ListToolsResult toolsList = client.listTools();
+// List and demonstrate tools
+ListToolsResult toolsList = client.tools().list();
 System.out.println("Available Tools = " + toolsList);
-
-// អ្នកអាចផ្ញើ ping ទៅម៉ាស៊ីនשרת ដើម្បីផ្ទៀងផ្ទាត់ការតភ្ជាប់បានដែរ
-client.ping();
 ```
 
-នៅក្នុងកូដខាងលើ យើងបាន:
+នៅក្នុងកូដខាងលើ យើងបាន៖
 
-- ហៅ `listTools()` ដើម្បីទទួលបានឧបករណ៍ទាំងអស់ដែលអាចប្រើបានពីម៉ាស៊ីនមើល MCP។
-- ប្រើ `ping()` ដើម្បីបញ្ជាក់ថាការភ្ជាប់ទៅម៉ាស៊ីនមើលកំពុងដំណើរការ។
-- `ListToolsResult` រួមមានព័ត៌មានអំពីឧបករណ៍ទាំងអស់ រួមទាំងឈ្មោះ ការពិពណ៌នា និងស្គីមទិន្នន័យបញ្ចូល។
+- ហៅ `client.tools().list()` ដើម្បីទទួលបានឧបករណ៍របស់សឺវើរ។
+- ទទួលបាន `ListToolsResult` ដែលមានព័ត៌មានអំពីឧបករណ៍ទាំងអស់ រួមទាំងឈ្មោះ ការពិពណ៌នា និងគ្រោងការណ៍បញ្ចូលរបស់វា។
 
-ល្អណាស់ ឥឡូវនេះយើងបានចាប់យកមុខងារទាំងអស់ហើយ។ ពេលណាអ្នកប្រើវា? អតិថិជននេះគឺសាមញ្ញ ខ្លះៗគួរតែហៅមុខងារដោយច្បាស់នៅពេលចង់បានវា។ ក្នុងជំពូកបន្ទាប់ យើងនឹងបង្កើតអតិថិជនដ៏បច្ចេកវិទ្យាដែលមានការចូលដំណើរការទៅម៉ូដែលភាសាធំនៅក្នុងខ្លួនវា (LLM)។ ចំពោះពេលនេះ តោះមើលរបៀបហៅមុខងារនៅលើម៉ាស៊ីនមើល៖
+ពិធីការលែងកំណត់ `ping`ទៀតហើយ។ នៅពេលអ្នកត្រូវពិនិត្យមើលការគាំទ្រកំណែ ឬសមត្ថភាព សូមហៅ `server/discover`.
+
+អស្ចារ្យ ឥឡូវយើងបានចាប់យកមុខងារទាំងអស់ហើយ។ តើពេលណាយើងប្រើវា? កម្មវិធីអតិថិជននេះសាមញ្ញណាស់ មានន័យថាយើងត្រូវហៅមុខងារទាំងនោះដោយផ្ទាល់ នៅពេលយើងចង់ប្រើវា។ នៅជំពូកបន្ទាប់ យើងនឹងបង្កើតកម្មវិធីអតិថិជនកម្រិតខ្ពស់ជាងនេះ ដែលអាចប្រើម៉ូដែលភាសាធំផ្ទាល់ខ្លួន ឬ LLM។ ប៉ុន្តែសម្រាប់ពេលនេះ ចូរមើលរបៀបហៅមុខងារនៅលើសឺវើរ៖
 
 #### Rust
 
-ក្នុងមុខងារសំខាន់បន្ទាប់ពីចាប់ផ្តើមអតិថិជន អ្នកអាចចាប់ផ្តើមម៉ាស៊ីនមើល និងបញ្ជីមុខងារមួយចំនួនរបស់វា។
+នៅក្នុងមុខងារ `main` បន្ទាប់ពីភ្ជាប់កម្មវិធីអតិថិជន សូមអានព័ត៌មានសឺវើរ និងរាយបញ្ជីមុខងារមួយចំនួនរបស់វា។ មិនមាន `initialize` ការចាប់ដៃគ្នាទេ។ សំណើនីមួយៗមានទិន្នន័យមេតាពិធីការរបស់វា។
 
 ```rust
-// ចាប់ផ្តើម
 let server_info = client.peer_info();
 println!("Server info: {:?}", server_info);
 
-// បញ្ជីឧបករណ៍
+// List tools
 let tools = client.list_tools(Default::default()).await?;
 println!("Available tools: {:?}", tools);
 ```
 
-### -4- ហៅមុខងារ
+### -៤- ហៅមុខងារ
 
-ដើម្បីហៅមុខងារ អ្នកត្រូវធានាថា បានបញ្ជាក់អាគុយម៉ង់ត្រឹមត្រូវ ហើយនៅខ្លះករណីមានត្រូវនិយាយឈ្មោះម៉ុខងារដែលត្រូវហៅ។
+ដើម្បីហៅមុខងារ យើងត្រូវប្រាកដថាបានបញ្ជាក់អាគុយម៉ង់ត្រឹមត្រូវ ហើយក្នុងករណីខ្លះ ត្រូវបញ្ជាក់ឈ្មោះមុខងារដែលយើងចង់ហៅ។
 
 #### TypeScript
 
+អានពាក្យស្វាគមន៍ ទទួលប្រអប់បញ្ចូលសម្រាប់ពិនិត្យឡើងវិញ និងហៅការបូក៖
+
 ```typescript
-
-// អានធនធានមួយ
-const resource = await client.readResource({
-  uri: "file:///example.txt"
-});
-
-// ហៅឧបករណ៍មួយ
-const result = await client.callTool({
-  name: "example-tool",
-  arguments: {
-    arg1: "value"
-  }
-});
-
-// ហៅបញ្ហាសំណួរ
-const promptResult = await client.getPrompt({
-    name: "review-code",
-    arguments: {
-        code: "console.log(\"Hello world\")"
-    }
-})
+const resource = await client.readResource({ uri: "greeting://Ada" });
+const prompt = await client.getPrompt({ name: "review-code", arguments: { code: "const x = 1;" } });
+const result = await client.callTool({ name: "add", arguments: { a: 1, b: 8 } });
+console.log(resource.contents, prompt.messages, result.content);
+await client.close();
 ```
-
-នៅក្នុងកូដខាងលើ យើងបាន:
-
-- អានធនធាន មកហៅធនធានដោយហៅ `readResource()` បញ្ជាក់ `uri`។ នេះហាក់ដូចជា​នៅផ្នែកម៉ាស៊ីនមើល៖
-
-    ```typescript
-    server.resource(
-        "readFile",
-        new ResourceTemplate("file://{name}", { list: undefined }),
-        async (uri, { name }) => ({
-          contents: [{
-            uri: uri.href,
-            text: `Hello, ${name}!`
-          }]
-        })
-    );
-    ```
-
-    តម្លៃ `uri` របស់យើង `file://example.txt` ត្រូវគ្នាជាមួយ `file://{name}` នៅលើម៉ាស៊ីនមើល។ `example.txt` នឹងត្រូវផែនទីទៅ `name`។
-
-- ហៅឧបករណ៍ យើងហៅវាដោយបញ្ជាក់ `name` និង `arguments` ដូចខាងក្រោម៖
-
-    ```typescript
-    const result = await client.callTool({
-        name: "example-tool",
-        arguments: {
-            arg1: "value"
-        }
-    });
-    ```
-
-- ទទួលបម្ដៅ ដើម្បីទទួលបម្ដៅ អ្នកហៅ `getPrompt()` ជាមួយ `name` និង `arguments`។ កូដម៉ាស៊ីនមើលដូចខាងក្រោម៖
-
-    ```typescript
-    server.prompt(
-        "review-code",
-        { code: z.string() },
-        ({ code }) => ({
-            messages: [{
-            role: "user",
-            content: {
-                type: "text",
-                text: `Please review this code:\n\n${code}`
-            }
-            }]
-        })
-    );
-    ```
-
-    ហើយក្នុងកូដអតិថិជន ផលប៉ះពាល់ដូចខាងក្រោមដើម្បីឆ្លៀងទៅនឹងអ្វីដែលបានប្រកាសនៅលើម៉ាស៊ីនមើល។
-
-    ```typescript
-    const promptResult = await client.getPrompt({
-        name: "review-code",
-        arguments: {
-            code: "console.log(\"Hello world\")"
-        }
-    })
-    ```
 
 #### Python
 
 ```python
-# អានធនធាន
-print("READING RESOURCE")
-content, mime_type = await session.read_resource("greeting://hello")
+from mcp.types import TextResourceContents
 
-# ហៅឧបករណ៍
-print("CALL TOOL")
-result = await session.call_tool("add", arguments={"a": 1, "b": 7})
-print(result.content)
+resource = await client.read_resource("greeting://World")
+for content in resource.contents:
+    if isinstance(content, TextResourceContents):
+        print(content.text)
+result = await client.call_tool("add", {"a": 1, "b": 7})
+if result.is_error:
+    raise RuntimeError(str(result.content))
+print(result.structured_content)
 ```
 
-នៅក្នុងកូដខាងលើ យើងបាន:
+នៅក្នុងកូដខាងលើ យើងបាន៖
 
-- ហៅធនធានឈ្មោះ `greeting` ប្រើ `read_resource`.
-- ហៅឧបករណ៍ឈ្មោះ `add` ប្រើ `call_tool`.
+- ហៅធនធានមួយឈ្មោះ `greeting` ដោយប្រើ `read_resource`.
+- ហៅឧបករណ៍មួយឈ្មោះ `add` ដោយប្រើ `call_tool`.
 
 #### .NET
 
-1. តោះបន្ថែមកូដសម្រាប់ហៅឧបករណ៍៖
+1. ចូរបន្ថែមកូដមួយចំនួនសម្រាប់ហៅឧបករណ៍៖
 
   ```csharp
   var result = await mcpClient.CallToolAsync(
-      "Add",
+      "add",
       new Dictionary<string, object?>() { ["a"] = 1, ["b"] = 3  },
       cancellationToken:CancellationToken.None);
   ```
 
-1. ដើម្បីបោះពុម្ពលទ្ធផល បន្ទាប់មានកូដដើម្បីដោះស្រាយវា៖
+1. ដើម្បីបង្ហាញលទ្ធផល នេះជាកូដសម្រាប់ដោះស្រាយវា៖
 
   ```csharp
-  Console.WriteLine(result.Content.First(c => c.Type == "text").Text);
-  // Sum 4
+  Console.WriteLine("Result: " + ((TextContentBlock)result.Content[0]).Text);
+  // Result: Sum 4
   ```
 
 #### Java
 
 ```java
-// ហៅឧបករណ៍គណនាផ្សេងទៀត
-CallToolResult resultAdd = client.callTool(new CallToolRequest("add", Map.of("a", 5.0, "b", 3.0)));
+// Call various calculator tools
+CallToolResult resultAdd = client.tool("add").arguments(Map.of("a", 5.0, "b", 3.0)).call();
 System.out.println("Add Result = " + resultAdd);
 
-CallToolResult resultSubtract = client.callTool(new CallToolRequest("subtract", Map.of("a", 10.0, "b", 4.0)));
+CallToolResult resultSubtract = client.tool("subtract").arguments(Map.of("a", 10.0, "b", 4.0)).call();
 System.out.println("Subtract Result = " + resultSubtract);
 
-CallToolResult resultMultiply = client.callTool(new CallToolRequest("multiply", Map.of("a", 6.0, "b", 7.0)));
+CallToolResult resultMultiply = client.tool("multiply").arguments(Map.of("a", 6.0, "b", 7.0)).call();
 System.out.println("Multiply Result = " + resultMultiply);
 
-CallToolResult resultDivide = client.callTool(new CallToolRequest("divide", Map.of("a", 20.0, "b", 4.0)));
+CallToolResult resultDivide = client.tool("divide").arguments(Map.of("a", 20.0, "b", 4.0)).call();
 System.out.println("Divide Result = " + resultDivide);
 
-CallToolResult resultHelp = client.callTool(new CallToolRequest("help", Map.of()));
+CallToolResult resultHelp = client.tool("help").arguments(Map.of()).call();
 System.out.println("Help = " + resultHelp);
 ```
 
-នៅក្នុងកូដខាងលើ យើងបាន:
+នៅក្នុងកូដខាងលើ យើងបាន៖
 
-- ហៅឧបករណ៍គណនាផ្សេងៗប្រើវិធីសាស្រ្ត `callTool()` ជាមួយវត្ថុ `CallToolRequest`។
-- ឧបករណ៍មួយៗហៅបញ្ជាក់ឈ្មោះឧបករណ៍ និង `Map` នៃអាគុយម៉ង់ដែលត្រូវបានទាមទារ។
-- ឧបករណ៍ម៉ាស៊ីនមើលរំពឹងថាមានឈ្មោះប៉ារ៉ាម៉ែត្រជាក់លាក់ (ដូចជា "a", "b" សម្រាប់ប្រតិបត្តិការជាគណិតវិទ្យា)។
-- លទ្ធផលត្រឡប់មកជាជាតិកម្មវិធី `CallToolResult` ដែលមានតបស្នងពីម៉ាស៊ីនមើល។
+- ហៅឧបករណ៍គណនាដោយប្រើ `client.tool(...).arguments(...).call()` builder របស់ SDK ទំនើប។
+- ការហៅឧបករណ៍នីមួយៗបញ្ជាក់ឈ្មោះឧបករណ៍ និង `Map` សំណុំ
+- អាគុយម៉ង់ដែលឧបករណ៍នោះត្រូវការ។ (ដូចជា "a", "b" សម្រាប់ប្រតិបត្តិការគណិតវិទ្យា).
+- លទ្ធផលត្រូវបានត្រឡប់មកវិញជា `CallToolResult` វត្ថុដែលមានចម្លើយតបពីសឺវើរ។
 
 #### Rust
 
 ```rust
-// ហៅឧបករណ៍បូកជាមួយអាគុយម៉ង់ទាំងនេះ = {"a": 3, "b": 2}
+// Call add tool with arguments = {"a": 3, "b": 2}
 let a = 3;
 let b = 2;
 let tool_result = client
-    .call_tool(CallToolRequestParam {
-        name: "add".into(),
-        arguments: serde_json::json!({ "a": a, "b": b }).as_object().cloned(),
-    })
+    .call_tool(
+        CallToolRequestParams::new("add").with_arguments(
+            serde_json::json!({ "a": a, "b": b })
+                .as_object()
+                .cloned()
+                .unwrap_or_default(),
+        ),
+    )
     .await?;
 println!("Result of {:?} + {:?}: {:?}", a, b, tool_result);
 ```
 
-### -5- រំពឹងអតិថិជន
+### -៥- ដំណើរការកម្មវិធីអតិថិជន
 
-ដើម្បីរត់អតិថិជន សរសេរបញ្ជាខាងក្រោមនៅក្នុង Terminal៖
+ដើម្បីដំណើរការកម្មវិធីអតិថិជន សូមវាយពាក្យបញ្ជាខាងក្រោមនៅក្នុង terminal៖
 
 #### TypeScript
 
-បន្ថែមការចូលបន្ទាត់ខាងក្រោមទៅផ្នែក "scripts" នៅក្នុង *package.json*៖
-
-```json
-"client": "tsc && node build/client.js"
-```
+ពី `solution/typescript`សូមដំណើរការ៖
 
 ```sh
+npm ci
+npm run build
 npm run client
 ```
 
+កម្មវិធីអតិថិជនបើកដំណើរការ `build/index.js` សឺវើរដែលនៅក្បែរ។ មិនចាំបាច់បើក terminal សឺវើរដាច់ដោយឡែកទេ។
+
 #### Python
 
-ហៅអតិថិជនជាមួយបញ្ជាខាងក្រោម៖
+ពី `solution/python`សូមអនុវត្តតាម
+[សេចក្តីណែនាំដំឡើង](./solution/python/README.md)របស់វា បន្ទាប់មកដំណើរការ៖
 
 ```sh
 python client.py
@@ -617,71 +567,80 @@ python client.py
 
 #### .NET
 
+បង្កើត [គម្រោងសឺវើរ](./solution/server/README.md)ដែលនៅក្បែរនោះ បន្ទាប់មកដំណើរការ
+កម្មវិធីអតិថិជនពី `solution/dotnet`:
+
 ```sh
 dotnet run
 ```
 
 #### Java
 
-ជាទីមួយ សូមធានាថាម៉ាស៊ីនមើល MCP របស់អ្នកកំពុងដំណើរការ នៅ `http://localhost:8080`។ បន្ទាប់មករត់អតិថិជន៖
+ជាដំបូង ត្រូវប្រាកដថាសឺវើរ MCP របស់អ្នកកំពុងដំណើរការនៅលើ `http://localhost:8080`។ បន្ទាប់មកដំណើរការកម្មវិធីអតិថិជន៖
 
 ```bash
-# សាងសង់គម្រោងរបស់អ្នក
+# Build you project
 ./mvnw clean compile
 
-# រត់កម្មវិធីអតិថិជន
+# Run the client
 ./mvnw exec:java -Dexec.mainClass="com.microsoft.mcp.sample.client.SDKClient"
 ```
 
-ជំហានមួយផ្សេងទៀត អ្នកអាចរត់គម្រោងអតិថិជនពេញលេញដែលបានផ្ដល់នៅក្នុងថតដោះសោ `03-GettingStarted\02-client\solution\java`៖
+ម្យ៉ាងទៀត អ្នកអាចដំណើរការគម្រោងកម្មវិធីអតិថិជនពេញលេញដែលមាននៅក្នុងថតដំណោះស្រាយ `03-GettingStarted\02-client\solution\java`:
 
 ```bash
-# នាវិកទៅកាន់ថតដំណោះស្រាយ
+# Navigate to the solution directory
 cd 03-GettingStarted/02-client/solution/java
 
-# បង្កើត និងរត់ JAR
+# Build and run the JAR
 ./mvnw clean package
 java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
 #### Rust
 
+ពី `solution/rust`សូមអនុវត្តតាម
+[មគ្គុទ្ទេសក៍ដំឡើង Rust](./solution/rust/README.md)រួចដំណើរការ៖
+
 ```bash
 cargo fmt
 cargo run
 ```
 
-## កិច្ចការជម្រាប
+## កិច្ចការអនុវត្ត
 
-ក្នុងកិច្ចការនេះ អ្នកនឹងប្រើអ្វីដែលបានរៀនក្នុងការបង្កើតអតិថិជន ប៉ុន្តែបង្កើតអតិថិជនរបស់អ្នកផ្ទាល់។
+ក្នុងកិច្ចការនេះ អ្នកនឹងយកអ្វីដែលបានរៀនអំពីការបង្កើតកម្មវិធីអតិថិជនមកប្រើ ប៉ុន្តែត្រូវបង្កើតកម្មវិធីអតិថិជនផ្ទាល់ខ្លួន។
 
-នេះជាម៉ាស៊ីនមើលដែលអ្នកអាចប្រើបានជាមួយកូដអតិថិជនរបស់អ្នក មើលថាអ្នកអាចបន្ថែមមុខងារបន្ថែមទៅម៉ាស៊ីនមើលដើម្បីធ្វើឲ្យវាគួរឱកាសបំផុត។
+នេះជាសឺវើរមួយដែលអ្នកអាចប្រើបាន ហើយត្រូវហៅវាតាមរយៈកូដកម្មវិធីអតិថិជនរបស់អ្នក។ សាកមើលថាតើអ្នកអាចបន្ថែមមុខងារបន្ថែមទៅសឺវើរ ដើម្បីធ្វើឱ្យវាគួរឱ្យចាប់អារម្មណ៍ជាងមុនបានឬទេ។
 
 ### TypeScript
 
+ប្រើសឺវើរបច្ចុប្បន្ននេះសម្រាប់កិច្ចការអនុវត្ត។ បន្ថែមឧបករណ៍មួយទៀត រួចពង្រីកកម្មវិធីអតិថិជនដែលបានកំណត់កំណែ ដើម្បីហៅវា៖
+
 ```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 
-// បង្កើតម៉ាស៊ីនមេ MCP
+function createServer(): McpServer {
 const server = new McpServer({
   name: "Demo",
   version: "1.0.0"
 });
 
-// បន្ថែមឧបករណ៍បូក
-server.tool("add",
-  { a: z.number(), b: z.number() },
+// Add an addition tool
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-// បន្ថែមធនធានស្វាគមន៍មានលក្ខណៈអូតូ
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -690,43 +649,52 @@ server.resource(
   })
 );
 
-// ចាប់ផ្តើមទទួលសារនៅលើ stdin និងផ្ញើសារនៅលើ stdout
+server.registerPrompt(
+  "review-code",
+  { argsSchema: z.object({ code: z.string() }) },
+  ({ code }) => ({
+    messages: [{
+      role: "user",
+      content: {
+        type: "text",
+        text: `Please review this code:\n\n${code}`
+      }
+    }]
+  })
+);
 
-async function main() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-  console.error("MCPServer started on stdin/stdout");
+return server;
 }
 
-main().catch((error) => {
-  console.error("Fatal error: ", error);
-  process.exit(1);
-});
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
 ### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
-# បង្កើតម៉ាស៊ីនមេ MCP
-mcp = FastMCP("Demo")
+# Create an MCP server
+mcp = MCPServer("Demo")
 
 
-# បន្ថែមឧបករណ៍បូក
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
 
-# បន្ថែមធនធានអារម្មណ៍ស្វាគមន៍ឌីណាមិច
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 
+
+if __name__ == "__main__":
+    mcp.run()
 ```
 
 ### .NET
@@ -759,154 +727,117 @@ public static class CalculatorTool
 }
 ```
 
-មើលគម្រោងនេះដើម្បីមើលរបៀប [បន្ថែមបម្ដៅ និងធនធាន](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/samples/EverythingServer/Program.cs)។
+មើលឧទាហរណ៍ផ្លូវការសម្រាប់ការបន្ថែម [ប្រអប់បញ្ចូល](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/EverythingServer.Core/Prompts) និង [ធនធាន](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/EverythingServer.Core/Resources).
 
-ក្រៅពីនេះ សូមពិនិត្យតំណនេះសម្រាប់របៀបហៅ [បម្ដៅ និងធនធាន](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/src/ModelContextProtocol/Client/)។
+សូមមើលតំណនេះផងដែរ សម្រាប់របៀបហៅ [ប្រអប់បញ្ចូល និងធនធាន](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/src/ModelContextProtocol.Core/Client).
 
 ### Rust
 
-នៅក្នុង [ផ្នែកពីមុន](../../../../03-GettingStarted/01-first-server) អ្នកបានរៀនពីរបៀបបង្កើតម៉ាស៊ីនមើល MCP មួយសាមញ្ញជាមួយ Rust។ អ្នកអាចបន្តបង្កើតលើវា ឬមើលតំណនេះសម្រាប់ឧទាហរណ៍ម៉ាស៊ីនមើល MCP ជាមួយ Rust បន្ថែម៖ [ឧទាហរណ៍ម៉ាស៊ីនមើល MCP](https://github.com/modelcontextprotocol/rust-sdk/tree/main/examples/servers)
+នៅក្នុង [ផ្នែកមុន](../../../../03-GettingStarted/01-first-server)អ្នកបានរៀនពីរបៀបបង្កើតសឺវើរ MCP សាមញ្ញមួយដោយប្រើ Rust។ អ្នកអាចបន្តអភិវឌ្ឍបន្ថែមពីលើនោះ ឬមើលតំណនេះសម្រាប់ឧទាហរណ៍សឺវើរ MCP ផ្សេងទៀតដែលប្រើ Rust៖ [ឧទាហរណ៍សឺវើរ MCP](https://github.com/modelcontextprotocol/rust-sdk/tree/main/examples/servers)
 
 ## ដំណោះស្រាយ
 
-ថត **ដំណោះស្រាយ** មានការអនុវត្តអតិថិជនដែលពេញលេញ និងអាចដំណើរការបានដែលបង្ហាញគ្រប់គំនិតដែលបានពិភាក្សានៅក្នុងមេរៀននេះ។ ដំណោះស្រាយនីមួយៗរួមមានកូដទាំងអតិថិជន និងម៉ាស៊ីនមើលដែលបានរៀបចំបំបែកជាគម្រោងឯករាជ្យ។
+ថត **ដំណោះស្រាយ** មានកម្មវិធីអតិថិជនតាមភាសានីមួយៗ។ កម្មវិធីខ្លះបើកដំណើរការ
+សឺវើរមូលដ្ឋាន ខណៈកម្មវិធីអតិថិជន Java ភ្ជាប់ទៅសឺវើរដែលកំពុងដំណើរការដាច់ដោយឡែក។
+សមត្ថភាព និងការរៀបចំបរិស្ថានខុសៗគ្នា។ សូមធ្វើតាម README សម្រាប់ភាសារបស់អ្នក។
 
 ### 📁 រចនាសម្ព័ន្ធដំណោះស្រាយ
 
-ថតដំណោះស្រាយត្រូវបានរៀបចំតាមភាសាកម្មវិធី៖
+ជ្រើសរើសភាសាមួយនៅក្នុង [លិបិក្រមដំណោះស្រាយ](./solution/README.md)។ ដំណោះស្រាយនីមួយៗមាន
+ឯកសារគម្រោង និងមគ្គុទ្ទេសក៍រៀបចំបរិស្ថានផ្ទាល់ខ្លួន។ ថត `solution/server` មាន
+សឺវើរ .NET បន្ថែមមួយ។
 
-```text
-solution/
-├── typescript/          # TypeScript client with npm/Node.js setup
-│   ├── package.json     # Dependencies and scripts
-│   ├── tsconfig.json    # TypeScript configuration
-│   └── src/             # Source code
-├── java/                # Java Spring Boot client project
-│   ├── pom.xml          # Maven configuration
-│   ├── src/             # Java source files
-│   └── mvnw             # Maven wrapper
-├── python/              # Python client implementation
-│   ├── client.py        # Main client code
-│   ├── server.py        # Compatible server
-│   └── README.md        # Python-specific instructions
-├── dotnet/              # .NET client project
-│   ├── dotnet.csproj    # Project configuration
-│   ├── Program.cs       # Main client code
-│   └── dotnet.sln       # Solution file
-├── rust/                # Rust client implementation
-|  ├── Cargo.lock        # Cargo lock file
-|  ├── Cargo.toml        # Project configuration and dependencies
-|  ├── src               # Source code
-|  │   └── main.rs       # Main client code
-└── server/              # Additional .NET server implementation
-    ├── Program.cs       # Server code
-    └── server.csproj    # Server project file
-```
+### 🚀 អ្វីខ្លះដែលមានក្នុងដំណោះស្រាយនីមួយៗ
 
-### 🚀 អ្វីដែលក្នុងការដំណោះស្រាយនីមួយៗ
-
-ការដំណោះស្រាយជាភាសាមួយៗផ្ដល់ជូន៖
-
-- ** ការអនុវត្តអតិថិជន​ពេញលេញ ** ជាមួយគ្រប់មុខងារពីមេរៀន
-- ** រចនាសម្ព័ន្ធគម្រោងដំណើរការ ** មានការពឹងផ្អែកនិងការកំណត់ត្រឹមត្រូវ
-- ** ស្គ្រីបសាងសង់ និងបើកបរពេញលេញ ** សម្រាប់ការរៀបចំ និងប្រតិបត្តិការងារងាយស្រួល
-- ** README ថ្លវិលលម្អិត ** ជាមួយសេចក្ដីណែនាំនិមួយៗ
-- ** ការដោះស្រាយកំហុស ** និងឧទាហរណ៍ដំណើរការវិលតប
+ដំណោះស្រាយតាមភាសានីមួយៗមានគម្រោង ឬស្គ្រីប និង README
+ដែលមានសេចក្តីណែនាំអំពីការរៀបចំបរិស្ថាន និងដំណើរការ។
 
 ### 📖 ការប្រើប្រាស់ដំណោះស្រាយ
 
-1. ** សូមចូលទៅក្នុងថតភាសាដែលអ្នកចូលចិត្ត៖**
+អនុវត្តតាម README របស់ភាសាដែលបានជ្រើសរើស ដើម្បីដំឡើងភាពពឹងផ្អែក បង្កើត និងដំណើរការ
+កម្មវិធីអតិថិជន។ **លទ្ធផលឧទាហរណ៍ TypeScript** មានវត្ថុប្រអប់បញ្ចូលមួយ និងពាក្យស្វាគមន៍
+គំរូ អត្ថបទធនធាន និងលទ្ធផលពីឧបករណ៍។ ឧទាហរណ៍៖
 
-   ```bash
-   cd solution/typescript/    # សម្រាប់ TypeScript
-   cd solution/java/          # សម្រាប់ Java
-   cd solution/python/        # សម្រាប់ Python
-   cd solution/dotnet/        # សម្រាប់ .NET
-   ```
+```text
+Prompt:  { type: 'text', text: 'Please review this code:\n\nconsole.log("hello");' }
+Resource template:  greeting
+Resource:  Hello, hello!
+Tool result:  { _meta: ..., content: [ { type: 'text', text: '9' } ] }
+```
 
-2. ** អនុវត្តតាមការណែនាំ README ក្នុងថតនីមួយៗ សម្រាប់៖**
-   - ការដំឡើងការពឹងផ្អែក
-   - ការសាងសង់គម្រោង
-   - ការរត់អតិថិជន
-
-3. ** លទ្ធផលឧទាហរណ៍ ដែលអ្នកគួរមើលឃើញ៖**
-
-   ```text
-   Prompt: Please review this code: console.log("hello");
-   Resource template: file
-   Tool result: { content: [ { type: 'text', text: '9' } ] }
-   ```
-
-សម្រាប់ឯកសារពេញលេញ និងសេចក្តីណែនាំជម្រេីស​សូមមើលៈ **[📖 ឯកសារដំណោះស្រាយ](./solution/README.md)**
+សម្រាប់ឯកសារពេញលេញ និងការណែនាំជាជំហានៗ សូមមើល៖ **[📖 ឯកសារដំណោះស្រាយ](./solution/README.md)**
 
 ## 🎯 ឧទាហរណ៍ពេញលេញ
 
-យើងបានផ្ដល់អនុវត្តអតិថិជនពេញលេញ ដែលដំណើរការបានសម្រាប់ភាសាកម្មវិធីទាំងអស់ដែលបង្រៀនក្នុងមេរៀននេះ។ ឧទាហរណ៍ទាំងនេះបង្ហាញមុខងារពេញលេញដែលបានពិពណ៌នាខាងលើ ហើយអាចប្រើជាការយោង ឬចំណុចចាប់ផ្តើមសម្រាប់គម្រោងរបស់អ្នក។
+ឧទាហរណ៍ឯករាជ្យទាំងនេះបង្ហាញពីប្រតិបត្តិការផ្សេងៗរបស់ client។ ពួកវាមិន
+អនុវត្តមុខងារដូចគ្នាទាំងអស់ ឬប្រើការដឹកជញ្ជូនដូចគ្នានោះទេ។
 
-### ឧទាហរណ៍ពេញលេញដែលអាចប្រើបាន
+### ឧទាហរណ៍ពេញលេញដែលមាន
 
 | ភាសា | ឯកសារ | ការពិពណ៌នា |
 |----------|------|-------------|
-| **Java** | [`client_example_java.java`](../../../../03-GettingStarted/02-client/client_example_java.java) | អតិថិជន Java ពេញលេញ ប្រើផ្ទេរ SSE ជាមួយការដោះស្រាយកំហុសលម្អិត |
-| **C#** | [`client_example_csharp.cs`](../../../../03-GettingStarted/02-client/client_example_csharp.cs) | អតិថិជន C# ពេញលេញ ប្រើផ្ទេរ stdio ជាមួយការចាប់ផ្តើមម៉ាស៊ីនមើលដោយស្វ័យប្រវត្តិ |
-| **TypeScript** | [`client_example_typescript.ts`](../../../../03-GettingStarted/02-client/client_example_typescript.ts) | អតិថិជន TypeScript ពេញលេញ ជាមួយការគាំទ្រ MCP protocol ពេញលេញ |
-| **Python** | [`client_example_python.py`](../../../../03-GettingStarted/02-client/client_example_python.py) | អតិថិជន Python ពេញលេញ ប្រើរបៀប async/await |
-| **Rust** | [`client_example_rust.rs`](../../../../03-GettingStarted/02-client/client_example_rust.rs) | អតិថិជន Rust ពេញលេញ ប្រើ Tokio សម្រាប់ប្រតិបត្តិការពហុទំនាក់ទំនង |
+| **Java** | [`client_example_java.java`](../../../../03-GettingStarted/02-client/client_example_java.java) | Java client ដែលប្រើ Streamable HTTP |
+| **C#** | [`client_example_csharp.cs`](../../../../03-GettingStarted/02-client/client_example_csharp.cs) | កម្មវិធី C ពេញលេញ# client ដែលប្រើការដឹកជញ្ជូន stdio ជាមួយការចាប់ផ្ដើម server ដោយស្វ័យប្រវត្តិ |
+| **TypeScript** | [`client_example_typescript.ts`](../../../../03-GettingStarted/02-client/client_example_typescript.ts) | TypeScript client ដែលបង្ហាញ tools, resource និង prompt |
+| **Python** | [`client_example_python.py`](../../../../03-GettingStarted/02-client/client_example_python.py) | Python client អសមកាល ដែលធ្វើតាម pagination cursors ដើម្បីរាយបញ្ជី tools ទាំងអស់ដែលមាន |
+| **Rust** | [`solution/rust/README.md`](./solution/rust/README.md) | Rust client បច្ចុប្បន្ន ដែលប្រើ Tokio សម្រាប់ប្រតិបត្តិការអសមកាល |
 
-អ្នកប្រាកដថាឧទាហរណ៍ពេញលេញណាមួយរួមមាន៖
+**អ្វីដែលបានមកជំនួសវា:** បញ្ជី Rust ស្ទួនត្រូវបានលុបចេញ ព្រោះវាប្រើ
+វដ្តជីវិតចាស់ និងផ្លូវទៅកាន់ server បងប្អូនដែលមិនមាន។ សូមប្រើ
+[ដំណោះស្រាយ Rust](./solution/rust/README.md), ដែលជ្រើសរើសការស្វែងរកសមត្ថភាពបែបទំនើប។
+សូមមើល [កំណត់ហេតុផ្លាស់ប្ដូរ 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+សម្រាប់ handshake ដែលត្រូវបានដកចេញ។
 
-- ✅ ** ការបង្កើតការភ្ជាប់ ** និងដោះស្រាយកំហុស
-- ✅ ** ការរកឃើញម៉ាស៊ីនមើល ** (ឧបករណ៍, ធនធាន, បម្ដៅ នៅកន្លែងអាចប្រើ)
-- ✅ ** ប្រតិបត្តិការគណនា ** (បូក, ខ្វះ, គុណ, ចែក, ជំនួយ)
-- ✅ ** ការដោះស្រាយលទ្ធផល និងបោះពុម្ពឲ្យមានទ្រង់ទ្រាយល្អ**
-- ✅ ** ការដោះស្រាយកំហុសលម្អិត **
+### ចាប់ផ្ដើមប្រើឧទាហរណ៍ពេញលេញ
 
-- ✅ **កូដស្អាត និងមានឯកសារ** ជាមួយនឹងការពណ៌នាជំហានបន្តបន្ទាប់
+1. **ជ្រើសរើសភាសាដែលអ្នកពេញចិត្ត** ពីតារាងខាងលើ
+2. **ពិនិត្យមើលឯកសារឧទាហរណ៍ពេញលេញ** ដើម្បីយល់ពីការអនុវត្តទាំងមូល
+3. **ដំណើរការឧទាហរណ៍** ដោយប្រើ [`complete_examples.md`](./complete_examples.md)
+   ឬសៀវភៅណែនាំដំណោះស្រាយ Rust
+4. **កែប្រែ និងពង្រីក** ឧទាហរណ៍សម្រាប់ករណីប្រើប្រាស់ជាក់លាក់របស់អ្នក
 
-### ការចាប់ផ្តើមជាមួយឧទាហរណ៍ពេញលេញ
+សម្រាប់ឯកសារលម្អិតអំពីការដំណើរការ និងការកែសម្រួលឧទាហរណ៍ទាំងនេះ សូមមើល៖ **[📖 ឯកសារឧទាហរណ៍ពេញលេញ](./complete_examples.md)**
 
-1. **ជ្រើសរើសភាសាដែលអ្នកចូលចិត្ត** ពីតារាងខាងលើ
-2. **ពិនិត្យឯកសារឧទាហរណ៍ពេញលេញ** ដើម្បីយល់ពីការអនុវត្តពេញលេញ
-3. **រត់ឧទាហរណ៍** ដោយតាមការណែនាំនៅក្នុង [`complete_examples.md`](./complete_examples.md)
-4. **កែប្រែលនិងពង្រីក** ឧទាហរណ៍សម្រាប់ករណីប្រើប្រាស់របស់អ្នក
+### 💡 ដំណោះស្រាយធៀបនឹងឧទាហរណ៍ពេញលេញ
 
-សម្រាប់ឯកសារពិស្តារពីការរត់និងប្តូរតាមបំណងឧទាហរណ៍ទាំងនេះ, មើលៈ **[📖 ឯកសារឧទាហរណ៍ពេញលេញ](./complete_examples.md)**
-
-### 💡 ដំណោះស្រាយ និងឧទាហរណ៍ពេញលេញ
-
-| **ថតដំណោះស្រាយ** | **ឧទាហរណ៍ពេញលេញ** |
+| **ថតឯកសារដំណោះស្រាយ** | **ឧទាហរណ៍ពេញលេញ** |
 |--------------------|--------------------- |
-| រចនាសម្ព័ន្ធគម្រោងពេញលេញជាមួយឯកសារការសាងសង់ | ការអនុវត្តជា​ឯកសារតែមួយ |
-| ផ្ទៀងផ្ទាត់រួចជាមួយការពឹងផ្អែក | ឧទាហរណ៍កូដផ្តោតលើយ៉ាងត្រឹមត្រូវ |
-| ការតំរៀបដូចផលិតកម្ម | ឯកសារយោងសម្រាប់ការអប់រំ |
-| ឧបករណ៍ជាក់លាក់សម្រាប់ភាសា | ការប្រៀបធៀបឆ្លងភាសា |
+| រចនាសម្ព័ន្ធគម្រោងពេញលេញដែលមានឯកសារសម្រាប់ build | ការអនុវត្តក្នុងឯកសារតែមួយ |
+| រួចរាល់សម្រាប់ដំណើរការ ជាមួយ dependencies | ឧទាហរណ៍កូដដែលផ្ដោតលើចំណុចសំខាន់ៗ |
+| គម្រោងជាក់លាក់តាមភាសា | ឯកសារយោងសម្រាប់ការសិក្សា |
+| ឧបករណ៍ជាក់លាក់តាមភាសា | ការប្រៀបធៀបឆ្លងភាសា |
 
-ទាំងពីរយុទ្ធសាស្ត្រមានតម្លៃ - ប្រើ **ថតដំណោះស្រាយ** សម្រាប់គម្រោងពេញលេញ និង **ឧទាហរណ៍ពេញលេញ** សម្រាប់ការបង្រៀននិងយោង។
+វិធីសាស្ត្រទាំងពីរមានប្រយោជន៍ - ប្រើ **ថតឯកសារដំណោះស្រាយ** សម្រាប់គម្រោងពេញលេញ និង **ឧទាហរណ៍ពេញលេញ** សម្រាប់ការរៀន និងជាឯកសារយោង។
 
-## ចំណុចសំខាន់
+## ចំណុចសំខាន់ៗ
 
-ចំណុចសំខាន់សម្រាប់ជំពូកនេះគឺអំពីអតិថិជន៖
+ចំណុចសំខាន់ៗដែលត្រូវយល់អំពី client ក្នុងជំពូកនេះមានដូចខាងក្រោម៖
 
-- អាចប្រើសម្រាប់រកឃើញនិងហៅមុខងារនៅលើម៉ាស៊ីនបម្រើទាំងពីរ។
-- អាចចាប់ផ្តើមម៉ាស៊ីនបម្រើខ្លួនវាផ្ទាល់ (ដូចនៅក្នុងជំពូកនេះ) ប៉ុន្តែអតិថិជនអាចភ្ជាប់ទៅម៉ាស៊ីនបម្រើដែលកំពុងដំណើរការបានផងដែរ។
-- ជាវិធីល្អសម្រាប់សាកល្បងសមត្ថភាពម៉ាស៊ីនបម្រើ យ៉ាងជាប់ជួយជបអោលជាមួយជម្រើសផ្សេងៗដូចជា Inspector ដូចដែលបានពិពណ៌នានៅជំពូកមុន។
+- អាចប្រើដើម្បីស្វែងរក និងហៅប្រើមុខងារនៅលើ server។
+- អាចចាប់ផ្ដើម server នៅពេលដែលវាចាប់ផ្ដើមខ្លួនឯង (ដូចក្នុងជំពូកនេះ) ប៉ុន្តែ client ក៏អាចភ្ជាប់ទៅ server ដែលកំពុងដំណើរការរួចដែរ។
+- ជាវិធីដ៏ល្អក្នុងការសាកល្បងសមត្ថភាពរបស់ server រួមជាមួយជម្រើសផ្សេងៗដូចជា Inspector ដូចដែលបានពិពណ៌នាក្នុងជំពូកមុន។
+
+## ពិនិត្យការយល់ដឹងរបស់អ្នក
+
+ហេតុអ្វីត្រូវរាយបញ្ជី tools មុនពេលហៅប្រើមួយ? បញ្ជីនេះប្រាប់ client ថាតើ tools ណាខ្លះ
+មាន ហើយ tool នីមួយៗត្រូវការទិន្នន័យបញ្ចូលអ្វីខ្លះ។
 
 ## ធនធានបន្ថែម
 
-- [ការបង្កើតអតិថិជនក្នុង MCP](https://modelcontextprotocol.io/quickstart/client)
+- [ការបង្កើត client ក្នុង MCP](https://modelcontextprotocol.io/quickstart/client)
 
 ## គំរូ
 
-- [កម្មវិធីគណនា Java](../samples/java/calculator/README.md)
-- [កម្មវិធីគណនា .NET](../../../../03-GettingStarted/samples/csharp)
-- [កម្មវិធីគណនា JavaScript](../samples/javascript/README.md)
-- [កម្មវិធីគណនា TypeScript](../samples/typescript/README.md)
-- [កម្មវិធីគណនា Python](../../../../03-GettingStarted/samples/python)
-- [កម្មវិធីគណនា Rust](../../../../03-GettingStarted/samples/rust)
+- [ម៉ាស៊ីនគិតលេខ Java](../samples/java/calculator/README.md)
+- [ម៉ាស៊ីនគិតលេខ .NET](../../../../03-GettingStarted/samples/csharp)
+- [ម៉ាស៊ីនគិតលេខ JavaScript](../samples/javascript/README.md)
+- [ម៉ាស៊ីនគិតលេខ TypeScript](../samples/typescript/README.md)
+- [ម៉ាស៊ីនគិតលេខ Python](../../../../03-GettingStarted/samples/python)
+- [ម៉ាស៊ីនគិតលេខ Rust](../../../../03-GettingStarted/samples/rust)
 
-## ចុងក្រោយ
+## បន្ទាប់ត្រូវធ្វើអ្វី
 
-- បន្ទាប់: [បង្កើតអតិថិជនជាមួយ LLM](../03-llm-client/README.md)
+- បន្ទាប់៖ [ការបង្កើត client ជាមួយ LLM](../03-llm-client/README.md)
 
 ---
 

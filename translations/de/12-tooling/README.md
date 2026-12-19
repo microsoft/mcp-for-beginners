@@ -1,33 +1,66 @@
-# 🚀 MCP-Tools
+# MCP-Werkzeuge
 
-## 🧠 Überblick über den Lernpfad zur MCP-Datenbankintegration
+Diese Lektion richtet sich an [MCP-Spezifikation 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Hier lernst du, wie man Werkzeuge verwendet, die MCP nutzen. Deine Erfahrung mit diesen Werkzeugen verbessert sich, indem du MCP-Server mit ihnen verbindest.
+## Deine letzte Etappe: Geh noch weiter
 
-## 🔗 Offizielle MCP-Ressourcen
+**Zurück:** [MCP-Datenbank- und RAG-Labs](../11-MCPServerHandsOnLabs/README.md)
 
-- 📘 [MCP-Dokumentation](https://modelcontextprotocol.io/) – Detaillierte Tutorials und Benutzeranleitungen
-- 📜 [MCP-Spezifikation (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/) – Protokollarchitektur und technische Referenzen
-- 🧑‍💻 [MCP-GitHub-Repository](https://github.com/modelcontextprotocol) – Open-Source-SDKs, Werkzeuge und Codebeispiele
-- 🌐 [MCP-Community](https://github.com/orgs/modelcontextprotocol/discussions) – Nimm an Diskussionen teil und trage zur Community bei
-- 🔒 [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) – Sicherheits-Best-Practices und Risikoabwehrmaßnahmen
+**Niveau:** Mittelstufe. **Zeit:** 20–40 Minuten, um diese Übersicht und
+ihre Ressourcen zu erkunden, ohne Installation, Downloads und Cloud-Bereitstellung.
 
+Nutzen Sie diese optionale Abschlussphase nach den Datenbank- und RAG-Labs, um MCP
+Server mit einer Hostanwendung zu verbinden: dem
+Programm, das Servertools einem KI-Agenten zur Verfügung stellt. Sie benötigen weder eine
+Azure-Bereitstellung noch eine laufende Datenbank für die Übungen hier.
 
+Sie sollten Clients, Server, Tools und den sicheren Einsatz von Tools bereits aus den Modulen
+[Grundkonzepte](../01-CoreConcepts/README.md) und
+[Sicherheit](../02-Security/README.md). Wenn Ihnen einer dieser Begriffe unbekannt ist,
+sehen Sie sich zuerst diese Module an.
 
-## 🌟 Community und Support
+## Wähle deinen nächsten Schritt
+
+1. Folgen Sie der Anleitung [Verwendung von MCP-Servern in der GitHub Copilot-App](./01-copilot-app/README.md)
+   um einen öffentlichen Dokumentationsserver und einen lokalen Taschenrechner zu verbinden und anschließend
+   ein tatsächliches Tool-Ergebnis zu prüfen. Die Anleitung dauert 45–90 Minuten, ohne Einrichtungszeit.
+2. Vergleichen Sie das Verhalten von Host und Server mit der aktuellen Spezifikation. Ein
+   erfolgreicher Tool-Aufruf allein beweist nicht, welche Protokollrevision verwendet wurde.
+3. Verwenden Sie die untenstehenden Ressourcen, um einen für Ihre Arbeit relevanten Server zu erkunden. Prüfen Sie
+   vor dem Verbinden dessen Herausgeber, Berechtigungen und Sicherheitshinweise.
+
+## Überprüfen Sie Ihr Verständnis
+
+Bevor Sie fortfahren, erläutern Sie den Unterschied zwischen einer KI-Antwort und einem Tool
+Ergebnis. Eine Antwort kann generiert werden, ohne einen Server aufzurufen; ein Tool-Ergebnis
+zeigt einen Serveraufruf und die zurückgegebenen Daten.
+
+## Offizielle MCP-Ressourcen
+
+- 📘 [MCP-Dokumentation](https://modelcontextprotocol.io/) –
+  Detaillierte Tutorials und Benutzerhandbücher
+- 📜 [MCP-Spezifikation (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
+  Protokollarchitektur und technische Referenzen
+- 🧑‍💻 [MCP-GitHub-Organisation](https://github.com/modelcontextprotocol) –
+  Open-Source-SDKs, Tools und Codebeispiele
+- 🌐 [MCP-Community](https://modelcontextprotocol.io/community/communication) –
+  Nimm an Diskussionen teil und trage zur Community bei
+- 🔒 [MCP Azure-Sicherheitsleitfaden](https://microsoft.github.io/mcp-azure-security-guide/mcp/)
+  Bewährte Sicherheitspraktiken und Maßnahmen zur Risikominderung
+
+## Community und Support
 
 ### Hilfe erhalten
 
-- **Azure AI Discord**: [Tritt für Experten-Support bei](https://discord.com/invite/ByRwuEEgH4)
-- **MCP-Community**: [Nimm an breiteren MCP-Diskussionen teil](https://github.com/orgs/modelcontextprotocol/discussions)
+- **Azure AI Discord**: [Für fachkundige Unterstützung beitreten](https://discord.com/invite/ByRwuEEgH4)
+- **MCP-Community**: [An weiterführenden MCP-Diskussionen teilnehmen](https://modelcontextprotocol.io/community/communication)
 
-## 🚀 Bereit loszulegen?
+## Beende die Reise
 
-Beginne deine Reise mit **[GitHub Copilot App](./01-copilot-app/README.md)**
-
----
-
-*Beherrsche diese Werkzeuge mit MCP für erhöhte Produktivität und nahtlose Integration.*
+Wählen Sie nach der Einführung eine Aufgabe aus, die Sie mit MCP verbessern möchten, und ermitteln Sie die
+mindestens erforderlichen Tools und Daten, die sie benötigt. Prüfen Sie deren Berechtigungen, bevor Sie einen Server verbinden.
+Kehren Sie zur [Startseite des Lehrplans](../README.md) zurück, um ein Thema erneut aufzurufen oder
+das Gelernte mit der oben genannten Community zu teilen.
 
 ---
 
