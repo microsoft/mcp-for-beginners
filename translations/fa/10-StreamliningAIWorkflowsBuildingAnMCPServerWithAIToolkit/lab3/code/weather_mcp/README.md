@@ -1,69 +1,100 @@
-# سرور MCP هواشناسی
+# سرور Weather MCP
 
-این یک نمونه سرور MCP در پایتون است که ابزارهای هواشناسی را با پاسخ‌های شبیه‌سازی شده پیاده‌سازی می‌کند. می‌توان از آن به عنوان اسکافلد برای سرور MCP خودتان استفاده کرد. این نمونه شامل ویژگی‌های زیر است:
+با ابزارهای نوع‌دار، منابع و پرامپت‌ها آشنا شوید.
+این درس برای [مشخصات MCP نسخهٔ ۲۰۲۶-۰۷-۲۸](https://modelcontextprotocol.io/specification/2026-07-28).
+از CPython **3.13.17**, از SDK مربوط به MCP **2.3.0**, از debugpy اختیاری **1.8.22**,
+و Inspector اختیاری استفاده کنید **2.18.0**. داده‌های هواشناسی یک مجموعه‌دادهٔ نمونهٔ قطعی هستند،
+نه پیش‌بینی زنده؛ نیازی به حساب کاربری در سرویس هواشناسی خارجی نیست.
 
-- **ابزار هواشناسی**: ابزاری که بر اساس محل داده شده، اطلاعات هواشناسی شبیه‌سازی شده ارائه می‌دهد.
-- **اتصال به Agent Builder**: ویژگی که به شما اجازه می‌دهد سرور MCP را برای تست و اشکال‌زدایی به Agent Builder متصل کنید.
-- **اشکال‌زدایی در [MCP Inspector](https://github.com/modelcontextprotocol/inspector)**: ویژگی که امکان اشکال‌زدایی سرور MCP با استفاده از MCP Inspector را فراهم می‌کند.
+این همراهِ قابل‌اجرا برای [آزمایشگاه ۳](../../README.md)است. یک ابزار
+جست‌وجوی هواشناسی را اجرا می‌کند، یک منبع مجموعه‌دادهٔ نمونه را توضیح می‌دهد و یک پرامپت،
+درخواستی قابل‌بازتولید برای مدل فراهم می‌کند.
 
-## شروع به کار با قالب سرور MCP هواشناسی
+## نصب و اجرا
 
-> **پیش‌نیازها**
->
-> برای اجرای سرور MCP روی دستگاه محلی توسعه خود، به موارد زیر نیاز دارید:
->
-> - [پایتون](https://www.python.org/)
-> - (*اختیاری - اگر uv را ترجیح می‌دهید*) [uv](https://github.com/astral-sh/uv)
-> - [افزونه اشکال‌زدای پایتون](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+از این پوشه در PowerShell:
 
-## آماده‌سازی محیط
+```powershell
+python -m venv "$env:TEMP\mcp10-weather"
+$python = "$env:TEMP\mcp10-weather\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-دو روش برای تنظیم محیط برای این پروژه وجود دارد. می‌توانید بر اساس ترجیح خود، یکی از این روش‌ها را انتخاب کنید.
+سرور را در حال اجرا نگه دارید. نقطهٔ پایانی آن این است: `http://127.0.0.1:3001/mcp`.
+برای استفاده از stdio، به‌جای آن اجرا کنید `& $python .\src\__init__.py stdio` از طریق یک کلاینت MCP؛
+خروجی استاندارد برای پیام‌های پروتکل اختصاص دارد. پس از پایان کار، سرور HTTP را با
+Ctrl+C متوقف کنید.
 
-> توجه: پس از ایجاد محیط مجازی، VSCode یا ترمینال را مجدداً بارگذاری کنید تا از پایتون محیط مجازی استفاده شود.
+برای uv، تنظیم کنید `UV_PROJECT_ENVIRONMENT` روی مسیری کوتاه و اختصاصی، مانند
+`$env:TEMP\mcp10-weather-uv`. برای استفاده از حل وابستگی‌های گذرای ثبت‌شده در مخزن، اجرا کنید
+`uv sync --frozen --extra dev
+--python 3.13.17`، سپس `uv run --frozen python src/__init__.py http`.
+یادداشت‌های راه‌اندازی و پلتفرمِ [ماژول را ببینید](../../../README.md#install-and-test-the-complete-module).
 
-| روش | مراحل |
-| -------- | ----- |
-| استفاده از `uv` | 1. ایجاد محیط مجازی: `uv venv` <br>2. اجرای فرمان VSCode "***Python: Select Interpreter***" و انتخاب پایتون از محیط مجازی ایجاد شده <br>3. نصب وابستگی‌ها (شامل وابستگی‌های توسعه): `uv pip install -r pyproject.toml --extra dev` |
-| استفاده از `pip` | 1. ایجاد محیط مجازی: `python -m venv .venv` <br>2. اجرای فرمان VSCode "***Python: Select Interpreter***" و انتخاب پایتون از محیط مجازی ایجاد شده<br>3. نصب وابستگی‌ها (شامل وابستگی‌های توسعه): `pip install -e .[dev]` | 
+## همهٔ قابلیت‌ها را تمرین کنید
 
-پس از راه‌اندازی محیط، می‌توانید سرور را در دستگاه محلی توسعه خود از طریق Agent Builder به عنوان مشتری MCP اجرا کنید تا شروع کنید:
-1. پنل اشکال‌زدایی VS Code را باز کنید. گزینه `Debug in Agent Builder` را انتخاب کنید یا کلید `F5` را فشار دهید تا اشکال‌زدایی سرور MCP شروع شود.
-2. از Microsoft Foundry Toolkit Agent Builder برای تست سرور با [این درخواست](../../../../../../../../../../../open_prompt_builder) استفاده کنید. سرور به طور خودکار به Agent Builder متصل خواهد شد.
-3. روی `Run` کلیک کنید تا سرور را با درخواست تست کنید.
+طبق [راهنمای راه‌اندازی مشترک Inspector](../../../inspector/README.md) عمل کنید، به‌جای آن‌که
+بستهٔ قدیمی وابستگی‌های Inspector 2.0 را نصب کنید. این بسته اختیاری است و
+جزو وابستگی‌های زمان اجرای سرور نیست.
 
-**تبریک می‌گوییم**! شما با موفقیت سرور MCP هواشناسی را در دستگاه محلی توسعه خود از طریق Agent Builder به عنوان مشتری MCP اجرا کردید.
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+| عملیات | ورودی | نتیجهٔ مورد انتظار |
+| --- | --- | --- |
+| `server/discover` | بدون آرگومان | شامل `2026-07-28` و هویت سرور |
+| `tools/list` | بدون آرگومان | `get_weather` به‌همراه طرح‌واره‌های ورودی و خروجی |
+| `tools/call` | `get_weather`، سیاتل | `temperature_c: 21`, `condition: Sunny`و یک منبع دادهٔ مصنوعی |
+| `resources/read` | `weather://guide` | داده‌های مجموعهٔ نمونه را توضیح می‌دهد |
+| `prompts/get` | `weather_report`، سیاتل | نکته دربارهٔ داده‌های مصنوعی |
 
-## موارد موجود در قالب
+پیش از خواندن منابع و پرامپت‌ها، آن‌ها را فهرست کنید. مکان‌های خالی، نتیجهٔ ابزاری با
+مقدار `isError: true`برمی‌گردانند؛ منابعِ پیدا‌نشده از خطای JSON-RPC با کد
+`-32602`استفاده می‌کنند. SDK، مقادیر الزامیِ `resultType`، فرادادهٔ هویت و
+نکته‌های حافظهٔ نهان را بدون سریال‌سازی سفارشی پروتکل فراهم می‌کند.
 
-| پوشه / فایل | محتویات                                  |
-| ------------ | --------------------------------------- |
-| `.vscode`    | فایل‌های VSCode برای اشکال‌زدایی       |
-| `.aitk`      | پیکربندی‌ها برای Microsoft Foundry Toolkit                |
-| `src`        | کد منبع سرور MCP هواشناسی               |
+برای Agent Builder، نقطهٔ پایانی محلی Streamable HTTP را دستی اضافه کنید و
+استقرارِ در دسترسِ دلخواه خود را انتخاب کنید. هیچ پیکربندی‌ای برای `.aitk` اتصال یا اتصال خودکار
+ارائه نمی‌شود. یک عامل میزبانی‌شده در فضای ابری نمی‌تواند به سرور loopback شما دسترسی داشته باشد.
 
-## چگونه سرور MCP هواشناسی را اشکال‌زدایی کنیم
+## اشکال‌زدایی و آزمایش
 
-> نکات:
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) ابزاری بصری برای توسعه‌دهندگان جهت تست و اشکال‌زدایی سرورهای MCP است.
-> - همه حالت‌های اشکال‌زدایی از نقاط شکست پشتیبانی می‌کنند، بنابراین می‌توانید نقاط شکست را به کد پیاده‌سازی ابزار اضافه کنید.
+شنوندهٔ فعلی را متوقف کنید، این محیط را در VS Code انتخاب کنید و اجرا کنید:
 
-| حالت اشکال‌زدایی | توضیح | مراحل اشکال‌زدایی |
-| ---------- | ----------- | --------------- |
-| Agent Builder | اشکال‌زدایی سرور MCP در Agent Builder از طریق Microsoft Foundry Toolkit. | 1. پنل اشکال‌زدایی VS Code را باز کنید. گزینه `Debug in Agent Builder` را انتخاب و کلید `F5` را فشار دهید تا اشکال‌زدایی سرور MCP آغاز شود.<br>2. از Microsoft Foundry Toolkit Agent Builder برای تست سرور با [این درخواست](../../../../../../../../../../../open_prompt_builder) استفاده کنید. سرور به طور خودکار به Agent Builder متصل خواهد شد.<br>3. روی `Run` کلیک کنید تا سرور را با درخواست تست کنید. |
-| MCP Inspector | اشکال‌زدایی سرور MCP با استفاده از MCP Inspector. | 1. نصب [Node.js](https://nodejs.org/)<br> 2. راه‌اندازی Inspector: `cd inspector` && `npm install` <br> 3. پنل اشکال‌زدایی VS Code را باز کنید. `Debug SSE in Inspector (Edge)` یا `Debug SSE in Inspector (Chrome)` را انتخاب کنید. کلید F5 را فشار دهید تا اشکال‌زدایی آغاز شود.<br> 4. وقتی MCP Inspector در مرورگر باز شد، روی دکمه `Connect` کلیک کنید تا به این سرور MCP متصل شوید.<br> 5. سپس می‌توانید `List Tools` را انتخاب کنید، یک ابزار را برگزینید، پارامترها را وارد کرده و با `Run Tool` کد سرورتان را اشکال‌زدایی کنید.<br> |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-## پورت‌های پیش‌فرض و سفارشی‌سازی‌ها
+Python Debugger را به `127.0.0.1:5678`متصل کنید، یک نقطهٔ توقف در `get_weather`,
+بگذارید و Inspector را جداگانه متصل کنید. پیکربندیِ ازپیش‌آماده‌ای برای اجرای ترکیبی
+وجود ندارد. برای اعتبارسنجی خودکار، محیط آزمونِ
+[ریشهٔ ماژول](../../../README.md#install-and-test-the-complete-module),
+را نصب کنید، سپس از پوشهٔ ماژول اجرا کنید:
 
-| حالت اشکال‌زدایی | پورت‌ها | تعاریف | سفارشی‌سازی‌ها | توضیح |
-| ---------- | ----- | ------------ | -------------- |-------------- |
-| Agent Builder | 3001 | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | ویرایش [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json)، [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json)، [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py)، [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) برای تغییر پورت‌ها. | ندارد |
-| MCP Inspector | 3001 (سرور)؛ 5173 و 3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | ویرایش [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json)، [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json)، [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py)، [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) برای تغییر پورت‌ها.| ندارد |
+```powershell
+& $python -m pytest -q tests\test_protocol.py tests\test_tools.py
+```
 
-## بازخورد
+آزمون‌ها ابزار هواشناسی، منبع و پرامپت را از طریق SDK واقعی بررسی می‌کنند.
+اشکال‌زدایی دیداری و اتصال‌های Agent Builder به بررسی تعاملی نیاز دارند.
 
-اگر هرگونه بازخورد یا پیشنهاد برای این قالب دارید، لطفاً یک issue در [مخزن Microsoft Foundry Toolkit در گیت‌هاب](https://github.com/microsoft/vscode-ai-toolkit/issues) باز کنید.
+## HTTP را ایمن پیکربندی کنید
+
+تنظیم کنید `PORT` تا پیش از راه‌اندازی، درگاه دیگری انتخاب شود و نشانی URL کلاینت را به‌روزرسانی کنید.
+سرور فقط Host مربوط به loopback/و Origin متناظر را می‌پذیرد. فاقد
+احراز هویت است: آن را از طریق تونل منتشر نکنید و روی نشانی عمومی مقید نکنید.
+برای مجوزدهی در محیط عملیاتی، TLS، جداسازی و مجوزهای هر کاربر، ببینید
+حدود [استقرار](../../../README.md#connect-and-deploy-safely).
+
+## عیب‌یابی
+
+- اگر شنونده به‌دلیل اشغال بودن درگاه 3001 نمی‌تواند آغاز به کار کند، سرور دیگر را متوقف کنید
+  یا تنظیم کنید `PORT` و نشانی URL کلاینت را به‌روزرسانی کنید.
+- اگر Inspector نمی‌تواند متصل شود، بررسی کنید که سرور در حال اجرا باشد و
+  برای نشانی loopback، HTTP یا برای فرمان Python، stdio را انتخاب کرده باشید.
+- اگر ابزاری مکان نامعتبری گزارش می‌کند، رشته‌ای غیرخالی با حداکثر
+  ۱۲۰ نویسه وارد کنید. منبعِ پیدانشده یک خطای پروتکل است، نه دادهٔ هواشناسی.
+
+بازگشت به [آزمایشگاه ۳](../../README.md).
 
 ---
 

@@ -1,113 +1,120 @@
 # 部署 MCP 服务器
 
-> [!NOTE]
-> 使用 `/sse` 端点的配置示例针对的是传统的 HTTP+SSE 传输。MCP `2026-07-28` 远程服务器使用可流式 HTTP，通常在服务器定义的端点上，比如 `/mcp`。
-> 
-> 
+本课程基于 [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-部署您的 MCP 服务器使其他人能够访问其工具和资源，超越您的本地环境。根据您对可扩展性、可靠性和易管理性的需求，有多种部署策略可供选择。以下内容为本地、容器和云端部署 MCP 服务器提供指导。
+**级别:** 中级。 **预计时长:** 60–120 分钟，不包括环境设置
+和资源配置。 **先修要求:** [测试](../08-testing/README.md) 以及学习路径中所述的
+安全阶段 [学习路径](../README.md#your-learning-path).
 
-## 概览
+**学习路线:** [上一课：测试](../08-testing/README.md) |
+[下一课：实践实现](../../04-PracticalImplementation/README.md).
 
-本课程介绍如何部署您的 MCP 服务器应用。
+在选择托管平台之前，先打包一个当前版本的 MCP 服务器。仅仅
+升级软件包还不够：部署的客户端必须使用现代发现机制，并在每次调用时
+发送请求元数据和 HTTP 路由标头。
 
 ## 学习目标
 
-完成本课后，您将能够：
+- 在本地子进程和网络服务之间做出选择。
+- 将已检入代码库的当前版本服务器打包为容器。
+- 确定云部署前所需的授权和网络控制措施。
 
-- 评估不同的部署方法。
-- 部署您的应用。
+## 本地子进程
 
-## 本地开发和部署
+stdio 主机自行启动服务器。先构建
+[TypeScript 第一个服务器](../01-first-server/solution/typescript/README.md)
+，使用 Node.js 26.14.0 LTS：
+从以下位置运行这些命令 `03-GettingStarted/01-first-server/solution/typescript`:
 
-如果您的服务器目的是运行在用户机器上供其使用，可以按照以下步骤操作：
+```sh
+npm ci
+npm run build
+```
 
-1. <strong>下载服务器</strong>。如果服务器不是您编写的，请先下载到您的机器。
-1. <strong>启动服务器进程</strong>：运行您的 MCP 服务器应用程序。
+配置主机以启动 `node` ，并使用的绝对路径为 `build/index.js`.
+使用支持 `2026-07-28`的主机；自定义客户端必须固定到该修订版本。
+不要将启动诊断信息写入 stdout。
 
-对于 SSE（stdio 类型服务器不需要）
+## 本地 HTTP 容器
 
-1. <strong>配置网络</strong>：确保服务器在预期端口可访问。
-1. <strong>连接客户端</strong>：使用类似 `http://localhost:3000` 的本地连接 URL。
+使用已检入代码库的 [Java 计算器](../samples/java/calculator/README.md),
+，它实现的是现代 MCP，而非无关的旧版天气服务器。
+其 Dockerfile 使用 Java 25 和 Maven 3.9.16 构建。
 
-## 云端部署
+从 `03-GettingStarted/samples/java/calculator`运行：
 
-MCP 服务器可以部署到各种云平台：
+```sh
+docker build -t mcp-calculator .
+docker run --rm -p 127.0.0.1:8080:8080 mcp-calculator --server.address=0.0.0.0
+```
 
-- <strong>无服务器函数</strong>：将轻量级 MCP 服务器作为无服务器函数进行部署。
-- <strong>容器服务</strong>：使用 Azure Container Apps、AWS ECS 或 Google Cloud Run 等服务。
-- **Kubernetes**：在 Kubernetes 集群中部署和管理 MCP 服务器，实现高可用性。
+地址覆盖设置可让服务接收流量 **（在容器内）**.
+主机端口仍仅绑定到环回地址。不要将主机端口绑定更改为
+`0.0.0.0` ，也不要将其发布到互联网：这个本地计算器不是经过
+身份验证的远程服务。
 
-### 示例：Azure Container Apps
+连接 Inspector 2.18.0：
 
-Azure Container Apps 支持部署 MCP 服务器。目前仍在开发中，现阶段支持 SSE 服务器。
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --method tools/list
+```
 
-下面是操作步骤：
+现代 Streamable HTTP 使用自包含的 POST 请求，而不是 `/sse`,
+`initialize`、会话 ID 或独立的 GET 通知流。SDK
+会设置 `MCP-Protocol-Version`, `Mcp-Method`，并且对于命名操作，
+`Mcp-Name`也会与 JSON-RPC 正文保持一致。
 
-1. 克隆一个仓库：
+## 云部署
 
-  ```sh
-  git clone https://github.com/anthonychu/azure-container-apps-mcp-sample.git
-  ```
+容器服务、Kubernetes 和适用的无服务器平台都可以托管
+相同的协议。在公开此本地示例之前，请实现并验证：
 
-1. 本地运行以测试：
+1. 遵循
+   [当前授权要求的 HTTPS 和授权机制](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
+1. 针对已部署端点的精确可信 Host 和 Origin 策略。
+1. 机密信息存储、令牌受众验证，以及对每项操作进行授权。
+1. 请求限制、取消、超时、健康探测，以及 stderr 或遥测日志记录。
+1. 必要时为明确的应用程序句柄提供共享的持久化存储，并确保
+   调用方绑定、过期机制和逐操作授权。
 
-  ```sh
-  uv venv
-  uv sync
+不要将协议会话用作身份标识或授权机制。为已部署的
+客户端配置 `/mcp` 端点，并验证发现机制、每个已公开的
+工具、路由标头拒绝机制以及不支持的版本错误 `-32022`.
 
-  # Linux/macOS
-  export API_KEYS=<AN_API_KEY>
-  # Windows
-  set API_KEYS=<AN_API_KEY>
+**验证限制:** 本地 Java 协议测试无需云资源即可运行。
+Docker 镜像构建、平台配置、公共入口和实时云端
+授权仍需在你的环境中进行检查。
+本练习不包含云部署或创建计费资源。
 
-  uv run fastapi dev main.py
-  ```
+## 故障排除
 
-1. 若要本地尝试，请在 *.vscode* 目录中创建 *mcp.json* 文件，并添加以下内容：
+如果本地容器无法启动，请检查 Docker 输出，并确认端口
+8080 未被占用。如果 Inspector 无法连接，请检查容器是否
+正在运行，以及主机端口是否绑定到了环回地址。
 
-  ```json
-  {
-      "inputs": [
-          {
-              "type": "promptString",
-              "id": "weather-api-key",
-              "description": "Weather API Key",
-              "password": true
-          }
-      ],
-      "servers": {
-          "weather-sse": {
-              "type": "sse",
-              "url": "http://localhost:8000/sse",
-              "headers": {
-                  "x-api-key": "${input:weather-api-key}"
-              }
-          }
-      }
-  }
-  ```
+## 检查你是否理解
 
-  SSE 服务器启动后，您可以点击 JSON 文件中的播放图标，您现在应该能看到 GitHub Copilot 识别了服务器上的工具图标。
+1. 为什么容器示例会将主机端口绑定到 `127.0.0.1`?
+2. MCP 协议会话是身份验证机制吗？
 
-1. 部署时，运行以下命令：
+环回绑定限制了其他主机的访问。协议会话不是
+身份验证机制；应改为对每项操作应用授权。
 
-  ```sh
-  az containerapp up -g <RESOURCE_GROUP_NAME> -n weather-mcp --environment mcp -l westus --env-vars API_KEYS=<AN_API_KEY> --source .
-  ```
+## 总结
 
-这样，您就可以通过这些步骤实现本地部署或部署到 Azure。
+运行本地服务器时应限制其暴露范围，并在部署供远程访问的服务器之前
+验证传输和授权控制措施。
 
-## 额外资源
+## 其他资源
 
-- [Azure Functions + MCP](https://learn.microsoft.com/en-us/samples/azure-samples/remote-mcp-functions-dotnet/remote-mcp-functions-dotnet/)
-- [Azure Container Apps 文章](https://techcommunity.microsoft.com/blog/appsonazureblog/host-remote-mcp-servers-in-azure-container-apps/4403550)
-- [Azure Container Apps MCP 仓库](https://github.com/anthonychu/azure-container-apps-mcp-sample)
+- [Azure Container Apps 概述](https://learn.microsoft.com/azure/container-apps/overview)
+- [MCP 传输要求](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [MCP 安全最佳实践](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
 
+## 接下来
 
-## 后续内容
-
-- 下一步: [高级服务器主题](../10-advanced/README.md)
+继续学习 [实践实现](../../04-PracticalImplementation/README.md).
+如需可选的深入学习，请探索 [高级服务器主题](../10-advanced/README.md).
 
 ---
 

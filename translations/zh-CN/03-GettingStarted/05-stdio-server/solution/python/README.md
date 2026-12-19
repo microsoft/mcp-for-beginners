@@ -1,128 +1,88 @@
-# MCP stdio 服务器 - Python 解决方案
+# 低级别 Python 标准输入/输出服务器
 
-> **⚠️ 重要**: 此解决方案已更新为使用 **stdio 传输**，根据 MCP 规范 2025-06-18 的推荐。原来的 SSE 传输已被弃用。
+本课程面向 [MCP 规范 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## 概述
+了解一个通过标准输入和输出处理 MCP 工具请求的服务器。
+宿主会将服务器作为子进程启动，并交换 JSON-RPC 消息
+(结构化请求和响应) 通过这些流传输。
 
-此 Python 解决方案展示了如何使用当前的 stdio 传输构建 MCP 服务器。相比已弃用的 SSE 方法，stdio 传输更简单、更安全，并且性能更优。
+## 你将学到
 
-## 前置条件
+使用低级别处理器列出工具并验证调用。
 
-- Python 3.8 或更高版本
-- 推荐安装 `uv` 进行包管理，参见 [说明](https://docs.astral.sh/uv/#highlights)
+## 先决条件
 
-## 设置说明
+使用 CPython **3.13.17** 和 **mcp==2.3.0**.
 
-### 步骤 1: 创建虚拟环境
+## 设置并运行
 
-```bash
-python -m venv venv
-```
+在此目录中：
 
-### 步骤 2: 激活虚拟环境
-
-**Windows:**
-```bash
-venv\Scripts\activate
-```
-
-**macOS/Linux:**
-```bash
-source venv/bin/activate
-```
-
-### 步骤 3: 安装依赖项
-
-```bash
-pip install mcp
-```
-
-## 运行服务器
-
-stdio 服务器的运行方式与旧的 SSE 服务器不同。它通过标准输入/输出进行通信，而不是启动一个 Web 服务器：
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python server.py
 ```
 
-**重要**: 服务器看起来会挂起——这是正常现象！它正在等待来自标准输入的 JSON-RPC 消息。
+在 macOS 或 Linux 上，使用以下命令激活 `source .venv/bin/activate`.
+服务器会等待标准输入。使用此环境中的以下内容连接现代 MCP 宿主：
+Python 可执行文件以及 `server.py`.
+请将诊断输出保留在标准错误中：标准输出仅承载 JSON-RPC。
+服务器会将提供的名称和数字记录到标准错误中。请使用非敏感的
+示例值，并在分享日志前检查日志。
 
-## 测试服务器
+## 学习内容
 
-### 方法 1: 使用 MCP Inspector（推荐）
+低级别的 `Server` 接收 `on_list_tools` 和 `on_call_tool` 处理器，而非旧式装饰器。它会公开
+，而非旧式装饰器。它会公开 `add`, `multiply`, `get_greeting`，以及
+`get_server_info`。不同于 `MCPServer`，低级别处理器必须验证
+参数；本示例会根据其公布的 JSON Schema 验证每次调用。
+该架构描述预期的参数名称和类型。
+无效参数和未知工具会产生明确的错误结果。
+例如，调用 `add` 并传入 `{"a": 5, "b": 3}` 会返回文本 `8`.
 
-```bash
-npx @modelcontextprotocol/inspector python server.py
+运行 [共享 Python 测试](../../../tests/python/README.md) ，从
+仓库根目录运行。测试会发现实际的子进程，调用每个工具，并
+检查现代结果元数据和不支持的版本错误。
+
+源码模式： [官方低级别服务器指南](https://py.sdk.modelcontextprotocol.io/advanced/low-level-server/).
+
+## 试用服务器
+
+安装共享测试依赖后，在仓库
+根目录的同一 Python 环境中运行以下命令：
+
+```sh
+python -m pytest -q 03-GettingStarted/tests/python/test_protocol.py -k 05-stdio-server
 ```
 
-这将会：
-1. 将您的服务器作为子进程启动
-2. 打开一个用于测试的 Web 界面
-3. 允许您交互式测试所有服务器工具
+所选测试应该会通过。测试会启动自己的服务器子进程，因此
+完成后，请在第一个终端中停止服务器。
 
-### 方法 2: 直接进行 JSON-RPC 测试
+## 故障排除
 
-您也可以通过直接发送 JSON-RPC 消息进行测试：
+如果导入失败，请激活包含示例和共享
+测试依赖的环境。如果在 Windows 上发现过程超时，请尝试在
+`PYTHONUNBUFFERED=1` 测试终端中设置，然后重新运行命令。
+在 PowerShell 中，使用以下命令设置 `$env:PYTHONUNBUFFERED = "1"`.
 
-1. 启动服务器: `python server.py`
-2. 发送一个 JSON-RPC 消息（示例）：
+## 检查理解情况
 
-```json
-{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
-```
+这个低级别处理器必须如何处理工具参数？在运行工具之前，根据
+公布的架构验证参数。
 
-3. 服务器将返回可用工具
+## 总结
 
-### 可用工具
+服务器会验证工具输入，并通过标准输入/输出交换 MCP 消息。
 
-服务器提供以下工具：
+## 接下来
 
-- **add(a, b)**: 将两个数字相加
-- **multiply(a, b)**: 将两个数字相乘  
-- **get_greeting(name)**: 生成个性化问候语
-- **get_server_info()**: 获取服务器信息
-
-### 使用 Claude Desktop 进行测试
-
-要在 Claude Desktop 中使用此服务器，请将以下配置添加到您的 `claude_desktop_config.json` 文件中：
-
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "python",
-      "args": ["path/to/server.py"]
-    }
-  }
-}
-```
-
-## 与 SSE 的主要区别
-
-**stdio 传输（当前）:**
-- ✅ 设置更简单 - 无需 Web 服务器
-- ✅ 更高的安全性 - 无 HTTP 端点
-- ✅ 基于子进程的通信
-- ✅ 标准输入/输出上的 JSON-RPC
-- ✅ 性能更优
-
-**SSE 传输（已弃用）:**
-- ❌ 需要设置 HTTP 服务器
-- ❌ 需要 Web 框架（Starlette/FastAPI）
-- ❌ 路由和会话管理更复杂
-- ❌ 额外的安全性考虑
-- ❌ 在 MCP 2025-06-18 中已弃用
-
-## 调试提示
-
-- 使用 `stderr` 进行日志记录（不要使用 `stdout`）
-- 使用 Inspector 进行可视化调试
-- 确保所有 JSON 消息以换行符分隔
-- 检查服务器是否正常启动且无错误
-
-此解决方案遵循当前 MCP 规范，并展示了 stdio 传输实现的最佳实践。
+继续学习 [Streamable HTTP](../../../06-http-streaming/README.md).
 
 ---
 
-**免责声明**：  
-本文档使用AI翻译服务[Co-op Translator](https://github.com/Azure/co-op-translator)进行翻译。尽管我们努力确保翻译的准确性，但请注意，自动翻译可能包含错误或不准确之处。原始语言的文档应被视为权威来源。对于关键信息，建议使用专业人工翻译。我们对因使用此翻译而产生的任何误解或误读不承担责任。
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**免责声明**：
+本文件由 AI 翻译服务 [Co-op Translator](https://github.com/Azure/co-op-translator) 翻译完成。尽管我们力求准确，但请注意，自动翻译可能包含错误或不准确之处。原始语言版文件应视为权威来源。对于重要信息，建议使用专业人工翻译。我们对因使用本翻译而产生的任何误解或误释不承担责任。
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

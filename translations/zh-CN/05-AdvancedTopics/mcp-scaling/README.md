@@ -1,224 +1,119 @@
-# 可扩展性与高性能 MCP
+# 扩展无状态 MCP 应用
 
-对于企业级部署，MCP 实现通常需要处理大量请求并保持极低的延迟。
+本课针对 [MCP 规范 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+可运行示例使用 Python **3.13.17**, `mcp` **2.3.0**, 以及该模块的
+[固定依赖项](../../../../05-AdvancedTopics/requirements.txt).
 
-## 介绍
-
-本课将探讨扩展 MCP 服务器以高效处理大规模工作负载的策略。内容涵盖水平扩展与垂直扩展、资源优化以及分布式架构。
+**阶段 5 · 高级 · 预计 60–120 分钟**, 不包括设置、下载，
+以及云资源配置。请先完成 [模块 09](../../09-CaseStudy/README.md)
+并准备好 [本地测试环境](../README.md#run-and-validate).
+扩展可通过增加资源或服务副本来提升容量 (副本).
+例如，p95 延迟是指 95% 的
+已测请求在此时间内完成的响应时间。
+生存时间 (TTL) 是缓存结果可重复使用的时间间隔。
+幂等操作可以重复执行而不会产生额外影响。
+服务器发送事件 (SSE) 通过 HTTP 传递服务器事件。JSON-RPC 是
+用于请求和响应的消息格式。
 
 ## 学习目标
 
-完成本课后，您将能够：
+- 扩展副本，而不依赖 MCP 连接状态。
+- 限制 CPU、I/O、并发量和服务提供商成本。
+- 使用缓存提示，但不得越过授权边界。
+- 设计故障处理，并测量吞吐量和尾延迟。
 
-- 使用负载均衡和分布式缓存实现水平扩展。
-- 优化 MCP 服务器以支持垂直扩展和资源管理。
-- 设计具备高可用性和容错能力的分布式 MCP 架构。
-- 利用先进工具和技术进行性能监控与优化。
-- 应用生产环境中 MCP 服务器扩展的最佳实践。
+## 从实际协议入手
 
-## 扩展策略
+使用 [http_server.py](../../../../05-AdvancedTopics/samples/http_server.py)。它提供算术
+工具，使用 Streamable HTTP，并且
+仅绑定到回环地址，同时检查 Host 和 Origin。
 
-有效扩展 MCP 服务器的策略包括：
+从 `05-AdvancedTopics`:
 
-- **水平扩展**：在负载均衡器后部署多个 MCP 服务器实例，均匀分配请求。
-- **垂直扩展**：通过增加资源（CPU、内存）和调整配置，优化单个 MCP 服务器实例以处理更多请求。
-- **资源优化**：采用高效算法、缓存和异步处理，降低资源消耗并提升响应速度。
-- **分布式架构**：构建多个 MCP 节点协同工作，分担负载并提供冗余保障。
-
-## 水平扩展
-
-水平扩展指部署多个 MCP 服务器实例，并通过负载均衡器分配请求。此方法可同时处理更多请求，并增强容错能力。
-
-下面是配置水平扩展和 MCP 的示例。
-
-### [.NET](../../../../05-AdvancedTopics/mcp-scaling)
-
-```csharp
-// ASP.NET Core MCP load balancing configuration
-public class McpLoadBalancedStartup
-{
-    public void ConfigureServices(IServiceCollection services)
-    {
-        // Configure distributed cache for session state
-        services.AddStackExchangeRedisCache(options =>
-        {
-            options.Configuration = Configuration.GetConnectionString("RedisConnection");
-            options.InstanceName = "MCP_";
-        });
-        
-        // Configure MCP with distributed caching
-        services.AddMcpServer(options =>
-        {
-            options.ServerName = "Scalable MCP Server";
-            options.ServerVersion = "1.0.0";
-            options.EnableDistributedCaching = true;
-            options.CacheExpirationMinutes = 60;
-        });
-        
-        // Register tools
-        services.AddMcpTool<HighPerformanceTool>();
-    }
-}
+```powershell
+python samples\http_server.py
 ```
 
-上述代码中，我们：
+服务器监听 `http://127.0.0.1:8000` 并持续运行，直到你
+按下 Ctrl+C。仅有运行中的进程并不能证明实现了扩展。如果
+端口已被占用，请停止其他本地服务，或在示例副本中
+选择一个空闲端口后重试。
 
-- 使用 Redis 配置了分布式缓存，用于存储会话状态和工具数据。
-- 在 MCP 服务器配置中启用了分布式缓存。
-- 注册了可跨多个 MCP 实例使用的高性能工具。
+这是一个使用公共数据的 <strong>本地样例</strong>, 而非经过身份验证的部署。
+对于受保护的工作负载，请先从
+[OAuth 示例](../mcp-oauth2-demo/README.md) 和
+[安全要求](../mcp-security/README.md) 入手，再公开服务。
+
+## 水平扩展和垂直扩展
+
+每个当前请求都携带协议版本和客户端能力；
+没有初始化握手，也没有 `Mcp-Session-Id`。无状态
+副本可以处理彼此独立的请求。服务发现不会创建粘性会话，
+目录列表也不会因连接而异。
+
+将应用状态保存在经过授权的共享服务中，并通过
+服务器显式生成的句柄进行引用。
+[上下文样例](../../../../05-AdvancedTopics/samples/advanced_server.py) 特意将其
+短期句柄保存在单个进程中：它展示的是所有权和过期机制，
+<strong>而</strong> 不是分布式存储。如果将它放在负载均衡器后面，却不
+替换该存储，那么其他副本将无法使用这些句柄。
+
+要进行垂直扩展，请复用服务提供商连接，使 I/O 支持取消，
+避免阻塞事件循环，并限制每次调用的工作量。搜索服务器
+复用一个 HTTP 客户端； `stream_observations` 只接受 1–10 条记录。
+对于 CPU 密集型工作，请使用有界工作线程池，而不是创建无限数量的
+任务。
+
+## 缓存
+
+服务发现、列表和资源读取都包含 `ttlMs` 和 `cacheScope`.
+遵守 TTL 为零的设置，并区分公共缓存数据和私有缓存数据。
+受保护内容的缓存键必须包含授权上下文和
+相关参数；仅有共享 URI 并不足够。
+
+按稳定顺序返回工具，并有计划地使缓存数据失效。
+绝不要将上游超时或授权失败缓存为成功的空
+结果。遵守服务提供商的新鲜度和许可限制。
+
+## 可靠性和可观测性
+
+设置端到端截止时间和各服务提供商的超时。限制重试次数，在适当时
+加入随机抖动，并确保重试的副作用具备应用层幂等性。
+响应断开并不能证明操作没有执行。
+SSE 事件 ID 和 `Last-Event-ID` 重新投递不属于当前
+传输机制；请使用新的 JSON-RPC ID 重新发起适当的请求。
+
+测量请求速率、错误率、队列深度、资源使用量以及 p50/p95/p99
+延迟。不要将令牌和私有工具数据写入遥测信息。区分
+准入失败、服务提供商故障和协议错误。
+
+## 测试与证据
+
+```powershell
+python -m pytest tests\test_advanced.py tests\test_search.py -q
+```
+
+这些是功能检查，并非容量基准测试。请设计负载测试，
+并设定固定工作负载、并发限制、目标延迟和故障预算。
+使用两个受保护的副本和共享上下文存储运行测试。本地
+检查无法证明分布式负载处理、自动扩缩容或云故障转移能力；这些
+需要已配置的部署环境和测量数据。
+
+## 检查与回顾
+
+两个副本能否按原样安全地共享此样例中的上下文句柄？不能。
+这些句柄保存在单个进程中。多副本部署需要
+经过授权的共享存储、每次使用时的检查，以及经过测量的容量，而不能
+假定功能测试就能证明达到吞吐量目标。
+
+## 下一步
+
+**上一课:** [直接调用模型](../mcp-sampling/README.md) ·
+**下一课:** [安全](../mcp-security/README.md).
 
 ---
 
-## 垂直扩展与资源优化
-
-垂直扩展侧重于优化单个 MCP 服务器实例以更高效地处理请求。可通过调整配置、采用高效算法和有效管理资源实现。例如，调整线程池、请求超时和内存限制以提升性能。
-
-下面是优化 MCP 服务器以支持垂直扩展和资源管理的示例。
-
-# [Java](../../../../05-AdvancedTopics/mcp-scaling)
-
-```java
-// Java MCP server with resource optimization
-public class OptimizedMcpServer {
-    public static McpServer createOptimizedServer() {
-        // Configure thread pool for optimal performance
-        int processors = Runtime.getRuntime().availableProcessors();
-        int optimalThreads = processors * 2; // Common heuristic for I/O-bound tasks
-        
-        ExecutorService executorService = new ThreadPoolExecutor(
-            processors,       // Core pool size
-            optimalThreads,   // Maximum pool size 
-            60L,              // Keep-alive time
-            TimeUnit.SECONDS,
-            new ArrayBlockingQueue<>(1000), // Request queue size
-            new ThreadPoolExecutor.CallerRunsPolicy() // Backpressure strategy
-        );
-        
-        // Configure and build MCP server with resource constraints
-        return new McpServer.Builder()
-            .setName("High-Performance MCP Server")
-            .setVersion("1.0.0")
-            .setPort(5000)
-            .setExecutor(executorService)
-            .setMaxRequestSize(1024 * 1024) // 1MB
-            .setMaxConcurrentRequests(100)
-            .setRequestTimeoutMs(5000) // 5 seconds
-            .build();
-    }
-}
-```
-
-上述代码中，我们：
-
-- 根据可用处理器数量配置了线程池的最优线程数。
-- 设置了资源限制，如最大请求大小、最大并发请求数和请求超时。
-- 使用背压策略优雅地处理过载情况。
-
----
-
-## 分布式架构
-
-分布式架构由多个 MCP 节点协同工作，处理请求、共享资源并提供冗余。该方法通过节点间的通信与协调，提升扩展性和容错能力。
-
-下面是使用 Redis 进行协调，实现分布式 MCP 服务器架构的示例。
-
-# [Python](../../../../05-AdvancedTopics/mcp-scaling)
-
-```python
-# Python MCP server in distributed architecture
-from mcp_server import AsyncMcpServer
-import asyncio
-import aioredis
-import uuid
-
-class DistributedMcpServer:
-    def __init__(self, node_id=None):
-        self.node_id = node_id or str(uuid.uuid4())
-        self.redis = None
-        self.server = None
-    
-    async def initialize(self):
-        # Connect to Redis for coordination
-        self.redis = await aioredis.create_redis_pool("redis://redis-master:6379")
-        
-        # Register this node with the cluster
-        await self.redis.sadd("mcp:nodes", self.node_id)
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "starting")
-        
-        # Create the MCP server
-        self.server = AsyncMcpServer(
-            name=f"MCP Node {self.node_id[:8]}",
-            version="1.0.0",
-            port=5000,
-            max_concurrent_requests=50
-        )
-        
-        # Register tools - each node might specialize in certain tools
-        self.register_tools()
-        
-        # Start heartbeat mechanism
-        asyncio.create_task(self._heartbeat())
-        
-        # Start server
-        await self.server.start()
-        
-        # Update node status
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "running")
-        print(f"MCP Node {self.node_id[:8]} running on port 5000")
-    
-    def register_tools(self):
-        # Register common tools across all nodes
-        self.server.register_tool(CommonTool1())
-        self.server.register_tool(CommonTool2())
-        
-        # Register specialized tools for this node (could be based on node_id or config)
-        if int(self.node_id[-1], 16) % 3 == 0:  # Simple way to distribute specialized tools
-            self.server.register_tool(SpecializedTool1())
-        elif int(self.node_id[-1], 16) % 3 == 1:
-            self.server.register_tool(SpecializedTool2())
-        else:
-            self.server.register_tool(SpecializedTool3())
-    
-    async def _heartbeat(self):
-        """Periodic heartbeat to indicate node health"""
-        while True:
-            try:
-                await self.redis.hset(
-                    f"mcp:node:{self.node_id}", 
-                    mapping={
-                        "lastHeartbeat": int(time.time()),
-                        "load": len(self.server.active_requests),
-                        "maxLoad": self.server.max_concurrent_requests
-                    }
-                )
-                await asyncio.sleep(5)  # Heartbeat every 5 seconds
-            except Exception as e:
-                print(f"Heartbeat error: {e}")
-                await asyncio.sleep(1)
-    
-    async def shutdown(self):
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "stopping")
-        await self.server.stop()
-        await self.redis.srem("mcp:nodes", self.node_id)
-        await self.redis.delete(f"mcp:node:{self.node_id}")
-        self.redis.close()
-        await self.redis.wait_closed()
-```
-
-上述代码中，我们：
-
-- 创建了一个分布式 MCP 服务器，注册到 Redis 实例以实现协调。
-- 实现了心跳机制，定期更新节点在 Redis 中的状态和负载。
-- 注册了可根据节点 ID 专门化的工具，实现节点间负载分配。
-- 提供了关闭方法，用于清理资源并从集群注销节点。
-- 采用异步编程高效处理请求，保持响应性。
-- 利用 Redis 实现分布式节点间的协调和状态管理。
-
----
-
-## 后续内容
-
-- [5.8 安全](../mcp-security/README.md)
-
-**免责声明**：  
-本文件使用 AI 翻译服务 [Co-op Translator](https://github.com/Azure/co-op-translator) 进行翻译。虽然我们力求准确，但请注意，自动翻译可能包含错误或不准确之处。原始语言的文档应被视为权威来源。对于重要信息，建议使用专业人工翻译。我们不对因使用本翻译而产生的任何误解或误释承担责任。
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**免责声明**：
+本文件由 AI 翻译服务 [Co-op Translator](https://github.com/Azure/co-op-translator) 翻译完成。尽管我们力求准确，但请注意，自动翻译可能包含错误或不准确之处。原始语言版文件应视为权威来源。对于重要信息，建议使用专业人工翻译。我们对因使用本翻译而产生的任何误解或误释不承担责任。
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

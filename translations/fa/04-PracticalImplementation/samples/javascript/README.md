@@ -1,83 +1,99 @@
-# نمونه
+# سرور عملی JavaScript
 
-این یک نمونه جاوااسکریپت برای یک سرور MCP است
+این درس با مشخصات [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-در اینجا مثالی از ثبت یک ابزار آورده شده است که در آن ابزاری را ثبت می‌کنیم که یک تماس ساختگی با یک LLM برقرار می‌کند:
+از Node.js `26.14.0`, `@modelcontextprotocol/server` و کلاینت آزمایشی `2.4.0`,
+و Zod `4.6.7`استفاده کنید. این یکی از گزینه‌های
+[درس پیاده‌سازی عملی](../../README.md)دقیقه است و زمان راه‌اندازی و دریافت را شامل نمی‌شود
+با JavaScript پایه و ابزارهای MCP آشنا باشید.
+سرور را اجرا می‌کنید، یک ابزار و یک منبع را آزمایش می‌کنید و مشخص می‌کنید کدام
+پاسخ‌ها شبیه‌سازی شده‌اند.
+SDK کتابخانه‌ای است که برای ساخت سرور به کار می‌رود. الگوی منبع، نشانی‌هایی را تعریف می‌کند
+که بخشی متغیر دارند؛ اعتبارسنجی طرحواره بررسی می‌کند که آرگومان‌های ابزار
+شکل مورد انتظار را داشته باشند. رویداد پایش پیامی است که برنامه برای
+ثبت آنچه رخ داده است منتشر می‌کند.
 
-```javascript
-this.mcpServer.tool(
-    'completion',
-    {
-    model: z.string(),
-    prompt: z.string(),
-    options: z.object({
-        temperature: z.number().optional(),
-        max_tokens: z.number().optional(),
-        stream: z.boolean().optional()
-    }).optional()
-    },
-    async ({ model, prompt, options }) => {
-    console.log(`Processing completion request for model: ${model}`);
-    
-    // Validate model
-    if (!this.models.includes(model)) {
-        throw new Error(`Model ${model} not supported`);
-    }
-    
-    // Emit event for monitoring/metrics
-    this.events.emit('request', { 
-        type: 'completion', 
-        model, 
-        timestamp: new Date() 
-    });
-    
-    // In a real implementation, this would call an AI model
-    // Here we just echo back parts of the request with a mock response
-    const response = {
-        id: `mcp-resp-${Date.now()}`,
-        model,
-        text: `This is a response to: ${prompt.substring(0, 30)}...`,
-        usage: {
-        promptTokens: prompt.split(' ').length,
-        completionTokens: 20,
-        totalTokens: prompt.split(' ').length + 20
-        }
-    };
-    
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-    
-    // Emit completion event
-    this.events.emit('completion', {
-        model,
-        timestamp: new Date()
-    });
-    
-    return {
-        content: [
-        {
-            type: 'text',
-            text: JSON.stringify(response)
-        }
-        ]
-    };
-    }
-);
-```
+[index.js](../../../../../04-PracticalImplementation/samples/javascript/index.js) ابزار تکمیل و یک منبعِ دارای الگو را نشان می‌دهد
+`search://{query}` ، اعتبارسنجی طرحواره و رویدادهای پایش محلی را.
+شناسه مدل `demo-model`است: پاسخ‌ها، تعداد توکن‌ها و تأخیرها
+شبیه‌سازی شده‌اند. هیچ ارائه‌دهنده هوش مصنوعی یا جست‌وجویی مورد استفاده قرار نمی‌گیرد و این نمونه‌ای از تولید جریانی
+نیست. توکن‌ها بخش‌هایی از متن هستند که یک مدل استفاده می‌کند؛ تعداد توکن‌های این نمونه
+شبیه‌سازی شده‌اند و اندازه‌گیری میزان استفاده از مدل نیستند.
 
-## نصب
+## نصب و اجرا
 
-دستور زیر را اجرا کنید:
+از این پوشه:
 
-```bash
-npm install
-```
-
-## اجرا
-
-```bash
+```powershell
+npm ci
 npm start
 ```
 
-**سلب مسئولیت**:  
-این سند با استفاده از سرویس ترجمه هوش مصنوعی [Co-op Translator](https://github.com/Azure/co-op-translator) ترجمه شده است. در حالی که ما در تلاش برای دقت هستیم، لطفاً توجه داشته باشید که ترجمه‌های خودکار ممکن است حاوی خطاها یا نواقصی باشند. سند اصلی به زبان بومی خود باید به عنوان منبع معتبر در نظر گرفته شود. برای اطلاعات حیاتی، ترجمه حرفه‌ای انسانی توصیه می‌شود. ما مسئول هیچ گونه سوءتفاهم یا تفسیر نادرستی که از استفاده این ترجمه ناشی شود، نیستیم.
+سرور از طریق ورودی استاندارد/و خروجی ((stdio))منتظر اتصال کلاینت می‌ماند. در آن چیزی
+دستورهای پوسته را وارد نکنید. گزارش‌ها به خطای استاندارد ((stderr))نوشته می‌شوند؛ خروجی استاندارد
+((stdout)) برای پیام‌های MCP رزرو شده است.
+برای متوقف کردن سرور، Ctrl+C را فشار دهید. برای آزمایش آن بدون Inspector، سرور را متوقف کنید
+و مجموعه آزمون مشترک زیر را اجرا کنید؛ این مجموعه سرور خودش را راه‌اندازی می‌کند.
+
+پیاده‌سازی از متدهای `registerTool` SDK `registerResource`
+و `serveStdio` برای آغاز ارتباط با استفاده از پروتکل فعلی به کار می‌رود و
+اتصال‌هایی را که با نسخه‌های قدیمی‌تر آغاز شده‌اند رد می‌کند. فهرست نسخه‌های پشتیبانی‌شده به‌تنهایی
+مشخص نمی‌کند پیام‌ها چگونه ارسال شوند.
+
+## اجرای آزمون‌های پروتکل مشترک
+
+این مجموعه هم این سرور و هم نسخه ساخته‌شده TypeScript را راه‌اندازی می‌کند:
+
+```powershell
+npm ci
+Push-Location ..\typescript
+npm ci
+npm run build
+Pop-Location
+npm test
+```
+
+کشف به کلاینت امکان می‌دهد از قابلیت‌های سرور باخبر شود. چهار آزمون
+کشف واقعی، ابزار تکمیل، ورودی نامعتبر مدل،
+الگوها و خواندن منابع، فهرست یکدست ابزارها، درخواست و فراداده
+کش، نسخه‌های پشتیبانی‌نشده و نبود دست‌دهی‌های قدیمی‌تر را آزمایش می‌کنند. فراداده کش
+مشخص می‌کند که آیا می‌توان نتیجه‌ای را ذخیره و دوباره استفاده کرد.
+این آزمون‌ها از SDK رسمی واقعی و پیام‌های خام stdio استفاده می‌کنند، نه از یک پروتکل ساختگی.
+انتظار داشته باشید چهار آزمون با موفقیت بگذرند و هیچ‌کدام شکست نخورند. اگر `npm ci` با شکست مواجه شد، نسخه
+Node و اتصال به رجیستری بسته‌ها را بررسی کنید. اگر مجموعه آزمون نتوانست
+ساخت TypeScript را پیدا کند، پیش از اجرای آن مراحل نصب و ساخت را دوباره انجام دهید `npm test`.
+
+## بررسی سرور
+
+ابتدا راهنمای [راه‌اندازی Inspector CLI](../../README.md#inspector-cli-setup) را دنبال کنید.
+از این پوشه:
+
+```powershell
+node $env:INSPECTOR_CLI node index.js `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI node index.js `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
+```
+
+در غیر این صورت، دستورهای موردی Inspector به‌طور پیش‌فرض از پروتکل قدیمی استفاده می‌کنند.
+این نمونه شنونده راه‌دور یا پیاده‌سازی OAuth ندارد. OAuth
+چارچوبی برای اعطای دسترسی به سرویس‌هاست؛ در اینجا مرز اعتماد، همان فرایند محلی است
+که سرور را راه‌اندازی می‌کند.
+
+## بررسی و ادامه
+
+مورد `completion` ثبت را در [index.js](../../../../../04-PracticalImplementation/samples/javascript/index.js)پیدا کنید. این مورد چه چیزی
+بدون تماس با یک مدل برمی‌گرداند؟
+
+سرور ورودی‌های ابزار را اعتبارسنجی می‌کند و یک الگوی منبع ارائه می‌دهد؛ پاسخ‌های تکمیل و جست‌وجوی آن
+هر دو شبیه‌سازی شده‌اند. به
+[تمرین درس](../../README.md#exercise) برگردید یا
+[صفحه‌بندی را امتحان کنید](../../pagination/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**سلب مسئولیت**:
+این سند با استفاده از سرویس ترجمه هوش مصنوعی [Co-op Translator](https://github.com/Azure/co-op-translator) ترجمه شده است. در حالی که ما در تلاش برای دقت هستیم، لطفاً توجه داشته باشید که ترجمه‌های خودکار ممکن است شامل خطاها یا نادرستی‌هایی باشند. سند اصلی به زبان مادری خود باید به عنوان منبع معتبر در نظر گرفته شود. برای اطلاعات حیاتی، ترجمه حرفه‌ای انسانی توصیه می‌شود. ما در قبال هرگونه سوء تفاهم یا برداشت نادرست ناشی از استفاده از این ترجمه مسئولیتی نداریم.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->
