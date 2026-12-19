@@ -1,248 +1,236 @@
-# MCP használatának megkezdése
+# Bevezetés az MCP használatába
 
-> [!NOTE]
-> Ennek a leckének a Java HTTP példája a régi HTTP+SSE protokollt használja, és
-> az MCP `2025-11-25` verzióval kompatibilis SDK-ra céloz. Új távoli szerverek esetén használja
-> a `2026-07-28` Streamable HTTP protokollt, és ellenőrizze a támogatást az SDK-ban.
+Ez a lecke erre vonatkozik: [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Üdvözöljük az első lépésekben a Model Context Protocol (MCP) használatában! Akár újonc vagy az MCP terén, akár mélyíteni szeretné a tudását, ez az útmutató végigvezeti a lényeges beállítási és fejlesztési folyamaton. Megtudhatod, hogyan teszi lehetővé az MCP a zökkenőmentes integrációt az AI modellek és az alkalmazások között, és megtanulhatod, hogyan készítsd elő gyorsan a környezetedet MCP-alapú megoldások építéséhez és teszteléséhez.
+**Szint:** Kezdő. **Becsült idő:** 45–90 perc, a beállítási idő nélkül.
+**Előfeltétel:** [Alapfogalmak](../../01-CoreConcepts/README.md) és alapszintű
+programozási ismeretek az általad választott nyelven.
 
-> Összefoglalva; ha AI alkalmazásokat fejlesztesz, tudod, hogy eszközöket és egyéb erőforrásokat adhatsz hozzá az LLM-hez (nagyméretű nyelvi modellhez), hogy tudásosabb legyen. Azonban, ha ezeket az eszközöket és erőforrásokat egy szerveren helyezed el, az alkalmazás és a szerver képességei bármely kliens számára elérhetők LLM-mel vagy anélkül.
+**Tanulási útvonal:** [Előző: Alapfogalmak](../../01-CoreConcepts/README.md) |
+[Következő: Kliens létrehozása](../02-client/README.md).
+
+Üdvözlünk a Model Context Protocol használatának első lépéseinél (MCP)! Akár most ismerkedsz az MCP-vel, akár tovább szeretnéd mélyíteni a tudásodat, ez az útmutató végigvezet az alapvető beállítási és fejlesztési folyamaton. Megtudhatod, hogyan teszi lehetővé az MCP az AI-modellek és az alkalmazások zökkenőmentes integrációját, és azt is, hogyan készítheted fel gyorsan a környezetedet az MCP-alapú megoldások fejlesztésére és tesztelésére.
+
+> Röviden: ha AI-alkalmazásokat készítesz, tudod, hogy eszközöket és más erőforrásokat adhatsz az LLM-edhez (nagy nyelvi modell), hogy az LLM több ismerettel rendelkezzen. Ha azonban ezeket az eszközöket és erőforrásokat egy szerveren helyezed el, az alkalmazás és a szerver képességeit bármely kliens használhatja/LLM nélkül is.
 
 ## Áttekintés
 
-Ez a lecke gyakorlati útmutatást nyújt az MCP környezetek beállításához és az első MCP alkalmazások építéséhez. Megtanulod, hogyan állítsd be a szükséges eszközöket és keretrendszereket, építs alap MCP szervereket, hozz létre hosztalkalmazásokat, és teszteld a megvalósításaidat.
+Ez a lecke végigvezet egy egyszerű MCP-szerver létrehozásán és tesztelésén. A
+következő lecke egy hozzá csatlakozó klienst mutat be.
 
-A Model Context Protocol (MCP) egy nyílt protokoll, amely szabványosítja, hogyan szolgáltatnak az alkalmazások kontextust az LLM-ek számára. Gondolj az MCP-re úgy, mint az AI alkalmazások USB-C portjára – egy szabványos módot biztosít arra, hogy AI modelleket különböző adatforrásokhoz és eszközökhöz csatlakoztass.
+A Model Context Protocol (MCP) egy nyílt protokoll, amely szabványosítja, hogyan biztosítanak az alkalmazások kontextust az LLM-eknek. Gondolj az MCP-re úgy, mint az AI-alkalmazások USB-C-portjára: szabványos módot kínál az AI-modellek különböző adatforrásokhoz és eszközökhöz való csatlakoztatására.
 
 ## Tanulási célok
 
 A lecke végére képes leszel:
 
-- MCP fejlesztői környezetek beállítása C#, Java, Python, TypeScript és Rust nyelveken
-- Alap MCP szerverek építése és telepítése egyedi funkciókkal (erőforrások, promptok és eszközök)
-- Hosztalkalmazások készítése, amelyek csatlakoznak MCP szerverekhez
-- MCP megvalósítások tesztelése és hibakeresése
+- fejlesztői környezetet beállítani MCP-hez C#, Java, Python, TypeScript és Rust nyelven
+- helyi MCP-szervert készíteni nyelvspecifikus eszközökkel és erőforrásokkal
+- tesztelni a szervert és elhárítani a gyakori beállítási problémákat
 
-## MCP környezet beállítása
+## Az MCP-környezet beállítása
 
-Mielőtt elkezdenél dolgozni az MCP-vel, fontos előkészíteni a fejlesztői környezetedet, és megérteni az alapvető munkafolyamatot. Ez a rész végigvezet az első beállítási lépéseken, hogy zökkenőmentesen kezdhesd az MCP használatát.
+Mielőtt nekilátnál az MCP használatának, fontos előkészítened a fejlesztői környezetedet, és megismerned az alapvető munkafolyamatot. Ez a szakasz végigvezet a kezdeti beállítás lépésein, hogy zökkenőmentesen indulhass el az MCP-vel.
 
 ### Előfeltételek
 
-Mielőtt belevágnál az MCP-fejlesztésbe, győződj meg róla, hogy rendelkezel:
+Mielőtt belevágnál az MCP-fejlesztésbe, győződj meg róla, hogy rendelkezel a következőkkel:
 
 - **Fejlesztői környezet**: A választott nyelvhez (C#, Java, Python, TypeScript vagy Rust)
-- **IDE/Szerkesztő**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm vagy bármely modern kódszerkesztő
+- **IDE/Szerkesztő**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm vagy bármely korszerű kódszerkesztő
 - **Csomagkezelők**: NuGet, Maven/Gradle, pip, npm/yarn vagy Cargo
-- **API kulcsok**: Bármilyen AI szolgáltatáshoz, amit a hosztalkalmazásokban használsz
+- **API-kulcsok**: A helyi szerverhez nincs rájuk szükség. Az AI-szolgáltatást
+  hívó példákhoz szükség lehet kulcsra; soha ne véglegesítsd verziókezelőben.
 
-## Alapvető MCP szerver felépítés
+## Az MCP-szerver alapvető felépítése
 
-Egy MCP szerver általában tartalmazza:
+Az MCP-szerver általában a következőket tartalmazza:
 
-- **Szerver konfiguráció**: Port, hitelesítés és egyéb beállítások
+- **Szerverkonfiguráció**: Port, hitelesítés és egyéb beállítások megadása
 - **Erőforrások**: Az LLM-ek számára elérhetővé tett adatok és kontextus
-- **Eszközök**: Funkcionalitás, amelyet a modellek meghívhatnak
-- **Promptok**: Szöveggenerálásra vagy struktúrázásra szolgáló sablonok
+- **Eszközök**: A modellek által meghívható funkciók
+- **Promptok**: Szövegek létrehozására vagy strukturálására szolgáló sablonok
 
-Íme egy egyszerűsített példa TypeScript-ben:
+A gyakorlatban létrehozol egy szervert, regisztrálsz egy eszközt, majd elindítod, hogy
+kérelmeket kezeljen. A TypeScript-példa egy üdvözlő erőforrást
+és egy kódellenőrző promptot is regisztrál.
 
-```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod";
+### Egy kérés és válasz felépítése
 
-// MCP szerver létrehozása
-const server = new McpServer({
-  name: "Demo",
-  version: "1.0.0"
-});
+Az SDK összeállítja helyetted a JSON-RPC-burkolót, de hasznos felismerni
+a naplók vagy az Inspector nyomkövetéseinek olvasásakor. Íme egy `tools/call` kérés az általad elkészítendő
+`add` eszközhöz, majd az eredménye. A felépítés megfelel a kurzus
+közös [protokollüzenet-példájának](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json).
 
-// Egy összeadási eszköz hozzáadása
-server.tool("add",
-  { a: z.number(), b: z.number() },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
-
-// Dinamikus köszönő erőforrás hozzáadása
-server.resource(
-  "file",
-  // A 'list' paraméter szabályozza, hogyan listázza az erőforrás a rendelkezésre álló fájlokat. Ha undefined-ra állítjuk, akkor a listázás ki van kapcsolva ennél az erőforrásnál.
-  new ResourceTemplate("file://{path}", { list: undefined }),
-  async (uri, { path }) => ({
-    contents: [{
-      uri: uri.href,
-      text: `File, ${path}!`
-    }]
-  })
-);
-
-// Fájl erőforrás hozzáadása, amely olvassa a fájl tartalmát
-server.resource(
-  "file",
-  new ResourceTemplate("file://{path}", { list: undefined }),
-  async (uri, { path }) => {
-    let text;
-    try {
-      text = await fs.readFile(path, "utf8");
-    } catch (err) {
-      text = `Error reading file: ${err.message}`;
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "method": "tools/call",
+  "params": {
+    "name": "add",
+    "arguments": { "a": 5, "b": 3 },
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {},
+      "io.modelcontextprotocol/clientInfo": { "name": "my-client", "version": "1.0.0" }
     }
-    return {
-      contents: [{
-        uri: uri.href,
-        text
-      }]
-    };
   }
-);
-
-server.prompt(
-  "review-code",
-  { code: z.string() },
-  ({ code }) => ({
-    messages: [{
-      role: "user",
-      content: {
-        type: "text",
-        text: `Please review this code:\n\n${code}`
-      }
-    }]
-  })
-);
-
-// Üzenetek fogadásának elindítása stdin-en és üzenetek küldése stdout-ra
-const transport = new StdioServerTransport();
-await server.connect(transport);
+}
 ```
 
-A fenti kódban:
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "result": {
+    "resultType": "complete",
+    "content": [{ "type": "text", "text": "8" }],
+    "_meta": {
+      "io.modelcontextprotocol/serverInfo": { "name": "Demo", "version": "1.0.0" }
+    }
+  }
+}
+```
 
-- Importáltuk a szükséges osztályokat az MCP TypeScript SDK-ból.
-- Létrehoztunk és konfiguráltunk egy új MCP szerver példányt.
-- Regisztráltunk egy egyedi eszközt (`calculator`) kezelőfüggvénnyel.
-- Elindítottuk a szervert, hogy hallgasson bejövő MCP kéréseket.
+| Mező | Jelentése |
+| --- | --- |
+| `jsonrpc`, `id` | JSON-RPC 2.0-keretezés. A válasz megismétli a kérés `id` azonosítóját, így a kliens párosítani tudja őket. Újrapróbáláskor új `id`. |
+| `method`, `params.name`, `params.arguments` | Teendő: hívd meg az `add` eszközt ezekkel az argumentumokkal. |
+| `_meta` › `protocolVersion` | Minden kérésben kötelező. Ha a szerver nem támogatja a verziót, `-32022` hibával válaszol. |
+| `_meta` › `clientCapabilities` | Minden kérésben kötelező, akkor is, ha üres. A szerverek NEM következtethetnek képességekre korábbi kérésekből. |
+| `_meta` › `clientInfo` | Nem kötelező. A klienseknek ÉRDEMES elküldeniük. A mező értéke a kliens által megadott, nem ellenőrzött adat, ezért a szervereknek NEM SZABAD biztonsági döntésekhez használniuk. A hitelesítő adatok a kommunikációs csatornán, például a HTTP `Authorization` fejlécben utaznak, nem itt. |
+| `result.resultType` | A 2026-07-28-as eredményekben kötelező. `complete` azt jelzi, hogy ez a végső válasz. |
+| `result.content` | Az eszköz kimenete. A sikertelen eszközhívás is eredmény, amely `isError: true`. |
+| `result._meta` › `serverInfo` | Nem kötelező. A szervereknek ÉRDEMES elküldeniük; a `clientInfo`. |
+
+előzőhöz hasonlóan a kliens által megadott adat. Nincs `initialize` kézfogás e kérés előtt, és nincs munkamenet-azonosító: minden
+kérés tartalmazza a saját verzióját és képességeit. HTTP-n keresztül ugyanezek az értékek
+a következő fejlécekben is megjelennek: `Mcp-Method`, `Mcp-Name`és `MCP-Protocol-Version`
+– ezekkel a [HTTP streaming](../06-http-streaming/README.md).
+résznél találkozol. A kérésenkénti mezők teljes listájáért lásd:
+[Általános mezők: `_meta`](https://modelcontextprotocol.io/specification/2026-07-28/basic#_meta).
 
 ## Tesztelés és hibakeresés
 
-Mielőtt elkezdenél tesztelni az MCP szerveredet, fontos megérteni a rendelkezésre álló eszközöket és a legjobb gyakorlatokat a hibakereséshez. A hatékony tesztelés biztosítja, hogy a szerver megfelelően működjön, és segít gyorsan megtalálni és megoldani a problémákat. A következő rész ajánlott módszereket vázol fel az MCP megvalósítás validálására.
+Mielőtt elkezdenéd tesztelni az MCP-szerveredet, fontos megismerned a rendelkezésre álló eszközöket és a hibakeresés bevált gyakorlatait. A hatékony tesztelés biztosítja, hogy a szerver az elvárásoknak megfelelően működjön, és segít gyorsan azonosítani, majd megoldani a problémákat. A következő szakasz az MCP-megvalósítás ellenőrzésének ajánlott módszereit ismerteti.
 
-Az MCP eszközöket biztosít a szervereid teszteléséhez és hibakereséséhez:
+Az MCP eszközöket kínál a szerverek teszteléséhez és hibakereséséhez:
 
-- **Inspector eszköz**, ez a grafikus felület lehetővé teszi, hogy csatlakozz a szerveredhez, és teszteld az eszközöket, promptokat és erőforrásokat.
-- **curl**, parancssori eszközt is használhatsz a szerverhez való csatlakozáshoz, vagy más klienseket, amelyek HTTP parancsokat tudnak létrehozni és futtatni.
+- **Inspector eszköz**, ez a grafikus felület lehetővé teszi, hogy csatlakozz a szerveredhez, és teszteld az eszközeidet, promptjaidat és erőforrásaidat.
+- **curl**, a szerveredhez parancssori eszközzel, például a curl-lel, vagy HTTP-parancsokat létrehozni és futtatni képes más klienssel is csatlakozhatsz.
 
-### MCP Inspector használata
+### Az MCP Inspector használata
 
-Az [MCP Inspector](https://github.com/modelcontextprotocol/inspector) egy vizuális tesztelő eszköz, amely segít:
+Az [MCP Inspector](https://github.com/modelcontextprotocol/inspector) egy vizuális tesztelőeszköz, amely segít a következőkben:
 
-1. **Szerverképességek felfedezése**: Automatikusan felismeri az elérhető erőforrásokat, eszközöket és promptokat
-2. **Eszközvégrehajtás tesztelése**: Különböző paraméterek kipróbálása és a válaszok valós idejű megtekintése
-3. **Szerver metaadatainak megtekintése**: A szerver információinak, sémainek és beállításainak vizsgálata
+1. **A szerverképességek felderítése**: Az elérhető erőforrások, eszközök és promptok automatikus felismerése
+2. **Az eszközök végrehajtásának tesztelése**: Különböző paraméterek kipróbálása és a válaszok valós idejű megtekintése
+3. **A szerver metaadatainak megtekintése**: A szerver adatainak, sémáinak és konfigurációinak vizsgálata
 
 ```bash
-# Példa TypeScript-ből, MCP Inspector telepítése és futtatása
-npx @modelcontextprotocol/inspector node build/index.js
+# ex TypeScript, installing and running MCP Inspector
+npx @modelcontextprotocol/inspector@2.18.0 node build/index.js
 ```
 
-Amikor lefuttatod a fenti parancsokat, az MCP Inspector egy helyi webes kezelőfelületet indít a böngésződben. Megjelenik egy irányítópult, amely a regisztrált MCP szervereidet, elérhető eszközeit, erőforrásait és promptjait mutatja. A felület lehetővé teszi az eszközvégrehajtás interaktív tesztelését, a szerver metaadatainak megtekintését és a valós idejű válaszokat, megkönnyítve az MCP szerver implementációk validálását és hibakeresését.
+Ezt a lefordított [TypeScript-megoldásból](./solution/typescript/README.md).
+futtasd. Válaszd ki az Inspectorban a modern protokollkorszakot, majd csatlakozz a szerverhez, és
+listázd az eszközeit. Ha az npm-regiszterből nem érhető el a 2.18.0-s verzió, lásd
+az [Inspector-leckét](../13-mcp-inspector/README.md#installation) a
+hivatalos kiadás használatának alternatívájáért.
 
-Íme egy képernyőkép, hogyan nézhet ki:
+Ez a régebbi, Inspector 0.8.0-s képernyőkép egy csatlakoztatott stdio-szervert mutat:
+látható a zöld **Csatlakoztatva** jelzés. Az elrendezése és a lapjai nem tekinthetők az Inspector 2.18.0-s
+verziója mintájának.
 
-![MCP Inspector szerverkapcsolat](../../../../translated_images/hu/connected.73d1e042c24075d3.webp)
+![Az Inspector 0.8.0 egy csatlakoztatott stdio-szervert és egy zöld, Csatlakoztatva jelzést mutat.](../../../../translated_images/hu/connected.73d1e042c24075d3.webp)
 
-## Gyakori beállítási problémák és megoldásaik
+## Gyakori beállítási problémák és megoldások
 
 | Probléma | Lehetséges megoldás |
-|---------|-------------------|
-| Kapcsolódás megtagadva | Ellenőrizd, hogy a szerver fut-e és a port helyes-e |
-| Eszközvégrehajtási hibák | Nézd át a paraméterellenőrzést és a hibakezelést |
-| Hitelesítési sikertelenségek | Ellenőrizd az API kulcsokat és jogosultságokat |
-| Séma érvényesítési hibák | Győződj meg róla, hogy a paraméterek megfelelnek a definiált sémának |
-| A szerver nem indul el | Ellenőrizd a portütközéseket vagy a hiányzó függőségeket |
-| CORS hibák | Állíts be megfelelő CORS fejlécet a cross-origin kérésekhez |
-| Hitelesítési problémák | Ellenőrizd a token érvényességét és jogosultságait |
+|-------|-------------------|
+| A kapcsolat visszautasítva | Ellenőrizd, hogy fut-e a szerver, és helyes-e a port |
+| Eszköz-végrehajtási hibák | Ellenőrizd a paraméterek érvényesítését és a hibakezelést |
+| Hitelesítési hibák | Ellenőrizd az API-kulcsokat és az engedélyeket |
+| Sémaérvényesítési hibák | Győződj meg róla, hogy a paraméterek megfelelnek a megadott sémának |
+| A szerver nem indul el | Ellenőrizd a portütközéseket és a hiányzó függőségeket |
+| CORS-hibák | Állítsd be megfelelően a különböző eredetű kérésekhez szükséges CORS-fejléceket |
+| Hitelesítési problémák | Ellenőrizd a token érvényességét és az engedélyeket |
 
 ## Helyi fejlesztés
 
-A helyi fejlesztéshez és teszteléshez közvetlenül a gépeden futtathatod az MCP szervereket:
+Helyi fejlesztéskor a kliens alfolyamatként elindíthatja a szervert, és
+üzeneteket válthat vele a szabványos bemeneten és kimeneten keresztül (stdio). A
+[TypeScript-megoldás](./solution/typescript/README.md) bemutatja, hogyan hozhatod létre
+és futtathatod. A szerver az stdin-en várja az MCP-üzeneteket, és nem nyit HTTP-portot;
+ne próbálj böngésző-URL-lel csatlakozni hozzá.
 
-1. **Indítsd el a szerver folyamatot**: Futtasd az MCP szerver alkalmazásodat
-2. **Állítsd be a hálózatot**: Győződj meg róla, hogy a szerver elérhető a várt porton
-3. **Csatlakoztasd a klienseket**: Használj helyi csatlakozási URL-eket, pl. `http://localhost:3000`
+## Az első MCP-szervered elkészítése
 
-```bash
-# Példa: TypeScript MCP szerver futtatása helyi gépen
-npm run start
-# A szerver fut a http://localhost:3000 címen
-```
+Áttekintettük az [alapfogalmakat](../../01-CoreConcepts/README.md) az előző leckében; most itt az ideje, hogy a gyakorlatban is alkalmazzuk a tanultakat.
 
-## Első MCP szervered építése
+### Mire képes egy szerver?
 
-Már átvettük a [Magfogalmakat](../../01-CoreConcepts/README.md) egy korábbi leckében, most ideje alkalmazni azokat.
+Mielőtt kódolni kezdenénk, idézzük fel, mire képes egy szerver:
 
-### Mit tud egy szerver
+Egy MCP-szerver például képes:
 
-Mielőtt elkezdenénk kódot írni, emlékezzünk arra, mit csinálhat egy szerver:
+- helyi fájlokhoz és adatbázisokhoz hozzáférni
+- távoli API-khoz csatlakozni
+- számításokat végezni
+- más eszközökkel és szolgáltatásokkal integrálódni
+- felhasználói felületet biztosítani az interakcióhoz
 
-Egy MCP szerver például képes:
+Most, hogy már tudjuk, mire használhatjuk, kezdjünk el kódolni.
 
-- Hozzáférni helyi fájlokhoz és adatbázisokhoz
-- Csatlakozni távoli API-khoz
-- Számításokat végezni
-- Integrálódni más eszközökkel és szolgáltatásokkal
-- Felhasználói felületet biztosítani az interakcióhoz
+## Gyakorlat: szerver létrehozása
 
-Remek, most hogy tudjuk, mit tehetünk vele, kezdjünk el kódolni.
-
-## Gyakorlat: Szerver létrehozása
-
-A szerver létrehozásához kövesd az alábbi lépéseket:
+Válassz egy nyelvet, és kövesd az adott szakasz lépéseit. Szerver létrehozásához:
 
 - Telepítsd az MCP SDK-t.
-- Hozz létre egy projektet és állítsd be a projektstruktúrát.
-- Írd meg a szerverkódot.
+- Hozz létre egy projektet, és állítsd be a projekt struktúráját.
+- Írd meg a szerver kódját.
 - Teszteld a szervert.
 
 ### -1- Projekt létrehozása
 
 #### TypeScript
 
+Használd a verziókezelőben megtalálható [TypeScript-megoldást](solution/typescript/README.md), vagy hozz létre egy új ES-modul projektet:
+
 ```sh
-# Projekt könyvtár létrehozása és npm projekt inicializálása
-mkdir calculator-server
-cd calculator-server
+mkdir mcp-server
+cd mcp-server
 npm init -y
+npm pkg set type=module
+npm pkg set "scripts.build=tsc" "scripts.start=node build/index.js"
 ```
 
 #### Python
 
 ```sh
-# Projekt könyvtár létrehozása
+# Create project dir
 mkdir calculator-server
 cd calculator-server
-# Nyisd meg a mappát a Visual Studio Code-ban - Ha más IDE-t használsz, ezt kihagyhatod
+# Open the folder in Visual Studio Code - Skip this if you are using a different IDE
 code .
 ```
 
 #### .NET
 
 ```sh
-dotnet new console -n McpCalculatorServer
+dotnet new console -n McpCalculatorServer --framework net10.0
 cd McpCalculatorServer
 ```
 
 #### Java
 
-Java esetén hozz létre egy Spring Boot projektet:
+Java esetén hozz létre egy Spring Boot-projektet:
 
 ```bash
 curl https://start.spring.io/starter.zip \
   -d dependencies=web \
-  -d javaVersion=21 \
+  -d javaVersion=25 \
   -d type=maven-project \
   -d groupId=com.example \
   -d artifactId=calculator-server \
@@ -251,16 +239,14 @@ curl https://start.spring.io/starter.zip \
   -o calculator-server.zip
 ```
 
-Csomagold ki a zip fájlt:
+Csomagold ki a zip-fájlt:
 
 ```bash
 unzip calculator-server.zip -d calculator-server
 cd calculator-server
-# opcionálisan távolítsa el a nem használt tesztet
-rm -rf src/test/java
 ```
 
-Add hozzá a következő teljes konfigurációt a *pom.xml* fájlodhoz:
+Add hozzá a következő teljes konfigurációt a *pom.xml* fájlhoz:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -273,7 +259,7 @@ Add hozzá a következő teljes konfigurációt a *pom.xml* fájlodhoz:
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.5.0</version>
+        <version>4.1.2</version>
         <relativePath />
     </parent>
 
@@ -286,9 +272,9 @@ Add hozzá a következő teljes konfigurációt a *pom.xml* fájlodhoz:
 
     <!-- Properties -->
     <properties>
-        <java.version>21</java.version>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
+        <java.version>25</java.version>
+        <maven.compiler.source>25</maven.compiler.source>
+        <maven.compiler.target>25</maven.compiler.target>
     </properties>
 
     <!-- Spring AI BOM for version management -->
@@ -297,7 +283,7 @@ Add hozzá a következő teljes konfigurációt a *pom.xml* fájlodhoz:
             <dependency>
                 <groupId>org.springframework.ai</groupId>
                 <artifactId>spring-ai-bom</artifactId>
-                <version>1.0.0-SNAPSHOT</version>
+                <version>2.1.0</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -332,33 +318,36 @@ Add hozzá a következő teljes konfigurációt a *pom.xml* fájlodhoz:
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <configuration>
-                    <release>21</release>
+                    <release>25</release>
                 </configuration>
             </plugin>
         </plugins>
     </build>
-
-    <!-- Repositories for Spring AI snapshots -->
-    <repositories>
-        <repository>
-            <id>spring-milestones</id>
-            <name>Spring Milestones</name>
-            <url>https://repo.spring.io/milestone</url>
-            <snapshots>
-                <enabled>false</enabled>
-            </snapshots>
-        </repository>
-        <repository>
-            <id>spring-snapshots</id>
-            <name>Spring Snapshots</name>
-            <url>https://repo.spring.io/snapshot</url>
-            <releases>
-                <enabled>false</enabled>
-            </releases>
-        </repository>
-    </repositories>
 </project>
 ```
+
+A verziókezelőben található példa a Spring Boot 4.1.2, a Spring AI 2.1.0, az MCP Java SDK
+2.2.0 és a Java 25 verzióját használja. Nincs szükség snapshot- vagy milestone-tárolókra.
+
+Válaszd az önálló, modern protokollt, amely itt érhető el: `/mcp`a
+*src/main/resources/application.properties*. Ne hagyatkozz a transzport
+alapértelmezésére, és ne helyettesítsd a régi, munkamenet-alapú Streamable HTTP módra:
+
+```properties
+spring.application.name=calculator-server
+server.address=127.0.0.1
+
+# Serve MCP over the Streamable HTTP transport at http://localhost:8080/mcp
+spring.ai.mcp.server.name=calculator-server
+spring.ai.mcp.server.version=1.0.0
+spring.ai.mcp.server.protocol=MODERN
+```
+
+Helyi HTTP-szerverhez másold a verziókezelőben megtalálható
+[`TransportSecurityConfig.java`](../../../../03-GettingStarted/01-first-server/solution/java/src/main/java/com/microsoft/mcp/sample/server/config/TransportSecurityConfig.java)
+fájlt a projektedben ugyanarra a csomagútvonalra. A fájl ellenőrzi a Host és az Origin fejléceket
+a loopback-hozzáféréshez. A szerver helyi példa, nem biztonságos távoli
+telepítésre.
 
 #### Rust
 
@@ -370,39 +359,39 @@ cargo init
 
 ### -2- Függőségek hozzáadása
 
-Miután létrehoztad a projektet, adjuk hozzá a függőségeket:
+Most, hogy létrehoztad a projektet, adjuk hozzá a függőségeket:
 
 #### TypeScript
 
-```sh
-# Ha még nincs telepítve, telepítse globálisan a TypeScriptet
-npm install typescript -g
+Használd a Node.js 26.14.0 LTS-verzióját. Az új, különálló SDK-csomagokat telepítsd, ne a régi, monolitikus csomagot:
 
-# Telepítse az MCP SDK-t és a Zodot sémavalidációhoz
-npm install @modelcontextprotocol/sdk zod
-npm install -D @types/node typescript
+```sh
+npm install @modelcontextprotocol/server@2.4.0 zod@^4.6.7
+npm install --save-dev typescript @types/node
 ```
 
 #### Python
 
 ```sh
-# Hozzon létre egy virtuális környezetet és telepítse a függőségeket
+# Create a virtual env and install dependencies
 python -m venv venv
 venv\Scripts\activate
-pip install "mcp[cli]"
+pip install "mcp[cli]>=2.3.0,<3"
 ```
+
+macOS vagy Linux rendszeren aktiváld a környezetet ezzel: `source venv/bin/activate`
+helyette.
 
 #### Java
 
 ```bash
-cd calculator-server
 ./mvnw clean install -DskipTests
 ```
 
 #### Rust
 
 ```sh
-cargo add rmcp --features server,transport-io
+cargo add rmcp@3.12.1 --features server,transport-io
 cargo add serde
 cargo add tokio --features rt-multi-thread
 ```
@@ -411,113 +400,56 @@ cargo add tokio --features rt-multi-thread
 
 #### TypeScript
 
-Nyisd meg a *package.json* fájlt, és cseréld le a tartalmát a következőre, hogy biztosan le tudd fordítani és futtatni a szervert:
-
-```json
-{
-  "name": "calculator-server",
-  "version": "1.0.0",
-  "main": "index.js",
-  "type": "module",
-  "scripts": {
-    "build": "tsc",
-    "start": "npm run build && node ./build/index.js",
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "A simple calculator server using Model Context Protocol",
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.16.0",
-    "zod": "^3.25.76"
-  },
-  "devDependencies": {
-    "@types/node": "^24.0.14",
-    "typescript": "^5.8.3"
-  }
-}
-```
-
-Készíts egy *tsconfig.json*-t az alábbi tartalommal:
-
-```json
-{
-  "compilerOptions": {
-    "target": "ES2022",
-    "module": "Node16",
-    "moduleResolution": "Node16",
-    "outDir": "./build",
-    "rootDir": "./src",
-    "strict": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true
-  },
-  "include": ["src/**/*"],
-  "exclude": ["node_modules"]
-}
-```
-
-Készíts egy mappát a forráskódodnak:
-
-```sh
-mkdir src
-touch src/index.ts
-```
+A [megoldáscsomag](../../../../03-GettingStarted/01-first-server/solution/typescript/package.json) reprodukálható lockfile-t és buildszkripteket tartalmaz. Használd a csomag `tsconfig.json`parancsát, hozd létre a `src/index.ts`fájlt, majd futtasd a buildet a `npm run build`.
 
 #### Python
 
-Hozz létre egy *server.py* fájlt
-
-```sh
-touch server.py
-```
+Hozz létre egy *server.py* nevű fájlt a szerkesztődben.
 
 #### .NET
 
-Telepítsd a szükséges NuGet csomagokat:
+Telepítsd a szükséges NuGet-csomagokat (ehhez a leckéhez a .NET 10 SDK-t használjuk):
 
 ```sh
-dotnet add package ModelContextProtocol --prerelease
-dotnet add package Microsoft.Extensions.Hosting
+dotnet add package ModelContextProtocol --version 2.4.1
+dotnet add package Microsoft.Extensions.Hosting --version 10.0.15
 ```
 
 #### Java
 
-Java Spring Boot projektnél a projektstruktúra automatikusan létrejön.
+Java Spring Boot-projektek esetén a projektstruktúra automatikusan létrejön.
 
 #### Rust
 
-Rust esetén az *src/main.rs* fájl jön létre alapértelmezetten a `cargo init` futtatásával. Nyisd meg a fájlt és töröld az alapértelmezett kódot.
+Rust esetén egy *src/main.rs* fájl alapértelmezés szerint létrejön a következő futtatásakor: `cargo init`. Nyisd meg a fájlt, és töröld az alapértelmezett kódot.
 
 ### -4- Szerverkód létrehozása
 
 #### TypeScript
 
-Hozz létre egy *index.ts* fájlt és add hozzá a következő kódot:
+Importáld a modern szervert és a kiszolgáló belépési pontját. A regisztrációkat egy gyárfüggvényben helyezd el; a kiszolgáló belépési pontja hozzáadja a felderítést, a kérésenkénti metaadatokat és a protokolleredmény mezőit.
 
 ```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
- 
-// Hozz létre egy MCP szervert
-const server = new McpServer({
-  name: "Calculator MCP Server",
-  version: "1.0.0"
-});
-```
 
-Most már van szervered, de még nem csinál sokat, javítsuk ki.
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" });
+  // Add the registrations from the next step here.
+  return server;
+}
+```
 
 #### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
 
-# Egy MCP szerver létrehozása
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
+
+# Create an MCP server
+mcp = MCPServer("Demo")
 ```
 
 #### .NET
@@ -547,7 +479,7 @@ await builder.Build().RunAsync();
 
 #### Java
 
-Java esetén hozz létre alapvető szerverkomponenseket. Először módosítsd a fő alkalmazás osztályt:
+Java esetén hozd létre az alapszerver összetevőit. Először módosítsd a fő alkalmazásosztályt:
 
 *src/main/java/com/microsoft/mcp/sample/server/McpServerApplication.java*:
 
@@ -575,7 +507,7 @@ public class McpServerApplication {
 }
 ```
 
-Hozd létre a kalkulátor szolgáltatást *src/main/java/com/microsoft/mcp/sample/server/service/CalculatorService.java*:
+Hozd létre a számológép-szolgáltatást: *src/main/java/com/microsoft/mcp/sample/server/service/CalculatorService.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.service;
@@ -721,9 +653,13 @@ public class CalculatorService {
 }
 ```
 
-**Opcionális komponensek egy éles szolgáltatáshoz:**
+<details>
+<summary>Opcionális Java-diagnosztikai összetevők</summary>
 
-Hozz létre egy indítási konfigurációt *src/main/java/com/microsoft/mcp/sample/server/config/StartupConfig.java*:
+Ezek a kiegészítések nem teszik biztonságossá a szervert
+éles környezetben; a távoli telepítéshez további védelmi intézkedések szükségesek.
+
+Hozz létre egy indítási konfigurációt: *src/main/java/com/microsoft/mcp/sample/server/config/StartupConfig.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.config;
@@ -740,7 +676,7 @@ public class StartupConfig {
         return args -> {
             System.out.println("\n" + "=".repeat(60));
             System.out.println("Calculator MCP Server is starting...");
-            System.out.println("SSE endpoint: http://localhost:8080/sse");
+            System.out.println("MCP endpoint (Streamable HTTP): http://localhost:8080/mcp");
             System.out.println("Health check: http://localhost:8080/actuator/health");
             System.out.println("=".repeat(60) + "\n");
         };
@@ -748,7 +684,7 @@ public class StartupConfig {
 }
 ```
 
-Hozz létre egy állapot vezérlőt *src/main/java/com/microsoft/mcp/sample/server/controller/HealthController.java*:
+Hozz létre egy állapotellenőrző vezérlőt: *src/main/java/com/microsoft/mcp/sample/server/controller/HealthController.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.controller;
@@ -774,7 +710,7 @@ public class HealthController {
 }
 ```
 
-Hozz létre egy kivétel kezelőt *src/main/java/com/microsoft/mcp/sample/server/exception/GlobalExceptionHandler.java*:
+Hozz létre egy kivételkezelőt: *src/main/java/com/microsoft/mcp/sample/server/exception/GlobalExceptionHandler.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.exception;
@@ -804,14 +740,14 @@ public class GlobalExceptionHandler {
             this.message = message;
         }
 
-        // Lekérők
+        // Getters
         public String getCode() { return code; }
         public String getMessage() { return message; }
     }
 }
 ```
 
-Hozz létre egy egyedi bannert *src/main/resources/banner.txt*:
+Hozz létre egy egyéni bannert: *src/main/resources/banner.txt*:
 
 ```text
 _____      _            _       _             
@@ -829,12 +765,12 @@ Spring Boot MCP Application
 
 #### Rust
 
-Add hozzá a következő kódot az *src/main.rs* fájl tetejére. Ez importálja a szükséges könyvtárakat és modulokat az MCP szerveredhez.
+Adja hozzá a következő kódot a *src/main.rs* fájl elejére. Ez importálja az MCP-kiszolgálóhoz szükséges könyvtárakat és modulokat.
 
 ```rust
 use rmcp::{
-    handler::server::{router::tool::ToolRouter, tool::Parameters},
-    model::{ServerCapabilities, ServerInfo},
+    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
+    model::{ProtocolVersion, ServerCapabilities, ServerConfig},
     schemars, tool, tool_handler, tool_router,
     transport::stdio,
     ServerHandler, ServiceExt,
@@ -842,7 +778,7 @@ use rmcp::{
 use std::error::Error;
 ```
 
-A kalkulátor szerver egyszerű lesz, két szám összeadására képes. Hozzunk létre egy struktúrát a kalkulátor kérés reprezentálására.
+A számológép-kiszolgáló egy egyszerű kiszolgáló lesz, amely két számot ad össze. Hozzunk létre egy struktúrát a számológép kérésének reprezentálására.
 
 ```rust
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
@@ -852,7 +788,7 @@ pub struct CalculatorRequest {
 }
 ```
 
-Ezután hozz létre egy struktúrát a kalkulátor szerver reprezentálására. Ez a struktúra tartalmazza az eszköz-útválasztót, amely az eszközök regisztrálására szolgál.
+Ezután hozzunk létre egy struktúrát a számológép-kiszolgáló reprezentálására. Ez a struktúra tartalmazza az eszközök regisztrálására szolgáló eszközútválasztót.
 
 ```rust
 #[derive(Debug, Clone)]
@@ -861,7 +797,7 @@ pub struct Calculator {
 }
 ```
 
-Most implementálhatjuk a `Calculator` struktúrát, hogy új szerver példányt hozzunk létre és implementáljuk a szerverkezelőt, amely alapvető szerverinformációkat szolgáltat.
+Most megvalósíthatjuk a `Calculator` struktúrát a kiszolgáló új példányának létrehozásához, valamint a kiszolgálókezelőt, amely információkat szolgáltat a kiszolgálóról.
 
 ```rust
 #[tool_router]
@@ -873,19 +809,21 @@ impl Calculator {
     }
 }
 
-#[tool_handler]
+#[tool_handler(router = self.tool_router)]
 impl ServerHandler for Calculator {
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo {
-            instructions: Some("A simple calculator tool".into()),
-            capabilities: ServerCapabilities::builder().enable_tools().build(),
-            ..Default::default()
-        }
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_protocol_version(ProtocolVersion::V_2026_07_28)
+            .with_instructions("A simple calculator tool")
+    }
+
+    fn supported_protocol_versions(&self) -> std::borrow::Cow<'static, [ProtocolVersion]> {
+        std::borrow::Cow::Borrowed(&[ProtocolVersion::V_2026_07_28])
     }
 }
 ```
 
-Végül implementálni kell a fő függvényt a szerver indításához. Ez a függvény létrehozza a `Calculator` struktúra példányát, és standard bemenet/kimeneten keresztül szolgálja azt.
+Végül meg kell valósítanunk a fő függvényt a kiszolgáló elindításához. Ez a függvény létrehoz egy példányt a(z) `Calculator` struktúrából, és a szabványos bemeneten/és kimeneten keresztül szolgálja ki a kéréseket.
 
 ```rust
 #[tokio::main]
@@ -896,26 +834,29 @@ async fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-A szerver most alapinformációkat szolgáltat magáról. Ezután hozzáadunk egy eszközt, amely összeadást végez.
+A kiszolgáló most már alapvető információkat szolgáltat önmagáról. Ezután hozzáadunk egy eszközt az összeadás elvégzéséhez.
 
 ### -5- Eszköz és erőforrás hozzáadása
 
-Adj hozzá egy eszközt és egy erőforrást az alábbi kód hozzáadásával:
+Eszköz és erőforrás hozzáadásához adja hozzá a következő kódot:
 
 #### TypeScript
 
+A gyárfüggvényen belül regisztráljon egy teljes sémával rendelkező eszközt és egy erőforrássablont:
+
 ```typescript
-server.tool(
-  "add",
-  { a: z.number(), b: z.number() },
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -925,50 +866,32 @@ server.resource(
 );
 ```
 
-Az eszközöd paramétereként `a` és `b` értékeket fogad, és egy olyan választ ad, amely a következő formátumú:
-
-```typescript
-{
-  contents: [{
-    type: "text", content: "some content"
-  }]
-}
-```
-
-Az erőforrás az "greeting" stringen keresztül érhető el, paramétere `name`, és hasonló választ ad, mint az eszköz:
-
-```typescript
-{
-  uri: "<href>",
-  text: "a text"
-}
-```
+Az eszköz eredményei `content`; az erőforrás eredményei pedig `contents`. Az SDK hozzáadja a(z) `resultType: "complete"` értéket a kommunikációs protokoll határán.
 
 #### Python
 
 ```python
-# Adj hozzá egy összeadási eszközt
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
-
-# Adj hozzá egy dinamikus köszönési erőforrást
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 ```
 
-Az előző kódban:
+Az előző kódban a következőket végeztük el:
 
-- Definiáltunk egy `add` eszközt, amely paraméterként két egész számot, `a` és `b` vesz.
-- Létrehoztunk egy `greeting` nevű erőforrást, amely egy `name` paramétert vár.
+- Létrehoztunk egy eszközt `add` amely paramétereket fogad `a` és `b`is, mindkettő egész szám.
+- Létrehoztunk egy erőforrást, amelynek neve `greeting` és amely egy paramétert fogad: `name`.
 
 #### .NET
 
-Add ezt a Program.cs fájlodba:
+Adja hozzá ezt a Program.cs fájlhoz:
 
 ```csharp
 [McpServerToolType]
@@ -981,11 +904,11 @@ public static class CalculatorTool
 
 #### Java
 
-Az eszközök már létre lettek hozva az előző lépésben.
+Az eszközöket már létrehoztuk az előző lépésben.
 
 #### Rust
 
-Adj hozzá egy új eszközt az `impl Calculator` blokkba:
+Adjon hozzá egy új eszközt a(z) `impl Calculator` blokkba:
 
 ```rust
 #[tool(description = "Adds a and b")]
@@ -997,45 +920,38 @@ async fn add(
 }
 ```
 
-### -6- Végső kód
+### -6- Végleges kód
 
-Add hozzá a szükséges utolsó kódot, hogy a szerver elinduljon:
+Adjuk hozzá az utolsó szükséges kódot a kiszolgáló elindításához:
 
 #### TypeScript
 
-```typescript
-// Üzenetek fogadása a stdin-en és üzenetek küldése a stdout-ra indítása
-const transport = new StdioServerTransport();
-await server.connect(transport);
-```
-
-Íme a teljes kód:
+A gyárfüggvényt szolgálja ki ahelyett, hogy kézzel állítana össze egy elavult kapcsolatot. Egészítse ki a(z) `src/index.ts`:
 
 ```typescript
-// index.ts
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 
-// MCP szerver létrehozása
+function createServer(): McpServer {
 const server = new McpServer({
-  name: "Calculator MCP Server",
+  name: "Demo",
   version: "1.0.0"
 });
 
-// Egy plusz eszköz hozzáadása
-server.tool(
-  "add",
-  { a: z.number(), b: z.number() },
+// Add an addition tool
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-// Dinamikus üdvözlő erőforrás hozzáadása
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -1044,42 +960,62 @@ server.resource(
   })
 );
 
-// Üzenetek fogadása stdin-en és üzenetek küldése stdout-ra kezdődnek
-const transport = new StdioServerTransport();
-server.connect(transport);
+server.registerPrompt(
+  "review-code",
+  { argsSchema: z.object({ code: z.string() }) },
+  ({ code }) => ({
+    messages: [{
+      role: "user",
+      content: {
+        type: "text",
+        text: `Please review this code:\n\n${code}`
+      }
+    }]
+  })
+);
+
+return server;
+}
+
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
 #### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
-# MCP szerver létrehozása
-mcp = FastMCP("Demo")
+# Create an MCP server
+mcp = MCPServer("Demo")
 
 
-# Egy összeadási eszköz hozzáadása
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
+@mcp.tool()
+def subtract(a: int, b: int) -> int:
+    """Subtract two numbers"""
+    return a - b
 
-# Dinamikus köszöntő erőforrás hozzáadása
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 
-# Fő végrehajtási blokk - ez szükséges a szerver futtatásához
+
+# Main execution block - this is required to run the server
 if __name__ == "__main__":
     mcp.run()
 ```
 
 #### .NET
 
-Készíts egy Program.cs fájlt ezzel a tartalommal:
+Hozzon létre egy Program.cs fájlt a következő tartalommal:
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -1111,7 +1047,7 @@ public static class CalculatorTool
 
 #### Java
 
-Az elkészült fő alkalmazás osztályod így nézzen ki:
+A teljes fő alkalmazásosztálynak így kell kinéznie:
 
 ```java
 // McpServerApplication.java
@@ -1140,17 +1076,22 @@ public class McpServerApplication {
 
 #### Rust
 
-A Rust szerver végleges kódja így nézzen ki:
+A Rust-kiszolgáló végleges kódjának így kell kinéznie:
 
 ```rust
 use rmcp::{
     ServerHandler, ServiceExt,
-    handler::server::{router::tool::ToolRouter, tool::Parameters},
-    model::{ServerCapabilities, ServerInfo},
+    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
+    model::{ProtocolVersion, ServerCapabilities, ServerConfig},
     schemars, tool, tool_handler, tool_router,
     transport::stdio,
 };
 use std::error::Error;
+
+#[derive(Debug, Clone)]
+pub struct Calculator {
+    tool_router: ToolRouter<Self>,
+}
 
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
 pub struct CalculatorRequest {
@@ -1158,9 +1099,10 @@ pub struct CalculatorRequest {
     pub b: f64,
 }
 
-#[derive(Debug, Clone)]
-pub struct Calculator {
-    tool_router: ToolRouter<Self>,
+impl Default for Calculator {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 #[tool_router]
@@ -1170,7 +1112,7 @@ impl Calculator {
             tool_router: Self::tool_router(),
         }
     }
-    
+
     #[tool(description = "Adds a and b")]
     async fn add(
         &self,
@@ -1180,14 +1122,16 @@ impl Calculator {
     }
 }
 
-#[tool_handler]
+#[tool_handler(router = self.tool_router)]
 impl ServerHandler for Calculator {
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo {
-            instructions: Some("A simple calculator tool".into()),
-            capabilities: ServerCapabilities::builder().enable_tools().build(),
-            ..Default::default()
-        }
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_protocol_version(ProtocolVersion::V_2026_07_28)
+            .with_instructions("A simple calculator tool")
+    }
+
+    fn supported_protocol_versions(&self) -> std::borrow::Cow<'static, [ProtocolVersion]> {
+        std::borrow::Cow::Borrowed(&[ProtocolVersion::V_2026_07_28])
     }
 }
 
@@ -1199,15 +1143,19 @@ async fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-### -7- Szerver tesztelése
+### -7- A kiszolgáló tesztelése
 
-Indítsd el a szervert a következő parancs segítségével:
+Indítsa el a kiszolgálót a következő paranccsal:
 
 #### TypeScript
+
+A kliens csatlakoztatása előtt készítse el a buildet:
 
 ```sh
 npm run build
 ```
+
+`npm start` JSON-RPC kérésekre vár stdin-en. A kliens vagy az Inspector általában maga indítja el ezt a folyamatot.
 
 #### Python
 
@@ -1215,14 +1163,14 @@ npm run build
 mcp run server.py
 ```
 
-> Az MCP Inspector használatához használd a `mcp dev server.py` parancsot, amely automatikusan elindítja az Inspectort és biztosítja a szükséges proxy munkamenet tokent. Ha `mcp run server.py`-t használsz, manuálisan kell elindítanod az Inspectort és konfigurálnod a kapcsolatot.
+A kiszolgáló stdio-n keresztül várja a klienst. Állítsa le a Ctrl+C billentyűkombinációval, mielőtt elindítaná az
+Inspectort, amely a saját kiszolgálófolyamatát indítja el.
 
 #### .NET
 
-Győződj meg róla, hogy a projekt könyvtáradban vagy:
+A projektkönyvtárból:
 
 ```sh
-cd McpCalculatorServer
 dotnet run
 ```
 
@@ -1235,137 +1183,138 @@ java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
 
 #### Rust
 
-Futtasd a következő parancsokat a formázáshoz és a szerver indításához:
+Futtassa a következő parancsokat a kiszolgáló formázásához és elindításához:
 
 ```sh
 cargo fmt
 cargo run
 ```
 
-### -8- Futtatás az inspectorral
+### -8- Futtatás az Inspectorral
 
-Az inspector nagyszerű eszköz, amely elindítja a szerveredet, és lehetővé teszi, hogy interakcióba lépj vele, így tesztelheted a működését. Indítsuk el:
+Az Inspector remek eszköz, amely elindítja a kiszolgálót, és lehetővé teszi a vele való interakciót, így ellenőrizheti, hogy megfelelően működik-e. Indítsuk el:
 
 > [!NOTE]
-> A "parancs" mezőben eltérően jelenhet meg, mert a saját futtatókörnyezetedhez illeszkedő szerver indító parancsot tartalmazza.
+> a „command” mező tartalma eltérő lehet, mivel a kiszolgáló adott futtatókörnyezetben történő futtatására szolgáló parancsot tartalmazza/
 
 #### TypeScript
 
+Futtassa az Inspector 2.18.0-s verzióját a modern felderítés engedélyezésével:
+
 ```sh
-npx @modelcontextprotocol/inspector node build/index.js
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-vagy add hozzá a *package.json*-hoz így: `"inspector": "npx @modelcontextprotocol/inspector node build/index.js"` majd futtasd: `npm run inspector`
+Válassza ki a protokoll korszakát **modern** lehetőséget is az Inspector felületén. A kliensnek rögzítenie kell a(z) `2026-07-28`értéket; az SDK-kliens alapértelmezése az örökölt mód.
 
 #### Python
 
-A Python egy Node.js eszközt, az inspectort használja, amit így hívhatsz meg:
+Abból a könyvtárból, amely tartalmazza a(z) `server.py`fájlt, indítsa el a rögzített verziójú Inspectort:
 
 ```sh
-mcp dev server.py
+npx @modelcontextprotocol/inspector@2.18.0 mcp run server.py
 ```
 
-
-Azonban nem valósít meg minden available metódust az eszközön, ezért ajánlott a Node.js eszközt közvetlenül futtatni az alábbi módon:
-
-```sh
-npx @modelcontextprotocol/inspector mcp run server.py
-```
-
-Ha olyan eszközt vagy IDE-t használsz, amely lehetővé teszi a parancsok és argumentumok konfigurálását szkriptek futtatásához,
-győződj meg róla, hogy a `Command` mezőbe `python` van beállítva, és az `Arguments` mezőbe `server.py`. Ez biztosítja a szkript helyes futtatását.
+Ha olyan eszközt vagy IDE-t használ, amely lehetővé teszi a parancsok és argumentumok beállítását a szkriptek futtatásához, 
+állítsa be a(z) `python` értéket a(z) `Command` mezőben, és a(z) `server.py` értéket adja meg `Arguments`értékként. Ez biztosítja a szkript megfelelő futását.
 
 #### .NET
 
-Győződj meg róla, hogy a projekt könyvtáradban vagy:
+A projektkönyvtárból:
 
 ```sh
-cd McpCalculatorServer
-npx @modelcontextprotocol/inspector dotnet run
+npx @modelcontextprotocol/inspector@2.18.0 dotnet run
 ```
 
 #### Java
 
-Győződj meg róla, hogy a kalkulátor szervered fut
-Ezután futtasd az inspektort:
+Győződjön meg róla, hogy a számológép-kiszolgáló fut, majd indítsa el az Inspectort:
 
 ```cmd
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
-Az inspector webes felületén:
+Az Inspector webes felületén:
 
-1. Válaszd ki a "SSE" szállítási típust
-2. Állítsd be az URL-t erre: `http://localhost:8080/sse`
-3. Kattints a "Connect"-re
+1. Válassza a „Streamable HTTP” lehetőséget átviteli típusként
+2. Állítsa be az URL-t erre: `http://127.0.0.1:8080/mcp`
+3. Kattintson a „Connect” gombra
 
-![Connect](../../../../translated_images/hu/tool.163d33e3ee307e20.webp)
+Az alábbi, régebbi Inspector 0.10.2-es képernyőkép egy eszköz eredményét mutatja. A kép
+az elavult HTTP+SSE átvitelt mutatja, nem a fenti, jelenlegi Java-beállítást.
 
-**Most már kapcsolódva vagy a szerverhez**
-**A Java szerver tesztelési szakasz most befejeződött**
+![Az Inspector 0.10.2 egy osztási eredményt mutat az örökölt HTTP+SSE protokollon keresztül.](../../../../translated_images/hu/tool.163d33e3ee307e20.webp)
 
-A következő szakasz a szerverrel való interakcióról szól.
+Ezután lépjen kapcsolatba a kiszolgálóval.
 
-A következő felhasználói felületet kell látnod:
+A következő két képernyőkép az Inspector 0.8.0-s verzióját mutatja egy másik stdio-kiszolgálóval.
+Ezek csak a kapcsolat állapotát szemléltetik, nem a Java-konfigurációt vagy a
+jelenlegi Inspector-elrendezést.
 
-![Connect](../../../../translated_images/hu/connect.141db0b2bd05f096.webp)
+![Az Inspector 0.8.0 egy leválasztott stdio-kiszolgálót és egy Connect gombot mutat.](../../../../translated_images/hu/connect.141db0b2bd05f096.webp)
 
-1. Csatlakozz a szerverhez az Connect gomb megnyomásával
-  Miután csatlakoztál a szerverhez, a következő jelenik meg:
+1. Csatlakozzon a kiszolgálóhoz. Az alábbi régebbi képernyőképen a zöld
+   **Connected** jelző látható.
 
-  ![Connected](../../../../translated_images/hu/connected.73d1e042c24075d3.webp)
+   ![Az Inspector 0.8.0 egy csatlakoztatott stdio-kiszolgálót és egy zöld Connected jelzőt mutat.](../../../../translated_images/hu/connected.73d1e042c24075d3.webp)
 
-1. Válaszd a "Tools" menüt, majd a "listTools"-t, meg kell jelennie az "Add"-nek, válaszd az "Add"-ot és töltsd ki a paramétereket.
+1. Válassza ki a(z) **Tools**, lehetőséget az eszközök listázásához, válassza a(z) `add`lehetőséget, majd töltse ki a paraméterek értékeit.
 
-  A következő válasz jelenik meg, azaz az "add" eszköz eredménye:
+   Az alábbi régebbi stdio-képernyőkép egy `add` eredményt szemléltet:
 
-  ![Result of running add](../../../../translated_images/hu/ran-tool.a5a6ee878c1369ec.webp)
+   ![Az Inspector 0.8.0 az add eszköz 7-es és 9-es bemenetét, valamint a 16-os eredményt mutatja.](../../../../translated_images/hu/ran-tool.a5a6ee878c1369ec.webp)
 
-Gratulálunk, sikeresen létrehoztad és futtattad az első szerveredet!
+Gratulálunk, sikerült létrehoznia és futtatnia az első kiszolgálóját!
 
 #### Rust
 
-A Rust szervert az MCP Inspector CLI-vel az alábbi paranccsal indíthatod el:
+A Rust-kiszolgáló MCP Inspector CLI-vel történő futtatásához használja a következő parancsot:
 
 ```sh
-npx @modelcontextprotocol/inspector cargo run --cli --method tools/call --tool-name add --tool-arg a=1 b=2
+npx @modelcontextprotocol/inspector@2.18.0 --cli cargo run --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
 ### Hivatalos SDK-k
 
-Az MCP hivatalos SDK-kat biztosít több nyelvhez:
+Az MCP több programozási nyelvhez is biztosít hivatalos SDK-kat:
 
-- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - A Microsoftszal együttműködésben karbantartva
-- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - A Spring AI-val együttműködésben karbantartva
-- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - A hivatalos TypeScript megvalósítás
-- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - A hivatalos Python megvalósítás
-- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - A hivatalos Kotlin megvalósítás
-- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - A Loopwork AI-val együttműködésben karbantartva
-- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - A hivatalos Rust megvalósítás
+- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - A Microsofttal együttműködésben karbantartva
+- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - A Spring AI-jal együttműködésben karbantartva
+- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - A hivatalos TypeScript-megvalósítás
+- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - A hivatalos Python-megvalósítás
+- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - A hivatalos Kotlin-megvalósítás
+- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - A Loopwork AI-jal együttműködésben karbantartva
+- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - A hivatalos Rust-megvalósítás
 
-## Főbb tanulságok
+## Legfontosabb tudnivalók
 
-- Az MCP fejlesztői környezet beállítása egyszerű, nyelvspecifikus SDK-kkal
-- MCP szerverek építése eszközök létrehozását és regisztrálását jelenti egyértelmű sémákkal
-- A tesztelés és hibakeresés létfontosságú a megbízható MCP megvalósításokhoz
+- Az MCP-fejlesztői környezet beállítása egyszerű a nyelvspecifikus SDK-kkal
+- Az MCP-kiszolgálók létrehozásához egyértelmű sémákkal rendelkező eszközöket kell létrehozni és regisztrálni
+- A tesztelés és a hibakeresés elengedhetetlen a megbízható MCP-megvalósításokhoz
+
+## Ellenőrizze tudását
+
+Mi történik, amikor egy kliens meghívja a kiszolgáló egyik eszközét? A kiszolgáló futtatja az eszköz
+kezelőjét, és visszaküldi annak eredményét a kliensnek. A biztonságos kezelőnek ellenőriznie kell
+a bemeneteit.
 
 ## Példák
 
-- [Java Kalkulátor](../samples/java/calculator/README.md)
-- [.NET Kalkulátor](../../../../03-GettingStarted/samples/csharp)
-- [JavaScript Kalkulátor](../samples/javascript/README.md)
-- [TypeScript Kalkulátor](../samples/typescript/README.md)
-- [Python Kalkulátor](../../../../03-GettingStarted/samples/python)
-- [Rust Kalkulátor](../../../../03-GettingStarted/samples/rust)
+- [Java-számológép](../samples/java/calculator/README.md)
+- [.NET-számológép](../../../../03-GettingStarted/samples/csharp)
+- [JavaScript-számológép](../samples/javascript/README.md)
+- [TypeScript-számológép](../samples/typescript/README.md)
+- [Python-számológép](../../../../03-GettingStarted/samples/python)
+- [Rust-számológép](../../../../03-GettingStarted/samples/rust)
 
 ## Feladat
 
-Készíts egy egyszerű MCP szervert a választott eszközzel:
+Hozzon létre egy egyszerű MCP-kiszolgálót egy tetszőleges eszközzel:
 
-1. Valósítsd meg az eszközt a preferált nyelveden (.NET, Java, Python, TypeScript vagy Rust).
-2. Határozd meg a bemeneti paramétereket és a visszatérési értékeket.
-3. Futtasd az inspector eszközt, hogy megbizonyosodj a szerver helyes működéséről.
-4. Teszteld a megvalósítást különböző bemenetekkel.
+1. Valósítsa meg az eszközt az Ön által választott nyelven (.NET, Java, Python, TypeScript vagy Rust).
+2. Határozza meg a bemeneti paramétereket és a visszatérési értékeket.
+3. Futtassa az Inspector eszközt annak ellenőrzésére, hogy a kiszolgáló a kívánt módon működik-e.
+4. Tesztelje a megvalósítást különböző bemenetekkel.
 
 ## Megoldás
 
@@ -1373,13 +1322,11 @@ Készíts egy egyszerű MCP szervert a választott eszközzel:
 
 ## További források
 
-- [Agentek építése a Model Context Protocol segítségével Azure-on](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
-- [Távoli MCP Azure Container Apps használatával (Node.js/TypeScript/JavaScript)](https://learn.microsoft.com/samples/azure-samples/mcp-container-ts/mcp-container-ts/)
-- [.NET OpenAI MCP Agent](https://learn.microsoft.com/samples/azure-samples/openai-mcp-agent-dotnet/openai-mcp-agent-dotnet/)
+- [Ügynökök létrehozása a Model Context Protocol használatával az Azure-on](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
 
-## Mi következik
+## Mi következik?
 
-Következő: [Első lépések az MCP kliensekkel](../02-client/README.md)
+Következő: [Bevezetés az MCP-kliensekbe](../02-client/README.md)
 
 ---
 

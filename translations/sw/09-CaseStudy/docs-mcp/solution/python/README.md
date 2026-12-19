@@ -1,100 +1,211 @@
-# Kizazi cha Mpango wa Kujifunza kwa Chainlit & Microsoft Learn Docs MCP
+# Utafutaji wa nyaraka na mipango ya kujifunza kwa kutumia MCP
 
-## Masharti ya Awali
+Tumia SDK rasmi ya Python ya MCP kutafuta nyaraka na kuunda
+mpango wa masomo wa wiki baada ya wiki. Matukio yote mawili ya mstari wa amri huendeshwa dhidi ya seva halisi ya ndani ya
+MCP kwa chaguomsingi, bila vitambulisho vya kuingia au ufikiaji wa mtandao baada ya usakinishaji.
+Wateja hao hao pia hutumia ncha za mbali za Streamable HTTP.
 
-- Python 3.8 au zaidi
-- pip (msimamizi wa pakiti za Python)
-- Mwangaza wa mtandao kuunganishwa na seva ya Microsoft Learn Docs MCP
+Somo hili linalenga [Uainisho wa MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Usakinishaji
+Suluhisho hili linaunga mkono [hali ya nyaraka](../../README.md), zoezi la
+kiwango cha kati linalokadiriwa kuchukua dakika 45–90 bila kujumuisha usanidi. Kamilisha
+huu [utangulizi wa mteja](../../../../03-GettingStarted/02-client/README.md)
+kwanza. Mteja anaomba utafutaji; seva ya ndani hutoa seti ndogo,
+iliyopangwa kwa uangalifu ya marejeleo. Mwongozo ulio hapa chini unaunganisha kwenye seva ya ndani
+kupitia HTTP ya Streamable kwa kutumia `--server`. Bila `--server` (au kwa kutumia
+`--server demo`), mteja huwasha seva ya ndani na kuwasiliana kupitia
+ingizo na matokeo ya kawaida (stdio) badala yake.
 
-1. Nakili hifadhi hii au pakua faili za mradi.
-2. Seti tegemezi zinazohitajika:
+## Mahitaji ya awali na usakinishaji
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+Tumia Python 3.10 au toleo la baadaye. Sampuli hii ilijaribiwa kwa Python 3.13.17 na
+`mcp==2.3.0`. Kutoka kwenye saraka hii:
 
-## Matumizi
-
-### Hali ya 1: Uchunguzi Rahisi kwa Docs MCP
-Mteja wa amri ambao unaunganishwa na seva ya Docs MCP, hutuma swali, na kuonyesha matokeo.
-
-1. Endesha script:
-   ```bash
-   python scenario1.py
-   ```
-2. Weka swali lako la nyaraka kwenye sehemu ya kuandika.
-
-### Hali ya 2: Kizazi cha Mpango wa Kujifunza (Chainlit Web App)
-Kiolesura cha wavuti (kutumia Chainlit) kinachowezesha watumiaji kuunda mpango wa kujifunza wa kibinafsi, wiki kwa wiki kwa mada yoyote ya kiufundi.
-
-1. Anzisha app ya Chainlit:
-   ```bash
-   chainlit run scenario2.py
-   ```
-2. Fungua URL ya ndani iliyoonyeshwa kwenye terminal yako (mfano, http://localhost:8000) katika kivinjari chako.
-3. Kwenye dirisha la mazungumzo, ingiza mada yako ya kujifunza na idadi ya wiki unayotaka kujifunza (mfano, "AI-900 certification, 8 weeks").
-4. App itajibu na mpango wa kujifunza wiki kwa wiki, pamoja na viungo vya nyaraka muhimu za Microsoft Learn.
-
-**Mazingira Yanayohitajika:**
-
-Ili kutumia Hali ya 2 (app ya wavuti ya Chainlit na Azure OpenAI), lazima uwe umeweka mabadiliko ya mazingira yafuatayo katika faili `.env` kwenye saraka ya `python`:
-
-```
-AZURE_OPENAI_CHAT_DEPLOYMENT_NAME=
-AZURE_OPENAI_API_KEY=
-AZURE_OPENAI_ENDPOINT=
-AZURE_OPENAI_API_VERSION=
+```shell
+python -m venv .venv
 ```
 
-Jaza thamani hizi na maelezo ya rasilimali yako ya Azure OpenAI kabla ya kuendesha app.
+Washa mazingira:
 
-> [!TIP]
-> Unaweza kwa urahisi kuanzisha mifano yako mwenyewe ukitumia [Microsoft Foundry](https://ai.azure.com/).
+```powershell
+# Windows PowerShell
+.\.venv\Scripts\Activate.ps1
+```
 
-### Hali ya 3: Nyaraka Ndani ya Hariri na Seva ya MCP katika VS Code
+```bash
+# macOS or Linux
+source .venv/bin/activate
+```
 
-Badala ya kubadili tabo za kivinjari kutafuta nyaraka, unaweza kuleta Microsoft Learn Docs moja kwa moja katika VS Code yako kwa kutumia seva ya MCP. Hii inakuwezesha:
-- Kutafuta na kusoma nyaraka ndani ya VS Code bila kuondoka kwenye mazingira ya kuandika msimbo.
-- Rejelea nyaraka na kuingiza viungo moja kwa moja ndani ya README yako au faili za kozi.
-- Tumia GitHub Copilot na MCP pamoja kwa mtiririko wa kazi wa nyaraka unaotumia AI bila matatizo.
+```shell
+python -m pip install -r requirements.txt
+python -m pip check
+```
 
-**Matumizi ya Mfano:**
-- Kuongeza haraka viungo vya rejeleo kwenye README wakati wa kuandika nyaraka za kozi au mradi.
-- Tumia Copilot kuandaa msimbo na MCP kupata na kutaja nyaraka zinazofaa mara moja.
-- Kaa makini ndani ya mhariri wako na ongeza ufanisi.
+Hakuna modeli ya Azure OpenAI, kitambulisho cha Azure, au utumaji unaolipiwa unaohitajika.
 
-> [!IMPORTANT]
-> Hakikisha una usanidi halali wa [`mcp.json`](../../../../../../09-CaseStudy/docs-mcp/solution/scenario3/mcp.json) katika sehemu yako ya kazi (mahali ni `.vscode/mcp.json`).
+## Anzisha seva ya nje ya mtandao
 
-## Kwa Nini Chainlit kwa Hali ya 2?
+Kutoka kwenye saraka hii, anzisha onyesho kwenye loopback katika terminali iliyoamilishwa:
 
-Chainlit ni mfumo wa kisasa wa chanzo huria wa kujenga programu za wavuti za mazungumzo. Hufanya iwe rahisi kuunda violesura vinavyoegemea mazungumzo vinavyounganishwa na huduma za nyuma kama seva ya Microsoft Learn Docs MCP. Mradi huu unatumia Chainlit kutoa njia rahisi na ya mwingiliano ya kuunda mipango ya kujifunza binafsi kwa wakati halisi. Kwa kutumia Chainlit, unaweza kuunda na kuanzisha zana za mazungumzo zinazoongeza ufanisi na kujifunza.
+```shell
+python -c "from demo_server import server; server.run(transport='streamable-http', host='127.0.0.1', port=8000)"
+```
 
-## Kile Kinachofanywa Hiki
+Iache ikiendelea kufanya kazi wakati wa mazoezi, na endesha amri za mteja zilizo hapa chini kwenye
+terminali ya pili iliyowashwa katika saraka hiyo hiyo. Simamisha seva kwa Ctrl+C
+ukimaliza. Loopback hupokea miunganisho kutoka kwa mashine yako pekee; onyesho hili
+halina uthibitishaji na si usanidi wa matumizi ya uzalishaji.
 
-App hii inaruhusu watumiaji kuunda mpango wa kujifunza binafsi kwa kuingiza mada na muda. Programu huchambua maingizo yako, huuliza seva ya Microsoft Learn Docs MCP kwa maudhui yanayohusiana, na kupanga matokeo kuwa mpango uliopangwa wiki kwa wiki. Mapendekezo ya kila wiki yanaonyeshwa katika mazungumzo, kuwafanya rahisi kufuata na kufuatilia maendeleo yako. Muungano huu unahakikisha unapata rasilimali za kisomo za hivi karibuni na zinazofaa kila wakati.
+## Hali ya 1: Tafuta nyaraka
 
-## Maswali ya Mfano
+Tekeleza utafutaji shirikishi:
 
-Jaribu maswali haya katika dirisha la mazungumzo kuona jinsi app inavyotokea:
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp
+```
 
-- `AI-900 certification, 8 weeks`
-- `Learn Azure Functions, 4 weeks`
-- `Azure DevOps, 6 weeks`
-- `Data engineering on Azure, 10 weeks`
-- `Microsoft security fundamentals, 5 weeks`
-- `Power Platform, 7 weeks`
-- `Azure AI services, 12 weeks`
-- `Cloud architecture, 9 weeks`
+Ingiza `Azure Functions`, `Key Vault`, au `MCP`; ingiza `exit` au `quit` ili kusitisha.
+Kwa hoja moja inayoweza kurudiwa:
 
-Mifano hii inaonyesha unyumbufu wa app kwa malengo tofauti ya kujifunza na muda wa kujifunza.
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp --query "Azure Functions"
+```
 
-## Marejeleo
+Hiyo `demo_server.py` seva hutoa `microsoft_docs_search` zana kwa kutumia
+`MCPServer`. Hutafuta seti ndogo ya marejeleo yaliyochaguliwa kwa uangalifu na kuweka lebo kwa
+kila jibu `OFFLINE DEMO`; haijifanyi kuwa inapata maudhui ya Learn ya moja kwa moja.
+Mada isiyolingana hutoa ujumbe wazi wa "Hakuna marejeleo ya ndani yanayolingana".
+Kwa amri ya swali moja, tarajia `MCP 2026-07-28: server discovery verified.`
+na `OFFLINE DEMO` matokeo yaliyo na URL ya muhtasari wa Azure Functions.
 
-- [Chainlit Documentation](https://docs.chainlit.io/)
-- [MCP Documentation](https://github.com/MicrosoftDocs/mcp)
+## Hali ya 2: Tengeneza mpango wa masomo
+
+```shell
+python scenario2.py --server http://127.0.0.1:8000/mcp --topic "Azure Functions" --weeks 4
+```
+
+Acha kutoa hoja ili uweke mada na muda kwa njia shirikishi. Muda ni
+wiki 1–12 pekee ili kuweka kikomo kwa maombi ya mbali. Mteja hutafuta
+misingi katika wiki ya 1, mafunzo katika wiki za kati, na mradi/mapitio katika
+wiki ya mwisho. Mpango wa wiki moja huanza kwa misingi.
+
+Matokeo yanajumuisha sehemu moja kwa kila wiki na maudhui ya nyaraka za zana,
+ikiwemo URL zozote za chanzo. Huu ni mpango wa utafutaji wenye matokeo yanayojirudia kwa uhakika, **siyo**
+jibu lililozalishwa na LLM au silabasi ya uidhinishaji iliyothibitishwa. Matokeo yanaweza kujirudia
+katika wiki tofauti; onyesho la nje ya mtandao lina marejeleo machache tu kimakusudi. Kagua
+vyanzo na ubadilishe mazoezi kulingana na malengo yako ya kujifunza.
+Kwa amri iliyo hapo juu, angalia kama kuna `# Study plan: Azure Functions` na sehemu
+`## Week 1` hadi `## Week 4`.
+
+## Utatuzi wa matatizo
+
+- **`No module named mcp`:** Washa mazingira pepe na utekeleze tena
+  amri za usakinishaji zilizo hapo juu kwa kutumia `python` kitekelezi hicho hicho.
+- **Uanzishaji umezuiwa katika PowerShell:** Tumia
+  mkalimani wa mazingira pepe moja kwa moja kwa kutumia `-m pip` kwa usakinishaji na kwa amri zote mbili za seva
+  na mteja zilizo hapo juu, ukibadilisha `python` na `.\.venv\Scripts\python.exe`.
+- **Hakuna marejeleo ya ndani yanayolingana:** Jaribu `Azure Functions`, `Key Vault`, au `MCP`.
+  Onyesho la nje ya mtandao halitafuti mada zozote kiholela.
+- **Ugunduzi wa mbali unashindwa:** Angalia URL na toleo linalotumika na mtoa huduma.
+  Tumia tu `--legacy-server` kwa makusudi kwa sehemu ya mwisho ya zamani; haithibitishi
+  usaidizi wa itifaki ya sasa.
+- **Zana ya utafutaji haipo:** Thibitisha kuwa seva iliyochaguliwa inatoa
+  `microsoft_docs_search`; si kila seva ya MCP hutoa zana hiyo.
+- **Ugunduzi wa ndani wa stdio unazidi muda uliowekwa:** Kwenye Windows yenye Python 3.13.14 na
+  `mcp==2.3.0`, onyesho chaguomsingi lilizidi muda uliowekwa wakati wa `server/discover` katika mojawapo ya
+  mazingira. Kuweka `$env:PYTHONUNBUFFERED = "1"` katika PowerShell kuliruhusu
+  baadhi ya miito ya stdio kufanikiwa katika mazingira hayo, lakini hakukuondoa kila
+  muda uliowekwa. Tumia [seva ya HTTP ya loopback](#start-the-offline-server) badala yake
+  ikiwa mwito bado unashindwa. Matokeo yanaweza kutofautiana kulingana na usanidi mwingine.
+
+## Seva za kisasa za mbali
+
+Chagua endpoint yako ya kisasa mwenyewe kwa kutumia `--server`:
+
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp --query "MCP"
+```
+
+Hiyo [seva ya nje ya mtandao](#start-the-offline-server) iliyo hapo juu ni mfano mmoja. Iweke ikiwa
+imefungwa kwenye loopback; haina uthibitishaji.
+
+Mteja hutumia **MCP 2026-07-28** waziwazi. Hutuma `server/discover`,
+huthibitisha thamani ya seva ya `supportedVersions`, hutumia matokeo hayo, huorodhesha zana, na
+kisha huita `microsoft_docs_search`. Hali ya tarehe ya SDK pekee inaweza kuanzisha ugunduzi
+ndani ya kifaa, kwa hiyo kutaja wazi `send_discover` ni muhimu wakati wa kukagua seva.
+Hakuna utaratibu wa kisasa unaoitwa `initialize` wa kuanzisha muunganisho. SDK hutoa metadata kwa kila ombi
+na vichwa vya uelekezaji vya HTTP, ikijumuisha `Mcp-Method` na `Mcp-Name` kwa miito ya zana.
+
+Ugunduzi uliokataliwa husababisha mchakato kuisha kwa msimbo wa kutoka usio sifuri. Mteja kamwe
+haushushi kiwango kiotomatiki. Maudhui ya maandishi hayachukuliwi kuwa JSON; matokeo yenye muundo pekee
+huserialishwa, na hitilafu za zana, matokeo matupu, na maudhui yasiyo ya maandishi yasiyoungwa mkono
+hushindwa waziwazi badala ya kugeuka kuwa mpango wa masomo uliofanikiwa.
+
+## Microsoft Learn: Utangamano dhahiri na mifumo ya urithi
+
+Mnamo **3 Desemba 2026**, ombi halisi la SDK kwa
+`https://learn.microsoft.com/api/mcp` ilirudisha
+`Method 'server/discover' is not available.` Utafutaji wa moja kwa moja na mpango wa wiki mbili
+ilifanikiwa tu kwa ushirikiano wa wazi na mifumo ya zamani, ikijadiliana kuhusu **2025-06-18**.
+Hilo si ushahidi kwamba huduma ya nje inasaidia MCP 2026-07-28.
+
+Huo [uchunguzi wa waya wa tarehe 5 Desemba](../../../../03-GettingStarted/20-migrate-legacy-peer/remote-observations/README.md)
+huhifadhi hitilafu ya kisasa ya ugunduzi na utaratibu tofauti wa kuanzisha mawasiliano wa mfumo wa zamani/katalogi
+orodha. Waliona tena tarehe 2025-06-18, bila kutumia zana yoyote. Rekodi hizi za tarehe
+zinakamilisha, badala ya kuchukua nafasi ya, uchunguzi wa tarehe 3 Desemba.
+
+```shell
+python scenario1.py --server https://learn.microsoft.com/api/mcp --legacy-server --query "Azure Functions best practices"
+python scenario2.py --server https://learn.microsoft.com/api/mcp --legacy-server --topic "Azure Functions" --weeks 2
+```
+
+Hizi ni simu za mtandao za kusoma pekee. `--legacy-server` huchapisha
+toleo lililokubaliwa kwa kweli kwenye stderr na huhitaji endpoint iliyochaguliwa waziwazi. Itumie tu wakati
+unakusudia kujaribu seva ya nje ya zamani, si kuthibitisha usaidizi wa kisasa.
+Mtoa huduma akisasisha, ondoa bendera hiyo na utekeleze tena ukaguzi mkali wa ugunduzi.
+Hakuna ufunguo wa API wala akaunti ya Azure inayohitajika kwa hoja hizi za Learn.
+
+## Uthibitishaji wa nje ya mtandao unaoweza kurudiwa
+
+Kutoka kwenye mzizi wa hazina, baada ya kusakinisha mahitaji ya sampuli hii:
+
+```shell
+python -m unittest discover -s 09-CaseStudy/docs-mcp/solution/python -p "test_*.py" -v
+python -m compileall -q 09-CaseStudy/docs-mcp/solution/python
+```
+
+Majaribio huanzisha halisi `MCPServer` matukio, hutumia kilichosakinishwa `Client`, na
+Majaribio ya HTTP hukagua maombi yaliyotumwa kweli
+kupitia loopback: ugunduzi, kuorodhesha zana/na kuziita, metadata ya toleo,
+`Mcp-Method`, `Mcp-Name`, na kutokuwepo kwa ujumbe wa kuanzisha au kichwa cha kipindi
+kichwa. Pia hujaribu michakato midogo ya CLI, chaguo-msingi la stdio, maudhui ya kila wiki
+vikomo vya ingizo, na upitishaji wa makosa. Haviwasiliani na huduma za wingu.
+
+Majaribio ya nje ya mtandao hayathibitishi kwamba VS Code, watoa huduma walioidhinishwa, au
+utekelezaji wa wingu wa wahusika wengine unaunga mkono marekebisho lengwa.
+
+## Hali ya 3: Nyaraka ndani ya kihariri
+
+Kwa usanidi asilia wa Copilot, angalia `mcpServers` mfano katika
+[mwongozo wa ndani ya kihariri](../scenario3/README.md). Faili ya usanidi inayoambatana
+[ya usanidi](../../../../../../09-CaseStudy/docs-mcp/solution/scenario3/mcp.json) hutumia inayodhibitiwa na kihariri `servers`
+umbizo kwa ajili ya uoanifu na Local harness zilizopo pekee; usilitumie kwa matumizi asilia ya
+workspace-root `.mcp.json`. VS Code hushughulikia uoanifu wake wa itifaki, kwa hivyo
+usanidi pekee hauthibitishi usaidizi kwa toleo lengwa.
+
+## Vyanzo
+
+- [SDK rasmi ya Python katika v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+- [Utekelezaji wa mteja](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/client/client.py)
+- [Utekelezaji wa ugunduzi wa kipindi](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/client/session.py)
+- [Udhibiti wa matoleo wa MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)
+- [Seva ya MCP ya Microsoft Learn](https://github.com/MicrosoftDocs/mcp)
+
+## Nini kinafuata
+
+Rudi kwenye [uchunguzi kifani](../../README.md#check-your-understanding) ili kulinganisha
+utafutaji wa ndani na wa mbali, au jaribu chaguo la [tawi la VS Code](../scenario3/README.md).
 
 ---
 

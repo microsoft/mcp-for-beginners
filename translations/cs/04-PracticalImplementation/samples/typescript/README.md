@@ -1,83 +1,93 @@
-# Ukázka
+# Praktický server v TypeScriptu
 
-Toto je ukázka v Typescriptu pro MCP Server
+Tato lekce se zaměřuje na [specifikaci MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Zde je příklad vytvoření nástroje:
+Použijte Node.js `26.14.0`, `@modelcontextprotocol/server` `2.4.0`, a Zod
+`4.6.7`. Toto je jedna z možností v rámci
+[praktické implementační lekce](../../README.md), jejíž odhadovaná délka je 60–120
+minut bez započítání instalace a stahování. Měli byste znát základy TypeScriptu a nástroje MCP.
+Vytvoříte a spustíte server, vyzkoušíte jeho typovaný nástroj a prostředek a
+zjistíte, které odpovědi jsou simulované.
+SDK je knihovna používaná k vytváření serveru. Šablona prostředku definuje
+adresy s proměnnou částí a validace kontroluje typy argumentů nástroje.
+Události monitorování jsou zprávy, které program vysílá, aby zaznamenal, co se stalo.
 
-```typescript
-this.mcpServer.tool(
-'completion',
-{
-    model: z.string(),
-    prompt: z.string(),
-    options: z.object({
-        temperature: z.number().optional(),
-        max_tokens: z.number().optional(),
-        stream: z.boolean().optional()
-    }).optional()
-},
-async ({ model, prompt, options }) => {
-    console.log(`Processing completion request for model: ${model}`);
+[src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts) ukazuje registraci typovaného nástroje, validaci,
+události monitorování a `test://{query}` šablonu prostředku. Jeho `demo-model`
+dokončení a výsledky vyhledávání jsou simulované; nejsou potřeba přihlašovací údaje poskytovatele.
+Možnosti dokončování nepředstavují skutečnou implementaci streamování ani generování
+modelu.
 
-    // Validate model
-    if (!this.models.includes(model)) {
-        throw new Error(`Model ${model} not supported`);
-    }
+## Instalace, sestavení a spuštění
 
-    // Emit event for monitoring/metrics
-    this.events.emit('request', { 
-        type: 'completion', 
-        model, 
-        timestamp: new Date() 
-    });
+V tomto adresáři spusťte:
 
-    // In a real implementation, this would call an AI model
-    // Here we just echo back parts of the request with a mock response
-    const response = {
-        id: `mcp-resp-${Date.now()}`,
-        model,
-        text: `This is a response to: ${prompt.substring(0, 30)}...`,
-        usage: {
-        promptTokens: prompt.split(' ').length,
-        completionTokens: 20,
-        totalTokens: prompt.split(' ').length + 20
-        }
-    };
-
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-
-    // Emit completion event
-    this.events.emit('completion', {
-        model,
-        timestamp: new Date()
-    });
-
-    return {
-        content: [
-        {
-            type: 'text',
-            text: JSON.stringify(response)
-        }
-        ]
-    };
-}
-);
-```
-
-## Instalace
-
-Spusťte následující příkaz:
-
-```bash
-npm install
-```
-
-## Spuštění
-
-```bash
+```powershell
+npm ci
+npm run build
 npm start
 ```
 
-**Prohlášení o vyloučení odpovědnosti**:  
-Tento dokument byl přeložen pomocí AI překladatelské služby [Co-op Translator](https://github.com/Azure/co-op-translator). I když usilujeme o přesnost, mějte prosím na paměti, že automatizované překlady mohou obsahovat chyby nebo nepřesnosti. Původní dokument v jeho mateřském jazyce by měl být považován za autoritativní zdroj. Pro důležité informace se doporučuje profesionální lidský překlad. Nejsme odpovědní za jakékoliv nedorozumění nebo nesprávné výklady vyplývající z použití tohoto překladu.
+Server čeká na klienta přes standardní vstup/výstup (stdio). Používá
+`serveStdio` ke spuštění aktuálního protokolu a odmítnutí starších navázání spojení.
+Protokolové záznamy se zapisují na standardní chybový výstup (stderr), nikoli na standardní výstup (stdout),
+, který přenáší zprávy protokolu.
+Zastavíte ho stisknutím Ctrl+C. Chcete-li ho vyzkoušet bez nástroje Inspector, zastavte ho a spusťte
+níže uvedené sdílené testy; ty spustí vlastní server.
+
+## Otestujte obě implementace pro Node.js
+
+Sdílená sada testů se nachází v souboru
+[../javascript/protocol.test.mjs](../../../../../04-PracticalImplementation/samples/javascript/protocol.test.mjs).
+Nainstalujte také jeho závislost pro klienta:
+
+```powershell
+Push-Location ..\javascript
+npm ci
+Pop-Location
+npm ci
+npm run build
+npm test
+```
+
+Zjišťování umožňuje klientovi poznat, co server podporuje. Čtyři kontroly spustí
+oba servery a pokrývají zjišťování, operace s nástrojem a prostředkem, neplatné modely
+a nepodporované verze. Kontrolují také
+výsledky a metadata mezipaměti: metadata mezipaměti popisují, zda lze výsledek
+uložit a znovu použít.
+Očekávejte čtyři úspěšné testy a žádná selhání. Pokud chybí nějaká závislost, ověřte,
+že `npm ci` proběhlo úspěšně v obou adresářích. Pokud chybí sestavení, spusťte znovu
+`npm run build` v tomto adresáři.
+
+## Prohlédněte si zkompilovaný server
+
+Nejprve postupujte podle pokynů pro [nastavení CLI nástroje Inspector](../../README.md#inspector-cli-setup) :
+
+```powershell
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
+```
+
+Ukázka neobsahuje naslouchající HTTP server ani implementaci OAuth. OAuth je
+framework pro udělování přístupu ke službám. Nevystavujte tento přenosový mechanismus podprocesu
+jako vzdálenou službu bez ověřování.
+
+## Ověřte a pokračujte
+
+Najděte typovanou `completion` registraci v souboru [src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts).
+Co vrací, aniž by kontaktoval model?
+
+Server používá typovanou registraci nástrojů a ověřuje vstupy. Jeho výsledky dokončování
+a prostředků jsou simulované; žádný poskytovatel není kontaktován. Vraťte se k
+[praktickému cvičení lekce](../../README.md#exercise) nebo vyzkoušejte
+[stránkování](../../pagination/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Prohlášení o omezení odpovědnosti**:
+Tento dokument byl přeložen pomocí AI překladatelské služby [Co-op Translator](https://github.com/Azure/co-op-translator). Přestože usilujeme o co největší přesnost, mějte prosím na paměti, že automatizované překlady mohou obsahovat chyby nebo nepřesnosti. Originální dokument v jeho mateřském jazyce by měl být považován za autoritativní zdroj. Pro kritické informace se doporučuje profesionální lidský překlad. Nejsme odpovědní za jakékoli nedorozumění nebo nesprávné interpretace vzniklé použitím tohoto překladu.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,69 +1,118 @@
 # AGENTS.md
 
-## Projekt áttekintése
+## A projekt áttekintése
 
-**MCP kezdőknek** egy nyílt forráskódú oktatási tananyag a Model Context Protocol (MCP) - az AI modellek és kliens alkalmazások közötti interakciók szabványosított keretrendszere - elsajátításához. Ez a tároló átfogó tananyagot biztosít gyakorlati kódpéldákkal több programozási nyelven.
+**MCP for Beginners** nyílt forráskódú oktatási tananyag a Model Context Protocol elsajátításához (MCP) – az AI-modellek és kliensalkalmazások közötti interakciók szabványosított keretrendszere. Ez a tárház átfogó tananyagokat kínál gyakorlati kódpéldákkal, több programozási nyelven.
 
-### Kulcs technológiák
+### Főbb technológiák
 
 - **Programozási nyelvek**: C#, Java, JavaScript, TypeScript, Python, Rust
 - **Keretrendszerek és SDK-k**: 
-  - MCP SDK (`@modelcontextprotocol/sdk`)
+  - Moduláris MCP SDK (`@modelcontextprotocol/server`, `@modelcontextprotocol/client`)
   - Spring Boot (Java)
-  - FastMCP (Python)
+  - MCP Python SDK 2.x (`MCPServer`, korábbi nevén FastMCP) Pythonhoz
   - LangChain4j (Java)
-- **Adatbázisok**: PostgreSQL pgvector kiterjesztéssel
+- **Adatbázisok**: PostgreSQL pgvector-bővítménnyel
 - **Felhőplatformok**: Azure (Container Apps, OpenAI, Content Safety, Application Insights)
-- **Build eszközök**: npm, Maven, pip, Cargo
-- **Dokumentáció**: Markdown automatikus többnyelvű fordítással (48+ nyelv)
+- **Buildeszközök**: npm, Maven, pip, Cargo
+- **Dokumentáció**: Markdown automatikus, többnyelvű fordítással (több mint 48 nyelv)
 
 ### Architektúra
 
-- **11 Magmodul (00-11)**: Folyamatos tanulási útvonal az alapoktól a haladó témákig
-- **Gyakorlati laborok**: Kódolási gyakorlatok több nyelvű teljes megoldással
-- **Minta projektek**: Működő MCP szerver és kliens megvalósítások
-- **Fordító rendszer**: Automatikus GitHub Actions munkafolyamat több nyelv támogatására
-- **Képi erőforrások**: Központosított képek mappa fordított verziókkal
+- **13 tananyagegység (00-12)**: Szekvenciális tanulási út az alapoktól a haladó témákig
+- **Gyakorlati laborok**: Gyakorlati feladatok teljes megoldáskóddal, több nyelven
+- **Mintaprojektek**: Működő MCP-kiszolgáló- és kliensimplementációk
+- **Fordítási rendszer**: Automatizált GitHub Actions-munkafolyamat a többnyelvű támogatáshoz
+- **Képfájlok**: Központi képkönyvtár lefordított változatokkal
 
-## Telepítési parancsok
+## Aktuális MCP-verziók
 
-Ez egy dokumentáció-központú tároló. A legtöbb telepítés az egyes minta projektekben és laborokban történik.
+Ellenőrizve **2026-12-04 (UTC szerint)** az alábbi hivatalos források alapján. Ezek
+migrációs célok, és nem jelentik azt, hogy minden példa már át lett migrálva.
+A specifikáció kezdőlapja és a teljes közzétett kiadási előzmény egyaránt
+azt jelzi, hogy **2026-07-28** a legújabb stabil verzió. Ne célozzon meg
+tervezetet vagy kiadásra jelölt verziót.
 
-### Tároló beállítása
+| Összetevő | Célverzió | Protokolltámogatás vagy futtatókörnyezeti szabály | Hivatalos forrás |
+|---|---|---|---|
+| MCP-specifikáció | `2026-07-28` | Jelenlegi stabil verzió | [Specifikáció](https://modelcontextprotocol.io/specification/2026-07-28), [kiadások](https://github.com/modelcontextprotocol/modelcontextprotocol/releases), [változásnapló](https://modelcontextprotocol.io/specification/2026-07-28/changelog) |
+| Python SDK (`mcp`) | `2.3.0` | A jelenlegi `MCPServer` API-t használja, és ellenőrizze a célprotokollt | [Kiadás](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0) |
+| TypeScript/JavaScript SDK | `2.4.0` | Az új példákhoz a moduláris kliens-, kiszolgáló- és alapprogramcsomagokat használja; ne használja az örökölt adaptert | [Kiadás](https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/v2.4.0) |
+| TypeScript/JavaScript Node adapter | `2.1.2` | Az adaptereknek saját verziózási sorozatuk van | [SDK-csomagverziók](https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/v2.4.0) |
+| C# SDK (`ModelContextProtocol`) | `2.4.1` | Ellenőrizze a modern felderítést és a kérésenkénti egyeztetést, ne csak a csomag verzióját; a 2.4.1 (2026-12-04) javítja a megjegyzésekkel ellátott tartalom szerializálását, null értékű felhasználói tulajdonságokat ír ki, és kijavítja a mintavételezésben előforduló dupla base64-kódolást; a Tasks-bővítmény külön `ModelContextProtocol.Extensions.Tasks` 2.4.1-es csomag (pontos verziójú függőség) | [Kiadás](https://github.com/modelcontextprotocol/csharp-sdk/releases/tag/v2.4.1) |
+| Java SDK | `2.2.0` | Használja a `io.modelcontextprotocol.modern`; az örökölt API nem célverzió | [Kiadás](https://github.com/modelcontextprotocol/java-sdk/releases/tag/v2.2.0) |
+| Spring AI | `2.1.0` | Válassza ki `MODERN` kifejezetten; egy örökölt alapértelmezés nem bizonyítja a megfelelőséget | [Kiadás](https://github.com/spring-projects/spring-ai/releases/tag/v2.1.0) |
+| Rust SDK (`rmcp`) | `3.12.1` | Az API migrálása után ellenőrizze a célprotokoll szerinti működést | [Kiadás](https://github.com/modelcontextprotocol/rust-sdk/releases/tag/rmcp-v3.12.1) |
+| Go SDK, ha a helyettesítő Go-t igényel | `1.9.0` | Támogatja a célverziót; ne adjon hozzá újabb nyelvet, ha azt nem indokolja az adott lecke | [Kiadás](https://github.com/modelcontextprotocol/go-sdk/releases/tag/v1.9.0) |
+| MCP Inspector | `2.18.0` | Ezt a stabil kiadást használja, ne egy régebbi, csomagtükörről származó alapértelmezést | [Kiadás](https://github.com/modelcontextprotocol/inspector/releases/tag/2.18.0) |
+| Upstream megfelelőségi tesztcsomag | `0.2.0-alpha.12` (commit `c37eec888e1c6ff140af79987a40008548b7cc5f`) | Rögzítve itt: [`.github/workflows/conformance.yml`](../../.github/workflows/conformance.yml). A várt hibák alapállapotként rögzítve vannak a következőben: [`.github/conformance/canonical-expected-failures.yml`](../../.github/conformance/canonical-expected-failures.yml). Egy előzetes kiadáshoz rögzített `latest` címke (`0.1.16`) megelőzi a `2026-07-28` verziót, és nincs hozzá követelménykészlet. Rögzítsen újra egy stabil kiadást, amikor már lefedett `2026-07-28` | [Megfelelőségi tárház](https://github.com/modelcontextprotocol/conformance) |
+| Node.js | `26.14.0` | A legújabb LTS-kiadás ellenőrizve; használja ugyanezt a célverziót a példák útmutatóiban és a CI-ben | [Kiadásjegyzék](https://nodejs.org/dist/index.json) |
+| .NET SDK / futtatókörnyezet | `10.0.404` / `10.0.15` | Jelenlegi aktív LTS-csatorna; célverzió: `net10.0` | [Kiadási metaadatok](https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json) |
+| Java | `25.0.5.1+2` (Temurin) | A legújabb LTS Java-verziócsalád a 25-ös | [LTS-verziócsaládok](https://api.adoptium.net/v3/info/available_releases), [kiadás](https://github.com/adoptium/temurin25-binaries/releases/tag/jdk-25.0.5.1%2B2) |
+| Python | `3.13.17` | A minták reprodukálható ellenőrzéséhez kiválasztott, támogatott CPython-kiadás; nem állítjuk, hogy a 3.13 a legújabb alverzió | [Windows-kiadások](https://www.python.org/downloads/windows/), [kiadás](https://www.python.org/downloads/release/python-31317/) |
+| Rust | `1.100.1` | A jelenlegi stabil fordító ellenőrizve | [Stabil csatorna jegyzéke](https://static.rust-lang.org/dist/channel-rust-stable.toml) |
+
+Minden aktuális lecke és mintaprojekt README-fájljának tartalmaznia kell a következőt:
+
+> Ez a lecke a következő verziót célozza: [MCP-specifikáció 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Használja a [verzió változásnaplóját](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+migrációs ellenőrzőlistaként. Az SDK frissítése önmagában nem elegendő: tesztelje
+`server/discover`a kérések metaadatait, `resultType`a verzióhibákat és minden olyan
+funkciót, amelyet a minta elérhetővé tesz. Frissítse vagy cserélje le a mintákat ahelyett, hogy
+az örökölt protokollviselkedést aktuálisként mutatná be. Tegye láthatóvá az elkerülhetetlen akadályokat, és
+jelölje a nem futtatott ellenőrzéseket ezzel: **ELLENŐRIZETLEN** és adja meg az okát.
+
+Az MCP Inspectorban sikeres hívás, a csomagok sikeres visszaállítása és egy
+upstream megfelelőségi teszteset sikeres teljesítése három különböző kérdésre ad választ: „válaszol ez a partner erre a hívásra?”, „feloldhatók ezek a csomagok?” és „megfelel ez az implementáció az adott teszteset ellenőrzéseinek?”. Ne mutassa be az egyiket a másik bizonyítékaként.
+feloldhatók ezek a csomagok?” és „megfelel ez az implementáció az adott teszteset ellenőrzéseinek?”. Ne mutassa be az egyiket a másik bizonyítékaként.
+az adott teszteset ellenőrzéseinek?”. Ne mutassa be az egyiket a másik bizonyítékaként.
+a másik bizonyítékaként.
+
+**Auditelőzmények:** A korábbi, dátummal ellátott auditok és hiányelemzések nyomon követhetőség céljából továbbra is elérhetők az előzményekben.
+Ha egy újabb audit vagy ez a táblázat eltér egy régebbitől, az újabb, dátummal ellátott forrás az irányadó.
+Ezt egyértelműen jelezze, amikor frissít egy olyan oldalt, amely régebbi auditra hivatkozik, ahelyett hogy törölné a korábbi feljegyzést.
+a korábbi feljegyzést.
+
+## Beállítási parancsok
+
+Ez a tárház elsősorban dokumentációt tartalmaz. A beállítások nagy része az egyes mintaprojektekben és laborfeladatokban történik.
+
+### A tárház beállítása
 
 ```bash
-# Klónozd a tárolót
+# Clone the repository
 git clone https://github.com/microsoft/mcp-for-beginners.git
 cd mcp-for-beginners
 ```
 
-### Minta projektek kezelése
+### Munka a mintaprojektekkel
 
-A minta projektek helye:
+A mintaprojektek itt találhatók:
 - `03-GettingStarted/samples/` - Nyelvspecifikus példák
-- `03-GettingStarted/01-first-server/solution/` - Első szerver megvalósítások
-- `03-GettingStarted/02-client/solution/` - Kliens megvalósítások
-- `11-MCPServerHandsOnLabs/` - Átfogó adatbázis integrációs laborok
+- `03-GettingStarted/01-first-server/solution/` - Első kiszolgálóimplementációk
+- `03-GettingStarted/02-client/solution/` - Kliensimplementációk
+- `11-MCPServerHandsOnLabs/` - Átfogó adatbázis-integrációs laborfeladatok
 
-Minden minta projekthez saját telepítési útmutató tartozik:
+Minden mintaprojekt saját beállítási útmutatót tartalmaz:
 
-#### TypeScript/JavaScript projektek
+#### TypeScript/JavaScript-projektek
 ```bash
 cd <project-directory>
 npm install
 npm start
 ```
 
-#### Python projektek
+#### Python-projektek
 ```bash
 cd <project-directory>
 pip install -r requirements.txt
-# vagy
+# or
 pip install -e .
 python main.py
 ```
 
-#### Java projektek
+#### Java-projektek
 ```bash
 cd <project-directory>
 mvn clean install
@@ -72,44 +121,44 @@ mvn spring-boot:run
 
 ## Fejlesztési munkafolyamat
 
-### MCP 7-28 készültség
+### Felkészülés az MCP 7-28 verziójára
 
-#### Tároló készültségi ellenőrző lista
+#### A tárház felkészültségének ellenőrzőlistája
 
-- [x] **Új közreműködők számára világos**: Ez a fájl határozza meg a tároló célját,
-  szerkezetét, hozzájárulási szabályokat, és a minta telepítési útvonalakat.
-- [x] **Build/test/lint parancsok pontos kapcsolókkal**:
-  - Tároló dokumentáció lint:
+- [x] **Az új közreműködők tájékoztatása**: Ez a fájl meghatározza a tárház célját,
+  felépítését, a közreműködés szabályait és a minták beállítási útvonalait.
+- [x] **Build-,/teszt-/és lintparancsok pontos kapcsolókkal**:
+  - A tárház dokumentációjának lintellenőrzése:
     `npx --yes markdownlint-cli2 "**/*.md" "#node_modules" "#translations" "#translated_images"`
-  - Tároló dokumentáció linkminta audit:
+  - A tárház dokumentációjára mutató hivatkozások mintáinak auditja:
     `find . -name "*.md" -not -path "*/node_modules/*" -not -path "./translations/*" -not -path "./translated_images/*" -print0 | xargs -0 grep -En "\[.*\]\(.*\)"`
-  - TypeScript minta validálás:
+  - TypeScript-minták ellenőrzése:
     `cd 03-GettingStarted/samples/typescript && npm ci && npm test && npm run build`
-  - Python minta validálás:
-    `cd 10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp && python -m pip install -e . && pytest -q`
-  - Java minta validálás:
+  - Python-minták ellenőrzése:
+    `cd 03-GettingStarted/samples/python && python -m pip install -r requirements.txt "pytest>=9.2.0,<10" && python -m pytest -q`
+  - Java-minták ellenőrzése:
     `cd 03-GettingStarted/samples/java/calculator && mvn -B -ntp test verify`
-- [x] **Egy valós munkafolyamat ami MCP eszközzé válhat**:
+- [x] **Egy valósághű munkafolyamat, amely MCP-eszközzé alakítható**:
   `validate_curriculum_change`
-- [x] **Bemenetek/kimenetek egyértelműek** (lásd alább a specifikációt).
-- [x] **Engedélyek és hibamódok dokumentáltak** (lásd alább a specifikációt).
-- [x] **CI tesztelhetőség egyértelmű** (determinista parancsok, egyértelmű
-  kilépési kódok, géppel olvasható kimenetek).
+- [x] **A bemenetek/és a kimenetek egyértelműek** (lásd az alábbi specifikációt).
+- [x] **Az engedélyek és a hibamódok dokumentálva vannak** (lásd az alábbi specifikációt).
+- [x] **A CI-beli tesztelhetőség egyértelműen meghatározott** (determinista parancsokkal, egyértelmű
+  kilépési kódokkal és géppel olvasható kimenetekkel).
 
-#### Jelölt MCP eszköz munkafolyamat: `validate_curriculum_change`
+#### Javasolt MCP-eszköz-munkafolyamat: `validate_curriculum_change`
 
 ##### Cél
 
-Validálni a tananyagdokumentáció változásait és reprezentatív minta kódok
-egészségét összeolvadás előtt.
+A tananyag dokumentációs módosításainak és reprezentatív mintakódjainak ellenőrzése
+a beolvasztás előtti állapotfelméréshez.
 
 ##### Bemenetek
 
-- `changed_paths: string[]` (kötelező) - az PR által módosított relatív útvonalak.
+- `changed_paths: string[]` (kötelező) - a PR-ben módosított relatív útvonalak.
 - `run_docs_lint: boolean` (alapértelmezett `true`)
 - `run_links_audit: boolean` (alapértelmezett `true`)
 - `run_samples: { typescript?: boolean, python?: boolean, java?: boolean }`
-  (alapértelmezett minden `false`)
+  (alapértelmezés szerint az összes `false`)
 
 ##### Kimenetek
 
@@ -121,106 +170,105 @@ egészségét összeolvadás előtt.
 
 ##### Engedélyek
 
-- Csak a munkaterület fájljainak olvasása és az eszköz által generált eredmények (pl. lint
-  jelentések, teszt naplók) írása; semmilyen írás a `translations/` vagy
-  `translated_images/` mappákba.
-- Helyi shell parancsok végrehajtása.
-- Opcionális hálózati hozzáférés csak csomag-helyreállításhoz (`npm ci`,
-  `python -m pip install`, `mvn` függőség feloldás).
-- Nincs jogosultság `translations/` vagy
-  `translated_images/` módosításához, pusholásához vagy összeolvasztásához.
+- A munkaterület fájljainak olvasása és az eszköz által létrehozott fájlok írása (például lint-
+  jelentések, tesztnaplók) csak; írás nem engedélyezett a következőbe: `translations/` vagy
+  `translated_images/`.
+- Helyi rendszerhéj-parancsok végrehajtása.
+- Hálózati hozzáférés csak opcionálisan, a csomagok visszaállításához (`npm ci`,
+  `python -m pip install`, `mvn` függőségek feloldása).
+- Nincs engedély a következőkre: feltöltés, beolvasztás vagy módosítás `translations/` vagy
+  `translated_images/`.
 
 ##### Hibamódok
 
 - `E_NO_INPUT_PATHS`: `changed_paths` üres.
-- `E_INVALID_PATH`: bemeneti útvonal kilép a tároló gyökeréből.
-- `E_LINT_FAILED`: markdown lint nem nulla kilépési kóddal kilép.
-- `E_LINK_AUDIT_FAILED`: link audit parancs nem nulla kilépési kóddal kilép.
-- `E_SAMPLE_TEST_FAILED`: minta teszt/build nem nulla kilépési kóddal kilép.
-- `E_TIMEOUT`: parancs túllépte a beállított időkorlátot.
+- `E_INVALID_PATH`: a bemeneti útvonal kilép a tárház gyökérkönyvtárából.
+- `E_LINT_FAILED`: a Markdown-lint nem nulla kilépési kóddal zárul.
+- `E_LINK_AUDIT_FAILED`: a hivatkozásaudit-parancs nem nulla kilépési kóddal zárul.
+- `E_SAMPLE_TEST_FAILED`: a mintaprojekt tesztje vagy/buildje nem nulla kilépési kóddal zárul.
+- `E_TIMEOUT`: a parancs túllépte a beállított időkorlátot.
 
-##### Ajánlott CI szerződés
+##### Ajánlott CI-szerződés
 
-Az érvényesítés automatizálásához állíts be egy CI feladatot, amely:
+Az ellenőrzés automatizálásához állítson be olyan CI-feladatot, amely:
 
-- Felhúzás kérésekre (pull request), amelyek érintik a `*.md`, minta kódokat vagy ezt a fájlt.
-- Futtatja a fent felsorolt pontos parancsokat.
-- Ment naplókat eredményként.
-- Hibára fut bármely nem nulla kilépési kód esetén.
+- Olyan pull requestek esetén indul, amelyek a következőket érintik: `*.md`, mintakód vagy ez a fájl.
+- Lefuttatja a fent felsorolt pontos parancsokat.
+- Naplókat ment el műtermékként.
+- Bármely nem nulla kilépési kód esetén sikertelennek jelöli a feladatot.
 
-#### Ha MCP szervert szállítasz innen a tárolóból
+#### Ha MCP-kiszolgálót tesz közzé ebből a tárházból
 
-- [ ] Olvasd el a végleges MCP `2026-07-28` változásjegyzéket:
+- [ ] Olvassa el az MCP végleges `2026-07-28` változásnaplóját:
   <https://modelcontextprotocol.io/specification/2026-07-28/changelog>
-- [ ] Ellenőrizd, hogy a kiválasztott SDK kiadás támogatja-e az MCP `2026-07-28` verziót:
+- [ ] Ellenőrizze, hogy a kiválasztott SDK-kiadás támogatja-e az MCP-t `2026-07-28`:
   <https://modelcontextprotocol.io/docs/sdk>
-- [ ] Távolítsd el a munkamenet- és kézfogás feltételezéseket; minden kérés legyen
-  önálló egység:
+- [ ] Távolítsa el a munkamenetekkel és a kézfogással kapcsolatos feltételezéseket; kezeljen minden kérést
+  önállóként:
   <https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle>
-- [ ] Küldd el a `Mcp-Method` és `Mcp-Name` fejlécet az alap HTTP kérésekhez:
+- [ ] Küldje el a `Mcp-Method` és `Mcp-Name` fejléceket nyers HTTP-kérésekhez:
   <https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http>
-- [ ] Vizsgáld felül a keménykódolt hibakódokat (`missing resource` áthelyezve a `-32002`-ről `-32602`-re).
-
-- [ ] Áthelyezni a megszűnt Roots, Sampling, Logging és Dynamic Client
-  regisztrációt:
+- [ ] Hiányzó erőforrás esetén adjon vissza Invalid Params választ. (`-32602`) a hiányzó erőforrás esetén.
+- [ ] Migrálja az elavult Roots, Sampling, Logging és Dynamic Client Registration funkciókat:
+  Regisztráció:
   <https://modelcontextprotocol.io/specification/2026-07-28/deprecated>
-- [ ] Áttérés az experimentális `2025-11-25` Tasks API-ról:
+- [ ] A korábbi kísérleti központi API helyett használja a Tasks-bővítményt:
   <https://modelcontextprotocol.io/extensions/tasks>
-- [ ] Felülvizsgálni az OAuth és OpenID Connect engedélyezést a megerősítéshez:
+- [ ] Tekintse át az OAuth és az OpenID Connect megerősített biztonsági beállításainak engedélyezését:
   <https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization>
 
-### Dokumentációs struktúra
+### A dokumentáció felépítése
 
-- **00-11 modulok**: Alap tananyag tartalma sorrendben
-- **translations/**: Nyelvspecifikus verziók (automatikusan generált, ne szerkessze közvetlenül)
-- **translated_images/**: Lokalizált képek verziói (automatikusan generált)
-- **images/**: Forrás képek és diagramok
+- **00–12. modul**: A tananyag alapvető tartalma, egymásra épülő sorrendben (a 12. modul `12-tooling`)
+- **fordítások/**: Nyelvspecifikus változatok (automatikusan generált, közvetlenül ne szerkessze)
+- **translated_images/**: Lokalizált képfájl-változatok (automatikusan generált)
+- **images/**: Forrásképek és diagramok
 
-### Dokumentációs változtatások végrehajtása
+### Dokumentációs módosítások készítése
 
-1. Csak az angol markdown fájlokat szerkessze a gyökér modul könyvtárakban (00-11)
-2. Szükség esetén frissítse a képeket az `images/` könyvtárban
-3. A co-op-translator GitHub Action automatikusan generálja a fordításokat
-4. A fordítás újragenerálódik, amikor a fő ágra push-olnak
+1. Csak a gyökér modulkönyvtáraiban található angol nyelvű Markdown-fájlokat szerkessze (00-12)
+2. Frissítse a képeket a `images/` könyvtárban, ha szükséges
+3. A co-op-translator GitHub Action automatikusan elkészíti a fordításokat
+4. A fordítások a main ágra történő feltöltéskor újragenerálódnak
 
-### Fordítások kezelése
+### Munka a fordításokkal
 
-- **Automatizált fordítás**: A GitHub Actions folyamat kezeli az összes fordítást
-- Ne szerkessze kézzel a `translations/` könyvtár fájljait
-- A fordítási metaadatok minden fordított fájlban beágyazva vannak
-- Támogatott nyelvek: 48+ nyelv, beleértve az arabot, kínait, franciát, németet, hindit, japánt, koreait, portugált, oroszt, spanyolt és még sok mást
+- **Automatikus fordítás**: A GitHub Actions-munkafolyamat kezeli az összes fordítást
+- **NE szerkessze kézzel a** fájlokat a `translations/` könyvtárban
+- A fordítási metaadatok minden lefordított fájlba be vannak ágyazva
+- Támogatott nyelvek: több mint 48 nyelv, köztük arab, kínai, francia, német, hindi, japán, koreai, portugál, orosz, spanyol és még sok más
 
 ## Tesztelési útmutató
 
-### Dokumentáció érvényesítése
+### Dokumentáció ellenőrzése
 
-Mivel elsősorban dokumentációs tárhelyről van szó, a tesztelés az alábbiakra összpontosít:
+Mivel ez elsősorban dokumentációs tárház, a tesztelés a következőkre összpontosít:
 
-1. **Link mintázat ellenőrzése**: Markdown linkek listázása átnézéshez
+1. **Hivatkozásminták auditja**: Markdown-hivatkozások listázása felülvizsgálatra
 
    ```bash
-   # Markdown linkek listázása (mintavizsgálat)
+   # List Markdown links (pattern audit)
    find . -name "*.md" -not -path "*/node_modules/*" -not -path "./translations/*" -not -path "./translated_images/*" -print0 | xargs -0 grep -En "\[.*\]\(.*\)"
    ```
 
-2. **Kód példa validálás**: Ellenőrizze, hogy a kód példák fordíthatók/futtathatók
+2. **Kódpéldák ellenőrzése**: Ellenőrizze, hogy a kódpéldák lefordulnak-e/futtassa a
 
    ```bash
-   # Navigáljon egy adott mintához, és futtassa annak tesztjeit
+   # Navigate to specific sample and run its tests
    cd 03-GettingStarted/samples/typescript
    npm install && npm test
    ```
 
-3. **Markdown linting**: Formázási következetesség ellenőrzése
+3. **Markdown-lintelés**: A formázás következetességének ellenőrzése
 
    ```bash
-   # Használd a markdownlint-et, ha szükséges
+   # Use markdownlint if needed
    npx --yes markdownlint-cli2 "**/*.md" "#node_modules" "#translations" "#translated_images"
    ```
 
-### Mintaprojekt tesztelése
+### Mintaprojektek tesztelése
 
-Minden nyelvspecifikus mintához saját tesztelési megközelítés tartozik:
+Minden nyelvspecifikus mintaprojekt saját tesztelési módszert tartalmaz
 
 #### TypeScript/JavaScript
 ```bash
@@ -240,39 +288,39 @@ mvn test
 mvn verify
 ```
 
-## Kód stílus irányelvek
+## Kódstílus-útmutató
 
-### Dokumentáció stílusa
+### Dokumentációs stílus
 
-- Használjon világos, kezdőknek szóló nyelvezetet
-- Tartalmazzon kód példákat több nyelven, ahol alkalmazható
-- Kövesse a markdown legjobb gyakorlatait:
-  - Használjon ATX stílusú címeket (`#` szintaxis)
-  - Használjon keretes kódblokkokat nyelvazonosítókkal
-  - Tartalmazzon képleíró alt szöveget a képekhez
-  - Tartsa mértékkel a sorhosszakat (nincs kemény korlát, de legyen értelmes)
+- Használj világos, kezdők számára is érthető nyelvezetet
+- Ahol lehetséges, adj meg kódpéldákat több programozási nyelven
+- Kövesd a Markdown bevált gyakorlatait:
+  - Használj ATX-stílusú címsorokat (`#` szintaxis)
+  - Használj nyelvazonosítóval ellátott, körülhatárolt kódblokkokat
+  - A képekhez adj leíró alternatív szöveget
+  - Tartsd észszerű keretek között a sorok hosszát (Nincs szigorú korlát, de légy észszerű)
 
-### Kód példa stílusa
+### Kódminták stílusa
 
 #### TypeScript/JavaScript
-- Használjon ES modulokat (`import`/`export`)
-- Kövesse a TypeScript szigorú mód konvencióit
-- Tartalmazzon típus annotációkat
-- Célzott ES2022
+- Használj ES-modulokat (`import`/`export`)
+- Kövesd a TypeScript szigorú módjára vonatkozó konvenciókat
+- Adj meg típusannotációkat
+- A célplatform az ES2022
 
 #### Python
-- Kövesse a PEP 8 stílusirányelveket
-- Használjon típusjelöléseket ahol megfelelő
-- Tartalmazzon docstringeket függvényekhez és osztályokhoz
-- Használjon modern Python funkciókat (3.8+)
+- Kövesd a PEP 8 stílusirányelveit
+- Használj típusjelzéseket, ahol indokolt
+- Írj docstringeket a függvényekhez és osztályokhoz
+- Használj modern Python-funkciókat (3.10 vagy újabb, ez a támogatott minimum a `mcp` SDK-ban)
 
 #### Java
-- Kövesse a Spring Boot konvenciókat
-- Használjon Java 21 funkciókat
-- Kövesse a szabványos Maven projekt szerkezetet
-- Tartalmazzon Javadoc kommenteket
+- Kövesd a Spring Boot konvencióit
+- Használd ki a Java 21 funkcióit
+- Kövesd a Maven-projektek szabványos struktúráját
+- Írj Javadoc-megjegyzéseket
 
-### Fájl szervezés
+### Fájlok rendszerezése
 
 ```
 <module-number>-<ModuleName>/
@@ -286,118 +334,114 @@ mvn verify
     └── <language>/
 ```
 
-## Build és telepítés
+## Build és üzembe helyezés
 
-### Dokumentáció telepítés
+### Dokumentáció üzembe helyezése
 
-A tárhely GitHub Pages vagy hasonlót használ dokumentáció hosztolására (ha alkalmazható). A főág változásai kiváltják:
+A repository a GitHub Pages szolgáltatást vagy hasonlót használja a dokumentáció tárolására (ha alkalmazható). A fő ágon végrehajtott módosítások elindítják a következőket:
 
-1. Fordítási folyamat (`.github/workflows/co-op-translator.yml`)
-2. Minden angol markdown fájl automatikus fordítása
+1. Fordítási munkafolyamat (`.github/workflows/co-op-translator.yml`)
+2. Az összes angol nyelvű Markdown-fájl automatikus fordítása
+3. A képek lokalizálása szükség szerint
 
-3. Kép lokalizálása szükség szerint
+### Nincs szükség buildfolyamatra
 
-### Nincs szükség build folyamatra
+Ez a repository elsősorban Markdown-dokumentációt tartalmaz. Az alaptanterv tartalmához nincs szükség fordítási vagy buildlépésre.
 
-Ez a tároló elsősorban markdown dokumentációt tartalmaz. A fő tananyag tartalmának nem szükséges fordítási vagy build lépés.
+### Mintaprojektek üzembe helyezése
 
-### Minta projekt telepítése
+Az egyes mintaprojektek tartalmazhatnak üzembe helyezési útmutatót:
+- Lásd `03-GettingStarted/09-deployment/` az MCP-kiszolgáló üzembe helyezésére vonatkozó útmutatóért
+- Példák az Azure Container Apps üzembe helyezésére itt: `11-MCPServerHandsOnLabs/`
 
-Egyéni minta projektekhez lehetnek telepítési utasítások:
-- Lásd a `03-GettingStarted/09-deployment/` mappát az MCP szerver telepítési útmutatóért
-- Azure Container Apps telepítési példák a `11-MCPServerHandsOnLabs/` mappában
+## Közreműködési irányelvek
 
-## Hozzájárulási irányelvek
+### A pull request folyamata
 
-### Pull Request folyamat
+1. **Forkold és klónozd**: Forkold a repositoryt, majd klónozd a saját forkodat helyben
+2. **Hozz létre egy ágat**: Használj leíró ágneveket (például: `fix/typo-module-3`, `add/python-example`)
+3. **Végezd el a módosításokat**: Csak az angol nyelvű Markdown-fájlokat szerkeszd (ne a fordításokat)
+4. **Tesztelj helyben**: Ellenőrizd, hogy a Markdown megfelelően jelenik-e meg
+5. **Küldd be a PR-t**: Adj világos címet és leírást a PR-nek
+6. **CLA**: Felszólítás esetén írd alá a Microsoft Contributor License Agreementet
 
-1. **Fork és klónozás**: Forkold a tárolót, majd klónozd helyileg a forkodat
-2. **Ág létrehozása**: Használj leíró ágneveket (például `fix/typo-module-3`, `add/python-example`)
-3. **Változtatások**: Szerkeszd csak az angol nyelvű markdown fájlokat (ne a fordításokat)
-4. **Tesztelés helyben**: Ellenőrizd, hogy a markdown helyesen jelenik meg
-5. **PR beküldése**: Használj világos PR címet és leírást
-6. **CLA**: Írd alá a Microsoft Hozzájárulói Licenc Megállapodást, amikor erre kérnek
+### A PR címének formátuma
 
-### PR cím formátum
+Használj világos, leíró címeket:
+- `[Module XX] Brief description` modulspecifikus módosításokhoz
+- `[Samples] Description` mintakód-módosításokhoz
+- `[Docs] Description` általános dokumentációfrissítésekhez
 
-Használj egyértelmű, leíró címeket:
-- `[Module XX] Rövid leírás` modul-specifikus változtatásokhoz
-- `[Samples] Leírás` mintakód változtatásokhoz
-- `[Docs] Leírás` általános dokumentációs frissítésekhez
+### Mivel járulhatsz hozzá?
 
-### Mihez járulhatsz hozzá
-
-- Hibajavítások dokumentációban vagy kódmintákban
+- Hibajavítások a dokumentációban vagy a kódmintákban
 - Új kódpéldák további nyelveken
-- Megerősítések és fejlesztések a meglévő tartalomban
+- A meglévő tartalmak pontosítása és továbbfejlesztése
 - Új esettanulmányok vagy gyakorlati példák
-- Probléma jelentések homályos vagy hibás tartalomról
+- Jelentések a nem egyértelmű vagy hibás tartalmakról
 
-### Mit ne tegyél
+### Mit NE tegyél
 
-- Ne szerkeszd közvetlenül a `translations/` könyvtár fájljait
-- Ne szerkeszd a `translated_images/` könyvtárat
-- Ne adj hozzá nagy bináris fájlokat megbeszélés nélkül
-- Ne változtass a fordítási munkafolyamat fájlokon előzetes egyeztetés nélkül
+- Ne szerkeszd közvetlenül a következő fájlokat: `translations/` könyvtár
+- Ne szerkeszd a következőt: `translated_images/` könyvtár
+- Ne adj hozzá nagy bináris fájlokat előzetes egyeztetés nélkül
+- Ne módosítsd egyeztetés nélkül a fordítási munkafolyamat fájljait
 
 ## További megjegyzések
 
-### Tároló karbantartás
+### A repository karbantartása
 
-- **Változásnapló**: Minden jelentős változás dokumentálva van a `changelog.md` fájlban
-- **Tanulmányi útmutató**: Használd a `study_guide.md`-t a tananyag áttekintő navigációjához
-- **Probléma sablonok**: Használd a GitHub problémasablonjait hibajelentésekhez és funkciókéréshez
-- **Magatartási kódex**: Minden közreműködőnek be kell tartania a Microsoft Nyílt Forráskód Magatartási Kódexet
+- **Változásnapló**: Minden jelentős módosítást dokumentálunk itt: `changelog.md`
+- **Tanulási útmutató**: Használd a következőt: `study_guide.md` a tanterv áttekintéséhez és a navigációhoz
+- **Problémasablonok**: Hibajelentésekhez és funkciókérésekhez használd a GitHub-problémasablonokat
+- **Magatartási kódex**: Minden közreműködőnek be kell tartania a Microsoft nyílt forráskódú projektekre vonatkozó magatartási kódexét
 
 ### Tanulási útvonal
 
-A modulokat sorrendben (00-11) kövesd az optimális tanulás érdekében:
-1. **00-02**: Alapok (Bevezetés, Alapfogalmak, Biztonság)
-2. **03**: Kezdő lépések gyakorlati megvalósítással
+A modulokat sorrendben végezd el (00-12) az optimális tanulás érdekében:
+1. **00-02**: Alapok (Bevezetés, alapfogalmak, biztonság)
+2. **03**: Első lépések gyakorlati megvalósítással
 3. **04-05**: Gyakorlati megvalósítás és haladó témák
 4. **06-10**: Közösség, bevált gyakorlatok és valós alkalmazások
-5. **11**: Átfogó adatbázis integrációs laborok (13 egymás utáni labor)
+5. **11**: Átfogó adatbázis-integrációs laborok (13 egymásra épülő labor)
+6. **12**: Eszközök az MCP-fejlesztéshez
 
-### Támogatási erőforrások
+### Támogatási források
 
 - **Dokumentáció**: https://modelcontextprotocol.io/
 - **Specifikáció**: https://modelcontextprotocol.io/specification/2026-07-28/
-- **Közösség**: https://github.com/orgs/modelcontextprotocol/discussions
-- **Discord**: Microsoft Foundry Discord szerver
-- **Kapcsolódó tanfolyamok**: Lásd a README.md fájlt más Microsoft tanulási útvonalakért
+- **Közösség és beszélgetések**: [Microsoft Foundry Discord](https://aka.ms/foundry/discord)
+- **Kapcsolódó kurzusok**: A további Microsoft-tanulási útvonalakért lásd a README.md fájlt
 
-### Gyakori hibakeresés
+### Gyakori hibaelhárítási kérdések
 
-**K: A PR-em elbukik a fordítási ellenőrzésen**
-V: Győződj meg arról, hogy csak az angol nyelvű markdown fájlokat szerkesztetted a gyökér modul könyvtárakban, nem a fordításokat.
+**K: Nem megy át a PR-em a fordításellenőrzésen**
+V: Győződj meg arról, hogy csak a gyökérmodul-könyvtárakban található angol nyelvű Markdown-fájlokat szerkesztetted, nem pedig a lefordított változatokat.
 
-**K: Hogyan adhatok hozzá új nyelvet?**
-V: A nyelvi támogatás a co-op-translator munkafolyamat révén van kezelve. Nyiss egy issue-t az új nyelvek hozzáadása érdekében.
+**K: Hogyan adhatok hozzá új nyelvet??**
+V: A nyelvi támogatást a co-op-translator munkafolyamat kezeli. Nyiss egy problémát az új nyelvek hozzáadásának megbeszéléséhez.
 
-**K: A kódpéldák nem működnek**
+**K: Nem működnek a kódminták**
+V: Győződj meg arról, hogy követted az adott minta README-fájljában található beállítási útmutatót. Ellenőrizd, hogy a függőségek megfelelő verziói vannak-e telepítve.
 
-A: Győződj meg róla, hogy követted a telepítési utasításokat az adott példa README fájljában. Ellenőrizd, hogy a megfelelő verziójú függőségek telepítve vannak.
+**K: Nem jelennek meg a képek**
+V: Ellenőrizd, hogy a képútvonalak relatívak, és perjeleket használnak. A képeknek a következő könyvtárban vagy `images/` kell lenniük `translated_images/` a lokalizált verziók esetében.
 
+### Teljesítménnyel kapcsolatos megfontolások
 
-**K: A képek nem jelennek meg** 
-
-A: Ellenőrizze, hogy a képek elérési útjai relatívak és előre mutató perjeleket használnak. A képeknek az `images/` könyvtárban vagy a lokalizált verziók esetén a `translated_images/` könyvtárban kell lenniük.
-
-### Teljesítmény szempontok
-
-- A fordítási munkafolyamat több percig is eltarthat
-- A nagy méretű képeket optimalizálni kell elkötelezés előtt
-- Tartsa a markdown fájlokat fókuszáltan és ésszerű méretűen
-- Használjon relatív hivatkozásokat a jobb hordozhatóság érdekében
+- A fordítási munkafolyamat végrehajtása több percet is igénybe vehet
+- A nagy képeket beküldés előtt optimalizáld
+- Tartsd a Markdown-fájlok témáját fókuszban, méretüket pedig észszerű keretek között
+- A jobb hordozhatóság érdekében használj relatív hivatkozásokat
 
 ### Projektirányítás
 
-Ez a projekt a Microsoft nyílt forráskódú gyakorlatait követi:
-- MIT licenc a kódra és dokumentációra
-- Microsoft nyílt forráskódú magatartási kódex
-- CLA szükséges a hozzájárulásokhoz
-- Biztonsági problémák: Kövesse a SECURITY.md útmutatásait
-- Támogatás: Kérjen segítséget a SUPPORT.md-ben található forrásokból
+Ez a projekt a Microsoft nyílt forráskódú gyakorlatát követi:
+- MIT-licenc a kódhoz és a dokumentációhoz
+- A Microsoft nyílt forráskódú projektekre vonatkozó magatartási kódexe
+- A közreműködéshez CLA szükséges
+- Biztonsági problémák: kövesd a SECURITY.md irányelveit
+- Támogatás: segítségért lásd a SUPPORT.md fájlt
 
 ---
 

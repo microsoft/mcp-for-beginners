@@ -1,174 +1,204 @@
-# Spring AI MCP App telepítése az Azure Container Apps-be
+# OAuth-védelemmel ellátott MCP-telepítés megtervezése az Azure-ban
 
-> [!WARNING]
-> Ez az egyesített autorizációs/erőforrás szerver tanulási és fejlesztési/tesztelési célokra készült. A gyártási rendszereknek különálló identitásszolgáltatót, állandó aláírási kulcsokat és kezelt titoktárolóban tárolt hitelesítő adatokat kell használniuk.
->  
-> 
+Ez a lecke [az MCP-specifikáció 2026-07-28-as kiadására összpontosít](https://modelcontextprotocol.io/specification/2026-07-28).
+Az Azure Container Apps futtatja a konténert; az Azure API Management (APIM) az
+átjáró az MCP-végpontja előtt.
 
- ([Spring AI MCP szerverek OAuth2-vel történő biztonságossá tétele](https://spring.io/blog/2025/04/02/mcp-server-oauth2)) *Ábra: Spring AI MCP szerver a Spring Authorization Server-rel védve. A szerver hozzáférési tokeneket állít ki az ügyfeleknek és azokat a bejövő kérések során érvényesíti (forrás: Spring blog) ([Spring AI MCP szerverek OAuth2-vel történő biztonságossá tétele](https://spring.io/blog/2025/04/02/mcp-server-oauth2#:~:text=,server%20with%20the%20MCP%20inspector)).* A Spring MCP szerver telepítéséhez építsd meg konténerként, és használd az Azure Container Apps-t külső bejárattal. Például az Azure CLI segítségével futtathatod:
+**5. szakasz · Haladó · Becsült idő: 60–120 perc**, a beállítást, a letöltéseket,
+és a felhő kiépítését nem számítva. Először végezze el [a 02. modul biztonsági részét](../../02-Security/README.md),
+a [helyi OAuth-leckét](README.md), és a [09. modult](../../09-CaseStudy/README.md).
+Az APIM egy átjáró, amely hitelesíteni és továbbítani tudja a kéréseket, mielőtt azok elérnék
+a háttérrendszerét; nem helyettesíti a háttérrendszer jogosultság-ellenőrzéseit.
+A kereszt-eredetű erőforrás-megosztás (CORS) határozza meg, hogy mely böngészőbeli eredetek olvashatják
+a válaszokat; nem helyettesíti az engedélyezést.
+Az OpenID Connect (OIDC) az OAuthra épülő identitási réteg.
 
-```bash
-az containerapp up \
-  --name my-mcp-app \
-  --resource-group MyResourceGroup \
-  --location eastus \
-  --environment MyContainerEnv \
-  --image myregistry.azurecr.io/my-mcp-server:latest \
-  --ingress external \
-  --target-port 8080 \
-  --query properties.configuration.ingress.fqdn
-```
+> [!IMPORTANT]
+> Ez a függelék telepítéstervezési ellenőrzőlista, nem pedig tesztelt Azure
+> telepítési útmutató. A változatlan helyi bemutató nem
+> áll készen a nyilvános bejövő forgalom fogadására. Nem teszteltek Container Appot, APIM-szabályzatot, külső identitásszolgáltatót
+> vagy felhőbeli hitelesítő adatokat a helyi tesztek során.
 
-Ez létrehoz egy nyilvánosan elérhető Container Appet HTTPS engedélyezéssel (az Azure ingyenes TLS tanúsítványt biztosít az alapértelmezett `*.azurecontainerapps.io` domainhez ([Egyéni domain nevek és ingyenes kezelt tanúsítványok az Azure Container Apps-ben | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements))). A parancs kimenete tartalmazza az alkalmazás FQDN-jét (pl. `my-mcp-app.eastus.azurecontainerapps.io`), amely az **issuer URL** alapjává válik. Győződj meg róla, hogy az HTTP ingress engedélyezve van (mint fent), hogy az APIM elérhesse az appot. Teszt/fejlesztési környezetben használd a `--ingress external` opciót (vagy kösd be a saját domained TLS-sel a [Microsoft dokumentáció] alapján ([Egyéni domain nevek és ingyenes kezelt tanúsítványok az Azure Container Apps-ben | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements))). A titkos adatokat (pl. OAuth kliens titkokat) tárold Container Apps titkokban vagy Azure Key Vault-ban, és térképezd be a konténer környezeti változóiként.
+## Mit fogsz megtanulni
 
-## Spring Authorization Server konfigurálása
+- Azonosítsa a nyilvános MCP-erőforrást és az engedélyezési kiszolgáló kibocsátóját.
+- Ismertesse az átjárónál és a háttérrendszernél szükséges ellenőrzéseket.
+- Tervezzen átvételi teszteket, mielőtt egy telepítést éles környezetben használatra késznek nyilvánít.
 
-A Spring Boot alkalmazásod kódjában add hozzá a Spring Authorization Server és Resource Server startereket. Konfigurálj egy `RegisteredClient`-et (fejlesztési/teszt környezetben `client_credentials` engedéllyel) és egy JWT kulcsforrást. Például az `application.properties` fájlban állíthatod be:
+## Célverziók és tesztelt forrás
 
-```properties
-# OAuth2 client (for testing token issuance)
-demo.oauth.client-id=${OAUTH_CLIENT_ID:mcp-client}
-demo.oauth.client-secret=${OAUTH_CLIENT_SECRET}
-```
+| Összetevő | Cél |
+|---|---|
+| MCP-specifikáció | 2026-07-28 |
+| Java LTS | Temurin 25.0.5.1+2 |
+| Maven | 3.9.16 |
+| Spring Boot | Lásd [pom.xml](../../../../05-AdvancedTopics/mcp-oauth2-demo/pom.xml) |
+| Spring AI | 2.1.0 |
+| MCP Java SDK | 2.2.0 |
+| MCP Inspector | 2.18.0 |
+| Node.js for Inspector | 26.14.0 |
 
-Engedélyezd az Authorization Server és Resource Server funkciókat egy biztonsági szűrőlánc definiálásával. Például:
+Kezdd a [helyi beállítással és az Inspector útmutatójával](README.md). A tényleges
+megvalósítás a mérvadó, nem pedig egy második konfigurációs példa:
 
-```java
-@Configuration
-@EnableWebSecurity
-public class SecurityConfiguration {
+- [Application.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/java/com/example/mcp/Application.java) regisztrálja
+  az üdvözlő eszközt és a loopback Host/Origin-engedélylistákat.
+- [SecurityConfiguration.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/java/com/example/mcp/SecurityConfiguration.java)
+  elkülöníti az engedélyezési kiszolgáló és az erőforrás-kiszolgáló szűrőit, közzéteszi
+  a védett erőforrás metaadatait, és ellenőrzi a kibocsátót, az erőforrás közönségét és a hatókört.
+- [application.properties](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/resources/application.properties) meghatározza
+  a helyi kibocsátót, erőforrást és portot.
+- [OAuthMcpProtocolTest.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/test/java/com/example/mcp/OAuthMcpProtocolTest.java)
+  teszteli a helyi tokenkiadást, a metaadatokat, a hitelesített MCP-hívásokat és
+  az átviteli elutasítási eseteket.
+- [SecurityConfigurationTest.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/test/java/com/example/mcp/SecurityConfigurationTest.java)
+  ellenőrzi az ügyfél konfigurációját, és elutasítja a hibás JWT-kibocsítókat és -közönségeket.
 
-    @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        OAuth2AuthorizationServerConfigurer<HttpSecurity> authzServer = OAuth2AuthorizationServerConfigurer.authorizationServer();
-        http
-            .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
-            // Engedélyezze az Authorization Server végpontokat
-            .apply(authzServer.and())
-            // Engedélyezze a Resource Server-t (érkező kéréseken JWT érvényesítése)
-            .oauth2ResourceServer(oauth2 -> oauth2.jwt(withDefaults()))
-            // Tiltsa le a CSRF-t (az MCP szerver nem böngésző alapú)
-            .csrf(csrf -> csrf.disable())
-            // Engedélyezze a CORS-t az ügyfél demo eszközök számára
-            .cors(withDefaults());
-        return http.build();
-    }
+Ezek a tesztek nem bizonyítják, hogy egy átjáró megőrzi ugyanazt a működést.
+Ez a gyakorlat nem biztosít telepíthető APIM-szabályzatot.
 
-    // Határozzon meg egy memóriában tárolt klienst (RegisteredClient) és egy JWK forrást:
-    @Bean
-    public RegisteredClientRepository registeredClientRepository(
-        @Value("${demo.oauth.client-id}") String clientId,
-        @Value("${demo.oauth.client-secret}") String clientSecret) {
-      PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
-        RegisteredClient client = RegisteredClient.withId("1")
-        .clientId(clientId)
-        .clientSecret(encoder.encode(clientSecret))
-            .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
-            .scope("mcp.read")
-            .clientSettings(ClientSettings.builder().build())
-            .tokenSettings(TokenSettings.builder().build())
-            .build();
-        return new InMemoryRegisteredClientRepository(client);
-    }
+## Válassza ki a nyilvános erőforrást és a kibocsátót
 
-    @Bean
-    public JWKSource<SecurityContext> jwkSource() {
-        // Generáljon RSA kulcsot (fejlesztés/teszt esetén az indításkor újat generáljon)
-        RSAKey rsaKey = new RSAKeyGenerator(2048).keyID("1").generate();
-        JWKSet jwkSet = new JWKSet(rsaKey);
-        return (selector, context) -> selector.select(jwkSet);
-    }
-}
-```
+A **kibocsátó** azonosítja a tokeneket aláíró engedélyezési kiszolgálót.
+A **erőforrásközönség** azonosítja azt az API-t, amelyhez a token hozzáférést biztosíthat. Egy ügyfélazonosító
+azonosítja a hívó alkalmazást; nem az MCP erőforrásközönsége.
 
-Ez a konfiguráció alapértelmezett OAuth2 végpontokat nyit: `/oauth2/token` a tokenek lekérésére és `/oauth2/jwks` a JSON Web Key Set lekérésére. (Alapértelmezés szerint a Spring `AuthorizationServerSettings` leképezi az `/oauth2/token` és `/oauth2/jwks` végpontokat ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)).) A szerver RSA kulccsal aláírt JWT hozzáférési tokeneket bocsát ki, és az nyilvános kulcsát elérhetővé teszi a `https://<your-app>:/oauth2/jwks` címen.
+Például az alábbiak tervezési helyőrzők, nem élesben használt végpontok:
 
-**OpenID Connect felfedezés engedélyezése:** Ahhoz, hogy az APIM automatikusan lekérhesse az issuer és JWKS adatokat, engedélyezni kell az OIDC szolgáltató konfigurációs végpontját azzal, hogy a biztonsági konfigurációban hozzáadod a `.oidc(Customizer.withDefaults())` elemet ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)). Például:
+| Beállítás | Példa | Kötelező egyezés |
+|---|---|---|
+| Nyilvános MCP-erőforrás | `https://mcp.example.com/mcp` | Az ügyfél `resource` paramétere, JWT-közönsége, APIM-közönség-ellenőrzése és háttérrendszeri közönség-ellenőrzése |
+| Hitelesítési kiszolgáló kibocsátója | `https://login.example.com/tenant` | Szolgáltatói metaadatok, JWT-kibocsátó, APIM-megbízhatóság és háttérrendszeri megbízhatóság |
+| Kötelező jogosultság | `mcp.access` | Tokenjogosultságok, valamint az átjáró és a/háttérrendszeri engedélyezési szabályok |
+| Védett erőforrás metaadatai | Az MCP-kihívás által közzétett nyilvános HTTPS-URL | A metaadat `resource` a nyilvános MCP-erőforrás; `authorization_servers` nevezi meg a megbízható kibocsátót |
 
-```java
-http
-  .apply(authzServer.and())
-  .securityMatcher(authzServer.getEndpointsMatcher())
-  .with(authzServer, authz -> authz
-      .oidc(Customizer.withDefaults()));  // <– engedélyezi a /.well-known/openid-configuration-t
-```
+A nyilvános MCP-erőforrás URI-ját használd audience értékként akkor is, ha az APIM egy
+másik privát háttérkiszolgáló-gazdagépnévhez csatlakozik. Tartsd következetesen ezeket az értékeket, ahelyett, hogy
+gyengítenéd az ellenőrzést, hogy az elfogadjon egy ügyfél-azonosítót vagy egy másik API-hoz tartozó tokent.
 
-Ez elérhetővé teszi a `/.well-known/openid-configuration` végpontot, amit az APIM metadata lekérésére használhat. Végül érdemes lehet testre szabni a JWT **audience** mezőt, hogy az APIM `<audiences>` ellenőrzése sikeres legyen. Például adj hozzá egy token testreszabót:
+A példa helyi, kliens-hitelesítő adatokon alapuló engedélyezési folyamatot és memóriában tárolt kliensregisztert
+valamint indításkor generált aláírókulcsokat használ. A `DEMO_OAUTH_ISSUER` vagy
+`DEMO_OAUTH_RESOURCE` módosítása megváltoztatja a demócímeket; a példa nem integrál külső
+identitásszolgáltatót, nem tárol tartósan kulcsokat, és nem állít be éles környezethez szükséges bizalmi kapcsolatot.
 
-```java
-@Bean
-public OAuth2TokenCustomizer<OAuth2TokenClaimsContext> tokenCustomizer() {
-    return context -> {
-        // Állíts be egy egyedi közönséget (pl. az ügyfél azonosítója vagy az API azonosítója)
-        context.getClaims().audience(Collections.singletonList("mcp-client"));
-    };
-}
-```
+Éles környezethez valósítson meg és validáljon egy dedikált engedélyezési szerverrel való
+integrációt tartós kulcsrotációval és hitelesítőadat-kezeléssel az üzembe helyezés előtt.
+Az interaktív klienseknek OAuth 2.1-es engedélyezési kódra van szükségük
+PKCE-vel, az engedélyezési válasz kibocsátójának validálásával és az aktuális kliensregisztrációs
+követelményekkel, a CIMD-t előnyben részesítve az elavult DCR-rel szemben. A helyi gépek közötti
+bemutató nem valósítja meg ezeket az interaktív folyamatokat. Kövesse a
+[jelenlegi MCP-engedélyezési követelményeket](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
 
-Ez biztosítja, hogy a tokenek `"aud": ["mcp-client"]` értéket tartalmazzanak, ami megegyezik az APIM által elvárt kliensazonosítóval vagy jogosultsággal.
+## A Container App határának előkészítése
 
-## Token és JWKS végpontok elérhetővé tétele
+Használjon önálló konténeralkalmazást ehhez az egyéni Java-kiszolgálóhoz. Egy konténer üzemeltetése
+nem biztosít automatikusan MCP-engedélyezést, és nem is frissíti azt.
 
-A telepítés után az alkalmazásod **issuer URL-je** a `https://<app-fqdn>`, például `https://my-mcp-app.eastus.azurecontainerapps.io`. OAuth2 végpontjai:
+1. Építse fel és ellenőrizze helyben a projektet a [README](README.md)segítségével, majd
+   készítse el a [Dockerfile](../../../../05-AdvancedTopics/mcp-oauth2-demo/Dockerfile) fájlt Dockerrel rendelkező környezetben. A konténer
+   futtatását a helyi Maven-tesztek nem fedik le.
+2. Tervezzen az ingresshez olyan célportot, mint a **8081**, amely megfelel ennek a mintának. Az alapértelmezett
+   `SERVER_ADDRESS=127.0.0.1` nem érhető el konténerport-továbbítással.
+   A konténeren belüli kötés `SERVER_ADDRESS=0.0.0.0` szükséges az ingresshez,
+   de ettől az alkalmazás még nem lesz nyilvánosan használható.
+3. Tartsa meg az SDK fejlécellenőrzőjét. Cserélje le a kizárólag helyi engedélyezési listáit
+   felülvizsgált, kifejezett háttér-/átjáró Host-értékekre és jóváhagyott böngésző-Originökre
+   a választott topológiához. Ne távolítsa el az ellenőrzést, és ne használjon korlátozás nélküli
+   helyettesítő karaktereket az útválasztás működésre bírásához. Továbbított fejlécekben csak az Ön által felügyelt
+   átjáró esetében bízzon.
+4. Részesítse előnyben az APIM által elérhető privát háttérkiszolgálót, vagy korlátozza a háttérkiszolgáló ingressét a
+   kívánt átjáróhálózatra. Ne tegye nyilvánosan
+   elérhetővé a Container Appot pusztán az átjáró konfigurációjának egyszerűsítése érdekében.
+5. Követeljen meg HTTPS-t a nyilvános peremen, és ellenőrizze a háttérkiszolgáló TLS-tanúsítványait.
+   A hitelesítő adatokat felügyelt titkokban vagy Key Vaultban tárolja, ne képrétegekben,
+   parancsokban vagy forrásfájlokban.
+6. A replikák hozzáadása előtt rendezze a kulcsok tartósságát és a szolgáltatói integrációt.
+   A változatlan demó folyamatonkénti aláírókulcsai nem jelentenek megosztott identitásszolgáltatást,
+   és újraindításkor megváltoznak.
 
-- **Token végpont:** `https://<app-fqdn>/oauth2/token` – itt kapnak tokeneket az ügyfelek (client_credentials folyamat).
-- **JWKS végpont:** `https://<app-fqdn>/oauth2/jwks` – a JWK készletet szolgáltatja (amit az APIM használ az aláíró kulcsok lekérésére).
-- **OpenID Konfiguráció:** `https://<app-fqdn>/.well-known/openid-configuration` – OIDC felfedező JSON (tartalmazza az `issuer`, `token_endpoint`, `jwks_uri` mezőket stb.).
+A támogatott üzemeltetési és ingresslehetőségekről lásd
+[MCP a Container Apps szolgáltatásban](https://learn.microsoft.com/azure/container-apps/mcp-overview)
+és [Container Apps ingress](https://learn.microsoft.com/azure/container-apps/ingress-overview).
 
-Az APIM az **OpenID konfiguráció URL-re** mutat, amelyből felfedezi a `jwks_uri`-t. Például, ha a Container App FQDN-je `my-mcp-app.eastus.azurecontainerapps.io`, akkor APIM `<openid-config url="...">` elemében használja a `https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration` címet. (Alapértelmezés szerint a Spring az issuer-t is erre az alap URL-re állítja be ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)).)
+## Az APIM-határ konfigurálása
 
-## Azure API Management konfigurálása (`validate-jwt`)
+Az APIM használatával védje és irányítsa a meglévő MCP HTTP-végpontot. Ne feltételezze
+hogy egy felügyelt MCP-funkció engedélyezése frissíti a háttérprotokollt.
 
-Az Azure APIM-ben adj hozzá egy bejövő szabályt, amely `<validate-jwt>` elemet használ az érkező JWT-k ellenőrzésére a Spring Authorization Server alapján. Egy egyszerű beállításhoz használhatod az OpenID Connect metadata URL-t. Példa szabályrészlet:
+**Ellenőrzés mindkét határon.** Állítson be megfelelő tokenellenőrzési
+szabályzatot a megbízható aláírás, a kibocsátó, a lejárat és a nyilvános MCP-célközönség ellenőrzésére,
+valamint a kötelező engedély ellenőrzésére, mielőtt továbbítja az eszközkéréseket. Igazítsa a szolgáltató
+tényleges hatókör- vagy alkalmazásengedély-állításformátumához. Tartsa engedélyezve a háttérrendszer JWT- és
+engedélyellenőrzését akkor is, ha az APIM ugyanazt a kérést ellenőrzi.
 
-```xml
-<inbound>
-  <validate-jwt header-name="Authorization" require-scheme="Bearer">
-    <openid-config url="https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration" />
-    <audiences>
-      <audience>mcp-client</audience>  <!-- Expected audience in the JWT -->
-    </audiences>
-    <issuers>
-      <issuer>https://my-mcp-app.eastus.azurecontainerapps.io</issuer>
-    </issuers>
-  </validate-jwt>
-  <!-- (optional) other policies -->
-</inbound>
-```
+Az APIM `validate-jwt` szabályzata használhatja egy szolgáltató OpenID Connect-felderítési
+dokumentumát az aláírókulcsok megkeresésére. Használd a tényleges szolgáltató által támogatott metaadatokat
+és kulcsrotációs konfigurációt. Ez a bemutató nem engedélyezi az OIDC-felderítést:
+ne feltételezd, hogy `/.well-known/openid-configuration` létezik, és ne keverd össze
+az engedélyezési kiszolgáló felderítését az MCP védett erőforrás-metaadataival.
 
-Ez a szabály arra utasítja az APIM-et, hogy töltse le a Spring Auth Server OpenID konfigurációját, szerezze be a JWKS-t, és ellenőrizze, hogy minden token aláírása megbízható kulccsal történt-e, valamint hogy a célközönség helyes-e. (Ha kihagyod az `<issuers>` elemet, az APIM automatikusan a metadata `issuer` mezőjét fogja használni.) Az `<audience>` értékének meg kell egyeznie a tokenben lévő kliensazonosítóval vagy az API erőforrásával (példánkban `"mcp-client"`). Ez megfelel a Microsoft dokumentációjának arra a részére, amely a `<validate-jwt>` és `<openid-config>` használatát ismerteti ([Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)).
+**Tartsd elérhetően a felderítést.** Irányítsd a védett erőforrás metaadatait anélkül, hogy
+megkövetelnéd az ügyfelek által éppen megszerezni próbált hozzáférési tokent. Őrizd meg a 401-es
+`WWW-Authenticate` kihívást és annak `resource_metadata` URL-címét. A kihívás
+és a metaadatok elérhető, nyilvános HTTPS-URL-eket tartalmazzanak, ne loopback- vagy
+privát konténercímeket. Ha az APIM elutasít egy kérést, mielőtt az elérné
+a háttérrendszert, az APIM saját 401-es válaszának kell tartalmaznia a megfelelő metaadat-kihívást.
+Az engedélyezési kiszolgáló felderítési és tokenvégpontjait tartsd az MCP-eszköz
+útvonalának hozzáférésitoken-követelményén kívül; a tokenvégpont továbbra is megköveteli a saját
+szolgáltatójának klienshitelesítését.
 
-Az érvényesítés után az APIM továbbítja a kérést (a eredeti `Authorization` fejlécet is beleértve) a háttérrendszernek. Mivel a Spring alkalmazás is erőforrás szerver, újra érvényesíti a tokent, de az APIM már biztosította annak érvényességét. (Fejlesztés alatt támaszkodhatsz az APIM ellenőrzésére és kikapcsolhatod az app további ellenőrzéseit, de biztonságosabb mindkettőt megtartani.)
+Az egyesített helyi demó a metaadat-kihívását a helyi kibocsátó alapján állítja össze
+mert mindkét szerepkör ugyanazt az origint használja. Az engedélyezési kiszolgáló
+és az MCP-erőforrás szétválasztása megköveteli ennek a logikának az átalakítását, valamint annak a
+gatewayen keresztüli tesztelését; önmagában a cím tulajdonságainak megváltoztatása nem elegendő.
 
-## Példa beállítások
+**Őrizze meg a protokollt.** Továbbítsa a POST-kérést `/mcp`, a JSON-törzset is beleértve
+kérésenkénti `_meta`, `MCP-Protocol-Version`, `Mcp-Method`, `Mcp-Name`, valamint a
+kötelező tartalomegyeztetési fejléceket. Őrizze meg a JSON-RPC-hibákat és a streamelt
+POST-válaszokat anélkül, hogy bejelentkezési HTML-lel helyettesítené őket, vagy a folyamatjelzéseket a
+befejezésig pufferelné, vagy nem megfelelő időkorlátot szabna. Ne adjon hozzá indítási kézfogást,
+munkamenet-fejlécet vagy folytatható GET-átvitelt. Ne használjon közös gyorsítótárat a hitelesített
+MCP-eredmények hívók közötti tárolására.
 
-| Beállítás           | Példa érték                                                         | Megjegyzések                               |
-|--------------------|----------------------------------------------------------------------|--------------------------------------------|
-| **Issuer**         | `https://my-mcp-app.eastus.azurecontainerapps.io`                    | A Container App URL-je (alap URI)          |
-| **Token végpont**  | `https://my-mcp-app.eastus.azurecontainerapps.io/oauth2/token`       | Alapértelmezett Spring token végpont ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)) |
-| **JWKS végpont**   | `https://my-mcp-app.eastus.azurecontainerapps.io/oauth2/jwks`        | Alapértelmezett JWK készlet végpont ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize))     |
-| **OpenID Konfig**  | `https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration` | OIDC felfedező dokumentum (automatikusan generált) |
-| **APIM célközönség** | `mcp-client`                                                         | OAuth kliensazonosító vagy API név        |
-| **APIM szabály**   | `<openid-config url="https://.../.well-known/openid-configuration" />` | Ezt használja a `<validate-jwt>` ([Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)) |
+**Ne továbbíts át nem kapcsolódó tokeneket.** Ugyanaz az MCP-erőforráshoz kötött bearer
+token áthaladhat az APIM-en a saját MCP-háttérrendszeréhez, ahol ismét ellenőrzik.
+Ez átjárói továbbítás egyetlen logikai erőforráshoz, nem pedig engedély arra, hogy elfogadj
+egy másik API-hoz kiadott tokent, vagy továbbítsd azt egy downstream szolgáltatásnak. Szerezz
+külön engedélyezett, megfelelő célra címzett hitelesítő adatokat a downstream hívásokhoz.
+Soha ne tiltsd le a háttérrendszer validálását, és ne helyettesítsd az audience-ellenőrzéseket azért, hogy egy tokent
+elfogadjanak.
 
-## Gyakori hibák
+Lásd [az MCP-hozzáférés biztonságossá tétele az APIM-ben](https://learn.microsoft.com/azure/api-management/secure-mcp-servers)
+és a [validate-jwt szabályzat referenciája](https://learn.microsoft.com/azure/api-management/validate-jwt-policy).
 
-- **HTTPS/TLS:** Az APIM átjárónak HTTPS végpont szükséges érvényes tanúsítvánnyal az OpenID/JWKS eléréséhez. Alapértelmezésben az Azure Container Apps megbízható TLS tanúsítványt ad az Azure által kezelt domainhez ([Egyéni domain nevek és ingyenes kezelt tanúsítványok az Azure Container Apps-ben | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)). Egyéni domain használata esetén mindenképp kösd be a tanúsítványt (az Azure ingyenes kezelt tanúsítvány funkciója használható) ([Egyéni domain nevek és ingyenes kezelt tanúsítványok az Azure Container Apps-ben | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)). Ha APIM nem bízik meg a végpont tanúsítványában, a `<validate-jwt>` sikertelen lesz a metadata lekérésében.
+## Telepítési átvételi ellenőrzőlista
 
-- **Végpont elérhetősége:** Győződj meg róla, hogy az APIM eléri a Spring alkalmazás végpontjait. A `--ingress external` opció (vagy portalon keresztüli ingress engedélyezése) a legegyszerűbb. Ha belső hálózaton vagy vNet-hez kötve telepíted, az APIM (alapértelmezett nyilvános) esetleg nem fogja elérni az appot, hacsak nem ugyanabban a VNet-ben található. Teszt környezetben érdemes nyilvános ingress-t használni, hogy az APIM elérje a `.well-known` és `/jwks` URL-eket.
+Futtassa le ezeket az ellenőrzéseket a nyilvános átjárón, és rögzítse a tényleges parancsokat
+és kimeneteket, mielőtt működőként írná le a telepítést:
 
-- **OpenID Felfedezés engedélyezve:** Alapértelmezésben a Spring Authorization Server **nem teszi elérhetővé** a `/.well-known/openid-configuration` végpontot, hacsak nem engedélyezed az OIDC-t. Biztosítsd, hogy a biztonsági konfigurációban szerepel a `.oidc(Customizer.withDefaults())` (lásd fent), hogy a szolgáltató beállítási végpont aktív legyen ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)). Ellenkező esetben az APIM `<openid-config>` hívás 404-es hibát ad.
+- A hiányzó token 401-es választ eredményez egy elérhető védett erőforrás metaadataira mutató
+  kihívással; a metaadatok azonosítják a nyilvános erőforrást és a megbízható kibocsátót.
+- A hibás kibocsátó, célközönség, jogosultságok, lejárt tokenek és érvénytelen aláírások
+  elutasításra kerülnek mind az APIM, mind a háttérrendszer által. Nincs olyan alternatív útvonal, amely megkerülné az ellenőrzéseket.
+- Az aktuális protokollt használó, engedélyezett kliens felderíti a kiszolgálót, kilistázza és meghívja
+  `hello`, és megkapja a várt üdvözlést az APIM-en keresztül.
+- A nyers válaszok megőrzik `resultType`; a nem támogatott verziók elutasításra kerülnek;
+  Origin// Host-védelem és a kizárólag POST-kérésekre vonatkozó működés továbbra is hatékony.
+- A streamelés, ahol alkalmazzák, megőrzi az előrehaladást és a befejezést. Az átjáró gyorsítótárazása,
+  a CORS, a hibaszabályzatok és az időkorlátok nem módosítják az MCP-szerződést.
+- Az újraindítás, az aláírókulcsok rotációja és a replikatesztek megőrzik a kívánt
+  jogosultságkezelési működést anélkül, hogy tokenek kerülnének a naplókba.
 
-- **Audience Claim:** A Spring alapértelmezett viselkedése, hogy az `aud` mezőt a kliensazonosítóra állítja. Ha az APIM `<audience>` ellenőrzése sikertelen, lehet, hogy testreszabni kell a tokent (ahogy fent mutattuk), vagy módosítani kell az APIM szabályt. Győződj meg róla, hogy a JWT audience megegyezik a `<audience>` konfigurációval.
+A helyi Java- és Inspector-eredmények csak a helyi mintára érvényesek; nem
+határozzák meg az Azure-beli üzembe helyezés viselkedését. Ellenőrizze az Azure-erőforrásokat, az útválasztást, a szabályzatokat,
+a szolgáltató megbízhatóságát és az üzembe helyezés költségeit a saját konfigurált üzembe helyezése alapján.
 
-- **JSON Metadata elemzés:** Az OpenID konfiguráció JSON-nek érvényesnek kell lennie. A Spring alapértelmezett konfigurációja szabványos OIDC metadata dokumentumot generál. Ellenőrizd, hogy tartalmazza a helyes `issuer` és `jwks_uri` mezőket. Ha proxy vagy útvonal alapú elérés mögé helyezed a Spring-et, ellenőrizd a metadata URL-eket. Az APIM ezeket használja változtatás nélkül.
+## Ellenőrzés és következő lépés
 
-- **Szabály sorrend:** Az APIM szabályban helyezd el a `<validate-jwt>` elemet **mielőtt** az átirányítás a backend felé megtörténik. Ellenkező esetben előfordulhat, hogy hívások érvényes token nélkül jutnak el az alkalmazáshoz. Továbbá győződj meg róla, hogy a `<validate-jwt>` közvetlenül az `<inbound>` alatt van (nem egy másik feltételben), hogy az APIM alkalmazni tudja.
-
-A fenti lépések követésével futtathatod a Spring AI MCP szerveredet Azure Container Apps-ben, és az Azure API Management minimalista szabályokkal validálhatja a bejövő OAuth2 JWT-ket. A kulcsfontosságú pontok: a Spring Auth végpontok nyilvános elérése TLS-sel, az OIDC felfedezés engedélyezése, valamint az APIM `validate-jwt` irányítása az OpenID konfiguráció URL-je felé (hogy automatikusan lekérhesse a JWKS-t). Ez a konfiguráció fejlesztési/tesztelési környezethez alkalmas; éles használathoz fontold meg a titkok megfelelő kezelését, a token élettartamokat és a JWKS kulcsok rotációját szükség szerint.
-
-
-**Hivatkozások:** Lásd a Spring Authorization Server dokumentációt az alapértelmezett végpontokhoz ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)) és az OIDC konfigurációhoz ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)); lásd a Microsoft APIM dokumentációt a `validate-jwt` példákhoz ([Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)); valamint az Azure Container Apps dokumentációt a telepítéshez és tanúsítványokhoz ([Deploy Java Spring Boot apps to Azure Container Apps - Java on Azure | Microsoft Learn](https://learn.microsoft.com/en-us/azure/developer/java/identity/deploy-spring-boot-to-azure-container-apps#:~:text=Now%20you%20can%20deploy%20your,CLI%20command)) ([Custom domain names and free managed certificates in Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)).
+Ha az átjáró ellenőrzi a tokent, elhagyhatja-e a háttérrendszer a saját, a token célközönségére és
+jogosultságaira vonatkozó ellenőrzéseit? Nem. Mindkét határponton érvényesítse és ellenőrizze a jogosultságokat.
+Ez a függelék tervezési feladat, nem telepítési útmutató. Térjen vissza a
+[haladó témák jegyzékéhez](../README.md) egy másik 5. szakaszbeli téma kiválasztásához.
 
 ---
 

@@ -1,18 +1,34 @@
-# Számológép LLM kliens
+# Számológép LLM-kliens
 
 > [!NOTE]
-> Ez a megoldás csatlakozik a tanfolyam régi HTTP+SSE számológép szolgáltatásához, és
-> az MCP `2025-11-25` SDK API-kat célozza meg. Ez nem egy `2026-07-28` Streamable HTTP
-> példa.
+> Ez a lecke a [MCP 2026-07-28-as specifikációját](https://modelcontextprotocol.io/specification/2026-07-28).
+> A LangChain4j 1.24.1-et és a Spring Boot 4.1.2-t használja. Az ügyfél kifejezetten a
+> `2026-07-28`, így soha nem vált észrevétlenül vissza egy régi kézfogásra.
+> Indítsd el az 1. fejezet szerverét a Spring AI 2.1.0 `MODERN` átviteli módjával.
 
-Egy Java alkalmazás, amely bemutatja, hogyan lehet a LangChain4j-t használni az MCP (Model Context Protocol) számológép szolgáltatáshoz való kapcsolódáshoz a MiniMax OpenAI-kompatibilis API-n keresztül.
+Egy Java-alkalmazás, amely bemutatja, hogyan lehet a LangChain4j segítségével csatlakozni egy MCP-alapú (Model Context Protocol) számológép-szolgáltatáshoz a MiniMax OpenAI-kompatibilis API-n keresztül.
+Az LLM egy nagy nyelvi modell. Az eszközdefiníció megmondja a modellnek, hogy mely
+műveletek érhetők el, és milyen argumentumokat fogadnak el.
+
+## Amit megtanulsz
+
+Csatlakoztasson egy modellt egy kalkulátorszerverhez, és vizsgálja meg a válaszait.
 
 ## Előfeltételek
 
-- Java 21 vagy újabb
-- Maven 3.6+ (vagy használja a mellékelt Maven wrappert)
+- Java 25 LTS (Temurin 25.0.5.1+2)
+- Maven 3.9.16 (vagy használd a mellékelt Maven wrappert)
 - Egy MiniMax API-kulcs
-- Egy MCP számológép szolgáltatás fut a `http://localhost:8080` címen
+- A [számológépszerver](../../../01-first-server/solution/java/README.md)
+  itt fut: `http://127.0.0.1:8080/mcp`
+
+Parancsokat ebből a könyvtárból futtasson. A szolgáltató kérései költségekkel járhatnak.
+A példapromptok és az eszközdefiníciók a MiniMaxhoz kerülnek; használjon
+nem érzékeny példákat, ha módosítja őket.
+
+Minden, modell által javasolt eszközhívásnál ellenőrizze a megjelenített nevet és argumentumokat.
+Írja be `y` a jóváhagyásához; minden más válasz, illetve interaktív
+konzol nélküli futtatás esetén elutasítja a hívást. A jóváhagyás nem bizonyítja, hogy az eszköz biztonságos.
 
 ## API-kulcs beszerzése
 
@@ -32,49 +48,63 @@ Ez az alkalmazás a MiniMax OpenAI-kompatibilis API-t használja. Kövesse az al
 ```cmd
 set OPENAI_API_KEY=your_minimax_api_key_here
 set OPENAI_BASE_URL=https://api.minimax.io/v1
-set MINIMAX_MODEL_ID=MiniMax-M3
+set MINIMAX_MODEL_ID=MiniMax-M3.1-Flash
 ```
 
 #### Windows rendszeren (PowerShell):
 ```powershell
 $env:OPENAI_API_KEY="your_minimax_api_key_here"
 $env:OPENAI_BASE_URL="https://api.minimax.io/v1"
-$env:MINIMAX_MODEL_ID="MiniMax-M3"
+$env:MINIMAX_MODEL_ID="MiniMax-M3.1-Flash"
 ```
 
 #### macOS/Linux rendszeren:
 ```bash
 export OPENAI_API_KEY=your_minimax_api_key_here
 export OPENAI_BASE_URL=https://api.minimax.io/v1
-export MINIMAX_MODEL_ID=MiniMax-M3
+export MINIMAX_MODEL_ID=MiniMax-M3.1-Flash
 ```
 
 ## Beállítás és telepítés
 
-1. **Klónozza vagy navigáljon a projekt könyvtárába**
+1. **Klónozza a projektkönyvtárat, vagy lépjen be abba**
 
-2. **Telepítse a függőségeket**:
+2. **Függőségek telepítése**:
    ```cmd
    mvnw clean install
    ```
-   Vagy ha globálisan telepítve van a Maven:
+   macOS-en/Linux:
+   ```bash
+   ./mvnw clean install
+   ```
+   Vagy ha a Maven globálisan telepítve van:
    ```cmd
    mvn clean install
    ```
 
-3. **Állítsa be a környezeti változókat** (lásd a fenti "API-kulcs beszerzése" részt)
+3. **A környezeti változók beállítása** (lásd fent az „API-kulcs beszerzése” című részt)
 
-4. **Indítsa el az MCP számológép szolgáltatást**:
-   Győződjön meg, hogy az 1. fejezet MCP számológép szolgáltatása fut a `http://localhost:8080/sse` címen. Ennek futnia kell, mielőtt elindítja a klienst.
+4. **Az MCP Calculator Service elindítása**:
+   A kliens előtt indítsa el a kapcsolódó számológépszervert. A Streamable HTTP
+   végpontja `http://127.0.0.1:8080/mcp`.
 
 ## Az alkalmazás futtatása
+
+Windows rendszeren:
 
 ```cmd
 mvnw clean package
 java -jar target\calculator-llm-client-0.0.1-SNAPSHOT.jar
 ```
 
-## Mit csinál az alkalmazás
+macOS-en/Linux:
+
+```bash
+./mvnw clean package
+java -jar target/calculator-llm-client-0.0.1-SNAPSHOT.jar
+```
+
+## Az alkalmazás működése
 
 Az alkalmazás három fő interakciót demonstrál a számológép szolgáltatással:
 
@@ -82,11 +112,12 @@ Az alkalmazás három fő interakciót demonstrál a számológép szolgáltatá
 2. **Négyzetgyök**: Kiszámolja 144 négyzetgyökét
 3. **Segítség**: Megjeleníti a rendelkezésre álló számológép funkciókat
 
-## Várható kimenet
+## Várt kimenet
 
-Ha sikeresen fut, hasonló kimenetet kell látnia:
+Sikeres futtatás esetén az alábbihoz hasonló kimenetet kell látnia:
+A modell megfogalmazása és eszközválasztása eltérhet.
 
-```
+```text
 The sum of 24.5 and 17.3 is 41.8.
 The square root of 144 is 12.
 The calculator service provides the following functions: add, subtract, multiply, divide, sqrt, power...
@@ -96,21 +127,21 @@ The calculator service provides the following functions: add, subtract, multiply
 
 ### Gyakori problémák
 
-1. **„OPENAI_API_KEY környezeti változó nincs beállítva”**
-   - Győződjön meg róla, hogy beállította az `OPENAI_API_KEY` környezeti változót
-   - Indítsa újra a terminált/parancssort a változó beállítása után
+1. **"OPENAI_API_KEY környezeti változó nincs beállítva"**
+   - Állítsa be `OPENAI_API_KEY` ugyanabban a terminálban, amelyből futtatja az alkalmazást.
+   - Ha új terminált nyit, állítsa be újra az alkalmazás futtatása előtt.
 
-2. **„Kapcsolat megtagadva localhost:8080 címen”**
-   - Ellenőrizze, hogy az MCP számológép szolgáltatás fut-e a 8080-as porton
-   - Ellenőrizze, hogy nem használja-e valamelyik szolgáltatás a 8080-as portot
+2. **Kapcsolat elutasítva: `127.0.0.1:8080`**
+   - Győződjön meg róla, hogy az MCP kalkulátorszolgáltatás fut a 8080-as porton
+   - Ellenőrizze, hogy egy másik szolgáltatás használja-e a 8080-as portot
 
-3. **„Hitelesítés sikertelen”**
-   - Ellenőrizze, hogy az API kulcsa érvényes-e
-   - Győződjön meg róla, hogy az `OPENAI_BASE_URL` megfelel annak a végpontnak, amit használni szeretett volna
+3. **"Sikertelen hitelesítés"**
+   - Ellenőrizze, hogy érvényes-e az API-kulcsa
+   - Ellenőrizze, hogy `OPENAI_BASE_URL` megfelel-e annak a végpontnak, amelyet használni szeretett volna
 
-4. **Maven build hibák**
-   - Győződjön meg róla, hogy Java 21 vagy újabb verziót használ: `java -version`
-   - Próbálja meg kitisztítani a buildet: `mvnw clean`
+4. **Maven-buildelési hibák**
+   - Győződjön meg róla, hogy Java 25 LTS-t használ: `java -version`
+   - Próbálja meg tisztítani a buildet: `mvnw clean`
 
 ### Hibakeresés
 
@@ -119,13 +150,20 @@ A hibakeresési naplózás engedélyezéséhez adja hozzá a következő JVM arg
 java -Dlogging.level.dev.langchain4j=DEBUG -jar target\calculator-llm-client-0.0.1-SNAPSHOT.jar
 ```
 
+A naplók kérésadatokat tartalmazhatnak; használjon nem érzékeny példákat, és tekintse át őket
+megosztás előtt.
+
 ## Konfiguráció
 
 Az alkalmazás az alábbiak szerint van konfigurálva:
-- Alapértelmezésként a MiniMax-M3 modellt használja; állítsa be a `MINIMAX_MODEL_ID` változót, hogy kiválassza a `MiniMax-M3` vagy `MiniMax-M2.7` modellt
-- Ha be van állítva, csatlakozik az `OPENAI_BASE_URL`-hoz; különben a `MINIMAX_REGION=cn_zh` esetén a `https://api.minimaxi.com/v1`, egyébként a `https://api.minimax.io/v1` végpontot használja alapértelmezettként
-- Csatlakozik az MCP szolgáltatáshoz a `http://localhost:8080/sse` címen
-- Kérésenként 60 másodperces időkorlátot használ
+
+- Használja `MiniMax-M3.1-Flash` alapértelmezés szerint; állítsa be `MINIMAX_MODEL_ID=MiniMax-M3` a
+  másik aktuális modellhez
+- Őrizze meg a kifejezetten beállított örökölt vagy egyéni `MINIMAX_MODEL_ID` értékeket;
+  az elérhetőség a végpontjától függ
+- Kapcsolódjon ehhez `OPENAI_BASE_URL` ha be van állítva; ellenkező esetben használja `https://api.minimaxi.com/v1` ha `MINIMAX_REGION=cn_zh`, vagy `https://api.minimax.io/v1` alapértelmezés szerint
+- Csatlakozzon az MCP-szolgáltatáshoz a következő címen: `http://127.0.0.1:8080/mcp` (Streamable HTTP)
+- A kérésekhez 60 másodperces időtúllépést használjon
 
 ## Függőségek
 
@@ -135,9 +173,29 @@ A projekt kulcsfontosságú függőségei:
 - **LangChain4j OpenAI hivatalos**: MiniMax OpenAI-kompatibilis API integrációhoz
 - **Spring Boot**: Alkalmazáskerethez és függőség-injektáláshoz
 
+## Tesztelés felhőhitelesítő adatok nélkül
+
+Futtassa `mvn clean verify` a modellkérési tesztek helyi mockokkal történő végrehajtásához,
+valamint egy aktuális protokollú MCP-fixture-tesztet, amely az éles kliens
+gyárát teszteli. Nem történik MiniMax- vagy Azure-kérés. Az élő modellhívásokhoz az Ön
+saját hitelesítő adataira van szükség, és ezeket az offline tesztcsomag nem igazolja.
+
 ## Licenc
 
-Ez a projekt az Apache License 2.0 licenc alatt áll - részletekért lásd a [LICENSE](../../../../../../03-GettingStarted/03-llm-client/solution/java/LICENSE) fájlt.
+Tekintse meg az adattár [licencét](../../../../../../LICENSE) további részletekért.
+
+## Ellenőrizd, mennyire érted
+
+Bizonyítja az offline teszt, hogy működnek a szolgáltatói hitelesítő adataid? Nem. Az éles hívások
+saját hitelesítő adataidat és egy elérhető telepítést igényelnek.
+
+## Összefoglaló
+
+A kliens összekapcsol egy modellt az MCP-szerver által elérhetővé tett számológépes eszközökkel.
+
+## Mi következik
+
+Folytassa ezzel: [egy kiszolgáló használatával a VS Code-ban](../../../04-vscode/README.md).
 
 ---
 

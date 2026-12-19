@@ -1,333 +1,417 @@
-# Úvod do protokolu Model Context Protocol (MCP): Proč je důležitý pro škálovatelné AI aplikace
+# Úvod do Model Context Protocolu (MCP)
 
-[![Úvod do Model Context Protocol](../../../translated_images/cs/01.a467036d886b5fb5.webp)](https://youtu.be/agBbdiOPLQA)
+[![Volitelné video: úvod do Model Context Protocolu](../../../translated_images/cs/01.a467036d886b5fb5.webp)](https://youtu.be/agBbdiOPLQA)
 
-_(Klikněte na obrázek výše pro zobrazení videa této lekce)_
+Video je volitelné; tato písemná lekce obsahuje potřebné informace.
+Video má automatické anglické titulky, jejichž přesnost nebyla
+ověřena. Mohou popisovat starší revizi protokolu.
 
-Generativní AI aplikace jsou skvělým krokem vpřed, protože často umožňují uživateli komunikovat s aplikací pomocí přirozených jazykových podnětů. Jakmile se však do těchto aplikací investuje více času a zdrojů, chcete zajistit, aby bylo snadné integrovat funkce a zdroje tak, aby šlo aplikaci rozšiřovat, aby aplikace podporovala více než jeden model, a aby zvládala různé modelové složitosti. Stručně řečeno, tvorba Gen AI aplikací je na začátku snadná, ale jak rostou a stávají se složitějšími, je nutné začít definovat architekturu a pravděpodobně se spolehnout na standard, který zajistí, že vaše aplikace budou stavěny konzistentním způsobem. Zde přichází MCP, aby věci organizoval a poskytl standard.
+Tato lekce vychází ze specifikace [MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
----
+AI asistent může před odpovědí potřebovat vyhledat dokument nebo vypočítat výsledek. Jak může jeho aplikace využívat tyto funkce, aniž by
+pro každou z nich vytvářela samostatnou integraci? MCP poskytuje společný způsob, jakým může aplikace komunikovat se softwarem, který tyto funkce nabízí.
+MCP poskytuje společný způsob, jakým může aplikace komunikovat se softwarem, který tyto funkce nabízí.
+MCP poskytuje společný způsob, jakým může aplikace komunikovat se softwarem, který tyto funkce nabízí.
 
-## **🔍 Co je Model Context Protocol (MCP)?**
+**Odhadovaná doba:** 20–40 minut na probrání pojmů, bez započítání přípravy. K přečtení lekce ani k vypracování cvičení k zamyšlení není potřeba
+nic instalovat, mít účet či klíč API ani zkušenosti s programováním.
+Znalost práce s AI asistentem je užitečná, ale není nutná. Volitelné praktické cvičení na konci zabere
+dalších 45–90 minut, bez započítání stahování balíčků.
+dalších 45–90 minut, bez započítání stahování balíčků.
 
-**Model Context Protocol (MCP)** je **otevřené, standardizované rozhraní**, které umožňuje velkým jazykovým modelům (LLM) bezproblémově komunikovat s externími nástroji, API a datovými zdroji. Poskytuje konzistentní architekturu pro rozšíření funkčnosti AI modelů nad rámec jejich tréninkových dat, čímž umožňuje inteligentnější, škálovatelnější a citlivější AI systémy.
+## Cíle výuky
 
----
+Po absolvování této lekce budete umět:
 
-## **🎯 Proč je standardizace v AI důležitá**
+- Vysvětlit, co MCP propojuje a proč je užitečný společný protokol.
+- Určit hostitele, klienta, server a model v jednoduché interakci.
+- Rozlišovat nástroje, zdroje a výzvy.
+- Popsat, jakou roli mají oprávnění a schválení uživatele při požadavku na nástroj.
 
-Jak se generativní AI aplikace stávají složitějšími, je zásadní přijmout standardy, které zajistí **škálovatelnost, rozšiřitelnost, udržovatelnost** a **vyhnutí se závislosti na jednom dodavateli**. MCP tyto potřeby řeší tím, že:
+## Co je Model Context Protocol?
 
-- sjednocuje integrace modelů a nástrojů
-- redukuje křehká, jednorázová vlastní řešení
-- umožňuje koexistenci více modelů od různých dodavatelů v jednom ekosystému
-
-**Poznámka:** I když se MCP prezentuje jako otevřený standard, nejsou plánovány žádné kroky k jeho standardizaci prostřednictvím existujících standardizačních orgánů jako IEEE, IETF, W3C, ISO nebo jiných.
-
----
-
-## **📚 Výukové cíle**
-
-Na konci tohoto článku budete schopni:
-
-- Definovat **Model Context Protocol (MCP)** a jeho případy použití
-- Pochopit, jak MCP standardizuje komunikaci mezi modelem a nástrojem
-- Identifikovat základní součásti architektury MCP
-- Prozkoumat reálné aplikace MCP v podnikovém i vývojářském kontextu
-
----
-
-## **💡 Proč je Model Context Protocol (MCP) průlomový**
-
-### **🔗 MCP řeší fragmentaci v AI interakcích**
-
-Před MCP vyžadovala integrace modelů s nástroji:
-
-- vlastní kód pro každou kombinaci model-nástroj
-- nestandardizované API pro každého dodavatele
-- častá přerušení kvůli aktualizacím
-- špatnou škálovatelnost s rostoucím počtem nástrojů
-
-### **✅ Výhody standardizace MCP**
-
-| **Výhoda**                | **Popis**                                                                      |
-|--------------------------|--------------------------------------------------------------------------------|
-| Interoperabilita         | LLM hladce spolupracují s nástroji různých dodavatelů                         |
-| Konzistence              | Jednotné chování napříč platformami a nástroji                                |
-| Znovupoužitelnost        | Nástroje vyvinuté jednou lze využít v různých projektech a systémech         |
-| Rychlejší vývoj          | Snížení doby vývoje díky využití standardizovaných, plug-and-play rozhraní    |
+Protokol **Model Context Protocol (MCP)** je **otevřený protokol,** jehož prostřednictvím se aplikace s umělou inteligencí
+propojují s daty a operacemi. Protokol je **protokol** soubor pravidel
+pro výměnu zpráv. Velký jazykový model je **velký jazykový model (LLM)** je model trénovaný
+k porozumění jazyku a jeho generování. Nástroj **nástroj** je operace, kterou může aplikace
+vyžádat, například vyhledávání nebo výpočet. MCP **server** je program,
+který nabízí nástroje nebo data. MCP **klient** je součást aplikace, která
+odesílá požadavky serveru. Rozhraní pro programování aplikací (API) je
+způsob, jak může software požádat jinou komponentu o funkčnost. LLM může navrhnout akci, ale aplikace rozhoduje, zda ji provede a jaké
+výsledky modelu předá.
+výsledky modelu předá.
 
 ---
 
-## **🧱 Přehled architektury MCP na vysoké úrovni**
+## Proč je společný protokol důležitý
 
-MCP sleduje **model klient-server**, kde:
+S růstem AI aplikací může společný protokol usnadnit vytváření,
+změny a opakované používání integrací. MCP k tomu přispívá tím, že:
 
-- **MCP hostitelé** provozují AI modely
-- **MCP klienti** iniciují požadavky
-- **MCP servery** poskytují kontext, nástroje a schopnosti
+- poskytuje společné rozhraní mezi klienty a servery aplikací
+- omezuje křehká jednorázová vlastní řešení
+- umožňuje znovu používat kompatibilní servery v různých hostitelských aplikacích
 
-### **Klíčové komponenty:**
+Sledujte
+[oficiální repozitář MCP](https://github.com/modelcontextprotocol/modelcontextprotocol)
+kvůli změnám protokolu a informacím o jeho správě. Otevřený protokol nezaručuje,
+že každá implementace podporuje stejnou revizi nebo volitelné funkce.
 
-- **Zdroje** – statická nebo dynamická data pro modely  
-- **Podněty** – předdefinované pracovní postupy pro řízenou generaci  
-- **Nástroje** – spustitelné funkce jako vyhledávání, výpočty  
-- **Vzorkování** – agentní chování přes rekurzivní interakce (zastaralé v
-    MCP `2026-07-28`; nové implementace by se měly přímo integrovat s poskytovatelem LLM)
+## Jak MCP omezuje opakovanou práci s integracemi
 
-- **Elicitační mechanismus** – požadavky na vstup od uživatele iniciované serverem
-- **Rooty** – informační umístění v souborovém systému relevantní pro server
-    (zastaralé v MCP `2026-07-28`; preferujte parametry nástrojů, URI zdrojů nebo
-    konfiguraci serveru)
+Bez společného protokolu může aplikace potřebovat samostatnou integraci
+pro každý nástroj nebo zdroj dat. MCP nahrazuje část této opakované práce
+společnými zprávami. Každý server stále potřebuje vlastní integraci se službou,
+kterou zpřístupňuje, a na kompatibilitě a údržbě stále záleží.
 
-### **Architektura protokolu:**
+### Výhody společného protokolu
 
-MCP používá dvouvrstvou architekturu:
-- **Datová vrstva**: JSON-RPC 2.0 zprávy, metadata k požadavku, objevování a
-    protokolové primitivy
-- **Transportní vrstva**: stdio pro lokální podsystémy a Streamable HTTP pro
-    vzdálené servery. Streamable HTTP může používat SSE rámce pro streamované odpovědi,
-    ale starší HTTP+SSE transport je zastaralý.
+| Výhoda | Popis |
+| --- | --- |
+| Kompatibilita | Společný způsob komunikace mezi různými aplikacemi |
+| Konzistence | Společné formáty zpráv |
+| Opakované použití | Servery lze sdílet s hostiteli, kteří mají oprávnění je používat |
+| Rychlejší vývoj | Sdílené knihovny omezují opakovanou práci s integracemi |
 
 ---
 
-## Jak fungují MCP servery
+## Architektura MCP
 
-MCP servery fungují následovně:
+MCP využívá **model klient–server,**, v němž:
 
-- **Průběh požadavku:**
-    1. Požadavek je iniciován koncovým uživatelem nebo softwarem jednajícím jeho jménem.
-    2. **MCP klient** odešle požadavek na **MCP hostitele**, který spravuje runtime AI modelu.
-    3. **AI model** přijme uživatelský podnět a může požádat o přístup k externím nástrojům nebo datům prostřednictvím jednoho či více volání nástrojů.
-    4. **MCP hostitel**, nikoli přímo model, komunikuje se správnými **MCP servery** pomocí standardizovaného protokolu.
-- **Funkce MCP hostitele:**
-    - **Registr nástrojů**: Udržuje katalog dostupných nástrojů a jejich schopností.
-    - **Autentifikace**: Ověřuje oprávnění pro přístup k nástrojům.
-    - **Správce požadavků**: Zpracovává příchozí požadavky na nástroje od modelu.
-    - **Formátovač odpovědí**: Strukturizuje výstupy nástrojů do podoby, kterou model rozumí.
-- **Provoz MCP serveru:**
-    - **MCP hostitel** směruje volání nástrojů na jeden či více **MCP serverů**, z nichž každý poskytuje specializované funkce (např. vyhledávání, výpočty, dotazy do databáze).
-    - **MCP servery** vykonají své operace a vrací výsledky zpátky **MCP hostiteli** v jednotném formátu.
-    - **MCP hostitel** formátuje a předává tyto výsledky AI modelu.
-- **Dokončení odpovědi:**
-    - **AI model** zahrnuje výstupy nástrojů do finální odpovědi.
-    - **MCP hostitel** odešle tuto odpověď zpět **MCP klientovi**, který ji dodá koncovému uživateli nebo volajícímu softwaru.
-    
+- **Hostitelé MCP** jsou aplikace, například editor kódu nebo asistent, které koordinují
+  přístup k modelu, interakci s uživatelem a oprávnění. Hostitel může využívat místní model
+  nebo vzdáleného poskytovatele modelu.
+- **Klienti MCP** jsou komponenty protokolu v hostiteli, které odesílají požadavky
+  serverům MCP.
+- **Servery MCP** nabízejí nástroje, zdroje, výzvy a další funkce protokolu.
+
+### Co může server nabízet
+
+- **Zdroje** – Data, která může klient číst, například dokument.
+- **Výzvy** – Opakovaně použitelné šablony zpráv, které uživatelům nebo aplikacím pomáhají
+  vést model.
+- **Nástroje** – Operace, které může klient vyžádat, například vyhledávání nebo výpočet.
+
+Následující volitelné podrobnosti protokolu nejsou pro cvičení potřeba:
+
+- **Další vstup** – Pokud server potřebuje k dokončení operace další informace,
+  může požádat hostitele, aby si je vyžádal. Hostitel se může zeptat
+  uživatele, zkontrolovat svá pravidla a odeslat nový požadavek se schválenou odpovědí.
+- **Sampling** – Starší funkce, která serveru umožňovala požádat hostitele o použití jeho
+  modelu. Sampling je zastaralá funkce (a její použití se v nových implementacích
+  nedoporučuje) v MCP `2026-07-28`. Nové servery by funkci Sampling neměly používat.
+  Server, který potřebuje model, může použít samostatné, schválené připojení ke
+  službě poskytující model. MCP modely nespouští.
+- **Roots** – Starší funkce pro sdílení umístění v souborovém systému se serverem.
+  Roots je zastaralá funkce (a její použití se v nových implementacích nedoporučuje) v MCP
+  `2026-07-28`. Místo toho použijte vstupy nástrojů, identifikátory zdrojů nebo důvěryhodnou konfiguraci
+  serveru.
+
+### Jak se přenášejí zprávy
+
+MCP určuje zprávy i způsob jejich přenosu:
+
+- **Zprávy**: MCP používá JSON-RPC 2.0, běžný způsob, jakým software odesílá
+  požadavky a odpovědi.
+- **Přenos**: Standardní vstup a výstup (stdio) umožňuje hostiteli komunikovat
+  s místním programem. Streamable HTTP se připojuje k serveru přes HTTP; server
+  může běžet na stejném počítači nebo na jiném. K odesílání odpovědi po částech, jakmile jsou připravené, může používat
+  události odesílané serverem (SSE) Starší přenos HTTP+SSE
+  je zastaralý (a jeho použití se v nových implementacích nedoporučuje).
+
+Podrobnosti o zprávách si zatím nemusíte pamatovat. V MCP `2026-07-28`každý
+požadavek obsahuje v metadatech podrobnosti o protokolu a klientovi (doplňující
+informace připojené k požadavku). Server může klientovi sdělit, které
+funkce podporuje. Pokud se jejich verze protokolu neshodují, server
+vrátí chybu. Aplikace nadále odpovídá za sledování vlastního
+stavu a rozhodování o tom, kdo smí provést jednotlivé akce.
+
+---
+
+## Jak funguje požadavek MCP
+
+Asistent může například použít server s kalkulačkou, aby odpověděl na otázku:
+
+1. Uživatel položí otázku hostiteli. Hostitel ověří, jaké funkce server nabízí,
+   a prostřednictvím svého klienta MCP zobrazí seznam dostupných nástrojů.
+2. Model obdrží povolený kontext a popisy nástrojů a může navrhnout
+   volání nástroje.
+3. Hostitel zkontroluje pravidla pro povolené akce, vyžádá případné potřebné schválení
+   a odešle volání prostřednictvím klienta. Server samostatně ověří,
+   zda je požadavek povolen.
+4. Server provede operaci a vrátí výsledek hostiteli. Hostitel jej může předat modelu
+   a poté zobrazí odpověď uživateli.
+
+Následující diagram také znázorňuje volitelný druhý server. Hostitel
+komunikuje se svým modelem odděleně od klientů MCP.
 
 ```mermaid
 ---
-title: MCP Architecture and Component Interactions
-description: A diagram showing the flows of the components in MCP.
+title: How an application uses MCP
+description: >-
+  An application connects separately to its AI model and to local or remote
+  MCP servers.
 ---
 graph TD
-    Client[MCP klient/aplikace] -->|Odesílá požadavek| H[MCP hostitel]
-    H -->|Volá| A[AI model]
-    A -->|Požadavek na volání nástroje| H
-    H -->|MCP Protocol| T1[MCP Server Tool 01: Webové vyhledávání
-    H -->|MCP Protocol| T2[MCP Server Tool 02: Kalkulační nástroj
-    H -->|MCP Protocol| T3[MCP Server Tool 03: Nástroj přístupu k databázi
-    H -->|MCP Protocol| T4[MCP Server Tool 04: Nástroj souborového systému
-    H -->|Odesílá odpověď| Client
-
-    subgraph "Složky MCP Hostitele"
-        H
-        G[Registr nástrojů]
-        I[Autentizace]
-        J[Zpracovatel požadavků]
-        K[Formátovač odpovědí]
+    accTitle: How an application uses MCP
+    accDescr: The application connects to an AI model separately from two MCP clients. One client connects to a local calculator server over standard input and output; the other connects to a remote search server over Streamable HTTP.
+    User[User] <-->|Question and answer| H[Application and permission rules]
+    H <-->|Model connection| A[Local or remote AI model]
+    subgraph Host["Application's MCP clients"]
+        H <-->|MCP messages| C1[MCP client A]
+        H <-->|MCP messages| C2[MCP client B]
     end
-
-    H <--> G
-    H <--> I
-    H <--> J
-    H <--> K
-
-    style A fill:#f9d5e5,stroke:#333,stroke-width:2px
-    style H fill:#eeeeee,stroke:#333,stroke-width:2px
-    style Client fill:#d5e8f9,stroke:#333,stroke-width:2px
-    style G fill:#fffbe6,stroke:#333,stroke-width:1px
-    style I fill:#fffbe6,stroke:#333,stroke-width:1px
-    style J fill:#fffbe6,stroke:#333,stroke-width:1px
-    style K fill:#fffbe6,stroke:#333,stroke-width:1px
-    style T1 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T2 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T3 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T4 fill:#c2f0c2,stroke:#333,stroke-width:1px
+    C1 <-->|MCP over stdio| S1[Local calculator server]
+    C2 <-->|MCP over Streamable HTTP| S2[Remote search server]
 ```
 
-## 👨‍💻 Jak postavit MCP server (s příklady)
+**Textový popis:** Aplikace komunikuje s modelem umělé inteligence samostatně. Používá
+jednoho klienta MCP ke komunikaci s místním serverem kalkulačky a dalšího klienta MCP
+ke komunikaci se vzdáleným vyhledávacím serverem. Uživatel pošle otázku aplikaci
+a obdrží její odpověď.
 
-MCP servery umožňují rozšířit schopnosti LLM poskytováním dat a funkcionality. 
+## Později vytvořte server
 
-Připraveno to vyzkoušet? Zde jsou jazykově a/nebo stackově specifické SDK s příklady vytvoření jednoduchých MCP serverů v různých jazycích/stackech:
+Servery MCP umožňují AI aplikacím využívat více nástrojů a dat.
 
-- **Python SDK**: https://github.com/modelcontextprotocol/python-sdk
+Po lekci se základními pojmy vás úvodní lekce provedou
+vytvořením serveru a klienta. Sada pro vývoj softwaru (SDK) poskytuje
+knihovny a příklady pro práci s MCP:
 
-- **TypeScript SDK**: https://github.com/modelcontextprotocol/typescript-sdk
+- [SDK pro Python](https://github.com/modelcontextprotocol/python-sdk)
 
-- **Java SDK**: https://github.com/modelcontextprotocol/java-sdk
+- [SDK pro TypeScript](https://github.com/modelcontextprotocol/typescript-sdk)
 
-- **C#/.NET SDK**: https://github.com/modelcontextprotocol/csharp-sdk
+- [SDK pro Javu](https://github.com/modelcontextprotocol/java-sdk)
 
+- [SDK pro C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
 
-## 🌍 Reálné případy použití MCP
+Lekce [První server](../03-GettingStarted/01-first-server/README.md) je
+praktickým výchozím bodem po lekci se základními pojmy. Praktické
+[implementace](../04-PracticalImplementation/README.md) jsou
+volitelným pozdějším zdrojem informací. Řiďte se pokyny k nastavení a kompatibilitě v každé lekci; samotná verze SDK kompatibilitu protokolu nezaručuje.
+Řiďte se pokyny k nastavení a kompatibilitě v každé lekci; samotná verze SDK kompatibilitu protokolu nezaručuje.
 
-MCP umožňuje širokou škálu aplikací rozšiřujících AI schopnosti:
+## Příklady použití MCP
 
-| **Aplikace**                  | **Popis**                                                                    |
-|------------------------------|------------------------------------------------------------------------------|
-| Podniková integrace dat       | Připojení LLM k databázím, CRM nebo interním nástrojům                       |
-| Agentní AI systémy            | Umožnění autonomních agentů s přístupem k nástrojům a pracovními postupy rozhodování |
-| Multimodální aplikace         | Kombinace textových, obrazových a zvukových nástrojů v jediné sjednocené AI aplikaci |
-| Integrace dat v reálném čase  | Přinášení živých dat do AI interakcí pro přesnější, aktuální výstupy          |
+MCP umožňuje AI aplikacím používat různé nástroje a data:
 
+| Aplikace | Popis |
+| --- | --- |
+| Podnikové informace | Vyhledávání informací ve schválených podnikových systémech |
+| Vícekrokové úlohy | Kombinování povolených nástrojů k dokončení úlohy |
+| Aplikace pro text, obrázky a zvuk | Práce s podporovanými typy obsahu |
+| Aktuální data | Získávání aktuálních informací ze zdroje dat |
 
-### 🧠 MCP = univerzální standard pro AI interakce
+### Společné rozhraní, nikoli API modelu
 
-Model Context Protocol (MCP) funguje jako univerzální standard pro AI interakce, podobně jako USB-C standardizoval fyzická připojení zařízení. Ve světě AI MCP poskytuje konzistentní rozhraní, které umožňuje modelům (klientům) bezproblémově se integrovat s externími nástroji a poskytovateli dat (servery). Tím je eliminována potřeba různých, na míru šitých protokolů pro každé API nebo datový zdroj.
+Přirovnání k USB-C pomáhá pochopit společné rozhraní, ale má
+své meze. MCP standardizuje komunikaci mezi klienty a servery aplikací,
+nikoli způsob, jakým jazykový model vytváří odpověď, ani fungování každé služby. Server
+stále potřebuje kód pro připojení ke svému zdroji dat a hostitel se stále musí
+připojit k jazykovému modelu, kontrolovat oprávnění a podporovat stejnou verzi MCP
+jako jeho servery.
 
-V rámci MCP nástroj kompatibilní s MCP (označovaný jako MCP server) dodržuje jednotný standard. Tyto servery mohou uvádět nástroje nebo akce, které nabízejí, a vykonávat je na požádání AI agentem. Platformy AI agentů podporující MCP jsou schopny objevovat dostupné nástroje ze serverů a vyvolávat je prostřednictvím tohoto standardizovaného protokolu.
+Server může nabízet více nástrojů. Každý nástroj má název, popis a
+schéma vstupu (popis informací, které očekává). Kompatibilní
+klient může zobrazit seznam nástrojů a požádat server o spuštění jednoho z nich. Nástroj je jedna
+operace nabízená serverem, nikoli jiné označení serveru.
 
-### 💡 Usnadňuje přístup k znalostem
+### Přístup k informacím
 
-Kromě nabízení nástrojů MCP také usnadňuje přístup ke znalostem. Umožňuje aplikacím poskytovat kontext velkým jazykovým modelům (LLM) tím, že je propojuje s různými datovými zdroji. Například MCP server může reprezentovat dokumentové úložiště společnosti, což umožňuje agentům na vyžádání získávat relevantní informace. Jiný server může vykonávat specifické akce jako odesílání e-mailů nebo aktualizaci záznamů. Z pohledu agenta jsou to jednoduše nástroje – některé vrací data (znalostní kontext), jiné provádějí akce. MCP obě tyto funkce efektivně spravuje.
+Server může také zpřístupnit informace aplikaci. Například
+může aplikaci umožnit vyhledávat dokumenty ve firemní knihovně. Jiný server
+může nabízet nástroje pro odesílání e-mailů nebo aktualizaci záznamů. Klient může dokument přečíst jako zdroj nebo požádat server o spuštění vyhledávacího nástroje; zdroje a
+nástroje jsou odlišné funkce.
+nástroje jsou odlišné funkce.
 
-Agent připojující se k MCP serveru se automaticky naučí dostupné schopnosti a přístupná data serveru prostřednictvím standardního formátu. Tato standardizace umožňuje dynamickou dostupnost nástrojů. Například přidání nového MCP serveru do systému agenta okamžitě zpřístupní jeho funkce bez potřeby dalšího přizpůsobování instrukcí agenta.
+Po nastavení serveru a schválení jeho použití může hostitel zjistit, které
+funkce nabízí, a prostřednictvím standardního formátu zobrazit seznam povolených nástrojů nebo zdrojů.
+Stále může být potřeba konfigurace, přihlašovací údaje, schválení uživatele nebo podporovaný model.
+Vrácené popisy a obsah jsou nedůvěryhodná data, nikoli
+oprávnění k obejití pravidel hostitele.
 
-Tato zjednodušená integrace odpovídá toku znázorněnému na následujícím diagramu, kde servery poskytují jak nástroje, tak znalosti, což zajišťuje bezproblémovou spolupráci systémů.
+Následující diagram znázorňuje aplikaci, která používá dva servery pro různé
+informace a operace.
 
-### 👉 Příklad: škálovatelné agentní řešení
+### Příklad: aplikace se dvěma servery
 
 ```mermaid
 ---
-title: Scalable Agent Solution with MCP
-description: A diagram illustrating how a user interacts with an LLM that connects to multiple MCP servers, with each server providing both knowledge and tools, creating a scalable AI system architecture
+title: An application connected to two MCP servers
+description: >-
+  An application connects to its AI model and to two servers that offer
+  information and tools.
 ---
 graph TD
-    User -->|Výzva| LLM
-    LLM -->|Odezva| User
-    LLM -->|MCP| ServerA
-    LLM -->|MCP| ServerB
-    ServerA -->|Univerzální konektor| ServerB
-    ServerA --> KnowledgeA
-    ServerA --> ToolsA
-    ServerB --> KnowledgeB
-    ServerB --> ToolsB
-
-    subgraph Server A
-        KnowledgeA[Znalosti]
-        ToolsA[Nástroje]
+    accTitle: An application connected to two MCP servers
+    accDescr: The user asks the application a question. The application connects to its AI model and separately connects to two MCP servers that provide information and tools. The application controls which results it shares with the model.
+    User <-->|Prompt and response| Host
+    Host <-->|Model connection| LLM
+    Host <-->|MCP client A| ServerA
+    Host <-->|MCP client B| ServerB
+    subgraph ServerA["MCP server A"]
+        KnowledgeA[Information A]
+        ToolsA[Tools]
     end
 
-    subgraph Server B
-        KnowledgeB[Znalosti]
-        ToolsB[Nástroje]
-    end
-```
-Univerzální konektor umožňuje MCP serverům komunikovat a sdílet mezi sebou schopnosti, což dovoluje serveru A delegovat úkoly na server B nebo přistupovat k jeho nástrojům a znalostem. To federuje nástroje a data napříč servery a podporuje škálovatelné a modulární agentní architektury. Díky standardizaci vystavení nástrojů může agent dynamicky objevovat a směrovat požadavky mezi servery bez pevně zakódovaných integrací.
-
-
-Federace nástrojů a znalostí: Nástroje a data jsou dostupné přes servery, což umožňuje škálovatelnější a modulárnější agentní architektury.
-
-### 🔄 Pokročilé scénáře MCP s integrací LLM na straně klienta
-
-Kromě základní architektury MCP existují pokročilé scénáře, kde jak klient, tak server obsahují LLM, což umožňuje sofistikovanější interakce. Na následujícím diagramu může být **klientská aplikace** IDE s řadou dostupných MCP nástrojů pro použití LLM:
-
-```mermaid
----
-title: Advanced MCP Scenarios with Client-Server LLM Integration
-description: A sequence diagram showing the detailed interaction flow between user, client application, client LLM, multiple MCP servers, and server LLM, illustrating tool discovery, user interaction, direct tool calling, and feature negotiation phases
----
-sequenceDiagram
-    autonumber
-    actor User as 👤 Uživatel
-    participant ClientApp as 🖥️ Klientská aplikace
-    participant ClientLLM as 🧠 Klientský LLM
-    participant Server1 as 🔧 MCP Server 1
-    participant Server2 as 📚 MCP Server 2
-    participant ServerLLM as 🤖 Serverový LLM
-    
-    %% Fáze objevování
-    rect rgb(220, 240, 255)
-        Note over ClientApp, Server2: FÁZE OBJEVOVÁNÍ NÁSTROJŮ
-        ClientApp->>+Server1: Požádat o dostupné nástroje / zdroje
-        Server1-->>-ClientApp: Vrátit seznam nástrojů (JSON)
-        ClientApp->>+Server2: Požádat o dostupné nástroje / zdroje
-        Server2-->>-ClientApp: Vrátit seznam nástrojů (JSON)
-        Note right of ClientApp: Uložit kombinovaný katalog<br/>nástrojů lokálně
-    end
-    
-    %% Uživatelská interakce
-    rect rgb(255, 240, 220)
-        Note over User, ClientLLM: FÁZE UŽIVATELSKÉ INTERAKCE
-        User->>+ClientApp: Zadat dotaz v přirozeném jazyce
-        ClientApp->>+ClientLLM: Přeposlat dotaz + katalog nástrojů
-        ClientLLM->>-ClientLLM: Analyzovat dotaz a vybrat nástroje
-    end
-    
-    %% Scénář A: Přímé volání nástrojů
-    alt Přímé volání nástrojů
-        rect rgb(220, 255, 220)
-            Note over ClientApp, Server1: SCÉNÁŘ A: PŘÍMÉ VOLÁNÍ NÁSTROJŮ
-            ClientLLM->>+ClientApp: Požádat o spuštění nástroje
-            ClientApp->>+Server1: Spustit konkrétní nástroj
-            Server1-->>-ClientApp: Vrátit výsledky
-            ClientApp->>+ClientLLM: Zpracovat výsledky
-            ClientLLM-->>-ClientApp: Vygenerovat odpověď
-            ClientApp-->>-User: Zobrazit finální odpověď
-        end
-    
-    %% Scénář B: Vyjednávání funkcí (styl VS Code)
-    else Vyjednávání funkcí (styl VS Code)
-        rect rgb(255, 220, 220)
-            Note over ClientApp, ServerLLM: SCÉNÁŘ B: VYJEDNÁVÁNÍ FUNKCÍ
-            ClientLLM->>+ClientApp: Identifikovat potřebné schopnosti
-            ClientApp->>+Server2: Vyjednat funkce / schopnosti
-            Server2->>+ServerLLM: Požádat o další kontext
-            ServerLLM-->>-Server2: Poskytnout kontext
-            Server2-->>-ClientApp: Vrátit dostupné funkce
-            ClientApp->>+Server2: Zavolat vyjednané nástroje
-            Server2-->>-ClientApp: Vrátit výsledky
-            ClientApp->>+ClientLLM: Zpracovat výsledky
-            ClientLLM-->>-ClientApp: Vygenerovat odpověď
-            ClientApp-->>-User: Zobrazit finální odpověď
-        end
+    subgraph ServerB["MCP server B"]
+        KnowledgeB[Information B]
+        ToolsB[Tools]
     end
 ```
 
-## 🔐 Praktické výhody MCP
+**Textový popis:** Uživatel položí aplikaci otázku. Aplikace
+používá připojení k modelu pro AI model a samostatné klienty MCP pro dva
+servery. Každý server může poskytovat informace a nástroje. Aplikace
+řídí, které výsledky předá modelu.
 
-Zde jsou praktické výhody používání MCP:
+Hostitel kombinuje povolené nástroje a data z více serverů. MCP servery mezi sebou
+automaticky nepropojuje. Server se také může pomocí klienta MCP připojit k jinému serveru, ale to vyžaduje vlastní nastavení,
+přihlašovací údaje, oprávnění a bezpečnostní kontroly.
+přihlašovací údaje, oprávnění a bezpečnostní kontroly.
 
-- **Aktuálnost**: Modely mají přístup k aktuálním informacím nad rámec svých tréninkových dat
-- **Rozšíření schopností**: Modely mohou využívat specializované nástroje pro úkoly, na které nebyly trénovány
-- **Snížení halucinací**: Externí datové zdroje poskytují faktické základy
-- **Soukromí**: Citlivá data mohou zůstat v zabezpečeném prostředí místo vkládání do podnětů
+Kombinování serverů neslučuje jejich oprávnění. Každému připojení poskytněte pouze
+nezbytný přístup. Nikdy nepředávejte přístupový token jedné služby (přihlašovací údaj, který
+prokazuje oprávnění k přístupu) jiné službě.
 
-## 📌 Klíčová shrnutí
+### Volitelné: další vstup během volání nástroje
 
-Následující jsou klíčová shrnutí použití MCP:
+Tento volitelný příklad rozšiřuje výše uvedenou funkci dalšího vstupu. Pokud server
+nemůže dokončit operaci bez dalších informací, požádá o ně hostitele.
+Hostitel rozhodne, zda se zeptá uživatele a zda je odpověď povolená.
+Poté odešle serveru nový požadavek. Server vrátí výsledek hostiteli,
+který rozhodne, jaké informace předat modelu.
 
-- **MCP** standardizuje způsob interakce AI modelů s nástroji a daty
-- Podporuje **rozšiřitelnost, konzistenci a interoperabilitu**
-- MCP pomáhá **zkrátit dobu vývoje, zlepšit spolehlivost a rozšířit schopnosti modelu**
-- Klient-server architektura **umožňuje flexibilní, rozšiřitelné AI aplikace**
+## Praktické přínosy a omezení
 
-## 🧠 Cvičení
+MCP může aplikaci pomoci:
 
-Zamyslete se nad AI aplikací, kterou byste chtěli vytvořit.
+- **Získávat aktuální informace**: Modely mohou využívat informace ze zdrojů mimo
+  svá tréninková data.
+- **Používat specializované operace**: Modely mohou požádat nástroje o provedení úloh, které samy nedokážou
+  vykonat.
+- **Používat další kontext**: Získané informace mohou pomoci s odpovědí na otázku,
+  ale mohou být neúplné, nesprávné nebo škodlivé a je třeba je ověřovat.
+- **Řídit sdílená data**: Hostitel může omezit, která data se dostanou k modelu.
+  Samotné MCP nezaručuje soukromí ani nezabraňuje tomu, aby se citlivá data dostala do
+  výzev, protokolů nebo výsledků nástrojů
 
-- Které **externí nástroje nebo data** by mohly rozšířit její schopnosti?
-- Jak by MCP mohl usnadnit integraci **jednodušeji a spolehlivěji?**
+## Volitelné praktické cvičení: spusťte místní server kalkulačky
+
+Níže uvedené cvičení k zamyšlení nevyžaduje žádný software. Pokud si chcete vyzkoušet, jak klient MCP
+komunikuje se skutečným serverem, spusťte test kalkulačky v Pythonu z repozitáře.
+Test spustí server jako místní proces, ověří jeho podporu protokolu
+a zavolá jeho nástroje kalkulačky prostřednictvím standardního vstupu a výstupu
+(stdio). Nepřipojuje se ke cloudové službě a nevyžaduje klíč API. Zdrojový kód serveru
+a jeho testy najdete v
+[`03-GettingStarted/samples/python`](../03-GettingStarted/samples/python/README.md).
+
+**Požadavky:** Místní kopie tohoto repozitáře, CPython 3.13.17 a
+připojení k internetu ke stažení balíčků. Stáhněte a rozbalte repozitář
+nebo použijte existující kopii. V těchto příkazech je kořenovým adresářem repozitáře
+složka obsahující `03-GettingStarted`; začněte v ní. Ukázka připíná verzi Python
+SDK MCP na verzi 2.3.0. Tyto příkazy vytvoří virtuální prostředí ve složce ukázky,
+takže se balíčky nenainstalují do systémového Pythonu. Prostředí není nutné
+aktivovat ani server spouštět ručně.
+
+1. Přejděte do složky ukázky a ověřte, že je Python nainstalovaný. Příkaz pro zjištění verze
+   by měl vypsat `Python 3.13.17`.
+2. Vytvořte izolované prostředí, nainstalujte ukázku a závislosti pro testování
+   a spusťte test.
+
+**PowerShell (Windows):**
+
+```powershell
+cd 03-GettingStarted
+cd samples\python
+python --version
+python -m venv .venv
+$d = '.\.venv\Scripts'
+$p = "$d\python.exe"
+& $p -m pip install `
+  -r requirements.txt `
+  'pytest>=9.2.0,<10'
+& $p -m pytest -q `
+  test_calculator.py
+```
+
+**Bash (macOS a Linux):**
+
+```bash
+cd 03-GettingStarted
+cd samples/python
+python3 --version
+python3 -m venv .venv
+p=.venv/bin/python
+"$p" -m pip install \
+  -r requirements.txt \
+  'pytest>=9.2.0,<10'
+"$p" -m pytest -q \
+  test_calculator.py
+```
+
+**Očekávaný výsledek:** Pytest vypíše `1 passed`. Test ověří, že
+klient zjistí, že server podporuje MCP `2026-07-28`, a poté zavolá
+kalkulačkou ověřte, že sčítání, odčítání, násobení a
+dělení vracejí očekávané výsledky a dělení nulou vrací chybu.
+
+**Řešení problémů:** Pokud Python hlásí jinou verzi, nainstalujte CPython
+3.13.17 a pomocí tohoto interpretu vytvořte prostředí. Pokud se zobrazí
+`ModuleNotFoundError` pro `mcp` nebo `pytest`, spusťte znovu `pip install` příkaz
+uvedený výše a poté spusťte test pomocí interpretu Python ze stejného virtuálního prostředí.
+Pokud složku se vzorovým projektem nemůžete najít, vraťte se do kořenové složky úložiště
+a zkuste to znovu. Neúspěšný test obsahuje tvrzení nebo chybu serveru, které je třeba
+vyřešit; nepovažujte ho za úspěšný výsledek.
+
+## Cvičení: sledujte průběh požadavku
+
+K tomuto cvičení není potřeba žádný software ani účet. Představte si, že požádáte asistenta
+o výpočet `12 + 8`. Jeho hostitel má přístup ke kalkulačkovému serveru MCP.
+
+1. Určete hostitele, klienta, server a model v tomto scénáři.
+2. Sledujte cestu požadavku od otázky uživatele až po odpověď. Kdo rozhoduje
+   o tom, zda se navržený výpočet provede?
+3. Pokud server nabízí také nástroj, který maže soubory, měl by samotný návrh modelu
+   opravňovat k provedení této akce?
+
+### Ověřte si své znalosti
+
+1. Aplikace asistenta je **hostitel**. Její klient MCP **odesílá** požadavky kalkulačkovému
+   serveru **Server**. Jazykový **model** interpretuje
+   otázku a může navrhnout výpočet.
+2. Hostitel poskytuje modelu popisy povolených nástrojů. Pokud model
+   navrhne výpočet, hostitel ověří zásady a případné požadované schválení,
+   poté jeho klient odešle požadavek serveru. Server vrátí výsledek `20`;
+   a hostitel jej může předat modelu a zobrazit odpověď. V tomto myšlenkovém cvičení
+   žádný server ve skutečnosti spuštěn nebyl.
+3. Ne. Hostitel musí vynucovat své zásady a získat případné požadované schválení;
+   server samostatně vynucuje řízení přístupu. S výsledky nástrojů zacházejte jako s
+   nedůvěryhodnými daty, nikoli jako s pokyny k obcházení těchto kontrol.
+
+Pokud jste zaměnili klienta a server, vraťte se k [architektuře MCP](#mcp-architecture)
+a přečtěte si textový popis následující po diagramu. Pokud si nejste jisti
+schválením, projděte si [Jak funguje požadavek MCP](#how-an-mcp-request-works).
+
+## Klíčová shrnutí
+
+Při používání MCP mějte na paměti tato klíčová shrnutí:
+
+- **MCP** standardizuje způsob, jakým klientské aplikace komunikují se servery, které
+  nabízejí nástroje a data; integrace modelů je oddělená
+- Usnadňuje **přidávání nástrojů a dat** do aplikace
+- Používá **konzistentní zprávy** pro komunikaci
+- Umožňuje aplikacím **znovu používat kompatibilní servery** pro více úloh
 
 ## Další zdroje
 
-- [MCP GitHub Repository](https://github.com/modelcontextprotocol)
+- [Repozitář MCP na GitHubu](https://github.com/modelcontextprotocol)
 
+## Pokračujte dál
 
-## Co bude dál
-
-Dále: [Kapitola 1: Základní koncepty](../01-CoreConcepts/README.md)
+Předchozí: [Přehled osnovy](../README.md) · Další:
+[Základní pojmy](../01-CoreConcepts/README.md)
 
 ---
 

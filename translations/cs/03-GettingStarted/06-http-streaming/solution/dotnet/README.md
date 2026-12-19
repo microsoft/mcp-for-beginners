@@ -1,4 +1,20 @@
-# Spuštění tohoto příkladu
+# Server .NET Streamable HTTP
+
+Tato lekce odpovídá specifikaci [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) a používá oficiální C# SDK 2.4.1.
+
+Spusťte místní kalkulačkový server přes Streamable HTTP.
+
+## Co se naučíte
+
+Vyhledat a zavolat nástroj pro sčítání na serveru HTTP.
+
+## Předpoklady
+
+Použijte [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15) a [Node.js 26.14.0 LTS](https://nodejs.org/) (pro Inspector 2.18.0).
+Následující příkazy spusťte z tohoto adresáře.
+Projděte si lekci [o Streamable HTTP](../../README.md).
+
+SDK obsluhuje bezstavové požadavky s `server/discover`, metadaty verze a funkcí pro každý požadavek a poli `resultType` Současní klienti HTTP odesílají `Mcp-Method` a při volání nástrojů také `Mcp-Name`; neprobíhá žádné inicializační navázání spojení ani protokolová relace.
 
 ## -1- Instalace závislostí
 
@@ -6,96 +22,91 @@
 dotnet restore
 ```
 
-## -2- Spuštění příkladu
+## -2- Spuštění ukázky
 
 ```bash
 dotnet run
 ```
 
-## -3- Testování příkladu
+Server se ve výchozím nastavení naváže na `127.0.0.1:3001` a obsluhuje MCP přes Streamable
+HTTP na adrese `/mcp`. Výchozí seznam povolených hostitelů povoluje pouze názvy pro loopback a adresy
+. Požadavky bez hlavičky `Origin` jsou přijímány; zadaná hlavička
+`Origin` se musí přesně shodovat se schématem a autoritou požadavku. Tato místní
+ukázka nepoužívá ověřování. Před vzdáleným zpřístupněním přidejte HTTPS a autorizaci a nakonfigurujte
+`AllowedHosts` pro název hostitele svého nasazení.
 
-Před spuštěním níže uvedeného příkazu otevřete samostatný terminál (ujistěte se, že server stále běží).
+## -3- Testování ukázky
 
-S běžícím serverem v jednom terminálu otevřete další terminál a spusťte následující příkaz:
+Před spuštěním následujícího příkazu otevřete samostatný terminál, abyste (ověřili, že server stále běží).
+
+Když server běží v jednom terminálu, otevřete další terminál a spusťte následující příkaz:
 
 ```bash
-npx @modelcontextprotocol/inspector http://localhost:3001
+npx @modelcontextprotocol/inspector@2.18.0 http://127.0.0.1:3001/mcp
 ```
 
-Tím by se měl spustit webový server s vizuálním rozhraním, které vám umožní testovat příklad.
+Tím by se měl spustit webový server s vizuálním rozhraním, které vám umožní ukázku otestovat.
 
-> Ujistěte se, že jako typ přenosu je vybrán **Streamable HTTP** a URL je `http://localhost:3001/mcp`.
+> Vyberte **Streamable HTTP** jako typ přenosu a nastavte URL na `http://127.0.0.1:3001/mcp`.
 
-Jakmile je server připojen:
+Po připojení serveru: 
 
-- zkuste vypsat nástroje a spustit `add` s argumenty 2 a 4, měli byste vidět výsledek 6.
-- přejděte na zdroje a šablonu zdrojů, zavolejte "greeting", zadejte jméno a měli byste vidět pozdrav s jménem, které jste zadali.
+- zkuste vypsat nástroje a spustit `add_numbers`, s argumenty 2 a 4 by se ve výsledku mělo zobrazit 6.
+
+> [!NOTE]
+> Metoda C# se volá `AddNumbers`; MCP C SDK ji publikuje# v podobě snake_case snake_case jako `add_numbers`.
 
 ### Testování v režimu CLI
 
-Můžete jej spustit přímo v režimu CLI pomocí následujícího příkazu:
-
-```bash 
-npx @modelcontextprotocol/inspector --cli http://localhost:3001 --method tools/list
-```
-
-Tím se vypíší všechny nástroje dostupné na serveru. Měli byste vidět následující výstup:
-
-```text
-{
-  "tools": [
-    {
-      "name": "AddNumbers",
-      "description": "Add two numbers together.",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "description": "The first number",
-            "type": "integer"
-          },
-          "b": {
-            "description": "The second number",
-            "type": "integer"
-          }
-        },
-        "title": "AddNumbers",
-        "description": "Add two numbers together.",
-        "required": [
-          "a",
-          "b"
-        ]
-      }
-    }
-  ]
-}
-```
-
-Pro spuštění nástroje zadejte:
+Můžete jej spustit přímo v režimu CLI následujícím příkazem:
 
 ```bash
-npx @modelcontextprotocol/inspector --cli http://localhost:3001 --method tools/call --tool-name AddNumbers --tool-arg a=1 --tool-arg b=2
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:3001/mcp --transport http --method tools/list --protocol-era modern
 ```
 
-Měli byste vidět následující výstup:
+Seznam by měl obsahovat `add_numbers` s celočíselnými vstupy `a` a `b`. Úplné
+odpovědi obsahují také `resultType`, `ttlMs`a `cacheScope`.
 
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "3"
-    }
-  ],
-  "isError": false
-}
+Nástroj vyvoláte zadáním:
+
+```bash
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:3001/mcp --transport http --method tools/call --tool-name add_numbers --tool-arg a=1 b=2 --protocol-era modern
 ```
+
+Výsledek nástroje by měl obsahovat `3`.
 
 > [!TIP]
-> Obvykle je mnohem rychlejší spustit inspektor v režimu CLI než v prohlížeči.
-> Přečtěte si více o inspektoru [zde](https://github.com/modelcontextprotocol/inspector).
+> Další informace o nástroji [MCP Inspector](https://github.com/modelcontextprotocol/inspector).
+
+### Automatizovaný test protokolu
+
+V úplné kopii repozitáře postupujte podle [pokynů k testování .NET](../../../tests/dotnet/README.md). Testovací sada ověřuje vyhledání, výpis, `add_numbers`, chyby nepodporované verze, hlavičky metadat HTTP, absenci protokolových relací a odmítnutí nedůvěryhodných originů, neuvedených hostitelů a samostatných streamů GET.
+
+Pokud váš registr npm neobsahuje připnutou verzi Inspectoru, odkazované
+pokyny k testování vysvětlují, jak jej sestavit ze zdrojového kódu. Ponechte
+`--protocol-era modern` beze změny, abyste se vyhnuli zastaralému výchozímu nastavení CLI.
+
+## Řešení potíží
+
+Pokud se Inspector nemůže připojit, zkontrolujte, že server běží na portu 3001 a
+že jste vybrali Streamable HTTP s výše uvedeným koncovým bodem.
+
+## Ověřte své porozumění
+
+Ověřuje tato ukázka na loopbacku volající? Ne. Před vzdáleným zpřístupněním přidejte vhodnou autorizaci
+a opatření pro nasazení.
+
+## Shrnutí
+
+Místní server zpracovává volání kalkulačkového nástroje přes Streamable HTTP.
+
+## Co dál
+
+Pokračujte lekcí [MCP Inspector](../../../13-mcp-inspector/README.md).
 
 ---
 
-**Prohlášení**:  
-Tento dokument byl přeložen pomocí služby pro automatický překlad [Co-op Translator](https://github.com/Azure/co-op-translator). I když se snažíme o přesnost, mějte prosím na paměti, že automatické překlady mohou obsahovat chyby nebo nepřesnosti. Původní dokument v jeho původním jazyce by měl být považován za závazný zdroj. Pro důležité informace doporučujeme profesionální lidský překlad. Neodpovídáme za žádná nedorozumění nebo nesprávné výklady vyplývající z použití tohoto překladu.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Prohlášení o omezení odpovědnosti**:
+Tento dokument byl přeložen pomocí AI překladatelské služby [Co-op Translator](https://github.com/Azure/co-op-translator). Přestože usilujeme o co největší přesnost, mějte prosím na paměti, že automatizované překlady mohou obsahovat chyby nebo nepřesnosti. Originální dokument v jeho mateřském jazyce by měl být považován za autoritativní zdroj. Pro kritické informace se doporučuje profesionální lidský překlad. Nejsme odpovědní za jakékoli nedorozumění nebo nesprávné interpretace vzniklé použitím tohoto překladu.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

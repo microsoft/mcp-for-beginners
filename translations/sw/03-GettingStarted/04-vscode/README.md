@@ -1,142 +1,142 @@
-# Kutumia seva kutoka kwa GitHub Copilot Agent mode
+# Kutumia seva kutoka GitHub Copilot Agent mode
 
-Visual Studio Code na GitHub Copilot vinaweza kutenda kama mteja na kutumia MCP Server. Mbona tungependa kufanya hivyo unaweza kuuliza? Vizuri, hiyo inamaanisha kwamba sifa zozote ambazo MCP Server ina sasa zinaweza kutumika kutoka ndani ya IDE yako. Fikiria unazidisha kwa mfano seva ya MCP ya GitHub, hii itaruhusu kudhibiti GitHub kupitia maagizo badala ya kuandika amri maalum kwenye terminal. Au fikiria lolote kwa ujumla linaloweza kuboresha uzoefu wako wa mtengenezaji lililodhibitiwa kwa lugha ya kawaida. Sasa unaanza kuona faida, sivyo?
+Somo hili linalenga [Vipimo vya MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Kiwango:** Mwanzo. **Makadirio ya muda:** Dakika 45–90, bila kujumuisha usanidi.
+**Sharti la awali:** [Unda mteja](../02-client/README.md), MCP ya ndani
+seva, Visual Studio Code, na kiendelezi cha GitHub Copilot.
+Zoezi hili linatumia Node.js 26.14.0 LTS na nakala kamili ya hazina.
+
+**Mtiririko:** [Iliyotangulia: Mteja aliye na LLM](../03-llm-client/README.md) |
+[Inayofuata: usafirishaji wa stdio](../05-stdio-server/README.md).
+
+Visual Studio Code yenye GitHub Copilot ni mwenyeji wa MCP. Mwenyeji huunda
+mteja wa MCP kwa kila seva, na kufanya zana za seva hiyo zipatikane ndani ya
+kihariri chako. Kwa mfano, seva ya GitHub MCP inaweza kukuwezesha kufanya kazi na GitHub kupitia
+maelekezo badala ya kuandika kila amri kwenye terminal.
 
 ## Muhtasari
 
-Somo hili linaelezea jinsi ya kutumia Visual Studio Code na GitHub Copilot Agent mode kama mteja kwa MCP Server yako.
+Somo hili linaeleza jinsi ya kuunganisha seva ya MCP kwenye kipindi cha Copilot katika
+Visual Studio Code.
 
 ## Malengo ya Kujifunza
 
-Mwishoni mwa somo hili, utakuwa na uwezo wa:
+Kufikia mwisho wa somo hili, utaweza:
 
-- Kutumia MCP Server kupitia Visual Studio Code.
-- Kuendesha uwezo kama zana kupitia GitHub Copilot.
-- Kusanidi Visual Studio Code ili kupata na kusimamia MCP Server yako.
+- Kutumia Seva ya MCP kupitia Visual Studio Code.
+- Kuendesha uwezo kama vile zana kupitia GitHub Copilot.
+- Kusanidi Visual Studio Code ili itafute na kudhibiti Seva yako ya MCP.
 
 ## Matumizi
 
-Unaweza kudhibiti seva yako ya MCP kwa njia mbili tofauti:
+Tumia kiolesura cha VS Code kuongeza seva kwenye kipindi cha Copilot. Kagua amri na ruhusa za
+seva kabla ya kuianzisha.
 
-- Kiolesura cha mtumiaji, utaona jinsi inavyofanywa baadaye katika sura hii.
-- Terminal, inawezekana kudhibiti vitu kutoka terminal kwa kutumia executable ya `code`:
+### Mifano ya awali ya kiolesura
 
-  Kuongeza seva ya MCP kwenye wasifu wako wa mtumiaji, tumia chaguo la mstari wa amri --add-mcp, na toa usanidi wa seva wa JSON kwa namna {\"name\":\"server-name\",\"command\":...}.
+Picha hizi za skrini zinaonyesha kiolesura cha awali. Fuata hatua za sasa
+zilizo hapa chini kwa vipindi vya Copilot.
 
-  ```
-  code --add-mcp "{\"name\":\"my-server\",\"command\": \"uvx\",\"args\": [\"mcp-server-fetch\"]}"
-  ```
+![Menyu ya awali ya hali ya mazungumzo, ikiwa Agent imechaguliwa.](../../../../translated_images/sw/chat-mode-agent.729a22473f822216.webp)
+![Kiteuzi cha awali cha zana kinachoonyesha zana za seva za fetch na memory.](../../../../translated_images/sw/agent-mode-select-tools.522c7ba5df0848f8.webp)
+![Orodha ya awali ya seva inayoonyesha seva za fetch na memory ambazo hazijaanzishwa.](../../../../translated_images/sw/mcp-list-servers.fce89eefe3f30032.webp)
 
-### Picha za Skrini
-
-![Usanidi wa seva ya MCP unaoelekezwa katika Visual Studio Code](../../../../translated_images/sw/chat-mode-agent.729a22473f822216.webp)
-![Uchaguzi wa zana kwa kila kikao cha wakala](../../../../translated_images/sw/agent-mode-select-tools.522c7ba5df0848f8.webp)
-![Kurekebisha makosa kwa urahisi wakati wa maendeleo ya MCP](../../../../translated_images/sw/mcp-list-servers.fce89eefe3f30032.webp)
-
-Hebu tuzungumze zaidi kuhusu jinsi tunavyotumia kiolesura cha kuona katika sehemu zinazofuata.
+Katika sehemu zinazofuata, tutaeleza zaidi jinsi ya kutumia kiolesura cha picha.
 
 ## Mbinu
 
-Hivi ndivyo tunavyohitaji kukabiliana na hili kwa kiwango cha juu:
+Hivi ndivyo tunavyopaswa kushughulikia hili kwa muhtasari:
 
-- Sanidi faili ili kupata MCP Server yetu.
-- Anza/Kuwaunganishe na seva hiyo ili iorodheshe uwezo wake.
-- Tumia uwezo huo kupitia kiolesura cha mazungumzo cha GitHub Copilot Chat.
+- Sanidi faili ili kupata Seva yetu ya MCP.
+- Anzisha/Unganisha kwenye seva hiyo ili ionyeshe uwezo wake.
+- Tumia uwezo huo kupitia kiolesura cha GitHub Copilot Chat.
 
-Vizuri, sasa tunapoelewa mtiririko, hebu jaribu kutumia MCP Server kupitia Visual Studio Code kupitia zoezi.
+Sawa, kwa kuwa sasa tunaelewa mtiririko huu, tujaribu kutumia Seva ya MCP kupitia Visual Studio Code kwa kufanya zoezi.
 
 ## Zoezi: Kutumia seva
 
-Katika zoezi hili, tutasanidi Visual Studio Code ili ipate seva yako ya MCP ili itumike kutoka kiolesura cha mazungumzo cha GitHub Copilot.
+Katika zoezi hili, tutasanidi Visual Studio Code ili ipate seva yako ya MCP na iweze kutumiwa kupitia kiolesura cha GitHub Copilot Chat.
 
-### -0- Hatua ya awali, wezesha ugunduzi wa seva za MCP
+### -1- Jenga seva
 
-Huenda ukahitaji kuwezesha ugunduzi wa seva za MCP.
+Mfano huu unadhania kwamba umefungua hazina hii katika VS Code, na unaanza kwa
+[seva ya kwanza ya TypeScript](../01-first-server/solution/typescript/README.md).
+Jenga seva hiyo kwanza, ndani ya folda yake ya mradi:
 
-1. Nenda kwenye `File -> Preferences -> Settings` ndani Visual Studio Code.
-
-1. Tafuta "MCP" na uwezeshe `chat.mcp.discovery.enabled` katika faili la settings.json.
-
-### -1- Tengeneza faili la usanidi
-
-Anza kwa kutengeneza faili la usanidi katika mzizi wa mradi wako, utahitaji faili inayoitwa MCP.json na kuiweka katika folda inayoitwa .vscode. Inapaswa kuwa kama hii:
-
-```text
-.vscode
-|-- mcp.json
+```bash
+cd 03-GettingStarted/01-first-server/solution/typescript
+npm install
+npm run build
 ```
 
-Ifuatayo, tuchunguie jinsi ya kuongeza kumbukumbu ya seva.
+### -2- Ongeza seva kwenye Copilot
 
-### -2- Sanidi seva
+1. Katika kipindi cha mazungumzo cha VS Code, chagua **Copilot** kama lengwa la kipindi.
+1. Fungua Command Palette, endesha **MCP: Add Server**, kisha uchague **Command
+   (stdio)**.
+1. Weka `node` ikifuatiwa na njia kamili ya
+   `01-first-server/solution/typescript/build/index.js` faili lililojengwa katika nakala yako ya hazina.
+   Weka njia ndani ya alama za nukuu ikiwa ina nafasi.
+1. Ipe seva jina `hello-mcp`, kisha uchague **Global** > **Copilot Global**.
+   Kagua kidokezo cha uaminifu wa seva kabla ya kukikubali.
 
-Ongeza maudhui yafuatayo kwenye *mcp.json*:
+Usanidi unaoongozwa hutumia usanidi asilia wa Copilot. Umbizo la zamani la
+`.vscode/mcp.json` `servers` linadhibitiwa na kihariri na ni la
+Local harness iliyoacha kutumika; vipengee vilivyopo vinavyostahili vinaweza kutumwa mbele, lakini
+havipaswi kutumiwa kama chaguo-msingi kwa usanidi mpya wa Copilot. Tazama
+[marejeleo ya usanidi](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+kwa kushiriki nafasi ya kazi na uoanifu.
 
-```json
-{
-    "inputs": [],
-    "servers": {
-       "hello-mcp": {
-           "command": "node",
-           "args": [
-               "build/index.js"
-           ]
-       }
-    }
-}
-```
+### -3- Endesha zana
 
-Hapa juu ni mfano rahisi jinsi ya kuanzisha seva iliyoandikwa kwa Node.js, kwa runtimes nyingine elezea amri sahihi ya kuanzisha seva kwa kutumia `command` na `args`.
+1. Mwombe Copilot atumie zana ya `hello-mcp` kujumlisha ili kuongeza 22 na 1.
+1. Kagua na uidhinishe mwito wa zana ukiombwa. Angalia maelezo ya mwito wa zana
+   ili kuthibitisha kwamba ilitumia `add` zana na kurudisha 23.
 
-### -3- Anzisha seva
+Ikiwa seva haitaanza, kagua njia kamili, thibitisha kwamba `node` ipo kwenye
+PATH yako, na ukague matokeo ya seva kupitia **MCP: List Servers**. Kwa
+usaidizi zaidi, tazama [Utatuzi wa matatizo ya MCP](https://code.visualstudio.com/docs/agents/run/manage-mcp-servers).
 
-Sasa umeongeza kumbukumbu, hebu anzisha seva:
+## Zoezi la Kufanya
 
-1. Tafuta kumbukumbu yako katika *mcp.json* na hakikisha unapata ikoni ya "play":
-
-  ![Kuanzisha seva katika Visual Studio Code](../../../../translated_images/sw/vscode-start-server.8e3c986612e3555d.webp)  
-
-1. Bonyeza ikoni ya "play", unapaswa kuona ikoni ya zana katika GitHub Copilot Chat ikiongezeka idadi ya zana zinazopatikana. Ukibonyeza ikoni ya zana hizo, utaona orodha ya zana zilizosajiliwa. Unaweza kuchagua/kutoa alama zana yoyote kulingana na ikiwa unataka GitHub Copilot izitumie kama muktadha:
-
-  ![Kuanzisha seva katika Visual Studio Code](../../../../translated_images/sw/vscode-tool.0b3bbea2fb7d8c26.webp)
-
-1. Kuendesha zana, andika maelekezo unayoyajua yataendana na maelezo ya moja ya zana zako, kwa mfano maelekezo kama "ongeza 22 kwa 1":
-
-  ![Kuendesha zana kutoka GitHub Copilot](../../../../translated_images/sw/vscode-agent.d5a0e0b897331060.webp)
-
-  Unapaswa kuona majibu yake ni 23.
-
-## Kazi ya nyumbani
-
-Jaribu kuongeza kumbukumbu ya seva kwenye faili yako ya *mcp.json* na hakikisha unaweza kuanza/kusitisha seva. Hakikisha pia unaweza kuwasiliana na zana kwenye seva yako kupitia kiolesura cha mazungumzo cha GitHub Copilot.
+Ongeza seva kwenye Copilot, iite zana yake `add` na ukague matokeo.
+Kisha izime seva hiyo usipoihitaji tena.
 
 ## Suluhisho
 
 [Suluhisho](./solution/README.md)
 
-## Muhimu wa Kujifunza
+## Mambo Muhimu ya Kukumbuka
 
-Muhimu wa kujifunza kutoka sura hii ni yafuatayo:
+Mambo muhimu ya kukumbuka kutoka katika sura hii ni haya:
 
-- Visual Studio Code ni mteja mzuri anayekuwezesha kutumia seva nyingi za MCP na zana zao.
-- Kiolesura cha mazungumzo cha GitHub Copilot ndicho unachotumia kuwasiliana na seva.
-- Unaweza kumuuliza mtumiaji maingizo kama funguo za API ambazo zinaweza kupelekwa kwa MCP Server wakati wa kusanidi kumbukumbu ya seva katika faili la *mcp.json*.
+- Visual Studio Code yenye GitHub Copilot ni mwenyeji anayeunda mteja kwa
+  kila seva ya MCP anayounganisha nayo.
+- Kiolesura cha GitHub Copilot Chat ndicho unachotumia kuwasiliana na seva.
+- Usanidi asilia wa Copilot ni tofauti na umbizo la zamani lililodhibitiwa na kihariri.
+  Usiweke funguo za API kwenye faili za usanidi zinazoshirikiwa.
 
-## Sampuli
+## Kagua uelewa wako
 
-- [Kalkuleta ya Java](../samples/java/calculator/README.md)
-- [Kalkuleta ya .Net](../../../../03-GettingStarted/samples/csharp)
-- [Kalkuleta ya JavaScript](../samples/javascript/README.md)
-- [Kalkuleta ya TypeScript](../samples/typescript/README.md)
-- [Kalkuleta ya Python](../../../../03-GettingStarted/samples/python)
+Kwa nini ukague mwito wa zana pamoja na jibu la mazungumzo? Maelezo ya mwito wa zana
+yanaonyesha zana ya MCP iliyoitwa na matokeo iliyorejesha.
 
-## Rasilimali Zaidi
+## Mifano
+
+- [Kikokotoo cha Java](../samples/java/calculator/README.md)
+- [Kikokotoo cha .NET](../samples/csharp/README.md)
+- [Kikokotoo cha JavaScript](../samples/javascript/README.md)
+- [Kikokotoo cha TypeScript](../samples/typescript/README.md)
+- [Kikokotoo cha Python](../samples/python/README.md)
+
+## Nyenzo za Ziada
 
 - [Nyaraka za Visual Studio](https://code.visualstudio.com/docs/copilot/chat/mcp-servers)
 
-## Kile Kinachofuata
+## Nini Kinachofuata
 
-- Kifuatazo: [Kutengeneza seva ya stdio](../05-stdio-server/README.md)
+- Inayofuata: [Kuunda Seva ya stdio](../05-stdio-server/README.md)
 
 ---
 

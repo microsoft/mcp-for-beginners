@@ -1,333 +1,417 @@
-# A Model Context Protocol (MCP) bemutatása: Miért fontos a skálázható AI-alkalmazásokhoz
+# Bevezetés a Model Context Protocolba (MCP)
 
-[![A Model Context Protocol bemutatása](../../../translated_images/hu/01.a467036d886b5fb5.webp)](https://youtu.be/agBbdiOPLQA)
+[![Opcionális videó: bevezetés a Model Context Protocolba](../../../translated_images/hu/01.a467036d886b5fb5.webp)](https://youtu.be/agBbdiOPLQA)
 
-_(Kattints a fenti képre a tanóra videójának megtekintéséhez)_
+A videó megtekintése nem kötelező; ez az írásos lecke tartalmazza a szükséges információkat.
+A videóhoz angol automatikus felirat készült, de annak pontosságát nem
+ellenőrizték. Előfordulhat, hogy a protokoll egy korábbi verzióját mutatja be.
 
-A generatív AI-alkalmazások nagy előrelépést jelentenek, mivel gyakran lehetővé teszik a felhasználó számára, hogy természetes nyelvű parancsokat használva lépjen interakcióba az alkalmazással. Azonban ahogy egyre több időt és erőforrást fektetnek ezekbe az alkalmazásokba, biztosítani szeretnéd, hogy a funkciók és erőforrások könnyen integrálhatók legyenek oly módon, hogy egyszerű legyen bővíteni, az alkalmazás több modell egyidejű használatát is tudja kezelni, valamint a különféle modellbeli finomságokat kezelni tudja. Röviden, a generatív AI-alkalmazások építése egyszerűen indul, de ahogy nőnek és összetettebbé válnak, szükség van egy architektúra meghatározására, és valószínűleg egy szabványra kell támaszkodni annak érdekében, hogy az alkalmazások következetesen legyenek felépítve. Ekkor lép közbe az MCP, hogy rendezetten szervezze a dolgokat és biztosítson egy szabványt.
+Ez a lecke a következőre épül: [MCP-specifikáció, 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
----
+Előfordulhat, hogy egy AI-asszisztensnek meg kell keresnie egy dokumentumot, vagy ki kell számítania egy eredményt, mielőtt
+válaszol. Hogyan kapcsolódik az alkalmazása ezekhez a funkciókhoz anélkül, hogy
+mindegyikhez külön integrációt készítene? Az MCP közös módot biztosít arra, hogy az
+alkalmazás kommunikáljon az ezeket kínáló szoftverekkel.
 
-## **🔍 Mi az a Model Context Protocol (MCP)?**
+**Becsült idő:** 20–40 perc a fogalmak áttekintéséhez, a beállítás nélkül. A lecke elolvasásához
+és a gondolatébresztő feladat elvégzéséhez nincs szükség telepítésre, fiókra, API-kulcsra vagy programozási tapasztalatra.
+Az AI-asszisztensek ismerete hasznos, de nem feltétel.
+A lecke végén található opcionális helyi gyakorlat további
+45–90 percet vesz igénybe, a csomagok letöltése nélkül számítva.
 
-A **Model Context Protocol (MCP)** egy **nyílt, szabványosított interfész**, amely lehetővé teszi a nagy nyelvi modellek (LLM-ek) számára, hogy zökkenőmentesen kommunikáljanak külső eszközökkel, API-kkal és adatforrásokkal. Egy következetes architektúrát biztosít, amely növeli az AI modellek funkcionalitását a tanítási adatokon túl, lehetővé téve az intelligensebb, skálázhatóbb és érzékenyebb AI rendszerek létrehozását.
+## Tanulási célok
 
----
+A lecke végére képes leszel:
 
-## **🎯 Miért fontos az AI területén a szabványosítás**
+- Elmagyarázni, mit kapcsol össze az MCP, és miért hasznos a közös protokoll.
+- Azonosítani a gazdagépet, az ügyfelet, a kiszolgálót és a modellt egy egyszerű interakcióban.
+- Megkülönböztetni az eszközöket, az erőforrásokat és a promptokat.
+- Leírni, hol kapnak szerepet az engedélyek és a felhasználói jóváhagyás egy eszközkérés során.
 
-Ahogy a generatív AI alkalmazások egyre összetettebbekké válnak, létfontosságú szabványokat alkalmazni, amelyek biztosítják a **skálázhatóságot, bővíthetőséget, fenntarthatóságot** és **elkerülik a szolgáltatóhoz való túlságos kötődést**. Az MCP ezekre az igényekre ad választ, az alábbi módon:
+## Mi a Model Context Protocol?
 
-- Egyesíti a modell-eszköz integrációkat
-- Csökkenti az törékeny, egyszeri egyedi megoldásokat
-- Lehetővé teszi, hogy több különböző gyártó modellje egy ökoszisztémán belül együttműködjön
-
-**Megjegyzés:** Bár az MCP nyílt szabványnak tekinti magát, nincs tervben, hogy bármely meglévő szabványosító testület, például az IEEE, IETF, W3C, ISO vagy bármely más szabványosító testület által szabványosítsák.
-
----
-
-## **📚 Tanulási célok**
-
-A cikk végére képes leszel:
-
-- Meghatározni a **Model Context Protocol (MCP)** fogalmát és használati eseteit
-- Megérteni, hogyan szabványosítja az MCP a modell és az eszköz közötti kommunikációt
-- Azonosítani az MCP architektúra fő komponenseit
-- Megvizsgálni az MCP valós alkalmazásait vállalati és fejlesztői környezetben
-
----
-
-## **💡 Miért forradalmi a Model Context Protocol (MCP)**
-
-### **🔗 Az MCP megoldja az AI interakciók széttagoltságát**
-
-Az MCP előtt a modellek és eszközök integrációja az alábbiakat igényelte:
-
-- Egyedi kódolást minden egyes eszköz-modell pároshoz
-- Nem szabványos API-kat minden gyártó részére
-- Gyakori megszakításokat a frissítések miatt
-- Rossz skálázhatóságot több eszköz esetén
-
-### **✅ Az MCP szabványosítás előnyei**
-
-| **Előny**                | **Leírás**                                                                    |
-|--------------------------|------------------------------------------------------------------------------|
-| Interoperabilitás         | Az LLM-ek zökkenőmentesen működnek különböző gyártók eszközeivel             |
-| Egységesség               | Egységes viselkedés platformok és eszközök között                            |
-| Újrahasznosíthatóság     | Egyszer épített eszközök több projektben és rendszerben is használhatók      |
-| Gyorsított fejlesztés     | Csökkenti a fejlesztési időt szabványos, plug-and-play interfészek alkalmazásával |
+A **Model Context Protocol (MCP)** egy **nyílt protokoll,** amelyen keresztül az AI-
+alkalmazások adatforrásokhoz és műveletekhez kapcsolódnak. A **protokoll** üzenetváltási szabályok összessége.
+A **nagy nyelvi modell ((LLM))** olyan modell, amelyet nyelvértésre
+és -generálásra tanítottak. Az **eszköz** az alkalmazás által
+kérhető művelet, például keresés vagy számítás. Az MCP- **kiszolgáló** olyan program,
+amely eszközöket vagy adatokat kínál. Az MCP- **ügyfél** az alkalmazás azon része, amely
+kéréseket küld egy kiszolgálónak. Az alkalmazásprogramozási felület ((API)) olyan
+mód, amellyel egy szoftver egy másik komponens funkcióit kérheti. Egy LLM
+javasolhat egy műveletet, de az alkalmazás dönti el, hogy végrehajtja-e, és milyen
+eredményeket oszt meg a modellel.
 
 ---
 
-## **🧱 MCP architektúra áttekintése magas szinten**
+## Miért fontos a közös protokoll?
 
-Az MCP egy **kliens-szerver modellt** követ, ahol:
+Az AI-alkalmazások fejlődésével egy közös protokoll megkönnyítheti az integrációk
+kialakítását, módosítását és újrafelhasználását. Az MCP ebben segít:
 
-- **MCP Hostok** futtatják az AI modelleket  
-- **MCP Kliensek** kezdeményeznek kéréseket  
-- **MCP Szerverek** szolgáltatják a kontextust, az eszközöket és a képességeket  
+- Közös felületet biztosít az alkalmazások ügyfelei és a kiszolgálók között
+- Csökkenti a törékeny, egyszeri, egyedi megoldások számát
+- Lehetővé teszi a kompatibilis kiszolgálók újrafelhasználását különböző gazdaalkalmazásokban
 
-### **Fő komponensek:**
+Kövesd a
+[hivatalos MCP-repozitóriumot](https://github.com/modelcontextprotocol/modelcontextprotocol)
+a protokoll változásaiért és irányításáért. A nyílt protokoll nem garantálja,
+hogy minden megvalósítás ugyanazt a verziót vagy opcionális funkciókat támogatja.
 
-- **Erőforrások** – Statikus vagy dinamikus adatok a modellek számára  
-- **Promptok** – Előre definiált munkafolyamatok vezérelt generáláshoz  
-- **Eszközök** – Végrehajtható funkciók, mint például keresés, számítások  
-- **Mintavétel** – Ügynöki viselkedés rekurzív interakciók révén (elavult az
-    MCP `2026-07-28`-től; új implementációk közvetlenül egy LLM
-    szolgáltatóval integrálódjanak)  
-- **Kikérés** – Szerver által kezdeményezett felhasználói bemeneti kérések  
-- **Gyökerek** – Információs fájlrendszer-helyek, melyek a szerverhez kapcsolódnak  
-    (elavult az MCP `2026-07-28`-től; előnyben részesített eszközparaméterek, erőforrás URI-k vagy
-    szerver konfiguráció)  
+## Hogyan csökkenti az MCP az ismétlődő integrációs munkát?
 
-### **Protokoll architektúra:**
+Közös protokoll nélkül egy alkalmazásnak minden eszközhöz vagy adatforráshoz
+külön integrációra lehet szüksége. Az MCP ezt az ismétlődő munkát részben
+közös üzenetekkel váltja ki. Minden kiszolgálónak továbbra is saját integrációra van szüksége az általa elérhetővé tett szolgáltatással,
+és a kompatibilitás, valamint a karbantartás továbbra is fontos.
 
-Az MCP két rétegű architektúrát használ:
-- **Adat réteg**: JSON-RPC 2.0 üzenetek, kérésenkénti metaadatok, felfedezés és
-    protokoll primitívek  
-- **Szállítási réteg**: stdio helyi alfolyamatokhoz és Streamable HTTP távoli szerverekhez.
-    A Streamable HTTP használhat SSE keretezést az adatfolyam válaszokhoz,
-    de a régebbi HTTP+SSE szállítás elavult.  
+### A közös protokoll előnyei
+
+| Előny | Leírás |
+| --- | --- |
+| Kompatibilitás | Közös mód arra, hogy különböző alkalmazások kommunikáljanak |
+| Következetesség | Közös üzenetformátumok |
+| Újrafelhasználás | A kiszolgálók megoszthatók az őket használni jogosult gazdaalkalmazásokkal |
+| Gyorsabb fejlesztés | A megosztott könyvtárak csökkentik az ismétlődő integrációs munkát |
 
 ---
 
-## Hogyan működnek az MCP szerverek
+## Az MCP architektúrája
 
-Az MCP szerverek a következő módon működnek:
+Az MCP **ügyfél–kiszolgáló modellt**, követ, amelyben:
 
-- **Kérések folyamata**:
-    1. Egy kérést egy végfelhasználó vagy annak nevében eljáró szoftver indít.
-    2. Az **MCP kliens** elküldi a kérést egy **MCP hosztnak**, amely kezeli az AI modell futtatókörnyezetét.
-    3. Az **AI modell** megkapja a felhasználói promptot, és kérheti külső eszközök vagy adatok elérését egy vagy több eszközhíváson keresztül.
-    4. Az **MCP hoszt**, nem magának a modellnek, kommunikál a megfelelő **MCP szerver(ek)kel** a szabványos protokoll használatával.
-- **MCP hoszt funkciói**:
-    - **Eszközregiszter**: Karbantartja az elérhető eszközök és képességek katalógusát.
-    - **Hitelesítés**: Ellenőrzi az eszközhozzáférés jogosultságait.
-    - **Kéréskezelő**: Feldolgozza a modellből érkező eszközkéréseket.
-    - **Válaszformázó**: Olyan formátumba rendezi az eszközök kimenetét, amit a modell ért meg.
-- **MCP szerver futtatás**:
-    - Az **MCP hoszt** az eszközhívásokat egy vagy több **MCP szerverhez** irányítja, melyek specializált funkciókat kínálnak (például keresés, számítások, adatbázis-lekérdezések).
-    - Az **MCP szerverek** végrehajtják a respective műveleteket és eredményt adnak vissza az **MCP hosztnak**, egységes formátumban.
-    - Az **MCP hoszt** formázza és továbbítja ezeket az eredményeket az **AI modellnek**.
-- **Válasz lezárása**:
-    - Az **AI modell** beépíti az eszközök kimenetét a végső válaszba.
-    - Az **MCP hoszt** visszaküldi a választ az **MCP kliensnek**, amely azt továbbítja a végfelhasználónak vagy a hívó szoftvernek.
-    
+- **Az MCP-gazdák** olyan alkalmazások, például kódszerkesztők vagy asszisztensek, amelyek összehangolják
+  a modell elérését, a felhasználói interakciót és az engedélyeket. A gazda helyi modellt
+  vagy távoli modell-szolgáltatót is használhat.
+- **Az MCP-ügyfelek** a gazdán belüli protokollkomponensek, amelyek kéréseket küldenek az
+  MCP-kiszolgálóknak.
+- **Az MCP-kiszolgálók** eszközöket, erőforrásokat, promptokat és más protokollfunkciókat kínálnak.
+
+### Mit kínálhat egy kiszolgáló?
+
+- **Erőforrások** – Az ügyfél által olvasható adatok, például egy dokumentum.
+- **Promptok** – Újrafelhasználható üzenetsablonok, amelyek segítik a felhasználókat vagy az alkalmazásokat
+  a modell irányításában.
+- **Eszközök** – Az ügyfél által kérhető műveletek, például keresés vagy számítás.
+
+A következő opcionális protokollrészletekre a feladat elvégzéséhez nincs szükség:
+
+- **További bemenet** – Ha egy kiszolgálónak további információra van szüksége egy
+  művelet befejezéséhez, megkérheti a gazdát, hogy kérje be ezt az információt. A gazda megkérdezheti
+  a felhasználót, ellenőrizheti a szabályait, majd új kérést küldhet a jóváhagyott válasszal.
+- **Mintavételezés** – Egy korábbi funkció, amely lehetővé tette, hogy a kiszolgáló megkérje a gazdát a modell
+  használatára. A mintavételezés elavult (új megvalósításokhoz már nem ajánlott
+  az MCP-ben) funkcióként `2026-07-28`. Az új kiszolgálóknak nem szabad bevezetniük a mintavételezést.
+  Ha egy kiszolgálónak modellre van szüksége, külön, jóváhagyott kapcsolaton keresztül használhat egy
+  modellt kínáló szolgáltatást. Az MCP nem futtat modelleket.
+- **Gyökérkönyvtárak** – Egy korábbi funkció, amellyel fájlrendszerbeli helyeket lehetett megosztani a kiszolgálóval.
+  A gyökérkönyvtárak elavultak (új megvalósításokhoz már nem ajánlottak) az MCP-ben
+  `2026-07-28`. Helyettük eszközbemeneteket, erőforrás-azonosítókat vagy megbízható kiszolgáló-
+  konfigurációt használj.
+
+### Hogyan haladnak az üzenetek?
+
+Az MCP meghatározza az üzeneteket és azok továbbításának módját is:
+
+- **Üzenetek**: Az MCP a JSON-RPC 2.0-t használja, amely a szoftverek közötti üzenetküldés
+  és -fogadás elterjedt módja.
+- **Átvitel**: A szabványos bemenet és kimenet ((stdio)) lehetővé teszi, hogy a gazda kommunikáljon
+  egy helyi programmal. A Streamable HTTP HTTP-n keresztül kapcsolódik egy kiszolgálóhoz; a
+  kiszolgáló ugyanazon a számítógépen vagy egy másikon is futhat. Használhat kiszolgáló által küldött
+  eseményeket ((SSE),) hogy a választ részenként küldje el, amint azok elkészülnek. A régebbi HTTP+SSE
+  átviteli mód elavult, (új megvalósításokhoz már nem ajánlott.).
+
+Az üzenetek részleteit egyelőre nem kell megjegyezned. Az MCP-ben `2026-07-28`, minden
+kérés protokoll- és ügyféladatokat tartalmaz a metaadatokban ((kiegészítő
+információ, amely a kéréshez van csatolva)). A kiszolgáló tájékoztathatja az ügyfelet arról, hogy mely
+funkciókat támogatja. Ha a protokollverzióik nem egyeznek, a kiszolgáló
+hibát ad vissza. Az alkalmazás felel továbbra is saját állapotának követéséért, és azért, hogy eldöntse,
+ki hajthat végre egy-egy műveletet.
+
+---
+
+## Hogyan működik egy MCP-kérés?
+
+Például egy asszisztens egy számológép-kiszolgálót használhat egy kérdés megválaszolásához:
+
+1. A felhasználó kérdést tesz fel a gazdának. A gazda ellenőrzi, milyen funkciókat kínál a kiszolgáló,
+   majd MCP-ügyfelén keresztül lekéri az elérhető eszközöket.
+2. A modell megkapja az engedélyezett kontextust és az eszközök leírását, majd javasolhat
+   egy eszközhívást.
+3. A gazda ellenőrzi, hogy a szabályai engedélyezik-e a műveletet, beszerzi a szükséges jóváhagyást,
+   majd az ügyfélen keresztül elküldi a hívást. A kiszolgáló önállóan ellenőrzi,
+   hogy engedélyezett-e a kérés.
+4. A kiszolgáló végrehajtja a műveletet, és visszaküldi az eredményt a gazdának. A
+   gazda megoszthatja azt a modellel, majd megjeleníti a választ a felhasználónak.
+
+A következő ábra egy opcionális második kiszolgálót is bemutat. A gazda
+az MCP-ügyfelektől elkülönülten kommunikál a modellel.
 
 ```mermaid
 ---
-title: MCP Architecture and Component Interactions
-description: A diagram showing the flows of the components in MCP.
+title: How an application uses MCP
+description: >-
+  An application connects separately to its AI model and to local or remote
+  MCP servers.
 ---
 graph TD
-    Client[MCP kliens/alkalmazás] -->|Kérés küldése| H[MCP gazdagép]
-    H -->|Meghívja| A[MI modell]
-    A -->|Eszköz hívás kérése| H
-    H -->|MCP Protocol| T1[MCP Server Tool 01: Webes keresés]
-    H -->|MCP Protocol| T2[MCP Server Tool 02: Számológép eszköz]
-    H -->|MCP Protocol| T3[MCP Server Tool 03: Adatbázis hozzáférési eszköz]
-    H -->|MCP Protocol| T4[MCP Server Tool 04: Fájlrendszer eszköz]
-    H -->|Válasz küldése| Client
-
-    subgraph "MCP gazdagép összetevői"
-        H
-        G[Eszköznyilvántartás]
-        I[Hitelesítés]
-        J[Kérés kezelő]
-        K[Válasz formázó]
+    accTitle: How an application uses MCP
+    accDescr: The application connects to an AI model separately from two MCP clients. One client connects to a local calculator server over standard input and output; the other connects to a remote search server over Streamable HTTP.
+    User[User] <-->|Question and answer| H[Application and permission rules]
+    H <-->|Model connection| A[Local or remote AI model]
+    subgraph Host["Application's MCP clients"]
+        H <-->|MCP messages| C1[MCP client A]
+        H <-->|MCP messages| C2[MCP client B]
     end
-
-    H <--> G
-    H <--> I
-    H <--> J
-    H <--> K
-
-    style A fill:#f9d5e5,stroke:#333,stroke-width:2px
-    style H fill:#eeeeee,stroke:#333,stroke-width:2px
-    style Client fill:#d5e8f9,stroke:#333,stroke-width:2px
-    style G fill:#fffbe6,stroke:#333,stroke-width:1px
-    style I fill:#fffbe6,stroke:#333,stroke-width:1px
-    style J fill:#fffbe6,stroke:#333,stroke-width:1px
-    style K fill:#fffbe6,stroke:#333,stroke-width:1px
-    style T1 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T2 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T3 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T4 fill:#c2f0c2,stroke:#333,stroke-width:1px
+    C1 <-->|MCP over stdio| S1[Local calculator server]
+    C2 <-->|MCP over Streamable HTTP| S2[Remote search server]
 ```
 
-## 👨‍💻 Hogyan építsünk MCP szervert (példákkal)
+**Szöveges leírás:** Az alkalmazás külön kommunikál az AI-modellel. Egy
+MCP-ügyféllel egy helyi számológép-kiszolgálóval, egy másikkal pedig egy távoli keresőkiszolgálóval kommunikál.
+A felhasználó kérdést küld az alkalmazásnak,
+és megkapja a választ.
 
-Az MCP szerverek lehetővé teszik az LLM képességeinek bővítését adat és funkcionalitás biztosításával.
+## Kiszolgáló létrehozása később
 
-Kész kipróbálni? Íme nyelv- és/vagy stack-specifikus SDK-k, példákkal egyszerű MCP szerverek létrehozására különböző nyelveken/stackeken:
+Az MCP-kiszolgálók lehetővé teszik, hogy az AI-alkalmazások több eszközt és adatot használjanak.
 
-- **Python SDK**: https://github.com/modelcontextprotocol/python-sdk
+Az alapfogalmakat bemutató lecke után az első lépésekről szóló leckék végigvezetnek
+egy kiszolgáló és egy ügyfél létrehozásán. A szoftverfejlesztői készlet ((SDK)) olyan
+könyvtárakat és példákat kínál, amelyekkel MCP-vel dolgozhatsz:
 
-- **TypeScript SDK**: https://github.com/modelcontextprotocol/typescript-sdk
+- [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
 
-- **Java SDK**: https://github.com/modelcontextprotocol/java-sdk
+- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
 
-- **C#/.NET SDK**: https://github.com/modelcontextprotocol/csharp-sdk
+- [Java SDK](https://github.com/modelcontextprotocol/java-sdk)
 
+- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
 
-## 🌍 Az MCP valós használati esetei
+Az [első kiszolgáló létrehozásáról szóló lecke](../03-GettingStarted/01-first-server/README.md) a
+gyakorlati kezdőpont az alapfogalmak után. A
+[gyakorlati megvalósítások](../04-PracticalImplementation/README.md) pedig
+opcionális, később használható referenciák. Kövesd az egyes leckék beállítási és kompatibilitási
+útmutatóját; az SDK verziója önmagában nem garantálja a protokollkompatibilitást.
 
-Az MCP széles skáláját teszi lehetővé az alkalmazásoknak az AI képességek bővítésével:
+## Példák az MCP használatára
 
-| **Alkalmazás**                | **Leírás**                                                                |
-|------------------------------|----------------------------------------------------------------------------|
-| Vállalati adat integráció    | LLM-ek összekapcsolása adatbázisokkal, CRM-ekkel vagy belső eszközökkel     |
-| Ügynöki AI rendszerek        | Autonóm ügynökök engedélyezése eszközhozzáféréssel és döntéshozó munkafolyamatokkal |
-| Többmodalitású alkalmazások  | Szöveg, kép és hang eszközök kombinálása egyetlen egységes AI alkalmazáson belül |
-| Valós idejű adat integráció  | Élő adatok bevitele AI interakciókba a pontosabb, aktuális válaszok érdekében |
+Az MCP segítségével az AI-alkalmazások különféle eszközöket és adatokat használhatnak:
 
+| Alkalmazás | Leírás |
+| --- | --- |
+| Üzleti információk | Információk keresése jóváhagyott üzleti rendszerekben |
+| Többlépéses feladatok | Engedélyezett eszközök kombinálása egy feladat elvégzéséhez |
+| Szöveges, képi és hangalkalmazások | Támogatott tartalomtípusok kezelése |
+| Aktuális adatok | Friss információk lekérése egy adatforrásból |
 
-### 🧠 MCP = Egyetemes szabvány az AI interakciókhoz
+### Közös felület, nem modell-API
 
-A Model Context Protocol (MCP) egyetemes szabványként működik az AI interakciók számára, olyan módon, ahogy az USB-C szabványosította az eszközök fizikai csatlakozását. Az AI világában az MCP következetes interfészt biztosít, amely lehetővé teszi a modellek (kliens) zökkenőmentes integrációját külső eszközökkel és adatforrásokat szolgáltatókkal (szerverek). Ez megszünteti az egyes API-k vagy adatforrások számára szükséges különféle, egyedi protokollok szükségességét.
+A USB-C hasonlat segít megérteni a közös felületet, de vannak
+korlátai. Az MCP szabványosítja az alkalmazásügyfelek és a kiszolgálók közötti kommunikációt,
+de nem azt, hogyan hoz létre választ egy nyelvi modell, és azt sem, hogyan működik minden szolgáltatás. Egy kiszolgálónak
+továbbra is szüksége van kódra az adatforráshoz való kapcsolódáshoz, a gazdának pedig
+kapcsolódnia kell egy nyelvi modellhez, ellenőriznie kell az engedélyeket, és támogatnia kell ugyanazt az MCP-
+verziót, mint a kiszolgálói.
 
-Az MCP alatt az MCP-kompatibilis eszköz (amelyet MCP szervernek neveznek) egy egységes szabványt követ. Ezek a szerverek felsorolhatják, milyen eszközöket vagy műveleteket kínálnak, és végrehajthatják azokat, amikor egy AI ügynök kéri őket. Az MCP-t támogató AI ügynök platformok képesek felfedezni a szerverek elérhető eszközeit és ezen szabványos protokollon keresztül meghívni őket.
+Egy kiszolgáló több eszközt is kínálhat. Minden eszköznek van neve, leírása és
+bemeneti sémája ((az általa elvárt információ leírása)). Egy kompatibilis
+ügyfél listázhatja az eszközöket, és kérheti, hogy a kiszolgáló futtasson egyet. Az eszköz a kiszolgáló által kínált egyetlen
+művelet, nem pedig a kiszolgáló másik elnevezése.
 
-### 💡 Elősegíti a tudáshoz való hozzáférést
+### Hozzáférés az információkhoz
 
-Az eszközök kínálata mellett az MCP megkönnyíti a tudáshoz való hozzáférést is. Lehetővé teszi, hogy az alkalmazások kontextust biztosítsanak a nagy nyelvi modelleknek különféle adatforrások összekapcsolásával. Például egy MCP szerver képviselheti egy cég dokumentumtárát, lehetővé téve az ügynökök számára, hogy igény szerint lekérjenek releváns információkat. Egy másik szerver pedig specifikus műveletek végrehajtásáért felel, mint például e-mailek küldése vagy rekordok frissítése. Az ügynök szempontjából ezek egyszerűen eszközök, amelyek közül néhány adatokat (tudás kontextust) ad vissza, míg mások műveleteket hajtanak végre. Az MCP hatékonyan kezeli mindkettőt.
+A kiszolgáló információkat is elérhetővé tehet az alkalmazás számára. Például egy
+kiszolgáló lehetővé teheti az alkalmazásnak, hogy dokumentumokat keressen egy vállalati könyvtárban. Egy másik
+kiszolgáló e-mail-küldésre vagy rekordok frissítésére szolgáló eszközöket kínálhat. Az ügyfél például elolvashat egy
+dokumentumot erőforrásként, vagy megkérheti a kiszolgálót egy keresőeszköz futtatására; az erőforrások és az
+eszközök különböző funkciók.
 
-Egy ügynök, amely egy MCP szerverhez csatlakozik, automatikusan megtanulja a szerver elérhető képességeit és hozzáférhető adatait standard formátumon keresztül. Ez a szabványosítás dinamikus eszköz elérhetőséget tesz lehetővé. Például, ha egy új MCP szervert adnak az ügynök rendszeréhez, annak funkciói azonnal használhatók lesznek anélkül, hogy az ügynök utasításait tovább kellene szabni.
+Miután beállították a kiszolgálót, és jóváhagyták a használatát, a gazda lekérdezheti, milyen
+funkciókat kínál, és szabványos formátumban listázhatja az engedélyezett eszközöket vagy erőforrásokat.
+Továbbra is szükség lehet konfigurációra, bejelentkezési adatokra, felhasználói jóváhagyásra vagy támogatott modellre.
+A visszakapott leírások és tartalmak nem megbízható adatok, nem pedig
+engedélyek arra, hogy felülírják a gazda szabályait.
 
-Ez a gördülékeny integráció összhangban van a következő ábrán látható folyamattal, ahol a szerverek mind eszközöket, mind tudást biztosítanak, ezzel biztosítva a zökkenőmentes együttműködést a rendszerek között. 
+A következő ábra azt mutatja, ahogy egy alkalmazás két kiszolgálót használ különböző
+információkhoz és műveletekhez.
 
-### 👉 Példa: Skálázható ügynök megoldás
+### Példa: két kiszolgálót használó alkalmazás
 
 ```mermaid
 ---
-title: Scalable Agent Solution with MCP
-description: A diagram illustrating how a user interacts with an LLM that connects to multiple MCP servers, with each server providing both knowledge and tools, creating a scalable AI system architecture
+title: An application connected to two MCP servers
+description: >-
+  An application connects to its AI model and to two servers that offer
+  information and tools.
 ---
 graph TD
-    User -->|Kérés| LLM
-    LLM -->|Válasz| User
-    LLM -->|MCP| ServerA
-    LLM -->|MCP| ServerB
-    ServerA -->|Univerzális csatlakozó| ServerB
-    ServerA --> KnowledgeA
-    ServerA --> ToolsA
-    ServerB --> KnowledgeB
-    ServerB --> ToolsB
-
-    subgraph A szerver
-        KnowledgeA[Tudás]
-        ToolsA[Eszközök]
+    accTitle: An application connected to two MCP servers
+    accDescr: The user asks the application a question. The application connects to its AI model and separately connects to two MCP servers that provide information and tools. The application controls which results it shares with the model.
+    User <-->|Prompt and response| Host
+    Host <-->|Model connection| LLM
+    Host <-->|MCP client A| ServerA
+    Host <-->|MCP client B| ServerB
+    subgraph ServerA["MCP server A"]
+        KnowledgeA[Information A]
+        ToolsA[Tools]
     end
 
-    subgraph B szerver
-        KnowledgeB[Tudás]
-        ToolsB[Eszközök]
-    end
-```
-Az Universal Connector lehetővé teszi, hogy az MCP szerverek kommunikáljanak és megosszák képességeiket egymással, így a ServerA átadhat feladatokat a ServerB-nek vagy hozzáférhet annak eszközeihez és tudásához. Ez az eszközök és adatok federációját jelenti a szerverek között, támogatva ezzel a skálázható és moduláris ügynök architektúrákat. Mivel az MCP szabványosítja az eszközök kitettségét, az ügynökök dinamikusan felfedezhetik és irányíthatják a kéréseket a szerverek között kódolt integrációk nélkül.
-
-
-Eszköz- és tudás federáció: Eszközök és adatok elérhetők a szerverek között, lehetővé téve a skálázhatóbb és modulárisabb ügynök architektúrákat.
-
-### 🔄 Fejlett MCP forgatókönyvek kliensoldali LLM integrációval
-
-Az alap MCP architektúrán túlmenően léteznek fejlett forgatókönyvek, ahol mind kliens, mind szerver tartalmaz LLM-eket, lehetővé téve kifinomultabb interakciókat. A következő ábrán a **Kliens alkalmazás** lehet például egy fejlesztői környezet (IDE), amely számos MCP eszközt kínál az LLM számára:
-
-```mermaid
----
-title: Advanced MCP Scenarios with Client-Server LLM Integration
-description: A sequence diagram showing the detailed interaction flow between user, client application, client LLM, multiple MCP servers, and server LLM, illustrating tool discovery, user interaction, direct tool calling, and feature negotiation phases
----
-sequenceDiagram
-    autonumber
-    actor User as 👤 Felhasználó
-    participant ClientApp as 🖥️ Ügyfélalkalmazás
-    participant ClientLLM as 🧠 Ügyféll LLM
-    participant Server1 as 🔧 MCP szerver 1
-    participant Server2 as 📚 MCP szerver 2
-    participant ServerLLM as 🤖 Szerver LLM
-    
-    %% Felfedezési fázis
-    rect rgb(220, 240, 255)
-        Note over ClientApp, Server2: ESZKÖZ FELFEDEZÉSI FÁZIS
-        ClientApp->>+Server1: Kérés elérhető eszközökre/erőforrásokra
-        Server1-->>-ClientApp: Eszközlista visszaadása (JSON)
-        ClientApp->>+Server2: Kérés elérhető eszközökre/erőforrásokra
-        Server2-->>-ClientApp: Eszközlista visszaadása (JSON)
-        Note right of ClientApp: Kombinált eszköz<br/>katalógus helyi tárolása
-    end
-    
-    %% Felhasználói interakció
-    rect rgb(255, 240, 220)
-        Note over User, ClientLLM: FELHASZNÁLÓI INTERAKCIÓS FÁZIS
-        User->>+ClientApp: Természetes nyelvű utasítás megadása
-        ClientApp->>+ClientLLM: Utasítás és eszközkatalógus továbbítása
-        ClientLLM->>-ClientLLM: Utasítás elemzése és eszközök kiválasztása
-    end
-    
-    %% A forgatókönyv: Közvetlen eszközhívás
-    alt Közvetlen eszközhívás
-        rect rgb(220, 255, 220)
-            Note over ClientApp, Server1: A FORGATÓKÖNYV: KÖZVETLEN ESZKÖZHÍVÁS
-            ClientLLM->>+ClientApp: Eszköz végrehajtásának kérése
-            ClientApp->>+Server1: Meghatározott eszköz végrehajtása
-            Server1-->>-ClientApp: Eredmények visszaadása
-            ClientApp->>+ClientLLM: Eredmények feldolgozása
-            ClientLLM-->>-ClientApp: Válasz generálása
-            ClientApp-->>-User: Végső válasz megjelenítése
-        end
-    
-    %% B forgatókönyv: Funkció-egyeztetés (VS Code stílus)
-    else Funkció-egyeztetés (VS Code stílus)
-        rect rgb(255, 220, 220)
-            Note over ClientApp, ServerLLM: B FORGATÓKÖNYV: FUNKCIÓ-EGYEZTETÉS
-            ClientLLM->>+ClientApp: Szükséges képességek azonosítása
-            ClientApp->>+Server2: Funkciók/képességek egyeztetése
-            Server2->>+ServerLLM: További kontextus kérése
-            ServerLLM-->>-Server2: Kontextus megadása
-            Server2-->>-ClientApp: Elérhető funkciók visszaadása
-            ClientApp->>+Server2: Egyeztetett eszközök hívása
-            Server2-->>-ClientApp: Eredmények visszaadása
-            ClientApp->>+ClientLLM: Eredmények feldolgozása
-            ClientLLM-->>-ClientApp: Válasz generálása
-            ClientApp-->>-User: Végső válasz megjelenítése
-        end
+    subgraph ServerB["MCP server B"]
+        KnowledgeB[Information B]
+        ToolsB[Tools]
     end
 ```
 
-## 🔐 Az MCP gyakorlati előnyei
+**Szöveges leírás:** A felhasználó kérdést tesz fel az alkalmazásnak. Az alkalmazás
+egy modellkapcsolaton keresztül kommunikál az AI-modellel, két külön MCP-ügyféllel pedig két
+kiszolgálóval. Mindkét kiszolgáló nyújthat információkat és eszközöket. Az alkalmazás
+szabályozza, mely eredményeket osztja meg a modellel.
 
-Íme az MCP használatának gyakorlati előnyei:
+A gazda több kiszolgálótól származó, engedélyezett eszközöket és adatokat egyesít. Az MCP nem
+kapcsolja össze automatikusan a kiszolgálókat. Egy kiszolgáló MCP-
+ügyféllel is kapcsolódhat egy másik kiszolgálóhoz, ehhez azonban saját beállításra,
+bejelentkezési adatokra, engedélyekre és biztonsági ellenőrzésekre van szükség.
 
-- **Frissesség**: A modellek elérhetnek naprakész információkat a tanítási adatokon túl  
-- **Képességbővítés**: A modellek kihasználhatják a speciális eszközöket olyan feladatokhoz, amelyekre nem voltak tanítva  
-- **Csökkentett tévesztések**: Külső adatforrások biztosítanak tényalapú megalapozottságot  
-- **Adatvédelem**: Az érzékeny adatok biztonságos környezetben maradhatnak a promptok beágyazása helyett  
+A kiszolgálók összekapcsolása nem egyesíti az engedélyeiket. Minden kapcsolatnak csak a szükséges
+hozzáférést add meg. Soha ne add át az egyik szolgáltatás hozzáférési tokenjét ((egy olyan hitelesítő adatot, amely
+igazolja a hozzáférést)) egy másik szolgáltatáshoz.
 
-## 📌 Főbb tanulságok
+### Opcionális: további bemenet eszközhívás közben
 
-Az MCP használatának főbb tanulságai:
+Ez a választható példa a fent ismertetett kiegészítő bemeneti funkciót mutatja be részletesebben. Ha egy
+kiszolgáló nem tud befejezni egy műveletet további információ nélkül, kéri azt a gazdától.
+A gazda dönti el, hogy megkérdezi-e a felhasználót, és hogy a válasz megengedett-e.
+Ezután új kérést küld a kiszolgálónak. A kiszolgáló visszaküldi az eredményt a gazdának,
+amely eldönti, milyen információt oszt meg a modellel.
 
-- Az **MCP** szabványosítja az AI modellek eszközökkel és adatokkal való interakcióját  
-- Elősegíti a **bővíthetőséget, következetességet és interoperabilitást**  
-- Az MCP segít **csökkenteni a fejlesztési időt, növelni a megbízhatóságot és bővíteni a modell képességeit**  
-- A kliens-szerver architektúra **lehetővé teszi a rugalmas, bővíthető AI alkalmazásokat**  
+## Gyakorlati előnyök és korlátok
 
-## 🧠 Gyakorlat
+Az MCP segíthet az alkalmazásoknak:
 
-Gondolj egy AI alkalmazásra, amelynek a fejlesztése érdekel.
+- **Aktuális információk keresése**: A modellek a tanítóadataikon kívüli forrásokból is
+  használhatnak információkat.
+- **Speciális műveletek használata**: A modellek olyan feladatok elvégzésére kérhetik meg az eszközöket, amelyeket önállóan nem tudnak
+  végrehajtani.
+- **További kontextus használata**: A lekért információ segíthet egy kérdés megválaszolásában,
+  de lehet hiányos, téves vagy rosszindulatú, ezért ellenőrizni kell.
+- **A megosztott adatok szabályozása**: A gazda korlátozhatja, milyen adatok jutnak el a modellhez.
+  Az MCP önmagában nem garantálja az adatvédelmet, és nem akadályozza meg, hogy bizalmas adatok kerüljenek
+  a promptokba, naplókba vagy eszközök eredményeibe.
 
-- Milyen **külső eszközök vagy adatok** növelhetnék a képességeit?  
-- Hogyan tehetné az MCP az integrációt **egyszerűbbé és megbízhatóbbá**?  
+## Opcionális gyakorlati feladat: helyi számológép-kiszolgáló futtatása
+
+Az alábbi gondolatébresztő feladathoz nincs szükség szoftverre. Ha szeretnéd látni, hogyan kommunikál egy MCP-
+ügyfél egy valódi kiszolgálóval, futtasd a repozitórium Python-alapú számológép-
+tesztjét. A teszt helyi folyamatként indítja el a kiszolgálót, ellenőrzi annak protokoll-
+támogatását, majd meghívja a számológép eszközeit szabványos bemeneten és kimeneten
+((stdio)). Nem hív felhőszolgáltatást, és nem igényel API-kulcsot. A kiszolgáló forráskódja
+és tesztjei itt találhatók:
+[`03-GettingStarted/samples/python`](../03-GettingStarted/samples/python/README.md).
+
+**Követelmények:** A repozitórium helyi példánya, CPython 3.13.17 és
+internetkapcsolat a csomagok letöltéséhez. Töltsd le és csomagold ki a repozitóriumot,
+vagy használj egy már meglévő helyi példányt. Az alábbi parancsokban a repozitórium gyökérkönyvtára az a
+mappa, amely a `03-GettingStarted`fájlt tartalmazza; innen indítsd a parancsokat. A példában a Python
+MCP SDK 2.3.0-s verziója van rögzítve. Ezek a parancsok virtuális környezetet hoznak létre a
+példamappában, így a csomagok nem a rendszer Python-telepítésébe kerülnek. Nem
+kell aktiválnod a környezetet, és a kiszolgálót sem kell önállóan elindítanod.
+
+1. Lépj a példamappába, és ellenőrizd, hogy telepítve van-e a Python. A verziót kiíró
+   parancsnak a következőt kell jeleznie: `Python 3.13.17`.
+2. Hozz létre elszigetelt környezetet, telepítsd a példa és a teszt függőségeit,
+   majd futtasd a tesztet.
+
+**PowerShell (Windows):**
+
+```powershell
+cd 03-GettingStarted
+cd samples\python
+python --version
+python -m venv .venv
+$d = '.\.venv\Scripts'
+$p = "$d\python.exe"
+& $p -m pip install `
+  -r requirements.txt `
+  'pytest>=9.2.0,<10'
+& $p -m pytest -q `
+  test_calculator.py
+```
+
+**Bash (macOS és Linux):**
+
+```bash
+cd 03-GettingStarted
+cd samples/python
+python3 --version
+python3 -m venv .venv
+p=.venv/bin/python
+"$p" -m pip install \
+  -r requirements.txt \
+  'pytest>=9.2.0,<10'
+"$p" -m pytest -q \
+  test_calculator.py
+```
+
+**Várt eredmény:** A Pytest eredménye: `1 passed`. A teszt megerősíti, hogy az
+ügyfél felismeri a kiszolgáló MCP-támogatását, `2026-07-28`majd meghívja a
+számológépes eszközökkel ellenőrizd, hogy az összeadás, a kivonás, a szorzás és a
+osztás a várt eredményt adja-e, az osztás nullával pedig hibát jelez-e.
+
+**Hibaelhárítás:** Ha a Python más verziót jelez, telepítsd a CPythont
+3.13.17-es verzióban, és ezzel az interpreterrel hozd létre a környezetet. Ha ezt látod:
+`ModuleNotFoundError` esetén `mcp` vagy `pytest`, futtasd újra a `pip install` parancsot
+fent, majd futtasd a tesztet ugyanannak a virtuális környezetnek a Python
+végrehajtható fájljával. Ha nem találod a mintamappát, térj vissza a tároló gyökérkönyvtárába
+és próbáld újra. A sikertelen teszt tartalmazza a figyelmet igénylő állítást vagy szerverhibát;
+ne tekintsd sikeres eredménynek.
+
+## Gyakorlat: kövess nyomon egy kérést
+
+Ehhez a gyakorlathoz nincs szükség szoftverre vagy fiókra. Képzeld el, hogy megkéred az asszisztenst,
+hogy számoljon ki valamit `12 + 8`. A gazdagépén elérhető egy számológép MCP-szerver.
+
+1. Azonosítsd a gazdagépet, a klienst, a szervert és a modellt ebben a helyzetben.
+2. Kövesd végig a kérést a felhasználó kérdésétől a válaszig. Ki dönti el,
+   hogy lefusson-e a javasolt számítás?
+3. Ha a szerver egy fájlt törlő eszközt is kínál, elegendő-e önmagában a modell
+   javaslata a művelet engedélyezéséhez?
+
+### Ellenőrizd, hogy megértetted-e
+
+1. Az asszisztensalkalmazás a **gazdagép**. Az MCP **kliense** kéréseket küld
+   a számológép **szervernek**. A nyelvi **modell** értelmezi
+   a kérdést, és javaslatot tehet a számításra.
+2. A gazdagép megadja a modellnek az engedélyezett eszközök leírását. Ha a modell
+   számítást javasol, a gazdagép ellenőrzi a szabályzatot és a szükséges jóváhagyásokat,
+   majd a kliense elküldi a kérést a szervernek. A szerver visszaküldi `20`;
+   az eredményt, amelyet a gazdagép továbbíthat a modellnek, és megjelenítheti válaszként. Ebben a gondolatkísérletben
+   valójában egyetlen szerver sem futott.
+3. Nem. A gazdagépnek kell érvényesítenie a szabályzatát és beszereznie a szükséges jóváhagyásokat;
+   a szerver pedig önállóan érvényesíti a hozzáférés-vezérlést. Az eszközök eredményeit
+   nem megbízható adatként kezeld, ne pedig olyan utasításként, amellyel megkerülhetők ezek az ellenőrzések.
+
+Ha összekeverted a klienst és a szervert, tekintsd át újra a [MCP architektúráját](#mcp-architecture)
+és olvasd el az ábra utáni szöveges leírást. Ha nem vagy biztos a jóváhagyás kérdésében, nézd át:
+Hogyan működik egy MCP-kérés? [Hogyan működik egy MCP-kérés?](#how-an-mcp-request-works).
+
+## A legfontosabb tudnivalók
+
+Az MCP használatának legfontosabb tudnivalói:
+
+- **Az MCP** szabványosítja, hogyan kommunikálnak az alkalmazások kliensei az eszközöket és adatokat
+  kínáló szerverekkel; a modellintegráció ettől különálló
+- Megkönnyíti **eszközök és adatok hozzáadását** egy alkalmazáshoz
+- Egységes **üzeneteket** használ a kommunikációhoz
+- Lehetővé teszi az alkalmazások számára, hogy **újra felhasználják a kompatibilis szervereket** több feladathoz
 
 ## További források
 
-- [MCP GitHub tárhely](https://github.com/modelcontextprotocol)
+- [MCP GitHub-tároló](https://github.com/modelcontextprotocol)
 
+## Folytasd az ismerkedést
 
-## Mi következik
-
-Következő: [1. fejezet: Alapfogalmak](../01-CoreConcepts/README.md)
+Előző: [A tananyag áttekintése](../README.md) · Következő:
+[Alapfogalmak](../01-CoreConcepts/README.md)
 
 ---
 

@@ -4,9 +4,34 @@
 
 ## Áttekintés
 
-Az ügynökök jól értenek a tartalom tervezéséhez, de kevésbé az eljuttatásához. Egy modell másodpercek alatt megírhat egy kiadási közleményt, aztán megáll a munka: a közzététel minden hálózathoz külön API-t, minden hálózathoz külön OAuth alkalmazást és eltérő média szabályokat jelent. A legtöbb csapat ezt kézzel, a szöveg böngészőbe másolásával oldja meg.
+A lecke középpontjában az [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Ez az esettanulmány azt vizsgálja, hogyan oldható meg ez az utolsó lépés egyetlen távoli MCP szerverrel, és — ami hasznosabb bárki számára, aki ilyet épít — a **írásra képes** szervernek hozandó tervezési döntéseket. Az adatok olvasása elnéző; a közzététel nem az: egy rossz eszközhívás látható a közönség számára és nem vonható vissza.
+**Szint:** Középhaladó. **Idő:** 20–40 perc, a fiók beállítását nem számítva.
+Töltse ki a [dokumentációs esetet](./docs-mcp/README.md) és tekintse át a
+[biztonságot](../02-Security/README.md). Ez egy papíralapú gyakorlat; nem
+igényel Publora-fiókot vagy hozzáférést közösségi hálózathoz.
+
+Az *írásra képes* eszköz adatokat módosít vagy külső műveletet hajt végre. A tervezet nem
+azonos egy kötelező jóváhagyási kapuval. *Idempotencia* azt jelenti, hogy ugyanazon kérés megismétlése
+egy dokumentált szerződés értelmében csak egyszer váltja ki a kívánt hatást.
+Az OAuth lehetővé teszi a felhasználó számára, hogy korlátozott hozzáférést adjon egy alkalmazásnak anélkül, hogy
+jelszót osztana meg. A PKCE (Proof Key for Code Exchange) segít megvédeni az OAuth
+engedélyezési kódját az elfogástól.
+
+## Tanulási célok
+
+- Különböztesse meg a piszkozatot a szerver által érvényesített jóváhagyási határtól.
+- Azonosítsa a biztonságos eljárást, ha bizonytalan a közzétételi kérés kimenetele.
+
+Az alábbi termékképességek forrása a szállító
+[baa17aa7-es revíziójú README-je](https://github.com/publora/mcp-server/blob/baa17aa7e3ad103abb08973022b6cef752cd84a6/README.md).
+A forrás-pillanatkép és a hosztolt szolgáltatás eltér. A hosztolt protokollt, közzétételt,
+újrapróbálkozási és tesztelési viselkedést itt nem ellenőriztük; egyik
+verzióról sincs itt megerősítve, hogy az MCP 2026-07-28 implementációja lenne.
+
+Egy ügynök bejegyzést készíthet több hálózatra, amelyek mindegyike saját API-val és
+médiaszabályokkal rendelkezik. Egy közzétételi eszköz elvégezheti a következő lépést, de egy téves hívás
+nyilvánossá teheti a tartalmat. Ez az eset az ilyen írási művelet biztonsági intézkedéseire összpontosít.
 
 ## Forgatókönyv
 
@@ -22,16 +47,30 @@ Kulcsfontosságú, hogy az ügynök *ne legyen képes* véletlen közzétételre
 
 ## Használt eszközök
 
-- [Publora MCP Server](https://github.com/publora/mcp-server) — távoli MCP szerver (`streamable-http`), amely közzétételi, ütemezési, média- és LinkedIn elemző eszközöket kínál. Regisztrálva az MCP hivatalos regiszterében `com.publora/mcp-server` néven.
+- [Publora MCP Server](https://github.com/publora/mcp-server) — a szolgáltató
+  egy hosztolt Streamable HTTP-szolgáltatást dokumentál közzétételi, ütemezési,
+  média- és fiókeszközökkel. A jelenlegi README szerint a LinkedIn-analitika
+  a REST API-ján keresztül érhető el, **nem** a hosztolt MCP-ben. A regiszterbejegyzések és
+  az eszköznevek nem bizonyítják a protokollmegfelelőséget vagy az engedélyezés biztonságosságát.
 
-## Lépésről lépésre munkafolyamat
+## Fogalmi munkafolyamat
 
-1. **Csatlakozás a szerverhez.** Az OAuth-kompatibilis kliensek az engedélyezési-kód folyamatot PKCE-vel a szerver saját hozzájárulási képernyője ellen hajtják végre; nem-kompatibilis kliensek, például parancssoros, fej nélküli alkalmazások a Publora API kulcsot fejlécként használják. Mindkét út támogatott, és hogy melyiket kapja, a kliensen múlik, nem a szerveren.
-2. **Fiókok listázása.** Az ügynök meghívja a `list_connections`-t, és megkapja a csatlakoztatott fiókokat azok azonosítóival.
-3. **Tervezés.** Az ügynök a `create_post` hívja *ütemezett időpont nélkül*. A poszt tervezetként tárolódik — semmi sem kerül közzétételre.
-4. **Média csatolása.** Nyilvános kép URL-ek ugyanebben a hívásban átadódnak; a szerver letölti és érvényesíti azokat.
-5. **Ütemezés.** Emberi jóváhagyás után az `update_post` beállítja az állapotot ütemezettre ISO 8601 idővel.
-6. **Mérés.** LinkedIn esetén a `linkedin_post_stats` visszaadja a részvételi adatokat, miután a poszt élővé válik.
+Az alábbi sorrend egy tervezett munkafolyamatot ír le, nem pedig ellenőrzött, hostolt
+végrehajtást. Mielőtt bármilyen műveletre támaszkodna, ellenőrizze az aktuális eszközsémákat és jogosultságokat.
+Ehhez a leckéhez ne csatlakoztasson fiókot, és ne tegyen közzé bejegyzést.
+
+1. **A szerver csatlakoztatása.** A szolgáltató böngészős bejelentkezést dokumentál a támogatott
+   OAuth-kliensekhez, más környezetekben pedig API-kulcsokat. A headless futtatás önmagában nem
+   jelenti azt, hogy az OAuth nem támogatott. Ellenőrizze a kliens és a
+   szerver tényleges képességeit; a hitelesítő adatokat ne tegye verziókezelőbe kerülő konfigurációba.
+2. **Kapcsolatok listázása.** Az ügynök meghívja `list_connections` és megkapja a csatlakoztatott fiókokat az azonosítóikkal együtt.
+3. **Piszkozat.** Az ügynök meghívja `create_post` *anélkül* , hogy időpontot ütemezne. A bejegyzés piszkozatként kerül mentésre — semmi sem kerül közzétételre.
+4. **Média csatolása.** A nyilvános kép-URL-eket ugyanabban a hívásban kell megadni; a szerver letölti és ellenőrzi őket.
+5. **Ütemezés.** Miután egy ember jóváhagyta, `update_post` az ügynök az állapotot ütemezettre állítja egy ISO 8601 szerinti időponttal.
+6. **Mérés.** Fedezze fel a hálózatához elérhető statisztikai eszközöket.
+   A szolgáltató dokumentálja `post_stats` a támogatott Mastodon- és Bluesky-fiókokhoz;
+   LinkedIn-analitikához használja annak REST API-dokumentációját, és ne feltételezze
+   hogy a régebbi `linkedin_post_stats` MCP-eszköz még mindig elérhető a hosztolt szolgáltatásban.
 
 ## Példa parancs
 
@@ -46,94 +85,136 @@ Once I approve, schedule it to LinkedIn and Bluesky for tomorrow at 09:00 UTC.
 
 ```mermaid
 flowchart TD
-    A[Felhasználói parancs egy MCP kliensben] --> B[A kliens OAuth hitelesítést végez a szerverrel]
-    B --> C[lista_kapcsolatok]
-    C --> D{Célhálózatok csatlakoztatva?}
-    D -- No --> E[Az ügynök jelzi, melyek hiányoznak]
-    D -- Yes --> F[create_post időzítés nélkül -> piszkozat]
-    F --> G[Ember átnézi a piszkozatot]
-    G -- Approved --> H[update_post: állapot=ütemezve]
-    G -- Rejected --> I[törlés_post]
-    H --> J[A szerver a tervezett időpontban publikál]
-    J --> K[linkedin_post_statisztika az elköteleződéshez]
+    A[User prompt in an MCP client] --> B[Client authenticates with the server]
+    B --> C[list_connections]
+    C --> D{Target networks connected?}
+    D -- No --> E[Agent reports which ones are missing]
+    D -- Yes --> F[create_post without scheduledTime -> draft]
+    F --> G[Human reviews the draft]
+    G -- Approved --> H[update_post: status=scheduled]
+    G -- Rejected --> I[Stop without scheduling]
+    H --> J[Server publishes at the scheduled time]
+    J --> K[Use supported statistics tool or documented REST API]
 ```
 
 ## Technikai megvalósítás
 
-Az alábbi tanulságok a case study átemelhető részei.
+Az alábbi leckék olyan tervezési követelmények, amelyeket írásra képes
+integrációban kell értékelni, nem pedig azt állítják, hogy a végre nem hajtott gyártói viselkedést ellenőrizték.
 
 ### Nyílt felfedezés, hitelesített végrehajtás
 
-A `tools/list` hitelesítés nélkül szolgál ki; minden `tools/call` token-t kér,
-és ha nincs, akkor `401` választ ad `WWW-Authenticate` fejléc társaságában, amely a
-védett erőforrás metaadataira mutat. A szerver régi végpontja egy
-nem hitelesített `initialize` választ is ad azokra a kliensekre protokoll verziók előtt,
-amelyek `2026-07-28`; jelenlegi kliensek már nem használják ezt a kézfogást.
+Egy megvalósítás nyilvánossá teheti az eszközsémákat, miközben a végrehajtáshoz engedélyezést követel meg
+vagy mindkettőt védheti. Ne feltételezd, hogy a Publora engedélyezi
+az anonim hozzáférést `tools/list`: a közzétett forráskód-pillanatkép API-kulcsot ellenőriz az
+MCP-kérések kezelése előtt
+([forrás](https://github.com/publora/mcp-server/blob/baa17aa7e3ad103abb08973022b6cef752cd84a6/src/index.js#L411-L434)).
 
-Ez a szerver-specifikus megosztás lehetővé teszi, hogy a regiszterek, katalógusok és kliensek titok nélkül megvizsgálják az eszközök
-neveit, séma leírásait és annotációit, miközben megakadályozza az anonim
-végrehajtást. A nyílt felfedezés telepítési döntés, nem MCP követelmény; egy
-védett telepítés hitelesítést is kérhet a `tools/list`-hez.
+Az aktuális protokoll szerinti implementációban használjon kérésenkénti metaadatokat és
+`server/discover`, ne pedig egy `initialize` kézfogást. Az OAuth által védett műveleteknél
+kövesse az aktuális specifikáció szerinti `401` kihívást, a védett erőforrás metaadatait,
+és az engedélyezési kiszolgáló felderítésére vonatkozó követelményeket. A nyílt felderítés telepítési
+döntés, nem pedig engedély egy eszköz meghívására.
 
 ### Regisztráció: dinamikus kliensregisztráció és helyettesítői
 
-A szerver hirdeti a `/.well-known/oauth-protected-resource` és `/.well-known/oauth-authorization-server` végpontokat, és támogatja az engedélyezési-kód folyamatot PKCE-vel (`S256`), frissítő tokeneket, valamint a **dinamikus kliensregisztrációt**.
+A szállító dokumentálja a böngészős OAuth-bejelentkezést, de a hosztolt metaadatokat, a PKCE-t,
+a frissítési tokenek viselkedését és a regisztrációs mechanizmusokat itt nem ellenőrizték.
+Vizsgálja meg a tényleges védett erőforrás-metaadatokat és a hozzájuk tartozó engedélyezési
+kiszolgálót, mielőtt kiválasztaná a regisztrációs folyamatot.
 
-A dinamikus regisztráció eltörölte a manuális lépést a régi kliensek esetén: nélküle
-minden kliensnek előzetesen kiállított `client_id`-re volt szüksége a szolgáltatótól.
-
-Inkább kompatibilitási viselkedésként kezelje, nem pedig tervezési mintaként. A `2026-07-28` specifikáció módosítás leállítja a dinamikus kliensregisztrációt a Kliensazonosító Metaadat Dokumentumok javára, ahol a kliens egy stabil HTTPS URL alatt tárol egy metaadat dokumentumot és ez az URL *a* `client_id`. A DCR tovább működik jelenleg, de egy mai szerver tervezésénél célszerű a CIMD-re készülni, és a DCR-t csak régi kliensekhez tartani.
+Dinamikus kliensregisztráció (DCR) lehetővé teszi, hogy egy kliens regisztráljon egy engedélyezési
+kiszolgálónál. Az MCP 2026-07-28-ban tekintse ezt elavult kompatibilitási viselkedésnek.
+Az ajánlott alternatíva a Kliensazonosító-metaadat-dokumentum (CIMD): a kliens
+a metaadatait egy HTTPS-URL-en teszi közzé, amelyet saját `client_id`azonosítójaként használ. Az előzetes regisztráció is
+támogatott. A kliensek ellenőrzik az engedélyezési válasz kibocsátóját, PKCE-t használnak,
+és a kívánt erőforráshoz kérnek tokeneket. Ellenőrizze a tényleges kiszolgálót, mielőtt feltételezné
+hogy támogatja a CIMD-t.
 
 ### Az eszköz annotációk nem csupán díszítés
 
-Minden eszköz tartalmaz egy `title`-t és az alkalmazható utalásokat: `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`.
+A megvalósítás során adjon az eszközöknek hasznos címeket és releváns tippeket:
+`readOnlyHint`, `destructiveHint`, `idempotentHint`, valamint `openWorldHint`.
 
-Két ok, amiért érdemes ebbe energiát fektetni. Először is a kliensek az utalásokat használják annak eldöntésére, mit kell a felhasználóval megerősíttetni — egy kliens automatikusan lefuttathat egy csak olvasható lekérdezést és csak azután kérhet jóváhagyást törlés előtt. A szabvány kifejezetten kimondja, hogy az annotációk megbízhatatlan utalások, nem engedélyezési mechanizmusok: arra szolgálnak, hogy formálják, mit ajánl a kliens végrehajtásra, magát a szervert nem akadályozzák semmiben, és a szervernek továbbra is saját szabályait kell érvényesítenie. Másodszor, a fő csatoló könyvtárak most *követelik* őket leellenőrzéshez; egy olyan szerver, amelynek eszközeinek nincs címük és utalásaik, visszaküldik, bármennyire is jól működik.
+Az ügyfelek ezeket az útmutatásokat használhatják a megerősítési lehetőségek megjelenítésekor. Ezek
+nem megbízható útmutatások, nem jelentenek engedélyezést vagy a jóváhagyás kikényszerítését; a szervernek kell érvényesítenie
+a saját szabályait. Ellenőrizze az egyes csatlakozók könyvtárainak aktuális felülvizsgálati követelményeit
+ahelyett, hogy egységes szabályzatot feltételezne.
 
 ### Tegye azonosítókat kizárólag másolhatóvá, kifürkészhetetlenné
 
-A platformazonosítók átlátszatlan karakterláncok, amelyeket a `list_connections` ad vissza, és a séma leírás explicite kimondja, hogy ezeket szó szerint kell másolni, semmiképpen sem kitalálni. A szerver elutasít minden mást.
+A platformazonosítókat innen másold `list_connections` ne pedig találgasd őket.
+A szervereden ellenőrizd ezeket az azonosítókat és a tulajdonjogukat, mielőtt változtatnál rajtuk
+vagy közzétennél egy bejegyzést. A szolgáltatói oldali elutasítási viselkedést itt nem ellenőriztük.
 
-A modellek jól találnak ki dolgokat. Minden írásra képes szervernek fel kell tételeznie, hogy egy azonosító végül kitalált lehet, és ezt az utat korán és zajosan hibára kell vinni, ahelyett, hogy egy életszerűnek tűnő érték alapján cselekedne.
+Utasítsd el az ismeretlen vagy jogosulatlan azonosítókat ahelyett, hogy egy találgatott érték alapján járnál el.
 
 ### Hibaüzenet a közzététel előtt, amelyből lehet tanulni
 
-Egyes hálózatok nem fogadnak el csak szöveges posztot, és képet vagy videót követelnek. Ezt az ütemezéskor ellenőrzik, és a hiba az adott platformot és a hiányzó követelményt nevezi meg.
+Egyes hálózatok médiát igényelnek. Ellenőrizze a platformonkénti követelményeket, mielőtt
+ütemezne, és adjon vissza egy, a hiányzó követelményt azonosító hibát.
 
-Egy ügynök képes helyrehozni az „Instagram kép vagy videó csatolását követeli” hibát további oda-vissza kör nélkül. Egy általános `400`-ból nem.
+Például az, hogy „Az Instagram médiát igényel — csatolj egy képet vagy videót”, cselekvésre ösztönzőbb
+mint egy általános `400` hiba.
 
 ### Tegye a újrapróbálkozásokat biztonságossá
 
-A két tartalomkészítő eszköz, a `create_post` és `update_post` fogad egy idempotencia kulcsot: ugyanazzal a kéréssel újrahasználva a korábbi választ adják vissza második poszt készítése helyett. Az ügynökök futtatókörnyezetében időtúllépéskor újrapróbálkoznak; idempotencia nélkül a lassú válasz duplikált közzétételhez vezet. A többi írási eszköz — törlés, média lépések, LinkedIn reakciók és hozzászólások — nem fogad idempotencia kulcsot, így ott egy újrapróbálkozás nem automatikusan biztonságos. Érdemes tudni, mely műveletek vannak védve és melyek nem.
+Ne feltételezd, hogy `create_post` vagy `update_post` elfogad vagy kikényszerít egy
+idempotenciakulcsot: a hosztolt működésüket nem ellenőrizték. Nézd meg az aktuális
+sémákat, és olvasd el a szolgáltató újrapróbálkozási szabályzatát. Ha egy időtúllépés miatt a közzététel
+eredménye bizonytalanná válik, újrapróbálkozás előtt ellenőrizd a meglévő bejegyzést, ne pedig újat hozz létre
+helyette.
+
+Egy Ön által vezérelt kiszolgáló esetén fogadjon el egy idempotenciakulcsot, rendelje azt a hívóhoz és
+a kéréshez, utasítsa el az ütköző újrafelhasználást, és az azonos
+újrapróbálkozások esetén adja vissza a rögzített eredményt. Tesztelje a duplikált és párhuzamos kéréseket egy injektált közzétételi
+szolgáltatóval, mielőtt erre a garanciára támaszkodna.
 
 ### Biztosítson tesztelési módot, amely semmit sem tesz közzé
 
-A szerver elfogad egy fenntartott célt, a `publora-playground`-ot, amelyet valós célként érvényesít és igazol, majd eldob — semmi sem jut el élő fiókhoz. Ez az eszköz sémában van leírva, amelyet bármely kliens hitelesítés nélkül elolvashat: a `create_post` `platforms` mezője így dokumentálja: „kapcsolat-teszt cél, amihez nincs szükség valós kapcsolatra — a poszt elfogadott és eldobott, semmi sem kerül közzétételre”. Ezt úgy hívd meg, hogy csak ezt adod át: `platforms: ["publora-playground"]`.
+Használjon a szolgáltató által dokumentált sandboxot vagy injektált közzétevőt írási
+útvonalak tesztelésekor. Egy kitalált célkarakterlánc nem jelent biztonsági határt; ne feltételezze, hogy megakadályozza a közzétételt.
+.
 
-Ez a részlet az egész felület egyik leghasznosabb eleme lett. A csatoló könyvtárak felülvizsgálóinak, közreműködőinek és a folyamatos integrációs környezeteknek lehetővé teszi, hogy a teljes írási utat kockázat nélkül végigjárják egy valódi közönség érintése nélkül. Minden visszavonhatatlan műveletet végrehajtó MCP szerver profitál egy dokumentált no-op célból.
+Az Ön által felügyelt szerver esetén különítse el a tesztelési hitelesítő adatokat és célállomásokat az
+éles környezettől, tesztelje a jóváhagyás és az ismételt kérések kezelését, és győződjön meg arról, hogy a
+közzétevő nem kapott valódi fiókra vonatkozó kérést. Ne futtasson módosító próbákat pusztán
+annak kiderítésére, hogy létezik-e nem dokumentált üres művelet.
 
-## Eredmények és hatás
+## Gyakorolj és ellenőrizd
 
-- A közzétételi lépés a böngészőből oda került vissza, ahol a tartalmat megírták, és a tervezet-először szokás emberi szereplőt tart a folyamatban. Pontosan fogalmazzunk: a tervezet egy konvenció, nem egy határ. Ugyanaz a hitelesítő adatok képesek ütemezni vagy közzétenni, így aki valódi jóváhagyást akar, azt a felület határain kívül kell érvényesíteni — külön hitelesítő adatokkal vagy szabályzati réteggel a szerver előtt.
-- Az egyes hálózatok különbségei — média követelmények, beszélgetések, válasz kezelések — egyszer kerülnek kezelve a szerveren, nem minden egyes ügynökben, ami beszél hozzá.
-- Ugyanaz a szerver szolgál ki több MCP klienst előzetesen kiállított hitelesítés nélkül.
-    A jelenlegi kliensek használhatják a Kliensazonosító Metaadat Dokumentumokat; a DCR továbbra is tartalék az
-    régebbi klienseknek.
-- A tervezési korlátokat legalább annyira befolyásolták a csatoló könyvtárak felülvizsgálatai, mint a felhasználók: az annotációk, az OAuth és a biztonságos tesztcél mind szükséges volt legalább egy felülvizsgálónál.
+A fenti forgatókönyv alapján írjon háromlépéses javaslatot: mutassa meg a piszkozatot és
+a célállomást egy embernek, rögzítse a jóváhagyást, majd ütemezze a jóváhagyott tartalmat.
+Tegyük fel most, hogy az ütemezési hívás időtúllépés miatt megszakad. Ne küldjön vakon egy második írási műveletet:
+először vizsgálja meg a meglévő bejegyzést és a szolgáltató újrapróbálkozási szerződését. Egy prompt
+önmagában nem kényszeríti ki a jóváhagyást; egy szabályzati rétegnek vagy külön hitelesítő adatoknak kell
+kikényszeríteniük.
+
+Ha egy csak olvasási célú felderítési kérés sikertelen, ellenőrizd a szolgáltató hitelesítési és
+protokolldokumentációját. Ne teszteld a jogosultságokat azzal, hogy éles
+fiókba teszel közzé. Dokumentált sandbox hiányában ezt a gyakorlatot csak papíron végezd.
+
+## Összefoglaló
+
+- A közzétételi lépés a böngészőből ugyanabba a beszélgetésbe került át, ahol a tartalom készül, a piszkozatközpontú munkamódszer pedig biztosítja, hogy ember is részt vegyen a folyamatban. Pontosan fogalmazzunk arról, hogy ez mit jelent: a piszkozat egy szokás, nem pedig határvonal. Ugyanaz a hitelesítő adat használható ütemezésre vagy közzétételre, ezért akinek valódi jóváhagyási kapura van szüksége, annak ezt az eszközfelületen kívül kell érvényesítenie — külön hitelesítő adatokkal vagy a szerver elé helyezett szabályzati réteggel.
+- A hálózatonkénti eltéréseket — a médiakövetelményeket, a szálkezelést és a válaszvezérlőket — egyszer, a szerverben kezelik, nem pedig minden, vele kommunikáló ügynökben.
+- A gyártó több kliensintegrációt dokumentál. Hogy egy adott
+  integráció támogatja-e az aktuális protokoll szerinti felderítést vagy a CIMD-t, azt ellenőrizni kell
+  külön; itt egyiket sem ellenőriztük.
 
 ## Hivatkozások
 
-- [Publora MCP Server (forrás)](https://github.com/publora/mcp-server)
-- [Publora API és MCP dokumentáció](https://docs.publora.com)
-- [MCP Regiszter bejegyzés: `com.publora/mcp-server`](https://registry.modelcontextprotocol.io/v0/servers?search=com.publora/mcp-server)
-- [MCP specifikáció — Engedélyezés](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
-- [MCP specifikáció — Eszköz annotációk](https://modelcontextprotocol.io/docs/concepts/tools)
+- [Publora MCP-kiszolgáló (forrás)](https://github.com/publora/mcp-server)
+- [Publora API- és MCP-dokumentáció](https://docs.publora.com)
+- [MCP-nyilvántartási bejegyzés: `com.publora/mcp-server`](https://registry.modelcontextprotocol.io/v0/servers?search=com.publora/mcp-server)
+- [MCP-specifikáció — Engedélyezés](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [MCP-specifikáció — Eszközök és annotációk](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
 
 ## Mi következik
 
-- Vegyen elő egy MCP szervert, amit épít, és ellenőrizze a három legolcsóbb nyereményt itt: annotációk minden eszközön, idempotencia kulcs minden íráshoz, és egy dokumentált no-op cél.
-- Próbálja ki a nyílt felfedezés megosztást: hívja a `tools/list`-et egy nyilvános távoli szerveren hitelesítés nélkül, majd hívjon egy eszközt, és vizsgálja meg a `401` kihívást.
-- Gondolkodjon el rajta, mit jelent az "undo" az Ön területén. A közzétételnek vannak tervezetei és törlése; ha az Ön műveleteinek nincs megfelelője, a megerősítés a tervezés részének kell lennie, nem a parancsnak.
+- Előző opcionális eset: [API Management](./apimsample.md)
+- Vissza: [Esettanulmányok áttekintése](./README.md)
+- Az esetek után: [Haladó témák](../05-AdvancedTopics/README.md)
 
 ---
 

@@ -1,110 +1,127 @@
-# Weather MCP Server
+# GitHub-munkafolyamatokhoz készült MCP-kiszolgáló
 
-Ez egy minta MCP szerver Pythonban, amely időjárás eszközöket valósít meg minta válaszokkal. Használható alapként a saját MCP szerveredhez. A következő funkciókat tartalmazza:
+Ismerje meg a Git-klónozás és a szerkesztő indításának kifejezett engedélyezését.
+Ez a lecke az alábbiakhoz készült: [MCP-specifikáció 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Használjon CPython-t **3.13.17**, MCP SDK-t **2.3.0**, opcionális debugpy-t **1.8.22**,
+és opcionális Inspectort **2.18.0**. Ezek a helyi oktatási eszközök nem
+hitelesített éles szolgáltatások.
 
-- **Weather Tool**: Egy eszköz, amely minta időjárási információkat szolgáltat a megadott hely alapján.
-- **Git Clone Tool**: Egy eszköz, amely egy git tárolót klónoz egy megadott mappába.
-- **VS Code Open Tool**: Egy eszköz, amely megnyit egy mappát a VS Code-ban vagy a VS Code Insiders-ben.
-- **Kapcsolódás az Agent Builderhez**: Egy funkció, amellyel az MCP szervert az Agent Builderhez csatlakoztathatod tesztelés és hibakeresés céljából.
-- **Hibakeresés a [MCP Inspector](https://github.com/modelcontextprotocol/inspector) segítségével**: Egy funkció, amely lehetővé teszi az MCP szerver hibakeresését az MCP Inspector használatával.
+Ez a futtatható kiegészítője a következőnek: [4. laborfeladat](../../README.md). A kiszolgáló két eszközt tesz elérhetővé,
+de a kezelőnek kifejezetten engedélyeznie kell a mellékhatásaikat.
+Az engedélyezőlista azon tároló-URL-ek halmaza, amelyeket a kezelő engedélyez.
 
-## Kezdj hozzá a Weather MCP Server sablonhoz
+## Telepítés és futtatás
 
-> **Előfeltételek**
->
-> Az MCP szerver futtatásához a saját helyi fejlesztői gépeden szükséged lesz:
->
-> - [Python](https://www.python.org/)
-> - [Git](https://git-scm.com/) (szükséges a git_clone_repo eszközhöz)
-> - [VS Code](https://code.visualstudio.com/) vagy [VS Code Insiders](https://code.visualstudio.com/insiders/) (szükséges az open_in_vscode eszközhöz)
-> - (*Opcionális - ha az uv-t preferálod*) [uv](https://github.com/astral-sh/uv)
-> - [Python Debugger Extension](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+Ebből a könyvtárból, PowerShellben:
 
-## Környezet előkészítése
+```powershell
+python -m venv "$env:TEMP\mcp10-github"
+$python = "$env:TEMP\mcp10-github\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-Ehhez a projekthez kétféle módon állítható be a környezet. Választhatsz kedved szerint.
+A végpont: `http://127.0.0.1:3001/mcp`. stdio-kliensek esetén ugyanazt a
+értelmezőt használja ezzel: `src\__init__.py stdio`. Mindkét eszköz azonnal megjelenik a listában,
+de a mellékhatásokat a rendszer megtagadja, amíg a kezelő nem állítja be az engedélyeket.
+Ha végzett, állítsa le a HTTP-kiszolgálót a Ctrl+C billentyűkombinációval.
 
-> Megjegyzés: Töltsd újra a VSCode-ot vagy a terminált, hogy biztosan a virtuális környezet pythonját használja miután létrehoztad a virtuális környezetet.
+uv használata esetén állítsa be a `UV_PROJECT_ENVIRONMENT` értékét egy rövid, erre a célra szolgáló elérési útra, például erre:
+`$env:TEMP\mcp10-github-uv`. A véglegesített tranzitív függőségi feloldáshoz futtassa a következőt:
+`uv sync --frozen --extra dev
+--python 3.13.17`, majd ezt: `uv run --frozen python src/__init__.py http`.
+Lásd a [modul telepítési és platformokra vonatkozó megjegyzéseit](../../../README.md#install-and-test-the-complete-module).
 
-| Módszer | Lépések |
-| -------- | ----- |
-| `uv` használata | 1. Hozz létre virtuális környezetet: `uv venv` <br>2. Futtasd a VSCode parancsot "***Python: Select Interpreter***" és válaszd ki a létrehozott virtuális környezet pythonját <br>3. Telepítsd a függőségeket (beleértve a fejlesztői függőségeket): `uv pip install -r pyproject.toml --extra dev` |
-| `pip` használata | 1. Hozz létre virtuális környezetet: `python -m venv .venv` <br>2. Futtasd a VSCode parancsot "***Python: Select Interpreter***" és válaszd ki a létrehozott virtuális környezet pythonját<br>3. Telepítsd a függőségeket (beleértve a fejlesztői függőségeket): `pip install -e .[dev]` |
+## Adott munkafolyamat engedélyezése
 
-A környezet beállítása után futtathatod a szervert a helyi fejlesztői gépeden az Agent Builder segítségével MCP kliensként a kezdéshez:
-1. Nyisd meg a VS Code Hibakereső panelt. Válaszd a `Debug in Agent Builder` opciót, vagy nyomd meg az `F5`-öt az MCP szerver hibakeresésének elindításához.
-2. Használd az AI Toolkit Agent Buildert a szerver teszteléséhez [ezzel a prompttal](../../../../../../../../../../../open_prompt_builder). A szerver automatikusan csatlakozik az Agent Builderhez.
-3. Kattints a `Run` gombra, hogy a prompttal teszteld a szervert.
+A környezet módosítása előtt állítsa le a figyelőt. A saját termináljában
+válasszon egy meglévő, erre a célra fenntartott munkaterületet, amely nem a tananyag checkoutja.
+Használjon olyan HTTPS-es GitHub-tárolót, amelynek olvasására jogosult:
 
-**Gratulálunk**! Sikeresen futtattad a Weather MCP Server-t a helyi fejlesztői gépeden az Agent Builderrel MCP kliensként.
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+```powershell
+$env:MCP_WORKSPACE = "C:\mcp-workshop"
+$env:MCP_ALLOWED_REPOSITORIES = "https://github.com/YOUR-OWNER/YOUR-REPOSITORY"
+# Optional, only after approving desktop launches:
+$env:MCP_ALLOW_EDITOR = "1"
+$env:MCP_VSCODE_EXE = "C:\PATH-TO-TRUSTED-VSCODE\Code.exe"
+& $python .\src\__init__.py http
+```
 
-## Mi található a sablonban
+Hozza létre `C:\mcp-workshop` először saját maga; a kiszolgáló nem választ munkaterületet
+az Ön számára. macOS-en/Linuxon használjon abszolút elérési utat a natív VS Code-végrehajtható fájlhoz, ne
+shellburkolót. Az Insiders a következőt használja: `MCP_VSCODE_INSIDERS_EXE` és az
+`use_insiders: true` eszközargumentumot.
 
-| Mappa / Fájl | Tartalom                               |
-| ------------ | ------------------------------------ |
-| `.vscode`    | VSCode fájlok a hibakereséshez       |
-| `.aitk`      | Beállítások az AI Toolkithez          |
-| `src`        | Az időjárás mcp szerver forráskódja  |
+| Eszköz | Argumentumok | Sikeres strukturált eredmény |
+| --- | --- | --- |
+| `git_clone_repo` | `repo_url`, `target_folder` | Mappa és URL |
+| `open_in_vscode` | `folder_path`, `use_insiders` | Mappa és szerkesztő |
 
-## Hogyan hibakeressük a Weather MCP Server-t
+Klónozáshoz használjon pontosan az engedélyezőlistán szereplő URL-t és egy új, relatív célmappát.
+A szerkesztő indításához egy meglévő relatív mappa és egy opcionális `use_insiders`.
+Több jóváhagyott tároló-URL vesszővel elválasztva is megadható. Helyettesítő karakterek,
+URL-ben megadott hitelesítő adatok, helyi Git-URL-ek és tetszőleges gazdagépek nem fogadhatók el.
+A submodule-okat a rendszer nem klónozza rekurzívan. A mappaargumentumoknak szigorúan
+a munkaterületen belülre kell mutatniuk. Ne adjon írási hozzáférést ehhez a munkaterülethez
+nem megbízható helyi felhasználóknak: az útvonal-ellenőrzések nem jelentenek védelmet a fájlrendszer egyidejű módosításaival szemben.
 
-> Megjegyzések:
-> - A [MCP Inspector](https://github.com/modelcontextprotocol/inspector) egy vizuális fejlesztői eszköz MCP szerverek tesztelésére és hibakeresésére.
-> - Minden hibakeresési mód támogatja a töréspontokat, így töréspontokat adhatsz az eszköz implementációs kódjához.
+Először tesztelje az eszközök felderítését és az elutasítás viselkedését a
+[megosztott Inspector-útmutatóval](../../../inspector/README.md). A tényleges klónozáshoz
+kezelői jóváhagyás és hálózati hozzáférés szükséges. A szerkesztő
+elindítását megerősítő eszközeredmény nem bizonyítja, hogy a grafikus felület megjelent, vagy hogy a projekt megbízható.
+Ellenőrizze a klónozott kódot, és használja a VS Code Workspace Trust funkcióját a bővítmények,
+feladatok vagy projektszkriptek engedélyezése előtt.
 
-## Elérhető eszközök
+## Hibakeresés és tesztelés
 
-### Weather Tool
-A `get_weather` eszköz minta időjárási információkat szolgáltat egy megadott helyhez.
+Állítsa le a figyelőt, majd indítsa el debugpy alatt:
 
-| Paraméter | Típus | Leírás |
-| --------- | ---- | ----------- |
-| `location` | string | A hely, amelyhez az időjárást kérdezed (pl. város neve, állam, koordináták) |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-### Git Clone Tool
-A `git_clone_repo` eszköz egy git tárolót klónoz egy megadott mappába.
+A VS Code-ban válassza ki a környezetet, és csatlakozzon a Python Debuggerrel az 5678-as porthoz.
+Csatlakoztassa külön az MCP-klienst; nincs automatikus Toolkit-indítási profil.
 
-| Paraméter | Típus | Leírás |
-| --------- | ---- | ----------- |
-| `repo_url` | string | A klónozni kívánt git tároló URL-je |
-| `target_folder` | string | A mappa elérési útja, ahová a tároló klónozva lesz |
+Ha külső GitHub-műveletek vagy asztali műveletek nélkül szeretné kipróbálni az eszközöket, használja a
+[modul gyökerében található validációs környezetet](../../../README.md#install-and-test-the-complete-module).
+A modul könyvtárából:
 
-Az eszköz egy JSON objektumot ad vissza a következőkkel:
-- `success`: Logikai érték, amely jelzi, hogy a művelet sikeres volt-e
-- `target_folder` vagy `error`: A klónozott tároló útvonala vagy hibajelzés
+```powershell
+& $python -m pytest -q tests\test_tools.py tests\test_protocol.py
+```
 
-### VS Code Open Tool
-Az `open_in_vscode` eszköz megnyit egy mappát a VS Code vagy a VS Code Insiders alkalmazásban.
+A tesztek ideiglenes Git-tárolót, rögzített szerkesztőfolyamatot és valódi MCP-eszköz
+diszpécselését használják. Nem klónoznak a GitHubról, nem módosítják a tananyag checkoutját,
+és nem indítanak tényleges szerkesztőt.
 
-| Paraméter | Típus | Leírás |
-| --------- | ---- | ----------- |
-| `folder_path` | string | A megnyitandó mappa elérési útja |
-| `use_insiders` | boolean (opcionális) | Használja-e a VS Code Insiders-t a sima VS Code helyett |
+## Telepítési határok
 
-Az eszköz egy JSON objektumot ad vissza:
-- `success`: Logikai érték, amely jelzi, hogy a művelet sikeres volt-e
-- `message` vagy `error`: Visszaigazoló üzenet vagy hibaüzenet
+A HTTP loopback címre kötődik, pontos Host/Origin-engedélyezőlistával. A módosításához állítsa be a `PORT` értékét, és frissítse
+az összes kliens-URL-t. Ne tegye közzé a hitelesítés nélküli figyelőt.
+Asztali alkalmazásokhoz inkább a stdio-t használja. Éles használathoz szükségesek a
+[engedélyezési és elkülönítési vezérlők,](../../../README.md#connect-and-deploy-safely)
+amelyeket a modul áttekintése ismertet.
 
-| Hibakeresési mód | Leírás | Hibakeresési lépések |
-| ---------- | ----------- | --------------- |
-| Agent Builder | Az MCP szerver hibakeresése az Agent Builderben az AI Toolkit segítségével. | 1. Nyisd meg a VS Code Hibakereső panelt. Válaszd a `Debug in Agent Builder` lehetőséget, és nyomd meg az `F5`-öt az MCP szerver hibakeresésének indításához.<br>2. Használd az AI Toolkit Agent Buildert a szerver teszteléséhez [ezzel a prompttal](../../../../../../../../../../../open_prompt_builder). A szerver automatikusan csatlakozik az Agent Builderhez.<br>3. Kattints a `Run` gombra a prompt teszteléséhez. |
-| MCP Inspector | Az MCP szerver hibakeresése az MCP Inspector használatával. | 1. Telepítsd a [Node.js](https://nodejs.org/)-t<br> 2. Állítsd be az Inspectort: `cd inspector` és futtasd a `npm install` parancsot <br> 3. Nyisd meg a VS Code Hibakereső panelt. Válaszd a `Debug SSE in Inspector (Edge)` vagy a `Debug SSE in Inspector (Chrome)` lehetőséget. Nyomd meg az F5-öt a hibakeresés indításához.<br> 4. Amikor az MCP Inspector megnyílik a böngészőben, kattints a `Connect` gombra az MCP szerver csatlakoztatásához.<br> 5. Ezután használhatod a `List Tools` funkciót, választhatsz eszközt, beírhatod a paramétereket és a `Run Tool`-lal hibakeresheted a szerver kódját.<br> |
+## Hibaelhárítás
 
-## Alapértelmezett portok és testreszabások
+- Ha a klónozás meghiúsul, ellenőrizze, hogy az URL pontosan megegyezik-e az alábbi bejegyzések egyikével:
+  `MCP_ALLOWED_REPOSITORIES`, és hogy a `MCP_WORKSPACE` létezik. Indítsa újra a
+  kiszolgálót a környezeti változók módosítása után.
+- Ha a célmappa már létezik, válasszon másik relatív mappát. Időtúllépés után
+  újrapróbálkozás előtt vizsgálja meg az esetlegesen részben létrejött célmappát.
+- Ha a szerkesztő indítása meghiúsul, ellenőrizze a jóváhagyását, `MCP_ALLOW_EDITOR`,
+  a natív végrehajtható fájl elérési útját és a mappa meglétét. A megkísérelt indítás
+  nem bizonyítja, hogy megnyílt egy szerkesztőablak.
+- Ha a 3001-es port foglalt, állítsa le a másik figyelőt, vagy állítsa be a `PORT` értéket, és frissítse a
+  kliens URL-jét.
 
-| Hibakeresési mód | Portok | Definíciók | Testreszabások | Megjegyzés |
-| ---------- | ----- | ------------ | -------------- |-------------- |
-| Agent Builder | 3001 | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | Szerkeszd a [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) fájlokat a portok módosításához. | N/A |
-| MCP Inspector | 3001 (Szerver); 5173 és 3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | Szerkeszd a [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) fájlokat a portok módosításához. | N/A |
-
-## Visszajelzés
-
-Ha bármilyen visszajelzésed vagy javaslatod van ehhez a sablonhoz, kérjük nyiss egy issue-t az [AI Toolkit GitHub repository](https://github.com/microsoft/vscode-ai-toolkit/issues) oldalán.
+Vissza a következőhöz: [4. laborfeladat](../../README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Felelősség kizárása**:  
-Ezt a dokumentumot az AI fordító szolgáltatás, a [Co-op Translator](https://github.com/Azure/co-op-translator) használatával fordítottuk. Bár igyekszünk pontosak lenni, kérjük, vegye figyelembe, hogy az automatikus fordítások hibákat vagy pontatlanságokat tartalmazhatnak. Az eredeti dokumentum az anyanyelvén tekintendő hiteles forrásnak. Kritikus információk esetén professzionális, emberi fordítást javaslunk. Nem vállalunk felelősséget a fordítás használatából eredő félreértésekért vagy félreértelmezésekért.
+**Jogi nyilatkozat**:
+Ez a dokumentum az AI fordítási szolgáltatás, a [Co-op Translator](https://github.com/Azure/co-op-translator) segítségével készült. Bár az pontosságra törekszünk, kérjük, vegye figyelembe, hogy az automatikus fordítások hibákat vagy pontatlanságokat tartalmazhatnak. Az eredeti dokumentum az anyanyelvén tekintendő hiteles forrásnak. Fontos információk esetén professzionális emberi fordítást javasolunk. Nem vállalunk felelősséget semmilyen félreértésért vagy téves értelmezésért, amely ebből a fordításból ered.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

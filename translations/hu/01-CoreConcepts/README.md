@@ -1,716 +1,861 @@
-# MCP Alapfogalmak: A Model Context Protocol elsajátítása az AI integrációhoz
+# Az MCP alapfogalmai: hostok, kliensek és szerverek
 
-[![MCP Alapfogalmak](../../../translated_images/hu/02.8203e26c6fb5a797.webp)](https://youtu.be/earDzWGtE84)
+**Előző:** [Bevezetés az MCP-be](../00-Introduction/README.md) ·
+**Következő:** [A 2026-07-28-as változat](./mcp-2026-07-28.md)
 
-_(Kattintson a fenti képre a lecke videójának megtekintéséhez)_
+Ez a lecke a következőre vonatkozik: [MCP-specifikáció 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-A [Model Context Protocol (MCP)](https://github.com/modelcontextprotocol) egy erőteljes, szabványosított keretrendszer, amely optimalizálja a kommunikációt a nagy nyelvi modellek (LLM-ek) és külső eszközök, alkalmazások, valamint adatforrások között.
-Ez az útmutató végigvezeti Önt az MCP alapfogalmain. Megismeri a kliens-szerver architektúrát, az alapvető összetevőket, a kommunikáció mechanizmusait és a megvalósítás legjobb gyakorlatait.
+[![Az MCP alapfogalmai](../../../translated_images/hu/02.8203e26c6fb5a797.webp)](https://youtu.be/earDzWGtE84)
 
-- **Explicit felhasználói hozzájárulás**: Minden adat-hozzáférés és művelet végrehajtása előtt szükséges az egyértelmű felhasználói jóváhagyás. A felhasználóknak világosan érteniük kell, milyen adatokhoz férnek hozzá, és milyen műveletek történnek, miközben részletes ellenőrzést kapnak az engedélyek és jogosultságok felett.
+A választható leckevideó megtekintéséhez válaszd ki a fenti képet. A videó egy
+korábbi protokollverziót mutathat; az aktuális kérésmodellhez ezt a leckét használd.
 
-- **Adatvédelmi védelem**: A felhasználói adatok csak kifejezett hozzájárulással kerülhetnek bemutatásra, és az egész interakciós életciklus során erős hozzáférés-vezérléssel kell védeni őket. A megvalósításoknak meg kell akadályozniuk az illetéktelen adattovábbítást és szigorú adatvédelmi határokat kell fenntartaniuk.
+A [Model Context Protocol (MCP)](https://github.com/modelcontextprotocol)
+szabványos módot biztosít az alkalmazások számára a külső eszközökhöz és
+adatokhoz való csatlakozáshoz. Egy nagy nyelvi modell (LLM) javasolhatja egy eszköz használatát, de az
+alkalmazás dönti el, hogy elküldi-e a kérést, és mit oszt meg.
 
-- **Eszközvégrehajtás biztonsága**: Minden eszközhívás egyértelmű felhasználói hozzájárulást igényel, amelynek során a felhasználó világosan megérti az eszköz működését, paramétereit és lehetséges hatásait. Erős biztonsági határokat kell alkalmazni, hogy megakadályozzák a nem szándékos, nem biztonságos vagy rosszindulatú eszközvégrehajtást.
+**Előfeltétel:** Olvasd el a [bevezetőt](../00-Introduction/README.md). Nincs szükség
+programozási környezetre, fiókra vagy korábbi MCP-tapasztalatra a
+fogalmi gyakorlathoz.
 
-- **Átvitelréteg-biztonság**: Minden kommunikációs csatornán megfelelő titkosítást és hitelesítési mechanizmusokat kell használni. A távoli kapcsolatoknak biztonságos átvitelprotokollokat és megfelelő hitelesítő adatkezelést kell alkalmazniuk.
+**Becsült idő:** 20–40 perc, a beállítás és a letöltések nélkül. Olvasd el az
+architektúrát, a szerverprimitíveket, az információáramlást és a legfontosabb tanulságokat, majd
+végezd el a gyakorlatot. A protokoll részletei és a nyelvspecifikus kódok
+opcionális referenciaanyagok; az első szerverről szóló lecke után térj vissza hozzájuk.
 
-#### Megvalósítási irányelvek:
+## Ismerendő fogalmak
 
-- **Engedélykezelés**: Valósítson meg finoman szabályozott engedélyrendszert, amely lehetővé teszi a felhasználók számára, hogy szabályozzák, mely szerverek, eszközök és erőforrások érhetők el
-- **Hitelesítés és jogosultságkezelés**: Használjon biztonságos hitelesítési módszereket (OAuth, API kulcsok) megfelelő tokenkezeléssel és lejárattal
-- **Bemenet-ellenőrzés**: Ellenőrizze az összes paramétert és adatbevitelt a definiált sémáknak megfelelően, hogy megakadályozza a beágyazásos támadásokat
-- **Auditnaplózás**: Tartson fenn átfogó naplókat minden műveletről a biztonsági megfigyelés és megfelelőség érdekében
+- **Protokoll:** az üzenetváltás egyeztetett szabályai.
+- **Host:** az általad használt alkalmazás. Ennek **kliense** küld MCP-üzeneteket egy
+  **szervernek**, olyan programnak, amely képességeket biztosít.
+- **Átvitel:** az üzenetek továbbításának módja. A szabványos bemenet/és kimenet (stdio) helyi folyamatokat kapcsol össze; a Streamable HTTP HTTP-n keresztül küld üzeneteket.
+  ; a Streamable HTTP HTTP-n keresztül küld üzeneteket.
+- **JSON-RPC:** JSON-formátumú kérések és válaszok formátuma. Egy
+  **séma** írja le az adatok – például az eszközbemenetek – szerkezetét és megkötéseit.
+- **Képesség:** egy támogatott funkció. **Felfedezés** lehetővé teszi, hogy a kliens megismerje, mit támogat egy
+  szerver; az **URI** egy erőforrás azonosítója.
+- **Többfordulós kérés (MRTR):** olyan kérés, amelynél a szerver egy
+  bemenetet igénylő eredményt küld vissza, és a kliens újrapróbálkozhat a kért bemenettel.
 
-## Áttekintés
+## A legfontosabb tanulási célok
 
-Ez a lecke megvizsgálja a Model Context Protocol (MCP) ökoszisztéma alapvető architektúráját és összetevőit. Megtanulja a kliens-szerver architektúrát, a kulcsfontosságú elemeket és a kommunikációs mechanizmusokat, amelyek az MCP interakciókat működtetik.
+A lecke végére képes leszel:
 
-## Fő tanulási célok
+- Megérteni az MCP kliens-szerver architektúráját.
+- Azonosítani a hostok, kliensek és szerverek szerepét és felelősségét.
+- Elemezni az MCP-t rugalmas integrációs réteggé tevő alapvető funkciókat.
+- Megismerni az információáramlást az MCP-ökoszisztémán belül.
+- Leírni egy biztonságos eszközkérést, és példával ellenőrizni a megértésedet.
 
-A lecke végére Ön:
+## Az MCP-architektúra részletesebben
 
-- Megérti az MCP kliens-szerver architektúrát.
-- Azonosítja a Hosztok, Kliens és Szerver szerepeit és felelősségeit.
-- Elemzi az MCP-t rugalmas integrációs réteggé tévő fő jellemzőket.
-- Megtanulja, hogyan áramlik az információ az MCP ökoszisztémán belül.
-- Gyakorlati betekintést nyer a kódpéldák révén .NET-ben, Java-ban, Python-ban és JavaScript-ben.
+Az MCP-ökoszisztéma kliens-szerver modellre épül. Ez a moduláris felépítés lehetővé teszi, hogy az AI-alkalmazások hatékonyan lépjenek kapcsolatba eszközökkel, adatbázisokkal, API-kkal és kontextuális erőforrásokkal. Bontsuk fel ezt az architektúrát az alapvető összetevőire.
 
-## MCP Architektúra: Mélyebb betekintés
-
-Az MCP ökoszisztéma kliens-szerver modellen alapul. Ez a moduláris struktúra lehetővé teszi az AI alkalmazások számára, hogy hatékonyan működjenek együtt eszközökkel, adatbázisokkal, API-kkal és kontextuális erőforrásokkal. Nézzük meg ezt az architektúrát az alapvető komponensekre bontva.
-
-Alapjában véve az MCP követi a kliens-szerver architektúrát, ahol egy hoszt alkalmazás több szerverhez tud kapcsolódni:
+Az MCP alapvetően olyan kliens-szerver architektúrát követ, amelyben egy hostalkalmazás több szerverhez is csatlakozhat:
 
 ```mermaid
 flowchart LR
-    subgraph "A számítógéped"
-        Host["Gazdagép MCP-vel (Visual Studio, VS Code, IDE-k, Eszközök)"]
-        S1["MCP Szerver A"]
-        S2["MCP Szerver B"]
-        S3["MCP Szerver C"]
-        Host <-->|"MCP Protokoll"| S1
-        Host <-->|"MCP Protokoll"| S2
-        Host <-->|"MCP Protokoll"| S3
-        S1 <--> D1[("Helyi\Adatforrás A")]
-        S2 <--> D2[("Helyi\Adatforrás B")]
+    Model["Language model (local or remote)"]
+    subgraph "Host application"
+        Host["Orchestration, policy, and consent"]
+        C1["MCP client A"]
+        C2["MCP client B"]
+        C3["MCP client C"]
+        Host <--> C1
+        Host <--> C2
+        Host <--> C3
     end
-    subgraph "Internet"
-        S3 <-->|"Web API-k"| D3[("Távoli\Szolgáltatások")]
-    end
+    Host <-->|"Model provider API"| Model
+    C1 <-->|"MCP"| S1["Local MCP server A"]
+    C2 <-->|"MCP"| S2["Local MCP server B"]
+    C3 <-->|"MCP"| S3["Remote MCP server C"]
+    S1 <--> D1[("Local data source A")]
+    S2 <--> D2[("Local data source B")]
+    S3 <-->|"Web API"| D3[("Remote service")]
 ```
 
-- **MCP Hosztok**: Programok, mint a VSCode, Claude Desktop, IDE-k vagy AI eszközök, amelyek MCP-n keresztül szeretnének adatokat elérni
-- **MCP Kliens**: Protokoll kliensek, amelyek 1:1 kapcsolatokat tartanak fenn a szerverekkel
-- **MCP Szerverek**: Könnyű programok, amelyek szabványosított Model Context Protocol segítségével bizonyos képességeket tesznek elérhetővé
-- **Helyi adatforrások**: Számítógépének fájljai, adatbázisai és szolgáltatásai, amelyekhez az MCP szerverek biztonságosan hozzáférhetnek
-- **Távoli szolgáltatások**: Interneten elérhető külső rendszerek, amelyekhez az MCP szerverek API-kon keresztül csatlakozhatnak
+- **MCP-hostok**: Olyan programok, mint a VSCode, a Claude Desktop, az IDE-k vagy az AI-eszközök, amelyek MCP-n keresztül szeretnének hozzáférni az adatokhoz
+- **MCP-kliensek**: Protokoll-összetevők, amelyek egy logikai kapcsolatot tartanak fenn
+  egy szerverrel; az MCP `2026-07-28` kérések nem függnek egyetlen állandó
+  kapcsolattól vagy munkamenettől
+- **MCP-szerverek**: Könnyűsúlyú programok, amelyek mindegyike meghatározott képességeket tesz elérhetővé a szabványosított Model Context Protocolon keresztül
+- **Helyi adatforrások**: A számítógépeden található fájlok, adatbázisok és szolgáltatások, amelyekhez az MCP-szerverek biztonságosan hozzáférhetnek
+- **Távoli szolgáltatások**: Az interneten elérhető külső rendszerek, amelyekhez az MCP-szerverek API-kon keresztül csatlakozhatnak.
 
-Az MCP Protokoll egy fejlődő szabvány, dátumalapú verziókezeléssel (YYYY-MM-DD formátumban). A jelenlegi protokollverzió a **2025-11-25**. A legfrissebb frissítéseket a [protokoll specifikációban](https://modelcontextprotocol.io/specification/2025-11-25/) tekintheti meg.
+Az MCP-specifikáció folyamatosan fejlődő szabvány, amely dátumalapú verziószámozást használ
+(ÉÉÉÉ-HH-NN formátum). A jelenlegi stabil protokollverzió: **2026-07-28**
+(ellenőrizve: 2026. december 3.). Lásd a
+[2026-07-28-as protokollspecifikációt](https://modelcontextprotocol.io/specification/2026-07-28/).
 
-> **Előre tekintve:** a következő specifikációs verzió, a **2026-07-28** kiadási jelöltjét 2026 májusában jelentették be, és 2026. július 28-án tervezik megjelentetni. Ez a protokollt állapotmentessé teszi az átvitel rétegben (eltávolítva az `initialize` kézfogást és munkamenet-azonosítókat), formalizálja a Bővítmények keretrendszerét és elavulttá teszi a Gyökereket, Mintavételezést és Naplózást egy újabb mintázat javára. Teljes bontást lásd a [Mi változik az MCP-ben: a 2026-07-28 kiadási jelölt](./mcp-2026-07-28-release-candidate.md) dokumentumban.
+> **Jelenlegi kiadás:** Az MCP `2026-07-28` állapot nélkülivé teszi a protokollt az
+> átviteli rétegben a `initialize` kézfogás és a protokollszintű
+> munkamenet-azonosítók eltávolításával. Emellett hivatalossá teszi az Extensions keretrendszert, és elavulttá nyilvánítja a
+> Roots, Sampling és Logging funkciókat, az újabb megoldások javára. Lásd:
+> [Az MCP változásai: a 2026-07-28-as specifikáció](./mcp-2026-07-28.md)
+> a magyarázatért és a migrációs útmutatóért. Az alábbi választható kódpéldák a
+> 2026-07-28-as kiadást célozzák `2026-07-28`; a kiadáshoz tartozó lecke ismerteti a korábbi változattal való összehasonlítást.
 
-### 1. Hosztok
+### 1. Hostok
 
-A Model Context Protocolban (MCP) a **Hosztok** azok az AI alkalmazások, amelyek a protokoll elsődleges felhasználói interfészeként szolgálnak. A hosztok koordinálják és kezelik a kapcsolatokat több MCP szerverrel azáltal, hogy minden szerverkapcsolathoz dedikált MCP klienset hoznak létre. A hosztok példái közé tartoznak:
+A Model Context Protocolban ((MCP)), **a hostok** olyan AI-alkalmazások, amelyek elsődleges felületként szolgálnak, és amelyeken keresztül a felhasználók kapcsolatba lépnek a protokollal. A hostok dedikált klienseken keresztül több MCP-szervert hangolnak össze, szerverenként egy logikai klienskapcsolattal. A hostok például:
 
-- **AI alkalmazások**: Claude Desktop, Visual Studio Code, Claude Code
-- **Fejlesztői környezetek**: IDE-k és kódszerkesztők MCP integrációval
-- **Egyedi alkalmazások**: Célzott AI ügynökök és eszközök
+- **AI-alkalmazások**: Claude Desktop, Visual Studio Code, Claude Code
+- **Fejlesztői környezetek**: MCP-integrációval rendelkező IDE-k és kódszerkesztők  
+- **Egyéni alkalmazások**: Speciális célra fejlesztett AI-ügynökök és eszközök
 
-A **Hosztok** azok az alkalmazások, amelyek koordinálják az AI modellekkel való interakciókat. Ezek:
+**A hostok** az AI-modellekkel való interakciókat összehangoló alkalmazások. Feladataik:
 
-- **AI modellek irányítása**: Lefuttatják vagy interakcióba lépnek az LLM-ekkel válaszgenerálás és AI munkafolyamatok koordinálása céljából
-- **Klienskapcsolatok kezelése**: Létrehoznak és fenntartanak egy MCP klienst minden MCP szerverkapcsolathoz
-- **Felhasználói felület irányítása**: Kezelik a beszélgetések folyamatát, a felhasználói interakciókat és a válaszok megjelenítését
-- **Biztonság érvényesítése**: Szabályozzák az engedélyeket, biztonsági korlátokat és hitelesítést
-- **Felhasználói hozzájárulás kezelése**: Kezelik az adatmegosztásra és eszközvégrehajtásra vonatkozó felhasználói jóváhagyásokat
-
+- **AI-modellek összehangolása**: LLM-ek futtatása vagy azokkal való interakció válaszgenerálás és AI-munkafolyamatok összehangolása céljából
+- **Klienskapcsolatok kezelése**: Egy MCP-klienst hoznak létre és kezelnek minden egyes olyan MCP-
+  szerverhez, amelyet a host használ
+- **Felhasználói felület vezérlése**: A beszélgetés menetét, a felhasználói interakciókat és a válaszok megjelenítését kezelik  
+- **Biztonság érvényesítése**: Az engedélyeket, a biztonsági korlátozásokat és a hitelesítést vezérlik
+- **Felhasználói hozzájárulás kezelése**: Kezelik a felhasználó jóváhagyását az adatmegosztáshoz és az eszközök futtatásához
 
 ### 2. Kliensek
 
-A **Kliensek** alapvető összetevők, amelyek fenntartják az egyéni, egy-egy kapcsolatokat a hosztok és az MCP szerverek között. Minden MCP kliens a hoszt által jön létre egy adott MCP szerverhez való csatlakozáshoz, biztosítva a szervezett és biztonságos kommunikációs csatornákat. Több kliens lehetővé teszi, hogy a hoszt egyszerre több szerverhez is kapcsolódjon.
+**A kliensek** olyan protokoll-összetevők, amelyeket a host egyes MCP-
+szerverekhez hoz létre. Ez logikai egy-egyhez kapcsolatot jelent, nem pedig
+állandó hálózati kapcsolatot. Az MCP-ben `2026-07-28`minden kérés
+önálló, és bármelyik szerverpéldány kezelheti.
 
-A **Kliensek** a hoszt alkalmazáson belüli csatlakozó komponensek. Ezek:
+**A kliensek** a hostalkalmazáson belüli csatlakozókomponensek. Feladataik:
 
-- **Protokollkommunikáció**: JSON-RPC 2.0 kéréseket küldenek a szervereknek utasításokkal és promptokkal
-- **Képességek egyeztetése**: A kezdeti szakaszban tárgyalják a támogatott funkciókat és protokoll verziókat a szerverekkel
-- **Eszközvégrehajtás**: Kezelik a modellektől érkező eszközvégrehajtási kéréseket és feldolgozzák a válaszokat
-- **Valós idejű frissítések**: Kezelik a szerverektől érkező értesítéseket és valós idejű frissítéseket
-- **Válaszfeldolgozás**: Feldolgozzák és formázzák a szerver válaszokat a felhasználók számára való megjelenítéshez
+- **Protokollkommunikáció**: JSON-RPC 2.0-kérések küldése, például `tools/call`, `resources/read`, valamint `prompts/get`; a felhasználó csevegőüzenete önmagában nem MCP-kérés
+- **Képességek felfedezése**: Használják a `server/discover` funkciót a szerver által támogatott
+  protokollverziók, képességek és bővítmények megismerésére
+- **Eszközök végrehajtása**: A host által engedélyezett eszközhívások elküldése, majd az eredmények visszaküldése a hostnak
+- **Valós idejű frissítések**: Feliratkoznak a támogatott változásértesítésekre a következővel: `subscriptions/listen`
+- **Válaszok feldolgozása**: A protokolleredmények dekódolása; a host dönti el, mi jut el a modellhez és a felhasználói felülethez
 
 ### 3. Szerverek
 
-A **Szerverek** olyan programok, amelyek kontextust, eszközöket és képességeket biztosítanak az MCP klienseknek. Lehetnek helyileg (ugyanazon a gépen, mint a hoszt) vagy távolról (külső platformokon) futtatottak, és felelősek a klienskérések kezelése és strukturált válaszok biztosítása iránt. A szerverek a Model Context Protocolon keresztül specifikus funkcionalitást nyújtanak.
+**A szerverek** olyan programok, amelyek kontextust, eszközöket és képességeket biztosítanak az MCP-klienseknek. Futtathatók helyben (a hosttal azonos gépen) vagy távolról (külső platformokon), továbbá felelősek a klienskérések kezeléséért és strukturált válaszok biztosításáért. A szerverek a szabványosított Model Context Protocolon keresztül tesznek elérhetővé meghatározott funkciókat.
 
-A **Szerverek** szolgáltatások, amelyek kontextust és képességeket biztosítanak. Ezek:
+**A szerverek** olyan szolgáltatások, amelyek kontextust és képességeket biztosítanak. Feladataik:
 
-- **Funkcióregisztráció**: Regisztrálják és elérhetővé teszik a rendelkezésre álló primitíveket (erőforrások, promptok, eszközök) a kliensek számára
-- **Kérés feldolgozás**: Fogadják és végrehajtják az eszközhívásokat, erőforrás-kéréseket és promptkérelmeket a kliensektől
-- **Kontextus biztosítása**: Kontextuális információt és adatot szolgáltatnak a modellek válaszainak javításához
-- **Állapotkezelés**: Fenntartják a munkamenet állapotát és végrehajtják az állapotfüggő interakciókat, amikor szükséges
-- **Valós idejű értesítések**: Értesítéseket küldenek a képességek változásairól és frissítésekről a kapcsolódó klienseknek
+- **Funkciók regisztrálása**: Az elérhető primitívek regisztrálása és közzététele (erőforrások, promptok, eszközök) a kliensek számára
+- **Kérések feldolgozása**: Az eszközhívások, erőforráskérések és promptkérések fogadása és végrehajtása a kliensektől
+- **Kontextus biztosítása**: A modellválaszok gazdagítását szolgáló kontextuális információk és adatok biztosítása
+- **Állapotkezelés**: Az alkalmazás állapotának fenntartása explicit kezelőazonosítókkal, amelyeket
+  szükség esetén a kérések továbbítanak; az MCP-nek `2026-07-28` nincsenek protokollszintű munkamenetei
+- **Valós idejű értesítések**: Változásértesítések küldése kizárólag azoknak a klienseknek, amelyek feliratkoztak a `subscriptions/listen`funkcióra; a kéréssel kapcsolatos előrehaladás az eredeti kérés válaszfolyamában marad
 
-A szervereket bárki fejlesztheti azzal a céllal, hogy a modellek képességeit speciális funkciókkal bővítse, és támogatnak helyi és távoli telepítési forgatókönyveket egyaránt.
+A szervereket bárki fejlesztheti, hogy speciális funkciókkal bővítse a modellek képességeit; helyi és távoli telepítést egyaránt támogatnak.
 
-### 4. Szerver Primitívek
+### 4. Szerverprimitívek
 
-Az MCP szerverek három alapvető **primitívet** kínálnak, amelyek meghatározzák az ügyfelek, hosztok és nyelvi modellek közötti gazdag interakciók alapvető építőköveit. Ezek a primitívek specifikálják a protokollon keresztül elérhető kontextuális információk és cselekvések típusait.
+A Model Context Protocolban működő szerverek ((MCP)) három alapvető **primitívet** biztosítanak, amelyek meghatározzák a kliensek, hostok és nyelvi modellek közötti gazdag interakciók alapvető építőelemeit. Ezek a primitívek adják meg a protokollon keresztül elérhető kontextuális információk és műveletek típusait.
 
-Az MCP szerverek a következő három fő primitív bármely kombinációját kinyithatják:
+Az MCP-szerverek az alábbi három alapvető primitív tetszőleges kombinációját tehetik elérhetővé:
 
 #### Erőforrások
 
-Az **Erőforrások** adatforrások, amelyek kontextuális információkat szolgáltatnak az AI alkalmazások számára. Statikus vagy dinamikus tartalmat képviselnek, amelyek elősegítik a modell megértését és döntéshozatalát:
+**Az erőforrások** olyan adatforrások, amelyek kontextuális információkat biztosítanak az AI-alkalmazások számára. Statikus vagy dinamikus tartalmat képviselnek, amely javíthatja a modell megértését és döntéshozatalát:
 
-- **Kontextuális adatok**: Strukturált információ és kontextus az AI modell számára
-- **Tudásbázisok**: Dokumentum tárak, cikkek, kézikönyvek és kutatási anyagok
-- **Helyi adatforrások**: Fájlok, adatbázisok és helyi rendszerinformációk
-- **Külső adatok**: API válaszok, webszolgáltatások és távoli rendszeradatok
-- **Dinamikus tartalom**: Valós idejű adatok, amelyek külső feltételek alapján frissülnek
+- **Kontextuális adatok**: Strukturált információk és kontextus az AI-modellek számára
+- **Tudásbázisok**: Dokumentumtárak, cikkek, kézikönyvek és kutatási tanulmányok
+- **Helyi adatforrások**: Fájlok, adatbázisok és helyi rendszerinformációk  
+- **Külső adatok**: API-válaszok, webszolgáltatások és távoli rendszerek adatai
+- **Dinamikus tartalom**: Valós idejű adatok, amelyek a külső körülmények változásával frissülnek
 
-Az erőforrásokat URI-k azonosítják, és támogatják a felfedezést a `resources/list` és az elérését a `resources/read` metódusokon keresztül:
+Az erőforrásokat URI-k azonosítják; a felfedezésük az `resources/list` az adatok lekérése pedig a `resources/read` metódusok segítségével történik:
 
 ```text
-file://documents/project-spec.md
+file:///documents/project-spec.md
 database://production/users/schema
 api://weather/current
 ```
 
+Ezek az URI-k szemléltető azonosítók, nem az adott rendszerek elérésére irányuló kérések.
+A paraméterezett erőforrásokat a következővel hirdetik meg: `resources/templates/list`.
+A host választja ki, mely erőforrástartalmak kerüljenek be a modell kontextusába.
+
 #### Promptok
 
-A **Promptok** újrafelhasználható sablonok, amelyek segítik a nyelvi modellekkel való interakciókat strukturálni. Szabványosított interakciós mintákat és sablonozott munkafolyamatokat biztosítanak:
+**A promptok** újrafelhasználható sablonok, amelyek segítenek a nyelvi modellekkel folytatott interakciók strukturálásában. Szabványosított interakciós mintákat és sablonalapú munkafolyamatokat biztosítanak:
 
 - **Sablonalapú interakciók**: Előre strukturált üzenetek és beszélgetésindítók
-- **Munkafolyamat-sablonok**: Szabványosított sorozatok közös feladatokhoz és interakciókhoz
-- **Pár példás minták**: Példa alapú sablonok modellutasításhoz
-- **Rendszerpromptok**: Alapvető promptok, amelyek meghatározzák a modell viselkedését és kontextusát
-- **Dinamikus sablonok**: Paraméterezett promptok, amelyek alkalmazkodnak specifikus kontextusokhoz
+- **Munkafolyamat-sablonok**: Gyakori feladatok és interakciók szabványosított lépései
+- **Néhány példán alapuló minták**: Példákkal illusztrált sablonok a modell utasításaihoz
+- **A host által kiválasztott utasítások**: A host által a modell kontextusába illeszthető sablonok; ezek nem teszik lehetővé, hogy a szerver felülírja a host rendszerutasításait
+- **Dinamikus sablonok**: Meghatározott kontextusokhoz igazodó, paraméterezett promptok
 
-A promptok támogatják a változóhelyettesítést, felfedezhetők a `prompts/list` és lekérhetők a `prompts/get` metódusokon keresztül:
+A promptok támogatják a változóhelyettesítést, és a következőn keresztül fedezhetők fel: `prompts/list` lekérésük pedig a következővel történik: `prompts/get`:
 
 ```markdown
 Generate a {{task_type}} for {{product}} targeting {{audience}} with the following requirements: {{requirements}}
 ```
 
+Ez szemléltető sablonszöveg, nem MCP-üzenet a protokollon, és nem kötelező
+interpolációs szintaxis. Az argumentumok helyettesítését a szerver valósítja meg; a felhasználó
+jellemzően a hoston keresztül választ promptot.
+
 #### Eszközök
 
-Az **Eszközök** végrehajtható funkciók, amelyeket az AI modellek meghívhatnak bizonyos műveletek végrehajtására. Megtestesítik az MCP ökoszisztéma "ige" elemeit, lehetővé téve a modellek számára, hogy külső rendszerekkel lépjenek interakcióba:
+**Az eszközök** végrehajtható függvények, amelyek használatát a modell javasolhatja. A host érvényesíti a szabályzatot és ellenőrzi a hozzájárulást, majd az MCP-kliense elküldi a hívást a szervernek. Az eszközök az MCP-ökoszisztéma „igéit” jelentik:
 
-- **Végrehajtható műveletek**: Elkülönült műveletek, amelyeket a modellek meghívhatnak specifikus paraméterekkel
-- **Külső rendszer integráció**: API hívások, adatbázis lekérdezések, fájlműveletek, számítások
-- **Egyedi azonosító**: Minden eszköznek egyedi neve, leírása és paramétersémája van
-- **Strukturált bemenet/kimenet**: Az eszközök ellenőrzött paramétereket fogadnak és strukturált, típusos válaszokat adnak vissza
-- **Akciós képességek**: Lehetővé teszi, hogy a modellek valós cselekvéseket hajtsanak végre és élő adatokat szerezzenek
+- **Végrehajtható függvények**: Meghatározott paraméterekkel meghívható, elkülönült műveletek
+- **Külső rendszerek integrációja**: API-hívások, adatbázis-lekérdezések, fájlműveletek és számítások
+- **Egyedi azonosítás**: Minden eszköz egyedi névvel, leírással és paramétersémával rendelkezik
+- **Strukturált bemenet/és kimenet**: Az eszközök ellenőrzött paramétereket fogadnak, és strukturált, típusos válaszokat adnak vissza
+- **Műveleti képességek**: Lehetővé teszik a modellek számára valós műveletek végrehajtását és élő adatok lekérését
 
-Az eszközöket JSON Sémával definiálják a paraméterek validálásához, felfedezhetők a `tools/list` útvonalon és végrehajthatók a `tools/call` metódussal. Az eszközök tartalmazhatnak **ikonokat** is, mint kiegészítő metaadatokat a jobb felhasználói felület megjelenítéséhez.
+Az eszközök paramétereit JSON Schema határozza meg az érvényesítéshez; felfedezésük a `tools/list` segítségével, végrehajtásuk pedig a `tools/call`útján történik. Az eszközök **ikonokat** is tartalmazhatnak kiegészítő metaadatként, a jobb felületi megjelenítés érdekében.
 
-**Eszközannotációk**: Az eszközök támogatják a viselkedési annotációkat (pl. `readOnlyHint`, `destructiveHint`), amelyek leírják, hogy egy eszköz csak olvasható-e vagy destruktív, segítve a klienseket az eszközvégrehajtással kapcsolatos tájékozott döntések meghozatalában.
+**Eszközannotációk**: Az eszközök viselkedési annotációkat támogatnak (például: `readOnlyHint`, `destructiveHint`) amelyek leírják a kívánt viselkedést. Ezek nem megbízható útmutatások, nem adnak engedélyt, és nem bizonyítják a biztonságosságot.
 
-Példa eszközdefinícióra:
+Ez a fogalmi eszközdefiníció protokolladat, nem SDK-regisztrációs hívás:
 
-```typescript
-server.tool(
-  "search_products", 
-  {
-    query: z.string().describe("Search query for products"),
-    category: z.string().optional().describe("Product category filter"),
-    max_results: z.number().default(10).describe("Maximum results to return")
-  }, 
-  async (params) => {
-    // Hajtsa végre a keresést, és adja vissza a strukturált eredményeket
-    return await productService.search(params);
+```json
+{
+  "name": "search_products",
+  "description": "Search the product catalog",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "query": { "type": "string", "minLength": 1 },
+      "category": { "type": "string" },
+      "max_results": { "type": "integer", "minimum": 1, "maximum": 100 }
+    },
+    "required": ["query"],
+    "additionalProperties": false
   }
-);
+}
 ```
 
-## Kliens Primitívek
+A szerver a saját
+megvalósításában ellenőrzi az argumentumokat, és alkalmazza a kihagyott argumentumok alapértelmezett értékeit; a JSON Schema `default` annotáció nem tölti ki az értékeket.
+Amikor MCP-eszközöket alakítasz át egy modellszolgáltató számára, őrizd meg a teljes
+`inputSchema`sémát, beleértve a `$defs`hivatkozásokat és az összetételi kulcsszavakat is. Ne
+építsd újra pusztán a `properties` és a `required`alapján. Ha a szolgáltató nem
+támogat egy sémafunkciót, jelezd ezt a korlátozást ahelyett, hogy észrevétlenül elhagynád a
+megkötéseket. Akkor is tartsd meg a szerveroldali ellenőrzést, ha a host szintén ellenőriz.
+Lásd a végső [eszközsémára vonatkozó szabályokat](https://modelcontextprotocol.io/specification/2026-07-28/server/tools).
 
-A Model Context Protocolban (MCP) a **kliensek** exponálhatnak olyan primitíveket, amelyek lehetővé teszik a szerverek számára, hogy további képességeket kérjenek a hoszt alkalmazástól. Ezek a kliensoldali primitívek gazdagabb, interaktívabb szervermegvalósításokat tesznek lehetővé, amelyek hozzáférhetnek AI modellképességekhez és felhasználói interakciókhoz.
+## Kliensprimitívek
 
-### Mintavételezés (Sampling)
+A Model Context Protocolban ((MCP)), **a kliensek** olyan primitíveket tehetnek elérhetővé, amelyek segítségével a szerverek további képességeket kérhetnek a hostalkalmazástól. Ezek a kliensoldali primitívek gazdagabb, interaktívabb szervermegvalósításokat tesznek lehetővé, amelyek hozzáférhetnek az AI-modellek képességeihez és a felhasználói interakciókhoz.
 
-> **Elavulási értesítés:** a `2026-07-28` kiadási jelölt a Mintavételezést elavulttá nyilvánítja az LLM szolgáltató API-k közvetlen integrációja javára. Ez továbbra is működik a `2025-11-25` verzióban és legalább egy évig az elavulás után, de az új terveknek az új mintázatot kell preferálniuk. Lásd a [Mi változik az MCP-ben: a 2026-07-28 kiadási jelölt](./mcp-2026-07-28-release-candidate.md) dokumentumot.
+### Sampling
 
-A **Mintavételezés** lehetővé teszi, hogy a szerverek a kliens AI alkalmazásától kérjenek nyelvi modell befejezéseket. Ez a primitív lehetővé teszi, hogy a szerverek modellfüggőségek beágyazása nélkül hozzáférjenek az LLM képességekhez:
+> **Az MCP-ben elavulttá nyilvánítva `2026-07-28`:** A Sampling kompatibilitási célból továbbra is elérhető,
+> de az új megvalósításoknak közvetlenül egy LLM-szolgáltató API-jával
+> kell integrálódniuk. Az első, 2027. július 28-án vagy azt követően
+> kiadott specifikációváltozatban eltávolítható. Lásd:
+> [Az MCP változásai: a 2026-07-28-as specifikáció](./mcp-2026-07-28.md).
 
-- **Modelltől független hozzáférés**: A szerverek kérelmezhetnek befejezéseket anélkül, hogy LLM SDK-kat vagy modellhozzáférést kellene kezelniük
-- **Szerver által indított AI**: Lehetővé teszi, hogy a szerverek önállóan hozzanak létre tartalmat a kliens AI modellje segítségével
-- **Rekurzív LLM interakciók**: Támogatja az összetett helyzeteket, ahol a szerverek AI segítségre szorulnak a feldolgozáshoz
-- **Dinamikus tartalmú válaszok létrehozása**: Lehetővé teszi, hogy a szerverek kontextuális válaszokat generáljanak a hoszt modellje használatával
-- **Eszközhívás támogatás**: A szerverek tartalmazhatnak `tools` és `toolChoice` paramétereket, hogy a kliens modelljének meghívhatóak legyenek eszközök mintavételezés során
+**A Sampling** lehetővé teszi a szerverek számára, hogy nyelvimodell-kiegészítéseket kérjenek a kliens AI-alkalmazásától. Ez a primitív lehetővé teszi a szerverek számára, hogy saját modellfüggőségek beágyazása nélkül férjenek hozzá az LLM-ek képességeihez:
 
-A mintavételezés a `sampling/complete` metóduson keresztül indul, ahol a szerverek befejezési kérelmeket küldenek a klienseknek.
+- **Modelltől független hozzáférés**: A szerverek úgy kérhetnek kiegészítéseket, hogy nem kell LLM SDK-kat beágyazniuk vagy a modellhozzáférést kezelniük
+- **Kéréshez kötött AI**: A szerver egy támogatott klienskérés kezelése közben kiegészítést kérhet, a host szabályzatának megfelelően
+- **Rekurzív LLM-interakciók**: Támogatja az összetett eseteket, amelyekben a szervereknek AI segítségére van szükségük a feldolgozáshoz
+- **Dinamikus tartalomgenerálás**: Lehetővé teszi a szervereknek, hogy a host modelljével kontextuális válaszokat hozzanak létre
+- **Eszközhívások támogatása**: A szerverek megadhatnak `tools` és `toolChoice` paramétereket, hogy a kliens modellje eszközöket hívhasson meg a Sampling során
 
-### Gyökerek (Roots)
+Ebben a változatban a kompatibilitási Sampling az `sampling/createMessage` MCP-kérést
+egy `InputRequiredResult`üzenetbe ágyazza; nem önálló szerver-kliens RPC.
 
-> **Elavulási értesítés:** a `2026-07-28` kiadási jelölt a Gyökereket elavulttá nyilvánítja az eszközparaméterek, erőforrás URI-k vagy szerverkonfiguráció javára. Ez továbbra is működik a `2025-11-25` verzióban és legalább egy évig az elavulás után. Lásd a [Mi változik az MCP-ben: a 2026-07-28 kiadási jelölt](./mcp-2026-07-28-release-candidate.md) dokumentumot.
+### Roots
 
-A **Gyökerek** szabványos módot biztosítanak arra, hogy a kliensek fájlrendszer határokat tegyenek elérhetővé a szervereknek, segítve a szervereket megérteni, hogy mely könyvtárakhoz és fájlokhoz férnek hozzá:
+> **Az MCP-ben elavulttá nyilvánítva `2026-07-28`:** A Roots kompatibilitási célból továbbra is elérhető,
+> de az új megvalósításoknak könyvtárakat vagy fájlokat kell átadniuk a következőn keresztül
+> eszközparaméterekre, erőforrás-URI-kra vagy kiszolgálókonfigurációra. A Roots eltávolítható
+> a 2027. július 28-án vagy azt követően kiadott első specifikációs felülvizsgálatban. Lásd:
+> A
+> [A MCP 2026-07-28-as specifikációjának változásai](./mcp-2026-07-28.md).
 
-- **Fájlrendszer határok**: Meghatározzák a határokat, ahol a szerverek működhetnek a fájlrendszeren belül
-- **Hozzáférés-vezérlés**: Segítik a szervereket megérteni, mely könyvtárakhoz és fájlokhoz van jogosultságuk hozzáférni
-- **Dinamikus frissítések**: A kliensek értesíthetik a szervereket, ha a gyökerek listája változik
-- **URI-alapú azonosítás**: A gyökerek `file://` URI-k segítségével azonosítják az elérhető könyvtárakat és fájlokat
+**A Roots** szabványos módot biztosít az ügyfelek számára a fájlrendszer azon
+helyeinek azonosítására, amelyek relevánsak a kiszolgálók számára:
 
-A gyökereket a `roots/list` metódussal lehet felfedezni, a kliensek `notifications/roots/list_changed` értesítést küldenek a gyökerek változásakor.
+- **Fájlrendszerre vonatkozó jelzések**: A kérés szempontjából releváns könyvtárak és fájlok azonosítása
+- **Elkülönült engedélyezés**: Nem ad hozzáférést, és nem érvényesít biztonsági határt
+- **Kérésenkénti képesség**: Az ügyfelek a kérés metaadataiban jelzik a Roots támogatását
+- **URI-alapú azonosítás**: A Roots `file://` URI-k segítségével azonosítja az elérhető könyvtárakat és fájlokat
 
-### Információkérés (Elicitation)
+Az MCP-ben `2026-07-28`a kiszolgáló `roots/list` útján kér
+`InputRequiredResult` egy támogatott ügyfélkérés feldolgozása közben. Az ügyfél
+az eredeti kérés újbóli elküldésekor adja vissza a gyökereket.
 
-Az **Információkérés** lehetővé teszi a szerverek számára, hogy további információkat vagy megerősítést kérjenek a felhasználóktól a kliens interfészen keresztül:
+### Elicitation
 
-- **Felhasználói bemenet kérése**: A szerverek további információkat kérhetnek, amikor az eszközvégrehajtáshoz szükséges
-- **Megerősítő párbeszédek**: Felhasználói jóváhagyás kérése érzékeny vagy befolyásoló műveletekhez
-- **Interaktív munkafolyamatok**: Lehetővé teszi, hogy a szerverek lépésről lépésre felhasználói interakciókat hozzanak létre
-- **Dinamikus paramétergyűjtés**: A hiányzó vagy opcionális paramétereket gyűjti eszközvégrehajtás során
+**Az Elicitation** lehetővé teszi a kiszolgálók számára, hogy az ügyfél felületén keresztül további információt vagy megerősítést kérjenek a felhasználóktól:
 
-Az információkéréseket az `elicitation/request` metódussal lehet kezdeményezni, hogy a kliens felhasználói felületén keresztül gyűjtsék az adatokat.
+- **Felhasználói adatbekérés**: A kiszolgálók szükség esetén további információt kérhetnek az eszköz végrehajtásához
+- **Megerősítési párbeszédablakok**: A felhasználó jóváhagyásának kérése érzékeny vagy jelentős hatású műveletekhez
+- **Interaktív munkafolyamatok**: Lépésenkénti felhasználói interakciók létrehozásának lehetővé tétele a kiszolgálók számára
+- **Dinamikus paramétergyűjtés**: Hiányzó vagy nem kötelező paraméterek bekérése az eszköz végrehajtása közben
 
-**URL módú információkérés**: A szerverek URL alapú felhasználói interakciókat is kérhetnek, lehetővé téve, hogy a felhasználókat külső weboldalakra irányítsák hitelesítésre, megerősítésre vagy adatbevitelre.
+Az Elicitation a `elicitation/create` metódust használja egy
+`InputRequiredResult` részeként, hogy az ügyfél felületén keresztül gyűjtsön felhasználói adatokat.
+A gazdagépnek jeleznie kell a megfelelő elicitation-képességet. A kérést elutasíthatja
+vagy megszakíthatja, és a kiszolgáló nem feltételezheti, hogy újrapróbálkozás történik. Az űrlapos elicitation
+nem használható jelszavak, tokenek vagy más érzékeny hitelesítő adatok bekérésére.
 
-### Naplózás (Logging)
+**URL-módú elicitation**: A kiszolgálók kérhetnek külső webes interakciót.
+A gazdagép ellenőrzésre megjeleníti a célcímet a felhasználónak; az interakció
+befejezése önmagában nem jelent engedélyt egy nem kapcsolódó eszközművelet végrehajtására. Ebben
+a felülvizsgálatban az ügyfél az eredményt az eredeti kérés újbóli elküldésével tudja meg, nem pedig
+a következőn keresztül: `notifications/elicitation/complete`.
 
+### Naplózás
 
-> **Elavulási figyelmeztetés:** a `2026-07-28` kiadásra jelölt verzió a Loggingot elavultnak nyilvánítja a stdio szállítások esetén a `stderr`, valamint a struktúrált megfigyelhetőséghez az OpenTelemetry javára. A `2025-11-25` verzióban és az elavulás utáni legalább egy évig továbbra is működik. Lásd: [Mi változik az MCP-ben: A 2026-07-28 kiadásra jelölt verzió](./mcp-2026-07-28-release-candidate.md).
+> **Elavult az MCP-ben `2026-07-28`:** A naplózás továbbra is elérhető
+> kompatibilitási okokból, de az új megvalósításoknak a következőt kell használniuk: `stderr` stdio esetén, illetve
+> strukturált megfigyelhetőséghez. A naplózás eltávolítható
+> a 2027. július 28-án vagy azt követően kiadott első specifikációs felülvizsgálatban. Lásd:
+> [A MCP 2026-07-28-as specifikációjának változásai](./mcp-2026-07-28.md).
 
-**Logging** lehetővé teszi a szerverek számára, hogy strukturált naplóüzeneteket küldjenek az ügyfeleknek hibakereséshez, monitorozáshoz és működési átláthatósághoz:
+**A naplózás** lehetővé teszi, hogy a kiszolgálók strukturált naplóüzeneteket küldjenek az ügyfeleknek hibakereséshez, felügyelethez és működési áttekintéshez:
 
-- **Hibakeresési támogatás**: Lehetővé teszi a szervereknek, hogy részletes végrehajtási naplókat biztosítsanak a problémamegoldáshoz
-- **Üzemeltetési megfigyelés**: Állapotfrissítések és teljesítménymutatók küldése az ügyfeleknek
-- **Hibajelentés**: Részletes hibakörnyezet és diagnosztikai információ biztosítása
-- **Audit nyomok**: Átfogó naplók létrehozása a szerver műveleteiről és döntéseiről
+- **Hibakeresés támogatása**: Részletes végrehajtási naplók biztosítása a kiszolgálóktól a hibaelhárításhoz
+- **Működésfelügyelet**: Állapotfrissítések és teljesítménymutatók küldése az ügyfeleknek
+- **Hibajelentés**: Részletes hibakörnyezet és diagnosztikai információk biztosítása
+- **Ellenőrzési nyomvonalak**: Átfogó naplók készítése a kiszolgálóműveletekről és döntésekről
 
-A naplózási üzenetek az ügyfelek felé kerülnek küldésre, hogy átláthatóságot biztosítsanak a szerver műveleteiben és elősegítsék a hibakeresést.
+A kompatibilitási célú naplózáshoz szükség van a következőre: `io.modelcontextprotocol/logLevel` az
+eredeti kérés `_meta`mezőjében; enélkül a kiszolgáló nem bocsáthat ki
+`notifications/message`. `logging/setLevel` eltávolításra került. Diagnosztikai adatokat soha ne írjon
+egy stdio-kiszolgáló stdout kimenetére, mert az a protokollüzenetek számára van fenntartva.
 
 ## Információáramlás az MCP-ben
 
-A Model Context Protocol (MCP) meghatározza az információ strukturált áramlását a hosztok, ügyfelek, szerverek és modellek között. Ennek megértése segít tisztázni, hogyan dolgozzák fel a felhasználói kéréseket és hogyan integrálódnak külső eszközök és adatok a modell válaszaiba.
+A Model Context Protocol ((MCP)) strukturált információáramlást határoz meg a gazdagépek, ügyfelek, kiszolgálók és modellek között. Ennek megértése segít tisztázni, hogyan dolgozza fel a rendszer a felhasználói kéréseket, és hogyan épülnek be a külső eszközök és adatok a modell válaszaiba.
 
-- **A hoszt kezdeményezi a kapcsolatot**  
-  A hoszt alkalmazás (például egy IDE vagy csevegőfelület) kapcsolatot létesít egy MCP szerverrel, általában STDIO, WebSocket vagy más támogatott szállítón keresztül.
+- **A gazdagép létrehoz egy ügyfelet**
+  A gazdagép stdio vagy Streamable HTTP használatával protokollügyfelet hoz létre egy kiszolgálóhoz; ez a két szabványos átviteli mód. Az egyéni átviteli módokhoz kifejezett megállapodás szükséges; a WebSocket nem szabványos MCP-átviteli mód.
 
-- **Képesség egyeztetés**  
-  Az ügyfél (a hosztba ágyazva) és a szerver információt cserél a támogatott funkcióikról, eszközeikről, erőforrásaikról és protokoll verzióikról. Ez biztosítja, hogy mindkét fél értse, milyen képességek állnak rendelkezésre a munkamenet során.
+- **Verzió- és képességfelderítés**
+  Az ügyfél meghívhatja a `server/discover` metódust, hogy megismerje a kiszolgáló által támogatott verziókat és képességeket. Minden kérés tartalmazza a verzióját és az ügyfél képességeit a következőben: `_meta`; inicializálási kézfogással nem jön létre munkamenet.
 
 - **Felhasználói kérés**  
-  A felhasználó interakcióba lép a hoszttal (pl. beír egy promptot vagy parancsot). A hoszt összegyűjti ezt a bemenetet és továbbítja az ügyfélnek feldolgozásra.
+  A felhasználó a gazdagéppel lép kapcsolatba ((például beír egy promptot vagy parancsot)). A gazdagép koordinálja a modellbeszélgetést; az MCP-ügyfél nem helyettesíti a gazdagépet, és nem hívja meg helyette a modellt.
 
 - **Erőforrás vagy eszköz használata**  
-  - Az ügyfél további kontextust vagy erőforrásokat kérhet a szervertől (például fájlokat, adatbázis-bejegyzéseket vagy tudásbázis cikkeket), hogy gazdagítsa a modell megértését.
-  - Ha a modell úgy ítéli meg, hogy eszközre van szükség (pl. adatlekéréshez, számításhoz vagy API híváshoz), az ügyfél eszközmeghívási kérést küld a szervernek, megadva az eszköz nevét és paramétereit.
+  - Az ügyfél további kontextust vagy erőforrásokat kérhet a kiszolgálótól ((például fájlokat, adatbázis-bejegyzéseket vagy tudásbáziscikkeket)) a modell ismereteinek bővítésére.
+  - Ha a modell eszköz használatát javasolja ((például adatok lekéréséhez vagy számítás elvégzéséhez)), a gazdagép ellenőrzi az engedélyeket és a szükséges jóváhagyásokat, mielőtt az ügyfél elküldi a nevet és az argumentumokat a kiszolgálónak.
 
-- **Szerver végrehajtás**  
-  A szerver megkapja az erőforrás- vagy eszközkérést, végrehajtja a szükséges műveleteket (pl. függvény futtatása, adatbázis lekérdezés vagy fájl lekérése), és strukturált formátumban visszaküldi az eredményeket az ügyfélnek.
+- **Kiszolgálói végrehajtás**  
+  A kiszolgáló megkapja az erőforrás- vagy eszközkérést, végrehajtja a szükséges műveleteket ((például függvényt futtat, adatbázisban keres vagy fájlt kér le)), majd strukturált formátumban visszaküldi az eredményeket az ügyfélnek.
 
-- **Válasz generálás**  
-  Az ügyfél integrálja a szerver válaszait (erőforrás adatokat, eszköz kimeneteket stb.) a folyamatban lévő modell interakcióba. A modell ezt az információt használja fel átfogó és kontextusban releváns válasz előállítására.
+- **Válaszgenerálás**  
+  Az ügyfél visszaadja a protokoll eredményét a gazdagépnek. A gazdagép nem megbízható adatként kezeli a kiszolgáló tartalmát, és eldönti, mit vesz figyelembe a modellinterakcióban.
 
-- **Eredmény bemutatása**  
-  A hoszt megkapja az ügyféltől a végső eredményt, és megjeleníti a felhasználónak, gyakran a modell által generált szöveg mellett az eszközök vagy erőforrás lekérdezések eredményeit is.
+- **Eredmény megjelenítése**  
+  A gazdagép megjeleníti a modell válaszát, valamint a felhasználó számára releváns eszköz- vagy erőforráseredményeket. Az MCP nem szabványosítja a modellszolgáltató API-ját vagy a gazdagép felhasználói felületét.
 
-Ez az áramlás lehetővé teszi, hogy az MCP támogassa a fejlett, interaktív és kontextusérzékeny AI alkalmazásokat azáltal, hogy zökkenőmentesen kapcsolja össze a modelleket külső eszközökkel és adatforrásokkal.
+Ez az információáramlás lehetővé teszi, hogy az MCP fejlett, interaktív és kontextusérzékeny MI-alkalmazásokat támogasson a modellek és a külső eszközök, illetve adatforrások zökkenőmentes összekapcsolásával.
 
-## Protokoll architektúra és rétegek
+## A protokoll architektúrája és rétegei
 
-Az MCP két különálló architekturális rétegből áll, amelyek együttműködve biztosítják a teljes kommunikációs keretrendszert:
+Az MCP két különálló architekturális rétegből áll, amelyek együtt teljes kommunikációs keretrendszert biztosítanak:
 
-### Adat réteg
+### Adatréteg
 
-A **Data Layer** valósítja meg az MCP protokoll magját **JSON-RPC 2.0** alapokon. Ez a réteg definiálja az üzenetszerkezetet, szemantikát és az interakciós mintákat:
+Az **adatréteg** az MCP alapvető protokollját valósítja meg, amelynek alapja a **JSON-RPC 2.0** . Ez a réteg határozza meg az üzenetek szerkezetét, szemantikáját és interakciós mintáit:
 
-#### Alapvető összetevők:
+#### Alapvető összetevők
 
-- **JSON-RPC 2.0 Protokoll**: Minden kommunikáció a szabványosított JSON-RPC 2.0 üzenetformátumot használja metódushívások, válaszok és értesítések számára
-- **Élettartam-kezelés**: Kezeli a kapcsolat inicializálását, képesség egyeztetést és munkamenet lezárást az ügyfelek és szerverek között
-- **Szerver primitívek**: Lehetővé teszi a szerverek számára, hogy alapvető funkciókat biztosítsanak eszközök, erőforrások és promptok révén
-- **Ügyfél primitívek**: Lehetővé teszi a szervereknek, hogy mintavételezést kérjenek LLM-ektől, felhasználói bevitelre tegyenek javaslatot, és naplóüzeneteket küldjenek
-- **Valós idejű értesítések**: Támogatja az aszinkron értesítéseket dinamikus frissítésekhez polling nélkül
+- **JSON-RPC 2.0 protokoll**: Minden kommunikáció a metódushívásokhoz, válaszokhoz és értesítésekhez szabványos JSON-RPC 2.0 üzenetformátumot használ
+- **Verziókezelés és felderítés**: Kérésenként deklarálja a protokollverziót és az ügyfél képességeit; a `server/discover` felfedi a kiszolgáló támogatását
+- **Kiszolgálói primitívek**: Lehetővé teszi, hogy a kiszolgálók eszközök, erőforrások és promptok révén alapvető funkciókat biztosítsanak
+- **Ügyféltől érkező bemenet**: MRTR-t használ a felhasználói adatok bekérésére (további bemenet kérése); a Sampling és a Roots elavult kompatibilitási funkcióként marad elérhető
+- **Értesítések**: Elkülöníti a kéréshez kapcsolódó előrehaladást a külön bekapcsolható változásfeliratkozásoktól
 
-#### Főbb jellemzők:
+#### Főbb jellemzők
 
-- **Protokoll verzió egyeztetés**: Dátum alapú verziókezelést használ (ÉÉÉÉ-HH-NN), hogy biztosítsa a kompatibilitást
-- **Képesség felfedezés**: Az ügyfelek és szerverek kezdeti információcseréje a támogatott funkciókról
-- **Állapotkövető munkamenetek**: A kapcsolat állapotának fenntartása több interakción keresztül a kontextus folytonosságához
+- **Protokollverzió-egyeztetés**: Dátumalapú verziózást használ (YYYY-MM-DD) a kompatibilitás biztosítására
+- **Képességfelderítés**: Az ügyfelek felderíthetik a kiszolgáló képességeit, és minden kérésben deklarálhatják a sajátjaikat
+- **Kifejezett alkalmazásállapot**: Az állapotot szokásos argumentumokkal, például a kiszolgáló által létrehozott kosárazonosítóval kezelik, nem rejtett protokollmunkamenetekkel; az azonosító soha nem helyettesíti az engedélyezést
 
-### Szállítási réteg
+### Átviteli réteg
 
-A **Transport Layer** kezeli a kommunikációs csatornákat, az üzenetkeretezést és az autentikációt az MCP résztvevők között:
+Az **átviteli réteg** kezeli a kommunikációs csatornákat, az üzenetkeretezést és az MCP-résztvevők közötti hitelesítést:
 
-#### Támogatott szállítási mechanizmusok:
+#### Támogatott átviteli mechanizmusok
 
-1. **STDIO Szállítás**:
-   - Standard bemeneti/kimeneti adatfolyamokat használ közvetlen folyamatkommunikációhoz
-   - Optimális a helyi folyamatok számára azonos gépen hálózati többletterhelés nélkül
-   - Gyakran használják helyi MCP szerver implementációkhoz
+1. **STDIO-átvitel**:
+   - Sortöréssel elválasztott JSON-RPC-t használ a szabványos bemeneten/és kimeneten, közvetlen folyamatok közötti kommunikációhoz
+   - Alkalmas ugyanazon a gépen futó helyi folyamatokhoz HTTP-figyelő nélkül
+   - Gyakran használják helyi MCP-kiszolgálók megvalósításához
 
-2. **Streamelhető HTTP Szállítás**:
-   - HTTP POST-ot használ ügyfélből szerver irányba küldött üzenetekhez  
-   - Opcionális Server-Sent Events (SSE) a szerverből ügyfél felé irányuló streameléshez
-   - Lehetővé teszi távoli szerverekkel való kommunikációt hálózatokon keresztül
-   - Támogatja a szabványos HTTP hitelesítést (bearer tokenek, API kulcsok, egyéni fejléc)
-   - Az MCP az OAuth használatát ajánlja a biztonságos token alapú azonosításhoz
+2. **Streamable HTTP-átvitel**:
+   - HTTP POST-ot használ az ügyféltől a kiszolgáló felé küldött üzenetekhez  
+   - JSON-t vagy kéréshez kötött Server-Sent Events ((SSE)) választ ad vissza, vagyis HTTP-n továbbított eseményfolyamot; a HTTP-ügyfeleknek mindkettőt támogatniuk kell
+   - Lehetővé teszi a távoli kiszolgálók közötti hálózati kommunikációt
+   - A védett távoli kiszolgálókhoz az MCP OAuth-engedélyezési specifikációját használja
+   - Nincs önálló GET-eseményfolyam; a feliratkozott változások POST `subscriptions/listen` válaszfolyamot használnak
 
-#### Szállítási absztrakció:
+#### Átviteli absztrakció
 
-A szállítási réteg elrejti a kommunikáció részleteit az adat réteg elől, lehetővé téve azonos JSON-RPC 2.0 üzenetformátum használatát minden szállítási mechanizmus esetén. Ez az absztrakció lehetővé teszi alkalmazások számára a helyi és távoli szerverek közötti zökkenőmentes váltást.
+Az átviteli réteg elrejti a kommunikáció részleteit az adatréteg elől, így minden átviteli mechanizmus ugyanazt a JSON-RPC 2.0 üzenetformátumot használhatja. Ez az absztrakció lehetővé teszi, hogy az alkalmazások zökkenőmentesen váltsanak a helyi és távoli kiszolgálók között.
 
 ### Biztonsági megfontolások
 
-Az MCP megvalósításoknak számos kritikus biztonsági elvet kell követniük a biztonságos, megbízható és védett interakciók érdekében az összes protokoll művelet során:
+Az MCP-megvalósításoknak számos alapvető biztonsági elvet kell követniük annak érdekében, hogy a protokoll minden művelete biztonságos, megbízható interakciókat biztosítson:
 
-- **Felhasználói beleegyezés és kontroll**: A felhasználóknak kifejezett beleegyezést kell adniuk bármilyen adat elérése vagy művelet végrehajtása előtt. Világos irányítást kell biztosítani arról, hogy milyen adatokat osztanak meg és mely műveletek engedélyezettek, melyet intuitív felhasználói felületekkel támogatnak a tevékenységek áttekintéséhez és jóváhagyásához.
+- **Felhasználói beleegyezés és irányítás**: Az adatokhoz való hozzáférés vagy műveletek végrehajtása előtt a felhasználóknak kifejezett beleegyezésüket kell adniuk. Világos irányítási lehetőséget kell biztosítani számukra annak meghatározására, hogy milyen adatokat osztanak meg, és mely műveleteket engedélyezik; ezt az áttekintést és jóváhagyást támogató, intuitív felhasználói felületnek kell segítenie.
 
-- **Adatvédelem**: A felhasználói adatok csak kifejezett beleegyezéssel legyenek elérhetők, és megfelelő hozzáférés-ellenőrzés védi őket. Az MCP megvalósításoknak meg kell akadályozniuk az illetéktelen adatátvitelt, és biztosítaniuk kell a magánszféra fenntartását az összes interakció során.
+- **Adatvédelem**: A felhasználói adatokat csak kifejezett beleegyezéssel szabad hozzáférhetővé tenni, és megfelelő hozzáférés-vezérléssel kell védeni. Az MCP-megvalósításoknak védeniük kell a jogosulatlan adattovábbítás ellen, és minden interakció során biztosítaniuk kell az adatvédelmet.
 
-- **Eszközbiztonság**: Minden eszköz meghívása előtt kifejezett felhasználói beleegyezés szükséges. A felhasználóknak világosan érteniük kell az egyes eszközök működését, és szigorú biztonsági határokat kell érvényesíteni a nem kívánt vagy veszélyes eszközvégrehajtás megakadályozására.
+- **Eszközbiztonság**: Tegye láthatóvá az elérhető eszközöket és azok meghívását, biztosítsa, hogy a felhasználók elutasíthassák őket, és kérjen megerősítést az érzékeny vagy jelentős következményekkel járó műveletekhez. Az MCP nem követel meg külön megerősítési párbeszédablakot minden híváshoz. A kiszolgálóoldali engedélyezés akkor is kötelező, ha a gazdagép jóváhagyta a hívást.
 
-Ezeknek a biztonsági elveknek a követésével az MCP biztosítja a felhasználói bizalmat, adatvédelmet és biztonságot az összes protokoll interakcióban, miközben lehetővé teszi a hatékony AI integrációkat.
+Ezek megvalósítási felelősségek, nem pedig pusztán az
+MCP használata által biztosított garanciák. HTTP esetén ellenőrizze a `Origin`értékét, a helyi fejlesztési figyelőket a
+loopback címhez rendelje, és hitelesítse a védett kéréseket. Lásd:
+[az átviteli réteg biztonsági követelményei](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#security-%26-endpoint).
 
-## Kódpéldák: Kulcsfontosságú összetevők
+## Kódpéldák: alapvető összetevők
 
-Az alábbiakban több népszerű programozási nyelvben találhatók kódpéldák, amelyek bemutatják, hogyan valósíthatók meg az MCP szerver kulcsfontosságú összetevői és eszközei.
+Ezek a teljes stdio-kiszolgálók egy `add` eszközt tesznek elérhetővé. A számtani példa
+determinista: nincs szükség időjárási API-ra, hitelesítő adatokra vagy modellszolgáltatói fiókra.
+Mindegyik SDK kezeli a keretezést, a felderítést, a kérésenkénti metaadatokat és az eredményburkolókat.
+MCP-hez konfigurált ügyfelet használjon `2026-07-28`ne pedig egy `initialize`kizárólagos ügyfelet.
+Ezek referenciamegvalósítások, nem pedig a fogalmi
+gyakorlathoz szükséges előfeltételek. Vezetett beállításhoz futtassa az
+[első kiszolgálóról szóló leckét](../03-GettingStarted/01-first-server/README.md) ;
+az biztosítja a környezetet és a tesztelési munkafolyamatot.
 
-### .NET példa: Egyszerű MCP szerver eszközökkel
+### .NET: attribútumok és függőséginjektálás
 
-Itt egy gyakorlati .NET kódpélda, amely bemutatja, hogyan lehet megvalósítani egy egyszerű MCP szervert egyedi eszközökkel. Ez a példa bemutatja az eszközök definiálását és regisztrálását, a kérések kezelését, és a szerver csatlakoztatását a Model Context Protocol segítségével.
+A .NET SDK 10 használatával hozzon létre konzolprojektet, és adja hozzá a rögzített verziójú csomagokat:
+
+```shell
+dotnet new console -f net10.0 -n ConceptsServer
+cd ConceptsServer
+dotnet add package ModelContextProtocol --version 2.4.0
+dotnet add package Microsoft.Extensions.Hosting --version 10.0.15
+```
+
+Cserélje le a `Program.cs` értékét erre:
 
 ```csharp
-using System;
-using System.Threading.Tasks;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Server;
-using ModelContextProtocol.Server.Transport;
-using ModelContextProtocol.Server.Tools;
+using System.ComponentModel;
 
-public class WeatherServer
-{
-    public static async Task Main(string[] args)
-    {
-        // Create an MCP server
-        var server = new McpServer(
-            name: "Weather MCP Server",
-            version: "1.0.0"
-        );
-        
-        // Register our custom weather tool
-        server.AddTool<string, WeatherData>("weatherTool", 
-            description: "Gets current weather for a location",
-            execute: async (location) => {
-                // Call weather API (simplified)
-                var weatherData = await GetWeatherDataAsync(location);
-                return weatherData;
-            });
-        
-        // Connect the server using stdio transport
-        var transport = new StdioServerTransport();
-        await server.ConnectAsync(transport);
-        
-        Console.WriteLine("Weather MCP Server started");
-        
-        // Keep the server running until process is terminated
-        await Task.Delay(-1);
-    }
-    
-    private static async Task<WeatherData> GetWeatherDataAsync(string location)
-    {
-        // This would normally call a weather API
-        // Simplified for demonstration
-        await Task.Delay(100); // Simulate API call
-        return new WeatherData { 
-            Temperature = 72.5,
-            Conditions = "Sunny",
-            Location = location
-        };
-    }
-}
+var builder = Host.CreateApplicationBuilder(args);
+builder.Logging.AddConsole(options =>
+    options.LogToStandardErrorThreshold = LogLevel.Trace);
+builder.Services
+    .AddMcpServer(options => options.ProtocolVersion = "2026-07-28")
+    .WithStdioServerTransport()
+    .WithTools<CalculatorTools>();
 
-public class WeatherData
+await builder.Build().RunAsync();
+
+[McpServerToolType]
+public sealed class CalculatorTools
 {
-    public double Temperature { get; set; }
-    public string Conditions { get; set; }
-    public string Location { get; set; }
+    [McpServerTool(Name = "add"), Description("Add two numbers.")]
+    public static double Add(double a, double b) => a + b;
 }
 ```
 
-### Java példa: MCP szerver összetevők
+A következővel készítse el: `dotnet build`. Állítsa be úgy az MCP-ügyfelet, hogy elindítsa a `dotnet` fájlt, és adja meg neki
+a lefordított `ConceptsServer.dll` elérési útját argumentumként. A lefordított DLL-t használja,
+ne a `dotnet run` fájlt, hogy az összeállítás kimenete ne szennyezhesse a stdoutot.
+Az attribútumok írják le az eszközt; a .NET általános gazdagépe regisztrálja azt, és kezeli
+a kiszolgálófolyamat leállítását. Ez a .NET-gazdagépabsztrakció nem azonos az óra korábban bemutatott MI-gazdagépével.
+A kifejezetten megadott protokollverzió elutasítja az örökölt inicializálást.
+Források:
 
-Ez a példa ugyanazt az MCP szerver és eszköz regisztrációt mutatja be, mint a fent említett .NET példa, de Java nyelven megvalósítva.
+A [SDK v2.4.0 – rövid útmutató# és](https://github.com/modelcontextprotocol/csharp-sdk/blob/v2.4.0/samples/QuickstartWeatherServer/Program.cs)
+a protokollverzió beállítása [Java: modern kiszolgálói funkciók](https://github.com/modelcontextprotocol/csharp-sdk/blob/v2.4.0/src/ModelContextProtocol.Core/Server/McpServerOptions.cs).
+
+### A Java SDK a modern protokollt a következőkre bontja:
+
+. Egy eszközfunkció listázási műveletet
+`io.modelcontextprotocol.modern`és név szerinti lekérdezést is biztosít; az átviteli réteg inicializálási
+kézfogás nélkül szolgálja ki a protokollt.
+JDK 25 és Maven használatával hozzon létre egy üres projektkönyvtárat, és helyezze el benne ezt:
+
+Hozza létre a
+`pom.xml` könyvtárakat a projekten belül, majd mentse ezt a következő néven:
+
+```xml
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>example</groupId>
+  <artifactId>concepts-server</artifactId>
+  <version>1.0.0</version>
+  <properties>
+    <maven.compiler.release>25</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.14.1</version>
+      </plugin>
+    </plugins>
+  </build>
+  <dependencies>
+    <dependency>
+      <groupId>io.modelcontextprotocol.sdk</groupId>
+      <artifactId>mcp</artifactId>
+      <version>2.2.0</version>
+    </dependency>
+  </dependencies>
+</project>
+```
+
+Fordítsa le az osztályt, és másolja be a futásidejű függőségeit: `src/main/java` Állítsa be az ügyfelet úgy, hogy argumentumokkal indítsa el a
+`src/main/java/AddServer.java`:
 
 ```java
-import io.modelcontextprotocol.server.McpServer;
-import io.modelcontextprotocol.server.McpToolDefinition;
-import io.modelcontextprotocol.server.transport.StdioServerTransport;
-import io.modelcontextprotocol.server.tool.ToolExecutionContext;
-import io.modelcontextprotocol.server.tool.ToolResponse;
+import io.modelcontextprotocol.json.McpJsonDefaults;
+import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
+import io.modelcontextprotocol.modern.McpSchema.Implementation;
+import io.modelcontextprotocol.modern.McpSchema.TextContent;
+import io.modelcontextprotocol.modern.McpSchema.Tool;
+import io.modelcontextprotocol.modern.server.McpRequestContext;
+import io.modelcontextprotocol.modern.server.McpServer;
+import io.modelcontextprotocol.modern.server.McpSyncResponse;
+import io.modelcontextprotocol.modern.server.feature.McpSyncTool;
+import io.modelcontextprotocol.modern.server.feature.McpSyncToolRepository;
+import io.modelcontextprotocol.modern.server.feature.ToolsFeature;
+import io.modelcontextprotocol.modern.server.feature.ToolsPage;
+import io.modelcontextprotocol.modern.server.transport.StdioMcpTransport;
+import java.util.List;
+import java.util.Map;
 
-public class WeatherMcpServer {
-    public static void main(String[] args) throws Exception {
-        // MCP szerver létrehozása
-        McpServer server = McpServer.builder()
-            .name("Weather MCP Server")
-            .version("1.0.0")
-            .build();
-            
-        // Időjárás eszköz regisztrálása
-        server.registerTool(McpToolDefinition.builder("weatherTool")
-            .description("Gets current weather for a location")
-            .parameter("location", String.class)
-            .execute((ToolExecutionContext ctx) -> {
-                String location = ctx.getParameter("location", String.class);
-                
-                // Időjárási adatok lekérése (egyszerűsített)
-                WeatherData data = getWeatherData(location);
-                
-                // Formázott válasz visszaadása
-                return ToolResponse.content(
-                    String.format("Temperature: %.1f°F, Conditions: %s, Location: %s", 
-                    data.getTemperature(), 
-                    data.getConditions(), 
-                    data.getLocation())
-                );
-            })
-            .build());
-        
-        // A szerver csatlakoztatása stdio szállításon keresztül
-        try (StdioServerTransport transport = new StdioServerTransport()) {
-            server.connect(transport);
-            System.out.println("Weather MCP Server started");
-            // A szerver futtatása a folyamat leállításáig
-            Thread.currentThread().join();
+public class AddServer {
+    public static void main(String[] args) {
+        var definition = Tool.builder("add", Map.of(
+                "type", "object",
+                "properties", Map.of("a", Map.of("type", "number"),
+                                     "b", Map.of("type", "number")),
+                "required", List.of("a", "b"),
+                "additionalProperties", false))
+                .description("Add two numbers.").build();
+        var add = McpSyncTool.of(definition, (context, request) -> {
+            double a = ((Number) request.arguments().get("a")).doubleValue();
+            double b = ((Number) request.arguments().get("b")).doubleValue();
+            return McpSyncResponse.result(CallToolResult.builder()
+                    .addContent(TextContent.builder(Double.toString(a + b)).build())
+                    .build());
+        });
+        var tools = new McpSyncToolRepository() {
+            public ToolsPage list(McpRequestContext context, String cursor) {
+                return ToolsPage.of(List.of(definition));
+            }
+            public McpSyncTool find(McpRequestContext context, String name) {
+                return "add".equals(name) ? add : null;
+            }
+        };
+        var server = McpServer.builder()
+                .serverInfo(Implementation.builder("Concepts", "1.0.0").build())
+                .supportedVersions(List.of("2026-07-28"))
+                .feature(ToolsFeature.ofSync(tools)).build();
+        var transport = new StdioMcpTransport(server, McpJsonDefaults.getMapper());
+        try {
+            transport.start().block();
+        } finally {
+            transport.closeGracefully().block();
+            server.closeGracefully();
         }
     }
-    
-    private static WeatherData getWeatherData(String location) {
-        // A megvalósítás egy időjárás API hívását tartalmazná
-        // Egyszerűsítve példa célokra
-        return new WeatherData(72.5, "Sunny", location);
-    }
-}
-
-class WeatherData {
-    private double temperature;
-    private String conditions;
-    private String location;
-    
-    public WeatherData(double temperature, String conditions, String location) {
-        this.temperature = temperature;
-        this.conditions = conditions;
-        this.location = location;
-    }
-    
-    public double getTemperature() {
-        return temperature;
-    }
-    
-    public String getConditions() {
-        return conditions;
-    }
-    
-    public String getLocation() {
-        return location;
-    }
 }
 ```
 
-### Python példa: MCP szerver építése
+fájlt, a projekt
 
-Ez a példa a fastmcp-t használja, kérjük, előtte telepítsd:
-
-```python
-pip install fastmcp
+```shell
+mvn -B -ntp compile dependency:copy-dependencies
 ```
-Kódminta:
+
+könyvtárát használva munkakönyvtárként. Linuxon és macOS-en használja a `java` helyett a `-cp`,
+`target/classes;target/dependency/*`értéket osztályútvonal-elválasztóként. A funkció ellenőrzi az argumentumokat a `AddServer`kezelő futtatása előtt. Tartsa életben a folyamatot a
+segítségével, amíg a stdin le nem zárul. `:` Keretrendszer-alapú Java-projekthez és összeállítási útmutatóhoz használja az
+`;` első kiszolgálós Java-megoldást
+Források: `start().block()` modern stdio-kiszolgálópélda
+
+és
+[érvényesített eszközfunkció](../03-GettingStarted/01-first-server/solution/java/README.md).
+Python: típusjelzések és dekorátorok [Használja a Python 3.13.17-es verzióját és a hivatalos](https://github.com/modelcontextprotocol/java-sdk/blob/v2.2.0/mcp-test/src/test/java/io/modelcontextprotocol/modern/client/StdioTestServer.java)
+csomagot, ne a különálló [külső fejlesztőtől származó](https://github.com/modelcontextprotocol/java-sdk/blob/v2.2.0/mcp-core/src/main/java/io/modelcontextprotocol/modern/server/feature/ToolsFeature.java).
+
+### csomagot:
+
+Futtassa a telepítési parancsot olyan friss pip-verzióval, amely támogatja a `mcp` funkciót, vagy
+aktiválja a `fastmcp` környezetet, és futtassa a
+
+```shell
+python -m venv .venv
+python -m pip --python .venv install "mcp==2.3.0"
+```
+
+parancsot `--python`Mentse ezt a következő néven:
+Állítsa be az ügyfelet úgy, hogy elindítsa a virtuális környezet Python-értelmezőjét `.venv` az abszolút `python -m pip install "mcp==2.3.0"`.
+elérési úttal. A típusjelzések létrehozzák az argumentum-sémát; `server.py`:
 
 ```python
-#!/usr/bin/env python3
-import asyncio
-from fastmcp import FastMCP
-from fastmcp.transports.stdio import serve_stdio
+from mcp.server import MCPServer
 
-# FastMCP szerver létrehozása
-mcp = FastMCP(
-    name="Weather MCP Server",
-    version="1.0.0"
-)
+mcp = MCPServer("Concepts", version="1.0.0")
+
 
 @mcp.tool()
-def get_weather(location: str) -> dict:
-    """Gets current weather for a location."""
-    return {
-        "temperature": 72.5,
-        "conditions": "Sunny",
-        "location": location
-    }
+def add(a: float, b: float) -> float:
+    """Add two numbers."""
+    return a + b
 
-# Alternatív megközelítés osztály használatával
-class WeatherTools:
-    @mcp.tool()
-    def forecast(self, location: str, days: int = 1) -> dict:
-        """Gets weather forecast for a location for the specified number of days."""
-        return {
-            "location": location,
-            "forecast": [
-                {"day": i+1, "temperature": 70 + i, "conditions": "Partly Cloudy"}
-                for i in range(days)
-            ]
-        }
 
-# Osztály eszközök regisztrálása
-weather_tools = WeatherTools()
-
-# A szerver indítása
 if __name__ == "__main__":
-    asyncio.run(serve_stdio(mcp))
+    mcp.run(transport="stdio")
 ```
 
-### JavaScript példa: MCP szerver létrehozása
+a dekorátor regisztrálja a függvényt. Ez a kiszolgáló támogatja a modern kéréseket;
+az SDK a régi ügyfeleket is támogatja, ezért a lecke ellenőrzésekor kifejezetten a `server.py` beállítást használja.
+Forrás:
+Python SDK v2.3.0 – minimális kiszolgáló
+`2026-07-28` és
 
-Ez a példa bemutatja, hogyan lehet MCP szervert létrehozni JavaScript-ben és hogyan regisztrálhatók két időjárással kapcsolatos eszköz.
+kiszolgálómegvalósítás [JavaScript: sémák és kiszolgálógyár](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/docs_src/index/tutorial001.py)
+Használja a Node.js 26.14.0-s verzióját. Egy üres könyvtárban telepítse a moduláris kiszolgáló [csomagot és a Zodot:](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/server/mcpserver/server.py).
+
+### Mentse ezt a következő néven:
+
+a
+kiterjesztés engedélyezi az ES-modulokat
+
+```shell
+npm init -y
+npm install --save-exact @modelcontextprotocol/server@2.4.0 zod@4.6.7
+```
+
+Állítsa be az ügyfelet úgy, hogy elindítsa a `server.mjs` (fájlt az abszolút `.mjs` elérési úttal.):
 
 ```javascript
-// Az hivatalos Model Context Protocol SDK használata
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod"; // Paraméter ellenőrzéshez
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { z } from "zod";
 
-// MCP szerver létrehozása
-const server = new McpServer({
-  name: "Weather MCP Server",
-  version: "1.0.0"
-});
-
-// Egy időjárás eszköz definiálása
-server.tool(
-  "weatherTool",
-  {
-    location: z.string().describe("The location to get weather for")
-  },
-  async ({ location }) => {
-    // Ez normálisan egy időjárás API-t hívna meg
-    // Egyszerűsítve a bemutató kedvéért
-    const weatherData = await getWeatherData(location);
-    
-    return {
-      content: [
-        { 
-          type: "text", 
-          text: `Temperature: ${weatherData.temperature}°F, Conditions: ${weatherData.conditions}, Location: ${weatherData.location}` 
-        }
-      ]
-    };
-  }
-);
-
-// Egy előrejelző eszköz definiálása
-server.tool(
-  "forecastTool",
-  {
-    location: z.string(),
-    days: z.number().default(3).describe("Number of days for forecast")
-  },
-  async ({ location, days }) => {
-    // Ez normálisan egy időjárás API-t hívna meg
-    // Egyszerűsítve a bemutató kedvéért
-    const forecast = await getForecastData(location, days);
-    
-    return {
-      content: [
-        { 
-          type: "text", 
-          text: `${days}-day forecast for ${location}: ${JSON.stringify(forecast)}` 
-        }
-      ]
-    };
-  }
-);
-
-// Segédfüggvények
-async function getWeatherData(location) {
-  // API hívás szimulálása
-  return {
-    temperature: 72.5,
-    conditions: "Sunny",
-    location: location
-  };
+function createServer() {
+  const server = new McpServer({ name: "Concepts", version: "1.0.0" });
+  server.registerTool(
+    "add",
+    {
+      description: "Add two numbers.",
+      inputSchema: z.object({ a: z.number(), b: z.number() })
+    },
+    ({ a, b }) => ({
+      content: [{ type: "text", text: String(a + b) }]
+    })
+  );
+  return server;
 }
 
-async function getForecastData(location, days) {
-  // API hívás szimulálása
-  return Array.from({ length: days }, (_, i) => ({
-    day: i + 1,
-    temperature: 70 + Math.floor(Math.random() * 10),
-    conditions: i % 2 === 0 ? "Sunny" : "Partly Cloudy"
-  }));
-}
-
-// A szerver csatlakoztatása stdio átvitel használatával
-const transport = new StdioServerTransport();
-server.connect(transport).catch(console.error);
-
-console.log("Weather MCP Server started");
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
-Ez a JavaScript példa megmutatja, hogyan lehet MCP szervert létrehozni a Model Context Protocol SDK segítségével. Bemutatja, hogyan regisztrálhatók két `weatherTool` és `forecastTool` nevű eszköz, és hogyan tehetők elérhetővé az MCP ügyfelek számára a `StdioServerTransport`-on keresztül.
+érvényesített sémát társít a megvalósításához. `node` modern kiszolgálói viselkedést választ; ebben az SDK-ban a kiszolgáló közvetlen csatlakoztatása a következőhöz `server.mjs` az örökölt módszer, még akkor is, ha egy verzió van
+`registerTool` beállítva.
+`serveStdio` megakadályozza a véletlen visszaállást.
+`StdioServerTransport` ...
+... `legacy: "reject"` ...
 
-## Biztonság és jogosultság
+Források: [TypeScript SDK v2.4.0 regisztrációs példák](https://github.com/modelcontextprotocol/typescript-sdk/blob/v2.4.0/packages/server/src/server/mcp.examples.ts)
+és [modern stdio belépési pont](https://github.com/modelcontextprotocol/typescript-sdk/blob/v2.4.0/packages/server/src/server/serveStdio.ts).
 
-Az MCP számos beépített koncepciót és mechanizmust tartalmaz a biztonság és jogosultság kezelésére az egész protokoll során:
+### Próbáld ki ugyanazt a műveletet különböző nyelveken
+
+Ha már beállítottál egy modern klienst, küldd el a következőt `server/discover`majd `tools/list`és hívd meg a következőt `add`
+ezzel: `{"a": 2, "b": 3}`. Az eredménynek a következőt kell képviselnie: `5`. Az SDK-k eltérően csomagolhatják be a
+primitív eredményt, ezért vizsgáld meg a `content` értékét, és ha van ilyen, a
+`structuredContent` helyett, hogy feltételeznéd, hogy minden SDK ugyanazt a szöveget adja vissza.
+Küldj egy nem numerikus argumentumot is, és ellenőrizd, hogy hibát jelez-e, ahelyett, hogy
+sikeres összeget adna vissza. Vizsgáld meg a felderítés által támogatott verziókat és a tényleges kérés
+metaadatait: egy futó folyamat önmagában nem bizonyítja, hogy milyen protokollt szolgál ki.
+
+Mind a négy beágyazott szerver stdio-t használ, és megvárja a kliens bemenetét; ha egy
+hagyományos terminálban futtatsz egyet, nem jelenik meg chatválasz. Hagyd a szabványos kimenetet kizárólag
+az MCP-üzenetek számára, a diagnosztikát pedig irányítsd a szabványos hibakimenetre. Ha a kliens nem tudja elindítani a
+szervert, ellenőrizd a futtatható fájlt és a szkript vagy DLL abszolút elérési útját, a munkakönyvtárat
+és a telepített SDK verzióját. Ha a felderítés sikertelen, ellenőrizd, hogy a
+kliens a következőt használja-e: `2026-07-28` a régebbi inicializálási kézfogás helyett.
+Vizsgáld meg a szerver szabványos hibakimenetét, ne feltételezd, hogy a futó folyamat
+válaszol. Irányított klienshez lásd a
+[kliensleckét](../03-GettingStarted/02-client/README.md).
+
+## Biztonság és engedélyezés
+
+Az MCP számos beépített fogalmat és mechanizmust tartalmaz a biztonság és az engedélyezés kezelésére a protokoll egészében:
 
 1. **Eszközengedélyek szabályozása**:  
-  Az ügyfelek megadhatják, hogy mely eszközöket használhatja egy modell egy munkamenet során. Ez biztosítja, hogy csak kifejezetten engedélyezett eszközök legyenek elérhetők, csökkentve a nem kívánt vagy veszélyes műveletek kockázatát. Az engedélyek dinamikusan konfigurálhatók a felhasználói preferenciák, szervezeti irányelvek vagy az interakció kontextusa alapján.
+  A kliensek minden kéréshez vagy munkafolyamathoz megadhatják, hogy a modell mely eszközöket használhatja.
+  Ez csökkenti annak kockázatát, hogy a modell véletlenül hozzáférjen valamihez, de nem jelent szerveroldali hozzáférés-
+  szabályozást. A szervernek minden kérésnél önállóan engedélyeznie kell a hívót.
 
 2. **Hitelesítés**:  
-  A szerverek hitelesítést kérhetnek az eszközök, erőforrások vagy érzékeny műveletek eléréséhez. Ez magában foglalhat API kulcsokat, OAuth tokeneket vagy más hitelesítési módszereket. A megfelelő hitelesítés biztosítja, hogy csak megbízható ügyfelek és felhasználók hívhassák meg a szerveroldali képességeket.
+  A védett távoli szerverek az MCP OAuth-engedélyezési specifikációját követik.
+  Ellenőrizd, hogy a bearer tokenek a megfelelő erőforráshoz tartoznak-e, és különböztesd meg a
+  hitelesítést (— vagyis hogy ki hívja a rendszert —) az engedélyezéstől (— vagyis hogy mit tehet —.).
 
-3. **Érvényesítés**:  
-  Minden eszközmeghívásnál kötelező a paraméterek érvényesítése. Minden eszköz definiálja a várt típusokat, formátumokat és korlátokat paramétereihez, és a szerver ennek megfelelően ellenőrzi a bejövő kéréseket. Ez megakadályozza, hogy hibás vagy rosszindulatú bemenetek jussanak az eszköz implementációkhoz, és segíti a műveletek integritásának megőrzését.
+3. **Ellenőrzés**:  
+  Minden eszköz meghatározza az elvárt típusokat és korlátozásokat, a szervernek pedig végrehajtás előtt ellenőriznie kell
+  az argumentumokat. A séma ellenőrzése önmagában nem akadályozza meg az injektálást:
+  használj paraméterezett adatbázis-lekérdezéseket, biztonságos alfolyamat-API-kat és kifejezett elérésiút-
+  korlátozásokat a megvalósításban.
 
-4. **Korlátozott hívásszám**:  
-  Az erőforrások túlzott használatának megelőzése és a tisztességes hozzáférés biztosítása érdekében az MCP szerverek korlátozhatják az eszközhívások és erőforrás hozzáférések gyakoriságát. A korlátokat alkalmazhatják felhasználónként, munkamenetenként vagy globálisan, ezzel védve a szervert a túlterheléses támadásoktól és túlzott erőforrás-fogyasztástól.
+4. **Sebességkorlátozás**:  
+  A visszaélések megelőzése és a szerver erőforrásainak méltányos használata érdekében az MCP-szerverek
+  sebességkorlátozást alkalmazhatnak az eszközhívásokra és az erőforrás-hozzáférésre. A korlátozások
+  felhasználónként, hitelesítő adatonként, műveletenként vagy globálisan is érvényesíthetők.
 
-Ezeknek a mechanizmusoknak a kombinációja révén az MCP biztonságos alapot nyújt a nyelvi modellek integrálásához külső eszközökkel és adatforrásokkal, miközben finomhangolt kontrollt ad a felhasználóknak és fejlesztőknek a hozzáférés és használat felett.
+E mechanizmusok kombinálásával az MCP biztonságos alapot nyújt a nyelvi modellek külső eszközökhöz és adatforrásokhoz való csatlakoztatásához, miközben részletes hozzáférés- és használatszabályozást tesz lehetővé a felhasználók és a fejlesztők számára.
 
-## Protokoll üzenetek és kommunikációs folyamat
+## Protokollüzenetek és kommunikációs folyamat
 
-Az MCP kommunikáció strukturált **JSON-RPC 2.0** üzeneteket használ a világos és megbízható interakciók elősegítésére hosztok, ügyfelek és szerverek között. A protokoll meghatároz különböző üzenetmintákat a különféle műveletekhez:
+Az MCP-kommunikáció strukturált **JSON-RPC 2.0** üzeneteket használ a gazdagépek, kliensek és szerverek közötti világos és megbízható interakciók elősegítésére. A protokoll különböző művelettípusokhoz meghatározott üzenetmintákat definiál:
 
-### Alapvető üzenettípusok:
+### Alapvető üzenettípusok
 
-#### **Inicializációs üzenetek**
-- **`initialize` kérés**: Kapcsolat létesítése és a protokoll verzió, képességek egyeztetése
-- **`initialize` válasz**: A támogatott funkciók és szerver információk megerősítése  
-- **`notifications/initialized`**: Jelzés, hogy az inicializáció befejeződött és a munkamenet készen áll
+#### Kérésmetaadatok és felderítés
 
-#### **Felfedezési üzenetek**
-- **`tools/list` kérés**: Elérhető eszközök felfedezése a szerverről
-- **`resources/list` kérés**: Elérhető erőforrások (adatforrások) felsorolása
-- **`prompts/list` kérés**: Elérhető prompt sablonok lekérdezése
+- **Kérésenkénti metaadatok**: Minden `2026-07-28` kérés önálló egység.
+  A protokollverzió és a kliens képességei a következőben `_meta` kötelezők. A kliens
+  azonosítója (`clientInfo`) ajánlott, de nem kötelező: a tananyag példái konvencióként elküldik, és
+  elfogadják az ezt nem tartalmazó kéréseket. Mindhárom saját maga által megadott
+  kliensállítás, nem hitelesítés; soha ne engedélyezz kérést ezek alapján.
+  A `identity-is-optional` lépést a
+  [3.17-es protokollátviteli átiratban](../../../03-GettingStarted/17-stateless-core/wire-transcript.json)
+  teszteli ez.
+- **`server/discover` Kérés**: Lekéri a támogatott protokollverziókat, a szerver
+  azonosítóját, képességeit és bővítményeit, ha a kliensnek ezekre szüksége van.
+- **Streamable HTTP-fejlécek**: A HTTP-kérések tartalmazzák a következőt: `MCP-Protocol-Version` és
+  `Mcp-Method`; `tools/call`, `resources/read`, valamint a következőt is: `prompts/get` , a törzs
+  `Mcp-Name`értékével, illetve az erőforrás `name` értékével összhangban. A protokollfejlécnek `uri`meg kell egyeznie a törzs verziómetaadatával.
+  A protokollfejlécnek meg kell egyeznie a törzs verziómetaadatával.
 
-#### **Végrehajtási üzenetek**  
-- **`tools/call` kérés**: Egy adott eszköz végrehajtása a megadott paraméterekkel
-- **`resources/read` kérés**: Tartalom lekérése egy adott erőforrásból
-- **`prompts/get` kérés**: Prompt sablon lekérése opcionális paraméterekkel
+A `initialize`/`notifications/initialized` kézfogás és a protokollszintű munkamenet-azonosítók a protokoll korábbi változataihoz tartoznak,
+és nem részei az MCP-nek `2026-07-28`.
 
-#### **Ügyfél oldali üzenetek**
-- **`sampling/complete` kérés**: A szerver mintavételezést kér az ügyféltől (LLM befejezés)
-- **`elicitation/request`**: A szerver felhasználói bevitel kérése az ügyfél felületén keresztül
-- **Naplózó üzenetek**: A szerver strukturált naplóüzeneteket küld az ügyfélnek
+#### Felderítési üzenetek
 
-#### **Értesítési üzenetek**
-- **`notifications/tools/list_changed`**: A szerver értesíti az ügyfelet az eszközök változásáról
-- **`notifications/resources/list_changed`**: A szerver értesíti az ügyfelet az erőforrások változásáról  
-- **`notifications/prompts/list_changed`**: A szerver értesíti az ügyfelet a prompt változásokról
+- **`tools/list` Kérés**: Felderíti a szerveren elérhető eszközöket
+- **`resources/list` Kérés**: Felsorolja az elérhető erőforrásokat (adatforrásokat)
+- **`prompts/list` Kérés**: Lekéri az elérhető prompt sablonokat
 
-### Üzenet szerkezet:
+#### Végrehajtási üzenetek
 
-Minden MCP üzenet a JSON-RPC 2.0 formátumot követi:
-- **Kérés üzenetek**: Tartalmazzák az `id`, `method` és opcionális `params` mezőket
-- **Válasz üzenetek**: Tartalmazzák az `id` mezőt és vagy a `result`, vagy az `error` mezőt  
-- **Értesítési üzenetek**: Tartalmazzák a `method` mezőt és opcionális `params`-t (nem tartalmaznak `id`-t, válasz nem várható)
+- **`tools/call` Kérés**: Végrehajt egy megadott eszközt a megadott paraméterekkel
+- **`resources/read` Kérés**: Lekéri egy adott erőforrás tartalmát
+- **`prompts/get` Kérés**: Lekér egy prompt sablont, opcionális paraméterekkel
 
-Ez a strukturált kommunikáció biztosítja a megbízható, nyomon követhető és bővíthető interakciókat, támogatva fejlett forgatókönyveket, mint például valós idejű frissítések, eszköz láncolás és robosztus hibakezelés.
+#### Kliensoldali bemenetkérések
 
-### Feladatok (kísérleti)
+- **`elicitation/create`**: A szerver a kliensen keresztül kér bemenetet a felhasználótól
+  a kliens kérésének feldolgozása közben.
+- **`sampling/createMessage`**: Elavult szerverkérés LLM-kiegészítéshez.
+- **`roots/list`**: Elavult szerverkérés a kliens fájlrendszer-gyökereihez.
 
-> **Előretekintve:** a `2026-07-28` kiadásra jelölt verzió a Feladatokat kísérleti alapszabályból egy dedikált Feladat kiterjesztésbe helyezi át újratervezett életciklussal (`tasks/get`, `tasks/update`, `tasks/cancel`; `tasks/list` eltávolítva). Ha az alábbi kísérleti API-ra építesz, tervezz migrációt. Lásd: [Mi változik az MCP-ben: A 2026-07-28 kiadásra jelölt verzió](./mcp-2026-07-28-release-candidate.md).
+A `2026-07-28`alatt a szerver–kliens bemenetkérések több oda-vissza fordulós
+`InputRequiredResult` mintát használnak a tartós munkamenetre való támaszkodás helyett.
 
-A **Feladatok** egy kísérleti funkció, amely tartós végrehajtási burkolókat biztosít az MCP kérésekhez késleltetett eredmény lekéréshez és állapotkövetéshez:
+#### Értesítési üzenetek
 
-- **Hosszú futású műveletek**: Költséges számítások, munkafolyamat automatizálás és kötegelt feldolgozás nyomon követése
-- **Késleltetett eredmények**: Feladat állapotának meghatározása és eredmények lekérése művelet befejeződésekor
-- **Állapotkövetés**: Követi a feladat előrehaladását a meghatározott életciklus állapotokon keresztül
-- **Többlépéses műveletek**: Komplex munkafolyamatok támogatása több interakción átívelően
+A változásokról szóló értesítésekhez támogatott `subscriptions/listen` kérés szükséges, a megfelelő feliratkozási szűrővel
+és visszaigazolással együtt. Ezeket nem küldi ki a rendszer
+minden csatlakoztatott kliensnek:
 
-A feladatok az MCP standard kéréseit burkolják be, lehetővé téve aszinkron végrehajtási mintákat az azonnal nem befejezhető műveletekhez.
+- **`notifications/tools/list_changed`**: A szerver értesíti a klienst az eszközök változásáról
+- **`notifications/resources/list_changed`**: A szerver értesíti a klienst az erőforrások változásáról  
+- **`notifications/prompts/list_changed`**: A szerver értesíti a klienst a promptok változásáról
 
-## Főbb tanulságok
+Kéréshez kötött `notifications/progress` folyamatjelző tokent igényel a
+klienstől, és a létrehozó kéréshez kapcsolódik, nem a változásfeliratkozási
+adatfolyamhoz. A gyorsítótárazható felderítési, listázási és erőforrás-
+olvasási eredményekhez a következők szükségesek: `ttlMs` és `cacheScope`; használd a meghirdetett
+frissességet, a privát gyorsítótárakat pedig az engedélyezési környezet szerint különítsd el, ne csupán
+a felhasználó alapján. Ne gyorsítótárazz MRTR köztes eredményeket, illetve olyan újrapróbálkozások eredményeit, amelyek a következőt hordozzák:
+`inputResponses` vagy `requestState`. Lásd:
+[feliratkozások](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+és [gyorsítótárazás](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching).
 
-- **Architektúra**: Az MCP kliens-szerver architektúrát használ, ahol a hosztok több klienskapcsolatot kezelnek a szerverekhez
-- **Résztvevők**: Az ökoszisztéma magában foglalja a hosztokat (AI alkalmazások), ügyfeleket (protokoll kapcsolók) és szervereket (képesség szolgáltatók)
-- **Szállítási mechanizmusok**: Kommunikáció támogatja a STDIO-t (helyi) és a streamelhető HTTP-t opcionális SSE-vel (távoli)
-- **Alap primitívek**: A szerverek bemutatják az eszközöket (végrehajtható függvények), erőforrásokat (adatforrások), és promptokat (sablonok)
-- **Ügyfél primitívek**: A szerverek kérhetnek mintavételezést (LLM befejezések eszközhívási támogatással), felhasználói bevitel gyűjtést (URL móddal együtt), gyökérkönyvtárakat (fájlrendszer határokat), és naplózást az ügyfelektől
-- **Kísérleti funkciók**: A Feladatok tartós végrehajtási burkolókat biztosítanak hosszú futású műveletekhez
-- **Protokoll alap**: JSON-RPC 2.0-ra épül dátum alapú verziókezeléssel (aktuális: 2025-11-25)
-- **Valós idejű képességek**: Támogatja az értesítéseket dinamikus frissítésekhez és azonnali szinkronizációhoz
-- **Biztonság előtérben**: Kifejezett felhasználói beleegyezés, adatvédelem és biztonságos szállítás alapkövetelmények
+### Üzenetstruktúra
+
+Minden MCP-üzenet a JSON-RPC 2.0 formátumot követi, amely a következőket tartalmazza:
+
+- **Kérésüzenetek**: Tartalmazzák a következőt: `id` és a következőt: `method`; a modern MCP-kérésekhez a következő is szükséges: `params._meta`, annak ellenére, hogy az alap JSON-RPC ezt `params` opcionálissá teszi
+- **Válaszüzenetek**: Tartalmazzák a következőt: `id` és a következők egyikét: `result` vagy `error`  
+- **Értesítési üzenetek**: Tartalmazzák a következőt: `method` és opcionálisan a következőt: `params` (nincs `id` és nem várható válasz)
+
+A sikeres eredményobjektumokhoz a következő is szükséges: `resultType`: `"complete"` a végleges
+eredményhez, vagy a következő: `"input_required"` MRTR köztes eredményhez. Ha a következő hiányzik:
+`resultType` ezt `"complete"` csak a protokoll egy korábbi változatát használó szervertől fogadd el;
+egy 2026-07-28-as szervernek kötelező elküldenie. A kliensnek érvénytelennek
+`resultType` kell tekintenie az általa nem ismert értéket. A protokollhibák
+JSON-RPC-hibát használnak `error`; az eszköz végrehajtásának sikertelensége ehelyett befejezett
+eszközeredmény is lehet, a következővel: `isError: true`. Egyiket se kezeld sikeres kimenetként.
+
+Ez a strukturált kommunikáció megbízható, nyomon követhető és bővíthető interakciókat biztosít, amelyek támogatják az olyan fejlett eseteket, mint a valós idejű frissítések, az eszközláncolás és a robusztus hibakezelés.
+
+### Tasks-bővítmény
+
+Az MCP-ben `2026-07-28`, a Tasks hivatalos bővítmény, nem pedig kísérleti
+alapfunkció. Újratervezett `tasks/get`, `tasks/update`életciklust használ, és a
+`tasks/cancel` eltávolításra került. A kísérleti `tasks/list` Tasks API nem kompatibilis visszafelé ezzel a bővítménnyel. Lásd:
+`2025-11-25` Ami megváltozott az MCP-ben: a 2026-07-28-as specifikáció
+[Ami megváltozott az MCP-ben: a 2026-07-28-as specifikáció](./mcp-2026-07-28.md).
+
+**A Tasks** tartós végrehajtási burkolatot biztosít a késleltetett eredménylekéréshez és
+az állapot nyomon követéséhez:
+
+- **Hosszan futó műveletek**: Költséges számítások, munkafolyamat-automatizálás és kötegelt feldolgozás nyomon követése
+- **Késleltetett eredmények**: Lekérdezheted a feladat állapotát, és lekérheted az eredményeket, amikor a műveletek befejeződnek
+- **Állapotkövetés**: A feladat előrehaladásának figyelése meghatározott életciklus-állapotokon keresztül
+- **Többlépéses műveletek**: Több interakción átívelő összetett munkafolyamatok támogatása
+
+A Tasks a hagyományos MCP-kéréseket burkolja be, hogy lehetővé tegye azoknak a műveleteknek az aszinkron végrehajtását, amelyek nem fejeződhetnek be azonnal.
+
+## Lényeges tudnivalók
+
+- **Architektúra**: Az MCP kliens–szerver architektúrát használ, amelyben a gazdagépek több, szerverekhez irányuló klienskapcsolatot kezelnek
+- **Résztvevők**: Az ökoszisztéma gazdagépekből (AI-alkalmazásokból), kliensekből (protokoll-összekötőkből)és szerverekből (képességszolgáltatókból)
+- **Átviteli mechanizmusok**: A kommunikáció a stdio-t (helyi) és a Streamable
+  HTTP-t (távoli); `2026-07-28` támogatja; ez utóbbi eltávolítja az önálló GET-eseményadatfolyamot
+- **Alapvető primitívek**: A szerverek eszközöket (végrehajtható függvényeket), erőforrásokat (adatforrásokat)és promptokat (sablonokat)
+- **tesznek elérhetővé**: Kliensprimitívek
+  A felhasználói bemenetet kérő Elicitation, valamint a Sampling és a Roots csak elavult kompatibilitási funkcióként marad meg
+- **Bővítmények**: A hivatalos Tasks-bővítmény tartós végrehajtási
+  burkolatot biztosít a hosszan futó műveletekhez
+- **Protokollalap**: A JSON-RPC 2.0-ra épül, dátumalapú verziózással
+  (aktuális: `2026-07-28`)
+- **Valós idejű képességek**: Támogatja az opcionális változásfeliratkozásokat és a kéréshez kötött folyamatjelző értesítéseket
+- **Biztonság az első helyen**: Alapvető követelmény a kifejezett felhasználói beleegyezés, az adatvédelem és a biztonságos adatátvitel
 
 ## Gyakorlat
 
-Tervezzen egy egyszerű MCP eszközt, amely hasznos lenne az Ön területén. Határozza meg:
-1. Mi lenne az eszköz neve
-2. Milyen paramétereket fogadna el
-3. Milyen kimenetet adna vissza
-4. Hogyan használhatná a modell ezt az eszközt a felhasználói problémák megoldására
+Gyakorlás telepítés nélkül:
 
+1. Egy felhasználó arra kéri az asszisztenst, hogy adja össze a 2-t és a 3-at. Azonosítsd a gazdagépet, a klienst, a szervert,
+   az eszközt, a bemenetet és az eredményt ebben a helyzetben.
+2. Nevezz meg egy műveletet, amelyet a gazdagépnek egy jelentős következményekkel járó eszközhívás előtt el kell végeznie.
+3. Tervezz egy, a saját területeden hasznos eszközt. Írd le a nevét, a bemeneti paramétereit,
+   a várt kimenetét, valamint egy helyzetet, amikor a modell javasolhatja a használatát.
+
+**Ellenőrizd a megoldásodat:** Az asszisztensalkalmazás a gazdagép, az MCP-komponense
+a kliens, a számológépprogram pedig a szerver. Az `add` eszköz
+bemenete `2` és `3` kimenete `5`. A gazdagépnek meg kell jelenítenie a műveletet, és megerősítést kell kérnie
+ha az érzékeny vagy jelentős következményekkel jár; a szervernek ettől függetlenül
+engedélyeznie kell a kérést. A saját eszközöd válasza eltérő lehet.
 
 ---
 
-## Mi következik
+## Mi következik?
 
-Következő: [2. fejezet: Biztonság](../02-Security/README.md)
-
-
-Kíváncsi, mi következik `2025-11-25` után? Olvassa el a [Mi változik az MCP-ben: A 2026-07-28 kiadásra jelölt verzió](./mcp-2026-07-28-release-candidate.md) című részt.
+Folytasd [a 2026-07-28-as változattal](./mcp-2026-07-28.md) hogy megértsd
+az aktuális kérésmodellt, és felismerd a régebbi példákat. Ezután készíts egy
+[első szervert](../03-GettingStarted/01-first-server/README.md). A
+[biztonsági lecke](../02-Security/README.md) az alapszintű gyakorlati
+sorozat következő része.
 
 ---
 

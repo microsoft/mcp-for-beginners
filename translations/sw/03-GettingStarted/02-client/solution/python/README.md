@@ -1,47 +1,75 @@
-# Kuendesha sampuli hii
+# Mteja wa Python MCP
 
-Unashauriwa kufunga `uv` lakini si lazima, tazama [maelekezo](https://docs.astral.sh/uv/#highlights)
+Somo hili linalenga [Vipimo vya MCP vya 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- Tengeneza mazingira ya virtual
+Endesha mteja anayeanzisha na kuwasiliana na seva ya MCP ya ndani.
 
-```bash
-python -m venv venv
-```
+## Utakachojifunza
 
-## -1- Washa mazingira ya virtual
+Gundua uwezo wa seva, soma rasilimali, na utumie zana.
 
-```bash
-venv\Scripts\activate
-```
+## Mahitaji ya awali
 
-## -2- Sakinisha utegemezi
+Tumia CPython **3.13.17** na **mcp==2.3.0**.
 
-```bash
-pip install "mcp[cli]"
-```
+## Sanidi na uendeshe
 
-## -3- Endesha sampuli
+Kutoka saraka hii:
 
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python client.py
 ```
 
-Unapaswa kuona matokeo yanayofanana na:
+Kwenye macOS au Linux, washa kwa kutumia `source .venv/bin/activate`.
+Mteja huanza `server.py` kupitia stdio kwa kutumia `sys.executable`, hugundua
+seva, huorodhesha zana na rasilimali, husoma `greeting://World`, na kuita
+`add(1, 7)`. Matokeo ya zana ni `{"result": 8}`.
+Stdio inamaanisha michakato hubadilishana ujumbe kupitia ingizo na towe sanifu;
+`sys.executable` hutambulisha mkalimani wa Python anayeendesha mteja.
 
-```text
-LISTING RESOURCES
-Resource:  ('meta', None)
-Resource:  ('nextCursor', None)
-Resource:  ('resources', [])
-INFO Processing request of type ListToolsRequest server.py:534
-LISTING TOOLS
-Tool:  add
-READING RESOURCE
-INFO Processing request of type ReadResourceRequest server.py:534
-CALL TOOL
-INFO Processing request of type CallToolRequest server.py:534
-[TextContent(type='text', text='8', annotations=None)]
-```
+## Unachojifunza
+
+`Client(..., mode="2026-07-28")` huzuia kurudi kiotomatiki kwenye utaratibu wa zamani wa
+kuanzisha mawasiliano (mabadilishano ya awali ya majadiliano ya itifaki). Hali ya Pinned huhifadhi kwenye akiba
+matokeo bandia ya ugunduzi: thamani inayozalishwa
+ndani ya kifaa badala ya kupokelewa kutoka kwa seva. Kwa hiyo,
+`session.discover()` inaweza kurejesha jibu bila kuwasiliana na seva. Mteja
+hutumia waziwazi `send_discover("2026-07-28")`huthibitisha `DiscoverResult`na
+hutumia matokeo yaliyorejeshwa kwa maombi yanayofuata.
+Vitu vya matokeo vilivyo na aina huonyesha `.tools`, `.resources`na `.resource_templates`;
+si orodha za kawaida tu.
+
+Kutoka kwenye saraka kuu ya hazina, endesha
+[majaribio ya Python ya pamoja](../../../tests/python/README.md).
+Pia huendesha programu ya mteja kutoka kwenye saraka tofauti ya kufanya kazi.
+
+Kwa zoezi la hiari la kutafuta msimbo kwenye kompyuta ya ndani, angalia
+[kutafuta msimbo kupitia stdio](./code-lookup/README.md). Linachunguza tofauti
+kati ya kuchagua folda, ruhusa za mchakato, na ufichuaji wa data ya modeli.
+
+Mchoro wa chanzo: [usafirishaji wa mteja rasmi wa SDK](https://py.sdk.modelcontextprotocol.io/client/transports/).
+
+## Utatuzi wa matatizo
+
+Ikiwa mteja hawezi kuleta `mcp`, washa mazingira ambayo ulisakinisha
+mahitaji. Ikiwa ugunduzi hautafaulu, angalia matokeo ya hitilafu na uhakikishe kuwa
+faili za mteja na seva zipo katika saraka hii ya suluhisho.
+
+## Angalia uelewa wako
+
+Kwa nini mteja huyu hutuma ombi la ugunduzi lililo wazi? Hali ya ubandikaji pekee inaweza
+kurudisha matokeo ya sintetiki yaliyohifadhiwa kwenye akiba badala ya kuwasiliana na seva.
+
+## Muhtasari
+
+Mteja huanzisha seva, hugundua uwezo wake, na kuita zana.
+
+## Nini kinafuata
+
+Endelea na [somo la mteja wa LLM](../../../03-llm-client/README.md).
 
 ---
 

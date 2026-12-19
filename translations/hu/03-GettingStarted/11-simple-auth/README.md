@@ -1,25 +1,44 @@
 # Egyszerű hitelesítés
 
-Az MCP SDK-k támogatják az OAuth 2.1 használatát, amely, ha őszinték vagyunk, egy eléggé bonyolult folyamat, amely olyan fogalmakat foglal magába, mint az hitelesítési szerver, erőforrás szerver, hitelesítő adatok beküldése, kód megszerzése, a kód cseréje egy hordozó tokenre, míg végül hozzáférhetünk az erőforrásaink adataihoz. Ha nem vagyunk hozzászokva az OAuth-hoz, amely egy remek dolog, amit érdemes megvalósítani, akkor jó ötlet kezdeni egy alap szintű hitelesítéssel, és fokozatosan fejleszteni egyre jobb biztonság felé. Ezért létezik ez a fejezet, hogy felkészítsen a haladóbb hitelesítésre.
+Ez a lecke a következőre épül: [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Hitelesítés, mit jelent ez?
+**Szint:** Középhaladó. **Becsült tervezési idő:** 60–120 perc, a beállítás nélkül.
+**Előfeltétel:** [MCP-biztonság](../../02-Security/README.md) és egy működő
+helyi MCP-kiszolgáló.
 
-A hitelesítés a hitelesítés és az engedélyezés rövidítése. Az a lényeg, hogy két dolgot kell tennünk:
+**Tanulási útvonal:** [Előző: MCP-biztonság](../../02-Security/README.md) |
+[Következő: OAuth az MCP-hez](../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
-- **Hitelesítés**, ami annak a folyamatát jelenti, amikor kiderítjük, hogy engedélyezzük-e, hogy valaki belépjen a házunkba, vagyis hogy jogosult "itt lenni", vagyis hozzáférni az erőforrás szerverünkhöz, ahol az MCP szerver funkciói vannak.
-- **Engedélyezés**, az a folyamat, amikor kiderítjük, hogy egy felhasználónak hozzáférése legyen-e az adott erőforrásokhoz, amiket kér, például ezekhez a rendelésekhez vagy termékekhez, vagy hogy csak olvasási jogosultsága van, de törölni nem engedélyezett az adott példában.
+Ez a lecke a hitelesítő adatokat és a tokenek ellenőrzését mutatja be az OAuth-lecke előtt.
+Egy engedélyezési kiszolgáló hozzáférési tokeneket bocsát ki; az MCP-kiszolgáló
+erőforrás-kiszolgálóként ellenőrzi ezeket, mielőtt hozzáférést engedélyezne. A Python-példához
+külső kibocsátó szükséges. A TypeScript-példák helyi, oktatási célú
+hitelesítő adatokat használnak, és nem jelentenek teljes OAuth-megvalósítást.
 
-## Hitelesítő adatok: hogyan mondjuk meg a rendszernek, hogy kik vagyunk
+## Mit értünk hitelesítés alatt?
 
-Nos, a legtöbb webfejlesztő úgy gondolkodik, hogy egy hitelesítő adatot kell szolgáltatnia a szervernek, általában egy titkot, ami megmondja, hogy engedélyezve vannak-e "Hitelesítés". Ez a hitelesítő adat általában egy base64 kódolt felhasználónév és jelszó vagy egy API kulcs, ami egyedi módon azonosít egy adott felhasználót.
+Az auth a hitelesítés és az engedélyezés rövid neve. Két dolgot kell tennünk:
 
-Ez azt jelenti, hogy egy fejlécben, az "Authorization" fejlécen keresztül küldjük el, így:
+- **Hitelesítés** a hívó fél személyazonosságának megállapítása.
+- **Engedélyezés**, annak megállapítása, hogy a felhasználó hozzáférhet-e a kért konkrét erőforrásokhoz, például ezekhez a rendelésekhez vagy termékekhez; illetve például ahhoz, hogy olvashatja-e, de nem törölheti-e a tartalmat.
 
-```json
-{ "Authorization": "secret123" }
+## Hitelesítő adatok: így azonosítjuk magunkat a rendszer számára
+
+A kliens hitelesítő adatot küld a kiszolgálónak. Ilyen lehet például egy jelszó, API
+kulcs vagy hozzáférési token. Egy API-kulcs vagy bearer token nem feltétlenül azonosít
+egy konkrét személyt.
+
+Ehhez az adatot egy Authorization nevű fejlécben kell elküldeni, például így:
+
+```http
+Authorization: Bearer secret123
 ```
 
-Ezt általában alap hitelesítésnek nevezik. A teljes folyamat pedig így működik:
+Ez egy egyszerűsített példában bearer hitelesítő adatot mutat, nem HTTP Basic-hitelesítést. A Basic más fejlécformát használ, `Authorization: Basic <base64(username:password)>`. Valós alkalmazásban soha ne kódolj be keményen semmilyen titkot. Az általános folyamat a következőképpen működik:
+
+A felhasználó adatot kér a klienstől. A kliens elküldi a kérést és a
+hitelesítő adatát a kiszolgálónak. A kiszolgáló vagy visszaadja az adatokat, vagy
+401-es választ küld, ha a hitelesítő adat érvénytelen.
 
 ```mermaid
 sequenceDiagram
@@ -27,547 +46,488 @@ sequenceDiagram
    participant Client
    participant Server
 
-   User->>Client: mutasd az adatokat
-   Client->>Server: mutasd az adatokat, itt a hitelesítő adatom
-   Server-->>Client: 1a, ismerlek, itt vannak az adataid
-   Server-->>Client: 1b, nem ismerlek, 401 
+   User->>Client: show me data
+   Client->>Server: show me data, here's my credential
+   Server-->>Client: 1a, I know you, here's your data
+   Server-->>Client: 1b, I don't know you, 401 
 ```
 
-Most, hogy megértettük a folyamatot működés szempontjából, hogyan valósítjuk ezt meg? Nos, a legtöbb webszerver rendelkezik egy middleware nevű fogalommal, ami egy olyan kódrész, ami a kérés részeként fut, ellenőrzi a hitelesítő adatokat, és ha érvényesek, akkor engedi átengedni a kérést. Ha a kérés nem tartalmaz érvényes hitelesítő adatokat, akkor hitelesítési hibát kapunk. Lássuk, hogy ezt hogyan lehet megvalósítani:
+Egy hitelesítési réteg ellenőrzi a hitelesítő adatokat az MCP-kezelő futtatása előtt.
+A [Python-gyakorlat](#-2--implement-a-middleware-for-the-server) úgy állítja be
+az SDK-t, hogy ellenőrizze a kibocsátó által kiadott tokeneket, és megkövetelje a `Admin.Write` hatókört.
+Azt is ellenőrzi, hogy a hitelesítő adat nélküli kérés 401-es kihívást kap-e.
+A [TypeScript-kliensgyakorlat](#-3--send-web-request-with-credential-via-header)
+bearer tokent küld a helyi oktatókiszolgálónak.
 
-**Python**
+A Python alapmintájához ehelyett a következő szükséges: `mcp:read` kérj tokent a
+futtatott kiszolgáló által megkövetelt hatókörrel.
 
-```python
-class AuthMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
+A kiszolgáló 401-es válasszal utasítja el a hiányzó vagy érvénytelen hitelesítő adatokat. Egy érvényes,
+de nem elegendő jogosultságot biztosító hitelesítő adat 403-as választ kaphat.
 
-        has_header = request.headers.get("Authorization")
-        if not has_header:
-            print("-> Missing Authorization header!")
-            return Response(status_code=401, content="Unauthorized")
+## Gyakorlat: hitelesítés megvalósítása
 
-        if not valid_token(has_header):
-            print("-> Invalid token!")
-            return Response(status_code=403, content="Forbidden")
+Hasznosítsuk az eddig tanultakat, és próbáljuk megvalósítani. A terv a következő:
 
-        print("Valid token, proceeding...")
-       
-        response = await call_next(request)
-        # adj hozzá bármilyen ügyfél fejlécet, vagy változtass a válaszon valamilyen módon
-        return response
+Kiszolgáló
 
-
-starlette_app.add_middleware(CustomHeaderMiddleware)
-```
-
-Itt a következőket tettük:
-
-- Létrehoztunk egy middleware-t `AuthMiddleware` néven, amelynek a `dispatch` metódusa fut a webszerver által.
-- Hozzáadtuk a middleware-t a webszerverhez:
-
-    ```python
-    starlette_app.add_middleware(AuthMiddleware)
-    ```
-
-- Megírtuk az ellenőrző logikát, amely megvizsgálja, hogy az Authorization fejléc jelen van-e és a küldött titok érvényes-e:
-
-    ```python
-    has_header = request.headers.get("Authorization")
-    if not has_header:
-        print("-> Missing Authorization header!")
-        return Response(status_code=401, content="Unauthorized")
-
-    if not valid_token(has_header):
-        print("-> Invalid token!")
-        return Response(status_code=403, content="Forbidden")
-    ```
-
-    ha a titok jelen van és érvényes, akkor engedélyezzük a kérés áthaladását a `call_next` meghívásával és visszaadjuk a választ.
-
-    ```python
-    response = await call_next(request)
-    # adj hozzá bármilyen egyéni fejlécet vagy változtass valahogy a válaszon
-    return response
-    ```
-
-A működés lényege, hogy amikor egy webkérés érkezik a szerverhez, a middleware fut, és az implementációjától függően vagy átengedi a kérést, vagy hibát ad vissza, amely azt jelzi, hogy a kliensnek nincs engedélye a továbblépésre.
-
-**TypeScript**
-
-Itt egy middleware-t hozunk létre a népszerű Express keretrendszerrel, amely megállítja a kérést, mielőtt az eléri az MCP szervert. Íme a kód ehhez:
-
-```typescript
-function isValid(secret) {
-    return secret === "secret123";
-}
-
-app.use((req, res, next) => {
-    // 1. Authorization fejléc jelen van?
-    if(!req.headers["Authorization"]) {
-        res.status(401).send('Unauthorized');
-    }
-    
-    let token = req.headers["Authorization"];
-
-    // 2. Érvényesség ellenőrzése.
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-    }
-
-   
-    console.log('Middleware executed');
-    // 3. Átadja a kérést a kérési folyamat következő lépésének.
-    next();
-});
-```
-
-Ebben a kódban:
-
-1. Először megnézzük, hogy az Authorization fejléc jelen van-e, ha nincs, 401-es hibát küldünk.
-2. Ellenőrizzük a hitelesítő adat vagy tokent, hogy érvényes-e, ha nem, 403-as hibát küldünk.
-3. Végül továbbengedjük a kérést a kérés feldolgozási láncban és visszaküldjük a kért erőforrást.
-
-## Gyakorlat: Implementáld a hitelesítést
-
-
-Vegyük a tudásunkat, és próbáljuk megvalósítani. Íme a terv:
-
-Szerver
-
-- Hozzunk létre egy webszervert és egy MCP példányt.
-- Valósítsunk meg egy middleware-t a szerverhez.
+- Hozz létre egy webkiszolgálót és egy MCP-példányt.
+- Valósíts meg egy köztesréteget a kiszolgálóhoz.
 
 Kliens 
 
-- Küldjünk webes kérést, hitelesítő adatokkal, fejlécen keresztül.
+- Küldj webes kérést hitelesítő adattal, fejlécen keresztül.
 
-### -1- Hozzuk létre a webszervert és az MCP példányt
+### -1- Webkiszolgáló és MCP-példány létrehozása
 
-> [!WARNING]
-> Az alábbi TypeScript példa az MCP `2025-11-25` kiadására célzott. Követi a transzportokat
-> `mcp-session-id` alapján, és nem a jelenlegi `2026-07-28` transzport példa. Az MCP
-> `2026-07-28` eltávolította az `initialize` kézfogást és a protokoll session ID-t; új
-> implementációk önálló kéréseket használnak. Lásd
-> [Mi változott az MCP-ben: A 2026-07-28 specifikáció](../../01-CoreConcepts/mcp-2026-07-28.md).
+> [!NOTE]
+> A TypeScript-példák a 2.4.0-s moduláris SDK-t használják hitelesített,
+> önálló `2026-07-28` kérésekkel. Nincs inicializálási kézfogás
+> vagy protokollmunkamenet-azonosító. Lásd:
+> [Mi változott az MCP-ben: a 2026-07-28-as specifikáció](../../01-CoreConcepts/mcp-2026-07-28.md).
 
-Első lépésként létre kell hoznunk a webszerver példányt és az MCP szervert.
+Első lépésként létre kell hoznunk a webkiszolgáló-példányt és az MCP-kiszolgálót.
 
 **Python**
 
-Itt létrehozunk egy MCP szerver példányt, létrehozunk egy starlette web alkalmazást, és azt uvicorn-nal hosztoljuk.
+Hozz létre egy MCP-kiszolgálót a Python SDK 2.3.0-s hitelesítési felületeivel,
+és futtasd az állapot nélküli HTTP-alkalmazását. Kövesd a
+[alapminta beállítási útmutatóját](./code/basic/python/README.md) vagy a
+[megoldás beállítási útmutatóját](./solution/python/README.md) egy külön környezetben.
 
 ```python
-# MCP szerver létrehozása
+"""An OAuth protected MCP resource server; tokens come from an external issuer."""
 
-app = FastMCP(
-    name="MCP Resource Server",
-    instructions="Resource Server that validates tokens via Authorization Server introspection",
-    host=settings["host"],
-    port=settings["port"],
-    debug=True
+from datetime import datetime, timezone
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+from pydantic import AnyHttpUrl
+from mcp.server import MCPServer
+from mcp.server.auth.settings import AuthSettings
+from mcp.server.transport_security import TransportSecuritySettings
+
+from util import JWTVerifier
+
+
+def create_server(issuer: str, resource: str, jwks_url: str) -> MCPServer:
+    """Configure the verifier and RFC 9728 metadata together."""
+    server = MCPServer(
+        "Protected clock",
+        token_verifier=JWTVerifier(issuer, resource, jwks_url),
+        auth=AuthSettings(
+            issuer_url=AnyHttpUrl(issuer),
+            resource_server_url=AnyHttpUrl(resource),
+            required_scopes=["Admin.Write"],
+            validate_token_resource=True,
+        ),
+    )
+
+    @server.tool()
+    def get_time() -> dict[str, str | float]:
+        """Return the current UTC time to authorized callers."""
+        now = datetime.now(timezone.utc)
+        return {"current_time": now.isoformat(), "timezone": "UTC", "timestamp": now.timestamp()}
+
+    return server
+
+
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
 )
 
-# starlette webalkalmazás létrehozása
-starlette_app = app.streamable_http_app()
 
-# az alkalmazás kiszolgálása uvicorn segítségével
-async def run(starlette_app):
-    import uvicorn
-    config = uvicorn.Config(
-            starlette_app,
-            host=app.settings.host,
-            port=app.settings.port,
-            log_level=app.settings.log_level.lower(),
-        )
-    server = uvicorn.Server(config)
-    await server.serve()
-
-run(starlette_app)
+if __name__ == "__main__":
+    load_dotenv(Path(__file__).with_name(".env"))
+    mcp = create_server(os.environ["OAUTH_ISSUER"], os.environ["MCP_RESOURCE"], os.environ["OAUTH_JWKS_URL"])
+    mcp.run(
+        transport="streamable-http", host="127.0.0.1", port=8000,
+        stateless_http=True, transport_security=security,
+    )
 ```
 
 Ebben a kódban:
 
-- Létrehozzuk az MCP szervert.
-- A starlette web alkalmazást az MCP szerverből építjük fel, `app.streamable_http_app()`.
-- Az uvicorn használatával hosztoljuk és szolgáltatjuk az alkalmazást `server.serve()`.
+- Beállítjuk az ellenőrzőt, a megkövetelt hatókört és a védett erőforrás metaadatait.
+- Regisztrálunk egy clock eszközt, és futtatjuk a kiszolgálót loopback címen, Host- és Origin-ellenőrzéssel.
 
 **TypeScript**
 
-Itt létrehozunk egy MCP Server példányt.
+Itt létrehozunk egy MCP-kiszolgálópéldányt.
 
 ```typescript
-const server = new McpServer({
-      name: "example-server",
-      version: "1.0.0"
-    });
-
-    // ... kiszolgáló erőforrások, eszközök és kérések beállítása ...
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { toNodeHandler } from "@modelcontextprotocol/node";
 ```
 
-Ennek az MCP szerver létrehozásnak a POST /mcp route definícióban kell történnie, ezért vegyük az előző kódot és helyezzük át így:
+Használd a következőt: `createMcpHandler` hogy minden kéréshez új kiszolgálót hozzunk létre. Hitelesítsünk, mielőtt továbbítanánk a kérést a `toNodeHandler`részére; ne tároljunk munkamenet-átviteli rétegeket:
 
 ```typescript
-import express from "express";
-import { randomUUID } from "node:crypto";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js"
+import { createServer } from "node:http";
+import { timingSafeEqual } from "node:crypto";
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { localhostHostValidation, toNodeHandler } from "@modelcontextprotocol/node";
 
-const app = express();
-app.use(express.json());
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN to a random local teaching token");
+const expected = Buffer.from(`Bearer ${token}`);
+const port = Number(process.env.PORT ?? 8000);
+const allowedOrigins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
+const validHost = localhostHostValidation();
+const handler = toNodeHandler(createMcpHandler(() => {
+  const server = new McpServer({ name: "example-server", version: "1.0.0" });
+  server.registerTool("get-current-time", { description: "Get the current UTC time" }, async () => ({
+    content: [{ type: "text", text: new Date().toISOString() }],
+  }));
+  return server;
+}, { legacy: "reject" }), { onerror: console.error });
 
-// Térkép a szállítások tárolására munkamenetazonosító szerint
-const transports: { [sessionId: string]: StreamableHTTPServerTransport } = {};
-
-// POST kérések kezelése kliens-szerver kommunikációhoz
-app.post('/mcp', async (req, res) => {
-  // Ellenőrizze a meglévő munkamenetazonosítót
-  const sessionId = req.headers['mcp-session-id'] as string | undefined;
-  let transport: StreamableHTTPServerTransport;
-
-  if (sessionId && transports[sessionId]) {
-    // Meglévő szállítás újrahasznosítása
-    transport = transports[sessionId];
-  } else if (!sessionId && isInitializeRequest(req.body)) {
-    // Új inicializációs kérés
-    transport = new StreamableHTTPServerTransport({
-      sessionIdGenerator: () => randomUUID(),
-      onsessioninitialized: (sessionId) => {
-        // Tárolja a szállítást munkamenetazonosító szerint
-        transports[sessionId] = transport;
-      },
-      // A DNS újracsatolás elleni védelem alapértelmezés szerint ki van kapcsolva a visszamenőleges kompatibilitás érdekében. Ha ezt a szervert
-      // helyileg futtatja, győződjön meg róla, hogy beállítja:
-      // enableDnsRebindingProtection: true,
-      // allowedHosts: ['127.0.0.1'],
-    });
-
-    // Tisztítsa meg a szállítást lezáráskor
-    transport.onclose = () => {
-      if (transport.sessionId) {
-        delete transports[transport.sessionId];
-      }
-    };
-    const server = new McpServer({
-      name: "example-server",
-      version: "1.0.0"
-    });
-
-    // ... szerver erőforrások, eszközök és felszólítások beállítása ...
-
-    // Csatlakozás az MCP szerverhez
-    await server.connect(transport);
-  } else {
-    // Érvénytelen kérés
-    res.status(400).json({
-      jsonrpc: '2.0',
-      error: {
-        code: -32000,
-        message: 'Bad Request: No valid session ID provided',
-      },
-      id: null,
-    });
+createServer(async (req, res) => {
+  if (!validHost(req, res)) return;
+  if (req.headers.origin && !allowedOrigins.has(req.headers.origin)) {
+    res.writeHead(403).end("Forbidden origin");
     return;
   }
-
-  // Kérés kezelése
-  await transport.handleRequest(req, res, req.body);
-});
-
-// Újrahasználható kezelő GET és DELETE kérésekhez
-const handleSessionRequest = async (req: express.Request, res: express.Response) => {
-  const sessionId = req.headers['mcp-session-id'] as string | undefined;
-  if (!sessionId || !transports[sessionId]) {
-    res.status(400).send('Invalid or missing session ID');
+  const supplied = Buffer.from(req.headers.authorization ?? "");
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+    res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-mcp-lesson"' }).end("Unauthorized");
     return;
   }
-  
-  const transport = transports[sessionId];
-  await transport.handleRequest(req, res);
-};
-
-// GET kérések kezelése szerver-kliens értesítésekhez SSE-n keresztül
-app.get('/mcp', handleSessionRequest);
-
-// DELETE kérések kezelése munkamenet lezárásához
-app.delete('/mcp', handleSessionRequest);
-
-app.listen(3000);
+  if (req.url !== "/mcp") { res.writeHead(404).end("Not found"); return; }
+  await handler(req, res);
+}).listen(port, "127.0.0.1", () => console.error(`MCP listening on http://127.0.0.1:${port}/mcp`));
 ```
 
-Most látható, hogy az MCP szerver létrehozása átkerült az `app.post("/mcp")` belsejébe.
+A kezelő modern, kérésenkénti HTTP-kiszolgálást végez. Nem inicializál munkameneteket, és nem nyit önálló GET-adatfolyamokat.
 
-Térjünk rá a következő lépésre, a middleware létrehozására, hogy érvényesíthessük a bejövő hitelesítő adatot.
+Ezután ellenőrizzük a beérkező hitelesítő adatot az MCP-kérések kezelése előtt.
 
-### -2- Middleware megvalósítása a szerverhez
+### -2- Köztesréteg megvalósítása a kiszolgálóhoz
 
-Most jön a middleware rész. Itt létrehozunk egy middleware-t, amely megkeresi az `Authorization` fejlécben lévő hitelesítő adatot, és érvényesíti azt. Ha elfogadható, a kérés továbbhaladhat, hogy elvégezze a szükséges műveletet (pl. eszközök listázása, egy erőforrás lekérése vagy bármilyen MCP funkció, amit a kliens kért).
+A hitelesítési réteg ellenőrzi az `Authorization` fejlécet, mielőtt a kérés
+eszközöket listázhat, erőforrást olvashat vagy más MCP-funkciót hívhat. A Python SDK
+biztosítja ezt a réteget; a TypeScript-példa saját, helyi tokenellenőrzést végez.
 
 **Python**
 
-A middleware létrehozásához egy `BaseHTTPMiddleware`-ből származó osztályt kell készíteni. Két fontos elem van:
-
-- A kérés `request`, amiből a fejlécek információját olvassuk.
-- `call_next` a callback, amit hívnunk kell, ha a kliens hozott egy elfogadható hitelesítő adatot.
-
-Először kezelni kell azt az esetet, ha az `Authorization` fejléc hiányzik:
+Az SDK biztosítja a hitelesítési réteget. A kiszolgáló futása közben ellenőrizz egy
+olyan kérést, amelyből hiányzik az `Authorization` fejléc:
 
 ```python
-has_header = request.headers.get("Authorization")
+import httpx2
 
-# fejléc nem található, 401-es hibával álljon le, egyébként lépjen tovább.
-if not has_header:
-    print("-> Missing Authorization header!")
-    return Response(status_code=401, content="Unauthorized")
+response = httpx2.post(
+    "http://127.0.0.1:8000/mcp",
+    headers={
+        "Accept": "application/json, text/event-stream",
+        "MCP-Protocol-Version": "2026-07-28",
+        "Mcp-Method": "server/discover",
+    },
+    json={
+        "jsonrpc": "2.0", "id": 1, "method": "server/discover",
+        "params": {"_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {},
+        }},
+    },
+)
+assert response.status_code == 401
+assert "resource_metadata=" in response.headers["WWW-Authenticate"]
 ```
 
-Itt 401 unauthorized (nem engedélyezett) üzenetet küldünk, mert a kliens nem sikeres azonosítást produkált.
+Itt 401 Unauthorized üzenetet küldünk, mert a kliens hitelesítése sikertelen.
 
-Ha a hitelesítő adat meg lett adva, akkor ellenőriznünk kell annak érvényességét így:
+Az érvénytelen hitelesítő adatnak szintén 401 Unauthorized választ kell eredményeznie. Az érvényes,
+de jogosultságot nem biztosító adat 403 Forbidden választ kaphat. Állítsd be az SDK-ellenőrzőt:
 
 ```python
- if not valid_token(has_header):
-    print("-> Invalid token!")
-    return Response(status_code=403, content="Forbidden")
+import os
+from pydantic import AnyHttpUrl
+from mcp.server import MCPServer
+from mcp.server.auth.settings import AuthSettings
+# Use the verifier in solution/python/util.py, not a fixed-token lookup.
+from util import JWTVerifier
+
+issuer = os.environ["OAUTH_ISSUER"]
+resource = os.environ["MCP_RESOURCE"]
+server = MCPServer(
+    "Protected clock",
+    token_verifier=JWTVerifier(issuer, resource, os.environ["OAUTH_JWKS_URL"]),
+    auth=AuthSettings(
+        issuer_url=AnyHttpUrl(issuer), resource_server_url=AnyHttpUrl(resource),
+        required_scopes=["Admin.Write"], validate_token_resource=True,
+    ),
+)
 ```
 
-Megfigyelhetjük, hogy 403 forbidden (tiltott) üzenetet küldünk. Lássuk az egész middleware-t, amely mindent megvalósít, amit fent említettünk:
+A `JWTVerifier` megoldásban található megvalósítás ellenőrzi a kibocsátót,
+a célközönséget, az aláírást, a lejáratot és a szükséges állításokat a kibocsátó JWKS-adatai
+(JSON Web Key Set):
 
 ```python
-class AuthMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
+"""Verify access tokens with the configured authorization server's JWKS."""
 
-        has_header = request.headers.get("Authorization")
-        if not has_header:
-            print("-> Missing Authorization header!")
-            return Response(status_code=401, content="Unauthorized")
+import asyncio
+import logging
+from urllib.parse import urlparse
 
-        if not valid_token(has_header):
-            print("-> Invalid token!")
-            return Response(status_code=403, content="Forbidden")
+import jwt
+from jwt import PyJWKClient
+from jwt.exceptions import InvalidTokenError, PyJWKClientError
+from mcp.server.auth.provider import AccessToken, TokenVerifier
 
-        print("Valid token, proceeding...")
-        print(f"-> Received {request.method} {request.url}")
-        response = await call_next(request)
-        response.headers['Custom'] = 'Example'
-        return response
+logger = logging.getLogger(__name__)
 
+
+class JWTVerifier(TokenVerifier):
+    """An SDK TokenVerifier using RS256, issuer, audience, expiry and scopes."""
+
+    def __init__(self, issuer: str, resource: str, jwks_url: str) -> None:
+        parsed = urlparse(jwks_url)
+        if parsed.scheme != "https" and not (
+            parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost"}
+        ):
+            raise ValueError("JWKS requires HTTPS (HTTP is allowed only on loopback)")
+        self.issuer = issuer
+        self.resource = resource
+        self.keys = PyJWKClient(jwks_url, timeout=10)
+
+    async def verify_token(self, token: str) -> AccessToken | None:
+        try:
+            key = await asyncio.to_thread(self.keys.get_signing_key_from_jwt, token)
+            claims = jwt.decode(
+                token, key.key, algorithms=["RS256"],
+                issuer=self.issuer, audience=self.resource,
+                options={"require": ["iss", "aud", "exp", "iat", "sub", "client_id", "scope"]},
+            )
+            if not all(isinstance(claims[name], str) and claims[name] for name in (
+                "iss", "sub", "client_id",
+            )) or not isinstance(claims["scope"], str):
+                raise jwt.InvalidTokenError("Invalid identity or scope claims")
+            return AccessToken(
+                token=token, client_id=claims["client_id"], subject=claims["sub"],
+                scopes=claims["scope"].split(), expires_at=int(claims["exp"]),
+                resource=self.resource, claims=claims,
+            )
+        except (InvalidTokenError, PyJWKClientError, ValueError, TypeError):
+            logger.warning("Access token verification failed")
+            return None
 ```
 
-Nagyszerű, de mi a helyzet a `valid_token` függvénnyel? Íme az alábbi:
-
-```python
-# NE használd éles környezetben - fejleszd tovább !!
-def valid_token(token: str) -> bool:
-    # távolítsd el a "Bearer " előtagot
-    if token.startswith("Bearer "):
-        token = token[7:]
-        return token == "secret-token"
-    return False
-```
-
-Nyilvánvalóan ez még javítható.
-
-FONTOS: Soha ne tartalmazzon titkos adatokat a kód ilyen formában. Ideális esetben az összehasonlítandó értéket adatforrásból vagy egy IDP-től (azonosítási szolgáltató) kell lekérni, vagy még jobb, ha az IDP végzi az érvényesítést.
+Ne tárolj hitelesítő adatokat a forráskódban; a megbízható kibocsátót és a kulcsait
+megbízható telepítési konfiguráción keresztül állítsd be.
 
 **TypeScript**
 
+A fenti Node HTTP-kiszolgáló ellenőrzi a hitelesítő adatokat, mielőtt továbbítaná a kéréseket.
 
-Ennek Expresszel történő megvalósításához a `use` metódust kell hívnunk, amely middleware függvényeket fogad.
+A következőket kell tennünk:
 
+- A request változóval ellenőrizni kell az átadott hitelesítő adatot a `Authorization` tulajdonságban.
+- Ellenőrizni kell a hitelesítő adatot, és ha érvényes, továbbengedni a kérést, hogy a kliens MCP-kérése végrehajthassa a feladatát (például eszközöket listázhasson, erőforrást olvashasson vagy más MCP-műveletet végezhessen).
 
-Szükségünk van arra, hogy:
-
-- Interakció a request változóval az átadott hitelesítő adat ellenőrzése érdekében az `Authorization` tulajdonságban.
-- Ellenőrizzük a hitelesítő adatot, és ha az érvényes, engedjük, hogy a kérés folytatódjon, és a kliens MCP kérése tegye, amit kell (pl. eszközök listázása, erőforrás olvasása vagy bármely más MCP-vel kapcsolatos feladat).
-
-Itt azt ellenőrizzük, hogy jelen van-e az `Authorization` fejléc, és ha nem, megállítjuk a kérés továbbhaladását:
+Először indításkor megkövetelünk egy kiszolgálóoldali oktatási tokent:
 
 ```typescript
-if(!req.headers["authorization"]) {
-    res.status(401).send('Unauthorized');
-    return;
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN before starting the server");
+```
+
+Ezután összevetjük a kérés hitelesítő adatát, és elutasítjuk, ha hiányzik vagy érvénytelen:
+
+```typescript
+const supplied = Buffer.from(req.headers.authorization ?? "");
+if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+  res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-mcp-lesson"' }).end("Unauthorized");
+  return;
 }
 ```
 
-Ha a fejlécet egyáltalán nem küldik el, akkor 401-es választ kap.
+Az érvénytelen hitelesítő adat 401-es választ eredményez. Egy érvényes, de a művelethez elégtelen jogosultságú hitelesítő adat 403-as választ kap.
 
-Ezután ellenőrizzük, hogy a hitelesítő adat érvényes-e, ha nem, ismét megállítjuk a kérést, de egy kicsit más üzenettel:
-
-```typescript
-if(!isValid(token)) {
-    res.status(403).send('Forbidden');
-    return;
-} 
-```
-
-Figyeld meg, hogy most 403-as hibát kapsz.
-
-Itt a teljes kód:
+Az elfogadott kérés továbbhalad az MCP-kezelőhöz:
 
 ```typescript
-app.use((req, res, next) => {
-    console.log('Request received:', req.method, req.url, req.headers);
-    console.log('Headers:', req.headers["authorization"]);
-    if(!req.headers["authorization"]) {
-        res.status(401).send('Unauthorized');
-        return;
-    }
-    
-    let token = req.headers["authorization"];
-
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-        return;
-    }  
-
-    console.log('Middleware executed');
-    next();
-});
+// Only authenticated requests reach this adapter.
+await handler(req, res);
 ```
 
-Beállítottuk a webszervert, hogy elfogadjon egy middleware-t a kliens által remélhetőleg elküldött hitelesítő adat ellenőrzésére. De mi a helyzet magával a klienssel?
+Beállítottuk a webkiszolgálót úgy, hogy köztesréteg ellenőrizze a kliens által remélhetőleg elküldött hitelesítő adatot. És mi a helyzet magával a klienssel?
 
-### -3- Küldjünk webkérést hitelesítő adattal a fejlécen keresztül
+### -3- Webes kérés küldése hitelesítő adattal, fejlécen keresztül
 
-Biztosítanunk kell, hogy a kliens a fejlécen keresztül továbbítsa a hitelesítő adatot. Mivel MCP klienst fogunk használni ehhez, ki kell derítenünk, hogyan történik ez.
+Gondoskodnunk kell arról, hogy a kliens a fejlécben küldje a hitelesítő adatot. Mivel ehhez MCP-klienst fogunk használni, ki kell derítenünk, hogyan működik ez.
 
 **Python**
 
-A kliens esetében így kell egy fejlécet átadnunk a hitelesítő adatunkkal:
+A kliensnek egy fejlécben kell átadnunk a hitelesítő adatot, például így:
 
 ```python
-# NE kódold be keményen az értéket, legalább egy környezeti változóban vagy biztonságosabb tárolóban legyen
-token = "secret-token"
+"""Use an issuer-provided token bound to this MCP resource (RFC 8707)."""
 
-async with streamablehttp_client(
-        url = f"http://localhost:{port}/mcp",
-        headers = {"Authorization": f"Bearer {token}"}
-    ) as (
-        read_stream,
-        write_stream,
-        session_callback,
-    ):
-        async with ClientSession(
-            read_stream,
-            write_stream
-        ) as session:
-            await session.initialize()
-      
-            # TODO, amit a kliensben el akarsz végeztetni, pl. eszközök listázása, eszközök hívása stb.
+import asyncio
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+import httpx2
+from mcp import Client
+from mcp.client.streamable_http import streamable_http_client
+from mcp.types import DiscoverResult
+
+
+async def main(env_file: Path | None = None) -> None:
+    load_dotenv(env_file or Path(__file__).with_name(".env"))
+    async with httpx2.AsyncClient(
+        headers={"Authorization": f"Bearer {os.environ['MCP_ACCESS_TOKEN']}"},
+        timeout=httpx2.Timeout(30, read=300),
+    ) as http:
+        transport = streamable_http_client(os.environ["MCP_RESOURCE"], http_client=http)
+        async with Client(transport, mode="2026-07-28") as client:
+            discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+            client.session.adopt(discovery)
+            result = await client.call_tool("get_time", {})
+            if result.is_error:
+                raise RuntimeError(str(result.content))
+            print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
-Figyeld meg, hogyan töltjük fel a `headers` tulajdonságot úgy, hogy ` headers = {"Authorization": f"Bearer {token}"}`.
+Figyeld meg, hogyan töltjük ki a `headers` tulajdonságot a HTTP-kliensen, például így `headers={"Authorization": f"Bearer {token}"}`. A Python SDK 2.x-ben a fejléceket, az időkorlátokat és a hitelesítést azon a `httpx2.AsyncClient` objektumon állítod be, amelyet átadsz a `streamable_http_client`.
 
 **TypeScript**
 
 Ezt két lépésben oldhatjuk meg:
 
-1. Kitöltünk egy konfigurációs objektumot a hitelesítő adatunkkal.
-2. A konfigurációs objektumot átadjuk a transportnak.
+1. Töltsünk fel egy konfigurációs objektumot a hitelesítő adatunkkal.
+2. Adjuk át a konfigurációs objektumot az átviteli rétegnek.
 
 ```typescript
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 
-// NE kódold be keményen az értéket, mint itt látható. Legalább legyen környezeti változóként, és használj valami olyasmit, mint a dotenv (fejlesztési módban).
-let token = "secret123"
-
-// definiálj egy kliens átvitel opció objektumot
-let options: StreamableHTTPClientTransportOptions = {
-  sessionId: sessionId,
-  requestInit: {
-    headers: {
-      "Authorization": "secret123"
-    }
-  }
-};
-
-// add át az opció objektumot az átvitelnek
-async function main() {
-   const transport = new StreamableHTTPClientTransport(
-      new URL(serverUrl),
-      options
-   );
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN to the same local teaching token as the server");
+const client = new Client({ name: "example-client", version: "1.0.0" }, {
+  versionNegotiation: { mode: { pin: "2026-07-28" } },
+});
+try {
+  await client.connect(new StreamableHTTPClientTransport(new URL("http://127.0.0.1:8000/mcp"), {
+    requestInit: { headers: { Authorization: `Bearer ${token}` } },
+  }));
+  console.log("Available tools:", (await client.listTools()).tools.map(tool => tool.name));
+  console.log("Tool result:", await client.callTool({ name: "get-current-time", arguments: {} }));
+} finally {
+  await client.close();
+}
 ```
 
-Itt látod fent, hogy létre kellett hoznunk egy `options` objektumot, és a headerjeinket a `requestInit` tulajdonság alá kellett helyeznünk.
+Fent látható, hogyan kellett létrehoznunk egy `options` objektumot, és a fejléceket a `requestInit` tulajdonság alá helyeznünk.
 
-FONTOS: Hogyan javíthatjuk ezt innen? Nos, a jelenlegi megvalósításnak vannak problémái. Először is, ilyen módon hitelesítő adatot továbbítani elég kockázatos, hacsak nem használunk legalább HTTPS-t. Még akkor is, a hitelesítő adat ellopható, ezért olyan rendszerre van szükség, ahol könnyen visszavonhatod a tokent, és további ellenőrzéseket adhatsz hozzá, például hogy honnan érkezik a kérés, túl gyakran zajlik-e a kérés (bot-szerű viselkedés), röviden, számos aggály merül fel.
+FONTOS: Hogyan fejleszthetjük tovább ezt? A jelenlegi megvalósításnak vannak problémái. Először is, a hitelesítő adat ilyen átadása meglehetősen kockázatos, hacsak legalább HTTPS-t nem használsz. Még ekkor is ellophatják az adatot, ezért olyan rendszerre van szükséged, amelyben könnyen visszavonhatod a tokent, és további ellenőrzéseket is hozzáadhatsz, például hogy a világ mely részéről érkezik, illetve nem történik-e túl gyakran a kérés (botszerű viselkedés), röviden: számos szempontot kell figyelembe venni. 
 
-Azt azért el kell mondani, hogy nagyon egyszerű API-knál, ahol nem akarod, hogy bárki hitelesítés nélkül hívhassa az API-dat, amit itt látunk, az jó kiindulási alap.
+Ez a helyi példa tanulási kiindulópont, nem pedig éles használatra szánt
+hitelesítési terv. Ezután ismerkedj meg a JSON Web Token ((JWT)) formátummal, valamint a tokenalapú megoldásokhoz szükséges
+további ellenőrzésekkel.
 
-Ezzel együtt próbáljuk meg egy kicsit megerősíteni a biztonságot egy szabványosított formátummal, mint a JSON Web Token, más nevén JWT vagy „JOT” tokenekkel.
+## JSON Web Tokenek (JWT)
 
-## JSON Web Tokenek, JWT
+A JWT állításokat tartalmaz, és gyakran aláírással látják el, hogy a címzett ellenőrizhesse annak
+sértetlenségét. A JWT önmagában nem hitelesíti a hívó felet, és nem garantál biztonságos
+engedélyezést:
 
-Tehát, megpróbáljuk fejleszteni a dolgokat a nagyon egyszerű hitelesítő adatok küldéséről. Mik az azonnali előnyök, ha átállunk JWT-re?
+- **Használat előtt ellenőrizd.** az aláírást, az engedélyezett algoritmust, a kibocsátót,
+  a célközönséget, a lejáratot és minden egyéb, az irányelv által előírt állítást. A token dekódolása
+  nem egyenlő az ellenőrzésével.
+- **Korlátozd a hozzáférést.** Minden műveletnél ellenőrizd a hatóköröket vagy szerepköröket. Az állítások
+  nem érvényesítik automatikusan a jogosultságokat, és az aláírt tartalom nem feltétlenül
+  titkosított.
+- **Védd a hitelesítő adatokat.** Helyi loopback környezeten kívül használj HTTPS-t, ne oszd meg
+  a tokeneket, és az alkalmazásnak megfelelő, rövid érvényességi időt alkalmazz.
+- **Tervezz a visszavonásra.** Az önálló tokenek nem biztosítanak automatikusan
+  visszavonást vagy introspekciót. Ehhez a személyazonosság-kezelő rendszernek
+  és az erőforrás-kiszolgálónak is támogatnia kell ezeket.
 
-- **Biztonsági fejlesztések**. Alapvető hitelesítésnél a felhasználónevet és jelszót base64 kódolt tokenként vagy API kulcsként küldöd újra és újra, ami növeli a kockázatot. JWT esetén elküldöd a felhasználónevet és jelszót, amiért cserébe kapsz egy tokent, és időhöz kötött, vagyis lejár. A JWT lehetővé teszi az aprólékos hozzáférés-vezérlést szerepek, hatáskörök és jogosultságok alapján.
-- **Állapotmentesség és skálázhatóság**. A JWT-k önállóak, tartalmaznak minden felhasználói információt, és nem szükséges szerveroldali munkamenet-tárolás. A token helyileg is validálható.
-- **Interoperabilitás és egyesülés**. A JWT központi eleme az Open ID Connectnek és ismert identitásszolgáltatókkal használatos, mint az Entra ID, Google Identity és Auth0. Lehetővé teszik az egységes bejelentkezést és még sok mást, ami vállalati szintűvé teszi.
-- **Modularitás és rugalmasság**. A JWT-k API Gateway-ekkel is használhatók, például Azure API Management, NGINX és mások. Támogatják a felhasználói hitelesítési forgatókönyveket és a szerver-szerver közötti kommunikációt, beleértve az álcázást és meghatalmazást.
-- **Teljesítmény és gyorsítótárazás**. A JWT-k dekódolás után gyorsítótárazhatók, ami csökkenti a feldolgozás szükségességét. Ez különösen hasznos nagy forgalmú alkalmazásoknál, mert javítja az áteresztőképességet és csökkenti az infrastruktúrára nehezedő terhelést.
-- **Fejlett funkciók**. Támogatja az introspektiót (érvényesség ellenőrzése szerveren) és a visszavonást (token érvénytelenítése).
+A személyazonosság-szolgáltatók OAuth- és OpenID Connect-folyamatok részeként bocsáthatnak ki tokeneket.
+Ez a helyi gyakorlat a tokenek működését mutatja be, nem egy teljes OAuth-folyamatot.
 
-Ezekkel az előnyökkel nézzük meg, hogyan vihetjük a megvalósításunkat a következő szintre.
+## JWT-ellenőrzés áttekintése
 
-## Alapvető hitelesítés átalakítása JWT-re
+Magas szinten tehát a következőket kell módosítanunk:
 
-Tehát a nagy vonalakban szükséges változtatások:
+- **Meg kell tanulnunk JWT-tokent létrehozni,** és előkészíteni arra, hogy a kliens elküldje a kiszolgálónak.
+- **Ellenőriznünk kell a JWT-tokent,**, és ha érvényes, engedélyeznünk kell a kliensnek az erőforrásaink elérését.
+- **Biztonságos token-tárolás**. Hogyan tároljuk ezt a tokent.
+- **Az útvonalak védelme**. Védenünk kell az útvonalakat; a mi esetünkben az útvonalakat és bizonyos MCP-funkciókat kell megvédenünk.
+- **A token megújításának mérlegelése**. Egy éles személyazonosság-kezelő rendszer kiadhat és megújíthat
+  frissítő tokeneket; ez a helyi gyakorlat nem valósítja meg ezt a folyamatot.
 
-- **Tanuljuk meg egy JWT token felépítését** és készüljön el arra, hogy kliensről szerverre küldhető legyen.
-- **Érvényesítsük a JWT tokent**, és ha érvényes, engedjük hozzáférni a kliensnek az erőforrásainkat.
-- **Biztonságos token tárolás**. Hogyan tároljuk ezt a tokent.
-- **Védjük az útvonalakat**. Meg kell védenünk az útvonalakat, esetünkben MCP speciális funkcióit is.
-- **Frissítő tokenek hozzáadása**. Biztosítani kell, hogy rövid élettartamú tokeneket készítsünk, de hosszú élettartamú frissítő tokeneket is, melyekkel új tokent szerezhetünk lejárat esetén. Emellett legyen frissítő végpont és forgatási stratégia.
+### -1- JWT-token létrehozása
 
-### -1- JWT token létrehozása
+Először is, egy JWT-token a következő részekből áll:
 
-Először is, egy JWT token a következő részekből áll:
+- **fejléc**, a használt algoritmus és a token típusa.
+- **törzs**, állítások, például a sub (az a felhasználó vagy entitás, akit a token képvisel. Hitelesítési helyzetben ez általában a felhasználóazonosító), exp (a lejárat időpontja) role (a szerepkör)
+- **aláírás**, titokkal vagy privát kulccsal aláírva.
 
-- **fejléc**, használt algoritmus és token típusa.
-- **terhelés (payload)**, állítások, mint sub (a token által képviselt felhasználó vagy entitás. Hitelesítési esetben általában felhasználóazonosító), exp (lejárati idő), role (szerepkör)
-- **aláírás**, titkos vagy privát kulccsal aláírva.
-
-Ehhez össze kell állítanunk a fejlécet, terhelést, és az ezekből létrejövő kódolt tokent.
+Ehhez létre kell hoznunk a fejlécet és a törzset, majd ezekből előállítani a kódolt tokent.
 
 **Python**
 
 ```python
+"""JWT mechanics only: a generated RSA key is not an OAuth authorization server."""
 
+from datetime import datetime, timedelta, timezone
+
+from cryptography.hazmat.primitives.asymmetric import rsa
 import jwt
-import jwt
-from jwt.exceptions import ExpiredSignatureError, InvalidTokenError
-import datetime
 
-# Titkos kulcs a JWT aláírásához
-secret_key = 'your-secret-key'
+ISSUER = "https://issuer.example/"
+RESOURCE = "http://127.0.0.1:8000/mcp"
 
-header = {
-    "alg": "HS256",
-    "typ": "JWT"
-}
 
-# a felhasználói adatokat, az állításokat és a lejárati időt
-payload = {
-    "sub": "1234567890",               # Tárgy (felhasználó azonosító)
-    "name": "User Userson",                # Egyedi állítás
-    "admin": True,                     # Egyedi állítás
-    "iat": datetime.datetime.utcnow(),# Kibocsátás időpontja
-    "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=1)  # Lejárat
-}
+def demonstrate() -> dict[str, object]:
+    """Sign and verify a short-lived, resource-bound RS256 token locally."""
+    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    now = datetime.now(timezone.utc)
+    token = jwt.encode(
+        {
+            "iss": ISSUER, "aud": RESOURCE, "sub": "learner", "client_id": "jwt-lab",
+            "scope": "mcp:read", "iat": now, "exp": now + timedelta(minutes=5),
+        },
+        private_key, algorithm="RS256", headers={"kid": "ephemeral-lab-key"},
+    )
+    return jwt.decode(
+        token, private_key.public_key(), algorithms=["RS256"],
+        issuer=ISSUER, audience=RESOURCE,
+        options={"require": ["iss", "aud", "sub", "iat", "exp", "client_id", "scope"]},
+    )
 
-# kódold le azt
-encoded_jwt = jwt.encode(payload, secret_key, algorithm="HS256", headers=header)
+
+if __name__ == "__main__":
+    print(demonstrate())
 ```
 
 A fenti kódban:
 
-- Meghatároztunk egy fejlécet HS256 algoritmussal és JWT típussal.
-- Összeállítottunk egy terhelést, amely tartalmaz egy subjectet vagy felhasználóazonosítót, egy felhasználónevet, egy szerepkört, kiadási időt és lejárati időt, így megvalósítva az időhöz kötöttséget, amit korábban említettünk.
+- RS256-tal és egy generált RSA privát kulccsal írtunk alá egy tokent.
+- Hozzáadtuk a kibocsátó, a célközönség, az alany, a kliensazonosító, a hatókör, a kiállítás időpontja és a lejárat
+  állításait, majd ellenőriztük a tokent a megfelelő nyilvános kulccsal.
 
 **TypeScript**
 
-Itt szükségünk lesz néhány függőségre, amelyek segítenek a JWT token konstrukciójában.
+Itt szükségünk lesz néhány függőségre, amelyek segítenek létrehozni a JWT-tokent.
+Kövesd a [TypeScript-megoldás útmutatóját](./solution/typescript/README.md) a
+beállításához. A generátor lecseréli a `.env.token` tokent anélkül, hogy kiírná, vagy
+módosítaná a `.env`fájlt. Ne oszd meg a tokent, és ne véglegesítsd a fájlt.
+POSIX-rendszereken a generátor írás előtt csak a tulajdonos számára engedélyezi az új és meglévő tokenfájlok elérését. Windows rendszeren korlátozd magad a fájl ACL-jét;
+a POSIX hozzáférési mód bitjei nem biztosítanak Windows ACL-védelmet.
+A POSIX hozzáférési mód bitjei nem biztosítanak Windows ACL-védelmet.
 
 Függőségek
 
@@ -577,423 +537,304 @@ npm install jsonwebtoken
 npm install --save-dev @types/jsonwebtoken
 ```
 
-Most, hogy ezek megvannak, készítsük el a fejlécet, terhelést, és ezen keresztül a kódolt tokent.
+Most, hogy ezzel megvagyunk, hozzuk létre a fejlécet és a törzset, majd ezekből állítsuk elő a kódolt tokent.
 
 ```typescript
 import jwt from 'jsonwebtoken';
+import fs from 'fs';
+import path from 'path';
+import { pathToFileURL } from "node:url";
+import { config } from "dotenv";
 
-const secretKey = 'your-secret-key'; // Használjon környezeti változókat éles környezetben
+config();
+const secretKey = process.env.JWT_SECRET;
+if (!secretKey || Buffer.byteLength(secretKey) < 32) {
+    throw new Error("Set JWT_SECRET to at least 32 random bytes for this local lesson");
+}
 
-// Határozza meg a hasznos terhet
-const payload = {
-  sub: '1234567890',
-  name: 'User usersson',
-  admin: true,
-  iat: Math.floor(Date.now() / 1000), // Kibocsátás ideje
-  exp: Math.floor(Date.now() / 1000) + 60 * 60 // Lejár 1 óra múlva
-};
+export function createToken() {
+    // Define the payload
+    const payload = {
+        sub: '1234567890',
+        name: 'User usersson',
+        admin: true,
+        iat: Math.floor(Date.now() / 1000), // Issued at
+        exp: Math.floor(Date.now() / 1000) + 60 * 60, // Expires in 1 hour
+        scopes: ["Admin.Write", "User.Read"]
+    };
 
-// Határozza meg a fejlécet (opcionális, a jsonwebtoken alapértelmezéseket állít be)
-const header = {
-  alg: 'HS256',
-  typ: 'JWT'
-};
+    // Define the header (optional, jsonwebtoken sets defaults)
+    const header = {
+        alg: 'HS256',
+        typ: 'JWT'
+    };
 
-// Hozza létre a tokent
-const token = jwt.sign(payload, secretKey, {
-  algorithm: 'HS256',
-  header: header
-});
+    // Create the token
+    const token = jwt.sign(payload, secretKey, {
+        algorithm: 'HS256',
+        header: header,
+        issuer: "local-mcp-lesson",
+        audience: "http://127.0.0.1:8000/mcp"
+    });
 
-console.log('JWT:', token);
+    const fd = fs.openSync(path.join(process.cwd(), '.env.token'), 'w', 0o600);
+    try {
+        if (process.platform !== "win32") fs.fchmodSync(fd, 0o600);
+        fs.writeFileSync(fd, `token=${token}\n`);
+    } finally {
+        fs.closeSync(fd);
+    }
+    console.log('Token stored in .env.token; keep this file private.');
+}
+
+export function verifyToken(token: string): { name: string; scopes: string[] } | null {
+    try {
+        const decoded = jwt.verify(token, secretKey, {
+            algorithms: ["HS256"],
+            issuer: "local-mcp-lesson",
+            audience: "http://127.0.0.1:8000/mcp",
+        });
+        if (typeof decoded === "string" || typeof decoded.name !== "string"
+            || !Array.isArray(decoded.scopes) || !decoded.scopes.every(scope => typeof scope === "string")) {
+            console.error("Token has invalid name or scopes");
+            return null;
+        }
+        return { name: decoded.name, scopes: decoded.scopes };
+    } catch (err) {
+        console.error('Token verification failed:', err);
+        return null;
+    }
+}
+
+// if run as script, create a token
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+    createToken();
+}
 ```
 
 Ez a token:
 
-HS256-tal aláírva
-1 órán keresztül érvényes
-Tartalmaz állításokat, mint sub, name, admin, iat, és exp.
+HS256-tal van aláírva
+1 óráig érvényes
+Olyan állításokat tartalmaz, mint a sub, name, admin, iat és exp.
 
-### -2- Token érvényesítése
+### -2- Token ellenőrzése
 
-Szintén szükségünk lesz a token érvényesítésére, ezt a szerveren kell megtennünk, hogy meggyőződjünk róla, amit a kliens küld, tényleg érvényes. Számos ellenőrzést el kell végezni, a struktúrájától kezdve a valós érvényességéig. Emellett javasolt további ellenőrzéseket is hozzáadni, például hogy a felhasználó szerepel-e a rendszerben és még sok mást.
+A tokent is ellenőriznünk kell; ezt a kiszolgálón kell megtennünk, hogy megbizonyosodjunk arról, valóban érvényes-e, amit a kliens küld. Számos ellenőrzésre van szükség, a szerkezet vizsgálatától az érvényesség megállapításáig. Javasoljuk további ellenőrzések hozzáadását is, például annak megállapítására, hogy a felhasználó szerepel-e a rendszerben.
 
-A token érvényesítéséhez dekódolnunk kell, hogy el tudjuk olvasni, majd elkezdjük ellenőrizni az érvényességet:
+A token ellenőrzéséhez először dekódolnunk kell, hogy elolvashassuk, majd megvizsgálhassuk az érvényességét:
 
 **Python**
 
 ```python
-
-# A JWT dekódolása és ellenőrzése
-try:
-    decoded = jwt.decode(token, secret_key, algorithms=["HS256"])
-    print("✅ Token is valid.")
-    print("Decoded claims:")
-    for key, value in decoded.items():
-        print(f"  {key}: {value}")
-except ExpiredSignatureError:
-    print("❌ Token has expired.")
-except InvalidTokenError as e:
-    print(f"❌ Invalid token: {e}")
-
+# After defining demonstrate() from the JWT lab:
+claims = demonstrate()
+print(claims)
 ```
 
-
-Ebben a kódban a `jwt.decode`-et hívjuk meg a tokennel, a titkos kulccsal és a választott algoritmussal bemenetként. Figyeljük meg, hogy try-catch szerkezetet használunk, mivel egy sikertelen érvényesítés hiba kiváltásához vezet.
+A `demonstrate` függvény a nyilvános kulccsal ellenőrzi az aláírást, és
+ellenőrzi a beállított állításokat. Az ellenőrzés sikertelensége kivételt vált ki.
 
 **TypeScript**
 
-Itt a `jwt.verify`-t kell hívnunk, hogy megkapjuk a token dekódolt változatát, amit tovább elemezhetünk. Ha ez a hívás sikertelen, az azt jelenti, hogy a token szerkezete helytelen vagy már nem érvényes.
+Itt meg kell hívnunk a `jwt.verify` függvényt, hogy megkapjuk a token dekódolt változatát, amelyet tovább elemezhetünk. Ha ez a hívás sikertelen, akkor a token szerkezete hibás, vagy már nem érvényes. 
 
 ```typescript
-
-try {
-  const decoded = jwt.verify(token, secretKey);
-  console.log('Decoded Payload:', decoded);
-} catch (err) {
-  console.error('Token verification failed:', err);
-}
+const claims = verifyToken(token);
+if (!claims) throw new Error("Invalid or expired token");
 ```
 
-MEGJEGYZÉS: ahogy korábban említettük, további ellenőrzéseket kell végeznünk annak biztosítására, hogy ez a token egy felhasználóra mutasson a rendszerünkben, és hogy a felhasználónak valóban megvan a megfelelő jogosultsága.
+MEGJEGYZÉS: ahogy korábban említettük, további ellenőrzéseket kell végeznünk annak megállapítására, hogy a token a rendszerünkben lévő felhasználóra mutat-e, és hogy a felhasználó valóban rendelkezik-e az állított jogosultságokkal.
 
-Ezután nézzük meg a szerepalapú hozzáférés-vezérlést, más néven RBAC-ot.
+Ezután tekintsük át a szerepköralapú hozzáférés-vezérlést, más néven az RBAC-ot.
 
-## Szerepalapú hozzáférés-vezérlés hozzáadása
+## Szerepköralapú hozzáférés-vezérlés hozzáadása
 
-Az ötlet az, hogy kifejezzük: különböző szerepek különböző jogosultságokkal rendelkeznek. Például feltételezzük, hogy egy admin mindent megtehet, egy normál felhasználó olvasási/írási jogokkal rendelkezik, és egy vendég csak olvashat. Így néhány lehetséges jogosultsági szint:
+A cél az, hogy kifejezzük: a különböző szerepkörökhöz különböző jogosultságok tartoznak. Például feltételezzük, hogy a rendszergazda mindent megtehet, egy normál felhasználó olvashat és/írhat, egy vendég pedig csak olvashat. Íme néhány lehetséges jogosultsági szint:
 
-- Admin.Write
+- Admin.Write 
 - User.Read
 - Guest.Read
 
-Nézzük meg, hogyan valósíthatunk meg ilyen kontrollt köztes szoftverrel (middleware). A middleware-ket útvonalanként, valamint az összes útvonalra is hozzáadhatjuk.
+A szerepkörök és az OAuth-hatókörök nem ugyanazok: a személyazonosság-kezelő rendszer szerepköröket rendelhet
+hatókörökhöz, de az alábbi példák hatóköröket ellenőriznek, nem valósítják meg ezt a
+hozzárendelést. A teljes végpontra érvényes ellenőrzés minden kérésre vonatkozik; a részletesebb
+engedélyezést az egyes műveleteknél is érvényesíteni kell.
 
 **Python**
 
-```python
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.responses import JSONResponse
-import jwt
+A [korábbi ellenőrző-konfiguráció](#-2--implement-a-middleware-for-the-server)
+a következőt használja `required_scopes=["Admin.Write"]` a teljes végpontra. Módosítsd ezt
+a beállítást egy másik hatókör megköveteléséhez. Ez nem eszközönkénti jogosultság-ellenőrzés.
 
-# NE tárold a titkot a kódban, ez csak bemutató célokat szolgál. Olvasd be egy biztonságos helyről.
-SECRET_KEY = "your-secret-key" # tedd környezeti változóba
-REQUIRED_PERMISSION = "User.Read"
-
-class JWTPermissionMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
-        auth_header = request.headers.get("Authorization")
-        if not auth_header or not auth_header.startswith("Bearer "):
-            return JSONResponse({"error": "Missing or invalid Authorization header"}, status_code=401)
-
-        token = auth_header.split(" ")[1]
-        try:
-            decoded = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
-        except jwt.ExpiredSignatureError:
-            return JSONResponse({"error": "Token expired"}, status_code=401)
-        except jwt.InvalidTokenError:
-            return JSONResponse({"error": "Invalid token"}, status_code=401)
-
-        permissions = decoded.get("permissions", [])
-        if REQUIRED_PERMISSION not in permissions:
-            return JSONResponse({"error": "Permission denied"}, status_code=403)
-
-        request.state.user = decoded
-        return await call_next(request)
-
-
-```
-
-Többféle módon is hozzáadhatjuk a middleware-t, például az alábbiak szerint:
+Futtasd helyben a kiszolgálót Host- és Origin-ellenőrzéssel:
 
 ```python
+from mcp.server.transport_security import TransportSecuritySettings
 
-# 1. lehetőség: middleware hozzáadása a starlette alkalmazás építése közben
-middleware = [
-    Middleware(JWTPermissionMiddleware)
-]
-
-app = Starlette(routes=routes, middleware=middleware)
-
-# 2. lehetőség: middleware hozzáadása miután a starlette alkalmazás már felépült
-starlette_app.add_middleware(JWTPermissionMiddleware)
-
-# 3. lehetőség: middleware hozzáadása útvonalanként
-routes = [
-    Route(
-        "/mcp",
-        endpoint=..., # kezelő
-        middleware=[Middleware(JWTPermissionMiddleware)]
-    )
-]
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
+)
+server.run(
+    transport="streamable-http", host="127.0.0.1", port=8000,
+    stateless_http=True, transport_security=security,
+)
 ```
 
 **TypeScript**
 
-Használhatjuk az `app.use`-t és egy köztes szoftvert, amely minden kéréshez lefut.
+Ez a Node HTTP-kezelő minden kérés továbbítása előtt ellenőrzi a tokent.
 
 ```typescript
-app.use((req, res, next) => {
-    console.log('Request received:', req.method, req.url, req.headers);
-    console.log('Headers:', req.headers["authorization"]);
+import { createServer } from "node:http";
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { localhostHostValidation, toNodeHandler } from "@modelcontextprotocol/node";
+import { config } from "dotenv";
+import { z } from "zod";
+import { verifyToken } from "./util.js";
 
-    // 1. Ellenőrizze, hogy az engedélyezési fejléc elküldésre került-e
+config();
+const port = Number(process.env.PORT ?? 8000);
+const allowedOrigins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
+const validHost = localhostHostValidation();
+const handler = toNodeHandler(createMcpHandler(() => {
+  const server = new McpServer({ name: "authorized-files", version: "1.0.0" });
+  server.registerTool("process-files", {
+    description: "Process the explicitly supplied filenames for this request",
+    inputSchema: z.object({ files: z.array(z.enum(["sales1.csv", "sales2.csv", "sales3.csv"])) }),
+  }, async ({ files }) => ({
+    content: [{ type: "text", text: `Files processed: ${new Set(files).size}` }],
+  }));
+  return server;
+}, { legacy: "reject" }), { onerror: console.error });
 
-    if(!req.headers["authorization"]) {
-        res.status(401).send('Unauthorized');
-        return;
-    }
-    
-    let token = req.headers["authorization"];
-
-    // 2. Ellenőrizze, hogy a token érvényes-e
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-        return;
-    }  
-
-    // 3. Ellenőrizze, hogy a token felhasználója létezik-e a rendszerünkben
-    if(!isExistingUser(token)) {
-        res.status(403).send('Forbidden');
-        console.log("User does not exist");
-        return;
-    }
-    console.log("User exists");
-
-    // 4. Ellenőrizze, hogy a token rendelkezik-e a megfelelő jogosultságokkal
-    if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-    }
-
-    console.log("User has required scopes");
-
-    console.log('Middleware executed');
-    next();
-});
-
+createServer(async (req, res) => {
+  if (!validHost(req, res)) return;
+  if (req.headers.origin && !allowedOrigins.has(req.headers.origin)) {
+    res.writeHead(403).end("Forbidden origin"); return;
+  }
+  const authorization = req.headers.authorization;
+  const claims = authorization?.startsWith("Bearer ") ? verifyToken(authorization.slice(7)) : null;
+  if (!claims) {
+    res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-jwt-lesson"' }).end("Unauthorized"); return;
+  }
+  if (!["user1", "User usersson"].includes(claims.name) || !claims.scopes.includes("User.Read")) {
+    res.writeHead(403).end("Forbidden: unknown user or insufficient scopes"); return;
+  }
+  if (req.url !== "/mcp") { res.writeHead(404).end("Not found"); return; }
+  await handler(req, res);
+}).listen(port, "127.0.0.1", () => console.error(`MCP listening on http://127.0.0.1:${port}/mcp`));
 ```
 
-Számos dolgot elvégezhetünk a middleware-rel, és amit a middleware-nek KELL csinálnia, nevezetesen:
+A kezelő a következőt használja `verifyToken`, majd ellenőriz egy kis, rögzített oktatási felhasználói
+listát és a `User.Read` hatókört. Egy valódi alkalmazásnak megbízható identitás-
+adatokra és az egyes műveletekhez megfelelő jogosultsági szabályokra van szüksége.
 
-1. Ellenőrizze, hogy az authorization header jelen van-e
-2. Ellenőrizze, hogy a token érvényes-e, meghívjuk az `isValid` metódust, amit mi írtunk, ami ellenőrzi a JWT token integritását és érvényességét.
-3. Ellenőrizze, hogy a felhasználó létezik-e a rendszerünkben, ezt ellenőriznünk kell.
-
-   ```typescript
-    // felhasználók az adatbázisban
-   const users = [
-     "user1",
-     "User usersson",
-   ]
-
-   function isExistingUser(token) {
-     let decodedToken = verifyToken(token);
-
-     // TODO, ellenőrizd, hogy a felhasználó létezik-e az adatbázisban
-     return users.includes(decodedToken?.name || "");
-   }
-   ```
-
-   Fent egy nagyon egyszerű `users` listát hoztunk létre, ami nyilvánvalóan egy adatbázisban kell legyen.
-
-4. Ezen felül ellenőriznünk kell, hogy a token rendelkezik-e a megfelelő jogosultságokkal.
-
-   ```typescript
-   if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-   }
-   ```
-
-   A fenti kódban a middleware-ből azt ellenőrizzük, hogy a token tartalmazza-e a User.Read jogosultságot, ha nem, 403-as hibát küldünk. Lent látható a `hasScopes` segédfüggvény.
-
-   ```typescript
-   function hasScopes(scope: string, requiredScopes: string[]) {
-     let decodedToken = verifyToken(scope);
-    return requiredScopes.every(scope => decodedToken?.scopes.includes(scope));
-  }
-   ```
-
-Have a think which additional checks you should be doing, but these are the absolute minimum of checks you should be doing.
-
-Using Express as a web framework is a common choice. There are helpers library when you use JWT so you can write less code.
-
-- `express-jwt`, helper library that provides a middleware that helps decode your token.
-- `express-jwt-permissions`, this provides a middleware `guard` that helps check if a certain permission is on the token.
-
-Here's what these libraries can look like when used:
+Az ügyfél elküldi a létrehozott JWT-t a helyi kezelőnek:
 
 ```typescript
-const express = require('express');
-const jwt = require('express-jwt');
-const guard = require('express-jwt-permissions')();
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { readGeneratedToken } from "./token-file.js";
 
-const app = express();
-const secretKey = 'your-secret-key'; // put this in env variable
-
-// Decode JWT and attach to req.user
-app.use(jwt({ secret: secretKey, algorithms: ['HS256'] }));
-
-// Check for User.Read permission
-app.use(guard.check('User.Read'));
-
-// multiple permissions
-// app.use(guard.check(['User.Read', 'Admin.Access']));
-
-app.get('/protected', (req, res) => {
-  res.json({ message: `Welcome ${req.user.name}` });
+const token = readGeneratedToken();
+const client = new Client({ name: "example-client", version: "1.0.0" }, {
+  versionNegotiation: { mode: { pin: "2026-07-28" } },
 });
-
-// Error handler
-app.use((err, req, res, next) => {
-  if (err.code === 'permission_denied') {
-    return res.status(403).send('Forbidden');
-  }
-  next(err);
-});
-
+try {
+  await client.connect(new StreamableHTTPClientTransport(new URL("http://127.0.0.1:8000/mcp"), {
+    requestInit: { headers: { Authorization: `Bearer ${token}` } },
+  }));
+  console.log("Available tools:", await client.listTools());
+  console.log("Result:", await client.callTool({
+    name: "process-files", arguments: { files: ["sales1.csv", "sales2.csv", "sales3.csv"] },
+  }));
+} finally {
+  await client.close();
+}
 ```
 
-Most, hogy láttuk, hogyan lehet a middleware-t egyszerre használni hitelesítésre és jogosultságkezelésre, mi a helyzet az MCP-vel, vajon megváltoztatja-e a hitelesítést? Nézzük meg a következő részben.
+Ezután ellenőrizd az adott MCP-eszközre vonatkozó jogosultságokat.
 
-### -3- RBAC hozzáadása MCP-hez
+### -3- RBAC hozzáadása az MCP-hez
 
-Eddig láttuk, hogyan lehet RBAC-ot hozzáadni middleware-en keresztül, azonban az MCP esetében nincs egyszerű mód arra, hogy minden MCP funkcióhoz külön RBAC-ot adjunk, tehát mit tehetünk? Egyszerűen olyan kódot kell hozzáadnunk, ami ebben az esetben ellenőrzi, hogy az ügyfél jogosult-e egy adott eszköz meghívására:
+Ez a példa egy token hatókörét ellenőrzi, nem közvetlenül egy szerepkört. Egy
+szerepalapú rendszernek
+a szerepkörök és jogosultságok közötti megbízható megfeleltetésre is szüksége lenne. A Python SDK elérhetővé teszi az
+ellenőrzött hozzáférési tokent az eszközkezelőben:
 
-Néhány különböző lehetőség van arra, hogyan valósítsuk meg funkciónként az RBAC-ot, íme néhány:
+```python
+from mcp.server.auth.middleware.auth_context import get_access_token
+from mcp.server.mcpserver.exceptions import ToolError
 
-- Ellenőrzést hozzáadni minden eszközhöz, erőforráshoz, prompthoz, ahol meg kell nézni a jogosultsági szintet.
+def require_scope(required: str) -> None:
+    token = get_access_token()
+    if token is None or required not in token.scopes:
+        raise ToolError("Insufficient permission")
 
-   **python**
+@server.tool()
+def admin_status() -> str:
+    require_scope("Admin.Write")
+    return "The authenticated caller has Admin.Write."
+```
 
-   ```python
-   @tool()
-   def delete_product(id: int):
-      try:
-          check_permissions(role="Admin.Write", request)
-      catch:
-        pass # az ügyfél nem felelt meg az engedélyezésnek, engedélyezési hibát dobjon
-   ```
-
-   **typescript**
-
-   ```typescript
-   server.registerTool(
-    "delete-product",
-    {
-      title: Delete a product",
-      description: "Deletes a product",
-      inputSchema: { id: z.number() }
-    },
-    async ({ id }) => {
-      
-      try {
-        checkPermissions("Admin.Write", request);
-        // teendő, küldje el az azonosítót a productService-nek és a távoli bejegyzésnek
-      } catch(Exception e) {
-        console.log("Authorization error, you're not allowed");  
-      }
-
-      return {
-        content: [{ type: "text", text: `Deletected product with id ${id}` }]
-      };
-    }
-   );
-   ```
-
-
-- Haladóbb szerver megközelítést és kéréskezelőket használni, hogy minimális legyen azon helyek száma, ahol ellenőrzést kell végezni.
-
-   **Python**
-
-   ```python
-   
-   tool_permission = {
-      "create_product": ["User.Write", "Admin.Write"],
-      "delete_product": ["Admin.Write"]
-   }
-
-   def has_permission(user_permissions, required_permissions) -> bool:
-      # user_permissions: a felhasználó jogosultságainak listája
-      # required_permissions: az eszközhöz szükséges jogosultságok listája
-      return any(perm in user_permissions for perm in required_permissions)
-
-   @server.call_tool()
-   async def handle_call_tool(
-     name: str, arguments: dict[str, str] | None
-   ) -> list[types.TextContent]:
-    # Tegyük fel, hogy a request.user.permissions a felhasználó jogosultságainak listája
-     user_permissions = request.user.permissions
-     required_permissions = tool_permission.get(name, [])
-     if not has_permission(user_permissions, required_permissions):
-        # Dobjon hibát "Nincs jogosultságod a(z) {name} eszköz hívásához"
-        raise Exception(f"You don't have permission to call tool {name}")
-     # folytassa és hívja meg az eszközt
-     # ...
-   ```   
-   
-
-   **TypeScript**
-
-   ```typescript
-   function hasPermission(userPermissions: string[], requiredPermissions: string[]): boolean {
-       if (!Array.isArray(userPermissions) || !Array.isArray(requiredPermissions)) return false;
-       // Igaz értéket ad vissza, ha a felhasználónak legalább egy szükséges engedélye van
-       
-       return requiredPermissions.some(perm => userPermissions.includes(perm));
-   }
-  
-   server.setRequestHandler(CallToolRequestSchema, async (request) => {
-      const { params: { name } } = request;
-  
-      let permissions = request.user.permissions;
-  
-      if (!hasPermission(permissions, toolPermissions[name])) {
-         return new Error(`You don't have permission to call ${name}`);
-      }
-  
-      // folytasd..
-   });
-   ```
-
-   Megjegyzés: biztosítani kell, hogy a middleware hozzárendelje a dekódolt tokent a kérés user tulajdonságához, hogy a fenti kód egyszerűbb legyen.
+A fenti TypeScript-kezelő ellenőrzi a `User.Read` hatókört a teljes végpontra vonatkozóan;
+nem valósít meg eszközönkénti jogosultság-ellenőrzést. Mielőtt bármilyen privilegizált műveletet
+végrehajtanál, végezz az adott kérésre vonatkozó ellenőrzést, és ne hagyatkozz kizárólag a végpont
+ellenőrzésére.
 
 ### Összegzés
 
-Most, hogy átbeszéltük, hogyan lehet általánosan és különösen MCP-hez RBAC támogatást hozzáadni, itt az ideje megpróbálni saját magad megvalósítani a biztonságot, hogy megbizonyosodj arról, érted a bemutatott fogalmakat.
+Próbáld ki az alábbi feladatokban a hitelesítési és hatókör-ellenőrzéseket.
 
-## Feladat 1: Építs egy MCP szervert és MCP klienst alapvető hitelesítéssel
+## 1. feladat: MCP-kiszolgáló és -ügyfél létrehozása bearer hitelesítő adattal
 
-Itt felhasználod, amit a hitelesítő adatok fejlécekben történő küldéséről tanultál.
+Itt a fejléceken keresztül küldött hitelesítő adatokkal kapcsolatos ismereteidet alkalmazhatod.
 
-## Megoldás 1
+## 1. megoldás
 
-[Solution 1](./code/basic/README.md)
+[1. megoldás](./code/README.md)
 
-## Feladat 2: Frissítsd az 1. feladat megoldását, hogy JWT-t használjon
+## 2. feladat: Az 1. feladat megoldásának frissítése JWT használatára
 
-Vedd az első megoldást, de ezúttal fejlesszük tovább.
+Használd az első megoldást, de ezúttal fejlesszünk rajta. 
 
-A Basic Auth helyett használjunk JWT-t.
+Cseréld le a helyi, rögzített bearer hitelesítő adatot a JWT-feladatra.
 
-## Megoldás 2
+## 2. megoldás
 
-[Solution 2](./solution/jwt-solution/README.md)
+[2. megoldás](./solution/README.md)
 
 ## Kihívás
 
-Add hozzá a funkciónkénti RBAC-ot, amit az "Add RBAC to MCP" szakaszban ismertettünk.
+Adj hozzá eszközönkénti hatókör-ellenőrzéseket az „RBAC hozzáadása az MCP-hez” című részben látottakhoz hasonlóan. Szerepalapú
+hozzáférés-vezérlés esetén határozz meg és érvényesíts egy megbízható szerepkör–jogosultság megfeleltetést is.
 
-## Összefoglaló
+## Összefoglalás
 
-Remélhetőleg sokat tanultál ebben a fejezetben, a nulla biztonságtól a alapbiztonságon át a JWT-ig és annak MCP-be történő beillesztéséig.
+Ez a lecke a hitelesítést, a hozzáférés-vezérlést, a JSON Web Tokeneket (JWT-ket),
+és a szerepalapú hozzáférés-vezérlést (RBAC)mutatja be. A helyi példák oktatási célú eszközök,
+nem helyettesítik az éles környezetben szükséges identitás- és jogosultságkezelési intézkedéseket.
 
-Szilárd alapot építettünk egyedi JWT-kel, de ahogy skálázódunk, egy szabványosított identitásmodell felé mozdulunk el. Egy olyan IdP, mint az Entra vagy a Keycloak alkalmazása lehetővé teszi, hogy a token kibocsátást, érvényesítést és életciklus-kezelést egy megbízható platformra bízzuk — szabadon koncentrálhatunk az alkalmazás logikájára és a felhasználói élményre.
+A saját JWT-kkel szilárd alapokat teremtettünk, de a méretezés során egy szabványokon alapuló identitásmodell felé haladunk. Egy olyan IdP bevezetésével, mint az Entra vagy a Keycloak, a tokenek kibocsátását, ellenőrzését és életciklus-kezelését egy megbízható platformra bízhatjuk — így az alkalmazáslogikára és a felhasználói élményre összpontosíthatunk.
 
-Ehhez van egy fejlettebb [fejezetünk az Entráról](../../05-AdvancedTopics/mcp-security-entra/README.md)
+Ehhez van egy [haladó fejezetünk az Entra használatáról](../../05-AdvancedTopics/mcp-security-entra/README.md)
 
-## Mi következik
+## Ellenőrizd a tudásodat
 
-- Következő: [MCP hosztok beállítása](../../../../03-GettingStarted/12-mcp-hosts/README.md)
+1. Mi a különbség a hitelesítés és a jogosultság-ellenőrzés között?
+2. A token birtoklása azt jelenti, hogy a hívó fél bármelyik eszközt meghívhatja?
+
+A hitelesítés megállapítja, hogy ki a hívó fél. A jogosultság-ellenőrzés dönti el, hogy
+mit tehet az adott hívó fél. Minden eszköznél ellenőrizd a jogosultságokat; önmagában a token nem
+biztosít hozzáférést minden művelethez.
+
+## Mi következik?
+
+- Következő: [OAuth az MCP-hez](../../05-AdvancedTopics/mcp-oauth2-demo/README.md),
+  majd [Microsoft Entra biztonság](../../05-AdvancedTopics/mcp-security-entra/README.md).
+- Opcionális: [Más MCP-gazdagépek beállítása](../12-mcp-hosts/README.md).
 
 ---
 

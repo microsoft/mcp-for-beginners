@@ -1,357 +1,342 @@
-# Itifaki ya Muktadha wa Mfano (MCP) kwa Waanzilishi - Mwongozo wa Kusoma
+# Mwongozo wa kujifunza MCP kwa wanaoanza
 
-Mwongozo huu wa kusoma unatoa muhtasari wa muundo wa hifadhidata na maudhui kwa mtaala wa "Itifaki ya Muktadha wa Mfano (MCP) kwa Waanzilishi". Tumia mwongozo huu kuvinjari hifadhidata kwa ufanisi na kufaidika zaidi na rasilimali zilizopo.
+Fuata hatua tano kuanzia kuelewa MCP hadi kujenga, kulinda na kutumia
+muunganisho wako mwenyewe. Anza kwa [README kuu](./README.md), tumia ramani ya masomo
+hapa chini kupanga masomo yako, na weka
+[kamusi ya istilahi](./00-Introduction/glossary.md) karibu kwa istilahi usizozifahamu.
 
-## Muhtasari wa Hifadhidata
+Somo hili linalenga [vipimo vya MCP vya 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Vipimo na sehemu za kuanzia za mtaala zilizounganishwa vilikaguliwa tarehe
+3 Desemba 2026. Toleo lengwa la somo halihakikishi kwamba kila
+mwenyeji au huduma ya nje inaliunga mkono; fuata maelezo ya uoanifu ya somo hilo.
 
-Itifaki ya Muktadha wa Mfano (MCP) ni mfumo uliowekwa kwa muktadha wa mwingiliano kati ya mifano ya AI na programu za wateja. Mwanzo ilitumika na Anthropic, MCP sasa inasimamiwa na jamii kubwa ya MCP kupitia shirika rasmi la GitHub. Hifadhidata hii inatoa mtaala kamili yenye mifano ya vitendo ya msimbo kwa C#, Java, JavaScript, Python, na TypeScript, iliyoundwa kwa waendelezaji wa AI, wasanifu wa mifumo, na wahandisi wa programu.
+## Chagua njia yako
 
-## Ramani ya Mtaala kwa Maono
+- **Mgeni katika MCP:** Anza na [Kuelewa](#stage-1-understand), kisha kamilisha
+  [Kujenga](#stage-2-build), [Kulinda](#stage-3-secure), na
+  [Kutumia](#stage-4-apply) kabla ya kuchagua mada ya [Kusonga mbele zaidi](#stage-5-go-further) .
+- **Njia ya haraka ya hiari:** [00](./00-Introduction/README.md) ->
+  [01](./01-CoreConcepts/README.md) ->
+  [03.01](./03-GettingStarted/01-first-server/README.md) ->
+  [03.02](./03-GettingStarted/02-client/README.md) ->
+  [03.13](./03-GettingStarted/13-mcp-inspector/README.md) ->
+  [02](./02-Security/README.md).
+  **Inakadiriwa dakika 180-345 (takriban saa 3-6), bila kujumuisha usanidi.** Njia hii
+  inaruka masomo ya Kujenga; yarudie kupitia [Hatua ya 2](#stage-2-build) kabla ya
+  kutegemea wateja wa LLM, miunganisho ya mwenyeji au usafirishaji wa mbali.
+- **Tayari umeunda seva ya ndani:** Kagua hatua muhimu za Kuelewa na Kujenga,
+  kisha anza kwenye Kulinda. Chagua lugha moja, si kila utekelezaji.
+- **Kuchunguza bila ufikiaji wa wingu:** Fuata Kuelewa na mazoezi ya ndani ya
+  seva/na mteja katika Kujenga. Mazoezi ya watoa modeli, watoa utambulisho na
+  utekelezaji yana masharti yake ya awali; usisanidi huduma
+  kwa sababu tu ya kusoma mtaala.
 
-```mermaid
-mindmap
-  root((MCP for Beginners))
-    00. Introduction
-      ::icon(fa fa-book)
-      (Protocol Overview)
-      (Standardization Benefits)
-      (Real-world Use Cases)
-      (AI Integration Fundamentals)
-    01. Core Concepts
-      ::icon(fa fa-puzzle-piece)
-      (Client-Server Architecture)
-      (Protocol Components)
-      (Messaging Patterns)
-      (Transport Mechanisms)
-      (Tasks - Experimental)
-      (Tool Annotations)
-    02. Security
-      ::icon(fa fa-shield)
-      (AI-Specific Threats)
-      (Best Practices 2025)
-      (Azure Content Safety)
-      (Auth & Authorization)
-      (Microsoft Prompt Shields)
-      (OWASP MCP Top 10)
-      (Sherpa Security Workshop)
-    03. Getting Started
-      ::icon(fa fa-rocket)
-      (First Server Implementation)
-      (Client Development)
-      (LLM Client Integration)
-      (VS Code Extensions)
-      (SSE Server Setup)
-      (HTTP Streaming)
-      (AI Toolkit Integration)
-      (Testing Frameworks)
-      (Advanced Server Usage)
-      (Simple Auth)
-      (Deployment Strategies)
-      (MCP Hosts Setup)
-      (MCP Inspector)
-    04. Practical Implementation
-      ::icon(fa fa-code)
-      (Multi-Language SDKs)
-      (Testing & Debugging)
-      (Prompt Templates)
-      (Sample Projects)
-      (Production Patterns)
-      (Pagination Strategies)
-    05. Advanced Topics
-      ::icon(fa fa-graduation-cap)
-      (Context Engineering)
-      (Foundry Agent Integration)
-      (Multi-modal AI Workflows)
-      (OAuth2 Authentication)
-      (Real-time Search)
-      (Streaming Protocols)
-      (Root Contexts)
-      (Routing Strategies)
-      (Sampling Techniques)
-      (Scaling Solutions)
-      (Security Hardening)
-      (Entra ID Integration)
-      (Web Search MCP)
-      (Protocol Features Deep Dive)
-      (Adversarial Multi-Agent Reasoning)
-      
-    06. Community
-      ::icon(fa fa-users)
-      (Code Contributions)
-      (Documentation)
-      (MCP Client Ecosystem)
-      (MCP Server Registry)
-      (Image Generation Tools)
-      (GitHub Collaboration)
-    07. Early Adoption
-      ::icon(fa fa-lightbulb)
-      (Production Deployments)
-      (Microsoft MCP Servers)
-      (Azure MCP Service)
-      (Enterprise Case Studies)
-      (Future Roadmap)
-    08. Best Practices
-      ::icon(fa fa-check)
-      (Performance Optimization)
-      (Fault Tolerance)
-      (System Resilience)
-      (Monitoring & Observability)
-    09. Case Studies
-      ::icon(fa fa-file-text)
-      (Azure API Management)
-      (AI Travel Agent)
-      (Azure DevOps Integration)
-      (Documentation MCP)
-      (GitHub MCP Registry)
-      (VS Code Integration)
-      (Real-world Implementations)
-    10. Hands-on Workshop
-      ::icon(fa fa-laptop)
-      (MCP Server Fundamentals)
-      (Advanced Development)
-      (AI Toolkit Integration)
-      (Production Deployment)
-      (4-Lab Structure)
-    11. Database Integration Labs
-      ::icon(fa fa-database)
-      (PostgreSQL Integration)
-      (Retail Analytics Use Case)
-      (Row Level Security)
-      (Semantic Search)
-      (Production Deployment)
-      (13-Lab Structure)
-      (Hands-on Learning)
-    12. Tooling
-      ::icon(fa fa-wrench)
-      (MCP in Copilot app)
-```
+## Kabla ya kuanza
 
-## Muundo wa Hifadhidata
+Kuelewa hakuhitaji uzoefu wa MCP wala akaunti ya wingu. Kwa Kujenga, uweze
+kuhariri faili na kutekeleza amri ya terminal katika lugha moja inayoungwa mkono.
+Tumia [Kuanza](./03-GettingStarted/README.md) kuandaa
+mazingira ya utekelezaji, kidhibiti vifurushi na kihariri cha lugha hiyo. README ya kila mfano ina
+vitegemezi na amri zake.
 
-Hifadhidata imepangwa katika sehemu kumi na mbili kuu, kila moja ikilenga maeneo tofauti ya MCP:
+Mwenyeji [mwenyeji](./00-Introduction/glossary.md#host) hudhibiti ufikiaji wa modeli na ruhusa;
+wateja wake [wateja](./00-Introduction/glossary.md#client) huwasiliana na
+[seva](./00-Introduction/glossary.md#server). Modeli inaweza kupendekeza
+[mwito wa zana](./00-Introduction/glossary.md#tool) , lakini si mteja wa MCP.
+Anza na kikokotoo cha ndani kabla ya kuunganisha data halisi au zana zinazoweza kuandika.
 
-1. **Utangulizi (00-Introduction/)**
-   - Muhtasari wa Itifaki ya Muktadha wa Mfano
-   - Kwa nini kuweka viwango ni muhimu katika njia za AI
-   - Matumizi halisi na faida
+**Viwango vinaeleza ujuzi wa kuanzia:** Mwanzo humaanisha kutokuwa na uzoefu wa awali wa MCP;
+kati humaanisha unaweza kujenga na kukagua zana ya ndani; wa juu humaanisha unaweza
+pia kuijaribu na kueleza mipaka ya uidhinishaji wake.
 
-2. **Madhumuni Msingi (01-CoreConcepts/)**
-   - Muundo wa mteja-mtumiaji (client-server)
-   - Sehemu muhimu za itifaki
-   - Mifumo ya ujumbe katika MCP
-   - Maelezo ya sasa: [Nini Kilibadilika katika MCP: Maelezo ya 2026-07-28](./01-CoreConcepts/mcp-2026-07-28.md) — msingi wa itifaki isiyo na hali, mfumo wa Miongezeko, na kuondolewa kwa Mizizi/Sampling/Logging
+**Muda wote ni makadirio ya kupanga, si muda uliopimwa wa kukamilisha.** Tenga
+dakika 20-40 kwa kusoma dhana au kisa, dakika 45-90 kwa somo la kawaida la
+vitendo, na dakika 60-120 kwa muunganisho wa kiwango cha juu. Vighairi
+vimeonyeshwa hapa chini. Muda haujumuishi usakinishaji wa mazingira ya utekelezaji, upakuaji, usanidi wa wingu
+na utatuzi wa matatizo. Faharasa za urambazaji na suluhisho za lugha mbadala
+si masomo ya ziada yenye muda uliokadiriwa.
 
-3. **Usalama (02-Security/)**
-   - Vitisho vya usalama katika mifumo ya MCP
-   - Mbinu bora za kulinda utekelezaji
-   - Mikakati ya uthibitishaji na ruhusa
-   - Mfano wa vitendo wa [CIMD na ruhusa ya DCR](./02-Security/samples/cimd-dcr-auth/README.md)
-   - **Nyaraka Kamili za Usalama**:
-     - Mbinu Bora za Usalama za MCP
-     - Mwongozo wa Utekelezaji wa Usalama wa Azure Content Safety
-     - Udhibiti na Mbinu za Usalama za MCP
-     - Marejeleo ya Haraka ya Mbinu Bora za MCP
-   - **Mada Muhimu za Usalama**:
-     - Mashambulizi ya usinjishaji wa agizo na sumu za vifaa
-     - Uvunjifu wa kikao na matatizo ya mwakilishi mchanganyiko
-     - Urahisishaji wa alama za kutambua (token)
-     - Ruhusa za kupita kiasi na udhibiti wa upatikanaji
-     - Usalama wa mnyororo wa usambazaji kwa vipengele vya AI
-     - Muunganiko wa Kinga za Mashambulizi za Microsoft Prompt Shields
+## Njia ya kujifunza ya hatua tano
 
-4. **Anza Kutumia (03-GettingStarted/)**
-   - Usanidi wa mazingira na usanidi
-   - Kuunda seva na wateja wa msingi wa MCP
-   - Muungano na programu zilizopo
-   - Inajumuisha sehemu za:
-     - Utekelezaji wa seva ya kwanza
-     - Maendeleo ya wateja
-     - Muungano wa wateja wa LLM
-     - Muungano wa VS Code
-     - Seva ya Tukio zinazotumwa (SSE)
-     - Matumizi ya seva ya hali ya juu
-     - Uenezaji wa HTTP
-     - Muungano wa Kikasha cha AI
-     - Mikakati ya majaribio
-     - Miongozo ya uenezwaji
+| Hatua | Lengo | Uko tayari kuendelea unapoweza... |
+| --- | --- | --- |
+| [1. Kuelewa](#stage-1-understand) | Eleza itifaki na mipaka yake | Tofautisha mwenyeji, mteja, seva, zana, rasilimali na kidokezo. |
+| [2. Kujenga](#stage-2-build) | Endesha na ukague seva na mteja wa ndani | Tekeleza zana, kagua hoja na matokeo yake, na ueleze usafirishaji. |
+| [3. Kulinda](#stage-3-secure) | Linda ufikiaji kabla ya kushiriki muunganisho | Tofautisha uthibitishaji na uidhinishaji, na ukatae operesheni isiyoidhinishwa. |
+| [4. Kutumia](#stage-4-apply) | Jaribu na utumie muunganisho katika hali halisi | Onyesha jaribio lililofaulu, eleza hitilafu, na toa sababu za vidhibiti vya usambazaji. |
+| [5. Kusonga mbele zaidi](#stage-5-go-further) | Chagua utaalamu au changia | Kamilisha tawi ulilochagua na uandike dhana na vikwazo vyake. |
 
-5. **Utekelezaji wa Vitendo (04-PracticalImplementation/)**
-   - Kutumia SDK katika lugha tofauti za programu
-   - Mbinu za uchunguzi, majaribio, na uthibitisho
-   - Kutengeneza templeti zinazoweza kutumika tena za maagizo na njia za kazi
-   - Miradi ya mfano na mifano ya utekelezaji
+Kila somo lina **hatua yake kuu** hapa chini. Nambari za folda hazibadiliki:
+mpangilio wa kujifunza haufuati tu mpangilio wa saraka. README za sampuli na suluhisho
+zinazosaidia ni za hatua sawa na somo lake kuu. Marejeo na
+kamusi vinaweza kutumiwa tena katika hatua yoyote.
 
-6. **Mada za Juu (05-AdvancedTopics/)**
-   - Mbinu za uhandisi wa muktadha
-   - Muungano na wakala wa Foundry
-   - Njia za kazi za AI yenye njia nyingi (multi-modal)
-   - Maonyesho ya uthibitishaji wa OAuth2
-   - Uwezo wa utafutaji wa wakati halisi
-   - Uenezaji wa moja kwa moja (real-time streaming)
-   - Utekelezaji wa muktadha wa Mizizi
-   - Mikakati ya marudio (routing)
-   - Mbinu za uchambuzi (sampling)
-   - Mbinu za kupanua kasi
-   - Masuala ya usalama
-   - Muungano wa usalama wa Entra ID
-   - Muungano wa utafutaji wa wavuti
-   - Utafiti wa wabishani wa wawakilishi wengi (mifumo ya mijadala)
+## Hatua ya 1: Kuelewa
 
-7. **Michango ya Jamii (06-CommunityContributions/)**
-   - Jinsi ya kuchangia msimbo na nyaraka
-   - Ushirikiano kupitia GitHub
-   - Maboresho na maoni yanayoendeshwa na jamii
-   - Matumizi ya wateja mbalimbali wa MCP (Claude Desktop, Cline, VSCode)
-   - Kazi na seva maarufu za MCP ikiwa ni pamoja na uzalishaji wa picha
+**Masharti ya kuanza:** Hakuna uzoefu wa MCP unaohitajika. **Kiwango:** Mwanzo.
+Soma kwa mpangilio huu; tumia kamusi kama rejeleo badala ya kujaribu kukariri.
 
-8. **Mafunzo ya Awali (07-LessonsfromEarlyAdoption/)**
-   - Utekelezaji halisi na hadithi za mafanikio
-   - Ujengo na uenezaji wa suluhisho za MCP
-   - Mwelekeo na ramani ya mkondo wa baadaye
-   - **Mwongozo wa Seva za Microsoft MCP**: Mwongozo kamili wa seva 10 za Microsoft MCP zinazotumika kiuzalishaji zikiwemo:
-     - Seva ya MCP ya Microsoft Learn Docs
-     - Seva ya MCP ya Azure (viunganishi 15+ maalum)
-     - Seva ya MCP ya GitHub
-     - Seva ya MCP ya Azure DevOps
-     - Seva ya MCP ya MarkItDown
-     - Seva ya MCP ya SQL Server
-     - Seva ya MCP ya Playwright
-     - Seva ya MCP ya Dev Box
-     - Seva ya MCP ya Microsoft Foundry
-     - Seva ya MCP ya Microsoft 365 Agents Toolkit
+| Mpangilio | Somo | Muda unaokadiriwa |
+| --- | --- | --- |
+| 1 | [00 Utangulizi](./00-Introduction/README.md) | dakika 20-40 |
+| 2 | [01 Dhana kuu](./01-CoreConcepts/README.md) | dakika 20-40 |
+| 3 | [Vipimo vya 2026-07-28](./01-CoreConcepts/mcp-2026-07-28.md) | dakika 20-40 |
 
-9. **Mbinu Bora (08-BestPractices/)**
-   - Urekebishaji wa utendaji na uboreshaji
-   - Kubuni mifumo ya MCP isiyovunjika
-   - Mikakati ya majaribio na uimara
+**Kipimo cha uelewa:** Eleza jinsi mwenyeji anavyotumia mteja kuita seva, na utoe
+mfano mmoja wa kila moja kati ya [rasilimali](./00-Introduction/glossary.md#resource),
+[kidokezo](./00-Introduction/glossary.md#prompt), na zana. Eleza kwa nini
+maelezo ya zana hayatoi ruhusa ya kuitekeleza. Endelea na Kujenga.
 
-10. **Mifano ya Kesi (09-CaseStudy/)**
-    - **Mifano saba kamili ya kesi** inayoonyesha ufanisi wa MCP katika matukio mbalimbali:
-    - **Wakala wa Usafiri wa Azure AI**: Usimamizi wa wawakilishi wengi kwa Azure OpenAI na AI Search
-    - **Muungano wa Azure DevOps**: Kuendesha mizunguko ya kazi kwa otomatiki kwa masasisho ya data ya YouTube
-    - **Upataji wa Nyaraka wa Wakati Halisi**: Mteja wa dirisha la Python na uenezaji wa HTTP
-    - **Kizalishaji cha Mpango wa Masomo wa Kituo**: Tovuti ya Chainlit yenye AI ya mazungumzo
-    - **Nyaraka Ndani ya Mhariri**: Muungano wa VS Code na mizunguko ya GitHub Copilot
-    - **Usimamizi wa API wa Azure**: Muungano wa API wa biashara na uundaji seva ya MCP
-    - **Usajili wa MCP wa GitHub**: Maendeleo ya mazingira na jukwaa la muungano wa wakala
-    - Mifano ya utekelezaji inayogusa muungano wa biashara, uzalishaji wa waendelezaji, na maendeleo ya mazingira
+## Hatua ya 2: Kujenga
 
-11. **Warsha ya Vitendo (10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/)**
-    - Warsha kamili ya vitendo inayochanganya MCP na Kikasha cha AI
-    - Kujenga programu mahiri zinazounganisha mifano ya AI na zana za dunia halisi
-    - Moduli za vitendo zinazoelezea misingi, maendeleo ya seva za kawaida, na mikakati ya uenezaji viwandani
-    - **Muundo wa Maabara**:
-      - Maabara 1: Misingi ya Seva ya MCP
-      - Maabara 2: Maendeleo ya Seva ya MCP ya Juu
-      - Maabara 3: Muungano wa Kikasha cha AI
-      - Maabara 4: Ueneaji na Upanuzi wa Kiwanda
-    - Mbinu ya kujifunza kwa maabara kwa maelekezo taratibu
+**Masharti ya kuanza:** Kipimo cha Kuelewa na mazingira moja ya programu yaliyosanidiwa.
+**Kiwango:** Mwanzo. Anza kwa
+[usanidi wa mazingira](./03-GettingStarted/README.md), kisha fuata mpangilio mkuu.
+Mteja wa LLM anahitaji usanidi wa mtoa huduma ulioelezwa katika somo hilo;
+usiweke vitambulisho vya siri kwenye faili za msimbo.
 
-12. **Maabara ya Muungano wa Hifadhidata za Seva za MCP (11-MCPServerHandsOnLabs/)**
-    - **Njia ya kujifunza ya maabara 13 kamili** kwa kujenga seva za MCP zinazotumika viwandani zenye muungano wa PostgreSQL
-    - **Utekelezaji halisi wa uchambuzi wa rejareja** kwa kutumia kesi ya matumizi ya Zava Retail
-    - **Mifumo ya daraja la biashara** ikijumuisha Usalama wa Kiwango cha Safu (RLS), utafutaji wa maana, na upatikanaji wa data ya wamiliki wengi
-    - **Muundo Kamili wa Maabara**:
-      - **Maabara 00-03: Misingi** - Utangulizi, Usanifu, Usalama, Usanidi wa Mazingira
-      - **Maabara 04-06: Kujenga Seva ya MCP** - Ubunifu wa Hifadhidata, Utekelezaji wa Seva ya MCP, Maendeleo ya Zana
+| Mpangilio | Somo | Muda unaokadiriwa |
+| --- | --- | --- |
+| 1 | [03.01 Seva yako ya kwanza](./03-GettingStarted/01-first-server/README.md) | dakika 45-90 |
+| 2 | [03.02 Mteja](./03-GettingStarted/02-client/README.md) | dakika 45-90 |
+| 3 | [03.03 Mteja mwenye LLM](./03-GettingStarted/03-llm-client/README.md) | dakika 45-90 |
+| 4 | [03.04 Muunganisho wa VS Code](./03-GettingStarted/04-vscode/README.md) | dakika 45-90 |
+| 5 | [03.05 Usafirishaji wa stdio](./03-GettingStarted/05-stdio-server/README.md) | dakika 45-90 |
+| 6 | [03.06 Streamable HTTP](./03-GettingStarted/06-http-streaming/README.md) | dakika 45-90 |
+| 7 | [03.13 MCP Inspector](./03-GettingStarted/13-mcp-inspector/README.md) | dakika 30-45 |
+| Hiari | [03.07 Microsoft Foundry Toolkit](./03-GettingStarted/07-aitk/README.md) | dakika 45-90 |
+| Hiari | [03.12 Sanidi wenyeji wa MCP](./03-GettingStarted/12-mcp-hosts/README.md) | dakika 45-90 |
+| Hiari – wingu linahitajika | [03.16 Foundry Toolbox ni nini?](./03-GettingStarted/16-foundry-toolbox/README.md) (Azure, rasilimali zinazolipiwa) | dakika 30-45 |
 
-      - **Maabara 07-09: Vipengele vya Juu** - Utafutaji wa Semantiki, Upimaji & Utatuzi wa Hitilafu, Muunganisho wa VS Code
-      - **Maabara 10-12: Uzalishaji & Mazoezi Bora** - Ueneaji, Ufuatiliaji, Uboreshaji
-    - **Teknolojia Zilizofunikwa**: Mfumo wa FastMCP, PostgreSQL, Azure OpenAI, Azure Container Apps, Application Insights
-    - **Matokeo ya Kujifunza**: Seva za MCP tayari kwa uzalishaji, mifumo ya muunganisho wa hifadhidata, uchambuzi unaotumia AI, usalama wa shirika
+Kwa 03.02, [mifano kamili ya wateja](./03-GettingStarted/02-client/complete_examples.md)
+ni nyenzo saidizi za hiari, si hatua nyingine ya msingi yenye muda uliokadiriwa.
 
-13. **Vifaa (12-tooling/)**
-    - Jifunze jinsi ya kutumia MCP katika programu ya Copilot na zana nyingine
+Masomo ya hiari ni mazoezi mbadala ya zana za/mwenyeji, si masharti ya awali
+kwa kila somo linalofuata. Tumia mahitaji ya kihariri na akaunti yaliyoorodheshwa.
+Ikiwa huna akaunti ya mtoa modeli, kamilisha kazi ya seva ya ndani/na mteja
+pamoja na usafirishaji kwanza, kisha urudi kwenye zoezi la LLM baadaye.
 
-## Vyanzo Zaidi
+Kwa Inspector, tumia toleo lililorekebishwa la 2.18.0 na uchague itifaki ya kisasa.
+Ikiwa hazina yako haina toleo hilo,
+[mwongozo wa Inspector](./03-GettingStarted/13-mcp-inspector/README.md) una kiungo cha
+mbadala wa CLI uliojengwa kutoka chanzo. Usitumie badala yake toleo lililoathiriwa la 2.17.0.
 
-Hifadhi ina vyanzo vya msaada:
+**Kipimo cha uelewa:** Tuma mwito wa kikokotoo kupitia mteja wako, kagua matokeo,
+na ueleze tofauti kati ya [stdio](./00-Introduction/glossary.md#stdio) na
+[Streamable HTTP](./00-Introduction/glossary.md#streamable-http).
+Fanya ukaguzi wa ndani kutoka [03.08 Majaribio](./03-GettingStarted/08-testing/README.md)
+sasa ikiwa itakusaidia; hatua yake kuu ni Kutumia. Tumia mifano isiyo na uthibitishaji ndani tu,
+kisha endelea na Kulinda kabla ya kutumia data nyeti au kushiriki seva.
 
-- **Folda ya Picha**: Inajumuisha michoro na vielezi vinavyotumika katika mtaala mzima
-- **Tafsiri**: Msaada wa lugha nyingi kwa tafsiri za moja kwa moja za nyaraka
-- **Vyanzo Rasmi vya MCP**:
-  - [Nyaraka za MCP](https://modelcontextprotocol.io/)
-  - [Maelezo ya MCP](https://modelcontextprotocol.io/specification/2026-07-28/)
-  - [Hifadhi ya MCP GitHub](https://github.com/modelcontextprotocol)
+## Hatua ya 3: Kulinda
 
-## Jinsi ya Kutumia Hifadhi Hii
+**Masharti ya kuanza:** Kipimo cha Kujenga. **Kiwango:** Kati kwa kazi za vitendo;
+muhtasari wa usalama unafaa pia kwa wanaoanza. Usomaji saidizi una
+viwango vyake hapa chini.
+Soma muhtasari kabla ya kuongeza vitambulisho vya siri kwenye programu yako.
 
-1. **Kujifunza kwa Mfuatano**: Fuata sura kwa mpangilio (00 hadi 11) kwa uzoefu wa kujifunza uliopangwa.
-2. **Mzingatio wa Lugha Mahsusi**: Ikiwa una nia ya lugha fulani ya programu, angalia folda za mifano kwa utekelezaji katika lugha unayopendelea.
-3. **Utekelezaji wa Kivitendo**: Anza na sehemu ya "Kuanzia" kuweka mazingira yako na kuunda seva na mteja wako wa MCP wa kwanza.
-4. **Uchunguzi wa Juu**: Ukijisikiliza vizuri na misingi, chora juu ya mada za juu ili kuongeza ujuzi wako.
-5. **Shiriki Jamii**: Jiunge na jumuiya ya MCP kupitia mijadala ya GitHub na vituo vya Discord kuungana na wataalamu na waendelezaji wenza.
+| Mpangilio | Somo | Muda unaokadiriwa |
+| --- | --- | --- |
+| 1 | [02 Muhtasari wa usalama](./02-Security/README.md) | dakika 20-40 |
+| 2 | [03.11 Uthibitishaji rahisi](./03-GettingStarted/11-simple-auth/README.md) | dakika 60-120 |
+| 3 | [05 Uidhinishaji wa OAuth](./05-AdvancedTopics/mcp-oauth2-demo/README.md) | dakika 60-120 |
+| 4 | [05 Microsoft Entra ID](./05-AdvancedTopics/mcp-security-entra/README.md) | dakika 60-120 |
 
-## Wateja wa MCP na Vifaa
+Zoezi la Entra linahitaji usanidi wa programu ya/tenant ulioelezwa katika
+README yake. Soma muundo bila kusanidi rasilimali ikiwa huna ufikiaji huo.
+Onyesho la uthibitishaji msingi au la
+[JWT](./00-Introduction/glossary.md#json-web-token-jwt) halichukui nafasi ya
+mtiririko wa uidhinishaji wa HTTP wa MCP.
 
-Mtaala unafunika wateja na zana mbalimbali za MCP:
+Tumia usomaji huu saidizi inapohitajika; yote ni ya Kulinda. Orodha za ukaguzi
+za biashara ni marejeo ya hiari, si masharti ya awali kwa seva ya kwanza ya ndani.
 
-1. **Wateja Rasmi**:
-   - Visual Studio Code 
-   - MCP katika Visual Studio Code
-   - Claude Desktop
-   - Claude katika VSCode 
-   - API ya Claude
+| Usomaji au zoezi | Kiwango | Muda unaokadiriwa |
+| --- | --- | --- |
+| [Mbinu bora za usalama](./02-Security/mcp-security-best-practices.md) | Kati hadi wa juu | dakika 30 |
+| [Vidhibiti vya usalama](./02-Security/mcp-security-controls.md) | Juu | dakika 40 |
+| [Rejeleo fupi la mbinu bora](./02-Security/mcp-best-practices.md) | Kati | dakika 30 |
+| [Dhana za Azure Content Safety](./02-Security/azure-content-safety.md) | Mwanzo hadi kati | dakika 20 |
+| [Utekelezaji wa Azure Content Safety](./02-Security/azure-content-safety-implementation.md) (rejeleo la usanifu) | Kati | dakika 20 |
+| [Ulinganisho wa CIMD na DCR ya zamani](./02-Security/samples/cimd-dcr-auth/README.md) | Juu | dakika 60-120 |
 
-2. **Wateja wa Jamii**:
-   - Cline (inayotumia terminal)
-   - Cursor (mhariri wa msimbo)
-   - ChatMCP
-   - Windsurf
+[CIMD](./00-Introduction/glossary.md#client-id-metadata-document-cimd) inaeleza
+metadata ya mteja; [DCR](./00-Introduction/glossary.md#dynamic-client-registration-dcr)
+ni mbadala wa usajili uliopitwa na wakati.
 
-3. **Vifaa vya Usimamizi wa MCP**:
-   - MCP CLI
-   - Meneja wa MCP
-   - MCP Linker
-   - MCP Router
+**Kipimo cha uelewa:** Eleza [uthibitishaji](./00-Introduction/glossary.md#authentication)
+na [uidhinishaji](./00-Introduction/glossary.md#authorization), bainisha
+huduma ambayo tokeni ya ufikiaji imekusudiwa, na uonyeshe kukataliwa kwa
+ombi lisiloidhinishwa katika zoezi lako la ndani. Masomo ya OAuth na Entra yako
+hapa ingawa yamehifadhiwa katika moduli ya 05. Yarudie kabla ya somo la
+usambazaji na muunganisho wowote wa Kusonga mbele zaidi unaotegemea utambulisho.
 
-## Seva Maarufu za MCP
+## Hatua ya 4: Kutumia
 
-Hifadhi inatambulisha seva mbalimbali za MCP, zikiwemo:
+**Masharti ya kuanza:** Kipimo cha Kulinda. **Kiwango:** Kati.
+Rudi kwenye moduli ya 03 kwa majaribio na usambazaji, kisha tumia ujuzi huo katika
+moduli ya 04, kagua utegemezi katika 08, na uchague kisa kutoka 09.
+Usambazaji unahitaji masharti ya awali yanayohusu jukwaa yaliyo katika somo lake, na unaweza
+kusababisha gharama; muundo wa usambazaji si uthibitisho kwamba mazingira yako yako tayari.
 
-1. **Seva Rasmi za Microsoft MCP**:
-   - Seva ya Nyaraka za Microsoft Learn MCP
-   - Seva ya Azure MCP (vinyang'anyiro 15+ maalum)
-   - Seva ya GitHub MCP
-   - Seva ya Azure DevOps MCP
-   - Seva ya MarkItDown MCP
-   - Seva ya SQL Server MCP
-   - Seva ya Playwright MCP
-   - Seva ya Dev Box MCP
-   - Seva ya Microsoft Foundry MCP
-   - Seva ya Microsoft 365 Agents Toolkit MCP
+| Mpangilio | Somo | Muda unaokadiriwa |
+| --- | --- | --- |
+| 1 | [03.08 Majaribio](./03-GettingStarted/08-testing/README.md) | dakika 45-90 |
+| 2 | [03.09 Usambazaji](./03-GettingStarted/09-deployment/README.md) | dakika 60-120 |
+| 3 | [04 Utekelezaji wa vitendo](./04-PracticalImplementation/README.md) | dakika 60-120 |
+| 4 | [04 Uwekaji katika kurasa](./04-PracticalImplementation/pagination/README.md) | dakika 45-90 |
+| Mazoezi ya hiari | [04 Uhifadhi wa akiba](./04-PracticalImplementation/caching/README.md) | dakika 30-45 |
+| 5 | [08 Mbinu bora](./08-BestPractices/README.md) | dakika 20-40 |
+| Mazoezi ya hiari | [08 Sidecar za uthabiti](./08-BestPractices/reliability-sidecars/README.md) | dakika 60-120 |
+| Mazoezi ya hiari | [08 Muundo wa zana](./08-BestPractices/tool-design/README.md) | dakika 60-90 |
+| 6 | [09 Muhtasari wa visa](./09-CaseStudy/README.md) | dakika 20-40 |
 
-2. **Seva za Marejeleo Rasmi**:
-   - Mfumo wa Faili
-   - Fetch
-   - Kumbukumbu
-   - Fikiria Mfuatano
+Chagua kisa baada ya mazoezi ya msingi. Hivi ni chaguo mbadala, si
+sharti la kusambaza kila huduma iliyorejelewa:
 
-3. **Uundaji wa Picha**:
-   - Azure OpenAI DALL-E 3
-   - Stable Diffusion WebUI
-   - Replicate
+| Kisa | Muda unaokadiriwa |
+| --- | --- |
+| [Mawakala wa usafiri](./09-CaseStudy/travelagentsample.md) | dakika 20-40 |
+| [Azure DevOps na YouTube](./09-CaseStudy/UpdateADOItemsFromYT.md) | dakika 20-40 |
+| [Urejeshaji wa nyaraka, mipango ya masomo na muunganisho wa kihariri](./09-CaseStudy/docs-mcp/README.md) | dakika 45-90 |
+| [Azure API Management](./09-CaseStudy/apimsample.md) | dakika 20-40 |
+| [GitHub MCP Registry](./09-CaseStudy/README.md#7-github-mcp-registry--accelerating-agentic-integration) | dakika 20-40 |
+| [Uchapishaji wa kijamii](./09-CaseStudy/publora-social-publishing.md) | dakika 20-40 |
 
-4. **Vifaa vya Maendeleo**:
-   - Git MCP
-   - Udhibiti wa Terminal
-   - Msaidizi wa Msimbo
+**Hatua ya ukaguzi:** Tekeleza ukaguzi wa sampuli uliyochagua, eleza hitilafu moja inayotarajiwa
+na ubaini mahitaji yake ya huduma za nje na ruhusa.
+Kabla ya kuishiriki, rudi kwenye Secure na urudie Testing baada ya mabadiliko
+ya usanidi. Endelea na tawi la Go further; huhitaji kukamilisha kila tawi.
 
-5. **Seva Maalum**:
-   - Salesforce
-   - Microsoft Teams
-   - Jira & Confluence
+## Hatua ya 5: Endelea zaidi
 
-## Kuchangia
+**Mwanzo:** Tumia hatua ya ukaguzi pamoja na masharti ya awali ya tawi yaliyo hapa chini.
+Chagua mada zinazounga mkono lengo lako badala ya kusoma masomo yote ya kina
+kwa mpangilio wa saraka. Faharasa ya [mada za kina](./05-AdvancedTopics/README.md)
+na [faharasa ya sampuli](./05-AdvancedTopics/samples/README.md) huunganisha masomo na
+utekelezaji wake. OAuth na Entra bado vimepangiwa Secure.
 
-Hifadhi hii inakaribisha michango kutoka kwa jamii. Angalia sehemu ya Michango ya Jamii kwa mwongozo wa jinsi ya kuchangia kwa ufanisi katika mfumo wa MCP.
+### Panua utekelezaji wako
 
-----
+**Kiwango:** Cha kina. Anza na seva yako ya ndani uliyoijaribu.
+Mada zinazotegemea watoa huduma zinahitaji vitambulisho na rasilimali zilizotajwa katika kila
+somo; uundaji wa moja kwa moja kupitia mtoa huduma si kipengele cha MCP Sampling kilichoondolewa.
+Kwa zoezi la uundaji wa moja kwa moja, chagua deployment inayotumika na inayooana
+na Responses API na mipangilio ya juhudi za kufikiri. Kagua masharti ya awali ya somo na
+gharama; majaribio ya ndani hayahitaji akaunti ya wingu.
 
-*Mwongozo huu wa masomo ulisasishwa mwisho tarehe 9 Septemba 2026. Unaakisi MCP
-Maelezo `2026-07-28`, marekebisho ya sasa ya itifaki. Mifano kadhaa ya vitendo bado ina toleo
-maalum la `2025-11-25` wakati SDK zao na zana
-zinatumia API zisizo na jimbo za itifaki.*
+| Somo | Sharti la ziada la awali au lengo | Muda unaokadiriwa |
+| --- | --- | --- |
+| [03.10 Matumizi ya kina ya seva](./03-GettingStarted/10-advanced/README.md) | Zana, rasilimali na vidokezo | dakika 60-120 |
+| [03.14 Uliza mtumiaji au modeli (limehamishwa)](./03-GettingStarted/14-sampling/README.md) | Limehifadhiwa kwa viungo vya zamani; linaelekeza kwenye 3.18 (uliza mtumiaji) na 5.6 au 3.3 (uliza modeli) | dakika 5 |
+| [03.15 Programu za MCP](./03-GettingStarted/15-mcp-apps/README.md) | Mwenyeji anayeoana na unaotumia Apps | dakika 60-120 |
+| [03.16 Foundry Toolbox ni nini?](./03-GettingStarted/16-foundry-toolbox/README.md) (si lazima – wingu linahitajika) | Usajili wa Azure na mradi wa Foundry wenye toolbox (rasilimali za kulipia) | dakika 30-45 |
+| [03.17 Maombi yasiyo na hali na vishikio dhahiri](./03-GettingStarted/17-stateless-core/README.md) | Masomo ya kwanza ya seva/na mteja; Python, TypeScript au C# (Matoleo ya Java na Rust yanajumuisha tu ubadilishanaji wa msingi); hakuna utegemezi wa wingu | dakika 45-60 |
+| [03.18 Ingizo la mtumiaji la safari nyingi](./03-GettingStarted/18-multi-round-trip/README.md) | Maombi yasiyo na hali; Python, TypeScript au C#; ingizo la ndani lisilo nyeti; hali ya URL katika Python, pamoja na mteja wa Java unaolingana na hali ya URL | dakika 45-60 |
+| [03.19 Usajili na matukio ya mabadiliko](./03-GettingStarted/19-subscriptions/README.md) | Maombi yasiyo na hali na maabara ya akiba; Python pekee; hakuna utegemezi wa wingu | dakika 30-45 |
+| [03.20 Hamisha mshirika wa Novemba na thibitisha itifaki iliyotumika](./03-GettingStarted/20-migrate-legacy-peer/README.md) | Maombi yasiyo na hali; maabara ya Python, pamoja na kadi za uhamishaji za Python, TypeScript, C#, Java na Rust; hakuna utegemezi wa wingu | dakika 60-75 |
+| [05 Muunganisho wa Azure](./05-AdvancedTopics/mcp-integration/README.md) | Usanidi wa Azure kwa kazi ya moja kwa moja | dakika 60-120 |
+| [05 Utumiaji wa aina nyingi za data](./05-AdvancedTopics/mcp-multi-modality/README.md) | Msaada wa mtoa huduma wa modeli/kwa midia iliyochaguliwa | dakika 60-120 |
+| [05 Kiambatisho cha usanifu wa deployment ya OAuth](./05-AdvancedTopics/mcp-oauth2-demo/apimoauth.md) (si lazima) | [Somo la OAuth la ndani](./05-AdvancedTopics/mcp-oauth2-demo/README.md) na [masomo ya mifano](./09-CaseStudy/README.md) | dakika 60-120 |
+| [05 Muktadha dhahiri](./05-AdvancedTopics/mcp-root-contexts/README.md) | URI za rasilimali na uidhinishaji | dakika 60-120 |
+| [05 Uelekezaji](./05-AdvancedTopics/mcp-routing/README.md) | Ushughulikiaji wa maombi na miundo ya zana | dakika 60-120 |
+| [05 Piga modeli moja kwa moja](./05-AdvancedTopics/mcp-sampling/README.md) | Usanidi dhahiri wa mtoa huduma wa modeli, vikomo vya gharama na idhini | dakika 60-120 |
+| [05 Upanuzi](./05-AdvancedTopics/mcp-scaling/README.md) | Tumia masomo ya kutegemewa na deployment | dakika 60-120 |
+| [05 Uimarishaji wa usalama](./05-AdvancedTopics/mcp-security/README.md) | Pitia Secure kwanza | dakika 60-120 |
+| [05 Sampuli ya zana ya utafutaji wa wavuti](./05-AdvancedTopics/web-search-mcp/README.md) | Vitambulisho vya SerpAPI kwa utafutaji wa moja kwa moja | dakika 60-120 |
+| [05 Utiririshaji wa wakati halisi](./05-AdvancedTopics/mcp-realtimestreaming/README.md) | HTTP inayoweza kutiririshwa na ughairi | dakika 60-120 |
+| [05 Utafutaji wa wakati halisi](./05-AdvancedTopics/mcp-realtimesearch/README.md) | Mtiririko wa kazi wa utafutaji na ushughulikiaji wa matokeo | dakika 60-120 |
+| [05 Muunganisho wa wakala wa Foundry](./05-AdvancedTopics/mcp-foundry-agent-integration/README.md) | Usanidi wa Foundry kwa muunganisho wa moja kwa moja | dakika 60-120 |
+| [05 Uhandisi wa muktadha](./05-AdvancedTopics/mcp-contextengineering/README.md) | Muktadha dhahiri na matokeo ya zana | dakika 60-120 |
+| [05 Usafirishaji maalum](./05-AdvancedTopics/mcp-transport/README.md) | Usafirishaji wa kawaida na JSON-RPC | dakika 60-120 |
+| [05 Vipengele vya itifaki](./05-AdvancedTopics/mcp-protocol-features/README.md) | Ugunduzi, metadata na hitilafu | dakika 60-120 |
+| [05 Hoja za mawakala wengi za kiadui](./05-AdvancedTopics/mcp-adversarial-agents/README.md) | Upangaji wa mawakala na ufikiaji wa zana wenye mipaka | dakika 60-120 |
+| [05.18 Wakala mwenyeji na Foundry Toolbox](./05-AdvancedTopics/mcp-foundry-toolbox/README.md) (si lazima – wingu linahitajika) | Somo la 03.16; usajili wa Azure, mradi wa Foundry wenye toolbox na modeli iliyodeployiwa (rasilimali za kulipia); Python au .NET pekee | dakika 60-90 |
+| [05.19 Viendelezi vya Beta: Skills, Server Cards na Events](./05-AdvancedTopics/mcp-beta-extensions/README.md) (hiari) | Vipengele vya itifaki; Python pekee; fixture ya Events ya ndani katika hali ya kupiga kura | dakika 45-60 |
+| [05.20 Kiendelezi cha Tasks: rudisha kazi, si ahadi](./05-AdvancedTopics/mcp-tasks/README.md) | Vipengele vya itifaki; Python au C#; hifadhi ya kazi ya ndani | dakika 60-75 |
+| [05.21 Sera ya lango: idhinisha ombi ambalo lango husambaza kwa hakika](./05-AdvancedTopics/mcp-gateway-policy/README.md) | Maombi yasiyo na hali na misingi ya OAuth; Python au TypeScript; issuer ya ndani; sera ya APIM ya hiari haitumiki | dakika 75-90 |
+| [05.22 Uthibitishaji wa biashara: nani alitoa tokeni hii, na kwa ajili ya nani?](./05-AdvancedTopics/mcp-enterprise-auth/README.md) | Misingi ya OAuth na [somo la usalama](./02-Security/README.md); Python au TypeScript; issuers za ndani pekee, hakuna tenant ya Entra au Okta | dakika 60-90 |
+
+### Jifunze kutoka kwa jumuiya
+
+**Kiwango:** Cha kati. Njoo na swali mahususi au mabadiliko madogo ya kujadili.
+Soma 06, kisha 07; tumia mwongozo wa seva kama rejeleo badala ya kuidhinisha
+kila muunganisho ulioorodheshwa.
+
+| Somo | Muda unaokadiriwa |
+| --- | --- |
+| [06 Michango ya jumuiya](./06-CommunityContributions/README.md) | dakika 20-40 |
+| [06 Kugundua si sawa na kuamini](./06-CommunityContributions/discover-vs-trust/README.md) | dakika 45-60 |
+| [07 Masomo kutoka kwa matumizi ya awali](./07-LessonsfromEarlyAdoption/README.md) | dakika 20-40 |
+| [07 Mwongozo wa seva za MCP wa Microsoft](./07-LessonsfromEarlyAdoption/microsoft-mcp-servers.md) | dakika 20-40 |
+
+### Jenga mtiririko kamili wa kazi
+
+**Kiwango:** Cha kati. Fuata masharti ya awali ya
+[moduli ya 10](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+kwa Python, Git, kihariri na mazoezi ya modeli ya kivinjari iliyochaguliwa/.
+Kamilisha maabara hizi kwa mpangilio:
+
+| Maabara | Muda unaokadiriwa |
+| --- | --- |
+| [10.1 Chunguza modeli na mawakala](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab1/README.md) | dakika 45-90 |
+| [10.2 Unganisha wakala wa kivinjari](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/README.md) | dakika 45-90 |
+| [10.3 Jenga seva ya hali ya hewa](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/README.md) | dakika 45-90 |
+| [10.4 Otomatisha mtiririko wa kazi wa uendelezaji](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/README.md) | dakika 45-90 |
+
+### Ongeza urejeshaji wa data kutoka hifadhidata
+
+**Kiwango:** Cha kina. Tumia muhtasari wa maabara ya
+[hifadhidata na RAG](./11-MCPServerHandsOnLabs/README.md)
+kuchagua mazoezi ya nje ya mtandao au kazi za PostgreSQL iliyosanidiwa kwenye/Azure.
+Jifunze [RAG](./00-Introduction/glossary.md#retrieval-augmented-generation-rag)
+na [embeddings](./00-Introduction/glossary.md#embedding) kama dhana za programu,
+si kama misingi ya ziada ya MCP. Fuata maabara kwa mpangilio; zinajenga programu moja.
+
+| Maabara | Muda unaokadiriwa |
+| --- | --- |
+| [11.00 Utangulizi](./11-MCPServerHandsOnLabs/00-Introduction/README.md) | dakika 45-90 |
+| [11.01 Usanifu](./11-MCPServerHandsOnLabs/01-Architecture/README.md) | dakika 45-90 |
+| [11.02 Usalama](./11-MCPServerHandsOnLabs/02-Security/README.md) | dakika 45-90 |
+| [11.03 Usanidi](./11-MCPServerHandsOnLabs/03-Setup/README.md) | dakika 45-90 |
+| [11.04 Hifadhidata](./11-MCPServerHandsOnLabs/04-Database/README.md) | dakika 45-90 |
+| [11.05 Seva ya MCP](./11-MCPServerHandsOnLabs/05-MCP-Server/README.md) | dakika 45-90 |
+| [11.06 Zana](./11-MCPServerHandsOnLabs/06-Tools/README.md) | dakika 45-90 |
+| [11.07 Utafutaji wa kisemantiki](./11-MCPServerHandsOnLabs/07-Semantic-Search/README.md) | dakika 45-90 |
+| [11.08 Majaribio](./11-MCPServerHandsOnLabs/08-Testing/README.md) | dakika 45-90 |
+| [11.09 VS Code](./11-MCPServerHandsOnLabs/09-VS-Code/README.md) | dakika 45-90 |
+| [11.10 Deployment](./11-MCPServerHandsOnLabs/10-Deployment/README.md) | dakika 45-90 |
+| [11.10 Hiari: nakala mbili halisi](./11-MCPServerHandsOnLabs/10-Deployment/two-replicas/README.md) | dakika 45-60 |
+| [11.11 Ufuatiliaji](./11-MCPServerHandsOnLabs/11-Monitoring/README.md) | dakika 45-90 |
+| [11.12 Mbinu bora](./11-MCPServerHandsOnLabs/12-Best-Practices/README.md) | dakika 45-90 |
+
+### Chunguza mwenyeji mwingine
+
+**Kiwango:** Cha kati. Tumia muhtasari wa
+[zana](./12-tooling/README.md) na ukague toleo la itifaki na modeli ya ruhusa zinazotumika za mwenyeji
+kabla ya kuunganisha seva.
+
+| Somo | Muda unaokadiriwa |
+| --- | --- |
+| [12.01 MCP katika programu ya GitHub Copilot](./12-tooling/01-copilot-app/README.md) | dakika 45-90 |
+
+**Hatua ya ukaguzi:** Eleza kile ambacho tawi ulilochagua linaongeza, rudia zoezi lake la ndani
+panapowezekana, na tofautisha fixtures za ndani na tabia za watoa huduma wa moja kwa moja.
+Rudi kwenye Testing na Secure kila unapobadilisha usafirishaji,
+vitambulisho, ufikiaji wa data au athari za pembeni.
+
+## Endelea kujifunza
+
+Tumia [kamusi](./00-Introduction/glossary.md) kwa ufafanuzi,
+[hati rasmi za MCP](https://modelcontextprotocol.io/) kwa mwongozo wa itifaki,
+na shirika la [MCP GitHub](https://github.com/modelcontextprotocol)
+kwa uendelezaji wa SDK na vipimo.
+
+Ili kuchangia uboreshaji mdogo, fuata
+[Michango ya jumuiya](./06-CommunityContributions/README.md).
+Mtaala unajumuisha sampuli mahususi za lugha, vielelezo vya chanzo na
+tafsiri zinazozalishwa kiotomatiki; tumia somo la Kiingereza na README ya sampuli yake
+kama mwanzo wa kufanya mabadiliko kwenye chanzo.
 
 ---
 

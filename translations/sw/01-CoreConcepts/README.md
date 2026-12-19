@@ -1,716 +1,861 @@
-# Dhana za Msingi za MCP: Kumiliki Itifaki ya Muktadha wa Mfano kwa Uunganishaji wa AI
+# Dhana kuu za MCP: hosts, clients na servers
 
-[![Dhana za Msingi za MCP](../../../translated_images/sw/02.8203e26c6fb5a797.webp)](https://youtu.be/earDzWGtE84)
+**Iliyotangulia:** [Utangulizi wa MCP](../00-Introduction/README.md) ·
+**Inayofuata:** [Toleo la tarehe 2026-07-28](./mcp-2026-07-28.md)
 
-_(Bonyeza picha hapo juu kutazama video ya somo hili)_
+Somo hili linahusu [vipimo vya MCP vya 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-[Itifaki ya Muktadha wa Mfano (MCP)](https://github.com/modelcontextprotocol) ni mfumo wenye nguvu, uliowekwa viwango unaoboreshwa mawasiliano kati ya Miundo Mikubwa ya Lugha (LLMs) na zana za nje, programu, na vyanzo vya data. 
-Mwongozo huu utakuelekeza kupitia dhana za msingi za MCP. Utajifunza kuhusu usanifu wa mteja-seva, vipengele muhimu, mbinu za mawasiliano, na mbinu bora za utekelezaji.
+[![Dhana Kuu za MCP](../../../translated_images/sw/02.8203e26c6fb5a797.webp)](https://youtu.be/earDzWGtE84)
 
-- **Idhini Elekezi ya Mtumiaji**: Upatikanaji wa data na shughuli zote zinahitaji idhini wazi ya mtumiaji kabla ya utekelezaji. Watumiaji lazima wawe na ufahamu wazi wa data gani itapatikana na ni hatua gani zitachukuliwa, kwa udhibiti wa kina juu ya ruhusa na vibali.
+Chagua picha iliyo hapo juu ili kutazama video ya hiari ya somo. Huenda ikaonyesha toleo
+la awali la itifaki; tumia somo hili kwa muundo wa sasa wa maombi.
 
-- **Ulinzi wa Faragha ya Data**: Data za mtumiaji zinaonyeshwa tu kwa idhini elekezi na lazima zilindwa na udhibiti wa upatikanaji thabiti katika mzunguko mzima wa mwingiliano. Utekelezaji lazima uzuie usambazaji usiopewa ruhusa wa data na kudumisha mipaka madhubuti ya faragha.
+Itifaki ya [Model Context Protocol (MCP)](https://github.com/modelcontextprotocol)
+hutoa njia sanifu ya programu kuunganishwa na zana na
+data za nje. Muundo mkubwa wa lugha (LLM) huenda ukapendekeza kutumia zana, lakini
+programu ndiyo huamua kama itatuma ombi na itashiriki nini.
 
-- **Usalama wa Utekelezaji wa Zana**: Kila kuanzishwa kwa zana kunahitaji idhini elekezi ya mtumiaji huku mtumiaji akielewa kwa uwazi utendaji, vigezo, na athari zinazowezekana za zana hiyo. Mipaka thabiti ya usalama lazima izuie utekelezaji wa zana ambao si salama, usiozalishwa, au wenye madhara.
+**Sharti la awali:** Soma [utangulizi](../00-Introduction/README.md). Hakuna
+mazingira ya programu, akaunti, au uzoefu wa awali wa MCP unaohitajika kwa
+zoezi la kimawazo.
 
-- **Usalama wa Tabaka la Usafirishaji**: Njia zote za mawasiliano zinapaswa kutumia mbinu zinazofaa za usimbaji fiche na uthibitishaji. Mikutano ya mbali inapaswa kutekeleza itifaki salama za usafirishaji na usimamizi sahihi wa vitambulisho.
+**Muda unaokadiriwa:** dakika 20–40, bila kujumuisha usanidi na upakuaji. Soma
+usanifu, vipengele msingi vya seva, mtiririko wa taarifa na mambo muhimu ya kukumbuka, kisha
+kamilisha zoezi. Maelezo ya itifaki na msimbo mahususi kwa lugha ni
+marejeleo ya hiari; yarudie baada ya somo la kwanza la seva.
 
-#### Mwongozo wa Utekelezaji:
+## Maneno ya kufahamu
 
-- **Usimamizi wa Ruhusa**: Tekeleza mifumo ya ruhusa ya kina inayowaruhusu watumiaji kudhibiti seva, zana, na rasilimali zinazopatikana
-- **Uthibitishaji na Uidhinishaji**: Tumia mbinu salama za uthibitishaji (OAuth, API keys) na usimamizi sahihi wa tokeni na muda wake wa matumizi  
-- **Uthibitishaji wa Ingizo**: Thibitisha vigezo na data zote zinazoingizwa kulingana na muundo ulioainishwa ili kuzuia mashambulizi ya kuingiza
-- **Rekodi za Ukaguzi**: Dumisha rekodi kamili za shughuli zote kwa ufuatiliaji wa usalama na utimilifu
+- **Itifaki:** kanuni zilizokubaliwa za kubadilishana ujumbe.
+- **Mwenyeji:** programu unayotumia. Mteja wake **client** hutuma ujumbe wa MCP kwa
+  **server**, programu inayotoa uwezo.
+- **Usafirishaji:** jinsi ujumbe unavyosafiri. Ingizo/na towe sanifu (stdio) huunganisha
+  michakato ya ndani; Streamable HTTP hutuma ujumbe kupitia HTTP.
+- **JSON-RPC:** muundo wa maombi na majibu ulioandikwa kwa JSON. Aina
+  **schema** hueleza muundo na vizuizi vya data, kama vile ingizo za zana.
+- **Uwezo:** kipengele kinachotumika. **Ugunduzi** humwezesha mteja kujua kile ambacho
+  seva inaweza kufanya; a **URI** ni kitambulisho cha rasilimali.
+- **Ombi la safari nyingi za kwenda na kurudi (MRTR):** ombi ambapo seva hurejesha matokeo yanayohitaji
+  ingizo, na mteja anaweza kujaribu tena kwa kutumia ingizo lililoombwa.
 
-## Muhtasari
+## Malengo muhimu ya kujifunza
 
-Somo hili linachunguza usanifu wa msingi na vipengele vinavyounda mfumo wa Itifaki ya Muktadha wa Mfano (MCP). Utajifunza kuhusu usanifu wa mteja-seva, vipengele kuu, na mbinu za mawasiliano zinazofanikisha mwingiliano wa MCP.
+Mwisho wa somo hili, utaweza:
 
-## Malengo Muhimu ya Kujifunza
+- Kuelewa usanifu wa MCP wa mteja na seva.
+- Kutambua majukumu na wajibu wa Hosts, Clients na Servers.
+- Kuchanganua vipengele msingi vinavyoifanya MCP kuwa safu ya ujumuishaji inayoweza kunyumbulika.
+- Kujifunza jinsi taarifa inavyotiririka katika mfumo ikolojia wa MCP.
+- Kueleza ombi salama la zana na kupima uelewa wako kwa mfano.
 
-Mwisho wa somo hili, utakuwa umejifunza:
+## Usanifu wa MCP: uchunguzi wa kina zaidi
 
-- Kutambua usanifu wa mteja-seva wa MCP.
-- Kubaini majukumu na wajibu wa Wenyeji, Wateja, na Seva.
-- Kuchambua vipengele vya msingi vinavyofanya MCP kuwa tabaka linalobadilika la uunganishaji.
-- Kujifunza jinsi taarifa zinavyosambazwa ndani ya mfumo wa MCP.
-- Kupata maarifa ya vitendo kupitia mifano ya nambari katika .NET, Java, Python, na JavaScript.
+Mfumo ikolojia wa MCP umejengwa kwa muundo wa mteja na seva. Muundo huu wa moduli huruhusu programu za AI kuingiliana kwa ufanisi na zana, hifadhidata, API na rasilimali za muktadha. Hebu tuchanganue usanifu huu katika vipengele vyake vya msingi.
 
-## Usanifu wa MCP: Muangazo wa Kina
-
-Mfumo wa MCP umejengwa kwa mfano wa mteja-seva. Muundo huu wa moduli unaruhusu programu za AI kuingiliana na zana, hifadhidata, API, na rasilimali za muktadha kwa ufanisi. Tuchambue usanifu huu kwa vipengele vyake vikuu.
-
-Kwenye msingi wake, MCP inafuata usanifu wa mteja-seva ambapo programu mwenyeji inaweza kuungana na seva nyingi:
+Katika msingi wake, MCP hufuata usanifu wa mteja na seva ambapo programu mwenyeji inaweza kuunganishwa na seva nyingi:
 
 ```mermaid
 flowchart LR
-    subgraph "Kompyuta Yako"
-        Host["Mwenyeji na MCP (Visual Studio, VS Code, IDEs, Zana)"]
-        S1["Seva ya MCP A"]
-        S2["Seva ya MCP B"]
-        S3["Seva ya MCP C"]
-        Host <-->|"Itifaki ya MCP"| S1
-        Host <-->|"Itifaki ya MCP"| S2
-        Host <-->|"Itifaki ya MCP"| S3
-        S1 <--> D1[("Mwanzo wa Takwimu wa Ndani A")]
-        S2 <--> D2[("Mwanzo wa Takwimu wa Ndani B")]
+    Model["Language model (local or remote)"]
+    subgraph "Host application"
+        Host["Orchestration, policy, and consent"]
+        C1["MCP client A"]
+        C2["MCP client B"]
+        C3["MCP client C"]
+        Host <--> C1
+        Host <--> C2
+        Host <--> C3
     end
-    subgraph "Intaneti"
-        S3 <-->|"API za Wavuti"| D3[("Huduma za Mbali")]
-    end
+    Host <-->|"Model provider API"| Model
+    C1 <-->|"MCP"| S1["Local MCP server A"]
+    C2 <-->|"MCP"| S2["Local MCP server B"]
+    C3 <-->|"MCP"| S3["Remote MCP server C"]
+    S1 <--> D1[("Local data source A")]
+    S2 <--> D2[("Local data source B")]
+    S3 <-->|"Web API"| D3[("Remote service")]
 ```
 
-- **Wenyeji wa MCP**: Programu kama VSCode, Claude Desktop, IDEs, au zana za AI zinazotaka kupata data kupitia MCP
-- **Wateja wa MCP**: Wateja wa itifaki wanaoshikilia uhusiano wa 1:1 na seva
-- **Seva za MCP**: Programu nyepesi zinazoweka uwezo maalum kupitia Itifaki ya Muktadha wa Mfano uliowekwa viwango
-- **Vyanzo vya Data vya Mitaa**: Faili za kompyuta yako, hifadhidata, na huduma ambazo seva za MCP zinaweza kufikia kwa usalama
-- **Huduma za Mbali**: Mifumo ya nje inayopatikana mtandaoni ambayo seva za MCP zinaweza kuungana nayo kupitia API.
+- **MCP Hosts**: Programu kama VSCode, Claude Desktop, IDE au zana za AI zinazotaka kufikia data kupitia MCP
+- **MCP Clients**: Vipengele vya itifaki vinavyodumisha uhusiano mmoja wa kimantiki
+  na seva; maombi ya MCP `2026-07-28` hayategemei
+  muunganisho au kipindi kimoja kinachoendelea
+- **MCP Servers**: Programu nyepesi ambazo kila moja hutoa uwezo mahususi kupitia Model Context Protocol sanifu
+- **Vyanzo vya Data vya Ndani**: Faili, hifadhidata na huduma za kompyuta yako ambazo seva za MCP zinaweza kufikia kwa usalama
+- **Huduma za Mbali**: Mifumo ya nje inayopatikana kupitia intaneti ambayo seva za MCP zinaweza kuunganishwa nayo kupitia API.
 
-Itifaki ya MCP ni kiwango kinachoendelea kutengenezwa kinachotumia toleo la tarehe (muundo YYYY-MM-DD). Toleo la sasa la itifaki ni **2025-11-25**. Unaweza kuona masasisho ya hivi punde kwenye [vipimo vya itifaki](https://modelcontextprotocol.io/specification/2025-11-25/)
+Vipimo vya MCP ni kiwango kinachoendelea kubadilika kinachotumia matoleo yanayotegemea tarehe
+(muundo wa YYYY-MM-DD). Toleo thabiti la sasa la itifaki ni **2026-07-28**
+(lililokaguliwa tarehe 3 Desemba 2026). Tazama
+[vipimo vya itifaki vya 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/).
 
-> **Kuangalia mbele:** mgombea wa toleo la toleo lijalo, **2026-07-28**, ulitangazwa Mei 2026 na umepangwa kutoa tarehe 28 Julai, 2026. Unafanya itifaki kuwa isiyohifadhi hali kwenye tabaka la usafirishaji (kuondoa usalama wa `initialize` na vitambulisho vya kikao), kuweka rasmi Mfumo wa Upanuzi, na kuachana na Roots, Sampling, na Logging kwa faida ya mifumo mipya. Tazama [Mabadiliko katika MCP: Mgombea wa Toleo la 2026-07-28](./mcp-2026-07-28-release-candidate.md) kwa ufafanuzi kamili.
+> **Toleo la sasa:** MCP `2026-07-28` hufanya itifaki isiwe na hali katika
+> safu ya usafirishaji kwa kuondoa `initialize` mabadilishano ya kuanzisha muunganisho na
+> vitambulisho vya vipindi vya kiwango cha itifaki. Pia hurasimisha mfumo wa Extensions na kuacha kutumia
+> Roots, Sampling na Logging ili kupendelea mifumo mipya. Tazama
+> [Mabadiliko katika MCP: Vipimo vya 2026-07-28](./mcp-2026-07-28.md)
+> kwa maelezo na mwongozo wa uhamishaji. Mifano ya hiari ya msimbo iliyo hapa chini
+> inalenga toleo `2026-07-28`; somo la toleo linataja ulinganisho wake wa kihistoria.
 
-### 1. Wenyeji
+### 1. Hosts
 
-Kwenye Itifaki ya Muktadha wa Mfano (MCP), **Wenyeji** ni programu za AI ambazo hutumika kama kiolesura kikuu ambacho watumiaji hutumia kuingiliana na itifaki. Wenyeji huandaa na kusimamia miunganisho kwa seva nyingi za MCP kwa kuunda wateja wa MCP waliotengwa kwa kila muunganisho wa seva. Mifano ya Wenyeji ni:
+Katika Model Context Protocol (MCP), **Hosts** ni programu za AI zinazotumika kama kiolesura kikuu ambacho watumiaji hutumia kuingiliana na itifaki. Hosts huratibu seva nyingi za MCP kupitia clients maalum, uhusiano mmoja wa kimantiki wa client kwa kila seva. Mifano ya Hosts ni pamoja na:
 
 - **Programu za AI**: Claude Desktop, Visual Studio Code, Claude Code
-- **Mazungumzo ya Maendeleo**: IDEs na wahariri wa nambari wenye ujumuishaji wa MCP  
-- **Programu za Kipekee**: Wakala na zana za AI zilizojengwa kwa madhumuni maalum
+- **Mazingira ya Utengenezaji**: IDE na vihariri vya msimbo vilivyounganishwa na MCP  
+- **Programu Maalum**: Mawakala na zana za AI zilizoundwa kwa madhumuni maalum
 
-**Wenyeji** ni programu zinazoratibu mwingiliano wa miundo ya AI. Wanahakikisha:
+**Hosts** ni programu zinazoratibu mwingiliano wa miundo ya AI. Hufanya yafuatayo:
 
-- **Kupangilia Miundo ya AI**: Kutekeleza au kuingiliana na LLMs ili kuzalisha majibu na kuratibu mtiririko wa kazi za AI
-- **Kusimamia Miunganisho ya Wateja**: Kuunda na kudumisha mteja mmoja wa MCP kwa kila muunganisho wa seva wa MCP
-- **Kudhibiti Kiolesura cha Mtumiaji**: Kudhibiti mchakato wa mazungumzo, mwingiliano wa watumiaji, na uwasilishaji wa majibu  
-- **Kutekeleza Usalama**: Kudhibiti ruhusa, vikwazo vya usalama, na uthibitishaji
-- **Kushughulikia Idhini ya Mtumiaji**: Kusimamia idhini ya mtumiaji kwa kushiriki data na utekelezaji wa zana
+- **Kurahisisha Uendeshaji wa Miundo ya AI**: Kuendesha au kuingiliana na LLM ili kuzalisha majibu na kuratibu michakato ya AI
+- **Kusimamia Uhusiano wa Clients**: Kuunda na kusimamia client moja ya MCP kwa kila
+  seva ambayo host hutumia
+- **Kudhibiti Kiolesura cha Mtumiaji**: Kushughulikia mtiririko wa mazungumzo, mwingiliano wa watumiaji na uwasilishaji wa majibu  
+- **Kutekeleza Usalama**: Kudhibiti ruhusa, vizuizi vya usalama na uthibitishaji
+- **Kushughulikia Idhini ya Mtumiaji**: Kusimamia idhini ya mtumiaji ya kushiriki data na kutekeleza zana
 
+### 2. Clients
 
-### 2. Wateja
+**Clients** ni vipengele vya itifaki vinavyoundwa na host kwa ajili ya
+seva mahususi za MCP. Huu ni uhusiano wa kimantiki wa moja kwa moja, si sharti la
+muunganisho wa mtandao unaoendelea. Katika MCP `2026-07-28`, kila ombi
+hujitosheleza na linaweza kushughulikiwa na mfano wowote wa seva.
 
-**Wateja** ni vipengele muhimu vinavyoendeleza miunganisho ya moja kwa moja kati ya Wenyeji na seva za MCP. Kila mteja wa MCP hutengenezwa na Mwenyeji kuungana na seva maalum ya MCP, kuhakikisha njia za mawasiliano zilizopangwa na zenye usalama. Wateja wengi huruhusu Wenyeji kuungana na seva nyingi kwa wakati mmoja.
+**Clients** ni vipengele vya kiunganishi ndani ya programu mwenyeji. Hufanya yafuatayo:
 
-**Wateja** ni vipengele vya kiunganishi ndani ya programu mwenyeji. Wanahakikisha:
+- **Mawasiliano ya Itifaki**: Kutuma maombi ya JSON-RPC 2.0 kama vile `tools/call`, `resources/read`, na `prompts/get`; ujumbe wa gumzo wa mtumiaji wenyewe si ombi la MCP
+- **Ugunduzi wa Uwezo**: Kutumia `server/discover` ili kujifunza matoleo ya itifaki, uwezo na
+  viendelezi vinavyotumika na seva
+- **Utekelezaji wa Zana**: Kutuma miito ya zana iliyoidhinishwa na host na kurudisha matokeo yake kwa host
+- **Masasisho ya Wakati Halisi**: Kuchagua kupokea arifa za mabadiliko zinazotumika kupitia `subscriptions/listen`
+- **Uchakataji wa Majibu**: Kusimbua matokeo ya itifaki; host huamua kile kinachofikishwa kwa modeli na kiolesura cha mtumiaji
 
-- **Mawasiliano ya Itifaki**: Kutuma maombi ya JSON-RPC 2.0 kwa seva zenye maelekezo na maagizo
-- **Mazungumzo ya Uwezo**: Kujadiliana vipengele vinavyounga mkono na toleo za itifaki na seva wakati wa usanifu
-- **Utekelezaji wa Zana**: Kusimamia maombi ya utekelezaji wa zana kutoka kwa miundo na kushughulikia majibu
-- **Masasisho ya Wakati Halisi**: Kushughulikia taarifa za arifa na masasisho ya wakati halisi kutoka kwa seva
-- **Ushughulikiaji wa Majibu**: Kusindika na kuunda muundo wa majibu ya seva kwa ajili ya kuonyeshwa kwa watumiaji
+### 3. Servers
 
-### 3. Seva
+**Servers** ni programu zinazotoa muktadha, zana na uwezo kwa clients za MCP. Zinaweza kuendeshwa ndani ya mfumo (kwenye kompyuta ileile na Host) au kwa mbali (kwenye mifumo ya nje), na zina jukumu la kushughulikia maombi ya mteja na kutoa majibu yaliyopangwa. Servers hutoa utendaji mahususi kupitia Model Context Protocol sanifu.
 
-**Seva** ni programu zinazotoa muktadha, zana, na uwezo kwa wateja wa MCP. Zinapatikana kutekeleza kwa ndani (kwenye mashine ile ile na Mwenyeji) au kwa mbali (juu ya majukwaa ya nje), na zinawajibika kushughulikia maombi ya mteja na kutoa majibu yaliyopangwa. Seva hutoa utendaji maalum kupitia Itifaki ya Muktadha wa Mfano iliyowekwa viwango.
+**Servers** ni huduma zinazotoa muktadha na uwezo. Hufanya yafuatayo:
 
-**Seva** ni huduma zinazotoa muktadha na uwezo. Wanahakikisha:
+- **Usajili wa Vipengele**: Kusajili na kufichua vipengele msingi vinavyopatikana (rasilimali, vidokezo na zana) kwa clients
+- **Uchakataji wa Maombi**: Kupokea na kutekeleza miito ya zana, maombi ya rasilimali na maombi ya vidokezo kutoka kwa clients
+- **Utoaji wa Muktadha**: Kutoa taarifa na data ya muktadha ili kuboresha majibu ya modeli
+- **Usimamizi wa Hali**: Kudumisha hali ya programu kwa kutumia vishikizo bayana vinavyopitishwa
+  katika maombi inapohitajika; MCP `2026-07-28` haina vipindi vya kiwango cha itifaki
+- **Arifa za Wakati Halisi**: Kutuma arifa za mabadiliko kwa clients zilizochagua kupokea kupitia `subscriptions/listen`; maendeleo yanayohusiana na ombi hubaki kwenye mtiririko wa majibu wa ombi lililoanzishwa
 
-- **Usajili wa Vipengele**: Kusajili na kuonyesha vitu vinavyopatikana (rasilimali, maagizo, zana) kwa wateja
-- **Ushughulikiaji wa Maombi**: Kupokea na kutekeleza simu za zana, maombi ya rasilimali, na maombi ya maagizo kutoka kwa wateja
-- **Utoaji wa Muktadha**: Kutoa taarifa za muktadha na data ili kuboresha majibu ya mfano
-- **Usimamizi wa Hali**: Kudumisha hali ya kikao na kushughulikia mwingiliano wenye hali inapohitajika
-- **Arifa za Wakati Halisi**: Kutuma taarifa kuhusu mabadiliko ya uwezo na masasisho kwa wateja waliounganishwa
+Mtu yeyote anaweza kutengeneza seva ili kupanua uwezo wa modeli kwa utendaji maalum, na seva hizo zinaunga mkono hali za usambazaji wa ndani na wa mbali.
 
-Seva zinaweza kuendelezwa na mtu yeyote ili kupanua uwezo wa modeli kwa utendaji maalum, na zinaunga mkono mazingira ya usambazaji wa ndani na mbali.
+### 4. Vipengele msingi vya seva
 
-### 4. Vituasili vya Seva
+Seva katika Model Context Protocol (MCP) hutoa vipengele msingi vitatu **vya msingi** vinavyofafanua vitengo vya msingi vya mwingiliano tajiri kati ya clients, hosts na miundo ya lugha. Vipengele hivi hubainisha aina za taarifa za muktadha na vitendo vinavyopatikana kupitia itifaki.
 
-Seva katika Itifaki ya Muktadha wa Mfano (MCP) hutoa vitu vitatu vya msingi **vituasili** vinavyobainisha vipengele vya msingi vya mwingiliano tajiri kati ya wateja, wenyeji, na miundo ya lugha. Vituasili hivi vinafafanua aina za taarifa za muktadha na vitendo vinavyopatikana kupitia itifaki.
+Seva za MCP zinaweza kutoa mchanganyiko wowote wa vipengele hivi vitatu vya msingi:
 
-Seva za MCP zinaweza kuonyesha mchanganyiko wowote wa vituasili vitatu vifuatavyo:
+#### Rasilimali
 
-#### Rasilimali 
+**Rasilimali** ni vyanzo vya data vinavyotoa taarifa za muktadha kwa programu za AI. Huwa maudhui tuli au yanayobadilika yanayoweza kuboresha uelewa na ufanyaji maamuzi wa modeli:
 
-**Rasilimali** ni vyanzo vya data vinavyotoa taarifa za muktadha kwa programu za AI. Zinawakilisha maudhui ya statiki au ya mabadiliko yanayoweza kuboresha ufahamu wa mfano na uamuzi:
-
-- **Data za Muktadha**: Taarifa zilizopangwa na muktadha kwa matumizi ya mfano wa AI
-- **Maktaba za Maarifa**: Mabuku, makala, mikataba, na karatasi za utafiti
-- **Vyanzo vya Data vya Mitaa**: Faili, hifadhidata, na taarifa za mfumo wa ndani  
-- **Data za Nje**: Majibu ya API, huduma za wavuti, na data za mifumo ya mbali
+- **Data ya Muktadha**: Taarifa na muktadha uliopangwa kwa matumizi ya modeli za AI
+- **Misingi ya Maarifa**: Hifadhi za hati, makala, miongozo na makala za utafiti
+- **Vyanzo vya Data vya Ndani**: Faili, hifadhidata na taarifa za mfumo wa ndani  
+- **Data ya Nje**: Majibu ya API, huduma za wavuti na data ya mifumo ya mbali
 - **Maudhui Yanayobadilika**: Data ya wakati halisi inayosasishwa kulingana na hali za nje
 
-Rasilimali hutambulishwa kwa URIs na husaidia kugunduliwa kupitia `resources/list` na kupatikana kupitia `resources/read`:
+Rasilimali hutambuliwa kwa URI na zinaunga mkono ugunduzi kupitia `resources/list` na urejeshaji kupitia `resources/read` mbinu:
 
 ```text
-file://documents/project-spec.md
+file:///documents/project-spec.md
 database://production/users/schema
 api://weather/current
 ```
 
-#### Maagizo
+URI hizi ni vitambulisho vya mfano tu, si maombi ya kufikia mifumo hiyo.
+Rasilimali zenye vigezo hutangazwa kupitia `resources/templates/list`.
+Host huchagua maudhui ya rasilimali yatakayojumuishwa katika muktadha wa modeli.
 
-**Maagizo** ni mifano inayoweza kutumika tena ambayo husaidia kuunda muingiliano na miundo ya lugha. Hutoa mifumo ya mawasiliano iliyowekwa viwango na mtiririko wa kazi uliopangwa awali:
+#### Vidokezo
 
-- **Mizunguko ya Mifano**: Ujumbe uliotengenezwa awali na mwanzo wa mazungumzo
-- **Mifumo ya Mtiririko wa Kazi**: Mfululizo uliowekwa viwango kwa kazi na mwingiliano ya kawaida
-- **Mifano ya Few-shot**: Mifano ya maelekezo ya mfano
-- **Maagizo ya Mfumo**: Maagizo ya msingi yanayobainisha tabia na muktadha wa mfano
-- **Mifumo Inayobadilika**: Maagizo yaliyoparametirika yanayobadilika kwa muktadha maalum
+**Vidokezo** ni violezo vinavyoweza kutumika tena vinavyosaidia kupanga mwingiliano na miundo ya lugha. Hutoa mifumo sanifu ya mwingiliano na mtiririko wa kazi wenye violezo:
 
-Maagizo yanasaidia uingizaji wa vigezo na yanaweza kugunduliwa kupitia `prompts/list` na kupatikana kupitia `prompts/get`:
+- **Mwingiliano Unaotegemea Violezo**: Ujumbe uliopangwa mapema na vianzio vya mazungumzo
+- **Violezo vya Mtiririko wa Kazi**: Mfuatano sanifu wa kazi na mwingiliano wa kawaida
+- **Mifano ya Few-shot**: Violezo vya maagizo ya modeli vinavyotegemea mifano
+- **Maagizo Yanayochaguliwa na Host**: Violezo ambavyo host inaweza kujumuisha katika muktadha wa modeli; si njia ya seva kubadilisha maagizo ya mfumo ya host
+- **Violezo Vinavyobadilika**: Vidokezo vyenye vigezo vinavyojirekebisha kulingana na miktadha mahususi
+
+Vidokezo vinaunga mkono ubadilishaji wa vigezo na vinaweza kugunduliwa kupitia `prompts/list` na kurejeshwa kwa kutumia `prompts/get`:
 
 ```markdown
 Generate a {{task_type}} for {{product}} targeting {{audience}} with the following requirements: {{requirements}}
 ```
 
+Haya ni maandishi ya mfano wa kiolezo, si ujumbe wa MCP unaotumwa kupitia waya wala
+sintaksia inayohitajika ya uingizaji wa thamani. Seva hutekeleza ubadilishaji wa hoja; kwa kawaida mtumiaji
+huchagua kidokezo kupitia host.
+
 #### Zana
 
-**Zana** ni kazi zinazotekelezwa ambazo miundo ya AI inaweza kuitisha kutekeleza vitendo maalum. Zinawakilisha "vitenzi" vya mfumo wa MCP, kuwezesha miundo kuingiliana na mifumo ya nje:
+**Zana** ni vitendaji vinavyoweza kutekelezwa ambavyo modeli inaweza kupendekeza vitumike. Host hutekeleza ukaguzi wa sera na idhini, kisha client yake ya MCP hutuma ombi la matumizi kwa seva. Zana ni "vitenzi" vya mfumo ikolojia wa MCP:
 
-- **Kazi Zinazotekelezwa**: Operesheni za pekee zinazoweza kuitishwa na miundo kwa vigezo maalum
-- **Uunganishaji wa Mifumo ya Nje**: Simu za API, maswali ya hifadhidata, operesheni za faili, mahesabu
-- **Utambulisho wa Kipekee**: Kila zana ina jina la kipekee, maelezo, na muundo wa vigezo
-- **Ingizo/Mwisho ulioandaliwa**: Zana zinakubali vigezo vilivyothibitishwa na kurudisha majibu yaliyo na muundo na aina
-- **Uwezo wa Vitendo**: Kuwezesha miundo kutekeleza vitendo halisi na kupata data inayoendelea
+- **Vitendaji Vinavyotekelezeka**: Shughuli mahsusi ambazo modeli zinaweza kuita kwa kutumia vigezo mahususi
+- **Ujumuishaji wa Mifumo ya Nje**: Miito ya API, maswali ya hifadhidata, shughuli za faili na mahesabu
+- **Utambulisho wa Kipekee**: Kila zana ina jina, maelezo na schema ya vigezo ya kipekee
+- **Ingizo na Towe Zilizopangwa/I**: Zana hupokea vigezo vilivyothibitishwa na kurudisha majibu yaliyopangwa na yenye aina bainifu
+- **Uwezo wa Kutenda**: Huwezesha modeli kutekeleza vitendo katika ulimwengu halisi na kupata data ya moja kwa moja
 
-Zana zinafafanuliwa kwa Schema ya JSON kwa ajili ya uthibitishaji wa vigezo na kugunduliwa kupitia `tools/list` na kutekelezwa kupitia `tools/call`. Zana pia zinaweza kujumuisha **ikoni** kama metadata ya ziada kwa uwasilishaji bora wa kiolesura.
+Zana hufafanuliwa kwa JSON Schema ili kuthibitisha vigezo na hugunduliwa kupitia `tools/list` na kutekelezwa kupitia `tools/call`. Zana pia zinaweza kujumuisha **ikoni** kama metadata ya ziada kwa uwasilishaji bora wa kiolesura cha mtumiaji.
 
-**Maelezo ya Zana**: Zana zinaunga mkono maelezo ya tabia (kwa mfano, `readOnlyHint`, `destructiveHint`) yanayobainisha ikiwa zana ni ya kusoma tu au hatari, kusaidia wateja kufanya maamuzi sahihi kuhusu utekelezaji wa zana.
+**Vidokezo vya Zana**: Zana zinaunga mkono vidokezo vya kitabia (kwa mfano, `readOnlyHint`, `destructiveHint`) vinavyoeleza tabia iliyokusudiwa. Hivi ni vidokezo visivyoaminika, si ruhusa wala uthibitisho wa usalama.
 
-Mfano wa ufafanuzi wa zana:
+Ufafanuzi huu wa zana wa kimawazo ni data ya itifaki, si mwito wa usajili wa SDK:
 
-```typescript
-server.tool(
-  "search_products", 
-  {
-    query: z.string().describe("Search query for products"),
-    category: z.string().optional().describe("Product category filter"),
-    max_results: z.number().default(10).describe("Maximum results to return")
-  }, 
-  async (params) => {
-    // Fanya utafutaji na rudisha matokeo yaliyo na muundo
-    return await productService.search(params);
+```json
+{
+  "name": "search_products",
+  "description": "Search the product catalog",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "query": { "type": "string", "minLength": 1 },
+      "category": { "type": "string" },
+      "max_results": { "type": "integer", "minimum": 1, "maximum": 100 }
+    },
+    "required": ["query"],
+    "additionalProperties": false
   }
-);
+}
 ```
 
-## Vituasili vya Wateja
+Seva huthibitisha hoja na kutumia thamani chaguomsingi za hoja zilizoachwa katika
+utekelezaji wake; maelezo ya JSON Schema `default` hayajazi thamani.
+Unaporekebisha zana za MCP kwa ajili ya mtoa huduma wa modeli, hifadhi
+`inputSchema`kamili, ikijumuisha `$defs`, marejeleo na maneno muhimu ya utungaji. Usiiunde upya
+kwa kutumia tu `properties` na `required`. Ikiwa mtoa huduma
+hakaiuni kipengele cha schema, ripoti kizuizi hicho badala ya kukiondoa kimyakimya
+vizuizi. Endelea na uthibitishaji upande wa seva hata kama host pia huthibitisha.
+Tazama [kanuni za mwisho za schema ya zana](https://modelcontextprotocol.io/specification/2026-07-28/server/tools).
 
-Kwenye Itifaki ya Muktadha wa Mfano (MCP), **wateja** wanaweza kuonyesha vituasili vinavyozwia seva kuomba uwezo zaidi kutoka kwa programu mwenyeji. Vituasili hivi vya upande wa mteja vinaruhusu utekelezaji tajiri zaidi na mwingiliano mzuri wa seva unaoweza kupata uwezo wa miundo ya AI na mwingiliano wa watumiaji.
+## Vipengele msingi vya mteja
 
-### Sampuli
+Katika Model Context Protocol (MCP), **clients** zinaweza kutoa vipengele msingi vinavyowezesha seva kuomba uwezo wa ziada kutoka kwa programu mwenyeji. Vipengele hivi vya upande wa mteja huruhusu utekelezaji wa seva ulio tajiri na shirikishi zaidi, unaoweza kufikia uwezo wa modeli za AI na mwingiliano wa watumiaji.
 
-> **Taarifa ya Kuachwa:** mgombea wa toleo la `2026-07-28` hutoa Sampuli kama kiwango kilichoachwa kwa faida ya ujumuishaji wa moja kwa moja na API za wasambazaji wa LLM. Inaendelea kufanya kazi katika `2025-11-25` na kwa angalau mwaka mmoja baada ya kuachwa, lakini miundo mipya inapaswa kutumia mfano uliobadilishwa. Tazama [Mabadiliko katika MCP: Mgombea wa Toleo la 2026-07-28](./mcp-2026-07-28-release-candidate.md).
+### Sampling
 
-**Sampuli** inaruhusu seva kuomba ukamilifu wa modeli ya lugha kutoka kwa programu ya AI ya mteja. Vituasili hii inawawezesha seva kufikia uwezo wa LLM bila kuingiza utegemezi wa modeli:
+> **Imeacha kutumika katika MCP `2026-07-28`:** Sampling bado inapatikana kwa ajili ya
+> utangamano, lakini utekelezaji mpya unapaswa kuunganishwa moja kwa moja na API ya mtoa huduma wa LLM
+> na inaweza kuondolewa katika toleo la kwanza la vipimo litakalotolewa
+> tarehe 28 Julai 2027 au baadaye. Tazama
+> [Mabadiliko katika MCP: Vipimo vya 2026-07-28](./mcp-2026-07-28.md).
 
-- **Upatikanaji Huru wa Mfano**: Seva zinaweza kuomba ukamilifu bila kujumuisha SDK za LLM au kusimamia upatikanaji wa modeli
-- **AI Inayoanzishwa na Seva**: Inawezesha seva kuzalisha maudhui kwa uhuru kwa kutumia mfano wa AI wa mteja
-- **Mwingiliano wa Kurudia wa LLM**: Inasaidia hali ngumu ambapo seva zinahitaji msaada wa AI kwa usindikaji
-- **Uzalishaji wa Maudhui Yanayobadilika**: Inaruhusu seva kuunda majibu ya muktadha kwa kutumia mfano wa mwenyeji
-- **Msaada wa Kuwaita Zana**: Seva zinaweza kujumuisha vigezo vya `tools` na `toolChoice` kuwezesha mfano wa mteja kuitisha zana wakati wa sampuli
+**Sampling** huruhusu seva kuomba ukamilishaji wa modeli ya lugha kutoka kwa programu ya AI ya mteja. Kipengele hiki huwezesha seva kufikia uwezo wa LLM bila kujumuisha utegemezi wa modeli zake:
 
-Sampuli huanzishwa kupitia njia ya `sampling/complete`, ambapo seva hutuma maombi ya ukamilifu kwa wateja.
+- **Ufikiaji Usiofungamana na Modeli**: Seva zinaweza kuomba ukamilishaji bila kujumuisha SDK za LLM au kusimamia ufikiaji wa modeli
+- **AI Inayohusu Ombi Mahususi**: Seva inaweza kuomba ukamilishaji inaposhughulikia ombi la mteja linaloungwa mkono, kwa kutegemea sera ya host
+- **Mwingiliano wa LLM wa Kujirudia**: Husaidia hali changamano ambapo seva zinahitaji usaidizi wa AI katika uchakataji
+- **Uzalishaji wa Maudhui Yanayobadilika**: Hurusu seva kuunda majibu ya muktadha kwa kutumia modeli ya host
+- **Usaidizi wa Kuita Zana**: Seva zinaweza kujumuisha `tools` na `toolChoice` vigezo ili kuruhusu modeli ya mteja kuita zana wakati wa sampling
 
-### Mizizi
+Katika toleo hili, sampling ya utangamano hujumuisha `sampling/createMessage` ndani ya
+a `InputRequiredResult`; si RPC huru kutoka seva kwenda kwa mteja.
 
-> **Taarifa ya Kuachwa:** mgombea wa toleo la `2026-07-28` hutoa Mizizi kama kiwango kilichoachwa kwa faida ya vigezo vya zana, URI za rasilimali, au usanifu wa seva. Inaendelea kufanya kazi katika `2025-11-25` na kwa angalau mwaka mmoja baada ya kuachwa. Tazama [Mabadiliko katika MCP: Mgombea wa Toleo la 2026-07-28](./mcp-2026-07-28-release-candidate.md).
+### Roots
 
-**Mizizi** hutoa njia iliyowekwa viwango ya wateja kuonyesha mipaka ya mfumo wa faili kwa seva, kusaidia seva kuelewa ni folda na faili gani wanazo ruhusa ya kufikia:
+> **Imeacha kutumika katika MCP `2026-07-28`:** Roots bado zinapatikana kwa ajili ya
+> utangamano, lakini utekelezaji mpya unapaswa kupitisha saraka au faili kupitia
+> vigezo vya zana, URI za rasilimali, au usanidi wa seva. Roots zinaweza
+> kuondolewa katika marekebisho ya kwanza ya vipimo yatakayotolewa kuanzia Julai
+> 28, 2027. Tazama
+> [Mabadiliko katika MCP: Vipimo vya 2026-07-28](./mcp-2026-07-28.md).
 
-- **Mipaka ya Mfumo wa Faili**: Bainisha mipaka ya maeneo ambayo seva zinaweza kufanya kazi ndani ya mfumo wa faili
-- **Udhibiti wa Upatikanaji**: Saidia seva kuelewa ni folda na faili gani wanazo ruhusa ya kufikia
-- **Masasisho Yanayobadilika**: Wateja wanaweza kuarifu seva wakati orodha ya mizizi inabadilika
-- **Utambulisho wa Kulingana na URI**: Mizizi hutumia URIs za `file://` kutambua folda na faili zinazopatikana
+**Roots** hutoa njia sanifu kwa wateja kutambua maeneo ya mfumo wa faili
+yanayohusika na seva:
 
-Mizizi hugunduliwa kupitia njia ya `roots/list`, na wateja hutuma `notifications/roots/list_changed` wakati mizizi inapo badilika.
+- **Vidokezo vya Mfumo wa Faili**: Tambua saraka na faili zinazohusika na ombi
+- **Uidhinishaji Tofauti**: Usitoe ufikiaji au kuweka mpaka wa usalama
+- **Uwezo kwa Kila Ombi**: Wateja hutangaza uwezo wa Roots katika metadata ya ombi
+- **Utambulisho Unaotegemea URI**: Roots hutumia `file://` URI kutambua saraka na faili zinazoweza kufikiwa
 
-### Ukiwa  
+Katika MCP `2026-07-28`, seva huomba `roots/list` kupitia
+`InputRequiredResult` wakati wa kushughulikia ombi linaloungwa mkono la mteja. Mteja
+hurejesha roots mteja anapojaribu tena ombi hilo la awali.
 
-**Ukiwa** unawawezesha seva kuomba taarifa zaidi au uthibitisho kutoka kwa watumiaji kupitia kiolesura cha mteja:
+### Uchochezi wa Taarifa
 
-- **Maombi ya Uingizaji wa Mtumiaji**: Seva zinaweza kuomba taarifa zaidi inapohitajika kwa utekelezaji wa zana
-- **Mizunguko ya Uthibitisho**: Kuomba idhini ya mtumiaji kwa shughuli nyeti au zenye athari kubwa
-- **Mtiririko wa Kazi wa Kuingiliana**: Kuwezesha seva kuunda mwingiliano wa mtumiaji hatua kwa hatua
-- **Ukusanyaji wa Vigezo Vinavyobadilika**: Kukusanya vigezo vilivyokosa au hiari wakati wa utekelezaji wa zana
+**Uchochezi wa Taarifa** huwezesha seva kuomba maelezo ya ziada au uthibitisho kutoka kwa watumiaji kupitia kiolesura cha mteja:
 
-Maombi ya ukitishaji hufanywa kwa kutumia njia ya `elicitation/request` kukusanya uingizaji wa mtumiaji kupitia kiolesura cha mteja.
+- **Maombi ya Ingizo la Mtumiaji**: Seva zinaweza kuomba maelezo ya ziada yanapohitajika ili kutekeleza zana
+- **Vidadisi vya Uthibitisho**: Omba idhini ya mtumiaji kwa shughuli nyeti au zenye athari kubwa
+- **Mtiririko wa Kazi Shirikishi**: Wezesha seva kuunda mwingiliano wa mtumiaji wa hatua kwa hatua
+- **Ukusanyaji wa Vigezo kwa Nguvu**: Kusanya vigezo vinavyokosekana au vya hiari wakati wa utekelezaji wa zana
 
-**Ukiwa wa Hali ya URL**: Seva pia zinaweza kuomba mwingiliano wa mtumiaji wenye msingi wa URL, kuruhusu seva kuelekeza watumiaji kwenye kurasa za mtandao za nje kwa uthibitishaji, uthibitisho, au uingizaji wa data.
+Uchochezi wa taarifa hutumia mbinu ya `elicitation/create` ndani ya
+`InputRequiredResult` kukusanya ingizo la mtumiaji kupitia kiolesura cha mteja.
+Mwenyeji lazima atangaze uwezo husika wa uchochezi wa taarifa. Anaweza kukataa
+au kughairi, na seva haipaswi kudhani kuwa jaribio jingine litafanyika. Uchochezi wa taarifa kwa fomu
+haupaswi kukusanya manenosiri, tokeni au taarifa nyingine nyeti za uthibitishaji.
 
-### Kurekodi
+**Uchochezi wa Taarifa kwa Hali ya URL**: Seva zinaweza kuomba mwingiliano wa wavuti nje ya mfumo.
+Mwenyeji huonyesha lengwa ili mtumiaji alipitie; kukamilisha mwingiliano huo
+si idhini yenyewe ya kutekeleza kitendo cha zana kisichohusiana. Katika
+marekebisho haya, mteja hujua matokeo kwa kujaribu tena ombi la awali, si
+kupitia `notifications/elicitation/complete`.
 
+### Uwekaji wa Kumbukumbu
 
-> **Taarifa ya Kuachwa Kutumika:** mgombea wa kutolewa `2026-07-28` unaashiria Logging kama haitegekwi tena kwa faida ya `stderr` kwa usafirishaji wa stdio na OpenTelemetry kwa uangalizi wa muundo. Inaendelea kufanya kazi katika `2025-11-25` na kwa angalau mwaka mmoja baada ya kuachwa kutumika. Angalia [Kitu Kinachobadilika MCP: Mgombea wa Kutolewa wa 2026-07-28](./mcp-2026-07-28-release-candidate.md).
+> **Imepitwa na wakati katika MCP `2026-07-28`:** Uwekaji wa kumbukumbu bado unapatikana kwa
+> uendelezaji wa uoanifu, lakini utekelezaji mpya unapaswa kutumia `stderr` pamoja na stdio na
+> OpenTelemetry kwa uangalizi uliopangwa. Uwekaji wa kumbukumbu unaweza kuondolewa
+> katika marekebisho ya kwanza ya vipimo yatakayotolewa kuanzia Julai 28, 2027. Tazama
+> [Mabadiliko katika MCP: Vipimo vya 2026-07-28](./mcp-2026-07-28.md).
 
-**Logging** inaruhusu seva kutuma ujumbe wa rekodi ulio na muundo kwa wateja kwa ajili ya utatuzi wa matatizo, ufuatiliaji, na uonekano wa kiutendaji:
+**Uwekaji wa Kumbukumbu** huruhusu seva kutuma ujumbe wa kumbukumbu uliopangwa kwa wateja kwa ajili ya utatuzi, ufuatiliaji na mwonekano wa shughuli:
 
-- **Msaada wa Utatuzi:** Wasaidia seva kutoa rekodi za kina za utekelezaji kwa ajili ya utatuzi wa matatizo
-- **Ufuatiliaji wa Kiutendaji:** Tuma taarifa za hali na vipimo vya utendaji kwa wateja
-- **Ripoti za Makosa:** Toa muktadha wa makosa ya kina na taarifa za uchunguzi
-- **Mfuatano wa Ukaguzi:** Unda rekodi kamili za shughuli na maamuzi ya seva
+- **Usaidizi wa Utatuzi**: Wezesha seva kutoa kumbukumbu za kina za utekelezaji kwa ajili ya kutatua matatizo
+- **Ufuatiliaji wa Uendeshaji**: Tuma masasisho ya hali na vipimo vya utendaji kwa wateja
+- **Kuripoti Hitilafu**: Toa muktadha wa kina wa hitilafu na maelezo ya uchunguzi
+- **Rekodi za Ukaguzi**: Unda kumbukumbu za kina za shughuli na maamuzi ya seva
 
-Ujumbe wa logging hutumwa kwa wateja kutoa uwazi katika shughuli za seva na kuwezesha utatuzi wa matatizo.
+Uwekaji wa kumbukumbu kwa ajili ya uoanifu unahitaji `io.modelcontextprotocol/logLevel` katika
+ya ombi lililoanzisha `_meta`; bila hiyo, seva haipaswi kutoa
+`notifications/message`. `logging/setLevel` iliondolewa. Usiandike kamwe kumbukumbu za uchunguzi
+kwenye stdout ya seva ya stdio, ambayo imetengwa kwa ujumbe wa itifaki.
 
-## Mtiririko wa Taarifa katika MCP
+## Mtiririko wa taarifa katika MCP
 
-Itifaki ya Muktadha wa Mfano (MCP) inaeleza mtiririko wa taarifa ulio na muundo kati ya mwenyeji, wateja, seva, na mifano. Kuelewa mtiririko huu husaidia kufafanua jinsi maombi ya mtumiaji yanavyosindikwa na jinsi zana na data za nje zinavyoingizwa katika majibu ya mfano.
+Itifaki ya Muktadha wa Modeli (MCP) hufafanua mtiririko wa taarifa uliopangwa kati ya wenyeji, wateja, seva na modeli. Kuelewa mtiririko huu husaidia kufafanua jinsi maombi ya mtumiaji yanavyoshughulikiwa na jinsi zana na data za nje zinavyounganishwa katika majibu ya modeli.
 
-- **Mwanzilishi wa Muunganisho ni Mwenyeji**  
-  Programu mwenyeji (kama IDE au kiolesura cha mazungumzo) huanzisha muunganisho na seva ya MCP, kwa kawaida kupitia STDIO, WebSocket, au usafirishaji mwingine unaoendeshwa.
+- **Mwenyeji Huunda Mteja**
+  Mwenyeji huunda mteja wa itifaki kwa seva kwa kutumia stdio au HTTP Inayotiririka, ambazo ndizo njia mbili sanifu za usafirishaji. Njia maalum za usafirishaji zinahitaji makubaliano ya wazi; WebSocket si njia sanifu ya usafirishaji ya MCP.
 
-- **Majadiliano ya Uwezo**  
-  Mteja (aliyejengwa ndani ya mwenyeji) na seva hubadilishana taarifa kuhusu sifa zao zinazounga mkono, zana, rasilimali, na matoleo ya itifaki. Hii huhakikisha pande zote zinaelewa ni uwezo gani unaopatikana kwa kikao.
+- **Ugunduzi wa Toleo na Uwezo**
+  Mteja anaweza kuita `server/discover` ili kujua matoleo na uwezo unaoungwa mkono na seva. Kila ombi hubeba toleo lake na uwezo wa mteja katika `_meta`; hakuna mchakato wa kuanzisha mawasiliano unaoweka kipindi.
 
 - **Ombi la Mtumiaji**  
-  Mtumiaji huingiliana na mwenyeji (mfano, kuingiza ombi au amri). Mwenyeji hukusanya maingizo haya na kuyaweka kwa mteja kwa usindikaji.
+  Mtumiaji huwasiliana na mwenyeji (kwa mfano, huingiza kidokezo au amri). Mwenyeji huratibu mazungumzo ya modeli; mteja wa MCP hamchukui nafasi mwenyeji wala kuiita modeli kwa niaba yake.
 
 - **Matumizi ya Rasilimali au Zana**  
-  - Mteja anaweza kuomba muktadha wa ziada au rasilimali kutoka seva (kama faili, rekodi za hifadhidata, au makala za msingi wa maarifa) ili kuimarisha uelewa wa mfano.
-  - Ikiwa mfano unahitimisha kuwa zana inahitajika (mfano, kupata data, kufanya hesabu, au kuita API), mteja hutuma ombi la kuitisha zana kwa seva, akielezea jina la zana na vigezo.
+  - Mteja anaweza kuomba muktadha au rasilimali za ziada kutoka kwa seva (kama vile faili, maingizo ya hifadhidata au makala za hifadhidata ya maarifa) ili kuboresha uelewa wa modeli.
+  - Ikiwa modeli itapendekeza zana (kwa mfano, kupata data au kufanya hesabu), mwenyeji hukagua ruhusa na idhini yoyote inayohitajika kabla mteja wake hajatuma jina na hoja kwa seva.
 
 - **Utekelezaji wa Seva**  
-  Seva hupokea ombi la rasilimali au zana, hufanya shughuli zinazohitajika (kama kuendesha kazi, kuulizia hifadhidata, au kupata faili), na hurudisha matokeo kwa mteja katika muundo ulio wazi.
+  Seva hupokea ombi la rasilimali au zana, kisha hutekeleza shughuli zinazohitajika (kama vile kuendesha kitendakazi, kuuliza hifadhidata au kupata faili), na kurudisha matokeo kwa mteja katika muundo uliopangwa.
 
 - **Uundaji wa Jibu**  
-  Mteja huunganisha majibu ya seva (data ya rasilimali, matokeo ya zana, n.k.) katika mwingiliano unaoendelea wa mfano. Mfano hutumia taarifa hii kutengeneza jibu kamili na linaloendana na muktadha.
+  Mteja hurudisha matokeo ya itifaki kwa mwenyeji. Mwenyeji huchukulia maudhui ya seva kuwa data isiyoaminika na huamua cha kujumuisha katika mwingiliano wa modeli.
 
 - **Uwasilishaji wa Matokeo**  
-  Mwenyeji hupokea matokeo ya mwisho kutoka kwa mteja na kuiwasilisha kwa mtumiaji, mara nyingi pamoja na maandishi yaliyotengenezwa na mfano na matokeo yoyote kutoka kwa utekelezaji wa zana au upokezi wa rasilimali.
+  Mwenyeji huwasilisha jibu la modeli na matokeo husika ya zana au rasilimali kwa mtumiaji. MCP haisanifishi API ya mtoa modeli au kiolesura cha mtumiaji cha mwenyeji.
 
-Mtiririko huu unamuwezesha MCP kusaidia programu za AI zenye mwingiliano mkubwa, ufahamu wa muktadha kwa urahisi kuunganisha mifano na zana na vyanzo vya data vya nje.
+Mtiririko huu huwezesha MCP kusaidia programu za AI za hali ya juu, shirikishi na zinazozingatia muktadha kwa kuunganisha modeli na zana na vyanzo vya data vya nje bila usumbufu.
 
-## Miundo na Tabaka za Itifaki
+## Usanifu na tabaka za itifaki
 
-MCP ina tabaka mbili tofauti za usanifu zinazoshirikiana kutoa mfumo kamili wa mawasiliano:
+MCP ina tabaka mbili tofauti za usanifu zinazofanya kazi pamoja ili kutoa mfumo kamili wa mawasiliano:
 
-### Tabaka la Data
+### Tabaka la data
 
-**Tabaka la Data** linafanya utekelezaji wa msingi wa itifaki ya MCP kwa kutumia **JSON-RPC 2.0** kama msingi wake. Tabaka hili linaeleza muundo wa ujumbe, maana, na mifumo ya mwingiliano:
+The **Tabaka la Data** hutekeleza itifaki kuu ya MCP kwa kutumia **JSON-RPC 2.0** kama msingi wake. Tabaka hili hufafanua muundo wa ujumbe, maana zake na mifumo ya mwingiliano:
 
-#### Vipengele Muhimu:
+#### Vipengele vya msingi
 
-- **Itifaki ya JSON-RPC 2.0**: Mawasiliano yote hutumia fomati ya ujumbe ya JSON-RPC 2.0 iliyosawazishwa kwa simu za mbinu, majibu, na taarifa
-- **Usimamizi wa Mzunguko wa Maisha**: Hushughulikia kuanzishwa kwa muunganisho, majadiliano ya uwezo, na kufungwa kwa kikao kati ya wateja na seva
-- **Asili za Seva**: Inaruhusu seva kutoa kazi za msingi kupitia zana, rasilimali, na maelekezo
-- **Asili za Mteja**: Inaruhusu seva kuomba sampuli kutoka kwa LLMs, kuibua maingizo ya mtumiaji, na kutuma ujumbe wa rekodi
-- **Taarifa za Muda Halisi**: Inasaidia taarifa zisizopangwa kwa mabadiliko ya hali bila kuhoji mara kwa mara
+- **Itifaki ya JSON-RPC 2.0**: Mawasiliano yote hutumia muundo sanifu wa ujumbe wa JSON-RPC 2.0 kwa miito ya mbinu, majibu na arifa
+- **Utoaji wa Matoleo na Ugunduzi**: Hutangaza toleo la itifaki na uwezo wa mteja kwa kila ombi; `server/discover` huonyesha usaidizi wa seva
+- **Vipengele vya Seva**: Huwezesha seva kutoa utendakazi wa msingi kupitia zana, rasilimali na vidokezo
+- **Ingizo la Mteja**: Hutumia MRTR kwa uchochezi wa taarifa kwa mtumiaji (kuomba ingizo la ziada); Sampling na Roots bado ni vipengele vya uoanifu vilivyopitwa na wakati
+- **Arifa**: Hutenganisha usajili wa hiari wa mabadiliko na maendeleo yanayohusiana na ombi
 
-#### Sifa za Msingi:
+#### Sifa muhimu
 
-- **Majadiliano ya Matoleo ya Itifaki**: Inatumia toleo lililotegemea tarehe (YYYY-MM-DD) kuhakikisha uthabiti
-- **Uvumbuzi wa Uwezo**: Wateja na seva hubadilishana taarifa za sifa zinazoungwa mkono wakati wa kuanzishwa
-- **Vikao Vyenye Hali**: Huhifadhi hali ya muunganisho katika mwingiliano mingi kwa mfululizo
+- **Majadiliano ya Toleo la Itifaki**: Hutumia utoaji wa matoleo unaotegemea tarehe (YYYY-MM-DD) ili kuhakikisha uoanifu
+- **Ugunduzi wa Uwezo**: Wateja wanaweza kugundua uwezo wa seva na kutangaza uwezo wao katika kila ombi
+- **Hali ya Programu Iliyo Wazi**: Hali hurejelewa kupitia hoja za kawaida kama vile kishikio cha kikapu kilichotolewa na seva, si kupitia vipindi fiche vya itifaki; kishikio hakichukui nafasi ya uidhinishaji
 
-### Tabaka la Usafirishaji
+### Tabaka la usafirishaji
 
-**Tabaka la Usafirishaji** husimamia njia za mawasiliano, ufafanuzi wa ujumbe, na uthibitishaji kati ya washiriki wa MCP:
+The **Tabaka la Usafirishaji** husimamia njia za mawasiliano, uundaji wa fremu za ujumbe na uthibitishaji kati ya washiriki wa MCP:
 
-#### Mbinu Zinazounga Mkono za Usafirishaji:
+#### Mbinu za usafirishaji zinazoungwa mkono
 
 1. **Usafirishaji wa STDIO**:
-   - Inatumia mitiririko ya pembejeo/pembezoni kwa mawasiliano ya moja kwa moja ya mchakato
-   - Inafaa kwa michakato ya ndani katika mashine ile ile bila mzigo wa mtandao
-   - Inatumiwa sana kwa utekelezaji wa seva za MCP za ndani
+   - Hutumia JSON iliyotenganishwa kwa mistari mipya kupitia ingizo la kawaida/na matokeo kwa mawasiliano ya moja kwa moja ya mchakato
+   - Inafaa kwa michakato ya ndani kwenye mashine moja bila msikilizaji wa HTTP
+   - Hutumika kwa kawaida katika utekelezaji wa seva za MCP za ndani
 
-2. **Usafirishaji wa HTTP Unaoweza Kuingizwa Mtiririko**:
-   - Inatumia POST ya HTTP kwa ujumbe wa mteja kwenda seva  
-   - Chaguo la Matukio Yanayotumwa na Seva (SSE) kwa uhuishaji wa mfululizo kutoka seva kwenda mteja
-   - Inaruhusu mawasiliano ya seva ya mbali kupitia mitandao
-   - Inasaidia uthibitishaji wa HTTP wa kawaida (alama za kubeba, funguo za API, vichwa vya kawaida)
-   - MCP inapendekeza OAuth kwa uthibitishaji salama unaotegemea alama
+2. **Usafirishaji wa HTTP Inayotiririka**:
+   - Hutumia HTTP POST kwa ujumbe kutoka kwa mteja kwenda kwa seva  
+   - Hurejesha JSON au Matukio Yanayotumwa na Seva yanayohusu ombi (SSE) jibu, mtiririko wa matukio kupitia HTTP; wateja wa HTTP lazima waunge mkono yote mawili
+   - Huwezesha mawasiliano ya seva za mbali kupitia mitandao
+   - Hutumia vipimo vya uidhinishaji vya OAuth vya MCP kwa seva za mbali zinazolindwa
+   - Haina mtiririko wa pekee wa matukio wa GET; mabadiliko yaliyochaguliwa hutumia mtiririko wa majibu ya `subscriptions/listen` POST
 
-#### Ufafanuzi wa Usafirishaji:
+#### Uondoaji wa utegemezi wa usafirishaji
 
-Tabaka la usafirishaji linaifanya maelezo ya mawasiliano kuwa huru na tabaka la data, kuwezesha fomati hiyo hiyo ya ujumbe ya JSON-RPC 2.0 katika mbinu zote za usafirishaji. Ufafanuzi huu unaruhusu programu kubadili kati ya seva za ndani na za mbali kwa urahisi.
+Tabaka la usafirishaji huficha maelezo ya mawasiliano kutoka kwa tabaka la data, na kuwezesha kutumia muundo uleule wa ujumbe wa JSON-RPC 2.0 katika mbinu zote za usafirishaji. Uondoaji huu huruhusu programu kubadilisha seva za ndani na za mbali kwa urahisi.
 
-### Mambo ya Usalama
+### Mazingatio ya usalama
 
-Utekelezaji wa MCP lazima uzingatie kanuni kadhaa muhimu za usalama ili kuhakikisha mwingiliano salama, wa kuaminika, na usio na hatari katika shughuli zote za itifaki:
+Utekelezaji wa MCP lazima uzingatie kanuni kadhaa muhimu za usalama ili kuhakikisha mwingiliano salama na wa kuaminika katika shughuli zote za itifaki:
 
-- **Idhini na Udhibiti wa Mtumiaji**: Watumiaji lazima watoe idhini wazi kabla data yoyote ipatikane au shughuli zozote zifanyike. Wanapaswa kuwa na udhibiti wa wazi juu ya data gani inashirikiwa na ni vitendo gani vilivyoidhinishwa, vinavyoungwa mkono na kiolesura cha mtumiaji kinachokubalika kwa upitiaji na kuidhinisha shughuli.
+- **Idhini na Udhibiti wa Mtumiaji**: Watumiaji lazima watoe idhini ya wazi kabla ya kufikia data au kutekeleza shughuli zozote. Wanapaswa kuwa na udhibiti dhahiri juu ya data inayoshirikiwa na vitendo vinavyoidhinishwa, huku wakiwezeshwa na violesura angavu vya kupitia na kuidhinisha shughuli.
 
-- **Usiri wa Data**: Data ya mtumiaji inapaswa kuonyeshwa tu kwa idhini ya wazi na lazima ilindwe na udhibiti madhubuti wa upatikanaji. Utekelezaji wa MCP lazima ulinde dhidi ya usambazaji usioidhinishwa wa data na kuhakikisha faragha inahifadhiwa katika mwingiliano wote.
+- **Faragha ya Data**: Data ya mtumiaji inapaswa kufichuliwa tu kwa idhini ya wazi na lazima ilindwe kwa vidhibiti vinavyofaa vya ufikiaji. Utekelezaji wa MCP lazima ulinde dhidi ya uhamishaji wa data usioidhinishwa na kuhakikisha faragha inadumishwa katika mwingiliano wote.
 
-- **Usalama wa Zana**: Kabla ya kuitisha zana yoyote, idhini ya wazi ya mtumiaji inahitajika. Watumiaji wanapaswa kuelewa kazi ya kila zana, na mipaka madhubuti ya usalama lazima itekelezwe kuzuia utekelezaji hatari au usiozuilika wa zana.
+- **Usalama wa Zana**: Fanya zana zinazopatikana na matumizi yake yaonekane, hakikisha watumiaji wanaweza kuzikataa, na uthibitishe shughuli nyeti au zenye matokeo makubwa. MCP haihitaji kidadisi tofauti cha uthibitisho kwa kila mwito. Uidhinishaji wa upande wa seva bado unahitajika hata kama mwenyeji ameidhinisha mwito huo.
 
-Kwa kufuata kanuni hizi za usalama, MCP huhakikisha imani ya mtumiaji, usiri, na usalama vinadumishwa katika mwingiliano wote wa itifaki huku ikiruhusu ujumuishaji mkubwa wa AI.
+Haya ni majukumu ya utekelezaji, si dhamana zinazotolewa kwa sababu tu ya
+kutumia MCP. Kwa HTTP, thibitisha `Origin`, funga wasikilizaji wa uundaji wa ndani kwenye
+loopback, na uthibitishe maombi yaliyolindwa. Tazama
+[mahitaji ya usalama wa usafirishaji](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#security-%26-endpoint).
 
-## Mifano ya Msimbo: Vipengele Muhimu
+## Mifano ya msimbo: vipengele muhimu
 
-Hapo chini ni mifano ya misimbo katika lugha kadhaa maarufu inayoonyesha jinsi ya kutekeleza vipengele muhimu vya seva ya MCP na zana.
+Seva hizi kamili za stdio hutoa `add` zana. Hesabu hufanya mfano huu
+uwe wa matokeo yanayojirudia: hauhitaji API ya hali ya hewa, vitambulisho vya kuingia au akaunti ya mtoa modeli.
+Kila SDK hushughulikia uundaji wa fremu, ugunduzi, metadata ya kila ombi na bahasha za matokeo.
+Tumia mteja aliyesanidiwa kwa MCP `2026-07-28`, si mteja wa `initialize`pekee.
+Hii ni utekelezaji wa marejeleo, si sharti la zoezi la
+dhana. Kwa usanidi unaoongozwa, endesha
+[somo la seva ya kwanza](../03-GettingStarted/01-first-server/README.md) badala yake;
+linatoa mazingira na mtiririko wa kazi wa majaribio.
 
-### Mfano wa .NET: Kuunda Seva Rahisi ya MCP na Zana
+### .NET: sifa na uwekaji wa utegemezi
 
-Hapa kuna mfano wa msimbo wa .NET unaoonyesha jinsi ya kutekeleza seva rahisi ya MCP na zana maalum. Mfano huu unaonyesha jinsi ya kufafanua na kusajili zana, kushughulikia maombi, na kuunganisha seva kwa kutumia Itifaki ya Muktadha wa Mfano.
+Ukitumia .NET SDK 10, unda mradi wa kiweko na uongeze vifurushi vilivyowekwa matoleo haya:
+
+```shell
+dotnet new console -f net10.0 -n ConceptsServer
+cd ConceptsServer
+dotnet add package ModelContextProtocol --version 2.4.0
+dotnet add package Microsoft.Extensions.Hosting --version 10.0.15
+```
+
+Badilisha `Program.cs` na:
 
 ```csharp
-using System;
-using System.Threading.Tasks;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Server;
-using ModelContextProtocol.Server.Transport;
-using ModelContextProtocol.Server.Tools;
+using System.ComponentModel;
 
-public class WeatherServer
-{
-    public static async Task Main(string[] args)
-    {
-        // Create an MCP server
-        var server = new McpServer(
-            name: "Weather MCP Server",
-            version: "1.0.0"
-        );
-        
-        // Register our custom weather tool
-        server.AddTool<string, WeatherData>("weatherTool", 
-            description: "Gets current weather for a location",
-            execute: async (location) => {
-                // Call weather API (simplified)
-                var weatherData = await GetWeatherDataAsync(location);
-                return weatherData;
-            });
-        
-        // Connect the server using stdio transport
-        var transport = new StdioServerTransport();
-        await server.ConnectAsync(transport);
-        
-        Console.WriteLine("Weather MCP Server started");
-        
-        // Keep the server running until process is terminated
-        await Task.Delay(-1);
-    }
-    
-    private static async Task<WeatherData> GetWeatherDataAsync(string location)
-    {
-        // This would normally call a weather API
-        // Simplified for demonstration
-        await Task.Delay(100); // Simulate API call
-        return new WeatherData { 
-            Temperature = 72.5,
-            Conditions = "Sunny",
-            Location = location
-        };
-    }
-}
+var builder = Host.CreateApplicationBuilder(args);
+builder.Logging.AddConsole(options =>
+    options.LogToStandardErrorThreshold = LogLevel.Trace);
+builder.Services
+    .AddMcpServer(options => options.ProtocolVersion = "2026-07-28")
+    .WithStdioServerTransport()
+    .WithTools<CalculatorTools>();
 
-public class WeatherData
+await builder.Build().RunAsync();
+
+[McpServerToolType]
+public sealed class CalculatorTools
 {
-    public double Temperature { get; set; }
-    public string Conditions { get; set; }
-    public string Location { get; set; }
+    [McpServerTool(Name = "add"), Description("Add two numbers.")]
+    public static double Add(double a, double b) => a + b;
 }
 ```
 
-### Mfano wa Java: Vipengele vya Seva ya MCP
+Jenga kwa kutumia `dotnet build`. Sanidi mteja wako wa MCP ili azindue `dotnet` kwa kutumia
+iliyokusanywa `ConceptsServer.dll` kama hoja yake. Tumia DLL iliyokusanywa
+badala ya `dotnet run` ili matokeo ya ujenzi yasiharibu stdout.
+Sifa hufafanua zana; mwenyeji wa jumla wa .NET huisajili na kumiliki
+kuzima kwa mchakato wa seva. Muundo huu wa upangishaji wa .NET si mwenyeji wa AI
+aliyeelezwa awali katika somo.
+Toleo la itifaki lililobainishwa wazi hukataa uanzishaji wa urithi.
 
-Mfano huu unaonyesha seva hiyo hiyo ya MCP na usajili wa zana kama mfano wa .NET hapo juu, lakini umetekelezwa kwa Java.
+Vyanzo: [Mwongozo wa kuanza haraka wa# SDK ya C# v2.4.0](https://github.com/modelcontextprotocol/csharp-sdk/blob/v2.4.0/samples/QuickstartWeatherServer/Program.cs)
+na [chaguo la toleo la itifaki](https://github.com/modelcontextprotocol/csharp-sdk/blob/v2.4.0/src/ModelContextProtocol.Core/Server/McpServerOptions.cs).
+
+### Java: vipengele vya kisasa vya seva
+
+SDK ya Java hutenganisha itifaki ya kisasa katika
+`io.modelcontextprotocol.modern`. Kipengele cha zana hutoa operesheni ya orodha
+na utafutaji kwa jina; usafirishaji huhudumia itifaki bila mchakato wa
+kuanzisha mawasiliano.
+
+Ukitumia JDK 25 na Maven, unda saraka tupu ya mradi na uweke hii
+`pom.xml` ndani yake:
+
+```xml
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>example</groupId>
+  <artifactId>concepts-server</artifactId>
+  <version>1.0.0</version>
+  <properties>
+    <maven.compiler.release>25</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.14.1</version>
+      </plugin>
+    </plugins>
+  </build>
+  <dependencies>
+    <dependency>
+      <groupId>io.modelcontextprotocol.sdk</groupId>
+      <artifactId>mcp</artifactId>
+      <version>2.2.0</version>
+    </dependency>
+  </dependencies>
+</project>
+```
+
+Unda saraka za `src/main/java` ndani ya mradi, kisha hifadhi hii kama
+`src/main/java/AddServer.java`:
 
 ```java
-import io.modelcontextprotocol.server.McpServer;
-import io.modelcontextprotocol.server.McpToolDefinition;
-import io.modelcontextprotocol.server.transport.StdioServerTransport;
-import io.modelcontextprotocol.server.tool.ToolExecutionContext;
-import io.modelcontextprotocol.server.tool.ToolResponse;
+import io.modelcontextprotocol.json.McpJsonDefaults;
+import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
+import io.modelcontextprotocol.modern.McpSchema.Implementation;
+import io.modelcontextprotocol.modern.McpSchema.TextContent;
+import io.modelcontextprotocol.modern.McpSchema.Tool;
+import io.modelcontextprotocol.modern.server.McpRequestContext;
+import io.modelcontextprotocol.modern.server.McpServer;
+import io.modelcontextprotocol.modern.server.McpSyncResponse;
+import io.modelcontextprotocol.modern.server.feature.McpSyncTool;
+import io.modelcontextprotocol.modern.server.feature.McpSyncToolRepository;
+import io.modelcontextprotocol.modern.server.feature.ToolsFeature;
+import io.modelcontextprotocol.modern.server.feature.ToolsPage;
+import io.modelcontextprotocol.modern.server.transport.StdioMcpTransport;
+import java.util.List;
+import java.util.Map;
 
-public class WeatherMcpServer {
-    public static void main(String[] args) throws Exception {
-        // Tengeneza seva ya MCP
-        McpServer server = McpServer.builder()
-            .name("Weather MCP Server")
-            .version("1.0.0")
-            .build();
-            
-        // Sajili chombo cha hali ya hewa
-        server.registerTool(McpToolDefinition.builder("weatherTool")
-            .description("Gets current weather for a location")
-            .parameter("location", String.class)
-            .execute((ToolExecutionContext ctx) -> {
-                String location = ctx.getParameter("location", String.class);
-                
-                // Pata data ya hali ya hewa (imepunguzwa)
-                WeatherData data = getWeatherData(location);
-                
-                // Rudisha majibu yaliyoandaliwa
-                return ToolResponse.content(
-                    String.format("Temperature: %.1f°F, Conditions: %s, Location: %s", 
-                    data.getTemperature(), 
-                    data.getConditions(), 
-                    data.getLocation())
-                );
-            })
-            .build());
-        
-        // Unganisha seva ukitumia usafirishaji wa stdio
-        try (StdioServerTransport transport = new StdioServerTransport()) {
-            server.connect(transport);
-            System.out.println("Weather MCP Server started");
-            // Rudisha seva ikienda mpaka mchakato uchunguzwe
-            Thread.currentThread().join();
+public class AddServer {
+    public static void main(String[] args) {
+        var definition = Tool.builder("add", Map.of(
+                "type", "object",
+                "properties", Map.of("a", Map.of("type", "number"),
+                                     "b", Map.of("type", "number")),
+                "required", List.of("a", "b"),
+                "additionalProperties", false))
+                .description("Add two numbers.").build();
+        var add = McpSyncTool.of(definition, (context, request) -> {
+            double a = ((Number) request.arguments().get("a")).doubleValue();
+            double b = ((Number) request.arguments().get("b")).doubleValue();
+            return McpSyncResponse.result(CallToolResult.builder()
+                    .addContent(TextContent.builder(Double.toString(a + b)).build())
+                    .build());
+        });
+        var tools = new McpSyncToolRepository() {
+            public ToolsPage list(McpRequestContext context, String cursor) {
+                return ToolsPage.of(List.of(definition));
+            }
+            public McpSyncTool find(McpRequestContext context, String name) {
+                return "add".equals(name) ? add : null;
+            }
+        };
+        var server = McpServer.builder()
+                .serverInfo(Implementation.builder("Concepts", "1.0.0").build())
+                .supportedVersions(List.of("2026-07-28"))
+                .feature(ToolsFeature.ofSync(tools)).build();
+        var transport = new StdioMcpTransport(server, McpJsonDefaults.getMapper());
+        try {
+            transport.start().block();
+        } finally {
+            transport.closeGracefully().block();
+            server.closeGracefully();
         }
     }
-    
-    private static WeatherData getWeatherData(String location) {
-        // Utekelezaji ungetumia API ya hali ya hewa
-        // Imepunguzwa kwa madhumuni ya mfano
-        return new WeatherData(72.5, "Sunny", location);
-    }
-}
-
-class WeatherData {
-    private double temperature;
-    private String conditions;
-    private String location;
-    
-    public WeatherData(double temperature, String conditions, String location) {
-        this.temperature = temperature;
-        this.conditions = conditions;
-        this.location = location;
-    }
-    
-    public double getTemperature() {
-        return temperature;
-    }
-    
-    public String getConditions() {
-        return conditions;
-    }
-    
-    public String getLocation() {
-        return location;
-    }
 }
 ```
 
-### Mfano wa Python: Kujenga Seva ya MCP
+Jenga darasa na unakili vitegemezi vyake vya utekelezaji:
 
-Mfano huu unatumia fastmcp, tafadhali hakikisha umeisakinisha kwanza:
-
-```python
-pip install fastmcp
+```shell
+mvn -B -ntp compile dependency:copy-dependencies
 ```
-Mfano wa Msimbo:
+
+Sanidi mteja wako ili azindue `java` pamoja na hoja `-cp`,
+`target/classes;target/dependency/*`, na `AddServer`, ukitumia saraka ya mradi
+kama saraka yake ya kazi. Kwenye Linux na macOS, tumia `:` badala ya
+`;` kama kitenganishi cha njia ya darasa. Kipengele huthibitisha hoja kabla ya
+kiunganishi kuendeshwa. Weka mchakato ukiendelea kwa kutumia `start().block()` hadi stdin ifungwe.
+
+Kwa mradi wa Java unaotumia mfumo wa uundaji na maelekezo ya ujenzi, tumia
+[suluhisho la seva ya kwanza la Java](../03-GettingStarted/01-first-server/solution/java/README.md).
+Vyanzo: [kifaa cha majaribio cha seva ya kisasa ya stdio](https://github.com/modelcontextprotocol/java-sdk/blob/v2.2.0/mcp-test/src/test/java/io/modelcontextprotocol/modern/client/StdioTestServer.java)
+na [kipengele cha zana kilichothibitishwa](https://github.com/modelcontextprotocol/java-sdk/blob/v2.2.0/mcp-core/src/main/java/io/modelcontextprotocol/modern/server/feature/ToolsFeature.java).
+
+### Python: vidokezo vya aina na mapambo
+
+Tumia Python 3.13.17 na kifurushi rasmi cha `mcp` , si kifurushi tofauti cha
+mtu mwingine `fastmcp` :
+
+```shell
+python -m venv .venv
+python -m pip --python .venv install "mcp==2.3.0"
+```
+
+Endesha amri ya usakinishaji kwa toleo jipya la pip linalounga mkono `--python`, au
+amilisha `.venv` na uendeshe `python -m pip install "mcp==2.3.0"`.
+Hifadhi hii kama `server.py`:
 
 ```python
-#!/usr/bin/env python3
-import asyncio
-from fastmcp import FastMCP
-from fastmcp.transports.stdio import serve_stdio
+from mcp.server import MCPServer
 
-# Unda seva ya FastMCP
-mcp = FastMCP(
-    name="Weather MCP Server",
-    version="1.0.0"
-)
+mcp = MCPServer("Concepts", version="1.0.0")
+
 
 @mcp.tool()
-def get_weather(location: str) -> dict:
-    """Gets current weather for a location."""
-    return {
-        "temperature": 72.5,
-        "conditions": "Sunny",
-        "location": location
-    }
+def add(a: float, b: float) -> float:
+    """Add two numbers."""
+    return a + b
 
-# Njia mbadala inayotumia darasa
-class WeatherTools:
-    @mcp.tool()
-    def forecast(self, location: str, days: int = 1) -> dict:
-        """Gets weather forecast for a location for the specified number of days."""
-        return {
-            "location": location,
-            "forecast": [
-                {"day": i+1, "temperature": 70 + i, "conditions": "Partly Cloudy"}
-                for i in range(days)
-            ]
-        }
 
-# Sajili zana za darasa
-weather_tools = WeatherTools()
-
-# Anzisha seva
 if __name__ == "__main__":
-    asyncio.run(serve_stdio(mcp))
+    mcp.run(transport="stdio")
 ```
 
-### Mfano wa JavaScript: Kuunda Seva ya MCP
+Sanidi mteja wako ili azindue mkalimani wa Python wa mazingira pepe
+kwa kutumia njia kamili ya `server.py` . Vidokezo vya aina huunda skima ya hoja;
+mapambo husajili kitendakazi. Seva hii hutumia maombi ya kisasa;
+SDK pia hutumia wateja wa urithi, kwa hivyo sanidi mteja wako waziwazi kwa
+`2026-07-28` unapokagua somo hili.
 
-Mfano huu unaonyesha uundaji wa seva ya MCP kwa JavaScript na jinsi ya kusajili zana mbili zinazohusiana na hali ya hewa.
+Chanzo: [seva ndogo ya Python SDK v2.3.0](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/docs_src/index/tutorial001.py)
+na [utekelezaji wa seva](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/server/mcpserver/server.py).
+
+### JavaScript: skima na kiunda seva
+
+Tumia Node.js 26.14.0. Katika saraka tupu, sakinisha kifurushi cha seva cha moduli
+na Zod:
+
+```shell
+npm init -y
+npm install --save-exact @modelcontextprotocol/server@2.4.0 zod@4.6.7
+```
+
+Hifadhi hii kama `server.mjs` (kiendelezi cha `.mjs` huwezesha moduli za ES):
 
 ```javascript
-// Kutumia SDK rasmi ya Itifaki ya Muktadha wa Mfano
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod"; // Kwa ajili ya uhakiki wa vigezo
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { z } from "zod";
 
-// Tengeneza seva ya MCP
-const server = new McpServer({
-  name: "Weather MCP Server",
-  version: "1.0.0"
-});
-
-// Tambua zana ya hali ya hewa
-server.tool(
-  "weatherTool",
-  {
-    location: z.string().describe("The location to get weather for")
-  },
-  async ({ location }) => {
-    // Hii kawaida itaomba API ya hali ya hewa
-    // Imefupishwa kwa madhumuni ya maonyesho
-    const weatherData = await getWeatherData(location);
-    
-    return {
-      content: [
-        { 
-          type: "text", 
-          text: `Temperature: ${weatherData.temperature}°F, Conditions: ${weatherData.conditions}, Location: ${weatherData.location}` 
-        }
-      ]
-    };
-  }
-);
-
-// Tambua zana ya utabiri
-server.tool(
-  "forecastTool",
-  {
-    location: z.string(),
-    days: z.number().default(3).describe("Number of days for forecast")
-  },
-  async ({ location, days }) => {
-    // Hii kawaida itaomba API ya hali ya hewa
-    // Imefupishwa kwa madhumuni ya maonyesho
-    const forecast = await getForecastData(location, days);
-    
-    return {
-      content: [
-        { 
-          type: "text", 
-          text: `${days}-day forecast for ${location}: ${JSON.stringify(forecast)}` 
-        }
-      ]
-    };
-  }
-);
-
-// Kazi msaada
-async function getWeatherData(location) {
-  // iga simu ya API
-  return {
-    temperature: 72.5,
-    conditions: "Sunny",
-    location: location
-  };
+function createServer() {
+  const server = new McpServer({ name: "Concepts", version: "1.0.0" });
+  server.registerTool(
+    "add",
+    {
+      description: "Add two numbers.",
+      inputSchema: z.object({ a: z.number(), b: z.number() })
+    },
+    ({ a, b }) => ({
+      content: [{ type: "text", text: String(a + b) }]
+    })
+  );
+  return server;
 }
 
-async function getForecastData(location, days) {
-  // iga simu ya API
-  return Array.from({ length: days }, (_, i) => ({
-    day: i + 1,
-    temperature: 70 + Math.floor(Math.random() * 10),
-    conditions: i % 2 === 0 ? "Sunny" : "Partly Cloudy"
-  }));
-}
-
-// Unganisha seva usingia usafirishaji wa stdio
-const transport = new StdioServerTransport();
-server.connect(transport).catch(console.error);
-
-console.log("Weather MCP Server started");
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
-Mfano huu wa JavaScript unaonyesha jinsi ya kuunda seva ya MCP kwa kutumia SDK ya Itifaki ya Muktadha wa Mfano. Unaonyesha jinsi ya kusajili zana mbili zinazojulikana kama `weatherTool` na `forecastTool` na kuzipa wateja wa MCP kupitia `StdioServerTransport`.
+Sanidi mteja wako ili azindue `node` kwa kutumia njia kamili ya `server.mjs` .
+`registerTool` huunganisha skima iliyothibitishwa na utekelezaji wake.
+`serveStdio` huchagua tabia ya kisasa ya kuhudumia; kuunganisha seva moja kwa moja na
+`StdioServerTransport` ndiyo njia ya urithi katika SDK hii, hata kama toleo lime
+sanidiwa. `legacy: "reject"` huzuia kurejea kwa bahati mbaya.
 
-## Usalama na Idhini
+Vyanzo: [Mifano ya usajili wa TypeScript SDK v2.4.0](https://github.com/modelcontextprotocol/typescript-sdk/blob/v2.4.0/packages/server/src/server/mcp.examples.ts)
+na [kiingilio cha kisasa cha stdio](https://github.com/modelcontextprotocol/typescript-sdk/blob/v2.4.0/packages/server/src/server/serveStdio.ts).
 
-MCP inajumuisha dhana na mbinu kadhaa za kuendesha usalama na idhini katika itifaki yote:
+### Jaribu operesheni hiyo hiyo katika lugha mbalimbali
+
+Ikiwa tayari umesanidi mteja wa kisasa, tuma `server/discover`, kisha `tools/list`, na uite `add`
+kwa `{"a": 2, "b": 3}`. Matokeo yanapaswa kuwakilisha `5`. SDK zinaweza kufunika
+matokeo ya msingi kwa njia tofauti, kwa hivyo kagua `content` na, inapokuwapo,
+`structuredContent` badala ya kudhani kwamba kila SDK hurejesha maandishi yanayofanana.
+Pia tuma hoja isiyo ya nambari na uthibitishe kuwa inashindwa badala ya kutoa jumla
+iliyofaulu. Kagua matoleo yanayotumika ya ugunduzi na metadata halisi ya ombi
+: mchakato unaoendelea peke yake hauthibitishi itifaki inayotumika.
+
+Seva zote nne za ndani hutumia stdio na husubiri ingizo la mteja; kuiendesha
+kwenye kituo cha kawaida hakutachapisha jibu la mazungumzo. Tumia stdout pekee
+kwa ujumbe wa MCP na stderr kwa uchunguzi. Ikiwa mteja hawezi kuanzisha
+seva, kagua kitekelezaji na njia kamili ya hati au DLL, saraka yake ya
+kazi, na toleo la SDK lililosakinishwa. Ugunduzi ukishindwa, hakikisha kuwa
+mteja anatumia `2026-07-28` badala ya utaratibu wa zamani wa kuanzisha.
+Kagua stderr ya seva badala ya kudhani kuwa mchakato unaoendelea unajibu.
+Kwa mteja unaoelekezwa, tazama
+[somo la mteja](../03-GettingStarted/02-client/README.md).
+
+## Usalama na uidhinishaji
+
+MCP inajumuisha dhana na mbinu kadhaa zilizojengewa ndani za kudhibiti usalama na uidhinishaji katika itifaki nzima:
 
 1. **Udhibiti wa Ruhusa za Zana**:  
-  Wateja wanaweza kubainisha zana gani mfano anaruhusiwa kutumia wakati wa kikao. Hii huhakikisha kuwa zana pekee zilizoidhinishwa wazi zinapatikana, kupunguza hatari ya shughuli zisizotakiwa au hatari. Ruhusa zinaweza kusanidiwa kwa nguvu kulingana na mapendeleo ya mtumiaji, sera za shirika, au muktadha wa mwingiliano.
+  Wateja wanaweza kubainisha ni zana zipi ambazo modeli inaweza kutumia kwa kila ombi au mtiririko wa kazi.
+  Hii hupunguza kufichuliwa kwa modeli kwa bahati mbaya, lakini si udhibiti wa ufikiaji
+  wa upande wa seva. Seva lazima ijitegemee kuidhinisha mpigaji simu kwa kila ombi.
 
 2. **Uthibitishaji**:  
-  Seva zinaweza kuhitaji uthibitishaji kabla ya kutoa upatikanaji wa zana, rasilimali, au shughuli nyeti. Hii inaweza kuhusisha funguo za API, alama za OAuth, au mifumo mingine ya uthibitishaji. Uthibitishaji sahihi huhakikisha kuwa wateja wa kuaminika na watumiaji pekee ndio wanaoweza kuitisha uwezo wa upande wa seva.
+  Seva za mbali zilizolindwa hufuata ubainifu wa uidhinishaji wa OAuth wa MCP.
+  Thibitisha tokeni za bearer kwa rasilimali inayokusudiwa, na tofautisha
+  uthibitishaji (nani anayepiga simu) na uidhinishaji (anayeruhusiwa kufanya nini).
 
-3. **Uthibitishaji wa Vigezo**:  
-  Uthibitishaji wa vigezo unatekelezwa kwa kuitisha zana zote. Kila zana huainisha aina, fomati, na vizingiti vinavyotarajiwa kwa vigezo vyake, na seva huhakikisha maombi yanayokuja ni sahihi. Hii huzuia maingizo yasiyofaa au yenye nia mbaya kufikia utekelezaji wa zana na husaidia kudumisha uadilifu wa shughuli.
+3. **Uthibitishaji wa ingizo**:  
+  Kila zana hufafanua aina na vizuizi vinavyotarajiwa, na seva lazima ithibitishe
+  hoja kabla ya utekelezaji. Uthibitishaji wa schema pekee hauzuii udungaji:
+  tumia hoja za hifadhidata zilizo na vigezo, API salama za michakato midogo, na mipaka ya njia
+  iliyobainishwa wazi katika utekelezaji.
 
-4. **Kuzuia Kufikia Mara kwa Mara**:  
-  Kuzuia matumizi kupita kiasi na kuhakikisha utoaji wa rasilimali kwa usawa, seva za MCP zinaweza kutekeleza kuzuia idadi ya maombi kwa kuitisha zana na upatikanaji wa rasilimali. Mipaka ya idadi inaweza kutumika kwa mtumiaji, kikao, au kwa ujumla, na husaidia kulinda dhidi ya mashambulizi ya kutojali huduma au matumizi makubwa ya rasilimali.
+4. **Udhibiti wa Kiwango cha Maombi**:  
+  Ili kuzuia matumizi mabaya na kuhakikisha matumizi ya haki ya rasilimali za seva, seva za MCP zinaweza
+  kutekeleza udhibiti wa kiwango cha maombi kwa miito ya zana na ufikiaji wa rasilimali. Vikomo vya kiwango vinaweza
+  kutumika kwa kila mtumiaji, kitambulisho, operesheni, au kwa jumla.
 
-Kwa kuunganisha mbinu hizi, MCP hutoa msingi salama wa kuingiza mifano ya lugha na zana za nje na vyanzo vya data, huku ikimpa mtumiaji na waendelezaji udhibiti wa kina juu ya upatikanaji na matumizi.
+Kwa kuunganisha mbinu hizi, MCP hutoa msingi salama wa kuunganisha modeli za lugha na zana na vyanzo vya data vya nje, huku ikiwapa watumiaji na wasanidi udhibiti wa kina wa ufikiaji na matumizi.
 
-## Ujumbe wa Itifaki na Mtiririko wa Mawasiliano
+## Ujumbe wa itifaki na mtiririko wa mawasiliano
 
-Mawasiliano ya MCP hutumia ujumbe ulio na muundo wa **JSON-RPC 2.0** kuwezesha mwingiliano wazi na wa kuaminika kati ya wenyeji, wateja, na seva. Itifaki inaeleza mifumo maalum ya ujumbe kwa aina tofauti za shughuli:
+Mawasiliano ya MCP hutumia ujumbe wa **JSON-RPC 2.0** ulioundwa ili kuwezesha mwingiliano ulio wazi na wa kuaminika kati ya wapangishi, wateja na seva. Itifaki hufafanua ruwaza maalum za ujumbe kwa aina mbalimbali za operesheni:
 
-### Aina Muhimu za Ujumbe:
+### Aina kuu za ujumbe
 
-#### **Ujumbe wa Kuanzisha**
-- **Ombi la `initialize`**: Huanzisha muunganisho na kujadiliana matoleo na uwezo wa itifaki
-- **Jibu la `initialize`**: Huthibitisha sifa zinazoungwa mkono na taarifa za seva  
-- **`notifications/initialized`**: Inaashiria kuwa kuanzishwa kumekamilika na kikao kiko tayari
+#### Metadata ya ombi na ugunduzi
 
-#### **Ujumbe wa Ugunduzi**
-- **Ombi la `tools/list`**: Hugundua zana zilizopo kutoka kwa seva
-- **Ombi la `resources/list`**: Orodhesha rasilimali zinazopatikana (vyanzo vya data)
-- **Ombi la `prompts/list`**: Hupata templeti za ombi zinazopatikana
+- **Metadata kwa kila ombi**: Kila `2026-07-28` ombi hujitosheleza.
+  Toleo la itifaki na uwezo wa mteja katika `_meta` vinahitajika. Utambulisho wa mteja
+  ni (`clientInfo`) SHOULD: mifano ya kozi hii huituma kama
+  utaratibu wa kawaida na hukubali maombi bila hiyo. Vyote vitatu ni madai
+  yanayojitangaza kutoka kwa mteja, si uthibitishaji; usiwahi kuidhinisha ombi kwa kutegemea
+  hayo. Hatua ya `identity-is-optional` katika
+  [nakala ya mawasiliano ya 3.17](../../../03-GettingStarted/17-stateless-core/wire-transcript.json)
+  hujaribu hili.
+- **`server/discover` Ombi**: Hupata matoleo ya itifaki yanayotumika, utambulisho wa seva,
+  uwezo na viendelezi seva vinavyopatikana mteja anapovihitaji.
+- **Vichwa vya Streamable HTTP**: Maombi ya HTTP yanajumuisha `MCP-Protocol-Version` na
+  `Mcp-Method`; `tools/call`, `resources/read`, na `prompts/get` pia hujumuisha
+  `Mcp-Name`, zinazolingana na `name` au rasilimali za mwili wa ujumbe. Kichwa cha itifaki `uri`lazima kilingane na metadata ya toleo katika mwili wa ujumbe.
+  lazima kilingane na metadata ya toleo katika mwili wa ujumbe.
 
-#### **Ujumbe wa Utekelezaji**  
-- **Ombi la `tools/call`**: Huitisha zana maalum na vigezo vilivyotolewa
-- **Ombi la `resources/read`**: Hupata maudhui kutoka rasilimali maalum
-- **Ombi la `prompts/get`**: Hunyakua templeti ya ombi yenye vigezo chaguo
+Vitambulisho vya kipindi vya `initialize`/`notifications/initialized` utaratibu wa kuanzisha mawasiliano na kiwango cha itifaki ni vya
+marekebisho ya zamani ya itifaki na si sehemu ya MCP `2026-07-28`.
 
-#### **Ujumbe wa Upande wa Mteja**
-- **Ombi la `sampling/complete`**: Seva inaomba kukamilisha LLM kutoka kwa mteja
-- **`elicitation/request`**: Seva inaomba maingizo ya mtumiaji kupitia kiolesura cha mteja
-- **Ujumbe wa Logging**: Seva hutuma ujumbe wa rekodi ulio na muundo kwa mteja
+#### Ujumbe wa ugunduzi
 
-#### **Ujumbe wa Taarifa**
-- **`notifications/tools/list_changed`**: Seva inaarifu mteja kuhusu mabadiliko ya zana
-- **`notifications/resources/list_changed`**: Seva inaarifu mteja kuhusu mabadiliko ya rasilimali  
-- **`notifications/prompts/list_changed`**: Seva inaarifu mteja kuhusu mabadiliko ya ombi
+- **`tools/list` Ombi**: Hugundua zana zinazopatikana kutoka kwa seva
+- **`resources/list` Ombi**: Huorodhesha rasilimali zinazopatikana (vyanzo vya data)
+- **`prompts/list` Ombi**: Hupata violezo vya vidokezo vinavyopatikana
 
-### Muundo wa Ujumbe:
+#### Ujumbe wa utekelezaji
 
-Ujumbe wote wa MCP hufuata muundo wa JSON-RPC 2.0 na:
-- **Ujumbe wa Ombi**: Hutumia `id`, `method`, na `params` chaguo
-- **Ujumbe wa Jibu**: Hutumia `id` na ama `result` au `error`  
-- **Ujumbe wa Taarifa**: Hutumia `method` na `params` chaguo (hakuna `id` wala jibu linalotarajiwa)
+- **`tools/call` Ombi**: Hutekeleza zana maalum kwa kutumia vigezo vilivyotolewa
+- **`resources/read` Ombi**: Hupata maudhui kutoka kwa rasilimali maalum
+- **`prompts/get` Ombi**: Hupata kiolezo cha kidokezo chenye vigezo vya hiari
 
-Mawasiliano haya yaliyokuwa na muundo huhakikisha mwingiliano wa kuaminika, unaofuatiliwa, na unaoweza kupanuliwa kusaidia hali za juu kama masasisho ya wakati halisi, mfuatano wa zana, na kushughulikia makosa kwa nguvu.
+#### Maombi ya ingizo upande wa mteja
 
-### Kazi (Jaribio)
+- **`elicitation/create`**: Seva huomba ingizo la mtumiaji kupitia mteja
+  wakati wa kushughulikia ombi la mteja.
+- **`sampling/createMessage`**: Ombi la seva lililopitwa na wakati la ukamilishaji wa LLM.
+- **`roots/list`**: Ombi la seva lililopitwa na wakati la mizizi ya mfumo wa faili wa mteja.
 
-> **Kusonga mbele:** mgombea wa kutolewa `2026-07-28` huondoa Kazi kutoka katika vipengele vya msingi vya majaribio na kuviingiza katika ugani maalum wa Kazi na mzunguko wa maisha uliobadilishwa (`tasks/get`, `tasks/update`, `tasks/cancel`; `tasks/list` imeondolewa). Ikiwa unajenga kulingana na API jaribio iliyoelezewa hapa chini, panga kuhama. Angalia [Kitu Kinachobadilika MCP: Mgombea wa Kutolewa wa 2026-07-28](./mcp-2026-07-28-release-candidate.md).
+Chini ya `2026-07-28`, maombi ya ingizo kutoka seva kwenda kwa mteja hutumia muundo wa
+`InputRequiredResult` mizunguko mingi ya ombi na jibu badala ya kutegemea kipindi endelevu.
 
-**Kazi** ni kipengele cha majaribio kinachotoa vifungashio vya utekelezaji vya kudumu vinavyowezesha upokeaji wa matokeo kwa kucheleweshwa na ufuatiliaji wa hali kwa maombi ya MCP:
+#### Ujumbe wa arifa
 
-- **Shughuli Ndefu za Kuendesha**: Fuatilia mahesabu ghali, otomatiki ya mtiririko wa kazi, na usindikaji wa kundi
-- **Matokeo yaliyochelewa**: Fanyia kura hali ya kazi na upokee matokeo baada ya shughuli kukamilika
-- **Ufuatiliaji wa Hali**: Angalia maendeleo ya kazi kupitia hali zilizobainishwa za mzunguko wa maisha
-- **Shughuli Ndefu Moja kwa Moja**: Saidia mitiririko ya kazi tata inayoshughulikia mwingiliano mingi
+Arifa za mabadiliko zinahitaji ombi linalotumika la `subscriptions/listen` pamoja na
+kichujio husika cha kujijumuisha na uthibitisho wa kupokelewa. Hazipeperushwi
+kwa kila mteja aliyeunganishwa:
 
-Kazi hufunika maombi ya kawaida ya MCP kuwezesha mifumo ya utekelezaji isiyokuwa ya papo hapo kwa shughuli ambazo haziwezi kukamilika mara moja.
+- **`notifications/tools/list_changed`**: Seva humjulisha mteja kuhusu mabadiliko ya zana
+- **`notifications/resources/list_changed`**: Seva humjulisha mteja kuhusu mabadiliko ya rasilimali  
+- **`notifications/prompts/list_changed`**: Seva humjulisha mteja kuhusu mabadiliko ya vidokezo
 
-## Muhimu Kusikiliza
+Maendeleo yanayohusishwa na ombi `notifications/progress` yanahitaji tokeni ya maendeleo kutoka kwa
+mteja na hubaki kuhusishwa na ombi lililoianzisha, si mtiririko wa
+usajili wa mabadiliko. Matokeo yaliyokamilika na yanayoweza kuwekwa akiba ya ugunduzi, uorodheshaji na usomaji wa
+rasilimali yanahitaji `ttlMs` na `cacheScope`; tumia vigezo vilivyotangazwa vya
+upya na tenganisha akiba za faragha kulingana na muktadha wa uidhinishaji, si
+mtumiaji pekee. Usiweke akiba ya matokeo ya muda ya MRTR au matokeo ya majaribio upya yenye
+`inputResponses` au `requestState`. Tazama
+[usajili](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+na [uwekaji akiba](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching).
 
-- **Usanifu**: MCP inatumia usanifu wa mteja-seva ambapo wenyeji hushughulikia muunganisho wa wateja wengi kwa seva
-- **Washiriki**: Eko Mfumo unajumuisha wenyeji (programu za AI), wateja (viunganishi vya itifaki), na seva (watoa uwezo)
-- **Mbinu za Usafirishaji**: Mawasiliano yanasaidia STDIO (ndani) na HTTP Unaoweza Kuingizwa Mtiririko na SSE chaguo-la (mbali)
-- **Asili za Msingi**: Seva zinaonyesha zana (kazi zinazoendeshwa), rasilimali (vyanzo vya data), na maelekezo (templeti)
-- **Asili za Mteja**: Seva zinaweza kuomba sampuli (malizia LLM zikiwa na msaada wa kuitisha zana), kuibua (maingizo ya mtumiaji ikiwa ni pamoja na hali ya URL), mizizi (mipaka ya mfumo wa faili), na rekodi kutoka kwa wateja
-- **Vipengele vya Majaribio**: Kazi hutoa vifungashio vya utekelezaji wa kudumu kwa shughuli ndefu za kuendesha
-- **Msingi wa Itifaki**: Imetengenezwa kwa JSON-RPC 2.0 na utegemezi wa toleo la tarehe (sasa: 2025-11-25)
-- **Uwezo wa Wakati Halisi**: Inasaidia taarifa kwa masasisho ya muktadha na usawazishaji wa wakati halisi
-- **Usalama Kwanza**: Idhini wazi ya mtumiaji, ulinzi wa usiri wa data, na usafirishaji salama ni mahitaji makuu
+### Muundo wa ujumbe
 
-## Zoeezi
+Ujumbe wote wa MCP hufuata muundo wa JSON-RPC 2.0 wenye:
 
-Buni zana rahisi ya MCP itakayokuwa na manufaa katika eneo lako. Tafsiri:
-1. Jina la zana
-2. Vigezo itakavyokubali
-3. Matokeo itakayorudisha
-4. Jinsi mfano unaweza kutumia zana hii kutatua matatizo ya mtumiaji
+- **Ujumbe wa Ombi**: Hujumuisha `id` na `method`; maombi ya kisasa ya MCP pia yanahitaji `params._meta`, ingawa JSON-RPC ya msingi hufanya `params` kuwa hiari
+- **Ujumbe wa Jibu**: Hujumuisha `id` na mojawapo ya `result` au `error`  
+- **Ujumbe wa Arifa**: Hujumuisha `method` na hiari `params` (hakuna `id` au jibu linalotarajiwa)
 
+Vitu vya matokeo yaliyofaulu pia vinahitaji `resultType`: `"complete"` kwa matokeo ya mwisho
+au `"input_required"` kwa matokeo ya muda ya MRTR. Chukulia kukosekana kwa
+`resultType` kuwa `"complete"` kunakubalika tu kutoka kwa seva inayotumia marekebisho ya awali ya itifaki
+; seva ya tarehe 2026-07-28 LAZIMA itume hicho. Mteja LAZIMA achukulie
+`resultType` thamani asiyoitambua kuwa batili. Makosa ya itifaki
+hutumia `error`ya JSON-RPC; hitilafu ya utekelezaji wa zana inaweza badala yake kuwa
+matokeo ya zana yaliyokamilika yenye `isError: true`. Usichukulie mojawapo kuwa matokeo yaliyofaulu.
+
+Mawasiliano haya yaliyoundwa huhakikisha mwingiliano wa kuaminika, unaoweza kufuatiliwa na kupanuliwa, unaosaidia hali za kina kama vile masasisho ya wakati halisi, kuunganisha zana na ushughulikiaji thabiti wa hitilafu.
+
+### Kiendelezi cha Tasks
+
+Katika MCP `2026-07-28`, Tasks ni kiendelezi rasmi badala ya kipengele cha majaribio cha
+msingi. Kinatumia `tasks/get`, `tasks/update`iliyoundwa upya, na
+`tasks/cancel` mzunguko wa maisha; `tasks/list` kiliondolewa. API ya majaribio ya
+`2025-11-25` Tasks haiendani na kiendelezi hiki kwa matoleo ya awali. Tazama
+[Mabadiliko katika MCP: Ubainifu wa 2026-07-28](./mcp-2026-07-28.md).
+
+**Tasks** hutoa vifungashio vya utekelezaji vinavyodumu kwa ajili ya kupata matokeo yaliyoahirishwa na
+kufuatilia hali:
+
+- **Operesheni Zinazochukua Muda Mrefu**: Fuatilia hesabu zinazogharimu sana, uotomatishaji wa mtiririko wa kazi na uchakataji wa kundi
+- **Matokeo Yaliyoahirishwa**: Chunguza hali ya kazi na upate matokeo operesheni zinapokamilika
+- **Ufuatiliaji wa Hali**: Fuatilia maendeleo ya kazi kupitia hali zilizobainishwa za mzunguko wa maisha
+- **Operesheni za Hatua Nyingi**: Tumia mitiririko changamano ya kazi inayohusisha mwingiliano mwingi
+
+Tasks hufunika maombi ya kawaida ya MCP ili kuwezesha mifumo ya utekelezaji usiolandanisha kwa operesheni ambazo haziwezi kukamilika mara moja.
+
+## Mambo muhimu ya kukumbuka
+
+- **Usanifu**: MCP hutumia usanifu wa mteja na seva ambapo wapangishi husimamia miunganisho mingi ya wateja kwenye seva
+- **Washiriki**: Mfumo ikolojia unajumuisha wapangishi (programu za AI), wateja (viunganishi vya itifaki), na seva (watoa uwezo)
+- **Mbinu za Usafirishaji**: Mawasiliano yanaunga mkono stdio (ya ndani) na Streamable
+  HTTP (ya mbali); `2026-07-28` huondoa mtiririko huru wa matukio wa GET
+- **Vipengele vya Msingi**: Seva hutoa zana (vitendaji vinavyoweza kutekelezwa), rasilimali (vyanzo vya data), na vidokezo (violezo)
+- **Vipengele vya Mteja**: Elicitation huwezesha ingizo la mtumiaji, huku Sampling na
+  Roots zikihifadhiwa tu kama vipengele vya uoanifu vilivyopitwa na wakati
+- **Viendelezi**: Kiendelezi rasmi cha Tasks hutoa utekelezaji unaodumu
+  vifungashio vya operesheni za muda mrefu
+- **Msingi wa Itifaki**: Imejengwa juu ya JSON-RPC 2.0 yenye uwekaji matoleo unaotegemea tarehe
+  (ya sasa: `2026-07-28`)
+- **Uwezo wa Wakati Halisi**: Inasaidia usajili wa mabadiliko wa kujijumuisha na arifa za maendeleo zinazohusishwa na ombi
+- **Usalama Kwanza**: Idhini wazi ya mtumiaji, ulinzi wa faragha ya data na usafirishaji salama ni mahitaji ya msingi
+
+## Zoezi
+
+Fanya mazoezi bila kusakinisha chochote:
+
+1. Mtumiaji anamwomba msaidizi aongeze 2 na 3. Tambua mwenyeji, mteja, seva,
+   zana, ingizo na matokeo katika hali hii.
+2. Taja hatua moja ambayo mwenyeji anapaswa kuchukua kabla ya kuita zana yenye matokeo muhimu.
+3. Buni zana inayofaa katika eneo lako. Andika jina lake, vigezo vya ingizo,
+   matokeo yanayotarajiwa na hali ambayo modeli inaweza kuipendekeza.
+
+**Kagua kazi yako:** Programu ya msaidizi ndiyo mwenyeji, kipengele chake cha MCP
+ndicho mteja, na programu ya kikokotoo ndiyo seva. Zana yake ya `add` zana
+hupokea `2` na `3` na kurejesha `5`. Mwenyeji anapaswa kuonyesha kitendo na kuomba
+uthibitisho kinapokuwa nyeti au chenye matokeo muhimu; seva bado lazima
+iidhinishe ombi. Jibu la zana yako mwenyewe litatofautiana.
 
 ---
 
-## Kitu Kifuatazo
+## Kinachofuata
 
-Ifuatayo: [Sura ya 2: Usalama](../02-Security/README.md)
-
-
-Una hamu ya kujua kinachofuata baada ya `2025-11-25`? Soma [Mabadiliko Yapi Katika MCP: Mteule wa Toleo la 2026-07-28](./mcp-2026-07-28-release-candidate.md).
+Endelea hadi [marekebisho ya 2026-07-28](./mcp-2026-07-28.md) ili kuelewa
+muundo wa sasa wa maombi na kutambua mifano ya zamani. Kisha tengeneza
+[seva yako ya kwanza](../03-GettingStarted/01-first-server/README.md).
+[Somo la](../02-Security/README.md) usalama linafuata mfululizo wa utangulizi wa vitendo
+.
 
 ---
 

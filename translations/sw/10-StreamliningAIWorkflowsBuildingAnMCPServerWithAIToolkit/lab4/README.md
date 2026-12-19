@@ -1,209 +1,112 @@
-# 🐙 Moduli 4: Maendeleo ya Vitendo ya MCP - Kifanyakazi Maalum cha Kurejelea GitHub
+# Lab 4: Otomatisha mtiririko wa kazi wa GitHub na VS Code
 
-![Duration](https://img.shields.io/badge/Duration-30_minutes-blue?style=flat-square)
-![Difficulty](https://img.shields.io/badge/Difficulty-Intermediate-orange?style=flat-square)
-![MCP](https://img.shields.io/badge/MCP-Custom%20Server-purple?style=flat-square&logo=github)
-![VS Code](https://img.shields.io/badge/VS%20Code-Integration-blue?style=flat-square&logo=visualstudiocode)
-![GitHub Copilot](https://img.shields.io/badge/GitHub%20Copilot-Agent%20Mode-green?style=flat-square&logo=github)
+Unda zana za MCP zinazounda nakala ya hazina ya GitHub iliyoidhinishwa waziwazi na kufungua
+folda inayotokana katika VS Code kwa kutumia MCP SDK **2.3.0**.
+Somo hili linalenga [Vipimo vya MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+**Kiwango:** Cha kati. **Muda:** dakika 45–90, bila kujumuisha usanidi, upakuaji,
+na utoaji wa rasilimali za wingu.
 
-> **⚡ Anza Haraka:** Jenga seva ya MCP tayari kwa uzalishaji inayoendesha kunakili hifadhidata za GitHub na unganisho la VS Code kwa dakika 30 tu!
+## Malengo ya kujifunza
 
-## 🎯 Malengo ya Kujifunza
+- Tenganisha nia ya modeli na idhini ya mwendeshaji.
+- Zuia ufikiaji wa mfumo wa faili na michakato kabla ya kuongeza zana kwenye wakala.
+- Rejesha matokeo yenye aina maalum na makosa ya utekelezaji yaliyo wazi.
+- Jaribu zana zenye athari za upande kupitia njia halisi za MCP kwa kutumia mazingira ya majaribio yaliyotengwa.
+- Tofautisha msimbo wa mafunzo ya ndani na huduma ya uzalishaji iliyothibitishwa.
 
-Mwisho wa mazoezi haya, utaweza:
+## Masharti ya awali
 
-- ✅ Kuunda seva maalum ya MCP kwa mitiririko halisi ya maendeleo
-- ✅ Kutekeleza utendakazi wa kunakili hifadhidata za GitHub kupitia MCP
-- ✅ Kuunganisha seva maalum za MCP na VS Code na Agent Builder
-- ✅ Kutumia Mode ya Wakala wa GitHub Copilot na zana maalum za MCP
-- ✅ Kupima na kutengeneza seva maalum za MCP katika mazingira ya uzalishaji
+Kamilisha [Labs 1-3](../README.md#learning-path). Sakinisha CPython **3.13.17**
+na Git. Ili kufungua kihariri, pia unahitaji VS Code au VS Code
+Insiders na idhini ya wazi ya mwendeshaji. Utatuzi hutumia debugpy ya hiari
+**1.8.22** na [Inspector **2.18.0**](../inspector/README.md).
+Usajili wa modeli hauhitajiki kwa majaribio.
 
-## 📋 Masharti ya awali
+## Buni zana
 
-- Kukamilisha maabara 1-3 (misingi ya MCP na maendeleo ya hali ya juu)
-- Usajili wa GitHub Copilot ([anasajili bure hapa](https://github.com/github-copilot/signup))
-- VS Code yenye Microsoft Foundry Toolkit na upanuzi wa GitHub Copilot
-- CLI ya Git imewekwa na kusanidiwa
+Soma [src/server.py](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/server.py). Inatoa
+`git_clone_repo` na `open_in_vscode`; zana ya hali ya hewa iliyonakiliwa imeondolewa.
+Zana hizo hurejesha modeli za Pydantic ili wateja wapokee matokeo yanayosomeka na mashine.
 
-## 🏗️ Muhtasari wa Mradi
+Mwendeshaji (mtu anayeendesha seva) huseti eneo maalum lililopo
+`MCP_WORKSPACE`. Orodha ya kuruhusiwa ni seti iliyo wazi ya thamani zinazoruhusiwa.
+Kila folda inayoombwa lazima ipatikane ndani yake baada ya kutatua njia kikamilifu. Kuunda nakala pia
+kunahitaji URL halisi ya HTTPS ya GitHub katika `MCP_ALLOWED_REPOSITORIES`.
+Malengo yaliyopo hukataliwa. Mchakato wa Git hauingii kwenye moduli ndogo za Git kwa kujirudia
+na una muda wa kusubiri wenye kikomo. Hakuna shell inayotumika.
 
-### **Changamoto ya Maendeleo Halisi**
-Kama watengenezaji, mara nyingi tunatumia GitHub kunakili hifadhidata na kuzifungua katika VS Code au VS Code Insiders. Mchakato huu wa mkono unahusisha:
-1. Kufungua terminal / amri ya kompyuta
-2. Kusogea kwenye saraka inayotakikana
-3. Kukimbiza amri ya `git clone`
-4. Kufungua VS Code ndani ya saraka iliyopakuliwa
+Kufungua mradi ni athari tofauti ya upande. Lazima kuwe na `MCP_ALLOW_EDITOR=1`
+na programu asilia inayoaminika inayoweza kutekelezwa katika `MCP_VSCODE_EXE` au
+`MCP_VSCODE_INSIDERS_EXE`. Zana hizi hazibadilishi njia iliyotolewa na modeli kuwa
+amri ya shell wala hazitegemei uhusishaji wa faili wa Windows.
 
-**Suluhisho letu la MCP linafanya yote haya kwa amri moja yenye akili!**
+Dokezo kama vile `destructiveHint: false` ni maelezo ya ziada, si
+ruhusa ya idhini. Usambazaji uliothibitishwa bado unahitaji ruhusa kwa kila mtumiaji
+na mchakato wa uthibitishaji kabla ya kuunda nakala au kuzindua kihariri.
 
-### **Utabuni Utafanya**
-Seva ya MCP Mahali pa GitHub (`git_mcp_server`) ambayo inatoa:
+## Endesha mfano
 
-| Kipengele | Maelezo | Faida |
-|---------|-------------|---------|
-| 🔄 **Kunakili Hifadhidata kwa Akili** | Nakili hifadhidata za GitHub na uhakiki | Ukaguzi otomatiki wa makosa |
-| 📁 **Usimamizi wa Mwenendo wa Saraka Mwerevu** | Angalia na unda saraka kwa usalama | Inazuia kufuta faili zilizopo |
-| 🚀 **Uingizwaji wa VS Code Kwa Majukwaa Mbalimbali** | Fungua miradi ndani ya VS Code/Insiders | Mabadiliko bila mshono wa mitiririko |
-| 🛡️ **Udhibiti Imara wa Makosa** | Shughulikia matatizo ya mtandao, ruhusa na njia | Imara na tayari kwa uzalishaji |
+Fuata [usanidi na amri halisi za mfano](code/github_mcp_server/README.md).
+Kwa chaguomsingi, ugunduzi hufanya kazi lakini zana zote mbili hukataa athari za upande. Dumisha chaguomsingi hiyo
+unapochunguza miundo ya data na matokeo ya hitilafu katika Inspector.
+Jaribu `git_clone_repo` kwa URL ya HTTPS ya GitHub na folda mpya ya njia husiani
+bila kusanidi orodha ya kuruhusiwa. Tarajia hitilafu inayosema kuwa hazina haipo
+ndani ya `MCP_ALLOWED_REPOSITORIES`; uundaji wa nakala haupaswi kuanza.
 
----
+Kwa Agent Builder ya kompyuta ya mezani au hali ya wakala wa Copilot, ongeza wewe mwenyewe
+mwisho wa ndani wa Streamable HTTP, au sanidi mchakato wa stdio. Tumia toleo la
+mwenyeji linalotumia itifaki lengwa pekee na uidhinishe zana zinazokusudiwa tu.
+Chagua modeli inayopatikana katika akaunti yako; usitegemee jina la modeli kutoka
+warsha ya zamani.
 
-## 📖 Utekelezaji Hatua kwa Hatua
+Baada ya mwendeshaji kusanidi nafasi ya kazi, orodha ya hazina zinazoruhusiwa, na kihariri,
+mfano wa kidokezo ni:
 
-### Hatua 1: Unda Wakala wa GitHub katika Agent Builder
-
-1. **Anzisha Agent Builder** kupitia upanuzi wa Microsoft Foundry Toolkit
-2. **Unda wakala mpya** kwa usanidi ufuatao:
-   ```
-   Agent Name: GitHubAgent
-   ```
-
-3. **Anzisha seva maalum ya MCP:**
-   - Nenda kwa **Vifaa** → **Ongeza Kifaa** → **MCP Server**
-   - Chagua **"Unda Seva Mpya ya MCP"**
-   - Chagua **kiolezo cha Python** kwa kubadilika zaidi
-   - **Jina la Seva:** `git_mcp_server`
-
-### Hatua 2: Sanidi Mode ya Wakala ya GitHub Copilot
-
-1. **Fungua GitHub Copilot** katika VS Code (Ctrl/Cmd + Shift + P → "GitHub Copilot: Open")
-2. **Chagua Modeli ya Wakala** katika kiolesura cha Copilot
-3. **Chagua modeli ya Claude 3.7** kwa uwezo wa kufikiri zaidi
-4. **Washa uingizwaji wa MCP** kwa upatikanaji wa zana
-
-> **💡 Ushauri wa Mtaalamu:** Claude 3.7 hutoa uelewa bora wa mitiririko ya maendeleo na mifumo ya kushughulikia makosa.
-
-### Hatua 3: Tekeleza Utendakazi wa Msingi wa Seva ya MCP
-
-**Tumia maelekezo haya ya kina na Mode ya Wakala wa GitHub Copilot:**
-
-```
-Create two MCP tools with the following comprehensive requirements:
-
-🔧 TOOL A: clone_repository
-Requirements:
-- Clone any GitHub repository to a specified local folder
-- Return the absolute path of the successfully cloned project
-- Implement comprehensive validation:
-  ✓ Check if target directory already exists (return error if exists)
-  ✓ Validate GitHub URL format (https://github.com/user/repo)
-  ✓ Verify git command availability (prompt installation if missing)
-  ✓ Handle network connectivity issues
-  ✓ Provide clear error messages for all failure scenarios
-
-🚀 TOOL B: open_in_vscode
-Requirements:
-- Open specified folder in VS Code or VS Code Insiders
-- Cross-platform compatibility (Windows/Linux/macOS)
-- Use direct application launch (not terminal commands)
-- Auto-detect available VS Code installations
-- Handle cases where VS Code is not installed
-- Provide user-friendly error messages
-
-Additional Requirements:
-- Follow MCP 1.9.3 best practices
-- Include proper type hints and documentation
-- Implement logging for debugging purposes
-- Add input validation for all parameters
-- Include comprehensive error handling
+```text
+Clone the approved repository into a new lesson-project folder.
+Show the result and ask before opening that folder in the editor.
+Don't change, commit, push, or deploy anything in the cloned repository.
 ```
 
-### Hatua 4: Jaribu Seva Yako ya MCP
+Vidokezo vya zana havichukui nafasi ya uthibitishaji unaotekelezwa na mwenyeji. Usitoe
+vitambulisho wala kutekeleza kidokezo hiki dhidi ya hazina halisi wakati wa uthibitishaji
+wa kiotomatiki.
 
-#### 4a. Jaribu katika Agent Builder
+## Jaribu bila kufanya mabadiliko ya nje
 
-1. **Anzisha usanidi wa debugging** katika Agent Builder
-2. **Sanidi wakala wako na maelekezo haya ya mfumo:**
+Kutoka kwenye [mazingira ya uthibitishaji ya mzizi wa moduli](../README.md#install-and-test-the-complete-module):
 
-```
-SYSTEM_PROMPT:
-You are my intelligent coding repository assistant. You help developers efficiently clone GitHub repositories and set up their development environment. Always provide clear feedback about operations and handle errors gracefully.
-```
-
-3. **Jaribu kwa hali halisi za mtumiaji:**
-
-```
-USER_PROMPT EXAMPLES:
-
-Scenario : Basic Clone and Open
-"Clone {Your GitHub Repo link such as https://github.com/kinfey/GHCAgentWorkshop
- } and save to {The global path you specify}, then open it with VS Code Insiders"
+```powershell
+& $python -m pytest -q tests\test_tools.py tests\test_protocol.py
 ```
 
-![Agent Builder Testing](../../../../translated_images/sw/DebugAgent.81d152370c503241.webp)
+Jaribio la Git huunda na kunakili hazina ya muda ya ndani. Hubadilisha chanzo cha mbali cha GitHub pekee, kwa hiyo
+tabia halisi ya Git na mfumo wa faili hutekelezwa ndani ya
+mazingira ya majaribio. Jaribio la kihariri hunasa mwito halisi wa mchakato wa asili
+bila kufungua programu. Kesi za lengo lililorudiwa, URL batili, njia inayotoka nje ya eneo,
+ruhusa, na muda wa kusubiri hurejesha hitilafu zilizo wazi kupitia MCP.
 
-**Matokeo Yanayotarajiwa:**
-- ✅ Kunakili kwa mafanikio na uthibitisho wa njia
-- ✅ Kuzindua VS Code moja kwa moja
-- ✅ Ujumbe wazi wa makosa kwa hali batili
-- ✅ Shughulikiaji sahihi wa matukio magumu
+Majaribio haya hayathibitishi kuwa nakala halisi ya GitHub au kiolesura cha picha cha kompyuta ya mezani vinafanya kazi. Tekeleza ukaguzi huo
+kwa ruhusa tofauti pekee, katika saraka maalum. Tazama
+[mipaka ya uzalishaji](../README.md#connect-and-deploy-safely) kabla ya kusambaza
+huduma yoyote inayozindua mchakato.
 
-#### 4b. Jaribu katika MCP Inspector
+## Kagua na utatue matatizo
 
+Kwa nini kidokezo cha mfano hakitoshi kuwa idhini? Modeli inaweza kuomba
+zana, lakini seva hutekeleza mipaka ya nafasi ya kazi, orodha ya URL zinazoruhusiwa, na swichi ya kihariri;
+mwenyeji wa uzalishaji pia anahitaji uthibitishaji mahususi wa mtumiaji. Ikiwa mwito
+unakataa baada ya idhini, angalia URL halisi, nafasi ya kazi iliyopo, na
+folda ya njia husiani kwa kutumia [maelekezo ya mfano](code/github_mcp_server/README.md#troubleshooting).
 
-![MCP Inspector Testing](../../../../translated_images/sw/DebugInspector.eb5c95f94c69a8ba.webp)
+## Matokeo ya warsha
 
----
-
-
-
-**🎉 Hongera!** Umefanikiwa kuunda seva ya MCP inayoweza kutumika kiutendaji iliyo tayari kwa uzalishaji inayotatua changamoto halisi za mitiririko ya maendeleo. Seva yako maalum ya kunakili GitHub inaonyesha nguvu ya MCP kwa kuendesha na kuboresha uzalishaji wa watengenezaji.
-
-### 🏆 Mafanikio Uliyoyapata:
-- ✅ **MCP Developer** - Umeunda seva maalum ya MCP
-- ✅ **Mtiririko wa Otomatiki** - Umeboresha mchakato wa maendeleo  
-- ✅ **Mtaalamu wa Uingizwaji** - Umeunganisha zana nyingi za maendeleo
-- ✅ **Tayari kwa Uzalishaji** - Umejenga suluhisho zinazoweza kutengenezwa
-
----
-
-## 🎓 Kukamilika kwa Warsha: Safari Yako na Model Context Protocol
-
-**Mpenzi Mshiriki wa Warsha,**
-
-Hongera kwa kukamilisha moduli nne za warsha ya Model Context Protocol! Umefikia mbali kutoka kuelewa misingi ya Microsoft Foundry Toolkit hadi kujenga seva za MCP zinazotumika kushughulikia changamoto halisi za maendeleo.
-
-### 🚀 Muhtasari wa Njia Yako ya Kujifunza:
-
-**[Moduli 1](../lab1/README.md)**: Umeanza kwa kuchunguza misingi ya Microsoft Foundry Toolkit, upimaji wa modeli, na kuunda wakala wako wa kwanza wa AI.
-
-**[Moduli 2](../lab2/README.md)**: Umejifunza usanifu wa MCP, kuingiza Playwright MCP, na kujenga wakala wa otomatiki wa kivinjari.
-
-**[Moduli 3](../lab3/README.md)**: Umeendelea na maendeleo ya seva maalum ya MCP na seva ya Weather MCP na utaalamu wa zana za ufafanuzi wa makosa.
-
-**[Moduli 4](../lab4/README.md)**: Sasa umetumia yote kuunda zana halisi za otomatiki za mtiririko wa hifadhidata za GitHub.
-
-### 🌟 Umemaliza Kujifunza:
-
-- ✅ **Ekosistimu ya Microsoft Foundry Toolkit**: Modeli, wakala, na mifumo ya uingizaji
-- ✅ **Msondoko wa MCP**: Ubunifu wa mteja-seva, itifaki za usafirishaji, na usalama
-- ✅ **Zana za Mtengenezaji**: Kutoka Playground hadi Inspector hadi utoaji
-- ✅ **Maendeleo Maalum**: Kujenga, kupima, na kutengeneza seva zako za MCP
-- ✅ **Matumizi halisi**: Kutatua changamoto za mitiririko halisi kwa AI
-
-### 🔮 Hatua Zako Inazofuata:
-
-1. **Jenga Seva Yako ya MCP**: Tumia ujuzi huu kuendesha mitiririko yako ya kipekee
-2. **Jiunge na Jamii ya MCP**: Shiriki uundaji wako na jifunze kutoka kwa wengine
-3. **Chunguza Uingizaji wa Kina Zaidi**: Unganisha seva za MCP na mifumo ya makampuni
-4. **Changia Chanzo Huria**: Saidia kuboresha zana na nyaraka za MCP
-
-Kumbuka, warsha hii ni mwanzo tu. Ekosistimu ya Model Context Protocol inazidi kubadilika haraka, na sasa umejiandaa kuwa mbele ya zana za maendeleo zinazoendeshwa na AI.
-
-**Asante kwa ushiriki na juhudi zako za kujifunza!**
-
-Tunatumai warsha hii imechochea mawazo yatakayobadilisha jinsi unavyotengeneza na kuingiliana na zana za AI katika safari yako ya maendeleo.
-
-**Furahia kuandika msimbo!**
-
----
-
-## Nini Kinachofuata
-
-Hongera kwa kukamilisha maabara zote katika Moduli 10!
-
-- Rudi kwa: [Muhtasari wa Moduli 10](../README.md)
-- Endelea kwa: [Moduli 11: Maabara za Mikono za MCP Server](../../11-MCPServerHandsOnLabs/README.md)
+Umejizoeza kuchagua modeli, kugundua zana za kisasa, kuendesha otomatiki kwenye kivinjari,
+uwezo wa hali ya hewa wenye aina maalum, na zana za mtiririko wa kazi zinazozingatia idhini.
+Iliyotangulia: [Lab 3: Unda na utatue seva ya hali ya hewa](../lab3/README.md).
+Endelea hadi
+[Moduli ya 11](../../11-MCPServerHandsOnLabs/README.md), au pitia tena
+[muhtasari wa Moduli ya 10](../README.md).
 
 ---
 

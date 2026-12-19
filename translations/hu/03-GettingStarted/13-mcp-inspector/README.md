@@ -1,50 +1,73 @@
-# Hibakeresés MCP Inspektorral
+# Hibakeresés az MCP Inspectorral
+
+Ez a lecke a következőket célozza: [MCP-specifikáció 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Szint:** Kezdő. **Becsült idő:** 30–45 perc, a beállítás nélkül.
+**Előfeltétel:** [Az első szervered](../01-first-server/README.md) és
+[Streamable HTTP](../06-http-streaming/README.md).
+
+**Útvonal:** [Előző: Streamable HTTP](../06-http-streaming/README.md) |
+[Következő: MCP-biztonság](../../02-Security/README.md).
 
 > [!NOTE]
-> A `--sse` használatával és `/sse` végződésű URL-ekkel végzett parancsok a régi HTTP+SSE
-> átvitelt tesztelik. Új, `2026-07-28` MCP szerverhez olyan Inspektor verziót használj,
-> amely támogatja a Streamable HTTP-t, és válaszd azt az átvitelt.
+> Az útmutató hálózati példái a következőt használják: **Streamable HTTP** átvitelt
+> (`--transport http`) és a szerver `/mcp` végpontját. A régebbi HTTP+SSE
+> átvitel (`/sse` végpontját) elavulttá nyilvánították az MCP-specifikációban `2025-03-26`; csak
+> `--transport sse` olyan régi szerverek tesztelésére használd, amelyek még nem tértek át.
 
-A **MCP Inspektor** egy alapvető hibakereső eszköz, amely lehetővé teszi, hogy interaktívan teszteld és hibakeresd az MCP szervereidet teljes AI host alkalmazás nélkül. Gondolj rá úgy, mint egy „Postman az MCP-hez” - vizuális felületet ad, amellyel kéréseket küldhetsz, válaszokat nézhetsz meg, és megértheted, hogyan viselkedik a szervered.
+Az **MCP Inspector** nélkülözhetetlen hibakereső eszköz, amellyel interaktívan tesztelheted és hibaelháríthatod az MCP-szervereidet anélkül, hogy teljes AI-gazdaalkalmazásra lenne szükséged. Gondolj rá úgy, mint az „MCP Postmanjére”: vizuális felületet biztosít kérések küldéséhez, válaszok megtekintéséhez és a szerver működésének megértéséhez.
 
-## Miért használd az MCP Inspektort?
+## Amit megtanulsz
 
-MCP szerverek építése közben gyakran találkozol ezekkel a kihívásokkal:
+Csatlakoztasd az Inspectort egy szerverhez, vizsgáld meg az eszközeit és válaszait, és használd a hiba
+részleteit a kérések hibaelhárításához.
 
-- **„Egyáltalán fut a szerverem?”** - Az Inspektor mutatja a kapcsolat állapotát
-- **„Helyesen vannak regisztrálva az eszközeim?”** - Az Inspektor listázza az összes elérhető eszközt
-- **„Milyen a válasz formátuma?”** - Az Inspektor megjeleníti a teljes JSON válaszokat
-- **„Miért nem működik ez az eszköz?”** - Az Inspektor részletes hibaüzeneteket mutat
+## Miért használd az MCP Inspectort?
+
+MCP-szerverek készítésekor gyakran találkozhatsz a következő kihívásokkal:
+
+- **"Egyáltalán fut a szerverem?"** – Az Inspector megjeleníti a kapcsolat állapotát
+- **"Helyesen vannak regisztrálva az eszközeim?"** – Az Inspector felsorolja az összes elérhető eszközt
+- **"Milyen a válasz formátuma?"** – Az Inspector megjeleníti a teljes JSON-választ
+- **"Miért nem működik ez az eszköz?"** – Az Inspector részletes hibaüzeneteket jelenít meg
 
 ## Előfeltételek
 
-- Telepített Node.js 18+ verzió
-- npm (a Node.js-sel együtt érkezik)
-- Tesztelendő MCP szerver (lásd [3.1. Modul - Első szerver](../01-first-server/README.md))
+- Node.js 26.14.0 LTS (parancssori ellenőrzésekhez használjuk)
+- npm (a Node.js része)
+- Egy tesztelhető MCP-szerver (lásd: [3.1. modul – Első szerver](../01-first-server/README.md))
 
 ## Telepítés
+
+Az Inspector 2.17.0 verzióját érinti egy [felsőbb szintű biztonsági figyelmeztetés](https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-2mr9-588x-f57x).
+Használd helyette a javított 2.18.0-s kiadást.
+
+Ezekhez a parancsokhoz az Inspector 2.18.0-nak elérhetőnek kell lennie az npm-regisztrációs adatbázisodban.
+Ha a regisztrációs adatbázis nem találja ezt a verziót, használd a
+[forrásból történő buildelés útmutatóját](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+csak parancssori megoldásként, ahelyett hogy egy régebbi verzióval helyettesítenéd.
 
 ### 1. lehetőség: futtatás npx-szel (Gyors teszteléshez ajánlott)
 
 ```bash
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
-### 2. lehetőség: Globális telepítés
+### 2. lehetőség: globális telepítés
 
 ```bash
-npm install -g @modelcontextprotocol/inspector
+npm install -g @modelcontextprotocol/inspector@2.18.0
 mcp-inspector
 ```
 
-### 3. lehetőség: Projektbe való beillesztés
+### 3. lehetőség: hozzáadás a projekthez
 
 ```bash
 cd your-mcp-server-project
-npm install --save-dev @modelcontextprotocol/inspector
+npm install --save-dev @modelcontextprotocol/inspector@2.18.0
 ```
 
-Add hozzá a `package.json`-hoz:
+Add hozzá a következőhöz: `package.json`:
 ```json
 {
   "scripts": {
@@ -55,42 +78,65 @@ Add hozzá a `package.json`-hoz:
 
 ---
 
-## Kapcsolódás a szerveredhez
+## Csatlakozás a szerverhez
 
-### stdio szerverek (helyi folyamat)
+Válaszd ki a protokoll korszakát **modern** a felületen. A CLI-parancsoknak tartalmazniuk kell a következőt:
+`--protocol-era modern`; alkalmi célpont esetén az alapértelmezés a régi protokoll lehet.
+A fenti, forrásból történő buildelési megoldás a CLI-t fedi le, nem a webes felületet.
 
-Azoknál a szervereknél, amelyek szabványos bemeneten/kimeneten kommunikálnak:
+Teljes helyi példáért kövesd a
+[TypeScript-alapú első szerver útmutatóját](../01-first-server/solution/typescript/README.md):
+telepítsd és buildeld, majd használd az Inspector CLI-parancsát az eszköz felsorolásához. `add`
+Az alábbi parancsok helyőrző szerverútvonalakat használnak; cseréld le ezeket a saját szervered
+útvonalaira.
+
+### stdio-szerverek (Helyi folyamat)
+
+Azoknál a szervereknél, amelyek szabványos bemeneten és/kimeneten keresztül kommunikálnak:
+
+Az Inspector minimális környezettel indítja el a szervert, ezért a rendszerhéj változói
+nem kerülnek át automatikusan. Csak nem érzékeny értékekhez használd a `-e` következőt.
+Hitelesítő adatokat igénylő szerverekhez használj a környezetednek megfelelő
+biztonságos hitelesítőadat-kezelési módszert ahelyett, hogy titkokat tennél az argumentumokba.
 
 ```bash
-# Python szerver
-npx @modelcontextprotocol/inspector python -m your_server_module
+# Python server
+npx @modelcontextprotocol/inspector@2.18.0 python -m your_server_module
 
-# Node.js szerver
-npx @modelcontextprotocol/inspector node ./build/index.js
+# Node.js server
+npx @modelcontextprotocol/inspector@2.18.0 node ./build/index.js
 
-# Környezeti változókkal
-OPENAI_API_KEY=xxx npx @modelcontextprotocol/inspector python server.py
+# With a non-sensitive environment variable for the server (-e is repeatable)
+npx @modelcontextprotocol/inspector@2.18.0 -e LOG_LEVEL=info python server.py
 ```
 
-### SSE/HTTP szerverek (hálózati)
+A parancsargumentumok megjelenhetnek a folyamatlistákban és a rendszerhéj előzményeiben. Ne
+adj meg valódi hitelesítő adatokat a parancssorban.
 
-Azoknál a szervereknél, amelyek HTTP szolgáltatásként futnak:
+### Streamable HTTP-szerverek (Hálózat)
 
-1. Először indítsd el a szervered:
+Futó HTTP-szolgáltatásként működő szerverek esetén:
+
+1. Először indítsd el a szervert:
    ```bash
-   python server.py  # Szerver fut a http://localhost:8080 címen
+   python server.py  # Streamable HTTP endpoint at http://localhost:8080/mcp
    ```
 
-2. Indítsd el az Inspektort és csatlakozz:
+2. Indítsd el az Inspectort, és csatlakozz:
    ```bash
-   npx @modelcontextprotocol/inspector --sse http://localhost:8080/sse
+   # Streamable HTTP server
+   npx @modelcontextprotocol/inspector@2.18.0 --transport http --server-url http://localhost:8080/mcp
+
+   # Legacy HTTP+SSE server (only exposes /sse)
+   npx @modelcontextprotocol/inspector@2.18.0 --transport sse --server-url http://localhost:8080/sse
    ```
 
 ---
 
-## Inspektor felület áttekintése
+## Az Inspector felületének áttekintése
 
-Amikor az Inspektor elindul, egy webes felületet fogsz látni (általában a `http://localhost:5173` címen):
+A következő fogalmi ábra egy Inspector-munkamenetet szemléltet; nem
+a jelenlegi felület pontos képernyőképe:
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -103,10 +149,10 @@ Amikor az Inspektor elindul, egy webes felületet fogsz látni (általában a `h
 │  └─────────────┘  └─────────────┘  └─────────────┘         │
 │                                                             │
 │  ┌───────────────────────────────────────────────────────┐ │
-│  │  📋 Message Log                                       │ │
+│  │  📋 Message Log (example ordering)                    │ │
 │  │  ─────────────────────────────────────────────────── │ │
-│  │  → initialize                                         │ │
-│  │  ← initialized (server info)                          │ │
+│  │  → server/discover                                    │ │
+│  │  ← supported versions and capabilities                │ │
 │  │  → tools/list                                         │ │
 │  │  ← tools (3 tools)                                    │ │
 │  └───────────────────────────────────────────────────────┘ │
@@ -118,23 +164,27 @@ Amikor az Inspektor elindul, egy webes felületet fogsz látni (általában a `h
 
 ## Eszközök tesztelése
 
-### Elérhető eszközök listázása
+### Az elérhető eszközök felsorolása
 
-1. Kattints a **Tools** fülre
-2. Az Inspektor automatikusan meghívja a `tools/list` parancsot
-3. Megjelenik az összes regisztrált eszköz:
+A bemeneti séma leírja az eszköz által elfogadott paramétereket.
+
+1. Kattints az **Eszközök** fülre
+2. Az Inspector automatikusan meghívja a következőt: `tools/list`
+3. Megjelenik az összes regisztrált eszköz, a következőkkel:
    - Eszköz neve
    - Leírás
    - Bemeneti séma (paraméterek)
 
-### Egy eszköz meghívása
+### Eszköz meghívása
 
 1. Válassz ki egy eszközt a listából
-2. Töltsd ki a szükséges paramétereket az űrlapon
-3. Kattints a **Run Tool** gombra
-4. Nézd meg a választ az eredmény panelen
+2. Töltsd ki az űrlap kötelező paramétereit
+3. Kattints a **Eszköz futtatása**
+4. Tekintsd meg a választ az eredménypanelen
 
-**Példa: Számológép eszköz tesztelése**
+**Példa: egy számológépeszköz tesztelése**
+
+Ez csak szemléltető eredmény; a pontos szöveg a szervertől függ.
 
 ```
 Tool: add
@@ -153,9 +203,12 @@ Response:
 }
 ```
 
-### Hibák hibakeresése eszközöknél
+### Eszközhibák hibakeresése
 
-Ha egy eszköz hibát jelez, az Inspektor megmutatja:
+Ha egy eszköz hibát jelez, az Inspector megjeleníti a következőket:
+
+Az alábbi példa szemléltető protokollhiba. Egyes eszközhibák ehelyett
+olyan eszközeredményt adnak vissza, amely tartalmazza a következőt: `isError: true`.
 
 ```
 Error Response:
@@ -168,11 +221,11 @@ Error Response:
 ```
 
 Gyakori hibakódok:
-| Kód | Jelentése |
+| Kód | Jelentés |
 |------|---------|
 | -32700 | Elemzési hiba (érvénytelen JSON) |
 | -32600 | Érvénytelen kérés |
-| -32601 | Metódus nem található |
+| -32601 | Nem található metódus |
 | -32602 | Érvénytelen paraméterek |
 | -32603 | Belső hiba |
 
@@ -180,22 +233,25 @@ Gyakori hibakódok:
 
 ## Erőforrások tesztelése
 
-### Erőforrások listázása
+### Erőforrások felsorolása
 
-1. Kattints a **Resources** fülre
-2. Az Inspektor meghívja a `resources/list` parancsot
-3. Megjelenik:
+Az URI azonosít egy erőforrást; a MIME-típusa leírja a tartalom jellegét, amelyet
+visszaad, például `application/json`.
+
+1. Kattints az **Erőforrások** fülre
+2. Az Inspector meghívja a következőt: `resources/list`
+3. A következőket fogod látni:
    - Erőforrás URI-k
    - Nevek és leírások
-   - MIME típusok
+   - MIME-típusok
 
 ### Erőforrás olvasása
 
 1. Válassz ki egy erőforrást
-2. Kattints a **Read Resource** gombra
-3. Nézd meg a visszakapott tartalmat
+2. Kattints az **Erőforrás olvasása**
+3. Tekintsd meg a visszaadott tartalmat
 
-**Kimenet példa:**
+**Szemléltető kimenet:** A szerver erőforrása és tartalma eltérő lesz.
 
 ```
 Resource: file:///config/settings.json
@@ -213,53 +269,88 @@ Content-Type: application/json
 
 ## Promptok tesztelése
 
-### Promptok listázása
+### Promptok felsorolása
 
-1. Kattints a **Prompts** fülre
-2. Az Inspektor meghívja a `prompts/list` parancsot
-3. Nézd meg a rendelkezésre álló prompt sablonokat
+1. Kattints a **Promptok** fülre
+2. Az Inspector meghívja a következőt: `prompts/list`
+3. Tekintsd meg az elérhető prompt-sablonokat
 
 ### Prompt lekérése
 
 1. Válassz ki egy promptot
 2. Töltsd ki a szükséges argumentumokat
-3. Kattints a **Get Prompt** gombra
-4. Nézd meg a megjelenített prompt üzeneteket
+3. Kattints a **Prompt lekérése**
+4. Tekintsd meg a megjelenített promptüzeneteket
 
 ---
 
-## Üzenetnapló elemzés
+## Üzenetnapló elemzése
 
-Az üzenetnapló az összes MCP protokoll üzenetet mutatja. Az alábbi átírás egy
-régi, `2025-11-25` szervertől származik és tartalmazza az eltávolított `initialize` kézfogást. Egy
-`2026-07-28` szerver önálló kérés metaadatokat és a `server/discover`
-metódust használ helyette.
+Az üzenetnapló az MCP-protokoll üzeneteit jeleníti meg. `2026-07-28` nem rendelkezik
+`initialize` kézfogással, és nem szükséges, hogy előbb kérés érkezzen. Minden szervernek kötelező
+megvalósítania a következőt: `server/discover`; az ügyfél meghívhatja, vagy előbb küldhet egy szokásos
+kérést, mivel minden kérés tartalmazza a saját verzióját és képességeit
+a következőben: `_meta`.
+
+Az alábbi két átirat **két érvényes sorrendre mutat példát**, nem pedig szabály arra,
+hogy az Inspector vagy bármely más ügyfél hogyan jár el. Rövidítettek: az olvashatóság kedvéért kihagyják a
+kötelező kérésmetaadatokat és -tartalmakat. Nyers kérésekhez használd a teljes
+[kézi HTTP-példát](../08-testing/README.md#manual-testing) .
+
+**A példa: ez az ügyfél először felderítést végez.**
 
 ```
-14:32:01 → {"jsonrpc":"2.0","id":1,"method":"initialize",...}
-14:32:01 ← {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25",...}}
-14:32:02 → {"jsonrpc":"2.0","id":2,"method":"tools/list"}
-14:32:02 ← {"jsonrpc":"2.0","id":2,"result":{"tools":[...]}}
+14:32:01 → {"jsonrpc":"2.0","id":1,"method":"server/discover",...}
+14:32:01 ← {"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","supportedVersions":["2026-07-28"],...}}
+14:32:02 → {"jsonrpc":"2.0","id":2,"method":"tools/list",...}
+14:32:02 ← {"jsonrpc":"2.0","id":2,"result":{"resultType":"complete","tools":[...],...}}
 14:32:05 → {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"add",...}}
-14:32:05 ← {"jsonrpc":"2.0","id":3,"result":{"content":[...]}}
+14:32:05 ← {"jsonrpc":"2.0","id":3,"result":{"resultType":"complete","content":[...]}}
 ```
+
+**B példa: ez az ügyfél kihagyja a felderítést.** `tools/list` az első modern
+kérés, és sikeres:
+
+```text
+14:40:10 → {"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}
+14:40:10 ← {"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","tools":[...]}}
+```
+
+A `first-request-without-discovery` lépést a közös
+[3.17-es vezetékes átirat](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json) ellenőrzi
+a B példát egy valódi szerveren. Futtasd a következővel:
+`python 03-GettingStarted/17-stateless-core/test_transcript.py -- python 03-GettingStarted/17-stateless-core/solution/python/server.py`.
 
 ### Mire figyelj
 
-- **Kérés/válasz párok**: Minden `→` után kell lennie egy `←`-nek
-- **Hibaüzenetek**: Figyeld a válaszokban a `"error"` üzeneteket
-- **Időzítés**: Nagy időközök teljesítményproblémákra utalhatnak
-- **Protokoll verzió**: Győződj meg róla, hogy a szerver és kliens ugyanazt a verziót használja
+- **Kérés/válasz párok**: Minden egyes `→` elemhez tartozzon megfelelő `←`
+- **Hibaüzenetek**: Keresd a következőt: `"error"` a válaszokban
+- **Időzítés**: A nagy eltérések teljesítményproblémákra utalhatnak
+- **Protokollverzió**: Minden kérés `_meta` mezője a szerver által támogatott verziót jelöl; nem támogatott verzió esetén hiba `supportedVersions`érkezik `-32022`
 
 ---
 
-## VS Code integráció
+## VS Code-integráció
 
-Az Inspektort közvetlenül VS Code-ból is futtathatod:
+Az Inspectort közvetlenül a VS Code-ból is futtathatod:
 
-### launch.json használata
+### A launch.json használata
 
-Add hozzá a `.vscode/launch.json` fájlhoz:
+Nyisd meg a lefordított [TypeScript-alapú első szervermintát](../01-first-server/solution/typescript/README.md)
+VS Code-munkaterületként. Az alábbi konfigurációk az ő
+`build/index.js`értékét használják; előbb buildeld a mintát.
+
+Először hozz létre egy új, véletlenszerű `MCP_INSPECTOR_API_TOKEN` értéket a környezetben
+amelyből a VS Code-ot elindítod. Például egy Node.js-t elérő rendszerhéjban:
+
+```sh
+export MCP_INSPECTOR_API_TOKEN="$(node -e 'console.log(require("crypto").randomBytes(32).toString("hex"))')"
+```
+
+A VS Code-ot ebből a környezetből indítsd el, hogy a feladatok és az indítási konfiguráció
+ugyanezt az értéket örököljék. Ne oszd meg a tokent.
+
+Add hozzá a következőhöz: `.vscode/launch.json`:
 
 ```json
 {
@@ -271,26 +362,26 @@ Add hozzá a `.vscode/launch.json` fájlhoz:
       "request": "launch",
       "runtimeExecutable": "npx",
       "runtimeArgs": [
-        "@modelcontextprotocol/inspector",
-        "python",
-        "${workspaceFolder}/server.py"
+        "@modelcontextprotocol/inspector@2.18.0",
+        "node",
+        "${workspaceFolder}/build/index.js"
       ],
       "console": "integratedTerminal"
     },
     {
-      "name": "Debug SSE Server with Inspector",
+      "name": "Open MCP Inspector",
       "type": "chrome",
       "request": "launch",
-      "url": "http://localhost:5173",
+      "url": "http://localhost:6274/?MCP_INSPECTOR_API_TOKEN=${env:MCP_INSPECTOR_API_TOKEN}",
       "preLaunchTask": "Start MCP Inspector"
     }
   ]
 }
 ```
 
-### Taskok használata
+### Feladatok használata
 
-Add hozzá a `.vscode/tasks.json` fájlhoz:
+Add hozzá a következőhöz: `.vscode/tasks.json`:
 
 ```json
 {
@@ -299,7 +390,13 @@ Add hozzá a `.vscode/tasks.json` fájlhoz:
     {
       "label": "Start MCP Inspector",
       "type": "shell",
-      "command": "npx @modelcontextprotocol/inspector node ${workspaceFolder}/build/index.js",
+      "command": "npx @modelcontextprotocol/inspector@2.18.0 node ${workspaceFolder}/build/index.js",
+      "options": {
+        "env": {
+          "MCP_INSPECTOR_API_TOKEN": "${env:MCP_INSPECTOR_API_TOKEN}",
+          "MCP_AUTO_OPEN_ENABLED": "false"
+        }
+      },
       "isBackground": true,
       "problemMatcher": {
         "pattern": {
@@ -307,8 +404,8 @@ Add hozzá a `.vscode/tasks.json` fájlhoz:
         },
         "background": {
           "activeOnStart": true,
-          "beginsPattern": "Inspector",
-          "endsPattern": "listening"
+          "beginsPattern": "Starting MCP inspector",
+          "endsPattern": "is up and running"
         }
       }
     }
@@ -316,129 +413,161 @@ Add hozzá a `.vscode/tasks.json` fájlhoz:
 }
 ```
 
+A feladat és a böngésző ugyanazt, a környezetből származó tokent használja. A feladat kikapcsolja
+az Inspector saját böngészőablakát; a `endsPattern` vár a webes
+szolgáltatás készenléti üzenetére. Tartsd titokban a tokent és a helyi URL-t.
+
 ---
 
 ## Gyakori hibakeresési helyzetek
 
-### Helyzet 1: Nem csatlakozik a szerver
+### 1. helyzet: a szerver nem csatlakozik
 
-**Tünetek:** Az Inspektor „Disconnected” üzenetet mutat vagy „Connecting...” állapotban ragad
+**Tünetek:** Az Inspector „Nincs csatlakoztatva” állapotot mutat, vagy a „Csatlakozás...” üzenetnél várakozik
 
-**Ellenőrző lista:**
-1. ✅ A szerver parancs helyes?
+**Ellenőrzőlista:**
+1. ✅ Helyes a szerverparancs?
 2. ✅ Minden függőség telepítve van?
-3. ✅ A szerver útvonala abszolút vagy az aktuális könyvtárhoz viszonyított?
-4. ✅ A szükséges környezeti változók be vannak állítva?
+3. ✅ A szerver útvonala abszolút, vagy az aktuális könyvtárhoz képest van megadva?
+4. ✅ Be vannak állítva a szükséges környezeti változók?
 
 **Hibakeresési lépések:**
 ```bash
-# Először kézzel teszteld a szervert
+# Test server manually first
 python -c "import your_server_module; print('OK')"
 
-# Ellenőrizd az importálási hibákat
-python -m your_server_module 2>&1 | head -20
+# Start the server and check for import errors; stop it with Ctrl+C
+python -m your_server_module
 
-# Győződj meg róla, hogy az MCP SDK telepítve van
+# Verify MCP SDK is installed
 pip show mcp
 ```
 
-### Helyzet 2: Eszközök nem jelennek meg
+### 2. helyzet: az eszközök nem jelennek meg
 
-**Tünetek:** Az Eszközök fül üres listát mutat
+**Tünetek:** Az Eszközök fül listája üres
 
 **Lehetséges okok:**
 1. Az eszközök nincsenek regisztrálva a szerver inicializálásakor
-2. A szerver összeomlott az indítás után
-3. A `tools/list` kezelő üres tömböt ad vissza
+2. A szerver az indulás után összeomlott
+3. `tools/list` az eszközkezelő üres tömböt ad vissza
 
 **Hibakeresési lépések:**
-1. Ellenőrizd az üzenetnaplót a `tools/list` válaszért
-2. Adj hozzá naplózást az eszközregisztrációs kódodhoz
-3. Ellenőrizd, hogy a `@mcp.tool()` dekorátorok jelen vannak-e (Python esetén)
+1. Ellenőrizd az üzenetnaplóban a következőt: `tools/list` válasz
+2. Adj naplózást az eszközregisztrációs kódhoz
+3. Ellenőrizd, hogy `@mcp.tool()` dekorátorok jelen vannak-e (Python)
 
-### Helyzet 3: Eszköz hibát ad vissza
+### 3. helyzet: az eszköz hibát ad vissza
 
-**Tünetek:** Az eszköz hívása hibás választ ad vissza
+**Tünetek:** Az eszközhívás hibaválaszt ad vissza
 
-**Hibakeresési megközelítés:**
+**Hibakeresési módszer:**
 1. Olvasd el figyelmesen a hibaüzenetet
-2. Ellenőrizd, hogy a paraméter típusok megfelelnek-e a sémának
+2. Ellenőrizd, hogy a paramétertípusok megfelelnek-e a sémának
 3. Adj hozzá try/catch blokkot részletes hibaüzenetekkel
-4. Nézd át a szerver naplókat stack trace-ek után kutatva
+4. Ellenőrizd a szervernaplókban a veremnyomokat
 
-**Példa javított hibakezelésre:**
+**Továbbfejlesztett hibakezelési példa:**
 
 ```python
+from mcp.server.mcpserver.exceptions import ToolError
+
 @mcp.tool()
-async def my_tool(param1: str, param2: int) -> str:
-    try:
-        # Az eszköz logikája itt
-        result = process(param1, param2)
-        return str(result)
-    except ValueError as e:
-        raise McpError(f"Invalid parameter: {e}")
-    except Exception as e:
-        raise McpError(f"Tool failed: {type(e).__name__}: {e}")
+def divide(a: float, b: float) -> float:
+    if b == 0:
+        raise ToolError("Cannot divide by zero")
+    return a / b
 ```
 
-### Helyzet 4: Az erőforrás tartalma üres
+### 4. helyzet: az erőforrás tartalma üres
 
-**Tünetek:** Az erőforrás válaszol, de a tartalom üres vagy null
+**Tünetek:** Az erőforrás visszatér, de a tartalma üres vagy null
 
-**Ellenőrző lista:**
-1. ✅ A fájl útvonala vagy URI helyes
-2. ✅ A szervernek van jogosultsága az erőforrás olvasásához
-3. ✅ Az erőforrás tartalma helyesen kerül visszaadásra
+**Ellenőrzőlista:**
+1. ✅ A fájl elérési útja vagy URI-je helyes
+2. ✅ A szervernek van jogosultsága az erőforrás olvasására
+3. ✅ Az erőforrás tartalma megfelelően visszaadódik
 
 ---
 
-## Fejlett Inspektor funkciók
+## Az Inspector speciális funkciói
 
-### Egyéni fejléc (SSE)
+### Egyéni fejlécek (HTTP és SSE)
+
+Ezek a parancsok helyőrző tokent használnak. Ne adj meg valódi hitelesítő adatokat a
+parancssorban, ahol más folyamatok vagy a rendszerhéj előzményei felfedhetik őket.
 
 ```bash
-npx @modelcontextprotocol/inspector \
-  --sse http://localhost:8080/sse \
+# Web UI, preconfigured for an SSE server
+npx @modelcontextprotocol/inspector@2.18.0 \
+  --transport sse \
+  --server-url http://localhost:8080/sse \
   --header "Authorization: Bearer your-token"
+
+# CLI mode against a Streamable HTTP server
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://localhost:8080/mcp \
+  --transport http \
+  --header "Authorization: Bearer your-token" \
+  --protocol-era modern \
+  --method tools/list
 ```
 
-### Részletes naplózás
+### Veremnyomok az Inspector hibáihoz
 
 ```bash
-DEBUG=mcp* npx @modelcontextprotocol/inspector python server.py
+MCP_DEBUG=1 npx @modelcontextprotocol/inspector@2.18.0 python server.py
 ```
+
+`MCP_DEBUG` (vagy `DEBUG`) hatására az Inspector teljes veremnyomokat ír ki hiba esetén. Ha látni szeretnéd, mit csinál a szervered, nézd meg a szabványos hibakimenetét, amelyet az Inspector megjelenít a webes felületen, valamint az előzmények panel üzeneteit.
 
 ### Munkamenetek rögzítése
 
-Az Inspektor képes üzenetnaplókat exportálni későbbi elemzésre:
-1. Kattints a **Export Log** gombra az üzenet panelen
-2. Mentsd el a JSON fájlt
-3. Oszd meg a csapattagokkal a hibakereséshez
+Az Inspector üzenetnaplókat tud exportálni későbbi elemzéshez:
+1. Kattints az **Napló exportálása** lehetőségre az üzenetpanelen
+2. Mentsd el a JSON-fájlt
+3. Megosztás előtt távolítsd el a hitelesítő adatokat, tokeneket, személyes adatokat és egyéb
+   érzékeny információkat a naplóból.
 
 ---
 
-## Legjobb gyakorlatok
+## Bevált módszerek
 
-1. **Tesztelj korán és gyakran** - Használd az Inspektort a fejlesztés során, ne csak hibák esetén
-2. **Kezdd egyszerűen** - Először az alapvető kapcsolatot teszteld, mielőtt bonyolult eszközhívásokat végzel
-3. **Ellenőrizd a sémát** - Sok hiba a paramétertípusok eltéréséből ered
-4. **Olvasd el a hibaüzeneteket** - Az MCP hibái általában leíróak
-5. **Tartsd nyitva az Inspektort** - Segít észrevenni a problémákat fejlesztés közben
+1. **Tesztelj korán és gyakran** – Használd az Inspectort fejlesztés közben, ne csak akkor, ha valami elromlik
+2. **Kezdd egyszerűen** – Összetett eszközhívások előtt teszteld az alapvető kapcsolatot
+3. **Ellenőrizd a sémát** – Sok hibát a paramétertípusok eltérése okoz
+4. **Olvasd el a hibaüzeneteket** – Az MCP-hibák általában informatívak
+5. **Tartsd nyitva az Inspectort** – Segít észrevenni a problémákat fejlesztés közben
 
 ---
 
-## Mi a következő lépés?
+## Összefoglalás
 
-Befejezted a 3. modult: Bevezetés! Folytasd a tanulást:
+Az Inspector segít felfedezni és meghívni a szerver funkcióit, valamint megvizsgálni a
+válaszokat. A lecke példáihoz használd a modern protokollmódot.
 
-- [4. Modul: Gyakorlati megvalósítás](../../04-PracticalImplementation/README.md)
+## Ellenőrizd, mit tanultál
+
+1. Mit jelenít meg az Inspector az eszközök felsorolásakor?
+2. Bizonyítja-e, hogy egy távoli telepítés biztonságos, ha egy helyi eszközhívás sikeres?
+
+Az eszközlista leírja a szerver elérhető eszközeit. A sikeres hívás segít
+ellenőrizni a működést, de nem bizonyítja egy távoli telepítés biztonságosságát.
+
+## Mi következik?
+
+Folytasd a következővel: [MCP-biztonság](../../02-Security/README.md). Ezután haladj végig a
+[egyszerű hitelesítésen](../11-simple-auth/README.md),
+[OAuthon](../../05-AdvancedTopics/mcp-oauth2-demo/README.md), majd a
+[Microsoft Entra biztonságán](../../05-AdvancedTopics/mcp-security-entra/README.md).
+Ezt követően térj vissza a [teszteléshez](../08-testing/README.md) és a
+[telepítéshez](../09-deployment/README.md).
 
 ---
 
 ## További források
 
-- [MCP Inspektor GitHub tárhely](https://github.com/modelcontextprotocol/inspector)
-- [MCP Specifikáció - Protokoll üzenetek](https://modelcontextprotocol.io/specification/2026-07-28/)
+- [MCP Inspector GitHub-tárház](https://github.com/modelcontextprotocol/inspector)
+- [MCP-specifikáció – protokollüzenetek](https://modelcontextprotocol.io/specification/2026-07-28/)
 - [JSON-RPC 2.0 specifikáció](https://www.jsonrpc.org/specification)
 
 ---

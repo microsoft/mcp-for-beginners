@@ -1,113 +1,120 @@
-# MCP szerverek telepítése
+# MCP-kiszolgálók üzembe helyezése
 
-> [!NOTE]
-> A `/sse` végpontot használó konfigurációs példák a régi HTTP+SSE
-> továbbítást célozzák. A MCP `2026-07-28` távoli szerverek a Streamable HTTP-t használják, általában
-> egy szerver által meghatározott végponton, például a `/mcp`-n.
+Ez a lecke a [2026. július 28-i MCP-specifikációt](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Az MCP szervered telepítése lehetővé teszi mások számára, hogy hozzáférjenek az eszközeihez és erőforrásaihoz a helyi környezeteden túl. Több telepítési stratégia is létezik, amelyeket érdemes megfontolni a skálázhatóság, megbízhatóság és a kezelés egyszerűsége alapján. Az alábbiakban útmutatót találsz az MCP szerverek helyi, konténerekben és felhőben történő telepítéséhez.
+**Szint:** Középhaladó. **Becsült időigény:** 60–120 perc, a beállítást
+és az üzembe helyezést nem számítva. **Előfeltétel:** [Tesztelés](../08-testing/README.md) és a
+biztonsági szakasz, amelyet ismertet a [tanulási útvonal](../README.md#your-learning-path).
 
-## Áttekintés
+**Utazás:** [Előző: Tesztelés](../08-testing/README.md) |
+[Következő: Gyakorlati megvalósítás](../../04-PracticalImplementation/README.md).
 
-Ez a lecké azt mutatja be, hogyan telepítsd az MCP Server alkalmazásodat.
+A tárhelyplatform kiválasztása előtt csomagoljon be egy naprakész MCP-kiszolgálót. Egy csomag
+frissítése önmagában nem elég: a telepített klienseknek modern szolgáltatásfelderítést kell használniuk, és
+minden hívásnál el kell küldeniük a kérés metaadatait és a HTTP-útválasztási fejléceket.
 
 ## Tanulási célok
 
-A lecke végére képes leszel:
+- Válasszon a helyi alfolyamat és a hálózati szolgáltatás között.
+- Csomagolja konténerbe a verziókezelőben tárolt aktuális szervert.
+- Határozza meg a felhőbe telepítés előtt szükséges jogosultsági és hálózati szabályozásokat.
 
-- Különböző telepítési megközelítések értékelése.
-- Az alkalmazásod telepítése.
+## Helyi alfolyamatok
 
-## Helyi fejlesztés és telepítés
+Egy stdio-gazdagép maga indítja el a szervert. Készítsd el az
+[első TypeScript-szervert](../01-first-server/solution/typescript/README.md)
+a Node.js 26.14.0 LTS használatával:
+Futtasd ezeket a parancsokat innen `03-GettingStarted/01-first-server/solution/typescript`:
 
-Ha a szervered úgy van tervezve, hogy a felhasználók gépén fusson, a következő lépéseket követheted:
+```sh
+npm ci
+npm run build
+```
 
-1. **Töltsd le a szervert**. Ha nem te írtad a szervert, először töltsd le a gépedre.
-1. **Indítsd el a szerver folyamatot**: Futtasd az MCP szerver alkalmazásodat
+Állítsa be a gazdagépet a `node` indításához; ehhez használja az abszolút elérési utat: `build/index.js`.
+Olyan gazdagépet használjon, amely támogatja `2026-07-28`; az egyéni klienseknek ezt a revíziót kell rögzíteniük.
+Ne írjon indítási diagnosztikát az stdoutra.
 
-SSE esetén (stdio típusú szervernél nem szükséges)
+## Helyi HTTP-konténerek
 
-1. **Állítsd be a hálózatot**: Biztosítsd, hogy a szerver elérhető legyen a várt porton
-1. **Csatlakoztasd az ügyfeleket**: Használj helyi elérési URL-eket, például `http://localhost:3000`
+Használd a verziókezelőben tárolt [Java-számológépet](../samples/java/calculator/README.md),
+amely modern MCP-t valósít meg egy oda nem illő régi időjárás-kiszolgáló helyett.
+A Dockerfile Java 25-re és Maven 3.9.16-ra épül.
 
-## Felhő alapú telepítés
+A(z) `03-GettingStarted/samples/java/calculator`, futtassa:
 
-MCP szerverek több felhőplatformra is telepíthetők:
+```sh
+docker build -t mcp-calculator .
+docker run --rm -p 127.0.0.1:8080:8080 mcp-calculator --server.address=0.0.0.0
+```
 
-- **Serverless Functions**: Könnyű MCP szerverek telepítése serverless funkcióként
-- **Konténer szolgáltatások**: Használj olyan szolgáltatásokat, mint az Azure Container Apps, AWS ECS vagy Google Cloud Run
-- **Kubernetes**: MCP szerverek telepítése és kezelése Kubernetes klaszterekben magas rendelkezésre állásért
+A cím felülbírálása lehetővé teszi, hogy a szolgáltatás forgalmat fogadjon **a konténeren belül**.
+A gazdagépport továbbra is csak a loopback címhez van kötve. Ne módosítsd a gazdagépport kötését erre
+`0.0.0.0` vagy ne tedd közzé az interneten: ez a helyi kalkulátor nem egy
+hitelesített távoli szolgáltatás.
 
-### Példa: Azure Container Apps
+Inspector 2.18.0 csatlakoztatása:
 
-Az Azure Container Apps támogatja az MCP szerverek telepítését. Ez még fejlesztés alatt áll, és jelenleg SSE szervereket támogat.
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --method tools/list
+```
 
-Így kezdhetsz hozzá:
+A modern Streamable HTTP önálló POST-kéréseket használ, nem `/sse`,
+`initialize`, munkamenet-azonosítókat vagy önálló GET értesítési adatfolyamot. Az SDK
+beállítja `MCP-Protocol-Version`, `Mcp-Method`, valamint névvel ellátott műveletek esetén,
+`Mcp-Name`, összhangban a JSON-RPC törzsével.
 
-1. Klónozz egy repót:
+## Felhőalapú telepítés
 
-  ```sh
-  git clone https://github.com/anthonychu/azure-container-apps-mcp-sample.git
-  ```
+A konténerszolgáltatások, a Kubernetes és a megfelelő szerver nélküli platformok képesek üzemeltetni
+ugyanazt a protokollt. Mielőtt elérhetővé tenné ezt a helyi példát, valósítsa meg és ellenőrizze:
 
-1. Futtasd helyben a kipróbáláshoz:
+1. HTTPS és engedélyezés, a
+   [jelenlegi engedélyezési követelményeknek megfelelően](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
+1. A telepített végpontra vonatkozó pontos, megbízható Host- és Origin-szabályzatok.
+1. Titkok tárolása, a token célközönségének ellenőrzése, valamint engedélyezés minden műveletnél.
+1. Kérések korlátozása, megszakítás, időkorlátok, állapotellenőrző próbák, valamint stderr- vagy telemetria-naplózás.
+1. Megosztott, tartós tároló a kifejezett alkalmazásazonosítók számára, ha szükséges, ideértve a
+   hívóhoz kötést, lejáratot és műveletenkénti engedélyezést.
 
-  ```sh
-  uv venv
-  uv sync
+Ne használd a protokoll-munkameneteket azonosításra vagy jogosultságkezelésre. Állítsd be a
+klienst a telepített `/mcp` végponthoz, és ellenőrizd a felderítést, minden közzétett
+eszközt, az útválasztási fejléc elutasítását és a nem támogatott verzióra vonatkozó hibát `-32022`.
 
-  # linux/macOS
-  export API_KEYS=<AN_API_KEY>
-  # windows
-  set API_KEYS=<AN_API_KEY>
+**Érvényesítési korlátok:** a helyi Java-protokolltesztek felhő-erőforrások nélkül futnak.
+A Docker-képek készítését, a platform kiépítését, a nyilvános bejövő forgalmat és az éles felhőbeli
+engedélyezést továbbra is az Ön környezetében kell ellenőrizni.
+Ez a feladat nem foglal magában felhőbeli telepítést vagy díjköteles erőforrások létrehozását.
 
-  uv run fastapi dev main.py
-  ```
+## Hibaelhárítás
 
-1. Helyi kipróbáláshoz hozz létre egy *mcp.json* fájlt a *.vscode* mappában, és illeszd be a következő tartalmat:
+Ha a helyi konténer nem indul el, ellenőrizd a Docker kimenetét, és hogy a port
+8080 már használatban van-e. Ha az Inspector nem tud csatlakozni, ellenőrizd, hogy a konténer
+fut-e, és hogy a gazdagép portja loopback címhez van-e kötve.
 
-  ```json
-  {
-      "inputs": [
-          {
-              "type": "promptString",
-              "id": "weather-api-key",
-              "description": "Weather API Key",
-              "password": true
-          }
-      ],
-      "servers": {
-          "weather-sse": {
-              "type": "sse",
-              "url": "http://localhost:8000/sse",
-              "headers": {
-                  "x-api-key": "${input:weather-api-key}"
-              }
-          }
-      }
-  }
-  ```
+## Ellenőrizd, mennyire érted
 
-  Miután elindítottad az SSE szervert, a JSON fájlban kattints a lejátszás ikonra, most már látnod kell, hogy a GitHub Copilot felveszi a szerveren lévő eszközöket, lásd az Eszköz ikont.
+1. Miért köti a konténerpélda a gazdagép portját a `127.0.0.1`?
+2. Hitelesítési mechanizmusnak számít egy MCP-protokoll-munkamenet?
 
-1. A telepítéshez futtasd a következő parancsot:
+A loopback interfészhez kötés korlátozza a más gazdagépekről történő hozzáférést. A protokollmunkamenetek nem
+szolgálnak hitelesítési mechanizmusként; ehelyett minden műveletre alkalmazzon jogosultság-ellenőrzést.
 
-  ```sh
-  az containerapp up -g <RESOURCE_GROUP_NAME> -n weather-mcp --environment mcp -l westus --env-vars API_KEYS=<AN_API_KEY> --source .
-  ```
+## Összefoglaló
 
-Ennyi az egész, így telepítheted helyben, illetve Azure-ra a fentiek alapján.
+Futtass helyi szervereket korlátozott hozzáféréssel, és ellenőrizd az átviteli és engedélyezési
+szabályozásokat, mielőtt távoli hozzáférésre szolgáló szervert telepítesz.
 
 ## További források
 
-- [Azure Functions + MCP](https://learn.microsoft.com/en-us/samples/azure-samples/remote-mcp-functions-dotnet/remote-mcp-functions-dotnet/)
-- [Azure Container Apps cikk](https://techcommunity.microsoft.com/blog/appsonazureblog/host-remote-mcp-servers-in-azure-container-apps/4403550)
-- [Azure Container Apps MCP repo](https://github.com/anthonychu/azure-container-apps-mcp-sample)
-
+- [Az Azure Container Apps áttekintése](https://learn.microsoft.com/azure/container-apps/overview)
+- [Az MCP átviteli követelményei](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [Az MCP biztonsági bevált gyakorlatai](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
 
 ## Mi következik
 
-- Következő: [Haladó szerver témák](../10-advanced/README.md)
+Lépjen tovább a [gyakorlati megvalósításra](../../04-PracticalImplementation/README.md).
+Ha szeretne mélyebben elmerülni a témában, tekintse át a [haladó szervertémákat](../10-advanced/README.md).
 
 ---
 

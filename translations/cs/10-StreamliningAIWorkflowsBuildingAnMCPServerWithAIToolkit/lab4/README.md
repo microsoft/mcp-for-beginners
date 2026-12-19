@@ -1,209 +1,112 @@
-# 🐙 Modul 4: Praktický vývoj MCP - Vlastní GitHub Klonovací Server
+# Laboratoř 4: Automatizujte pracovní postup GitHubu a VS Code
 
-![Duration](https://img.shields.io/badge/Duration-30_minutes-blue?style=flat-square)
-![Difficulty](https://img.shields.io/badge/Difficulty-Intermediate-orange?style=flat-square)
-![MCP](https://img.shields.io/badge/MCP-Custom%20Server-purple?style=flat-square&logo=github)
-![VS Code](https://img.shields.io/badge/VS%20Code-Integration-blue?style=flat-square&logo=visualstudiocode)
-![GitHub Copilot](https://img.shields.io/badge/GitHub%20Copilot-Agent%20Mode-green?style=flat-square&logo=github)
+Vytvořte nástroje MCP, které klonují výslovně schválený repozitář GitHubu a otevřou
+výslednou složku ve VS Code pomocí MCP SDK **2.3.0**.
+Tato lekce vychází ze specifikace [MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+**Úroveň:** Středně pokročilá. **Doba:** 45–90 minut, bez započítání přípravy, stahování
+a zřizování cloudových prostředků.
 
-> **⚡ Rychlý start:** Postavte produkčně připravený MCP server, který automatizuje klonování repozitářů z GitHubu a integraci do VS Code za pouhých 30 minut!
+## Cíle výuky
 
-## 🎯 Výukové cíle
+- Rozlišovat mezi záměrem modelu a oprávněním operátora.
+- Omezit přístup k souborovému systému a procesům ještě před přidáním nástrojů agentovi.
+- Vracívat typované výsledky a explicitní chyby při provádění.
+- Testovat nástroje s vedlejšími účinky prostřednictvím skutečných tras MCP s izolovanými testovacími daty.
+- Rozlišovat mezi místním výukovým kódem a ověřenou produkční službou.
 
-Na konci tohoto labu budete schopni:
+## Předpoklady
 
-- ✅ Vytvořit vlastní MCP server pro reálné vývojové pracovní postupy
-- ✅ Implementovat funkci klonování GitHub repozitářů přes MCP
-- ✅ Integrovat vlastní MCP servery s VS Code a Agent Builderem
-- ✅ Používat režim Agenta GitHub Copilot s vlastními MCP nástroji
-- ✅ Testovat a nasazovat vlastní MCP servery v produkčním prostředí
+Dokončete [laboratoře 1–3](../README.md#learning-path). Nainstalujte CPython **3.13.17**
+a Git. Ke skutečnému spuštění editoru je navíc potřeba VS Code nebo VS Code
+Insiders a výslovný souhlas operátora. Ladění používá volitelný balíček debugpy
+**1.8.22** a [Inspector **2.18.0**](../inspector/README.md).
+Pro testy není potřeba předplatné žádného modelu.
 
-## 📋 Předpoklady
+## Návrh nástrojů
 
-- Dokončení labů 1-3 (základy MCP a pokročilý vývoj)
-- Předplatné GitHub Copilot ([k dispozici zdarma](https://github.com/github-copilot/signup))
-- VS Code s rozšířeními Microsoft Foundry Toolkit a GitHub Copilot
-- Nainstalovaný a nakonfigurovaný Git CLI
+Prohlédněte si [src/server.py](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/server.py). Poskytuje
+`git_clone_repo` a `open_in_vscode`; zkopírovaný nástroj pro počasí byl odstraněn.
+Nástroje vracejí modely Pydantic, takže klienti dostávají strojově čitelný výstup.
 
-## 🏗️ Přehled projektu
+Operátor ((osoba, která spouští server)) nastaví vyhrazený existující
+`MCP_WORKSPACE`. Seznam povolených hodnot představuje výslovně určenou sadu povolených položek.
+Každá požadovaná složka musí být po striktním vyhodnocení umístěna uvnitř něj. Klonování navíc
+vyžaduje přesnou HTTPS adresu URL GitHubu v `MCP_ALLOWED_REPOSITORIES`.
+Existující cíle jsou odmítnuty. Proces Git nerekurzuje do podmodulů
+a má omezený časový limit. Nepoužívá se shell.
 
-### **Skutečná výzva vývoje**
-Jako vývojáři často používáme GitHub k klonování repozitářů a otevírání ve VS Code nebo VS Code Insiders. Tento manuální proces zahrnuje:
-1. Otevření terminálu / příkazového řádku
-2. Navigaci do požadovaného adresáře
-3. Spuštění příkazu `git clone`
-4. Otevření VS Code ve zkopírovaném adresáři
+Otevření projektu je samostatný vedlejší účinek. Vyžadujte `MCP_ALLOW_EDITOR=1`
+a důvěryhodný nativní spustitelný soubor v `MCP_VSCODE_EXE` nebo
+`MCP_VSCODE_INSIDERS_EXE`. Nástroje nepřevádějí cestu zadanou modelem na
+příkaz shellu ani nespoléhají na přiřazení souborů ve Windows.
 
-**Naše MCP řešení zjednodušuje vše do jediného inteligentního příkazu!**
+Anotace, jako je `destructiveHint: false` , jsou popisná metadata, nikoli
+oprávnění. Ověřené nasazení stále vyžaduje oprávnění pro jednotlivé uživatele
+a potvrzovací postup před klonováním nebo spuštěním editoru.
 
-### **Co postavíte**
-**GitHub Clone MCP Server** (`git_mcp_server`), který poskytuje:
+## Spuštění ukázky
 
-| Funkce | Popis | Výhoda |
-|---------|-------------|---------|
-| 🔄 **Chytré klonování repozitářů** | Klonování GitHub repozitářů s validací | Automatická kontrola chyb |
-| 📁 **Inteligentní správa adresářů** | Kontrola a bezpečné vytváření adresářů | Zabraňuje přepsání |
-| 🚀 **Multiplatformní integrace VS Code** | Otevírání projektů v VS Code / Insiders | Plynulý přechod ve workflow |
-| 🛡️ **Robustní zpracování chyb** | Řešení problémů sítě, oprávnění a cest | Produkčně připravená spolehlivost |
+Postupujte podle [přesného nastavení a příkazů ukázky](code/github_mcp_server/README.md).
+Ve výchozím nastavení funguje zjišťování, ale oba nástroje odmítají vedlejší účinky. Při prozkoumávání schémat a chybových výsledků v Inspectoru toto
+výchozí nastavení zachovejte.
+Vyzkoušejte `git_clone_repo` s HTTPS adresou URL GitHubu a novou relativní složkou
+bez nastavení seznamu povolených hodnot. Očekávejte chybu oznamující, že repozitář není
+v `MCP_ALLOWED_REPOSITORIES`; klonování by se nemělo spustit.
 
----
+Pro desktopový Agent Builder nebo režim agenta Copilot ručně přidejte místní
+koncový bod Streamable HTTP nebo nakonfigurujte proces stdio. Používejte pouze verzi hostitele
+podporující cílový protokol a schvalujte jen zamýšlené nástroje.
+Vyberte dostupný model ve svém účtu; nespoléhejte na název modelu ze
+starého workshopu.
 
-## 📖 Podrobná implementace krok za krokem
+Po nastavení pracovního prostoru, seznamu povolených repozitářů a editoru operátorem
+může být příkladem výzvy:
 
-### Krok 1: Vytvoření GitHub Agenta v Agent Builderu
-
-1. **Spusťte Agent Builder** přes rozšíření Microsoft Foundry Toolkit
-2. **Vytvořte nového agenta** s následující konfigurací:
-   ```
-   Agent Name: GitHubAgent
-   ```
-
-3. **Inicializujte vlastní MCP server:**
-   - Přejděte do **Nástroje** → **Přidat nástroj** → **MCP Server**
-   - Vyberte **„Vytvořit nový MCP Server“**
-   - Zvolte **Python šablonu** pro maximální flexibilitu
-   - **Název serveru:** `git_mcp_server`
-
-### Krok 2: Nastavení režimu Agenta GitHub Copilot
-
-1. **Otevřete GitHub Copilot** ve VS Code (Ctrl/Cmd + Shift + P → „GitHub Copilot: Open“)
-2. **Vyberte model agenta** v rozhraní Copilota
-3. **Zvolte model Claude 3.7** pro lepší schopnosti uvažování
-4. **Aktivujte integraci MCP** pro přístup k nástrojům
-
-> **💡 Profesionální tip:** Claude 3.7 poskytuje lepší porozumění vývojovým workflow a vzorcům řešení chyb.
-
-### Krok 3: Implementace základní funkčnosti MCP serveru
-
-**Použijte následující podrobný prompt s režimem Agenta GitHub Copilot:**
-
-```
-Create two MCP tools with the following comprehensive requirements:
-
-🔧 TOOL A: clone_repository
-Requirements:
-- Clone any GitHub repository to a specified local folder
-- Return the absolute path of the successfully cloned project
-- Implement comprehensive validation:
-  ✓ Check if target directory already exists (return error if exists)
-  ✓ Validate GitHub URL format (https://github.com/user/repo)
-  ✓ Verify git command availability (prompt installation if missing)
-  ✓ Handle network connectivity issues
-  ✓ Provide clear error messages for all failure scenarios
-
-🚀 TOOL B: open_in_vscode
-Requirements:
-- Open specified folder in VS Code or VS Code Insiders
-- Cross-platform compatibility (Windows/Linux/macOS)
-- Use direct application launch (not terminal commands)
-- Auto-detect available VS Code installations
-- Handle cases where VS Code is not installed
-- Provide user-friendly error messages
-
-Additional Requirements:
-- Follow MCP 1.9.3 best practices
-- Include proper type hints and documentation
-- Implement logging for debugging purposes
-- Add input validation for all parameters
-- Include comprehensive error handling
+```text
+Clone the approved repository into a new lesson-project folder.
+Show the result and ask before opening that folder in the editor.
+Don't change, commit, push, or deploy anything in the cloned repository.
 ```
 
-### Krok 4: Testování vašeho MCP serveru
+Výzvy pro nástroje nenahrazují potvrzení vynucené hostitelem. Nezadávejte
+přihlašovací údaje ani tuto výzvu nespouštějte na skutečném repozitáři během automatizovaného
+ověřování.
 
-#### 4a. Test v Agent Builderu
+## Testování bez externích změn
 
-1. **Spusťte ladicí konfiguraci** v Agent Builderu
-2. **Nakonfigurujte svého agenta tímto systémovým promptem:**
+V prostředí pro ověřování kořenového adresáře [modulu](../README.md#install-and-test-the-complete-module):
 
-```
-SYSTEM_PROMPT:
-You are my intelligent coding repository assistant. You help developers efficiently clone GitHub repositories and set up their development environment. Always provide clear feedback about operations and handle errors gracefully.
-```
-
-3. **Testujte pomocí realistických scénářů uživatelů:**
-
-```
-USER_PROMPT EXAMPLES:
-
-Scenario : Basic Clone and Open
-"Clone {Your GitHub Repo link such as https://github.com/kinfey/GHCAgentWorkshop
- } and save to {The global path you specify}, then open it with VS Code Insiders"
+```powershell
+& $python -m pytest -q tests\test_tools.py tests\test_protocol.py
 ```
 
-![Agent Builder Testing](../../../../translated_images/cs/DebugAgent.81d152370c503241.webp)
+Test Gitu vytvoří a naklonuje dočasný místní repozitář. Nahrazuje pouze
+vzdálený zdroj GitHubu, takže skutečné chování Gitu a souborového systému probíhá uvnitř
+testovacího prostředí. Test editoru zachytí přesné vyvolání nativního procesu
+bez otevření aplikace. Případy opakovaného cíle, neplatné adresy URL, úniku z cesty,
+oprávnění a časového limitu vracejí prostřednictvím MCP explicitní chyby.
 
-**Očekávané výsledky:**
-- ✅ Úspěšné klonování s potvrzením cesty
-- ✅ Automatické spuštění VS Code
-- ✅ Jasné chybové hlášky pro neplatné scénáře
-- ✅ Správné zacházení s okrajovými případy
+Tyto testy nedokazují, že skutečné klonování z GitHubu nebo grafické rozhraní počítače fungují. Takové
+kontroly provádějte jen se samostatným oprávněním ve vyhrazeném adresáři. Před nasazením si prostudujte
+[hranice produkčního prostředí](../README.md#connect-and-deploy-safely) , než nasadíte
+jakoukoli službu spouštějící procesy.
 
-#### 4b. Test v MCP Inspectoru
+## Kontrola a řešení problémů
 
+Proč výzva v ukázce nestačí jako oprávnění? Model může požádat o použití
+nástroje, ale server vynucuje pracovní prostor, seznam povolených adres URL a přepínač
+editoru; produkční hostitel potřebuje také potvrzení pro konkrétního uživatele. Pokud je volání
+po schválení odmítnuto, zkontrolujte přesnou adresu URL, existující pracovní prostor a
+relativní složku podle [pokynů k ukázce](code/github_mcp_server/README.md#troubleshooting).
 
-![MCP Inspector Testing](../../../../translated_images/cs/DebugInspector.eb5c95f94c69a8ba.webp)
+## Výsledky workshopu
 
----
-
-
-
-**🎉 Gratulujeme!** Úspěšně jste vytvořili praktický, produkčně připravený MCP server, který řeší reálné výzvy vývojových workflow. Váš vlastní GitHub klonovací server demonstruje sílu MCP pro automatizaci a zvyšování produktivity vývojářů.
-
-### 🏆 Odemčené úspěchy:
-- ✅ **MCP Vývojář** – Vytvořil vlastní MCP server
-- ✅ **Automatizátor workflow** – Zjednodušil vývojové procesy  
-- ✅ **Expert na integraci** – Propojil různé vývojové nástroje
-- ✅ **Připravený do produkce** – Postavil nasaditelné řešení
-
----
-
-## 🎓 Dokončení workshopu: Vaše cesta s Model Context Protocol
-
-**Vážený účastníku workshopu,**
-
-Gratulujeme k dokončení všech čtyř modulů workshopu Model Context Protocol! Ušla jste dlouhou cestu od pochopení základů Microsoft Foundry Toolkit až po stavbu produkčně připravených MCP serverů, které řeší skutečné výzvy vývoje.
-
-### 🚀 Přehled vaší vzdělávací cesty:
-
-**[Modul 1](../lab1/README.md)**: Začali jste průzkumem Microsoft Foundry Toolkit, testováním modelů a tvorbou prvního AI agenta.
-
-**[Modul 2](../lab2/README.md)**: Naučili jste se architekturu MCP, integrovali Playwright MCP a vytvořili prvního agenta pro automatizaci prohlížeče.
-
-**[Modul 3](../lab3/README.md)**: Postoupili jste k vývoji vlastních MCP serverů s Weather MCP serverem a zvládli ladicí nástroje.
-
-**[Modul 4](../lab4/README.md)**: Nyní jste vše aplikovali na vytvoření praktického nástroje pro automatizaci pracovního postupu s GitHub repozitáři.
-
-### 🌟 Co jste zvládli:
-
-- ✅ **Ekosystém Microsoft Foundry Toolkit**: Modely, agenti a integrační vzory
-- ✅ **Architektura MCP**: Klient-server design, transportní protokoly a bezpečnost
-- ✅ **Vývojářské nástroje**: Od Playground přes Inspector až po produkční nasazení
-- ✅ **Vlastní vývoj**: Stavba, testování a nasazování vlastních MCP serverů
-- ✅ **Praktické aplikace**: Řešení reálných workflow výzev pomocí AI
-
-### 🔮 Vaše další kroky:
-
-1. **Postavte si vlastní MCP server**: Aplikujte tyto znalosti k automatizaci vašich unikátních workflow
-2. **Přidejte se ke komunitě MCP**: Sdílejte své výtvory a učte se od ostatních
-3. **Prozkoumejte pokročilou integraci**: Propojte MCP servery s podnikovými systémy
-4. **Přispějte do open source**: Pomozte vylepšit MCP nástroje a dokumentaci
-
-Pamatujte, že tento workshop je teprve začátek. Ekosystém Model Context Protocol se rychle vyvíjí a nyní jste vybaveni být v popředí AI vývojářských nástrojů.
-
-**Děkujeme za vaši účast a odhodlání se učit!**
-
-Doufáme, že workshop rozproudil nápady, které změní způsob, jakým stavíte a používáte AI nástroje ve vašem vývojovém procesu.
-
-**Přejeme hodně zdaru při kódování!**
-
----
-
-## Co dál
-
-Gratulujeme k dokončení všech labů v Modulu 10!
-
-- Zpět na: [Přehled Modulu 10](../README.md)
-- Pokračujte na: [Modul 11: Praktické laby s MCP serverem](../../11-MCPServerHandsOnLabs/README.md)
+Procvičili jste výběr modelu, moderní zjišťování nástrojů, automatizaci prohlížeče,
+typované možnosti pro práci s počasím a nástroje pracovního postupu zohledňující oprávnění.
+Předchozí: [Laboratoř 3: Vytvořte a laděte server pro počasí](../lab3/README.md).
+Pokračujte na
+[Modul 11](../../11-MCPServerHandsOnLabs/README.md), nebo si znovu prohlédněte
+[přehled modulu 10](../README.md).
 
 ---
 

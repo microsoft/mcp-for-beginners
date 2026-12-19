@@ -1,110 +1,127 @@
-# Weather MCP Server
+# Seva ya MCP ya mtiririko wa kazi wa GitHub
 
-Hii ni mfano wa MCP Server katika Python unaotekeleza zana za hali ya hewa kwa majibu ya mfano. Inaweza kutumika kama mchoro kwa MCP Server yako mwenyewe. Inajumuisha vipengele vifuatavyo: 
+Jifunze kuhusu idhini ya wazi ya kuiga hazina za Git na kuzindua vihariri.
+Somo hili linalenga [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Tumia CPython **3.13.17**, MCP SDK **2.3.0**, debugpy ya hiari **1.8.22**,
+na Inspector ya hiari **2.18.0**. Zana hizi za ndani za kufundishia si
+huduma ya uzalishaji iliyothibitishwa.
 
-- **Zana ya Hali ya Hewa**: Zana inayotoa taarifa za hali ya hewa za mfano kulingana na eneo lililotolewa.
-- **Zana ya Kunakili Git**: Zana inayonakili hifadhidata ya git hadi folda iliyobainishwa.
-- **Zana ya Kufungua VS Code**: Zana inayofungua folda katika VS Code au VS Code Insiders.
-- **Unganisha na Agent Builder**: Kipengele kinachokuwezesha kuunganisha server ya MCP na Agent Builder kwa ajili ya majaribio na urekebishaji.
-- **Urekebishaji katika [MCP Inspector](https://github.com/modelcontextprotocol/inspector)**: Kipengele kinachokuwezesha kurekebisha MCP Server kwa kutumia MCP Inspector.
+Huu ni mradi saidizi unaoweza kuendeshwa wa [Maabara ya 4](../../README.md). Seva hutoa
+zana mbili, lakini mwendeshaji lazima aidhinishe wazi athari zake.
+Orodha ya ruhusa ni seti ya URL za hazina ambazo mwendeshaji ameruhusu.
 
-## Anza na kiolezo cha Weather MCP Server
+## Sakinisha na uendeshe
 
-> **Mahitaji ya awali**
->
-> Ili kuendesha MCP Server kwenye mashine yako ya maendeleo ya ndani, utahitaji:
->
-> - [Python](https://www.python.org/)
-> - [Git](https://git-scm.com/) (Inahitajika kwa zana ya git_clone_repo)
-> - [VS Code](https://code.visualstudio.com/) au [VS Code Insiders](https://code.visualstudio.com/insiders/) (Inahitajika kwa zana ya open_in_vscode)
-> - (*Hiari - kama unapendelea uv*) [uv](https://github.com/astral-sh/uv)
-> - [Ongezeko la Debugger la Python](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+Kutoka kwenye saraka hii katika PowerShell:
 
-## Andaa mazingira
+```powershell
+python -m venv "$env:TEMP\mcp10-github"
+$python = "$env:TEMP\mcp10-github\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-Kuna mbinu mbili za kuandaa mazingira kwa mradi huu. Unaweza kuchagua moja kulingana na upendeleo wako.
+Mwisho wa muunganisho ni `http://127.0.0.1:3001/mcp`. Kwa wateja wa stdio, tumia
+mkalimani huyo huyo pamoja na `src\__init__.py stdio`. Zana zote mbili huorodheshwa mara moja,
+lakini athari zake huzuiwa hadi mwendeshaji asanidi ruhusa.
+Ukimaliza, simamisha seva ya HTTP kwa kubonyeza Ctrl+C.
 
-> Kumbuka: Rudisha VSCode au terminal ili kuhakikisha python wa mazingira halisi (virtual environment) unatumika baada ya kuunda mazingira halisi.
+Kwa uv, weka `UV_PROJECT_ENVIRONMENT` kuwa njia fupi maalumu kama vile
+`$env:TEMP\mcp10-github-uv`. Ili kutumia utatuzi wa vitegemezi vya mpito uliowekwa kwenye hazina, endesha
+`uv sync --frozen --extra dev
+--python 3.13.17`, kisha `uv run --frozen python src/__init__.py http`.
+Tazama maelezo ya usanidi na mifumo ya uendeshaji ya [moduli](../../../README.md#install-and-test-the-complete-module).
 
-| Mbinu | Hatua |
-| -------- | ----- |
-| Kutumia `uv` | 1. Unda mazingira halisi: `uv venv` <br>2. Endesha amri ya VSCode "***Python: Select Interpreter***" na chagua python kutoka mazingira halisi yaliyoundwa <br>3. Sakinisha tegemezi (pamoja na tegemezi za maendeleo): `uv pip install -r pyproject.toml --extra dev` |
-| Kutumia `pip` | 1. Unda mazingira halisi: `python -m venv .venv` <br>2. Endesha amri ya VSCode "***Python: Select Interpreter***" na chagua python kutoka mazingira halisi yaliyoundwa<br>3. Sakinisha tegemezi (pamoja na tegemezi za maendeleo): `pip install -e .[dev]` | 
+## Idhinisha mtiririko mahususi wa kazi
 
-Baada ya kuandaa mazingira, unaweza kuendesha server kwenye mashine yako ya maendeleo ya ndani kupitia Agent Builder kama MCP Client kuanza:
-1. Fungua paneli ya Debug ya VS Code. Chagua `Debug in Agent Builder` au bonyeza `F5` kuanza kurekebisha MCP server.
-2. Tumia AI Toolkit Agent Builder kujaribu server kwa [ombio hili](../../../../../../../../../../../open_prompt_builder). Server itajumuishwa moja kwa moja na Agent Builder.
-3. Bonyeza `Run` kujaribu server na ombio.
+Simamisha kisikilizaji kabla ya kubadilisha mazingira yake. Kwenye terminal yako mwenyewe,
+chagua nafasi maalumu ya kazi iliyopo ambayo si nakala ya mtaala iliyotolewa kwenye hazina.
+Tumia hazina ya GitHub ya HTTPS ambayo umeidhinishwa kuisoma:
 
-**Hongera**! Umefanikiwa kuendesha Weather MCP Server kwenye mashine yako ya maendeleo ya ndani kupitia Agent Builder kama MCP Client.
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+```powershell
+$env:MCP_WORKSPACE = "C:\mcp-workshop"
+$env:MCP_ALLOWED_REPOSITORIES = "https://github.com/YOUR-OWNER/YOUR-REPOSITORY"
+# Optional, only after approving desktop launches:
+$env:MCP_ALLOW_EDITOR = "1"
+$env:MCP_VSCODE_EXE = "C:\PATH-TO-TRUSTED-VSCODE\Code.exe"
+& $python .\src\__init__.py http
+```
 
-## Kile kilichojumuishwa kwenye kiolezo
+Kwanza unda `C:\mcp-workshop` wewe mwenyewe; seva haitakuchagulia nafasi ya kazi
+ya macOS/Linux, tumia njia kamili ya asili ya faili ya kitekelezaji ya VS Code, si
+kifungashio cha ganda. Toleo la Insiders hutumia `MCP_VSCODE_INSIDERS_EXE` na hoja ya zana ya
+`use_insiders: true` .
 
-| Folda / Faili | Maudhui                                    |
-| ------------ | ------------------------------------------ |
-| `.vscode`    | Faili za VSCode kwa urekebishaji           |
-| `.aitk`      | Mipangilio ya AI Toolkit                    |
-| `src`        | Chanzo cha msimbo wa weather mcp server    |
+| Zana | Hoja | Matokeo yenye muundo yanayofaulu |
+| --- | --- | --- |
+| `git_clone_repo` | `repo_url`, `target_folder` | Folda na URL |
+| `open_in_vscode` | `folder_path`, `use_insiders` | Folda na kihariri |
 
-## Jinsi ya kurekebisha Weather MCP Server
+Tumia URL iliyo kwenye orodha ya ruhusa jinsi ilivyo na folda mpya lengwa ya njia linganishi kwa ajili ya kuiga hazina.
+Uzinduzi wa kihariri hutumia folda iliyopo ya njia linganishi na hoja ya hiari ya `use_insiders`.
+URL nyingi za hazina zilizoidhinishwa zinaweza kutenganishwa kwa koma. Vibambo vya wildcard,
+vitambulisho ndani ya URL, URL za Git za ndani, au seva pangishi zisizoidhinishwa hazikubaliwi.
+Moduli ndogo za hazina haziigiwi kwa kujirudia. Hoja za folda lazima zielekee kikamilifu
+ndani ya nafasi ya kazi. Usiruhusu watumiaji wa ndani wasioaminika wawe na ruhusa ya kuandika kwenye
+nafasi hiyo ya kazi: ukaguzi wa njia hauzuii mabadiliko ya wakati mmoja kwenye mfumo wa faili.
 
-> Vidokezo:
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) ni zana ya kuona kwa msanidi programu kwa ajili ya majaribio na urekebishaji wa MCP servers.
-> - Modes zote za urekebishaji zinasaidia breakpoints, hivyo unaweza kuongeza breakpoints kwenye msimbo wa utekelezaji wa zana.
+Jaribu kwanza ugunduzi wa zana na tabia ya kukataa kwa kutumia
+[maelekezo ya pamoja ya Inspector](../../../inspector/README.md). Uigaji halisi
+unahitaji idhini ya mwendeshaji na ufikiaji wa mtandao. Matokeo ya zana yanayothibitisha uzinduzi wa kihariri
+hayathibitishi kwamba kiolesura chake cha picha kilionyeshwa au kwamba mradi ni wa kuaminika.
+Kagua msimbo ulioigwa na utumie Uaminifu wa Nafasi ya Kazi ya VS Code kabla ya kuwezesha viendelezi,
+kazi au hati za mradi.
 
-## Zana Zinazopatikana
+## Utatuzi na majaribio
 
-### Zana ya Hali ya Hewa
-`get_weather` ni zana inayotoa taarifa za hali ya hewa kama mfano kwa eneo lililotajwa.
+Simamisha kisikilizaji na ukianzisha tena chini ya debugpy:
 
-| Kigezo | Aina | Maelezo |
-| --------- | ---- | ----------- |
-| `location` | string | Eneo la kupata hali ya hewa (km, jina la mji, jimbo, au sehemu za kuratibu) |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-### Zana ya Kunakili Git
-`git_clone_repo` ni zana inayonakili hifadhidata ya git hadi folda iliyobainishwa.
+Katika VS Code, chagua mazingira na uunganishe Python Debugger kwenye porti 5678.
+Unganisha mteja wa MCP kando; hakuna wasifu wa uzinduzi wa Toolkit wa kiotomatiki.
 
-| Kigezo | Aina | Maelezo |
-| --------- | ---- | ----------- |
-| `repo_url` | string | URL ya hifadhidata ya git inayotakiwa kunakiliwa |
-| `target_folder` | string | Njia ya folda ambapo hifadhidata inakiliwa |
+Ili kujaribu zana bila vitendo vya nje vya GitHub au kompyuta ya mezani, tumia
+[mazingira ya uthibitishaji katika mzizi wa moduli](../../../README.md#install-and-test-the-complete-module).
+Kutoka kwenye saraka ya moduli:
 
-Zana hurejesha kitu cha JSON chenye:
-- `success`: Boolean inaonyesha kama operesheni ilikuwa na mafanikio
-- `target_folder` au `error`: Njia ya folda ya hifadhidata iliyonakiliwa au ujumbe wa kosa
+```powershell
+& $python -m pytest -q tests\test_tools.py tests\test_protocol.py
+```
 
-### Zana ya Kufungua VS Code
-`open_in_vscode` ni zana inayofungua folda katika programu ya VS Code au VS Code Insiders.
+Majaribio hutumia hazina ya Git ya muda, mchakato wa kihariri ulionaswa, na utumaji halisi wa
+zana za MCP. Hayaigi hazina kutoka GitHub, hayabadilishi nakala ya mtaala iliyotolewa kwenye hazina,
+wala kuzindua kihariri halisi.
 
-| Kigezo | Aina | Maelezo |
-| --------- | ---- | ----------- |
-| `folder_path` | string | Njia ya folda kufunguliwa |
-| `use_insiders` | boolean (hiari) | Ikiwa utatumia VS Code Insiders badala ya VS Code ya kawaida |
+## Mipaka ya uwekaji
 
-Zana hurejesha kitu cha JSON chenye:
-- `success`: Boolean inaonyesha kama operesheni ilikuwa na mafanikio
-- `message` au `error`: Ujumbe wa kuthibitisha au ujumbe wa kosa
+HTTP huunganishwa kwenye loopback kwa kutumia orodha sahihi ya ruhusa ya Host/na Origin. Weka `PORT` ili kubadilisha
+hilo na usasishe URL zote za wateja. Usichapishe kisikilizaji kisicho na uthibitishaji.
+Pendelea stdio kwa programu za kompyuta ya mezani. Matumizi ya uzalishaji yanahitaji vidhibiti vya
+[idhini na utengaji](../../../README.md#connect-and-deploy-safely)
+vilivyoelezwa katika muhtasari wa moduli.
 
-| Mode ya Urekebishaji | Maelezo | Hatua za kurekebisha |
-| ---------- | ----------- | --------------- |
-| Agent Builder | Rekebisha MCP server katika Agent Builder kupitia AI Toolkit. | 1. Fungua paneli ya Debug ya VS Code. Chagua `Debug in Agent Builder` na bonyeza `F5` kuanza urekebishaji wa MCP server.<br>2. Tumia AI Toolkit Agent Builder kujaribu server na [ombio hili](../../../../../../../../../../../open_prompt_builder). Server itajumuishwa moja kwa moja na Agent Builder.<br>3. Bonyeza `Run` kujaribu server na ombio. |
-| MCP Inspector | Rekebisha MCP server kwa kutumia MCP Inspector. | 1. Sakinisha [Node.js](https://nodejs.org/)<br> 2. Andaa Inspector: `cd inspector` && `npm install` <br> 3. Fungua paneli ya Debug ya VS Code. Chagua `Debug SSE in Inspector (Edge)` au `Debug SSE in Inspector (Chrome)`. Bonyeza F5 kuanza urekebishaji.<br> 4. Uzinduzi MCP Inspector katika kivinjari, bonyeza kitufe cha `Connect` kuunganisha MCP server hii.<br> 5. Kisha unaweza `List Tools`, chagua zana, ingiza vigezo, na `Run Tool` kurekebisha msimbo wako wa server.<br> |
+## Utatuzi wa matatizo
 
-## Bandari za kimsingi na mabadiliko
+- Ikiwa uigaji wa hazina umekataliwa, hakikisha URL inalingana kabisa na ingizo katika
+  `MCP_ALLOWED_REPOSITORIES`, na kwamba `MCP_WORKSPACE` ipo. Anzisha upya seva baada ya kubadilisha vigeu vya mazingira.
+  seva baada ya kubadilisha vigeu vya mazingira.
+- Ikiwa lengwa tayari lipo, chagua folda nyingine ya njia linganishi. Baada ya
+  muda kuisha, kagua lengwa lolote lililoundwa kwa sehemu kabla ya kujaribu tena.
+- Ikiwa uzinduzi wa kihariri umekataliwa, thibitisha idhini yako, `MCP_ALLOW_EDITOR`,
+  njia ya asili ya faili ya kitekelezaji, na folda iliyopo. Jaribio la kuzindua
+  halithibitishi kwamba dirisha la kihariri lilifunguka.
+- Ikiwa porti 3001 inatumika, simamisha kisikilizaji kingine au weka `PORT` na usasishe URL ya
+  mteja.
 
-| Mode ya Urekebishaji | Bandari | Maelezo | Mabadiliko | Kumbuka |
-| ---------- | ----- | ------------ | -------------- |-------------- |
-| Agent Builder | 3001 | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | Hariri [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) kubadilisha bandari hizi. | Haipo |
-| MCP Inspector | 3001 (Server); 5173 na 3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | Hariri [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) kubadilisha bandari hizi.| Haipo |
-
-## Maoni
-
-Ikiwa una maoni au mapendekezo kwa kiolezo hiki, tafadhali fungua tatizo kwenye [AI Toolkit GitHub repository](https://github.com/microsoft/vscode-ai-toolkit/issues)
+Rudi kwenye [Maabara ya 4](../../README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Tangazo la Kutojihusisha**:
-Nyaraka hii imetafsiriwa kwa kutumia huduma ya tafsiri ya AI [Co-op Translator](https://github.com/Azure/co-op-translator). Ingawa tunajitahidi kwa usahihi, tafadhali fahamu kuwa tafsiri za kiotomatiki zinaweza kuwa na makosa au kasoro. Nyaraka ya awali katika lugha yake ya asili inapaswa kuzingatiwa kama chanzo cha mamlaka. Kwa taarifa muhimu, tafsiri ya kitaalamu inayofanywa na binadamu inashauriwa. Hatubebwi責 kwa maelewano mabaya au uelewa wa makosa unaotokana na matumizi ya tafsiri hii.
+**Kionyozo**:
+Hati hii imetafsiriwa kwa kutumia huduma ya tafsiri ya AI [Co-op Translator](https://github.com/Azure/co-op-translator). Ingawa tunajitahidi kupata usahihi, tafadhali fahamu kwamba tafsiri za kiotomatiki zinaweza kuwa na makosa au upungufu wa usahihi. Hati ya asili katika lugha yake halisi inapaswa kuchukuliwa kama chanzo cha mamlaka. Kwa taarifa muhimu, tafsiri ya kitaalamu inayofanywa na binadamu inapendekezwa. Hatutojibu kwa kuelewa vibaya au tafsiri potofu zinazotokea kutokana na matumizi ya tafsiri hii.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

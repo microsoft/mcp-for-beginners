@@ -1,128 +1,88 @@
-# MCP stdio Server - Python Megoldás
+# Alacsony szintű Python stdio-kiszolgáló
 
-> **⚠️ Fontos**: Ez a megoldás frissítve lett, hogy a **stdio transport**-ot használja, ahogyan azt az MCP 2025-06-18-as specifikációja ajánlja. Az eredeti SSE transport elavulttá vált.
+Ez a lecke a következőhöz készült: [MCP-specifikáció 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Áttekintés
+Ismerkedjen meg egy olyan kiszolgálóval, amely szabványos bemeneten és kimeneten keresztül kezeli az MCP-eszközkéréseket.
+A gazdagép alfolyamatként indítja el a kiszolgálót, és JSON-RPC-üzeneteket cserél vele
+(strukturált kéréseken és válaszokon) keresztül ezeken a folyamokon.
 
-Ez a Python megoldás bemutatja, hogyan lehet MCP szervert építeni a jelenlegi stdio transport használatával. A stdio transport egyszerűbb, biztonságosabb, és jobb teljesítményt nyújt, mint a már elavult SSE megközelítés.
+## Amit megtanul
+
+Alacsony szintű kezelők használata az eszközök felsorolásához és a hívások ellenőrzéséhez.
 
 ## Előfeltételek
 
-- Python 3.8 vagy újabb
-- Ajánlott telepíteni az `uv` csomagkezelőt, lásd [útmutató](https://docs.astral.sh/uv/#highlights)
+Szükséges a CPython **3.13.17** és **mcp==2.3.0**.
 
-## Telepítési Útmutató
+## Beállítás és futtatás
 
-### 1. lépés: Hozz létre egy virtuális környezetet
+Ebből a könyvtárból:
 
-```bash
-python -m venv venv
-```
-
-### 2. lépés: Aktiváld a virtuális környezetet
-
-**Windows:**
-```bash
-venv\Scripts\activate
-```
-
-**macOS/Linux:**
-```bash
-source venv/bin/activate
-```
-
-### 3. lépés: Telepítsd a függőségeket
-
-```bash
-pip install mcp
-```
-
-## A szerver futtatása
-
-A stdio szerver eltérően működik a régi SSE szervertől. Webszerver indítása helyett stdin/stdout-on keresztül kommunikál:
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python server.py
 ```
 
-**Fontos**: A szerver úgy tűnhet, mintha lefagyott volna - ez normális! A stdin-en keresztül érkező JSON-RPC üzenetekre vár.
+macOS vagy Linux rendszeren aktiválja a következővel: `source .venv/bin/activate`.
+A kiszolgáló az stdin-re vár. Csatlakoztasson egy modern MCP-gazdagépet ennek a környezetnek a
+Python-futtatható fájljával és a következőhöz vezető abszolút elérési úttal: `server.py`.
+A diagnosztikai kimenetet tartsa az stderr-en: a stdout kizárólag JSON-RPC-t tartalmaz.
+A kiszolgáló a megadott neveket és számokat az stderr-re naplózza. Használjon nem érzékeny
+példaértékeket, és megosztás előtt tekintse át a naplókat.
 
-## A szerver tesztelése
+## Amit megtanul
 
-### 1. Módszer: MCP Inspector használata (Ajánlott)
+Az alacsony szintű `Server` a következőket fogadja: `on_list_tools` és `on_call_tool` kezelőket,
+nem örökölt dekorátorokat használ. Elérhetővé teszi a következőket: `add`, `multiply`, `get_greeting`, valamint
+`get_server_info`és `MCPServer`esetén az alacsony szintű kezelőnek ellenőriznie kell
+az argumentumokat; ez a példa minden hívást az általa közzétett JSON-séma alapján ellenőriz.
+A séma leírja az elvárt argumentumneveket és -típusokat.
+Az érvénytelen argumentumok és az ismeretlen eszközök egyértelmű hibaválaszt eredményeznek.
+Például a(z) `add` a következővel: `{"a": 5, "b": 3}` szöveget ad vissza `8`.
 
-```bash
-npx @modelcontextprotocol/inspector python server.py
+Futtassa a következőket: [megosztott Python-tesztek](../../../tests/python/README.md) a
+adattár gyökérkönyvtárából. A tesztek megkeresik a valódi alfolyamatot, minden eszközt meghívnak, és
+ellenőrzik a modern eredménymetaadatokat és a nem támogatott verziókra vonatkozó hibákat.
+
+Forrásmintaként lásd: [a hivatalos, alacsony szintű kiszolgáló-útmutatót](https://py.sdk.modelcontextprotocol.io/advanced/low-level-server/).
+
+## Próbálja ki a kiszolgálót
+
+A megosztott tesztkövetelmények telepítése után futtassa ezt az adattár
+gyökérkönyvtárából, ugyanabban a Python-környezetben:
+
+```sh
+python -m pytest -q 03-GettingStarted/tests/python/test_protocol.py -k 05-stdio-server
 ```
 
-Ez a következőket teszi:
-1. Alfolyamatként elindítja a szervert
-2. Megnyit egy webes felületet a teszteléshez
-3. Lehetővé teszi az összes szervereszköz interaktív tesztelését
+A kiválasztott teszteknek sikeresen le kell futniuk. Saját kiszolgáló-alfolyamatot indítanak, ezért
+ha végzett, állítsa le a kiszolgálót az első terminálban.
 
-### 2. Módszer: Közvetlen JSON-RPC tesztelés
+## Hibaelhárítás
 
-Közvetlenül is tesztelheted JSON-RPC üzenetek küldésével:
+Ha az importálás nem sikerül, aktiválja azt a környezetet, amelyben a példa és a megosztott
+tesztkövetelmények találhatók. Ha a felderítés időtúllépés miatt meghiúsul Windows rendszeren, próbálja meg beállítani a
+`PYTHONUNBUFFERED=1` változót a tesztterminálban, majd futtassa újra a parancsot.
+PowerShellben a következő paranccsal állíthatja be: `$env:PYTHONUNBUFFERED = "1"`.
 
-1. Indítsd el a szervert: `python server.py`
-2. Küldj egy JSON-RPC üzenetet (példa):
+## Ellenőrizze, mit tanult
 
-```json
-{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
-```
+Mit kell tennie ennek az alacsony szintű kezelőnek az eszközargumentumokkal? Ellenőrizze őket a
+közzétett séma alapján az eszköz futtatása előtt.
 
-3. A szerver válaszol az elérhető eszközökkel
+## Összefoglalás
 
-### Elérhető Eszközök
+A kiszolgáló ellenőrzi az eszközbemeneteket, és stdio-n keresztül vált MCP-üzeneteket.
 
-A szerver a következő eszközöket biztosítja:
+## Mi következik?
 
-- **add(a, b)**: Két szám összeadása
-- **multiply(a, b)**: Két szám szorzása  
-- **get_greeting(name)**: Személyre szabott üdvözlés generálása
-- **get_server_info()**: Információk lekérése a szerverről
-
-### Tesztelés Claude Desktop-pal
-
-Ha ezt a szervert Claude Desktop-pal szeretnéd használni, add hozzá ezt a konfigurációt a `claude_desktop_config.json` fájlhoz:
-
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "python",
-      "args": ["path/to/server.py"]
-    }
-  }
-}
-```
-
-## Főbb Különbségek az SSE-hez képest
-
-**stdio transport (Jelenlegi):**
-- ✅ Egyszerűbb beállítás - nincs szükség webszerverre
-- ✅ Jobb biztonság - nincsenek HTTP végpontok
-- ✅ Alfolyamat-alapú kommunikáció
-- ✅ JSON-RPC stdin/stdout-on keresztül
-- ✅ Jobb teljesítmény
-
-**SSE transport (Elavult):**
-- ❌ Webszerver beállítása szükséges
-- ❌ Webes keretrendszer (Starlette/FastAPI) szükséges
-- ❌ Bonyolultabb útvonal- és munkamenetkezelés
-- ❌ További biztonsági megfontolások
-- ❌ Az MCP 2025-06-18-ban elavulttá vált
-
-## Hibakeresési Tippek
-
-- Használj `stderr`-t a naplózáshoz (soha ne `stdout`-ot)
-- Tesztelj az Inspectorral a vizuális hibakereséshez
-- Győződj meg róla, hogy minden JSON üzenet új sorral van elválasztva
-- Ellenőrizd, hogy a szerver hibák nélkül indul-e
-
-Ez a megoldás követi a jelenlegi MCP specifikációt, és bemutatja a stdio transport implementációjának legjobb gyakorlatait.
+Folytassa ezzel: [Streamable HTTP](../../../06-http-streaming/README.md).
 
 ---
 
-**Felelősség kizárása**:  
-Ez a dokumentum az AI fordítási szolgáltatás [Co-op Translator](https://github.com/Azure/co-op-translator) segítségével lett lefordítva. Bár törekszünk a pontosságra, kérjük, vegye figyelembe, hogy az automatikus fordítások hibákat vagy pontatlanságokat tartalmazhatnak. Az eredeti dokumentum az eredeti nyelvén tekintendő hiteles forrásnak. Kritikus információk esetén javasolt professzionális emberi fordítást igénybe venni. Nem vállalunk felelősséget az ebből a fordításból eredő félreértésekért vagy téves értelmezésekért.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Jogi nyilatkozat**:
+Ez a dokumentum az AI fordítási szolgáltatás, a [Co-op Translator](https://github.com/Azure/co-op-translator) segítségével készült. Bár az pontosságra törekszünk, kérjük, vegye figyelembe, hogy az automatikus fordítások hibákat vagy pontatlanságokat tartalmazhatnak. Az eredeti dokumentum az anyanyelvén tekintendő hiteles forrásnak. Fontos információk esetén professzionális emberi fordítást javasolunk. Nem vállalunk felelősséget semmilyen félreértésért vagy téves értelmezésért, amely ebből a fordításból ered.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

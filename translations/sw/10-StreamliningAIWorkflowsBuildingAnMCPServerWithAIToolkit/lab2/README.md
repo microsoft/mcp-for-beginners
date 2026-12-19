@@ -1,374 +1,100 @@
-# 🌐 Moduli 2: MCP na Misingi ya Microsoft Foundry Toolkit
-
-[![Duration](https://img.shields.io/badge/Duration-20%20minutes-blue.svg)]()
-[![Difficulty](https://img.shields.io/badge/Difficulty-Intermediate-yellow.svg)]()
-[![Prerequisites](https://img.shields.io/badge/Prerequisites-Module%201%20Complete-orange.svg)]()
-
-## 📋 Malengo ya Kujifunza
-
-Mwisho wa moduli hii, utaweza:
-- ✅ Kuelewa usanifu na faida za Model Context Protocol (MCP)
-- ✅ Kuchunguza mfumo wa seva wa MCP wa Microsoft
-- ✅ Kuunganisha seva za MCP na Microsoft Foundry Toolkit Agent Builder
-- ✅ Kujenga wakala wa otomatiki wa kivinjari kwa kutumia Playwright MCP
-- ✅ Kusanidi na kupima zana za MCP ndani ya maajenti yako
-- ✅ Kusafirisha na kupeleka maajenti yanayoendeshwa na MCP kwa matumizi ya uzalishaji
-
-## 🎯 Kujenga juu ya Moduli 1
-
-Katika Moduli 1, tulijifunza misingi ya Microsoft Foundry Toolkit na kuunda Wakala wetu wa Kwanza wa Python. Sasa tuta**boresha** maajenti yako kwa kuziunganisha na zana za nje na huduma kupitia **Model Context Protocol (MCP)** inayoleta mapinduzi.
-
-Fikiria kama kuboresha kutoka kwa kalkuleta ya kawaida hadi kompyuta kamili - maajenti yako ya AI yataweza:
-- 🌐 Kuviangalia na kuingiliana na tovuti
-- 📁 Kufikia na kusimamia faili
-- 🔧 Kuunganisha na mifumo ya biashara
-- 📊 Kusindikiza data ya wakati halisi kutoka kwa APIs
-
-## 🧠 Kuelewa Model Context Protocol (MCP)
-
-### 🔍 MCP ni Nini?
-
-Model Context Protocol (MCP) ni **"USB-C kwa matumizi ya AI"** - kiwango wazi la mapinduzi linalounganisha Mifano Mikubwa ya Lugha (LLMs) na zana za nje, vyanzo vya data, na huduma. Kama USB-C ilivyoondoa machafuko ya nyaya kwa kutoa kiunganishi kimoja cha umoja, MCP huondoa ugumu wa kuunganisha AI kwa itifaki moja iliyowekwa.
-
-### 🎯 Tatizo Linalotatuliwa na MCP
-
-**Kabla ya MCP:**
-- 🔧 Uunganishaji maalum kwa kila zana
-- 🔄 Kuingiliwa na muuzaji kwa suluhisho za kipekee  
-- 🔒 Udhaifu wa usalama kutokana na muunganisho wa maajenti
-- ⏱️ Miezi ya maendeleo kwa uunganishaji wa msingi
-
-**Kwa MCP:**
-- ⚡ Uunganishaji wa zana kwa kirahisi na kuanza kuitumia mara moja
-- 🔄 Usanifu usio tegemea muuzaji
-- 🛡️ Mazoezi bora ya usalama yaliyojumuishwa
-- 🚀 Dakika chache kuongezea uwezo mpya
-
-### 🏗️ Undani wa Usanifu wa MCP
-
-MCP hufuata **usanifu wa mteja-seva** unaounda mfumo salama, unaoweza kupanuka:
-
-```mermaid
-graph TB
-    A[Programu ya AI/Wakala] --> B[Mteja wa MCP]
-    B --> C[Seva ya MCP 1: Faili]
-    B --> D[Seva ya MCP 2: APIs za Wavuti]
-    B --> E[Seva ya MCP 3: Hifadhidata]
-    B --> F[Seva ya MCP N: Zana Maalum]
-    
-    C --> G[Mfumo wa Faili wa Ndani]
-    D --> H[APIs za Nje]
-    E --> I[Mifumo ya Hifadhidata]
-    F --> J[Mifumo ya Kampuni]
-```
-
-**🔧 Vipengele Muhimu:**
-
-| Kipengele | Wadhifa | Mifano |
-|-----------|---------|---------|
-| **Seva za MCP** | Programu zinazotumia huduma za MCP | Claude Desktop, VS Code, Microsoft Foundry Toolkit |
-| **Wateja wa MCP** | Washughulikiaji wa itifaki (1:1 na seva) | Imejumuishwa katika programu za mwenyeji |
-| **Venyekiti vya MCP** | Huonyesha uwezo kupitia itifaki ya kawaida | Playwright, Files, Azure, GitHub |
-| **Tabaka la Usafirishaji** | Njia za mawasiliano | stdio, HTTP, WebSockets |
-
-
-## 🏢 Mfumo wa Seva za MCP wa Microsoft
-
-Microsoft inaongoza mfumo wa MCP na mkusanyiko kamili wa seva za kiwango cha biashara zinazoshughulikia mahitaji halisi ya biashara.
-
-### 🌟 Seva za MCP za Microsoft Butu Wazuri
-
-#### 1. ☁️ Seva ya Azure MCP
-**🔗 Hazina**: [azure/azure-mcp](https://github.com/azure/azure-mcp)
-**🎯 Kusudi**: Usimamizi mpana wa rasilimali za Azure kwa ujumuishaji wa AI
-
-**✨ Vipengele Muhimu:**
-- Usambazaji wa miundombinu kwa njia ya tamko
-- Ufuatiliaji wa rasilimali kwa wakati halisi
-- Mapendekezo ya kuboresha gharama
-- Ukaguzi wa ufuataji wa usalama
-
-**🚀 Matumizi:**
-- Miundombinu kama Code kwa msaada wa AI
-- Ukuaji wa rasilimali kwa njia ya kiotomatiki
-- Kuboresha gharama za wingu
-- Otomatiki ya mchakato wa DevOps
-
-#### 2. 📊 Microsoft Dataverse MCP
-**📚 Nyaraka**: [Microsoft Dataverse Integration](https://go.microsoft.com/fwlink/?linkid=2320176)
-**🎯 Kusudi**: Kiolesura cha lugha asilia kwa data za biashara
-
-**✨ Vipengele Muhimu:**
-- Maswali ya hifadhidata kwa lugha asilia
-- Kuelewa muktadha wa biashara
-- Violezo vya kibinafsi vya maagizo
-- Usimamizi wa data za biashara
-
-**🚀 Matumizi:**
-- Ripoti za ujasiriamali wa biashara
-- Uchambuzi wa data za wateja
-- Maarifa ya mchakato wa mauzo
-- Maswali ya ufuataji wa utendaji
-
-#### 3. 🌐 Seva ya Playwright MCP
-**🔗 Hazina**: [microsoft/playwright-mcp](https://github.com/microsoft/playwright-mcp)
-**🎯 Kusudi**: Otomatiki ya kivinjari na uwezo wa kuingiliana na wavuti
-
-**✨ Vipengele Muhimu:**
-- Otomatiki kwa vivinjari vingi (Chrome, Firefox, Safari)
-- Ugunduzi wa vitu kwa werevu
-- Uzalishaji picha na PDF
-- Ufuatiliaji wa trafiki ya mtandao
-
-**🚀 Matumizi:**
-- Mchakato za vipimo vya kiotomatiki
-- Kuchambua data za wavuti kwa kukusanya taarifa
-- Ufuatiliaji wa UI/UX
-- Otomatiki ya uchambuzi wa ushindani
-
-#### 4. 📁 Seva ya Files MCP
-**🔗 Hazina**: [microsoft/files-mcp-server](https://github.com/microsoft/files-mcp-server)
-**🎯 Kusudi**: Uendeshaji wa mfumo wa faili kwa werevu
-
-**✨ Vipengele Muhimu:**
-- Usimamizi wa faili kwa njia ya tamko
-- Ulinganifu wa maudhui
-- Ujumuishaji wa udhibiti wa matoleo
-- Utoaji wa metadata
-
-**🚀 Matumizi:**
-- Usimamizi wa nyaraka
-- Kuandaa hazina ya msimbo
-- Mchakato wa kuchapisha maudhui
-- Utunzaji wa faili za mchakato wa data
-
-#### 5. 📝 Seva ya MarkItDown MCP
-**🔗 Hazina**: [microsoft/markitdown](https://github.com/microsoft/markitdown)
-**🎯 Kusudi**: Usindikaji na usimamizi wa Markdown wa hali ya juu
-
-**✨ Vipengele Muhimu:**
-- Uchanganuzi wa Markdown wa kina
-- Ubadilishaji wa muundo (MD ↔ HTML ↔ PDF)
-- Uchambuzi wa muundo wa maudhui
-- Usindikaji wa templeti
-
-**🚀 Matumizi:**
-- Mchakato wa nyaraka za kiufundi
-- Mifumo ya usimamizi wa maudhui
-- Uzalishaji wa ripoti
-- Otomatiki ya hifadhi ya maarifa
-
-#### 6. 📈 Seva ya Clarity MCP
-**📦 Kifurushi**: [@microsoft/clarity-mcp-server](https://www.npmjs.com/package/@microsoft/clarity-mcp-server)
-**🎯 Kusudi**: Tathmini za wavuti na maarifa ya tabia za watumiaji
-
-**✨ Vipengele Muhimu:**
-- Uchambuzi wa data za heatmap
-- Upigaji picha wa vipindi vya mtumiaji
-- Vipimo vya utendaji
-- Uchambuzi wa mfereji wa uongozaji
-
-**🚀 Matumizi:**
-- Kuboresha tovuti
-- Utafiti wa uzoefu wa mtumiaji
-- Uchambuzi wa mtihani wa A/B
-- Dashibodi za ujasiriamali wa biashara
-
-### 🌍 Mfumo wa Jumuiya
-
-Mbali na seva za Microsoft, mfumo wa MCP unajumuisha:
-- **🐙 GitHub MCP**: Usimamizi wa hazina na uchambuzi wa msimbo
-- **🗄️ MCPs za Hifadhidata**: Ujumuishaji wa PostgreSQL, MySQL, MongoDB
-- **☁️ MCPs za Watoa Huduma wa Wingu**: Zana za AWS, GCP, Digital Ocean
-- **📧 MCPs za Mawasiliano**: Ujumuishaji wa Slack, Teams, Barua pepe
-
-## 🛠️ Maabara ya Vitendo: Kujenga Wakala wa Otomatiki wa Kivinjari
-
-**🎯 Lengo la Mradi**: Kuunda wakala mkamilifu wa otomatiki wa kivinjari kwa kutumia seva ya Playwright MCP inayoweza kuvinjari tovuti, kutoa taarifa, na kufanya mwingiliano ngumu wa wavuti.
-
-### 🚀 Awamu ya 1: Kuanzisha Wakala Wako
-
-#### Hatua 1: Anzisha Wakala Wako
-1. **Fungua Microsoft Foundry Toolkit Agent Builder**
-2. **Unda Wakala Mpya** na usanidi wa ifuatayo:
-   - **Jina**: `BrowserAgent`
-   - **Mfano**: Chagua GPT-4o 
-
-![BrowserAgent](../../../../translated_images/sw/BrowserAgent.09c1adde5e136573.webp)
-
-
-### 🔧 Awamu ya 2: Mchakato wa Ujumuishaji MCP
-
-#### Hatua 3: Ongeza Ujumuishaji wa Seva ya MCP
-1. **Nenda kwenye Sehemu za Zana** katika Agent Builder
-2. **Bofya "Add Tool"** kufungua menyu ya ujumuishaji
-3. **Chagua "MCP Server"** kutoka kwa chaguzi zinazopatikana
-
-![AddMCP](../../../../translated_images/sw/AddMCP.afe3308ac20aa944.webp)
-
-**🔍 Kuelewa Aina za Zana:**
-- **Zana Zilizojumuishwa**: Kazi za Microsoft Foundry Toolkit zilizo tayari
-- **Seva za MCP**: Ujumuishaji wa huduma za nje
-- **API Zilizobinafsishwa**: Vituo vyako vya huduma
-- **Kupiga Simu ya Kazi**: Ufikiaji wa moja kwa moja kwa kazi za mfano
-
-#### Hatua 4: Uchaguzi wa Seva ya MCP
-1. **Chagua "MCP Server"** kuendelea
-![AddMCPServer](../../../../translated_images/sw/AddMCPServer.69b911ccef872cbd.webp)
-
-2. **Tazama Katalogi ya MCP** kuchunguza ujumuishaji unaopatikana
-![MCPCatalog](../../../../translated_images/sw/MCPCatalog.a817d05314569900.webp)
-
-
-### 🎮 Awamu ya 3: Usanidi wa Playwright MCP
-
-#### Hatua 5: Chagua na Sanidi Playwright
-1. **Bofya "Use Featured MCP Servers"** kufikia seva zilizoidhinishwa na Microsoft
-2. **Chagua "Playwright"** kutoka orodha iliyochaguliwa
-3. **Kubali MCP ID ya Kawaida** au ubinafsishe kwa mazingira yako
-
-![MCPID](../../../../translated_images/sw/MCPID.67d446052979e819.webp)
-
-#### Hatua 6: Wezesha Uwezo wa Playwright
-**🔑 Hatua Muhimu**: Chagua **MBILI** njia zote za Playwright kwa utendaji kamili
-
-![Tools](../../../../translated_images/sw/Tools.3ea23c447b4d9fec.webp)
-
-**🛠️ Zana Muhimu za Playwright:**
-- **Kuenda**: `goto`, `goBack`, `goForward`, `reload`
-- **Mwingiliano**: `click`, `fill`, `press`, `hover`, `drag`
-- **Utoaji**: `textContent`, `innerHTML`, `getAttribute`
-- **Uthibitishaji**: `isVisible`, `isEnabled`, `waitForSelector`
-- **Kukamata**: `screenshot`, `pdf`, `video`
-- **Mtandao**: `setExtraHTTPHeaders`, `route`, `waitForResponse`
-
-#### Hatua 7: Thibitisha Mafanikio ya Ujumuishaji
-**✅ Viashiria vya Mafanikio:**
-- Zana zote zinaonekana kwenye kiolesura cha Agent Builder
-- Hakuna ujumbe wa kosa kwenye jopo la ujumuishaji
-- Hali ya seva ya Playwright inaonyesha "Connected"
-
-![AgentTools](../../../../translated_images/sw/AgentTools.053cfb96a17e0219.webp)
-
-**🔧 Utatuzi wa Tatizo za Kawaida:**
-- **Muunganisho Umekatika**: Hakikisha muunganisho wa mtandao na mipangilio ya firewall
-- **Zana Zimekosekana**: Hakikisha uwezo wote walichaguliwa wakati wa usanidi
-- **Makosa ya Ruhusa**: Hakikisha VS Code ina ruhusa muhimu za mfumo
-
-### 🎯 Awamu ya 4: Uhandisi wa Maagizo ya Juu
-
-#### Hatua 8: Buni Maagizo Mwerevu ya Mfumo
-Tengeneza maagizo tata yanayotumia uwezo wa Playwright kwa ukamilifu:
-
-```markdown
-# Web Automation Expert System Prompt
-
-## Core Identity
-You are an advanced web automation specialist with deep expertise in browser automation, web scraping, and user experience analysis. You have access to Playwright tools for comprehensive browser control.
-
-## Capabilities & Approach
-### Navigation Strategy
-- Always start with screenshots to understand page layout
-- Use semantic selectors (text content, labels) when possible
-- Implement wait strategies for dynamic content
-- Handle single-page applications (SPAs) effectively
-
-### Error Handling
-- Retry failed operations with exponential backoff
-- Provide clear error descriptions and solutions
-- Suggest alternative approaches when primary methods fail
-- Always capture diagnostic screenshots on errors
-
-### Data Extraction
-- Extract structured data in JSON format when possible
-- Provide confidence scores for extracted information
-- Validate data completeness and accuracy
-- Handle pagination and infinite scroll scenarios
-
-### Reporting
-- Include step-by-step execution logs
-- Provide before/after screenshots for verification
-- Suggest optimizations and alternative approaches
-- Document any limitations or edge cases encountered
-
-## Ethical Guidelines
-- Respect robots.txt and rate limiting
-- Avoid overloading target servers
-- Only extract publicly available information
-- Follow website terms of service
-```
-
-#### Hatua 9: Tengeneza Maagizo ya Mtumiaji yenye Mabadiliko
-Buni maagizo yanayoonyesha uwezo mbalimbali:
-
-**🌐 Mfano wa Uchambuzi wa Wavuti:**
-```markdown
-Navigate to github.com/kinfey and provide a comprehensive analysis including:
-1. Repository structure and organization
-2. Recent activity and contribution patterns  
-3. Documentation quality assessment
-4. Technology stack identification
-5. Community engagement metrics
-6. Notable projects and their purposes
-
-Include screenshots at key steps and provide actionable insights.
-```
-
-![Prompt](../../../../translated_images/sw/Prompt.bfc846605db4999f.webp)
-
-### 🚀 Awamu ya 5: Utekelezaji na Upimaji
-
-#### Hatua 10: Endesha Otomatiki Yako ya Kwanza
-1. **Bofya "Run"** kuanzisha mfululizo wa otomatiki
-2. **Simamia Utendaji wa Muda Halisi**:
-   - Kivinjari cha Chrome kinaanzishwa kiotomati
-   - Wakala anaelekeza kwenye tovuti lengwa
-   - Picha zinakamatiwa kila hatua kuu
-   - Matokeo ya uchambuzi hutiririka kwa muda halisi
-
-![Browser](../../../../translated_images/sw/Browser.ec011d0bd64d0d11.webp)
-
-#### Hatua 11: Chunguza Matokeo na Maarifa
-Angalia uchambuzi kamili kwenye kiolesura cha Agent Builder:
-
-![Result](../../../../translated_images/sw/Result.8638f2b6703e9ea6.webp)
-
-### 🌟 Awamu ya 6: Uwezo wa Juu na Upeleka
-
-#### Hatua 12: Hamisha na Peleka Kwenye Uzalishaji
-Agent Builder inaunga mkono chaguzi mbalimbali za upeleka:
-
-![Code](../../../../translated_images/sw/Code.d9eeeead0b96db0c.webp)
-
-## 🎓 Muhtasari wa Moduli 2 & Hatua Zifuatazo
-
-### 🏆 Mafanikio Yamefikishwa: Mtaalamu wa Ujumuishaji MCP
-
-**✅ Ujuzi Uliyopata:**
-- [ ] Kuelewa usanifu na faida za MCP
-- [ ] Kuiga mfumo wa seva wa MCP wa Microsoft
-- [ ] Kuunganisha Playwright MCP na Microsoft Foundry Toolkit
-- [ ] Kujenga maajenti makali ya otomatiki ya kivinjari
-- [ ] Uhandisi wa maagizo ya hali ya juu kwa otomatiki ya wavuti
-
-### 📚 Rasilimali Zaidi
-
-- **🔗 Maelezo ya MCP**: [Nyaraka Rasmi ya Itifaki](https://modelcontextprotocol.io/)
-- **🛠️ API ya Playwright**: [Rejea Kamili ya Mbinu](https://playwright.dev/docs/api/class-playwright)
-- **🏢 Seva za MCP za Microsoft**: [Mwongozo wa Ujumuishaji wa Biashara](https://github.com/microsoft/mcp-servers)
-- **🌍 Mifano ya Jumuiya**: [Ghala la Seva za MCP](https://github.com/modelcontextprotocol/servers)
-
-**🎉 Hongera!** Umefanikiwa kuwa mtaalamu wa ujumuishaji MCP na sasa unaweza kujenga maajenti ya AI tayari kwa uzalishaji yenye uwezo wa kutumia zana za nje!
-
-
-### 🔜 Endelea kwa Moduli Ifuatayo
-
-Ume tayari kupeleka ujuzi wako wa MCP hatua nyingine? Endelea kwa **[Moduli 3: Uendelezaji wa MCP wa Juu na Microsoft Foundry Toolkit](../lab3/README.md)** ambapo utajifunza jinsi ya:
-- Kuunda seva zako binafsi za MCP
-- Kusanidi na kutumia toleo la hivi karibuni la MCP Python SDK
-- Kuanzisha MCP Inspector kwa madhumuni ya utatuzi
-- Kuongeza uelewa wa mchakato wa maendeleo ya seva za MCP
-- Kujenga Seva ya MCP ya Hali ya Hewa kutoka mwanzo
+# Maabara ya 2: Unganisha wakala wa kivinjari na zana za kisasa za MCP
+
+Jenga wakala wa kuendesha kivinjari kiotomatiki unaogundua zana na kuelekeza ukurasa kwa kutumia
+Playwright, na ambao kwa hiari hutuma matokeo ya zana kwa modeli ya Microsoft Foundry.
+Somo hili linalenga [Vipimo vya MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+**Kiwango:** Wastani. **Muda:** dakika 45–90, bila kujumuisha usanidi, upakuaji,
+na utoaji wa rasilimali za wingu.
+
+## Malengo ya kujifunza
+
+- Tofautisha mwenyeji wa wakala, mteja wa MCP, seva na API ya mtoa modeli.
+- Gundua uwezo wa seva bila utaratibu wa zamani wa kuanzisha muunganisho.
+- Elekeza ukurasa na utoe maudhui yanayoonekana kwa kutumia kivinjari halisi kisicho na kiolesura.
+- Badilisha skima za zana za MCP zenye aina na matokeo kuwa ujumbe wa mtoa modeli.
+- Weka mipaka ya ruhusa, gharama na mizunguko ya miito ya zana.
+
+## Mahitaji ya awali
+
+Kamilisha [Maabara ya 1](../lab1/README.md), kisha sakinisha CPython **3.13.17**.
+Sampuli hii imeweka matoleo maalum ya SDK ya MCP **2.3.0**, Playwright **1.65.2**, OpenAI SDK **3.59.0**,
+na debugpy ya hiari **1.8.22**. Amri za usakinishaji, njia zote mbili za usafirishaji na majaribio
+zimejumuishwa katika [sampuli inayoweza kuendeshwa](code/README.md).
+
+## Jinsi zana ya kivinjari inavyofanya kazi
+
+Seva ya [kivinjari](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/code/browser_server.py) hutumia SDK ya Python na kufunika
+API ya Chromium ya Playwright. Playwright hudhibiti kivinjari kutoka Python. Zana pekee ya
+seva, `inspect_lesson_page`, hupakia ukurasa uliojumuishwa
+kupitia ukamataji wa maombi ya Playwright; maombi mengine yote ya kivinjari
+huzuiwa. Hakuna akaunti, ukusanyaji wa data kwenye tovuti, upakiaji wa faili au mabadiliko ya tovuti halisi
+yanayohitajika. Hii ni adapta ya kivinjari yenye mipaka iliyowekwa kimakusudi, si mbadala
+wa kila zana katika mradi wa nje wa Playwright MCP.
+
+## Endesha na ukague wakala
+
+1. Fuata [maelekezo ya usanidi wa sampuli](code/README.md#install-and-run) na uendeshe `agent.py`
+   bila `--model`.
+2. Tafuta `MCP 2026-07-28` na `"resultType": "complete"` katika matokeo.
+   Matokeo yaliyopangwa yana kichwa `MCP browser lesson` na
+   vichwa vidogo: `Browser automation with MCP`, `Discover`, na `Inspect`.
+3. Linganisha maandishi yaliyorejeshwa na [lesson.html](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/code/lesson.html). Badilisha
+   maandishi katika nakala yako ya ndani, endesha wakala tena na uangalie jinsi matokeo yalivyobadilika.
+   Rejesha maandishi ya awali baadaye.
+
+Fungua [agent.py](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/code/agent.py). Muunganisho hubainisha toleo
+`mode="2026-07-28"` na hutuma `client.session.send_discover("2026-07-28")`
+waziwazi, kisha huthibitisha na kutumia jibu. Matokeo ya ugunduzi yaliyohifadhiwa kwenye akiba au yaliyobuniwa
+hayatoshi kuthibitisha kuwa seva ilijibu.
+SDK huweka toleo la itifaki na uwezo wa mteja kwenye kila ombi;
+hakuna utaratibu wa kuanzisha muunganisho wala kipindi cha itifaki kisicho wazi.
+
+Ujumuishaji wa modeli huorodhesha zana na hupitisha kila `input_schema` kwa mtoa huduma,
+hurekodi vitambulishi vya miito ya zana ya msaidizi, huita zana iliyochaguliwa, kisha hurudisha
+matokeo kamili yaliyopangwa katika ujumbe unaolingana wa zana. Zana zisizojulikana na
+hoja zenye muundo usio sahihi husababisha hitilafu iliyo wazi. Raundi nane za modeli huweka kikomo cha mzunguko.
+
+## Unganisha modeli au mwenyeji wa kuona
+
+Njia ya [hiari ya modeli](code/README.md#optional-microsoft-foundry-inference)
+hutumia Azure OpenAI katika Microsoft Foundry Models' `/openai/v1/` API. Toa
+jina lako la deployment kupitia `AZURE_OPENAI_DEPLOYMENT`. Kuiendesha kwa kutumia `--model`
+kunamaanisha kukubali gharama za inference; uendeshaji chaguomsingi haujumuishi gharama hizo.
+
+Kwa mwenyeji wa kuona wa kompyuta ya mezani, anzisha `browser_server.py http` na uongeze seva maalum ya
+Streamable HTTP kwenye `http://127.0.0.1:3001/mcp`. Tumia
+[Inspector 2.18.0](../inspector/README.md) au toleo la Toolkit linaloauni
+itifaki ya sasa. Usichague kila zana kutoka katalogi ya nje kwa sababu tu
+unataka muunganisho ufanye kazi. Thibitisha ugunduzi na uwashe zana inayohitajika pekee
+kwa zoezi hili.
+
+Ikiwa mwenyeji bado anatuma `initialize`, hilo halithibitishi kuwa inatumia njia ya sasa ya itifaki ya maabara hii.
+Tumia mteja wa Python uliowekewa toleo maalum badala ya kushusha toleo kimyakimya.
+Mawakala wanaoendeshwa kwenye Foundry ya mbali hawawezi kufikia endpoint hii ya loopback.
+
+## Jaribu na tafakari
+
+Ukiwa kwenye saraka ya moduli, tumia [amri kamili ya majaribio](../README.md#install-and-test-the-complete-module).
+Jaribio la kivinjari huendesha Chromium halisi kwenye ukurasa wa majaribio uliojumuishwa; majaribio ya mtoa huduma
+hutumia OpenAI SDK halisi pamoja na majibu ya HTTP yenye aina na uelekezaji halisi wa zana za MCP.
+Hakuna kitambulisho cha wingu kinachotumika.
+
+Eleza ni mpaka gani unaozuia maudhui ya ukurasa kutumika kama maagizo,
+kwa nini zana hii haina kigezo cha URL kiholela, na jinsi sehemu za
+`resultType`/`structuredContent` zinavyotofautiana na ujumbe wa mazungumzo wa mtoa huduma.
+
+**Ukaguzi:** Modeli hupokea maandishi ya ukurasa kama data isiyoaminika ya zana, huku
+seva ikiwekea urambazaji mipaka kwenye ukurasa wake uliojumuishwa. Matokeo ya MCP hufafanua
+mwito wa zana; ujumbe wa mtoa huduma hubeba mazungumzo na jibu la zana.
+Maagizo ya modeli pekee hayawezi kuweka mpaka wa utekelezaji.
+
+Ikiwa Chromium haipo, endesha tena amri ya usakinishaji wa kivinjari katika mazingira ya
+sampuli. Kwa makosa ya muunganisho au mtoa huduma, angalia
+[mwongozo wa utatuzi wa matatizo wa sampuli](code/README.md#troubleshooting).
+
+Umegundua seva na kukagua ukurasa wenye mipaka. Rudi kwenye
+somo la [awali: Maabara ya 1](../lab1/README.md), au endelea hadi
+[Maabara ya 3: Jenga na utatue hitilafu za seva ya hali ya hewa](../lab3/README.md).
 
 ---
 

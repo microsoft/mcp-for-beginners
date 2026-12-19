@@ -1,47 +1,75 @@
-# Ennek a példának a futtatása
+# Python MCP-kliens
 
-Ajánlott telepíteni az `uv`-t, de nem kötelező, lásd a [utasításokat](https://docs.astral.sh/uv/#highlights)
+Ez a lecke az [MCP 2026-07-28-as specifikációra összpontosít](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- Virtuális környezet létrehozása
+Futtass egy klienst, amely elindít egy helyi MCP-kiszolgálót, és kommunikál vele.
 
-```bash
-python -m venv venv
-```
+## Amit megtanulsz
 
-## -1- A virtuális környezet aktiválása
+Fedezze fel a szerver képességeit, olvasson be egy erőforrást, és hívjon meg egy eszközt.
 
-```bash
-venv\Scripts\activate
-```
+## Előfeltételek
 
-## -2- A függőségek telepítése
+Használja a CPythont **3.13.17** és **mcp==2.3.0**.
 
-```bash
-pip install "mcp[cli]"
-```
+## Beállítás és futtatás
 
-## -3- A példa futtatása
+Ebből a könyvtárból:
 
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python client.py
 ```
 
-Hasonló kimenetet kell látnia:
+macOS vagy Linux rendszeren aktiválja a következő paranccsal: `source .venv/bin/activate`.
+A kliens elindítja `server.py` stdio-n keresztül, a következővel: `sys.executable`, felderíti
+a szervert, felsorolja az eszközöket és az erőforrásokat, beolvassa `greeting://World`, és meghívja
+`add(1, 7)`. Az eszköz eredménye `{"result": 8}`.
+A stdio azt jelenti, hogy a folyamatok szabványos bemeneten és kimeneten keresztül cserélnek üzeneteket;
+`sys.executable` azonosítja az ügyfelet futtató Python-értelmezőt.
 
-```text
-LISTING RESOURCES
-Resource:  ('meta', None)
-Resource:  ('nextCursor', None)
-Resource:  ('resources', [])
-INFO Processing request of type ListToolsRequest server.py:534
-LISTING TOOLS
-Tool:  add
-READING RESOURCE
-INFO Processing request of type ReadResourceRequest server.py:534
-CALL TOOL
-INFO Processing request of type CallToolRequest server.py:534
-[TextContent(type='text', text='8', annotations=None)]
-```
+## Amit megtanulsz
+
+`Client(..., mode="2026-07-28")` megakadályozza az automatikus visszaállást egy régi
+kézfogás (egy kezdeti protokoll-egyeztetési üzenetváltás). A rögzített mód gyorsítótáraz egy
+szintetikus felderítési eredményt: egy generált értéket
+helyben, nem pedig a szervertől kapott módon. Ennek eredményeként,
+`session.discover()` a szerverrel való kapcsolatfelvétel nélkül is visszatérhet. Az ügyfél
+kifejezetten használja `send_discover("2026-07-28")`ellenőrzi `DiscoverResult`és
+a későbbi kérésekhez átveszi a visszaadott eredményt.
+A típusos eredményobjektumok elérhetővé teszik a `.tools`, `.resources`és `.resource_templates`;
+nem puszta listák.
+
+A repository gyökérkönyvtárából futtasd a
+[közös Python-teszteket](../../../tests/python/README.md).
+Ezek a klienst egy másik munkakönyvtárból is futtatják.
+
+Opcionális helyi kódkeresési gyakorlatként lásd
+[kódkeresés stdio-n keresztül](./code-lookup/README.md). Ez a különbséget vizsgálja
+a mappaválasztás, a folyamatengedélyek és a modelladatok kitettsége között.
+
+Forrásminta: [hivatalos SDK-kliens transzportjai](https://py.sdk.modelcontextprotocol.io/client/transports/).
+
+## Hibaelhárítás
+
+Ha a kliens nem tudja importálni `mcp`, aktiváld azt a környezetet, amelybe telepítetted
+a függőségeket. Ha a felderítés sikertelen, ellenőrizd a hibaüzenetet, és győződj meg arról, hogy a
+kliens- és szerverfájlok jelen vannak ebben a megoldáskönyvtárban.
+
+## Ellenőrizd a tudásodat
+
+Miért küld ez a kliens kifejezett felderítési kérést? A rögzített mód önmagában képes
+gyorsítótárazott, szintetikus eredményt visszaadni a szerver megkeresése helyett.
+
+## Összefoglaló
+
+A kliens elindít egy szervert, felderíti annak képességeit, és meghív egy eszközt.
+
+## Mi következik?
+
+Folytassa az [LLM-kliens leckét](../../../03-llm-client/README.md).
 
 ---
 

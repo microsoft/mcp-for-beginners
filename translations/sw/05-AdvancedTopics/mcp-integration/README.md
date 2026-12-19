@@ -1,307 +1,120 @@
-# Muunganiko wa Biashara
+# Unganisha MCP na huduma za AI za kampuni
 
-Unapo jenga seva za MCP katika muktadha wa biashara, mara nyingi unahitaji kuunganisha na majukwaa na huduma za AI zilizopo. Sehemu hii inaelezea jinsi ya kuunganisha MCP na mifumo ya biashara kama Azure OpenAI na Microsoft AI Foundry, kuwezesha uwezo wa hali ya juu wa AI na upangaji wa zana.
+Somo hili linalenga [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Tumia Python **3.13.17**, `mcp` **2.3.0**, `openai` **3.44.0**,
+`azure-identity` **1.27.0**, `azure-ai-projects` **2.10.0**, na
+`azure-ai-ml` **1.35.2**, iliyowekwa katika [requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-## Utangulizi
+**Hatua ya 5 · Juu · Dakika 60–120 zinazokadiriwa**, bila kujumuisha usanidi, upakuaji,
+na utoaji wa rasilimali za wingu. Kamilisha [Module 09](../../09-CaseStudy/README.md)
+kabla ya kurejea kwenye somo hili. Kwa mazingira ya majaribio ya ndani, fuata
+[usanidi wa moduli](../README.md#run-and-validate).
+Udhibiti wa ufikiaji unaotegemea majukumu (RBAC) hutoa ruhusa kupitia majukumu yaliyokabidhiwa.
+Microsoft Foundry hutoa huduma za kuunda programu za AI. Azure
+Machine Learning (Azure ML) hutoa huduma za kusimamia kazi na modeli za ML.
 
-Katika somo hili, utajifunza jinsi ya kuunganisha Model Context Protocol (MCP) na mifumo ya AI ya biashara, ukizingatia Azure OpenAI na Microsoft AI Foundry. Muunganiko huu unakuwezesha kutumia mifano yenye nguvu ya AI na zana huku ukidumisha unyumbufu na uwezo wa kupanua wa MCP.
+## Malengo ya kujifunza
 
-## Malengo ya Kujifunza
+- Tumia modeli ya Azure OpenAI/Foundry iliyosanidiwa kutoka kwenye zana ya MCP.
+- Unganisha wakala wa Microsoft Foundry kwenye zana kupitia kiteja rasmi cha MCP.
+- Wasilisha bomba la Azure ML lililosanidiwa na mwendeshaji, na ufichue metadata ya modeli.
+- Weka kitambulisho cha wingu na uteuzi wa rasilimali nje ya ingizo linalodhibitiwa na modeli.
 
-Mwisho wa somo hili, utaweza:
+## Chagua mfano
 
-- Kuunganisha MCP na Azure OpenAI kutumia uwezo wake wa AI.
-- Kutekeleza upangaji wa zana za MCP na Azure OpenAI.
-- Kuchanganya MCP na Microsoft AI Foundry kwa uwezo wa mawakala wa AI wa hali ya juu.
-- Kutumia Azure Machine Learning (ML) kwa ajili ya kutekeleza mizunguko ya ML na kusajili mifano kama zana za MCP.
+Faili hizi za chanzo hutumia SDK za sasa. Majaribio yake hutumia watoa huduma wa kuigiza na
+vituo rasmi vya MCP:
 
-## Muunganiko wa Azure OpenAI
+| Muunganisho | Chanzo | Mpaka |
+| --- | --- | --- |
+| Uzalishaji wa modeli wa moja kwa moja | [generation_server.py](../../../../05-AdvancedTopics/samples/generation_server.py) | Zana ya MCP hutumia uwekaji wa Responses API uliosanidiwa |
+| Uratibu wa wakala wa Foundry | [foundry_bridge.py](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py) | Mwenyeji huunganisha miito ya vitendaji iliyoidhinishwa na MCP ya kisasa |
+| Azure Machine Learning | [ml_server.py](../../../../05-AdvancedTopics/samples/ml_server.py) | Seva ya ndani hufichua kazi iliyokaguliwa na toleo halisi la modeli iliyosajiliwa |
 
-Azure OpenAI huwapa watumiaji vifaa vya AI vyenye nguvu kama GPT-4 na vinginevyo. Kuunganisha MCP na Azure OpenAI kunakuwezesha kutumia mifano hii huku ukidumisha unyumbufu wa upangaji wa zana za MCP.
+MCP husafirisha maombi, miundo ya data na matokeo. Utabiri wa modeli,
+hali ya mazungumzo ya wakala na rasilimali za kompyuta za ML hubaki kuwa huduma zilizo nje ya itifaki.
+Ugunduzi wala ufafanuzi wa zana hautoi ruhusa ya kuzitumia.
 
-### Utekelezaji wa C#
+## Usanidi wa modeli na wakala wa moja kwa moja
 
-Katika kipande hiki cha msimbo, tunaonyesha jinsi ya kuunganisha MCP na Azure OpenAI kwa kutumia Azure OpenAI SDK.
+Fuata [uzalishaji wa moja kwa moja kutoka kwa mtoa huduma](../mcp-sampling/README.md) kwa
+endpoint inayooana na OpenAI na [muunganisho wa Foundry](../mcp-foundry-agent-integration/README.md)
+kwa endpoint ya mradi. Tumia jina halisi la uwekaji kutoka kwenye rasilimali yako,
+si jina la modeli lililonakiliwa kutoka kwenye mafunzo. Aina za endpoint haziwezi kubadilishana.
 
-```csharp
-// .NET Azure OpenAI Integration
-using Microsoft.Mcp.Client;
-using Azure.AI.OpenAI;
-using Microsoft.Extensions.Configuration;
-using System.Threading.Tasks;
+`DefaultAzureCredential` hutumia utambulisho wako wa usanidi ulioidhinishwa au utambulisho unaosimamiwa wa
+uwekaji. Toa majukumu yanayohitajika tu kwa kila huduma.
+Tokeni ya bearer ya huduma ya modeli si tokeni ya ufikiaji ya MCP; usiipitishie
+kwenda kwenye rasilimali nyingine.
 
-namespace EnterpriseIntegration
-{
-    public class AzureOpenAiMcpClient
-    {
-        private readonly string _endpoint;
-        private readonly string _apiKey;
-        private readonly string _deploymentName;
-        
-        public AzureOpenAiMcpClient(IConfiguration config)
-        {
-            _endpoint = config["AzureOpenAI:Endpoint"];
-            _apiKey = config["AzureOpenAI:ApiKey"];
-            _deploymentName = config["AzureOpenAI:DeploymentName"];
-        }
-        
-        public async Task<string> GetCompletionWithToolsAsync(string prompt, params string[] allowedTools)
-        {
-            // Create OpenAI client
-            var client = new OpenAIClient(new Uri(_endpoint), new AzureKeyCredential(_apiKey));
-            
-            // Create completion options with tools
-            var completionOptions = new ChatCompletionsOptions
-            {
-                DeploymentName = _deploymentName,
-                Messages = { new ChatMessage(ChatRole.User, prompt) },
-                Temperature = 0.7f,
-                MaxTokens = 800
-            };
-            
-            // Add tool definitions
-            foreach (var tool in allowedTools)
-            {
-                completionOptions.Tools.Add(new ChatCompletionsFunctionToolDefinition
-                {
-                    Name = tool,
-                    // In a real implementation, you'd add the tool schema here
-                });
-            }
-            
-            // Get completion response
-            var response = await client.GetChatCompletionsAsync(completionOptions);
-            
-            // Handle tool calls in the response
-            foreach (var toolCall in response.Value.Choices[0].Message.ToolCalls)
-            {
-                // Implementation to handle Azure OpenAI tool calls with MCP
-                // ...
-            }
-            
-            return response.Value.Choices[0].Message.Content;
-        }
-    }
-}
+## Usanidi wa Azure ML
+
+Mfano wa ML haukubali usajili, modeli, njia ya mfumo wa faili,
+au kazi ya programu inayoweza kutekelezwa kiholela kwenye hoja za zana yake. Mwendeshaji huweka:
+
+| Kigezo | Thamani |
+| --- | --- |
+| `AZURE_SUBSCRIPTION_ID` | Usajili wenye nafasi ya kazi |
+| `AZURE_RESOURCE_GROUP` | Kikundi cha rasilimali cha nafasi ya kazi |
+| `AZURE_ML_WORKSPACE` | Nafasi ya kazi iliyopo |
+| `AZURE_ML_JOB_FILE` | Njia kamili ya kazi iliyokaguliwa/YAML ya bomba |
+| `AZURE_ML_MODEL_NAME` | Jina la modeli iliyosajiliwa iliyopo |
+| `AZURE_ML_MODEL_VERSION` | Toleo halisi la modeli iliyosajiliwa |
+
+Kutoka `05-AdvancedTopics`, huku mahitaji yaliyowekwa yakisakinishwa na
+utambulisho ulioidhinishwa:
+
+```powershell
+python samples\ml_server.py
 ```
 
-Katika msimbo ulio hapo juu tume:
+Sanidi mwenyeji wako wa MCP ili azindue amri hiyo ya stdio. `model_metadata` husoma
+utambulisho na toleo la modeli iliyosanidiwa. `submit_pipeline` hupiga
+`MLClient.jobs.create_or_update` kwa kutumia kazi iliyopakiwa na `load_job`; zana
+hurejesha jina, kitambulisho na hali ya uwasilishaji, badala ya kudai kuwa umekamilika.
+YAML iliyokaguliwa lazima irejelee rasilimali za kompyuta, mazingira na data za ingizo zilizoidhinishwa.
 
-- Kuandaa mteja wa Azure OpenAI na kiunganishi, jina la uenezaji na API key.
-- Kutengeneza njia `GetCompletionWithToolsAsync` kupata matokeo kwa msaada wa zana.
-- Kushughulikia simu za zana katika jibu.
+**Uwasilishaji wa bomba ni kitendo chenye athari za baadaye na unaweza kutoza gharama.** Hitaji idhini ya mwenyeji
+na Azure RBAC kabla ya utekelezaji. Ufafanuzi wa/vitendo visivyoweza kurudiwa bila matokeo maradufu
+ni vidokezo, si njia ya kutekeleza udhibiti. Usifichue mchakato huu wa ndani
+kama huduma ya mbali isiyo na uthibitishaji, wala usijaribu tena kiotomatiki
+uwasilishaji usio na uhakika. Kuweka endpoint mpya ya modeli mtandaoni ni kazi ya
+mwendeshaji kimakusudi, si kitendo kinachofichwa ndani ya ugunduzi wa modeli.
 
-Unashauriwa kutekeleza mantiki halisi ya kushughulikia zana kulingana na usanidi wako maalum wa seva ya MCP.
+## Uthibitishaji na zoezi
 
-## Muunganiko wa Microsoft Foundry
-
-Microsoft Foundry hutoa jukwaa la kuunda na kusambaza mawakala wa AI. Kuunganisha MCP na Microsoft Foundry kunakuwezesha kutumia uwezo wake huku ukidumisha unyumbufu wa MCP.
-
-Katika msimbo uliopo hapa chini, tunaendeleza muunganiko wa Mwakala ambao hushughulikia maombi na simu za zana kwa kutumia MCP.
-
-### Utekelezaji wa Java
-
-```java
-// Muunganisho wa Wakala wa Java AI Foundry
-package com.example.mcp.enterprise;
-
-import com.microsoft.aifoundry.AgentClient;
-import com.microsoft.aifoundry.AgentToolResponse;
-import com.microsoft.aifoundry.models.AgentRequest;
-import com.microsoft.aifoundry.models.AgentResponse;
-import com.mcp.client.McpClient;
-import com.mcp.tools.ToolRequest;
-import com.mcp.tools.ToolResponse;
-
-public class AIFoundryMcpBridge {
-    private final AgentClient agentClient;
-    private final McpClient mcpClient;
-    
-    public AIFoundryMcpBridge(String aiFoundryEndpoint, String mcpServerUrl) {
-        this.agentClient = new AgentClient(aiFoundryEndpoint);
-        this.mcpClient = new McpClient.Builder()
-            .setServerUrl(mcpServerUrl)
-            .build();
-    }
-    
-    public AgentResponse processAgentRequest(AgentRequest request) {
-        // Endesha ombi la Wakala wa AI Foundry
-        AgentResponse initialResponse = agentClient.processRequest(request);
-        
-        // Angalia kama wakala alitaka kutumia zana
-        if (initialResponse.getToolCalls() != null && !initialResponse.getToolCalls().isEmpty()) {
-            // Kwa kila simu ya zana, panga kwa zana sahihi ya MCP
-            for (AgentToolCall toolCall : initialResponse.getToolCalls()) {
-                String toolName = toolCall.getName();
-                Map<String, Object> parameters = toolCall.getArguments();
-                
-                // Tekeleza zana kwa kutumia MCP
-                ToolResponse mcpResponse = mcpClient.executeTool(toolName, parameters);
-                
-                // Unda jibu la zana kwa AI Foundry
-                AgentToolResponse toolResponse = new AgentToolResponse(
-                    toolCall.getId(),
-                    mcpResponse.getResult()
-                );
-                
-                // Tuma jibu la zana kurudi kwa wakala
-                initialResponse = agentClient.submitToolResponse(
-                    request.getConversationId(), 
-                    toolResponse
-                );
-            }
-        }
-        
-        return initialResponse;
-    }
-}
+```powershell
+python -m pytest tests\test_providers.py -q
 ```
 
-Katika msimbo ulio hapo juu, tume:
+Majaribio hutumia aina za modeli za SDK za sasa na viigizaji kwa shughuli za wingu/zinazolipiwa.
+Hayajaribu uzalishaji wa moja kwa moja wa Foundry, uundaji wa wakala, uwasilishaji wa Azure ML,
+ufikiaji wa modeli au uwekaji. Yajaribu haya kwa kutumia vitambulisho na
+rasilimali zilizotolewa; tabia ya viigizaji haithibitishi ruhusa za moja kwa moja au upatikanaji wa
+modeli.
 
-- Kutengeneza darasa `AIFoundryMcpBridge` linalounganisha na AI Foundry pamoja na MCP.
-- Kutekeleza njia `processAgentRequest` inayoshughulikia ombi la wakala wa AI Foundry.
-- Kushughulikia simu za zana kwa kuzitekeleza kupitia mteja wa MCP na kurudisha matokeo kwa wakala wa AI Foundry.
+Chagua muunganisho mmoja na uweke wazi mipaka ya utambulisho, idhini, uhifadhi wa data na
+gharama. Jaribu hitilafu ya mtoa huduma na operesheni iliyokataliwa kabla ya kuendesha
+zoezi la moja kwa moja. Hifadhi vitambulisho vya kazi zilizorejeshwa ili mwendeshaji aweze kukagua au
+kughairi kazi bila kuiwasilisha tena.
 
-## Kuunganisha MCP na Azure ML
+## Kagua na ufupishe
 
-Kuunganisha MCP na Azure Machine Learning (ML) kunakuwezesha kutumia uwezo mzito wa ML wa Azure huku ukidumisha unyumbufu wa MCP. Muunganiko huu unaweza kutumika kutekeleza mizunguko ya ML, kusajili mifano kama zana, na kusimamia rasilimali za kompyuta.
+Ikiwa `submit_pipeline` hurejesha kitambulisho cha kazi, je, mafunzo yamekamilika? Hapana. Kitambulisho hicho
+huthibitisha uwasilishaji, si ukamilishaji; kagua hali ya kazi kando. Mwenyeji
+lazima aidhinishe kitendo chenye athari za baadaye, na vitambulisho vya wingu hubaki tofauti na
+idhini ya MCP.
 
-### Utekelezaji wa Python
+## Marejeleo
 
-```python
-# Muunganiko wa Python Azure AI
-from mcp_client import McpClient
-from azure.ai.ml import MLClient
-from azure.identity import DefaultAzureCredential
-from azure.ai.ml.entities import Environment, AmlCompute
-import os
-import asyncio
+- [Azure ML SDK 1.35.2](https://learn.microsoft.com/python/api/overview/azure/ai-ml-readme)
+- [Miito ya vitendaji ya Foundry](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/function-calling)
+- [Usaidizi wa Azure OpenAI SDK](https://learn.microsoft.com/azure/foundry/openai/supported-languages)
 
-class EnterpriseAiIntegration:
-    def __init__(self, mcp_server_url, subscription_id, resource_group, workspace_name):
-        # Weka mteja wa MCP
-        self.mcp_client = McpClient(server_url=mcp_server_url)
-        
-        # Weka mteja wa Azure ML
-        self.credential = DefaultAzureCredential()
-        self.ml_client = MLClient(
-            self.credential,
-            subscription_id,
-            resource_group,
-            workspace_name
-        )
-    
-    async def execute_ml_pipeline(self, pipeline_name, input_data):
-        """Executes an ML pipeline in Azure ML"""
-        # Kwanza chakata data ya ingizo kwa kutumia zana za MCP
-        processed_data = await self.mcp_client.execute_tool(
-            "dataPreprocessor",
-            {
-                "data": input_data,
-                "operations": ["normalize", "clean", "transform"]
-            }
-        )
-        
-        # Wasilisha mchakato wa pipeline kwenye Azure ML
-        pipeline_job = self.ml_client.jobs.create_or_update(
-            entity={
-                "name": pipeline_name,
-                "display_name": f"MCP-triggered {pipeline_name}",
-                "experiment_name": "mcp-integration",
-                "inputs": {
-                    "processed_data": processed_data.result
-                }
-            }
-        )
-        
-        # Rejea taarifa za kazi
-        return {
-            "job_id": pipeline_job.id,
-            "status": pipeline_job.status,
-            "creation_time": pipeline_job.creation_context.created_at
-        }
-    
-    async def register_ml_model_as_tool(self, model_name, model_version="latest"):
-        """Registers an Azure ML model as an MCP tool"""
-        # Pata maelezo ya mfano
-        if model_version == "latest":
-            model = self.ml_client.models.get(name=model_name, label="latest")
-        else:
-            model = self.ml_client.models.get(name=model_name, version=model_version)
-        
-        # Unda mazingira ya usambazaji
-        env = Environment(
-            name="mcp-model-env",
-            conda_file="./environments/inference-env.yml"
-        )
-        
-        # Weka hesabu
-        compute = self.ml_client.compute.get("mcp-inference")
-        
-        # Sambaza mfano kama hatua ya mtandao
-        deployment = self.ml_client.online_deployments.create_or_update(
-            endpoint_name=f"mcp-{model_name}",
-            deployment={
-                "name": f"mcp-{model_name}-deployment",
-                "model": model.id,
-                "environment": env,
-                "compute": compute,
-                "scale_settings": {
-                    "scale_type": "auto",
-                    "min_instances": 1,
-                    "max_instances": 3
-                }
-            }
-        )
-        
-        # Unda mpangilio wa zana ya MCP kulingana na mpangilio wa mfano
-        tool_schema = {
-            "type": "object",
-            "properties": {},
-            "required": []
-        }
-        
-        # Ongeza mali za ingizo kulingana na mpangilio wa mfano
-        for input_name, input_spec in model.signature.inputs.items():
-            tool_schema["properties"][input_name] = {
-                "type": self._map_ml_type_to_json_type(input_spec.type)
-            }
-            tool_schema["required"].append(input_name)
-        
-        # Sajili kama zana ya MCP
-        # Katika utekelezaji halisi, ungefanya zana inayopiga simu kwa hatua hiyo
-        return {
-            "model_name": model_name,
-            "model_version": model.version,
-            "endpoint": deployment.endpoint_uri,
-            "tool_schema": tool_schema
-        }
-    
-    def _map_ml_type_to_json_type(self, ml_type):
-        """Maps ML data types to JSON schema types"""
-        mapping = {
-            "float": "number",
-            "int": "integer",
-            "bool": "boolean",
-            "str": "string",
-            "object": "object",
-            "array": "array"
-        }
-        return mapping.get(ml_type, "string")
-```
+## Nini kinafuata
 
-Katika msimbo ulio hapo juu, tume:
-
-- Kutengeneza darasa `EnterpriseAiIntegration` linalounganisha MCP na Azure ML.
-- Kutekeleza njia `execute_ml_pipeline` inayoshughulikia data ya kuingiza kwa kutumia zana za MCP na kuwasilisha mzunguko wa ML kwa Azure ML.
-- Kutekeleza njia `register_ml_model_as_tool` inayosajili mfano wa Azure ML kama zana ya MCP, ikiwa ni pamoja na kuunda mazingira ya uenezaji yanayohitajika na rasilimali za kompyuta.
-- Kurejelea aina za data za Azure ML kwa aina za schema za JSON kwa ajili ya usajili wa zana.
-- Kutumia programu ya asynchronous kushughulikia shughuli zinazoweza kuchukua muda mrefu kama utekelezaji wa mizunguko ya ML na usajili wa mifano.
-
-## Nini kinachofuata
-
-- [5.2 Multi modality](../mcp-multi-modality/README.md)
+**Iliyotangulia:** [Uchunguzi kifani wa Module 09](../../09-CaseStudy/README.md) ·
+**Inayofuata:** [maudhui ya aina nyingi](../mcp-multi-modality/README.md).
 
 ---
 

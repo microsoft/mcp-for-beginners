@@ -1,149 +1,127 @@
-# MCP Roots (Legacy funkce)
+# Explicitní kontext a handly vydávané serverem
 
-> [!WARNING]
-> Roots jsou zastaralé od MCP `2026-07-28`. V této revizi zůstávají pro
-> kompatibilitu a mohou být odstraněny v první revizi specifikace
-> vydané 28. července 2027 nebo později. Nové implementace by měly předávat
-> adresáře nebo soubory pomocí parametrů nástroje, URI zdrojů nebo konfigurace serveru.
+Tato lekce se zaměřuje na [specifikaci MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Příklad používá Python **3.13.17** a oficiální `mcp` SDK **2.3.0**.
 
-
-## Přehled
-
-Roots umožňují MCP klientovi sdělit serveru, které umístění v souborovém systému jsou relevantní
-pro aktuální požadavek. Root obsahuje povinné `file://` URI a volitelný
-lidsky čitelný název.
-
-Roots jsou informační nápovědy. Nejsou to kontejnery historie konverzace,
-protokolové relace nebo mechanismus řízení přístupu. Protokol neukládá
-, že by server musel zůstat uvnitř uvedených roots.
+**Etapa 5 · Pokročilá · Odhadovaná doba 60–120 minut**, bez započítání nastavení, stahování,
+a zřizování cloudu. Dokončete [Modul 09](../../09-CaseStudy/README.md)
+a připravte [místní testovací prostředí](../README.md#run-and-validate).
+Handle je neprůhledný identifikátor používaný k odkazování na stav uchovávaný serverem. OS znamená
+operační systém.
 
 ## Cíle učení
 
-Na konci této lekce budete schopni:
+- Předávejte kontext explicitně prostřednictvím argumentů nástrojů a URI zdrojů.
+- Rozlišujte výběr kontextu od oprávnění přistupovat k datům.
+- Vytvářejte a používejte neprůhledný identifikátor kontextu, nechte ho vypršet a zneplatněte ho.
+- Navrhujte stav mezi voláními bez protokolových relací.
 
-- Vysvětlit, co reprezentují MCP Roots a co nereprezentují.
-- Rozpoznat aktuální vícekrokový tok `roots/list`.
-- Aplikovat bezpečnostní kontroly nezávisle na Root.
-- Migrovat nové implementace na podporované alternativy.
+## Proč to nahrazuje Roots
 
-## Data Root
+Aplikace často potřebuje několik volání, která odkazují na tentýž dokument. To
+nevyžaduje, aby klient oznamoval kořenové adresáře systému souborů nebo aby si server pamatoval
+inicializované připojení. Vyberte si jeden ze tří současných vzorů:
 
-Klient vrací každý root jako `file://` URI s volitelným zobrazovaným názvem:
+| Požadavek | Vzor |
+| --- | --- |
+| Malý kontext | Předat název dokumentu z povoleného seznamu jako argument |
+| Adresovatelný obsah | Číst `lesson://documents/weather` |
+| Stav napříč voláními | Předat neprůhledný identifikátor vytvořený serverem jako argument |
 
-```json
-{
-  "roots": [
-    {
-      "uri": "file:///home/user/projects/weather-service",
-      "name": "Weather Service"
-    }
-  ]
-}
+Ani URI, ani handle nepředstavují rozhodnutí o autorizaci. Zadaná cesta v souborovém systému
+neopravňuje ke čtení této cesty.
+
+## Spusťte příklad
+
+Z `05-AdvancedTopics`, nainstalujte [požadavky s pevně určenými verzemi](../../../../05-AdvancedTopics/requirements.txt)
+ve virtuálním prostředí a potom spusťte:
+
+```powershell
+python samples\advanced_client.py
 ```
 
-Klienti by měli zpřístupnit pouze umístění schválená uživatelem. Servery by měly
-považovat výsledek za vodítko o relevantních souborech, nikoli za důkaz autorizace.
+Samotný [server](../../../../05-AdvancedTopics/samples/advanced_server.py) používá malý veřejný seznam
+povolených dokumentů místo přijímání libovolných cest k souborům.
+[Klient](../../../../05-AdvancedTopics/samples/advanced_client.py) otevře `weather`, předá vrácený
+handle funkci `read_context`, a uzavře jej v `finally` bloku. Používá
+`Client(..., mode="2026-07-28")`; není zde žádné inicializační navázání komunikace.
 
-## MCP Tok 2026-07-28
+Tento `ContextStore` přiřadí každý handle místní bezpečnostní identitě operačního systému a nechá jej vypršet
+po 60 sekundách a při každém čtení znovu ověří seznam povolených dokumentů. Odvolání
+handle odstraní. Neznámé, prošlé, s nesprávným vlastníkem a odvolané handly vyvolají
+stejnou chybu, takže volající nemohou poznat handle jiného uživatele.
 
-Klient, který podporuje Roots, deklaruje tuto schopnost v každém požadavku:
+Toto je **příklad kontextu pouze se stdio**. Jeho vazba na uživatele operačního systému je vhodná
+pro lokálně spuštěný podproces, nikoli pro sdílený vzdálený HTTP server. Nasazená
+verze musí získávat identitu z ověřeného autentizačního middleware,
+nikoli z argumentu nástroje, metadat klienta nebo libovolné hlavičky požadavku.
+Pokud identifikátory potřebuje používat více replik, ukládejte je do autorizovaného sdíleného backendu.
+Zachovejte dobu platnosti a kontroly autorizace při každé operaci, i když je identifikátor
+kryptograficky nepředvídatelný.
 
-```json
-{
-  "_meta": {
-    "io.modelcontextprotocol/clientCapabilities": {
-      "roots": {}
-    }
-  }
-}
+## Prokažte, že volajícímu B je odepřen přístup k handle volajícího A
+
+`test_caller_a_handle_is_denied_to_caller_b_over_mcp` v
+[`tests/test_advanced.py`](../../../../05-AdvancedTopics/tests/test_advanced.py) spouští dva
+klienty v jednom procesu vůči jednomu sdílenému `ContextStore`, s principály `alice` a `bob`,
+a vyjednává `2026-07-28`. Alice otevře kontext a získá úchyt. Bob
+znovu použije přesně tentýž úchyt a obdrží stejnou `Context unavailable` chybu jako u
+podvrženého úchytu, takže chyba neprozrazuje, že úchyt existuje. Bobův
+`close_context` také selže a Alice může i poté dál číst. Odstraňte
+`entry.principal != principal` kontrolu v `ContextStore.read` a tento test
+selže. Úchyt označuje stav; volajícího nikdy neopravňuje.
+
+## MRTR není relace
+
+Když nástroj potřebuje další necitlivé vstupy, vraťte `InputRequiredResult`
+a nechte klienta zopakovat původní operaci s `inputResponses`.
+Toto [poučení z protokolu](../mcp-protocol-features/README.md) procvičuje tento postup.
+Pokud použijete `requestState`, navažte stav chráněný integritou na hlavní subjekt,
+operaci, parametry a krátkou dobu platnosti; vynucujte jednorázové použití na straně serveru, když
+to operace vyžaduje. Tento příklad nepotřebuje `requestState` protože jeho
+volba publika ovlivňuje pouze stručné shrnutí určené ke čtení.
+
+## Cvičení
+
+Spusťte testy kontextu a poté přidejte třetí dokument na seznam povolených dokumentů serveru.
+Ověřte, že neznámý název, řetězec pro průchod adresářovou strukturou, nesprávný vlastník, prošlý handle,
+a uzavřený handle selžou. Vysvětlete, kde by autentizace poskytla identitu ve
+vzdáleném nasazení.
+
+```powershell
+python -m pytest tests\test_advanced.py -q
 ```
 
-Při zpracování požadavku klienta může server vrátit
-`InputRequiredResult` obsahující vstupní požadavek `roots/list`:
+## Historie: jak Roots dříve fungoval
 
-```json
-{
-  "resultType": "input_required",
-  "inputRequests": {
-    "workspaceRoots": {
-      "method": "roots/list"
-    }
-  },
-  "requestState": "opaque-state-from-server"
-}
-```
+> [!NOTE]
+> Před `2026-07-28`, mohl server odeslat nevyžádaný `roots/list` požadavek
+> aby zjistil, které adresáře klient zpřístupnil. Funkce Roots je zastaralá od
+> `2026-07-28` a od ... ji lze odstranit; toto
+> datum není příslibem odstranění. Server, který funkci Roots stále potřebuje kvůli
+> kompatibilitě, žádá o ně jako součást MRTR `input_required` výsledku, nikoli jako
+> požadavek iniciovaný serverem. Funkce Roots nikdy nebyla hranicí řízení přístupu: klient
+> je nevynucuje, takže server i nadále autorizuje každou cestu.
+> Místo toho používejte explicitní argumenty, URI prostředků a identifikátory vytvořené serverem,
+> jak je tomu v této lekci.
 
-Klient shromáždí schválené roots a opakuje původní požadavek se
-odpovídajícími `inputResponses` a beze změny `requestState`. Tento vícekrokový
-vzor zachovává protokol bezstavový; neexistuje žádné přivítání `initialize` nebo
-protokolová relace.
+## Kontrola a shrnutí
 
-## Legacy chování 2025-11-25
+Dokazuje držení handle, že volající smí číst dokument? Ne. Server musí
+při každém čtení ověřit volajícího a dobu platnosti. Tento lokální příklad váže
+handly na uživatele operačního systému; sdílená služba potřebuje ověřenou
+identitu a odpovídající sdílené úložiště.
 
-V MCP `2025-11-25` klienti oznamovali Roots během inicializace. Server mohl
-odeslat přímý požadavek `roots/list` a klient mohl odesílat
-`notifications/roots/list_changed`, když se jeho roots změnily.
+## Reference
 
-Tento životní cyklus je legacy chování. Neukládejte příklady inicializace ani
-notifikace dohromady s implementací `2026-07-28`.
+- [Zastaralé funkce a jejich náhrady](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
+- [Bezstavový životní cyklus](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
+- [Požadavky s více zpátečními cestami](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
 
-## Doporučené náhrady
+## Co dál
 
-### Parametry nástroje
-
-Explicitně uveďte požadovaný adresář nebo soubor ve schématu nástroje:
-
-```json
-{
-  "name": "analyze_project",
-  "inputSchema": {
-    "type": "object",
-    "properties": {
-      "projectDirectory": {
-        "type": "string",
-        "description": "Approved project directory to analyze"
-      }
-    },
-    "required": ["projectDirectory"]
-  }
-}
-```
-
-### URI zdrojů
-
-Použijte MCP Resources, pokud server může zpřístupnit relevantní soubory přes stabilní
-URI. Toto udržuje objevování a získávání explicitní.
-
-### Konfigurace serveru
-
-Pro pevné nasazení nastavte povolené adresáře při startu serveru.
-Často je to jasnější než je objevovat během volání nástroje.
-
-## Bezpečnostní požadavky
-
-Ať už zvolíte jakoukoli náhradu:
-
-- Získejte souhlas uživatele před zpřístupněním umístění v souborovém systému.
-- Kanonizujte a validujte cesty, aby se zabránilo průchodu mimo určené oblasti.
-- Uplatňujte autorizaci a sandboxing nezávisle na hodnotách root.
-- Překontrolujte oprávnění při přístupu k souboru, nejen při jeho výpisu.
-- Vyvarujte se vracení citlivých cest v protokolech nebo chybových zprávách.
-
-## Klíčové poznatky
-
-- Roots popisují relevantní umístění v souborovém systému; neukládají stav konverzace.
-
-- Roots jsou vodítko, ne hranice řízení přístupu.
-- MCP `2026-07-28` přenáší schopnost na každý požadavek a používá
-  `InputRequiredResult` pro `roots/list`.
-- Nové implementace by měly místo toho používat parametry nástroje, URI zdrojů nebo konfiguraci serveru.
-
-
-## Další zdroje
-
-- [Roots v MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/client/roots)
-- [Registr zastaralých funkcí](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
-- [Co se změnilo v MCP: Specifikace 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md)
+**Předchozí:** [multimodální obsah](../mcp-multi-modality/README.md) ·
+**Další:** [směrování](../mcp-routing/README.md).
 
 ---
 

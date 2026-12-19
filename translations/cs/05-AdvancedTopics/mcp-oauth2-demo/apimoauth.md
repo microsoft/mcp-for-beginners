@@ -1,174 +1,204 @@
-# Nasazení aplikace Spring AI MCP na Azure Container Apps
+# Naplánujte nasazení MCP chráněné protokolem OAuth v Azure
 
-> [!WARNING]
-> Tento kombinovaný autorizační/resource server je určen pro účely výuky a
-> vývoje/testování. Produkční systémy by měly používat dedikovaného poskytovatele identity,
-> trvalé podepisovací klíče a přihlašovací údaje uložené v řízeném úložišti tajemství.
+Tato lekce se zaměřuje na [Specifikaci MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Azure Container Apps hostuje kontejner; Azure API Management (APIM) je
+bránou před jeho koncovým bodem MCP.
 
- ([Zabezpečení Spring AI MCP serverů pomocí OAuth2](https://spring.io/blog/2025/04/02/mcp-server-oauth2)) *Obrázek: Spring AI MCP server zabezpečený pomocí Spring Authorization Server. Server vydává přístupové tokeny klientům a ověřuje je při příchozích požadavcích (zdroj: Spring blog) ([Zabezpečení Spring AI MCP serverů pomocí OAuth2](https://spring.io/blog/2025/04/02/mcp-server-oauth2#:~:text=,server%20with%20the%20MCP%20inspector)).* Pro nasazení Spring MCP serveru ho sestavte jako kontejner a použijte Azure Container Apps s externím přístupem. Například pomocí Azure CLI můžete spustit:
+**Fáze 5 · Pokročilá úroveň · Odhadovaný čas 60–120 minut**, bez započítání nastavení, stahování,
+a zřizování cloudových prostředků. Nejprve dokončete [zabezpečení modulu 02](../../02-Security/README.md),
+dále [lekci místního OAuth](README.md)a [modul 09](../../09-CaseStudy/README.md).
+APIM je brána, která může ověřovat požadavky a směrovat je, než dorazí
+do vašeho backendu; nenahrazuje autorizační kontroly backendu.
+Sdílení prostředků mezi různými zdroji (CORS) určuje, které původy v prohlížeči mohou číst
+odpovědi; nejde o náhradu autorizace.
+OpenID Connect (OIDC) je vrstva identity postavená na OAuth.
 
-```bash
-az containerapp up \
-  --name my-mcp-app \
-  --resource-group MyResourceGroup \
-  --location eastus \
-  --environment MyContainerEnv \
-  --image myregistry.azurecr.io/my-mcp-server:latest \
-  --ingress external \
-  --target-port 8080 \
-  --query properties.configuration.ingress.fqdn
-```
+> [!IMPORTANT]
+> Tento dodatek je kontrolní seznam návrhu nasazení, nikoli ověřený Azure
+> postup nasazení. Neupravená místní ukázka není
+> připravena na veřejný příchozí provoz. Žádná Container App, zásada APIM, externí poskytovatel identity
+> ani cloudové přihlašovací údaje nebyly ověřeny místními testy.
 
-Toto vytvoří veřejně přístupnou Container App s povoleným HTTPS (Azure vydává bezplatný TLS certifikát pro výchozí doménu `*.azurecontainerapps.io` ([Custom domain names and free managed certificates in Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements))). Výstup příkazu obsahuje plně kvalifikovaný název aplikace (např. `my-mcp-app.eastus.azurecontainerapps.io`), který se stane základem **issuer URL**. Ujistěte se, že je povolen HTTP ingress (jak je uvedeno výše), aby na aplikaci mohl APIM dosáhnout. V testovacím/vývojovém prostředí použijte volbu `--ingress external` (nebo přidejte vlastní doménu s TLS dle [Microsoft docs](https://learn.microsoft.com/azure/container-apps/custom-domains-managed-certificates) ([Custom domain names and free managed certificates in Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements))). Veškeré citlivé vlastnosti (například OAuth client secrets) ukládejte do tajemství Container Apps nebo Azure Key Vault a mapujte je do kontejneru jako proměnné prostředí. 
+## Co se naučíte
 
-## Konfigurace Spring Authorization Serveru
+- Určete veřejný zdroj MCP a vydavatele autorizačního serveru.
+- Popište kontroly vyžadované na bráně a v backendu.
+- Naplánujte akceptační testy, než nasazení označíte za připravené pro produkční prostředí.
 
-Ve vašem kódu Spring Boot aplikace zahrňte startéry Spring Authorization Server a Resource Server. Nakonfigurujte `RegisteredClient` (pro grant `client_credentials` v dev/test) a zdroj klíče JWT. Například v `application.properties` můžete nastavit:
+## Cílové verze a testovaný zdroj
 
-```properties
-# OAuth2 client (for testing token issuance)
-demo.oauth.client-id=${OAUTH_CLIENT_ID:mcp-client}
-demo.oauth.client-secret=${OAUTH_CLIENT_SECRET}
-```
+| Komponenta | Cíl |
+|---|---|
+| Specifikace MCP | 2026-07-28 |
+| Java LTS | Temurin 25.0.5.1+2 |
+| Maven | 3.9.16 |
+| Spring Boot | Viz [pom.xml](../../../../05-AdvancedTopics/mcp-oauth2-demo/pom.xml) |
+| Spring AI | 2.1.0 |
+| MCP Java SDK | 2.2.0 |
+| MCP Inspector | 2.18.0 |
+| Node.js for Inspector | 26.14.0 |
 
-Povolte Authorization Server a Resource Server definováním bezpečnostního filtru. Například:
+Začněte s [místním nastavením a pokyny k Inspectoru](README.md). Skutečná
+implementace, nikoli druhý příklad konfigurace, je směrodatným zdrojem:
 
-```java
-@Configuration
-@EnableWebSecurity
-public class SecurityConfiguration {
+- [Application.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/java/com/example/mcp/Application.java) registruje
+  nástroj greeting a seznamy povolených položek pro loopback Host a/Origin.
+- [SecurityConfiguration.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/java/com/example/mcp/SecurityConfiguration.java)
+  odděluje filtry autorizačního serveru a serveru prostředků, zveřejňuje
+  metadata chráněného prostředku a ověřuje issuer, audience prostředku a scope.
+- [application.properties](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/resources/application.properties) definuje
+  místní issuer, prostředek a port.
+- [OAuthMcpProtocolTest.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/test/java/com/example/mcp/OAuthMcpProtocolTest.java)
+  testuje místní vydávání tokenů, metadata, ověřená volání MCP a
+  případy odmítnutí přenosu.
+- [SecurityConfigurationTest.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/test/java/com/example/mcp/SecurityConfigurationTest.java)
+  kontroluje konfiguraci klienta a odmítá nesprávné issuers a audiences JWT.
 
-    @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        OAuth2AuthorizationServerConfigurer<HttpSecurity> authzServer = OAuth2AuthorizationServerConfigurer.authorizationServer();
-        http
-            .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
-            // Povolit koncové body serveru autorizace
-            .apply(authzServer.and())
-            // Povolit server zdrojů (ověřit JWT u příchozích požadavků)
-            .oauth2ResourceServer(oauth2 -> oauth2.jwt(withDefaults()))
-            // Zakázat CSRF (MCP server není založený na prohlížeči)
-            .csrf(csrf -> csrf.disable())
-            // Povolit CORS pro klientské demonstrační nástroje
-            .cors(withDefaults());
-        return http.build();
-    }
+Tyto testy nedokládají, že brána zachovává stejné chování.
+Toto cvičení neposkytuje nasaditelnou zásadu APIM.
 
-    // Definovat klienta v paměti (RegisteredClient) a zdroj JWK:
-    @Bean
-    public RegisteredClientRepository registeredClientRepository(
-        @Value("${demo.oauth.client-id}") String clientId,
-        @Value("${demo.oauth.client-secret}") String clientSecret) {
-      PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
-        RegisteredClient client = RegisteredClient.withId("1")
-        .clientId(clientId)
-        .clientSecret(encoder.encode(clientSecret))
-            .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
-            .scope("mcp.read")
-            .clientSettings(ClientSettings.builder().build())
-            .tokenSettings(TokenSettings.builder().build())
-            .build();
-        return new InMemoryRegisteredClientRepository(client);
-    }
+## Vyberte veřejný zdroj a vydavatele
 
-    @Bean
-    public JWKSource<SecurityContext> jwkSource() {
-        // Vygenerovat RSA klíč (pro vývoj/test znovu při spuštění)
-        RSAKey rsaKey = new RSAKeyGenerator(2048).keyID("1").generate();
-        JWKSet jwkSet = new JWKSet(rsaKey);
-        return (selector, context) -> selector.select(jwkSet);
-    }
-}
-```
+Pole **vydavatele** označuje autorizační server, který podepisuje tokeny.
+Pole **cílové skupiny prostředku** označuje API, ke kterému může token přistupovat. ID klienta
+označuje volající aplikaci; nejde o cílovou skupinu prostředku MCP.
 
-Toto nastavení vystaví výchozí OAuth2 koncové body: `/oauth2/token` pro tokeny a `/oauth2/jwks` pro JSON Web Key Set. (Ve výchozím nastavení Spring `AuthorizationServerSettings` mapuje `/oauth2/token` a `/oauth2/jwks` ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)).) Server vydá JWT přístupové tokeny podepsané RSA klíčem výše a publikuje svůj veřejný klíč na `https://<your-app>:/oauth2/jwks`. 
+Například následující položky jsou zástupné symboly v návrhu, nikoli nasazené koncové body:
 
-**Povolte OpenID Connect discovery:** Aby APIM automaticky získal issuer a JWKS, povolte OIDC poskytovatelovskou konfigurační endpoint přidáním `.oidc(Customizer.withDefaults())` do vaší bezpečnostní konfigurace ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)). Například:
+| Nastavení | Příklad | Požadovaná shoda |
+|---|---|---|
+| Veřejný prostředek MCP | `https://mcp.example.com/mcp` | Klientský `resource` parametr, publikum JWT, kontrola publika v APIM a kontrola publika v backendu |
+| Vydavatel autorizačního serveru | `https://login.example.com/tenant` | Metadata poskytovatele, vydavatel JWT, důvěryhodnost v APIM a důvěryhodnost v backendu |
+| Požadované oprávnění | `mcp.access` | Oprávnění tokenu a pravidla autorizace obou bran/a backendu |
+| Metadata chráněného prostředku | Veřejná adresa HTTPS uvedená ve výzvě MCP | Pole metadat `resource` je veřejným prostředkem MCP; `authorization_servers` označuje důvěryhodného vydavatele |
 
-```java
-http
-  .apply(authzServer.and())
-  .securityMatcher(authzServer.getEndpointsMatcher())
-  .with(authzServer, authz -> authz
-      .oidc(Customizer.withDefaults()));  // <– povoluje /.well-known/openid-configuration
-```
+Jako audience použijte veřejné URI prostředku MCP, i když APIM dosáhne na
+jiný název hostitele soukromého backendu. Udržujte tyto hodnoty konzistentní, místo abyste
+oslabovali validaci a přijímali ID klienta nebo token nesouvisejícího rozhraní API.
 
-Toto vystaví `/.well-known/openid-configuration`, které APIM může použít pro metadata. Nakonec možná budete chtít přizpůsobit JWT tvrzení **audience**, aby kontrola `<audiences>` v APIM prošla. Například přidejte token customizer:
+Ukázka používá místní grant typu client credentials a registr klientů uložený v paměti
+a podpisové klíče generované při spuštění. Změna `DEMO_OAUTH_ISSUER` nebo
+`DEMO_OAUTH_RESOURCE` mění demo adresy; neintegruje externího
+poskytovatele identity, neuchovává klíče ani nekonfiguruje důvěru pro produkční prostředí.
 
-```java
-@Bean
-public OAuth2TokenCustomizer<OAuth2TokenClaimsContext> tokenCustomizer() {
-    return context -> {
-        // Nastavte vlastní publikum (např. ID klienta nebo identifikátor API)
-        context.getClaims().audience(Collections.singletonList("mcp-client"));
-    };
-}
-```
+Pro produkční nasazení implementujte a ověřte specializovanou integraci s autorizačním serverem
+s trvalou rotací klíčů a správou přihlašovacích údajů před
+nasazením. Interaktivní klienti vyžadují autorizační tok OAuth 2.1 s
+PKCE, validaci vydavatele autorizační odpovědi a aktuální požadavky na registraci klientů
+s upřednostněním CIMD před zastaralým DCR. Místní demo komunikace stroj–stroj
+tyto interaktivní toky neimplementuje. Řiďte se
+[aktuálními požadavky na autorizaci MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
 
-To zajistí, že tokeny budou nést `"aud": ["mcp-client"]`, což odpovídá ID klienta nebo rozsahu očekávanému APIM. 
+## Připravte hranici aplikace Container App
 
-## Zpřístupnění Token a JWKS koncových bodů
+Pro tento vlastní server v Javě použijte samostatnou kontejnerovou aplikaci. Hostování kontejneru
+automaticky nepřidává ani neaktualizuje autorizaci MCP.
 
-Po nasazení bude **issuer URL** vaší aplikace `https://<app-fqdn>`, např. `https://my-mcp-app.eastus.azurecontainerapps.io`. Její OAuth2 koncové body jsou:
+1. Sestavte a ověřte projekt lokálně podle [souboru README](README.md), poté
+   sestavte [soubor Dockerfile](../../../../05-AdvancedTopics/mcp-oauth2-demo/Dockerfile) v prostředí s Dockerem. Spuštění kontejneru
+   není pokryto místními testy Maven.
+2. Naplánujte cílový port příchozího provozu **8081**, 8081, který odpovídá tomuto příkladu. Jeho výchozí nastavení
+   `SERVER_ADDRESS=127.0.0.1` není dostupné prostřednictvím přesměrování portů kontejneru.
+   Naslouchání uvnitř kontejneru na `SERVER_ADDRESS=0.0.0.0` je nezbytné pro
+   příchozí provoz, ale nepřipraví aplikaci k veřejnému použití.
+3. Zachovejte validátor hlaviček SDK. Jeho seznamy povolených hodnot omezené na místní prostředí nahraďte
+   prověřenými explicitními hodnotami Host backendové/brány a schválenými hodnotami Origin prohlížeče
+   pro zvolenou topologii. Neodstraňujte validaci ani nepoužívejte neomezené
+   zástupné znaky, aby směrování fungovalo. Důvěřujte předávaným hlavičkám pouze od
+   brány, kterou ovládáte.
+4. Upřednostněte privátní backend dostupný z APIM nebo omezte příchozí provoz do backendu na
+   zamýšlenou síť brány. Nezpřístupňujte Container App veřejně
+   jen kvůli zjednodušení konfigurace brány.
+5. Na veřejném rozhraní vyžadujte HTTPS a ověřujte certifikáty TLS backendu.
+   Ukládejte přihlašovací údaje do spravovaných tajných klíčů nebo Key Vault, nikoli do vrstev obrazu,
+   příkazů ani zdrojových souborů.
+6. Vyřešte trvalé ukládání klíčů a integraci poskytovatele před přidáním replik.
+   Podepisovací klíče nezměněné ukázkové aplikace pro jednotlivé procesy netvoří sdílenou službu identity
+   a mění se při restartu.
 
-- **Token endpoint:** `https://<app-fqdn>/oauth2/token` – klienti zde získávají tokeny (client_credentials flow).
-- **JWKS endpoint:** `https://<app-fqdn>/oauth2/jwks` – vrací JWK set (APIM ho používá k získání podepisovacích klíčů).
-- **OpenID Config:** `https://<app-fqdn>/.well-known/openid-configuration` – JSON OIDC discovery (obsahuje `issuer`, `token_endpoint`, `jwks_uri` atd.).  
+Informace o podporovaných možnostech hostování a příjmu provozu najdete v tématech
+[MCP v Container Apps](https://learn.microsoft.com/azure/container-apps/mcp-overview)
+a [Ingress v Container Apps](https://learn.microsoft.com/azure/container-apps/ingress-overview).
 
-APIM bude směřovat na **OpenID konfigurační URL**, odkud objeví `jwks_uri`. Například pokud je FQDN vaší Container App `my-mcp-app.eastus.azurecontainerapps.io`, pak by APIM `<openid-config url="...">` mělo používat `https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration`. (Ve výchozím stavu Spring nastaví `issuer` v těchto datech na stejnou základní URL ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)).)
+## Konfigurace hranice APIM
 
-## Konfigurace Azure API Management (`validate-jwt`)
+Použijte APIM k zabezpečení a směrování stávajícího koncového bodu MCP HTTP. Nepředpokládejte
+že povolení spravované funkce MCP upgraduje protokol backendu.
 
-V Azure APIM přidejte příchozí politiku, která použije `<validate-jwt>` politiku k ověření příchozích JWT proti vašemu Spring Authorization Serveru. Pro jednoduché nastavení můžete použít OpenID Connect metadata URL. Ukázka úryvku politiky:
+**Ověřujte na obou hranicích.** Nakonfigurujte vhodnou zásadu ověřování tokenů
+pro kontrolu důvěryhodného podpisu, vydavatele, doby platnosti a cílové skupiny veřejného MCP
+a požadovaného oprávnění před směrováním požadavků na nástroje. Použijte skutečný formát deklarace rozsahu nebo oprávnění aplikace poskytovatele.
+Ponechte ověřování JWT a oprávnění v backendu zapnuté
+i když APIM ověřuje stejný požadavek.
 
-```xml
-<inbound>
-  <validate-jwt header-name="Authorization" require-scheme="Bearer">
-    <openid-config url="https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration" />
-    <audiences>
-      <audience>mcp-client</audience>  <!-- Expected audience in the JWT -->
-    </audiences>
-    <issuers>
-      <issuer>https://my-mcp-app.eastus.azurecontainerapps.io</issuer>
-    </issuers>
-  </validate-jwt>
-  <!-- (optional) other policies -->
-</inbound>
-```
+Zásada APIM `validate-jwt` může využívat zjišťovací dokument OpenID Connect poskytovatele
+k vyhledání podpisových klíčů. Použijte metadata podporovaná skutečným poskytovatelem
+a konfiguraci rotace klíčů. Tato ukázka nepovoluje zjišťování OIDC:
+nepředpokládejte `/.well-known/openid-configuration` že existuje a nezaměňujte
+zjišťování autorizačního serveru s metadaty chráněného prostředku MCP.
 
-Tato politika říká APIM, aby načetl OpenID konfiguraci ze Spring Auth Serveru, získal její JWKS a ověřil, že každý token je podepsán důvěryhodným klíčem a má správné publikum. (Pokud vynecháte `<issuers>`, APIM automaticky použije `issuer` tvrzení z metadat.) `<audience>` by měl odpovídat vašemu klientskému ID nebo API identifikátoru v tokenu (v ukázce výše jsme nastavili `"mcp-client"`). Toto odpovídá dokumentaci Microsoftu o použití `validate-jwt` s `<openid-config>` ([Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)).
+**Zajistěte dostupnost discovery.** Směrujte metadata chráněného prostředku bez
+nutnosti přístupového tokenu, který se klienti snaží získat. Zachovejte odpověď 401
+`WWW-Authenticate` výzvu a její `resource_metadata` URL. Výzva
+a metadata musí obsahovat dostupné veřejné adresy HTTPS, nikoli adresy loopback ani soukromé adresy kontejnerů.
+Pokud APIM odmítne požadavek dříve, než dorazí
+na backend, vlastní odpověď 401 APIM musí obsahovat příslušnou výzvu s metadaty.
+Udržujte discovery autorizačního serveru a koncové body tokenů mimo trasu nástroje MCP
+požadavek této trasy na přístupový token; koncový bod tokenu stále vyžaduje ověření klienta svého
+poskytovatele.
 
-Po ověření APIM přepošle požadavek (včetně původního záhlaví `Authorization`) na backend. Jelikož je Spring aplikace také resource server, znovu ověří token, ale APIM už zajistil jeho platnost. (Pro vývoj můžete spoléhat na kontrolu APIM a případně v aplikaci další kontroly vypnout, ale bezpečnější je mít obě.)
+Kombinovaná lokální ukázka odvozuje výzvu metadat od svého lokálního vydavatele
+protože obě role sdílejí jeden původ. Oddělení autorizačního serveru
+od prostředku MCP vyžaduje úpravu této logiky a její otestování prostřednictvím
+brány; samotná změna vlastností adres nestačí.
 
-## Příklad nastavení
+**Zachovejte protokol.** Přeposílejte POST `/mcp`, tělo JSON včetně
+pro každý požadavek `_meta`, `MCP-Protocol-Version`, `Mcp-Method`, `Mcp-Name`, a
+požadované hlavičky pro vyjednávání obsahu. Zachovávejte chyby JSON-RPC a streamované
+odpovědi POST, aniž byste je nahrazovali přihlašovacím HTML nebo ukládali průběh do vyrovnávací paměti až do
+dokončení nebo nastavovali nevhodný časový limit. Nepřidávejte úvodní handshake,
+hlavičku relace ani obnovitelný přenos GET. Nesdílejte mezipaměť ověřených
+výsledků MCP mezi volajícími.
 
-| Nastavení         | Příklad hodnoty                                                      | Poznámky                                   |
-|-------------------|----------------------------------------------------------------------|--------------------------------------------|
-| **Issuer**        | `https://my-mcp-app.eastus.azurecontainerapps.io`                    | URL vaší Container App (základní URI)      |
-| **Token endpoint**| `https://my-mcp-app.eastus.azurecontainerapps.io/oauth2/token`       | Výchozí Spring token endpoint ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize))  |
-| **JWKS endpoint** | `https://my-mcp-app.eastus.azurecontainerapps.io/oauth2/jwks`        | Výchozí endpoint JWK Set ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize))    |
-| **OpenID Config** | `https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration` | OIDC dokument pro discovery (automaticky generován) |
-| **APIM audience** | `mcp-client`                                                        | OAuth client ID nebo jméno API resource    |
-| **APIM policy**   | `<openid-config url="https://.../.well-known/openid-configuration" />` | `<validate-jwt>` používá tuto URL ([Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)) |
+**Nepředávejte nesouvisející tokeny dál.** Tentýž bearer token vázaný na prostředek MCP
+může projít přes APIM do vlastního backendu MCP, kde se znovu ověří.
+Jde o předávání přes bránu pro jeden logický prostředek, nikoli o oprávnění přijmout
+token vydaný pro jiné API nebo jej předávat navazující službě. Získejte
+pověření pro volání navazujících služeb, která jsou autorizována samostatně a správně cílena.
+Nikdy nevypínejte ověřování v backendu ani nenahrazujte kontroly audience, aby byl token
+přijat.
 
-## Běžné problémy
+Viz [zabezpečení přístupu MCP v APIM](https://learn.microsoft.com/azure/api-management/secure-mcp-servers)
+a [referenční dokumentaci zásady validate-jwt](https://learn.microsoft.com/azure/api-management/validate-jwt-policy).
 
-- **HTTPS/TLS:** Brána APIM vyžaduje, aby endpoint OpenID/JWKS byl přes HTTPS s platným certifikátem. Ve výchozím nastavení Azure Container Apps poskytuje důvěryhodný TLS certifikát pro doménu spravovanou Azure ([Custom domain names and free managed certificates in Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)). Pokud používáte vlastní doménu, ujistěte se, že je přidán certifikát (můžete využít bezplatnou funkci spravovaných certifikátů Azure) ([Custom domain names and free managed certificates in Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)). Pokud APIM nemůže důvěřovat certifikátu endpointu, `<validate-jwt>` nebude schopen metadata načíst.  
+## Kontrolní seznam pro převzetí nasazení
 
-- **Dostupnost endpointu:** Ujistěte se, že jsou koncové body Spring aplikace dostupné z APIM. Použití `--ingress external` (nebo povolení ingress v portálu) je nejjednodušší. Pokud jste zvolili interní nebo vNet-bound prostředí, APIM (standardně veřejné) nemusí mít přístup, pokud není v té samé vNet síti. V testovacím prostředí preferujte veřejný ingress, aby APIM mohl volat `.well-known` a `/jwks` URL. 
+Proveďte tyto kontroly vůči veřejné bráně a zaznamenejte skutečné příkazy
+a výstupy, než nasazení označíte za funkční:
 
-- **Povolené OpenID Discovery:** Ve výchozím nastavení Spring Authorization Server **nevystavuje** `/.well-known/openid-configuration`, pokud není OIDC povoleno. Ujistěte se, že v bezpečnostní konfiguraci obsahujete `.oidc(Customizer.withDefaults())` (viz výše), takže endpoint poskytovatele konfigurace je aktivní ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)). Jinak APIM volání `<openid-config>` skončí chybou 404.
+- Chybějící token vrací stav 401 spolu s dostupnými metadaty chráněného prostředku
+  pro výzvu; metadata identifikují veřejný prostředek a důvěryhodného vydavatele.
+- Nesprávný vydavatel, cílová skupina, oprávnění, vypršené tokeny a neplatné podpisy
+  jsou odmítnuty jak APIM, tak backendem. Žádná alternativní cesta kontroly neobchází.
+- Autorizovaný klient používající aktuální protokol zjistí informace o serveru, vypíše seznam a zavolá
+  `hello`, a přes APIM obdrží očekávaný pozdrav.
+- Nezpracované odpovědi zachovávají `resultType`; nepodporované verze jsou odmítnuty;
+  Hlavičky Origin/a Host a omezení požadavků pouze na POST zůstávají účinná.
+- Streamování, pokud se používá, zachovává průběh a dokončení. Ukládání do mezipaměti brány,
+  CORS, zásady zpracování chyb a časové limity nemění smlouvu MCP.
+- Testy restartu, rotace podpisového klíče a replik zachovávají zamýšlené
+  chování autorizace, aniž by došlo k vystavení tokenů v protokolech.
 
-- **Audience claim:** Výchozí chování Springu je nastavit tvrzení `aud` na klientské ID. Pokud kontrola `<audience>` v APIM selže, může být potřeba token přizpůsobit (jak je ukázáno výše) nebo upravit APIM politiku. Ujistěte se, že publikum v JWT odpovídá tomu, co konfigurujete v `<audience>`. 
+Výsledky Java a Inspector v místním prostředí se vztahují pouze na místní ukázku; ne
+prokazují chování nasazení v Azure. Ověřte prostředky Azure, směrování, zásady,
+důvěryhodnost poskytovatele a náklady na nasazení podle vlastního nakonfigurovaného nasazení.
 
-- **Zpracování JSON metadat:** JSON OpenID konfigurace musí být platný. Výchozí konfigurace Springu vydá standardní OIDC metadata dokument. Ověřte, že obsahuje správné hodnoty `issuer` a `jwks_uri`. Pokud máte Spring za proxy nebo cestou s prefixem, důkladně zkontrolujte URL v těchto metadatech. APIM je použije tak, jak jsou.
+## Kontrola a další krok
 
-- **Pořadí politik:** V APIM politice umístěte `<validate-jwt>` **před** jakýmkoli směrováním na backend. Jinak mohou požadavky přijít do vaší aplikace bez platného tokenu. Také zajistěte, aby `<validate-jwt>` byl umístěn přímo pod `<inbound>` (ne vnořený v jiné podmínce), aby APIM politiku aplikoval.
-
-Dodržením výše uvedených kroků můžete provozovat váš Spring AI MCP server v Azure Container Apps a mít Azure API Management, které ověřuje přicházející OAuth2 JWT s minimální politikou. Klíčové body jsou: zpřístupnit Spring Auth endpointy veřejně s TLS, povolit OIDC discovery a nasměrovat APIM `validate-jwt` na OpenID konfigurační URL (aby mohl automaticky načíst JWKS). Toto nastavení je vhodné pro dev/test prostředí; do produkce zvažte správu tajemství, životnosti tokenů a rotaci klíčů v JWKS dle potřeby. 
-
-
-**Reference:** Viz dokumentace Spring Authorization Server pro výchozí koncové body ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)) a konfiguraci OIDC ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)); viz dokumentace Microsoft APIM pro příklady `validate-jwt` ([Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)); a dokumentace Azure Container Apps pro nasazení a certifikáty ([Deploy Java Spring Boot apps to Azure Container Apps - Java on Azure | Microsoft Learn](https://learn.microsoft.com/en-us/azure/developer/java/identity/deploy-spring-boot-to-azure-container-apps#:~:text=Now%20you%20can%20deploy%20your,CLI%20command)) ([Custom domain names and free managed certificates in Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)).
+Pokud brána ověří token, může backend vynechat vlastní kontroly cílové skupiny a
+oprávnění? Ne. Ověřujte autorizaci na obou hranicích.
+Tento dodatek je návrhové cvičení, nikoli návod k nasazení. Vraťte se do
+[rejstříku pokročilých témat](../README.md) a vyberte jiné téma fáze 5.
 
 ---
 

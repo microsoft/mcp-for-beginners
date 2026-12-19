@@ -1,602 +1,383 @@
-# 🌟 Mafunzo kutoka kwa Watumiaji wa Mapema
+# Mafunzo kutoka kwa watumiaji wa awali
 
-[![Mafunzo kutoka kwa MCP Watumiaji wa Mapema](../../../translated_images/sw/08.980bb2babbaadd8a.webp)](https://youtu.be/jds7dSmNptE)
+[![Video inayoeleza mafunzo kutoka kwa watumiaji wa awali wa MCP](../../../translated_images/sw/08.980bb2babbaadd8a.webp)](https://youtu.be/jds7dSmNptE)
 
-_(Bofya picha hapo juu kutazama video ya somo hili)_
+Tumia chanzo chenye matoleo hapa chini ikiwa video inaonyesha sintaksia ya zamani ya SDK.
 
-## 🎯 Kile Kifunzo Hiki Kinachojumuisha
+MCP husawazisha ufikiaji wa zana, rasilimali na vidokezo. Haichagui
+modeli, hailazimishi utiifu wa sekta, wala haihakikishi yenyewe usalama wa vitendo vya zana.
+Moduli hii hutenganisha **hali za mafunzo za mfano** na **miradi ya nje iliyorekodiwa
+kisha hubadilisha hali hizo kuwa programu ya ndani inayoweza kuendeshwa.**, na kisha hubadilisha hali hizo kuwa programu ya ndani inayoweza kuendeshwa.
 
-Kifundo hiki kinaangazia jinsi mashirika halisi na waendelezaji wanavyotumia Model Context Protocol (MCP) kutatua changamoto halisi na kuendesha ubunifu. Kupitia masomo ya kina, miradi ya vitendo, na mifano ya matumizi, utagundua jinsi MCP inavyowezesha ujumuishaji salama, unaoweza kupanuka wa AI unaounganisha mifano ya lugha, zana, na data za kampuni.
+Somo hili linalenga [vipimo vya MCP vya 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-### 📚 Tazama MCP Katika Kutenda
+**Kiwango:** Cha kati, pamoja na mwongozo unaowafaa wanaoanza. **Muda:** dakika 20–40
+kwa somo kuu na zoezi la ndani, bila kujumuisha usanidi na upakuaji. Miradi
+ya hiari huchukua muda zaidi.
 
-Unataka kuona kanuni hizi zikitumika kwa zana tayari kwa uzalishaji? Angalia [**Seva 10 za Microsoft MCP Zinazobadilisha Matokeo ya Waendelezaji**](microsoft-mcp-servers.md), zinazowakilisha seva halisi za Microsoft MCP unazoweza kutumia leo.
+## Kabla ya kuanza
 
-## Muhtasari
+Endelea kutoka [Moduli ya 06: Jumuiya na michango](../06-CommunityContributions/README.md).
+Pitia dhana zake, na ujue jinsi mwenyeji, mteja, seva, zana, rasilimali na
+kidokezo vinavyohusiana.
+Ikiwa dhana hizi ni mpya kwako, pitia tena [Dhana kuu](../01-CoreConcepts/README.md).
+Zoezi la ndani linahitaji Python na terminal; maelekezo yake ya
+[usanidi](samples/python/README.md) yanaorodhesha matoleo. Hakuna akaunti ya wingu
+au data halisi ya wateja inayohitajika.
 
-Somo hili linaangazia jinsi watumiaji wa mapema walivyotumia Model Context Protocol (MCP) kutatua changamoto za kweli na kuendesha ubunifu katika sekta mbalimbali. Kupitia masomo ya kina na miradi ya vitendo, utaona jinsi MCP inavyowezesha ujumuishaji wa AI uliosawazishwa, ulio salama, na unaoweza kupanuka—kuunganisha mifano mikubwa ya lugha, zana, na data za kampuni kwa mfumo mmoja. Utapata uzoefu wa vitendo wa kubuni na kujenga suluhisho za MCP, kujifunza kutoka kwa mifumo ya utekelezaji iliyothibitishwa, na kugundua mbinu bora za kuanzisha MCP katika mazingira ya uzalishaji. Somo pia linaangazia mwelekeo unaochipuka, mwelekeo wa baadaye, na rasilimali za chanzo huria kusaidia kukaa mstari wa mbele wa teknolojia ya MCP na mfumo wake unaoendelea.
+Katika somo hili, **data ya majaribio** ni data ya majaribio isiyobadilika, **uelekezaji wa modeli** unamaanisha
+kuchagua mtoa huduma wa modeli atakayeshughulikia ombi, na **uidhinishaji** unamaanisha
+kuangalia ikiwa utambulisho unaruhusiwa kutekeleza kitendo.
+SDK **SDK** ni kifurushi cha kutengeneza programu, **skima** hueleza muundo wa
+data, na **usafirishaji** husafirisha ujumbe kati ya mteja na seva.
+**JSON-RPC** ni fomati ya ujumbe ambayo MCP hutumia kwa maombi, majibu na
+arifa; **metadata** ni maelezo ya ziada yanayoambatishwa kwenye ujumbe.
+Akiba **akiba** huhifadhi matokeo kwa muda ili yatumiwe tena; **mpangaji** ni
+shirika au mteja mwingine aliyetenganishwa.
 
-## Malengo ya Kujifunza
+Fuata njia hii: endesha mteja wa ndani, soma hali tatu, jaribu uelewa wako, kisha uchague kama ungependa kuchunguza
+mwongozo wa seva ya
+[Microsoft](microsoft-mcp-servers.md). Mwongozo huo ni tawi la hiari
+kabla ya kuendelea na [Moduli ya 10: Tengeneza mtiririko wa kazi wa MCP](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
 
-- Kuchambua utekelezaji halisi wa MCP katika sekta mbalimbali
-- Kubuni na kujenga matumizi kamili yanayotegemea MCP
-- Kuchunguza mwelekeo unaochipuka na mwelekeo wa baadaye katika teknolojia ya MCP
-- Kutumia mbinu bora katika mazingira halisi ya maendeleo
+## Malengo ya kujifunza
 
-## Utekelezaji Wa MCP Katika Uhalisia
+Mwisho wa moduli hii, utaweza:
 
-### Somo la Kesi 1: Uendeshaji wa Usaidizi wa Wateja Kampuni
+- Kuchanganua mahitaji ya usaidizi kwa wateja, huduma za afya na miunganisho ya kifedha.
+- Kutengeneza na kujaribu programu ya MCP yenye zana, rasilimali na vidokezo.
+- Kutenganisha uwezo wa itifaki na sera za mwenyeji, mtoa huduma na uidhinishaji.
+- Kutathmini utekelezaji wa nje kwa kutumia vyanzo na ushahidi unaoweza kutekelezwa.
+- Kubuni majaribio ya uelekezaji, usimamizi wa vidokezo na utengenezaji uliokaguliwa.
 
-Kampuni ya kimataifa ilitekeleza suluhisho linalotegemea MCP ili kusawazisha mwingiliano wa AI katika mifumo yao ya usaidizi wa wateja. Hii iliwaruhusu:
+## Endesha programu ya kujifunzia
 
-- Kuunda interface moja kwa watoa huduma mbalimbali wa LLM
-- Kudumisha usimamizi thabiti wa maelekezo kati ya idara
-- Kutekeleza udhibiti wa usalama na ulinganifu
-- Kubadilisha kwa urahisi kati ya mifano tofauti ya AI kulingana na mahitaji maalum
+Anza na [sampuli ya Python](samples/python/README.md). Inatumia rasmi
+`mcp==2.3.0` SDK na data sanisi pekee. Hakuna akaunti, ufunguo wa API, upakuaji wa modeli,
+rekodi ya mgonjwa, hifadhidata au rasilimali ya kulipia inayohitajika.
 
-**Utekelezaji wa Kiufundi:**
+Seva [seva](../../../07-LessonsfromEarlyAdoption/samples/python/server.py) hutoa zana tatu za kusoma pekee, rasilimali,
+na kidokezo. Mteja [mteja](../../../07-LessonsfromEarlyAdoption/samples/python/client.py) huanzisha seva hiyo kupitia
+ingizo na matokeo ya kawaida (stdio), hugundua uwezo wake na kuita kila
+kipengele. Fuata README ya sampuli ili kuiendesha mara moja, kisha acha matokeo ya JSON wazi unaposoma hali zilizo hapa chini. Ugunduzi ukizidi muda wa kusubiri, angalia
+sehemu ya utatuzi wa matatizo ya sampuli na utumie thamani zinazotarajiwa zilizoorodheshwa kufuatilia
+dhana huku ukichunguza hitilafu.
+dhana huku ukichunguza hitilafu.
 
-```python
-# Utekelezaji wa seva ya MCP ya Python kwa msaada wa wateja
-import logging
-import asyncio
-from modelcontextprotocol import create_server, ServerConfig
-from modelcontextprotocol.server import MCPServer
-from modelcontextprotocol.transports import create_http_transport
-from modelcontextprotocol.resources import ResourceDefinition
-from modelcontextprotocol.prompts import PromptDefinition
-from modelcontextprotocol.tool import ToolDefinition
+Lugha moja inayoweza kuendeshwa hurahisisha kulinganisha mafunzo ya kikoa. Kwa lugha nyingine,
+chunguza utekelezaji unaofanya kazi katika
+[sampuli ya# C](https://github.com/microsoft/mcp-for-beginners/tree/f2b321767b9f6197f950dc3e6ff5dd0b57542803/04-PracticalImplementation/samples/csharp)
+na [sampuli ya Java](https://github.com/microsoft/mcp-for-beginners/tree/f2b321767b9f6197f950dc3e6ff5dd0b57542803/04-PracticalImplementation/samples/java/containerapp).
+Hizo ni bidhaa tofauti za Moduli ya 04, si utekelezaji wa C#/na Java wa
+hali hizi za Moduli ya 07.
 
-# Sanidi uandishi wa kumbukumbu
-logging.basicConfig(level=logging.INFO)
+### Mabadiliko katika itifaki
 
-async def main():
-    # Unda usanidi wa seva
-    config = ServerConfig(
-        name="Enterprise Customer Support Server",
-        version="1.0.0",
-        description="MCP server for handling customer support inquiries"
-    )
-    
-    # Anzisha seva ya MCP
-    server = create_server(config)
-    
-    # Sajili rasilimali za msingi wa maarifa
-    server.resources.register(
-        ResourceDefinition(
-            name="customer_kb",
-            description="Customer knowledge base documentation"
-        ),
-        lambda params: get_customer_documentation(params)
-    )
-    
-    # Sajili templeti za vidokezo
-    server.prompts.register(
-        PromptDefinition(
-            name="support_template",
-            description="Templates for customer support responses"
-        ),
-        lambda params: get_support_templates(params)
-    )
-    
-    # Sajili zana za msaada
-    server.tools.register(
-        ToolDefinition(
-            name="ticketing",
-            description="Create and update support tickets"
-        ),
-        handle_ticketing_operations
-    )
-    
-    # Anzisha seva kwa usafirishaji wa HTTP
-    transport = create_http_transport(port=8080)
-    await server.run(transport)
+Rekodi ya mabadiliko ya [2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+inaeleza mabadiliko muhimu kwa mifano hii. SDK hushughulikia ujumbe wa itifaki
+ili msimbo wa programu uweze kuzingatia zana na data zake.
 
-if __name__ == "__main__":
-    asyncio.run(main())
-```
+- Maombi ya sasa yanajitosheleza; hayahitaji
+  `initialize`/`notifications/initialized` salamu ya kuanzisha muunganisho au kipindi katika kiwango cha itifaki.
+- `server/discover` hutangaza matoleo na uwezo unaotumika.
+- Kila ombi hubeba toleo la itifaki na uwezo wa mteja katika `_meta`.
+  Matokeo hubeba `resultType` ili kutambua aina yake. Kwa matokeo yanayoweza kuwekwa akibani,
+  `ttlMs` hutoa muda wa uhalali kwa milisekunde na `cacheScope` huonyesha
+  ikiwa jibu limekusudiwa kuwa la umma au la faragha.
+- Rasilimali zisizopatikana hutumia JSON-RPC `-32602`; marekebisho yasiyotumika hutumia `-32022`.
+- Maombi ya Streamable HTTP yanahitaji `Mcp-Method` na, inapohusika, `Mcp-Name`.
+  Sampuli hii hutumia stdio na **haijaribu vichwa vya HTTP au uidhinishaji wa mbali**.
+- Programu mpya hazipaswi kutumia Roots, Sampling au Logging zilizopitwa na wakati.
+  Weka miito ya watoa huduma wa modeli ndani ya programu na uchunguzi wa stdio kwenye stderr.
 
-**Matokeo:** Kupungua kwa gharama za mfano kwa 30%, kuboreshwa kwa ulinganifu wa majibu kwa 45%, na uboreshaji wa ulinganifu katika operesheni za kimataifa.
+SDK hushughulikia bahasha. Python `Client(mode="2026-07-28")` pekee si
+ushahidi wa ugunduzi: hali hiyo huanzisha matokeo ya ugunduzi wa ndani. Sampuli
+hutuma ugunduzi kwa uwazi kwa mchakato mdogo na kutumia jibu lililothibitishwa.
+SDK pia inaweza kutumia wateja wa zamani; huu si mfano wa kukataa matoleo ya zamani.
 
-### Somo la Kesi 2: Msaidizi wa Uchunguzi wa Afya
+## Hali tatu za mfano
 
-Mtoa huduma ya afya alitengeneza miundombinu ya MCP kuunganisha mifano mingi maalum ya AI ya tiba huku akiweka uhakika wa usiri wa data nyeti za wagonjwa:
+Hizi ni **hali za mafunzo zilizobuniwa**, si ripoti kuhusu wateja waliotajwa au wasiotajwa
+kwa majina. Hakuna upunguzaji wa gharama uliopimwa, uboreshaji wa tiba,
+uboreshaji wa kasi ya utumaji au cheti cha utiifu kinachohusiana nazo.
 
-- Kubadilisha kwa urahisi kati ya mifano ya tiba ya jumla na maalum
-- Udhibiti mkali wa faragha na rekodi za ukaguzi
-- Ujumbe na mifumo ya Rekodi za Afya za Kielektroniki (EHR) zilizopo
-- Ufundi thabiti wa maelekezo kwa istilahi za tiba
+### Hali ya 1: Usaidizi kwa wateja wa biashara
 
-**Utekelezaji wa Kiufundi:**
+**Tatizo:** Timu tofauti za usaidizi zinataka majibu yanayolingana huku zikijaribu
+watoa huduma mbalimbali wa modeli. Maarifa ya pamoja hayapaswi kutegemea data ya mafunzo ya modeli au kuipa modeli ruhusa ya kusasisha akaunti za wateja.
+watoa huduma mbalimbali wa modeli. Maarifa ya pamoja hayapaswi kutegemea data ya mafunzo ya modeli au kuipa modeli ruhusa ya kusasisha akaunti za wateja.
 
-```csharp
-// C# MCP host application implementation in healthcare application
-using Microsoft.Extensions.DependencyInjection;
-using ModelContextProtocol.SDK.Client;
-using ModelContextProtocol.SDK.Security;
-using ModelContextProtocol.SDK.Resources;
+**Muundo wa programu:** Weka makala za usaidizi zilizoidhinishwa nyuma ya zana ya kusoma pekee,
+onyesha marekebisho yake na toa kidokezo cha ukaguzi kinachoweza kutumiwa tena. Mwenyeji
+huchagua modeli na kuwasilisha jibu linalopendekezwa kwa mkaguzi. Zana tofauti ya
+kuandika tiketi, ikiongezwa baadaye, itahitaji sera yake ya uidhinishaji na uthibitishaji;
+kidokezo kinachoomba idhini si utaratibu wa utekelezaji.
 
-public class DiagnosticAssistant
+**Jaribu:** Katika matokeo ya mteja, tafuta `support`. Mteja huita
+`lookup_support_article` kwa kutumia `topic="billing"`.
+Matokeo yana makala `KB-DEMO-001`, marekebisho yake, mwongozo usiobadilika na
+`requires_human_review=true`. `account_access` Mada hiyo inaonya dhidi ya kuomba
+manenosiri au tokeni za ufikiaji. Mada zisizojulikana hutoa hitilafu za zana zilizo wazi.
+
+Kidokezo `review_support_response` kinajumuisha makala na marekebisho yaliyochaguliwa.
+Kupata kidokezo hakutendeshi modeli wala kutuma jibu kwa mteja. Rasilimali
+`training://scenarios` inaeleza mkusanyiko wa data usiobadilika na mpaka wa data.
+
+**Somo:** MCP husawazisha kiolesura cha muktadha ulioidhinishwa. Uelekezaji wa modeli,
+uhifadhi wa vitambulisho, utenganishaji wa akiba, utekelezaji wa ukaguzi na ruhusa za mfumo wa tiketi
+hubaki kuwa majukumu ya programu. Maelezo ya zana ni vidokezo,
+si vidhibiti vya ufikiaji.
+
+**Zoezi la usanifu:** Pendekeza ufunguo wa akiba unaojumuisha mpangaji, marekebisho ya makala,
+muktadha wa uidhinishaji na usanidi wa modeli. Eleza jinsi kubatilisha ufikiaji
+kunavyobatilisha majibu yaliyowekwa akibani. Usiweke maandishi ya wateja akibani kwa sababu tu maombi mawili yanafanana.
+Usiweke maandishi ya wateja akibani kwa sababu tu maombi mawili yanafanana.
+
+**Pima kabla ya kudai uboreshaji:** Tumia maswali yale yale sanisi na
+rubriki ya ukaguzi kwa kila mtoa huduma. Rekodi usahihi wa majibu, uhusishaji wa vyanzo,
+muda wa kusubiri, tokeni na vigezo halisi vya bei kando. Sampuli haitoi miito ya modeli,
+hivyo haitoi ushahidi wa gharama ya modeli au ubora wa majibu.
+
+### Hali ya 2: Rejea za huduma za afya na ukaguzi wa binadamu
+
+**Tatizo:** Timu ya kliniki inataka kufanya mazoezi ya kukagua muhtasari uliotengenezwa na AI
+bila kufichua data ya wagonjwa au kuchanganya upatikanaji wa marejeo na utambuzi.
+
+**Muundo wa programu:** Anza na kisa cha kubuniwa kisichobadilika na chanzo kilichoelezwa wazi.
+Utumaji halisi ungehitaji uthibitishaji wa utambulisho, uidhinishaji wa kiwango cha rekodi,
+ufikiaji unaohitajika tu, kanuni za kuhifadhi na matukio ya ukaguzi yaliyolindwa ipasavyo.
+Shirika la huduma za afya lazima litathmini kivyake mahitaji husika ya kisheria,
+kliniki na kimkataba; mpangilio wa SDK hauwezi kuthibitisha utiifu wa HIPAA.
+kliniki na kimkataba; mpangilio wa SDK hauwezi kuthibitisha utiifu wa HIPAA.
+
+**Jaribu:** Tafuta `healthcare` kwenye matokeo ya mteja. Mteja huita
+`get_training_case` kwa kutumia `case_id="DEMO-001"` na kurudisha
+mtiririko wa kazi wa kubuniwa na hatua tatu za ukaguzi: thibitisha data ya majaribio, linganisha na
+chanzo kilichoidhinishwa na utafute ukaguzi wa mtaalamu wa kliniki aliyehitimu kwa tafsiri.
+Haikubali dalili, historia, kitambulisho cha mgonjwa au hoja yoyote isiyowekewa mipaka.
+Vitambulisho vingine vya visa na hoja zinazohitajika zikikosekana husababisha hitilafu.
+
+**Somo:** Fafanua mpaka wa data kabla ya kuongeza kiunganishi cha rekodi ya afya ya kielektroniki
+(EHR) . Mfano huu hupata rejea ya mafunzo; hautambui
+ugonjwa, kupendekeza matibabu, kuunganishwa na EHR au kuonyesha ufanisi wa kliniki.
+ugonjwa, kupendekeza matibabu, kuunganishwa na EHR au kuonyesha ufanisi wa kliniki.
+
+**Zoezi la usanifu:** Chora mpaka wa uidhinishaji kati ya mwenyeji, seva ya
+MCP na hifadhi ya EHR. Amua mahali pa kuthibitisha
+ufikiaji wa mtaalamu anayeomba kwenye **kila ombi**. Eleza matukio muhimu ya ukaguzi bila kuweka
+maandishi ya mgonjwa kwenye kumbukumbu za uchunguzi.
+
+**Pima kabla ya kudai uboreshaji:** Kwa kutumia data sanisi ya majaribio iliyoidhinishwa na
+madaktari, tathmini uaminifu wa vyanzo na taarifa zilizoachwa. Mfano huu
+hauthibitishi usalama wa kliniki, ufanisi wa ulimwengu halisi au utiifu wa sheria:
+hakukuwa na utafiti wa kliniki, utumaji halisi au tathmini ya utiifu iliyofanywa.
+
+### Hali ya 3: Hesabu za hatari ya kifedha
+
+**Tatizo:** Idara nyingi zinahitaji hesabu inayoweza kurudiwa yenye
+ingizo wazi na fomula inayoweza kufuatiliwa, badala ya nambari zisizokaguliwa zilizotengenezwa na modeli.
+
+**Muundo wa programu:** Weka hesabu bainifu kwenye msimbo wa programu.
+Toa ingizo lenye mipaka na matokeo yenye muundo kupitia MCP. Tolea la fomula
+liwe kwa kujitegemea na itifaki na uhifadhi chanzo cha kutosha kwa ukaguzi.
+
+**Jaribu:** Tafuta `finance` kwenye matokeo ya mteja. Mteja huita
+`estimate_demo_expected_loss` kwa kutumia hoja hizi za maandishi:
+
+```json
 {
-    private readonly MCPHostClient _mcpClient;
-    private readonly PatientContext _patientContext;
-    
-    public DiagnosticAssistant(PatientContext patientContext)
-    {
-        _patientContext = patientContext;
-        
-        // Configure MCP client with healthcare-specific settings
-        var clientOptions = new ClientOptions
-        {
-            Name = "Healthcare Diagnostic Assistant",
-            Version = "1.0.0",
-            Security = new SecurityOptions
-            {
-                Encryption = EncryptionLevel.Medical,
-                AuditEnabled = true
-            }
-        };
-        
-        _mcpClient = new MCPHostClientBuilder()
-            .WithOptions(clientOptions)
-            .WithTransport(new HttpTransport("https://healthcare-mcp.example.org"))
-            .WithAuthentication(new HIPAACompliantAuthProvider())
-            .Build();
-    }
-    
-    public async Task<DiagnosticSuggestion> GetDiagnosticAssistance(
-        string symptoms, string patientHistory)
-    {
-        // Create request with appropriate resources and tool access
-        var resourceRequest = new ResourceRequest
-        {
-            Name = "patient_records",
-            Parameters = new Dictionary<string, object>
-            {
-                ["patientId"] = _patientContext.PatientId,
-                ["requestingProvider"] = _patientContext.ProviderId
-            }
-        };
-        
-        // Request diagnostic assistance using appropriate prompt
-        var response = await _mcpClient.SendPromptRequestAsync(
-            promptName: "diagnostic_assistance",
-            parameters: new Dictionary<string, object>
-            {
-                ["symptoms"] = symptoms,
-                patientHistory = patientHistory,
-                relevantGuidelines = _patientContext.GetRelevantGuidelines()
-            });
-            
-        return DiagnosticSuggestion.FromMCPResponse(response);
-    }
+  "exposure_usd": "1000.00",
+  "default_probability": "0.02",
+  "recovery_rate": "0.40"
 }
 ```
 
-**Matokeo:** Maboresho ya mapendekezo ya uchunguzi kwa madaktari huku ukidumisha ulinganifu kamili na HIPAA na kupungua kwa mabadiliko ya muktadha kati ya mifumo.
-
-### Somo la Kesi 3: Uchambuzi wa Hatari za Huduma za Kifedha
-
-Taasisi ya kifedha ilitekeleza MCP kusawazisha michakato yao ya uchambuzi wa hatari katika idara tofauti:
-
-- Kuunda interface moja kwa mifano ya hatari ya mikopo, kugundua ulaghai, na uwekezaji
-- Kutekeleza udhibiti mkali wa upatikanaji na toleo la mfano
-- Kuhakikisha rekodi zote za mapendekezo ya AI zinapatikana kwa ukaguzi
-- Kudumisha muundo thabiti wa data katika mifumo mingi
-
-**Utekelezaji wa Kiufundi:**
-
-```java
-// Serveri ya MCP ya Java kwa tathmini ya hatari za kifedha
-import org.mcp.server.*;
-import org.mcp.security.*;
-
-public class FinancialRiskMCPServer {
-    public static void main(String[] args) {
-        // Unda serveri ya MCP yenye vipengele vya ufuataji wa kifedha
-        MCPServer server = new MCPServerBuilder()
-            .withModelProviders(
-                new ModelProvider("risk-assessment-primary", new AzureOpenAIProvider()),
-                new ModelProvider("risk-assessment-audit", new LocalLlamaProvider())
-            )
-            .withPromptTemplateDirectory("./compliance/templates")
-            .withAccessControls(new SOCCompliantAccessControl())
-            .withDataEncryption(EncryptionStandard.FINANCIAL_GRADE)
-            .withVersionControl(true)
-            .withAuditLogging(new DatabaseAuditLogger())
-            .build();
-            
-        server.addRequestValidator(new FinancialDataValidator());
-        server.addResponseFilter(new PII_RedactionFilter());
-        
-        server.start(9000);
-        
-        System.out.println("Financial Risk MCP Server running on port 9000");
-    }
-}
-```
-
-**Matokeo:** Kuboresha ulinganifu wa ulinganifu wa masharti, mizunguko ya haraka ya utekelezaji wa modeli kwa 40%, na kuboresha uthabiti wa uchambuzi wa hatari katika idara.
-
-### Somo la Kesi 4: Seva ya Microsoft Playwright MCP kwa Uendeshaji wa Kivinjari
-
-Microsoft ilitengeneza [seva ya Playwright MCP](https://github.com/microsoft/playwright-mcp) kuwezesha uendeshaji wa kivinjari salama, wa kiwango, kupitia Model Context Protocol. Seva hii tayari kwa uzalishaji inaruhusu mawakala wa AI na LLM kuingiliana na vivinjari vya wavuti kwa njia ya udhibiti, inayoweza kukaguliwa, na inayopanuka—ikirahisisha matumizi kama upimaji wa wavuti wa moja kwa moja, uchakatishaji wa data, na workflows za mwisho hadi mwisho.
-
-> **🎯 Zana Tayari kwa Uzalishaji**
-> 
-> Somo hili la kesi linaonyesha seva halisi ya MCP unayoweza kutumia leo! Jifunze zaidi kuhusu Seva ya Playwright MCP na seva 9 nyingine za Microsoft MCP tayari kwa uzalishaji katika [**Mwongozo wa Seva za Microsoft MCP**](microsoft-mcp-servers.md#8--playwright-mcp-server).
-
-**Sifa Muhimu:**
-- Inatoa uwezo wa uendeshaji wa kivinjari (kuvinjari, kujaza fomu, kunasa picha ya skrini, n.k.) kama zana za MCP
-- Inatekeleza udhibiti mkali wa upatikanaji na sandboxing kuzuia vitendo visivyoidhinishwa
-- Inatoa rekodi za ukaguzi kwa undani kwa mwingiliano wote wa kivinjari
-- Inasaidia ujumuishaji na Azure OpenAI na watoa huduma wengine wa LLM kwa uendeshaji unaoendeshwa na mawakala
-- Inaendesha GitHub Copilot’s Coding Agent na uwezo wa kuvinjari wavuti
-
-**Utekelezaji wa Kiufundi:**
-
-```typescript
-// TypeScript: Kusajili zana za uchezaji wa kivinjari za Playwright katika seva ya MCP
-import { createServer, ToolDefinition } from 'modelcontextprotocol';
-import { launch } from 'playwright';
-
-const server = createServer({
-  name: 'Playwright MCP Server',
-  version: '1.0.0',
-  description: 'MCP server for browser automation using Playwright'
-});
-
-// Sajili zana ya kuvinjari hadi URL na kuchukua picha ya skrini
-server.tools.register(
-  new ToolDefinition({
-    name: 'navigate_and_screenshot',
-    description: 'Navigate to a URL and capture a screenshot',
-    parameters: {
-      url: { type: 'string', description: 'The URL to visit' }
-    }
-  }),
-  async ({ url }) => {
-    const browser = await launch();
-    const page = await browser.newPage();
-    await page.goto(url);
-    const screenshot = await page.screenshot();
-    await browser.close();
-    return { screenshot };
-  }
-);
-
-// Anza seva ya MCP
-server.listen(8080);
-```
-
-**Matokeo:**
-
-- Iliruhusu uendeshaji wa kivinjari salama, wa mpangilio wa programu kwa mawakala wa AI na LLM
-- Kupunguza juhudi za upimaji wa mikono na kuboresha upatikanaji wa upimaji kwa programu za wavuti
-- Imetoa mfumo unaoweza kutumika tena, unaopanuka kwa ujumuishaji wa zana za kivinjari katika mazingira ya kampuni
-- Inaendesha uwezo wa kuvinjari wavuti wa GitHub Copilot
-
-**Marejeleo:**
-
-- [Hifadhi ya GitHub ya Playwright MCP Server](https://github.com/microsoft/playwright-mcp)
-- [Suluhisho za AI na Uendeshaji za Microsoft](https://azure.microsoft.com/en-us/products/ai-services/)
-
-### Somo la Kesi 5: Azure MCP – Protokoli ya Mfano wa Muktadha wa Kiwango cha Kampuni kama Huduma
-
-Azure MCP Server ([https://aka.ms/azmcp](https://aka.ms/azmcp)) ni utekelezaji wa Microsoft wa kiwango cha kampuni, wa MCP ulioendeshwa, ulioundwa kutoa uwezo wa seva ya MCP unaoweza kupanuka, salama, na unaolingana kama huduma ya wingu. Azure MCP inawawezesha mashirika kuanzisha, kusimamia, na kuunganisha seva za MCP na Azure AI, data, na huduma za usalama kwa haraka, kupunguza mzigo wa utendaji na kuharakisha matumizi ya AI.
-
-> **🎯 Zana Tayari kwa Uzalishaji**
-> 
-> Hii ni seva halisi ya MCP unayoweza kutumia leo! Jifunze zaidi kuhusu Microsoft Foundry MCP Server katika [**Mwongozo wa Seva za Microsoft MCP**](microsoft-mcp-servers.md).
-
-
-- Utoaji wa seva ya MCP yenye usimamizi kamili ikiwa na ugani, ufuatiliaji, na usalama uliyojengwa ndani
-- Ujumuishaji wa asili na Azure OpenAI, Azure AI Search, na huduma zingine za Azure
-- Uthibitishaji na ruhusa za kampuni kupitia Microsoft Entra ID
-- Msaada kwa zana maalum, templeti za maelekezo, na viunganishi vya rasilimali
-- Ulinganifu na mahitaji ya usalama na masharti ya kampuni
-
-**Utekelezaji wa Kiufundi:**
-
-```yaml
-# Example: Azure MCP server deployment configuration (YAML)
-apiVersion: mcp.microsoft.com/v1
-kind: McpServer
-metadata:
-  name: enterprise-mcp-server
-spec:
-  modelProviders:
-    - name: azure-openai
-      type: AzureOpenAI
-      endpoint: https://<your-openai-resource>.openai.azure.com/
-      apiKeySecret: <your-azure-keyvault-secret>
-  tools:
-    - name: document_search
-      type: AzureAISearch
-      endpoint: https://<your-search-resource>.search.windows.net/
-      apiKeySecret: <your-azure-keyvault-secret>
-  authentication:
-    type: EntraID
-    tenantId: <your-tenant-id>
-  monitoring:
-    enabled: true
-    logAnalyticsWorkspace: <your-log-analytics-id>
-```
-
-**Matokeo:**  
-- Kupunguza muda kwenda thamani kwa miradi ya AI ya kampuni kwa kutoa jukwaa la seva ya MCP tayari kwa matumizi na linaloendana na masharti
-- Kurahisisha ujumuishaji wa LLM, zana, na vyanzo vya data vya kampuni
-- Kuboresha usalama, ufuatiliaji, na ufanisi wa utendakazi wa kazi za MCP
-- Kuboresha ubora wa msimbo kwa kutumia mbinu bora za Azure SDK na mifumo ya sasa ya uthibitishaji
-
-**Marejeleo:**  
-- [Nyaraka za Azure MCP](https://aka.ms/azmcp)
-- [Hifadhi ya GitHub ya Azure MCP Server](https://github.com/Azure/azure-mcp)
-- [Huduma za Azure AI](https://azure.microsoft.com/en-us/products/ai-services/)
-- [Kituo cha Microsoft MCP](https://mcp.azure.com)
-
-## Somo la Kesi 6: NLWeb 
-MCP (Model Context Protocol) ni itifaki inayochipuka kwa Chatbots na wasaidizi wa AI kuingiliana na zana. Kila mfano wa NLWeb pia ni seva ya MCP, inayounga mkono njia kuu moja, kuuliza, ambayo hutumiwa kuuliza tovuti swali kwa lugha ya asili. Jibu lililorudishwa linatumia schema.org, msamiati unaotumika sana kwa kuelezea data ya wavuti. Kwa uelewa mpana, MCP ni NLWeb kama HTTP ni kwa HTML. NLWeb huunganisha itifaki, muundo wa Schema.org, na mfano wa msimbo kusaidia tovuti kuunda haraka vituo hivi, faida kwa wanadamu kupitia interface za mazungumzo na mashine kupitia mwingiliano wa mawakala wa asili.
-
-Kuna vipengele viwili tofauti vya NLWeb.
-- Itifaki, rahisi kuanza nayo, ya kuingiliana na tovuti kwa lugha ya asili na muundo, ukitumia json na schema.org kwa jibu lililorudishwa. Angalia nyaraka za API ya REST kwa maelezo zaidi.
-- Utekelezaji rahisi wa (1) unaotumia markup iliyopo, kwa tovuti zinazoweza kufupishwa kama orodha za vitu (bidhaa, mapishi, vivutio, mapitio, n.k.). Pamoja na seti ya vidhibiti vya interface ya mtumiaji, tovuti zinaweza kwa urahisi kutoa interface za mazungumzo kwa yaliyomo. Angalia nyaraka za Maisha ya swali la mazungumzo kwa maelezo zaidi ya jinsi inavyofanya kazi.
- 
-**Marejeleo:**  
-- [Nyaraka za Azure MCP](https://aka.ms/azmcp)
-- [NLWeb](https://github.com/microsoft/NlWeb)
+Fomula ya onyesho ni kiasi kilicho hatarini kikizidishwa kwa uwezekano wa kushindwa kulipa,
+kisha kikazidishwa kwa moja ukiondoa kiwango cha urejeshaji. Hasara inayotarajiwa ni `"12.00"` USD.
+Matokeo yanajumuisha maandishi ya ingizo, `formula_version="demo-el-v1"`,
+`synthetic=true`na kikomo kinachosema kuwa huu si modeli ya hatari iliyosanifishwa
+wala ushauri wa kifedha.
 
-### Somo la Kesi 7: Microsoft Foundry MCP Server – Ujumuishaji wa Wakala wa AI wa Kampuni
-
-Seva za Microsoft Foundry MCP zinaonyesha jinsi MCP inavyoweza kutumiwa kuendesha na kusimamia mawakala wa AI na workflows katika mazingira ya kampuni. Kwa kuunganisha MCP na Microsoft Foundry, mashirika yanaweza kusawazisha mwingiliano ya mawakala, kutumia usimamizi wa workflow wa Foundry, na kuhakikisha utekelezaji salama na unaoweza kupanuka.
+Kiasi ni mifuatano ya desimali kuanzia sifuri hadi `999999999.99`, yenye hadi nafasi mbili za
+desimali. Uwezekano na viwango vya urejeshaji ni kati ya sifuri na moja, zikiwa na
+hadi nafasi nne za desimali. Uandishi wa kisayansi, thamani zisizo na ukomo na
+ingizo zilizo nje ya masafa hukataliwa. `Decimal` hesabu huepuka hitilafu ya
+nukta zinazoelea za mfumo wa jozi; kiasi cha mwisho huzungushwa hadi senti kwa kanuni ya nusu kwenda juu.
 
-> **🎯 Zana Tayari kwa Uzalishaji**
-> 
-> Hii ni seva halisi ya MCP unayoweza kutumia leo! Jifunze zaidi kuhusu Microsoft Foundry MCP Server katika [**Mwongozo wa Seva za Microsoft MCP**](microsoft-mcp-servers.md#9--microsoft-foundry-mcp-server).
+**Somo:** Fomula inayoweza kurudiwa haithibitishi usanifishaji wa modeli,
+usawa, idhini ya udhibiti au kufaa kwa ukopeshaji au uwekezaji.
+Hayo yanahitaji ushahidi na usimamizi huru.
 
-**Sifa Muhimu:**
-- Upatikanaji kamili wa mfumo wa AI wa Azure, ikijumuisha makatalogi ya mifano na usimamizi wa utekelezaji
-- Uorodheshaji wa maarifa na Azure AI Search kwa matumizi ya RAG
-- Zana za tathmini kwa utendaji wa mfano wa AI na uhakikisho wa ubora
-- Ujumuishaji na Microsoft Foundry Catalog na Labs kwa mifano ya utafiti wa kisasa
-- Uwezo wa usimamizi na tathmini ya mawakala kwa hali za uzalishaji
-
-**Matokeo:**
-- Ubunifu wa haraka wa prototyping na ufuatiliaji wa workflows za wakala wa AI
-- Ujumuishaji mzuri na huduma za Azure AI kwa hali za hali ya juu
-- Interface moja kwa ajili ya kujenga, kuanzisha, na kufuatilia mistari ya mawakala
-- Kuboresha usalama, ulinganifu, na ufanisi wa utendaji kwa mashirika
-- Kuongeza kasi ya matumizi ya AI huku kudumisha udhibiti juu ya michakato yenye mawakala wengi
+**Zoezi la usanifu:** Ongeza toleo la pili la fomula ukitumia data sanisi ya majaribio.
+Hitaji uteuzi wazi wa toleo na visa vya majaribio ya kurudi nyuma kwenye mipaka ya kuzungusha.
+Eleza jinsi mkaguzi anavyoweza kutofautisha fomula iliyobadilika na ingizo zilizobadilika.
 
-**Marejeleo:**
-- [Hifadhi ya GitHub ya Microsoft Foundry MCP Server](https://github.com/azure-ai-foundry/mcp-foundry)
-- [Ujumuishaji wa Wakala wa Azure AI na MCP (Blogu ya Microsoft Foundry)](https://devblogs.microsoft.com/foundry/integrating-azure-ai-agents-mcp/)
+**Pima kabla ya kudai uboreshaji:** Kagua matokeo yanayojulikana, visa vya mipaka,
+na tabia ya kukataa. Majaribio huthibitisha hesabu na tabia ya usafirishaji,
+si usahihi wa utabiri wa hatari, ugunduzi wa ulaghai au utiifu wa udhibiti.
 
-### Somo la Kesi 8: Uwanja wa Maonyesho wa Foundry MCP – Majaribio na Prototyping
+## Jifunze kutokana na miradi ya nje iliyorekodiwa
 
-Uwanja wa Maonyesho wa Foundry MCP hutoa mazingira tayari kwa matumizi kwa majaribio na ujumuishaji wa seva za MCP na Microsoft Foundry. Waendelezaji wanaweza haraka kutengeneza, kupima, na kutathmini mifano ya AI na workflows za wakala kwa kutumia rasilimali kutoka Microsoft Foundry Catalog na Labs. Uwanja huu hufanya usanidi kuwa rahisi, hutoa miradi ya mfano, na husaidia maendeleo ya pamoja, kufanya iwe rahisi kuchunguza mbinu bora na hali mpya kwa gharama ndogo. Ni muhimu hasa kwa timu zinazotaka kuthibitisha mawazo, kushiriki majaribio, na kuharakisha kujifunza bila hitaji la miundombinu tata. Kwa kupunguza kikwazo cha kuingia, uwanja huu husaidia kukuza ubunifu na michango ya jamii katika MCP na mfumo wa Microsoft Foundry.
+Soma [mwongozo wa seva za MCP wa Microsoft](microsoft-mcp-servers.md) kwa vyanzo,
+mipaka ya usanidi na hali ya uoanifu kwa kila seva. Hifadhi ya umma
+au ukurasa wa wavuti unaofikika hauonyeshi `2026-07-28` uoanifu wa waya.
 
-**Marejeleo:**
+### Uendeshaji wa kivinjari kwa Playwright MCP
 
-- [Hifadhi ya GitHub ya Foundry MCP Playground](https://github.com/azure-ai-foundry/foundry-mcp-playground)
+Chanzo cha [Playwright MCP](https://github.com/microsoft/playwright-mcp/blob/1c3292069e5e04b6f206734eaa64464c6fc10cea/README.md)
+kinaeleza zana za kivinjari zinazotumia muhtasari wa ufikivu wenye muundo.
+Muhtasari wa ufikivu huwakilisha vipengele vya ukurasa vinavyofikika na
+uhusiano wake kama data yenye muundo.
+Tumia utekelezaji wa mchapishaji badala ya kuunda upya kwa kutumia
+API iliyobuniwa. `createServer` API.
 
-### Somo la Kesi 9: Microsoft Learn Docs MCP Server – Ufikiaji wa Nyaraka kwa Usaidizi wa AI
+Kwa jaribio la kujifunzia, tumia wasifu wa kivinjari uliotengwa na ukurasa wa ndani unaoweza kutupwa.
+Omba kwanza urambazaji na ukaguzi, kisha linganisha jaribio lolote lililotengenezwa
+na madai wazi. Chukulia maudhui ya ukurasa kama ingizo lisiloaminika.
+Ufikiaji wa kivinjari unaweza kufichua vitambulisho na kutekeleza maandishi; MCP yenyewe haiweki kivinjari kwenye sandbox wala kuhakikisha kila mwingiliano unakaguliwa.
+Ufikiaji wa kivinjari unaweza kufichua vitambulisho na kutekeleza maandishi; MCP yenyewe haiweki kivinjari kwenye sandbox wala kuhakikisha kila mwingiliano unakaguliwa.
 
-Seva ya Microsoft Learn Docs MCP ni huduma inayopatikana mtandaoni inayowezesha wasaidizi wa AI kupata nyaraka rasmi za Microsoft kwa wakati halisi kupitia Model Context Protocol. Seva hii tayari kwa uzalishaji inaunganishwa na mfumo mpana wa Microsoft Learn na inawawezesha wawasilishaji wa utafutaji wa maana katika vyanzo vyote rasmi vya Microsoft.
+Kabla ya kutegemea Playwright MCP, angalia marekebisho ya itifaki na tabia ya kivinjari inayotumika kwa toleo unalotumia; pima athari za uzalishaji
+kando.
+kando.
 
-> **🎯 Zana Tayari kwa Uzalishaji**
-> 
-> Hii ni seva halisi ya MCP unayoweza kutumia leo! Jifunze zaidi kuhusu Microsoft Learn Docs MCP Server katika [**Mwongozo wa Seva za Microsoft MCP**](microsoft-mcp-servers.md#1--microsoft-learn-docs-mcp-server).
+### Azure MCP na upangishaji ni mambo tofauti
 
-**Sifa Muhimu:**
-- Ufikiaji wa wakati halisi wa nyaraka rasmi za Microsoft, nyaraka za Azure, na nyaraka za Microsoft 365
-- Uwezo wa utafutaji wa maana wa hali ya juu unaoelewa muktadha na nia
-- Habari daima za kisasa wakati maudhui ya Microsoft Learn yanapotangazwa
-- Ufunikaji mpana wa Microsoft Learn, nyaraka za Azure, na vyanzo vya Microsoft 365
-- Hurejesha hadi vipande 10 vya maudhui bora na vichwa vya makala na viungo vya wavuti
+README ya [Azure MCP](https://github.com/microsoft/mcp/blob/8806958dde090bd85d11f4a27c3bb5f2bed37db6/servers/Azure.Mcp.Server/README.md)
+inaeleza zana za huduma za Azure na chaguo tofauti za upangishaji wa mbali.
+Azure MCP Server si sawa na upangishaji unaosimamiwa wa programu zozote za MCP.
+Tumia violezo vya utumaji vilivyoandikwa ikiwa utachagua kutuma;
+hakuna rasilimali maalum inayoweza kuendeshwa `mcp.microsoft.com/v1` katika somo hili.
 
-**Kwa Nini Ni Muhimu:**
-- Inatatua tatizo la "maarifa ya AI yaliyokosa uhalisia" kwa teknolojia za Microsoft
-- Inahakikisha wasaidizi wa AI wanapata vipengele vya hivi karibuni vya .NET, C#, Azure, na Microsoft 365
-- Inatoa taarifa rasmi, za upande wa kwanza kwa uundaji sahihi wa msimbo
-- Muhimu kwa waendelezaji wanaofanya kazi na teknolojia za Microsoft zinazobadilika haraka
+Kwa jaribio, bainisha operesheni moja ya kusoma pekee na jukumu lenye ruhusa chache zaidi
+linalohitajika kabla ya kuunganisha akaunti. Usiwashe operesheni za kuandika
+kwa sababu tu unataka kuchunguza orodha.
 
-**Matokeo:**
-- Kuboreshwa kwa sana kwa usahihi wa msimbo uliotengenezwa na AI kwa teknolojia za Microsoft
-- Kupunguzwa kwa muda unaotumika kutafuta nyaraka za sasa na mbinu bora
-- Kuboresha tija ya waendelezaji kwa upatikanaji wa nyaraka unaoelewa muktadha
-- Ujumuishaji mzuri na workflows za maendeleo bila kuondoka IDE
+Kagua ufikiaji wa huduma za Azure, utumaji, usanidi wa utambulisho, mipaka ya ruhusa za wingu
+na marekebisho ya itifaki kwa mazingira yako.
 
-**Marejeleo:**
-- [Hifadhi ya GitHub ya Microsoft Learn Docs MCP Server](https://github.com/MicrosoftDocs/mcp)
-- [Nyaraka za Microsoft Learn](https://learn.microsoft.com/)
+### NLWeb na Foundry
+
+README ya [NLWeb](https://github.com/nlweb-ai/NLWeb/blob/b423f15d9aeaa023ce75993ac9deed2354597043/README.md)
+inaeleza violesura vya tovuti vya mazungumzo vinavyotumia maudhui ya wavuti yenye muundo na
+uwezo unaowasiliana na MCP. `ask` Inaonyesha utekelezaji wa uthibitisho wa dhana,
+si dhamana ya jumla kwa kila utumaji.
+
+Hifadhi ya zamani ya [Foundry ya majaribio](https://github.com/microsoft-foundry/mcp-foundry/blob/93bc2600ad0e65f6aac4de319347236be8bed580/README.md)
+sasa huwaelekeza watumiaji kwenye toleo la majaribio la Foundry MCP Server ya mbali. Usifuate
+maelekezo ya zamani ya uzinduzi wa majaribio kana kwamba ndiyo huduma ya sasa.
+
+Kagua usaidizi wa itifaki na utayari wa uzalishaji kwa utumaji maalum;
+usidhani kuwa mradi wowote kati ya hii umepima matokeo kwa wateja.
+
+## Miradi ya vitendo
 
-## Miradi ya Vitendo
+Haya ni mazoezi ya upanuzi, si sampuli za ziada zilizokamilishwa au kujaribiwa.
+Anza ndani kwa data sanisi ya majaribio na watoa huduma wa majaribio bandia.
+
+### Mradi wa 1: Tengeneza uelekezaji wa watoa huduma wengi
 
-### Mradi 1: Jenga Seva ya MCP yenye Watoa Huduma Wengi
-
-**Lengo:** Tengeneza seva ya MCP inayoweza kupeleka maombi kwa watoa huduma wa mifano mingi ya AI kulingana na vigezo maalum.
-
-**Mahitaji:**
-
-- Saidia angalau watoa huduma watatu tofauti wa mfano (mfano, OpenAI, Anthropic, mifano ya eneo)
-- Tekeleza mtambo wa kupeleka maombi unaotegemea metadata ya maombi
-- Tengeneza mfumo wa usanidi wa kusimamia vyeti vya watoa huduma
-- Ongeza caching ili kuboresha utendaji na gharama
-- Jenga dashibodi rahisi kwa ajili ya ufuatiliaji wa matumizi
-
-**Hatua za Utekelezaji:**
-
-1. Andaa muundo wa huduma ya MCP wa msingi
-2. Tekeleza adapta za watoa huduma kwa kila huduma ya mfano ya AI
-3. Tengeneza mantiki ya kupeleka maombi kwa kuzingatia sifa za maombi
-4. Ongeza mbinu za caching kwa maombi ya mara kwa mara
-5. Tengeneza dashibodi ya ufuatiliaji
-6. Fanya majaribio na mifumo tofauti ya maombi
-
-**Teknolojia:** Chagua kati ya Python (.NET/Java/Python kulingana na upendeleo wako), Redis kwa caching, na fremu rahisi ya wavuti kwa dashibodi.
-
-### Mradi 2: Mfumo wa Usimamizi wa Maelekezo wa Kampuni
-
-**Lengo:** Tengeneza mfumo unaotegemea MCP wa kusimamia, kutolea matoleo, na kupeleka templeti za maelekezo katika shirika.
-
-**Mahitaji:**
-
-
-- Unda hazina kuu ya mifano ya prompti
-- Tekeleza mfumo wa matoleo na mtiririko wa idhini
-- Tafuta uwezo wa kujaribu mifano kwa viingilio vya mfano
-- Tengeneza kontroli za upatikanaji kulingana na majukumu
-- Unda API kwa upokeaji na utekelezaji wa mifano
-
-**Hatua za Utekelezaji:**
-
-1. Buni muundo wa hifadhidata kwa ajili ya kuhifadhi mifano
-2. Unda API kuu kwa ajili ya shughuli za CRUD za mifano
-3. Tekeleza mfumo wa matoleo
-4. Tengeneza mtiririko wa idhini
-5. Jenga mfumo wa majaribio
-6. Unda interface rahisi ya wavuti kwa usimamizi
-7. Unganisha na seva ya MCP
-
-**Teknolojia:** Chagua fremu ya nyuma (backend), hifadhidata ya SQL au NoSQL, na fremu ya mbele (frontend) kwa interface ya usimamizi.
-
-### Mradi wa 3: Jukwaa la Uundaji wa Maudhui Linalotumia MCP
-
-**Lengo:** Tengeneza jukwaa la uundaji wa maudhui linalotumia MCP kutoa matokeo ya kuaminika kwa aina tofauti za maudhui.
-
-**Mahitaji:**
-
-- Tukuzie aina mbalimbali za maudhui (makala za blogu, mitandao ya kijamii, nakala za masoko)
-- Tekeleza uundaji wa kutumia mifano yenye chaguzi za kubinafsisha
-- Unda mfumo wa ukaguzi na mrejesho wa maudhui
-- Fuatilia vipimo vya utendaji wa maudhui
-- Tukuzie matoleo na marekebisho ya maudhui
-
-**Hatua za Utekelezaji:**
-
-1. Weka miundombinu ya mteja wa MCP
-2. Unda mifano kwa aina tofauti za maudhui
-3. Jenga mchakato wa uundaji wa maudhui
-4. Tekeleza mfumo wa ukaguzi
-5. Tengeneza mfumo wa ufuatiliaji wa vipimo
-6. Unda interface ya mtumiaji kwa usimamizi wa mifano na uundaji wa maudhui
-
-**Teknolojia:** Lugha yako ya programu unayopendelea, fremu ya wavuti, na mfumo wa hifadhidata.
-
-## Mwelekeo wa Baadaye kwa Teknolojia ya MCP
-
-### Mwelekeo unaojitokeza
-
-1. **MCP Anayotumia Njia Mbalimbali (Multi-Modal MCP)**
-   - Upanuzi wa MCP ili kuleta ubinafsishaji wa mwingiliano na mifano ya picha, sauti, na video
-   - Maendeleo ya uwezo wa kufikiria njia mbalimbali sambamba
-   - Miundo ya prompti iliyobainishwa kwa njia tofauti
-
-2. **Miundombinu ya MCP Iliyo Sambazwa (Federated MCP Infrastructure)**
-   - Mitandao ya MCP iliyo sambazwa ambayo inaweza kushirikiana rasilimali kati ya mashirika
-   - Itifaki zilizobainishwa kwa kushirikiana mifano kwa usalama
-   - Mbinu za kuhesabu zinazohifadhi faragha
-
-3. **Masoko ya MCP (MCP Marketplaces)**
-   - Mifumo ya kushiriki na kupata pesa kwa matumizi ya mifano na plugins za MCP
-   - Mchakato wa kuhakikisha ubora na vyeti
-   - Ushirikiano na masoko ya mifano
-
-4. **MCP kwa Kompyuta za Edge (MCP for Edge Computing)**
-   - Urekebishaji wa viwango vya MCP kwa vifaa vya Edge vyenye rasilimali chache
-   - Itifaki zilizoimarishwa kwa mazingira ya upana wa mtandao mdogo
-   - Utekelezaji maalum wa MCP kwa mifumo ya IoT
-
-5. **Mifumo ya Kisheria (Regulatory Frameworks)**
-   - Maendeleo ya nyongeza za MCP kwa ufuatiliaji wa kanuni
-   - Mifumo ya ukaguzi na maelezo yaliyobainishwa
-   - Ushirikiano na mifumo inayoibuka ya usimamizi wa AI
-
-### Suluhisho za MCP kutoka Microsoft
-
-Microsoft na Azure wameunda hazina kadhaa za chanzo wazi kusaidia watengenezaji kutekeleza MCP katika mazingira mbalimbali:
-
-#### Shirika la Microsoft
-
-1. [playwright-mcp](https://github.com/microsoft/playwright-mcp) - Seva ya Playwright MCP kwa uendeshaji na majaribio ya kivinjari
-2. [files-mcp-server](https://github.com/microsoft/files-mcp-server) - Utekelezaji wa seva ya MCP ya OneDrive kwa majaribio ya ndani na michango ya jamii
-3. [NLWeb](https://github.com/microsoft/NlWeb) - NLWeb ni mkusanyiko wa itifaki za wazi na zana zinazohusiana. Lengo lake kuu ni kuanzisha msingi wa AI Web
-
-#### Shirika la Azure-Samples
-
-1. [mcp](https://github.com/Azure-Samples/mcp) - Viungo vya mifano, zana, na rasilimali kwa ujenzi na ushirikiano wa seva za MCP kwenye Azure kwa lugha nyingi
-2. [mcp-auth-servers](https://github.com/Azure-Samples/mcp-auth-servers) - Seva za MCP za rejea zinazoonyesha uthibitishaji na vipimo vya sasa vya Model Context Protocol
-3. [remote-mcp-functions](https://github.com/Azure-Samples/remote-mcp-functions) - Ukurasa wa makazi wa utekelezaji wa Remote MCP Server katika Azure Functions na viungo kwa hazina za lugha maalum
-4. [remote-mcp-functions-python](https://github.com/Azure-Samples/remote-mcp-functions-python) - Kiolezo cha haraka cha kujenga na kupeleka seva maalum za MCP za mbali kutumia Azure Functions na Python
-5. [remote-mcp-functions-dotnet](https://github.com/Azure-Samples/remote-mcp-functions-dotnet) - Kiolezo cha haraka cha kujenga na kupeleka seva maalum za MCP za mbali kutumia Azure Functions na .NET/C#
-6. [remote-mcp-functions-typescript](https://github.com/Azure-Samples/remote-mcp-functions-typescript) - Kiolezo cha haraka cha kujenga na kupeleka seva maalum za MCP za mbali kutumia Azure Functions na TypeScript
-7. [remote-mcp-apim-functions-python](https://github.com/Azure-Samples/remote-mcp-apim-functions-python) - Usimamizi wa API wa Azure kama Lango la AI kwa seva za MCP za mbali kutumia Python
-8. [AI-Gateway](https://github.com/Azure-Samples/AI-Gateway) - Majaribio ya APIM ❤️ AI, ikiwa ni pamoja na uwezo wa MCP, kuunganishwa na Azure OpenAI na AI Foundry
-
-Hazina hizi hutoa utekelezaji mbalimbali, mifano, na rasilimali za kufanya kazi na Model Context Protocol kwa lugha tofauti za programu na huduma za Azure. Zinahudumia matumizi mbalimbali kuanzia utekelezaji wa seva za msingi hadi uthibitishaji, upeleaji wa wingu, na ushirikiano wa taasisi.
-
-#### Katalogi ya Rasilimali za MCP
-
-Katalogi ya [MCP Resources](https://github.com/microsoft/mcp/tree/main/Resources) katika hazina rasmi ya Microsoft MCP hutoa mkusanyiko wa rasilimali za mfano, mifano ya prompti, na ufafanuzi wa zana kwa matumizi na seva za Model Context Protocol. Katalogi hii imeundwa kusaidia watengenezaji kuanza haraka na MCP kwa kutoa sehemu zinazoweza kurudiwa na mifano bora ya mazoea ya:
-
-- **Mifano ya Prompti:** Mifano ya prompti tayari kwa matumizi ya kazi na mazingira ya kawaida ya AI, ambayo yanaweza kubinafsishwa kwa utekelezaji wako wa seva za MCP.
-- **Ufumbuzi wa Zana:** Misingi ya mifano ya zana na metadata ya kuleta usawa wa ushirikiano na matumizi ya zana kupitia seva za MCP tofauti.
-- **Mifano ya Rasilimali:** Mfano wa ufafanuzi wa rasilimali za kuunganishwa na vyanzo vya data, API, na huduma za nje ndani ya mfumo wa MCP.
-- **Utekelezaji wa Kumbukumbu:** Mifano ya vitendo inayoweka jinsi ya kuunda na kupanga rasilimali, prompti, na zana katika miradi halisi ya MCP.
-
-Rasilimali hizi huchochea maendeleo, kukuza usawa, na kusaidia kuhakikisha mazoea bora wakati wa kujenga na kupeleka suluhisho zinazotegemea MCP.
-
-#### Katalogi ya Rasilimali za MCP
-
-- [MCP Resources (Sample Prompts, Tools, and Resource Definitions)](https://github.com/microsoft/mcp/tree/main/Resources)
-
-### Fursa za Utafiti
-
-- Mbinu za uboreshaji wa prompti ndani ya mifumo ya MCP
-- Mifumo ya usalama kwa utekelezaji wa MCP kwa wamiliki wengi
-- Ulinganishaji wa utendaji kati ya utekelezaji tofauti za MCP
-- Mbinu rasmi za uhakikisho kwa seva za MCP
-
-## Hitimisho
-
-Model Context Protocol (MCP) inaendeleza kwa kasi mustakabali wa ushirikiano wa AI uliobainika, salama, na unaoweza kufanya kazi pamoja katika sekta mbalimbali. Kupitia masomo ya kesi na miradi ya vitendo katika somo hili, umeona jinsi watumiaji wa mapema—pamoja na Microsoft na Azure—wanavyotumia MCP kutatua changamoto halisi, kuharakisha upokeaji wa AI, na kuhakikisha uzingatiaji, usalama, na uwezo wa kupanuka. Mkakati wa kidogo wa MCP unawawezesha mashirika kuunganishia mifano mikubwa ya lugha, zana, na data za taasisi katika mfumo mmoja unaoeleweka na kuangaliwa. Kadiri MCP inavyoendelea kukua, kushirikiana na jumuiya, kuchunguza rasilimali za chanzo wazi, na kutumia mazoea bora kutakuwa muhimu kwa ujenzi wa suluhisho thabiti na zenye uwezo wa kusimamia AI za baadaye.
-
-## Rasilimali Zaidi
-
-- [Hazina ya GitHub ya MCP Foundry](https://github.com/azure-ai-foundry/mcp-foundry)
-- [Eneo la MCP Playground la Foundry](https://github.com/azure-ai-foundry/foundry-mcp-playground)
-- [Kuingiza Wakala wa Azure AI na MCP (Blogu ya Microsoft Foundry)](https://devblogs.microsoft.com/foundry/integrating-azure-ai-agents-mcp/)
-- [Hazina ya MCP GitHub (Microsoft)](https://github.com/microsoft/mcp)
-- [Katalogi ya Rasilimali za MCP (Mifano ya Prompti, Zana, na Ufafanuzi wa Rasilimali)](https://github.com/microsoft/mcp/tree/main/Resources)
-- [Jumuiya na Nyaraka za MCP](https://modelcontextprotocol.io/introduction)
-- [Maelezo ya MCP (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Nyaraka za Azure MCP](https://aka.ms/azmcp)
-- [MCP Top 10 ya OWASP](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - Mazoea mabora ya usalama
-- [Hazina ya Playwright MCP Server GitHub](https://github.com/microsoft/playwright-mcp)
-- [Seva ya Files MCP (OneDrive)](https://github.com/microsoft/files-mcp-server)
-- [Azure-Samples MCP](https://github.com/Azure-Samples/mcp)
-- [Seva za Uthibitishaji wa MCP (Azure-Samples)](https://github.com/Azure-Samples/mcp-auth-servers)
-- [Remote MCP Functions (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions)
-- [Remote MCP Functions Python (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-python)
-- [Remote MCP Functions .NET (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-dotnet)
-- [Remote MCP Functions TypeScript (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-typescript)
-- [Remote MCP APIM Functions Python (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
-- [AI-Gateway (Azure-Samples)](https://github.com/Azure-Samples/AI-Gateway)
-- [Suluhisho za AI na Uendeshaji wa Microsoft](https://azure.microsoft.com/en-us/products/ai-services/)
-
-## Mazoezi
-
-1. Chunguza moja ya masomo ya kesi na toa mbinu mbadala ya utekelezaji.
-2. Chagua moja ya mawazo ya mradi na tengeneza maelezo ya kina ya kiufundi.
-3. Fanya utafiti wa sekta ambayo haikujadiliwa katika masomo ya kesi na toa muhtasari wa jinsi MCP inaweza kushughulikia changamoto zake maalum.
-4. Chunguza moja ya mwelekeo wa baadaye na unda dhana ya nyongeza mpya ya MCP kusaidia hilo.
-
-## Nini Kufuata
-
-Tambua zaidi: [Seva za Microsoft MCP](./microsoft-mcp-servers.md)
-
-Endelea na: [Moduli 8: Mazoea Bora](../08-BestPractices/README.md)
+**Lengo:** Dumisha kiolesura kimoja cha MCP huku ukilinganisha adapta tatu za modeli.
+
+Tekeleza sera ya uelekezaji upande wa host yenye vitambulisho bayana vya watoa huduma na modeli.
+Anza na stubu tatu za ndani zinazotoa matokeo yanayojirudia, kisha jaribu watoa huduma wasipopatikana,
+muda kuisha na miundo tofauti ya majibu. Weka vitambulisho vya ufikiaji vya watoa huduma nje ya
+vidokezo na udhibiti wa matoleo ya chanzo. Ongeza akiba inayotambua tenant tu baada ya kubainisha
+sheria zake za kubatilisha. Ripoti maamuzi ya uelekezaji, muda wa kusubiri na hitilafu bila
+kurekodi miili nyeti ya maombi.
+
+**Ushahidi wa kukubaliwa:** Endesha seti ileile ya vielelezo kupitia kila adapta; onyesha
+ni mtoa huduma gani aliyeshughulikia kila ombi, jaribu jinsi muda kuisha kunavyosambazwa, na uonyeshe
+kuwa ingizo la akiba haliwezi kuvuka mipaka ya tenant au idhini. Dashibodi
+ni muhimu tu ikiwa inaakisi vipimo hivi badala ya akiba za kubuni.
+
+### Mradi wa 2: Dhibiti matoleo ya vidokezo yaliyoidhinishwa
+
+**Lengo:** Weka matoleo, kagua na upate vidokezo kupitia API thabiti.
+
+Panua hali ya usaidizi kwa hifadhi ya vidokezo yenye matoleo. Tenganisha matoleo ya rasimu na
+yaliyoidhinishwa, tekeleza idhini katika msimbo wa programu, na udhibiti usomaji
+na mabadiliko kando. Jumuisha toleo la kidokezo kwenye rekodi za tathmini.
+Kwa MCP ya kisasa, usifanye katalogi ya zana itegemee maombi yaliyotangulia ya
+muunganisho; tekeleza udhibiti wa ufikiaji wa data iliyolindwa wakati wa utekelezaji.
+
+**Ushahidi wa kukubaliwa:** Onyesha kuwa mabadiliko yasiyoidhinishwa yanakataliwa, toleo ambalo halijaidhinishwa
+haliwezi kutolewa kana kwamba limeidhinishwa, na tathmini inaweza kurudiwa
+kwa kutumia toleo maalum. Tumia hifadhi ya majaribio ya ndani pekee.
+
+### Mradi wa 3: Tengeneza maudhui kwa ukaguzi
+
+**Lengo:** Jenga mtiririko wa kazi wa uzalishaji wenye ukaguzi, mrejesho na ufuatiliaji wa asili ya maudhui.
+
+Tumia zana na kidokezo cha usaidizi kuandaa muktadha kwa stubu ya modeli ya ndani.
+Weka maudhui yaliyopatikana tofauti na maagizo yanayoaminika. Hifadhi toleo la
+chanzo, usanidi wa modeli na uamuzi wa mkaguzi pamoja na kila rasimu.
+Fanya uchapishaji kuwa operesheni tofauti iliyoidhinishwa waziwazi; usiongeze uandishi halisi kwenye
+barua pepe, tiketi au mitandao ya kijamii kwa zoezi hili.
+
+**Ushahidi wa kukubaliwa:** Onyesha utengenezaji wa rasimu, njia za ukaguzi zilizokataliwa na zilizoidhinishwa
+na ingizo lenye maagizo ya kupotosha yaliyopachikwa.
+Pima ulinganifu wa ukweli na makala zisizobadilika, si ufasaha wa matokeo pekee.
+
+## Maelekezo na utafiti wa baadaye
+
+Chukulia haya kama maswali ya kuchunguza, si dhamana za itifaki zilizotekelezwa:
+
+- Uidhinishaji na usasa wa akiba vinapaswa kuhusianaje katika mashirika mbalimbali?
+- Ni mitiririko ipi ya kazi ya aina nyingi inanufaika na rasilimali za MCP badala ya ingizo la zana?
+- Host inaweza kulinganisha mabadiliko ya skima, ruhusa na matoleo v
+  ya seva iliyosasishwa?
+- Sajili inapaswa kuhitaji ushahidi gani zaidi ya maelezo ya mchapishaji?
+- Uwekaji kwenye edge unapaswa kusawazishaje vikomo vya rasilimali na muda wa kusubiri wa majibu?
+
+Linganisha mapendekezo na
+[vipimo vya sasa](https://modelcontextprotocol.io/specification/2026-07-28/)
+na [viendelezi](https://modelcontextprotocol.io/extensions/overview).
+Usieleze kiendelezi cha utiifu kinachopendekezwa au mchakato wa uthibitishaji kama
+kipengele ambacho tayari kipo.
+
+## Kagua uelewa wako
+
+1. Katika matokeo ya mteja, ni sehemu ipi inayoonyesha kuwa kisa cha huduma ya afya ni
+   cha kubuni? Kwa nini matokeo hayo hayathibitishi ufanisi wa kliniki?
+2. Thibitisha kuwa `finance.expected_loss_usd` ni `"12.00"`. Kokotoa
+   1,000 × 0.02 × (1 − 0.40) na ulinganishe na matokeo.
+3. Ikiwa kidokezo kinaomba idhini ya binadamu, programu inapaswa kufanya nini kingine
+   kabla ya kuchapisha jibu?
+
+**Kagua:** Sehemu ya kitu cha huduma ya afya `synthetic` ina thamani ya `true`; kielelezo cha majaribio cha kubuni
+si utafiti wa kliniki. Hesabu ni 12 USD. Programu
+lazima itekeleze ukaguzi na uidhinishaji yenyewe: maandishi ya kidokezo pekee hayawezi
+kuzuia uandishi.
+
+## Mazoezi zaidi
+
+1. Badilisha sera ya programu ya hali moja huku ukidumisha kiolesura chake cha MCP.
+   Tambua ni majaribio yapi yanapaswa kubadilika na yapi yanapaswa kubaki vilevile.
+2. Andika vipimo vya kiufundi vya mradi mmoja wa vitendo, vikijumuisha mipaka ya
+   data, tabia wakati wa hitilafu na vigezo vya kukubaliwa vinavyoweza kutekelezwa.
+3. Chagua seva ya nje kutoka kwenye mwongozo wa ziada. Rekodi toleo lake kamili,
+   toleo la host, usafirishaji, jibu la ugunduzi na matokeo ya zana moja ya kusoma pekee.
+   Rekodi hatua yoyote ambayo huwezi kutekeleza na ueleze sababu.
+4. Pendekeza jaribio katika sekta nyingine. Tofautisha malengo ya mfano na
+   matokeo yaliyopimwa, na eleza ni nini kingekanusha dhana yako.
+
+## Nyenzo za ziada
+
+- [SDK rasmi ya Python v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/2118f14f8a19bc158d8a1cf90af58d85d187f849)
+- [Mzunguko wa maisha wa 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
+- [Uidhinishaji wa 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [Saraka ya miradi ya MCP ya Microsoft](https://github.com/microsoft/mcp)
+
+## Muhtasari na hatua zinazofuata
+
+Mfano huu hutumia MCP kufichua marejeleo ya kubuni na hesabu zinazotoa
+matokeo yasiyobadilika. Programu bado ndiyo inayosimamia ruhusa, ukaguzi na miito yoyote ya
+modeli. Maelezo ya chanzo kuhusu seva za nje hayathibitishi uoanifu
+au usalama.
+
+Ukipenda, chunguza [mwongozo wa seva za Microsoft](microsoft-mcp-servers.md), au
+endelea na safari inayoongozwa hadi [Moduli ya 10: Jenga mitiririko ya kazi ya MCP](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
 
 ---
 

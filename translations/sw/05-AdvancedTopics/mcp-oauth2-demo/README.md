@@ -1,168 +1,182 @@
-# MCP OAuth2 Demo
+# Salamu ya MCP iliyolindwa kwa OAuth
+
+Somo hili linalenga [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Tumia Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring AI 2.1.0,
+na MCP Java SDK 2.2.0. Tafuta toleo la Spring Boot katika [pom.xml](../../../../05-AdvancedTopics/mcp-oauth2-demo/pom.xml).
+
+**Hatua ya 3 · Kati · Makadirio ya dakika 60–120**, bila kujumuisha usanidi,
+upakuaji na utoaji wa rasilimali za wingu. Kamilisha kwanza [Usalama wa Moduli ya 02](../../02-Security/README.md)
+na [uthibitishaji rahisi](../../03-GettingStarted/11-simple-auth/README.md).
+
+OAuth huruhusu mteja kupata tokeni ya ufikiaji kwa rasilimali iliyolindwa. Hapa
+rasilimali ni kituo cha mwisho cha MCP, na hadhira ya tokeni hutambulisha
+kituo hicho cha mwisho. Mfano huu unatumia utoaji wa kitambulisho cha mteja kwa programu inayofanya kazi
+kwa niaba yake yenyewe; hauonyeshi mtumiaji akiingia.
+Tokeni ya ufikiaji ni Tokeni ya Wavuti ya JSON (JWT): seti ya madai iliyotiwa saini, ikijumuisha
+mtoaji wake, hadhira inayokusudiwa na ruhusa. Wigo hutaja ruhusa
+inayoombwa na mteja.
+
+The **mtoaji** ni seva ya uidhinishaji inayotoa tokeni. A
+**tokeni ya mwasilishaji** huwasilishwa na mteja ili kufikia rasilimali inayokusudiwa,
+kwa hiyo ihifadhi kwa siri. Metadata ya rasilimali iliyolindwa humwambia mteja ni
+rasilimali gani imelindwa na mahali pa kupata seva yake ya uidhinishaji.
 
 > [!WARNING]
-> Huu ni mfano wa kujifunza wa ndani, si huduma ya idhini kwa uzalishaji. Inatumia
-> mteja wa kumbukumbu ya ndani na huunda ufunguo mpya wa kusaini wakati wa kuanza. Kamwe
-> usiitumie pamoja na siri ya mteja iliyoshirikiwa, ya chaguo-msingi, au inayodhibitiwa na chanzo.
+> Huu ni mfano wa kujifunzia wa ndani kati ya mashine, si mtoa huduma wa utambulisho wa uzalishaji
+> wa kibiashara. Wateja na tokeni huhifadhiwa kwenye kumbukumbu, na funguo za kutia saini hubadilika
+> wakati wa kuwasha. Usitumie kamwe siri ya mteja inayoshirikiwa au kuhifadhiwa kwenye msimbo wa chanzo.
 
-## Utangulizi
+## Utajifunza nini
 
-OAuth2 ni itifaki ya kiwango cha tasnia kwa idhini, ikiruhusu ufikiaji salama wa rasilimali bila kushiriki vyeti. Katika utekelezaji wa MCP (Model Context Protocol), OAuth2 hutoa njia thabiti za kuthibitisha na kutoa idhini kwa wateja (kama wakala wa AI) kufikia seva za MCP na zana zao.
+- Kutoa tokeni ya ufikiaji kwa utoaji wa kitambulisho cha mteja wa OAuth.
+- Kugundua metadata ya rasilimali iliyolindwa kwa kutumia RFC 9728.
+- Kuomba tokeni ya rasilimali ya MCP kwa kutumia `resource` kigezo cha RFC 8707.
+- Kuthibitisha mtoaji wa JWT, hadhira na `mcp.access` wigo kwenye maombi ya MCP.
+- Kuita zana halisi ya MCP kwa kutumia SDK rasmi na uthibitishaji wa mwasilishaji.
 
-Somo hili linaonyesha jinsi ya kutekeleza uthibitishaji wa OAuth2 kwa seva za MCP kwa kutumia Spring Boot, mfano wa kawaida kwa uenezi wa biashara na uzalishaji.
+The `hello` zana ya MCP inapatikana katika `/mcp`. Hakuna kikao wala mawasiliano ya
+kuanza. SDK huambatisha metadata na vichwa vya HTTP kwa kila ombi.
 
-## Malengo ya Kujifunza
+## Usanidi
 
-Mwisho wa somo hili, utakuwa umeweza:
-- Kuelewa jinsi OAuth2 inavyounganishwa na seva za MCP
-- Kutekeleza Spring Authorization Server kwa kutoa tokeni
-- Kulinda vituo vya MCP kwa uthibitishaji unaotegemea JWT
-- Kusanidi mtiririko wa vyeti vya mteja kwa mawasiliano ya mashine-kwa-mashine
-
-## Masharti ya Awali
-
-- Uelewa wa msingi wa Java na Spring Boot
-- Uzoefu na dhana za MCP kutoka moduli za awali
-- Maven au Gradle ilisakinishwa
-
----
-
-## Muhtasari wa Mradi
-
-Mradi huu ni **programu ya chini kabisa ya Spring Boot** inayofanya kazi kama:
-
-* **Spring Authorization Server** (kutolewa tokeni za ufikiaji za JWT kupitia mtiririko wa `client_credentials`), na  
-* **Resource Server** (kulinda kituo chake cha `/hello`).
-
-Inafanana na usanidi ulioonyeshwa kwenye [chapisho la blogu la Spring (2 Apr 2025)](https://spring.io/blog/2025/04/02/mcp-server-oauth2).
-
----
-
-## Anza Haraka (ndani)
-
-```bash
-# Tumia thamani ya kipekee ya ndani na uiweke nje ya historia ya shell inapowezekana.
-export OAUTH_CLIENT_SECRET="replace-with-a-random-local-secret"
-mvn spring-boot:run
-
-# pata tokeni
-curl -u "mcp-client:${OAUTH_CLIENT_SECRET}" -d grant_type=client_credentials \
-     http://localhost:8081/oauth2/token | jq -r .access_token > token.txt
-
-# piga simu kwa sehemu iliyo salama
-curl -H "Authorization: Bearer $(cat token.txt)" http://localhost:8081/hello
-```
-
----
-
-## Kupima Usanidi wa OAuth2
-
-Unaweza kupima usanidi wa usalama wa OAuth2 kwa hatua zifuatazo:
-
-### 1. Hakiki seva inakimbia na kupewa usalama
-
-```bash
-# Hii inapaswa kurudisha 401 Unauthorized, ikithibitisha usalama wa OAuth2 uko hai
-curl -v http://localhost:8081/
-```
-
-### 2. Pata tokeni ya ufikiaji kwa kutumia vyeti vya mteja
-
-```bash
-# Pata na uchambue majibu kamili ya tokeni
-curl -v -X POST http://localhost:8081/oauth2/token \
-  -H "Content-Type: application/x-www-form-urlencoded" \
-  -u "mcp-client:${OAUTH_CLIENT_SECRET}" \
-  -d "grant_type=client_credentials&scope=mcp.access"
-
-# Au kuchambua tokeni pekee (inahitaji jq)
-curl -s -X POST http://localhost:8081/oauth2/token \
-  -H "Content-Type: application/x-www-form-urlencoded" \
-  -u "mcp-client:${OAUTH_CLIENT_SECRET}" \
-  -d "grant_type=client_credentials&scope=mcp.access" | jq -r .access_token > token.txt
-```
-
-Katika PowerShell, weka siri ya eneo kabla ya kuendesha Maven:
+Fungua PowerShell katika `05-AdvancedTopics\mcp-oauth2-demo`. Weka
+`OAUTH_CLIENT_SECRET` kuwa thamani ya kipekee ya ndani, na usiiweke kwenye msimbo wa chanzo
+au historia ya ganda. Ingiza thamani unapoombwa:
 
 ```powershell
-$env:OAUTH_CLIENT_SECRET = "replace-with-a-random-local-secret"
+$secret = Read-Host "Local client secret" -AsSecureString
+$env:OAUTH_CLIENT_SECRET = [System.Net.NetworkCredential]::new("", $secret).Password
+```
+
+`.env.example` huorodhesha mipangilio;
+Spring Boot haipakii kiotomatiki `.env` faili.
+
+```powershell
+mvn clean verify
+```
+
+Majaribio hutoa siri ya muda ya ndani, huwasha mlango wa ndani wa nasibu, hupata
+tokeni, na hutumia SDK rasmi kugundua na kuita zana ya salamu.
+Hakuna vitambulisho vya Azure wala mtoa huduma wa nje wa uidhinishaji unaotumika.
+Mchakato wa ujenzi unapaswa kukamilika kwa `BUILD SUCCESS`. Ikiwa Maven au Java haipatikani,
+sakinisha matoleo yaliyoorodheshwa hapo juu na ufungue upya terminal; ikiwa ujenzi utashindwa,
+soma hitilafu ya kwanza ya Maven badala ya kuendelea na amri ya seva.
+
+## Endesha ndani ya kompyuta
+
+Kutoka kwenye saraka hii, huku `OAUTH_CLIENT_SECRET` ikiwa imewekwa:
+
+```powershell
 mvn spring-boot:run
 ```
 
-### 3. Fikia kituo kililolindwa kwa kutumia tokeni
+Huduma hufungamana na `127.0.0.1:8081`. Usafirishaji wa MCP huruhusu tu vichwa vya Host na Origin vya
+loopback. Kukosekana kwa tokeni ya mwasilishaji hurejesha 401 yenye
+`WWW-Authenticate` changamoto inayounganisha na metadata ya rasilimali iliyolindwa:
 
-```bash
-# Kutumia tokeni iliyohifadhiwa
-curl -H "Authorization: Bearer $(cat token.txt)" http://localhost:8081/hello
-
-# Au moja kwa moja kwa thamani ya tokeni
-curl -H "Authorization: Bearer eyJra...token_value...xyz" http://localhost:8081/hello
+```powershell
+curl.exe -i http://127.0.0.1:8081/mcp
+curl.exe http://127.0.0.1:8081/.well-known/oauth-protected-resource
 ```
 
-Jibu lenye mafanikio na "Hello from MCP OAuth2 Demo!" linathibitisha kuwa usanidi wa OAuth2 unafanya kazi ipasavyo.
+Katika terminal nyingine ya PowerShell, weka ileile ya ndani `OAUTH_CLIENT_SECRET`,
+kisha omba tokeni bila kuiandika kwenye faili:
 
----
+```powershell
+$credentials = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("mcp-client:$env:OAUTH_CLIENT_SECRET"))
+$response = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8081/oauth2/token `
+    -Headers @{ Authorization = "Basic $credentials" } `
+    -Body @{ grant_type = "client_credentials"; scope = "mcp.access"; resource = "http://127.0.0.1:8081/mcp" }
+$token = $response.access_token
+```
 
-## Ujenzi wa Kontena
+Seva ya uidhinishaji hukataa viashiria vya rasilimali vilivyokosekana au tofauti.
+Seva ya rasilimali hukubali JWT zilizotiwa saini kwa ufunguo wa onyesho hili pekee, zenye
+mtoaji aliyesanidiwa, rasilimali ya MCP kama hadhira, na wigo unaohitajika.
 
-```bash
+`OAuthMcpProtocolTest.java` huonyesha jinsi ya kuambatisha tokeni kwa kila ombi la
+SDK rasmi:
+
+```java
+var transport = HttpClientMcpTransport.builder(base + "/mcp")
+        .requestCustomizer(McpHttpRequestCustomizer.fromSync(
+                (request, headers, context) -> headers.set("Authorization", "Bearer " + token)))
+        .build();
+```
+
+Ita `client.discover()`, `client.tools().list()`, kisha
+`client.tool("hello").arguments(Map.of()).call()`. Salamu ni
+`Hello from MCP OAuth2 Demo!`; matokeo ya zana yana `resultType: "complete"`.
+Rasilimali na vidokezo havina kitu.
+
+Kwa kutumia ileile ya ndani ya kumbukumbu `$token`, angalia salamu kupitia Inspector:
+Hatua hii ya hiari inahitaji Node.js **26.14.0** na ufikiaji wa mtandao ili kupata
+kifurushi maalum cha Inspector.
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8081/mcp --transport http --protocol-era modern --connect-timeout 15000 --stored-auth-only --method tools/call --tool-name hello --header "Authorization: Bearer $token"
+```
+
+Taja wazi kipindi cha itifaki na usiweke tokeni kwenye faili wala msimbo wa
+chanzo. `--stored-auth-only` huzuia kuingia kwa mwingiliano kusikotarajiwa; amri hii
+hutoa tokeni yake ya mwasilishaji moja kwa moja badala ya kutumia OAuth ya kivinjari.
+Tarajia `Hello from MCP OAuth2 Demo!` katika matokeo ya zana yaliyokamilika. Ukipata
+401, hakikisha seva inaendesha, terminal zote mbili zinatumia siri ileile,
+na tokeni iliombwa kwa ajili ya `http://127.0.0.1:8081/mcp`. Simamisha seva
+kwa Ctrl+C ukimaliza.
+
+## Pima uelewa wako
+
+Kwa nini tokeni ya ufikiaji ya API nyingine haitoshi hapa? Seva
+hukagua hadhira ya tokeni dhidi ya rasilimali yake yenyewe ya MCP. Mfano wa ndani
+huthibitisha mpaka huo; hauanzishi huduma ya utambulisho wa uzalishaji.
+
+## Kontena
+
+```powershell
 docker build -t mcp-oauth2-demo .
-docker run --rm -p 8081:8081 \
-  -e OAUTH_CLIENT_SECRET="$OAUTH_CLIENT_SECRET" \
-  mcp-oauth2-demo
+docker run --rm -p 127.0.0.1:8081:8081 -e SERVER_ADDRESS=0.0.0.0 -e OAUTH_CLIENT_SECRET mcp-oauth2-demo
 ```
 
-## Usalama wa Uzalishaji
+Kontena linatumia Java 25. Mlango wa mwenyeji uliochapishwa hubaki kuwa wa loopback pekee.
+Utekelezaji wa kontena ni tofauti na majaribio ya Maven. Endesha katika terminal
+ambapo `OAUTH_CLIENT_SECRET` bado imewekwa, na usimamishe kwa Ctrl+C.
 
-Kwa uenezi wa uzalishaji, tumia mtoa huduma wa utambulisho maalum badala ya
-seva ya idhini ya majaribio ndani ya mchakato huu. Hifadhi vyeti kwenye
-duka la siri lililodhibitiwa, zigeuze mara kwa mara, tumia funguo za kusaini zinazodumu, zizuie upeo wa ruhusa, na
-weka mtumiaji (issuer) waziwazi. Kamwe usiweka siri ya mteja kwenye msimbo wa chanzo, picha za kontena,
-maelezo ya usambazaji, au matokeo ya amri.
+Baada ya zoezi la ndani au la hiari la kontena, futa vigeu na
+mipangilio ya mazingira katika kila terminal ya PowerShell:
 
-Kwa Azure Container Apps, hifadhi thamani kama siri ya Container Apps inayoungwa mkono na
-Key Vault pale inapowezekana, kisha tolea marejeleo ya siri kupitia
- `OAUTH_CLIENT_SECRET` kama tofauti ya mazingira.
-
----
-
-## Sambaza kwenye **Azure Container Apps**
-
-```bash
-az containerapp up -n mcp-oauth2 \
-  -g demo-rg -l westeurope \
-  --image <your-registry>/mcp-oauth2-demo:latest \
-  --ingress external --target-port 8081
+```powershell
+Remove-Variable secret, credentials, response, token -ErrorAction SilentlyContinue
+Remove-Item Env:\OAUTH_CLIENT_SECRET -ErrorAction SilentlyContinue
 ```
 
-Anuani kamili ya kulaingilia (FQDN) hutokea kuwa **mtumiaji** (`https://<fqdn>`).  
-Azure hutoa cheti cha TLS kinachoaminika kiotomatiki kwa `*.azurecontainerapps.io`.
+## Uzalishaji na kuingia kwa mwingiliano
 
----
+Tumia seva ya nje ya uidhinishaji ya OAuth 2.1 kwa wateja wa mwingiliano, pamoja na
+msimbo wa uidhinishaji na PKCE, ukaguzi wa mtoaji, funguo endelevu, tokeni za
+muda mfupi zilizofungamanishwa na rasilimali, na vitambulisho vinavyosimamiwa. Kitambulisho cha mteja cha mfano huu
+hakitekelezi kuingia kwa kivinjari, PKCE, CIMD au DCR.
+Usajili wa Mteja Unaobadilika (DCR) husajili mteja kwenye seva ya
+uidhinishaji. Onyesho hili halipitishi tokeni za mtoa huduma wa modeli hadi seva ya MCP.
+PKCE hufungamanisha msimbo wa uidhinishaji na mteja aliyeuomba; mbinu yake ya S256
+hutengeneza changamoto kwa kutumia heshi ya SHA-256. CIMD
+(Nyaraka za Metadata za Kitambulisho cha Mteja) hueleza mteja kupitia metadata iliyochapishwa.
+Somo la [Entra](../mcp-security-entra/README.md) linaeleza mtiririko wa
+mwingiliano kwa undani zaidi.
 
-## Unganisha na **Azure API Management**
+Ukibadilisha anwani ya ndani, sanidi `DEMO_OAUTH_ISSUER` na
+`DEMO_OAUTH_RESOURCE` kwa namna inayolingana na ombi la tokeni na metadata, na
+kagua orodha za HTTP zinazoruhusiwa. Usifichue seva hii ya uidhinishaji iliyo ndani ya mchakato
+kama huduma ya uzalishaji. Mitiririko ya Entra ID ya moja kwa moja, watoa huduma wa nje, upelekaji wa Azure
+na kontena bado inahitaji uthibitishaji tofauti unaotegemea vitambulisho.
 
-Ongeza sera hii ya kuingiza kwenye API yako:
+Tazama [mahitaji ya sasa ya uidhinishaji](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
 
-```xml
-<inbound>
-  <validate-jwt header-name="Authorization">
-    <openid-config url="https://<fqdn>/.well-known/openid-configuration"/>
-    <audiences>
-      <audience>mcp-client</audience>
-    </audiences>
-  </validate-jwt>
-  <base/>
-</inbound>
-```
+## Hatua inayofuata
 
-APIM itachukua JWKS na kuthibitisha kila ombi.
-
----
-
-## Nini Kifuatayo
-
-- [5.4 Root contexts](../mcp-root-contexts/README.md)
+**Iliyotangulia:** [uthibitishaji rahisi](../../03-GettingStarted/11-simple-auth/README.md) ·
+**Inayofuata:** [Microsoft Entra ID na uidhinishaji wa MCP](../mcp-security-entra/README.md).
+Muundo wa [upelekaji wa Azure](./apimoauth.md) ni marudio ya hiari ya kiwango cha juu.
 
 ---
 

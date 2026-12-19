@@ -1,168 +1,94 @@
-# MCP Java Client - Számológép Demó
+# MCP Java számológép-kliens
 
-Ez a projekt bemutatja, hogyan lehet létrehozni egy Java klienst, amely kapcsolódik egy MCP (Model Context Protocol) szerverhez, és interakcióba lép vele. Ebben a példában a 01. fejezetben található számológép szerverhez csatlakozunk, és különböző matematikai műveleteket hajtunk végre.
+Ez a lecke a következőre épül: [MCP-specifikáció 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+A hivatalos MCP Java SDK 2.2.0-t használja, amelyet a Spring AI 2.1.0 kezel,
+Spring Boot 4.1.2-n.
+
+## Amit megtanulsz
+
+- Szerver felfedezése és az eszközeinek listázása.
+- Az egyes számológépeszközök meghívása típusos SDK-kérésépítőkkel.
+- Független HTTP-kérések küldése munkamenet és indítási kézfogás nélkül.
 
 ## Előfeltételek
 
-A kliens futtatása előtt a következőket kell megtenni:
+- Java 25 LTS, például Temurin 25.0.5.1+2.
+- Maven 3.9.16 vagy a mellékelt Maven wrapper.
+- Az [1. fejezet számológépszervere](../../../01-first-server/solution/java/README.md)
+  ezen a címen fut: `http://127.0.0.1:8080/mcp` ezzel: `spring.ai.mcp.server.protocol=MODERN`.
+- Tekintsd át az [első kliensleckét](../../README.md).
 
-1. **Indítsd el a 01. fejezetben található Számológép Szervert**:
-   - Navigálj a számológép szerver könyvtárába: `03-GettingStarted/01-first-server/solution/java/`
-   - Építsd és futtasd a számológép szervert:
-     ```cmd
-     cd ..\01-first-server\solution\java
-     .\mvnw clean install -DskipTests
-     java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
-     ```
-   - A szervernek a `http://localhost:8080` címen kell futnia
+## Fordítás és tesztelés
 
-2. **Java 21 vagy újabb verzió** telepítve a rendszereden
-3. **Maven** (Maven Wrapperrel együtt)
+Ebből a könyvtárból:
 
-## Mi az az SDKClient?
-
-Az `SDKClient` egy Java alkalmazás, amely bemutatja, hogyan lehet:
-- MCP szerverhez kapcsolódni Server-Sent Events (SSE) protokollon keresztül
-- Lekérdezni a szerveren elérhető eszközöket
-- Távolról meghívni különböző számológép funkciókat
-- Kezelni a válaszokat és megjeleníteni az eredményeket
-
-## Hogyan Működik
-
-A kliens a Spring AI MCP keretrendszert használja, hogy:
-
-1. **Kapcsolat létrehozása**: WebFlux SSE kliens transzportot hoz létre a számológép szerverhez való kapcsolódáshoz
-2. **Kliens inicializálása**: Beállítja az MCP klienst és létrehozza a kapcsolatot
-3. **Eszközök felfedezése**: Listázza az összes elérhető számológép műveletet
-4. **Műveletek végrehajtása**: Különböző matematikai függvényeket hív meg mintaadatokkal
-5. **Eredmények megjelenítése**: Megjeleníti az egyes számítások eredményét
-
-## Projekt Felépítése
-
-```
-src/
-└── main/
-    └── java/
-        └── com/
-            └── microsoft/
-                └── mcp/
-                    └── sample/
-                        └── client/
-                            └── SDKClient.java    # Main client implementation
+```powershell
+.\mvnw.cmd clean verify
 ```
 
-## Főbb Függőségek
+macOS vagy Linux rendszeren használd a következőt: `./mvnw clean verify`.
 
-A projekt a következő főbb függőségeket használja:
+## Futtatás
 
-```xml
-<dependency>
-    <groupId>org.springframework.ai</groupId>
-    <artifactId>spring-ai-starter-mcp-server-webflux</artifactId>
-</dependency>
+Egy másik terminálban hagyd futni a számológépszervert:
+
+```powershell
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-Ez a függőség biztosítja:
-- `McpClient` - A fő kliens interfész
-- `WebFluxSseClientTransport` - SSE transzport webes kommunikációhoz
-- MCP protokoll sémák és kérés/válasz típusok
+A kliens kiírja a felfedezés eredményét, az eszközök listáját, valamint az összeadás,
+kivonás, szorzás, osztás, hatványozás, négyzetgyökvonás és maradékképzés eredményét,
+az abszolút értéket és a súgót. Például az összeadás eredménye: `5.00 + 3.00 = 8.00`.
+A tizedeselválasztó a területi beállításaidtól függ.
 
-## A Projekt Fordítása
+## A kérések működése
 
-A projektet a Maven wrapper segítségével fordíthatod:
+`SDKClient.java` a hivatalos SDK modern csomagjait használja:
 
-```cmd
-.\mvnw clean install
-```
-
-## A Kliens Futtatása
-
-```cmd
-java -jar .\target\calculator-client-0.0.1-SNAPSHOT.jar
-```
-
-**Megjegyzés**: Győződj meg róla, hogy a számológép szerver fut a `http://localhost:8080` címen, mielőtt bármelyik parancsot végrehajtanád.
-
-## Mit Csinál a Kliens
-
-A kliens futtatásakor a következőket teszi:
-
-1. **Kapcsolódik** a számológép szerverhez a `http://localhost:8080` címen
-2. **Listázza az eszközöket** - Megjeleníti az összes elérhető számológép műveletet
-3. **Számításokat végez**:
-   - Összeadás: 5 + 3 = 8
-   - Kivonás: 10 - 4 = 6
-   - Szorzás: 6 × 7 = 42
-   - Osztás: 20 ÷ 4 = 5
-   - Hatványozás: 2^8 = 256
-   - Négyzetgyök: √16 = 4
-   - Abszolút érték: |-5.5| = 5.5
-   - Segítség: Megjeleníti az elérhető műveleteket
-
-## Várt Kimenet
-
-```
-Available Tools = ListToolsResult[tools=[Tool[name=add, description=Add two numbers together, ...], ...]]
-Add Result = CallToolResult[content=[TextContent[text="5,00 + 3,00 = 8,00"]], isError=false]
-Subtract Result = CallToolResult[content=[TextContent[text="10,00 - 4,00 = 6,00"]], isError=false]
-Multiply Result = CallToolResult[content=[TextContent[text="6,00 * 7,00 = 42,00"]], isError=false]
-Divide Result = CallToolResult[content=[TextContent[text="20,00 / 4,00 = 5,00"]], isError=false]
-Power Result = CallToolResult[content=[TextContent[text="2,00 ^ 8,00 = 256,00"]], isError=false]
-Square Root Result = CallToolResult[content=[TextContent[text="√16,00 = 4,00"]], isError=false]
-Absolute Result = CallToolResult[content=[TextContent[text="|-5,50| = 5,50"]], isError=false]
-Help = CallToolResult[content=[TextContent[text="Basic Calculator MCP Service\n\nAvailable operations:\n1. add(a, b) - Adds two numbers\n2. subtract(a, b) - Subtracts the second number from the first\n..."]], isError=false]
-```
-
-**Megjegyzés**: Elképzelhető, hogy a Maven figyelmeztetéseket jelenít meg a végén a futó szálakról – ez normális reaktív alkalmazások esetén, és nem jelent hibát.
-
-## A Kód Megértése
-
-### 1. Transzport Beállítása
 ```java
-var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl("http://localhost:8080"));
+var transport = HttpClientMcpTransport.builder("http://127.0.0.1:8080/mcp").build();
 ```
-Ez létrehoz egy SSE (Server-Sent Events) transzportot, amely kapcsolódik a számológép szerverhez.
 
-### 2. Kliens Létrehozása
+Hozz létre egy szinkron klienst, és fedezd fel a szervert:
+
 ```java
 var client = McpClient.sync(this.transport).build();
-client.initialize();
+System.out.println("Server = " + client.discover());
 ```
-Létrehoz egy szinkron MCP klienst és inicializálja a kapcsolatot.
 
-### 3. Eszközök Meghívása
+Eszköz meghívása:
+
 ```java
-CallToolResult resultAdd = client.callTool(new CallToolRequest("add", Map.of("a", 5.0, "b", 3.0)));
-```
-Meghívja az "add" eszközt a paraméterekkel: a=5.0 és b=3.0.
-
-## Hibakeresés
-
-### A Szerver Nem Fut
-Ha kapcsolódási hibát kapsz, győződj meg róla, hogy a 01. fejezetben található számológép szerver fut:
-```
-Error: Connection refused
-```
-**Megoldás**: Először indítsd el a számológép szervert.
-
-### A Port Már Foglalt
-Ha a 8080-as port foglalt:
-```
-Error: Address already in use
-```
-**Megoldás**: Állítsd le a portot használó más alkalmazásokat, vagy módosítsd a szervert, hogy más portot használjon.
-
-### Fordítási Hibák
-Ha fordítási hibákba ütközöl:
-```cmd
-.\mvnw clean install -DskipTests
+CallToolResult resultAdd = client.tool("add").arguments(Map.of("a", 5.0, "b", 3.0)).call();
 ```
 
-## További Információk
+Az SDK kérésenként biztosítja a verzió- és képességmetaadatokat, valamint a
+`MCP-Protocol-Version`, `Mcp-Method` és `Mcp-Name` HTTP-fejléceket.
+A szerver eredményeket ad vissza a következővel: `resultType: "complete"` és gyorsítótár-metaadatokkal
+a felfedezéshez és a listákhoz.
 
-- [Spring AI MCP Dokumentáció](https://docs.spring.io/spring-ai/reference/api/mcp/)
-- [Model Context Protocol Specifikáció](https://modelcontextprotocol.io/)
-- [Spring WebFlux Dokumentáció](https://docs.spring.io/spring-framework/docs/current/reference/html/web-reactive.html)
+## Hibaelhárítás
 
-**Jogi nyilatkozat**:  
-Ez a dokumentum az AI fordító szolgáltatás, a [Co-op Translator](https://github.com/Azure/co-op-translator) segítségével készült. Bár a pontosságra törekszünk, kérjük, vegye figyelembe, hogy az automatikus fordítások hibákat vagy pontatlanságokat tartalmazhatnak. Az eredeti dokumentum az anyanyelvén tekintendő hiteles forrásnak. Fontos információk esetén szakmai, emberi fordítást javaslunk. Nem vállalunk felelősséget az ebből a fordításból eredő félreértésekért vagy téves értelmezésekért.
+Ha a kapcsolatot elutasítja a rendszer, először indítsd el az 1. fejezet szerverét. Ha a felfedezés
+sikertelen, ellenőrizd, hogy a Spring AI 2.1.0-t és a `MODERN`használja-e, nem pedig az örökölt, munkamenet-alapú
+átvitelt. Ez a kliens nem indít beágyazott szervert.
+
+## Ellenőrizd a tudásodat
+
+Miért kell külön elindítani a számológépszervert? Ez a kliens a szerver
+Streamable HTTP-végpontjához csatlakozik, nem pedig szerverfolyamatot indít.
+
+## Összefoglalás
+
+A kliens felderít egy futó HTTP-szervert, és meghívja a számológépeszközeit.
+
+## Mi következik?
+
+Folytasd a [LLM-kliens leckével](../../../03-llm-client/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Jogi nyilatkozat**:
+Ez a dokumentum az AI fordítási szolgáltatás, a [Co-op Translator](https://github.com/Azure/co-op-translator) segítségével készült. Bár az pontosságra törekszünk, kérjük, vegye figyelembe, hogy az automatikus fordítások hibákat vagy pontatlanságokat tartalmazhatnak. Az eredeti dokumentum az anyanyelvén tekintendő hiteles forrásnak. Fontos információk esetén professzionális emberi fordítást javasolunk. Nem vállalunk felelősséget semmilyen félreértésért vagy téves értelmezésért, amely ebből a fordításból ered.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

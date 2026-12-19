@@ -1,160 +1,82 @@
-# 🚀 MCP szerver PostgreSQL-lel – Teljes tanulási útmutató
+# MCP-adatbázis- és adatlekérési laborok
 
-## 🧠 Áttekintés az MCP adatbázis-integráció tanulási útról
+Ez a lecke a következőt veszi célba: [MCP-specifikáció 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Ez az átfogó tanulási útmutató megtanítja, hogyan építs előállításra kész **Model Context Protocol (MCP) szervereket**, amelyek adatbázisokkal integrálódnak egy gyakorlati kiskereskedelmi elemzési megvalósításon keresztül. Megismerheted a vállalati szintű mintákat, többek között a **Soros szintű biztonságot (RLS)**, a **szemantikus keresést**, az **Azure AI integrációt** és a **többbérlős adat-hozzáférést**.
+Ez a választható, haladó tanulási út a 10. modul után következik, és a korábbi MCP-koncepciókat alkalmazza
+egy kiskereskedelmi forgatókönyvre. PostgreSQL-alapú, csak olvasásra jogosult kiskereskedelmi analitikai szervert építünk,
+sorszintű biztonsággal (RLS), valamint termékek visszakeresésével az Azure OpenAI in Microsoft
+Foundry szolgáltatásban. Használd a következőket: **CPython 3.13.17**, **mcp 2.3.0**, és opcionálisan a
+**MCP Inspector 2.18.0**.
+A [rögzített függőségek](../../../11-MCPServerHandsOnLabs/solution/requirements.txt) és a
+[futtatható megoldás](./solution/README.md) ehhez a tananyaghoz tartozik.
+A visszakereséssel kiegészített generálás (RAG) a visszakeresett adatokat használja a modell válaszának
+megalapozásához. A többlépéses kérés (MRTR) lehetővé teszi, hogy a szerver hiányzó adatot kérjen az ügyféltől
+a művelet befejezése előtt.
 
-Legyél akár backend fejlesztő, AI mérnök vagy adatarchitekt, ez az útmutató strukturált tanulást nyújt valós példákkal és gyakorlati feladatokkal, amely végigvezet a következő MCP szerver https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail használatán.
+## Válaszd ki a következő laborodat
 
-## 🔗 Hivatalos MCP források
+Ez a 13 labor ugyanazt az alkalmazást használja; nem különálló szerverek. Számolj
+laboronként 45–90 perccel, a beállítás, a letöltések és a felhő-erőforrások üzembe helyezése nélkül.
+A korai laborok bemutatják a kialakítást; a későbbiek a beállításra és az adatbázissal kapcsolatos
+munkára épülnek. A felhős és a gazdagépen végzendő gyakorlatok opcionálisak, és további szolgáltatásokat igényelnek.
+Ez az oktatási példa nem jelent éles környezetre vonatkozó tanúsítványt.
 
-- 📘 [MCP dokumentáció](https://modelcontextprotocol.io/) – Részletes oktatóanyagok és felhasználói útmutatók
-- 📜 [MCP specifikáció (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/) – Protokoll architektúra és műszaki hivatkozások
-- 🧑‍💻 [MCP GitHub tárhely](https://github.com/modelcontextprotocol) – Nyílt forráskódú SDK-k, eszközök és kódminták
-- 🌐 [MCP közösség](https://github.com/orgs/modelcontextprotocol/discussions) – Vegyél részt a beszélgetésekben és járulj hozzá a közösséghez
-- 🔒 [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) – Biztonsági bevált gyakorlatok és kockázatcsökkentés
+| Lecke | Fókusz | Forrás vagy gyakorlat |
+| --- | --- | --- |
+| [00 Bevezetés](./00-Introduction/README.md) | Az MCP előnyei, kiskereskedelmi követelmények, architektúra, vállalati minták, technológiák | Üzleti indoklás és bizalmi határok |
+| [01 Architektúra](./01-Architecture/README.md) | Rétegek, több-bérlős működés, kapcsolatkészletezés, erőforrás-élettartam, hibák és kompromisszumok | `server.py`, `retail.py`, `schema.sql` |
+| [02 Biztonság](./02-Security/README.md) | RLS, Azure-identitás, jogosultságkezelés, naplózás, tesztelés és fenyegetések kezelése | Rendszerazonosító-ellenőrzések, tranzakcióhoz kötött helyi kontextus, aktuális HTTP-jogosultságkezelési terv |
+| [03 Beállítás](./03-Setup/README.md) | Eszközök, Azure-erőforrások kiépítése, konténerek, kapcsolat, hibaelhárítás, munkafolyamat | Először offline beállítás; opcionális, üzemeltető által vezérelt szolgáltatások |
+| [04 Adatbázis](./04-Database/README.md) | Kiskereskedelmi séma, pgvector, RLS, szintetikus adatok, teljesítmény, biztonsági mentés és helyreállítás | `schema.sql`, `seed.sql`, valós adatbázis-ellenőrzés |
+| [05 Szerver](./05-MCP-Server/README.md) | SDK-szerver, kapcsolatkészletezés, introspekció, lekérdezés-végrehajtás, kontextus, állapotellenőrzés, helyi tesztelés | Hivatalos `MCPServer`, felderítés, stdio-összeállítás |
+| [06 Eszközök](./06-Tools/README.md) | Érvényesítés, biztonságos lekérdezések, introspekció, analitika, hibák, optimalizálás | Öt irányított eszköz és MRTR-áruházválasztás |
+| [07 Keresés](./07-Semantic-Search/README.md) | Beágyazások, pgvector, szemantikus/hibrid keresés, optimalizálás, ajánlások | Szolgáltatóadapter, adatbetöltés, rangsorolás és ajánlóeszközök |
+| [08 Tesztelés](./08-Testing/README.md) | Egységtesztek/és integrációs tesztek, hibakeresés, valósághű terhelés, monitorozás, CI | Offline SDK/protokolltesztek, valamint választható, éles RLS-teszt |
+| [09 VS Code](./09-VS-Code/README.md) | Gazdagép-beállítások, csevegés, hibakeresés, promptok, munkaterület és több szerver | Aktuális stdio-konfiguráció és explicit kérésargumentumok |
+| [10 Üzembe helyezés](./10-Deployment/README.md) | Többlépcsős konténer, Container Apps, hálózatkezelés, PostgreSQL HA, CI/CD, skálázás, monitorozás | Stdio-konténer és feltételekhez kötött távoli üzembehelyezési gyakorlat; választható [két replikás labor](./10-Deployment/two-replicas/README.md) |
+| [11 Monitorozás](./11-Monitoring/README.md) | Application Insights, naplók, metrikák, riasztások, irányítópultok, üzemeltetési útmutatók | Helyi telemetria és opcionális felhőmegfigyelhetőségi gyakorlatok |
+| [12 Bevált gyakorlatok](./12-Best-Practices/README.md) | Teljesítmény, megerősítés, skálázás, üzemeltetés, költség, közösség | Mérhető záróprojekt és éles üzembe vételi feltételek |
 
+## Kezdés itt
 
-## 🧭 MCP adatbázis-integráció tanulási útvonal
+**Előző tanulási út:** [10. modul](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
+Ha már rendelkezel hasonló tapasztalattal MCP-szerver és -ügyfél futtatásában,
+folytasd ezzel a választható szakasszal. Hasznos a Python, a parancssor, az alapvető
+SQL és a környezeti változók ismerete.
+Olvasd el [a bevezetőt](./00-Introduction/README.md), majd haladj sorban a laborokon
+végig. Kezdd az [offline tesztekkel](./solution/README.md#run-without-external-services)
+mielőtt bármit üzembe helyeznél. A Python és a függőségek letöltése szükséges;
+az offline tesztekhez nincs szükség Azure-ra, PostgreSQL-re, Dockerre vagy VS Code-ra.
 
-### 📚 Teljes tanulási struktúra a https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail projekthez
+Az alkalmazás névvel ellátott, paraméterezett olvasási műveleteket tesz elérhetővé korlátozás nélküli,
+a modell által írt SQL helyett. A biztonságos lekérdezésekről szóló lecke az introspekciót és az
+analitikát is bemutatja, de nem állítja be a SQL-kulcsszavak szűrését biztonsági határként.
+Az áruház kiválasztása minden hívásnál explicit; ha nincs megadva, a rendszer
+többlépéses kérést (MRTR)használ, nem pedig kapcsolatállapotot.
 
-| Labor | Téma | Leírás | Link |
-|--------|-------|-------------|------|
-| **1-3. labor: Alapok** | | | |
-| 00 | [Bevezetés az MCP adatbázis-integrációba](./00-Introduction/README.md) | Áttekintés az MCP-ről adatbázis-integrációval és kiskereskedelmi elemzési esettel | [Itt kezd](./00-Introduction/README.md) |
-| 01 | [Alap architektúra fogalmak](./01-Architecture/README.md) | MCP szerver architektúra, adatbázis rétegek és biztonsági minták megértése | [Tanulás](./01-Architecture/README.md) |
-| 02 | [Biztonság és többbérlőség](./02-Security/README.md) | Soros szintű biztonság, hitelesítés és többbérlős adat-hozzáférés | [Tanulás](./02-Security/README.md) |
-| 03 | [Környezet beállítása](./03-Setup/README.md) | Fejlesztői környezet, Docker, Azure erőforrások beállítása | [Beállítás](./03-Setup/README.md) |
-| **4-6. labor: MCP szerver építése** | | | |
-| 04 | [Adatbázis tervezés és séma](./04-Database/README.md) | PostgreSQL beállítás, kiskereskedelmi séma tervezés és mintaadatok | [Építés](./04-Database/README.md) |
-| 05 | [MCP szerver megvalósítása](./05-MCP-Server/README.md) | FastMCP szerver építése adatbázis-integrációval | [Építés](./05-MCP-Server/README.md) |
-| 06 | [Eszközfejlesztés](./06-Tools/README.md) | Adatbázis lekérdező eszközök és séma introspekció készítése | [Építés](./06-Tools/README.md) |
-| **7-9. labor: Haladó funkciók** | | | |
-| 07 | [Szemantikus keresés integráció](./07-Semantic-Search/README.md) | Vektorbeágyazások megvalósítása Azure OpenAI-val és pgvectorral | [Haladás](./07-Semantic-Search/README.md) |
-| 08 | [Tesztelés és hibakeresés](./08-Testing/README.md) | Tesztelési stratégiák, hibakereső eszközök és validációs megközelítések | [Tesztelés](./08-Testing/README.md) |
-| 09 | [VS Code integráció](./09-VS-Code/README.md) | VS Code MCP integráció és AI Chat használat konfigurálása | [Integráció](./09-VS-Code/README.md) |
-| **10-12. labor: Üzembe helyezés és bevált gyakorlatok** | | | |
-| 10 | [Telepítési stratégiák](./10-Deployment/README.md) | Docker telepítés, Azure Container Apps és skálázási megfontolások | [Telepítés](./10-Deployment/README.md) |
-| 11 | [Monitoring és megfigyelés](./11-Monitoring/README.md) | Application Insights, naplózás, teljesítmény monitorozás | [Monitoring](./11-Monitoring/README.md) |
-| 12 | [Bevált gyakorlatok és optimalizálás](./12-Best-Practices/README.md) | Teljesítmény-optimalizálás, biztonsági megerősítés és üzemeltetési tippek | [Optimalizálás](./12-Best-Practices/README.md) |
+## Válaszd ki a megfelelő ellenőrzéseket
 
-### 💻 Amit építeni fogsz
+Az offline tesztek a **hivatalos SDK tényleges**, felderítését, a JSON-RPC stdio-t, a
+kötelező `resultType`verzióelutasítást, mind az öt eszközt, az MRTR-t, az argumentumok
+érvényesítését, a stderr-alapú üzemeltetői naplózást és a befecskendezett adatbázis-/szolgáltató határait tesztelik.
+Ezek azonban **nem** bizonyítják a PostgreSQL RLS, a pgvector-rangsorolás minősége, az Azure-identitás,
+a Foundry üzembehelyezési rendelkezésre állása, a VS Code együttműködési képessége, a konténerbuildek
+vagy az Azure-infrastruktúra működését.
 
-A tanulási út végére elkészíted a teljes **Zava Kiskereskedelmi Elemző MCP Szervert**, amely tartalmazza:
+Az éles adatbázisteszt csak akkor fut le, ha a `TEST_DATABASE_URL` már meglévő
+üzembe helyezett, feltöltött adatokkal rendelkező, eldobható laboradatbázist jelöl. E beállítás nélkül a pytest
+kihagyja az éles tesztet; az RLS ellenőrzéséhez használj valódi adatbázist. Az alapértelmezett tesztparancs
+nem helyez üzembe felhő-erőforrásokat, nem indít Dockert, és nem jár felhőköltséggel.
 
-- **Többtáblás kiskereskedelmi adatbázis** ügyfélrendelésekkel, termékekkel és készlettel
-- **Soros szintű biztonság** üzlet-alapú adatizolációhoz
-- **Szemantikus termékkutatás** Azure OpenAI beágyazásokkal
-- **VS Code AI Chat integráció** természetes nyelvű lekérdezésekhez
-- **Üzemeltetésre kész telepítés** Dockeren és Azure-on keresztül
-- **Átfogó monitoring** az Application Insights segítségével
+## Hivatalos hivatkozások
 
-## 🎯 Tanulási előfeltételek
+- [Verzióelőzmények](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [Python SDK 2.3.0](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0)
+- [Jogosultságkezelés](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [Biztonsági bevált gyakorlatok](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
+- [MCP-közösség](https://modelcontextprotocol.io/community/communication)
 
-A legtöbbet hozhatod ki ebből az útból, ha rendelkezel:
-
-- **Programozási tapasztalat**: Előny a Python ismerete, vagy hasonló nyelvek
-- **Adatbázis ismeretek**: SQL és relációs adatbázisok alapvető megértése
-- **API fogalmak**: REST API-k és HTTP alapelvek ismerete
-- **Fejlesztői eszközök**: Parancssor, Git és kódszerkesztők tapasztalat
-- **Felhőalapok**: (Opcionális) Azure vagy hasonló felhőplatformok alapismerete
-- **Docker ismeretek**: (Opcionális) Konténerizációs fogalmak ismerete
-
-### Szükséges eszközök
-
-- **Docker Desktop** - PostgreSQL és MCP szerver futtatásához
-- **Azure CLI** - Felhő erőforrások telepítéséhez
-- **VS Code** - Fejlesztéshez és MCP integrációhoz
-- **Git** - Verziókezeléshez
-- **Python 3.8+** - MCP szerver fejlesztéshez
-
-## 📚 Tanulási útmutató és források
-
-Ez a tanulási út átfogó forrásokat tartalmaz, amelyek segítenek hatékonyan navigálni:
-
-### Tanulási útmutató
-
-Minden labor tartalmaz:
-- **Világos tanulási célokat** – Mit fogsz elérni
-- **Lépésről lépésre útmutatókat** – Részletes megvalósítási útmutatókat
-- **Kódpéldákat** – Működő példákat magyarázatokkal
-- **Gyakorlatokat** – Kézzelfogható gyakorlási lehetőségeket
-- **Hibakeresési útmutatókat** – Gyakori problémák és megoldások
-- **További forrásokat** – További olvasmányok és kutatások
-
-### Előfeltételek ellenőrzése
-
-Minden labor indulása előtt:
-- **Szükséges tudás** – Mit kell előzetesen tudnod
-- **Beállítás ellenőrzése** – Hogyan validáld a környezetedet
-- **Időbecslések** – A várható befejezési idő
-- **Tanulási eredmények** – Mit fogsz tudni a végére
-
-### Ajánlott tanulási útvonalak
-
-Válaszd az utat tapasztalati szinted szerint:
-
-#### 🟢 **Kezdő útvonal** (Új az MCP-ben)
-1. Győződj meg róla, hogy elvégezted a 0-10. pontokat az [MCP kezdőknek](https://aka.ms/mcp-for-beginners) tananyagból
-2. Teljesítsd a 00-03 laborokat az alapok megerősítéséhez
-3. Kövesd a 04-06 laborokat gyakorlati építéshez
-4. Próbáld ki a 07-09 laborokat a gyakorlati használathoz
-
-#### 🟡 **Középhaladó útvonal** (Némi MCP tapasztalat)
-1. Tekintsd át a 00-01 laborokat adatbázis-specifikus fogalmakért
-2. Fókuszálj a 02-06 laborokra a megvalósításhoz
-3. Mélyedj el a 07-12 laborokban haladó funkciókhoz
-
-#### 🔴 **Haladó útvonal** (Tapasztalt MCP felhasználó)
-1. Átfuttasd a 00-03 laborokat kontextus miatt
-2. Fókuszálj a 04-09 laborokra az adatbázis integrációért
-3. Koncentrálj a 10-12 laborokra az üzembe helyezéshez
-
-## 🛠️ Hogyan használd hatékonyan ezt a tanulási utat
-
-### Sorrendben történő tanulás (Ajánlott)
-
-Kövesd a laborokat sorrendben az átfogó megértésért:
-
-1. **Olvasd el az áttekintést** – Értsd meg, mit fogsz tanulni
-2. **Ellenőrizd az előfeltételeket** – Bizonyosodj meg a szükséges tudásodról
-3. **Kövess lépésről lépésre útmutatókat** – Valósítsd meg tanulás közben
-4. **Teljesítsd a gyakorlatokat** – Mélyítsd el a megértést
-5. **Nézd át a főbb tanulságokat** – Szilárdítsd meg az eredményeket
-
-### Célzott tanulás
-
-Ha speciális képességekre van szükséged:
-
-- **Adatbázis-integráció**: Fókuszálj a 04-06 laborokra
-- **Biztonság megvalósítás**: Koncentrálj a 02, 08, 12 laborokra
-- **AI/Szemantikus keresés**: Mélyedj el a 07 laborban
-- **Üzembe helyezés**: Tanulmányozd a 10-12 laborokat
-
-### Gyakorlati tapasztalat
-
-Minden labor tartalmaz:
-- **Működő kódpéldákat** – Másold, módosítsd és kísérletezz vele
-- **Valós helyzeteket** – Gyakorlati kiskereskedelmi elemzési eseteket
-- **Fokozatos összetettséget** – Egyszerűtől a haladóig építve
-- **Érvényesítési lépéseket** – Ellenőrizd, hogy működik-e a megvalósításod
-
-## 🌟 Közösség és támogatás
-
-### Kérj segítséget
-
-- **Azure AI Discord**: [Csatlakozz szakértői támogatásért](https://discord.com/invite/ByRwuEEgH4)
-- **GitHub tárhely és megvalósítási minta**: [Telepítési minta és források](https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail/)
-- **MCP közösség**: [Csatlakozz a kiterjedt MCP beszélgetésekhez](https://github.com/orgs/modelcontextprotocol/discussions)
-
-## 🚀 Készen állsz a kezdésre?
-
-Indítsd el utadat a **[00. labor: Bevezetés az MCP adatbázis-integrációba](./00-Introduction/README.md)** anyaggal
-
----
-
-*Mesteri szintre emelheted az előállításra kész MCP szerverek építését adatbázis-integrációval ezen az átfogó, gyakorlati tanulási élményen keresztül.*
+A záróprojekt után folytasd a [12. modullal](../12-tooling/README.md).
 
 ---
 

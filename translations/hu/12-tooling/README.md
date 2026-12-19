@@ -1,33 +1,66 @@
-# 🚀 MCP Eszközök
+# MCP-eszközök
 
-## 🧠 Áttekintés az MCP Adatbázis Integráció Tanulási Útvonalról
+Ez a lecke a következő specifikációra vonatkozik: [MCP-specifikáció 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Itt megtanulhatod, hogyan használd az MCP-t alkalmazó eszközöket. Az élményed ezen eszközök használatakor javulni fog, ahogy MCP szervereket csatlakoztatsz hozzájuk.
+## Az utolsó szakaszod: juss még tovább
 
-## 🔗 Hivatalos MCP Források
+**Előző:** [MCP-adatbázis- és RAG-laborok](../11-MCPServerHandsOnLabs/README.md)
 
-- 📘 [MCP Dokumentáció](https://modelcontextprotocol.io/) – Részletes oktatóanyagok és felhasználói útmutatók
-- 📜 [MCP Specifikáció (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/) – Protokoll architektúra és technikai hivatkozások
-- 🧑‍💻 [MCP GitHub Tároló](https://github.com/modelcontextprotocol) – Nyílt forráskódú SDK-k, eszközök és kódminták
-- 🌐 [MCP Közösség](https://github.com/orgs/modelcontextprotocol/discussions) – Csatlakozz beszélgetésekhez és járulj hozzá a közösséghez
-- 🔒 [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) – Biztonsági legjobb gyakorlatok és kockázatcsökkentések
+**Szint:** Középhaladó. **Idő:** 20–40 perc az áttekintés és
+az erőforrásai felfedezésére, a telepítést, a letöltéseket és a felhőalapú erőforrások kiépítését nem számítva.
 
+Használja ezt az opcionális záró szakaszt az adatbázis- és RAG-laborok után az MCP-kiszolgálók
+gazdaalkalmazáshoz való csatlakoztatásához: az
+program, amely elérhetővé teszi a kiszolgáló eszközeit egy AI-ügynök számára. Nincs szüksége
+Azure-üzembe helyezésre vagy futó adatbázisra az itt található gyakorlatokhoz.
 
+A kliensek, szerverek, eszközök és az eszközök biztonságos használatával kapcsolatos ismereteket már el kellett sajátítanod az
+[Alapfogalmak](../01-CoreConcepts/README.md) és a
+[Biztonság](../02-Security/README.md)modulokban. Ha valamelyik kifejezés nem ismerős,
+először tekintsd át ezeket a modulokat.
 
-## 🌟 Közösség és Támogatás
+## Válaszd ki a következő lépésed
 
-### Kérj Segítséget
+1. Kövesd az [MCP-szerverek használata a GitHub Copilot alkalmazásban](./01-copilot-app/README.md)
+   című útmutatót, hogy csatlakoztass egy nyilvános dokumentációs szervert és egy helyi számológépet, majd vizsgálj meg
+   egy valódi eszközeredményt. Az útmutató 45–90 percet vesz igénybe, a beállítást nem számítva.
+2. Hasonlítsd össze a gazdagép és a szerver viselkedését a jelenlegi specifikációval. Egy
+   sikeres eszközhívás önmagában nem bizonyítja, hogy melyik protokollverziót használták.
+3. Az alábbi források segítségével fedezz fel egy, a munkád szempontjából releváns szervert. Csatlakoztatás előtt tekintsd át
+   a közzétevőjét, az engedélyeit és a biztonsági útmutatóját.
 
-- **Azure AI Discord**: [Csatlakozz szakértői támogatásért](https://discord.com/invite/ByRwuEEgH4)
-- **MCP Közösség**: [Csatlakozz az MCP szélesebb körű beszélgetéseihez](https://github.com/orgs/modelcontextprotocol/discussions)
+## Ellenőrizd a tudásodat
 
-## 🚀 Készen állsz a kezdésre?
+Mielőtt folytatnánk, magyarázd el a különbséget egy MI-válasz és egy eszköz
+eredménye között. Egy válasz szerverhívás nélkül is létrejöhet; egy eszköz eredménye
+szerverhívást és a visszakapott adatokat mutatja.
 
-Kezdd utadat a **[GitHub Copilot alkalmazással](./01-copilot-app/README.md)**
+## Hivatalos MCP-erőforrások
 
----
+- 📘 [MCP-dokumentáció](https://modelcontextprotocol.io/) –
+  Részletes oktatóanyagok és felhasználói útmutatók
+- 📜 [MCP-specifikáció (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
+  Protokollarchitektúra és műszaki referenciák
+- 🧑‍💻 [MCP GitHub-szervezet](https://github.com/modelcontextprotocol) –
+  Nyílt forráskódú SDK-k, eszközök és kódminták
+- 🌐 [MCP-közösség](https://modelcontextprotocol.io/community/communication) –
+  Csatlakozz a beszélgetésekhez, és járulj hozzá a közösséghez
+- 🔒 [MCP Azure biztonsági útmutató](https://microsoft.github.io/mcp-azure-security-guide/mcp/)
+  Biztonsági ajánlott gyakorlatok és kockázatcsökkentő intézkedések
 
-*Sajátítsd el ezeket MCP használatával ezen eszközökkel a megnövelt termelékenységért és zökkenőmentes integrációért.*
+## Közösség és támogatás
+
+### Segítség kérése
+
+- **Azure AI Discord**: [Csatlakozz szakértői segítségért](https://discord.com/invite/ByRwuEEgH4)
+- **MCP-közösség**: [Csatlakozz a szélesebb körű MCP-beszélgetésekhez](https://modelcontextprotocol.io/community/communication)
+
+## Fejezd be az utazást
+
+A bemutató után válassz egy feladatot, amelyet MCP-vel szeretnél továbbfejleszteni, és határozd meg a
+minimálisan szükséges eszközöket és adatokat, és ellenőrizd az engedélyeiket, mielőtt csatlakoztatnál
+egy szervert. Térj vissza a [tananyag kezdőlapjára](../README.md) hogy újra áttekints egy témát, vagy
+megoszd a fent említett közösséggel, amit megtanultál.
 
 ---
 

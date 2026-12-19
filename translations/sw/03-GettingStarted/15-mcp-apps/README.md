@@ -1,12 +1,31 @@
 # MCP Apps
 
-MCP Apps ni mtindo mpya katika MCP. Wazo ni kwamba si tu unajibu nyuma na data kutoka kwa simu ya zana, pia unatoa taarifa kuhusu jinsi taarifa hii inavyopaswa kushughulikiwa. Hii inamaanisha matokeo ya zana sasa yanaweza kuwa na taarifa za UI. Kwa nini tungetaka hivyo? Vizuri, fikiria jinsi unavyofanya mambo leo. Huenda unatumia matokeo ya MCP Server kwa kuweka aina fulani ya frontend mbele yake, hiyo ni msimbo unaohitaji kuandika na kudumisha. Wakati mwingine hiyo ndiyo unayotaka, lakini wakati mwingine itakuwa nzuri kama unaweza kuleta kipande cha taarifa chenye yake yenyewe ambacho kina kila kitu kutoka data hadi kiolesura cha mtumiaji.
+Somo hili linalenga [vipimo vya MCP vya 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Kiwango:** Cha juu; si lazima. **Makadirio ya muda:** dakika 60–120, bila kujumuisha
+usanidi. **Sharti la awali:** Jenga na ujaribu seva katika
+[njia kuu ya kujifunza](../README.md#your-learning-path).
+
+**Njia ya hiari:** Chunguza
+[Uibushaji wa MRTR](../../05-AdvancedTopics/mcp-protocol-features/README.md) au
+rudi kwenye [njia ya kujifunza](../README.md#your-learning-path).
+
+MCP Apps huruhusu seva kutoa kiolesura shirikishi pamoja na zana
+inayotoa matokeo. Mwenyeji anayeoana anaweza kuonyesha kiolesura hicho, ili mwanafunzi aweze kufanya kazi
+na matokeo bila kujenga kiolesura tofauti cha mbele.
 
 ## Muhtasari
 
-Somo hili linatoa mwongozo wa vitendo kuhusu MCP Apps, jinsi ya kuanza nayo na jinsi ya kuiunganisha katika Web Apps zako zilizopo. MCP Apps ni nyongeza mpya sana kwenye MCP Standard.
+Somo hili linatanguliza kiendelezi cha MCP Apps na kuonyesha jinsi ya kuunda na
+kujaribu programu rahisi katika mwenyeji unaooana.
 
 ## Malengo ya Kujifunza
+
+Kwa sampuli kamili ya TypeScript iliyo katika `code/typescript/my-app`, endesha
+`npm ci` ikifuatiwa na `npm test` kutoka kwenye saraka hiyo. Jaribio huunda UI
+na hutumia mteja rasmi wa SDK kupitia stdio kuita kila zana na kusoma kila
+rasilimali. Sampuli hutumia modular SDK 2.4.0, kiendelezi cha MCP Apps 2.0.4,
+na itifaki `2026-07-28`.
 
 Mwisho wa somo hili, utaweza:
 
@@ -16,7 +35,10 @@ Mwisho wa somo hili, utaweza:
 
 ## MCP Apps - inavyofanya kazi
 
-Wazo la MCP Apps ni kutoa jibu ambalo hasa ni kipengele cha kuonyeshwa. Kipengele kama hiki kinaweza kuwa na mwonekano na mwingiliano, mfano, bonyeza vifungo, utoaji wa mtumiaji na zaidi. Tuanzie upande wa seva na MCP Server yetu. Kuunda kipengele cha MCP App unahitaji kuunda zana lakini pia rasilimali ya programu. Hizi sehemu mbili zinaunganishwa na resourceUri.
+Wazo la MCP Apps ni kutoa jibu ambalo kimsingi ni kijenzi kitakachoonyeshwa. Kijenzi kama hicho kinaweza kuwa na mwonekano na mwingiliano, kwa mfano, mibofyo ya vitufe, ingizo la mtumiaji na mengineyo. Hebu tuanze upande wa seva na MCP Server yetu. Ili kuunda kijenzi cha MCP App, unahitaji kuunda zana na pia rasilimali ya programu. Sehemu hizi mbili huunganishwa kupitia resourceUri. 
+Vipande vilivyo hapa chini vinaonyesha sehemu zake; tumia
+[mfano kamili](./code/typescript/README.md) kwa uingizaji wote, usajili wa rasilimali
+na maelekezo ya kuanzisha.
 
 Hapa kuna mfano. Tujaribu kuona kinachohusika na ni sehemu gani inafanya kazi gani:
 
@@ -56,6 +78,7 @@ flowchart LR
   T -->|Data ya matokeo ya zana| EH
   EH -->|Tuma ujumbe kwa ukurasa wa mzazi| H
 ```
+
 Tujaribu kuelezea majukumu ya sehemu ya nyuma na mbele kwa mtiririko.
 
 ### Sehemu ya nyuma
@@ -74,8 +97,8 @@ registerAppTool(
     {
       title: "Get Time",
       description: "Returns the current server time.",
-      inputSchema: {},
-      _meta: { ui: { resourceUri } }, // Inatumia zana hii kwa rasilimali yake ya UI
+      inputSchema: zod.object({}),
+      _meta: { ui: { resourceUri } }, // Links this tool to its UI resource
     },
     async () => {
       const time = new Date().toISOString();
@@ -180,6 +203,31 @@ app.connect();
 
 Kama unavyoona kutoka hapo juu, huu ni msimbo wa kawaida wa kuunganisha vipengele vya DOM kwa matukio. Kinachostahili kutajwa ni simu kwa `callServerTool` ambayo hatimaye inaita zana upande wa nyuma.
 
+## Wapangishaji wenye na wasio na usaidizi wa MCP Apps
+
+MCP Apps ni kiendelezi cha hiari na thabiti kinachoitwa `io.modelcontextprotocol/ui`.
+Mwenyeji anayekiunga mkono hutangaza kiendelezi hicho katika
+`io.modelcontextprotocol/clientCapabilities` kwa kila ombi.
+[muhtasari wa viendelezi](https://modelcontextprotocol.io/extensions/overview#graceful-degradation)
+inasema kwamba kiendelezi kilichoachwa kinapaswa kuchukuliwa kuwa hakitumiki, na kwamba seva inayotoa
+zana zilizoboreshwa kwa UI bado inapaswa kurudisha maudhui ya maandishi yenye maana kwa wateja ambao
+hawatumii kiendelezi cha UI.
+
+| Hatua | Mwenyeji anayetangaza `io.modelcontextprotocol/ui` | Mwenyeji asiye na kiendelezi |
+| --- | --- | --- |
+| Kuorodhesha zana | Husoma `_meta.ui.resourceUri` na huenda akapakia mapema `ui://` rasilimali. | Huona zana ya kawaida na hana matumizi ya metadata ya UI. |
+| Kuita zana | Hutoa rasilimali ya UI, kwa kawaida katika iframe iliyowekwa kwenye sandbox inayotumia `_meta.ui.csp`, na kupitisha matokeo kwake. | Huonyesha tu zana ya `content`, kama vile mfuatano wa saa kutoka `get-time`. |
+| Hatua za kufuatia | Programu huita `callServerTool()` kupitia mwenyeji. | Modeli au mtumiaji huita zana moja kwa moja. |
+| Kile ambacho seva inaweza kudhani | Ni kwamba tu kiendelezi kilitangazwa. Mwenyeji bado anaweza kuamua kutokionyesha. | Hakuna chochote kuhusu uonyeshaji. Matokeo ya maandishi lazima yajitegemee. |
+
+Kila zana katika mfano wa somo hili hurejesha matokeo ya maandishi, kwa hiyo bado hufanya kazi katika
+mwenyeji asiyeweza kuonyesha kiolesura. Mfano una
+[jaribio la seva](../../../../03-GettingStarted/15-mcp-apps/code/typescript/my-app/server.test.mjs) linalotumia mteja wa SDK wa kawaida
+ambaye hatangazi kiendelezi cha UI, huita kila zana, na hukagua maandishi
+katika kila matokeo. Kama zoezi, usiweke taarifa kwenye kiolesura pekee, na
+usichukulie usaidizi wa itifaki `2026-07-28` kuwa usaidizi wa MCP Apps; kagua kiendelezi
+kilichotangazwa badala yake.
+
 ## Kushughulikia maingizo ya mtumiaji
 
 Hadi sasa, tumeona kipengele chenye kitufe ambacho kinapobonyezwa huita zana. Tujaribu kuongeza vipengele zaidi vya UI kama fomu ya kuingiza na tuone kama tunaweza kutuma hoja kwa zana. Tutawekeza kipengele cha FAQ. Hivi ndivyo kinavyopaswa kufanya kazi:
@@ -196,6 +244,8 @@ const faq: { [key: string]: string } = {
     "warranty": "All products come with a 1-year warranty covering manufacturing defects.",
   }
 
+const faqResourceUri = "ui://get-faq/mcp-faq.html";
+
 registerAppTool(
     server,
     "get-faq",
@@ -205,7 +255,7 @@ registerAppTool(
       inputSchema: zod.object({
         query: zod.string().default("shipping"),
       }),
-      _meta: { ui: { resourceUri: faqResourceUri } }, // Inaunganisha kifaa hiki na rasilimali yake ya UI
+      _meta: { ui: { resourceUri: faqResourceUri } }, // Links this tool to its UI resource
     },
     async ({ query }) => {
       const answer: string = faq[query.toLowerCase()] || "Sorry, I don't have an answer for that.";
@@ -230,16 +280,19 @@ Sawa, tuendelee kwa *mcp-app.html* kuona UI tunazohitaji kuunda kwa hili:
 <div class="faq">
     <h1>FAQ response</h1>
     <p>FAQ Response: <code id="faq-response">Loading...</code></p>
+    <label for="faq-query">FAQ query</label>
     <input type="text" id="faq-query" placeholder="Enter FAQ query" />
     <button id="get-faq-btn">Get FAQ Response</button>
   </div>
 ```
 
-Nzuri, sasa tuna kipengele cha kuingiza na kitufe. Twende kwenye *mcp-app.ts* kufuatilia matukio haya:
+Lebo inayoonekana hutambua ingizo. Kisha, unganisha matukio katika
+*mcp-app.ts*:
 
 ```typescript
 const getFaqBtn = document.getElementById("get-faq-btn")!;
 const faqQueryInput = document.getElementById("faq-query") as HTMLInputElement;
+const faqResponseEl = document.getElementById("faq-response")!;
 
 getFaqBtn.addEventListener("click", async () => {
   const query = faqQueryInput.value;
@@ -258,36 +311,34 @@ Kinachotokea hasa unapopiga `callServerTool` ni kwamba hutuma ujumbe kwa dirisha
 
 ### Jaribu
 
-Tunapojaribu hili sasa tunapaswa kuona yafuatayo:
+Tukijaribu hili, sasa tunapaswa kuona yafuatayo:
+Picha hizi zinaonyesha mfano; violesura vya seva pangishi vinaweza kutofautiana.
 
-![](../../../../translated_images/sw/faq.f78abe6b2cc68c83.webp)
+![Sehemu ya swali la FAQ yenye jibu linalopakia na kitufe cha Kupata Jibu la FAQ](../../../../translated_images/sw/faq.f78abe6b2cc68c83.webp)
 
 hapa ni pale tunapojaribu na maingizo kama "warranty"
 
-![](../../../../translated_images/sw/faq-input.3e276f1c3d7e061e.webp)
+![Swali kuhusu dhamana linaloonyesha jibu la dhamana ya mwaka mmoja na muda wa seva](../../../../translated_images/sw/faq-input.3e276f1c3d7e061e.webp)
 
 Ili kuendesha msimbo huu, nenda kwenye [Code section](./code/README.md)
 
 ## Kupima katika Visual Studio Code
 
-Visual Studio Code ina msaada mzuri kwa MCP Apps na huenda ikawa njia rahisi zaidi ya kupima MCP Apps zako. Kutumia Visual Studio Code, ongeza rekodi ya seva kwenye *mcp.json* kama ifuatavyo:
+Wakati seva ya mfano inaendelea, chagua **Copilot** kama lengwa la kipindi cha VS Code
+lengwa. Endesha **MCP: Add Server**, chagua **HTTP**, na uweke
+`http://127.0.0.1:3001/mcp`. Ipe seva jina, kisha uchague **Global** >
+**Copilot Global**. Kagua vidokezo vyovyote vya uaminifu kabla ya kuvikubali. Tazama
+[marejeleo ya usanidi](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+kwa maeneo mengine ya usanidi.
 
-```json
-"my-mcp-server-7178eca7": {
-    "url": "http://localhost:3001/mcp",
-    "type": "http"
-  }
-```
+Mwombe mwenyeji atumie `get-faq` na ukague maelezo ya mwito wa zana. Kwa upande wa modeli,
+chaguo na kiolesura cha mwenyeji vinaweza kutofautiana:
 
-Kisha anzisha seva, utakuwa na uwezo wa kuwasiliana na MCP App yako kupitia Dirisha la Chat ikitegemea kuwa umeweka GitHub Copilot.
+![VS Code inaomba ruhusa ya kutumia zana ya Search FAQ.](../../../../translated_images/sw/vscode-run.16cbab9436499f32.webp)
 
-Unaweza kuanzisha kwa kutumia amri, mfano "#get-faq":
+Kwa mfano, seva pangishi inaweza kuonyesha kiolesura cha Maswali Yanayoulizwa Mara kwa Mara:
 
-![Visual Studio run prompt](../../../../translated_images/sw/vscode-run.16cbab9436499f32.webp)
-
-na kama ulivyoiendesha kupitia kivinjari, itaonyesha njia ile ile hivi:
-
-![UI Visual Studio Code](../../../../translated_images/sw/vscode-ui.f2771dcfce25ca0f.webp)
+![Kiolesura cha Maswali Yanayoulizwa Mara kwa Mara katika VS Code kinachoonyesha jibu kuhusu dhamana.](../../../../translated_images/sw/vscode-ui.f2771dcfce25ca0f.webp)
 
 ## Mtihani
 
@@ -309,24 +360,30 @@ Seva:
 
 ## Muhtasari
 
-Tumefahamu kuhusu mtindo huu mpya wa MCP Apps. Ni mtindo mpya unaoruhusu MCP Servers kuwa na mtazamo si tu kuhusu data bali pia jinsi data hii inavyoweza kuonyeshwa.
-
-Zaidi ya hayo, tumefahamu kwamba MCP Apps hizi hutumika katika IFrame na kuwasiliana na MCP Servers zinapaswa kutuma ujumbe kwa app ya wavuti ya mzazi. Kuna maktaba kadhaa kwa JavaScript safi na React na zaidi zinazofanya mawasiliano haya kuwa rahisi.
+MCP Apps huruhusu seva kutoa kiolesura pamoja na data yake. Programu mwenyeji inaweza
+kuonyesha kiolesura katika iframe na kusambaza ujumbe wake kwa seva.
+Maktaba za JavaScript na React husaidia kudhibiti mawasiliano hayo.
 
 ## Muhimu Kujifunza
 
 Hivi ndivyo ulivyofundishwa:
 
-- MCP Apps ni mcha wa kawaida mpya ambao unaweza kuwa wa manufaa unapotaka kusafirisha data na vipengele vya UI.
-- Aina hizi za apps zinaendesha ndani ya IFrame kwa sababu za usalama.
+- MCP Apps ni kiwango kipya ambacho kinaweza kuwa na manufaa unapotaka kusambaza data na vipengele vya kiolesura.
+- Kutenga pekee hakuchukui nafasi ya
+  kukagua programu, ruhusa zake, na vidhibiti vya usalama vya mwenyeji.
+
+## Angalia uelewa wako
+
+Je, kuweka programu kwenye iframe pekee kunafanya iwe salama kuiamini? Hapana. Kagua
+programu, ruhusa, ushughulikiaji wa ujumbe, na vidhibiti vya usalama vya seva pangishi pia.
 
 ## Nini Kifuatacho
 
-- [Sura ya 4](../../04-PracticalImplementation/README.md)
+Rudi kwenye [njia ya kujifunza](../README.md#your-learning-path).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Maonyesho ya kisheria**:
-Hati hii imetafsiriwa kwa kutumia huduma ya tafsiri ya AI [Co-op Translator](https://github.com/Azure/co-op-translator). Ingawa tunajitahidi kwa usahihi, tafadhali fahamu kuwa tafsiri za otomatiki zinaweza kuwa na makosa au upungufu wa usahihi. Hati ya asili katika lugha yake ya asili inapaswa kuchukuliwa kama chanzo cha uhakika. Kwa taarifa muhimu, tafsiri ya mtaalamu wa binadamu inashauriwa. Hatuna dhamana kwa mkanganyiko wowote au tafsiri zisizo sahihi zinazotokana na matumizi ya tafsiri hii.
+**Kionyozo**:
+Hati hii imetafsiriwa kwa kutumia huduma ya tafsiri ya AI [Co-op Translator](https://github.com/Azure/co-op-translator). Ingawa tunajitahidi kupata usahihi, tafadhali fahamu kwamba tafsiri za kiotomatiki zinaweza kuwa na makosa au upungufu wa usahihi. Hati ya asili katika lugha yake halisi inapaswa kuchukuliwa kama chanzo cha mamlaka. Kwa taarifa muhimu, tafsiri ya kitaalamu inayofanywa na binadamu inapendekezwa. Hatutojibu kwa kuelewa vibaya au tafsiri potofu zinazotokea kutokana na matumizi ya tafsiri hii.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

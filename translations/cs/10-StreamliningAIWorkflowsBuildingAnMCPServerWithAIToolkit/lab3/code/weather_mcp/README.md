@@ -1,69 +1,100 @@
-# Weather MCP Server
+# Server MCP pro počasí
 
-Toto je ukázkový MCP Server v Pythonu implementující nástroje pro počasí s modelovými odpověďmi. Může být použit jako kostra pro váš vlastní MCP Server. Obsahuje následující funkce:
+Seznamte se s typovanými nástroji, prostředky a promptami.
+Tato lekce cílí na [specifikaci MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Použijte CPython **3.13.17**, SDK MCP **2.3.0**, volitelný debugpy **1.8.22**,
+a volitelný Inspector **2.18.0**. Data o počasí jsou deterministická testovací data,
+nikoli aktuální předpověď; není potřeba žádný externí účet pro počasí.
 
-- **Nástroj pro počasí**: Nástroj, který poskytuje modelované informace o počasí na základě dané lokality.
-- **Připojení k Agent Builderu**: Funkce, která umožňuje připojit MCP server k Agent Builderu pro testování a ladění.
-- **Ladění v [MCP Inspector](https://github.com/modelcontextprotocol/inspector)**: Funkce, která umožňuje ladit MCP Server pomocí MCP Inspectoru.
+Toto je spustitelný doprovodný materiál k [Laboratoři 3](../../README.md). Nástroj provádí
+vyhledávání počasí, prostředek vysvětluje testovací data a prompt poskytuje
+opakovaně použitelný požadavek pro model.
 
-## Začněte s šablonou Weather MCP Serveru
+## Instalace a spuštění
 
-> **Předpoklady**
->
-> Pro spuštění MCP Serveru na vašem lokálním vývojovém počítači budete potřebovat:
->
-> - [Python](https://www.python.org/)
-> - (*Volitelné - pokud preferujete uv*) [uv](https://github.com/astral-sh/uv)
-> - [Python Debugger Extension](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+V PowerShellu z tohoto adresáře:
 
-## Připravte prostředí
+```powershell
+python -m venv "$env:TEMP\mcp10-weather"
+$python = "$env:TEMP\mcp10-weather\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-Existují dva přístupy k nastavení prostředí pro tento projekt. Můžete si zvolit kterýkoliv podle své preference.
+Nechte server běžet. Jeho koncový bod je `http://127.0.0.1:3001/mcp`.
+Místo toho pro stdio spusťte `& $python .\src\__init__.py stdio` prostřednictvím klienta MCP
+; stdout je vyhrazen pro zprávy protokolu. Po dokončení zastavte HTTP server pomocí
+Ctrl+C.
 
-> Poznámka: Po vytvoření virtuálního prostředí si znovu načtěte VSCode nebo terminál, aby se použil Python z virtuálního prostředí.
+Pro uv nastavte `UV_PROJECT_ENVIRONMENT` na krátkou vyhrazenou cestu, například
+`$env:TEMP\mcp10-weather-uv`. Chcete-li použít zafixované tranzitivní závislosti, spusťte
+`uv sync --frozen --extra dev
+--python 3.13.17`, potom `uv run --frozen python src/__init__.py http`.
+Viz [poznámky k nastavení a platformám modulu](../../../README.md#install-and-test-the-complete-module).
 
-| Přístup | Kroky |
-| -------- | ----- |
-| Použití `uv` | 1. Vytvořte virtuální prostředí: `uv venv` <br>2. Spusťte příkaz VSCode "***Python: Select Interpreter***" a vyberte python z vytvořeného virtuálního prostředí <br>3. Nainstalujte závislosti (včetně vývojových): `uv pip install -r pyproject.toml --extra dev` |
-| Použití `pip` | 1. Vytvořte virtuální prostředí: `python -m venv .venv` <br>2. Spusťte příkaz VSCode "***Python: Select Interpreter***" a vyberte python z vytvořeného virtuálního prostředí<br>3. Nainstalujte závislosti (včetně vývojových): `pip install -e .[dev]` | 
+## Vyzkoušejte všechny funkce
 
-Po nastavení prostředí můžete spustit server na vašem lokálním vývojovém počítači přes Agent Builder jako MCP Klient, abyste mohli začít:
-1. Otevřete panel ladění ve VS Code. Vyberte `Debug in Agent Builder` nebo stiskněte `F5` pro spuštění ladění MCP serveru.
-2. Použijte Microsoft Foundry Toolkit Agent Builder k testování serveru s [tímto promptem](../../../../../../../../../../../open_prompt_builder). Server bude automaticky připojen k Agent Builderu.
-3. Klikněte na `Run` pro otestování serveru s promptem.
+Postupujte podle [sdíleného nastavení Inspectoru](../../../inspector/README.md) místo
+instalace starého balíku závislostí Inspector 2.0. Je volitelný a není
+součástí běhových závislostí serveru.
 
-**Gratulujeme**! Úspěšně jste spustili Weather MCP Server na vašem lokálním vývojovém počítači přes Agent Builder jako MCP Klient.
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+| Operace | Vstup | Očekávaný výsledek |
+| --- | --- | --- |
+| `server/discover` | Bez argumentů | Obsahuje `2026-07-28` a identitu serveru |
+| `tools/list` | Bez argumentů | `get_weather` se schématy vstupu a výstupu |
+| `tools/call` | `get_weather`, Seattle | `temperature_c: 21`, `condition: Sunny`, a zdrojem syntetických dat |
+| `resources/read` | `weather://guide` | Vysvětluje testovací data |
+| `prompts/get` | `weather_report`, Seattle | Upozornění na syntetická data |
 
-## Co šablona obsahuje
+Před čtením vypište prostředky a prompty. Prázdné lokality vracejí
+výsledek nástroje s `isError: true`; chybějící prostředky vyvolají chybu JSON-RPC
+`-32602`. SDK poskytuje povinné `resultType`, metadata identity a
+nápovědu mezipaměti bez vlastní serializace protokolu.
 
-| Složka / Soubor | Obsah                                     |
-| ------------ | -------------------------------------------- |
-| `.vscode`    | Soubory VSCode pro ladění                   |
-| `.aitk`      | Konfigurace pro Microsoft Foundry Toolkit                |
-| `src`        | Zdrojový kód pro weather mcp server   |
+Pro Agent Builder ručně přidejte místní koncový bod Streamable HTTP a
+vyberte vlastní dostupné nasazení. Není poskytována žádná `.aitk` konfigurace ani automatické
+připojení. Agent hostovaný v cloudu nemůže přistupovat k vašemu serveru na loopback adrese.
 
-## Jak ladit Weather MCP Server
+## Ladění a testování
 
-> Poznámky:
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) je vizuální vývojářský nástroj pro testování a ladění MCP serverů.
-> - Všechny režimy ladění podporují zarážky, takže můžete přidávat zarážky do kódu implementace nástroje.
+Zastavte stávající server, vyberte toto prostředí ve VS Code a spusťte:
 
-| Režim ladění | Popis | Kroky pro ladění |
-| ---------- | ----------- | --------------- |
-| Agent Builder | Ladění MCP serveru v Agent Builderu přes Microsoft Foundry Toolkit. | 1. Otevřete panel ladění ve VS Code. Vyberte `Debug in Agent Builder` a stiskněte `F5` pro spuštění ladění MCP serveru.<br>2. Použijte Microsoft Foundry Toolkit Agent Builder k testování serveru s [tímto promptem](../../../../../../../../../../../open_prompt_builder). Server bude automaticky připojen k Agent Builderu.<br>3. Klikněte na `Run` pro otestování serveru s promptem. |
-| MCP Inspector | Ladění MCP serveru pomocí MCP Inspectoru. | 1. Nainstalujte [Node.js](https://nodejs.org/)<br> 2. Nastavte Inspector: `cd inspector` && `npm install` <br> 3. Otevřete panel ladění ve VS Code. Vyberte `Debug SSE in Inspector (Edge)` nebo `Debug SSE in Inspector (Chrome)`. Stiskněte F5 pro spuštění ladění.<br> 4. Když se MCP Inspector spustí v prohlížeči, klikněte na tlačítko `Connect` pro připojení tohoto MCP serveru.<br> 5. Poté můžete `List Tools`, vybrat nástroj, zadat parametry a `Run Tool` pro ladění kódu serveru.<br> |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-## Výchozí porty a přizpůsobení
+Připojte Python Debugger k `127.0.0.1:5678`, nastavte zarážku v `get_weather`,
+a připojte Inspector samostatně. Není přednastaven žádný složený profil spuštění
+. Pro automatizované ověření nainstalujte
+[testovací prostředí v kořeni modulu](../../../README.md#install-and-test-the-complete-module),
+a pak spusťte z adresáře modulu:
 
-| Režim ladění | Porty | Definice | Přizpůsobení | Poznámka |
-| ---------- | ----- | ------------ | -------------- |-------------- |
-| Agent Builder | 3001 | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | Upravte [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) pro změnu uvedených portů. | Není |
-| MCP Inspector | 3001 (Server); 5173 a 3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | Upravte [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) pro změnu uvedených portů.| Není |
+```powershell
+& $python -m pytest -q tests\test_protocol.py tests\test_tools.py
+```
 
-## Zpětná vazba
+Testy pokrývají nástroj počasí, prostředek a prompt prostřednictvím skutečného SDK.
+Vizuální ladění a připojení Agent Builder vyžadují interaktivní kontrolu.
 
-Pokud máte nějakou zpětnou vazbu nebo návrhy k této šabloně, otevřete prosím issue na [Microsoft Foundry Toolkit GitHub repository](https://github.com/microsoft/vscode-ai-toolkit/issues)
+## Bezpečné nastavení HTTP
+
+Nastavte `PORT` před spuštěním, chcete-li vybrat jiný port, a aktualizujte URL klienta.
+Server přijímá pouze odpovídající hlavičky Host/a Origin pro loopback adresu. Nemá
+ověřování: nezveřejňujte jej přes tunel ani jej nenavazujte na veřejné rozhraní.
+Informace o autorizaci, TLS, izolaci a oprávněních pro jednotlivé uživatele v produkčním prostředí najdete v
+dokumentu [Hranice nasazení](../../../README.md#connect-and-deploy-safely).
+
+## Řešení problémů
+
+- Pokud se server nemůže spustit, protože port 3001 je obsazený, zastavte jiný
+  server nebo nastavte `PORT` a aktualizujte URL klienta.
+- Pokud se Inspector nemůže připojit, zkontrolujte, zda server běží a zda jste
+  pro URL loopback vybrali HTTP, nebo pro příkaz Pythonu stdio.
+- Pokud nástroj hlásí neplatnou lokalitu, zadejte neprázdný řetězec o délce nejvýše
+  120 znaků. Chybějící prostředek je chyba protokolu, nikoli údaj o počasí.
+
+Návrat na [Laboratoř 3](../../README.md).
 
 ---
 

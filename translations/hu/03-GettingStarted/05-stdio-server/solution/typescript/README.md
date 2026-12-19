@@ -1,124 +1,74 @@
-# MCP stdio Server - TypeScript Megoldás
+# TypeScript stdio-kiszolgáló
 
-> **⚠️ Fontos**: Ez a megoldás frissítve lett, hogy a **stdio transport**-ot használja, ahogyan azt az MCP Specifikáció 2025-06-18 ajánlja. Az eredeti SSE transport elavult.
+Ez a lecke a következő specifikációhoz igazodik: [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Áttekintés
+Futtass egy helyi MCP-kiszolgálót, amely szabványos bemeneten és kimeneten kommunikál.
+A gazdagép alfolyamatként indítja el a kiszolgálót, és strukturált JSON-RPC-
+kéréseket és válaszokat cserél ezeken az adatfolyamokon keresztül.
 
-Ez a TypeScript megoldás bemutatja, hogyan lehet MCP szervert építeni a jelenlegi stdio transport használatával. A stdio transport egyszerűbb, biztonságosabb, és jobb teljesítményt nyújt, mint a korábban használt SSE megközelítés.
+## Amit megtanulsz
+
+Eszközök felderítése és meghívása stdio-átvitellel.
 
 ## Előfeltételek
 
-- Node.js 18+ vagy újabb
-- npm vagy yarn csomagkezelő
+Használd a Node.js 26.14.0 LTS-t és a moduláris SDK 2.4.0-s verzióját.
+Ez a példa a következő [stdio-leckéhez kapcsolódik](../../README.md).
 
-## Telepítési útmutató
+## Beállítás és futtatás
 
-### 1. lépés: Függőségek telepítése
+Ebből a könyvtárból:
 
-```bash
-npm install
-```
-
-### 2. lépés: Projekt felépítése
-
-```bash
+```sh
+npm ci
 npm run build
-```
-
-## A szerver futtatása
-
-A stdio szerver másképp működik, mint a régi SSE szerver. Webszerver indítása helyett stdin/stdout-on keresztül kommunikál:
-
-```bash
-npm start
-```
-
-**Fontos**: A szerver látszólag lefagy - ez normális! JSON-RPC üzenetekre vár stdin-en keresztül.
-
-## A szerver tesztelése
-
-### 1. módszer: MCP Inspector használata (Ajánlott)
-
-```bash
 npm run inspector
 ```
 
-Ez a következőket teszi:
-1. A szervert alfolyamatként indítja
-2. Megnyit egy webes felületet teszteléshez
-3. Lehetővé teszi az összes szerver eszköz interaktív tesztelését
+Válaszd ki az Inspectorban a modern protokollkorszakot. Csak CLI-vel végzett ellenőrzéshez:
 
-### 2. módszer: Közvetlen parancssori tesztelés
-
-A teszteléshez az Inspectort közvetlenül is elindíthatod:
-
-```bash
-npx @modelcontextprotocol/inspector node build/index.js
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-### Elérhető eszközök
+Az eszközök listájában szerepel a(z) `add`, `multiply`, `get_greeting`, valamint a(z) `get_server_info`.
+Például a(z) `add` esetén a(z) `a` értéke `2` , a(z) `b` értéke pedig `3` esetén ezt adja vissza:
+`2 + 3 = 5`.
 
-A szerver az alábbi eszközöket biztosítja:
+Ha a csomagregisztered nem találja az Inspector 2.18.0-t, használd a következő
+[forrásból történő buildelési útmutatót](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+CLI-alapú alternatívaként.
 
-- **add(a, b)**: Két szám összeadása
-- **multiply(a, b)**: Két szám szorzása  
-- **get_greeting(name)**: Személyre szabott üdvözlés generálása
-- **get_server_info()**: Információk lekérése a szerverről
+Hívd meg a(z) `add(a,b)`, `multiply(a,b)`, `get_greeting(name)`, valamint a(z) `get_server_info()`.
+`serveStdio(createServer)` kezeli a felderítést és a modern kérésburkokat
+((az egyes kéréseket kísérő információkat)). Az SDK vezeték- `resultType`
+és gyorsítótár-mezőket ad hozzá a válasz teljességének és újrafelhasználásának leírásához; a hívóknak nem kell
+MCP-munkamenetet inicializálniuk. Az indítási diagnosztika az stderrre kerül, soha nem az stdoutra.
 
-### Tesztelés Claude Desktop segítségével
+`npm start` JSON-RPC-bemenetre vár, és nem nyit HTTP-portot. Egy gazdagép
+rendszerint maga indítja el ezt a folyamatot. Olyan gazdagépet használj, amely támogatja a `2026-07-28`
+felderítést, és rögzítsd ezt a verziót ahelyett, hogy az SDK alapértelmezéséből indulnál ki.
 
-Ha ezt a szervert Claude Desktop-pal szeretnéd használni, add hozzá ezt a konfigurációt a `claude_desktop_config.json` fájlhoz:
+## Hibaelhárítás
 
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "node",
-      "args": ["path/to/build/index.js"]
-    }
-  }
-}
-```
+Ha az Inspector nem tudja elindítani a kiszolgálót, ellenőrizd, hogy a(z) `npm ci` és a(z) `npm run build`
+sikeresen lefutott-e ebben a könyvtárban, mielőtt újrapróbálkozol.
 
-## Projekt struktúrája
+## Ellenőrizd, hogy megértetted-e
 
-```
-typescript/
-├── src/
-│   └── index.ts          # Main server implementation
-├── build/                # Compiled JavaScript (generated)
-├── package.json          # Project configuration
-├── tsconfig.json         # TypeScript configuration
-└── README.md            # This file
-```
+Nyit-e a(z) `npm start` HTTP-portot? Nem. A kiszolgáló stdio-üzenetekre vár.
 
-## Fő különbségek az SSE-hez képest
+## Összefoglalás
 
-**stdio transport (Jelenlegi):**
-- ✅ Egyszerűbb beállítás - nincs szükség HTTP szerverre
-- ✅ Jobb biztonság - nincs HTTP végpont
-- ✅ Alfolyamat-alapú kommunikáció
-- ✅ JSON-RPC stdin/stdout-on keresztül
-- ✅ Jobb teljesítmény
+Az MCP-gazdagép alfolyamatként indítja el a kiszolgálót, és stdio-n keresztül cserél üzeneteket.
 
-**SSE transport (Elavult):**
-- ❌ Express szerver beállítását igényelte
-- ❌ Bonyolult útvonal- és munkamenet-kezelést igényelt
-- ❌ Több függőség (Express, HTTP kezelés)
-- ❌ További biztonsági megfontolások
-- ❌ Az MCP 2025-06-18 szerint elavult
+## Mi következik?
 
-## Fejlesztési tippek
-
-- Használj `console.error()`-t naplózáshoz (soha ne `console.log()`-ot, mivel az stdout-ra ír)
-- Tesztelés előtt építsd fel a projektet `npm run build` paranccsal
-- Tesztelj az Inspectorral vizuális hibakereséshez
-- Győződj meg róla, hogy minden JSON üzenet megfelelően van formázva
-- A szerver automatikusan kezeli a zökkenőmentes leállítást SIGINT/SIGTERM esetén
-
-Ez a megoldás követi a jelenlegi MCP specifikációt, és bemutatja a stdio transport TypeScript alapú implementációjának legjobb gyakorlatait.
+Folytasd ezzel: [Streamable HTTP](../../../06-http-streaming/README.md).
 
 ---
 
-**Felelősség kizárása**:  
-Ez a dokumentum az AI fordítási szolgáltatás, a [Co-op Translator](https://github.com/Azure/co-op-translator) segítségével lett lefordítva. Bár törekszünk a pontosságra, kérjük, vegye figyelembe, hogy az automatikus fordítások hibákat vagy pontatlanságokat tartalmazhatnak. Az eredeti dokumentum az eredeti nyelvén tekintendő hiteles forrásnak. Fontos információk esetén javasolt professzionális emberi fordítást igénybe venni. Nem vállalunk felelősséget semmilyen félreértésért vagy téves értelmezésért, amely a fordítás használatából eredhet.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Jogi nyilatkozat**:
+Ez a dokumentum az AI fordítási szolgáltatás, a [Co-op Translator](https://github.com/Azure/co-op-translator) segítségével készült. Bár az pontosságra törekszünk, kérjük, vegye figyelembe, hogy az automatikus fordítások hibákat vagy pontatlanságokat tartalmazhatnak. Az eredeti dokumentum az anyanyelvén tekintendő hiteles forrásnak. Fontos információk esetén professzionális emberi fordítást javasolunk. Nem vállalunk felelősséget semmilyen félreértésért vagy téves értelmezésért, amely ebből a fordításból ered.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

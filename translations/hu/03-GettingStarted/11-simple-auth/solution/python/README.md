@@ -1,77 +1,98 @@
-# Mintapéldák futtatása
+# Hatókörhöz kötött OAuth-hozzáférési tokenek ellenőrzése
 
-## Környezet létrehozása
+Ez a lecke a következőt célozza: [MCP-specifikáció 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-```sh
-python -m venv venv
-source ./venv/bin/activate
+Futtasson helyi MCP-kiszolgálót, amely megbízható kibocsátótól származó, hatókörhöz kötött tokeneket fogad el.
+
+## Mit fog megtanulni
+
+Ellenőrizze a token aláírását és claimjeit, és követeljen meg egy adott hatókört.
+
+## Előfeltételek
+
+Használja a CPythont **3.13.17**, **mcp==2.3.0**, és **PyJWT==2.15.1**.
+Megbízható kibocsátóra van szüksége, amely hozzáférési tokent tud kibocsátani ehhez a helyi erőforráshoz.
+A JWT, az RS256 és a JWKS terminológiájáról lásd a
+[JWT-labort](../../code/jwt-lab/python/README.md).
+
+## Beállítás és futtatás
+
+Ebből a könyvtárból:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-## Függőségek telepítése
+macOS vagy Linux rendszeren használja a `source .venv/bin/activate` és
+`[ -e .env ] || cp .env.example .env`. A másolási lépés megőrzi a már meglévő
+`.env` fájlt.
+Állítsa be a `OAUTH_ISSUER`, `OAUTH_JWKS_URL`értéket, és a `MCP_RESOURCE` értékét a megbízható
+engedélyezési kiszolgálóhoz és a helyi végponthoz. Az erőforrásnak
+`http://127.0.0.1:8000/mcp` értékűnek kell lennie ehhez az indítási parancshoz.
+Szerezzen be hozzáférési tokent az adott erőforráshoz tartozó/közönséggel és a pontos hatókörrel
+`Admin.Write`; állítsa be a `MCP_ACCESS_TOKEN`értéket. Az ellenőrző megköveteli a `iss`, `aud`,
+`exp`, `iat`, `sub`, `client_id`értéket, valamint egy szóközzel elválasztott `scope` karakterláncot.
+A kibocsátó konfigurációja legyen összhangban a token pontos kibocsátói URL-jével.
+Helyi fejlesztésen kívül használjon HTTPS-t a kibocsátóhoz és a JWKS-hez.
 
-```sh
-pip install "mcp[cli]" dotenv PyJWT requeests
-```
-
-## Token generálása
-
-Generálnod kell egy tokent, amelyet az ügyfél használni fog a szerverrel való kommunikációhoz.
-
-Hívd meg:
-
-```sh
-python util.py
-```
-
-## Kód futtatása
-
-Futtasd a kódot ezzel:
-
-```sh
+```powershell
 python server.py
 ```
 
-Egy külön terminálban írd be:
+Egy másik terminálban, ugyanazzal a környezettel futtassa a következőt: `python client.py`.
+Az eredmény az aktuális időt tartalmazza, `+00:00` UTC-eltolással.
+Soha ne véglegesítse a következőt: `.env`. `util.py` tokeneket ellenőriz; többé nem generál
+tokeneket, és nem ír hitelesítő adatokat ide: `.env`.
 
-```sh
-python client.py
-```
+## Mit tanul meg és mit ellenőriz
 
-A szerver termináljában valami ilyesmit kell látnod:
+A kiszolgáló a konfigurált JWKS URL-en keresztül ellenőrzi az RS256-aláírásokat,
+a kibocsátót, a közönséget, a lejáratot, az identitásra vonatkozó claim-eket és a pontos hatókör-tagságot.
+Az SDK `AuthSettings(validate_token_resource=True)` erőforrás-hozzárendelést ad hozzá.
+Az SDK RFC 9728 szerinti védett erőforrás-metaadatokat és 401-es kihívásokat biztosít;
+az RFC 8707 az ehhez az erőforráshoz köti a kibocsátott tokeneket.
+A kiszolgáló nem továbbítja a hozzáférési tokeneket másik szolgáltatásnak.
 
-```text
-Valid token, proceeding...
-User exists, proceeding...
-User has required scope, proceeding...
-```
+Az [alapszakasz](../../code/basic/python/README.md) ugyanezt az ellenőrzőt használja, de
+megköveteli a `mcp:read`értéket; ez a szakasz egy másik engedélyezési szabályzatot mutat be.
+A [JWT-labor](../../code/jwt-lab/python/README.md) az aláírásokat magyarázza, nem pedig az
+OAuth-tokenek kibocsátását. Egyik szakasz sem helyettesít valódi engedélyezési kiszolgálót.
 
-Az ügyfél ablakában hasonló szöveget kell látnod:
+Futtassa a [közös Python-teszteket](../../../tests/python/README.md) a
+tároló gyökeréből. A tesztek valódi HTTP-figyelőt és csak tesztelésre szolgáló JWKS-kibocsátót, hibás bearer fejléceket, érvénytelen aláírásokat, kibocsátó-
+közönség-,/lejárati/hibákat, pontos hatókör-ellenőrzéseket, metaadatokat, UTC-időbélyegeket, valamint Host-
+és Origin-ellenőrzéseket tesztelnek./Ezek az offline tesztek nem igazolják a külső kibocsátóval való integrációt vagy az interaktív
+bejelentkezést;
+a PKCE-hez/külön konfigurált engedélyezési kiszolgáló szükséges.
 
-```text
-Tool result: meta=None content=[TextContent(type='text', text='{\n  "current_time": "2025-10-06T17:37:39.847457",\n  "timezone": "UTC",\n  "timestamp": 1759772259.847457,\n  "formatted": "2025-10-06 17:37:39"\n}', annotations=None, meta=None)] structuredContent={'current_time': '2025-10-06T17:37:39.847457', 'timezone': 'UTC', 'timestamp': 1759772259.847457, 'formatted': '2025-10-06 17:37:39'} isError=False
-```
+Forrásminta: [a hivatalos SDK engedélyezési megoldása](https://py.sdk.modelcontextprotocol.io/run/authorization/).
 
-Ez azt jelenti, hogy minden működik.
+## Ellenőrizze, mit tanult
 
-### Módosítsd az információt, hogy láthasd, hogyan hibázik
+Kibocsát tokeneket ez a kiszolgáló? Nem. Egy konfigurált engedélyezési
+kiszolgálótól származó hozzáférési tokeneket ellenőriz.
 
-Keresd meg ezt a kódot a *server.py*-ben:
+## Hibaelhárítás
 
-```python
- if not has_scope(has_header, "Admin.Write"):
-```
+Ha az ügyfél nem tud csatlakozni, ellenőrizze, hogy a kiszolgáló a 8000-es porton fut-e.
+401-es vagy 403-as válasz esetén ellenőrizze a token kibocsátóját, közönségét és lejáratát, valamint azt, hogy a
+`Admin.Write` hatókör egyezik-e a beállításokkal. Ne ossza meg a tokent, és az azt tartalmazó naplókat
+sem.
 
-Módosítsd úgy, hogy "User.Write"-t írjon. A jelenlegi tokened nem rendelkezik ezzel a jogosultsági szinttel, így ha újraindítod a szervert és megpróbálod újra futtatni az ügyfelet, a szerver termináljában valami ehhez hasonló hibát kell látnod:
+## Összefoglalás
 
-```text
-Valid token, proceeding...
-User exists, proceeding...
--> Missing required scope!
-```
+A kiszolgáló ellenőrzi a kibocsátótól kapott tokeneket, és érvényesíti a megkövetelt hatókört.
 
-Visszaállíthatod a szerver kódját az eredetire, vagy generálhatsz egy új tokent, amely tartalmazza ezt a további jogosultságot – rajtad múlik.
+## Mi következik
+
+Folytassa az [OAuth-résszel.](../../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
 ---
 
-**Felelősség kizárása**:  
-Ez a dokumentum az [Co-op Translator](https://github.com/Azure/co-op-translator) AI fordítási szolgáltatás segítségével lett lefordítva. Bár törekszünk a pontosságra, kérjük, vegye figyelembe, hogy az automatikus fordítások hibákat vagy pontatlanságokat tartalmazhatnak. Az eredeti dokumentum az eredeti nyelvén tekintendő hiteles forrásnak. Kritikus információk esetén javasolt professzionális emberi fordítást igénybe venni. Nem vállalunk felelősséget semmilyen félreértésért vagy téves értelmezésért, amely a fordítás használatából eredhet.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Jogi nyilatkozat**:
+Ez a dokumentum az AI fordítási szolgáltatás, a [Co-op Translator](https://github.com/Azure/co-op-translator) segítségével készült. Bár az pontosságra törekszünk, kérjük, vegye figyelembe, hogy az automatikus fordítások hibákat vagy pontatlanságokat tartalmazhatnak. Az eredeti dokumentum az anyanyelvén tekintendő hiteles forrásnak. Fontos információk esetén professzionális emberi fordítást javasolunk. Nem vállalunk felelősséget semmilyen félreértésért vagy téves értelmezésért, amely ebből a fordításból ered.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

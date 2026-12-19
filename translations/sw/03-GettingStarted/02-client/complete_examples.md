@@ -1,162 +1,175 @@
-# Mifano Kamili za Wateja wa MCP
+# Mifano ya wateja huru wa MCP
 
-Hili jalada lina mifano kamili na inayofanya kazi ya wateja wa MCP katika lugha mbalimbali za programu. Kila mteja anaonyesha utendaji wote ulioelezwa katika mafunzo ya README.md kuu.
+Somo hili linahusu [vipimo vya MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Wateja Waliopo
+Mifano hii huru inakamilisha [mafunzo ya mteja](./README.md).
+Chagua lugha moja ili kuona jinsi mteja anavyogundua seva na kuita zana zake.
+Mifano hii haitoi shughuli zinazofanana zote.
+
+## Utakayojifunza
+
+Tambua usafirishaji, anzisha mteja, na ukague matokeo ya zana zake.
+
+## Mahitaji ya awali
+
+Kamilisha [seva ya kwanza](../01-first-server/README.md) na
+[mteja wa kwanza](./README.md) masomo. Sakinisha mazingira ya utekelezaji wa lugha na
+vitegemezi vilivyoorodheshwa kwa mfano utakaochagua. Java inaunganishwa na seva ambayo tayari
+inaendesha; mifano mingine inaanzisha seva zake kupitia ingizo sanifu na
+matokeo (stdio).
+
+## Wateja wanaopatikana
 
 ### 1. Mteja wa Java (`client_example_java.java`)
 
-- **Usafirishaji**: SSE (Matukio Yanayotumwa na Seva) kupitia HTTP
-- **Seva Lengwa**: `http://localhost:8080`
+- **Usafirishaji**: HTTP inayoweza kutiririshwa
+- **Seva lengwa**: `http://127.0.0.1:8080/mcp`
 - **Vipengele**:
-  - Kuanzisha muunganisho na ping
-  - Orodha ya zana
-  - Operesheni za kikokotoo (kujumlisha, kutoa, kuzidisha, kugawa, msaada)
-  - Kushughulikia makosa na uchimbaji wa matokeo
+  - Ugunduzi wa kisasa na uwezo wa seva
+  - Kuorodhesha zana
+  - Shughuli za kikokotoo (jumlisha, toa, zidisha, gawanya, usaidizi)
+  - Huchapisha matokeo ya zana
 
-**Kukimbia:**
+**Kuendesha:**
 
-```bash
-# Ensure your MCP server is running on localhost:8080
-javac client_example_java.java
-java client_example_java
+Faili hutangaza `SDKClient` na hutumia SDK rasmi ya kisasa ya Java 2.2.0.
+Anzisha seva ya kwanza ya Java, kisha unda programu kutoka nakala hii huru kwa Java 25
+na Maven 3.9.16 kutoka saraka hii. Mfano huu wa PowerShell hutumia saraka ya muda ya
+matokeo bila kubadilisha msimbo chanzo wa suluhisho:
+
+```powershell
+mvn -B -ntp -f solution/java/pom.xml dependency:build-classpath "-Dmdep.outputFile=target/classpath.txt"
+$classpath = Get-Content solution/java/target/classpath.txt -Raw
+$output = Join-Path ([System.IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString())
+New-Item $output -ItemType Directory | Out-Null
+Copy-Item client_example_java.java "$output/SDKClient.java"
+javac -cp $classpath -d $output "$output/SDKClient.java"
+java -cp "$output$([System.IO.Path]::PathSeparator)$classpath" com.microsoft.mcp.sample.client.SDKClient
 ```
 
-### 2. Mteja wa C# (`client_example_csharp.cs`)
+Ondoa saraka hiyo maalum ya muda ukimaliza.
+Matokeo yanajumuisha zana zinazopatikana na matokeo ya shughuli za
+kikokotoo na zana ya usaidizi.
 
-- **Usafirishaji**: Stdio (Ingizo/Toleo la Kawaida)
-- **Seva Lengwa**: Seva ya MCP ya .NET ya ndani kupitia dotnet run
+### 2. C# Mteja (`client_example_csharp.cs`)
+
+- **Usafirishaji**: Stdio (Ingizo Sanifu/Matokeo)
+- **Seva lengwa**: Seva ya kwanza ya .NET iliyokusanywa, iliyoanzishwa kwa `dotnet`
 - **Vipengele**:
-  - Kuanza seva kiotomatiki kupitia usafirishaji wa stdio
-  - Orodha ya zana na rasilimali
-  - Operesheni za kikokotoo
-  - Kuchambua matokeo ya JSON
-  - Kushughulikia makosa kwa kina
+  - Kuanzisha seva kiotomatiki kupitia usafirishaji wa stdio
+  - Kuorodhesha zana
+  - Zana ya `add` zana (SDK ya C# huchapisha mbinu hiyo `Add` kama `add`)
+  - Utoaji wa matokeo ya maandishi kutoka `CallToolResult`
 
-**Kukimbia:**
+**Kuendesha:** tumia .NET SDK 10.0.404. Kutoka saraka hii, tengeneza seva,
+kisha unda mradi wa koni karibu na mfano huu:
 
 ```bash
+dotnet build ../01-first-server/solution/dotnet/dotnet.csproj --configuration Debug
+dotnet new console -f net10.0 -o csharp-example
+cd csharp-example
+dotnet add package ModelContextProtocol --version 2.4.1
+cp ../client_example_csharp.cs Program.cs
 dotnet run
 ```
 
+Orodha ya zana na `Add 5 + 3 = Sum 8` zinaonekana kwenye matokeo.
+Chagua saraka mpya `csharp-example` ili usifute faili zilizopo.
+
 ### 3. Mteja wa TypeScript (`client_example_typescript.ts`)
 
-- **Usafirishaji**: Stdio (Ingizo/Toleo la Kawaida)
-- **Seva Lengwa**: Seva ya MCP ya Node.js ya ndani
+- **Usafirishaji**: Stdio (Ingizo Sanifu/Matokeo)
+- **Seva lengwa**: Seva ya TypeScript kutoka `01-first-server/solution/typescript`
 - **Vipengele**:
-  - Msaada kamili wa itifaki ya MCP
-  - Operesheni za zana, rasilimali, na maelekezo
-  - Operesheni za kikokotoo
-  - Kusoma rasilimali na kutekeleza maelekezo
-  - Kushughulikia makosa kwa nguvu
+  - Kuorodhesha zana na zana ya `add` zana
+  - Kuorodhesha na kusoma violezo vya rasilimali `greeting://World`
+  - Kuorodhesha vidokezi na kidokezi cha `review-code` kidokezi
+  - Hufunga muunganisho ili mchakato ukome
 
-**Kukimbia:**
+**Kuendesha:** kwa Node.js 26.14.0, mteja huanzisha seva kwa kutumia
+`node build/index.js`, kwa hivyo iendeshe kutoka mradi wa TypeScript wa seva ya kwanza.
+Hakikisha kuwa `src/client_example_typescript.ts` haipo kabla ya kunakili:
 
 ```bash
-# First compile TypeScript (if needed)
+cd ../01-first-server/solution/typescript
+npm ci
+cp ../../../02-client/client_example_typescript.ts src/
 npm run build
-
-# Then run the client
-npm run client
-# or
-node client_example_typescript.js
+node build/client_example_typescript.js
 ```
+
+Matokeo yanajumuisha `Add 5 + 3 = 8`, rasilimali ya salamu na kidokezi cha ukaguzi.
+Nakala inabaki kwenye saraka ya mradi wa `src` seva ya kwanza.
 
 ### 4. Mteja wa Python (`client_example_python.py`)
 
-- **Usafirishaji**: Stdio (Ingizo/Toleo la Kawaida)  
-- **Seva Lengwa**: Seva ya MCP ya Python ya ndani
+- **Usafirishaji**: Stdio (Ingizo Sanifu/Matokeo)  
+- **Seva lengwa**: Seva ya Python kutoka `01-first-server/solution/python`
 - **Vipengele**:
-  - Muundo wa async/await kwa operesheni
-  - Kugundua zana na rasilimali
-  - Kupima operesheni za kikokotoo
-  - Kusoma maudhui ya rasilimali
-  - Mpangilio wa msingi wa darasa
+  - Muundo wa/async/await kwa shughuli
+  - Ugunduzi wa zana na zana za `add` na `subtract` zana
+  - Kuorodhesha na kusoma violezo vya rasilimali `greeting://World`
 
-**Kukimbia:**
+**Kuendesha:** kutoka saraka hii, tumia CPython 3.13.17 na mazingira pepe
+yenye SDK ya MCP ya Python iliyosakinishwa. Tazama
+[mwongozo wa seva ya kwanza ya Python](../01-first-server/solution/python/README.md).
 
 ```bash
+python -m pip install "mcp==2.3.0"
 python client_example_python.py
 ```
 
-## Vipengele vya Kawaida Kati ya Wateja Wote
-
-Kila utekelezaji wa mteja unaonyesha:
-
-1. **Usimamizi wa Muunganisho**
-   - Kuanzisha muunganisho na seva ya MCP
-   - Kushughulikia makosa ya muunganisho
-   - Usimamizi sahihi wa rasilimali na kusafisha
-
-2. **Ugunduzi wa Seva**
-   - Kuorodhesha zana zinazopatikana
-   - Kuorodhesha rasilimali zinazopatikana (ikiwa zinasaidiwa)
-   - Kuorodhesha maelekezo yanayopatikana (ikiwa yanasaidiwa)
-
-3. **Utekelezaji wa Zana**
-   - Operesheni za msingi za kikokotoo (kujumlisha, kutoa, kuzidisha, kugawa)
-   - Amri ya msaada kwa taarifa za seva
-   - Uwasilishaji sahihi wa hoja na kushughulikia matokeo
-
-4. **Kushughulikia Makosa**
-   - Makosa ya muunganisho
-   - Makosa ya utekelezaji wa zana
-   - Kushindwa kwa neema na maoni kwa mtumiaji
-
-5. **Usindikaji wa Matokeo**
-   - Kuchimba maudhui ya maandishi kutoka kwa majibu
-   - Kuweka muundo wa matokeo kwa usomaji rahisi
-   - Kushughulikia miundo tofauti ya majibu
-
-## Mahitaji
-
-Kabla ya kukimbia wateja hawa, hakikisha una:
-
-1. **Seva ya MCP inayolingana inayoendesha** (kutoka `../01-first-server/`)
-2. **Vitegemezi vinavyohitajika vimesakinishwa** kwa lugha uliyochagua
-3. **Muunganisho sahihi wa mtandao** (kwa usafirishaji unaotegemea HTTP)
+Matokeo yanaorodhesha zana, matokeo ya kujumlisha na kutoa, na salamu.
+Uwakilishaji halisi wa matokeo yaliyopangwa hutegemea SDK.
 
 ## Tofauti Muhimu Kati ya Utekelezaji
 
-| Lugha       | Usafirishaji | Kuanza Seva   | Muundo wa Async | Maktaba Muhimu       |
-|-------------|-------------|---------------|-----------------|---------------------|
-| Java        | SSE/HTTP    | Nje           | Synkroni        | WebFlux, MCP SDK    |
-| C#          | Stdio       | Kiotomatiki   | Async/Await     | .NET MCP SDK        |
-| TypeScript  | Stdio       | Kiotomatiki   | Async/Await     | Node MCP SDK        |
-| Python      | Stdio       | Kiotomatiki   | AsyncIO         | Python MCP SDK      |
-| Rust        | Stdio       | Kiotomatiki   | Async/Await     | Rust MCP SDK, Tokio |
+| Lugha | Usafirishaji | Uanzishaji wa seva | Utekelezaji | SDK |
+| --- | --- | --- | --- | --- |
+| Java | HTTP inayoweza kutiririshwa | Ya nje | Sawazishi | SDK ya MCP ya Java |
+| C# | Stdio | Otomatiki | Asinkroni/await | SDK ya MCP ya .NET |
+| TypeScript | Stdio | Otomatiki | Asinkroni/await | SDK ya MCP ya Node |
+| Python | Stdio | Otomatiki | AsyncIO | SDK ya MCP ya Python |
 
-## Hatua Zifuatazo
+## Pima uelewa wako
 
-Baada ya kuchunguza mifano hii ya wateja:
+Ni mfano upi unaohitaji seva ianzishwe kando? Mteja wa Java; wateja wa stdio
+huanzisha seva zao wenyewe.
 
-1. **Badilisha wateja** ili kuongeza vipengele au operesheni mpya
-2. **Unda seva yako mwenyewe** na uijaribu na wateja hawa
-3. **Jaribu usafirishaji tofauti** (SSE dhidi ya Stdio)
-4. **Jenga programu ngumu zaidi** inayojumuisha utendaji wa MCP
+## Muhtasari
 
-## Kutatua Tatizo
+Wateja hawa wanaonyesha ugunduzi na miito ya zana kwa kutumia HTTP au stdio.
 
-### Masuala ya Kawaida
+## Nini kinafuata
 
-1. **Muunganisho umekataliwa**: Hakikisha seva ya MCP inaendesha kwenye bandari/njia inayotarajiwa
-2. **Moduli haikupatikana**: Sakinisha MCP SDK inayohitajika kwa lugha yako
-3. **Ruhusa imekataliwa**: Angalia ruhusa za faili kwa usafirishaji wa stdio
-4. **Zana haikupatikana**: Thibitisha seva inatekeleza zana zinazotarajiwa
+Endelea kwenye [somo la mteja wa LLM](../03-llm-client/README.md).
 
-### Vidokezo vya Urekebishaji
+## Utatuzi wa matatizo
 
-1. **Washa ufuatiliaji wa kina** katika MCP SDK yako
-2. **Angalia kumbukumbu za seva** kwa ujumbe wa makosa
-3. **Thibitisha majina ya zana na saini** yanalingana kati ya mteja na seva
-4. **Jaribu na MCP Inspector** kwanza ili kuthibitisha utendaji wa seva
+### Matatizo ya Kawaida
+
+1. **Muunganisho umekataliwa**: Kwa Java, kagua seva na sehemu ya mwisho.
+2. **Moduli haijapatikana**: Sakinisha SDK ya MCP inayohitajika kwa lugha yako
+3. **Ruhusa imekataliwa**: Kagua ruhusa za faili kwa usafirishaji wa stdio
+4. **Zana haijapatikana**: Thibitisha kuwa seva inatekeleza zana zinazotarajiwa
+
+### Vidokezo vya Utatuzi
+
+1. **Washa uandishi wa kumbukumbu wa kina** kwenye SDK yako ya MCP
+2. **Kagua kumbukumbu za seva** ili kuona ujumbe wa hitilafu
+3. **Thibitisha kuwa majina na saini za zana** zinalingana kati ya mteja na seva
+4. **Jaribu kwa kutumia MCP Inspector** kwanza ili kuthibitisha utendaji wa seva
 
 ## Nyaraka Zinazohusiana
 
 - [Mafunzo Makuu ya Mteja](./README.md)
-- [Mifano ya Seva ya MCP](../../../../03-GettingStarted/01-first-server)
-- [MCP na Muunganisho wa LLM](../../../../03-GettingStarted/03-llm-client)
+- [Mifano ya Seva ya MCP](../01-first-server/README.md)
+- [MCP yenye Muunganisho wa LLM](../03-llm-client/README.md)
 - [Nyaraka Rasmi za MCP](https://modelcontextprotocol.io/)
 
-**Kanusho**:  
-Hati hii imetafsiriwa kwa kutumia huduma ya tafsiri ya AI [Co-op Translator](https://github.com/Azure/co-op-translator). Ingawa tunajitahidi kwa usahihi, tafadhali fahamu kuwa tafsiri za kiotomatiki zinaweza kuwa na makosa au kutokuwa sahihi. Hati ya asili katika lugha yake ya awali inapaswa kuzingatiwa kama chanzo cha mamlaka. Kwa taarifa muhimu, inashauriwa kutumia tafsiri ya kitaalamu ya binadamu. Hatutawajibika kwa maelewano mabaya au tafsiri zisizo sahihi zinazotokana na matumizi ya tafsiri hii.
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Kionyozo**:
+Hati hii imetafsiriwa kwa kutumia huduma ya tafsiri ya AI [Co-op Translator](https://github.com/Azure/co-op-translator). Ingawa tunajitahidi kupata usahihi, tafadhali fahamu kwamba tafsiri za kiotomatiki zinaweza kuwa na makosa au upungufu wa usahihi. Hati ya asili katika lugha yake halisi inapaswa kuchukuliwa kama chanzo cha mamlaka. Kwa taarifa muhimu, tafsiri ya kitaalamu inayofanywa na binadamu inapendekezwa. Hatutojibu kwa kuelewa vibaya au tafsiri potofu zinazotokea kutokana na matumizi ya tafsiri hii.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

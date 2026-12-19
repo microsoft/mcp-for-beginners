@@ -1,153 +1,226 @@
-## Kupima na Kuchunguza Hitilafu
+# Kupima na kutatua hitilafu
 
-Kabla hujaanza kupima server yako ya MCP, ni muhimu kuelewa zana zilizopo na mbinu bora za kuchunguza hitilafu. Kupima kwa ufanisi kunahakikisha server yako inafanya kazi kama inavyotarajiwa na kukusaidia kubaini na kutatua matatizo haraka. Sehemu inayofuata inaelezea mbinu zinazopendekezwa za kuthibitisha utekelezaji wa MCP wako.
+Somo hili linalenga [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Kiwango:** Cha kati. **Makadirio ya muda wa kupanga:** Dakika 45–90, bila kujumuisha usanidi.
+**Sharti la awali:** [Inspector](../13-mcp-inspector/README.md) na hatua ya usalama
+iliyoelezwa katika [njia ya kujifunza](../README.md#your-learning-path).
+
+**Mfuatano wa masomo:**
+[Iliyotangulia: Entra](../../05-AdvancedTopics/mcp-security-entra/README.md) |
+[Inayofuata: Usambazaji](../09-deployment/README.md).
+
+Kabla ya kuanza kupima seva yako ya MCP, ni muhimu kuelewa zana zinazopatikana na mbinu bora za kutatua hitilafu. Upimaji unaofaa huhakikisha seva yako inafanya kazi inavyotarajiwa na hukusaidia kutambua na kutatua matatizo kwa haraka. Sehemu ifuatayo inaeleza mbinu zinazopendekezwa za kuthibitisha utekelezaji wako wa MCP.
 
 ## Muhtasari
 
-Somo hili linashughulikia jinsi ya kuchagua mbinu sahihi ya kupima na zana bora zaidi za kupima.
+Somo hili linaeleza jinsi ya kuchagua mbinu sahihi ya upimaji na zana bora zaidi ya kupima.
+
+Lango la [upstream lililobandikwa](../../.github/conformance/README.md) sasa hupima
+majukumu yote mawili: hali 37 zinazohitajika za seva na hali 32 zinazohitajika za mteja wa Python SDK,
+pamoja na vidhibiti hasi na ushahidi wa mawasiliano uliorekodiwa. Kazi ya seva inayopitisha
+jaribio na inayozingatia msingi bado huripoti hitilafu zake zinazojulikana; si
+upitishaji safi wa ulinganifu. Lango la mteja halina msingi wa hitilafu, na hali yake ya kipekee ya
+mock ya urithi iliyoandikwa si ushahidi wa mawasiliano wa Julai.
 
 ## Malengo ya Kujifunza
 
 Mwisho wa somo hili, utaweza:
 
-- Eleza mbinu mbalimbali za kupima.
-- Tumia zana tofauti kupima msimbo wako kwa ufanisi.
+- Kueleza mbinu mbalimbali za upimaji.
+- Kutumia zana mbalimbali kupima msimbo wako kwa ufanisi.
 
 
-## Kupima Servers za MCP
+## Kupima Seva za MCP
 
-MCP hutoa zana zinazokusaidia kupima na kuchunguza hitilafu za seva zako:
+MCP hutoa zana za kukusaidia kupima na kutatua hitilafu za seva zako:
 
-- **MCP Inspector**: Zana ya amri inayoweza kuendeshwa kama zana ya CLI na pia kama zana ya kuona.
-- **Upimaji kwa mkono**: Unaweza kutumia zana kama curl kuendesha maombi ya wavuti, lakini zana yoyote inayoweza kuendesha HTTP itatosha.
-- **Upimaji wa vitengo**: Inawezekana kutumia mfumo wa upimaji unaouc prefer ili kupima vipengele vya server na mteja.
+- **MCP Inspector**: Zana ya mstari wa amri inayoweza kutumika kama zana ya CLI na pia kama zana ya kuona.
+- **Upimaji wa mikono**: Unaweza kutumia zana kama curl kutuma maombi ya wavuti, lakini zana yoyote inayoweza kutumia HTTP itafaa.
+- **Upimaji wa vitengo**: Unaweza kutumia mfumo wowote wa upimaji unaopendelea kupima vipengele vya seva na mteja.
 
 ### Kutumia MCP Inspector
 
-Tumeelezea matumizi ya zana hii katika masomo yaliyopita lakini hebu tuchukulie kidogo kwa kiwango cha juu. Ni zana iliyojengwa kwa Node.js na unaweza kuitumia kwa kuwaita faili la `npx` ambalo litasakinisha na kuendesha zana kwa muda wa ombi lako na kisha kujisafisha.
+Inspector imejengwa kwa kutumia Node.js. Amri ya `npx` inaweza kupakua kifurushi
+ikiwa hakipatikani tayari kwenye kompyuta yako; npm inaweza kuhifadhi kifurushi kilichopakuliwa kwenye akiba.
 
-[MCP Inspector](https://github.com/modelcontextprotocol/inspector) inakusaidia:
+MCP Inspector [MCP Inspector](https://github.com/modelcontextprotocol/inspector) hukusaidia:
 
-- **Kugundua Uwezo wa Server**: Kugundua kwa moja kwa moja rasilimali, zana na maelekezo yanayopatikana
-- **Kujaribu Uendeshaji wa Zana**: Jaribu vigezo tofauti na uone majibu kwa wakati halisi
-- **Kuangalia Metadata za Server**: Chunguza taarifa za server, skimu, na usanidi
+- **Kugundua Uwezo wa Seva**: Kutambua kiotomatiki rasilimali, zana na vidokezo vinavyopatikana
+- **Kujaribu Utekelezaji wa Zana**: Kujaribu vigezo tofauti na kuona majibu kwa wakati halisi
+- **Kuangalia Metadata ya Seva**: Kuchunguza maelezo, miundo ya data na usanidi wa seva
 
-Kuendesha zana kawaida huenda hivi:
+Unda [seva ya kwanza ya TypeScript](../01-first-server/solution/typescript/README.md)
+na utekeleze amri ifuatayo kutoka kwenye saraka yake:
 
 ```bash
-npx @modelcontextprotocol/inspector node build/index.js
+npx @modelcontextprotocol/inspector@2.18.0 node build/index.js
 ```
 
-Amri hapo juu inaanzisha MCP na kiolesura chake cha kuona na kuanzisha kiolesura cha wavuti cha ndani kwenye kivinjari chako. Unaweza kutarajia kuona dashibodi ikionyesha seva zako za MCP zilizosajiliwa, zana zao zinazopatikana, rasilimali, na maelekezo. Kiolesura kinakuruhusu kujaribu uendeshaji wa zana kwa njia ya mwingiliano, kuchunguza metadata ya server, na kuona majibu kwa wakati halisi, kufanya iwe rahisi kuthibitisha na kuchunguza hitilafu katika utekelezaji wa seva zako za MCP.
+Amri hii huanzisha Inspector na seva ya ndani iliyochaguliwa. Fuata
+kiungo kinachoonyeshwa ili kufungua kiolesura cha wavuti, chagua enzi ya itifaki ya kisasa, kisha
+unganisha ili kukagua zana, rasilimali na vidokezo vya seva.
 
-Hivi ndivyo kinaweza kuonekana: ![Inspector](../../../../translated_images/sw/connect.141db0b2bd05f096.webp)
+Picha ifuatayo inaonyesha Inspector 0.10.2 kabla ya kuunganisha seva ya ndani;
+kiolesura cha sasa kinaweza kutofautiana.
 
-Pia unaweza kuendesha zana hii kwa hali ya CLI ambapo unatumia sifa `--cli`. Hapa kuna mfano wa kuendesha zana kwa "CLI" ambayo inaorodhesha zana zote kwenye server:
+![Toleo la awali la Inspector likionyesha seva ya Node stdio ambayo haijaunganishwa.](../../../../translated_images/sw/connect.141db0b2bd05f096.webp)
+
+Unaweza pia kutumia zana hii katika hali ya CLI; katika hali hiyo, ongeza `--cli` atributi. Huu hapa ni mfano wa kutumia zana katika hali ya "CLI" ili kuorodhesha zana zote kwenye seva:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node build/index.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-### Upimaji kwa Mkono
+Ikiwa sajili yako ya npm haiwezi kupata Inspector 2.18.0, tumia
+[maelekezo ya kujenga kutoka kwenye msimbo chanzo](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+kwa njia mbadala ya CLI pekee.
 
-Mbali na kuendesha zana ya inspector kupima uwezo wa server, njia nyingine kama hiyo ni kuendesha mteja anayeweza kutumia HTTP kama curl.
+### Upimaji wa Mikono
 
-Kwa kutumia curl, unaweza kupima seva za MCP moja kwa moja kwa maombi ya HTTP:
+Mbali na kutumia zana ya Inspector kupima uwezo wa seva, mbinu nyingine inayofanana ni kutumia mteja anayeweza kutumia HTTP, kama vile curl.
+
+Maombi ya kisasa ya HTTP hujitegemea. Hakuna mazungumzo ya kuanzisha muunganisho wala
+kitambulisho cha kipindi cha itifaki. Anzisha seva ya TypeScript yenye uthibitishaji wa [msingi](../11-simple-auth/code/basic/typescript/README.md)
+kwa `http://127.0.0.1:8000/mcp`, ukiweka `MCP_TOKEN` siri iliyozalishwa ndani ya kompyuta
+katika ganda zote mbili. Mfano ufuatao wa Bash unatumia curl; katika PowerShell,
+tumia `curl.exe` na sintaksia inayolingana ya kigezo cha mazingira.
 
 ```bash
-# Mfano: Metadata ya seva ya majaribio
-curl http://localhost:3000/v1/metadata
-
-# Mfano: Endesha zana
-curl -X POST http://localhost:3000/v1/tools/execute \
+# Discovery, including the mandatory per-request metadata.
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"name": "calculator", "parameters": {"expression": "2+2"}}'
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: server/discover" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
+
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: tools/list" \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
+
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: tools/call" \
+  -H "Mcp-Name: get-current-time" \
+  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get-current-time","arguments":{},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
 ```
 
-Kama unavyoona katika matumizi ya curl hapo juu, unatumia ombi la POST kuitisha zana kwa kutumia payload inayojumuisha jina la zana na vigezo vyake. Tumia mbinu inayokufaa zaidi. Zana za CLI kwa ujumla huwa za haraka kutumia na zinafaa kuandikwa kwenye skiripti ambayo inaweza kuwa muhimu katika mazingira ya CI/CD.
+Majibu ya mawasiliano yaliyofaulu huwa na `resultType: "complete"`. Ugunduzi na orodha
+pia huwa na metadata ya akiba kama vile `ttlMs` na `cacheScope`. Mbinu za urahisishaji za Inspector na SDK
+zinaweza kuondoa sehemu hizi: kagua majibu ghafi unapothibitisha mkataba wa mawasiliano. Matoleo ya itifaki yasiyotumika hurejesha hitilafu
+. Kukosekana kwa vitambulisho vya kuingia hurudisha HTTP 401; Hosts na Origins zilizokataliwa
+`-32022`hurejesha 403. Mfano huu hautoi mtiririko wa GET wa kujitegemea.
+Tumia
+
+Tumia [JS/TS](../tests/javascript/README.md) ili
+kuangalia mikataba hii kwa njia inayoweza kurudiwa bila kutumia vitambulisho vya kuingia vya wingu.
 
 ### Upimaji wa Vitengo
 
-Unda vipimo vya vitengo kwa zana na rasilimali zako kuhakikisha zinafanya kazi kama inavyotarajiwa. Hapa kuna mfano wa msimbo wa upimaji.
+Unda majaribio ya vitengo kwa zana na rasilimali zako ili kuhakikisha zinafanya kazi inavyotarajiwa. Huu hapa ni mfano wa msimbo wa upimaji.
+Sakinisha mahitaji ya [upimaji wa Python yaliyoshirikiwa](../tests/python/README.md),
+hifadhi mfano huu kama `test_example.py`, kisha uendeshe katika mazingira hayo hayo:
+
+```sh
+python -m pytest -q test_example.py
+```
+
+Jaribio likifaulu, matokeo yatakuwa jaribio moja.
 
 ```python
+from mcp.types import DiscoverResult
 import pytest
+from mcp import Client
+from mcp.server import MCPServer
 
-from mcp.server.fastmcp import FastMCP
-from mcp.shared.memory import (
-    create_connected_server_and_client_session as create_session,
-)
+@pytest.fixture
+def anyio_backend():
+    return "asyncio"
 
-# Tambaza moduli yote kwa majaribio async
-pytestmark = pytest.mark.anyio
+@pytest.mark.anyio
+async def test_modern_tools():
+    server = MCPServer("test")
 
+    @server.tool()
+    def add(a: int, b: int) -> int:
+        return a + b
 
-async def test_list_tools_cursor_parameter():
-    """Test that the cursor parameter is accepted for list_tools.
-
-    Note: FastMCP doesn't currently implement pagination, so this test
-    only verifies that the cursor parameter is accepted by the client.
-    """
-
- server = FastMCP("test")
-
-    # Tengeneza zana chache za majaribio
-    @server.tool(name="test_tool_1")
-    async def test_tool_1() -> str:
-        """First test tool"""
-        return "Result 1"
-
-    @server.tool(name="test_tool_2")
-    async def test_tool_2() -> str:
-        """Second test tool"""
-        return "Result 2"
-
-    async with create_session(server._mcp_server) as client_session:
-        # Jaribu bila parameter ya cursor (imeachwa)
-        result1 = await client_session.list_tools()
-        assert len(result1.tools) == 2
-
-        # Jaribu na cursor=None
-        result2 = await client_session.list_tools(cursor=None)
-        assert len(result2.tools) == 2
-
-        # Jaribu na cursor kama mfuatano wa herufi
-        result3 = await client_session.list_tools(cursor="some_cursor_value")
-        assert len(result3.tools) == 2
-
-        # Jaribu na cursor tupu mfuatano wa herufi
-        result4 = await client_session.list_tools(cursor="")
-        assert len(result4.tools) == 2
-    
+    async with Client(server, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        assert "2026-07-28" in discovery.supported_versions
+        first = await client.list_tools()
+        second = await client.list_tools()
+        assert [tool.name for tool in first.tools] == ["add"]
+        assert first.model_dump() == second.model_dump()
+        result = await client.call_tool("add", {"a": 2, "b": 3})
+        assert not result.is_error
+        assert result.structured_content == {"result": 5}
+        assert (await client.call_tool("add", {"a": "invalid", "b": 3})).is_error
 ```
 
 Msimbo uliotangulia hufanya yafuatayo:
 
-- Inatumia mfumo wa pytest unaokuwezesha kuunda vipimo kama kazi na kutumia kauli za assert.
-- Unda Server ya MCP yenye zana mbili tofauti.
-- Inatumia kauli ya `assert` kuangalia kwamba masharti fulani yametimizwa.
+- Hutumia mfumo wa pytest unaokuwezesha kuunda majaribio kama vitendaji na kutumia kauli za assert.
+- Huunda seva ya MCP yenye zana ya `add` .
+- Hutumia kauli ya `assert` kuhakiki kwamba masharti fulani yametimizwa.
 
-Tazama [faili kamili hapa](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+Kwa mifano zaidi, tazama [majaribio ya mbinu za orodha za Python SDK](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py).
 
-Kutokana na faili hapo juu, unaweza kupima server yako mwenyewe kuhakikisha uwezo umeundwa kama ilivyo lazima.
+Kwa kutumia faili iliyo hapo juu, unaweza kupima seva yako ili kuhakikisha uwezo wake unaundwa inavyopaswa.
 
-Maktaba kubwa za SDK zote zina sehemu za upimaji kama hizo hivyo unaweza kuzoea mazingira yako ya utekelezaji.
+SDK zote kuu zina sehemu zinazofanana za upimaji, kwa hivyo unaweza kurekebisha maelekezo kulingana na mazingira ya utekelezaji uliyochagua.
 
-## Sampuli
+### Zana tatu, maswali matatu
 
-- [Kalkuleta ya Java](../samples/java/calculator/README.md)
-- [Kalkuleta ya .Net](../../../../03-GettingStarted/samples/csharp)
-- [Kalkuleta ya JavaScript](../samples/javascript/README.md)
-- [Kalkuleta ya TypeScript](../samples/typescript/README.md)
-- [Kalkuleta ya Python](../../../../03-GettingStarted/samples/python)
+Matokeo mazuri kutoka kwa zana moja hayajibu swali la zana nyingine:
 
-## Vyanzo Zaidi
+| Ushahidi | Swali linalojibiwa | Usichoweza kuthibitisha |
+| --- | --- | --- |
+| Simu iliyofaulu katika Inspector 2.18.0 | Je, mteja huyu anaweza kufikia seva hii na kupata matokeo mara moja? | Ni toleo gani la itifaki lililotumika, au jinsi seva inavyoshughulikia ingizo lisilo sahihi |
+| Kurejesha vifurushi | Je, toleo la SDK lililobandikwa limesakinishwa? | Kwamba msimbo unatumia API ya kisasa au unajadili `2026-07-28` |
+| Hali ya ulinganifu ya upstream iliyofaulu | Je, seva inatimiza sharti moja lililotajwa la spec? | Kwamba zana zako ni sahihi, au kwamba hali ambazo hukujaribu zitafaulu |
 
-- [SDK ya Python](https://github.com/modelcontextprotocol/python-sdk)
+Hifadhi hii ya msimbo hutekeleza lango la ulinganifu la upstream lililobandikwa katika CI. Mwongozo wa
+[lango la ulinganifu](../../.github/conformance/README.md) unataja toleo halisi la
+kifurushi, commit na hali, na unajumuisha seva iliyoharibiwa kimakusudi
+ambayo lazima isababishe kazi kushindwa. Itumie kama kielelezo cha CI yako: bandika
+suite, rekodi hali zilizotekelezwa, na uhifadhi kifaa kimoja cha majaribio hasi.
 
-## Nini Kifuatacho
+## Hakiki uelewa wako
 
-- Ifuatayo: [Uwekaji wa mazingira](../09-deployment/README.md)
+Kwa nini ujaribu hoja batili ya zana? Hii hukagua kwamba ingizo batili husababisha
+hitilafu badala ya kuchukuliwa kimakosa kuwa matokeo yaliyofaulu.
+
+## Muhtasari
+
+Tumia Inspector kwa uchunguzi shirikishi, HTTP ghafi kwa maelezo ya mawasiliano, na
+majaribio ya kiotomatiki kwa ukaguzi unaoweza kurudiwa.
+
+## Mifano 
+
+- [Kikokotoo cha Java](../samples/java/calculator/README.md)
+- [Kikokotoo cha .NET](../samples/csharp/README.md)
+- [Kikokotoo cha JavaScript](../samples/javascript/README.md)
+- [Kikokotoo cha TypeScript](../samples/typescript/README.md)
+- [Kikokotoo cha Python](../samples/python/README.md)
+
+## Nyenzo za Ziada
+
+- [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
+
+## Nini Kinachofuata
+
+- Inayofuata: [Usambazaji](../09-deployment/README.md)
 
 ---
 

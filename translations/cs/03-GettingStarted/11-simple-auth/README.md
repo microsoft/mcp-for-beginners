@@ -1,25 +1,44 @@
 # Jednoduché ověřování
 
-MCP SDK podporují používání OAuth 2.1, což je upřímně řečeno docela složitý proces zahrnující koncepty jako autentizační server, server zdrojů, zasílání přihlašovacích údajů, získání kódu, výměnu kódu za nosný token, až konečně můžete získat svá data ze zdroje. Pokud nejste zvyklí na OAuth, což je skvělá věc pro implementaci, je dobré začít s nějakou základní úrovní ověřování a postupně přecházet k lepší a lepší bezpečnosti. Právě proto tato kapitola existuje, aby vás připravila na pokročilejší ověřování.
+Tato lekce se zaměřuje na [specifikaci MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Ověření, co tím myslíme?
+**Úroveň:** Středně pokročilá. **Odhadovaná doba:** 60–120 minut bez času na přípravu.
+**Předpoklad:** [Zabezpečení MCP](../../02-Security/README.md) a funkční
+lokální server MCP.
 
-Ověření je zkratka pro autentizaci a autorizaci. Myšlenka je taková, že musíme udělat dvě věci:
+**Postup:** [Předchozí: Zabezpečení MCP](../../02-Security/README.md) |
+[Další: OAuth pro MCP](../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
-- **Autentizace**, což je proces zjištění, jestli člověku dovolíme vstoupit do našeho domu, zda má právo být „tady“, tedy mít přístup k našemu serveru zdrojů, kde běží funkce našeho MCP Serveru.
-- **Autorizace**, je proces zjišťování, zda uživatel by měl mít přístup k těmto konkrétním zdrojům, o které žádá, například tyto objednávky nebo tyto produkty, nebo jestli má například povoleno pouze číst obsah, ale ne mazat.
+Tato lekce představuje přihlašovací údaje a ověřování tokenů před lekcí
+OAuth. Autorizační server vydává přístupové tokeny; server MCP je
+server prostředků, který je před udělením přístupu ověřuje. Příklad v Pythonu
+vyžaduje externího vydavatele. Příklady v TypeScriptu používají místní výukové
+přihlašovací údaje a nepředstavují úplnou implementaci OAuth.
 
-## Přihlašovací údaje: jak systému řekneme, kdo jsme
+## Co rozumíme ověřováním?
 
-No, většina webových vývojářů přemýšlí o poskytování přihlašovacích údajů serveru, obvykle tajemství, které říká, zda mají právo být tady („Autentizace“). Tyto přihlašovací údaje jsou obvykle base64 kódovaná verze uživatelského jména a hesla nebo API klíč, který jedinečně identifikuje konkrétního uživatele.
+Auth je zkratka pro autentizaci a autorizaci. Jde o to, že musíme udělat dvě věci:
 
-To zahrnuje jejich odesílání přes hlavičku s názvem „Authorization“ takto:
+- **Autentizace** určuje identitu volajícího.
+- **Autorizace**, je proces zjišťování, zda má uživatel mít přístup ke konkrétním prostředkům, které požaduje, například k těmto objednávkám nebo produktům, případně zda smí obsah číst, ale ne mazat.
 
-```json
-{ "Authorization": "secret123" }
+## Přihlašovací údaje: jak systému sdělíme, kdo jsme
+
+Klient předloží serveru přihlašovací údaj. Příkladem je heslo, klíč API
+nebo přístupový token. Klíč API ani bearer token nemusí nutně určovat
+konkrétní osobu.
+
+Odesílá se v hlavičce nazvané „Authorization“, například takto:
+
+```http
+Authorization: Bearer secret123
 ```
 
-Toto se obvykle nazývá základní autentizace. Celý tok pak funguje takto:
+Toto ukazuje bearer přihlašovací údaj v jednoduchém příkladu, nikoli ověřování HTTP Basic. Basic používá jiný formát hlavičky, `Authorization: Basic <base64(username:password)>`. V reálné aplikaci nikdy natvrdo nezapisujte žádný z těchto tajných údajů. Celkový postup pak funguje takto:
+
+Uživatel požádá klienta o data. Klient odešle požadavek a své
+přihlašovací údaje serveru. Server buď vrátí data, nebo odpoví chybou
+401, pokud přihlašovací údaj není platný.
 
 ```mermaid
 sequenceDiagram
@@ -27,544 +46,488 @@ sequenceDiagram
    participant Client
    participant Server
 
-   User->>Client: ukaž mi data
-   Client->>Server: ukaž mi data, tady jsou mé přihlašovací údaje
-   Server-->>Client: 1a, znám tě, tady jsou tvoje data
-   Server-->>Client: 1b, neznám tě, 401 
+   User->>Client: show me data
+   Client->>Server: show me data, here's my credential
+   Server-->>Client: 1a, I know you, here's your data
+   Server-->>Client: 1b, I don't know you, 401 
 ```
 
-Teď, když chápeme, jak to funguje co do toku, jak to implementujeme? Většina webových serverů má koncept middleware, což je část kódu, která běží jako součást požadavku a může ověřit přihlašovací údaje, a pokud jsou platné, povolit průchod požadavku. Pokud požadavek nemá platné přihlašovací údaje, obdržíte chybu ověřování. Podívejme se, jak to lze implementovat:
+Vrstva autentizace ověří přihlašovací údaje před spuštěním obslužné rutiny MCP.
+Cvičení v [Pythonu](#-2--implement-a-middleware-for-the-server) konfiguruje
+SDK tak, aby ověřovalo tokeny od vydavatele a vyžadovalo oprávnění `Admin.Write` scope.
+Ověřuje také, že požadavek bez přihlašovacích údajů obdrží výzvu 401.
+Cvičení v [klientovi TypeScript](#-3--send-web-request-with-credential-via-header)
+odesílá bearer token místnímu výukovému serveru.
 
-**Python**
+Základní ukázka v Pythonu vyžaduje `mcp:read` ; požádejte o token s oprávněním
+scope, které vyžaduje spuštěný server.
 
-```python
-class AuthMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
+Server odmítá chybějící nebo neplatné přihlašovací údaje kódem 401. Platný údaj
+bez potřebných oprávnění může obdržet kód 403.
 
-        has_header = request.headers.get("Authorization")
-        if not has_header:
-            print("-> Missing Authorization header!")
-            return Response(status_code=401, content="Unauthorized")
+## Cvičení: Implementace autentizace
 
-        if not valid_token(has_header):
-            print("-> Invalid token!")
-            return Response(status_code=403, content="Forbidden")
-
-        print("Valid token, proceeding...")
-       
-        response = await call_next(request)
-        # přidejte jakékoli zákaznické hlavičky nebo nějakým způsobem změňte odpověď
-        return response
-
-
-starlette_app.add_middleware(CustomHeaderMiddleware)
-```
-
-Tady máme:
-
-- Vytvořen middleware nazvaný `AuthMiddleware`, jehož metoda `dispatch` je volána webovým serverem.
-- Middleware byl přidán do webového serveru:
-
-    ```python
-    starlette_app.add_middleware(AuthMiddleware)
-    ```
-
-- Napsali logiku ověřování, která kontroluje, jestli hlavička Authorization je přítomna a zda je odeslané tajemství platné:
-
-    ```python
-    has_header = request.headers.get("Authorization")
-    if not has_header:
-        print("-> Missing Authorization header!")
-        return Response(status_code=401, content="Unauthorized")
-
-    if not valid_token(has_header):
-        print("-> Invalid token!")
-        return Response(status_code=403, content="Forbidden")
-    ```
-
-    pokud je tajemství přítomno a platné, pustíme požadavek dále zavoláním `call_next` a vrátíme odpověď.
-
-    ```python
-    response = await call_next(request)
-    # přidat jakékoliv zákaznické hlavičky nebo nějak změnit odpověď
-    return response
-    ```
-
-Funguje to tak, že kdykoli je odeslán webový požadavek na server, middleware bude vyvolán a podle implementace buď požadavek pustí dál, nebo vrátí chybu signalizující, že klient nemá oprávnění pokračovat.
-
-**TypeScript**
-
-Zde vytvoříme middleware v populárním frameworku Express a zachytíme požadavek dříve, než dojde k MCP Serveru. Tady je kód:
-
-```typescript
-function isValid(secret) {
-    return secret === "secret123";
-}
-
-app.use((req, res, next) => {
-    // 1. Je přítomen autorizační záhlaví?
-    if(!req.headers["Authorization"]) {
-        res.status(401).send('Unauthorized');
-    }
-    
-    let token = req.headers["Authorization"];
-
-    // 2. Zkontrolujte platnost.
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-    }
-
-   
-    console.log('Middleware executed');
-    // 3. Přepošle požadavek do dalšího kroku v procesu zpracování.
-    next();
-});
-```
-
-V tomto kódu:
-
-1. Zkontrolujeme, jestli hlavička Authorization vůbec existuje, pokud ne, pošleme chybu 401.
-2. Ověříme, zda je přihlašovací údaj/token platný, pokud ne, pošleme chybu 403.
-3. Nakonec požadavek pustíme dál v pipeline a vrátíme požadovaný zdroj.
-
-## Cvičení: Implementujte autentizaci
-
-Vezměme si naše znalosti a zkusme implementaci. Plán je následující:
+Využijme své znalosti a zkusme ji implementovat. Tady je plán:
 
 Server
 
-- Vytvoříme webový server a instanci MCP.
-- Implementujeme middleware pro server.
+- Vytvořte webový server a instanci MCP.
+- Implementujte middleware serveru.
 
-Klient
+Klient 
 
-- Pošleme webový požadavek s přihlašovacími údaji v hlavičce.
+- Odešlete webový požadavek s přihlašovacím údajem v hlavičce.
 
-### -1- Vytvořit webový server a instanci MCP
+### -1- Vytvoření webového serveru a instance MCP
 
-> [!WARNING]
-> Níže uvedený příklad v TypeScriptu cílí na MCP `2025-11-25`. Sleduje transporty
-> pomocí `mcp-session-id` a není to příklad aktuálního transportu `2026-07-28`. MCP
-> `2026-07-28` odstranil handshake `initialize` a protokol identifikátoru session; nové
-> implementace používají samostatné požadavky. Viz
+> [!NOTE]
+> Příklady v TypeScriptu používají modulární SDK 2.4.0 s autentizovanými,
+> samostatnými `2026-07-28` požadavky. Neprobíhá žádná inicializační výměna ani
+> ID protokolové relace. Viz
 > [Co se změnilo v MCP: specifikace 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md).
 
-V prvním kroku musíme vytvořit instanci webového serveru a MCP Serveru.
+V prvním kroku musíme vytvořit instanci webového serveru a server MCP.
 
 **Python**
 
-Tady vytvoříme instanci MCP serveru, vytvoříme webovou aplikaci starlette a nasadíme ji na uvicorn.
+Vytvořte server MCP pomocí autentizačních rozhraní Python SDK 2.3.0
+a spusťte jeho bezstavovou HTTP aplikaci. Postupujte podle
+[nastavení základní ukázky](./code/basic/python/README.md) nebo
+[nastavení řešení](./solution/python/README.md) v samostatném prostředí.
 
 ```python
-# vytváření MCP serveru
+"""An OAuth protected MCP resource server; tokens come from an external issuer."""
 
-app = FastMCP(
-    name="MCP Resource Server",
-    instructions="Resource Server that validates tokens via Authorization Server introspection",
-    host=settings["host"],
-    port=settings["port"],
-    debug=True
+from datetime import datetime, timezone
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+from pydantic import AnyHttpUrl
+from mcp.server import MCPServer
+from mcp.server.auth.settings import AuthSettings
+from mcp.server.transport_security import TransportSecuritySettings
+
+from util import JWTVerifier
+
+
+def create_server(issuer: str, resource: str, jwks_url: str) -> MCPServer:
+    """Configure the verifier and RFC 9728 metadata together."""
+    server = MCPServer(
+        "Protected clock",
+        token_verifier=JWTVerifier(issuer, resource, jwks_url),
+        auth=AuthSettings(
+            issuer_url=AnyHttpUrl(issuer),
+            resource_server_url=AnyHttpUrl(resource),
+            required_scopes=["Admin.Write"],
+            validate_token_resource=True,
+        ),
+    )
+
+    @server.tool()
+    def get_time() -> dict[str, str | float]:
+        """Return the current UTC time to authorized callers."""
+        now = datetime.now(timezone.utc)
+        return {"current_time": now.isoformat(), "timezone": "UTC", "timestamp": now.timestamp()}
+
+    return server
+
+
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
 )
 
-# vytváření webové aplikace starlette
-starlette_app = app.streamable_http_app()
 
-# spuštění aplikace pomocí uvicornu
-async def run(starlette_app):
-    import uvicorn
-    config = uvicorn.Config(
-            starlette_app,
-            host=app.settings.host,
-            port=app.settings.port,
-            log_level=app.settings.log_level.lower(),
-        )
-    server = uvicorn.Server(config)
-    await server.serve()
-
-run(starlette_app)
+if __name__ == "__main__":
+    load_dotenv(Path(__file__).with_name(".env"))
+    mcp = create_server(os.environ["OAUTH_ISSUER"], os.environ["MCP_RESOURCE"], os.environ["OAUTH_JWKS_URL"])
+    mcp.run(
+        transport="streamable-http", host="127.0.0.1", port=8000,
+        stateless_http=True, transport_security=security,
+    )
 ```
 
 V tomto kódu:
 
-- Vytvoříme MCP Server.
-- Sestavíme webovou aplikaci starlette z MCP Serveru voláním `app.streamable_http_app()`.
-- Hostujeme a spustíme webovou aplikaci pomocí uvicorn `server.serve()`.
+- Nakonfigurujeme ověřovatel, požadované oprávnění a metadata chráněného prostředku.
+- Zaregistrujeme nástroj pro práci s hodinami a spustíme server na loopbacku s kontrolami Host a Origin.
 
 **TypeScript**
 
-Tady vytvoříme instanci MCP Serveru.
+Zde vytvoříme instanci serveru MCP.
 
 ```typescript
-const server = new McpServer({
-      name: "example-server",
-      version: "1.0.0"
-    });
-
-    // ... nastavte serverové zdroje, nástroje a podněty ...
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { toNodeHandler } from "@modelcontextprotocol/node";
 ```
 
-Vytvoření MCP Serveru musí proběhnout uvnitř definice naší trasy POST /mcp, tak vezměme výše uvedený kód a přesuňme ho takto:
+Použijte `createMcpHandler` k vytvoření nového serveru pro každý požadavek. Před předáním požadavku `toNodeHandler`proveďte autentizaci; neukládejte přenosy relací:
 
 ```typescript
-import express from "express";
-import { randomUUID } from "node:crypto";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js"
+import { createServer } from "node:http";
+import { timingSafeEqual } from "node:crypto";
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { localhostHostValidation, toNodeHandler } from "@modelcontextprotocol/node";
 
-const app = express();
-app.use(express.json());
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN to a random local teaching token");
+const expected = Buffer.from(`Bearer ${token}`);
+const port = Number(process.env.PORT ?? 8000);
+const allowedOrigins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
+const validHost = localhostHostValidation();
+const handler = toNodeHandler(createMcpHandler(() => {
+  const server = new McpServer({ name: "example-server", version: "1.0.0" });
+  server.registerTool("get-current-time", { description: "Get the current UTC time" }, async () => ({
+    content: [{ type: "text", text: new Date().toISOString() }],
+  }));
+  return server;
+}, { legacy: "reject" }), { onerror: console.error });
 
-// Mapa pro ukládání transportů podle ID relace
-const transports: { [sessionId: string]: StreamableHTTPServerTransport } = {};
-
-// Zpracování POST požadavků pro komunikaci klient-server
-app.post('/mcp', async (req, res) => {
-  // Kontrola existujícího ID relace
-  const sessionId = req.headers['mcp-session-id'] as string | undefined;
-  let transport: StreamableHTTPServerTransport;
-
-  if (sessionId && transports[sessionId]) {
-    // Znovu použít existující transport
-    transport = transports[sessionId];
-  } else if (!sessionId && isInitializeRequest(req.body)) {
-    // Nový inicializační požadavek
-    transport = new StreamableHTTPServerTransport({
-      sessionIdGenerator: () => randomUUID(),
-      onsessioninitialized: (sessionId) => {
-        // Uložení transportu podle ID relace
-        transports[sessionId] = transport;
-      },
-      // Ochrana proti DNS rebindingu je ve výchozím nastavení zakázána pro zpětnou kompatibilitu. Pokud provozujete tento server
-      // lokálně, ujistěte se, že nastavíte:
-      // enableDnsRebindingProtection: true,
-      // allowedHosts: ['127.0.0.1'],
-    });
-
-    // Vyčistit transport při uzavření
-    transport.onclose = () => {
-      if (transport.sessionId) {
-        delete transports[transport.sessionId];
-      }
-    };
-    const server = new McpServer({
-      name: "example-server",
-      version: "1.0.0"
-    });
-
-    // ... nastavit zdroje, nástroje a výzvy serveru ...
-
-    // Připojit se k MCP serveru
-    await server.connect(transport);
-  } else {
-    // Neplatný požadavek
-    res.status(400).json({
-      jsonrpc: '2.0',
-      error: {
-        code: -32000,
-        message: 'Bad Request: No valid session ID provided',
-      },
-      id: null,
-    });
+createServer(async (req, res) => {
+  if (!validHost(req, res)) return;
+  if (req.headers.origin && !allowedOrigins.has(req.headers.origin)) {
+    res.writeHead(403).end("Forbidden origin");
     return;
   }
-
-  // Zpracovat požadavek
-  await transport.handleRequest(req, res, req.body);
-});
-
-// Znovu použitelný handler pro GET a DELETE požadavky
-const handleSessionRequest = async (req: express.Request, res: express.Response) => {
-  const sessionId = req.headers['mcp-session-id'] as string | undefined;
-  if (!sessionId || !transports[sessionId]) {
-    res.status(400).send('Invalid or missing session ID');
+  const supplied = Buffer.from(req.headers.authorization ?? "");
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+    res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-mcp-lesson"' }).end("Unauthorized");
     return;
   }
-  
-  const transport = transports[sessionId];
-  await transport.handleRequest(req, res);
-};
-
-// Zpracovat GET požadavky pro notifikace server-klient přes SSE
-app.get('/mcp', handleSessionRequest);
-
-// Zpracovat DELETE požadavky pro ukončení relace
-app.delete('/mcp', handleSessionRequest);
-
-app.listen(3000);
+  if (req.url !== "/mcp") { res.writeHead(404).end("Not found"); return; }
+  await handler(req, res);
+}).listen(port, "127.0.0.1", () => console.error(`MCP listening on http://127.0.0.1:${port}/mcp`));
 ```
 
-Teď vidíte, jak bylo vytvoření MCP Serveru přesunuto do `app.post("/mcp")`.
+Obslužná rutina zpracovává moderní HTTP požadavky po jednom. Neinicializuje relace ani neotevírá samostatné streamy GET.
 
-Pokračujme na další krok, vytvoření middleware, abychom mohli ověřit přihlašovací údaje.
+Dále ověřte příchozí přihlašovací údaj před zpracováním požadavků MCP.
 
-### -2- Implementovat middleware pro server
+### -2- Implementace middleware serveru
 
-Pojďme k části middleware. Zde vytvoříme middleware, který vyhledává přihlašovací údaje v hlavičce `Authorization` a validuje je. Pokud jsou přijatelné, požadavek pokračuje a vykoná, co má (např. vyjmenuje nástroje, přečte zdroj nebo cokoli, co client MCP žádá).
+Vrstva autentizace kontroluje hlavičku `Authorization` předtím, než požadavek
+může vypsat nástroje, přečíst prostředek nebo zavolat jinou funkci MCP. Python SDK
+tuto vrstvu poskytuje; příklad v TypeScriptu provádí vlastní místní kontrolu tokenu.
 
 **Python**
 
-K vytvoření middleware musíme vytvořit třídu, která dědí z `BaseHTTPMiddleware`. Jsou tu dvě zajímavé věci:
-
-- Požadavek `request`, z něhož čteme informace z hlaviček.
-- `call_next`, callback, který musíme zavolat, pokud klient přinesl přihlašovací údaje, které akceptujeme.
-
-Nejprve musíme vyřešit případ, kdy hlavička `Authorization` chybí:
+SDK zajišťuje vrstvu autentizace. Po spuštění serveru zkontrolujte
+požadavek, ve kterém chybí hlavička `Authorization` :
 
 ```python
-has_header = request.headers.get("Authorization")
+import httpx2
 
-# není přítomen záhlaví, selže s 401, jinak pokračuj.
-if not has_header:
-    print("-> Missing Authorization header!")
-    return Response(status_code=401, content="Unauthorized")
+response = httpx2.post(
+    "http://127.0.0.1:8000/mcp",
+    headers={
+        "Accept": "application/json, text/event-stream",
+        "MCP-Protocol-Version": "2026-07-28",
+        "Mcp-Method": "server/discover",
+    },
+    json={
+        "jsonrpc": "2.0", "id": 1, "method": "server/discover",
+        "params": {"_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {},
+        }},
+    },
+)
+assert response.status_code == 401
+assert "resource_metadata=" in response.headers["WWW-Authenticate"]
 ```
 
-Zde odesíláme zprávu 401 unauthorized, protože klient nesplnil autentizaci.
+Zde odešleme zprávu 401 Unauthorized, protože klient neprošel autentizací.
 
-Dále pokud byly odeslány přihlašovací údaje, musíme ověřit jejich platnost takto:
+Neplatný přihlašovací údaj by měl také vrátit 401 Unauthorized. Platný údaj
+bez potřebných oprávnění může obdržet 403 Forbidden. Nakonfigurujte ověřovatel SDK:
 
 ```python
- if not valid_token(has_header):
-    print("-> Invalid token!")
-    return Response(status_code=403, content="Forbidden")
+import os
+from pydantic import AnyHttpUrl
+from mcp.server import MCPServer
+from mcp.server.auth.settings import AuthSettings
+# Use the verifier in solution/python/util.py, not a fixed-token lookup.
+from util import JWTVerifier
+
+issuer = os.environ["OAUTH_ISSUER"]
+resource = os.environ["MCP_RESOURCE"]
+server = MCPServer(
+    "Protected clock",
+    token_verifier=JWTVerifier(issuer, resource, os.environ["OAUTH_JWKS_URL"]),
+    auth=AuthSettings(
+        issuer_url=AnyHttpUrl(issuer), resource_server_url=AnyHttpUrl(resource),
+        required_scopes=["Admin.Write"], validate_token_resource=True,
+    ),
+)
 ```
 
-Všimněte si, jak nahoře odesíláme zprávu 403 forbidden. Podívejme se na kompletní middleware s implementací všeho výše:
+Implementace `JWTVerifier` v řešení ověřuje vydavatele,
+publikum, podpis, dobu platnosti a požadovaná tvrzení pomocí JWKS vydavatele
+(JSON Web Key Set):
 
 ```python
-class AuthMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
+"""Verify access tokens with the configured authorization server's JWKS."""
 
-        has_header = request.headers.get("Authorization")
-        if not has_header:
-            print("-> Missing Authorization header!")
-            return Response(status_code=401, content="Unauthorized")
+import asyncio
+import logging
+from urllib.parse import urlparse
 
-        if not valid_token(has_header):
-            print("-> Invalid token!")
-            return Response(status_code=403, content="Forbidden")
+import jwt
+from jwt import PyJWKClient
+from jwt.exceptions import InvalidTokenError, PyJWKClientError
+from mcp.server.auth.provider import AccessToken, TokenVerifier
 
-        print("Valid token, proceeding...")
-        print(f"-> Received {request.method} {request.url}")
-        response = await call_next(request)
-        response.headers['Custom'] = 'Example'
-        return response
+logger = logging.getLogger(__name__)
 
+
+class JWTVerifier(TokenVerifier):
+    """An SDK TokenVerifier using RS256, issuer, audience, expiry and scopes."""
+
+    def __init__(self, issuer: str, resource: str, jwks_url: str) -> None:
+        parsed = urlparse(jwks_url)
+        if parsed.scheme != "https" and not (
+            parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost"}
+        ):
+            raise ValueError("JWKS requires HTTPS (HTTP is allowed only on loopback)")
+        self.issuer = issuer
+        self.resource = resource
+        self.keys = PyJWKClient(jwks_url, timeout=10)
+
+    async def verify_token(self, token: str) -> AccessToken | None:
+        try:
+            key = await asyncio.to_thread(self.keys.get_signing_key_from_jwt, token)
+            claims = jwt.decode(
+                token, key.key, algorithms=["RS256"],
+                issuer=self.issuer, audience=self.resource,
+                options={"require": ["iss", "aud", "exp", "iat", "sub", "client_id", "scope"]},
+            )
+            if not all(isinstance(claims[name], str) and claims[name] for name in (
+                "iss", "sub", "client_id",
+            )) or not isinstance(claims["scope"], str):
+                raise jwt.InvalidTokenError("Invalid identity or scope claims")
+            return AccessToken(
+                token=token, client_id=claims["client_id"], subject=claims["sub"],
+                scopes=claims["scope"].split(), expires_at=int(claims["exp"]),
+                resource=self.resource, claims=claims,
+            )
+        except (InvalidTokenError, PyJWKClientError, ValueError, TypeError):
+            logger.warning("Access token verification failed")
+            return None
 ```
 
-Skvělé, ale co funkce `valid_token`? Zde je níže:
-
-```python
-# NEPOUŽÍVEJTE pro produkci - vylepšete to !!
-def valid_token(token: str) -> bool:
-    # odstraňte prefix "Bearer "
-    if token.startswith("Bearer "):
-        token = token[7:]
-        return token == "secret-token"
-    return False
-```
-
-Tento kód by samozřejmě šel zlepšit.
-
-DŮLEŽITÉ: Nikdy byste neměli mít taková tajemství přímo v kódu. Ideálně byste měli hodnotu, se kterou porovnáváte, získávat z datového zdroje nebo od poskytovatele identity (IDP) nebo ještě lépe, nechat ověřování na IDP.
+Neukládejte přihlašovací údaje do zdrojového kódu a důvěryhodného vydavatele i
+jeho klíče konfigurujte pomocí důvěryhodné konfigurace nasazení.
 
 **TypeScript**
 
-Pro implementaci v Expressu musíme volat metodu `use`, která přijímá middleware funkce.
+Výše uvedený HTTP server Node kontroluje přihlašovací údaje před předáním požadavků.
 
 Musíme:
 
-- Interagovat s proměnnou požadavku a kontrolovat přihlašovací údaje v `Authorization` vlastnosti.
-- Ověřit přihlašovací údaje a pokud jsou platné, povolit aby požadavek pokračoval a klientův MCP požadavek mohl vykonat svou funkci (např. vypsat nástroje, přečíst zdroj nebo cokoli MCP souvisejícího).
+- Použít proměnnou request ke kontrole předaného přihlašovacího údaje ve vlastnosti `Authorization` .
+- Ověřit přihlašovací údaj, a pokud je platný, nechat požadavek pokračovat, aby klientský požadavek MCP provedl, co má (například vypsal nástroje, přečetl prostředek nebo provedl jinou operaci MCP).
 
-Zde zkontrolujeme, jestli je hlavička `Authorization` přítomná a pokud ne, zastavíme průchod požadavku:
+Nejprve při spuštění vyžadujte výukový token na straně serveru:
 
 ```typescript
-if(!req.headers["authorization"]) {
-    res.status(401).send('Unauthorized');
-    return;
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN before starting the server");
+```
+
+Dále porovnejte přihlašovací údaj v požadavku a odmítněte chybějící nebo neplatný:
+
+```typescript
+const supplied = Buffer.from(req.headers.authorization ?? "");
+if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+  res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-mcp-lesson"' }).end("Unauthorized");
+  return;
 }
 ```
 
-Pokud hlavička vůbec nebyla odeslána, dostanete chybu 401.
+Neplatný přihlašovací údaj vrací 401. Platný údaj s nedostatečnými oprávněními pro danou operaci vrací 403.
 
-Dále ověříme, zda jsou přihlašovací údaje platné, pokud ne, opět zastavíme požadavek ale s jinou zprávou:
-
-```typescript
-if(!isValid(token)) {
-    res.status(403).send('Forbidden');
-    return;
-} 
-```
-
-Všimněte si, že nyní dostanete chybu 403.
-
-Tady je celý kód:
+Přijatý požadavek pokračuje do obslužné rutiny MCP:
 
 ```typescript
-app.use((req, res, next) => {
-    console.log('Request received:', req.method, req.url, req.headers);
-    console.log('Headers:', req.headers["authorization"]);
-    if(!req.headers["authorization"]) {
-        res.status(401).send('Unauthorized');
-        return;
-    }
-    
-    let token = req.headers["authorization"];
-
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-        return;
-    }  
-
-    console.log('Middleware executed');
-    next();
-});
+// Only authenticated requests reach this adapter.
+await handler(req, res);
 ```
 
-Nastavili jsme webový server tak, že přijme middleware, který ověří přihlašovací údaje, které nám klient snad posílá. Co klient samotný?
+Nastavili jsme webový server tak, aby přijímal middleware kontrolující přihlašovací údaj, který nám klient snad posílá. A co samotný klient?
 
-### -3- Poslat webový požadavek s přihlašovacími údaji v hlavičce
+### -3- Odeslání webového požadavku s přihlašovacím údajem v hlavičce
 
-Musíme zajistit, aby klient předával přihlašovací údaje v hlavičce. Jelikož budeme používat MCP klienta, musíme zjistit, jak se to dělá.
+Musíme zajistit, aby klient předával přihlašovací údaj v hlavičce. Protože k tomu použijeme klienta MCP, musíme zjistit, jak se to dělá.
 
 **Python**
 
-Pro klienta musíme odeslat hlavičku s našimi přihlašovacími údaji takto:
+V případě klienta musíme předat hlavičku s naším přihlašovacím údajem, například takto:
 
 ```python
-# NEPEVNĚ zakódujte hodnotu, mějte ji minimálně v proměnné prostředí nebo v bezpečnějším úložišti
-token = "secret-token"
+"""Use an issuer-provided token bound to this MCP resource (RFC 8707)."""
 
-async with streamablehttp_client(
-        url = f"http://localhost:{port}/mcp",
-        headers = {"Authorization": f"Bearer {token}"}
-    ) as (
-        read_stream,
-        write_stream,
-        session_callback,
-    ):
-        async with ClientSession(
-            read_stream,
-            write_stream
-        ) as session:
-            await session.initialize()
-      
-            # TODO, co chcete udělat na klientovi, např. vypsat nástroje, zavolat nástroje atd.
+import asyncio
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+import httpx2
+from mcp import Client
+from mcp.client.streamable_http import streamable_http_client
+from mcp.types import DiscoverResult
+
+
+async def main(env_file: Path | None = None) -> None:
+    load_dotenv(env_file or Path(__file__).with_name(".env"))
+    async with httpx2.AsyncClient(
+        headers={"Authorization": f"Bearer {os.environ['MCP_ACCESS_TOKEN']}"},
+        timeout=httpx2.Timeout(30, read=300),
+    ) as http:
+        transport = streamable_http_client(os.environ["MCP_RESOURCE"], http_client=http)
+        async with Client(transport, mode="2026-07-28") as client:
+            discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+            client.session.adopt(discovery)
+            result = await client.call_tool("get_time", {})
+            if result.is_error:
+                raise RuntimeError(str(result.content))
+            print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
-Všimněte si, jak naplníme vlastnost `headers` takto ` headers = {"Authorization": f"Bearer {token}"}`.
+Všimněte si, jak naplníme vlastnost `headers` klienta HTTP, například takto `headers={"Authorization": f"Bearer {token}"}`. V Python SDK 2.x se hlavičky, časové limity a autentizace konfigurují na objektu `httpx2.AsyncClient` , který předáte do `streamable_http_client`.
 
 **TypeScript**
 
 Můžeme to vyřešit ve dvou krocích:
 
-1. Naplnit konfigurační objekt našimi přihlašovacími údaji.
-2. Předat konfigurační objekt transportu.
+1. Naplňte konfigurační objekt naším přihlašovacím údajem.
+2. Předejte konfigurační objekt přenosu.
 
 ```typescript
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 
-// NEtvrdě zakódujte hodnotu, jak je zde ukázáno. Minimálně ji mějte jako proměnnou prostředí a používejte něco jako dotenv (v režimu vývoje).
-let token = "secret123"
-
-// definujte objekt s možnostmi přenosu klienta
-let options: StreamableHTTPClientTransportOptions = {
-  sessionId: sessionId,
-  requestInit: {
-    headers: {
-      "Authorization": "secret123"
-    }
-  }
-};
-
-// předat objekt možností do přenosu
-async function main() {
-   const transport = new StreamableHTTPClientTransport(
-      new URL(serverUrl),
-      options
-   );
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN to the same local teaching token as the server");
+const client = new Client({ name: "example-client", version: "1.0.0" }, {
+  versionNegotiation: { mode: { pin: "2026-07-28" } },
+});
+try {
+  await client.connect(new StreamableHTTPClientTransport(new URL("http://127.0.0.1:8000/mcp"), {
+    requestInit: { headers: { Authorization: `Bearer ${token}` } },
+  }));
+  console.log("Available tools:", (await client.listTools()).tools.map(tool => tool.name));
+  console.log("Tool result:", await client.callTool({ name: "get-current-time", arguments: {} }));
+} finally {
+  await client.close();
+}
 ```
 
-Výše vidíte, že jsme museli vytvořit `options` objekt a umístit naše hlavičky pod vlastnost `requestInit`.
+Výše vidíte, že jsme museli vytvořit objekt `options` a umístit naše hlavičky pod vlastnost `requestInit` .
 
-DŮLEŽITÉ: Jak to odtud ale zlepšit? Současná implementace má pár problémů. Za prvé, předávání přihlašovacích údajů tímto způsobem je riskantní, pokud alespoň nemáte HTTPS. I tak však mohou být údaje ukradeny, takže potřebujete systém, kde můžete snadno zrušit token a přidat další kontroly, například odkud na světě požadavek přijde, jestli se požadavky nevyskytují příliš často (chování robotů), zkrátka existuje celá řada obav.
+DŮLEŽITÉ: Jak to můžeme vylepšit? Současná implementace má několik problémů. Především je předávání přihlašovacího údaje tímto způsobem značně riskantní, pokud nepoužíváte alespoň HTTPS. I tak může být údaj odcizen, proto potřebujete systém, který umožňuje token snadno zneplatnit a přidat další kontroly, například odkud na světě požadavek přichází nebo zda se neopakuje příliš často (chování podobné robotům), zkrátka je třeba řešit celou řadu věcí. 
 
-Je však třeba říct, že pro velmi jednoduché API, kde nechcete, aby někdo volal vaše API bez autentizace, je to dobrý začátek.
+Tento místní příklad je výchozím bodem pro výuku, nikoli návrhem
+produkční autentizace. Dále prozkoumejte formát JSON Web Token (JWT) a
+další kontroly, které návrh založený na tokenech vyžaduje.
 
-S tímto na mysli zkusme trochu posílit bezpečnost použitím standardizovaného formátu jako JSON Web Token, známých také jako JWT nebo „JOT“ tokeny.
+## JSON Web Tokeny (JWT)
 
-## JSON Web Tokeny, JWT
+JWT obsahuje tvrzení a často je podepsán, aby příjemce mohl ověřit jeho
+integritu. Samotný JWT neautentizuje volajícího ani nezaručuje bezpečnou
+autorizaci:
 
-Takže se snažíme vylepšit posílání velmi jednoduchých přihlašovacích údajů. Jaké okamžité zlepšení získáme přijetím JWT?
+- **Před použitím ověřte.** podpis, povolený algoritmus, vydavatele,
+  publikum, dobu platnosti a všechna další tvrzení vyžadovaná vaší zásadou. Dekódování tokenu
+  není ověřením jeho platnosti.
+- **Omezte přístup.** Kontrolujte oprávnění nebo role pro každou operaci. Tvrzení
+  oprávnění nevynucují automaticky a podepsaná datová část nemusí být nutně
+  zašifrována.
+- **Chraňte přihlašovací údaje.** Mimo místní loopback používejte HTTPS, nesdílejte
+  tokeny a nastavte dobu platnosti odpovídající aplikaci.
+- **Naplánujte zneplatnění.** Samostatný token automaticky neposkytuje
+  možnost zneplatnění ani introspekce. K tomu je zapotřebí podpora systému identity
+  a serveru prostředků.
 
-- **Bezpečnostní vylepšení**. V základním ověřování opakovaně posíláte uživatelské jméno a heslo jako base64 kódovaný token (nebo posíláte API klíč), což zvyšuje riziko. S JWT posíláte své uživatelské jméno a heslo a získáte zpět token, který má také časové omezení platnosti. JWT umožňuje snadné použití jemně zrnitého řízení přístupu pomocí rolí, rozsahů a oprávnění.
-- **Bezustavovost a škálovatelnost**. JWT jsou soběstačné, nesou veškeré informace o uživateli a eliminuje potřebu ukládat session na straně serveru. Token může být také validován lokálně.
-- **Interoperabilita a federace**. JWT jsou středobodem Open ID Connect a používají se s dobře známými poskytovateli identity jako Entra ID, Google Identity a Auth0. Také umožňují použití single sign-on a mnohem více, což z nich dělá enterprise-grade řešení.
-- **Modularita a flexibilita**. JWT lze použít i s API bránami jako Azure API Management, NGINX a dalšími. Podporují autentizační scénáře a komunikaci server–služba včetně imitace a delegace.
-- **Výkon a kešování**. JWT lze kešovat po dekódování, což snižuje potřebu parsování. To pomáhá zvláště u aplikací s vysokým provozem, protože zvyšuje propustnost a snižuje zatížení infrastruktury.
-- **Pokročilé funkce**. Podporují také introspekci (ověření platnosti na serveru) a odvolání (zneplatnění tokenu).
+Poskytovatelé identity mohou vydávat tokeny v rámci toků OAuth a OpenID Connect.
+Toto místní cvičení ukazuje práci s tokeny, nikoli úplný tok OAuth.
 
-Se všemi těmito výhodami si ukážeme, jak může naše implementace postoupit na další úroveň.
+## Zkoumání ověřování JWT
 
-## Přeměna základního ověřování na JWT
+Z nadhledu musíme provést tyto změny:
 
-Změny, které musíme udělat na vysoké úrovni, jsou:
+- **Naučit se vytvořit token JWT** a připravit ho k odeslání z klienta na server.
+- **Ověřit token JWT**, a pokud je platný, umožnit klientovi přístup k našim prostředkům.
+- **Bezpečné ukládání tokenů**. Jak tento token ukládat.
+- **Ochrana cest**. Musíme chránit cesty; v našem případě konkrétní cesty a funkce MCP.
+- **Zvažte obnovování tokenu**. Produkční systém identity může vydávat a obměňovat
+  obnovovací tokeny; toto místní cvičení tento tok neimplementuje.
 
-- **Naučit se vytvářet JWT token** a připravit ho pro odeslání klientem serveru.
-- **Ověřit JWT token** a pokud je platný, nechat klienta získat naše zdroje.
-- **Bezpečné uložení tokenu**. Jak token ukládat.
-- **Zabezpečit trasy**. Musíme chránit trasy, v našem případě chránit trasy a specifické MCP funkce.
-- **Přidat obnovovací tokeny**. Zajistit, aby tokeny byly krátkodobé, ale zároveň mít dlouhodobé obnovovací tokeny, které lze použít pro získání nových tokenů po vypršení platnosti. Zajistit také koncový bod pro obnovu a strategii rotace.
+### -1- Vytvoření tokenu JWT
 
-### -1- Vytvořit JWT token
+Nejprve se podívejme na části tokenu JWT:
 
-JWT token má následující části:
+- **hlavička**, použitý algoritmus a typ tokenu.
+- **datová část**, tvrzení, například sub (uživatel nebo entita, kterou token zastupuje. V případě autentizace jde obvykle o ID uživatele), exp (kdy vyprší jeho platnost) role (daná role)
+- **podpis**, podepsaný tajným nebo soukromým klíčem.
 
-- **hlavičku**, algoritmus a typ tokenu.
-- **náklad (payload)**, tvrzení, jako sub (uživatel nebo entita, kterou token reprezentuje. V autentizačním scénáři je to typicky userid), exp (kdy expiruje), role (role).
-- **podpis**, podepsaný tajemstvím nebo privátním klíčem.
-
-Pro to budeme potřebovat vytvořit hlavičku, náklad a zakódovaný token.
+Budeme tedy muset sestavit hlavičku a datovou část a vytvořit z nich zakódovaný token.
 
 **Python**
 
 ```python
+"""JWT mechanics only: a generated RSA key is not an OAuth authorization server."""
 
+from datetime import datetime, timedelta, timezone
+
+from cryptography.hazmat.primitives.asymmetric import rsa
 import jwt
-import jwt
-from jwt.exceptions import ExpiredSignatureError, InvalidTokenError
-import datetime
 
-# Tajný klíč použitý k podepsání JWT
-secret_key = 'your-secret-key'
+ISSUER = "https://issuer.example/"
+RESOURCE = "http://127.0.0.1:8000/mcp"
 
-header = {
-    "alg": "HS256",
-    "typ": "JWT"
-}
 
-# informace o uživateli, její tvrzení a čas vypršení
-payload = {
-    "sub": "1234567890",               # Předmět (ID uživatele)
-    "name": "User Userson",                # Vlastní tvrzení
-    "admin": True,                     # Vlastní tvrzení
-    "iat": datetime.datetime.utcnow(),# Vydáno
-    "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=1)  # Vypršení
-}
+def demonstrate() -> dict[str, object]:
+    """Sign and verify a short-lived, resource-bound RS256 token locally."""
+    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    now = datetime.now(timezone.utc)
+    token = jwt.encode(
+        {
+            "iss": ISSUER, "aud": RESOURCE, "sub": "learner", "client_id": "jwt-lab",
+            "scope": "mcp:read", "iat": now, "exp": now + timedelta(minutes=5),
+        },
+        private_key, algorithm="RS256", headers={"kid": "ephemeral-lab-key"},
+    )
+    return jwt.decode(
+        token, private_key.public_key(), algorithms=["RS256"],
+        issuer=ISSUER, audience=RESOURCE,
+        options={"require": ["iss", "aud", "sub", "iat", "exp", "client_id", "scope"]},
+    )
 
-# zakódovat to
-encoded_jwt = jwt.encode(payload, secret_key, algorithm="HS256", headers=header)
+
+if __name__ == "__main__":
+    print(demonstrate())
 ```
 
-V uvedeném kódu jsme:
+Ve výše uvedeném kódu jsme:
 
-- Definovali hlavičku používající algoritmus HS256 a typ JWT.
-- Vytvořili náklad obsahující subjekt neboli id uživatele, uživatelské jméno, roli, kdy token vznikl a kdy expiruje, čímž implementujeme časové omezení, které jsme zmínili výše.
+- Podepsali token pomocí RS256 a vygenerovaného soukromého klíče RSA.
+- Přidali tvrzení issuer, audience, subject, client ID, scope, issue time a expiry
+  a poté token ověřili pomocí odpovídajícího veřejného klíče.
 
 **TypeScript**
 
-Pro toto zatím potřebujeme nějaké závislosti, které nám pomůžou sestavit JWT token.
+Zde budeme potřebovat několik závislostí, které nám pomohou vytvořit token JWT.
+Postupujte podle [průvodce řešením v TypeScriptu](./solution/typescript/README.md) a proveďte
+nastavení. Generátor nahrazuje `.env.token` aniž by token vypisoval nebo
+upravoval `.env`. Token nesdílejte ani soubor nezařazujte do systému správy verzí.
+V systémech POSIX generátor před zápisem nastaví u nových i existujících souborů tokenů přístup pouze pro
+vlastníka. V systému Windows sami omezte seznam řízení přístupu souboru;
+bity režimu POSIX neposkytují ochranu prostřednictvím ACL systému Windows.
 
 Závislosti
 
@@ -574,423 +537,304 @@ npm install jsonwebtoken
 npm install --save-dev @types/jsonwebtoken
 ```
 
-Nyní, když je to připravené, vytvoříme hlavičku, náklad a pak zakódovaný token.
+Teď, když to máme připravené, vytvořme hlavičku a datovou část a z nich zakódovaný token.
 
 ```typescript
 import jwt from 'jsonwebtoken';
+import fs from 'fs';
+import path from 'path';
+import { pathToFileURL } from "node:url";
+import { config } from "dotenv";
 
-const secretKey = 'your-secret-key'; // Použijte proměnné prostředí v produkci
+config();
+const secretKey = process.env.JWT_SECRET;
+if (!secretKey || Buffer.byteLength(secretKey) < 32) {
+    throw new Error("Set JWT_SECRET to at least 32 random bytes for this local lesson");
+}
 
-// Definujte payload
-const payload = {
-  sub: '1234567890',
-  name: 'User usersson',
-  admin: true,
-  iat: Math.floor(Date.now() / 1000), // Vydáno
-  exp: Math.floor(Date.now() / 1000) + 60 * 60 // Vyprší za 1 hodinu
-};
+export function createToken() {
+    // Define the payload
+    const payload = {
+        sub: '1234567890',
+        name: 'User usersson',
+        admin: true,
+        iat: Math.floor(Date.now() / 1000), // Issued at
+        exp: Math.floor(Date.now() / 1000) + 60 * 60, // Expires in 1 hour
+        scopes: ["Admin.Write", "User.Read"]
+    };
 
-// Definujte hlavičku (volitelně, jsonwebtoken nastavuje výchozí hodnoty)
-const header = {
-  alg: 'HS256',
-  typ: 'JWT'
-};
+    // Define the header (optional, jsonwebtoken sets defaults)
+    const header = {
+        alg: 'HS256',
+        typ: 'JWT'
+    };
 
-// Vytvořte token
-const token = jwt.sign(payload, secretKey, {
-  algorithm: 'HS256',
-  header: header
-});
+    // Create the token
+    const token = jwt.sign(payload, secretKey, {
+        algorithm: 'HS256',
+        header: header,
+        issuer: "local-mcp-lesson",
+        audience: "http://127.0.0.1:8000/mcp"
+    });
 
-console.log('JWT:', token);
-```
+    const fd = fs.openSync(path.join(process.cwd(), '.env.token'), 'w', 0o600);
+    try {
+        if (process.platform !== "win32") fs.fchmodSync(fd, 0o600);
+        fs.writeFileSync(fd, `token=${token}\n`);
+    } finally {
+        fs.closeSync(fd);
+    }
+    console.log('Token stored in .env.token; keep this file private.');
+}
 
-Tento token:
+export function verifyToken(token: string): { name: string; scopes: string[] } | null {
+    try {
+        const decoded = jwt.verify(token, secretKey, {
+            algorithms: ["HS256"],
+            issuer: "local-mcp-lesson",
+            audience: "http://127.0.0.1:8000/mcp",
+        });
+        if (typeof decoded === "string" || typeof decoded.name !== "string"
+            || !Array.isArray(decoded.scopes) || !decoded.scopes.every(scope => typeof scope === "string")) {
+            console.error("Token has invalid name or scopes");
+            return null;
+        }
+        return { name: decoded.name, scopes: decoded.scopes };
+    } catch (err) {
+        console.error('Token verification failed:', err);
+        return null;
+    }
+}
 
-Je podepsaný pomocí HS256
-Platí jednu hodinu
-Obsahuje tvrzení jako sub, name, admin, iat, a exp.
-
-### -2- Ověřit token
-
-Budeme také potřebovat ověřit token, to bychom měli dělat na serveru, aby bylo jisté, že co nám klient posílá, je skutečně platné. Existuje mnoho kontrol, které bychom zde měli provést, od ověření struktury tokenu po jeho platnost. Také doporučujeme přidat další kontroly, třeba zda je uživatel v našem systému a další.
-
-Pro ověření tokenu ho nejdříve dekódujeme, abychom ho mohli číst, a pak začneme kontrolovat jeho platnost:
-
-**Python**
-
-```python
-
-# Dekódujte a ověřte JWT
-try:
-    decoded = jwt.decode(token, secret_key, algorithms=["HS256"])
-    print("✅ Token is valid.")
-    print("Decoded claims:")
-    for key, value in decoded.items():
-        print(f"  {key}: {value}")
-except ExpiredSignatureError:
-    print("❌ Token has expired.")
-except InvalidTokenError as e:
-    print(f"❌ Invalid token: {e}")
-
-```
-
-
-V tomto kódu voláme `jwt.decode` pomocí tokenu, tajného klíče a zvoleného algoritmu jako vstupu. Všimněte si, jak používáme konstrukci try-catch, protože selhání ověření vede k vyvolání chyby.
-
-**TypeScript**
-
-Zde potřebujeme zavolat `jwt.verify`, abychom získali dekódovanou verzi tokenu, kterou můžeme dále analyzovat. Pokud tento volání selže, znamená to, že struktura tokenu je nesprávná nebo už není platný.
-
-```typescript
-
-try {
-  const decoded = jwt.verify(token, secretKey);
-  console.log('Decoded Payload:', decoded);
-} catch (err) {
-  console.error('Token verification failed:', err);
+// if run as script, create a token
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+    createToken();
 }
 ```
 
-POZNÁMKA: jak již bylo zmíněno dříve, měli bychom provádět další kontroly, abychom zajistili, že tento token odkazuje na uživatele v našem systému a že má uživatel práva, která tvrdí, že má.
+Tento token je:
 
-Dále se podíváme na řízení přístupu založené na rolích, známé také jako RBAC.
+Podepsaný pomocí HS256
+Platný po dobu 1 hodiny
+Obsahuje tvrzení jako sub, name, admin, iat a exp.
 
-## Přidání řízení přístupu založeného na rolích
+### -2- Ověření tokenu
 
-Myšlenka je, že chceme vyjádřit, že různé role mají různá oprávnění. Například předpokládáme, že administrátor může všechno a běžný uživatel může číst/psát a host může pouze číst. Proto jsou zde některé možné úrovně oprávnění:
+Budeme také muset token ověřit. To bychom měli dělat na serveru, abychom se ujistili, že údaje, které nám klient posílá, jsou skutečně platné. Je třeba provést řadu kontrol, od ověření struktury až po ověření platnosti. Doporučujeme také přidat další kontroly, například ověřit, zda je uživatel ve vašem systému.
 
-- Admin.Write
-- User.Read
-- Guest.Read
-
-Podívejme se, jak můžeme implementovat takové řízení pomocí middleware. Middlewares lze přidat pro jednotlivé trasy i pro všechny trasy.
+Abychom token ověřili, musíme ho dekódovat, přečíst a poté začít kontrolovat jeho platnost:
 
 **Python**
 
 ```python
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.responses import JSONResponse
-import jwt
-
-# NEUCHOVÁVEJTE tajný klíč přímo v kódu, toto je pouze pro demonstraci. Čtěte ho z bezpečného místa.
-SECRET_KEY = "your-secret-key" # vložte to do proměnné prostředí
-REQUIRED_PERMISSION = "User.Read"
-
-class JWTPermissionMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
-        auth_header = request.headers.get("Authorization")
-        if not auth_header or not auth_header.startswith("Bearer "):
-            return JSONResponse({"error": "Missing or invalid Authorization header"}, status_code=401)
-
-        token = auth_header.split(" ")[1]
-        try:
-            decoded = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
-        except jwt.ExpiredSignatureError:
-            return JSONResponse({"error": "Token expired"}, status_code=401)
-        except jwt.InvalidTokenError:
-            return JSONResponse({"error": "Invalid token"}, status_code=401)
-
-        permissions = decoded.get("permissions", [])
-        if REQUIRED_PERMISSION not in permissions:
-            return JSONResponse({"error": "Permission denied"}, status_code=403)
-
-        request.state.user = decoded
-        return await call_next(request)
-
-
+# After defining demonstrate() from the JWT lab:
+claims = demonstrate()
+print(claims)
 ```
 
-Existuje několik různých způsobů, jak přidat middleware, jako je níže:
+Funkce `demonstrate` ověřuje podpis pomocí veřejného klíče a
+kontroluje nakonfigurovaná tvrzení. Při neúspěšném ověření vyvolá výjimku.
+
+**TypeScript**
+
+Zde musíme zavolat `jwt.verify` a získat dekódovanou verzi tokenu, kterou můžeme dále analyzovat. Pokud volání selže, znamená to, že struktura tokenu není správná nebo že už není platný. 
+
+```typescript
+const claims = verifyToken(token);
+if (!claims) throw new Error("Invalid or expired token");
+```
+
+POZNÁMKA: Jak už bylo uvedeno, měli bychom provést další kontroly a ověřit, zda token odkazuje na uživatele v našem systému a zda má uživatel oprávnění, která token uvádí.
+
+Dále se podíváme na řízení přístupu na základě rolí, známé také jako RBAC.
+
+## Přidání řízení přístupu na základě rolí
+
+Jde o to, že chceme vyjádřit, že různé role mají různá oprávnění. Předpokládejme například, že správce může dělat cokoli, běžný uživatel může číst/i zapisovat a host může pouze číst. Zde jsou tedy některé možné úrovně oprávnění:
+
+- Admin.Write 
+- User.Read
+- Guest.Read
+
+Role a rozsahy OAuth nejsou totéž: systém identity může role namapovat na
+rozsahy, ale následující příklady kontrolují rozsahy, místo aby toto mapování
+implementovaly. Kontrola na úrovni koncového bodu se vztahuje na každý požadavek; jemnější
+autorizaci je třeba vynucovat také pro jednotlivé operace.
+
+**Python**
+
+Konfigurace [ověřovatele z předchozí části](#-2--implement-a-middleware-for-the-server)
+používá `required_scopes=["Admin.Write"]` pro celý koncový bod. Změňte toto
+nastavení a vyžadujte jiný rozsah. Nejde o kontrolu oprávnění pro jednotlivé nástroje.
+
+Spusťte server místně s ověřováním Host a Origin:
 
 ```python
+from mcp.server.transport_security import TransportSecuritySettings
 
-# Alt 1: přidat middleware během vytváření aplikace starlette
-middleware = [
-    Middleware(JWTPermissionMiddleware)
-]
-
-app = Starlette(routes=routes, middleware=middleware)
-
-# Alt 2: přidat middleware poté, co je aplikace starlette již vytvořena
-starlette_app.add_middleware(JWTPermissionMiddleware)
-
-# Alt 3: přidat middleware pro každou cestu
-routes = [
-    Route(
-        "/mcp",
-        endpoint=..., # zpracovatel
-        middleware=[Middleware(JWTPermissionMiddleware)]
-    )
-]
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
+)
+server.run(
+    transport="streamable-http", host="127.0.0.1", port=8000,
+    stateless_http=True, transport_security=security,
+)
 ```
 
 **TypeScript**
 
-Můžeme použít `app.use` a middleware, který poběží pro všechny požadavky.
+Tato obslužná rutina HTTP v Node kontroluje token před předáním každého požadavku.
 
 ```typescript
-app.use((req, res, next) => {
-    console.log('Request received:', req.method, req.url, req.headers);
-    console.log('Headers:', req.headers["authorization"]);
+import { createServer } from "node:http";
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { localhostHostValidation, toNodeHandler } from "@modelcontextprotocol/node";
+import { config } from "dotenv";
+import { z } from "zod";
+import { verifyToken } from "./util.js";
 
-    // 1. Zkontrolujte, zda byl odeslán autorizační hlavička
+config();
+const port = Number(process.env.PORT ?? 8000);
+const allowedOrigins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
+const validHost = localhostHostValidation();
+const handler = toNodeHandler(createMcpHandler(() => {
+  const server = new McpServer({ name: "authorized-files", version: "1.0.0" });
+  server.registerTool("process-files", {
+    description: "Process the explicitly supplied filenames for this request",
+    inputSchema: z.object({ files: z.array(z.enum(["sales1.csv", "sales2.csv", "sales3.csv"])) }),
+  }, async ({ files }) => ({
+    content: [{ type: "text", text: `Files processed: ${new Set(files).size}` }],
+  }));
+  return server;
+}, { legacy: "reject" }), { onerror: console.error });
 
-    if(!req.headers["authorization"]) {
-        res.status(401).send('Unauthorized');
-        return;
-    }
-    
-    let token = req.headers["authorization"];
-
-    // 2. Zkontrolujte, zda je token platný
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-        return;
-    }  
-
-    // 3. Zkontrolujte, zda uživatel tokenu existuje v našem systému
-    if(!isExistingUser(token)) {
-        res.status(403).send('Forbidden');
-        console.log("User does not exist");
-        return;
-    }
-    console.log("User exists");
-
-    // 4. Ověřte, zda má token správná oprávnění
-    if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-    }
-
-    console.log("User has required scopes");
-
-    console.log('Middleware executed');
-    next();
-});
-
+createServer(async (req, res) => {
+  if (!validHost(req, res)) return;
+  if (req.headers.origin && !allowedOrigins.has(req.headers.origin)) {
+    res.writeHead(403).end("Forbidden origin"); return;
+  }
+  const authorization = req.headers.authorization;
+  const claims = authorization?.startsWith("Bearer ") ? verifyToken(authorization.slice(7)) : null;
+  if (!claims) {
+    res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-jwt-lesson"' }).end("Unauthorized"); return;
+  }
+  if (!["user1", "User usersson"].includes(claims.name) || !claims.scopes.includes("User.Read")) {
+    res.writeHead(403).end("Forbidden: unknown user or insufficient scopes"); return;
+  }
+  if (req.url !== "/mcp") { res.writeHead(404).end("Not found"); return; }
+  await handler(req, res);
+}).listen(port, "127.0.0.1", () => console.error(`MCP listening on http://127.0.0.1:${port}/mcp`));
 ```
 
-Existuje hodně věcí, které může náš middleware dělat a měl by dělat, konkrétně:
+Obslužná rutina používá `verifyToken`, a poté kontroluje malý natvrdo zadaný
+seznam a `User.Read` rozsah. Skutečná aplikace potřebuje důvěryhodná data o identitě
+a autorizační pravidla odpovídající každé operaci.
 
-1. Zkontrolovat, zda je přítomen autorizační hlavičkový údaj
-2. Zkontrolovat, zda je token platný, voláme `isValid`, což je metoda, kterou jsme napsali a která kontroluje integritu a platnost JWT tokenu.
-3. Ověřit, že uživatel existuje v našem systému, to bychom měli zkontrolovat.
-
-   ```typescript
-    // uživatelé v databázi
-   const users = [
-     "user1",
-     "User usersson",
-   ]
-
-   function isExistingUser(token) {
-     let decodedToken = verifyToken(token);
-
-     // TODO, zkontrolovat, zda uživatel existuje v databázi
-     return users.includes(decodedToken?.name || "");
-   }
-   ```
-
-   Výše jsme vytvořili velmi jednoduchý seznam `users`, který by samozřejmě měl být v databázi.
-
-4. Navíc bychom měli také zkontrolovat, zda token má správná oprávnění.
-
-   ```typescript
-   if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-   }
-   ```
-
-   V kódu výše z middleware kontrolujeme, zda token obsahuje oprávnění User.Read, pokud ne, odešleme chybu 403. Níže je pomocná metoda `hasScopes`.
-
-   ```typescript
-   function hasScopes(scope: string, requiredScopes: string[]) {
-     let decodedToken = verifyToken(scope);
-    return requiredScopes.every(scope => decodedToken?.scopes.includes(scope));
-  }
-   ```
-
-Have a think which additional checks you should be doing, but these are the absolute minimum of checks you should be doing.
-
-Using Express as a web framework is a common choice. There are helpers library when you use JWT so you can write less code.
-
-- `express-jwt`, helper library that provides a middleware that helps decode your token.
-- `express-jwt-permissions`, this provides a middleware `guard` that helps check if a certain permission is on the token.
-
-Here's what these libraries can look like when used:
+Klient odesílá svůj vygenerovaný JWT místní obslužné rutině:
 
 ```typescript
-const express = require('express');
-const jwt = require('express-jwt');
-const guard = require('express-jwt-permissions')();
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { readGeneratedToken } from "./token-file.js";
 
-const app = express();
-const secretKey = 'your-secret-key'; // put this in env variable
-
-// Decode JWT and attach to req.user
-app.use(jwt({ secret: secretKey, algorithms: ['HS256'] }));
-
-// Check for User.Read permission
-app.use(guard.check('User.Read'));
-
-// multiple permissions
-// app.use(guard.check(['User.Read', 'Admin.Access']));
-
-app.get('/protected', (req, res) => {
-  res.json({ message: `Welcome ${req.user.name}` });
+const token = readGeneratedToken();
+const client = new Client({ name: "example-client", version: "1.0.0" }, {
+  versionNegotiation: { mode: { pin: "2026-07-28" } },
 });
-
-// Error handler
-app.use((err, req, res, next) => {
-  if (err.code === 'permission_denied') {
-    return res.status(403).send('Forbidden');
-  }
-  next(err);
-});
-
+try {
+  await client.connect(new StreamableHTTPClientTransport(new URL("http://127.0.0.1:8000/mcp"), {
+    requestInit: { headers: { Authorization: `Bearer ${token}` } },
+  }));
+  console.log("Available tools:", await client.listTools());
+  console.log("Result:", await client.callTool({
+    name: "process-files", arguments: { files: ["sales1.csv", "sales2.csv", "sales3.csv"] },
+  }));
+} finally {
+  await client.close();
+}
 ```
 
-Nyní jste viděli, jak může být middleware použit jak pro autentizaci, tak pro autorizaci. Co ale MCP, změní to způsob, jakým provádíme autentizaci? Pojďme to zjistit v další části.
+Dále zkontrolujte autorizaci pro konkrétní nástroj MCP.
 
 ### -3- Přidání RBAC do MCP
 
-Doposud jste viděli, jak přidat RBAC pomocí middleware, ale pro MCP neexistuje jednoduchý způsob, jak přidat RBAC na úrovni jednotlivých funkcí MCP, co tedy dělat? Jednoduše přidáme kód, který v tomto případě kontroluje, zda klient má práva volat konkrétní nástroj:
+Autorizaci může být také nutné nastavit odlišně pro jednotlivé nástroje, zdroje nebo výzvy. Tento
+příklad kontroluje rozsah tokenu, nikoli přímo roli. Systém založený na rolích by
+potřeboval také důvěryhodné mapování rolí na oprávnění. Python SDK zpřístupňuje
+ověřený přístupový token v obslužné rutině nástroje:
 
-Máte několik různých možností, jak dosáhnout RBAC na úrovni funkcí, zde jsou některé z nich:
+```python
+from mcp.server.auth.middleware.auth_context import get_access_token
+from mcp.server.mcpserver.exceptions import ToolError
 
-- Přidat kontrolu pro každý nástroj, zdroj, prompt, kde je potřeba kontrolovat úroveň oprávnění.
+def require_scope(required: str) -> None:
+    token = get_access_token()
+    if token is None or required not in token.scopes:
+        raise ToolError("Insufficient permission")
 
-   **python**
+@server.tool()
+def admin_status() -> str:
+    require_scope("Admin.Write")
+    return "The authenticated caller has Admin.Write."
+```
 
-   ```python
-   @tool()
-   def delete_product(id: int):
-      try:
-          check_permissions(role="Admin.Write", request)
-      catch:
-        pass # klient selhal při autorizaci, vyvolat chybu autorizace
-   ```
-
-   **typescript**
-
-   ```typescript
-   server.registerTool(
-    "delete-product",
-    {
-      title: Delete a product",
-      description: "Deletes a product",
-      inputSchema: { id: z.number() }
-    },
-    async ({ id }) => {
-      
-      try {
-        checkPermissions("Admin.Write", request);
-        // TODO, odeslat ID do productService a vzdáleného vstupu
-      } catch(Exception e) {
-        console.log("Authorization error, you're not allowed");  
-      }
-
-      return {
-        content: [{ type: "text", text: `Deletected product with id ${id}` }]
-      };
-    }
-   );
-   ```
-
-
-- Použít pokročilý přístup serveru a request handlery, abyste minimalizovali místa, kde je potřeba kontrolu provádět.
-
-   **Python**
-
-   ```python
-   
-   tool_permission = {
-      "create_product": ["User.Write", "Admin.Write"],
-      "delete_product": ["Admin.Write"]
-   }
-
-   def has_permission(user_permissions, required_permissions) -> bool:
-      # user_permissions: seznam oprávnění, která má uživatel
-      # required_permissions: seznam oprávnění požadovaných pro nástroj
-      return any(perm in user_permissions for perm in required_permissions)
-
-   @server.call_tool()
-   async def handle_call_tool(
-     name: str, arguments: dict[str, str] | None
-   ) -> list[types.TextContent]:
-    # Předpokládejte, že request.user.permissions je seznam oprávnění pro uživatele
-     user_permissions = request.user.permissions
-     required_permissions = tool_permission.get(name, [])
-     if not has_permission(user_permissions, required_permissions):
-        # Vyvolejte chybu "Nemáte oprávnění volat nástroj {name}"
-        raise Exception(f"You don't have permission to call tool {name}")
-     # pokračujte a zavolejte nástroj
-     # ...
-   ```   
-   
-
-   **TypeScript**
-
-   ```typescript
-   function hasPermission(userPermissions: string[], requiredPermissions: string[]): boolean {
-       if (!Array.isArray(userPermissions) || !Array.isArray(requiredPermissions)) return false;
-       // Vrátí true, pokud má uživatel alespoň jedno požadované oprávnění
-       
-       return requiredPermissions.some(perm => userPermissions.includes(perm));
-   }
-  
-   server.setRequestHandler(CallToolRequestSchema, async (request) => {
-      const { params: { name } } = request;
-  
-      let permissions = request.user.permissions;
-  
-      if (!hasPermission(permissions, toolPermissions[name])) {
-         return new Error(`You don't have permission to call ${name}`);
-      }
-  
-      // pokračujte..
-   });
-   ```
-
-   Poznámka, budete muset zajistit, aby váš middleware přiřadil dekódovaný token do vlastnosti user požadavku, aby byl výše uvedený kód jednoduchý.
+Výše uvedená obslužná rutina TypeScriptu kontroluje `User.Read` pro celý koncový bod;
+neimplementuje autorizaci pro jednotlivé nástroje. Před provedením jakékoli operace
+vyžadující oprávnění přidejte kontrolu specifickou pro daný požadavek a nespoléhejte
+se pouze na kontrolu koncového bodu.
 
 ### Shrnutí
 
-Nyní, když jsme si probrali, jak přidat podporu RBAC obecně a konkrétně pro MCP, je čas si bezpečnost zkusit implementovat sami, abyste si ověřili, že jste pochopili předložené koncepty.
+Vyzkoušejte si v níže uvedených úlohách použití kontrol autentizace a rozsahu.
 
-## Úkol 1: Vytvořte MCP server a MCP klienta používající základní autentizaci
+## Úloha 1: Vytvořte server a klienta MCP s použitím přihlašovacího údaje typu bearer
 
-Zde využijete to, co jste se naučili ohledně posílání přihlašovacích údajů přes hlavičky.
+Zde využijete své dosavadní znalosti o předávání přihlašovacích údajů v hlavičkách.
 
 ## Řešení 1
 
-[Řešení 1](./code/basic/README.md)
+[Řešení 1](./code/README.md)
 
-## Úkol 2: Vylepšete řešení z Úkolu 1 použitím JWT
+## Úloha 2: Upgradujte řešení z úlohy 1 tak, aby používalo JWT
 
-Vezměte první řešení, ale tentokrát ho vylepšete.
+Vezměte první řešení a tentokrát ho vylepšete. 
 
-Místo základní autentizace použijeme JWT.
+Nahraďte místní pevně daný přihlašovací údaj typu bearer cvičením s JWT.
 
 ## Řešení 2
 
-[Řešení 2](./solution/jwt-solution/README.md)
+[Řešení 2](./solution/README.md)
 
 ## Výzva
 
-Přidejte RBAC na úrovni jednotlivých nástrojů, které popisujeme v sekci „Přidání RBAC do MCP“.
+Přidejte kontroly rozsahu pro jednotlivé nástroje, jako jsou ty v části „Přidání RBAC do MCP“. V případě řízení přístupu na základě
+rolí také definujte a vynucujte důvěryhodné mapování rolí na oprávnění.
 
 ## Shrnutí
 
-Doufáme, že jste se v této kapitole hodně naučili, od žádné bezpečnosti přes základní bezpečnost až po JWT a způsob, jak jej přidat do MCP.
+Tato lekce představuje autentizaci, autorizaci, webové tokeny JSON (JWT),
+a řízení přístupu na základě rolí (RBAC). Místní příklady slouží k výuce,
+nenahrazují řízení identity a autorizace pro produkční prostředí.
 
-Vybudovali jsme pevný základ s vlastními JWT, ale jak škálujeme, směřujeme k modelu identity založenému na standardech. Přijetí IdP jako Entra nebo Keycloak nám umožňuje delegovat vydávání tokenů, validaci a správu životního cyklu na důvěryhodnou platformu — což nám uvolňuje ruce k zaměření na logiku aplikace a uživatelskou zkušenost.
+Vytvořili jsme pevný základ pomocí vlastních JWT, ale s dalším rozšiřováním přecházíme k modelu identity založenému na standardech. Přijetí poskytovatele identity, jako je Entra nebo Keycloak, nám umožní přenechat vydávání, ověřování a správu životního cyklu tokenů důvěryhodné platformě — a soustředit se tak na logiku aplikace a uživatelský zážitek.
 
-Pro to máme pokročilejší [kapitolu o Entra](../../05-AdvancedTopics/mcp-security-entra/README.md)
+K tomu máme [pokročilejší kapitolu o Entra](../../05-AdvancedTopics/mcp-security-entra/README.md)
+
+## Ověřte si, co jste se naučili
+
+1. Jaký je rozdíl mezi autentizací a autorizací?
+2. Znamená vlastnictví tokenu, že volající může vyvolat každý nástroj?
+
+Autentizace určuje, kdo je volající. Autorizace rozhoduje o tom, co
+tento volající smí dělat. Ověřujte autorizaci pro každý nástroj; samotný token
+neposkytuje přístup ke každé operaci.
 
 ## Co dál
 
-- Další: [Nastavení MCP hostitelů](../../../../03-GettingStarted/12-mcp-hosts/README.md)
+- Dále: [OAuth pro MCP](../../05-AdvancedTopics/mcp-oauth2-demo/README.md),
+  a poté [Zabezpečení Microsoft Entra](../../05-AdvancedTopics/mcp-security-entra/README.md).
+- Volitelné: [Nastavení dalších hostitelů MCP](../12-mcp-hosts/README.md).
 
 ---
 

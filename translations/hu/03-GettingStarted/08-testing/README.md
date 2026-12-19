@@ -1,151 +1,224 @@
-## Tesztelés és hibakeresés
+# Tesztelés és hibakeresés
 
-Mielőtt elkezdenéd tesztelni MCP szerveredet, fontos megérteni a rendelkezésre álló eszközöket és a hibakeresés legjobb gyakorlatait. A hatékony tesztelés biztosítja, hogy a szerver a várt módon működjön, és segít gyorsan azonosítani és megoldani a problémákat. A következő rész ajánlott megközelítéseket ismertet az MCP implementációd érvényesítéséhez.
+Ez a lecke a következőhöz készült: [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Szint:** Középhaladó. **Becsült idő:** 45–90 perc, a beállítási idő nélkül.
+**Előfeltétel:** [Inspector](../13-mcp-inspector/README.md) és a biztonsági
+szakaszban ismertetett [tanulási útvonal](../README.md#your-learning-path).
+
+**Útvonal:**
+[Előző: Entra](../../05-AdvancedTopics/mcp-security-entra/README.md) |
+[Következő: Telepítés](../09-deployment/README.md).
+
+Mielőtt tesztelni kezdené az MCP-kiszolgálót, fontos megismerni a rendelkezésre álló eszközöket és a hibakeresés bevált módszereit. A hatékony tesztelés biztosítja, hogy a kiszolgáló az elvárásoknak megfelelően működjön, és segít gyorsan azonosítani, majd elhárítani a problémákat. Az alábbi szakasz az MCP-megvalósítás ellenőrzésének ajánlott módszereit ismerteti.
 
 ## Áttekintés
 
-Ez a lecke azt tárgyalja, hogyan válaszd ki a megfelelő tesztelési megközelítést és a leghatékonyabb tesztelési eszközt.
+Ez a lecke bemutatja, hogyan válassza ki a megfelelő tesztelési módszert és a leghatékonyabb tesztelőeszközt.
+
+A [rögzített upstream ellenőrzőcsomag](../../.github/conformance/README.md) most mindkét szerepkört teszteli: 37 kötelező kiszolgálóforgatókönyvet és 32 kötelező Python SDK-ügyfél
+forgatókönyvet, negatív tesztesetekkel és megőrzött protokollszintű bizonyítékokkal. A sikeres
+alapállapotot figyelembe vevő kiszolgálófeladat továbbra is jelzi az ismert hibákat; ez nem jelent hibátlan
+megfelelőségi tesztet. Az ügyfél-ellenőrzőcsomag nem használ hibajegyzéket, és a dokumentált
+régi mock kivétel nem júliusi protokollszintű bizonyíték.
+A régi mock kivétel nem júliusi protokollszintű bizonyíték.
 
 ## Tanulási célok
 
-A lecke végére képes leszel:
+A lecke végére képes lesz a következőkre:
 
-- Leírni különféle tesztelési megközelítéseket.
-- Különböző eszközöket használni kódod hatékony tesztelésére.
+- Különböző tesztelési módszerek ismertetése.
+- Különféle eszközök használata a kód hatékony teszteléséhez.
 
 
-## MCP szerverek tesztelése
+## MCP-kiszolgálók tesztelése
 
-Az MCP eszközöket biztosít a szervereid teszteléséhez és hibakereséséhez:
+Az MCP eszközöket biztosít a kiszolgálók teszteléséhez és hibakereséséhez:
 
-- **MCP Inspector**: Parancssori eszköz, amely futtatható CLI-ként és vizuális eszközként is.
-- **Kézi tesztelés**: Használhatsz olyan eszközt, mint a curl webes kérések futtatásához, vagy bármilyen HTTP-t futtató eszközt.
-- **Egységtesztelés**: Lehetőséged van kedvenc tesztelési keretrendszered használatára mind a szerver, mind az ügyfél funkcióinak teszteléséhez.
+- **MCP Inspector**: Parancssori eszköz, amely parancssori eszközként és vizuális eszközként is futtatható.
+- **Kézi tesztelés**: Webes kérések küldéséhez használhat például curlt, de bármely HTTP-kérések küldésére alkalmas eszköz megfelel.
+- **Egységtesztelés**: A kiszolgáló és az ügyfél funkcióinak teszteléséhez használhatja az Ön által választott tesztelési keretrendszert.
 
-### MCP Inspector használata
+### Az MCP Inspector használata
 
-Ezt az eszközt korábbi leckékben már ismertettük, de most nézzük meg magasabb szinten. Egy Node.js-ben készült eszköz, amelyet az `npx` végrehajtható állomány segítségével használhatsz. Ez az eszköz ideiglenesen letölti és telepíti az eszközt, majd a futás befejezése után takarít maga után.
+Az Inspector Node.js-alapú. A `npx` parancs szükség esetén letölthet egy csomagot
+ha az még nem érhető el helyben; az npm gyorsítótárazhatja a letöltött csomagot.
 
-A [MCP Inspector](https://github.com/modelcontextprotocol/inspector) segít neked:
+Az [MCP Inspector](https://github.com/modelcontextprotocol/inspector) segítségével a következőket teheti:
 
-- **Szerver képességek felfedezése**: Automatikusan felismeri a rendelkezésre álló erőforrásokat, eszközöket és promptokat
-- **Eszköz végrehajtás tesztelése**: Különböző paraméterek kipróbálása, válaszok valós idejű megtekintése
-- **Szerver metaadatainak megtekintése**: A szerver információinak, sémáinak és konfigurációinak vizsgálata
+- **A kiszolgáló képességeinek felderítése**: Az elérhető erőforrások, eszközök és promptok automatikus felismerése
+- **Az eszközök végrehajtásának tesztelése**: Különböző paraméterek kipróbálása és a válaszok valós idejű megtekintése
+- **A kiszolgáló metaadatainak megtekintése**: A kiszolgáló adatainak, sémáinak és konfigurációinak vizsgálata
 
-Az eszköz tipikus futtatása így néz ki:
+Készítse el a [első TypeScript-kiszolgálót](../01-first-server/solution/typescript/README.md)
+majd futtassa a következő parancsot annak könyvtárából:
 
 ```bash
-npx @modelcontextprotocol/inspector node build/index.js
+npx @modelcontextprotocol/inspector@2.18.0 node build/index.js
 ```
 
-A fenti parancs elindít egy MCP-t és annak vizuális felületét, és megnyit egy helyi webes felületet a böngésződben. Egy irányítópultot fogsz látni, amely megjeleníti a regisztrált MCP szervereket, azok elérhető eszközeit, erőforrásait és promptjait. Ez a felület lehetővé teszi az eszköz végrehajtásának interaktív tesztelését, a szerver metaadatainak megvizsgálását és a valós idejű válaszok megtekintését, megkönnyítve ezzel MCP szerver implementációid érvényesítését és hibakeresését.
+A parancs elindítja az Inspectort és a kiválasztott helyi kiszolgálót. Kövesse a
+megjelenített hivatkozást a webes felület megnyitásához, válassza ki a modern protokollkorszakot, majd
+csatlakozzon a kiszolgáló eszközeinek, erőforrásainak és promptjainak vizsgálatához.
 
-Így nézhet ki: ![Inspector](../../../../translated_images/hu/connect.141db0b2bd05f096.webp)
+Az alábbi képen az Inspector 0.10.2 látható, még mielőtt csatlakozna egy helyi kiszolgálóhoz;
+a jelenlegi felület eltérhet.
 
-Ezt az eszközt CLI módban is futtathatod, ekkor add hozzá a `--cli` attribútumot. Íme egy példa az eszköz "CLI" módban való futtatására, ami felsorolja a szerveren található összes eszközt:
+![Az Inspector korábbi verziója, amely egy leválasztott Node stdio-kiszolgálót mutat.](../../../../translated_images/hu/connect.141db0b2bd05f096.webp)
+
+Ezt az eszközt CLI módban is futtathatja; ilyenkor hozzá kell adnia a `--cli` attribútumot. Íme egy példa arra, hogyan futtathatja az eszközt „CLI” módban, hogy kilistázza a kiszolgáló összes eszközét:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node build/index.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
+
+Ha az npm-regiszter nem találja az Inspector 2.18.0-s verzióját, használja a
+[forráskódból történő összeállításra vonatkozó útmutatót](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+a kizárólag CLI-t használó megoldáshoz.
 
 ### Kézi tesztelés
 
-Az inspector eszköz futtatásán kívül egy hasonló megközelítés az HTTP használatára képes kliens futtatása, például a curl.
+A kiszolgáló képességeinek Inspectorral történő tesztelése mellett egy másik, hasonló megoldás egy HTTP használatára képes ügyfél, például a curl futtatása.
 
-Curl használatával közvetlenül HTTP kérésekkel tesztelheted az MCP szervereket:
+A modern HTTP-kérések egymástól függetlenek. Nincs inicializálási kézfogás vagy
+protokoll-munkamenet-azonosító. Indítsa el az [alapszintű hitelesítést használó TypeScript-kiszolgálót](../11-simple-auth/code/basic/typescript/README.md)
+a `http://127.0.0.1:8000/mcp`címen, a `MCP_TOKEN` mindkét terminálban helyben létrehozott
+titkos értékre állítva. Az alábbi Bash-példa curlt használ; PowerShellben
+használja a `curl.exe` megfelelő környezeti változó szintaxisával együtt.
 
 ```bash
-# Példa: Teszt szerver metaadatok
-curl http://localhost:3000/v1/metadata
-
-# Példa: Szerszám végrehajtása
-curl -X POST http://localhost:3000/v1/tools/execute \
+# Discovery, including the mandatory per-request metadata.
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"name": "calculator", "parameters": {"expression": "2+2"}}'
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: server/discover" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
+
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: tools/list" \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
+
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: tools/call" \
+  -H "Mcp-Name: get-current-time" \
+  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get-current-time","arguments":{},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
 ```
 
-Ahogy a fenti curl példa mutatja, egy POST kérést használsz egy eszköz meghívására, amelynek használt betöltete (payload) az eszköz nevét és paramétereit tartalmazza. Használd azt a megközelítést, amely számodra leginkább megfelel. A CLI eszközök általában gyorsabbak használni és könnyebben szkriptelhetők, ami hasznos lehet CI/CD környezetben.
+A sikeres protokollszintű válaszok tartalmazzák a `resultType: "complete"`Felderítési eredmények és listák
+gyorsítótár-metaadatokat is tartalmaznak, például a következőket: `ttlMs` és `cacheScope`. Az Inspector és az SDK
+kényelmi metódusai normalizálhatják ezeket a mezőket: a protokoll szerződésének ellenőrzésekor
+vizsgálja meg a nyers válaszokat. A nem támogatott verziók hibát adnak vissza:
+`-32022`. Hiányzó hitelesítő adatok esetén HTTP 401-es válasz érkezik; az elutasított Host és Origin értékek
+403-as választ eredményeznek. A példa nem tesz elérhetővé önálló GET-adatfolyamot.
+
+A [automatizált JS/TS protokollteszt-csomaggal](../tests/javascript/README.md) ellenőrizze
+ezeket a szerződéseket ismételhető módon, felhőbeli hitelesítő adatok nélkül.
 
 ### Egységtesztelés
 
-Készíts egységteszteket az eszközeidhez és erőforrásaidhoz, hogy biztosítsd a helyes működést. Íme egy példa tesztkód.
+Írjon egységteszteket az eszközeihez és erőforrásaihoz, hogy megbizonyosodjon azok elvárt működéséről. Íme néhány példa a tesztkódra.
+Telepítse a [megosztott Python-tesztelési függőségeket](../tests/python/README.md),
+mentse ezt a példát `test_example.py`néven, majd futtassa ugyanabban a környezetben:
 
-```python
-import pytest
-
-from mcp.server.fastmcp import FastMCP
-from mcp.shared.memory import (
-    create_connected_server_and_client_session as create_session,
-)
-
-# Az egész modult megjelölni aszinkron tesztekhez
-pytestmark = pytest.mark.anyio
-
-
-async def test_list_tools_cursor_parameter():
-    """Test that the cursor parameter is accepted for list_tools.
-
-    Note: FastMCP doesn't currently implement pagination, so this test
-    only verifies that the cursor parameter is accepted by the client.
-    """
-
- server = FastMCP("test")
-
-    # Készíts néhány teszteszközt
-    @server.tool(name="test_tool_1")
-    async def test_tool_1() -> str:
-        """First test tool"""
-        return "Result 1"
-
-    @server.tool(name="test_tool_2")
-    async def test_tool_2() -> str:
-        """Second test tool"""
-        return "Result 2"
-
-    async with create_session(server._mcp_server) as client_session:
-        # Teszt kurzor paraméter nélkül (kihagyva)
-        result1 = await client_session.list_tools()
-        assert len(result1.tools) == 2
-
-        # Teszt kurzor=None értékkel
-        result2 = await client_session.list_tools(cursor=None)
-        assert len(result2.tools) == 2
-
-        # Teszt kurzor stringként
-        result3 = await client_session.list_tools(cursor="some_cursor_value")
-        assert len(result3.tools) == 2
-
-        # Teszt üres string kurzorral
-        result4 = await client_session.list_tools(cursor="")
-        assert len(result4.tools) == 2
-    
+```sh
+python -m pytest -q test_example.py
 ```
 
-A fent bemutatott kód a következőket teszi:
+Sikeres futtatás esetén egy teszt teljesül.
 
-- Használja a pytest keretrendszert, amely lehetővé teszi, hogy a teszteket függvényekként készítsd el és assert állításokat használj.
-- Létrehoz egy MCP szervert két különböző eszközzel.
-- Az `assert` utasítással ellenőrzi, hogy bizonyos feltételek teljesülnek.
+```python
+from mcp.types import DiscoverResult
+import pytest
+from mcp import Client
+from mcp.server import MCPServer
 
-Nézd meg a [teljes fájlt itt](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+@pytest.fixture
+def anyio_backend():
+    return "asyncio"
 
-A fenti fájl alapján tesztelheted saját szerveredet, hogy megbizonyosodj arról, a képességek a tervek szerint jönnek létre.
+@pytest.mark.anyio
+async def test_modern_tools():
+    server = MCPServer("test")
 
-Minden főbb SDK hasonló teszt részekkel rendelkezik, így alkalmazkodni tudsz a választott futtatási környezethez.
+    @server.tool()
+    def add(a: int, b: int) -> int:
+        return a + b
+
+    async with Client(server, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        assert "2026-07-28" in discovery.supported_versions
+        first = await client.list_tools()
+        second = await client.list_tools()
+        assert [tool.name for tool in first.tools] == ["add"]
+        assert first.model_dump() == second.model_dump()
+        result = await client.call_tool("add", {"a": 2, "b": 3})
+        assert not result.is_error
+        assert result.structured_content == {"result": 5}
+        assert (await client.call_tool("add", {"a": "invalid", "b": 3})).is_error
+```
+
+Az előző kód a következőket végzi:
+
+- A pytest keretrendszert használja, amely lehetővé teszi a függvényként megírt tesztek és az assert utasítások alkalmazását.
+- Létrehoz egy MCP-kiszolgálót egy `add` eszközzel.
+- A `assert` utasítás segítségével ellenőrzi, hogy bizonyos feltételek teljesülnek-e.
+
+További példákért tekintse meg a [Python SDK-listametódusok tesztjeit](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py).
+
+A fenti fájl alapján tesztelheti a saját kiszolgálóját, hogy meggyőződjön a képességek megfelelő létrehozásáról.
+
+Minden jelentősebb SDK hasonló tesztelési szakaszokat tartalmaz, ezért a választott futtatókörnyezethez igazíthatja a példákat.
+
+### Három eszköz, három kérdés
+
+Egyetlen eszköz sikeres eredménye nem ad választ egy másik eszköz kérdésére:
+
+| Bizonyíték | Mire ad választ? | Mire nem ad bizonyítékot? |
+| --- | --- | --- |
+| Sikeres hívás az Inspector 2.18.0-ban | Eléri ez az ügyfél a kiszolgálót, és kap tőle legalább egyszer eredményt? | Melyik protokollverzió futott, vagy hogyan kezeli a kiszolgáló a hibás bemenetet |
+| Egy csomag visszaállítása | Települt a rögzített SDK-verzió? | Hogy a kód a modern API-t használja, vagy sikeresen egyeztet `2026-07-28` |
+| Sikeresen teljesített upstream megfelelőségi forgatókönyv | Teljesíti a kiszolgáló a specifikáció egy megnevezett követelményét? | Hogy az eszközei helyesek, vagy hogy a nem futtatott forgatókönyvek is sikeresek |
+
+Ez az adattár rögzített upstream megfelelőségi ellenőrzőcsomagot futtat CI-ben. A
+[megfelelőségi ellenőrzőcsomag útmutatója](../../.github/conformance/README.md) megadja a pontos
+csomagverziót, commitot és forgatókönyveket, és tartalmaz egy szándékosan hibás
+kiszolgálót, amelynek sikertelenné kell tennie a feladatot. Használja ezt mintaként a saját CI-folyamatához: rögzítse a
+tesztcsomagot, jegyezze fel a lefuttatott forgatókönyveket, és tartson meg egy negatív tesztesetet.
+
+## Ellenőrizze a tudását
+
+Miért érdemes érvénytelen eszközargumentumot tesztelni? Ezzel ellenőrizhető, hogy az érvénytelen bemenet hibát eredményez-e,
+nem pedig sikeres eredménynek tűnik.
+
+## Összefoglalás
+
+Interaktív felfedezéshez használja az Inspectort, a protokoll részleteihez a nyers HTTP-t,
+az ismételhető ellenőrzésekhez pedig az automatizált teszteket.
 
 ## Példák 
 
-- [Java Számológép](../samples/java/calculator/README.md)
-- [.Net Számológép](../../../../03-GettingStarted/samples/csharp)
-- [JavaScript Számológép](../samples/javascript/README.md)
-- [TypeScript Számológép](../samples/typescript/README.md)
-- [Python Számológép](../../../../03-GettingStarted/samples/python) 
+- [Java-kalkulátor](../samples/java/calculator/README.md)
+- [.NET-kalkulátor](../samples/csharp/README.md)
+- [JavaScript-kalkulátor](../samples/javascript/README.md)
+- [TypeScript-kalkulátor](../samples/typescript/README.md)
+- [Python-kalkulátor](../samples/python/README.md)
 
-## Kiegészítő források
+## További források
 
 - [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
 
-## Mi következik
+## Mi következik?
 
 - Következő: [Telepítés](../09-deployment/README.md)
 

@@ -1,39 +1,46 @@
 ```mermaid
 sequenceDiagram
     actor User
-    participant WebApp as Tovuti ya Wavuti<br/>(ContentSafetyController)
-    participant SafetyService as Huduma ya Usalama wa Maudhui
-    participant AzureAPI as API ya Usalama wa Maudhui wa Azure
+    participant WebApp as Web App<br/>(ContentSafetyController)
+    participant SafetyService as Content Safety Service
+    participant AzureAPI as Azure Content Safety API
     participant LangChain as LangChain4j
-    participant McpClient as Mteja wa MCP
-    participant McpServer as Server ya Kihesabu ya MCP<br/>(Bandari 8080)
-    participant CalcService as Huduma ya Kihesabu
+    participant McpClient as MCP Client
+    participant McpServer as MCP Calculator Server<br/>(Port 8080)
+    participant CalcService as Calculator Service
 
-    %% Mwingiliano wa Mtumiaji
-    User->>WebApp: Ingiza kauli ya hesabu
-    WebApp->>WebApp: Tengeneza Ombi la Kauli
+    %% User Interaction
+    User->>WebApp: Enter calculation prompt
+    WebApp->>WebApp: Create PromptRequest
 
-    %% Ukaguzi wa Usalama wa Maudhui
-    WebApp->>SafetyService: processPrompt(kauli)
-    SafetyService->>AzureAPI: analyzeText(kauli)
-    AzureAPI-->>SafetyService: Matokeo ya Kuchambua Maandishi
-    SafetyService->>SafetyService: Angalia kama maudhui ni salama<br/>(ukali < 2 kwa kila aina)
+    %% Content Safety Check
+    WebApp->>SafetyService: processPrompt(prompt)
+    SafetyService->>AzureAPI: analyzeText(prompt)
+    AzureAPI-->>SafetyService: AnalyzeTextResult
+    SafetyService->>SafetyService: Check if content is safe<br/>(severity < 2 for all categories)
 
-    %% Mtiririko wa Usindikaji - Maudhui Salama
-    alt Maudhui ni salama
-        SafetyService->>LangChain: Pitia kauli kwa Bot.chat()
-        LangChain->>McpClient: Fanyia kazi kauli
-        McpClient->>McpServer: Piga simu zana sahihi ya kihesabu kupitia SSE
-        McpServer->>CalcService: Tekeleza hesabu<br/>(ongeza, toa, zidisha, nk.)
-        CalcService-->>McpServer: Matokeo ya hesabu
-        McpServer-->>McpClient: Matokeo ya utekelezaji wa zana
-        McpClient-->>LangChain: Matokeo ya zana
-        LangChain-->>SafetyService: Jibu la bot
-        SafetyService-->>WebApp: Rudisha ramani ya matokeo<br/>{isSafe: "kweli", botResponse: matokeo, safetyResult: maelezo}
-        WebApp-->>User: Onyesha matokeo ya hesabu na taarifa za usalama
-    else Maudhui si salama
-        SafetyService-->>WebApp: Rudisha ramani ya matokeo<br/>{isSafe: "uongo", safetyResult: maelezo}
-        WebApp-->>User: Onyesha onyo la usalama<br/>(bila hesabu)
+    %% Processing Flow - Safe Content
+    alt Content is safe
+        SafetyService->>LangChain: Pass prompt to Bot.chat()
+        LangChain->>McpClient: Process prompt
+        McpClient->>McpServer: Call calculator tool via Streamable HTTP
+        McpServer->>CalcService: Execute calculation<br/>(add, subtract, multiply, etc.)
+        CalcService-->>McpServer: Calculation result
+        McpServer-->>McpClient: Tool execution result
+        McpClient-->>LangChain: Tool result
+        LangChain-->>SafetyService: Bot response
+        SafetyService->>AzureAPI: Analyze bot response
+        AzureAPI-->>SafetyService: Output safety analysis
+        alt Response is safe
+            SafetyService-->>WebApp: Return response and both analyses
+            WebApp-->>User: Display calculation result and safety info
+        else Response is unsafe
+            SafetyService-->>WebApp: Return warning and analyses
+            WebApp-->>User: Display warning and safety analyses<br/>(analysis includes the flagged response)
+        end
+    else Content is unsafe
+        SafetyService-->>WebApp: Return result map<br/>{isSafe: "false", safetyResult: details}
+        WebApp-->>User: Display safety warning<br/>(without calculation)
     end
 ```
 

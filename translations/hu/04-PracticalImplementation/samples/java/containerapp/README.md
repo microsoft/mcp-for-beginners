@@ -1,114 +1,212 @@
+# Tartalombiztonsági kalkulátor
+
+Ez a lecke a következőre épül: [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Használja a Java 25 LTS-t (Temurin 25.0.5.1+2), a Maven 3.9.16-ot, a Spring Boot 4.1.2-t és a
+LangChain4j 1.24.1-et. Az MCP-kliens kifejezetten a következőt választja: `2026-07-28`, örökölt
+tartalék megoldás nélkül.
+
+Ez a
+[gyakorlati megvalósítási lecke](../../../README.md)opcionális, haladó ága, becsült időtartama 60–120
+perc, a beállítás, a letöltések és a felhő-erőforrások létrehozása nélkül. Ismernie kell
+a Javát, a HTTP MCP-szerver futtatását és a környezeti változókat.
+Az offline tesztekhez nincs szükség Azure-erőforrásokra; a webes gyakorlathoz Microsoft
+Foundry-modelltelepítés, Azure Content Safety-erőforrás és működő
+kalkulátorszerver szükséges. A felhőszolgáltatások díjkötelesek lehetnek.
+
+Végigköveti a prompt útját a szűrésen, a modellen és egy kalkulátort használó eszközön keresztül, és
+azonosítja, mely ellenőrzések nem helyettesítik a hitelesítést vagy a jogosultság-ellenőrzést.
+A LangChain4j egy Java-könyvtár, amely összekapcsolja a modellt az MCP-klienssel. Egy
+végpont annak a címe, amelyen keresztül az alkalmazás elér egy szolgáltatást. A modelltelepítés
+egy szolgáltatás végpontján elérhetővé tett modell.
+
 ## Rendszerarchitektúra
 
-Ez a projekt egy webalkalmazást mutat be, amely tartalombiztonsági ellenőrzést végez, mielőtt a felhasználói kéréseket a Model Context Protocol (MCP) segítségével egy számológép szolgáltatásnak továbbítaná.
+Ez a projekt egy olyan webalkalmazást mutat be, amely tartalombiztonsági ellenőrzést végez a felhasználói promptokon, mielőtt azokat a Model Context Protocol segítségével továbbítaná egy kalkulátorszolgáltatásnak (MCP).
 
-![System Architecture Diagram](../../../../../../translated_images/hu/plant.b079fed84e945b7c.webp)
+![Szekvenciadiagram a promptok szűréséről, a kalkulátorhívásokról és a válaszok ellenőrzéséről.](../../../../../../translated_images/hu/plant.b079fed84e945b7c.webp)
 
-### Működése
+A diagram „Figyelmeztetés megjelenítése” lépése nem teljes, ha a válasz nem biztonságos:
+a megjelenített biztonsági elemzés a kifogásolt válasz szövegét is tartalmazza.
 
-1. **Felhasználói bevitel**: A felhasználó egy számítási kérést ad meg a webes felületen  
-2. **Tartalombiztonsági szűrés (bemenet)**: A kérést az Azure Content Safety API elemzi  
-3. **Biztonsági döntés (bemenet)**:  
-   - Ha a tartalom biztonságos (minden kategóriában súlyosság < 2), továbbítódik a számológéphez  
-   - Ha a tartalom potenciálisan károsnak minősül, a folyamat leáll, és figyelmeztetés jelenik meg  
-4. **Számológép integráció**: A biztonságos tartalmat a LangChain4j dolgozza fel, amely kommunikál az MCP számológép szerverrel  
-5. **Tartalombiztonsági szűrés (kimenet)**: A bot válaszát az Azure Content Safety API elemzi  
-6. **Biztonsági döntés (kimenet)**:  
-   - Ha a bot válasza biztonságos, megjelenik a felhasználónak  
-   - Ha a bot válasza potenciálisan káros, figyelmeztetésre cserélődik  
-7. **Válasz**: Az eredmények (ha biztonságosak) megjelennek a felhasználónak, mindkét biztonsági elemzéssel együtt
+### Működés
 
-## Model Context Protocol (MCP) használata számológép szolgáltatásokkal
+1. **Felhasználói bevitel**: A felhasználó egy számítási promptot ír be a webes felületen
+2. **Tartalombiztonsági ellenőrzés (Bemenet)**: A promptot az Azure Content Safety API elemzi
+3. **Biztonsági döntés (Bemenet)**:
+   - Ha a tartalom biztonságos (súlyossága < minden kategóriában 2 alatti), továbbításra kerül a kalkulátorhoz
+   - Ha a rendszer potenciálisan ártalmasnak jelöli a tartalmat, a folyamat leáll, és figyelmeztetést jelenít meg
+4. **Kalkulátorintegráció**: A biztonságos tartalmat a LangChain4j dolgozza fel, amely kommunikál az MCP-kalkulátorszerverrel
+5. **Tartalombiztonsági ellenőrzés (Kimenet)**: A bot válaszát az Azure Content Safety API elemzi
+6. **Biztonsági döntés (Kimenet)**:
+   - Ha a bot válasza biztonságos, megjelenik a felhasználónak
+   - Ha a bot válaszát potenciálisan ártalmasnak jelöli a rendszer, a válaszmező
+     figyelmeztetést jelenít meg, a megjelenített biztonsági elemzés azonban továbbra is tartalmazza a
+     kifogásolt válasz szövegét
+7. **Válasz**: Eredmények (ha biztonságos) a felhasználó mindkét biztonsági elemzéssel együtt látja őket
 
-Ez a projekt bemutatja, hogyan lehet a Model Context Protocol-t (MCP) használni számológép MCP szolgáltatások hívására LangChain4j-ből. A megvalósítás egy helyi MCP szervert használ, amely a 8080-as porton fut, és számológép műveleteket biztosít.
+## A Model Context Protocol használata kalkulátorszolgáltatásokkal
 
-### Azure Content Safety szolgáltatás beállítása
+Ez a projekt bemutatja, hogyan használható a Model Context Protocol (MCP) a LangChain4j keretében MCP-kalkulátorszolgáltatások hívására. A megvalósítás egy 8080-as porton futó helyi MCP-szervert használ a kalkulátorműveletek biztosításához.
 
-A tartalombiztonsági funkciók használata előtt létre kell hoznod egy Azure Content Safety szolgáltatás erőforrást:
+### Az Azure Content Safety beállítása
 
-1. Jelentkezz be az [Azure Portal](https://portal.azure.com) oldalra  
-2. Kattints a „Create a resource” gombra, és keresd meg a „Content Safety” szolgáltatást  
-3. Válaszd ki a „Content Safety” lehetőséget, majd kattints a „Create” gombra  
-4. Adj meg egy egyedi nevet az erőforrásodnak  
-5. Válaszd ki az előfizetésedet és az erőforráscsoportot (vagy hozz létre újat)  
-6. Válassz egy támogatott régiót (részletekért lásd a [Region availability](https://azure.microsoft.com/en-us/global-infrastructure/services/?products=cognitive-services) oldalt)  
-7. Válassz megfelelő árképzési szintet  
-8. Kattints a „Create” gombra az erőforrás telepítéséhez  
-9. A telepítés befejezése után kattints a „Go to resource” gombra  
-10. A bal oldali menüben, a „Resource Management” alatt válaszd a „Keys and Endpoint” lehetőséget  
-11. Másold ki az egyik kulcsot és az endpoint URL-t a következő lépéshez
+A tartalombiztonsági funkciók használata előtt létre kell hoznia egy Azure Content Safety szolgáltatáserőforrást:
+
+1. Jelentkezzen be az [Azure Portalra](https://portal.azure.com)
+2. Kattintson az „Erőforrás létrehozása” lehetőségre, és keressen rá a „Content Safety” kifejezésre
+3. Válassza ki a „Content Safety” lehetőséget, majd kattintson a „Létrehozás” gombra
+4. Adjon meg egy egyedi nevet az erőforrásnak
+5. Válassza ki az előfizetését és az erőforráscsoportot (vagy hozzon létre egy újat)
+6. Válasszon egy támogatott régiót (a [Régiók elérhetősége](https://azure.microsoft.com/en-us/global-infrastructure/services/?products=cognitive-services) részleteiért)
+7. Válasszon megfelelő díjszabási szintet
+8. Kattintson a „Létrehozás” gombra az erőforrás üzembe helyezéséhez
+9. Az üzembe helyezés befejezése után kattintson az „Ugrás az erőforráshoz” gombra
+10. A bal oldali ablaktáblán az „Erőforrás-kezelés” alatt válassza a „Kulcsok és végpont” lehetőséget
+11. Másolja ki az egyik kulcsot és a végpont URL-címét a következő lépéshez
 
 ### Környezeti változók beállítása
 
-Állítsd be a `GITHUB_TOKEN` környezeti változót a GitHub modellek hitelesítéséhez:  
-```sh
-export GITHUB_TOKEN=<your_github_token>
+Állítsa be a Microsoft Foundry-modell végpontját, az API-kulcsot és a meglévő
+telepítés nevét abban a terminálban, amelyből elindítja az alkalmazást. Az alábbi
+példa PowerShellhez készült; helyben cserélje le a helyőrzőket, és soha ne véglegesítsen kulcsokat:
+
+```powershell
+$env:AZURE_OPENAI_ENDPOINT = "https://<resource-name>.openai.azure.com"
+$env:AZURE_OPENAI_API_KEY = "<api-key>"
+$env:AZURE_OPENAI_DEPLOYMENT = "<deployment-name>"
+$env:CONTENT_SAFETY_ENDPOINT = "<content-safety-endpoint>"
+$env:CONTENT_SAFETY_KEY = "<content-safety-key>"
 ```
 
-A tartalombiztonsági funkciókhoz állítsd be:  
+POSIX-shellben használja ezt: `export` a PowerShell helyett:
+
 ```sh
-export CONTENT_SAFETY_ENDPOINT=<your_content_safety_endpoint>
-export CONTENT_SAFETY_KEY=<your_content_safety_key>
+export AZURE_OPENAI_ENDPOINT="https://<resource-name>.openai.azure.com"
+export AZURE_OPENAI_API_KEY="<api-key>"
+export AZURE_OPENAI_DEPLOYMENT="<deployment-name>"
 ```
 
-Ezeket a környezeti változókat az alkalmazás használja az Azure Content Safety szolgáltatás hitelesítéséhez. Ha ezek a változók nincsenek beállítva, az alkalmazás helykitöltő értékeket használ a bemutatóhoz, de a tartalombiztonsági funkciók nem fognak megfelelően működni.
+A tartalombiztonsági funkciókhoz állítsa be a következőket:
+```sh
+export CONTENT_SAFETY_ENDPOINT="<your_content_safety_endpoint>"
+export CONTENT_SAFETY_KEY="<your_content_safety_key>"
+```
 
-### A számológép MCP szerver indítása
+Az alkalmazásnak érvényes hitelesítő adatokra van szüksége. A hiányzó Content Safety-beállítások
+helyőrző értékek használatát eredményezik, amelyekkel nem lehet hitelesíteni; a hiányzó
+modellvégpont pedig megakadályozza az indítást. Ne illesszen be titkos adatokat a promptokba, és ne
+osszon meg ilyen adatokat tartalmazó terminálkimenetet.
 
-A kliens futtatása előtt el kell indítanod a számológép MCP szervert SSE módban a localhost:8080 címen.
+### Az MCP-kalkulátorszerver elindítása
 
-## Projekt leírása
+Egy külön terminálban kövesse a
+[Java-kalkátorszerverre vonatkozó utasításokat](../../../../03-GettingStarted/01-first-server/solution/java/README.md)
+a szerver lefordításához és localhost:8080 címen történő futtatásához. Tartsa futva az alkalmazás használata közben.
+A kliens a következőhöz csatlakozik: `http://127.0.0.1:8080/mcp` Streamable
+HTTP-n keresztül.
 
-Ez a projekt bemutatja a Model Context Protocol (MCP) integrációját a LangChain4j-vel számológép szolgáltatások hívásához. Főbb jellemzők:
+## A projekt leírása
 
-- MCP használata számológép szolgáltatáshoz alapvető matematikai műveletekhez  
-- Kétszintű tartalombiztonsági ellenőrzés a felhasználói kéréseken és a bot válaszain  
-- Integráció a GitHub gpt-4.1-nano modelljével LangChain4j-n keresztül  
-- Server-Sent Events (SSE) használata az MCP kommunikációhoz
+Ez a projekt bemutatja a Model Context Protocol (MCP) és a LangChain4j integrációját kalkulátorszolgáltatások hívására. Főbb funkciók:
 
-## Tartalombiztonsági integráció
+- Az MCP használata kalkulátorszolgáltatáshoz való kapcsolódásra alapvető matematikai műveletekhez
+- Kétrétegű tartalombiztonsági ellenőrzés a felhasználói promptokon és a bot válaszain
+- Üzembe helyezett Microsoft Foundry-modell integrációja LangChain4j használatával
+- A Streamable HTTP átviteli mód használata az MCP-hez (LangChain4j `StreamableHttpMcpTransport`)
+- Java 25 LTS-szel, Spring Boot 4.1.2-vel és LangChain4j 1.24.1-gyel készült
 
-A projekt átfogó tartalombiztonsági funkciókat tartalmaz, hogy biztosítsa, hogy a felhasználói bemenetek és a rendszer válaszai egyaránt mentesek legyenek káros tartalmaktól:
+## Összeállítás és tesztelés
 
-1. **Bemeneti szűrés**: Minden felhasználói kérés elemzésre kerül káros tartalmi kategóriák, például gyűlöletbeszéd, erőszak, önkárosítás és szexuális tartalom szempontjából, mielőtt feldolgozásra kerülne.  
+```powershell
+mvn clean verify
+```
 
-2. **Kimeneti szűrés**: Még potenciálisan nem cenzúrázott modellek használata esetén is a rendszer minden generált választ ugyanazon tartalombiztonsági szűrőkön futtat, mielőtt megjelenítené azokat a felhasználónak.
+Futtassa ezt innen: `04-PracticalImplementation/samples/java/containerapp` és
+számítson a Maven következő `BUILD SUCCESS`kimenetére. Ha a Maven vagy a Java nem található, ellenőrizze a
+telepített verziókat és a terminál `PATH`beállításait; ha a függőségek letöltése nem sikerül, ellenőrizze
+a csomagnyilvántartás kapcsolatát, és a hiba kivizsgálása után próbálkozzon újra.
 
-Ez a kétszintű megközelítés garantálja, hogy a rendszer biztonságos marad, függetlenül attól, melyik AI modellt használják, megvédve a felhasználókat mind a káros bemenetektől, mind a potenciálisan problémás AI által generált válaszoktól.
+Az offline tesztek elindítanak egy helyi tesztszervert, és ellenőrzik, hogy az MCP-kliens képes-e
+felderíteni, listázni és meghívni az eszközöket az előírt verzióval és HTTP-fejlécekkel.
+Más tesztek tesztduplákkal helyettesítik a modellt és a Content Safety-szolgáltatásokat,
+így Azure nélkül ellenőrizhetik a bemeneti és kimeneti szűrést. A kalkulátor
+eszközlistája rögzített; a kliens nem iratkozik fel az eszközlista változásaira.
+
+A Microsoft Entra ID a Microsoft identitás- és hozzáférés-kezelési szolgáltatása.
+Az éles Content Safety- és Microsoft Foundry-modellhívások, az Entra ID és az Azure
+üzembe helyezése külön hitelesítő adatokat igényel, és ezeket külön kell ellenőrizni.
+A webalkalmazás alapértelmezés szerint a következő címen figyel: `127.0.0.1` ; mielőtt a saját gépén kívül más számára is elérhetővé tenné, tekintse át a hitelesítést és a
+HTTP-védelmi intézkedéseket.
+
+## Content Safety-integráció
+
+A projekt ellenőrzi a felhasználói bemeneteket és a rendszer válaszait is:
+
+1. **Bemenet ellenőrzése**: A rendszer az összes felhasználói promptot feldolgozás előtt elemzi az olyan ártalmas tartalomkategóriákra, mint a gyűlöletbeszéd, az erőszak, az önkárosítás és a szexuális tartalom.
+
+2. **Kimenet ellenőrzése**: A rendszer a generált válaszokat is ellenőrzi a
+   tartalombiztonsági szűrőkkel. Az elemzés megjeleníti az ellenőrzött szöveget,
+   beleértve a kifogásolt válaszokat is.
+
+A szűrés csökkenti a kockázatot, de nem garantálja, hogy minden ártalmas tartalom
+felismerhető. Ellenőrizze, hogy az adott felhasználási esethez megfelelőek-e a szolgáltatás kategóriái és küszöbértékei.
 
 ## Webes kliens
 
-Az alkalmazás egy felhasználóbarát webes felületet tartalmaz, amely lehetővé teszi a felhasználók számára, hogy interakcióba lépjenek a Content Safety Calculator rendszerrel:
+Az alkalmazás felhasználóbarát webes felülettel rendelkezik, amely lehetővé teszi, hogy a felhasználók kapcsolatba lépjenek a Tartalombiztonsági kalkulátor rendszerével:
 
-### Webes felület jellemzői
+### A webes felület funkciói
 
-- Egyszerű, intuitív űrlap számítási kérések megadásához  
-- Kétszintű tartalombiztonsági ellenőrzés (bemenet és kimenet)  
-- Valós idejű visszajelzés a kérés és a válasz biztonságosságáról  
-- Színkódolt biztonsági jelzések az egyszerű értelmezéshez  
-- Tiszta, reszponzív dizájn, amely különböző eszközökön is jól működik  
-- Példák biztonságos kérésekre a felhasználók segítéséhez
+- Egyszerű, áttekinthető űrlap számítási promptok megadásához
+- Kétrétegű tartalombiztonsági ellenőrzés (a bemeneten és a kimeneten)
+- Valós idejű visszajelzés a prompt és a válasz biztonságosságáról
+- Színkódolt biztonsági jelzések az egyszerű értelmezés érdekében
+- Letisztult, reszponzív kialakítás, amely különféle eszközökön működik
+- Példák biztonságos promptokra a felhasználók útmutatásához
 
 ### A webes kliens használata
 
-1. Indítsd el az alkalmazást:  
+1. Indítsa el az alkalmazást:
    ```sh
    mvn spring-boot:run
    ```
 
-2. Nyisd meg a böngészőt, és navigálj a `http://localhost:8087` címre
+2. Nyissa meg a böngészőt, és lépjen a következő címre: `http://localhost:8087`
 
-3. Írj be egy számítási kérést a megadott szövegmezőbe (pl. „Számold ki 24,5 és 17,3 összegét”)
+3. Írjon be egy számítási promptot a megadott szövegmezőbe (például: „Számítsa ki 24,5 és 17,3 összegét”)
 
-4. Kattints a „Submit” gombra a kérés feldolgozásához
+4. Kattintson a „Küldés” gombra a kérés feldolgozásához
 
-5. Tekintsd meg az eredményeket, amelyek tartalmazzák:  
-   - A kérés tartalombiztonsági elemzését  
-   - A kiszámított eredményt (ha a kérés biztonságos volt)  
-   - A bot válaszának tartalombiztonsági elemzését  
-   - Bármilyen biztonsági figyelmeztetést, ha a bemenet vagy a kimenet problémás volt
+5. Tekintse meg az eredményeket, amelyek a következőket tartalmazzák:
+   - A prompt tartalombiztonsági elemzése
+   - A kiszámított eredmény (ha a prompt biztonságos volt)
+   - A bot válaszának tartalombiztonsági elemzése
+   - Biztonsági figyelmeztetések, ha a rendszer a bemenetet vagy a kimenetet kifogásolta
 
-A webes kliens automatikusan kezeli mindkét tartalombiztonsági ellenőrzési folyamatot, biztosítva, hogy minden interakció biztonságos és megfelelő legyen, függetlenül attól, melyik AI modellt használják.
+A fenti példa esetén a sikeres válasznak a következő eredményt kell mutatnia: `41.8`
+valamint mindkét biztonsági elemzést. A modell megfogalmazása eltérhet. Ha az indítás nem sikerül,
+ellenőrizze a környezeti változókat, és győződjön meg róla, hogy a kalkulátor figyel a
+8080-as porton. Ha a szűrés vagy a modellhívások nem működnek, ellenőrizze a megfelelő végpontot,
+telepítést, hitelesítő adatokat és szolgáltatáshoz való hozzáférést; hibák megosztásakor ne tegyen közzé hitelesítő adatokat.
+A helyi folyamatok leállításához nyomja meg a Ctrl+C billentyűkombinációt mindkét terminálban.
+A gyakorlat befejezése után törölje az ehhez létrehozott felhő-erőforrásokat.
 
-**Jogi nyilatkozat**:  
-Ez a dokumentum az AI fordító szolgáltatás, a [Co-op Translator](https://github.com/Azure/co-op-translator) segítségével készült. Bár a pontosságra törekszünk, kérjük, vegye figyelembe, hogy az automatikus fordítások hibákat vagy pontatlanságokat tartalmazhatnak. Az eredeti dokumentum az anyanyelvén tekintendő hiteles forrásnak. Fontos információk esetén szakmai, emberi fordítást javaslunk. Nem vállalunk felelősséget a fordítás használatából eredő félreértésekért vagy téves értelmezésekért.
+## Ellenőrzés és továbblépés
+
+**Ellenőrzés:** A bemeneti ellenőrzésen való megfelelés azt jelenti, hogy a generált válasz biztonságos,
+vagy hogy a felhasználó jogosult egy eszköz meghívására? Nem. Az alkalmazás külön ellenőrzi a
+választ, a szűrés pedig nem ad jogosultságot és nem garantálja a
+biztonságot.
+
+Az alkalmazás ellenőrzi a promptot, elfogadott bemenet esetén meghívja a modellt és a kalkulátort,
+majd ellenőrzi a választ. A példa helyi bemutató, nem pedig
+éles környezetben használható biztonsági határ.
+Térjen vissza a következőhöz: [lecke gyakorlata](../../../README.md#exercise) vagy folytassa a következővel:
+[bevált gyakorlatok](../../../../08-BestPractices/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Jogi nyilatkozat**:
+Ez a dokumentum az AI fordítási szolgáltatás, a [Co-op Translator](https://github.com/Azure/co-op-translator) segítségével készült. Bár az pontosságra törekszünk, kérjük, vegye figyelembe, hogy az automatikus fordítások hibákat vagy pontatlanságokat tartalmazhatnak. Az eredeti dokumentum az anyanyelvén tekintendő hiteles forrásnak. Fontos információk esetén professzionális emberi fordítást javasolunk. Nem vállalunk felelősséget semmilyen félreértésért vagy téves értelmezésért, amely ebből a fordításból ered.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

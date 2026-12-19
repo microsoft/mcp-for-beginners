@@ -1,26 +1,47 @@
-# Alap Számológép MCP Szolgáltatás
+# Alapszintű MCP-számológép-szolgáltatás
 
-Ez a szolgáltatás alapvető számológép műveleteket biztosít a Model Context Protocol (MCP) segítségével. Egyszerű példaként készült kezdők számára, akik az MCP megvalósításokat tanulják.
+Ez a lecke a [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) és a hivatalos C# SDK 2.4.1.
 
-További információkért lásd a [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) oldalt.
+Ez a szolgáltatás alapvető számológép-műveleteket biztosít a Model Context Protocolon keresztül (MCP). Egyszerű példaként szolgál azoknak a kezdőknek, akik az MCP-megvalósításokkal ismerkednek.
 
-## Jellemzők
+További információért lásd a [C# SDK-t](https://github.com/modelcontextprotocol/csharp-sdk)
 
-Ez a számológép szolgáltatás a következő funkciókat kínálja:
+## Amit megtanulsz
 
-1. **Alapvető Aritmetikai Műveletek**:
+Kapcsolódás egy helyi számológéphez és egy eszközeredmény megtekintése.
+
+## Előfeltételek és automatizált tesztek
+
+Használd a [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (10.0.15-ös futtatókörnyezetet). Egy teljes repository-klónban kövesd [a .NET-tesztelési útmutatót](../../tests/dotnet/README.md) a minta összeállításához, a számtani egységtesztek és egy szigorú `2026-07-28` stdio smoke teszt futtatásához.
+Tekintsd át az [első szerverről szóló leckét](../../01-first-server/README.md).
+
+Az SDK kezeli a felderítést, a kérésenkénti metaadatokat és az eredményborítékokat. A smoke teszt minden eszközt meghív, és ellenőrzi, hogy a nullával való osztás eszközhibát ad vissza.
+
+## Funkciók
+
+Ez a számológép-szolgáltatás a következő lehetőségeket kínálja:
+
+1. **Alapvető számtani műveletek**:
    - Két szám összeadása
    - Egy szám kivonása egy másikból
-   - Két szám szorzása
-   - Egy szám osztása egy másikkal (nullával való osztás ellenőrzéssel)
-
-## `stdio` típus használata
+   - Két szám összeszorzása
+   - Egy szám elosztása egy másikkal (nullával való osztás ellenőrzésével)
 
 ## Konfiguráció
 
-1. **MCP szerverek beállítása**:
+Új Copilot-munkamenethez kövesd a [VS Code-os útmutatót](../../04-vscode/README.md)
+egy **Command (stdio)** szerver hozzáadásához. Használd a `dotnet run --project` majd ezt kövesse
+az abszolút elérési utat: `03-GettingStarted/samples/csharp/src/calculator.csproj`
+a checkoutodban. Ha az elérési út szóközöket tartalmaz, tedd idézőjelek közé.
+
+A következő, szerkesztő által kezelt konfiguráció az elavult Local
+harnesshez készült. A bemeneti promptját nem lehet továbbítani a Copilotnak. Mielőtt újra felhasználnád, tekintsd meg a
+[konfigurációs hivatkozást](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+.
+
+1. **Régi MCP-szerver konfigurálása**:
    - Nyisd meg a munkaterületedet a VS Code-ban.
-   - Hozz létre egy `.vscode/mcp.json` fájlt a munkaterület mappájában az MCP szerverek konfigurálásához. Példa konfiguráció:
+   - Hozz létre egy `.vscode/mcp.json` fájlt a munkaterület mappájában az MCP-szerverek konfigurálásához. Példakonfiguráció:
 
      ```jsonc
      {
@@ -45,67 +66,99 @@ Ez a számológép szolgáltatás a következő funkciókat kínálja:
      }
      ```
 
-   - Megkérnek majd, hogy add meg a GitHub tároló gyökérkönyvtárát, amit a `git rev-parse --show-toplevel` parancsból tudsz lekérdezni.
+   - A rendszer kérni fogja a GitHub-repository gyökérmappáját, amelyet a parancsból kérdezhetsz le, `git rev-parse --show-toplevel`.
 
 ## A szolgáltatás használata
 
-A szolgáltatás az MCP protokollon keresztül a következő API végpontokat teszi elérhetővé:
+A szolgáltatás a következő API-végpontokat teszi elérhetővé az MCP-protokollon keresztül:
 
-- `add(a, b)`: Két szám összeadása
-- `subtract(a, b)`: A második szám kivonása az elsőből
-- `multiply(a, b)`: Két szám szorzása
-- `divide(a, b)`: Az első szám osztása a másodikkal (nulla ellenőrzéssel)
-- isPrime(n): Ellenőrzi, hogy egy szám prím-e
+- `add(numberA, numberB)`: Két szám összeadása
+- `subtract(numberA, numberB)`: A második szám kivonása az elsőből
+- `multiply(numberA, numberB)`: Két szám összeszorzása
+- `divide(numberA, numberB)`: Az első szám elosztása a másodikkal (nullával való osztás ellenőrzésével)
+- `is_prime(number)`: Ellenőrzi, hogy egy szám prímszám-e
 
-## Tesztelés Github Copilot Chattel a VS Code-ban
+## Tesztelés a GitHub Copilot Chat segítségével a VS Code-ban
 
-1. Próbálj meg kérni a szolgáltatást az MCP protokoll használatával. Például kérdezhetsz:
-   - "Add össze 5 és 3"
-   - "Vonj ki 10-et 4-ből"
-   - "Szorozd meg 6-ot 7-tel"
-   - "Oszd el 8-at 2-vel"
-   - "Prím-e a 37854?"
-   - "Melyek a 3 prím számok 4242 előtt és után?"
-2. Hogy biztosan a megfelelő eszközt használd, add hozzá a #MyCalculator címkét a kéréshez. Például:
-   - "Add össze 5 és 3 #MyCalculator"
-   - "Vonj ki 10-et 4-ből #MyCalculator"
+1. Próbálj kérést küldeni a szolgáltatásnak az MCP-protokoll használatával. Például ezt kérheted:
+   - „Add össze az 5-öt és a 3-at”
+   - „Vonj ki 10-ből 4-et”
+   - „Szorozd össze a 6-ot és a 7-et”
+   - „Oszd el a 8-at 2-vel”
+   - „A 37854 prímszám?”
+2. Válaszd ki a Copilotban a konfigurált számológép-szerver eszközeit. Tekintsd át az
+   eszközhívás részleteit és az eredményt, hogy meggyőződj arról, hogy az eszköz lefutott.
 
-## Konténerizált verzió
 
-Az előző megoldás nagyszerű, ha a .NET SDK telepítve van, és minden függőség rendelkezésre áll. Ha azonban meg szeretnéd osztani a megoldást vagy más környezetben futtatni, használhatod a konténerizált verziót.
+## Konténeres változat
 
-1. Indítsd el a Dockert, és győződj meg róla, hogy fut.
-1. Egy terminálból navigálj a `03-GettingStarted\samples\csharp\src` mappába.
-1. A számológép szolgáltatás Docker képének elkészítéséhez futtasd a következő parancsot (cseréld le a `<YOUR-DOCKER-USERNAME>` részt a Docker Hub felhasználónevedre):
+Az előző megoldás remekül használható, ha telepítve van a .NET SDK, és minden függőség rendelkezésre áll. Ha azonban meg szeretnéd osztani a megoldást, vagy más környezetben szeretnéd futtatni, használhatod a konténeres változatot.
+
+1. Indítsd el a Dockert, és ellenőrizd, hogy fut-e.
+1. Terminálból lépj be a mappába `03-GettingStarted\samples\csharp\src` 
+1. A számológép-szolgáltatáshoz tartozó helyi Docker-lemezkép összeállításához futtasd a következőt:
    ```bash
-   docker build -t <YOUR-DOCKER-USERNAME>/mcp-calculator .
-   ```
-1. Miután a kép elkészült, töltsd fel a Docker Hubra a következő paranccsal:
-   ```bash
-    docker push <YOUR-DOCKER-USERNAME>/mcp-calculator
-  ```
+   docker build -t mcp-calculator .
+   ``` 
 
-## A Dockerizált verzió használata
+A lemezkép közzététele nem kötelező, és registryt, valamint megfelelő hozzáférést igényel.
+A helyi példához nincs szükség feltöltésre.
 
-1. A `.vscode/mcp.json` fájlban cseréld le a szerver konfigurációt a következőre:
+## A Docker-konténeres változat használata régi konfigurációval
+
+A következő `servers` és `envFile` példa szerkesztő által kezelt, nem natív Copilot-konfiguráció. Új Copilot-munkamenethez add hozzá a parancsot
+helyette a natív Copilot-konfigurációban. Új Copilot-munkamenethez add hozzá a parancsot
+`docker run --rm -i mcp-calculator` a **MCP: Add Server** lehetőséggel helyette.
+
+1. A `.vscode/mcp.json` fájlban cseréld le a szerverkonfigurációt a következőre:
    ```json
-    "mcp-calc": {
-      "command": "docker",
-      "args": [
-        "run",
-        "--rm",
-        "-i",
-        "<YOUR-DOCKER-USERNAME>/mcp-calc"
-      ],
-      "envFile": "",
-      "env": {}
+    {
+      "servers": {
+        "mcp-calculator": {
+          "command": "docker",
+          "args": [
+            "run",
+            "--rm",
+            "-i",
+            "mcp-calculator"
+          ],
+          "envFile": "",
+          "env": {}
+        }
+      }
     }
    ```
-   A konfigurációból látható, hogy a parancs `docker`, az argumentumok pedig `run --rm -i <YOUR-DOCKER-USERNAME>/mcp-calc`. A `--rm` kapcsoló gondoskodik arról, hogy a konténer leállás után törlődjön, az `-i` pedig lehetővé teszi, hogy a konténer standard bemenetével interakcióba lépj. Az utolsó argumentum a kép neve, amit épp építettünk és feltöltöttünk a Docker Hubra.
+   A `--rm` jelző eltávolítja a konténert leállás után, a `-i` pedig nyitva tartja
+   a standard bemenetet az MCP-üzenetek számára. Az utolsó argumentum a helyi lemezkép.
 
-## A Dockerizált verzió tesztelése
+## A Docker-konténeres változat tesztelése
 
-Indítsd el az MCP szervert a kis Start gombra kattintva a `"mcp-calc": {` fölött, és ugyanúgy kérheted a számológép szolgáltatást, hogy végezzen el néhány számítást.
+A régi, szerkesztő által kezelt konfigurációban indítsd el a szervert a
+**Start** művelettel. Copilot-munkamenetben ehelyett használd a konfigurált parancsot.
+Ezután kérd meg a számológépet egy művelet elvégzésére, majd tekintsd meg az eszköz eredményét.
 
-**Jogi nyilatkozat**:  
-Ez a dokumentum az AI fordító szolgáltatás, a [Co-op Translator](https://github.com/Azure/co-op-translator) segítségével készült. Bár a pontosságra törekszünk, kérjük, vegye figyelembe, hogy az automatikus fordítások hibákat vagy pontatlanságokat tartalmazhatnak. Az eredeti dokumentum az anyanyelvén tekintendő hiteles forrásnak. Fontos információk esetén szakmai, emberi fordítást javaslunk. Nem vállalunk felelősséget a fordítás használatából eredő félreértésekért vagy téves értelmezésekért.
+## Hibaelhárítás
+
+Ha a szerver nem indul el, ellenőrizd a projekt elérési útját és a kiválasztott .NET SDK-t.
+Konténer használatakor ellenőrizd, hogy fut-e a Docker, és hogy a helyi lemezkép
+sikeresen összeállt-e.
+
+## Ellenőrizd, mit tanultál
+
+Miért használja a Docker-parancs a `-i`? Nyitva tartja a standard bemenetet az MCP
+üzenetei számára.
+
+## Összefoglalás
+
+A helyi számológép számtani és prímszám-ellenőrző eszközöket tesz elérhetővé stdio-n keresztül.
+
+## Mi következik?
+
+Folytasd a [legelső klienseddel](../../02-client/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Jogi nyilatkozat**:
+Ez a dokumentum az AI fordítási szolgáltatás, a [Co-op Translator](https://github.com/Azure/co-op-translator) segítségével készült. Bár az pontosságra törekszünk, kérjük, vegye figyelembe, hogy az automatikus fordítások hibákat vagy pontatlanságokat tartalmazhatnak. Az eredeti dokumentum az anyanyelvén tekintendő hiteles forrásnak. Fontos információk esetén professzionális emberi fordítást javasolunk. Nem vállalunk felelősséget semmilyen félreértésért vagy téves értelmezésért, amely ebből a fordításból ered.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,69 +1,100 @@
-# Weather MCP Server
+# Seva ya MCP ya Hali ya Hewa
 
-Hii ni mfano wa MCP Server katika Python inatekeleza zana za hali ya hewa kwa majibu ya kigezo. Inaweza kutumika kama fremu kwa MCP Server yako mwenyewe. Inajumuisha sifa zifuatazo: 
+Jifunze zana, rasilimali na vidokezo vyenye aina maalum.
+Somo hili linalenga [Vipimo vya MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Tumia CPython **3.13.17**, SDK ya MCP **2.3.0**, debugpy ya hiari **1.8.22**,
+na Inspector ya hiari **2.18.0**. Data ya hali ya hewa ni data tuli inayotabirika,
+si utabiri wa moja kwa moja; hakuna akaunti ya nje ya huduma ya hali ya hewa inayohitajika.
 
-- **Chombo cha Hali ya Hewa**: Chombo kinachotoa taarifa za hali ya hewa zilizopigwa mfano kulingana na eneo lililotolewa.
-- **Unganisha na Agent Builder**: Sifa inayokuwezesha kuunganisha seva ya MCP na Agent Builder kwa ajili ya upimaji na utatuzi.
-- **Tatua matatizo katika [MCP Inspector](https://github.com/modelcontextprotocol/inspector)**: Sifa inayokuwezesha kutatua matatizo ya MCP Server kwa kutumia MCP Inspector.
+Hii ndiyo nyongeza inayoweza kuendeshwa ya [Lab 3](../../README.md). Zana hutekeleza
+utafutaji wa hali ya hewa, rasilimali hufafanua data tuli, na kidokezo hutoa
+ombi linaloweza kutumiwa tena kwa modeli.
 
-## Anza na templeti ya Weather MCP Server
+## Sakinisha na uendeshe
 
-> **Masharti ya awali**
->
-> Ili kuendesha MCP Server kwenye mashine yako ya maendeleo ya ndani, utahitaji:
->
-> - [Python](https://www.python.org/)
-> - (*Hiari - ikiwa unapendelea uv*) [uv](https://github.com/astral-sh/uv)
-> - [Nyongeza ya Kiongeza Kasoro ya Python](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+Kutoka kwenye saraka hii katika PowerShell:
 
-## Andaa mazingira
+```powershell
+python -m venv "$env:TEMP\mcp10-weather"
+$python = "$env:TEMP\mcp10-weather\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-Kuna njia mbili za kuandaa mazingira kwa mradi huu. Unaweza kuchagua moja kulingana na upendeleo wako.
+Iache seva ikiendelea kufanya kazi. Mwisho wake wa kuunganisha ni `http://127.0.0.1:3001/mcp`.
+Badala yake, kwa stdio, endesha `& $python .\src\__init__.py stdio` kupitia kiteja cha MCP
+; stdout imetengwa kwa ujumbe wa itifaki. Simamisha seva ya HTTP kwa kutumia
+Ctrl+C ukimaliza.
 
-> Kumbuka: Rudi kuanzisha upya VSCode au terminal ili kuhakikisha python wa mazingira pepe unatumika baada ya kuunda mazingira pepe.
+Kwa uv, weka `UV_PROJECT_ENVIRONMENT` kwenye njia fupi maalum kama
+`$env:TEMP\mcp10-weather-uv`Ili kutumia utatuzi wa utegemezi uliowekwa kwenye hazina, endesha
+`uv sync --frozen --extra dev
+--python 3.13.17`, kisha `uv run --frozen python src/__init__.py http`.
+Tazama maelezo ya usanidi na jukwaa ya [moduli](../../../README.md#install-and-test-the-complete-module).
 
-| Njia | Hatua |
-| -------- | ----- |
-| Kutumia `uv` | 1. Unda mazingira pepe: `uv venv` <br>2. Endesha Amri ya VSCode "***Python: Select Interpreter***" na chagua python kutoka mazingira pepe yaliyoundwa <br>3. Sakinisha utegemezi (ikiwa ni pamoja na utegemezi wa maendeleo): `uv pip install -r pyproject.toml --extra dev` |
-| Kutumia `pip` | 1. Unda mazingira pepe: `python -m venv .venv` <br>2. Endesha Amri ya VSCode "***Python: Select Interpreter***" na chagua python kutoka mazingira pepe yaliyoundwa<br>3. Sakinisha utegemezi (ikiwa ni pamoja na utegemezi wa maendeleo): `pip install -e .[dev]` | 
+## Jaribu uwezo wote
 
-Baada ya kuandaa mazingira, unaweza kuendesha seva katika mashine yako ya maendeleo ya ndani kupitia Agent Builder kama Mteja wa MCP kuanzia:
-1. Fungua jopo la Kusuluhisha Kasoro la VS Code. Chagua `Debug in Agent Builder` au bonyeza `F5` kuanza kusuluhisha kasoro seva ya MCP.
-2. Tumia Microsoft Foundry Toolkit Agent Builder kupima seva kwa [amri hii](../../../../../../../../../../../open_prompt_builder). Seva itakuwa imeunganishwa moja kwa moja na Agent Builder.
-3. Bonyeza `Run` kujaribu seva kwa amri hiyo.
+Fuata [usanidi wa pamoja wa Inspector](../../../inspector/README.md) badala ya
+kusakinisha kifurushi cha zamani cha utegemezi cha Inspector 2.0. Ni cha hiari na si
+sehemu ya vitegemezi vya wakati wa utekelezaji vya seva.
 
-**Hongera**! Umefanikiwa kuendesha Weather MCP Server katika mashine yako ya maendeleo ya ndani kupitia Agent Builder kama Mteja wa MCP.
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+| Operesheni | Ingizo | Matokeo yanayotarajiwa |
+| --- | --- | --- |
+| `server/discover` | Hakuna hoja | Inajumuisha `2026-07-28` na utambulisho wa seva |
+| `tools/list` | Hakuna hoja | `get_weather` pamoja na skima za ingizo na matokeo |
+| `tools/call` | `get_weather`, Seattle | `temperature_c: 21`, `condition: Sunny`, na chanzo cha data ya kubuni |
+| `resources/read` | `weather://guide` | Hufafanua data tuli |
+| `prompts/get` | `weather_report`, Seattle | Tahadhari kuhusu data ya kubuni |
 
-## Kinachojumuishwa katika templeti
+Orodhesha rasilimali na vidokezo kabla ya kuvisoma. Maeneo yasiyo na kitu hutoa
+matokeo ya zana yenye `isError: true`; rasilimali ambazo hazipo hutumia hitilafu ya JSON-RPC
+`-32602`. SDK hutoa `resultType`zinazohitajika, metadata ya utambulisho, na
+vidokezo vya akiba bila kusimba itifaki maalum.
 
-| Folda / Faili | Yaliyomo                                       |
-| ------------- | --------------------------------------------- |
-| `.vscode`     | Faili za VSCode kwa kusuluhisha kasoro         |
-| `.aitk`       | Mipangilio ya Microsoft Foundry Toolkit       |
-| `src`         | Chanzo cha msimbo wa seva ya mcp ya hali ya hewa |
+Kwa Agent Builder, ongeza mwenyewe mwisho wa eneo la ndani wa HTTP la Streamable na
+uchague deployment yako inayopatikana. Hakuna `.aitk` usanidi au
+muunganisho wa kiotomatiki unaotolewa. Wakala mwenyeji wa wingu hawezi kufikia seva ya loopback kwenye kompyuta yako.
 
-## Jinsi ya kusuluhisha kasoro Weather MCP Server
+## Tatua hitilafu na ujaribu
 
-> Vidokezo:
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) ni zana ya kuona ya mtengenezaji kwa ajili ya kupima na kusuluhisha kasoro seva za MCP.
-> - Njia zote za utatuzi zinaunga mkono alama za kusimamisha msimbo, hivyo unaweza kuongeza alama za kusimamisha msimbo kwenye utekelezaji wa chombo.
+Simamisha kisikilizaji kilichopo, chagua mazingira haya katika VS Code, kisha uanze:
 
-| Njia ya Utatuzi | Maelezo | Hatua za kutatua kasoro |
-| --------------- | -------- | ----------------------- |
-| Agent Builder | Tatua kasoro seva ya MCP ndani ya Agent Builder kupitia Microsoft Foundry Toolkit. | 1. Fungua jopo la Kusuluhisha Kasoro la VS Code. Chagua `Debug in Agent Builder` na bonyeza `F5` kuanza kutatua kasoro seva ya MCP.<br>2. Tumia Microsoft Foundry Toolkit Agent Builder kupima seva kwa [amri hii](../../../../../../../../../../../open_prompt_builder). Seva itakuwa imeunganishwa moja kwa moja na Agent Builder.<br>3. Bonyeza `Run` kujaribu seva kwa amri hiyo. |
-| MCP Inspector | Tatua kasoro seva ya MCP kwa kutumia MCP Inspector. | 1. Sakinisha [Node.js](https://nodejs.org/)<br> 2. Andaa Inspector: `cd inspector` && `npm install` <br> 3. Fungua jopo la Kusuluhisha Kasoro la VS Code. Chagua `Debug SSE in Inspector (Edge)` au `Debug SSE in Inspector (Chrome)`. Bonyeza `F5` kuanza kutatua kasoro.<br> 4. Wakati MCP Inspector inapoanzishwa katika kivinjari, bonyeza kitufe cha `Connect` kuunganisha seva hii ya MCP.<br> 5. Kisha unaweza `List Tools`, chagua chombo, ingiza vigezo, na `Run Tool` kutatua kasoro msimbo wa seva yako.<br> |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-## Bandari za asili na mabadiliko maalum
+Ambatisha Python Debugger kwa `127.0.0.1:5678`, weka sehemu ya kusimama ndani ya `get_weather`,
+na uunganishe Inspector kivyake. Hakuna wasifu wa uanzishaji wa pamoja uliosanidiwa mapema
+. Kwa uthibitishaji wa kiotomatiki, sakinisha mazingira ya majaribio ya
+[mzizi wa moduli](../../../README.md#install-and-test-the-complete-module),
+kisha endesha kutoka kwenye saraka ya moduli:
 
-| Njia ya Utatuzi | Bandari | Maelezo | Mabadiliko | Kumbuka |
-| --------------- | ------- | -------- | ---------- | -------- |
-| Agent Builder | 3001 | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | Hariri [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) kubadilisha bandari hapo juu. | Haina |
-| MCP Inspector | 3001 (Seva); 5173 na 3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | Hariri [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) kubadilisha bandari hapo juu.| Haina |
+```powershell
+& $python -m pytest -q tests\test_protocol.py tests\test_tools.py
+```
 
-## Maoni
+Majaribio hufunika zana ya hali ya hewa, rasilimali na kidokezo kupitia SDK halisi.
+Utatuzi wa hitilafu kwa picha na miunganisho ya Agent Builder huhitaji ukaguzi shirikishi.
 
-Ikiwa una maoni au mapendekezo kwa templeti hii, tafadhali fungua tatizo katika [hifadhidata ya Microsoft Foundry Toolkit GitHub](https://github.com/microsoft/vscode-ai-toolkit/issues)
+## Sanidi HTTP kwa usalama
+
+Weka `PORT` kabla ya kuanzisha ili kuchagua mlango mwingine, na usasishe URL ya kiteja.
+Seva inakubali Host ya loopback inayolingana pekee//Origin. Haina
+uthibitishaji: usiichapishe kupitia handaki wala kuifunga kwenye anwani ya umma.
+Kwa uidhinishaji wa uzalishaji, TLS, utengaji na ruhusa kwa kila mtumiaji, tazama
+maelezo ya [mipaka ya deployment](../../../README.md#connect-and-deploy-safely).
+
+## Utatuzi wa matatizo
+
+- Ikiwa kisikilizaji hakiwezi kuanza kwa sababu mlango 3001 unatumika, simamisha seva nyingine
+  au weka `PORT` na usasishe URL ya kiteja chako.
+- Ikiwa Inspector haiwezi kuunganisha, hakikisha seva inaendelea kufanya kazi na kwamba
+  umechagua HTTP kwa URL ya loopback au stdio kwa amri ya Python.
+- Ikiwa zana inaripoti eneo lisilo sahihi, toa mfuatano usio tupu wenye urefu usiozidi
+  herufi 120. Rasilimali isiyopatikana ni hitilafu ya itifaki, si data ya hali ya hewa.
+
+Rudi kwenye [Lab 3](../../README.md).
 
 ---
 

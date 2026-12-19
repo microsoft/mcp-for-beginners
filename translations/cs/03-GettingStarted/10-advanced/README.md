@@ -1,107 +1,89 @@
 # Pokročilé použití serveru
 
-V MCP SDK jsou vystaveny dva různé typy serverů, váš běžný server a nízkoúrovňový server. Normálně byste používali běžný server k přidávání funkcí. V některých případech však chcete spoléhat na nízkoúrovňový server, například:
+Tato lekce se zaměřuje na [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- Lepší architektura. Je možné vytvořit čistou architekturu jak s běžným serverem, tak s nízkoúrovňovým serverem, ale dá se tvrdit, že s nízkoúrovňovým serverem je to trochu jednodušší.
-- Dostupnost funkcí. Některé pokročilé funkce lze používat pouze s
-    nízkoúrovňovým serverem. Pozdější kapitoly se zabývají Elicitation a starší funkcí Sampling,
-    která je v MCP `2026-07-28` označena jako zastaralá.
+**Úroveň:** Pokročilá; nepovinné. **Odhadovaný čas:** 60–120 minut, bez
+nastavení. **Předpoklad:** Sestavte a otestujte server v
+[základní vzdělávací cestě](../README.md#your-learning-path).
 
-## Běžný server vs nízkoúrovňový server
+**Nepovinná cesta:** Z [vzdělávací cesty](../README.md#your-learning-path);
+a pak se k ní vraťte nebo prozkoumejte
+[vyžádání MRTR](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
-Takto vypadá vytvoření MCP Serveru s běžným serverem
+## Co se naučíte
+
+Porovnat registraci na vysoké úrovni s obslužnými funkcemi na nízké úrovni a ověřovat argumenty nástrojů
+pomocí Pydantic nebo Zod.
+
+Následující úryvky kódu ilustrují jednotlivé části implementace.
+Úplné pokyny k nastavení a spustitelné příklady najdete v příručce pro
+[Python nebo TypeScript](./code/README.md).
+
+V MCP SDK jsou k dispozici dva různé typy serverů: běžný server a server nízké úrovně. Obvykle byste k přidávání funkcí použili běžný server. V některých případech se ale chcete spolehnout na server nízké úrovně, například když jde o:
+
+- Lepší architekturu. Čistou architekturu lze vytvořit s běžným serverem i serverem nízké úrovně, ale dá se tvrdit, že se serverem nízké úrovně je to o něco snazší.
+- Řízení protokolu. Server nízké úrovně zpřístupňuje typované obslužné funkce požadavků
+  přímo. Pro volání modelu řízená klientem použijte
+  [klienty LLM pro přímé volání poskytovatele](../03-llm-client/README.md), nikoli zastaralé
+  Vzorkování. Pro necitlivé uživatelské vstupy použijte
+  [vyžádání MRTR](../../05-AdvancedTopics/mcp-protocol-features/README.md).
+
+## Běžný server vs. server nízké úrovně
+
+Takhle vypadá vytvoření serveru MCP pomocí běžného serveru
 
 **Python**
 
 ```python
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
 
-# Přidejte nástroj pro sčítání
+mcp = MCPServer("Demo")
+
+# Add an addition tool
+
 @mcp.tool()
+
 def add(a: int, b: int) -> int:
+
     """Add two numbers"""
+
     return a + b
 ```
 
 **TypeScript**
 
 ```typescript
-const server = new McpServer({
-  name: "demo-server",
-  version: "1.0.0"
-});
-
-// Přidat nástroj pro sčítání
-server.registerTool("add",
-  {
-    title: "Addition Tool",
-    description: "Add two numbers",
-    inputSchema: { a: z.number(), b: z.number() }
-  },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
+import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+const server = new McpServer({ name: "demo-server", version: "1.0.0" });
+server.registerTool("add", { inputSchema: z.object({ a: z.number(), b: z.number() }) }, async ({ a, b }) => ({ content: [{ type: "text", text: String(a + b) }] }));
 ```
 
-Pointa je, že explicitně přidáváte každý nástroj, zdroj nebo prompt, který chcete, aby server měl. Na tom není nic špatného.  
+Jde o to, že každý nástroj, prostředek nebo výzvu, které má server obsahovat, přidáte výslovně. Není na tom nic špatného.  
 
-### Přístup nízkoúrovňového serveru
+### Přístup se serverem nízké úrovně
 
-Při použití přístupu nízkoúrovňového serveru je potřeba na to myslet jinak. Místo registrace každého nástroje vytváříte dva handlery pro každý typ funkce (nástroje, zdroje nebo prompty). Například nástroje mají jen dvě funkce:
+U přístupu na nízké úrovni obsluhujete metody protokolu přímo. Pro
+nástroje v tomto příkladu definujte dvě obslužné funkce:
 
-- Výpis všech nástrojů. Jedna funkce je zodpovědná za všechny pokusy o výpis nástrojů.
-- Zpracování volání všech nástrojů. I zde je jen jedna funkce, která zpracovává volání nástroje.
+- Výpis všech nástrojů. Jedna funkce bude zodpovídat za všechny požadavky na výpis nástrojů.
+- Obsloužení volání všech nástrojů. I zde volání nástroje obsluhuje jediná funkce
 
-To zní jako potenciálně méně práce, že? Takže místo registrace nástroje jen musím zajistit, že nástroj je vypsán, když vypisuji všechny nástroje, a že je vyvolán, když přijde požadavek na jeho zavolání.
+Zní to, že by to mohlo vyžadovat méně práce, že? Místo registrace nástroje tedy stačí zajistit, aby byl uveden při výpisu všech nástrojů a aby se zavolal při přijetí požadavku na jeho zavolání. 
 
-Podívejme se, jak kód nyní vypadá:
+Podívejme se, jak teď vypadá kód:
 
-**Python**
+**Python:** V SDK 2.x (`mcp>=2.3.0,<3`), předejte asynchronní obslužné funkce
+`Server` konstruktoru. Každá obdrží kontext požadavku a typované parametry
+a vrátí úplný objekt výsledku. Cvičení ukazuje
+[obslužnou funkci výpisu](#-3--handle-tool-listing).
 
-```python
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    """List available tools."""
-    return [
-        types.Tool(
-            name="add",
-            description="Add two numbers",
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "a": {"type": "number", "description": "number to add"}, 
-                    "b": {"type": "number", "description": "number to add"}
-                },
-                "required": ["query"],
-            },
-        )
-    ]
-```
+Obslužná funkce výpisu [v TypeScriptu](#-3--handle-tool-listing) je uvedena ve stejném
+cvičení.
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // Vrátit seznam registrovaných nástrojů
-  return {
-    tools: [{
-        name: "add",
-        description: "Add two numbers",
-        inputSchema: {
-            "type": "object",
-            "properties": {
-                "a": {"type": "number", "description": "number to add"},
-                "b": {"type": "number", "description": "number to add"}
-            },
-            "required": ["query"],
-        }
-    }]
-  };
-});
-```
-
-Nyní máme funkci, která vrací seznam funkcí. Každá položka v seznamu nástrojů nyní obsahuje pole jako `name`, `description` a `inputSchema` pro dodržení návratového typu. To nám umožňuje umístit naše nástroje a definice funkcí jinam. Náš projekt může být nyní organizován například takto:
+Tyto obslužné funkce vracejí definice nástrojů. Každý nástroj má název a vstupní
+schéma; cvičení v Pythonu obsahuje také popis. Definice mohou být
+uloženy v samostatné složce, například:
 
 ```text
 app
@@ -115,211 +97,62 @@ app
 ----| product-description
 ```
 
-To je skvělé, naše architektura může být velmi čistá.
+Skvělé, naše architektura tak může být pěkně přehledná.
 
-A co volání nástrojů? Je to stejný princip, jeden handler na volání nástroje, kterýkoliv nástroj? Ano, přesně tak, tady je kód pro to:
+A co volání nástrojů? Funguje to stejně, tedy jedna obslužná funkce pro volání libovolného nástroje? Ano, přesně tak. Tady je kód:
 
-**Python**
+**Python:** Podívejte se na [obslužnou funkci volání](#-4--handle-calling-a-tool) ve cvičení.
+Vybere pojmenovaný nástroj, ověří jeho argumenty a vrátí výsledek nástroje.
 
-```python
-@server.call_tool()
-async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools je slovník s názvy nástrojů jako klíči
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+Příklad v [TypeScriptu](#-3--handle-tool-listing) obsahuje obě obslužné funkce:
+vyhledá pojmenovaný nástroj, ověří argumenty a zavolá jeho zpětné volání.
 
-    result = "default"
-    try:
-        result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+## Vylepšení přístupu pomocí validace
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ] 
-```
+Obslužné funkce nástrojů musí také ověřovat přijaté argumenty. V tomto příkladu se v Pythonu používá
+Pydantic a v TypeScriptu Zod. Cílem je:
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if(!tool) {
-        return {
-            error: {
-                code: "tool_not_found",
-                message: `Tool ${name} not found.`
-            }
-       };
-    }
-    
-    // args: request.params.arguments
-    // TODO zavolat nástroj,
-
-    return {
-       content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-    };
-});
-```
-
-Jak vidíte z výše uvedeného kódu, musíme získat, který nástroj zavolat a s jakými argumenty, a pak přistoupit k volání nástroje.
-
-## Vylepšení přístupu validací
-
-Dosud jste viděli, jak všechny vaše registrace pro přidání nástrojů, zdrojů a promptů mohou být nahrazeny těmito dvěma handlery pro každý typ funkce. Co dál musíme udělat? Měli bychom přidat nějakou formu validace, abychom zajistili, že nástroj je volán se správnými argumenty. Každé runtime má svoje řešení, například Python používá Pydantic a TypeScript používá Zod. Myšlenka je následující:
-
-- Přesunout logiku pro vytvoření funkce (nástroj, zdroj nebo prompt) do její vyhrazené složky.
-- Přidat možnost validovat příchozí požadavky např. na volání nástroje.
+- Přesunout logiku vytváření funkce (nástroje, prostředku nebo výzvy) do její vyhrazené složky.
+- Přidat způsob ověření příchozího požadavku, například na zavolání nástroje.
 
 ### Vytvoření funkce
 
-Pro vytvoření funkce budeme potřebovat vytvořit soubor pro tuto funkci a zajistit, aby obsahoval povinná pole požadovaná pro tuto funkci. Která pole se mírně liší mezi nástroji, zdroji a promptami.
-
-**Python**
-
-```python
-# schema.py
-from pydantic import BaseModel
-
-class AddInputModel(BaseModel):
-    a: float
-    b: float
-
-# add.py
-
-from .schema import AddInputModel
-
-async def add_handler(args) -> float:
-    try:
-        # Ověřte vstup pomocí modelu Pydantic
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: přidejte Pydantic, abychom mohli vytvořit AddInputModel a ověřit argumenty
-
-    """Handler function for the add tool."""
-    return float(input_model.a) + float(input_model.b)
-
-tool_add = {
-    "name": "add",
-    "description": "Adds two numbers",
-    "input_schema": AddInputModel,
-    "handler": add_handler 
-}
-```
-
-zde vidíte, jak děláme následující:
-
-- Vytvořit schéma pomocí Pydantic `AddInputModel` s poli `a` a `b` v souboru *schema.py*.
-- Pokusit se analyzovat příchozí požadavek jako typ `AddInputModel`, pokud jsou parametry nesprávné, dojde k chybě:
-
-   ```python
-   # add.py
-    try:
-        # Ověřte vstup pomocí modelu Pydantic
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-   ```
-
-Můžete si vybrat, zda tuto logiku parsování dát přímo do volání nástroje nebo do handler funkce.
+Funkce mají různé povinné položky. Cvičení s [nástrojem](#-2--creating-a-tool)
+definuje `add` nástroj a jeho vstupní schéma. Obslužná funkce v Pythonu ověřuje jeho
+argumenty pomocí Pydantic; chyba validace se klientovi oznamuje prostřednictvím
+obslužné funkce volání.
 
 **TypeScript**
 
 ```typescript
-// server.ts
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if (!tool) {
-       return {
-        error: {
-            code: "tool_not_found",
-            message: `Tool ${name} not found.`
-        }
-       };
-    }
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-
-       // @ts-ignore
-       const result = await tool.callback(input);
-
-       return {
-          content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-      };
-    } catch (error) {
-       return {
-          error: {
-             code: "invalid_arguments",
-             message: `Invalid arguments for tool ${name}: ${error instanceof Error ? error.message : String(error)}`
-          }
-    };
-   }
-
-});
-
-// schema.ts
+// tools/tool.ts
 import { z } from 'zod';
-
-export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
-
-// add.ts
-import { Tool } from "./tool.js";
+import type { CallToolResult } from "@modelcontextprotocol/server";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
 
-export default {
-    name: "add",
-    rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
-    callback: async ({ a, b }) => {
-        return {
-            content: [{ type: "text", text: String(a + b) }]
-        };
-    }
-} as Tool;
+export interface Tool {
+    name: string;
+    inputSchema: z.core.JSONSchema.JSONSchema;
+    rawSchema: typeof MathInputSchema;
+    callback: (args: z.infer<typeof MathInputSchema>) => Promise<CallToolResult>;
+}
 ```
 
-- V handleru, který obsluhuje všechna volání nástrojů, se nyní pokusíme analyzovat příchozí požadavek podle schématu definovaného nástrojem:
+Obslužná funkce volání v [TypeScriptu](#-3--handle-tool-listing) zpracuje příchozí
+argumenty pomocí schématu Zod daného nástroje, než zavolá jeho zpětné volání. Tím se
+odděluje validace a logika nástroje od obslužných funkcí požadavků serveru.
 
-    ```typescript
-    const Schema = tool.rawSchema;
+## Cvičení: Vytvoření serveru nízké úrovně
 
-    try {
-       const input = Schema.parse(request.params.arguments);
-    ```
+V tomto cvičení provedeme následující:
 
-    pokud to funguje, pak pokračujeme ve volání skutečného nástroje:
-
-    ```typescript
-    const result = await tool.callback(input);
-    ```
-
-Jak vidíte, tento přístup umožňuje vytvořit skvělou architekturu, protože vše má své místo, soubor *server.ts* je velmi malý a jen propojuje handlery požadavků a každá funkce je ve své složce, tj. tools/, resources/ nebo /prompts.
-
-Skvělé, zkuste toto nyní sestavit.
-
-## Cvičení: Vytvoření nízkoúrovňového serveru
-
-V tomto cvičení uděláme následující:
-
-1. Vytvoříme nízkoúrovňový server, který bude spravovat výpis nástrojů a volání nástrojů.
-1. Implementujeme architekturu, na které můžete stavět.
-1. Přidáme validaci, která zajistí správné ověření volání nástrojů.
+1. Vytvoříme server nízké úrovně, který obsluhuje výpis a volání nástrojů.
+1. Implementujeme architekturu, na které lze dále stavět.
+1. Přidáme validaci, abychom zajistili správné ověřování volání nástrojů.
 
 ### -1- Vytvoření architektury
 
-Nejprve se zaměříme na architekturu, která nám pomůže škálovat, jak přidáváme další funkce, takto to vypadá:
+Nejprve musíme vyřešit architekturu, která nám umožní škálovat při přidávání dalších funkcí. Vypadá takto:
 
 **Python**
 
@@ -342,11 +175,11 @@ server.ts
 client.ts
 ```
 
-Nyní máme nastavenou architekturu, která zajistí, že můžeme snadno přidávat nové nástroje ve složce tools. Klidně přidejte další podsložky pro resources a prompts.
+Nyní máme připravenou architekturu, která nám umožní snadno přidávat nové nástroje do složky tools. Podle tohoto vzoru můžete přidat podadresáře pro prostředky a výzvy.
 
 ### -2- Vytvoření nástroje
 
-Podívejme se nyní, jak vypadá vytvoření nástroje. Nejprve musí být vytvořen ve své podsložce *tool* takto:
+Dále se podívejme, jak vytvořit nástroj. Nejprve je třeba vytvořit jej v jeho *podadresáři nástroje* takto:
 
 **Python**
 
@@ -354,60 +187,55 @@ Podívejme se nyní, jak vypadá vytvoření nástroje. Nejprve musí být vytvo
 from .schema import AddInputModel
 
 async def add_handler(args) -> float:
-    try:
-        # Ověřte vstup pomocí Pydantic modelu
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: přidat Pydantic, abychom mohli vytvořit AddInputModel a ověřit argumenty
-
     """Handler function for the add tool."""
+    input_model = AddInputModel.model_validate(args)
     return float(input_model.a) + float(input_model.b)
 
-tool_add = {
+add = {
     "name": "add",
     "description": "Adds two numbers",
     "input_schema": AddInputModel,
-    "handler": add_handler 
+    "handler": add_handler
 }
 ```
 
-Co zde vidíme, je definice názvu, popisu a vstupního schématu pomocí Pydantic a handleru, který bude vyvolán, jakmile bude tento nástroj volán. Nakonec vystavujeme `tool_add`, což je slovník obsahující všechny tyto vlastnosti.
+Slovník `add` obsahuje název, popis, vstupní schéma a obslužnou funkci.
 
-Je tu také *schema.py*, který definuje vstupní schéma používané naším nástrojem:
+K dispozici je také *schema.py* který slouží k definování vstupního schématu našeho nástroje:
 
 ```python
 from pydantic import BaseModel
 
 class AddInputModel(BaseModel):
+
     a: float
+
     b: float
 ```
 
-Také je potřeba vyplnit *__init__.py*, aby se adresář tools považoval za modul. Navíc musíme moduly v něm vystavit takto:
+Je také třeba vyplnit soubor *__init__.py* aby byla složka tools považována za modul. Kromě toho je třeba zpřístupnit moduly v ní obsažené, například takto:
 
 ```python
-from .add import tool_add
+from .add import add
 
 tools = {
-  tool_add["name"] : tool_add
+  add["name"] : add
 }
 ```
 
-Do tohoto souboru můžeme nadále přidávat další nástroje.
+Tento soubor můžeme postupně doplňovat při přidávání dalších nástrojů.
 
 **TypeScript**
 
 ```typescript
 import { Tool } from "./tool.js";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { z } from "zod";
 
 export default {
     name: "add",
     rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
+    inputSchema: z.toJSONSchema(MathInputSchema, { target: "draft-7" }),
     callback: async ({ a, b }) => {
         return {
             content: [{ type: "text", text: String(a + b) }]
@@ -416,27 +244,14 @@ export default {
 } as Tool;
 ```
 
-Zde vytváříme slovník skládající se z vlastností:
+Zde vytvoříme slovník s těmito vlastnostmi:
 
-- name, což je název nástroje.
-- rawSchema, což je Zod schéma, které bude použito k validaci příchozích požadavků na volání tohoto nástroje.
-- inputSchema, toto schéma bude použito v handleru.
-- callback, které slouží k vyvolání nástroje.
+- name – název nástroje.
+- rawSchema – schéma Zod, které se použije k ověření příchozích požadavků na zavolání tohoto nástroje.
+- inputSchema – schéma JSON, které se zpřístupňuje klientům při výpisu nástrojů.
+- callback – slouží k vyvolání nástroje.
 
-Dále je tu `Tool`, které se používá k převodu tohoto slovníku na typ, který může přijmout mcp server handler, a vypadá takto:
-
-```typescript
-import { z } from 'zod';
-
-export interface Tool {
-    name: string;
-    inputSchema: any;
-    rawSchema: z.ZodTypeAny;
-    callback: (args: z.infer<z.ZodTypeAny>) => Promise<{ content: { type: string; text: string }[] }>;
-}
-```
-
-A tu je *schema.ts*, kde ukládáme vstupní schémata pro každý nástroj, zatím je tam jen jedno, ale můžeme přidávat další, jak budeme přidávat nástroje:
+Soubor `schema.ts` definuje vstupní schéma:
 
 ```typescript
 import { z } from 'zod';
@@ -444,120 +259,174 @@ import { z } from 'zod';
 export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
 ```
 
-Skvělé, pokračujme nyní tím, jak zpracovat výpis našich nástrojů.
+Soubor `index.ts` shromažďuje nástroje pro server:
 
-### -3- Zpracování výpisu nástrojů
+```typescript
+import addTool from "./add.js";
+import subtractTool from "./subtract.js";
+import type { Tool } from "./tool.js";
 
-Dále je potřeba nastavit request handler pro výpis našich nástrojů. Toto přidáme do našeho serverového souboru:
+export const tools: Tool[] = [addTool, subtractTool];
+```
+
+Výborně, teď můžeme přejít k obsluze výpisu nástrojů.
+
+### -3- Obsluha výpisu nástrojů
+
+Abychom obsloužili výpis nástrojů, musíme nastavit obslužnou funkci požadavku. Do souboru serveru je třeba přidat následující:
 
 **Python**
 
 ```python
-# kód vynechán pro stručnost
+import sys
+import mcp.types as types
+from mcp.server import ServerRequestContext
 from tools import tools
 
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    tool_list = []
-    print(tools)
+def convert_to_json(model_cls: type) -> dict:
+    return model_cls.model_json_schema()
 
+async def handle_list_tools(
+    ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
+) -> types.ListToolsResult:
+    """List available tools."""
+    vm_tools = []
     for tool in tools.values():
-        tool_list.append(
+        # stdio servers must keep stdout for MCP messages, so log to stderr
+        print(f"Registered tool: {tool['name']}", file=sys.stderr)
+        vm_tools.append(
             types.Tool(
                 name=tool["name"],
                 description=tool["description"],
-                inputSchema=pydantic_to_json(tool["input_schema"]),
+                input_schema=convert_to_json(tool["input_schema"]),
             )
         )
-    return tool_list
+    return types.ListToolsResult(tools=vm_tools)
 ```
 
-Zde přidáváme dekorátor `@server.list_tools` a implementační funkci `handle_list_tools`. V této funkci musíme vytvořit seznam nástrojů. Všimněte si, jak každý nástroj musí mít název, popis a inputSchema.   
+Zde implementujeme funkci `handle_list_tools` a později ji serveru předáme jako `on_list_tools=handle_list_tools`. V této funkci musíme vytvořit seznam nástrojů. Všimněte si, že každý nástroj musí mít název, popis a vstupní schéma (`input_schema` v Pythonu, `inputSchema` při přenosu). `convert_to_json` převede model Pydantic na schéma JSON; jeho implementaci najdete v [server.py](../../../../03-GettingStarted/10-advanced/code/python/server.py) .   
 
 **TypeScript**
 
-Nastavení request handleru pro výpis nástrojů spočívá v zavolání `setRequestHandler` na serveru s odpovídajícím schématem, v tomto případě `ListToolsRequestSchema`. 
+Použijte `setRequestHandler` s řetězcem metody `"tools/list"` k nastavení obslužné funkce výpisu:
 
 ```typescript
-// index.ts
-import addTool from "./add.js";
-import subtractTool from "./subtract.js";
-import {server} from "../server.js";
-import { Tool } from "./tool.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { tools } from "./tools/index.js";
+import { z } from "zod";
 
-export let tools: Array<Tool> = [];
-tools.push(addTool);
-tools.push(subtractTool);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" }, { capabilities: { tools: {} } });
+  server.server.setRequestHandler("tools/list", async () => ({
+    tools: tools.map(tool => ({
+      name: tool.name, inputSchema: {
+        ...tool.inputSchema,
+        type: "object" as const,
+        properties: z.record(z.string(), z.json()).parse(tool.inputSchema.properties),
+      },
+    })),
+  }));
+  server.server.setRequestHandler("tools/call", async request => {
+    const tool = tools.find(tool => tool.name === request.params.name);
+    if (!tool) {
+      return { isError: true, content: [{ type: "text", text: `Tool ${request.params.name} not found.` }] };
+    }
+    const parsed = tool.rawSchema.safeParse(request.params.arguments);
+    if (!parsed.success) {
+      return { isError: true, content: [{ type: "text", text: `Invalid arguments: ${parsed.error.message}` }] };
+    }
+    const input = parsed.data;
+    const result = await tool.callback(input);
+      return {
+        content: [{
+          type: "text",
+          text: `Tool ${tool.name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}`,
+        }],
+      };
+  });
+  return server;
+}
 
-// server.ts
-// kód vynechán pro stručnost
-import { tools } from './tools/index.js';
-
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // Vrátit seznam registrovaných nástrojů
-  return {
-    tools: tools
-  };
-});
+export async function start(): Promise<void> {
+  serveStdio(createServer, { legacy: "reject", onerror: console.error });
+  console.error("Starting modern MCP server...");
+}
 ```
 
-Skvělé, teď, když jsme vyřešili část výpisu nástrojů, podívejme se, jak by se mohlo volat nástroje.
+Skvělé, výpis nástrojů máme vyřešený. Podívejme se, jak můžeme nástroje volat.
 
-### -4- Zpracování volání nástroje
+### -4- Obsluha volání nástroje
 
-Pro volání nástroje potřebujeme nastavit další request handler, který bude zpracovávat požadavek specifikující, kterou funkci volat a s jakými argumenty.
+Pro volání nástroje musíme nastavit další obslužnou funkci, tentokrát zaměřenou na zpracování požadavku, který určuje, kterou funkci zavolat a s jakými argumenty.
 
 **Python**
 
-Použijeme dekorátor `@server.call_tool` a implementujeme funkci jako `handle_call_tool`. V této funkci musíme rozparsovat název nástroje, jeho argumenty a zajistit, že argumenty jsou platné pro daný nástroj. Validaci můžeme provést buď zde, nebo později přímo v nástroji.
+Implementujme funkci, například `handle_call_tool` a předejme ji serveru jako `on_call_tool=handle_call_tool`. V této funkci musíme zjistit název nástroje a jeho argumenty a ověřit, zda jsou pro daný nástroj platné. Argumenty můžeme ověřit v této funkci nebo později přímo v nástroji.
 
 ```python
-@server.call_tool()
 async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools je slovník s názvy nástrojů jako klíče
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+    ctx: ServerRequestContext, params: types.CallToolRequestParams
+) -> types.CallToolResult:
+    name = params.name
+    arguments = params.arguments or {}
 
-    result = "default"
+    # tools is a dictionary with tool names as keys
+    if name not in tools:
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Unknown tool: {name}")],
+            is_error=True,
+        )
+
+    tool = tools[name]
+
     try:
-        # vyvolej nástroj
         result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+    except ValueError as e:
+        # Report tool failures as a result with is_error set, so the client
+        # (and the LLM behind it) sees the message instead of a protocol error
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Error calling tool {name}: {e}")],
+            is_error=True,
+        )
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ]
+    return types.CallToolResult(
+        content=[types.TextContent(type="text", text=str(result))]
+    )
+
+server = Server("example-server", on_list_tools=handle_list_tools, on_call_tool=handle_call_tool)
 ```
 
-Toto se zde děje:
+Průběh je následující:
 
-- Název nástroje je již přítomen jako vstupní parametr `name`, což platí i pro naše argumenty ve formě slovníku `arguments`.
+- Název nástroje a jeho argumenty pocházejí z parametrů požadavku, `params.name` a `params.arguments`.
 
-- Nástroj je volán pomocí `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`. Validace argumentů probíhá v `handler` vlastnosti, která ukazuje na funkci, pokud validace selže, vyvolá výjimku.
+- Nástroj se zavolá pomocí `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`. K ověření argumentů dochází ve `handler` vlastnosti, která odkazuje na funkci; pokud se ověření nezdaří, vyvolá se výjimka. 
 
-Tím jsme nyní plně pochopili výpis a volání nástrojů pomocí nízkoúrovňového serveru.
+A je to, nyní víme, jak pomocí serveru nízké úrovně vypisovat a volat nástroje.
 
-Podívejte se na [kompletní příklad](./code/README.md) zde
+Podívejte se na [úplný příklad](./code/README.md) zde
 
-## Zadání
+## Úkol
 
-Rozšiřte předaný kód o několik nástrojů, zdrojů a promptů a zamyslete se, jak si všímáte, že stačí přidávat pouze soubory v adresáři tools a nikde jinde. 
+Přidejte nástroj do složky tools a do jejího indexu. U prostředků nebo výzev
+přidejte také příslušné obslužné funkce a registrace.
 
-*Řešení není k dispozici*
+Použijte [úplné příklady](./code/README.md) jako výchozí bod.
 
 ## Shrnutí
 
-V této kapitole jsme viděli, jak funguje přístup nízkoúrovňového serveru a jak nám může pomoci vytvořit čistou architekturu, na kterou můžeme pokračovat stavět. Také jsme diskutovali o validaci a ukázali jsme vám, jak pracovat s validačními knihovnami pro vytvoření schémat pro validaci vstupu.
+V této kapitole jsme se seznámili s fungováním přístupu se serverem nízké úrovně a s tím, jak nám může pomoci vytvořit přehlednou architekturu, na které lze dále stavět. Probrali jsme také validaci a ukázali jsme si, jak pomocí validačních knihoven vytvářet schémata pro ověřování vstupů.
+
+## Ověřte si znalosti
+
+Proč ověřovat argumenty v obslužné funkci nízké úrovně? Volající může odeslat neplatný vstup;
+obslužná funkce jej musí odmítnout, nikoli předpokládat, že odpovídá inzerovanému schématu.
 
 ## Co dál
 
-- Dále: [Jednoduchá autentizace](../11-simple-auth/README.md)
+Vraťte se na [vzdělávací cestu](../README.md#your-learning-path) nebo prozkoumejte
+[vyžádání MRTR](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
 ---
 

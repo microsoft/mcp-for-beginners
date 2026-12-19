@@ -1,9 +1,23 @@
-# Mintapélda futtatása
+# Ismerkedj meg az aláírt JWT-állításokkal TypeScriptben
 
-## Függőségek telepítése
+Ez a lecke a következőt veszi alapul: [MCP-specifikáció 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Ez a helyi gyakorlat JSON webtokent ír alá és ellenőriz (JWT) egy rögzített
+oktatási titkot használ. Nem indít MCP-kiszolgálót, és nem valósít meg OAuthot. Ne használd
+a titkot vagy a létrehozott tokeneket valódi hitelesítéshez.
+
+## Amit megtanulsz
+
+JWT aláírása és az ellenőrzéskor visszakapott állítások megtekintése.
+
+## Előfeltételek
+
+Használd a Node.js 26.14.0 LTS-verzióját, és előbb tekintsd át a
+[hitelesítési leckét](../../../README.md) először. Ebből a könyvtárból
+telepítsd a rögzített függőségeket:
 
 ```sh
-npm install
+npm ci
 ```
 
 ## Kód futtatása
@@ -16,19 +30,32 @@ npm run build
 npm start
 ```
 
-a kimenetnek hasonlónak kell lennie ehhez:
+A kimenet egy létrehozott tokent és a dekódolt állításokat tartalmazza. A kiállítási és lejárati
+időpontok változhatnak. Ha az ellenőrzés sikertelen, nézd meg a program által kiírt hibát; ne
+ossz meg valódi hitelesítő adatokat vagy tokeneket, amikor segítséget kérsz.
 
-```text
-JWT: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IlVzZXIgdXNlcnNzb24iLCJhZG1pbiI6dHJ1ZSwiaWF0IjoxNzU5MTY4NzIyLCJleHAiOjE3NTkxNzIzMjJ9.JAMGCX_sHdqHzsKqqg6jHFUGk6zYZB7N77mWDqcRMcY
-Decoded Payload: {
-  sub: '1234567890',
-  name: 'User usersson',
-  admin: true,
-  iat: 1759168722,
-  exp: 1759172322
-```
+## Fogalmak
+
+A JWT állításokat (claim-eket) hordoz, például egy alanyt és egy lejárati időt. Az aláírás segít észlelni
+az állítások módosítását; egy token aláírása nem valósít meg OAuth-bejelentkezést.
+
+## Ellenőrizd, hogy érted-e
+
+Használd ennek a labornak a rögzített titkát valódi hitelesítéshez? Nem. Ez
+csak oktatási célú érték.
+
+## Összefoglalás
+
+A példa egy oktatási célú tokent ír alá és ellenőriz egy közös titokkal.
+
+## Mi következik?
+
+Ismerkedj meg a [helyi JWT-engedélyezési megoldással](../../../solution/typescript/README.md),
+amely létrehozott titkot használ, és ellenőrzi az engedélyezési hatókört.
 
 ---
 
-**Felelősség kizárása**:  
-Ez a dokumentum az [Co-op Translator](https://github.com/Azure/co-op-translator) AI fordítási szolgáltatás segítségével került lefordításra. Bár törekszünk a pontosságra, kérjük, vegye figyelembe, hogy az automatikus fordítások hibákat vagy pontatlanságokat tartalmazhatnak. Az eredeti dokumentum az eredeti nyelvén tekintendő hiteles forrásnak. Fontos információk esetén javasolt professzionális emberi fordítást igénybe venni. Nem vállalunk felelősséget semmilyen félreértésért vagy téves értelmezésért, amely a fordítás használatából eredhet.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Jogi nyilatkozat**:
+Ez a dokumentum az AI fordítási szolgáltatás, a [Co-op Translator](https://github.com/Azure/co-op-translator) segítségével készült. Bár az pontosságra törekszünk, kérjük, vegye figyelembe, hogy az automatikus fordítások hibákat vagy pontatlanságokat tartalmazhatnak. Az eredeti dokumentum az anyanyelvén tekintendő hiteles forrásnak. Fontos információk esetén professzionális emberi fordítást javasolunk. Nem vállalunk felelősséget semmilyen félreértésért vagy téves értelmezésért, amely ebből a fordításból ered.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

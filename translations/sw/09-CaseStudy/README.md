@@ -1,184 +1,161 @@
-# MCP Katika Vitendo: Mafunzo ya Kesi za Ulimwengu Halisi
+# MCP kwa Vitendo: Mifano ya Matumizi Halisi
 
-[![MCP Katika Vitendo: Mafunzo ya Kesi za Ulimwengu Halisi](../../../translated_images/sw/10.3262cc80b4de5071.webp)](https://youtu.be/IxshWb2Az5w)
+[![MCP kwa Vitendo: Mifano ya Matumizi Halisi](../../../translated_images/sw/10.3262cc80b4de5071.webp)](https://youtu.be/IxshWb2Az5w)
 
-_(Bofya picha hapo juu kutazama video ya somo hili)_
+_(Bofya picha iliyo hapo juu kutazama video ya somo hili)_
 
-Itifaki ya Muktadha wa Mfano (MCP) inabadilisha jinsi programu za AI zinavyoshirikiana na data, zana, na huduma. Sehemu hii inaonyesha mifano halisi ya matukio inayothibitisha matumizi ya vitendo ya MCP katika hali mbalimbali za biashara.
+Itifaki ya Muktadha wa Modeli (MCP) inabadilisha jinsi programu za AI zinavyoingiliana na data, zana na huduma. Sehemu hii inawasilisha mifano ya matumizi halisi inayoonyesha matumizi ya vitendo ya MCP katika hali mbalimbali za biashara.
 
 ## Muhtasari
 
-Sehemu hii inaonyesha mifano halisi ya utekelezaji wa MCP, ikionyesha jinsi mashirika yanavyotumia itifaki hii kutatua changamoto tata za biashara. Kwa kuchunguza mafunzo haya ya kesi, utapata ufahamu juu ya uwezo wa matumizi mengi, upanuzi, na faida za vitendo za MCP katika hali halisi.
+Sehemu hii inaonyesha mifano halisi ya utekelezaji wa MCP, ikiangazia jinsi mashirika yanavyotumia itifaki hii kutatua changamoto tata za biashara. Kwa kuchunguza mifano hii, utapata maarifa kuhusu uwezo wa MCP kubadilika, kupanuka na kutoa manufaa ya vitendo katika hali halisi.
+
+Somo hili linalenga [vipimo vya MCP vya tarehe 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Seva za nje zinaweza kutumia toleo tofauti; hakikisha zinaoana
+kabla ya kuunganisha. Mfano wa nyaraka za ndani unatumia toleo linalolengwa.
+
+## Namna ya kupitia mifano
+
+Baada ya [moduli ya 8](../08-BestPractices/README.md), anza na
+[mfano wa nyaraka](./docs-mcp/README.md): zoezi lake la nje ya mtandao linahitaji Python
+lakini halihitaji akaunti ya wingu. Kisha chagua mfano unaokuvutia. Mifano mingine
+kimsingi ni uchunguzi wa usanifu; mitiririko yake ya hiari ya moja kwa moja inahitaji
+huduma za nje na inaweza kugharimu.
+
+| Mfano | Utakachofanyia mazoezi | Kiwango na muda |
+|---|---|---|
+| [Urejeshaji wa nyaraka](./docs-mcp/README.md) | Endesha kiteja cha ndani na ulinganishe matokeo ya nje ya mtandao na nyaraka za moja kwa moja. | Kiwango cha kati, dakika 45–90 |
+| [Mawakala wa usafiri](./travelagentsample.md) | Fuatilia ombi linavyopitia programu na zana za MCP. | Kiwango cha kati, dakika 20–40 |
+| [Azure DevOps na YouTube](./UpdateADOItemsFromYT.md) | Buni sasisho lililoidhinishwa na lililokaguliwa toleo lake. | Kiwango cha kati, dakika 20–40 |
+| [Usimamizi wa API](./apimsample.md) | Fichua operesheni ya REST kama zana na uzingatie vidhibiti vya ufikiaji. | Kiwango cha kati, dakika 20–40 |
+| [Uchapishaji kwenye mitandao ya kijamii](./publora-social-publishing.md) | Buni ulinzi kwa zana inayobadilisha data ya nje. | Kiwango cha kati, dakika 20–40 |
+| [Saraka ya GitHub MCP](#7-github-mcp-registry--accelerating-agentic-integration) | Tathmini muunganisho kabla ya kuuamini. | Kiwango cha kati, dakika 20–40 |
+
+Makadirio hayajumuishi usakinishaji, upakuaji, usanidi wa akaunti na
+utoaji wa rasilimali za wingu. Faharasa ni ya urambazaji, si somo la ziada lenye muda uliopangwa.
+Kabla ya kuanza, kamilisha mazoezi ya msingi ya seva na kiteja katika
+[moduli ya 3](../03-GettingStarted/README.md) na uhakiki
+[usalama](../02-Security/README.md). *mwenyeji* ni programu inayotumia
+kiteja cha MCP kuwasiliana na seva; *zana* ni operesheni ambayo
+seva hufichua. Tazama [dhana za msingi](../01-CoreConcepts/README.md) kwa ukumbusho.
 
 ## Malengo Muhimu ya Kujifunza
 
-Kwa kuchunguza mafunzo haya, utakuwa na uwezo wa:
+Kwa kuchunguza mifano hii, utaweza:
 
-- Kuelewa jinsi MCP inaweza kutumika kutatua matatizo maalum ya biashara
-- Kujifunza kuhusu mifumo tofauti ya ushirikiano na mbinu za usanifu
+- Kuelewa jinsi MCP inavyoweza kutumika kutatua matatizo mahususi ya biashara
+- Kujifunza kuhusu mifumo mbalimbali ya muunganisho na mbinu za usanifu
 - Kutambua mbinu bora za kutekeleza MCP katika mazingira ya biashara
-- Kupata ufahamu juu ya changamoto na suluhisho zilizoletwa katika utekelezaji wa ulimwengu halisi
-- Kutambua fursa za kutumia mifumo kama hiyo katika miradi yako mwenyewe
+- Kupata maarifa kuhusu changamoto na suluhu zilizokumbana nazo katika utekelezaji wa matumizi halisi
+- Kubaini fursa za kutumia mifumo inayofanana katika miradi yako
 
-## Mafunzo ya Kesi Yanayojulikana
+## Mifano Teule ya Matumizi
 
-### 1. [Wakala wa Safiri wa Azure AI – Utekelezaji wa Marejeleo](./travelagentsample.md)
+### 1. [Mawakala wa Usafiri wa Azure AI – Utekelezaji wa Marejeleo](./travelagentsample.md)
 
-Mafunzo haya ya kesi yanachambua suluhisho kamili la marejeleo la Microsoft linaloonyesha jinsi ya kujenga programu ya upangaji wa safari yenye mawakala wengi, inayotumia AI kwa nguvu kwa kutumia MCP, Azure OpenAI, na Azure AI Search. Mradi huu unaonyesha:
+Fuatilia ombi la usafiri linavyopitia kipangaji cha programu na zana za MCP
+zinazopangishwa kivyake. Kipangaji huratibu mawakala; MCP hutoa
+mpaka wa zana kati ya kiteja na seva.
 
-- Uendeshaji wa mawakala wengi kupitia MCP
-- Uunganishaji wa data za biashara na Azure AI Search
-- Usanifu salama, unaopanuka kwa kutumia huduma za Azure
-- Zana zinazoweza kupanuliwa kwa vipengele vya MCP vinavyotumika tena
-- Uzoefu wa mtumiaji wa mazungumzo unaotumia Azure OpenAI
+### 2. [Kusasisha Vipengee vya Azure DevOps kwa Kutumia Data ya YouTube](./UpdateADOItemsFromYT.md)
 
-Maelezo ya usanifu na utekelezaji yanatoa ufahamu muhimu juu ya jinsi ya kujenga mifumo tata ya mawakala wengi kwa MCP kama safu ya uratibu.
+Panga sasisho lililoidhinishwa la kipengee cha kazi cha Azure DevOps kwa kutumia idadi ya
+watazamaji wa YouTube. Kagua chanzo, idadi, muhuri wa muda na toleo la kipengee kabla ya kuandika chochote.
 
-### 2. [Kusasisha Vipengee vya Azure DevOps Kutoka kwa Data ya YouTube](./UpdateADOItemsFromYT.md)
+### 3. [Urejeshaji wa Nyaraka kwa Wakati Halisi kwa MCP](./docs-mcp/README.md)
 
-Mafunzo haya ya kesi yanaonyesha matumizi ya vitendo ya MCP kwa kuendesha otomatiki michakato ya kazi. Yanaonyesha jinsi zana za MCP zinaweza kutumika:
+Endesha kiteja cha Python dhidi ya seva ya nyaraka ya ndani iliyoratibiwa. Kwa hiari,
+linganisha matokeo na utafutaji wa moja kwa moja wa Microsoft Learn kwa kutumia
+uanaoana wa urithi uliofafanuliwa wazi.
 
-- Kutoa data kutoka kwa majukwaa ya mtandaoni (YouTube)
-- Kusasisha vipengee vya kazi katika mifumo ya Azure DevOps
-- Kuunda michakato ya otomatiki inayoweza kurudiwa
-- Kuunganisha data kati ya mifumo tofauti
+### 4. [Kizalishaji cha mpango shirikishi wa masomo kwa MCP](./docs-mcp/README.md)
 
-Mfano huu unaonyesha jinsi hata utekelezaji wa MCP rahisi unaweza kutoa faida kubwa za ufanisi kwa kuendesha kazi za kawaida kwa otomatiki na kuboresha usahihi wa data katika mifumo.
+Katika mfano huohuo wa nyaraka, weka mada na muda ili kuunda sehemu za kila wiki
+kutokana na matokeo ya utafutaji. Matokeo si jibu lililozalishwa na LLM wala
+muhtasari wa silabasi ya cheti uliothibitishwa.
 
-### 3. [Kupata Nyaraka za Wakati Halisi kwa MCP](./docs-mcp/README.md)
+### 5. [Nyaraka ndani ya kihariri kwa seva ya MCP katika VS Code](./docs-mcp/README.md)
 
-Mafunzo haya ya kesi yanakuongoza kuungana na seva ya Itifaki ya Muktadha wa Mfano (MCP) kwa kutumia mteja wa Python console ili kupata na kurekodi nyaraka za Microsoft za wakati halisi na zenye muktadha. Utajifunza jinsi ya:
-
-- Kuungana na seva ya MCP kwa kutumia mteja wa Python na SDK rasmi ya MCP
-- Kutumia wateja wa HTTP wanaotiririsha kwa ajili ya kupata data kwa ufanisi na wakati halisi
-- Kupiga simu zana za nyaraka kwenye seva na kurekodi majibu moja kwa moja kwenye console
-- Kuunganisha nyaraka za Microsoft zilizosasishwa katika mchakato wako bila kutoka kwenye terminal
-
-Sura hii inajumuisha zoezi la vitendo, mfano mdogo wa kazi wa msimbo, na viungo kwa rasilimali zaidi za kujifunza kwa undani zaidi. Tazama maelezo kamili na msimbo katika sura iliyounganishwa kuelewa jinsi MCP inavyoweza kubadilisha upatikanaji wa nyaraka na uzalishaji wa watengenezaji katika mazingira ya console.
-
-### 4. [Programu ya Mtandao ya Kizalishaji ya Mpango wa Masomo Inayowasiliana na MCP](./docs-mcp/README.md)
-
-Mafunzo haya ya kesi yanaonyesha jinsi ya kujenga programu ya mtandao inayowasiliana kwa kutumia Chainlit na Itifaki ya Muktadha wa Mfano (MCP) kuunda mipango ya masomo binafsi kwa mada yoyote. Watumiaji wanaweza kubainisha somo (kama vile "vyeti vya AI-900") na muda wa masomo (kwa mfano, wiki 8), na programu itatoa mgawanyo wa wiki kwa wiki wa maudhui yanayopendekezwa. Chainlit inawezesha kiolesura cha mazungumzo, kufanya uzoefu huo kuvutia na kubadilika.
-
-- Programu ya mazungumzo mtandaoni inayotumia Chainlit
-- Maagizo ya mtumiaji kwa mada na muda
-- Mapendekezo ya maudhui wiki kwa wiki kwa kutumia MCP
-- Majibu ya wakati halisi, yanayobadilika katika kiolesura cha mazungumzo
-
-Mradi unaonyesha jinsi AI ya mazungumzo na MCP vinaweza kuunganishwa kuunda zana za elimu zinazobadilika na zinazotegemea mtumiaji katika mazingira ya mtandao ya kisasa.
-
-### 5. [Nyaraka Ndani ya Mhariri na Seva ya MCP katika VS Code](./docs-mcp/README.md)
-
-Mafunzo haya ya kesi yanaonyesha jinsi unavyoweza kuleta Nyaraka za Microsoft Learn moja kwa moja katika mazingira yako ya VS Code kwa kutumia seva ya MCP—hakuna tena kubadilisha tabo za kivinjari! Utaona jinsi ya:
-
-- Kutafuta na kusoma nyaraka ndani ya VS Code mara moja kwa kutumia paneli ya MCP au menyu ya amri
-- Kurejelea nyaraka na kuingiza viungo moja kwa moja katika faili zako za README au markdown za kozi
-- Kutumia GitHub Copilot na MCP pamoja kwa mchakato mzuri wa nyaraka na msimbo unaoendeshwa na AI
-- Thibitisha na boresha nyaraka zako kwa maoni ya wakati halisi na usahihi unaotoka Microsoft
-- Unganisha MCP na michakato ya GitHub kwa uthibitishaji endelevu wa nyaraka
-
-Utekelezaji unajumuisha:
-
-- Mipangilio ya mfano `.vscode/mcp.json` kwa usanidi rahisi
-- Mwongozo wa hatua kwa hatua kwa kutumia picha za uzoefu ndani ya mhariri
-- Vidokezo vya kuunganisha Copilot na MCP kwa uzalishaji mkubwa zaidi
-
-Hali hii ni bora kwa waandishi wa kozi, waandishi wa nyaraka, na waendelezaji wanaotaka kuendelea kuzingatia katika mhariri wao wakati wakifanya kazi na nyaraka, Copilot, na zana za uthibitishaji—vyote vinavyoendeshwa na MCP.
+Mfano huohuo wa nyaraka una mwongozo wa hiari wa VS Code. Sanidi
+seva ya mbali, omba utafutaji wa kusoma pekee, na uhakiki vyanzo vyake.
 
 ### 6. [Uundaji wa Seva ya APIM MCP](./apimsample.md)
 
-Mafunzo haya ya kesi yanatoa mwongozo wa hatua kwa hatua juu ya jinsi ya kuunda seva ya MCP kwa kutumia Azure API Management (APIM). Yanajumuisha:
+Chagua operesheni ya API ya kufichua kama zana na uzingatie vidhibiti vya ufikiaji.
+Mwongozo wa hiari unatumia Azure API Management (APIM), ambayo inaweza kugharimu.
 
-- Kusanidi seva ya MCP katika Azure API Management
-- Kutoa huduma za API kama zana za MCP
-- Kusanidi sera za kuweka kikomo cha kiwango na usalama
-- Kupima seva ya MCP kwa kutumia Visual Studio Code na GitHub Copilot
+### 7. [Sajili ya GitHub MCP — Kuharakisha Muunganisho wa Mawakala](https://github.com/mcp)
 
-Mfano huu unaonyesha jinsi ya kutumia uwezo wa Azure kuunda seva imara ya MCP inayoweza kutumika katika programu tofauti, ikiboresha muunganisho wa mifumo ya AI na API za biashara.
-
-### 7. [Rekodi ya MCP ya GitHub — Kuongeza Kasi ya Muunganisho wa Wakala](https://github.com/mcp)
-
-Mafunzo haya ya kesi yanachunguza jinsi Rekodi ya MCP ya GitHub, iliyoanzishwa Septemba 2025, inavyoshughulikia changamoto muhimu katika mfumo wa AI: ugunduzi na uanzishaji wa seva za MCP uliozongwafanywa.
+Saraka ya GitHub MCP hukusaidia kupata miunganisho ya seva.
 
 #### Muhtasari
-**Rekodi ya MCP** inatatua tatizo la kukusanyika kwa seva za MCP katika hifadhidata na rejista mbalimbali, jambo ambalo awali lilifanya ushirikiano kucheleweshwa na kuwa na makosa. Seva hizi zinawezesha mawakala wa AI kuingiliana na mifumo ya nje kama API, hifadhidata, na vyanzo vya nyaraka.
+Seva huunganisha programu na zana na data za nje. Saraka inaweza kukusaidia
+kupata chaguo zinazowezekana; haihakikishi usalama au uanaaoana nazo.
 
 #### Taarifa ya Tatizo
-Waendelezaji wa michakato ya wakala walikumbana na changamoto kadhaa:
-- **Ugunduzi mdogo** wa seva za MCP katika majukwaa tofauti
-- **Maswali ya kurudia kuhusu usanidi** iliyosambazwa kwenye majukwaa na nyaraka
-- **Hatari za usalama** kutoka kwa vyanzo visivyothibitishwa na kutokuwa waaminifu
-- **Ukosefu wa viwango** katika ubora na ulinganifu wa seva
+Seva hutofautiana kwa wachapishaji, ruhusa, ubora na matoleo ya itifaki wanayotumia.
+Muunganisho usiofahamika unahitaji kukaguliwa kabla ya kuuunganisha.
 
 #### Usanifu wa Suluhisho
-Rekodi ya MCP ya GitHub inajumuisha seva za MCP zilizothibitishwa na sifa kuu kama:
-- **Usakinishaji kwa bonyeza moja** kupitia VS Code kwa usanidi rahisi
-- **Kupanga ishara juu ya kelele** kwa nyota, shughuli, na uthibitisho wa jumuiya
-- **Ushirikiano wa moja kwa moja** na GitHub Copilot na zana zingine zinazolingana na MCP
-- **Mfano wazi wa michango** unaowawezesha washirika wa jumuiya na biashara kuchangia
+Kagua orodha, chanzo cha mchapishaji na maelekezo ya usanidi. Angalia
+ruhusa zinazoombwa na uanaaoana na kiteja chako kabla ya kuunganisha.
 
-#### Mwelekeo wa Biashara
-Rekodi imeleta maboresho yanayopimika:
-- **Kuanza kwa haraka** kwa waendelezaji kutumia zana kama Microsoft Learn MCP Server, inayotiririsha nyaraka rasmi moja kwa moja kwa mawakala
-- **Kuongeza uzalishaji** kupitia seva maalum kama `github-mcp-server`, inayowezesha otomatiki ya lugha asilia GitHub (kuunda PR, kurudia CI, kuchanganua msimbo)
-- **Kuimarisha uaminifu wa mfumo** kupitia orodha zilizoongozwa na viwango vya uwazi vya usanidi
+#### Manufaa yanayoweza kupatikana
+Orodha zinaweza kurahisisha kupata maelezo ya usanidi. Ni sehemu za kuanzia
+kwa tathmini, si mapendekezo.
 
-#### Thamani ya Mikakati
-Kwa wataalamu wa usimamizi wa mzunguko wa wakala na michakato inayorudiwa, Rekodi ya MCP hutoa:
-- **Uwezo wa kusambaza mawakala kwa vipengele vya kawaida**
-- **Mistari ya tathmini inayotegemea rekodi** kwa upimaji na uthibitishaji thabiti
-- **Ushirikiano wa zana tofauti** unaowezesha muunganisho usio na mshono kati ya majukwaa tofauti ya AI
+#### Thamani ya Kimkakati
+Rekodi toleo na ruhusa ulizokagua ili mtu mwingine aweze
+kurudia tathmini hiyo.
 
-Mafunzo haya ya kesi yanaonyesha kwamba Rekodi ya MCP si tu saraka—ni jukwaa la msingi kwa muunganisho wa mifano inayoweza kupanuka na usambazaji wa mifumo ya wakala.
+#### Jaribu: Tathmini orodha
 
-### 8. [Kuchapisha kwenye Mitandao ya Kijamii Kutoka kwa Wakala](./publora-social-publishing.md)
+Fungua [saraka ya GitHub MCP](https://github.com/mcp), chagua orodha moja,
+kisha rekodi mchapishaji wake, hazina ya chanzo, ruhusa zinazoombwa na
+toleo la itifaki lililoandikwa. Usiisakinishe kwa zoezi hili. Ikiwa mojawapo ya
+maelezo hayo haipo, yaweke alama kuwa hayajulikani na ukague nyaraka za mchapishaji
+kabla ya kuunganisha. Orodha ya saraka husaidia kugundua, lakini si
+uthibitisho kwamba seva ni salama au inatumia toleo fulani la itifaki.
 
-Mafunzo haya ya kesi yanaelezea **seva ya MCP ya mbali inayoweza kuandika** — zana zake huchukua hatua zisizoweza kubadilishwa kwa niaba ya mtumiaji — kwa kutumia kuchapisha mitandao ya kijamii kama mfano. Wakala huandika chapisho, mwanadamu huridhia, na seva huandaa ratiba ya kuchapisha mitandaoni.
+### 8. [Kuchapisha kwenye Mitandao ya Kijamii Kupitia Wakala](./publora-social-publishing.md)
 
-Sehemu ya kuvutia ni vizingiti vya muundo vinavyowekwa na kuchapisha, ambavyo hutumika kwa seva yoyote inayochapisha badala ya kusoma:
+Mfano huu wa matumizi unachunguza **seva ya mbali ya MCP yenye uwezo wa kuandika** — ambayo zana zake
+zinaweza kutekeleza vitendo vya nje — kwa kutumia uchapishaji kwenye mitandao ya kijamii kama mfano wa vitendo. Unazingatia rasimu, idhini ya binadamu na kuratibu muda bila kuhitaji chapisho halisi.
+Unazingatia rasimu, idhini ya binadamu na kuratibu muda bila kuhitaji chapisho halisi.
 
-- **Ugonjwa wa wazi, utekelezaji uliothibitishwa** — `tools/list` inajibiwa bila nyaraka ili rejista na wateja waweze kuangalia ndani, wakati kila `tools/call` inahitaji token na vinginevyo hurudisha `401` na kichwa cha `WWW-Authenticate`
-- **Usajili wa OAuth bila hatua ya nje** — usajili wa mteja wa moja kwa moja leo, na Hati za Meta-data za Kitambulisho cha Mteja kama mwelekeo wa spishi ya `2026-07-28`
-- **Maelezo ya zana** (`readOnlyHint`, `destructiveHint`, `idempotentHint`) ambazo wateja hutumia kuamua nini kuthibitisha — vidokezo zaidi badala ya marufuku, na kitu ambacho saraka za viunganishi sasa zinatarajia katika mapitio
-- **Vitambulisho visivyo vya ubunifu**, hivyo thamani ya kufikirika inashindwa kwa kelele badala ya kutenda kwa thamani inayoweza kuonekana kuwa halali
-- **Vifunguo vya Idempotency kwenye zana za kuunda chapisho**, hivyo jaribio la wakala halitawasilisha chapisho mara mbili
-- **Lengo lisilo la operesheni lililotajwa katika skimu ya zana** linalotumia njia kamili ya kuandika na kuchapishiwa hakuna kitu, kwa wachunguzi na CI
-
-Sura inahitimishwa na orodha fupi ya ukaguzi ambayo unaweza kuitumia kwa seva unayojenga.
+Zingatia uidhinishaji, idhini ya binadamu, majaribio salama tena na upimaji uliotengwa.
+Maelezo ya zana ni vidokezo tu, si utekelezaji wa ruhusa.
 
 ## Hitimisho
 
-Mafunzo haya nane ya kina yanaonyesha ufanisi wa ajabu na matumizi ya vitendo ya Itifaki ya Muktadha wa Mfano katika hali mbalimbali za ulimwengu halisi. Kuanzia mifumo tata ya upangaji wa safari yenye mawakala wengi na usimamizi wa API za biashara hadi michakato rahisi ya nyaraka na Rekodi ya MCP ya GitHub inayobadilisha, mifano hii inaonyesha jinsi MCP inavyotoa njia ya kiwango, inayopanuka kuunganisha mifumo ya AI na zana, data, na huduma wanazohitaji kutoa thamani bora.
+Mifano hii inaonyesha matumizi mbalimbali ya MCP: kusoma nyaraka, kuunganisha
+API zilizopo na kuratibu kazi zinazoweza kubadilisha data ya nje. Tumia
+mifumo hii kama mwanzo, si vyeti vya utayari wa matumizi ya uzalishaji.
+Thibitisha toleo la itifaki lililochaguliwa, SDK, tabia ya mtoa huduma na uidhinishaji
+katika mazingira unayokusudia kutumia kila muunganisho.
 
-Mafunzo ya kesi yanagusa vipengele vingi vya utekelezaji wa MCP:
-- **Muunganisho wa Biashara**: Usimamizi wa Azure API na otomatiki ya Azure DevOps
-- **Uendeshaji wa Mawakala Wengi**: Kupanga safari kwa mawakala wa AI walioratibu
-- **Uzalishaji wa Watengenezaji**: Muunganisho wa VS Code na upatikanaji wa nyaraka wakati halisi
-- **Maendeleo ya Mfumo wa AI**: Rekodi ya MCP ya GitHub kama jukwaa la msingi
-- **Matumizi ya Elimu**: Vizalishaji vya mipango ya masomo inayowasiliana na kiolesura cha mazungumzo
+## Nyenzo za Ziada
 
-Kwa kusoma utekelezaji huu, unapata ufahamu muhimu juu ya:
-- **Mifumo ya usanifu** kwa ukubwa na matumizi tofauti
-- **Mikakati ya utekelezaji** inayobalansi utendakazi na urahisi wa matengenezo
-- **Mambo ya usalama na upanuzi** kwa usambazaji wa uzalishaji
-- **Mbinu bora** za maendeleo ya seva za MCP na ushirikiano wa wateja
-- **Fikiria mfumo wa AI** kwa kujenga suluhisho zilizounganishwa na nguvu za AI
-
-Mifano hii kwa pamoja inaonyesha kuwa MCP si mfumo wa nadharia tu bali itifaki yenye ufanisi, tayari kwa uzalishaji inayowezesha suluhisho halisi kwa changamoto tata za biashara. Iwe unajenga zana rahisi za otomatiki au mifumo ya mawakala wengi yenye akili, mifumo na mbinu zilizotolewa hapa hutoa msingi thabiti kwa miradi yako ya MCP.
-
-## Rasilimali Zaidi
-
-- [Hifadhidata ya Wakala wa Safiri wa Azure AI GitHub](https://github.com/Azure-Samples/azure-ai-travel-agents)
+- [Hazina ya GitHub ya Mawakala wa Usafiri wa Azure AI](https://github.com/Azure-Samples/azure-ai-travel-agents)
 - [Zana ya Azure DevOps MCP](https://github.com/microsoft/azure-devops-mcp)
 - [Zana ya Playwright MCP](https://github.com/microsoft/playwright-mcp)
-- [Seva ya Nyaraka za Microsoft MCP](https://github.com/MicrosoftDocs/mcp)
-- [Rekodi ya MCP ya GitHub — Kuongeza Kasi ya Muunganisho wa Wakala](https://github.com/mcp)
-- [Mifano ya Jumuiya ya MCP](https://github.com/microsoft/mcp)
+- [Seva ya Microsoft Docs MCP](https://github.com/MicrosoftDocs/mcp)
+- [Sajili ya GitHub MCP — Kuharakisha Muunganisho wa Mawakala](https://github.com/mcp)
+- [Mifano ya Jamii ya MCP](https://github.com/microsoft/mcp)
 
-## Nini Kifuatacho
+## Jipime uelewa wako
 
-- Iliyotangulia: [Moduli 8: Mbinu Bora](../08-BestPractices/README.md)
-- Ifuatayo: [Moduli 10: Kurahisisha Michakato ya AI: Kujenga Seva ya MCP na Kifaa cha AI](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+Chagua mfano mmoja na ueleze ni programu gani inayoratibu kazi, ni operesheni gani
+iliyo zana ya MCP, na zana hiyo inahitaji ruhusa gani. Kwa mfano, katika
+mfano wa nyaraka, kiteja cha Python huita zana ya utafutaji ya kusoma pekee;
+seva hairatibu mpango wa masomo.
+
+## Hatua inayofuata
+
+- Iliyotangulia: [Moduli ya 8: Mbinu bora](../08-BestPractices/README.md)
+- Anza: [Urejeshaji wa nyaraka](./docs-mcp/README.md)
+- Baada ya mifano: [Moduli ya 5: Mada za kina](../05-AdvancedTopics/README.md)
+- Maabara ya hiari ya baadaye: [Moduli ya 10: Mitiririko ya kazi ya AI](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
 
 ---
 

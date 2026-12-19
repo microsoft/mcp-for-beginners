@@ -1,40 +1,46 @@
+<!-- BEGIN MICROSOFT SECURITY.MD V0.0.9 BLOCK -->
+
 ## Biztonság
 
-A Microsoft komolyan veszi szoftvertermékeink és szolgáltatásaink biztonságát, ideértve az összes forráskód-tárat is, amelyeket a GitHub szervezeteinken keresztül kezelünk, mint például a [Microsoft](https://github.com/Microsoft), [Azure](https://github.com/Azure), [DotNet](https://github.com/dotnet), [AspNet](https://github.com/aspnet) és [Xamarin](https://github.com/xamarin).
+A Microsoft komolyan veszi szoftvertermékeink és -szolgáltatásaink biztonságát, beleértve a GitHub-szervezeteinken keresztül kezelt összes forráskódtárat.
 
-Ha úgy gondolja, hogy biztonsági sebezhetőséget talált bármely Microsoft tulajdonában lévő tárban, amely megfelel a [Microsoft biztonsági sebezhetőség definíciójának](https://aka.ms/security.md/definition), kérjük, jelezze nekünk az alábbiak szerint.
+Ha úgy véli, hogy biztonsági rést talált bármely Microsoft tulajdonában lévő adattárban, amely megfelel a [Microsoft biztonsági résre vonatkozó definíciójának](https://aka.ms/security.md/definition), kérjük, jelentse nekünk az alábbiak szerint.
 
 ## Biztonsági problémák bejelentése
 
-**Kérjük, ne jelentsen biztonsági sebezhetőségeket nyilvános GitHub issue-kon keresztül.**
+**Kérjük, ne jelentsen biztonsági réseket nyilvános GitHub-problémákon keresztül.**
 
-Ehelyett kérjük, jelentse a Microsoft Security Response Centernek (MSRC) a [https://msrc.microsoft.com/create-report](https://aka.ms/security.md/msrc/create-report) címen.
+Ehelyett jelentse őket a Microsoft Security Response Centernek (MSRC) a következő címen [https://msrc.microsoft.com/create-report](https://aka.ms/security.md/msrc/create-report).
 
-Ha inkább bejelentést szeretne tenni bejelentkezés nélkül, küldjön e-mailt a [secure@microsoft.com](mailto:secure@microsoft.com) címre. Ha lehetséges, titkosítsa üzenetét a PGP kulcsunkkal; azt letöltheti a [Microsoft Security Response Center PGP Key oldaláról](https://aka.ms/security.md/msrc/pgp).
+24 órán belül választ kell kapnia. Ha valamilyen okból mégsem kap, kérjük, küldjön utánkövető üzenetet a [https://msrc.microsoft.com/report/vulnerability](https://msrc.microsoft.com/report/vulnerability/) vagy e-mailben, a [https://msrc.microsoft.com/create-report](https://aka.ms/security.md/msrc/create-report)alján található utasítások szerint. További információkat talál a [microsoft.com/msrc](https://www.microsoft.com/msrc) oldalán, illetve az MSRC [problémabejelentésre vonatkozó GYIK-oldalán](https://www.microsoft.com/en-us/msrc/faqs-report-an-issue).
 
-Választ 24 órán belül kell kapnia. Ha valamilyen okból mégsem kap választ, kérjük, kövesse nyomon e-mailben, hogy megbizonyosodjunk arról, hogy megkaptuk az eredeti üzenetét. További információk találhatók a [microsoft.com/msrc](https://www.microsoft.com/msrc) oldalon.
+Kérjük, adja meg az alább felsorolt kért információkat (amennyit csak tud) hogy jobban megérthessük a lehetséges probléma természetét és hatókörét:
 
-Kérjük, hogy a lent felsorolt információkat (amennyit csak tud) mellékelje, hogy jobban megérthessük a lehetséges probléma jellegét és kiterjedését:
+  * A probléma típusa (pl. puffertúlcsordulás, SQL-injektálás, webhelyek közötti parancsfuttatás stb.)
+  * Az érintett forrásfájl(ok) teljes elérési útja
+  * Az érintett forráskód helye (címke/ág/commit vagy közvetlen URL)
+  * A probléma reprodukálásához szükséges speciális konfiguráció
+  * A probléma reprodukálásának lépésről lépésre történő leírása
+  * Bizonyító erejű koncepció vagy kihasználókód (ha lehetséges)
+  * A probléma hatása, beleértve azt is, hogy egy támadó hogyan használhatja ki
 
-  * A probléma típusa (pl. puffer túlcsordulás, SQL injekció, cross-site scripting stb.)
-  * A probléma megjelenéséhez kapcsolódó forrásfájl(ok) teljes elérési útja
-  * Az érintett forráskód helye (tag/branch/commit vagy közvetlen URL)
-  * Bármilyen speciális konfiguráció, amely szükséges a probléma reprodukálásához
-  * Lépésről lépésre útmutató a probléma reprodukálásához
-  * Bizonyító koncepció vagy exploit kód (ha lehetséges)
-  * A probléma hatása, beleértve, hogy egy támadó hogyan használhatná ki azt
+Ezek az információk segítenek nekünk a bejelentés gyorsabb előzetes értékelésében.
 
-Ezek az információk segítenek minket abban, hogy gyorsabban feldolgozzuk a bejelentését.
-
-Ha hibavadászatra jelentkezik, a részletesebb jelentések hozzájárulhatnak magasabb jutalomhoz. Kérjük, látogasson el a [Microsoft Bug Bounty Program](https://aka.ms/security.md/msrc/bounty) oldalra, ahol további részleteket talál aktív programjainkról.
+Ha hibajutalomért tesz bejelentést, a részletesebb jelentések magasabb jutalmat eredményezhetnek. További részletekért látogasson el a [Microsoft hibajutalom-program](https://aka.ms/security.md/msrc/bounty) oldalára, ahol további részleteket talál aktív programjainkról.
 
 ## Előnyben részesített nyelvek
 
-Kommunikációnkhoz az angol nyelvet részesítjük előnyben.
+Azt szeretjük, ha minden kommunikáció angol nyelven zajlik.
 
-## Irányelv
+## Szabályzat
 
-A Microsoft követi a [Koordinált Sebezhetőség Közlése](https://aka.ms/security.md/cvd) elvét.
+A Microsoft a [koordinált sebezhetőség-közzététel](https://aka.ms/security.md/cvd).
 
-**Jogi nyilatkozat**:  
-Ez a dokumentum az AI fordító szolgáltatás, a [Co-op Translator](https://github.com/Azure/co-op-translator) segítségével készült. Bár a pontosságra törekszünk, kérjük, vegye figyelembe, hogy az automatikus fordítások hibákat vagy pontatlanságokat tartalmazhatnak. Az eredeti dokumentum az anyanyelvén tekintendő hiteles forrásnak. Fontos információk esetén szakmai, emberi fordítást javaslunk. Nem vállalunk felelősséget a fordítás használatából eredő félreértésekért vagy téves értelmezésekért.
+<!-- END MICROSOFT SECURITY.MD BLOCK -->
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Jogi nyilatkozat**:
+Ez a dokumentum az AI fordítási szolgáltatás, a [Co-op Translator](https://github.com/Azure/co-op-translator) segítségével készült. Bár az pontosságra törekszünk, kérjük, vegye figyelembe, hogy az automatikus fordítások hibákat vagy pontatlanságokat tartalmazhatnak. Az eredeti dokumentum az anyanyelvén tekintendő hiteles forrásnak. Fontos információk esetén professzionális emberi fordítást javasolunk. Nem vállalunk felelősséget semmilyen félreértésért vagy téves értelmezésért, amely ebből a fordításból ered.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

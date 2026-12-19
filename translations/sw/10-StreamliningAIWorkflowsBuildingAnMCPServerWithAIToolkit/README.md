@@ -1,229 +1,167 @@
-# Kurahisisha Mifereji ya Kazi ya AI: Kujenga Seva ya MCP na Microsoft Foundry Toolkit
-
-[![MCP Spec](https://img.shields.io/badge/MCP%20Spec-2025--11--25-blue.svg)](https://modelcontextprotocol.io/specification/2025-11-25/)
-[![Python](https://img.shields.io/badge/Python-3.10+-green.svg)](https://python.org)
-[![VS Code](https://img.shields.io/badge/VS%20Code-Latest-orange.svg)](https://code.visualstudio.com/)
-
-![logo](../../../translated_images/sw/logo.ec93918ec338dadd.webp)
-
-## 🎯 Muhtasari
-
-[![Build AI Agents in VS Code: 4 Hands-On Labs with MCP and Microsoft Foundry Toolkit](../../../translated_images/sw/11.0f6db6a0fb606885.webp)](https://youtu.be/r34Csn3rkeQ)
-
-_(Bonyeza picha hapo juu kutazama video ya somo hili)_
-
-Karibu kwenye **Warsha ya Mradi wa Muktadha wa Mfano (MCP)**! Warsha hii ya vitendo yenye maelezo kamili huunganisha teknolojia mbili za kisasa kubadilisha maendeleo ya programu za AI:
-
-> **Kumbusho la ulinganifu:** msimbo wa warsha ujenzi na kujaribiwa na MCP
-> `2025-11-25`, kama inavyoonyeshwa na beji hapo juu. Tumia
-> [sifa ya sasa ya `2026-07-28`](https://modelcontextprotocol.io/specification/2026-07-28/)
-> kwa utekelezaji mpya wa protokoli na hakiki noti za toleo la SDK kabla
-> ya kuhama maabara.
-
-- **🔗 Protokoli ya Muktadha wa Mfano (MCP)**: Viwango wazi kwa uunganishaji laini wa zana za AI
-- **🛠️ Kiendelezi cha Microsoft Foundry Toolkit kwa VS Code**: Kiendelezi chenye nguvu cha maendeleo ya AI cha Microsoft
-
-### 🎓 Utajifunza Nini
-
-Mwishoni mwa warsha hii, utakuwa na ujuzi wa kujenga programu zenye akili zinazounganisha mifano ya AI na zana na huduma halisi za ulimwengu. Kuanzia upimaji wa moja kwa moja hadi ushirikiano wa API za kawaida, utapata stadi za vitendo kutatua changamoto ngumu za biashara.
-
-## 🏗️ Stack ya Teknolojia
-
-### 🔌 Protokoli ya Muktadha wa Mfano (MCP)
-
-MCP ni **"USB-C kwa AI"** - kiwango cha ulimwengu kinachounganisha mifano ya AI na zana na vyanzo vya data vya nje.
-
-**✨ Vipengele Vikuu:**
-
-- 🔄 **Uunganishaji wa Kiwango**: Kiolesura cha ulimwengu kwa uhusiano wa zana za AI
-- 🏛️ **Miundo Raha**: Seva lokal na za mbali kupitia usafirishaji wa stdio/SSE
-- 🧰 **Mfumo Wenye Rasilimali Mbalimbali**: Zana, viamsha, na rasilimali katika protokoli moja
-- 🔒 **Tayari kwa Biashara**: Usalama na kuaminika vilivyojengwa ndani
-
-**🎯 Kwa Nini MCP Ni Muhimu:**
-Kama usb-C ilivyotatua machafuko ya kebo, MCP huondoa ugumu wa uunganishaji wa AI. Protokoli moja, uwezekano usio na kikomo.
-
-### 🤖 Kiendelezi cha Microsoft Foundry Toolkit kwa VS Code
-
-Kiendelezi cha maendeleo ya AI cha ngazi ya juu cha Microsoft kinachobadilisha VS Code kuwa nguvu kubwa ya AI.
-
-**🚀 Uwezo Msingi:**
-
-- 📦 **Katalogi ya Mifano**: Pata mifano kutoka Azure AI, GitHub, Hugging Face, Ollama
-- ⚡ **Utabiri Lokal**: Uendeshaji wa ONNX kwa CPU/GPU/NPU
-- 🏗️ **Mjenzi wa Mawakala**: Maendeleo ya mwakilishi wa AI kwa picha na ushirikiano MCP
-- 🎭 **Multi-Modal**: Msaada wa maandishi, kuona, na matokeo ya muundo
-
-**💡 Faida za Maendeleo:**
-
-- Uwekaji moduli wa mfano bila usanidi wowote
-- Uhandisi wa kiamsha picha
-- Uwanja wa majaribio wa wakati halisi
-- Uunganishaji laini wa seva ya MCP
-
-## 📚 Safari ya Kujifunza
-
-### [🚀 Moduli 1: Misingi ya Microsoft Foundry Toolkit](./lab1/README.md)
-
-**Muda**: Dakika 15
-
-- 🛠️ Sakinisha na sanidi Microsoft Foundry Toolkit kwa VS Code
-- 🗂️ Chunguza Katalogi ya Mifano (mifano zaidi ya 100 kutoka GitHub, ONNX, OpenAI, Anthropic, Google)
-- 🎮 Dumisha Uwanja wa Maingiliano kwa upimaji wa mfano wa wakati halisi
-- 🤖 Jenga wakala wako wa kwanza wa AI kwa Agent Builder
-- 📊 Pima utendaji wa mfano kwa vipimo vilivyojengewa ndani (F1, umuhimu, usawa, muunganiko)
-- ⚡ Jifunze usindikaji wa kundi na uwezo wa msaada wa multi-modal
-
-**🎯 Matokeo ya Kujifunza**: Tengeneza wakala wa AI wa matumizi kwa uelewa kamili wa uwezo wa Microsoft Foundry Toolkit
-
-### [🌐 Moduli 2: MCP na Misingi ya Microsoft Foundry Toolkit](./lab2/README.md)
-
-**Muda**: Dakika 20
-
-- 🧠 Damirisha usanifu na dhana za Protokoli ya Muktadha wa Mfano (MCP)
-- 🌐 Chunguza mfumo wa seva wa MCP wa Microsoft
-- 🤖 Jenga wakala wa kuendesha kivinjari ukitumia Playwright MCP server
-- 🔧 Unganisha seva za MCP na Microsoft Foundry Toolkit Agent Builder
-- 📊 Sanidi na jaribu zana za MCP ndani ya mawakala yako
-- 🚀 Hamisha na pakia mawakala yanayotumia MCP kwa matumizi ya uzalishaji
-
-**🎯 Matokeo ya Kujifunza**: Weka wakala wa AI aliyezidiwa nguvu na zana za nje kupitia MCP
-
-### [🔧 Moduli 3: Maendeleo ya Juu ya MCP na Microsoft Foundry Toolkit](./lab3/README.md)
-
-**Muda**: Dakika 20
-
-- 💻 Tengeneza seva za MCP maalum ukitumia Microsoft Foundry Toolkit
-- 🐍 Sanidi na tumia MCP Python SDK ya hivi karibuni (tofauti 1.9.3)
-- 🔍 Weka na tumia MCP Inspector kwa utatuzi wa makosa
-- 🛠️ Jenga Seva ya Hali ya Hewa ya MCP kwa mifereji ya utatuzi wa kisasa
-- 🧪 Tatua makosa seva za MCP katika mazingira ya Agent Builder na Inspector
-
-**🎯 Matokeo ya Kujifunza**: Tengeneza na tatua makosa seva za MCP maalum kwa zana za kisasa
-
-### [🐙 Moduli 4: Maendeleo ya Vitendo ya MCP - Seva Maalum ya Nakala ya GitHub](./lab4/README.md)
-
-**Muda**: Dakika 30
-
-- 🏗️ Jenga seva ya nakala ya GitHub MCP kwa mifereji ya maendeleo halisi
-- 🔄 Tekeleza kunakili hifadhidata kwa akili kwa uthibitishaji na utunzaji wa makosa
-- 📁 Tengeneza usimamizi wa hifadhidata wenye akili na ushirikiano na VS Code
-- 🤖 Tumia Hali ya Wakala wa GitHub Copilot na zana maalum za MCP
-- 🛡️ Weka kuaminika kwa uzalishaji na ulinganifu wa majukwaa mbalimbali
-
-**🎯 Matokeo ya Kujifunza**: Weka seva ya MCP inayotumika uzalishaji inayorahisisha mifereji halisi ya maendeleo
-
-## 💡 Matumizi Halisi na Athari
-
-### 🏢 Matumizi ya Biashara
-
-#### 🔄 Uendeshaji wa DevOps kwa Hiari
-
-Badilisha mifereji yako ya maendeleo na uendeshaji wenye akili:
-
-- **Usimamizi Mwerevu wa Hifadhidata**: Mapitio ya msimbo yanayotumiwa na AI na maamuzi ya kuunganisha
-- **CI/CD Bora**: Uboreshaji wa mfuatano wa moja kwa moja kulingana na mabadiliko ya msimbo
-- **Utangamano wa Masuala**: Uainishaji na ugawaji wa makosa kwa moja kwa moja
-
-#### 🧪 Mapinduzi ya Ukaguzi wa Ubora
-
-Ongeza upimaji kwa uendeshaji wa AI:
-
-- **Uundaji Wa Mtihani wa Kitaalamu**: Tengeneza seti za mtihani kwa kina moja kwa moja
-- **Upimaji wa Mabadiliko ya Muonekano**: Kugundua mabadiliko ya UI kwa nguvu za AI
-- **Ufuatiliaji wa Utendaji**: Utambuzi na utatuzi wa matatizo kwa ufanisi
-
-#### 📊 Akili ya Mifereji ya Data
-
-Jenga mifereji ya usindikaji ya data yenye akili zaidi:
-
-- **Mchakato wa ETL Unaoweza Kujibadilisha**: Mabadiliko ya data yanayojiboresha yenyewe
-- **Ugunduzi wa Mazingira**: Ufuatiliaji wa ubora wa data kwa wakati halisi
-- **Usimamizi Mwerevu wa Mtiririko wa Data**: Usimamizi wa mtiririko wa data kwa akili
-
-#### 🎧 Kuboresha Uzoefu wa Mteja
-
-Tengeneza mwingiliano wa kipekee wa wateja:
-
-- **Msaada Unaojali Muktadha**: Wakala wa AI wenye ufikiaji wa historia ya mteja
-- **Utatuzi wa Matatizo kwa Mbele**: Huduma ya wateja inayotabiri matatizo
-- **Ushirikiano wa Mifumo Mbalimbali**: Uzoefu wa AI uliounganishwa kwenye majukwaa yote
-
-## 🛠️ Mahitaji ya Awali na Usanidi
-
-### 💻 Mahitaji ya Mfumo
-
-| Kipengele | Mahitaji | Maelezo |
-|-----------|-------------|-------|
-| **Mfumo wa Uendeshaji** | Windows 10+, macOS 10.15+, Linux | Mfumo wowote wa kisasa |
-| **Visual Studio Code** | Toleo thabiti la hivi karibuni | Inahitajika kwa Microsoft Foundry Toolkit |
-| **Node.js** | v18.0+ na npm | Kwa maendeleo ya seva ya MCP |
-| **Python** | 3.10+ | Hiari kwa seva za MCP za Python |
-| **Kumbukumbu** | RAM 8GB angalau | 16GB inapendekezwa kwa mifano lokal |
-
-### 🔧 Mazingira ya Maendeleo
-
-#### Viendelezi vya VS Code Vilivyopendekezwa
-
-- **Microsoft Foundry Toolkit** (ms-windows-ai-studio.windows-ai-studio)
-- **Python** (ms-python.python)
-- **Python Debugger** (ms-python.debugpy)
-- **GitHub Copilot** (GitHub.copilot) - Hiari lakini ni msaada
-
-#### Zana za Hiari
-
-- **uv**: Meneja wa kisasa wa pakiti za Python
-- **MCP Inspector**: Zana ya kuona makosa kwa seva za MCP
-- **Playwright**: Kwa mifano ya kuendesha kazi za mtandao kiatomati
-
-## 🎖️ Matokeo ya Kujifunza na Njia ya Cheti
-
-### 🏆 Orodha ya Ustadi wa Kuongoza
-
-Kwa kumaliza warsha hii, utapata ustadi katika:
-
-#### 🎯 Uwezo Msingi
-
-- [ ] **Uelewa wa Protokoli ya MCP**: Uelewa wa kina wa usanifu na mifumo ya utekelezaji
-- [ ] **Uwezo wa Microsoft Foundry Toolkit**: Matumizi ya kiwango cha mtaalamu wa Microsoft Foundry Toolkit kwa maendeleo ya haraka
-- [ ] **Maendeleo ya Seva Maalum**: Tengeneza, weka, na simamia seva za MCP zinazotumika uzalishaji
-- [ ] **Ubora wa Ushirikiano wa Zana**: Unganisha AI na mifereji ya maendeleo iliyopo bila matatizo
-- [ ] **Matumizi ya Ustadi wa Kutatua Matatizo**: Tumia stadi ulizojifunza kwa changamoto halisi za biashara
-
-#### 🔧 Ujuzi wa Kifundi
-
-- [ ] Sanidi na tumia Microsoft Foundry Toolkit katika VS Code
-- [ ] Tengeneza na tekeleza seva maalum za MCP
-- [ ] Unganisha Mifano ya GitHub na usanifu wa MCP
-- [ ] Tengeneza mifereji ya majaribio ya kiotomatiki kwa Playwright
-- [ ] Tumia mawakala wa AI kwa matumizi ya uzalishaji
-- [ ] Tatua makosa na boresha utendaji wa seva za MCP
-
-#### 🚀 Uwezo wa Juu
-
-- [ ] Sanifu uunganishaji wa AI wa kiwango cha biashara
-- [ ] Tekeleza mbinu bora za usalama kwa programu za AI
-- [ ] Tengeneza usanifu unaoweza kupanuka wa seva za MCP
-- [ ] Tengeneza mnyororo wa zana maalum kwa maeneo maalum
-- [ ] Fundisha wengine katika maendeleo ya AI asilia
-
-## 📖 Rasilimali Zaidi
-
-- [MCP Specification (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Microsoft Foundry Toolkit GitHub Repository](https://github.com/microsoft/vscode-ai-toolkit)
-- [Sample MCP Servers Collection](https://github.com/modelcontextprotocol/servers)
-- [Best Practices Guide](https://modelcontextprotocol.io/docs/best-practices)
-- [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - Mazoezi bora ya usalama
-
----
-
-**🚀 Tayari kubadilisha njia yako ya maendeleo ya AI?**
-
-Hebu tujenge pamoja mustakabali wa programu zenye akili na MCP na Microsoft Foundry Toolkit!
-
-## Kidirisha Kinachofuata
-
-Endelea kwa: [Moduli 11: Maabara za Mikono za Seva ya MCP](../11-MCPServerHandsOnLabs/README.md)
+# Tengeneza mtiririko wa kazi wa MCP ukitumia Microsoft Foundry Toolkit
+
+Somo lililotangulia la mfululizo: [Moduli ya 07: Mafunzo kutoka kwa watumiaji wa awali](../07-LessonsfromEarlyAdoption/README.md).
+Tumia dhana zake za MCP kwa wakala wa kivinjari, seva ya hali ya hewa na mtiririko wa kazi wa
+Git iliyoidhinishwa/wa kihariri.
+Somo hili linalenga [Maalum ya MCP ya 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Huu ni upanuzi wa **kiwango cha kati** wa njia ya wanaoanza. Kamilisha
+masomo ya awali kuhusu wateja, seva na zana za MCP kwanza. Kila zoezi la maabara huchukua
+**dakika 45–90**, bila kujumuisha usanidi wa programu, upakuaji na utoaji wa rasilimali zozote za
+wingu. Mazoezi ya maabara hujengana; ukurasa wa Inspector ni
+marejeo ya hiari yanayotumiwa na Maabara ya 2–4.
+
+Wakala ni **programu** inayotumia modeli na zana kutekeleza
+kazi. Seva mwenyeji **huendesha wakala, mteja wa MCP** huunganisha na **mteja** seva, na seva hutoa uwezo kama vile zana. Zana hutekeleza
+**operesheni; rasilimali hutoa data; kidokezo hutoa kiolezo cha ujumbe kinachoweza kutumiwa tena. Uwekaji**, huwa na
+wa seva ni mfano wa modeli uliopewa jina na mtoa huduma wako.
+Kwa mfano, wakala wa Python wa maabara ya kivinjari ndiye mwenyeji, **ni** mteja, na adapta ya kivinjari ndiyo seva.
+stdio `mcp.Client` huunganisha mteja na seva ya ndani kupitia ingizo na towe la kawaida.
+Streamable HTTP hutumia maombi ya HTTP badala yake;
+**ni anwani ya** loopback ya kompyuta ya sasa, si anwani ya mtandao wa umma.
+Njia ya mafunzo `127.0.0.1` Maabara
+Utajifunza nini
+
+## Sampuli inayoweza kuendeshwa
+
+| 1: Chunguza modeli na mawakala | Linganisha uwekaji wa seva, tengeneza vidokezo na utambue mwenyeji | mteja |
+| --- | --- | --- |
+| [na mpaka wa seva](lab1/README.md) | Hakuna seva ya MCP katika zoezi hili linalotumia kiolesura pekee/2: Unganisha wakala wa kivinjari/Gundua zana, otomatisha Chromium na tafsiri miito ya zana kwa mtoa huduma wa modeli | Adapta ya kivinjari na wakala |
+| [3: Tengeneza seva ya hali ya hewa](lab2/README.md) | Chapisha zana zenye aina, rasilimali na vidokezo; tatua hitilafu za stdio na HTTP | [Sampuli ya hali ya hewa](lab2/code/README.md) |
+| [4: Ototamisha mtiririko wa kazi ya uendelezaji](lab3/README.md) | Idhinisha uundaji wa nakala kutoka GitHub na uzinduzi wa vihariri; jaribu bila mabadiliko ya nje | [Sampuli ya Git](lab3/code/weather_mcp/README.md) |
+| [ya kihariri](lab4/README.md) | Video na picha za skrini za | [warsha ya awali/zilitangulia uhamishaji huu. Tumia msimbo na amri zilizojumuishwa badala ya](lab4/code/github_mcp_server/README.md) |
+
+kuunda upya faili za violezo vya zamani vya Toolkit. [Matoleo na mahitaji ya awali](https://youtu.be/r34Csn3rkeQ) Msingi unaoweza kurudiwa ni CPython
+SDK ya Python ya MCP
+SDK ya Python ya OpenAI
+
+## Playwright
+
+debugpy **3.13.17**, pytest **2.3.0**,
+na Inspector ya hiari **3.65.0**, yenye Node.js **1.65.2**, 26.14.0 LTS **1.8.22**,
+Pini za mtoa huduma wa modeli na maktaba ya kivinjari ni matoleo yaliyopo yaliyojaribiwa, **9.2.0**, si madai kwamba ni vifurushi vipya zaidi vilivyochapishwa. **2.18.0** Sakinisha Python na Git kwanza. Kwa mazoezi ya kuona, sakinisha VS Code, **viendelezi vya Python na Python Debugger, pamoja na**.
+Microsoft Foundry Toolkit
+GitHub Copilot ni ya hiari. Hakuna rasilimali au kitambulisho cha Azure kinachohitajika kwa
+
+mtiririko chaguomsingi wa kivinjari
+na hali ya hewa au majaribio otomatiki.
+[Microsoft Foundry](https://github.com/microsoft/foundry-dev-tools).
+ndilo jina la sasa la bidhaa. Lebo za kiolesura cha Toolkit na
+upatikanaji wa mtoa huduma hutegemea toleo la kiendelezi na akaunti. Jina la/uwekaji wa modeli ni la rasilimali yako; usibadilishe jina la modeli kwa jina lililo kwenye
+
+**picha ya skrini ya zamani. Wakala wa hiari hutumia** Azure OpenAI katika API ya v1 ya Microsoft Foundry Models
+kwenye
+, si kituo cha mwisho cha GitHub Models kilichostaafishwa wala API ya onyesho la awali iliyopitwa na wakati.
+Sakinisha na ujaribu moduli nzima
+[Tekeleza amri hizi za PowerShell kutoka saraka hii. Njia fupi ya mazingira pepe](https://learn.microsoft.com/azure/foundry/openai/api-version-lifecycle)
+huepusha kikomo cha zamani cha urefu wa juu wa njia katika `/openai/v1/`utegemezi.
+
+## Tumia mazingira mapya badala ya kutumia tena mkalimani wa mradi mwingine.
+
+Tarajia idadi fulani ya majaribio na kusiwe na hitilafu. Uendeshaji chaguomsingi wa wakala huzindua
+Chromium, hutembelea ukurasa uliounganishwa na kuchapisha `pywin32` kwa kutumia
+iliyo sawa na
+
+```powershell
+python --version
+python -m venv "$env:TEMP\mcp10-env"
+$python = "$env:TEMP\mcp10-env\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python -m playwright install chromium
+& $python -m pytest -q tests
+& $python .\lab2\code\agent.py
+```
+
+. Haiiti modeli.
+Kwenye macOS `resultType: "complete"` na Linux, tumia
+`structuredContent.title` , njia fupi kama vile `MCP browser lesson`, na ya mazingira hayo
+; mahitaji ya mfumo wa Linux ya Playwright yanaweza kuhitaji/Faili za kufunga zilizowekwa kwenye hazina hurekodi matoleo halisi ya utegemezi na heshi. Kama `python3`mbadala wa pip, sakinisha uv `/tmp/mcp10-env`kisha utekeleze:
+Haya ni masomo yanayoendeshwa kutoka kwenye msimbo chanzo, si usambazaji wa Python uliosakinishwa. Ikiwa `bin/python`mwenyeji wa kifurushi hapatikani, tumia kioo kilichoidhinishwa au tatua
+`python -m playwright install --with-deps chromium`.
+
+tatizo la TLS; usizime uthibitishaji wa cheti. Tazama
+usanidi wa Inspector **0.13.10** kwa njia yake ya hiari ya kujenga kutoka kwenye msimbo chanzo.
+
+```powershell
+$env:UV_PROJECT_ENVIRONMENT = "$env:TEMP\mcp10-uv"
+uv sync --frozen --extra dev --python 3.13.17
+uv run --frozen python -m playwright install chromium
+uv run --frozen python -m pytest -q tests
+```
+
+Kubadilisha utegemezi
+Hakikisha
+, na
+[vinaendelea kulingana. Baada ya](inspector/README.md) mabadiliko ya utegemezi yaliyokusudiwa, tumia toleo la uv lililoandikwa ili kutengeneza upya
+
+### faili zote mbili za kufunga kutoka kwenye saraka hii:
+
+Sasisha msingi wa matoleo hapo juu inapohitajika. Mtiririko wa kazi wa uthibitishaji wa Sample `pyproject.toml`, `uv.lock`hukagua kuwa faili ya manifest inalingana na `requirements.lock` na kwamba mahitaji yaliyohakikiwa kwa heshi yanalingana na uhamishaji uliogandishwa. Kisha hujaribu njia
+zote mbili za usakinishaji zilizoandikwa katika mazingira tofauti safi, ikijumuisha majaribio ya mteja
+na seva ya HTTP ya ndani
+
+```powershell
+uv lock
+uv export --frozen --extra dev --no-emit-project -o requirements.lock
+```
+
+na mtiririko chaguomsingi wa wakala wa kivinjari wa ukurasa wa ndani. Ukaguzi huu
+hauthibitishi ufikiaji wa hiari wa modeli ya moja kwa moja, kuingia kwa Azure au uandishi wa nje kwenye GitHub. `uv.lock` Elewa muunganisho
+Katika mifano hii, ugunduzi humwezesha mteja kujifunza utambulisho wa seva,
+matoleo yanayotumika na uwezo. Mteja hutumia/ikifuatiwa na
+, huthibitisha jibu lenye aina maalum,
+kisha hulitumia. Hili huruka akiba ya ugunduzi ya kubuni iliyojazwa na
+
+## hali ya toleo lililobainishwa wazi. Hukagua toleo lililotangazwa na kamwe haishuki
+
+kurudi kwenye
+. SDK 2.3.0 hushughulikia toleo kwa kila ombi, uwezo wa mteja,
+`Client(..., mode="2026-07-28")` na metadata ya utambulisho, vichwa vya HTTP
+`client.session.send_discover("2026-07-28")`, utambulisho wa seva,
+vidokezo vya akiba na
+. Kila ombi la HTTP hujitosheleza; mifano
+haitumii `initialize`, SSE inayoweza kuendelea tena, wala hali ya muunganisho fiche.
+Majaribio hutumia njia za SDK kwa zana, rasilimali na vidokezo. Hutumia `Mcp-Method`/`Mcp-Name` hali ya hewa ya kubuni, hazina ya Git ya muda ya ndani, mwito wa kihariri uliorekodiwa
+na majibu ya mtoa huduma yaliyoigizwa. Hayatengenezi hazina za GitHub, `resultType`hayafungui kihariri, hayapelekwi Azure wala kusababisha gharama za modeli.
+Unganisha na upeleke kwa usalama `Mcp-Session-Id`Pendelea stdio kwa zana za kompyuta za mezani. HTTP hufungamana tu na
+
+; orodha ya kuruhusu ya Host
+na Origin imewezeshwa. Wakala mwenyeji wa wingu hawezi kufikia anwani yako ya loopback
+ya ndani. Seva za HTTP za maabara hazina uthibitishaji na si huduma za
+uzalishaji. Usizifichue kupitia handaki za umma au kubadilisha anwani ya kufungamana
+
+## kuwa
+
+kama njia ya mkato. `127.0.0.1`Kwa matumizi ya uzalishaji, tekeleza TLS, uidhinishaji wa MCP wenye tokeni zilizofungwa kwa hadhira,/ruhusa za zana kwa kila mtumiaji, orodha ya wazi ya asili zinazoruhusiwa, vikomo, muda wa kuisha,
+na wafanyakazi waliotengwa. Usisambaze vitambulisho vya mtoa huduma kwa seva za MCP au
+kukubali maandishi ya ukurasa wa seva kama mamlaka ya kutekeleza mabadiliko. Kagua
+mbinu bora za usalama za MCP
+kabla ya kupeleka. `0.0.0.0` Utatuzi wa matatizo
+
+Ikiwa
+si 3.13.17, sakinisha toleo hilo na uunde upya mazingira
+kabla ya kusakinisha faili ya kufunga.
+Ikiwa Chromium haijasakinishwa, endesha tena amri ya/amri
+[kwa kutumia mkalimani yuleyule](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
+aliyetumika kuendesha wakala.
+
+## Ikiwa lango la 3001 tayari linatumika, simamisha seva nyingine kabla ya kuanzisha
+
+- inayofuata, au weka `python --version` na usasishe URL ya mteja.
+  Ikiwa
+- muda wake umeisha, kagua toleo la Python, mazingira na `playwright install chromium` hitilafu za seva. Uendeshaji haujafaulu hadi ugunduzi ukamilike.
+  Jaribio linalotumia kifaa cha majaribio halithibitishi kuwa mtoa huduma wa moja kwa moja, uundaji wa nakala ya GitHub, `$python` au mwenyeji wa kompyuta ya mezani unafanya kazi. Fuata hatua za hiari za moja kwa moja za kila maabara kivyake.
+- Hatua zinazofuata
+  Anza na `PORT` Maabara ya 1
+- . Baada ya Maabara ya 4, endelea kwenye `server/discover` Moduli ya 11: Mazoezi ya vitendo ya seva za MCP.
+  Endelea
+- sasa
+  .
+
+## .
+
+. [.](lab1/README.md).
+[.](../11-MCPServerHandsOnLabs/README.md).
 
 ---
 

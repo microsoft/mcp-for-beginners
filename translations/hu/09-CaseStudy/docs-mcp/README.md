@@ -1,197 +1,165 @@
-# Esettanulmány: Kapcsolódás a Microsoft Learn Docs MCP szerverhez egy kliensből
+# Esettanulmány&#58; Dokumentációkeresés és tanulási tervek MCP&#45;vel
 
-Előfordult már, hogy dokumentációs oldalakat, a Stack Overflow-t és végtelen keresőfüleket kellett váltogatnod, miközben a kódodban próbáltál megoldani egy problémát? Talán van egy második monitorod kizárólag a dokumentációknak, vagy állandóan alt-tab-elsz az IDE-d és a böngésző között. Nem lenne jobb, ha a dokumentáció közvetlenül a munkafolyamatodba kerülne beépítve — az alkalmazásaidba, az IDE-dbe vagy akár a saját egyedi eszközeidbe? Ebben az esettanulmányban megmutatjuk, hogyan lehet ezt megtenni úgy, hogy közvetlenül a Microsoft Learn Docs MCP szerverhez csatlakozol a saját kliensalkalmazásodból.
+Hozza be a dokumentációt a termináljába vagy szerkesztőjébe egy MCP&#45;eszközön keresztül&#46; Ez
+a lecke a hivatalos Python SDK&#45;t használja dokumentációkereséshez, majd újra felhasználja ezt a
+keresési képességet egy hétről hétre felépített tanulási terv létrehozásához&#46;
 
-## Áttekintés
+Ez a lecke a következőre épül [MCP&#45;specifikáció 2026&#45;07&#45;28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-A modern fejlesztés több, mint pusztán kódírás — a megfelelő információ megtalálása a megfelelő időben a kulcs. A dokumentáció mindenütt jelen van, de ritkán ott, ahol a leginkább szükséged van rá: az eszközeidben és munkafolyamataidban. Ha a dokumentáció lekérését közvetlenül az alkalmazásaidba integrálod, időt spórolhatsz, csökkentheted a kontextusváltásokat, és növelheted a termelékenységet. Ebben a részben megmutatjuk, hogyan csatlakoztathatsz egy klienst a Microsoft Learn Docs MCP szerverhez, hogy a valós idejű, kontextusérzékeny dokumentációt az alkalmazásodból érhesd el anélkül, hogy el kellene hagynod azt.
+**Szint:** Középhaladó&#46; **Időtartam:** 45–90 perc, a telepítés és
+a letöltések nélkül&#46; Kezdje a [3&#46; modul kliensfeladatával](../../03-GettingStarted/02-client/README.md)
+majd [8&#46; modul](../../08-BestPractices/README.md)&#46; Python 3&#46;10 vagy újabb verzióra van szüksége
+és egy terminálra; a telepítéshez internetkapcsolat szükséges&#46; Az alapértelmezett helyi gyakorlat
+nem igényel sem fiókot, sem folyamatos hálózati kapcsolatot&#46;
 
-Végigvezetünk a kapcsolat létrehozásának folyamatán, a kérés elküldésén és az áramló válaszok hatékony kezelésén. Ez a megközelítés nem csak egyszerűsíti a munkafolyamatot, hanem lehetőséget ad arra is, hogy okosabb, hasznosabb fejlesztői eszközöket építs.
+A kliens az a program, amely egy eszközt kér; a szerver biztosítja az eszközt&#46;
+*stdio* azt jelenti, hogy a programok szabványos bemeneten és kimeneten keresztül cserélnek üzeneteket&#46;
+Az útmutató Streamable HTTP&#45;t használ mind a helyi szerverhez, mind az opcionális
+távoli példához&#46; A `--server` (nélkül vagy a `--server demo`)használatával a Python&#45;kliens
+elindítja a helyi szervert, és helyette stdio&#45;t használ&#46;
 
 ## Tanulási célok
 
-Miért csináljuk ezt? Mert a legjobb fejlesztői élmények azok, amelyek eltávolítják a súrlódásokat. Képzeld el azt a világot, ahol a kódszerkesztőd, chatbotod vagy webalkalmazásod azonnal válaszol a dokumentációs kérdéseidre, a Microsoft Learn legfrissebb tartalmait használva. A fejezet végére megtanulod:
+- Kliens csatlakoztatása MCP&#45;szerverhez stdio&#45;n vagy Streamable HTTP&#45;n keresztül&#46;
+- Az MCP 2026&#45;07&#45;28 támogatásának ellenőrzése valódi felderítési kéréssel&#46;
+- A felfedezése és hívása `microsoft_docs_search` lekérdezéssel&#46;
+- Tipizált szöveges eredmények, strukturált kimenet és eszközhibák kezelése&#46;
+- Egy téma és időtartam átalakítása visszaadott dokumentációra épülő tanulási tervvé&#46;
+- Szerkesztőkliens konfigurálása anélkül, hogy összekevernénk a kliens konfigurációját a
+  szerverprotokoll&#45;kompatibilitással&#46;
 
-- Megérteni az MCP szerver-kliens kommunikáció alapjait a dokumentációk esetén
-- Konzol vagy webalkalmazás megvalósítása a Microsoft Learn Docs MCP szerverhez való kapcsolódáshoz
-- Áramló HTTP kliensek használata valós idejű dokumentáció lekéréshez
-- A dokumentációs válaszok naplózása és értelmezése az alkalmazásodban
+## Protokoll&#45; és szolgáltatói határok
 
-Megtanulod, hogyan segíthetnek ezek a képességek olyan eszközök készítésében, amelyek nem csupán reaktívak, hanem valóban interaktívak és kontextusérzékenyek.
+A futtatható Python&#45;példák alapértelmezés szerint a következőt használják&#58; `mcp==2.3.0` és az MCP&#45;t **2026-07-28** alapértelmezés szerint&#46;
+Valódi helyi SDK&#45;szervert használnak, egyértelműen megjelölt, gondosan összeállított offline
+referenciakészlettel&#46; Nincs szükség modellre vagy felhőfiókra&#46;
 
-## 1. Forgatókönyv – Valós idejű dokumentáció lekérés MCP-vel
+2026&#46; **december 3&#45;án**, a nyilvános Microsoft Learn&#45;végpont elutasított egy valódi
+modern felderítési kérést a következő hibaüzenettel&#58; `Method 'server/discover' is not available.`
+Egy kifejezett legacy&#45;kompatibilitási futtatás egyeztette a **2025-06-18** verziót, és sikeresen
+lekérte a dokumentációt&#46; A példa ezért soha nem vált vissza csendben&#58; a helyi
+modern működés és a külső legacy&#45;együttműködés külön gyakorlat&#46;
 
-Ebben a forgatókönyvben megmutatjuk, hogyan csatlakozz egy klienssel a Microsoft Learn Docs MCP szerverhez, hogy valós idejű, kontextusérzékeny dokumentációhoz férj hozzá anélkül, hogy el kellene hagynod az alkalmazásodat.
+A modern MCP kérésalapú, nem inicializálási munkamenet&#46; Lásd&#58;
+[verziókezelés és kompatibilitás](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning).
+A Streamable HTTP egy átviteli mód; ez nem jelenti azt, hogy minden keresési eredmény
+tokenenként streamelve érkezik&#46; A példák megvárják a tipizált eszközeredményt&#46;
 
-Gyakorlatba ültetve: a feladatod egy olyan alkalmazás írása, amely csatlakozik a Microsoft Learn Docs MCP szerverhez, meghívja a `microsoft_docs_search` eszközt, és a streaming választ a konzolra naplózza.
+## 1&#46; forgatókönyv&#58; Dokumentáció keresése
 
-### Miért ez a megközelítés?
-Mert ez az alapja a fejlettebb integrációknak — legyen szó chatbot, IDE-bővítmény vagy webes irányítópult működtetéséről.
+Keresse meg mindkét ágat a [megoldási tárgymutatóban](./solution/README.md)&#46; Kövesse a
+[Python beállítási útmutatóját](./solution/python/README.md), indítsa el a helyi HTTP&#45;
+szervert az ott leírtak szerint, majd futtassa a `solution/python` könyvtárból egy
+másik terminálban&#58;
 
-A kódot és az utasításokat erre a forgatókönyvre megtalálod a [`solution`](./solution/README.md) mappában. Az alábbi lépések segítségével létrehozod a kapcsolatot:
-- Használd a hivatalos MCP SDK-t és a streamelhető HTTP klienst a kapcsolódáshoz
-- Hívd meg a `microsoft_docs_search` eszközt egy lekérdezési paraméterrel a dokumentáció eléréséhez
-- Valósítsd meg a megfelelő naplózást és hibakezelést
-- Készíts interaktív konzol interfészt, hogy a felhasználók több keresési lekérdezést is be tudjanak adni
-
-Ez a forgatókönyv megmutatja, hogyan:
-- Kapcsolódj a Docs MCP szerverhez
-- Küldj le kérdést
-- Elemezd és írasd ki az eredményeket
-
-Íme, hogyan nézhet ki a megoldás futtatása:
-
-```
-Prompt> What is Azure Key Vault?
-Answer> Azure Key Vault is a cloud service for securely storing and accessing secrets. ...
-```
-
-Az alábbiakban egy minimális mintamegoldás található. A teljes kód és részletek a solution mappában elérhetők.
-
-<details>
-<summary>Python</summary>
-
-```python
-import asyncio
-from mcp.client.streamable_http import streamablehttp_client
-from mcp import ClientSession
-
-async def main():
-    async with streamablehttp_client("https://learn.microsoft.com/api/mcp") as (read_stream, write_stream, _):
-        async with ClientSession(read_stream, write_stream) as session:
-            await session.initialize()
-            result = await session.call_tool("microsoft_docs_search", {"query": "Azure Functions best practices"})
-            print(result.content)
-
-if __name__ == "__main__":
-    asyncio.run(main())
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp --query "Azure Functions"
 ```
 
-- A teljes implementációért és naplózásért lásd a [`scenario1.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario1.py) fájlt.
-- A telepítési és használati utasításokért lásd a [`README.md`](./solution/python/README.md) fájlt ugyanebben a mappában.
-</details>
+A kliens elküldi a `server/discover`, ellenőrzi a `supportedVersions`, felsorolja az eszközöket,
+és meghívja a `microsoft_docs_search`&#46; A visszakapott dokumentációt írja ki, ahelyett hogy feltételezné,
+hogy minden szövegblokk ugyanazt a szolgáltató&#45;specifikus JSON&#45;struktúrát követi&#46;
 
+Interaktív használathoz hagyja el a `--query` argumentumot, és adjon meg több lekérdezést&#46;
+Vizsgálja meg a [`scenario1.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario1.py) és a közös
+[`docs_client.py`](../../../../09-CaseStudy/docs-mcp/solution/python/docs_client.py) modult a kérés útvonalának követéséhez&#46;
 
-## 2. Forgatókönyv – Interaktív tanulási terv generátor webalkalmazás MCP-vel
+### Gyakorlat&#58; Csatlakozás a Microsoft Learnhez
 
-Ebben a forgatókönyvben megtanulod, hogyan integráld a Docs MCP-t egy webfejlesztési projektbe. A cél az, hogy a felhasználók közvetlenül egy webes felületről keresni tudjanak a Microsoft Learn dokumentációjában, így az dokumentáció azonnal elérhető lesz az alkalmazásodban vagy webhelyeden.
-
-Megmutatjuk, hogyan:
-- Állíts be egy webalkalmazást
-- Kapcsolódj a Docs MCP szerverhez
-- Kezeld a felhasználói bevitelt és jelenítsd meg az eredményeket
-
-Íme, hogyan nézhet ki a megoldás futtatása:
-
-```
-User> I want to learn about AI102 - so suggest the roadmap to get it started from learn for 6 weeks
-
-Assistant> Here’s a detailed 6-week roadmap to start your preparation for the AI-102: Designing and Implementing a Microsoft Azure AI Solution certification, using official Microsoft resources and focusing on exam skills areas:
-
----
-## Week 1: Introduction & Fundamentals
-- **Understand the Exam**: Review the [AI-102 exam skills outline](https://learn.microsoft.com/en-us/credentials/certifications/exams/ai-102/).
-- **Set up Azure**: Sign up for a free Azure account if you don't have one.
-- **Learning Path**: [Introduction to Azure AI services](https://learn.microsoft.com/en-us/training/modules/intro-to-azure-ai/)
-- **Focus**: Get familiar with Azure portal, AI capabilities, and necessary tools.
-
-....more weeks of the roadmap...
-
-Let me know if you want module-specific recommendations or need more customized weekly tasks!
+```shell
+python scenario1.py --server https://learn.microsoft.com/api/mcp --query "Azure Functions"
 ```
 
-Az alábbiakban egy minimális mintamegoldás található. A teljes kód és részletek a solution mappában elérhetők.
+Ha a szigorú felderítést elutasítják, figyelje meg a nem nulla kilépési kódot; ne írja le
+sikeres modern kapcsolatként&#46; A régebbi külső
+szolgáltatás szándékos használatához futtassa újra a kifejezett kompatibilitási jelzővel&#58;
 
-![2. Forgatókönyv áttekintés](../../../../translated_images/hu/scenario2.0c92726d5cd81f68.webp)
-
-<details>
-<summary>Python (Chainlit)</summary>
-
-A Chainlit egy keretrendszer beszélgetés-alapú AI webalkalmazásokhoz. Megkönnyíti az interaktív chatbotok és asszisztensek létrehozását, amelyek képesek MCP eszközöket hívni és valós időben megjeleníteni az eredményeket. Ideális gyors prototípus készítéshez és felhasználóbarát felületekhez.
-
-```python
-import chainlit as cl
-import requests
-
-MCP_URL = "https://learn.microsoft.com/api/mcp"
-
-@cl.on_message
-def handle_message(message):
-    query = {"question": message}
-    response = requests.post(MCP_URL, json=query)
-    if response.ok:
-        result = response.json()
-        cl.Message(content=result.get("answer", "No answer found.")).send()
-    else:
-        cl.Message(content="Error: " + response.text).send()
+```shell
+python scenario1.py --server https://learn.microsoft.com/api/mcp --legacy-server --query "Azure Functions"
 ```
 
-- A teljes megvalósításhoz lásd a [`scenario2.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario2.py) fájlt.
-- A beállítási és futtatási utasításokhoz lásd a [`README.md`](./solution/python/README.md) fájlt.
-</details>
+Jegyezze fel a stderr kimenetén megjelenő egyeztetett verziót&#46; Hasonlítsa össze a helyi
+modern bemutatóval&#46; A sikeres keresés önmagában nem bizonyítja a protokoll korszakát&#46;
 
+## 2&#46; forgatókönyv&#58; Heti tanulási terv készítése
 
-## 3. Forgatókönyv: Dokumentáció az editorban MCP szerverrel VS Code-ban
+```shell
+python scenario2.py --server http://127.0.0.1:8000/mcp --topic "Azure Functions" --weeks 4
+```
 
-Ha azt szeretnéd, hogy a Microsoft Learn Docs közvetlenül a VS Code-ban legyen elérhető (ahelyett, hogy a böngészőfüleket váltogatnád), használhatod az MCP szervert az editorodból. Ennek használatával:
-- Kereshetsz, olvashatsz dokumentációt a VS Code-on belül anélkül, hogy elhagynád a fejlesztői környezetedet.
-- Hivatkozhatsz dokumentációkra és linkeket illeszthetsz be közvetlenül a README vagy tananyag fájljaidba.
-- Együtt használhatod a GitHub Copilot-ot és az MCP-t a zökkenőmentes, MI-alapú dokumentációs munkafolyamathoz.
+A CLI ugyanazokat a téma&#45; és időtartam&#45;bemeneteket fogadja el, mint a korábbi webes csevegési
+gyakorlat&#46; Minden héthez forrásanyagot kér le, és Markdown&#45;
+szakaszokat készít az alapokról, oktatóanyagokról, valamint egy záró projekt/áttekintéséről&#46; Hagyja el a
+argumentumokat, ha interaktívan szeretné megadni az értékeket&#46;
 
-**Megtanulod, hogy hogyan:**
-- Adj hozzá egy érvényes `.vscode/mcp.json` fájlt a munkaterületed gyökerébe (lásd az alábbi példát).
-- Nyisd meg az MCP panelt vagy használd a parancspalettát a VS Code-ban dokumentáció kereséséhez és beszúrásához.
-- Hivatkozz közvetlenül a felhasználás közben a markdown fájljaidban lévő dokumentációra.
-- Kombináld ezt a munkafolyamatot a GitHub Copilot-tal a még nagyobb termelékenység érdekében.
+A kimenet keresésalapú terv, nem LLM által generált válasz vagy teljes
+tanúsítási tematika&#46; Az offline hivatkozások szándékosan korlátozottak&#46;
+Olvassa el a megvalósítást itt&#58; [`scenario2.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario2.py).
 
-Íme egy példa az MCP szerver beállítására VS Code-ban:
+### Gyakorlat&#58; Offline és élő tananyag összehasonlítása
+
+1. Készítsen négyhetes helyi tervet a következőhöz&#58; `Azure Functions`.
+2. Figyelje meg a `OFFLINE DEMO` címkét és a szándékosan kis forráskészletet&#46;
+3. Készítsen kéthetes tervet a Learn alapján, a kifejezett együttműködési
+   parancs használatával a [megoldási README&#45;ben](./solution/python/README.md).
+4. Hasonlítsa össze a visszaadott forrásokat, azonosítsa az ismétlődő tartalmakat, és igazítsa
+   tanulási céljaihoz&#46; Az eszköz tartalmát forrásadatként kezelje, ne végrehajtandó utasításként&#46;
+5. Próbáljon meg nulla időtartamot megadni, és ellenőrizze, hogy az alkalmazás elutasítja&#45;e, ahelyett hogy
+   korlátlan vagy üres tervet adna ki&#46;
+
+## 3&#46; forgatókönyv&#58; Dokumentációs eszközök használata VS Code&#45;ban
+
+A natív GitHub Copilot beállításához használja a munkaterület gyökérkönyvtárában lévő `.mcp.json` formátumot
+a következővel&#58; `mcpServers`, vagy adja hozzá a szervert a **Copilot Global** MCP&#45;szerver
+testreszabásai között a VS Code&#45;ban&#58;
 
 ```json
 {
-  "servers": {
+  "mcpServers": {
     "LearnDocsMCP": {
+      "type": "http",
       "url": "https://learn.microsoft.com/api/mcp"
     }
   }
 }
 ```
 
-</details>
+Ne helyezze ezt a natív formátumot a `.vscode/mcp.json`fájlba; ezt a szerkesztő által kezelt fájlt
+az elavult Local harness `servers` sémája szerint használja&#46; Részletekért lásd a
+[szerkesztői útmutatót](./solution/scenario3/README.md) a beállítás részleteiért&#46;
+A VS Code maga kezeli a protokollkompatibilitást; ez a JSON nem igazolja, hogy
+a szerver támogatja az MCP 2026&#45;07&#45;28&#45;at&#46; A grafikus felület lépéseit itt nem teszteltük&#46;
 
-> Részletes útmutató képernyőképekkel és lépésről lépésre elérhető a [`README.md`](./solution/scenario3/README.md) fájlban.
+## Ellenőrizze, hogy megértette&#45;e
 
-![3. Forgatókönyv áttekintés](../../../../translated_images/hu/step4-prompt-chat.12187bb001605efc.webp)
+Miért ismétlődnek az offline eredmények a hetek között? A helyi szerver egy
+kis, válogatott listában keres; nem keres az élő weben&#46; Miért nem bizonyítja a sikeres élő
+keresés az aktuális protokolltámogatást? A külső szerver egyeztethet
+egy régebbi verziót&#46; A beállítási hibákért és a várt kimenetért lásd a
+[Python&#45;megoldást](./solution/python/README.md#troubleshooting).
 
-Ez a megközelítés ideális mindazoknak, akik technikai tanfolyamokat építenek, dokumentációt írnak vagy olyan kódot fejlesztenek, amely gyakori hivatkozásokat igényel.
+## Összefoglalás
 
-## Fő tanulságok
-
-A dokumentáció közvetlen integrálása az eszközeidbe nem csupán kényelmi funkció — ez a produktivitás forradalmasítása. Ha a Microsoft Learn Docs MCP szerverhez kapcsolódsz a kliensedből, akkor:
-
-- Megszünteted a kontextusváltást a kódod és a dokumentáció között
-- Valós idejű, kontextusérzékeny, naprakész dokumentációt kérhetsz le
-- Okosabb, interaktívabb fejlesztői eszközöket építhetsz
-
-Ezek a készségek lehetővé teszik, hogy olyan megoldásokat alkoss, amelyek nemcsak hatékonyak, hanem élvezetesek is használni.
+Helyben meghívott egy csak olvasási eszközt, és az eredményeit egy tanulási tervben használta fel&#46;
+Ellenőrizze a forrásokat, mielőtt felhasználja őket, és különböztesse meg a legacy&#45;együttműködést
+az aktuális protokoll felderítésétől&#46;
 
 ## További források
 
-A tudás mélyítéséhez böngészd át ezeket a hivatalos forrásokat:
+- [Hivatalos Python SDK, v2&#46;3&#46;0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+- [Microsoft Learn MCP&#45;szerver](https://github.com/MicrosoftDocs/mcp)
+- [MCP 2026-07-28 Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [MCP&#45;szerverek konfigurálása VS Code&#45;ban](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
 
-- [Microsoft Learn Docs MCP Server (GitHub)](https://github.com/MicrosoftDocs/mcp)
-- [Azure MCP Server elkezdése (mcp-python)](https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/get-started#create-the-python-app)
-- [Mi az Azure MCP Server?](https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/)
-- [Model Context Protocol (MCP) Bevezetés](https://modelcontextprotocol.io/introduction)
-- [Pluginok hozzáadása MCP szerverről (Python)](https://learn.microsoft.com/en-us/semantic-kernel/concepts/plugins/adding-mcp-plugins)
+## Mi következik?
 
-## Mi jön ezután
-
-- Vissza ide: [Esettanulmányok áttekintése](../README.md)
-- Folytatás: [10. Modul: AI munkafolyamatok egyszerűsítése AI Toolkit használatával](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+- Előző&#58; [8&#46; modul&#58; Bevált gyakorlatok](../../08-BestPractices/README.md)
+- Válasszon másik esettanulmányt&#58; [Esettanulmányok áttekintése](../README.md)
+- Az esettanulmányok után&#58; [5&#46; modul&#58; Haladó témák](../../05-AdvancedTopics/README.md)
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Jogi nyilatkozat**:  
-Ez a dokumentum az AI fordítási szolgáltatás, a [Co-op Translator](https://github.com/Azure/co-op-translator) segítségével készült. Bár törekszünk a pontosságra, kérjük, vegye figyelembe, hogy az automatikus fordítások tartalmazhatnak hibákat vagy pontatlanságokat. Az eredeti, anyanyelvi dokumentum tekintendő hiteles forrásnak. Kritikus információk esetén javasolt szakmai, emberi fordítás igénybevétele. Nem vállalunk felelősséget az e fordítás használatából eredő félreértésekért vagy félreértelmezésekért.
+**Jogi nyilatkozat**:
+Ez a dokumentum az AI fordítási szolgáltatás, a [Co-op Translator](https://github.com/Azure/co-op-translator) segítségével készült. Bár az pontosságra törekszünk, kérjük, vegye figyelembe, hogy az automatikus fordítások hibákat vagy pontatlanságokat tartalmazhatnak. Az eredeti dokumentum az anyanyelvén tekintendő hiteles forrásnak. Fontos információk esetén professzionális emberi fordítást javasolunk. Nem vállalunk felelősséget semmilyen félreértésért vagy téves értelmezésért, amely ebből a fordításból ered.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,22 +1,29 @@
-# Suluhisho za Seva za MCP stdio
+# Suluhisho za seva ya MCP stdio
 
-> **⚠️ Muhimu**: Suluhisho hizi zimesasishwa kutumia **usafirishaji wa stdio** kama ilivyopendekezwa na MCP Specification 2025-06-18. Usafirishaji wa awali wa SSE (Server-Sent Events) umesitishwa.
+Somo hili linalenga [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Hapa kuna suluhisho kamili za kujenga seva za MCP kwa kutumia usafirishaji wa stdio katika kila mazingira ya utekelezaji:
+Baada ya somo la [stdio](../README.md), chagua suluhisho. Kila mwongozo unaeleza
+mahitaji yake ya wakati wa utekelezaji na jinsi ya kuiendesha. Stdio (ingizo na towe sanifu)
+huunganisha mteja na mchakato wa ndani. Tumia Streamable HTTP kwa seva inayopangishwa kando;
+HTTP+SSE ya zamani imepitwa na wakati.
 
-- [TypeScript](../../../../../03-GettingStarted/05-stdio-server/solution/typescript) - Utekelezaji kamili wa seva ya stdio
-- [Python](../../../../../03-GettingStarted/05-stdio-server/solution/python) - Seva ya Python stdio na asyncio
-- [.NET](../../../../../03-GettingStarted/05-stdio-server/solution/dotnet) - Seva ya .NET stdio na sindano ya utegemezi
+Chagua mazingira ya utekelezaji:
 
-Kila suluhisho linaonyesha:
-- Kuweka usafirishaji wa stdio
-- Kufafanua zana za seva
-- Kushughulikia ujumbe wa JSON-RPC kwa usahihi
-- Ujumuishaji na wateja wa MCP kama Claude
+- [TypeScript](./typescript/README.md)
+- [Python](./python/README.md)
+- [.NET](./dotnet/README.md)
 
-Suluhisho zote zinafuata maelezo ya sasa ya MCP na zinatumia usafirishaji wa stdio uliopendekezwa kwa utendaji bora na usalama.
+Suluhisho hizi zinaonyesha zana kupitia stdio. Stdio huepusha msikilizaji wa HTTP wa ndani
+lakini haichukui nafasi ya utekelezaji salama wa zana au uidhinishaji. Fuata kila
+maagizo ya mwongozo kuhusu mteja anayeunga mkono itifaki lengwa.
+
+## Nini kinafuata
+
+Endelea na [Streamable HTTP](../../06-http-streaming/README.md).
 
 ---
 
-**Kanusho**:  
-Hati hii imetafsiriwa kwa kutumia huduma ya tafsiri ya AI [Co-op Translator](https://github.com/Azure/co-op-translator). Ingawa tunajitahidi kuhakikisha usahihi, tafsiri za kiotomatiki zinaweza kuwa na makosa au kutokuwa sahihi. Hati ya asili katika lugha yake ya awali inapaswa kuchukuliwa kama chanzo cha mamlaka. Kwa taarifa muhimu, tafsiri ya kitaalamu ya binadamu inapendekezwa. Hatutawajibika kwa kutoelewana au tafsiri zisizo sahihi zinazotokana na matumizi ya tafsiri hii.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Kionyozo**:
+Hati hii imetafsiriwa kwa kutumia huduma ya tafsiri ya AI [Co-op Translator](https://github.com/Azure/co-op-translator). Ingawa tunajitahidi kupata usahihi, tafadhali fahamu kwamba tafsiri za kiotomatiki zinaweza kuwa na makosa au upungufu wa usahihi. Hati ya asili katika lugha yake halisi inapaswa kuchukuliwa kama chanzo cha mamlaka. Kwa taarifa muhimu, tafsiri ya kitaalamu inayofanywa na binadamu inapendekezwa. Hatutojibu kwa kuelewa vibaya au tafsiri potofu zinazotokea kutokana na matumizi ya tafsiri hii.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

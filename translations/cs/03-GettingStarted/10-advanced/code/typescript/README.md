@@ -1,191 +1,88 @@
-# Spuštění ukázky
+# Obslužné rutiny nástrojů na nízké úrovni
 
-## Instalace závislostí
+Tato lekce se zaměřuje na [specifikaci MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Spusťte místní server s typovaným registrem nástrojů a obslužnými rutinami požadavků na nízké úrovni.
+
+## Co se naučíte
+
+Vypsat nástroje a ověřit jejich argumenty před zavoláním obslužné rutiny.
+
+## Předpoklady
+
+Použijte Node.js 26.14.0 LTS a modulární SDK 2.4.0. Tento příklad obsahuje typovaný
+registr nástrojů a instaluje obslužné rutiny metod řetězců na nízké úrovni pro `tools/list`
+a `tools/call` až po `McpServer.server`. Zod ověřuje argumenty před tím, než
+se spustí zpětná volání; SDK přidává moderní obálku požadavku a odpovědi.
+Než budete pokračovat, projděte si [pokročilou lekci o serveru](../../README.md) .
+
+## Instalace, sestavení a spuštění
+
+V tomto adresáři spusťte:
 
 ```sh
-npm install
-```
-
-## Sestavení
-
-```sh
+npm ci
 npm run build
-```
-
-## Spuštění
-
-```sh
 npm start
 ```
 
-Měli byste vidět text:
+Server zapisuje diagnostické zprávy při spuštění na stderr a čeká na JSON-RPC na
+stdin. To, že na stdout nic nevypisuje, neznamená chybu. Zastavte ho pomocí **Ctrl+C**.
 
-```text
-Registering tools...
-Starting server...
-```
-
-Skvělé, to znamená, že se to správně spouští.
-
-## Testování serveru
-
-Otestujte funkce pomocí následujícího příkazu:
+## Testování
 
 ```sh
-npx @modelcontextprotocol/inspector node build/app.js
+npm test
 ```
 
-Tím by se mělo spustit webové rozhraní inspektorového nástroje.
+Test sestaví ukázku, ověří aritmetická zpětná volání a schémata JSON
+a zavolá oba nástroje prostřednictvím oficiálního klienta SDK připnutého na verzi `2026-07-28`.
 
-### Testování v režimu CLI
+Pomocí Inspectoru 2.18.0:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-Měli byste vidět následující výstup:
+Seznam obsahuje `add` a `subtract`, přičemž každý vyžaduje číselné hodnoty `a` a `b`.
+Volání vrátí textový výsledek obsahující odpověď zpětného volání `3`.
+Výsledek nástroje obsahuje také zadané argumenty; při zkoušení příkladu používejte
+necitelné hodnoty.
 
-```json
-{
-  "tools": [
-    {
-      "name": "add",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    },
-    {
-      "name": "subtract",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    }
-  ]
-}
-```
+Použijte `--tool-name add2` k vyzkoušení neznámého nástroje nebo `--tool-arg a=1 c=2`
+k vynechání povinných `b`. Inspector může neznámé názvy odmítnout ještě před předáním požadavku;
+přímé volání dosáhne výsledku serveru `isError: true` . Neplatné
+argumenty vrátí chybu nástroje s diagnostickou zprávou Zod, nikoli úspěšný
+aritmetický výsledek.
 
-Spuštění nástroje:
+Informace o [sdílené sadě testů protokolu](../../../tests/javascript/README.md) a
+kontroly surových dat na drátě a záložní postup Inspectoru z oficiálního zdroje pro případ, že registr
+neobsahuje připnuté vydání.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
+## Řešení potíží
 
-Měli byste vidět odpověď podobnou:
+Pokud příkaz nemůže najít sestavený soubor nebo balíček, spusťte `npm ci` a
+`npm run build` v tomto adresáři a zkuste to znovu.
 
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Tool add called with arguments: {\"a\":1,\"b\":2}, result: {\"content\":[{\"type\":\"text\",\"text\":\"3\"}]}"
-    }
-  ]
-```
+## Ověřte si, co jste se naučili
 
-Zkuste otestovat nástroj, který neexistuje, například "add2", pomocí tohoto příkazu:
+Co se stane, když volající vynechá povinný argument? Validátor ohlásí
+chybu nástroje namísto vrácení aritmetického výsledku.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add2 --tool-arg a=1 --tool-arg b=2
-```
+## Shrnutí
 
-Nyní byste měli vidět tuto zprávu, která ukazuje, že vaše validace funguje:
+Registr popisuje nástroje a ověřuje jejich argumenty před předáním požadavku.
 
-```text
-{
-  "content": [],
-  "error": {
-    "code": "tool_not_found",
-    "message": "Tool add2 not found."
-  }
-```
+## Co dál
 
-Také zkuste poslat parametr `c`, který by měl být odmítnut schématem, například takto:
-
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg c=2
-```
-
-Nyní byste měli vidět chybu "neplatné argumenty":
-
-```text
-{
-  "content": [],
-  "error": {
-    "code": "invalid_arguments",
-    "message": "Invalid arguments for tool add: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"b\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
-  }
-}
-```
+Vraťte se k [pokročilé lekci o serveru](../../README.md).
 
 ---
 
-**Upozornění**:  
-Tento dokument byl přeložen pomocí služby pro automatický překlad [Co-op Translator](https://github.com/Azure/co-op-translator). I když se snažíme o co největší přesnost, mějte prosím na paměti, že automatické překlady mohou obsahovat chyby nebo nepřesnosti. Původní dokument v jeho původním jazyce by měl být považován za závazný zdroj. Pro důležité informace doporučujeme profesionální lidský překlad. Neodpovídáme za žádná nedorozumění nebo nesprávné interpretace vyplývající z použití tohoto překladu.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Prohlášení o omezení odpovědnosti**:
+Tento dokument byl přeložen pomocí AI překladatelské služby [Co-op Translator](https://github.com/Azure/co-op-translator). Přestože usilujeme o co největší přesnost, mějte prosím na paměti, že automatizované překlady mohou obsahovat chyby nebo nepřesnosti. Originální dokument v jeho mateřském jazyce by měl být považován za autoritativní zdroj. Pro kritické informace se doporučuje profesionální lidský překlad. Nejsme odpovědní za jakékoli nedorozumění nebo nesprávné interpretace vzniklé použitím tohoto překladu.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

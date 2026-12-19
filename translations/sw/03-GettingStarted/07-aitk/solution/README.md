@@ -1,10 +1,25 @@
-# 📘 Suluhisho la Kazi ya Nyumbani: Kupanua Server ya Calculator MCP kwa Zana ya Mizizi ya Mraba
+# 📘 Suluhisho la Zoezi: Kupanua Seva Yako ya MCP ya Kikokotoo kwa Zana ya Mzizi wa Mraba
+
+Somo hili linalenga [Vipimo vya MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Kamilisha [zoezi la Foundry Toolkit](../README.md) kwanza. Kipande cha Python
+hapa chini kinapanua seva ya kikokotoo; si programu kamili
+mpaka uongeze bloku ya uanzishaji.
+
+## Utajifunza nini
+
+Sajili zana ya kukokotoa mzizi wa mraba na ushughulikie ingizo hasi.
+
+## Masharti ya awali
+
+Tumia Python 3.13.17 na mazingira yaliyofafanuliwa katika
+[usanidi wa kikokotoo cha Python](../../samples/python/README.md).
 
 ## Muhtasari
-Katika kazi hii ya nyumbani, umeongeza server yako ya calculator MCP kwa kuongeza zana mpya inayohesabu mizizi ya mraba ya nambari. Nyongeza hii inaruhusu wakala wako wa AI kushughulikia maswali ya hisabati ya hali ya juu, kama vile "Mizizi ya mraba ya 16 ni nini?" au "Hesabu √49," kwa kutumia maelekezo ya lugha ya asili.
+Katika zoezi hili, uliimarisha seva yako ya MCP ya kikokotoo kwa kuongeza zana mpya inayokokotoa mzizi wa mraba wa nambari. Nyongeza hii humwezesha wakala wako wa AI kushughulikia maswali changamano zaidi ya hisabati, kama vile "Mzizi wa mraba wa 16 ni nini?" au "Kokotoa √49," kwa kutumia maagizo ya lugha ya kawaida.
 
-## 🛠️ Kutekeleza Zana ya Mizizi ya Mraba
-Ili kuongeza uwezo huu, uliunda kazi mpya ya zana katika faili yako ya server.py. Hapa ni utekelezaji wake:
+## 🛠️ Kutekeleza Zana ya Mzizi wa Mraba
+Ili kuongeza utendakazi huu, ulifafanua kitendakazi kipya cha zana katika faili yako ya server.py. Huu hapa utekelezaji wake:
 
 ```python
 """
@@ -14,10 +29,11 @@ This module demonstrates how to create a simple MCP server with calculator tools
 that can perform basic arithmetic operations (add, subtract, multiply, divide).
 """
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 import math
 
-server = FastMCP("calculator")
+server = MCPServer("calculator")
 
 @server.tool()
 def add(a: float, b: float) -> float:
@@ -38,12 +54,12 @@ def multiply(a: float, b: float) -> float:
 def divide(a: float, b: float) -> float:
     """
     Divide a by b and return the result.
-    
+
     Raises:
-        ValueError: If b is zero
+        ToolError: If b is zero
     """
     if b == 0:
-        raise ValueError("Cannot divide by zero")
+        raise ToolError("Cannot divide by zero")
     return a / b
 
 @server.tool()
@@ -52,42 +68,75 @@ def sqrt(a: float) -> float:
     Return the square root of a.
 
     Raises:
-        ValueError: If a is negative.
+        ToolError: If a is negative.
     """
     if a < 0:
-        raise ValueError("Cannot compute the square root of a negative number.")
+        raise ToolError("Cannot compute the square root of a negative number.")
     return math.sqrt(a)
 ```
 
+Ili kuendesha mfano huu kama seva ya stdio, hifadhi msimbo kama `server.py` na uongeze:
+
+```python
+if __name__ == "__main__":
+    server.run()
+```
+
+Tumia [usanidi wa kikokotoo cha Python](../../samples/python/README.md) ili kuunda
+mazingira pepe na usakinishe SDK iliyobainishwa. Anzisha `python server.py` kutoka
+saraka iliyo na faili yako. Inasubiri mteja wa MCP kupitia ingizo la kawaida; haifungui ukurasa wa wavuti.
+Hii haisababishi ukurasa wa wavuti kufunguka.
+
 ## 🔍 Jinsi Inavyofanya Kazi
 
-- **Ingiza moduli ya `math`**: Ili kufanya operesheni za hisabati zaidi ya hesabu za msingi, Python inatoa moduli ya ndani ya `math`. Moduli hii ina kazi mbalimbali za hisabati na thamani za kudumu. Kwa kuingiza moduli hii kwa kutumia `import math`, unapata ufikiaji wa kazi kama `math.sqrt()`, inayohesabu mizizi ya mraba ya nambari.
-- **Ufafanuzi wa Kazi**: Dekoreta `@server.tool()` hujisajili kazi ya `sqrt` kama zana inayopatikana kwa wakala wako wa AI.
-- **Kiparameta cha Ingizo**: Kazi inakubali hoja moja `a` ya aina `float`.
-- **Kushughulikia Makosa**: Ikiwa `a` ni hasi, kazi itatoa `ValueError` ili kuzuia kuhesabu mizizi ya mraba ya nambari hasi, jambo ambalo halitekelezeki na kazi ya `math.sqrt()`.
-- **Thamani ya Kurudisha**: Kwa ingizo zisizo hasi, kazi inarudisha mizizi ya mraba ya `a` kwa kutumia njia ya ndani ya Python `math.sqrt()`.
+- **Ingiza `math` moduli**: Ili kufanya shughuli za hisabati zinazozidi hesabu za msingi, Python hutoa `math` moduli iliyojengewa ndani. Moduli hii ina vitendakazi na vihisabati mbalimbali. Kwa kuiingiza kwa kutumia `import math`, unapata ufikiaji wa vitendakazi kama vile `math.sqrt()`, ambacho hukokotoa mzizi wa mraba wa nambari.
+- **Ufafanuzi wa Kitendakazi**: Dekorata ya `@server.tool()` husajili kitendakazi cha `sqrt` kama zana inayoweza kutumiwa na wakala wako wa AI.
+- **Kigezo cha Ingizo**: Kitendakazi hupokea hoja moja `a` ya aina ya `float`.
+- **Ushughulikiaji wa Hitilafu**: Ikiwa `a` ni hasi, kitendakazi hutupa hitilafu ya `ToolError`
+  badala ya kuita `math.sqrt()` kwa thamani isiyokubalika. Kagua
+  matokeo ya zana katika mteja wako ili kuona jinsi inavyoonyesha hitilafu hiyo.
+- **Thamani ya Kurudisha**: Kwa ingizo zisizo hasi, kitendakazi hurudisha mzizi wa mraba wa `a` kwa kutumia mbinu ya Python iliyojengewa ndani ya `math.sqrt()` .
 
-## 🔄 Kuwasha Upya Server
-Baada ya kuongeza zana mpya ya `sqrt`, ni muhimu kuwasha upya server yako ya MCP ili kuhakikisha wakala anaitambua na kuweza kutumia uwezo mpya ulioungwa mkono.
+## 🔄 Kuanzisha Upya Seva
+Baada ya kuongeza zana mpya ya `sqrt` , ni muhimu kuanzisha upya seva yako ya MCP ili kuhakikisha wakala anatambua na anaweza kutumia utendakazi huo mpya.
 
-## 💬 Mifano ya Maelekezo ya Kupima Zana Mpya
-Hapa kuna mifano ya maelekezo ya lugha ya asili unayoweza kutumia kupima uwezo wa mizizi ya mraba:
+## 💬 Maagizo ya Mfano ya Kujaribu Zana Mpya
+Hapa kuna baadhi ya maagizo ya lugha ya kawaida unayoweza kutumia kujaribu utendakazi wa mzizi wa mraba:
 
-- "Mizizi ya mraba ya 25 ni nini?"
-- "Hesabu mizizi ya mraba ya 81."
-- "Tafuta mizizi ya mraba ya 0."
-- "Mizizi ya mraba ya 2.25 ni nini?"
+- "Mzizi wa mraba wa 25 ni nini?"
+- "Kokotoa mzizi wa mraba wa 81."
+- "Tafuta mzizi wa mraba wa 0."
+- "Mzizi wa mraba wa 2.25 ni nini?"
 
-Maelekezo haya yanapaswa kusababisha wakala kuitumia zana ya `sqrt` na kurudisha matokeo sahihi.
+Wakala anaweza kuchagua kuita `sqrt`; kagua maelezo ya mwito wa zana ili kuthibitisha.
+Kwa mfano, `sqrt(25)` hurejesha `5.0`; ingizo hasi husababisha hitilafu ya `ToolError`.
+
+## Utatuzi wa Matatizo
+
+Ikiwa mteja haoni `sqrt`, anzisha upya seva baada ya kuhifadhi mabadiliko yako
+na uhakikishe kuwa mteja anazindua `server.py`.
+
+## Jipime uelewa wako
+
+Ni nini hutokea ikiwa `sqrt` itapokea nambari hasi? Hutupa `ToolError`
+badala ya kurudisha matokeo ya nambari.
 
 ## ✅ Muhtasari
-Kwa kumaliza kazi hii ya nyumbani, umefanya:
+Kwa kukamilisha zoezi hili, umeweza:
 
-- Kupanua server yako ya calculator MCP kwa zana mpya ya `sqrt`.
-- Kumwezesha wakala wako wa AI kushughulikia hesabu za mizizi ya mraba kupitia maelekezo ya lugha ya asili.
-- Kufanya mazoezi ya kuongeza zana mpya na kuwasha upya server ili kuunganisha uwezo zaidi.
+- Kupanua seva yako ya MCP ya kikokotoo kwa `sqrt` zana mpya.
+- Kuwezesha wakala wako wa AI kushughulikia ukokotoaji wa mizizi ya mraba kupitia maagizo ya lugha ya kawaida.
+- Kujizoeza kuongeza zana mpya na kuanzisha upya seva ili kujumuisha utendakazi wa ziada.
 
-Jisikie huru kujaribu zaidi kwa kuongeza zana nyingine za hisabati, kama vile nguvu au kazi za logaritimu, ili kuendelea kuboresha uwezo wa wakala wako!
+Jisikie huru kufanya majaribio zaidi kwa kuongeza zana nyingine za hisabati, kama vile kupeana nguvu au vitendakazi vya logariti, ili kuendelea kuboresha uwezo wa wakala wako!
 
-**Kiarifu cha Kutotegemea**:  
-Hati hii imetafsiriwa kwa kutumia huduma ya tafsiri ya AI [Co-op Translator](https://github.com/Azure/co-op-translator). Ingawa tunajitahidi kwa usahihi, tafadhali fahamu kuwa tafsiri za kiotomatiki zinaweza kuwa na makosa au upungufu wa usahihi. Hati ya asili katika lugha yake ya asili inapaswa kuchukuliwa kama chanzo cha mamlaka. Kwa taarifa muhimu, tafsiri ya kitaalamu inayofanywa na binadamu inapendekezwa. Hatubebei dhamana kwa kutoelewana au tafsiri potofu zinazotokana na matumizi ya tafsiri hii.
+## Nini kinafuata
+
+Rudi kwenye [somo la Foundry Toolkit](../README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Kionyozo**:
+Hati hii imetafsiriwa kwa kutumia huduma ya tafsiri ya AI [Co-op Translator](https://github.com/Azure/co-op-translator). Ingawa tunajitahidi kupata usahihi, tafadhali fahamu kwamba tafsiri za kiotomatiki zinaweza kuwa na makosa au upungufu wa usahihi. Hati ya asili katika lugha yake halisi inapaswa kuchukuliwa kama chanzo cha mamlaka. Kwa taarifa muhimu, tafsiri ya kitaalamu inayofanywa na binadamu inapendekezwa. Hatutojibu kwa kuelewa vibaya au tafsiri potofu zinazotokea kutokana na matumizi ya tafsiri hii.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

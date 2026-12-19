@@ -1,248 +1,236 @@
-# Kuanzisha na MCP
+# Kuanza kutumia MCP
 
-> [!NOTE]
-> Mfano wa Java HTTP katika somo hili unatumia usafirishaji wa zamani wa HTTP+SSE na
-> unalenga SDK inayolingana na MCP `2025-11-25`. Kwa seva mpya za mbali, tumia
-> usafirishaji wa Streamable HTTP wa `2026-07-28` na hakikisha msaada katika SDK yako.
+Somo hili linahusu [vipimo vya MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Karibu kwa hatua zako za kwanza na Model Context Protocol (MCP)! Iwe wewe ni mpya kwa MCP au unatafuta kukuza uelewa wako, mwongozo huu utakuelekeza kupitia mchakato muhimu wa usanidi na maendeleo. Utafahamu jinsi MCP inavyorahisisha muunganisho kati ya mifano ya AI na programu, na kujifunza jinsi ya kufanikisha mazingira yako kwa haraka kwa ajili ya kujenga na kujaribu suluhisho zilizoendeshwa na MCP.
+**Kiwango:** Mwanzo. **Makadirio ya muda:** Dakika 45–90, bila kujumuisha usanidi.
+**Sharti la awali:** [Dhana za msingi](../../01-CoreConcepts/README.md) na misingi ya
+upangaji programu katika lugha uliyochagua.
 
-> TLDR; Ikiwa unaunda programu za AI, unajua kuwa unaweza kuongeza zana na rasilimali nyingine kwa LLM (mfano mkubwa wa lugha), ili kufanya LLM iwe na maarifa zaidi. Hata hivyo, ikiwa utaweka zana na rasilimali hizo kwenye seva, programu na uwezo wa seva unaweza kutumiwa na mteja yeyote akiwa na/au bila LLM.
+**Mtiririko wa masomo:** [Iliyotangulia: Dhana za msingi](../../01-CoreConcepts/README.md) |
+[Linalofuata: Kuunda mteja](../02-client/README.md).
+
+Karibu katika hatua zako za kwanza za kutumia Itifaki ya Muktadha wa Modeli (MCP)! Iwe wewe ni mgeni katika MCP au unataka kuongeza uelewa wako, mwongozo huu utakuelekeza katika mchakato muhimu wa usanidi na uendelezaji. Utajifunza jinsi MCP inavyowezesha miunganisho rahisi kati ya modeli za AI na programu, na jinsi ya kuandaa mazingira yako haraka ili kuunda na kujaribu suluhisho zinazotumia MCP.
+
+> Kwa kifupi; ikiwa unatengeneza programu za AI, unajua kwamba unaweza kuongeza zana na rasilimali nyingine kwenye LLM yako (modeli kubwa ya lugha), ili kuifanya LLM iwe na maarifa zaidi. Hata hivyo, ukiweka zana na rasilimali hizo kwenye seva, uwezo wa programu na seva unaweza kutumiwa na mteja yeyote/bila LLM.
 
 ## Muhtasari
 
-Somo hili linatoa mwelekeo wa vitendo wa kuanzisha mazingira ya MCP na kujenga programu zako za kwanza za MCP. Utafahamu jinsi ya kuanzisha zana muhimu na mifumo, kujenga seva za msingi za MCP, kutengeneza programu mwenyeji, na kujaribu utekelezaji wako.
+Somo hili litakuongoza katika kuunda na kujaribu seva ya msingi ya MCP. Somo
+linalofuata litatambulisha mteja anayeiunganisha.
 
-Model Context Protocol (MCP) ni itifaki wazi inayopangilia jinsi programu zinavyotoa muktadha kwa LLMs. Fikiria MCP kama bandari ya USB-C kwa programu za AI - hutoa njia ya kawaida ya kuunganisha mifano ya AI na vyanzo vya data na zana tofauti.
+Itifaki ya Muktadha wa Modeli (MCP) ni itifaki huria inayosanifisha jinsi programu zinavyotoa muktadha kwa LLM. Fikiria MCP kama mlango wa USB-C wa programu za AI—hutoa njia sanifu ya kuunganisha modeli za AI na vyanzo tofauti vya data na zana.
 
 ## Malengo ya Kujifunza
 
-Mwishoni mwa somo hili, utaweza:
+Mwisho wa somo hili, utaweza:
 
-- Kuanzisha mazingira ya maendeleo kwa MCP katika C#, Java, Python, TypeScript, na Rust
-- Kujenga na kusambaza seva za msingi za MCP zenye vipengele maalum (rasilimali, maelekezo, na zana)
-- Kutengeneza programu mwenyeji zinazounganisha na seva za MCP
-- Kujaribu na kutatua makosa ya utekelezaji wa MCP
+- Kuweka mazingira ya uendelezaji wa MCP katika C#, Java, Python, TypeScript na Rust
+- Kuunda seva ya ndani ya MCP yenye zana na rasilimali mahususi kwa lugha
+- Kujaribu seva na kutatua matatizo ya kawaida ya usanidi
 
-## Kuanzisha Mazingira Yako ya MCP
+## Kuweka Mazingira Yako ya MCP
 
-Kabla ya kuanza kufanya kazi na MCP, ni muhimu kuandaa mazingira yako ya maendeleo na kuelewa mchakato wa msingi. Sehemu hii itakuongoza katika hatua za mwanzo za usanidi ili kuhakikisha kuanza kwa laini na MCP.
+Kabla ya kuanza kutumia MCP, ni muhimu kuandaa mazingira yako ya uendelezaji na kuelewa mtiririko wa msingi wa kazi. Sehemu hii itakuongoza katika hatua za awali za usanidi ili kuhakikisha unaanza kwa urahisi kutumia MCP.
 
-### Mahitaji ya Msingi
+### Mahitaji ya Awali
 
-Kabla ya kuingia katika maendeleo ya MCP, hakikisha una:
+Kabla ya kuanza uendelezaji wa MCP, hakikisha una:
 
-- **Mazungumzo ya Maendeleo**: Kwa lugha uliyoichagua (C#, Java, Python, TypeScript, au Rust)
-- **IDE/Mhariri**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm, au mhariri wowote wa kisasa wa msimbo
-- **Wasimamizi wa Pakiti**: NuGet, Maven/Gradle, pip, npm/yarn, au Cargo
-- **API Keys**: Kwa huduma zozote za AI unazopanga kutumia katika programu zako mwenyeji
+- **Mazingira ya Uendelezaji**: Kwa lugha uliyochagua (C#, Java, Python, TypeScript au Rust)
+- **IDE/Kihariri**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm, au kihariri chochote cha kisasa cha msimbo
+- **Wasimamizi wa Vifurushi**: NuGet, Maven/Gradle, pip, npm/yarn au Cargo
+- **Funguo za API**: Hazihitajiki kwa seva ya ndani. Mifano inayotumia AI
+  huenda ikahitaji ufunguo; usiwahi kuuhifadhi kwenye mfumo wa udhibiti wa msimbo.
 
-## Muundo Msingi wa Seva ya MCP
+## Muundo wa Msingi wa Seva ya MCP
 
-Seva ya MCP kawaida inajumuisha:
+Seva ya MCP kwa kawaida huwa na:
 
-- **Mipangilio ya Seva**: Sanidi bandari, uthibitishaji, na mipangilio mingine
-- **Rasilimali**: Data na muktadha unaotolewa kwa LLMs
-- **Zana**: Uwezo ambao mifano inaweza kuitisha
-- **Maelekezo**: Violezo vya kutengeneza au kupanga maandishi
+- **Usanidi wa Seva**: Kuweka mlango, uthibitishaji na mipangilio mingine
+- **Rasilimali**: Data na muktadha unaopatikana kwa LLM
+- **Zana**: Utendaji ambao modeli zinaweza kutumia
+- **Maelekezo**: Violezo vya kuunda au kupanga maandishi
 
-Hapa kuna mfano rahisi katika TypeScript:
+Katika zoezi hili, utaunda seva, kusajili zana na kuiwasha ili
+ishughulikie maombi. Mfano wa TypeScript pia husajili rasilimali ya salamu
+na agizo la kukagua msimbo.
 
-```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod";
+### Jinsi ombi na jibu moja vinavyoonekana
 
-// Unda seva ya MCP
-const server = new McpServer({
-  name: "Demo",
-  version: "1.0.0"
-});
+SDK hukuundia bahasha ya JSON-RPC, lakini ni vyema kuitambua
+unaposoma kumbukumbu au mfuatilio wa Inspector. Huu hapa ni `tools/call` ombi la
+`add` zana utakayounda, likifuatiwa na matokeo yake. Muundo wake unalingana na
+maandishi ya waya ya [pamoja ya kozi](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json).
 
-// Ongeza chombo cha kuongeza
-server.tool("add",
-  { a: z.number(), b: z.number() },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
-
-// Ongeza rasilimali ya salamu inayobadilika
-server.resource(
-  "file",
-  // Kigezo 'list' kinaamua jinsi rasilimali inavyoorodhesha faili zilizopo. Ikiwa kimewekwa kuwa haijulikani huzuia orodha kwa rasilimali hii.
-  new ResourceTemplate("file://{path}", { list: undefined }),
-  async (uri, { path }) => ({
-    contents: [{
-      uri: uri.href,
-      text: `File, ${path}!`
-    }]
-  })
-);
-
-// Ongeza rasilimali ya faili ambayo inasoma yaliyomo ya faili
-server.resource(
-  "file",
-  new ResourceTemplate("file://{path}", { list: undefined }),
-  async (uri, { path }) => {
-    let text;
-    try {
-      text = await fs.readFile(path, "utf8");
-    } catch (err) {
-      text = `Error reading file: ${err.message}`;
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "method": "tools/call",
+  "params": {
+    "name": "add",
+    "arguments": { "a": 5, "b": 3 },
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {},
+      "io.modelcontextprotocol/clientInfo": { "name": "my-client", "version": "1.0.0" }
     }
-    return {
-      contents: [{
-        uri: uri.href,
-        text
-      }]
-    };
   }
-);
-
-server.prompt(
-  "review-code",
-  { code: z.string() },
-  ({ code }) => ({
-    messages: [{
-      role: "user",
-      content: {
-        type: "text",
-        text: `Please review this code:\n\n${code}`
-      }
-    }]
-  })
-);
-
-// Anza kupokea ujumbe kwenye stdin na kutuma ujumbe kwenye stdout
-const transport = new StdioServerTransport();
-await server.connect(transport);
+}
 ```
 
-Kwenye msimbo ulio hapo juu tulifanya:
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "result": {
+    "resultType": "complete",
+    "content": [{ "type": "text", "text": "8" }],
+    "_meta": {
+      "io.modelcontextprotocol/serverInfo": { "name": "Demo", "version": "1.0.0" }
+    }
+  }
+}
+```
 
-- Leta madarasa muhimu kutoka MCP TypeScript SDK.
-- Tengeneza na usanidi mfano mpya wa seva ya MCP.
-- Sajili chombo maalum (`calculator`) na kazi inayoshughulikia.
-- Anzisha seva kusikiliza maombi ya MCP yanayoingia.
+| Sehemu | Maana yake |
+| --- | --- |
+| `jsonrpc`, `id` | Muundo wa JSON-RPC 2.0. Jibu hurudia `id` ya ombi ili mteja aweze kulilinganisha. Jaribio jipya hutumia `id`. |
+| `method`, `params.name`, `params.arguments` | Cha kufanya: ita `add` zana kwa kutumia hoja hizi. |
+| `_meta` › `protocolVersion` | Huhitajika katika kila ombi. Seva hujibu `-32022` ikiwa haitumii toleo hilo. |
+| `_meta` › `clientCapabilities` | Huhitajika katika kila ombi, hata ikiwa hakuna chochote. Seva HAZIPASWI kukisia uwezo kutokana na maombi ya awali. |
+| `_meta` › `clientInfo` | Si lazima. Wateja WANAPASWA kuituma. Taarifa hii hutolewa na mteja mwenyewe na haijathibitishwa, kwa hiyo seva HAZIPASWI kuitumia kufanya maamuzi ya usalama. Hati za utambulisho hupitishwa kupitia usafirishaji, kama vile kichwa cha HTTP cha `Authorization` , wala si hapa. |
+| `result.resultType` | Huhitajika katika matokeo ya 2026-07-28. `complete` humaanisha kuwa hili ndilo jibu la mwisho. |
+| `result.content` | Matokeo ya zana. Hata simu ya zana iliyoshindwa bado ni matokeo, ikiwa na `isError: true`. |
+| `result._meta` › `serverInfo` | Si lazima. Seva ZINAPASWA kuituma; taarifa yake hutolewa na seva yenyewe, kama `clientInfo`. |
 
-## Kujaribu na Kutatua Kasoro
+Hakuna `initialize` makubaliano ya awali kabla ya ombi hili wala kitambulisho cha kipindi: kila
+ombi hubeba toleo na uwezo wake yenyewe. Kupitia HTTP, thamani hizo hizo
+pia huakisiwa katika vichwa vya `Mcp-Method`, `Mcp-Name`na `MCP-Protocol-Version`
+, utakavyokutana navyo katika [utiririshaji wa HTTP](../06-http-streaming/README.md).
+Kwa orodha kamili ya sehemu zinazohusu kila ombi, angalia
+[Sehemu za jumla: `_meta`](https://modelcontextprotocol.io/specification/2026-07-28/basic#_meta).
 
-Kabla ya kuanza kujaribu seva yako ya MCP, ni muhimu kuelewa zana zinazopatikana na mbinu bora za kutatua kasoro. Ujaribu wa ufanisi unahakikisha seva yako inavyojitokeza kama ilivyotarajiwa na husaidia kubaini na kutatua matatizo haraka. Sehemu inayofuata inaelezea njia zinazopendekezwa kwa ajili ya kuthibitisha utekelezaji wako wa MCP.
+## Kujaribu na Kutatua Hitilafu
 
-MCP hutoa zana za kusaidia kujaribu na kutatua kasoro za seva zako:
+Kabla ya kuanza kujaribu seva yako ya MCP, ni muhimu kuelewa zana zinazopatikana na mbinu bora za kutatua hitilafu. Majaribio bora huhakikisha seva yako inafanya kazi inavyotarajiwa na hukusaidia kutambua na kutatua matatizo haraka. Sehemu ifuatayo inaeleza mbinu zinazopendekezwa za kuthibitisha utekelezaji wako wa MCP.
 
-- **Chombo cha Inspector**, interface hii ya picha inakuruhusu kuungana na seva yako na kujaribu zana zako, maelekezo na rasilimali.
-- **curl**, pia unaweza kuungana na seva yako kutumia chombo cha mstari wa amri kama curl au wateja wengine wanaoweza kutengeneza na kuendesha amri za HTTP.
+MCP hutoa zana za kukusaidia kujaribu na kutatua hitilafu kwenye seva zako:
+
+- **Zana ya Inspector**, kiolesura hiki cha picha hukuwezesha kuunganisha seva yako na kujaribu zana, maelekezo na rasilimali zako.
+- **curl**, unaweza pia kuunganisha seva yako kwa kutumia zana ya mstari wa amri kama curl, au wateja wengine wanaoweza kuunda na kutuma amri za HTTP.
 
 ### Kutumia MCP Inspector
 
-[MCP Inspector](https://github.com/modelcontextprotocol/inspector) ni chombo cha majaribio ya kuona kinachokusaidia:
+Zana ya [MCP Inspector](https://github.com/modelcontextprotocol/inspector) ni zana ya majaribio ya kuona inayokusaidia:
 
-1. **Gundua Uwezo wa Seva**: Kugundua moja kwa moja rasilimali, zana, na maelekezo yanayopatikana
-2. **Jaribu Utendaji wa Zana**: Jaribu vigezo tofauti na uone majibu kwa wakati halisi
-3. **Tazama Metadata ya Seva**: Kagua taarifa za seva, skimu, na mipangilio
+1. **Kugundua Uwezo wa Seva**: Kutambua kiotomatiki rasilimali, zana na maelekezo yanayopatikana
+2. **Kujaribu Utekelezaji wa Zana**: Kujaribu vigezo tofauti na kuona majibu papo hapo
+3. **Kuangalia Metadata ya Seva**: Kukagua maelezo, miundo na usanidi wa seva
 
 ```bash
-# mfano TypeScript, kusanidi na kuendesha MCP Inspector
-npx @modelcontextprotocol/inspector node build/index.js
+# ex TypeScript, installing and running MCP Inspector
+npx @modelcontextprotocol/inspector@2.18.0 node build/index.js
 ```
 
-Unapotekeleza amri zilizo hapo juu, MCP Inspector itafungua interface ya wavuti ya ndani kwenye kivinjari chako. Unaweza kutarajia kuona dashibodi inayoonyesha seva zako zilizojisajili za MCP, zana zao zinazopatikana, rasilimali, na maelekezo. Interface inakuwezesha kujaribu utendaji wa zana kwa kushirikiana, kuchunguza metadata ya seva, na kuona majibu kwa wakati halisi, na hivyo kurahisisha kuthibitisha na kutatua kasoro za utekelezaji wako wa seva ya MCP.
+Endesha hili kutoka kwenye suluhisho la [TypeScript lililoundwa](./solution/typescript/README.md).
+Chagua enzi ya kisasa ya itifaki katika Inspector, kisha uunganishe kwenye seva na
+uorodheshe zana zake. Ikiwa toleo la 2.18.0 halipatikani katika sajili yako ya npm, tazama
+somo la [Inspector](../13-mcp-inspector/README.md#installation) kwa
+mbadala wa toleo rasmi.
 
-Hapa kuna picha ya skrini ya jinsi inaweza kuonekana:
+Picha hii ya zamani ya Inspector 0.8.0 inaonyesha seva ya stdio iliyounganishwa:
+kiashiria cha kijani cha **Imeunganishwa** kinaonekana. Muundo wake na vichupo si
+kielelezo cha Inspector 2.18.0.
 
-![Muunganisho wa seva ya MCP Inspector](../../../../translated_images/sw/connected.73d1e042c24075d3.webp)
+![Inspector 0.8.0 ikionyesha seva ya stdio iliyounganishwa na kiashiria cha kijani cha Imeunganishwa.](../../../../translated_images/sw/connected.73d1e042c24075d3.webp)
 
-## Masuala ya Kawaida ya Usanidi na Suluhisho
+## Matatizo ya Kawaida ya Usanidi na Suluhisho Zake
 
-| Tatizo | Suluhisho Linawezekana |
+| Tatizo | Suluhisho Linalowezekana |
 |-------|-------------------|
-| Muunganisho umekataliwa | Angalia kama seva inaendesha na bandari ni sahihi |
-| Makosa ya utekelezaji wa chombo | Kagua uthibitishaji wa vigezo na usimamizi wa makosa |
-| Kushindwa kwa uthibitishaji | Hakikisha funguo za API na ruhusa |
-| Makosa ya uthibitishaji wa skimu | Hakikisha vigezo vinaendana na skimu iliyotangazwa |
-| Seva haianzi | Angalia migongano ya bandari au utegemezi uliokosekana |
-| Makosa ya CORS | Sanidi vichwa maalum vya CORS kwa maombi ya msalaba asili |
-| Masuala ya uthibitishaji | Hakikisha halali ya tokeni na ruhusa |
+| Muunganisho umekataliwa | Angalia ikiwa seva inaendeshwa na mlango ni sahihi |
+| Hitilafu za utekelezaji wa zana | Kagua uthibitishaji wa vigezo na ushughulikiaji wa hitilafu |
+| Hitilafu za uthibitishaji | Thibitisha funguo za API na ruhusa |
+| Hitilafu za uthibitishaji wa schema | Hakikisha vigezo vinalingana na schema iliyobainishwa |
+| Seva haianzi | Angalia migongano ya milango au vitegemezi vinavyokosekana |
+| Hitilafu za CORS | Sanidi vichwa sahihi vya CORS kwa maombi ya vyanzo tofauti |
+| Matatizo ya uthibitishaji | Thibitisha uhalali wa tokeni na ruhusa |
 
-## Maendeleo ya Kiuawi
+## Uendelezaji wa Ndani
 
-Kwa maendeleo na majaribio ya kienyeji, unaweza kuendesha seva za MCP moja kwa moja kwenye mashine yako:
+Kwa uendelezaji wa ndani, mteja anaweza kuanzisha seva kama mchakato mdogo na
+kubadilishana ujumbe kupitia ingizo na towe sanifu (stdio). Suluhisho la
+[TypeScript](./solution/typescript/README.md) linaeleza jinsi ya kulijenga
+na kuliendesha. Husubiri ujumbe wa MCP kwenye stdin na halifungui mlango wa HTTP;
+usijaribu kuunganisha nalo kwa URL ya kivinjari.
 
-1. **Anzisha mchakato wa seva**: Endesha programu yako ya seva ya MCP
-2. **Sanidi mtandao**: Hakikisha seva inapatikana kwenye bandari inayotarajiwa
-3. **Unganisha wateja**: Tumia URL za muunganisho wa kienyeji kama `http://localhost:3000`
+## Kuunda Seva Yako ya Kwanza ya MCP
 
-```bash
-# Mfano: Kuendesha seva ya TypeScript MCP kwa ndani
-npm run start
-# Seva inaendesha kwa http://localhost:3000
-```
-
-## Kujenga Seva Yako ya MCP ya Kwanza
-
-Tumeshughulikia [Misingi ya Msingi](../../01-CoreConcepts/README.md) katika somo lililotangulia, sasa ni wakati wa kuweka maarifa hayo kazini.
+Tumejifunza [dhana za msingi](../../01-CoreConcepts/README.md) katika somo lililopita; sasa ni wakati wa kutumia maarifa hayo kwa vitendo.
 
 ### Seva inaweza kufanya nini
 
-Kabla ya kuanza kuandika msimbo, tukumbuke kile seva inaweza kufanya:
+Kabla ya kuanza kuandika msimbo, tukumbuke tu kile ambacho seva inaweza kufanya:
 
-Seva ya MCP inaweza kwa mfano:
+Kwa mfano, seva ya MCP inaweza:
 
-- Kupata faili za kienyeji na hifadhidata
-- Kuunganisha na API za mbali
-- Kufanya mahesabu
-- Kuunganisha na zana na huduma nyingine
-- Kutoa kiolesura cha mtumiaji kwa mwingiliano
+- Kufikia faili na hifadhidata za ndani
+- Kuunganisha kwenye API za mbali
+- Kufanya hesabu
+- Kuunganishwa na zana na huduma nyingine
+- Kutoa kiolesura cha mtumiaji kwa ajili ya mwingiliano
 
-Nzuri, sasa tunajua kile tunachoweza kufanya, tuanze kuandika msimbo.
+Sawa, kwa kuwa sasa tunajua tunachoweza kuifanya ifanye, tuanze kuandika msimbo.
 
-## Zoekaji: Kutengeneza seva
+## Zoezi: Kuunda seva
 
-Kutengeneza seva, unahitaji kufuata hatua hizi:
+Chagua lugha moja na ufuate sehemu yake katika kila hatua. Ili kuunda seva:
 
 - Sakinisha MCP SDK.
-- Unda mradi na usanidi muundo wa mradi.
+- Unda mradi na usanidi muundo wake.
 - Andika msimbo wa seva.
 - Jaribu seva.
 
-### -1- Tengeneza mradi
+### -1- Unda mradi
 
 #### TypeScript
 
+Tumia suluhisho la [TypeScript lililojumuishwa kwenye hifadhi](solution/typescript/README.md), au unda mradi mpya wa moduli ya ES:
+
 ```sh
-# Unda saraka ya mradi na anzisha mradi wa npm
-mkdir calculator-server
-cd calculator-server
+mkdir mcp-server
+cd mcp-server
 npm init -y
+npm pkg set type=module
+npm pkg set "scripts.build=tsc" "scripts.start=node build/index.js"
 ```
 
 #### Python
 
 ```sh
-# Unda saraka ya mradi
+# Create project dir
 mkdir calculator-server
 cd calculator-server
-# Fungua jalada katika Visual Studio Code - Ruka hii kama unatumia IDE tofauti
+# Open the folder in Visual Studio Code - Skip this if you are using a different IDE
 code .
 ```
 
 #### .NET
 
 ```sh
-dotnet new console -n McpCalculatorServer
+dotnet new console -n McpCalculatorServer --framework net10.0
 cd McpCalculatorServer
 ```
 
 #### Java
 
-Kwa Java, tengeneza mradi wa Spring Boot:
+Kwa Java, unda mradi wa Spring Boot:
 
 ```bash
 curl https://start.spring.io/starter.zip \
   -d dependencies=web \
-  -d javaVersion=21 \
+  -d javaVersion=25 \
   -d type=maven-project \
   -d groupId=com.example \
   -d artifactId=calculator-server \
@@ -251,16 +239,14 @@ curl https://start.spring.io/starter.zip \
   -o calculator-server.zip
 ```
 
-Fungua faili la zip:
+Toa faili kutoka kwenye zip:
 
 ```bash
 unzip calculator-server.zip -d calculator-server
 cd calculator-server
-# hiari ondoa jaribio lisilotumika
-rm -rf src/test/java
 ```
 
-Ongeza usanidi kamili ufuatao kwenye faili yako *pom.xml*:
+Ongeza usanidi kamili ufuatao kwenye *pom.xml* faili:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -273,7 +259,7 @@ Ongeza usanidi kamili ufuatao kwenye faili yako *pom.xml*:
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.5.0</version>
+        <version>4.1.2</version>
         <relativePath />
     </parent>
 
@@ -286,9 +272,9 @@ Ongeza usanidi kamili ufuatao kwenye faili yako *pom.xml*:
 
     <!-- Properties -->
     <properties>
-        <java.version>21</java.version>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
+        <java.version>25</java.version>
+        <maven.compiler.source>25</maven.compiler.source>
+        <maven.compiler.target>25</maven.compiler.target>
     </properties>
 
     <!-- Spring AI BOM for version management -->
@@ -297,7 +283,7 @@ Ongeza usanidi kamili ufuatao kwenye faili yako *pom.xml*:
             <dependency>
                 <groupId>org.springframework.ai</groupId>
                 <artifactId>spring-ai-bom</artifactId>
-                <version>1.0.0-SNAPSHOT</version>
+                <version>2.1.0</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -332,33 +318,36 @@ Ongeza usanidi kamili ufuatao kwenye faili yako *pom.xml*:
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <configuration>
-                    <release>21</release>
+                    <release>25</release>
                 </configuration>
             </plugin>
         </plugins>
     </build>
-
-    <!-- Repositories for Spring AI snapshots -->
-    <repositories>
-        <repository>
-            <id>spring-milestones</id>
-            <name>Spring Milestones</name>
-            <url>https://repo.spring.io/milestone</url>
-            <snapshots>
-                <enabled>false</enabled>
-            </snapshots>
-        </repository>
-        <repository>
-            <id>spring-snapshots</id>
-            <name>Spring Snapshots</name>
-            <url>https://repo.spring.io/snapshot</url>
-            <releases>
-                <enabled>false</enabled>
-            </releases>
-        </repository>
-    </repositories>
 </project>
 ```
+
+Sampuli iliyojumuishwa kwenye hifadhi hutumia Spring Boot 4.1.2, Spring AI 2.1.0, MCP Java SDK
+2.2.0 na Java 25. Hakuna hazina za snapshot au milestone zinazohitajika.
+
+Chagua itifaki ya kisasa inayojitosheleza, inayotolewa kwenye `/mcp`, katika
+*src/main/resources/application.properties*. Usiegemee kwenye
+chaguo-msingi la usafirishaji wala kutumia hali ya zamani ya Streamable HTTP inayotumia vipindi:
+
+```properties
+spring.application.name=calculator-server
+server.address=127.0.0.1
+
+# Serve MCP over the Streamable HTTP transport at http://localhost:8080/mcp
+spring.ai.mcp.server.name=calculator-server
+spring.ai.mcp.server.version=1.0.0
+spring.ai.mcp.server.protocol=MODERN
+```
+
+Kwa seva ya HTTP ya ndani, nakili
+[`TransportSecurityConfig.java`](../../../../03-GettingStarted/01-first-server/solution/java/src/main/java/com/microsoft/mcp/sample/server/config/TransportSecurityConfig.java)
+iliyojumuishwa kwenye hifadhi hadi kwenye njia ileile ya kifurushi katika mradi wako. Huthibitisha vichwa vya Host na Origin
+kwa ufikiaji wa loopback. Seva hii ni mfano wa ndani, si
+usambazaji uliolindwa.
 
 #### Rust
 
@@ -368,156 +357,99 @@ cd calculator-server
 cargo init
 ```
 
-### -2- Ongeza utegemezi
+### -2- Ongeza vitegemezi
 
-Sasa umeunda mradi wako, tuongeze utegemezi:
+Kwa kuwa sasa umeunda mradi wako, tuongeze vitegemezi:
 
 #### TypeScript
 
-```sh
-# Ikiwa bado haijafunguliwa, install TypeScript duniani kote
-npm install typescript -g
+Tumia Node.js 26.14.0 LTS. Sakinisha SDK iliyogawanywa, si kifurushi cha zamani cha monolithic:
 
-# Sakinisha MCP SDK na Zod kwa ajili ya uthibitishaji wa muundo
-npm install @modelcontextprotocol/sdk zod
-npm install -D @types/node typescript
+```sh
+npm install @modelcontextprotocol/server@2.4.0 zod@^4.6.7
+npm install --save-dev typescript @types/node
 ```
 
 #### Python
 
 ```sh
-# Unda mazingira pepe na usakinishe utegemezi
+# Create a virtual env and install dependencies
 python -m venv venv
 venv\Scripts\activate
-pip install "mcp[cli]"
+pip install "mcp[cli]>=2.3.0,<3"
 ```
+
+Kwenye macOS au Linux, washa mazingira kwa `source venv/bin/activate`
+badala yake.
 
 #### Java
 
 ```bash
-cd calculator-server
 ./mvnw clean install -DskipTests
 ```
 
 #### Rust
 
 ```sh
-cargo add rmcp --features server,transport-io
+cargo add rmcp@3.12.1 --features server,transport-io
 cargo add serde
 cargo add tokio --features rt-multi-thread
 ```
 
-### -3- Tengeneza mafaili ya mradi
+### -3- Unda faili za mradi
 
 #### TypeScript
 
-Fungua faili la *package.json* na badilisha yaliyomo kwa yafuatayo ili kuhakikisha unaweza kujenga na kuendesha seva:
-
-```json
-{
-  "name": "calculator-server",
-  "version": "1.0.0",
-  "main": "index.js",
-  "type": "module",
-  "scripts": {
-    "build": "tsc",
-    "start": "npm run build && node ./build/index.js",
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "A simple calculator server using Model Context Protocol",
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.16.0",
-    "zod": "^3.25.76"
-  },
-  "devDependencies": {
-    "@types/node": "^24.0.14",
-    "typescript": "^5.8.3"
-  }
-}
-```
-
-Tengeneza *tsconfig.json* na yaliyomo yafuatayo:
-
-```json
-{
-  "compilerOptions": {
-    "target": "ES2022",
-    "module": "Node16",
-    "moduleResolution": "Node16",
-    "outDir": "./build",
-    "rootDir": "./src",
-    "strict": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true
-  },
-  "include": ["src/**/*"],
-  "exclude": ["node_modules"]
-}
-```
-
-Tengeneza saraka kwa msimbo wako wa chanzo:
-
-```sh
-mkdir src
-touch src/index.ts
-```
+Kifurushi cha [suluhisho](../../../../03-GettingStarted/01-first-server/solution/typescript/package.json) kina faili ya lock inayohakikisha matokeo yanayoweza kuzalishwa tena na hati za ujenzi. Tumia yake ya `tsconfig.json`, unda `src/index.ts`, na ujenge kwa kutumia `npm run build`.
 
 #### Python
 
-Tengeneza faili *server.py*
-
-```sh
-touch server.py
-```
+Unda faili inayoitwa *server.py* katika kihariri chako.
 
 #### .NET
 
-Sakinisha vifurushi vya NuGet vinavyohitajika:
+Sakinisha vifurushi vinavyohitajika vya NuGet (somo hili linatumia .NET 10 SDK):
 
 ```sh
-dotnet add package ModelContextProtocol --prerelease
-dotnet add package Microsoft.Extensions.Hosting
+dotnet add package ModelContextProtocol --version 2.4.1
+dotnet add package Microsoft.Extensions.Hosting --version 10.0.15
 ```
 
 #### Java
 
-Kwa miradi ya Java Spring Boot, muundo wa mradi unatengenezwa moja kwa moja.
+Kwa miradi ya Java Spring Boot, muundo wa mradi huundwa kiotomatiki.
 
 #### Rust
 
-Kwa Rust, faili *src/main.rs* hutengenezwa kwa chaguo-msingi unapotekeleza `cargo init`. Fungua faili na futa msimbo wa chaguo-msingi.
+Kwa Rust, faili ya *src/main.rs* huundwa kwa chaguo-msingi unapoendesha `cargo init`. Fungua faili na ufute msimbo wa chaguo-msingi.
 
-### -4- Tengeneza msimbo wa seva
+### -4- Unda msimbo wa seva
 
 #### TypeScript
 
-Tengeneza faili *index.ts* na ongeza msimbo ufuatao:
+Ingiza seva ya kisasa na kiingilio cha uwasilishaji. Weka usajili katika kiwanda; kiingilio cha uwasilishaji huongeza ugunduzi, metadata ya kila ombi na sehemu za matokeo ya waya.
 
 ```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
- 
-// Unda seva ya MCP
-const server = new McpServer({
-  name: "Calculator MCP Server",
-  version: "1.0.0"
-});
-```
 
-Sasa una seva, lakini haifanyi mengi, twende tutaiboresha.
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" });
+  // Add the registrations from the next step here.
+  return server;
+}
+```
 
 #### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
 
-# Tengeneza seva ya MCP
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
+
+# Create an MCP server
+mcp = MCPServer("Demo")
 ```
 
 #### .NET
@@ -547,7 +479,7 @@ await builder.Build().RunAsync();
 
 #### Java
 
-Kwa Java, tengeneza sehemu kuu za seva. Kwanza, badilisha darasa kuu la programu:
+Kwa Java, unda vipengele vya msingi vya seva. Kwanza, rekebisha darasa kuu la programu:
 
 *src/main/java/com/microsoft/mcp/sample/server/McpServerApplication.java*:
 
@@ -575,7 +507,7 @@ public class McpServerApplication {
 }
 ```
 
-Tengeneza huduma ya calculator *src/main/java/com/microsoft/mcp/sample/server/service/CalculatorService.java*:
+Unda huduma ya kikokotoo *src/main/java/com/microsoft/mcp/sample/server/service/CalculatorService.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.service;
@@ -721,9 +653,13 @@ public class CalculatorService {
 }
 ```
 
-**Sehemu za hiari kwa huduma tayari kwa uzalishaji:**
+<details>
+<summary>Vipengele vya hiari vya uchunguzi wa Java</summary>
 
-Tengeneza usanidi wa kuanzisha *src/main/java/com/microsoft/mcp/sample/server/config/StartupConfig.java*:
+Nyongeza hizi haziulindi seva
+kwa matumizi ya uzalishaji; usambazaji wa mbali unahitaji vidhibiti vya ziada.
+
+Unda usanidi wa uanzishaji *src/main/java/com/microsoft/mcp/sample/server/config/StartupConfig.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.config;
@@ -740,7 +676,7 @@ public class StartupConfig {
         return args -> {
             System.out.println("\n" + "=".repeat(60));
             System.out.println("Calculator MCP Server is starting...");
-            System.out.println("SSE endpoint: http://localhost:8080/sse");
+            System.out.println("MCP endpoint (Streamable HTTP): http://localhost:8080/mcp");
             System.out.println("Health check: http://localhost:8080/actuator/health");
             System.out.println("=".repeat(60) + "\n");
         };
@@ -748,7 +684,7 @@ public class StartupConfig {
 }
 ```
 
-Tengeneza kidhibiti afya *src/main/java/com/microsoft/mcp/sample/server/controller/HealthController.java*:
+Unda kidhibiti cha afya *src/main/java/com/microsoft/mcp/sample/server/controller/HealthController.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.controller;
@@ -774,7 +710,7 @@ public class HealthController {
 }
 ```
 
-Tengeneza mshughulikiaji wa makosa *src/main/java/com/microsoft/mcp/sample/server/exception/GlobalExceptionHandler.java*:
+Unda kishughulikiaji cha vighairi *src/main/java/com/microsoft/mcp/sample/server/exception/GlobalExceptionHandler.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.exception;
@@ -804,14 +740,14 @@ public class GlobalExceptionHandler {
             this.message = message;
         }
 
-        // Vipataji
+        // Getters
         public String getCode() { return code; }
         public String getMessage() { return message; }
     }
 }
 ```
 
-Tengeneza bendera maalum *src/main/resources/banner.txt*:
+Unda bango maalum *src/main/resources/banner.txt*:
 
 ```text
 _____      _            _       _             
@@ -829,12 +765,12 @@ Spring Boot MCP Application
 
 #### Rust
 
-Ongeza msimbo ufuatao juu ya faili ya *src/main.rs*. Hii inaleta maktaba na moduli muhimu kwa seva yako ya MCP.
+Ongeza msimbo ufuatao mwanzoni mwa faili *src/main.rs* Hii huingiza maktaba na moduli zinazohitajika kwa seva yako ya MCP.
 
 ```rust
 use rmcp::{
-    handler::server::{router::tool::ToolRouter, tool::Parameters},
-    model::{ServerCapabilities, ServerInfo},
+    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
+    model::{ProtocolVersion, ServerCapabilities, ServerConfig},
     schemars, tool, tool_handler, tool_router,
     transport::stdio,
     ServerHandler, ServiceExt,
@@ -842,7 +778,7 @@ use rmcp::{
 use std::error::Error;
 ```
 
-Seva ya calculator itakuwa rahisi inayoweza kuongeza nambari mbili pamoja. Twende tuunde struct kuwakilisha ombi la calculator.
+Seva ya kikokotoo itakuwa rahisi na itaweza kujumlisha nambari mbili. Hebu tuunde muundo wa kuwakilisha ombi la kikokotoo.
 
 ```rust
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
@@ -852,7 +788,7 @@ pub struct CalculatorRequest {
 }
 ```
 
-Ifuatayo, unda struct kuwakilisha seva ya calculator. Struct hii itashikilia router ya zana, ambayo hutumika kusajili zana.
+Kisha, unda muundo wa kuwakilisha seva ya kikokotoo. Muundo huu utashikilia kipanga njia cha zana, kinachotumika kusajili zana.
 
 ```rust
 #[derive(Debug, Clone)]
@@ -861,7 +797,7 @@ pub struct Calculator {
 }
 ```
 
-Sasa, tunaweza kutekeleza struct `Calculator` kuunda mfano mpya wa seva na kutekeleza mshughulikiaji wa seva kutoa taarifa za seva.
+Sasa, tunaweza kutekeleza `Calculator` muundo ili kuunda mfano mpya wa seva na kutekeleza kidhibiti cha seva ili kutoa taarifa za seva.
 
 ```rust
 #[tool_router]
@@ -873,19 +809,21 @@ impl Calculator {
     }
 }
 
-#[tool_handler]
+#[tool_handler(router = self.tool_router)]
 impl ServerHandler for Calculator {
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo {
-            instructions: Some("A simple calculator tool".into()),
-            capabilities: ServerCapabilities::builder().enable_tools().build(),
-            ..Default::default()
-        }
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_protocol_version(ProtocolVersion::V_2026_07_28)
+            .with_instructions("A simple calculator tool")
+    }
+
+    fn supported_protocol_versions(&self) -> std::borrow::Cow<'static, [ProtocolVersion]> {
+        std::borrow::Cow::Borrowed(&[ProtocolVersion::V_2026_07_28])
     }
 }
 ```
 
-Hatimaye, tunahitaji kutekeleza kazi kuu kuanzisha seva. Kazi hii itaunda mfano wa struct `Calculator` na kuutumikia kupitia ingizo/majisohisho ya kawaida.
+Hatimaye, tunahitaji kutekeleza chaguo la kukokotoa kuu ili kuwasha seva. Chaguo hili la kukokotoa litaunda mfano wa `Calculator` muundo na kuuhudumia kupitia ingizo la kawaida/na towe.
 
 ```rust
 #[tokio::main]
@@ -896,26 +834,29 @@ async fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-Seva sasa imewekwa kutoa taarifa za msingi kuhusu yenyewe. Ifuatayo, tutaongeza chombo cha kufanya jumla.
+Sasa seva imewekwa ili kutoa taarifa za msingi kuihusu. Kisha, tutaongeza zana ya kufanya jumlisho.
 
-### -5- Kuongeza chombo na rasilimali
+### -5- Kuongeza zana na rasilimali
 
-Ongeza chombo na rasilimali kwa kuongeza msimbo ufuatao:
+Ongeza zana na rasilimali kwa kuongeza msimbo ufuatao:
 
 #### TypeScript
 
+Ndani ya kiwanda, sajili zana yenye schema kamili na kiolezo cha rasilimali:
+
 ```typescript
-server.tool(
-  "add",
-  { a: z.number(), b: z.number() },
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -925,46 +866,28 @@ server.resource(
 );
 ```
 
-Chombo chako kinapokea vigezo `a` na `b` na kinaendesha kazi inayotengeneza jibu la aina hii:
-
-```typescript
-{
-  contents: [{
-    type: "text", content: "some content"
-  }]
-}
-```
-
-Rasilimali yako inapatikana kupitia mnyororo "greeting" na inachukua kigezo `name` na kutengeneza jibu la kufanana na chombo:
-
-```typescript
-{
-  uri: "<href>",
-  text: "a text"
-}
-```
+Matokeo ya zana huwa na `content`; matokeo ya rasilimali huwa na `contents`. SDK huongeza `resultType: "complete"` kwenye mpaka wa mawasiliano.
 
 #### Python
 
 ```python
-# Ongeza chombo cha kuongeza
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
-
-# Ongeza rasilimali ya salamu ya hali ya mabadiliko
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 ```
 
-Katika msimbo ulio hapo juu tumetangaza:
+Katika msimbo uliotangulia tumefanya yafuatayo:
 
-- Chombo `add` kinachopokea vigezo `a` na `b`, zote ni nambari kamili.
-- Rasilimali iitwayo `greeting` inayopokea kigezo `name`.
+- Tumefafanua zana `add` inayopokea vigezo `a` na `b`, vyote vikiwa nambari kamili.
+- Tumeunda rasilimali inayoitwa `greeting` inayopokea kigezo `name`.
 
 #### .NET
 
@@ -981,11 +904,11 @@ public static class CalculatorTool
 
 #### Java
 
-Zana tayari zimetengenezwa katika hatua iliyopita.
+Zana tayari zimeundwa katika hatua iliyotangulia.
 
 #### Rust
 
-Ongeza chombo kipya ndani ya block ya `impl Calculator`:
+Ongeza zana mpya ndani ya `impl Calculator` kizuizi:
 
 ```rust
 #[tool(description = "Adds a and b")]
@@ -999,43 +922,36 @@ async fn add(
 
 ### -6- Msimbo wa mwisho
 
-Tuweke msimbo wa mwisho tunayohitaji ili seva ianze:
+Hebu tuongeze msimbo wa mwisho tunaohitaji ili seva iweze kuwashwa:
 
 #### TypeScript
 
-```typescript
-// Anza kupokea ujumbe kwenye stdin na kutuma ujumbe kwenye stdout
-const transport = new StdioServerTransport();
-await server.connect(transport);
-```
-
-Huu ni msimbo kamili:
+Toa huduma kwa kiwanda badala ya kuunganisha mwenyewe muunganisho wa zamani. Kamilisha `src/index.ts`:
 
 ```typescript
-// index.ts
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 
-// Unda seva ya MCP
+function createServer(): McpServer {
 const server = new McpServer({
-  name: "Calculator MCP Server",
+  name: "Demo",
   version: "1.0.0"
 });
 
-// Ongeza chombo cha jumla
-server.tool(
-  "add",
-  { a: z.number(), b: z.number() },
+// Add an addition tool
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-// Ongeza rasilimali ya salamu inayobadilika
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -1044,42 +960,62 @@ server.resource(
   })
 );
 
-// Anza kupokea ujumbe kwenye stdin na kutuma ujumbe kwenye stdout
-const transport = new StdioServerTransport();
-server.connect(transport);
+server.registerPrompt(
+  "review-code",
+  { argsSchema: z.object({ code: z.string() }) },
+  ({ code }) => ({
+    messages: [{
+      role: "user",
+      content: {
+        type: "text",
+        text: `Please review this code:\n\n${code}`
+      }
+    }]
+  })
+);
+
+return server;
+}
+
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
 #### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
-# Unda seva ya MCP
-mcp = FastMCP("Demo")
+# Create an MCP server
+mcp = MCPServer("Demo")
 
 
-# Ongeza chombo cha kuongeza
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
+@mcp.tool()
+def subtract(a: int, b: int) -> int:
+    """Subtract two numbers"""
+    return a - b
 
-# Ongeza rasilimali ya salamu ya mabadiliko
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 
-# Kipengele kikuu cha utekelezaji - hii inahitajika kuendesha seva
+
+# Main execution block - this is required to run the server
 if __name__ == "__main__":
     mcp.run()
 ```
 
 #### .NET
 
-Tengeneza faili Program.cs yenye yaliyomo yafuatayo:
+Unda faili ya Program.cs yenye maudhui yafuatayo:
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -1111,7 +1047,7 @@ public static class CalculatorTool
 
 #### Java
 
-Darasa lako kuu la programu linapaswa kuonekana kama hili:
+Darasa lako kamili la programu kuu linapaswa kuonekana hivi:
 
 ```java
 // McpServerApplication.java
@@ -1140,17 +1076,22 @@ public class McpServerApplication {
 
 #### Rust
 
-Msimbo wa mwisho kwa seva ya Rust unapaswa kuonekana kama huu:
+Msimbo wa mwisho wa seva ya Rust unapaswa kuonekana hivi:
 
 ```rust
 use rmcp::{
     ServerHandler, ServiceExt,
-    handler::server::{router::tool::ToolRouter, tool::Parameters},
-    model::{ServerCapabilities, ServerInfo},
+    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
+    model::{ProtocolVersion, ServerCapabilities, ServerConfig},
     schemars, tool, tool_handler, tool_router,
     transport::stdio,
 };
 use std::error::Error;
+
+#[derive(Debug, Clone)]
+pub struct Calculator {
+    tool_router: ToolRouter<Self>,
+}
 
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
 pub struct CalculatorRequest {
@@ -1158,9 +1099,10 @@ pub struct CalculatorRequest {
     pub b: f64,
 }
 
-#[derive(Debug, Clone)]
-pub struct Calculator {
-    tool_router: ToolRouter<Self>,
+impl Default for Calculator {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 #[tool_router]
@@ -1170,7 +1112,7 @@ impl Calculator {
             tool_router: Self::tool_router(),
         }
     }
-    
+
     #[tool(description = "Adds a and b")]
     async fn add(
         &self,
@@ -1180,14 +1122,16 @@ impl Calculator {
     }
 }
 
-#[tool_handler]
+#[tool_handler(router = self.tool_router)]
 impl ServerHandler for Calculator {
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo {
-            instructions: Some("A simple calculator tool".into()),
-            capabilities: ServerCapabilities::builder().enable_tools().build(),
-            ..Default::default()
-        }
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_protocol_version(ProtocolVersion::V_2026_07_28)
+            .with_instructions("A simple calculator tool")
+    }
+
+    fn supported_protocol_versions(&self) -> std::borrow::Cow<'static, [ProtocolVersion]> {
+        std::borrow::Cow::Borrowed(&[ProtocolVersion::V_2026_07_28])
     }
 }
 
@@ -1199,15 +1143,19 @@ async fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-### -7- Jaribu seva
+### -7- Kujaribu seva
 
-Anzisha seva kwa amri ifuatayo:
+Washa seva kwa amri ifuatayo:
 
 #### TypeScript
+
+Jenga kabla ya kuunganisha mteja:
 
 ```sh
 npm run build
 ```
+
+`npm start` husubiri JSON-RPC kupitia stdin. Kwa kawaida mteja au Inspector huanzisha mchakato huu wenyewe.
 
 #### Python
 
@@ -1215,14 +1163,14 @@ npm run build
 mcp run server.py
 ```
 
-> Ili kutumia MCP Inspector, tumia `mcp dev server.py` ambayo mara moja itaendesha Inspector na kutoa tokeni ya kikao ya wakala inayohitajika. Ikiwa unatumia `mcp run server.py`, utahitaji kuanzisha Inspector kwa mikono na kusanidi muunganisho.
+Seva husubiri mteja kupitia stdio. Isimamishe kwa Ctrl+C kabla ya kuanzisha
+Inspector, ambayo huanzisha mchakato wake wa seva.
 
 #### .NET
 
-Hakikisha uko ndani ya saraka ya mradi wako:
+Kutoka kwenye saraka ya mradi:
 
 ```sh
-cd McpCalculatorServer
 dotnet run
 ```
 
@@ -1235,151 +1183,150 @@ java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
 
 #### Rust
 
-Endesha amri zifuatazo kupanga na kuendesha seva:
+Tekeleza amri zifuatazo ili kupanga na kuendesha seva:
 
 ```sh
 cargo fmt
 cargo run
 ```
 
-### -8- Endesha kwa kutumia inspector
+### -8- Kuendesha kwa kutumia Inspector
 
-Inspector ni chombo kizuri kinachoweza kuanzisha seva yako na kukuruhusu kuingiliana nayo ili kujaribu kama inafanya kazi. Tuianzishe:
+Inspector ni zana bora inayoweza kuwasha seva yako na kukuwezesha kuingiliana nayo ili ujaribu kama inafanya kazi. Hebu tuiwashe:
 
 > [!NOTE]
-> inaweza kuonekana tofauti kwenye sehemu ya "amri" kwa kuwa ina amri ya kuendesha seva pamoja na runtime yako maalum/
+> inaweza kuonekana tofauti katika sehemu ya "command" kwa kuwa ina amri ya kuendesha seva kwa mazingira yako mahususi ya utekelezaji/
 
 #### TypeScript
 
+Endesha Inspector 2.18.0 huku ugunduzi wa kisasa ukiwashwa:
+
 ```sh
-npx @modelcontextprotocol/inspector node build/index.js
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-au uiongeze kwenye *package.json* kama ifuatavyo: `"inspector": "npx @modelcontextprotocol/inspector node build/index.js"` kisha endesha `npm run inspector`
+Chagua enzi ya itifaki **ya kisasa** pia katika kiolesura cha Inspector. Mteja lazima abainishe `2026-07-28`; chaguo-msingi la mteja wa SDK ni ya zamani.
 
 #### Python
 
-Python inazunguka chombo cha Node.js kinachoitwa inspector. Inawezekana kuita chombo hicho kama ifuatavyo:
+Kutoka kwenye saraka iliyo na `server.py`, anzisha Inspector iliyobainishwa:
 
 ```sh
-mcp dev server.py
+npx @modelcontextprotocol/inspector@2.18.0 mcp run server.py
 ```
 
-
-Hata hivyo, haitekelezi mbinu zote zinazopatikana kwenye chombo hivyo unashauriwa kuendesha chombo cha Node.js moja kwa moja kama ifuatavyo:
-
-```sh
-npx @modelcontextprotocol/inspector mcp run server.py
-```
-
-Ikiwa unatumia chombo au IDE kinachokuwezesha kupanga amri na hoja za kuendesha skripti, 
-hakikisha kuweka `python` kwenye sehemu ya `Command` na `server.py` kama `Arguments`. Hii inahakikisha skripti inaendeshwa kwa usahihi.
+Ikiwa unatumia zana au IDE inayokuruhusu kusanidi amri na hoja za kuendesha hati, 
+hakikisha umeweka `python` kwenye sehemu ya `Command` na `server.py` kama `Arguments`. Hii huhakikisha kuwa hati inaendeshwa kwa usahihi.
 
 #### .NET
 
-Hakikisha uko kwenye saraka ya mradi wako:
+Kutoka kwenye saraka ya mradi:
 
 ```sh
-cd McpCalculatorServer
-npx @modelcontextprotocol/inspector dotnet run
+npx @modelcontextprotocol/inspector@2.18.0 dotnet run
 ```
 
 #### Java
 
-Hakikisha server ya kalkuleta inafanya kazi
-Kisha endesha mtafiti:
+Hakikisha seva yako ya kikokotoo inaendeshwa, kisha anzisha Inspector:
 
 ```cmd
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
-Kwenye kiolesura cha wavuti cha mtafiti:
+Katika kiolesura cha wavuti cha Inspector:
 
-1. Chagua "SSE" kama aina ya usafirishaji
-2. Weka URL kuwa: `http://localhost:8080/sse`
-3. Bonyeza "Connect"
+1. Chagua "Streamable HTTP" kama aina ya usafirishaji
+2. Weka URL hii: `http://127.0.0.1:8080/mcp`
+3. Bofya "Connect"
 
-![Connect](../../../../translated_images/sw/tool.163d33e3ee307e20.webp)
+Picha ya skrini ifuatayo ya zamani ya Inspector 0.10.2 inaonyesha matokeo ya zana. Ina
+onyesha usafirishaji wa HTTP+SSE ulioacha kutumika, si usanidi wa sasa wa Java ulio hapo juu.
 
-**Sasa umeunganishwa na server**
-**Sehemu ya kupima server ya Java imekamilika sasa**
+![Inspector 0.10.2 ikionyesha matokeo ya kugawanya kupitia HTTP+SSE ya zamani.](../../../../translated_images/sw/tool.163d33e3ee307e20.webp)
 
-Sehemu inayofuata ni kuhusu kuingiliana na server.
+Kisha, wasiliana na seva.
 
-Unapaswa kuona kiolesura cha mtumiaji kama ifuatavyo:
+Picha mbili za skrini zifuatazo zinaonyesha Inspector 0.8.0 yenye seva tofauti ya stdio.
+Zinaonyesha hali ya muunganisho pekee, si usanidi wa Java au mpangilio wa sasa wa
+Inspector.
 
-![Connect](../../../../translated_images/sw/connect.141db0b2bd05f096.webp)
+![Inspector 0.8.0 ikionyesha seva ya stdio iliyokatika muunganisho na kitufe cha Connect.](../../../../translated_images/sw/connect.141db0b2bd05f096.webp)
 
-1. Unganisha na server kwa kuchagua kitufe cha Connect
-  Mara ukiunganisha na server, sasa unapaswa kuona ifuatayo:
+1. Unganisha kwenye seva. Picha ya zamani ya skrini iliyo hapa chini inaonyesha kiashirio cha kijani cha
+   **Imeunganishwa** .
 
-  ![Connected](../../../../translated_images/sw/connected.73d1e042c24075d3.webp)
+   ![Inspector 0.8.0 ikionyesha seva ya stdio iliyounganishwa na kiashirio cha kijani cha Imeunganishwa.](../../../../translated_images/sw/connected.73d1e042c24075d3.webp)
 
-1. Chagua "Tools" na "listTools", unapaswa kuona "Add" ionekane, chagua "Add" na jaza thamani za vigezo.
+1. Chagua **Zana**, ili kuorodhesha zana, chagua `add`, kisha ujaze thamani za vigezo.
 
-  Unapaswa kuona majibu yafuatayo, yaani matokeo kutoka kwa chombo cha "add":
+   Picha ya zamani ya skrini ya stdio iliyo hapa chini inaonyesha matokeo ya `add` :
 
-  ![Result of running add](../../../../translated_images/sw/ran-tool.a5a6ee878c1369ec.webp)
+   ![Inspector 0.8.0 ikionyesha ingizo za jumlisho 7 na 9 na matokeo 16.](../../../../translated_images/sw/ran-tool.a5a6ee878c1369ec.webp)
 
-Hongera, umefanikiwa kuunda na kuendesha server yako ya kwanza!
+Hongera, umeweza kuunda na kuendesha seva yako ya kwanza!
 
 #### Rust
 
-Kuendesha server ya Rust kwa MCP Inspector CLI, tumia amri ifuatayo:
+Ili kuendesha seva ya Rust kwa kutumia CLI ya MCP Inspector, tumia amri ifuatayo:
 
 ```sh
-npx @modelcontextprotocol/inspector cargo run --cli --method tools/call --tool-name add --tool-arg a=1 b=2
+npx @modelcontextprotocol/inspector@2.18.0 --cli cargo run --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
 ### SDK Rasmi
 
 MCP hutoa SDK rasmi kwa lugha nyingi:
 
-- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - Inatunzwa kwa ushirikiano na Microsoft
-- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - Inatunzwa kwa ushirikiano na Spring AI
-- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - Utekelezaji rasmi wa TypeScript
-- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - Utekelezaji rasmi wa Python
-- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - Utekelezaji rasmi wa Kotlin
-- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - Inatunzwa kwa ushirikiano na Loopwork AI
-- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - Utekelezaji rasmi wa Rust
+- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - Hudumishwa kwa ushirikiano na Microsoft
+- [SDK ya Java](https://github.com/modelcontextprotocol/java-sdk) - Hudumishwa kwa ushirikiano na Spring AI
+- [SDK ya TypeScript](https://github.com/modelcontextprotocol/typescript-sdk) - Utekelezaji rasmi wa TypeScript
+- [SDK ya Python](https://github.com/modelcontextprotocol/python-sdk) - Utekelezaji rasmi wa Python
+- [SDK ya Kotlin](https://github.com/modelcontextprotocol/kotlin-sdk) - Utekelezaji rasmi wa Kotlin
+- [SDK ya Swift](https://github.com/modelcontextprotocol/swift-sdk) - Hudumishwa kwa ushirikiano na Loopwork AI
+- [SDK ya Rust](https://github.com/modelcontextprotocol/rust-sdk) - Utekelezaji rasmi wa Rust
 
-## Muhimu Kuu
+## Mambo Muhimu ya Kukumbuka
 
-- Kuweka mazingira ya maendeleo ya MCP ni rahisi kwa kutumia SDK za lugha maalumu
-- Kujenga server za MCP kunahusisha kuunda na kusajili zana zilizo na miundo wazi
-- Kupima na kutatua matatizo ni muhimu kwa utekelezaji wa MCP unaotegemewa
+- Kuweka mazingira ya uundaji wa MCP ni rahisi kwa kutumia SDK zinazolenga lugha mahususi
+- Kuunda seva za MCP kunahusisha kuunda na kusajili zana zenye schema zilizo wazi
+- Kujaribu na kutatua hitilafu ni muhimu ili utekelezaji wa MCP uweze kutegemewa
 
-## Sampuli
+## Kagua uelewa wako
 
-- [Java Calculator](../samples/java/calculator/README.md)
-- [.NET Calculator](../../../../03-GettingStarted/samples/csharp)
-- [JavaScript Calculator](../samples/javascript/README.md)
-- [TypeScript Calculator](../samples/typescript/README.md)
-- [Python Calculator](../../../../03-GettingStarted/samples/python)
-- [Rust Calculator](../../../../03-GettingStarted/samples/rust)
+Nini hutokea mteja anapoiita zana ya seva? Seva huendesha
+kidhibiti cha zana na kurudisha matokeo yake kwa mteja. Kidhibiti salama lazima kihakiki
+ingizo zake.
 
-## Kazi ya Nyumbani
+## Mifano
 
-Unda server rahisi ya MCP na chombo cha chaguo lako:
+- [Kikokotoo cha Java](../samples/java/calculator/README.md)
+- [Kikokotoo cha .NET](../../../../03-GettingStarted/samples/csharp)
+- [Kikokotoo cha JavaScript](../samples/javascript/README.md)
+- [Kikokotoo cha TypeScript](../samples/typescript/README.md)
+- [Kikokotoo cha Python](../../../../03-GettingStarted/samples/python)
+- [Kikokotoo cha Rust](../../../../03-GettingStarted/samples/rust)
 
-1. Tekeleza chombo hicho katika lugha unayopendelea (.NET, Java, Python, TypeScript, au Rust).
-2. Eleza vigezo vya ingizo na thamani zitakazorejeshwa.
-3. Endesha chombo cha mtafiti ili kuhakikisha server inafanya kazi kama ilivyo kusudiwa.
-4. Pima utekelezaji na viingizo mbalimbali.
+## Kazi ya Kufanya
+
+Unda seva rahisi ya MCP yenye zana unayochagua:
+
+1. Tekeleza zana hiyo kwa lugha unayoipendelea (.NET, Java, Python, TypeScript, au Rust).
+2. Fafanua vigezo vya ingizo na thamani za kurudisha.
+3. Endesha zana ya Inspector ili kuhakikisha seva inafanya kazi inavyotarajiwa.
+4. Jaribu utekelezaji kwa kutumia ingizo mbalimbali.
 
 ## Suluhisho
 
-[Solution](./solution/README.md)
+[Suluhisho](./solution/README.md)
 
-## Rasilimali Zaidi
+## Nyenzo za Ziada
 
-- [Jenga Maajenti kwa kutumia Model Context Protocol kwenye Azure](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
-- [MCP ya Mbali na Azure Container Apps (Node.js/TypeScript/JavaScript)](https://learn.microsoft.com/samples/azure-samples/mcp-container-ts/mcp-container-ts/)
-- [.NET OpenAI MCP Agent](https://learn.microsoft.com/samples/azure-samples/openai-mcp-agent-dotnet/openai-mcp-agent-dotnet/)
+- [Jenga Mawakala kwa kutumia Model Context Protocol kwenye Azure](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
 
-## Nini Kinachofuata
+## Nini kinachofuata
 
-Ifuatayo: [Kuanza na Wateja wa MCP](../02-client/README.md)
+Inayofuata: [Kuanza kutumia Wateja wa MCP](../02-client/README.md)
 
 ---
 

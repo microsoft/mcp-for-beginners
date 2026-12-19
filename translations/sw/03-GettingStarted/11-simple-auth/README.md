@@ -1,25 +1,44 @@
 # Uthibitishaji rahisi
 
-MCP SDKs zinaunga mkono matumizi ya OAuth 2.1 ambayo ni mchakato mgumu unaojumuisha dhana kama seva ya uthibitishaji, seva ya rasilimali, kutuma nyaraka za uthibitisho, kupata msimbo, kubadilisha msimbo kwa tokeni ya bearer hadi hatimaye uweze kupata data zako za rasilimali. Ikiwa haujajihusisha na OAuth ambayo ni jambo zuri kutekeleza, ni wazo zuri kuanza na kiwango fulani cha msingi cha uthibitishaji na kujenga usalama bora zaidi. Ndiyo maana sura hii ipo, kukuandaa kwa uthibitishaji wa hali ya juu zaidi.
+Somo hili linalenga [Uainishaji wa MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Uthibitishaji, tunamaanisha nini?
+**Kiwango:** Cha kati. **Makadirio ya muda:** Dakika 60–120, bila kujumuisha usanidi.
+**Sharti la awali:** [Usalama wa MCP](../../02-Security/README.md) na seva ya MCP ya ndani inayofanya kazi.
+hapa.
 
-Uthibitishaji ni kifupi cha authentication na authorization. Wazo ni kwamba tunahitaji kufanya mambo mawili:
+**Mfululizo wa masomo:** [Iliyotangulia: Usalama wa MCP](../../02-Security/README.md) |
+[Linalofuata: OAuth kwa MCP](../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
-- **Authentication**, ambayo ni mchakato wa kubaini kama tunawaruhusu mtu kuingia nyumbani kwetu, kwamba wana haki ya kuwa "hapa" yaani kupata ufikiaji wa seva yetu ya rasilimali ambapo huduma za MCP Server zipo.
-- **Authorization**, ni mchakato wa kugundua kama mtumiaji anapaswa kupata rasilimali fulani alizoziomba, kwa mfano maagizo haya au bidhaa hizi au kama wanaruhusiwa kusoma maudhui lakini si kufuta kama mfano mwingine.
+Somo hili linatanguliza vitambulisho na uthibitishaji wa tokeni kabla ya somo la OAuth
+linalofuata. Seva ya uidhinishaji hutoa tokeni za ufikiaji; seva ya MCP ni
+seva ya rasilimali inayozithibitisha kabla ya kuruhusu ufikiaji. Mfano wa Python
+unahitaji mtoaji wa nje. Mifano ya TypeScript hutumia vitambulisho vya ndani vya kufundishia
+na si utekelezaji kamili wa OAuth.
 
-## Nyaraka za uthibitisho: jinsi tunavyoambia mfumo sisi ni nani
+## Tunamaanisha nini tunaposema uthibitishaji na uidhinishaji?
 
-Vizuri, wengi wa waendelezaji wa mtandao hufikiria kutoa nyaraka za uthibitisho kwa seva, kawaida ni siri inayosema kama wanaruhusiwa kuwa hapa "Authentication". Hii ni kawaida kuwa toleo la base64 lililohifadhiwa la jina la mtumiaji na nywila au ufunguo wa API unaotambulisha mtumiaji fulani kwa kipekee.
+Auth ni ufupisho wa uthibitishaji na uidhinishaji. Wazo ni kwamba tunahitaji kufanya mambo mawili:
 
-Hii inahusisha kutuma kupitia kichwa kinachoitwa "Authorization" kama ifuatavyo:
+- **Uthibitishaji** hubainisha utambulisho wa mpigaji.
+- **Uidhinishaji**, ni mchakato wa kubaini kama mtumiaji anapaswa kufikia rasilimali hizi mahususi anazoomba, kwa mfano oda au bidhaa hizi, au kama anaruhusiwa kusoma maudhui lakini si kuyafuta.
 
-```json
-{ "Authorization": "secret123" }
+## Vitambulisho: jinsi tunavyoiambia mfumo sisi ni nani
+
+Mteja huwasilisha kitambulisho kwa seva. Mifano ni pamoja na nenosiri,
+ufunguo wa API au tokeni ya ufikiaji. Ufunguo wa API au tokeni ya bearer si lazima utambulishe
+mtu mahususi.
+
+Hii inahusisha kuituma kupitia kichwa kinachoitwa "Authorization", kama ifuatavyo:
+
+```http
+Authorization: Bearer secret123
 ```
 
-Hii kawaida huitwa uthibitishaji wa msingi. Mtiririko mzima hufanya kazi kwa njia ifuatayo:
+Hii inaonyesha kitambulisho cha bearer katika mfano wa kufikirika, si uthibitishaji wa HTTP Basic. Basic hutumia muundo tofauti wa kichwa, `Authorization: Basic <base64(username:password)>`. Usiwahi kuweka aina yoyote ya siri moja kwa moja kwenye msimbo wa programu halisi. Mtiririko mzima hufanya kazi hivi:
+
+Mtumiaji huiomba data mteja. Mteja hutuma ombi na
+kitambulisho chake kwa seva. Seva hurudisha data au hujibu kwa
+401 ikiwa kitambulisho si halali.
 
 ```mermaid
 sequenceDiagram
@@ -27,546 +46,490 @@ sequenceDiagram
    participant Client
    participant Server
 
-   User->>Client: nionyeshe data
-   Client->>Server: nionyeshe data, hii ni cheti changu
-   Server-->>Client: 1a, nakujua, hii ni data yako
-   Server-->>Client: 1b, sikukujua, 401 
+   User->>Client: show me data
+   Client->>Server: show me data, here's my credential
+   Server-->>Client: 1a, I know you, here's your data
+   Server-->>Client: 1b, I don't know you, 401 
 ```
 
-Sasa tunapoelewa jinsi inavyofanya kazi kutoka mtazamo wa mtiririko, tunaiwekaje? Vizuri, seva nyingi za mtandao zina dhana ya middleware, kipande cha msimbo kinachoendeshwa kama sehemu ya ombi ambayo inaweza kuthibitisha nyaraka za uthibitisho, na ikiwa ni halali basi inaweza kuruhusu ombi kupitishwa. Ikiwa ombi halina nyaraka halali basi unapata kosa la uthibitishaji. Tuwe tazame jinsi hii inaweza kutekelezwa:
+Tabaka la uthibitishaji hukagua vitambulisho kabla ya kidhibiti cha MCP kuendeshwa.
+Zoezi la [Python](#-2--implement-a-middleware-for-the-server) husanidi
+SDK ili kuthibitisha tokeni zinazotolewa na mtoaji na kuhitaji `Admin.Write` wigo huo.
+Pia hukagua kwamba ombi lisilo na vitambulisho hupokea changamoto ya 401.
+Zoezi la mteja wa [TypeScript](#-3--send-web-request-with-credential-via-header)
+hutuma tokeni ya bearer kwa seva ya ndani ya kufundishia.
 
-**Python**
+Mfano wa msingi wa Python unahitaji `mcp:read` badala yake; omba tokeni yenye
+wigo unaohitajika na seva unayoendesha.
 
-```python
-class AuthMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
+Seva hukataa vitambulisho visivyopo au visivyo halali kwa 401. Kitambulisho halali
+kisicho na ruhusa kinaweza kupokea 403.
 
-        has_header = request.headers.get("Authorization")
-        if not has_header:
-            print("-> Missing Authorization header!")
-            return Response(status_code=401, content="Unauthorized")
+## Zoezi: Tekeleza uthibitishaji
 
-        if not valid_token(has_header):
-            print("-> Invalid token!")
-            return Response(status_code=403, content="Forbidden")
-
-        print("Valid token, proceeding...")
-       
-        response = await call_next(request)
-        # ongeza vichwa vya wateja au badilisha jibu kwa njia fulani
-        return response
-
-
-starlette_app.add_middleware(CustomHeaderMiddleware)
-```
-
-Hapa tuna:
-
-- Tumeunda middleware iitwayo `AuthMiddleware` ambapo njia yake `dispatch` inaitwa na seva ya mtandao.
-- Tumeongeza middleware kwenye seva ya mtandao:
-
-    ```python
-    starlette_app.add_middleware(AuthMiddleware)
-    ```
-
-- Tumeandika lohiki ya uthibitishaji inayopima kama kichwa cha Authorization kipo na kama siri inayotumwa ni halali:
-
-    ```python
-    has_header = request.headers.get("Authorization")
-    if not has_header:
-        print("-> Missing Authorization header!")
-        return Response(status_code=401, content="Unauthorized")
-
-    if not valid_token(has_header):
-        print("-> Invalid token!")
-        return Response(status_code=403, content="Forbidden")
-    ```
-
-    ikiwa siri iko na ni halali basi tunaruhusu ombi kupita kwa kuitwa `call_next` na kurudisha jibu.
-
-    ```python
-    response = await call_next(request)
-    # ongeza vichwa vya mteja au badilisha majibu kwa njia fulani
-    return response
-    ```
-
-Jinsi inavyofanya kazi ni kwamba ikiwa ombi la mtandao linafanywa kuelekea seva middleware itaitwa na kutokana na utekelezaji wake itaruhusu ombi kupita au kurudisha kosa linaloonyesha mteja haruhusiwi kuendelea.
-
-**TypeScript**
-
-Hapa tunaunda middleware kwa kutumia fremu maarufu ya Express na kukamata ombi kabla halijafikia MCP Server. Hii hapa ni msimbo wa hilo:
-
-```typescript
-function isValid(secret) {
-    return secret === "secret123";
-}
-
-app.use((req, res, next) => {
-    // 1. Kichwa cha idhini kiko?
-    if(!req.headers["Authorization"]) {
-        res.status(401).send('Unauthorized');
-    }
-    
-    let token = req.headers["Authorization"];
-
-    // 2. Angalia uhalali.
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-    }
-
-   
-    console.log('Middleware executed');
-    // 3. Pitia ombi hadi hatua inayofuata katika mchakato wa ombi.
-    next();
-});
-```
-
-Katika msimbo huu tunafanya:
-
-1. Kukagua kama kichwa cha Authorization kipo, kama hakipo tunatuma kosa la 401.
-2. Kuhakikisha nyaraka/token ni halali, kama si halali tunatuma kosa la 403.
-3. Hatimaye ruhusu ombi kuendelea katika mnyororo wa maombi na kurudisha rasilimali zilizombwa.
-
-## Zoefa: Tekeleza uthibitishaji
-
-Hebu tuchukue maarifa yetu na tujaribu kuutekeleza. Hapa ni mpango:
+Tuchukue maarifa yetu na tujaribu kuyatekeleza. Mpango ni huu:
 
 Seva
 
-- Unda seva ya mtandao na mfano wa MCP.
-- Tekeleza middleware kwa seva.
+- Unda seva ya wavuti na tukio la MCP.
+- Tekeleza middleware ya seva.
 
-Mteja
+Mteja 
 
-- Tuma ombi la mtandao, na nyaraka za uthibitisho, kupitia kichwa.
+- Tuma ombi la wavuti lenye kitambulisho kupitia kichwa.
 
-### -1- Unda seva ya mtandao na mfano wa MCP
+### -1- Unda seva ya wavuti na tukio la MCP
 
-> [!WARNING]
-> Mfano wa TypeScript hapa chini unalenga MCP `2025-11-25`. Unafuatilia usafirishaji
-> kwa `mcp-session-id` na si mfano wa usafirishaji wa sasa `2026-07-28`. MCP
-> `2026-07-28` unatoa ufafanuzi wa kuondoa mkutano wa `initialize` na kitambulisho cha itifaki; utekelezaji mpya
-> hutumia maombi yaliyojitegemea. Angalia
-> [Nini Kilibadilika katika MCP: Ufafanuzi wa 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md).
+> [!NOTE]
+> Mifano ya TypeScript hutumia SDK ya moduli 2.4.0 yenye
+> maombi `2026-07-28` yanayojitosheleza na yaliyothibitishwa. Hakuna mabadilishano ya kuanzisha
+> wala kitambulisho cha kipindi cha itifaki. Tazama
+> [Mabadiliko katika MCP: Uainishaji wa 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md).
 
-Katika hatua yetu ya kwanza, tunahitaji kuunda mfano wa seva ya mtandao na MCP Server.
+Katika hatua yetu ya kwanza, tunahitaji kuunda tukio la seva ya wavuti na seva ya MCP.
 
 **Python**
 
-Hapa tunaunda mfano wa MCP server, tunaunda app ya starlette ya mtandao na kuitoa mwenyeji kwa uvicorn.
+Unda seva ya MCP kwa kutumia violesura vya uthibitishaji vya SDK ya Python 2.3.0
+na uendeshe programu yake ya HTTP isiyotumia hali. Fuata
+[usanidi wa mfano wa msingi](./code/basic/python/README.md) au
+[usanidi wa suluhisho](./solution/python/README.md) katika mazingira tofauti.
 
 ```python
-# kuunda seva ya MCP
+"""An OAuth protected MCP resource server; tokens come from an external issuer."""
 
-app = FastMCP(
-    name="MCP Resource Server",
-    instructions="Resource Server that validates tokens via Authorization Server introspection",
-    host=settings["host"],
-    port=settings["port"],
-    debug=True
+from datetime import datetime, timezone
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+from pydantic import AnyHttpUrl
+from mcp.server import MCPServer
+from mcp.server.auth.settings import AuthSettings
+from mcp.server.transport_security import TransportSecuritySettings
+
+from util import JWTVerifier
+
+
+def create_server(issuer: str, resource: str, jwks_url: str) -> MCPServer:
+    """Configure the verifier and RFC 9728 metadata together."""
+    server = MCPServer(
+        "Protected clock",
+        token_verifier=JWTVerifier(issuer, resource, jwks_url),
+        auth=AuthSettings(
+            issuer_url=AnyHttpUrl(issuer),
+            resource_server_url=AnyHttpUrl(resource),
+            required_scopes=["Admin.Write"],
+            validate_token_resource=True,
+        ),
+    )
+
+    @server.tool()
+    def get_time() -> dict[str, str | float]:
+        """Return the current UTC time to authorized callers."""
+        now = datetime.now(timezone.utc)
+        return {"current_time": now.isoformat(), "timezone": "UTC", "timestamp": now.timestamp()}
+
+    return server
+
+
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
 )
 
-# kuunda programu ya wavuti ya starlette
-starlette_app = app.streamable_http_app()
 
-# kuhudumia programu kupitia uvicorn
-async def run(starlette_app):
-    import uvicorn
-    config = uvicorn.Config(
-            starlette_app,
-            host=app.settings.host,
-            port=app.settings.port,
-            log_level=app.settings.log_level.lower(),
-        )
-    server = uvicorn.Server(config)
-    await server.serve()
-
-run(starlette_app)
+if __name__ == "__main__":
+    load_dotenv(Path(__file__).with_name(".env"))
+    mcp = create_server(os.environ["OAUTH_ISSUER"], os.environ["MCP_RESOURCE"], os.environ["OAUTH_JWKS_URL"])
+    mcp.run(
+        transport="streamable-http", host="127.0.0.1", port=8000,
+        stateless_http=True, transport_security=security,
+    )
 ```
 
-Katika msimbo huu tunafanya:
+Katika msimbo huu tunafanya yafuatayo:
 
-- Unda MCP Server.
-- Tengeneza app ya starlette kutoka MCP Server, `app.streamable_http_app()`.
-- Tolea mwenyeji na tumia uvicorn `server.serve()` kuhudumia app.
+- Sanidi kithibitishaji, wigo unaohitajika na metadata ya rasilimali iliyolindwa.
+- Sajili zana ya saa na uendeshe seva kwenye loopback huku ukikagua Host na Origin.
 
 **TypeScript**
 
-Hapa tunaunda mfano wa MCP Server.
+Hapa tunaunda tukio la seva ya MCP.
 
 ```typescript
-const server = new McpServer({
-      name: "example-server",
-      version: "1.0.0"
-    });
-
-    // ... weka rasilimali za seva, zana, na maagizo ...
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { toNodeHandler } from "@modelcontextprotocol/node";
 ```
 
-Uundaji huu wa MCP Server utatakiwa kufanyika ndani ya ufafanuzi wa njia ya POST /mcp, basi tuchukue msimbo ulio hapo juu na kuuweka kama ifuatavyo:
+Tumia `createMcpHandler` kuunda seva mpya kwa kila ombi. Thibitisha kabla ya kupeleka ombi kwa `toNodeHandler`; usihifadhi usafirishaji wa vipindi:
 
 ```typescript
-import express from "express";
-import { randomUUID } from "node:crypto";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js"
+import { createServer } from "node:http";
+import { timingSafeEqual } from "node:crypto";
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { localhostHostValidation, toNodeHandler } from "@modelcontextprotocol/node";
 
-const app = express();
-app.use(express.json());
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN to a random local teaching token");
+const expected = Buffer.from(`Bearer ${token}`);
+const port = Number(process.env.PORT ?? 8000);
+const allowedOrigins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
+const validHost = localhostHostValidation();
+const handler = toNodeHandler(createMcpHandler(() => {
+  const server = new McpServer({ name: "example-server", version: "1.0.0" });
+  server.registerTool("get-current-time", { description: "Get the current UTC time" }, async () => ({
+    content: [{ type: "text", text: new Date().toISOString() }],
+  }));
+  return server;
+}, { legacy: "reject" }), { onerror: console.error });
 
-// Ramani ya kuhifadhi usafirishaji kwa kitambulisho cha kikao
-const transports: { [sessionId: string]: StreamableHTTPServerTransport } = {};
-
-// Shughulikia maombi ya POST kwa mawasiliano ya mteja-kwa-server
-app.post('/mcp', async (req, res) => {
-  // Angalia kama kuna kitambulisho cha kikao kilicho tayari
-  const sessionId = req.headers['mcp-session-id'] as string | undefined;
-  let transport: StreamableHTTPServerTransport;
-
-  if (sessionId && transports[sessionId]) {
-    // Tumia tena usafirishaji uliopo
-    transport = transports[sessionId];
-  } else if (!sessionId && isInitializeRequest(req.body)) {
-    // Ombi jipya la kuanzisha
-    transport = new StreamableHTTPServerTransport({
-      sessionIdGenerator: () => randomUUID(),
-      onsessioninitialized: (sessionId) => {
-        // Hifadhi usafirishaji kwa kitambulisho cha kikao
-        transports[sessionId] = transport;
-      },
-      // Ulinzi wa kuanzisha upya DNS umetimizwa kiasili kwa ajili ya ulinganifu wa nyuma. Ikiwa unaendesha seva hii
-      // kikazi, hakikisha kuweka:
-      // enableDnsRebindingProtection: kweli,
-      // allowedHosts: ['127.0.0.1'],
-    });
-
-    // Safisha usafirishaji unapo fungwa
-    transport.onclose = () => {
-      if (transport.sessionId) {
-        delete transports[transport.sessionId];
-      }
-    };
-    const server = new McpServer({
-      name: "example-server",
-      version: "1.0.0"
-    });
-
-    // ... panga rasilimali za seva, zana, na maelekezo ...
-
-    // Unganisha na seva ya MCP
-    await server.connect(transport);
-  } else {
-    // Ombi batili
-    res.status(400).json({
-      jsonrpc: '2.0',
-      error: {
-        code: -32000,
-        message: 'Bad Request: No valid session ID provided',
-      },
-      id: null,
-    });
+createServer(async (req, res) => {
+  if (!validHost(req, res)) return;
+  if (req.headers.origin && !allowedOrigins.has(req.headers.origin)) {
+    res.writeHead(403).end("Forbidden origin");
     return;
   }
-
-  // Shughulikia ombi
-  await transport.handleRequest(req, res, req.body);
-});
-
-// Mshughulikiaji unaoweza kutumika tena kwa maombi ya GET na DELETE
-const handleSessionRequest = async (req: express.Request, res: express.Response) => {
-  const sessionId = req.headers['mcp-session-id'] as string | undefined;
-  if (!sessionId || !transports[sessionId]) {
-    res.status(400).send('Invalid or missing session ID');
+  const supplied = Buffer.from(req.headers.authorization ?? "");
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+    res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-mcp-lesson"' }).end("Unauthorized");
     return;
   }
-  
-  const transport = transports[sessionId];
-  await transport.handleRequest(req, res);
-};
-
-// Shughulikia maombi ya GET kwa taarifa kutoka seva kwenda kwa mteja kupitia SSE
-app.get('/mcp', handleSessionRequest);
-
-// Shughulikia maombi ya DELETE kwa kumaliza kikao
-app.delete('/mcp', handleSessionRequest);
-
-app.listen(3000);
+  if (req.url !== "/mcp") { res.writeHead(404).end("Not found"); return; }
+  await handler(req, res);
+}).listen(port, "127.0.0.1", () => console.error(`MCP listening on http://127.0.0.1:${port}/mcp`));
 ```
 
-Sasa unaona jinsi uundaji wa MCP Server ulivyohamishwa ndani ya `app.post("/mcp")`.
+Kidhibiti huhudumia HTTP ya kisasa ya kila ombi. Hakianzishi vipindi wala kufungua mitiririko ya GET inayojitegemea.
 
-Tuelekee hatua inayofuata ya kuunda middleware ili tuweze kuangalia nyaraka za uthibitisho zinazoingia.
+Kisha, thibitisha kitambulisho kinachoingia kabla ya kushughulikia maombi ya MCP.
 
-### -2- Tekeleza middleware kwa seva
+### -2- Tekeleza middleware ya seva
 
-Twende kwenye sehemu ya middleware sasa. Hapa tutaunda middleware inayotafuta nyaraka katika kichwa cha `Authorization` na kuithibitisha. Ikiwa inakubalika basi ombi litaendelea kufanya kilichohitajika (kwa mfano orodha ya zana, soma rasilimali au chochote kinachohusiana na MCP).
+Tabaka la uthibitishaji hukagua kichwa cha `Authorization` kabla ombi
+halijaorodhesha zana, kusoma rasilimali au kuita kipengele kingine cha MCP. SDK ya Python
+hutoa tabaka hili; mfano wa TypeScript hukagua tokeni za ndani wenyewe.
 
 **Python**
 
-Kuunda middleware, tunahitaji kuunda darasa linalorithi kutoka `BaseHTTPMiddleware`. Kuna vipande viwili vya kuvutia:
-
-- Ombi `request`, ambalo tunasoma taarifa za kichwa.
-- `call_next` ambayo ni callback tunayohitaji kuitisha kama mteja ameleta nyaraka yanayokubalika.
-
-Kwanza, tunahitaji kushughulikia mgogoro wa ikiwa kichwa cha `Authorization` hakipo:
+SDK hutoa tabaka la uthibitishaji. Seva ikiwa inaendeshwa, kagua
+ombi lisilo na kichwa cha `Authorization` :
 
 ```python
-has_header = request.headers.get("Authorization")
+import httpx2
 
-# hakuna kichwa kilichopo, kosa na 401, vinginevyo endelea.
-if not has_header:
-    print("-> Missing Authorization header!")
-    return Response(status_code=401, content="Unauthorized")
+response = httpx2.post(
+    "http://127.0.0.1:8000/mcp",
+    headers={
+        "Accept": "application/json, text/event-stream",
+        "MCP-Protocol-Version": "2026-07-28",
+        "Mcp-Method": "server/discover",
+    },
+    json={
+        "jsonrpc": "2.0", "id": 1, "method": "server/discover",
+        "params": {"_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {},
+        }},
+    },
+)
+assert response.status_code == 401
+assert "resource_metadata=" in response.headers["WWW-Authenticate"]
 ```
 
-Hapa tunatuma ujumbe wa 401 unauthorized kwani mteja anashindwa uthibitishaji.
+Hapa tunatuma ujumbe wa 401 usioidhinishwa kwa sababu mteja ameshindwa kuthibitishwa.
 
-Hii ifuatayo, ikiwa nyaraka zimetumwa, tunahitaji kuangalia uhalali wake kama ifuatavyo:
+Kitambulisho kisicho halali pia kinapaswa kurudisha 401 Unauthorized. Kitambulisho halali
+kisicho na ruhusa kinaweza kupokea 403 Forbidden. Sanidi kithibitishaji cha SDK:
 
 ```python
- if not valid_token(has_header):
-    print("-> Invalid token!")
-    return Response(status_code=403, content="Forbidden")
+import os
+from pydantic import AnyHttpUrl
+from mcp.server import MCPServer
+from mcp.server.auth.settings import AuthSettings
+# Use the verifier in solution/python/util.py, not a fixed-token lookup.
+from util import JWTVerifier
+
+issuer = os.environ["OAUTH_ISSUER"]
+resource = os.environ["MCP_RESOURCE"]
+server = MCPServer(
+    "Protected clock",
+    token_verifier=JWTVerifier(issuer, resource, os.environ["OAUTH_JWKS_URL"]),
+    auth=AuthSettings(
+        issuer_url=AnyHttpUrl(issuer), resource_server_url=AnyHttpUrl(resource),
+        required_scopes=["Admin.Write"], validate_token_resource=True,
+    ),
+)
 ```
 
-Angalia jinsi tunavyotuma ujumbe wa 403 forbidden hapo juu. Tazama middleware kamili hapa chini ikitekereza kila tulichosema hapo juu:
+Utekelezaji wa `JWTVerifier` suluhisho huthibitisha mtoaji,
+hadhira, sahihi, muda wa kuisha na madai yanayohitajika kwa kutumia JWKS ya mtoaji
+(Seti ya Funguo za Wavuti za JSON):
 
 ```python
-class AuthMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
+"""Verify access tokens with the configured authorization server's JWKS."""
 
-        has_header = request.headers.get("Authorization")
-        if not has_header:
-            print("-> Missing Authorization header!")
-            return Response(status_code=401, content="Unauthorized")
+import asyncio
+import logging
+from urllib.parse import urlparse
 
-        if not valid_token(has_header):
-            print("-> Invalid token!")
-            return Response(status_code=403, content="Forbidden")
+import jwt
+from jwt import PyJWKClient
+from jwt.exceptions import InvalidTokenError, PyJWKClientError
+from mcp.server.auth.provider import AccessToken, TokenVerifier
 
-        print("Valid token, proceeding...")
-        print(f"-> Received {request.method} {request.url}")
-        response = await call_next(request)
-        response.headers['Custom'] = 'Example'
-        return response
+logger = logging.getLogger(__name__)
 
+
+class JWTVerifier(TokenVerifier):
+    """An SDK TokenVerifier using RS256, issuer, audience, expiry and scopes."""
+
+    def __init__(self, issuer: str, resource: str, jwks_url: str) -> None:
+        parsed = urlparse(jwks_url)
+        if parsed.scheme != "https" and not (
+            parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost"}
+        ):
+            raise ValueError("JWKS requires HTTPS (HTTP is allowed only on loopback)")
+        self.issuer = issuer
+        self.resource = resource
+        self.keys = PyJWKClient(jwks_url, timeout=10)
+
+    async def verify_token(self, token: str) -> AccessToken | None:
+        try:
+            key = await asyncio.to_thread(self.keys.get_signing_key_from_jwt, token)
+            claims = jwt.decode(
+                token, key.key, algorithms=["RS256"],
+                issuer=self.issuer, audience=self.resource,
+                options={"require": ["iss", "aud", "exp", "iat", "sub", "client_id", "scope"]},
+            )
+            if not all(isinstance(claims[name], str) and claims[name] for name in (
+                "iss", "sub", "client_id",
+            )) or not isinstance(claims["scope"], str):
+                raise jwt.InvalidTokenError("Invalid identity or scope claims")
+            return AccessToken(
+                token=token, client_id=claims["client_id"], subject=claims["sub"],
+                scopes=claims["scope"].split(), expires_at=int(claims["exp"]),
+                resource=self.resource, claims=claims,
+            )
+        except (InvalidTokenError, PyJWKClientError, ValueError, TypeError):
+            logger.warning("Access token verification failed")
+            return None
 ```
 
-Vizuri, lakini vipi kuhusu kazi ya `valid_token`? Hii iko hapa chini:
-
-```python
-# USITUMIE kwa ajili ya uzalishaji - boresha !!
-def valid_token(token: str) -> bool:
-    # onaondoa kiambatanisho cha "Bearer "
-    if token.startswith("Bearer "):
-        token = token[7:]
-        return token == "secret-token"
-    return False
-```
-
-Hii haswa inapaswa kuboreshwa.
-
-MUHIMU: Haupaswi KWA HALI YOYOTE kuwa na siri kama hizi ndani ya msimbo. Unapaswa bora kupata thamani ya kulinganisha kutoka chanzo cha data au kutoka IDP (mtoa huduma ya kitambulisho) au bora zaidi, acha IDP ifanye uthibitishaji.
+Usiweke vitambulisho ndani ya msimbo wa chanzo; sanidi mtoaji anayeaminika na
+funguo zake kupitia usanidi wa uwekaji unaoaminika.
 
 **TypeScript**
 
-Kutekeleza hii na Express, tunahitaji kuitisha njia `use` inayopokea kazi za middleware.
+Seva ya HTTP ya Node iliyo hapo juu hukagua vitambulisho kabla ya kupeleka maombi.
 
-Tunahitaji:
+Tunahitaji kufanya yafuatayo:
 
-- Kuingiliana na kigezo cha ombi ili kuchunguza nyaraka zinazopitishwa kwenye mali ya `Authorization`.
-- Kuthibitisha nyaraka, na kama ni halali ruhusu ombi liendelee na kufanya shughuli zinazohitajika za MCP.
+- Kagua kigezo cha ombi ili kuthibitisha kitambulisho kilichotumwa ndani ya `Authorization` sifa hiyo.
+- Thibitisha kitambulisho; kikifaulu, ruhusu ombi liendelee na ombi la MCP la mteja litekeleze kazi yake (kwa mfano, kuorodhesha zana, kusoma rasilimali au kufanya jambo lolote jingine la MCP).
 
-Hapa, tunakagua kama kichwa cha `Authorization` kiko na kama hakiko, tunazuia ombi jipite:
+Kwanza, hitaji tokeni ya kufundishia ya upande wa seva wakati wa uanzishaji:
 
 ```typescript
-if(!req.headers["authorization"]) {
-    res.status(401).send('Unauthorized');
-    return;
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN before starting the server");
+```
+
+Kisha, linganisha kitambulisho cha ombi na ukatae kilichokosekana au kisicho halali:
+
+```typescript
+const supplied = Buffer.from(req.headers.authorization ?? "");
+if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+  res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-mcp-lesson"' }).end("Unauthorized");
+  return;
 }
 ```
 
-Ikiwa kichwa hakitumwi kabisa, unapata kosa la 401.
+Kitambulisho kisicho halali hurudisha 401. Kitambulisho halali kisicho na ruhusa za kutosha kwa operesheni hurudisha 403.
 
-Kisha tunakagua kama nyaraka ni halali, kama si halali tena tunazuia ombi lakini na ujumbe tofauti kidogo:
-
-```typescript
-if(!isValid(token)) {
-    res.status(403).send('Forbidden');
-    return;
-} 
-```
-
-Angalia jinsi sasa unapata kosa la 403.
-
-Hii hapa msimbo kamili:
+Ombi linalokubaliwa huendelea hadi kwa kidhibiti cha MCP:
 
 ```typescript
-app.use((req, res, next) => {
-    console.log('Request received:', req.method, req.url, req.headers);
-    console.log('Headers:', req.headers["authorization"]);
-    if(!req.headers["authorization"]) {
-        res.status(401).send('Unauthorized');
-        return;
-    }
-    
-    let token = req.headers["authorization"];
-
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-        return;
-    }  
-
-    console.log('Middleware executed');
-    next();
-});
+// Only authenticated requests reach this adapter.
+await handler(req, res);
 ```
 
-Tumepanga seva ya mtandao kukubali middleware ya kuangalia nyaraka ambayo mteja tunategemea atatuma. Vipi kuhusu mteja mwenyewe?
+Tumeweka seva ya wavuti ili ikubali middleware inayokagua kitambulisho ambacho tunatumaini mteja anatumiwa. Vipi kuhusu mteja mwenyewe?
 
-### -3- Tuma ombi la mtandao na nyaraka kupitia kichwa
+### -3- Tuma ombi la wavuti lenye kitambulisho kupitia kichwa
 
-Tunahitaji kuhakikisha mteja anapitisha nyaraka kupitia kichwa. Kwa kuwa tutatumia mteja wa MCP kufanya hivyo, tunahitaji kujua jinsi inavyofanyika.
+Tunahitaji kuhakikisha kwamba mteja anatuma kitambulisho kupitia kichwa. Kwa kuwa tutatumia mteja wa MCP kufanya hivyo, tunahitaji kujua jinsi ya kufanya hivyo.
 
 **Python**
 
-Kwa mteja, tunahitaji kupitisha kichwa chenye nyaraka zetu hivi:
+Kwa upande wa mteja, tunahitaji kupitisha kichwa chenye kitambulisho chetu kama ifuatavyo:
 
 ```python
-# USIDHARAU thamani, iwe angalau katika variable ya mazingira au hifadhi salama zaidi
-token = "secret-token"
+"""Use an issuer-provided token bound to this MCP resource (RFC 8707)."""
 
-async with streamablehttp_client(
-        url = f"http://localhost:{port}/mcp",
-        headers = {"Authorization": f"Bearer {token}"}
-    ) as (
-        read_stream,
-        write_stream,
-        session_callback,
-    ):
-        async with ClientSession(
-            read_stream,
-            write_stream
-        ) as session:
-            await session.initialize()
-      
-            # KUFANYA, unachotaka kifanyike kwa mteja, mfano orodha ya zana, wito wa zana n.k.
+import asyncio
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+import httpx2
+from mcp import Client
+from mcp.client.streamable_http import streamable_http_client
+from mcp.types import DiscoverResult
+
+
+async def main(env_file: Path | None = None) -> None:
+    load_dotenv(env_file or Path(__file__).with_name(".env"))
+    async with httpx2.AsyncClient(
+        headers={"Authorization": f"Bearer {os.environ['MCP_ACCESS_TOKEN']}"},
+        timeout=httpx2.Timeout(30, read=300),
+    ) as http:
+        transport = streamable_http_client(os.environ["MCP_RESOURCE"], http_client=http)
+        async with Client(transport, mode="2026-07-28") as client:
+            discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+            client.session.adopt(discovery)
+            result = await client.call_tool("get_time", {})
+            if result.is_error:
+                raise RuntimeError(str(result.content))
+            print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
-Angalia jinsi tunajaza mali ya `headers` hivi ` headers = {"Authorization": f"Bearer {token}"}`.
+Angalia jinsi tunavyojaza `headers` sifa ya mteja wa HTTP kama hivi `headers={"Authorization": f"Bearer {token}"}`. Katika SDK ya Python 2.x, vichwa, muda wa kusubiri na uthibitishaji husanidiwa kwenye `httpx2.AsyncClient` unayopitisha kwa `streamable_http_client`.
 
 **TypeScript**
 
-Tunaweza kutatua hili kwa hatua mbili:
+Tunaweza kufanya hili kwa hatua mbili:
 
-1. Kujaza kitu cha usanidi na nyaraka zetu.
-2. Kupitisha kitu cha usanidi kwa usafirishaji.
+1. Jaza kitu cha usanidi kwa kitambulisho chetu.
+2. Pitisha kitu cha usanidi kwenye usafirishaji.
 
 ```typescript
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 
-// USIBADILISHE thamani moja kwa moja kama ilivyoonyeshwa hapa. Angalau iwe kama variable ya mazingira na tumia kitu kama dotenv (katika hali ya maendeleo).
-let token = "secret123"
-
-// fafanua chaguo la usafirishaji la mteja
-let options: StreamableHTTPClientTransportOptions = {
-  sessionId: sessionId,
-  requestInit: {
-    headers: {
-      "Authorization": "secret123"
-    }
-  }
-};
-
-// pitisha chaguzi za kitu kwenye usafirishaji
-async function main() {
-   const transport = new StreamableHTTPClientTransport(
-      new URL(serverUrl),
-      options
-   );
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN to the same local teaching token as the server");
+const client = new Client({ name: "example-client", version: "1.0.0" }, {
+  versionNegotiation: { mode: { pin: "2026-07-28" } },
+});
+try {
+  await client.connect(new StreamableHTTPClientTransport(new URL("http://127.0.0.1:8000/mcp"), {
+    requestInit: { headers: { Authorization: `Bearer ${token}` } },
+  }));
+  console.log("Available tools:", (await client.listTools()).tools.map(tool => tool.name));
+  console.log("Tool result:", await client.callTool({ name: "get-current-time", arguments: {} }));
+} finally {
+  await client.close();
+}
 ```
 
-Hapa unaona juu jinsi tulivyotakiwa kuunda kitu cha `options` na kuweka vichwa chini ya mali `requestInit`.
+Hapa unaona jinsi ilivyotubidi kuunda kitu cha `options` na kuweka vichwa vyetu chini ya sifa ya `requestInit` .
 
-MUHIMU: Tutawezaje kuboresha kutoka hapa? Vizuri, utekelezaji huu wa sasa una changamoto. Kwanza, kupitisha nyaraka hivi ni hatari isipokuwa angalau una HTTPS. Hata hivyo, nyaraka zinaweza kuibiwa hivyo unahitaji mfumo ambao unaweza kuiondoa tokeni na kuongeza ukaguzi wa ziada kama wapi ulimwenguni zinatoka, kama maombi yanatokea mara nyingi sana (tabia kama bot), kwa kifupi kuna masuala mengi ya kuzingatia.
+MUHIMU: Tunawezaje kuboresha hili? Utekelezaji wa sasa una matatizo kadhaa. Kwanza, kupitisha kitambulisho hivi ni hatari sana isipokuwa uwe na HTTPS angalau. Hata hivyo, kitambulisho kinaweza kuibiwa, kwa hiyo unahitaji mfumo unaokuwezesha kubatilisha tokeni kwa urahisi na kuongeza ukaguzi mwingine, kama vile kinatoka wapi duniani na kama maombi yanatokea mara nyingi kupita kiasi (tabia inayofanana na roboti). Kwa kifupi, kuna mambo mengi ya kuzingatia. 
 
-Inapaswa kusemwa hata hivyo, kwa API rahisi sana ambapo hutaki mtu yeyote kupiga simu API yako bila kuthibitishwa, kile tulichonacho hapa ni mwanzo mzuri.
+Mfano huu wa ndani ni mwanzo wa kujifunza, si muundo wa
+uthibitishaji wa matumizi halisi. Kisha, chunguza umbizo la Tokeni ya Wavuti ya JSON ((JWT)) na
+ukaguzi wa ziada unaohitajika katika muundo unaotumia tokeni.
 
-Kwa kusema hivyo, hebu jaribu kuimarisha usalama kidogo kwa kutumia mfumo uliowekwa kama JSON Web Token, unaojulikana pia kama JWT au tokeni za "JOT".
+## Tokeni za Wavuti za JSON (JWT)
 
-## JSON Web Tokens, JWT
+JWT huwa na madai na mara nyingi hutiwa sahihi ili mpokeaji aweze kukagua
+uadilifu wake. JWT pekee haithibitishi utambulisho wa mpigaji wala haihakikishi
+uidhinishaji salama:
 
-Hivyo, tunajaribu kuboresha mambo zaidi ya kutuma nyaraka rahisi. Maboresho ya haraka tunayopata kwa kutumia JWT ni yapi?
+- **Thibitisha kabla ya kutumia.** Kagua sahihi, algoriti zinazoruhusiwa, mtoaji,
+  hadhira, muda wa kuisha na madai mengine yoyote yanayohitajika na sera yako. Kusimbua tokeni
+  si sawa na kuithibitisha.
+- **Punguza ufikiaji.** Kagua wigo au majukumu kwa kila operesheni. Madai
+  hayatekelezi ruhusa kiotomatiki, na maudhui yaliyotiwa sahihi si lazima
+  yawe yamesimbwa kwa njia fiche.
+- **Linda vitambulisho.** Tumia HTTPS nje ya loopback ya ndani, epuka kushiriki
+  tokeni, na utumie muda mfupi wa uhalali unaofaa kwa programu.
+- **Panga jinsi ya kubatilisha.** Tokeni inayojitosheleza haitoi kiotomatiki uwezo wa
+  kuibatilisha au kuikagua. Haya yanahitaji usaidizi kutoka kwa mfumo wa utambulisho
+  na seva ya rasilimali.
 
-- **Maboresho ya usalama**. Katika uthibitishaji wa msingi, unatumia jina la mtumiaji na nywila kama tokeni ya base64 (au unatumia ufunguo wa API) mara kwa mara ambayo huongeza hatari. Kwa JWT, unatumia jina lako la mtumiaji na nywila na unapata tokeni kama malipo na pia ni ya muda mfupi yaani itatoweka baada ya muda. JWT inakuwezesha kutumia udhibiti wa ufikiaji wa kina kwa kutumia majukumu, muktadha na ruhusa.
-- **Kutokuwepo kwa hifadhi ya hali na uwezo wa kupanuka**. JWTs ni zilizojitegemea, zinabeba taarifa zote za mtumiaji na kuondoa hitaji la kuhifadhi kikao kwenye seva. Tokeni pia zinaweza kuthibitishwa huko mahali hapo.
-- **Ushirikiano na usambazaji**. JWTs ni msingi wa Open ID Connect na hutumika na watoa huduma wanayojulikana kama Entra ID, Google Identity na Auth0. Pia hutoa uwezekano wa kutumia kuingia mara moja na zaidi kuhakikisha kiwango cha biashara.
-- **Uwezo wa kuunganishwa na kubadilika**. JWTs pia zinaweza kutumika na Milango ya API kama Azure API Management, NGINX na zaidi. Inasaidia hali za uthibitishaji na mawasiliano meziya- huduma ikijumuisha kuigiza na kuidhinisha.
-- **Ufanisi na kuhifadhiwa kwa muda mfupi**. JWTs zinaweza kuhifadhiwa baada ya kufichuliwa, jambo linalopunguza hitaji la uchambuzi wa mara kwa mara. Hii huwasaidia hasa programu zenye trafiki kubwa kwa kuboresha mtiririko na kupunguza mzigo kwenye miundombinu yako.
-- **Vipengele vya hali ya juu**. Pia husaidia kufanyia ukaguzi (kuangalia uhalali kwa seva) na kuacha tokeni (kufanya tokeni isizumike).
+Watoa huduma wa utambulisho wanaweza kutoa tokeni kama sehemu ya
+mitiririko ya OAuth na OpenID Connect. Zoezi hili la ndani linaonyesha utendaji wa tokeni, si mtiririko kamili wa OAuth.
 
-Kwa faida hizi zote, tuchukulie jinsi tunavyoweza kuboresha utekelezaji wetu hadi kiwango kingine.
+## Kuchunguza uthibitishaji wa JWT
 
-## Kubadilisha uthibitishaji wa msingi kuwa JWT
+Kwa hiyo, mabadiliko tunayohitaji kufanya kwa muhtasari ni:
 
-Hivyo, mabadiliko tunayohitaji kufanya kwa mtazamo wa juu ni:
-
-- **Jifunze jinsi ya kuunda tokeni ya JWT** na kuitayarisha kutumwa kutoka kwa mteja kwenda seva.
-- **Thibitisha tokeni ya JWT**, na kama ni halali, ruhusu mteja kupata rasilimali zetu.
-- **Uhifadhi salama wa tokeni**. Jinsi tunavyohifadhi tokeni hii.
-- **Linda njia za maombi**. Tunahitaji kulinda njia za maombi, katika kesi yetu, tunahitaji kulinda njia na vipengele maalum vya MCP.
-- **Ongeza tokeni za kusasisha**. Hakikisha tunaunda tokeni zenye muda mfupi lakini tokeni za kusasisha zenye muda mrefu zinazotumika kupata tokeni mpya kama zitakapokoma. Pia hakikisha kuna mwisho wa kusasisha na mkakati wa mzunguko.
+- **Jifunze kuunda tokeni ya JWT** na kuitayarisha kutumwa kutoka kwa mteja hadi kwa seva.
+- **Thibitisha tokeni ya JWT**, na ikiwa ni halali, ruhusu mteja kufikia rasilimali zetu.
+- **Hifadhi tokeni kwa usalama**. Jinsi tunavyohifadhi tokeni hii.
+- **Linda njia**. Tunahitaji kulinda njia; katika hali yetu, tunahitaji kulinda njia na vipengele mahususi vya MCP.
+- **Fikiria kuhusu kufanya upya tokeni**. Mfumo wa utambulisho wa matumizi halisi unaweza kutoa na kubadilisha
+  tokeni za kuhuisha; zoezi hili la ndani halitekelezi mtiririko huo.
 
 ### -1- Unda tokeni ya JWT
 
-Kwanza kabisa, tokeni ya JWT ina sehemu zifuatazo:
+Kwanza, tokeni ya JWT ina sehemu zifuatazo:
 
-- **kichwa (header)**, algorithimu inayotumika na aina ya tokeni.
-- **mzigo (payload)**, madai, kama sub (mtumiaji au entiti tokeni inayowakilisha. Katika hali ya uthibitishaji hii kawaida ni kitambulisho cha mtumiaji), exp (wakati inavyokoma) role (jukuumu)
-- **saini (signature)**, iliyosainiwa na siri au ufunguo wa kibinafsi.
+- **kichwa**, algoriti iliyotumika na aina ya tokeni.
+- **mzigo wa data**, madai, kama vile sub (mtumiaji au huluki inayowakilishwa na tokeni. Katika hali ya uthibitishaji, hii kwa kawaida huwa kitambulisho cha mtumiaji), exp (wakati tokeni inaisha muda wake) role (jukumu)
+- **sahihi**, iliyotiwa sahihi kwa siri au ufunguo wa faragha.
 
-Kwa hili, tutahitaji kuunda kichwa, mzigo na tokeni iliyosimbwa.
+Kwa hili, tutahitaji kuunda kichwa na mzigo wa data, kisha tokeni iliyosimbwa.
 
 **Python**
 
 ```python
+"""JWT mechanics only: a generated RSA key is not an OAuth authorization server."""
 
+from datetime import datetime, timedelta, timezone
+
+from cryptography.hazmat.primitives.asymmetric import rsa
 import jwt
-import jwt
-from jwt.exceptions import ExpiredSignatureError, InvalidTokenError
-import datetime
 
-# Ufunguzi wa siri unaotumika kusaini JWT
-secret_key = 'your-secret-key'
+ISSUER = "https://issuer.example/"
+RESOURCE = "http://127.0.0.1:8000/mcp"
 
-header = {
-    "alg": "HS256",
-    "typ": "JWT"
-}
 
-# habari za mtumiaji pamoja na dai zake na wakati wa kumalizika
-payload = {
-    "sub": "1234567890",               # Somo (kitambulisho cha mtumiaji)
-    "name": "User Userson",                # Dai la kawaida
-    "admin": True,                     # Dai la kawaida
-    "iat": datetime.datetime.utcnow(),# Ilitolewa wakati
-    "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=1)  # Kumalizika
-}
+def demonstrate() -> dict[str, object]:
+    """Sign and verify a short-lived, resource-bound RS256 token locally."""
+    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    now = datetime.now(timezone.utc)
+    token = jwt.encode(
+        {
+            "iss": ISSUER, "aud": RESOURCE, "sub": "learner", "client_id": "jwt-lab",
+            "scope": "mcp:read", "iat": now, "exp": now + timedelta(minutes=5),
+        },
+        private_key, algorithm="RS256", headers={"kid": "ephemeral-lab-key"},
+    )
+    return jwt.decode(
+        token, private_key.public_key(), algorithms=["RS256"],
+        issuer=ISSUER, audience=RESOURCE,
+        options={"require": ["iss", "aud", "sub", "iat", "exp", "client_id", "scope"]},
+    )
 
-# fanya iwe encoded
-encoded_jwt = jwt.encode(payload, secret_key, algorithm="HS256", headers=header)
+
+if __name__ == "__main__":
+    print(demonstrate())
 ```
 
-Katika msimbo huu hapo juu tumefanya:
+Katika msimbo ulio hapo juu tumefanya yafuatayo:
 
-- Tumeeleza kichwa kwa kutumia HS256 kama algorithimu na aina kuwa JWT.
-- Tumeunda mzigo unaojumuisha madai kama kifungu cha mtumiaji, jina la mtumiaji, jukumu, wakati ulipotolewa na wakati utakaporudiwa kugombea (expire) kwa kufuata kipengele cha muda tulichotaja awali.
+- Tulitia sahihi tokeni kwa kutumia RS256 na ufunguo wa faragha wa RSA uliotengenezwa.
+- Tuliongeza madai ya mtoaji, hadhira, mada, kitambulisho cha mteja, wigo, muda wa kutolewa na muda wa kuisha,
+  kisha tukathibitisha tokeni kwa ufunguo wa umma unaolingana.
 
 **TypeScript**
 
-Hapa tutahitaji utegemezi fulani utakaosaidia kuunda tokeni ya JWT.
+Hapa tutahitaji vitegemezi vitakavyotusaidia kuunda tokeni ya JWT.
+Fuata mwongozo wa suluhisho la [TypeScript](./solution/typescript/README.md) kwa
+usanidi. Jenereta yake hubadilisha `.env.token` bila kuchapisha tokeni au
+kubadilisha `.env`. Usishiriki tokeni wala kuweka faili kwenye hazina ya msimbo.
+Kwenye mifumo ya POSIX, jenereta huzuia ufikiaji wa faili mpya na zilizopo za tokeni kwa
+mmiliki pekee kabla ya kuandika. Kwenye Windows, weka mwenyewe ACL ya faili iwe na vizuizi;
+biti za modi za POSIX hazitoi ulinzi wa ACL wa Windows.
 
-Utegemezi
+Vitegemezi
 
 ```sh
 
@@ -574,423 +537,304 @@ npm install jsonwebtoken
 npm install --save-dev @types/jsonwebtoken
 ```
 
-Sasa tulipokuwa na hayo, tuchukue kichwa, mzigo na kupitia hayo tujenge tokeni iliyosimbwa.
+Kwa kuwa sasa tumeandaa hayo, tuunde kichwa na mzigo wa data, kisha tokeni iliyosimbwa.
 
 ```typescript
 import jwt from 'jsonwebtoken';
+import fs from 'fs';
+import path from 'path';
+import { pathToFileURL } from "node:url";
+import { config } from "dotenv";
 
-const secretKey = 'your-secret-key'; // Tumia vigezo vya mazingira katika uzalishaji
+config();
+const secretKey = process.env.JWT_SECRET;
+if (!secretKey || Buffer.byteLength(secretKey) < 32) {
+    throw new Error("Set JWT_SECRET to at least 32 random bytes for this local lesson");
+}
 
-// Eleza mzigo
-const payload = {
-  sub: '1234567890',
-  name: 'User usersson',
-  admin: true,
-  iat: Math.floor(Date.now() / 1000), // Imetolewa saa
-  exp: Math.floor(Date.now() / 1000) + 60 * 60 // Inaisha ndani ya saa 1
-};
+export function createToken() {
+    // Define the payload
+    const payload = {
+        sub: '1234567890',
+        name: 'User usersson',
+        admin: true,
+        iat: Math.floor(Date.now() / 1000), // Issued at
+        exp: Math.floor(Date.now() / 1000) + 60 * 60, // Expires in 1 hour
+        scopes: ["Admin.Write", "User.Read"]
+    };
 
-// Eleza kichwa (hiari, jsonwebtoken inaweka chaguo-msingi)
-const header = {
-  alg: 'HS256',
-  typ: 'JWT'
-};
+    // Define the header (optional, jsonwebtoken sets defaults)
+    const header = {
+        alg: 'HS256',
+        typ: 'JWT'
+    };
 
-// Unda tokeni
-const token = jwt.sign(payload, secretKey, {
-  algorithm: 'HS256',
-  header: header
-});
+    // Create the token
+    const token = jwt.sign(payload, secretKey, {
+        algorithm: 'HS256',
+        header: header,
+        issuer: "local-mcp-lesson",
+        audience: "http://127.0.0.1:8000/mcp"
+    });
 
-console.log('JWT:', token);
+    const fd = fs.openSync(path.join(process.cwd(), '.env.token'), 'w', 0o600);
+    try {
+        if (process.platform !== "win32") fs.fchmodSync(fd, 0o600);
+        fs.writeFileSync(fd, `token=${token}\n`);
+    } finally {
+        fs.closeSync(fd);
+    }
+    console.log('Token stored in .env.token; keep this file private.');
+}
+
+export function verifyToken(token: string): { name: string; scopes: string[] } | null {
+    try {
+        const decoded = jwt.verify(token, secretKey, {
+            algorithms: ["HS256"],
+            issuer: "local-mcp-lesson",
+            audience: "http://127.0.0.1:8000/mcp",
+        });
+        if (typeof decoded === "string" || typeof decoded.name !== "string"
+            || !Array.isArray(decoded.scopes) || !decoded.scopes.every(scope => typeof scope === "string")) {
+            console.error("Token has invalid name or scopes");
+            return null;
+        }
+        return { name: decoded.name, scopes: decoded.scopes };
+    } catch (err) {
+        console.error('Token verification failed:', err);
+        return null;
+    }
+}
+
+// if run as script, create a token
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+    createToken();
+}
 ```
 
-Tokeni hii ni:
+Tokeni hii:
 
-Imenasainiwa kwa kutumia HS256
-Ina uhalali wa muda wa saa 1
-Inajumuisha madai kama sub, jina, admin, iat, na exp.
+Imetiwa sahihi kwa kutumia HS256
+Ni halali kwa saa 1
+Ina madai kama sub, name, admin, iat na exp.
 
 ### -2- Thibitisha tokeni
 
-Pia tutahitaji kuthibitisha tokeni, hili ni jambo tunalopaswa kulifanya kwenye seva kuhakikisha kile mteja anachotuma ni halali. Kuna ukaguzi mwingi tunaweza kufanya hapa kuanzia kuthibitisha muundo hadi uhalali wake. Pia unahimizwa kuongeza ukaguzi zaidi kama kama mtumiaji yupo kwenye mfumo wako na mengine.
+Pia tutahitaji kuthibitisha tokeni. Hili tunapaswa kulifanya kwenye seva ili kuhakikisha kwamba kile anachotutumia mteja ni halali. Kuna ukaguzi mwingi tunaopaswa kufanya hapa, kuanzia kuthibitisha muundo wake hadi uhalali wake. Unahimizwa pia kuongeza ukaguzi mwingine ili kuona kama mtumiaji yupo kwenye mfumo wako na mengineyo.
 
-Ili kuthibitisha tokeni, tunahitaji kuifungua ili tuiweze kusoma kisha kuanza kuangalia uhalali wake:
+Ili kuthibitisha tokeni, tunahitaji kuisimbua ili tuweze kuisoma na kisha kuanza kukagua uhalali wake:
 
 **Python**
 
 ```python
-
-# Tafsiri na thibitisha JWT
-try:
-    decoded = jwt.decode(token, secret_key, algorithms=["HS256"])
-    print("✅ Token is valid.")
-    print("Decoded claims:")
-    for key, value in decoded.items():
-        print(f"  {key}: {value}")
-except ExpiredSignatureError:
-    print("❌ Token has expired.")
-except InvalidTokenError as e:
-    print(f"❌ Invalid token: {e}")
-
+# After defining demonstrate() from the JWT lab:
+claims = demonstrate()
+print(claims)
 ```
 
-
-Katika msimbo huu, tunaita `jwt.decode` tukitumia tokeni, funguo ya siri na algoriti iliyochaguliwa kama ingizo. Angalia jinsi tunavyotumia muundo wa jaribu-shika kwani uthibitisho uliofaulu husababisha kosa kutolewa.
+Kitendakazi cha `demonstrate` huthibitisha sahihi kwa kutumia ufunguo wa umma na
+hukagua madai yaliyosanidiwa. Kushindwa kwa uthibitishaji husababisha hitilafu.
 
 **TypeScript**
 
-Hapa tunahitaji kuita `jwt.verify` kupata toleo lililoambatanishwa la tokeni ambalo tunaweza kuchambua zaidi. Ikiwa simu hii itashindwa, hiyo inamaanisha muundo wa tokeni si sahihi au haipitiki tena.
+Hapa tunahitaji kuita `jwt.verify` ili kupata toleo lililosimbuliwa la tokeni ambalo tunaweza kulichanganua zaidi. Ikiwa mwito huu utashindwa, hiyo inamaanisha muundo wa tokeni si sahihi au tokeni si halali tena. 
 
 ```typescript
-
-try {
-  const decoded = jwt.verify(token, secretKey);
-  console.log('Decoded Payload:', decoded);
-} catch (err) {
-  console.error('Token verification failed:', err);
-}
+const claims = verifyToken(token);
+if (!claims) throw new Error("Invalid or expired token");
 ```
 
-KUMBUKA: kama ilivyotajwa awali, tunapaswa kufanya ukaguzi wa ziada kuhakikisha tokeni hii inaonyesha mtumiaji katika mfumo wetu na kuhakikisha mtumiaji ana haki anazodai kuwa nazo.
+KUMBUKA: kama ilivyotajwa awali, tunapaswa kufanya ukaguzi wa ziada ili kuhakikisha tokeni hii inaelekeza kwa mtumiaji aliye kwenye mfumo wetu na kuhakikisha mtumiaji ana haki inazodai kuwa nazo.
 
-Sasa, tuchunguze udhibiti wa kufikia kulingana na majukumu, pia unajulikana kama RBAC.
+Kisha, tuchunguze udhibiti wa ufikiaji unaotegemea jukumu, unaojulikana pia kama RBAC.
 
-## Kuongeza udhibiti wa kufikia kulingana na majukumu
+## Kuongeza udhibiti wa ufikiaji unaotegemea jukumu
 
-Wazo ni kwamba tunataka kueleza kuwa majukumu tofauti yana ruhusa tofauti. Kwa mfano, tunadhani msimamizi anaweza kufanya kila kitu na mtumiaji wa kawaida anaweza kuwa na ruhusa ya kusoma/kuandika na mgeni anaweza kusoma tu. Kwa hivyo, hapa kuna viwango vya ruhusa vinavyowezekana:
+Wazo ni kueleza kwamba majukumu tofauti yana ruhusa tofauti. Kwa mfano, tunadhani msimamizi anaweza kufanya kila kitu na mtumiaji wa kawaida anaweza kusoma/na kuandika, huku mgeni akiweza kusoma tu. Kwa hiyo, hivi ni baadhi ya viwango vinavyowezekana vya ruhusa:
 
 - Admin.Write 
 - User.Read
 - Guest.Read
 
-Tuchunguze jinsi tunavyoweza kutekeleza udhibiti wa aina hiyo kwa kutumia middleware. Middleware inaweza kuongezwa kwa kila njia pamoja na kwa njia zote.
+Majukumu na wigo wa OAuth si kitu kilekile: mfumo wa utambulisho unaweza kuoanisha majukumu na
+wigo, lakini mifano ifuatayo hukagua wigo badala ya kutekeleza uoanishaji huo.
+Ukaguzi unaotumika kwa endpoint nzima hutumika kwa kila ombi; uidhinishaji
+wa kina zaidi lazima pia utekelezwe kwa kila operesheni mahususi.
 
 **Python**
 
-```python
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.responses import JSONResponse
-import jwt
+Usanidi wa [kithibitishaji wa awali](#-2--implement-a-middleware-for-the-server)
+hutumia `required_scopes=["Admin.Write"]` kwa endpoint nzima. Badilisha
+mpangilio huu ili kuhitaji wigo tofauti. Huu si ukaguzi wa ruhusa kwa kila zana.
 
-# USIWAIWE siri katika msimbo kama huu, huu ni kwa madhumuni ya maonyesho tu. Iisome kutoka mahali salama.
-SECRET_KEY = "your-secret-key" # Weka hii katika variable ya mazingira
-REQUIRED_PERMISSION = "User.Read"
-
-class JWTPermissionMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
-        auth_header = request.headers.get("Authorization")
-        if not auth_header or not auth_header.startswith("Bearer "):
-            return JSONResponse({"error": "Missing or invalid Authorization header"}, status_code=401)
-
-        token = auth_header.split(" ")[1]
-        try:
-            decoded = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
-        except jwt.ExpiredSignatureError:
-            return JSONResponse({"error": "Token expired"}, status_code=401)
-        except jwt.InvalidTokenError:
-            return JSONResponse({"error": "Invalid token"}, status_code=401)
-
-        permissions = decoded.get("permissions", [])
-        if REQUIRED_PERMISSION not in permissions:
-            return JSONResponse({"error": "Permission denied"}, status_code=403)
-
-        request.state.user = decoded
-        return await call_next(request)
-
-
-```
-
-Kuna njia chache tofauti za kuongeza middleware kama ifuatavyo:
+Endesha seva ndani huku ukithibitisha Host na Origin:
 
 ```python
+from mcp.server.transport_security import TransportSecuritySettings
 
-# Alt 1: ongeza middleware wakati wa kuunda programu ya starlette
-middleware = [
-    Middleware(JWTPermissionMiddleware)
-]
-
-app = Starlette(routes=routes, middleware=middleware)
-
-# Alt 2: ongeza middleware baada ya programu ya starlette kuundwa tayari
-starlette_app.add_middleware(JWTPermissionMiddleware)
-
-# Alt 3: ongeza middleware kwa kila njia
-routes = [
-    Route(
-        "/mcp",
-        endpoint=..., # mshughuliki
-        middleware=[Middleware(JWTPermissionMiddleware)]
-    )
-]
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
+)
+server.run(
+    transport="streamable-http", host="127.0.0.1", port=8000,
+    stateless_http=True, transport_security=security,
+)
 ```
 
 **TypeScript**
 
-Tunaweza kutumia `app.use` na middleware itakayokimbia kwa maombi yote.
+Kidhibiti hiki cha HTTP cha Node hukagua tokeni kabla ya kupeleka kila ombi.
 
 ```typescript
-app.use((req, res, next) => {
-    console.log('Request received:', req.method, req.url, req.headers);
-    console.log('Headers:', req.headers["authorization"]);
+import { createServer } from "node:http";
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { localhostHostValidation, toNodeHandler } from "@modelcontextprotocol/node";
+import { config } from "dotenv";
+import { z } from "zod";
+import { verifyToken } from "./util.js";
 
-    // 1. Angalia kama kichwa cha idhini kimetumwa
+config();
+const port = Number(process.env.PORT ?? 8000);
+const allowedOrigins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
+const validHost = localhostHostValidation();
+const handler = toNodeHandler(createMcpHandler(() => {
+  const server = new McpServer({ name: "authorized-files", version: "1.0.0" });
+  server.registerTool("process-files", {
+    description: "Process the explicitly supplied filenames for this request",
+    inputSchema: z.object({ files: z.array(z.enum(["sales1.csv", "sales2.csv", "sales3.csv"])) }),
+  }, async ({ files }) => ({
+    content: [{ type: "text", text: `Files processed: ${new Set(files).size}` }],
+  }));
+  return server;
+}, { legacy: "reject" }), { onerror: console.error });
 
-    if(!req.headers["authorization"]) {
-        res.status(401).send('Unauthorized');
-        return;
-    }
-    
-    let token = req.headers["authorization"];
-
-    // 2. Angalia kama tokeni ni halali
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-        return;
-    }  
-
-    // 3. Angalia kama mtumiaji wa tokeni yupo katika mfumo wetu
-    if(!isExistingUser(token)) {
-        res.status(403).send('Forbidden');
-        console.log("User does not exist");
-        return;
-    }
-    console.log("User exists");
-
-    // 4. Thibitisha tokeni ina ruhusa sahihi
-    if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-    }
-
-    console.log("User has required scopes");
-
-    console.log('Middleware executed');
-    next();
-});
-
+createServer(async (req, res) => {
+  if (!validHost(req, res)) return;
+  if (req.headers.origin && !allowedOrigins.has(req.headers.origin)) {
+    res.writeHead(403).end("Forbidden origin"); return;
+  }
+  const authorization = req.headers.authorization;
+  const claims = authorization?.startsWith("Bearer ") ? verifyToken(authorization.slice(7)) : null;
+  if (!claims) {
+    res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-jwt-lesson"' }).end("Unauthorized"); return;
+  }
+  if (!["user1", "User usersson"].includes(claims.name) || !claims.scopes.includes("User.Read")) {
+    res.writeHead(403).end("Forbidden: unknown user or insufficient scopes"); return;
+  }
+  if (req.url !== "/mcp") { res.writeHead(404).end("Not found"); return; }
+  await handler(req, res);
+}).listen(port, "127.0.0.1", () => console.error(`MCP listening on http://127.0.0.1:${port}/mcp`));
 ```
 
-Kuna mambo kadhaa ambayo tunaweza kuruhusu middleware yetu kufanya na ambayo middleware yetu INAPASWA kufanya, yaani:
+Kishughulikiaji hutumia `verifyToken`, kisha hukagua mtumiaji mmoja wa mafunzo aliyebainishwa kwa msimbo
+orodha na `User.Read` scope. Programu halisi inahitaji data ya utambulisho inayoaminika
+na sheria za uidhinishaji zinazofaa kwa kila operesheni.
 
-1. Angalia kama kichwa cha idhini kipo
-2. Angalia kama tokeni ni halali, tunaita `isValid` ambayo ni njia tuliyoandika kuchunguza uadilifu na uhalali wa tokeni ya JWT.
-3. Thibitisha mtumiaji yupo katika mfumo wetu, tunapaswa kuangalia hili.
-
-   ```typescript
-    // watumiaji katika DB
-   const users = [
-     "user1",
-     "User usersson",
-   ]
-
-   function isExistingUser(token) {
-     let decodedToken = verifyToken(token);
-
-     // KAZI, hakiki kama mtumiaji yupo katika DB
-     return users.includes(decodedToken?.name || "");
-   }
-   ```
-
-   Juu, tumetengeneza orodha rahisi sana ya `users`, ambayo kwa kawaida ingekuwa katika hifadhidata.
-
-4. Zaidi ya hayo, tunapaswa pia kuangalia tokeni ina ruhusa sahihi.
-
-   ```typescript
-   if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-   }
-   ```
-
-   Katika msimbo huu hapo juu kutoka middleware, tunakagua kwamba tokeni ina ruhusa ya User.Read, ikiwa haipo tunatuma kosa la 403. Hapo chini ni njia ya msaada `hasScopes`.
-
-   ```typescript
-   function hasScopes(scope: string, requiredScopes: string[]) {
-     let decodedToken = verifyToken(scope);
-    return requiredScopes.every(scope => decodedToken?.scopes.includes(scope));
-  }
-   ```
-
-Have a think which additional checks you should be doing, but these are the absolute minimum of checks you should be doing.
-
-Using Express as a web framework is a common choice. There are helpers library when you use JWT so you can write less code.
-
-- `express-jwt`, helper library that provides a middleware that helps decode your token.
-- `express-jwt-permissions`, this provides a middleware `guard` that helps check if a certain permission is on the token.
-
-Here's what these libraries can look like when used:
+Mteja hutuma JWT yake iliyozalishwa kwa kishughulikiaji cha ndani:
 
 ```typescript
-const express = require('express');
-const jwt = require('express-jwt');
-const guard = require('express-jwt-permissions')();
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { readGeneratedToken } from "./token-file.js";
 
-const app = express();
-const secretKey = 'your-secret-key'; // put this in env variable
-
-// Decode JWT and attach to req.user
-app.use(jwt({ secret: secretKey, algorithms: ['HS256'] }));
-
-// Check for User.Read permission
-app.use(guard.check('User.Read'));
-
-// multiple permissions
-// app.use(guard.check(['User.Read', 'Admin.Access']));
-
-app.get('/protected', (req, res) => {
-  res.json({ message: `Welcome ${req.user.name}` });
+const token = readGeneratedToken();
+const client = new Client({ name: "example-client", version: "1.0.0" }, {
+  versionNegotiation: { mode: { pin: "2026-07-28" } },
 });
-
-// Error handler
-app.use((err, req, res, next) => {
-  if (err.code === 'permission_denied') {
-    return res.status(403).send('Forbidden');
-  }
-  next(err);
-});
-
+try {
+  await client.connect(new StreamableHTTPClientTransport(new URL("http://127.0.0.1:8000/mcp"), {
+    requestInit: { headers: { Authorization: `Bearer ${token}` } },
+  }));
+  console.log("Available tools:", await client.listTools());
+  console.log("Result:", await client.callTool({
+    name: "process-files", arguments: { files: ["sales1.csv", "sales2.csv", "sales3.csv"] },
+  }));
+} finally {
+  await client.close();
+}
 ```
 
-Sasa umeona jinsi middleware inaweza kutumika kwa uthibitisho na idhini, lakini MCP je, hubadilisha jinsi tunavyofanya uthibitisho? Tuchunguze sehemu inayofuata.
+Kisha, angalia uidhinishaji wa zana mahususi ya MCP.
 
-### -3- Ongeza RBAC kwa MCP
+### -3- Ongeza RBAC kwenye MCP
 
-Umekuwa umeona hadi sasa jinsi unavyoweza kuongeza RBAC kupitia middleware, hata hivyo, kwa MCP hakuna njia rahisi ya kuongeza RBAC ya kipengele kwa MCP, basi tuta kufanya nini? Vizuri, tunapaswa tu kuongeza msimbo kama huu unaokagua kama katika kesi hii mteja ana haki za kuitisha chombo maalum:
+Uidhinishaji unaweza pia kutofautiana kulingana na zana, rasilimali, au kidokezo. Hili
+mfano hukagua scope ya tokeni, si jukumu moja kwa moja. Mfumo unaotegemea majukumu
+pia utahitaji ramani inayoaminika kutoka majukumu hadi ruhusa. SDK ya Python huweka
+tokeni ya ufikiaji iliyothibitishwa ipatikane ndani ya kishughulikiaji cha zana:
 
-Una chaguzi kadhaa tofauti za kutekeleza RBAC kwa kipengele, hapa kuna baadhi:
+```python
+from mcp.server.auth.middleware.auth_context import get_access_token
+from mcp.server.mcpserver.exceptions import ToolError
 
-- Ongeza ukaguzi kwa kila chombo, rasilimali, ombi ambapo unahitaji kuangalia kiwango cha ruhusa.
+def require_scope(required: str) -> None:
+    token = get_access_token()
+    if token is None or required not in token.scopes:
+        raise ToolError("Insufficient permission")
 
-   **python**
+@server.tool()
+def admin_status() -> str:
+    require_scope("Admin.Write")
+    return "The authenticated caller has Admin.Write."
+```
 
-   ```python
-   @tool()
-   def delete_product(id: int):
-      try:
-          check_permissions(role="Admin.Write", request)
-      catch:
-        pass # mteja ameshindwa kupata idhini, ondoa kosa la idhini
-   ```
+Kishughulikiaji cha TypeScript kilicho hapo juu hukagua `User.Read` kwa endpoint nzima;
+hakitekelezi uidhinishaji kwa kila zana. Ongeza ukaguzi mahususi kwa ombi kabla ya
+kutekeleza operesheni yoyote yenye upendeleo badala ya kutegemea ukaguzi huo wa
+endpoint pekee.
 
-   **typescript**
+### Kwa kumalizia
 
-   ```typescript
-   server.registerTool(
-    "delete-product",
-    {
-      title: Delete a product",
-      description: "Deletes a product",
-      inputSchema: { id: z.number() }
-    },
-    async ({ id }) => {
-      
-      try {
-        checkPermissions("Admin.Write", request);
-        // kufanya, tuma kitambulisho kwa productService na ingizo la mbali
-      } catch(Exception e) {
-        console.log("Authorization error, you're not allowed");  
-      }
+Jaribu kutumia ukaguzi wa uthibitishaji na scope katika mazoezi yaliyo hapa chini.
 
-      return {
-        content: [{ type: "text", text: `Deletected product with id ${id}` }]
-      };
-    }
-   );
-   ```
+## Zoezi la 1: Unda seva na mteja wa MCP kwa kutumia kitambulisho cha Bearer
 
+Hapa utatumia yale uliyojifunza kuhusu kutuma vitambulisho kupitia vichwa.
 
-- Tumia mbinu ya seva ya hali ya juu na washughulikiaji wa ombi ili kupunguza maeneo unayohitaji kufanya ukaguzi.
+## Suluhisho la 1
 
-   **Python**
+[Suluhisho la 1](./code/README.md)
 
-   ```python
-   
-   tool_permission = {
-      "create_product": ["User.Write", "Admin.Write"],
-      "delete_product": ["Admin.Write"]
-   }
+## Zoezi la 2: Boresha suluhisho la Zoezi la 1 ili litumie JWT
 
-   def has_permission(user_permissions, required_permissions) -> bool:
-      # user_permissions: orodha ya ruhusa ambazo mtumiaji ana
-      # required_permissions: orodha ya ruhusa zinazohitajika kwa chombo
-      return any(perm in user_permissions for perm in required_permissions)
+Chukua suluhisho la kwanza, lakini wakati huu tuliboreshe. 
 
-   @server.call_tool()
-   async def handle_call_tool(
-     name: str, arguments: dict[str, str] | None
-   ) -> list[types.TextContent]:
-    # Kubali request.user.permissions ni orodha ya ruhusa kwa mtumiaji
-     user_permissions = request.user.permissions
-     required_permissions = tool_permission.get(name, [])
-     if not has_permission(user_permissions, required_permissions):
-        # Toa kosa "Huna ruhusa ya kuitisha chombo {name}"
-        raise Exception(f"You don't have permission to call tool {name}")
-     # endelea na itisha chombo
-     # ...
-   ```   
-   
+Badilisha kitambulisho cha Bearer cha ndani kisichobadilika kwa zoezi la JWT.
 
-   **TypeScript**
+## Suluhisho la 2
 
-   ```typescript
-   function hasPermission(userPermissions: string[], requiredPermissions: string[]): boolean {
-       if (!Array.isArray(userPermissions) || !Array.isArray(requiredPermissions)) return false;
-       // Rudisha kweli ikiwa mtumiaji ana angalau ruhusa moja inayohitajika
-       
-       return requiredPermissions.some(perm => userPermissions.includes(perm));
-   }
-  
-   server.setRequestHandler(CallToolRequestSchema, async (request) => {
-      const { params: { name } } = request;
-  
-      let permissions = request.user.permissions;
-  
-      if (!hasPermission(permissions, toolPermissions[name])) {
-         return new Error(`You don't have permission to call ${name}`);
-      }
-  
-      // endelea..
-   });
-   ```
-
-   Kumbuka, utahitaji kuhakikisha middleware yako inaongeza tokeni iliyochambuliwa kwenye mali ya user ya ombi ili msimbo hapo juu uwe rahisi.
-
-### Jumla
-
-Sasa baada ya kujadili jinsi ya kuongeza msaada wa RBAC kwa ujumla na kwa MCP hasa, ni wakati wa kujaribu kutekeleza usalama kwa ajili yako mwenyewe ili kuhakikisha umeelewa dhana zilizotolewa kwako.
-
-## Kazi 1: Jenga seva ya mcp na mteja wa mcp ukitumia uthibitisho wa msingi
-
-Hapa utatumia kile ulichojifunza kuhusu kutuma hati kupitia vichwa.
-
-## Suluhisho 1
-
-[Solution 1](./code/basic/README.md)
-
-## Kazi 2: Boresha suluhisho kutoka Kazi 1 kutumia JWT
-
-Chukua suluhisho la kwanza lakini mara hii, tutaiboresha.
-
-Badala ya kutumia Basic Auth, tumia JWT.
-
-## Suluhisho 2
-
-[Solution 2](./solution/jwt-solution/README.md)
+[Suluhisho la 2](./solution/README.md)
 
 ## Changamoto
 
-Ongeza RBAC kwa kila chombo tulichokielezea katika sehemu "Ongeza RBAC kwa MCP".
+Ongeza ukaguzi wa scope kwa kila zana kama ilivyo katika “Ongeza RBAC kwenye MCP”. Kwa udhibiti wa ufikiaji
+unaotegemea majukumu, pia fafanua na utekeleze ramani inayoaminika ya majukumu-hadi-ruhusa.
 
 ## Muhtasari
 
-Tumekuwa na matumaini ya kwamba umejifunza mengi katika sura hii, kutoka kwa ukosefu wa usalama kabisa, hadi usalama wa msingi, hadi JWT na jinsi inaweza kuongezwa MCP.
+Somo hili linatanguliza uthibitishaji, uidhinishaji, JSON Web Tokens (JWT),
+na udhibiti wa ufikiaji unaotegemea majukumu (RBAC). Mifano ya ndani ni zana za kufundishia,
+si mbadala wa vidhibiti vya utambulisho na uidhinishaji vya uzalishaji.
 
-Tumetengeneza msingi imara na JWT maalum, lakini kadri tunavyozidiwa, tunaelekea katika mfano wa kitambulisho kinachofuata viwango. Kuitumia IdP kama Entra au Keycloak kunaturuhusu kuhamisha utoaji wa tokeni, uthibitisho, na usimamizi wa mzunguko wa maisha kwa jukwaa la kuaminiwa - kuturuhusu kuzingatia mantiki ya programu na uzoefu wa mtumiaji.
+Tumejenga msingi imara kwa kutumia JWT maalum, lakini tunapopanua mfumo, tunaelekea kwenye modeli ya utambulisho inayotegemea viwango. Kutumia IdP kama Entra au Keycloak hutuwezesha kukabidhi utoaji wa tokeni, uthibitishaji wake na usimamizi wa mzunguko wake wa maisha kwa mfumo unaoaminika — na kutuweka huru kuzingatia mantiki ya programu na matumizi ya mtumiaji.
 
-Kwa hiyo, tuna sura zaidi [ya hali ya juu kuhusu Entra](../../05-AdvancedTopics/mcp-security-entra/README.md)
+Kwa hilo, tuna sura ya kina zaidi kuhusu [Entra](../../05-AdvancedTopics/mcp-security-entra/README.md)
 
-## Kielelezo kinachofuata
+## Jipime uelewa wako
 
-- Inayofuata: [Kuweka Wamiliki wa MCP](../../../../03-GettingStarted/12-mcp-hosts/README.md)
+1. Kuna tofauti gani kati ya uthibitishaji na uidhinishaji?
+2. Je, kuwa na tokeni kunamaanisha kuwa mpigaji anaweza kutumia kila zana?
+
+Uthibitishaji humtambua mpigaji. Uidhinishaji huamua anachoweza kufanya
+mpigaji huyo. Kagua uidhinishaji kwa kila zana; tokeni pekee haitoi
+ufikiaji wa kila operesheni.
+
+## Nini kinafuata
+
+- Inayofuata: [OAuth ya MCP](../../05-AdvancedTopics/mcp-oauth2-demo/README.md),
+  ikifuatiwa na [Usalama wa Microsoft Entra](../../05-AdvancedTopics/mcp-security-entra/README.md).
+- Hiari: [Sanidi wapangishi wengine wa MCP](../12-mcp-hosts/README.md).
 
 ---
 
