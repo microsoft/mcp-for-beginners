@@ -1,168 +1,182 @@
-# عرض توضيحي لـ MCP OAuth2
+# تحية MCP محمية بـOAuth
+
+يستهدف هذا الدرس [مواصفة MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+استخدم Java 25 LTS (Temurin 25.0.5.1+2), وMaven 3.9.16 وSpring AI 2.1.0،
+وMCP Java SDK 2.2.0. اعثر على إصدار Spring Boot في [pom.xml](../../../../05-AdvancedTopics/mcp-oauth2-demo/pom.xml).
+
+**المرحلة 3 · متوسط · المدة المقدرة من 60 إلى 120 دقيقة**, باستثناء الإعداد،
+والتنزيلات وتوفير الخدمات السحابية. أكمل أولاً [الوحدة 02 للأمان](../../02-Security/README.md)
+و [المصادقة البسيطة](../../03-GettingStarted/11-simple-auth/README.md).
+
+يتيح OAuth للعميل الحصول على رمز وصول لمورد محمي. في هذا المثال،
+المورد هو نقطة نهاية MCP، وتحدد قيمة الجمهور للرمز المميز تلك
+النقطة. يستخدم هذا المثال تدفق منح بيانات اعتماد العميل لبرنامج يعمل
+بالنيابة عن نفسه؛ ولا يعرض تسجيل دخول مستخدم.
+رمز الوصول هو رمز ويب JSON (JWT): مجموعة موقعة من المطالبات، تتضمن
+جهة الإصدار والجمهور المقصود والأذونات. والنطاق هو اسم لإذن
+يطلبه العميل.
+
+إن **جهة الإصدار** هي خادم التفويض الذي يصدر الرمز المميز. أما
+**رمز الحامل** فيقدمه العميل للوصول إلى المورد المقصود،
+لذا احرص على سريته. وتخبر بيانات تعريف المورد المحمي العميل بالمورد المحمي
+ومكان العثور على خادم التفويض الخاص به.
 
 > [!WARNING]
-> هذا نموذج تعليمي محلي، وليس خدمة تفويض للإنتاج. إنه
-> يستخدم عميلًا في الذاكرة ويولد مفتاح توقيع جديد عند بدء التشغيل. لا
-> تنشره أبدًا مع سر عميل مشترك أو افتراضي أو خاضع للتحكم في المصدر.
+> هذا مثال تعليمي محلي للتواصل بين الآلات، وليس موفر هوية للإنتاج.
+> تُخزّن العملاء والرموز المميزة في الذاكرة، وتتغير مفاتيح التوقيع
+> عند بدء التشغيل. لا تنشر مطلقاً سراً مشتركاً أو محفوظاً في التحكم بالمصدر.
 
-## مقدمة
+## ما ستتعلمه
 
-OAuth2 هو بروتوكول الصناعة القياسي للتفويض، مما يتيح الوصول الآمن إلى الموارد بدون مشاركة بيانات الاعتماد. في تطبيقات MCP (بروتوكول سياق النموذج)، يوفر OAuth2 طريقة قوية للمصادقة وتفويض العملاء (مثل وكلاء الذكاء الاصطناعي) للوصول إلى خوادم MCP وأدواتها.
+- إصدار رمز وصول باستخدام منح بيانات اعتماد عميل OAuth.
+- اكتشاف بيانات تعريف المورد المحمي باستخدام RFC 9728.
+- طلب رمز مميز لمورد MCP باستخدام `resource` المعلمة الواردة في RFC 8707.
+- التحقق من جهة إصدار JWT والجمهور و `mcp.access` النطاق في طلبات MCP.
+- استدعاء أداة MCP فعلية باستخدام SDK الرسمي ومصادقة رمز الحامل.
 
-يوضح هذا الدرس كيفية تنفيذ مصادقة OAuth2 لخوادم MCP باستخدام Spring Boot، وهو نمط شائع للنشر في المؤسسات والإنتاج.
+تتوفر أداة `hello` MCP على `/mcp`. لا توجد جلسة أو مصافحة عند بدء التشغيل.
+يوفر SDK بيانات التعريف ورؤوس HTTP لكل طلب.
 
-## أهداف التعلم
+## الإعداد
 
-بنهاية هذا الدرس، ستتمكن من:
-- فهم كيفية دمج OAuth2 مع خوادم MCP
-- تنفيذ خادم تفويض Spring لإصدار الرموز
-- حماية نقاط نهاية MCP باستخدام مصادقة قائمة على JWT
-- تكوين سير بيانات اعتماد العميل للتواصل بين الأجهزة
-
-## المتطلبات الأساسية
-
-- فهم أساسي لجافا وSpring Boot
-- الإلمام بمفاهيم MCP من الوحدات السابقة
-- تثبيت Maven أو Gradle
-
----
-
-## نظرة عامة على المشروع
-
-هذا المشروع هو **تطبيق Spring Boot مبسط** يعمل كـ:
-
-* **خادم تفويض Spring** (يصدر رموز وصول JWT عبر تدفق `client_credentials`), و  
-* **خادم موارد** (يحمي نقطة النهاية `/hello` الخاصة به).
-
-هو يعكس الإعداد الموضح في [مدونة Spring (2 أبريل 2025)](https://spring.io/blog/2025/04/02/mcp-server-oauth2).
-
----
-
-## بدء سريع (محلي)
-
-```bash
-# استخدم قيمة محلية فريدة واحتفظ بها خارج سجل الأوامر للصدفة حيثما أمكن.
-export OAUTH_CLIENT_SECRET="replace-with-a-random-local-secret"
-mvn spring-boot:run
-
-# الحصول على رمز
-curl -u "mcp-client:${OAUTH_CLIENT_SECRET}" -d grant_type=client_credentials \
-     http://localhost:8081/oauth2/token | jq -r .access_token > token.txt
-
-# استدعاء نقطة النهاية المحمية
-curl -H "Authorization: Bearer $(cat token.txt)" http://localhost:8081/hello
-```
-
----
-
-## اختبار تكوين OAuth2
-
-يمكنك اختبار تكوين أمان OAuth2 باستخدام الخطوات التالية:
-
-### 1. تحقق من تشغيل الخادم وأمانه
-
-```bash
-# يجب أن تُرجع 401 غير مصرح، مما يؤكد أن أمان OAuth2 نشط
-curl -v http://localhost:8081/
-```
-
-### 2. الحصول على رمز وصول باستخدام بيانات اعتماد العميل
-
-```bash
-# احصل على استجابة رمز كاملة واستخرجها
-curl -v -X POST http://localhost:8081/oauth2/token \
-  -H "Content-Type: application/x-www-form-urlencoded" \
-  -u "mcp-client:${OAUTH_CLIENT_SECRET}" \
-  -d "grant_type=client_credentials&scope=mcp.access"
-
-# أو لاستخراج الرمز فقط (يتطلب jq)
-curl -s -X POST http://localhost:8081/oauth2/token \
-  -H "Content-Type: application/x-www-form-urlencoded" \
-  -u "mcp-client:${OAUTH_CLIENT_SECRET}" \
-  -d "grant_type=client_credentials&scope=mcp.access" | jq -r .access_token > token.txt
-```
-
-على PowerShell، قم بتعيين السر المحلي قبل تشغيل Maven:
+افتح PowerShell في `05-AdvancedTopics\mcp-oauth2-demo`. عيّن
+`OAUTH_CLIENT_SECRET` إلى قيمة محلية فريدة، مع إبقائها خارج ملفات المصدر
+وسجل الأوامر. أدخل القيمة عند المطالبة:
 
 ```powershell
-$env:OAUTH_CLIENT_SECRET = "replace-with-a-random-local-secret"
+$secret = Read-Host "Local client secret" -AsSecureString
+$env:OAUTH_CLIENT_SECRET = [System.Net.NetworkCredential]::new("", $secret).Password
+```
+
+`.env.example` يسرد الإعدادات؛
+لا يحمّل Spring Boot تلقائياً `.env` الملفات.
+
+```powershell
+mvn clean verify
+```
+
+توفر الاختبارات سراً محلياً مؤقتاً، وتشغّل الخدمة على منفذ محلي عشوائي، وتحصل على
+رمز مميز، ثم تستخدم SDK الرسمي لاكتشاف أداة الترحيب واستدعائها.
+لا تُستخدم بيانات اعتماد Azure أو موفر تفويض خارجي.
+ينبغي أن ينتهي البناء بـ `BUILD SUCCESS`. إذا لم يتم العثور على Maven أو Java،
+فثبّت الإصدارات المذكورة أعلاه وأعد فتح الطرفية؛ وإذا فشل البناء،
+فاقرأ أول خطأ من Maven بدلاً من الانتقال إلى أمر تشغيل الخادم.
+
+## التشغيل محلياً
+
+من هذا المجلد، مع تعيين `OAUTH_CLIENT_SECRET` :
+
+```powershell
 mvn spring-boot:run
 ```
 
-### 3. الوصول إلى نقطة النهاية المحمية باستخدام الرمز
+ترتبط الخدمة بالعنوان `127.0.0.1:8081`. ولا يسمح ناقل MCP إلا برؤوس Host وOrigin الخاصة بالواجهة المحلية.
+يؤدي غياب رمز الحامل إلى استجابة 401 مع
+`WWW-Authenticate` تحدٍ يربط ببيانات تعريف المورد المحمي:
 
-```bash
-# باستخدام الرمز المحفوظ
-curl -H "Authorization: Bearer $(cat token.txt)" http://localhost:8081/hello
-
-# أو مباشرةً باستخدام قيمة الرمز
-curl -H "Authorization: Bearer eyJra...token_value...xyz" http://localhost:8081/hello
+```powershell
+curl.exe -i http://127.0.0.1:8081/mcp
+curl.exe http://127.0.0.1:8081/.well-known/oauth-protected-resource
 ```
 
-استجابة ناجحة مع "Hello from MCP OAuth2 Demo!" تؤكد أن تكوين OAuth2 يعمل بشكل صحيح.
+في طرفية PowerShell أخرى، عيّن القيمة المحلية نفسها `OAUTH_CLIENT_SECRET`,
+ثم اطلب رمزاً مميزاً دون كتابته في ملف:
 
----
+```powershell
+$credentials = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("mcp-client:$env:OAUTH_CLIENT_SECRET"))
+$response = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8081/oauth2/token `
+    -Headers @{ Authorization = "Basic $credentials" } `
+    -Body @{ grant_type = "client_credentials"; scope = "mcp.access"; resource = "http://127.0.0.1:8081/mcp" }
+$token = $response.access_token
+```
 
-## بناء الحاوية
+يرفض خادم التفويض مؤشرات الموارد المفقودة أو المختلفة.
+لا يقبل خادم الموارد إلا رموز JWT الموقعة بمفتاح هذا العرض التوضيحي، مع
+جهة الإصدار المضبوطة ومورد MCP بوصفه الجمهور والنطاق المطلوب.
 
-```bash
+`OAuthMcpProtocolTest.java` يوضح إرفاق الرمز المميز بكل طلب من طلبات
+SDK الرسمي:
+
+```java
+var transport = HttpClientMcpTransport.builder(base + "/mcp")
+        .requestCustomizer(McpHttpRequestCustomizer.fromSync(
+                (request, headers, context) -> headers.set("Authorization", "Bearer " + token)))
+        .build();
+```
+
+استدعِ `client.discover()`, `client.tools().list()`، ثم
+`client.tool("hello").arguments(Map.of()).call()`؛ تكون التحية
+`Hello from MCP OAuth2 Demo!`؛ وتتضمن نتيجة الأداة `resultType: "complete"`.
+الموارد والمطالبات فارغة.
+
+باستخدام `$token`المخزّن في الذاكرة نفسه، تحقق من التحية عبر Inspector:
+تتطلب هذه الخطوة الاختيارية Node.js **26.14.0** واتصالاً بالشبكة للحصول على
+حزمة Inspector المحددة.
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8081/mcp --transport http --protocol-era modern --connect-timeout 15000 --stored-auth-only --method tools/call --tool-name hello --header "Authorization: Bearer $token"
+```
+
+مرّر حقبة البروتوكول صراحةً وأبقِ الرمز المميز خارج الملفات
+ونظام التحكم بالمصدر. `--stored-auth-only` يمنع تسجيل الدخول التفاعلي غير المتوقع؛ ويقدّم هذا
+الأمر رمز الحامل مباشرةً بدلاً من استخدام OAuth عبر المتصفح.
+توقع ظهور `Hello from MCP OAuth2 Demo!` في نتيجة أداة مكتملة. إذا تلقيت
+استجابة 401، فتحقق من أن الخادم يعمل، وأن الطرفيتين تستخدمان السر نفسه،
+وأن الرمز المميز طُلب من أجل `http://127.0.0.1:8081/mcp`. أوقف الخادم
+باستخدام Ctrl+C عند الانتهاء.
+
+## اختبر فهمك
+
+لماذا لا يكفي رمز وصول مخصص لواجهة برمجية مختلفة هنا؟ يتحقق الخادم من
+مطابقة جمهور الرمز المميز لمورد MCP الخاص به. ويتحقق المثال المحلي
+من هذا الحد الفاصل؛ لكنه لا ينشئ خدمة هوية للإنتاج.
+
+## الحاوية
+
+```powershell
 docker build -t mcp-oauth2-demo .
-docker run --rm -p 8081:8081 \
-  -e OAUTH_CLIENT_SECRET="$OAUTH_CLIENT_SECRET" \
-  mcp-oauth2-demo
+docker run --rm -p 127.0.0.1:8081:8081 -e SERVER_ADDRESS=0.0.0.0 -e OAUTH_CLIENT_SECRET mcp-oauth2-demo
 ```
 
-## أمان الإنتاج
+تستخدم الحاوية Java 25. ويظل منفذ المضيف المنشور متاحاً على الواجهة المحلية فقط.
+يُنفّذ تشغيل الحاوية بشكل منفصل عن اختبارات Maven. شغّله في الطرفية
+التي لا يزال فيها `OAUTH_CLIENT_SECRET` مُعيّناً، وأوقفه باستخدام Ctrl+C.
 
-لنشر الإنتاج، استخدم مزود هوية مخصص بدلًا من
-هذا خادم التفويض الداخلي التجريبي. خزن بيانات الاعتماد في
-مخزن أسرار مُدار، قم بتدويرها، استخدم مفاتيح توقيع دائمة، قيد الصلاحيات، و
-عيّن مُصدرًا صريحًا. لا تضع سر العميل في التعليمات البرمجية المصدر، أو صور الحاوية، أو
-مخططات النشر، أو مخرجات الأوامر.
+بعد التمرين المحلي أو الاختياري باستخدام الحاوية، امسح المتغيرات
+وإعداد البيئة في كل طرفية PowerShell:
 
-بالنسبة لتطبيقات الحاويات في Azure، خزن القيمة كسر لتطبيقات الحاويات مدعوم بواسطة
-Key Vault حيثما أمكن، ثم اعرض فقط مرجع السر عبر
-متغير البيئة `OAUTH_CLIENT_SECRET`.
-
----
-
-## النشر إلى **تطبيقات الحاويات في Azure**
-
-```bash
-az containerapp up -n mcp-oauth2 \
-  -g demo-rg -l westeurope \
-  --image <your-registry>/mcp-oauth2-demo:latest \
-  --ingress external --target-port 8081
+```powershell
+Remove-Variable secret, credentials, response, token -ErrorAction SilentlyContinue
+Remove-Item Env:\OAUTH_CLIENT_SECRET -ErrorAction SilentlyContinue
 ```
 
-يصبح FQDN الدخول هو **المُصدر** (`https://<fqdn>`).  
-تقدم Azure شهادة TLS موثوقة تلقائيًا لـ `*.azurecontainerapps.io`.
+## تسجيل الدخول للإنتاج والتفاعلي
 
----
+استخدم خادم تفويض OAuth 2.1 خارجياً للعملاء التفاعليين، مع
+رمز التفويض مع PKCE، والتحقق من جهة الإصدار، والمفاتيح الدائمة، والرموز
+المقيّدة بالمورد وقصيرة العمر، وبيانات الاعتماد المُدارة. لا يطبّق منح
+بيانات اعتماد العميل في هذا المثال تسجيل الدخول عبر المتصفح أو PKCE أو CIMD أو DCR.
+تسجيل العميل الديناميكي (DCR) يسجّل عميلاً لدى خادم
+التفويض. ولا يمرّر هذا العرض التوضيحي رموز موفر النموذج إلى خادم MCP.
+يربط PKCE رمز التفويض بالعميل الذي طلبه؛ وتُشتق تحدّيات طريقة S256
+باستخدام دالة التجزئة SHA-256. أما CIMD، أي
+(مستندات بيانات تعريف معرّف العميل،) فتصف العميل من خلال بيانات تعريف منشورة.
+يشرح [درس Entra](../mcp-security-entra/README.md) التفاعلي
+بمزيد من التفصيل.
 
-## الربط مع **إدارة واجهة برمجة التطبيقات Azure**
+إذا غيّرت العنوان المحلي، فاضبط `DEMO_OAUTH_ISSUER` و
+`DEMO_OAUTH_RESOURCE` بما يتوافق مع طلب الرمز المميز وبيانات التعريف، و
+راجع قوائم السماح لـHTTP. لا تكشف خادم التفويض المضمّن في العملية هذه
+بوصفه خدمة إنتاجية. وتظل تدفقات Entra ID المباشر والموفر الخارجي ونشر Azure
+والحاوية عمليات تحقق منفصلة تعتمد على بيانات الاعتماد.
 
-أضف هذه السياسة الواردة إلى API الخاص بك:
+راجع [متطلبات التفويض الحالية](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
 
-```xml
-<inbound>
-  <validate-jwt header-name="Authorization">
-    <openid-config url="https://<fqdn>/.well-known/openid-configuration"/>
-    <audiences>
-      <audience>mcp-client</audience>
-    </audiences>
-  </validate-jwt>
-  <base/>
-</inbound>
-```
+## ما الخطوة التالية؟
 
-ستقوم APIM بجلب JWKS والتحقق من صحة كل طلب.
-
----
-
-## ما التالي
-
-- [5.4 سياقات الجذر](../mcp-root-contexts/README.md)
+**السابق:** [المصادقة البسيطة](../../03-GettingStarted/11-simple-auth/README.md) ·
+**التالي:** [Microsoft Entra ID وتفويض MCP](../mcp-security-entra/README.md).
+إن [تصميم نشر Azure](./apimoauth.md) هو مراجعة متقدمة اختيارية.
 
 ---
 

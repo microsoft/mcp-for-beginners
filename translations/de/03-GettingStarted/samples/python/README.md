@@ -1,57 +1,77 @@
-# MCP Rechner Server (Python)
+# Python-Rechner-MCP-Beispiel
 
+Diese Lektion orientiert sich an der [MCP-Spezifikation 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Verwenden Sie CPython **3.13.17** und **mcp==2.3.0**.
 
+Dieses optionale Beispiel ergänzt [Ihren ersten Server](../../01-first-server/README.md).
+Es stellt vier arithmetische Tools über eine lokale stdio-Verbindung bereit; es
+benötigt keinen KI-Dienst und keinen API-Schlüssel.
 
-Eine einfache Model Context Protocol (MCP) Server-Implementierung in Python, die grundlegende Rechnerfunktionen bereitstellt.
+## Was Sie lernen werden
 
+Führen Sie einen lokalen Rechner aus und ermitteln Sie, wie er eine ungültige Division meldet.
 
-## Installation
+## Voraussetzungen
 
-Installiere die erforderlichen Abhängigkeiten:
+Lesen Sie die Lektion zum ersten Server oben durch und verwenden Sie CPython 3.13.17 mit dem MCP
+Python-SDK.
 
-```bash
-pip install -r requirements.txt
-```
+## Einrichten und ausführen
 
-Oder installiere direkt das MCP Python SDK:
+In diesem Verzeichnis:
 
-```bash
-pip install "mcp>=2.1.1,<3.0.0"
-```
-
-## Nutzung
-
-### Server starten
-
-Der Server ist für die Nutzung durch MCP-Clients (wie Claude Desktop) ausgelegt. Um den Server zu starten:
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python mcp_calculator_server.py
 ```
 
-**Hinweis**: Wenn der Server direkt im Terminal ausgeführt wird, wirst du JSON-RPC Validierungsfehler sehen. Das ist normales Verhalten – der Server wartet auf korrekt formatierte MCP-Client-Nachrichten.
+Unter macOS oder Linux aktivieren Sie mit `source .venv/bin/activate`.
+Der Server wartet auf JSON-RPC über stdin. Konfigurieren Sie einen modernen MCP-Host mit
+dem Python-Interpreter dieser Umgebung und dem absoluten Skriptpfad.
+Es ist normal, dass der Prozess auf einen Client wartet, anstatt eine Webseite anzuzeigen.
+Drücken Sie Strg+C, um ihn zu beenden.
 
-### Funktionen testen
+## Was Sie lernen und überprüfen
 
-Um zu testen, ob die Rechnerfunktionen korrekt funktionieren:
+Das SDK generiert Schemas für `add`, `subtract`, `multiply`, und `divide`.
+Jedes Schema beschreibt die erwarteten Eingaben des Tools. Bei stdio kommunizieren Client und
+Server über die Standardeingabe und -ausgabe.
+Eine Division durch null erzeugt `isError: true`; es handelt sich nicht um eine Zeichenfolge, die wie ein Erfolg aussieht.
+Das Beispiel verwendet die native Erkennung und Metadaten des SDK, keine benutzerdefinierten Stream-
+Wrapper, die Versionen einschleusen oder Fehlermeldungen umschreiben.
 
-```bash
-python test_calculator.py
+Vom Repository-Stammverzeichnis aus:
+
+```powershell
+python -m pip install -r 03-GettingStarted/tests/python/requirements.txt
+python -m pytest -q 03-GettingStarted/tests/python 03-GettingStarted/samples/python
 ```
+
+Siehe die [gemeinsame Testmatrix](../../tests/python/README.md) zur Abdeckung der Wire-Kommunikation
+und Einschränkungen. `test_calculator.py` läuft auch unabhängig mit pytest.
 
 ## Fehlerbehebung
 
-### Importfehler
+Wenn Python nicht importieren kann `mcp`, aktivieren Sie die virtuelle Umgebung und installieren Sie
+`requirements.txt` aus diesem Beispielverzeichnis. Wenn `pytest` fehlt, installieren Sie
+die oben angegebenen Testanforderungen. Ein Host sollte den Server als stdio-
+Unterprozess starten, statt sich mit einem HTTP-Port zu verbinden.
 
-Wenn du den Fehler `ModuleNotFoundError: No module named 'mcp'` siehst, installiere das MCP Python SDK:
+Quellmuster: [offizielle SDK-Tools](https://py.sdk.modelcontextprotocol.io/servers/tools/).
 
-```bash
-pip install "mcp>=2.1.1,<3.0.0"
-```
+## Überprüfen Sie Ihr Verständnis
 
-### JSON-RPC Fehler beim direkten Ausführen
+Was passiert, wenn der Divisor null ist? Das Tool gibt ein Fehlerergebnis zurück.
 
-Fehler wie „Invalid JSON: EOF while parsing a value“ beim direkten Ausführen des Servers sind zu erwarten. Der Server benötigt MCP-Client-Nachrichten, keine direkte Eingabe im Terminal.
+## Zusammenfassung
+
+Der lokale Server stellt vier arithmetische Tools bereit und weist Divisionen durch null zurück.
+
+## Wie geht es weiter?
+
+Fahren Sie fort mit [Ihrem ersten Client](../../02-client/README.md).
 
 ---
 

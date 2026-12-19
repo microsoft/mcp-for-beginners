@@ -1,15 +1,15 @@
 # نواة عديمة الحالة في Python
 
-يستهدف هذا الدرس [مواصفة MCP لعام 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+يستهدف هذا الدرس [مواصفة MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-تعلّم الاستكشاف والبيانات الوصفية لكل استدعاء والمقابض الصريحة و
-التفويض بين النسخ المتماثلة. اقرأ [الدرس والتحذير بشأن الهوية المقتصرة على التشغيل المحلي](../../README.md)
+تعلّم الاكتشاف والبيانات الوصفية لكل استدعاء والمقابض الصريحة والتفويض عبر النسخ المتماثلة
+والتفويض. اقرأ [الدرس وتحذير الهوية المحلي فقط](../../README.md)
 قبل تشغيل وضع HTTP.
 
 ## المتطلبات الأساسية والإعداد
 
-استخدم Python 3.13.17. أنشئ في هذا الدليل بيئة افتراضية وفعّلها،
-ثم ثبّت الإصدارات المحددة حرفيًا:
+استخدم Python 3.13.17. في هذا المجلد، أنشئ بيئة افتراضية وفعّلها،
+ثم ثبّت الإصدارات المثبتة المحددة بدقة:
 
 ```powershell
 python -m venv .venv
@@ -17,9 +17,9 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-على macOS/وLinux، فعّلها باستخدام `source .venv/bin/activate` بدلًا من ذلك.
-الإصدارات المحددة هي MCP SDK 2.3.0 وUvicorn 0.54.0 وhttpx2 2.17.0.
-الحد الأدنى لإصدار دعم SDK هو 2.0.0؛ أما الإصدار المستهدف في المستودع فهو 2.3.0.
+على macOS/على Linux، فعّل باستخدام `source .venv/bin/activate` بدلًا من ذلك.
+الإصدارات المثبتة هي MCP SDK 2.3.0 وUvicorn 0.54.0 وhttpx2 2.17.0.
+الحد الأدنى لإصدار SDK المدعوم هو 2.0.0؛ والإصدار المستهدف للمستودع هو 2.3.0.
 
 ## شغّل
 
@@ -28,8 +28,8 @@ python -W error client.py
 ```
 
 توقّع اكتشاف `2026-07-28`، ورفض
-الإصدار غير المدعوم عمدًا (`-32022`), `Cache hints: ttlMs=0, cacheScope=private`، و
-`Documents: guide`. يُبلغ استدعاءا STDIO كلاهما عن النسخة المتماثلة `stdio`.
+الإصدار (`-32022`), `Cache hints: ttlMs=0, cacheScope=private`، و
+`Documents: guide`تُظهر مكالمتا STDIO كلتاهما النسخة المتماثلة `stdio`.
 
 بالنسبة إلى HTTP، اترك هذا الخادم قيد التشغيل:
 
@@ -37,34 +37,33 @@ python -W error client.py
 python -W error server.py --http
 ```
 
-في نافذة طرفية أخرى تستخدم البيئة نفسها:
+في نافذة طرفية أخرى وباستخدام البيئة نفسها:
 
 ```powershell
 python -W error client.py --url http://127.0.0.1:8017/mcp
 ```
 
-توقّع ظهور نسختين متماثلتين مختلفتين عند الإنشاء والمتابعة، بالإضافة إلى `Documents: guide`.
+توقّع ظهور نسخ متماثلة مختلفة عند الإنشاء والمتابعة، بالإضافة إلى `Documents: guide`.
 أوقف الخادم باستخدام Ctrl+C.
 
 تمرّر البوابة أجزاء الاستجابة فورًا، بما في ذلك إقرارات الاشتراك
-للاشتراك. وحده `subscriptions/listen` لا توجد له مهلة انتظار للقراءة؛ أما الاستدعاءات العادية
-فتحتفظ بمهلة انتظار مدتها خمس ثوانٍ للاستجابة من الخادم المنبع. وتغلق البوابة الاستجابة الواردة من الخادم
-عند انتهاء تدفق البيانات إلى الجهة المستهلكة. راجع [الدرس 3.19](../../../19-subscriptions/README.md)
-لأحداث التغيير وإعادة الاستماع؛ لا يتغير فهرس هذه الحزمة.
-يوفّر إصدار الخادم المحدد صراحةً بيانات الهوية الموصى بها للاستجابة
-ولا تحل هذه الهوية أبدًا محل بيانات اعتماد الدرس.
+بالاستلام. وحده `subscriptions/listen` لا يملك مهلة لانتظار القراءة؛ أما الاستدعاءات العادية
+فتحتفظ بمهلة خمس ثوانٍ للاتصال بالجهة العليا. ويغلق استجابة الجهة العليا
+عند انتهاء تدفق الجهة المستهلكة. راجع [الدرس 3.19](../../../19-subscriptions/README.md)
+للاطلاع على أحداث التغيير وإعادة الاستماع؛ لا يتغير فهرس هذه المجموعة.
+يوفّر إصدار الخادم الصريح بيانات هوية الاستجابة الموصى بها
+الوصفية. ولا تحل هذه الهوية محل بيانات اعتماد الدرس.
 
 ## تحقّق
 
 ```powershell
 python -W error ..\..\test_protocol.py -- python -W error server.py
-npx --yes @modelcontextprotocol/inspector@2.17.0 --cli --protocol-era modern --transport stdio --method tools/list python server.py
-npx --yes @modelcontextprotocol/inspector@2.17.0 --cli --protocol-era modern --transport stdio --method tools/call --tool-name create_basket python server.py
+npx --yes @modelcontextprotocol/inspector@2.18.0 --cli --protocol-era modern --transport stdio --method tools/list python server.py
+npx --yes @modelcontextprotocol/inspector@2.18.0 --cli --protocol-era modern --transport stdio --method tools/call --tool-name create_basket python server.py
 ```
 
-توقّع نجاح خمسة اختبارات وظهور أداتين في القائمة. تشغّل الاختبارات خوادمها
-الخاصة ثم توقفها. ستجد مصدر واجهة API وحدود الأدلة في [الدرس](../../README.md#inspector-and-source-provenance).
-
+توقّع اجتياز خمسة اختبارات وظهور أداتين في القائمة. تشغّل الاختبارات خوادمها
+الخاصة وتوقفها. يرد مصدر واجهة API وحدود الأدلة في [الدرس](../../README.md#inspector-and-source-provenance).
 
 ---
 

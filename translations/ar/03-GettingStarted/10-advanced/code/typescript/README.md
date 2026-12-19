@@ -1,193 +1,88 @@
-# تشغيل المثال
+# معالجات الأدوات منخفضة المستوى
 
-## تثبيت التبعيات
+يستهدف هذا الدرس [مواصفة MCP لعام 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+شغّل خادمًا محليًا بسجل أدوات محدد الأنواع ومعالجات طلبات منخفضة المستوى.
+
+## ما ستتعلمه
+
+سرد الأدوات والتحقق من وسيطاتها قبل استدعاء معالج.
+
+## المتطلبات الأساسية
+
+استخدم Node.js 26.14.0 LTS وSDK 2.4.0 المعياري. يضم هذا المثال سجلًا ذا أنواع محددة
+للأدوات ويثبّت معالجات منخفضة المستوى لأساليب السلاسل النصية من أجل `tools/list`
+و `tools/call` مرورًا بـ `McpServer.server`. يتحقق Zod من صحة الوسيطات قبل
+تشغيل دوال الاستدعاء؛ ويضيف SDK غلاف الطلب والاستجابة الحديث.
+راجع [درس الخادم المتقدم](../../README.md) أولًا.
+
+## التثبيت والبناء والتشغيل
+
+من هذا الدليل:
 
 ```sh
-npm install
-```
-
-
-## بناؤه
-
-```sh
+npm ci
 npm run build
-```
-
-
-## تشغيله
-
-```sh
 npm start
 ```
-  
-يجب أن ترى النص التالي:
 
-```text
-Registering tools...
-Starting server...
-```
-  
-رائع، هذا يعني أنه بدأ التشغيل بشكل صحيح.
+يكتب الخادم تشخيصات بدء التشغيل إلى stderr وينتظر رسائل JSON-RPC على stdin. عدم ظهور شيء على stdout لا يعني وجود عطل. أوقفه باستخدام
+Ctrl+C **Ctrl+C**.
 
-## اختبار الخادم
-
-اختبر القدرات باستخدام الأمر التالي:
+## الاختبار
 
 ```sh
-npx @modelcontextprotocol/inspector node build/app.js
+npm test
 ```
-  
-يجب أن يتم تشغيل واجهة الويب الخاصة بأداة الفحص.
 
-### اختبار في وضع CLI
+يبني الاختبار المثال، ويتحقق من دوال الاستدعاء الحسابية ومخططات JSON،
+ويستدعي الأداتين عبر عميل SDK الرسمي المثبّت على الإصدار `2026-07-28`.
+
+باستخدام Inspector 2.18.0:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
-  
-يجب أن ترى الإخراج التالي:
 
-```json
-{
-  "tools": [
-    {
-      "name": "add",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    },
-    {
-      "name": "subtract",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    }
-  ]
-}
-```
-  
-تشغيل أداة:
+تتضمن القائمة `add` و `subtract`، ويتطلب كل منهما قيمًا رقمية `a` و `b`.
+يعيد الاستدعاء نتيجة نصية تتضمن إجابة دالة الاستدعاء `3`.
+وتتضمن نتيجة الأداة أيضًا الوسيطات المقدمة؛ استخدم قيمًا غير حساسة
+عند تجربة المثال.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
-  
-يجب أن ترى استجابة مشابهة لـ:
+استخدم `--tool-name add2` لتجربة أداة غير معروفة، أو `--tool-arg a=1 c=2`
+لإغفال وسيط مطلوب `b`. قد يرفض Inspector الأسماء غير المعروفة قبل التوزيع؛ أما الاستدعاء المباشر فيصل إلى نتيجة الخادم
+نتيجة. أما غير الصالحة `isError: true` فالوسيطات تُرجع خطأ أداة مع تشخيص Zod، لا نتيجة حسابية ناجحة.
+تُرجع الوسيطات خطأ أداة مع تشخيص Zod، لا نتيجة حسابية ناجحة.
+نتيجة حسابية.
 
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Tool add called with arguments: {\"a\":1,\"b\":2}, result: {\"content\":[{\"type\":\"text\",\"text\":\"3\"}]}"
-    }
-  ]
-```
-  
-جرب اختبار أداة غير موجودة مثل "add2" باستخدام هذا الأمر:
+راجع [مجموعة اختبارات البروتوكول المشتركة](../../../tests/javascript/README.md) للاطلاع على
+اختبارات الاتصال الخام والبديل الخاص بـInspector المستند إلى المصدر الرسمي عندما لا يتضمن السجل الإصدار المثبّت.
+لا يتضمن الإصدار المثبّت.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add2 --tool-arg a=1 --tool-arg b=2
-```
-  
-يجب أن ترى الآن هذه الرسالة التي تظهر أن التحقق يعمل:
+## استكشاف الأخطاء وإصلاحها
 
-```text
-{
-  "content": [],
-  "error": {
-    "code": "tool_not_found",
-    "message": "Tool add2 not found."
-  }
-```
-  
-جرب أيضًا إرسال معلمة `c` التي يجب أن يتم رفضها بواسطة المخطط كما يلي:
+إذا تعذر على أمر العثور على ملف مبني أو حزمة، فنفّذ `npm ci` و
+`npm run build` في هذا الدليل قبل إعادة المحاولة.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg c=2
-```
-  
-يجب أن ترى الآن خطأ "arguments غير صالحة":
+## تحقق من فهمك
 
-```text
-{
-  "content": [],
-  "error": {
-    "code": "invalid_arguments",
-    "message": "Invalid arguments for tool add: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"b\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
-  }
-}
-```  
+ماذا يحدث عندما يحذف المستدعي وسيطًا مطلوبًا؟ يُبلغ المدقق عن
+خطأ أداة بدلًا من إرجاع نتيجة حسابية.
+
+## الملخص
+
+يصف السجل الأدوات ويتحقق من صحة وسيطاتها قبل التوزيع.
+
+## ما الخطوة التالية
+
+عُد إلى [درس الخادم المتقدم](../../README.md).
 
 ---
 
-**إخلاء المسؤولية**:  
-تم ترجمة هذا المستند باستخدام خدمة الترجمة بالذكاء الاصطناعي [Co-op Translator](https://github.com/Azure/co-op-translator). بينما نسعى لتحقيق الدقة، يرجى العلم أن الترجمات الآلية قد تحتوي على أخطاء أو معلومات غير دقيقة. يجب اعتبار المستند الأصلي بلغته الأصلية المصدر الرسمي. للحصول على معلومات حاسمة، يُوصى بالاستعانة بترجمة بشرية احترافية. نحن غير مسؤولين عن أي سوء فهم أو تفسيرات خاطئة ناتجة عن استخدام هذه الترجمة.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**تنويه**:
+تمت ترجمة هذا المستند باستخدام خدمة الترجمة بالذكاء الاصطناعي [Co-op Translator](https://github.com/Azure/co-op-translator). بينما نسعى للدقة، يرجى العلم أن الترجمات الآلية قد تحتوي على أخطاء أو عدم دقة. يجب اعتبار المستند الأصلي بلغته الأصلية المصدر الرسمي والمعتمد. للمعلومات الهامة، يُنصح بالاستعانة بترجمة بشرية محترفة. نحن غير مسؤولين عن أي سوء فهم أو تفسير ناتج عن استخدام هذه الترجمة.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

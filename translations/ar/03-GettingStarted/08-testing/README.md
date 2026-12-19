@@ -1,151 +1,224 @@
-## الاختبار وتصحيح الأخطاء
+# الاختبار وتصحيح الأخطاء
 
-قبل أن تبدأ في اختبار خادم MCP الخاص بك، من المهم فهم الأدوات المتاحة وأفضل الممارسات لتصحيح الأخطاء. يضمن الاختبار الفعال أن يعمل الخادم كما هو متوقع ويساعدك على تحديد المشكلات بسرعة وحلها. توضح القسم التالي الأساليب الموصى بها للتحقق من صحة تنفيذ MCP الخاص بك.
+يستهدف هذا الدرس [مواصفة MCP ‏2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**المستوى:** متوسط. **الوقت التقديري:** 45–90 دقيقة، دون احتساب الإعداد.
+**المتطلب السابق:** [Inspector](../13-mcp-inspector/README.md) ومرحلة الأمان
+الموضحة في [مسار التعلّم](../README.md#your-learning-path).
+
+**المسار:**
+[السابق: Entra](../../05-AdvancedTopics/mcp-security-entra/README.md) |
+[التالي: النشر](../09-deployment/README.md).
+
+قبل البدء باختبار خادم MCP، من المهم فهم الأدوات المتاحة وأفضل الممارسات لتصحيح الأخطاء. يضمن الاختبار الفعّال أن يعمل خادمك كما هو متوقع، ويساعدك على تحديد المشكلات وحلها بسرعة. يوضح القسم التالي الأساليب الموصى بها للتحقق من صحة تنفيذ MCP لديك.
 
 ## نظرة عامة
 
-تغطي هذه الدرس كيفية اختيار النهج الصحيح للاختبار وأداة الاختبار الأكثر فاعلية.
+يتناول هذا الدرس كيفية اختيار نهج الاختبار المناسب وأداة الاختبار الأكثر فاعلية.
 
-## أهداف التعلم
+إن [بوابة المصدر الأولي المثبّتة](../../.github/conformance/README.md) تختبر الآن
+كلا الدورين: 37 سيناريو خادم مطلوبًا و32 سيناريو عميل مطلوبًا في Python SDK،
+مع عناصر تحكم سلبية وأدلة محفوظة على مستوى بروتوكول الاتصال. ولا تزال
+مهمة الخادم الناجحة التي تراعي خط الأساس تعرض حالات الفشل المعروفة؛ لذا فهي ليست اجتيازًا
+نظيفًا لاختبار المطابقة. ولا يملك اختبار العميل خط أساس للفشل، كما أن استثناءه الموثّق
+للمحاكاة القديمة لا يُعد دليلًا على بروتوكول يوليو.
 
-في نهاية هذا الدرس، ستكون قادرًا على:
+## أهداف التعلّم
 
-- وصف الأساليب المختلفة للاختبار.
-- استخدام أدوات مختلفة لاختبار الشفرة الخاصة بك بفعالية.
+بنهاية هذا الدرس، ستتمكن من:
+
+- وصف أساليب مختلفة للاختبار.
+- استخدام أدوات مختلفة لاختبار التعليمات البرمجية بفاعلية.
 
 
 ## اختبار خوادم MCP
 
-يوفر MCP أدوات لمساعدتك في اختبار وتصحيح أخطاء خوادمك:
+يوفر MCP أدوات لمساعدتك على اختبار خوادمك وتصحيح أخطائها:
 
-- **MCP Inspector**: أداة سطر أوامر يمكن تشغيلها كأداة CLI وأيضًا كأداة بصرية.
-- **الاختبار اليدوي**: يمكنك استخدام أداة مثل curl لتنفيذ طلبات الويب، ولكن أي أداة قادرة على تشغيل HTTP يمكن استخدامها.
-- **اختبار الوحدة**: من الممكن استخدام إطار الاختبار المفضل لديك لاختبار ميزات كل من الخادم والعميل.
+- **MCP Inspector**: أداة لسطر الأوامر يمكن تشغيلها كأداة CLI وكأداة مرئية.
+- **الاختبار اليدوي**: يمكنك استخدام أداة مثل curl لإرسال طلبات الويب، لكن أي أداة قادرة على تنفيذ HTTP ستفي بالغرض.
+- **اختبار الوحدات**: يمكنك استخدام إطار الاختبار الذي تفضله لاختبار ميزات كل من الخادم والعميل.
 
 ### استخدام MCP Inspector
 
-لقد وصفنا استخدام هذه الأداة في دروس سابقة، لكن دعونا نتحدث عنها قليلاً على مستوى عالٍ. هي أداة مبنية على Node.js ويمكنك استخدامها عن طريق استدعاء التنفيذية `npx` التي ستقوم بتنزيل وتثبيت الأداة مؤقتًا ثم تنظيف نفسها بعد الانتهاء من تنفيذ طلبك.
+مبنيّ على Node.js. ويمكن لأمر `npx` تنزيل حزمة
+عندما لا تكون متاحة محليًا بالفعل؛ وقد يخزّن npm الحزمة التي تم تنزيلها مؤقتًا.
 
-تساعدك [MCP Inspector](https://github.com/modelcontextprotocol/inspector) على:
+يساعدك [MCP Inspector](https://github.com/modelcontextprotocol/inspector) على:
 
-- **اكتشاف قدرات الخادم**: الكشف تلقائيًا عن الموارد والأدوات والمطالبات المتاحة
-- **اختبار تنفيذ الأداة**: تجربة معلمات مختلفة ورؤية الردود في الوقت الفعلي
-- **عرض بيانات وصف الخادم**: فحص معلومات الخادم، المخططات، والتكوينات
+- **اكتشاف إمكانات الخادم**: الكشف تلقائيًا عن الموارد والأدوات والمطالبات المتاحة
+- **اختبار تنفيذ الأدوات**: تجربة معاملات مختلفة ومشاهدة الاستجابات في الوقت الفعلي
+- **عرض بيانات الخادم الوصفية**: فحص معلومات الخادم والمخططات والإعدادات
 
-يشبه تشغيل الأداة النموذجي ما يلي:
+أنشئ [خادم TypeScript الأول](../01-first-server/solution/typescript/README.md)
+وشغّل الأمر التالي من دليله:
 
 ```bash
-npx @modelcontextprotocol/inspector node build/index.js
+npx @modelcontextprotocol/inspector@2.18.0 node build/index.js
 ```
 
-يأمر الأمر أعلاه بتشغيل MCP وواجهته المرئية ويطلق واجهة ويب محلية في متصفحك. يمكنك توقع رؤية لوحة تحكم تعرض خوادم MCP المسجلة، الأدوات المتاحة، الموارد، والمطالبات. تتيح الواجهة اختبار تنفيذ الأداة تفاعليًا، فحص بيانات وصف الخادم، وعرض الردود في الوقت الفعلي، مما يسهل التحقق من صحة وتصحيح تنفيذات خادم MCP الخاص بك.
+يبدأ الأمر Inspector والخادم المحلي المحدد. اتبع
+الرابط المعروض إلى واجهة الويب، واختر حقبة البروتوكول الحديثة، ثم
+اتصل لفحص أدوات الخادم وموارده ومطالبه.
 
-إليك كيف يمكن أن تبدو: ![Inspector](../../../../translated_images/ar/connect.141db0b2bd05f096.webp)
+تُظهر الصورة التالية Inspector 0.10.2 قبل الاتصال بخادم محلي؛
+وقد تختلف الواجهة الحالية.
 
-يمكنك أيضًا تشغيل هذه الأداة في وضع CLI، حيث تضيف خاصية `--cli`. هنا مثال على تشغيل الأداة في وضع "CLI" الذي يعرض جميع الأدوات على الخادم:
+![نسخة أقدم من Inspector تعرض خادم Node stdio غير متصل.](../../../../translated_images/ar/connect.141db0b2bd05f096.webp)
+
+يمكنك أيضًا تشغيل هذه الأداة في وضع CLI، وفي هذه الحالة تضيف `--cli` السمة. إليك مثالًا على تشغيل الأداة في وضع «CLI» لسرد جميع الأدوات على الخادم:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node build/index.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
+
+إذا لم يعثر سجل npm لديك على Inspector 2.18.0، فاستخدم
+[تعليمات البناء من المصدر](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+كبديل يقتصر على CLI.
 
 ### الاختبار اليدوي
 
-بجانب تشغيل أداة المفتش لاختبار قدرات الخادم، هناك نهج مشابه وهو تشغيل عميل قادر على استخدام HTTP مثل curl على سبيل المثال.
+إلى جانب تشغيل أداة Inspector لاختبار إمكانات الخادم، يمكنك اتباع نهج مشابه بتشغيل عميل قادر على استخدام HTTP، مثل curl.
 
-باستخدام curl، يمكنك اختبار خوادم MCP مباشرة باستخدام طلبات HTTP:
+طلبات HTTP الحديثة مستقلة. فلا توجد مصافحة للتهيئة ولا
+معرّف جلسة بروتوكول. ابدأ تشغيل [خادم TypeScript الأساسي المُصادَق عليه](../11-simple-auth/code/basic/typescript/README.md)
+على المنفذ `http://127.0.0.1:8000/mcp`، مع تعيين `MCP_TOKEN` سرّ مُنشأ محليًا
+في كلا الطرفين. يستخدم مثال Bash التالي curl؛ أما في PowerShell،
+فاستخدم `curl.exe` وصيغة متغيرات البيئة المقابلة.
 
 ```bash
-# مثال: بيانات خادم الاختبار
-curl http://localhost:3000/v1/metadata
-
-# مثال: تنفيذ أداة
-curl -X POST http://localhost:3000/v1/tools/execute \
+# Discovery, including the mandatory per-request metadata.
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"name": "calculator", "parameters": {"expression": "2+2"}}'
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: server/discover" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
+
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: tools/list" \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
+
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: tools/call" \
+  -H "Mcp-Name: get-current-time" \
+  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get-current-time","arguments":{},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
 ```
 
-كما ترى من الاستخدام أعلاه لـ curl، تستخدم طلب POST لاستدعاء أداة مع حمولة تتكون من اسم الأداة ومعلماتها. استخدم النهج الذي يناسبك. تميل أدوات CLI بشكل عام إلى أن تكون أسرع للاستخدام وتسمح بالتشغيل الآلي مما يمكن أن يكون مفيدًا في بيئة CI/CD.
+تتضمن نتائج الاتصال الناجحة `resultType: "complete"`. كما تتضمن عمليات الاكتشاف والقوائم
+بيانات وصفية للتخزين المؤقت مثل `ttlMs` و `cacheScope`. قد تزيل أساليب التيسير في Inspector وSDK
+هذه الحقول أو توحّد تنسيقها؛ لذا افحص الاستجابات الخام
+عند التحقق من عقد الاتصال. وتُرجع المراجعات غير المدعومة الخطأ
+`-32022`. تؤدي بيانات الاعتماد المفقودة إلى HTTP 401؛ أما قيم Host وOrigin المرفوضة
+فتؤدي إلى 403. ولا يتيح المثال تدفق GET مستقلًا.
 
-### اختبار الوحدة
+استخدم [مجموعة اختبارات البروتوكول الآلية لـ JS/وTS](../tests/javascript/README.md) لـ
+التحقق من هذه العقود بشكل قابل للتكرار دون بيانات اعتماد سحابية.
 
-أنشئ اختبارات وحدة لأدواتك ومواردك لضمان عملها كما هو متوقع. إليك بعض كود الاختبار كمثال.
+### اختبار الوحدات
+
+أنشئ اختبارات وحدات لأدواتك ومواردك للتأكد من أنها تعمل كما هو متوقع. إليك بعض التعليمات البرمجية للاختبار كمثال.
+ثبّت [متطلبات الاختبار المشتركة لـ Python](../tests/python/README.md),
+واحفظ هذا المثال باسم `test_example.py`ثم شغّله في البيئة نفسها:
+
+```sh
+python -m pytest -q test_example.py
+```
+
+يعرض التشغيل الناجح اختبارًا واحدًا.
 
 ```python
+from mcp.types import DiscoverResult
 import pytest
+from mcp import Client
+from mcp.server import MCPServer
 
-from mcp.server.fastmcp import FastMCP
-from mcp.shared.memory import (
-    create_connected_server_and_client_session as create_session,
-)
+@pytest.fixture
+def anyio_backend():
+    return "asyncio"
 
-# علامة على الوحدة بأكملها للاختبارات غير المتزامنة
-pytestmark = pytest.mark.anyio
+@pytest.mark.anyio
+async def test_modern_tools():
+    server = MCPServer("test")
 
+    @server.tool()
+    def add(a: int, b: int) -> int:
+        return a + b
 
-async def test_list_tools_cursor_parameter():
-    """Test that the cursor parameter is accepted for list_tools.
-
-    Note: FastMCP doesn't currently implement pagination, so this test
-    only verifies that the cursor parameter is accepted by the client.
-    """
-
- server = FastMCP("test")
-
-    # إنشاء بعض أدوات الاختبار
-    @server.tool(name="test_tool_1")
-    async def test_tool_1() -> str:
-        """First test tool"""
-        return "Result 1"
-
-    @server.tool(name="test_tool_2")
-    async def test_tool_2() -> str:
-        """Second test tool"""
-        return "Result 2"
-
-    async with create_session(server._mcp_server) as client_session:
-        # اختبار بدون معامل المؤشر (تم حذفه)
-        result1 = await client_session.list_tools()
-        assert len(result1.tools) == 2
-
-        # اختبار مع المؤشر = None
-        result2 = await client_session.list_tools(cursor=None)
-        assert len(result2.tools) == 2
-
-        # اختبار مع المؤشر كنص
-        result3 = await client_session.list_tools(cursor="some_cursor_value")
-        assert len(result3.tools) == 2
-
-        # اختبار مع مؤشر فارغ كنص
-        result4 = await client_session.list_tools(cursor="")
-        assert len(result4.tools) == 2
-    
+    async with Client(server, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        assert "2026-07-28" in discovery.supported_versions
+        first = await client.list_tools()
+        second = await client.list_tools()
+        assert [tool.name for tool in first.tools] == ["add"]
+        assert first.model_dump() == second.model_dump()
+        result = await client.call_tool("add", {"a": 2, "b": 3})
+        assert not result.is_error
+        assert result.structured_content == {"result": 5}
+        assert (await client.call_tool("add", {"a": "invalid", "b": 3})).is_error
 ```
 
-يقوم الكود السابق بما يلي:
+تنفذ التعليمات البرمجية السابقة ما يلي:
 
-- يستفيد من إطار عمل pytest الذي يتيح لك إنشاء اختبارات كدوال واستخدام عبارات assert.
-- ينشئ خادم MCP مع أداتين مختلفتين.
-- يستخدم عبارة `assert` للتحقق من تحقق شروط معينة.
+- تستخدم إطار pytest الذي يتيح لك إنشاء الاختبارات على هيئة دوال واستخدام عبارات assert.
+- تنشئ خادم MCP يتضمن `add` أداة.
+- تستخدم `assert` عبارة للتحقق من استيفاء شروط معينة.
 
-ألقِ نظرة على [الملف الكامل هنا](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+لمزيد من الأمثلة، راجع [اختبارات أساليب القوائم في Python SDK](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py).
 
-بناءً على الملف أعلاه، يمكنك اختبار خادمك الخاص لضمان إنشاء القدرات كما هو متوقع.
+باستخدام الملف أعلاه، يمكنك اختبار خادمك للتأكد من إنشاء الإمكانات كما ينبغي.
 
-تمتلك جميع SDKs الرئيسية أقسام اختبار مماثلة لذا يمكنك التكيف مع بيئة التشغيل التي تختارها.
+تتضمن جميع SDKs الرئيسية أقسامًا مشابهة للاختبار، لذا يمكنك تكييفها مع بيئة التشغيل التي اخترتها.
 
-## عينات
+### ثلاث أدوات، وثلاثة أسئلة
+
+النتيجة الخضراء من أداة واحدة لا تجيب عن سؤال أداة أخرى:
+
+| الدليل | السؤال الذي يجيب عنه | ما الذي لا يثبته |
+| --- | --- | --- |
+| استدعاء ناجح في Inspector 2.18.0 | هل يستطيع هذا العميل الوصول إلى هذا الخادم والحصول على نتيجة مرة واحدة؟ | أي مراجعة بروتوكول جرى تشغيلها، أو كيفية تعامل الخادم مع المدخلات غير الصالحة |
+| استعادة الحزم | هل تم تثبيت إصدار SDK المثبّت؟ | أن التعليمات البرمجية تستخدم الواجهة البرمجية الحديثة أو تتفاوض `2026-07-28` |
+| اجتياز سيناريو اختبار مطابقة من المصدر الأولي | هل يستوفي الخادم أحد متطلبات المواصفة المحددة؟ | أن أدواتك صحيحة، أو أن السيناريوهات التي لم تشغّلها ستنجح |
+
+يشغّل هذا المستودع بوابة اختبار مطابقة من المصدر الأولي بإصدار مثبّت ضمن CI. ويوضح
+[دليل بوابة اختبار المطابقة](../../.github/conformance/README.md) الإصدار المحدد من
+الحزمة والالتزام والسيناريوهات، ويتضمن خادمًا معطوبًا عمدًا يجب أن يؤدي إلى فشل
+المهمة. استخدمه نموذجًا لإعداد CI لديك: ثبّت إصدار المجموعة، وسجّل السيناريوهات التي شُغّلت،
+واحتفظ بتركيبة اختبار سلبية واحدة.
+
+## تحقق من فهمك
+
+لماذا تختبر وسيطة أداة غير صالحة؟ للتحقق من أن الإدخال غير الصالح ينتج
+خطأً بدلًا من اعتباره نتيجة ناجحة.
+
+## الملخص
+
+استخدم Inspector للاستكشاف التفاعلي، وHTTP الخام لفحص تفاصيل الاتصال،
+والاختبارات الآلية لإجراء فحوصات قابلة للتكرار.
+
+## أمثلة 
 
 - [آلة حاسبة Java](../samples/java/calculator/README.md)
-- [آلة حاسبة .Net](../../../../03-GettingStarted/samples/csharp)
+- [آلة حاسبة .NET](../samples/csharp/README.md)
 - [آلة حاسبة JavaScript](../samples/javascript/README.md)
 - [آلة حاسبة TypeScript](../samples/typescript/README.md)
-- [آلة حاسبة Python](../../../../03-GettingStarted/samples/python) 
+- [آلة حاسبة Python](../samples/python/README.md)
 
 ## موارد إضافية
 
 - [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
 
-## ما هو التالي
+## ما الخطوة التالية
 
 - التالي: [النشر](../09-deployment/README.md)
 

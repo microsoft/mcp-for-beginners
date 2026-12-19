@@ -1,122 +1,173 @@
-# البث عبر HTTPS باستخدام بروتوكول سياق النموذج (MCP)
+# HTTP القابل للبث مع بروتوكول سياق النماذج (MCP)
 
-يوفر هذا الفصل دليلاً شاملاً لتنفيذ البث الآمن والقابل للتوسع ووقت-حقيقي باستخدام بروتوكول سياق النموذج (MCP) عبر HTTPS. يغطي الدوافع للبث، وآليات النقل المتاحة، كيفية تنفيذ HTTP القابل للبث في MCP، أفضل ممارسات الأمان، الانتقال من SSE، والإرشادات العملية لبناء تطبيقات MCP قابلة للبث خاصة بك.
+يستهدف هذا الدرس [مواصفات MCP بتاريخ 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-> [!WARNING]
-> تستهدف أمثلة التنفيذ في هذا الدرس **مواصفات MCP
-> `2025-11-25`** وتوضح مصافحة `initialize` القديمة،
-> `Mcp-Session-Id`، تدفق الأحداث عبر GET، ونموذج إمكانية الاستئناف. تزيل MCP `2026-07-28`
-> هذه الميزات. طلبات HTTP القابلة للبث الحالية هي طلبات POST مستقلة مع رؤوس `MCP-Protocol-Version` و `Mcp-Method`، بالإضافة إلى
+**المستوى:** مبتدئ. **الوقت التقديري:** 45–90 دقيقة، باستثناء وقت الإعداد.
+**المتطلب السابق:** [نقل stdio](../05-stdio-server/README.md) و
+إلمام أساسي بـ HTTP.
+
+**المسار:** [السابق: نقل stdio](../05-stdio-server/README.md) |
+[التالي: MCP Inspector](../13-mcp-inspector/README.md).
+
+يقدّم هذا الدرس البث باستخدام Streamable HTTP. تستخدم الأمثلة المحلية
+HTTP على واجهة loopback؛ ويتطلب النشر عن بُعد HTTPS وضوابط التفويض
+والشبكة المناسبة. ستتعرّف على وسائل النقل وإشعارات التقدّم والترحيل
+من نقل HTTP+SSE الأقدم.
+
+## ما ستتعلّمه
+
+- اختيار stdio أو Streamable HTTP للنشر.
+- شرح إشعارات التقدّم المرتبطة بالطلب.
+- تشغيل مثال HTTP محلي وتحديد الضوابط اللازمة للنشر عن بُعد.
+
+> [!NOTE]
+> تستهدف الحلول المضمّنة في المستودع **مواصفات MCP `2026-07-28`**.
+> تكون طلبات Streamable HTTP الحالية مكتفية ذاتيًا
+> طلبات POST مع `MCP-Protocol-Version` و `Mcp-Method` رؤوس، بالإضافة إلى
 > `Mcp-Name` عند الحاجة. راجع
-> [ما الجديد في MCP: مواصفات 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md)
+> [ما الذي تغيّر في MCP: مواصفات 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md)
 > قبل استخدام هذه الأمثلة في تنفيذ جديد.
-
 
 ## آليات النقل والبث في MCP
 
-يستعرض هذا القسم آليات النقل المختلفة المتاحة في MCP ودورها في تمكين قدرات البث للتواصل في الوقت الحقيقي بين العملاء والخوادم.
+يتناول هذا القسم آليات النقل المختلفة المتاحة في MCP ودورها في إتاحة إمكانات البث للتواصل الفوري بين العملاء والخوادم.
 
-### ما هي آلية النقل؟
+### ما آلية النقل؟
 
-تعرف آلية النقل كيفية تبادل البيانات بين العميل والخادم. يدعم MCP أنواع نقل متعددة لتناسب بيئات ومتطلبات مختلفة:
+تحدّد آلية النقل كيفية تبادل البيانات بين العميل والخادم. يدعم MCP أنواعًا متعددة من النقل لتناسب البيئات والمتطلبات المختلفة:
 
-- **stdio**: الإدخال/الإخراج القياسي، مناسب للأدوات المحلية وأدوات سطر الأوامر. بسيط لكنه غير مناسب للويب أو السحابة.
-- **HTTP+SSE**: النقل البعيد القديم، تم إيقافه في MCP `2025-03-26`
-    واستبداله بـ Streamable HTTP. لا تستخدمه في تنفيذات جديدة.
-- **Streamable HTTP**: نقل بث حديث معتمد على HTTP، يدعم الإشعارات وقابلية التوسع الأفضل. يوصى به لمعظم سيناريوهات الإنتاج والسحابة.
+- **stdio**: الإدخال القياسي/والإخراج القياسي، وهي مناسبة للأدوات المحلية والقائمة على سطر الأوامر. بسيطة، لكنها غير مناسبة للويب أو السحابة.
+- **HTTP+SSE**: وسيلة النقل البعيدة القديمة، التي أُهملت في MCP `2025-03-26`
+    واستُبدلت بـ Streamable HTTP. لا تستخدمها في عمليات التنفيذ الجديدة.
+- **Streamable HTTP**: وسيلة نقل حديثة للبث قائمة على HTTP، وتدعم الإشعارات وقابلية توسّع أفضل. موصى بها لمعظم سيناريوهات الإنتاج والسحابة.
 
 ### جدول المقارنة
 
 ألقِ نظرة على جدول المقارنة أدناه لفهم الاختلافات بين آليات النقل هذه:
 
-| النقل | الحالة | الإشعارات | الاستخدام النموذجي |
+| وسيلة النقل | الحالة | الإشعارات | الاستخدام المعتاد |
 |---|---|---|---|
-| stdio | الحالي | نعم | عمليات فرعيه محلية |
-| HTTP+SSE | متوقف | نعم | تنفيذات بعيدة قديمة |
-| Streamable HTTP | الحالي | نعم | خوادم بعيدة وسحابية |
+| stdio | حالية | نعم | العمليات الفرعية المحلية |
+| HTTP+SSE | مهملة | نعم | التنفيذات البعيدة القديمة |
+| Streamable HTTP | حالية | نعم | الخوادم البعيدة والسحابية |
 
-> **نصيحة:** اختيار النقل الصحيح يؤثر على الأداء، وقابلية التوسع، وتجربة المستخدم. يُوصى بـ **Streamable HTTP** لتطبيقات حديثة، قابلة للتوسع، ومهيأة للسحابة.
+> **نصيحة:** يؤثر اختيار وسيلة النقل المناسبة في الأداء وقابلية التوسّع وتجربة المستخدم. **Streamable HTTP** موصى بها للتطبيقات الحديثة والقابلة للتوسّع والجاهزة للسحابة.
 
-النقلات القياسية هي stdio و Streamable HTTP. يظهر HTTP+SSE في
-أمثلة قديمة فقط.
+وسيلتا النقل القياسيتان هما stdio وStreamable HTTP. لا تظهر HTTP+SSE إلا في
+الأمثلة الأقدم.
 
 ## البث: المفاهيم والدوافع
 
-فهم المفاهيم الأساسية والدوافع وراء البث ضروري لتنفيذ أنظمة تواصل في الوقت الحقيقي فعالة.
+يُعد فهم المفاهيم والدوافع الأساسية وراء البث أمرًا ضروريًا لتنفيذ أنظمة فعّالة للتواصل الفوري.
 
-**البث** هو تقنية في برمجة الشبكات تسمح بإرسال واستقبال البيانات على شكل قطع صغيرة قابلة للإدارة أو كتسلسل من الأحداث، بدلاً من انتظار استكمال الاستجابة بالكامل. هذا مفيد بشكل خاص لـ:
+**البث** تقنية في برمجة الشبكات تتيح إرسال البيانات واستقبالها في أجزاء صغيرة يمكن التعامل معها، أو كسلسلة من الأحداث، بدلًا من انتظار اكتمال الاستجابة بأكملها. وهذا مفيد على وجه الخصوص في حالات مثل:
 
 - الملفات أو مجموعات البيانات الكبيرة.
-- التحديثات في الوقت الحقيقي (مثل: الدردشة، أشرطة التقدم).
-- الحسابات طويلة الأمد حيث تريد إبقاء المستخدم على اطلاع.
+- التحديثات الفورية (مثل المحادثات وأشرطة التقدّم).
+- العمليات طويلة الأمد التي تريد فيها إبقاء المستخدم على اطّلاع.
 
-إليك ما تحتاج إلى معرفته حول البث على مستوى عالٍ:
+إليك ما ينبغي معرفته عن البث بصورة عامة:
 
-- يتم تسليم البيانات تدريجيًا، وليس دفعة واحدة.
-- يمكن للعميل معالجة البيانات أثناء وصولها.
-- يقلل من الكمون الظاهر ويحسن تجربة المستخدم.
+- تُسلّم البيانات تدريجيًا، لا دفعة واحدة.
+- يمكن للعميل معالجة البيانات فور وصولها.
+- يقلّل التأخير المُدرَك ويحسّن تجربة المستخدم.
 
 ### لماذا نستخدم البث؟
 
-الأسباب لاستخدام البث هي كما يلي:
+فيما يلي أسباب استخدام البث:
 
+- يحصل المستخدمون على ملاحظات فورية، لا في النهاية فحسب
+- يتيح تطبيقات فورية وواجهات مستخدم سريعة الاستجابة
+- استخدام أكفأ لموارد الشبكة والحوسبة
 
-- يحصل المستخدمون على ردود فورية، وليس فقط في النهاية
-- يتيح تطبيقات الوقت الحقيقي وواجهات مستخدم سريعة الاستجابة
-- استخدام أكثر كفاءة لموارد الشبكة والحوسبة
+### مثال: البث الحالي في MCP وبث HTTP العام
 
-### مثال بسيط: خادم وعميل للبث عبر HTTP
+يستخدم مثال Python إصدار MCP الحالي. أما المقارنة الموجزة مع Java WebFlux
+أدناه فهي مثال عام لـ HTTP، **وليست تنفيذًا لـ MCP**: نقطة نهاية GET فيها
+لا تنفّذ اكتشاف الإمكانات أو الأدوات أو بيانات تعريف الطلب. للحصول على تطبيقات MCP
+كاملة وحديثة في Java، استخدم [دليل الخادم والعميل](solution/java/README.md),
+الذي يبلّغ عن التقدّم أثناء `calculate` استدعاء أداة.
 
-إليك مثالًا بسيطًا عن كيفية تنفيذ البث:
+#### Python
 
-#### بايثون
-
-**الخادم (بايثون، باستخدام FastAPI و StreamingResponse):**
-
-```python
-from fastapi import FastAPI
-from fastapi.responses import StreamingResponse
-import time
-
-app = FastAPI()
-
-async def event_stream():
-    for i in range(1, 6):
-        yield f"data: Message {i}\n\n"
-        time.sleep(1)
-
-@app.get("/stream")
-def stream():
-    return StreamingResponse(event_stream(), media_type="text/event-stream")
-```
-
-**العميل (بايثون، باستخدام requests):**
+**الخادم (Python، باستخدام تطبيق HTTP الرسمي لـ MCP):**
 
 ```python
-import requests
+"""Stateless MCP Streamable HTTP with request-scoped progress."""
 
-with requests.get("http://localhost:8000/stream", stream=True) as r:
-    for line in r.iter_lines():
-        if line:
-            print(line.decode())
+import asyncio
+
+from mcp.server import MCPServer
+from mcp.server.mcpserver import Context
+from mcp.server.transport_security import TransportSecuritySettings
+
+mcp = MCPServer("File processing")
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
+)
+
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
+
+
+app = mcp.streamable_http_app(
+    stateless_http=True, transport_security=security, host="127.0.0.1",
+)
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
-يوضح هذا المثال خادمًا يرسل سلسلة من الرسائل إلى العميل فور توفرها، بدلاً من الانتظار حتى تصبح كل الرسائل جاهزة.
+**العميل (Python، باستخدام عميل MCP الرسمي):**
 
-**كيف يعمل:**
+```python
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
 
-- الخادم يوفر كل رسالة بمجرد جاهزيتها.
-- العميل يستقبل ويطبع كل جزء بمجرد وصوله.
+import asyncio
 
-**المتطلبات:**
+from mcp import Client
+from mcp.types import DiscoverResult
 
-- يجب أن يستخدم الخادم استجابة بث (مثل `StreamingResponse` في FastAPI).
-- يجب على العميل معالجة الاستجابة كتدفق (`stream=True` في requests).
-- نوع المحتوى يكون عادة `text/event-stream` أو `application/octet-stream`.
 
-#### جافا
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
 
-**الخادم (جافا، باستخدام Spring Boot و Server-Sent Events):**
+
+async def main() -> None:
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+يرسل الخادم ثلاثة إشعارات تقدّم قبل إرجاع نتيجة أداة واحدة مكتملة.
+تتولى حزمة SDK إدارة تدفّق استجابة POST وربط التقدّم بعملية الاستدعاء.
+لا حاجة إلى `requests` أو إلى اعتماد على FastAPI.
+
+#### Java
+
+**الخادم (Java، باستخدام Spring Boot وServer-Sent Events):**
 
 ```java
 @RestController
@@ -151,7 +202,7 @@ public class CalculatorController {
 }
 ```
 
-**العميل (جافا، باستخدام Spring WebFlux WebClient):**
+**العميل (Java، باستخدام WebClient من Spring WebFlux):**
 
 ```java
 @SpringBootApplication
@@ -179,325 +230,274 @@ public class CalculatorClientApplication implements CommandLineRunner {
 }
 ```
 
-**ملاحظات تنفيذ جافا:**
+**ملاحظات حول تنفيذ Java:**
 
-- يستخدم مكدس Spring Boot التفاعلي مع `Flux` للبث
-- يوفر `ServerSentEvent` بثًا منظمًا للأحداث مع أنواع أحداث
-- `WebClient` مع `bodyToFlux()` يمكّن الاستهلاك التفاعلي للبث
+- يستخدم حزمة Spring Boot التفاعلية مع `Flux` للبث
+- `ServerSentEvent` يوفّر بثًا منظّمًا للأحداث باستخدام أنواع الأحداث
+- `WebClient` مع `bodyToFlux()` يتيح استهلاك البث التفاعلي
 - `delayElements()` يحاكي وقت المعالجة بين الأحداث
-- يمكن أن يكون للأحداث أنواع (`info`، `result`) لتحكم أفضل في العميل
+- يمكن أن تكون للأحداث أنواع (`info`, `result`) لتسهيل معالجتها من جانب العميل
 
-### مقارنة: البث الكلاسيكي مقابل بث MCP
+### مقارنة: البث التقليدي مقابل البث في MCP
 
-يمكن تصوير الاختلافات بين كيفية عمل البث بطريقة "كلاسيكية" مقابل كيفية عمله في MCP كما يلي:
+يمكن توضيح الاختلافات بين طريقة عمل البث «التقليدية» وطريقة عمله في MCP كما يلي:
 
-| الميزة                | بث HTTP كلاسيكي               | بث MCP (الإشعارات)               |
+| الميزة                | بث HTTP التقليدي         | البث في MCP (الإشعارات)      |
 |------------------------|-------------------------------|-------------------------------------|
-| الرد الرئيسي          | مقسم إلى أجزاء               | واحد، في النهاية                   |
-| تحديثات التقدم       | تُرسل كقطع بيانات            | تُرسل كإشعارات                   |
-| متطلبات العميل       | يجب معالجة التدفق            | يجب تنفيذ معالج الرسائل          |
-| حالة الاستخدام       | ملفات كبيرة، تدفقات رموز AI  | التقدم، السجلات، ردود فعل فورية  |
-
-### الفروق الرئيسية الملحوظة
-
-بالإضافة إلى ذلك، هنا بعض الفروق الرئيسية:
-
-- **نمط التواصل:**
-  - بث HTTP الكلاسيكي: يستخدم ترميز نقل مقسم بسيط لإرسال البيانات في أجزاء
-  - بث MCP: يستخدم نظام إشعارات منظم مع بروتوكول JSON-RPC
-
-- **تنسيق الرسائل:**
-  - HTTP الكلاسيكي: أجزاء نص عادي مع أسطر جديدة
-  - MCP: كائنات Notification من نوع LoggingMessage بها بيانات وصفية
-
-- **تنفيذ العميل:**
-  - HTTP الكلاسيكي: عميل بسيط يعالج الردود المتدفقة
-  - MCP: عميل أكثر تعقيدًا مع معالج رسائل للتعامل مع أنواع مختلفة من الرسائل
-
-- **تحديثات التقدم:**
-  - HTTP الكلاسيكي: التقدم جزء من تدفق الرد الرئيسي
-  - MCP: التقدم يُرسل عبر رسائل إشعارات منفصلة بينما الرد الرئيسي يأتي في النهاية
+| الاستجابة الرئيسية          | مقسّمة إلى أجزاء                       | واحدة في النهاية                      |
+| تحديثات التقدّم       | تُرسل كأجزاء من البيانات           | تُرسل كإشعارات               |
+| متطلبات العميل    | يجب معالجة التدفق           | ردّ نداء التقدّم في حزمة SDK لكل طلب      |
+| حالة الاستخدام               | ملفات كبيرة، وتدفّقات رموز الذكاء الاصطناعي | تقدّم مرتبط بالطلب             |
 
 ### التوصيات
 
-هناك بعض الأمور التي نوصي بها عند اختيار تنفيذ البث الكلاسيكي (كنقطة نهاية عرضناها أعلاه باستخدام `/stream`) مقابل اختيار البث عبر MCP.
-
-- **للحاجة لبث بسيط:** البث الكلاسيكي عبر HTTP أبسط في التنفيذ وكافٍ لاحتياجات البث الأساسية.
-
-
-- **للتطبيقات المعقدة والتفاعلية:** يوفر البث في MCP نهجًا أكثر تنظيمًا مع بيانات وصفية أغنى وفصلًا بين الإشعارات والنتائج النهائية.
-
-- **لتطبيقات الذكاء الاصطناعي:** نظام الإشعارات في MCP مفيد بشكل خاص للمهام الذكاء الاصطناعي طويلة الأمد حيث تريد إبقاء المستخدمين على اطلاع بالتقدم.
+اختر بين نقطة نهاية HTTP عامة، مثل `/calculate`
+مثال المقارنة في Java، وMCP، وفقًا لعقد العميل. قد تناسب نقطة النهاية العامة
+تدفّقات البيانات البسيطة؛ وتساعد إشعارات التقدّم في MCP على الإبلاغ عن حالة
+استدعاءات الأدوات طويلة الأمد مع إبقاء النتيجة النهائية منفصلة.
 
 ## البث في MCP
 
-حسنًا، لقد رأيت بعض التوصيات والمقارنات حتى الآن حول الفرق بين البث الكلاسيكي والبث في MCP. لنخوض في التفاصيل حول كيف يمكنك استخدام البث في MCP.
+في MCP، تظل استجابة الأداة النهائية نتيجة JSON-RPC مكتملة.
+أثناء تنفيذ الطلب، يمكن أن يحمل تدفّق استجابته
+`notifications/progress` رسائل مرتبطة برمز التقدّم الخاص بذلك الطلب.
 
-فهم كيفية عمل البث ضمن إطار MCP أمر ضروري لبناء تطبيقات تفاعلية تقدم ملاحظات في الوقت الحقيقي للمستخدمين أثناء العمليات طويلة الأمد.
+### آلية العمل
 
-في MCP، البث ليس عن إرسال الاستجابة الرئيسية على أجزاء، بل عن إرسال **الإشعارات** إلى العميل أثناء معالجة الأداة لطلب ما. هذه الإشعارات يمكن أن تشمل تحديثات التقدم، السجلات، أو أحداث أخرى.
+تظل النتيجة الرئيسية مُرسلة في استجابة واحدة. لكن يمكن إرسال الإشعارات في رسائل منفصلة أثناء المعالجة، وبذلك تُحدّث العميل في الوقت الفعلي. يجب أن يكون العميل قادرًا على معالجة هذه الإشعارات وعرضها.
 
-### كيف يعمل
+### تمرين: استهلاك التقدّم المرتبط بالطلب
 
-يتم إرسال النتيجة الرئيسية ما زالت كرد واحد كامل. ومع ذلك، يمكن إرسال الإشعارات كرسائل منفصلة أثناء المعالجة ومن ثم تحديث العميل في الوقت الفعلي. يجب أن يكون العميل قادرًا على التعامل مع هذه الإشعارات وعرضها.
+شغّل [خادم Python المحلي](./solution/python/README.md)يستخدم هذا العميل
+الأداة المضمّنة في المستودع بدلًا من افتراض أن خدمة خارجية `process_files` مستضافة تدعم المواصفات الحالية. لا تغادر أي بيانات واجهة loopback.
+لا تغادر أي بيانات واجهة loopback.
 
-### تمرين اختياري: الاتصال بخادم MCP مستضاف
-
-يمكنك أيضًا استخدام بروتوكول HTTP القابل للبث دون تشغيل خادم محلي. هذا المثال
-يتصل بـ [Parallel Search MCP](https://docs.parallel.ai/integrations/mcp/search-mcp)،
-يكتشف أدواته، ويبحث في توثيق MCP العام باستخدام نفس
-SDK الخاص بـ Python كما في [العميل المحلي](../../../../03-GettingStarted/06-http-streaming/solution/python/client.py).
-
-نقطة النهاية المجهولة في Parallel لا تتطلب حسابًا أو مفتاح API. الوصول المجاني
-محدود بمعدل. تشغيل هذا السكربت يرسل استعلامات البحث، الهدف، و
-معرف جلسة عشوائي إلى Parallel. تقدم الخدمة أيضًا `web_fetch`،
-الذي يرسل عناوين URL المطلوبة وأي سياق مقدم إلى Parallel. استخدم المعلومات العامة
-لهذا التمرين؛ راجع شروطها [terms](https://parallel.ai/customer-terms)
-وسياسة الخصوصية [privacy policy](https://parallel.ai/privacy-policy).
-
-مع Python 3.10 أو أحدث وبيئة افتراضية مفعلة، قم بتثبيت SDK:
+بعد تفعيل بيئة افتراضية باستخدام CPython 3.13.17، ثبّت حزمة SDK:
 
 ```sh
-python -m pip install "mcp>=1.10,<2"
+python -m pip install "mcp==2.3.0"
 ```
 
-احفظ هذا باسم `hosted_search.py` وشغّل `python hosted_search.py`:
+احفظ هذا باسم `progress_client.py` وشغّله `python progress_client.py`:
 
 ```python
-import asyncio
-from uuid import uuid4
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
 
-from mcp import ClientSession
-from mcp.client.streamable_http import streamablehttp_client
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
 
 
 async def main() -> None:
-    session_id = str(uuid4())
-    async with streamablehttp_client("https://search.parallel.ai/mcp") as (
-        read_stream,
-        write_stream,
-        _,
-    ):
-        async with ClientSession(read_stream, write_stream) as session:
-            await session.initialize()
-            tools = await session.list_tools()
-            print("Available tools:", [tool.name for tool in tools.tools])
-
-            result = await session.call_tool(
-                "web_search",
-                {
-                    "objective": "Find the official MCP Streamable HTTP documentation",
-                    "search_queries": ["MCP Streamable HTTP documentation"],
-                    "session_id": session_id,
-                },
-            )
-            if result.isError:
-                raise RuntimeError(f"Search tool failed: {result.content}")
-            for block in result.content:
-                if block.type == "text":
-                    print(block.text)
-
-
-async def run() -> None:
-    await asyncio.wait_for(main(), timeout=60)
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
 
 
 if __name__ == "__main__":
-    asyncio.run(run())
+    asyncio.run(main())
 ```
 
-توقع أن يتضمن الاكتشاف `web_search` و `web_fetch`، تليها استجابة بحث تحتوي على عناوين URL للمصادر ومقتطفات. يمكن أن تختلف النتائج أو تكون فارغة.
-يتحقق السكربت من `isError` لأن الأداة قد تفشل حتى لو نجح طلب HTTP.
-إذا كان الوصول محدودًا بالمعدل، انتظر قبل المحاولة مجددًا. أعد استخدام نفس
-`session_id` إذا قمت بتوسيع السكربت لاستدعاءات بحث أو جلب مرتبطة.
+توقّع ظهور ثلاثة تحديثات متزايدة للتقدّم، يتبعها ناتج الملف الكامل.
+يتحقق النص البرمجي من `is_error` لأن الأداة قد تفشل حتى عندما ينجح HTTP.
+ينتمي التقدّم إلى استجابة POST هذه؛ ولا حاجة إلى جلسة بروتوكول دائمة،
+أو تدفّق GET مستقل، أو معرّف جلسة.
 
+## ما الإشعار؟
 
-نتيجة JSON كاملة بدون إشعارات تقدم. يتولى SDK التعامل مع
-النقل. واصل مع المثال المحلي أدناه لتتعلم عن الإشعارات.
-هذا السكربت الاختياري يقوم ببحث واضح واحد ويغلق اتصالَه عند
-الانتهاء. إذا قمت لاحقًا بكشف هذه الأدوات لوكيل، قد يستدعيها الوكيل أثناء عمله؛ تعامل مع النص المستخلص من الويب كبيانات غير موثوقة.
+قلنا «إشعار»، فما المقصود بذلك في سياق MCP؟
 
+الإشعار رسالة JSON-RPC لا تحتوي على `id` ولا
+تتلقى استجابة. يستخدم MCP الإشعارات للتقدّم والإلغاء
+وغيرها من الأحداث أحادية الاتجاه.
 
+لا يتضمن MCP `2026-07-28` أي مصافحة تهيئة أو
+`notifications/initialized`. وترسل حزمة SDK بيانات تعريف الطلب بصورة مستقلة
+في كل عملية.
 
-## ما هو الإشعار؟
-
-لقد قلنا "إشعار"، ماذا يعني ذلك في سياق MCP؟
-
-الإشعار هو رسالة JSON-RPC لا تحتوي على `id` ولا
-تتلقى ردًا. يستخدم MCP الإشعارات للتقدم، الإلغاء، و
-أحداث أحادية الاتجاه أخرى.
-
-في MCP `2025-11-25`، يرسل العميل `notifications/initialized` بعد ال
-
-مصافحة التهيئة. MCP `2026-07-28` لا يحتوي على مصافحة تهيئة، لذا
-هذا الإشعار هو سلوك قديم.
-
-يبدو الإشعار على النحو التالي كرسالة JSON:
+يبدو الإشعار على هيئة رسالة JSON كما يلي:
 
 ```json
 {
-  jsonrpc: "2.0";
-  method: string;
-  params?: {
-    [key: string]: unknown;
-  };
-}
-```
-
-التسجيل هو ميزة تستخدم الإشعارات؛ الإشعارات نفسها هي
-نوع رسالة JSON-RPC عام.
-
-> **مهمل في MCP `2026-07-28`:** تظل ميزة التسجيل متاحة
-> للتوافق لكنها مؤهلة للإزالة في أول مراجعة للمواصفات
-> الصادرة في أو بعد 28 يوليو 2027. يجب على التنفيذات الجديدة استخدام
-> `stderr` مع stdio أو OpenTelemetry للرصد المهيكل.
-
-بالنسبة لتنفيذ قديم `2025-11-25`، يقوم الخادم بتمكين
-قدرة التسجيل كما يلي:
-
-```json
-{
-  "capabilities": {
-    "logging": {}
+  "jsonrpc": "2.0",
+  "method": "notifications/progress",
+  "params": {
+    "progressToken": "request-42",
+    "progress": 1,
+    "total": 3,
+    "message": "Processed file 1"
   }
 }
 ```
 
-> [!NOTE]
-> اعتمادًا على SDK المستخدم، قد يتم تمكين التسجيل افتراضيًا، أو قد تحتاج إلى تمكينه صراحةً في تكوين الخادم الخاص بك.
-
-هناك أنواع مختلفة من الإشعارات:
-
-| المستوى     | الوصف                       | مثال على الاستخدام            |
-|-----------|---------------------------|------------------------------|
-| تصحيح     | معلومات تفصيلية للتصحيح      | نقاط دخول/خروج الوظائف       |
-| معلومات   | رسائل إعلامية عامة           | تحديثات تقدم العملية         |
-| إشعار     | أحداث عادية لكنها مهمة       | تغييرات التكوين              |
-| تحذير     | حالات تحذيرية                | استخدام ميزة مهملة            |
-| خطأ       | حالات خطأ                   | فشل العمليات                |
-| حرج       | حالات حرجة                   | فشل مكونات النظام            |
-| تنبيه     | يجب اتخاذ إجراء فورًا         | اكتشاف تلف في البيانات       |
-| حالة طوارئ| النظام غير قابل للاستخدام     | فشل كامل للنظام             |
+يزوّد العميل بيانات تعريف الطلب الذي يبدأ العملية برمز التقدّم.
+استخدم ردود نداء التقدّم في حزمة SDK بدلًا من إنشاء الرموز يدويًا.
+التقدّم ليس قناة جانبية خارج النطاق؛ بل يرتبط بالطلب النشط.
+لأغراض التشخيص، استخدم stderr مع stdio أو أدوات رصد منظّمة مثل
+OpenTelemetry، لا ميزة Logging المهملة في البروتوكول.
 
 ## تنفيذ الإشعارات في MCP
 
-لتنفيذ الإشعارات في MCP، تحتاج إلى إعداد كل من جانب الخادم والعميل للتعامل مع التحديثات اللحظية. يسمح هذا لتطبيقك بتقديم ردود فورية للمستخدمين أثناء العمليات طويلة الأمد.
+لتنفيذ الإشعارات في MCP، عليك إعداد جانبي الخادم والعميل لمعالجة التحديثات الفورية. ويتيح ذلك لتطبيقك تقديم ملاحظات فورية للمستخدمين أثناء العمليات طويلة الأمد.
 
-### جانب الخادم: إرسال الإشعارات
+### من جانب الخادم: إرسال الإشعارات
 
-لنبدأ بجانب الخادم. في MCP، تعرف الأدوات التي يمكنها إرسال الإشعارات أثناء معالجة الطلبات. يستخدم الخادم كائن السياق (عادةً `ctx`) لإرسال الرسائل إلى العميل.
+لنبدأ بجانب الخادم. في MCP، تعرّف الأدوات التي يمكنها إرسال إشعارات أثناء معالجة الطلبات. ويستخدم الخادم كائن السياق (عادةً `ctx`) لإرسال الرسائل إلى العميل.
 
-#### بايثون
+#### Python
 
 ```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    await ctx.info("Processing file 1/3...")
-    await ctx.info("Processing file 2/3...")
-    await ctx.info("Processing file 3/3...")
-    return TextContent(type="text", text=f"Done: {message}")
+from mcp.server.mcpserver import Context
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
 ```
 
-في المثال السابق، ترسل أداة `process_files` ثلاث إشعارات إلى العميل أثناء معالجة كل ملف. تُستخدم الطريقة `ctx.info()` لإرسال رسائل معلومات.
+تُبلّغ أداة `process_files` عن التقدّم أثناء معالجة الملفات.
+`ctx.report_progress(...)` ترسل `notifications/progress`؛ ولا تستخدم
+ردّ نداء التسجيل المهمل.
 
-بالإضافة إلى ذلك، لتمكين الإشعارات، تأكد أن الخادم الخاص بك يستخدم وسيلة نقل تدفقية (مثل `streamable-http`) وأن العميل الخاص بك ينفذ معالج رسائل لمعالجة الإشعارات. إليك كيف يمكنك إعداد الخادم لاستخدام وسيلة النقل `streamable-http`:
+أبقِ بث استجابة HTTP مفعّلًا من أجل التقدّم، ومرّر
+`progress_callback` عند استدعاء الأداة. يعمل الخادم المضمّن في المستودع كما يلي:
 
 ```python
-mcp.run(transport="streamable-http")
+# app was built with stateless_http=True and Host/Origin checks.
+import uvicorn
+uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
 #### .NET
 
 ```csharp
-[Tool("A tool that sends progress notifications")]
-public async Task<TextContent> ProcessFiles(string message, ToolContext ctx)
+using System.ComponentModel;
+using ModelContextProtocol;
+using ModelContextProtocol.Server;
+
+[McpServerToolType]
+public sealed class FileTools
 {
-    await ctx.Info("Processing file 1/3...");
-    await ctx.Info("Processing file 2/3...");
-    await ctx.Info("Processing file 3/3...");
-    return new TextContent
+    [McpServerTool, Description("A tool that sends progress notifications")]
+    public static async Task<string> ProcessFiles(
+        string message,
+        IProgress<ProgressNotificationValue> progress,
+        CancellationToken cancellationToken)
     {
-        Type = "text",
-        Text = $"Done: {message}"
-    };
+        for (int i = 1; i <= 3; i++)
+        {
+            progress.Report(new ProgressNotificationValue
+            {
+                Progress = i,
+                Total = 3,
+                Message = $"Processing file {i}/3..."
+            });
+            await Task.Delay(500, cancellationToken);
+        }
+
+        return $"Done: {message}";
+    }
 }
 ```
 
-في هذا المثال لـ .NET، تُزين أداة `ProcessFiles` بالسمات `Tool` وترسل ثلاث إشعارات إلى العميل أثناء معالجة كل ملف. تُستخدم الطريقة `ctx.Info()` لإرسال رسائل معلومات.
+في مثال .NET هذا، تم تعليم أداة `ProcessFiles` باستخدام السمة `[McpServerTool]` وترسل ثلاثة إشعارات تقدّم إلى العميل أثناء معالجة كل ملف. وتُدخل حزمة SDK المعلمة `IProgress<ProgressNotificationValue>` تلقائيًا (ولا تظهر في مخطط مدخلات الأداة)، ويرسل كل استدعاء `progress.Report(...)` رسالة `notifications/progress` إلى العميل.
 
-لتمكين الإشعارات في خادم MCP الخاص بك على .NET، تأكد من استخدام وسيلة نقل تدفقية:
+لتمكين الإشعارات في خادم MCP الخاص بك على .NET، تأكد من استخدام نقل Streamable HTTP من الحزمة `ModelContextProtocol.AspNetCore` :
 
 ```csharp
-var builder = McpBuilder.Create();
-await builder
-    .UseStreamableHttp() // Enable streamable HTTP transport
-    .Build()
-    .RunAsync();
+var builder = WebApplication.CreateBuilder(args);
+builder.Configuration["AllowedHosts"] = "localhost;127.0.0.1;[::1]";
+builder.WebHost.UseUrls("http://127.0.0.1:5000");
+
+builder.Services
+    .AddMcpServer()
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithTools<FileTools>();
+
+var app = builder.Build();
+app.Use(async (context, next) =>
+{
+    var origin = context.Request.Headers.Origin;
+    if (origin.Count > 0 &&
+        (origin.Count != 1 || !string.Equals(origin[0],
+            $"{context.Request.Scheme}://{context.Request.Host}", StringComparison.OrdinalIgnoreCase)))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+    await next(context);
+});
+app.MapMcp("/mcp");
+app.Run();
 ```
 
-### جانب العميل: استقبال الإشعارات
+### من جانب العميل: تلقي الإشعارات
 
-يجب على العميل تنفيذ معالج رسائل لمعالجة وعرض الإشعارات حال وصولها.
+يجب أن ينفّذ العميل معالج رسائل لمعالجة الإشعارات وعرضها عند وصولها.
 
-#### بايثون
+#### Python
 
-```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
-
-async with ClientSession(
-   read_stream, 
-   write_stream,
-   logging_callback=logging_collector,
-   message_handler=message_handler,
-) as session:
-```
-
-
-في الكود السابق، تتحقق الدالة `message_handler` مما إذا كانت الرسالة الواردة هي إشعار. إذا كانت كذلك، فإنها تطبع الإشعار؛ وإلا فإنها تعالجه كرسالة خادم عادية. لاحظ أيضًا كيف يتم تهيئة `ClientSession` باستخدام `message_handler` للتعامل مع الإشعارات الواردة.
+في [تمرين العميل](#exercise-consume-request-scoped-progress),
+`show_progress` يعالج التقدّم الخاص بالاستدعاء. ويثبّت اكتشاف السلك الصريح إمكانات
+الخادم قبل `call_tool`؛ وتربط حزمة SDK التحديثات
+بالطلب الذي بدأ العملية.
 
 #### .NET
 
 ```csharp
-// Define a message handler
-void MessageHandler(IJsonRpcMessage message)
+using ModelContextProtocol;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+
+var transport = new HttpClientTransport(new()
 {
-    if (message is ServerNotification notification)
-    {
-        Console.WriteLine($"NOTIFICATION: {notification}");
-    }
-    else
-    {
-        Console.WriteLine($"SERVER MESSAGE: {message}");
-    }
-}
+    Endpoint = new Uri("http://127.0.0.1:5000/mcp")
+});
 
-// Create and use a client session with the message handler
-var clientOptions = new ClientSessionOptions
-{
-    MessageHandler = MessageHandler,
-    LoggingCallback = (level, message) => Console.WriteLine($"[{level}] {message}")
-};
+await using var client = await McpClient.CreateAsync(transport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 
-using var client = new ClientSession(readStream, writeStream, clientOptions);
-await client.InitializeAsync();
+// Handle progress notifications as they arrive
+var progress = new Progress<ProgressNotificationValue>(p =>
+    Console.WriteLine($"NOTIFICATION: {p.Progress}/{p.Total} {p.Message}"));
 
-// Now the client will process notifications through the MessageHandler
+var result = await client.CallToolAsync(
+    "process_files",
+    new Dictionary<string, object?> { ["message"] = "hello" },
+    progress);
+
+Console.WriteLine(result.Content.OfType<TextContentBlock>().First().Text);
 ```
 
+في مثال .NET هذا، يمرّر العميل معالجًا `IProgress<ProgressNotificationValue>`
+إلى `CallToolAsync`. وتُرفق حزمة SDK رمز تقدّم بالطلب
+وتوجّه رسائل `notifications/progress` المطابقة إلى ذلك المعالج.
+قد يؤثر توقيت جدولة ردود النداء في وقت ظهور المخرجات. أما الأنواع الأخرى من الإشعارات،
+فيمكنك تسجيل معالج لها باستخدام `client.RegisterNotificationHandler(...)`.
 
-في هذا المثال الخاص بـ .NET، تتحقق الدالة `MessageHandler` مما إذا كانت الرسالة الواردة هي إشعار. إذا كانت كذلك، تقوم بطباعة الإشعار؛ وإلا فإنها تعالجه كرسالة عادية من الخادم. يتم تهيئة `ClientSession` مع معالج الرسائل عبر `ClientSessionOptions`.
+بالنسبة إلى Streamable HTTP، أبقِ بث الاستجابة مفعّلًا وقدّم رد نداء للتقدّم
+في الطلب. كما يدعم stdio الإشعارات.
 
-لتمكين الإشعارات، تأكد من أن خادمك يستخدم نقل البث (مثل `streamable-http`) وأن عميلك ينفذ معالج رسائل لمعالجة الإشعارات.
+## إشعارات التقدّم والسيناريوهات
 
-## إشعارات التقدم والسيناريوهات
+يشرح هذا القسم مفهوم إشعارات التقدّم في MCP وأهميتها وكيفية تنفيذها باستخدام Streamable HTTP. وستجد أيضًا تمرينًا عمليًا لترسيخ فهمك.
 
-يشرح هذا القسم مفهوم إشعارات التقدم في MCP، ولماذا هي مهمة، وكيفية تنفيذها باستخدام Streamable HTTP. ستجد أيضًا مهمة عملية لتعزيز فهمك.
-
-إشعارات التقدم هي رسائل في الوقت الحقيقي يرسلها الخادم إلى العميل أثناء العمليات طويلة الأمد. بدلاً من انتظار انتهاء العملية بالكامل، يبقي الخادم العميل محدثًا حول الحالة الحالية. هذا يحسن الشفافية وتجربة المستخدم ويسهل التصحيح.
+إشعارات التقدّم رسائل فورية يرسلها الخادم إلى العميل أثناء العمليات طويلة الأمد. وبدلًا من انتظار انتهاء العملية بأكملها، يبقي الخادم العميل على اطّلاع بالحالة الراهنة. وهذا يعزّز الشفافية وتجربة المستخدم، ويسهّل تصحيح الأخطاء.
 
 **مثال:**
 
@@ -510,143 +510,129 @@ await client.InitializeAsync();
 
 ```
 
-### لماذا نستخدم إشعارات التقدم؟
+### كيفية تنفيذ إشعارات التقدّم
 
-إشعارات التقدم ضرورية لأسباب عدة:
+إليك طريقة تنفيذ إشعارات التقدّم في MCP:
 
-- **تجربة مستخدم أفضل:** يرى المستخدمون التحديثات أثناء تقدم العمل، وليس فقط في النهاية.
-- **ردود فعل في الوقت الحقيقي:** يمكن للعملاء عرض شريط تقدم أو سجلات، مما يجعل التطبيق يبدو تفاعليًا.
-- **تصحيح ورصد أسهل:** يمكن للمطورين والمستخدمين معرفة أين قد تكون العملية بطيئة أو متوقفة.
+- **على الخادم:** استخدم `ctx.report_progress(progress, total, message)` معالجة كل عنصر
+  أثناء معالجته، وقبل إرجاع النتيجة النهائية.
+- **على العميل:** نفّذ معالج رسائل يستمع إلى الإشعارات ويعرضها فور وصولها. ويميّز هذا المعالج بين الإشعارات والنتيجة النهائية.
 
-### كيفية تنفيذ إشعارات التقدم
-
-إليك كيفية تنفيذ إشعارات التقدم في MCP:
-
-- **على الخادم:** استخدم `ctx.info()` أو `ctx.log()` لإرسال الإشعارات أثناء معالجة كل عنصر. هذا يرسل رسالة إلى العميل قبل أن يكون النتيجة الرئيسية جاهزة.
-- **على العميل:** نفذ معالج رسائل يستمع للإشعارات ويعرضها عند وصولها. يميز هذا المعالج بين الإشعارات والنتيجة النهائية.
-
-**مثال على الخادم:**
-
-#### بايثون
-
-```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    for i in range(1, 11):
-        await ctx.info(f"Processing document {i}/10")
-    await ctx.info("Processing complete!")
-    return TextContent(type="text", text=f"Done: {message}")
-```
-
-**مثال على العميل:**
-
-#### بايثون
-
-```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
-```
+يتضمن [التمرين](#exercise-consume-request-scoped-progress) عميلًا كاملًا بلغة
+Python ورابطًا إلى خادمه.
 
 ## اعتبارات الأمان
 
-يجب أن يكون الأمان أولوية قصوى عند تنفيذ أي خادم، خاصة عند استخدام نقل قائم على HTTP مثل Streamable HTTP في MCP.
+ينبغي أن يكون الأمان أولوية قصوى عند تنفيذ أي خادم، لا سيما عند استخدام وسائل النقل القائمة على HTTP مثل Streamable HTTP في MCP.
 
-عند تنفيذ خوادم MCP باستخدام نقل قائم على HTTP، يصبح الأمان قضية رئيسية تتطلب اهتمامًا دقيقًا بعدة اتجاهات هجومية وآليات حماية.
+عند تنفيذ خوادم MCP بوسائل نقل قائمة على HTTP، يصبح الأمان أمرًا بالغ الأهمية ويتطلب الانتباه بعناية إلى نواقل الهجوم المتعددة وآليات الحماية.
 
 ### نظرة عامة
 
-الأمان أمر حاسم عند تعريض خوادم MCP عبر HTTP. يقدم Streamable HTTP أسطح هجوم جديدة ويتطلب إعدادًا دقيقًا.
+الأمان ضروري عند إتاحة خوادم MCP عبر HTTP. إذ يطرح Streamable HTTP أسطح هجوم جديدة ويتطلب إعدادًا دقيقًا.
 
 فيما يلي بعض اعتبارات الأمان الرئيسية:
 
-- **التحقق من رأس Origin:** دائمًا تحقق من رأس `Origin` لمنع هجمات ربط DNS.
-- **الربط بـ localhost:** للتطوير المحلي، اربط الخوادم بـ `localhost` لتجنب تعريضها للإنترنت العام.
-- **المصادقة:** نفذ مصادقة (مثل مفاتيح API، OAuth) للنشر في البيئات الإنتاجية.
-- **CORS:** قم بإعداد سياسات مشاركة الموارد عبر الأصول (CORS) لتقييد الوصول.
-- **HTTPS:** استخدم HTTPS في الإنتاج لتشفير المرور.
+- **التحقق من Host وOrigin**: تحقّق من مضيف HTTP وأي ترويسة `Origin`
+  وفقًا لما تتطلبه وسيلة النقل للمساعدة في الحماية من إعادة ربط DNS.
+  لا تُعد فحوص Origin وسيلة مصادقة؛ إذ يمكن للعملاء من خارج المتصفح حذف الترويسة.
+- **الربط بواجهة loopback**: في التطوير المحلي، اربط الخدمة بعنوان loopback
+  مثل `127.0.0.1` بدلًا من واجهة عامة.
+- **المصادقة**: نفّذ المصادقة (مثل مفاتيح API أو OAuth) في عمليات النشر الإنتاجية.
+- **CORS**: اضبط مشاركة الموارد عبر الأصول (CORS) لتقييد الوصول.
+- **HTTPS**: استخدم HTTPS في بيئة الإنتاج لتشفير حركة المرور.
 
 ### أفضل الممارسات
 
-بالإضافة إلى ذلك، إليك بعض أفضل الممارسات التي يجب اتباعها عند تنفيذ الأمان في خادم بث MCP الخاص بك:
+إضافةً إلى ذلك، إليك بعض أفضل الممارسات التي ينبغي اتباعها عند تطبيق الأمان في خادم البث الخاص بـ MCP:
 
-- لا تثق أبدًا في الطلبات الواردة دون التحقق منها.
-- سجل وراقب كل الوصول والأخطاء.
-- حدث التبعيات بانتظام لسد الثغرات الأمنية.
+- لا تثق أبدًا بالطلبات الواردة من دون التحقق منها.
+- راقب الوصول والأخطاء من دون تسجيل بيانات الاعتماد أو المدخلات الحساسة.
+- حدّث التبعيات بانتظام لسد الثغرات الأمنية.
 
 ### التحديات
 
-ستواجه بعض التحديات عند تنفيذ الأمان في خوادم بث MCP:
+ستواجه بعض التحديات عند تطبيق الأمان في خوادم البث الخاصة بـ MCP:
 
-- التوازن بين الأمان وسهولة التطوير
+- تحقيق التوازن بين الأمان وسهولة التطوير
 - ضمان التوافق مع بيئات العملاء المختلفة
-
 
 ## الترقية من SSE إلى Streamable HTTP
 
-للتطبيقات التي تستخدم حاليًا Server-Sent Events (SSE)، توفر الترقية إلى Streamable HTTP قدرات محسنة واستدامة أفضل طويلة الأمد لتطبيقات MCP الخاصة بك.
+بالنسبة إلى التطبيقات التي تستخدم نقل HTTP+SSE القديم، انتقل إلى HTTP القابل
+للبث. تظل الأحداث المرسلة من الخادم (SSE) صيغةً للاستجابة ضمن HTTP القابل للبث.
 
 ### لماذا الترقية؟
 
-هناك سببان مقنعان للترقية من SSE إلى Streamable HTTP:
-
-- يقدم Streamable HTTP قابلية توسع أفضل، توافقًا أعلى، ودعم إشعارات أغنى مقارنة بـ SSE.
-- هو النقل الموصى به لتطبيقات MCP الجديدة.
+استخدم HTTP الحديث القابل للبث لخوادم MCP البعيدة. لا يزال بإمكان SSE ترميز
+التقدم في استجابة POST؛ وهذا ليس سببًا للإبقاء على نقل HTTP+SSE
+المستقل أو جلسة بروتوكول.
 
 ### خطوات الترحيل
 
-إليك كيفية الترحيل من SSE إلى Streamable HTTP في تطبيقات MCP الخاصة بك:
+إليك كيفية الانتقال من HTTP+SSE إلى HTTP القابل للبث:
 
-- **تحديث كود الخادم** لاستخدام `transport="streamable-http"` في `mcp.run()`.
-- **تحديث كود العميل** لاستخدام `streamablehttp_client` بدلًا من عميل SSE.
-- **تنفيذ معالج رسائل** في العميل لمعالجة الإشعارات.
-- **اختبر التوافق** مع الأدوات وسير العمل الحالية.
+- **حدّث الخادم** ليستخدم تطبيق HTTP عديم الحالة الموضح في الحل المضمّن في المستودع.
+- **ثبّت إصدار العميل** على `2026-07-28` واكتشف الإمكانات الفعلية صراحةً.
+- **أرفق دالة ردّ للتقدم** بكل استدعاء أداة طويل الأمد.
+- **اختبر عقد الاتصال**: بيانات تعريف الطلب، وترويسات التوجيه، والنتائج الكاملة،
+  وأخطاء الإصدارات غير المدعومة، وفحوصات Host و/Origin.
 
 ### الحفاظ على التوافق
 
-يُنصح بالحفاظ على التوافق مع عملاء SSE الحاليين أثناء عملية الترحيل. إليك بعض الاستراتيجيات:
-
-- يمكنك دعم كلاً من SSE وStreamable HTTP بتشغيل كلا النقلين على نقاط نهاية مختلفة.
-- ترحيل العملاء تدريجيًا إلى النقل الجديد.
+ترفض هذه الأمثلة التفاوض على الإصدارات القديمة بدلًا من الرجوع إليها بصمت.
+رحّل العملاء والخوادم معًا. إذا كانت هناك حاجة إلى نقطة نهاية منفصلة للتوافق
+في بيئة الإنتاج، فاعزلها ووثّق موعد إيقافها؛ فهي ليست جزءًا
+من أمثلة المواصفات الحالية.
 
 ### التحديات
 
-تأكد من معالجة التحديات التالية أثناء الترحيل:
+احرص على معالجة التحديات التالية أثناء الترحيل:
 
-- ضمان تحديث جميع العملاء
-- التعامل مع اختلافات تسليم الإشعارات
+- التأكد من تحديث جميع العملاء
+- التعامل مع الاختلافات في تسليم الإشعارات
 
-### المهمة: بناء تطبيق MCP بث خاص بك
+### مهمة: أنشئ تطبيق MCP للبث بنفسك
 
 **السيناريو:**
-بناء خادم وعميل MCP حيث يعالج الخادم قائمة من العناصر (مثل الملفات أو المستندات) ويرسل إشعارًا لكل عنصر تتم معالجته. يجب على العميل عرض كل إشعار فور وصوله.
+أنشئ خادم MCP وعميلًا يعالج فيه الخادم قائمة من العناصر (مثل الملفات أو المستندات) ويرسل إشعارًا لكل عنصر تتم معالجته. ينبغي أن يعرض العميل كل إشعار فور وصوله.
 
 **الخطوات:**
 
-1. تنفيذ أداة خادم تعالج قائمة وترسل إشعارات لكل عنصر.
-2. تنفيذ عميل مع معالج رسائل لعرض الإشعارات في الوقت الحقيقي.
-3. اختبار التنفيذ بتشغيل كل من الخادم والعميل، ومراقبة الإشعارات.
+1. نفّذ أداة خادم تعالج قائمة وترسل إشعارات لكل عنصر.
+2. نفّذ عميلًا يتضمن دالة ردّ للتقدم خاصة بكل استدعاء لعرض التحديثات.
+3. اختبر تنفيذك بتشغيل الخادم والعميل معًا، ولاحظ الإشعارات.
 
 [الحل](./solution/README.md)
 
-## المزيد من القراءة وما القادم؟
+## الملخص
 
-لمواصلة رحلتك مع بث MCP وتوسيع معرفتك، يقدم هذا القسم موارد إضافية وخطوات مقترحة لبناء تطبيقات أكثر تقدمًا.
+يرسل HTTP القابل للبث طلبات مستقلة بذاتها، ويمكنه إعادة إشعارات التقدم
+أثناء تنفيذ الطلب. تحتاج أمثلة الاسترجاع المحلي إلى
+ضوابط أمنية إضافية قبل النشر عن بُعد.
 
-### المزيد من القراءة
+## تحقّق من فهمك
 
-- [Microsoft: مقدمة في بث HTTP](https://learn.microsoft.com/aspnet/core/fundamentals/http-requests?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430#streaming)
-- [Microsoft: أحداث المرسل من الخادم (SSE)](https://learn.microsoft.com/azure/application-gateway/for-containers/server-sent-events?tabs=server-sent-events-gateway-api&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
-- [Microsoft: CORS في ASP.NET Core](https://learn.microsoft.com/aspnet/core/security/cors?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
-- [Python requests: طلبات بث](https://requests.readthedocs.io/en/latest/user/advanced/#streaming-requests)
+أين تصل إشعارات التقدم المرتبطة بالطلب؟ في تدفق الاستجابة
+للطلب الذي أنتجها، قبل استجابته النهائية.
 
-### ما القادم؟
+## قراءات إضافية، وما الخطوة التالية؟
 
-- جرب بناء أدوات MCP أكثر تقدمًا تستخدم البث للتحليلات في الوقت الحقيقي، الدردشة، أو التحرير التعاوني.
-- استكشف دمج بث MCP مع أُطُر العمل الأمامية (React, Vue, إلخ) لتحديثات واجهة المستخدم الحية.
-- التالي: [استخدام مجموعة أدوات الذكاء الاصطناعي لـ VSCode](../07-aitk/README.md)
+لمواصلة رحلتك مع البث في MCP وتوسيع معرفتك، يوفّر هذا القسم موارد إضافية وخطوات تالية مقترحة لبناء تطبيقات أكثر تقدمًا.
+
+### قراءات إضافية
+
+- [Microsoft: قراءة تدفقات استجابة HTTP في .NET](https://learn.microsoft.com/dotnet/fundamentals/networking/http/httpclient#handle-an-http-response)
+- [Microsoft: الأحداث المرسلة من الخادم (SSE)](https://learn.microsoft.com/azure/application-gateway/for-containers/server-sent-events?tabs=server-sent-events-gateway-api&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
+- [Microsoft: مشاركة الموارد عبر الأصول (CORS) في ASP.NET Core](https://learn.microsoft.com/aspnet/core/security/cors?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
+- [Python requests: الطلبات المتدفقة](https://requests.readthedocs.io/en/latest/user/advanced/#streaming-requests)
+
+### ما الخطوة التالية؟
+
+- جرّب إنشاء أدوات MCP أكثر تقدمًا تستخدم البث للتحليلات الآنية أو الدردشة أو التحرير التعاوني.
+- استكشف دمج البث في MCP مع أُطر عمل الواجهات الأمامية (مثل React وVue وغيرها) لإجراء تحديثات مباشرة لواجهة المستخدم.
+- التالي: [تصحيح الأخطاء باستخدام MCP Inspector](../13-mcp-inspector/README.md).
+- اختياري: [استخدم Microsoft Foundry Toolkit](../07-aitk/README.md).
 
 ---
 

@@ -1,65 +1,65 @@
-# MCP-Workflows mit Microsoft Foundry Toolkit erstellen
+# MCP-Workflows mit dem Microsoft Foundry Toolkit erstellen
 
-Vorherige Lektion der Lernreise: [Modul 07: Erkenntnisse aus der frühen Einführung](../07-LessonsfromEarlyAdoption/README.md).
-Wenden Sie die dortigen MCP-Konzepte auf einen Browser-Agenten, einen Wetterserver und einen
+Vorherige Lektion des Lernpfads: [Modul 07: Erkenntnisse aus der frühen Einführung](../07-LessonsfromEarlyAdoption/README.md).
+Wenden Sie die MCP-Konzepte auf einen Browser-Agenten, einen Wetterserver und einen
 autorisierten Git-/Editor-Workflow an.
-Diese Lektion bezieht sich auf die [MCP-Spezifikation 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Diese Lektion richtet sich nach [MCP-Spezifikation 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Dies ist eine Erweiterung des Einsteigerpfads für **Fortgeschrittene**. Schließen Sie zuerst die
+Dies ist eine **mittelschwere** Erweiterung des Einsteigerpfads. Schließen Sie zuerst die
 vorherigen Lektionen zu MCP-Clients, -Servern und -Tools ab. Jedes Lab dauert
-**45–90 Minuten**, ohne Softwareeinrichtung, Downloads und gegebenenfalls
-Cloud-Bereitstellung. Die Labs bauen aufeinander auf; die Inspector-Seite ist eine
+**45–90 Minuten**, ohne Softwareeinrichtung, Downloads und etwaige Cloud-
+Bereitstellung. Die Labs bauen aufeinander auf; die Inspector-Seite ist eine
 optionale Referenz für die Labs 2–4.
 
-Ein **Agent** ist eine Anwendung, die ein Modell und Tools verwendet, um eine
-Aufgabe auszuführen. Der **Host** führt den Agenten aus, ein MCP-**Client** verbindet ihn mit einem
+Ein **Agent** ist eine Anwendung, die ein Modell und Tools nutzt, um eine
+Aufgabe auszuführen. Der **Host** führt den Agenten aus, ein MCP- **Client** verbindet ihn mit einem
 **Server**, und der Server stellt Funktionen wie Tools bereit. Ein Tool führt
-eine Operation aus; eine Ressource stellt Daten bereit; ein Prompt liefert eine wiederverwendbare Nachrichten-
-vorlage. Ein **Deployment** ist die benannte Instanz eines Modells bei Ihrem Anbieter.
-Beispielsweise ist der Python-Agent des Browser-Labs der Host, `mcp.Client` ist der
-Client und der Browseradapter der Server.
+einen Vorgang aus; eine Ressource stellt Daten bereit; ein Prompt liefert eine wiederverwendbare Nachrichtenvorlage. Eine
+Bereitstellung **ist die benannte Instanz eines Modells bei Ihrem Anbieter.** Zum Beispiel ist der Python-Agent im Browser-Lab der Host,
+ist der Host, `mcp.Client` ist der
+Client, und der Browseradapter ist der Server.
 **stdio** verbindet einen lokalen Client und Server über Standardeingabe und -ausgabe.
-Streamable HTTP verwendet stattdessen HTTP-Anfragen; `127.0.0.1` ist die Loopback-Adresse
-des aktuellen Computers, keine öffentliche Netzwerkadresse.
+Streamable HTTP verwendet stattdessen HTTP-Anfragen; `127.0.0.1` ist die aktuelle
+Loopback-Adresse des Computers und keine öffentliche Netzwerkadresse.
 
 ## Lernpfad
 
-| Lab | Lerninhalte | Ausführbares Beispiel |
+| Lab | Das lernen Sie | Ausführbares Beispiel |
 | --- | --- | --- |
-| [1: Modelle und Agenten erkunden](lab1/README.md) | Deployments vergleichen, Prompts gestalten und die Grenzen zwischen Host, Client und Server erkennen | Kein MCP-Server in dieser reinen UI-Übung |
-| [2: Einen Browser-Agenten verbinden](lab2/README.md) | Tools entdecken, Chromium automatisieren und Tool-Aufrufe für einen Modellanbieter übersetzen | [Browseradapter und Agent](lab2/code/README.md) |
-| [3: Einen Wetterserver erstellen](lab3/README.md) | Typisierte Tools, Ressourcen und Prompts veröffentlichen; stdio und HTTP debuggen | [Wetterbeispiel](lab3/code/weather_mcp/README.md) |
-| [4: Einen Entwicklungsworkflow automatisieren](lab4/README.md) | GitHub-Klonvorgänge und Editorstarts autorisieren; ohne externe Schreibzugriffe testen | [Git-/Editor-Beispiel](lab4/code/github_mcp_server/README.md) |
+| [1: Modelle und Agenten erkunden](lab1/README.md) | Bereitstellungen vergleichen, Prompts entwerfen und die Grenze zwischen Host,/Client und/Server erkennen | Kein MCP-Server in dieser reinen UI-Übung |
+| [2: Einen Browser-Agenten verbinden](lab2/README.md) | Tools entdecken, Chromium automatisieren und Tool-Aufrufe an einen Modellanbieter weiterleiten | [Browseradapter und Agent](lab2/code/README.md) |
+| [3: Einen Wetterserver erstellen](lab3/README.md) | Typisierte Tools, Ressourcen und Prompts bereitstellen; stdio und HTTP debuggen | [Wetterbeispiel](lab3/code/weather_mcp/README.md) |
+| [4: Einen Entwicklungs-Workflow automatisieren](lab4/README.md) | Das Klonen von GitHub und das Starten des Editors autorisieren; ohne externe Schreibvorgänge testen | [Git-/Editor-Beispiel](lab4/code/github_mcp_server/README.md) |
 
 Das ursprüngliche [Workshop-Video](https://youtu.be/r34Csn3rkeQ) und die Screenshots
 stammen aus der Zeit vor dieser Migration. Verwenden Sie den eingecheckten Code und die Befehle, statt
-alte Toolkit-Vorlagendateien zu rekonstruieren.
+alte Toolkit-Vorlagendateien nachzubilden.
 
 ## Versionen und Voraussetzungen
 
-Die reproduzierbare Basis umfasst CPython **3.13.17**, MCP Python SDK **2.3.0**,
-OpenAI Python SDK **3.59.0**, Playwright **1.65.2**, debugpy **1.8.22**,
-pytest **9.2.0** und optional Inspector **2.17.0** mit Node.js **26.14.0 LTS**.
-Die festgelegten Versionen des Modellanbieters und der Browserbibliothek sind getestete, verfügbare Versionen,
-nicht notwendigerweise die neuesten veröffentlichten Pakete.
+Die reproduzierbare Basisversion ist CPython **3.13.17**, MCP-Python-SDK **2.3.0**,
+OpenAI-Python-SDK **3.65.0**, Playwright **1.65.2**, debugpy **1.8.22**,
+pytest **9.2.0**, und optional Inspector **2.18.0** mit Node.js **26.14.0 LTS**.
+Die festgelegten Versionen des Modellanbieters und der Browserbibliothek sind getestete verfügbare Versionen,
+keine Behauptung, dass es sich um die neuesten veröffentlichten Pakete handelt.
 
 Installieren Sie zuerst Python und Git. Installieren Sie für die visuellen Übungen VS Code,
 die Erweiterungen Python und Python Debugger sowie
 [Microsoft Foundry Toolkit](https://github.com/microsoft/foundry-dev-tools).
-GitHub Copilot ist optional. Für die standardmäßigen Browser-/Wetterabläufe und automatisierten Tests sind
-weder eine Azure-Ressource noch Anmeldedaten erforderlich.
+GitHub Copilot ist optional. Für die standardmäßigen Browser- und
+Wetter-/Abläufe oder die automatisierten Tests sind keine Azure-Ressource und keine Anmeldedaten erforderlich.
 
-**Microsoft Foundry** ist der aktuelle Produktname. UI-Bezeichnungen des Toolkits und die
-Verfügbarkeit von Anbietern hängen von der Erweiterungsversion und dem Konto ab. Ein Modell-
-Deploymentname gehört zu Ihrer Ressource; ersetzen Sie ihn nicht durch einen Modellnamen aus
+**Microsoft Foundry** ist der aktuelle Produktname. Die Beschriftungen in der Toolkit-Benutzeroberfläche und die
+Verfügbarkeit der Anbieter hängen von der Erweiterungsversion und dem Konto ab. Ein Modell-
+Bereitstellungsname gehört zu Ihrer Ressource; ersetzen Sie ihn nicht durch einen Modellnamen aus
 einem alten Screenshot. Der optionale Agent verwendet
 [die v1-API von Azure OpenAI in Microsoft Foundry Models](https://learn.microsoft.com/azure/foundry/openai/api-version-lifecycle)
-unter `/openai/v1/`, nicht den eingestellten GitHub Models-Endpunkt oder eine datierte Vorschau-API.
+unter `/openai/v1/`, nicht den eingestellten GitHub-Models-Endpunkt oder eine veraltete Vorschau-API.
 
 ## Das vollständige Modul installieren und testen
 
-Führen Sie diese PowerShell-Befehle aus diesem Verzeichnis aus. Ein kurzer Pfad für die virtuelle
-Umgebung vermeidet die ältere maximale Pfadlänge von Windows in der Abhängigkeit `pywin32`.
+Führen Sie diese PowerShell-Befehle in diesem Verzeichnis aus. Ein kurzer Pfad zur virtuellen Umgebung
+vermeidet die alte Windows-Beschränkung für die maximale Pfadlänge bei der `pywin32` Abhängigkeit.
 Verwenden Sie eine neue Umgebung, statt den Interpreter eines anderen Projekts wiederzuverwenden.
 
 ```powershell
@@ -72,15 +72,15 @@ $python = "$env:TEMP\mcp10-env\Scripts\python.exe"
 & $python .\lab2\code\agent.py
 ```
 
-Es sollte eine Anzahl von Tests größer als null und keine Fehler geben. Der Standardlauf des Agenten startet
-Chromium, navigiert zu einer mitgelieferten Seite und gibt `resultType: "complete"` aus, wobei
-`structuredContent.title` gleich `MCP browser lesson` ist. Er ruft kein Modell auf.
-Verwenden Sie unter macOS/Linux `python3`, einen kurzen Pfad wie `/tmp/mcp10-env` und den
-`bin/python` dieser Umgebung; die Linux-Systemvoraussetzungen von Playwright erfordern möglicherweise
+Es wird eine von null verschiedene Anzahl an Tests und es werden keine Fehler erwartet. Beim Standardlauf des Agenten wird
+Chromium gestartet, eine mitgelieferte Seite aufgerufen und `resultType: "complete"` ausgegeben, mit
+`structuredContent.title` gleich `MCP browser lesson`. Es wird kein Modell aufgerufen.
+Unter macOS/und Linux verwenden Sie `python3`einen kurzen Pfad wie `/tmp/mcp10-env`und den
+zugehörigen `bin/python`; für die Systemvoraussetzungen von Playwright unter Linux sind möglicherweise
 `python -m playwright install --with-deps chromium`.
 
-Die eingecheckten Lock-Dateien enthalten genaue Abhängigkeitsversionen und Hashes. Als
-Alternative zu pip installieren Sie uv **0.13.10** und führen Sie Folgendes aus:
+Die eingecheckten Lock-Dateien enthalten exakte Abhängigkeitsversionen und Hashes. Alternativ zu pip können Sie
+uv installieren **0.13.10** und Folgendes ausführen:
 
 ```powershell
 $env:UV_PROJECT_ENVIRONMENT = "$env:TEMP\mcp10-uv"
@@ -89,62 +89,79 @@ uv run --frozen python -m playwright install chromium
 uv run --frozen python -m pytest -q tests
 ```
 
-Diese Lektionen werden aus dem Quellcode ausgeführt und sind keine installierten Python-Distributionen. Wenn ein
-Paketserver nicht verfügbar ist, verwenden Sie einen genehmigten Spiegelserver oder beheben Sie das TLS-
-Problem; deaktivieren Sie nicht die Zertifikatsprüfung. Informationen zum optionalen Erstellen aus dem Quellcode finden Sie unter
-[Inspector-Einrichtung](inspector/README.md).
+Dies sind Lektionen, die direkt aus dem Quellcode ausgeführt werden, keine installierten Python-Distributionen. Falls ein
+Paket-Host nicht verfügbar ist, verwenden Sie einen genehmigten Mirror oder beheben Sie das TLS-
+Problem; deaktivieren Sie nicht die Zertifikatsprüfung. Siehe
+[Inspector-Einrichtung](inspector/README.md) für den optionalen Weg zum Erstellen aus dem Quellcode.
 
-## Die Verbindung verstehen
+### Abhängigkeiten ändern
 
-In diesen Beispielen kann ein Client durch Discovery die Identität,
-unterstützten Versionen und Fähigkeiten des Servers ermitteln. Der Client verwendet
-`Client(..., mode="2026-07-28")` gefolgt von
-`client.session.send_discover("2026-07-28")`, validiert die typisierte Antwort
-und übernimmt sie. Dadurch wird der synthetische Discovery-Cache umgangen, der im
-Modus mit expliziter Version gefüllt wird. Der Client prüft die angekündigte Version und greift niemals
-auf `initialize` zurück. SDK 2.3.0 verwaltet Version, Client-Fähigkeiten und Identitätsmetadaten
-pro Anfrage, HTTP-Header `Mcp-Method`/`Mcp-Name`, Serveridentität,
-Cache-Hinweise und `resultType`. Jede HTTP-Anfrage ist eigenständig; die
-Beispiele verwenden weder `Mcp-Session-Id` noch fortsetzbare SSE oder impliziten Verbindungszustand.
+Halten Sie `pyproject.toml`, `uv.lock`, und `requirements.lock` synchron. Nach einer
+bewussten Änderung der Abhängigkeiten verwenden Sie die dokumentierte uv-Version, um beide Lock-Dateien aus diesem Verzeichnis neu zu erstellen:
+Aktualisieren Sie bei Bedarf die oben angegebene Versionsbasis. Der Sample-Validierungsworkflow
 
-Die Tests prüfen SDK-Routen für Tools, Ressourcen und Prompts. Sie verwenden
-synthetische Wetterdaten, ein temporäres lokales Git-Repository, einen aufgezeichneten Editor-
-Aufruf und simulierte Anbieterantworten. Sie erstellen keine GitHub-
-Repositories, öffnen keinen Editor, stellen nichts in Azure bereit und verursachen keine Modellkosten.
+```powershell
+uv lock
+uv export --frozen --extra dev --no-emit-project -o requirements.lock
+```
 
-## Sicher verbinden und bereitstellen
+prüft, ob das Manifest mit
+übereinstimmt und ob die per Hash geprüften `uv.lock` Anforderungen mit einem eingefrorenen Export übereinstimmen. Anschließend testet er beide dokumentierten Installations-
+Pfade in separaten, sauberen Umgebungen, einschließlich der Tests des lokalen HTTP-Client-
+Servers und des standardmäßigen Ablaufs des Browser-Agenten mit einer lokalen Seite. Diese Prüfungen/überprüfen weder den optionalen Zugriff auf ein Live-Modell noch die Azure-Anmeldung oder externe Schreibvorgänge auf GitHub.
+Die Verbindung verstehen
+In diesen Beispielen kann ein Client durch die Erkennung die Identität, unterstützten Versionen und Fähigkeiten des Servers ermitteln. Der Client verwendet
 
-Bevorzugen Sie stdio für Desktop-Tools. HTTP bindet nur an `127.0.0.1`; die Host-/Origin-
-Zulassungsliste ist aktiviert. Ein in der Cloud gehosteter Agent kann Ihre lokale Loopback-
-Adresse nicht erreichen. Die HTTP-Server der Labs haben keine Authentifizierung und sind keine
-Produktionsdienste. Geben Sie sie nicht über öffentliche Tunnel frei und ändern Sie die Bindungsadresse
-nicht als Abkürzung auf `0.0.0.0`.
+## gefolgt von
 
-Implementieren Sie für den Produktivbetrieb TLS, MCP-Autorisierung mit an die Zielgruppe gebundenen Tokens,
-benutzerspezifische Tool-Berechtigungen, eine explizite Origin-Zulassungsliste, Quoten, Zeitlimits
-und isolierte Worker. Leiten Sie keine Anbieter-Anmeldedaten an MCP-Server weiter und
-akzeptieren Sie Server-/Seitentext nicht als Autorisierung für Änderungen. Lesen Sie vor der Bereitstellung die
-[MCP-Sicherheitsbest Practices](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
+, überprüft die typisierte Antwort,
+und übernimmt sie. Dadurch wird der synthetische Erkennungscache umgangen, der im Modus mit expliziter Version befüllt wird. Dieser Vorgang überprüft die angekündigte Version und greift niemals zurück auf
+`Client(..., mode="2026-07-28")` . SDK 2.3.0 verarbeitet Metadaten zu Version, Client-Fähigkeiten
+`client.session.send_discover("2026-07-28")`und Identität pro Anfrage sowie HTTP-
+Header, Serveridentität,
+Cache-Hinweise und
+. Jede HTTP-Anfrage ist eigenständig; die `initialize`Beispiele verwenden weder
+, fortsetzbares SSE noch einen impliziten Verbindungszustand. `Mcp-Method`/`Mcp-Name` Die Tests prüfen SDK-Routen für Tools, Ressourcen und Prompts. Sie verwenden
+synthetische Wetterdaten, ein temporäres lokales Git-Repository, einen aufgezeichneten Editor-Aufruf `resultType`und simulierte Anbieterantworten. Sie erstellen keine GitHub-
+Repositories, öffnen keinen Editor, stellen nichts in Azure bereit und verursachen keine Modellkosten. `Mcp-Session-Id`Sicher verbinden und bereitstellen
+
+Bevorzugen Sie stdio für Desktop-Tools. HTTP bindet nur an
+; die Host-
+Origin-Zulassungsliste ist aktiviert. Ein in der Cloud gehosteter Agent kann nicht auf Ihre lokale Loopback-Adresse zugreifen. Die HTTP-Server in den Labs verfügen über keine Authentifizierung und sind keine Produktionsdienste. Machen Sie sie nicht über öffentliche Tunnel zugänglich und ändern Sie die Bind-Adresse nicht
+zu
+
+## als Abkürzung.
+
+Implementieren Sie für die Produktion TLS, MCP-Autorisierung mit an die Zielgruppe gebundenen Tokens, `127.0.0.1`Tool-Berechtigungen pro Benutzer, eine explizite Origin-Zulassungsliste, Kontingente, Timeouts/und isolierte Worker. Leiten Sie keine Anmeldedaten von Anbietern an MCP-Server weiter und
+akzeptieren Sie keinen Seitentext eines Servers als maßgebliche Anweisung für Änderungen. Lesen Sie vor der Bereitstellung die
+MCP-Sicherheits-Best-Practices
 .
+Fehlerbehebung `0.0.0.0` Falls
 
-## Fehlerbehebung
+nicht 3.13.17 ist, installieren Sie diese Version und erstellen Sie die Umgebung neu,
+bevor Sie die Lock-Datei installieren.
+Falls Chromium nicht installiert ist, führen Sie den Befehl
+erneut aus/und verwenden Sie dabei denselben
+[Interpreter, mit dem Sie den Agenten ausführen.](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
+Falls Port 3001 bereits verwendet wird, beenden Sie den anderen Server, bevor Sie den nächsten starten, oder legen Sie
 
-- Wenn `python --version` nicht 3.13.17 ist, installieren Sie diese Version und erstellen Sie die
-  Umgebung neu, bevor Sie die Lock-Datei installieren.
-- Wenn Chromium nicht installiert ist, führen Sie den Befehl `playwright install chromium` erneut aus
-  und verwenden Sie dabei denselben `$python`-Interpreter wie für den Agenten.
-- Wenn Port 3001 bereits belegt ist, stoppen Sie den anderen Server, bevor Sie den
-  nächsten starten, oder setzen Sie `PORT` und aktualisieren Sie die Client-URL.
-- Wenn bei `server/discover` eine Zeitüberschreitung auftritt, prüfen Sie die Python-Version, die Umgebung und
-  Serverfehler. Der Lauf ist erst erfolgreich, wenn die Discovery abgeschlossen ist.
-- Ein Test mit einer Fixture belegt nicht, dass ein Live-Anbieter, ein GitHub-Klonvorgang
-  oder ein Desktop-Host funktioniert. Führen Sie die optionalen Live-Schritte jedes Labs separat aus.
+## fest
 
-## Nächste Schritte
+- und aktualisieren Sie die Client-URL. `python --version` Falls
+  eine Zeitüberschreitung verursacht, prüfen Sie die Python-Version, die Umgebung und die
+- Serverfehler. Der Lauf war erst erfolgreich, wenn die Erkennung abgeschlossen ist. `playwright install chromium` Ein Test mit einer Fixture belegt nicht, dass ein Live-Anbieter, ein GitHub-Klon oder ein Desktop-Host funktioniert. Führen Sie die optionalen Live-Schritte jedes Labs separat aus.
+  Nächste Schritte `$python` Beginnen Sie mit
+- Lab 1
+  . Fahren Sie nach Lab 4 fort mit `PORT` Modul 11: Praktische MCP-Server-Labs
+- MCP-Workflows mit dem Microsoft Foundry Toolkit erstellen `server/discover` Vorherige Lektion des Lernpfads:
+  Modul 07: Erkenntnisse aus der frühen Einführung
+- Wenden Sie die MCP-Konzepte auf einen Browser-Agenten, einen Wetterserver und einen
+  autorisierten Git-
 
-Beginnen Sie mit [Lab 1](lab1/README.md). Fahren Sie nach Lab 4 mit
-[Modul 11: Praxis-Labs zu MCP-Servern](../11-MCPServerHandsOnLabs/README.md) fort.
+## Editor-Workflow an.
 
+Diese Lektion richtet sich nach [MCP-Spezifikation 2026-07-28](lab1/README.md)Dies ist eine
+[mittelschwere](../11-MCPServerHandsOnLabs/README.md).
 
 ---
 

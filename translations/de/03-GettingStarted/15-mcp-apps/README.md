@@ -1,12 +1,31 @@
 # MCP Apps
 
-MCP Apps ist ein neues Paradigma im MCP. Die Idee ist, dass Sie nicht nur mit Daten als Antwort auf einen Tool-Aufruf reagieren, sondern auch Informationen darüber bereitstellen, wie mit diesen Informationen interagiert werden soll. Das bedeutet, dass Tool-Ergebnisse jetzt UI-Informationen enthalten können. Aber warum sollte man das wollen? Nun, betrachten Sie, wie Sie Dinge heute tun. Wahrscheinlich konsumieren Sie die Ergebnisse eines MCP-Servers, indem Sie eine Art Frontend davorstellen, das ist Code, den Sie schreiben und warten müssen. Manchmal ist das genau das, was Sie wollen, aber manchmal wäre es großartig, wenn Sie einfach ein Fragment von Informationen einbringen könnten, das in sich geschlossen ist und alles enthält, von Daten bis zur Benutzeroberfläche.
+Diese Lektion richtet sich an [MCP-Spezifikation 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Niveau:** Fortgeschritten; optional. **Geschätzter Zeitaufwand:** 60–120 Minuten, ohne
+Einrichtung. **Voraussetzung:** Erstellen und testen Sie einen Server im
+[Core-Lernpfad](../README.md#your-learning-path).
+
+**Optionaler Pfad:** Entdecken
+[MRTR-Erhebung](../../05-AdvancedTopics/mcp-protocol-features/README.md) oder
+zurück zum [Lernpfad](../README.md#your-learning-path).
+
+MCP Apps ermöglicht einem Server, eine interaktive Benutzeroberfläche neben einem Tool-
+Ergebnis bereitzustellen. Ein kompatibler Host kann diese Benutzeroberfläche anzeigen, sodass Lernende mit dem Ergebnis arbeiten können
+ohne ein separates Frontend zu erstellen.
 
 ## Überblick
 
-Diese Lektion bietet praktische Anleitungen zu MCP Apps, wie man damit beginnt und wie man sie in bestehende Web-Apps integriert. MCP Apps sind eine sehr neue Ergänzung zum MCP-Standard.
+Diese Lektion stellt die MCP-Apps-Erweiterung vor und zeigt, wie das Erstellen und
+Ausprobieren einer einfachen App in einem kompatiblen Host funktioniert.
 
 ## Lernziele
+
+Das vollständige TypeScript-Beispiel in `code/typescript/my-app`, führen Sie
+`npm ci` gefolgt von `npm test` aus diesem Verzeichnis aus. Der Test erstellt die UI
+und verwendet einen offiziellen SDK-Client über stdio, um jedes Tool aufzurufen und jede
+Ressource. Die Beispiele verwenden das modulare SDK 2.4.0, die MCP Apps-Erweiterung 2.0.4,
+und das Protokoll `2026-07-28`.
 
 Am Ende dieser Lektion werden Sie in der Lage sein:
 
@@ -16,7 +35,10 @@ Am Ende dieser Lektion werden Sie in der Lage sein:
 
 ## MCP Apps – wie funktioniert das
 
-Die Idee bei MCP Apps ist, eine Antwort zu liefern, die im Wesentlichen eine Komponente ist, die gerendert wird. Eine solche Komponente kann sowohl visuelle als auch interaktive Elemente enthalten, z.B. Button-Klicks, Benutzereingaben und mehr. Beginnen wir mit der Serverseite und unserem MCP Server. Um eine MCP App-Komponente zu erstellen, müssen Sie ein Tool und die Anwendungsressource erstellen. Diese beiden Teile sind durch ein resourceUri verbunden.
+Die Idee hinter MCP Apps ist, eine Antwort bereitzustellen, die im Wesentlichen eine darzustellende Komponente ist. Eine solche Komponente kann sowohl visuelle Elemente als auch Interaktivität bieten, z. B. Klicks auf Schaltflächen, Benutzereingaben und mehr. Beginnen wir mit der Serverseite und unserem MCP Server. Um eine MCP-App-Komponente zu erstellen, musst du ein Tool und auch die Anwendungsressource erstellen. Diese beiden Teile sind über eine resourceUri miteinander verbunden. 
+Die folgenden Fragmente veranschaulichen die einzelnen Bestandteile; verwende das
+[vollständige Beispiel](./code/typescript/README.md) für alle Importe, Ressourcen-
+registrierungen und Anweisungen zum Starten.
 
 Hier ist ein Beispiel. Versuchen wir zu visualisieren, was involviert ist und welche Teile welche Aufgaben übernehmen:
 
@@ -56,6 +78,7 @@ flowchart LR
   T -->|Werkzeug-Ergebnisdaten| EH
   EH -->|Nachricht an Elterneite senden| H
 ```
+
 Beschreiben wir als Nächstes die Verantwortlichkeiten für Backend und Frontend jeweils.
 
 ### Das Backend
@@ -74,8 +97,8 @@ registerAppTool(
     {
       title: "Get Time",
       description: "Returns the current server time.",
-      inputSchema: {},
-      _meta: { ui: { resourceUri } }, // Verknüpft dieses Tool mit seiner UI-Ressource
+      inputSchema: zod.object({}),
+      _meta: { ui: { resourceUri } }, // Links this tool to its UI resource
     },
     async () => {
       const time = new Date().toISOString();
@@ -180,6 +203,31 @@ app.connect();
 
 Wie Sie oben sehen können, ist dies normaler Code, um DOM-Elemente mit Ereignissen zu verbinden. Besonders hervorzuheben ist der Aufruf von `callServerTool`, der letztlich ein Tool auf dem Backend aufruft.
 
+## Hosts mit und ohne MCP-Apps-Unterstützung
+
+MCP Apps ist eine optionale, stabile Erweiterung mit dem Namen `io.modelcontextprotocol/ui`.
+Ein Host, der dies unterstützt, gibt die Erweiterung in
+`io.modelcontextprotocol/clientCapabilities` bei jeder Anfrage an. Die
+[Übersicht zu Erweiterungen](https://modelcontextprotocol.io/extensions/overview#graceful-degradation)
+besagt, dass eine nicht angegebene Erweiterung als nicht unterstützt zu behandeln ist und dass ein Server, der
+Tools mit erweiterter Benutzeroberfläche anbietet, dennoch aussagekräftige Textinhalte für Clients zurückgeben sollte, die
+die UI-Erweiterung nicht unterstützen.
+
+| Schritt | Host, der die Erweiterung ankündigt `io.modelcontextprotocol/ui` | Host ohne Erweiterung |
+| --- | --- | --- |
+| Tools auflisten | Liest `_meta.ui.resourceUri` und kann außerdem die `ui://` Ressource vorab laden. | Sieht ein gewöhnliches Tool und kann mit den UI-Metadaten nichts anfangen. |
+| Ein Tool aufrufen | Rendert die UI-Ressource, üblicherweise in einem Sandbox-iframe, das `_meta.ui.csp`, und übergibt das Ergebnis an sie. | Zeigt nur das vom Tool zurückgegebene `content`, etwa die Zeitangabe aus `get-time`. |
+| Folgeaktionen | Die App ruft `callServerTool()` über den Host auf. | Das Modell oder der Benutzer ruft Tools direkt auf. |
+| Was der Server annehmen kann | Nur, dass die Erweiterung angekündigt wurde. Der Host kann sich trotzdem gegen das Rendern entscheiden. | Nichts über das Rendern. Das Textergebnis muss für sich allein stehen. |
+
+Jedes Tool im Beispiel dieser Lektion gibt ein Textergebnis zurück, sodass es weiterhin in
+einem Host funktioniert, der die Benutzeroberfläche nicht darstellen kann. Der Beispiel-
+[Servertest](../../../../03-GettingStarted/15-mcp-apps/code/typescript/my-app/server.test.mjs) verwendet einen einfachen SDK-Client
+der die UI-Erweiterung nicht ankündigt, jedes Tool aufruft und den Text
+in jedem Ergebnis überprüft. Als Übung solltest du keine Informationen ausschließlich in der Benutzeroberfläche unterbringen und
+die Unterstützung für das Protokoll `2026-07-28` nicht als Unterstützung für MCP Apps behandeln; prüfe stattdessen die
+angekündigte Erweiterung.
+
 ## Umgehen mit Benutzereingaben
 
 Bis jetzt haben wir eine Komponente gesehen, die einen Button hat, der beim Klicken ein Tool aufruft. Sehen wir, ob wir weitere UI-Elemente wie ein Eingabefeld hinzufügen und Argumente an ein Tool senden können. Implementieren wir eine FAQ-Funktionalität. So sollte sie funktionieren:
@@ -196,6 +244,8 @@ const faq: { [key: string]: string } = {
     "warranty": "All products come with a 1-year warranty covering manufacturing defects.",
   }
 
+const faqResourceUri = "ui://get-faq/mcp-faq.html";
+
 registerAppTool(
     server,
     "get-faq",
@@ -205,7 +255,7 @@ registerAppTool(
       inputSchema: zod.object({
         query: zod.string().default("shipping"),
       }),
-      _meta: { ui: { resourceUri: faqResourceUri } }, // Verknüpft dieses Werkzeug mit seiner UI-Ressource
+      _meta: { ui: { resourceUri: faqResourceUri } }, // Links this tool to its UI resource
     },
     async ({ query }) => {
       const answer: string = faq[query.toLowerCase()] || "Sorry, I don't have an answer for that.";
@@ -230,16 +280,19 @@ Ok, gehen wir zu *mcp-app.html* weiter, um zu sehen, welche UI wir dafür erstel
 <div class="faq">
     <h1>FAQ response</h1>
     <p>FAQ Response: <code id="faq-response">Loading...</code></p>
+    <label for="faq-query">FAQ query</label>
     <input type="text" id="faq-query" placeholder="Enter FAQ query" />
     <button id="get-faq-btn">Get FAQ Response</button>
   </div>
 ```
 
-Prima, jetzt haben wir ein Eingabeelement und einen Button. Gehen wir als Nächstes zu *mcp-app.ts*, um diese Ereignisse zu verknüpfen:
+Die sichtbare Bezeichnung kennzeichnet die Eingabe. Verbinden Sie als Nächstes die Ereignisse in
+*mcp-app.ts*:
 
 ```typescript
 const getFaqBtn = document.getElementById("get-faq-btn")!;
 const faqQueryInput = document.getElementById("faq-query") as HTMLInputElement;
+const faqResponseEl = document.getElementById("faq-response")!;
 
 getFaqBtn.addEventListener("click", async () => {
   const query = faqQueryInput.value;
@@ -258,36 +311,34 @@ Was tatsächlich passiert, wenn Sie `callServerTool` aufrufen, ist, dass es eine
 
 ### Probieren Sie es aus
 
-Wenn Sie es ausprobieren, sollten Sie nun Folgendes sehen:
+Wenn wir das ausprobieren, sollten wir nun Folgendes sehen:
+Diese Bilder veranschaulichen das Beispiel; Host-Schnittstellen können unterschiedlich aussehen.
 
-![](../../../../translated_images/de/faq.f78abe6b2cc68c83.webp)
+![FAQ-Abfragefeld mit Ladeanzeige und Schaltfläche „FAQ-Antwort abrufen“](../../../../translated_images/de/faq.f78abe6b2cc68c83.webp)
 
 und hier versuchen wir es mit einer Eingabe wie „warranty“:
 
-![](../../../../translated_images/de/faq-input.3e276f1c3d7e061e.webp)
+![Garantieanfrage mit einer Antwort zu einer einjährigen Garantie und der Serverzeit](../../../../translated_images/de/faq-input.3e276f1c3d7e061e.webp)
 
 Um diesen Code auszuführen, gehen Sie zum [Code-Abschnitt](./code/README.md)
 
 ## Testen in Visual Studio Code
 
-Visual Studio Code bietet großartige Unterstützung für MCP Apps und ist wahrscheinlich einer der einfachsten Wege, Ihre MCP Apps zu testen. Um Visual Studio Code zu verwenden, fügen Sie einen Server-Eintrag zu *mcp.json* wie folgt hinzu:
+Wenn der Beispielserver läuft, wählen Sie **Copilot** als Ziel der VS Code-Sitzung
+aus. Führen Sie **MCP: Add Server**, wählen Sie **HTTP**, und geben Sie
+`http://127.0.0.1:3001/mcp`. Benennen Sie den Server und wählen Sie **Global** >
+**Copilot Global**. Überprüfen Sie alle Vertrauensabfragen, bevor Sie sie bestätigen. Weitere Informationen finden Sie in der
+[Konfigurationsreferenz](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+für andere Konfigurationsziele.
 
-```json
-"my-mcp-server-7178eca7": {
-    "url": "http://localhost:3001/mcp",
-    "type": "http"
-  }
-```
+Bitte den Host darum, `get-faq` zu verwenden und die Details des Tool-Aufrufs zu prüfen. Die vom Modell getroffene
+Wahl und die Host-Schnittstelle können variieren:
 
-Starten Sie dann den Server, Sie sollten mit Ihrem MCP App über das Chat-Fenster kommunizieren können, vorausgesetzt, Sie haben GitHub Copilot installiert.
+![VS Code bittet um die Berechtigung, das Search-FAQ-Tool auszuführen.](../../../../translated_images/de/vscode-run.16cbab9436499f32.webp)
 
-Sie können dies über einen Prompt auslösen, zum Beispiel „#get-faq“:
+Zum Beispiel kann der Host die FAQ-Oberfläche rendern:
 
-![Visual Studio run prompt](../../../../translated_images/de/vscode-run.16cbab9436499f32.webp)
-
-Und genau wie wenn Sie es über einen Webbrowser gestartet haben, wird es auf dieselbe Weise gerendert:
-
-![UI Visual Studio Code](../../../../translated_images/de/vscode-ui.f2771dcfce25ca0f.webp)
+![FAQ-Oberfläche in VS Code mit einer Antwort zur Garantie.](../../../../translated_images/de/vscode-ui.f2771dcfce25ca0f.webp)
 
 ## Aufgabe
 
@@ -309,24 +360,30 @@ Server:
 
 ## Zusammenfassung
 
-Wir haben über dieses neue Paradigma MCP Apps gelernt. Es ist ein neues Paradigma, das es MCP Servern ermöglicht, eine Meinung darüber zu haben, nicht nur über die Daten, sondern auch darüber, wie diese Daten präsentiert werden sollen.
-
-Zusätzlich haben wir gelernt, dass diese MCP Apps in einem IFrame gehostet werden und zur Kommunikation mit den MCP Servern Nachrichten an die übergeordnete Web-App senden müssen. Es gibt verschiedene Bibliotheken für reines JavaScript, React und mehr, die diese Kommunikation erleichtern.
+MCP Apps ermöglicht einem Server, zusammen mit seinen Daten eine Benutzeroberfläche anzubieten. Ein Host kann
+die Benutzeroberfläche in einem iframe anzeigen und ihre Nachrichten an den Server weiterleiten.
+Bibliotheken für JavaScript und React helfen dabei, diese Kommunikation zu verwalten.
 
 ## Wichtigste Erkenntnisse
 
 Das haben Sie gelernt:
 
-- MCP Apps sind ein neuer Standard, der nützlich sein kann, wenn Sie sowohl Daten als auch UI-Funktionen bereitstellen möchten.
-- Diese Art von Apps läuft aus Sicherheitsgründen in einem IFrame.
+- MCP Apps ist ein neuer Standard, der nützlich sein kann, wenn Sie sowohl Daten- als auch UI-Funktionen bereitstellen möchten.
+- Hosts können App-Oberflächen in einem iframe isolieren. Die Isolation allein ersetzt nicht
+  die Überprüfung der App, ihrer Berechtigungen und der Sicherheitskontrollen des Hosts.
+
+## Überprüfen Sie Ihr Verständnis
+
+Macht es eine App allein dadurch vertrauenswürdig, dass sie in einem iframe platziert wird? Nein. Überprüfen Sie
+auch die App, Berechtigungen, Nachrichtenverarbeitung und Sicherheitskontrollen des Hosts.
 
 ## Was kommt als Nächstes
 
-- [Kapitel 4](../../04-PracticalImplementation/README.md)
+Zurück zu [dem Lernpfad](../README.md#your-learning-path).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Haftungsausschluss**:  
-Dieses Dokument wurde mit dem KI-Übersetzungsdienst [Co-op Translator](https://github.com/Azure/co-op-translator) übersetzt. Obwohl wir uns um Genauigkeit bemühen, beachten Sie bitte, dass automatische Übersetzungen Fehler oder Ungenauigkeiten enthalten können. Das Originaldokument in seiner Ursprungssprache ist als maßgebliche Quelle zu betrachten. Für wichtige Informationen wird eine professionelle menschliche Übersetzung empfohlen. Wir übernehmen keine Haftung für Missverständnisse oder Fehlinterpretationen, die aus der Verwendung dieser Übersetzung entstehen.
+**Haftungsausschluss**:
+Dieses Dokument wurde mit dem KI-Übersetzungsdienst [Co-op Translator](https://github.com/Azure/co-op-translator) übersetzt. Obwohl wir uns um Genauigkeit bemühen, beachten Sie bitte, dass automatisierte Übersetzungen Fehler oder Ungenauigkeiten enthalten können. Das Originaldokument in seiner Ursprungssprache gilt als maßgebliche Quelle. Bei kritischen Informationen wird eine professionelle menschliche Übersetzung empfohlen. Wir übernehmen keine Haftung für Missverständnisse oder Fehlinterpretationen, die aus der Verwendung dieser Übersetzung entstehen.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,119 +1,119 @@
-# ما هي Foundry Toolbox؟
+# ما هو Foundry Toolbox؟
 
-**اختياري — يتطلب اتصالًا سحابيًا.** هذا الدرس خارج المسار المجاني للمبتدئين.
+**اختياري – يتطلب السحابة.** هذا الدرس خارج المسار المجاني للمبتدئين.
 
-**المستوى:** متوسط؛ اختياري. **التقدير الزمني:** 15 دقيقة للخطوات
+**المستوى:** متوسط؛ اختياري. **الوقت التقديري:** 15 دقيقة للخطوات
 العملية إذا كان لديك صندوق أدوات بالفعل، و30–45 دقيقة بما في ذلك
-القراءة. **المتطلب السابق:** [إنشاء عميل](../02-client/README.md),
+القراءة. **المتطلبات المسبقة:** [إنشاء عميل](../02-client/README.md),
 [فحص خادم وتصحيح أخطائه](../13-mcp-inspector/README.md)، و
-[مجموعة الأدوات مقابل صندوق الأدوات مقابل الجسر](../07-aitk/README.md#toolkit-vs-toolbox-vs-bridge).
+[Toolkit مقابل Toolbox مقابل الجسر](../07-aitk/README.md#toolkit-vs-toolbox-vs-bridge).
 
-**المسار الاختياري:** بعد [فحص خادم وتصحيح أخطائه](../13-mcp-inspector/README.md);
-ثم عُد إلى [مسار التعلم](../README.md#your-learning-path).
+**مسار اختياري:** بعد [فحص خادم وتصحيح أخطائه](../13-mcp-inspector/README.md);
+عُد بعد ذلك إلى [مسار التعلّم](../README.md#your-learning-path).
 
 > [!WARNING]
-> **يتطلب موارد Azure (مدفوعة).** تحتاج إلى اشتراك Azure و
-> [Microsoft Foundry](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview)
-> مشروع يحتوي على صندوق أدوات ونموذج منشور. قد تترتب تكاليف على هذه الموارد
-> ما دامت موجودة. تخطَّ هذا الدرس إذا كنت تتبع مسار المبتدئين المجاني
-> فلا يعتمد أي شيء لاحق في الدورة على هذا الدرس.
+> **يتطلب Azure (موارد مدفوعة).** تحتاج إلى اشتراك Azure، و
+> [مشروع Microsoft Foundry](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview)
+> مع صندوق أدوات ونموذج منشور. قد تترتب تكاليف على هذه الموارد
+> طوال فترة وجودها. تخطَّ هذا الدرس إذا كنت تتبع المسار المجاني للمبتدئين؛
+> فلا يعتمد أي شيء لاحق في الدورة عليه.
 
 <!-- Separate callouts. -->
 
 > يستهدف هذا الدرس [مواصفة MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-**تنبيه بشأن نقطة النهاية المستضافة:** ينطبق هذا الهدف على التعليمات البرمجية المحلية لهذه الدورة و
-أدواتها، لا على الخدمة المستضافة من Microsoft. لا يؤكد هذا الدرس أي مراجعة من MCP
-تستخدمها نقطة نهاية Foundry Toolbox المستضافة، ولم
-تختبر الدورة نقطة النهاية هذه مع `2026-07-28`. قبل أن تعتمد على أي `2026-07-28`
-سلوك، تحقّق من
-[وثائق Foundry Toolbox](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview)
-وإصدار البروتوكول الذي يتفاوض عليه عميلك فعليًا؛
-[يطبع البرنامج النصي للخطوة 3](#step-3-list-tools-with-python) . تتبّع التقدم في
+**تنبيه بشأن نقطة النهاية المستضافة:** ينطبق هذا الهدف على التعليمات البرمجية المحلية
+والأدوات المساعدة في هذه الدورة، لا على الخدمة المستضافة من Microsoft. لا يؤكد هذا الدرس أي إصدار من MCP تستخدمه نقطة نهاية Foundry Toolbox المستضافة، كما أن الدورة لم
+تختبر نقطة النهاية هذه مقابل
+ذلك الإصدار. قبل الاعتماد على أي `2026-07-28`سلوك، تحقّق من `2026-07-28`
+وثائق Foundry Toolbox
+[وإصدار البروتوكول الذي يتفاوض عليه عميلك فعليًا؛ يُظهر](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview)
+البرنامج النصي للخطوة 3
+[الإصدار. سجّل تقدّمك في](#step-3-list-tools-with-python) التنظيف عند الانتهاء
 [#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334).
 
-## التنظيف عند الانتهاء
+## هذا الدرس يقرأ من صندوق أدوات فقط، ولذلك لا ينشئ موارد. إذا
 
-هذا الدرس يقرأ من صندوق أدوات فقط، لذا لا ينشئ موارد. إذا
 أنشأت صندوق أدوات أو مشروعًا لهذا الدرس فقط، فاحذفه بعد ذلك كي
 تتوقف عن دفع تكاليفه:
+امسح رمز الوصول من الصَدَفة
 
-1. امسح رمز الوصول من shell الخاص بك (راجع [الخطوة 1](#step-1-sign-in-and-get-a-token)):
-   `Remove-Item Env:TOKEN` في PowerShell، أو `unset TOKEN` في bash.
-2. احذف صندوق الأدوات باستخدام
-   [Azure Developer CLI](https://learn.microsoft.com/en-us/azure/developer/azure-developer-cli/install-azd)
-   (`azd` الإصدار 1.25 أو أحدث مع `microsoft.foundry` الامتداد)، أو احذفه
-   من علامة تبويب Toolboxes في Foundry Toolkit:
+1. انظر (الخطوة 1 [في PowerShell، أو](#step-1-sign-in-and-get-a-token)):
+   `Remove-Item Env:TOKEN` في bash. `unset TOKEN` احذف صندوق الأدوات باستخدام
+2. Azure Developer CLI
+   [الإصدار 1.25 أو أحدث مع](https://learn.microsoft.com/en-us/azure/developer/azure-developer-cli/install-azd)
+   (`azd` الامتداد `microsoft.foundry` ، أو احذفه)من علامة التبويب Toolboxes في Foundry Toolkit:
+   بعد حذف صندوق الأدوات، تتوقف نقطة نهايته عن العمل.
 
    ```bash
    azd ai toolbox list
    azd ai toolbox delete <toolbox-name> --force
    ```
 
-   بعد حذف صندوق الأدوات، تتوقف نقطة نهايته عن العمل.
-3. إذا أنشأت مجموعة موارد لهذا الدرس فقط، فاحذف مجموعة الموارد
-   من مدخل Azure، أو شغّل `azd down` من مجلد المشروع الذي
-   أنشأها. `azd down` يحذف نهائيًا كل شيء في مجموعة الموارد
-   لذا لا تشغّله على مشروع مشترك أو موجود. راجع
-   [تنظيف الموارد](https://learn.microsoft.com/en-us/azure/foundry/agents/quickstarts/quickstart-toolbox-agent#clean-up-resources).
+   إذا أنشأت مجموعة موارد لهذا الدرس فقط، فاحذف مجموعة الموارد
+3. في مدخل Azure، أو شغّل
+   من مجلد المشروع الذي `azd down` أنشأها.
+   يحذف ذلك كل شيء في مجموعة الموارد `azd down` نهائيًا، لذا لا تشغّله على مشروع مشترك أو موجود. راجع
+   تنظيف الموارد
+   [ما الذي ستتعلمه](https://learn.microsoft.com/en-us/azure/foundry/agents/quickstarts/quickstart-toolbox-agent#clean-up-resources).
 
-## ما ستتعلمه
+## بحلول نهاية هذا الدرس، ستكون قادرًا على:
 
-بنهاية هذا الدرس، ستتمكن من:
+شرح ماهية صندوق أدوات Foundry وأنواع الأدوات التي يمكنه جمعها.
 
-- شرح ماهية صندوق أدوات Foundry وأنواع الأدوات التي يمكنه تجميعها.
 - وصف كيفية اتصال الوكلاء بصندوق الأدوات.
 - تسجيل الدخول باستخدام Microsoft Entra ID وسرد أدوات صندوق الأدوات باستخدام MCP Inspector
-  وباستخدام عميل MCP بلغة Python.
-- شرح لماذا `require_approval=always` لا يوقف استدعاء الأداة من تلقاء نفسه.
+- وعميل MCP للغة Python.
+  شرح سبب عدم كفاية
+- لإيقاف استدعاء أداة بمفرده. `require_approval=always` Toolkit وToolbox والجسر أشياء مختلفة
 
-## Toolkit وToolbox والجسر أشياء مختلفة
+## Foundry Toolkit
 
-**Foundry Toolkit** هو امتداد لـ VS Code. **Foundry Toolbox** هي نقطة نهاية مُدارة لـ
-MCP في مشروع Foundry؛ وهي موضوع هذا الدرس. أما
-**جسر MCP** في [الدرس 5.13](../../05-AdvancedTopics/mcp-foundry-agent-integration/README.md)
-فهو نمط في الدورة تمرر فيه شيفرتك الخاصة أدوات MCP إلى وكيل. راجع
-الـ [جدول المقارنة](../07-aitk/README.md#toolkit-vs-toolbox-vs-bridge) و
-الـ [مسرد المصطلحات](../../00-Introduction/glossary.md#foundry-toolbox).
+**هو امتداد لـ VS Code.** Foundry Toolbox **هو نقطة نهاية مُدارة لـ** MCP في مشروع Foundry؛ وهذا ما يتناوله هذا الدرس. أما
+جسر MCP
+**في** الدرس 5.13 [فهو نمط في الدورة تمرر فيه شيفرتك الخاصة أدوات MCP إلى وكيل. راجع](../../05-AdvancedTopics/mcp-foundry-agent-integration/README.md)
+جدول
+المقارنة [و](../07-aitk/README.md#toolkit-vs-toolbox-vs-bridge) مسرد المصطلحات
+ما هو صندوق الأدوات؟ [إن](../../00-Introduction/glossary.md#foundry-toolbox).
 
-## ما صندوق الأدوات؟
+## صندوق الأدوات
 
-إن [صندوق الأدوات](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview)
-هو مجموعة منتقاة من الأدوات تعرضها Foundry عبر **نقطة نهاية واحدة متوافقة مع
-MCP**. يمكنك إنشاؤه مرة واحدة في مشروع Foundry، ويمكن لأي وكيل أو عميل MCP
-لديه حق الوصول اكتشاف أدواته واستخدامها. وتوجد بيانات اعتماد كل أداة
-في اتصالات المشروع، لا في شيفرة وكيلك.
+هو مجموعة منتقاة من الأدوات التي يعرضها Foundry عبر [نقطة نهاية واحدة متوافقة مع MCP](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview)
+تنشئه مرة واحدة في مشروع Foundry، ويمكن لأي وكيل أو عميل MCP **لديه صلاحية الوصول اكتشاف أدواته واستخدامها. وتُحفظ بيانات اعتماد كل أداة
+في اتصالات المشروع، لا في شيفرة وكيلك.**. ينشئ كل تغيير على صندوق الأدوات
+إصدارًا غير قابل للتغيير
+يصبح الإصدار الأول
 
-كل تغيير على صندوق أدوات ينشئ إصدارًا **غير قابل للتغيير**. يصبح الإصدار الأول
-هو `default_version`؛ ويجب ترقية الإصدارات اللاحقة قبل أن تتمكن الوكلاء من
-رؤيتها.
-
-### أنواع الأدوات التي يمكن لصندوق الأدوات تجميعها
-
-وفقًا لـ [قائمة الأدوات المدعومة](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview#supported-tools),
+هو الإصدار الافتراضي؛ ويجب ترقية الإصدارات اللاحقة قبل أن **تتمكن الوكلاء من رؤيتها.**. أنواع الأدوات التي يمكن لصندوق الأدوات جمعها
+وفقًا إلى `default_version`قائمة الأدوات المدعومة
 يمكن لصندوق أدوات واحد الجمع بين:
 
-- [خوادم MCP](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/model-context-protocol),
-  بما فيها [خوادم MCP المُدارة والمدعومة بمساحات أسماء الموصلات](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/connectors)
-  (**معاينة**)
-- [أدوات OpenAPI](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/openapi)
-- [أدوات الوكيل إلى الوكيل (A2A) أدوات](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/agent-to-agent)
-- [البحث على الويب](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/web-search)
-- Foundry IQ (Azure AI Search)، ومفسّر التعليمات البرمجية، والبحث في الملفات، والمتصفح
-  وأتمتة المتصفح، وFabric IQ، وWork IQ، وأداة التذكير
-- [البحث عن الأدوات](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/tool-search),
-  الذي يضيف `tool_search` و `call_tool` أدوات مساعدة لصناديق الأدوات الكبيرة
-- [المهارات](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/skills)
-  (**معاينة**)
+### خوادم MCP
 
-لا يمكن وضع بعض أدوات الوكلاء في صندوق أدوات، ومنها
-[استدعاء الدوال](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/function-calling).
-لا يتوفر كل نوع من الأدوات في كل منطقة أو مع كل نموذج.
+بما فيها [خوادم MCP المُدارة والمدعومة بمساحات أسماء الموصلات](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview#supported-tools),
+معاينة
 
-## كيفية اتصال صندوق الأدوات بالوكلاء
+- [أدوات OpenAPI](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/model-context-protocol),
+  أدوات الوكلاء إلى الوكلاء [A2A](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/connectors)
+  (**أدوات**)
+- [بحث الويب](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/openapi)
+- [Foundry IQ (Azure AI Search) ، ومفسّر التعليمات البرمجية، والبحث عن الملفات، والمتصفح](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/agent-to-agent)
+- [وأتمتة المتصفح وFabric IQ وWork IQ وأداة التذكير](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/web-search)
+- البحث عن الأدوات (الذي يضيف)ومساعدات لصناديق الأدوات الكبيرة
+  المهارات
+- [معاينة](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/tool-search),
+  لا يمكن وضع بعض أدوات الوكلاء في صندوق أدوات، ومنها `tool_search` استدعاء الدوال `call_tool` ولا يتوفر كل نوع من الأدوات في كل منطقة أو مع كل نموذج.
+- [كيفية اتصال صندوق الأدوات بالوكلاء](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/skills)
+  (**صندوق الأدوات خادم MCP يتم الوصول إليه عبر Streamable HTTP. يرسل المستدعون**)
 
-صندوق الأدوات خادم MCP يتم الوصول إليه عبر Streamable HTTP. وترسل الجهات المستدعية
-رمز حامل Microsoft Entra للنطاق `https://ai.azure.com/.default`.
+رمز حامل Microsoft Entra للنطاق
+[نص بديل](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/function-calling).
+يرسل الوكيل أو عميل MCP طلبات MCP برمز Entra إلى نقطة نهاية واحدة لصندوق الأدوات. ويمرر صندوق الأدوات كل استدعاء إلى خادم MCP أو أداة OpenAPI أو وكيل A2A أو الأداة المضمنة المطابقة، باستخدام بيانات الاعتماد
+
+## المخزنة في اتصالات المشروع.
+
+طرق الاتصال الشائعة:
+الوكلاء المستضافون `https://ai.azure.com/.default`.
 
 ```mermaid
 flowchart LR
@@ -124,139 +124,139 @@ flowchart LR
     T --> W[Web search and other built-in tools]
 ```
 
-*وصف نصي بديل:* يرسل وكيل أو عميل MCP طلبات MCP باستخدام رمز Entra
-إلى نقطة نهاية واحدة لصندوق أدوات. ويمرر صندوق الأدوات كل استدعاء إلى خادم
-MCP المطابق، أو أداة OpenAPI، أو وكيل A2A، أو أداة مضمنة، باستخدام بيانات الاعتماد
-المخزنة في اتصالات المشروع.
+*مع تكاملات Python و.NET التي تديرها Microsoft:* راجع
+الوكلاء المستضافين
+LangChain
+باستخدام
 
-طرق الاتصال الشائعة:
+استخدام Foundry Toolbox مع LangChain
 
-- **الوكلاء المستضافون** باستخدام عمليات التكامل التي تصونها Microsoft
-  [لـ Python و.NET](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/use-toolbox-hosted-agent)
-  (راجع [الوكلاء المستضافين](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents)).
-- **LangChain** باستخدام [استخدام Foundry Toolbox مع LangChain](https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/langchain-toolbox).
-- **أي عميل MCP**, مثل MCP Inspector أو عميل Python في هذا
-  الدرس، للتحقق من الأدوات التي يعرضها صندوق الأدوات.
+- **أي عميل MCP** مثل MCP Inspector أو عميل Python في هذا
+  [الدرس، للتحقق من الأدوات التي يعرضها صندوق الأدوات.](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/use-toolbox-hosted-agent)
+  (لصندوق الأدوات نمطان لنقاط [النهاية](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agents)).
+- **الدور** نقطة النهاية [استخدامها](https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/langchain-toolbox).
+- **المستهلك**, توصيل الوكلاء؛ وتعرض دائمًا
+  المطوّر
 
-لصندوق الأدوات نمطان [لنقاط النهاية](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/toolbox#get-the-toolbox-mcp-endpoint):
+اختبار إصدار محدد قبل ترقيته [تبدو على النحو التالي](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/toolbox#get-the-toolbox-mcp-endpoint):
 
-| الدور | نقطة النهاية | الاستخدام |
+| مهمة وكيلك هي الموافقة | يمكن لصندوق الأدوات تحديد أداة على أنها | تتطلب الموافقة. لكن نقطة النهاية |
 | --- | --- | --- |
-| المستهلك | `{project_endpoint}/toolboxes/{toolbox_name}/mcp?api-version=v1` | لتوصيل الوكلاء؛ ويقدّم دائمًا `default_version` |
-| المطوّر | `{project_endpoint}/toolboxes/{toolbox_name}/versions/{version}/mcp?api-version=v1` | اختبر إصدارًا محددًا قبل ترقيته |
+| لا | `{project_endpoint}/toolboxes/{toolbox_name}/mcp?api-version=v1` | تحظر الاستدعاء `default_version` |
+| لتلك الأداة؛ فلا يزال بإمكان الوكيل استدعاؤها دون أن يُطلب الإذن من أي شخص. يجب أن تعرض شيفرة وكيلك اسم الأداة ووسائطها للمستخدم، وتنتظر موافقته، ثم تُجري الاستدعاء. ولا يفرض موجه النظام هذا الإجراء | `{project_endpoint}/toolboxes/{toolbox_name}/versions/{version}/mcp?api-version=v1` | بمفرده. راجع |
 
-`{project_endpoint}` يبدو بالشكل
+`{project_endpoint}` فرض الموافقة على الأدوات
 `https://<account>.services.ai.azure.com/api/projects/<project>`.
 
-### الموافقة مسؤولية وكيلك
+### إرشادات الموافقة في
 
-يمكن لصندوق الأدوات تمييز أداة على أنها `require_approval=always`. نقطة النهاية **لا
-تمنع** `tools/call` استدعاء تلك الأداة: لا يزال بإمكان الوكيل استدعاؤها دون أن يُطلب الإذن من أحد. يجب أن تعرض شيفرة وكيلك نفسها للمستخدم اسم الأداة و
-وسائطها، وتنتظر موافقته، ثم تُجري الاستدعاء. ولا يكفي موجّه النظام وحده
-لفرض ذلك. راجع
-هذا لا يفرض ذلك. راجع
-[فرض الموافقة على الأدوات](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/use-toolbox-hosted-agent#enforce-tool-approval),
-إرشادات الموافقة في [إضافة نموذج لغوي كبير إلى عميلك](../03-llm-client/README.md),
-والموافقة ذات الأنواع المحددة في`yes` الموافقة في
-[الدرس 5.13](../../05-AdvancedTopics/mcp-foundry-agent-integration/README.md).
-
-سرد الأدوات لا يشغّلها. الأمثلة في هذا الدرس تسرد الأدوات فقط.
-
-## قبل البدء
-
+إضافة نموذج لغوي كبير إلى عميلك `require_approval=always`والموافقة المُنمّطة في **الدرس 5.13
+لا يؤدي سرد الأدوات إلى تشغيلها. لا تسرد الأمثلة في هذا الدرس سوى الأدوات.** `tools/call` قبل أن تبدأ
 تحتاج إلى:
+مشروع Foundry موجود يتضمن صندوق أدوات بالفعل. لإنشاء واحد، اتبع
+إنشاء صندوق أدوات وإدارته
+[أو](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/use-toolbox-hosted-agent#enforce-tool-approval),
+دليل البدء السريع لصندوق الأدوات [دور](../03-llm-client/README.md),
+مستخدم Foundry`yes` في المشروع
+[المتطلبات المسبقة](../../05-AdvancedTopics/mcp-foundry-agent-integration/README.md).
 
-- مشروع Foundry موجود يحتوي بالفعل على صندوق أدوات. لإنشاء واحد، اتبع
-  [إنشاء صندوق أدوات وإدارته](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/toolbox)
-  أو [دليل البدء السريع لصندوق الأدوات](https://learn.microsoft.com/en-us/azure/foundry/agents/quickstarts/quickstart-toolbox-agent).
-- دور **Foundry User** في المشروع
-  ([المتطلبات الأساسية](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/toolbox#prerequisites)).
-- تسجيل الدخول إلى [Azure CLI](https://learn.microsoft.com/en-us/cli/azure/install-azure-cli),
-  باستخدام `az login` إلى المستأجر الذي يملك المشروع.
-- الإصدار Node.js 26.14.0 LTS لأداة MCP Inspector، وPython 3.13 لعميل Python.
+تسجيل الدخول باستخدام
 
-### الحصول على نقطة نهاية صندوق الأدوات
+## Azure CLI
 
-استخدم نقطة نهاية **المستهلك** . اختر إحدى الطريقتين:
+إلى المستأجر الذي يملك المشروع.
 
-- في VS Code، حدد **Foundry Toolkit** في شريط النشاط. ضمن
-  **My Resources**, وسّع مشروعك، ثم **Tools**. في علامة التبويب **Toolboxes**
-  انسخ القيمة من عمود **Endpoint URL** .
-- أو شغّل `azd ai toolbox show <toolbox-name>` وأنشئ عنوان URL باستخدام
-  نمط المستهلك أعلاه.
+- Node.js 26.14.0 LTS لاستخدام MCP Inspector، وPython 3.13 لعميل Python.
+  [الحصول على نقطة نهاية صندوق الأدوات](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/toolbox)
+  استخدم نقطة نهاية [المستهلك. اختر إحدى الطريقتين:](https://learn.microsoft.com/en-us/azure/foundry/agents/quickstarts/quickstart-toolbox-agent).
+- في VS Code، حدّد **Foundry Toolkit** في شريط النشاط. ضمن
+  ([مواردي](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/toolbox#prerequisites)).
+- وسّع مشروعك، ثم [الأدوات](https://learn.microsoft.com/en-us/cli/azure/install-azure-cli),
+  في علامة التبويب `az login` Toolboxes، انسخ القيمة من عمود
+- عنوان URL لنقطة النهاية
 
-احفظه في متغير بيئة. في PowerShell:
+### أو شغّل
+
+وابنِ عنوان URL وفق نمط المستهلك أعلاه. **خزّنه في متغير بيئة. في PowerShell:** في bash:
+
+- الخطوة 1: سجّل الدخول واحصل على رمز **يحتاج Inspector إلى رمز حامل. احصل على رمز Entra قصير الأجل لـ Foundry،** واحتفظ به في متغير بيئة. لا تضع رمزًا مطلقًا في عنوان URL.
+  **PowerShell:**, bash: **تعامل مع الرمز كما تتعامل مع كلمة مرور. لا تطبعه أو تشاركه أو تودعه في مستودع الشيفرة.**. قد تُحفظ الرموز التي تُكتب في سطر الأوامر في سجل الصَدَفة أو قوائم **العمليات، لذا امسح المتغير عند الانتهاء؛**
+  راجع **التنظيف** الخطوة 2: سرد الأدوات باستخدام MCP Inspector
+- شغّل واجهة سطر الأوامر المثبتة من Inspector على صندوق الأدوات. وهي ترسل `azd ai toolbox show <toolbox-name>` وتطبع النتيجة.
+  PowerShell:
+
+bash:
 
 ```powershell
 $env:TOOLBOX_ENDPOINT = "https://<account>.services.ai.azure.com/api/projects/<project>/toolboxes/<toolbox-name>/mcp?api-version=v1"
 ```
 
-في bash:
+لكل أداة في النتيجة
 
 ```bash
 export TOOLBOX_ENDPOINT="https://<account>.services.ai.azure.com/api/projects/<project>/toolboxes/<toolbox-name>/mcp?api-version=v1"
 ```
 
-## الخطوة 1: تسجيل الدخول والحصول على رمز مميز
+## اسم
 
-تحتاج Inspector إلى رمز حامل. احصل على رمز Entra قصير العمر لـ Foundry
-واحتفظ به في متغير بيئة. لا تضع رمزًا مميزًا في عنوان URL مطلقًا.
+و
+وصف
 
-في PowerShell:
+و،
 
 ```powershell
 $env:TOKEN = az account get-access-token --scope https://ai.azure.com/.default --query accessToken -o tsv
 ```
 
-في bash:
+بالنسبة إلى أدوات صندوق الأدوات، قيمة
 
 ```bash
 export TOKEN="$(az account get-access-token --scope https://ai.azure.com/.default --query accessToken -o tsv)"
 ```
 
 > [!CAUTION]
-> تعامل مع الرمز المميز كما تتعامل مع كلمة المرور. لا تطبعه أو تشاركه أو تودعه في المستودع.
-> قد تظهر الرموز المميزة المكتوبة في سطر الأوامر في سجل الصدفة أو قوائم
-> العمليات، لذا امسح المتغير عند الانتهاء (راجع
-> [التنظيف](#clean-up-when-you-finish)).
+> الموافقة. يحجب Inspector الرؤوس الحساسة عند طباعتها. لمزيد من
+> خيارات Inspector، راجع
+> فحص خادم وتصحيح أخطائه (الخطوة 3: سرد الأدوات باستخدام Python
+> [يسجّل البرنامج النصي](#clean-up-when-you-finish)).
 
-## الخطوة 2: إدراج الأدوات باستخدام MCP Inspector
+## الدخول باستخدام
 
-شغّل واجهة سطر أوامر Inspector ذات الإصدار المثبّت على صندوق الأدوات. ترسل `tools/list` ثم
-تطبع النتيجة.
+الذي يعيد استخدام `tools/list` جلستك. ويتصل بصندوق الأدوات، ويسرد كل
+أداة، ويطبع اسم كل أداة وإعداد الموافقة عليها ووصفها. ولا
 
-في PowerShell:
+يستدعي أي أداة ولا يطبع الرمز.
 
 ```powershell
-npx --yes @modelcontextprotocol/inspector@2.17.0 --cli `
+npx --yes @modelcontextprotocol/inspector@2.18.0 --cli `
   --transport http --server-url "$env:TOOLBOX_ENDPOINT" `
   --header "Authorization: Bearer $env:TOKEN" `
   --method tools/list --format json
 ```
 
-في bash:
+من مجلد
 
 ```bash
-npx --yes @modelcontextprotocol/inspector@2.17.0 --cli \
+npx --yes @modelcontextprotocol/inspector@2.18.0 --cli \
   --transport http --server-url "$TOOLBOX_ENDPOINT" \
   --header "Authorization: Bearer $TOKEN" \
   --method tools/list --format json
 ```
 
-لكل أداة في النتيجة الحقل `name`، والحقل `description`، والحقل `inputSchema`،
-ولأدوات صندوق الأدوات قيمة `_meta.tool_configuration.require_approval` . تقوم
-Inspector بحجب الترويسات الحساسة عند طباعتها. لمزيد من خيارات Inspector،
-راجع [فحص خادم وتصحيح أخطائه](../13-mcp-inspector/README.md).
+شغّل: `name`يقرأ البرنامج النصي `description`من البيئة. ويمكنك بدلًا من ذلك نسخ `inputSchema`إلى
+ولصق نقطة النهاية هناك؛ ويتجاهل Git `_meta.tool_configuration.require_approval` هذا الملف. إذا كان المتغير مفقودًا، يتوقف البرنامج النصي قبل تسجيل الدخول.
+يرسل الجزء الأساسي من البرنامج النصي الرمز في ترويسة ويطلب الأدوات:
+يتيح للعميل الرجوع إلى مصافحة الاتصال الأقدم عند [حاجة الخادم إليها. ويطبع البرنامج النصي إصدار البروتوكول الذي تفاوض عليه العميل فعليًا،](../13-mcp-inspector/README.md).
 
-## الخطوة 3: إدراج الأدوات باستخدام Python
+## حتى تتمكن من معرفة الإصدار الذي استخدمه صندوق الأدوات.
 
-يسجّل البرنامج النصي [`python/list_tools.py`](../../../../03-GettingStarted/16-foundry-toolbox/python/list_tools.py) الدخول باستخدام
+مثال على المخرجات [`python/list_tools.py`](../../../../03-GettingStarted/16-foundry-toolbox/python/list_tools.py) للتوضيح فقط؛ ستختلف أسماء أدواتك وإصدارها وأوصافها
 [`DefaultAzureCredential`](https://learn.microsoft.com/en-us/python/api/overview/azure/identity-readme),
-الذي يعيد استخدام جلسة `az login` الخاصة بك. ويتصل بصندوق الأدوات، ويسرد جميع
-الأدوات، ويطبع اسم كل أداة وإعداد الموافقة عليها ووصفها. ولا يستدعي
-أي أداة أو يطبع الرمز المميز مطلقًا.
+إذا استُخدمت `az login` من قِبل وكيل، فستحتاج شيفرة الوكيل إلى طلب الإذن من
+المستخدم قبل استدعائها.
+لغات أخرى
 
-من مجلد `16-foundry-toolbox/python` :
+لا توفر Microsoft إلا تكاملات صندوق الأدوات للغتين `16-foundry-toolbox/python` Python و.NET
 
 ```powershell
 python -m venv .venv
@@ -265,11 +265,11 @@ python -m pip install -r requirements.txt
 python list_tools.py
 ```
 
-يقرأ البرنامج النصي `TOOLBOX_ENDPOINT` من البيئة. ويمكنك بدلًا من ذلك نسخ
-`.env.example` إلى `.env` ولصق نقطة النهاية هناك؛ يتجاهل `.env` الملف
-Git. إذا كان المتغير مفقودًا، يتوقف البرنامج النصي قبل تسجيل الدخول.
+فقط، لذا لا يتضمن هذا `TOOLBOX_ENDPOINT` الدرس أمثلة لـ TypeScript أو Java أو Rust. لاستدعاء صندوق أدوات من
+`.env.example` لغة أخرى، ستستخدم عميل MCP Streamable HTTP عاديًا، وتحصل على رمز `.env` Entra خاص بك لـ `.env` وتنفذ عقد وقت تشغيل الوكيل المستضاف بنفسك
+استخدام صندوق أدوات مع وكيل مستضاف
 
-يرسل الجزء الأساسي من البرنامج النصي الرمز المميز كترويسة ويطلب الأدوات:
+من المخطط إعداد عينات للغات أخرى عندما يصبح بالإمكان توضيح ذلك دون
 
 ```python
 from mcp import Client
@@ -285,12 +285,12 @@ async def list_tools(endpoint: str, token: str):
             return client.protocol_version, result.tools
 ```
 
-`mode="auto"` يتيح للعميل الرجوع إلى مصافحة الاتصال الأقدم عندما
-يحتاج إليها الخادم. ويطبع البرنامج النصي إصدار البروتوكول الذي تفاوض عليه
-العميل فعليًا، حتى تتمكن من معرفة ما استخدمه صندوق الأدوات.
+`mode="auto"` شيفرة تسجيل دخول مخصصة.
+استكشاف الأخطاء وإصلاحها
+العَرَض
 
-مثال على المخرجات (للتوضيح فقط؛ ستختلف أسماء الأدوات والإصدار والأوصاف
-لديك):
+ما ينبغي التحقق منه (HTTP 401
+انتهت صلاحية الرمز أو استُخدم نطاق غير صحيح. احصل على رمز جديد لـ):
 
 ```text
 Negotiated protocol version: <version reported by your toolbox>
@@ -299,47 +299,46 @@ Found 2 tool(s):
 - send_email [require_approval: always]: Send an email on the user's behalf.
 ```
 
-إذا استخدم وكيل `send_email` ، فسيحتاج رمز الوكيل إلى طلب موافقة
-المستخدم قبل استدعائها.
+HTTP 403 `send_email` هناك عمليتا تحقق من الوصول: هويتك عند استدعاء صندوق الأدوات، وصندوق الأدوات عند استدعاء كل أداة لاحقة. تحقّق أولًا من المشروع والإصدار ودورك؛ وراجع
+مصادقة صندوق الأدوات
 
-## لغات أخرى
+## لا توجد أدوات، أو عددها أقل من المتوقع
 
-تدعم Microsoft عمليات تكامل صندوق الأدوات مع **Python و.NET** فقط، لذا
-لا يتضمن هذا الدرس أمثلة لـ TypeScript أو Java أو Rust. لاستدعاء صندوق أدوات من
-لغة أخرى، ستستخدم عميل MCP Streamable HTTP عاديًا، وتحصل على
-رمز Entra الخاص بك لـ `https://ai.azure.com/.default`، وتنفذ عقد وقت تشغيل
-الوكيل المستضاف بنفسك
-([استخدام صندوق أدوات مع وكيل مستضاف](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/use-toolbox-hosted-agent)).
-من المخطط توفير أمثلة للغات أخرى عندما يمكن عرض ذلك دون
-رمز مخصص لتسجيل الدخول.
+تحقق من اسم صندوق الأدوات ومن أن الإصدار الافتراضي يتضمن الأدوات. بالنسبة إلى أدوات MCP أو A2A أو OpenAPI، تحقق من اتصالاتها وأذوناتها. قد تكون الأدوات المضمنة لا تزال قيد الإعداد؛ انتظر بضع ثوانٍ ثم أعد المحاولة. **.** .
+.
+.
+. `https://ai.azure.com/.default`.
+.
+([.](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/use-toolbox-hosted-agent)).
+.
+.
 
-## استكشاف الأخطاء وإصلاحها
+## .
 
-| العَرَض | ما يجب التحقق منه |
+| . | . |
 | --- | --- |
-| HTTP 401 | انتهت صلاحية الرمز المميز أو استُخدم نطاق خاطئ. احصل على رمز مميز جديد لـ `https://ai.azure.com/.default`. |
-| HTTP 403 | هناك عمليتا تحقق من الوصول: استدعاء هويتك لصندوق الأدوات، واستدعاء صندوق الأدوات لكل أداة تابعة. تحقق أولًا من المشروع والإصدار ودورك؛ راجع [مصادقة صندوق الأدوات](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/tool-authentication#3-connect-the-agent-to-the-toolbox). |
-| لا توجد أدوات، أو عددها أقل من المتوقع | تحقق من اسم صندوق الأدوات ومن أن الإصدار الافتراضي يحتوي على الأدوات. بالنسبة إلى أدوات MCP أو A2A أو OpenAPI، تحقق من اتصالاتها وأذوناتها. قد تكون الأدوات المضمنة لا تزال قيد التجهيز؛ انتظر بضع ثوانٍ ثم أعد المحاولة. |
-| لا تظهر أدوات إصدار جديد | تخدم نقطة نهاية المستهلك الإصدار الافتراضي فقط. [رقِّ الإصدار](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/toolbox#promote-a-version-to-default)، أو اختبره باستخدام نقطة نهاية المطوّر. |
-| أي مشكلة أخرى | اتبع [استكشاف الأخطاء وإصلاحها](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/toolbox#troubleshoot) و [تشخيص حالات فشل الاكتشاف](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/toolbox#diagnose-discovery-failures). لا تُدرج الرموز المميزة في طلبات الدعم مطلقًا. |
+| . | . `https://ai.azure.com/.default`. |
+| . | . [.](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/tool-authentication#3-connect-the-agent-to-the-toolbox). |
+| . | . |
+| لا تظهر أدوات الإصدار الجديد | لا تخدم نقطة نهاية المستهلك إلا الإصدار الافتراضي. [رقِّ الإصدار](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/toolbox#promote-a-version-to-default)، أو اختبره باستخدام نقطة نهاية المطوّر. |
+| أي شيء آخر | اتبع [استكشاف الأخطاء وإصلاحها](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/toolbox#troubleshoot) و [تشخيص إخفاقات الاكتشاف](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/toolbox#diagnose-discovery-failures). لا تُضمّن الرموز المميّزة في طلبات الدعم مطلقًا. |
 
-## تحقق من فهمك
+## تحقّق من فهمك
 
-1. ما نقطة نهاية MCP المُدارة: Foundry Toolkit أم Foundry Toolbox؟
-   *Foundry Toolbox. أما Foundry Toolkit فهو امتداد VS Code.*
-2. أداة موسومة بالقيمة `require_approval=always`. هل سيرفض صندوق الأدوات
-   `tools/call` الذي لم يوافق عليه أحد؟ *لا. يجب أن يطلب رمز الوكيل موافقة المستخدم
+1. أي نقطة نهاية MCP مُدارة: Foundry Toolkit أم Foundry Toolbox؟
+   *Foundry Toolbox. Foundry Toolkit هو ملحق VS Code.*
+2. تم تمييز أداة على أنها `require_approval=always`. هل سيرفض Foundry Toolbox
+   `tools/call` طلبًا لم يوافق عليه أحد؟ *لا. يجب أن يطلب رمز الوكيل من المستخدم
    أولًا.*
-3. لماذا نستخدم نقطة نهاية المستهلك في الوكلاء؟ *لأنها تخدم دائمًا
-   الإصدار الافتراضي، لذا يمكنك ترقية إصدار جديد دون تغيير رمز الوكيل.*
+3. لماذا تُستخدم نقطة نهاية المستهلك في الوكلاء؟ *تخدم دائمًا الإصدار الافتراضي
+   ، لذا يمكنك ترقية إصدار جديد دون تغيير رمز الوكيل.*
 
 ## الملخص والخطوة التالية
 
-يجمع صندوق أدوات Foundry أنواعًا عديدة من الأدوات خلف نقطة نهاية MCP واحدة، مع تسجيل الدخول
-باستخدام Microsoft Entra ID. لقد أدرجت أدواته باستخدام Inspector وPython
-دون تشغيل أي منها. تذكر أن [تجري التنظيف](#clean-up-when-you-finish),
-ثم عد إلى [مسار التعلم](../README.md#your-learning-path).
-
+يضع صندوق أدوات Foundry أنواعًا عديدة من الأدوات خلف نقطة نهاية MCP واحدة، بعد تسجيل الدخول
+باستخدام Microsoft Entra ID. وقد أدرجت أدواته باستخدام Inspector وPython
+من دون تشغيل أيٍّ منها. تذكّر أن [تنظّف الموارد](#clean-up-when-you-finish),
+ثم عُد إلى [مسار التعلّم](../README.md#your-learning-path).
 
 ---
 

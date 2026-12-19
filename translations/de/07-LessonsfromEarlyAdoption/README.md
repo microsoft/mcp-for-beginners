@@ -1,602 +1,383 @@
-# 🌟 Erkenntnisse von Early Adopters
+# Erkenntnisse aus der frühen Einführung
 
-[![Erkenntnisse von MCP Early Adopters](../../../translated_images/de/08.980bb2babbaadd8a.webp)](https://youtu.be/jds7dSmNptE)
+[![Video mit Erkenntnissen von frühen MCP-Anwendern](../../../translated_images/de/08.980bb2babbaadd8a.webp)](https://youtu.be/jds7dSmNptE)
 
-_(Klicken Sie auf das Bild oben, um das Video zu dieser Lektion anzusehen)_
+Verwende die unten aufgeführte versionierte Quelle, wenn im Video ältere SDK-Syntax gezeigt wird.
 
-## 🎯 Was dieses Modul abdeckt
+MCP standardisiert den Zugriff auf Werkzeuge, Ressourcen und Prompts. Es wählt kein
+Modell aus, setzt keine Branchenvorschriften durch und macht die Aktionen eines Werkzeugs nicht automatisch sicher.
+Dieses Modul unterscheidet **veranschaulichende Lernszenarien** von **dokumentierten
+externen Projekten**, und setzt die Szenarien anschließend in eine lokal ausführbare Anwendung um.
 
-In diesem Modul wird untersucht, wie reale Organisationen und Entwickler das Model Context Protocol (MCP) nutzen, um tatsächliche Herausforderungen zu bewältigen und Innovationen voranzutreiben. Durch detaillierte Fallstudien, praktische Projekte und anschauliche Beispiele entdecken Sie, wie MCP eine sichere, skalierbare KI-Integration ermöglicht, die Sprachmodelle, Werkzeuge und Unternehmensdaten verbindet.
+Diese Lektion richtet sich nach der [MCP-Spezifikation 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-### 📚 Sehen Sie MCP in Aktion
+**Niveau:** Fortgeschrittene, mit anfängerfreundlichen Erläuterungen. **Dauer:** 20–40 Minuten
+für die Kernlektion und die lokale Übung, ohne Einrichtung und Downloads. Die
+optionalen Projekte dauern länger.
 
-Möchten Sie sehen, wie diese Prinzipien auf produktionsreife Werkzeuge angewendet werden? Schauen Sie sich unsere [**10 Microsoft MCP-Server an, die die Produktivität von Entwicklern verändern**](microsoft-mcp-servers.md) an, die reale Microsoft MCP-Server vorstellen, die Sie heute nutzen können.
+## Bevor du beginnst
 
-## Überblick
+Fahre fort mit [Modul 06: Community und Beiträge](../06-CommunityContributions/README.md).
+Sieh dir die Konzepte noch einmal an und vergewissere dich, dass du weißt, wie Host, Client, Server, Werkzeug, Ressource und
+Prompt zusammenspielen.
+Falls dir diese Konzepte nicht vertraut sind, sieh dir noch einmal [Grundlegende Konzepte](../01-CoreConcepts/README.md).
+Für die lokale Übung brauchst du Python und ein Terminal; die
+[Einrichtungsanleitung](samples/python/README.md) führt die Versionen auf. Ein Cloud-
+Konto oder echte Kundendaten sind nicht erforderlich.
 
-Diese Lektion zeigt, wie Early Adopters das Model Context Protocol (MCP) genutzt haben, um reale Herausforderungen zu lösen und Innovationen in verschiedenen Branchen voranzutreiben. Durch detaillierte Fallstudien und praktische Projekte sehen Sie, wie MCP eine standardisierte, sichere und skalierbare KI-Integration ermöglicht – die große Sprachmodelle, Werkzeuge und Unternehmensdaten in einem einheitlichen Rahmen verbindet. Sie gewinnen praktische Erfahrungen im Entwurf und Bau von MCP-basierten Lösungen, lernen bewährte Implementierungsmuster kennen und entdecken Best Practices für den Einsatz von MCP in produktiven Umgebungen. Die Lektion hebt zudem aufkommende Trends, zukünftige Richtungen sowie Open-Source-Ressourcen hervor, um Ihnen zu helfen, an der Spitze der MCP-Technologie und deren sich entwickelndem Ökosystem zu bleiben.
+In dieser Lektion ist ein **Fixture** ein fester Testdatensatz, **Modell-Routing** bezeichnet
+die Auswahl des Modellanbieters, der eine Anfrage verarbeitet, und **Autorisierung** bezeichnet
+die Prüfung, ob eine Identität eine Aktion ausführen darf.
+Ein **SDK** ist ein Software Development Kit, ein **Schema** beschreibt die Struktur von
+Daten, und ein **Transport** überträgt Nachrichten zwischen Client und Server.
+**JSON-RPC** ist das Nachrichtenformat, das MCP für Anfragen, Antworten und
+Benachrichtigungen verwendet; **Metadaten** sind zusätzliche Informationen, die einer Nachricht beigefügt werden.
+Ein **Cache** speichert Ergebnisse vorübergehend zur Wiederverwendung; ein **Mandant** ist eine
+Organisation oder ein anderer isolierter Kunde.
+
+Folge diesem Ablauf: Führe den lokalen Client aus, lies die drei Szenarien, überprüfe dein
+Verständnis und entscheide dann, ob du dir den
+[Leitfaden zu Microsoft-Servern](microsoft-mcp-servers.md)ansehen möchtest. Der Leitfaden ist ein optionaler
+Abzweig, bevor du mit [Modul 10: MCP-Workflows erstellen](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
 
 ## Lernziele
 
-- Analysieren von realen MCP-Implementierungen in verschiedenen Branchen
-- Entwerfen und Bauen vollständiger MCP-basierter Anwendungen
-- Erkunden aufkommender Trends und zukünftiger Richtungen in der MCP-Technologie
-- Anwenden von Best Practices in tatsächlichen Entwicklungsszenarien
+Am Ende dieses Moduls kannst du:
 
-## Reale MCP-Implementierungen
+- Anforderungen für Integrationen in Kundenservice, Gesundheitswesen und Finanzwesen analysieren.
+- Eine MCP-Anwendung mit Werkzeugen, Ressourcen und Prompts erstellen und testen.
+- Protokollfunktionen von Host-, Anbieter- und Autorisierungsrichtlinien unterscheiden.
+- Eine externe Implementierung anhand von Quellen und ausführbaren Nachweisen bewerten.
+- Experimente für Routing, Prompt-Verwaltung und überprüfte Generierung konzipieren.
 
-### Fallstudie 1: Automatisierung des Kundensupports in Unternehmen
+## Die Lernanwendung ausführen
 
-Ein multinationales Unternehmen implementierte eine MCP-basierte Lösung, um die KI-Interaktionen in ihren Kundensupportsystemen zu standardisieren. Dadurch konnten sie:
+Beginne mit dem [Python-Beispiel](samples/python/README.md). Es verwendet ausschließlich das offizielle
+`mcp==2.3.0` SDK und synthetische Daten. Konto, API-Schlüssel, Modelldownload,
+Patientenakte, Datenbank oder kostenpflichtige Ressource sind nicht erforderlich.
 
-- Eine einheitliche Schnittstelle für mehrere LLM-Anbieter schaffen
-- Einheitliches Prompt-Management über Abteilungen hinweg gewährleisten
-- Robuste Sicherheits- und Compliance-Kontrollen implementieren
-- Einfach zwischen verschiedenen KI-Modellen je nach Bedarf wechseln
+Der [Server](../../../07-LessonsfromEarlyAdoption/samples/python/server.py) stellt drei schreibgeschützte Werkzeuge, eine Ressource
+und einen Prompt bereit. Der [Client](../../../07-LessonsfromEarlyAdoption/samples/python/client.py) startet diesen Server über die
+Standardeingabe und -ausgabe (stdio)und entdeckt dessen Funktionen, bevor er jede
+Funktion aufruft. Folge der README des Beispiels, um es einmal auszuführen, und lass dann die JSON-Ausgabe beim Lesen der folgenden Szenarien geöffnet. Falls die Erkennung mit einer Zeitüberschreitung abbricht, sieh im Abschnitt zur Fehlerbehebung des Beispiels nach und verwende die dort aufgeführten erwarteten Werte, um dich mit den Konzepten vertraut zu machen, während du den Fehler untersuchst.
+sieh im Abschnitt zur Fehlerbehebung des Beispiels nach und verwende die dort aufgeführten erwarteten Werte, um dich mit den Konzepten vertraut zu machen, während du den Fehler untersuchst.
+während du den Fehler untersuchst.
+während du den Fehler untersuchst.
 
-**Technische Umsetzung:**
+Eine einzige ausführbare Sprache sorgt dafür, dass sich die Fachlektionen vergleichen lassen. Für andere Sprachen kannst du dir die funktionierenden Implementierungen im versionierten
+ansehen.
+[C# Beispiel](https://github.com/microsoft/mcp-for-beginners/tree/f2b321767b9f6197f950dc3e6ff5dd0b57542803/04-PracticalImplementation/samples/csharp)
+und [Java-Beispiel](https://github.com/microsoft/mcp-for-beginners/tree/f2b321767b9f6197f950dc3e6ff5dd0b57542803/04-PracticalImplementation/samples/java/containerapp).
+Dabei handelt es sich um separate Artefakte aus Modul 04, nicht um C-#/Java-Implementierungen der
+Szenarien aus Modul 07.
 
-```python
-# Python MCP-Server-Implementierung für den Kundensupport
-import logging
-import asyncio
-from modelcontextprotocol import create_server, ServerConfig
-from modelcontextprotocol.server import MCPServer
-from modelcontextprotocol.transports import create_http_transport
-from modelcontextprotocol.resources import ResourceDefinition
-from modelcontextprotocol.prompts import PromptDefinition
-from modelcontextprotocol.tool import ToolDefinition
+### Änderungen am Protokoll
 
-# Protokollierung konfigurieren
-logging.basicConfig(level=logging.INFO)
+Das [Änderungsprotokoll vom 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+beschreibt die Änderungen, die für diese Beispiele relevant sind. Das SDK verarbeitet die Protokollnachrichten, sodass sich der Anwendungscode auf die Werkzeuge und Daten konzentrieren kann.
+beschreibt die Änderungen, die für diese Beispiele relevant sind. Das SDK verarbeitet die Protokollnachrichten, sodass sich der Anwendungscode auf die Werkzeuge und Daten konzentrieren kann.
 
-async def main():
-    # Serverkonfiguration erstellen
-    config = ServerConfig(
-        name="Enterprise Customer Support Server",
-        version="1.0.0",
-        description="MCP server for handling customer support inquiries"
-    )
-    
-    # MCP-Server initialisieren
-    server = create_server(config)
-    
-    # Wissensdatenbank-Ressourcen registrieren
-    server.resources.register(
-        ResourceDefinition(
-            name="customer_kb",
-            description="Customer knowledge base documentation"
-        ),
-        lambda params: get_customer_documentation(params)
-    )
-    
-    # Prompt-Vorlagen registrieren
-    server.prompts.register(
-        PromptDefinition(
-            name="support_template",
-            description="Templates for customer support responses"
-        ),
-        lambda params: get_support_templates(params)
-    )
-    
-    # Support-Tools registrieren
-    server.tools.register(
-        ToolDefinition(
-            name="ticketing",
-            description="Create and update support tickets"
-        ),
-        handle_ticketing_operations
-    )
-    
-    # Server mit HTTP-Transport starten
-    transport = create_http_transport(port=8080)
-    await server.run(transport)
+- Moderne Anfragen sind in sich abgeschlossen; sie erfordern keinen
+  `initialize`/`notifications/initialized` Handshake oder Sitzungszustand auf Protokollebene.
+- `server/discover` gibt unterstützte Versionen und Funktionen bekannt.
+- Jede Anfrage enthält die Protokollversion und die Clientfunktionen in `_meta`.
+  Ergebnisse enthalten `resultType` zur Angabe ihres Typs. Bei zwischenspeicherbaren Ergebnissen
+  `ttlMs` die Aktualisierungszeit in Millisekunden an und `cacheScope` gibt an,
+  ob eine Antwort öffentlich oder privat sein soll.
+- Fehlende Ressourcen verwenden JSON-RPC `-32602`; nicht unterstützte Überarbeitungen verwenden `-32022`.
+- Streamable-HTTP-Anfragen erfordern `Mcp-Method` und, sofern zutreffend, `Mcp-Name`.
+  Dieses Beispiel verwendet stdio und **testet weder HTTP-Header noch entfernte Autorisierung**.
+- Neue Anwendungen sollten die veralteten Funktionen Roots, Sampling oder Logging nicht übernehmen.
+  Führe Aufrufe an Modellanbieter in der Anwendung und stdio-Diagnoseausgaben auf stderr aus.
 
-if __name__ == "__main__":
-    asyncio.run(main())
-```
+Das SDK verarbeitet die Nachrichtenhüllen. Python `Client(mode="2026-07-28")` allein ist kein
+Nachweis der Erkennung: Dieser Modus legt lokal ein Erkennungsergebnis an. Das Beispiel
+sendet die Erkennungsanfrage explizit an den Unterprozess und übernimmt die validierte Antwort.
+Das SDK unterstützt möglicherweise auch ältere Clients; dies ist kein Beispiel für die Ablehnung veralteter Versionen.
 
-**Ergebnisse:** 30 % Kostenreduktion bei Modellen, 45 % Verbesserung der Antwortkonsistenz und verbesserte Compliance in globalen Operationen.
+## Drei veranschaulichende Szenarien
 
-### Fallstudie 2: Diagnostischer Assistent im Gesundheitswesen
+Dies sind **erfundene Trainingsszenarien**, und keine Berichte über namentlich genannte oder anonyme
+Kunden. Sie belegen weder eine gemessene Kostensenkung noch klinische Verbesserungen, eine höhere Bereitstellungsgeschwindigkeit oder eine Compliance-Zertifizierung.
+Kunden. Sie belegen weder eine gemessene Kostensenkung noch klinische Verbesserungen, eine höhere Bereitstellungsgeschwindigkeit oder eine Compliance-Zertifizierung.
 
-Ein Gesundheitsdienstleister entwickelte eine MCP-Infrastruktur, um mehrere spezialisierte medizinische KI-Modelle zu integrieren und dabei den Schutz sensibler Patientendaten sicherzustellen:
+### Szenario 1: Kundenservice in Unternehmen
 
-- Nahtloses Umschalten zwischen allgemeinen und spezialisierten medizinischen Modellen
-- Strenge Datenschutzkontrollen und Audit-Trails
-- Integration mit bestehenden elektronischen Gesundheitsakten (EHR)
-- Einheitliches Prompt-Engineering für medizinische Terminologie
+**Problem:** Verschiedene Supportteams wünschen sich einheitliche Antworten und möchten zugleich mit unterschiedlichen Modellanbietern experimentieren. Gemeinsames Wissen sollte weder von den Trainingsdaten eines Modells abhängen noch dem Modell erlauben, Kundenkonten zu ändern.
+von den Trainingsdaten eines Modells abhängen noch dem Modell erlauben, Kundenkonten zu ändern.
+von den Trainingsdaten eines Modells abhängen noch dem Modell erlauben, Kundenkonten zu ändern.
 
-**Technische Umsetzung:**
+**Anwendungsdesign:** Stelle genehmigte Supportartikel über ein schreibgeschütztes Werkzeug bereit,
+mache ihre Überarbeitungen sichtbar und stelle einen wiederverwendbaren Prüf-Prompt bereit. Der Host wählt das Modell aus und legt dem Prüfer den Antwortentwurf vor. Ein separates Werkzeug zum Verfassen von Tickets benötigt, falls es später hinzugefügt wird, eine eigene Autorisierungs- und Bestätigungsrichtlinie; ein Prompt, der um Zustimmung bittet, ist kein Durchsetzungsmechanismus.
+mache ihre Überarbeitungen sichtbar und stelle einen wiederverwendbaren Prüf-Prompt bereit. Der Host wählt das Modell aus und legt dem Prüfer den Antwortentwurf vor. Ein separates Werkzeug zum Verfassen von Tickets benötigt, falls es später hinzugefügt wird, eine eigene Autorisierungs- und Bestätigungsrichtlinie; ein Prompt, der um Zustimmung bittet, ist kein Durchsetzungsmechanismus.
+mache ihre Überarbeitungen sichtbar und stelle einen wiederverwendbaren Prüf-Prompt bereit. Der Host wählt das Modell aus und legt dem Prüfer den Antwortentwurf vor. Ein separates Werkzeug zum Verfassen von Tickets benötigt, falls es später hinzugefügt wird, eine eigene Autorisierungs- und Bestätigungsrichtlinie; ein Prompt, der um Zustimmung bittet, ist kein Durchsetzungsmechanismus.
+mache ihre Überarbeitungen sichtbar und stelle einen wiederverwendbaren Prüf-Prompt bereit. Der Host wählt das Modell aus und legt dem Prüfer den Antwortentwurf vor. Ein separates Werkzeug zum Verfassen von Tickets benötigt, falls es später hinzugefügt wird, eine eigene Autorisierungs- und Bestätigungsrichtlinie; ein Prompt, der um Zustimmung bittet, ist kein Durchsetzungsmechanismus.
 
-```csharp
-// C# MCP host application implementation in healthcare application
-using Microsoft.Extensions.DependencyInjection;
-using ModelContextProtocol.SDK.Client;
-using ModelContextProtocol.SDK.Security;
-using ModelContextProtocol.SDK.Resources;
+**Probiere es aus:** Suche in der Client-Ausgabe nach `support`. Der Client ruft
+`lookup_support_article` auf mit `topic="billing"`.
+Das Ergebnis enthält den Artikel `KB-DEMO-001`, seine Überarbeitung, feste Hinweise und
+`requires_human_review=true`. Das `account_access` Thema warnt davor, nach Passwörtern oder Zugriffstoken zu fragen. Unbekannte Themen führen zu expliziten Werkzeugfehlern.
+Thema warnt davor, nach Passwörtern oder Zugriffstoken zu fragen. Unbekannte Themen führen zu expliziten Werkzeugfehlern.
 
-public class DiagnosticAssistant
+Der `review_support_response` Prompt enthält den ausgewählten Artikel und dessen Überarbeitung.
+Das Abrufen eines Prompts führt kein Modell aus und sendet keine Kundenantwort. Die
+`training://scenarios` Ressource beschreibt den festen Datensatz und die Datengrenze.
+
+**Lektion:** MCP standardisiert die Schnittstelle zu genehmigtem Kontext. Modell-Routing,
+Speicherung von Anmeldedaten, Cache-Isolierung, Durchsetzung von Prüfungen und Berechtigungen für das Ticketsystem
+bleiben in der Verantwortung der Anwendung. Werkzeugannotationen sind Hinweise,
+keine Zugriffskontrollen.
+
+**Entwurfsübung:** Schlage einen Cache-Schlüssel vor, der Mandant, Artikelüberarbeitung,
+Autorisierungskontext und Modellkonfiguration enthält. Erkläre, wie der Widerruf des Zugriffs zwischengespeicherte Antworten ungültig macht. Speichere Kundentext nicht im Cache, nur weil zwei Anfragen ähnlich aussehen.
+Autorisierungskontext und Modellkonfiguration enthält. Erkläre, wie der Widerruf des Zugriffs zwischengespeicherte Antworten ungültig macht. Speichere Kundentext nicht im Cache, nur weil zwei Anfragen ähnlich aussehen.
+Autorisierungskontext und Modellkonfiguration enthält. Erkläre, wie der Widerruf des Zugriffs zwischengespeicherte Antworten ungültig macht. Speichere Kundentext nicht im Cache, nur weil zwei Anfragen ähnlich aussehen.
+
+**Messen, bevor du Verbesserungen behauptest:** Verwende für jeden Anbieter dieselben synthetischen Fragen und
+dieselbe Bewertungsrubrik. Erfasse die Antwortkorrektheit, Quellenangaben, Latenz, Tokenanzahl und tatsächlichen Preisgrundlagen getrennt. Das Beispiel führt keine Modellaufrufe aus und liefert daher keine Belege zu Modellkosten oder Antwortqualität.
+dieselbe Bewertungsrubrik. Erfasse die Antwortkorrektheit, Quellenangaben, Latenz, Tokenanzahl und tatsächlichen Preisgrundlagen getrennt. Das Beispiel führt keine Modellaufrufe aus und liefert daher keine Belege zu Modellkosten oder Antwortqualität.
+dieselbe Bewertungsrubrik. Erfasse die Antwortkorrektheit, Quellenangaben, Latenz, Tokenanzahl und tatsächlichen Preisgrundlagen getrennt. Das Beispiel führt keine Modellaufrufe aus und liefert daher keine Belege zu Modellkosten oder Antwortqualität.
+
+### Szenario 2: Medizinische Referenzen und menschliche Prüfung
+
+**Problem:** Ein klinisches Team möchte das Prüfen KI-generierter Zusammenfassungen üben,
+ohne Patientendaten offenzulegen oder das Abrufen von Referenzen mit einer Diagnose zu verwechseln.
+
+**Anwendungsdesign:** Beginne mit einem festen fiktiven Fall und eindeutiger Herkunftsangabe.
+Eine echte Bereitstellung würde Identitätsprüfung, Autorisierung auf Aktenebene,
+Zugriff nach dem Erforderlichkeitsprinzip, Aufbewahrungsregeln und angemessen geschützte Prüfereignisse erfordern. Eine Gesundheitsorganisation muss geltende rechtliche, klinische und vertragliche Anforderungen unabhängig bewerten; eine SDK-Einstellung kann keine HIPAA-Konformität bescheinigen.
+Zugriff nach dem Erforderlichkeitsprinzip, Aufbewahrungsregeln und angemessen geschützte Prüfereignisse erfordern. Eine Gesundheitsorganisation muss geltende rechtliche, klinische und vertragliche Anforderungen unabhängig bewerten; eine SDK-Einstellung kann keine HIPAA-Konformität bescheinigen.
+Zugriff nach dem Erforderlichkeitsprinzip, Aufbewahrungsregeln und angemessen geschützte Prüfereignisse erfordern. Eine Gesundheitsorganisation muss geltende rechtliche, klinische und vertragliche Anforderungen unabhängig bewerten; eine SDK-Einstellung kann keine HIPAA-Konformität bescheinigen.
+Zugriff nach dem Erforderlichkeitsprinzip, Aufbewahrungsregeln und angemessen geschützte Prüfereignisse erfordern. Eine Gesundheitsorganisation muss geltende rechtliche, klinische und vertragliche Anforderungen unabhängig bewerten; eine SDK-Einstellung kann keine HIPAA-Konformität bescheinigen.
+
+**Probiere es aus:** Suche `healthcare` in der Client-Ausgabe. Der Client ruft
+`get_training_case` auf mit `case_id="DEMO-001"` und gibt einen
+fiktiven Arbeitsablauf und drei Prüfschritte zurück: das Fixture bestätigen, mit einer genehmigten Quelle vergleichen und für die Interpretation eine qualifizierte klinische Prüfung einholen.
+fiktiven Arbeitsablauf und drei Prüfschritte zurück: das Fixture bestätigen, mit einer genehmigten Quelle vergleichen und für die Interpretation eine qualifizierte klinische Prüfung einholen.
+Es akzeptiert keine Symptome, Krankengeschichte, Patientenkennung oder beliebige Abfrage.
+Andere Fall-IDs und fehlende Pflichtargumente führen zu Fehlern.
+
+**Lektion:** Lege die Datengrenze fest, bevor du eine elektronische Patientenakte
+(EHR) anbindest. Dieses Beispiel ruft eine Trainingsreferenz ab; es
+stellt keine Diagnose, empfiehlt keine Behandlung, integriert keine EHR und weist keine klinische Wirksamkeit nach.
+stellt keine Diagnose, empfiehlt keine Behandlung, integriert keine EHR und weist keine klinische Wirksamkeit nach.
+
+**Entwurfsübung:** Zeichne die Autorisierungsgrenze zwischen Host, MCP-
+Server und EHR-Datenspeicher. Entscheide, an welcher Stelle der Zugriff der anfragenden Fachkraft bei
+jeder Anfrage **überprüft wird. Beschreibe nützliche Prüfereignisse, ohne**. Patiententext in Diagnoseprotokollen abzulegen.
+Patiententext in Diagnoseprotokollen abzulegen.
+
+**Messen, bevor du Verbesserungen behauptest:** Bewerte mit von Klinikern genehmigten synthetischen
+Fixtures die Quellentreue und ausgelassene Informationen. Das Beispiel belegt weder klinische Sicherheit noch Wirksamkeit in der Praxis oder Rechtskonformität: Es wurden keine klinische Studie, echte Bereitstellung oder Compliance-Bewertung durchgeführt.
+Fixtures die Quellentreue und ausgelassene Informationen. Das Beispiel belegt weder klinische Sicherheit noch Wirksamkeit in der Praxis oder Rechtskonformität: Es wurden keine klinische Studie, echte Bereitstellung oder Compliance-Bewertung durchgeführt.
+Fixtures die Quellentreue und ausgelassene Informationen. Das Beispiel belegt weder klinische Sicherheit noch Wirksamkeit in der Praxis oder Rechtskonformität: Es wurden keine klinische Studie, echte Bereitstellung oder Compliance-Bewertung durchgeführt.
+
+### Szenario 3: Finanzielle Risikoberechnung
+
+**Problem:** Mehrere Abteilungen benötigen eine reproduzierbare Berechnung mit expliziten
+Eingaben und nachvollziehbarer Formel statt ungeprüfter, vom Modell generierter Zahlen.
+
+**Anwendungsdesign:** Führe deterministische Berechnungen im Anwendungscode aus.
+Stelle begrenzte Eingaben und strukturierte Ausgaben über MCP bereit. Versioniere die Formel unabhängig vom Protokoll und bewahre genügend Herkunftsinformationen für die Prüfung auf.
+Stelle begrenzte Eingaben und strukturierte Ausgaben über MCP bereit. Versioniere die Formel unabhängig vom Protokoll und bewahre genügend Herkunftsinformationen für die Prüfung auf.
+
+**Probiere es aus:** Suche `finance` in der Client-Ausgabe. Der Client ruft
+`estimate_demo_expected_loss` mit den folgenden Zeichenfolgenargumenten auf:
+
+```json
 {
-    private readonly MCPHostClient _mcpClient;
-    private readonly PatientContext _patientContext;
-    
-    public DiagnosticAssistant(PatientContext patientContext)
-    {
-        _patientContext = patientContext;
-        
-        // Configure MCP client with healthcare-specific settings
-        var clientOptions = new ClientOptions
-        {
-            Name = "Healthcare Diagnostic Assistant",
-            Version = "1.0.0",
-            Security = new SecurityOptions
-            {
-                Encryption = EncryptionLevel.Medical,
-                AuditEnabled = true
-            }
-        };
-        
-        _mcpClient = new MCPHostClientBuilder()
-            .WithOptions(clientOptions)
-            .WithTransport(new HttpTransport("https://healthcare-mcp.example.org"))
-            .WithAuthentication(new HIPAACompliantAuthProvider())
-            .Build();
-    }
-    
-    public async Task<DiagnosticSuggestion> GetDiagnosticAssistance(
-        string symptoms, string patientHistory)
-    {
-        // Create request with appropriate resources and tool access
-        var resourceRequest = new ResourceRequest
-        {
-            Name = "patient_records",
-            Parameters = new Dictionary<string, object>
-            {
-                ["patientId"] = _patientContext.PatientId,
-                ["requestingProvider"] = _patientContext.ProviderId
-            }
-        };
-        
-        // Request diagnostic assistance using appropriate prompt
-        var response = await _mcpClient.SendPromptRequestAsync(
-            promptName: "diagnostic_assistance",
-            parameters: new Dictionary<string, object>
-            {
-                ["symptoms"] = symptoms,
-                patientHistory = patientHistory,
-                relevantGuidelines = _patientContext.GetRelevantGuidelines()
-            });
-            
-        return DiagnosticSuggestion.FromMCPResponse(response);
-    }
+  "exposure_usd": "1000.00",
+  "default_probability": "0.02",
+  "recovery_rate": "0.40"
 }
 ```
 
-**Ergebnisse:** Verbesserte diagnostische Vorschläge für Ärzte bei vollständiger HIPAA-Konformität und deutliche Reduzierung des Kontextwechsels zwischen Systemen.
+Die Demonstrationsformel lautet: Engagement multipliziert mit der Ausfallwahrscheinlichkeit, multipliziert mit eins minus der Rückgewinnungsquote. Der erwartete Verlust beträgt
+USD. `"12.00"` USD.
+Die Ausgabe enthält die Eingabezeichenfolgen, `formula_version="demo-el-v1"`,
+`synthetic=true`, sowie den Hinweis, dass dies kein kalibriertes Risikomodell und keine Finanzberatung ist.
+sowie den Hinweis, dass dies kein kalibriertes Risikomodell und keine Finanzberatung ist.
 
-### Fallstudie 3: Risikobewertung im Finanzdienstleistungssektor
+Beträge sind Dezimalzeichenfolgen von null bis `999999999.99`, mit höchstens zwei
+Nachkommastellen. Wahrscheinlichkeiten und Rückgewinnungsquoten liegen zwischen null und eins und haben höchstens vier Nachkommastellen. Wissenschaftliche Notation, nicht endliche Werte und Werte außerhalb des zulässigen Bereichs werden abgewiesen.
+Nachkommastellen. Wahrscheinlichkeiten und Rückgewinnungsquoten liegen zwischen null und eins und haben höchstens vier Nachkommastellen. Wissenschaftliche Notation, nicht endliche Werte und Werte außerhalb des zulässigen Bereichs werden abgewiesen.
+Nachkommastellen. Wahrscheinlichkeiten und Rückgewinnungsquoten liegen zwischen null und eins und haben höchstens vier Nachkommastellen. Wissenschaftliche Notation, nicht endliche Werte und Werte außerhalb des zulässigen Bereichs werden abgewiesen. `Decimal` Die Berechnung mit
+Fließkommazahlen vermeidet Rundungsabweichungen; der Endbetrag wird kaufmännisch auf Cent gerundet.
 
-Eine Finanzinstitution implementierte MCP, um ihre Risikobewertungsprozesse über verschiedene Abteilungen zu standardisieren:
+**Lektion:** Eine reproduzierbare Formel belegt weder Modellkalibrierung noch
+Fairness, behördliche Genehmigung oder Eignung für Kreditvergabe oder Geldanlage.
+Dafür sind unabhängige Nachweise und Governance erforderlich.
 
-- Einheitliche Schnittstelle für Kreditrisiko-, Betrugserkennungs- und Anlagerisikomodelle geschaffen
-- Strenge Zugriffskontrollen und Modellversionierung implementiert
-- Auditierbarkeit aller KI-Empfehlungen sichergestellt
-- Einheitliches Datenformat über diverse Systeme hinweg beibehalten
+**Entwurfsübung:** Füge mithilfe synthetischer Fixtures eine zweite Formelversion hinzu.
+Verlange eine explizite Versionsauswahl und Regressionstestfälle an Rundungsgrenzen.
+Erkläre, wie ein Prüfer eine geänderte Formel von geänderten Eingaben unterscheiden könnte.
 
-**Technische Umsetzung:**
+**Messen, bevor du Verbesserungen behauptest:** Überprüfe bekannte Ergebnisse, Grenzfälle
+und das Verhalten bei der Zurückweisung. Die Tests prüfen die Rechen- und Transportlogik, nicht die Genauigkeit von Risikoprognosen, die Betrugserkennung oder die Einhaltung gesetzlicher Vorschriften.
+und das Verhalten bei der Zurückweisung. Die Tests prüfen die Rechen- und Transportlogik, nicht die Genauigkeit von Risikoprognosen, die Betrugserkennung oder die Einhaltung gesetzlicher Vorschriften.
 
-```java
-// Java MCP-Server für Finanzrisikobewertung
-import org.mcp.server.*;
-import org.mcp.security.*;
+## Von dokumentierten externen Projekten lernen
 
-public class FinancialRiskMCPServer {
-    public static void main(String[] args) {
-        // MCP-Server mit Funktionen zur finanziellen Compliance erstellen
-        MCPServer server = new MCPServerBuilder()
-            .withModelProviders(
-                new ModelProvider("risk-assessment-primary", new AzureOpenAIProvider()),
-                new ModelProvider("risk-assessment-audit", new LocalLlamaProvider())
-            )
-            .withPromptTemplateDirectory("./compliance/templates")
-            .withAccessControls(new SOCCompliantAccessControl())
-            .withDataEncryption(EncryptionStandard.FINANCIAL_GRADE)
-            .withVersionControl(true)
-            .withAuditLogging(new DatabaseAuditLogger())
-            .build();
-            
-        server.addRequestValidator(new FinancialDataValidator());
-        server.addResponseFilter(new PII_RedactionFilter());
-        
-        server.start(9000);
-        
-        System.out.println("Financial Risk MCP Server running on port 9000");
-    }
-}
-```
+Lies den [Leitfaden zu Microsoft MCP-Servern](microsoft-mcp-servers.md) zu Quellen,
+Einrichtungsgrenzen und einem Kompatibilitätsstatus für jeden Server. Ein öffentliches Repository
+oder eine zugängliche Webseite belegt keine `2026-07-28` Kompatibilität auf Protokollebene.
 
-**Ergebnisse:** Verbesserte regulatorische Compliance, 40 % schnellere Bereitstellungszyklen für Modelle und verbesserte Konsistenz der Risikobewertung in allen Abteilungen.
+### Browserautomatisierung mit Playwright MCP
 
-### Fallstudie 4: Microsoft Playwright MCP Server für Browser-Automatisierung
+Die [Playwright-MCP-Quelle](https://github.com/microsoft/playwright-mcp/blob/1c3292069e5e04b6f206734eaa64464c6fc10cea/README.md)
+beschreibt Browserwerkzeuge, die strukturierte Barrierefreiheits-Snapshots verwenden.
+Ein Barrierefreiheits-Snapshot stellt die zugänglichen Elemente einer Seite
+und ihre Beziehungen als strukturierte Daten dar.
+Verwende die Implementierung des Herausgebers, statt sie mit einer
+erfundenen `createServer` API nachzubilden.
 
-Microsoft entwickelte den [Playwright MCP-Server](https://github.com/microsoft/playwright-mcp), um eine sichere, standardisierte Browser-Automatisierung über das Model Context Protocol zu ermöglichen. Dieser produktionsreife Server erlaubt es KI-Agenten und LLMs, kontrolliert, prüfbar und erweiterbar mit Webbrowsern zu interagieren – für Anwendungsfälle wie automatisiertes Web-Testing, Datenextraktion und End-to-End-Workflows.
+Verwende für ein Lernexperiment ein isoliertes Browserprofil und eine temporäre lokale Seite. Bitte zunächst um Navigation und Inspektion und vergleiche anschließend jeden generierten Test mit ausdrücklichen Assertions. Behandle Seiteninhalte als nicht vertrauenswürdige Eingaben.
+Verwende für ein Lernexperiment ein isoliertes Browserprofil und eine temporäre lokale Seite. Bitte zunächst um Navigation und Inspektion und vergleiche anschließend jeden generierten Test mit ausdrücklichen Assertions. Behandle Seiteninhalte als nicht vertrauenswürdige Eingaben.
+Verwende für ein Lernexperiment ein isoliertes Browserprofil und eine temporäre lokale Seite. Bitte zunächst um Navigation und Inspektion und vergleiche anschließend jeden generierten Test mit ausdrücklichen Assertions. Behandle Seiteninhalte als nicht vertrauenswürdige Eingaben.
+Browserzugriff kann Anmeldedaten offenlegen und Schreibvorgänge ausführen; MCP selbst isoliert den Browser nicht und macht nicht jede Interaktion prüfbar.
+Browserzugriff kann Anmeldedaten offenlegen und Schreibvorgänge ausführen; MCP selbst isoliert den Browser nicht und macht nicht jede Interaktion prüfbar.
 
-> **🎯 Produktionsreifes Tool**
-> 
-> Diese Fallstudie zeigt einen echten MCP-Server, den Sie heute nutzen können! Erfahren Sie mehr über den Playwright MCP Server und neun weitere produktionsreife Microsoft MCP-Server in unserem [**Microsoft MCP Servers Guide**](microsoft-mcp-servers.md#8--playwright-mcp-server).
+Bevor du dich auf Playwright MCP verlässt, prüfe die unterstützten Protokollversionen und das Browserverhalten für die von dir verwendete Version; miss Produktivitätseffekte
+getrennt.
+getrennt.
 
-**Hauptmerkmale:**
-- Stellt Browser-Automatisierungsfunktionen (Navigation, Formularausfüllung, Screenshot-Erfassung usw.) als MCP-Werkzeuge bereit
-- Implementiert strenge Zugriffskontrollen und Sandboxing, um unautorisierte Aktionen zu verhindern
-- Bietet detaillierte Audit-Logs für alle Browser-Interaktionen
-- Unterstützt Integration mit Azure OpenAI und anderen LLM-Anbietern für agentengetriebene Automatisierung
-- Treibt die Web-Browsing-Fähigkeiten des GitHub Copilot Coding Agent an
+### Azure MCP und Hosting sind unterschiedliche Themen
 
-**Technische Umsetzung:**
+Die [Azure-MCP-README](https://github.com/microsoft/mcp/blob/8806958dde090bd85d11f4a27c3bb5f2bed37db6/servers/Azure.Mcp.Server/README.md)
+beschreibt Werkzeuge für Azure-Dienste und separate Optionen für Remote-Hosting.
+Azure MCP Server ist nicht gleichbedeutend mit verwaltetem Hosting für beliebige MCP-Anwendungen. Verwende dokumentierte Bereitstellungsvorlagen, wenn du eine Bereitstellung wählst;
+Azure MCP Server ist nicht gleichbedeutend mit verwaltetem Hosting für beliebige MCP-Anwendungen. Verwende dokumentierte Bereitstellungsvorlagen, wenn du eine Bereitstellung wählst;
+keine ausführbare `mcp.microsoft.com/v1` benutzerdefinierte Ressource ist Teil dieser Lektion.
 
-```typescript
-// TypeScript: Registrierung der Playwright-Browser-Automatisierungstools in einem MCP-Server
-import { createServer, ToolDefinition } from 'modelcontextprotocol';
-import { launch } from 'playwright';
+Bestimme vor dem Verbinden eines Kontos für ein Experiment einen schreibgeschützten Vorgang und die dafür erforderliche Rolle mit den geringsten Berechtigungen. Aktiviere keine Schreibvorgänge, nur um den Katalog zu erkunden.
+Bestimme vor dem Verbinden eines Kontos für ein Experiment einen schreibgeschützten Vorgang und die dafür erforderliche Rolle mit den geringsten Berechtigungen. Aktiviere keine Schreibvorgänge, nur um den Katalog zu erkunden.
+Bestimme vor dem Verbinden eines Kontos für ein Experiment einen schreibgeschützten Vorgang und die dafür erforderliche Rolle mit den geringsten Berechtigungen. Aktiviere keine Schreibvorgänge, nur um den Katalog zu erkunden.
 
-const server = createServer({
-  name: 'Playwright MCP Server',
-  version: '1.0.0',
-  description: 'MCP server for browser automation using Playwright'
-});
+Prüfe den Zugriff auf Azure-Dienste, die Bereitstellung, die Identitätskonfiguration, Berechtigungsgrenzen der Cloud
+und Protokollversionen in deiner eigenen Umgebung.
 
-// Registriere ein Tool zum Navigieren zu einer URL und zum Erstellen eines Screenshots
-server.tools.register(
-  new ToolDefinition({
-    name: 'navigate_and_screenshot',
-    description: 'Navigate to a URL and capture a screenshot',
-    parameters: {
-      url: { type: 'string', description: 'The URL to visit' }
-    }
-  }),
-  async ({ url }) => {
-    const browser = await launch();
-    const page = await browser.newPage();
-    await page.goto(url);
-    const screenshot = await page.screenshot();
-    await browser.close();
-    return { screenshot };
-  }
-);
+### NLWeb und Foundry
 
-// Starte den MCP-Server
-server.listen(8080);
-```
+Die [NLWeb-README](https://github.com/nlweb-ai/NLWeb/blob/b423f15d9aeaa023ce75993ac9deed2354597043/README.md)
+beschreibt dialogorientierte Website-Oberflächen, die strukturierte Webinhalte und eine an MCP gerichtete
+Funktion verwenden. `ask` Sie stellt Proof-of-Concept-Implementierungen vor,
+keine pauschale Garantie für jede Bereitstellung.
 
-**Ergebnisse:**
+Das [alte experimentelle Foundry-Repository](https://github.com/microsoft-foundry/mcp-foundry/blob/93bc2600ad0e65f6aac4de319347236be8bed580/README.md)
+verweist Nutzer inzwischen auf eine Vorschau eines gehosteten Foundry MCP Server. Befolge die alten experimentellen Startanweisungen nicht so, als beschrieben sie den aktuellen Dienst.
+verweist Nutzer inzwischen auf eine Vorschau eines gehosteten Foundry MCP Server. Befolge die alten experimentellen Startanweisungen nicht so, als beschrieben sie den aktuellen Dienst.
 
-- Ermöglichte sichere, programmatische Browser-Automatisierung für KI-Agenten und LLMs
-- Reduzierte manuelle Testaufwände und verbesserte Testabdeckung für Webanwendungen
-- Bietet ein wiederverwendbares, erweiterbares Framework für browserbasierte Werkzeugintegration in Unternehmensumgebungen
-- Treibt die Web-Browsing-Fähigkeiten von GitHub Copilot an
-
-**Quellen:**
-
-- [Playwright MCP Server GitHub Repository](https://github.com/microsoft/playwright-mcp)
-- [Microsoft KI- und Automationslösungen](https://azure.microsoft.com/en-us/products/ai-services/)
-
-### Fallstudie 5: Azure MCP – Enterprise-taugliches Model Context Protocol als Service
-
-Der Azure MCP Server ([https://aka.ms/azmcp](https://aka.ms/azmcp)) ist Microsofts verwaltete, enterprise-taugliche Implementierung des Model Context Protocol, die skalierbare, sichere und konforme MCP-Server-Fähigkeiten als Cloud-Service bereitstellt. Azure MCP ermöglicht Organisationen, MCP-Server schnell bereitzustellen, zu verwalten und mit Azure KI-, Daten- und Sicherheitsdiensten zu integrieren, wodurch der Betriebsaufwand reduziert und die KI-Einführung beschleunigt wird.
-
-> **🎯 Produktionsreifes Tool**
-> 
-> Dies ist ein echter MCP-Server, den Sie heute nutzen können! Erfahren Sie mehr über den Microsoft Foundry MCP Server in unserem [**Microsoft MCP Servers Guide**](microsoft-mcp-servers.md).
-
-
-- Vollständig verwaltetes MCP-Server-Hosting mit eingebauten Skalierungs-, Überwachungs- und Sicherheitsfunktionen
-- Native Integration mit Azure OpenAI, Azure AI Search und weiteren Azure-Diensten
-- Enterprise-Authentifizierung und -Autorisierung über Microsoft Entra ID
-- Unterstützung für benutzerdefinierte Werkzeuge, Prompt-Vorlagen und Ressourcen-Connectoren
-- Einhaltung von Unternehmenssicherheits- und regulatorischen Anforderungen
-
-**Technische Umsetzung:**
-
-```yaml
-# Example: Azure MCP server deployment configuration (YAML)
-apiVersion: mcp.microsoft.com/v1
-kind: McpServer
-metadata:
-  name: enterprise-mcp-server
-spec:
-  modelProviders:
-    - name: azure-openai
-      type: AzureOpenAI
-      endpoint: https://<your-openai-resource>.openai.azure.com/
-      apiKeySecret: <your-azure-keyvault-secret>
-  tools:
-    - name: document_search
-      type: AzureAISearch
-      endpoint: https://<your-search-resource>.search.windows.net/
-      apiKeySecret: <your-azure-keyvault-secret>
-  authentication:
-    type: EntraID
-    tenantId: <your-tenant-id>
-  monitoring:
-    enabled: true
-    logAnalyticsWorkspace: <your-log-analytics-id>
-```
-
-**Ergebnisse:**  
-- Reduzierte Time-to-Value für Unternehmens-KI-Projekte durch Bereitstellung einer einsatzbereiten, konformen MCP-Serverplattform
-- Vereinfachte Integration von LLMs, Werkzeugen und Unternehmensdatenquellen
-- Erhöhte Sicherheit, Beobachtbarkeit und Betriebseffizienz für MCP-Workloads
-- Verbesserte Codequalität mit Azure SDK Best Practices und aktuellen Authentifizierungsmustern
-
-**Quellen:**  
-- [Azure MCP Dokumentation](https://aka.ms/azmcp)
-- [Azure MCP Server GitHub Repository](https://github.com/Azure/azure-mcp)
-- [Azure KI-Dienste](https://azure.microsoft.com/en-us/products/ai-services/)
-- [Microsoft MCP Center](https://mcp.azure.com)
-
-## Fallstudie 6: NLWeb 
-MCP (Model Context Protocol) ist ein aufkommendes Protokoll, mit dem Chatbots und KI-Assistenten mit Werkzeugen interagieren können. Jede NLWeb-Instanz ist auch ein MCP-Server, der eine Kernmethode unterstützt, ask, mit der in natürlicher Sprache Fragen an eine Website gestellt werden können. Die zurückgegebene Antwort nutzt schema.org, ein weit verbreitetes Vokabular zur Beschreibung von Webdaten. Grob gesagt ist MCP zu NLWeb, was HTTP zu HTML ist. NLWeb kombiniert Protokolle, schema.org-Formate und Beispielcode, um Websites schnell die Erstellung dieser Endpunkte zu ermöglichen, die sowohl Menschen durch konversationelle Schnittstellen als auch Maschinen durch natürliche Agent-zu-Agent-Interaktion zugutekommen.
-
-NLWeb besteht aus zwei klar getrennten Komponenten.
-- Ein Protokoll, sehr einfach zu starten, zur Schnittstelle mit einer Website in natürlicher Sprache und ein Format, das JSON und schema.org für die zurückgegebene Antwort nutzt. Siehe die Dokumentation zur REST-API für weitere Details.
-- Eine unkomplizierte Umsetzung von (1), die bestehende Markups nutzt, für Websites, die als Listen von Elementen (Produkte, Rezepte, Attraktionen, Bewertungen usw.) abstrahiert werden können. Zusammen mit einer Reihe von Benutzeroberflächen-Widgets können Websites so einfach konversationelle Schnittstellen zu ihren Inhalten bereitstellen. Siehe die Dokumentation zum Lebenszyklus einer Chat-Anfrage für weitere Details zur Funktionsweise.
- 
-**Quellen:**  
-- [Azure MCP Dokumentation](https://aka.ms/azmcp)
-- [NLWeb](https://github.com/microsoft/NlWeb)
-
-### Fallstudie 7: Microsoft Foundry MCP Server – Integration von Enterprise KI-Agenten
-
-Microsoft Foundry MCP-Server zeigen, wie MCP genutzt werden kann, um KI-Agenten und Workflows in Unternehmensumgebungen zu orchestrieren und zu verwalten. Durch die Integration von MCP mit Microsoft Foundry können Organisationen Agenteninteraktionen standardisieren, Foundrys Workflow-Management nutzen und sichere, skalierbare Bereitstellungen gewährleisten.
-
-> **🎯 Produktionsreifes Tool**
-> 
-> Dies ist ein echter MCP-Server, den Sie heute nutzen können! Erfahren Sie mehr über den Microsoft Foundry MCP Server in unserem [**Microsoft MCP Servers Guide**](microsoft-mcp-servers.md#9--microsoft-foundry-mcp-server).
-
-**Hauptmerkmale:**
-- Umfassender Zugriff auf das Azure AI-Ökosystem, einschließlich Modellkatalogen und Bereitstellungsmanagement
-- Wissensindexierung mit Azure AI Search für RAG-Anwendungen
-- Evaluierungswerkzeuge für KI-Modell-Leistung und Qualitätssicherung
-- Integration mit Microsoft Foundry Catalog und Labs für bahnbrechende Forschungsmodelle
-- Agentenmanagement- und Evaluierungsfunktionen für Produktionseinsätze
-
-**Ergebnisse:**
-- Schnelles Prototyping und robuste Überwachung von KI-Agenten-Workflows
-- Nahtlose Integration mit Azure AI-Diensten für fortgeschrittene Szenarien
-- Einheitliche Schnittstelle zum Erstellen, Bereitstellen und Überwachen von Agenten-Pipelines
-- Verbesserte Sicherheit, Compliance und Betriebseffizienz für Unternehmen
-- Beschleunigte KI-Einführung bei gleichzeitiger Kontrolle über komplexe agentengetriebene Prozesse
-
-**Quellen:**
-- [Microsoft Foundry MCP Server GitHub Repository](https://github.com/azure-ai-foundry/mcp-foundry)
-- [Integration von Azure AI Agents mit MCP (Microsoft Foundry Blog)](https://devblogs.microsoft.com/foundry/integrating-azure-ai-agents-mcp/)
-
-### Fallstudie 8: Foundry MCP Playground – Experimentieren und Prototyping
-
-Der Foundry MCP Playground bietet eine einsatzbereite Umgebung zum Experimentieren mit MCP-Servern und Microsoft Foundry-Integrationen. Entwickler können schnell Prototypen erstellen, Modelle und Agenten-Workflows testen und bewerten, indem sie Ressourcen aus dem Microsoft Foundry Catalog und Labs nutzen. Der Playground vereinfacht die Einrichtung, stellt Beispielprojekte bereit und unterstützt kollaborative Entwicklung, wodurch Best Practices und neue Szenarien mit minimalem Aufwand erkundet werden können. Er ist besonders nützlich für Teams, die Ideen validieren, Experimente teilen und Lernen beschleunigen möchten, ohne komplexe Infrastruktur zu benötigen. Durch die Senkung der Einstiegshürden fördert der Playground Innovation und Gemeinschaftsbeiträge im MCP- und Microsoft Foundry-Ökosystem.
-
-**Quellen:**
-
-- [Foundry MCP Playground GitHub Repository](https://github.com/azure-ai-foundry/foundry-mcp-playground)
-
-### Fallstudie 9: Microsoft Learn Docs MCP Server – KI-gestützter Dokumentationszugang
-
-Der Microsoft Learn Docs MCP Server ist ein cloudbasierter Dienst, der KI-Assistenten Echtzeitzugriff auf offizielle Microsoft-Dokumentationen über das Model Context Protocol ermöglicht. Dieser produktionsreife Server verbindet sich mit dem umfassenden Microsoft Learn-Ökosystem und ermöglicht semantische Suchfunktionen über alle offiziellen Microsoft-Quellen.
-
-> **🎯 Produktionsreifes Tool**
-> 
-> Dies ist ein echter MCP-Server, den Sie heute nutzen können! Erfahren Sie mehr über den Microsoft Learn Docs MCP Server in unserem [**Microsoft MCP Servers Guide**](microsoft-mcp-servers.md#1--microsoft-learn-docs-mcp-server).
-
-**Hauptmerkmale:**
-- Echtzeitzugriff auf offizielle Microsoft-Dokumentationen, Azure-Dokumentationen und Microsoft 365-Dokumentationen
-- Erweiterte semantische Suchfunktionen, die Kontext und Intention verstehen
-- Immer aktuelle Informationen, da Microsoft Learn-Inhalte veröffentlicht werden
-- Umfassende Abdeckung von Microsoft Learn-, Azure- und Microsoft 365-Quellen
-- Liefert bis zu 10 hochwertige Inhaltsabschnitte mit Artikeltiteln und URLs
-
-**Warum es wichtig ist:**
-- Löst das Problem des „veralteten KI-Wissens“ für Microsoft-Technologien
-- Stellt sicher, dass KI-Assistenten Zugriff auf die neuesten .NET-, C#-, Azure- und Microsoft 365-Funktionen haben
-- Bietet autoritative, primäre Informationen für präzise Codegenerierung
-- Unverzichtbar für Entwickler, die mit schnell entwickelnden Microsoft-Technologien arbeiten
-
-**Ergebnisse:**
-- Deutlich verbesserte Genauigkeit von KI-generiertem Code für Microsoft-Technologien
-- Reduzierte Suchzeiten für aktuelle Dokumentationen und Best Practices
-- Verbesserte Entwicklerproduktivität durch kontextbewusste Dokumentationsabfragen
-- Nahtlose Integration in Entwicklungs-Workflows ohne Verlassen der IDE
-
-**Quellen:**
-- [Microsoft Learn Docs MCP Server GitHub Repository](https://github.com/MicrosoftDocs/mcp)
-- [Microsoft Learn Dokumentation](https://learn.microsoft.com/)
+Prüfe Protokollunterstützung und Produktionsreife für eine bestimmte Bereitstellung;
+gehe nicht davon aus, dass eines der beiden Projekte gemessene Kundenergebnisse vorweisen kann.
 
 ## Praktische Projekte
 
-### Projekt 1: Aufbau eines Multi-Provider-MCP-Servers
+Dies sind Erweiterungsaufgaben, keine zusätzlichen fertigen oder getesteten Beispiele.
+Beginne lokal mit synthetischen Fixtures und simulierten Anbietern.
 
-**Ziel:** Erstellen Sie einen MCP-Server, der Anfragen basierend auf bestimmten Kriterien an mehrere KI-Modellanbieter weiterleiten kann.
+### Projekt 1: Multi-Provider-Routing erstellen
 
-**Anforderungen:**
+**Ziel:** Eine MCP-Schnittstelle beibehalten und drei Modelladapter vergleichen.
 
-- Unterstützung von mindestens drei verschiedenen Modellanbietern (z. B. OpenAI, Anthropic, lokale Modelle)
-- Implementierung eines Routing-Mechanismus basierend auf Metadaten der Anfrage
-- Erstellung eines Konfigurationssystems zur Verwaltung von Anbieteranmeldeinformationen
-- Hinzufügen von Caching zur Optimierung von Leistung und Kosten
-- Aufbau eines einfachen Dashboards zur Überwachung der Nutzung
+Eine hostseitige Routingrichtlinie mit expliziten Anbieter- und Modell-IDs implementieren.
+Mit drei deterministischen lokalen Stubs beginnen und anschließend nicht verfügbare Anbieter,
+Zeitüberschreitungen und unterschiedliche Antwortformate testen. Anmeldedaten der Anbieter außerhalb von
+Prompts und der Versionsverwaltung halten. Einen mandantenbezogenen Cache erst hinzufügen, nachdem seine
+Invalidierungsregeln festgelegt wurden. Routingentscheidungen, Latenz und Fehler melden, ohne
+sensible Anfragetexte zu protokollieren.
 
-**Implementierungsschritte:**
+**Abnahmenachweise:** Dieselbe Testsammlung mit jedem Adapter ausführen und zeigen,
+welcher Anbieter jede Anfrage bearbeitet hat, die Weitergabe von Zeitüberschreitungen testen und nachweisen,
+dass ein Cache-Eintrag keine Mandanten- oder Autorisierungsgrenzen überschreiten kann. Ein Dashboard
+ist nur dann nützlich, wenn es diese Messwerte statt erfundener Einsparungen widerspiegelt.
 
-1. Einrichtung der grundlegenden MCP-Server-Infrastruktur
-2. Implementierung von Anbieter-Adaptern für jeden KI-Modell-Service
-3. Erstellung der Routing-Logik basierend auf Anfrageattributen
-4. Hinzufügen von Caching-Mechanismen für häufige Anfragen
-5. Entwicklung des Überwachungsdashboards
-6. Testen mit verschiedenen Anfrage-Mustern
+### Projekt 2: Genehmigte Prompt-Versionen verwalten
 
-**Technologien:** Wählen Sie je nach Präferenz zwischen Python (.NET/Java/Python), Redis für Caching und einem einfachen Web-Framework für das Dashboard.
+**Ziel:** Prompts über eine einheitliche API versionieren, prüfen und abrufen.
 
-### Projekt 2: Unternehmensweites Prompt-Management-System
+Das Support-Szenario mit einem versionierten Prompt-Speicher erweitern. Entwürfe und
+genehmigte Versionen trennen, die Genehmigung im Anwendungscode erzwingen und Lese-
+und Änderungszugriffe unabhängig autorisieren. Die Prompt-Version in die Evaluierungsdatensätze aufnehmen.
+Bei modernem MCP den Tool-Katalog nicht von vorherigen
+Anfragen einer Verbindung abhängig machen; den Zugriff auf geschützte Daten zur Ausführungszeit erzwingen.
 
-**Ziel:** Entwickeln Sie ein MCP-basiertes System zur Verwaltung, Versionierung und Bereitstellung von Prompt-Vorlagen innerhalb einer Organisation.
+**Abnahmenachweise:** Zeigen, dass eine nicht autorisierte Änderung fehlschlägt, eine nicht genehmigte
+Version nicht als genehmigt bereitgestellt werden kann und eine Evaluierung anhand einer angegebenen Version
+reproduziert werden kann. Nur einen lokalen Testspeicher verwenden.
 
-**Anforderungen:**
+### Projekt 3: Inhalte mit Prüfung generieren
 
+**Ziel:** Einen Generierungsablauf mit Prüfung, Feedback und Herkunftsnachweisen erstellen.
 
-- Erstellen Sie ein zentrales Repository für Prompt-Vorlagen
-- Implementieren Sie Versionierung und Genehmigungs-Workflows
-- Bauen Sie Testmöglichkeiten für Vorlagen mit Beispiel-Eingaben auf
-- Entwickeln Sie rollenbasierte Zugriffskontrollen
-- Erstellen Sie eine API zum Abrufen und Bereitstellen von Vorlagen
+Das Support-Tool und den Prompt verwenden, um Kontext für einen lokalen Modell-Stub aufzubereiten.
+Abgerufene Inhalte von vertrauenswürdigen Anweisungen getrennt halten. Quellrevision,
+Modellkonfiguration und Prüferentscheidung zusammen mit jedem Entwurf speichern.
+Die Veröffentlichung als separaten, ausdrücklich autorisierten Vorgang gestalten; für diese Übung keine echten
+E-Mail-, Ticket- oder Social-Media-Schreibvorgänge hinzufügen.
 
-**Implementierungsschritte:**
+**Abnahmenachweise:** Die Generierung von Entwürfen, abgelehnte und genehmigte
+Prüfpfade sowie eine Eingabe mit irreführenden eingebetteten Anweisungen demonstrieren.
+Die sachliche Übereinstimmung mit den festgelegten Artikeln messen, nicht nur die sprachliche Flüssigkeit der Ausgabe.
 
-1. Entwerfen Sie das Datenbankschema für die Vorlagenspeicherung
-2. Erstellen Sie die Kern-API für CRUD-Operationen bei Vorlagen
-3. Implementieren Sie das Versionierungssystem
-4. Bauen Sie den Genehmigungs-Workflow auf
-5. Entwickeln Sie das Testframework
-6. Erstellen Sie eine einfache Weboberfläche für das Management
-7. Integrieren Sie einen MCP-Server
+## Zukünftige Entwicklungen und Forschung
 
-**Technologien:** Ihre Wahl an Backend-Framework, SQL- oder NoSQL-Datenbank und ein Frontend-Framework für die Verwaltungsoberfläche.
+Diese Punkte als zu untersuchende Fragen betrachten, nicht als implementierte Protokollgarantien:
 
-### Projekt 3: MCP-basierte Content-Generierungsplattform
+- Wie sollten Autorisierung und Aktualität des Caches organisationsübergreifend zusammenwirken?
+- Welche multimodalen Arbeitsabläufe profitieren von MCP-Ressourcen statt von Tool-Eingaben?
+- Wie kann ein Host Schema-, Berechtigungs- und Versionsänderungen vergleichen, bevor er
+  einen aktualisierten Server aktiviert?
+- Welche Nachweise sollte eine Registry zusätzlich zur Beschreibung eines Herausgebers verlangen?
+- Wie sollte eine Edge-Bereitstellung Ressourcenbeschränkungen gegen Antwortlatenz abwägen?
 
-**Ziel:** Aufbau einer Content-Generierungsplattform, die MCP nutzt, um konsistente Ergebnisse über verschiedene Content-Typen hinweg zu liefern.
+Vorschläge mit der
+[aktuellen Spezifikation](https://modelcontextprotocol.io/specification/2026-07-28/)
+und [Erweiterungen](https://modelcontextprotocol.io/extensions/overview).
+Beschreiben Sie einen vorgeschlagenen Compliance-Zusatz oder Zertifizierungsprozess nicht als
+bereits vorhandene Funktion.
 
-**Anforderungen:**
+## Überprüfen Sie Ihr Verständnis
 
-- Unterstützung mehrerer Content-Formate (Blog-Posts, Social Media, Marketingtexte)
-- Implementierung der vorlagenbasierten Generierung mit Anpassungsoptionen
-- Aufbau eines Content-Review- und Feedbacksystems
-- Verfolgung von Performance-Metriken des Contents
-- Unterstützung von Content-Versionierung und Iteration
+1. Welches Feld in der Client-Ausgabe zeigt, dass der Gesundheitsfall
+   synthetisch ist? Warum belegt dieses Ergebnis keine klinische Wirksamkeit?
+2. Überprüfen Sie, ob `finance.expected_loss_usd` lautet `"12.00"`. Berechnen Sie
+   1,000 × 0.02 × (1 − 0.40) und vergleichen Sie den Wert mit dem Ergebnis.
+3. Was muss die Anwendung zusätzlich tun, bevor sie eine Antwort veröffentlicht,
+   wenn ein Prompt eine menschliche Genehmigung verlangt?
 
-**Implementierungsschritte:**
+**Prüfung:** Das Feld des Gesundheitsobjekts `synthetic` lautet `true`; eine fiktive
+Testvorrichtung ist keine klinische Studie. Die Berechnung ergibt 12 USD. Die Anwendung
+muss Prüfung und Autorisierung selbst erzwingen: Prompt-Text allein verhindert
+keinen Schreibvorgang.
 
-1. Einrichtung der MCP-Client-Infrastruktur
-2. Erstellung von Vorlagen für verschiedene Content-Typen
-3. Aufbau der Content-Generierungspipeline
-4. Implementierung des Review-Systems
-5. Entwicklung des Metrik-Tracking-Systems
-6. Erstellung einer Benutzeroberfläche für Vorlagenverwaltung und Content-Generierung
+## Weitere Übungen
 
-**Technologien:** Ihre bevorzugte Programmiersprache, Web-Framework und Datenbanksystem.
+1. Die Anwendungsrichtlinie eines Szenarios ändern, während die MCP-Schnittstelle unverändert bleibt.
+   Feststellen, welche Tests geändert werden sollten und welche unverändert bleiben sollten.
+2. Eine technische Spezifikation für ein praktisches Projekt verfassen, einschließlich Daten-
+   grenzen, Fehlerverhalten und ausführbarer Abnahmekriterien.
+3. Einen externen Server aus dem Begleitleitfaden auswählen. Die genaue Version,
+   Host-Version, Transportart, Discovery-Antwort und das Ergebnis eines schreibgeschützten Tools dokumentieren.
+   Nicht ausführbare Schritte dokumentieren und den Grund erläutern.
+4. Ein Experiment in einer anderen Branche vorschlagen. Beispielhafte Ziele von
+   gemessenen Ergebnissen trennen und angeben, wodurch die Hypothese widerlegt würde.
 
-## Zukünftige Richtungen für MCP-Technologie
+## Weitere Ressourcen
 
-### Neue Trends
+- [Offizielles Python-SDK v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/2118f14f8a19bc158d8a1cf90af58d85d187f849)
+- [Lebenszyklus vom 28.07.2026](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
+- [Autorisierung vom 28.07.2026](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [Microsofts MCP-Projektverzeichnis](https://github.com/microsoft/mcp)
 
-1. **Multi-modales MCP**
-   - Erweiterung von MCP zur Standardisierung von Interaktionen mit Bild-, Audio- und Videomodellen
-   - Entwicklung von cross-modalem Denkvermögen
-   - Standardisierte Prompt-Formate für verschiedene Modalitäten
+## Zusammenfassung und nächste Schritte
 
-2. **Föderierte MCP-Infrastruktur**
-   - Verteilte MCP-Netzwerke, die Ressourcen organisationsübergreifend teilen können
-   - Standardisierte Protokolle für sichere Modellfreigabe
-   - Datenschutzwahrende Berechnungstechniken
+Das Beispiel verwendet MCP, um synthetische Referenzen und deterministische
+Berechnungen bereitzustellen. Die Anwendung ist weiterhin für Berechtigungen, Prüfungen und etwaige Modell-
+aufrufe zuständig. Quellenbeschreibungen externer Server belegen weder Kompatibilität
+noch Sicherheit.
 
-3. **MCP-Marktplätze**
-   - Ökosysteme zum Teilen und Monetarisieren von MCP-Vorlagen und Plugins
-   - Qualitätssicherungs- und Zertifizierungsprozesse
-   - Integration mit Modell-Marktplätzen
-
-4. **MCP für Edge Computing**
-   - Anpassung der MCP-Standards für ressourcenbeschränkte Edge-Geräte
-   - Optimierte Protokolle für Umgebungen mit geringer Bandbreite
-   - Spezialisierte MCP-Implementierungen für IoT-Ökosysteme
-
-5. **Regulatorische Rahmenwerke**
-   - Entwicklung von MCP-Erweiterungen zur Einhaltung von Vorschriften
-   - Standardisierte Audit-Trails und Schnittstellen zur Erklärbarkeit
-   - Integration mit aufkommenden KI-Governance-Rahmenwerken
-
-### MCP-Lösungen von Microsoft
-
-Microsoft und Azure haben mehrere Open-Source-Repositories entwickelt, die Entwickler dabei unterstützen, MCP in verschiedenen Szenarien umzusetzen:
-
-#### Microsoft-Organisation
-
-1. [playwright-mcp](https://github.com/microsoft/playwright-mcp) - Ein Playwright MCP-Server für Browserautomatisierung und Tests
-2. [files-mcp-server](https://github.com/microsoft/files-mcp-server) - Eine OneDrive MCP-Server-Implementierung für lokale Tests und Community-Mitwirkung
-3. [NLWeb](https://github.com/microsoft/NlWeb) - NLWeb ist eine Sammlung offener Protokolle und zugehöriger Open-Source-Tools. Der Fokus liegt auf der Etablierung einer Basisschicht für das KI-Web
-
-#### Azure-Samples-Organisation
-
-1. [mcp](https://github.com/Azure-Samples/mcp) - Links zu Beispielen, Werkzeugen und Ressourcen für den Aufbau und die Integration von MCP-Servern auf Azure mit verschiedenen Sprachen
-2. [mcp-auth-servers](https://github.com/Azure-Samples/mcp-auth-servers) - Referenz-MCP-Server, die die Authentifizierung mit der aktuellen Model Context Protocol-Spezifikation demonstrieren
-3. [remote-mcp-functions](https://github.com/Azure-Samples/remote-mcp-functions) - Landingpage für Remote MCP-Server-Implementierungen in Azure Functions mit Links zu sprachspezifischen Repositories
-4. [remote-mcp-functions-python](https://github.com/Azure-Samples/remote-mcp-functions-python) - Schnellstartvorlage für den Aufbau und die Bereitstellung benutzerdefinierter Remote MCP-Server mit Azure Functions in Python
-5. [remote-mcp-functions-dotnet](https://github.com/Azure-Samples/remote-mcp-functions-dotnet) - Schnellstartvorlage für den Aufbau und die Bereitstellung benutzerdefinierter Remote MCP-Server mit Azure Functions in .NET/C#
-6. [remote-mcp-functions-typescript](https://github.com/Azure-Samples/remote-mcp-functions-typescript) - Schnellstartvorlage für den Aufbau und die Bereitstellung benutzerdefinierter Remote MCP-Server mit Azure Functions in TypeScript
-7. [remote-mcp-apim-functions-python](https://github.com/Azure-Samples/remote-mcp-apim-functions-python) - Azure API Management als AI-Gateway zu Remote MCP-Servern mit Python
-8. [AI-Gateway](https://github.com/Azure-Samples/AI-Gateway) - APIM ❤️ AI-Experimente einschließlich MCP-Funktionalitäten, Integration mit Azure OpenAI und AI Foundry
-
-Diese Repositories bieten verschiedene Implementierungen, Vorlagen und Ressourcen zur Arbeit mit dem Model Context Protocol in unterschiedlichen Programmiersprachen und Azure-Diensten. Sie decken eine Vielzahl von Anwendungsfällen ab, von grundlegenden Serverimplementierungen über Authentifizierung, Cloud-Bereitstellung bis hin zu Unternehmensintegrationen.
-
-#### MCP-Resources-Verzeichnis
-
-Das [MCP-Resources-Verzeichnis](https://github.com/microsoft/mcp/tree/main/Resources) im offiziellen Microsoft MCP-Repository bietet eine kuratierte Sammlung von Beispielressourcen, Prompt-Vorlagen und Werkzeugdefinitionen für den Einsatz mit Model Context Protocol-Servern. Dieses Verzeichnis soll Entwicklern helfen, schnell mit MCP zu starten, indem es wiederverwendbare Bausteine und Best-Practice-Beispiele bereitstellt für:
-
-- **Prompt-Vorlagen:** Sofort einsatzbereite Prompt-Vorlagen für gängige KI-Aufgaben und Szenarien, die an eigene MCP-Serverimplementierungen angepasst werden können.
-- **Werkzeugdefinitionen:** Beispiel-Werkzeugschemata und Metadaten zur Standardisierung der Werkzeugintegration und -aufruf über verschiedene MCP-Server hinweg.
-- **Ressourcen-Beispiele:** Beispielhafte Ressourcen-Definitionen für die Anbindung an Datenquellen, APIs und externe Dienste innerhalb des MCP-Frameworks.
-- **Referenzimplementierungen:** Praktische Beispiele, die zeigen, wie Ressourcen, Prompts und Werkzeuge in realen MCP-Projekten strukturiert und organisiert werden.
-
-Diese Ressourcen beschleunigen die Entwicklung, fördern die Standardisierung und unterstützen die Einhaltung von Best Practices beim Aufbau und Einsatz von MCP-basierten Lösungen.
-
-#### MCP-Resources-Verzeichnis
-
-- [MCP Resources (Beispiel-Prompts, Werkzeuge und Ressourcen-Definitionen)](https://github.com/microsoft/mcp/tree/main/Resources)
-
-### Forschungsansätze
-
-- Effiziente Prompt-Optimierungstechniken innerhalb von MCP-Frameworks
-- Sicherheitsmodelle für Mehrmandanten-MCP-Bereitstellungen
-- Performance-Benchmarking verschiedener MCP-Implementierungen
-- Formale Verifikationsmethoden für MCP-Server
-
-## Fazit
-
-Das Model Context Protocol (MCP) gestaltet schnell die Zukunft standardisierter, sicherer und interoperabler KI-Integrationen über Branchen hinweg. Durch die Fallstudien und praxisnahen Projekte in dieser Lektion haben Sie gesehen, wie frühe Anwender – darunter Microsoft und Azure – MCP nutzen, um reale Herausforderungen zu bewältigen, die KI-Einführung zu beschleunigen und Compliance, Sicherheit sowie Skalierbarkeit zu gewährleisten. Der modulare Ansatz von MCP ermöglicht Organisationen, große Sprachmodelle, Werkzeuge und Unternehmensdaten in einem einheitlichen, prüfbaren Rahmen zu verbinden. Während MCP sich weiterentwickelt, wird die aktive Beteiligung an der Community, die Nutzung von Open-Source-Ressourcen und die Anwendung bewährter Verfahren entscheidend sein, um robuste, zukunftssichere KI-Lösungen zu schaffen.
-
-## Zusätzliche Ressourcen
-
-- [MCP Foundry GitHub-Repository](https://github.com/azure-ai-foundry/mcp-foundry)
-- [Foundry MCP Playground](https://github.com/azure-ai-foundry/foundry-mcp-playground)
-- [Integration von Azure AI Agents mit MCP (Microsoft Foundry Blog)](https://devblogs.microsoft.com/foundry/integrating-azure-ai-agents-mcp/)
-- [MCP GitHub-Repository (Microsoft)](https://github.com/microsoft/mcp)
-- [MCP Resources-Verzeichnis (Beispiel-Prompts, Werkzeuge und Ressourcen-Definitionen)](https://github.com/microsoft/mcp/tree/main/Resources)
-- [MCP Community & Dokumentation](https://modelcontextprotocol.io/introduction)
-- [MCP-Spezifikation (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Azure MCP-Dokumentation](https://aka.ms/azmcp)
-- [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - Sicherheits-Best-Practices
-- [Playwright MCP Server GitHub-Repository](https://github.com/microsoft/playwright-mcp)
-- [Files MCP Server (OneDrive)](https://github.com/microsoft/files-mcp-server)
-- [Azure-Samples MCP](https://github.com/Azure-Samples/mcp)
-- [MCP Auth Servers (Azure-Samples)](https://github.com/Azure-Samples/mcp-auth-servers)
-- [Remote MCP Functions (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions)
-- [Remote MCP Functions Python (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-python)
-- [Remote MCP Functions .NET (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-dotnet)
-- [Remote MCP Functions TypeScript (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-typescript)
-- [Remote MCP APIM Functions Python (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
-- [AI-Gateway (Azure-Samples)](https://github.com/Azure-Samples/AI-Gateway)
-- [Microsoft AI- und Automatisierungslösungen](https://azure.microsoft.com/en-us/products/ai-services/)
-
-## Übungen
-
-1. Analysieren Sie eine der Fallstudien und schlagen Sie einen alternativen Implementierungsansatz vor.
-2. Wählen Sie eine der Projektideen aus und erstellen Sie eine detaillierte technische Spezifikation.
-3. Recherchieren Sie eine Branche, die in den Fallstudien nicht behandelt wird, und skizzieren Sie, wie MCP deren spezifische Herausforderungen adressieren könnte.
-4. Erkunden Sie eine der Zukunftsrichtungen und entwerfen Sie ein Konzept für eine neue MCP-Erweiterung zur Unterstützung dieser Richtung.
-
-## Was kommt als Nächstes
-
-Erkunden Sie mehr: [Microsoft MCP-Server](./microsoft-mcp-servers.md)
-
-Weiter zu: [Modul 8: Best Practices](../08-BestPractices/README.md)
+Optional können Sie den [Microsoft-Serverleitfaden](microsoft-mcp-servers.md)erkunden oder
+die geführte Lernreise mit [Modul 10: MCP-Arbeitsabläufe erstellen fortsetzen.](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
 
 ---
 

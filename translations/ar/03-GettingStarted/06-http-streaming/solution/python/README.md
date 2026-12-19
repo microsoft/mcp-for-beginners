@@ -1,142 +1,81 @@
-# تشغيل هذا المثال
+# تدفّق تقدّم MCP عبر HTTP
 
-إليك كيفية تشغيل خادم وعميل HTTP التقليدي للبث، بالإضافة إلى خادم وعميل MCP للبث باستخدام Python.
+يستهدف هذا الدرس [مواصفات MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-### نظرة عامة
+شغّل خادم HTTP وعميلًا محليين يبلّغان عن التقدّم أثناء استدعاء أداة.
 
-- ستقوم بإعداد خادم MCP يقوم ببث إشعارات التقدم إلى العميل أثناء معالجة العناصر.
-- سيعرض العميل كل إشعار في الوقت الفعلي.
-- يغطي هذا الدليل المتطلبات الأساسية، الإعداد، التشغيل، واستكشاف الأخطاء وإصلاحها.
+## ما ستتعلّمه
 
-### المتطلبات الأساسية
+استقبل إشعارات التقدّم المرتبطة بالطلب عبر Streamable HTTP.
+ترتبط هذه الإشعارات بطلب الأداة الذي أطلقها.
 
-- Python 3.9 أو أحدث
-- حزمة Python `mcp` (قم بتثبيتها باستخدام `pip install mcp`)
+## المتطلبات الأساسية
 
-### التثبيت والإعداد
+استخدم CPython **3.13.17** و **mcp==2.3.0**.
 
-1. قم باستنساخ المستودع أو تنزيل ملفات الحل.
+## الإعداد والتشغيل
 
-   ```pwsh
-   git clone https://github.com/microsoft/mcp-for-beginners
-   ```
+من هذا الدليل:
 
-1. **قم بإنشاء وتفعيل بيئة افتراضية (موصى به):**
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
+```
 
-   ```pwsh
-   python -m venv venv
-   .\venv\Scripts\Activate.ps1  # On Windows
-   # or
-   source venv/bin/activate      # On Linux/macOS
-   ```
+على macOS أو Linux، فعّل البيئة باستخدام `source .venv/bin/activate`.
+في نافذة طرفية ثانية تستخدم البيئة نفسها، شغّل `python client.py`.
+نقطة النهاية هي `http://127.0.0.1:8000/mcp`.
+توقّع تقارير تقدّم متزايدة `1.0/3.0`, `2.0/3.0`, `3.0/3.0`، تتبعها
+أسماء الملفات التي عولجت والرسالة `hello`.
 
-1. **قم بتثبيت التبعيات المطلوبة:**
+## ما الذي تتعلّمه
 
-   ```pwsh
-   pip install "mcp[cli]" fastapi requests
-   ```
+`process_files` يحاكي العمل؛ ولا يقرأ الملفات من القرص.
+`ctx.report_progress` يرسل الإشعارات على هيئة أحداث مرسلة من الخادم (SSE) في
+استجابة HTTP POST. مسار FastAPI عادي `/stream` ليس تنفيذًا لـ MCP
+ولا يُستخدم هنا. أما القديم `welcome.html` فلا يتم تقديمه بواسطة
+هذا المثال.
 
-### الملفات
+الخادم عديم الحالة: يحمل كل طلب سياقه الخاص بالبروتوكول. وهو
+يرتبط بعنوان الاسترجاع المحلي فقط (على الجهاز المحلي) ويتحقق من Host وOrigin
+في الترويسات للحد من العناوين وأصول المتصفح التي يقبلها.
+يستخدم العميل آلية الاكتشاف الحديثة والبيانات الوصفية لكل طلب. ولا يرسل
+`initialize`، ولا يستخدم ترويسة جلسة، ولا يفتح تدفق GET مستقلًا.
+لا تفعّل `json_response=True` عندما تحتاج إلى تقدّم متدفق.
+هذا الدرس المحلي غير المصادق عليه ليس معدًّا للنشر على الإنترنت؛ انتقل إلى
+درس التفويض قبل إتاحة نقطة نهاية لمستخدمين آخرين.
 
-- **الخادم:** [server.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/server.py)
-- **العميل:** [client.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/client.py)
+شغّل [اختبارات Python المشتركة](../../../tests/python/README.md) من
+جذر المستودع. وهي تتحقق من التقدّم الفعلي عبر HTTP، وترويسات التوجيه، وأخطاء
+الإصدار، ورفض قيم Host و/Origin.
 
-### تشغيل خادم HTTP التقليدي للبث
+أنماط المصدر: [تقدّم SDK](https://py.sdk.modelcontextprotocol.io/handlers/progress/)
+و [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http).
 
-1. انتقل إلى دليل الحل:
+## استكشاف الأخطاء وإصلاحها
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
+إذا تعذّر على العميل الاتصال، فتحقق من أن الخادم لا يزال يعمل في نافذة الطرفية
+الأولى، ومن أن المنفذ 8000 ليس مستخدمًا بالفعل. إذا فشل الاستيراد،
+فعّل البيئة التي ثبّت فيها المتطلبات.
 
-2. قم بتشغيل خادم HTTP التقليدي للبث:
+## تحقّق من فهمك
 
-   ```pwsh
-   python server.py
-   ```
+هل `process_files` يقرأ الملفات من القرص؟ لا. إنه يحاكي العمل ويبلّغ عن التقدّم للأسماء المقدمة.
+لأسماء الملفات المقدمة.
 
-3. سيبدأ الخادم ويعرض:
+## الملخص
 
-   ```
-   Starting FastAPI server for classic HTTP streaming...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
+يتلقى العميل تقدّمًا مرتبطًا بالطلب أثناء تشغيل خادم HTTP المحلي.
 
-### تشغيل عميل HTTP التقليدي للبث
+## ما الخطوة التالية
 
-1. افتح نافذة طرفية جديدة (قم بتفعيل نفس البيئة الافتراضية والدليل):
+تابع مع [MCP Inspector](../../../13-mcp-inspector/README.md).
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py
-   ```
+---
 
-2. يجب أن ترى الرسائل المتدفقة مطبوعة بشكل متسلسل:
-
-   ```text
-   Running classic HTTP streaming client...
-   Connecting to http://localhost:8000/stream with message: hello
-   --- Streaming Progress ---
-   Processing file 1/3...
-   Processing file 2/3...
-   Processing file 3/3...
-   Here's the file content: hello
-   --- Stream Ended ---
-   ```
-
-### تشغيل خادم MCP للبث
-
-1. انتقل إلى دليل الحل:
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
-2. قم بتشغيل خادم MCP باستخدام النقل "streamable-http":
-   ```pwsh
-   python server.py mcp
-   ```
-3. سيبدأ الخادم ويعرض:
-   ```
-   Starting MCP server with streamable-http transport...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
-
-### تشغيل عميل MCP للبث
-
-1. افتح نافذة طرفية جديدة (قم بتفعيل نفس البيئة الافتراضية والدليل):
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py mcp
-   ```
-2. يجب أن ترى الإشعارات مطبوعة في الوقت الفعلي أثناء معالجة الخادم لكل عنصر:
-   ```
-   Running MCP client...
-   Starting client...
-   Session ID before init: None
-   Session ID after init: a30ab7fca9c84f5fa8f5c54fe56c9612
-   Session initialized, ready to call tools.
-   Received message: root=LoggingMessageNotification(...)
-   NOTIFICATION: root=LoggingMessageNotification(...)
-   ...
-   Tool result: meta=None content=[TextContent(type='text', text='Processed files: file_1.txt, file_2.txt, file_3.txt | Message: hello from client')]
-   ```
-
-### خطوات التنفيذ الرئيسية
-
-1. **قم بإنشاء خادم MCP باستخدام FastMCP.**
-2. **حدد أداة تقوم بمعالجة قائمة وترسل إشعارات باستخدام `ctx.info()` أو `ctx.log()`.**
-3. **قم بتشغيل الخادم باستخدام `transport="streamable-http"`.**
-4. **قم بتنفيذ عميل مع معالج رسائل لعرض الإشعارات عند وصولها.**
-
-### استعراض الكود
-- يستخدم الخادم وظائف غير متزامنة وسياق MCP لإرسال تحديثات التقدم.
-- يقوم العميل بتنفيذ معالج رسائل غير متزامن لطباعة الإشعارات والنتيجة النهائية.
-
-### نصائح واستكشاف الأخطاء وإصلاحها
-
-- استخدم `async/await` للعمليات غير المحظورة.
-- تعامل دائمًا مع الاستثناءات في كل من الخادم والعميل لضمان المتانة.
-- اختبر مع عدة عملاء لملاحظة التحديثات في الوقت الفعلي.
-- إذا واجهت أخطاء، تحقق من إصدار Python الخاص بك وتأكد من تثبيت جميع التبعيات.
-
-**إخلاء المسؤولية**:  
-تم ترجمة هذا المستند باستخدام خدمة الترجمة الآلية [Co-op Translator](https://github.com/Azure/co-op-translator). بينما نسعى لتحقيق الدقة، يرجى العلم أن الترجمات الآلية قد تحتوي على أخطاء أو معلومات غير دقيقة. يجب اعتبار المستند الأصلي بلغته الأصلية هو المصدر الموثوق. للحصول على معلومات حساسة أو هامة، يُوصى بالاستعانة بترجمة بشرية احترافية. نحن غير مسؤولين عن أي سوء فهم أو تفسيرات خاطئة ناتجة عن استخدام هذه الترجمة.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**تنويه**:
+تمت ترجمة هذا المستند باستخدام خدمة الترجمة بالذكاء الاصطناعي [Co-op Translator](https://github.com/Azure/co-op-translator). بينما نسعى للدقة، يرجى العلم أن الترجمات الآلية قد تحتوي على أخطاء أو عدم دقة. يجب اعتبار المستند الأصلي بلغته الأصلية المصدر الرسمي والمعتمد. للمعلومات الهامة، يُنصح بالاستعانة بترجمة بشرية محترفة. نحن غير مسؤولين عن أي سوء فهم أو تفسير ناتج عن استخدام هذه الترجمة.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

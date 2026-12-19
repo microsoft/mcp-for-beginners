@@ -1,69 +1,100 @@
-# خادم MCP الخاص بالطقس
+# خادم الطقس MCP
 
-هذا نموذج لخادم MCP بلغة بايثون ينفذ أدوات الطقس مع استجابات وهمية. يمكن استخدامه كهيكل أساسي لخادم MCP الخاص بك. ويشمل الميزات التالية:
+تعرّف على الأدوات والموارد والموجّهات ذات الأنواع المحددة.
+يستهدف هذا الدرس [مواصفة MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+استخدم CPython **3.13.17**, حزمة تطوير MCP SDK **2.3.0**, وdebugpy اختياري **1.8.22**,
+وInspector اختياري **2.18.0**. بيانات الطقس بيانات اختبار حتمية،
+وليست توقعات آنية؛ ولا حاجة إلى حساب طقس خارجي.
 
-- **أداة الطقس**: أداة تقدم معلومات الطقس وهمية بناءً على الموقع المعطى.
-- **الاتصال بمنشئ الوكيل**: ميزة تسمح لك بتوصيل خادم MCP بمنشئ الوكيل للاختبار وتصحيح الأخطاء.
-- **التصحيح في [MCP Inspector](https://github.com/modelcontextprotocol/inspector)**: ميزة تتيح لك تصحيح خادم MCP باستخدام MCP Inspector.
+هذا هو الدليل التنفيذي المصاحب لـ [المختبر 3](../../README.md). تنفّذ أداة
+عملية الاستعلام عن الطقس، ويشرح موردٌ بيانات الاختبار، ويوفّر موجّهٌ
+طلبًا قابلًا لإعادة الاستخدام لنموذج.
 
-## البدء بنموذج خادم MCP الخاص بالطقس
+## التثبيت والتشغيل
 
-> **المتطلبات الأساسية**
->
-> لتشغيل خادم MCP على جهازك المحلي للتطوير، ستحتاج إلى:
->
-> - [بايثون](https://www.python.org/)
-> - (*اختياري - إذا كنت تفضل uv*) [uv](https://github.com/astral-sh/uv)
-> - [امتداد مصحح بايثون](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+من هذا الدليل في PowerShell:
 
-## إعداد البيئة
+```powershell
+python -m venv "$env:TEMP\mcp10-weather"
+$python = "$env:TEMP\mcp10-weather\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-هناك طريقتان لإعداد البيئة لهذا المشروع. يمكنك اختيار أي منهما وفقاً لتفضيلك.
+أبقِ الخادم قيد التشغيل. نقطة النهاية الخاصة به هي `http://127.0.0.1:3001/mcp`.
+للتشغيل عبر stdio بدلًا من ذلك، نفّذ `& $python .\src\__init__.py stdio` عبر عميل MCP
+؛ ويُخصّص stdout لرسائل البروتوكول. أوقف خادم HTTP باستخدام
+Ctrl+C عند الانتهاء.
 
-> ملاحظة: أعد تحميل VSCode أو الطرفية للتأكد من استخدام بايثون البيئة الافتراضية بعد إنشائها.
+بالنسبة إلى uv، اضبط `UV_PROJECT_ENVIRONMENT` على مسار قصير ومخصّص مثل
+`$env:TEMP\mcp10-weather-uv`. لاستخدام الحل الانتقالي المثبّت في المستودع، نفّذ
+`uv sync --frozen --extra dev
+--python 3.13.17`، ثم `uv run --frozen python src/__init__.py http`.
+راجع [ملاحظات إعداد الوحدة والمنصة](../../../README.md#install-and-test-the-complete-module).
 
-| الطريقة | الخطوات |
-| -------- | ----- |
-| باستخدام `uv` | 1. إنشاء البيئة الافتراضية: `uv venv` <br>2. تشغيل أمر VSCode "***Python: Select Interpreter***" واختيار بايثون من البيئة الافتراضية المنشأة <br>3. تثبيت الاعتمادات (بما في ذلك اعتماديات التطوير): `uv pip install -r pyproject.toml --extra dev` |
-| باستخدام `pip` | 1. إنشاء البيئة الافتراضية: `python -m venv .venv` <br>2. تشغيل أمر VSCode "***Python: Select Interpreter***" واختيار بايثون من البيئة الافتراضية المنشأة<br>3. تثبيت الاعتمادات (بما في ذلك اعتماديات التطوير): `pip install -e .[dev]` |
+## جرّب جميع الإمكانات
 
-بعد إعداد البيئة، يمكنك تشغيل الخادم على جهازك المحلي للتطوير عبر منشئ الوكيل كعميل MCP للبدء:
-1. افتح لوحة التصحيح في VS Code. اختر `Debug in Agent Builder` أو اضغط `F5` لبدء تصحيح خادم MCP.
-2. استخدم Microsoft Foundry Toolkit Agent Builder لاختبار الخادم مع [هذا النص](../../../../../../../../../../../open_prompt_builder). سيتم توصيل الخادم تلقائياً بمنشئ الوكيل.
-3. انقر على `Run` لاختبار الخادم باستخدام النص.
+اتبع [إعداد Inspector المشترك](../../../inspector/README.md) بدلًا من
+تثبيت حزمة الاعتماديات القديمة الخاصة بـ Inspector 2.0. فهي اختيارية وليست
+ضمن اعتماديات وقت تشغيل الخادم.
 
-**تهانينا**! لقد قمت بتشغيل خادم MCP الخاص بالطقس بنجاح على جهازك المحلي عبر منشئ الوكيل كعميل MCP.
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+| العملية | الإدخال | النتيجة المتوقعة |
+| --- | --- | --- |
+| `server/discover` | بلا وسيطات | يتضمن `2026-07-28` وبيانات تعريف الخادم |
+| `tools/list` | بلا وسيطات | `get_weather` مع مخططات الإدخال والإخراج |
+| `tools/call` | `get_weather`، سياتل | `temperature_c: 21`, `condition: Sunny`، ومصدر بيانات اصطناعية |
+| `resources/read` | `weather://guide` | يشرح بيانات الاختبار |
+| `prompts/get` | `weather_report`، سياتل | تنبيه بشأن البيانات الاصطناعية |
 
-## المحتويات المدرجة في النموذج
+اعرض قائمة الموارد والموجّهات قبل قراءتها. وتُنتج المواقع الفارغة
+نتيجة أداة تتضمن `isError: true`؛ أما الموارد المفقودة فتستخدم خطأ JSON-RPC
+`-32602`. توفر SDK العناصر المطلوبة `resultType`، وبيانات تعريف الهوية، و
+تلميحات التخزين المؤقت دون تسلسل مخصص للبروتوكول.
 
-| المجلد / الملف | المحتويات                                      |
-| -------------- | --------------------------------------------- |
-| `.vscode`      | ملفات VSCode الخاصة بالتصحيح                   |
-| `.aitk`        | إعدادات Microsoft Foundry Toolkit             |
-| `src`          | شفرة المصدر لخادم MCP الخاص بالطقس             |
+بالنسبة إلى Agent Builder، أضف يدويًا نقطة نهاية Streamable HTTP المحلية و
+اختر عملية النشر المتاحة لديك. لا يتم توفير إعداد `.aitk` أو اتصال تلقائي.
+لا يستطيع وكيل مستضاف على السحابة الوصول إلى خادم loopback لديك.
 
-## كيفية تصحيح خادم MCP الخاص بالطقس
+## تصحيح الأخطاء والاختبار
 
-> ملاحظات:
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) هو أداة بصرية للمطورين لاختبار وتصحيح خوادم MCP.
-> - جميع أوضاع التصحيح تدعم نقاط التوقف، لذا يمكنك إضافة نقاط توقف إلى شفرة تنفيذ الأداة.
+أوقف المستمع الحالي، وحدد هذه البيئة في VS Code، ثم ابدأ:
 
-| وضع التصحيح | الوصف | خطوات التصحيح |
-| ------------ | --------- | -------------- |
-| منشئ الوكيل | تصحيح خادم MCP في منشئ الوكيل عبر Microsoft Foundry Toolkit. | 1. افتح لوحة التصحيح في VS Code. اختر `Debug in Agent Builder` واضغط `F5` لبدء تصحيح خادم MCP.<br>2. استخدم Microsoft Foundry Toolkit Agent Builder لاختبار الخادم مع [هذا النص](../../../../../../../../../../../open_prompt_builder). سيتم توصيل الخادم تلقائياً بمنشئ الوكيل.<br>3. انقر على `Run` لاختبار الخادم باستخدام النص. |
-| MCP Inspector | تصحيح خادم MCP باستخدام MCP Inspector. | 1. قم بتثبيت [Node.js](https://nodejs.org/)<br> 2. إعداد Inspector: `cd inspector` && `npm install` <br> 3. افتح لوحة التصحيح في VS Code. اختر `Debug SSE in Inspector (Edge)` أو `Debug SSE in Inspector (Chrome)`. اضغط F5 لبدء التصحيح.<br> 4. عند تشغيل MCP Inspector في المتصفح، انقر على زر `Connect` لتوصيل هذا الخادم MCP.<br> 5. بعدها يمكنك `List Tools`، اختيار أداة، إدخال المعلمات، و`Run Tool` لتصحيح شفرة الخادم.<br> |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-## المنافذ الافتراضية والتخصيصات
+أرفق مصحح أخطاء Python بـ `127.0.0.1:5678`، واضبط نقطة توقف في `get_weather`,
+واتصل بـ Inspector بشكل منفصل. لا يوجد ملف تعريف تشغيل مركّب مُعد مسبقًا
+. للتحقق الآلي، ثبّت بيئة الاختبار الخاصة بـ
+[جذر الوحدة النمطية](../../../README.md#install-and-test-the-complete-module),
+ثم شغّل من دليل الوحدة:
 
-| وضع التصحيح | المنافذ | التعريفات | التخصيصات | ملاحظة |
-| ------------ | ------- | --------- | --------- | -------- |
-| منشئ الوكيل | 3001 | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | حرر [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json)، [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json)، [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py)، [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) لتغيير المنافذ السابقة. | لا يوجد |
-| MCP Inspector | 3001 (الخادم); 5173 و 3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | حرر [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json)، [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json)، [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py)، [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) لتغيير المنافذ السابقة. | لا يوجد |
+```powershell
+& $python -m pytest -q tests\test_protocol.py tests\test_tools.py
+```
 
-## الملاحظات
+تختبر الاختبارات أداة الطقس والمورد والموجّه عبر SDK الحقيقي.
+يتطلب تصحيح الأخطاء المرئي واتصالات Agent Builder فحصًا تفاعليًا.
 
-إذا كانت لديك أية ملاحظات أو اقتراحات لهذا النموذج، يرجى فتح مسألة على [مستودع Microsoft Foundry Toolkit على GitHub](https://github.com/microsoft/vscode-ai-toolkit/issues)
+## إعداد HTTP بأمان
+
+اضبط `PORT` قبل بدء التشغيل لاختيار منفذ آخر، وحدّث عنوان URL للعميل.
+يقبل الخادم فقط Host loopback المقابل/وOrigin. ليس لديه
+مصادقة: لا تنشره عبر نفق ولا تربطه بعنوان عام.
+للاطلاع على متطلبات التفويض وTLS والعزل والأذونات لكل مستخدم في بيئة الإنتاج، راجع
+حدود [النشر](../../../README.md#connect-and-deploy-safely).
+
+## استكشاف الأخطاء وإصلاحها
+
+- إذا تعذّر بدء المستمع لأن المنفذ 3001 مشغول، فأوقف الخادم الآخر
+  أو اضبط `PORT` وحدّث عنوان URL للعميل.
+- إذا تعذّر على Inspector الاتصال، فتحقق من أن الخادم يعمل وأنك
+  حددت HTTP لعنوان URL الخاص بـ loopback أو stdio لأمر Python.
+- إذا أبلغت أداة عن موقع غير صالح، فقدم سلسلة غير فارغة لا يتجاوز طولها
+  120 حرفًا. المورد المفقود خطأ بروتوكولي، وليس بيانات طقس.
+
+عُد إلى [المختبر 3](../../README.md).
 
 ---
 

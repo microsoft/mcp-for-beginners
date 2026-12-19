@@ -22,7 +22,6 @@ bevor er auf einen geschützten MCP-Server zugreift:
 - **Dynamische Clientregistrierung (DCR)** fordert den Autorisierungsserver auf, zur Laufzeit
   eine opake Client-ID auszustellen. MCP `2026-07-28` behält DCR nur aus Gründen der Abwärtskompatibilität bei.
 
-
 Das Beispiel verwendet das stabile MCP-TypeScript-SDK v2 und das zustandslose
 MCP-Anforderungsmodell `2026-07-28`. Es ist für einen externen OAuth-2.1-/OpenID-
 Connect-Autorisierungsserver wie Auth0 konzipiert. Der MCP-Server ist ein Ressourcenserver:
@@ -109,14 +108,14 @@ test/
 ## Voraussetzungen
 
 - Node.js **26.14.0 LTS** oder neuer. Die Skripte verwenden `--env-file` und `--import`.
-- Einen OAuth-2.1-/OpenID-Connect-Autorisierungsserver, der Folgendes unterstützt:
-  - Autorisierungscode-Flow mit S256-PKCE.
-  - OAuth Protected Resource Metadata und Resource Indicators.
+- Ein OAuth 2.1/OpenID-Connect-Autorisierungsserver, der Folgendes unterstützt:
+  - Authorization-Code-Flow mit S256 PKCE.
+  - OAuth-Metadaten geschützter Ressourcen und Ressourcenindikatoren.
   - JWT-Zugriffstoken und einen JWKS-Endpunkt.
-  - CIMD sowie DCR, wenn Sie den veralteten Fallback vergleichen möchten.
-- MCP Inspector **2.17.0** oder einen anderen ausdrücklich modernen MCP-`2026-07-28`-Client.
-- Eine öffentliche HTTPS-URL für das CIMD-Dokument. Ein Entwicklungstunnel eignet sich
-  für das Lab; verwenden Sie in der Produktion eine stabile Domain.
+  - CIMD sowie DCR, wenn du den Legacy-Fallback vergleichen möchtest.
+- MCP Inspector **2.18.0** oder einen anderen ausdrücklich modernen MCP `2026-07-28` Client.
+- Eine öffentliche HTTPS-URL für das CIMD-Dokument. Ein Entwicklungstunnel ist geeignet
+  für das Lab; verwende in der Produktion eine stabile Domain.
 
 ## Installation und Tests
 
@@ -161,8 +160,8 @@ manuell überprüft werden.
 
 ### Inspector-Integration
 
-Setzen Sie `INSPECTOR_CLI` auf den absoluten Pfad zu einem installierten oder aus dem Quellcode erstellten Inspector-
-CLI-Einstiegspunkt 2.17.0 und führen Sie dann Folgendes aus:
+Setze `INSPECTOR_CLI` auf den absoluten Pfad eines installierten oder aus dem Quellcode erstellten Inspector-
+2.18.0-CLI-Einstiegspunkts, und führe dann Folgendes aus:
 
 ```powershell
 $env:INSPECTOR_CLI = "C:\path\to\inspector\clients\cli\build\index.js"
@@ -280,14 +279,14 @@ dessen Weiterleitungs-URI validieren, bevor er ein Token ausstellt.
 Starten Sie MCP Inspector:
 
 ```bash
-npx @modelcontextprotocol/inspector@2.17.0
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
 Verwenden Sie Streamable HTTP und verbinden Sie sich mit `http://127.0.0.1:3001/mcp`.
-Verwenden Sie Inspector 2.17.0 im **modernen** Protokollmodus; wählen Sie keinen automatischen
-Fallback auf veraltete Versionen. Wenn die Registry 2.17.0 noch nicht veröffentlicht hat, verwenden Sie stattdessen die
-[offizielle Release-Quelle](https://github.com/modelcontextprotocol/inspector/releases/tag/2.17.0),
-statt einen älteren Inspector einzusetzen.
+Verwenden Sie Inspector 2.18.0 im **modernen** Protokollmodus; wählen Sie nicht die automatische
+Legacy-Ausweichoption. Wenn die Registry 2.18.0 noch nicht veröffentlicht hat, verwenden Sie die
+[offizielle Release-Quelle](https://github.com/modelcontextprotocol/inspector/releases/tag/2.18.0)
+anstatt einen älteren Inspector einzusetzen.
 
 ### CIMD (bevorzugt)
 
@@ -415,7 +414,6 @@ ersetzt die Tokenvalidierung oder Autorisierung durch den Ressourcenserver.
 **Zurück:** [Lektion zu Sicherheit](../../README.md) und
 [OAuth-Lektion](../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 **Weiter:** [Microsoft Entra-Sicherheit](../../../05-AdvancedTopics/mcp-security-entra/README.md).
-
 
 ---
 

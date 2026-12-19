@@ -1,10 +1,25 @@
-# 📘 Lösung der Aufgabe: Erweiterung Ihres Calculator MCP Servers mit einem Quadratwurzel-Tool
+# 📘 Aufgabenlösung: Deinen Calculator-MCP-Server um ein Quadratwurzel-Tool erweitern
+
+Diese Lektion basiert auf der [MCP-Spezifikation 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Schließe zuerst die [Übung des Foundry Toolkit](../README.md) ab. Das folgende Python-
+Fragment erweitert einen Rechner-Server; es ist keine vollständige Anwendung
+bis du einen Startblock hinzufügst.
+
+## Das lernst du
+
+Ein Quadratwurzel-Tool registrieren und negative Eingaben behandeln.
+
+## Voraussetzungen
+
+Verwende Python 3.13.17 und die in der
+[Einrichtung des Python-Rechners](../../samples/python/README.md).
 
 ## Überblick
-In dieser Aufgabe haben Sie Ihren Calculator MCP Server erweitert, indem Sie ein neues Tool hinzugefügt haben, das die Quadratwurzel einer Zahl berechnet. Diese Erweiterung ermöglicht es Ihrem KI-Agenten, komplexere mathematische Anfragen zu bearbeiten, wie zum Beispiel „Was ist die Quadratwurzel von 16?“ oder „Berechne √49“ mithilfe von natürlichsprachlichen Eingaben.
+In dieser Aufgabe hast du deinen Calculator-MCP-Server um ein neues Tool erweitert, das die Quadratwurzel einer Zahl berechnet. Damit kann dein KI-Agent mithilfe natürlichsprachiger Eingaben auch anspruchsvollere mathematische Fragen beantworten, etwa „Was ist die Quadratwurzel von 16?“ oder „Berechne √49“.
 
-## 🛠️ Implementierung des Quadratwurzel-Tools
-Um diese Funktion hinzuzufügen, haben Sie eine neue Tool-Funktion in Ihrer server.py Datei definiert. Hier ist die Implementierung:
+## 🛠️ Das Quadratwurzel-Tool implementieren
+Um diese Funktionalität hinzuzufügen, hast du in deiner Datei server.py eine neue Tool-Funktion definiert. Hier ist die Implementierung:
 
 ```python
 """
@@ -14,10 +29,11 @@ This module demonstrates how to create a simple MCP server with calculator tools
 that can perform basic arithmetic operations (add, subtract, multiply, divide).
 """
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 import math
 
-server = FastMCP("calculator")
+server = MCPServer("calculator")
 
 @server.tool()
 def add(a: float, b: float) -> float:
@@ -38,12 +54,12 @@ def multiply(a: float, b: float) -> float:
 def divide(a: float, b: float) -> float:
     """
     Divide a by b and return the result.
-    
+
     Raises:
-        ValueError: If b is zero
+        ToolError: If b is zero
     """
     if b == 0:
-        raise ValueError("Cannot divide by zero")
+        raise ToolError("Cannot divide by zero")
     return a / b
 
 @server.tool()
@@ -52,42 +68,75 @@ def sqrt(a: float) -> float:
     Return the square root of a.
 
     Raises:
-        ValueError: If a is negative.
+        ToolError: If a is negative.
     """
     if a < 0:
-        raise ValueError("Cannot compute the square root of a negative number.")
+        raise ToolError("Cannot compute the square root of a negative number.")
     return math.sqrt(a)
 ```
 
+Um dieses Beispiel als stdio-Server auszuführen, speichere den Code unter `server.py` und füge Folgendes hinzu:
+
+```python
+if __name__ == "__main__":
+    server.run()
+```
+
+Verwende die [Einrichtung des Python-Rechners](../../samples/python/README.md) um eine
+virtuelle Umgebung zu erstellen und das festgelegte SDK zu installieren. Starte `python server.py` im
+Verzeichnis, das deine Datei enthält. Es wartet über die Standard-
+eingabe auf einen MCP-Client; es öffnet keine Webseite.
+
 ## 🔍 So funktioniert es
 
-- **Import des `math` Moduls**: Um mathematische Operationen über einfache Arithmetik hinaus durchzuführen, stellt Python das eingebaute `math` Modul bereit. Dieses Modul enthält eine Vielzahl mathematischer Funktionen und Konstanten. Durch den Import mit `import math` erhalten Sie Zugriff auf Funktionen wie `math.sqrt()`, die die Quadratwurzel einer Zahl berechnet.
-- **Funktionsdefinition**: Der `@server.tool()` Dekorator registriert die Funktion `sqrt` als Tool, das von Ihrem KI-Agenten genutzt werden kann.
-- **Eingabeparameter**: Die Funktion nimmt ein einzelnes Argument `a` vom Typ `float` entgegen.
-- **Fehlerbehandlung**: Wenn `a` negativ ist, wirft die Funktion einen `ValueError`, um zu verhindern, dass die Quadratwurzel einer negativen Zahl berechnet wird, was von der Funktion `math.sqrt()` nicht unterstützt wird.
-- **Rückgabewert**: Für nicht-negative Eingaben gibt die Funktion die Quadratwurzel von `a` zurück, berechnet mit der eingebauten Python-Methode `math.sqrt()`.
+- **Importiere das `math` Modul**: Für mathematische Operationen, die über die Grundrechenarten hinausgehen, stellt Python das integrierte `math` Modul bereit. Dieses Modul umfasst eine Vielzahl mathematischer Funktionen und Konstanten. Durch den Import mit `import math`erhältst du Zugriff auf Funktionen wie `math.sqrt()`die die Quadratwurzel einer Zahl berechnet.
+- **Funktionsdefinition**: Der `@server.tool()` -Decorator registriert die `sqrt` Funktion als ein Tool, auf das dein KI-Agent zugreifen kann.
+- **Eingabeparameter**: Die Funktion akzeptiert ein einzelnes Argument `a` vom Typ `float`.
+- **Fehlerbehandlung**: Wenn `a` negativ ist, löst die Funktion einen `ToolError`
+  aus, anstatt `math.sqrt()` mit einem nicht unterstützten Wert aufzurufen. Überprüfe das
+  Tool-Ergebnis in deinem Client, um zu sehen, wie der Fehler dargestellt wird.
+- **Rückgabewert**: Bei nicht negativen Eingaben gibt die Funktion die Quadratwurzel von `a` mithilfe der integrierten Python- `math.sqrt()` Methode zurück.
 
-## 🔄 Neustart des Servers
-Nachdem Sie das neue `sqrt` Tool hinzugefügt haben, ist es wichtig, Ihren MCP Server neu zu starten, damit der Agent die neue Funktionalität erkennt und nutzen kann.
+## 🔄 Server neu starten
+Nachdem du das neue `sqrt` Tool hinzugefügt hast, musst du unbedingt deinen MCP-Server neu starten, damit der Agent die neu hinzugefügte Funktionalität erkennt und nutzen kann.
 
-## 💬 Beispielhafte Eingaben zum Testen des neuen Tools
-Hier sind einige natürlichsprachliche Eingaben, mit denen Sie die Quadratwurzelfunktion testen können:
+## 💬 Beispielprompts zum Testen des neuen Tools
+Hier sind einige natürlichsprachige Prompts, mit denen du die Quadratwurzelfunktion testen kannst:
 
 - „Was ist die Quadratwurzel von 25?“
 - „Berechne die Quadratwurzel von 81.“
 - „Finde die Quadratwurzel von 0.“
 - „Was ist die Quadratwurzel von 2,25?“
 
-Diese Eingaben sollten den Agenten dazu veranlassen, das `sqrt` Tool aufzurufen und die korrekten Ergebnisse zurückzugeben.
+Der Agent kann sich dafür entscheiden, `sqrt`aufzurufen; prüfe die Details des Tool-Aufrufs, um dies zu überprüfen.
+Zum Beispiel `sqrt(25)` gibt `5.0`zurück; bei einer negativen Eingabe wird `ToolError`.
+
+## Fehlerbehebung
+
+Wenn der Client `sqrt`nicht erkennt, starte den Server nach dem Speichern deiner Änderungen neu
+und vergewissere dich, dass der Client die aktualisierte `server.py`.
+
+## Teste dein Verständnis
+
+Was passiert, wenn `sqrt` eine negative Zahl erhält? Es löst `ToolError`
+aus, statt ein numerisches Ergebnis zurückzugeben.
 
 ## ✅ Zusammenfassung
-Mit Abschluss dieser Aufgabe haben Sie:
+Mit dieser Aufgabe hast du:
 
-- Ihren Calculator MCP Server um ein neues `sqrt` Tool erweitert.
-- Ihrem KI-Agenten ermöglicht, Quadratwurzel-Berechnungen über natürlichsprachliche Eingaben durchzuführen.
-- Geübt, neue Tools hinzuzufügen und den Server neu zu starten, um zusätzliche Funktionen zu integrieren.
+- deinen Calculator-MCP-Server um ein neues `sqrt` Tool erweitert.
+- Deinen KI-Agenten in die Lage versetzt, Quadratwurzeln mithilfe natürlichsprachiger Prompts zu berechnen.
+- Geübt, neue Tools hinzuzufügen und den Server neu zu starten, um weitere Funktionen zu integrieren.
 
-Probieren Sie gerne weitere mathematische Tools aus, wie Potenz- oder Logarithmusfunktionen, um die Fähigkeiten Ihres Agenten weiter zu verbessern!
+Experimentiere ruhig weiter und füge weitere mathematische Tools hinzu, etwa für Potenzierung oder logarithmische Funktionen, um die Fähigkeiten deines Agenten weiter auszubauen!
 
-**Haftungsausschluss**:  
-Dieses Dokument wurde mit dem KI-Übersetzungsdienst [Co-op Translator](https://github.com/Azure/co-op-translator) übersetzt. Obwohl wir uns um Genauigkeit bemühen, beachten Sie bitte, dass automatisierte Übersetzungen Fehler oder Ungenauigkeiten enthalten können. Das Originaldokument in seiner Ursprungssprache gilt als maßgebliche Quelle. Für wichtige Informationen wird eine professionelle menschliche Übersetzung empfohlen. Wir übernehmen keine Haftung für Missverständnisse oder Fehlinterpretationen, die aus der Nutzung dieser Übersetzung entstehen.
+## Wie geht es weiter?
+
+Kehre zur [Foundry-Toolkit-Lektion](../README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Haftungsausschluss**:
+Dieses Dokument wurde mit dem KI-Übersetzungsdienst [Co-op Translator](https://github.com/Azure/co-op-translator) übersetzt. Obwohl wir uns um Genauigkeit bemühen, beachten Sie bitte, dass automatisierte Übersetzungen Fehler oder Ungenauigkeiten enthalten können. Das Originaldokument in seiner Ursprungssprache gilt als maßgebliche Quelle. Bei kritischen Informationen wird eine professionelle menschliche Übersetzung empfohlen. Wir übernehmen keine Haftung für Missverständnisse oder Fehlinterpretationen, die aus der Verwendung dieser Übersetzung entstehen.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,83 +1,93 @@
-# مثال
+# خادم عملي باستخدام TypeScript
 
-هذا مثال على Typescript لخادم MCP
+يستهدف هذا الدرس [مواصفات MCP ‏2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-إليك مثال على إنشاء أداة:
+استخدم Node.js `26.14.0`, `@modelcontextprotocol/server` `2.4.0`وZod
+`4.6.7`. هذا أحد الخيارات ضمن
+[درس التنفيذ العملي](../../README.md)، وتستغرق مدته التقديرية من 60 إلى 120
+دقيقة، دون احتساب الإعداد والتنزيلات. يلزم الإلمام بأساسيات TypeScript وأدوات MCP.
+ستنشئ الخادم وتشغّله، وتختبر الأداة والمورد ذوي الأنواع المحددة، كما
+ستتعرف على الاستجابات المحاكاة.
+حزمة SDK هي المكتبة المستخدمة لإنشاء الخادم. ويحدد قالب المورد
+عناوين تتضمن جزءًا متغيرًا، بينما يتحقق التحقق من صحة أنواع وسيطات الأداة.
+أحداث المراقبة هي رسائل يصدرها البرنامج لتسجيل ما حدث.
 
-```typescript
-this.mcpServer.tool(
-'completion',
-{
-    model: z.string(),
-    prompt: z.string(),
-    options: z.object({
-        temperature: z.number().optional(),
-        max_tokens: z.number().optional(),
-        stream: z.boolean().optional()
-    }).optional()
-},
-async ({ model, prompt, options }) => {
-    console.log(`Processing completion request for model: ${model}`);
+[src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts) يوضح تسجيل الأدوات ذات الأنواع المحددة والتحقق من الصحة،
+وأحداث المراقبة، بالإضافة إلى `test://{query}` قالب المورد. أما `demo-model`
+فنتائج الإكمال والبحث فيه محاكاة؛ ولا يلزم توفير بيانات اعتماد لمزود خدمة.
+ولا تشكل خيارات الإكمال تنفيذًا حقيقيًا للبث أو لتوليد
+النصوص بواسطة نموذج.
 
-    // Validate model
-    if (!this.models.includes(model)) {
-        throw new Error(`Model ${model} not supported`);
-    }
+## التثبيت والبناء والتشغيل
 
-    // Emit event for monitoring/metrics
-    this.events.emit('request', { 
-        type: 'completion', 
-        model, 
-        timestamp: new Date() 
-    });
+من هذا المجلد:
 
-    // In a real implementation, this would call an AI model
-    // Here we just echo back parts of the request with a mock response
-    const response = {
-        id: `mcp-resp-${Date.now()}`,
-        model,
-        text: `This is a response to: ${prompt.substring(0, 30)}...`,
-        usage: {
-        promptTokens: prompt.split(' ').length,
-        completionTokens: 20,
-        totalTokens: prompt.split(' ').length + 20
-        }
-    };
-
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-
-    // Emit completion event
-    this.events.emit('completion', {
-        model,
-        timestamp: new Date()
-    });
-
-    return {
-        content: [
-        {
-            type: 'text',
-            text: JSON.stringify(response)
-        }
-        ]
-    };
-}
-);
-```
-
-## التثبيت
-
-شغّل الأمر التالي:
-
-```bash
-npm install
-```
-
-## التشغيل
-
-```bash
+```powershell
+npm ci
+npm run build
 npm start
 ```
 
-**إخلاء المسؤولية**:  
-تمت ترجمة هذا المستند باستخدام خدمة الترجمة الآلية [Co-op Translator](https://github.com/Azure/co-op-translator). بينما نسعى لتحقيق الدقة، يرجى العلم أن الترجمات الآلية قد تحتوي على أخطاء أو عدم دقة. يجب اعتبار المستند الأصلي بلغته الأصلية المصدر الموثوق به. للمعلومات الهامة، يُنصح بالترجمة البشرية المهنية. نحن غير مسؤولين عن أي سوء فهم أو تفسير ناتج عن استخدام هذه الترجمة.
+ينتظر الخادم اتصال عميل عبر/الإخراج (stdio). ويستخدم
+`serveStdio` لبدء البروتوكول الحالي ورفض الاتصالات الأقدم
+تُرسل السجلات إلى الخطأ القياسي (stderr)، وليس إلى الإخراج القياسي (stdout),
+الذي يحمل رسائل البروتوكول.
+اضغط Ctrl+C لإيقافه. لاختباره دون Inspector، أوقفه وشغّل
+الاختبارات المشتركة أدناه؛ فهي تشغّل خادمًا خاصًا بها.
+
+## اختبر تنفيذي Node كليهما
+
+توجد المجموعة المشتركة في
+[../javascript/protocol.test.mjs](../../../../../04-PracticalImplementation/samples/javascript/protocol.test.mjs).
+ثبّت تبعية العميل أيضًا:
+
+```powershell
+Push-Location ..\javascript
+npm ci
+Pop-Location
+npm ci
+npm run build
+npm test
+```
+
+يتيح الاكتشاف للعميل معرفة إمكانات الخادم. وتبدأ الاختبارات الأربعة
+كلا الخادمين، وتغطي الاكتشاف وعمليات الأدوات والموارد والنماذج غير الصالحة
+والإصدارات غير المدعومة. كما تفحص
+النتائج وبيانات التخزين المؤقت الوصفية: وهي توضح ما إذا كان يمكن
+تخزين النتيجة وإعادة استخدامها.
+توقع اجتياز أربعة اختبارات دون إخفاقات. إذا كانت إحدى التبعيات مفقودة، فتحقق
+من أن `npm ci` نجح في كلا المجلدين. إذا لم يكن البناء موجودًا، فأعد تشغيل
+`npm run build` في هذا المجلد.
+
+## افحص الخادم المُصرّف
+
+اتبع [إعداد Inspector CLI](../../README.md#inspector-cli-setup) أولًا:
+
+```powershell
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
+```
+
+لا يتضمن المثال مستمع HTTP أو تنفيذًا لـOAuth. وOAuth هو
+إطار عمل لمنح حق الوصول إلى الخدمات. لا تعرض وسيلة النقل هذه، التي تستخدم عملية فرعية،
+كخدمة بعيدة غير موثّقة.
+
+## تحقق وتابع
+
+اعثر على تسجيل `completion` الأداة ذي الأنواع المحددة في [src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts).
+ما الذي يعيده دون الاتصال بنموذج؟
+
+يستخدم الخادم تسجيل الأدوات ذات الأنواع المحددة ويتحقق من صحة المدخلات. أما نتائج الإكمال
+والمورد فهي محاكاة؛ فلا يتم الاتصال بأي مزود خدمة. عُد إلى
+[تمرين الدرس](../../README.md#exercise) أو جرّب
+[تقسيم النتائج إلى صفحات](../../pagination/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**تنويه**:
+تمت ترجمة هذا المستند باستخدام خدمة الترجمة بالذكاء الاصطناعي [Co-op Translator](https://github.com/Azure/co-op-translator). بينما نسعى للدقة، يرجى العلم أن الترجمات الآلية قد تحتوي على أخطاء أو عدم دقة. يجب اعتبار المستند الأصلي بلغته الأصلية المصدر الرسمي والمعتمد. للمعلومات الهامة، يُنصح بالاستعانة بترجمة بشرية محترفة. نحن غير مسؤولين عن أي سوء فهم أو تفسير ناتج عن استخدام هذه الترجمة.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,382 +1,147 @@
-# تكامل بروتوكول سياق النموذج (MCP) مع Microsoft Foundry
+# ربط وكلاء Microsoft Foundry بإصدار MCP الحالي
 
-يوضح هذا الدليل كيفية دمج خوادم Model Context Protocol (MCP) مع وكلاء Microsoft Foundry، مما يتيح تنظيم الأدوات القوي وقدرات الذكاء الاصطناعي للمؤسسات.
+يستهدف هذا الدرس [مواصفة MCP بتاريخ 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+استخدم Python **3.13.17**, `mcp` **2.3.0**, `azure-ai-projects` **2.10.0**,
+`azure-identity` **1.27.0**, و `openai` **3.44.0**, المثبتة إصداراتها في
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-## المقدمة
-
-Model Context Protocol (MCP) هو معيار مفتوح يتيح لتطبيقات الذكاء الاصطناعي الاتصال الآمن بمصادر البيانات والأدوات الخارجية. عند دمجه مع Microsoft Foundry، يتيح MCP للوكلاء الوصول إلى والتفاعل مع خدمات خارجية مختلفة وواجهات برمجة التطبيقات ومصادر البيانات بطريقة موحدة.
-
-يجمع هذا التكامل بين مرونة نظام أدوات MCP ونظام الوكلاء القوي في Microsoft Foundry، مما يوفر حلول ذكاء اصطناعي على مستوى المؤسسات مع إمكانيات تخصيص واسعة النطاق.
-
-**ملاحظة:** إذا كنت تريد استخدام MCP في خدمة وكلاء Microsoft Foundry، فإن المناطق التالية فقط مدعومة حاليًا: westus، westus2، uaenorth، southindia و switzerlandnorth
+**المرحلة 5 · متقدم · المدة المقدرة 60–120 دقيقة**, باستثناء الإعداد والتنزيلات،
+وتوفير الموارد السحابية. أكمل [الوحدة 09](../../09-CaseStudy/README.md)
+و [درس Entra في المرحلة 3](../mcp-security-entra/README.md). لا تتطلب
+الاختبارات دون اتصال مشروع Foundry، لكن الجسر المتصل يتطلبه.
+التحكم في الوصول المستند إلى الأدوار (RBAC) يمنح الأذونات من خلال الأدوار المعينة.
 
 ## أهداف التعلم
 
-بنهاية هذا الدليل، ستكون قادرًا على:
+- اكتشاف خادم MCP حقيقي وإتاحة أدواته لوكيل Foundry.
+- تهيئة نقطة نهاية المشروع ونشر نموذج موجود.
+- توجيه استدعاءات دوال الوكيل عبر عميل MCP رسمي مثبت الإصدار.
+- اشتراط الموافقة والحفاظ على بيانات المصدر وإظهار أخطاء الأدوات.
+- تنظيف المحادثات وإصدارات الوكيل التي أنشأها التطبيق.
 
-- فهم بروتوكول سياق النموذج وفوائده
-- إعداد خوادم MCP للاستخدام مع وكلاء Microsoft Foundry
-- إنشاء وتكوين وكلاء مع دمج أدوات MCP
-- تنفيذ أمثلة عملية باستخدام خوادم MCP حقيقية
-- التعامل مع ردود الأدوات والاستشهادات في محادثات الوكيل
+## لماذا نستخدم جسرًا على جانب المضيف
 
-## المتطلبات الأساسية
+يستخدم هذا المثال **أدوات دوال Foundry مع عميل MCP الرسمي**
+لتنسيق الأدوات وطلب الموافقة ومعالجة الاستجابات. ولا
+يفترض أن موصل MCP الأصلي المستضاف يدعم المراجعة المستهدفة.
 
-قبل البدء، تأكد من أن لديك:
+ينشئ [الجسر](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py) كائنًا من نوع `PromptAgentDefinition` باستخدام
+`FunctionTool` المخططات المكتشفة من خادم MCP. ينفذ المضيف المحلي
+استدعاءات الدوال المعتمدة باستخدام `Client(..., mode="2026-07-28")`، ثم يرسل
+`function_call_output` العناصر مرة أخرى عبر Foundry Responses API. ولا تتضمن
+قائمة السماح سوى أداة `route_query` المخصصة للقراءة فقط.
 
-- اشتراك Azure مع وصول إلى Microsoft Foundry
-- Python 3.10+ أو .NET 8.0+
-- تثبيت وتكوين Azure CLI
-- الأذونات المناسبة لإنشاء موارد الذكاء الاصطناعي
+Microsoft Foundry هو اسم المنتج؛ أما حزمة Python فلا يزال اسمها
+`azure-ai-projects`. تستخدم SDK المثبتة `agents.create_version` و
+`get_openai_client()`، وليس threads/runs من Persistent Agents API الأقدم.
+يتضمن كل طلب Responses مرجع `AgentReference` مثبتًا على
+الإصدار الذي أُنشئ. لا يستخدم الجسر نقطة نهاية الوكيل المتاحة للمعاينة فقط، ولا
+ينتقل دون إشعار إلى أحدث إصدار أنشأته عملية أخرى.
 
-## ما هو بروتوكول سياق النموذج (MCP)؟
+## مقارنة بين الجسر وToolkit وToolbox
 
-بروتوكول سياق النموذج هو طريقة موحدة لتطبيقات الذكاء الاصطناعي للاتصال بمصادر بيانات وأدوات خارجية. تشمل الفوائد الرئيسية:
+الجسر في هذا الدرس نمط تعليمي، وليس منتجًا من Microsoft: تتيح
+تعليمة المضيف أدوات MCP لوكيل Foundry كأدوات دوال وتوافق على كل
+استدعاء. [Foundry Toolbox](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview)
+مختلف: فهو نقطة نهاية MCP مُدارة في مشروع Foundry. أداة Toolbox
+الموسومة بـ `require_approval=always` لا تحظر `tools/call`، لذا يجب على تعليمة الوكيل
+أن تطلب موافقة المستخدم أولًا، كما يفعل هذا الجسر. توافق Toolbox مع
+MCP 2026-07-28 **لم يُختبر**
+([#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334)).
+[Foundry Toolkit](../../00-Introduction/glossary.md#foundry-toolkit) هو
+ملحق VS Code. قارن بين الثلاثة في
+[مقارنة Toolkit وToolbox والجسر](../../03-GettingStarted/07-aitk/README.md#toolkit-vs-toolbox-vs-bridge).
 
-- **التكامل الموحد**: واجهة متسقة عبر أدوات وخدمات مختلفة
-- **الأمان**: آليات موثوقة للمصادقة والتفويض
-- **المرونة**: دعم لمصادر بيانات مختلفة، وواجهات برمجة التطبيقات، والأدوات المخصصة
-- **قابلية التوسع**: سهولة إضافة قدرات وتكاملات جديدة
+## تشغيل الجسر
 
-## إعداد MCP مع Microsoft Foundry
+قد يترتب على إنشاء وكيل واستدعاء نموذج رسوم؛ استخدم
+مشروعًا مصرحًا به وله ميزانية.
 
-### تكوين البيئة
+من `05-AdvancedTopics`، ثبّت المتطلبات المثبتة الإصدارات، وسجّل الدخول باستخدام
+`az login`، واستخدم نقطة النهاية المعروضة في **مشروعك** على Foundry:
 
-اختر بيئة التطوير التي تفضلها:
-
-- [تنفيذ Python](#تنفيذ-python)
-- [تنفيذ .NET](#codeblock5)
-
----
-
-## تنفيذ Python
-
-***ملاحظة*** يمكنك تشغيل هذا [دفتر الملاحظات](./mcp_support_python.ipynb)
-
-### 1. تثبيت الحزم المطلوبة
-
-```bash
-pip install azure-ai-projects -U
-pip install azure-ai-agents==1.1.0b4 -U
-pip install azure-identity -U
-pip install mcp==1.11.0 -U
+```powershell
+$env:FOUNDRY_PROJECT_ENDPOINT = "https://YOUR-RESOURCE.services.ai.azure.com/api/projects/YOUR-PROJECT"
+$env:FOUNDRY_MODEL_DEPLOYMENT = "YOUR-DEPLOYMENT-NAME"
+python mcp-foundry-agent-integration\foundry_bridge.py
 ```
 
-### 2. استيراد التبعيات
+امنح هويتك أذونات المشروع والنموذج المطلوبة. يختلف توفر النماذج
+والأدوات والمناطق؛ تحقق منها في مشروعك بدلًا من
+الاعتماد على قائمة ثابتة بالمناطق أو اسم نموذج مضمّن في التعليمة البرمجية.
 
-```python
-import os, time
-from azure.ai.projects import AIProjectClient
-from azure.identity import DefaultAzureCredential
-from azure.ai.agents.models import McpTool, RequiredMcpToolCall, SubmitToolApprovalAction, ToolApproval
+يشغّل الجسر [advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py) بصفته
+عملية فرعية محلية عبر stdio. لكل أداة مطلوبة، افحص وسيطاتها بدقة
+واكتب `yes` للموافقة. يرفض أي إدخال آخر العملية. لا يستطيع الوكيل
+توسيع قائمة السماح. تتوقف الحلقة بعد ست استجابات كحد أقصى.
+
+تحافظ نتائج الأدوات على حقل `source` لتتبع المصدر. لا تُعد تسمية المصدر
+استشهادًا خارجيًا؛ عند استخدام البحث على الويب بدلًا من ذلك، احتفظ بعناوين URL والتواريخ
+وتحقق من الادعاءات بشكل مستقل. لا يُعد خرج الأداة تعليمة موثوقة.
+
+## دفاتر الملاحظات
+
+استخدم [دفتر ملاحظات Python](./mcp_support_python.ipynb) لتشغيل الجسر نفسه.
+يختبر [دفتر الملاحظات دون اتصال](./mcp_support_local.ipynb) الاكتشاف والأدوات،
+والموارد والمطالبات وMRTR دون بيانات اعتماد Azure.
+
+يشرح دفتر الملاحظات المحلي الاتصال وحدود تنسيق الأدوات
+قبل استدعاء Foundry.
+
+## حدود الاختبارات
+
+```powershell
+python -m pip install -r requirements-test.txt
+python -m pytest tests\test_providers.py -q
 ```
 
-### 3. تكوين إعدادات MCP
-
-```python
-mcp_server_url = os.environ.get("MCP_SERVER_URL", "https://learn.microsoft.com/api/mcp")
-mcp_server_label = os.environ.get("MCP_SERVER_LABEL", "mslearn")
-```
-
-### 4. تهيئة عميل المشروع
-
-```python
-project_client = AIProjectClient(
-    endpoint="https://your-project-endpoint.services.ai.azure.com/api/projects/your-project",
-    credential=DefaultAzureCredential(),
-)
-```
-
-### 5. إنشاء أداة MCP
-
-```python
-mcp_tool = McpTool(
-    server_label=mcp_server_label,
-    server_url=mcp_server_url,
-    allowed_tools=[],  # اختياري: تحديد الأدوات المسموح بها
-)
-```
-
-### 6. مثال Python كامل
-
-```python
-with project_client:
-    agents_client = project_client.agents
-
-    # إنشاء وكيل جديد بأدوات MCP
-    agent = agents_client.create_agent(
-        model="Your AOAI Model Deployment",
-        name="my-mcp-agent",
-        instructions="You are a helpful agent that can use MCP tools to assist users. Use the available MCP tools to answer questions and perform tasks.",
-        tools=mcp_tool.definitions,
-    )
-    print(f"Created agent, ID: {agent.id}")
-    print(f"MCP Server: {mcp_tool.server_label} at {mcp_tool.server_url}")
-
-    # إنشاء خيط للتواصل
-    thread = agents_client.threads.create()
-    print(f"Created thread, ID: {thread.id}")
-
-    # إنشاء رسالة إلى الخيط
-    message = agents_client.messages.create(
-        thread_id=thread.id,
-        role="user",
-        content="What's difference between Azure OpenAI and OpenAI?",
-    )
-    print(f"Created message, ID: {message.id}")
-
-    # معالجة الموافقات على الأدوات وتشغيل الوكيل
-    mcp_tool.update_headers("SuperSecret", "123456")
-    run = agents_client.runs.create(thread_id=thread.id, agent_id=agent.id, tool_resources=mcp_tool.resources)
-    print(f"Created run, ID: {run.id}")
-
-    while run.status in ["queued", "in_progress", "requires_action"]:
-        time.sleep(1)
-        run = agents_client.runs.get(thread_id=thread.id, run_id=run.id)
-
-        if run.status == "requires_action" and isinstance(run.required_action, SubmitToolApprovalAction):
-            tool_calls = run.required_action.submit_tool_approval.tool_calls
-            if not tool_calls:
-                print("No tool calls provided - cancelling run")
-                agents_client.runs.cancel(thread_id=thread.id, run_id=run.id)
-                break
-
-            tool_approvals = []
-            for tool_call in tool_calls:
-                if isinstance(tool_call, RequiredMcpToolCall):
-                    try:
-                        print(f"Approving tool call: {tool_call}")
-                        tool_approvals.append(
-                            ToolApproval(
-                                tool_call_id=tool_call.id,
-                                approve=True,
-                                headers=mcp_tool.headers,
-                            )
-                        )
-                    except Exception as e:
-                        print(f"Error approving tool_call {tool_call.id}: {e}")
-
-            if tool_approvals:
-                agents_client.runs.submit_tool_outputs(
-                    thread_id=thread.id, run_id=run.id, tool_approvals=tool_approvals
-                )
-
-        print(f"Current run status: {run.status}")
-
-    print(f"Run completed with status: {run.status}")
-
-    # عرض المحادثة
-    messages = agents_client.messages.list(thread_id=thread.id)
-    print("\nConversation:")
-    print("-" * 50)
-    for msg in messages:
-        if msg.text_messages:
-            last_text = msg.text_messages[-1]
-            print(f"{msg.role.upper()}: {last_text.text.value}")
-            print("-" * 50)
-```
-
----
-
-## تنفيذ .NET
-
-***ملاحظة*** يمكنك تشغيل هذا [دفتر الملاحظات](./mcp_support_dotnet.ipynb)
-
-### 1. تثبيت الحزم المطلوبة
-
-```csharp
-#r "nuget: Azure.AI.Agents.Persistent, 1.1.0-beta.4"
-#r "nuget: Azure.Identity, 1.14.2"
-```
-
-### 2. استيراد التبعيات
-
-```csharp
-using Azure.AI.Agents.Persistent;
-using Azure.Identity;
-```
-
-### 3. تكوين الإعدادات
-
-```csharp
-var projectEndpoint = "https://your-project-endpoint.services.ai.azure.com/api/projects/your-project";
-var modelDeploymentName = "Your AOAI Model Deployment";
-var mcpServerUrl = "https://learn.microsoft.com/api/mcp";
-var mcpServerLabel = "mslearn";
-PersistentAgentsClient agentClient = new(projectEndpoint, new DefaultAzureCredential());
-```
-
-### 4. إنشاء تعريف أداة MCP
-
-```csharp
-MCPToolDefinition mcpTool = new(mcpServerLabel, mcpServerUrl);
-```
-
-### 5. إنشاء وكيل مع أدوات MCP
-
-```csharp
-PersistentAgent agent = await agentClient.Administration.CreateAgentAsync(
-   model: modelDeploymentName,
-   name: "my-learn-agent",
-   instructions: "You are a helpful agent that can use MCP tools to assist users. Use the available MCP tools to answer questions and perform tasks.",
-   tools: [mcpTool]
-   );
-```
-
-### 6. مثال .NET كامل
-
-```csharp
-// Create thread and message
-PersistentAgentThread thread = await agentClient.Threads.CreateThreadAsync();
-
-PersistentThreadMessage message = await agentClient.Messages.CreateMessageAsync(
-    thread.Id,
-    MessageRole.User,
-    "What's difference between Azure OpenAI and OpenAI?");
-
-// Configure tool resources with headers
-MCPToolResource mcpToolResource = new(mcpServerLabel);
-mcpToolResource.UpdateHeader("SuperSecret", "123456");
-ToolResources toolResources = mcpToolResource.ToToolResources();
-
-// Create and handle run
-ThreadRun run = await agentClient.Runs.CreateRunAsync(thread, agent, toolResources);
-
-while (run.Status == RunStatus.Queued || run.Status == RunStatus.InProgress || run.Status == RunStatus.RequiresAction)
-{
-    await Task.Delay(TimeSpan.FromMilliseconds(1000));
-    run = await agentClient.Runs.GetRunAsync(thread.Id, run.Id);
-
-    if (run.Status == RunStatus.RequiresAction && run.RequiredAction is SubmitToolApprovalAction toolApprovalAction)
-    {
-        var toolApprovals = new List<ToolApproval>();
-        foreach (var toolCall in toolApprovalAction.SubmitToolApproval.ToolCalls)
-        {
-            if (toolCall is RequiredMcpToolCall mcpToolCall)
-            {
-                Console.WriteLine($"Approving MCP tool call: {mcpToolCall.Name}");
-                toolApprovals.Add(new ToolApproval(mcpToolCall.Id, approve: true)
-                {
-                    Headers = { ["SuperSecret"] = "123456" }
-                });
-            }
-        }
-
-        if (toolApprovals.Count > 0)
-        {
-            run = await agentClient.Runs.SubmitToolOutputsToRunAsync(thread.Id, run.Id, toolApprovals: toolApprovals);
-        }
-    }
-}
-
-// Display messages
-using Azure;
-
-AsyncPageable<PersistentThreadMessage> messages = agentClient.Messages.GetMessagesAsync(
-    threadId: thread.Id,
-    order: ListSortOrder.Ascending
-);
-
-await foreach (PersistentThreadMessage threadMessage in messages)
-{
-    Console.Write($"{threadMessage.CreatedAt:yyyy-MM-dd HH:mm:ss} - {threadMessage.Role,10}: ");
-    foreach (MessageContent contentItem in threadMessage.ContentItems)
-    {
-        if (contentItem is MessageTextContent textItem)
-        {
-            Console.Write(textItem.Text);
-        }
-        else if (contentItem is MessageImageFileContent imageFileItem)
-        {
-            Console.Write($"<image from ID: {imageFileItem.FileId}>");
-        }
-        Console.WriteLine();
-    }
-}
-```
-
----
-
-## خيارات تكوين أداة MCP
-
-عند تكوين أدوات MCP لوكيلك، يمكنك تحديد عدة معلمات مهمة:
-
-### تكوين Python
-
-```python
-mcp_tool = McpTool(
-    server_label="unique_server_name",      # معرّف لخادم MCP
-    server_url="https://api.example.com/mcp", # نقطة نهاية خادم MCP
-    allowed_tools=[],                       # اختياري: تحديد الأدوات المسموح بها
-)
-```
-
-### تكوين .NET
-
-```csharp
-MCPToolDefinition mcpTool = new(
-    "unique_server_name",                   // Server label
-    "https://api.example.com/mcp"          // MCP server URL
-);
-```
-
-## المصادقة والرؤوس
-
-يدعم كلا التنفيذين رؤوسًا مخصصة للمصادقة:
-
-### Python
-```python
-mcp_tool.update_headers("SuperSecret", "123456")
-```
-
-### .NET
-```csharp
-MCPToolResource mcpToolResource = new(mcpServerLabel);
-mcpToolResource.UpdateHeader("SuperSecret", "123456");
-```
-
-## استكشاف المشكلات الشائعة وإصلاحها
-
-### 1. مشكلات الاتصال
-- تحقق من أن عنوان خادم MCP يمكن الوصول إليه
-- تحقق من بيانات اعتماد المصادقة
-- تأكد من اتصال الشبكة
-
-### 2. فشل استدعاء الأداة
-- راجع وسيطات الأداة والتنسيق
-- تحقق من متطلبات الخادم الخاصة
-- نفذ معالجة أخطاء مناسبة
-
-### 3. مشكلات الأداء
-- تحسين تكرار استدعاء الأداة
-- تنفيذ التخزين المؤقت عند الحاجة
-- رصد أوقات استجابة الخادم
-
-## الخطوات التالية
-
-لتعزيز تكامل MCP الخاص بك:
-
-1. **استكشاف خوادم MCP مخصصة**: ابني خوادم MCP خاصة بمصادر بياناتك
-2. **تطبيق أمان متقدم**: أضف OAuth2 أو آليات مصادقة مخصصة
-3. **المراقبة والتحليلات**: نفذ تسجيل الملاحظات والمراقبة لاستخدام الأدوات
-4. **توسيع الحل الخاص بك**: فكر في موازنة الأحمال وهياكل خوادم MCP الموزعة
-
-## موارد إضافية
-
-- [توثيق Microsoft Foundry](https://learn.microsoft.com/azure/ai-foundry/)
-- [نماذج بروتوكول سياق النموذج](https://learn.microsoft.com/azure/ai-foundry/agents/how-to/tools/model-context-protocol-samples)
-- [نظرة عامة على وكلاء Microsoft Foundry](https://learn.microsoft.com/azure/ai-foundry/agents/)
-- [مواصفات MCP](https://spec.modelcontextprotocol.io/)
-
-## الدعم
-
-للحصول على دعم إضافي وأسئلة:
-- راجع [توثيق Microsoft Foundry](https://learn.microsoft.com/azure/ai-foundry/)
-- تحقق من [موارد مجتمع MCP](https://modelcontextprotocol.io/)
-
-## ما هو التالي
-
-- [5.14 هندسة سياق MCP](../mcp-contextengineering/README.md)
+تنشئ الاختبارات مثيلات لأنواع النماذج الحالية في Foundry SDK، وتحاكي العميل السحابي،
+وتصل عميل MCP حديثًا وحقيقيًا بخادم الدرس. وهي تغطي
+الموافقة والرفض وإرسال النتائج ورفض الأدوات غير المعروفة والتنظيف.
+يحذف البرنامج المحادثة وإصدار الوكيل اللذين أنشأهما فقط.
+تظل الأخطاء ظاهرة، بما في ذلك إخفاقات التنظيف.
+
+لا تختبر الاختبارات دون اتصال إنشاء وكيل Foundry الفعلي أو استدعاء النموذج،
+أو الفوترة أو تفويض Entra؛ فهذه تتطلب موارد وبيانات اعتماد
+مهيأة. ولا تثبت الاختبارات أيضًا توافق محول MCP الأصلي
+المستضاف. لا تستبدل الجسر
+بأداة MCP مستضافة قبل التحقق من اكتشافها والتفاوض على الإصدار،
+وتوجيه HTTP، و [الطلبات متعددة جولات التبادل](../mcp-protocol-features/README.md#mrtr)
+(MRTR)، وسلوك التفويض. يتيح MRTR للخادم طلب إدخال
+قبل أن يعيد العميل محاولة العملية باستخدام الاستجابة.
+
+## أمان النشر
+
+بالنسبة إلى stdio، استرجع بيانات اعتماد الموفر من البيئة أو الهوية
+المدارة. لا ترسل رمز Foundry مطلقًا بصفته رمز MCP. يحتاج مورد MCP البعيد
+إلى بيانات اعتماد خاصة به مرتبطة بالجمهور المستهدف، وبيانات وصفية للموارد المحمية،
+وفحوصات تفويض؛ راجع [Entra ID](../mcp-security-entra/README.md).
+لا تستخدم ترويسات Authorization مخصصة غير مقيدة أو موافقات تلقائية
+كحل مختصر.
+
+## تمرين
+
+استبدل أداة الاختبار المدرجة في قائمة السماح بإحدى
+[أدوات البحث](../web-search-mcp/README.md)المختبرة. حافظ على مخططها وعناوين
+URL لمصادرها، واشترط الموافقة، وأضف اختبارات للاستدعاءات المرفوضة وإخفاقات
+حد المعدل. نفّذ التمرين السحابي فقط باستخدام مشروع مصرح به وله ميزانية.
+
+## التحقق والمراجعة
+
+هل يؤدي طلب النموذج لأداة إلى تشغيلها تلقائيًا؟ لا. يتحقق الجسر من
+قائمة السماح ويطلب من المستخدم الموافقة على الوسيطات المحددة. ويرسل
+نتيجة منفصلة إلى Foundry وينظف الموارد التي أنشأها.
+
+## المراجع
+
+- [استدعاء الدوال في Foundry](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/function-calling)
+- [وكلاء المطالبات في Foundry](https://learn.microsoft.com/azure/foundry/agents/concepts/prompt-agents)
+- [Python SDK v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+
+## ما التالي
+
+**السابق:** [البحث على الويب في الوقت الفعلي](../mcp-realtimesearch/README.md) ·
+**التالي:** [هندسة السياق](../mcp-contextengineering/README.md).
 
 ---
 

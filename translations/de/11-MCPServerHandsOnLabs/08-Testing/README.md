@@ -2,13 +2,13 @@
 
 Diese Lektion richtet sich an [MCP-Spezifikation 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Verwenden Sie CPython **3.13.17**, **mcp 2.3.0**, und den optionalen Inspector **2.17.0**.
+Verwenden Sie CPython **3.13.17**, **mcp 2.3.0**, und den optionalen Inspector **2.18.0**.
 Das [Testverzeichnis](../../../../11-MCPServerHandsOnLabs/solution/tests) ist ausführbarer Quellcode, kein Pseudocode.
 Planen Sie 45–90 Minuten ein, ohne die Einrichtung. Schließen Sie
 [die Tool-Entwicklung](../06-Tools/README.md) und die
 [Offline-Einrichtung](../solution/README.md#run-without-external-services).
-Die Prüfungen mit der Live-Datenbank und dem Provider erfordern die optionalen Dienste aus den Labs 04
-und 07; den Offline-Pfad können Sie auch ohne sie vollständig absolvieren.
+Die Prüfungen der Live-Datenbank und des Providers erfordern die optionalen Dienste in den Labs 04
+und 07; Sie können den Offline-Pfad trotzdem ohne sie abschließen.
 
 ## Lernziele
 
@@ -141,7 +141,6 @@ test ist erforderlich, um die Richtlinie selbst zu überprüfen.
 Tests belegen Eigenschaften nur an den Grenzen, die sie tatsächlich ausführen.
 [Zurück: Semantische Suche](../07-Semantic-Search/README.md) |
 [Weiter: VS Code-Integration](../09-VS-Code/README.md).
-
 
 ---
 
