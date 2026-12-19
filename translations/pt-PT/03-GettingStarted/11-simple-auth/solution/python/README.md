@@ -1,77 +1,98 @@
-# Executar exemplo
+# Verificar tokens de acesso OAuth com âmbito restrito
 
-## Criar ambiente
+Esta lição destina-se à [especificação MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-```sh
-python -m venv venv
-source ./venv/bin/activate
+Execute um servidor MCP local que aceite tokens com âmbito de um emissor fidedigno.
+
+## O que vai aprender
+
+Verificar a assinatura e as declarações de um token e exigir um âmbito específico.
+
+## Pré-requisitos
+
+Utilize CPython **3.13.17**, **mcp==2.3.0**, e **PyJWT==2.15.1**.
+Precisa de um emissor fidedigno que possa emitir um token de acesso para este recurso local.
+Para a terminologia JWT, RS256 e JWKS, consulte o
+[laboratório JWT](../../code/jwt-lab/python/README.md).
+
+## Configurar e executar
+
+A partir deste diretório:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-## Instalar dependências
+No macOS ou Linux, utilize `source .venv/bin/activate` e
+`[ -e .env ] || cp .env.example .env`. A etapa de cópia preserva um ficheiro existente
+`.env` ficheiro.
+Defina `OAUTH_ISSUER`, `OAUTH_JWKS_URL`, e `MCP_RESOURCE` para o seu
+servidor de autorização e ponto final local. O recurso tem de ser
+`http://127.0.0.1:8000/mcp` para este comando de arranque.
+Obtenha um token de acesso com esse recurso/audiência e o âmbito exatos
+`Admin.Write`; defina `MCP_ACCESS_TOKEN`. O verificador exige `iss`, `aud`,
+`exp`, `iat`, `sub`, `client_id`, e uma cadeia de caracteres `scope` delimitada por espaços.
+Mantenha a configuração do emissor coerente com o URL exato do emissor no token.
+Utilize HTTPS para o emissor e o JWKS fora do desenvolvimento local.
 
-```sh
-pip install "mcp[cli]" dotenv PyJWT requeests
-```
-
-## Gerar token
-
-Será necessário gerar um token que o cliente usará para comunicar-se com o servidor.
-
-Execute:
-
-```sh
-python util.py
-```
-
-## Executar código
-
-Execute o código com:
-
-```sh
+```powershell
 python server.py
 ```
 
-Num terminal separado, digite:
+Noutro terminal com o mesmo ambiente, execute `python client.py`.
+O resultado contém a hora atual com um `+00:00` desvio UTC.
+Nunca submeta `.env`. `util.py` verifica tokens; já não gera
+tokens nem grava credenciais em `.env`.
 
-```sh
-python client.py
-```
+## O que aprende e verifica
 
-No terminal do servidor, deverá aparecer algo como:
+O servidor valida as assinaturas RS256 através do URL JWKS configurado,
+emissor, audiência, expiração, declarações de identidade e correspondência exata do âmbito.
+O SDK `AuthSettings(validate_token_resource=True)` adiciona a associação ao recurso.
+O SDK fornece metadados de recursos protegidos RFC 9728 e desafios 401;
+RFC 8707 associa os tokens emitidos a este recurso.
+O servidor não reencaminha tokens de acesso para outro serviço.
 
-```text
-Valid token, proceeding...
-User exists, proceeding...
-User has required scope, proceeding...
-```
+A [etapa básica](../../code/basic/python/README.md) partilha este verificador, mas
+exige `mcp:read`; esta etapa demonstra uma política de autorização diferente.
+O [laboratório JWT](../../code/jwt-lab/python/README.md) explica assinaturas, não a
+emissão OAuth. Nenhuma das etapas substitui um servidor de autorização real.
 
-Na janela do cliente, deverá aparecer texto semelhante a:
+Execute os [testes Python partilhados](../../../tests/python/README.md) a partir da
+raiz do repositório. Estes testam um listener HTTP real e um emissor JWKS apenas para testes,
+cabeçalhos Bearer malformados, assinaturas inválidas, emissor/audiência/expiração
+falhas, verificações de âmbito exato, metadados, carimbos temporais UTC e verificações de Host/e Origin.
+Estes testes offline não comprovam a integração com um emissor externo nem o suporte para
+início de sessão interativo/PKCE; estes requerem um servidor de autorização configurado à parte.
 
-```text
-Tool result: meta=None content=[TextContent(type='text', text='{\n  "current_time": "2025-10-06T17:37:39.847457",\n  "timezone": "UTC",\n  "timestamp": 1759772259.847457,\n  "formatted": "2025-10-06 17:37:39"\n}', annotations=None, meta=None)] structuredContent={'current_time': '2025-10-06T17:37:39.847457', 'timezone': 'UTC', 'timestamp': 1759772259.847457, 'formatted': '2025-10-06 17:37:39'} isError=False
-```
+Padrão de origem: [autorização oficial do SDK](https://py.sdk.modelcontextprotocol.io/run/authorization/).
 
-Isso significa que está tudo a funcionar.
+## Verifique a sua compreensão
 
-### Alterar a informação para verificar falhas
+Este servidor emite tokens? Não. Valida tokens de acesso de um servidor de autorização
+configurado.
 
-Localize este código em *server.py*:
+## Resolução de problemas
 
-```python
- if not has_scope(has_header, "Admin.Write"):
-```
+Se o cliente não conseguir ligar-se, verifique se o servidor está a ser executado na porta 8000.
+Para um erro 401 ou 403, confirme se o emissor, a audiência, a expiração e o
+`Admin.Write` âmbito do token correspondem às definições. Não partilhe o token nem registos que o contenham
+-o.
 
-Altere-o para que diga "User.Write". O seu token atual não possui esse nível de permissão, então, se reiniciar o servidor e tentar executar o cliente novamente, deverá ver um erro semelhante ao seguinte no terminal do servidor:
+## Resumo
 
-```text
-Valid token, proceeding...
-User exists, proceeding...
--> Missing required scope!
-```
+O servidor valida tokens fornecidos pelo emissor e impõe o âmbito obrigatório.
 
-Pode optar por voltar a alterar o código do servidor ou gerar um novo token que contenha este escopo adicional, a decisão é sua.
+## O que se segue
+
+Continue para [OAuth](../../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
 ---
 
-**Aviso**:  
-Este documento foi traduzido utilizando o serviço de tradução por IA [Co-op Translator](https://github.com/Azure/co-op-translator). Embora nos esforcemos pela precisão, tenha em atenção que traduções automáticas podem conter erros ou imprecisões. O documento original na sua língua nativa deve ser considerado a fonte autoritária. Para informações críticas, recomenda-se uma tradução profissional realizada por humanos. Não nos responsabilizamos por quaisquer mal-entendidos ou interpretações incorretas decorrentes da utilização desta tradução.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Aviso Legal**:
+Este documento foi traduzido utilizando o serviço de tradução automática [Co-op Translator](https://github.com/Azure/co-op-translator). Embora nos esforcemos pela precisão, esteja ciente de que traduções automáticas podem conter erros ou imprecisões. O documento original na sua língua nativa deve ser considerado a fonte autorizada. Para informações críticas, recomenda-se tradução profissional humana. Não nos responsabilizamos por quaisquer mal-entendidos ou interpretações incorretas resultantes da utilização desta tradução.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,57 +1,77 @@
-# Servidor MCP Calculator (Python)
+# Amostra de calculadora Python com MCP
 
+Esta lição tem como alvo a [especificação MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Use CPython **3.13.17** e **mcp==2.3.0**.
 
+Esta amostra opcional acompanha [seu primeiro servidor](../../01-first-server/README.md).
+Ela expõe quatro ferramentas aritméticas por meio de uma conexão stdio local; não
+exige um serviço de IA nem uma chave de API.
 
-Uma implementação simples de servidor do Model Context Protocol (MCP) em Python que oferece funcionalidades básicas de calculadora.
+## O que você vai aprender
 
+Execute uma calculadora local e identifique como ela informa uma divisão inválida.
 
-## Instalação
+## Pré-requisitos
 
-Instale as dependências necessárias:
+Revise a lição do primeiro servidor acima e use CPython 3.13.17 com o MCP
+SDK do Python.
 
-```bash
-pip install -r requirements.txt
-```
+## Configurar e executar
 
-Ou instale diretamente o SDK Python do MCP:
+Neste diretório:
 
-```bash
-pip install "mcp>=2.1.1,<3.0.0"
-```
-
-## Uso
-
-### Executando o Servidor
-
-O servidor foi projetado para ser usado por clientes MCP (como Claude Desktop). Para iniciar o servidor:
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python mcp_calculator_server.py
 ```
 
-**Nota**: Quando executado diretamente em um terminal, você verá erros de validação JSON-RPC. Este é um comportamento normal — o servidor está aguardando mensagens de cliente MCP devidamente formatadas.
+No macOS ou Linux, ative com `source .venv/bin/activate`.
+O servidor aguarda JSON-RPC em stdin. Configure um host MCP moderno com
+o executável Python deste ambiente e o caminho absoluto do script.
+É normal que o processo aguarde um cliente em vez de exibir uma página da web.
+Pressione Ctrl+C para pará-lo.
 
-### Testando as Funções
+## O que você vai aprender e verificar
 
-Para testar se as funções da calculadora funcionam corretamente:
+O SDK gera esquemas para `add`, `subtract`, `multiply`e `divide`.
+Cada esquema descreve as entradas esperadas pela ferramenta. Stdio significa que o cliente e o
+servidor se comunicam por meio da entrada e saída padrão.
+A divisão por zero produz `isError: true`; não é uma string com aparência de sucesso.
+A amostra usa descoberta e metadados nativos do SDK, não wrappers de fluxo personalizados
+que injetam versões ou reescrevem respostas de erro.
 
-```bash
-python test_calculator.py
+Na raiz do repositório:
+
+```powershell
+python -m pip install -r 03-GettingStarted/tests/python/requirements.txt
+python -m pytest -q 03-GettingStarted/tests/python 03-GettingStarted/samples/python
 ```
 
-## Resolução de Problemas
+Consulte a [matriz de testes compartilhada](../../tests/python/README.md) para cobertura do protocolo
+Execute `test_calculator.py` independentemente.
 
-### Erros de Importação
+## Solução de problemas
 
-Se você vir `ModuleNotFoundError: No module named 'mcp'`, instale o SDK Python do MCP:
+Se o Python não conseguir importar `mcp`, ative o ambiente virtual e instale
+`requirements.txt` neste diretório de amostra. Se `pytest` estiver ausente, instale
+os requisitos de teste mostrados acima. Um host deve iniciar o servidor como um subprocesso stdio, em vez de se conectar a uma porta HTTP.
+Padrão de código-fonte:
 
-```bash
-pip install "mcp>=2.1.1,<3.0.0"
-```
+ferramentas oficiais do SDK [Verifique sua compreensão](https://py.sdk.modelcontextprotocol.io/servers/tools/).
 
-### Erros JSON-RPC ao Executar Diretamente
+## O que acontece quando o divisor é zero? A ferramenta retorna um resultado de erro.
 
-Erros como "JSON Inválido: EOF enquanto analisava um valor" ao executar o servidor diretamente são esperados. O servidor precisa de mensagens de clientes MCP, não de entrada direta do terminal.
+Resumo
+
+## O servidor local expõe quatro ferramentas aritméticas e rejeita a divisão por zero.
+
+Próximos passos
+
+## Continue com
+
+seu primeiro cliente [seu primeiro cliente](../../02-client/README.md).
 
 ---
 

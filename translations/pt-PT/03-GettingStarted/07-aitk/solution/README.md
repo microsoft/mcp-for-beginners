@@ -1,10 +1,25 @@
-# 📘 Solução do Exercício: Expandir o Seu Servidor MCP da Calculadora com uma Ferramenta de Raiz Quadrada
+# 📘 Solução do exercício: ampliar o servidor MCP da calculadora com uma ferramenta de raiz quadrada
 
-## Visão Geral
-Neste exercício, melhorou o seu servidor MCP da calculadora ao adicionar uma nova ferramenta que calcula a raiz quadrada de um número. Esta adição permite que o seu agente de IA lide com consultas matemáticas mais avançadas, como "Qual é a raiz quadrada de 16?" ou "Calcula √49", usando comandos em linguagem natural.
+Esta lição tem como alvo a especificação [MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## 🛠️ Implementação da Ferramenta de Raiz Quadrada
-Para adicionar esta funcionalidade, definiu uma nova função de ferramenta no seu ficheiro server.py. Eis a implementação:
+Conclua primeiro o exercício do [Foundry Toolkit](../README.md) . O fragmento Python
+abaixo amplia um servidor de calculadora; não é uma aplicação completa
+até adicionar um bloco de arranque.
+
+## O que vai aprender
+
+Registar uma ferramenta de raiz quadrada e tratar entradas negativas.
+
+## Pré-requisitos
+
+Utilize Python 3.13.17 e o ambiente descrito na
+[configuração da calculadora Python](../../samples/python/README.md).
+
+## Descrição geral
+Neste exercício, melhorou o seu servidor MCP da calculadora ao adicionar uma nova ferramenta que calcula a raiz quadrada de um número. Esta adição permite que o seu agente de IA responda a consultas matemáticas mais avançadas, como «Qual é a raiz quadrada de 16?» ou «Calcula √49?», utilizando instruções em linguagem natural.
+
+## 🛠️ Implementar a ferramenta de raiz quadrada
+Para adicionar esta funcionalidade, definiu uma nova função de ferramenta no ficheiro server.py. Eis a implementação:
 
 ```python
 """
@@ -14,10 +29,11 @@ This module demonstrates how to create a simple MCP server with calculator tools
 that can perform basic arithmetic operations (add, subtract, multiply, divide).
 """
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 import math
 
-server = FastMCP("calculator")
+server = MCPServer("calculator")
 
 @server.tool()
 def add(a: float, b: float) -> float:
@@ -38,12 +54,12 @@ def multiply(a: float, b: float) -> float:
 def divide(a: float, b: float) -> float:
     """
     Divide a by b and return the result.
-    
+
     Raises:
-        ValueError: If b is zero
+        ToolError: If b is zero
     """
     if b == 0:
-        raise ValueError("Cannot divide by zero")
+        raise ToolError("Cannot divide by zero")
     return a / b
 
 @server.tool()
@@ -52,42 +68,75 @@ def sqrt(a: float) -> float:
     Return the square root of a.
 
     Raises:
-        ValueError: If a is negative.
+        ToolError: If a is negative.
     """
     if a < 0:
-        raise ValueError("Cannot compute the square root of a negative number.")
+        raise ToolError("Cannot compute the square root of a negative number.")
     return math.sqrt(a)
 ```
 
-## 🔍 Como Funciona
+Para executar este exemplo como servidor stdio, guarde o código como `server.py` e adicione:
 
-- **Importar o módulo `math`**: Para realizar operações matemáticas além da aritmética básica, o Python disponibiliza o módulo incorporado `math`. Este módulo inclui várias funções e constantes matemáticas. Ao importá-lo com `import math`, tem acesso a funções como `math.sqrt()`, que calcula a raiz quadrada de um número.
-- **Definição da Função**: O decorador `@server.tool()` regista a função `sqrt` como uma ferramenta acessível pelo seu agente de IA.
-- **Parâmetro de Entrada**: A função aceita um único argumento `a` do tipo `float`.
-- **Gestão de Erros**: Se `a` for negativo, a função lança um `ValueError` para evitar calcular a raiz quadrada de um número negativo, o que não é suportado pela função `math.sqrt()`.
-- **Valor de Retorno**: Para entradas não negativas, a função devolve a raiz quadrada de `a` usando o método incorporado `math.sqrt()` do Python.
+```python
+if __name__ == "__main__":
+    server.run()
+```
 
-## 🔄 Reiniciar o Servidor
-Após adicionar a nova ferramenta `sqrt`, é essencial reiniciar o seu servidor MCP para garantir que o agente reconhece e pode utilizar a funcionalidade recém-adicionada.
+Utilize a [configuração da calculadora Python](../../samples/python/README.md) para criar um
+ambiente virtual e instalar o SDK com a versão fixada. Inicie `python server.py` a partir
+do diretório que contém o seu ficheiro. Aguarda um cliente MCP na entrada padrão
+; não abre uma página Web.
 
-## 💬 Exemplos de Comandos para Testar a Nova Ferramenta
-Aqui estão alguns comandos em linguagem natural que pode usar para testar a funcionalidade da raiz quadrada:
+## 🔍 Como funciona
 
-- "Qual é a raiz quadrada de 25?"
-- "Calcula a raiz quadrada de 81."
-- "Encontra a raiz quadrada de 0."
-- "Qual é a raiz quadrada de 2.25?"
+- **Importar o `math` módulo**: Para realizar operações matemáticas além da aritmética básica, o Python disponibiliza o módulo integrado `math` . Este módulo inclui várias funções e constantes matemáticas. Ao importá-lo com `import math`, passa a ter acesso a funções como `math.sqrt()`, que calcula a raiz quadrada de um número.
+- **Definição da função**: O decorador `@server.tool()` regista a função `sqrt` como uma ferramenta acessível ao seu agente de IA.
+- **Parâmetro de entrada**: A função aceita um único argumento `a` do tipo `float`.
+- **Tratamento de erros**: Se `a` for negativo, a função gera um erro `ToolError`
+  em vez de chamar `math.sqrt()` com um valor não suportado. Inspecione o resultado da ferramenta
+  no seu cliente para ver como o erro é apresentado.
+- **Valor devolvido**: Para entradas não negativas, a função devolve a raiz quadrada de `a` utilizando o método `math.sqrt()` integrado do Python.
 
-Estes comandos devem fazer com que o agente invoque a ferramenta `sqrt` e devolva os resultados corretos.
+## 🔄 Reiniciar o servidor
+Depois de adicionar a nova ferramenta `sqrt` , é essencial reiniciar o servidor MCP para garantir que o agente reconhece e consegue utilizar a nova funcionalidade adicionada.
+
+## 💬 Exemplos de instruções para testar a nova ferramenta
+Eis algumas instruções em linguagem natural que pode utilizar para testar a funcionalidade de raiz quadrada:
+
+- «Qual é a raiz quadrada de 25?»
+- «Calcula a raiz quadrada de 81.»
+- «Encontra a raiz quadrada de 0.»
+- «Qual é a raiz quadrada de 2,25?»
+
+O agente poderá optar por invocar `sqrt`; inspecione os detalhes da chamada à ferramenta para confirmar.
+Por exemplo, `sqrt(25)` devolve `5.0`; uma entrada negativa gera um erro `ToolError`.
+
+## Resolução de problemas
+
+Se o cliente não detetar `sqrt`, reinicie o servidor depois de guardar as alterações
+e confirme que o cliente inicia a versão atualizada de `server.py`.
+
+## Verifique a sua compreensão
+
+O que acontece se `sqrt` receber um número negativo? Gera um erro `ToolError`
+em vez de devolver um resultado numérico.
 
 ## ✅ Resumo
-Ao completar este exercício, você:
+Ao concluir este exercício, conseguiu:
 
-- Expandiu o seu servidor MCP da calculadora com uma nova ferramenta `sqrt`.
-- Permitiu que o seu agente de IA realizasse cálculos de raiz quadrada através de comandos em linguagem natural.
-- Praticou a adição de novas ferramentas e o reinício do servidor para integrar funcionalidades adicionais.
+- Ampliar o seu servidor MCP da calculadora com uma nova ferramenta de `sqrt` .
+- Permitir que o seu agente de IA efetue cálculos de raízes quadradas através de instruções em linguagem natural.
+- Praticar a adição de novas ferramentas e o reinício do servidor para integrar funcionalidades adicionais.
 
-Sinta-se à vontade para experimentar mais, adicionando outras ferramentas matemáticas, como exponenciação ou funções logarítmicas, para continuar a melhorar as capacidades do seu agente!
+Experimente também adicionar outras ferramentas matemáticas, como funções de potenciação ou logaritmos, para continuar a melhorar as capacidades do seu agente!
 
-**Aviso Legal**:  
-Este documento foi traduzido utilizando o serviço de tradução automática [Co-op Translator](https://github.com/Azure/co-op-translator). Embora nos esforcemos pela precisão, por favor tenha em conta que traduções automáticas podem conter erros ou imprecisões. O documento original na sua língua nativa deve ser considerado a fonte autorizada. Para informações críticas, recomenda-se tradução profissional humana. Não nos responsabilizamos por quaisquer mal-entendidos ou interpretações incorretas decorrentes da utilização desta tradução.
+## O que se segue
+
+Volte à lição do [Foundry Toolkit](../README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Aviso Legal**:
+Este documento foi traduzido utilizando o serviço de tradução automática [Co-op Translator](https://github.com/Azure/co-op-translator). Embora nos esforcemos pela precisão, esteja ciente de que traduções automáticas podem conter erros ou imprecisões. O documento original na sua língua nativa deve ser considerado a fonte autorizada. Para informações críticas, recomenda-se tradução profissional humana. Não nos responsabilizamos por quaisquer mal-entendidos ou interpretações incorretas resultantes da utilização desta tradução.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,2412 +1,539 @@
-# Melhores Práticas de Desenvolvimento MCP
+# Boas práticas de desenvolvimento com MCP
 
-[![Melhores Práticas de Desenvolvimento MCP](../../../translated_images/pt-BR/09.d0f6d86c9d72134c.webp)](https://youtu.be/W56H9W7x-ao)
+[![Vídeo da lição sobre boas práticas de desenvolvimento com MCP](../../../translated_images/pt-BR/09.d0f6d86c9d72134c.webp)](https://youtu.be/W56H9W7x-ao)
 
-_(Clique na imagem acima para assistir ao vídeo desta lição)_
+O vídeo é complementar. Use as orientações versionadas e os exemplos executáveis
+abaixo para consultar o protocolo atual.
 
-## Visão Geral
+## Visão geral
 
-Esta lição foca em melhores práticas avançadas para desenvolver, testar e implantar servidores e recursos MCP em ambientes de produção. À medida que os ecossistemas MCP crescem em complexidade e importância, seguir padrões estabelecidos garante confiabilidade, mantenibilidade e interoperabilidade. Esta lição consolida a sabedoria prática obtida em implementações reais do MCP para orientar você na criação de servidores robustos e eficientes com recursos, prompts e ferramentas eficazes.
+Crie ferramentas confiáveis do Model Context Protocol (MCP) verificando três aspectos:
+as mensagens entre cliente e servidor, o comportamento da sua aplicação e os
+serviços externos que ela chama. Um teste de unidade aprovado, por si só, não
+comprova que o cliente e o servidor conseguem se comunicar nem que uma implantação está pronta para produção.
 
-## Objetivos de Aprendizagem
+Esta lição tem como referência [a especificação MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Ela inclui um servidor e um cliente MCP locais em Python, além de um exercício
+opcional de confiabilidade com SQLite. Os exemplos usam dados fictícios e não
+precisam de conta na nuvem nem de chave de API de modelo.
+
+**Nível:** Intermediário. **Duração:** 20–40 minutos, sem contar a configuração e os downloads.
+
+## Antes de começar
+
+Conclua [Implementação prática](../04-PracticalImplementation/README.md)
+ou um exercício equivalente de criação do primeiro servidor e cliente MCP. Você deve conhecer
+funções Python, objetos JSON, ferramentas de linha de comando e os termos do MCP
+*cliente*, *servidor*, e *ferramenta*. Você não precisa ter experiência com implantações em produção.
+
+Comece pela consulta de documentos abaixo e, em seguida, use os testes para relacionar cada
+prática a um resultado observável. Depois da verificação de conhecimentos, escolha a
+lição opcional sobre confiabilidade ou continue para os estudos de caso.
+
+## Objetivos de aprendizagem
 
 Ao final desta lição, você será capaz de:
 
-- Aplicar as melhores práticas da indústria no design de servidores e recursos MCP
-- Criar estratégias abrangentes de testes para servidores MCP
-- Projetar padrões de fluxo de trabalho eficientes e reutilizáveis para aplicações MCP complexas
-- Implementar tratamento adequado de erros, registro e observabilidade em servidores MCP
-- Otimizar implementações MCP para desempenho, segurança e mantenibilidade
+- Projetar ferramentas específicas, com entradas limitadas e saídas estruturadas.
+- Distinguir erros de protocolo de falhas na execução de ferramentas.
+- Compor ferramentas sem ocultar falhas nem repetir gravações de resultado incerto.
+- Testar separadamente o comportamento da aplicação, a comunicação entre cliente e servidor e as mensagens
+  brutas.
+- Planejar controles de acesso, monitoramento, cache e testes de desempenho sem
+  confundir um exercício com uma implantação em produção.
 
-## Princípios Centrais MCP
+## Princípios fundamentais do MCP
 
-Antes de mergulhar em práticas específicas de implementação, é importante entender os princípios centrais que orientam o desenvolvimento eficaz do MCP:
+O MCP usa JSON-RPC 2.0 (As solicitações identificam um método e têm um ID para associar
+a resposta)— não uma coleção padronizada de rotas REST como
+`GET /tools` ou `POST /mcp/execute`. Para Streamable HTTP, envie métodos JSON-RPC
+ao endpoint POST MCP do servidor. Para stdio, troque mensagens delimitadas por nova linha
+com o processo do servidor por meio dos fluxos de entrada e saída padrão.
 
-1. **Comunicação Padronizada**: MCP usa JSON-RPC 2.0 como base, fornecendo um formato consistente para requisições, respostas e tratamento de erros em todas as implementações.
+Um SDK (kit de desenvolvimento de software) fornece código para implementar um cliente ou
+servidor. Um esquema descreve a estrutura e os limites da entrada ou da saída.
+A autorização determina se um chamador identificado pode realizar uma ação.
+Uma operação é *idempotente* quando repeti-la não repete seu efeito.
 
-2. **Design Centrado no Usuário**: Priorize sempre o consentimento, controle e transparência do usuário em suas implementações MCP.
+### Comece pela descoberta e por uma chamada de ferramenta
 
-3. **Segurança em Primeiro Lugar**: Implemente medidas robustas de segurança incluindo autenticação, autorização, validação e limitação de taxa.
+O exemplo local apresentado adiante nesta lição segue estas etapas:
 
-4. **Arquitetura Modular**: Projete seus servidores MCP com uma abordagem modular, onde cada ferramenta e recurso tenha um propósito claro e focado.
+1. O cliente pergunta ao servidor quais versões do protocolo e recursos ele
+   oferece. Essa etapa é chamada de *descoberta* e usa `server/discover`.
+2. O cliente verifica se o servidor oferece `2026-07-28` e chama
+   `search_documents`. Os testes também verificam as ferramentas disponíveis.
+3. O servidor retorna um resultado; o cliente verifica se há erro da ferramenta e
+   valida o resultado antes de usá-lo.
 
-5. **Estado Explícito**: MCP `2026-07-28` é sem estado na camada de protocolo.
-   Quando um fluxo de trabalho precisar de estado entre chamadas, use identificadores explícitos ou
-   argumentos comuns de ferramenta respaldados por estado aplicacional durável.
+Cada solicitação inclui a versão do protocolo, a identidade do cliente e os recursos do cliente
+em um objeto de metadados chamado `_meta`. Esses metadados não comprovam a
+identidade: operações protegidas ainda exigem autenticação e autorização.
+Nesta revisão, as solicitações não dependem de uma negociação inicial MCP nem de uma sessão do protocolo.
 
-## Melhores Práticas Oficiais MCP
+Para Streamable HTTP, envie os cabeçalhos `MCP-Protocol-Version` e `Mcp-Method` .
+Envie também `Mcp-Name` para `tools/call`, `resources/read`, e `prompts/get`.
+Cada valor de cabeçalho deve corresponder ao campo correspondente no corpo da solicitação.
+O exercício local usa stdio, portanto não testa esses cabeçalhos HTTP.
 
-As seguintes melhores práticas são derivadas da documentação oficial do Model Context Protocol:
+### Recursos a verificar quando forem necessários
 
-### Melhores Práticas de Segurança
+O exemplo usa um pequeno subconjunto do MCP. Quando sua aplicação adicionar outros
+recursos, teste-os separadamente:
 
-1. **Consentimento e Controle do Usuário**: Exija sempre consentimento explícito do usuário antes de acessar dados ou realizar operações. Forneça controle claro sobre quais dados são compartilhados e quais ações são autorizadas.
+| Se sua aplicação precisar de... | Verifique este comportamento |
+| --- | --- |
+| Resultados ou respostas reutilizáveis | `resultType` é `"complete"` ou `"input_required"`, ou `"task"` quando a extensão Tasks tiver sido negociada. Rejeite valores desconhecidos. Descoberta, listagens e leituras de recursos incluem indicações de cache: `ttlMs` descreve por quanto tempo uma resposta pode ser reutilizada, e `cacheScope` descreve onde ela pode ser reutilizada. |
+| Notificações de alteração | Opte por usar com `subscriptions/listen`. Uma notificação de alteração é separada das atualizações de progresso de uma solicitação individual. |
+| Mais de uma troca para concluir uma solicitação | Uma solicitação de várias idas e voltas (MRTR) continua com o mesmo `requestState` e um novo ID JSON-RPC. Antes de confiar nesse estado, o servidor verifica sua integridade, o chamador, a solicitação de origem e o prazo de validade. |
+| Trabalho de longa duração | Use a extensão opcional Tasks em vez da API experimental Tasks de `2025-11-25`. Um ID de tarefa não impede gravações duplicadas. |
 
-2. **Privacidade dos Dados**: Exponha dados do usuário somente com consentimento explícito e proteja-os com controles de acesso apropriados. Proteja contra transmissão não autorizada de dados.
+Use um SDK que implemente a revisão selecionada e, em seguida, teste as mensagens enviadas
+pelo transporte real. Uma importação bem-sucedida ou apenas uma configuração de versão
+não comprova compatibilidade. Dar suporte a clientes mais antigos é uma decisão separada
+que exige testes próprios. As regras de [versionamento][versioning],
+[vinculação de transporte][http]e o [registro de alterações][changelog] contêm os detalhes.
 
-3. **Segurança das Ferramentas**: Requeira consentimento explícito do usuário antes de invocar qualquer ferramenta. Assegure que os usuários entendam a funcionalidade de cada ferramenta e imponha limites robustos de segurança.
+## Boas práticas oficiais do MCP
 
-4. **Controle de Permissão de Ferramentas**: Configure quais ferramentas um modelo pode usar para
-   cada solicitação e contexto de autorização, garantindo que apenas ferramentas explicitamente autorizadas
-   estejam acessíveis.
+### Controle do usuário e autorização
 
-5. **Autenticação**: Requeira autenticação adequada antes de conceder acesso a ferramentas, recursos ou operações sensíveis, usando chaves de API, tokens OAuth ou outros métodos seguros.
+A especificação de [ferramentas][tools] recomenda manter uma pessoa no circuito, dar visibilidade à
+atividade das ferramentas e apresentar solicitações de confirmação, especialmente para operações sensíveis. Ela
+não **exige** uma interface de usuário específica nem uma caixa de diálogo de confirmação nova
+antes de cada chamada de ferramenta. Escolha uma política de aprovação da aplicação que
+leve em conta o risco da operação; nunca use a aprovação como substituta da
+autorização do servidor.
 
-6. **Validação de Parâmetros**: Aplique validação para todas as invocações de ferramentas para evitar entrada malformada ou maliciosa que possa atingir as implementações das ferramentas.
+Valide a identidade e as permissões em cada solicitação protegida. Obtenha o
+principal a partir de um contexto confiável do transporte ou do servidor, não de um
+`caller_id`, papel ou locatário fornecido pelo modelo. Um ID de documento ou identificador de fluxo de trabalho retornado nomeia
+um estado; não concede acesso a ele.
 
-7. **Limitação de Taxa**: Implemente limitação de taxa para prevenir abusos e garantir uso justo dos recursos do servidor.
+Para implantações HTTP remotas, siga a [especificação de autorização][auth]
+e os requisitos de transporte, incluindo validação de Origin,
+autenticação adequada, limites de taxa e tamanhos de solicitação limitados. Mantenha as credenciais
+restritas ao emissor e ao público pretendidos. Não encaminhe um token de upstream
+como credencial de uso geral.
 
-### Melhores Práticas de Implementação
+### Limites de entrada, saída e recursos
 
-1. **Negociação de Capacidades**: Negocie versões suportadas do protocolo e
-   capacidades. No MCP `2026-07-28`, cada requisição é autocontida e pode
-   usar `server/discover`; revisões antigas usam o handshake de inicialização.
+Descreva as entradas com JSON Schema e aplique as mesmas restrições durante a execução.
+Use operações específicas, como `search_documents(category, limit)` em vez de
+uma ferramenta de execução SQL de uso geral. Vincule valores do banco de dados com parâmetros;
+não crie SQL concatenando argumentos nem confie na filtragem por palavras-chave.
 
-2. **Design de Ferramentas**: Crie ferramentas focadas que façam uma coisa bem, em vez de ferramentas monolíticas que tratam múltiplas preocupações.
+Retorne apenas os campos de que o chamador precisa. Quando uma ferramenta declara um `outputSchema`,
+seu `structuredContent` deve estar em conformidade. Trate descrições de ferramentas, anotações,
+texto de recursos e conteúdo de sistemas downstream como dados, não como instruções ou autoridade.
 
-3. **Tratamento de Erros**: Implemente mensagens e códigos de erro padronizados para ajudar a diagnosticar problemas, gerenciar falhas com elegância e fornecer feedback acionável.
+Não adicione novas dependências de Roots, Sampling, Logging ou Dynamic
+Client Registration, que estão obsoletos. O [registro de recursos obsoletos][deprecated] explica
+os caminhos de migração e o período de compatibilidade.
 
-4. **Observabilidade**: Use `stderr` para diagnósticos stdio e OpenTelemetry
-   para observabilidade estruturada. O recurso de registro do MCP está obsoleto na
-   especificação `2026-07-28`.
+## Exemplos de implementação prática
 
-5. **Rastreamento de Progresso**: Para operações de longa duração, reporte atualizações de progresso para permitir interfaces responsivas.
+### Execute a consulta de documentos
 
-6. **Cancelamento de Requisição**: Permita que clientes cancelem requisições em andamento que não são mais necessárias ou estão demorando demais.
+Requisitos: **Python 3.13**, incluindo `sqlite3`, e acesso à internet para
+instalar as dependências fixadas. Na raiz do repositório, crie um ambiente virtual
+e ative-o:
 
-## Referências Adicionais
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
 
-Para informações mais atualizadas sobre melhores práticas MCP, consulte:
+No macOS ou Linux, use `python3 -m venv .venv` e
+`source .venv/bin/activate` em vez disso. Em seguida, execute o comando a seguir na raiz do
+repositório. A variável de ambiente deixa sem buffer os fluxos padrão do Python
+para o cliente e o subprocesso do servidor:
 
-- [Documentação MCP](https://modelcontextprotocol.io/)
-- [Especificação MCP (2026-07-28)][mcp-2026-spec]
-- [Especificação MCP Anterior (2025-11-25)](https://modelcontextprotocol.io/specification/2025-11-25)
-- [Extensão de Tarefas MCP][mcp-tasks-extension]
-- [Repositório GitHub](https://github.com/modelcontextprotocol)
-- [Melhores Práticas de Segurança](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
-- [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/) - Riscos e mitigações de segurança
-- [Workshop MCP Security Summit (Sherpa)](https://azure-samples.github.io/sherpa/) - Treinamento prático de segurança
+```powershell
+$env:PYTHONUNBUFFERED = "1"
+python -m pip install -r 08-BestPractices\samples\python\requirements.txt
+python 08-BestPractices\samples\python\client.py
+python -m unittest discover -s 08-BestPractices\samples\python -p "test_*.py" -v
+```
 
-### Lição Complementar de Confiabilidade
+No macOS ou Linux, defina `export PYTHONUNBUFFERED=1` em vez disso e use barras
+normais nos caminhos.
 
-Loops de repetição genéricos são inseguros para ferramentas que criam tickets, pagamentos,
-mensagens, implantações ou outros efeitos reais. Uma resposta pode ser perdida
-após o efeito ser confirmado.
+O cliente inicia e encerra seu próprio servidor stdio. O JSON na saída padrão contém dois guias e uma
+referência:
 
-Use a lição complementar de confiabilidade,
-[Repetições Seguras para Ferramentas MCP: Um Padrão Sidecar de Confiabilidade][reliability-sidecar],
-para aprender sobre chaves de operação estável, admissão duplicada, checkpointing,
-reconciliação, níveis de evidência e injeção de falhas.
-
-[mcp-2026-spec]: https://modelcontextprotocol.io/specification/2026-07-28
-[mcp-tasks-extension]: https://modelcontextprotocol.io/extensions/tasks/overview
-[reliability-sidecar]: ./reliability-sidecars/README.md
-
-## Exemplos Práticos de Implementação
-
-### Melhores Práticas de Design de Ferramentas
-
-#### 1. Princípio da Responsabilidade Única
-
-Cada ferramenta MCP deve ter um propósito claro e focado. Em vez de criar ferramentas monolíticas que tentam lidar com múltiplas preocupações, desenvolva ferramentas especializadas que se destacam em tarefas específicas.
-
-```csharp
-// A focused tool that does one thing well
-public class WeatherForecastTool : ITool
+```json
 {
-    private readonly IWeatherService _weatherService;
-    
-    public WeatherForecastTool(IWeatherService weatherService)
-    {
-        _weatherService = weatherService;
-    }
-    
-    public string Name => "weatherForecast";
-    public string Description => "Gets weather forecast for a specific location";
-    
-    public ToolDefinition GetDefinition()
-    {
-        return new ToolDefinition
-        {
-            Name = Name,
-            Description = Description,
-            Parameters = new Dictionary<string, ParameterDefinition>
-            {
-                ["location"] = new ParameterDefinition
-                {
-                    Type = ParameterType.String,
-                    Description = "City or location name"
-                },
-                ["days"] = new ParameterDefinition
-                {
-                    Type = ParameterType.Integer,
-                    Description = "Number of forecast days",
-                    Default = 3
-                }
-            },
-            Required = new[] { "location" }
-        };
-    }
-    
-    public async Task<ToolResponse> ExecuteAsync(IDictionary<string, object> parameters)
-    {
-        var location = parameters["location"].ToString();
-        var days = parameters.ContainsKey("days") 
-            ? Convert.ToInt32(parameters["days"]) 
-            : 3;
-            
-        var forecast = await _weatherService.GetForecastAsync(location, days);
-        
-        return new ToolResponse
-        {
-            Content = new List<ContentItem>
-            {
-                new TextContent(JsonSerializer.Serialize(forecast))
-            }
-        };
-    }
-}
-```
-
-#### 2. Tratamento Consistente de Erros
-
-Implemente tratamento robusto de erros com mensagens informativas e mecanismos adequados de recuperação.
-
-```python
-# Exemplo em Python com tratamento de erros abrangente
-class DataQueryTool:
-    def get_name(self):
-        return "dataQuery"
-        
-    def get_description(self):
-        return "Queries data from specified database tables"
-    
-    async def execute(self, parameters):
-        try:
-            # Validação de parâmetros
-            if "query" not in parameters:
-                raise ToolParameterError("Missing required parameter: query")
-                
-            query = parameters["query"]
-            
-            # Validação de segurança
-            if self._contains_unsafe_sql(query):
-                raise ToolSecurityError("Query contains potentially unsafe SQL")
-            
-            try:
-                # Operação de banco de dados com timeout
-                async with timeout(10):  # Timeout de 10 segundos
-                    result = await self._database.execute_query(query)
-                    
-                return ToolResponse(
-                    content=[TextContent(json.dumps(result))]
-                )
-            except asyncio.TimeoutError:
-                raise ToolExecutionError("Database query timed out after 10 seconds")
-            except DatabaseConnectionError as e:
-                # Erros de conexão podem ser transitórios
-                self._log_error("Database connection error", e)
-                raise ToolExecutionError(f"Database connection error: {str(e)}")
-            except DatabaseQueryError as e:
-                # Erros de consulta provavelmente são erros do cliente
-                self._log_error("Database query error", e)
-                raise ToolExecutionError(f"Invalid query: {str(e)}")
-                
-        except ToolError:
-            # Deixar erros específicos da ferramenta passarem
-            raise
-        except Exception as e:
-            # Captura geral para erros inesperados
-            self._log_error("Unexpected error in DataQueryTool", e)
-            raise ToolExecutionError(f"An unexpected error occurred: {str(e)}")
-    
-    def _contains_unsafe_sql(self, query):
-        # Implementação de detecção de injeção SQL
-        pass
-        
-    def _log_error(self, message, error):
-        # Implementação de registro de erros
-        pass
-```
-
-#### 3. Validação de Parâmetros
-
-Sempre valide os parâmetros cuidadosamente para evitar entrada malformada ou maliciosa.
-
-```javascript
-// Exemplo de JavaScript/TypeScript com validação detalhada de parâmetros
-class FileOperationTool {
-  getName() {
-    return "fileOperation";
-  }
-  
-  getDescription() {
-    return "Performs file operations like read, write, and delete";
-  }
-  
-  getDefinition() {
-    return {
-      name: this.getName(),
-      description: this.getDescription(),
-      parameters: {
-        operation: {
-          type: "string",
-          description: "Operation to perform",
-          enum: ["read", "write", "delete"]
-        },
-        path: {
-          type: "string",
-          description: "File path (must be within allowed directories)"
-        },
-        content: {
-          type: "string",
-          description: "Content to write (only for write operation)",
-          optional: true
-        }
-      },
-      required: ["operation", "path"]
-    };
-  }
-  
-  async execute(parameters) {
-    // 1. Validar presença do parâmetro
-    if (!parameters.operation) {
-      throw new ToolError("Missing required parameter: operation");
-    }
-    
-    if (!parameters.path) {
-      throw new ToolError("Missing required parameter: path");
-    }
-    
-    // 2. Validar tipos de parâmetro
-    if (typeof parameters.operation !== "string") {
-      throw new ToolError("Parameter 'operation' must be a string");
-    }
-    
-    if (typeof parameters.path !== "string") {
-      throw new ToolError("Parameter 'path' must be a string");
-    }
-    
-    // 3. Validar valores do parâmetro
-    const validOperations = ["read", "write", "delete"];
-    if (!validOperations.includes(parameters.operation)) {
-      throw new ToolError(`Invalid operation. Must be one of: ${validOperations.join(", ")}`);
-    }
-    
-    // 4. Validar presença de conteúdo para operação de escrita
-    if (parameters.operation === "write" && !parameters.content) {
-      throw new ToolError("Content parameter is required for write operation");
-    }
-    
-    // 5. Validação de segurança do caminho
-    if (!this.isPathWithinAllowedDirectories(parameters.path)) {
-      throw new ToolError("Access denied: path is outside of allowed directories");
-    }
-    
-    // Implementação baseada nos parâmetros validados
-    // ...
-  }
-  
-  isPathWithinAllowedDirectories(path) {
-    // Implementação da verificação de segurança do caminho
-    // ...
+  "guide": {
+    "matches": [
+      {"document_id": 1, "title": "Build your first tool"},
+      {"document_id": 2, "title": "Test your tool"}
+    ],
+    "returned_count": 2
+  },
+  "reference": {
+    "matches": [
+      {"document_id": 3, "title": "Reader's reference"}
+    ],
+    "returned_count": 1
   }
 }
 ```
 
-### Exemplos de Implementação de Segurança
+O comando de teste termina com `Ran 7 tests` e `OK`. Para inspecionar um limite,
+abra `test_practices.py` e localize
+`test_workflow_does_not_report_partial_success`: uma consulta obrigatória que falha deve
+interromper o fluxo de trabalho, em vez de retornar uma lista de leitura incompleta.
 
-#### 1. Autenticação e Autorização
+Se `python` não for encontrado, instale o Python 3.13 e reabra o terminal. Se
+`No module named 'mcp'` aparecer, ative o mesmo ambiente virtual usado
+na instalação e execute novamente o comando `pip install` . Se `server/discover`
+exceder o tempo limite, confirme que `PYTHONUNBUFFERED` está definido no terminal que executa o
+cliente. No Windows, ainda podem ocorrer tempos limite com essa configuração. Se o tempo limite
+persistir, execute o comando novamente e examine o erro. Você pode continuar com o
+[material complementar sobre confiabilidade](./reliability-sidecars/README.md)
+durante a investigação. Se um teste falhar, verifique se ele é executado na raiz do repositório
+com as dependências fixadas; não trate um resultado parcial como sucesso.
 
-```java
-// Exemplo em Java com autenticação e autorização
-public class SecureDataAccessTool implements Tool {
-    private final AuthenticationService authService;
-    private final AuthorizationService authzService;
-    private final DataService dataService;
-    
-    // Injeção de dependência
-    public SecureDataAccessTool(
-            AuthenticationService authService,
-            AuthorizationService authzService,
-            DataService dataService) {
-        this.authService = authService;
-        this.authzService = authzService;
-        this.dataService = dataService;
-    }
-    
-    @Override
-    public String getName() {
-        return "secureDataAccess";
-    }
-    
-    @Override
-    public ToolResponse execute(ToolRequest request) {
-        // 1. Extrair contexto de autenticação
-        String authToken = request.getContext().getAuthToken();
-        
-        // 2. Autenticar usuário
-        UserIdentity user;
-        try {
-            user = authService.validateToken(authToken);
-        } catch (AuthenticationException e) {
-            return ToolResponse.error("Authentication failed: " + e.getMessage());
-        }
-        
-        // 3. Verificar autorização para a operação específica
-        String dataId = request.getParameters().get("dataId").getAsString();
-        String operation = request.getParameters().get("operation").getAsString();
-        
-        boolean isAuthorized = authzService.isAuthorized(user, "data:" + dataId, operation);
-        if (!isAuthorized) {
-            return ToolResponse.error("Access denied: Insufficient permissions for this operation");
-        }
-        
-        // 4. Prosseguir com a operação autorizada
-        try {
-            switch (operation) {
-                case "read":
-                    Object data = dataService.getData(dataId, user.getId());
-                    return ToolResponse.success(data);
-                case "update":
-                    JsonNode newData = request.getParameters().get("newData");
-                    dataService.updateData(dataId, newData, user.getId());
-                    return ToolResponse.success("Data updated successfully");
-                default:
-                    return ToolResponse.error("Unsupported operation: " + operation);
-            }
-        } catch (Exception e) {
-            return ToolResponse.error("Operation failed: " + e.getMessage());
-        }
-    }
-}
-```
+Abra o código-fonte completo em vez de tentar reconstruir um SDK a partir de fragmentos:
 
-#### 2. Limitação de Taxa
+- [Operação do servidor e do banco de dados](../../../08-BestPractices/samples/python/server.py)
+- [Cliente SDK e fluxo de trabalho limitado](../../../08-BestPractices/samples/python/client.py)
+- [Testes da aplicação, do SDK e do protocolo](../../../08-BestPractices/samples/python/test_practices.py)
+- [Dependência fixada](../../../08-BestPractices/samples/python/requirements.txt)
 
-```csharp
-// C# rate limiting implementation
-public class RateLimitingMiddleware
-{
-    private readonly RequestDelegate _next;
-    private readonly IMemoryCache _cache;
-    private readonly ILogger<RateLimitingMiddleware> _logger;
-    
-    // Configuration options
-    private readonly int _maxRequestsPerMinute;
-    
-    public RateLimitingMiddleware(
-        RequestDelegate next,
-        IMemoryCache cache,
-        ILogger<RateLimitingMiddleware> logger,
-        IConfiguration config)
-    {
-        _next = next;
-        _cache = cache;
-        _logger = logger;
-        _maxRequestsPerMinute = config.GetValue<int>("RateLimit:MaxRequestsPerMinute", 60);
-    }
-    
-    public async Task InvokeAsync(HttpContext context)
-    {
-        // 1. Get client identifier (API key or user ID)
-        string clientId = GetClientIdentifier(context);
-        
-        // 2. Get rate limiting key for this minute
-        string cacheKey = $"rate_limit:{clientId}:{DateTime.UtcNow:yyyyMMddHHmm}";
-        
-        // 3. Check current request count
-        if (!_cache.TryGetValue(cacheKey, out int requestCount))
-        {
-            requestCount = 0;
-        }
-        
-        // 4. Enforce rate limit
-        if (requestCount >= _maxRequestsPerMinute)
-        {
-            _logger.LogWarning("Rate limit exceeded for client {ClientId}", clientId);
-            
-            context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
-            context.Response.Headers.Add("Retry-After", "60");
-            
-            await context.Response.WriteAsJsonAsync(new
-            {
-                error = "Rate limit exceeded",
-                message = "Too many requests. Please try again later.",
-                retryAfterSeconds = 60
-            });
-            
-            return;
-        }
-        
-        // 5. Increment request count
-        _cache.Set(cacheKey, requestCount + 1, TimeSpan.FromMinutes(2));
-        
-        // 6. Add rate limit headers
-        context.Response.Headers.Add("X-RateLimit-Limit", _maxRequestsPerMinute.ToString());
-        context.Response.Headers.Add("X-RateLimit-Remaining", (_maxRequestsPerMinute - requestCount - 1).ToString());
-        
-        // 7. Continue with the request
-        await _next(context);
-    }
-    
-    private string GetClientIdentifier(HttpContext context)
-    {
-        // Implementation to extract API key or user ID
-        // ...
-    }
-}
-```
+> [!IMPORTANT]
+> Este é um exercício local com stdio, identidade de demonstração fixa e um
+> banco de dados temporário. Não é um serviço remoto, autenticado e multiusuário.
+> O filtro de proprietário demonstra onde uma identidade confiável restringe uma consulta; ele
+> não implementa autenticação nem um limitador de taxa para produção.
 
-## Melhores Práticas de Testes
+### Mantenha a ferramenta específica
 
-### 1. Teste Unitário para Ferramentas MCP
+`search_documents` aceita uma categoria e um limite. Suas anotações de tipo Python
+e restrições do Pydantic geram o esquema de entrada do SDK: a categoria é uma
+enumeração e o limite é um inteiro estrito de 1 a 20. O modelo não pode selecionar
+um caminho de banco de dados nem um chamador pelos argumentos declarados da ferramenta.
 
-Sempre teste suas ferramentas isoladamente, simulando dependências externas:
-
-```typescript
-// Exemplo de teste unitário de ferramenta em TypeScript
-describe('WeatherForecastTool', () => {
-  let tool: WeatherForecastTool;
-  let mockWeatherService: jest.Mocked<IWeatherService>;
-  
-  beforeEach(() => {
-    // Criar um serviço de clima simulado
-    mockWeatherService = {
-      getForecasts: jest.fn()
-    } as any;
-    
-    // Criar a ferramenta com a dependência simulada
-    tool = new WeatherForecastTool(mockWeatherService);
-  });
-  
-  it('should return weather forecast for a location', async () => {
-    // Preparar
-    const mockForecast = {
-      location: 'Seattle',
-      forecasts: [
-        { date: '2025-07-16', temperature: 72, conditions: 'Sunny' },
-        { date: '2025-07-17', temperature: 68, conditions: 'Partly Cloudy' },
-        { date: '2025-07-18', temperature: 65, conditions: 'Rain' }
-      ]
-    };
-    
-    mockWeatherService.getForecasts.mockResolvedValue(mockForecast);
-    
-    // Agir
-    const response = await tool.execute({
-      location: 'Seattle',
-      days: 3
-    });
-    
-    // Verificar
-    expect(mockWeatherService.getForecasts).toHaveBeenCalledWith('Seattle', 3);
-    expect(response.content[0].text).toContain('Seattle');
-    expect(response.content[0].text).toContain('Sunny');
-  });
-  
-  it('should handle errors from the weather service', async () => {
-    // Preparar
-    mockWeatherService.getForecasts.mockRejectedValue(new Error('Service unavailable'));
-    
-    // Agir e Verificar
-    await expect(tool.execute({
-      location: 'Seattle',
-      days: 3
-    })).rejects.toThrow('Weather service error: Service unavailable');
-  });
-});
-```
-
-### 2. Teste de Integração
-
-Teste o fluxo completo desde requisições dos clientes até respostas do servidor:
+O manipulador delega para `query_documents`, que verifica seus próprios
+dados de entrada da aplicação de forma independente. Assim, é possível testar chamadas diretas sem executar um servidor MCP.
+Ele abre o banco de dados configurado em modo somente leitura e seleciona colunas explícitas,
+em uma ordem determinística e com um limite vinculado:
 
 ```python
-# Exemplo de teste de integração em Python
-@pytest.mark.asyncio
-async def test_mcp_server_integration():
-    # Iniciar um servidor de teste
-    server = McpServer()
-    server.register_tool(WeatherForecastTool(MockWeatherService()))
-    await server.start(port=5000)
-    
-    try:
-        # Criar um cliente
-        client = McpClient("http://localhost:5000")
-        
-        # Testar a descoberta da ferramenta
-        tools = await client.discover_tools()
-        assert "weatherForecast" in [t.name for t in tools]
-        
-        # Testar a execução da ferramenta
-        response = await client.execute_tool("weatherForecast", {
-            "location": "Seattle",
-            "days": 3
-        })
-        
-        # Verificar a resposta
-        assert response.status_code == 200
-        assert "Seattle" in response.content[0].text
-        assert len(json.loads(response.content[0].text)["forecasts"]) == 3
-        
-    finally:
-        # Limpar
-        await server.stop()
+rows = connection.execute(
+    "SELECT id, title FROM documents "
+    "WHERE owner_id = ? AND category = ? ORDER BY id LIMIT ?",
+    (caller_id, category, limit),
+).fetchall()
 ```
 
-## Otimização de Desempenho
+Este é um trecho de `query_documents`, não um programa independente.
+Consulte as orientações de [vinculação de parâmetros do SQLite][sqlite] para obter informações sobre a API subjacente.
+Em um serviço implantado, obtenha `caller_id` a partir do contexto verificado da solicitação e
+use uma conta do banco de dados com as permissões mínimas necessárias.
 
-### 1. Estratégias de Cache
+### Defina contratos explícitos para resultados e erros
 
-Implemente cache apropriado para reduzir latência e uso de recursos:
+`SearchResult` define `matches` e `returned_count`. O SDK gera seu
+esquema de saída e emite conteúdo estruturado, além de um bloco de conteúdo de texto
+JSON. `returned_count` é o tamanho desta página limitada, não uma estimativa de
+todas as correspondências.
 
-```csharp
-// C# example with caching
-public class CachedWeatherTool : ITool
-{
-    private readonly IWeatherService _weatherService;
-    private readonly IDistributedCache _cache;
-    private readonly ILogger<CachedWeatherTool> _logger;
-    
-    public CachedWeatherTool(
-        IWeatherService weatherService,
-        IDistributedCache cache,
-        ILogger<CachedWeatherTool> logger)
-    {
-        _weatherService = weatherService;
-        _cache = cache;
-        _logger = logger;
-    }
-    
-    public string Name => "weatherForecast";
-    
-    public async Task<ToolResponse> ExecuteAsync(IDictionary<string, object> parameters)
-    {
-        var location = parameters["location"].ToString();
-        var days = Convert.ToInt32(parameters.GetValueOrDefault("days", 3));
-        
-        // Create cache key
-        string cacheKey = $"weather:{location}:{days}";
-        
-        // Try to get from cache
-        string cachedForecast = await _cache.GetStringAsync(cacheKey);
-        if (!string.IsNullOrEmpty(cachedForecast))
-        {
-            _logger.LogInformation("Cache hit for weather forecast: {Location}", location);
-            return new ToolResponse
-            {
-                Content = new List<ContentItem>
-                {
-                    new TextContent(cachedForecast)
-                }
-            };
-        }
-        
-        // Cache miss - get from service
-        _logger.LogInformation("Cache miss for weather forecast: {Location}", location);
-        var forecast = await _weatherService.GetForecastAsync(location, days);
-        string forecastJson = JsonSerializer.Serialize(forecast);
-        
-        // Store in cache (weather forecasts valid for 1 hour)
-        await _cache.SetStringAsync(
-            cacheKey,
-            forecastJson,
-            new DistributedCacheEntryOptions
-            {
-                AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(1)
-            });
-        
-        return new ToolResponse
-        {
-            Content = new List<ContentItem>
-            {
-                new TextContent(forecastJson)
-            }
-        };
-    }
-}
+Um resultado vazio é uma consulta bem-sucedida sem registros correspondentes. Uma falha do banco de dados
+não é um resultado vazio: o manipulador registra uma exceção em `stderr`
+e gera o `ToolError` do SDK com uma mensagem controlada e útil. Ele
+não retorna caminhos do banco de dados nem o texto da exceção ao cliente.
+
+O contrato de erros das [ferramentas][tools] distingue erros de protocolo (uma solicitação
+não pode ser processada como uma mensagem MCP) de erros de ferramenta (a operação
+solicitada falhou):
+
+| Falha | Tratamento esperado |
+| --- | --- |
+| JSON-RPC malformado ou método desconhecido | Erro de protocolo; inspecione o código. |
+| Versão do protocolo não compatível | Escolha uma versão compatível com ambas as partes ou interrompa. |
+| Falha de validação ou execução da ferramenta | Um resultado de ferramenta com `isError: true`. |
+| Recurso desconhecido | Parâmetros inválidos (`-32602`), não o antigo `-32002`. |
+| Desconexão após o envio de uma gravação | Resultado desconhecido; reconcilie primeiro. |
+
+Uma versão incompatível produz `UnsupportedProtocolVersionError` (`-32022`).
+Nunca trate um resultado de erro de ferramenta como saída comercial bem-sucedida.
+
+O cliente verifica `is_error` e valida `structured_content` com base em
+`SearchResult` antes de usá-lo. Não deduza que a ferramenta foi bem-sucedida apenas com base em HTTP 200.
+
+## Boas práticas de teste
+
+### Testes da aplicação
+
+Os testes de `QueryTests` do exemplo verificam resultados restritos ao proprietário, ordem determinística,
+limites, uma página vazia válida, entradas inválidas, valores entre aspas e o comportamento quando falta o banco de dados
+. Dispositivos temporários isolam os testes e são removidos após cada execução.
+Eles não precisam de conta na nuvem nem de um LLM.
+
+Substitua um serviço externo por um dublê de teste apenas quando precisar isolá-lo.
+Por exemplo, um cliente MCP fictício pode testar o tratamento de erros do fluxo de trabalho, mas
+não consegue comprovar que as mensagens reais, a descoberta, os esquemas ou o transporte funcionam.
+
+### Testes do SDK e do protocolo
+
+`ProtocolTests` iniciam o processo real do servidor e usam o cliente MCP
+instalado. Eles enviam `server/discover`, verificam a revisão oferecida e usam a
+resposta antes de listar e chamar ferramentas. Isso importa porque o SDK testado
+pode preencher seu cache de descoberta a partir de `Client(..., mode="2026-07-28")` sem
+consultar o servidor. Uma configuração de versão, por si só, não comprova o suporte do servidor.
+
+O teste do SDK verifica o esquema da ferramenta, os resultados estruturados e os resultados de texto JSON, além de
+chamadas inválidas. Um teste stdio bruto separado inspeciona as próprias mensagens,
+incluindo metadados de solicitação, `resultType`, indicações de cache, identidade do servidor e
+o erro de versão incompatível. Isso pode revelar diferenças ocultadas pelo SDK.
+
+O teste do subprocesso executa o comando documentado do cliente e analisa sua saída.
+O teste de falha do fluxo de trabalho verifica se uma consulta obrigatória com falha não se transforma em
+uma lista de leitura parcial bem-sucedida.
+
+Estes são testes de regressão direcionados, **não uma suíte completa de conformidade com MCP**.
+Eles não exercitam cabeçalhos HTTP, verificações de Origin, OAuth, assinaturas, MRTR,
+Tasks ou carga de produção. Adicione testes para os recursos e a implantação que você usa
+antes de afirmar que há suporte.
+
+### Automação de testes
+
+Execute os `unittest` comandos na CI com a dependência fixada
+instalada. Faça o trabalho falhar com códigos de saída diferentes de zero e retenha a versão do runtime,
+as versões das dependências, os comandos e as saídas como evidências.
+
+Mantenha três tipos de evidência separados:
+
+1. Os testes da aplicação comprovam o comportamento de negócios e o tratamento de falhas.
+2. Os testes de protocolo comprovam o comportamento do transporte e dos recursos exercitados.
+3. Os testes de implantação comprovam o comportamento com seu proxy, provedor de identidade,
+   banco de dados, limites de recursos e configuração de observabilidade.
+
+Um teste de ponta a ponta orientado por modelo acrescenta evidências sobre a seleção de ferramentas, a
+experiência de aprovação e a apresentação dos resultados. Ele não substitui
+testes de protocolo repetíveis.
+Use dados fictícios de teste e identidades de teste com privilégios mínimos, em vez de um
+token bearer codificado diretamente.
+
+## Padrões de projeto para fluxos de trabalho MCP
+
+### Encadeamento e composição
+
+Use o [do cliente `reading_list`](../../../08-BestPractices/samples/python/client.py) como um pequeno exemplo de
+composição. Ele realiza duas consultas independentes, valida ambos os
+resultados e, em seguida, cria uma saída organizada por categoria. O fluxo de trabalho tem um
+prazo limite de 10 segundos e cria exatamente duas tarefas filhas.
+
+Por exemplo, repetir a criação idempotente de um chamado não deve criar um segundo
+chamado. Uma consulta somente de leitura é mais simples, mas ainda precisa de um prazo limite e de tratamento
+de erros.
+
+Para uma cadeia de processamento de documentos, torne explícita cada transição:
+
+| Etapa | Contrato a validar antes da próxima etapa |
+| --- | --- |
+| Buscar | ID de documento autorizado, tamanho em bytes limitado e tipo de mídia compatível. |
+| Extrair | Texto e status da extração; nenhum resumo se a extração falhar. |
+| Classificar | Um valor de um conjunto de categorias documentado, com proveniência. |
+| Resumir | Um resumo vinculado ao ID de origem e à versão do conteúdo. |
+
+Passe somente os campos necessários, não o resultado inteiro da ferramenta anterior. Persista
+o estado entre chamadas usando um identificador explícito, se necessário, e autorize cada uso
+desse identificador. Não dependa de que uma conexão se lembre da chamada anterior.
+
+### Despachante e processamento paralelo
+
+Se um despachante escolher entre extratores, use um mapeamento permitido de formato para manipulador.
+Rejeite formatos incompatíveis em vez de importar código dinamicamente ou
+construir um nome de ferramenta a partir de uma entrada arbitrária. Verifique novamente as permissões no
+destino; o roteamento não delega autoridade.
+
+Paralelize apenas trabalhos independentes. O exemplo `TaskGroup` cancela o trabalho dos processos irmãos
+quando um ramo obrigatório falha e não informa sucesso até que ambos os
+ramos terminem. Para distribuir entradas em lotes de tamanho variável, use uma fila e uma quantidade de trabalhadores limitadas
+em vez de criar uma tarefa por documento. Defina se resultados parciais são
+permitidos e represente-os explicitamente.
+
+### Recuperação de erros e novas tentativas seguras
+
+Tente novamente uma dependência somente de leitura apenas para falhas transitórias documentadas, com
+tentativas limitadas, um prazo limite geral, espera progressiva, aleatoriedade e quaisquer
+`Retry-After` orientações aplicáveis. Não tente novamente após falhas de validação ou permissão.
+Identifique a origem e a atualidade de uma alternativa aprovada, em vez de substituir silenciosamente
+os dados por outros com semântica diferente.
+
+Em operações de gravação, um tempo limite ou cancelamento não prova que a ação não foi
+confirmada. Mantenha a mesma chave de operação estável, vincule-a ao chamador, à versão da ferramenta
+e às entradas que definem o efeito e, em seguida, reconcilie o estado oficial antes de outra
+tentativa. Da mesma forma, continuações MRTR não tornam efeitos colaterais idempotentes.
+Proteja a integridade das continuações e aplique uso único no servidor ou
+desduplicação quando a aplicação exigir isso.
+
+## Lição complementar sobre projeto de ferramentas
+
+[Projete ferramentas que um modelo possa escolher e um cliente possa considerar confiáveis](./tool-design/README.md)
+aprofunda os resultados estruturados, os limites do JSON Schema 2020-12, as
+violações do esquema de saída, as regras para nomes de ferramentas, a ordem `tools/list` estável e a fixação de
+definições revisadas, para que uma descrição alterada seja recusada antes do uso. Os testes são executados
+offline com um cliente no próprio processo:
+
+```powershell
+Push-Location 08-BestPractices\tool-design\solution\python
+python -m unittest test_tool_design -v
+Pop-Location
 ```
 
-#### 2. Injeção de Dependências e Testabilidade
+## Lição complementar sobre confiabilidade
 
-Projete ferramentas para receber suas dependências via injeção no construtor, tornando-as testáveis e configuráveis:
+[Novas tentativas seguras para ferramentas MCP: um padrão sidecar de confiabilidade][sidecar] inclui
+seis testes determinísticos de injeção de falhas que abrangem respostas perdidas, recuperação
+após reinicialização, entradas alteradas, declarações incertas e admissão simultânea.
 
-```java
-// Exemplo em Java com injeção de dependência
-public class CurrencyConversionTool implements Tool {
-    private final ExchangeRateService exchangeService;
-    private final CacheService cacheService;
-    private final Logger logger;
-    
-    // Dependências injetadas através do construtor
-    public CurrencyConversionTool(
-            ExchangeRateService exchangeService,
-            CacheService cacheService,
-            Logger logger) {
-        this.exchangeService = exchangeService;
-        this.cacheService = cacheService;
-        this.logger = logger;
-    }
-    
-    // Implementação da ferramenta
-    // ...
-}
+Na raiz do repositório, execute:
+
+```powershell
+Push-Location 08-BestPractices\reliability-sidecars\python
+python -m unittest discover -p "test_*.py" -v
+Pop-Location
 ```
 
-#### 3. Ferramentas Componíveis
-
-Projete ferramentas que possam ser compostas para criar fluxos de trabalho mais complexos:
-
-```python
-# Exemplo em Python mostrando ferramentas composáveis
-class DataFetchTool(Tool):
-    def get_name(self):
-        return "dataFetch"
-    
-    # Implementação...
-
-class DataAnalysisTool(Tool):
-    def get_name(self):
-        return "dataAnalysis"
-    
-    # Esta ferramenta pode usar resultados da ferramenta dataFetch
-    async def execute_async(self, request):
-        # Implementação...
-        pass
-
-class DataVisualizationTool(Tool):
-    def get_name(self):
-        return "dataVisualize"
-    
-    # Esta ferramenta pode usar resultados da ferramenta dataAnalysis
-    async def execute_async(self, request):
-        # Implementação...
-        pass
-
-# Essas ferramentas podem ser usadas de forma independente ou como parte de um fluxo de trabalho
-```
-
-### Melhores Práticas de Design de Esquemas
-
-O esquema é o contrato entre o modelo e sua ferramenta. Esquemas bem projetados levam a melhor usabilidade da ferramenta.
-
-#### 1. Descrições Claras de Parâmetros
-
-Sempre inclua informações descritivas para cada parâmetro:
-
-```csharp
-public object GetSchema()
-{
-    return new {
-        type = "object",
-        properties = new {
-            query = new { 
-                type = "string", 
-                description = "Search query text. Use precise keywords for better results." 
-            },
-            filters = new {
-                type = "object",
-                description = "Optional filters to narrow down search results",
-                properties = new {
-                    dateRange = new { 
-                        type = "string", 
-                        description = "Date range in format YYYY-MM-DD:YYYY-MM-DD" 
-                    },
-                    category = new { 
-                        type = "string", 
-                        description = "Category name to filter by" 
-                    }
-                }
-            },
-            limit = new { 
-                type = "integer", 
-                description = "Maximum number of results to return (1-50)",
-                default = 10
-            }
-        },
-        required = new[] { "query" }
-    };
-}
-```
-
-#### 2. Restrições de Validação
-
-Inclua restrições de validação para prevenir entradas inválidas:
-
-```java
-Map<String, Object> getSchema() {
-    Map<String, Object> schema = new HashMap<>();
-    schema.put("type", "object");
-    
-    Map<String, Object> properties = new HashMap<>();
-    
-    // Propriedade de e-mail com validação de formato
-    Map<String, Object> email = new HashMap<>();
-    email.put("type", "string");
-    email.put("format", "email");
-    email.put("description", "User email address");
-    
-    // Propriedade de idade com restrições numéricas
-    Map<String, Object> age = new HashMap<>();
-    age.put("type", "integer");
-    age.put("minimum", 13);
-    age.put("maximum", 120);
-    age.put("description", "User age in years");
-    
-    // Propriedade enumerada
-    Map<String, Object> subscription = new HashMap<>();
-    subscription.put("type", "string");
-    subscription.put("enum", Arrays.asList("free", "basic", "premium"));
-    subscription.put("default", "free");
-    subscription.put("description", "Subscription tier");
-    
-    properties.put("email", email);
-    properties.put("age", age);
-    properties.put("subscription", subscription);
-    
-    schema.put("properties", properties);
-    schema.put("required", Arrays.asList("email"));
-    
-    return schema;
-}
-```
-
-#### 3. Estruturas de Retorno Consistentes
-
-Mantenha consistência nas estruturas de resposta para facilitar a interpretação dos resultados pelos modelos:
-
-```python
-async def execute_async(self, request):
-    try:
-        # Processar solicitação
-        results = await self._search_database(request.parameters["query"])
-        
-        # Sempre retornar uma estrutura consistente
-        return ToolResponse(
-            result={
-                "matches": [self._format_item(item) for item in results],
-                "totalCount": len(results),
-                "queryTime": calculation_time_ms,
-                "status": "success"
-            }
-        )
-    except Exception as e:
-        return ToolResponse(
-            result={
-                "matches": [],
-                "totalCount": 0,
-                "queryTime": 0,
-                "status": "error",
-                "error": str(e)
-            }
-        )
-    
-def _format_item(self, item):
-    """Ensures each item has a consistent structure"""
-    return {
-        "id": item.id,
-        "title": item.title,
-        "summary": item.summary[:100] + "..." if len(item.summary) > 100 else item.summary,
-        "url": item.url,
-        "relevance": item.score
-    }
-```
-
-### Tratamento de Erros
-
-Tratamento robusto de erros é crucial para que as ferramentas MCP mantenham confiabilidade.
-
-#### 1. Tratamento Gracioso de Erros
-
-Trate erros nos níveis apropriados e forneça mensagens informativas:
-
-```csharp
-public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-{
-    try
-    {
-        string fileId = request.Parameters.GetProperty("fileId").GetString();
-        
-        try
-        {
-            var fileData = await _fileService.GetFileAsync(fileId);
-            return new ToolResponse { 
-                Result = JsonSerializer.SerializeToElement(fileData) 
-            };
-        }
-        catch (FileNotFoundException)
-        {
-            throw new ToolExecutionException($"File not found: {fileId}");
-        }
-        catch (UnauthorizedAccessException)
-        {
-            throw new ToolExecutionException("You don't have permission to access this file");
-        }
-        catch (Exception ex) when (ex is IOException || ex is TimeoutException)
-        {
-            _logger.LogError(ex, "Error accessing file {FileId}", fileId);
-            throw new ToolExecutionException("Error accessing file: The service is temporarily unavailable");
-        }
-    }
-    catch (JsonException)
-    {
-        throw new ToolExecutionException("Invalid file ID format");
-    }
-    catch (Exception ex)
-    {
-        _logger.LogError(ex, "Unexpected error in FileAccessTool");
-        throw new ToolExecutionException("An unexpected error occurred");
-    }
-}
-```
-
-#### 2. Respostas de Erro Estruturadas
-
-Retorne informações estruturadas de erros quando possível:
-
-```java
-@Override
-public ToolResponse execute(ToolRequest request) {
-    try {
-        // Implementação
-    } catch (Exception ex) {
-        Map<String, Object> errorResult = new HashMap<>();
-        
-        errorResult.put("success", false);
-        
-        if (ex instanceof ValidationException) {
-            ValidationException validationEx = (ValidationException) ex;
-            
-            errorResult.put("errorType", "validation");
-            errorResult.put("errorMessage", validationEx.getMessage());
-            errorResult.put("validationErrors", validationEx.getErrors());
-            
-            return new ToolResponse.Builder()
-                .setResult(errorResult)
-                .build();
-        }
-        
-        // Relançar outras exceções como ToolExecutionException
-        throw new ToolExecutionException("Tool execution failed: " + ex.getMessage(), ex);
-    }
-}
-```
-
-#### 3. Lógica de Repetição
-
-Use lógica genérica de repetição apenas para chamadas de leitura ou operações cujo
-contrato a jusante já seja idempotente. Para operações com efeitos, um timeout
-após o envio da requisição é ambíguo. Reconcile estado autoritativo e
-reutilize a mesma chave de operação estável antes de executar novamente. Veja a
-[lição complementar de confiabilidade sidecar](./reliability-sidecars/README.md).
-
-O seguinte loop de repetição limitado é adequado para uma consulta apenas de leitura:
-
-```python
-async def execute_async(self, request):
-    max_retries = 3
-    retry_count = 0
-    base_delay = 1  # segundos
-    
-    while retry_count < max_retries:
-        try:
-            # Chamar uma API externa somente leitura
-            return await self._call_read_only_api(request.parameters)
-        except TransientError as e:
-            retry_count += 1
-            if retry_count >= max_retries:
-                raise ToolExecutionException(f"Operation failed after {max_retries} attempts: {str(e)}")
-                
-            # Retentativa exponencial
-            delay = base_delay * (2 ** (retry_count - 1))
-            logging.warning(f"Transient error, retrying in {delay}s: {str(e)}")
-            await asyncio.sleep(delay)
-        except Exception as e:
-            # Erro não transitório, não tente novamente
-            raise ToolExecutionException(f"Operation failed: {str(e)}")
-```
-
-### Otimização de Desempenho
-
-#### 1. Cache
-
-Implemente cache para operações custosas:
-
-```csharp
-public class CachedDataTool : IMcpTool
-{
-    private readonly IDatabase _database;
-    private readonly IMemoryCache _cache;
-    
-    public CachedDataTool(IDatabase database, IMemoryCache cache)
-    {
-        _database = database;
-        _cache = cache;
-    }
-    
-    public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-    {
-        var query = request.Parameters.GetProperty("query").GetString();
-        
-        // Create cache key based on parameters
-        var cacheKey = $"data_query_{ComputeHash(query)}";
-        
-        // Try to get from cache first
-        if (_cache.TryGetValue(cacheKey, out var cachedResult))
-        {
-            return new ToolResponse { Result = cachedResult };
-        }
-        
-        // Cache miss - perform actual query
-        var result = await _database.QueryAsync(query);
-        
-        // Store in cache with expiration
-        var cacheOptions = new MemoryCacheEntryOptions()
-            .SetAbsoluteExpiration(TimeSpan.FromMinutes(15));
-            
-        _cache.Set(cacheKey, JsonSerializer.SerializeToElement(result), cacheOptions);
-        
-        return new ToolResponse { Result = JsonSerializer.SerializeToElement(result) };
-    }
-    
-    private string ComputeHash(string input)
-    {
-        // Implementation to generate stable hash for cache key
-    }
-}
-```
-
-#### 2. Processamento Assíncrono
-
-Use padrões de programação assíncrona para operações I/O-bound:
-
-```java
-public class AsyncDocumentProcessingTool implements Tool {
-    private final DocumentService documentService;
-    private final ExecutorService executorService;
-    
-    @Override
-    public ToolResponse execute(ToolRequest request) {
-        String documentId = request.getParameters().get("documentId").asText();
-        
-        // Para operações de longa duração, retorne um ID de processamento imediatamente
-        String processId = UUID.randomUUID().toString();
-        
-        // Iniciar processamento assíncrono
-        CompletableFuture.runAsync(() -> {
-            try {
-                // Executar operação de longa duração
-                documentService.processDocument(documentId);
-                
-                // Atualizar status (normalmente seria armazenado em um banco de dados)
-                processStatusRepository.updateStatus(processId, "completed");
-            } catch (Exception ex) {
-                processStatusRepository.updateStatus(processId, "failed", ex.getMessage());
-            }
-        }, executorService);
-        
-        // Retornar resposta imediata com ID do processo
-        Map<String, Object> result = new HashMap<>();
-        result.put("processId", processId);
-        result.put("status", "processing");
-        result.put("estimatedCompletionTime", ZonedDateTime.now().plusMinutes(5));
-        
-        return new ToolResponse.Builder().setResult(result).build();
-    }
-    
-    // Ferramenta companheira de verificação de status
-    public class ProcessStatusTool implements Tool {
-        @Override
-        public ToolResponse execute(ToolRequest request) {
-            String processId = request.getParameters().get("processId").asText();
-            ProcessStatus status = processStatusRepository.getStatus(processId);
-            
-            return new ToolResponse.Builder().setResult(status).build();
-        }
-    }
-}
-```
-
-#### 3. Controle de Recursos
-
-Implemente controle de recursos para evitar sobrecarga:
-
-```python
-class ThrottledApiTool(Tool):
-    def __init__(self):
-        self.rate_limiter = TokenBucketRateLimiter(
-            tokens_per_second=5,  # Permitir 5 solicitações por segundo
-            bucket_size=10        # Permitir picos de até 10 solicitações
-        )
-    
-    async def execute_async(self, request):
-        # Verificar se podemos continuar ou precisamos esperar
-        delay = self.rate_limiter.get_delay_time()
-        
-        if delay > 0:
-            if delay > 2.0:  # Se a espera for muito longa
-                raise ToolExecutionException(
-                    f"Rate limit exceeded. Please try again in {delay:.1f} seconds."
-                )
-            else:
-                # Esperar pelo tempo de atraso apropriado
-                await asyncio.sleep(delay)
-        
-        # Consumir um token e continuar com a solicitação
-        self.rate_limiter.consume()
-        
-        # Chamar API
-        result = await self._call_api(request.parameters)
-        return ToolResponse(result=result)
-
-class TokenBucketRateLimiter:
-    def __init__(self, tokens_per_second, bucket_size):
-        self.tokens_per_second = tokens_per_second
-        self.bucket_size = bucket_size
-        self.tokens = bucket_size
-        self.last_refill = time.time()
-        self.lock = asyncio.Lock()
-    
-    async def get_delay_time(self):
-        async with self.lock:
-            self._refill()
-            if self.tokens >= 1:
-                return 0
-            
-            # Calcular o tempo até o próximo token disponível
-            return (1 - self.tokens) / self.tokens_per_second
-    
-    async def consume(self):
-        async with self.lock:
-            self._refill()
-            self.tokens -= 1
-    
-    def _refill(self):
-        now = time.time()
-        elapsed = now - self.last_refill
-        
-        # Adicionar novos tokens com base no tempo decorrido
-        new_tokens = elapsed * self.tokens_per_second
-        self.tokens = min(self.bucket_size, self.tokens + new_tokens)
-        self.last_refill = now
-```
-
-### Melhores Práticas de Segurança
-
-#### 1. Validação de Entrada
-
-Sempre valide cuidadosamente os parâmetros de entrada:
-
-```csharp
-public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-{
-    // Validate parameters exist
-    if (!request.Parameters.TryGetProperty("query", out var queryProp))
-    {
-        throw new ToolExecutionException("Missing required parameter: query");
-    }
-    
-    // Validate correct type
-    if (queryProp.ValueKind != JsonValueKind.String)
-    {
-        throw new ToolExecutionException("Query parameter must be a string");
-    }
-    
-    var query = queryProp.GetString();
-    
-    // Validate string content
-    if (string.IsNullOrWhiteSpace(query))
-    {
-        throw new ToolExecutionException("Query parameter cannot be empty");
-    }
-    
-    if (query.Length > 500)
-    {
-        throw new ToolExecutionException("Query parameter exceeds maximum length of 500 characters");
-    }
-    
-    // Check for SQL injection attacks if applicable
-    if (ContainsSqlInjection(query))
-    {
-        throw new ToolExecutionException("Invalid query: contains potentially unsafe SQL");
-    }
-    
-    // Proceed with execution
-    // ...
-}
-```
-
-#### 2. Verificações de Autorização
-
-Implemente verificações adequadas de autorização:
-
-```java
-@Override
-public ToolResponse execute(ToolRequest request) {
-    // Obter contexto do usuário a partir da requisição
-    UserContext user = request.getContext().getUserContext();
-    
-    // Verificar se o usuário possui as permissões necessárias
-    if (!authorizationService.hasPermission(user, "documents:read")) {
-        throw new ToolExecutionException("User does not have permission to access documents");
-    }
-    
-    // Para recursos específicos, verificar acesso a esse recurso
-    String documentId = request.getParameters().get("documentId").asText();
-    if (!documentService.canUserAccess(user.getId(), documentId)) {
-        throw new ToolExecutionException("Access denied to the requested document");
-    }
-    
-    // Prosseguir com a execução da ferramenta
-    // ...
-}
-```
-
-#### 3. Tratamento de Dados Sensíveis
-
-Trate dados sensíveis com cuidado:
-
-```python
-class SecureDataTool(Tool):
-    def get_schema(self):
-        return {
-            "type": "object",
-            "properties": {
-                "userId": {"type": "string"},
-                "includeSensitiveData": {"type": "boolean", "default": False}
-            },
-            "required": ["userId"]
-        }
-    
-    async def execute_async(self, request):
-        user_id = request.parameters["userId"]
-        include_sensitive = request.parameters.get("includeSensitiveData", False)
-        
-        # Obter dados do usuário
-        user_data = await self.user_service.get_user_data(user_id)
-        
-        # Filtrar campos sensíveis, a menos que explicitamente solicitado E autorizado
-        if not include_sensitive or not self._is_authorized_for_sensitive_data(request):
-            user_data = self._redact_sensitive_fields(user_data)
-        
-        return ToolResponse(result=user_data)
-    
-    def _is_authorized_for_sensitive_data(self, request):
-        # Verificar nível de autorização no contexto da solicitação
-        auth_level = request.context.get("authorizationLevel")
-        return auth_level == "admin"
-    
-    def _redact_sensitive_fields(self, user_data):
-        # Criar uma cópia para evitar modificar o original
-        redacted = user_data.copy()
-        
-        # Ocultar campos sensíveis específicos
-        sensitive_fields = ["ssn", "creditCardNumber", "password"]
-        for field in sensitive_fields:
-            if field in redacted:
-                redacted[field] = "REDACTED"
-        
-        # Ocultar dados sensíveis aninhados
-        if "financialInfo" in redacted:
-            redacted["financialInfo"] = {"available": True, "accessRestricted": True}
-        
-        return redacted
-```
-
-## Melhores Práticas de Testes para Ferramentas MCP
-
-Testes abrangentes garantem que as ferramentas MCP funcionem corretamente, tratem casos limites e integrem-se adequadamente com o restante do sistema.
-
-### Testes Unitários
-
-#### 1. Testar Cada Ferramenta em Isolamento
-
-Crie testes focados na funcionalidade de cada ferramenta:
-
-```csharp
-[Fact]
-public async Task WeatherTool_ValidLocation_ReturnsCorrectForecast()
-{
-    // Arrange
-    var mockWeatherService = new Mock<IWeatherService>();
-    mockWeatherService
-        .Setup(s => s.GetForecastAsync("Seattle", 3))
-        .ReturnsAsync(new WeatherForecast(/* test data */));
-    
-    var tool = new WeatherForecastTool(mockWeatherService.Object);
-    
-    var request = new ToolRequest(
-        toolName: "weatherForecast",
-        parameters: JsonSerializer.SerializeToElement(new { 
-            location = "Seattle", 
-            days = 3 
-        })
-    );
-    
-    // Act
-    var response = await tool.ExecuteAsync(request);
-    
-    // Assert
-    Assert.NotNull(response);
-    var result = JsonSerializer.Deserialize<WeatherForecast>(response.Result);
-    Assert.Equal("Seattle", result.Location);
-    Assert.Equal(3, result.DailyForecasts.Count);
-}
-
-[Fact]
-public async Task WeatherTool_InvalidLocation_ThrowsToolExecutionException()
-{
-    // Arrange
-    var mockWeatherService = new Mock<IWeatherService>();
-    mockWeatherService
-        .Setup(s => s.GetForecastAsync("InvalidLocation", It.IsAny<int>()))
-        .ThrowsAsync(new LocationNotFoundException("Location not found"));
-    
-    var tool = new WeatherForecastTool(mockWeatherService.Object);
-    
-    var request = new ToolRequest(
-        toolName: "weatherForecast",
-        parameters: JsonSerializer.SerializeToElement(new { 
-            location = "InvalidLocation", 
-            days = 3 
-        })
-    );
-    
-    // Act & Assert
-    var exception = await Assert.ThrowsAsync<ToolExecutionException>(
-        () => tool.ExecuteAsync(request)
-    );
-    
-    Assert.Contains("Location not found", exception.Message);
-}
-```
-
-#### 2. Testes de Validação de Esquema
-
-Teste se os esquemas são válidos e aplicam corretamente as restrições:
-
-```java
-@Test
-public void testSchemaValidation() {
-    // Criar instância da ferramenta
-    SearchTool searchTool = new SearchTool();
-    
-    // Obter esquema
-    Object schema = searchTool.getSchema();
-    
-    // Converter esquema para JSON para validação
-    String schemaJson = objectMapper.writeValueAsString(schema);
-    
-    // Validar se o esquema é um JSONSchema válido
-    JsonSchemaFactory factory = JsonSchemaFactory.byDefault();
-    JsonSchema jsonSchema = factory.getJsonSchema(schemaJson);
-    
-    // Testar parâmetros válidos
-    JsonNode validParams = objectMapper.createObjectNode()
-        .put("query", "test query")
-        .put("limit", 5);
-        
-    ProcessingReport validReport = jsonSchema.validate(validParams);
-    assertTrue(validReport.isSuccess());
-    
-    // Testar parâmetro obrigatório ausente
-    JsonNode missingRequired = objectMapper.createObjectNode()
-        .put("limit", 5);
-        
-    ProcessingReport missingReport = jsonSchema.validate(missingRequired);
-    assertFalse(missingReport.isSuccess());
-    
-    // Testar tipo de parâmetro inválido
-    JsonNode invalidType = objectMapper.createObjectNode()
-        .put("query", "test")
-        .put("limit", "not-a-number");
-        
-    ProcessingReport invalidReport = jsonSchema.validate(invalidType);
-    assertFalse(invalidReport.isSuccess());
-}
-```
-
-#### 3. Testes de Tratamento de Erros
-
-Crie testes específicos para condições de erro:
-
-```python
-@pytest.mark.asyncio
-async def test_api_tool_handles_timeout():
-    # Organizar
-    tool = ApiTool(timeout=0.1)  # Tempo limite muito curto
-    
-    # Simular uma requisição que irá expirar o tempo limite
-    with aioresponses() as mocked:
-        mocked.get(
-            "https://api.example.com/data",
-            callback=lambda *args, **kwargs: asyncio.sleep(0.5)  # Mais longo que o tempo limite
-        )
-        
-        request = ToolRequest(
-            tool_name="apiTool",
-            parameters={"url": "https://api.example.com/data"}
-        )
-        
-        # Agir e afirmar
-        with pytest.raises(ToolExecutionException) as exc_info:
-            await tool.execute_async(request)
-        
-        # Verificar a mensagem de exceção
-        assert "timed out" in str(exc_info.value).lower()
-
-@pytest.mark.asyncio
-async def test_api_tool_handles_rate_limiting():
-    # Organizar
-    tool = ApiTool()
-    
-    # Simular uma resposta com limitação de taxa
-    with aioresponses() as mocked:
-        mocked.get(
-            "https://api.example.com/data",
-            status=429,
-            headers={"Retry-After": "2"},
-            body=json.dumps({"error": "Rate limit exceeded"})
-        )
-        
-        request = ToolRequest(
-            tool_name="apiTool",
-            parameters={"url": "https://api.example.com/data"}
-        )
-        
-        # Agir e afirmar
-        with pytest.raises(ToolExecutionException) as exc_info:
-            await tool.execute_async(request)
-        
-        # Verificar se a exceção contém informações sobre a limitação de taxa
-        error_msg = str(exc_info.value).lower()
-        assert "rate limit" in error_msg
-        assert "try again" in error_msg
-```
-
-### Testes de Integração
-
-#### 1. Teste da Cadeia de Ferramentas
-
-Teste ferramentas funcionando juntas em combinações esperadas:
-
-```csharp
-[Fact]
-public async Task DataProcessingWorkflow_CompletesSuccessfully()
-{
-    // Arrange
-    var dataFetchTool = new DataFetchTool(mockDataService.Object);
-    var analysisTools = new DataAnalysisTool(mockAnalysisService.Object);
-    var visualizationTool = new DataVisualizationTool(mockVisualizationService.Object);
-    
-    var toolRegistry = new ToolRegistry();
-    toolRegistry.RegisterTool(dataFetchTool);
-    toolRegistry.RegisterTool(analysisTools);
-    toolRegistry.RegisterTool(visualizationTool);
-    
-    var workflowExecutor = new WorkflowExecutor(toolRegistry);
-    
-    // Act
-    var result = await workflowExecutor.ExecuteWorkflowAsync(new[] {
-        new ToolCall("dataFetch", new { source = "sales2023" }),
-        new ToolCall("dataAnalysis", ctx => new { 
-            data = ctx.GetResult("dataFetch"),
-            analysis = "trend" 
-        }),
-        new ToolCall("dataVisualize", ctx => new {
-            analysisResult = ctx.GetResult("dataAnalysis"),
-            type = "line-chart"
-        })
-    });
-    
-    // Assert
-    Assert.NotNull(result);
-    Assert.True(result.Success);
-    Assert.NotNull(result.GetResult("dataVisualize"));
-    Assert.Contains("chartUrl", result.GetResult("dataVisualize").ToString());
-}
-```
-
-#### 2. Teste do Servidor MCP
-
-Teste o servidor MCP com registro completo e execução de ferramentas:
-
-```java
-@SpringBootTest
-@AutoConfigureMockMvc
-public class McpServerIntegrationTest {
-    
-    @Autowired
-    private MockMvc mockMvc;
-    
-    @Autowired
-    private ObjectMapper objectMapper;
-    
-    @Test
-    public void testToolDiscovery() throws Exception {
-        // Testar o endpoint de descoberta
-        mockMvc.perform(get("/mcp/tools"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.tools").isArray())
-            .andExpect(jsonPath("$.tools[*].name").value(hasItems(
-                "weatherForecast", "calculator", "documentSearch"
-            )));
-    }
-    
-    @Test
-    public void testToolExecution() throws Exception {
-        // Criar solicitação de ferramenta
-        Map<String, Object> request = new HashMap<>();
-        request.put("toolName", "calculator");
-        
-        Map<String, Object> parameters = new HashMap<>();
-        parameters.put("operation", "add");
-        parameters.put("a", 5);
-        parameters.put("b", 7);
-        request.put("parameters", parameters);
-        
-        // Enviar solicitação e verificar resposta
-        mockMvc.perform(post("/mcp/execute")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(request)))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.result.value").value(12));
-    }
-    
-    @Test
-    public void testToolValidation() throws Exception {
-        // Criar solicitação de ferramenta inválida
-        Map<String, Object> request = new HashMap<>();
-        request.put("toolName", "calculator");
-        
-        Map<String, Object> parameters = new HashMap<>();
-        parameters.put("operation", "divide");
-        parameters.put("a", 10);
-        // Parâmetro "b" ausente
-        request.put("parameters", parameters);
-        
-        // Enviar solicitação e verificar resposta de erro
-        mockMvc.perform(post("/mcp/execute")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(request)))
-            .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.error").exists());
-    }
-}
-```
-
-#### 3. Teste de Ponta a Ponta
-
-Teste fluxos completos desde o prompt do modelo até a execução da ferramenta:
-
-```python
-@pytest.mark.asyncio
-async def test_model_interaction_with_tool():
-    # Configurar - Preparar cliente MCP e modelo simulado
-    mcp_client = McpClient(server_url="http://localhost:5000")
-    
-    # Respostas do modelo simulado
-    mock_model = MockLanguageModel([
-        MockResponse(
-            "What's the weather in Seattle?",
-            tool_calls=[{
-                "tool_name": "weatherForecast",
-                "parameters": {"location": "Seattle", "days": 3}
-            }]
-        ),
-        MockResponse(
-            "Here's the weather forecast for Seattle:\n- Today: 65°F, Partly Cloudy\n- Tomorrow: 68°F, Sunny\n- Day after: 62°F, Rain",
-            tool_calls=[]
-        )
-    ])
-    
-    # Resposta da ferramenta de clima simulada
-    with aioresponses() as mocked:
-        mocked.post(
-            "http://localhost:5000/mcp/execute",
-            payload={
-                "result": {
-                    "location": "Seattle",
-                    "forecast": [
-                        {"date": "2023-06-01", "temperature": 65, "conditions": "Partly Cloudy"},
-                        {"date": "2023-06-02", "temperature": 68, "conditions": "Sunny"},
-                        {"date": "2023-06-03", "temperature": 62, "conditions": "Rain"}
-                    ]
-                }
-            }
-        )
-        
-        # Ação
-        response = await mcp_client.send_prompt(
-            "What's the weather in Seattle?",
-            model=mock_model,
-            allowed_tools=["weatherForecast"]
-        )
-        
-        # Verificar/assertar
-        assert "Seattle" in response.generated_text
-        assert "65" in response.generated_text
-        assert "Sunny" in response.generated_text
-        assert "Rain" in response.generated_text
-        assert len(response.tool_calls) == 1
-        assert response.tool_calls[0].tool_name == "weatherForecast"
-```
-
-### Testes de Desempenho
-
-#### 1. Teste de Carga
-
-Teste quantas requisições concorrentes seu servidor MCP consegue suportar:
-
-```csharp
-[Fact]
-public async Task McpServer_HandlesHighConcurrency()
-{
-    // Arrange
-    var server = new McpServer(
-        name: "TestServer",
-        version: "1.0",
-        maxConcurrentRequests: 100
-    );
-    
-    server.RegisterTool(new FastExecutingTool());
-    await server.StartAsync();
-    
-    var client = new McpClient("http://localhost:5000");
-    
-    // Act
-    var tasks = new List<Task<McpResponse>>();
-    for (int i = 0; i < 1000; i++)
-    {
-        tasks.Add(client.ExecuteToolAsync("fastTool", new { iteration = i }));
-    }
-    
-    var results = await Task.WhenAll(tasks);
-    
-    // Assert
-    Assert.Equal(1000, results.Length);
-    Assert.All(results, r => Assert.NotNull(r));
-}
-```
-
-#### 2. Teste de Estresse
-
-Teste o sistema sob carga extrema:
-
-```java
-@Test
-public void testServerUnderStress() {
-    int maxUsers = 1000;
-    int rampUpTimeSeconds = 60;
-    int testDurationSeconds = 300;
-    
-    // Configurar o JMeter para teste de estresse
-    StandardJMeterEngine jmeter = new StandardJMeterEngine();
-    
-    // Configurar o plano de teste do JMeter
-    HashTree testPlanTree = new HashTree();
-    
-    // Criar plano de teste, grupo de threads, amostradores, etc.
-    TestPlan testPlan = new TestPlan("MCP Server Stress Test");
-    testPlanTree.add(testPlan);
-    
-    ThreadGroup threadGroup = new ThreadGroup();
-    threadGroup.setNumThreads(maxUsers);
-    threadGroup.setRampUp(rampUpTimeSeconds);
-    threadGroup.setScheduler(true);
-    threadGroup.setDuration(testDurationSeconds);
-    
-    testPlanTree.add(threadGroup);
-    
-    // Adicionar amostrador HTTP para execução da ferramenta
-    HTTPSampler toolExecutionSampler = new HTTPSampler();
-    toolExecutionSampler.setDomain("localhost");
-    toolExecutionSampler.setPort(5000);
-    toolExecutionSampler.setPath("/mcp/execute");
-    toolExecutionSampler.setMethod("POST");
-    toolExecutionSampler.addArgument("toolName", "calculator");
-    toolExecutionSampler.addArgument("parameters", "{\"operation\":\"add\",\"a\":5,\"b\":7}");
-    
-    threadGroup.add(toolExecutionSampler);
-    
-    // Adicionar ouvintes
-    SummaryReport summaryReport = new SummaryReport();
-    threadGroup.add(summaryReport);
-    
-    // Executar teste
-    jmeter.configure(testPlanTree);
-    jmeter.run();
-    
-    // Validar resultados
-    assertEquals(0, summaryReport.getErrorCount());
-    assertTrue(summaryReport.getAverage() < 200); // Tempo médio de resposta < 200ms
-    assertTrue(summaryReport.getPercentile(90.0) < 500); // Percentil 90 < 500ms
-}
-```
-
-#### 3. Monitoramento e Perfilagem
-
-Configure monitoramento para análise de desempenho a longo prazo:
-
-```python
-# Configurar monitoramento para um servidor MCP
-def configure_monitoring(server):
-    # Configurar métricas do Prometheus
-    prometheus_metrics = {
-        "request_count": Counter("mcp_requests_total", "Total MCP requests"),
-        "request_latency": Histogram(
-            "mcp_request_duration_seconds", 
-            "Request duration in seconds",
-            buckets=[0.01, 0.05, 0.1, 0.5, 1.0, 2.5, 5.0, 10.0]
-        ),
-        "tool_execution_count": Counter(
-            "mcp_tool_executions_total", 
-            "Tool execution count",
-            labelnames=["tool_name"]
-        ),
-        "tool_execution_latency": Histogram(
-            "mcp_tool_duration_seconds", 
-            "Tool execution duration in seconds",
-            labelnames=["tool_name"],
-            buckets=[0.01, 0.05, 0.1, 0.5, 1.0, 2.5, 5.0, 10.0]
-        ),
-        "tool_errors": Counter(
-            "mcp_tool_errors_total",
-            "Tool execution errors",
-            labelnames=["tool_name", "error_type"]
-        )
-    }
-    
-    # Adicionar middleware para medir tempo e registrar métricas
-    server.add_middleware(PrometheusMiddleware(prometheus_metrics))
-    
-    # Expor endpoint de métricas
-    @server.router.get("/metrics")
-    async def metrics():
-        return generate_latest()
-    
-    return server
-```
-
-## Padrões de Design de Fluxos MCP
-
-Fluxos MCP bem projetados melhoram eficiência, confiabilidade e mantenibilidade. Aqui estão os padrões principais a seguir:
-
-### 1. Padrão de Cadeia de Ferramentas
-
-Conecte múltiplas ferramentas em sequência onde a saída de uma ferramenta torna-se a entrada para a próxima:
-
-```python
-# Implementação da cadeia de ferramentas em Python
-class ChainWorkflow:
-    def __init__(self, tools_chain):
-        self.tools_chain = tools_chain  # Lista de nomes de ferramentas para executar em sequência
-    
-    async def execute(self, mcp_client, initial_input):
-        current_result = initial_input
-        all_results = {"input": initial_input}
-        
-        for tool_name in self.tools_chain:
-            # Executa cada ferramenta na cadeia, passando o resultado anterior
-            response = await mcp_client.execute_tool(tool_name, current_result)
-            
-            # Armazena o resultado e usa como entrada para a próxima ferramenta
-            all_results[tool_name] = response.result
-            current_result = response.result
-        
-        return {
-            "final_result": current_result,
-            "all_results": all_results
-        }
-
-# Exemplo de uso
-data_processing_chain = ChainWorkflow([
-    "dataFetch",
-    "dataCleaner",
-    "dataAnalyzer",
-    "dataVisualizer"
-])
-
-result = await data_processing_chain.execute(
-    mcp_client,
-    {"source": "sales_database", "table": "transactions"}
-)
-```
-
-### 2. Padrão Dispatcher
-
-Use uma ferramenta central que despache para ferramentas especializadas com base na entrada:
-
-```csharp
-public class ContentDispatcherTool : IMcpTool
-{
-    private readonly IMcpClient _mcpClient;
-    
-    public ContentDispatcherTool(IMcpClient mcpClient)
-    {
-        _mcpClient = mcpClient;
-    }
-    
-    public string Name => "contentProcessor";
-    public string Description => "Processes content of various types";
-    
-    public object GetSchema()
-    {
-        return new {
-            type = "object",
-            properties = new {
-                content = new { type = "string" },
-                contentType = new { 
-                    type = "string",
-                    enum = new[] { "text", "html", "markdown", "csv", "code" }
-                },
-                operation = new { 
-                    type = "string",
-                    enum = new[] { "summarize", "analyze", "extract", "convert" }
-                }
-            },
-            required = new[] { "content", "contentType", "operation" }
-        };
-    }
-    
-    public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-    {
-        var content = request.Parameters.GetProperty("content").GetString();
-        var contentType = request.Parameters.GetProperty("contentType").GetString();
-        var operation = request.Parameters.GetProperty("operation").GetString();
-        
-        // Determine which specialized tool to use
-        string targetTool = DetermineTargetTool(contentType, operation);
-        
-        // Forward to the specialized tool
-        var specializedResponse = await _mcpClient.ExecuteToolAsync(
-            targetTool,
-            new { content, options = GetOptionsForTool(targetTool, operation) }
-        );
-        
-        return new ToolResponse { Result = specializedResponse.Result };
-    }
-    
-    private string DetermineTargetTool(string contentType, string operation)
-    {
-        return (contentType, operation) switch
-        {
-            ("text", "summarize") => "textSummarizer",
-            ("text", "analyze") => "textAnalyzer",
-            ("html", _) => "htmlProcessor",
-            ("markdown", _) => "markdownProcessor",
-            ("csv", _) => "csvProcessor",
-            ("code", _) => "codeAnalyzer",
-            _ => throw new ToolExecutionException($"No tool available for {contentType}/{operation}")
-        };
-    }
-    
-    private object GetOptionsForTool(string toolName, string operation)
-    {
-        // Return appropriate options for each specialized tool
-        return toolName switch
-        {
-            "textSummarizer" => new { length = "medium" },
-            "htmlProcessor" => new { cleanUp = true, operation },
-            // Options for other tools...
-            _ => new { }
-        };
-    }
-}
-```
-
-### 3. Padrão de Processamento Paralelo
-
-Execute múltiplas ferramentas simultaneamente para eficiência:
-
-```java
-public class ParallelDataProcessingWorkflow {
-    private final McpClient mcpClient;
-    
-    public ParallelDataProcessingWorkflow(McpClient mcpClient) {
-        this.mcpClient = mcpClient;
-    }
-    
-    public WorkflowResult execute(String datasetId) {
-        // Passo 1: Buscar metadados do conjunto de dados (síncrono)
-        ToolResponse metadataResponse = mcpClient.executeTool("datasetMetadata", 
-            Map.of("datasetId", datasetId));
-        
-        // Passo 2: Lançar múltiplas análises em paralelo
-        CompletableFuture<ToolResponse> statisticalAnalysis = CompletableFuture.supplyAsync(() ->
-            mcpClient.executeTool("statisticalAnalysis", Map.of(
-                "datasetId", datasetId,
-                "type", "comprehensive"
-            ))
-        );
-        
-        CompletableFuture<ToolResponse> correlationAnalysis = CompletableFuture.supplyAsync(() ->
-            mcpClient.executeTool("correlationAnalysis", Map.of(
-                "datasetId", datasetId,
-                "method", "pearson"
-            ))
-        );
-        
-        CompletableFuture<ToolResponse> outlierDetection = CompletableFuture.supplyAsync(() ->
-            mcpClient.executeTool("outlierDetection", Map.of(
-                "datasetId", datasetId,
-                "sensitivity", "medium"
-            ))
-        );
-        
-        // Aguardar todas as tarefas paralelas serem concluídas
-        CompletableFuture<Void> allAnalyses = CompletableFuture.allOf(
-            statisticalAnalysis, correlationAnalysis, outlierDetection
-        );
-        
-        allAnalyses.join();  // Aguardar a conclusão
-        
-        // Passo 3: Combinar resultados
-        Map<String, Object> combinedResults = new HashMap<>();
-        combinedResults.put("metadata", metadataResponse.getResult());
-        combinedResults.put("statistics", statisticalAnalysis.join().getResult());
-        combinedResults.put("correlations", correlationAnalysis.join().getResult());
-        combinedResults.put("outliers", outlierDetection.join().getResult());
-        
-        // Passo 4: Gerar relatório resumido
-        ToolResponse summaryResponse = mcpClient.executeTool("reportGenerator", 
-            Map.of("analysisResults", combinedResults));
-        
-        // Retornar resultado completo do fluxo de trabalho
-        WorkflowResult result = new WorkflowResult();
-        result.setDatasetId(datasetId);
-        result.setAnalysisResults(combinedResults);
-        result.setSummaryReport(summaryResponse.getResult());
-        
-        return result;
-    }
-}
-```
-
-### 4. Padrão de Recuperação de Erros
-
-Implemente fallback gracioso para falhas de ferramentas:
-
-```python
-class ResilientWorkflow:
-    def __init__(self, mcp_client):
-        self.client = mcp_client
-    
-    async def execute_with_fallback(self, primary_tool, fallback_tool, parameters):
-        try:
-            # Tente a ferramenta principal primeiro
-            response = await self.client.execute_tool(primary_tool, parameters)
-            return {
-                "result": response.result,
-                "source": "primary",
-                "tool": primary_tool
-            }
-        except ToolExecutionException as e:
-            # Registre a falha
-            logging.warning(f"Primary tool '{primary_tool}' failed: {str(e)}")
-            
-            # Use a ferramenta secundária como alternativa
-            try:
-                # Pode ser necessário transformar os parâmetros para a ferramenta alternativa
-                fallback_params = self._adapt_parameters(parameters, primary_tool, fallback_tool)
-                
-                response = await self.client.execute_tool(fallback_tool, fallback_params)
-                return {
-                    "result": response.result,
-                    "source": "fallback",
-                    "tool": fallback_tool,
-                    "primaryError": str(e)
-                }
-            except ToolExecutionException as fallback_error:
-                # Ambas as ferramentas falharam
-                logging.error(f"Both primary and fallback tools failed. Fallback error: {str(fallback_error)}")
-                raise WorkflowExecutionException(
-                    f"Workflow failed: primary error: {str(e)}; fallback error: {str(fallback_error)}"
-                )
-    
-    def _adapt_parameters(self, params, from_tool, to_tool):
-        """Adapt parameters between different tools if needed"""
-        # Esta implementação dependeria das ferramentas específicas
-        # Para este exemplo, vamos simplesmente retornar os parâmetros originais
-        return params
-
-# Exemplo de uso
-async def get_weather(workflow, location):
-    return await workflow.execute_with_fallback(
-        "premiumWeatherService",  # API de clima principal (paga)
-        "basicWeatherService",    # API de clima alternativa (gratuita)
-        {"location": location}
-    )
-```
-
-### 5. Padrão de Composição de Fluxo de Trabalho
-
-Construa fluxos complexos compondo fluxos mais simples:
-
-```csharp
-public class CompositeWorkflow : IWorkflow
-{
-    private readonly List<IWorkflow> _workflows;
-    
-    public CompositeWorkflow(IEnumerable<IWorkflow> workflows)
-    {
-        _workflows = new List<IWorkflow>(workflows);
-    }
-    
-    public async Task<WorkflowResult> ExecuteAsync(WorkflowContext context)
-    {
-        var results = new Dictionary<string, object>();
-        
-        foreach (var workflow in _workflows)
-        {
-            var workflowResult = await workflow.ExecuteAsync(context);
-            
-            // Store each workflow's result
-            results[workflow.Name] = workflowResult;
-            
-            // Update context with the result for the next workflow
-            context = context.WithResult(workflow.Name, workflowResult);
-        }
-        
-        return new WorkflowResult(results);
-    }
-    
-    public string Name => "CompositeWorkflow";
-    public string Description => "Executes multiple workflows in sequence";
-}
-
-// Example usage
-var documentWorkflow = new CompositeWorkflow(new IWorkflow[] {
-    new DocumentFetchWorkflow(),
-    new DocumentProcessingWorkflow(),
-    new InsightGenerationWorkflow(),
-    new ReportGenerationWorkflow()
-});
-
-var result = await documentWorkflow.ExecuteAsync(new WorkflowContext {
-    Parameters = new { documentId = "12345" }
-});
-```
-
-# Testando Servidores MCP: Melhores Práticas e Principais Dicas
-
-## Visão Geral
-
-Testar é um aspecto crítico para desenvolver servidores MCP confiáveis e de alta qualidade. Este guia oferece melhores práticas abrangentes e dicas para testar seus servidores MCP ao longo do ciclo de desenvolvimento, desde testes unitários a testes de integração e validação de ponta a ponta.
-
-## Por Que Testar É Importante para Servidores MCP
-
-Servidores MCP atuam como middleware crucial entre modelos de IA e aplicações clientes. Testes rigorosos garantem:
-
-- Confiabilidade em ambientes de produção
-- Manipulação precisa de requisições e respostas
-- Implementação correta das especificações MCP
-- Resiliência contra falhas e casos limites
-- Desempenho consistente sob diversas cargas
-
-## Testes Unitários para Servidores MCP
-
-### Testes Unitários (Fundação)
-
-Testes unitários verificam componentes individuais do seu servidor MCP isoladamente.
-
-#### O Que Testar
-
-1. **Manipuladores de Recursos**: Teste a lógica de cada manipulador de recurso independentemente
-2. **Implementações de Ferramentas**: Verifique o comportamento das ferramentas com várias entradas
-3. **Modelos de Prompt**: Assegure que os templates de prompt sejam renderizados corretamente
-4. **Validação de Esquema**: Teste a lógica de validação de parâmetros
-5. **Tratamento de Erros**: Verifique respostas de erro para entradas inválidas
-
-#### Melhores Práticas para Testes Unitários
-
-```csharp
-// Example unit test for a calculator tool in C#
-[Fact]
-public async Task CalculatorTool_Add_ReturnsCorrectSum()
-{
-    // Arrange
-    var calculator = new CalculatorTool();
-    var parameters = new Dictionary<string, object>
-    {
-        ["operation"] = "add",
-        ["a"] = 5,
-        ["b"] = 7
-    };
-    
-    // Act
-    var response = await calculator.ExecuteAsync(parameters);
-    var result = JsonSerializer.Deserialize<CalculationResult>(response.Content[0].ToString());
-    
-    // Assert
-    Assert.Equal(12, result.Value);
-}
-```
-
-```python
-# Exemplo de teste unitário para uma ferramenta de calculadora em Python
-def test_calculator_tool_add():
-    # Preparar
-    calculator = CalculatorTool()
-    parameters = {
-        "operation": "add",
-        "a": 5,
-        "b": 7
-    }
-    
-    # Agir
-    response = calculator.execute(parameters)
-    result = json.loads(response.content[0].text)
-    
-    # Afirmar
-    assert result["value"] == 12
-```
-
-### Testes de Integração (Camada Intermediária)
-
-Testes de integração verificam interações entre os componentes do seu servidor MCP.
-
-#### O Que Testar
-
-1. **Inicialização do Servidor**: Teste a inicialização do servidor com várias configurações
-2. **Registro de Rotas**: Verifique se todos os endpoints estão corretamente registrados
-3. **Processamento de Requisição**: Teste o ciclo completo de requisição-resposta
-4. **Propagação de Erros**: Assegure que erros sejam tratados adequadamente entre componentes
-5. **Autenticação & Autorização**: Teste os mecanismos de segurança
-
-#### Melhores Práticas para Testes de Integração
-
-```csharp
-// Example integration test for MCP server in C#
-[Fact]
-public async Task Server_ProcessToolRequest_ReturnsValidResponse()
-{
-    // Arrange
-    var server = new McpServer();
-    server.RegisterTool(new CalculatorTool());
-    await server.StartAsync();
-    
-    var request = new McpRequest
-    {
-        Tool = "calculator",
-        Parameters = new Dictionary<string, object>
-        {
-            ["operation"] = "multiply",
-            ["a"] = 6,
-            ["b"] = 7
-        }
-    };
-    
-    // Act
-    var response = await server.ProcessRequestAsync(request);
-    
-    // Assert
-    Assert.NotNull(response);
-    Assert.Equal(McpStatusCodes.Success, response.StatusCode);
-    // Additional assertions for response content
-    
-    // Cleanup
-    await server.StopAsync();
-}
-```
-
-### Testes de Ponta a Ponta (Camada Superior)
-
-Testes de ponta a ponta verificam o comportamento completo do sistema do cliente ao servidor.
-
-#### O Que Testar
-
-1. **Comunicação Cliente-Servidor**: Teste ciclos completos de requisição-resposta
-2. **SDKs Clientes Reais**: Teste com implementações reais de clientes
-3. **Desempenho Sob Carga**: Verifique o comportamento com múltiplas requisições concorrentes
-4. **Recuperação de Erros**: Teste a recuperação do sistema após falhas
-
-5. **Operações de Longa Duração**: Verifique o manuseio de operações de streaming e de longa duração
-
-#### Melhores Práticas para Testes E2E
-
-```typescript
-// Exemplo de teste E2E com um cliente em TypeScript
-describe('MCP Server E2E Tests', () => {
-  let client: McpClient;
-  
-  beforeAll(async () => {
-    // Iniciar servidor em ambiente de teste
-    await startTestServer();
-    client = new McpClient('http://localhost:5000');
-  });
-  
-  afterAll(async () => {
-    await stopTestServer();
-  });
-  
-  test('Client can invoke calculator tool and get correct result', async () => {
-    // Ação
-    const response = await client.invokeToolAsync('calculator', {
-      operation: 'divide',
-      a: 20,
-      b: 4
-    });
-    
-    // Afirmação
-    expect(response.statusCode).toBe(200);
-    expect(response.content[0].text).toContain('5');
-  });
-});
-```
-
-## Estratégias de Mock para Testes MCP
-
-Mocking é essencial para isolar componentes durante os testes.
-
-### Componentes para Mockar
-
-1. **Modelos de IA Externos**: Mockar respostas de modelos para testes previsíveis
-2. **Serviços Externos**: Mockar dependências de API (bancos de dados, serviços de terceiros)
-3. **Serviços de Autenticação**: Mockar provedores de identidade
-4. **Provedores de Recursos**: Mockar handlers de recursos caros
-
-### Exemplo: Mockando uma Resposta de Modelo de IA
-
-```csharp
-// C# example with Moq
-var mockModel = new Mock<ILanguageModel>();
-mockModel
-    .Setup(m => m.GenerateResponseAsync(
-        It.IsAny<string>(),
-        It.IsAny<McpRequestContext>()))
-    .ReturnsAsync(new ModelResponse { 
-        Text = "Mocked model response",
-        FinishReason = FinishReason.Completed
-    });
-
-var server = new McpServer(modelClient: mockModel.Object);
-```
-
-```python
-# Exemplo em Python com unittest.mock
-@patch('mcp_server.models.OpenAIModel')
-def test_with_mock_model(mock_model):
-    # Configurar mock
-    mock_model.return_value.generate_response.return_value = {
-        "text": "Mocked model response",
-        "finish_reason": "completed"
-    }
-    
-    # Usar mock no teste
-    server = McpServer(model_client=mock_model)
-    # Continuar com o teste
-```
-
-## Teste de Performance
-
-Testes de performance são cruciais para servidores MCP em produção.
-
-### O Que Medir
-
-1. **Latência**: Tempo de resposta para requisições
-2. **Taxa de transferência**: Requisições processadas por segundo
-3. **Utilização de Recursos**: Uso de CPU, memória, rede
-4. **Manuseio de Concorrência**: Comportamento sob requisições paralelas
-5. **Características de Escalabilidade**: Performance conforme a carga aumenta
-
-### Ferramentas para Teste de Performance
-
-- **k6**: Ferramenta de teste de carga open-source
-- **JMeter**: Teste de performance completo
-- **Locust**: Teste de carga baseado em Python
-- **Azure Load Testing**: Teste de performance baseado na nuvem
-
-### Exemplo: Teste Básico de Carga com k6
-
-```javascript
-// script k6 para teste de carga do servidor MCP
-import http from 'k6/http';
-import { check, sleep } from 'k6';
-
-export const options = {
-  vus: 10,  // 10 usuários virtuais
-  duration: '30s',
-};
-
-export default function () {
-  const payload = JSON.stringify({
-    tool: 'calculator',
-    parameters: {
-      operation: 'add',
-      a: Math.floor(Math.random() * 100),
-      b: Math.floor(Math.random() * 100)
-    }
-  });
-
-  const params = {
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': 'Bearer test-token'
-    },
-  };
-
-  const res = http.post('http://localhost:5000/api/tools/invoke', payload, params);
-  
-  check(res, {
-    'status is 200': (r) => r.status === 200,
-    'response time < 500ms': (r) => r.timings.duration < 500,
-  });
-  
-  sleep(1);
-}
-```
-
-## Automação de Testes para Servidores MCP
-
-Automatizar seus testes assegura qualidade consistente e ciclos de feedback mais rápidos.
-
-### Integração CI/CD
-
-1. **Executar Testes Unitários em Pull Requests**: Garanta que mudanças no código não quebrem funcionalidades existentes
-2. **Testes de Integração em Staging**: Execute testes de integração em ambientes de pré-produção
-3. **Bases de Performance**: Mantenha benchmarks de performance para detectar regressões
-4. **Escaneamentos de Segurança**: Automatize testes de segurança como parte do pipeline
-
-### Exemplo de Pipeline CI (GitHub Actions)
-
-```yaml
-name: MCP Server Tests
-
-on:
-  push:
-    branches: [ main ]
-  pull_request:
-    branches: [ main ]
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    
-    steps:
-    - uses: actions/checkout@v2
-    
-    - name: Set up Runtime
-      uses: actions/setup-dotnet@v1
-      with:
-        dotnet-version: '8.0.x'
-    
-    - name: Restore dependencies
-      run: dotnet restore
-    
-    - name: Build
-      run: dotnet build --no-restore
-    
-    - name: Unit Tests
-      run: dotnet test --no-build --filter Category=Unit
-    
-    - name: Integration Tests
-      run: dotnet test --no-build --filter Category=Integration
-      
-    - name: Performance Tests
-      run: dotnet run --project tests/PerformanceTests/PerformanceTests.csproj
-```
-
-## Testando Conformidade com a Especificação MCP
-
-Verifique se seu servidor implementa corretamente a especificação MCP.
-
-### Áreas-Chave de Conformidade
-
-1. **Endpoints da API**: Testar endpoints requeridos (/resources, /tools, etc.)
-2. **Formato de Requisição/Resposta**: Validar conformidade com o esquema
-3. **Códigos de Erro**: Verificar códigos de status corretos para vários cenários
-4. **Tipos de Conteúdo**: Testar manuseio de diferentes tipos de conteúdo
-5. **Fluxo de Autenticação**: Verificar mecanismos de autenticação conforme a especificação
-
-### Suíte de Teste de Conformidade
-
-```csharp
-[Fact]
-public async Task Server_ResourceEndpoint_ReturnsCorrectSchema()
-{
-    // Arrange
-    var client = new HttpClient();
-    client.DefaultRequestHeaders.Add("Authorization", "Bearer test-token");
-    
-    // Act
-    var response = await client.GetAsync("http://localhost:5000/api/resources");
-    var content = await response.Content.ReadAsStringAsync();
-    var resources = JsonSerializer.Deserialize<ResourceList>(content);
-    
-    // Assert
-    Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    Assert.NotNull(resources);
-    Assert.All(resources.Resources, resource => 
-    {
-        Assert.NotNull(resource.Id);
-        Assert.NotNull(resource.Type);
-        // Additional schema validation
-    });
-}
-```
-
-## Top 10 Dicas para Testes Eficazes de Servidores MCP
-
-1. **Teste Definições de Ferramentas Separadamente**: Verifique definições de esquema independentemente da lógica da ferramenta
-2. **Use Testes Parametrizados**: Teste ferramentas com uma variedade de entradas, incluindo casos extremos
-3. **Cheque Respostas de Erro**: Verifique manuseio correto de erros para todas as condições possíveis
-4. **Teste Lógica de Autorização**: Garanta controle de acesso correto para diferentes papéis de usuário
-5. **Monitore Cobertura de Testes**: Alcance alta cobertura do código da rota crítica
-6. **Teste Respostas em Streaming**: Verifique manuseio correto de conteúdo em streaming
-7. **Simule Problemas de Rede**: Teste comportamento sob condições de rede ruins
-8. **Teste Limites de Recursos**: Verifique comportamento ao atingir quotas ou limites de taxa
-9. **Automatize Testes de Regressão**: Crie uma suíte que rode em toda mudança de código
-10. **Documente Casos de Teste**: Mantenha documentação clara dos cenários de teste
-
-## Armadilhas Comuns nos Testes
-
-- **Dependência excessiva em testes de caminho feliz**: Certifique-se de testar casos de erro completamente
-- **Ignorar testes de performance**: Identifique gargalos antes que afetem produção
-- **Testar apenas em isolamento**: Combine testes unitários, de integração e E2E
-- **Cobertura incompleta da API**: Garanta que todos os endpoints e recursos sejam testados
-- **Ambientes de teste inconsistentes**: Use containers para garantir ambientes consistentes
-
-## Conclusão
-
-Uma estratégia abrangente de testes é essencial para desenvolver servidores MCP confiáveis e de alta qualidade. Implementando as melhores práticas e dicas destacadas neste guia, você pode garantir que suas implementações MCP atendam aos mais altos padrões de qualidade, confiabilidade e performance.
-
-
-## Principais Lições
-
-1. **Design de Ferramentas**: Siga o princípio da responsabilidade única, use injeção de dependência e projete para composabilidade
-2. **Design de Esquema**: Crie esquemas claros e bem documentados com restrições adequadas de validação
-3. **Manuseio de Erros**: Implemente tratamento de erros elegante, respostas estruturadas de erro e lógica de reintentos consciente de resultado
-
-4. **Performance**: Use cache, processamento assíncrono e limitação de recursos
-5. **Segurança**: Aplique validação completa de entrada, checagens de autorização e manuseio de dados sensíveis
-6. **Testes**: Crie testes abrangentes unitários, de integração e ponta a ponta
-7. **Padrões de Workflow**: Aplique padrões estabelecidos como cadeias, despachantes e processamento paralelo
-
-## Exercício
-
-Projete uma ferramenta MCP e workflow para um sistema de processamento de documentos que:
-
-1. Aceite documentos em múltiplos formatos (PDF, DOCX, TXT)
-2. Extraia texto e informações chave dos documentos
-3. Classifique documentos por tipo e conteúdo
-4. Gere um resumo de cada documento
-
-Implemente os esquemas das ferramentas, manuseio de erros e um padrão de workflow que melhor se adeque a esse cenário. Considere como você testaria essa implementação.
-
-## Recursos 
-
-1. Participe da comunidade MCP no [Microsoft Foundry Discord Community](https://aka.ms/foundrydevs) para se manter atualizado sobre os últimos desenvolvimentos
-2. Contribua para projetos [MCP open-source](https://github.com/modelcontextprotocol)
-3. Aplique os princípios MCP nas iniciativas de IA da sua própria organização
-4. Explore implementações especializadas MCP para sua indústria.
-5. Considere fazer cursos avançados em tópicos específicos MCP, como integração multimodal ou integração de aplicações corporativas.
-6. Experimente construir suas próprias ferramentas e workflows MCP usando os princípios aprendidos no [Hands on Lab](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
-
-## O Que Vem a Seguir
-
-Próximo: [Estudos de Caso](../09-CaseStudy/README.md)
+Esses auxiliares usam somente Python e SQLite. Eles são **código comum da
+aplicação, não endpoints do protocolo MCP**. Os testes aprovados demonstram o algoritmo de
+recuperação, não a conformidade com o protocolo. A definição de ferramenta proposta no material complementar
+ilustra um contrato de adaptador; o auxiliar não a registra nem valida.
+
+Um ponto de verificação de operação é uma evidência do que sua aplicação registrou.
+A leitura posterior da fonte oficial estabelece o efeito externo.
+Se essa evidência estiver ausente ou for conflitante, pare em vez de presumir que uma
+nova tentativa é segura.
+
+## Otimização de desempenho
+
+### Cache e limites de recursos
+
+Meça antes de usar cache. O exemplo de documento retorna no máximo 20 registros pequenos,
+não mantém um cache de resultados e usa um tempo limite de espera por bloqueio do SQLite. Esse
+tempo limite **não é** um prazo limite geral para a execução de consultas. O prazo limite do fluxo de trabalho do cliente
+limita o tempo de espera; o cancelamento não garante que o trabalho bloqueante no
+banco de dados tenha parado imediatamente.
+
+Para um cache de resultados em produção, inclua o escopo de autorização, os argumentos normalizados,
+a versão do esquema e a versão dos dados relevantes na chave do cache.
+Reautorize o acesso ao cache, use retenção limitada e invalide os dados após alterações.
+Nunca reutilize o resultado em cache de um locatário para outro.
+
+As dicas de cache do protocolo são um contrato diferente. Respeite `ttlMs` e
+`cacheScope` para descoberta, listas e recursos; elas não tornam automaticamente
+os resultados de ferramentas arbitrárias aptos para cache. Retorne as listas de ferramentas em ordem determinística.
+
+Limite a simultaneidade, o tamanho da fila, o tamanho dos payloads, os pools de conexões e os prazos limite
+dos serviços dependentes. Use um limitador de taxa atômico no limite de implantação apropriado;
+um contador local ao processo não é uma cota compartilhada entre várias réplicas.
+
+### Observabilidade e testes de carga
+
+Mantenha o stdio `stdout` exclusivamente para mensagens MCP. Envie diagnósticos para `stderr`
+e use OpenTelemetry para rastreamento estruturado. Não registre tokens, conteúdo de documentos
+nem identificadores brutos de usuários. Use rótulos com cardinalidade limitada, como o nome da ferramenta
+e o resultado, em vez de IDs de solicitação como rótulos de métricas.
+
+Registre distribuições de latência (por exemplo, p50, p95 e p99), taxa de transferência, erros
+e métricas de fila, memória, CPU e saturação dos serviços dependentes. Diferencie erros da aplicação
+de falhas de transporte. Defina limites de aceitação com base em uma
+carga de trabalho e um objetivo de serviço declarados, não em uma média sem explicação.
+
+Teste a carga do transporte real usando solicitações MCP válidas e dados de teste realistas.
+Inclua aquecimento, aumento gradual da carga, carga estável e um período de recuperação. Verifique se
+os resultados permanecem corretos com simultaneidade, limitação de taxa e falhas injetadas.
+Um teste HTTP genérico em uma `/execute` rota personalizada não comprova interoperabilidade MCP
+nem capacidade.
+
+## Implementações de SDK vinculadas ao código-fonte
+
+Use os projetos completos do [Módulo 04](../04-PracticalImplementation/README.md)
+ao comparar o registro de SDK e a configuração do transporte entre linguagens:
+
+- [Servidor Python](../../../04-PracticalImplementation/samples/python/server.py)
+  e [cliente](../../../04-PracticalImplementation/samples/python/client.py).
+- [Servidor TypeScript](../../../04-PracticalImplementation/samples/typescript/src/index.ts).
+- [Servidor JavaScript](../../../04-PracticalImplementation/samples/javascript/index.js).
+- [Ferramenta em# C](../../../04-PracticalImplementation/samples/csharp/src/Calculator/Tools/CalculatorTool.cs)
+  e [host](../../../04-PracticalImplementation/samples/csharp/src/Calculator/Program.cs).
+- [Aplicação Java](../04-PracticalImplementation/samples/java/containerapp/README.md).
+
+Esses projetos têm dependências e requisitos de validação próprios.
+Os testes do Módulo 08 não compilam nem certificam esses projetos. Consulte o README de cada projeto
+para verificar a revisão e a configuração necessárias antes de executá-lo.
+
+O exemplo local em Python usa as mesmas APIs reais de `MCPServer`, `@server.tool()`,
+`Client`, e `StdioServerParameters` que o projeto Python. Ele não
+introduz uma interface substituta, `ITool` classes inventadas de resposta de ferramenta ou
+endpoints REST personalizados como se fossem APIs do SDK MCP.
+
+## Prática
+
+Primeiro, use os testes existentes para responder a estas perguntas:
+
+1. O que acontece quando uma das consultas obrigatórias falha?
+2. Por que um teste local bem-sucedido não prova que um usuário remoto está autorizado?
+3. Se uma resposta de criação de chamado for perdida, é seguro criar o chamado novamente?
+
+Confira suas respostas: o fluxo de trabalho falha; o exemplo usa uma identidade de demonstração
+fixa, em vez de autenticação remota; e o resultado da gravação é desconhecido,
+portanto, reconcilie-o antes de tentar novamente.
+
+Como extensão opcional, amplie o fluxo de trabalho de documentos para aceitar TXT, PDF
+e DOCX por meio de referências de documentos explícitas e
+autorizadas. Implemente primeiro um formato e, em seguida, adicione:
+
+1. Um esquema com entradas limitadas, saídas documentadas e erros para formatos incompatíveis.
+2. Testes unitários de extração e classificação com dados fictícios.
+3. Um teste de integração de SDK que verifique a descoberta real e os resultados estruturados.
+4. Um teste de falha que impeça a sumarização quando a extração falhar.
+5. Um lote paralelo limitado, com uma política explícita para falhas parciais.
+6. Um projeto separado de idempotência e reconciliação antes de adicionar qualquer operação de gravação.
+
+Registre os comandos exatos e os resultados observados. Diferencie o que foi testado
+do que não foi. Um dado de teste local não comprova a autenticação, o desempenho ou a implantação
+na nuvem em produção.
+
+## Resumo
+
+Ferramentas direcionadas e com limites, além de erros explícitos, facilitam os testes dos fluxos de trabalho.
+Teste separadamente o comportamento da aplicação, as mensagens MCP reais e os controles de implantação.
+Em caso de dúvida sobre uma gravação, verifique o destino antes de tentar novamente.
+
+## Referências adicionais
+
+- [Especificação `2026-07-28` do MCP][spec]
+- [Versionamento e compatibilidade][versioning]
+- [Ferramentas, esquemas, resultados e erros][tools]
+- [HTTP com streaming][http]
+- [Solicitações com várias interações][mrtr]
+- [Extensão Tasks](https://modelcontextprotocol.io/extensions/tasks/overview)
+- [Recursos obsoletos][deprecated]
+- [SDK Python](https://github.com/modelcontextprotocol/python-sdk)
+- [Comunidade de desenvolvedores do Microsoft Foundry](https://aka.ms/foundrydevs)
+
+## Próximos passos
+
+Anterior: [Implementação prática](../04-PracticalImplementation/README.md).
+Opcional: [Novas tentativas seguras e sidecars de confiabilidade][sidecar] explora o caso de
+gravação incerta em mais detalhes e retoma esta lição.
+Próximo: [Estudos de caso](../09-CaseStudy/README.md).
+
+[spec]: https://modelcontextprotocol.io/specification/2026-07-28
+[versioning]: https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning
+[changelog]: https://modelcontextprotocol.io/specification/2026-07-28/changelog
+[tools]: https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+[http]: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http
+[mrtr]: https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr
+[auth]: https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization
+[deprecated]: https://modelcontextprotocol.io/specification/2026-07-28/deprecated
+[sqlite]: https://docs.python.org/3.13/library/sqlite3.html#sqlite3-placeholders
+[sidecar]: ./reliability-sidecars/README.md
 
 ---
 

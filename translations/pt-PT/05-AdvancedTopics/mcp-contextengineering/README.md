@@ -1,40 +1,58 @@
-# Engenharia de Contexto: Um Conceito Emergente no Ecossistema MCP
+# Engenharia de contexto no ecossistema MCP
 
-## Visão Geral
+Esta lição destina-se à [especificação MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Os exemplos de contexto executáveis utilizam Python **3.13.17** e o SDK oficial
+`mcp` SDK **2.3.0**, fixado em [requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-A engenharia de contexto é um conceito emergente no espaço de IA que explora como a informação é estruturada, entregue e mantida ao longo das interações entre clientes e serviços de IA. À medida que o ecossistema do Model Context Protocol (MCP) evolui, compreender como gerenciar o contexto de forma eficaz torna-se cada vez mais importante. Este módulo introduz o conceito de engenharia de contexto e explora suas potenciais aplicações em implementações do MCP.
+**Etapa 5 · Avançado · Duração estimada: 60–120 minutos**, sem contar a configuração, as transferências
+e o aprovisionamento na cloud. Conclua o [Módulo 09](../../09-CaseStudy/README.md)
+e a [lição sobre contexto explícito](../mcp-root-contexts/README.md).
+A tokenização divide o texto em unidades que um modelo processa; os tokens nem sempre
+correspondem individualmente a palavras.
 
-## Objetivos de Aprendizagem
+O MCP não persiste implicitamente uma conversa nem inicializa uma sessão de protocolo.
+Transmita o contexto selecionado nos argumentos das ferramentas ou nos URIs dos recursos e utilize identificadores autorizados, emitidos pelo
+servidor, para o estado da aplicação entre chamadas. A
+[lição sobre contexto explícito](../mcp-root-contexts/README.md) apresenta alternativas
+ao Roots obsoleto. Os registos operacionais devem ser enviados para stderr ou para
+OpenTelemetry, em vez de recorrerem à capacidade de Logging do protocolo, que está obsoleta.
 
-Ao final deste módulo, você será capaz de:
+## Visão geral
 
-- Compreender o conceito emergente de engenharia de contexto e seu papel potencial em aplicações MCP
-- Identificar os principais desafios na gestão de contexto que o design do protocolo MCP aborda
-- Explorar técnicas para melhorar o desempenho dos modelos por meio de um melhor gerenciamento de contexto
+A engenharia de contexto é um conceito emergente no domínio da IA que explora a forma como a informação é estruturada, disponibilizada e mantida durante as interações entre clientes e serviços de IA. À medida que o ecossistema do Protocolo de Contexto de Modelo (MCP) evolui, torna-se cada vez mais importante compreender como gerir o contexto eficazmente. Este módulo apresenta o conceito de engenharia de contexto e explora as suas potenciais aplicações em implementações MCP.
+
+## Objetivos de aprendizagem
+
+No final deste módulo, será capaz de:
+
+- Compreender o conceito emergente de engenharia de contexto e o seu potencial papel nas aplicações MCP
+- Identificar os principais desafios da gestão de contexto abordados pela conceção do protocolo MCP
+- Explorar técnicas para melhorar o desempenho dos modelos através de uma melhor gestão do contexto
 - Considerar abordagens para medir e avaliar a eficácia do contexto
-- Aplicar esses conceitos emergentes para melhorar experiências de IA através da estrutura MCP
+- Aplicar estes conceitos emergentes para melhorar as experiências de IA através da estrutura MCP
 
-## Introdução à Engenharia de Contexto
+## Introdução à engenharia de contexto
 
-A engenharia de contexto é um conceito emergente focado no design e na gestão deliberada do fluxo de informações entre usuários, aplicações e modelos de IA. Diferentemente de áreas estabelecidas como a engenharia de prompts, a engenharia de contexto ainda está sendo definida por profissionais que trabalham para resolver os desafios únicos de fornecer aos modelos de IA as informações certas no momento certo.
+A engenharia de contexto é um conceito emergente que se centra na conceção e gestão deliberadas do fluxo de informação entre utilizadores, aplicações e modelos de IA. Ao contrário de áreas já estabelecidas, como a engenharia de prompts, a engenharia de contexto ainda está a ser definida pelos profissionais que procuram resolver os desafios específicos de fornecer aos modelos de IA a informação certa no momento certo.
 
-À medida que os grandes modelos de linguagem (LLMs) evoluíram, a importância do contexto tornou-se cada vez mais evidente. A qualidade, relevância e estrutura do contexto fornecido impactam diretamente os resultados dos modelos. A engenharia de contexto explora essa relação e busca desenvolver princípios para uma gestão eficaz do contexto.
+À medida que os modelos de linguagem de grande dimensão (LLMs) evoluíram, a importância do contexto tornou-se cada vez mais evidente. A qualidade, a relevância e a estrutura do contexto que fornecemos têm um impacto direto nos resultados dos modelos. A engenharia de contexto explora esta relação e procura desenvolver princípios para uma gestão eficaz do contexto.
 
-> "Em 2025, os modelos disponíveis são extremamente inteligentes. Mas mesmo o humano mais inteligente não será capaz de realizar seu trabalho de forma eficaz sem o contexto do que está sendo solicitado... 'Engenharia de contexto' é o próximo nível da engenharia de prompts. Trata-se de fazer isso automaticamente em um sistema dinâmico." — Walden Yan, Cognition AI
+> «Em 2025, os modelos existentes são extremamente inteligentes. Mas nem o ser humano mais inteligente consegue desempenhar eficazmente o seu trabalho sem o contexto daquilo que lhe pedem para fazer... A “engenharia de contexto” é o nível seguinte da engenharia de prompts. Consiste em fazê-lo automaticamente num sistema dinâmico.» — Walden Yan, Cognition AI
 
-A engenharia de contexto pode abranger:
+A engenharia de contexto poderá abranger:
 
-1. **Seleção de Contexto**: Determinar quais informações são relevantes para uma tarefa específica
-2. **Estruturação de Contexto**: Organizar informações para maximizar a compreensão do modelo
-3. **Entrega de Contexto**: Otimizar como e quando as informações são enviadas aos modelos
-4. **Manutenção de Contexto**: Gerenciar o estado e a evolução do contexto ao longo do tempo
-5. **Avaliação de Contexto**: Medir e melhorar a eficácia do contexto
+1. **Seleção do contexto**: Determinar que informações são relevantes para uma determinada tarefa
+2. **Estruturação do contexto**: Organizar a informação para maximizar a compreensão do modelo
+3. **Disponibilização do contexto**: Otimizar a forma e o momento em que a informação é enviada aos modelos
+4. **Manutenção do contexto**: Gerir o estado e a evolução do contexto ao longo do tempo
+5. **Avaliação do contexto**: Medir e melhorar a eficácia do contexto
 
-Essas áreas de foco são particularmente relevantes para o ecossistema MCP, que fornece uma maneira padronizada para aplicações fornecerem contexto aos LLMs.
+Estas áreas de incidência são particularmente relevantes para o ecossistema MCP, que proporciona uma forma normalizada de as aplicações fornecerem contexto aos LLMs.
 
-## A Perspectiva da Jornada do Contexto
 
-Uma maneira de visualizar a engenharia de contexto é traçar a jornada que a informação percorre através de um sistema MCP:
+## A perspetiva do percurso do contexto
+
+Uma forma de visualizar a engenharia de contexto é acompanhar o percurso da informação através de um sistema MCP:
 
 ```mermaid
 graph LR
@@ -51,23 +69,26 @@ graph LR
     style E fill:#F9E79F,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-### Principais Etapas na Jornada do Contexto:
+### Etapas principais do percurso do contexto:
 
-1. **Entrada do Usuário**: Informações brutas fornecidas pelo usuário (texto, imagens, documentos)
-2. **Montagem do Contexto**: Combinação da entrada do usuário com o contexto do sistema, histórico de conversas e outras informações recuperadas
-3. **Processamento pelo Modelo**: O modelo de IA processa o contexto montado
-4. **Geração de Resposta**: O modelo produz saídas com base no contexto fornecido
-5. **Gestão de Estado**: O sistema atualiza seu estado interno com base na interação
+1. **Entrada do utilizador**: Informação em bruto fornecida pelo utilizador (texto, imagens, documentos)
+2. **Montagem do contexto**: Combinação da entrada do utilizador com o contexto do sistema, o histórico da conversa e outras informações obtidas
+3. **Processamento pelo modelo**: O modelo de IA processa o contexto reunido
+4. **Geração da resposta**: O modelo produz resultados com base no contexto fornecido
+5. **Gestão do estado**: O sistema atualiza o respetivo estado interno com base na interação
 
-Essa perspectiva destaca a natureza dinâmica do contexto em sistemas de IA e levanta questões importantes sobre como gerenciar melhor as informações em cada etapa.
+Esta perspetiva evidencia a natureza dinâmica do contexto nos sistemas de IA e levanta questões importantes sobre a melhor forma de gerir a informação em cada etapa.
 
-## Princípios Emergentes na Engenharia de Contexto
+## Princípios emergentes da engenharia de contexto
 
-À medida que o campo da engenharia de contexto toma forma, alguns princípios iniciais estão começando a surgir entre os profissionais. Esses princípios podem ajudar a informar escolhas de implementação do MCP:
+À medida que a área da engenharia de contexto se desenvolve, começam a surgir alguns princípios iniciais entre os profissionais. Estes princípios poderão ajudar a orientar as opções de implementação MCP:
 
-### Princípio 1: Compartilhe o Contexto Completamente
+### Princípio 1: Partilhar contexto relevante e autorizado
 
-O contexto deve ser compartilhado completamente entre todos os componentes de um sistema, em vez de fragmentado entre múltiplos agentes ou processos. Quando o contexto é distribuído, decisões tomadas em uma parte do sistema podem entrar em conflito com decisões tomadas em outras partes.
+Manter as evidências necessárias para uma decisão consistentes entre os componentes
+autorizados a tomar essa decisão. Não partilhe históricos completos, credenciais
+ou documentos privados apenas para evitar a fragmentação. Selecione evidências relevantes,
+preserve a respetiva proveniência e aplique as permissões de cada destinatário.
 
 ```mermaid
 graph TD
@@ -78,7 +99,7 @@ graph TD
     end
     
     subgraph "Unified Context Approach"
-    B1[Agent] --- D1[Shared Complete Context]
+    B1[Agent] --- D1[Authorized shared evidence]
     end
     
     style A1 fill:#AED6F1,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -91,74 +112,79 @@ graph TD
     style D1 fill:#D7BDE2,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-Em aplicações MCP, isso sugere projetar sistemas onde o contexto flua perfeitamente por toda a pipeline, em vez de ser compartimentalizado.
+Nas aplicações MCP, transmita conjuntos explícitos de evidências através de
+limites autorizados. A consistência não se sobrepõe ao princípio do menor privilégio.
 
-### Princípio 2: Reconheça Que Ações Carregam Decisões Implícitas
+### Princípio 2: Reconhecer que as ações implicam decisões
 
-Cada ação que um modelo realiza incorpora decisões implícitas sobre como interpretar o contexto. Quando múltiplos componentes atuam em diferentes contextos, essas decisões implícitas podem entrar em conflito, levando a resultados inconsistentes.
+Cada ação de um modelo incorpora decisões implícitas sobre a forma de interpretar o contexto. Quando vários componentes atuam com base em contextos diferentes, essas decisões implícitas podem entrar em conflito e originar resultados inconsistentes.
 
-Este princípio tem implicações importantes para aplicações MCP:
-- Prefira o processamento linear de tarefas complexas em vez da execução paralela com contexto fragmentado
-- Garanta que todos os pontos de decisão tenham acesso às mesmas informações contextuais
-- Projete sistemas onde etapas posteriores possam ver o contexto completo das decisões anteriores
+Este princípio tem implicações importantes para as aplicações MCP:
+- Preferir o processamento linear de tarefas complexas à execução paralela com contexto fragmentado
+- Fornecer a cada ponto de decisão as informações relevantes que está autorizado a ler
+- Preservar decisões anteriores e identificadores de origem sem transmitir segredos
 
-### Princípio 3: Equilibre a Profundidade do Contexto com as Limitações da Janela
+### Princípio 3: Equilibrar a profundidade do contexto com os limites da janela
 
-À medida que conversas e processos se tornam mais longos, as janelas de contexto eventualmente excedem sua capacidade. A engenharia de contexto eficaz explora abordagens para gerenciar essa tensão entre contexto abrangente e limitações técnicas.
+À medida que as conversas e os processos se prolongam, as janelas de contexto acabam por transbordar. A engenharia de contexto eficaz explora formas de gerir esta tensão entre um contexto abrangente e as limitações técnicas.
 
-Abordagens potenciais sendo exploradas incluem:
-- Compressão de contexto que mantém informações essenciais enquanto reduz o uso de tokens
-- Carregamento progressivo de contexto com base na relevância para as necessidades atuais
-- Resumo de interações anteriores enquanto preserva decisões e fatos importantes
+Entre as abordagens em estudo incluem-se:
+- Compressão do contexto que preserva a informação essencial e reduz a utilização de tokens
+- Carregamento progressivo do contexto com base na relevância para as necessidades atuais
+- Síntese de interações anteriores que preserva decisões e factos essenciais
 
-## Desafios de Contexto e Design do Protocolo MCP
+## Desafios do contexto e conceção do protocolo MCP
 
-O Model Context Protocol (MCP) foi projetado com uma consciência dos desafios únicos da gestão de contexto. Compreender esses desafios ajuda a explicar aspectos-chave do design do protocolo MCP:
+O Protocolo de Contexto de Modelo (MCP) foi concebido tendo em conta os desafios específicos da gestão de contexto. Compreender estes desafios ajuda a explicar aspetos fundamentais da conceção do protocolo MCP:
 
-### Desafio 1: Limitações da Janela de Contexto
-A maioria dos modelos de IA tem tamanhos fixos de janela de contexto, limitando a quantidade de informações que podem processar de uma vez.
 
-**Resposta do Design MCP:** 
-- O protocolo suporta contexto estruturado, baseado em recursos, que pode ser referenciado de forma eficiente
-- Recursos podem ser paginados e carregados progressivamente
+### Desafio 1: Limitações da janela de contexto
+A maioria dos modelos de IA tem janelas de contexto de dimensão fixa, o que limita a quantidade de informação que consegue processar de cada vez.
 
-### Desafio 2: Determinação de Relevância
-Determinar quais informações são mais relevantes para incluir no contexto é difícil.
+**Resposta da conceção MCP:** 
+- O protocolo suporta contexto estruturado baseado em recursos, que pode ser referenciado eficazmente
+- Os recursos podem ser paginados e carregados progressivamente
 
-**Resposta do Design MCP:**
-- Ferramentas flexíveis permitem a recuperação dinâmica de informações conforme necessário
-- Prompts estruturados possibilitam organização consistente do contexto
+### Desafio 2: Determinação da relevância
+É difícil determinar que informações são mais relevantes para incluir no contexto.
 
-### Desafio 3: Persistência de Contexto
-Gerenciar o estado ao longo das interações requer um acompanhamento cuidadoso do contexto.
+**Resposta da conceção MCP:**
+- As ferramentas flexíveis permitem obter informação dinamicamente, conforme necessário
+- Os prompts estruturados permitem organizar o contexto de forma consistente
 
-**Resposta do Design MCP:**
-- Gestão de sessões padronizada
-- Padrões de interação claramente definidos para evolução do contexto
+### Desafio 3: Persistência do contexto
+A gestão do estado entre interações exige um acompanhamento cuidadoso do contexto.
 
-### Desafio 4: Contexto Multimodal
-Diferentes tipos de dados (texto, imagens, dados estruturados) exigem tratamentos distintos.
+**Resposta da conceção MCP:**
+- Não existe uma sessão de protocolo nem um histórico de conversa implícitos
+- O estado explícito da aplicação é transmitido como argumentos ou identificadores autorizados
+- A nova autorização, a expiração e a revogação são aplicadas ao resolver um identificador armazenado
 
-**Resposta do Design MCP:**
-- O design do protocolo acomoda vários tipos de conteúdo
-- Representação padronizada de informações multimodais
+### Desafio 4: Contexto multimodal
+Os diferentes tipos de dados (texto, imagens, dados estruturados) exigem tratamentos diferentes.
 
-### Desafio 5: Segurança e Privacidade
-O contexto frequentemente contém informações sensíveis que devem ser protegidas.
+**Resposta da conceção MCP:**
+- A conceção do protocolo acomoda vários tipos de conteúdo
+- Representação normalizada de informação multimodal
 
-**Resposta do Design MCP:**
-- Limites claros entre responsabilidades do cliente e do servidor
+### Desafio 5: Segurança e privacidade
+O contexto contém frequentemente informações sensíveis que têm de ser protegidas.
+
+**Resposta da conceção MCP:**
+- Limites claros entre as responsabilidades do cliente e do servidor
 - Opções de processamento local para minimizar a exposição de dados
 
-Compreender esses desafios e como o MCP os aborda fornece uma base para explorar técnicas mais avançadas de engenharia de contexto.
+Compreender estes desafios e a forma como o MCP lhes dá resposta constitui uma base para explorar técnicas mais avançadas de engenharia de contexto.
 
-## Abordagens Emergentes na Engenharia de Contexto
+## Abordagens emergentes à engenharia de contexto
 
-À medida que o campo da engenharia de contexto se desenvolve, várias abordagens promissoras estão surgindo. Estas representam o pensamento atual, em vez de práticas estabelecidas, e provavelmente evoluirão à medida que ganharmos mais experiência com implementações do MCP.
+À medida que a área da engenharia de contexto se desenvolve, estão a surgir várias abordagens promissoras. Estas refletem o pensamento atual, não boas práticas estabelecidas, e provavelmente evoluirão à medida que adquirirmos mais experiência com implementações MCP.
 
-### 1. Processamento Linear de Único Fio
+### 1. Processamento linear num único fluxo
 
-Em contraste com arquiteturas multiagente que distribuem o contexto, alguns profissionais estão descobrindo que o processamento linear de único fio produz resultados mais consistentes. Isso está alinhado com o princípio de manter o contexto unificado.
+Em contraste com as arquiteturas multiagente que distribuem o contexto, alguns profissionais estão a concluir que o processamento linear num único fluxo produz resultados mais consistentes. Esta abordagem está em consonância com o princípio de manter um contexto unificado.
+O diagrama seguinte mostra uma tarefa a passar por três etapas sequenciais de processamento
+antes de produzir um resultado.
 
 ```mermaid
 graph TD
@@ -174,36 +200,54 @@ graph TD
     style E fill:#D2B4DE,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-Embora essa abordagem possa parecer menos eficiente do que o processamento paralelo, ela frequentemente produz resultados mais coerentes e confiáveis porque cada etapa se baseia em uma compreensão completa das decisões anteriores.
+O processamento linear permite que cada etapa receba os resultados da etapa anterior. Se
+é mais fiável ou eficiente do que o processamento paralelo depende da tarefa;
+compare ambas as abordagens com o mesmo conjunto de avaliação.
 
-### 2. Fragmentação e Priorização de Contexto
+### 2. Divisão do contexto em blocos e atribuição de prioridades
 
-Dividir grandes contextos em partes gerenciáveis e priorizar o que é mais importante.
+Dividir contextos extensos em partes geríveis e dar prioridade ao que é mais importante.
 
-```python
-# Conceptual Example: Context Chunking and Prioritization
-def process_with_chunked_context(documents, query):
-    # 1. Break documents into smaller chunks
-    chunks = chunk_documents(documents)
-    
-    # 2. Calculate relevance scores for each chunk
-    scored_chunks = [(chunk, calculate_relevance(chunk, query)) for chunk in chunks]
-    
-    # 3. Sort chunks by relevance score
-    sorted_chunks = sorted(scored_chunks, key=lambda x: x[1], reverse=True)
-    
-    # 4. Use the most relevant chunks as context
-    context = create_context_from_chunks([chunk for chunk, score in sorted_chunks[:5]])
-    
-    # 5. Process with the prioritized context
-    return generate_response(context, query)
+Comece pelo [servidor de contexto](../../../../05-AdvancedTopics/samples/advanced_server.py) executável e pelo
+[cliente](../../../../05-AdvancedTopics/samples/advanced_client.py). O servidor disponibiliza um
+catálogo autorizado e um modelo de recurso de documentos; o cliente seleciona um documento e
+transmite um identificador explícito entre chamadas de ferramentas. Os dados de teste não implementam divisão em blocos, classificação nem geração.
+
+Para um corpus maior, autorize os documentos antes de os classificar, divida-os em
+blocos de dimensão limitada, classifique-os com base na consulta e mantenha os identificadores de origem ao
+reunir o contexto selecionado. Avalie a cobertura e a utilização de tokens com base num
+conjunto de avaliação fixo. Trata-se de lógica de obtenção da aplicação, não de uma
+capacidade MCP. Partilhe apenas contexto relevante e autorizado, não todos os
+documentos disponíveis.
+
+Em `05-AdvancedTopics`, execute o exemplo:
+
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-O conceito acima ilustra como podemos dividir grandes documentos em partes gerenciáveis e selecionar apenas as partes mais relevantes para o contexto. Essa abordagem pode ajudar a trabalhar dentro das limitações da janela de contexto enquanto ainda aproveita grandes bases de conhecimento.
+Os dados de teste utilizam documentos locais públicos; não consultam um índice de obtenção
+ativo nem avaliam os resultados do modelo. Para avaliar esses aspetos separadamente, configure os
+fornecedores e compare os resultados com um conjunto de dados de avaliação.
 
-### 3. Carregamento Progressivo de Contexto
+Verifique se o resultado inclui as entradas do catálogo `security` e `weather`, seguidas
+do documento meteorológico selecionado e de um resumo para principiantes. O identificador de contexto
+refere-se ao estado mantido pelo servidor; não é uma credencial nem uma sessão de protocolo.
+Se o cliente não conseguir importar `mcp`, ative o ambiente a partir de
+[configuração do módulo](../README.md#run-and-validate) e execute novamente.
 
-Carregar o contexto progressivamente conforme necessário, em vez de tudo de uma vez.
+Experimente esta verificação: se a pergunta for sobre o tempo, que conjunto de dados de teste deve
+selecionar e deve enviar o catálogo inteiro como contexto privado? Selecione
+`weather` e envie apenas informações relevantes e autorizadas. O catálogo é
+sintético; selecioná-lo não comprova a qualidade de um sistema de obtenção ativo.
+
+### 3. Carregamento progressivo do contexto
+
+Carregar o contexto progressivamente, conforme necessário, em vez de o carregar todo de uma vez.
+No diagrama seguinte, uma aplicação envia um pedido inicial, o servidor
+consulta o modelo com um contexto mínimo e, se necessário, acrescenta contexto antes de
+devolver uma resposta final ao utilizador.
 
 ```mermaid
 sequenceDiagram
@@ -228,11 +272,11 @@ sequenceDiagram
     App->>User: Answer
 ```
 
-O carregamento progressivo de contexto começa com um contexto mínimo e se expande apenas quando necessário. Isso pode reduzir significativamente o uso de tokens para consultas simples, mantendo a capacidade de lidar com questões complexas.
+O carregamento progressivo do contexto começa com um contexto mínimo e só o expande quando necessário. Isto pode reduzir significativamente a utilização de tokens em consultas simples, mantendo a capacidade de responder a perguntas complexas.
 
-### 4. Compressão e Resumo de Contexto
+### 4. Compressão e síntese do contexto
 
-Reduzir o tamanho do contexto enquanto preserva informações essenciais.
+Reduzir a dimensão do contexto preservando a informação essencial.
 
 ```mermaid
 graph TD
@@ -248,134 +292,142 @@ graph TD
     style E fill:#F9E79F,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-A compressão de contexto foca em:
-- Remover informações redundantes
+A compressão do contexto centra-se em:
+- Remover informação redundante
 - Resumir conteúdos extensos
-- Extrair fatos e detalhes-chave
+- Extrair factos e detalhes essenciais
 - Preservar elementos críticos do contexto
-- Otimizar para eficiência de tokens
+- Otimizar a utilização de tokens
 
-Essa abordagem pode ser particularmente valiosa para manter conversas longas dentro das janelas de contexto ou para processar grandes documentos de forma eficiente. Alguns profissionais estão utilizando modelos especializados especificamente para compressão de contexto e resumo do histórico de conversas.
+Esta abordagem pode ser especialmente útil para manter conversas longas dentro dos limites das janelas de contexto ou para processar documentos extensos de forma eficiente. Alguns profissionais estão a utilizar modelos especializados especificamente para a compressão do contexto e a síntese do histórico das conversas.
 
-## Considerações Exploratórias na Engenharia de Contexto
 
-À medida que exploramos o campo emergente da engenharia de contexto, várias considerações valem a pena ser mantidas em mente ao trabalhar com implementações do MCP. Estas não são práticas prescritas, mas sim áreas de exploração que podem trazer melhorias para seu caso de uso específico.
+## Considerações exploratórias sobre engenharia de contexto
 
-### Considere Seus Objetivos de Contexto
+Ao explorarmos a área emergente da engenharia de contexto, há várias considerações a ter em conta ao trabalhar com implementações MCP. Não são boas práticas prescritivas, mas sim áreas de exploração que poderão trazer melhorias ao seu caso de utilização específico.
 
-Antes de implementar soluções complexas de gestão de contexto, articule claramente o que você está tentando alcançar:
-- Quais informações específicas o modelo precisa para ser bem-sucedido?
-- Quais informações são essenciais versus suplementares?
-- Quais são suas restrições de desempenho (latência, limites de tokens, custos)?
+### Considere os seus objetivos para o contexto
 
-### Explore Abordagens de Contexto em Camadas
+Antes de implementar soluções complexas de gestão do contexto, defina claramente o que pretende alcançar:
+- De que informações específicas precisa o modelo para ter êxito?
+- Que informações são essenciais e quais são complementares?
+- Quais são as suas limitações de desempenho (latência, limites de tokens, custos)?
 
-Alguns profissionais estão obtendo sucesso com contextos organizados em camadas conceituais:
-- **Camada Central**: Informações essenciais que o modelo sempre precisa
-- **Camada Situacional**: Contexto específico para a interação atual
-- **Camada de Suporte**: Informações adicionais que podem ser úteis
-- **Camada de Reserva**: Informações acessadas apenas quando necessário
+### Explore abordagens de contexto em camadas
 
-### Investigue Estratégias de Recuperação
+Alguns profissionais estão a obter bons resultados ao organizar o contexto em camadas conceptuais:
+- **Camada central**: Informação essencial de que o modelo necessita sempre
+- **Camada situacional**: Contexto específico da interação atual
+- **Camada de apoio**: Informação adicional que poderá ser útil
+- **Camada de contingência**: Informação acedida apenas quando necessário
 
-A eficácia do seu contexto frequentemente depende de como você recupera informações:
-- Busca semântica e embeddings para encontrar informações conceitualmente relevantes
-- Busca baseada em palavras-chave para detalhes factuais específicos
-- Abordagens híbridas que combinam múltiplos métodos de recuperação
-- Filtragem por metadados para restringir o escopo com base em categorias, datas ou fontes
+### Investigue estratégias de obtenção
 
-### Experimente com Coerência de Contexto
+A eficácia do seu contexto depende frequentemente da forma como obtém a informação:
+Um embedding é uma representação numérica utilizada para comparar a semelhança semântica.
 
-A estrutura e o fluxo do seu contexto podem afetar a compreensão do modelo:
+- Pesquisa semântica e embeddings para encontrar informações conceptualmente relevantes
+- Pesquisa baseada em palavras-chave para obter detalhes factuais específicos
+- Abordagens híbridas que combinam vários métodos de obtenção
+- Filtragem de metadados para restringir o âmbito com base em categorias, datas ou fontes
+
+### Experimente manter a coerência do contexto
+
+A estrutura e o fluxo do contexto poderão afetar a compreensão do modelo:
 - Agrupar informações relacionadas
-- Usar formatação e organização consistentes
-- Manter ordenação lógica ou cronológica quando apropriado
+- Utilizar formatação e organização consistentes
+- Manter uma ordenação lógica ou cronológica, quando apropriado
 - Evitar informações contraditórias
 
-### Avalie os Trade-offs de Arquiteturas Multiagente
+### Pondere as contrapartidas das arquiteturas multiagente
 
-Embora arquiteturas multiagente sejam populares em muitos frameworks de IA, elas apresentam desafios significativos para a gestão de contexto:
-- A fragmentação do contexto pode levar a decisões inconsistentes entre agentes
-- O processamento paralelo pode introduzir conflitos difíceis de reconciliar
-- A sobrecarga de comunicação entre agentes pode compensar os ganhos de desempenho
-- A gestão de estado complexa é necessária para manter a coerência
+Embora as arquiteturas multiagente sejam populares em muitas estruturas de IA, implicam desafios significativos para a gestão do contexto:
+- A fragmentação do contexto pode originar decisões inconsistentes entre agentes
+- O processamento paralelo pode introduzir conflitos difíceis de resolver
+- A sobrecarga de comunicação entre agentes pode anular os ganhos de desempenho
+- É necessária uma gestão complexa do estado para manter a coerência
 
-Em muitos casos, uma abordagem de agente único com gestão abrangente de contexto pode produzir resultados mais confiáveis do que múltiplos agentes especializados com contexto fragmentado.
+Em muitos casos, uma abordagem de agente único com uma gestão abrangente do contexto poderá produzir resultados mais fiáveis do que vários agentes especializados com contexto fragmentado.
 
-### Desenvolva Métodos de Avaliação
+### Desenvolva métodos de avaliação
 
-Para melhorar a engenharia de contexto ao longo do tempo, considere como você medirá o sucesso:
-- Testes A/B com diferentes estruturas de contexto
-- Monitoramento do uso de tokens e tempos de resposta
-- Acompanhamento da satisfação do usuário e taxas de conclusão de tarefas
-- Análise de quando e por que estratégias de contexto falham
+Para melhorar a engenharia de contexto ao longo do tempo, considere como irá medir o êxito:
+- Testes/A/B de diferentes estruturas de contexto
+- Acompanhar a utilização de tokens e os tempos de resposta
+- Acompanhar a satisfação dos utilizadores e as taxas de conclusão de tarefas
+- Analisar quando e por que motivo as estratégias de contexto falham
 
-Essas considerações representam áreas ativas de exploração no espaço da engenharia de contexto. À medida que o campo amadurece, padrões e práticas mais definitivos provavelmente emergirão.
+Estas considerações representam áreas de exploração ativas no domínio da engenharia de contexto. À medida que a área amadurece, é provável que surjam padrões e práticas mais definitivos.
 
-## Medindo a Eficácia do Contexto: Uma Estrutura em Evolução
+## Medir a eficácia do contexto: uma estrutura em evolução
 
-À medida que a engenharia de contexto emerge como um conceito, os profissionais estão começando a explorar como podemos medir sua eficácia. Ainda não existe uma estrutura estabelecida, mas várias métricas estão sendo consideradas que podem ajudar a orientar trabalhos futuros.
+À medida que a engenharia de contexto emerge como conceito, os profissionais começam a explorar como poderemos medir a sua eficácia. Ainda não existe uma estrutura estabelecida, mas estão a ser ponderadas várias métricas que poderão orientar o trabalho futuro.
 
-### Dimensões Potenciais de Medição
+### Potenciais dimensões de avaliação
 
-#### 1. Considerações de Eficiência de Entrada
 
-- **Relação Contexto-Resposta**: Quanto contexto é necessário em relação ao tamanho da resposta?
-- **Utilização de Tokens**: Qual porcentagem dos tokens fornecidos no contexto parece influenciar a resposta?
-- **Redução de Contexto**: Quão eficazmente podemos comprimir informações brutas?
+#### 1. Considerações sobre a eficiência da entrada
 
-#### 2. Considerações de Desempenho
+- **Rácio entre contexto e resposta**: De quanto contexto se precisa em relação à dimensão da resposta?
+- **Utilização de tokens**: Que percentagem dos tokens de contexto fornecidos parece influenciar a resposta?
+- **Redução do contexto**: Com que eficácia podemos comprimir informação em bruto?
 
-- **Impacto na Latência**: Como a gestão de contexto afeta o tempo de resposta?
-- **Economia de Tokens**: Estamos otimizando o uso de tokens de forma eficaz?
-- **Precisão na Recuperação**: Quão relevante é a informação recuperada?
-- **Utilização de Recursos**: Quais recursos computacionais são necessários?
+#### 2. Considerações de desempenho
 
-#### 3. Considerações de Qualidade
+- **Impacto na latência**: Como é que a gestão do contexto afeta o tempo de resposta?
+- **Economia de tokens**: Estamos a otimizar eficazmente a utilização de tokens?
+- **Precisão da recuperação**: Qual é a relevância da informação recuperada?
+- **Utilização de recursos**: Que recursos computacionais são necessários?
 
-- **Relevância da Resposta**: Quão bem a resposta aborda a consulta?
-- **Precisão Factual**: A gestão de contexto melhora a correção factual?
+#### 3. Considerações de qualidade
+
+- **Relevância da resposta**: Em que medida a resposta responde à consulta?
+- **Precisão factual**: A gestão do contexto melhora a correção factual?
 - **Consistência**: As respostas são consistentes em consultas semelhantes?
-- **Taxa de Alucinação**: Um contexto melhor reduz alucinações do modelo?
+- **Taxa de alucinações**: Um contexto melhor reduz as alucinações do modelo?
 
-#### 4. Considerações de Experiência do Usuário
+#### 4. Considerações sobre a experiência do utilizador
 
-- **Taxa de Seguimento**: Com que frequência os usuários precisam de esclarecimentos?
-- **Conclusão de Tarefas**: Os usuários conseguem alcançar seus objetivos com sucesso?
-- **Indicadores de Satisfação**: Como os usuários avaliam sua experiência?
+- **Taxa de perguntas de seguimento**: Com que frequência os utilizadores precisam de esclarecimentos?
+- **Conclusão de tarefas**: Os utilizadores conseguem atingir os seus objetivos?
+- **Indicadores de satisfação**: Como avaliam os utilizadores a sua experiência?
 
-### Abordagens Exploratórias para Medição
+### Abordagens exploratórias à medição
 
-Ao experimentar com engenharia de contexto em implementações MCP, considere estas abordagens exploratórias:
+Ao experimentar a engenharia de contexto em implementações MCP, considere estas abordagens exploratórias:
 
-1. **Comparações de Base**: Estabeleça uma base com abordagens simples de contexto antes de testar métodos mais sofisticados
+1. **Comparações de referência**: Estabeleça uma referência com abordagens simples ao contexto antes de testar métodos mais sofisticados
 
-2. **Mudanças Incrementais**: Altere um aspecto da gestão de contexto por vez para isolar seus efeitos
+2. **Alterações incrementais**: Altere um aspeto da gestão do contexto de cada vez para isolar os seus efeitos
 
-3. **Avaliação Centrada no Usuário**: Combine métricas quantitativas com feedback qualitativo dos usuários
+3. **Avaliação centrada no utilizador**: Combine métricas quantitativas com comentários qualitativos dos utilizadores
 
-4. **Análise de Falhas**: Examine casos onde estratégias de contexto falham para entender possíveis melhorias
+4. **Análise de falhas**: Analise os casos em que as estratégias de contexto falham para compreender possíveis melhorias
 
-5. **Avaliação Multidimensional**: Considere trade-offs entre eficiência, qualidade e experiência do usuário
+5. **Avaliação multidimensional**: Tenha em conta os compromissos entre eficiência, qualidade e experiência do utilizador
 
-Essa abordagem experimental e multifacetada para medição está alinhada com a natureza emergente da engenharia de contexto.
+Esta abordagem experimental e multifacetada à medição está alinhada com a natureza emergente da engenharia de contexto.
 
-## Reflexões Finais
+## Considerações finais
 
-A engenharia de contexto é uma área emergente de exploração que pode se tornar central para aplicações eficazes do MCP. Ao considerar cuidadosamente como a informação flui através do seu sistema, você pode potencialmente criar experiências de IA mais eficientes, precisas e valiosas para os usuários.
+A engenharia de contexto é uma área de exploração emergente que poderá revelar-se central para aplicações MCP eficazes. Ao ponderar cuidadosamente a forma como a informação flui pelo seu sistema, poderá criar experiências de IA mais eficientes, precisas e valiosas para os utilizadores.
 
-As técnicas e abordagens descritas neste módulo representam o pensamento inicial neste espaço, não práticas estabelecidas. A engenharia de contexto pode se desenvolver em uma disciplina mais definida à medida que as capacidades de IA evoluem e nossa compreensão se aprofunda. Por enquanto, a experimentação combinada com medições cuidadosas parece ser a abordagem mais produtiva.
+As técnicas e abordagens apresentadas neste módulo representam ideias iniciais nesta área, não práticas estabelecidas. A engenharia de contexto poderá vir a tornar-se uma disciplina mais definida à medida que as capacidades da IA evoluem e a nossa compreensão se aprofunda. Por enquanto, a experimentação aliada a uma medição cuidadosa parece ser a abordagem mais produtiva.
 
-## Direções Futuras Potenciais
+## Possíveis direções futuras
 
-O campo da engenharia de contexto ainda está em seus estágios iniciais, mas várias direções promissoras estão emergindo:
+A área da engenharia de contexto ainda está numa fase inicial, mas estão a surgir várias direções promissoras:
 
-- Os princípios de engenharia de contexto podem impactar significativamente o desempenho do modelo, eficiência, experiência do usuário e confiabilidade
-- Abordagens de único fio com gestão abrangente de contexto podem superar arquiteturas multiagente em muitos casos de uso
-- Modelos especializados de compressão de contexto podem se tornar componentes padrão em pipelines de IA
-- A tensão entre completude do contexto e limitações de tokens provavelmente impulsionará a inovação na gestão de contexto
-- À medida que os modelos se tornam mais capazes de comunicação eficiente semelhante à humana, a colaboração verdadeira entre múltiplos agentes pode se tornar mais viável
-- As implementações do MCP podem evoluir para padronizar padrões de gestão de contexto que emergem da experimentação atual
+- Os princípios da engenharia de contexto poderão ter um impacto significativo no desempenho dos modelos, na eficiência, na experiência do utilizador e na fiabilidade
+- As abordagens de thread único com uma gestão abrangente do contexto poderão superar as arquiteturas multiagente em muitos casos de utilização
+- Os modelos especializados de compressão de contexto poderão tornar-se componentes padrão nos pipelines de IA
+- A tensão entre a abrangência do contexto e os limites de tokens deverá impulsionar a inovação na gestão do contexto
+- À medida que os modelos se tornam mais capazes de comunicar de forma eficiente e semelhante à humana, a verdadeira colaboração multiagente poderá tornar-se mais viável
+- As implementações MCP poderão evoluir para padronizar padrões de gestão do contexto que resultem da experimentação atual
+
+O diagrama seguinte ilustra um ciclo: a exploração conduz a padrões emergentes,
+a validação conduz a práticas estabelecidas, a aplicação conduz a novos desafios,
+e a inovação conduz novamente à exploração.
 
 ```mermaid
 graph TD
@@ -392,38 +444,41 @@ graph TD
 
 ## Recursos
 
-### Recursos Oficiais do MCP
-- [Model Context Protocol Website](https://modelcontextprotocol.io/)
-- [Model Context Protocol Specification](https://github.com/modelcontextprotocol/modelcontextprotocol)
-- [MCP Documentation](https://modelcontextprotocol.io/docs)
+### Recursos oficiais do MCP
+- [Site do Model Context Protocol](https://modelcontextprotocol.io/)
+- [Especificação do Model Context Protocol](https://github.com/modelcontextprotocol/modelcontextprotocol)
+- [Documentação do MCP](https://modelcontextprotocol.io/docs)
 - [MCP C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
-- [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk)
-- [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
-- [MCP Inspector](https://github.com/modelcontextprotocol/inspector) - Ferramenta visual de teste para servidores MCP
+- [SDK de MCP para Python](https://github.com/modelcontextprotocol/python-sdk)
+- [SDK de MCP para TypeScript](https://github.com/modelcontextprotocol/typescript-sdk)
+- [MCP Inspector](https://github.com/modelcontextprotocol/inspector) - Ferramenta de teste visual para servidores MCP
 
-### Artigos sobre Engenharia de Contexto
-- [Não construa multi-agentes: Princípios de Engenharia de Contexto](https://cognition.ai/blog/dont-build-multi-agents) - Perspetivas de Walden Yan sobre os princípios da engenharia de contexto
-- [Guia Prático para Construção de Agentes](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf) - Guia da OpenAI sobre design eficaz de agentes
-- [Construindo Agentes Eficazes](https://www.anthropic.com/engineering/building-effective-agents) - Abordagem da Anthropic para o desenvolvimento de agentes
+### Artigos sobre engenharia de contexto
+- [Não crie sistemas multiagente: princípios da engenharia de contexto](https://cognition.ai/blog/dont-build-multi-agents) - Perspetivas de Walden Yan sobre os princípios da engenharia de contexto
+- [Um guia prático para criar agentes](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf) - Guia da OpenAI para uma conceção eficaz de agentes
+- [Criar agentes eficazes](https://www.anthropic.com/engineering/building-effective-agents) - Abordagem da Anthropic ao desenvolvimento de agentes
 
-### Investigação Relacionada
-- [Dynamic Retrieval Augmentation for Large Language Models](https://arxiv.org/abs/2310.01487) - Investigação sobre abordagens de recuperação dinâmica
-- [Lost in the Middle: How Language Models Use Long Contexts](https://arxiv.org/abs/2307.03172) - Investigação importante sobre padrões de processamento de contexto
-- [Hierarchical Text-Conditioned Image Generation with CLIP Latents](https://arxiv.org/abs/2204.06125) - Artigo sobre o DALL-E 2 com perspetivas sobre estruturação de contexto
-- [Exploring the Role of Context in Large Language Model Architectures](https://aclanthology.org/2023.findings-emnlp.124/) - Investigação recente sobre gestão de contexto
-- [Multi-Agent Collaboration: A Survey](https://arxiv.org/abs/2304.03442) - Investigação sobre sistemas multi-agentes e os seus desafios
+### Investigação relacionada
+- [Aumento dinâmico da recuperação para modelos de linguagem de grande dimensão](https://arxiv.org/abs/2310.01487) - Investigação sobre abordagens de recuperação dinâmica
+- [Perdido no meio: como os modelos de linguagem utilizam contextos longos](https://arxiv.org/abs/2307.03172) - Investigação importante sobre padrões de processamento do contexto
+- [Geração hierárquica de imagens condicionada por texto com latentes CLIP](https://arxiv.org/abs/2204.06125) - Artigo sobre o DALL-E 2 com perspetivas sobre a estruturação do contexto
+- [Explorar o papel do contexto nas arquiteturas de modelos de linguagem de grande dimensão](https://aclanthology.org/2023.findings-emnlp.124/) - Investigação recente sobre a gestão do contexto
+- [Colaboração multiagente: uma análise](https://arxiv.org/abs/2304.03442) - Investigação sobre sistemas multiagente e os seus desafios
 
-### Recursos Adicionais
-- [Técnicas de Otimização de Janela de Contexto](https://learn.microsoft.com/en-us/azure/ai-services/openai/concepts/context-window)
-- [Técnicas Avançadas de RAG](https://www.microsoft.com/en-us/research/blog/retrieval-augmented-generation-rag-and-frontier-models/)
+### Recursos adicionais
+- [Gerir o histórico das conversas e as janelas de contexto](https://learn.microsoft.com/azure/foundry/openai/how-to/chatgpt)
+- [GraphRAG: seleção dinâmica de comunidades](https://www.microsoft.com/en-us/research/blog/graphrag-improving-global-search-via-dynamic-community-selection/)
 - [Documentação do Semantic Kernel](https://github.com/microsoft/semantic-kernel)
-- [AI Toolkit para Gestão de Contexto](https://github.com/microsoft/aitoolkit)
+- [Toolkit do Microsoft Foundry para Visual Studio Code](https://github.com/microsoft/foundry-dev-tools)
 
-## O que vem a seguir
+## O que se segue 
 
-- [5.15 MCP Custom Transport](../mcp-transport/README.md)
+**Anterior:** [Integração de agentes do Foundry](../mcp-foundry-agent-integration/README.md) ·
+**Seguinte:** [Transporte personalizado do MCP](../mcp-transport/README.md).
 
 ---
 
-**Aviso Legal**:  
-Este documento foi traduzido utilizando o serviço de tradução por IA [Co-op Translator](https://github.com/Azure/co-op-translator). Embora nos esforcemos para garantir a precisão, é importante notar que traduções automáticas podem conter erros ou imprecisões. O documento original na sua língua nativa deve ser considerado a fonte autoritária. Para informações críticas, recomenda-se a tradução profissional realizada por humanos. Não nos responsabilizamos por quaisquer mal-entendidos ou interpretações incorretas decorrentes do uso desta tradução.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Aviso Legal**:
+Este documento foi traduzido utilizando o serviço de tradução automática [Co-op Translator](https://github.com/Azure/co-op-translator). Embora nos esforcemos pela precisão, esteja ciente de que traduções automáticas podem conter erros ou imprecisões. O documento original na sua língua nativa deve ser considerado a fonte autorizada. Para informações críticas, recomenda-se tradução profissional humana. Não nos responsabilizamos por quaisquer mal-entendidos ou interpretações incorretas resultantes da utilização desta tradução.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

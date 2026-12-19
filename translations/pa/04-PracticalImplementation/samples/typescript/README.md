@@ -1,83 +1,93 @@
-# ਨਮੂਨਾ
+# TypeScript ਲਈ ਵਿਹਾਰਕ ਸਰਵਰ
 
-ਇਹ MCP ਸਰਵਰ ਲਈ ਇੱਕ Typescript ਨਮੂਨਾ ਹੈ
+ਇਹ ਪਾਠ ਨਿਸ਼ਾਨਾ ਬਣਾਉਂਦਾ ਹੈ [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-ਇੱਥੇ ਇੱਕ ਟੂਲ ਬਣਾਉਣ ਦਾ ਉਦਾਹਰਨ ਦਿੱਤਾ ਗਿਆ ਹੈ:
+Node.js ਵਰਤੋ `26.14.0`, `@modelcontextprotocol/server` `2.4.0`ਅਤੇ Zod
+`4.6.7`. ਇਹ ਇਸ ਵਿੱਚ ਇੱਕ ਵਿਕਲਪ ਹੈ
+[ਵਿਹਾਰਕ ਲਾਗੂਕਰਨ ਪਾਠ](../../README.md), ਜਿਸਦਾ ਅੰਦਾਜ਼ਨ ਸਮਾਂ 60–120
+ਮਿੰਟ ਹੈ, ਸੈੱਟਅੱਪ ਅਤੇ ਡਾਊਨਲੋਡਾਂ ਤੋਂ ਇਲਾਵਾ। TypeScript ਅਤੇ MCP ਟੂਲਾਂ ਦੀ ਮੁੱਢਲੀ ਜਾਣਕਾਰੀ ਹੋਣੀ ਚਾਹੀਦੀ ਹੈ।
+ਤੁਸੀਂ ਸਰਵਰ ਬਣਾਓਗੇ ਅਤੇ ਚਲਾਓਗੇ, ਇਸਦੇ ਟਾਈਪ ਕੀਤੇ ਟੂਲ ਅਤੇ ਸਰੋਤ ਨੂੰ ਅਜ਼ਮਾਓਗੇ, ਅਤੇ
+ਪਛਾਣੋਗੇ ਕਿ ਕਿਹੜੇ ਜਵਾਬ ਨਕਲੀ ਤੌਰ 'ਤੇ ਬਣਾਏ ਗਏ ਹਨ।
+SDK ਉਹ ਲਾਇਬ੍ਰੇਰੀ ਹੈ ਜਿਸਦੀ ਵਰਤੋਂ ਸਰਵਰ ਬਣਾਉਣ ਲਈ ਕੀਤੀ ਜਾਂਦੀ ਹੈ। ਸਰੋਤ ਟੈਂਪਲੇਟ ਅਜਿਹੇ ਪਤੇ ਪਰਿਭਾਸ਼ਿਤ ਕਰਦਾ ਹੈ
+ਜਿਨ੍ਹਾਂ ਵਿੱਚ ਇੱਕ ਬਦਲਣਯੋਗ ਹਿੱਸਾ ਹੁੰਦਾ ਹੈ, ਅਤੇ ਵੈਲੀਡੇਸ਼ਨ ਟੂਲ ਆਰਗੂਮੈਂਟਾਂ ਦੀਆਂ ਕਿਸਮਾਂ ਦੀ ਜਾਂਚ ਕਰਦੀ ਹੈ।
+ਨਿਗਰਾਨੀ ਇਵੈਂਟ ਉਹ ਸੁਨੇਹੇ ਹਨ ਜੋ ਪ੍ਰੋਗਰਾਮ ਇਹ ਦਰਜ ਕਰਨ ਲਈ ਭੇਜਦਾ ਹੈ ਕਿ ਕੀ ਹੋਇਆ।
 
-```typescript
-this.mcpServer.tool(
-'completion',
-{
-    model: z.string(),
-    prompt: z.string(),
-    options: z.object({
-        temperature: z.number().optional(),
-        max_tokens: z.number().optional(),
-        stream: z.boolean().optional()
-    }).optional()
-},
-async ({ model, prompt, options }) => {
-    console.log(`Processing completion request for model: ${model}`);
+[src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts) ਟਾਈਪ ਕੀਤੇ ਟੂਲ ਰਜਿਸਟ੍ਰੇਸ਼ਨ, ਵੈਲੀਡੇਸ਼ਨ,
+ਨਿਗਰਾਨੀ ਇਵੈਂਟਾਂ ਅਤੇ `test://{query}` ਸਰੋਤ ਟੈਂਪਲੇਟ ਦਾ ਪ੍ਰਦਰਸ਼ਨ ਕਰਦਾ ਹੈ। ਇਸਦੇ `demo-model`
+ਪੂਰਤੀ ਅਤੇ ਖੋਜ ਨਤੀਜੇ ਨਕਲੀ ਤੌਰ 'ਤੇ ਬਣਾਏ ਗਏ ਹਨ; ਕਿਸੇ ਪ੍ਰਦਾਤਾ ਦੇ ਪ੍ਰਮਾਣ ਪੱਤਰਾਂ ਦੀ
+ਲੋੜ ਨਹੀਂ ਹੈ। ਪੂਰਤੀ ਦੇ ਵਿਕਲਪ ਅਸਲ ਸਟ੍ਰੀਮਿੰਗ ਜਾਂ ਮਾਡਲ
+ਜਨਰੇਸ਼ਨ ਲਾਗੂਕਰਨ ਨਹੀਂ ਹਨ।
 
-    // Validate model
-    if (!this.models.includes(model)) {
-        throw new Error(`Model ${model} not supported`);
-    }
+## ਇੰਸਟਾਲ ਕਰੋ, ਬਿਲਡ ਕਰੋ ਅਤੇ ਚਲਾਓ
 
-    // Emit event for monitoring/metrics
-    this.events.emit('request', { 
-        type: 'completion', 
-        model, 
-        timestamp: new Date() 
-    });
+ਇਸ ਡਾਇਰੈਕਟਰੀ ਤੋਂ:
 
-    // In a real implementation, this would call an AI model
-    // Here we just echo back parts of the request with a mock response
-    const response = {
-        id: `mcp-resp-${Date.now()}`,
-        model,
-        text: `This is a response to: ${prompt.substring(0, 30)}...`,
-        usage: {
-        promptTokens: prompt.split(' ').length,
-        completionTokens: 20,
-        totalTokens: prompt.split(' ').length + 20
-        }
-    };
-
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-
-    // Emit completion event
-    this.events.emit('completion', {
-        model,
-        timestamp: new Date()
-    });
-
-    return {
-        content: [
-        {
-            type: 'text',
-            text: JSON.stringify(response)
-        }
-        ]
-    };
-}
-);
-```
-
-## ਇੰਸਟਾਲ ਕਰੋ
-
-ਹੇਠਾਂ ਦਿੱਤਾ ਕਮਾਂਡ ਚਲਾਓ:
-
-```bash
-npm install
-```
-
-## ਚਲਾਓ
-
-```bash
+```powershell
+npm ci
+npm run build
 npm start
 ```
 
-**ਅਸਵੀਕਾਰੋਪਣ**:  
-ਇਹ ਦਸਤਾਵੇਜ਼ AI ਅਨੁਵਾਦ ਸੇਵਾ [Co-op Translator](https://github.com/Azure/co-op-translator) ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਅਨੁਵਾਦਿਤ ਕੀਤਾ ਗਿਆ ਹੈ। ਜਦੋਂ ਕਿ ਅਸੀਂ ਸਹੀਅਤ ਲਈ ਕੋਸ਼ਿਸ਼ ਕਰਦੇ ਹਾਂ, ਕਿਰਪਾ ਕਰਕੇ ਧਿਆਨ ਰੱਖੋ ਕਿ ਸਵੈਚਾਲਿਤ ਅਨੁਵਾਦਾਂ ਵਿੱਚ ਗਲਤੀਆਂ ਜਾਂ ਅਸਮਰਥਤਾਵਾਂ ਹੋ ਸਕਦੀਆਂ ਹਨ। ਮੂਲ ਦਸਤਾਵੇਜ਼ ਆਪਣੀ ਮੂਲ ਭਾਸ਼ਾ ਵਿੱਚ ਪ੍ਰਮਾਣਿਕ ਸਰੋਤ ਮੰਨਿਆ ਜਾਣਾ ਚਾਹੀਦਾ ਹੈ। ਮਹੱਤਵਪੂਰਨ ਜਾਣਕਾਰੀ ਲਈ, ਪੇਸ਼ੇਵਰ ਮਨੁੱਖੀ ਅਨੁਵਾਦ ਦੀ ਸਿਫਾਰਸ਼ ਕੀਤੀ ਜਾਂਦੀ ਹੈ। ਇਸ ਅਨੁਵਾਦ ਦੀ ਵਰਤੋਂ ਤੋਂ ਉਤਪੰਨ ਕਿਸੇ ਵੀ ਗਲਤਫਹਿਮੀ ਜਾਂ ਗਲਤ ਵਿਆਖਿਆ ਲਈ ਅਸੀਂ ਜ਼ਿੰਮੇਵਾਰ ਨਹੀਂ ਹਾਂ।
+ਸਰਵਰ ਮਿਆਰੀ ਇਨਪੁੱਟ ਰਾਹੀਂ ਕਲਾਇੰਟ ਦੀ/ਆਉਟਪੁੱਟ (stdio). ਇਹ ਵਰਤਦਾ ਹੈ
+`serveStdio` ਮੌਜੂਦਾ ਪ੍ਰੋਟੋਕੋਲ ਸ਼ੁਰੂ ਕਰਨ ਅਤੇ ਪੁਰਾਣੇ ਕਨੈਕਸ਼ਨ
+ਸ਼ੁਰੂਆਤਾਂ ਨੂੰ ਰੱਦ ਕਰਨ ਲਈ। ਲੌਗ ਮਿਆਰੀ ਗਲਤੀ (stderr), ਨਾ ਕਿ ਮਿਆਰੀ ਆਉਟਪੁੱਟ (stdout),
+ਜਿਸ ਰਾਹੀਂ ਪ੍ਰੋਟੋਕੋਲ ਸੁਨੇਹੇ ਜਾਂਦੇ ਹਨ।
+ਇਸਨੂੰ ਰੋਕਣ ਲਈ Ctrl+C ਦਬਾਓ। Inspector ਤੋਂ ਬਿਨਾਂ ਇਸਦੀ ਜਾਂਚ ਕਰਨ ਲਈ, ਇਸਨੂੰ ਰੋਕੋ ਅਤੇ ਚਲਾਓ
+ਹੇਠਾਂ ਦਿੱਤੇ ਸਾਂਝੇ ਟੈਸਟ; ਇਹ ਆਪਣਾ ਸਰਵਰ ਚਲਾਉਂਦੇ ਹਨ।
+
+## Node ਦੇ ਦੋਵੇਂ ਲਾਗੂਕਰਨਾਂ ਦੀ ਜਾਂਚ ਕਰੋ
+
+ਸਾਂਝਾ ਟੈਸਟ ਸੂਟ ਇੱਥੇ ਹੈ
+[../javascript/protocol.test.mjs](../../../../../04-PracticalImplementation/samples/javascript/protocol.test.mjs).
+ਇਸਦੀ ਕਲਾਇੰਟ ਨਿਰਭਰਤਾ ਵੀ ਇੰਸਟਾਲ ਕਰੋ:
+
+```powershell
+Push-Location ..\javascript
+npm ci
+Pop-Location
+npm ci
+npm run build
+npm test
+```
+
+ਖੋਜ-ਪਛਾਣ ਕਲਾਇੰਟ ਨੂੰ ਇਹ ਜਾਣਨ ਦਿੰਦੀ ਹੈ ਕਿ ਸਰਵਰ ਕਿਹੜੀਆਂ ਚੀਜ਼ਾਂ ਦਾ ਸਮਰਥਨ ਕਰਦਾ ਹੈ। ਚਾਰ ਜਾਂਚਾਂ
+ਦੋਵੇਂ ਸਰਵਰਾਂ ਨੂੰ ਸ਼ੁਰੂ ਕਰਦੀਆਂ ਹਨ ਅਤੇ ਖੋਜ-ਪਛਾਣ, ਟੂਲ ਅਤੇ ਸਰੋਤ ਕਾਰਵਾਈਆਂ, ਅਵੈਧ ਮਾਡਲਾਂ,
+ਅਤੇ ਅਸਮਰਥਿਤ ਵਰਜਨਾਂ ਨੂੰ ਕਵਰ ਕਰਦੀਆਂ ਹਨ। ਇਹ ਜਾਂਚਾਂ
+ਨਤੀਜੇ ਅਤੇ ਕੈਸ਼ ਮੈਟਾਡੇਟਾ ਵੀ ਵੇਖਦੀਆਂ ਹਨ: ਕੈਸ਼ ਮੈਟਾਡੇਟਾ ਦੱਸਦਾ ਹੈ ਕਿ ਕੀ ਨਤੀਜੇ ਨੂੰ
+ਸੰਭਾਲ ਕੇ ਮੁੜ ਵਰਤਿਆ ਜਾ ਸਕਦਾ ਹੈ।
+ਚਾਰ ਟੈਸਟ ਪਾਸ ਹੋਣ ਅਤੇ ਕੋਈ ਵੀ ਫੇਲ੍ਹ ਨਾ ਹੋਣ ਦੀ ਉਮੀਦ ਕਰੋ। ਜੇ ਕੋਈ ਨਿਰਭਰਤਾ ਗੁੰਮ ਹੋਵੇ, ਤਾਂ ਜਾਂਚੋ
+ਕਿ `npm ci` ਦੋਵੇਂ ਡਾਇਰੈਕਟਰੀਆਂ ਵਿੱਚ ਸਫਲਤਾਪੂਰਵਕ ਚੱਲਿਆ ਹੈ। ਜੇ ਬਿਲਡ ਗੁੰਮ ਹੋਵੇ, ਤਾਂ ਮੁੜ ਚਲਾਓ
+`npm run build` ਇਸ ਡਾਇਰੈਕਟਰੀ ਵਿੱਚ।
+
+## ਕੰਪਾਇਲ ਕੀਤੇ ਸਰਵਰ ਦੀ ਜਾਂਚ ਕਰੋ
+
+ਪਹਿਲਾਂ [Inspector CLI ਸੈੱਟਅੱਪ](../../README.md#inspector-cli-setup) ਦੀ ਪਾਲਣਾ ਕਰੋ:
+
+```powershell
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
+```
+
+ਇਸ ਨਮੂਨੇ ਵਿੱਚ HTTP ਲਿਸਨਰ ਜਾਂ OAuth ਲਾਗੂਕਰਨ ਨਹੀਂ ਹੈ। OAuth ਇੱਕ
+ਫਰੇਮਵਰਕ ਹੈ ਜੋ ਸੇਵਾਵਾਂ ਤੱਕ ਪਹੁੰਚ ਦੇਣ ਲਈ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ। ਇਸ ਸਬਪ੍ਰੋਸੈੱਸ
+ਟ੍ਰਾਂਸਪੋਰਟ ਨੂੰ ਬਿਨਾਂ ਪ੍ਰਮਾਣੀਕਰਨ ਵਾਲੀ ਰਿਮੋਟ ਸੇਵਾ ਵਜੋਂ ਉਪਲਬਧ ਨਾ ਕਰੋ।
+
+## ਜਾਂਚੋ ਅਤੇ ਅੱਗੇ ਵਧੋ
+
+ਟਾਈਪ ਕੀਤੀ `completion` ਰਜਿਸਟ੍ਰੇਸ਼ਨ ਲੱਭੋ [src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts).
+ਮਾਡਲ ਨਾਲ ਸੰਪਰਕ ਕੀਤੇ ਬਿਨਾਂ ਇਹ ਕੀ ਵਾਪਸ ਕਰਦਾ ਹੈ?
+
+ਸਰਵਰ ਟਾਈਪ ਕੀਤੇ ਟੂਲ ਰਜਿਸਟ੍ਰੇਸ਼ਨ ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ ਅਤੇ ਇਨਪੁੱਟਾਂ ਦੀ ਵੈਲੀਡੇਸ਼ਨ ਕਰਦਾ ਹੈ। ਇਸਦੇ ਪੂਰਤੀ
+ਅਤੇ ਸਰੋਤ ਨਤੀਜੇ ਨਕਲੀ ਤੌਰ 'ਤੇ ਬਣਾਏ ਗਏ ਹਨ; ਕਿਸੇ ਪ੍ਰਦਾਤਾ ਨਾਲ ਸੰਪਰਕ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ। ਵਾਪਸ ਜਾਓ
+[ਪਾਠ ਦੇ ਅਭਿਆਸ](../../README.md#exercise) ਜਾਂ ਅਜ਼ਮਾਓ
+[ਪੰਨਾ-ਵੰਡ](../../pagination/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**ਅਸਵੀਕਾਰੋਪਣ**:
+ਇਸ ਦਸਤਾਵੇਜ਼ ਦਾ ਅਨੁਵਾਦ ਏਆਈ ਅਨੁਵਾਦ ਸੇਵਾ [Co-op Translator](https://github.com/Azure/co-op-translator) ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਕੀਤਾ ਗਿਆ ਹੈ। ਜਦੋਂ ਕਿ ਅਸੀਂ ਸਹੀਤਾਵਾਂ ਲਈ ਯਤਨਸ਼ੀਲ ਹਾਂ, ਕਿਰਪਾ ਕਰਕੇ ਧਿਆਨ ਰੱਖੋ ਕਿ ਸਵੈਚਾਲਿਤ ਅਨੁਵਾਦਾਂ ਵਿੱਚ ਗਲਤੀਆਂ ਜਾਂ ਅਸਮੱਤਿਆਵਾਂ ਹੋ ਸਕਦੀਆਂ ਹਨ। ਮੂਲ ਦਸਤਾਵੇਜ਼ ਆਪਣੀ ਮੂਲ ਭਾਸ਼ਾ ਵਿੱਚ ਅਧਿਕਾਰਕ ਸਰੋਤ ਮੰਨਿਆ ਜਾਣਾ ਚਾਹੀਦਾ ਹੈ। ਜਰੂਰੀ ਜਾਣਕਾਰੀ ਲਈ, ਪੇਸ਼ੇਵਰ ਮਨੁੱਖੀ ਅਨੁਵਾਦ ਦੀ ਸਿਫ਼ਾਰਸ਼ ਕੀਤੀ ਜਾਂਦੀ ਹੈ। ਅਸੀਂ ਇਸ ਅਨੁਵਾਦ ਦੇ ਉਪਯੋਗ ਤੋਂ ਪੈਦਾ ਹੋਣ ਵਾਲੀਆਂ ਕਿਸੇ ਵੀ ਗਲਤਫਹਿਮੀਆਂ ਜਾਂ ਗਲਤ ਵਿਆਖਿਆਵਾਂ ਲਈ ਜਵਾਬਦੇਹ ਨਹੀਂ ਹਾਂ।
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

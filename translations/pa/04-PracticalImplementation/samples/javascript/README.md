@@ -1,83 +1,99 @@
-# ਨਮੂਨਾ
+# JavaScript ਵਿਹਾਰਕ ਸਰਵਰ
 
-ਇਹ MCP ਸਰਵਰ ਲਈ ਜਾਵਾਸਕ੍ਰਿਪਟ ਦਾ ਨਮੂਨਾ ਹੈ
+ਇਹ ਪਾਠ ਨਿਸ਼ਾਨਾ ਬਣਾਉਂਦਾ ਹੈ [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-ਇੱਥੇ ਇੱਕ ਟੂਲ ਰਜਿਸਟ੍ਰੇਸ਼ਨ ਦਾ ਉਦਾਹਰਨ ਦਿੱਤਾ ਗਿਆ ਹੈ ਜਿੱਥੇ ਅਸੀਂ ਇੱਕ ਐਸਾ ਟੂਲ ਰਜਿਸਟਰ ਕਰਦੇ ਹਾਂ ਜੋ LLM ਨੂੰ ਮੌਕ ਕਾਲ ਕਰਦਾ ਹੈ:
+Node.js ਵਰਤੋ `26.14.0`, `@modelcontextprotocol/server` ਅਤੇ ਟੈਸਟ ਕਲਾਇੰਟ `2.4.0`,
+ਅਤੇ Zod `4.6.7`। ਇਹ ਇਸ ਵਿੱਚ ਇੱਕ ਵਿਕਲਪ ਹੈ
+[ਵਿਹਾਰਕ ਲਾਗੂਕਰਨ ਪਾਠ](../../README.md), ਜਿਸਦਾ ਅੰਦਾਜ਼ਿਤ ਸਮਾਂ 60–120
+ਮਿੰਟ ਹੈ, ਸੈੱਟਅੱਪ ਅਤੇ ਡਾਊਨਲੋਡਾਂ ਨੂੰ ਛੱਡ ਕੇ। JavaScript ਅਤੇ MCP ਟੂਲਾਂ ਦੀ ਮੁੱਢਲੀ ਜਾਣਕਾਰੀ ਹੋਣੀ ਚਾਹੀਦੀ ਹੈ।
+ਤੁਸੀਂ ਸਰਵਰ ਚਲਾਓਗੇ, ਇੱਕ ਟੂਲ ਅਤੇ ਸਰੋਤ ਦੀ ਜਾਂਚ ਕਰੋਗੇ, ਅਤੇ ਪਛਾਣੋਗੇ ਕਿ ਕਿਹੜੇ
+ਜਵਾਬ ਨਕਲੀ ਤੌਰ 'ਤੇ ਬਣਾਏ ਗਏ ਹਨ।
+SDK ਉਹ ਲਾਇਬ੍ਰੇਰੀ ਹੈ ਜਿਸਦੀ ਵਰਤੋਂ ਸਰਵਰ ਬਣਾਉਣ ਲਈ ਕੀਤੀ ਜਾਂਦੀ ਹੈ। ਸਰੋਤ ਟੈਂਪਲੇਟ ਉਹ
+ਪਤੇ ਪਰਿਭਾਸ਼ਿਤ ਕਰਦਾ ਹੈ ਜਿਨ੍ਹਾਂ ਵਿੱਚ ਇੱਕ ਬਦਲਣਯੋਗ ਹਿੱਸਾ ਹੁੰਦਾ ਹੈ; ਸਕੀਮਾ ਵੈਧਤਾ ਜਾਂਚਦੀ ਹੈ ਕਿ ਟੂਲ ਦੇ ਆਰਗੂਮੈਂਟਾਂ ਦੀ
+ਸ਼ਕਲ ਉਮੀਦ ਮੁਤਾਬਕ ਹੈ। ਨਿਗਰਾਨੀ ਇਵੈਂਟ ਉਹ ਸੁਨੇਹਾ ਹੈ ਜੋ ਪ੍ਰੋਗਰਾਮ ਇਹ
+ਦਰਜ ਕਰਨ ਲਈ ਭੇਜਦਾ ਹੈ ਕਿ ਕੀ ਵਾਪਰਿਆ।
 
-```javascript
-this.mcpServer.tool(
-    'completion',
-    {
-    model: z.string(),
-    prompt: z.string(),
-    options: z.object({
-        temperature: z.number().optional(),
-        max_tokens: z.number().optional(),
-        stream: z.boolean().optional()
-    }).optional()
-    },
-    async ({ model, prompt, options }) => {
-    console.log(`Processing completion request for model: ${model}`);
-    
-    // Validate model
-    if (!this.models.includes(model)) {
-        throw new Error(`Model ${model} not supported`);
-    }
-    
-    // Emit event for monitoring/metrics
-    this.events.emit('request', { 
-        type: 'completion', 
-        model, 
-        timestamp: new Date() 
-    });
-    
-    // In a real implementation, this would call an AI model
-    // Here we just echo back parts of the request with a mock response
-    const response = {
-        id: `mcp-resp-${Date.now()}`,
-        model,
-        text: `This is a response to: ${prompt.substring(0, 30)}...`,
-        usage: {
-        promptTokens: prompt.split(' ').length,
-        completionTokens: 20,
-        totalTokens: prompt.split(' ').length + 20
-        }
-    };
-    
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-    
-    // Emit completion event
-    this.events.emit('completion', {
-        model,
-        timestamp: new Date()
-    });
-    
-    return {
-        content: [
-        {
-            type: 'text',
-            text: JSON.stringify(response)
-        }
-        ]
-    };
-    }
-);
-```
+[index.js](../../../../../04-PracticalImplementation/samples/javascript/index.js) ਇੱਕ ਕੰਪਲੀਸ਼ਨ ਟੂਲ ਅਤੇ ਟੈਂਪਲੇਟ ਵਾਲੇ
+`search://{query}` ਸਰੋਤ, ਸਕੀਮਾ ਵੈਧਤਾ ਅਤੇ ਸਥਾਨਕ ਨਿਗਰਾਨੀ ਇਵੈਂਟ ਦਿਖਾਉਂਦਾ ਹੈ।
+ਮਾਡਲ ਪਛਾਣਕਰਤਾ `demo-model`: ਜਵਾਬ, ਟੋਕਨ ਗਿਣਤੀਆਂ ਅਤੇ ਦੇਰੀਆਂ
+ਨਕਲੀ ਤੌਰ 'ਤੇ ਬਣਾਈਆਂ ਗਈਆਂ ਹਨ। ਕਿਸੇ AI ਜਾਂ ਖੋਜ ਸੇਵਾ ਨਾਲ ਸੰਪਰਕ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ, ਅਤੇ ਇਹ ਸਟ੍ਰੀਮਿੰਗ
+ਜਨਰੇਸ਼ਨ ਦੀ ਮਿਸਾਲ ਨਹੀਂ ਹੈ। ਟੋਕਨ ਮਾਡਲ ਵੱਲੋਂ ਵਰਤੇ ਜਾਂਦੇ ਟੈਕਸਟ ਦੇ ਟੁਕੜੇ ਹੁੰਦੇ ਹਨ; ਇਸ ਮਿਸਾਲ ਵਿੱਚ ਟੋਕਨਾਂ ਦੀਆਂ
+ਗਿਣਤੀਆਂ ਨਕਲੀ ਹਨ, ਮਾਡਲ ਦੀ ਵਰਤੋਂ ਦੇ ਮਾਪ ਨਹੀਂ।
 
-## ਇੰਸਟਾਲ ਕਰੋ
+## ਇੰਸਟਾਲ ਕਰੋ ਅਤੇ ਚਲਾਓ
 
-ਹੇਠਾਂ ਦਿੱਤਾ ਕਮਾਂਡ ਚਲਾਓ:
+ਇਸ ਡਾਇਰੈਕਟਰੀ ਤੋਂ:
 
-```bash
-npm install
-```
-
-## ਚਲਾਓ
-
-```bash
+```powershell
+npm ci
 npm start
 ```
 
-**ਅਸਵੀਕਾਰੋਪਣ**:  
-ਇਹ ਦਸਤਾਵੇਜ਼ AI ਅਨੁਵਾਦ ਸੇਵਾ [Co-op Translator](https://github.com/Azure/co-op-translator) ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਅਨੁਵਾਦਿਤ ਕੀਤਾ ਗਿਆ ਹੈ। ਜਦੋਂ ਕਿ ਅਸੀਂ ਸਹੀਅਤ ਲਈ ਕੋਸ਼ਿਸ਼ ਕਰਦੇ ਹਾਂ, ਕਿਰਪਾ ਕਰਕੇ ਧਿਆਨ ਰੱਖੋ ਕਿ ਸਵੈਚਾਲਿਤ ਅਨੁਵਾਦਾਂ ਵਿੱਚ ਗਲਤੀਆਂ ਜਾਂ ਅਸਮਰਥਤਾਵਾਂ ਹੋ ਸਕਦੀਆਂ ਹਨ। ਮੂਲ ਦਸਤਾਵੇਜ਼ ਆਪਣੀ ਮੂਲ ਭਾਸ਼ਾ ਵਿੱਚ ਪ੍ਰਮਾਣਿਕ ਸਰੋਤ ਮੰਨਿਆ ਜਾਣਾ ਚਾਹੀਦਾ ਹੈ। ਮਹੱਤਵਪੂਰਨ ਜਾਣਕਾਰੀ ਲਈ, ਪੇਸ਼ੇਵਰ ਮਨੁੱਖੀ ਅਨੁਵਾਦ ਦੀ ਸਿਫਾਰਸ਼ ਕੀਤੀ ਜਾਂਦੀ ਹੈ। ਇਸ ਅਨੁਵਾਦ ਦੀ ਵਰਤੋਂ ਤੋਂ ਉਤਪੰਨ ਕਿਸੇ ਵੀ ਗਲਤਫਹਿਮੀ ਜਾਂ ਗਲਤ ਵਿਆਖਿਆ ਲਈ ਅਸੀਂ ਜ਼ਿੰਮੇਵਾਰ ਨਹੀਂ ਹਾਂ।
+ਸਰਵਰ ਸਟੈਂਡਰਡ ਇਨਪੁੱਟ ਉੱਤੇ ਕਲਾਇੰਟ ਦੀ ਉਡੀਕ ਕਰਦਾ ਹੈ/ਆਉਟਪੁੱਟ (stdio). ਇਸ ਵਿੱਚ
+ਸ਼ੈੱਲ ਕਮਾਂਡਾਂ ਨਾ ਲਿਖੋ। ਲੌਗ ਸਟੈਂਡਰਡ ਐਰਰ (stderr)'ਤੇ ਜਾਂਦੇ ਹਨ; ਸਟੈਂਡਰਡ ਆਉਟਪੁੱਟ
+(stdout) MCP ਸੁਨੇਹਿਆਂ ਲਈ ਰਾਖਵੀਂ ਹੈ।
+ਸਰਵਰ ਰੋਕਣ ਲਈ Ctrl+C ਦਬਾਓ। ਇਸਨੂੰ Inspector ਤੋਂ ਬਿਨਾਂ ਅਜ਼ਮਾਉਣ ਲਈ, ਇਸਨੂੰ ਰੋਕੋ
+ਅਤੇ ਹੇਠਾਂ ਦਿੱਤਾ ਸਾਂਝਾ ਟੈਸਟ ਸੂਟ ਚਲਾਓ; ਇਹ ਸੂਟ ਆਪਣਾ ਸਰਵਰ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ।
+
+ਲਾਗੂਕਰਨ SDK ਦੇ `registerTool` ਅਤੇ `registerResource`
+ਤਰੀਕਿਆਂ ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ। `serveStdio` ਮੌਜੂਦਾ ਪ੍ਰੋਟੋਕੋਲ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਸੰਚਾਰ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ ਅਤੇ
+ਪੁਰਾਣੇ ਕਨੈਕਸ਼ਨ ਸ਼ੁਰੂ ਕਰਨ ਦੇ ਤਰੀਕਿਆਂ ਨੂੰ ਰੱਦ ਕਰਦਾ ਹੈ। ਸਿਰਫ਼ ਸਮਰਥਿਤ ਵਰਜਨਾਂ ਦੀ ਸੂਚੀ
+ਇਹ ਨਿਰਧਾਰਤ ਨਹੀਂ ਕਰਦੀ ਕਿ ਸੁਨੇਹੇ ਕਿਵੇਂ ਭੇਜੇ ਜਾਂਦੇ ਹਨ।
+
+## ਸਾਂਝੇ ਪ੍ਰੋਟੋਕੋਲ ਟੈਸਟ ਚਲਾਓ
+
+ਇਹ ਸੂਟ ਇਸ ਸਰਵਰ ਅਤੇ ਬਣਾਏ ਗਏ TypeScript ਰੂਪ, ਦੋਵਾਂ ਨੂੰ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ:
+
+```powershell
+npm ci
+Push-Location ..\typescript
+npm ci
+npm run build
+Pop-Location
+npm test
+```
+
+ਖੋਜ ਰਾਹੀਂ ਕਲਾਇੰਟ ਜਾਣ ਸਕਦਾ ਹੈ ਕਿ ਸਰਵਰ ਕਿਹੜੀਆਂ ਚੀਜ਼ਾਂ ਦਾ ਸਮਰਥਨ ਕਰਦਾ ਹੈ। ਚਾਰੇ ਟੈਸਟ
+ਅਸਲ ਖੋਜ, ਕੰਪਲੀਸ਼ਨ ਟੂਲ, ਅਵੈਧ ਮਾਡਲ
+ਇਨਪੁੱਟ, ਸਰੋਤ ਟੈਂਪਲੇਟ ਅਤੇ ਪੜ੍ਹਨ ਦੀ ਕਾਰਵਾਈ, ਇਕਸਾਰ ਟੂਲ ਸੂਚੀਕਰਨ, ਬੇਨਤੀ ਅਤੇ
+ਕੈਸ਼ ਮੈਟਾਡੇਟਾ, ਅਸਮਰਥਿਤ ਵਰਜਨ ਅਤੇ ਪੁਰਾਣੇ ਹੈਂਡਸ਼ੇਕ ਦੀ ਗੈਰਮੌਜੂਦਗੀ ਦੀ ਜਾਂਚ ਕਰਦੇ ਹਨ। ਕੈਸ਼
+ਮੈਟਾਡੇਟਾ ਦੱਸਦਾ ਹੈ ਕਿ ਨਤੀਜਾ ਸਟੋਰ ਕਰਕੇ ਮੁੜ ਵਰਤਿਆ ਜਾ ਸਕਦਾ ਹੈ ਜਾਂ ਨਹੀਂ।
+ਇਹ ਅਸਲੀ ਅਧਿਕਾਰਤ SDK ਅਤੇ ਕੱਚੇ stdio ਸੁਨੇਹਿਆਂ ਦੀ ਵਰਤੋਂ ਕਰਦੇ ਹਨ, ਨਕਲੀ ਪ੍ਰੋਟੋਕੋਲ ਦੀ ਨਹੀਂ।
+ਚਾਰ ਟੈਸਟ ਪਾਸ ਹੋਣ ਅਤੇ ਕੋਈ ਅਸਫਲਤਾ ਨਾ ਹੋਣ ਦੀ ਉਮੀਦ ਕਰੋ। ਜੇ `npm ci` ਅਸਫਲ ਹੁੰਦਾ ਹੈ, ਤਾਂ Node ਦਾ
+ਵਰਜਨ ਅਤੇ ਪੈਕੇਜ ਰਜਿਸਟਰੀ ਨਾਲ ਕਨੈਕਸ਼ਨ ਜਾਂਚੋ। ਜੇ ਸੂਟ ਨੂੰ
+TypeScript ਬਿਲਡ ਨਹੀਂ ਮਿਲਦਾ, ਤਾਂ ਇਸਨੂੰ ਚਲਾਉਣ ਤੋਂ ਪਹਿਲਾਂ ਇੰਸਟਾਲ ਅਤੇ ਬਿਲਡ ਦੇ ਕਦਮ ਦੁਹਰਾਓ `npm test`.
+
+## ਸਰਵਰ ਦੀ ਜਾਂਚ ਕਰੋ
+
+ਪਹਿਲਾਂ [Inspector CLI ਸੈੱਟਅੱਪ](../../README.md#inspector-cli-setup) ਦੀ ਪਾਲਣਾ ਕਰੋ।
+ਇਸ ਡਾਇਰੈਕਟਰੀ ਤੋਂ:
+
+```powershell
+node $env:INSPECTOR_CLI node index.js `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI node index.js `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
+```
+
+ਵੱਖਰੇ ਤੌਰ 'ਤੇ ਚਲਾਈਆਂ Inspector ਕਮਾਂਡਾਂ ਮੂਲ ਰੂਪ ਵਿੱਚ ਪੁਰਾਣੇ ਪ੍ਰੋਟੋਕੋਲ ਦੌਰ ਦੀ ਵਰਤੋਂ ਕਰਦੀਆਂ ਹਨ।
+ਇਸ ਨਮੂਨੇ ਵਿੱਚ ਕੋਈ ਰਿਮੋਟ ਲਿਸਨਰ ਜਾਂ OAuth ਲਾਗੂਕਰਨ ਨਹੀਂ ਹੈ। OAuth
+ਸੇਵਾਵਾਂ ਤੱਕ ਪਹੁੰਚ ਦੇਣ ਲਈ ਇੱਕ ਫਰੇਮਵਰਕ ਹੈ; ਇੱਥੇ ਭਰੋਸੇ ਦੀ ਹੱਦ ਉਹ
+ਸਥਾਨਕ ਪ੍ਰਕਿਰਿਆ ਹੈ ਜੋ ਸਰਵਰ ਸ਼ੁਰੂ ਕਰਦੀ ਹੈ।
+
+## ਜਾਂਚੋ ਅਤੇ ਅੱਗੇ ਵਧੋ
+
+ਲੱਭੋ `completion` ਵਿੱਚ ਰਜਿਸਟ੍ਰੇਸ਼ਨ [index.js](../../../../../04-PracticalImplementation/samples/javascript/index.js)। ਇਹ ਕੀ
+ਮਾਡਲ ਨਾਲ ਸੰਪਰਕ ਕੀਤੇ ਬਿਨਾਂ ਵਾਪਸ ਕਰਦਾ ਹੈ?
+
+ਸਰਵਰ ਟੂਲ ਇਨਪੁੱਟਾਂ ਦੀ ਵੈਧਤਾ ਜਾਂਚਦਾ ਹੈ ਅਤੇ ਸਰੋਤ ਟੈਂਪਲੇਟ ਦਿੰਦਾ ਹੈ; ਇਸਦੇ ਕੰਪਲੀਸ਼ਨ ਅਤੇ
+ਖੋਜ ਜਵਾਬ ਦੋਵੇਂ ਨਕਲੀ ਤੌਰ 'ਤੇ ਬਣਾਏ ਗਏ ਹਨ। ਵਾਪਸ ਜਾਓ
+[ਪਾਠ ਦੇ ਅਭਿਆਸ](../../README.md#exercise) 'ਤੇ ਜਾਂ ਅਜ਼ਮਾਓ
+[ਪੇਜੀਨੇਸ਼ਨ](../../pagination/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**ਅਸਵੀਕਾਰੋਪਣ**:
+ਇਸ ਦਸਤਾਵੇਜ਼ ਦਾ ਅਨੁਵਾਦ ਏਆਈ ਅਨੁਵਾਦ ਸੇਵਾ [Co-op Translator](https://github.com/Azure/co-op-translator) ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਕੀਤਾ ਗਿਆ ਹੈ। ਜਦੋਂ ਕਿ ਅਸੀਂ ਸਹੀਤਾਵਾਂ ਲਈ ਯਤਨਸ਼ੀਲ ਹਾਂ, ਕਿਰਪਾ ਕਰਕੇ ਧਿਆਨ ਰੱਖੋ ਕਿ ਸਵੈਚਾਲਿਤ ਅਨੁਵਾਦਾਂ ਵਿੱਚ ਗਲਤੀਆਂ ਜਾਂ ਅਸਮੱਤਿਆਵਾਂ ਹੋ ਸਕਦੀਆਂ ਹਨ। ਮੂਲ ਦਸਤਾਵੇਜ਼ ਆਪਣੀ ਮੂਲ ਭਾਸ਼ਾ ਵਿੱਚ ਅਧਿਕਾਰਕ ਸਰੋਤ ਮੰਨਿਆ ਜਾਣਾ ਚਾਹੀਦਾ ਹੈ। ਜਰੂਰੀ ਜਾਣਕਾਰੀ ਲਈ, ਪੇਸ਼ੇਵਰ ਮਨੁੱਖੀ ਅਨੁਵਾਦ ਦੀ ਸਿਫ਼ਾਰਸ਼ ਕੀਤੀ ਜਾਂਦੀ ਹੈ। ਅਸੀਂ ਇਸ ਅਨੁਵਾਦ ਦੇ ਉਪਯੋਗ ਤੋਂ ਪੈਦਾ ਹੋਣ ਵਾਲੀਆਂ ਕਿਸੇ ਵੀ ਗਲਤਫਹਿਮੀਆਂ ਜਾਂ ਗਲਤ ਵਿਆਖਿਆਵਾਂ ਲਈ ਜਵਾਬਦੇਹ ਨਹੀਂ ਹਾਂ।
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

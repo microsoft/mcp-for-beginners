@@ -1,307 +1,120 @@
-# Integração Empresarial
+# Integrar o MCP com serviços de IA empresarial
 
-Ao construir Servidores MCP num contexto empresarial, frequentemente necessita de integrar com plataformas e serviços de IA existentes. Esta secção aborda como integrar o MCP com sistemas empresariais como Azure OpenAI e Microsoft AI Foundry, permitindo capacidades avançadas de IA e orquestração de ferramentas.
+Esta lição tem como alvo [especificação MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Utilize Python **3.13.17**, `mcp` **2.3.0**, `openai` **3.44.0**,
+`azure-identity` **1.27.0**, `azure-ai-projects` **2.10.0**, e
+`azure-ai-ml` **1.35.2**, fixado em [requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-## Introdução
+**Etapa 5 · Avançado · Duração estimada: 60–120 minutos**, excluindo a configuração, as transferências
+e o aprovisionamento da cloud. Conclua [Módulo 09](../../09-CaseStudy/README.md)
+antes de regressar a esta lição. Para o ambiente de teste local, siga a
+[configuração do módulo](../README.md#run-and-validate).
+O controlo de acesso baseado em funções (RBAC) concede permissões através de funções atribuídas.
+O Microsoft Foundry disponibiliza serviços para criar aplicações de IA. O Azure
+Machine Learning (Azure ML) disponibiliza serviços para gerir tarefas e modelos de ML.
 
-Nesta lição, vai aprender como integrar o Protocolo de Contexto de Modelo (MCP) com sistemas empresariais de IA, com foco no Azure OpenAI e Microsoft AI Foundry. Estas integrações permitem aproveitar poderosos modelos e ferramentas de IA enquanto se mantém a flexibilidade e extensibilidade do MCP.
+## Objetivos de aprendizagem
 
-## Objetivos de Aprendizagem
+- Invoque um modelo Azure OpenAI configurado/modelo do Foundry a partir de uma ferramenta MCP.
+- Ligue um agente do Microsoft Foundry a ferramentas através do cliente MCP oficial.
+- Submeta um pipeline do Azure ML configurado por um operador e exponha os metadados do modelo.
+- Mantenha as credenciais da cloud e a seleção de recursos fora dos dados controlados pelo modelo.
 
-No final desta lição, será capaz de:
+## Escolher um exemplo
 
-- Integrar o MCP com o Azure OpenAI para utilizar as suas capacidades de IA.
-- Implementar a orquestração de ferramentas do MCP com Azure OpenAI.
-- Combinar o MCP com o Microsoft AI Foundry para capacidades avançadas de agentes de IA.
-- Aproveitar o Azure Machine Learning (ML) para executar pipelines ML e registar modelos como ferramentas MCP.
+Estes ficheiros de origem utilizam SDKs atuais. Os respetivos testes utilizam fornecedores simulados e
+clientes MCP oficiais:
 
-## Integração com Azure OpenAI
+| Integração | Origem | Limite |
+| --- | --- | --- |
+| Geração direta de modelos | [generation_server.py](../../../../05-AdvancedTopics/samples/generation_server.py) | A ferramenta MCP invoca uma implementação configurada da Responses API |
+| Orquestração de agentes do Foundry | [foundry_bridge.py](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py) | O anfitrião associa chamadas de funções aprovadas ao MCP moderno |
+| Azure Machine Learning | [ml_server.py](../../../../05-AdvancedTopics/samples/ml_server.py) | O servidor local expõe uma tarefa revista e a versão exata do modelo registado |
 
-O Azure OpenAI disponibiliza acesso a poderosos modelos de IA como o GPT-4 e outros. Integrar o MCP com o Azure OpenAI permite utilizar estes modelos enquanto mantém a flexibilidade da orquestração de ferramentas do MCP.
+O MCP transporta pedidos, esquemas e resultados. A inferência do modelo,
+o estado da conversação do agente e a computação de ML continuam a ser serviços externos ao protocolo.
+Nem a descoberta nem uma anotação de ferramenta concedem autorização para os utilizar.
 
-### Implementação em C#
+## Configuração direta de modelos e agentes
 
-Neste trecho de código, demonstramos como integrar o MCP com o Azure OpenAI usando o SDK do Azure OpenAI.
+Siga [a geração direta do fornecedor](../mcp-sampling/README.md) para o
+ponto final compatível com OpenAI e a [integração com o Foundry](../mcp-foundry-agent-integration/README.md)
+para o ponto final do projeto. Utilize o nome de implementação real do seu recurso,
+não um nome de modelo copiado de um tutorial. Os tipos de ponto final não são intercambiáveis.
 
-```csharp
-// .NET Azure OpenAI Integration
-using Microsoft.Mcp.Client;
-using Azure.AI.OpenAI;
-using Microsoft.Extensions.Configuration;
-using System.Threading.Tasks;
+`DefaultAzureCredential` utiliza a sua identidade de desenvolvimento autorizada ou a identidade gerida de uma
+implementação. Conceda apenas as funções necessárias para cada serviço.
+O token bearer do serviço de modelos não é um token de acesso MCP; não o transmita
+a outro recurso.
 
-namespace EnterpriseIntegration
-{
-    public class AzureOpenAiMcpClient
-    {
-        private readonly string _endpoint;
-        private readonly string _apiKey;
-        private readonly string _deploymentName;
-        
-        public AzureOpenAiMcpClient(IConfiguration config)
-        {
-            _endpoint = config["AzureOpenAI:Endpoint"];
-            _apiKey = config["AzureOpenAI:ApiKey"];
-            _deploymentName = config["AzureOpenAI:DeploymentName"];
-        }
-        
-        public async Task<string> GetCompletionWithToolsAsync(string prompt, params string[] allowedTools)
-        {
-            // Create OpenAI client
-            var client = new OpenAIClient(new Uri(_endpoint), new AzureKeyCredential(_apiKey));
-            
-            // Create completion options with tools
-            var completionOptions = new ChatCompletionsOptions
-            {
-                DeploymentName = _deploymentName,
-                Messages = { new ChatMessage(ChatRole.User, prompt) },
-                Temperature = 0.7f,
-                MaxTokens = 800
-            };
-            
-            // Add tool definitions
-            foreach (var tool in allowedTools)
-            {
-                completionOptions.Tools.Add(new ChatCompletionsFunctionToolDefinition
-                {
-                    Name = tool,
-                    // In a real implementation, you'd add the tool schema here
-                });
-            }
-            
-            // Get completion response
-            var response = await client.GetChatCompletionsAsync(completionOptions);
-            
-            // Handle tool calls in the response
-            foreach (var toolCall in response.Value.Choices[0].Message.ToolCalls)
-            {
-                // Implementation to handle Azure OpenAI tool calls with MCP
-                // ...
-            }
-            
-            return response.Value.Choices[0].Message.Content;
-        }
-    }
-}
+## Configuração do Azure ML
+
+O exemplo de ML não aceita argumentos de ferramenta com uma subscrição, um modelo, um caminho do sistema de ficheiros
+ou uma tarefa executável arbitrários. O operador define:
+
+| Variável | Valor |
+| --- | --- |
+| `AZURE_SUBSCRIPTION_ID` | Subscrição que contém a área de trabalho |
+| `AZURE_RESOURCE_GROUP` | Grupo de recursos da área de trabalho |
+| `AZURE_ML_WORKSPACE` | Área de trabalho existente |
+| `AZURE_ML_JOB_FILE` | Caminho absoluto para a tarefa revista/YAML do pipeline |
+| `AZURE_ML_MODEL_NAME` | Nome do modelo registado existente |
+| `AZURE_ML_MODEL_VERSION` | Versão exata do modelo registado |
+
+A partir de `05-AdvancedTopics`, com os requisitos fixados instalados e uma identidade
+autorizada:
+
+```powershell
+python samples\ml_server.py
 ```
 
-No código anterior, nós:
+Configure o anfitrião MCP para iniciar esse comando stdio. `model_metadata` lê
+a identidade e a versão do modelo configurado. `submit_pipeline` chama
+`MLClient.jobs.create_or_update` com a tarefa carregada por `load_job`; a ferramenta
+devolve o nome, o ID e o estado da submissão, sem afirmar que foi concluída.
+O YAML revisto tem de referenciar recursos de computação, ambientes e entradas autorizados.
 
-- Configurámos o cliente Azure OpenAI com o endpoint, nome da deployment e chave API.
-- Criámos um método `GetCompletionWithToolsAsync` para obter completions com suporte a ferramentas.
-- Tratámos chamadas de ferramentas na resposta.
+**A submissão de um pipeline é um efeito secundário e pode gerar custos.** Exija aprovação do anfitrião
+e RBAC do Azure antes da execução. As/anotações não idempotentes
+e destrutivas são apenas indicações, não um mecanismo de aplicação. Não exponha este processo
+local como um serviço remoto sem autenticação nem repita automaticamente uma
+submissão cujo resultado seja incerto. A implementação de um novo ponto final de modelo online é, deliberadamente,
+uma tarefa do operador, não um efeito secundário oculto na descoberta de modelos.
 
-É recomendável que implemente a lógica real de manuseamento das ferramentas com base na sua configuração específica do servidor MCP.
+## Validação e exercício
 
-## Integração com Microsoft Foundry
-
-O Microsoft Foundry fornece uma plataforma para construir e implantar agentes de IA. Integrar o MCP com o Microsoft Foundry permite aproveitar as suas capacidades enquanto mantém a flexibilidade do MCP.
-
-No código abaixo, desenvolvemos uma integração de Agente que processa pedidos e manuseia chamadas de ferramentas usando MCP.
-
-### Implementação em Java
-
-```java
-// Integração do Agente AI Foundry em Java
-package com.example.mcp.enterprise;
-
-import com.microsoft.aifoundry.AgentClient;
-import com.microsoft.aifoundry.AgentToolResponse;
-import com.microsoft.aifoundry.models.AgentRequest;
-import com.microsoft.aifoundry.models.AgentResponse;
-import com.mcp.client.McpClient;
-import com.mcp.tools.ToolRequest;
-import com.mcp.tools.ToolResponse;
-
-public class AIFoundryMcpBridge {
-    private final AgentClient agentClient;
-    private final McpClient mcpClient;
-    
-    public AIFoundryMcpBridge(String aiFoundryEndpoint, String mcpServerUrl) {
-        this.agentClient = new AgentClient(aiFoundryEndpoint);
-        this.mcpClient = new McpClient.Builder()
-            .setServerUrl(mcpServerUrl)
-            .build();
-    }
-    
-    public AgentResponse processAgentRequest(AgentRequest request) {
-        // Processar o pedido do Agente AI Foundry
-        AgentResponse initialResponse = agentClient.processRequest(request);
-        
-        // Verificar se o agente solicitou utilizar ferramentas
-        if (initialResponse.getToolCalls() != null && !initialResponse.getToolCalls().isEmpty()) {
-            // Para cada chamada de ferramenta, encaminhá-la para a ferramenta MCP adequada
-            for (AgentToolCall toolCall : initialResponse.getToolCalls()) {
-                String toolName = toolCall.getName();
-                Map<String, Object> parameters = toolCall.getArguments();
-                
-                // Executar a ferramenta usando MCP
-                ToolResponse mcpResponse = mcpClient.executeTool(toolName, parameters);
-                
-                // Criar a resposta da ferramenta para o AI Foundry
-                AgentToolResponse toolResponse = new AgentToolResponse(
-                    toolCall.getId(),
-                    mcpResponse.getResult()
-                );
-                
-                // Enviar a resposta da ferramenta de volta para o agente
-                initialResponse = agentClient.submitToolResponse(
-                    request.getConversationId(), 
-                    toolResponse
-                );
-            }
-        }
-        
-        return initialResponse;
-    }
-}
+```powershell
+python -m pytest tests\test_providers.py -q
 ```
 
-No código anterior, nós:
+Os testes utilizam tipos de modelo dos SDKs atuais e simulações para operações de cloud/pagas.
+Não testam a geração em direto do Foundry, a criação de agentes, a submissão ao Azure ML,
+o acesso a modelos nem a implementação. Teste estas operações com credenciais e
+recursos aprovisionados; o comportamento simulado não comprova as permissões em vigor nem a
+disponibilidade do modelo.
 
-- Criámos uma classe `AIFoundryMcpBridge` que integra tanto o AI Foundry como o MCP.
-- Implementámos um método `processAgentRequest` que processa um pedido de agente AI Foundry.
-- Tratámos chamadas de ferramentas executando-as através do cliente MCP e submetendo os resultados de volta ao agente AI Foundry.
+Escolha uma integração e defina os limites relativos à identidade, ao consentimento, à retenção de dados e aos
+custos. Teste uma falha do fornecedor e uma operação recusada antes de executar
+o exercício em direto. Guarde os IDs das tarefas devolvidos para que um operador possa inspecionar ou
+cancelar o trabalho sem o submeter novamente.
 
-## Integrando MCP com Azure ML
+## Verificação e resumo
 
-Integrar o MCP com o Azure Machine Learning (ML) permite aproveitar as poderosas capacidades ML da Azure enquanto mantém a flexibilidade do MCP. Esta integração pode ser usada para executar pipelines ML, registar modelos como ferramentas e gerir recursos de computação.
+Se `submit_pipeline` devolver um ID de tarefa, significa que a formação foi concluída? Não. O ID
+confirma a submissão, não a conclusão; inspecione separadamente o estado da tarefa. O
+anfitrião tem de aprovar o efeito secundário e as credenciais da cloud têm de permanecer separadas da
+autorização MCP.
 
-### Implementação em Python
+## Referências
 
-```python
-# Integração Python Azure AI
-from mcp_client import McpClient
-from azure.ai.ml import MLClient
-from azure.identity import DefaultAzureCredential
-from azure.ai.ml.entities import Environment, AmlCompute
-import os
-import asyncio
+- [SDK do Azure ML 1.35.2](https://learn.microsoft.com/python/api/overview/azure/ai-ml-readme)
+- [Chamadas de funções do Foundry](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/function-calling)
+- [Suporte do SDK do Azure OpenAI](https://learn.microsoft.com/azure/foundry/openai/supported-languages)
 
-class EnterpriseAiIntegration:
-    def __init__(self, mcp_server_url, subscription_id, resource_group, workspace_name):
-        # Configurar cliente MCP
-        self.mcp_client = McpClient(server_url=mcp_server_url)
-        
-        # Configurar cliente Azure ML
-        self.credential = DefaultAzureCredential()
-        self.ml_client = MLClient(
-            self.credential,
-            subscription_id,
-            resource_group,
-            workspace_name
-        )
-    
-    async def execute_ml_pipeline(self, pipeline_name, input_data):
-        """Executes an ML pipeline in Azure ML"""
-        # Primeiro processar os dados de entrada usando ferramentas MCP
-        processed_data = await self.mcp_client.execute_tool(
-            "dataPreprocessor",
-            {
-                "data": input_data,
-                "operations": ["normalize", "clean", "transform"]
-            }
-        )
-        
-        # Submeter o pipeline ao Azure ML
-        pipeline_job = self.ml_client.jobs.create_or_update(
-            entity={
-                "name": pipeline_name,
-                "display_name": f"MCP-triggered {pipeline_name}",
-                "experiment_name": "mcp-integration",
-                "inputs": {
-                    "processed_data": processed_data.result
-                }
-            }
-        )
-        
-        # Retornar informações do trabalho
-        return {
-            "job_id": pipeline_job.id,
-            "status": pipeline_job.status,
-            "creation_time": pipeline_job.creation_context.created_at
-        }
-    
-    async def register_ml_model_as_tool(self, model_name, model_version="latest"):
-        """Registers an Azure ML model as an MCP tool"""
-        # Obter detalhes do modelo
-        if model_version == "latest":
-            model = self.ml_client.models.get(name=model_name, label="latest")
-        else:
-            model = self.ml_client.models.get(name=model_name, version=model_version)
-        
-        # Criar ambiente de deployment
-        env = Environment(
-            name="mcp-model-env",
-            conda_file="./environments/inference-env.yml"
-        )
-        
-        # Configurar computação
-        compute = self.ml_client.compute.get("mcp-inference")
-        
-        # Fazer deployment do modelo como endpoint online
-        deployment = self.ml_client.online_deployments.create_or_update(
-            endpoint_name=f"mcp-{model_name}",
-            deployment={
-                "name": f"mcp-{model_name}-deployment",
-                "model": model.id,
-                "environment": env,
-                "compute": compute,
-                "scale_settings": {
-                    "scale_type": "auto",
-                    "min_instances": 1,
-                    "max_instances": 3
-                }
-            }
-        )
-        
-        # Criar esquema de ferramenta MCP com base no esquema do modelo
-        tool_schema = {
-            "type": "object",
-            "properties": {},
-            "required": []
-        }
-        
-        # Adicionar propriedades de entrada com base no esquema do modelo
-        for input_name, input_spec in model.signature.inputs.items():
-            tool_schema["properties"][input_name] = {
-                "type": self._map_ml_type_to_json_type(input_spec.type)
-            }
-            tool_schema["required"].append(input_name)
-        
-        # Registar como ferramenta MCP
-        # Numa implementação real, criaria uma ferramenta que chama o endpoint
-        return {
-            "model_name": model_name,
-            "model_version": model.version,
-            "endpoint": deployment.endpoint_uri,
-            "tool_schema": tool_schema
-        }
-    
-    def _map_ml_type_to_json_type(self, ml_type):
-        """Maps ML data types to JSON schema types"""
-        mapping = {
-            "float": "number",
-            "int": "integer",
-            "bool": "boolean",
-            "str": "string",
-            "object": "object",
-            "array": "array"
-        }
-        return mapping.get(ml_type, "string")
-```
+## O que se segue
 
-No código anterior, nós:
-
-- Criámos uma classe `EnterpriseAiIntegration` que integra o MCP com Azure ML.
-- Implementámos o método `execute_ml_pipeline` que processa dados de entrada usando ferramentas MCP e submete um pipeline ML ao Azure ML.
-- Implementámos o método `register_ml_model_as_tool` que regista um modelo Azure ML como ferramenta MCP, incluindo a criação do ambiente de deployment e dos recursos computacionais necessários.
-- Mapeámos tipos de dados Azure ML para tipos de esquema JSON para registo de ferramentas.
-- Utilizámos programação assíncrona para lidar com operações potencialmente longas como execução de pipelines ML e registo de modelos.
-
-## O que vem a seguir
-
-- [5.2 Multi modalidade](../mcp-multi-modality/README.md)
+**Anterior:** [Estudo de caso do Módulo 09](../../09-CaseStudy/README.md) ·
+**Seguinte:** [conteúdo multimodal](../mcp-multi-modality/README.md).
 
 ---
 

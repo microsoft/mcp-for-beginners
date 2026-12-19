@@ -1,192 +1,246 @@
-# Visual Studio Code ਲਈ AI Toolkit ਵਾਧਾ ਤੋਂ ਇੱਕ ਸਰਵਰ ਦੀ ਵਰਤੋਂ ਕਰਨਾ
+# Visual Studio Code ਲਈ Microsoft Foundry Toolkit ਨਾਲ ਸਰਵਰ ਦੀ ਵਰਤੋਂ ਕਰਨਾ
 
-ਜਦੋਂ ਤੁਸੀਂ ਇੱਕ AI ਏਜੰਟ ਬਣਾ ਰਹੇ ਹੋ, ਤਾਂ ਸਿਰਫ ਸਮਾਰਟ ਜਵਾਬ ਬਣਾਉਣ ਦੀ ਗੱਲ ਨਹੀਂ ਹੈ; ਇਹ ਤੁਹਾਡੇ ਏਜੰਟ ਨੂੰ ਕਾਰਵਾਈ ਕਰਨ ਦੀ ਸਮਰੱਥਾ ਦੇਣ ਬਾਰੇ ਵੀ ਹੈ। ਇਹੇ ਜਗ੍ਹਾ ਹੈ ਜਿੱਥੇ Model Context Protocol (MCP) ਮਦਦ ਕਰਦਾ ਹੈ। MCP ਏਜੰਟਾਂ ਲਈ ਬਾਹਰੀ ਉਪਕਾਰਣ ਅਤੇ ਸੇਵਾਵਾਂ ਤੱਕ ਇੱਕ ਸਥਿਰ ਤਰੀਕੇ ਨਾਲ ਪਹੁੰਚ ਨੂੰ ਆਸਾਨ ਬਣਾਉਂਦਾ ਹੈ। ਇਸਨੂੰ ਐਸਾ ਸੋਚੋ ਜਿਵੇਂ ਤੁਹਾਡੇ ਏਜੰਟ ਨੂੰ ਇੱਕ ਟੂਲਬਾਕਸ ਨਾਲ ਜੋੜਨਾ ਜੋ ਉਹ *ਅਸਲੀ* ਤੌਰ 'ਤੇ ਵਰਤ ਸਕਦਾ ਹੈ।
+ਇਹ ਪਾਠ ਇਸ ਨੂੰ ਨਿਸ਼ਾਨਾ ਬਣਾਉਂਦਾ ਹੈ [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-ਮਾਨੋ ਤੁਸੀਂ ਆਪਣੇ ਏਜੰਟ ਨੂੰ ਕੈਲਕੂਲੇਟਰ MCP ਸਰਵਰ ਨਾਲ ਜੋੜਦੇ ਹੋ। ਅਚਾਨਕ, ਤੁਹਾਡਾ ਏਜੰਟ ਸਿਰਫ "47 ਗੁਣਾ 89 ਕਿੰਨਾ ਹੁੰਦਾ ਹੈ?" ਵਰਗਾ ਪ੍ਰਾਂਪਟ ਮਿਲਣ 'ਤੇ ਗਣਿਤੀਕ ਕਾਰਵਾਈਆਂ ਕਰ ਸਕਦਾ ਹੈ—ਬਿਨਾਂ ਕਿਸੇ ਲੋਜਿਕ ਨੂੰ ਸਖਤੀ ਨਾਲ ਲਿਖਣ ਜਾਂ ਕਸਟਮ API ਬਣਾਉਣ ਦੀ ਲੋੜ।
+**ਪੱਧਰ:** ਸ਼ੁਰੂਆਤੀ; ਵਿਕਲਪਿਕ। **ਅਨੁਮਾਨਿਤ ਸਮਾਂ:** 45–90 ਮਿੰਟ, ਇਸ ਵਿੱਚ ਸ਼ਾਮਲ ਨਹੀਂ
+ਸੈੱਟਅੱਪ। **ਪੂਰਵ-ਲੋੜ:** [ਤੁਹਾਡਾ ਪਹਿਲਾ ਸਰਵਰ](../01-first-server/README.md).
 
-## ਓਵਰਵਿਊ
+**ਵਿਕਲਪਿਕ ਰਾਹ:** ਤੋਂ ਸ਼ੁਰੂ ਕਰੋ [ਤੁਹਾਡਾ ਪਹਿਲਾ ਸਰਵਰ](../01-first-server/README.md);
+ਫਿਰ ਵਾਪਸ ਆਓ [ਸਿੱਖਣ ਦੇ ਰਾਹ ਉੱਤੇ](../README.md#your-learning-path).
 
-ਇਹ ਪਾਠ Visual Studio Code ਵਿੱਚ [AI Toolkit](https://aka.ms/AIToolkit) ਵਾਧਾ ਨਾਲ ਕੈਲਕੂਲੇਟਰ MCP ਸਰਵਰ ਨੂੰ ਏਜੰਟ ਨਾਲ ਜੋੜਨ ਬਾਰੇ ਸਿੱਖਾਉਂਦਾ ਹੈ, ਜਿਸ ਨਾਲ ਤੁਹਾਡੇ ਏਜੰਟ ਨੂੰ ਪ੍ਰਭਾਸ਼ਾ ਦੁਆਰਾ ਜੋੜ ਭਾਗ, ਘਟਾਓ, ਗੁਣਾ ਅਤੇ ਭਾਗ ਕਰਨ ਵਰਗੀਆਂ ਗਣਿਤ ਕਾਰਵਾਈਆਂ ਕਰਨ ਦੀ ਸਮਰੱਥਾ ਮਿਲਦੀ ਹੈ।
+ਜਦੋਂ ਤੁਸੀਂ AI ਏਜੰਟ ਬਣਾਉਂਦੇ ਹੋ, ਤਾਂ ਗੱਲ ਸਿਰਫ਼ ਸਮਝਦਾਰ ਜਵਾਬ ਬਣਾਉਣ ਦੀ ਨਹੀਂ ਹੁੰਦੀ; ਆਪਣੇ ਏਜੰਟ ਨੂੰ ਕਾਰਵਾਈ ਕਰਨ ਦੀ ਸਮਰੱਥਾ ਦੇਣਾ ਵੀ ਮਹੱਤਵਪੂਰਨ ਹੈ। ਇੱਥੇ Model Context Protocol (MCP) ਕੰਮ ਆਉਂਦਾ ਹੈ। MCP ਏਜੰਟਾਂ ਲਈ ਬਾਹਰੀ ਟੂਲਾਂ ਅਤੇ ਸੇਵਾਵਾਂ ਤੱਕ ਇਕਸਾਰ ਤਰੀਕੇ ਨਾਲ ਪਹੁੰਚਣਾ ਆਸਾਨ ਬਣਾਉਂਦਾ ਹੈ। ਇਸਨੂੰ ਆਪਣੇ ਏਜੰਟ ਨੂੰ ਅਜਿਹੇ ਟੂਲਬਾਕਸ ਨਾਲ ਜੋੜਨ ਵਾਂਗ ਸਮਝੋ ਜਿਸਦੀ ਇਹ *ਅਸਲ ਵਿੱਚ* ਵਰਤੋਂ ਕਰ ਸਕੇ।
+ਇਹ ਸਿਰਫ਼ ਇੱਕ ਉਦਾਹਰਨ ਹੈ, Microsoft Foundry Toolbox ਉਤਪਾਦ ਨਹੀਂ; ਵੇਖੋ
+[Toolkit, Toolbox ਅਤੇ bridge ਵਿਚਕਾਰ ਫ਼ਰਕ](#toolkit-vs-toolbox-vs-bridge).
 
-AI Toolkit Visual Studio Code ਲਈ ਇੱਕ ਸ਼ਕਤੀਸ਼ਾਲੀ ਵਾਧਾ ਹੈ ਜੋ ਏਜੰਟ ਵਿਕਾਸ ਨੂੰ ਸਰਲ ਬਣਾਉਂਦਾ ਹੈ। AI ਇੰਜੀਨੀਅਰਜ਼ ਆਸਾਨੀ ਨਾਲ ਲੋਕਲੀ ਜਾਂ ਕਲਾਉਡ ਵਿੱਚ ਜਨਰੇਟਿਵ AI ਮਾਡਲ ਬਣਾਉਣ ਅਤੇ ਟੈਸਟ ਕਰਨ ਨਾਲ AI ਐਪਲੀਕੇਸ਼ਨਾਂ ਤਿਆਰ ਕਰ ਸਕਦੇ ਹਨ। ਇਹ ਵਾਧਾ ਅੱਜ ਹਰ ਵੱਡੇ ਜਨਰੇਟਿਵ ਮਾਡਲ ਦਾ ਸਮਰਥਨ ਕਰਦਾ ਹੈ।
+ਮੰਨ ਲਓ ਕਿ ਤੁਸੀਂ ਕਿਸੇ ਏਜੰਟ ਨੂੰ ਆਪਣੇ ਕੈਲਕੁਲੇਟਰ MCP ਸਰਵਰ ਨਾਲ ਜੋੜਦੇ ਹੋ। ਅਚਾਨਕ ਤੁਹਾਡਾ ਏਜੰਟ ਸਿਰਫ਼ “47 ਗੁਣਾ 89 ਕਿੰਨਾ ਹੁੰਦਾ ਹੈ?” ਵਰਗਾ ਪ੍ਰੌਮਪਟ ਮਿਲਣ 'ਤੇ ਗਣਿਤ ਦੇ ਹਿਸਾਬ ਕਰ ਸਕਦਾ ਹੈ—ਤਰਕ ਨੂੰ ਕੋਡ ਵਿੱਚ ਲਿਖਣ ਜਾਂ ਕਸਟਮ APIs ਬਣਾਉਣ ਦੀ ਲੋੜ ਨਹੀਂ।
 
-*ਨੋਟ*: AI Toolkit ਇਸ ਵੇਲੇ Python ਅਤੇ TypeScript ਦਾ ਸਮਰਥਨ ਕਰਦਾ ਹੈ।
+## ਸੰਖੇਪ ਜਾਣਕਾਰੀ
 
-## ਸਿੱਖਣ ਦੇ ਲਕੜੀ
+ਇਸ ਪਾਠ ਵਿੱਚ ਦੱਸਿਆ ਗਿਆ ਹੈ ਕਿ ਕਿਸੇ ਏਜੰਟ ਨੂੰ ਕੈਲਕੁਲੇਟਰ MCP ਸਰਵਰ ਨਾਲ ਕਿਵੇਂ ਜੋੜਨਾ ਹੈ
+[Visual Studio Code ਲਈ Microsoft Foundry Toolkit](https://aka.ms/AIToolkit),
+ਤਾਂ ਜੋ ਤੁਹਾਡਾ ਏਜੰਟ ਕੁਦਰਤੀ ਭਾਸ਼ਾ ਰਾਹੀਂ ਗਣਿਤ ਦੇ ਹਿਸਾਬ ਕਰ ਸਕੇ।
 
-ਇਸ ਪਾਠ ਦੇ ਅਖੀਰ ਤੱਕ, ਤੁਸੀਂ ਸਮਰੱਥ ਹੋਵੋਗੇ:
+Microsoft Foundry Toolkit ਜਨਰੇਟਿਵ
+AI ਐਪਲੀਕੇਸ਼ਨਾਂ ਦੇ ਵਿਕਾਸ ਅਤੇ ਜਾਂਚ ਨੂੰ ਸਥਾਨਕ ਅਤੇ ਕਲਾਉਡ-ਹੋਸਟ ਕੀਤੇ ਮਾਡਲਾਂ ਨਾਲ ਸੁਚਾਰੂ ਬਣਾਉਂਦਾ ਹੈ।
 
-- AI Toolkit ਰਾਹੀਂ MCP ਸਰਵਰ ਦੀ ਵਰਤੋਂ ਕਰਨਾ।
-- ਏਜੰਟ Конфਿਗਰੇਸ਼ਨ ਸੈੱਟ ਕਰਨਾ ਜੋ MCP ਸਰਵਰ ਦੁਆਰਾ ਦਿੱਤੇ ਗਏ ਟੂਲ ਖੋਜਣ ਅਤੇ ਵਰਤਣ ਦੀ ਆਗਿਆ ਦੇਵੇ।
-- ਕਾਰਮਿਕ ਭਾਸ਼ਾ ਰਾਹੀਂ MCP ਟੂਲਜ਼ ਦੀ ਵਰਤੋਂ ਕਰਨਾ।
+*ਨੋਟ*: Toolkit ਇਸ ਵੇਲੇ Python ਅਤੇ TypeScript MCP ਟੈਂਪਲੇਟਾਂ ਦਾ ਸਮਰਥਨ ਕਰਦਾ ਹੈ।
+
+## Toolkit, Toolbox ਅਤੇ bridge ਵਿਚਕਾਰ ਫ਼ਰਕ
+
+ਇਹ ਤਿੰਨ ਮਿਲਦੇ-ਜੁਲਦੇ ਨਾਂ ਵੱਖ-ਵੱਖ ਚੀਜ਼ਾਂ ਲਈ ਹਨ
+([ਸ਼ਬਦਾਵਲੀ](../../00-Introduction/glossary.md#foundry-toolkit)).
+
+| ਨਾਮ | ਇਹ ਕੀ ਹੈ | ਇਸਦੀ ਵਰਤੋਂ ਕਦੋਂ ਕਰੋ | ਹੋਰ ਜਾਣੋ |
+| --- | --- | --- | --- |
+| **Foundry Toolkit** | VS Code ਐਕਸਟੈਂਸ਼ਨ, ਇਸ ਪਾਠ ਵਿੱਚ ਵਰਤੀ ਗਈ | ਤੁਸੀਂ ਆਪਣੇ ਐਡੀਟਰ ਵਿੱਚ ਏਜੰਟ ਅਤੇ MCP ਸਰਵਰ ਵਿਕਸਿਤ ਕਰਦੇ ਹੋ | [Toolkit ਦੀ ਸੰਖੇਪ ਜਾਣਕਾਰੀ](https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/get-started-projects-visual-studio-code) |
+| **Foundry Toolbox** | Foundry ਪ੍ਰੋਜੈਕਟ ਵਿੱਚ ਕਈ ਟੂਲਾਂ ਲਈ ਪ੍ਰਬੰਧਿਤ MCP ਐਂਡਪੌਇੰਟ: MCP ਸਰਵਰ, OpenAPI, A2A, ਵੈੱਬ ਖੋਜ ਅਤੇ ਹੋਰ | ਕਈ ਏਜੰਟਾਂ ਨੂੰ ਇੱਕ ਨਿਯੰਤਰਿਤ ਐਂਡਪੌਇੰਟ ਦੀ ਲੋੜ ਹੋਵੇ; Azure ਲਾਜ਼ਮੀ ਹੈ (ਭੁਗਤਾਨਯੋਗ ਸਰੋਤ) | [Toolbox ਦੀ ਸੰਖੇਪ ਜਾਣਕਾਰੀ](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview) |
+| **MCP bridge** | ਕੋਰਸ ਦਾ ਇੱਕ ਤਰੀਕਾ: ਤੁਹਾਡਾ ਹੋਸਟ ਕੋਡ Foundry ਏਜੰਟ ਨੂੰ ਫੰਕਸ਼ਨ ਟੂਲਾਂ ਵਜੋਂ MCP ਟੂਲ ਦਿੰਦਾ ਹੈ | ਤੁਸੀਂ ਚਾਹੁੰਦੇ ਹੋ ਕਿ ਤੁਹਾਡਾ ਕੋਡ ਹਰ ਕਾਲ ਨੂੰ ਮਨਜ਼ੂਰ ਕਰੇ ਅਤੇ ਚਲਾਏ | [ਪਾਠ 5.13](../../05-AdvancedTopics/mcp-foundry-agent-integration/README.md) ਅਤੇ [ਫੰਕਸ਼ਨ ਕਾਲਿੰਗ](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/function-calling) |
+
+Toolkit Toolbox ਲਈ ਸ਼ੁਰੂਆਤੀ ਕੋਡ ਤਿਆਰ ਕਰ ਸਕਦਾ ਹੈ। Toolbox ਦਾ ਕੋਈ ਟੂਲ ਜੇਕਰ
+`require_approval=always` ਰੋਕਦਾ ਨਹੀਂ `tools/call`ਨਾਲ ਚਿੰਨ੍ਹਿਤ ਹੋਵੇ, ਤਾਂ ਤੁਹਾਡੇ ਏਜੰਟ ਦੇ ਕੋਡ ਨੂੰ
+[ਪਹਿਲਾਂ ਵਰਤੋਂਕਾਰ ਤੋਂ ਪੁੱਛਣਾ ਚਾਹੀਦਾ ਹੈ](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/use-toolbox-hosted-agent#enforce-tool-approval).
+
+> **ਪ੍ਰੋਟੋਕੋਲ ਬਾਰੇ ਨੋਟ:** MCP 2026-07-28 ਨਾਲ Toolbox ਦੀ ਅਨੁਕੂਲਤਾ ਦੀ
+> ਜਾਂਚ ਨਹੀਂ ਕੀਤੀ ਗਈ; ਇਹ ਕੋਰਸ ਅਨੁਕੂਲਤਾ ਬਾਰੇ ਕੋਈ ਦਾਅਵਾ ਨਹੀਂ ਕਰਦਾ। ਇਸਨੂੰ ਇੱਥੇ ਟ੍ਰੈਕ ਕਰੋ
+> [#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334).
+
+## ਸਿੱਖਣ ਦੇ ਉਦੇਸ਼
+
+ਇਸ ਪਾਠ ਦੇ ਅੰਤ ਤੱਕ, ਤੁਸੀਂ ਇਹ ਕਰ ਸਕੋਗੇ:
+
+- Microsoft Foundry Toolkit ਨਾਲ MCP ਸਰਵਰ ਦੀ ਵਰਤੋਂ ਕਰਨਾ।
+- ਏਜੰਟ ਦੀ ਸੰਰਚਨਾ ਕਰਨਾ ਤਾਂ ਜੋ ਇਹ MCP ਸਰਵਰ ਵੱਲੋਂ ਦਿੱਤੇ ਟੂਲਾਂ ਨੂੰ ਖੋਜ ਅਤੇ ਵਰਤ ਸਕੇ।
+- ਕੁਦਰਤੀ ਭਾਸ਼ਾ ਰਾਹੀਂ MCP ਟੂਲ ਵਰਤਣਾ।
 
 ## ਤਰੀਕਾ
 
-ਇੱਥੇ ਉੱਚੀ ਸਤਰ 'ਤੇ ਅਸੀਂ ਇਸ ਦਾ ਤਰੀਕਾ ਵੇਖਦੇ ਹਾਂ:
+ਉੱਚ ਪੱਧਰ 'ਤੇ ਸਾਨੂੰ ਇਹ ਤਰੀਕਾ ਅਪਣਾਉਣਾ ਹੈ:
 
-- ਇੱਕ ਏਜੰਟ ਬਣਾਓ ਅਤੇ ਉਸਦਾ ਸਿਸਟਮ ਪ੍ਰਾਂਪਟ ਨਿਰਧਾਰਿਤ ਕਰੋ।
-- ਕੈਲਕੂਲੇਟਰ ਟੂਲਜ਼ ਨਾਲ MCP ਸਰਵਰ ਬਣਾਓ।
-- ਏਜੰਟ ਬਿਲਡਰ ਨੂੰ MCP ਸਰਵਰ ਨਾਲ ਜੋੜੋ।
-- ਕਾਰਮਿਕ ਭਾਸ਼ਾ ਰਾਹੀਂ ਏਜੰਟ ਦੀ ਟੂਲ ਇਨਵੋਕੇਸ਼ਨ ਦੀ ਜਾਂਚ ਕਰੋ।
+- ਇੱਕ ਏਜੰਟ ਬਣਾਓ ਅਤੇ ਉਸਦਾ ਸਿਸਟਮ ਪ੍ਰੌਮਪਟ ਪਰਿਭਾਸ਼ਿਤ ਕਰੋ।
+- ਕੈਲਕੁਲੇਟਰ ਟੂਲਾਂ ਵਾਲਾ ਇੱਕ MCP ਸਰਵਰ ਬਣਾਓ।
+- Agent Builder ਨੂੰ MCP ਸਰਵਰ ਨਾਲ ਜੋੜੋ।
+- ਕੁਦਰਤੀ ਭਾਸ਼ਾ ਰਾਹੀਂ ਏਜੰਟ ਵੱਲੋਂ ਟੂਲ ਵਰਤਣ ਦੀ ਜਾਂਚ ਕਰੋ।
 
-ਬਹੁਤ ਵਧੀਆ, ਹੁਣ ਜਦੋਂ ਅਸੀਂ ਫਲੋ ਸਮਝ ਚੁੱਕੇ ਹਾਂ, ਆਓ ਇੱਕ AI ਏਜੰਟ ਨੂੰ MCP ਰਾਹੀਂ ਬਾਹਰੀ ਟੂਲਜ਼ ਦੀ ਵਰਤੋਂ ਕਰਨ ਲਈ ਕਨਫ਼ਿਗਰ ਕਰੀਏ, ਇਸਦੀ ਸਮਰੱਥਾ ਵਧਾਈਏ!
+ਵਧੀਆ, ਹੁਣ ਜਦੋਂ ਅਸੀਂ ਕਾਰਜ-ਪ੍ਰਵਾਹ ਸਮਝ ਲਿਆ ਹੈ, ਆਓ MCP ਰਾਹੀਂ ਬਾਹਰੀ ਟੂਲ ਵਰਤਣ ਲਈ ਇੱਕ AI ਏਜੰਟ ਸੰਰਚਿਤ ਕਰੀਏ ਅਤੇ ਇਸ ਦੀਆਂ ਸਮਰੱਥਾਵਾਂ ਵਧਾਈਏ!
 
-## ਲੋੜੀਂਦੇ ਸੰਦਰਭ
+## ਪੂਰਵ-ਲੋੜਾਂ
 
 - [Visual Studio Code](https://code.visualstudio.com/)
-- [Visual Studio Code ਲਈ AI Toolkit](https://aka.ms/AIToolkit)
+- [Visual Studio Code ਲਈ Microsoft Foundry Toolkit](https://aka.ms/AIToolkit)
+- Python 3.13.17 ਅਤੇ ਮਾਡਲ ਡਿਪਲੌਇਮੈਂਟ ਵਾਲਾ Microsoft Foundry ਪ੍ਰੋਜੈਕਟ।
+  ਮਾਡਲ ਲਈ ਬੇਨਤੀਆਂ 'ਤੇ ਖ਼ਰਚਾ ਆ ਸਕਦਾ ਹੈ।
 
-## ਐਕਸਰਸਾਈਜ਼: ਇੱਕ ਸਰਵਰ ਦੀ ਵਰਤੋਂ ਕਰਨਾ
+## ਅਭਿਆਸ: ਸਰਵਰ ਦੀ ਵਰਤੋਂ ਕਰਨਾ
 
-> [!WARNING]
-> macOS ਉਪਭੋਗਤਿਆਂ ਲਈ ਨੋਟ: ਅਸੀਂ ਇਸ ਸਮੇਂ macOS 'ਤੇ ਡਿਪੈਂਡੈਸੀ ਇੰਸਟਾਲੇਸ਼ਨ ਨਾਲ ਜੁੜੀ ਸਮੱਸਿਆ ਦੀ ਜਾਂਚ ਕਰ ਰਹੇ ਹਾਂ। ਇਸ ਕਰਕੇ, macOS ਉਪਭੋਗਤਾ ਇਸ ਟਿਊਟੋਰਿਯਲ ਨੂੰ ਇਸ ਵੇਲੇ ਸਮਾਪਤ ਨਹੀਂ ਕਰ ਸਕਣਗੇ। ਜਿਵੇਂ ਹੀ ਮੁਰੰਮਤ ਮਿਲਦੀ ਹੈ, ਸਾਨੂੰ ਹਦਾਇਤਾਂ ਅੱਪਡੇਟ ਕਰਾਂਗੇ। ਤੁਹਾਡੇ ਸਹਿਣਸ਼ੀਲਤਾ ਅਤੇ ਸਮਝਦਾਰੀ ਲਈ ਧੰਨਵਾਦ!
+ਇਸ ਅਭਿਆਸ ਵਿੱਚ, ਤੁਸੀਂ ਟੂਲਾਂ ਵਾਲਾ ਇੱਕ AI ਏਜੰਟ ਬਣਾਓਗੇ, ਚਲਾਓਗੇ ਅਤੇ ਬਿਹਤਰ ਬਣਾਓਗੇ
+Visual Studio Code ਦੇ ਅੰਦਰ MCP ਸਰਵਰ ਤੋਂ, Microsoft Foundry Toolkit ਦੀ ਵਰਤੋਂ ਕਰਕੇ।
 
-ਇਸ ਕਸਰਤ ਵਿੱਚ, ਤੁਸੀਂ Visual Studio Code ਵਿੱਚ AI Toolkit ਦੀ ਵਰਤੋਂ ਕਰਦਿਆਂ MCP ਸਰਵਰ ਤੋਂ ਟੂਲਜ਼ ਨਾਲ ਏਜੰਟ ਬਣਾਓਗੇ, ਚਲਾਉਗੇ ਅਤੇ ਉਸਦੀ ਸਮਰੱਥਾ ਵਧਾਓਗੇ।
+### -0- ਪਹਿਲਾਂ ਦਾ ਕਦਮ, Microsoft Foundry GPT-5.1 ਡਿਪਲੌਇਮੈਂਟ ਸ਼ਾਮਲ ਕਰੋ
 
-### -0- ਪਹਿਲਾਂ ਕਦਮ: ਆਪਣੀਆਂ ਮਾਡਲਾਂ ਵਿੱਚ OpenAI GPT-4o ਮਾਡਲ ਸ਼ਾਮਲ ਕਰੋ
+ਇੱਕ Microsoft Foundry ਸਰੋਤ ਬਣਾਓ, ਡਿਪਲੌਇ ਕਰੋ **GPT-5.1**, ਅਤੇ ਡਿਪਲੌਇਮੈਂਟ ਸ਼ਾਮਲ ਕਰੋ
+ਵਿੱਚ **My Models**. ਡਿਪਲੌਇਮੈਂਟ ਚੁਣਦੇ ਸਮੇਂ
+[ਮਾਡਲ ਰਿਟਾਇਰਮੈਂਟ ਸਮਾਂ-ਸਾਰਣੀ](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+ਵੇਖੋ।
 
-ਇਸ ਕਸਰਤ ਵਿੱਚ **GPT-4o** ਮਾਡਲ ਦੀ ਵਰਤੋਂ ਕੀਤੀ ਗਈ ਹੈ। ਮਾਡਲ ਨੂੰ ਪਹਿਲਾਂ ਹੀ **My Models** ਵਿੱਚ ਸ਼ਾਮਲ ਕਰਨਾ ਲਾਜ਼ਮੀ ਹੈ ਅਗਰ ਤੁਸੀਂ ਏਜੰਟ ਬਣਾਉਣੇ ਹੋ।
+1. ਖੋਲ੍ਹੋ **Microsoft Foundry Toolkit** ਵਿੱਚੋਂ **Activity Bar**.
+1. ਦੇ **Catalog** ਭਾਗ ਵਿੱਚ, ਚੁਣੋ **Models** ਖੋਲ੍ਹਣ ਲਈ **Model Catalog**. ਚੁਣਨ ਨਾਲ **Models** ਖੁੱਲ੍ਹਦਾ ਹੈ **Model Catalog** ਇੱਕ ਨਵੀਂ ਐਡੀਟਰ ਟੈਬ ਵਿੱਚ।
+1. ਆਪਣੇ Microsoft Foundry ਪ੍ਰੋਜੈਕਟ ਨਾਲ ਕਨੈਕਟ ਕਰੋ ਅਤੇ ਆਪਣਾ **GPT-5.1** ਡਿਪਲੌਇਮੈਂਟ ਚੁਣੋ।
+1. ਕਲਿੱਕ ਕਰੋ **+ Add** ਡਿਪਲੌਇਮੈਂਟ ਨੂੰ ਆਪਣੀ **My Models** ਸੂਚੀ ਵਿੱਚ ਸ਼ਾਮਲ ਕਰਨ ਲਈ।
+1. ਵਿੱਚ **Activity Bar**, ਪੁਸ਼ਟੀ ਕਰੋ ਕਿ ਡਿਪਲੌਇਮੈਂਟ ਸੂਚੀ ਵਿੱਚ ਦਿਖਾਈ ਦਿੰਦਾ ਹੈ।
 
-![Visual Studio Code ਦੇ AI Toolkit ਵਾਧਾ ਦਾ ਮਾਡਲ ਚੋਣ ਇੰਟਰਫੇਸ ਸਕਰੀਨਸ਼ਾਟ। ਸਿਰਲੇਖ ਵਿੱਚ लिखा ਹੈ "Find the right model for your AI Solution" ਅਤੇ ਇੱਕ ਸਬਟਾਈਟਲ ਹੈ ਜੋ ਉਪਭੋਗਤਿਆਂ ਨੂੰ AI ਮਾਡਲ ਖੋਜਣ, ਟੈਸਟ ਕਰਨ ਅਤੇ ਤੈਨਾਤ ਕਰਨ ਲਈ ਉਤਸ਼ਾਹਤ ਕਰਦਾ ਹੈ। ਹੇਠਾਂ, "Popular Models" ਹੇਠਾਂ ਛੇ ਮਾਡਲ ਕਾਰਡ ਦਿਖਾਏ ਗਏ ਹਨ: DeepSeek-R1 (GitHub ਤੋਂ ਹੋਸਟ ਕੀਤਾ), OpenAI GPT-4o, OpenAI GPT-4.1, OpenAI o1, Phi 4 Mini (CPU - ਛੋਟਾ, ਤੇਜ਼), ਅਤੇ DeepSeek-R1 (Ollama ਤੋਂ ਹੋਸਟ ਕੀਤਾ)। ਹਰ ਕਾਰਡ ਵਿੱਚ "Add" ਕਰਨ ਜਾਂ "Try in Playground" ਦੇ ਵਿਕਲਪ ਹਨ।](../../../../translated_images/pa/aitk-model-catalog.2acd38953bb9c119.webp)
+### -1- ਇੱਕ ਏਜੰਟ ਬਣਾਓ
 
-1. **Activity Bar** ਤੋਂ **AI Toolkit** ਵਾਧਾ ਖੋਲ੍ਹੋ।
-1. **Catalog** ਸੈਕਸ਼ਨ ਵਿੱਚ, **Models** ਨੂੰ ਚੁਣੋ ਤਾਂ ਜੋ **Model Catalog** ਖੁਲ ਜਾਵੇ। **Models** ਚੁਣਨ ਨਾਲ **Model Catalog** ਨਵੀਂ ਐਡੀਟਰ ਟੈਬ ਵਿੱਚ ਖੁਲਦਾ ਹੈ।
-1. **Model Catalog** ਦੇ ਖੋਜ ਬਾਰ ਵਿੱਚ **OpenAI GPT-4o** ਲਿਖੋ।
-1. ਮਾਡਲ ਨੂੰ ਆਪਣੀ **My Models** ਸੂਚੀ ਵਿੱਚ ਸ਼ਾਮਲ ਕਰਨ ਲਈ **+ Add** 'ਤੇ ਕਲਿੱਕ ਕਰੋ। ਯਕੀਨੀ ਬਣਾਓ ਕਿ ਤੁਸੀਂ ਉਹ ਮਾਡਲ ਚੁਣਿਆ ਹੈ ਜੋ **GitHub ਦੁਆਰਾ ਹੋਸਟ ਕੀਤਾ ਗਿਆ** ਹੈ।
-1. **Activity Bar** ਵਿੱਚ ਪੱਕਾ ਕਰੋ ਕਿ **OpenAI GPT-4o** ਮਾਡਲ ਸੂਚੀ ਵਿੱਚ ਦਿਖਾਈ ਦੇ ਰਿਹਾ ਹੈ।
+ਇਹ **Agent (Prompt) Builder** ਤੁਹਾਨੂੰ ਆਪਣੇ AI-ਸੰਚਾਲਿਤ ਏਜੰਟ ਬਣਾਉਣ ਅਤੇ ਉਨ੍ਹਾਂ ਨੂੰ ਆਪਣੇ ਮੁਤਾਬਕ ਢਾਲਣ ਦੀ ਸਹੂਲਤ ਦਿੰਦਾ ਹੈ। ਇਸ ਭਾਗ ਵਿੱਚ, ਤੁਸੀਂ ਇੱਕ ਨਵਾਂ ਏਜੰਟ ਬਣਾਓਗੇ ਅਤੇ ਗੱਲਬਾਤ ਚਲਾਉਣ ਲਈ ਉਸਨੂੰ ਇੱਕ ਮਾਡਲ ਨਿਰਧਾਰਤ ਕਰੋਗੇ।
 
-### -1- ਏਜੰਟ ਬਣਾਓ
+1. ਖੋਲ੍ਹੋ **Microsoft Foundry Toolkit** ਵਿੱਚੋਂ **Activity Bar**.
+1. ਦੇ **Tools** ਭਾਗ ਵਿੱਚ, ਚੁਣੋ **Agent (Prompt) Builder**. ਚੁਣਨ ਨਾਲ **Agent (Prompt) Builder** ਖੁੱਲ੍ਹਦਾ ਹੈ **Agent (Prompt) Builder** ਇੱਕ ਨਵੀਂ ਐਡੀਟਰ ਟੈਬ ਵਿੱਚ।
+1. ਕਲਿੱਕ ਕਰੋ **+ New Agent** ਬਟਨ। ਐਕਸਟੈਂਸ਼ਨ ਰਾਹੀਂ ਸੈੱਟਅੱਪ ਵਿਜ਼ਾਰਡ ਸ਼ੁਰੂ ਹੋਵੇਗਾ **Command Palette**.
+1. ਨਾਮ ਦਰਜ ਕਰੋ **Calculator Agent** ਅਤੇ ਦਬਾਓ **Enter**.
+1. ਵਿੱਚ **Agent (Prompt) Builder**, ਆਪਣਾ **GPT-5.1** Foundry ਡਿਪਲੌਇਮੈਂਟ ਚੁਣੋ।
 
-**Agent (Prompt) Builder** ਤੁਹਾਨੂੰ ਆਪਣਾ ਖ਼ੁਦ ਦਾ ਏਜੰਟ ਬਣਾਉਣ ਅਤੇ ਕਸਟਮਾਈਜ਼ ਕਰਨ ਦੀ ਆਗਿਆ ਦਿੰਦਾ ਹੈ। ਇਸ ਭਾਗ ਵਿੱਚ, ਤੁਸੀਂ ਇੱਕ ਨਵਾਂ ਏਜੰਟ ਬਣਾਵੋਗੇ ਅਤੇ ਗੱਲਬਾਤ ਲਈ ਮਾਡਲ ਨਿਯੁਕਤ ਕਰਾਂਗੇ।
+### -2- ਏਜੰਟ ਲਈ ਸਿਸਟਮ ਪ੍ਰੌਮਪਟ ਬਣਾਓ
 
-![Visual Studio Code ਦੇ AI Toolkit ਵਾਧਾ ਵਿੱਚ "Calculator Agent" ਬਿਲਡਰ ਇੰਟਰਫੇਸ ਦਾ ਸਕਰੀਨਸ਼ਾਟ। ਖੱਬੇ ਪੈਨਲ 'ਤੇ ਮਾਡਲ ਚੁਣਿਆ ਗਿਆ ਹੈ "OpenAI GPT-4o (via GitHub)"। ਸਿਸਟਮ ਪ੍ਰਾਂਪਟ "ਤੁਸੀਂ ਯੂਨੀਵਰਸਿਟੀ ਵਿੱਚ ਗਣਿਤ ਸਿਖਾਉਣ ਵਾਲੇ ਪ੍ਰੋਫੈਸਰ ਹੋ," ਅਤੇ ਯੂਜ਼ਰ ਪ੍ਰਾਂਪਟ "ਮੈਨੂੰ ਫੁਰਿਏਰ ਸਮੀਕਰਨ ਸਧਾਰਨ ਸ਼ਬਦਾਂ ਵਿੱਚ ਸਮਝਾਓ" ਹੈ। ਵਧੇਰੇ ਵਿਕਲਪਾਂ ਵਿੱਚ ਟੂਲਜ ਸ਼ਾਮਲ ਕਰਨ, MCP ਸਰਵਰ ਸਮਰਥਿਤ ਕਰਨ ਅਤੇ ਸਟ੍ਰਕਚਰਡ ਆਉਟਪੁੱਟ ਚੁਣਨ ਲਈ ਬਟਨ ਹਨ। ਹੇਠਾਂ ਇਕ ਨੀਲਾ “Run” ਬਟਨ ਹੈ। ਸੱਜੇ ਪੈਨਲ 'ਤੇ "Get Started with Examples" ਹੇਠਾਂ ਤਿੰਨ ਸੈਂਪਲ ਏਜੰਟ ਸੂਚੀਬੱਧ ਹਨ: Web Developer (MCP Server, Second-Grade Simplifier, ਅਤੇ Dream Interpreter ਨਾਲ, ਜਿਨ੍ਹਾਂ ਦੀਆਂ ਸੰਖੇਪ ਜਾਣਕਾਰੀਆਂ ਦਿੱਤੀਆਂ ਗਈਆਂ ਹਨ)।](../../../../translated_images/pa/aitk-agent-builder.901e3a2960c3e477.webp)
+ਏਜੰਟ ਦਾ ਢਾਂਚਾ ਤਿਆਰ ਹੋਣ ਤੋਂ ਬਾਅਦ, ਹੁਣ ਉਸਦੀ ਸ਼ਖ਼ਸੀਅਤ ਅਤੇ ਮਕਸਦ ਪਰਿਭਾਸ਼ਿਤ ਕਰਨ ਦਾ ਸਮਾਂ ਹੈ। ਇਸ ਭਾਗ ਵਿੱਚ, ਤੁਸੀਂ **Generate system prompt** ਵਿਸ਼ੇਸ਼ਤਾ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਏਜੰਟ ਦੇ ਇਰਾਦੇ ਵਾਲੇ ਵਿਹਾਰ ਦਾ ਵਰਣਨ ਕਰੋਗੇ—ਇਸ ਮਾਮਲੇ ਵਿੱਚ, ਇੱਕ ਕੈਲਕੁਲੇਟਰ ਏਜੰਟ—ਅਤੇ ਮਾਡਲ ਨੂੰ ਤੁਹਾਡੇ ਲਈ ਸਿਸਟਮ ਪ੍ਰੌਮਪਟ ਲਿਖਣ ਦਿਓਗੇ।
 
-1. **Activity Bar** ਤੋਂ **AI Toolkit** ਵਾਧਾ ਖੋਲ੍ਹੋ।
-1. **Tools** ਸੈਕਸ਼ਨ ਵਿੱਚ, **Agent (Prompt) Builder** ਚੁਣੋ। ਇਹ ਨਵੀਂ ਐਡੀਟਰ ਟੈਬ ਵਿੱਚ ਖੁਲ ਜਾਵੇਗਾ।
-1. **+ New Agent** ਬਟਨ 'ਤੇ ਕਲਿੱਕ ਕਰੋ। ਵਾਧਾ **Command Palette** ਰਾਹੀਂ ਸੈਟਅਪ ਵਿਜ਼ਾਰਡ ਖੋਲ੍ਹੇਗਾ।
-1. ਨਾਮ ਦਰਜ ਕਰੋ **Calculator Agent** ਅਤੇ **Enter** ਦਬਾਓ।
-1. **Agent (Prompt) Builder** ਵਿੱਚ **Model** ਖੇਤਰ ਲਈ, **OpenAI GPT-4o (via GitHub)** ਮਾਡਲ ਚੁਣੋ।
-
-### -2- ਏਜੰਟ ਲਈ ਸਿਸਟਮ ਪ੍ਰਾਂਪਟ ਬਣਾਓ
-
-ਜਦੋਂ ਏਜੰਟ ਬਣ ਕੇ ਤਿਆਰ ਹੋਇਆ, ਇਸਦਾ ਵਿਅਕਤਿਤਵ ਅਤੇ ਮਕਸਦ ਨਿਰਧਾਰਿਤ ਕਰਨਾ ਬਕਾਇਆ ਹੈ। ਇਸ ਹਿੱਸੇ ਵਿੱਚ, ਤੁਸੀਂ **Generate system prompt** ਵਿਸ਼ੇਸ਼ਤਾ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਏਜੰਟ ਦੀ ਮਨਜ਼ੂਰਸ਼ੁਦਾ ਕਾਰਵਾਈ ਦੀ ਵਰਣਨਾ ਕਰੋਗੇ—ਇਸ ਮਾਮਲੇ ਵਿੱਚ ਕੈਲਕੂਲੇਟਰ ਏਜੰਟ—ਅਤੇ ਮਾਡਲ ਤੁਹਾਡੇ ਲਈ ਸਿਸਟਮ ਪ੍ਰਾਂਪਟ ਲਿਖੇਗਾ।
-
-![Visual Studio Code ਵਿੱਚ AI Toolkit ਲਈ "Calculator Agent" ਇੰਟਰਫੇਸ ਦਾ ਸਕਰੀਨਸ਼ਾਟ ਜਿਸ ਵਿੱਚ "Generate a prompt" ਨਾਮਕ ਮੋਡਲ ਵਿਂਡੋ ਖੁਲ੍ਹੀ ਹੋਈ ਹੈ। ਮੋਡਲ ਵਿੱਚ ਸਮਝਾਇਆ ਗਿਆ ਹੈ ਕਿ ਬੁਨਿਆਦੀ ਵੇਰਵੇ ਸਾਂਝੇ ਕਰਕੇ ਪ੍ਰਾਂਪਟ ਟੈਮਪਲੇਟ ਬਣਾਇਆ ਜਾ ਸਕਦਾ ਹੈ ਅਤੇ ਇੱਕ ਟੈਕਸਟ ਬਾਕਸ ਵਿੱਚ ਨਮੂਨਾ ਸਿਸਟਮ ਪ੍ਰਾਂਪਟ ਦਿੱਤਾ ਹੈ: "You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result." ਟੈਕਸਟ ਬਾਕਸ ਹੇਠਾਂ "Close" ਅਤੇ "Generate" ਬਟਨ ਹਨ। ਪਿੱਛੋਕੜ ਵਿੱਚ ਏਜੰਟ Конфਿਗਰੇਸ਼ਨ ਦਾ ਹਿੱਸਾ ਦਿੱਸ ਰਿਹਾ ਹੈ ਜਿਥੇ ਮਾਡਲ "OpenAI GPT-4o (via GitHub)" ਚੁਣਿਆ ਗਿਆ ਹੈ ਅਤੇ ਸਿਸਟਮ ਅਤੇ ਯੂਜ਼ਰ ਪ੍ਰਾਂਪਟ ਖੇਤਰ ਹਨ।](../../../../translated_images/pa/aitk-generate-prompt.ba9e69d3d2bbe2a2.webp)
-
-1. **Prompts** ਭਾਗ ਲਈ, **Generate system prompt** ਬਟਨ 'ਤੇ ਕਲਿੱਕ ਕਰੋ। ਇਹ ਬਟਨ ਪ੍ਰਾਂਪਟ ਬਿਲਡਰ ਖੋਲ੍ਹਦਾ ਹੈ ਜੋ ਏਜੰਟ ਲਈ ਸਿਸਟਮ ਪ੍ਰਾਂਪਟ ਬਣਾਉਂਦਾ ਹੈ।
-1. **Generate a prompt** ਵਿੰਡੋ ਵਿੱਚ, ਇਹ ਲਿਖੋ: `You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result.`
-1. **Generate** ਬਟਨ 'ਤੇ ਕਲਿੱਕ ਕਰੋ। ਸਿਸਟਮ ਪ੍ਰਾਂਪਟ ਬਣਾਉਣ ਦੀ पुषਟੀ ਦੇਣ ਵਾਲਾ ਸੂਚਨਾਸੂਚਕ ਨੂੰਹੇਠਲਾ-ਸੱਜਾ ਕੋਨਾ ਵਿੱਚ ਆਵੇਗੀ। ਜਦੋਂ ਪ੍ਰਾਂਪਟ ਬਣਾਉਣ ਮੁਕੰਮਲ ਹੋ ਜਾਵੇ, ਇਹ **Agent (Prompt) Builder** ਦੇ **System prompt** ਖੇਤਰ ਵਿੱਚ ਦਿਖਾਈ ਦੇਵੇਗਾ।
-1. **System prompt** ਦੀ ਸਮੀਖਿਆ ਕਰੋ ਅਤੇ ਜੇ ਜ਼ਰੂਰੀ ਹੋਵੇ ਤਾਂ ਤਬਦੀਲ ਕਰੋ।
+1. ਲਈ **Prompts** ਭਾਗ ਵਿੱਚ, ਕਲਿੱਕ ਕਰੋ **Generate system prompt** ਬਟਨ। ਇਹ ਬਟਨ ਪ੍ਰੌਮਪਟ ਬਿਲਡਰ ਖੋਲ੍ਹਦਾ ਹੈ, ਜੋ ਏਜੰਟ ਲਈ ਸਿਸਟਮ ਪ੍ਰੌਮਪਟ ਬਣਾਉਣ ਵਾਸਤੇ AI ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ।
+1. ਵਿੱਚ **Generate a prompt** ਵਿੰਡੋ, ਹੇਠਾਂ ਦਿੱਤਾ ਦਰਜ ਕਰੋ: `You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result.`
+1. ਕਲਿੱਕ ਕਰੋ **Generate** ਬਟਨ। ਹੇਠਲੇ ਸੱਜੇ ਕੋਨੇ ਵਿੱਚ ਇੱਕ ਸੂਚਨਾ ਦਿਖਾਈ ਦੇਵੇਗੀ ਜੋ ਪੁਸ਼ਟੀ ਕਰੇਗੀ ਕਿ ਸਿਸਟਮ ਪ੍ਰੌਮਪਟ ਬਣਾਇਆ ਜਾ ਰਿਹਾ ਹੈ। ਪ੍ਰੌਮਪਟ ਬਣ ਜਾਣ ਤੋਂ ਬਾਅਦ, ਇਹ **System prompt** ਖੇਤਰ ਵਿੱਚ **Agent (Prompt) Builder**.
+1. ਦੀ ਸਮੀਖਿਆ ਕਰੋ **System prompt** ਅਤੇ ਲੋੜ ਹੋਵੇ ਤਾਂ ਸੋਧ ਕਰੋ।
 
 ### -3- MCP ਸਰਵਰ ਬਣਾਓ
 
-ਹੁਣ ਜਦੋਂ ਤੁਸੀਂ ਆਪਣੇ ਏਜੰਟ ਦਾ ਸਿਸਟਮ ਪ੍ਰਾਂਪਟ ਨਿਰਧਾਰਿਤ ਕਰ ਲਿਆ ਹੈ, ਜੋ ਇਸਦੀ ਕਾਰਵਾਈ ਅਤੇ ਜਵਾਬਾਂ ਦਾ ਰਹਿਨੁਮਾ ਹੈ, ਸਮਾਂ ਆ ਗਿਆ ਹੈ ਕਿ ਏਜੰਟ ਨੂੰ ਵਿਹਾਰਕ ਸਮਰੱਥਾਵਾਂ ਨਾਲ ਯੁਕਤ ਕੀਤਾ ਜਾਵੇ। ਇਸ ਭਾਗ ਵਿੱਚ, ਤੁਸੀਂ ਜੋੜ, ਘਟਾਓ, ਗੁਣਾ ਅਤੇ ਭਾਗ ਕਰਨ ਵਾਲੇ ਕੈਲਕੂਲੇਟਰ MCP ਸਰਵਰ ਨੂੰ ਬਣਾਵੋਗੇ। ਇਹ ਸਰਵਰ ਤੁਹਾਡੇ ਏਜੰਟ ਨੂੰ ਪ੍ਰਭਾਸ਼ਾ ਪ੍ਰਾਂਪਟਾਂ 'ਤੇ ਤੁਰੰਤ ਗਣਿਤ ਕਾਰਵਾਈ ਕਰਨ ਦੀ ਸਮਰੱਥਾ ਦੇਵੇਗਾ।
+ਹੁਣ ਜਦੋਂ ਤੁਸੀਂ ਆਪਣੇ ਏਜੰਟ ਦਾ ਸਿਸਟਮ ਪ੍ਰੌਮਪਟ ਪਰਿਭਾਸ਼ਿਤ ਕਰ ਲਿਆ ਹੈ—ਜੋ ਇਸਦੇ ਵਿਹਾਰ ਅਤੇ ਜਵਾਬਾਂ ਦੀ ਦਿਸ਼ਾ ਤੈਅ ਕਰਦਾ ਹੈ—ਤਾਂ ਏਜੰਟ ਨੂੰ ਅਮਲੀ ਸਮਰੱਥਾਵਾਂ ਦੇਣ ਦਾ ਸਮਾਂ ਹੈ। ਇਸ ਭਾਗ ਵਿੱਚ, ਤੁਸੀਂ ਜੋੜ, ਘਟਾਓ, ਗੁਣਾ ਅਤੇ ਭਾਗ ਦੇ ਹਿਸਾਬ ਕਰਨ ਵਾਲੇ ਟੂਲਾਂ ਨਾਲ ਇੱਕ ਕੈਲਕੁਲੇਟਰ MCP ਸਰਵਰ ਬਣਾਓਗੇ। ਇਹ ਸਰਵਰ ਤੁਹਾਡੇ ਏਜੰਟ ਨੂੰ ਕੁਦਰਤੀ ਭਾਸ਼ਾ ਦੇ ਪ੍ਰੌਮਪਟਾਂ ਦੇ ਜਵਾਬ ਵਿੱਚ ਰੀਅਲ-ਟਾਈਮ ਗਣਿਤੀ ਹਿਸਾਬ ਕਰਨ ਦੇ ਯੋਗ ਬਣਾਏਗਾ।
 
-![Visual Studio Code ਦੇ AI Toolkit ਵਾਧਾ ਵਿੱਚ Calculator Agent ਇੰਟਰਫੇਸ ਦੇ ਹੇਠਲੇ ਹਿੱਸੇ ਦਾ ਸਕਰੀਨਸ਼ਾਟ। ਇਸ ਵਿੱਚ "Tools" ਅਤੇ "Structure output" ਲਈ ਵੇਖਣ ਯੋਗ ਮੀਨੂੰ ਹਨ, ਨਾਲ ਹੀ "Choose output format" ਡ੍ਰਾਪਡਾਊਨ ਮੀਨੂੰ "text" ਤੇ ਸੈੱਟ ਹੈ। ਸੱਜੇ ਪਾਸੇ "+ MCP Server" ਬਟਨ ਹੈ ਜੋ Model Context Protocol ਸਰਵਰ ਜੋੜਦਾ ਹੈ। Tools ਹਿੱਸੇ ਉੱਪਰ ਚਿੱਤਰ ਆਈਕਨ ਪਲੇਸਹੋਲਡਰ ਹੈ।](../../../../translated_images/pa/aitk-add-mcp-server.9742cfddfe808353.webp)
+![Visual Studio Code ਲਈ Microsoft Foundry Toolkit ਵਿੱਚ Calculator Agent ਇੰਟਰਫੇਸ ਦੇ ਹੇਠਲੇ ਭਾਗ ਦਾ ਸਕ੍ਰੀਨਸ਼ਾਟ।](../../../../translated_images/pa/aitk-add-mcp-server.9742cfddfe808353.webp)
 
-AI Toolkit ਆਪਣੇ MCP ਸਰਵਰ ਬਣਾਉਣ ਲਈ ਟੈਮਪਲੇਟ ਹੇਠਾਂ ਮੁਹੱਈਆ ਕਰਵਾਉਂਦਾ ਹੈ। ਅਸੀਂ ਕੈਲਕੂਲੇਟਰ MCP ਸਰਵਰ ਬਣਾਉਣ ਲਈ Python ਟੈਮਪਲੇਟ ਦੀ ਵਰਤੋਂ ਕਰਾਂਗੇ।
+Microsoft Foundry Toolkit ਵਿੱਚ MCP ਸਰਵਰ ਬਣਾਉਣ ਲਈ ਟੈਂਪਲੇਟ ਸ਼ਾਮਲ ਹਨ। ਅਸੀਂ
+ਕੈਲਕੁਲੇਟਰ MCP ਸਰਵਰ ਲਈ Python ਟੈਂਪਲੇਟ ਵਰਤਾਂਗੇ।
 
-*ਨੋਟ*: AI Toolkit ਇਸ ਵੇਲੇ Python ਅਤੇ TypeScript ਦਾ ਸਮਰਥਨ ਕਰਦਾ ਹੈ।
+ਇਸ ਸਥਾਨਕ ਅਭਿਆਸ ਲਈ ਸਰਵਰ ਨੂੰ loopback ਨਾਲ ਬੰਨ੍ਹ ਕੇ ਰੱਖੋ। ਸੰਵੇਦਨਸ਼ੀਲ
+ਡਾਟਾ ਪ੍ਰੌਮਪਟਾਂ ਵਿੱਚ ਨਾ ਭੇਜੋ ਅਤੇ ਨਾ ਹੀ ਪ੍ਰਮਾਣ-ਪੱਤਰ ਸਾਂਝੇ ਕਰੋ; ਮਾਡਲ ਪ੍ਰਦਾਤਾ ਨੂੰ ਪ੍ਰੌਮਪਟ ਮਿਲਦੇ ਹਨ।
 
-1. **Agent (Prompt) Builder** ਦੇ **Tools** ਸੈਕਸ਼ਨ ਵਿੱਚ, **+ MCP Server** ਬਟਨ 'ਤੇ ਕਲਿੱਕ ਕਰੋ। ਵਾਧਾ ਇੱਕ ਸੈਟਅਪ ਵਿਜ਼ਾਰਡ **Command Palette** ਰਾਹੀਂ ਚਲਾਏਗਾ।
-1. **+ Add Server** ਚੁਣੋ।
-1. **Create a New MCP Server** ਚੁਣੋ।
-1. ਟੈਮਪਲੇਟ ਵਜੋਂ **python-weather** ਚੁਣੋ।
-1. MCP ਸਰਵਰ ਟੈਮਪਲੇਟ ਸੇਵ ਕਰਨ ਲਈ **Default folder** ਚੁਣੋ।
-1. ਸਰਵਰ ਲਈ ਨਾਮ ਦਿਓ: **Calculator**
-1. ਇੱਕ ਨਵੀਂ Visual Studio Code ਵਿੰਡੋ ਖੁੱਲੇਗੀ। **Yes, I trust the authors** ਚੁਣੋ।
-1. ਟਰਮੀਨਲ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਵਰਚੁਅਲ ਵਾਤਾਵਰਣ ਬਣਾਓ: `python -m venv .venv`
-1. ਟਰਮੀਨਲ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਵਰਚੁਅਲ ਵਾਤਾਵਰਣ ਚਾਲੂ ਕਰੋ:
-    1. Windows - `.venv\Scripts\activate`
+*ਨੋਟ*: Toolkit ਇਸ ਵੇਲੇ Python ਅਤੇ TypeScript MCP ਟੈਂਪਲੇਟਾਂ ਦਾ ਸਮਰਥਨ ਕਰਦਾ ਹੈ।
+
+1. ਵਿੱਚ **Tools** ਭਾਗ **Agent (Prompt) Builder**, ਵਿੱਚ, ਕਲਿੱਕ ਕਰੋ **+ MCP Server** ਬਟਨ। ਐਕਸਟੈਂਸ਼ਨ ਰਾਹੀਂ ਸੈੱਟਅੱਪ ਵਿਜ਼ਾਰਡ ਸ਼ੁਰੂ ਹੋਵੇਗਾ **Command Palette**.
+1. ਚੁਣੋ **+ Add Server**.
+1. ਚੁਣੋ **Create a New MCP Server**.
+1. ਚੁਣੋ **python-weather** ਟੈਂਪਲੇਟ ਵਜੋਂ।
+1. ਚੁਣੋ **Default folder** MCP ਸਰਵਰ ਟੈਂਪਲੇਟ ਸੰਭਾਲਣ ਲਈ।
+1. ਸਰਵਰ ਲਈ ਹੇਠਾਂ ਦਿੱਤਾ ਨਾਮ ਦਰਜ ਕਰੋ: **Calculator**
+1. ਇੱਕ ਨਵੀਂ Visual Studio Code ਵਿੰਡੋ ਖੁੱਲ੍ਹੇਗੀ। ਚੁਣੋ **Yes, I trust the authors**.
+1. ਟਰਮੀਨਲ ਦੀ ਵਰਤੋਂ ਕਰਕੇ (**Terminal** > **New Terminal**)ਬਣਾਓ: `python -m venv .venv`
+1. ਟਰਮੀਨਲ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਵਰਚੁਅਲ ਵਾਤਾਵਰਨ ਸਰਗਰਮ ਕਰੋ:
+    1. Windows PowerShell - `.\.venv\Scripts\Activate.ps1`
     1. macOS/Linux - `source .venv/bin/activate`
-1. ਟਰਮੀਨਲ ਵਿੱਚ ਡਿਪੈਂਡੇਂਸੀ ਇੰਸਟਾਲ ਕਰੋ: `pip install -e .[dev]`
-1. **Activity Bar** ਦੇ **Explorer** ਵਿੱਚ **src** ਫੋਲਡਰ ਖੋਲ੍ਹੋ ਅਤੇ ਐਡੀਟਰ ਵਿੱਚ ਫਾਈਲ ਖੋਲ੍ਹਣ ਲਈ **server.py** ਚੁਣੋ।
-1. **server.py** ਫਾਈਲ ਵਿਚ ਕੋਡ ਨੂੰ ਇਹ ਨਾਲ ਬਦਲੋ ਅਤੇ ਸੇਵ ਕਰੋ:
+1. ਖੋਲ੍ਹੋ **pyproject.toml** ਅਤੇ ਯਕੀਨੀ ਬਣਾਓ ਕਿ `mcp` ਨਿਰਭਰਤਾ ਇਸ ਪਾਠ ਵਿੱਚ ਵਰਤੇ Python SDK ਦੇ 2.x ਸੰਸਕਰਣ 'ਤੇ ਨਿਰਧਾਰਤ ਹੈ: `"mcp[cli]>=2.3.0,<3"`.
+1. ਟਰਮੀਨਲ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਨਿਰਭਰਤਾਵਾਂ ਇੰਸਟਾਲ ਕਰੋ: `pip install -e .[dev]`
+1. ਦੇ **Explorer** ਦ੍ਰਿਸ਼ ਵਿੱਚ **Activity Bar**, ਫੈਲਾਓ **src** ਡਾਇਰੈਕਟਰੀ ਅਤੇ ਚੁਣੋ **server.py** ਫ਼ਾਈਲ ਨੂੰ ਐਡੀਟਰ ਵਿੱਚ ਖੋਲ੍ਹਣ ਲਈ।
+1. ਵਿੱਚ ਕੋਡ ਨੂੰ ਬਦਲੋ **server.py** ਫ਼ਾਈਲ ਵਿੱਚ ਹੇਠਾਂ ਦਿੱਤਾ ਕੋਡ ਪਾ ਕੇ ਸੰਭਾਲੋ:
 
     ```python
-    """
-    Sample MCP Calculator Server implementation in Python.
+    """Calculator tools for an MCP server."""
 
-    
-    This module demonstrates how to create a simple MCP server with calculator tools
-    that can perform basic arithmetic operations (add, subtract, multiply, divide).
-    """
-    
-    from mcp.server.fastmcp import FastMCP
-    
-    server = FastMCP("calculator")
-    
+    from mcp.server import MCPServer
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    server = MCPServer("calculator")
+
     @server.tool()
     def add(a: float, b: float) -> float:
         """Add two numbers together and return the result."""
         return a + b
-    
+
     @server.tool()
     def subtract(a: float, b: float) -> float:
         """Subtract b from a and return the result."""
         return a - b
-    
+
     @server.tool()
     def multiply(a: float, b: float) -> float:
         """Multiply two numbers together and return the result."""
         return a * b
-    
+
     @server.tool()
     def divide(a: float, b: float) -> float:
-        """
-        Divide a by b and return the result.
-        
-        Raises:
-            ValueError: If b is zero
-        """
+        """Divide a by b, or raise ToolError if b is zero."""
         if b == 0:
-            raise ValueError("Cannot divide by zero")
+            raise ToolError("Cannot divide by zero")
         return a / b
     ```
 
-### -4- ਕੈਲਕੂਲੇਟਰ MCP ਸਰਵਰ ਨਾਲ ਏਜੰਟ ਚਲਾਓ
+1. ਖੋਲ੍ਹੋ **src/\_\_init\_\_.py**. mcp 2.x ਵਿੱਚ, `host` ਅਤੇ `port` ਨੂੰ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ `server.run()` 'ਤੇ ਸੈੱਟ ਕਰਨ ਦੀ ਬਜਾਏ `server.settings`। ਜੇ ਟੈਂਪਲੇਟ ਵਿੱਚ `server.settings.port = port` ਅਤੇ `server.settings.host = "127.0.0.1"`ਹੋਣ, ਤਾਂ ਇਹ ਦੋ ਲਾਈਨਾਂ ਹਟਾਓ ਅਤੇ `server.run(...)` ਕਾਲ ਨੂੰ ਉਸੇ ਬ੍ਰਾਂਚ ਵਿੱਚ ਬਦਲੋ ਤਾਂ ਜੋ ਸਰਵਰ Streamable HTTP ਟ੍ਰਾਂਸਪੋਰਟ (ਐਂਡਪੌਇੰਟ `/mcp`) ਦੀ ਵਰਤੋਂ ਕਰੇ, ਪੁਰਾਣੇ ਹੋ ਚੁੱਕੇ SSE ਟ੍ਰਾਂਸਪੋਰਟ ਦੀ ਨਹੀਂ:
 
-ਹੁਣ ਜਦੋਂ ਤੁਹਾਡੇ ਏਜੰਟ ਕੋਲ ਟੂਲਜ਼ ਹਨ, ਸਮਾਂ ਹੈ ਉਹਨਾਂ ਦੀ ਵਰਤੋਂ ਕਰਨ ਦਾ! ਇਸ ਹਿੱਸੇ ਵਿੱਚ, ਤੁਸੀਂ ਏਜੰਟ ਨੂੰ ਪ੍ਰਾਂਪਟ ਭੇਜੋਗੇ ਤਾਂ ਕਿ ਉਹ ਦੇਖ ਸਕੇ ਕਿ ਕੀ ਏਜੰਟ ਕੈਲਕੂਲੇਟਰ MCP ਸਰਵਰ ਤੋਂ ਸਹੀ ਟੂਲ ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ।
+    ```python
+    server.run(transport="streamable-http", host="127.0.0.1", port=port, stateless_http=True)
+    ```
 
-![Visual Studio Code ਵਿੱਚ AI Toolkit ਵਾਧਾ ਲਈ Calculator Agent ਇੰਟਰਫੇਸ ਦਾ ਸਕਰੀਨਸ਼ਾਟ। ਖੱਬੇ ਪੈਨਲ 'ਚ "Tools" ਹੇਠਾਂ MCP ਸਰਵਰ ਨਾਮ local-server-calculator_server ਜੋੜਿਆ ਗਿਆ ਹੈ, ਜਿਸ ਵਿੱਚ ਚਾਰ ਉਪਲਬਧ ਟੂਲ ਹਨ: add, subtract, multiply, ਅਤੇ divide। ਇੱਕ ਬੈਜ ਦਿਖਾਉਂਦਾ ਹੈ ਕਿ ਚਾਰ ਟੂਲ ਸਰਗਰਮ ਹਨ। ਹੇਠਾਂ ਇੱਕ ਕਾਲਪਨੀਕ "Structure output" ਸੈਕਸ਼ਨ ਅਤੇ ਨੀਲਾ "Run" ਬਟਨ ਹੈ। ਸੱਜੇ ਪੈਨਲ 'ਤੇ "Model Response" ਹੇਠਾਂ, ਏਜੰਟ multiply ਅਤੇ subtract ਟੂਲ ਚਲਾ ਰਿਹਾ ਹੈ ਇੰਪੁਟ {"a": 3, "b": 25} ਅਤੇ {"a": 75, "b": 20} ਨਾਲ। ਅੰਤਿਮ "Tool Response" 75.0 ਹੈ। ਹੇਠਾਂ "View Code" ਬਟਨ ਹੈ।](../../../../translated_images/pa/aitk-agent-response-with-tools.e7c781869dc8041a.webp)
+1. ਖੋਲ੍ਹੋ **.aitk/mcp.json**. ਜੇ ਸਰਵਰ ਐਂਟਰੀ ਵਿੱਚ `"type": "sse"` ਅਜਿਹਾ URL ਹੋਵੇ ਜਿਸਦਾ ਅੰਤ `/sse`ਨਾਲ ਹੁੰਦਾ ਹੈ, ਤਾਂ ਇਸਨੂੰ ਬਦਲੋ ਤਾਂ ਜੋ Agent Builder Streamable HTTP ਐਂਡਪੌਇੰਟ ਨਾਲ ਜੁੜੇ (ਟੈਂਪਲੇਟ ਵੱਲੋਂ ਬਣਾਇਆ ਸਰਵਰ ਨਾਮ ਅਤੇ ਪੋਰਟ ਜਿਉਂ ਦੇ ਤਿਉਂ ਰੱਖੋ):
 
-ਤੁਸੀਂ ਆਪਣੇ ਲੋਕਲ ਡਿਵੈਲਪਮੈਂਟ ਮਸ਼ੀਨ 'ਤੇ MCP ਸਰਵਰ Agent Builder ਰਾਹੀਂ MCP ਕਲੀਐਂਟ ਵਜੋਂ ਚਲਾਓਗੇ।
+    ```json
+    {
+      "type": "http",
+      "url": "http://127.0.0.1:3001/mcp"
+    }
+    ```
 
-1. MCP ਸਰਵਰ ਨੂੰ ਡੀਬੱਗ ਕਰਨ ਲਈ `F5` ਦਬਾਓ। **Agent (Prompt) Builder** ਨਵੀਂ ਐਡੀਟਰ ਟੈਬ ਵਿੱਚ ਖੁਲੇਗਾ। ਸਰਵਰ ਦੀ ਸਥਿਤੀ ਟਰਮੀਨਲ ਵਿੱਚ ਦਿਸੇਗੀ।
-1. **Agent (Prompt) Builder** ਦੇ **User prompt** ਖੇਤਰ ਵਿੱਚ ਇਹ ਪ੍ਰਾਂਪਟ ਦਿਓ: `I bought 3 items priced at $25 each, and then used a $20 discount. How much did I pay?`
-1. ਏਜੰਟ ਦਾ ਜਵਾਬ ਤਿਆਰ ਕਰਨ ਲਈ **Run** ਬਟਨ 'ਤੇ ਕਲਿੱਕ ਕਰੋ।
-1. ਏਜੰਟ ਦੇ ਆਉਟਪੁੱਟ ਦੀ ਸਮੀਖਿਆ ਕਰੋ। ਮਾਡਲ ਨੂੰ ਨਤੀਜਾ ਕੱਢਣਾ ਚਾਹੀਦਾ ਹੈ ਕਿ ਤੁਸੀਂ **$55** ਦਾ ਭੁਗਤਾਨ ਕੀਤਾ।
-1. ਇਸ ਦਾ ਵਿਸਥਾਰ ਇਹ ਹੈ ਕਿ:
-    - ਏਜੰਟ ਗਣਿਤ ਵਿੱਚ ਸਹਾਇਤਾ ਲਈ **multiply** ਅਤੇ **subtract** ਟੂਲ ਚੁਣਦਾ ਹੈ।
-    - multiply ਟੂਲ ਲਈ ਸੰਬੰਧਤ `a` ਅਤੇ `b` ਮੁੱਲ ਦਿੱਤੇ ਜਾਂਦੇ ਹਨ।
-    - subtract ਟੂਲ ਲਈ ਸੰਬੰਧਤ `a` ਅਤੇ `b` ਮੁੱਲ ਦਿੱਤੇ ਜਾਂਦੇ ਹਨ।
-    - ਹਰ ਟੂਲ ਦਾ ਜਵਾਬ ਵਿਭਿੰਨ **Tool Response** ਵਿੱਚ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ।
-    - ਮਾਡਲ ਦਾ ਅੰਤਿਮ ਜਵਾਬ ਅਖੀਰ ਦੇ **Model Response** ਵਿੱਚ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ।
-1. ਏਜੰਟ ਦੀ ਹੋਰ ਟੈਸਟਿੰਗ ਲਈ ਵਾਧੂ ਪ੍ਰਾਂਪਟ ਜਮ੍ਹਾਂ ਕਰੋ। ਤੁਸੀਂ ਮੌਜੂਦਾ ਪ੍ਰਾਂਪਟ ਨੂੰ ਸੋਧ ਕੇ ਨਵਾਂ ਪ੍ਰਾਂਪਟ ਦੇ ਸਕਦੇ ਹੋ।
-1. ਇਸ ਤੋਂ ਬਾਅਦ, ਟੈਸਟਿੰਗ ਮੁਕੰਮਲ ਕਰਨ 'ਤੇ, ਸਰਵਰ ਰੋਕਣ ਲਈ ਟਰਮੀਨਲ ਵਿੱਚ **CTRL/CMD+C** ਦਬਾਓ।
+### -4- ਕੈਲਕੁਲੇਟਰ MCP ਸਰਵਰ ਨਾਲ ਏਜੰਟ ਚਲਾਓ
+
+ਹੁਣ ਜਦੋਂ ਤੁਹਾਡੇ ਏਜੰਟ ਕੋਲ ਟੂਲ ਹਨ, ਤਾਂ ਉਨ੍ਹਾਂ ਨੂੰ ਵਰਤਣ ਦਾ ਸਮਾਂ ਹੈ! ਇਸ ਭਾਗ ਵਿੱਚ, ਤੁਸੀਂ ਏਜੰਟ ਨੂੰ ਪ੍ਰੌਮਪਟ ਭੇਜੋਗੇ ਤਾਂ ਜੋ ਜਾਂਚ ਅਤੇ ਪੁਸ਼ਟੀ ਕੀਤੀ ਜਾ ਸਕੇ ਕਿ ਇਹ ਕੈਲਕੁਲੇਟਰ MCP ਸਰਵਰ ਤੋਂ ਢੁੱਕਵਾਂ ਟੂਲ ਵਰਤਦਾ ਹੈ ਜਾਂ ਨਹੀਂ।
+
+![Microsoft Foundry Toolkit ਵਿੱਚ MCP ਕੈਲਕੁਲੇਟਰ ਟੂਲ ਵਰਤਦੇ Calculator Agent ਦਾ ਸਕ੍ਰੀਨਸ਼ਾਟ।](../../../../translated_images/pa/aitk-agent-response-with-tools.e7c781869dc8041a.webp)
+
+ਤੁਸੀਂ ਆਪਣੇ ਸਥਾਨਕ ਕੰਪਿਊਟਰ 'ਤੇ ਕੈਲਕੁਲੇਟਰ MCP ਸਰਵਰ ਚਲਾਓਗੇ। **Agent
+Builder** ਇੱਕ MCP ਕਲਾਇੰਟ ਹੋਸਟ ਕਰਦਾ ਹੈ ਜੋ ਇਸ ਨਾਲ ਜੁੜਦਾ ਹੈ।
+
+1. ਦਬਾਓ `F5` MCP ਸਰਵਰ ਦੀ ਡੀਬੱਗਿੰਗ ਸ਼ੁਰੂ ਕਰਨ ਲਈ। **Agent (Prompt) Builder** ਇੱਕ ਨਵੀਂ ਐਡੀਟਰ ਟੈਬ ਵਿੱਚ ਖੁੱਲ੍ਹੇਗਾ। ਸਰਵਰ ਦੀ ਸਥਿਤੀ ਟਰਮੀਨਲ ਵਿੱਚ ਦਿਖਾਈ ਦੇਵੇਗੀ।
+1. ਵਿੱਚ **User prompt** ਖੇਤਰ **Agent (Prompt) Builder**, ਵਿੱਚ ਹੇਠਾਂ ਦਿੱਤਾ ਪ੍ਰੌਮਪਟ ਦਰਜ ਕਰੋ: `I bought 3 items priced at $25 each, and then used a $20 discount. How much did I pay?`
+1. ਕਲਿੱਕ ਕਰੋ **Run** ਬਟਨ, ਤਾਂ ਜੋ ਏਜੰਟ ਦਾ ਜਵਾਬ ਬਣੇ।
+1. ਏਜੰਟ ਦੇ ਨਤੀਜੇ ਦੀ ਸਮੀਖਿਆ ਕਰੋ। ਸਹੀ ਗਣਿਤੀ ਨਤੀਜਾ ਹੈ **$55**.
+1. ਟੂਲ ਕਾਲ ਦੇ ਵੇਰਵਿਆਂ ਦੀ ਜਾਂਚ ਕਰੋ। ਮਾਡਲ ਵੱਖਰੇ ਟੂਲ ਚੁਣ ਸਕਦਾ ਹੈ ਜਾਂ
+   ਕੋਈ ਟੂਲ ਵਰਤੇ ਬਿਨਾਂ ਜਵਾਬ ਦੇ ਸਕਦਾ ਹੈ। ਟੂਲ-ਅਧਾਰਿਤ ਕਾਰਜ ਇਹਨਾਂ ਕਦਮਾਂ ਅਨੁਸਾਰ ਹੋ ਸਕਦਾ ਹੈ:
+    - ਏਜੰਟ ਚੁਣਦਾ ਹੈ **multiply** ਅਤੇ **subtract** ਟੂਲ।
+    - ਸੰਬੰਧਿਤ `a` ਅਤੇ `b` ਮੁੱਲ ਨਿਰਧਾਰਤ ਕੀਤੇ ਜਾਂਦੇ ਹਨ **multiply** ਟੂਲ ਲਈ।
+    - ਸੰਬੰਧਿਤ `a` ਅਤੇ `b` ਮੁੱਲ ਨਿਰਧਾਰਤ ਕੀਤੇ ਜਾਂਦੇ ਹਨ **subtract** ਟੂਲ ਲਈ।
+    - ਹਰੇਕ ਟੂਲ ਦਾ ਜਵਾਬ ਸੰਬੰਧਿਤ **Tool Response**.
+    - ਮਾਡਲ ਦਾ ਅੰਤਿਮ ਨਤੀਜਾ ਅੰਤਿਮ **Model Response**.
+1. ਏਜੰਟ ਦੀ ਹੋਰ ਜਾਂਚ ਕਰਨ ਲਈ ਵਾਧੂ ਪ੍ਰੌਮਪਟ ਭੇਜੋ। ਤੁਸੀਂ ਮੌਜੂਦਾ ਪ੍ਰੌਮਪਟ ਨੂੰ **User prompt** ਖੇਤਰ ਵਿੱਚ ਕਲਿੱਕ ਕਰਕੇ ਅਤੇ ਮੌਜੂਦਾ ਪ੍ਰੌਮਪਟ ਦੀ ਥਾਂ ਨਵਾਂ ਲਿਖ ਕੇ ਸੋਧ ਸਕਦੇ ਹੋ।
+1. ਏਜੰਟ ਦੀ ਜਾਂਚ ਪੂਰੀ ਕਰਨ ਤੋਂ ਬਾਅਦ, ਤੁਸੀਂ ਸਰਵਰ ਨੂੰ ਰੋਕ ਸਕਦੇ ਹੋ **ਟਰਮੀਨਲ** ਵਿੱਚ **CTRL/CMD+C** ਦਾਖ਼ਲ ਕਰਕੇ ਬੰਦ ਕਰਨ ਲਈ।
+
+## ਸਮੱਸਿਆ-ਨਿਵਾਰਣ
+
+ਜੇ ਨਿਰਭਰਤਾਵਾਂ ਇੰਸਟਾਲ ਕਰਨ ਵਿੱਚ ਅਸਫਲਤਾ ਆਵੇ, ਤਾਂ Python ਸੰਸਕਰਣ ਅਤੇ ਟਰਮੀਨਲ
+ਆਉਟਪੁੱਟ ਦੀ ਜਾਂਚ ਕਰੋ, ਫਿਰ ਵਰਚੁਅਲ ਵਾਤਾਵਰਨ ਸਰਗਰਮ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ। ਜੇ ਏਜੰਟ
+ਕਨੈਕਟ ਨਾ ਕਰ ਸਕੇ, ਤਾਂ ਬਣੇ ਪੋਰਟ ਅਤੇ ਸਰਵਰ ਦੇ ਟਰਮੀਨਲ ਆਉਟਪੁੱਟ ਦੀ ਜਾਂਚ ਕਰੋ।
 
 ## ਅਸਾਈਨਮੈਂਟ
 
-ਆਪਣੇ **server.py** ਫਾਈਲ ਵਿੱਚ ਇੱਕ ਹੋਰ ਟੂਲ ਐਂਟਰੀ ਜੋੜ ਕੇ ਦੇਖੋ (ਜਿਵੇਂ ਕਿ ਕਿਸੇ ਨੰਬਰ ਦਾ ਵਰਗਮੂਲ ਦੇਣਾ)। ਵਾਧੂ ਪ੍ਰਾਂਪਟ ਜਮ੍ਹਾਂ ਕਰੋ ਜਿਹੜੇ ਤੁਹਾਡੇ ਨਵੇਂ (ਜਾਂ ਮੌਜੂਦਾ) ਟੂਲ ਦੀ ਵਰਤੋਂ ਕਰਦੇ ਹੋਣ। ਨਵੀਂ ਟੂਲਾਂ ਨੂੰ ਲੋਡ ਕਰਨ ਲਈ ਸਰਵਰ ਨੂੰ ਮੁੜ ਚਾਲੂ ਕਰਨਾ ਯਕੀਨੀ ਬਣਾਓ।
+ਆਪਣੀ **server.py** ਫ਼ਾਈਲ ਵਿੱਚ ਇੱਕ ਹੋਰ ਟੂਲ ਐਂਟਰੀ ਸ਼ਾਮਲ ਕਰਨ ਦੀ ਕੋਸ਼ਿਸ਼ ਕਰੋ (ਉਦਾਹਰਨ ਲਈ: ਕਿਸੇ ਸੰਖਿਆ ਦਾ ਵਰਗਮੂਲ ਵਾਪਸ ਕਰਨਾ)ਅਜਿਹੇ ਵਾਧੂ ਪ੍ਰੌਮਪਟ ਭੇਜੋ ਜਿਨ੍ਹਾਂ ਲਈ ਏਜੰਟ ਨੂੰ ਤੁਹਾਡਾ ਨਵਾਂ ਟੂਲ ਵਰਤਣਾ ਪਵੇ (ਜਾਂ ਮੌਜੂਦਾ ਟੂਲ ਵਰਤਣੇ ਪੈਣ)। ਨਵੇਂ ਸ਼ਾਮਲ ਕੀਤੇ ਟੂਲ ਲੋਡ ਕਰਨ ਲਈ ਸਰਵਰ ਨੂੰ ਮੁੜ ਚਾਲੂ ਕਰਨਾ ਯਕੀਨੀ ਬਣਾਓ।
 
 ## ਹੱਲ
 
-[Solution](./solution/README.md)
+[ਹੱਲ](./solution/README.md)
 
-## ਮੁੱਖ ਸਿੱਖਿਆ
+## ਮੁੱਖ ਸਿੱਖਿਆਵਾਂ
 
-ਇਸ ਅਧਿਆਇ ਤੋਂ ਪਰਾਪਤ ਸਿੱਖਿਆਵਾਂ ਇਹ ਹਨ:
+ਇਸ ਅਧਿਆਇ ਤੋਂ ਮੁੱਖ ਸਿੱਖਿਆਵਾਂ ਇਹ ਹਨ:
 
-- AI Toolkit ਵਾਧਾ ਇੱਕ ਸ਼ਾਨਦਾਰ ਕਲੀਐਂਟ ਹੈ ਜੋ ਤੁਹਾਨੂੰ MCP ਸਰਵਰ ਅਤੇ ਇਸਦੇ ਟੂਲਜ਼ ਦੀ ਵਰਤੋਂ ਕਰਨ ਦਿੰਦਾ ਹੈ।
-- ਤੁਸੀਂ MCP ਸਰਵਰਾਂ ਵਿੱਚ ਨਵੇਂ ਟੂਲ ਜੋੜ ਕੇ ਏਜੰਟ ਦੀ ਯੋਗਤਾਵਾਂ ਵਧਾ ਸਕਦੇ ਹੋ ਜੋ ਵਿਕਾਸਸ਼ੀਲ ਮੰਗਾਂ ਨੂੰ ਪੂਰਾ ਕਰਨ ਲਈ ਹੈ।
-- AI Toolkit ਵਿੱਚ ਟੈਮਪਲੇਟ ਸ਼ਾਮਲ ਹਨ (ਜਿਵੇਂ Python MCP ਸਰਵਰ ਟੈਮਪਲੇਟ) ਜੋ ਕਸਟਮ ਟੂਲ ਬਣਾਉਣ ਨੂੰ ਆਸਾਨ ਬਣਾਉਂਦੇ ਹਨ।
+- Microsoft Foundry Toolkit MCP ਸਰਵਰਾਂ ਅਤੇ ਉਨ੍ਹਾਂ ਦੇ ਟੂਲਾਂ ਦੀ ਵਰਤੋਂ ਕਰ ਸਕਦਾ ਹੈ।
+- ਤੁਸੀਂ ਬਦਲਦੀਆਂ ਲੋੜਾਂ ਅਨੁਸਾਰ ਏਜੰਟ ਦੀਆਂ ਸਮਰੱਥਾਵਾਂ ਵਧਾਉਣ ਲਈ MCP ਸਰਵਰਾਂ ਵਿੱਚ ਨਵੇਂ ਟੂਲ ਜੋੜ ਸਕਦੇ ਹੋ।
+- Microsoft Foundry Toolkit ਵਿੱਚ ਕਸਟਮ ਟੂਲ ਬਣਾਉਣ ਲਈ MCP ਸਰਵਰ ਟੈਂਪਲੇਟ ਸ਼ਾਮਲ ਹਨ।
 
-## ਹੋਰ ਸਰੋਤ
+## ਆਪਣੀ ਸਮਝ ਦੀ ਜਾਂਚ ਕਰੋ
 
-- [AI Toolkit ਦਸਤਾਵੇਜ਼](https://aka.ms/AIToolkit/doc)
+ਚੱਲਦੇ ਸਰਵਰ ਵਿੱਚ ਟੂਲ ਸ਼ਾਮਲ ਕਰਨ ਤੋਂ ਬਾਅਦ, ਤੁਹਾਨੂੰ ਕੀ ਕਰਨਾ ਚਾਹੀਦਾ ਹੈ?
+ਸਰਵਰ ਨੂੰ ਮੁੜ ਚਾਲੂ ਕਰੋ, ਫਿਰ ਜਾਂਚੋ ਕਿ ਹੋਸਟ ਨਵੇਂ ਟੂਲ ਨੂੰ ਖੋਜਦਾ ਅਤੇ ਵਰਤਦਾ ਹੈ।
 
-## ਅਗਲਾ ਕਦਮ
-- ਅਗਲਾ: [ਟੈਸਟਿੰਗ ਅਤੇ ਡੀਬੱਗਿੰਗ](../08-testing/README.md)
+## ਵਾਧੂ ਸਰੋਤ
+
+- [Microsoft Foundry Toolkit ਦਸਤਾਵੇਜ਼](https://aka.ms/AIToolkit/doc)
+
+## ਅੱਗੇ ਕੀ
+
+ਵਾਪਸ ਜਾਓ [ਸਿੱਖਣ ਦੇ ਰਾਹ ਉੱਤੇ](../README.md#your-learning-path) ਜਾਰੀ ਰੱਖਣ ਲਈ
+ਮੁੱਖ ਸਬਕ ਅਤੇ ਸੁਰੱਖਿਆ ਪੜਾਅ।
 
 ---
 

@@ -1,209 +1,112 @@
-# 🐙 Módulo 4: Desenvolvimento Prático de MCP - Servidor Personalizado de Clone do GitHub
+# Laboratório 4: Automatize um fluxo de trabalho do GitHub e do VS Code
 
-![Duration](https://img.shields.io/badge/Duration-30_minutes-blue?style=flat-square)
-![Difficulty](https://img.shields.io/badge/Difficulty-Intermediate-orange?style=flat-square)
-![MCP](https://img.shields.io/badge/MCP-Custom%20Server-purple?style=flat-square&logo=github)
-![VS Code](https://img.shields.io/badge/VS%20Code-Integration-blue?style=flat-square&logo=visualstudiocode)
-![GitHub Copilot](https://img.shields.io/badge/GitHub%20Copilot-Agent%20Mode-green?style=flat-square&logo=github)
+Crie ferramentas MCP que clonam um repositório do GitHub explicitamente autorizado e abrem
+a pasta resultante no VS Code com o MCP SDK **2.3.0**.
+Esta lição tem como alvo [a especificação MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+**Nível:** Intermediário. **Duração:** 45–90 minutos, sem incluir configuração, downloads
+e provisionamento na nuvem.
 
-> **⚡ Início Rápido:** Construa um servidor MCP pronto para produção que automatiza a clonagem de repositórios do GitHub e a integração com o VS Code em apenas 30 minutos!
+## Objetivos de aprendizagem
 
-## 🎯 Objetivos de Aprendizagem
+- Separe a intenção do modelo da autorização do operador.
+- Restrinja o acesso ao sistema de arquivos e aos processos antes de adicionar ferramentas a um agente.
+- Retorne resultados tipados e erros de execução explícitos.
+- Teste ferramentas com efeitos colaterais por meio de rotas MCP reais e fixtures isoladas.
+- Diferencie o código didático local de um serviço de produção autenticado.
 
-Ao final deste laboratório, você será capaz de:
+## Pré-requisitos
 
-- ✅ Criar um servidor MCP personalizado para fluxos de trabalho de desenvolvimento do mundo real
-- ✅ Implementar funcionalidade de clonagem de repositórios GitHub via MCP
-- ✅ Integrar servidores MCP personalizados com VS Code e Agent Builder
-- ✅ Usar o Modo Agente do GitHub Copilot com ferramentas MCP personalizadas
-- ✅ Testar e implantar servidores MCP personalizados em ambientes de produção
+Conclua [os Laboratórios 1 a 3](../README.md#learning-path). Instale o CPython **3.13.17**
+e o Git. Para iniciar o editor de fato, também é necessário ter o VS Code ou o VS Code
+Insiders e a aprovação explícita do operador. A depuração usa o debugpy, que é opcional,
+**1.8.22** e o [Inspector **2.18.0**](../inspector/README.md).
+Não é necessária uma assinatura de modelo para os testes.
 
-## 📋 Pré-requisitos
+## Projete as ferramentas
 
-- Conclusão dos Laboratórios 1-3 (fundamentos e desenvolvimento avançado de MCP)
-- Assinatura do GitHub Copilot ([cadastro gratuito disponível](https://github.com/github-copilot/signup))
-- VS Code com as extensões Microsoft Foundry Toolkit e GitHub Copilot instaladas
-- Git CLI instalado e configurado
+Leia [src/server.py](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/server.py). Ele fornece
+`git_clone_repo` e `open_in_vscode`; a ferramenta de clima copiada foi removida.
+As ferramentas retornam modelos Pydantic para que os clientes recebam saídas legíveis por máquina.
 
-## 🏗️ Visão Geral do Projeto
+O operador (a pessoa que executa o servidor) configura um diretório dedicado já existente
+`MCP_WORKSPACE`. Uma lista de permissões é um conjunto explícito de valores permitidos.
+Todas as pastas solicitadas devem ser resolvidas estritamente dentro dele. A clonagem também
+exige uma URL HTTPS exata do GitHub em `MCP_ALLOWED_REPOSITORIES`.
+Os destinos existentes são rejeitados. O processo do Git não busca submódulos recursivamente
+e tem um tempo limite limitado. Nenhum shell é usado.
 
-### **Desafio de Desenvolvimento do Mundo Real**
-Como desenvolvedores, usamos frequentemente o GitHub para clonar repositórios e abri-los no VS Code ou VS Code Insiders. Este processo manual envolve:
-1. Abrir terminal/prompt de comando
-2. Navegar até o diretório desejado
-3. Executar o comando `git clone`
-4. Abrir o VS Code no diretório clonado
+Abrir um projeto é um efeito colateral separado. Exija `MCP_ALLOW_EDITOR=1`
+e um executável nativo confiável em `MCP_VSCODE_EXE` ou
+`MCP_VSCODE_INSIDERS_EXE`. As ferramentas não transformam um caminho fornecido pelo modelo em
+um comando de shell nem dependem das associações de arquivos do Windows.
 
-**Nossa solução MCP simplifica tudo isso em um único comando inteligente!**
+Uma anotação como `destructiveHint: false` é metadado descritivo, não
+uma concessão de autorização. Uma implantação autenticada ainda precisa de permissões por usuário
+e de um fluxo de confirmação antes de clonar ou iniciar um editor.
 
-### **O Que Você Vai Construir**
-Um **Servidor MCP de Clone do GitHub** (`git_mcp_server`) que oferece:
+## Execute o exemplo
 
-| Recurso | Descrição | Benefício |
-|---------|-------------|---------|
-| 🔄 **Clonagem Inteligente de Repositórios** | Clona repositórios GitHub com validação | Verificação automática de erros |
-| 📁 **Gerenciamento Inteligente de Diretórios** | Verifica e cria diretórios com segurança | Evita sobrescritas |
-| 🚀 **Integração Cross-Platform com VS Code** | Abre projetos no VS Code/Insiders | Transição perfeita no fluxo de trabalho |
-| 🛡️ **Tratamento Robusto de Erros** | Trata problemas de rede, permissões e caminhos | Confiabilidade pronta para produção |
+Siga [as instruções e os comandos exatos do exemplo](code/github_mcp_server/README.md).
+Por padrão, a descoberta funciona, mas ambas as ferramentas recusam efeitos colaterais. Mantenha esse
+padrão enquanto explora os esquemas e os resultados de erro no Inspector.
+Experimente `git_clone_repo` com uma URL HTTPS do GitHub e uma nova pasta relativa
+sem configurar uma lista de permissões. Espere um erro informando que o repositório não está
+em `MCP_ALLOWED_REPOSITORIES`; nenhuma clonagem deve ser iniciada.
 
----
+Para o Agent Builder para desktop ou o modo de agente do Copilot, adicione manualmente o endpoint
+Streamable HTTP local ou configure o processo stdio. Use somente uma versão do host
+que ofereça suporte ao protocolo desejado e aprove apenas as ferramentas pretendidas.
+Escolha um modelo disponível na sua conta; não dependa de um nome de modelo do
+workshop antigo.
 
-## 📖 Implementação Passo a Passo
+Depois que o operador configurar o espaço de trabalho, a lista de permissões de repositórios e o editor,
+um exemplo de prompt é:
 
-### Passo 1: Criar Agente GitHub no Agent Builder
-
-1. **Inicie o Agent Builder** através da extensão Microsoft Foundry Toolkit
-2. **Crie um novo agente** com a seguinte configuração:
-   ```
-   Agent Name: GitHubAgent
-   ```
-
-3. **Inicie o servidor MCP personalizado:**
-   - Navegue em **Ferramentas** → **Adicionar Ferramenta** → **Servidor MCP**
-   - Selecione **"Criar um novo Servidor MCP"**
-   - Escolha o **template Python** para máxima flexibilidade
-   - **Nome do Servidor:** `git_mcp_server`
-
-### Passo 2: Configurar o Modo Agente do GitHub Copilot
-
-1. **Abra o GitHub Copilot** no VS Code (Ctrl/Cmd + Shift + P → "GitHub Copilot: Abrir")
-2. **Selecione o Modelo de Agente** na interface do Copilot
-3. **Escolha o modelo Claude 3.7** para capacidades avançadas de raciocínio
-4. **Habilite a integração MCP** para acesso às ferramentas
-
-> **💡 Dica Profissional:** Claude 3.7 oferece compreensão superior dos fluxos de trabalho de desenvolvimento e padrões de tratamento de erros.
-
-### Passo 3: Implementar Funcionalidade Central do Servidor MCP
-
-**Use o prompt detalhado a seguir com o Modo Agente do GitHub Copilot:**
-
-```
-Create two MCP tools with the following comprehensive requirements:
-
-🔧 TOOL A: clone_repository
-Requirements:
-- Clone any GitHub repository to a specified local folder
-- Return the absolute path of the successfully cloned project
-- Implement comprehensive validation:
-  ✓ Check if target directory already exists (return error if exists)
-  ✓ Validate GitHub URL format (https://github.com/user/repo)
-  ✓ Verify git command availability (prompt installation if missing)
-  ✓ Handle network connectivity issues
-  ✓ Provide clear error messages for all failure scenarios
-
-🚀 TOOL B: open_in_vscode
-Requirements:
-- Open specified folder in VS Code or VS Code Insiders
-- Cross-platform compatibility (Windows/Linux/macOS)
-- Use direct application launch (not terminal commands)
-- Auto-detect available VS Code installations
-- Handle cases where VS Code is not installed
-- Provide user-friendly error messages
-
-Additional Requirements:
-- Follow MCP 1.9.3 best practices
-- Include proper type hints and documentation
-- Implement logging for debugging purposes
-- Add input validation for all parameters
-- Include comprehensive error handling
+```text
+Clone the approved repository into a new lesson-project folder.
+Show the result and ask before opening that folder in the editor.
+Don't change, commit, push, or deploy anything in the cloned repository.
 ```
 
-### Passo 4: Teste Seu Servidor MCP
+Os prompts de ferramentas não substituem a confirmação imposta pelo host. Não forneça
+credenciais nem execute este prompt em um repositório real durante a validação
+automatizada.
 
-#### 4a. Teste no Agent Builder
+## Teste sem alterações externas
 
-1. **Execute a configuração de debug** no Agent Builder
-2. **Configure seu agente com este prompt de sistema:**
+No [ambiente de validação na raiz do módulo](../README.md#install-and-test-the-complete-module):
 
-```
-SYSTEM_PROMPT:
-You are my intelligent coding repository assistant. You help developers efficiently clone GitHub repositories and set up their development environment. Always provide clear feedback about operations and handle errors gracefully.
-```
-
-3. **Teste com cenários de usuário realistas:**
-
-```
-USER_PROMPT EXAMPLES:
-
-Scenario : Basic Clone and Open
-"Clone {Your GitHub Repo link such as https://github.com/kinfey/GHCAgentWorkshop
- } and save to {The global path you specify}, then open it with VS Code Insiders"
+```powershell
+& $python -m pytest -q tests\test_tools.py tests\test_protocol.py
 ```
 
-![Agent Builder Testing](../../../../translated_images/pt-BR/DebugAgent.81d152370c503241.webp)
+O teste do Git cria e clona um repositório local temporário. Ele substitui apenas
+a origem remota do GitHub, para que o Git e o sistema de arquivos reais sejam executados
+dentro da fixture. O teste do editor captura a invocação exata do processo nativo
+sem abrir um aplicativo. Casos de destino repetido, URL inválida, escape de caminho,
+permissão e tempo limite retornam erros explícitos pelo MCP.
 
-**Resultados Esperados:**
-- ✅ Clone bem-sucedido com confirmação do caminho
-- ✅ Abertura automática do VS Code
-- ✅ Mensagens de erro claras para cenários inválidos
-- ✅ Tratamento adequado de casos extremos
+Esses testes não comprovam uma clonagem real do GitHub nem o funcionamento da interface gráfica. Execute essas
+verificações somente com permissão separada, em um diretório dedicado. Consulte os
+[limites de produção](../README.md#connect-and-deploy-safely) antes de implantar
+qualquer serviço que inicie processos.
 
-#### 4b. Teste no MCP Inspector
+## Verifique e solucione problemas
 
+Por que o prompt de exemplo não é autorização suficiente? O modelo pode solicitar
+uma ferramenta, mas o servidor impõe o espaço de trabalho, a lista de permissões de URLs e a opção de
+editor; um host de produção também precisa de confirmação específica do usuário. Se uma chamada
+for recusada após a aprovação, verifique a URL exata, o espaço de trabalho existente e a
+pasta relativa usando as [instruções do exemplo](code/github_mcp_server/README.md#troubleshooting).
 
-![MCP Inspector Testing](../../../../translated_images/pt-BR/DebugInspector.eb5c95f94c69a8ba.webp)
+## Resultados do workshop
 
----
-
-
-
-**🎉 Parabéns!** Você criou com sucesso um servidor MCP prático e pronto para produção que resolve desafios reais de fluxo de trabalho de desenvolvimento. Seu servidor personalizado de clone do GitHub demonstra o poder do MCP para automatizar e melhorar a produtividade dos desenvolvedores.
-
-### 🏆 Conquistas Desbloqueadas:
-- ✅ **Desenvolvedor MCP** - Criou servidor MCP personalizado
-- ✅ **Automatizador de Fluxos** - Otimizou processos de desenvolvimento  
-- ✅ **Especialista em Integração** - Conectou múltiplas ferramentas de desenvolvimento
-- ✅ **Pronto para Produção** - Desenvolveu soluções implantáveis
-
----
-
-## 🎓 Conclusão do Workshop: Sua Jornada com o Model Context Protocol
-
-**Caro participante do Workshop,**
-
-Parabéns por completar todos os quatro módulos do workshop Model Context Protocol! Você avançou muito desde a compreensão dos conceitos básicos do Microsoft Foundry Toolkit até a construção de servidores MCP prontos para produção que resolvem desafios reais de desenvolvimento.
-
-### 🚀 Recapitulação do Seu Caminho de Aprendizagem:
-
-**[Módulo 1](../lab1/README.md)**: Você começou explorando os fundamentos do Microsoft Foundry Toolkit, testes de modelos e criando seu primeiro agente de IA.
-
-**[Módulo 2](../lab2/README.md)**: Aprendeu a arquitetura MCP, integrou o Playwright MCP e construiu seu primeiro agente de automação de navegador.
-
-**[Módulo 3](../lab3/README.md)**: Avançou para o desenvolvimento de servidores MCP personalizados com o servidor MCP de clima e dominou ferramentas de depuração.
-
-**[Módulo 4](../lab4/README.md)**: Aplicou tudo para criar uma ferramenta prática de automação de fluxo de trabalho de repositório GitHub.
-
-### 🌟 O Que Você Dominou:
-
-- ✅ **Ecossistema Microsoft Foundry Toolkit**: Modelos, agentes e padrões de integração
-- ✅ **Arquitetura MCP**: Design cliente-servidor, protocolos de transporte e segurança
-- ✅ **Ferramentas de Desenvolvedor**: Do Playground ao Inspector até a implantação em produção
-- ✅ **Desenvolvimento Personalizado**: Construção, teste e implantação de seus próprios servidores MCP
-- ✅ **Aplicações Práticas**: Solução de desafios reais de fluxo de trabalho com IA
-
-### 🔮 Seus Próximos Passos:
-
-1. **Construa Seu Próprio Servidor MCP**: Aplique essas habilidades para automatizar seus fluxos personalizados
-2. **Participe da Comunidade MCP**: Compartilhe suas criações e aprenda com outros
-3. **Explore Integração Avançada**: Conecte servidores MCP a sistemas empresariais
-4. **Contribua para Open Source**: Ajude a melhorar as ferramentas e documentação MCP
-
-Lembre-se, este workshop é apenas o começo. O ecossistema Model Context Protocol está evoluindo rapidamente, e você está agora equipado para estar na vanguarda das ferramentas de desenvolvimento impulsionadas por IA.
-
-**Obrigado por sua participação e dedicação ao aprendizado!**
-
-Esperamos que este workshop tenha despertado ideias que transformarão a forma como você cria e interage com ferramentas de IA na sua jornada de desenvolvimento.
-
-**Boas codificações!**
-
----
-
-## O Que Vem a Seguir
-
-Parabéns por completar todos os laboratórios do Módulo 10!
-
-- Voltar para: [Visão Geral do Módulo 10](../README.md)
-- Continuar para: [Módulo 11: Laboratórios Práticos de Servidor MCP](../../11-MCPServerHandsOnLabs/README.md)
+Você praticou a seleção de modelos, a descoberta moderna de ferramentas, a automação do navegador,
+recursos tipados de clima e ferramentas de fluxo de trabalho com autorização.
+Anterior: [Laboratório 3: Crie e depure um servidor de clima](../lab3/README.md).
+Continue para
+[o Módulo 11](../../11-MCPServerHandsOnLabs/README.md), ou consulte novamente a
+[visão geral do Módulo 10](../README.md).
 
 ---
 

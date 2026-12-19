@@ -1,287 +1,225 @@
-# Implementação Prática
+# Implementação prática
 
-[![Como Construir, Testar e Implantar Apps MCP com Ferramentas e Fluxos de Trabalho Reais](../../../translated_images/pt-PT/05.64bea204e25ca891.webp)](https://youtu.be/vCN9-mKBDfQ)
+[![Criar, testar e implementar aplicações MCP](../../../translated_images/pt-PT/05.64bea204e25ca891.webp)](https://youtu.be/vCN9-mKBDfQ)
 
-_(Clique na imagem acima para ver o vídeo desta lição)_
+Use o código-fonte versionado abaixo quando o vídeo apresentar sintaxe antiga do SDK.
 
-A implementação prática é onde o poder do Model Context Protocol (MCP) se torna tangível. Embora compreender a teoria e a arquitetura por detrás do MCP seja importante, o verdadeiro valor surge quando aplica estes conceitos para construir, testar e implantar soluções que resolvem problemas do mundo real. Este capítulo faz a ponte entre o conhecimento conceptual e o desenvolvimento prático, guiando-o no processo de dar vida a aplicações baseadas em MCP.
+Este capítulo transforma conceitos do MCP em ferramentas, recursos, prompts e
+clientes funcionais. Comece com um exemplo local, teste o comportamento do protocolo e, em seguida,
+considere os controlos adicionais necessários para uma implementação remota.
 
-Quer esteja a desenvolver assistentes inteligentes, a integrar IA em fluxos de trabalho empresariais, ou a construir ferramentas personalizadas para processamento de dados, o MCP oferece uma base flexível. O seu design independente da linguagem e os SDKs oficiais para linguagens de programação populares tornam-no acessível a uma ampla gama de programadores. Tirando partido destes SDKs, pode prototipar rapidamente, iterar e escalar as suas soluções através de diferentes plataformas e ambientes.
+Esta lição tem como alvo a [especificação MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Nas secções seguintes, encontrará exemplos práticos, código de exemplo, e estratégias de implantação que demonstram como implementar MCP em C#, Java com Spring, TypeScript, JavaScript e Python. Aprenderá também a depurar e testar os seus servidores MCP, gerir APIs, e implantar soluções na cloud utilizando Azure. Estes recursos práticos foram concebidos para acelerar a sua aprendizagem e ajudá-lo a construir com confiança aplicações MCP robustas e prontas para produção.
+**Nível:** Intermédio. **Tempo de prática estimado:** 60–120 minutos,
+sem contar a configuração, as transferências e o aprovisionamento na cloud.
 
-## Visão Geral
+## Antes de começar
 
-Esta lição foca-se nos aspetos práticos da implementação MCP em múltiplas linguagens de programação. Exploraremos como usar os SDKs MCP em C#, Java com Spring, TypeScript, JavaScript e Python para construir aplicações robustas, depurar e testar servidores MCP, e criar recursos, prompts e ferramentas reutilizáveis.
+Conclua primeiro as lições de [testes](../03-GettingStarted/08-testing/README.md) e
+[implementação](../03-GettingStarted/09-deployment/README.md) .
+Deverá conseguir executar um servidor local, usar um cliente para chamar uma ferramenta e
+explicar por que motivo o acesso remoto requer autenticação e autorização. Escolha
+uma linguagem que consiga ler; não precisa de instalar todos os ambientes de execução.
 
-## Objetivos de Aprendizagem
+Um **SDK** (kit de desenvolvimento de software) é um conjunto de bibliotecas para criar
+software. **stdio** (entrada/e saída padrão) permite que um cliente troque mensagens
+com um processo que inicia. Uma **cache** armazena um resultado para possível reutilização; os
+metadados da cache indicam a um cliente se pode reutilizar o resultado e durante quanto tempo. Um
+**gateway** situa-se entre um cliente e um servidor e pode verificar ou encaminhar pedidos
+de rede.
+
+## Objetivos de aprendizagem
 
 No final desta lição, será capaz de:
 
-- Implementar soluções MCP utilizando SDKs oficiais em várias linguagens de programação
-- Depurar e testar servidores MCP de forma sistemática
-- Criar e usar funcionalidades do servidor (Recursos, Prompts e Ferramentas)
-- Projetar fluxos de trabalho MCP eficazes para tarefas complexas
-- Otimizar implementações MCP para desempenho e fiabilidade
+- Implementar funcionalidades MCP com um SDK oficial.
+- Depurar e testar interações reais entre cliente e servidor.
+- Criar ferramentas, recursos e prompts reutilizáveis.
+- Conceber um fluxo de trabalho que combine várias ferramentas.
+- Explicar a paginação, o tratamento de falhas e os limites da implementação remota.
 
-## Recursos dos SDKs Oficiais
+## Prática: escolha um exemplo
 
-O Model Context Protocol oferece SDKs oficiais para várias linguagens (alinhados com a [Especificação MCP 2025-11-25](https://spec.modelcontextprotocol.io/specification/2025-11-25/)):
+1. Selecione uma linha e siga as instruções de configuração e teste. Python é um
+   bom ponto de partida se quiser ver um servidor e um cliente em conjunto.
+2. Localize uma ferramenta registada e acompanhe os respetivos argumentos na chamada do cliente
+   e no resultado. Em seguida, procure um recurso ou prompt, caso o exemplo disponibilize algum.
+3. Execute um teste com uma entrada inválida nos testes do exemplo. Identifique se a
+   falha é um erro de validação, um erro da ferramenta ou um problema de ligação.
+4. Regresse aqui para o exercício e para o teste de conhecimentos abaixo.
 
-- [SDK C#](https://github.com/modelcontextprotocol/csharp-sdk)
-- [SDK Java com Spring](https://github.com/modelcontextprotocol/java-sdk) **Nota:** requer dependência do [Project Reactor](https://projectreactor.io). (Veja [discussão issue 246](https://github.com/orgs/modelcontextprotocol/discussions/246).)
+Os ficheiros README dos exemplos usam comandos do PowerShell; execute-os nas
+diretorias indicadas. A configuração e as dependências variam consoante a linguagem.
+
+| Exemplo | SDK de destino | Ambiente de execução de destino | Foco |
+| --- | --- | --- | --- |
+| [C#](samples/csharp/README.md) | `ModelContextProtocol` `2.4.1` | SDK .NET `10.0.404` | Servidor HTTP e orquestração local do Aspire |
+| [Java](samples/java/containerapp/README.md) | SDK Java `2.2.0`, Spring AI `2.1.0` | JDK `25.0.5.1+2`, Maven `3.9.16` | Integração com Spring e limites dos fornecedores |
+| [JavaScript](samples/javascript/README.md) | Servidor modular/cliente `2.4.0` | Node.js `26.14.0` | Ferramenta de conclusão, modelo de recurso, eventos |
+| [TypeScript](samples/typescript/README.md) | Servidor modular/cliente `2.4.0` | Node.js `26.14.0` | Equivalente tipado e testes partilhados do protocolo |
+| [Python](samples/python/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | Ferramentas, recursos, prompts, cliente completo |
+| [Paginação](pagination/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | Páginas de catálogo limitadas e cursores validados |
+| [Caching](caching/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | `ttlMs` e `cacheScope` sugestões, modos de cache, armazenamentos partilhados |
+
+Estes são alvos de validação, não uma garantia de que todos os anfitriões ou
+serviços externos suportem esta revisão. As versões dos SDK e as revisões do protocolo são
+números de versão diferentes. Siga as instruções de configuração e os dados de cada exemplo.
+
+As ferramentas de conclusão de Node e Python usam `demo-model` e respostas simuladas.
+Não contactam um fornecedor nem demonstram a qualidade, latência ou utilização de tokens
+de um modelo real. Os testes simulam os limites dos fornecedores, quando aplicável; as chamadas à cloud
+em tempo real são verificações separadas.
+
+Referências oficiais:
+
+- [Descrição geral dos SDK](https://modelcontextprotocol.io/docs/sdk)
+- [SDK# de C](https://github.com/modelcontextprotocol/csharp-sdk)
+- [SDK Java](https://github.com/modelcontextprotocol/java-sdk)
 - [SDK TypeScript](https://github.com/modelcontextprotocol/typescript-sdk)
 - [SDK Python](https://github.com/modelcontextprotocol/python-sdk)
-- [SDK Kotlin](https://github.com/modelcontextprotocol/kotlin-sdk)
-- [SDK Go](https://github.com/modelcontextprotocol/go-sdk)
-
-## Trabalhar com os SDKs MCP
-
-Esta secção fornece exemplos práticos de implementação MCP em várias linguagens de programação. Pode encontrar código de exemplo no diretório `samples` organizado por linguagem.
-
-### Exemplos Disponíveis
-
-O repositório inclui [implementações de exemplo](../../../04-PracticalImplementation/samples) nas seguintes linguagens:
-
-- [C#](./samples/csharp/README.md)
-- [Java com Spring](./samples/java/containerapp/README.md)
-- [TypeScript](./samples/typescript/README.md)
-- [JavaScript](./samples/javascript/README.md)
-- [Python](./samples/python/README.md)
-
-Cada exemplo demonstra conceitos chave do MCP e padrões de implementação para essa linguagem e ecossistema específicos.
-
-### Guias Práticos
-
-Guias adicionais para implementação prática MCP:
-
-- [Paginação e Conjuntos de Resultados Grandes](./pagination/README.md) - Gerir paginação baseada em cursor para ferramentas, recursos e grandes conjuntos de dados
-
-## Funcionalidades Principais do Servidor
-
-Os servidores MCP podem implementar qualquer combinação destas funcionalidades:
-
-### Recursos
-
-Os recursos fornecem contexto e dados para o utilizador ou modelo de IA usar:
-
-- Repositórios de documentos
-- Bases de conhecimento
-- Fontes de dados estruturados
-- Sistemas de ficheiros
-
-### Prompts
-
-Prompts são mensagens e fluxos de trabalho modelados para os utilizadores:
-
-- Templates de conversação pré-definidos
-- Padrões de interação guiada
-- Estruturas de diálogo especializadas
-
-### Ferramentas
-
-Ferramentas são funções que o modelo de IA pode executar:
-
-- Utilitários de processamento de dados
-- Integrações com APIs externas
-- Capacidades computacionais
-- Funcionalidade de pesquisa
-
-## Implementações de Exemplo: Implementação em C#
-
-O repositório oficial do SDK C# contém várias implementações de exemplo que demonstram diferentes aspetos do MCP:
-
-- **Cliente MCP Básico**: Exemplo simples que mostra como criar um cliente MCP e chamar ferramentas
-- **Servidor MCP Básico**: Implementação mínima de servidor com registo básico de ferramentas
-- **Servidor MCP Avançado**: Servidor completo com registo de ferramentas, autenticação e tratamento de erros
-- **Integração ASP.NET**: Exemplos que demonstram a integração com ASP.NET Core
-- **Padrões de Implementação de Ferramentas**: Vários padrões para implementar ferramentas com diferentes níveis de complexidade
-
-O SDK MCP C# está em pré-visualização e as APIs podem mudar. Vamos atualizar continuamente este blog à medida que o SDK evolui.
-
-### Funcionalidades Principais
-
-- [Nuget MCP C# ModelContextProtocol](https://www.nuget.org/packages/ModelContextProtocol)
-- Construir o seu [primeiro Servidor MCP](https://devblogs.microsoft.com/dotnet/build-a-model-context-protocol-mcp-server-in-csharp/).
-
-Para amostras completas de implementação em C#, visite o [repositório oficial de amostras do SDK C#](https://github.com/modelcontextprotocol/csharp-sdk)
-
-## Implementação de exemplo: Implementação Java com Spring
-
-O SDK Java com Spring oferece opções robustas para implementação MCP com funcionalidades ao nível empresarial.
-
-### Funcionalidades Principais
-
-- Integração com o Spring Framework
-- Forte segurança de tipos
-- Suporte a programação reativa
-- Gestão completa de erros
-
-Para uma amostra completa de implementação Java com Spring, veja [exemplo Java com Spring](samples/java/containerapp/README.md) no diretório de exemplos.
-
-## Implementação de exemplo: Implementação JavaScript
-
-O SDK JavaScript oferece uma abordagem leve e flexível para implementação MCP.
-
-### Funcionalidades Principais
-
-- Suporte para Node.js e browsers
-- API baseada em Promises
-- Integração fácil com Express e outros frameworks
-- Suporte a WebSocket para streaming
-
-Para uma amostra completa de implementação JavaScript, veja [exemplo JavaScript](samples/javascript/README.md) no diretório de exemplos.
-
-## Implementação de exemplo: Implementação Python
-
-O SDK Python oferece uma abordagem Pythonica à implementação MCP com integrações excelentes em frameworks ML.
-
-### Funcionalidades Principais
-
-- Suporte async/await com asyncio
-- Integração FastAPI``
-- Registo simples de ferramentas
-- Integração nativa com bibliotecas populares de ML
-
-Para uma amostra completa de implementação Python, veja [exemplo Python](samples/python/README.md) no diretório de exemplos.
-
-## Gestão de API
-
-O Azure API Management é uma excelente solução para proteger servidores MCP. A ideia é colocar uma instância do Azure API Management em frente ao seu servidor MCP e deixar que ela trate funcionalidades que provavelmente desejará, como:
-
-- limitação de taxa
-- gestão de tokens
-- monitorização
-- balanceamento de carga
-- segurança
-
-### Exemplo Azure
-
-Aqui está um exemplo Azure a fazer exatamente isso, ou seja, [criar um Servidor MCP e protegê-lo com Azure API Management](https://github.com/Azure-Samples/remote-mcp-apim-functions-python).
-
-Veja como ocorre o fluxo de autorização na imagem abaixo:
-
-![APIM-MCP](https://github.com/Azure-Samples/remote-mcp-apim-functions-python/blob/main/mcp-client-authorization.gif?raw=true)
-
-Na imagem precedente, acontece o seguinte:
-
-- A autenticação/autorização ocorre usando Microsoft Entra.
-- O Azure API Management atua como gateway e usa políticas para direcionar e gerir o tráfego.
-- O Azure Monitor regista todas as requisições para análise futura.
-
-#### Fluxo de Autorização
-
-Vamos analisar o fluxo de autorização em mais detalhe:
-
-![Sequence Diagram](https://github.com/Azure-Samples/remote-mcp-apim-functions-python/blob/main/infra/app/apim-oauth/diagrams/images/mcp-client-auth.png?raw=true)
-
-#### Especificação de Autorização MCP
-
-Saiba mais sobre a [especificação de Autorização MCP](https://spec.modelcontextprotocol.io/specification/2025-11-25/basic/authorization/)
-
-## Implantar Servidor MCP Remoto no Azure
-
-Vamos ver se conseguimos implantar o exemplo que mencionámos antes:
-
-1. Clone o repositório
-
-    ```bash
-    git clone https://github.com/Azure-Samples/remote-mcp-apim-functions-python.git
-    cd remote-mcp-apim-functions-python
-    ```
-
-1. Registe o fornecedor de recursos `Microsoft.App`.
-
-   - Se estiver a usar Azure CLI, execute `az provider register --namespace Microsoft.App --wait`.
-   - Se estiver a usar Azure PowerShell, execute `Register-AzResourceProvider -ProviderNamespace Microsoft.App`. Depois execute `(Get-AzResourceProvider -ProviderNamespace Microsoft.App).RegistrationState` após algum tempo para verificar se o registo está completo.
-
-1. Execute este comando [azd](https://aka.ms/azd) para provisionar o serviço API Management, a função app (com código) e todos os outros recursos Azure necessários
-
-    ```shell
-    azd up
-    ```
-
-    Este comando deverá implantar todos os recursos na cloud no Azure
-
-### Testar o seu servidor com MCP Inspector
-
-1. Numa **nova janela do terminal**, instale e execute o MCP Inspector
-
-    ```shell
-    npx @modelcontextprotocol/inspector
-    ```
-
-    Deverá ver uma interface semelhante a:
-
-    ![Conectar ao inspetor Node](../../../translated_images/pt-PT/connect.141db0b2bd05f096.webp)
-
-1. CTRL clique para carregar a app web MCP Inspector a partir do URL apresentado pela aplicação (ex.: [http://127.0.0.1:6274/#resources](http://127.0.0.1:6274/#resources))
-1. Defina o tipo de transporte para `SSE`
-1. Defina o URL para o seu endpoint SSE do API Management em execução apresentado após o comando `azd up` e **Conectar**:
-
-    ```shell
-    https://<apim-servicename-from-azd-output>.azure-api.net/mcp/sse
-    ```
-
-1. **Listar Ferramentas**. Clique numa ferramenta e **Executar Ferramenta**.  
-
-Se todos os passos tiverem funcionado, deve agora estar ligado ao servidor MCP e conseguir chamar uma ferramenta.
-
-## Servidores MCP para Azure
-
-[Remote-mcp-functions](https://github.com/Azure-Samples/remote-mcp-functions-dotnet): Este conjunto de repositórios são templates de início rápido para construir e implantar servidores MCP remotos personalizados usando Azure Functions com Python, C# .NET ou Node/TypeScript.
-
-Os exemplos fornecem uma solução completa que permite aos programadores:
-
-- Construir e executar localmente: desenvolver e depurar um servidor MCP numa máquina local
-- Implantar no Azure: implantar facilmente na cloud com um simples comando azd up
-- Ligar a partir de clientes: conectar ao servidor MCP a partir de vários clientes incluindo o modo agente Copilot do VS Code e a ferramenta MCP Inspector
-
-### Funcionalidades Principais
-
-- Segurança por design: o servidor MCP está protegido utilizando chaves e HTTPS
-- Opções de autenticação: suporta OAuth usando autenticação embutida e/ou API Management
-- Isolamento de rede: permite isolamento de rede usando Azure Virtual Networks (VNET)
-- Arquitetura serverless: usa Azure Functions para execução escalável e orientada a eventos
-- Desenvolvimento local: suporte abrangente para desenvolvimento e debugging local
-- Implantação simples: processo simplificado de implantação no Azure
-
-O repositório inclui todos os ficheiros de configuração necessários, código fonte e definições de infraestrutura para começar rapidamente com uma implementação de servidor MCP pronta para produção.
-
-- [Azure Remote MCP Functions Python](https://github.com/Azure-Samples/remote-mcp-functions-python) - Implementação exemplo MCP usando Azure Functions com Python
-
-- [Azure Remote MCP Functions .NET](https://github.com/Azure-Samples/remote-mcp-functions-dotnet) - Implementação exemplo MCP usando Azure Functions com C# .NET
-
-- [Azure Remote MCP Functions Node/Typescript](https://github.com/Azure-Samples/remote-mcp-functions-typescript) - Implementação exemplo MCP usando Azure Functions com Node/TypeScript.
-
-## Principais Conclusões
-
-- Os SDKs MCP fornecem ferramentas específicas por linguagem para implementar soluções MCP robustas
-- O processo de depuração e teste é crítico para aplicações MCP fiáveis
-- Templates de prompt reutilizáveis permitem interações consistentes com IA
-- Fluxos de trabalho bem desenhados podem orquestrar tarefas complexas usando múltiplas ferramentas
-- Implementar soluções MCP requer consideração sobre segurança, desempenho e gestão de erros
+- [Especificação atual](https://modelcontextprotocol.io/specification/2026-07-28/)
+
+## Implementar as primitivas do servidor
+
+**Os recursos** expõem contexto através de URIs. Liste recursos ou modelos de recurso,
+e, em seguida, leia um URI específico. O exemplo de Python expõe `models://` e um
+`greeting://{name}` modelo. O acesso aos recursos continua a precisar de autorização quando
+os dados não são públicos.
+
+**Os prompts** fornecem mensagens reutilizáveis que uma aplicação pode apresentar a um
+modelo. O `review_code` prompt de Python insere o código fornecido num pedido de revisão;
+não executa o código nem faz a revisão propriamente dita.
+
+**As ferramentas** expõem operações invocáveis com esquemas de entrada. Um modelo pode propor uma
+chamada, mas o anfitrião controla a execução, a aprovação do utilizador e o acesso. Valide
+os argumentos, autorize a operação pedida e devolva um erro visível em caso de
+falha. A validação do esquema, por si só, não autoriza uma ação.
+
+Leia o código-fonte associado em vez de copiar fragmentos antigos de `.tool(...)`, inicialização,
+ou chamadas de retorno do servidor para o cliente. Os exemplos de Node usam o registo modular do SDK
+e o ponto de entrada moderno `serveStdio` . O cliente de Python fixa
+a revisão e envia explicitamente a descoberta, evitando a cache de descoberta sintética
+fixada do SDK.
+
+## Testar o comportamento do protocolo
+
+O protocolo moderno não usa `initialize`,
+`notifications/initialized`, nem `Mcp-Session-Id`. Cada pedido inclui a sua
+versão e os metadados do cliente. Os servidores implementam `server/discover`, devolvem
+metadados do servidor e rejeitam revisões não suportadas.
+
+Os testes iniciam clientes e servidores reais. Alguns trocam mensagens entre
+processos através de stdio; outros enviam pedidos HTTP para um endereço de loopback, que
+permanece na sua própria máquina. Alguns testes também inspecionam as mensagens originais,
+incluindo o tipo de resultado e os metadados da cache, e não apenas a apresentação formatada do Inspector.
+Os testes da
+
+suite partilhada de Node instalam ambas as variantes da linguagem, compilam TypeScript
+e são executados uma vez a partir de JavaScript. A suite de Python também inicia os programas de paginação
+e caching. Siga os ficheiros README para obter os comandos exatos.
+
+Mantenha os registos fora de stdout nos servidores stdio. Diagnostique uma falha antes de repetir;
+repetir uma escrita sem uma chave de operação da aplicação e reconciliação pode
+repetir o seu efeito secundário. Uma chave de operação é um identificador que a aplicação
+usa para reconhecer novas tentativas da mesma escrita; para que essa proteção funcione, o servidor tem de a verificar e registar.
+Reconciliação significa verificar se a escrita já produziu efeito antes de decidir o que fazer a seguir. Para
+listagens maiores, consulte o
+exercício de [paginação](pagination/README.md).
+
+## Configuração do Inspector CLI
+
+O Inspector é uma ferramenta opcional para enviar pedidos a um servidor MCP; os
+testes de exemplo não precisam dele. Siga as instruções de [compilação a partir do código-fonte](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+para compilar o Inspector `2.18.0`, e depois defina o caminho da CLI no PowerShell:
+
+```powershell
+$env:INSPECTOR_CLI = $inspector
+```
+
+Regresse à diretoria do exemplo escolhido e execute os comandos da CLI nele documentados.
+Especifique sempre `--protocol-era modern`: os comandos ad hoc usam, caso contrário, o valor predefinido
+legacy. `--connect-timeout 15000` é indicado em milissegundos. Use uma única opção variádica
+`--tool-arg` para vários `key=value` argumentos.
+
+Isto compila a CLI, não a aplicação Web interativa. Use apenas
+dados de exemplo não sensíveis e reveja as dependências antes de usar dados privados.
+
+## Proteger uma implementação remota
+
+Os exemplos locais com stdio dependem do início de processos fidedignos. Colocar um deles atrás de um
+serviço de escuta de rede não acrescenta automaticamente autenticação nem autorização.
+Para Streamable HTTP, cada pedido precisa de `Mcp-Method` correspondente e, quando
+necessário, de `Mcp-Name` cabeçalhos. Um gateway tem de preservar o corpo e os metadados necessários,
+validar ou encaminhar o desafio de autenticação adequado e
+não voltar a introduzir o ID de sessão removido nem o fluxo `/sse` legacy.
+
+O Azure API Management é um exemplo de gateway. Pode aplicar políticas e
+limitar as taxas de pedidos, mas o servidor continua a ter de verificar se um token foi emitido
+para ele e se o autor da chamada pode executar a operação pedida. Não encaminhe diretamente para um serviço a jusante
+um token destinado a outro recurso.
+Remova as credenciais e os corpos de pedidos sensíveis dos registos.
+
+Faça este exercício de implementação depois de o exemplo local passar nos testes:
+
+1. Selecione o exemplo HTTP e documente a porta, o ponto final e o ambiente de execução reais.
+2. Empacote o código-fonte atual, não um modelo externo antigo que se suponha ser
+   compatível com o protocolo. Mantenha os segredos no armazenamento de segredos da plataforma.
+3. Configure HTTPS e autorização antes de abrir o acesso público. Verifique se
+   o token se destina a este servidor e concede apenas as permissões de que
+   o autor da chamada precisa.
+4. Configure o tratamento dos/cabeçalhos dos pedidos no gateway e limites para os tamanhos dos pedidos,
+   o tempo de execução e as taxas.
+5. A partir de um cliente SDK real, verifique a descoberta e uma operação permitida através
+   do gateway. Verifique também se a ausência de tokens, os públicos-alvo incorretos, as permissões insuficientes
+   e cabeçalhos de nome de método/em conflito falham.
+6. Teste a limpeza, a rotação de credenciais e a observabilidade sem registar
+   tokens nem conteúdo privado em bruto.
+
+Os exemplos locais não configuram uma implementação remota, um fornecedor de identidade
+nem políticas de gateway. Verifique cada um separadamente antes de expor um serviço.
+O aprovisionamento de recursos pode ter custos; use uma subscrição de teste e elimine os
+recursos.
+
+Consulte a [especificação de autorização](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+e as [lições de segurança](../02-Security/README.md) antes de implementar.
 
 ## Exercício
 
-Projete um fluxo de trabalho MCP prático que resolva um problema do mundo real no seu domínio:
+Conceba um fluxo de trabalho para um problema do seu domínio:
 
-1. Identifique 3-4 ferramentas que seriam úteis para resolver esse problema
-2. Crie um diagrama de fluxo mostrando como estas ferramentas interagem
-3. Implemente uma versão básica de uma das ferramentas usando a sua linguagem preferida
-4. Crie um template de prompt que ajude o modelo a usar eficazmente a sua ferramenta
+1. Identifique três ou quatro operações úteis e as permissões necessárias.
+2. Desenhe as interações entre o anfitrião, o fornecedor de modelos, o cliente MCP e o servidor.
+3. Implemente uma operação usando o padrão real do SDK de um exemplo executável.
+4. Adicione um prompt que descreva como utilizar a operação sem conceder autoridade adicional.
+5. Teste a execução com êxito, uma entrada inválida, uma recusa e um pedido repetido.
+6. Decida que estado precisa de um identificador explícito, de um prazo de validade ou de uma chave de operação.
 
-## Recursos Adicionais
+## Verifique os seus conhecimentos
 
----
+1. Qual é a diferença entre uma ferramenta, um recurso e um prompt?
+2. Porque é que a validação do esquema, por si só, não autoriza uma chamada de ferramenta?
+3. O que deve um cliente fazer com um cursor de paginação?
 
-## Próximo Passo
+**Verificação:** Uma ferramenta executa uma operação, um recurso fornece contexto e um
+prompt fornece mensagens reutilizáveis. A autorização decide separadamente se
+o autor da chamada pode executar a operação. Reenvie o cursor sem o alterar até
+o servidor não devolver um cursor seguinte.
 
-Seguir para: [Tópicos Avançados](../05-AdvancedTopics/README.md)
+## Resumo e próximos passos
+
+Acompanhou uma operação MCP local e considerou o que muda num limite de rede.
+Continue com os exercícios opcionais específicos de [paginação](pagination/README.md) e
+[caching](caching/README.md) e, em seguida, aplique o que
+aprendeu em
+[boas práticas](../08-BestPractices/README.md) e
+[estudos de caso](../09-CaseStudy/README.md). Para uma vertente opcional mais aprofundada, consulte
+[tópicos avançados](../05-AdvancedTopics/README.md).
+
+**Lição anterior:** [Implementar servidores MCP](../03-GettingStarted/09-deployment/README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
 **Aviso Legal**:
-Este documento foi traduzido usando o serviço de tradução por IA [Co-op Translator](https://github.com/Azure/co-op-translator). Embora nos esforcemos por garantir a precisão, por favor tenha em conta que traduções automáticas podem conter erros ou imprecisões. O documento original na sua língua nativa deve ser considerado a fonte autoritativa. Para informações críticas, recomenda-se tradução profissional humana. Não nos responsabilizamos por quaisquer mal-entendidos ou interpretações erradas decorrentes do uso desta tradução.
+Este documento foi traduzido utilizando o serviço de tradução automática [Co-op Translator](https://github.com/Azure/co-op-translator). Embora nos esforcemos pela precisão, esteja ciente de que traduções automáticas podem conter erros ou imprecisões. O documento original na sua língua nativa deve ser considerado a fonte autorizada. Para informações críticas, recomenda-se tradução profissional humana. Não nos responsabilizamos por quaisquer mal-entendidos ou interpretações incorretas resultantes da utilização desta tradução.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

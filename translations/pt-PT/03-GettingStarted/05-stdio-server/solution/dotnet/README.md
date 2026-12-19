@@ -1,133 +1,164 @@
-# Servidor MCP stdio - Solução .NET
+# Servidor MCP stdio — solução .NET
 
-> **⚠️ Importante**: Esta solução foi atualizada para utilizar o **transporte stdio**, conforme recomendado pela Especificação MCP 2025-06-18. O transporte SSE original foi descontinuado.
+Esta lição destina-se à [especificação MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) com o C# SDK 2.4.1.
 
-## Visão Geral
+## Descrição geral
 
-Esta solução .NET demonstra como construir um servidor MCP utilizando o transporte stdio atual. O transporte stdio é mais simples, mais seguro e oferece melhor desempenho do que a abordagem SSE descontinuada.
+Esta solução comunica através da entrada e saída padrão, em vez de abrir um listener HTTP. O SDK implementa a descoberta, os metadados de versão e capacidades por pedido e os `resultType` campos.
+
+## O que vai aprender
+
+Iniciar um servidor stdio e inspecionar as respetivas quatro ferramentas.
 
 ## Pré-requisitos
 
-- SDK .NET 9.0 ou superior
-- Conhecimento básico sobre injeção de dependências no .NET
+- [SDK .NET 10 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15)
+- [Node.js 26.14.0 LTS](https://nodejs.org/) para o Inspector 2.18.0
+- Conhecimentos básicos de injeção de dependências do .NET
+- Consulte a [lição sobre stdio](../../README.md).
 
-## Instruções de Configuração
+## Instruções de configuração
 
-### Passo 1: Restaurar dependências
+Execute estes comandos a partir deste diretório.
+
+### Passo 1: Restaurar as dependências
 
 ```bash
 dotnet restore
 ```
 
-### Passo 2: Construir o projeto
+### Passo 2: Compilar o projeto
 
 ```bash
 dotnet build
 ```
 
-## Executando o Servidor
+## Executar o servidor
 
-O servidor stdio funciona de forma diferente do antigo servidor baseado em HTTP. Em vez de iniciar um servidor web, ele se comunica através de stdin/stdout:
+O servidor stdio funciona de forma diferente do antigo servidor baseado em HTTP. Em vez de iniciar um servidor Web, comunica através de stdin/stdout:
 
 ```bash
 dotnet run
 ```
 
-**Importante**: O servidor parecerá estar travado - isso é normal! Ele está aguardando mensagens JSON-RPC via stdin.
+**Importante**: O servidor parecerá ficar bloqueado — isto é normal! Está à espera de mensagens JSON-RPC provenientes de stdin.
+O servidor regista os nomes e números fornecidos em stderr. Utilize
+exemplos não confidenciais e reveja os registos antes de os partilhar.
 
-## Testando o Servidor
+## Testar o servidor
 
-### Método 1: Usando o MCP Inspector (Recomendado)
+Para verificações automatizadas, siga [as instruções de teste do .NET](../../../tests/dotnet/README.md) a partir de uma cópia completa do repositório. Estas fixam a versão do protocolo `2026-07-28` e testam a descoberta e as quatro ferramentas.
 
-```bash
-npx @modelcontextprotocol/inspector dotnet run
+### Método 1: Utilizar o MCP Inspector (Recomendado)
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 dotnet .\bin\Debug\net10.0\mcp-stdio-server.dll
 ```
 
-Isso irá:
-1. Iniciar o seu servidor como um subprocesso
-2. Abrir uma interface web para testes
-3. Permitir que você teste todas as ferramentas do servidor de forma interativa
+Isto irá:
+1. Iniciar o servidor como um subprocesso
+2. Abrir uma interface Web para testes
+3. Permitir-lhe testar interativamente todas as ferramentas do servidor
 
-### Método 2: Teste direto via linha de comando
+### Método 2: Testes diretamente na linha de comandos
 
-Você também pode testar iniciando o Inspector diretamente:
+Listar as ferramentas sem abrir a interface interativa:
 
-```bash
-npx @modelcontextprotocol/inspector dotnet run --project .
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli dotnet .\bin\Debug\net10.0\mcp-stdio-server.dll --method tools/list --protocol-era modern
 ```
 
-### Ferramentas Disponíveis
+Se o seu registo npm não contiver a versão fixada do Inspector, as
+[instruções de teste do .NET](../../../tests/dotnet/README.md) explicam como
+o compilar a partir do código-fonte. Mantenha `--protocol-era modern` para evitar o valor predefinido legado da CLI
+.
 
-O servidor fornece as seguintes ferramentas:
+### Ferramentas disponíveis
 
-- **AddNumbers(a, b)**: Soma dois números
-- **MultiplyNumbers(a, b)**: Multiplica dois números  
-- **GetGreeting(name)**: Gera uma saudação personalizada
-- **GetServerInfo()**: Obtém informações sobre o servidor
+O servidor disponibiliza as seguintes ferramentas:
 
-### Testando com o Claude Desktop
+- **add_numbers(a, b)**: Somar dois números
+- **multiply_numbers(a, b)**: Multiplicar dois números
+- **get_greeting(name)**: Gerar uma saudação personalizada
+- **get_server_info()**: Obter informações sobre o servidor
 
-Para usar este servidor com o Claude Desktop, adicione esta configuração ao seu `claude_desktop_config.json`:
+Os métodos C# são chamados `AddNumbers`, `MultiplyNumbers`, entre outros; o SDK MCP C# publica-os em snake_case, por isso utilize estes nomes ao chamar as ferramentas.
+
+### Testar com o Claude Desktop
+
+Para utilizar este servidor com o Claude Desktop, adicione esta configuração ao seu `claude_desktop_config.json`:
 
 ```json
 {
   "mcpServers": {
     "example-stdio-server": {
       "command": "dotnet",
-      "args": ["run", "--project", "path/to/server.csproj"]
+      "args": ["/absolute/path/to/mcp-stdio-server.dll"]
     }
   }
 }
 ```
 
-## Estrutura do Projeto
+Compile primeiro e utilize o caminho absoluto para o DLL compilado, porque o Claude
+Desktop não inicia o servidor a partir desta pasta. Isto também mantém os ficheiros de saída da compilação
+fora do fluxo do protocolo stdio.
 
-```
+## Estrutura do projeto
+
+```text
 dotnet/
 ├── Program.cs           # Main server setup and configuration
 ├── Tools.cs            # Tool implementations
 ├── server.csproj       # Project file with dependencies
 ├── server.sln         # Solution file
-├── Properties/         # Project properties
 └── README.md          # This file
 ```
 
-## Principais Diferenças em Relação ao HTTP/SSE
+## Escolha do transporte
 
-**Transporte stdio (Atual):**
-- ✅ Configuração mais simples - não é necessário servidor web
-- ✅ Maior segurança - sem endpoints HTTP
-- ✅ Utiliza `Host.CreateApplicationBuilder()` em vez de `WebApplication.CreateBuilder()`
-- ✅ `WithStdioTransport()` em vez de `WithHttpTransport()`
-- ✅ Aplicação de console em vez de aplicação web
-- ✅ Melhor desempenho
+Esta aplicação de consola utiliza `Host.CreateApplicationBuilder()` e `WithStdioServerTransport()`. Para um serviço de rede, utilize o exemplo separado de [HTTP Streamable](../../../06-http-streaming/solution/dotnet/README.md), que utiliza ASP.NET Core e `app.MapMcp()`.
 
-**Transporte HTTP/SSE (Descontinuado):**
-- ❌ Requeria servidor web ASP.NET Core
-- ❌ Necessitava de configuração de roteamento com `app.MapMcp()`
-- ❌ Configuração e dependências mais complexas
-- ❌ Considerações adicionais de segurança
-- ❌ Agora descontinuado na MCP 2025-06-18
+**Nota sobre funcionalidades legadas:** HTTP+SSE está obsoleto. HTTP Streamable continua a ser suportado; não é o mesmo transporte que a abordagem HTTP+SSE obsoleta.
 
-## Funcionalidades de Desenvolvimento
+## Funcionalidades de desenvolvimento
 
-- **Injeção de Dependências**: Suporte completo a DI para serviços e logging
-- **Logging Estruturado**: Logging adequado para stderr utilizando `ILogger<T>`
-- **Atributos de Ferramenta**: Definição limpa de ferramentas usando atributos `[McpServerTool]`
-- **Suporte a Async**: Todas as ferramentas suportam operações assíncronas
-- **Tratamento de Erros**: Tratamento de erros e logging de forma elegante
+- **Injeção de dependências**: Suporte completo para DI nos serviços e no registo
+- **Registo estruturado**: Registo adequado em stderr utilizando `ILogger<T>`
+- **Atributos de ferramentas**: Definição simples de ferramentas utilizando `[McpServerTool]` atributos
+- **Suporte assíncrono**: Todas as ferramentas suportam operações assíncronas
+- **Tratamento de erros**: Tratamento de erros e registo robustos
 
-## Dicas de Desenvolvimento
+## Sugestões de desenvolvimento
 
-- Use `ILogger` para logging (nunca escreva diretamente no stdout)
-- Construa o projeto com `dotnet build` antes de testar
+- Utilize `ILogger` para registo (nunca escreva diretamente em stdout)
+- Compile com `dotnet build` antes de testar
 - Teste com o Inspector para depuração visual
-- Todo o logging é direcionado automaticamente para stderr
-- O servidor lida com sinais de encerramento de forma graciosa
+- Todos os registos são enviados para stderr: `Program.cs` define `LogToStandardErrorThreshold = LogLevel.Trace` no registador da consola, cujo destino predefinido é stdout
+- O servidor trata corretamente os sinais de encerramento
 
-Esta solução segue a especificação atual do MCP e demonstra as melhores práticas para a implementação do transporte stdio utilizando .NET.
+Esta solução demonstra o transporte stdio utilizando .NET e a especificação MCP
+atual.
+
+## Resolução de problemas
+
+Se o Inspector não conseguir iniciar o servidor, verifique se `dotnet build` foi concluído e se
+o DLL compilado existe no caminho indicado acima.
+
+## Verifique a sua compreensão
+
+Porque devem os registos do servidor ser enviados para stderr? O stdout transporta as mensagens MCP para o cliente.
+
+## Resumo
+
+O servidor trata chamadas de ferramentas através de stdio sem abrir uma porta HTTP.
+
+## O que se segue
+
+Continue com [HTTP Streamable](../../../06-http-streaming/README.md).
 
 ---
 
-**Aviso Legal**:  
-Este documento foi traduzido utilizando o serviço de tradução por IA [Co-op Translator](https://github.com/Azure/co-op-translator). Embora nos esforcemos para garantir a precisão, é importante notar que traduções automáticas podem conter erros ou imprecisões. O documento original na sua língua nativa deve ser considerado a fonte autoritária. Para informações críticas, recomenda-se a tradução profissional realizada por humanos. Não nos responsabilizamos por quaisquer mal-entendidos ou interpretações incorretas decorrentes do uso desta tradução.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Aviso Legal**:
+Este documento foi traduzido utilizando o serviço de tradução automática [Co-op Translator](https://github.com/Azure/co-op-translator). Embora nos esforcemos pela precisão, esteja ciente de que traduções automáticas podem conter erros ou imprecisões. O documento original na sua língua nativa deve ser considerado a fonte autorizada. Para informações críticas, recomenda-se tradução profissional humana. Não nos responsabilizamos por quaisquer mal-entendidos ou interpretações incorretas resultantes da utilização desta tradução.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->
