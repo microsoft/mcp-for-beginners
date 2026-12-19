@@ -1,9 +1,18 @@
-Tässä ovat ratkaisut jokaiselle suoritusympäristölle:
+# Streamable HTTP -ratkaisut
+
+Tämä oppitunti on suunnattu [MCP-määritys 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Suorita [Streamable HTTP -oppitunti](../README.md)loppuun ja valitse sitten kieli:
 
 - [Python](./python/README.md)
 - [Java](./java/README.md)
 - [.NET](./dotnet/README.md)
-- [Rust](../../../../../03-GettingStarted/06-http-streaming/solution/rust)
+- [Rust-palvelin](./rust/calculator-httpserver/README.md)
+- [Rust-asiakas](./rust/calculator-httpclient/README.md)
 
-**Vastuuvapauslauseke**:  
-Tämä asiakirja on käännetty käyttämällä AI-käännöspalvelua [Co-op Translator](https://github.com/Azure/co-op-translator). Vaikka pyrimme tarkkuuteen, huomioithan, että automaattiset käännökset voivat sisältää virheitä tai epätarkkuuksia. Alkuperäistä asiakirjaa sen alkuperäisellä kielellä tulisi pitää ensisijaisena lähteenä. Kriittisen tiedon osalta suositellaan ammattimaista ihmiskäännöstä. Emme ole vastuussa väärinkäsityksistä tai virhetulkinnoista, jotka johtuvat tämän käännöksen käytöstä.
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Vastuuvapauslauseke**:
+Tämä asiakirja on käännetty käyttämällä tekoälypohjaista käännöspalvelua [Co-op Translator](https://github.com/Azure/co-op-translator). Vaikka pyrimme tarkkuuteen, otathan huomioon, että automaattiset käännökset saattavat sisältää virheitä tai epätarkkuuksia. Alkuperäinen asiakirja sen alkuperäiskielellä on virallinen lähde. Tärkeissä asioissa suositellaan ammattimaista ihmiskäännöstä. Emme ole vastuussa tämän käännöksen käytöstä aiheutuvista väärinymmärryksistä tai tulkinnoista.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

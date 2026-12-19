@@ -2,50 +2,99 @@
 
 ## Prosjektoversikt
 
-**MCP for nybegynnere** er et åpen kildekode utdanningsopplegg for å lære Model Context Protocol (MCP) - en standardisert ramme for interaksjoner mellom AI-modeller og klientapplikasjoner. Dette depotet tilbyr omfattende læringsmateriell med praktiske kodeeksempler på flere programmeringsspråk.
+**MCP for nybegynnere** er et åpen kildekode-læreplan for å lære Model Context Protocol (MCP) – et standardisert rammeverk for samhandling mellom AI-modeller og klientprogrammer. Dette repositoriet inneholder omfattende læringsmateriell med praktiske kodeeksempler i flere programmeringsspråk.
 
-### Viktige teknologier
+### Nøkkelteknologier
 
 - **Programmeringsspråk**: C#, Java, JavaScript, TypeScript, Python, Rust
-- **Rammeverk og SDKer**: 
-  - MCP SDK (`@modelcontextprotocol/sdk`)
+- **Rammeverk og SDK-er**: 
+  - Modulær MCP SDK (`@modelcontextprotocol/server`, `@modelcontextprotocol/client`)
   - Spring Boot (Java)
-  - FastMCP (Python)
+  - MCP Python SDK 2.x (`MCPServer`, tidligere FastMCP) for Python
   - LangChain4j (Java)
-- **Databaser**: PostgreSQL med pgvector-utvidelse
+- **Databaser**: PostgreSQL med pgvector-utvidelsen
 - **Skyplattformer**: Azure (Container Apps, OpenAI, Content Safety, Application Insights)
-- **Byggeverktøy**: npm, Maven, pip, Cargo
-- **Dokumentasjon**: Markdown med automatisert flerspråklig oversettelse (48+ språk)
+- **Byggverktøy**: npm, Maven, pip, Cargo
+- **Dokumentasjon**: Markdown med automatisert oversettelse til flere språk (over 48 språk)
 
 ### Arkitektur
 
-- **11 kjernemoduler (00-11)**: Sekvensiell læringssti fra grunnleggende til avanserte emner
-- **Hands-on-labber**: Praktiske øvelser med komplett løsningskode i flere språk
-- **Eksempelprosjekter**: Funksjonelle MCP-server- og klientimplementasjoner
-- **Oversettelsessystem**: Automatisert GitHub Actions-arbeidsflyt for flerspråklig støtte
-- **Bilde-ressurser**: Sentralisert bildekatalog med oversatte versjoner
+- **13 kursmoduler (00-12)**: Trinnvis læringsløp fra grunnleggende til avanserte emner
+- **Praktiske laboratorieoppgaver**: Praktiske øvelser med komplett løsningskode på flere språk
+- **Eksempelprosjekter**: Fungerende implementasjoner av MCP-servere og -klienter
+- **Oversettelsessystem**: Automatisert GitHub Actions-arbeidsflyt for støtte for flere språk
+- **Bildefiler**: Sentralisert bildemappe med oversatte versjoner
 
-## Oppsettkommandoer
+## Gjeldende MCP-versjoner
 
-Dette er et dokumentasjonsfokusert depot. Det meste av oppsett skjer i individuelle eksempelprosjekter og labber.
+Kontrollert **2026-12-04 (UTC)** mot de offisielle kildene nedenfor. Dette er
+mål for migrering, ikke en påstand om at alle eksemplene allerede er migrert.
+Spesifikasjonens landingsside og den fullstendige publiserte utgivelseshistorikken
+identifiserer begge **2026-07-28** som den nyeste stabile revisjonen. Ikke bruk en
+kladd eller utgivelseskandidat som mål.
 
-### Depotoppsett
+| Komponent | Målversjon | Protokollstøtte eller kjøretidspolicy | Offisiell kilde |
+|---|---|---|---|
+| MCP-spesifikasjon | `2026-07-28` | Gjeldende stabile revisjon | [Spesifikasjon](https://modelcontextprotocol.io/specification/2026-07-28), [utgivelser](https://github.com/modelcontextprotocol/modelcontextprotocol/releases), [endringslogg](https://modelcontextprotocol.io/specification/2026-07-28/changelog) |
+| Python SDK (`mcp`) | `2.3.0` | Bruk den gjeldende `MCPServer` API-en og kontroller målprotokollen | [Utgivelse](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0) |
+| TypeScript/JavaScript SDK | `2.4.0` | Bruk de modulære klient-, server- og kjernepakkene; ikke bruk den eldre adapteren i nye eksempler | [Utgivelse](https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/v2.4.0) |
+| TypeScript/JavaScript Node-adapter | `2.1.2` | Adapterutgivelser har sin egen versjonsrekke | [SDK-pakkeversjoner](https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/v2.4.0) |
+| C# SDK (`ModelContextProtocol`) | `2.4.1` | Kontroller moderne oppdagelse og forhandling for hver forespørsel, ikke bare pakkeversjonen; 2.4.1 (2026-12-04) retter serialisering av merket innhold, skriver null for brukerdefinerte egenskaper og retter dobbel base64-koding i sampling; Tasks-utvidelsen er den separate `ModelContextProtocol.Extensions.Tasks` 2.4.1-pakken (avhengighet med eksakt versjon) | [Utgivelse](https://github.com/modelcontextprotocol/csharp-sdk/releases/tag/v2.4.1) |
+| Java SDK | `2.2.0` | Bruk `io.modelcontextprotocol.modern`; det eldre API-et er ikke målet | [Utgivelse](https://github.com/modelcontextprotocol/java-sdk/releases/tag/v2.2.0) |
+| Spring AI | `2.1.0` | Velg `MODERN` uttrykkelig; en eldre standardinnstilling dokumenterer ikke samsvar | [Utgivelse](https://github.com/spring-projects/spring-ai/releases/tag/v2.1.0) |
+| Rust SDK (`rmcp`) | `3.12.1` | Kontroller atferden for målprotokollen etter migrering av API-et | [Utgivelse](https://github.com/modelcontextprotocol/rust-sdk/releases/tag/rmcp-v3.12.1) |
+| Go SDK, hvis en erstatning trenger Go | `1.9.0` | Støtter målrevisjonen; ikke legg til et nytt språk uten en grunn knyttet til den aktuelle leksjonen | [Utgivelse](https://github.com/modelcontextprotocol/go-sdk/releases/tag/v1.9.0) |
+| MCP Inspector | `2.18.0` | Bruk denne stabile utgivelsen, ikke en eldre standardversjon fra et pakkespeil | [Utgivelse](https://github.com/modelcontextprotocol/inspector/releases/tag/2.18.0) |
+| Oppstrøms samsvarstestpakke | `0.2.0-alpha.12` (innsending `c37eec888e1c6ff140af79987a40008548b7cc5f`) | Festet i [`.github/workflows/conformance.yml`](../../.github/workflows/conformance.yml). Forventede feil er etablert som grunnlinje i [`.github/conformance/canonical-expected-failures.yml`](../../.github/conformance/canonical-expected-failures.yml). En forhåndsutgivelse er festet: npm `latest` taggen (`0.1.16`) er eldre enn `2026-07-28` og har ikke noe kravsett for den. Fest på nytt til en stabil utgivelse når en slik dekker `2026-07-28` | [Samsvarsrepo](https://github.com/modelcontextprotocol/conformance) |
+| Node.js | `26.14.0` | Nyeste LTS-utgivelse som er kontrollert; bruk samme mål i eksempelinstruksjoner og CI | [Utgivelsesindeks](https://nodejs.org/dist/index.json) |
+| .NET SDK / kjøretid | `10.0.404` / `10.0.15` | Gjeldende aktive LTS-kanal; bruk `net10.0` | [Utgivelsesmetadata](https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json) |
+| Java | `25.0.5.1+2` (Temurin) | Nyeste LTS-familie for Java er 25 | [LTS-familier](https://api.adoptium.net/v3/info/available_releases), [utgivelse](https://github.com/adoptium/temurin25-binaries/releases/tag/jdk-25.0.5.1%2B2) |
+| Python | `3.13.17` | Støttet CPython-utgivelse valgt for reproduserbar validering av eksempler; dette er ikke en påstand om at 3.13 er den nyeste mindre versjonen | [Windows-utgivelser](https://www.python.org/downloads/windows/), [utgivelse](https://www.python.org/downloads/release/python-31317/) |
+| Rust | `1.100.1` | Gjeldende stabile kompilator som er kontrollert | [Manifest for stabil kanal](https://static.rust-lang.org/dist/channel-rust-stable.toml) |
+
+Hver gjeldende leksjon og README for eksempelprosjekter må angi:
+
+> Denne leksjonen retter seg mot [MCP-spesifikasjon 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Bruk [revisjonens endringslogg](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+som sjekkliste for migreringen. Det er ikke nok å oppgradere SDK-en: test
+`server/discover`, forespørselsmetadata, `resultType`, versjonsfeil og hver
+funksjon som eksemplet eksponerer. Oppgrader eller erstatt eksempler i stedet for å presentere
+eldre protokollatferd som gjeldende. Gjør uunngåelige hindringer synlige, og
+merk kontroller som ikke er kjørt, **IKKE VERIFISERT** med begrunnelsen.
+
+Et vellykket kall i MCP Inspector, en vellykket gjenoppretting av pakker og en bestått
+oppstrøms samsvarstest besvarer tre ulike spørsmål: «svarer denne
+motparten på dette kallet?», «kan disse pakkene løses?», og «består denne
+implementasjonen kontrollene for dette scenarioet?». Ikke framstill ett av dem som bevis
+for et annet.
+
+**Revisjonshistorikk:** Tidligere daterte revisjoner og gap-analyser beholdes i historikken
+for sporbarhet. Når en nyere revisjon eller denne tabellen er uenig med en eldre
+revisjon, erstatter den nyere daterte kilden den eldre. Oppgi dette uttrykkelig når du oppdaterer en
+side som viser til en eldre revisjon, i stedet for å slette den tidligere oppføringen.
+
+## Oppsettskommandoer
+
+Dette er et dokumentasjonsfokusert repositorium. Det meste av oppsettet skjer i de enkelte eksempelprosjektene og laboratorieoppgavene.
+
+### Oppsett av repositoriet
 
 ```bash
-# Klon depotet
+# Clone the repository
 git clone https://github.com/microsoft/mcp-for-beginners.git
 cd mcp-for-beginners
 ```
 
-### Arbeide med eksempelprosjekter
+### Arbeid med eksempelprosjekter
 
-Eksempelprosjekter finnes i:
-- `03-GettingStarted/samples/` - språkspesifikke eksempler
+Eksempelprosjektene finnes i:
+- `03-GettingStarted/samples/` - Språkspesifikke eksempler
 - `03-GettingStarted/01-first-server/solution/` - Første serverimplementasjoner
 - `03-GettingStarted/02-client/solution/` - Klientimplementasjoner
-- `11-MCPServerHandsOnLabs/` - Omfattende databasintegrasjonslabber
+- `11-MCPServerHandsOnLabs/` - Omfattende laboratorieoppgaver for databaseintegrasjon
 
-Hvert eksempelprosjekt har egne oppsettinstruksjoner:
+Hvert eksempelprosjekt har egne oppsettsinstruksjoner:
 
 #### TypeScript/JavaScript-prosjekter
 ```bash
@@ -58,7 +107,7 @@ npm start
 ```bash
 cd <project-directory>
 pip install -r requirements.txt
-# eller
+# or
 pip install -e .
 python main.py
 ```
@@ -72,44 +121,44 @@ mvn spring-boot:run
 
 ## Utviklingsarbeidsflyt
 
-### MCP 7-28 klarhet
+### Klar for MCP 7-28
 
-#### Sjekkliste for depotklarhet
+#### Sjekkliste for klargjøring av repoet
 
-- [x] **Klarhet for nye bidragsytere**: Denne filen definerer depotets formål,
-  struktur, bidragsregler og eksempeloppsettstier.
-- [x] **Kommandoer for bygg/test/lint med nøyaktige flagg**:
-  - Depotdokumentasjonslint:
+- [x] **Tydelighet for nye bidragsytere**: Denne filen beskriver repositoriets formål,
+  struktur, bidragsregler og oppsettsbaner for eksempler.
+- [x] **Bygg/test/lint-kommandoer med nøyaktige flagg**:
+  - Linting av dokumentasjon i repositoriet:
     `npx --yes markdownlint-cli2 "**/*.md" "#node_modules" "#translations" "#translated_images"`
-  - Revisjon av lenkemønster i depotdokumentasjon:
+  - Kontroll av lenkemønstre i dokumentasjonen:
     `find . -name "*.md" -not -path "*/node_modules/*" -not -path "./translations/*" -not -path "./translated_images/*" -print0 | xargs -0 grep -En "\[.*\]\(.*\)"`
   - Validering av TypeScript-eksempler:
     `cd 03-GettingStarted/samples/typescript && npm ci && npm test && npm run build`
   - Validering av Python-eksempler:
-    `cd 10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp && python -m pip install -e . && pytest -q`
+    `cd 03-GettingStarted/samples/python && python -m pip install -r requirements.txt "pytest>=9.2.0,<10" && python -m pytest -q`
   - Validering av Java-eksempler:
     `cd 03-GettingStarted/samples/java/calculator && mvn -B -ntp test verify`
-- [x] **En realistisk arbeidsflyt som kan bli et MCP-verktøy**:
+- [x] **Én realistisk arbeidsflyt som kan bli et MCP-verktøy**:
   `validate_curriculum_change`
-- [x] **Inndata/utdata er eksplisitte** (se spesifikasjon nedenfor).
-- [x] **Tillatelser og feilmoduser er dokumentert** (se spesifikasjon nedenfor).
-- [x] **CI-testbarhet er eksplisitt** (deterministiske kommandoer, eksplisitte
-  avslutningskoder og maskinlesbare utdata).
+- [x] **Inndata/og utdata er tydelig angitt** (se spesifikasjonen nedenfor).
+- [x] **Tillatelser og feilmoduser er dokumentert** (se spesifikasjonen nedenfor).
+- [x] **CI-testbarhet er tydelig angitt** (deterministiske kommandoer, eksplisitte
+  returkoder og maskinlesbare utdata).
 
-#### Kandidat MCP-verktøysarbeidsflyt: `validate_curriculum_change`
+#### Kandidat til MCP-verktøyarbeidsflyt: `validate_curriculum_change`
 
 ##### Mål
 
-Validere endringer i læreplanens dokumentasjon og representativ eksempelkodeskikk
-før fletting.
+Valider dokumentasjonsendringer i læreplanen og helsen til representativ eksempelkode
+før sammenslåing.
 
 ##### Inndata
 
-- `changed_paths: string[]` (påkrevd) - relative stier som er endret i PR.
+- `changed_paths: string[]` (obligatorisk) - relative baner til filer som er endret i PR-en.
 - `run_docs_lint: boolean` (standard `true`)
 - `run_links_audit: boolean` (standard `true`)
 - `run_samples: { typescript?: boolean, python?: boolean, java?: boolean }`
-  (standard alle `false`)
+  (alle som standard `false`)
 
 ##### Utdata
 
@@ -121,105 +170,105 @@ før fletting.
 
 ##### Tillatelser
 
-- Les arbeidsromfiler og skriv bare verktøygenererte artefakter (f.eks. lint
-  rapporter, testlogger); ikke skriving til `translations/` eller
+- Les filer i arbeidsområdet og skriv artefakter generert av verktøyet (f.eks. lint-
+  rapporter og testlogger) bare; ingen skriving til `translations/` eller
   `translated_images/`.
-- Utfør lokale shell-kommandoer.
-- Valgfri nettverkstilgang kun for pakkegjenoppretting (`npm ci`,
+- Kjør lokale skallkommandoer.
+- Valgfri nettverkstilgang kun for gjenoppretting av pakker (`npm ci`,
   `python -m pip install`, `mvn` avhengighetsoppløsning).
-- Ingen tillatelse til å pushe, merge eller endre `translations/` eller
+- Ingen tillatelse til å pushe, slå sammen eller endre `translations/` eller
   `translated_images/`.
 
 ##### Feilmoduser
 
-- `E_NO_INPUT_PATHS`: `changed_paths` er tom.
-- `E_INVALID_PATH`: inndatasti går utenfor depotrot.
-- `E_LINT_FAILED`: markdown lint returnerer ikke-null.
-- `E_LINK_AUDIT_FAILED`: lenke-revisjonskommando returnerer ikke-null.
-- `E_SAMPLE_TEST_FAILED`: prøve/test bygdkommando returnerer ikke-null.
-- `E_TIMEOUT`: kommando oversteg konfigurert tidsavbrudd.
+- `E_NO_INPUT_PATHS`: `changed_paths` tom.
+- `E_INVALID_PATH`: inndatabane går utenfor roten av repositoriet.
+- `E_LINT_FAILED`: Markdown-linting avsluttes med en feilkode.
+- `E_LINK_AUDIT_FAILED`: kommandoen for lenkekontroll avsluttes med en feilkode.
+- `E_SAMPLE_TEST_FAILED`: eksempeltest/bygging avsluttes med en feilkode.
+- `E_TIMEOUT`: kommandoen overskred den konfigurerte tidsgrensen.
 
 ##### Anbefalt CI-kontrakt
 
-For å automatisere validering, sett opp en CI-jobb som:
+For å automatisere validering konfigurerer du en CI-jobb som:
 
-- Utløses ved pull requests som berører `*.md`, eksempelkode eller denne filen.
-- Kjører de eksakte kommandoene som listet ovenfor.
-- Bevarer logger som artefakter.
-- Feiler jobben ved enhver ikke-null avslutningskode.
+- Kjøres ved pull requests som berører `*.md`, eksempelkode eller denne filen.
+- Kjører de nøyaktige kommandoene som er oppført ovenfor.
+- Lagrer logger som artefakter.
+- Feiler jobben ved enhver returkode som ikke er null.
 
-#### Hvis du leverer en MCP-server fra dette depotet
+#### Hvis du leverer en MCP-server fra dette repoet
 
-- [ ] Les den endelige MCP `2026-07-28` endringsloggen:
+- [ ] Les den endelige MCP- `2026-07-28` endringsloggen:
   <https://modelcontextprotocol.io/specification/2026-07-28/changelog>
-- [ ] Verifiser at valgt SDK-utgivelse støtter MCP `2026-07-28`:
+- [ ] Kontroller at den valgte SDK-utgivelsen støtter MCP `2026-07-28`:
   <https://modelcontextprotocol.io/docs/sdk>
-- [ ] Fjern antakelser om sesjon og håndtrykk; behandle hver forespørsel som
+- [ ] Fjern antakelser om økter og håndtrykk; behandle hver forespørsel som
   selvstendig:
   <https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle>
-- [ ] Send `Mcp-Method` og `Mcp-Name`-headere for rå HTTP-forespørsler:
+- [ ] Send `Mcp-Method` og `Mcp-Name` headere for rå HTTP-forespørsler:
   <https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http>
-- [ ] Revider hardkodede feilkoder (`missing resource` flyttet fra `-32002` til `-32602`).
-- [ ] Migrer fra utgåtte Roots, Sampling, Logging og Dynamic Client
+- [ ] Returner Invalid Params (`-32602`) når en ressurs mangler.
+- [ ] Migrer utfaset Roots, Sampling, Logging og Dynamic Client
   Registration:
   <https://modelcontextprotocol.io/specification/2026-07-28/deprecated>
-- [ ] Migrer bort fra eksperimentelle `2025-11-25` Tasks API:
+- [ ] Bruk Tasks-utvidelsen i stedet for det tidligere eksperimentelle kjerne-API-et:
   <https://modelcontextprotocol.io/extensions/tasks>
-- [ ] Gå gjennom autorisasjon for OAuth og OpenID Connect-forsterkning:
+- [ ] Gjennomgå autorisasjon med tanke på sikkerhetsforbedringer for OAuth og OpenID Connect:
   <https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization>
 
 ### Dokumentasjonsstruktur
 
-- **Moduler 00-11**: Kjerneinnhold i læreplanen i sekvensiell rekkefølge
-- **translations/**: Språkspesifikke versjoner (automatisk generert, ikke rediger direkte)
-- **translated_images/**: Lokaliserte bildeversjoner (automatisk generert)
-- **images/**: Kildebilder og diagrammer
+- **Moduler 00–12**: Kjerneinnhold i læreplanen i kronologisk rekkefølge (modul 12 er `12-tooling`)
+- **oversettelser/**: Språkspesifikke versjoner (genereres automatisk; ikke rediger direkte)
+- **translated_images/**: Lokaliserte bildeversjoner (genereres automatisk)
+- **bilder/**: Kildefiler for bilder og diagrammer
 
 ### Gjøre endringer i dokumentasjonen
 
-1. Rediger kun de engelske markdown-filene i roten til modulkatalogene (00-11)
+1. Rediger bare de engelske Markdown-filene i rotkatalogene for modulene (00-12)
 2. Oppdater bilder i `images/` katalogen ved behov
-3. co-op-translator GitHub Action genererer automatisk oversettelser
-4. Oversettelser regenereres ved push til hovedgrenen
+3. GitHub-handlingen co-op-translator genererer oversettelser automatisk
+4. Oversettelser genereres på nytt når det pushes til hovedgrenen
 
-### Arbeide med oversettelser
+### Arbeid med oversettelser
 
-- **Automatisert oversettelse**: GitHub Actions-arbeidsflyt håndterer alle oversettelser
-- **Ikke rediger manuelt** filer i `translations/`-katalogen
-- Oversettelsesmetadata er innebygd i hver oversatt fil
-- Støttede språk: 48+ språk inkludert arabisk, kinesisk, fransk, tysk, hindi, japansk, koreansk, portugisisk, russisk, spansk og mange flere
+- **Automatisk oversettelse**: Arbeidsflyten i GitHub Actions håndterer alle oversettelser
+- **IKKE rediger manuelt** filer i `translations/` katalogen
+- Oversettelsesmetadata er innebygd i hver oversatte fil
+- Støttede språk: over 48 språk, inkludert arabisk, kinesisk, fransk, tysk, hindi, japansk, koreansk, portugisisk, russisk, spansk og mange flere
 
 ## Testinstruksjoner
 
-### Dokumentasjonsvalidering
+### Validering av dokumentasjon
 
-Siden dette først og fremst er et dokumentasjonsdepot, fokuserer testingen på:
+Siden dette hovedsakelig er et dokumentasjonsrepo, fokuserer testingen på:
 
-1. **Lenkemønster-revisjon**: List ut Markdown-lenker for gjennomgang
+1. **Kontroll av lenkemønstre**: List opp Markdown-lenker for gjennomgang
 
    ```bash
-   # List opp Markdown-lenker (mønsterrevisjon)
+   # List Markdown links (pattern audit)
    find . -name "*.md" -not -path "*/node_modules/*" -not -path "./translations/*" -not -path "./translated_images/*" -print0 | xargs -0 grep -En "\[.*\]\(.*\)"
    ```
 
-2. **Validering av kodeeksempler**: Test at kodeeksemplene kompilerer/kjører
+2. **Validering av kodeeksempler**: Kontroller at kodeeksemplene kompilerer/kjør
 
    ```bash
-   # Naviger til spesifikt prøveeksempel og kjør testene dens
+   # Navigate to specific sample and run its tests
    cd 03-GettingStarted/samples/typescript
    npm install && npm test
    ```
 
-3. **Markdown-linting**: Sjekk formateringskonsistens
+3. **Markdown-linting**: Kontroller at formateringen er konsekvent
 
    ```bash
-   # Bruk markdownlint om nødvendig
+   # Use markdownlint if needed
    npx --yes markdownlint-cli2 "**/*.md" "#node_modules" "#translations" "#translated_images"
    ```
 
-### Test av eksempelprosjekter
+### Testing av eksempelprosjekter
 
-Hvert språkspesifikt eksempel inkluderer sin egen testmetode:
+Hvert språkspesifikke eksempel har sin egen testmetode:
 
 #### TypeScript/JavaScript
 ```bash
@@ -243,31 +292,31 @@ mvn verify
 
 ### Dokumentasjonsstil
 
-- Bruk klart og nybegynnervennlig språk
-- Inkluder kodeeksempler i flere språk der det er relevant
-- Følg beste praksis for markdown:
-  - Bruk ATX-style overskrifter (`#`-syntaks)
-  - Bruk gjerde-kodeblokker med språkindikatorer
-  - Inkluder beskrivende alt-tekst for bilder
-  - Hold linjelengder fornuftige (ingen hard grense, men vær rimelig)
+- Bruk et tydelig språk som er lett å forstå for nybegynnere
+- Ta med kodeeksempler på flere språk der det er relevant
+- Følg beste praksis for Markdown:
+  - Bruk overskrifter i ATX-stil (`#` syntaks)
+  - Bruk kodeblokker avgrenset med språkidentifikatorer
+  - Legg til beskrivende alternativ tekst for bilder
+  - Hold linjene passe korte (ingen fast grense, men bruk sunn fornuft)
 
 ### Stil for kodeeksempler
 
 #### TypeScript/JavaScript
 - Bruk ES-moduler (`import`/`export`)
-- Følg TypeScript striktemodus-konvensjoner
+- Følg konvensjonene for streng modus i TypeScript
 - Inkluder typeannotasjoner
-- Målrett mot ES2022
+- Bruk ES2022 som målversjon
 
 #### Python
-- Følg PEP 8 stilretningslinjer
-- Bruk typehint der det er relevant
+- Følg stilretningslinjene i PEP 8
+- Bruk typehint der det er hensiktsmessig
 - Inkluder docstrings for funksjoner og klasser
-- Bruk moderne Python-funksjoner (3.8+)
+- Bruk moderne Python-funksjoner (3.10+, som er minimumsversjonen som støttes av `mcp` SDK)
 
 #### Java
-- Følg Spring Boot konvensjoner
-- Bruk Java 21-funksjoner
+- Følg konvensjonene for Spring Boot
+- Bruk funksjonene i Java 21
 - Følg standard Maven-prosjektstruktur
 - Inkluder Javadoc-kommentarer
 
@@ -289,111 +338,110 @@ mvn verify
 
 ### Distribusjon av dokumentasjon
 
-Depotet bruker GitHub Pages eller lignende for dokumentasjonsvert (dersom aktuelt). Endringer til hovedgrenen utløser:
+Lagringsstedet bruker GitHub Pages eller en lignende tjeneste til å være vert for dokumentasjon (hvis relevant). Endringer i hovedgrenen utløser:
 
 1. Oversettelsesarbeidsflyt (`.github/workflows/co-op-translator.yml`)
-2. Automatisk oversettelse av alle engelske markdown-filer
-3. Bildeflokalisering ved behov
+2. Automatisk oversettelse av alle engelske Markdown-filer
+3. Lokalisering av bilder etter behov
 
-### Ikke nødvendig med byggprosess
+### Ingen byggeprosess nødvendig
 
-Dette depotet inneholder først og fremst markdown-dokumentasjon. Ingen kompilering eller byggesteg er nødvendig for kjernelæreinnholdet.
+Dette lagringsstedet inneholder hovedsakelig Markdown-dokumentasjon. Det er ikke nødvendig med kompilering eller bygging av kjerneinnholdet i læreplanen.
 
-### Distribusjon av eksempelprosjekt
+### Distribusjon av eksempelprosjekter
 
-Individuelle eksempelprosjekter kan ha distribusjonsinstruksjoner:
-- Se `03-GettingStarted/09-deployment/` for veiledning om MCP-serverdistribusjon
-- Eksempler på distribusjon av Azure Container Apps i `11-MCPServerHandsOnLabs/`
+Enkelte eksempelprosjekter kan ha distribusjonsinstruksjoner:
+- Se `03-GettingStarted/09-deployment/` for veiledning om distribusjon av MCP-servere
+- eksempler på distribusjon med Azure Container Apps i `11-MCPServerHandsOnLabs/`
 
 ## Retningslinjer for bidrag
 
-### Pull request-prosess
+### Prosess for pull requests
 
-1. **Gaffel og klon**: Gaffel depotet og klon din gaffel lokalt
+1. **Fork og klon**: Fork lagringsstedet og klon din egen fork lokalt
 2. **Opprett en gren**: Bruk beskrivende grennavn (f.eks. `fix/typo-module-3`, `add/python-example`)
-3. **Gjør endringer**: Rediger kun engelske markdown-filer (ikke oversettelser)
-4. **Test lokalt**: Verifiser at markdown vises riktig
-5. **Send PR**: Bruk klare PR-titler og beskrivelser
+3. **Gjør endringer**: Rediger bare engelske Markdown-filer (ikke oversettelsene)
+4. **Test lokalt**: Kontroller at Markdown vises riktig
+5. **Send inn en PR**: Bruk tydelige PR-titler og -beskrivelser
 6. **CLA**: Signer Microsoft Contributor License Agreement når du blir bedt om det
 
-### Format på PR-tittelen
+### Format for PR-tittel
 
-Bruk klare, beskrivende titler:
-- `[Module XX] Kort beskrivelse` for modulspesifikke endringer
-- `[Samples] Beskrivelse` for endringer i eksempelkode
-- `[Docs] Beskrivelse` for generelle dokumentasjonsoppdateringer
+Bruk tydelige, beskrivende titler:
+- `[Module XX] Brief description` for endringer som gjelder bestemte moduler
+- `[Samples] Description` for endringer i eksempelkode
+- `[Docs] Description` for generelle oppdateringer av dokumentasjonen
 
 ### Hva du kan bidra med
 
 - Feilrettinger i dokumentasjon eller kodeeksempler
-- Nye kodeeksempler i flere språk
+- Nye kodeeksempler på flere språk
 - Presiseringer og forbedringer av eksisterende innhold
 - Nye casestudier eller praktiske eksempler
-- Rapporter om uklart eller feilaktig innhold
+- Feilrapporter om uklart eller feilaktig innhold
 
-### Hva du ikke skal gjøre
+### Hva du IKKE skal gjøre
 
-- Ikke rediger direkte filer i `translations/`-katalogen
-- Ikke rediger`translated_images/`-katalogen
-- Ikke legg til store binærfiler uten diskusjon
-- Ikke endre oversettelsesarbeidsflytfiler uten koordinering
+- Ikke rediger filer direkte i `translations/` katalogen
+- Ikke rediger `translated_images/` katalogen
+- Ikke legg til store binærfiler uten å diskutere det først
+- Ikke endre filer for oversettelsesarbeidsflyten uten samordning
 
-## Tilleggsnotater
+## Ytterligere merknader
 
-### Depotvedlikehold
+### Vedlikehold av lagringsstedet
 
-- **Endringslogg**: Alle vesentlige endringer dokumenteres i `changelog.md`
-- **Studieguide**: Bruk `study_guide.md` for oversikt over læreplannavigasjon
-- **Issue-maler**: Bruk GitHub-issue-maler for feilrapporter og funksjonsforespørsler
-- **Atferdskodeks**: Alle bidragsytere må følge Microsofts åpen kildekode atferdskodeks
+- **Endringslogg**: Alle vesentlige endringer er dokumentert i `changelog.md`
+- **Studieveiledning**: Bruk `study_guide.md` for en oversikt over navigeringen i læreplanen
+- **Mal for saker**: Bruk GitHub-maler for saker til feilrapporter og funksjonsforespørsler
+- **Atferdsregler**: Alle bidragsytere må følge Microsofts atferdsregler for åpen kildekode
 
-### Læringssti
+### Læringsløp
 
-Følg moduler i sekvensiell rekkefølge (00-11) for optimal læring:
+Følg modulene i rekkefølge (00-12) for best mulig læringsutbytte:
 1. **00-02**: Grunnleggende (Introduksjon, kjernebegreper, sikkerhet)
 2. **03**: Kom i gang med praktisk implementering
-3. **04-05**: Praktisk implementering og avanserte temaer
-4. **06-10**: Fellesskap, beste praksis og virkelige applikasjoner
-5. **11**: Omfattende databasintegrasjonslabber (13 sekvensielle labber)
+3. **04-05**: Praktisk implementering og avanserte emner
+4. **06-10**: Fellesskap, beste praksis og anvendelser fra virkeligheten
+5. **11**: Omfattende laboratorieøvelser for databaseintegrasjon (13 laboratorieøvelser i rekkefølge)
+6. **12**: Verktøy for MCP-utvikling
 
 ### Støtteressurser
 
 - **Dokumentasjon**: https://modelcontextprotocol.io/
 - **Spesifikasjon**: https://modelcontextprotocol.io/specification/2026-07-28/
-- **Fellesskap**: https://github.com/orgs/modelcontextprotocol/discussions
-- **Discord**: Microsoft Foundry Discord-server
-- **Relaterte kurs**: Se README.md for andre Microsoft læringsstier
+- **Fellesskap og diskusjon**: [Microsoft Foundry Discord](https://aka.ms/foundry/discord)
+- **Relaterte kurs**: Se README.md for andre læringsløp fra Microsoft
 
-### Vanlige feilsøkingsspørsmål
+### Vanlig feilsøking
 
-**Q: Min PR feiler oversettelsessjekken**
-A: Sørg for at du kun redigerte engelske markdown-filer i rotmodulkatalogene, ikke oversatte versjoner.
+**Spm.: PR-en min mislykkes i oversettelseskontrollen**
+Svar: Kontroller at du bare har redigert engelske Markdown-filer i rotkatalogene for moduler, ikke oversatte versjoner.
 
-**Q: Hvordan legger jeg til et nytt språk?**
-A: Språkstøtte håndteres via co-op-translator-arbeidsflyten. Åpne en issue for å diskutere tillegg av nye språk.
+**Spm.: Hvordan legger jeg til et nytt språk?**
+Svar: Språkstøtte administreres gjennom arbeidsflyten for co-op-translator. Opprett en sak for å diskutere støtte for nye språk.
 
-**Q: Kodeeksempler fungerer ikke**
-A: Sørg for at du har fulgt oppsettinstruksjonene i den spesifikke eksempel-READMEen. Kontroller at du har riktige versjoner av avhengigheter installert.
+**Spm.: Kodeeksemplene fungerer ikke**
+Svar: Kontroller at du har fulgt oppsettsinstruksjonene i README-filen for det aktuelle eksemplet. Sjekk at du har installert riktige versjoner av avhengighetene.
 
-**Q: Bilder vises ikke**
-
-A: Bekreft at bildefilstier er relative og bruker skråstreker. Bilder bør være i `images/`-katalogen eller `translated_images/` for lokaliserte versjoner.
+**Spm.: Bilder vises ikke**
+Svar: Kontroller at bildestiene er relative og bruker skråstreker (/). Bilder skal ligge i `images/` katalogen eller `translated_images/` for lokaliserte versjoner.
 
 ### Ytelseshensyn
 
-- Oversettelsesflyten kan ta flere minutter å fullføre
-- Store bilder bør optimaliseres før innlevering
-- Hold individuelle markdown-filer fokuserte og rimelig størrelsesmessig
+- Oversettelsesarbeidsflyten kan ta flere minutter å fullføre
+- Store bilder bør optimaliseres før de legges inn
+- Hold de enkelte Markdown-filene avgrensede og passe korte
 - Bruk relative lenker for bedre portabilitet
 
 ### Prosjektstyring
 
-Dette prosjektet følger Microsofts retningslinjer for åpen kildekode:
+Dette prosjektet følger Microsofts praksis for åpen kildekode:
 - MIT-lisens for kode og dokumentasjon
-- Microsoft Open Source Code of Conduct
+- Microsofts atferdsregler for åpen kildekode
 - CLA kreves for bidrag
 - Sikkerhetsproblemer: Følg retningslinjene i SECURITY.md
-- Støtte: Se SUPPORT.md for hjelperessurser
+- Støtte: Se SUPPORT.md for hjelpressurser
 
 ---
 

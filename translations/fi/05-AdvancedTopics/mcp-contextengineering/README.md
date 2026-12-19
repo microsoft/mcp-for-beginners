@@ -1,49 +1,66 @@
-# Kontekstisuunnittelu: Nouseva käsite MCP-ekosysteemissä
+# Kontekstin suunnittelu MCP-ekosysteemissä
+
+Tämä oppitunti perustuu määritykseen [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Suoritettavissa kontekstiesimerkeissä käytetään Pythonia **3.13.17** ja virallista
+`mcp` SDK:ta **2.3.0**, joka on lukittu tiedostossa [requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
+
+**Vaihe 5 · Edistynyt · Arvioitu kesto 60–120 minuuttia**, pois lukien asennukset, lataukset
+ja pilvipalvelujen käyttöönotto. Suorita ensin [Moduuli 09](../../09-CaseStudy/README.md)
+ja [nimenomaista kontekstia käsittelevä oppitunti](../mcp-root-contexts/README.md).
+Tokenisointi jakaa tekstin yksiköihin, joita malli käsittelee; tokenit eivät aina
+vastaa yksi yhteen sanoja.
+
+MCP ei tallenna keskustelua implisiittisesti eikä alusta protokollaistuntoa.
+Välitä valittu konteksti työkalujen argumenteissa tai resurssien URI-tunnisteissa ja käytä valtuutettuja,
+palvelimen luomia tunnisteita sovelluksen tilan säilyttämiseen työkalukutsujen välillä. Katso
+[nimenomaista kontekstia käsittelevästä oppitunnista](../mcp-root-contexts/README.md) vaihtoehtoisia tapoja
+vanhentuneelle Roots-toiminnolle. Operatiiviset lokit kirjoitetaan stderr-virtaan tai välitetään
+OpenTelemetryyn sen sijaan, että käytettäisiin vanhentunutta protokollan lokitustoimintoa.
 
 ## Yleiskatsaus
 
-Kontekstisuunnittelu on nouseva käsite tekoälyn alalla, joka tutkii, miten tieto jäsennetään, välitetään ja ylläpidetään asiakas- ja tekoälypalvelujen vuorovaikutusten aikana. Mallikonstekstiprotokollan (MCP) ekosysteemin kehittyessä on yhä tärkeämpää ymmärtää, miten kontekstia hallitaan tehokkaasti. Tämä moduuli esittelee kontekstisuunnittelun käsitteen ja tutkii sen mahdollisia sovelluksia MCP-toteutuksissa.
+Kontekstin suunnittelu on tekoälyn alalla kehittyvä käsite, jossa tarkastellaan, miten tietoa jäsennetään, välitetään ja ylläpidetään asiakkaiden ja tekoälypalvelujen välisessä vuorovaikutuksessa. Kun Model Context Protocol (MCP) -ekosysteemi kehittyy, kontekstin tehokkaan hallinnan ymmärtämisestä tulee yhä tärkeämpää. Tässä moduulissa esitellään kontekstin suunnittelun käsite ja tarkastellaan sen mahdollisia sovelluksia MCP-toteutuksissa.
 
 ## Oppimistavoitteet
 
-Tämän moduulin lopuksi osaat:
+Tämän moduulin lopussa osaat:
 
-- Ymmärtää kontekstisuunnittelun nousevan käsitteen ja sen mahdollisen roolin MCP-sovelluksissa
-- Tunnistaa keskeiset haasteet kontekstinhallinnassa, joihin MCP-protokollan suunnittelu vastaa
-- Tutkia tekniikoita mallin suorituskyvyn parantamiseksi paremman kontekstinhallinnan avulla
-- Pohtia lähestymistapoja kontekstin tehokkuuden mittaamiseen ja arviointiin
-- Soveltaa näitä nousevia käsitteitä parantaaksesi tekoälykokemuksia MCP-kehyksen avulla
+- ymmärtää kehittyvän kontekstin suunnittelun käsitteen ja sen mahdollisen roolin MCP-sovelluksissa
+- tunnistaa kontekstinhallinnan keskeiset haasteet, joihin MCP-protokollan suunnittelussa vastataan
+- tutkia tekniikoita mallin suorituskyvyn parantamiseksi kontekstia paremmin käsittelemällä
+- pohtia tapoja mitata ja arvioida kontekstin tehokkuutta
+- soveltaa näitä kehittyviä käsitteitä tekoälykokemusten parantamiseen MCP-kehyksen avulla
 
-## Johdatus kontekstisuunnitteluun
+## Johdatus kontekstin suunnitteluun
 
-Kontekstisuunnittelu on nouseva käsite, joka keskittyy tieto- ja informaatiovirran tarkoitukselliseen suunnitteluun ja hallintaan käyttäjien, sovellusten ja tekoälymallien välillä. Toisin kuin vakiintuneet alat, kuten kehotteen suunnittelu, kontekstisuunnittelu on vielä käytännön toimijoiden määriteltävissä heidän pyrkiessään ratkaisemaan ainutlaatuisia haasteita tarjota tekoälymalleille oikeaa tietoa oikeaan aikaan.
+Kontekstin suunnittelu on kehittyvä käsite, jossa keskitytään käyttäjien, sovellusten ja tekoälymallien välisen tiedonkulun tietoiseen suunnitteluun ja hallintaan. Toisin kuin vakiintuneet alat, kuten kehotteiden suunnittelu, kontekstin suunnittelu on yhä muotoutumassa alan ammattilaisten ratkaistessa erityisiä haasteita, jotka liittyvät oikean tiedon tarjoamiseen tekoälymalleille oikeaan aikaan.
 
-Suuriin kielimalleihin (LLM) kehittyessä kontekstin merkitys on tullut yhä ilmeisemmäksi. Kontekstin laatu, relevanssi ja rakenne vaikuttavat suoraan mallin tuottamiin vastauksiin. Kontekstisuunnittelu tutkii tätä suhdetta ja pyrkii kehittämään periaatteita tehokkaaseen kontekstinhallintaan.
+Suurten kielimallien (LLM-mallien) kehittyessä kontekstin merkitys on käynyt yhä ilmeisemmäksi. Tarjoamamme kontekstin laatu, relevanssi ja rakenne vaikuttavat suoraan mallin tuloksiin. Kontekstin suunnittelussa tarkastellaan tätä suhdetta ja pyritään kehittämään tehokkaan kontekstinhallinnan periaatteita.
 
-> "Vuonna 2025 mallimme ovat uskomattoman älykkäitä. Mutta edes älykkäin ihminen ei pystyisi tekemään työtään tehokkaasti ilman sitä kontekstia, mitä heille pyydetään tekemään... 'Kontekstisuunnittelu' on seuraava taso kehotteiden suunnittelussa. Se tarkoittaa tämän tekemistä automaattisesti dynaamisessa järjestelmässä." — Walden Yan, Cognition AI
+> ”Vuonna 2025 käytössä olevat mallit ovat erittäin älykkäitä. Mutta älykkäinkään ihminen ei pysty tekemään työtään tehokkaasti ilman kontekstia siitä, mitä häneltä pyydetään... ’Kontekstin suunnittelu’ on kehotteiden suunnittelun seuraava taso. Siinä tämä tehdään automaattisesti dynaamisessa järjestelmässä.” — Walden Yan, Cognition AI
 
-Kontekstisuunnittelu saattaa käsittää:
+Kontekstin suunnittelu voi sisältää esimerkiksi seuraavat osa-alueet:
 
-1. **Kontekstin valinta**: Määrittää, mikä tieto on olennaista tietylle tehtävälle
-2. **Kontekstin jäsentely**: Jäsentää tieto mallin ymmärryksen maksimoimiseksi
-3. **Kontekstin välitys**: Optimoida, miten ja milloin tieto toimitetaan malleille
-4. **Kontekstin ylläpito**: Hallita kontekstin tilaa ja kehitystä ajan myötä
-5. **Kontekstin arviointi**: Mitata ja parantaa kontekstin tehokkuutta
+1. **Kontekstin valinta**: Sen määrittäminen, mitkä tiedot ovat olennaisia tietyssä tehtävässä
+2. **Kontekstin jäsentäminen**: Tietojen järjestäminen mallin ymmärtämisen maksimoimiseksi
+3. **Kontekstin välittäminen**: Tietojen mallille lähettämisen optimointi ajoituksen ja tavan osalta
+4. **Kontekstin ylläpito**: Tilan ja kontekstin kehittymisen hallinta ajan mittaan
+5. **Kontekstin arviointi**: Kontekstin tehokkuuden mittaaminen ja parantaminen
 
-Nämä painopistealueet ovat erityisen merkityksellisiä MCP-ekosysteemille, joka tarjoaa standardoidun tavan sovelluksille toimittaa kontekstia LLM-malleille.
+Nämä osa-alueet ovat erityisen merkityksellisiä MCP-ekosysteemissä, joka tarjoaa standardoidun tavan sovelluksille välittää kontekstia LLM-malleille.
 
 
-## Kontekstimatkan näkökulma
+## Kontekstin kulku
 
-Yksi tapa visualisoida kontekstisuunnittelua on jäljittää tiedon kulkua MCP-järjestelmän läpi:
+Yksi tapa havainnollistaa kontekstin suunnittelua on seurata tiedon kulkua MCP-järjestelmän läpi:
 
 ```mermaid
 graph LR
-    A[Käyttäjän syöte] --> B[Kontekstin kokoaminen]
-    B --> C[Mallin prosessointi]
-    C --> D[Vastauksen luominen]
-    D --> E[Tilan hallinta]
-    E -->|Seuraava vuorovaikutus| A
+    A[User Input] --> B[Context Assembly]
+    B --> C[Model Processing]
+    C --> D[Response Generation]
+    D --> E[State Management]
+    E -->|Next Interaction| A
     
     style A fill:#A8D5BA,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
     style B fill:#7FB3D5,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -52,34 +69,37 @@ graph LR
     style E fill:#F9E79F,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-### Keskeiset vaiheet kontekstimatkassa:
+### Kontekstin kulun keskeiset vaiheet:
 
-1. **Käyttäjän syöte**: Raaka tieto käyttäjältä (teksti, kuvat, dokumentit)
-2. **Kontekstin kokoaminen**: Käyttäjän syötteen yhdistäminen järjestelmän kontekstiin, keskusteluhistoriaan ja muuhun haettuun tietoon
-3. **Mallin käsittely**: Tekoälymalli käsittelee kokoamisen tuloksena olevan kontekstin
-4. **Vastauksen luonti**: Malli tuottaa vastauksen annetun kontekstin perusteella
-5. **Tilanhallinta**: Järjestelmä päivittää sisäisen tilansa vuorovaikutuksen perusteella
+1. **Käyttäjän syöte**: Käyttäjän antamat raakamuotoiset tiedot (teksti, kuvat, asiakirjat)
+2. **Kontekstin kokoaminen**: Käyttäjän syötteen yhdistäminen järjestelmän kontekstiin, keskusteluhistoriaan ja muihin haettuihin tietoihin
+3. **Mallin käsittely**: Tekoälymalli käsittelee kootun kontekstin
+4. **Vastauksen luominen**: Malli tuottaa tuloksia sille annetun kontekstin perusteella
+5. **Tilan hallinta**: Järjestelmä päivittää sisäisen tilansa vuorovaikutuksen perusteella
 
-Tämä näkökulma korostaa kontekstin dynaamista luonnetta tekoälyjärjestelmissä ja nostaa esiin tärkeitä kysymyksiä siitä, miten tietoa kannattaa parhaiten hallita kussakin vaiheessa.
+Tämä näkökulma korostaa tekoälyjärjestelmien kontekstin dynaamista luonnetta ja herättää tärkeitä kysymyksiä siitä, miten tietoja kannattaa hallita kussakin vaiheessa.
 
-## Nousevia periaatteita kontekstisuunnittelussa
+## Kontekstin suunnittelun kehittyviä periaatteita
 
-Kontekstisuunnittelun ala muotoutuu, ja joitakin varhaisia periaatteita on alettu tunnistaa käytännön toimijoilta. Näiden periaatteiden uskotaan auttavan MCP-toteutusten suunnittelussa:
+Kontekstin suunnittelun alan muotoutuessa alan ammattilaisten keskuudessa alkaa hahmottua joitakin varhaisia periaatteita. Ne voivat auttaa MCP-toteutuksia koskevissa valinnoissa:
 
-### Periaate 1: Jaa konteksti kokonaisuudessaan
+### Periaate 1: Jaa olennaista ja valtuutettua kontekstia
 
-Konteksti tulisi jakaa kokonaisuudessaan kaikkien järjestelmän osien kesken sen sijaan, että se olisi pirstaloitunut useisiin agenteihin tai prosesseihin. Kun konteksti on jakautunut, eri osissa tehtävät päätökset saattavat olla ristiriitaisia.
+Pidä päätöksen tekemiseen tarvittava näyttö yhdenmukaisena niiden komponenttien kesken,
+joilla on valtuudet tehdä kyseinen päätös. Älä jaa kokonaisia historioita, tunnistetietoja
+tai yksityisiä asiakirjoja vain pirstoutumisen välttämiseksi. Valitse olennainen näyttö,
+säilytä sen alkuperätiedot ja varmista, että kunkin vastaanottajan käyttöoikeuksia noudatetaan.
 
 ```mermaid
 graph TD
-    subgraph "Pirstaleinen kontekstimenetelmä"
-    A1[Agentti 1] --- C1[Konteksti 1]
-    A2[Agentti 2] --- C2[Konteksti 2]
-    A3[Agentti 3] --- C3[Konteksti 3]
+    subgraph "Fragmented Context Approach"
+    A1[Agent 1] --- C1[Context 1]
+    A2[Agent 2] --- C2[Context 2]
+    A3[Agent 3] --- C3[Context 3]
     end
     
-    subgraph "Yhtenäinen kontekstimenetelmä"
-    B1[Agentti] --- D1[Yhteinen täydellinen konteksti]
+    subgraph "Unified Context Approach"
+    B1[Agent] --- D1[Authorized shared evidence]
     end
     
     style A1 fill:#AED6F1,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -92,82 +112,86 @@ graph TD
     style D1 fill:#D7BDE2,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-MCP-sovelluksissa tämä viittaa siihen, että järjestelmä suunnitellaan niin, että konteksti virtaa saumattomasti koko putken läpi eikä ole erillään.
+Välitä MCP-sovelluksissa nimenomaiset näyttöaineistot valtuutettujen
+rajojen yli. Yhdenmukaisuus ei syrjäytä vähimpien oikeuksien periaatetta.
 
-### Periaate 2: Tunnista, että toimet sisältävät implisiittisiä päätöksiä
+### Periaate 2: Tunnista, että toimiin sisältyy implisiittisiä päätöksiä
 
-Jokainen mallin suorittama toiminto sisältää implisiittisiä päätöksiä siitä, miten kontekstia tulkitaan. Kun useat komponentit toimivat eri kontekstien perusteella, nämä implisiittiset päätökset voivat konfliktin seurauksena johtaa epäjohdonmukaisiin lopputuloksiin.
+Jokaiseen mallin suorittamaan toimeen sisältyy implisiittisiä päätöksiä kontekstin tulkinnasta. Kun useat komponentit toimivat eri kontekstien pohjalta, nämä implisiittiset päätökset voivat olla ristiriidassa keskenään ja johtaa epäyhtenäisiin tuloksiin.
 
-Tämä periaate vaikuttaa merkittävästi MCP-sovelluksiin:
-- Suosi lineaarista prosessointia monimutkaisissa tehtävissä fragmentoidun rinnakkaisen käsittelyn sijaan
-- Varmista, että kaikkien päätöspisteiden käytettävissä on sama kontekstitieto
-- Suunnittele järjestelmät siten, että myöhemmät vaiheet näkevät aikaisempien päätösten kokonaiskontekstin
+Tällä periaatteella on tärkeitä vaikutuksia MCP-sovelluksiin:
+- Suosi monimutkaisten tehtävien lineaarista käsittelyä rinnakkaisen, kontekstia pirstovan suorituksen sijaan
+- Anna kussakin päätöksentekovaiheessa olennaiset tiedot, joiden lukemiseen vaiheella on valtuudet
+- Säilytä aiemmat päätökset ja lähdetunnisteet välittämättä salaisuuksia eteenpäin
 
-### Periaate 3: Tasapainota kontekstin syvyys ikkunarajoitteiden kanssa
+### Periaate 3: Tasapainota kontekstin laajuus ja ikkunan rajoitukset
 
-Keskustelujen ja prosessien pidentyessä konteksti-ikkunat lopulta ylittyvät. Tehokas kontekstisuunnittelu tutkii tapoja hallita jännitettä kattavan kontekstin ja teknisten rajoitusten välillä.
+Keskustelujen ja prosessien pitkittyessä konteksti-ikkunat täyttyvät lopulta. Tehokkaassa kontekstin suunnittelussa etsitään tapoja hallita tätä kattavan kontekstin ja teknisten rajoitusten välistä jännitettä.
 
-Mahdollisia lähestymistapoja ovat:
-- Kontekstin puristus, joka säilyttää oleellisen tiedon vähentäen tokenien käyttöä
-- Kontekstin asteittainen lataus nykyisiin tarpeisiin perustuen
-- Aikaisempien vuorovaikutusten tiivistäminen säilyttäen keskeiset päätökset ja faktat
+Tarkasteltavia lähestymistapoja ovat esimerkiksi:
+- Kontekstin tiivistäminen niin, että olennainen tieto säilyy ja tokenien käyttö vähenee
+- Kontekstin lataaminen vaiheittain sen mukaan, mikä on nykytilanteessa olennaista
+- Aiemman vuorovaikutuksen tiivistäminen keskeiset päätökset ja tosiasiat säilyttäen
 
-## Kontekstin haasteet ja MCP-protokollan suunnittelu
+## Kontekstihaasteet ja MCP-protokollan suunnittelu
 
-Mallikonstekstiprotokolla (MCP) on suunniteltu ottaen huomioon ainutlaatuiset kontekstinhallinnan haasteet. Näiden haasteiden ymmärtäminen auttaa selittämään MCP-protokollan suunnittelun keskeisiä piirteitä:
+Model Context Protocol (MCP) suunniteltiin kontekstinhallinnan erityishaasteet huomioiden. Näiden haasteiden ymmärtäminen auttaa selittämään MCP-protokollan suunnittelun keskeisiä piirteitä:
 
 
-### Haaste 1: Kontekstin ikkunarajoitukset
-Useimmilla tekoälymalleilla on kiinteä kontekstin ikkunan koko, joka rajoittaa käsiteltävän tiedon määrää kerralla.
+### Haaste 1: Konteksti-ikkunan rajoitukset
+Useimmilla tekoälymalleilla on kiinteä konteksti-ikkunan koko, mikä rajoittaa kerralla käsiteltävän tiedon määrää.
 
-**MCP:n suunnitteluvastaus:** 
-- Protokolla tukee jäsenneltyä resurssipohjaista kontekstia, johon voidaan viitata tehokkaasti
-- Resurssit voidaan paginoida ja ladata vaiheittain
+**MCP:n suunnitteluratkaisu:** 
+- Protokolla tukee jäsenneltyä, resursseihin perustuvaa kontekstia, johon voidaan viitata tehokkaasti
+- Resursseja voidaan sivuttaa ja ladata vaiheittain
 
-### Haaste 2: Relevanssin määrittäminen
-On vaikea määrittää, mikä tieto on merkityksellistä sisällytettäväksi kontekstiin.
+### Haaste 2: Olennaisuuden määrittäminen
+On vaikeaa määrittää, mitkä tiedot ovat tärkeimpiä sisällyttää kontekstiin.
 
-**MCP:n suunnitteluvastaus:**
-- Joustavat työkalut mahdollistavat tiedon dynaamisen hakemisen tarpeen perusteella
-- Jäsennellyt kehotteet tuovat johdonmukaisuutta kontekstin järjestelyyn
+**MCP:n suunnitteluratkaisu:**
+- Joustavien työkalujen avulla tietoja voidaan hakea dynaamisesti tarpeen mukaan
+- Jäsennellyt kehotteet mahdollistavat kontekstin yhdenmukaisen järjestämisen
 
 ### Haaste 3: Kontekstin pysyvyys
-Tilaa on hallittava vuorovaikutusten yli huolellisesti.
+Tilan hallinta vuorovaikutusten välillä edellyttää kontekstin huolellista seurantaa.
 
-**MCP:n suunnitteluvastaus:**
-- Standardoitu istunnonhallinta
-- Selkeästi määritellyt vuorovaikutusmallit kontekstin kehittymiselle
+**MCP:n suunnitteluratkaisu:**
+- Protokollaistuntoa tai keskusteluhistoriaa ei ole implisiittisesti
+- Sovelluksen tila välitetään nimenomaisesti argumentteina tai valtuutettuina tunnisteina
+- Tallennettua tunnistetta ratkaistaessa tarkistetaan valtuutus ja huomioidaan vanheneminen sekä peruutus
 
-### Haaste 4: Monimodaalinen konteksti
-Erilaiset tietotyypit (teksti, kuvat, jäsennelty data) vaativat erilaista käsittelyä.
+### Haaste 4: Monimuotoinen konteksti
+Erityyppiset tiedot (teksti, kuvat, jäsennellyt tiedot) edellyttävät erilaista käsittelyä.
 
-**MCP:n suunnitteluvastaus:**
-- Protokolla tukee erilaisia sisältötyyppejä
-- Standardoitu monimodaalisen tiedon esitystapa
+**MCP:n suunnitteluratkaisu:**
+- Protokollan suunnittelu tukee erilaisia sisältötyyppejä
+- Monimuotoisten tietojen standardoitu esitystapa
 
-### Haaste 5: Turvallisuus ja tietosuoja
-Konteksti sisältää usein arkaluonteista tietoa, joka pitää suojata.
+### Haaste 5: Tietoturva ja tietosuoja
+Konteksti sisältää usein arkaluonteisia tietoja, jotka on suojattava.
 
-**MCP:n suunnitteluvastaus:**
-- Selkeät vastuunrajat asiakkaan ja palvelimen välillä
-- Paikalliset käsittelyvaihtoehdot datan altistuksen minimoimiseksi
+**MCP:n suunnitteluratkaisu:**
+- Asiakkaan ja palvelimen vastuut on rajattu selkeästi
+- Paikalliset käsittelyvaihtoehdot tietojen paljastumisen minimoimiseksi
 
-Näiden haasteiden ymmärtäminen ja MCP:n vastaus niihin muodostaa perustan kehittyneempien kontekstisuunnittelutekniikoiden tutkimiselle.
+Näiden haasteiden ja MCP:n niihin tarjoamien ratkaisujen ymmärtäminen luo perustan edistyneempien kontekstin suunnittelutekniikoiden tarkastelulle.
 
-## Nousevia lähestymistapoja kontekstisuunnittelussa
+## Kontekstin suunnittelun kehittyviä lähestymistapoja
 
-Kontekstisuunnittelun alalla kehitetään useita lupaavia lähestymistapoja. Ne edustavat nykyistä ajattelua eivätkä vakiintuneita parhaita käytäntöjä, ja ne kehittynevät todennäköisesti kokemuksen karttuessa MCP-toteutuksissa.
+Kontekstin suunnittelun alan kehittyessä esiin nousee useita lupaavia lähestymistapoja. Ne kuvastavat tämänhetkistä ajattelua eivätkä vakiintuneita parhaita käytäntöjä, ja ne todennäköisesti kehittyvät sitä mukaa, kun MCP-toteutuksista saadaan lisää kokemusta.
 
-### 1. Yksisäikeinen lineaarinen prosessointi
+### 1. Yksisäikeinen lineaarinen käsittely
 
-Moniagenttijärjestelmien rinnalle joissakin tapauksissa yksisäikeinen lineaarinen prosessointi tuottaa johdonmukaisempia tuloksia. Tämä vastaa periaatetta yhtenäisen kontekstin ylläpitämisestä.
+Jotkut alan ammattilaiset ovat havainneet, että yksisäikeinen lineaarinen käsittely tuottaa yhdenmukaisempia tuloksia kuin monen agentin arkkitehtuurit, joissa konteksti jaetaan osiin. Tämä vastaa yhtenäisen kontekstin säilyttämisen periaatetta.
+Seuraavassa kaaviossa tehtävä kulkee kolmen peräkkäisen käsittelyvaiheen läpi
+ennen tuloksen tuottamista.
 
 ```mermaid
 graph TD
-    A[Tehtävän Aloitus] --> B[Prosessin Vaihe 1]
-    B --> C[Prosessin Vaihe 2]
-    C --> D[Prosessin Vaihe 3]
-    D --> E[Tulos]
+    A[Task Start] --> B[Process Step 1]
+    B --> C[Process Step 2]
+    C --> D[Process Step 3]
+    D --> E[Result]
     
     style A fill:#A9CCE3,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
     style B fill:#A3E4D7,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -176,36 +200,54 @@ graph TD
     style E fill:#D2B4DE,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-Vaikka tämä lähestymistapa saattaa vaikuttaa vähemmän tehokkaalta kuin rinnakkainen prosessointi, se usein tuottaa eheämpiä ja luotettavampia tuloksia, sillä kukin vaihe rakentuu täydellisen ymmärryksen varaan aiemmista päätöksistä.
+Lineaarisessa käsittelyssä kukin vaihe saa edellisen vaiheen tulokset. Se,
+onko tämä rinnakkaiskäsittelyä luotettavampaa tai tehokkaampaa, riippuu tehtävästä;
+vertaa molempia lähestymistapoja samalla arviointiaineistolla.
 
-### 2. Kontekstin pilkkominen ja priorisointi
+### 2. Kontekstin pilkkominen osiin ja priorisointi
 
-Jakamalla laajat kontekstit hallittaviin osiin ja priorisoimalla tärkeimmät osat.
+Suurten kontekstien jakaminen hallittaviin osiin ja tärkeimpien tietojen priorisointi.
 
-```python
-# Konseptuaalinen esimerkki: Kontekstin pilkkominen ja priorisointi
-def process_with_chunked_context(documents, query):
-    # 1. Pilko asiakirjat pienempiin osiin
-    chunks = chunk_documents(documents)
-    
-    # 2. Laske relevanssipisteet jokaiselle osalle
-    scored_chunks = [(chunk, calculate_relevance(chunk, query)) for chunk in chunks]
-    
-    # 3. Lajittele osat relevanssipisteiden mukaan
-    sorted_chunks = sorted(scored_chunks, key=lambda x: x[1], reverse=True)
-    
-    # 4. Käytä merkityksellisimpiä osia kontekstina
-    context = create_context_from_chunks([chunk for chunk, score in sorted_chunks[:5]])
-    
-    # 5. Käsittele priorisoidulla kontekstilla
-    return generate_response(context, query)
+Aloita suoritettavasta [kontekstipalvelimesta](../../../../05-AdvancedTopics/samples/advanced_server.py) ja
+[asiakasohjelmasta](../../../../05-AdvancedTopics/samples/advanced_client.py). Palvelin tuo saataville sallittujen luettelossa olevan
+luettelon ja asiakirjaresurssimallin; asiakasohjelma valitsee asiakirjan ja
+välittää nimenomaisen tunnisteen työkalukutsujen välillä. Testiaineisto ei toteuta osiin jakamista, järjestämistä eikä sisällön luomista.
+
+Laajempaa aineistokokoelmaa varten valtuuta asiakirjat ennen järjestämistä, jaa ne
+rajattuihin osiin, järjestä ne kyselyn perusteella ja säilytä lähdetunnisteet
+valittua kontekstia koottaessa. Mittaa kattavuutta ja tokenien käyttöä
+kiinteään arviointiaineistoon verrattuna. Tämä on sovelluksen hakulogiikkaa, ei MCP:n
+ominaisuus. Jaa vain olennaista, valtuutettua kontekstia, älä jokaista saatavilla olevaa
+asiakirjaa.
+
+Suorita `05-AdvancedTopics`, esimerkki:
+
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-Yllä oleva käsite havainnollistaa, kuinka suuria dokumentteja voidaan pilkkoa hallittaviin osiin ja valita niistä vain olennaisimmat kontekstiksi. Tämä lähestymistapa auttaa toimimaan konteksti-ikkunan rajoissa mutta hyödyntämään suuria tietokantoja.
+Testiaineisto käyttää julkisia paikallisia asiakirjoja; se ei tee kyselyitä reaaliaikaiseen haku
+indeksiin eikä arvioi mallin tulosta. Arvioi nämä erikseen määrittämällä
+palveluntarjoajat ja vertaamalla tuloksia arviointiaineistoon.
 
-### 3. Kontekstin asteittainen lataus
+Tarkista tulosteesta luettelon merkinnät `security` ja `weather`, ja sen jälkeen
+valittu säätä käsittelevä asiakirja ja aloittelijoille tarkoitettu tiivistelmä. Kontekstitunniste
+viittaa palvelimen ylläpitämään tilaan; se ei ole tunnistetieto eikä protokollaistunto.
+Jos asiakasohjelma ei pysty tuomaan moduulia `mcp`, aktivoi ympäristö uudelleen
+[moduulin asennusohjeiden](../README.md#run-and-validate) mukaisesti ja suorita se uudelleen.
 
-Ladataan konteksti tarpeen mukaan vaiheittain kerralla koko massan sijaan.
+Kokeile tätä tarkistusta: jos kysymys koskee säätä, minkä testiaineiston sinun pitäisi
+valita, ja pitäisikö koko luettelo lähettää yksityisenä kontekstina? Valitse
+`weather` ja lähetä vain olennaista, valtuutettua tietoa. Luettelo on
+synteettinen; sen valitseminen ei todista reaaliaikaisen hakujärjestelmän laatua.
+
+### 3. Kontekstin vaiheittainen lataaminen
+
+Kontekstin lataaminen tarpeen mukaan vaiheittain kerralla lataamisen sijaan.
+Seuraavassa kaaviossa sovellus lähettää ensimmäisen pyynnön, palvelin
+kysyy mallilta käyttäen vähäistä kontekstia ja lisää tarvittaessa kontekstia ennen
+kuin palauttaa käyttäjälle lopullisen vastauksen.
 
 ```mermaid
 sequenceDiagram
@@ -214,34 +256,34 @@ sequenceDiagram
     participant MCP Server
     participant AI Model
 
-    User->>App: Kysy Kysymys
-    App->>MCP Server: Alkuperäinen Pyyntö
-    MCP Server->>AI Model: Vähäinen Konteksti
-    AI Model->>MCP Server: Alkuperäinen Vastaus
+    User->>App: Ask Question
+    App->>MCP Server: Initial Request
+    MCP Server->>AI Model: Minimal Context
+    AI Model->>MCP Server: Initial Response
     
-    alt Tarvitsee Lisää Kontekstia
-        MCP Server->>MCP Server: Tunnista Puuttuva Konteksti
-        MCP Server->>MCP Server: Lataa Lisätty Konteksti
-        MCP Server->>AI Model: Paranneltu Konteksti
-        AI Model->>MCP Server: Lopullinen Vastaus
+    alt Needs More Context
+        MCP Server->>MCP Server: Identify Missing Context
+        MCP Server->>MCP Server: Load Additional Context
+        MCP Server->>AI Model: Enhanced Context
+        AI Model->>MCP Server: Final Response
     end
     
-    MCP Server->>App: Vastaus
-    App->>User: Vastaus
+    MCP Server->>App: Response
+    App->>User: Answer
 ```
 
-Asteittainen lataus aloittaa minimaalista kontekstista ja laajentaa sitä vain tarpeen vaatiessa. Tämä voi merkittävästi vähentää tokenien käyttöä yksinkertaisissa kyselyissä mahdollistaen samalla monimutkaisten kysymysten käsittelyn.
+Kontekstin vaiheittainen lataaminen alkaa vähäisestä kontekstista ja laajentaa sitä vain tarvittaessa. Tämä voi vähentää huomattavasti tokenien käyttöä yksinkertaisissa kyselyissä ja säilyttää samalla valmiuden käsitellä monimutkaisia kysymyksiä.
 
-### 4. Kontekstin puristus ja tiivistys
+### 4. Kontekstin tiivistäminen ja yhteenvedot
 
-Pienennetään kontekstin kokoa säilyttäen oleellinen tieto.
+Kontekstin koon pienentäminen olennainen tieto säilyttäen.
 
 ```mermaid
 graph TD
-    A[Täysi konteksti] --> B[Puristusmalli]
-    B --> C[Painettu konteksti]
-    C --> D[Pääprosessointimalli]
-    D --> E[Vastaus]
+    A[Full Context] --> B[Compression Model]
+    B --> C[Compressed Context]
+    C --> D[Main Processing Model]
+    D --> E[Response]
     
     style A fill:#A9CCE3,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
     style B fill:#A3E4D7,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -250,143 +292,149 @@ graph TD
     style E fill:#F9E79F,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-Kontekstin puristus keskittyy:
-- Redundantin tiedon poistamiseen
-- Pitkän sisällön tiivistämiseen
-- Keskeisten faktojen ja yksityiskohtien poimimiseen
-- Tärkeiden kontekstielementtien säilyttämiseen
-- Tokenien tehokkaan käytön optimointiin
+Kontekstin tiivistämisessä keskitytään seuraaviin asioihin:
+- Toisteisten tietojen poistaminen
+- Pitkien sisältöjen tiivistäminen
+- Keskeisten tosiasioiden ja yksityiskohtien poimiminen
+- Kriittisten kontekstielementtien säilyttäminen
+- Tokenien käytön optimointi
 
-Tämä lähestymistapa on erityisen arvokas pitkien keskustelujen ylläpitämiseen konteksti-ikkunoissa tai suurten dokumenttien tehokkaaseen käsittelyyn. Jotkut toimijat käyttävät erityisiä malleja juuri kontekstin puristukseen ja keskusteluhistorian tiivistämiseen.
+Tämä lähestymistapa voi olla erityisen hyödyllinen pitkien keskustelujen pitämisessä konteksti-ikkunoiden rajoissa tai suurten asiakirjojen tehokkaassa käsittelyssä. Jotkut alan ammattilaiset käyttävät erikoistuneita malleja nimenomaan kontekstin tiivistämiseen ja keskusteluhistorian yhteenvetojen laatimiseen.
 
 
-## Tutkivia näkökulmia kontekstisuunnittelussa
+## Kontekstin suunnittelun tarkasteltavia näkökohtia
 
-Kontekstisuunnittelun kenttää tutkiessa on hyvä pitää mielessä useita seikkoja MCP-toteutusten yhteydessä. Nämä eivät ole opastavia parhaita käytäntöjä, vaan tutkimisen arvoisia alueita, jotka voivat tuottaa parannuksia juuri sinun käyttötapauksessasi.
+Kun tutkimme kontekstin suunnittelun kehittyvää alaa, MCP-toteutusten parissa työskennellessä kannattaa pitää mielessä useita näkökohtia. Nämä eivät ole määrääviä parhaita käytäntöjä, vaan tarkastelun kohteita, jotka voivat tuoda parannuksia juuri sinun käyttötapaukseesi.
 
-### Pohdi kontekstitavoitteitasi
+### Määritä kontekstitavoitteesi
 
-Ennen monimutkaisten kontekstinhallintaratkaisujen käyttöönottoa määrittele selkeästi tavoitteesi:
-- Mitä tietoa malli tarvitsee ollakseen menestyksekäs?
-- Mikä tieto on olennaista ja mikä täydentävää?
-- Mitkä ovat suorituskykyrajoitteet (viive, token-rajoitukset, kustannukset)?
+Ennen monimutkaisten kontekstinhallintaratkaisujen käyttöönottoa määrittele selkeästi, mitä yrität saavuttaa:
+- Mitä tietoja malli tarvitsee onnistuakseen?
+- Mitkä tiedot ovat välttämättömiä ja mitkä täydentäviä?
+- Mitkä ovat suorituskykyrajoitteesi (viive, tokenirajat, kustannukset)?
 
-### Tutki kerrostettua kontekstia
+### Tutki kerroksittaisia kontekstiratkaisuja
 
-Joillain toimijoilla on menestystä kontekstin jäsentämisessä käsitteellisiin kerroksiin:
-- **Ydinkerros**: Mallin aina tarvitsemat olennaiset tiedot
-- **Tilannekerros**: Tähänhetkiseen vuorovaikutukseen liittyvä konteksti
-- **Tukikerros**: Lisätieto, joka voi olla hyödyllistä
-- **Varakerros**: Tieto, johon palataan vain tarvittaessa
+Jotkut alan ammattilaiset ovat onnistuneet järjestämään kontekstin käsitteellisiin kerroksiin:
+- **Ydinkerros**: Olennaiset tiedot, joita malli tarvitsee aina
+- **Tilannekerros**: Nykyiseen vuorovaikutukseen liittyvä konteksti
+- **Tukikerros**: Lisätiedot, joista voi olla apua
+- **Varakerros**: Tiedot, joita käytetään vain tarvittaessa
 
 ### Tutki hakustrategioita
 
-Kontekstin tehokkuus riippuu usein tiedon hakutavasta:
-- Semanttinen haku ja upotukset olennaisen tiedon löytämiseksi
-- Avainsanapohjainen haku tiettyjen faktojen löytämiseen
-- Hybridimenetelmät, jotka yhdistävät useita hakuja
-- Metadatan suodatus rajatakseen hakua kategorioiden, päivämäärien tai lähteiden perusteella
+Kontekstin tehokkuus riippuu usein siitä, miten tiedot haetaan:
+Upotus on numeerinen esitys, jota käytetään semanttisen samankaltaisuuden vertailuun.
 
-### Kokeile kontekstin eheyttä
+- Semanttinen haku ja upotukset käsitteellisesti olennaisten tietojen löytämiseen
+- Avainsanahaku täsmällisten faktatietojen löytämiseen
+- Yhdistelmälähestymistavat, joissa käytetään useita hakumenetelmiä
+- Metatietosuodatus haun rajaamiseen luokkien, päivämäärien tai lähteiden perusteella
 
-Kontekstin rakenne ja virtaus vaikuttavat mallin ymmärrykseen:
-- Ryhmittele liittyvä tieto yhteen
-- Käytä johdonmukaista muotoilua ja järjestelyä
-- Säilytä looginen tai aikajärjestys tilanteen mukaan
-- Vältä ristiriitaista tietoa
+### Kokeile kontekstin johdonmukaisuutta
 
-### Arvioi monien agenttien arkkitehtuurien kompromisseja
+Kontekstin rakenne ja kulku voivat vaikuttaa mallin ymmärtämiseen:
+- Aiheeseen liittyvien tietojen ryhmittely
+- Yhdenmukaisen muotoilun ja järjestyksen käyttäminen
+- Loogisen tai aikajärjestyksen ylläpitäminen tarpeen mukaan
+- Ristiriitaisten tietojen välttäminen
 
-Vaikka moniagenttijärjestelmät ovat suosittuja monissa tekoälykehyksissä, ne tuovat merkittäviä haasteita kontekstinhallinnalle:
-- Kontekstin pirstoutuminen voi johtaa ristiriitaisiin päätöksiin agenttien välillä
-- Rinnakkainen käsittely voi aiheuttaa vaikeasti sovitettavia konflikteja
-- Agenttien välinen viestinnän kuormitus voi syödä suorituskykyetuja
-- Kattava tilanhallinta vaaditaan eheyden ylläpitämiseksi
+### Punnitse monen agentin arkkitehtuurien kompromisseja
 
-Usein yhden agentin lähestymistapa, jolla on kattava kontekstinhallinta, tuottaa luotettavampia tuloksia kuin useat erikoistuneet agentit fragmentoidulla kontekstilla.
+Vaikka monen agentin arkkitehtuurit ovat suosittuja monissa tekoälykehyksissä, ne aiheuttavat merkittäviä haasteita kontekstinhallinnalle:
+- Kontekstin pirstoutuminen voi johtaa agenttien välisiin epäyhtenäisiin päätöksiin
+- Rinnakkaiskäsittely voi aiheuttaa ristiriitoja, joita on vaikea sovittaa yhteen
+- Agenttien välisen viestinnän yleiskustannukset voivat kumota suorituskyvyn parannukset
+- Johdonmukaisuuden säilyttäminen edellyttää monimutkaista tilanhallintaa
+
+Monissa tapauksissa yhden agentin lähestymistapa ja kattava kontekstinhallinta voivat tuottaa luotettavampia tuloksia kuin useat erikoistuneet agentit, joiden konteksti on pirstoutunut.
 
 ### Kehitä arviointimenetelmiä
 
-Parantaaksesi kontekstisuunnittelua ajan mittaan, mieti miten mittaat menestystäsi:
-- A/B-testaus erilaisilla konksyon rakenteilla
-- Seuraa tokenien käyttöä ja vasteaikoja
-- Seuraa käyttäjien tyytyväisyyttä ja tehtävien valmistumisastetta
-- Analysoi, milloin ja miksi kontekstistrategiat epäonnistuvat
+Kun haluat parantaa kontekstin suunnittelua ajan mittaan, pohdi, miten mittaat onnistumista:
+- A/B-testaus/erilaisten kontekstirakenteiden vertailemiseksi
+- Tokenien käytön ja vastausaikojen seuranta
+- Käyttäjätyytyväisyyden ja tehtävien valmistumisasteen seuranta
+- Sen analysointi, milloin ja miksi kontekstistrategiat epäonnistuvat
 
-Nämä näkökulmat edustavat aktiivista tutkimusaluetta kontekstisuunnittelussa. Alan kypsyessä todennäköisesti ilmenee selkeämpiä kaavoja ja käytäntöjä.
+Nämä näkökohdat ovat aktiivisen tutkimuksen kohteita kontekstin suunnittelun alalla. Alan kypsyessä esiin nousee todennäköisesti vakiintuneempia malleja ja käytäntöjä.
 
-## Kontekstin tehokkuuden mittaaminen: kehittyvä kehys
+## Kontekstin tehokkuuden mittaaminen: kehittyvä viitekehys
 
-Kontekstisuunnittelun noustessa käsitteeksi on alettu tutkia, miten sen tehokkuutta voitaisiin mitata. Vakiintunutta kehystä ei vielä ole, mutta useita mittareita pohditaan, jotka voisivat ohjata tulevaa työtä.
+Kontekstin suunnittelun käsitteen kehittyessä alan ammattilaiset alkavat tutkia, miten sen tehokkuutta voitaisiin mitata. Vakiintunutta viitekehystä ei vielä ole, mutta harkinnassa on erilaisia mittareita, jotka voivat ohjata tulevaa työtä.
 
-### Mahdollisia mittausulottuvuuksia
+### Mahdolliset mittausulottuvuudet
 
 
-#### 1. Syötteen tehokkuus
+#### 1. Syötteen tehokkuuteen liittyviä näkökohtia
 
-- **Kontekstin ja vastauksen suhde**: Kuinka paljon kontekstia tarvitaan suhteessa vasteen kokoon?
-- **Tokenien hyödyntäminen**: Kuinka suuri osa annetusta kontekstin tokeneista vaikuttaa vastaukseen?
-- **Kontekstin pienentäminen**: Kuinka tehokkaasti voimme puristaa raakainformaatiota?
+- **Kontekstin ja vastauksen suhde**: Kuinka paljon kontekstia tarvitaan suhteessa vastauksen kokoon?
+- **Tunnusten käyttöaste**: Kuinka suuri osa annetuista kontekstitunnuksista vaikuttaa vastaukseen?
+- **Kontekstin pienentäminen**: Kuinka tehokkaasti raakamuotoista tietoa voidaan tiivistää?
 
-#### 2. Suorituskykytekijät
+#### 2. Suorituskykyyn liittyvät näkökohdat
 
-- **Viivevaikutus**: Miten kontekstinhallinta vaikuttaa vasteaikaan?
-- **Tokenien talous**: Optimoimmeko tokenien käyttöä tehokkaasti?
-- **Haun tarkkuus**: Kuinka relevanttia haettu tieto on?
+- **Vaikutus viiveeseen**: Miten kontekstinhallinta vaikuttaa vasteaikaan?
+- **Tunnustalous**: Käytämmekö tunnuksia tehokkaasti?
+- **Haun tarkkuus**: Kuinka olennaista haettu tieto on?
 - **Resurssien käyttö**: Mitä laskentaresursseja tarvitaan?
 
-#### 3. Laatuun liittyvät tekijät
+#### 3. Laatuun liittyvät näkökohdat
 
-- **Vasteen relevanssi**: Kuinka hyvin vastaus vastaa kyselyä?
-- **Faktatarkkuus**: Parantaako kontekstinhallinta faktojen oikeellisuutta?
-- **Johdonmukaisuus**: Ovatko vastaukset johdonmukaisia samanlaisiin kyselyihin?
-- **Harhojen määrä**: Vähentääkö parempi konteksti mallin harhoja?
+- **Vastauksen olennaisuus**: Kuinka hyvin vastaus vastaa kysymykseen?
+- **Faktatarkkuus**: Parantaako kontekstinhallinta faktatarkkuutta?
+- **Johdonmukaisuus**: Ovatko vastaukset johdonmukaisia samankaltaisiin kysymyksiin?
+- **Hallusinaatioiden määrä**: Vähentääkö parempi konteksti mallin hallusinaatioita?
 
-#### 4. Käyttäjäkokemus
+#### 4. Käyttäjäkokemukseen liittyvät näkökohdat
 
-- **Seurantakyselyjen määrä**: Kuinka usein käyttäjät tarvitsevat täsmennystä?
-- **Tehtävien suorittaminen**: Saavuttaako käyttäjä tavoitteensa?
-- **Tyytyväisyysmittarit**: Miten käyttäjät arvioivat kokemustaan?
+- **Tarkentavien kysymysten määrä**: Kuinka usein käyttäjät tarvitsevat tarkennuksia?
+- **Tehtävän suorittaminen**: Saavatko käyttäjät tavoitteensa onnistuneesti saavutettua?
+- **Tyytyväisyyttä kuvaavat mittarit**: Miten käyttäjät arvioivat kokemustaan?
 
-### Tutkivat mittausmenetelmät
+### Kokeellisia mittausmenetelmiä
 
-Kokeillessasi kontekstisuunnittelua MCP-toteutuksissa harkitse seuraavia menetelmiä:
+Kun kokeilet kontekstisuunnittelua MCP-toteutuksissa, harkitse näitä kokeellisia lähestymistapoja:
 
-1. **Vertailut perustasoihin**: Määritä perustaso yksinkertaisilla kontekstimenetelmillä ennen edistyneempien kokeilua
+1. **Vertailu lähtötasoon**: Määritä lähtötaso yksinkertaisilla kontekstimenetelmillä ennen kehittyneempien menetelmien testaamista
 
-2. **Askeltavat muutokset**: Muuta yhtä kontekstinhallinnan osa-aluetta kerrallaan vaikutusten erottamiseksi
+2. **Vaiheittaiset muutokset**: Muuta yhtä kontekstinhallinnan osa-aluetta kerrallaan, jotta voit erottaa sen vaikutukset
 
-3. **Käyttäjäkeskeinen arviointi**: Yhdistä määrälliset mittarit laadulliseen käyttäjäpalautteeseen
+3. **Käyttäjälähtöinen arviointi**: Yhdistä määrälliset mittarit käyttäjien laadulliseen palautteeseen
 
-4. **Epäonnistumisanalyysi**: Tarkastele tilanteita, joissa kontekstistrategiat epäonnistuvat parannusmahdollisuuksien löytämiseksi
+4. **Virheanalyysi**: Tarkastele tapauksia, joissa kontekstistrategiat epäonnistuvat, jotta ymmärrät, mitä voisi parantaa
 
-5. **Moniulotteinen arviointi**: Tasapainota tehokkuus, laatu ja käyttökokemus
+5. **Moniulotteinen arviointi**: Pohdi tehokkuuden, laadun ja käyttäjäkokemuksen välisiä kompromisseja
 
-Tämä kokeellinen, monipuolinen mittaustapa tukee kontekstisuunnittelun kehittyvää luonnetta.
+Tämä kokeellinen ja monipuolinen mittaustapa vastaa kontekstisuunnittelun nousevaa luonnetta.
 
-## Lopuksi
+## Loppupohdintoja
 
-Kontekstisuunnittelu on nouseva tutkimusalue, joka saattaa olla keskeinen tehokkaissa MCP-sovelluksissa. Huolellisesti tarkastelemalla, miten tieto virtaa järjestelmässäsi, voit mahdollisesti luoda tekoälykokemuksia, jotka ovat tehokkaampia, tarkempia ja arvokkaampia käyttäjille.
+Kontekstisuunnittelu on nouseva tutkimusalue, joka voi osoittautua keskeiseksi tehokkaissa MCP-sovelluksissa. Kun harkitset huolellisesti, miten tieto kulkee järjestelmässäsi, voit mahdollisesti luoda tekoälykokemuksia, jotka ovat tehokkaampia, tarkempia ja käyttäjille arvokkaampia.
 
-Tässä moduulissa esitellyt tekniikat ja lähestymistavat edustavat alan varhaista ajattelua eivätkä vakiintuneita käytäntöjä. Kontekstisuunnittelun odotetaan kehittyvän selkeämmin määritellyksi alueeksi tekoälyn kehittyessä ja ymmärryksen syventyessä. Toistaiseksi kokeilu ja huolellinen mittaaminen vaikuttavat olevan tuottavimmat menetelmät.
+Tässä moduulissa esitellyt tekniikat ja lähestymistavat ovat alan varhaisia ajatuksia, eivät vakiintuneita käytäntöjä. Kontekstisuunnittelusta voi kehittyä selkeämmin määritelty tieteenala tekoälyn kyvykkyyksien kehittyessä ja ymmärryksemme syventyessä. Toistaiseksi kokeilujen yhdistäminen huolelliseen mittaamiseen vaikuttaa tuottavimmalta lähestymistavalta.
 
-## Mahdolliset tulevat suuntaukset
+## Mahdollisia tulevia kehityssuuntia
 
-Kontekstisuunnittelun ala on vielä alkuvaiheessa, mutta useita lupaavia suuntia on jo nähtävissä:
+Kontekstisuunnittelun ala on vielä alkuvaiheessa, mutta esiin on nousemassa useita lupaavia kehityssuuntia:
 
-- Kontekstisuunnittelun periaatteet voivat vaikuttaa merkittävästi mallin suorituskykyyn, tehokkuuteen, käyttäjäkokemukseen ja luotettavuuteen
-- Yksisäikeiset lähestymistavat, joissa on kattava kontekstinhallinta, saattavat voittaa moniagenttijärjestelmät monissa käyttötapauksissa
-- Erikoistuneet kontekstin puristusmallit voivat tulla standardikomponenteiksi tekoälyputkissa
-- Jännite kontekstin täydellisyyden ja token-rajoitusten välillä tulee todennäköisesti ohjaamaan innovointia kontekstinkäsittelyssä
-- Kun mallien kyvyt tehokkaaseen ihmismäiseen viestintään kehittyvät, aito moniagenttiyhteistyö voi tulla entistä toteutettavammaksi
-- MCP-toteutukset voivat kehittyä vakioimaan kontekstinhallinnan mallit, jotka noussevat nykyisistä kokeiluista
+- Kontekstisuunnittelun periaatteet voivat vaikuttaa merkittävästi mallien suorituskykyyn, tehokkuuteen, käyttäjäkokemukseen ja luotettavuuteen
+- Yksisäikeiset lähestymistavat, joissa kontekstia hallitaan kattavasti, voivat monissa käyttötapauksissa suoriutua moniagenttiarkkitehtuureja paremmin
+- Erikoistuneista kontekstinpakkausmalleista voi tulla tekoälyn käsittelyputkien vakiokomponentteja
+- Kontekstin kattavuuden ja tunnusrajoitusten välinen jännite ohjaa todennäköisesti kontekstinkäsittelyn innovaatioita
+- Kun mallien kyky viestiä tehokkaasti ja ihmisen tavoin paranee, todellinen moniagenttiyhteistyö voi muuttua toteuttamiskelpoisemmaksi
+- MCP-toteutukset voivat kehittyä yhdenmukaistamaan kontekstinhallinnan malleja, jotka syntyvät nykyisistä kokeiluista
+
+Seuraava kaavio havainnollistaa kiertokulkua: tutkiminen johtaa uusiin
+toimintamalleihin, validointi vakiintuneisiin käytäntöihin, soveltaminen uusiin haasteisiin
+ja innovointi takaisin tutkimiseen.
 
 ```mermaid
 graph TD
-    A[Varhaiset Tutkimukset] -->|Kokeilu| B[Muodostuvat Kuviot]
-    B -->|Vahvistaminen| C[Vakiintuneet Käytännöt]
-    C -->|Soveltaminen| D[Uudet Haasteet]
-    D -->|Innovaatio| A
+    A[Early Explorations] -->|Experimentation| B[Emerging Patterns]
+    B -->|Validation| C[Established Practices]
+    C -->|Application| D[New Challenges]
+    D -->|Innovation| A
     
     style A fill:#AED6F1,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
     style B fill:#A9DFBF,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -396,36 +444,37 @@ graph TD
 
 ## Resurssit
 
-### Viralliset MCP-resurssit
-- [Model Context Protocol Website](https://modelcontextprotocol.io/)
-- [Model Context Protocol Specification](https://github.com/modelcontextprotocol/modelcontextprotocol)
-- [MCP Dokumentaatio](https://modelcontextprotocol.io/docs)
+### MCP:n viralliset resurssit
+- [Model Context Protocol -verkkosivusto](https://modelcontextprotocol.io/)
+- [Model Context Protocol -määritys](https://github.com/modelcontextprotocol/modelcontextprotocol)
+- [MCP-dokumentaatio](https://modelcontextprotocol.io/docs)
 - [MCP C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
 - [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk)
 - [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
-- [MCP Inspector](https://github.com/modelcontextprotocol/inspector) - Visuaalinen testausväline MCP-palvelimille
+- [MCP Inspector](https://github.com/modelcontextprotocol/inspector) - MCP-palvelinten visuaalinen testaustyökalu
 
-### Kontekstitekniikan Artikkelit
-- [Älä rakenna moniagentteja: Kontekstitekniikan periaatteet](https://cognition.ai/blog/dont-build-multi-agents) - Walden Yanin näkemyksiä kontekstitekniikan periaatteista
-- [Käytännön opas agenttien rakentamiseen](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf) - OpenAI:n opas tehokkaaseen agenttisuunnitteluun
-- [Tehokkaiden agenttien rakentaminen](https://www.anthropic.com/engineering/building-effective-agents) - Anthropicin lähestymistapa agenttien kehitykseen
+### Kontekstisuunnittelua käsitteleviä artikkeleita
+- [Älä rakenna moniagenttijärjestelmiä: kontekstisuunnittelun periaatteet](https://cognition.ai/blog/dont-build-multi-agents) - Walden Yanin näkemyksiä kontekstisuunnittelun periaatteista
+- [Käytännön opas agenttien rakentamiseen](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf) - OpenAI:n opas tehokkaaseen agenttien suunnitteluun
+- [Tehokkaiden agenttien rakentaminen](https://www.anthropic.com/engineering/building-effective-agents) - Anthropicin lähestymistapa agenttien kehittämiseen
 
-### Aiheeseen Liittyvä Tutkimus
-- [Dynaaminen haun vahvistaminen suurissa kielimalleissa](https://arxiv.org/abs/2310.01487) - Tutkimusta dynaamisista hakumenetelmistä
-- [Eksyksissä keskellä: Kuinka kielimallit käyttävät pitkiä konteksteja](https://arxiv.org/abs/2307.03172) - Tärkeä tutkimus kontekstin käsittelymalleista
-- [Hierarkkinen tekstiin perustuva kuvagenerointi CLIP-latenteilla](https://arxiv.org/abs/2204.06125) - DALL-E 2 -artikkeli sisälsi näkemyksiä kontekstin jäsentämisestä
-- [Kontekstin roolin tutkiminen suurissa kielimallien arkkitehtuureissa](https://aclanthology.org/2023.findings-emnlp.124/) - Viimeaikainen tutkimus kontekstin käsittelystä
-- [Moniagenttiyhteistyö: Katsaus](https://arxiv.org/abs/2304.03442) - Tutkimus moniagenttijärjestelmistä ja niiden haasteista
+### Aiheeseen liittyvää tutkimusta
+- [Dynaaminen haun tehostaminen suurille kielimalleille](https://arxiv.org/abs/2310.01487) - Tutkimusta dynaamisista hakumenetelmistä
+- [Hukassa keskellä: miten kielimallit hyödyntävät pitkiä konteksteja](https://arxiv.org/abs/2307.03172) - Tärkeää tutkimusta kontekstinkäsittelyn malleista
+- [Hierarkkinen tekstiehdollistettu kuvantuotanto CLIP-latenteilla](https://arxiv.org/abs/2204.06125) - DALL-E 2 -artikkeli, jossa käsitellään kontekstin jäsentämistä
+- [Kontekstin roolin tarkastelu suurten kielimallien arkkitehtuureissa](https://aclanthology.org/2023.findings-emnlp.124/) - Tuoretta tutkimusta kontekstinkäsittelystä
+- [Moniagenttiyhteistyö: katsaus](https://arxiv.org/abs/2304.03442) - Tutkimusta moniagenttijärjestelmistä ja niiden haasteista
 
-### Lisäresurssit
-- [Kontekstin ikkunan optimointitekniikat](https://learn.microsoft.com/en-us/azure/ai-services/openai/concepts/context-window)
-- [Edistyneet RAG-tekniikat](https://www.microsoft.com/en-us/research/blog/retrieval-augmented-generation-rag-and-frontier-models/)
+### Lisäresursseja
+- [Keskusteluhistorian ja konteksti-ikkunoiden hallinta](https://learn.microsoft.com/azure/foundry/openai/how-to/chatgpt)
+- [GraphRAG: dynaaminen yhteisöjen valinta](https://www.microsoft.com/en-us/research/blog/graphrag-improving-global-search-via-dynamic-community-selection/)
 - [Semantic Kernel -dokumentaatio](https://github.com/microsoft/semantic-kernel)
-- [AI-työkalut kontekstinhallintaan](https://github.com/microsoft/aitoolkit)
+- [Microsoft Foundry Toolkit for Visual Studio Code](https://github.com/microsoft/foundry-dev-tools)
 
-## Mitä seuraavaksi
+## Seuraavaksi 
 
-- [5.15 MCP Custom Transport](../mcp-transport/README.md)
+**Edellinen:** [Foundry-agentin integrointi](../mcp-foundry-agent-integration/README.md) ·
+**Seuraava:** [MCP:n mukautettu siirtotapa](../mcp-transport/README.md).
 
 ---
 

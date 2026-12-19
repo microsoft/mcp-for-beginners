@@ -1,18 +1,18 @@
 # Tuki
 
-## Kuinka tehdä ilmoituksia ja saada apua  
+## Miten ilmoitat ongelmista ja saat apua  
 
-Tämä projekti käyttää GitHub Issues -järjestelmää virheiden ja ominaisuuspyyntöjen seurantaan. Etsi olemassa olevat 
-ilmoitukset ennen uusien tekemistä, jotta vältät päällekkäisyyksiä. Uusien ongelmien kohdalla tee virhe- tai 
-ominaisuuspyyntö uutena Issue-ilmoituksena.
+Tässä projektissa GitHub Issues -palvelua käytetään virheiden ja ominaisuuspyyntöjen seurantaan. Etsi olemassa olevat 
+ongelmat ennen uusien ilmoitusten tekemistä, jotta vältät päällekkäisyydet. Ilmoita uudesta virheestä tai 
+ominaisuuspyynnöstä tekemällä uusi ongelmailmoitus.
 
-Apua ja kysymyksiä tästä projektista varten:
-- Tarkista [Microsoft Foundry Discord](https://discord.com/invite/ByRwuEEgH4), jossa asiantuntijat ja muut kehittäjät kokoontuvat
-- Käytä [Model Context Protocol Community](https://modelcontextprotocol.io/community/) -resursseja protokollaan liittyvissä kysymyksissä
+Jos tarvitset apua tai sinulla on kysyttävää projektin käytöstä:
+- Tutustu [Microsoft Foundry Discordiin](https://discord.com/invite/ByRwuEEgH4) , jossa asiantuntijat ja muut kehittäjät kokoontuvat
+- Käytä [Model Context Protocol Communityn](https://modelcontextprotocol.io/community/) resursseja protokollaan liittyviin kysymyksiin
 
-## Microsoftin tukipolitiikka  
+## Microsoftin tukikäytäntö  
 
-Model Context Protocol (MCP) for Beginners -projektin tuki rajoittuu yllä lueteltuihin resursseihin.
+Model Context Protocolin (MCP) for Beginners -projektin tuki rajoittuu yllä lueteltuihin resursseihin.
 
 ---
 

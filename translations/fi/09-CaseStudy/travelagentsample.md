@@ -1,92 +1,148 @@
-# Case Study: Azure AI Travel Agents – Viiteimplementaatio
+# Tapaustutkimus: Azure AI Travel Agents
 
 ## Yleiskatsaus
 
-[Azure AI Travel Agents](https://github.com/Azure-Samples/azure-ai-travel-agents) on Microsoftin kehittämä kattava esimerkkiratkaisu, joka osoittaa, kuinka rakentaa monitoiminen, tekoälyllä toimiva matkasuunnittelu\-sovellus Model Context Protocolin (MCP), Azure OpenAI:n ja Azure AI Searchin avulla. Tämä projekti esittelee parhaita käytäntöjä monien tekoälyagenttien orkestroinnissa, yritysdatan integroinnissa ja turvallisen, laajennettavan alustan tarjoamisessa käytännön skenaarioihin.
+[Azure AI Travel Agents](https://github.com/Azure-Samples/azure-ai-travel-agents)
+on moniagenttinen viitesovellus. Sen orkestroija tulkitsee matka
+pyynnön ja kutsuu erikoistuneita työkaluja MCP-asiakkaiden kautta. MCP yhdenmukaistaa nämä
+työkalujen väliset vuorovaikutukset; se ei itsessään orkestroi agentteja tai tallenna keskusteluja.
 
-## Keskeiset ominaisuudet
-- **Moniagenttien orkestrointi:** Käyttää MCP:tä koordinoimaan erikoistuneita agenteja (esim. lento-, hotelli- ja matkareittiagentit), jotka tekevät yhteistyötä monimutkaisten matkasuunnittelutehtävien hoitamiseksi.
-- **Yritysdataintegraatio:** Yhdistää Azure AI Searchiin ja muihin yritysdatalähteisiin tarjoten ajantasaisia, olennaisia tietoja matkasuosituksia varten.
-- **Turvallinen, skaalautuva arkkitehtuuri:** Hyödyntää Azure-palveluita todennukseen, valtuutukseen ja skaalautuvaan käyttöönottoon noudattaen yritysturvallisuuden parhaita käytäntöjä.
-- **Laajennettavat työkalut:** Toteuttaa uudelleenkäytettäviä MCP-työkaluja ja kehoteteemoja, mahdollistaen nopean mukautumisen uusiin toimialoihin tai liiketoimintavaatimuksiin.
-- **Käyttäjäkokemus:** Tarjoaa keskustelukäyttöliittymän, jonka kautta käyttäjät voivat olla vuorovaikutuksessa matkatoimistojen kanssa, tehostettuna Azure OpenAI:lla ja MCP:llä.
+Tämä oppitunti perustuu [MCP-määritykseen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Taso:** Keskitaso. **Aika:** 20–40 minuuttia ilman käyttöönottoa, latauksia
+ja pilvipalveluiden käyttöönottoa. Käy ensin läpi [dokumentaatiota käsittelevä tapaus](./docs-mcp/README.md)
+. Tätä selvitystä varten tarvitaan selain ja linkitetty lähdekoodi; sovelluksen suorittaminen
+on valinnaista.
+
+Orkestroija *on* sovelluskoodia, joka koordinoi vaiheita. MCP-asiakas
+yhdistää sovelluksen palvelimeen, joka tarjoaa työkaluksi kutsuttuja toimintoja.
+
+Tämä kuvaus perustuu alkuperäisen projektin
+[README-tiedostoon, versio c80ca461](https://github.com/Azure-Samples/azure-ai-travel-agents/blob/c80ca461ca69b5a074e6ff754d52ebcd89c05de2/README.md),
+, joka tarkistettiin 3. joulukuuta 2026. Ulkoisen sovelluksen yhteensopivuutta
+MCP 2026-07-28:n kanssa ei ole tässä varmennettu. Arkkitehtuurikuvaus ei todista protokollatukea tai
+valmiutta tuotantokäyttöön.
+
+## Oppimistavoitteet
+
+- Erota sovelluksen orkestrointi MCP-työkalujen käytöstä.
+- Seuraa käyttäjän pyyntöä erikoistuneiden palveluiden kautta takaisin käyttöliittymään.
+- Vertaa orkestrointikehyksiä pitäen työkaluraja ennallaan.
+- Tunnista, mihin käyttöönotto, identiteetti, mallin päättely ja havainnoitavuus kuuluvat.
 
 ## Arkkitehtuuri
-![Architecture](https://raw.githubusercontent.com/Azure-Samples/azure-ai-travel-agents/main/docs/ai-travel-agents-architecture-diagram.png)
 
-### Arkkitehtuurikaavion kuvaus
+![Matkasovelluksen käyttöliittymä, orkestroijat ja erikseen isännöidyt MCP-työkalupalvelimet](https://raw.githubusercontent.com/Azure-Samples/azure-ai-travel-agents/c80ca461ca69b5a074e6ff754d52ebcd89c05de2/docs/ai-travel-agents-architecture-diagram.png)
 
-Azure AI Travel Agents -ratkaisu on suunniteltu modulaarisuutta, skaalautuvuutta ja turvallista useiden tekoälyagenttien ja yritysdatalähteiden integraatiota varten. Pääkomponentit ja datavirta ovat seuraavat:
+Alkuperäisen sovelluksen dokumentaatiossa kuvataan kolme itsenäistä orkestrointivaihtoehtoa:
+**LangChain.js**, **LlamaIndex.TS**, ja **Microsoft Agent Framework**. Kukin
+orkestroija koordinoi agentteja ja MCP-asiakkaita. MCP-palvelimet toteutetaan
+itsenäisesti Pythonilla, Node.js:llä, Javalla ja .NETillä.
 
-- **Käyttöliittymä:** Käyttäjät ovat vuorovaikutuksessa järjestelmän kanssa keskustelukäyttöliittymän (kuten verkkokeskustelu tai Teams-botti) kautta, joka lähettää käyttäjän kyselyt ja vastaanottaa matkasuosituksia.
-- **MCP-palvelin:** Toimii keskeisenä orkestroijana, vastaanottaen käyttäjän syötteen, hallinnoiden kontekstia ja koordinoiden erikoistuneiden agenttien toimintaa (esim. FlightAgent, HotelAgent, ItineraryAgent) Model Context Protocolin kautta.
-- **Tekoälyagentit:** Kukin agentti vastaa tietystä toimialasta (lennot, hotellit, matkareitit) ja on toteutettu MCP-työkaluna. Agentit käyttävät kehotepohjia ja logiikkaa käsitelläkseen pyyntöjä ja tuottaakseen vastauksia.
-- **Azure OpenAI -palvelu:** Tarjoaa kehittynyttä luonnollisen kielen ymmärrystä ja generointia, mahdollistaen agenttien tulkita käyttäjän tarkoitusta ja tuottaa luonnollisen keskustelun vastauksia.
-- **Azure AI Search & yritysdata:** Agentit kysyvät Azure AI Searchista ja muista yritysdatalähteistä saadakseen ajantasaisia tietoja lennoista, hotelleista ja matka\-vaihtoehdoista.
-- **Tunnistus ja turvallisuus:** Integroituu Microsoft Entra ID:hen turvallista tunnistautumista varten ja soveltaa vähimmän oikeuden periaatetta kaikkiin resursseihin.
-- **Käyttöönotto:** Suunniteltu otettavaksi käyttöön Azure Container Apps -ympäristöön varmistamaan skaalautuvuus, seuranta ja operatiivinen tehokkuus.
+Dokumentaatiossa mainitut agenttien vastuut ovat:
 
-Tämä arkkitehtuuri mahdollistaa useiden tekoälyagenttien saumattoman orkestroinnin, turvallisen integraation yritysdatan kanssa ja vankan, laajennettavan alustan toimialakohtaisten tekoälyratkaisujen rakentamiseksi.
+| Komponentti | Vastuu |
+|---|---|
+| Asiakkaan kyselyn ymmärtäminen | Poimi matkatoiveet käyttäjän pyynnöstä. |
+| Kohdesuositus | Ehdota kohteita näiden toiveiden perusteella. |
+| Matkasuunnitelman laatiminen | Kokoa matkasuunnitelma ja matkaohjelma. |
+| Echo Ping | Tarjoa pieni MCP-palvelinesimerkki yhteystestaukseen. |
 
-## Vaiheittainen selitys arkkitehtuurikaaviosta
-Kuvittele suunnittelevasi isoa matkaa ja sinulla on joukko asiantuntija-assistentteja auttamassa sinua joka yksityiskohdassa. Azure AI Travel Agents -järjestelmä toimii samalla tavalla, käyttäen eri osia (kuin tiimin jäseniä), joilla jokaisella on oma erikoistehtävänsä. Näin kaikki sopii yhteen:
+Kontit tukevat käyttöönottoa Azure Container Appsissa. Alkuperäisessä README-tiedostossa
+kuvataan myös OpenTelemetry-instrumentointi ja Aspire Dashboard. Orkestroija,
+mallipalveluntarjoaja ja MCP-palvelimet ovat erillisiä kokonaisuuksia: mallin
+päätepisteen vaihtaminen ei edellytä työkalun syöteskeeman muuttamista.
 
-### Käyttöliittymä (UI):
-Ajattele tätä kuin matkatoimiston palvelutiskiä. Siellä sinä (käyttäjä) esität kysymyksiä tai teet pyyntöjä, kuten ”Löydä lento Pariisiin.” Tämä voi olla chat-ikkuna verkkosivulla tai viestisovellus.
+Älä oleta, että kaikki käyttöönotot sisältävät Azure AI Searchin, että MCP
+-palvelin hallitsee keskustelua tai että identiteettisäädöt ovat käytössä vain
+siksi, että sovellus toimii Azuressa. Tarkista valitun alkuperäisen toteutusversion
+ja käyttöönottokokoonpanon ominaisuudet.
 
-### MCP-palvelin (Koordinaattori):
-MCP-palvelin on kuin johtaja, joka kuuntelee pyyntöäsi palvelutiskillä ja päättää, minkä erikoisasiantuntijan tulisi hoitaa kukin osa. Se pitää kirjaa keskustelustasi ja varmistaa, että kaikki sujuu sujuvasti.
+## Seuraa matkustamiseen liittyvää pyyntöä
 
-### Tekoälyagentit (Erikoisavustajat):
-Jokainen agentti on asiantuntija tietyllä alueella – yksi tietää kaiken lennoista, toinen hotelleista ja kolmas matkareitin suunnittelusta. Kun pyydät matkaa, MCP-palvelin lähettää pyyntösi oikealle agentille(t). Nämä agentit käyttävät tietämystään ja työkalujaan löytääkseen sinulle parhaat vaihtoehdot.
+Tarkastellaan pyyntöä: ”Suunnittele kolmen päivän vierailu Pariisiin, johon sisältyy museoita ja joukkoliikennettä
+.”
 
-### Azure OpenAI -palvelu (Kieliasiantuntija):
-Tämä on kuin kieliasiantuntija, joka ymmärtää täsmälleen, mitä kysyt, riippumatta siitä, miten muotoilet sen. Se auttaa agenteja ymmärtämään pyyntösi ja vastaamaan luonnollisella, keskustelua muistuttavalla tavalla.
+1. Käyttöliittymä lähettää pyynnön valitulle sovelluksen orkestroijalle.
+2. Kyselyn ymmärtämisestä vastaava komponentti poimii kohteen, keston ja
+   toiveet. Isäntä säilyttää tarvitsemansa keskustelutilan.
+3. Orkestroija kutsuu MCP-asiakkaiden avulla sopivia kohde- ja
+   matkasuunnitelmatyökaluja. Kukin palvelin validoi työkalun argumentit erikseen.
+4. Orkestroija yhdistää työkalujen tulokset mallin tuottamaan sisältöön ja palauttaa suunnitelman
+   käyttöliittymään.
+5. Havainnoitavuus tallentaa yksittäiset kutsut, jotta virheet voidaan
+   erottaa puutteellisesta tai tukemattomasta suosituksesta.
 
-### Azure AI Search & yritysdata (Tietokirjasto):
-Kuvittele valtava, ajantasainen kirjasto, jossa on kaikki viimeisimmät matkailutiedot – lentoaikataulut, hotellien saatavuus ja muuta. Agentit etsivät tästä kirjastosta saadakseen tarkimmat vastaukset sinulle.
+Tämä on dokumentoitujen komponenttien käsitteellinen jäljitys, ei tallennettu
+suorituskerta. Matkasuositukset eivät ole vahvistettuja varauksia. Kaikki laajennukset, jotka tekevät varauksia
+tai maksuja, edellyttävät nimenomaista hyväksyntää ja palvelinpuolen valtuutusta;
+työkalujen huomautukset ovat vihjeitä, eivät käyttöoikeuksien valvontaa.
 
-### Tunnistus ja turvallisuus (Turvamies):
-Kuten turvamies tarkastaa, kuka saa mennä tiettyihin alueisiin, tämä osa varmistaa, että vain valtuutetut ihmiset ja agentit pääsevät käsiksi arkaluonteiseen tietoon. Se pitää tietosi turvassa ja yksityisinä.
+## Käytännön selvitys
 
-### Käyttöönotto Azure Container Appsissa (Rakennus):
-Kaikki nämä avustajat ja työkalut toimivat yhdessä turvallisessa, skaalautuvassa rakennuksessa (pilvessä). Tämä tarkoittaa, että järjestelmä pystyy käsittelemään monta käyttäjää yhtä aikaa ja on aina saatavilla, kun tarvitset sitä.
+Noudata alkuperäisen projektin
+[asennus- ja arkkitehtuuriohjeita](https://github.com/Azure-Samples/azure-ai-travel-agents/blob/c80ca461ca69b5a074e6ff754d52ebcd89c05de2/README.md)
+valitun version osalta sen sijaan, että kopioisit vanhentuneen käyttöönottoskriptin.
 
-## Miten kaikki toimii yhdessä:
+1. Etsi linkitetystä README-tiedostosta arkkitehtuurikaavio ja valitse yksi
+   orkestroija. Tunnista kaaviosta käyttöliittymä, orkestroija ja työkalupalvelimet.
+2. Kirjaa Pariisia koskevan pyynnön kulkureitti käyttäjältä matkasuunnitelmapalveluun
+   ja takaisin. Vertaa sitä [yllä olevaan käsitteelliseen jäljitykseen](#follow-a-travel-request).
+3. Valinnainen: tutki valittua toteutusta ja jäljitä työkalun skeema sekä
+   toteutus. Kirjaa sen syötteet, tulosteet, tietolähteet ja virheet.
+4. Jos suoritat sen omassa ympäristössäsi, tarkista käytössä oleva protokollaversio.
+   MCP 2026-07-28:ssa lähetä pyyntö, jossa on `2026-07-28` versio kohdassa
+   `_meta` (esimerkiksi `server/discover`, ja tarkista sitten `supportedVersions`),
+   luettele ja kutsu sitten vain luku -työkalua. Toimiva `initialize` kättely todistaa
+   vain yhteentoimivuuden vanhan version kanssa, ei nykyisen protokollan tukea.
+5. Vertaa samaa työkalurajaa toiseen orkestrointivaihtoehtoon. Erota
+   kehyskohtainen tila protokollaviesteistä ja liiketoimintalogiikasta.
 
-Aloitat esittämällä kysymyksen palvelutiskillä (UI).
-Johtaja (MCP-palvelin) selvittää, mikä erikoisasiantuntija (agentti) auttaa sinua.
-Asiantuntija käyttää kieliasiantuntijaa (OpenAI) ymmärtääkseen pyyntösi ja kirjastoa (AI Search) löytääkseen parhaan vastauksen.
-Turvamies (tunnistus) varmistaa, että kaikki on turvallista.
-Kaikki tämä tapahtuu luotettavassa, skaalautuvassa rakennuksessa (Azure Container Apps), joten käyttökokemuksesi on sujuva ja turvallinen.
-Tämä tiimityö sallii järjestelmän auttaa sinua nopeasti ja turvallisesti suunnittelemaan matkan, aivan kuin joukkue asiantuntijamatkanjärjestäjiä työskentelisi yhdessä modernissa toimistossa!
+Alkuperäisen projektin paikallinen esikatselu käyttää Docker Model Runneria ja suurta mallia; se
+ei kuulu tämän moduulin offline-tilassa suoritettavaan Python-testisarjaan. Azure-käyttöönotto voi luoda
+maksullisia resursseja. Tarkista edellytykset, kustannusarviot, identiteettiasetukset
+ja siivousohjeet ennen suorittamista.
 
-## Tekninen toteutus
-- **MCP-palvelin:** Isännöi keskeistä orkestrointilogiiikkaa, tarjoaa agenttityökaluja ja hallinnoi kontekstia monivaiheisissa matkasuunnittelun työnkuluissa.
-- **Agentit:** Kukin agentti (esim. FlightAgent, HotelAgent) on toteutettu MCP-työkaluna omine kehotepohjineen ja logiikkoineen.
-- **Azure-integraatio:** Käyttää Azure OpenAI:ta luonnollisen kielen ymmärrykseen ja Azure AI Searchia datan hakemiseen.
-- **Turvallisuus:** Integroituu Microsoft Entra ID:hen tunnistautumista varten ja soveltaa vähimmän oikeuden periaatetta kaikkiin resursseihin.
-- **Käyttöönotto:** Tukee käyttöönottoa Azure Container Appsissa skaalautuvuuden ja operatiivisen tehokkuuden takaamiseksi.
+Jos lähdekoodin polku on muuttunut, käytä yllä olevaa kiinnitetyn version README-tiedostoa sen sijaan, että olettaisit
+uusimman haaran olevan sama. Jos paikallinen malli tai kontti ei käynnisty,
+tarkista alkuperäisen projektin edellytykset ja lokit; kaavioharjoitus ei
+edellytä käyttöönottoa.
 
-## Tulokset ja vaikutus
-- Näyttää, miten MCP:tä voidaan käyttää monien tekoälyagenttien orkestrointiin todellisessa, tuotantotason skenaariossa.
-- Nopeuttaa ratkaisun kehitystä tarjoamalla uudelleenkäytettäviä malleja agenttien koordinointiin, dataintegrointiin ja turvalliseen käyttöönottoon.
-- Toimii suunnitelmana toimialakohtaisten, tekoälyllä tehostettujen sovellusten rakentamiseen MCP:n ja Azure-palvelujen avulla.
+## Testaa ymmärryksesi
+
+Mikä komponentti koordinoi agentteja? Orkestroija; MCP välittää
+asiakkaan ja palvelimen välisiä työkalupyyntöjä. Suositus ei ole vahvistettu varaus.
+Varaustyökalun yhteydessä vaadi nimenomainen hyväksyntä ja valvo valtuutusta
+palvelimella, älä pelkästään kehotteessa.
+
+## Sovellettavat toimintamallit
+
+Pidä orkestrointi sovelluksessa, tarjoa suppeat työkalurajapinnat ja
+validoi tiedot palvelinrajalla. Käytä suojatuissa HTTP-työkaluissa pyyntökohtaista identiteettiä ja valtuutusta
+sen sijaan, että luottaisit aiempaan yhteyteen tai
+istuntotunnisteeseen. Suosi
+[nykyistä MCP-valtuutusvirtaa](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+suojatuilla etäpalvelimilla; hae stdio-tunnistetiedot ympäristöstä.
+
+Nämä ovat toteutustasi koskevia suunnittelusuosituksia, eivät väitteitä siitä, että
+jokainen alkuperäisen projektin toteutusversio jo noudattaisi niitä.
 
 ## Viitteet
-- [Azure AI Travel Agents GitHub -varasto](https://github.com/Azure-Samples/azure-ai-travel-agents)
-- [Azure OpenAI Service](https://azure.microsoft.com/en-us/products/ai-services/openai-service/)
-- [Azure AI Search](https://azure.microsoft.com/en-us/products/ai-services/ai-search/)
-- [Model Context Protocol (MCP)](https://modelcontextprotocol.io/)
 
-## Mitä seuraavaksi
+- [Azure AI Travel Agents -lähdekoodi](https://github.com/Azure-Samples/azure-ai-travel-agents)
+- [MCP 2026-07-28 -versiointi](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)
+- [Azure Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/)
+- [Paikallinen moderni MCP-dokumentaatioasiakas](./docs-mcp/solution/python/README.md)
 
-- Takaisin: [Case Studies Overview](./README.md)
-- Seuraava: [Updating ADO Items from YouTube](./UpdateADOItemsFromYT.md)
+## Seuraavaksi
+
+- Edellinen: [Dokumentaation haku](./docs-mcp/README.md)
+- Valinnainen seuraava tapaus: [Azure DevOps -kohteiden päivittäminen YouTubesta](./UpdateADOItemsFromYT.md)
+- Takaisin: [Tapaustutkimusten yleiskatsaus](./README.md)
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
 **Vastuuvapauslauseke**:
-Tämä asiakirja on käännetty käyttäen tekoälypohjaista käännöspalvelua [Co-op Translator](https://github.com/Azure/co-op-translator). Vaikka pyrimme tarkkuuteen, tulee ottaa huomioon, että automaattiset käännökset saattavat sisältää virheitä tai epätarkkuuksia. Alkuperäinen asiakirja sen alkuperäisellä kielellä on pidettävä auktoriteettina. Tärkeiden tietojen osalta suositellaan ammattimaista ihmiskäännöstä. Emme ole vastuussa tämän käännöksen käytöstä aiheutuvista väärinkäsityksistä tai virhetulkinnoista.
+Tämä asiakirja on käännetty käyttämällä tekoälypohjaista käännöspalvelua [Co-op Translator](https://github.com/Azure/co-op-translator). Vaikka pyrimme tarkkuuteen, otathan huomioon, että automaattiset käännökset saattavat sisältää virheitä tai epätarkkuuksia. Alkuperäinen asiakirja sen alkuperäiskielellä on virallinen lähde. Tärkeissä asioissa suositellaan ammattimaista ihmiskäännöstä. Emme ole vastuussa tämän käännöksen käytöstä aiheutuvista väärinymmärryksistä tai tulkinnoista.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

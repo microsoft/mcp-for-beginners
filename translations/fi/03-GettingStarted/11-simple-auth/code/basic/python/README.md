@@ -1,42 +1,94 @@
-# Käynnistä esimerkki
+# Suojaa MCP-päätepiste
 
-Tämä esimerkki käynnistää MCP-palvelimen, jossa on välimuisti, joka tarkistaa, että Authorization-otsikko on kelvollinen.
+Tässä oppitunnissa käsitellään versiota [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Asenna riippuvuudet
+Yhdistä paikallinen MCP-asiakas palvelimeen, joka on suojattu myöntäjän antamalla tunnuksella.
 
-```bash
-pip install "mcp[cli]" 
+## Mitä opit
+
+Määritä tunnusten tarkistus ja erota toisistaan todennus ja tunnusten myöntäminen.
+
+## Edellytykset
+
+Käytä CPythonia **3.13.17**, **mcp==2.3.0**, ja **PyJWT==2.15.1**.
+Tarvitset luotetun myöntäjän, joka voi myöntää käyttöoikeustunnuksen tälle paikalliselle resurssille.
+JWT:hen, RS256:een ja JWKS:ään liittyvistä termeistä kerrotaan [JWT-harjoituksessa](../../jwt-lab/python/README.md).
+
+## Määritä ja käynnistä
+
+Suorita tässä hakemistossa:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-## Käynnistä palvelin
+Käytä macOS- tai Linux-järjestelmässä komentoa `source .venv/bin/activate` ja
+`[ -e .env ] || cp .env.example .env`. Kopiointivaihe säilyttää olemassa olevan
+`.env` tiedoston.
+Aseta `OAUTH_ISSUER` ja `OAUTH_JWKS_URL` luotetun myöntäjäsi osoitteeksi ja sen julkisen avainjoukon URL-osoitteeksi sekä aseta
+arvoksi
+`MCP_RESOURCE=http://127.0.0.1:8000/mcp`.
+Hanki myöntäjältä RS256-käyttöoikeustunnus, jonka kohdeyleisö/resurssiksi on asetettu
+ja `MCP_RESOURCE` jonka käyttöoikeusalue on täsmälleen `mcp:read`. Tallenna se tiedostoon `MCP_ACCESS_TOKEN`.
+Käytä HTTPS-yhteyttä myöntäjään ja JWKS:ään paikallisen kehitysympäristön ulkopuolella.
 
-```bash
+```powershell
 python server.py
 ```
 
-käynnistä asiakas toisessa terminaalissa
+Käynnistä `python client.py` toisessa päätteessä käyttäen samaa ympäristöä.
+Asiakas etsii modernin palvelimen ja kutsuu toimintoa `get_time`, joka palauttaa
+UTC-aikaleiman, jossa on aikavyöhyketieto. Älä koskaan tallenna versionhallintaan `.env` äläkä käytä palveluntarjoajan API-avainta
+MCP-käyttöoikeustunnuksena.
 
-```bash
-python client.py
-```
+## Mitä opit
 
-Sinun pitäisi nähdä tulos, joka näyttää tältä:
+Virallisen SDK:n `TokenVerifier` ja `AuthSettings` pakottavat todennuksen,
+täsmälliset käyttöoikeusalueet ja resurssisidonnan. Tässä vaiheessa käytetään yhteistä
+[`JWTVerifier`](../../../../../../../03-GettingStarted/11-simple-auth/solution/python/util.py), joka tarkistaa RS256-
+allekirjoitukset JWKS:ää, myöntäjää, kohdeyleisöä, pakollisia identiteettiväitteitä ja
+vanhenemisaikaa vasten. Ratkaisuvaihe edellyttää ominaisuutta `Admin.Write` ominaisuuden sijaan `mcp:read`.
+Kiinteää tunnusta tai mukautettua otsakkeiden jäsennysväliohjelmistoa ei jää käyttöön.
 
-```text
-2025-09-30 13:25:54 - mcp_client - INFO - Tool result: meta=None content=[TextContent(type='text', text='{\n  "current_time": "2025-09-30T13:25:54.311900",\n  "timezone": "UTC",\n  "timestamp": 1759238754.3119,\n  "formatted": "2025-09-30 13:25:54"\n}', annotations=None, meta=None)] structuredContent={'current_time': '2025-09-30T13:25:54.311900', 'timezone': 'UTC', 'timestamp': 1759238754.3119, 'formatted': '2025-09-30 13:25:54'} isError=False
-```
+SDK julkaisee `/.well-known/oauth-protected-resource/mcp` (RFC 9728).
+Todentamattomat kutsut saavat vastauksen 401, jossa on `WWW-Authenticate` ja metatietojen
+osoitin. Käyttöoikeusalueen vaatimusta täyttämättömät kelvolliset tunnukset saavat vastauksen 403.
+Tunnuksen pyytäminen täsmälleen tietylle resurssille noudattaa standardia RFC 8707.
+Tämä esimerkki käyttää olemassa olevaa tunnusta; siinä ei käsitellä vuorovaikutteista
+sisäänkirjautumista, suostumusta tai PKCE:tä.
 
-tämä tarkoittaa, että lähetetty tunniste hyväksytään.
+Suorita [yhteiset Python-testit](../../../../tests/python/README.md) hakemiston
+juuresta. Testeissä käytetään paikallista, vain testausta varten tarkoitettua JWKS-myöntäjää ja oikeita RSA-
+allekirjoituksia, ei tarkistuksen ohittavaa verifioijaa. Ulkoisen myöntäjän integrointi edellyttää
+tunnistetietoja ja luotettua myöntäjää.
 
-Kokeile vaihtaa tunniste `client.py`-tiedostossa "secret-token2":ksi, jolloin sinun pitäisi nähdä tämä teksti osana vastausta:
+Lähdemalli: [virallisen SDK:n valtuutus](https://py.sdk.modelcontextprotocol.io/run/authorization/).
 
-```text
-2025-09-30 13:27:44 - httpx - INFO - HTTP Request: POST http://localhost:8000/mcp "HTTP/1.1 403 Forbidden"
-```
+## Testaa ymmärrystäsi
 
-tämä tarkoittaa, että sinut tunnistettiin (sinulla oli tunniste), mutta se oli virheellinen.
+Myöntääkö tämä esimerkki käyttöoikeustunnuksia? Ei. Se tarkistaa luotetun myöntäjän
+myöntämät tunnukset.
+
+## Vianmääritys
+
+Jos asiakas ei saa yhteyttä, tarkista, että palvelin on käynnissä portissa 8000.
+Jos saat vastauksen 401 tai 403, tarkista, että tunnuksen myöntäjä, kohdeyleisö, vanhenemisaika ja `mcp:read`
+käyttöoikeusalue vastaavat asetuksia. Älä jaa tunnusta tai sitä sisältäviä lokeja.
+
+## Yhteenveto
+
+Palvelin tarkistaa myöntäjän antaman tunnuksen ennen pyynnön käsittelyä.
+
+## Seuraavaksi
+
+Jatka tutustumalla [todennusratkaisuun](../../../solution/README.md).
 
 ---
 
-**Vastuuvapauslauseke**:  
-Tämä asiakirja on käännetty käyttämällä tekoälypohjaista käännöspalvelua [Co-op Translator](https://github.com/Azure/co-op-translator). Vaikka pyrimme tarkkuuteen, huomioithan, että automaattiset käännökset voivat sisältää virheitä tai epätarkkuuksia. Alkuperäistä asiakirjaa sen alkuperäisellä kielellä tulisi pitää ensisijaisena lähteenä. Kriittisen tiedon osalta suositellaan ammattimaista ihmiskäännöstä. Emme ole vastuussa väärinkäsityksistä tai virhetulkinnoista, jotka johtuvat tämän käännöksen käytöstä.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Vastuuvapauslauseke**:
+Tämä asiakirja on käännetty käyttämällä tekoälypohjaista käännöspalvelua [Co-op Translator](https://github.com/Azure/co-op-translator). Vaikka pyrimme tarkkuuteen, otathan huomioon, että automaattiset käännökset saattavat sisältää virheitä tai epätarkkuuksia. Alkuperäinen asiakirja sen alkuperäiskielellä on virallinen lähde. Tärkeissä asioissa suositellaan ammattimaista ihmiskäännöstä. Emme ole vastuussa tämän käännöksen käytöstä aiheutuvista väärinymmärryksistä tai tulkinnoista.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

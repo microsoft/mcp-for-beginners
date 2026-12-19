@@ -1,84 +1,150 @@
-# MCP Sikkerhetskontroller - Oppdatering September 2026
+# MCP-sikkerhetskontroller
 
-> **Gjeldende standard:** Dette dokumentet reflekterer
-> [MCP Spesifikasjon 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/)
+Denne leksjonen tar sikte på [MCP-spesifikasjonen 2026-07-28][mcp-spec].
+
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
+
+**Nivå:** Avansert referanse. **Anslått tid:** 40 minutter, oppsett ikke medregnet.
+
+**Forkunnskaper:** Fullfør [sikkerhetsleksjonen](./README.md) og
+[referansen for sikkerhetspraksis](./mcp-security-best-practices.md) først.
+Et tokens **målgruppe** angir den tiltenkte tjenesten; et **omfang** angir en
+tillatt operasjon. De [avanserte begrepene](./README.md#terms-for-the-advanced-references)
+definerer OAuth- og forespørselsmodellbegrepene som brukes nedenfor. YAML-blokkene er
+illustrerende policyer, ikke konfigurasjon som kan kjøres.
+
+## Læringsmål
+
+Når du har lest denne referansen, skal du kunne:
+
+- Knytte en forespurt operasjon til kontroller for autorisasjon, tilstand og innholdshåndtering.
+- Identifisere hva en kontroll gjør, og hva som fortsatt må verifiseres uavhengig.
+
+## Bruk kontrollene
+
+Ved en første gjennomgang bør du lese del 1–4: autorisasjon av forespørsler, tokens, tilstand
+og innhold som ikke er klarert. Velg en faktisk operasjon og noter hvem som kaller,
+ressursen, den nødvendige tillatelsen og hva som skjer hvis verifiseringen mislykkes.
+Del 5–9 dekker flere kontroller for proxyer, isolering, leverandørkjede og drift
+i mer komplekse systemer.
+
+**Kontrollspørsmål:** En kallende part har et gyldig token og en referanse som tilhører en annen bruker.
+Kan serveren returnere brukerens data? Nei. Den må kontrollere at den autentiserte
+kallende parten har tillatelse til å bruke denne referansen; en referanse som er vanskelig å gjette, er ikke bevis på
+eierskap. Ikke kopier den illustrerende YAML-en inn i en produksjonskonfigurasjon.
+
+> **Gjeldende standard:** Dette dokumentet gjenspeiler
+> [MCP-spesifikasjonen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/)
 > og den offisielle
-> [MCP Sikkerhetsbeste Praksis](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices).
+> [MCP-sikkerhetspraksisen](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices).
 
-Model Context Protocol (MCP) har modnet betydelig med forbedrede sikkerhetskontroller som adresserer både tradisjonell programvaresikkerhet og AI-spesifikke trusler. Dette dokumentet gir omfattende sikkerhetskontroller for sikre MCP-implementasjoner som er i samsvar med OWASP MCP Top 10-rammeverket.
+Bruk [gjeldende autorisasjonskrav](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+og modulens [sjekkliste for forespørselsmodell og OAuth](./README.md#secure-the-current-request-model)
+sammen med disse kontrollene. Det kjørbare [autorisasjonseksempelet](./samples/cimd-dcr-auth/README.md)
+bruker SDK 2.4.0 med HTTP-tjenering som bare støtter moderne løsninger.
 
-## 🏔️ Praktisk Sikkerhetstrening
+## Grenser for forespørsler
 
-For praktisk, hands-on erfaring med sikkerhetsimplementering anbefaler vi **[MCP Security Summit Workshop (Sherpa)](https://azure-samples.github.io/sherpa/)** – en omfattende guidet ekspedisjon for å sikre MCP-servere i Azure ved hjelp av metodikken "sårbar → utnytt → fikse → validere".
+Autoriser hver POST separat. Krev de reserverte feltene per forespørsel `_meta`
+og samsvarende `MCP-Protocol-Version`, `Mcp-Method`, samt gjeldende
+`Mcp-Name` headere. Valider `Host` og at `Origin`er til stede, også bak en
+proxy; stol bare på videresendte headere fra en uttrykkelig klarert proxy.
+Det finnes ingen initialiseringshåndtrykk, sesjons-ID, GET-hendelsesendepunkt eller
+sesjonsomfattende tillatelsestildeling i MCP `2026-07-28`.
 
-Alle sikkerhetskontroller i dette dokumentet er i samsvar med **[OWASP MCP Azure Security Guide](https://microsoft.github.io/mcp-azure-security-guide/)**, som gir referansearkitektur og Azure-spesifikk implementeringsveiledning for OWASP MCP Top 10-risikoene.
+Bruk `server/discover` for funksjoner. Hold hurtigbufrede resultater som avhenger av den kallende parten
+private (`cacheScope: "private"`); `ttlMs` er et hint om aktualitet, ikke en tillatelse
+til å omgå autorisasjon. Resultater bruker `resultType`; MRTR-gjentakelser inneholder
+`inputResponses` og ugjennomsiktige `requestState` og krever samme autorisasjons
+kontroller som det opprinnelige kallet. Beskytt sensitiv tilstand mot manipulering,
+gjenbruk på tvers av brukere, utløp og replay-angrep.
 
-## **OBLIGATORISKE Sikkerhetskrav**
+Model Context Protocol (MCP) har modnet betydelig, med forbedrede sikkerhetskontroller som håndterer både tradisjonell programvaresikkerhet og AI-spesifikke trusler. Dette dokumentet gir omfattende sikkerhetskontroller for sikre MCP-implementeringer i tråd med OWASP MCP Top 10-rammeverket.
 
-### **Kritiske Forbud i MCP Spesifikasjonen:**
+## 🏔️ Praktisk sikkerhetsopplæring
 
-> **FORBUDT**: MCP-servere **MÅ IKKE** godta noen tokens som ikke eksplisitt er utstedt for MCP-serveren
+For praktisk erfaring med implementering av sikkerhet anbefaler vi **[workshopen MCP Security Summit (Sherpa)](https://azure-samples.github.io/sherpa/)** – en omfattende, veiledet ekspedisjon for å sikre MCP-servere i Azure ved hjelp av metodikken «sårbar → utnytt → fiks → valider».
+
+Alle sikkerhetskontrollene i dette dokumentet er i tråd med **[OWASP MCP Azure Security Guide](https://microsoft.github.io/mcp-azure-security-guide/)**, som gir referansearkitekturer og Azure-spesifikk veiledning om implementering for OWASP MCP Top 10-risikoene.
+
+## **OBLIGATORISKE sikkerhetskrav**
+
+### **Kritiske forbud i MCP-spesifikasjonen:**
+
+> **FORBUDT**: MCP-servere **MÅ IKKE** godta tokens som ikke uttrykkelig er utstedt for MCP-serveren
 >
-> **FORBUDT**: MCP-servere **MÅ IKKE** bruke økter til autentisering  
+> **FORBUDT**: MCP-servere **MÅ IKKE** behandle besittelse av en tilstandshåndtak som autentisering
 >
 > **PÅKREVD**: MCP-servere som implementerer autorisasjon **MÅ** verifisere ALLE innkommende forespørsler
 >
-> **OBLIGATORISK**: MCP proxy-servere som bruker en statisk tredjeparts klient-ID
+> **OBLIGATORISK**: MCP-proxyservere som bruker en statisk tredjeparts klient-ID
 > **MÅ** innhente samtykke for hver MCP-klient før autorisasjon videresendes
 
 ---
 
-## 1. **Autentiserings- og Autorisasjonskontroller**
+## 1. **Kontroller for autentisering og autorisasjon**
 
-### **Integrasjon med Ekstern Identitetsleverandør**
+### **Integrering med ekstern identitetsleverandør**
 
-**MCP Spesifikasjon `2026-07-28`** tillater at MCP-servere delegerer
-autentisering til eksterne identitetsleverandører. Autorisasjon for HTTP
-transport evalueres per forespørsel; lokale stdio-servere henter
-i stedet legitimasjon fra sitt miljø.
+**MCP-spesifikasjonen `2026-07-28`** tillater MCP-servere å delegere
+autentisering til eksterne identitetsleverandører. Autorisasjon for HTTP-
+transport vurderes per forespørsel; lokale stdio-servere henter legitimasjon
+fra miljøet i stedet.
 
-**OWASP MCP Risiko Adresse:** [MCP07 - Utilstrekkelig Autentisering & Autorisasjon](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp07-authz/)
+**OWASP MCP-risiko som håndteres**: [MCP07 – Utilstrekkelig autentisering og autorisasjon](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp07-authz/)
 
 **Sikkerhetsfordeler:**
-1. **Eliminerer Risiko ved Egendefinert Autentisering**: Reduserer sårbarhetsoverflaten ved å unngå egendefinerte autentiseringsimplementeringer
-2. **Sikkerhet på Bedriftsnivå**: Benytter etablerte identitetsleverandører som Microsoft Entra ID med avanserte sikkerhetsfunksjoner
-3. **Sentralisert Identitetsadministrasjon**: Forenkler bruker livssyklusadministrasjon, tilgangskontroll og samsvarsevaluering
-4. **Flerfaktorautentisering**: Arver MFA-funksjonalitet fra bedriftsidentitetsleverandører
-5. **Betingede Tilgangspolicyer**: Drar nytte av risikobaserte tilgangskontroller og adaptiv autentisering
+1. **Reduserer risikoen ved egendefinert autentisering**: Unngår at du må implementere en identitetsleverandør selv; serveren må likevel validere tokens og håndheve tillatelser
+2. **Sikkerhet på bedriftsnivå**: Utnytter etablerte identitetsleverandører som Microsoft Entra ID med avanserte sikkerhetsfunksjoner
+3. **Sentralisert identitetsadministrasjon**: Forenkler brukerens livssyklushåndtering, tilgangskontroll og samsvarsrevisjon
+4. **Flerfaktorautentisering**: Arver MFA-funksjoner fra identitetsleverandører for bedrifter
+5. **Policyer for betinget tilgang**: Drar nytte av risikobaserte tilgangskontroller og adaptiv autentisering
 
 **Implementeringskrav:**
-- **Klientregistrering**: Foretrekk Klient ID Metadata-dokumenter eller
-  forhåndsregistrering; bruk kun foreldet Dynamisk Klientregistrering for
+- **Klientregistrering**: Foretrekk Client ID Metadata Documents eller
+  forhåndsregistrering; bruk den avviklede Dynamic Client Registration bare for
   kompatibilitet
-- **Token Målgruppevalidering**: Verifiser at alle tokens er eksplisitt utstedt for MCP-serveren
-- **Utstederverifikasjon**: Valider at token-utsteder samsvarer med forventet identitetsleverandør
-- **Signaturverifikasjon**: Kryptografisk validering av token-integritet
-- **Utløpshåndhevelse**: Streng håndhevelse av tokenets levetidsbegrensninger
-- **Omfangsvalidering**: Sørg for at tokens inneholder passende rettigheter for forespurte operasjoner
+- **Validering av tokenmålgruppe**: Kontroller at alle tokens uttrykkelig er utstedt for MCP-serveren
+- **Verifisering av utsteder**: Valider at tokenutstederen samsvarer med forventet identitetsleverandør
+- **Signaturverifisering**: Kryptografisk validering av tokenintegritet
+- **Håndheving av utløp**: Streng håndheving av grenser for tokenets levetid
+- **Validering av omfang**: Sørg for at tokens inneholder nødvendige tillatelser for de forespurte operasjonene
+- **Oppdagelse**: Publiser RFC 9728 Protected Resource Metadata og kunngjør dens
+  URL i `WWW-Authenticate`; oppdag metadata for autorisasjonsserveren fra
+  ressursen, ikke fra et token som ikke er verifisert
+- **Autorisasjonskodeflyt**: Krev PKCE **S256**, nøyaktige omdirigerings-URI-er og
+  RFC 8707 `resource` i både autorisasjons- og tokenforespørsler
+- **Utsteder for svar**: Sammenlign en eventuell RFC 9207 `iss` nøyaktig med utstederen
+  som ble registrert før omdirigering, også uten kunngjøring; avvis at den mangler
+  når serveren har kunngjort støtte, før en kode utveksles
+- **Kredentialtilknytning**: Lagre registreringer og tokens med utsteder som nøkkel;
+  opprett en ny registrering når du bytter autorisasjonsserver
+- **Henting av metadata**: Håndhev CIMD/OAuth-tillatelseslister for utgående trafikk, validering av løste
+  adresser, ny validering av omdirigeringer og begrensninger for størrelse og/tid for å forhindre SSRF
 
-### **Autorisasjonslogikk Sikkerhet**
+### **Sikkerhet for autorisasjonslogikk**
 
-**Kritiske Kontroller:**
-- **Omfattende Autorisasjonsrevisjoner**: Regelmessige sikkerhetsgjennomganger av alle autorisasjonsbeslutningspunkter
-- **Failsafe-Standarder**: Avslå tilgang når autorisasjonslogikk ikke kan ta en definitiv beslutning
-- **Tillatelsesgrenser**: Klar separasjon mellom ulike privilegienivåer og ressursadgang
+**Kritiske kontroller:**
+- **Omfattende autorisasjonsrevisjoner**: Regelmessige sikkerhetsgjennomganger av alle beslutningspunkter for autorisasjon
+- **Sikre standardinnstillinger**: Nekt tilgang når autorisasjonslogikken ikke kan ta en entydig beslutning
+- **Tillatelsesgrenser**: Tydelig skille mellom ulike privilegienivåer og ressurstilgang
 - **Revisjonslogging**: Fullstendig logging av alle autorisasjonsbeslutninger for sikkerhetsovervåking
-- **Regelmessige Tilgangsrevisjoner**: Periodisk validering av brukerrettigheter og privilegietildelinger
+- **Regelmessige tilgangsgjennomganger**: Periodisk validering av brukertillatelser og tildelte privilegier
 
-## 2. **Tokensikkerhet og Anti-Passthrough-kontroller**
+## 2. **Tokensikkerhet og kontroller mot videreformidling**
 
-**OWASP MCP Risiko Adresse:** [MCP01 - Tokenfeilbehandling & Eksponering av Hemmeligheter](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp01-token-mismanagement/)
+**OWASP MCP-risiko som håndteres**: [MCP01 – Feil håndtering av tokens og eksponering av hemmeligheter](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp01-token-mismanagement/)
 
-### **Forebygging av Token Passthrough**
+### **Forebygging av videreformidling av tokens**
 
-**Token passthrough er uttrykkelig forbudt** i MCP Autorisasjon Spesifikasjonen på grunn av kritiske sikkerhetsrisikoer:
+**Videreformidling av tokens er uttrykkelig forbudt** i MCP-autorisasjonsspesifikasjonen på grunn av kritiske sikkerhetsrisikoer:
 
-**Sikkerhetsrisikoer som adresseres:**
-- **Omgåelse av Kontroller**: Omgår essensielle sikkerhetskontroller som ratebegrensning, forespørselsvalidering og trafikkovervåking
-- **Ansvarsbrudd**: Gjør klientidentifisering umulig, noe som korrumperer revisjonsspor og hendelsesetterforskning
-- **Proxy-basert Utsuging**: Gjør det mulig for ondsinnede aktører å bruke servere som mellomledd for uautorisert dataadgang
-- **Brudd på Tillitsgrenser**: Bryter nedstrøms tjenestetillitsantakelser om token-opprinnelse
-- **Sideveis Bevegelse**: Kompromitterte tokens på tvers av flere tjenester muliggjør bredere angrep
+**Sikkerhetsrisikoer som håndteres:**
+- **Omgåelse av kontroller**: Omgår viktige sikkerhetskontroller som hastighetsbegrensning, validering av forespørsler og trafikkovervåking
+- **Ansvarlighetsrisiko**: Kan skjule hvilken klient og mellomtjener som utførte en handling, noe som gjør revisjon og hendelsesundersøkelser vanskeligere
+- **Eksfiltrering via proxy**: Gjør det mulig for ondsinnede aktører å bruke servere som proxyer for uautorisert datatilgang
+- **Brudd på tillitsgrenser**: Bryter nedstrøms tjenesters forutsetninger om hvor tokens kommer fra
+- **Lateral forflytning**: Kompromitterte tokens på tvers av flere tjenester gjør det mulig å utvide angrepet
 
 **Implementeringskontroller:**
 ```yaml
@@ -96,27 +162,27 @@ Token Lifecycle Management:
   replay_protection: "Implemented via nonce/timestamp"
 ```
 
-### **Sikre Tokenhåndteringsmønstre**
+### **Mønstre for sikker tokenhåndtering**
 
 **Beste praksis:**
-- **Kortvarige Tokens**: Minimér eksponeringsvinduet med hyppig tokenrotasjon
-- **Just-in-Time Utstedelse**: Utsted tokens kun når nødvendig for spesifikke operasjoner
-- **Sikker Lagring**: Bruk hardware-sikkerhetsmoduler (HSM) eller sikre nøkkellagre
-- **Token Binding**: Verifiser tokenmålgruppe og utsteder for tilsiktet MCP
-  ressurs, klient og operasjon
-- **Overvåkning & Varsling**: Sanntidsdeteksjon av tokenmisbruk eller uautorisert tilgangsmønster
+- **Kortlivede tokens**: Begrens eksponeringsvinduet med hyppig tokenrotasjon
+- **Utstedelse ved behov**: Utsted tokens bare når de trengs for bestemte operasjoner
+- **Sikker lagring**: Bruk maskinvaresikkerhetsmoduler (HSM-er) eller sikre nøkkelhvelv
+- **Tokenbinding**: Valider tokenmålgruppe og utsteder for den tiltenkte MCP-
+  ressursen, klienten og operasjonen
+- **Overvåking og varsling**: Sanntidsdeteksjon av misbruk av tokens eller mønstre for uautorisert tilgang
 
-## 3. **Applikasjonsstat Sikkerhetskontroller**
+## 3. **Sikkerhetskontroller for applikasjonstilstand**
 
-### **Forebygging av Kapring av Statshåndtak**
+### **Forebygging av kapring av tilstandshåndtak**
 
-**Angrepsvektorer som adresseres:**
-- **Gjetting av Håndtak**: Forutsigbare identifikatorer eksponerer en annen brukers tilstand
+**Angrepsvektorer som håndteres:**
+- **Gjetting av håndtak**: Forutsigbare identifikatorer eksponerer en annen kallende parts tilstand
 - **Gjenbruk på tvers av brukere**: Et stjålet håndtak brukes med en annen identitet
-- **Implisitt Autorisasjon**: Besittelse av et håndtak blir feilaktig behandlet som
+- **Implisitt autorisasjon**: Besittelse av et håndtak behandles feilaktig som
   bevis på tilgang
 
-**Statshåndtak Kontroller:**
+**Kontroller for tilstandshåndtak:**
 
 ```yaml
 State Handle Generation:
@@ -137,33 +203,33 @@ State Lifecycle:
   cleanup: "Automated expired state removal"
 ```
 
-**Transport Sikkerhet:**
-- **HTTPS Håndhevelse**: Krev HTTPS for ekstern HTTP transport
-- **Håndtering av Legitimasjon**: Send og verifiser autorisasjon ved hver HTTP-forespørsel
-- **Stdio-Isolasjon**: Beskytt lokale stdio-servere gjennom prosessisolasjon og
-  miljølegitimationskontroller
+**Transportbeskyttelse:**
+- **Håndheving av HTTPS**: Krev HTTPS for eksterne HTTP-transporter
+- **Håndtering av legitimasjon**: Send og valider autorisasjon på hver HTTP-forespørsel
+- **stdio-isolering**: Beskytt lokale stdio-servere med prosessisolering og
+  kontroller for legitimasjon i miljøet
 
-### **Tilstandsbasert vs Tilstandsløs Vurdering**
+### **Vurderinger av tilstandsbasert kontra tilstandsløs drift**
 
-MCP `2026-07-28` er tilstandsløst på protokollaget. Applikasjoner kan likevel
-opprettholde tilstand ved å returnere et eksplisitt håndtak fra ett verktøy-kall og akseptere
-det som et ordinært argument ved senere kall.
+MCP `2026-07-28` er tilstandsløs på protokollaget. Applikasjoner kan likevel
+opprettholde tilstand ved å returnere et uttrykkelig håndtak fra ett verktøykall og godta
+det som et vanlig argument i senere kall.
 
-- Lagre tilstand uavhengig av noen enkelt transportforbindelse.
-- Bind tilstandshåndtak til den autentiserte prinsippserveren.
+- Lagre tilstand uavhengig av én bestemt transportforbindelse.
+- Knytt tilstandshåndtak til den autentiserte parten på serversiden.
 - Behandle et håndtak som et navn, ikke som en bærerlegitimasjon.
-- Definer utløps- og gjenopprettingsadferd for utdaterte håndtak.
+- Definer utløps- og gjenopprettingsatferd for utdaterte håndtak.
 
-## 4. **AI-Spesifikke Sikkerhetskontroller**
+## 4. **AI-spesifikke sikkerhetskontroller**
 
-**OWASP MCP Risikoer Adressert:**
-- [MCP06 - Undergravelse av Intensjonsflyt](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
-- [MCP03 - Verktøyforgiftning](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp03-tool-poisoning/)
-- [MCP05 - Kommandoinjeksjon & Utførelse](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp05-command-injection/)
+**OWASP MCP-risikoer som håndteres**:
+- [MCP06 – Undergraving av intensjonsflyt](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
+- [MCP03 – Verktøyforgiftning](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp03-tool-poisoning/)
+- [MCP05 – Kommandoinjeksjon og kjøring](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp05-command-injection/)
 
-### **Forsvar mot Prompt-injeksjon**
+### **Forsvar mot prompt-injeksjon**
 
-**Microsoft Prompt Shields Integrasjon:**
+**Integrering av Microsoft Prompt Shields:**
 ```yaml
 Detection Mechanisms:
   - "Advanced ML-based instruction detection"
@@ -182,14 +248,17 @@ Integration Points:
 ```
 
 **Implementeringskontroller:**
-- **Inndata Rensing**: Omfattende validering og filtrering av alle brukerinput
-- **Definisjon av Innholdsgrenser**: Klar separasjon mellom systeminstruksjoner og brukerinhold
-- **Instruksjonshierarki**: Korrekte prioritetsregler for motstridende instruksjoner
-- **Utdataovervåking**: Deteksjon av potensielt skadelig eller manipulert output
 
-### **Forebygging av Verktøyforgiftning**
+- **Validering av inndata**: Håndhev skjemaer og forretningsregler for argumenter;
+  behandle verktøyutdata, innhentet innhold og metadata som data som ikke er klarert, aldri
+  som instruksjoner eller autoritet
+- **Definering av innholdsgrenser**: Tydelig skille mellom systeminstruksjoner og brukerinnhold
+- **Instruksjonshierarki**: Riktige prioritetsregler for motstridende instruksjoner
+- **Overvåking av utdata**: Oppdagelse av potensielt skadelige eller manipulerte utdata
 
-**Verktøysikkerhetsrammeverk:**
+### **Forebygging av verktøyforgiftning**
+
+**Rammeverk for verktøysikkerhet:**
 ```yaml
 Tool Definition Protection:
   validation:
@@ -211,17 +280,17 @@ Tool Definition Protection:
     - "Automated alerting for suspicious modifications"
 ```
 
-**Dynamisk Verktøystyring:**
-- **Godkjenningsarbeidsflyter**: Eksplisitt brukersamtykke for verktøymodifikasjoner
-- **Mulighet for Tilbakerulling**: Evne til å gå tilbake til tidligere verktøyversjoner
+**Dynamisk verktøyadministrasjon:**
+- **Godkjenningsarbeidsflyter**: Uttrykkelig brukersamtykke til endringer av verktøy
+- **Tilbakerullingsmuligheter**: Mulighet til å gå tilbake til tidligere versjoner av verktøy
 - **Endringsrevisjon**: Fullstendig historikk over endringer i verktøydefinisjoner
-- **Risikovurdering**: Automatisert evaluering av verktøysikkerhetsstatus
+- **Risikovurdering**: Automatisert evaluering av verktøyets sikkerhetsstatus
 
-## 5. **Forebygging av Forvirret Fullmektig Angrep**
+## 5. **Forebygging av forvirret stedfortreder-angrep**
 
-### **OAuth Proxy-sikkerhet**
+### **OAuth-proxysikkerhet**
 
-**Forebyggingskontroller:**
+**Kontroller for angrepsforebygging:**
 ```yaml
 Client Registration:
   preferred_methods:
@@ -241,19 +310,19 @@ Client Registration:
 ```
 
 **Implementeringskrav:**
-- **Klientregistrering**: Foretrekk forhåndsregistrering eller Klient ID Metadata-
-  dokumenter; behandle Dynamisk Klientregistrering som en kompatibilitets-tilbakefall
-- **Brukersamtykke Verifikasjon**: MCP proxier som bruker en statisk tredjeparts klient-
-  ID må innhente per-klient samtykke før autorisasjon videresendes
-- **Redirect URI Validering**: Streng hvitelistebasert validering av redirect-destinasjoner
-- **Beskyttelse av Autorisasjonskode**: Koder med kort levetid og enkeltbruk-kontroll
-- **Klientidentitetsverifikasjon**: Robust validering av klientlegitimasjon og metadata
+- **Klientregistrering**: Foretrekk forhåndsregistrering eller Client ID Metadata
+  Documents; behandle Dynamic Client Registration som et reservealternativ for kompatibilitet
+- **Verifisering av brukersamtykke**: MCP-proxyer som bruker en statisk tredjeparts klient-
+  ID må innhente samtykke per klient før autorisasjon videresendes
+- **Validering av omdirigerings-URI**: Streng validering av omdirigeringsmål basert på tillatelsesliste
+- **Beskyttelse av autorisasjonskode**: Kortlivede koder som bare kan brukes én gang
+- **Verifisering av klientidentitet**: Grundig validering av klientlegitimasjon og metadata
 
-## 6. **Verktøyutførelsessikkerhet**
+## 6. **Sikkerhet ved verktøykjøring**
 
-### **Sandboxing & Isolasjon**
+### **Sandboxing og isolering**
 
-**Container-basert Isolasjon:**
+**Containerbasert isolering:**
 ```yaml
 Execution Environment:
   containerization: "Docker/Podman with security profiles"
@@ -270,19 +339,20 @@ Execution Environment:
     filesystem: "Read-only root with minimal writable areas"
 ```
 
-**Prosessisolasjon:**
-- **Separate Prosesskontekster**: Hver verktøyutførelse i isolert prosessrom
-- **Mellomprosesskommunikasjon**: Sikre IPC-mekanismer med validering
-- **Prosessovervåking**: Analyse av kjøretidsadferd og deteksjon av anomalier
-- **Ressurshåndhevelse**: Tøffe begrensninger på CPU, minne og I/O-operasjoner
+**Prosessisolering:**
+- **Separate prosesskontekster**: Hver verktøykjøring i et isolert prosessområde
+- **Kommunikasjon mellom prosesser**: Sikre IPC-mekanismer med validering
+- **Prosessovervåking**: Analyse av kjøreatferd og anomalideteksjon
+- **Ressurshåndheving**: Strenge grenser for CPU, minne og I/O-operasjoner
 
-### **Implementering av Minste Privilegium**
+### **Implementering av minste privilegium**
 
 **Tillatelsesadministrasjon:**
 ```yaml
 Access Control:
   file_system:
     - "Minimal required directory access"
+    - "Canonicalize paths and enforce a filesystem jail, including symlinks"
     - "Read-only access where possible"
     - "Temporary file cleanup automation"
     
@@ -299,13 +369,13 @@ Access Control:
     - "Restricted environment variable access"
 ```
 
-## 7. **Sikringskontroller for Leverandørkjeden**
+## 7. **Sikkerhetskontroller for leverandørkjeden**
 
-**OWASP MCP Risiko Adresse:** [MCP04 - Angrep på Programvareleverandørkjede & Avhengighetsmanipulering](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp04-supply-chain/)
+**OWASP MCP-risiko som håndteres**: [MCP04 – Angrep på programvareleverandørkjeden og manipulering av avhengigheter](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp04-supply-chain/)
 
-### **Avhengighetsverifikasjon**
+### **Verifisering av avhengigheter**
 
-**Omfattende Komponentsikkerhet:**
+**Omfattende komponentsikkerhet:**
 ```yaml
 Software Dependencies:
   scanning: 
@@ -334,58 +404,58 @@ AI Components:
     - "Incident response capability evaluation"
 ```
 
-### **Kontinuerlig Overvåkning**
+### **Kontinuerlig overvåking**
 
-**Trusseldeteksjon i Leverandørkjeden:**
-- **Avhengighetshelseovervåkning**: Kontinuerlig vurdering av alle avhengigheter for sikkerhetsproblemer
-- **Trusselintelligensintegrasjon**: Sanntidsoppdateringer på nye trusler i leverandørkjeden
-- **Adferdsanalyse**: Deteksjon av unormal adferd i eksterne komponenter
-- **Automatisk Respons**: Øyeblikkelig inneslutning av kompromitterte komponenter
+**Trusseldeteksjon for leverandørkjeden:**
+- **Overvåking av avhengighetenes tilstand**: Kontinuerlig vurdering av alle avhengigheter for sikkerhetsproblemer
+- **Integrering av trusseletterretning**: Sanntidsoppdateringer om nye trusler mot leverandørkjeden
+- **Atferdsanalyse**: Oppdagelse av uvanlig atferd i eksterne komponenter
+- **Automatisert respons**: Umiddelbar isolering av kompromitterte komponenter
 
-## 8. **Overvåkings- og Deteksjonskontroller**
+## 8. **Kontroller for overvåking og deteksjon**
 
-**OWASP MCP Risiko Adresse:** [MCP08 - Manglende Revisjons- og Telemetri](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp08-telemetry/)
+**OWASP MCP-risiko som håndteres**: [MCP08 – Manglende revisjon og telemetri](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp08-telemetry/)
 
-### **Sikkerhetsinformasjon og Hendelseshåndtering (SIEM)**
+### **Sikkerhetsinformasjon og hendelseshåndtering (SIEM)**
 
-**Omfattende Loggingsstrategi:**
+**Omfattende loggingsstrategi:**
 ```yaml
 Authentication Events:
   - "All authentication attempts (success/failure)"
   - "Token issuance and validation events"
-  - "Session creation, modification, termination"
+  - "Application state handle creation, expiry, and revocation"
   - "Authorization decisions and policy evaluations"
 
 Tool Execution:
-  - "Tool invocation details and parameters"
+  - "Tool name and authorization outcome, with sensitive parameters redacted"
   - "Execution duration and resource usage"
-  - "Output generation and content analysis"
+  - "Content analysis outcome without raw sensitive output"
   - "Error conditions and exception handling"
 
 Security Events:
   - "Potential prompt injection attempts"
   - "Tool poisoning detection events"
-  - "Session hijacking indicators"
+  - "Cross-principal state handle use"
   - "Unusual access patterns and anomalies"
 ```
 
-### **Sanntids Trusseldeteksjon**
+### **Trusseldeteksjon i sanntid**
 
-**Adferdsanalyse:**
-- **Brukeradferdsanalyse (UBA)**: Deteksjon av uvanlige brukertilgangsmønstre
-- **Enhetsadferdsanalyse (EBA)**: Overvåking av MCP-server og verktøyadferd
-- **Maskinlæring Anomali-deteksjon**: AI-drevet identifisering av sikkerhetstrusler
-- **Sammenstilling av Trusselintelligens**: Matching av observerte aktiviteter mot kjente angrepsmønstre
+**Atferdsanalyse:**
+- **Analyse av brukeradferd (UBA)**: Oppdagelse av uvanlige tilgangsmønstre for brukere
+- **Analyse av enhetsatferd (EBA)**: Overvåking av MCP-server- og verktøyatferd
+- **Maskinlæringsbasert anomalideteksjon**: KI-drevet identifisering av sikkerhetstrusler
+- **Korrelasjon av trusselintelligens**: Sammenligning av observerte aktiviteter med kjente angrepsmønstre
 
-## 9. **Hendelsesrespons & Gjenoppretting**
+## 9. **Hendelseshåndtering og gjenoppretting**
 
-### **Automatiserte Responsmuligheter**
+### **Automatiserte responsfunksjoner**
 
-**Umiddelbare Responshandlinger:**
+**Umiddelbare responstiltak:**
 ```yaml
 Threat Containment:
-  session_management:
-    - "Immediate session termination"
+  access_containment:
+    - "Revoke affected credentials and application state handles"
     - "Account lockout procedures"
     - "Access privilege revocation"
   
@@ -406,68 +476,73 @@ Recovery Procedures:
     - "Service restart procedures"
 ```
 
-### **Forensiske Muligheter**
+### **Etterforskningsfunksjoner**
 
-**Støtte til Undersøkelser:**
-- **Bevaring av Revisjonsspor**: Uforanderlig logging med kryptografisk integritet
-- **Innsamling av Bevis**: Automatisert innsamling av relevante sikkerhetsartefakter
-- **Tidslinjegjenskaping**: Detaljert sekvens av hendelser som ledet til sikkerhetshendelser
-- **Virkningsevaluering**: Vurdering av omfanget av kompromiss og dataeksponering
+**Støtte for undersøkelser:**
+- **Bevaring av revisjonsspor**: Uforanderlig logging med kryptografisk integritet
+- **Innsamling av bevismateriale**: Automatisk innsamling av relevante sikkerhetsartefakter
+- **Rekonstruksjon av tidslinje**: Detaljert hendelsesforløp som førte til sikkerhetshendelser
+- **Konsekvensvurdering**: Vurdering av omfanget av kompromitteringen og dataeksponeringen
 
-## **Nøkkelelementer i Sikkerhetsarkitekturen**
+## **Viktige prinsipper for sikkerhetsarkitektur**
 
-### **Forsvar i Dybdens Prinsipp**
-- **Multiple Sikkerhetslag**: Ingen enkelt feilpunkt i sikkerhetsarkitekturen
-- **Redundante Kontroller**: Overlappende sikkerhetstiltak for kritiske funksjoner
-- **Failsafe-mekanismer**: Sikkre standarder når systemer møter feil eller angrep
+### **Dybdeforsvar**
+- **Flere sikkerhetslag**: Ingen enkeltstående feilkilde i sikkerhetsarkitekturen
+- **Redundante kontroller**: Overlappende sikkerhetstiltak for kritiske funksjoner
+- **Feilsikre mekanismer**: Sikre standardinnstillinger når systemer støter på feil eller angrep
 
-### **Implementering av Null Tillit**
-- **Aldri Stol, Alltid Verifiser**: Kontinuerlig validering av alle enheter og forespørsler
-- **Prinsipp om Minste Privilegium**: Minimale tilgangsrettigheter for alle komponenter
-- **Mikrosementering**: Granulære nettverks- og tilgangskontroller
+### **Implementering av Zero Trust**
+- **Stol aldri på noe, verifiser alltid**: Kontinuerlig validering av alle enheter og forespørsler
+- **Prinsippet om minste privilegium**: Minimale tilgangsrettigheter for alle komponenter
+- **Mikrosegmentering**: Detaljerte nettverks- og tilgangskontroller
 
-### **Kontinuerlig Sikkerhetsevolusjon**
-- **Tilpasning til Trussellandskap**: Regelmessige oppdateringer for å håndtere nye trusler
-- **Effektivitet av Sikkerhetskontroller**: Pågående evaluering og forbedring av kontroller
-- **Overholdelse av Spesifikasjoner**: Tilpasning til utviklende MCP sikkerhetsstandarder
+### **Kontinuerlig videreutvikling av sikkerheten**
+- **Tilpasning til trussellandskapet**: Regelmessige oppdateringer for å håndtere nye trusler
+- **Sikkerhetskontrollenens effektivitet**: Løpende evaluering og forbedring av kontroller
+- **Samsvar med spesifikasjoner**: Tilpasning til MCP-sikkerhetsstandarder i utvikling
 
 ---
 
-## **Ressurser for Implementering**
+## **Implementeringsressurser**
 
-### **Offisiell MCP Dokumentasjon**
-- [MCP Spesifikasjon (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [MCP Sikkerhetsbeste Praksis](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
-- [MCP Autorisasjon Spesifikasjon](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+### **Offisiell MCP-dokumentasjon**
+- [MCP-spesifikasjonen (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
+- [Beste praksis for MCP-sikkerhet](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
+- [MCP-autorisasjonsspesifikasjonen](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
 
-### **OWASP MCP Sikkerhetsressurser**
-- [OWASP MCP Azure Security Guide](https://microsoft.github.io/mcp-azure-security-guide/) - Omfattende OWASP MCP Top 10 med Azure implementering
-- [OWASP MCP Top 10](https://owasp.org/www-project-mcp-top-10/) - Offisielle OWASP MCP sikkerhetsrisikoer
-- [MCP Security Summit Workshop (Sherpa)](https://azure-samples.github.io/sherpa/) - Praktisk sikkerhetstrening for MCP på Azure
+### **OWASP-ressurser for MCP-sikkerhet**
+- [OWASP-veiledning for MCP-sikkerhet i Azure](https://microsoft.github.io/mcp-azure-security-guide/) – Omfattende OWASP MCP Top 10 med implementering i Azure
+- [OWASP MCP Top 10](https://owasp.org/www-project-mcp-top-10/) – Offisielle OWASP-sikkerhetsrisikoer for MCP
+- [Workshop på MCP Security Summit (Sherpa)](https://azure-samples.github.io/sherpa/) – Praktisk sikkerhetsopplæring for MCP på Azure
 
-### **Microsoft Sikkerhetsløsninger**
+### **Microsofts sikkerhetsløsninger**
 - [Microsoft Prompt Shields](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection)
 - [Azure Content Safety](https://learn.microsoft.com/azure/ai-services/content-safety/)
 - [GitHub Advanced Security](https://github.com/security/advanced-security)
 - [Azure Key Vault](https://learn.microsoft.com/azure/key-vault/)
 
 ### **Sikkerhetsstandarder**
-- [OAuth 2.0 Sikkerhetsbeste Praksis (RFC 9700)](https://datatracker.ietf.org/doc/html/rfc9700)
-- [OWASP Top 10 for Store Språkmodeller](https://genai.owasp.org/)
-
-- [NIST Cybersecurity Framework](https://www.nist.gov/cyberframework)
+- [Beste praksis for OAuth 2.0-sikkerhet (RFC 9700)](https://datatracker.ietf.org/doc/html/rfc9700)
+- [OWASP Top 10 for store språkmodeller](https://genai.owasp.org/)
+- [NISTs rammeverk for cybersikkerhet](https://www.nist.gov/cyberframework)
 
 ---
 
 > **Viktig:** Disse sikkerhetskontrollene gjenspeiler MCP-spesifikasjonen
-> `2026-07-28`. Verifiser alltid mot
-> [gjeldende offisielle dokumentasjon](https://modelcontextprotocol.io/specification/2026-07-28/)
-> da standarder fortsetter å utvikle seg.
+> `2026-07-28`. Kontroller alltid opp mot den
+> [gjeldende offisielle dokumentasjonen](https://modelcontextprotocol.io/specification/2026-07-28/)
+> ettersom standardene stadig utvikler seg.
 
-## Hva er det neste
+## Oppsummering
 
-- Gå tilbake til: [Security Module Overview](./README.md)
-- Fortsett til: [Modul 3: Komme i gang](../03-GettingStarted/README.md)
+Velg kontroller for hver tillitsgrense, og verifiser deretter implementeringen;
+eksempellistene over retningslinjer er ikke en erstatning for håndheving.
+
+## Hva skjer videre
+
+- Forrige: [Beste praksis for MCP-sikkerhet](./mcp-security-best-practices.md)
+- Gå tilbake til: [Sikkerhetsleksjon](./README.md)
+- Fortsett den grunnleggende gjennomgangen: [Enkel autentisering](../03-GettingStarted/11-simple-auth/README.md)
 
 ---
 

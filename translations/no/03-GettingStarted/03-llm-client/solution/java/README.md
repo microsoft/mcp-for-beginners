@@ -1,92 +1,123 @@
-# Kalkulator LLM-klient
+# Kalkulator-LLM-klient
 
 > [!NOTE]
-> Denne løsningen kobler til kursets eldre HTTP+SSE kalkulatortjeneste og
-> retter seg mot MCP `2025-11-25` SDK APIer. Dette er ikke et `2026-07-28` Streamable HTTP
-> eksempel.
+> Denne leksjonen tar sikte på [MCP-spesifikasjonen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+> Den bruker LangChain4j 1.24.1 og Spring Boot 4.1.2. Klienten velger eksplisitt
+> `2026-07-28`, så den faller aldri stille tilbake til en eldre håndtrykksprotokoll.
+> Start kapittel 1-serveren med `MODERN` -transporten i Spring AI 2.1.0.
 
-En Java-applikasjon som demonstrerer hvordan man bruker LangChain4j for å koble til en MCP (Model Context Protocol) kalkulatortjeneste gjennom MiniMax OpenAI-kompatibel API.
+En Java-applikasjon som viser hvordan du bruker LangChain4j til å koble til en MCP (Model Context Protocol) kalkulatortjeneste via det OpenAI-kompatible MiniMax-API-et.
+En LLM er en stor språkmodell. En verktøydefinisjon forteller modellen hvilke
+operasjoner som er tilgjengelige, og hvilke argumenter de godtar.
+
+## Dette lærer du
+
+Koble en modell til en kalkulatorserver, og undersøk svarene.
 
 ## Forutsetninger
 
-- Java 21 eller høyere
-- Maven 3.6+ (eller bruk den inkluderte Maven-wrapperen)
+- Java 25 LTS (Temurin 25.0.5.1+2)
+- Maven 3.9.16 (eller bruk den inkluderte Maven-wrapperen)
 - En MiniMax API-nøkkel
-- En MCP kalkulatortjeneste som kjører på `http://localhost:8080`
+- Den [kalkulators serveren](../../../01-first-server/solution/java/README.md)
+  kjører på `http://127.0.0.1:8080/mcp`
 
-## Slik får du API-nøkkelen
+Kjør kommandoer fra denne katalogen. Forespørsler til leverandøren kan medføre kostnader.
+Eksempelledetekstene og verktøydefinisjonene sendes til MiniMax; bruk
+ikke-sensitive eksempler hvis du endrer dem.
 
-Denne applikasjonen bruker MiniMax OpenAI-kompatibel API. Følg disse trinnene for å få nøkkelen og endepunktet ditt:
+For hvert verktøykall modellen foreslår, må du kontrollere det viste navnet og argumentene.
+Skriv inn `y` for å godkjenne det. Alle andre svar, eller kjøring uten en interaktiv
+konsoll, avviser kallet. Godkjenning betyr ikke at et verktøy er trygt.
+
+## Skaff en API-nøkkel
+
+Denne applikasjonen bruker det OpenAI-kompatible MiniMax-API-et. Følg disse trinnene for å skaffe nøkkelen og endepunktet:
 
 ### 1. Velg et endepunkt
-1. Bruk `https://api.minimax.io/v1` for globalt endepunkt
-2. Bruk `https://api.minimaxi.com/v1` for Kina-endepunkt
+1. Bruk `https://api.minimax.io/v1` for det globale endepunktet
+2. Bruk `https://api.minimaxi.com/v1` for endepunktet i Kina
 
 ### 2. Opprett en API-nøkkel
 1. Opprett en MiniMax API-nøkkel fra MiniMax-kontoen din
 2. Oppbevar nøkkelen på et sikkert sted
 
-### 3. Sett miljøvariablene
+### 3. Angi miljøvariablene
 
-#### På Windows (Command Prompt):
+#### På Windows (Ledetekst):
 ```cmd
 set OPENAI_API_KEY=your_minimax_api_key_here
 set OPENAI_BASE_URL=https://api.minimax.io/v1
-set MINIMAX_MODEL_ID=MiniMax-M3
+set MINIMAX_MODEL_ID=MiniMax-M3.1-Flash
 ```
 
 #### På Windows (PowerShell):
 ```powershell
 $env:OPENAI_API_KEY="your_minimax_api_key_here"
 $env:OPENAI_BASE_URL="https://api.minimax.io/v1"
-$env:MINIMAX_MODEL_ID="MiniMax-M3"
+$env:MINIMAX_MODEL_ID="MiniMax-M3.1-Flash"
 ```
 
 #### På macOS/Linux:
 ```bash
 export OPENAI_API_KEY=your_minimax_api_key_here
 export OPENAI_BASE_URL=https://api.minimax.io/v1
-export MINIMAX_MODEL_ID=MiniMax-M3
+export MINIMAX_MODEL_ID=MiniMax-M3.1-Flash
 ```
 
 ## Oppsett og installasjon
 
-1. **Klone eller navigere til prosjektmappen**
+1. **Klon prosjektkatalogen eller naviger til den**
 
 2. **Installer avhengigheter**:
    ```cmd
    mvnw clean install
+   ```
+   På macOS/Linux:
+   ```bash
+   ./mvnw clean install
    ```
    Eller hvis du har Maven installert globalt:
    ```cmd
    mvn clean install
    ```
 
-3. **Sett opp miljøvariablene** (se avsnittet "Slik får du API-nøkkelen" over)
+3. **Konfigurer miljøvariablene** (se «Skaff en API-nøkkel» ovenfor)
 
-4. **Start MCP kalkulatortjenesten**:
-   Sørg for at du har kapittel 1 sin MCP kalkulatortjeneste kjørende på `http://localhost:8080/sse`. Denne bør være startet før du starter klienten.
+4. **Start MCP-kalkulatortjenesten**:
+   Start den tilknyttede kalkulators serveren før klienten. Dens Streamable HTTP
+   endepunkt er `http://127.0.0.1:8080/mcp`.
 
-## Kjøre applikasjonen
+## Kjør applikasjonen
+
+På Windows:
 
 ```cmd
 mvnw clean package
 java -jar target\calculator-llm-client-0.0.1-SNAPSHOT.jar
 ```
 
-## Hva applikasjonen gjør
+På macOS/Linux:
+
+```bash
+./mvnw clean package
+java -jar target/calculator-llm-client-0.0.1-SNAPSHOT.jar
+```
+
+## Dette gjør applikasjonen
 
 Applikasjonen demonstrerer tre hovedinteraksjoner med kalkulatortjenesten:
 
-1. **Addisjon**: Kalkulerer summen av 24.5 og 17.3
-2. **Kvadratrot**: Kalkulerer kvadratroten av 144
+1. **Addisjon**: Beregner summen av 24.5 og 17.3
+2. **Kvadratrot**: Beregner kvadratroten av 144
 3. **Hjelp**: Viser tilgjengelige kalkulatorfunksjoner
 
-## Forventet utdata
+## Forventet resultat
 
-Når den kjører riktig, skal du se et output som ligner på:
+Når kjøringen er vellykket, bør du se et resultat som ligner på dette:
+Formuleringene modellen bruker, og verktøyene den velger, kan variere.
 
-```
+```text
 The sum of 24.5 and 17.3 is 41.8.
 The square root of 144 is 12.
 The calculator service provides the following functions: add, subtract, multiply, divide, sqrt, power...
@@ -96,48 +127,75 @@ The calculator service provides the following functions: add, subtract, multiply
 
 ### Vanlige problemer
 
-1. **"OPENAI_API_KEY miljøvariabel er ikke satt"**
-   - Sørg for at du har satt `OPENAI_API_KEY` miljøvariabelen
-   - Start terminalen/kommandolinjen på nytt etter at du har satt variabelen
+1. **"OPENAI_API_KEY miljøvariabelen er ikke angitt"**
+   - Angi `OPENAI_API_KEY` i den samme terminalen som du kjører applikasjonen fra.
+   - Hvis du åpner en ny terminal, må du angi den på nytt før du kjører applikasjonen.
 
-2. **"Connection refused to localhost:8080"**
-   - Sørg for at MCP kalkulatortjenesten kjører på port 8080
-   - Sjekk om en annen tjeneste bruker port 8080
+2. **Tilkoblingen til `127.0.0.1:8080`**
+   - Kontroller at MCP-kalkulatortjenesten kjører på port 8080
+   - Kontroller om en annen tjeneste bruker port 8080
 
-3. **"Authentication failed"**
-   - Bekreft at API-nøkkelen din er gyldig
-   - Sjekk at `OPENAI_BASE_URL` stemmer med endepunktet du ønsket å bruke
+3. **"Autentisering mislyktes"**
+   - Kontroller at API-nøkkelen er gyldig
+   - Kontroller at `OPENAI_BASE_URL` samsvarer med endepunktet du hadde tenkt å bruke
 
-4. **Maven byggefeil**
-   - Sørg for at du bruker Java 21 eller høyere: `java -version`
+4. **Maven-byggfeil**
+   - Kontroller at du bruker Java 25 LTS: `java -version`
    - Prøv å rydde opp i bygget: `mvnw clean`
 
-### Feilsøking med logging
+### Feilsøking
 
-For å aktivere debug-logging, legg til følgende JVM-argument når du kjører:
+Hvis du vil aktivere feilsøkingslogging, legger du til følgende JVM-argument når du kjører:
 ```cmd
 java -Dlogging.level.dev.langchain4j=DEBUG -jar target\calculator-llm-client-0.0.1-SNAPSHOT.jar
 ```
 
+Logger kan inneholde forespørselsdata; bruk ikke-sensitive eksempler, og gå gjennom dem
+før du deler dem.
+
 ## Konfigurasjon
 
 Applikasjonen er konfigurert til å:
-- Bruke MiniMax-M3 som standard; sett `MINIMAX_MODEL_ID` for å velge enten `MiniMax-M3` eller `MiniMax-M2.7`
-- Koble til `OPENAI_BASE_URL` når den er satt; ellers bruke `https://api.minimaxi.com/v1` når `MINIMAX_REGION=cn_zh`, eller `https://api.minimax.io/v1` som standard
-- Koble til MCP-tjenesten på `http://localhost:8080/sse`
-- Bruke en timeout på 60 sekunder for forespørsler
+
+- Bruke `MiniMax-M3.1-Flash` som standard; angi `MINIMAX_MODEL_ID=MiniMax-M3` for den
+  andre gjeldende modellen
+- Beholde eksplisitt konfigurerte eldre eller egendefinerte `MINIMAX_MODEL_ID` verdier;
+  tilgjengeligheten avhenger av endepunktet ditt
+- Koble til `OPENAI_BASE_URL` når den er angitt; ellers bruke `https://api.minimaxi.com/v1` når `MINIMAX_REGION=cn_zh`, eller `https://api.minimax.io/v1` som standard
+- Koble til MCP-tjenesten på `http://127.0.0.1:8080/mcp` (Streamable HTTP)
+- Bruke en tidsavbruddsgrense på 60 sekunder for forespørsler
 
 ## Avhengigheter
 
-Viktige avhengigheter brukt i dette prosjektet:
-- **LangChain4j**: For AI-integrasjon og verktøystyring
-- **LangChain4j MCP**: For Model Context Protocol-støtte
-- **LangChain4j OpenAI official**: For MiniMax OpenAI-kompatibel API-integrasjon
-- **Spring Boot**: For applikasjonsrammeverk og dependency injection
+Viktige avhengigheter som brukes i dette prosjektet:
+- **LangChain4j**: For AI-integrasjon og verktøyadministrasjon
+- **LangChain4j MCP**: For støtte for Model Context Protocol
+- **LangChain4j OpenAI official**: For integrasjon med det OpenAI-kompatible MiniMax-API-et
+- **Spring Boot**: For applikasjonsrammeverk og avhengighetsinjeksjon
+
+## Test uten skylegitimasjon
+
+Kjør `mvn clean verify` for å kjøre testene av modellforespørsler mot lokale mocks,
+samt en test av en MCP-fixture med gjeldende protokoll, som prøver produksjonsklientens
+fabrikk. Ingen forespørsler sendes til MiniMax eller Azure. Kall mot aktive modeller krever dine
+egne legitimasjonsopplysninger, og er ikke verifisert av den frakoblede testserien.
 
 ## Lisens
 
-Dette prosjektet er lisensiert under Apache License 2.0 - se [LICENSE](../../../../../../03-GettingStarted/03-llm-client/solution/java/LICENSE)-filen for detaljer.
+Se prosjektets [lisens](../../../../../../LICENSE) for mer informasjon.
+
+## Test forståelsen din
+
+Beviser den frakoblede testen at legitimasjonsopplysningene dine hos leverandøren fungerer? Nei. Aktive kall
+krever dine egne legitimasjonsopplysninger og en tilgjengelig distribusjon.
+
+## Sammendrag
+
+Klienten kobler en modell til kalkulatorverktøy som MCP-serveren tilbyr.
+
+## Neste steg
+
+Fortsett med [ved å bruke en server i VS Code](../../../04-vscode/README.md).
 
 ---
 

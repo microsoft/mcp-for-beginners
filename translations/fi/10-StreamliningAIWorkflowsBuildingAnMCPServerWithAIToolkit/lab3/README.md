@@ -1,398 +1,103 @@
-# 🔧 Moduuli 3: Edistynyt MCP-kehitys Microsoft Foundry Toolkitin avulla
+# Lab 3: Rakenna ja debuggaa sääpalvelin
 
-> [!NOTE]
-> Tässä harjoituksessa Inspectorin URL-osoitteet käyttävät perinteistä `/sse`-päätepistettä ja kohdistuvat lukittuihin MCP SDK:n `1.9.3` ja Inspectorin `0.14.0` riippuvuuksiin. Ne eivät ole nykyisiä `2026-07-28` Streamable HTTP -esimerkkejä.
-> 
-> 
+Julkaise tyypitetty säätyökalu, resurssi ja kehote MCP SDK:n avulla **2.3.0**,
+ja tarkastele sitten niiden toimintaa stdio- ja Streamable HTTP -yhteyksien kautta.
+Tämä oppitunti perustuu määrityksen versioon [MCP-määritys 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+**Taso:** Keskitaso. **Kesto:** 45–90 minuuttia, asennukseen, latauksiin
+ja pilvipalveluiden käyttöönottoon kuluvaa aikaa lukuun ottamatta.
 
-![Duration](https://img.shields.io/badge/Duration-20_minutes-blue?style=flat-square)
-![Microsoft Foundry Toolkit](https://img.shields.io/badge/Microsoft_Foundry_Toolkit-Required-orange?style=flat-square)
-![Python](https://img.shields.io/badge/Python-3.10+-green?style=flat-square)
-![MCP SDK](https://img.shields.io/badge/MCP_SDK-1.9.3-purple?style=flat-square)
-![Inspector](https://img.shields.io/badge/MCP_Inspector-0.14.0-blue?style=flat-square)
+## Oppimistavoitteet
 
-## 🎯 Oppimistavoitteet
+- Määritä syötteiden rajoitukset ja työkalujen jäsennellyt tulosteet.
+- Erota työkalun suoritusvirheet JSON-RPC-protokollavirheistä.
+- Tuo työkalun rinnalle resurssi ja kehote.
+- Debuggaa nykyisen protokollan palvelinta ilman vanhaa kättelyä.
+- Yhdistä yhteensopiva työpöytäisäntä olettamatta, että Toolkitin tiedostot on luotu automaattisesti.
 
-Tämän harjoituksen lopuksi osaat:
+## Edellytykset
 
-- ✅ Luoda räätälöityjä MCP-palvelimia Microsoft Foundry Toolkitin avulla
-- ✅ Määrittää ja käyttää uusinta MCP Python SDK:ta (v1.9.3)
-- ✅ Ottaa käyttöön ja hyödyntää MCP Inspectoria virheenkorjaukseen
-- ✅ Virheenkorjata MCP-palvelimia sekä Agent Builder- että Inspector-ympäristöissä
-- ✅ Ymmärtää edistyneitä MCP-palvelimen kehitystyönkulkuja
+Suorita ensin [Lab 2](../lab2/README.md). Käytä CPython-versiota **3.13.17**, valinnaista
+debugpy:tä **1.8.22**, ja valinnaista Inspectoria **2.18.0** Node.js:n kanssa **26.14.0 LTS**.
+Kaikki asennuksen/suorittamiseen tarvittavat komennot ovat [sääesimerkin README-tiedostossa](code/weather_mcp/README.md).
 
-## 📋 Esivaatimukset
+## Tutki palvelinta
 
-- Lab 2 (MCP Perusteet) suorittaminen
-- VS Code Microsoft Foundry Toolkit -laajennuksella asennettuna
-- Python 3.10+ -ympäristö
-- Node.js ja npm Inspectorin käyttöönottoa varten
+MCP- **työkalu** suorittaa toiminnon, ja **resurssi** tarjoaa URI:n avulla tunnistettavaa dataa
+ja **kehote** on uudelleenkäytettävä viestimalli. Skeema kuvaa
+kentät ja rajoitukset, joita asiakas voi tarkastella ennen työkalun kutsumista.
 
-## 🏗️ Mitä rakennat
+Avaa [src/server.py](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/server.py).
+`MCPServer` on SDK 2.x:n korkean tason palvelinluokka; se korvaa 1.x:n
+`FastMCP` nimen. Tämä `get_weather` funktio hyväksyy rajatun, ei-tyhjän
+sijainnin ja palauttaa Pydantic- `Weather` mallin. SDK luo sekä syöte-
+että tulosskeemat ja tuottaa `structuredContent`.
 
-Tässä harjoituksessa luot **Sää-MCP-palvelimen**, joka demonstroi:
-- Räätälöity MCP-palvelimen toteutus
-- Integroinnin Microsoft Foundry Toolkit Agent Builderiin
-- Ammattimaisia virheenkorjaustyönkulkuja
-- Modernin MCP SDK:n käyttötapoja
+Työkalu palauttaa satunnaisen sääennusteen sijaan determinististä opetuskäyttöön tarkoitettua dataa.
+Sen `source` kenttä kertoo, ettei tulos ole reaaliaikaista säätä. Tyhjä tai pelkkää välilyöntiä sisältävä
+sijainti aiheuttaa virheen; virhettä ei palauteta onnistuneena merkkijonona.
 
----
+Resurssi `weather://guide` kuvaa tätä rajoitusta. Kehote pyytää mallia kertomaan siitä. Luettele ja kutsu kaikkia kolmea toimintotyyppiä `weather_report`
+Inspectorilla; älä sekoita kehote-mallia ohjeeseen, joka suorittaa työkalun
+automaattisesti.
+Älä suorita työkalua automaattisesti.
 
-## 🔧 Ydinkomponentit yleiskatsaus
+## Suorita ja yhdistä
 
-### 🐍 MCP Python SDK
-Model Context Protocol Python SDK muodostaa perustan räätälöityjen MCP-palvelimien rakentamiselle. Käytät versiota 1.9.3 parannetuilla virheenkorjausominaisuuksilla.
+Noudata [esimerkin määritysohjeita](code/weather_mcp/README.md#install-and-run).
+Sisääntulopiste tukee `stdio`, `http`sekä `streamable-http` -aliasta.
+HTTP kuuntelee osoitteessa `http://127.0.0.1:3001/mcp`ja siinä on eksplisiittiset Host-/Origin-tarkistukset,
+JSON-vastaukset ja tilattomat pyynnöt.
 
-### 🔍 MCP Inspector
-Tehokas virheenkorjaustyökalu, joka tarjoaa:
-- Reaaliaikaisen palvelimen valvonnan
-- Työkalujen suorituksen visualisoinnin
-- Verkkopyyntöjen ja -vastauksien tarkastelun
-- Interaktiivisen testausympäristön
+Lisää tämä päätepiste nykyisen protokollan Toolkit Agent Builderissa mukautetuksi
+Streamable HTTP MCP -palvelimeksi ja valitse käytettävissä oleva mallin käyttöönotto. Kysy:
+`What does the Seattle weather fixture say, and is it a live forecast?`
+Varmista, että vastaus kertoo datan olevan synteettistä.
 
----
+Jos sinulla ei ole hyväksyttyä käyttöönottoa, ohita Agent Builder ja käytä
+Inspectoria tai alla olevia automaattisia testejä. Esimerkki ei tarjoa
+Agent Builderin automaattista käynnistysprofiilia.
 
-## 📖 Vaiheittainen toteutus
+## Debuggaa ja varmista
 
-### Vaihe 1: Luo WeatherAgent Agent Builderissä
+Käytä [Inspectorin lähteen määritysohjeita ja CLI-komentoja](../inspector/README.md).
+Etsi palvelin ja luettele työkalut,/resurssit/ja kehotteet; kutsu `get_weather`, lue
+`weather://guide`ja hae `weather_report` sijaintiargumentilla.
+Tarkastele jäsenneltyä työkalusisältöä ja saatavilla olevia välimuistivihjeitä. Inspectorin
+CLI saattaa jättää pois siirtotason kirjekuoren `resultType: "complete"`.
+Seattlen tapauksessa odotusarvot ovat `temperature_c` 21, `condition` `Sunny`, sekä `source`
+, joka ilmaisee tuloksen olevan opetuskäyttöön tarkoitettu testidata. Samat arvot eivät ole minkään kaupungin
+sääennuste.
 
-1. **Käynnistä Agent Builder** VS Codessa Microsoft Foundry Toolkit -laajennuksen kautta
-2. **Luo uusi agentti** seuraavilla asetuksilla:
-   - Agentin nimi: `WeatherAgent`
+Esimerkin [debuggausohjeet](code/weather_mcp/README.md#debug-and-test)
+käynnistävät debugpy:n vain loopback-liittymässä. Aseta keskeytyskohta tiedostoon `get_weather`, liitä
+VS Code ja kutsu sitä asiakkaastasi. Debugger-prosessin käynnistyminen ei
+todista, että visuaalinen isäntä olisi yhdistänyt.
 
-![Agent Creation](../../../../translated_images/fi/Agent.c9c33f6a412b4cde.webp)
+Suorita moduulin juuren validointiympäristössä:
 
-### Vaihe 2: Alusta MCP-palvelinprojekti
-
-1. **Navigoi Tools-valikossa** → **Add Tool** Agent Builderissä
-2. **Valitse "MCP Server"** tarjotuista vaihtoehdoista
-3. **Valitse "Create A new MCP Server"**
-4. **Valitse `python-weather`-pohja**
-5. **Nimeä palvelimesi:** `weather_mcp`
-
-![Python Template Selection](../../../../translated_images/fi/Pythontemplate.9d0a2913c6491500.webp)
-
-### Vaihe 3: Avaa ja tutki projektia
-
-1. **Avaa luotu projekti** VS Codessa
-2. **Tarkastele projektin rakennetta:**
-   ```
-   weather_mcp/
-   ├── src/
-   │   ├── __init__.py
-   │   └── server.py
-   ├── inspector/
-   │   ├── package.json
-   │   └── package-lock.json
-   ├── .vscode/
-   │   ├── launch.json
-   │   └── tasks.json
-   ├── pyproject.toml
-   └── README.md
-   ```
-
-### Vaihe 4: Päivitä uusimpaan MCP SDK:hon
-
-> **🔍 Miksi päivittää?** Haluamme hyödyntää uusinta MCP SDK:ta (v1.9.3) ja Inspector-palvelua (0.14.0) parempien ominaisuuksien ja virheenkorjausmahdollisuuksien vuoksi.
-
-#### 4a. Päivitä Python-riippuvuudet
-
-**Muokkaa `pyproject.toml`:** päivitä [./code/weather_mcp/pyproject.toml](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/pyproject.toml)
-
-
-#### 4b. Päivitä Inspectorin konfiguraatio
-
-**Muokkaa `inspector/package.json`:** päivitä [./code/weather_mcp/inspector/package.json](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/inspector/package.json)
-
-#### 4c. Päivitä Inspectorin riippuvuudet
-
-**Muokkaa `inspector/package-lock.json`:** päivitä [./code/weather_mcp/inspector/package-lock.json](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/inspector/package-lock.json)
-
-> **📝 Huom:** Tämä tiedosto sisältää laajat riippuvuuksien määrittelyt. Alla on olennaisin rakenne - koko sisältö varmistaa riippuvuuksien oikean ratkaisun.
-
-
-> **⚡ Koko package-lock:** Täysi package-lock.json sisältää ~3000 riviä riippuvuuksien määrittelyjä. Yllä näkyy päärakenne - käytä annettua tiedostoa täydelliseen riippuvuuksien ratkaisuun.
-
-### Vaihe 5: Määritä VS Code -virheenkorjaus
-
-*Huom: Kopioi määritetty tiedosto annettuun polkuun korvaamaan paikallinen tiedosto*
-
-#### 5a. Päivitä käynnistyskonfiguraatio
-
-**Muokkaa `.vscode/launch.json`:**
-
-```json
-{
-  "version": "0.2.0",
-  "configurations": [
-    {
-      "name": "Attach to Local MCP",
-      "type": "debugpy",
-      "request": "attach",
-      "connect": {
-        "host": "localhost",
-        "port": 5678
-      },
-      "presentation": {
-        "hidden": true
-      },
-      "internalConsoleOptions": "neverOpen",
-      "postDebugTask": "Terminate All Tasks"
-    },
-    {
-      "name": "Launch Inspector (Edge)",
-      "type": "msedge",
-      "request": "launch",
-      "url": "http://localhost:6274?timeout=60000&serverUrl=http://localhost:3001/sse#tools",
-      "cascadeTerminateToConfigurations": [
-        "Attach to Local MCP"
-      ],
-      "presentation": {
-        "hidden": true
-      },
-      "internalConsoleOptions": "neverOpen"
-    },
-    {
-      "name": "Launch Inspector (Chrome)",
-      "type": "chrome",
-      "request": "launch",
-      "url": "http://localhost:6274?timeout=60000&serverUrl=http://localhost:3001/sse#tools",
-      "cascadeTerminateToConfigurations": [
-        "Attach to Local MCP"
-      ],
-      "presentation": {
-        "hidden": true
-      },
-      "internalConsoleOptions": "neverOpen"
-    }
-  ],
-  "compounds": [
-    {
-      "name": "Debug in Agent Builder",
-      "configurations": [
-        "Attach to Local MCP"
-      ],
-      "preLaunchTask": "Open Agent Builder",
-    },
-    {
-      "name": "Debug in Inspector (Edge)",
-      "configurations": [
-        "Launch Inspector (Edge)",
-        "Attach to Local MCP"
-      ],
-      "preLaunchTask": "Start MCP Inspector",
-      "stopAll": true
-    },
-    {
-      "name": "Debug in Inspector (Chrome)",
-      "configurations": [
-        "Launch Inspector (Chrome)",
-        "Attach to Local MCP"
-      ],
-      "preLaunchTask": "Start MCP Inspector",
-      "stopAll": true
-    }
-  ]
-}
+```powershell
+& $python -m pytest -q tests\test_protocol.py tests\test_tools.py
 ```
 
-**Muokkaa `.vscode/tasks.json`:**
+Nämä ovat SDK:n todellisia reittejä, eivät pelkkiä kutsuja Python-funktioon. Testit kattavat
+nykyiset metatiedot ja reititysotsakkeet, resurssit/kehotteet, virheelliset syötteet,
+puuttuvan resurssin virheen `-32602`sekä erilliset HTTP-pyynnöt ilman
+alustusta tai istuntotunnusta.
 
-```
-{
-  "version": "2.0.0",
-  "tasks": [
-    {
-      "label": "Start MCP Server",
-      "type": "shell",
-      "command": "python -m debugpy --listen 127.0.0.1:5678 src/__init__.py sse",
-      "isBackground": true,
-      "options": {
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "PORT": "3001"
-        }
-      },
-      "problemMatcher": {
-        "pattern": [
-          {
-            "regexp": "^.*$",
-            "file": 0,
-            "location": 1,
-            "message": 2
-          }
-        ],
-        "background": {
-          "activeOnStart": true,
-          "beginsPattern": ".*",
-          "endsPattern": "Application startup complete|running"
-        }
-      }
-    },
-    {
-      "label": "Start MCP Inspector",
-      "type": "shell",
-      "command": "npm run dev:inspector",
-      "isBackground": true,
-      "options": {
-        "cwd": "${workspaceFolder}/inspector",
-        "env": {
-          "CLIENT_PORT": "6274",
-          "SERVER_PORT": "6277",
-        }
-      },
-      "problemMatcher": {
-        "pattern": [
-          {
-            "regexp": "^.*$",
-            "file": 0,
-            "location": 1,
-            "message": 2
-          }
-        ],
-        "background": {
-          "activeOnStart": true,
-          "beginsPattern": "Starting MCP inspector",
-          "endsPattern": "Proxy server listening on port"
-        }
-      },
-      "dependsOn": [
-        "Start MCP Server"
-      ]
-    },
-    {
-      "label": "Open Agent Builder",
-      "type": "shell",
-      "command": "echo ${input:openAgentBuilder}",
-      "presentation": {
-        "reveal": "never"
-      },
-      "dependsOn": [
-        "Start MCP Server"
-      ],
-    },
-    {
-      "label": "Terminate All Tasks",
-      "command": "echo ${input:terminate}",
-      "type": "shell",
-      "problemMatcher": []
-    }
-  ],
-  "inputs": [
-    {
-      "id": "openAgentBuilder",
-      "type": "command",
-      "command": "ai-mlstudio.agentBuilder",
-      "args": {
-        "initialMCPs": [ "local-server-weather_mcp" ],
-        "triggeredFrom": "vsc-tasks"
-      }
-    },
-    {
-      "id": "terminate",
-      "type": "command",
-      "command": "workbench.action.tasks.terminate",
-      "args": "terminateAll"
-    }
-  ]
-}
-```
+## Tarkista ja selvitä ongelmat
 
+Miksi tarjota sekä työkalu että resurssi? Työkalu palauttaa jäsennellyn
+sijaintia koskevan havainnon; resurssi selittää, miten sitä tulkitaan.
+Kehote on malli, eikä se itsessään kutsu työkalua. Tyhjä sijainti on
+virhe, ei sääennuste.
 
----
+Jos HTTP-portti on varattu tai Inspector ei saa yhteyttä, pysäytä toinen kuuntelija
+ja tarkista URL ja siirtotapa kohdassa
+[esimerkin vianmääritysohjeet](code/weather_mcp/README.md#troubleshooting).
 
-## 🚀 MCP-palvelimen käynnistys ja testaus
-
-### Vaihe 6: Asenna riippuvuudet
-
-Konfiguraatiomuutosten jälkeen suorita seuraavat komennot:
-
-**Asenna Python-riippuvuudet:**
-```bash
-uv sync
-```
-
-**Asenna Inspector-riippuvuudet:**
-```bash
-cd inspector
-npm install
-```
-
-### Vaihe 7: Virheenkorjaus Agent Builderissa
-
-1. **Paina F5** tai käytä **"Debug in Agent Builder"** -konfiguraatiota
-2. **Valitse yhdistetty konfiguraatio** virheenkorjauspaneelista
-3. **Odota palvelimen käynnistymistä** ja Agent Builderin avaamista
-4. **Testaa sää-MCP-palvelintasi** luonnollisella kielellä tehdyillä kyselyillä
-
-Syöttökehotteena esimerkiksi
-
-SYSTEM_PROMPT
-
-```
-You are my weather assistant
-```
-
-USER_PROMPT
-
-```
-How's the weather like in Seattle
-```
-
-![Agent Builder Debug Result](../../../../translated_images/fi/Result.6ac570f7d2b1d538.webp)
-
-### Vaihe 8: Virheenkorjaus MCP Inspectorilla
-
-1. **Käytä "Debug in Inspector"** -konfiguraatiota (Edge tai Chrome)
-2. **Avaa Inspector-käyttöliittymä** osoitteessa `http://localhost:6274`
-3. **Tutki interaktiivista testausympäristöä:**
-   - Katso käytettävissä olevat työkalut
-   - Testaa työkalujen suoritusta
-   - Seuraa verkkopyyntöjä
-   - Virheenkorjaa palvelinvastauksia
-
-![MCP Inspector Interface](../../../../translated_images/fi/Inspector.5672415cd02fe873.webp)
-
----
-
-## 🎯 Keskeiset oppimistulokset
-
-Tämän harjoituksen suorittamalla olet:
-
-- [x] **Luonut räätälöidyn MCP-palvelimen** Microsoft Foundry Toolkit -pohjien avulla
-- [x] **Päivittänyt uusimpaan MCP SDK:hon** (v1.9.3) parannetun toiminnallisuuden vuoksi
-- [x] **Määrittänyt ammattimaiset virheenkorjaustyönkulut** sekä Agent Builderille että Inspectorille
-- [x] **Ottanut MCP Inspectorin käyttöön** interaktiiviseen palvelimen testaukseen
-- [x] **Hallinnut VS Code -virheenkorjausasetukset** MCP-kehitystä varten
-
-## 🔧 Tutkitut edistyneet ominaisuudet
-
-| Ominaisuus | Kuvaus | Käyttötapaus |
-|---------|-------------|----------|
-| **MCP Python SDK v1.9.3** | Uusin protokollatoteutus | Moderni palvelinkehitys |
-| **MCP Inspector 0.14.0** | Interaktiivinen virheenkorjaustyökalu | Reaaliaikainen palvelimen testaus |
-| **VS Code Debugging** | Integroitu kehitysympäristö | Ammattimainen virheenkorjaustyönkulku |
-| **Agent Builder -integraatio** | Suora yhteys Microsoft Foundry Toolkitiin | Agentin kokonaisvaltainen testaus |
-
-## 📚 Lisäresurssit
-
-- [MCP Python SDK Dokumentaatio](https://modelcontextprotocol.io/docs/sdk/python)
-- [Microsoft Foundry Toolkit Laajennusopas](https://code.visualstudio.com/docs/ai/ai-toolkit)
-- [VS Code Virheenkorjauksen dokumentaatio](https://code.visualstudio.com/docs/editor/debugging)
-- [Model Context Protocol Määrittely](https://modelcontextprotocol.io/docs/concepts/architecture)
-
----
-
-**🎉 Onnittelut!** Olet suorittanut moduulin 3 ja osaat nyt luoda, virheenkorjata ja ottaa käyttöön räätälöityjä MCP-palvelimia ammattimaisten kehitystyönkulkujen mukaisesti.
-
-### 🔜 Jatka seuraavaan moduuliin
-
-Valmis soveltamaan MCP-taitojasi todellisen kehitystyönkulun parissa? Jatka **[Moduuliin 4: Käytännön MCP-kehitys - Räätälöity GitHub-klonauspalvelin](../lab4/README.md)**, jossa:
-- Rakennat tuotantovalmiin MCP-palvelimen, joka automatisoi GitHub-repositorion toiminnot
-- Toteutat GitHub-repositorion kloonaustoiminnallisuuden MCP:n kautta
-- Integroi räätälöidyt MCP-palvelimet VS Codeen ja GitHub Copilot Agent Modeen
-- Testaa ja ota käyttöön räätälöityjä MCP-palvelimia tuotantoympäristöissä
-- Opit käytännön työnkulkujen automatisointia kehittäjille
+Tutustuit kaikkiin kolmeen toimintotyyppiin ja niiden rajoituksiin. Palaa
+[edelliseen oppituntiin: Lab 2](../lab2/README.md)tai jatka
+[Lab 4: Automatisoi kehitystyönkulku](../lab4/README.md).
 
 ---
 

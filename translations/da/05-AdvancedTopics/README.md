@@ -1,99 +1,172 @@
 # Avancerede emner i MCP
 
-[![Avanceret MCP: Sikker, skalerbar og multimodal AI-agenter](../../../translated_images/da/06.42259eaf91fccfc6.webp)](https://youtu.be/4yjmGvJzYdY)
+Denne lektion er målrettet [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Python-eksemplerne bruger **3.13.17** og det officielle `mcp` SDK **2.3.0**.
+OAuth-eksemplet bruger Java **25.0.5.1+2**, Spring AI **2.1.0**, og MCP Java
+SDK **2.2.0**. Se [kørbare eksempler](./samples/README.md) for alle udbyderversioner
+og [OAuth-konfiguration](./mcp-oauth2-demo/README.md) for Maven- og Spring Boot-versioner.
 
-_(Klik på billedet ovenfor for at se videoen af denne lektion)_
+[![Avanceret MCP: sikre, skalerbare og multimodale AI-agenter](../../../translated_images/da/06.42259eaf91fccfc6.webp)](https://youtu.be/4yjmGvJzYdY)
 
-Dette kapitel dækker en række avancerede emner inden for Model Context Protocol (MCP) implementering, herunder multimodal integration, skalerbarhed, bedste sikkerhedspraksis og virksomhedsintegration. Disse emner er afgørende for at bygge robuste og produktionsklare MCP-applikationer, der kan imødekomme kravene fra moderne AI-systemer.
+Vælg billedet for at se lektionsvideoen.
+
+Udforsk multimodal integration, skalerbarhed, sikkerhed og enterprise-
+integration i Model Context Protocol (MCP) -applikationer.
+
+## Hvor dette modul passer ind
+
+Modulnumrene angiver ikke rækkefølgen for læsning af alle lektioner. Vend tilbage til dette
+indeks to gange på den guidede læringsrejse:
+
+1. **Trin 3: autorisation.** Gennemfør [modul 02 om sikkerhed](../02-Security/README.md)
+   og [enkel godkendelse](../03-GettingStarted/11-simple-auth/README.md).
+   Gå derefter videre med [OAuth](./mcp-oauth2-demo/README.md) og
+   [Microsoft Entra ID](./mcp-security-entra/README.md), i den rækkefølge. Vend tilbage
+   til [test](../03-GettingStarted/08-testing/README.md) og udrulning.
+2. **Trin 5: avancerede emner.** Når du har gennemført [modul 09](../09-CaseStudy/README.md),
+   vender du tilbage hertil og vælger de øvrige lektioner efter dine mål. Begynd med
+   [integration](./mcp-integration/README.md), eller vælg et emne fra tabellen.
+
+Lektionerne om OAuth og Entra er på mellemniveau; de øvrige lektioner er avancerede.
+Afsæt anslået **60–120 minutter pr. lektion**, eksklusive konfiguration, downloads
+og klargøring af cloudressourcer. Indekset er til navigation, ikke en tidsbegrænset lektion.
 
 ## Oversigt
 
-Denne lektion udforsker avancerede koncepter i Model Context Protocol-implementering med fokus på multimodal integration, skalerbarhed, bedste sikkerhedspraksis og virksomhedsintegration. Disse emner er nødvendige for at bygge produktionsmodne MCP-applikationer, der kan håndtere komplekse krav i virksomhedsmiljøer.
+Brug de lokale eksempler til at lære protokollens funktioner, og evaluer derefter identitet,
+tjenestetilgængelighed og kapacitet hver for sig inden udrulning.
 
-> **Nuværende specifikationsnote:** MCP `2026-07-28` udfaser Roots- og
-> Sampling-primitiverne, som blev gennemgået i lektion 5.4 og 5.6. Den flytter også
-> den eksperimentelle Tasks-funktion nævnt i Protocol Features (5.16) til en
-> dedikeret Tasks-udvidelse. Disse lektioner beholdes til legacy
-> `2025-11-25` implementeringer og inkluderer migrationsvejledning. Se
-> [Hvad er ændret i MCP: Specifikationen 2026-07-28](../01-CoreConcepts/mcp-2026-07-28.md).
+De kørbare lektioner bruger moderne opdagelse og metadata for hver anmodning uden et
+indledende håndtryk eller en protokolsession. Forældede eksempler med Roots og Sampling
+er erstattet med eksplicit kontekst og direkte kald til udbyderen.
+Tasks er en valgfri udvidelse, ikke en eksperimentel kernefunktion.
+En anmodning med flere rundrejser (MRTR) giver en server mulighed for at anmode om yderligere input, hvorefter
+klienten prøver handlingen igen med svaret.
 
 ## Læringsmål
 
-Når du har afsluttet denne lektion, vil du kunne:
+Når du har gennemført denne lektion, kan du:
 
-- Implementere multimodale funktioner inden for MCP-rammer
-- Designe skalerbare MCP-arkitekturer til scenarier med høje krav
-- Anvende bedste sikkerhedspraksis i overensstemmelse med MCP's sikkerhedsprincipper
-- Integrere MCP med virksomheders AI-systemer og -rammer
+- Implementere multimodale funktioner i MCP-frameworks
+- Designe skalerbare MCP-arkitekturer til scenarier med høj belastning
+- Anvende bedste praksis for sikkerhed i overensstemmelse med MCP's sikkerhedsprincipper
+- Integrere MCP med enterprise-AI-systemer og -frameworks
 - Optimere ydeevne og pålidelighed i produktionsmiljøer
 
-## Lektioner og eksempler på projekter
+## Lektioner og eksempelprojekter
 
 | Link | Titel | Beskrivelse |
-|------|-------|-------------|
-| [5.1 Integration med Azure](./mcp-integration/README.md) | Integration med Azure | Lær hvordan du integrerer din MCP-server på Azure |
-| [5.2 Multimodalt eksempel](./mcp-multi-modality/README.md) | MCP multimodale eksempler | Eksempler på lyd, billede og multimodalt svar |
-| [5.3 MCP OAuth2 eksempel](../../../05-AdvancedTopics/mcp-oauth2-demo) | MCP OAuth2 demo | Minimal Spring Boot-app der viser OAuth2 med MCP, både som autorisations- og ressourceserver. Demonstrerer sikker token-udstedelse, beskyttede endepunkter, Azure Container Apps-udrulning og API Management-integration. |
-| [5.4 Root Contexts](./mcp-root-contexts/README.md) | Root contexts | Lær legacy `2025-11-25` Roots-primitivet og aktuelle migrationsmuligheder (udfaset i `2026-07-28`) |
-| [5.5 Routing](./mcp-routing/README.md) | Routing | Lær forskellige typer routing |
-| [5.6 Sampling](./mcp-sampling/README.md) | Sampling | Lær legacy `2025-11-25` Sampling-primitivet og aktuelle migrationsmuligheder (udfaset i `2026-07-28`) |
+| ------ | ------- | ------------- |
+| [5.1 Integration med Azure](./mcp-integration/README.md) | Integrer med Azure | Lær, hvordan du integrerer din MCP-server på Azure |
+| [5.2 Multimodalt eksempel](./mcp-multi-modality/README.md) | MCP-eksempler på multimodalitet | Eksempler på lyd, billeder og multimodale svar |
+| [5.3 MCP OAuth2-eksempel](./mcp-oauth2-demo/README.md) | OAuth2-demo | Lokal, ressourceafgrænset autorisation og rigtige MCP-værktøjer; Azure-udrulning kræver separat konfiguration og validering. |
+| [5.4 Eksplicit kontekst](./mcp-root-contexts/README.md) | Eksplicit kontekst | Videregiv kontekst via argumenter, ressource-URI'er og autoriserede handles oprettet af serveren |
+| [5.5 Routing](./mcp-routing/README.md) | Routing | Lær om forskellige typer routing |
+| [5.6 Kald en model direkte](./mcp-sampling/README.md) | Kald en model direkte | Erstat forældet Sampling med begrænsede, eksplicit konfigurerede kald til udbyderen |
 | [5.7 Skalering](./mcp-scaling/README.md) | Skalering | Lær om skalering |
-| [5.8 Sikkerhed](./mcp-security/README.md) | Sikkerhed | Sikr din MCP-server |
-| [5.9 Websøgnings-eksempel](./web-search-mcp/README.md) | Web Search MCP | Python MCP-server og klient, der integrerer med SerpAPI til realtidsweb-, nyheds-, produkt-søgning og Q&A. Demonstrerer multi-tool orkestrering, ekstern API-integration og robust fejlhåndtering. |
-| [5.10 Realtidsstreaming](./mcp-realtimestreaming/README.md) | Streaming | Realtids data streaming er blevet essentielt i dagens datadrevne verden, hvor virksomheder og applikationer har brug for øjeblikkelig adgang til information for at træffe rettidige beslutninger. |
-| [5.11 Realtids websøgnings](./mcp-realtimesearch/README.md) | Web Search | Realtids websøgnings – hvordan MCP transformerer realtids websøgning ved at tilbyde en standardiseret tilgang til kontekststyring på tværs af AI-modeller, søgemaskiner og applikationer. |
-| [5.12 Entra ID Authentication for Model Context Protocol Servers](./mcp-security-entra/README.md) | Entra ID Authentication | Microsoft Entra ID tilbyder en robust cloudbaseret identitets- og adgangsstyringsløsning, som sikrer, at kun autoriserede brugere og applikationer kan interagere med din MCP-server. |
-| [5.13 Microsoft Foundry Agent Integration](./mcp-foundry-agent-integration/README.md) | Microsoft Foundry Integration | Lær hvordan du integrerer Model Context Protocol-servere med Microsoft Foundry-agenter, hvilket muliggør kraftfuld værktøjsorkestrering og virksomhedens AI-muligheder med standardiserede eksterne datakildeforbindelser. |
-| [5.14 Context Engineering](./mcp-contextengineering/README.md) | Context Engineering | Fremtidige muligheder for kontekstteknikker til MCP-servere, herunder kontekstoptimering, dynamisk kontekststyring og strategier til effektiv prompt engineering inden for MCP-rammer. |
-| [5.15 MCP Custom Transport](./mcp-transport/README.md) | Custom Transport | Lær hvordan man implementerer tilpassede transportmekanismer til specialiserede MCP-kommunikationsscenarier. |
-| [5.16 Protocol Features Deep Dive](./mcp-protocol-features/README.md) | Protocol Features | Mestre avancerede protokolfunktioner inklusive fremskridtsnotifikationer, annullering af forespørgsler, ressourcetemplater og mønstre for fejlhåndtering. |
-| [5.17 Adversarial Multi-Agent Reasoning](./mcp-adversarial-agents/README.md) | Adversarial Agents | Brug to agenter med modstridende positioner, der deler et enkelt MCP værktøjssæt, for at fange hallucinationer, afdække kanttilfælde og producere bedre kalibrerede output gennem struktureret debat. |
+| [5.8 Sikkerhed](./mcp-security/README.md) | Sikkerhed | Beskyt din MCP-server |
+| [5.9 Eksempel på websøgning](./web-search-mcp/README.md) | MCP til websøgning | Python-MCP-server og -klient, der integrerer med SerpAPI til websøgning, nyhedssøgning, produktsøgning og spørgsmål og svar i realtid. Demonstrerer orkestrering af flere værktøjer, integration med eksterne API'er og robust fejlhåndtering. |
+| [5.10 Realtidsstreaming](./mcp-realtimestreaming/README.md) | Streaming | Streaming af data i realtid er blevet afgørende i dagens datadrevne verden, hvor virksomheder og applikationer har brug for øjeblikkelig adgang til information for at kunne træffe rettidige beslutninger. |
+| [5.11 Websøgning i realtid](./mcp-realtimesearch/README.md) | Websøgning | Websøgning i realtid: Sådan transformerer MCP websøgning i realtid ved at tilbyde en standardiseret tilgang til konteksthåndtering på tværs af AI-modeller, søgemaskiner og applikationer. |
+| [5.12 Godkendelse med Entra ID for Model Context Protocol-servere](./mcp-security-entra/README.md) | Godkendelse med Entra ID | Microsoft Entra ID leverer en robust, cloudbaseret løsning til identitets- og adgangsstyring, som hjælper med at sikre, at kun autoriserede brugere og applikationer kan interagere med din MCP-server. |
+| [5.13 Integration med Microsoft Foundry-agenter](./mcp-foundry-agent-integration/README.md) | Integration med Microsoft Foundry | Lær, hvordan du integrerer Model Context Protocol-servere med Microsoft Foundry-agenter, så du får effektiv værktøjsorkestrering og enterprise-AI-funktioner med standardiserede forbindelser til eksterne datakilder. |
+| [5.14 Kontekstteknik](./mcp-contextengineering/README.md) | Kontekstteknik | De fremtidige muligheder for kontekstteknikker til MCP-servere, herunder kontekstoptimering, dynamisk konteksthåndtering og strategier til effektiv promptudvikling i MCP-frameworks. |
+| [5.15 Brugerdefineret MCP-transport](./mcp-transport/README.md) | Brugerdefineret transport | Lær, hvordan du implementerer brugerdefinerede transportmekanismer til særlige MCP-kommunikationsscenarier. |
+| [5.16 Dybdegående gennemgang af protokolfunktioner](./mcp-protocol-features/README.md) | Protokolfunktioner | Bliv fortrolig med avancerede protokolfunktioner, herunder statusmeddelelser, annullering af anmodninger, ressourceskabeloner og mønstre for fejlhåndtering. |
+| [5.17 Modstridende ræsonnement mellem flere agenter](./mcp-adversarial-agents/README.md) | Modstridende agenter | Brug to agenter med modsatrettede synspunkter, der deler ét MCP-værktøjssæt, til at opdage hallucinationer, afdække randtilfælde og skabe bedre kalibrerede resultater gennem struktureret debat. |
+| [5.18 Hostet agent med Foundry Toolbox](./mcp-foundry-toolbox/README.md) | Foundry Toolbox | **Valgfrit – cloud påkrævet.** Byg en hostet Python- eller .NET-agent, der henter sine værktøjer fra en Microsoft Foundry Toolbox, spørg brugeren før værktøjer, der kræver godkendelse, fastlås Toolbox-versioner, og brug værktøjssøgning. Kræver betalte (Azure-ressourcer). |
+| [5.19 Betafunktioner](./mcp-beta-extensions/README.md) | Udvidelser | **Valgfrit.** Sammenlign Skills, Server Cards og Events efter livscyklusfase og dato, og kør derefter en lokal Events-fixture i pollingtilstand. Ingen af dem er obligatoriske kernefunktioner. |
+| [5.20 Tasks-udvidelse: returnér en opgave, ikke et løfte](./mcp-tasks/README.md) | Udvidelser | Forhandl om Beta Tasks-udvidelsen, returnér et vedvarende opgavehandle ved et langt værktøjskald, og afvent derefter, angiv input med `tasks/update`, annullér, og genoptag efter en genstart. Tasks forbliver ubrugte, medmindre de tilvælges. |
+| [5.21 Gateway-politik: autorisér den anmodning, som gatewayen faktisk videresender](./mcp-gateway-policy/README.md) | Gateways | Kontrollér routing og `Mcp-Param-*` headere i forhold til brødteksten, autorisér ud fra tokenet, kræv stærkere scopes, videregiv W3C-sporingskontekst, og forsøg sikkert igen efter mistede skrivninger. Python og TypeScript med en valgfri APIM-politik. |
+| [5.22 Enterprise-godkendelse: hvem udstedte dette token, og til hvem?](./mcp-enterprise-auth/README.md) | Enterprise-autorisation (valgfrit) | Sammenlign brugerdelegering, klientlegitimationsoplysninger og udveksling af Enterprise-Managed Authorization ID-JAG efter udsteder og målgruppe, kun med lokale udstedere. Python, TypeScript. |
+## Kør og validér
 
-> **Historisk `2025-11-25` note:** denne revision introducerede eksperimentelle
-> Tasks og udvidede flere protokolfunktioner. I `2026-07-28` blev Tasks
-> flyttet til en officiel udvidelse og Roots blev udfaset. Brug ikke
-> `2025-11-25` funktionsstatus som aktuel vejledning; se
-> [2026-07-28 changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog).
+Åbn PowerShell i forbindelse med de lokale Python-eksempler `05-AdvancedTopics` og
+opret og aktivér et virtuelt miljø:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+$env:PYTHONUNBUFFERED = "1"
+python -m pip install -r requirements-test.txt
+python -m pytest tests -q
+python samples\advanced_client.py
+python samples\queue_transport.py
+```
+
+Klienten udskriver den valgte protokol, værktøjer, en ressource og et begrænset
+observationsresultat. Testkommandoen viser en oversigt over beståede/og mislykkede tests. Hvis en
+PowerShell-politik forhindrer aktivering, skal du bruge `.\.venv\Scripts\python.exe`
+i stedet for `python` i hver kommando. Hvis en afhængighed ikke kan installeres,
+skal du kontrollere din Python-version og pakkefejlen, før du prøver igen.
+
+På Windows med Python 3.13.14 fik stdio-klienten og den offline notesbog timeout
+under opdagelsen uden `PYTHONUNBUFFERED=1`; da dette blev angivet som vist, kunne
+begge køre. Den underliggende årsag er ukendt, og løsningen kan fungere
+anderledes med Python 3.13.17. Hvis opdagelsen stadig får timeout, skal du bruge
+øvelsen med køen i processen og rapportere fejlen i stedet for at betragte den som en
+vellykket kørsel.
+
+Det [stikprøveindeks](./samples/README.md) knytter hver lektion til eksekverbar kildekode.
+Testene bruger faktiske officielle MCP-klienter med mockede cloud-/udbydergrænser.
+Den [offline notesbog](./mcp-foundry-agent-integration/mcp_support_local.ipynb)
+kræver ingen cloudlegitimationsoplysninger. Brug Python-broen
+og den offline protokoløvelse til agentintegration.
+
+**IKKE VERIFICERET:** Azure i realtid/Foundry, eksterne identitetsudbydere, SerpAPI
+og broker-udrulning er ikke blevet testet her, fordi de nødvendige ressourcer
+og legitimationsoplysninger ikke var tilgængelige. Belastningsforhold er ikke blevet målt;
+mål dem i forhold til din udrulning.
+Syntetiske lokale data er tydeligt mærket og bruges
+aldrig som en produktionsløsning. Lokale HTTP-eksempler med aritmetik er ikke sikrede udrulninger;
+brug OAuth-eksemplet til en beskyttet transport, og gennemgå de aktuelle
+[autorisation](./mcp-security/README.md) krav.
 
 ## Yderligere referencer
 
-For den mest opdaterede information om avancerede MCP-emner, se:
-- [MCP Dokumentation](https://modelcontextprotocol.io/)
-- [MCP Specifikation (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [GitHub Repository](https://github.com/modelcontextprotocol)
-- [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - Sikkerhedsrisici og afbødning
-- [MCP Security Summit Workshop (Sherpa)](https://azure-samples.github.io/sherpa/) - Praktisk sikkerhedstræning
+Se følgende kilder for de mest opdaterede oplysninger om avancerede MCP-emner:
 
-## Vigtige pointer
+- [MCP-dokumentation](https://modelcontextprotocol.io/)
+- [MCP-specifikation (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
+- [GitHub-repository](https://github.com/modelcontextprotocol)
+- [Open Worldwide Application Security Project (OWASP) risici][owasp] -
+  Sikkerhedsrisici og afbødning
+- [Sherpa-sikkerhedsworkshop](https://azure-samples.github.io/sherpa/) -
+  Praktisk sikkerhedsundervisning
 
-- Multimodale MCP-implementeringer udvider AI-kapaciteter ud over tekstbehandling
-- Skalerbarhed er essentielt for virksomheders udrulning og kan adresseres gennem horisontal og vertikal skalerbarhed
+[owasp]: https://microsoft.github.io/mcp-azure-security-guide/mcp/
+
+## Vigtigste pointer
+
+- Multimodale MCP-implementeringer udvider AI-funktionerne ud over tekstbehandling
+- Skalér enterprise-udrulninger med målt horisontal og vertikal skalering
 - Omfattende sikkerhedsforanstaltninger beskytter data og sikrer korrekt adgangskontrol
-- Virksomhedsintegration med platforme som Azure OpenAI og Microsoft AI Foundry forbedrer MCP-kapaciteter
-- Avancerede MCP-implementeringer drager fordel af optimerede arkitekturer og omhyggelig ressourcestyring
+- Integrer Azure OpenAI og Microsoft Foundry gennem eksplicitte grænser
+- Optimér arkitekturen, og administrer ressourcerne bevidst
 
 ## Øvelse
 
-Design en MCP-implementering i virksomhedsklasse til et specifikt brugstilfælde:
+Design en MCP-implementering i enterprise-kvalitet til et konkret anvendelsestilfælde:
 
-1. Identificer multimodale krav til dit brugstilfælde
-2. Skitser de nødvendige sikkerhedskontroller for at beskytte følsomme data
+1. Identificér de multimodale krav til dit anvendelsestilfælde
+2. Beskriv de sikkerhedskontroller, der er nødvendige for at beskytte følsomme data
 3. Design en skalerbar arkitektur, der kan håndtere varierende belastning
-4. Planlæg integrationspunkter med virksomhedens AI-systemer
-5. Dokumenter potentielle ydeevneflaskehalse og afbødningsstrategier
+4. Planlæg integrationspunkter med enterprise-AI-systemer
+5. Dokumentér potentielle flaskehalse for ydeevnen og strategier til at afbøde dem
 
 ## Yderligere ressourcer
 
-- [Azure OpenAI Dokumentation](https://learn.microsoft.com/en-us/azure/ai-services/openai/)
-- [Microsoft AI Foundry Dokumentation](https://learn.microsoft.com/en-us/ai-services/)
+- [Azure OpenAI-dokumentation](https://learn.microsoft.com/en-us/azure/ai-services/openai/)
+- [Dokumentation til Microsoft Foundry](https://learn.microsoft.com/azure/foundry/)
 
 ---
 
-## Hvad nu?
+## Hvad er det næste?
 
-Udforsk lektionerne i denne modul begyndende med: [5.1 MCP Integration](./mcp-integration/README.md)
-
-Når du har gennemført denne modul, fortsæt til: [Modul 6: Community Bidrag](../06-CommunityContributions/README.md)
+Begynd i trin 3 med [OAuth](./mcp-oauth2-demo/README.md). Begynd i trin 5 med
+at starte med [integration](./mcp-integration/README.md) eller brug lektionstabellen
+til at vælge et avanceret emne. Når du er færdig med de valgte emner, kan du fortsætte til
+[bidrag fra fællesskabet](../06-CommunityContributions/README.md).
 
 ---
 

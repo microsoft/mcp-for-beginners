@@ -1,710 +1,861 @@
-# MCP Core Concepts: Mastering the Model Context Protocol for AI Integration
+# MCP:n ydinkäsitteet: isännät, asiakkaat ja palvelimet
 
-[![MCP Core Concepts](../../../translated_images/fi/02.8203e26c6fb5a797.webp)](https://youtu.be/earDzWGtE84)
+**Edellinen:** [MCP:n esittely](../00-Introduction/README.md) ·
+**Seuraava:** [Vuoden 2026-07-28 versio](./mcp-2026-07-28.md)
 
-_(Napsauta yllä olevaa kuvaa nähdäksesi tämän oppitunnin videon)_
+Tämä oppitunti käsittelee versiota [MCP-määritys 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-[Model Context Protocol (MCP)](https://github.com/modelcontextprotocol) on tehokas, vakiintunut kehys, joka optimoi viestinnän suurten kielimallien (LLM) ja ulkoisten työkalujen, sovellusten ja tietolähteiden välillä.  
-Tämä opas johdattaa sinut MCP:n ydinperiaatteisiin. Opit sen asiakas-palvelinarkkitehtuurista, keskeisistä komponenteista, viestintämekanismeista ja toteutuksen parhaista käytännöistä.
+[![MCP:n ydinkäsitteet](../../../translated_images/fi/02.8203e26c6fb5a797.webp)](https://youtu.be/earDzWGtE84)
 
-- **Selkeä käyttäjän suostumus**: Kaikkiin tietojen käyttöoikeuksiin ja toimintoihin vaaditaan käyttäjän selkeä hyväksyntä ennen suorittamista. Käyttäjien on ymmärrettävä tarkasti, mitä tietoja käytetään ja mitä toimintoja suoritetaan, ja heillä tulee olla yksityiskohtainen hallinta oikeuksista ja valtuuksista.
+Valitse yllä oleva kuva katsoaksesi oppitunnin vapaaehtoisen videon. Siinä voidaan esitellä
+aiempi protokollaversio; käytä tätä oppituntia nykyisen pyyntömallin opiskeluun.
 
-- **Tietosuojan suojaus**: Käyttäjätiedot paljastetaan vain selkeällä suostumuksella ja ne on suojattava tiukoilla käyttöoikeusvalvonnan menetelmillä koko vuorovaikutuksen ajan. Toteutusten on estettävä luvaton tiedonsiirto ja ylläpidettävä tiukkoja tietosuojarajoja.
+Protokolla [Model Context Protocol (MCP)](https://github.com/modelcontextprotocol)
+tarjoaa sovelluksille vakiotavan muodostaa yhteyksiä ulkoisiin työkaluihin ja
+tietoihin. Laaja kielimalli (LLM) voi ehdottaa työkalun käyttöä, mutta
+sovellus päättää, lähetetäänkö pyyntö ja mitä tietoja jaetaan.
 
-- **Työkalujen suoritusturva**: Jokainen työkalun kutsu vaatii käyttäjän selkeän suostumuksen, jotta käyttäjä ymmärtää työkalun toiminnallisuuden, parametrit ja mahdolliset vaikutukset. Tiukat turvarajat estävät tahattoman, vaarallisen tai haitallisen työkalun suorituksen.
+**Esitiedot:** Lue [johdanto](../00-Introduction/README.md). Ohjelmointiympäristöä, tiliä tai aiempaa MCP-kokemusta
+ei tarvita käsitteelliseen harjoitukseen.
+käsitteelliseen harjoitukseen.
 
-- **Kuljetuskerroksen turvallisuus**: Kaikkien viestintäkanavien tulee käyttää asianmukaista salaus- ja todennusmenetelmää. Etäyhteyksissä tulee käyttää turvallisia kuljetusprotokollia sekä asianmukaista tunnistetietojen hallintaa.
+**Arvioitu kesto:** 20–40 minuuttia, asennusta ja latauksia lukuun ottamatta. Lue
+arkkitehtuuri, palvelimen primitiivit, tiedonkulku ja tärkeimmät huomiot ja tee sen jälkeen
+harjoitus. Protokollan yksityiskohdat ja kielikohtainen koodi ovat
+valinnaista lisämateriaalia; palaa niihin ensimmäisen palvelinoppitunnin jälkeen.
 
-#### Toteutusohjeet:
+## Tärkeitä käsitteitä
 
-- **Oikeuksien hallinta**: Toteuta hienojakoisia lupa-järjestelmiä, jotka antavat käyttäjille mahdollisuuden hallita, mitkä palvelimet, työkalut ja resurssit ovat käytettävissä  
-- **Todennus ja valtuutus**: Käytä turvallisia todennusmenetelmiä (OAuth, API-avaimet) asianmukaisella token-hallinnalla ja vanhentumisajalla  
-- **Syötteen validointi**: Vahvista kaikki parametrit ja tiedot määriteltyjen skeemojen mukaisesti injektiohyökkäysten estämiseksi  
-- **Auditointilokit**: Pidä kattavat lokit kaikista toiminnoista turvallisuuden valvontaa ja vaatimustenmukaisuutta varten
-
-## Yleiskatsaus
-
-Tässä oppitunnissa tutustutaan Model Context Protocolin (MCP) perusarkkitehtuuriin ja komponentteihin, jotka muodostavat MCP-ekosysteemin. Opit asiakas-palvelinarkkitehtuurista, keskeisistä komponenteista ja viestintämekanismeista, jotka mahdollistavat MCP-vuorovaikutuksen.
+- **Protokolla:** sovitut säännöt viestien vaihtamiseen.
+- **Isäntä:** käyttämäsi sovellus. Sen **asiakas** lähettää MCP-viestejä
+  **palvelimelle**, ohjelmalle, joka tarjoaa toimintoja.
+- **Siirtotapa:** miten viestit kulkevat. Vakiosyöte/-tuloste (stdio) yhdistää
+  paikallisia prosesseja; Streamable HTTP lähettää viestejä HTTP:n kautta.
+- **JSON-RPC:** JSON-muodossa kirjoitettujen pyyntöjen ja vastausten esitysmuoto.
+  **Skeema** kuvaa tietojen, kuten työkalun syötteiden, rakennetta ja rajoitteita.
+- **Ominaisuus:** tuettu toiminto. **Löytäminen** auttaa asiakasta selvittämään, mitä
+  palvelin tukee; **URI** on resurssin tunniste.
+- **Monen edestakaisen viestin pyyntö (MRTR):** pyyntö, jossa palvelin palauttaa
+  syötettä vaativan tuloksen, minkä jälkeen asiakas voi yrittää uudelleen pyydetyllä syötteellä.
 
 ## Keskeiset oppimistavoitteet
 
-Oppitunnin lopuksi osaat:
+Tämän oppitunnin lopussa osaat:
 
-- Ymmärtää MCP:n asiakas-palvelinarkkitehtuurin.  
-- Tunnistaa isäntien, asiakkaiden ja palvelimien roolit ja vastuut.  
-- Analysoida keskeisiä ominaisuuksia, jotka tekevät MCP:stä joustavan integraatiokerroksen.  
-- Oppia, miten tiedonkulku tapahtuu MCP-ekosysteemissä.  
-- Saada käytännön näkemyksiä koodiesimerkeistä .NET:ssä, Javassa, Pythonissa ja JavaScriptissä.
+- ymmärtää MCP:n asiakas-palvelin-arkkitehtuurin.
+- tunnistaa isäntien, asiakkaiden ja palvelimien roolit ja vastuut.
+- analysoida keskeisiä ominaisuuksia, jotka tekevät MCP:stä joustavan integraatiokerroksen.
+- oppia, miten tieto kulkee MCP-ekosysteemissä.
+- kuvailla turvallisen työkalupyynnön ja testata ymmärrystäsi esimerkin avulla.
 
-## MCP-arkkitehtuuri: syvällisempi katsaus
+## MCP-arkkitehtuuria tarkemmin
 
-MCP-ekosysteemi perustuu asiakas-palvelinmalliin. Tämä modulaarinen rakenne mahdollistaa tekoälysovellusten tehokkaan yhteyden ulkoisiin työkaluihin, tietokantoihin, rajapintoihin ja kontekstuaalisiin resursseihin. Pureudutaan tähän arkkitehtuuriin sen ydinkomponentteihin.
+MCP-ekosysteemi perustuu asiakas-palvelin-malliin. Tämä modulaarinen rakenne mahdollistaa tekoälysovellusten tehokkaan vuorovaikutuksen työkalujen, tietokantojen, APIen ja kontekstuaalisten resurssien kanssa. Tarkastellaan tämän arkkitehtuurin keskeisiä osia.
 
-MCP perustuu asiakas-palvelinarkkitehtuuriin, jossa isäntäsovellus voi muodostaa yhteyksiä useisiin palvelimiin:
+MCP perustuu pohjimmiltaan asiakas-palvelin-arkkitehtuuriin, jossa isäntäsovellus voi muodostaa yhteyden useisiin palvelimiin:
 
 ```mermaid
 flowchart LR
-    subgraph "Tietokoneesi"
-        Host["Isäntä MCP:llä (Visual Studio, VS Code, IDE:t, Työkalut)"]
-        S1["MCP Palvelin A"]
-        S2["MCP Palvelin B"]
-        S3["MCP Palvelin C"]
-        Host <-->|"MCP Protokolla"| S1
-        Host <-->|"MCP Protokolla"| S2
-        Host <-->|"MCP Protokolla"| S3
-        S1 <--> D1[("Paikallinen\Tietolähde A")]
-        S2 <--> D2[("Paikallinen\Tietolähde B")]
+    Model["Language model (local or remote)"]
+    subgraph "Host application"
+        Host["Orchestration, policy, and consent"]
+        C1["MCP client A"]
+        C2["MCP client B"]
+        C3["MCP client C"]
+        Host <--> C1
+        Host <--> C2
+        Host <--> C3
     end
-    subgraph "Internet"
-        S3 <-->|"Web API:t"| D3[("Etä\Palvelut")]
-    end
+    Host <-->|"Model provider API"| Model
+    C1 <-->|"MCP"| S1["Local MCP server A"]
+    C2 <-->|"MCP"| S2["Local MCP server B"]
+    C3 <-->|"MCP"| S3["Remote MCP server C"]
+    S1 <--> D1[("Local data source A")]
+    S2 <--> D2[("Local data source B")]
+    S3 <-->|"Web API"| D3[("Remote service")]
 ```
 
-- **MCP Hosts (Isännät)**: Ohjelmistoja kuten VSCode, Claude Desktop, IDE:t tai tekoälytyökalut, jotka haluavat käyttää tietoa MCP:n kautta  
-- **MCP Clients (Asiakkaat)**: Protokollan asiakkaat, jotka ylläpitävät 1:1 -yhteyksiä palvelinten kanssa  
-- **MCP Servers (Palvelimet)**: Kevyitä ohjelmia, jotka tarjoavat tiettyjä ominaisuuksia standardoidun Model Context Protocolin kautta  
-- **Paikalliset tietolähteet**: Tietokoneesi tiedostot, tietokannat ja palvelut, joihin MCP:n palvelimet voivat turvallisesti päästä käsiksi  
-- **Etäpalvelut**: Internetin kautta saatavilla olevat ulkoiset järjestelmät, joihin MCP:n palvelimet voivat yhdistää rajapintojen avulla.
+- **MCP-isännät**: Ohjelmat, kuten VSCode, Claude Desktop, IDE-ympäristöt tai tekoälytyökalut, jotka haluavat käyttää tietoja MCP:n kautta
+- **MCP-asiakkaat**: Protokollakomponentit, jotka ylläpitävät yhtä loogista suhdetta
+  palvelimeen; MCP:n `2026-07-28` pyynnöt eivät ole riippuvaisia yhdestä pysyvästä
+  yhteydestä tai istunnosta
+- **MCP-palvelimet**: Kevyet ohjelmat, joista kukin tarjoaa tiettyjä toimintoja standardoidun Model Context Protocol -protokollan kautta
+- **Paikalliset tietolähteet**: Tietokoneesi tiedostot, tietokannat ja palvelut, joita MCP-palvelimet voivat käyttää turvallisesti
+- **Etäpalvelut**: Internetin kautta saatavilla olevat ulkoiset järjestelmät, joihin MCP-palvelimet voivat muodostaa yhteyden APIen kautta.
 
-MCP-protokolla on kehittyvä standardi, jota versioidaan päivämäärän muodossa (YYYY-MM-DD). Nykyinen protokollaversio on **2025-11-25**. Näet viimeisimmät päivitykset [protokollan spesifikaatioon](https://modelcontextprotocol.io/specification/2025-11-25/).
+MCP-määritys on kehittyvä standardi, jonka versioinnissa käytetään päivämääriä
+(YYYY-MM-DD-muoto). Protokollan nykyinen vakaa versio on **2026-07-28**
+(tarkistettu 3. joulukuuta 2026). Katso
+[protokollamääritys 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/).
 
-> **Katse tulevaisuuteen:** Seuraavan spesifikaatioversion, **2026-07-28**, julkaisutestiversio julkistettiin toukokuussa 2026 ja se on aikataulutettu julkaistavaksi 28. heinäkuuta 2026. Se tekee protokollasta stateless-kuljetuskerroksessa (poistaen `initialize`-kättelyn ja istuntotunnukset), formalisoit laajennusten kehikon ja poistaa Roots-, Sampling- ja Logging-toiminnot uusien mallien hyväksi. Katso [Mitä muuttuu MCP:ssä – 2026-07-28 -julkaisutestiversio](./mcp-2026-07-28-release-candidate.md) saadaksesi täydellisen erittelyn.
+> **Nykyinen julkaisu:** MCP `2026-07-28` tekee protokollasta tilattoman
+> siirtokerroksessa poistamalla `initialize` kättelyn ja protokollatason
+> istuntotunnisteet. Se myös virallistaa Extensions-kehyksen ja merkitsee Roots-, Sampling- ja Logging-toiminnot vanhentuneiksi
+> uudempien käytäntöjen hyväksi. Katso
+> [MCP:n muutokset: määritys 2026-07-28](./mcp-2026-07-28.md)
+> selitystä ja siirtymisohjeita varten. Alla olevat valinnaiset koodiesimerkit
+> koskevat versiota `2026-07-28`; julkaisua käsittelevässä oppitunnissa kuvataan sen historiallinen vertailu.
 
-### 1. Isännät (Hosts)
+### 1. Isännät
 
-Model Context Protocolissa (MCP) **Isännät** ovat tekoälysovelluksia, jotka toimivat ensisijaisena käyttöliittymänä, jonka kautta käyttäjät ovat vuorovaikutuksessa protokollan kanssa. Isännät koordinoivat ja hallitsevat yhteyksiä useisiin MCP-palvelimiin luomalla jokaiselle palvelinyhteydelle omat MCP-asiakkaat. Esimerkkejä isännistä ovat:
+Model Context Protocol -protokollassa (MCP), **isännät** ovat tekoälysovelluksia, jotka toimivat ensisijaisena käyttöliittymänä, jonka kautta käyttäjät ovat vuorovaikutuksessa protokollan kanssa. Isännät koordinoivat useita MCP-palvelimia erillisten asiakkaiden kautta siten, että kullakin palvelimella on yksi looginen asiakassuhde. Esimerkkejä isännistä:
 
-- **Tekoälysovellukset**: Claude Desktop, Visual Studio Code, Claude Code  
-- **Kehitysympäristöt**: IDE:t ja koodieditorit, joihin MCP on integroitu  
-- **Mukautetut sovellukset**: Tekoälyagentit ja työkalut, jotka on rakennettu erityistarkoitukseen
+- **Tekoälysovellukset**: Claude Desktop, Visual Studio Code, Claude Code
+- **Kehitysympäristöt**: IDE-ympäristöt ja koodieditorit, joissa on MCP-integraatio  
+- **Mukautetut sovellukset**: Tarkoitukseen rakennetut tekoälyagentit ja -työkalut
 
-**Isännät** ovat sovelluksia, jotka koordinoivat tekoälymallien vuorovaikutuksia. Ne:
+**Isännät** ovat sovelluksia, jotka koordinoivat tekoälymallien toimintaa. Ne:
 
-- **Orkestroivat tekoälymalleja**: Suorittavat tai ovat vuorovaikutuksessa LLM:ien kanssa vastauksien tuottamiseksi ja AI-työnkulkujen hallitsemiseksi  
-- **Hallinnoivat asiakasliittymiä**: Luovat ja ylläpitävät yhden MCP-asiakkaan per MCP-palvelinyhteys  
-- **Ohjaavat käyttöliittymää**: Hoitavat keskustelun kulkua, käyttäjien vuorovaikutuksia ja vastausten esittämistä  
-- **Varmistavat turvallisuuden**: Valvovat lupia, turvarajoituksia ja todennusta  
-- **Käsittelevät käyttäjän suostumusta**: Hallitsevat käyttäjän hyväksynnän tietojen jakamiseen ja työkalujen suorittamiseen
+- **Orkestroivat tekoälymalleja**: Suorittavat LLM-malleja tai ovat niiden kanssa vuorovaikutuksessa vastausten luomiseksi ja tekoälyn työnkulkujen koordinoimiseksi
+- **Hallitsevat asiakassuhteita**: Luovat ja hallitsevat yhden MCP-asiakkaan jokaista käyttämäänsä MCP-
+  palvelinta kohti
+- **Hallitsevat käyttöliittymää**: Käsittelevät keskustelun kulkua, käyttäjän toimia ja vastausten esittämistä  
+- **Valvovat tietoturvaa**: Hallitsevat käyttöoikeuksia, tietoturvarajoitteita ja todennusta
+- **Käsittelevät käyttäjän suostumusta**: Hallitsevat käyttäjän hyväksyntää tietojen jakamiseen ja työkalujen suorittamiseen
 
-### 2. Asiakkaat (Clients)
+### 2. Asiakkaat
 
-**Asiakkaat** ovat välttämättömiä komponentteja, jotka ylläpitävät omistettuja yksi-yhteen -yhteyksiä isäntien ja MCP-palvelimien välillä. Jokainen MCP-asiakas luodaan isännän toimesta yhdistämään tiettyyn MCP-palvelimeen varmistaen järjestelmällisen ja turvallisen viestintäkanavan. Useat asiakkaat mahdollistavat, että isännät voivat yhdistää useisiin palvelimiin samanaikaisesti.
+**Asiakkaat** ovat isännän luomia protokollakomponentteja tiettyjä MCP-
+palvelimia varten. Kyseessä on looginen yksi yhteen -suhde, ei vaatimus
+pysyvästä verkkoyhteydestä. MCP:ssä `2026-07-28`jokainen pyyntö on
+itsenäinen, ja mikä tahansa palvelininstanssi voi käsitellä sen.
 
-**Asiakkaat** ovat asiakasohjelmiston liitäntäkomponentteja. Ne:
+**Asiakkaat** ovat isäntäsovelluksen sisäisiä yhdistinkomponentteja. Ne:
 
-- **Protokollaviestintä**: Lähettävät JSON-RPC 2.0 -pyyntöjä palvelimille kehotteiden ja ohjeiden kanssa  
-- **Ominaisuuksien neuvottelu**: Neuvottelevat palvelimien kanssa tuetuista ominaisuuksista ja protokollaversioista alustuksen aikana  
-- **Työkalujen suorittaminen**: Hallinnoivat mallien työkalukutsupyyntöjä ja käsittelevät vastauksia  
-- **Reaaliaikaiset päivitykset**: Käsittelevät ilmoituksia ja reaaliaikaisia päivityksiä palvelimilta  
-- **Vastausten käsittely**: Käsittelevät ja muotoilevat palvelimen vastaukset näyttöä varten käyttäjille
+- **Protokollaviestintä**: Lähettävät JSON-RPC 2.0 -pyyntöjä, kuten `tools/call`, `resources/read`ja `prompts/get`; käyttäjän chat-viesti ei itsessään ole MCP-pyyntö
+- **Ominaisuuksien löytäminen**: Käyttävät `server/discover` selvittääkseen palvelimen tukemat
+  protokollaversiot, ominaisuudet ja laajennukset
+- **Työkalujen suorittaminen**: Lähettävät isännän hyväksymiä työkalukutsuja ja palauttavat tulokset isännälle
+- **Reaaliaikaiset päivitykset**: Ottavat tuetut muutosilmoitukset käyttöön halutessaan käyttämällä `subscriptions/listen`
+- **Vastausten käsittely**: Purkaa protokollan tulokset; isäntä päättää, mitä välitetään mallille ja käyttöliittymään
 
-### 3. Palvelimet (Servers)
+### 3. Palvelimet
 
-**Palvelimet** ovat ohjelmia, jotka tarjoavat kontekstia, työkaluja ja toiminnallisuuksia MCP-asiakkaille. Ne voivat toimia paikallisesti (saman laitteen päällä kuin isäntä) tai etänä (ulkoisilla alustoilla) ja vastaavat asiakaspyyntöjen käsittelystä ja jäsenneltyjen vastausten tuottamisesta. Palvelimet tarjoavat tiettyjä toimintoja standardoidun Model Context Protocolin avulla.
+**Palvelimet** ovat ohjelmia, jotka tarjoavat kontekstia, työkaluja ja toimintoja MCP-asiakkaille. Ne voivat toimia paikallisesti (samalla koneella kuin isäntä) tai etänä (ulkoisilla alustoilla), ja niiden vastuulla on käsitellä asiakkaiden pyyntöjä ja tarjota jäsenneltyjä vastauksia. Palvelimet tarjoavat tiettyjä toimintoja standardoidun Model Context Protocol -protokollan kautta.
 
-**Palvelimet** ovat palveluita, jotka tarjoavat kontekstia ja ominaisuuksia. Ne:
+**Palvelimet** ovat palveluita, jotka tarjoavat kontekstia ja toimintoja. Ne:
 
-- **Ominaisuuksien rekisteröinti**: Rekisteröivät ja tarjoavat saatavilla olevia peruskomponentteja (resurssit, kehotteet, työkalut) asiakkaille  
-- **Pyyntöjen käsittely**: Vastaanottavat ja suorittavat työkalukutsuja, resurssipyyntöjä ja kehotteiden pyyntöjä asiakkailta  
-- **Kontekstin tarjoaminen**: Antavat kontekstuaalista tietoa ja dataa mallin vastausten parantamiseksi  
-- **Tilanhallinta**: Ylläpitävät istuntotilaa ja hoitavat tilallisia vuorovaikutuksia tarpeen mukaan  
-- **Reaaliaikaiset ilmoitukset**: Lähettävät ilmoituksia ominaisuuksien muutoksista ja päivityksistä yhdistettyihin asiakkaisiin
+- **Ominaisuuksien rekisteröinti**: Rekisteröivät ja tuovat saataville käytettävissä olevat primitiivit (resurssit, kehotteet, työkalut) asiakkaille
+- **Pyyntöjen käsittely**: Vastaanottavat ja suorittavat asiakkaiden työkalukutsuja, resurssipyyntöjä ja kehotepyyntöjä
+- **Kontekstin tarjoaminen**: Tarjoavat kontekstuaalista tietoa ja dataa mallin vastausten parantamiseksi
+- **Tilanhallinta**: Ylläpitävät sovelluksen tilaa eksplisiittisillä kahvoilla, jotka välitetään
+  pyynnöissä tarvittaessa; MCP:ssä `2026-07-28` ei ole protokollatason istuntoja
+- **Reaaliaikaiset ilmoitukset**: Lähettävät muutosilmoituksia vain asiakkaille, jotka ovat ottaneet ne käyttöön käyttämällä `subscriptions/listen`; pyyntöön liittyvä etenemistieto pysyy alkuperäisen pyynnön vastausvirrassa
 
-Palvelimia voi kehittää kuka tahansa laajentaakseen mallin toiminnallisuutta erikoistuneilla ominaisuuksilla, ja ne tukevat sekä paikallista että etäkäyttöä.
+Kuka tahansa voi kehittää palvelimia mallien toimintojen laajentamiseksi erikoistuneilla ominaisuuksilla. Palvelimet tukevat sekä paikallista että etäkäyttöönottoa.
 
-### 4. Palvelimen perusosat (Server Primitives)
+### 4. Palvelimen primitiivit
 
-Model Context Protocolin palvelimet tarjoavat kolme ydinkomponenttia eli **primitivetyyppiä**, jotka määrittävät perusrakenteet rikkaille vuorovaikutuksille asiakkaiden, isäntien ja kielimallien välillä. Nämä primitiivit määrittelevät, millaista kontekstuaalista tietoa ja toimintoja protokollan kautta on tarjolla.
+Model Context Protocol -protokollan palvelimet (MCP) tarjoavat kolme keskeistä **primitiiviä** jotka määrittävät asiakkaiden, isäntien ja kielimallien välisen monipuolisen vuorovaikutuksen perusrakennuspalikat. Nämä primitiivit määrittävät, millaisia kontekstuaalisia tietoja ja toimintoja protokollan kautta on saatavilla.
 
-MCP:n palvelimet voivat tarjota minkä tahansa seuraavista kolmesta ydinalkeesta:
+MCP-palvelimet voivat tarjota mitä tahansa seuraavien kolmen keskeisen primitiivin yhdistelmää:
 
 #### Resurssit
 
-**Resurssit** ovat tietolähteitä, jotka tarjoavat kontekstuaalista tietoa tekoälysovelluksille. Ne edustavat staattista tai dynaamista sisältöä, joka voi parantaa mallin ymmärrystä ja päätöksentekoa:
+**Resurssit** ovat tietolähteitä, jotka tarjoavat kontekstuaalista tietoa tekoälysovelluksille. Ne sisältävät staattista tai dynaamista sisältöä, joka voi parantaa mallin ymmärrystä ja päätöksentekoa:
 
-- **Kontekstuaalinen data**: Jäsenneltyä tietoa ja kontekstia tekoälymallin käyttöön  
-- **Tietopankit**: Asiakirjakokoelmat, artikkelit, käyttöohjeet ja tutkimuspaperit  
-- **Paikalliset tietolähteet**: Tiedostot, tietokannat ja paikallinen järjestelmätieto  
-- **Ulkoinen data**: API-vastaukset, web-palvelut ja etäjärjestelmien tiedot  
-- **Dynaaminen sisältö**: Reaaliaikainen data, joka päivittyy ulkoisten ehtojen mukaan
+- **Kontekstuaaliset tiedot**: Jäsenneltyä tietoa ja kontekstia tekoälymallin käyttöön
+- **Tietämyskannat**: Asiakirjakokoelmat, artikkelit, käyttöoppaat ja tutkimusjulkaisut
+- **Paikalliset tietolähteet**: Tiedostot, tietokannat ja paikallisen järjestelmän tiedot  
+- **Ulkoiset tiedot**: API-vastaukset, verkkopalvelut ja etäjärjestelmien tiedot
+- **Dynaaminen sisältö**: Reaaliaikaisia tietoja, jotka päivittyvät ulkoisten olosuhteiden mukaan
 
-Resurssit tunnistetaan URI:illa ja ne on löydettävissä `resources/list` -menetelmän kautta sekä luettavissa `resources/read` -menetelmällä:
+Resurssit tunnistetaan URI-tunnisteilla, ja niitä voi etsiä käyttämällä `resources/list` ja noutaa käyttämällä `resources/read` menetelmiä:
 
 ```text
-file://documents/project-spec.md
+file:///documents/project-spec.md
 database://production/users/schema
 api://weather/current
 ```
 
-#### Kehotteet (Prompts)
+Nämä URI-tunnisteet ovat havainnollistavia tunnisteita, eivät pyyntöjä päästä kyseisiin järjestelmiin.
+Parametrisoidut resurssit ilmoitetaan käyttämällä `resources/templates/list`.
+Isäntä valitsee, minkä resurssisisällön se sisällyttää mallin kontekstiin.
 
-**Kehotteet** ovat uudelleenkäytettäviä malleja, jotka auttavat jäsentämään vuorovaikutuksia kielimallien kanssa. Ne tarjoavat standardoidut vuorovaikutuskuviot ja mallipohjaiset työnkulut:
+#### Kehotteet
 
-- **Mallipohjaiset vuorovaikutukset**: Ennalta rakennetut viestit ja keskustelun aloitteet  
-- **Työnkulun mallit**: Standardoidut sarjat yleisiin tehtäviin ja vuorovaikutuksiin  
-- **Few-shot-esimerkit**: Esimerkkipohjaiset mallit ohjaamaan mallin toimintaa  
-- **Järjestelmäkehoteet**: Peruskehoteet, jotka määrittelevät mallin käyttäytymistä ja kontekstia  
-- **Dynaamiset mallit**: Parametroituja kehotteita, jotka mukautuvat tiettyihin tilanteisiin
+**Kehotteet** ovat uudelleenkäytettäviä malleja, jotka auttavat jäsentämään vuorovaikutusta kielimallien kanssa. Ne tarjoavat standardoituja vuorovaikutusmalleja ja mallipohjaisia työnkulkuja:
 
-Kehotteet tukevat muuttujien korvaamista ja ne voidaan löytää `prompts/list`-menetelmällä ja noutaa `prompts/get`:llä:
+- **Mallipohjainen vuorovaikutus**: Valmiiksi jäsenneltyjä viestejä ja keskustelunaloituksia
+- **Työnkulkumallit**: Standardoituja toimintasarjoja yleisiin tehtäviin ja vuorovaikutustilanteisiin
+- **Muutaman esimerkin mallit**: Esimerkkeihin perustuvia mallipohjia mallin ohjaamiseen
+- **Isännän valitsemat ohjeet**: Mallipohjia, jotka isäntä voi sisällyttää mallin kontekstiin; ne eivät ole keino, jolla palvelin voisi ohittaa isännän järjestelmäohjeet
+- **Dynaamiset mallit**: Parametrisoituja kehotteita, jotka mukautuvat tiettyyn kontekstiin
+
+Kehotteet tukevat muuttujien korvaamista, ja niitä voi etsiä käyttämällä `prompts/list` ja noutaa käyttämällä `prompts/get`:
 
 ```markdown
 Generate a {{task_type}} for {{product}} targeting {{audience}} with the following requirements: {{requirements}}
 ```
 
+Tämä on havainnollistavaa mallitekstiä, ei MCP:n verkkoviesti eikä pakollinen
+interpolointisyntaksi. Palvelin toteuttaa argumenttien korvaamisen; käyttäjä
+valitsee tavallisesti kehotteen isännän kautta.
+
 #### Työkalut
 
-**Työkalut** ovat suoritettavia toimintoja, joita tekoälymallit voivat kutsua suorittaakseen tiettyjä toimintoja. Ne edustavat MCP-ekosysteemin "verbejä", jotka antavat malleille mahdollisuuden olla vuorovaikutuksessa ulkoisten järjestelmien kanssa:
+**Työkalut** ovat suoritettavia toimintoja, joiden käyttöä malli voi ehdottaa. Isäntä tarkistaa käytännöt ja suostumuksen, minkä jälkeen sen MCP-asiakas lähettää kutsun palvelimelle. Työkalut edustavat MCP-ekosysteemin ”verbejä”:
 
-- **Suoritettavat funktiot**: Erillisiä toimintoja, joita mallit voivat kutsua tiettyjen parametrien avulla  
-- **Ulkoinen järjestelmäintegraatio**: API-kutsut, tietokantahaut, tiedostotoiminnot, laskelmat  
-- **Uniikki tunniste**: Jokaisella työkalulla on oma nimi, kuvaus ja parametrien skeema  
-- **Jäsennelty syöte ja tuloste**: Työkalut ottavat vastaan validoituja parametreja ja palauttavat jäsennellyn, tyypitetyn vastauksen  
-- **Toiminto-ominaisuudet**: Mahdollistavat mallien suorittaa todellisen maailman toimintoja ja hakea reaaliaikaista dataa
+- **Suoritettavat toiminnot**: Erillisiä toimintoja, joita mallit voivat kutsua tietyillä parametreilla
+- **Ulkoisten järjestelmien integrointi**: API-kutsut, tietokantakyselyt, tiedostotoiminnot ja laskutoimitukset
+- **Yksilöllinen tunniste**: Jokaisella työkalulla on oma nimi, kuvaus ja parametriskeema
+- **Jäsennelty syöte/tuloste/tuloste**: Työkalut hyväksyvät validoidut parametrit ja palauttavat jäsenneltyjä, tyypitettyjä vastauksia
+- **Toimintamahdollisuudet**: Mahdollistavat mallien suorittaa todellisia toimintoja ja hakea ajantasaisia tietoja
 
-Työkalut määritellään JSON-skeemalla parametrien validointiin ja ne löytyvät `tools/list`-menetelmällä ja suoritetaan `tools/call`:lla. Työkalut voivat sisältää myös **ikoneja** käyttöliittymän parantamiseksi.
+Työkalut määritellään JSON Scheman avulla parametrien validointia varten, ja ne löydetään käyttämällä `tools/list` ja suoritetaan käyttämällä `tools/call`. Työkaluihin voi sisältyä myös **kuvakkeita** käyttöliittymän esitystavan parantamiseksi.
 
-**Työkalujen annotaatiot**: Työkalut tukevat käyttäytymisen kuvauksia (esim. `readOnlyHint`, `destructiveHint`), jotka kuvaavat, onko työkalu vain luku -tyyppinen tai tuhoava, auttaen asiakkaita tekemään perusteltuja päätöksiä työkalun suorittamisesta.
+**Työkalujen annotaatiot**: Työkalut tukevat toimintaa kuvaavia annotaatioita (esim. `readOnlyHint`, `destructiveHint`) jotka kuvaavat aiottua toimintaa. Nämä ovat epäluotettavia vihjeitä, eivät käyttöoikeuksia tai turvallisuuden takeita.
 
-Esimerkki työkalun määritelmästä:
+Tämä käsitteellinen työkalumäärittely on protokolladataa, ei SDK:n rekisteröintikutsu:
 
-```typescript
-server.tool(
-  "search_products", 
-  {
-    query: z.string().describe("Search query for products"),
-    category: z.string().optional().describe("Product category filter"),
-    max_results: z.number().default(10).describe("Maximum results to return")
-  }, 
-  async (params) => {
-    // Suorita haku ja palauta jäsennellyt tulokset
-    return await productService.search(params);
+```json
+{
+  "name": "search_products",
+  "description": "Search the product catalog",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "query": { "type": "string", "minLength": 1 },
+      "category": { "type": "string" },
+      "max_results": { "type": "integer", "minimum": 1, "maximum": 100 }
+    },
+    "required": ["query"],
+    "additionalProperties": false
   }
-);
+}
 ```
 
-## Asiakkaiden primitiivit
+Palvelin validoi argumentit ja käyttää toteutuksessaan oletusarvoja puuttuville argumenteille; sen
+toteutuksessa JSON Schema - `default` annotaatio ei täytä arvoja.
+Kun mukautat MCP-työkaluja mallipalveluntarjoajalle, säilytä koko
+`inputSchema`skeema, mukaan lukien `$defs`viittaukset ja koostamisavainsanat. Älä
+rakenna sitä uudelleen vain ominaisuuksien `properties` ja `required`pohjalta. Jos palveluntarjoaja ei
+tue jotakin skeeman ominaisuutta, ilmoita rajoituksesta sen sijaan, että poistaisit
+rajoitteita huomaamatta. Säilytä palvelinpuolen validointi, vaikka isäntäkin validoisi tiedot.
+Katso lopuksi [työkalujen skeemasäännöt](https://modelcontextprotocol.io/specification/2026-07-28/server/tools).
 
-Model Context Protocolissa (MCP) **asiakkaat** voivat tarjota primitiivejä, joiden avulla palvelimet voivat pyytää lisätoimintoja isäntäsovellukselta. Nämä asiakaspuolen primitiivit mahdollistavat rikkaamman ja vuorovaikutteisemman palvelimen toteutuksen, joka pääsee käsiksi tekoälymallin ominaisuuksiin ja käyttäjän vuorovaikutuksiin.
+## Asiakkaan primitiivit
 
-### Näytteistäminen (Sampling)
+Model Context Protocol -protokollassa (MCP), **asiakkaat** voivat tarjota primitiivejä, joiden avulla palvelimet voivat pyytää isäntäsovellukselta lisätoimintoja. Nämä asiakaspuolen primitiivit mahdollistavat monipuolisemmat ja vuorovaikutteisemmat palvelintoteutukset, jotka voivat käyttää tekoälymallien ominaisuuksia ja käyttäjän toimintoja.
 
-> **Vanhentumisilmoitus:** `2026-07-28`-julkaisutestiversio asettaa näytteistämisen vanhentuneeksi, suosien suoraa integraatiota LLM-palveluntarjoajien API:eihin. Se toimii edelleen versiossa `2025-11-25` ja ainakin vuoden ajan vanhentumisen jälkeen, mutta uudet toteutukset suositellaan toteutettavaksi uudella mallilla. Katso [Mitä muuttuu MCP:ssä – 2026-07-28-julkaisutestiversio](./mcp-2026-07-28-release-candidate.md).
+### Sampling
 
-**Näytteistäminen** mahdollistaa palvelimien pyytää kielimallin täydentämisiä asiakkaan tekoälysovellukselta. Tämä primitiivi antaa palvelimille pääsyn LLM-ominaisuuksiin ilman, että niiden tarvitsee upottaa omia malliriippuvuuksiaan:
+> **Vanhentunut MCP:ssä `2026-07-28`:** Sampling on edelleen käytettävissä
+> yhteensopivuuden vuoksi, mutta uusien toteutusten tulisi integroitua suoraan LLM-
+> palveluntarjoajan APIin. Se voidaan poistaa ensimmäisessä määritysversiossa, joka
+> julkaistaan 28. heinäkuuta 2027 tai sen jälkeen. Katso
+> [MCP:n muutokset: määritys 2026-07-28](./mcp-2026-07-28.md).
 
-- **Mallista riippumaton pääsy**: Palvelimet voivat pyytää täydentämisiä ilman, että mukana on LLM-SDK:ta tai hallinnoidaan mallin käyttöoikeutta  
-- **Palvelimen aloittama tekoäly**: Mahdollistaa palvelimien itsenäisesti generoida sisältöä käyttäen asiakkaan mallia  
-- **Rekursiiviset LLM-vuorovaikutukset**: Tukee monimutkaisia skenaarioita, joissa palvelimet tarvitsevat tekoälyapua käsittelyssä  
-- **Dynaaminen sisällöntuotanto**: Mahdollistaa palvelimien luoda kontekstuaalisia vastauksia käyttäen isännän mallia  
-- **Työkalukutsutuki**: Palvelimet voivat sisältää parametrit `tools` ja `toolChoice`, joiden avulla asiakkaan malli voi kutsua työkaluja näytteistämisen aikana
+**Sampling** mahdollistaa sen, että palvelimet voivat pyytää kielimallin täydennyksiä asiakkaan tekoälysovellukselta. Tämän primitiivin avulla palvelimet voivat käyttää LLM-mallien ominaisuuksia sisällyttämättä omia malliriippuvuuksiaan:
 
-Näytteistäminen käynnistetään `sampling/complete`-menetelmällä, jossa palvelimet lähettävät täydentämispyynnöt asiakkaille.
+- **Mallista riippumaton käyttö**: Palvelimet voivat pyytää täydennyksiä sisällyttämättä LLM-SDK:ita tai hallinnoimatta mallin käyttöä
+- **Pyyntökohtaista tekoälyä**: Palvelin voi pyytää täydennystä käsitellessään tuettua asiakaspyyntöä isännän käytäntöjen mukaisesti
+- **Rekursiiviset LLM-vuorovaikutukset**: Tukee monimutkaisia tilanteita, joissa palvelimet tarvitsevat tekoälyn apua käsittelyyn
+- **Dynaamisen sisällön luominen**: Mahdollistaa palvelimille kontekstuaalisten vastausten luomisen isännän mallia käyttäen
+- **Työkalukutsujen tuki**: Palvelimet voivat sisällyttää `tools` ja `toolChoice` parametreja, joiden avulla asiakkaan malli voi kutsua työkaluja sampling-toiminnon aikana
 
-### Juuret (Roots)
+Tässä versiossa yhteensopivuuden vuoksi sampling upottaa `sampling/createMessage` viestiin
+ilmoituksen `InputRequiredResult`; kyseessä ei ole itsenäinen palvelimelta asiakkaalle suuntautuva RPC.
 
-> **Vanhentumisilmoitus:** `2026-07-28`-julkaisutestiversio merkitsee Juuret vanhentuneiksi, suosien työkalun parametreja, resurssi-URI:eja tai palvelimen konfiguraatiota. Se toimii edelleen versiossa `2025-11-25` ja ainakin vuoden sen jälkeen, kun se on merkitty vanhentuneeksi. Katso [Mitä muuttuu MCP:ssä – 2026-07-28-julkaisutestiversio](./mcp-2026-07-28-release-candidate.md).
+### Roots
 
-**Juuret** tarjoavat standardoidun tavan, jolla asiakkaat voivat paljastaa tiedostojärjestelmän rajat palvelimille, auttaen palvelimia ymmärtämään, millä tiedosto- ja hakemistorajoilla ne voivat toimia:
+> **Vanhentunut MCP:ssä `2026-07-28`:** Roots on edelleen käytettävissä
+> yhteensopivuuden vuoksi, mutta uusissa toteutuksissa hakemistot tai tiedostot tulisi välittää seuraavien kautta
+> työkalujen parametrit, resurssien URI:t tai palvelimen kokoonpano. Juuret voidaan poistaa
+> ensimmäisessä määritysversiossa, joka julkaistaan 28. heinäkuuta
+> 2027 tai sen jälkeen. Katso
+> [Mitä MCP:ssä muuttui: määritys 2026-07-28](./mcp-2026-07-28.md).
 
-- **Tiedostojärjestelmän rajat**: Määrittävät rajat, joissa palvelimet voivat toimia tiedostojärjestelmässä  
-- **Käyttöoikeuksien hallinta**: Auttaa palvelimia ymmärtämään, mihin kansioihin ja tiedostoihin niillä on oikeudet  
-- **Dynaamiset päivitykset**: Asiakkaat voivat ilmoittaa palvelimille, kun juurilista muuttuu  
-- **URI-pohjainen tunnistus**: Juuret käyttävät `file://` -URI:eja tunnistaakseen käytettävissä olevat kansiot ja tiedostot
+**Juuret** tarjoavat standardoidun tavan, jolla asiakkaat voivat tunnistaa palvelimille merkitykselliset tiedostojärjestelmän
+sijainnit:
 
-Juuret löytyvät `roots/list`-menetelmällä, ja asiakkaat lähettävät `notifications/roots/list_changed`, kun juuret muuttuvat.
+- **Tiedostojärjestelmävihjeet**: Tunnista pyynnön kannalta merkitykselliset hakemistot ja tiedostot
+- **Erillinen valtuutus**: Älä myönnä käyttöoikeuksia äläkä aseta tietoturvarajaa
+- **Pyyntökohtaiset ominaisuudet**: Asiakkaat ilmoittavat juurten tuen pyyntömetatiedoissa
+- **URI-pohjainen tunnistus**: Juuret käyttävät `file://` URI-tunnisteita käytettävissä olevien hakemistojen ja tiedostojen tunnistamiseen
 
-### Tiedustelu (Elicitation)
+MCP:ssä `2026-07-28`palvelin pyytää `roots/list` tuetun asiakaspyynnön käsittelyn aikana
+`InputRequiredResult` kun se käsittelee tuettua asiakaspyyntöä. Asiakas
+palauttaa juuret, kun se yrittää alkuperäistä pyyntöä uudelleen.
 
-**Tiedustelu** mahdollistaa palvelimien pyytää lisätietoja tai vahvistusta käyttäjiltä asiakasliittymän kautta:
+### Tiedon pyytäminen
 
-- **Käyttäjän syötteen pyynnöt**: Palvelimet voivat pyytää lisätietoja tarvittaessa työkalun suoritusta varten  
-- **Vahvistusikkunat**: Pyytävät käyttäjän hyväksyntää sensitiivisiin tai merkittäviin toimiin  
-- **Vuorovaikutteiset työnkulut**: Mahdollistavat palvelimien luoda vaiheittaisia käyttäjän vuorovaikutuksia  
-- **Dynaaminen parametrien keruu**: Kerää puuttuvat tai valinnaiset parametrit työkalun suorituksen aikana
+**Tiedon pyytäminen** mahdollistaa sen, että palvelimet voivat pyytää käyttäjiltä lisätietoja tai vahvistusta asiakasrajapinnan kautta:
 
-Tiedustelupyynnöt tehdään `elicitation/request`-menetelmällä käyttäjän syötteen keräämiseksi asiakkaan käyttöliittymän kautta.
+- **Käyttäjän syötepyynnöt**: Palvelimet voivat pyytää tarvittaessa lisätietoja työkalun suorittamista varten
+- **Vahvistusikkunat**: Pyydä käyttäjän hyväksyntä arkaluonteisille tai merkittäville toimille
+- **Vuorovaikutteiset työnkulut**: Mahdollista vaiheittaisten käyttäjätoimintojen luominen palvelimille
+- **Dynaaminen parametrien kerääminen**: Kerää puuttuvat tai valinnaiset parametrit työkalun suorituksen aikana
 
-**URL-tilan tiedustelu**: Palvelimet voivat myös pyytää URL-pohjaisia käyttäjävuorovaikutuksia, jolloin ne ohjaavat käyttäjät ulkoisille verkkosivuille autentikointia, vahvistusta tai tiedon syöttämistä varten.
+Tiedon pyytämisessä käytetään `elicitation/create` menetelmää
+`InputRequiredResult` käyttäjän syötteen keräämiseen asiakkaan käyttöliittymän kautta.
+Isännän on ilmoitettava asiaankuuluvasta tiedonpyytämisen ominaisuudesta. Se voi kieltäytyä
+tai peruuttaa, eikä palvelin saa olettaa, että pyyntöä yritetään uudelleen. Lomakemuotoinen tiedonpyytäminen
+ei saa kerätä salasanoja, tunnuksia tai muita arkaluonteisia kirjautumistietoja.
 
-### Lokitus
-> **Vanhentumisilmoitus:** `2026-07-28` julkaisuvalmis versio merkitsee Loggingin vanhentuneeksi stdio-siirroissa käyttämällä `stderr`-kanavaa ja OpenTelemetrya rakenteellisen havainnoinnin hyväksi. Se toimii edelleen versiossa `2025-11-25` ja vähintään vuoden ajan vanhentumisen jälkeen. Katso [Mitä MCP:ssä muuttuu: 2026-07-28 julkaisuvalmis versio](./mcp-2026-07-28-release-candidate.md).
+**URL-tilan tiedonpyytäminen**: Palvelimet voivat pyytää vuorovaikutusta verkossa järjestelmän ulkopuolella.
+Isäntä näyttää kohteen käyttäjän tarkasteltavaksi; vuorovaikutuksen suorittaminen
+ei itsessään anna valtuutusta suorittaa siihen liittymätöntä työkalutoimintoa. Tässä
+versiossa asiakas saa tuloksen yrittämällä alkuperäistä pyyntöä uudelleen, ei
+kautta `notifications/elicitation/complete`.
 
-**Logging** mahdollistaa palvelimille lähettää rakenteellisia lokiviestejä asiakkaille vianmääritystä, valvontaa ja operatiivista näkyvyyttä varten:
+### Lokikirjaus
 
-- **Vianmääritystuki**: Mahdollistaa palvelimien tarjota yksityiskohtaiset suorituksen lokit ongelmanratkaisua varten  
-- **Operatiivinen valvonta**: Lähettää tilapäivityksiä ja suorituskykymittareita asiakkaille  
-- **Virheraportointi**: Tarjoaa yksityiskohtaista virhekontekstia ja diagnostiikkatietoja  
-- **Auditointijäljet**: Luo kattavat lokit palvelimen toiminnoista ja päätöksistä
+> **Vanhentunut MCP:ssä `2026-07-28`:** Lokikirjaus on yhä käytettävissä
+> yhteensopivuutta varten, mutta uusissa toteutuksissa tulisi käyttää `stderr` stdio:n kanssa sekä
+> OpenTelemetryä rakenteiseen havainnointiin. Lokikirjaus voidaan poistaa
+> ensimmäisessä määritysversiossa, joka julkaistaan 28. heinäkuuta 2027 tai sen jälkeen. Katso
+> [Mitä MCP:ssä muuttui: määritys 2026-07-28](./mcp-2026-07-28.md).
 
-Logging-viestit lähetetään asiakkaille läpinäkyvyyden tarjoamiseksi palvelinominaisuuksiin ja vianmäärityksen helpottamiseksi.
+**Lokikirjauksen** avulla palvelimet voivat lähettää asiakkaille rakenteisia lokiviestejä virheenkorjausta, valvontaa ja toiminnan näkyvyyttä varten:
 
-## Tiedon kulku MCP:ssä
+- **Virheenkorjauksen tuki**: Palvelimet voivat antaa yksityiskohtaisia suorituslokeja ongelmien selvittämistä varten
+- **Toiminnan valvonta**: Lähetä asiakkaille tilapäivityksiä ja suorituskykymittareita
+- **Virheiden raportointi**: Anna yksityiskohtaisia virhetilanteen kontekstitietoja ja vianmääritystietoja
+- **Tarkastusketjut**: Luo kattavat lokit palvelimen toiminnoista ja päätöksistä
 
-Model Context Protocol (MCP) määrittelee rakenteellisen tiedonkulun isäntien, asiakkaiden, palvelimien ja mallien välillä. Ymmärtämällä tämän kulun selkeytyy, miten käyttäjän pyynnöt käsitellään ja miten ulkoiset työkalut ja tiedot integroidaan mallin vastauksiin.
+Yhteensopiva lokikirjaus edellyttää `io.modelcontextprotocol/logLevel` käyttöä
+alkuperäisen pyynnön `_meta`kentässä; ilman sitä palvelin ei saa lähettää
+`notifications/message`. `logging/setLevel` on poistettu. Älä koskaan kirjoita diagnostiikka
+stdio-palvelimen stdout-virtaan, joka on varattu protokollaviesteille.
 
-- **Isäntä aloittaa yhteyden**  
-  Isäntäsovellus (kuten IDE tai chat-käyttöliittymä) muodostaa yhteyden MCP-palvelimeen, tyypillisesti STDIO:n, WebSocketin tai muun tuetun siirtotavan kautta.
+## Tiedonkulku MCP:ssä
 
-- **Ominaisuuskauppa**  
-  Asiakas (upotettuna isäntään) ja palvelin vaihtavat tietoa tukemistaan ominaisuuksista, työkaluista, resursseista ja protokollaversioista. Näin varmistetaan, että molemmat osapuolet ymmärtävät käytettävissä olevat toiminnot sessiolle.
+Model Context Protocol (MCP) määrittelee jäsennellyn tiedonkulun isäntien, asiakkaiden, palvelimien ja mallien välillä. Tämän kulun ymmärtäminen auttaa selventämään, miten käyttäjien pyyntöjä käsitellään ja miten ulkoiset työkalut ja tiedot liitetään mallin vastauksiin.
+
+- **Isäntä luo asiakkaan**
+  Isäntä luo palvelinta varten protokolla-asiakkaan käyttämällä stdio- tai Streamable HTTP -yhteystapaa, jotka ovat kaksi standardoitua siirtotapaa. Mukautetut siirtotavat edellyttävät nimenomaista sopimusta; WebSocket ei ole MCP:n standardoitu siirtotapa.
+
+- **Version ja ominaisuuksien selvittäminen**
+  Asiakas voi kutsua `server/discover` saadakseen selville palvelimen tukemat versiot ja ominaisuudet. Jokainen pyyntö sisältää versionsa ja asiakkaan ominaisuudet kentässä `_meta`; istuntoa ei muodosteta alustusvaiheen kättelyllä.
 
 - **Käyttäjän pyyntö**  
-  Käyttäjä vuorovaikuttaa isännän kanssa (esim. syöttää kehotteen tai komennon). Isäntä kerää tämän syötteen ja välittää sen asiakkaalle käsittelyä varten.
+  Käyttäjä käyttää isäntää (esimerkiksi kirjoittamalla kehotteen tai komennon). Isäntä koordinoi mallin keskustelua; MCP-asiakas ei korvaa isäntää eikä kutsu mallia sen puolesta.
 
 - **Resurssin tai työkalun käyttö**  
-  - Asiakas voi pyytää lisäyhteyttä tai resursseja palvelimelta (kuten tiedostoja, tietokanta- tai tietopohjamerkintöjä) mallin ymmärryksen rikastamiseksi.  
-  - Jos malli katsoo tarvitsevansa työkalua (esim. hakemaan tietoja, suorittamaan laskutoimituksen tai kutsumaan APIa), asiakas lähettää työkalukutsupyynnön palvelimelle, jossa määritellään työkalun nimi ja parametrit.
+  - Asiakas voi pyytää palvelimelta lisäkontekstia tai resursseja (kuten tiedostoja, tietokannan merkintöjä tai tietämyskannan artikkeleita) mallin ymmärryksen parantamiseksi.
+  - Jos malli ehdottaa työkalua (esimerkiksi tietojen hakemiseen tai laskutoimituksen suorittamiseen), isäntä tarkistaa käyttöoikeudet ja mahdollisen vaaditun hyväksynnän ennen kuin sen asiakas lähettää palvelimelle nimen ja argumentit.
 
 - **Palvelimen suoritus**  
-  Palvelin vastaanottaa resurssi- tai työkalupyynnön, suorittaa tarvittavat toiminnot (kuten funktion ajo, tietokantakysely tai tiedoston haku) ja palauttaa tulokset asiakkaalle rakenteellisessa muodossa.
+  Palvelin vastaanottaa resurssi- tai työkalupyynnön, suorittaa tarvittavat toiminnot (kuten funktion suorittamisen, tietokannan kyselyn tai tiedoston hakemisen)ja palauttaa tulokset asiakkaalle jäsennellyssä muodossa.
 
-- **Vastusgenerointi**  
-  Asiakas yhdistää palvelimen vastaukset (resurssitiedot, työkalutuotokset jne.) meneillään olevaan mallin vuorovaikutukseen. Malli käyttää tätä tietoa kokoavan ja kontekstitietoon perustuvan vastauksen luomiseen.
+- **Vastauksen muodostaminen**  
+  Asiakas palauttaa protokollatuloksen isännälle. Isäntä käsittelee palvelimen sisällön epäluotettavana tietona ja päättää, mitä se sisällyttää mallin kanssa käytävään vuorovaikutukseen.
 
 - **Tuloksen esittäminen**  
-  Isäntä vastaanottaa lopullisen tuloksen asiakkaalta ja näyttää sen käyttäjälle, usein sisältäen sekä mallin generoiman tekstin että työkalujen tai resurssien hakujen tulokset.
+  Isäntä näyttää käyttäjälle mallin vastauksen sekä olennaiset työkalujen tai resurssien tulokset. MCP ei standardoi mallintarjoajan API:a eikä isännän käyttöliittymää.
 
-Tämä tiedonkulku mahdollistaa MCP:n tukemaan kehittyneitä, interaktiivisia ja kontekstintajuisia tekoälysovelluksia yhteydellistämällä mallit saumattomasti ulkoisiin työkaluihin ja tietolähteisiin.
+Tämän kulun ansiosta MCP tukee edistyneitä, vuorovaikutteisia ja kontekstitietoisia tekoälysovelluksia yhdistämällä mallit saumattomasti ulkoisiin työkaluihin ja tietolähteisiin.
 
 ## Protokollan arkkitehtuuri ja kerrokset
 
-MCP koostuu kahdesta erillisestä arkkitehtuurikerroksesta, jotka toimivat yhdessä tarjoten kattavan viestintäkehyksen:
+MCP koostuu kahdesta erillisestä arkkitehtuurikerroksesta, jotka yhdessä muodostavat kattavan viitekehyksen viestintään:
 
 ### Tietokerros
 
-**Tietokerros** toteuttaa MCP-protokollan ytimen käyttäen **JSON-RPC 2.0**:aa pohjana. Tämä kerros määrittelee viestirakenteet, semantiikan ja vuorovaikutuskuviot:
+MCP:n **tietokerros** toteuttaa MCP:n ydiprotokollan käyttämällä perustanaan **JSON-RPC 2.0:aa** . Tämä kerros määrittelee viestien rakenteen, semantiikan ja vuorovaikutusmallit:
 
-#### Keskeiset komponentit:
+#### Keskeiset osat
 
-- **JSON-RPC 2.0 protokolla**: Kaikki viestintä käyttää standardoitua JSON-RPC 2.0 -viestimallia metodikutsuille, vastauksille ja ilmoituksille  
-- **Elinkaaren hallinta**: Käsittelee yhteyden aloituksen, ominaisuuskaupan ja istunnon päättämisen asiakkaiden ja palvelimien välillä  
-- **Palvelimen perustoiminnot**: Mahdollistaa palvelimille ydintoiminnallisuuden tarjoamisen työkalujen, resurssien ja käskyjen kautta  
-- **Asiakkaan perustoiminnot**: Mahdollistaa palvelimille LLM-näytteenoton pyytämisen, käyttäjän syötteen keräämisen ja lokiviestien lähettämisen  
-- **Reaaliaikaiset ilmoitukset**: Tukee asynkronisia ilmoituksia dynaamisia päivityksiä varten ilman kyselyä
+- **JSON-RPC 2.0 -protokolla**: Kaikessa viestinnässä käytetään standardoitua JSON-RPC 2.0 -viestimuotoa metodikutsuille, vastauksille ja ilmoituksille
+- **Versiointi ja selvittäminen**: Ilmoittaa protokollaversion ja asiakkaan ominaisuudet kussakin pyynnössä; `server/discover` ilmoittaa palvelimen tuen
+- **Palvelimen primitiivit**: Mahdollistaa sen, että palvelimet tarjoavat ydintoimintoja työkalujen, resurssien ja kehotteiden kautta
+- **Asiakkaan syöte**: Käyttää MRTR:ää käyttäjän tietojen pyytämiseen (lisäsyötteen pyytäminen); Sampling ja Roots säilyvät vanhentuneina yhteensopivuusominaisuuksina
+- **Ilmoitukset**: Erottaa valinnaiset muutosilmoitustilaukset pyyntöihin liittyvästä etenemisen seurannasta
 
-#### Tärkeimmät ominaisuudet:
+#### Keskeiset ominaisuudet
 
-- **Protokollaversion neuvottelu**: Käyttää päivämääräpohjaista versiointia (VVVV-KK-PP) yhteensopivuuden varmistamiseksi  
-- **Ominaisuuksien löytyminen**: Asiakkaat ja palvelimet vaihtavat tietoa tuetuista ominaisuuksista alustuksen aikana  
-- **Tila-istunnot**: Ylläpitää yhteyden tilaa useiden vuorovaikutusten ajan kontekstin jatkuvuuden varmistamiseksi
+- **Protokollaversion neuvottelu**: Käyttää päivämääräpohjaista versionhallintaa (YYYY-MM-DD-muodossa) yhteensopivuuden varmistamiseksi
+- **Ominaisuuksien selvittäminen**: Asiakkaat voivat selvittää palvelimen ominaisuudet ja ilmoittaa omansa kussakin pyynnössä
+- **Sovelluksen tila eksplisiittisesti**: Tila ilmaistaan tavallisten argumenttien, kuten palvelimen luoman ostoskoritunnisteen, avulla eikä piilotetuissa protokollaistunnoissa; tunniste ei koskaan korvaa valtuutusta
 
 ### Siirtokerros
 
-**Siirtokerros** hallinnoi kommunikaatiokanavia, viestikehyksien muodostusta ja todennusta MCP-osapuolten välillä:
+MCP:n **siirtokerros** hallinnoi viestintäkanavia, viestien kehystystä ja todennusta MCP:n osallistujien välillä:
 
-#### Tuetut siirtomekanismit:
+#### Tuetut siirtomekanismit
 
-1. **STDIO-siirto**:  
-   - Käyttää standardisyöttöä/-tulostusta suoraan prosessien välisessä kommunikaatiossa  
-   - Optimaalinen paikallisille prosesseille samalla koneella ilman verkkoylikuormaa  
-   - Yleisesti käytetty paikallisissa MCP-palvelimen toteutuksissa
+1. **STDIO-siirtotapa**:
+   - Käyttää rivinvaihdoin eroteltua JSON-RPC:tä vakiosyötteessä/ja -tulosteessa prosessien suoraa viestintää varten
+   - Soveltuu paikallisille prosesseille samalla koneella ilman HTTP-kuuntelijaa
+   - Käytetään yleisesti paikallisten MCP-palvelinten toteutuksissa
 
-2. **Streamable HTTP -siirto**:  
-   - Käyttää HTTP POST:ia asiakas-palvelin-viesteissä  
-   - Valinnainen Server-Sent Events (SSE) palvelin-asiakas-suoratoistoon  
-   - Mahdollistaa etäpalvelimien kanssa kommunikoinnin verkon yli  
-   - Tukee vakiintuneita HTTP-todennusmenetelmiä (bearer-tunnukset, API-avaimet, omat otsikot)  
-   - MCP suosittelee OAuthia turvalliseen tunnistetietopohjaiseen todennukseen
+2. **Streamable HTTP -siirtotapa**:
+   - Käyttää HTTP POST -pyyntöjä asiakkaalta palvelimelle lähetettäviin viesteihin  
+   - Palauttaa joko JSON-vastauksen tai pyyntökohtaisten palvelimen lähettämien tapahtumien (SSE-) vastauksen, eli HTTP:n kautta välitettävän tapahtumavirran; HTTP-asiakkaiden on tuettava molempia
+   - Mahdollistaa etäpalvelimien kanssa viestimisen verkon yli
+   - Käyttää MCP:n OAuth-valtuutusmääritystä suojattuja etäpalvelimia varten
+   - Ei sisällä erillistä GET-tapahtumavirtaa; valinnaiset muutokset käyttävät POST-pyynnön `subscriptions/listen` vastausvirtaa
 
-#### Siirtoabstrahointi:
+#### Siirtotapojen abstraktio
 
-Siirtokerros abstrahoi viestinnän tiedot tietokerroksesta, jolloin sama JSON-RPC 2.0 -viestimalli voidaan käyttää kaikissa siirtomenetelmissä. Tämä mahdollistaa sovellusten saumattoman siirtymisen paikallisista etäpalvelimiin.
+Siirtokerros abstrahoi viestinnän yksityiskohdat tietokerrokselta, joten samaa JSON-RPC 2.0 -viestimuotoa voidaan käyttää kaikissa siirtomekanismeissa. Tämän abstraktion ansiosta sovellukset voivat vaihtaa paikallisten ja etäpalvelimien välillä saumattomasti.
 
-### Turvallisuusnäkökohdat
+### Tietoturvaan liittyviä huomioita
 
-MCP-toteutusten on noudatettava useita keskeisiä turvallisuusperiaatteita varmistaakseen turvallisen, luotettavan ja suojatun vuorovaikutuksen protokollan kaikissa toiminnoissa:
+MCP-toteutusten on noudatettava useita keskeisiä tietoturvaperiaatteita, jotta kaikki protokollan toiminnot ovat turvallisia ja luotettavia:
 
-- **Käyttäjän suostumus ja hallinta**: Käyttäjältä on aina saatava nimenomainen suostumus ennen tietojen käyttöä tai toimintojen suorittamista. Käyttäjällä tulee olla selkeä ohjaus ja valta päättää, mitä tietoja jaetaan ja mitä toimia sallitaan, käyttäjäystävällisten hyväksymisliittymien avulla.
+- **Käyttäjän suostumus ja hallinta**: Käyttäjien on annettava nimenomainen suostumus ennen tietojen käyttämistä tai toimintojen suorittamista. Heillä tulee olla selkeä määräysvalta siihen, mitä tietoja jaetaan ja mitkä toiminnot sallitaan, ja käyttöliittymän tulee helpottaa toimintojen tarkastelua ja hyväksymistä.
 
-- **Tietosuoja**: Käyttäjätietoja saa käyttää vain nimenomaisella suostumuksella, ja niitä on suojattava asianmukaisilla pääsynhallinnan keinoilla. MCP-toteutusten on estettävä valtuuttamattomat tiedonsiirrot ja varmistettava yksityisyyden säilyminen kaikissa toiminnoissa.
+- **Tietosuoja**: Käyttäjätietoja saa tuoda esiin vain nimenomaisella suostumuksella, ja ne on suojattava asianmukaisin käyttöoikeuksien hallintakeinoin. MCP-toteutusten on estettävä tietojen luvaton siirtäminen ja varmistettava tietosuojan säilyminen kaikessa vuorovaikutuksessa.
 
-- **Työkalujen turvallisuus**: Työkalujen kutsumiseen vaaditaan selvä käyttäjän suostumus. Käyttäjien tulee ymmärtää kunkin työkalun toiminnallisuus, ja turvatoimia on toteutettava vahvasti estämään ei-toivottu tai vaarallinen työkalujen suoritus.
+- **Työkalujen turvallisuus**: Tee käytettävissä olevat työkalut ja niiden kutsut näkyviksi, anna käyttäjien kieltäytyä niistä ja pyydä vahvistus arkaluonteisille tai merkittäville toimille. MCP ei edellytä erillistä vahvistusikkunaa jokaiselle kutsulle. Palvelinpuolen valtuutus on silti pakollinen, vaikka isäntä olisi hyväksynyt kutsun.
 
-Näiden turvallisuusperiaatteiden noudattaminen takaa MCP:n käyttäjien luottamuksen, yksityisyyden ja turvallisuuden kaikkien protokollavvuorovaikutusten aikana samalla mahdollistaen tehokkaat tekoälyintegraatiot.
+Nämä ovat toteutukseen liittyviä vastuita, eivät pelkän
+MCP:n käytön tarjoamia takuita. HTTP-yhteyksissä validoi `Origin`, sido paikalliset kehityskuuntelijat
+loopback-osoitteeseen ja todenna suojatut pyynnöt. Katso
+[siirtotavan tietoturvavaatimukset](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#security-%26-endpoint).
 
-## Koodiesimerkit: Keskeiset komponentit
+## Koodiesimerkkejä: keskeiset osat
 
-Alla on useiden suosittujen ohjelmointikielien esimerkkejä, jotka havainnollistavat keskeisten MCP-palvelinkomponenttien ja -työkalujen toteuttamista.
+Nämä valmiit stdio-palvelimet tarjoavat `add` työkalun. Laskutoimitukset pitävät esimerkin
+deterministisenä: sää-API:a, tunnistetietoja tai mallintarjoajan tiliä ei tarvita.
+Kukin SDK huolehtii kehystyksestä, ominaisuuksien selvittämisestä, pyyntökohtaisista metatiedoista ja tuloskuorista.
+Käytä MCP:tä varten määritettyä asiakasta `2026-07-28`, älä `initialize`pelkkää -asiakasta.
+Nämä ovat viitetoteutuksia, eivät käsitteellisen
+harjoituksen edellytyksiä. Ohjattua käyttöönottoa varten suorita
+[ensimmäinen palvelinoppitunti](../03-GettingStarted/01-first-server/README.md) sen sijaan;
+se sisältää ympäristön ja testauksen työnkulun.
 
-### .NET-esimerkki: Yksinkertaisen MCP-palvelimen luominen työkaluilla
+### .NET: attribuutit ja riippuvuuksien injektointi
 
-Tässä on käytännön .NET-koodiesimerkki, joka näyttää, kuinka toteuttaa yksinkertainen MCP-palvelin omilla työkaluilla. Esimerkissä havainnollistetaan työkalujen määrittely ja rekisteröinti, pyyntöjen käsittely sekä palvelimen yhdistäminen Model Context Protocolin avulla.
+Luo .NET SDK 10:llä konsoliprojekti ja lisää lukitut paketit:
+
+```shell
+dotnet new console -f net10.0 -n ConceptsServer
+cd ConceptsServer
+dotnet add package ModelContextProtocol --version 2.4.0
+dotnet add package Microsoft.Extensions.Hosting --version 10.0.15
+```
+
+Korvaa `Program.cs` seuraavalla:
 
 ```csharp
-using System;
-using System.Threading.Tasks;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Server;
-using ModelContextProtocol.Server.Transport;
-using ModelContextProtocol.Server.Tools;
+using System.ComponentModel;
 
-public class WeatherServer
-{
-    public static async Task Main(string[] args)
-    {
-        // Create an MCP server
-        var server = new McpServer(
-            name: "Weather MCP Server",
-            version: "1.0.0"
-        );
-        
-        // Register our custom weather tool
-        server.AddTool<string, WeatherData>("weatherTool", 
-            description: "Gets current weather for a location",
-            execute: async (location) => {
-                // Call weather API (simplified)
-                var weatherData = await GetWeatherDataAsync(location);
-                return weatherData;
-            });
-        
-        // Connect the server using stdio transport
-        var transport = new StdioServerTransport();
-        await server.ConnectAsync(transport);
-        
-        Console.WriteLine("Weather MCP Server started");
-        
-        // Keep the server running until process is terminated
-        await Task.Delay(-1);
-    }
-    
-    private static async Task<WeatherData> GetWeatherDataAsync(string location)
-    {
-        // This would normally call a weather API
-        // Simplified for demonstration
-        await Task.Delay(100); // Simulate API call
-        return new WeatherData { 
-            Temperature = 72.5,
-            Conditions = "Sunny",
-            Location = location
-        };
-    }
-}
+var builder = Host.CreateApplicationBuilder(args);
+builder.Logging.AddConsole(options =>
+    options.LogToStandardErrorThreshold = LogLevel.Trace);
+builder.Services
+    .AddMcpServer(options => options.ProtocolVersion = "2026-07-28")
+    .WithStdioServerTransport()
+    .WithTools<CalculatorTools>();
 
-public class WeatherData
+await builder.Build().RunAsync();
+
+[McpServerToolType]
+public sealed class CalculatorTools
 {
-    public double Temperature { get; set; }
-    public string Conditions { get; set; }
-    public string Location { get; set; }
+    [McpServerTool(Name = "add"), Description("Add two numbers.")]
+    public static double Add(double a, double b) => a + b;
 }
 ```
 
-### Java-esimerkki: MCP-palvelinkomponentit
+Käännä komennolla `dotnet build`. Määritä MCP-asiakas käynnistämään `dotnet` komennolla
+käännettyä `ConceptsServer.dll` polkua argumenttina. Käytä käännettyä DLL-tiedostoa
+sijasta `dotnet run` , jotta koontituloste ei voi sotkea stdout-virtaa.
+Attribuutit kuvaavat työkalua; .NETin yleinen isäntä rekisteröi sen ja huolehtii
+palvelinprosessin sulkemisesta. Tämä .NET-isännöinnin abstraktio ei ole oppitunnissa aiemmin kuvattu tekoälyisäntä.
+Tässä kuvattu .NET-isännöinnin abstraktio ei ole oppitunnissa aiemmin kuvattu tekoälyisäntä.
+Eksplisiittinen protokollaversio hylkää vanhan alustuksen.
 
-Tämä esimerkki näyttää saman MCP-palvelimen ja työkalujen rekisteröinnin kuin yllä oleva .NET-esimerkki, mutta toteutettuna Javalla.
+Lähteet: [C# SDK v2.4.0:n pika-aloitusopas](https://github.com/modelcontextprotocol/csharp-sdk/blob/v2.4.0/samples/QuickstartWeatherServer/Program.cs)
+ja [protokollaversion valinta](https://github.com/modelcontextprotocol/csharp-sdk/blob/v2.4.0/src/ModelContextProtocol.Core/Server/McpServerOptions.cs).
+
+### Java: nykyaikaiset palvelinominaisuudet
+
+Java-SDK erottaa nykyaikaisen protokollan osiin
+`io.modelcontextprotocol.modern`. Työkaluominaisuus tarjoaa sekä luettelointitoiminnon
+että nimellä haun; siirtotapa palvelee protokollaa ilman alustusvaiheen
+kättelyä.
+
+Luo JDK 25:llä ja Mavenilla tyhjä projektihakemisto ja sijoita sinne tämä
+`pom.xml` tiedosto:
+
+```xml
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>example</groupId>
+  <artifactId>concepts-server</artifactId>
+  <version>1.0.0</version>
+  <properties>
+    <maven.compiler.release>25</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.14.1</version>
+      </plugin>
+    </plugins>
+  </build>
+  <dependencies>
+    <dependency>
+      <groupId>io.modelcontextprotocol.sdk</groupId>
+      <artifactId>mcp</artifactId>
+      <version>2.2.0</version>
+    </dependency>
+  </dependencies>
+</project>
+```
+
+Luo `src/main/java` hakemistot projektin sisään ja tallenna tämä nimellä
+`src/main/java/AddServer.java`:
 
 ```java
-import io.modelcontextprotocol.server.McpServer;
-import io.modelcontextprotocol.server.McpToolDefinition;
-import io.modelcontextprotocol.server.transport.StdioServerTransport;
-import io.modelcontextprotocol.server.tool.ToolExecutionContext;
-import io.modelcontextprotocol.server.tool.ToolResponse;
+import io.modelcontextprotocol.json.McpJsonDefaults;
+import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
+import io.modelcontextprotocol.modern.McpSchema.Implementation;
+import io.modelcontextprotocol.modern.McpSchema.TextContent;
+import io.modelcontextprotocol.modern.McpSchema.Tool;
+import io.modelcontextprotocol.modern.server.McpRequestContext;
+import io.modelcontextprotocol.modern.server.McpServer;
+import io.modelcontextprotocol.modern.server.McpSyncResponse;
+import io.modelcontextprotocol.modern.server.feature.McpSyncTool;
+import io.modelcontextprotocol.modern.server.feature.McpSyncToolRepository;
+import io.modelcontextprotocol.modern.server.feature.ToolsFeature;
+import io.modelcontextprotocol.modern.server.feature.ToolsPage;
+import io.modelcontextprotocol.modern.server.transport.StdioMcpTransport;
+import java.util.List;
+import java.util.Map;
 
-public class WeatherMcpServer {
-    public static void main(String[] args) throws Exception {
-        // Luo MCP-palvelin
-        McpServer server = McpServer.builder()
-            .name("Weather MCP Server")
-            .version("1.0.0")
-            .build();
-            
-        // Rekisteröi säätyökalu
-        server.registerTool(McpToolDefinition.builder("weatherTool")
-            .description("Gets current weather for a location")
-            .parameter("location", String.class)
-            .execute((ToolExecutionContext ctx) -> {
-                String location = ctx.getParameter("location", String.class);
-                
-                // Hae säädataa (yksinkertaistettu)
-                WeatherData data = getWeatherData(location);
-                
-                // Palauta muotoiltu vastaus
-                return ToolResponse.content(
-                    String.format("Temperature: %.1f°F, Conditions: %s, Location: %s", 
-                    data.getTemperature(), 
-                    data.getConditions(), 
-                    data.getLocation())
-                );
-            })
-            .build());
-        
-        // Yhdistä palvelin stdio-siirrolla
-        try (StdioServerTransport transport = new StdioServerTransport()) {
-            server.connect(transport);
-            System.out.println("Weather MCP Server started");
-            // Pidä palvelin käynnissä, kunnes prosessi lopetetaan
-            Thread.currentThread().join();
+public class AddServer {
+    public static void main(String[] args) {
+        var definition = Tool.builder("add", Map.of(
+                "type", "object",
+                "properties", Map.of("a", Map.of("type", "number"),
+                                     "b", Map.of("type", "number")),
+                "required", List.of("a", "b"),
+                "additionalProperties", false))
+                .description("Add two numbers.").build();
+        var add = McpSyncTool.of(definition, (context, request) -> {
+            double a = ((Number) request.arguments().get("a")).doubleValue();
+            double b = ((Number) request.arguments().get("b")).doubleValue();
+            return McpSyncResponse.result(CallToolResult.builder()
+                    .addContent(TextContent.builder(Double.toString(a + b)).build())
+                    .build());
+        });
+        var tools = new McpSyncToolRepository() {
+            public ToolsPage list(McpRequestContext context, String cursor) {
+                return ToolsPage.of(List.of(definition));
+            }
+            public McpSyncTool find(McpRequestContext context, String name) {
+                return "add".equals(name) ? add : null;
+            }
+        };
+        var server = McpServer.builder()
+                .serverInfo(Implementation.builder("Concepts", "1.0.0").build())
+                .supportedVersions(List.of("2026-07-28"))
+                .feature(ToolsFeature.ofSync(tools)).build();
+        var transport = new StdioMcpTransport(server, McpJsonDefaults.getMapper());
+        try {
+            transport.start().block();
+        } finally {
+            transport.closeGracefully().block();
+            server.closeGracefully();
         }
     }
-    
-    private static WeatherData getWeatherData(String location) {
-        // Toteutus kutsuisi sää-APIa
-        // Yksinkertaistettu esimerkin vuoksi
-        return new WeatherData(72.5, "Sunny", location);
-    }
-}
-
-class WeatherData {
-    private double temperature;
-    private String conditions;
-    private String location;
-    
-    public WeatherData(double temperature, String conditions, String location) {
-        this.temperature = temperature;
-        this.conditions = conditions;
-        this.location = location;
-    }
-    
-    public double getTemperature() {
-        return temperature;
-    }
-    
-    public String getConditions() {
-        return conditions;
-    }
-    
-    public String getLocation() {
-        return location;
-    }
 }
 ```
 
-### Python-esimerkki: MCP-palvelimen rakentaminen
+Käännä luokka ja kopioi sen ajonaikaiset riippuvuudet:
 
-Tässä esimerkissä käytetään fastmcp-kirjastoa, joten varmista, että asennat sen ensin:
-
-```python
-pip install fastmcp
+```shell
+mvn -B -ntp compile dependency:copy-dependencies
 ```
-Koodiesimerkki:
+
+Määritä asiakas käynnistämään `java` argumenteilla `-cp`,
+`target/classes;target/dependency/*`ja `AddServer`, käyttäen projektin
+hakemistoa työhakemistona. Käytä Linuxissa ja macOS:ssä erotinmerkkiä `:` luokan polun erottimen
+`;` sijasta. Ominaisuus validoi argumentit ennen kuin
+käsittelijä suoritetaan. Pidä prosessi käynnissä komennolla `start().block()` stdin-virran sulkeutumiseen asti.
+
+Käytä Java-projektia, joka perustuu kehykseen, sekä koontiohjeita varten
+[ensimmäisen palvelimen Java-ratkaisua](../03-GettingStarted/01-first-server/solution/java/README.md).
+Lähteet: [modernin stdio-palvelimen testikiinnite](https://github.com/modelcontextprotocol/java-sdk/blob/v2.2.0/mcp-test/src/test/java/io/modelcontextprotocol/modern/client/StdioTestServer.java)
+ja [validoitu työkaluominaisuus](https://github.com/modelcontextprotocol/java-sdk/blob/v2.2.0/mcp-core/src/main/java/io/modelcontextprotocol/modern/server/feature/ToolsFeature.java).
+
+### Python: tyyppivihjeet ja koristelijat
+
+Käytä Python 3.13.17:ää ja virallista `mcp` pakettia, älä erillistä
+kolmannen osapuolen `fastmcp` pakettia:
+
+```shell
+python -m venv .venv
+python -m pip --python .venv install "mcp==2.3.0"
+```
+
+Suorita asennuskomento uudehkolla pip-versiolla, joka tukee `--python`toimintoa, tai
+ota käyttöympäristö `.venv` käyttöön ja suorita `python -m pip install "mcp==2.3.0"`.
+Tallenna tämä nimellä `server.py`:
 
 ```python
-#!/usr/bin/env python3
-import asyncio
-from fastmcp import FastMCP
-from fastmcp.transports.stdio import serve_stdio
+from mcp.server import MCPServer
 
-# Luo FastMCP-palvelin
-mcp = FastMCP(
-    name="Weather MCP Server",
-    version="1.0.0"
-)
+mcp = MCPServer("Concepts", version="1.0.0")
+
 
 @mcp.tool()
-def get_weather(location: str) -> dict:
-    """Gets current weather for a location."""
-    return {
-        "temperature": 72.5,
-        "conditions": "Sunny",
-        "location": location
-    }
+def add(a: float, b: float) -> float:
+    """Add two numbers."""
+    return a + b
 
-# Vaihtoehtoinen lähestymistapa luokan avulla
-class WeatherTools:
-    @mcp.tool()
-    def forecast(self, location: str, days: int = 1) -> dict:
-        """Gets weather forecast for a location for the specified number of days."""
-        return {
-            "location": location,
-            "forecast": [
-                {"day": i+1, "temperature": 70 + i, "conditions": "Partly Cloudy"}
-                for i in range(days)
-            ]
-        }
 
-# Rekisteröi luokan työkalut
-weather_tools = WeatherTools()
-
-# Käynnistä palvelin
 if __name__ == "__main__":
-    asyncio.run(serve_stdio(mcp))
+    mcp.run(transport="stdio")
 ```
 
-### JavaScript-esimerkki: MCP-palvelimen luominen
+Määritä asiakas käynnistämään virtuaaliympäristön Python-tulkki
+käyttäen absoluuttista `server.py` polkua. Tyyppivihjeet muodostavat argumenttiskeeman;
+koristelija rekisteröi funktion. Tämä palvelin tukee nykyaikaisia pyyntöjä;
+SDK tukee myös vanhoja asiakkaita, joten määritä asiakkaasi käyttämään nimenomaisesti
+`2026-07-28` tätä oppituntia tarkistaessasi.
 
-Tässä esimerkissä näytetään MCP-palvelimen luominen JavaScriptillä sekä kahden säähän liittyvän työkalun rekisteröinti.
+Lähde: [Python SDK v2.3.0:n minimaalinen palvelin](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/docs_src/index/tutorial001.py)
+ja [palvelimen toteutus](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/server/mcpserver/server.py).
+
+### JavaScript: skeemat ja palvelintehdas
+
+Käytä Node.js 26.14.0:aa. Asenna tyhjässä hakemistossa modulaarinen palvelinpaketti
+ja Zod:
+
+```shell
+npm init -y
+npm install --save-exact @modelcontextprotocol/server@2.4.0 zod@4.6.7
+```
+
+Tallenna tämä nimellä `server.mjs` (tiedostopääte `.mjs` ottaa käyttöön ES-moduulit):
 
 ```javascript
-// Käytetään virallista Model Context Protocol SDK:ta
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod"; // Parametrien validointiin
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { z } from "zod";
 
-// Luo MCP-palvelin
-const server = new McpServer({
-  name: "Weather MCP Server",
-  version: "1.0.0"
-});
-
-// Määritä säätyökalu
-server.tool(
-  "weatherTool",
-  {
-    location: z.string().describe("The location to get weather for")
-  },
-  async ({ location }) => {
-    // Tämä normaalisti kutsuisi sää-API:a
-    // Yksinkertaistettu demonstrointia varten
-    const weatherData = await getWeatherData(location);
-    
-    return {
-      content: [
-        { 
-          type: "text", 
-          text: `Temperature: ${weatherData.temperature}°F, Conditions: ${weatherData.conditions}, Location: ${weatherData.location}` 
-        }
-      ]
-    };
-  }
-);
-
-// Määritä ennustetyökalu
-server.tool(
-  "forecastTool",
-  {
-    location: z.string(),
-    days: z.number().default(3).describe("Number of days for forecast")
-  },
-  async ({ location, days }) => {
-    // Tämä normaalisti kutsuisi sää-API:a
-    // Yksinkertaistettu demonstrointia varten
-    const forecast = await getForecastData(location, days);
-    
-    return {
-      content: [
-        { 
-          type: "text", 
-          text: `${days}-day forecast for ${location}: ${JSON.stringify(forecast)}` 
-        }
-      ]
-    };
-  }
-);
-
-// Aputoiminnot
-async function getWeatherData(location) {
-  // Simuloi API-kutsua
-  return {
-    temperature: 72.5,
-    conditions: "Sunny",
-    location: location
-  };
+function createServer() {
+  const server = new McpServer({ name: "Concepts", version: "1.0.0" });
+  server.registerTool(
+    "add",
+    {
+      description: "Add two numbers.",
+      inputSchema: z.object({ a: z.number(), b: z.number() })
+    },
+    ({ a, b }) => ({
+      content: [{ type: "text", text: String(a + b) }]
+    })
+  );
+  return server;
 }
 
-async function getForecastData(location, days) {
-  // Simuloi API-kutsua
-  return Array.from({ length: days }, (_, i) => ({
-    day: i + 1,
-    temperature: 70 + Math.floor(Math.random() * 10),
-    conditions: i % 2 === 0 ? "Sunny" : "Partly Cloudy"
-  }));
-}
-
-// Yhdistä palvelin stdio-siirrolla
-const transport = new StdioServerTransport();
-server.connect(transport).catch(console.error);
-
-console.log("Weather MCP Server started");
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
-Tämä JavaScript-esimerkki havainnollistaa, kuinka luodaan MCP-palvelin käyttäen Model Context Protocol SDK:ta. Siinä rekisteröidään kaksi työkalua nimeltä `weatherTool` ja `forecastTool`, ja tehdään ne saataville MCP-asiakkaille `StdioServerTransport`in kautta.
+Määritä asiakkaasi käynnistämään `node` käyttäen absoluuttista `server.mjs` polkua.
+`registerTool` liittää validoidun skeeman sen toteutukseen.
+`serveStdio` valitsee nykyaikaisen palvelutoiminnan; palvelimen yhdistäminen suoraan
+`StdioServerTransport` on tässä SDK:ssa vanha tapa, vaikka versio olisi
+määritetty. `legacy: "reject"` estää tahattoman siirtymisen vanhaan toimintatapaan.
 
-## Turvallisuus ja valtuutus
+Lähteet: [TypeScript SDK v2.4.0:n rekisteröintiesimerkit](https://github.com/modelcontextprotocol/typescript-sdk/blob/v2.4.0/packages/server/src/server/mcp.examples.ts)
+ja [moderni stdio-aloituspiste](https://github.com/modelcontextprotocol/typescript-sdk/blob/v2.4.0/packages/server/src/server/serveStdio.ts).
 
-MCP sisältää useita sisäänrakennettuja käsitteitä ja mekanismeja turvallisuuden ja valtuutuksen hallintaan koko protokollan ajan:
+### Kokeile samaa toimintoa eri kielillä
+
+Jos olet jo määrittänyt modernin asiakkaan, lähetä `server/discover`ja sitten `tools/list`ja kutsu `add`
+parametrilla `{"a": 2, "b": 3}`. Tuloksen pitäisi vastata `5`. SDK:t voivat kääriä
+primitiivisen tuloksen eri tavoin, joten tarkista `content` ja tarvittaessa
+`structuredContent` sen sijaan, että olettaisit kaikkien SDK:iden palauttavan identtistä tekstiä.
+Lähetä myös ei-numeerinen argumentti ja varmista, että se epäonnistuu sen sijaan, että tuottaisi
+onnistuneen summan. Tarkista tuettujen versioiden luettelo ja varsinaisen pyynnön
+metatiedot: pelkkä käynnissä oleva prosessi ei todista, mitä protokollaa se palvelee.
+
+Kaikki neljä sisäistä palvelinta käyttävät stdio-yhteyttä ja odottavat asiakkaan syötettä; niiden suorittaminen
+tavallisessa päätteessä ei tulosta keskusteluvastausta. Pidä stdout varattuna yksinomaan
+MCP-viesteille ja käytä stderr-tulostetta diagnostiikkaan. Jos asiakas ei pysty käynnistämään
+palvelinta, tarkista suoritettava tiedosto ja komentosarjan tai DLL-tiedoston absoluuttinen polku, sen työhakemisto
+ja asennetun SDK:n versio. Jos palveluiden luettelointi epäonnistuu, tarkista, että
+asiakas käyttää `2026-07-28` vanhemman alustusmenettelyn sijaan.
+Tarkista palvelimen stderr-tuloste sen sijaan, että olettaisit käynnissä olevan prosessin
+vastaavan. Ohjattu asiakas löytyy
+[asiakasoppitunnilta](../03-GettingStarted/02-client/README.md).
+
+## Tietoturva ja valtuutus
+
+MCP sisältää useita sisäänrakennettuja käsitteitä ja mekanismeja tietoturvan ja valtuutuksen hallintaan koko protokollassa:
 
 1. **Työkalujen käyttöoikeuksien hallinta**:  
-  Asiakkaat voivat määrittää, mitä työkaluja malli saa käyttää istunnon aikana. Tämä varmistaa, että vain nimenomaan valtuutetut työkalut ovat käytettävissä, mikä vähentää ei-toivottujen tai vaarallisten toimintojen riskiä. Oikeuksia voidaan säätää dynaamisesti käyttäjäasetusten, organisaation käytäntöjen tai vuorovaikutuksen kontekstin mukaan.
+  Asiakkaat voivat määrittää, mitä työkaluja malli saa käyttää kussakin pyynnössä tai työnkulussa.
+  Tämä vähentää mallin tahatonta altistumista työkaluille, mutta ei ole palvelinpuolen käyttöoikeuksien
+  hallintaa. Palvelimen on valtuutettava kutsuja itsenäisesti jokaisessa pyynnössä.
 
 2. **Todennus**:  
-  Palvelimet voivat vaatia todennusta ennen kuin ne myöntävät pääsyn työkaluihin, resursseihin tai arkaluontoisiin toimiin. Tämä voi sisältää API-avaimia, OAuth-tunnuksia tai muita todennusmenetelmiä. Oikea todennus varmistaa, että palvelimia käyttävät vain luotetut asiakkaat ja käyttäjät.
+  Suojatut etäpalvelimet noudattavat MCP:n OAuth-valtuutusmääritystä.
+  Vahvista bearer-tunnukset tarkoitetulle resurssille ja erota toisistaan
+  todennus (kuka kutsun tekee) ja valtuutus (mitä hän saa tehdä).
 
 3. **Validointi**:  
-  Parametrien kelpoisuustarkastus on pakollinen kaikissa työkalukutsuissa. Kukin työkalu määrittelee odotetut tyypit, muodot ja rajoitukset parametreilleen, ja palvelin tarkastaa saapuvat pyynnöt niiden mukaisesti. Tämä estää vääränlaisen tai haitallisen syötteen pääsyn työkalujen toteutuksiin ja auttaa ylläpitämään toimintojen eheyttä.
+  Kukin työkalu määrittää odotetut tyypit ja rajoitteet, ja palvelimen on validoitava
+  argumentit ennen suorittamista. Skeeman validointi ei yksin estä injektioita:
+  käytä parametrisoituja tietokantakyselyitä, turvallisia aliprosessirajapintoja ja selkeitä polkujen
+  rajoja toteutuksessa.
 
-4. **Nopeusrajoitukset**:  
-  Estääkseen väärinkäytön ja varmistaakseen palvelinresurssien kohtuullisen käytön MCP-palvelimet voivat toteuttaa nopeusrajoituksia työkalukutsuissa ja resurssien käytössä. Rajoituksia voidaan soveltaa käyttäjä-, istunto- tai globaalitasolla, suojaamalla näin palvelinta palvelunestohyökkäyksiltä tai liialliselta resurssien käytöltä.
+4. **Nopeusrajoitus**:  
+  Väärinkäytön estämiseksi ja palvelinresurssien tasapuolisen käytön varmistamiseksi MCP-palvelimet voivat
+  rajoittaa työkalukutsujen ja resurssien käytön nopeutta. Rajoituksia voidaan
+  soveltaa käyttäjä-, tunniste-, toiminto- tai globaalilla tasolla.
 
-Näiden mekanismien yhdistäminen tarjoaa MCP:lle turvallisen perustan yhdistää kielimalleja ulkoisiin työkaluihin ja tietolähteisiin, antaen käyttäjille ja kehittäjille yksityiskohtaisen hallinnan pääsyyn ja käyttöön.
+Yhdistämällä nämä mekanismit MCP tarjoaa turvallisen perustan kielimallien integroimiseksi ulkoisiin työkaluihin ja tietolähteisiin sekä antaa käyttäjille ja kehittäjille tarkkarajaisen hallinnan käyttöoikeuksiin ja käyttöön.
 
-## Protokollaviestit ja viestintäkulku
+## Protokollaviestit ja viestintävirta
 
-MCP käyttää rakenteellisia **JSON-RPC 2.0** -viestejä selkeiden ja luotettavien vuorovaikutusten mahdollistamiseksi isäntien, asiakkaiden ja palvelimien välillä. Protokolla määrittelee erityisiä viestimalleja eri toimintatyypeille:
+MCP-viestinnässä käytetään rakenteisia **JSON-RPC 2.0 -** viestejä selkeän ja luotettavan vuorovaikutuksen mahdollistamiseksi isäntien, asiakkaiden ja palvelinten välillä. Protokolla määrittää erityiset viestimallit eri toimintotyypeille:
 
-### Keskeiset viestityypit:
+### Keskeiset viestityypit
 
-#### **Initaalisointiviestit**
-- **`initialize` pyyntö**: Luo yhteyden ja neuvottelee protokollaversion sekä ominaisuudet  
-- **`initialize` vastaus**: Vahvistaa tuetut ominaisuudet ja palvelintiedot  
-- **`notifications/initialized`**: Ilmoittaa, että initaalisointi on valmis ja istunto on käyttövalmis
+#### Pyyntöjen metatiedot ja palveluiden luettelointi
 
-#### **Löytöviestit**
-- **`tools/list` pyyntö**: Hakee saatavilla olevat työkalut palvelimelta  
-- **`resources/list` pyyntö**: Listaa saatavilla olevat resurssit (tietolähteet)  
-- **`prompts/list` pyyntö**: Hakee saatavilla olevat kehottemallit
+- **Pyyntökohtaiset metatiedot**: Jokainen `2026-07-28` pyyntö on itsenäinen kokonaisuus.
+  Protokollaversio ja asiakkaan ominaisuudet kohdassa `_meta` ovat pakollisia. Asiakkaan
+  identiteetti (`clientInfo`) on SUOSITUS: tämän kurssin esimerkit lähettävät sen
+  käytäntönä ja hyväksyvät pyynnöt ilman sitä. Kaikki kolme ovat asiakkaan itsensä ilmoittamia
+  väitteitä, eivät todennusta; älä koskaan valtuuta pyyntöä niiden perusteella.
+  Kohta `identity-is-optional` vaiheessa
+  [3.17 olevan johdonsiirtolitteroinnin](../../../03-GettingStarted/17-stateless-core/wire-transcript.json)
+  testaa tämän.
+- **`server/discover` Pyyntö**: Hakee tuetut protokollaversiot, palvelimen
+  identiteetin, ominaisuudet ja laajennukset, kun asiakas tarvitsee niitä.
+- **Streamable HTTP -otsakkeet**: HTTP-pyynnöt sisältävät `MCP-Protocol-Version` sekä
+  `Mcp-Method`; `tools/call`, `resources/read`, ja niissä on myös `prompts/get` —
+  `Mcp-Name`, joka vastaa rungon `name` tai resurssin `uri`arvoa. Protokollaotsakkeen
+  on vastattava rungon versiometatietoja.
 
-#### **Suoritusviestit**  
-- **`tools/call` pyyntö**: Suorittaa tietyn työkalun annetuilla parametreilla  
-- **`resources/read` pyyntö**: Hakee sisältöä tietystä resurssista  
-- **`prompts/get` pyyntö**: Hakee kehotemallin valinnaisilla parametreilla
+Protokollan aiempien versioiden `initialize`/`notifications/initialized` kättely ja protokollatason istuntotunnukset eivät kuulu
+MCP:hen `2026-07-28`.
 
-#### **Asiakaspään viestit**
-- **`sampling/complete` pyyntö**: Palvelin pyytää LLM:n täydentämistä asiakkaalta  
-- **`elicitation/request`**: Palvelin pyytää käyttäjän syötettä asiakasrajapinnan kautta  
-- **Logging-viestit**: Palvelin lähettää rakenteellisia lokiviestejä asiakkaalle
+#### Palveluiden luettelointiviestit
 
-#### **Ilmoitusviestit**
-- **`notifications/tools/list_changed`**: Palvelin ilmoittaa asiakkaalle työkalumuutoksista  
-- **`notifications/resources/list_changed`**: Palvelin ilmoittaa asiakkaalle resurssimuutoksista  
-- **`notifications/prompts/list_changed`**: Palvelin ilmoittaa asiakkaalle kehotemuutosista
+- **`tools/list` Pyyntö**: Selvittää palvelimelta saatavilla olevat työkalut
+- **`resources/list` Pyyntö**: Luettelee saatavilla olevat resurssit (tietolähteet)
+- **`prompts/list` Pyyntö**: Hakee saatavilla olevat kehotesapluunat
 
-### Viestirakenne:
+#### Suoritusviestit
 
-Kaikki MCP-viestit noudattavat JSON-RPC 2.0 -muotoa siten, että:  
-- **Pyyntöviestit**: Sisältävät `id`, `method` ja valinnaiset `params`-kentät  
-- **Vastausviestit**: Sisältävät `id` ja joko `result`- tai `error`-kentän  
-- **Ilmoitusviestit**: Sisältävät `method` ja valinnaiset `params`, mutta eivät `id`-kenttää tai vastausta odoteta
+- **`tools/call` Pyyntö**: Suorittaa määritetyn työkalun annetuilla parametreilla
+- **`resources/read` Pyyntö**: Hakee tietyn resurssin sisällön
+- **`prompts/get` Pyyntö**: Hakee kehotemallin valinnaisilla parametreilla
 
-Tämä rakenteellinen viestintä takaa luotettavat, jäljitettävät ja laajennettavat vuorovaikutukset, jotka tukevat edistyneitä skenaarioita kuten reaaliaikapäivitykset, työkaluketjuttaminen ja vankka virheenkäsittely.
+#### Asiakkaan puolelta pyydettävät syötteet
 
-### Tehtävät (kokeellinen)
+- **`elicitation/create`**: Palvelin pyytää käyttäjältä syötettä asiakkaan
+  käyttöliittymän kautta asiakkaan pyyntöä käsitellessään.
+- **`sampling/createMessage`**: Vanhentunut palvelimen pyyntö LLM-täydennystä varten.
+- **`roots/list`**: Vanhentunut palvelimen pyyntö asiakkaan tiedostojärjestelmän juurihakemistoja varten.
 
-> **Tulevaisuuteen:** `2026-07-28` julkaisuvalmis versio siirtää Tehtävät kokeellisesta ydinspesifikaatiosta omaan laajennukseensa uudistetuilla elinkaarimekanismeilla (`tasks/get`, `tasks/update`, `tasks/cancel`; `tasks/list` poistuu). Jos rakennat alla kuvatun kokeellisen API:n mukaan, suunnittele migrointi. Katso [Mitä MCP:ssä muuttuu: 2026-07-28 julkaisuvalmis versio](./mcp-2026-07-28-release-candidate.md).
+Protokollaversiossa `2026-07-28`, palvelimen asiakkaalle tekemät syötepyynnöt käyttävät usean edestakaisen viestin
+`InputRequiredResult` mallia sen sijaan, että ne tukeutuisivat pysyvään istuntoon.
 
-**Tehtävät** ovat kokeellinen ominaisuus, joka tarjoaa kestävät ajon ympäristöt sallien viivästyneiden tulosten haun ja tilan seurannan MCP-pyynnöissä:
+#### Ilmoitusviestit
 
-- **Pitkäkestoiset operaatiot**: Seuraa raskaita laskutoimituksia, työnkulun automatisointia ja eräajoja  
-- **Viivästyneet tulokset**: Kysely tehtävän tilaan ja tulosten haku, kun operaatio päättyy  
-- **Tilan seuranta**: Valvo tehtävän etenemistä määriteltyjen tilojen kautta  
-- **Monivaiheiset operaatiot**: Tukee monimutkaisia työnkulkuja, jotka kattavat useita vuorovaikutuksia
+Muutosilmoitukset edellyttävät tuettua `subscriptions/listen` pyyntöä, jossa on
+vastaava valinnainen suodatin, sekä kuittausta. Niitä ei lähetetä
+kaikille yhteydessä oleville asiakkaille:
 
-Tehtävät käärivät tavalliset MCP-pyynnöt mahdollistaen asynkronisen ajon malleille, jotka eivät voi valmistua välittömästi.
+- **`notifications/tools/list_changed`**: Palvelin ilmoittaa asiakkaalle työkalujen muutoksista
+- **`notifications/resources/list_changed`**: Palvelin ilmoittaa asiakkaalle resurssien muutoksista  
+- **`notifications/prompts/list_changed`**: Palvelin ilmoittaa asiakkaalle kehotteiden muutoksista
 
-## Keskeiset opit
+Pyyntökohtainen `notifications/progress` edellyttää asiakkaalta edistymistunnistetta ja pysyy sidottuna
+alkuperäiseen pyyntöönsä, ei muutostilausvirtaan. Valmiit välimuistiin tallennettavat palveluiden luettelointi-, luettelo- ja
+resurssinlukutulokset
+edellyttävät `ttlMs` ja `cacheScope`-tietoja; käytä ilmoitettua
+tuoreusaikaa ja eristä yksityiset välimuistit valtuutuskontekstin, ei pelkän
+käyttäjän perusteella. Älä välimuistita MRTR-välituloksia tai uudelleenyritysten tuloksia, jos niissä on
+`inputResponses` tai `requestState`-arvo. Katso
+[tilaukset](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+ja [välimuistitus](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching).
 
-- **Arkkitehtuuri**: MCP käyttää asiakas-palvelin-arkkitehtuuria, jossa isännät hallinnoivat monia asiakas-yhteyksiä palvelimiin  
-- **Osapuolet**: Ekosysteemi sisältää isännät (tekoälysovellukset), asiakkaat (protokollaliittimet) ja palvelimet (ominaisuuksien tarjoajat)  
-- **Siirtomekanismit**: Viestintä tukee STDIO:ta (paikallinen) ja Streamable HTTP:ta valinnaisella SSE:llä (etäyhteys)  
-- **Ydinkomponentit**: Palvelimet tarjoavat työkaluja (suoritettavat funktiot), resursseja (tietolähteet) ja kehotteita (mallit)  
-- **Asiakkaan perustoiminnot**: Palvelimet voivat pyytää asiakkaalta näytteenottoa (LLM-käännökset työkalukutsuin), kyselyjä (sisältäen URL-tilan), juuria (tiedostojärjestelmän rajat) ja lokitusta  
-- **Kokeelliset ominaisuudet**: Tehtävät tarjoavat kestävät ajon ympäristöt pitkäkestoisille toiminnoille  
-- **Protokollan pohja**: Rakennettu JSON-RPC 2.0:aan päivämääräpohjaisella versioinnilla (nykyinen: 2025-11-25)  
-- **Reaaliaikaiset ominaisuudet**: Tukee ilmoituksia dynaamisille päivityksille ja reaaliaikaiselle synkronoinnille  
-- **Turvallisuus ensin**: Selkeä käyttäjän suostumus, tietosuoja ja turvallinen tiedonsiirto ovat ydinehtoja
+### Viestin rakenne
+
+Kaikki MCP-viestit noudattavat JSON-RPC 2.0 -muotoa ja sisältävät:
+
+- **Pyyntöviestit**: Sisältävät `id` ja `method`; modernit MCP-pyynnöt edellyttävät myös `params._meta`, vaikka JSON-RPC:n perusmääritys tekee siitä `params` valinnaisen
+- **Vastausviestit**: Sisältävät `id` sekä joko `result` tai `error`  
+- **Ilmoitusviestit**: Sisältävät `method` ja valinnaisen `params` (arvon; `id` vastausta ei odoteta)
+
+Myös onnistuneissa tulosobjekteissa on oltava `resultType`: `"complete"` lopullista
+tulosta varten tai `"input_required"` MRTR-välitulosta varten. Puuttuvaa
+`resultType` arvoa käsitellään `"complete"` vain, jos sen lähettää vanhemman protokollaversion palvelin
+; vuoden 2026-07-28 palvelimen ON LÄHETETTÄVÄ se. Asiakkaan ON käsiteltävä
+`resultType` arvoa, jota se ei tunnista, virheellisenä. Protokollavirheissä
+käytetään JSON-RPC:n `error`arvoa; työkalun suoritusvirhe voi sen sijaan olla valmistunut
+työkalutulos, jossa on `isError: true`-arvo. Älä käsittele kumpaakaan onnistuneena tulosteena.
+
+Tämä rakenteinen viestintä varmistaa luotettavan, jäljitettävän ja laajennettavan vuorovaikutuksen sekä tukee edistyneitä käyttötapauksia, kuten reaaliaikaisia päivityksiä, työkalujen ketjuttamista ja vankkaa virheenkäsittelyä.
+
+### Tasks-laajennus
+
+MCP:ssä `2026-07-28`Tasks on virallinen laajennus, ei kokeellinen
+ydinominaisuus. Se käyttää uudistettua `tasks/get`, `tasks/update`elinkaarta, ja
+`tasks/cancel` poistettiin. Kokeellinen `tasks/list` Tasks-rajapinta ei ole taaksepäin yhteensopiva tämän laajennuksen kanssa. Katso
+`2025-11-25` MCP:n muutokset: vuoden 2026-07-28 määritys
+[Mikä muuttui MCP:ssä: vuoden 2026-07-28 määritys](./mcp-2026-07-28.md).
+
+**Tasks** tarjoaa pysyviä suorituskuoria lykättyjen tulosten noutamiseen ja
+tilan seurantaan:
+
+- **Pitkäkestoiset toiminnot**: Seuraa raskaita laskutoimituksia, työnkulkujen automatisointia ja eräkäsittelyä
+- **Lykätyt tulokset**: Tarkista tehtävän tila ja hae tulokset toimintojen valmistuttua
+- **Tilan seuranta**: Seuraa tehtävän edistymistä määriteltyjen elinkaaritilojen avulla
+- **Monivaiheiset toiminnot**: Tue monimutkaisia työnkulkuja, jotka kattavat useita vuorovaikutuksia
+
+Tasks käärii tavalliset MCP-pyynnöt, jotta toimintoja, jotka eivät valmistu heti, voidaan suorittaa asynkronisesti.
+
+## Keskeiset huomiot
+
+- **Arkkitehtuuri**: MCP käyttää asiakas-palvelin-arkkitehtuuria, jossa isännät hallitsevat useita asiakasyhteyksiä palvelimiin
+- **Osapuolet**: Ekosysteemiin kuuluvat isännät (tekoälysovellukset), asiakkaat (protokollayhdyskäytävät)ja palvelimet (ominaisuuksien tarjoajat)
+- **Siirtomekanismit**: Viestintä tukee stdio-yhteyttä (paikallista) ja Streamable
+  HTTP-yhteyttä (etäkäyttöä varten); `2026-07-28` poistaa erillisen GET-tapahtumavirran
+- **Keskeiset primitiivit**: Palvelimet tarjoavat työkaluja (suoritettavia funktioita), resursseja (tietolähteitä)ja kehotteita (malleja)
+- **Asiakasprimitiivit**: Elicitation mahdollistaa käyttäjän syötteen, kun taas Sampling ja
+  Roots säilytetään vain vanhentuneina yhteensopivuusominaisuuksina
+- **Laajennukset**: Virallinen Tasks-laajennus tarjoaa pysyvän suorituksen
+  pitkäkestoisten toimintojen suorituskuorina
+- **Protokollan perusta**: Perustuu JSON-RPC 2.0:aan ja päivämääräpohjaiseen versiointiin
+  (nykyinen: `2026-07-28`)
+- **Reaaliaikaiset ominaisuudet**: Tukee valinnaisia muutosilmoitustilauksia ja pyyntökohtaisia edistymisilmoituksia
+- **Tietoturva etusijalla**: Käyttäjän nimenomainen suostumus, tietosuojan turvaaminen ja turvallinen siirtoyhteys ovat keskeisiä vaatimuksia
 
 ## Harjoitus
 
-Suunnittele yksinkertainen MCP-työkalu, joka olisi hyödyllinen omalla alallasi. Määrittele:  
-1. Mikä olisi työkalun nimi  
-2. Mitä parametreja se ottaisi vastaan  
-3. Mitä tulosta se palauttaisi  
-4. Miten malli voisi käyttää tätä työkalua ratkaistakseen käyttäjän ongelmat
+Harjoittele asentamatta mitään:
+
+1. Käyttäjä pyytää avustajaa laskemaan yhteen luvut 2 ja 3. Tunnista tässä tilanteessa isäntä, asiakas, palvelin,
+   työkalu, syöte ja tulos.
+2. Nimeä yksi toimenpide, jonka isännän pitäisi tehdä ennen merkityksellistä työkalukutsua.
+3. Suunnittele alallasi hyödyllinen työkalu. Kirjoita sen nimi, syöteparametrit,
+   odotettu tuloste ja tilanne, jossa malli voisi ehdottaa sitä.
+
+**Tarkista vastauksesi:** Avustajasovellus on isäntä, sen MCP-komponentti
+on asiakas ja laskinohjelma palvelin. Sen `add` työkalu
+vastaanottaa `2` ja `3` ja palauttaa `5`. Isännän pitäisi näyttää toiminto ja pyytää
+vahvistus, kun se on arkaluonteinen tai merkityksellinen; palvelimen on silti
+valtuutettava pyyntö. Oman työkalusi vastaus voi vaihdella.
 
 ---
 
 ## Seuraavaksi
 
-Seuraava: [Luku 2: Turvallisuus](../02-Security/README.md)
-Uteliasta tietää, mitä tulee sen jälkeen `2025-11-25`? Lue [Mitä MCP:ssä muuttuu: Julkaisu Ehdokas 2026-07-28](./mcp-2026-07-28-release-candidate.md).
+Jatka tutustumalla [vuoden 2026-07-28 versioon](./mcp-2026-07-28.md) ymmärtääksesi
+nykyisen pyyntömallin ja tunnistaaksesi vanhemmat esimerkit. Rakenna sen jälkeen
+[ensimmäinen palvelimesi](../03-GettingStarted/01-first-server/README.md).
+[Tietoturvaoppitunti](../02-Security/README.md) jatkaa johdannon käytännönläheistä oppimispolkua
+.
 
 ---
 

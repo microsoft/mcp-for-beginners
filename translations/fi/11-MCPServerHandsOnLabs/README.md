@@ -1,160 +1,82 @@
-# 🚀 MCP-palvelin PostgreSQL:llä - Täydellinen oppaallinen opas
+# MCP-tietokanta- ja tiedonhakulaboratoriot
 
-## 🧠 Yleiskatsaus MCP-tietokantaintegraation oppimispolkuun
+Tämä oppitunti perustuu [MCP-määritykseen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Tämä kattava oppimisopas opettaa, miten rakennetaan tuotantovalmiita **Model Context Protocol (MCP) -palvelimia**, jotka integroituvat tietokantoihin käytännön vähittäiskaupan analytiikan käyttötapauksen kautta. Opit yritystason malleja, mukaan lukien **rivitasoturvallisuus (Row Level Security, RLS)**, **semanttinen haku**, **Azure AI -integraatio** ja **monivuokraajainen tietojen käyttöoikeus**.
+Tämä valinnainen edistyneen tason polku seuraa moduulia 10 ja soveltaa aiempia MCP-käsitteitä
+vähittäiskaupan käyttötapaukseen. Rakenna vain luku -tilassa toimiva vähittäiskaupan analytiikkapalvelin PostgreSQL:n avulla,
+rivitason tietoturva (RLS)ja tuotteiden haku Azure OpenAIlla Microsoft
+Foundryssa. Käytä **CPython 3.13.17**, **mcp 2.3.0**, ja halutessasi
+**MCP Inspector 2.18.0**.
+Seuraavat [kiinnitetyt riippuvuudet](../../../11-MCPServerHandsOnLabs/solution/requirements.txt) ja
+[suoritettava ratkaisu](./solution/README.md) kuuluvat tähän opetuskokonaisuuteen.
+Tiedonhaulla täydennetty generointi (RAG) ankkuroida mallin
+Usean edestakaisen viestin pyyntö (MRTR) antaa palvelimen pyytää asiakkaalta
+puuttuvia syötteitä ennen toiminnon suorittamista.
 
-Olitpa sitten backend-kehittäjä, AI-insinööri tai data-arkkitehti, tämä opas tarjoaa rakenteellisen oppimisen todellisilla esimerkeillä ja käytännön harjoituksilla, jotka johdattavat sinut MCP-palvelimeen osoitteessa https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail.
+## Valitse seuraava laboratoriotyösi
 
-## 🔗 Viralliset MCP-resurssit
+Näissä 13 laboratoriossa käytetään yhtä jaettua sovellusta; ne eivät ole erillisiä palvelimia. Varaa
+45–90 minuuttia laboratorioon, asetuksia, latauksia ja pilvipalvelujen käyttöönottoa lukuun ottamatta.
+Alkuvaiheen laboratoriot selittävät suunnittelun; myöhemmät perustuvat asennukseen ja tietokantatyöhön.
+Pilvi- ja isäntäkoneharjoitukset ovat valinnaisia ja edellyttävät lisäpalveluja.
+Tämä opetusesimerkki ei ole tuotantokäyttöön hyväksyntä.
 
-- 📘 [MCP-dokumentaatio](https://modelcontextprotocol.io/) – Yksityiskohtaiset opetusohjelmat ja käyttöohjeet
-- 📜 [MCP-spesifikaatio (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/) – Protokollan arkkitehtuuri ja tekniset viitteet
-- 🧑‍💻 [MCP GitHub -varasto](https://github.com/modelcontextprotocol) – Avoimen lähdekoodin SDK:t, työkalut ja koodiesimerkit
-- 🌐 [MCP-yhteisö](https://github.com/orgs/modelcontextprotocol/discussions) – Osallistu keskusteluihin ja tue yhteisöä
-- 🔒 [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) – Turvallisuuden parhaat käytännöt ja riskienhallinta
+| Oppitunti | Painopiste | Lähde tai harjoitus |
+| --- | --- | --- |
+| [00 Johdanto](./00-Introduction/README.md) | MCP:n hyödyt, vähittäiskaupan vaatimukset, arkkitehtuuri, yritysmallit, teknologiat | Liiketoimintaperusteet ja luottamusrajat |
+| [01 Arkkitehtuuri](./01-Architecture/README.md) | Kerrokset, usean vuokraajan tuki, yhteyksien poolaus, resurssien elinkaari, virheet ja kompromissit | `server.py`, `retail.py`, `schema.sql` |
+| [02 Tietoturva](./02-Security/README.md) | RLS, Azure-identiteetti, valtuutus, auditointi, testaus ja uhkiin vastaaminen | Pääkäyttäjän tarkistukset, tapahtumakohtainen paikallinen konteksti, nykyinen HTTP-valtuutuksen suunnittelu |
+| [03 Asennus ja määritys](./03-Setup/README.md) | Työkalut, Azuren käyttöönotto, säilöt, yhteydet, vianmääritys, työnkulku | Ensin offline-asennus; valinnaiset operaattorin hallitsemat palvelut |
+| [04 Tietokanta](./04-Database/README.md) | Vähittäiskaupan skeema, pgvector, RLS, synteettiset tiedot, suorituskyky, varmuuskopiointi ja palautus | `schema.sql`, `seed.sql`, todellisen tietokannan varmennus |
+| [05 Palvelin](./05-MCP-Server/README.md) | SDK-palvelin, yhteyspoolaus, introspektio, kyselyjen suoritus, konteksti, kunnonvalvonta, paikallinen testaus | Virallinen `MCPServer`, etsintä, stdio-kokoonpano |
+| [06 Työkalut](./06-Tools/README.md) | Validointi, turvalliset kyselyt, introspektio, analytiikka, virheet, optimointi | Viisi reititettyä työkalua ja MRTR-myymälävalinta |
+| [07 Haku](./07-Semantic-Search/README.md) | Upotukset, pgvector, semanttinen/hybridihaku, optimointi, suositukset | Palveluntarjoajasovitin, tietojen syöttö, järjestäminen ja suositustyökalut |
+| [08 Testaus](./08-Testing/README.md) | Yksikkö-/integraatiotestit, virheenkorjaus, realistinen kuormitus, valvonta, CI | Offline-SDK:n/protokollatestit sekä valinnainen live-RLS-testi |
+| [09 VS Code](./09-VS-Code/README.md) | Isäntäasetukset, chat, virheenkorjaus, kehotteet, työtila ja useat palvelimet | Nykyinen stdio-määritys ja eksplisiittiset pyyntöargumentit |
+| [10 Käyttöönotto](./10-Deployment/README.md) | Monivaiheinen säilö, Container Apps, verkotus, PostgreSQL HA, CI/CD, skaalaus, valvonta | Stdio-säilö ja ehdollinen etäkäyttöönoton harjoitus; valinnainen [kahden replikan laboratorio](./10-Deployment/two-replicas/README.md) |
+| [11 Valvonta](./11-Monitoring/README.md) | Application Insights, lokit, mittarit, hälytykset, koontinäytöt, toimintakäsikirjat | Paikallisen telemetrian ja valinnaisen pilvipalvelujen havainnoinnin harjoitukset |
+| [12 Parhaat käytännöt](./12-Best-Practices/README.md) | Suorituskyky, vahvistaminen, skaalaus, ylläpito, kustannukset, yhteisö | Mitattava lopputyö ja tuotantokäytön hyväksymiskriteerit |
 
+## Aloita tästä
 
-## 🧭 MCP-tietokantaintegraation oppimispolku
+**Edellinen oppimispolku:** [moduuli 10](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
+Jos sinulla on jo vastaavaa kokemusta MCP-palvelimen ja -asiakkaan käytöstä,
+jatka tähän valinnaiseen vaiheeseen. Pythonin, komentorivin, perusasioiden
+SQL:n ja ympäristömuuttujien tuntemuksesta on hyötyä.
+Lue [johdanto](./00-Introduction/README.md), ja käy sitten laboratoriot läpi
+järjestyksessä. Aloita [offline-testeistä](./solution/README.md#run-without-external-services)
+ennen minkään käyttöönottoa. Python ja riippuvuuksien lataaminen ovat tarpeen;
+Azurea, PostgreSQL:ää, Dockeria eikä VS Codea tarvita offline-testeihin.
 
-### 📚 Kokonaisvaltainen oppimisrakenne https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail -projektia varten
+Sovellus tarjoaa nimettyjä, parametrisoituja lukuoperaatioita rajoittamattoman
+mallin kirjoittaman SQL:n sijaan. Turvallisia kyselyitä käsittelevässä oppitunnissa käsitellään silti introspektiota ja
+analytiikkaa väittämättä, että SQL-avainsanojen suodatin olisi tietoturvaraja.
+Myymälän valinta annetaan eksplisiittisesti jokaisessa kutsussa; puuttuva valinta käyttää
+usean edestakaisen viestin pyyntöä (MRTR), ei yhteyden tilaa.
 
-| Lab | Aihe | Kuvaus | Linkki |
-|--------|-------|-------------|------|
-| **Lab 1-3: Perustukset** | | | |
-| 00 | [Johdatus MCP-tietokantaintegraatioon](./00-Introduction/README.md) | Yleiskatsaus MCP:stä tietokantaintegraation ja vähittäiskaupan analytiikan käyttötapauksen kanssa | [Aloita tästä](./00-Introduction/README.md) |
-| 01 | [Ydinarkkitehtuurin käsitteet](./01-Architecture/README.md) | MCP-palvelimen arkkitehtuurin, tietokantakerrosten ja turvallisuusmallien ymmärtäminen | [Lue](./01-Architecture/README.md) |
-| 02 | [Turvallisuus ja monivuokraajaisuus](./02-Security/README.md) | Rivitasoturvallisuus, tunnistautuminen ja monivuokraajainen tietojen käyttöoikeus | [Lue](./02-Security/README.md) |
-| 03 | [Ympäristön asennus](./03-Setup/README.md) | Kehitysympäristön, Dockerin ja Azure-resurssien perustaminen | [Asenna](./03-Setup/README.md) |
-| **Lab 4-6: MCP-palvelimen rakentaminen** | | | |
-| 04 | [Tietokannan suunnittelu ja skeema](./04-Database/README.md) | PostgreSQL:n asennus, vähittäiskaupan skeeman suunnittelu ja esimerkkidata | [Rakenna](./04-Database/README.md) |
-| 05 | [MCP-palvelimen toteutus](./05-MCP-Server/README.md) | FastMCP-palvelimen rakentaminen tietokantaintegraatiolla | [Rakenna](./05-MCP-Server/README.md) |
-| 06 | [Työkalujen kehitys](./06-Tools/README.md) | Tietokantakyselytyökalujen ja skeeman introspektion luominen | [Rakenna](./06-Tools/README.md) |
-| **Lab 7-9: Edistyneet ominaisuudet** | | | |
-| 07 | [Semanttisen haun integraatio](./07-Semantic-Search/README.md) | Vektoriesitysten toteutus Azure OpenAI:n ja pgvectorin avulla | [Laajenna](./07-Semantic-Search/README.md) |
-| 08 | [Testaus ja virheenkorjaus](./08-Testing/README.md) | Testausstrategiat, virheenkorjaustyökalut ja validointimenetelmät | [Testaa](./08-Testing/README.md) |
-| 09 | [VS Code -integraatio](./09-VS-Code/README.md) | VS Code MCP -integraation ja AI-chatin käyttöönotto | [Integroi](./09-VS-Code/README.md) |
-| **Lab 10-12: Tuotanto ja parhaat käytännöt** | | | |
-| 10 | [Julkaisustrategiat](./10-Deployment/README.md) | Docker-julkaisu, Azure Container Apps ja skaalausnäkökohdat | [Julkaise](./10-Deployment/README.md) |
-| 11 | [Seuranta ja havaittavuus](./11-Monitoring/README.md) | Application Insights, lokitus ja suorituskyvyn seuranta | [Seuraa](./11-Monitoring/README.md) |
-| 12 | [Parhaat käytännöt ja optimointi](./12-Best-Practices/README.md) | Suorituskyvyn optimointi, turvallisuuden vahvistaminen ja tuotantovinkit | [Optimoi](./12-Best-Practices/README.md) |
+## Valitse oikeat tarkistukset
 
-### 💻 Mitä rakennat
+Offline-testit testaavat **virallista SDK:ta**, etsintää, JSON-RPC-stdioa,
+pakollista `resultType`, version hylkäämistä, kaikkia viittä työkalua, MRTR:ää, argumenttien
+validointia, operaattorin lokitusta stderr-virtaan ja injektoituja tietokannan/palveluntarjoajarajoja.
+Ne **eivät** osoita PostgreSQL:n RLS:ää, pgvectorin järjestyksen laatua, Azure-identiteettiä,
+Foundry-käyttöönoton saatavuutta, VS Code -yhteentoimivuutta, säilökoosteita,
+eivätkä Azure-infrastruktuuria.
 
-Tämän oppimispolun lopussa olet rakentanut kokonaisen **Zava Retail Analytics MCP -palvelimen**, joka sisältää:
+Live-tietokantatesti suoritetaan vain, kun `TEST_DATABASE_URL` osoittaa jo
+käyttöön otettua, alustettua, kertakäyttöistä laboratorion tietokantaa. Ilman kyseistä asetusta pytest
+ohittaa live-testin; tarkista RLS oikealla tietokannalla. Oletusarvoinen testikomento
+ei ota käyttöön pilviresursseja, käynnistä Dockeria eikä aiheuta pilvikuluja.
 
-- **Monitaulukkoinen vähittäiskaupan tietokanta** asiakkaiden tilauksille, tuotteille ja varastolle
-- **Rivitasoturvallisuuden** myymäläkohtaiselle datan eristämiselle
-- **Semanttisen tuotteen haun** Azure OpenAI -upotuksilla
-- **VS Code AI Chat -integraation** luonnollisen kielen kyselyille
-- **Tuotantovalmiin käyttöönoton** Dockerilla ja Azurella
-- **Laajan seurannan** Application Insights -työkalulla
+## Viralliset lähteet
 
-## 🎯 Oppimisen edellytykset
+- [Muutoshistoria](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [Python SDK 2.3.0](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0)
+- [Valtuutus](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [Tietoturvan parhaat käytännöt](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
+- [MCP-yhteisö](https://modelcontextprotocol.io/community/communication)
 
-Saadaksesi parhaan hyödyn tästä oppimispolusta sinun tulisi hallita:
-
-- **Ohjelmointikokemus**: Tuntemus Pythonista (suositeltu) tai vastaavista kielistä
-- **Tietokantatieto**: Peruskäsitys SQL:stä ja relaatiotietokannoista
-- **API-käsitteet**: REST API:en ja HTTP:n ymmärtäminen
-- **Kehitystyökalut**: Kokemusta komentorivistä, Gitistä ja koodieditoreista
-- **Pilvipohjatiedot**: (Valinnainen) Perustieto Azuresta tai muista pilvialustoista
-- **Docker-tuntemus**: (Valinnainen) Ymmärrys konttiteknologiasta
-
-### Vaatimukset työkaluille
-
-- **Docker Desktop** - PostgreSQL:n ja MCP-palvelimen ajamiseen
-- **Azure CLI** - Pilviresurssien käyttöönottoon
-- **VS Code** - Kehitykseen ja MCP-integraatioon
-- **Git** - Versiohallintaan
-- **Python 3.8+** - MCP-palvelimen kehittämiseen
-
-## 📚 Opas ja resurssit
-
-Tämä oppimispolku sisältää kattavat resurssit sujuvaan etenemiseen:
-
-### Opas
-
-Jokainen lab sisältää:
-- **Selkeät oppimistavoitteet** - Mitä saavutetaan
-- **Vaiheittaiset ohjeet** - Yksityiskohtaiset toteutusoppaat
-- **Koodiesimerkit** - Toimivat näytteet selityksillä
-- **Harjoitukset** - Käytännön harjoituksia
-- **Vianetsintäoppaat** - Yleiset ongelmat ja ratkaisut
-- **Lisäresurssit** - Syventävää lukemista ja tutkimista
-
-### Edellytysten tarkistus
-
-Ennen jokaista labia löydät:
-- **Vaadittava tieto** - Mitä tulisi osata ennakolta
-- **Ympäristön validointi** - Miten varmistaa ympäristösi toimivuus
-- **Aikatauluarviot** - Odotettu suoritusajankohta
-- **Oppimistulokset** - Mitä opit suorittamisen jälkeen
-
-### Suositellut oppimispolut
-
-Valitse polkusi kokemuksesi perusteella:
-
-#### 🟢 **Aloittelijan polku** (Uusi MCP:hen)
-1. Varmista, että olet suorittanut jaksot 0-10 [MCP for Beginners](https://aka.ms/mcp-for-beginners) -materialista ensin
-2. Suorita labit 00-03 vahvistaaksesi perusteet
-3. Seuraa labit 04-06 käytännön rakentamiseksi
-4. Kokeile labit 07-09 käytännön käyttöön
-
-#### 🟡 **Keskitasoinen polku** (Jonkin verran MCP-kokemusta)
-1. Tarkastele labit 00-01 tietokantakohtaisiin käsitteisiin
-2. Keskity labiin 02-06 toteutuksen osalta
-3. Syvenny laboreihin 07-12 edistyneisiin ominaisuuksiin
-
-#### 🔴 **Edistynyt polku** (Kokenut MCP:n kanssa)
-1. Silmäile labit 00-03 kontekstin vuoksi
-2. Tarkenna labien 04-09 tietokantaintegraatioon
-3. Keskity labien 10-12 tuotantoon ja käyttöönottoon
-
-## 🛠️ Miten käyttää tätä oppimispolkua tehokkaasti
-
-### Peräkkäinen oppiminen (Suositus)
-
-Käy labit järjestyksessä kattavan ymmärryksen saamiseksi:
-
-1. **Lue yleiskatsaus** - Ymmärrä mitä opit
-2. **Tarkista edellytykset** - Varmista, että hallitset tarvittavan tiedon
-3. **Seuraa vaiheittaisia ohjeita** - Toteuta samalla kun opit
-4. **Suorita harjoitukset** - Vahvista oppimistasi
-5. **Kertaa tärkeimmät opit** - Vahvista oppimistulokset
-
-### Kohdennettu oppiminen
-
-Tarvittaessa tiettyjä taitoja:
-
-- **Tietokantaintegraatio**: Keskity laboreihin 04-06
-- **Turvallisuuden toteutus**: Keskity laboreihin 02, 08, 12
-- **AI/Semanttinen haku**: Syvenny labi 07
-- **Tuotantokäyttöönotto**: Tutki labourit 10-12
-
-### Käytännön harjoitus
-
-Jokainen lab sisältää:
-- **Toimivat koodiesimerkit** - Kopioi, muokkaa ja kokeile
-- **Todelliset skenaariot** - Käytännön vähittäiskaupan analytiikan käyttötapaukset
-- **Kehittyvä monimutkaisuus** - Rakentaminen yksinkertaisesta edistyneeseen
-- **Validointivaiheet** - Varmista, että toteutus toimii
-
-## 🌟 Yhteisö ja tuki
-
-### Hanki apua
-
-- **Azure AI Discord**: [Liity asiantuntijatukeen](https://discord.com/invite/ByRwuEEgH4)
-- **GitHub-varasto ja toteutusnäyte**: [Käyttöönottomalli ja resurssit](https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail/)
-- **MCP-yhteisö**: [Liity laajempiin MCP-keskusteluihin](https://github.com/orgs/modelcontextprotocol/discussions)
-
-## 🚀 Valmis aloittamaan?
-
-Aloita matkasi **[Lab 00: Johdatus MCP-tietokantaintegraatioon](./00-Introduction/README.md)**
-
----
-
-*Hallinnoi tuotantovalmiiden MCP-palvelimien rakentamista tietokantaintegraatiolla tämän kattavan ja käytännönläheisen oppimiskokemuksen avulla.*
+Lopputyön jälkeen siirry [moduuliin 12](../12-tooling/README.md).
 
 ---
 

@@ -1,469 +1,99 @@
-# Ruting i Model Context Protocol
+# Ruting av MCP-verktøyforespørsler
 
-Ruting er viktig for å dirigere forespørsler til de riktige modellene, verktøyene eller tjenestene innenfor et MCP-økosystem.
+Denne leksjonen tar utgangspunkt i [MCP-spesifikasjonen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Bruk Python **3.13.17** og `mcp` **2.3.0** fra modulens
+[krav](../../../../05-AdvancedTopics/requirements.txt).
 
-## Introduksjon
-
-Ruting i Model Context Protocol (MCP) innebærer å dirigere forespørsler til de mest passende modellene eller tjenestene basert på ulike kriterier som innholdstype, brukerkontekst og systembelastning. Dette sikrer effektiv behandling og optimal ressursutnyttelse.
+**Trinn 5 · Avansert · Anslått 60–120 minutter**, utenom oppsett, nedlastinger,
+og klargjøring av skytjenester. Fullfør [modul 09](../../09-CaseStudy/README.md)
+og klargjør [det lokale testmiljøet](../README.md#run-and-validate).
+Ruting velger destinasjonen som håndterer en forespørsel.
+Tilbakepressing reduserer eller avviser nytt arbeid når en tjeneste når kapasitetsgrensen.
+En idempotent operasjon kan gjentas uten å forårsake en ekstra virkning.
 
 ## Læringsmål
 
-Når du er ferdig med denne leksjonen, vil du kunne:
+- Implementere innholdsbasert ruting til kjente tjenester.
+- Skille mellom applikasjonsruting og HTTP-metode/navneruting.
+- Planlegge lastbalansering med tidsfrister, helsesjekker og tilbakepressing.
+- Bruke autorisering før en backend velges.
 
-- Forstå prinsippene for ruting i MCP.
-- Implementere innholdsbasert ruting for å sende forespørsler til spesialiserte tjenester.
-- Anvende intelligente lastbalanseringsstrategier for å optimalisere ressursutnyttelsen.
-- Implementere dynamisk verktøyruting basert på forespørselens kontekst.
+## Kjør eksempelet
 
-## Innholdsbasert ruting
+Den [avanserte serveren](../../../../05-AdvancedTopics/samples/advanced_server.py) eksponerer
+`route_query` verktøyet via den offisielle MCP SDK-en. Emumtypen for emner velger
+én av to kjente backender, `weather` eller `security`, og returnerer både tekst og
+en kildeidentifikator. Destinasjoner som ikke støttes, avvises ved skjemavalidering.
 
-Innholdsbasert ruting sender forespørsler til spesialiserte tjenester basert på innholdet i forespørselen. For eksempel kan forespørsler relatert til kodegenerering rutes til en spesialisert kode-modell, mens kreative skriveforespørsler kan sendes til en kreativ skrive-modell.
+Fra `05-AdvancedTopics`:
 
-La oss se på et eksempel på implementering i forskjellige programmeringsspråk.
-
-<details>
-<summary>.NET</summary>
-
-```csharp
-// .NET Example: Content-based routing in MCP
-public class ContentBasedRouter
-{
-    private readonly Dictionary<string, McpClient> _specializedClients;
-    private readonly RoutingClassifier _classifier;
-    
-    public ContentBasedRouter()
-    {
-        // Initialize specialized clients for different domains
-        _specializedClients = new Dictionary<string, McpClient>
-        {
-            ["code"] = new McpClient("https://code-specialized-mcp.com"),
-            ["creative"] = new McpClient("https://creative-specialized-mcp.com"),
-            ["scientific"] = new McpClient("https://scientific-specialized-mcp.com"),
-            ["general"] = new McpClient("https://general-mcp.com")
-        };
-        
-        // Initialize content classifier
-        _classifier = new RoutingClassifier();
-    }
-    
-    public async Task<McpResponse> RouteAndProcessAsync(string prompt, IDictionary<string, object> parameters = null)
-    {
-        // Classify the prompt to determine the best specialized service
-        string category = await _classifier.ClassifyPromptAsync(prompt);
-        
-        // Get the appropriate client or fall back to general
-        var client = _specializedClients.ContainsKey(category) 
-            ? _specializedClients[category] 
-            : _specializedClients["general"];
-            
-        Console.WriteLine($"Routing request to {category} specialized service");
-        
-        // Send request to the selected service
-        return await client.SendPromptAsync(prompt, parameters);
-    }
-    
-    // Simple classifier for routing decisions
-    private class RoutingClassifier
-    {
-        public Task<string> ClassifyPromptAsync(string prompt)
-        {
-            prompt = prompt.ToLowerInvariant();
-            
-            if (prompt.Contains("code") || prompt.Contains("function") || 
-                prompt.Contains("program") || prompt.Contains("algorithm"))
-            {
-                return Task.FromResult("code");
-            }
-            
-            if (prompt.Contains("story") || prompt.Contains("creative") || 
-                prompt.Contains("imagine") || prompt.Contains("design"))
-            {
-                return Task.FromResult("creative");
-            }
-            
-            if (prompt.Contains("science") || prompt.Contains("research") || 
-                prompt.Contains("analyze") || prompt.Contains("study"))
-            {
-                return Task.FromResult("scientific");
-            }
-            
-            return Task.FromResult("general");
-        }
-    }
-}
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-I den foregående koden har vi:
+Klienten skriver ut protokolloppdagelsen og fixture-dokumentene; den kaller ikke
+kalle `route_query`. Testen kaller verktøyet med `security` og kontrollerer at
+resultatets `source` er `security`; den kontrollerer også at en vilkårlig URL blir
+avvist. Forvent pytest-sammendraget for bestått/ikke bestått. Hvis/ikke bestått-sammendraget. Hvis `mcp` ikke kan importeres,
+aktiverer du miljøet i [moduloppsettet](../README.md#run-and-validate).
 
-- Opprettet en `ContentBasedRouter`-klasse som ruter forespørsler basert på innholdet i prompten.
-- Initialisert spesialiserte klienter for forskjellige domener (kode, kreativ, vitenskapelig, generell).
-- Implementert en enkel klassifiserer som bestemmer kategorien til prompten og ruter den til passende spesialisert tjeneste.
-- Brukt en fallback-mekanisme for å rute forespørsler til en generell tjeneste hvis ingen spesialisert tjeneste er tilgjengelig.
-- Implementert asynkron behandling for å håndtere forespørsler effektivt.
-- Brukt et ordbok (dictionary) for å koble innholdskategorier til spesialiserte MCP-klienter.
-- Implementert en enkel klassifiserer som analyserer prompten og returnerer riktig kategori.
-- Brukt den spesialiserte klienten til å sende forespørselen og motta svar.
-- Håndtert tilfeller der prompten ikke passer til noen spesialisert kategori ved å rute til en generell tjeneste.
+Den [Foundry-broen](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py)
+viser en modell som velger dette verktøyet, med en eksplisitt tillatelsesliste og godkjenning
+før verten utfører kallet. Modellen kan ikke oppgi en vilkårlig
+destinasjons-URL eller endre hvilke verktøy som er tillatt.
 
-</details>
+## Rutingslag
 
-## Intelligent lastbalansering
+| Lag | Ansvar |
+| --- | --- |
+| MCP HTTP-transport | Koble `Mcp-Method`/`Mcp-Name` til operasjonen |
+| Applikasjonspolicy | Kontroller identitet, tillatelser, inndata og destinasjoner |
+| Innholdsruter | Velg en kvalifisert backend for det forespurte emnet |
+| Lastbalanserer | Velg en frisk replika innenfor den autoriserte backenden |
+| Klient for leverandør | Begrens forespørsler; bruk tjenestespesifikk legitimasjon |
 
-Lastbalansering optimaliserer ressursutnyttelsen og sikrer høy tilgjengelighet for MCP-tjenester. Det finnes forskjellige måter å implementere lastbalansering på, slik som round-robin, vektet responstid eller innholdsbevisste strategier.
+Rutingheadere er ikke identitetsbekreftelser. Ikke bruk modellgenererte headere
+til å omgå policyen. Et emne- eller dokumentnavn velger kontekst, ikke privilegier.
 
-La oss se på et eksempel som bruker følgende strategier:
+## Skaler beslutningen på en trygg måte
 
-- **Round Robin**: Fordeler forespørsler jevnt over tilgjengelige servere.
-- **Vektet Responstid**: Ruter forespørsler til servere basert på deres gjennomsnittlige responstid.
-- **Innholdsbevisst**: Ruter forespørsler til spesialiserte servere basert på innholdet i forespørselen.
+Bruk eksplisitte rutingsregler før du innfører en modellbasert klassifikator.
+Mål klassifikatorens feilrate, ventetid og kostnad mot merkede forespørsler. Hvis en
+klassifikator ikke kan velge med sikkerhet, returnerer du en tydelig melding om at forespørselen ikke støttes
+eller ber om en avklaring gjennom en
+[forespørsel med flere rundreiser (MRTR)](../mcp-protocol-features/README.md). I en
+MRTR ber serveren om inndata, og klienten prøver på nytt med svaret.
+Ikke send sensitive data i stillhet til en annen leverandør.
 
-<details>
-<summary>Java</summary>
+Bruk målt kødybde, ventetid og helsetilstand for lastbalansering innenfor en autorisert backend.
+Begrens samtidighet og antall nye forsøk; et verktøykall med eksterne
+bivirkninger krever idempotens før failover. Kretsbrytere må rapportere
+at tjenesten er utilgjengelig, ikke returnere oppdiktede resultater.
 
-```java
-// Java-eksempel: Intelligent lastbalansering for MCP-servere
-public class McpLoadBalancer {
-    private final List<McpServerNode> serverNodes;
-    private final LoadBalancingStrategy strategy;
-    
-    public McpLoadBalancer(List<McpServerNode> nodes, LoadBalancingStrategy strategy) {
-        this.serverNodes = new ArrayList<>(nodes);
-        this.strategy = strategy;
-    }
-    
-    public McpResponse processRequest(McpRequest request) {
-        // Velg den beste serveren basert på strategi
-        McpServerNode selectedNode = strategy.selectNode(serverNodes, request);
-        
-        try {
-            // Ruter forespørselen til den valgte noden
-            return selectedNode.processRequest(request);
-        } catch (Exception e) {
-            // Håndter feil - implementer gjentakelse eller tilbakefallslogikk
-            System.err.println("Error processing request on node " + selectedNode.getId() + ": " + e.getMessage());
-            
-            // Merk node som potensielt usunn
-            selectedNode.recordFailure();
-            
-            // Prøv neste beste node som tilbakefall
-            List<McpServerNode> remainingNodes = new ArrayList<>(serverNodes);
-            remainingNodes.remove(selectedNode);
-            
-            if (!remainingNodes.isEmpty()) {
-                McpServerNode fallbackNode = strategy.selectNode(remainingNodes, request);
-                return fallbackNode.processRequest(request);
-            } else {
-                throw new RuntimeException("All MCP server nodes failed to process the request");
-            }
-        }
-    }
-    
-    // Oppgave for helsesjekk av node
-    public void startHealthChecks(Duration interval) {
-        ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
-        scheduler.scheduleAtFixedRate(() -> {
-            for (McpServerNode node : serverNodes) {
-                try {
-                    boolean isHealthy = node.checkHealth();
-                    System.out.println("Node " + node.getId() + " health status: " + 
-                                      (isHealthy ? "HEALTHY" : "UNHEALTHY"));
-                } catch (Exception e) {
-                    System.err.println("Health check failed for node " + node.getId());
-                    node.setHealthy(false);
-                }
-            }
-        }, 0, interval.toMillis(), TimeUnit.MILLISECONDS);
-    }
-    
-    // Grensesnitt for lastbalanseringsstrategier
-    public interface LoadBalancingStrategy {
-        McpServerNode selectNode(List<McpServerNode> nodes, McpRequest request);
-    }
-    
-    // Round-robin-strategi
-    public static class RoundRobinStrategy implements LoadBalancingStrategy {
-        private AtomicInteger counter = new AtomicInteger(0);
-        
-        @Override
-        public McpServerNode selectNode(List<McpServerNode> nodes, McpRequest request) {
-            List<McpServerNode> healthyNodes = nodes.stream()
-                .filter(McpServerNode::isHealthy)
-                .collect(Collectors.toList());
-            
-            if (healthyNodes.isEmpty()) {
-                throw new RuntimeException("No healthy nodes available");
-            }
-            
-            int index = counter.getAndIncrement() % healthyNodes.size();
-            return healthyNodes.get(index);
-        }
-    }
-    
-    // Vektet responstid-strategi
-    public static class ResponseTimeStrategy implements LoadBalancingStrategy {
-        @Override
-        public McpServerNode selectNode(List<McpServerNode> nodes, McpRequest request) {
-            return nodes.stream()
-                .filter(McpServerNode::isHealthy)
-                .min(Comparator.comparing(McpServerNode::getAverageResponseTime))
-                .orElseThrow(() -> new RuntimeException("No healthy nodes available"));
-        }
-    }
-    
-    // Innholdsbevisst strategi
-    public static class ContentAwareStrategy implements LoadBalancingStrategy {
-        @Override
-        public McpServerNode selectNode(List<McpServerNode> nodes, McpRequest request) {
-            // Bestem forespørselens egenskaper
-            boolean isCodeRequest = request.getPrompt().contains("code") || 
-                                   request.getAllowedTools().contains("codeInterpreter");
-            
-            boolean isCreativeRequest = request.getPrompt().contains("creative") || 
-                                       request.getPrompt().contains("story");
-            
-            // Finn spesialiserte noder
-            Optional<McpServerNode> specializedNode = nodes.stream()
-                .filter(McpServerNode::isHealthy)
-                .filter(node -> {
-                    if (isCodeRequest && node.getSpecialization().equals("code")) {
-                        return true;
-                    }
-                    if (isCreativeRequest && node.getSpecialization().equals("creative")) {
-                        return true;
-                    }
-                    return false;
-                })
-                .findFirst();
-            
-            // Returner spesialisert node eller minst belastede node
-            return specializedNode.orElse(
-                nodes.stream()
-                    .filter(McpServerNode::isHealthy)
-                    .min(Comparator.comparing(McpServerNode::getCurrentLoad))
-                    .orElseThrow(() -> new RuntimeException("No healthy nodes available"))
-            );
-        }
-    }
-}
-```
+MCP tilbyr ikke lenger en protokolløkt for tilknytning. Plasser påkrevd
+tilstand på tvers av kall i en autorisert, delt backend og send en
+[serveropprettet referanse](../mcp-root-contexts/README.md). Oppdagelses- og verktøy
+katalogene må ikke variere med en tilkobling.
 
-I den foregående koden har vi:
+## Øv
 
-- Opprettet en `McpLoadBalancer`-klasse som håndterer en liste over MCP-servernoder og ruter forespørsler basert på den valgte lastbalanseringsstrategien.
-- Implementert forskjellige lastbalanseringsstrategier: `RoundRobinStrategy`, `ResponseTimeStrategy`, og `ContentAwareStrategy`.
-- Brukt en `ScheduledExecutorService` for periodisk å sjekke helsetilstand til servernodene.
-- Implementert en helsesjekk-mekanisme som markerer noder som sunne eller usunne basert på deres respons på helsesjekker.
-- Håndtert behandlingen av forespørsler med feilhåndtering og fallback-logikk for å sikre høy tilgjengelighet.
-- Brukt en `McpServerNode`-klasse for å representere individuelle MCP-servernoder, inkludert deres helsestatus, gjennomsnittlig responstid og gjeldende belastning.
-- Implementert en `McpRequest`-klasse for å pakke forespørselsdetaljer som prompt og tillatte verktøy.
-- Brukt Java Streams for å filtrere og velge noder basert på helsestatus og spesialisering.
+Legg til et tredje emne på tillatelseslisten, og test deretter rutingen og avvisningen av en
+vilkårlig URL. Utform en backend med to replikaer, og spesifiser tidsfristen,
+grensen for samtidighet, helsepolicyen og reglene for nye forsøk. Det lokale eksempelet måler ikke
+belastning eller tester distribuert failover; test dette mot
+distribusjonen din før du baserer deg på det.
 
-</details>
+## Kontroller og oppsummer
 
-## Dynamisk verktøyruting
+Kan en modell velge en vilkårlig backend-URL i dette eksempelet? Nei. Verktøyet
+godtar bare emnene `weather` og `security` . Rutingen velger en
+destinasjon etter policykontroller; selve rutingsvalget er ikke autorisering.
 
-Verktøyruting sikrer at verktøy-kall blir dirigert til den mest passende tjenesten basert på kontekst. For eksempel kan et verktøykall for vær kreve å rutes til et regionalt endepunkt basert på brukerens plassering, eller et kalkulatorverktøy kan måtte bruke en spesifikk versjon av API-et.
+## Hva nå
 
-La oss se på et eksempel som demonstrerer dynamisk verktøyruting basert på forespørselsanalyse, regionale endepunkter og versjonsstøtte.
-
-<details>
-<summary>Python</summary>
-
-```python
-# Python-eksempel: Dynamisk verktøyruting basert på forespørselsanalyse
-class McpToolRouter:
-    def __init__(self):
-        # Registrer tilgjengelige verktøyendepunkter
-        self.tool_endpoints = {
-            "weatherTool": "https://weather-service.example.com/api",
-            "calculatorTool": "https://calculator-service.example.com/compute",
-            "databaseTool": "https://database-service.example.com/query",
-            "searchTool": "https://search-service.example.com/search"
-        }
-        
-        # Regionale endepunkter for global distribusjon
-        self.regional_endpoints = {
-            "us": {
-                "weatherTool": "https://us-west.weather-service.example.com/api",
-                "searchTool": "https://us.search-service.example.com/search"
-            },
-            "europe": {
-                "weatherTool": "https://eu.weather-service.example.com/api",
-                "searchTool": "https://eu.search-service.example.com/search"
-            },
-            "asia": {
-                "weatherTool": "https://asia.weather-service.example.com/api",
-                "searchTool": "https://asia.search-service.example.com/search"
-            }
-        }
-        
-        # Støtte for versjonering av verktøy
-        self.tool_versions = {
-            "weatherTool": {
-                "default": "v2",
-                "v1": "https://weather-service.example.com/api/v1",
-                "v2": "https://weather-service.example.com/api/v2",
-                "beta": "https://weather-service.example.com/api/beta"
-            }
-        }
-    
-    async def route_tool_request(self, tool_name, parameters, user_context=None):
-        """Route a tool request to the appropriate endpoint based on context"""
-        endpoint = self._select_endpoint(tool_name, parameters, user_context)
-        
-        if not endpoint:
-            raise ValueError(f"No endpoint available for tool: {tool_name}")
-        
-        # Utfør den faktiske forespørselen til det valgte endepunktet
-        return await self._execute_tool_request(endpoint, tool_name, parameters)
-    
-    def _select_endpoint(self, tool_name, parameters, user_context=None):
-        """Select the most appropriate endpoint based on context"""
-        # Grunnendepunkt fra registeret
-        if tool_name not in self.tool_endpoints:
-            return None
-            
-        base_endpoint = self.tool_endpoints[tool_name]
-        
-        # Sjekk om vi må bruke en spesifikk verktøyversjon
-        if tool_name in self.tool_versions:
-            version_info = self.tool_versions[tool_name]
-            
-            # Bruk spesifisert versjon eller standard
-            requested_version = parameters.get("_version", version_info["default"])
-            if requested_version in version_info:
-                base_endpoint = version_info[requested_version]
-        
-        # Sjekk for regional ruting hvis brukerens region er kjent
-        if user_context and "region" in user_context:
-            user_region = user_context["region"]
-            
-            if user_region in self.regional_endpoints:
-                regional_tools = self.regional_endpoints[user_region]
-                
-                if tool_name in regional_tools:
-                    # Bruk region-spesifikt endepunkt
-                    return regional_tools[tool_name]
-        
-        # Sjekk for krav til datalagring i bestemt jurisdiksjon
-        if user_context and "data_residency" in user_context:
-            # Dette vil implementere logikk for å sikre at data forblir i angitt jurisdiksjon
-            pass
-        
-        # Sjekk for ruting basert på latenstid
-        if user_context and "latency_sensitive" in user_context and user_context["latency_sensitive"]:
-            # Dette vil implementere logikk for å velge endepunkt med lavest latenstid
-            pass
-            
-        return base_endpoint
-        
-    async def _execute_tool_request(self, endpoint, tool_name, parameters):
-        """Execute the actual tool request to the selected endpoint"""
-        try:
-            async with aiohttp.ClientSession() as session:
-                async with session.post(
-                    endpoint,
-                    json={"toolName": tool_name, "parameters": parameters},
-                    headers={"Content-Type": "application/json"}
-                ) as response:
-                    if response.status == 200:
-                        result = await response.json()
-                        return result
-                    else:
-                        error_text = await response.text()
-                        raise Exception(f"Tool execution failed: {error_text}")
-        except Exception as e:
-            # Implementer logikk for gjentakelse eller fallback-strategi
-            print(f"Error executing tool {tool_name} at {endpoint}: {str(e)}")
-            raise
-```
-
-I den foregående koden har vi:
-
-- Opprettet en `McpToolRouter`-klasse som håndterer verktøyruting basert på forespørselsanalyse, regionale endepunkter og versjonsstøtte.
-- Registrert tilgjengelige verktøyendepunkter og regionale endepunkter for global distribusjon.
-- Implementert dynamisk rutingslogikk som velger riktig endepunkt basert på brukerkontekst, slik som region og krav til datalokalisering.
-- Implementert versjonsstøtte for verktøy, som lar brukere spesifisere hvilken versjon av et verktøy de ønsker å bruke.
-- Brukt asynkrone HTTP-forespørsler for å utføre verktøykall og håndtere svar.
-
-</details>
-
-## Sampling- og rutearkitektur i MCP
-
-Sampling er en kritisk komponent i Model Context Protocol (MCP) som muliggjør effektiv behandling og ruting av forespørsler. Det innebærer å analysere innkommende forespørsler for å avgjøre hvilken modell eller tjeneste som best kan håndtere dem, basert på ulike kriterier som innholdstype, brukerkontekst og systembelastning.
-
-Sampling og ruting kan kombineres for å skape en robust arkitektur som optimaliserer ressursutnyttelsen og sikrer høy tilgjengelighet. Samplingsprosessen kan brukes til å klassifisere forespørsler, mens ruting dirigerer disse til riktige modeller eller tjenester.
-
-Diagrammet under illustrerer hvordan sampling og ruting fungerer sammen i en omfattende MCP-arkitektur:
-
-```mermaid
-flowchart TB
-    Client([MCP-klient])
-    
-    subgraph "Forespørselsbehandling"
-        Router{Forespørselsruter}
-        Analyzer[Innholdsanalyse]
-        Sampler[Samplingkonfigurator]
-    end
-    
-    subgraph "Serverutvalg"
-        LoadBalancer{Lastbalanserer}
-        ModelSelector[Modellvelger]
-        ServerPool[(Serverbasseng)]
-    end
-    
-    subgraph "Modellbehandling"
-        ModelA[Spesialisert Modell A]
-        ModelB[Spesialisert Modell B]
-        ModelC[Generell Modell]
-    end
-    
-    subgraph "Verktøyutførelse"
-        ToolRouter{Verktøyruter}
-        ToolRegistryA[(Primære Verktøy)]
-        ToolRegistryB[(Regionale Verktøy)]
-    end
-    
-    Client -->|Forespørsel| Router
-    Router -->|Analyser| Analyzer
-    Analyzer -->|Konfigurer| Sampler
-    Router -->|Ruter forespørsel| LoadBalancer
-    LoadBalancer --> ServerPool
-    ServerPool --> ModelSelector
-    ModelSelector --> ModelA
-    ModelSelector --> ModelB
-    ModelSelector --> ModelC
-    
-    ModelA -->|Verktøysamtaler| ToolRouter
-    ModelB -->|Verktøysamtaler| ToolRouter
-    ModelC -->|Verktøysamtaler| ToolRouter
-    
-    ToolRouter --> ToolRegistryA
-    ToolRouter --> ToolRegistryB
-    
-    ToolRegistryA -->|Resultater| ModelA
-    ToolRegistryA -->|Resultater| ModelB
-    ToolRegistryA -->|Resultater| ModelC
-    ToolRegistryB -->|Resultater| ModelA
-    ToolRegistryB -->|Resultater| ModelB
-    ToolRegistryB -->|Resultater| ModelC
-    
-    ModelA -->|Svar| Client
-    ModelB -->|Svar| Client
-    ModelC -->|Svar| Client
-    
-    style Client fill:#d5e8f9,stroke:#333
-    style Router fill:#f9d5e5,stroke:#333
-    style LoadBalancer fill:#f9d5e5,stroke:#333
-    style ToolRouter fill:#f9d5e5,stroke:#333
-    style ModelA fill:#c2f0c2,stroke:#333
-    style ModelB fill:#c2f0c2,stroke:#333
-    style ModelC fill:#c2f0c2,stroke:#333
-```
-
-## Hva er det neste
-
-- [5.6 Sampling](../mcp-sampling/README.md)
+**Forrige:** [eksplisitt kontekst](../mcp-root-contexts/README.md) ·
+**Neste:** [kalle en modell direkte](../mcp-sampling/README.md).
 
 ---
 

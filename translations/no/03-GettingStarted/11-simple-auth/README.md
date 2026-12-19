@@ -1,25 +1,44 @@
 # Enkel autentisering
 
-MCP SDK-er støtter bruk av OAuth 2.1 som, for å være ærlig, er en ganske involvert prosess som innebærer konsepter som autorisasjonsserver, ressursserver, sending av legitimasjon, mottak av en kode, bytte av koden mot en bærertoken til du endelig kan hente ressursdataene dine. Hvis du ikke er vant til OAuth, som er en flott ting å implementere, er det en god idé å starte med et grunnleggende nivå av autentisering og bygge opp til bedre og bedre sikkerhet. Derfor eksisterer dette kapitlet, for å bygge deg opp til mer avansert autentisering.
+Denne leksjonen tar for seg [MCP-spesifikasjonen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Autentisering, hva mener vi?
+**Nivå:** Middels. **Anslått tidsbruk:** 60–120 minutter, oppsett ikke medregnet.
+**Forutsetning:** [MCP-sikkerhet](../../02-Security/README.md) og en fungerende
+lokal MCP-server.
 
-Autentisering er en forkortelse for autentisering og autorisasjon. Tanken er at vi må gjøre to ting:
+**Læringsløp:** [Forrige: MCP-sikkerhet](../../02-Security/README.md) |
+[Neste: OAuth for MCP](../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
-- **Autentisering**, som er prosessen med å finne ut om vi lar en person komme inn i huset vårt, at de har rett til å være "her", altså ha tilgang til ressursserveren vår hvor MCP Server-funksjonene våre ligger.
-- **Autorisasjon**, er prosessen med å finne ut om en bruker skal ha tilgang til de spesifikke ressursene de ber om, for eksempel disse ordrene eller disse produktene, eller om de har tillatelse til å lese innholdet, men ikke slette som et annet eksempel.
+Denne leksjonen introduserer legitimasjon og validering av tokener før OAuth-
+leksjonen. En autorisasjonsserver utsteder tilgangstokener; MCP-serveren er en
+ressursserver som validerer dem før den gir tilgang. Python-eksemplet
+krever en ekstern utsteder. TypeScript-eksemplene bruker lokale undervisnings-
+legitimasjonsopplysninger og er ikke en fullstendig OAuth-implementering.
+
+## Hva mener vi med autentisering?
+
+Auth er en forkortelse for autentisering og autorisasjon. Tanken er at vi må gjøre to ting:
+
+- **Autentisering** fastslår identiteten til den som gjør forespørselen.
+- **Autorisasjon**, er prosessen med å finne ut om en bruker skal ha tilgang til de bestemte ressursene vedkommende ber om, for eksempel disse ordrene eller produktene, eller om brukeren kan lese innholdet, men ikke slette det.
 
 ## Legitimasjon: hvordan vi forteller systemet hvem vi er
 
-Vel, de fleste webutviklere begynner å tenke i termer av å gi serveren en legitimasjon, vanligvis en hemmelighet som sier om de har lov til å være her, altså "Autentisering". Denne legitimasjonen er vanligvis en base64-kodet versjon av brukernavn og passord eller en API-nøkkel som entydig identifiserer en spesifikk bruker.
+En klient presenterer legitimasjon for en server. Eksempler er et passord, en API-
+nøkkel eller et tilgangstoken. En API-nøkkel eller et bearer-token identifiserer ikke nødvendigvis
+en bestemt person.
 
-Dette innebærer å sende den via en header kalt "Authorization" slik:
+Dette innebærer å sende den via en header med navnet «Authorization», slik:
 
-```json
-{ "Authorization": "secret123" }
+```http
+Authorization: Bearer secret123
 ```
 
-Dette kalles vanligvis grunnleggende autentisering. Hvordan den overordnede flyten da fungerer er på følgende måte:
+Dette viser en bearer-legitimasjon i et enkelt eksempel, ikke HTTP Basic-autentisering. Basic bruker en annen header-form, `Authorization: Basic <base64(username:password)>`. Hardkod aldri noen av typene hemmeligheter i en faktisk applikasjon. Den overordnede flyten fungerer slik:
+
+Brukeren ber klienten om data. Klienten sender forespørselen og
+legitimasjonen sin til serveren. Serveren returnerer enten data eller svarer med
+401 når legitimasjonen ikke er gyldig.
 
 ```mermaid
 sequenceDiagram
@@ -27,545 +46,488 @@ sequenceDiagram
    participant Client
    participant Server
 
-   User->>Client: vis meg data
-   Client->>Server: vis meg data, her er mine legitimasjoner
-   Server-->>Client: 1a, jeg kjenner deg, her er dine data
-   Server-->>Client: 1b, jeg kjenner deg ikke, 401 
+   User->>Client: show me data
+   Client->>Server: show me data, here's my credential
+   Server-->>Client: 1a, I know you, here's your data
+   Server-->>Client: 1b, I don't know you, 401 
 ```
 
-Nå som vi forstår hvordan det fungerer fra et flytperspektiv, hvordan implementerer vi det? Vel, de fleste webservere har et konsept som heter middleware, en kodebit som kjører som en del av forespørselen som kan verifisere legitimasjon, og hvis legitimasjonen er gyldig kan la forespørselen passere. Hvis forespørselen ikke har gyldig legitimasjon får du en autentiseringsfeil. La oss se hvordan dette kan implementeres:
+Et autentiseringslag kontrollerer legitimasjonen før MCP-behandleren kjøres.
+Den [Python-øvelsen](#-2--implement-a-middleware-for-the-server) konfigurerer
+SDK-en til å validere tokener fra utstederen og kreve omfanget `Admin.Write` .
+Den kontrollerer også at en forespørsel uten legitimasjon får en 401-utfordring.
+TypeScript [klientøvelsen](#-3--send-web-request-with-credential-via-header)
+sender et bearer-token til den lokale undervisningsserveren.
 
-**Python**
+Det grunnleggende Python-eksemplet krever `mcp:read` i stedet; be om et token med omfanget
+som serveren du kjører, krever.
 
-```python
-class AuthMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
-
-        has_header = request.headers.get("Authorization")
-        if not has_header:
-            print("-> Missing Authorization header!")
-            return Response(status_code=401, content="Unauthorized")
-
-        if not valid_token(has_header):
-            print("-> Invalid token!")
-            return Response(status_code=403, content="Forbidden")
-
-        print("Valid token, proceeding...")
-       
-        response = await call_next(request)
-        # legg til eventuelle kundehoder eller endre svaret på en eller annen måte
-        return response
-
-
-starlette_app.add_middleware(CustomHeaderMiddleware)
-```
-
-Her har vi:
-
-- Opprettet en middleware kalt `AuthMiddleware` hvor dens `dispatch`-metode blir kalt av webserveren.
-- Lagt til middleware i webserveren:
-
-    ```python
-    starlette_app.add_middleware(AuthMiddleware)
-    ```
-
-- Skrevet valideringslogikk som sjekker om Authorization-headeren er til stede og om hemmeligheten som sendes er gyldig:
-
-    ```python
-    has_header = request.headers.get("Authorization")
-    if not has_header:
-        print("-> Missing Authorization header!")
-        return Response(status_code=401, content="Unauthorized")
-
-    if not valid_token(has_header):
-        print("-> Invalid token!")
-        return Response(status_code=403, content="Forbidden")
-    ```
-
-    hvis hemmeligheten er til stede og gyldig lar vi forespørselen passere ved å kalle `call_next` og returnerer responsen.
-
-    ```python
-    response = await call_next(request)
-    # legg til eventuelle kundehoder eller endre svaret på noen måte
-    return response
-    ```
-
-Slik det fungerer er at hvis en webforespørsel gjøres mot serveren vil middleware bli kalt, og gitt implementeringen vil den enten la forespørselen passere eller returnere en feil som indikerer at klienten ikke har lov til å fortsette.
-
-**TypeScript**
-
-Her lager vi en middleware med det populære rammeverket Express og griper inn forespørselen før den når MCP Server. Her er koden for det:
-
-```typescript
-function isValid(secret) {
-    return secret === "secret123";
-}
-
-app.use((req, res, next) => {
-    // 1. Autorisasjonsheader til stede?
-    if(!req.headers["Authorization"]) {
-        res.status(401).send('Unauthorized');
-    }
-    
-    let token = req.headers["Authorization"];
-
-    // 2. Sjekk gyldighet.
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-    }
-
-   
-    console.log('Middleware executed');
-    // 3. Sender forespørselen videre til neste steg i forespørselsprosessen.
-    next();
-});
-```
-
-I denne koden gjør vi:
-
-1. Sjekker om Authorization-headeren i det hele tatt er til stede, hvis ikke sender vi en 401-feil.
-2. Sikrer at legitimasjonen/token er gyldig, hvis ikke sender vi en 403-feil.
-3. Til slutt sender vi forespørselen videre i forespørselsrøret og returnerer den etterspurte ressursen.
+Serveren avviser manglende eller ugyldig legitimasjon med 401. En gyldig legitimasjon
+uten tilstrekkelige tillatelser kan få svaret 403.
 
 ## Øvelse: Implementer autentisering
 
-La oss ta vår kunnskap og prøve å implementere det. Her er planen:
+La oss bruke kunnskapen vår og prøve å implementere dette. Her er planen:
 
 Server
 
-- Lag en webserver og MCP-instans.
-- Implementer en middleware for serveren.
+- Opprett en webserver og en MCP-instans.
+- Implementer mellomvare for serveren.
 
-Klient
+Klient 
 
-- Send webforespørsel, med legitimasjon, via header.
+- Send en webforespørsel med legitimasjon via en header.
 
-### -1- Lag en webserver og MCP-instans
+### -1- Opprett en webserver og en MCP-instans
 
-> [!WARNING]
-> TypeScript-eksempelet under sikter mot MCP `2025-11-25`. Det sporer transport
-> med `mcp-session-id` og er ikke et nåværende `2026-07-28` transporteksempel. MCP
-> `2026-07-28` fjerner `initialize`-håndtrykket og protokollsesjons-ID; nye
-> implementeringer bruker selvinnholdende forespørsler. Se
-> [Hva som er endret i MCP: Spesifikasjonen 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md).
+> [!NOTE]
+> TypeScript-eksemplene bruker modulær SDK 2.4.0 med autentiserte,
+> selvstendige `2026-07-28` forespørsler. Det finnes ingen initialiseringshåndtrykk
+> eller protokolløkt-ID. Se
+> [Hva er nytt i MCP: Spesifikasjonen fra 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md).
 
-I vårt første steg må vi lage webserverinstansen og MCP Serveren.
+I det første trinnet må vi opprette webserverinstansen og MCP-serveren.
 
 **Python**
 
-Her lager vi en MCP server-instans, oppretter en starlette web-app og hoster den med uvicorn.
+Opprett en MCP-server med autentiseringsgrensesnittene i Python SDK 2.3.0
+og kjør den tilstandsløse HTTP-appen. Følg
+[oppsettet for det grunnleggende eksemplet](./code/basic/python/README.md) eller
+[oppsettet for løsningen](./solution/python/README.md) i et eget miljø.
 
 ```python
-# oppretter MCP-server
+"""An OAuth protected MCP resource server; tokens come from an external issuer."""
 
-app = FastMCP(
-    name="MCP Resource Server",
-    instructions="Resource Server that validates tokens via Authorization Server introspection",
-    host=settings["host"],
-    port=settings["port"],
-    debug=True
+from datetime import datetime, timezone
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+from pydantic import AnyHttpUrl
+from mcp.server import MCPServer
+from mcp.server.auth.settings import AuthSettings
+from mcp.server.transport_security import TransportSecuritySettings
+
+from util import JWTVerifier
+
+
+def create_server(issuer: str, resource: str, jwks_url: str) -> MCPServer:
+    """Configure the verifier and RFC 9728 metadata together."""
+    server = MCPServer(
+        "Protected clock",
+        token_verifier=JWTVerifier(issuer, resource, jwks_url),
+        auth=AuthSettings(
+            issuer_url=AnyHttpUrl(issuer),
+            resource_server_url=AnyHttpUrl(resource),
+            required_scopes=["Admin.Write"],
+            validate_token_resource=True,
+        ),
+    )
+
+    @server.tool()
+    def get_time() -> dict[str, str | float]:
+        """Return the current UTC time to authorized callers."""
+        now = datetime.now(timezone.utc)
+        return {"current_time": now.isoformat(), "timezone": "UTC", "timestamp": now.timestamp()}
+
+    return server
+
+
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
 )
 
-# oppretter starlette nettapp
-starlette_app = app.streamable_http_app()
 
-# serverer app via uvicorn
-async def run(starlette_app):
-    import uvicorn
-    config = uvicorn.Config(
-            starlette_app,
-            host=app.settings.host,
-            port=app.settings.port,
-            log_level=app.settings.log_level.lower(),
-        )
-    server = uvicorn.Server(config)
-    await server.serve()
-
-run(starlette_app)
+if __name__ == "__main__":
+    load_dotenv(Path(__file__).with_name(".env"))
+    mcp = create_server(os.environ["OAUTH_ISSUER"], os.environ["MCP_RESOURCE"], os.environ["OAUTH_JWKS_URL"])
+    mcp.run(
+        transport="streamable-http", host="127.0.0.1", port=8000,
+        stateless_http=True, transport_security=security,
+    )
 ```
 
-I denne koden:
+I denne koden gjør vi følgende:
 
-- Oppretter MCP Serveren.
-- Konstruerer starlette web-appen fra MCP Serveren, `app.streamable_http_app()`.
-- Host og server web-appen ved bruk av uvicorn `server.serve()`.
+- Konfigurerer verifikatoren, obligatorisk omfang og metadata for beskyttede ressurser.
+- Registrerer et klokkeverktøy og kjører serveren på loopback med Host- og Origin-kontroller.
 
 **TypeScript**
 
-Her lager vi en MCP Server-instans.
+Her oppretter vi en MCP Server-instans.
 
 ```typescript
-const server = new McpServer({
-      name: "example-server",
-      version: "1.0.0"
-    });
-
-    // ... sett opp serverressurser, verktøy og prompt ...
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { toNodeHandler } from "@modelcontextprotocol/node";
 ```
 
-Denne MCP Server-opprettelsen må skje innenfor vår POST /mcp-rutedefinisjon, så la oss ta koden over og flytte den slik:
+Bruk `createMcpHandler` til å opprette en ny server for hver forespørsel. Autentiser før videresending til `toNodeHandler`; ikke lagre transportobjekter for økter:
 
 ```typescript
-import express from "express";
-import { randomUUID } from "node:crypto";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js"
+import { createServer } from "node:http";
+import { timingSafeEqual } from "node:crypto";
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { localhostHostValidation, toNodeHandler } from "@modelcontextprotocol/node";
 
-const app = express();
-app.use(express.json());
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN to a random local teaching token");
+const expected = Buffer.from(`Bearer ${token}`);
+const port = Number(process.env.PORT ?? 8000);
+const allowedOrigins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
+const validHost = localhostHostValidation();
+const handler = toNodeHandler(createMcpHandler(() => {
+  const server = new McpServer({ name: "example-server", version: "1.0.0" });
+  server.registerTool("get-current-time", { description: "Get the current UTC time" }, async () => ({
+    content: [{ type: "text", text: new Date().toISOString() }],
+  }));
+  return server;
+}, { legacy: "reject" }), { onerror: console.error });
 
-// Kart for å lagre transporter etter økt-ID
-const transports: { [sessionId: string]: StreamableHTTPServerTransport } = {};
-
-// Håndtere POST-forespørsler for klient-til-server kommunikasjon
-app.post('/mcp', async (req, res) => {
-  // Sjekk for eksisterende økt-ID
-  const sessionId = req.headers['mcp-session-id'] as string | undefined;
-  let transport: StreamableHTTPServerTransport;
-
-  if (sessionId && transports[sessionId]) {
-    // Gjenbruk eksisterende transport
-    transport = transports[sessionId];
-  } else if (!sessionId && isInitializeRequest(req.body)) {
-    // Ny initialiseringsforespørsel
-    transport = new StreamableHTTPServerTransport({
-      sessionIdGenerator: () => randomUUID(),
-      onsessioninitialized: (sessionId) => {
-        // Lagre transporten etter økt-ID
-        transports[sessionId] = transport;
-      },
-      // DNS rebinding-beskyttelse er som standard deaktivert for bakoverkompatibilitet. Hvis du kjører denne serveren
-      // lokalt, sørg for å sette:
-      // enableDnsRebindingProtection: true,
-      // allowedHosts: ['127.0.0.1'],
-    });
-
-    // Rydd opp i transport når den stenges
-    transport.onclose = () => {
-      if (transport.sessionId) {
-        delete transports[transport.sessionId];
-      }
-    };
-    const server = new McpServer({
-      name: "example-server",
-      version: "1.0.0"
-    });
-
-    // ... sette opp serverressurser, verktøy og meldinger ...
-
-    // Koble til MCP-serveren
-    await server.connect(transport);
-  } else {
-    // Ugyldig forespørsel
-    res.status(400).json({
-      jsonrpc: '2.0',
-      error: {
-        code: -32000,
-        message: 'Bad Request: No valid session ID provided',
-      },
-      id: null,
-    });
+createServer(async (req, res) => {
+  if (!validHost(req, res)) return;
+  if (req.headers.origin && !allowedOrigins.has(req.headers.origin)) {
+    res.writeHead(403).end("Forbidden origin");
     return;
   }
-
-  // Håndtere forespørselen
-  await transport.handleRequest(req, res, req.body);
-});
-
-// Gjenbrukbar håndterer for GET- og DELETE-forespørsler
-const handleSessionRequest = async (req: express.Request, res: express.Response) => {
-  const sessionId = req.headers['mcp-session-id'] as string | undefined;
-  if (!sessionId || !transports[sessionId]) {
-    res.status(400).send('Invalid or missing session ID');
+  const supplied = Buffer.from(req.headers.authorization ?? "");
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+    res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-mcp-lesson"' }).end("Unauthorized");
     return;
   }
-  
-  const transport = transports[sessionId];
-  await transport.handleRequest(req, res);
-};
-
-// Håndtere GET-forespørsler for server-til-klient varslinger via SSE
-app.get('/mcp', handleSessionRequest);
-
-// Håndtere DELETE-forespørsler for øktslutt
-app.delete('/mcp', handleSessionRequest);
-
-app.listen(3000);
+  if (req.url !== "/mcp") { res.writeHead(404).end("Not found"); return; }
+  await handler(req, res);
+}).listen(port, "127.0.0.1", () => console.error(`MCP listening on http://127.0.0.1:${port}/mcp`));
 ```
 
-Nå ser du hvordan MCP Server-opprettelsen ble flyttet inn i `app.post("/mcp")`.
+Behandleren håndterer moderne HTTP per forespørsel. Den initialiserer ikke økter eller åpner frittstående GET-strømmer.
 
-La oss gå videre til neste steg med å lage middleware så vi kan validere den innkommende legitimasjonen.
+Deretter validerer du den innkommende legitimasjonen før MCP-forespørsler behandles.
 
-### -2- Implementer en middleware for serveren
+### -2- Implementer mellomvare for serveren
 
-La oss gå videre til middleware-delen nå. Her lager vi en middleware som leter etter en legitimasjon i `Authorization`-headeren og validerer den. Hvis den er akseptabel vil forespørselen fortsette å gjøre det den skal (f.eks. liste verktøy, lese en ressurs eller hvilken som helst MCP-funksjonalitet klienten ba om).
+Autentiseringslaget kontrollerer headeren `Authorization` før en forespørsel
+kan liste opp verktøy, lese en ressurs eller kalle en annen MCP-funksjon. Python SDK
+tilbyr dette laget; TypeScript-eksemplet utfører sin egen lokale tokenkontroll.
 
 **Python**
 
-For å lage middleware må vi lage en klasse som arver fra `BaseHTTPMiddleware`. Det er to interessante deler:
-
-- Forespørselen `request`, som vi leser header-informasjonen fra.
-- `call_next` callbacken vi må kalle hvis klienten har medbrakt en legitimasjon vi godtar.
-
-Først må vi håndtere tilfellet at `Authorization`-headeren mangler:
+SDK-en leverer autentiseringslaget. Kontroller en
+forespørsel som utelater `Authorization` headeren, mens serveren kjører:
 
 ```python
-has_header = request.headers.get("Authorization")
+import httpx2
 
-# ingen overskrift til stede, avvis med 401, ellers fortsett.
-if not has_header:
-    print("-> Missing Authorization header!")
-    return Response(status_code=401, content="Unauthorized")
+response = httpx2.post(
+    "http://127.0.0.1:8000/mcp",
+    headers={
+        "Accept": "application/json, text/event-stream",
+        "MCP-Protocol-Version": "2026-07-28",
+        "Mcp-Method": "server/discover",
+    },
+    json={
+        "jsonrpc": "2.0", "id": 1, "method": "server/discover",
+        "params": {"_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {},
+        }},
+    },
+)
+assert response.status_code == 401
+assert "resource_metadata=" in response.headers["WWW-Authenticate"]
 ```
 
-Her sender vi en 401 unauthorized-melding siden klienten feiler i autentiseringen.
+Her sender vi en 401-melding om uautorisert tilgang fordi klienten ikke består autentiseringen.
 
-Neste, hvis en legitimasjon ble sendt inn, må vi sjekke gyldigheten slik:
+Ugyldig legitimasjon skal også gi 401 Unauthorized. Gyldig legitimasjon
+uten tilstrekkelige tillatelser kan få 403 Forbidden. Konfigurer SDK-verifikatoren:
 
 ```python
- if not valid_token(has_header):
-    print("-> Invalid token!")
-    return Response(status_code=403, content="Forbidden")
+import os
+from pydantic import AnyHttpUrl
+from mcp.server import MCPServer
+from mcp.server.auth.settings import AuthSettings
+# Use the verifier in solution/python/util.py, not a fixed-token lookup.
+from util import JWTVerifier
+
+issuer = os.environ["OAUTH_ISSUER"]
+resource = os.environ["MCP_RESOURCE"]
+server = MCPServer(
+    "Protected clock",
+    token_verifier=JWTVerifier(issuer, resource, os.environ["OAUTH_JWKS_URL"]),
+    auth=AuthSettings(
+        issuer_url=AnyHttpUrl(issuer), resource_server_url=AnyHttpUrl(resource),
+        required_scopes=["Admin.Write"], validate_token_resource=True,
+    ),
+)
 ```
 
-Merk hvordan vi sender en 403 forbidden-melding ovenfor. La oss se hele middleware-eksempelet nedenfor som implementerer alt vi nevnte:
+Implementeringen `JWTVerifier` i løsningen validerer utstederen,
+målgruppen, signaturen, utløpstiden og obligatoriske krav ved hjelp av utstederens JWKS
+(JSON Web Key Set):
 
 ```python
-class AuthMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
+"""Verify access tokens with the configured authorization server's JWKS."""
 
-        has_header = request.headers.get("Authorization")
-        if not has_header:
-            print("-> Missing Authorization header!")
-            return Response(status_code=401, content="Unauthorized")
+import asyncio
+import logging
+from urllib.parse import urlparse
 
-        if not valid_token(has_header):
-            print("-> Invalid token!")
-            return Response(status_code=403, content="Forbidden")
+import jwt
+from jwt import PyJWKClient
+from jwt.exceptions import InvalidTokenError, PyJWKClientError
+from mcp.server.auth.provider import AccessToken, TokenVerifier
 
-        print("Valid token, proceeding...")
-        print(f"-> Received {request.method} {request.url}")
-        response = await call_next(request)
-        response.headers['Custom'] = 'Example'
-        return response
+logger = logging.getLogger(__name__)
 
+
+class JWTVerifier(TokenVerifier):
+    """An SDK TokenVerifier using RS256, issuer, audience, expiry and scopes."""
+
+    def __init__(self, issuer: str, resource: str, jwks_url: str) -> None:
+        parsed = urlparse(jwks_url)
+        if parsed.scheme != "https" and not (
+            parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost"}
+        ):
+            raise ValueError("JWKS requires HTTPS (HTTP is allowed only on loopback)")
+        self.issuer = issuer
+        self.resource = resource
+        self.keys = PyJWKClient(jwks_url, timeout=10)
+
+    async def verify_token(self, token: str) -> AccessToken | None:
+        try:
+            key = await asyncio.to_thread(self.keys.get_signing_key_from_jwt, token)
+            claims = jwt.decode(
+                token, key.key, algorithms=["RS256"],
+                issuer=self.issuer, audience=self.resource,
+                options={"require": ["iss", "aud", "exp", "iat", "sub", "client_id", "scope"]},
+            )
+            if not all(isinstance(claims[name], str) and claims[name] for name in (
+                "iss", "sub", "client_id",
+            )) or not isinstance(claims["scope"], str):
+                raise jwt.InvalidTokenError("Invalid identity or scope claims")
+            return AccessToken(
+                token=token, client_id=claims["client_id"], subject=claims["sub"],
+                scopes=claims["scope"].split(), expires_at=int(claims["exp"]),
+                resource=self.resource, claims=claims,
+            )
+        except (InvalidTokenError, PyJWKClientError, ValueError, TypeError):
+            logger.warning("Access token verification failed")
+            return None
 ```
 
-Flott, men hva med `valid_token`-funksjonen? Her er den:
-
-```python
-# IKKE bruk til produksjon - forbedre det !!
-def valid_token(token: str) -> bool:
-    # fjern "Bearer " prefikset
-    if token.startswith("Bearer "):
-        token = token[7:]
-        return token == "secret-token"
-    return False
-```
-
-Dette bør selvsagt forbedres.
-
-VIKTIG: Du bør ALDRI ha hemmeligheter som dette i kode. Du bør ideelt hente verdien å sammenligne med fra en datakilde eller fra en IDP (identitetstjenesteleverandør) eller enda bedre, la IDP gjøre valideringen.
+Ikke legg legitimasjon i kildekoden. Konfigurer den betrodde utstederen og
+nøklene via en betrodd distribusjonskonfigurasjon.
 
 **TypeScript**
 
-For å implementere dette med Express må vi kalle `use`-metoden som tar middleware-funksjoner.
+Node HTTP-serveren ovenfor kontrollerer legitimasjonen før forespørsler videresendes.
 
+Vi må gjøre følgende:
 
-Vi trenger å:
+- Bruke request-variabelen til å kontrollere den angitte legitimasjonen i `Authorization` egenskapen.
+- Validere legitimasjonen, og hvis den er gyldig, la forespørselen fortsette slik at MCP-forespørselen fra klienten utfører det den skal (for eksempel liste opp verktøy, lese en ressurs eller utføre noe annet MCP-relatert).
 
-- Samhandle med request-variabelen for å sjekke oppgitt legitimasjon i `Authorization`-egenskapen.
-- Validere legitimasjonen, og hvis gyldig la requesten fortsette slik at klientens MCP-request gjør det den skal (f.eks liste verktøy, lese ressurser eller hva enn som er MCP-relatert).
-
-Her sjekker vi om `Authorization`-headeren er tilstede, og hvis ikke stopper vi requesten fra å gå gjennom:
+Krev først et undervisningstoken på serversiden ved oppstart:
 
 ```typescript
-if(!req.headers["authorization"]) {
-    res.status(401).send('Unauthorized');
-    return;
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN before starting the server");
+```
+
+Sammenlign deretter forespørselens legitimasjon, og avvis manglende eller ugyldig legitimasjon:
+
+```typescript
+const supplied = Buffer.from(req.headers.authorization ?? "");
+if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+  res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-mcp-lesson"' }).end("Unauthorized");
+  return;
 }
 ```
 
-Hvis headeren ikke sendes i det hele tatt, får du en 401.
+Ugyldig legitimasjon gir 401. Gyldig legitimasjon som ikke gir tilstrekkelige tillatelser for en operasjon, gir 403.
 
-Deretter sjekker vi om legitimasjonen er gyldig, hvis ikke stopper vi requesten igjen, men med en litt annen melding:
-
-```typescript
-if(!isValid(token)) {
-    res.status(403).send('Forbidden');
-    return;
-} 
-```
-
-Legg merke til at du nå får en 403-feil.
-
-Her er hele koden:
+En godkjent forespørsel sendes videre til MCP-behandleren:
 
 ```typescript
-app.use((req, res, next) => {
-    console.log('Request received:', req.method, req.url, req.headers);
-    console.log('Headers:', req.headers["authorization"]);
-    if(!req.headers["authorization"]) {
-        res.status(401).send('Unauthorized');
-        return;
-    }
-    
-    let token = req.headers["authorization"];
-
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-        return;
-    }  
-
-    console.log('Middleware executed');
-    next();
-});
+// Only authenticated requests reach this adapter.
+await handler(req, res);
 ```
 
-Vi har satt opp webserveren til å akseptere en middleware som sjekker legitimasjonen klienten forhåpentligvis sender oss. Hva med klienten selv?
+Vi har satt opp webserveren til å godta mellomvare som kontrollerer legitimasjonen klienten forhåpentligvis sender oss. Men hva med selve klienten?
 
-### -3- Send nettforespørsel med legitimasjon via header
+### -3- Send en webforespørsel med legitimasjon via en header
 
-Vi må sikre at klienten sender legitimasjonen gjennom headeren. Siden vi skal bruke en MCP-klient for dette, må vi finne ut hvordan det gjøres.
+Vi må sørge for at klienten sender legitimasjonen i headeren. Siden vi skal bruke en MCP-klient til dette, må vi finne ut hvordan det gjøres.
 
 **Python**
 
-For klienten må vi sende en header med legitimasjonen slik:
+For klienten må vi sende en header med legitimasjonen vår, slik:
 
 ```python
-# IKKE hardkod verdien, ha den minst i en miljøvariabel eller en sikrere lagring
-token = "secret-token"
+"""Use an issuer-provided token bound to this MCP resource (RFC 8707)."""
 
-async with streamablehttp_client(
-        url = f"http://localhost:{port}/mcp",
-        headers = {"Authorization": f"Bearer {token}"}
-    ) as (
-        read_stream,
-        write_stream,
-        session_callback,
-    ):
-        async with ClientSession(
-            read_stream,
-            write_stream
-        ) as session:
-            await session.initialize()
-      
-            # TODO, hva du ønsker gjort i klienten, f.eks. liste verktøy, kalle verktøy osv.
+import asyncio
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+import httpx2
+from mcp import Client
+from mcp.client.streamable_http import streamable_http_client
+from mcp.types import DiscoverResult
+
+
+async def main(env_file: Path | None = None) -> None:
+    load_dotenv(env_file or Path(__file__).with_name(".env"))
+    async with httpx2.AsyncClient(
+        headers={"Authorization": f"Bearer {os.environ['MCP_ACCESS_TOKEN']}"},
+        timeout=httpx2.Timeout(30, read=300),
+    ) as http:
+        transport = streamable_http_client(os.environ["MCP_RESOURCE"], http_client=http)
+        async with Client(transport, mode="2026-07-28") as client:
+            discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+            client.session.adopt(discovery)
+            result = await client.call_tool("get_time", {})
+            if result.is_error:
+                raise RuntimeError(str(result.content))
+            print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
-Legg merke til hvordan vi fyller `headers`-egenskapen slik: ` headers = {"Authorization": f"Bearer {token}"}`.
+Legg merke til hvordan vi fyller ut `headers` egenskapen til HTTP-klienten, slik `headers={"Authorization": f"Bearer {token}"}`. I Python SDK 2.x konfigureres headere, tidsavbrudd og autentisering på `httpx2.AsyncClient` som du sender til `streamable_http_client`.
 
 **TypeScript**
 
 Vi kan løse dette i to trinn:
 
-1. Fyll et konfigurasjonsobjekt med legitimasjonen vår.
+1. Fyll ut et konfigurasjonsobjekt med legitimasjonen vår.
 2. Send konfigurasjonsobjektet til transporten.
 
 ```typescript
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 
-// IKKE hardkod verdien som vist her. Ha det minst som en miljøvariabel og bruk noe som dotenv (i utviklingsmodus).
-let token = "secret123"
-
-// definer et klient transportvalg-objekt
-let options: StreamableHTTPClientTransportOptions = {
-  sessionId: sessionId,
-  requestInit: {
-    headers: {
-      "Authorization": "secret123"
-    }
-  }
-};
-
-// send valg-objektet til transporten
-async function main() {
-   const transport = new StreamableHTTPClientTransport(
-      new URL(serverUrl),
-      options
-   );
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN to the same local teaching token as the server");
+const client = new Client({ name: "example-client", version: "1.0.0" }, {
+  versionNegotiation: { mode: { pin: "2026-07-28" } },
+});
+try {
+  await client.connect(new StreamableHTTPClientTransport(new URL("http://127.0.0.1:8000/mcp"), {
+    requestInit: { headers: { Authorization: `Bearer ${token}` } },
+  }));
+  console.log("Available tools:", (await client.listTools()).tools.map(tool => tool.name));
+  console.log("Tool result:", await client.callTool({ name: "get-current-time", arguments: {} }));
+} finally {
+  await client.close();
+}
 ```
 
-Her ser du over hvordan vi måtte lage et `options`-objekt og plassere headerne våre under `requestInit`-egenskapen.
+Her ser du hvordan vi ovenfor måtte opprette et `options` objekt og plassere headerne under `requestInit` egenskapen.
 
-VIKTIG: Hvordan kan vi forbedre dette fra nå av? Vel, dagens implementasjon har noen utfordringer. For det første er det ganske risikabelt å sende legitimasjon på denne måten med mindre du i det minste har HTTPS. Selv da kan legitimasjonen bli stjålet, så du trenger et system hvor du enkelt kan tilbakekalle token og legge til ekstra kontroller som hvor i verden det kommer fra, om forespørselen skjer altfor ofte (bot-aktig atferd), kort sagt, det er mange bekymringer. 
+VIKTIG: Hvordan kan vi forbedre dette videre? Den nåværende implementeringen har noen problemer. For det første er det ganske risikabelt å sende legitimasjon på denne måten hvis du ikke som et minimum bruker HTTPS. Selv da kan legitimasjonen bli stjålet, så du trenger et system der du enkelt kan tilbakekalle tokenet og legge til flere kontroller, for eksempel hvor i verden forespørselen kommer fra, og om den skjer altfor ofte (botlignende atferd), kort sagt finnes det en hel rekke ting å ta hensyn til. 
 
-Det bør sies at for veldig enkle APIer der du ikke vil at hvem som helst skal ringe APIet uten autentisering, er det vi har her en god start. 
+Dette lokale eksemplet er et utgangspunkt for læring, ikke et produksjonsklart
+autentiseringsdesign. Utforsk deretter JSON Web Token- (JWT-) formatet og de
+ekstra kontrollene som en tokenbasert løsning trenger.
 
-Med det sagt, la oss prøve å styrke sikkerheten litt ved å bruke et standardisert format som JSON Web Token, også kjent som JWT eller "JOT"-token.
+## JSON Web Tokens (JWT)
 
-## JSON Web Tokens, JWT
+En JWT inneholder krav og er ofte signert, slik at mottakeren kan kontrollere integriteten
+. En JWT alene autentiserer ikke den som gjør forespørselen eller garanterer sikker
+autorisasjon:
 
-Så, vi prøver å forbedre ting fra å sende veldig enkle legitimasjoner. Hva er de umiddelbare forbedringene vi får ved å adoptere JWT?
+- **Valider før bruk.** Kontroller signaturen, tillatte algoritmer, utstederen,
+  målgruppen, utløpstiden og eventuelle andre krav som policyen din krever. Å dekode et token
+  er ikke det samme som å validere det.
+- **Begrens tilgang.** Kontroller omfang eller roller for hver operasjon. Krav
+  håndhever ikke automatisk tillatelser, og en signert nyttelast er ikke nødvendigvis
+  kryptert.
+- **Beskytt legitimasjonen.** Bruk HTTPS utenfor lokal loopback, unngå å dele
+  tokener, og bruk korte gyldighetsperioder som passer til applikasjonen.
+- **Planlegg tilbakekalling.** Et selvstendig token gir ikke automatisk støtte for
+  tilbakekalling eller introspeksjon. Dette krever støtte fra identitetssystemet
+  og ressursserveren.
 
-- **Sikkerhetsforbedringer**. I basic auth sender du brukernavn og passord som en base64-kodet token (eller sender en API-nøkkel) om og om igjen, noe som øker risikoen. Med JWT sender du brukernavn og passord og får en token tilbake som også er tidsbegrenset, altså den utløper. JWT lar deg enkelt bruke finmasket tilgangskontroll med roller, scopes og rettigheter.
-- **Statelessness og skalerbarhet**. JWT-er er selvinnholdende, de bærer all brukerinfo og eliminerer behovet for å lagre server-side sesjonslagring. Token kan også valideres lokalt.
-- **Interoperabilitet og føderasjon**. JWT er sentralt i Open ID Connect og brukes med kjente identitetsleverandører som Entra ID, Google Identity og Auth0. De gjør det også mulig med single sign-on og mye mer, og er dermed egnet for bedriftsbruk.
-- **Modularitet og fleksibilitet**. JWT kan også brukes med API-gatewayer som Azure API Management, NGINX og flere. De støtter også autentiseringsscenarier og kommunikasjon mellom tjenester, inkludert imitasjon og delegasjon.
-- **Ytelse og caching**. JWT kan cache etter dekoding, noe som reduserer behovet for parsing. Dette hjelper spesielt med apper med høy trafikk da det forbedrer gjennomstrømning og reduserer belastning på valgt infrastruktur.
-- **Avanserte funksjoner**. De støtter også introspeksjon (sjekke gyldighet på server) og tilbakekalling (gjøre en token ugyldig).
+Identitetstilbydere kan utstede tokener som del av OAuth- og OpenID Connect-
+flyter. Denne lokale øvelsen viser hvordan tokener fungerer, ikke en fullstendig OAuth-flyt.
 
-Med alle disse fordelene, la oss se hvordan vi kan ta implementasjonen vår til neste nivå.
+## Utforsk validering av JWT
 
-## Gjøre basic auth om til JWT
+På et overordnet nivå må vi gjøre følgende endringer:
 
-Så, de endringene vi må gjøre på oversiktsnivå er å:
+- **Lære å konstruere et JWT-token** og klargjøre det for sending fra klienten til serveren.
+- **Validere et JWT-token**, og, hvis det er gyldig, gi klienten tilgang til ressursene våre.
+- **Sikker lagring av tokener**. Hvordan vi lagrer dette tokenet.
+- **Beskytt rutene**. Vi må beskytte rutene; i vårt tilfelle må vi beskytte rutene og bestemte MCP-funksjoner.
+- **Vurder fornyelse av tokener**. Et produksjonsklart identitetssystem kan utstede og rotere
+  oppfriskningstokener; denne lokale øvelsen implementerer ikke denne flyten.
 
-- **Lære å konstruere en JWT-token** og gjøre den klar til å sendes fra klient til server.
-- **Validere en JWT-token**, og hvis gyldig la klienten få tilgang til ressursene våre.
-- **Sikker lagring av token**. Hvordan vi lagrer denne tokenen.
-- **Beskytt rutene**. Vi må beskytte rutene, i vårt tilfelle må vi beskytte ruter og spesifikke MCP-funksjoner.
-- **Legg til refresh tokens**. Sørg for at vi lager tokens som er kortvarige, men refresh tokens som er langvarige som kan brukes til å skaffe nye tokens hvis de utløper. Sørg også for at det finnes et refresh-endepunkt og en rotasjonsstrategi.
+### -1- Konstruer et JWT-token
 
-### -1- Konstruer en JWT-token
+Først består et JWT-token av følgende deler:
 
-Først har en JWT-token følgende deler:
+- **header**, algoritmen som brukes, og tokentypen.
+- **payload**, krav, for eksempel sub (brukeren eller enheten tokenet representerer. I et autentiseringsscenario er dette vanligvis bruker-ID-en), exp (når det utløper) role (rollen)
+- **signature**, signert med en hemmelighet eller privat nøkkel.
 
-- **header**, algoritme brukt og tokentypen.
-- **payload**, claims, som sub (brukeren eller enheten token representerer. I et auth-scenario er dette vanligvis brukerid), exp (når den utløper) role (rollen)
-- **signatur**, signert med en hemmelighet eller privat nøkkel.
-
-For dette må vi konstruere header, payload og den kodede token.
+For å gjøre dette må vi konstruere headeren og nyttelasten, og deretter det kodede tokenet.
 
 **Python**
 
 ```python
+"""JWT mechanics only: a generated RSA key is not an OAuth authorization server."""
 
+from datetime import datetime, timedelta, timezone
+
+from cryptography.hazmat.primitives.asymmetric import rsa
 import jwt
-import jwt
-from jwt.exceptions import ExpiredSignatureError, InvalidTokenError
-import datetime
 
-# Hemmelig nøkkel brukt til å signere JWT
-secret_key = 'your-secret-key'
+ISSUER = "https://issuer.example/"
+RESOURCE = "http://127.0.0.1:8000/mcp"
 
-header = {
-    "alg": "HS256",
-    "typ": "JWT"
-}
 
-# brukerinfo og dens påstander og utløpstid
-payload = {
-    "sub": "1234567890",               # Emne (bruker-ID)
-    "name": "User Userson",                # Egendefinert påstand
-    "admin": True,                     # Egendefinert påstand
-    "iat": datetime.datetime.utcnow(),# Utstedt ved
-    "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=1)  # Utløp
-}
+def demonstrate() -> dict[str, object]:
+    """Sign and verify a short-lived, resource-bound RS256 token locally."""
+    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    now = datetime.now(timezone.utc)
+    token = jwt.encode(
+        {
+            "iss": ISSUER, "aud": RESOURCE, "sub": "learner", "client_id": "jwt-lab",
+            "scope": "mcp:read", "iat": now, "exp": now + timedelta(minutes=5),
+        },
+        private_key, algorithm="RS256", headers={"kid": "ephemeral-lab-key"},
+    )
+    return jwt.decode(
+        token, private_key.public_key(), algorithms=["RS256"],
+        issuer=ISSUER, audience=RESOURCE,
+        options={"require": ["iss", "aud", "sub", "iat", "exp", "client_id", "scope"]},
+    )
 
-# kode det
-encoded_jwt = jwt.encode(payload, secret_key, algorithm="HS256", headers=header)
+
+if __name__ == "__main__":
+    print(demonstrate())
 ```
 
-I koden over har vi:
+I koden ovenfor har vi:
 
-- Definert en header som bruker HS256 som algoritme og type til JWT.
-- Konstruert en payload som inneholder en subject eller brukerid, et brukernavn, en rolle, når token er utstedt og når den skal utløpe, dermed implementerer vi tidsbegrensningen vi nevnte tidligere. 
+- Signert et token med RS256 og en generert privat RSA-nøkkel.
+- Lagt til utsteder, målgruppe, subjekt, klient-ID, omfang, utstedelsestidspunkt og utløps-
+  krav, og deretter verifisert tokenet med den tilhørende offentlige nøkkelen.
 
 **TypeScript**
 
-Her trenger vi noen avhengigheter som hjelper oss å konstruere JWT-tokenen.
+Her trenger vi noen avhengigheter som hjelper oss med å konstruere JWT-tokenet.
+Følg [veiledningen for TypeScript-løsningen](./solution/typescript/README.md) for
+oppsett. Generatoren erstatter `.env.token` uten å skrive ut tokenet eller
+endre `.env`. Ikke del tokenet eller sjekk inn filen.
+På POSIX-systemer begrenser generatoren tilgang til nye og eksisterende tokenfiler til
+bare eieren før skriving. På Windows må du selv begrense filens ACL;
+POSIX-modusbitene beskytter ikke Windows-ACL-er.
 
 Avhengigheter
 
@@ -575,423 +537,304 @@ npm install jsonwebtoken
 npm install --save-dev @types/jsonwebtoken
 ```
 
-Nå som vi har det på plass, la oss lage header, payload og gjennom det lage den kodede token.
+Nå som dette er på plass, kan vi opprette headeren og nyttelasten og bruke dem til å lage det kodede tokenet.
 
 ```typescript
 import jwt from 'jsonwebtoken';
+import fs from 'fs';
+import path from 'path';
+import { pathToFileURL } from "node:url";
+import { config } from "dotenv";
 
-const secretKey = 'your-secret-key'; // Bruk miljøvariabler i produksjon
+config();
+const secretKey = process.env.JWT_SECRET;
+if (!secretKey || Buffer.byteLength(secretKey) < 32) {
+    throw new Error("Set JWT_SECRET to at least 32 random bytes for this local lesson");
+}
 
-// Definer nyttelasten
-const payload = {
-  sub: '1234567890',
-  name: 'User usersson',
-  admin: true,
-  iat: Math.floor(Date.now() / 1000), // Utstedt på
-  exp: Math.floor(Date.now() / 1000) + 60 * 60 // Utløper om 1 time
-};
+export function createToken() {
+    // Define the payload
+    const payload = {
+        sub: '1234567890',
+        name: 'User usersson',
+        admin: true,
+        iat: Math.floor(Date.now() / 1000), // Issued at
+        exp: Math.floor(Date.now() / 1000) + 60 * 60, // Expires in 1 hour
+        scopes: ["Admin.Write", "User.Read"]
+    };
 
-// Definer headeren (valgfritt, jsonwebtoken setter standardverdier)
-const header = {
-  alg: 'HS256',
-  typ: 'JWT'
-};
+    // Define the header (optional, jsonwebtoken sets defaults)
+    const header = {
+        alg: 'HS256',
+        typ: 'JWT'
+    };
 
-// Lag tokenet
-const token = jwt.sign(payload, secretKey, {
-  algorithm: 'HS256',
-  header: header
-});
+    // Create the token
+    const token = jwt.sign(payload, secretKey, {
+        algorithm: 'HS256',
+        header: header,
+        issuer: "local-mcp-lesson",
+        audience: "http://127.0.0.1:8000/mcp"
+    });
 
-console.log('JWT:', token);
+    const fd = fs.openSync(path.join(process.cwd(), '.env.token'), 'w', 0o600);
+    try {
+        if (process.platform !== "win32") fs.fchmodSync(fd, 0o600);
+        fs.writeFileSync(fd, `token=${token}\n`);
+    } finally {
+        fs.closeSync(fd);
+    }
+    console.log('Token stored in .env.token; keep this file private.');
+}
+
+export function verifyToken(token: string): { name: string; scopes: string[] } | null {
+    try {
+        const decoded = jwt.verify(token, secretKey, {
+            algorithms: ["HS256"],
+            issuer: "local-mcp-lesson",
+            audience: "http://127.0.0.1:8000/mcp",
+        });
+        if (typeof decoded === "string" || typeof decoded.name !== "string"
+            || !Array.isArray(decoded.scopes) || !decoded.scopes.every(scope => typeof scope === "string")) {
+            console.error("Token has invalid name or scopes");
+            return null;
+        }
+        return { name: decoded.name, scopes: decoded.scopes };
+    } catch (err) {
+        console.error('Token verification failed:', err);
+        return null;
+    }
+}
+
+// if run as script, create a token
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+    createToken();
+}
 ```
 
-Denne token er:
+Dette tokenet er:
 
 Signert med HS256
 Gyldig i 1 time
-Inneholder claims som sub, name, admin, iat, og exp.
+Inneholder krav som sub, name, admin, iat og exp.
 
-### -2- Validere en token
+### -2- Valider et token
 
-Vi må også validere en token, dette bør gjøres på serveren for å sikre at det klienten sender oss faktisk er gyldig. Det er mange sjekker vi bør gjøre her, fra å validere struktur til gyldighet. Du oppfordres også til å legge til andre sjekker for å se om brukeren finnes i systemet ditt og mer.
+Vi må også validere et token. Dette bør gjøres på serveren for å sikre at det klienten sender oss, faktisk er gyldig. Vi bør utføre mange kontroller, fra validering av strukturen til kontroll av gyldigheten. Du oppfordres også til å legge til andre kontroller, for eksempel for å se om brukeren finnes i systemet ditt.
 
-For å validere en token må vi dekode den slik at vi kan lese den og deretter begynne å sjekke gyldigheten:
+For å validere et token må vi dekode det slik at vi kan lese det og deretter begynne å kontrollere om det er gyldig:
 
 **Python**
 
 ```python
-
-# Dekode og verifisere JWT
-try:
-    decoded = jwt.decode(token, secret_key, algorithms=["HS256"])
-    print("✅ Token is valid.")
-    print("Decoded claims:")
-    for key, value in decoded.items():
-        print(f"  {key}: {value}")
-except ExpiredSignatureError:
-    print("❌ Token has expired.")
-except InvalidTokenError as e:
-    print(f"❌ Invalid token: {e}")
-
+# After defining demonstrate() from the JWT lab:
+claims = demonstrate()
+print(claims)
 ```
 
-
-I denne koden kaller vi `jwt.decode` med token, hemmelig nøkkel og valgt algoritme som input. Legg merke til at vi bruker en try-catch-konstruksjon siden en mislykket validering fører til at det kastes en feil.
+Funksjonen `demonstrate` verifiserer signaturen med den offentlige nøkkelen og
+kontrollerer de konfigurerte kravene. Valideringsfeil utløser et unntak.
 
 **TypeScript**
 
-Her må vi kalle `jwt.verify` for å få en dekodet versjon av token som vi kan analysere videre. Hvis dette kallet feiler, betyr det at strukturen på token er feil eller at den ikke lenger er gyldig.
+Her må vi kalle `jwt.verify` for å få en dekodet versjon av tokenet som vi kan analysere videre. Hvis dette kallet mislykkes, betyr det at tokenstrukturen er feil eller at tokenet ikke lenger er gyldig. 
 
 ```typescript
-
-try {
-  const decoded = jwt.verify(token, secretKey);
-  console.log('Decoded Payload:', decoded);
-} catch (err) {
-  console.error('Token verification failed:', err);
-}
+const claims = verifyToken(token);
+if (!claims) throw new Error("Invalid or expired token");
 ```
 
-MERK: som nevnt tidligere, bør vi utføre tilleggssjekker for å sikre at denne token refererer til en bruker i vårt system og sikre at brukeren har de rettighetene den hevder å ha.
+MERK: Som nevnt tidligere bør vi utføre ytterligere kontroller for å sikre at tokenet viser til en bruker i systemet vårt, og at brukeren har rettighetene tokenet hevder at vedkommende har.
 
-Neste, la oss se nærmere på rollebasert tilgangskontroll, også kjent som RBAC.
+Deretter ser vi på rollebasert tilgangskontroll, også kjent som RBAC.
 
-## Legge til rollebasert tilgangskontroll
+## Legg til rollebasert tilgangskontroll
 
-Ideen er at vi ønsker å uttrykke at forskjellige roller har ulike tillatelser. For eksempel antar vi at en admin kan gjøre alt, en vanlig bruker kan lese/skrive, og en gjest kan bare lese. Derfor er her noen mulige tillatelsesnivåer:
+Tanken er å uttrykke at ulike roller har ulike tillatelser. Vi antar for eksempel at en administrator kan gjøre alt, at en vanlig bruker kan lese/og skrive, og at en gjest bare kan lese. Her er derfor noen mulige tillatelsesnivåer:
 
 - Admin.Write 
 - User.Read
 - Guest.Read
 
-La oss se på hvordan vi kan implementere slik kontroll med middleware. Middleware kan legges til per rute så vel som for alle ruter.
+Roller og OAuth-omfang er ikke det samme: Et identitetssystem kan koble roller til
+omfang, men eksemplene nedenfor kontrollerer omfang i stedet for å implementere denne
+koblingen. En kontroll på endepunktsnivå gjelder alle forespørsler; mer detaljert
+autorisasjon må også håndheves for individuelle operasjoner.
 
 **Python**
 
-```python
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.responses import JSONResponse
-import jwt
+Den [tidligere verifikatorkonfigurasjonen](#-2--implement-a-middleware-for-the-server)
+bruker `required_scopes=["Admin.Write"]` for hele endepunktet. Endre denne
+innstillingen for å kreve et annet omfang. Dette er ikke en tillatelseskontroll per verktøy.
 
-# IKKE ha hemmeligheten i koden som dette, det er kun for demonstrasjonsformål. Les den fra et trygt sted.
-SECRET_KEY = "your-secret-key" # sett dette i en miljøvariabel
-REQUIRED_PERMISSION = "User.Read"
-
-class JWTPermissionMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
-        auth_header = request.headers.get("Authorization")
-        if not auth_header or not auth_header.startswith("Bearer "):
-            return JSONResponse({"error": "Missing or invalid Authorization header"}, status_code=401)
-
-        token = auth_header.split(" ")[1]
-        try:
-            decoded = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
-        except jwt.ExpiredSignatureError:
-            return JSONResponse({"error": "Token expired"}, status_code=401)
-        except jwt.InvalidTokenError:
-            return JSONResponse({"error": "Invalid token"}, status_code=401)
-
-        permissions = decoded.get("permissions", [])
-        if REQUIRED_PERMISSION not in permissions:
-            return JSONResponse({"error": "Permission denied"}, status_code=403)
-
-        request.state.user = decoded
-        return await call_next(request)
-
-
-```
-
-Det finnes noen forskjellige måter å legge til middleware på som vist under:
+Kjør serveren lokalt med validering av Host og Origin:
 
 ```python
+from mcp.server.transport_security import TransportSecuritySettings
 
-# Alternativ 1: legg til mellomvare mens starlette-appen blir konstruert
-middleware = [
-    Middleware(JWTPermissionMiddleware)
-]
-
-app = Starlette(routes=routes, middleware=middleware)
-
-# Alternativ 2: legg til mellomvare etter at starlette-appen allerede er konstruert
-starlette_app.add_middleware(JWTPermissionMiddleware)
-
-# Alternativ 3: legg til mellomvare per rute
-routes = [
-    Route(
-        "/mcp",
-        endpoint=..., # håndterer
-        middleware=[Middleware(JWTPermissionMiddleware)]
-    )
-]
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
+)
+server.run(
+    transport="streamable-http", host="127.0.0.1", port=8000,
+    stateless_http=True, transport_security=security,
+)
 ```
 
 **TypeScript**
 
-Vi kan bruke `app.use` og en middleware som kjører for alle forespørsler.
+Denne Node HTTP-behandleren kontrollerer tokenet før hver forespørsel videresendes.
 
 ```typescript
-app.use((req, res, next) => {
-    console.log('Request received:', req.method, req.url, req.headers);
-    console.log('Headers:', req.headers["authorization"]);
+import { createServer } from "node:http";
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { localhostHostValidation, toNodeHandler } from "@modelcontextprotocol/node";
+import { config } from "dotenv";
+import { z } from "zod";
+import { verifyToken } from "./util.js";
 
-    // 1. Sjekk om autorisasjonsheaderen er sendt
+config();
+const port = Number(process.env.PORT ?? 8000);
+const allowedOrigins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
+const validHost = localhostHostValidation();
+const handler = toNodeHandler(createMcpHandler(() => {
+  const server = new McpServer({ name: "authorized-files", version: "1.0.0" });
+  server.registerTool("process-files", {
+    description: "Process the explicitly supplied filenames for this request",
+    inputSchema: z.object({ files: z.array(z.enum(["sales1.csv", "sales2.csv", "sales3.csv"])) }),
+  }, async ({ files }) => ({
+    content: [{ type: "text", text: `Files processed: ${new Set(files).size}` }],
+  }));
+  return server;
+}, { legacy: "reject" }), { onerror: console.error });
 
-    if(!req.headers["authorization"]) {
-        res.status(401).send('Unauthorized');
-        return;
-    }
-    
-    let token = req.headers["authorization"];
-
-    // 2. Sjekk om token er gyldig
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-        return;
-    }  
-
-    // 3. Sjekk om tokenbrukeren eksisterer i vårt system
-    if(!isExistingUser(token)) {
-        res.status(403).send('Forbidden');
-        console.log("User does not exist");
-        return;
-    }
-    console.log("User exists");
-
-    // 4. Bekreft at token har riktige tillatelser
-    if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-    }
-
-    console.log("User has required scopes");
-
-    console.log('Middleware executed');
-    next();
-});
-
+createServer(async (req, res) => {
+  if (!validHost(req, res)) return;
+  if (req.headers.origin && !allowedOrigins.has(req.headers.origin)) {
+    res.writeHead(403).end("Forbidden origin"); return;
+  }
+  const authorization = req.headers.authorization;
+  const claims = authorization?.startsWith("Bearer ") ? verifyToken(authorization.slice(7)) : null;
+  if (!claims) {
+    res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-jwt-lesson"' }).end("Unauthorized"); return;
+  }
+  if (!["user1", "User usersson"].includes(claims.name) || !claims.scopes.includes("User.Read")) {
+    res.writeHead(403).end("Forbidden: unknown user or insufficient scopes"); return;
+  }
+  if (req.url !== "/mcp") { res.writeHead(404).end("Not found"); return; }
+  await handler(req, res);
+}).listen(port, "127.0.0.1", () => console.error(`MCP listening on http://127.0.0.1:${port}/mcp`));
 ```
 
-Det finnes en del ting vi kan la vår middleware gjøre, og som vår middleware BØR gjøre, nemlig:
+Behandleren bruker `verifyToken`, og sjekker deretter en liten hardkodet liste over undervisningsbrukere
+og `User.Read` -omfanget. En reell applikasjon trenger pålitelige identitetsdata og autorisasjonsregler som passer til hver operasjon.
+data og autorisasjonsregler som passer til hver operasjon.
 
-1. Sjekke om authorization-header er tilstede
-2. Sjekke om token er gyldig, vi kaller `isValid` som er en metode vi skrev som sjekker integritet og gyldighet av JWT-token.
-3. Verifisere at brukeren eksisterer i vårt system, dette bør vi sjekke.
-
-   ```typescript
-    // brukere i DB
-   const users = [
-     "user1",
-     "User usersson",
-   ]
-
-   function isExistingUser(token) {
-     let decodedToken = verifyToken(token);
-
-     // TODO, sjekk om bruker finnes i DB
-     return users.includes(decodedToken?.name || "");
-   }
-   ```
-
-   Ovenfor har vi opprettet en veldig enkel `users` liste, som åpenbart burde vært i en database.
-
-4. I tillegg bør vi også sjekke at token har riktige tillatelser.
-
-   ```typescript
-   if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-   }
-   ```
-
-   I koden over fra middleware sjekker vi at token inneholder User.Read tillatelse, hvis ikke sender vi en 403-feil. Under er `hasScopes` hjelpsmetoden.
-
-   ```typescript
-   function hasScopes(scope: string, requiredScopes: string[]) {
-     let decodedToken = verifyToken(scope);
-    return requiredScopes.every(scope => decodedToken?.scopes.includes(scope));
-  }
-   ```
-
-Have a think which additional checks you should be doing, but these are the absolute minimum of checks you should be doing.
-
-Using Express as a web framework is a common choice. There are helpers library when you use JWT so you can write less code.
-
-- `express-jwt`, helper library that provides a middleware that helps decode your token.
-- `express-jwt-permissions`, this provides a middleware `guard` that helps check if a certain permission is on the token.
-
-Here's what these libraries can look like when used:
+Klienten sender sin genererte JWT til den lokale behandleren:
 
 ```typescript
-const express = require('express');
-const jwt = require('express-jwt');
-const guard = require('express-jwt-permissions')();
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { readGeneratedToken } from "./token-file.js";
 
-const app = express();
-const secretKey = 'your-secret-key'; // put this in env variable
-
-// Decode JWT and attach to req.user
-app.use(jwt({ secret: secretKey, algorithms: ['HS256'] }));
-
-// Check for User.Read permission
-app.use(guard.check('User.Read'));
-
-// multiple permissions
-// app.use(guard.check(['User.Read', 'Admin.Access']));
-
-app.get('/protected', (req, res) => {
-  res.json({ message: `Welcome ${req.user.name}` });
+const token = readGeneratedToken();
+const client = new Client({ name: "example-client", version: "1.0.0" }, {
+  versionNegotiation: { mode: { pin: "2026-07-28" } },
 });
-
-// Error handler
-app.use((err, req, res, next) => {
-  if (err.code === 'permission_denied') {
-    return res.status(403).send('Forbidden');
-  }
-  next(err);
-});
-
+try {
+  await client.connect(new StreamableHTTPClientTransport(new URL("http://127.0.0.1:8000/mcp"), {
+    requestInit: { headers: { Authorization: `Bearer ${token}` } },
+  }));
+  console.log("Available tools:", await client.listTools());
+  console.log("Result:", await client.callTool({
+    name: "process-files", arguments: { files: ["sales1.csv", "sales2.csv", "sales3.csv"] },
+  }));
+} finally {
+  await client.close();
+}
 ```
 
-Nå har du sett hvordan middleware kan brukes både til autentisering og autorisering, men hva med MCP, endrer det hvordan vi gjør auth? La oss finne ut i neste seksjon.
+Kontroller deretter autorisasjonen for et bestemt MCP-verktøy.
 
-### -3- Legg til RBAC til MCP
+### -3- Legg til RBAC i MCP
 
-Du har så langt sett hvordan du kan legge til RBAC via middleware, men for MCP finnes det ingen enkel måte å legge til RBAC per MCP-funksjon, så hva gjør vi? Vel, vi må bare legge til kode som sjekker i dette tilfellet om klienten har rettigheter til å kalle et spesifikt verktøy:
+Autorisasjonen må kanskje også variere etter verktøy, ressurs eller ledetekst. Dette
+eksemplet kontrollerer et token-omfang, ikke en rolle direkte. Et rollebasert system ville
+også trenge en pålitelig tilordning fra roller til tillatelser. Python-SDK-en gjør
+det verifiserte tilgangstokenet tilgjengelig i en verktøybehandler:
 
-Du har noen ulike valg om hvordan du kan oppnå RBAC per funksjon, her er noen:
+```python
+from mcp.server.auth.middleware.auth_context import get_access_token
+from mcp.server.mcpserver.exceptions import ToolError
 
-- Legg til en sjekk for hvert verktøy, ressurs, prompt der du trenger å sjekke tillatelsesnivå.
+def require_scope(required: str) -> None:
+    token = get_access_token()
+    if token is None or required not in token.scopes:
+        raise ToolError("Insufficient permission")
 
-   **python**
+@server.tool()
+def admin_status() -> str:
+    require_scope("Admin.Write")
+    return "The authenticated caller has Admin.Write."
+```
 
-   ```python
-   @tool()
-   def delete_product(id: int):
-      try:
-          check_permissions(role="Admin.Write", request)
-      catch:
-        pass # klienten mislyktes i autorisasjon, kast autorisasjonsfeil
-   ```
-
-   **typescript**
-
-   ```typescript
-   server.registerTool(
-    "delete-product",
-    {
-      title: Delete a product",
-      description: "Deletes a product",
-      inputSchema: { id: z.number() }
-    },
-    async ({ id }) => {
-      
-      try {
-        checkPermissions("Admin.Write", request);
-        // å gjøre, send id til productService og ekstern inngang
-      } catch(Exception e) {
-        console.log("Authorization error, you're not allowed");  
-      }
-
-      return {
-        content: [{ type: "text", text: `Deletected product with id ${id}` }]
-      };
-    }
-   );
-   ```
-
-
-- Bruk avansert servertilnærming og request handlers slik at du minimerer hvor mange steder du må gjøre sjekken.
-
-   **Python**
-
-   ```python
-   
-   tool_permission = {
-      "create_product": ["User.Write", "Admin.Write"],
-      "delete_product": ["Admin.Write"]
-   }
-
-   def has_permission(user_permissions, required_permissions) -> bool:
-      # bruker_tillatelser: liste over tillatelser brukeren har
-      # nødvendige_tillatelser: liste over tillatelser som kreves for verktøyet
-      return any(perm in user_permissions for perm in required_permissions)
-
-   @server.call_tool()
-   async def handle_call_tool(
-     name: str, arguments: dict[str, str] | None
-   ) -> list[types.TextContent]:
-    # Anta at request.user.permissions er en liste over brukerens tillatelser
-     user_permissions = request.user.permissions
-     required_permissions = tool_permission.get(name, [])
-     if not has_permission(user_permissions, required_permissions):
-        # Kaste feil "Du har ikke tillatelse til å bruke verktøyet {name}"
-        raise Exception(f"You don't have permission to call tool {name}")
-     # fortsett og kall verktøyet
-     # ...
-   ```   
-   
-
-   **TypeScript**
-
-   ```typescript
-   function hasPermission(userPermissions: string[], requiredPermissions: string[]): boolean {
-       if (!Array.isArray(userPermissions) || !Array.isArray(requiredPermissions)) return false;
-       // Returner true hvis brukeren har minst ett nødvendig tillatelse
-       
-       return requiredPermissions.some(perm => userPermissions.includes(perm));
-   }
-  
-   server.setRequestHandler(CallToolRequestSchema, async (request) => {
-      const { params: { name } } = request;
-  
-      let permissions = request.user.permissions;
-  
-      if (!hasPermission(permissions, toolPermissions[name])) {
-         return new Error(`You don't have permission to call ${name}`);
-      }
-  
-      // fortsett..
-   });
-   ```
-
-   Merk, du må sikre at din middleware tildeler en dekodet token til request sin user-egenskap slik at koden over blir enkel.
+TypeScript-behandleren ovenfor kontrollerer `User.Read` for hele endepunktet; den
+implementerer ikke autorisasjon per verktøy. Legg til en forespørselsspesifikk kontroll før
+du utfører privilegerte operasjoner, i stedet for å stole på den kontrollen av
+endepunktet alene.
 
 ### Oppsummering
 
-Nå som vi har diskutert hvordan legge til støtte for RBAC generelt og for MCP spesielt, er det tid for å prøve å implementere sikkerhet på egen hånd for å sikre at du forstod konseptene som ble presentert.
+Prøv å bruke autentiserings- og omfangskontrollene i oppgavene nedenfor.
 
-## Oppgave 1: Bygg en MCP-server og MCP-klient med grunnleggende autentisering
+## Oppgave 1: Bygg en MCP-server og -klient med en bearer-legitimasjon
 
-Her skal du bruke det du har lært om å sende credentials gjennom headers.
+Her skal du bruke det du har lært om å sende legitimasjon i headere.
 
 ## Løsning 1
 
-[Solution 1](./code/basic/README.md)
+[Løsning 1](./code/README.md)
 
-## Oppgave 2: Oppgrader løsningen fra Oppgave 1 til å bruke JWT
+## Oppgave 2: Oppgrader løsningen fra oppgave 1 til å bruke JWT
 
-Ta den første løsningen, men denne gangen la oss forbedre den.
+Ta utgangspunkt i den første løsningen, men la oss forbedre den denne gangen. 
 
-I stedet for å bruke Basic Auth, la oss bruke JWT.
+Bytt ut den lokale, faste bearer-legitimasjonen med JWT-øvelsen.
 
 ## Løsning 2
 
-[Solution 2](./solution/jwt-solution/README.md)
+[Løsning 2](./solution/README.md)
 
 ## Utfordring
 
-Legg til RBAC per verktøy som vi beskriver i seksjonen "Legg til RBAC til MCP".
+Legg til kontroller av omfang per verktøy, slik som i «Legg til RBAC i MCP». For rollebasert
+tilgangskontroll må du også definere og håndheve en pålitelig tilordning fra roller til tillatelser.
 
-## Oppsummering
+## Sammendrag
 
-Du har forhåpentligvis lært mye i dette kapitlet, fra ingen sikkerhet i det hele tatt, til grunnleggende sikkerhet, til JWT og hvordan det kan legges til MCP.
+Denne leksjonen introduserer autentisering, autorisasjon, JSON Web Tokens (JWT-er),
+og rollebasert tilgangskontroll (RBAC). De lokale eksemplene er læringsverktøy,
+ikke en erstatning for produksjonskontroller for identitet og autorisasjon.
 
-Vi har bygget et solid fundament med tilpassede JWT-er, men ettersom vi skalerer, beveger vi oss mot en standardbasert identitetsmodell. Å ta i bruk en IdP som Entra eller Keycloak lar oss avlaste token-utstedelse, validering og livssyklusstyring til en betrodd plattform — og gir oss frihet til å fokusere på applogikk og brukeropplevelse.
+Vi har lagt et solid grunnlag med egendefinerte JWT-er, men etter hvert som vi skalerer, går vi over til en standardbasert identitetsmodell. Ved å ta i bruk en IdP som Entra eller Keycloak kan vi overlate utstedelse og validering av tokener samt livssyklusadministrasjon til en pålitelig plattform – slik at vi kan fokusere på applogikk og brukeropplevelse.
 
-For dette har vi et mer [avansert kapittel om Entra](../../05-AdvancedTopics/mcp-security-entra/README.md)
+Til dette har vi et mer [avansert kapittel om Entra](../../05-AdvancedTopics/mcp-security-entra/README.md)
 
-## Hva Nå
+## Test forståelsen din
 
-- Neste: [Setting Up MCP Hosts](../../../../03-GettingStarted/12-mcp-hosts/README.md)
+1. Hva er forskjellen mellom autentisering og autorisasjon?
+2. Betyr det at en innringer kan bruke alle verktøy bare fordi vedkommende har et token?
+
+Autentisering fastslår hvem innringeren er. Autorisasjon avgjør hva
+innringeren kan gjøre. Kontroller autorisasjonen for hvert verktøy; et token alene
+gir ikke tilgang til alle operasjoner.
+
+## Hva skjer nå?
+
+- Neste: [OAuth for MCP](../../05-AdvancedTopics/mcp-oauth2-demo/README.md),
+  etterfulgt av [Microsoft Entra-sikkerhet](../../05-AdvancedTopics/mcp-security-entra/README.md).
+- Valgfritt: [Sett opp andre MCP-verter](../12-mcp-hosts/README.md).
 
 ---
 

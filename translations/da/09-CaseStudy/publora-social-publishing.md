@@ -1,39 +1,78 @@
-# Case Study: Udgivelse til sociale netværk fra en agent med en fjern MCP-server
+# Casestudie: Publicering på sociale netværk fra en agent med en fjern-MCP-server
 
-> **Ansvarsfraskrivelse:** Flere tjenester og open source-projekter kan udgive til sociale netværk, og et team kunne også integrere hvert netværks API direkte. Scenariet nedenfor er givet som et eksempel på, hvordan en **skrivbar fjern MCP-server** kan designes og benyttes. Publora er en kommerciel tjeneste med et gratis niveau; de mønstre, der beskrives her, gælder for enhver MCP-server, der udfører irreversible handlinger på vegne af en bruger.
+> **Ansvarsfraskrivelse:** Flere tjenester og open source-projekter kan publicere på sociale netværk, og et team kan også integrere hvert netværks API direkte. Scenariet nedenfor er et gennemarbejdet eksempel på, hvordan en **fjern-MCP-server med skriveadgang** kan designes og bruges. Publora er en kommerciel tjeneste med et gratis niveau; mønstrene, der beskrives her, gælder for enhver MCP-server, der udfører irreversible handlinger på en brugers vegne.
 
 ## Oversigt
 
-Agenter er gode til at udarbejde indhold, men dårlige til at levere det. En model kan skrive en pressemeddelelse på få sekunder, og så stopper arbejdet: Udgivelse betyder et API per netværk, en OAuth-app per netværk og et forskelligt sæt medieregler for hver enkelt. De fleste teams løser dette ved at kopiere teksten manuelt ind i en browser.
+Denne lektion er baseret på [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Denne case study undersøger, hvordan det sidste trin kan lukkes med en enkelt fjern MCP-server, og — mere brugbart for alle, der bygger en sådan — de designbeslutninger en **skrivbar** server skal få korrekt. Dataaflæsning tilgives nemmere. Udgivelse gør ikke: et forkert værktøjskald er synligt for et publikum og kan ikke fortrydes.
+**Niveau:** Mellemniveau. **Varighed:** 20–40 minutter, eksklusive kontooprettelse.
+Gennemfør [dokumentationscasen](./docs-mcp/README.md) og gennemgå
+[sikkerheden](../02-Security/README.md). Dette er en skrivebordsøvelse; den
+kræver ikke en Publora-konto eller adgang til et socialt netværk.
+
+Et *værktøj med skriveadgang* ændrer data eller udfører en ekstern handling. Et udkast er
+ikke det samme som en håndhævet godkendelsesbarriere. *Idempotens* betyder, at gentagelse af
+den samme anmodning kun har den tilsigtede effekt én gang i henhold til en dokumenteret aftale.
+OAuth er en måde, hvorpå en bruger kan give en applikation begrænset adgang uden at
+dele en adgangskode. PKCE (Proof Key for Code Exchange) hjælper med at beskytte en OAuth-
+autorisationskode mod opsnapning.
+
+## Læringsmål
+
+- Skeln mellem et udkast og en godkendelsesgrænse, der håndhæves af serveren.
+- Identificér sikker adfærd, når udfaldet af en publiceringsanmodning er usikkert.
+
+Nedenstående produktfunktioner er baseret på leverandørens
+[README ved revision baa17aa7](https://github.com/publora/mcp-server/blob/baa17aa7e3ad103abb08973022b6cef752cd84a6/README.md).
+Kildesnapshot'et og den hostede tjeneste er forskellige. Den hostede protokols, publicerings-,
+genforsøgs- og testadfærd er ikke blevet verificeret her; ingen af
+versionerne er her bekræftet som en MCP 2026-07-28-implementering.
+
+En agent kan udarbejde et opslag til flere netværk, som hver har deres eget API og
+medieregler. Et publiceringsværktøj kan udføre næste trin, men et fejlagtigt kald
+kan gøre indhold offentligt. Denne case fokuserer på sikkerhedsforanstaltninger for denne skrivehandling.
 
 ## Scenarie
 
-Et lille developer-relations-team udarbejder opslag inde i en agent (Claude, VS Code, Cursor — klienten betyder ikke noget). De ønsker, at agenten skal:
+Et lille team for udviklerrelationer udarbejder opslag i en agent (Claude, VS Code, Cursor — klienten er underordnet). De ønsker, at agenten skal kunne:
 
-- se hvilke sociale konti teamet har tilsluttet,
-- udarbejde et opslag og holde det som et udkast til en menneskelig godkendelse,
+- se, hvilke sociale konti teamet har tilsluttet,
+- udarbejde et opslag og gemme det som et udkast, som et menneske kan godkende,
 - vedhæfte et billede,
-- planlægge det til flere netværk på et valgt tidspunkt,
-- og senere rapportere, hvordan det klarede sig.
+- planlægge publicering på flere netværk på et valgt tidspunkt
+- og senere rapportere om opslagets resultater.
 
-Vigtigst af alt ønsker de, at agenten *ikke* skal kunne udgive ved et uheld, mens de stadig eksperimenterer.
+Det afgørende er, at de ønsker, at agenten skal være *ude af stand* til at publicere ved et uheld, mens de stadig eksperimenterer.
 
-## Brugte værktøjer
+## Anvendte værktøjer
 
-- [Publora MCP Server](https://github.com/publora/mcp-server) — en fjern MCP-server (`streamable-http`), der eksponerer udgivelse, planlægning, media og LinkedIn-analysetools. Registreret i den officielle MCP-register som `com.publora/mcp-server`.
+- [Publora MCP Server](https://github.com/publora/mcp-server) — leverandøren
+  dokumenterer en hostet Streamable HTTP-tjeneste med værktøjer til publicering, planlægning,
+  medier og konti. Den aktuelle README angiver, at LinkedIn-analyse
+  er tilgængelig via dens REST API, **ikke** via hostet MCP. Registerfortegnelser og
+  værktøjsnavne er ikke dokumentation for protokoloverensstemmelse eller sikker autorisation.
 
-## Trin-for-trin arbejdsproces
+## Konceptuelt workflow
 
-1. **Tilslut serveren.** Klienter, der bruger OAuth, gennemfører autorisationskode-flowet med PKCE mod serverens egen samtykkeskærm; klienter der ikke gør, såsom headless CLI'er, bruger en Publora API-nøgle i en header. Begge veje understøttes, og hvilken du får afhænger af klienten, ikke serveren.
-2. **List forbindelser.** Agenten kalder `list_connections` og modtager de tilsluttede konti med deres identifikatorer.
-3. **Udkast.** Agenten kalder `create_post` *uden* planlagt tidspunkt. Opslaget gemmes som et udkast — intet publiceres.
-4. **Vedhæft media.** Offentlige billed-URL'er medsendes i samme kald; serveren downloader og validerer dem.
-5. **Planlæg.** Efter menneskelig godkendelse sætter `update_post` status til planlagt med et ISO 8601 tidspunkt.
-6. **Mål.** For LinkedIn returnerer `linkedin_post_stats` engagement, når opslaget er live.
+Nedenstående rækkefølge beskriver et tilsigtet workflow, ikke en verificeret hostet
+afvikling. Kontrollér de aktuelle værktøjsskemaer og tilladelser, før du stoler på
+en handling. Til denne lektion skal du ikke tilslutte en konto eller publicere et opslag.
 
-## Eksempel prompt
+1. **Tilslut serveren.** Leverandøren dokumenterer browserbaseret login for understøttede
+   OAuth-klienter og API-nøgler til andre miljøer. Headless-afvikling betyder ikke i sig selv, at
+   OAuth ikke understøttes. Kontrollér klientens og
+   serverens faktiske funktioner; hold legitimationsoplysninger ude af indstillinger, der indsendes til versionsstyring.
+2. **Vis forbindelser.** Agenten kalder `list_connections` og modtager de tilsluttede konti med deres identifikatorer.
+3. **Udarbejd udkast.** Agenten kalder `create_post` *uden* et planlagt tidspunkt. Opslaget gemmes som et udkast — intet publiceres.
+4. **Vedhæft medier.** Offentlige billed-URL'er sendes i samme kald; serveren henter og validerer dem.
+5. **Planlæg.** Efter et menneske har godkendt det, `update_post` angives status som planlagt med et ISO 8601-tidspunkt.
+6. **Mål.** Find de tilgængelige værktøjer til statistik for dit netværk.
+   Leverandøren dokumenterer `post_stats` til understøttede Mastodon- og Bluesky-konti;
+   brug dokumentationen til dens REST API for LinkedIn-analyse i stedet for at antage,
+   at det ældre `linkedin_post_stats` MCP-værktøj stadig findes på den hostede tjeneste.
+
+## Eksempel på prompt
 
 ```text
 Which social accounts do I have connected?
@@ -42,98 +81,140 @@ https://example.com/changelog.png, and keep it as a draft — do not publish it.
 Once I approve, schedule it to LinkedIn and Bluesky for tomorrow at 09:00 UTC.
 ```
 
-## Mermaid flowchart
+## Mermaid-flowdiagram
 
 ```mermaid
 flowchart TD
-    A[Brugerforespørgsel i en MCP-klient] --> B[Klienten udfører OAuth med serveren]
+    A[User prompt in an MCP client] --> B[Client authenticates with the server]
     B --> C[list_connections]
-    C --> D{Målnetværk tilsluttet?}
-    D -- No --> E[Agent rapporterer hvilke der mangler]
-    D -- Yes --> F[create_post uden scheduledTime -> kladde]
-    F --> G[Menneske gennemgår kladden]
+    C --> D{Target networks connected?}
+    D -- No --> E[Agent reports which ones are missing]
+    D -- Yes --> F[create_post without scheduledTime -> draft]
+    F --> G[Human reviews the draft]
     G -- Approved --> H[update_post: status=scheduled]
-    G -- Rejected --> I[delete_post]
-    H --> J[Serveren publicerer på det planlagte tidspunkt]
-    J --> K[linkedin_post_stats for engagement]
+    G -- Rejected --> I[Stop without scheduling]
+    H --> J[Server publishes at the scheduled time]
+    J --> K[Use supported statistics tool or documented REST API]
 ```
 
 ## Teknisk implementering
 
-Lektierne nedenfor er den overførbare del af denne case study.
+Lektionerne nedenfor er designkrav, som skal evalueres i en integration
+med skriveadgang, ikke påstande om, at uafprøvet leverandøradfærd er blevet verificeret.
 
-### Åben opdagelse, autentificeret eksekvering
+### Åben discovery, autentificeret afvikling
 
-`tools/list` serveres uden legitimationsoplysninger; hvert `tools/call` kræver et token
-og returnerer ellers `401` med en `WWW-Authenticate` header, der peger på
-beskyttet-ressource metadata. Serverens ældre endpoint svarer også på en
-uautentificeret `initialize` for klienter på protokolversioner før
-`2026-07-28`; aktuelle klienter bruger ikke den håndtryk-proces.
+En implementering kan gøre værktøjsskemaer offentlige, men kræve autorisation
+for afvikling, eller den kan beskytte begge dele. Antag ikke, at Publora tillader
+anonym adgang `tools/list`: det offentliggjorte kildesnapshot kontrollerer en API-nøgle, før
+MCP-anmodninger behandles
+([kilde](https://github.com/publora/mcp-server/blob/baa17aa7e3ad103abb08973022b6cef752cd84a6/src/index.js#L411-L434)).
 
-Denne server-specifikke opdeling tillader registre, kataloger og klienter at inspicere værktøj
-navne, skemaer og annotationer uden en hemmelighed, mens anonym
-eksekvering forhindres. Åben opdagelse er et deploymentsvalg, ikke et MCP-krav; en
-beskyttet deployment kan også kræve autorisation for `tools/list`.
+For en implementering af den aktuelle protokol skal du bruge metadata for hver anmodning og
+`server/discover`, ikke et `initialize` håndtryk. For OAuth-beskyttede handlinger skal du
+følge den aktuelle specifikations krav til `401` udfordring, metadata for beskyttede ressourcer
+og discovery af autorisationsserveren. Åben discovery er et valg ved implementering
+— ikke en tilladelse til at kalde et værktøj.
 
-### Registrering: dynamisk klientregistrering og hvad der erstatter det
+### Registrering: dynamisk klientregistrering og hvad der erstatter den
 
-Serveren annoncerer `/.well-known/oauth-protected-resource` og `/.well-known/oauth-authorization-server` og understøtter autorisationskode-flow med PKCE (`S256`), refresh tokens og **dynamisk klientregistrering**.
+Leverandøren dokumenterer browserbaseret OAuth-login, men hostede metadata, PKCE,
+adfærd for opdateringstokens og registreringsmekanismer er ikke blevet verificeret her.
+Undersøg de faktiske metadata for beskyttede ressourcer og den tilknyttede
+autorisationsserver, før du vælger et registreringsflow.
 
-Dynamisk registrering fjernede det manuelle trin for ældre klienter: uden det
-krævede hver klient et forududstedt `client_id` fra leverandøren.
+Dynamisk klientregistrering (DCR) giver en klient mulighed for at registrere sig hos en autorisations-
+server. I MCP 2026-07-28 skal det betragtes som forældet kompatibilitetsadfærd.
+Det anbefalede alternativ er et Client ID Metadata Document (CIMD): klienten
+hoster sine metadata på en HTTPS-URL, der bruges som dens `client_id`. Forhåndsregistrering
+understøttes også. Klienter validerer autorisationssvarenes udsteder, bruger PKCE
+og anmoder om tokens til den tilsigtede ressource. Kontrollér den faktiske server, før
+du antager, at den understøtter CIMD.
 
-Betragt dette som kompatibilitetsadfærd frem for et design, man skal kopiere. Revisionen `2026-07-28` af specifikationen udfaser dynamisk klientregistrering til fordel for Client ID Metadata Documents, hvor klienten hoster et metadata-dokument på en stabil HTTPS URL, og denne URL *er* `client_id`. DCR virker stadig nu, men en server, der bygges i dag, bør planlægge for CIMD og holde DCR kun for ældre klienter.
+### Værktøjsannoteringer er ikke pynt
 
-### Værktøjsannotationer er ikke pynt
+Giv værktøjer nyttige titler og relevante tip i din implementering:
+`readOnlyHint`, `destructiveHint`, `idempotentHint`, og `openWorldHint`.
 
-Hvert værktøj indeholder en `title` og tilhørende hints: `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`.
+Klienter kan bruge disse tip, når de præsenterer valgmuligheder for bekræftelse. De er
+utroværdige tip, ikke håndhævelse af autorisation eller godkendelse; en server skal håndhæve
+sine egne regler. Kontrollér de aktuelle krav til gennemgang i hver connector-mappe
+i stedet for at antage, at der gælder en universel politik.
 
-To grunde til at investere i dem. For det første bruger klienter hints til at afgøre, hvad der skal bekræftes af brugeren — en klient kan automatisk køre en læse-only opslag og stoppe for godkendelse før sletning. Specifikationen er klar på, at annotationer er uautoriserede hints, ikke et autorisationsmekanisme: de former, hvad en klient tilbyder at gøre, de stopper ikke noget på serveren, og en server skal stadig håndhæve sine egne regler. For det andet kræver de store connector-kataloger nu *dem* for review; en server, hvis værktøjer mangler titler og hints, bliver sendt tilbage uanset hvor godt den fungerer.
+### Gør det umuligt at opdigte identifikatorer
 
-### Gør identifikatorer uopfindelige
+Kopiér platformens identifikatorer fra `list_connections` i stedet for at gætte dem.
+Validér disse identifikatorer og deres ejerskab på din server, før du ændrer
+eller publicerer et opslag. Afvisningsadfærd på leverandørsiden er ikke blevet verificeret her.
 
-Platformidentifikatorer er uigennemsigtige strenge, der returneres af `list_connections`, og skemabeskrivelsen siger eksplicit, at de skal kopieres ordret og aldrig gættes. Serveren afviser alt andet.
+Afvis ukendte eller uautoriserede identifikatorer i stedet for at handle på en gættet værdi.
 
-Modeller er flydende gætte-mestre. Enhver skrivbar server bør antage, at en identifikator til sidst vil blive hallucinaret og lade denne sti fejle højt og tidligt i stedet for at handle på en plausibel værdi.
+### Fejl før publicering med en brugbar besked
 
-### Fejl før udgivelse med en handlingsorienteret besked
+Nogle netværk kræver medier. Validér platformspecifikke krav før
+planlægning, og returnér en fejl, der angiver det manglende krav.
 
-Nogle netværk tillader ikke tekstopslag alene og kræver et billede eller video. Det valideres, når opslaget planlægges, og fejlen navngiver platformen og det manglende krav.
-
-En agent kan komme sig over "Instagram kræver media — vedhæft et billede eller en video" uden en ekstra tur. Den kan ikke komme sig over en generisk `400`.
+For eksempel er "Instagram kræver medier — vedhæft et billede eller en video" mere
+handlingsanvisende end en generisk `400` fejl.
 
 ### Gør genforsøg sikre
 
-De to værktøjer, der skaber indhold, `create_post` og `update_post`, accepterer en idempotensnøgle: genbrug af den med identisk anmodning gengiver det oprindelige svar i stedet for at oprette et andet opslag. Agentkørsler prøver igen ved timeout; uden idempotens bliver et langsomt svar til en duplikeret udgivelse. De andre skriveværktøjer — sletninger, media-trin, LinkedIn reaktioner og kommentarer — tager ikke en, så genforsøg der er ikke automatisk sikre. Værd at vide, hvilke mutationer du har, der er beskyttet, og hvilke der ikke er.
+Antag ikke, at `create_post` eller `update_post` accepterer eller håndhæver en
+idempotensnøgle: deres adfærd på den hostede tjeneste er ikke blevet verificeret. Find de aktuelle
+skemaer, og læs udbyderens aftale om genforsøg. Hvis et timeout gør udfaldet af en publicering
+usikkert, skal du undersøge det eksisterende opslag, før du prøver igen, i stedet for at oprette
+endnu et.
 
-### Giv en måde at teste, der ikke udgiver noget
+For en server, du selv kontrollerer, skal du acceptere en idempotensnøgle, knytte den til kalderen og
+anmodningen, afvise modstridende genbrug og gengive det registrerede udfald ved identiske
+genforsøg. Test dubletter og samtidige anmodninger med en indsprøjtet publicerings
+udbyder, før du stoler på denne garanti.
 
-Serveren accepterer et reserveret mål, `publora-playground`, som valideres og anerkendes som et rigtigt destinationssted og derefter forkastes — intet når en live-konto. Det beskrives i skemaet for værktøjet selv, som enhver klient kan læse uden legitimationsoplysninger: `platforms`-feltet i `create_post` dokumenterer det som "et forbindelsestest-mål, der ikke kræver en rigtig forbindelse — opslaget anerkendes og forkastes, intet publiceres". Brug det ved at sende det som eneste post: `platforms: ["publora-playground"]`.
+### Giv mulighed for at teste, uden at noget publiceres
 
-Dette viste sig at være en af de mest nyttige detaljer i hele grænsefladen. Anmeldere af connector-kataloger, bidragydere og CI kan øve hele skrivevejen fra start til slut uden risiko for et rigtigt publikum. Enhver MCP-server med irreversible handlinger drager fordel af et dokumenteret no-op-mål.
+Brug en sandkasse, der er dokumenteret af udbyderen, eller en indsprøjtet publiceringsfunktion, når du tester skrive
+stier. En opdigtet målstreng er ikke en sikkerhedsgrænse; antag ikke, at den
+forhindrer publicering.
 
-## Resultater og effekt
+For en server, du selv kontrollerer, skal du holde testlegitimationsoplysninger og mål adskilt fra
+produktion, teste godkendelse og håndtering af dublerede anmodninger og sikre, at
+publiceringsfunktionen ikke modtog nogen anmodning til en rigtig konto. Kør ikke ændrende sonderinger blot
+for at finde ud af, om der findes en udokumenteret handling uden effekt.
 
-- Udgivelsestrinnet flyttede fra en browser til samme samtale, hvor indholdet skrives, og en udkast-først vane holder et menneske i loopet. Vær præcis om, hvad det er: et udkast er en konvention, ikke en grænse. Den samme legitimation kan planlægge eller udgive, så enhver, der har brug for en rigtig godkendelsesport, skal håndhæve det uden for værktøjsfladen — separate legitimationsoplysninger eller et politiklag foran serveren.
-- Per-netværksforskelle — mediekrav, trådning, svarstyring — håndteres én gang i serveren i stedet for i hver agent, der taler med den.
-- Den samme server understøtter flere MCP-klienter uden forududstedte legitimationsoplysninger.
-    Aktuelle klienter kan bruge Client ID Metadata Documents; DCR forbliver en fallback
-    for ældre klienter.
-- Designbegrænsningerne ovenfor blev formet lige så meget af connector-kataloganmeldelser som af brugere: annotationer, OAuth og et sikkert testmål blev hver især krævet af mindst ét af dem.
+## Øv dig, og kontrollér
+
+Brug scenariet ovenfor til at skrive et forslag i tre trin: vis udkastet og
+destinationen til et menneske, registrér godkendelsen, og planlæg derefter det godkendte indhold.
+Forestil dig nu, at kaldet til planlægning får timeout. Send ikke blindt endnu en skriveanmodning:
+undersøg først det eksisterende opslag og udbyderens aftale om genforsøg. En prompt
+håndhæver ikke i sig selv godkendelse; et politiklag eller separate legitimationsoplysninger skal
+håndhæve den.
+
+Hvis en skrivebeskyttet discovery-anmodning mislykkes, skal du kontrollere udbyderens dokumentation for autentificering og
+protokol. Undersøg ikke tilladelser ved at publicere på en rigtig
+konto. Uden en dokumenteret sandkasse skal du holde dig til denne skrivebordsøvelse.
+
+## Opsummering
+
+- Publiceringstrinnet blev flyttet fra en browser til den samme samtale, hvor indholdet skrives, og en vane med først at udarbejde et udkast holder et menneske inde over processen. Vær præcis om, hvad det betyder: Et udkast er en konvention, ikke en grænse. De samme legitimationsoplysninger kan planlægge eller publicere, så alle, der har brug for en reel godkendelsesbarriere, skal håndhæve den uden for værktøjsfladen — med separate legitimationsoplysninger eller et politiklag foran serveren.
+- Forskellene mellem netværk — krav til medier, trådstruktur og styring af svar — håndteres én gang på serveren i stedet for i hver agent, der bruger den.
+- Leverandøren dokumenterer integrationer med flere klienter. Om en bestemt
+  integration understøtter discovery af den aktuelle protokol eller CIMD, skal kontrolleres
+  uafhængigt; ingen af delene blev verificeret her.
 
 ## Referencer
 
-- [Publora MCP Server (kildekode)](https://github.com/publora/mcp-server)
-- [Publora API og MCP-dokumentation](https://docs.publora.com)
-- [MCP-registreringspost: `com.publora/mcp-server`](https://registry.modelcontextprotocol.io/v0/servers?search=com.publora/mcp-server)
-- [MCP-specifikation — Autorisation](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
-- [MCP-specifikation — Værktøjsannotationer](https://modelcontextprotocol.io/docs/concepts/tools)
+- [Publora MCP Server (kilde)](https://github.com/publora/mcp-server)
+- [Publoras API- og MCP-dokumentation](https://docs.publora.com)
+- [MCP-registerpost: `com.publora/mcp-server`](https://registry.modelcontextprotocol.io/v0/servers?search=com.publora/mcp-server)
+- [MCP-specifikationen — autorisation](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [MCP-specifikationen — værktøjer og annoteringer](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
 
-## Hvad der kommer næste
+## Hvad nu?
 
-- Tag en MCP-server, du bygger, og tjek de tre billigste gevinster her: annotationer på hvert værktøj, en idempotensnøgle på hver skrivning, og et dokumenteret no-op mål.
-- Prøv den åbne opdagelsesopdeling: kald `tools/list` mod en offentlig fjern server uden legitimationsoplysninger, kald derefter et værktøj og undersøg `401`-udfordringen.
-- Overvej, hvad "fortryd" betyder for dit domæne. Udgivelse har udkast og sletning; hvis dine handlinger ikke har en tilsvarende, hører bekræftelse hjemme i værktøjsdesignet, ikke i prompten.
+- Forrige valgfrie case: [API-administration](./apimsample.md)
+- Tilbage til: [Oversigt over casestudier](./README.md)
+- Efter casene: [Avancerede emner](../05-AdvancedTopics/README.md)
 
 ---
 

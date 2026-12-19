@@ -1,53 +1,102 @@
 # AGENTS.md
 
-## Projektin yleiskatsaus
+## Projektin yleiskuva
 
-**MCP aloittelijoille** on avoimen lähdekoodin opetussuunnitelma Model Context Protocolin (MCP) oppimiseen - standardoitu kehys tekoälymallien ja asiakasohjelmien välisille vuorovaikutuksille. Tämä arkisto tarjoaa kattavia oppimateriaaleja käytännön koodiesimerkkien kera useilla ohjelmointikielillä.
+**MCP aloittelijoille** on avoimen lähdekoodin opetussuunnitelma Model Context Protocolin oppimiseen (MCP) – standardoitu kehys tekoälymallien ja asiakassovellusten väliseen vuorovaikutukseen. Tämä repositorio tarjoaa kattavia oppimateriaaleja ja käytännön koodiesimerkkejä useilla ohjelmointikielillä.
 
 ### Keskeiset teknologiat
 
 - **Ohjelmointikielet**: C#, Java, JavaScript, TypeScript, Python, Rust
 - **Kehykset ja SDK:t**: 
-  - MCP SDK (`@modelcontextprotocol/sdk`)
+  - Modulaarinen MCP SDK (`@modelcontextprotocol/server`, `@modelcontextprotocol/client`)
   - Spring Boot (Java)
-  - FastMCP (Python)
+  - MCP Python SDK 2.x (`MCPServer`, aiemmin FastMCP) Pythonille
   - LangChain4j (Java)
-- **Tietokannat**: PostgreSQL pgvector-laajennuksella
+- **Tietokannat**: PostgreSQL ja pgvector-laajennus
 - **Pilvialustat**: Azure (Container Apps, OpenAI, Content Safety, Application Insights)
-- **Rakennustyökalut**: npm, Maven, pip, Cargo
-- **Dokumentaatio**: Markdown automatisoidulla monikielisellä käännöksellä (yli 48 kieltä)
+- **Koontityökalut**: npm, Maven, pip, Cargo
+- **Dokumentaatio**: Markdown ja automatisoitu monikielinen käännös (yli 48 kieltä)
 
 ### Arkkitehtuuri
 
-- **11 ydintä modulit (00-11)**: Järjestelmällinen oppimispolku perusteista edistyneisiin aiheisiin
-- **Käytännön labrat**: Käytännön harjoituksia täydellisillä ratkaisukodeilla useilla kielillä
-- **Esimerkkiprojektit**: Toimivia MCP-palvelin- ja asiakasratkaisuja
-- **Käännösjärjestelmä**: Automaattinen GitHub Actions -työnkulku monikielisen tuen aikaansaamiseksi
-- **Kuvavarastot**: Keskitetty kuvahakemisto käännetyllä versiolla
+- **13 opetusmoduulia (00-12)**: Etenevä oppimispolku perusteista edistyneisiin aiheisiin
+- **Käytännön harjoitukset**: Käytännön tehtäviä ja täydellinen ratkaisukoodi useilla kielillä
+- **Esimerkkiprojektit**: Toimivia MCP-palvelin- ja asiakastoteutuksia
+- **Käännösjärjestelmä**: Automatisoitu GitHub Actions -työnkulku monikielistä tukea varten
+- **Kuvatiedostot**: Keskitetty kuvahakemisto käännettyine versioineen
+
+## Nykyiset MCP-versiot
+
+Tarkistettu **2026-12-04 (UTC)** alla olevista virallisista lähteistä. Nämä ovat
+siirtymisen kohdeversioita, eivät väite siitä, että kaikki esimerkit olisi jo siirretty.
+Määrittelyn aloitussivu ja koko julkaistujen versioiden historia
+määrittävät uusimmaksi vakaaksi versioksi **2026-07-28** . Älä kohdista toteutusta
+luonnokseen tai julkaisuehdokkaaseen.
+
+| Komponentti | Kohdeversio | Protokollatuki tai ajonaikainen käytäntö | Virallinen lähde |
+|---|---|---|---|
+| MCP-määrittely | `2026-07-28` | Nykyinen vakaa versio | [Määrittely](https://modelcontextprotocol.io/specification/2026-07-28), [julkaisut](https://github.com/modelcontextprotocol/modelcontextprotocol/releases), [muutosloki](https://modelcontextprotocol.io/specification/2026-07-28/changelog) |
+| Python SDK (`mcp`) | `2.3.0` | Käytä nykyistä `MCPServer` API:a ja varmista kohdeprotokolla | [Julkaisu](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0) |
+| TypeScript/JavaScript SDK | `2.4.0` | Käytä modulaarisia asiakas-, palvelin- ja ydinkirjastoja; älä käytä vanhaa sovitinta uusissa esimerkeissä | [Julkaisu](https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/v2.4.0) |
+| TypeScript/JavaScriptin Node-sovitin | `2.1.2` | Sovittimilla on oma versiointijärjestyksensä | [SDK-pakettien versiot](https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/v2.4.0) |
+| C# SDK (`ModelContextProtocol`) | `2.4.1` | Varmista nykyaikainen etsintä ja pyyntökohtainen neuvottelu, älä pelkkää pakettiversiota; versio 2.4.1 (2026-12-04) korjaa annotaatiot sisältävän sisällön sarjallistamisen, kirjoittaa käyttäjän määrittämät ominaisuudet null-arvoisina ja korjaa näytteenotossa tapahtuvan kaksinkertaisen base64-koodauksen; Tasks-laajennus on erillinen `ModelContextProtocol.Extensions.Tasks` 2.4.1-paketti (täsmällisen version riippuvuus) | [Julkaisu](https://github.com/modelcontextprotocol/csharp-sdk/releases/tag/v2.4.1) |
+| Java SDK | `2.2.0` | Käytä `io.modelcontextprotocol.modern`; vanha API ei ole tavoite | [Julkaisu](https://github.com/modelcontextprotocol/java-sdk/releases/tag/v2.2.0) |
+| Spring AI | `2.1.0` | Valitse `MODERN` nimenomaisesti; vanha oletusarvo ei osoita vaatimustenmukaisuutta | [Julkaisu](https://github.com/spring-projects/spring-ai/releases/tag/v2.1.0) |
+| Rust SDK (`rmcp`) | `3.12.1` | Varmista kohdeprotokollan toiminta API:n siirron jälkeen | [Julkaisu](https://github.com/modelcontextprotocol/rust-sdk/releases/tag/rmcp-v3.12.1) |
+| Go SDK, jos korvaava toteutus tarvitsee Go-kieltä | `1.9.0` | Tukee kohdeversiota; älä lisää uutta kieltä ilman oppituntikohtaista perustetta | [Julkaisu](https://github.com/modelcontextprotocol/go-sdk/releases/tag/v1.9.0) |
+| MCP Inspector | `2.18.0` | Käytä tätä vakaata versiota, älä vanhempaa pakettivaraston oletusversiota | [Julkaisu](https://github.com/modelcontextprotocol/inspector/releases/tag/2.18.0) |
+| Ylemmän tason vaatimustenmukaisuustestisarja | `0.2.0-alpha.12` (sitoumus `c37eec888e1c6ff140af79987a40008548b7cc5f`) | Kiinnitetty kohteessa [`.github/workflows/conformance.yml`](../../.github/workflows/conformance.yml); odotetut virheet on kirjattu vertailutuloksiin kohteessa [`.github/conformance/canonical-expected-failures.yml`](../../.github/conformance/canonical-expected-failures.yml). Kyseessä on ennakkoversio: npm:n `latest` tunniste (`0.1.16`) on vanhempi kuin `2026-07-28` eikä sille ole määritetty vaatimuksia. Kiinnitä versio uudelleen vakaaseen julkaisuun, kun sellainen kattaa `2026-07-28` | [Vaatimustenmukaisuusrepositorio](https://github.com/modelcontextprotocol/conformance) |
+| Node.js | `26.14.0` | Tarkistettu uusin LTS-julkaisu; käytä samaa kohdeversiota esimerkkiohjeissa ja CI:ssä | [Julkaisuhakemisto](https://nodejs.org/dist/index.json) |
+| .NET SDK / ajonaikainen ympäristö | `10.0.404` / `10.0.15` | Nykyinen aktiivinen LTS-kanava; kohdista versioon `net10.0` | [Julkaisun metatiedot](https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json) |
+| Java | `25.0.5.1+2` (Temurin) | Uusin LTS-Java-versioperhe on 25 | [LTS-versioperheet](https://api.adoptium.net/v3/info/available_releases), [julkaisu](https://github.com/adoptium/temurin25-binaries/releases/tag/jdk-25.0.5.1%2B2) |
+| Python | `3.13.17` | Tuettu CPython-julkaisu, joka on valittu esimerkkien toistettavaa validointia varten; tämä ei tarkoita, että 3.13 olisi uusin aliversio | [Windows-julkaisut](https://www.python.org/downloads/windows/), [julkaisu](https://www.python.org/downloads/release/python-31317/) |
+| Rust | `1.100.1` | Nykyinen vakaa kääntäjä tarkistettu | [Vakaan kanavan luettelo](https://static.rust-lang.org/dist/channel-rust-stable.toml) |
+
+Jokaisessa nykyisessä oppitunnissa ja esimerkin README-tiedostossa on ilmoitettava:
+
+> Tämä oppitunti on tarkoitettu [MCP-määrittelyn versiolle 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Käytä [version muutoslokia](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+siirtymisen tarkistuslistana. Pelkkä SDK:n päivitys ei riitä: testaa
+`server/discover`, pyynnön metatiedot, `resultType`, versiovirheet ja kaikki
+esimerkin tarjoamat ominaisuudet. Päivitä tai korvaa esimerkit sen sijaan, että esittäisit
+vanhan protokollan toiminnan nykyisenä. Pidä väistämättömät esteet näkyvissä ja
+merkitse suorittamattomat tarkistukset **VARMENTAMATTOMIKSI** ja ilmoita syy.
+
+Onnistunut kutsu MCP Inspectorissa, pakettien onnistunut palautus ja
+ylemmän tason vaatimustenmukaisuustestitapauksen läpäisy vastaavat kolmeen eri kysymykseen: ”vastaako tämä
+vertaisosapuoli tähän kutsuun?”, ”ratkeavatko nämä paketit?” ja ”täyttääkö tämä
+toteutus tämän testitapauksen tarkistukset?”. Älä esitä yhtä niistä näyttönä
+toisesta.
+
+**Tarkastushistoria:** Aiemmat päivätyt tarkastukset ja puuteanalyysit säilytetään historiassa
+jäljitettävyyden vuoksi. Jos uudempi tarkastus tai tämä taulukko on ristiriidassa vanhemman
+kanssa, uudempi päivätty lähde syrjäyttää sen. Kerro tämä nimenomaisesti, kun päivität
+sivua, jossa viitataan vanhempaan tarkastukseen, äläkä poista aiempaa merkintää.
 
 ## Asennuskomennot
 
-Tämä on dokumentaatioon keskittyvä arkisto. Suurin osa asennuksesta tapahtuu yksittäisissä esimerkkiprojekteissa ja labroissa.
+Tämä repositorio keskittyy dokumentaatioon. Suurin osa asennuksesta tehdään yksittäisten esimerkkiprojektien ja harjoitusten sisällä.
 
-### Arkiston asentaminen
+### Repositorion asennus
 
 ```bash
-# Kloonaa arkisto
+# Clone the repository
 git clone https://github.com/microsoft/mcp-for-beginners.git
 cd mcp-for-beginners
 ```
 
-### Työskentely esimerkkiprojektien kanssa
+### Esimerkkiprojektien käyttäminen
 
-Esimerkkiprojektit sijaitsevat:
-- `03-GettingStarted/samples/` - Kielikohtaisia esimerkkejä
-- `03-GettingStarted/01-first-server/solution/` - Ensimmäiset palvelinratkaisut
-- `03-GettingStarted/02-client/solution/` - Asiakasratkaisut
-- `11-MCPServerHandsOnLabs/` - Kattavat tietokantaintegraatiolabraharjoitukset
+Esimerkkiprojektit sijaitsevat seuraavissa hakemistoissa:
+- `03-GettingStarted/samples/` - Kielikohtaiset esimerkit
+- `03-GettingStarted/01-first-server/solution/` - Ensimmäiset palvelintoteutukset
+- `03-GettingStarted/02-client/solution/` - Asiakastoteutukset
+- `11-MCPServerHandsOnLabs/` - Kattavat tietokantaintegraation harjoitukset
 
 Jokaisessa esimerkkiprojektissa on omat asennusohjeet:
 
-#### TypeScript/JavaScript-projektit
+#### TypeScript- ja/JavaScript-projektit
 ```bash
 cd <project-directory>
 npm install
@@ -58,7 +107,7 @@ npm start
 ```bash
 cd <project-directory>
 pip install -r requirements.txt
-# tai
+# or
 pip install -e .
 python main.py
 ```
@@ -70,47 +119,46 @@ mvn clean install
 mvn spring-boot:run
 ```
 
-## Kehitysprosessi
+## Kehitystyönkulku
 
-### MCP 7-28 valmius
+### MCP 7-28 -valmius
 
-#### Arkiston valmiuslistaus
+#### Repositorion valmiuden tarkistuslista
 
-- [x] **Uuden kontribuuttorin selkeys**: Tämä tiedosto määrittelee arkiston tarkoituksen,
-  rakenteen, kontribuutiomääräykset ja esimerkkiasetusten polut.
-- [x] **Rakennus/testaus/lint-komennot tarkkoine liputuksineen**:
-  - Arkiston dokumentaation linttaus:
+- [x] **Uusien osallistujien selkeä perehdytys**: Tässä tiedostossa määritellään repositorion tarkoitus,
+  rakenne, osallistumissäännöt ja esimerkkien asennuspolut.
+- [x] **Koonti-,/testaus- ja/lint-komennot täsmällisine lippuineen**:
+  - Repositorion dokumentaation lint-tarkistus:
     `npx --yes markdownlint-cli2 "**/*.md" "#node_modules" "#translations" "#translated_images"`
-  - Arkiston dokumentaatiolinkkien mallin tarkastus:
+  - Repositorion dokumentaation linkkien mallien tarkistus:
     `find . -name "*.md" -not -path "*/node_modules/*" -not -path "./translations/*" -not -path "./translated_images/*" -print0 | xargs -0 grep -En "\[.*\]\(.*\)"`
-  - TypeScript-esimerkin validointi:
+  - TypeScript-esimerkkien validointi:
     `cd 03-GettingStarted/samples/typescript && npm ci && npm test && npm run build`
-  - Python-esimerkin validointi:
-    `cd 10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp && python -m pip install -e . && pytest -q`
-  - Java-esimerkin validointi:
+  - Python-esimerkkien validointi:
+    `cd 03-GettingStarted/samples/python && python -m pip install -r requirements.txt "pytest>=9.2.0,<10" && python -m pytest -q`
+  - Java-esimerkkien validointi:
     `cd 03-GettingStarted/samples/java/calculator && mvn -B -ntp test verify`
-
-- [x] **Yksi realistinen työnkulku, joka voi toimia MCP-työkaluna**:
+- [x] **Yksi realistinen työnkulku, josta voi tehdä MCP-työkalun**:
   `validate_curriculum_change`
-- [x] **Syötteet/tulosteet ovat eksplisiittisiä** (katso alla oleva määrittely).
-- [x] **Oikeudet ja vikatilat on dokumentoitu** (katso alla oleva määrittely).
-- [x] **CI-testattavuus on eksplisiittistä** (deterministiset komennot, eksplisiittiset
-  lopetuskoodit ja koneellisesti luettavat tulosteet).
+- [x] **Syötteet ja/tulosteet on määritelty selkeästi** (katso alla oleva määrittely).
+- [x] **Käyttöoikeudet ja virhetilanteet on dokumentoitu** (katso alla oleva määrittely).
+- [x] **CI-testattavuus on määritelty selkeästi** (deterministiset komennot, selkeät
+  palautuskoodit ja koneellisesti luettavat tulosteet).
 
-#### Ehdokas MCP-työnkulku: `validate_curriculum_change`
+#### Ehdokas MCP-työkalun työnkuluksi: `validate_curriculum_change`
 
 ##### Tavoite
 
-Varmistaa opetussuunnitelmadokumentaation muutosten ja edustavan esimerkkikoodin
-kunnollisuus ennen yhdistämistä.
+Validoi opetussuunnitelman dokumentaatiomuutokset ja edustavan esimerkkikoodin
+toimivuus ennen yhdistämistä.
 
 ##### Syötteet
 
-- `changed_paths: string[]` (vaadittu) - PR:ssä muuttuneet suhteelliset polut.
-- `run_docs_lint: boolean` (oletus `true`)
-- `run_links_audit: boolean` (oletus `true`)
+- `changed_paths: string[]` (pakollinen) - PR:ssä muuttuneet suhteelliset polut.
+- `run_docs_lint: boolean` (oletusarvo `true`)
+- `run_links_audit: boolean` (oletusarvo `true`)
 - `run_samples: { typescript?: boolean, python?: boolean, java?: boolean }`
-  (oletus kaikki `false`)
+  (oletusarvo on kaikki `false`)
 
 ##### Tulosteet
 
@@ -120,106 +168,105 @@ kunnollisuus ennen yhdistämistä.
 - `artifacts: Array<{ type: "log" | "report", path: string }>`
 - `failed_checks: string[]`
 
-##### Oikeudet
+##### Käyttöoikeudet
 
-- Lukee työtilan tiedostoja ja kirjoittaa työkalun generoimia artefakteja (esim. lint
-  raportteja, testilokeja) vain; ei kirjoita `translations/` tai
+- Työtilan tiedostojen lukeminen ja työkalun luomien artefaktien kirjoittaminen (esim. lint-
+  raportit ja testilokit) vain; ei kirjoituksia kohteeseen `translations/` tai
   `translated_images/`.
-- Suorittaa paikallisia shell-komentoja.
-- Valinnainen verkkoyhteys vain pakettien palauttamiseen (`npm ci`,
-  `python -m pip install`, `mvn` riippuvuuksien ratkaisussa).
-- Ei oikeutta pushata, yhdistää tai muokata `translations/` tai
+- Paikallisten komentotulkkikomentojen suorittaminen.
+- Verkon käyttö vain pakettien palautusta varten on valinnaista (`npm ci`,
+  `python -m pip install`, `mvn` riippuvuuksien ratkaisua).
+- Ei oikeutta työntää muutoksia, yhdistää muutoksia tai muokata kohteita `translations/` tai
   `translated_images/`.
 
-##### Vikatilat
+##### Virhetilanteet
 
 - `E_NO_INPUT_PATHS`: `changed_paths` tyhjä.
-- `E_INVALID_PATH`: syötepolku karkaa repositorion juuresta.
-- `E_LINT_FAILED`: markdown lint palauttaa nollasta poikkeavan koodin.
-- `E_LINK_AUDIT_FAILED`: linkkikatselmointikomento palauttaa nollasta poikkeavan koodin.
-- `E_SAMPLE_TEST_FAILED`: esimerkkitesti/kokoaminen palauttaa nollasta poikkeavan koodin.
-- `E_TIMEOUT`: komento ylitti asetetun aikakatkaisun.
+- `E_INVALID_PATH`: syötepolku poistuu repositorion juuresta.
+- `E_LINT_FAILED`: Markdown-lint-komento palauttaa nollasta poikkeavan koodin.
+- `E_LINK_AUDIT_FAILED`: linkkien tarkistuskomento palauttaa nollasta poikkeavan koodin.
+- `E_SAMPLE_TEST_FAILED`: esimerkin testin/koonti palauttaa nollasta poikkeavan koodin.
+- `E_TIMEOUT`: komento ylitti määritetyn aikarajan.
 
 ##### Suositeltu CI-sopimus
 
-Automaattisen varmistuksen mahdollistamiseksi konfiguroi CI-tehtävä, joka:
+Määritä validointia automatisoiva CI-työ, joka:
 
-- Laukaisee pull requesteissa, jotka koskettavat `*.md`-tiedostoja, esimerkkikoodia tai tätä tiedostoa.
-- Suorittaa yllä luetellut tarkat komennot.
-- Tallentaa lokit artefakteiksi.
-- Epäonnistuu, jos jokin lopetuskoodi on nollasta poikkeava.
+- Käynnistyy, kun pull request koskee kohdetta `*.md`, esimerkkikoodia tai tätä tiedostoa.
+- Suorittaa yllä luetellut täsmälliset komennot.
+- Säilyttää lokit artefakteina.
+- Epäonnistuu, jos jonkin komennon palautuskoodi on nollasta poikkeava.
 
-#### Jos toimitat MCP-palvelimen tästä repositoriosta
+#### Jos julkaiset MCP-palvelimen tästä repositoriosta
 
-- [ ] Lue lopullinen MCP `2026-07-28` muutospäiväkirja:
+- [ ] Lue MCP:n lopullinen `2026-07-28` muutosloki:
   <https://modelcontextprotocol.io/specification/2026-07-28/changelog>
-- [ ] Varmista, että valittu SDK-versio tukee MCP:tä `2026-07-28`:
+- [ ] Varmista, että valittu SDK-julkaisu tukee MCP:tä `2026-07-28`:
   <https://modelcontextprotocol.io/docs/sdk>
-- [ ] Poista istunto- ja kättelyoletukset; käsittele jokainen pyyntö
+- [ ] Poista istuntoon ja kättelyyn liittyvät oletukset; käsittele jokaista pyyntöä
   itsenäisenä:
   <https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle>
-- [ ] Lähetä `Mcp-Method` ja `Mcp-Name` otsikot raakoihin HTTP-pyyntöihin:
+- [ ] Lähetä `Mcp-Method` ja `Mcp-Name` otsakkeet raakamuotoisille HTTP-pyynnöille:
   <https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http>
-- [ ] Tarkasta kovakoodatut virhekoodit (`missing resource` siirtyi arvosta `-32002` arvoon `-32602`).
-
-- [ ] Siirrä käytöstä poistetut Roots-, Sampling-, Logging- ja Dynamic Client
-  Rekisteröinti:
+- [ ] Palauta Invalid Params (`-32602`) jos resurssi puuttuu.
+- [ ] Siirrä vanhentuneet Roots-, Sampling-, Logging- ja Dynamic Client
+  Registration -toiminnot:
   <https://modelcontextprotocol.io/specification/2026-07-28/deprecated>
-- [ ] Siirry pois kokeellisesta `2025-11-25` Tasks API:sta:
+- [ ] Käytä Tasks-laajennusta aiemman kokeellisen ydinsovellusliittymän sijaan:
   <https://modelcontextprotocol.io/extensions/tasks>
-- [ ] Tarkista OAuth- ja OpenID Connect -vahvistusten valtuutus:
+- [ ] Tarkista OAuthin ja OpenID Connectin kovennuksen valtuutuskäytännöt:
   <https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization>
 
 ### Dokumentaation rakenne
 
-- **Moduulit 00-11**: Perusopetuksen sisältö peräkkäisessä järjestyksessä
-- **translations/**: Kieli- ja aluekohtaiset versiot (automaattisesti luotuja, ei muokattava suoraan)
-- **translated_images/**: Paikallistetut kuvat (automaattisesti luotuja)
+- **Moduulit 00–12**: Opetussuunnitelman ydinsisältö järjestyksessä (moduuli 12 on `12-tooling`)
+- **käännökset/**: Kielikohtaiset versiot (luodaan automaattisesti, älä muokkaa suoraan)
+- **translated_images/**: Kuvien lokalisoidut versiot (luodaan automaattisesti)
 - **images/**: Lähdekuvat ja kaaviot
 
-### Dokumentaation muutosten tekeminen
+### Dokumentaatiomuutosten tekeminen
 
-1. Muokkaa vain englanninkielisiä markdown-tiedostoja juurimoduulien kansioissa (00-11)
-2. Päivitä kuvat tarvittaessa `images/` -kansiossa
+1. Muokkaa vain juuren moduulihakemistojen englanninkielisiä Markdown-tiedostoja (00-12)
+2. Päivitä kuvat hakemistossa `images/` tarvittaessa
 3. co-op-translator GitHub Action luo käännökset automaattisesti
-4. Käännökset päivitetään automaattisesti työnnettäessä päähaaraan
+4. Käännökset luodaan uudelleen, kun muutokset työnnetään main-haaraan
 
-### Kääntämisen työskentely
+### Käännösten käsittely
 
-- **Automaattinen kääntäminen**: GitHub Actions -työnkulku käsittelee kaikki käännökset
-- ÄLÄ muokkaa manuaalisesti tiedostoja `translations/`-kansiossa
-- Käännöksen metatiedot ovat upotettuina jokaiseen käännettyyn tiedostoon
+- **Automaattinen käännös**: GitHub Actions -työnkulku käsittelee kaikki käännökset
+- **ÄLÄ muokkaa käsin** hakemiston `translations/` tiedostoja
+- Käännösten metatiedot on upotettu kuhunkin käännettyyn tiedostoon
 - Tuetut kielet: yli 48 kieltä, mukaan lukien arabia, kiina, ranska, saksa, hindi, japani, korea, portugali, venäjä, espanja ja monet muut
 
-## Testiohjeet
+## Testausohjeet
 
 ### Dokumentaation validointi
 
-Koska kyseessä on pääasiassa dokumentaatiovarasto, testaus keskittyy:
+Koska kyseessä on ensisijaisesti dokumentaatiorepositorio, testauksessa keskitytään seuraaviin:
 
-1. **Linkkikaavion tarkistus**: Listaa Markdown-linkit tarkastelua varten
+1. **Linkkien mallien tarkistus**: Luettele Markdown-linkit tarkistusta varten
 
    ```bash
-   # Listaa Markdown-linkit (kaaviotarkastus)
+   # List Markdown links (pattern audit)
    find . -name "*.md" -not -path "*/node_modules/*" -not -path "./translations/*" -not -path "./translated_images/*" -print0 | xargs -0 grep -En "\[.*\]\(.*\)"
    ```
 
-2. **Koodiesimerkkien validointi**: Testaa, että koodiesimerkit kääntyvät/ajautuvat
+2. **Koodiesimerkkien validointi**: Varmista, että koodiesimerkit kääntyvät/ja suorita
 
    ```bash
-   # Siirry tiettyyn näytteeseen ja suorita sen testit
+   # Navigate to specific sample and run its tests
    cd 03-GettingStarted/samples/typescript
    npm install && npm test
    ```
 
-3. **Markdownin linttaus**: Tarkista muotoilun johdonmukaisuus
+3. **Markdown-linttaus**: Tarkista muotoilun yhdenmukaisuus
 
    ```bash
-   # Käytä tarvittaessa markdownlintiä
+   # Use markdownlint if needed
    npx --yes markdownlint-cli2 "**/*.md" "#node_modules" "#translations" "#translated_images"
    ```
 
-### Esimerkkiprojektin testaus
+### Esimerkkiprojektien testaus
 
 Jokaisella kielikohtaisella esimerkillä on oma testausmenetelmänsä:
 
@@ -243,35 +290,35 @@ mvn verify
 
 ## Koodityyliohjeet
 
-### Dokumentaatiotyyli
+### Dokumentaation tyyli
 
-- Käytä selkeää, aloittelijaystävällistä kieltä
-- Sisällytä koodiesimerkkejä useilla kielillä tarvittaessa
-- Noudata markdownin parhaita käytäntöjä:
-  - Käytä ATX-tyylisiä otsikoita (`#`-syntaksi)
-  - Käytä aidattuja koodilohkoja kielitunnistein
-  - Lisää kuville kuvaava alt-teksti
-  - Pidä rivipituudet järkevissä rajoissa (ei tiukkaa rajaa, mutta harkitse asioita)
+- Käytä selkeää ja aloittelijaystävällistä kieltä
+- Sisällytä tarvittaessa koodiesimerkkejä useilla kielillä
+- Noudata Markdownin parhaita käytäntöjä:
+  - Käytä ATX-tyylisiä otsikoita (`#` syntaksia)
+  - Käytä koodilohkoja, joissa on kielitunnisteet
+  - Lisää kuville kuvaavat vaihtoehtoiset tekstit
+  - Pidä rivien pituudet kohtuullisina (ei tiukkaa rajaa, mutta käytä harkintaa)
 
-### Koodiesimerkin tyyli
+### Koodiesimerkkien tyyli
 
 #### TypeScript/JavaScript
 - Käytä ES-moduuleja (`import`/`export`)
-- Noudata TypeScriptin tiukkoja tiloja
-- Lisää tyyppimerkinnät
+- Noudata TypeScriptin strict mode -käytäntöjä
+- Lisää tyyppimääritykset
 - Kohdista ES2022:een
 
 #### Python
 - Noudata PEP 8 -tyyliohjeita
-- Käytä tyyppivihjeitä tarpeen mukaan
-- Sisällytä docstringit funktioille ja luokille
-- Käytä moderneja Python-ominaisuuksia (3.8+)
+- Käytä tyyppivihjeitä tarvittaessa
+- Lisää funktioille ja luokille docstring-kuvaukset
+- Käytä Pythonin moderneja ominaisuuksia (3.10+, vähimmäisversio, jota tukee `mcp` SDK)
 
 #### Java
 - Noudata Spring Boot -käytäntöjä
-- Käytä Java 21 -ominaisuuksia
-- Noudata tavallista Maven-projektirakennetta
-- Sisällytä Javadoc-kommentteja
+- Käytä Java 21:n ominaisuuksia
+- Noudata Maven-projektien vakiomuotoista rakennetta
+- Lisää Javadoc-kommentteja
 
 ### Tiedostojen järjestely
 
@@ -287,116 +334,114 @@ mvn verify
     └── <language>/
 ```
 
-## Kokoaminen ja käyttöönotto
+## Koonti ja käyttöönotto
 
 ### Dokumentaation käyttöönotto
 
-Varasto käyttää GitHub Pagesia tai vastaavaa dokumentaation isännöintiin (jos sovellettavissa). Muutokset päähaarassa käynnistävät:
+Repositoriossa käytetään dokumentaation isännöintiin GitHub Pagesia tai vastaavaa palvelua (tarvittaessa). Päähaaraan tehdyt muutokset käynnistävät:
 
 1. Käännöstyönkulun (`.github/workflows/co-op-translator.yml`)
-2. Automaattinen kaikkien englanninkielisten markdown-tiedostojen käännös
-3. Kuvien paikallistaminen tarpeen mukaan
+2. Kaikkien englanninkielisten Markdown-tiedostojen automaattisen kääntämisen
+3. Kuvien lokalisoinnin tarpeen mukaan
 
-### Rakentamisprosessia ei vaadita
+### Koontiprosessia ei tarvita
 
-Tämä varasto sisältää pääasiassa markdown-dokumentaatiota. Perusopetuksen sisältöä varten ei tarvita käännös- tai rakennusvaihetta.
+Tämä repositorio sisältää pääasiassa Markdown-dokumentaatiota. Opetussuunnitelman ydinsisältö ei vaadi käännös- tai koontivaihetta.
 
-### Esimerkkiprojektin käyttöönotto
+### Esimerkkiprojektien käyttöönotto
 
-Yksittäisillä esimerkkiprojekteilla voi olla omat käyttöönotto-ohjeensa:
-- Katso `03-GettingStarted/09-deployment/` MCP-palvelimen käyttöönotto-oppaaksi
-- Azure Container Apps -käyttöönottiesimerkkejä `11-MCPServerHandsOnLabs/`-kansiossa
+Yksittäisillä esimerkkiprojekteilla voi olla käyttöönotto-ohjeita:
+- Katso `03-GettingStarted/09-deployment/` MCP-palvelimen käyttöönotto-ohjeet
+- Azure Container Apps -käyttöönottoesimerkkejä kohteessa `11-MCPServerHandsOnLabs/`
 
 ## Osallistumisohjeet
 
 ### Pull request -prosessi
 
-1. **Forkkaa ja kloonaa**: Forkkaa varasto ja kloonaa oma fork paikallisesti
-2. **Luo haara**: Käytä kuvaavia haaranimiä (esim. `fix/typo-module-3`, `add/python-example`)
-3. **Tee muutokset**: Muokkaa vain englanninkielisiä markdown-tiedostoja (ei käännöksiä)
-4. **Testaa paikallisesti**: Varmista, että markdown näkyy oikein
-5. **Lähetä PR**: Käytä selkeitä PR-otsikoita ja kuvauksia
+1. **Forkkaa ja kloonaa**: Forkkaa repositorio ja kloonaa fork paikallisesti
+2. **Luo haara**: Käytä kuvaavia haarojen nimiä (esim. `fix/typo-module-3`, `add/python-example`)
+3. **Tee muutokset**: Muokkaa vain englanninkielisiä Markdown-tiedostoja (ei käännöksiä)
+4. **Testaa paikallisesti**: Varmista, että Markdown renderöityy oikein
+5. **Lähetä pull request**: Käytä selkeitä pull request -otsikoita ja kuvauksia
 6. **CLA**: Allekirjoita Microsoft Contributor License Agreement pyydettäessä
 
-### PR-otsikon muoto
+### Pull request -otsikkomuoto
 
-Käytä selkeitä, kuvaavia otsikoita:
-- `[Module XX] Lyhyt kuvaus` moduulikohtaisista muutoksista
-- `[Samples] Kuvaus` esimerkkikoodimuutoksista
-- `[Docs] Kuvaus` yleisistä dokumentaatiopäivityksistä
+Käytä selkeitä ja kuvaavia otsikoita:
+- `[Module XX] Brief description` moduulikohtaisille muutoksille
+- `[Samples] Description` esimerkkikoodin muutoksille
+- `[Docs] Description` yleisille dokumentaation päivityksille
 
-### Mitä osallistua
+### Mitä kannattaa tehdä
 
-- Virheenkorjaukset dokumentaatiossa tai koodiesimerkeissä
-- Uudet koodiesimerkit lisäkielillä
-- Selvennykset ja parannukset olemassa olevaan sisältöön
-- Uudet tapaustutkimukset tai käytännön esimerkit
-- Virheraportit epäselvästä tai virheellisestä sisällöstä
+- Dokumentaation tai koodiesimerkkien virheiden korjaaminen
+- Uusien koodiesimerkkien lisääminen muilla kielillä
+- Olemassa olevan sisällön selventäminen ja parantaminen
+- Uusien tapaustutkimusten tai käytännön esimerkkien lisääminen
+- Epäselvää tai virheellistä sisältöä koskevien ongelmaraporttien tekeminen
 
-### Mitä EI saa tehdä
+### Mitä ei pidä tehdä
 
-- Älä muokkaa suoraan tiedostoja `translations/`-kansiossa
-- Älä muokkaa `translated_images/`-kansiota
-- Älä lisää suuria binääritiedostoja ilman keskustelua
-- Älä muuta käännöstyönkulun tiedostoja ilman koordinointia
+- Älä muokkaa suoraan tiedostoja hakemistossa `translations/` hakemistossa
+- Älä muokkaa `translated_images/` hakemistoa
+- Älä lisää suuria binääritiedostoja keskustelematta ensin
+- Älä muuta käännöstyönkulun tiedostoja koordinoimatta muutosta
 
-## Lisähuomiot
+## Lisätietoja
 
-### Varaston ylläpito
+### Repositorion ylläpito
 
-- **Muutosloki**: Kaikki merkittävät muutokset dokumentoidaan `changelog.md`-tiedostossa
-- **Opas**: Käytä `study_guide.md` opintopolun yleiskatsauksen avaamiseen
-- **Issue-mallit**: Käytä GitHubin issue-malleja virheraportteihin ja ominaisuuspyyntöihin
-- **Käyttäytymissäännöt**: Kaikkien osallistujien tulee noudattaa Microsoftin avoimen lähdekoodin käyttäytymissääntöjä
+- **Muutosloki**: Kaikki merkittävät muutokset dokumentoidaan tiedostossa `changelog.md`
+- **Opinto-opas**: Käytä `study_guide.md` opetussuunnitelman yleiskatsauksen navigointiin
+- **Ongelmaraporttien mallit**: Käytä GitHubin ongelmamalleja virheraportteihin ja ominaisuuspyyntöihin
+- **Toimintaohjeet**: Kaikkien osallistujien on noudatettava Microsoftin avoimen lähdekoodin toimintaohjeita
 
 ### Oppimispolku
 
-Noudata moduuleja peräkkäisessä järjestyksessä (00-11) parhaan oppimisen saavuttamiseksi:
-1. **00-02**: Perusteet (Johdanto, ydinkonseptit, turvallisuus)
-2. **03**: Käytännön aloitus
+Käy moduulit läpi järjestyksessä (00-12) parhaan oppimistuloksen saavuttamiseksi:
+1. **00-02**: Perusteet (Johdanto, keskeiset käsitteet, tietoturva)
+2. **03**: Aloittaminen käytännön toteutuksen parissa
 3. **04-05**: Käytännön toteutus ja edistyneet aiheet
-4. **06-10**: Yhteisö, parhaat käytännöt ja todelliset sovellukset
-5. **11**: Laajat tietokantaintegroitavuuden laboratoriot (13 peräkkäistä laboratoriota)
+4. **06-10**: Yhteisö, parhaat käytännöt ja todelliset käyttökohteet
+5. **11**: Kattavat tietokantaintegraation harjoitukset (13 peräkkäistä harjoitusta)
+6. **12**: MCP-kehityksen työkalut
 
 ### Tukiresurssit
 
 - **Dokumentaatio**: https://modelcontextprotocol.io/
 - **Määrittely**: https://modelcontextprotocol.io/specification/2026-07-28/
-- **Yhteisö**: https://github.com/orgs/modelcontextprotocol/discussions
-- **Discord**: Microsoft Foundry Discord -palvelin
-- **Aiheeseen liittyvät kurssit**: Katso README.md muista Microsoftin oppimispoluista
+- **Yhteisö ja keskustelu**: [Microsoft Foundry Discord](https://aka.ms/foundry/discord)
+- **Aiheeseen liittyvät kurssit**: Katso README.md-tiedostosta muut Microsoftin oppimispolut
 
-### Tavalliset vianetsintäongelmat
+### Yleisiä vianmääritysohjeita
 
-**K: PR:ni ei läpäise käännöstarkistusta**
-V: Varmista, että muokkasit vain englanninkielisiä markdown-tiedostoja juurimoduulien kansioissa, etkä käännettyjä versioita.
+**K: Käännöstarkistus hylkää pull requestini**
+V: Varmista, että muokkasit vain englanninkielisiä Markdown-tiedostoja juurihakemiston moduulihakemistoissa, et käännettyjä versioita.
 
-**K: Kuinka lisään uuden kielen?**
-V: Kielitukea hallinnoi co-op-translator työnkulku. Avaa issue keskustellaksesi uusien kielten lisäämisestä.
+**K: Miten lisään uuden kielen?**
+V: Kielitukea hallitaan co-op-translator-työnkulun kautta. Avaa ongelma uuden kielen lisäämisestä keskustelemista varten.
 
 **K: Koodiesimerkit eivät toimi**
-V: Varmista, että olet seurannut kunkin esimerkin README-tiedoston asennusohjeita. Tarkista, että sinulla on oikeat riippuvuusversiot asennettuna.
-
+V: Varmista, että olet noudattanut kyseisen esimerkin README-tiedoston asennusohjeita. Tarkista, että riippuvuuksista on asennettu oikeat versiot.
 
 **K: Kuvat eivät näy**
+V: Varmista, että kuvapolut ovat suhteellisia ja niissä käytetään kauttaviivoja. Kuvien tulisi olla hakemistossa `images/` tai `translated_images/` lokalisoituja versioita varten.
 
-A: Varmista, että kuvapolut ovat suhteellisia ja käyttävät eteenpäin meneviä kauttaviivoja. Kuvien tulisi olla `images/`-hakemistossa tai `translated_images/`-hakemistossa paikallistetuille versioille.
+### Suorituskykyyn liittyviä huomioita
 
-### Suorituskykyyn liittyvät seikat
+- Käännöstyönkulun suorittaminen voi kestää useita minuutteja
+- Suuret kuvat kannattaa optimoida ennen niiden lisäämistä versionhallintaan
+- Pidä yksittäiset Markdown-tiedostot rajattuina ja kohtuullisen kokoisina
+- Käytä suhteellisia linkkejä, jotta sisältö on helpommin siirrettävissä
 
-- Käännöstyö voi kestää useita minuutteja
-- Suurten kuvien optimointi ennen sitomista
-- Pidä yksittäiset markdown-tiedostot keskittyneinä ja kohtuullisen kokoisina
-- Käytä suhteellisia linkkejä paremman siirrettävyyden vuoksi
+### Projektin hallinnointi
 
-### Projektin hallinto
-
-Tämä projekti noudattaa Microsoftin avoimen lähdekoodin käytäntöjä:
+Tässä projektissa noudatetaan Microsoftin avoimen lähdekoodin käytäntöjä:
 - MIT-lisenssi koodille ja dokumentaatiolle
-- Microsoftin avoimen lähdekoodin käytösohjeet
-- CLA vaaditaan kontribuutioihin
-- Turva-asiat: Noudata SECURITY.md-ohjeita
-- Tuki: Katso SUPPORT.md saadaksesi apuresursseja
+- Microsoftin avoimen lähdekoodin toimintaohjeet
+- Osallistuminen edellyttää CLA-sopimusta
+- Tietoturvaongelmat: noudata SECURITY.md-tiedoston ohjeita
+- Tuki: katso ohjeresurssit SUPPORT.md-tiedostosta
 
 ---
 

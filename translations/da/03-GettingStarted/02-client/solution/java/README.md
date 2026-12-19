@@ -1,168 +1,94 @@
-# MCP Java Client - Calculator Demo
+# MCP Java-beregningsklient
 
-Dette projekt viser, hvordan man opretter en Java-klient, der forbinder til og interagerer med en MCP (Model Context Protocol) server. I dette eksempel forbinder vi til calculator-serveren fra Kapitel 01 og udfører forskellige matematiske operationer.
+Denne lektion er målrettet [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Den bruger det officielle MCP Java SDK 2.2.0, administreret via Spring AI 2.1.0,
+på Spring Boot 4.1.2.
+
+## Det lærer du
+
+- Find en server, og få vist dens værktøjer.
+- Kald hvert beregnerværktøj med typede SDK-anmodningsbyggere.
+- Send uafhængige HTTP-anmodninger uden en session eller opstartshåndtryk.
 
 ## Forudsætninger
 
-Før du kører denne klient, skal du:
+- Java 25 LTS, f.eks. Temurin 25.0.5.1+2.
+- Maven 3.9.16 eller den medfølgende Maven-wrapper.
+- Den [beregnerserver fra kapitel 1](../../../01-first-server/solution/java/README.md)
+  kører på `http://127.0.0.1:8080/mcp` med `spring.ai.mcp.server.protocol=MODERN`.
+- Gennemgå [den første klientlektion](../../README.md).
 
-1. **Starte Calculator Serveren** fra Kapitel 01:
-   - Gå til calculator-serverens mappe: `03-GettingStarted/01-first-server/solution/java/`
-   - Byg og kør calculator-serveren:
-     ```cmd
-     cd ..\01-first-server\solution\java
-     .\mvnw clean install -DskipTests
-     java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
-     ```
-   - Serveren skal køre på `http://localhost:8080`
+## Byg og test
 
-2. **Java 21 eller nyere** installeret på dit system
-3. **Maven** (inkluderet via Maven Wrapper)
+Fra denne mappe:
 
-## Hvad er SDKClient?
-
-`SDKClient` er en Java-applikation, der demonstrerer, hvordan man:
-- Forbinder til en MCP-server ved hjælp af Server-Sent Events (SSE) transport
-- Lister tilgængelige værktøjer fra serveren
-- Kalder forskellige calculator-funktioner eksternt
-- Håndterer svar og viser resultater
-
-## Sådan fungerer det
-
-Klienten bruger Spring AI MCP framework til at:
-
-1. **Etablere forbindelse**: Opretter en WebFlux SSE klienttransport til at forbinde til calculator-serveren
-2. **Initialisere klient**: Sætter MCP-klienten op og etablerer forbindelsen
-3. **Find værktøjer**: Lister alle tilgængelige calculator-operationer
-4. **Udfør operationer**: Kalder forskellige matematiske funktioner med eksempeldata
-5. **Vis resultater**: Viser resultaterne af hver beregning
-
-## Projektstruktur
-
-```
-src/
-└── main/
-    └── java/
-        └── com/
-            └── microsoft/
-                └── mcp/
-                    └── sample/
-                        └── client/
-                            └── SDKClient.java    # Main client implementation
+```powershell
+.\mvnw.cmd clean verify
 ```
 
-## Vigtige afhængigheder
+På macOS eller Linux skal du bruge `./mvnw clean verify`.
 
-Projektet bruger følgende nøgleafhængigheder:
+## Kør
 
-```xml
-<dependency>
-    <groupId>org.springframework.ai</groupId>
-    <artifactId>spring-ai-starter-mcp-server-webflux</artifactId>
-</dependency>
+Lad beregnerserveren køre i en anden terminal:
+
+```powershell
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-Denne afhængighed indeholder:
-- `McpClient` - Hovedklientens interface
-- `WebFluxSseClientTransport` - SSE transport til webbaseret kommunikation
-- MCP protokol skemaer og request/response typer
+Klienten udskriver opdagelsesresultater, værktøjslisten og resultater for addition,
+subtraktion, multiplikation, division, potens, kvadratrod og modulus,
+absolut værdi og hjælp. For eksempel returnerer addition `5.00 + 3.00 = 8.00`.
+Decimaltegnet afhænger af din lokalitet.
 
-## Byg projektet
+## Sådan fungerer anmodninger
 
-Byg projektet med Maven wrapperen:
+`SDKClient.java` bruger det officielle SDK's moderne pakker:
 
-```cmd
-.\mvnw clean install
-```
-
-## Kør klienten
-
-```cmd
-java -jar .\target\calculator-client-0.0.1-SNAPSHOT.jar
-```
-
-**Note**: Sørg for, at calculator-serveren kører på `http://localhost:8080` før du kører nogen af disse kommandoer.
-
-## Hvad klienten gør
-
-Når du kører klienten, vil den:
-
-1. **Forbinde** til calculator-serveren på `http://localhost:8080`
-2. **Liste værktøjer** - Viser alle tilgængelige calculator-operationer
-3. **Udføre beregninger**:
-   - Addition: 5 + 3 = 8
-   - Subtraktion: 10 - 4 = 6
-   - Multiplikation: 6 × 7 = 42
-   - Division: 20 ÷ 4 = 5
-   - Potens: 2^8 = 256
-   - Kvadratrod: √16 = 4
-   - Absolut værdi: |-5.5| = 5.5
-   - Hjælp: Viser tilgængelige operationer
-
-## Forventet output
-
-```
-Available Tools = ListToolsResult[tools=[Tool[name=add, description=Add two numbers together, ...], ...]]
-Add Result = CallToolResult[content=[TextContent[text="5,00 + 3,00 = 8,00"]], isError=false]
-Subtract Result = CallToolResult[content=[TextContent[text="10,00 - 4,00 = 6,00"]], isError=false]
-Multiply Result = CallToolResult[content=[TextContent[text="6,00 * 7,00 = 42,00"]], isError=false]
-Divide Result = CallToolResult[content=[TextContent[text="20,00 / 4,00 = 5,00"]], isError=false]
-Power Result = CallToolResult[content=[TextContent[text="2,00 ^ 8,00 = 256,00"]], isError=false]
-Square Root Result = CallToolResult[content=[TextContent[text="√16,00 = 4,00"]], isError=false]
-Absolute Result = CallToolResult[content=[TextContent[text="|-5,50| = 5,50"]], isError=false]
-Help = CallToolResult[content=[TextContent[text="Basic Calculator MCP Service\n\nAvailable operations:\n1. add(a, b) - Adds two numbers\n2. subtract(a, b) - Subtracts the second number from the first\n..."]], isError=false]
-```
-
-**Note**: Du kan se Maven advarsler om tilbageværende tråde til sidst - det er normalt for reaktive applikationer og indikerer ikke en fejl.
-
-## Forstå koden
-
-### 1. Transportopsætning
 ```java
-var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl("http://localhost:8080"));
+var transport = HttpClientMcpTransport.builder("http://127.0.0.1:8080/mcp").build();
 ```
-Dette opretter en SSE (Server-Sent Events) transport, der forbinder til calculator-serveren.
 
-### 2. Oprettelse af klient
+Opret en synkron klient, og find serveren:
+
 ```java
 var client = McpClient.sync(this.transport).build();
-client.initialize();
+System.out.println("Server = " + client.discover());
 ```
-Opretter en synkron MCP-klient og initialiserer forbindelsen.
 
-### 3. Kald af værktøjer
+Kald et værktøj:
+
 ```java
-CallToolResult resultAdd = client.callTool(new CallToolRequest("add", Map.of("a", 5.0, "b", 3.0)));
+CallToolResult resultAdd = client.tool("add").arguments(Map.of("a", 5.0, "b", 3.0)).call();
 ```
-Kalder "add" værktøjet med parametrene a=5.0 og b=3.0.
+
+SDK'et leverer versions- og funktionsmetadata for hver anmodning samt
+`MCP-Protocol-Version`, `Mcp-Method` og `Mcp-Name` HTTP-headere.
+Serveren returnerer resultater med `resultType: "complete"` og cachemetadata
+for opdagelse og lister.
 
 ## Fejlfinding
 
-### Serveren kører ikke
-Hvis du får forbindelsesfejl, så sørg for, at calculator-serveren fra Kapitel 01 kører:
-```
-Error: Connection refused
-```
-**Løsning**: Start calculator-serveren først.
+Hvis forbindelsen afvises, skal du først starte serveren fra kapitel 1. Hvis opdagelsen
+mislykkes, skal du sikre dig, at den bruger Spring AI 2.1.0 og `MODERN`, ikke den ældre sessionsbaserede
+transport. Denne klient starter ikke en indlejret server.
 
-### Porten er allerede i brug
-Hvis port 8080 er optaget:
-```
-Error: Address already in use
-```
-**Løsning**: Stop andre programmer, der bruger port 8080, eller ændr serveren til at bruge en anden port.
+## Tjek din forståelse
 
-### Byggefejl
-Hvis du støder på byggefejl:
-```cmd
-.\mvnw clean install -DskipTests
-```
+Hvorfor starte beregnerserveren separat? Denne klient opretter forbindelse til dens
+Streamable HTTP-slutpunkt i stedet for at starte en serverproces.
 
-## Lær mere
+## Opsummering
 
-- [Spring AI MCP Documentation](https://docs.spring.io/spring-ai/reference/api/mcp/)
-- [Model Context Protocol Specification](https://modelcontextprotocol.io/)
-- [Spring WebFlux Documentation](https://docs.spring.io/spring-framework/docs/current/reference/html/web-reactive.html)
+Klienten finder en kørende HTTP-server og kalder dens beregnerværktøjer.
 
-**Ansvarsfraskrivelse**:  
-Dette dokument er blevet oversat ved hjælp af AI-oversættelsestjenesten [Co-op Translator](https://github.com/Azure/co-op-translator). Selvom vi bestræber os på nøjagtighed, bedes du være opmærksom på, at automatiserede oversættelser kan indeholde fejl eller unøjagtigheder. Det oprindelige dokument på dets oprindelige sprog bør betragtes som den autoritative kilde. For kritisk information anbefales professionel menneskelig oversættelse. Vi påtager os intet ansvar for misforståelser eller fejltolkninger, der opstår som følge af brugen af denne oversættelse.
+## Hvad nu?
+
+Fortsæt med [lektionen om LLM-klienten](../../../03-llm-client/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Ansvarsfraskrivelse**:
+Dette dokument er blevet oversat ved hjælp af AI-oversættelsestjenesten [Co-op Translator](https://github.com/Azure/co-op-translator). Selvom vi bestræber os på nøjagtighed, skal du være opmærksom på, at automatiserede oversættelser kan indeholde fejl eller unøjagtigheder. Det originale dokument på dets oprindelige sprog bør betragtes som den autoritative kilde. For kritisk information anbefales professionel menneskelig oversættelse. Vi påtager os intet ansvar for misforståelser eller fejltolkninger, der opstår som følge af brugen af denne oversættelse.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

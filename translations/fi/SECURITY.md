@@ -1,40 +1,46 @@
-## Turvallisuus
+<!-- BEGIN MICROSOFT SECURITY.MD V0.0.9 BLOCK -->
 
-Microsoft suhtautuu vakavasti ohjelmistotuotteidemme ja -palveluidemme turvallisuuteen, mikä kattaa kaikki lähdekoodivarastot, joita hallinnoidaan GitHub-organisaatioidemme kautta, mukaan lukien [Microsoft](https://github.com/Microsoft), [Azure](https://github.com/Azure), [DotNet](https://github.com/dotnet), [AspNet](https://github.com/aspnet) ja [Xamarin](https://github.com/xamarin).
+## Tietoturva
 
-Jos uskot löytäneesi turvallisuusaukkoja jostakin Microsoftin omistamasta varastosta, joka täyttää [Microsoftin määritelmän turvallisuusaukosta](https://aka.ms/security.md/definition), ilmoitathan siitä meille alla kuvatulla tavalla.
+Microsoft suhtautuu vakavasti ohjelmistotuotteidensa ja -palveluidensa tietoturvaan, mukaan lukien kaikki GitHub-organisaatioidensa kautta hallinnoidut lähdekoodivarastot.
 
-## Turvallisuusongelmien ilmoittaminen
+Jos uskot löytäneesi Microsoftin omistamasta repositoriosta tietoturva-aukon, joka täyttää [Microsoftin tietoturva-aukon määritelmän](https://aka.ms/security.md/definition), ilmoita siitä meille alla kuvatulla tavalla.
 
-**Älä ilmoita turvallisuusaukkoja julkisten GitHub-issueiden kautta.**
+## Tietoturvaongelmista ilmoittaminen
 
-Ilmoita ne sen sijaan Microsoft Security Response Centerille (MSRC) osoitteessa [https://msrc.microsoft.com/create-report](https://aka.ms/security.md/msrc/create-report).
+**Älä ilmoita tietoturva-aukoista julkisissa GitHub-ongelmaraporteissa.**
 
-Jos haluat lähettää ilmoituksen ilman kirjautumista, lähetä sähköpostia osoitteeseen [secure@microsoft.com](mailto:secure@microsoft.com). Mikäli mahdollista, salaa viestisi PGP-avaimellamme; voit ladata sen [Microsoft Security Response Centerin PGP-avainsivulta](https://aka.ms/security.md/msrc/pgp).
+Ilmoita niistä sen sijaan Microsoft Security Response Centerille (MSRC) osoitteessa [https://msrc.microsoft.com/create-report](https://aka.ms/security.md/msrc/create-report).
 
-Saat vastauksen yleensä 24 tunnin kuluessa. Jos et jostain syystä saa vastausta, ota yhteyttä uudelleen sähköpostitse varmistaaksesi, että alkuperäinen viestisi on vastaanotettu. Lisätietoja löytyy osoitteesta [microsoft.com/msrc](https://www.microsoft.com/msrc).
+Saat vastauksen 24 tunnin kuluessa. Jos et jostain syystä saa vastausta, ota meihin uudelleen yhteyttä käyttämällä Activity-välilehden alaosasta löytyvää viestitoimintoa tietoturva-aukkoilmoituksessasi osoitteessa [https://msrc.microsoft.com/report/vulnerability](https://msrc.microsoft.com/report/vulnerability/) tai sähköpostitse kohdassa [https://msrc.microsoft.com/create-report](https://aka.ms/security.md/msrc/create-report)annettujen ohjeiden mukaisesti. Lisätietoja on osoitteessa [microsoft.com/msrc](https://www.microsoft.com/msrc) tai MSRC:n [ongelmasta ilmoittamisen usein kysytyt kysymykset -sivulla](https://www.microsoft.com/en-us/msrc/faqs-report-an-issue).
 
-Liitäthän mukaan alla pyydetyt tiedot (mahdollisimman kattavasti), jotta voimme ymmärtää ongelman luonteen ja laajuuden paremmin:
+Sisällytä alla luetellut pyydetyt tiedot (mahdollisimman kattavasti) jotta voimme ymmärtää paremmin mahdollisen ongelman luonteen ja laajuuden:
 
-  * Ongelman tyyppi (esim. puskurointivirhe, SQL-injektio, cross-site scripting jne.)
-  * Lähdetiedostojen täydelliset polut, jotka liittyvät ongelman ilmenemiseen
-  * Vaikutetun lähdekoodin sijainti (tagi/haara/commit tai suora URL)
-  * Mahdolliset erityiskonfiguraatiot, joita tarvitaan ongelman toistamiseen
-  * Vaiheittaiset ohjeet ongelman toistamiseksi
-  * Todistekonsepti tai hyödyntämiskoodi (jos mahdollista)
-  * Ongelman vaikutukset, mukaan lukien miten hyökkääjä voisi käyttää sitä hyväkseen
+  * Ongelman tyyppi (esim. puskurin ylivuoto, SQL-injektio, sivustojenvälinen komentosarjahyökkäys jne.)
+  * Lähdetiedosto(je)n) ongelman ilmenemiseen liittyvien
+  * Vaikuttavan lähdekoodin sijainti (tunniste/haara/commit tai suora URL)
+  * Ongelman toistamiseen tarvittava erityinen määritys
+  * Vaiheittaiset ohjeet ongelman toistamiseen
+  * Konseptin toimivuuden osoittava koodi tai hyväksikäyttökoodi (jos mahdollista)
+  * Ongelman vaikutukset, mukaan lukien se, miten hyökkääjä voisi hyödyntää ongelmaa
 
-Nämä tiedot auttavat meitä käsittelemään ilmoituksesi nopeammin.
+Nämä tiedot auttavat meitä arvioimaan ilmoituksesi nopeammin.
 
-Jos ilmoitat bugipalkkio-ohjelman kautta, kattavammat raportit voivat johtaa korkeampaan palkkioon. Lisätietoja aktiivisista ohjelmistamme löydät [Microsoft Bug Bounty Program -sivultamme](https://aka.ms/security.md/msrc/bounty).
+Jos ilmoitat bug bounty -palkkio-ohjelmaa varten, kattavammat ilmoitukset voivat johtaa suurempaan palkkioon. Katso [Microsoftin Bug Bounty -ohjelma](https://aka.ms/security.md/msrc/bounty) -sivulta lisätietoja aktiivisista ohjelmistamme.
 
-## Suositellut kielet
+## Ensisijaiset kielet
 
-Toivomme, että kaikki viestintä tapahtuu englanniksi.
+Suosimme, että kaikki viestintä käydään englanniksi.
 
 ## Käytäntö
 
-Microsoft noudattaa periaatetta [Koordinoidusta haavoittuvuuksien julkistamisesta](https://aka.ms/security.md/cvd).
+Microsoft noudattaa [koordinoitua haavoittuvuuksista ilmoittamista](https://aka.ms/security.md/cvd).
 
-**Vastuuvapauslauseke**:  
-Tämä asiakirja on käännetty käyttämällä tekoälypohjaista käännöspalvelua [Co-op Translator](https://github.com/Azure/co-op-translator). Vaikka pyrimme tarkkuuteen, huomioithan, että automaattikäännöksissä saattaa esiintyä virheitä tai epätarkkuuksia. Alkuperäistä asiakirjaa sen alkuperäiskielellä tulee pitää virallisena lähteenä. Tärkeissä tiedoissa suositellaan ammattimaista ihmiskäännöstä. Emme ole vastuussa tämän käännöksen käytöstä aiheutuvista väärinymmärryksistä tai tulkinnoista.
+<!-- END MICROSOFT SECURITY.MD BLOCK -->
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Vastuuvapauslauseke**:
+Tämä asiakirja on käännetty käyttämällä tekoälypohjaista käännöspalvelua [Co-op Translator](https://github.com/Azure/co-op-translator). Vaikka pyrimme tarkkuuteen, otathan huomioon, että automaattiset käännökset saattavat sisältää virheitä tai epätarkkuuksia. Alkuperäinen asiakirja sen alkuperäiskielellä on virallinen lähde. Tärkeissä asioissa suositellaan ammattimaista ihmiskäännöstä. Emme ole vastuussa tämän käännöksen käytöstä aiheutuvista väärinymmärryksistä tai tulkinnoista.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

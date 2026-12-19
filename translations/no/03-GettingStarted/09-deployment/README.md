@@ -1,113 +1,120 @@
 # Distribuere MCP-servere
 
-> [!NOTE]
-> Konfigurasjonseksempler som bruker en `/sse` endepunkt retter seg mot det gamle HTTP+SSE
-> transportlaget. MCP `2026-07-28` eksterne servere bruker Streamable HTTP, normalt på et
-> serverdefinert endepunkt som `/mcp`.
+Denne leksjonen retter seg mot [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Å distribuere MCP-serveren din gjør det mulig for andre å få tilgang til verktøy og ressurser utover ditt lokale miljø. Det finnes flere distribusjonsstrategier å vurdere, avhengig av dine krav til skalerbarhet, pålitelighet og enkel administrasjon. Nedenfor finner du veiledning for å distribuere MCP-servere lokalt, i containere og til skyen.
+**Nivå:** Middels. **Anslått tidsbruk:** 60–120 minutter, oppsett ikke inkludert
+og klargjøring. **Forutsetning:** [Testing](../08-testing/README.md) og
+sikkerhetsfasen beskrevet i [læringsløpet](../README.md#your-learning-path).
 
-## Oversikt
+**Løp:** [Forrige: Testing](../08-testing/README.md) |
+[Neste: Praktisk implementering](../../04-PracticalImplementation/README.md).
 
-Denne leksjonen dekker hvordan du distribuerer appen din MCP Server.
+Pakk en oppdatert MCP-server før du velger en vertsplattform. En pakkeoppgradering
+alene er ikke nok: klientene som kobler seg til den distribuerte serveren, må bruke moderne oppdaging og
+sende metadata for forespørselen og HTTP-rutingsheadere ved hvert kall.
 
 ## Læringsmål
 
-Etter denne leksjonen vil du kunne:
+- Velg mellom en lokal underprosess og en nettverkstjeneste.
+- Pakk en oppdatert server fra kode i versjonskontroll i en container.
+- Identifiser autorisasjons- og nettverkskontrollene som trengs før utrulling til skyen.
 
-- Vurdere ulike distribusjonstilnærminger.
-- Distribuere appen din.
+## Lokale underprosesser
 
-## Lokal utvikling og distribusjon
+En stdio-vert starter serveren selv. Bygg den
+[første serveren i TypeScript](../01-first-server/solution/typescript/README.md)
+med Node.js 26.14.0 LTS:
+Kjør disse kommandoene fra `03-GettingStarted/01-first-server/solution/typescript`:
 
-Hvis serveren din skal brukes ved å kjøre den på brukerens maskin, kan du følge følgende trinn:
+```sh
+npm ci
+npm run build
+```
 
-1. **Last ned serveren**. Hvis du ikke har skrevet serveren, last den ned først til maskinen din.
-1. **Start serverprosessen**: Kjør MCP-serverapplikasjonen din
+Konfigurer verten til å starte `node` med den absolutte banen til `build/index.js`.
+Bruk en vert som støtter `2026-07-28`; egendefinerte klienter må låse seg til denne revisjonen.
+Ikke skriv oppstartsdiagnostikk til stdout.
 
-For SSE (ikke nødvendig for stdio-type server)
+## Lokale HTTP-containere
 
-1. **Konfigurer nettverk**: Sørg for at serveren er tilgjengelig på forventet port
-1. **Koble til klienter**: Bruk lokale tilkoblings-URLer som `http://localhost:3000`
+Bruk den innsjekkede [Java-kalkulatoren](../samples/java/calculator/README.md),
+som implementerer moderne MCP, ikke en urelatert eldre værserver.
+Dockerfile bygger med Java 25 og Maven 3.9.16.
 
-## Distribusjon til skyen
+Fra `03-GettingStarted/samples/java/calculator`kjør:
 
-MCP-servere kan distribueres på flere skyplattformer:
+```sh
+docker build -t mcp-calculator .
+docker run --rm -p 127.0.0.1:8080:8080 mcp-calculator --server.address=0.0.0.0
+```
 
-- **Serverløse funksjoner**: Distribuer lette MCP-servere som serverløse funksjoner
-- **Container-tjenester**: Bruk tjenester som Azure Container Apps, AWS ECS eller Google Cloud Run
-- **Kubernetes**: Distribuer og administrer MCP-servere i Kubernetes-klynger for høy tilgjengelighet
+Adresseoverstyringen gjør at tjenesten kan motta trafikk **inne i containeren**.
+Vertsporten forblir bare bundet til loopback. Ikke endre bindingen av vertsporten til
+`0.0.0.0` eller publiser den på internett: denne lokale kalkulatoren er ikke en
+autentisert fjerntjeneste.
 
-### Eksempel: Azure Container Apps
+Koble til Inspector 2.18.0:
 
-Azure Container Apps støtter distribusjon av MCP-servere. Det er fortsatt under utvikling og støtter for øyeblikket SSE-servere.
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --method tools/list
+```
 
-Slik kan du gå fram:
+Moderne Streamable HTTP bruker selvstendige POST-forespørsler, ikke `/sse`,
+`initialize`, økt-ID-er eller en separat GET-strøm for varsler. SDK-en
+angir `MCP-Protocol-Version`, `Mcp-Method`og, for operasjoner med navn,
+`Mcp-Name`i samsvar med JSON-RPC-forespørselen.
 
-1. Klon et repo:
+## Utrulling til skyen
 
-  ```sh
-  git clone https://github.com/anthonychu/azure-container-apps-mcp-sample.git
-  ```
+Container-tjenester, Kubernetes og egnede serverløse plattformer kan være vert for
+den samme protokollen. Før du eksponerer dette lokale eksempelet, må du implementere og verifisere:
 
-1. Kjør det lokalt for å teste:
+1. HTTPS og autorisasjon i samsvar med
+   [gjeldende autorisasjonskrav](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
+1. Nøyaktige retningslinjer for betrodde Host- og Origin-verdier for det utrullede endepunktet.
+1. Håndtering av hemmeligheter, validering av tokenmålgruppe og autorisasjon ved hver operasjon.
+1. Forespørselsgrenser, avbryting, tidsavbrudd, helsesjekker og logging til stderr eller telemetrilogging.
+1. Felles, varig lagring av eksplisitte applikasjonshåndtak ved behov, med
+   kobling til den som kaller, utløp og autorisasjon per operasjon.
 
-  ```sh
-  uv venv
-  uv sync
+Ikke bruk protokolløkter som identitet eller autorisasjon. Konfigurer
+klienten for det utrullede `/mcp` endepunktet, og verifiser oppdaging, alle eksponerte
+verktøy, avvisning av rutingsheadere og feil for ustøttet versjon `-32022`.
 
-  # linux/macOS
-  export API_KEYS=<AN_API_KEY>
-  # windows
-  set API_KEYS=<AN_API_KEY>
+**Valideringens begrensninger:** lokale Java-protokolltester kjøres uten skyressurser.
+Bygging av Docker-avbildninger, klargjøring av plattformer, offentlig inngangstrafikk og autorisasjon i en aktiv skytjeneste
+må fortsatt kontrolleres i ditt miljø.
+Ingen utrulling til skyen eller oppretting av fakturerbare ressurser inngår i denne øvelsen.
 
-  uv run fastapi dev main.py
-  ```
+## Feilsøking
 
-1. For å prøve det lokalt, lag en *mcp.json*-fil i en *.vscode*-mappe og legg til følgende innhold:
+Hvis den lokale containeren ikke starter, bør du sjekke Docker-utdataene og om port
+8080 allerede er i bruk. Hvis Inspector ikke kan koble til, bør du sjekke at containeren
+kjører, og at vertsporten er bundet til loopback.
 
-  ```json
-  {
-      "inputs": [
-          {
-              "type": "promptString",
-              "id": "weather-api-key",
-              "description": "Weather API Key",
-              "password": true
-          }
-      ],
-      "servers": {
-          "weather-sse": {
-              "type": "sse",
-              "url": "http://localhost:8000/sse",
-              "headers": {
-                  "x-api-key": "${input:weather-api-key}"
-              }
-          }
-      }
-  }
-  ```
+## Test forståelsen din
 
-Når SSE-serveren er startet, kan du klikke på avspillingsikonet i JSON-filen, du skal nå se verktøy på serveren bli plukket opp av GitHub Copilot, se Verktøy-ikonet.
+1. Hvorfor binder containereksempelet vertsporten til `127.0.0.1`?
+2. Er en MCP-protokolløkt en autentiseringsmekanisme?
 
-1. For å distribuere, kjør følgende kommando:
+Loopback-bindingen begrenser tilgangen fra andre verter. Protokolløkter er ikke
+en autentiseringsmekanisme; bruk i stedet autorisasjon for hver operasjon.
 
-  ```sh
-  az containerapp up -g <RESOURCE_GROUP_NAME> -n weather-mcp --environment mcp -l westus --env-vars API_KEYS=<AN_API_KEY> --source .
-  ```
+## Sammendrag
 
-Dermed har du det, distribuer det lokalt, distribuer det til Azure via disse trinnene.
+Kjør lokale servere med begrenset eksponering, og verifiser transport- og autorisasjons
+kontroller før du distribuerer en server for fjerntilgang.
 
-## Ytterligere ressurser
+## Flere ressurser
 
-- [Azure Functions + MCP](https://learn.microsoft.com/en-us/samples/azure-samples/remote-mcp-functions-dotnet/remote-mcp-functions-dotnet/)
-- [Azure Container Apps-artikkel](https://techcommunity.microsoft.com/blog/appsonazureblog/host-remote-mcp-servers-in-azure-container-apps/4403550)
-- [Azure Container Apps MCP repo](https://github.com/anthonychu/azure-container-apps-mcp-sample)
+- [Oversikt over Azure Container Apps](https://learn.microsoft.com/azure/container-apps/overview)
+- [Krav til MCP-transport](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [Anbefalte fremgangsmåter for MCP-sikkerhet](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
 
+## Hva nå
 
-## Hva er neste
-
-- Neste: [Avanserte servertemaer](../10-advanced/README.md)
+Fortsett til [praktisk implementering](../../04-PracticalImplementation/README.md).
+Utforsk [avanserte serveremner](../10-advanced/README.md).
 
 ---
 

@@ -1,184 +1,161 @@
-# MCP i praksis: Virkelige casestudier
+# MCP i praksis: eksempler fra virkeligheten
 
-[![MCP i praksis: Virkelige casestudier](../../../translated_images/no/10.3262cc80b4de5071.webp)](https://youtu.be/IxshWb2Az5w)
+[![MCP i praksis: eksempler fra virkeligheten](../../../translated_images/no/10.3262cc80b4de5071.webp)](https://youtu.be/IxshWb2Az5w)
 
-_(Klikk på bildet over for å se video av denne leksjonen)_
+_(Klikk på bildet ovenfor for å se videoen av denne leksjonen)_
 
-Model Context Protocol (MCP) forvandler hvordan AI-applikasjoner samhandler med data, verktøy og tjenester. Denne delen presenterer virkelige casestudier som demonstrerer praktiske anvendelser av MCP i ulike bedriftsmiljøer.
+Model Context Protocol (MCP) endrer hvordan AI-applikasjoner samhandler med data, verktøy og tjenester. Denne delen presenterer eksempler fra virkeligheten som viser praktisk bruk av MCP i ulike virksomhetsscenarioer.
 
 ## Oversikt
 
-Denne delen viser konkrete eksempler på MCP-implementasjoner, med fokus på hvordan organisasjoner bruker denne protokollen for å løse komplekse forretningsutfordringer. Ved å undersøke disse casestudiene får du innsikt i MCPs allsidighet, skalerbarhet og praktiske fordeler i virkelige scenarioer.
+Denne delen viser konkrete eksempler på MCP-implementeringer og fremhever hvordan organisasjoner bruker protokollen til å løse komplekse forretningsutfordringer. Ved å se nærmere på disse eksemplene får du innsikt i MCPs allsidighet, skalerbarhet og praktiske fordeler i virkelige scenarioer.
+
+Denne leksjonen tar utgangspunkt i [MCP-spesifikasjonen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Eksterne servere kan støtte en annen revisjon; kontroller kompatibiliteten
+før du kobler til. Dokumentasjonseksemplet lokalt støtter målrevisjonen.
+
+## Slik går du gjennom eksemplene
+
+Etter [modul 8](../08-BestPractices/README.md), begynn med
+[dokumentasjonseksemplet](./docs-mcp/README.md): den frakoblede øvelsen krever Python
+men ingen skykonto. Velg deretter et eksempel som interesserer deg. De andre eksemplene
+er primært designundersøkelser; de valgfrie arbeidsflytene i sanntid krever
+eksterne tjenester og kan medføre kostnader.
+
+| Eksempel | Dette får du øve på | Nivå og tid |
+|---|---|---|
+| [Henting av dokumentasjon](./docs-mcp/README.md) | Kjør en lokal klient og sammenlign frakoblede resultater med dokumentasjon i sanntid. | Middels, 45–90 minutter |
+| [Reiseagenter](./travelagentsample.md) | Følg en forespørsel gjennom en applikasjon og MCP-verktøy. | Middels, 20–40 minutter |
+| [Azure DevOps og YouTube](./UpdateADOItemsFromYT.md) | Utform en godkjent oppdatering med kontrollert revisjon. | Middels, 20–40 minutter |
+| [API Management](./apimsample.md) | Eksponer en REST-operasjon som et verktøy, og vurder tilgangskontroller. | Middels, 20–40 minutter |
+| [Publisering i sosiale medier](./publora-social-publishing.md) | Utform sikkerhetstiltak for et verktøy som endrer eksterne data. | Middels, 20–40 minutter |
+| [GitHub MCP-katalog](#7-github-mcp-registry--accelerating-agentic-integration) | Vurder en integrasjon før du stoler på den. | Middels, 20–40 minutter |
+
+Estimatene inkluderer ikke installasjon, nedlastinger, kontooppsett eller
+klargjøring av skytjenester. Oversikten er ment for navigering, ikke som en ekstra tidsberegnet leksjon.
+Før du begynner, fullfør de grunnleggende øvelsene for server og klient i
+[modul 3](../03-GettingStarted/README.md) og gå gjennom
+[sikkerhet](../02-Security/README.md). En MCP- *vert* er applikasjonen som
+bruker en MCP-klient til å kommunisere med en server; et *verktøy* er en operasjon som
+serveren eksponerer. Se [grunnleggende konsepter](../01-CoreConcepts/README.md) for en oppfriskning.
 
 ## Viktige læringsmål
 
-Ved å utforske disse casestudiene vil du:
+Når du utforsker disse eksemplene, vil du:
 
-- Forstå hvordan MCP kan anvendes for å løse spesifikke forretningsproblemer
+- Forstå hvordan MCP kan brukes til å løse konkrete forretningsproblemer
 - Lære om ulike integrasjonsmønstre og arkitektoniske tilnærminger
-- Gjenkjenne beste praksis for implementering av MCP i bedriftsmiljøer
-- Få innsikt i utfordringer og løsninger som oppstår i virkelige implementasjoner
-- Identifisere muligheter for å anvende lignende mønstre i egne prosjekter
+- Gjenkjenne anbefalte fremgangsmåter for implementering av MCP i virksomheter
+- Få innsikt i utfordringene og løsningene man møter ved implementering i virkelige miljøer
+- Identifisere muligheter for å bruke lignende mønstre i egne prosjekter
 
-## Fremhevede casestudier
+## Utvalgte eksempler
 
-### 1. [Azure AI Reiseagenter – Referanseimplementasjon](./travelagentsample.md)
+### 1. [Azure AI-reiseagenter – referanseimplementering](./travelagentsample.md)
 
-Denne casestudien undersøker Microsofts omfattende referanseløsning som demonstrerer hvordan man bygger en multi-agent, AI-drevet reiseplanleggingsapplikasjon ved hjelp av MCP, Azure OpenAI og Azure AI Search. Prosjektet viser:
+Følg en reiseforspørsel gjennom en applikasjonsorkestrator og MCP-verktøy som
+driftes uavhengig. Orkestratoren koordinerer agenter; MCP utgjør
+grensen mellom klient og server for verktøyene.
 
-- Multi-agent orkestrering gjennom MCP
-- Integrasjon av bedriftsdata med Azure AI Search
-- Sikker, skalerbar arkitektur ved bruk av Azure-tjenester
-- Utvidbart verktøysett med gjenbrukbare MCP-komponenter
-- Konversasjonsbasert brukeropplevelse drevet av Azure OpenAI
+### 2. [Oppdatere Azure DevOps-elementer med YouTube-data](./UpdateADOItemsFromYT.md)
 
-Arkitekturen og implementasjonsdetaljene gir verdifull innsikt i oppbygging av komplekse multi-agent-systemer med MCP som koordineringslag.
+Planlegg en godkjent oppdatering av et arbeidselement i Azure DevOps ved hjelp av et visningstall fra YouTube
+Se gjennom kilden, antallet, tidsstempelet og elementets revisjon før du skriver noe.
 
-### 2. [Oppdatering av Azure DevOps-elementer fra YouTube-data](./UpdateADOItemsFromYT.md)
+### 3. [Henting av dokumentasjon i sanntid med MCP](./docs-mcp/README.md)
 
-Denne casestudien demonstrerer en praktisk anvendelse av MCP for automatisering av arbeidsflytprosesser. Den viser hvordan MCP-verktøy kan brukes til å:
+Kjør en Python-klient mot en lokal, kuratert dokumentasjonsserver. Du kan eventuelt
+sammenligne resultatet med et direkte Microsoft Learn-søk ved hjelp av eksplisitt
+bakoverkompatibilitet.
 
-- Hente data fra nettplattformer (YouTube)
-- Oppdatere arbeidsoppgaver i Azure DevOps-systemer
-- Lage repeterbare automatiseringsflyter
-- Integrere data på tvers av separate systemer
+### 4. [Interaktiv generator for studieplaner med MCP](./docs-mcp/README.md)
 
-Dette eksempelet illustrerer hvordan selv relativt enkle MCP-implementasjoner kan gi betydelige effektivitetsgevinster ved å automatisere rutineoppgaver og forbedre datakonsistens mellom systemer.
+I det samme dokumentasjonseksemplet angir du et emne og en varighet for å lage ukentlige
+bolker basert på søkeresultater. Resultatet er ikke et LLM-generert svar eller en
+verifisert pensumplan for sertifisering.
 
-### 3. [Sanntids dokumentasjonshenting med MCP](./docs-mcp/README.md)
+### 5. [Dokumentasjon i redigeringsprogrammet med MCP-server i VS Code](./docs-mcp/README.md)
 
-Denne casestudien guider deg gjennom hvordan du kobler en Python-konsollklient til en Model Context Protocol (MCP)-server for å hente og logge sanntids, kontekstbevisst Microsoft-dokumentasjon. Du lærer hvordan du kan:
-
-- Koble til en MCP-server med en Python-klient og den offisielle MCP SDK
-- Bruke strømmende HTTP-klienter for effektiv, sanntids datainnhenting
-- Kalle på dokumentasjonsverktøy på serveren og logge svar direkte til konsollen
-- Integrere oppdatert Microsoft-dokumentasjon i arbeidsflyten uten å forlate terminalen
-
-Kapitlet inkluderer en praktisk oppgave, et minimalt fungerende kodeeksempel, og lenker til flere ressurser for dypere læring. Se full gjennomgang og kode i det lenkede kapitlet for å forstå hvordan MCP kan transformere dokumentasjonstilgang og utviklerproduktivitet i konsollbaserte miljøer.
-
-### 4. [Interaktiv studieplan-generator webapp med MCP](./docs-mcp/README.md)
-
-Denne casestudien demonstrerer hvordan man bygger en interaktiv nettapplikasjon ved bruk av Chainlit og Model Context Protocol (MCP) for å generere personlige studieplaner for ethvert emne. Brukere kan spesifisere et fag (som "AI-900-sertifisering") og en studietid (for eksempel 8 uker), og appen gir en uke-for-uke oversikt over anbefalt innhold. Chainlit muliggjør et konversasjonsbasert chattegrensesnitt, som gjør opplevelsen engasjerende og tilpasningsdyktig.
-
-- Konversasjonsbasert webapp drevet av Chainlit
-- Brukerstyrte spørsmål for tema og varighet
-- Uke-for-uke innholdsanbefalinger ved hjelp av MCP
-- Sanntids, adaptive svar i et chattegrensesnitt
-
-Prosjektet illustrerer hvordan konversasjonsbasert AI og MCP kan kombineres for å lage dynamiske, brukerstyrte utdanningsverktøy i et moderne nettmiljø.
-
-### 5. [Dokumentasjon i editor med MCP-server i VS Code](./docs-mcp/README.md)
-
-Denne casestudien viser hvordan du kan bringe Microsoft Learn Docs direkte inn i VS Code-miljøet ditt ved å bruke MCP-serveren—ingen flere bytter mellom nettleserfaner! Du får se hvordan du kan:
-
-- Øyeblikkelig søke og lese dokumentasjon i VS Code via MCP-panelet eller kommandopaletten
-- Referere dokumentasjon og sette inn lenker direkte i README- eller kursmarkdowndokumenter
-- Bruke GitHub Copilot og MCP sammen for sømløse, AI-drevne dokumentasjons- og kodearbeidsflyter
-- Validere og forbedre dokumentasjonen med sanntids tilbakemeldinger og Microsoft-kildepresisjon
-- Integrere MCP med GitHub-arbeidsflyter for kontinuerlig validering av dokumentasjonen
-
-Implementeringen inkluderer:
-
-- Eksempelk .vscode/mcp.json-konfigurasjon for enkel oppsett
-- Skjermbildestyrte gjennomganger av opplevelsen i editoren
-- Tips for å kombinere Copilot og MCP for maksimal produktivitet
-
-Dette scenariet er ideelt for kursforfattere, dokumentasjonsskribenter og utviklere som ønsker å holde fokus i editoren mens de jobber med dokumentasjon, Copilot og valideringsverktøy—alt drevet av MCP.
+Det samme dokumentasjonseksemplet inneholder en valgfri gjennomgang av VS Code. Konfigurer
+den eksterne serveren, be om et skrivebeskyttet søk, og kontroller kildene.
 
 ### 6. [Opprettelse av APIM MCP-server](./apimsample.md)
 
-Denne casestudien gir en trinnvis veiledning for hvordan du oppretter en MCP-server ved bruk av Azure API Management (APIM). Den dekker:
+Velg en API-operasjon som skal eksponeres som et verktøy, og vurder tilgangskontroller.
+En valgfri gjennomgang bruker Azure API Management (APIM), som kan medføre kostnader.
 
-- Oppsett av MCP-server i Azure API Management
-- Eksponering av API-operasjoner som MCP-verktøy
-- Konfigurering av policyer for hastighetsbegrensning og sikkerhet
-- Testing av MCP-serveren ved bruk av Visual Studio Code og GitHub Copilot
+### 7. [GitHub MCP Registry — raskere agentbasert integrasjon](https://github.com/mcp)
 
-Dette eksempelet viser hvordan man kan utnytte Azures muligheter til å lage en robust MCP-server som kan brukes i ulike applikasjoner, og som forbedrer integrasjonen av AI-systemer med bedrifts-APIer.
-
-### 7. [GitHub MCP Registry — Akselererende agentintegrasjon](https://github.com/mcp)
-
-Denne casestudien undersøker hvordan GitHubs MCP Registry, lansert i september 2025, adresserer en kritisk utfordring i AI-økosystemet: den fragmenterte oppdagelsen og utplasseringen av Model Context Protocol (MCP)-servere.
+GitHub MCP-katalogen hjelper deg med å finne serverintegrasjoner.
 
 #### Oversikt
-**MCP Registry** løser voksesmerter fra spredte MCP-servere på tvers av repositorier og registre, som tidligere gjorde integrasjon treg og feilutsatt. Disse serverne gjør det mulig for AI-agenter å interagere med eksterne systemer som APIer, databaser og dokumentasjonskilder.
+Servere kobler applikasjoner til eksterne verktøy og data. En katalog kan hjelpe
+deg med å finne kandidater, men fastslår ikke at de er trygge eller kompatible.
 
 #### Problemstilling
-Utviklere som bygger agentstyrte arbeidsflyter opplevde flere utfordringer:
-- **Dårlig oppdagbarhet** av MCP-servere på tvers av forskjellige plattformer
-- **Redundante oppsetts-spørsmål** spredt på forum og dokumentasjon
-- **Sikkerhetsrisikoer** fra uverifiserte og ikke-pålitelige kilder
-- **Manglende standardisering** i serverkvalitet og kompatibilitet
+Servere varierer når det gjelder utgiver, tillatelser, kvalitet og støttet protokollversjon.
+En ukjent integrasjon bør vurderes før du kobler den til.
 
 #### Løsningsarkitektur
-GitHubs MCP Registry sentraliserer pålitelige MCP-servere med nøkkelfunksjoner:
-- **Én-klikks installasjon** integrasjon via VS Code for strømlinjeformet oppsett
-- **Signal-over-støy sortering** etter stjerner, aktivitet og samfunnsgodkjenning
-- **Direkte integrasjon** med GitHub Copilot og andre MCP-kompatible verktøy
-- **Åpen bidragsmodell** som gjør både samfunn og bedrifts partnere i stand til å bidra
+Undersøk oppføringen, utgiverens kilde og konfigurasjonsinstruksjoner. Kontroller
+forespurte tillatelser og kompatibilitet med klienten før du kobler til.
 
-#### Forretningspåvirkning
-Registeret har levert målbare forbedringer:
-- **Raskere onboarding** for utviklere som bruker verktøy som Microsoft Learn MCP Server, som strømmer offisiell dokumentasjon direkte inn i agenter
-- **Forbedret produktivitet** via spesialiserte servere som `github-mcp-server`, som muliggjør naturlig språk GitHub-automatisering (PR-opprettelse, CI-omkjøringer, kodeskanning)
-- **Sterkere økosystemtillit** gjennom kuraterte lister og transparente konfigurasjonsstandarder
+#### Mulige fordeler
+Oppføringer kan gjøre konfigurasjonsdetaljer lettere å finne. De er utgangspunkt
+for evaluering, ikke anbefalinger.
 
 #### Strategisk verdi
-For praktikere som spesialiserer seg på agentlivssyklusadministrasjon og gjenskapbare arbeidsflyter, tilbyr MCP Registry:
-- **Modulær agentdistribusjon** med standardiserte komponenter
-- **Register-støttede evalueringspipelines** for konsistent testing og validering
-- **Tverrverktøy interoperabilitet** som muliggjør sømløs integrasjon på tvers av ulike AI-plattformer
+Registrer versjonen og tillatelsene du har gjennomgått, slik at en annen person kan
+gjenta evalueringen.
 
-Denne casestudien viser at MCP Registry er mer enn bare en katalog—det er en grunnleggende plattform for skalerbar, virkelighetsnær modellintegrasjon og agentbasert systemutrulling.
+#### Prøv det: Vurder en oppføring
 
-### 8. [Publisering til sosiale nettverk fra en agent](./publora-social-publishing.md)
+Åpne [GitHub MCP-katalogen](https://github.com/mcp), velg én oppføring,
+og noter utgiveren, kodelageret til kilden, forespurte tillatelser og
+dokumentert protokollversjon. Ikke installer den i denne øvelsen. Hvis noen av
+disse opplysningene mangler, markerer du dem som ukjente og undersøker utgiverens
+dokumentasjon før du kobler til. En katalogoppføring hjelper deg med å finne frem, men er ikke
+bevis på at en server er trygg eller støtter en bestemt protokollrevisjon.
 
-Denne casestudien går gjennom en **skrivedyktig fjern-MCP-server** — en hvis verktøy tar irreversible handlinger på vegne av brukeren — med sosial publisering som eksempel. En agent utarbeider et innlegg, en menneskelig godkjenner det, og serveren planlegger det på tvers av nettverk.
+### 8. [Publisering i sosiale nettverk fra en agent](./publora-social-publishing.md)
 
-Det interessante er designbegrensningene som publisering pålegger, og som gjelder for hvilken som helst server som skriver i stedet for å lese:
+Dette eksemplet utforsker en **ekstern MCP-server som kan skrive** – en server med verktøy
+som kan utføre eksterne handlinger – ved å bruke publisering i sosiale medier som et gjennomarbeidet eksempel. Det
+ser på et utkast, menneskelig godkjenning og planlegging uten å kreve et faktisk innlegg.
 
-- **Åpen oppdagelse, autentisert utførelse** — `tools/list` besvares uten legitimasjon slik at registre og klienter kan introspektere, mens hvert `tools/call` krever token og ellers returnerer `401` med en `WWW-Authenticate`-header
-- **OAuth-registrering uten en utenom-kanal steg** — dynamisk klientregistrering i dag, med Client ID Metadata Documents som retning ifølge `2026-07-28` spesifikasjonen
-- **Verktøyannotasjoner** (`readOnlyHint`, `destructiveHint`, `idempotentHint`) som klienter bruker for å avgjøre hva de skal bekrefte — hint i stedet for håndhevelse, og noe tilkoblingskataloger nå forventer ved evaluering
-- **Uoppfinnelige identifikatorer**, så en hallusinert verdi feiler høyt i stedet for å handle på en plausibel utseende verdi
-- **Idempotensnøkler på verktøy som oppretter innlegg**, så en gjentakelse i agentens runtime ikke blir til en duplikatpublisering
-- **Et no-op mål beskrevet i verktøyskjemaet** som tester hele skriveveien og ikke publiserer noe, for vurderere og CI
-
-Kapitlet avsluttes med en kort sjekkliste du kan bruke på en server du bygger.
+Vurder autorisering, menneskelig godkjenning, trygge nye forsøk og isolert testing.
+Merknader om verktøy er veiledende, ikke håndheving av tillatelser.
 
 ## Konklusjon
 
-Disse åtte omfattende casestudiene demonstrerer bemerkelsesverdig allsidighet og praktiske anvendelser av Model Context Protocol på tvers av ulike virkelige scenarioer. Fra komplekse multi-agent reiseplanleggingssystemer og bedrifts-API-administrasjon til effektive dokumentasjonsarbeidsflyter og det revolusjonerende GitHub MCP Registry, viser disse eksemplene hvordan MCP tilbyr en standardisert, skalerbar måte å koble AI-systemer til verktøy, data og tjenester de trenger for å levere eksepsjonell verdi.
+Disse eksemplene viser ulike bruksområder for MCP: lese dokumentasjon, koble til
+eksisterende API-er og koordinere arbeid som kan endre eksterne data. Bruk
+mønstrene som utgangspunkt, ikke som sertifiseringer for produksjonsklarhet.
+Bekreft den valgte protokollrevisjonen, SDK-en, leverandørens virkemåte og autoriseringen
+i miljøet der du har tenkt å kjøre hver integrasjon.
 
-Casestudiene dekker flere dimensjoner av MCP-implementering:
-- **Bedriftsintegrasjon**: Azure API Management og Azure DevOps-automatisering
-- **Multi-agent orkestrering**: Reiseplanlegging med koordinerte AI-agenter
-- **Utviklerproduktivitet**: VS Code-integrasjon og sanntids dokumentasjonstilgang
-- **Økosystemutvikling**: GitHub MCP Registry som en grunnleggende plattform
-- **Utdanningsapplikasjoner**: Interaktive studieplangeneratorer og konversasjonsgrensesnitt
+## Flere ressurser
 
-Ved å studere disse implementeringene oppnår du kritiske innsikter i:
-- **Arkitekturmønstre** for ulike skalaer og bruksområder
-- **Implementeringsstrategier** som balanserer funksjonalitet med vedlikeholdbarhet
-- **Sikkerhet og skalerbarhet** for produksjonsutplasseringer
-- **Beste praksiser** for MCP-serverutvikling og klientintegrasjon
-- **Økosystemtenkning** for å bygge sammenkoblede AI-drevne løsninger
+- [GitHub-kodelageret for Azure AI Travel Agents](https://github.com/Azure-Samples/azure-ai-travel-agents)
+- [Azure DevOps MCP-verktøy](https://github.com/microsoft/azure-devops-mcp)
+- [Playwright MCP-verktøy](https://github.com/microsoft/playwright-mcp)
+- [Microsoft Docs MCP-server](https://github.com/MicrosoftDocs/mcp)
+- [GitHub MCP Registry — raskere agentbasert integrasjon](https://github.com/mcp)
+- [MCP-eksempler fra fellesskapet](https://github.com/microsoft/mcp)
 
-Disse eksemplene viser samlet at MCP ikke bare er et teoretisk rammeverk, men en moden, produksjonsklar protokoll som muliggjør praktiske løsninger på komplekse forretningsutfordringer. Enten du bygger enkle automatiseringsverktøy eller sofistikerte multi-agent-systemer, gir mønstrene og tilnærmingene her en solid grunnmur for dine egne MCP-prosjekter.
+## Sjekk hva du har lært
 
-## Ytterligere ressurser
+Velg ett eksempel og forklar hvilken applikasjon som koordinerer arbeidet, hvilken
+operasjon som er et MCP-verktøy, og hvilken tillatelse verktøyet trenger. For eksempel, i
+dokumentasjonseksemplet kaller Python-klienten et skrivebeskyttet søkeverktøy;
+serveren koordinerer ikke en studieplan.
 
-- [Azure AI Travel Agents GitHub Repository](https://github.com/Azure-Samples/azure-ai-travel-agents)
-- [Azure DevOps MCP Tool](https://github.com/microsoft/azure-devops-mcp)
-- [Playwright MCP Tool](https://github.com/microsoft/playwright-mcp)
-- [Microsoft Docs MCP Server](https://github.com/MicrosoftDocs/mcp)
-- [GitHub MCP Registry — Akselererende agentintegrasjon](https://github.com/mcp)
-- [MCP Community Examples](https://github.com/microsoft/mcp)
+## Hva er neste steg?
 
-## Hva skjer videre
-
-- Forrige: [Modul 8: Beste praksis](../08-BestPractices/README.md)
-- Neste: [Modul 10: Effektivisering av AI-arbeidsflyter: Bygging av en MCP-server med AI Toolkit](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+- Forrige: [Modul 8: Anbefalte fremgangsmåter](../08-BestPractices/README.md)
+- Start: [Henting av dokumentasjon](./docs-mcp/README.md)
+- Etter eksemplene: [Modul 5: Avanserte emner](../05-AdvancedTopics/README.md)
+- Valgfri senere øvelse: [Modul 10: AI-arbeidsflyter](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
 
 ---
 

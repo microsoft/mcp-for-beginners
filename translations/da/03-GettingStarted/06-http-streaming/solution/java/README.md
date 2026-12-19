@@ -1,193 +1,120 @@
-# Calculator HTTP Streaming Demo
+# Stream beregningsfremskridt for MCP via HTTP
 
-Dette projekt demonstrerer HTTP streaming ved brug af Server-Sent Events (SSE) med Spring Boot WebFlux. Det består af to applikationer:
+Denne lektion er rettet mod [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- **Calculator Server**: En reaktiv webservice, der udfører beregninger og streamer resultater ved hjælp af SSE
-- **Calculator Client**: En klientapplikation, der forbruger streaming-endpointet
+Kør en Java-server og -klient, der streamer beregningsfremskridt via HTTP.
 
 ## Forudsætninger
 
-- Java 17 eller nyere
-- Maven 3.6 eller nyere
+Brug Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
+Spring AI 2.1.0 og MCP Java SDK 2.2.0.
+Gennemgå først [lektionen om Streamable HTTP](../../README.md) .
 
-## Projektstruktur
+## Det lærer du
 
-```
-java/
-├── calculator-server/     # Spring Boot server with SSE endpoint
-│   ├── src/main/java/com/example/calculatorserver/
-│   │   ├── CalculatorServerApplication.java
-│   │   └── CalculatorController.java
-│   └── pom.xml
-├── calculator-client/     # Spring Boot client application
-│   ├── src/main/java/com/example/calculatorclient/
-│   │   └── CalculatorClientApplication.java
-│   └── pom.xml
-└── README.md
-```
+- Eksponér aritmetik som et ægte MCP-værktøj via Streamable HTTP.
+- Send fremdriftsmeddelelser, før en beregning er færdig.
+- Modtag streamet fremdrift og det endelige resultat med det officielle SDK.
+- Returnér eksplicitte værktøjsfejl ved ugyldige handlinger.
 
-## Sådan fungerer det
+**Ældre note:** Den tidligere ad hoc- `GET /calculate` SSE-demonstration er blevet
+erstattet af `POST /mcp`. SSE indrammer stadig et streamet POST-svar; det
+er ikke en separat ældre transport eller en GET-forbindelse, der kan genoptages.
 
-1. **Calculator Server** eksponerer et `/calculate` endpoint, som:
-   - Accepterer query-parametre: `a` (tal), `b` (tal), `op` (operation)
-   - Understøttede operationer: `add`, `sub`, `mul`, `div`
-   - Returnerer Server-Sent Events med beregningsprogression og resultat
+## Opsætning
 
-2. **Calculator Client** forbinder til serveren og:
-   - Sender en forespørgsel for at beregne `7 * 5`
-   - Forbruger den streamede respons
-   - Udskriver hver event til konsollen
+I mappen `calculator-server` :
 
-## Kørsel af applikationerne
-
-### Mulighed 1: Brug af Maven (anbefalet)
-
-#### 1. Start Calculator Server
-
-Åbn en terminal og naviger til server-mappen:
-
-```bash
-cd calculator-server
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-Serveren starter på `http://localhost:8080`
+Serveren binder til `127.0.0.1:8080` og tillader kun Host- og Origin-headere fra loopback-adresser
+. Den kræver ikke en session eller et initialiseringshåndtryk.
+Dette lokale eksempel har ingen autentificering; eksponér det ikke offentligt.
 
-Du skulle se output som:
-```
-Started CalculatorServerApplication in X.XXX seconds
-Netty started on port 8080 (http)
-```
+I en anden terminal, fra `calculator-client`:
 
-#### 2. Kør Calculator Client
-
-Åbn en **ny terminal** og naviger til klient-mappen:
-
-```bash
-cd calculator-client
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-Klienten forbinder til serveren, udfører beregningen og viser de streamede resultater.
+På macOS og Linux skal du bruge `/` i JAR-stierne.
 
-### Mulighed 2: Brug Java direkte
+## Sådan fungerer streaming
 
-#### 1. Compile og kør serveren:
+`CalculatorController.calculate` er en `@McpTool` metode. Dens
+`McpSyncNotifier` parameter fortæller Spring AI, at svaret skal streames.
+`notifier.progress` sender fremdriftsmeddelelser, før værktøjet returnerer et
+endeligt MCP-resultat. SDK'et håndterer HTTP-indramning og metadata for anmodninger.
 
-```bash
-cd calculator-server
-mvn clean package
-java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
+Klienten finder serveren og kalder:
+
+```java
+static CallToolResult calculate(McpSyncClient client) {
+    return client.tool("calculate")
+        .arguments(Map.of("a", 7, "b", 5, "op", "mul"))
+        .progress(progress -> System.out.println(progress.message()))
+        .call();
+}
 ```
 
-#### 2. Compile og kør klienten:
+Du vil se `Calculating: 7.0 mul 5.0`, `Calculation complete`og et endeligt
+værktøjsresultat, der indeholder `35.0`. Hvert resultat indeholder `resultType`.
 
-```bash
-cd calculator-client
-mvn clean package
-java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
+## Handlinger og fejl
+
+Værktøjet `calculate` kræver en numerisk `a`, en numerisk `b`og en `op` streng:
+`add`, `sub`, `mul`, eller `div`. Division med nul og ukendte handlinger giver
+værktøjsfejl i stedet for et vellykket `NaN`.
+
+## Test
+
+`mvn clean verify` i serveren starter en tilfældig lokal port og kører en
+officiel SDK-klient. Den kontrollerer opdagelse, værktøjslisten, alle fire handlinger,
+ordnede fremdriftsmeddelelser, fejlsituationer og tomme ressource-//promptlister.
+Der kræves ingen legitimationsoplysninger eller eksterne tjenester.
+
+Mens serveren kører, kan du undersøge værktøjet fra kommandolinjen:
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 `
+  --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern `
+  --connect-timeout 15000 --method tools/call --tool-name calculate `
+  --tool-arg a=7 b=5 op=mul
 ```
 
-## Manuel test af serveren
+Den eksplicitte protokolversion undgår Inspectors ældre standard for ad hoc-
+mål. Det endelige værktøjsindhold er `35.0`.
 
-Du kan også teste serveren via en webbrowser eller curl:
-
-### Brug af webbrowser:
-Besøg: `http://localhost:8080/calculate?a=10&b=5&op=add`
-
-### Brug af curl:
-```bash
-curl "http://localhost:8080/calculate?a=10&b=5&op=add" -H "Accept: text/event-stream"
-```
-
-## Forventet output
-
-Når klienten kører, bør du se streamet output lignende:
-
-```
-event:info
-data:Calculating: 7.0 mul 5.0
-
-event:result
-data:35.0
-```
-
-## Understøttede operationer
-
-- `add` - Addition (a + b)
-- `sub` - Subtraktion (a - b)
-- `mul` - Multiplikation (a * b)
-- `div` - Division (a / b, returnerer NaN hvis b = 0)
-
-## API Reference
-
-### GET /calculate
-
-**Parametre:**
-- `a` (påkrævet): Første tal (double)
-- `b` (påkrævet): Andet tal (double)
-- `op` (påkrævet): Operation (`add`, `sub`, `mul`, `div`)
-
-**Respons:**
-- Content-Type: `text/event-stream`
-- Returnerer Server-Sent Events med beregningsprogression og resultat
-
-**Eksempel på forespørgsel:**
-```
-GET /calculate?a=7&b=5&op=mul HTTP/1.1
-Host: localhost:8080
-Accept: text/event-stream
-```
-
-**Eksempel på respons:**
-```
-event: info
-data: Calculating: 7.0 mul 5.0
-
-event: result
-data: 35.0
-```
+Klienten bruger `127.0.0.1:8080` som sit faste slutpunkt. Hvis port 8080 er
+optaget, skal du stoppe den anden tjeneste, hvis du ejer den, og derefter starte serveren. Stop
+programmer med Ctrl+C i de terminaler, hvor de kører.
 
 ## Fejlfinding
 
-### Almindelige problemer
+Hvis klienten ikke kan oprette forbindelse, skal du kontrollere, at serveren kører på
+`127.0.0.1:8080`. Hvis Maven-kommandoer ikke findes, skal du installere Maven 3.9.16 og
+kontrollere, at Maven findes i din sti.
 
-1. **Port 8080 er allerede i brug**
-   - Stop andre applikationer, der bruger port 8080
-   - Eller ændr serverporten i `calculator-server/src/main/resources/application.yml`
+## Test din forståelse
 
-2. **Forbindelse afvist**
-   - Sørg for, at serveren kører, før klienten startes
-   - Tjek at serveren er startet korrekt på port 8080
+Hvornår modtager klienten fremdriftsmeddelelser? Under anmodningen,
+før det endelige værktøjsresultat.
 
-3. **Problemer med parameter-navne**
-   - Projektet inkluderer Maven compiler-konfiguration med `-parameters` flag
-   - Hvis du oplever problemer med parameterbinding, skal du sikre, at projektet er bygget med denne konfiguration
+## Resumé
 
-### Stop af applikationerne
+Serveren streamer fremdriftsmeddelelser, før den returnerer et værktøjsresultat.
 
-- Tryk `Ctrl+C` i terminalen, hvor hver applikation kører
-- Eller brug `mvn spring-boot:stop`, hvis applikationen kører som en baggrundsproces
+## Næste trin
 
-## Teknologistak
+Fortsæt med [MCP Inspector](../../../13-mcp-inspector/README.md).
 
-- **Spring Boot 3.3.1** - Applikationsframework
-- **Spring WebFlux** - Reaktivt webframework
-- **Project Reactor** - Bibliotek til reaktive streams
-- **Netty** - Non-blocking I/O server
-- **Maven** - Build-værktøj
-- **Java 17+** - Programmeringssprog
+---
 
-## Næste skridt
-
-Prøv at ændre koden til at:
-- Tilføje flere matematiske operationer
-- Inkludere fejlhåndtering for ugyldige operationer
-- Tilføje logging af forespørgsler/responser
-- Implementere autentificering
-- Tilføje enhedstests
-
-**Ansvarsfraskrivelse**:  
-Dette dokument er blevet oversat ved hjælp af AI-oversættelsestjenesten [Co-op Translator](https://github.com/Azure/co-op-translator). Selvom vi bestræber os på nøjagtighed, bedes du være opmærksom på, at automatiserede oversættelser kan indeholde fejl eller unøjagtigheder. Det oprindelige dokument på dets oprindelige sprog bør betragtes som den autoritative kilde. For kritisk information anbefales professionel menneskelig oversættelse. Vi påtager os intet ansvar for misforståelser eller fejltolkninger, der opstår som følge af brugen af denne oversættelse.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Ansvarsfraskrivelse**:
+Dette dokument er blevet oversat ved hjælp af AI-oversættelsestjenesten [Co-op Translator](https://github.com/Azure/co-op-translator). Selvom vi bestræber os på nøjagtighed, skal du være opmærksom på, at automatiserede oversættelser kan indeholde fejl eller unøjagtigheder. Det originale dokument på dets oprindelige sprog bør betragtes som den autoritative kilde. For kritisk information anbefales professionel menneskelig oversættelse. Vi påtager os intet ansvar for misforståelser eller fejltolkninger, der opstår som følge af brugen af denne oversættelse.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

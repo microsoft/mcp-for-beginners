@@ -1,162 +1,175 @@
-# Komplette MCP-klienteksempler
+# Frittstående MCP-klienteksempler
 
-Denne katalogen inneholder komplette, fungerende eksempler på MCP-klienter i forskjellige programmeringsspråk. Hver klient demonstrerer hele funksjonaliteten som er beskrevet i hovedveiledningen README.md.
+Denne leksjonen retter seg mot [MCP-spesifikasjonen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Disse frittstående eksemplene utfyller [klientveiledningen](./README.md).
+Velg et språk for å se hvordan en klient oppdager en server og kaller verktøyene dens.
+Eksemplene tilbyr ikke alle de samme operasjonene.
+
+## Dette lærer du
+
+Identifisere transporten, starte en klient og undersøke verktøyresultatene.
+
+## Forutsetninger
+
+Fullfør [den første serveren](../01-first-server/README.md) og
+[den første klienten](./README.md) leksjonene. Installer språkkjøretiden og
+avhengighetene som er oppført for eksemplet du velger. Java kobler til en server som allerede
+kjører; de andre eksemplene starter serveren via standard inn- og
+utdata (stdio).
 
 ## Tilgjengelige klienter
 
 ### 1. Java-klient (`client_example_java.java`)
 
-- **Transport**: SSE (Server-Sent Events) over HTTP
-- **Målserver**: `http://localhost:8080`
+- **Transport**: Streamable HTTP
+- **Målserver**: `http://127.0.0.1:8080/mcp`
 - **Funksjoner**:
-  - Opprettelse av tilkobling og ping
-  - Verktøyliste
+  - Moderne oppdagelse og serverfunksjoner
+  - Verktøyoppføring
   - Kalkulatoroperasjoner (add, subtract, multiply, divide, help)
-  - Feilhåndtering og resultatuttrekk
+  - Skriver ut verktøyresultatene
 
-**For å kjøre:**
+**Slik kjører du:**
 
-```bash
-# Ensure your MCP server is running on localhost:8080
-javac client_example_java.java
-java client_example_java
+Filen erklærer `SDKClient` og bruker det offisielle moderne Java SDK 2.2.0.
+Start den første Java-serveren, og kompiler deretter denne frittstående kopien med Java 25
+og Maven 3.9.16 fra denne katalogen. Dette PowerShell-eksemplet bruker en midlertidig
+utdatakatalog uten å erstatte løsningskilden:
+
+```powershell
+mvn -B -ntp -f solution/java/pom.xml dependency:build-classpath "-Dmdep.outputFile=target/classpath.txt"
+$classpath = Get-Content solution/java/target/classpath.txt -Raw
+$output = Join-Path ([System.IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString())
+New-Item $output -ItemType Directory | Out-Null
+Copy-Item client_example_java.java "$output/SDKClient.java"
+javac -cp $classpath -d $output "$output/SDKClient.java"
+java -cp "$output$([System.IO.Path]::PathSeparator)$classpath" com.microsoft.mcp.sample.client.SDKClient
 ```
 
-### 2. C#-klient (`client_example_csharp.cs`)
+Fjern den aktuelle midlertidige katalogen når du er ferdig.
+Utdataene inneholder de tilgjengelige verktøyene og resultatene for kalkulatorens
+operasjoner og hjelpeverktøyet.
 
-- **Transport**: Stdio (Standard Input/Output)
-- **Målserver**: Lokal .NET MCP-server via dotnet run
+### 2. C# klient (`client_example_csharp.cs`)
+
+- **Transport**: Stdio (Standard inn/Utdata)
+- **Målserver**: Den kompilerte første .NET-serveren, startet med `dotnet`
 - **Funksjoner**:
   - Automatisk serveroppstart via stdio-transport
-  - Liste over verktøy og ressurser
-  - Kalkulatoroperasjoner
-  - JSON-resultatparsing
-  - Omfattende feilhåndtering
+  - Verktøyoppføring
+  - Verktøyet `add` verktøyet (C# SDK-et publiserer metoden `Add` som `add`)
+  - Uthenting av tekstresultat fra `CallToolResult`
 
-**For å kjøre:**
+**Slik kjører du:** bruk .NET SDK 10.0.404. Bygg serveren fra denne katalogen,
+og opprett deretter et konsollprosjekt ved siden av eksemplet:
 
 ```bash
+dotnet build ../01-first-server/solution/dotnet/dotnet.csproj --configuration Debug
+dotnet new console -f net10.0 -o csharp-example
+cd csharp-example
+dotnet add package ModelContextProtocol --version 2.4.1
+cp ../client_example_csharp.cs Program.cs
 dotnet run
 ```
 
+Verktøylisten og `Add 5 + 3 = Sum 8` vises i utdataene.
+Velg en ny `csharp-example` katalog, slik at du ikke overskriver eksisterende filer.
+
 ### 3. TypeScript-klient (`client_example_typescript.ts`)
 
-- **Transport**: Stdio (Standard Input/Output)
-- **Målserver**: Lokal Node.js MCP-server
+- **Transport**: Stdio (Standard inn/Utdata)
+- **Målserver**: TypeScript-serveren fra `01-first-server/solution/typescript`
 - **Funksjoner**:
-  - Full støtte for MCP-protokollen
-  - Verktøy-, ressurs- og promptoperasjoner
-  - Kalkulatoroperasjoner
-  - Ressurslesing og promptutførelse
-  - Robust feilhåndtering
+  - Verktøyoppføring og `add` verktøyet
+  - Oppføring og lesing av ressursmaler `greeting://World`
+  - Promptoppføring og `review-code` prompten
+  - Lukker tilkoblingen slik at prosessen avsluttes
 
-**For å kjøre:**
+**Slik kjører du:** med Node.js 26.14.0 starter klienten serveren med
+`node build/index.js`, så kjør den fra TypeScript-prosjektet for den første serveren.
+Kontroller at `src/client_example_typescript.ts` ikke finnes før du kopierer:
 
 ```bash
-# First compile TypeScript (if needed)
+cd ../01-first-server/solution/typescript
+npm ci
+cp ../../../02-client/client_example_typescript.ts src/
 npm run build
-
-# Then run the client
-npm run client
-# or
-node client_example_typescript.js
+node build/client_example_typescript.js
 ```
+
+Utdataene inneholder `Add 5 + 3 = 8`, en hilsningsressurs og gjennomgangsprompten.
+Kopien ligger fortsatt i `src` katalogen til prosjektet for den første serveren.
 
 ### 4. Python-klient (`client_example_python.py`)
 
-- **Transport**: Stdio (Standard Input/Output)  
-- **Målserver**: Lokal Python MCP-server
+- **Transport**: Stdio (Standard inn/Utdata)  
+- **Målserver**: Python-serveren fra `01-first-server/solution/python`
 - **Funksjoner**:
-  - Async/await-mønster for operasjoner
-  - Oppdagelse av verktøy og ressurser
-  - Testing av kalkulatoroperasjoner
-  - Lesing av ressursinnhold
-  - Klassebasert organisering
+  - Asynkront/await-mønster for operasjoner
+  - Verktøyoppdagelse og `add` og `subtract` verktøy
+  - Oppføring og lesing av ressursmaler `greeting://World`
 
-**For å kjøre:**
+**Slik kjører du:** fra denne katalogen bruker du CPython 3.13.17 og et virtuelt miljø
+med MCP Python SDK installert. Se
+[veiledningen for den første Python-serveren](../01-first-server/solution/python/README.md).
 
 ```bash
+python -m pip install "mcp==2.3.0"
 python client_example_python.py
 ```
 
-## Felles funksjoner for alle klienter
+Utdataene viser verktøy, resultater for addisjon og subtraksjon samt en hilsen.
+Den nøyaktige representasjonen av strukturerte resultater avhenger av SDK-et.
 
-Hver klientimplementasjon demonstrerer:
+## Viktige forskjeller mellom implementeringene
 
-1. **Tilkoblingshåndtering**
-   - Opprette tilkobling til MCP-serveren
-   - Håndtere tilkoblingsfeil
-   - Ryddig opprydding og ressursstyring
+| Språk | Transport | Serveroppstart | Kjøring | SDK |
+| --- | --- | --- | --- | --- |
+| Java | Streamable HTTP | Ekstern | Synkron | Java MCP SDK |
+| C# | Stdio | Automatisk | Asynkron/await | .NET MCP SDK |
+| TypeScript | Stdio | Automatisk | Asynkron/await | Node MCP SDK |
+| Python | Stdio | Automatisk | AsyncIO | Python MCP SDK |
 
-2. **Serveroppdagelse**
-   - Liste over tilgjengelige verktøy
-   - Liste over tilgjengelige ressurser (hvor støttet)
-   - Liste over tilgjengelige prompts (hvor støttet)
+## Sjekk forståelsen din
 
-3. **Verktøyutførelse**
-   - Grunnleggende kalkulatoroperasjoner (add, subtract, multiply, divide)
-   - Help-kommando for serverinformasjon
-   - Korrekt argumentoverføring og resultathåndtering
+Hvilket eksempel krever at en server startes separat? Java-klienten; stdio-
+klientene starter serverne sine.
 
-4. **Feilhåndtering**
-   - Tilkoblingsfeil
-   - Feil ved verktøyutførelse
-   - Grasiøs feilhåndtering og tilbakemelding til brukeren
+## Sammendrag
 
-5. **Resultatbehandling**
-   - Trekke ut tekstinnhold fra svar
-   - Formatere utdata for lesbarhet
-   - Håndtere ulike svarformater
+Disse klientene demonstrerer oppdagelse og verktøykall via HTTP eller stdio.
 
-## Forutsetninger
+## Hva skjer videre
 
-Før du kjører disse klientene, sørg for at du har:
-
-1. **Den tilsvarende MCP-serveren kjørende** (fra `../01-first-server/`)
-2. **Nødvendige avhengigheter installert** for det valgte språket
-3. **Korrekt nettverkstilkobling** (for HTTP-baserte transporter)
-
-## Viktige forskjeller mellom implementasjoner
-
-| Språk      | Transport | Serveroppstart | Async-modell | Nøkkelbiblioteker   |
-|------------|-----------|----------------|--------------|---------------------|
-| Java       | SSE/HTTP  | Ekstern        | Synkron      | WebFlux, MCP SDK    |
-| C#         | Stdio     | Automatisk     | Async/Await  | .NET MCP SDK        |
-| TypeScript | Stdio     | Automatisk     | Async/Await  | Node MCP SDK        |
-| Python     | Stdio     | Automatisk     | AsyncIO      | Python MCP SDK      |
-| Rust       | Stdio     | Automatisk     | Async/Await  | Rust MCP SDK, Tokio |
-
-## Neste steg
-
-Etter å ha utforsket disse klienteksemplene:
-
-1. **Modifiser klientene** for å legge til nye funksjoner eller operasjoner
-2. **Lag din egen server** og test den med disse klientene
-3. **Eksperimenter med ulike transporter** (SSE vs. Stdio)
-4. **Bygg en mer kompleks applikasjon** som integrerer MCP-funksjonalitet
+Fortsett til [leksjonen om LLM-klienter](../03-llm-client/README.md).
 
 ## Feilsøking
 
 ### Vanlige problemer
 
-1. **Tilkobling nektet**: Sørg for at MCP-serveren kjører på forventet port/sti
-2. **Modul ikke funnet**: Installer nødvendig MCP SDK for ditt språk
-3. **Ingen tilgang**: Sjekk filrettigheter for stdio-transport
-4. **Verktøy ikke funnet**: Verifiser at serveren implementerer de forventede verktøyene
+1. **Tilkoblingen ble avvist**: For Java må du kontrollere serveren og endepunktet.
+2. **Modul ikke funnet**: Installer den nødvendige MCP SDK-en for språket ditt
+3. **Tillatelse nektet**: Kontroller filtillatelsene for stdio-transport
+4. **Verktøy ikke funnet**: Kontroller at serveren implementerer de forventede verktøyene
 
-### Feiltips
+### Feilsøkingstips
 
 1. **Aktiver detaljert logging** i MCP SDK-en din
-2. **Sjekk serverlogger** for feilmeldinger
-3. **Bekreft verktøynavn og signaturer** samsvarer mellom klient og server
-4. **Test med MCP Inspector** først for å validere serverfunksjonalitet
+2. **Sjekk serverloggene** etter feilmeldinger
+3. **Kontroller at verktøynavn og signaturer** stemmer overens mellom klient og server
+4. **Test med MCP Inspector** først for å validere serverfunksjonaliteten
 
 ## Relatert dokumentasjon
 
 - [Hovedveiledning for klienter](./README.md)
-- [Eksempler på MCP-servere](../../../../03-GettingStarted/01-first-server)
-- [MCP med LLM-integrasjon](../../../../03-GettingStarted/03-llm-client)
+- [MCP-servereksempler](../01-first-server/README.md)
+- [MCP med LLM-integrasjon](../03-llm-client/README.md)
 - [Offisiell MCP-dokumentasjon](https://modelcontextprotocol.io/)
 
-**Ansvarsfraskrivelse**:  
-Dette dokumentet er oversatt ved hjelp av AI-oversettelsestjenesten [Co-op Translator](https://github.com/Azure/co-op-translator). Selv om vi streber etter nøyaktighet, vær oppmerksom på at automatiserte oversettelser kan inneholde feil eller unøyaktigheter. Det originale dokumentet på sitt opprinnelige språk bør anses som den autoritative kilden. For kritisk informasjon anbefales profesjonell menneskelig oversettelse. Vi er ikke ansvarlige for misforståelser eller feiltolkninger som oppstår ved bruk av denne oversettelsen.
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Ansvarsfraskrivelse**:
+Dette dokumentet er oversatt ved hjelp av AI-oversettelsestjenesten [Co-op Translator](https://github.com/Azure/co-op-translator). Selv om vi streber etter nøyaktighet, vær oppmerksom på at automatiske oversettelser kan inneholde feil eller unøyaktigheter. Det opprinnelige dokumentet på originalspråket skal betraktes som den autoritative kilden. For kritisk informasjon anbefales profesjonell menneskelig oversettelse. Vi er ikke ansvarlige for eventuelle misforståelser eller feiltolkninger som oppstår ved bruk av denne oversettelsen.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

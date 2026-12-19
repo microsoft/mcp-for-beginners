@@ -1,92 +1,148 @@
-# Case Study: Azure AI Reiseagenter – Referanseimplementering
+# Kasusstudie: Azure AI Travel Agents
 
 ## Oversikt
 
-[Azure AI Reiseagenter](https://github.com/Azure-Samples/azure-ai-travel-agents) er en omfattende referanseløsning utviklet av Microsoft som demonstrerer hvordan man bygger en multi-agent, AI-drevet reiseplanleggingsapplikasjon ved bruk av Model Context Protocol (MCP), Azure OpenAI og Azure AI Search. Dette prosjektet viser beste praksis for orkestrering av flere AI-agenter, integrering av bedriftsdata og å tilby en sikker, utvidbar plattform for virkelige scenarioer.
+[Azure AI Travel Agents](https://github.com/Azure-Samples/azure-ai-travel-agents)
+er en referanseapplikasjon med flere agenter. Orkestratoren tolker en reiseforespørsel
+og kaller spesialiserte verktøy gjennom MCP-klienter. MCP standardiserer disse
+verktøyinteraksjonene; det orkestrerer ikke agenter eller lagrer samtaler i seg selv.
 
-## Hovedtrekk
-- **Multi-Agent Orkestrering:** Bruker MCP for å koordinere spesialiserte agenter (f.eks. fly-, hotell- og reiseplanlegger-agenter) som samarbeider for å løse komplekse reiseplanleggingsoppgaver.
-- **Integrering av bedriftsdata:** Knytter til Azure AI Search og andre bedriftsdatakilder for å tilby oppdatert, relevant informasjon til reiseanbefalinger.
-- **Sikker og skalerbar arkitektur:** Utnytter Azure-tjenester for autentisering, autorisasjon og skalerbar distribusjon, i tråd med beste sikkerhetspraksis for bedrifter.
-- **Utvidbare verktøy:** Implementerer gjenbrukbare MCP-verktøy og promptmaler, som muliggjør rask tilpasning til nye domener eller forretningsbehov.
-- **Brukeropplevelse:** Tilbyr en samtalegrensesnitt for brukere å interagere med reiseagentene, drevet av Azure OpenAI og MCP.
+Denne leksjonen tar for seg [MCP-spesifikasjonen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Nivå:** Middels. **Tid:** 20–40 minutter, utenom oppsett, nedlastinger
+og klargjøring av skytjenester. Fullfør [dokumentasjonskasuset](./docs-mcp/README.md)
+først. Denne undersøkelsen krever en nettleser og den lenkede kildekoden; det er valgfritt
+å kjøre applikasjonen.
+
+En *orkestrator* er applikasjonskode som koordinerer trinn. En MCP-klient
+kobler applikasjonen til en server som tilbyr operasjoner kalt verktøy.
+
+Denne beskrivelsen følger den opprinnelige
+[README-filen ved revisjon c80ca461](https://github.com/Azure-Samples/azure-ai-travel-agents/blob/c80ca461ca69b5a074e6ff754d52ebcd89c05de2/README.md),
+gjennomgått 3. desember 2026. Kompatibiliteten til den eksterne applikasjonen med
+MCP 2026-07-28 er ikke verifisert her. En arkitekturbeskrivelse er ikke bevis på
+protokollstøtte eller produksjonsklarhet.
+
+## Læringsmål
+
+- Skill mellom applikasjonsorkestrering og tilgang til MCP-verktøy.
+- Følg en brukerforespørsel gjennom spesialiserte tjenester og tilbake til brukergrensesnittet.
+- Sammenlign orkestreringsrammeverk samtidig som grensen mot verktøyene holdes konsekvent.
+- Identifiser hvor utrulling, identitet, modellinferens og observerbarhet hører hjemme.
 
 ## Arkitektur
-![Architecture](https://raw.githubusercontent.com/Azure-Samples/azure-ai-travel-agents/main/docs/ai-travel-agents-architecture-diagram.png)
 
-### Beskrivelse av arkitekturdiagrammet
+![Brukergrensesnitt for reiseapplikasjonen, orkestratorer og uavhengig driftede MCP-verktøyservere](https://raw.githubusercontent.com/Azure-Samples/azure-ai-travel-agents/c80ca461ca69b5a074e6ff754d52ebcd89c05de2/docs/ai-travel-agents-architecture-diagram.png)
 
-Løsningen Azure AI Reiseagenter er arkitektert for modularitet, skalerbarhet og sikker integrering av flere AI-agenter og bedriftsdatakilder. Hovedkomponentene og dataflyten er som følger:
+Den opprinnelige applikasjonen dokumenterer tre frittstående alternativer for orkestrering:
+**LangChain.js**, **LlamaIndex.TS**, og **Microsoft Agent Framework**. Hver
+orkestrator koordinerer agenter og MCP-klienter. MCP-serverne er implementert
+uavhengig av hverandre i Python, Node.js, Java og .NET.
 
-- **Brukergrensesnitt:** Brukere interagerer med systemet gjennom et samtalegrensesnitt (for eksempel en webchat eller Teams-bot), som sender brukerforespørsler og mottar reiseanbefalinger.
-- **MCP Server:** Tjener som den sentrale orkestratoren, mottar brukerinput, håndterer kontekst og koordinerer handlingene til spesialiserte agenter (f.eks. FlightAgent, HotelAgent, ItineraryAgent) via Model Context Protocol.
-- **AI-agenter:** Hver agent er ansvarlig for et spesielt domene (fly, hotell, reiserute) og implementert som et MCP-verktøy. Agentene bruker promptmaler og logikk for å behandle forespørsler og generere svar.
-- **Azure OpenAI-tjeneste:** Tilbyr avansert naturlig språkforståelse og generering, som gjør at agentene kan tolke brukerintensjoner og generere samtalesvar.
-- **Azure AI Search & bedriftsdata:** Agenter spør Azure AI Search og andre bedriftsdatakilder for å hente oppdatert informasjon om fly, hotell og reisealternativer.
-- **Autentisering og sikkerhet:** Integreres med Microsoft Entra ID for sikker autentisering og bruker minste privilegium-tilgangskontroller på alle ressurser.
-- **Distribusjon:** Designet for distribusjon på Azure Container Apps, som sikrer skalerbarhet, overvåkning og driftseffektivitet.
+Agentenes dokumenterte ansvarsområder er:
 
-Denne arkitekturen muliggjør sømløs orkestrering av flere AI-agenter, sikker integrering med bedriftsdata, og en robust, utvidbar plattform for å bygge domenespesifikke AI-løsninger.
+| Komponent | Ansvar |
+|---|---|
+| Forståelse av kundeforespørsler | Hent ut reisepreferanser fra brukerens forespørsel. |
+| Anbefaling av reisemål | Foreslå reisemål basert på disse preferansene. |
+| Reiseplanlegging | Sett sammen en reiserute og en reiseplan. |
+| Echo Ping | Gi et lite MCP-servereksempel for tilkoblingstester. |
 
-## Trinnvis forklaring av arkitekturdiagrammet
-Tenk deg at du planlegger en stor reise og har et team av eksperthjelpere som hjelper deg med hver detalj. Azure AI Reiseagenter-systemet fungerer på lignende måte, ved å bruke forskjellige deler (som teammedlemmer) som hver har en spesialoppgave. Slik henger det sammen:
+Containere støtter utrulling til Azure Container Apps. Den opprinnelige README-filen
+beskriver også instrumentering med OpenTelemetry og Aspire Dashboard. Orkestratoren,
+modelltilbyderen og MCP-serverne er separate ansvarsområder: Hvis du endrer et
+modellendepunkt, trenger du ikke å endre inndataskjemaet til et verktøy.
 
-### Brukergrensesnitt (UI):
-Tenk på dette som resepsjonen til reiseagenten din. Her stiller du spørsmål eller kommer med forespørsler, som “Finn en flybillett til Paris.” Dette kan være et chat-vindu på en nettside eller en meldingsapp.
+Ikke anta at alle utrullinger inkluderer Azure AI Search, at en MCP-server
+styrer samtalen, eller at identitetskontroller er aktivert bare
+fordi applikasjonen kjører i Azure. Undersøk den valgte varianten
+fra den opprinnelige applikasjonen og utrullingskonfigurasjonen for å avklare dette.
 
-### MCP Server (Koordinatoren):
-MCP Server er som sjefen som lytter til forespørselen din på resepsjonen og bestemmer hvilken spesialist som skal håndtere hver del. Den holder styr på samtalen din og sørger for at alt går smidig.
+## Følg en reiseforespørsel
 
-### AI-agenter (Spesialistlederne):
-Hver agent er en ekspert på et bestemt område—en vet alt om fly, en annen om hoteller, og en tredje om reiseplanlegging. Når du spør om en reise, sender MCP Server forespørselen din til riktig(e) agent(er). Disse bruker sin kunnskap og verktøy for å finne de beste alternativene for deg.
+Se for deg forespørselen: «Planlegg et tredagers besøk i Paris med museer og kollektivtransport.»
+»
 
-### Azure OpenAI-tjenesten (Språkeksperten):
-Dette er som å ha en språkekspert som forstår nøyaktig hva du spør om, uansett hvordan du formulerer det. Den hjelper agentene å forstå forespørslene dine og svare på et naturlig og samtalelignende språk.
+1. Brukergrensesnittet sender forespørselen til den valgte applikasjonsorkestratoren.
+2. Komponenten for forståelse av forespørsler henter ut reisemål, varighet og
+   preferanser. Vertsapplikasjonen beholder eventuell samtaletilstand den trenger.
+3. Orkestratoren bruker MCP-klienter til å kalle de aktuelle verktøyene for reisemål og
+   reiseplan. Hver server validerer argumentene til verktøyene uavhengig av de andre.
+4. Orkestratoren kombinerer resultatene fra verktøyene med modellresultatet og sender en plan
+   til brukergrensesnittet.
+5. Observerbarhet registrerer de enkelte kallene, slik at feil kan
+   skilles fra ufullstendige eller ikke-støttede anbefalinger.
 
-### Azure AI Search & bedriftsdata (Informasjonsbiblioteket):
-Tenk på et stort, oppdatert bibliotek med all siste reiseinformasjon—flytider, hotelltilgjengelighet med mer. Agentene søker i dette biblioteket for å finne de mest nøyaktige svarene til deg.
+Dette er et konseptuelt spor gjennom de dokumenterte komponentene, ikke en registrert
+kjøring. Reiseanbefalinger er ikke bekreftede bestillinger. Enhver utvidelse
+som bestiller eller betaler, krever uttrykkelig godkjenning og autorisasjon på serversiden;
+verktøyannotasjoner er hint, ikke håndheving av tillatelser.
 
-### Autentisering og sikkerhet (Vekteren):
-Som en sikkerhetsvakt som sjekker hvem som kan gå inn på bestemte områder, sørger denne delen for at bare autoriserte personer og agenter kan få tilgang til sensitiv informasjon. Den holder dataene dine sikre og private.
+## Praktisk undersøkelse
 
-### Distribusjon på Azure Container Apps (Bygningen):
-Alle disse hjelperne og verktøyene jobber sammen inni en sikker, skalerbar bygning (skyen). Det betyr at systemet kan håndtere mange brukere samtidig og alltid er tilgjengelig når du trenger det.
+Bruk de opprinnelige
+[instruksjonene for oppsett og arkitektur](https://github.com/Azure-Samples/azure-ai-travel-agents/blob/c80ca461ca69b5a074e6ff754d52ebcd89c05de2/README.md)
+for den valgte revisjonen i stedet for å kopiere et gammelt utrullingsskript.
 
-## Hvordan alt fungerer sammen:
+1. Finn arkitekturdiagrammet i den lenkede README-filen, og velg én
+   orkestrator. Identifiser brukergrensesnittet, orkestratoren og verktøyserverne i diagrammet.
+2. Noter banen Paris-forespørselen tar fra brukeren til reiseplantjenesten
+   og tilbake. Sammenlign den med [det konseptuelle sporet ovenfor](#follow-a-travel-request).
+3. Valgfritt: Undersøk den valgte implementasjonen for å følge et verktøys skjema og
+   implementasjon. Noter inndata, utdata, datakilder og feil.
+4. Hvis du kjører den i ditt eget miljø, må du undersøke den faktiske protokollrevisjonen.
+   For MCP 2026-07-28 sender du en forespørsel med `2026-07-28` versjonen i
+   `_meta` (for eksempel `server/discover`, og kontroller deretter `supportedVersions`),
+   før du lister opp og kaller et skrivebeskyttet verktøy. Et fungerende `initialize` håndtrykk beviser
+   bare interoperabilitet med eldre versjoner, ikke støtte for den gjeldende protokollen.
+5. Sammenlign den samme verktøygrensen i en annen orkestreringsvariant. Skill
+   rammeverkspesifikk tilstand fra protokollmeldinger og forretningslogikk.
 
-Du starter med å stille et spørsmål i resepsjonen (UI).  
-Sjefen (MCP Server) finner ut hvilken spesialist (agent) som skal hjelpe deg.  
-Spesialisten bruker språkeksperten (OpenAI) for å forstå forespørselen din og biblioteket (AI Search) for å finne det beste svaret.  
-Vekteren (Autentisering) sørger for at alt er sikkert.  
-Alt dette skjer inni en pålitelig, skalerbar bygning (Azure Container Apps), så opplevelsen din blir smidig og trygg.  
-Dette samarbeidet gjør at systemet raskt og trygt kan hjelpe deg med å planlegge reisen, akkurat som et team av ekspertreiseagenter som jobber sammen på et moderne kontor!
+Den lokale forhåndsvisningen fra den opprinnelige applikasjonen bruker Docker Model Runner og en stor modell; den er
+ikke del av denne modulens frakoblede Python-testpakke. Utrulling til Azure kan opprette
+ressurser som koster penger. Gå gjennom forutsetninger, kostnadsestimater, identitetsinnstillinger
+og instruksjoner for opprydding før du kjører den.
 
-## Teknisk implementering
-- **MCP Server:** Holder kjernelogikken for orkestrering, eksponerer agentverktøy og administrerer kontekst for flerstegs reiseplanleggingsarbeidsflyter.
-- **Agenter:** Hver agent (f.eks. FlightAgent, HotelAgent) er implementert som et MCP-verktøy med sine egne promptmaler og logikk.
-- **Azure-integrasjon:** Bruker Azure OpenAI for naturlig språkforståelse og Azure AI Search for datauthenting.
-- **Sikkerhet:** Integreres med Microsoft Entra ID for autentisering og bruker minste privilegium-tilgangskontroller på alle ressurser.
-- **Distribusjon:** Støtter distribusjon til Azure Container Apps for skalerbarhet og driftseffektivitet.
+Hvis en kildebane er endret, bruker du den låste README-filen ovenfor i stedet for å anta
+at den nyeste grenen er identisk. Hvis en lokal modell eller container ikke starter,
+sjekker du forutsetningene og loggene fra den opprinnelige applikasjonen; diagramøvelsen
+krever ikke en utrulling.
 
-## Resultater og innvirkning
-- Demonstrerer hvordan MCP kan brukes til å orkestrere flere AI-agenter i et virkelig scenario med produksjonskvalitet.
-- Akselererer løsningutvikling ved å tilby gjenbrukbare mønstre for agentkoordinering, dataintegrasjon og sikker distribusjon.
-- Fungerer som en blåkopi for å bygge domenespesifikke, AI-drevne applikasjoner med MCP og Azure-tjenester.
+## Sjekk forståelsen din
+
+Hvilken komponent koordinerer agenter? Det gjør orkestratoren; MCP formidler
+verktøyforespørsler mellom klient og server. En anbefaling er ikke en bekreftet bestilling.
+For et bestillingsverktøy må du kreve uttrykkelig godkjenning og håndheve autorisasjon på
+serveren, ikke bare i ledeteksten.
+
+## Mønstre som kan overføres
+
+Behold orkestreringen i applikasjonen, tilby avgrensede verktøygrensesnitt, og
+valider data ved servergrensen. Bruk identitet og autorisasjon for hver forespørsel
+for beskyttede HTTP-verktøy i stedet for å basere deg på en tidligere tilkobling eller en
+øktidentifikator. Foretrekk den
+[gjeldende MCP-autorisasjonsflyten](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+for beskyttede eksterne servere; hent stdio-legitimasjon fra miljøet.
+
+Dette er designanbefalinger for din implementasjon, ikke påstander om at
+alle varianter fra den opprinnelige applikasjonen allerede implementerer dem.
 
 ## Referanser
-- [Azure AI Travel Agents GitHub Repository](https://github.com/Azure-Samples/azure-ai-travel-agents)
-- [Azure OpenAI Service](https://azure.microsoft.com/en-us/products/ai-services/openai-service/)
-- [Azure AI Search](https://azure.microsoft.com/en-us/products/ai-services/ai-search/)
-- [Model Context Protocol (MCP)](https://modelcontextprotocol.io/)
 
-## Hva nå
+- [Kildekode for Azure AI Travel Agents](https://github.com/Azure-Samples/azure-ai-travel-agents)
+- [Versjonering av MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)
+- [Azure Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/)
+- [Lokal klientdokumentasjon for moderne MCP](./docs-mcp/solution/python/README.md)
 
-- Tilbake til: [Case Studies Overview](./README.md)
-- Neste: [Updating ADO Items from YouTube](./UpdateADOItemsFromYT.md)
+## Hva nå?
+
+- Forrige: [Henting av dokumentasjon](./docs-mcp/README.md)
+- Valgfritt neste kasus: [Oppdatering av Azure DevOps-elementer fra YouTube](./UpdateADOItemsFromYT.md)
+- Tilbake til: [Kasusstudieoversikt](./README.md)
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
 **Ansvarsfraskrivelse**:
-Dette dokumentet er oversatt ved hjelp av AI-oversettelsestjenesten [Co-op Translator](https://github.com/Azure/co-op-translator). Selv om vi streber etter nøyaktighet, vennligst vær oppmerksom på at automatiske oversettelser kan inneholde feil eller unøyaktigheter. Det originale dokumentet på dets opprinnelige språk skal anses som den autoritative kilden. For kritisk informasjon anbefales profesjonell menneskelig oversettelse. Vi er ikke ansvarlige for misforståelser eller feiltolkninger som oppstår ved bruk av denne oversettelsen.
+Dette dokumentet er oversatt ved hjelp av AI-oversettelsestjenesten [Co-op Translator](https://github.com/Azure/co-op-translator). Selv om vi streber etter nøyaktighet, vær oppmerksom på at automatiske oversettelser kan inneholde feil eller unøyaktigheter. Det opprinnelige dokumentet på originalspråket skal betraktes som den autoritative kilden. For kritisk informasjon anbefales profesjonell menneskelig oversettelse. Vi er ikke ansvarlige for eventuelle misforståelser eller feiltolkninger som oppstår ved bruk av denne oversettelsen.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

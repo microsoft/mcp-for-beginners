@@ -1,333 +1,417 @@
-# Johdanto Model Context Protocoliin (MCP): Miksi se on tärkeä skaalautuville tekoälysovelluksille
+# Johdatus Model Context Protocol -protokollaan (MCP)
 
-[![Johdanto Model Context Protocoliin](../../../translated_images/fi/01.a467036d886b5fb5.webp)](https://youtu.be/agBbdiOPLQA)
+[![Valinnainen video: johdatus Model Context Protocol -protokollaan](../../../translated_images/fi/01.a467036d886b5fb5.webp)](https://youtu.be/agBbdiOPLQA)
 
-_(Klikkaa yllä olevaa kuvaa nähdäksesi videon tästä oppitunnista)_
+Video on valinnainen; tämä kirjallinen oppitunti sisältää tarvitsemasi tiedot.
+Videossa on automaattinen englanninkielinen tekstitys, mutta sen tarkkuutta ei ole
+varmistettu. Video saattaa kuvata protokollan aiempaa versiota.
 
-Generatiiviset tekoälysovellukset ovat iso askel eteenpäin, sillä ne usein antavat käyttäjän olla vuorovaikutuksessa sovelluksen kanssa luonnollisen kielen kehotteilla. Kuitenkin, kun sovelluksiin investoidaan yhä enemmän aikaa ja resursseja, haluat varmistaa, että toiminnallisuudet ja resurssit on helppo integroida siten, että sovellus on laajennettavissa, se voi palvella useita malleja samanaikaisesti ja käsitellä eri mallien yksityiskohtia. Lyhyesti sanottuna generatiivisten AI-sovellusten rakentaminen on helppoa aluksi, mutta niiden kasvaessa ja monimutkaistuessa sinun täytyy alkaa määrittää arkkitehtuuria ja todennäköisesti tukeutua standardiin, jotta sovellukset rakennetaan johdonmukaisella tavalla. Tässä MCP tulee mukaan järjestämään asioita ja tarjoamaan standardin.
+Tämä oppitunti käsittelee seuraavaa versiota: [MCP-spesifikaatio 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
----
+Tekoälyavustajan on ehkä haettava asiakirja tai laskettava tulos ennen
+vastaamista. Miten sen sovellus yhdistyy näihin toimintoihin ilman, että
+jokaiselle rakennetaan oma integraatio? MCP tarjoaa sovellukselle yhteisen tavan
+viestiä niitä tarjoavien ohjelmistojen kanssa.
 
-## **🔍 Mikä on Model Context Protocol (MCP)?**
+**Arvioitu kesto:** 20–40 minuuttia käsitteisiin, käyttöönottoa lukuun ottamatta. Oppitunnin
+lukemiseen tai ajatusharjoituksen tekemiseen ei tarvita asennuksia, tiliä, API-avainta
+eikä ohjelmointikokemusta. Tekoälyavustajan tuntemisesta
+on hyötyä, mutta se ei ole välttämätöntä. Lopun valinnainen paikallinen käytännön harjoitus kestää
+lisäksi 45–90 minuuttia pakettien latausaikaa lukuun ottamatta.
 
-**Model Context Protocol (MCP)** on **avoin, standardoitu rajapinta**, joka mahdollistaa suurten kielimallien (LLM) saumattoman vuorovaikutuksen ulkoisten työkalujen, APIen ja tietolähteiden kanssa. Se tarjoaa yhtenäisen arkkitehtuurin, joka parantaa tekoälymallien toiminnallisuutta niiden harjoitteludatan ulkopuolella, mahdollistaen älykkäämmät, skaalautuvammat ja reagoivammat tekoälyjärjestelmät.
+## Oppimistavoitteet
 
----
+Tämän oppitunnin jälkeen osaat:
 
-## **🎯 Miksi standardisointi tekoälyssä on tärkeää**
+- Selittää, mitä MCP yhdistää ja miksi yhteisestä protokollasta on hyötyä.
+- Tunnistaa isäntäsovelluksen, asiakasohjelman, palvelimen ja mallin yksinkertaisessa vuorovaikutuksessa.
+- Erottaa työkalut, resurssit ja kehotteet toisistaan.
+- Kuvata, miten käyttöoikeudet ja käyttäjän hyväksyntä liittyvät työkalupyyntöön.
 
-Kun generatiiviset tekoälysovellukset muuttuvat monimutkaisemmiksi, on olennaista ottaa käyttöön standardeja, jotka varmistavat **skaalautuvuuden, laajennettavuuden, ylläpidettävyyden** ja **toimittajalukon välttämisen**. MCP vastaa näihin tarpeisiin seuraavasti:
+## Mikä Model Context Protocol on?
 
-- Yhdistelemällä mallien ja työkalujen integraatiot
-- Vähentämällä hauraita, yksittäisiä räätälöityjä ratkaisuja
-- Sallimalla useiden eri toimittajien mallien yhteiselo yhden ekosysteemin sisällä
-
-**Huom:** Vaikka MCP mainostaa itseään avoimena standardina, ei ole suunnitelmia standardisoida MCP:tä olemassa olevien standardointielinten, kuten IEEE, IETF, W3C, ISO tai muiden, kautta.
-
----
-
-## **📚 Oppimistavoitteet**
-
-Tämän artikkelin lopussa pystyt:
-
-- Määrittelemään **Model Context Protocolin (MCP)** ja sen käyttötapaukset
-- Ymmärtämään, miten MCP standardisoi mallin ja työkalun välisen viestinnän
-- Tunnistamaan MCP-arkkitehtuurin keskeiset osat
-- Tutkimaan MCP:n käytännön sovelluksia yritys- ja kehitysympäristöissä
-
----
-
-## **💡 Miksi Model Context Protocol (MCP) on mullistava**
-
-### **🔗 MCP ratkaisee tekoälyn vuorovaikutuksen pirstaleisuuden**
-
-Ennen MCP:tä mallien ja työkalujen integrointi vaati:
-
-- Räätälöityä koodia jokaista työkalu-malli -paria varten
-- Ei-standardisoituja API:eita jokaiselta toimittajalta
-- Usein katkoksia päivitysten vuoksi
-- Huonoa skaalautuvuutta työkalujen lisääntyessä
-
-### **✅ MCP-standardoinnin hyödyt**
-
-| **Hyöty**               | **Kuvaus**                                                                    |
-|-------------------------|-------------------------------------------------------------------------------|
-| Yhteensopivuus          | LLM:t toimivat saumattomasti eri toimittajien työkalujen kanssa               |
-| Johdonmukaisuus         | Tasainen käyttäytyminen eri alustoilla ja työkaluissa                         |
-| Uudelleenkäytettävyys   | Kerran rakennetut työkalut voidaan käyttää eri projekteissa ja järjestelmissä |
-| Kehityksen nopeutuminen | Kehitysaikaa säästyy, kun käytetään standardoituja, plug-and-play-rajapintoja  |
+Protokolla nimeltä **Model Context Protocol (MCP)** on **avoin protokolla** jonka avulla tekoäly-
+sovellukset yhdistyvät dataan ja toimintoihin. **Protokolla** on joukko sääntöjä
+viestien vaihtamiseen. **Suuri kielimalli (LLM)** on malli, joka on koulutettu
+ymmärtämään ja tuottamaan kieltä. **Työkalu** on toiminto, jota sovellus
+voi pyytää, esimerkiksi haku tai laskutoimitus. MCP- **palvelin** on ohjelma,
+joka tarjoaa työkaluja tai dataa. MCP- **asiakasohjelma** on sovelluksen osa, joka
+lähettää pyyntöjä palvelimelle. Ohjelmointirajapinta (API) on
+tapa, jolla ohjelmisto voi pyytää toisen komponentin toimintoja. LLM voi
+ehdottaa toimintoa, mutta sovellus päättää, toteutetaanko se ja mitä
+tuloksia mallille välitetään.
 
 ---
 
-## **🧱 Yleiskatsaus MCP-arkkitehtuuriin**
+## Miksi yhteinen protokolla on tärkeä
 
-MCP perustuu **asiakas-palvelin -malliin**, jossa:
+Tekoälysovellusten yleistyessä yhteinen protokolla voi helpottaa integraatioiden
+rakentamista, muuttamista ja uudelleenkäyttöä. MCP auttaa seuraavasti:
 
-- **MCP-hostit** pyörittävät tekoälymalleja
-- **MCP-asiakkaat** aloittavat pyynnöt
-- **MCP-palvelimet** tarjoavat kontekstin, työkalut ja toiminnot
+- Se tarjoaa yhteisen rajapinnan sovellusten asiakasohjelmien ja palvelimien välille
+- Se vähentää hauraita, kertaluonteisia räätälöityjä ratkaisuja
+- Se mahdollistaa yhteensopivien palvelimien uudelleenkäytön eri isäntäsovelluksissa
 
-### **Keskeiset komponentit:**
+Seuraa protokollan muutoksia ja hallintaa
+[virallisesta MCP-tietovarastosta](https://github.com/modelcontextprotocol/modelcontextprotocol)
+. Avoin protokolla ei takaa,
+että kaikki toteutukset tukevat samaa versiota tai samoja valinnaisia ominaisuuksia.
 
-- **Resurssit** – Staattista tai dynaamista dataa malleille  
-- **Kehotteet** – Ennalta määritetyt työprosessit ohjattuun generointiin  
-- **Työkalut** – Suoritettavia toimintoja, kuten haku, laskelmat  
-- **Otokset** – Agenttipohjainen käyttäytyminen rekursiivisilla vuorovaikutuksilla (poistettu käytöstä
-    MCP:ssä `2026-07-28`; uusien toteutusten tulisi integroida suoraan LLM-toimittajan kanssa)
+## Miten MCP vähentää toistuvaa integraatiotyötä
 
-- **Pyynnöt** – Palvelimen aloittamat käyttäjäsyötteen pyynnöt
-- **Juuret** – Palvelimelle relevantit informatiiviset tiedostojärjestelmän sijainnit
-    (poistettu MCP:ssä `2026-07-28`; suositellaan työkalun parametreja, resurssien URI-osoitteita tai
-    palvelimen konfiguraatiota)
+Ilman yhteistä protokollaa sovellus saattaa tarvita erillisen integraation
+jokaiselle työkalulle tai tietolähteelle. MCP korvaa osan tästä toistuvasta työstä
+yhteisillä viesteillä. Jokainen palvelin tarvitsee silti oman integraationsa tarjoamaansa
+palveluun, ja yhteensopivuus ja ylläpito ovat edelleen tärkeitä.
 
-### **Protokollan arkkitehtuuri:**
+### Yhteisen protokollan hyödyt
 
-MCP käyttää kaksikerroksista arkkitehtuuria:
-- **Datalayer**: JSON-RPC 2.0 -viestit, pyyntökohtaiset metatiedot, haku ja
-    protokollan peruselementit
-- **Siirtokerros**: stdio paikallisille aliprosesseille ja Streamable HTTP etäpalvelimille.
-    Streamable HTTP voi käyttää SSE-kapselointia striimattuihin vastauksiin,
-    mutta vanhempi HTTP+SSE-siirto on poistettu käytöstä.
+| Hyöty | Kuvaus |
+| --- | --- |
+| Yhteensopivuus | Yhteinen tapa eri sovelluksille viestiä keskenään |
+| Yhtenäisyys | Yhteiset viestimuodot |
+| Uudelleenkäyttö | Palvelimia voidaan jakaa isäntäsovelluksille, joilla on lupa käyttää niitä |
+| Kehitysnopeus | Yhteiset kirjastot vähentävät toistuvaa integraatiotyötä |
 
 ---
 
-## Kuinka MCP-palvelimet toimivat
+## MCP-arkkitehtuuri
 
-MCP-palvelimet toimivat seuraavalla tavalla:
+MCP noudattaa **asiakas–palvelin-mallia**, jossa:
 
-- **Pyyntöjen kulku**:
-    1. Pyyntö aloitetaan loppukäyttäjän tai hänen puolestaan toimivan ohjelmiston toimesta.
-    2. **MCP-asiakas** lähettää pyynnön **MCP-hostille**, joka hallinnoi tekoälymallin ajoa.
-    3. **Tekoälymalli** vastaanottaa käyttäjän kehotteen ja voi pyytää pääsyä ulkoisiin työkaluihin tai datoihin yhden tai useamman työkalukutsun kautta.
-    4. **MCP-host** ei kommunikaatiota suoraan mallin kanssa, vaan käyttää standardoitua protokollaa sopivien **MCP-palvelimien** kanssa.
-- **MCP-hostin toiminnot**:
-    - **Työkalurekisteri**: ylläpitää katalogia käytettävissä olevista työkaluista ja niiden ominaisuuksista.
-    - **Autentikointi**: varmistaa lupa työkalujen käyttöön.
-    - **Pyyntöjen käsittelijä**: käsittelee mallilta tulevia työkalupyynnöitä.
-    - **Vastauksen muotoilija**: jäsentää työkalujen tulokset mallin ymmärtämään muotoon.
-- **MCP-palvelimen suoritus**:
-    - **MCP-host** ohjaa työkalukutsut yhdelle tai useammalle **MCP-palvelimelle**, jotka tarjoavat erikoistuneita toimintoja (esim. haku, laskelmat, tietokantakyselyt).
-    - **MCP-palvelimet** suorittavat tehtävänsä ja palauttavat tulokset **MCP-hostille** yhtenäisessä muodossa.
-    - **MCP-host** muotoilee ja välittää tulokset takaisin **tekoälymallille**.
-- **Vastauksen täydentäminen**:
-    - **Tekoälymalli** lisää työkalujen tulokset lopulliseen vastaukseen.
-    - **MCP-host** lähettää vastauksen takaisin **MCP-asiakkaalle**, joka toimittaa sen loppukäyttäjälle tai kutsuvalle ohjelmistolle.
-    
+- **MCP-isäntäsovellukset** ovat sovelluksia, kuten koodieditoreja tai avustajia, jotka koordinoivat
+  mallin käyttöä, käyttäjän vuorovaikutusta ja käyttöoikeuksia. Isäntäsovellus voi käyttää paikallista mallia
+  tai etämallin tarjoajaa.
+- **MCP-asiakasohjelmat** ovat isäntäsovelluksen protokollakomponentteja, jotka lähettävät pyyntöjä
+  MCP-palvelimille.
+- **MCP-palvelimet** tarjoavat työkaluja, resursseja, kehotteita ja muita protokollan ominaisuuksia.
+
+### Mitä palvelin voi tarjota
+
+- **Resurssit** – Dataa, jota asiakasohjelma voi lukea, esimerkiksi asiakirja.
+- **Kehotteet** – Uudelleenkäytettäviä viestipohjia, jotka auttavat käyttäjiä tai sovelluksia
+  ohjaamaan mallia.
+- **Työkalut** – Toimintoja, joita asiakasohjelma voi pyytää, esimerkiksi haku tai laskutoimitus.
+
+Seuraavia valinnaisia protokollan yksityiskohtia ei tarvita harjoituksessa:
+
+- **Lisäsyöte** – Jos palvelin tarvitsee lisätietoja
+  toiminnon loppuun suorittamiseen, se voi pyytää isäntäsovellusta hankkimaan tiedot. Isäntäsovellus voi kysyä
+  käyttäjältä, tarkistaa sääntönsä ja lähettää uuden pyynnön hyväksytyn vastauksen kanssa.
+- **Sampling** – Vanhempi ominaisuus, jonka avulla palvelin saattoi pyytää isäntäsovellusta käyttämään
+  malliaan. Sampling on poistumassa käytöstä (sitä ei enää suositella uusiin
+  toteutuksiin) MCP:n versiossa `2026-07-28`. Uusien palvelimien ei pitäisi ottaa Sampling-ominaisuutta käyttöön.
+  Mallia tarvitseva palvelin voi käyttää erillistä, hyväksyttyä yhteyttä
+  mallin tarjoavaan palveluun. MCP ei suorita malleja.
+- **Roots** – Vanhempi ominaisuus tiedostojärjestelmän sijaintien jakamiseen palvelimelle.
+  Roots on poistumassa käytöstä (sitä ei enää suositella uusiin toteutuksiin) MCP:n versiossa
+  `2026-07-28`. Käytä sen sijaan työkalujen syötteitä, resurssitunnisteita tai luotettua palvelimen
+  määritystä.
+
+### Miten viestit kulkevat
+
+MCP määrittelee sekä viestit että niiden kulkutavan:
+
+- **Viestit**: MCP käyttää JSON-RPC 2.0:aa, joka on yleinen tapa lähettää ohjelmistojen välillä
+  pyyntöjä ja vastauksia.
+- **Siirtotapa**: Vakiosyöte ja -tuloste (stdio) mahdollistavat isäntäsovelluksen viestinnän
+  paikallisen ohjelman kanssa. Streamable HTTP yhdistää palvelimeen HTTP:n kautta;
+  palvelin voi toimia samalla tai toisella tietokoneella. Se voi käyttää palvelimen lähettämiä
+  tapahtumia (SSE) lähettääkseen vastauksen osissa niiden valmistuessa. Vanhempi HTTP+SSE-
+  siirtotapa on poistumassa käytöstä (sitä ei enää suositella uusiin toteutuksiin).
+
+Viestien yksityiskohtia ei tarvitse vielä opetella ulkoa. MCP:n versiossa `2026-07-28`jokainen
+pyyntö sisältää metatiedoissa protokollan ja asiakasohjelman tiedot (pyyntöön liitetyt
+lisätiedot). Palvelin voi kertoa asiakasohjelmalle, mitä
+ominaisuuksia se tukee. Jos niiden protokollaversiot eivät vastaa toisiaan, palvelin
+palauttaa virheen. Sovellus vastaa edelleen oman
+tilansa seurannasta ja siitä, kuka saa suorittaa kunkin toiminnon.
+
+---
+
+## Miten MCP-pyyntö toimii
+
+Esimerkiksi avustaja voi käyttää laskinpalvelinta kysymykseen vastaamiseen:
+
+1. Käyttäjä esittää isäntäsovellukselle kysymyksen. Isäntäsovellus tarkistaa, mitä ominaisuuksia palvelin
+   tarjoaa, ja listaa käytettävissä olevat työkalut MCP-asiakasohjelmansa kautta.
+2. Malli saa sallitun kontekstin ja työkalujen kuvaukset ja voi ehdottaa
+   työkalukutsua.
+3. Isäntäsovellus tarkistaa sallittuja toimintoja koskevat sääntönsä, hankkii tarvittavan hyväksynnän
+   ja lähettää kutsun asiakasohjelman kautta. Palvelin tarkistaa itsenäisesti,
+   onko pyyntö sallittu.
+4. Palvelin suorittaa toiminnon ja palauttaa tuloksen isäntäsovellukselle.
+   Isäntäsovellus voi välittää sen mallille ja näyttää sitten vastauksen käyttäjälle.
+
+Seuraavassa kaaviossa näkyy myös valinnainen toinen palvelin. Isäntäsovellus
+viestii mallinsa kanssa erillään MCP-asiakasohjelmistaan.
 
 ```mermaid
 ---
-title: MCP Architecture and Component Interactions
-description: A diagram showing the flows of the components in MCP.
+title: How an application uses MCP
+description: >-
+  An application connects separately to its AI model and to local or remote
+  MCP servers.
 ---
 graph TD
-    Client[MCP-asiakasohjelma/Sovellus] -->|Lähettää pyynnön| H[MCP-isäntä]
-    H -->|Kutsuu| A[Tekoälymalli]
-    A -->|Työkalupyyntö| H
-    H -->|MCP Protocol| T1[MCP Server Tool 01: Verkkohaku
-    H -->|MCP Protocol| T2[MCP Server Tool 02: Laskin
-    H -->|MCP Protocol| T3[MCP Server Tool 03: Tietokantatyökalu
-    H -->|MCP Protocol| T4[MCP Server Tool 04: Tiedostojärjestelmätyökalu
-    H -->|Lähettää vastauksen| Client
-
-    subgraph "MCP-isännän komponentit"
-        H
-        G[Työkalujen rekisteri]
-        I[Todentaminen]
-        J[Pyyntöjen käsittelijä]
-        K[Vastauksen muotoilija]
+    accTitle: How an application uses MCP
+    accDescr: The application connects to an AI model separately from two MCP clients. One client connects to a local calculator server over standard input and output; the other connects to a remote search server over Streamable HTTP.
+    User[User] <-->|Question and answer| H[Application and permission rules]
+    H <-->|Model connection| A[Local or remote AI model]
+    subgraph Host["Application's MCP clients"]
+        H <-->|MCP messages| C1[MCP client A]
+        H <-->|MCP messages| C2[MCP client B]
     end
-
-    H <--> G
-    H <--> I
-    H <--> J
-    H <--> K
-
-    style A fill:#f9d5e5,stroke:#333,stroke-width:2px
-    style H fill:#eeeeee,stroke:#333,stroke-width:2px
-    style Client fill:#d5e8f9,stroke:#333,stroke-width:2px
-    style G fill:#fffbe6,stroke:#333,stroke-width:1px
-    style I fill:#fffbe6,stroke:#333,stroke-width:1px
-    style J fill:#fffbe6,stroke:#333,stroke-width:1px
-    style K fill:#fffbe6,stroke:#333,stroke-width:1px
-    style T1 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T2 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T3 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T4 fill:#c2f0c2,stroke:#333,stroke-width:1px
+    C1 <-->|MCP over stdio| S1[Local calculator server]
+    C2 <-->|MCP over Streamable HTTP| S2[Remote search server]
 ```
 
-## 👨‍💻 Kuinka rakentaa MCP-palvelin (esimerkkejä)
+**Tekstivastine:** Sovellus viestii tekoälymallin kanssa erikseen. Se
+käyttää yhtä MCP-asiakasohjelmaa viestintään paikallisen laskinpalvelimen kanssa ja toista MCP-asiakasohjelmaa
+viestintään etähakupalvelimen kanssa. Käyttäjä lähettää kysymyksen sovellukselle
+ja saa siltä vastauksen.
 
-MCP-palvelimet mahdollistavat LLM-kyvykkyyksien laajentamisen tarjoamalla dataa ja toiminnallisuutta.
+## Rakenna palvelin myöhemmin
 
-Valmiina kokeilemaan? Tässä ovat kielen ja/tai teknologian mukaiset SDK:t, joissa on esimerkkejä yksinkertaisten MCP-palvelimien luomisesta eri kielillä/stackeilla:
+MCP-palvelimet antavat tekoälysovellusten käyttää enemmän työkaluja ja dataa.
 
-- **Python SDK**: https://github.com/modelcontextprotocol/python-sdk
+Peruskäsitteitä käsittelevän oppitunnin jälkeen aloitusoppaat ohjaavat sinua
+rakentamaan palvelimen ja asiakasohjelman. Ohjelmistokehityspaketti (SDK) tarjoaa
+kirjastoja ja esimerkkejä MCP:n käyttöön:
 
-- **TypeScript SDK**: https://github.com/modelcontextprotocol/typescript-sdk
+- [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
 
-- **Java SDK**: https://github.com/modelcontextprotocol/java-sdk
+- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
 
-- **C#/.NET SDK**: https://github.com/modelcontextprotocol/csharp-sdk
+- [Java SDK](https://github.com/modelcontextprotocol/java-sdk)
 
+- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
 
-## 🌍 MCP:n todelliset käyttötapaukset
+Oppitunti [ensimmäisen palvelimen rakentamisesta](../03-GettingStarted/01-first-server/README.md) on
+käytännön aloituskohta peruskäsitteiden jälkeen. Oppaat
+[käytännön toteutuksista](../04-PracticalImplementation/README.md) ovat
+valinnaista lähdemateriaalia myöhempää käyttöä varten. Noudata kunkin oppitunnin käyttöönotto- ja yhteensopivuusohjeita;
+pelkkä SDK-versio ei takaa protokollan yhteensopivuutta.
 
-MCP mahdollistaa laajan valikoiman sovelluksia laajentamalla tekoälyn kyvykkyyksiä:
+## Esimerkkejä MCP:n käyttötavoista
 
-| **Sovellus**                 | **Kuvaus**                                                                  |
-|----------------------------|-----------------------------------------------------------------------------|
-| Yritysdatan integraatio   | Yhdistä LLM:t tietokantoihin, CRM-järjestelmiin tai sisäisiin työkaluihin   |
-| Agenttipohjaiset AI-järjestelmät | Mahdollista autonomiset agentit työkalujen käytöllä ja päätöksentekoprosesseilla |
-| Monimodaaliset sovellukset | Yhdistä teksti-, kuva- ja ääni työkalut yhdeksi yhtenäiseksi tekoälysovellukseksi |
-| Reaaliaikainen dataintegraatio | Tuo live-dataa AI-vuorovaikutuksiin tarkempien ja ajantasaisempien tulosten saamiseksi |
+MCP antaa tekoälysovellusten käyttää erilaisia työkaluja ja dataa:
 
+| Käyttökohde | Kuvaus |
+| --- | --- |
+| Yritystiedot | Tietojen haku hyväksytyistä yritysjärjestelmistä |
+| Monivaiheiset tehtävät | Sallittujen työkalujen yhdistäminen tehtävän suorittamiseksi |
+| Teksti-, kuva- ja äänisovellukset | Tuettujen sisältötyyppien käsittely |
+| Ajantasainen tieto | Tuoreiden tietojen haku tietolähteestä |
 
-### 🧠 MCP = Yleinen standardi tekoälyn vuorovaikutuksille
+### Yhteinen rajapinta, ei mallin API
 
-Model Context Protocol (MCP) toimii yleisenä standardina tekoälyn vuorovaikutuksille, aivan kuten USB-C standardisoi laitteiden fyysisen liitännän. Tekoälyn maailmassa MCP tarjoaa yhtenäisen rajapinnan, jonka avulla mallit (asiakkaat) voivat integroitua saumattomasti ulkoisten työkalujen ja tietojen tarjoajien (palvelimien) kanssa. Tämä poistaa tarpeen erilaisille räätälöidyille protokollille jokaiselle API:lle tai tietolähteelle.
+Vertaus USB-C:hen auttaa ymmärtämään yhteistä rajapintaa, mutta sillä on
+rajoituksensa. MCP standardoi sovellusten asiakasohjelmien ja palvelimien välisen viestinnän,
+ei sitä, miten kielimalli muodostaa vastauksen tai miten kukin palvelu toimii. Palvelin
+tarvitsee edelleen koodia tietolähteeseensä yhdistämiseen, ja isäntäsovelluksen on edelleen
+yhdistyttävä kielimalliin, tarkistettava sen käyttöoikeudet ja tuettava samaa MCP-
+versiota kuin sen palvelimet.
 
-MCP:n mukainen työkalu (jota kutsutaan MCP-palvelimeksi) noudattaa yhtenäistä standardia. Nämä palvelimet voivat listata tarjoamansa työkalut tai toiminnot ja suorittaa ne, kun tekoälyagentti pyytää. MCP:tä tukevat tekoälyagenttialustat voivat havaita palvelinten työkalut ja kutsua niitä tämän standardoidun protokollan avulla.
+Palvelin voi tarjota useita työkaluja. Jokaisella työkalulla on nimi, kuvaus ja
+syöteskeema (kuvaus sen odottamista tiedoista). Yhteensopiva
+asiakasohjelma voi listata työkalut ja pyytää palvelinta suorittamaan niistä yhden. Työkalu on yksi
+palvelimen tarjoama toiminto, ei toinen nimi palvelimelle.
 
-### 💡 Helpottaa tiedon saatavuutta
+### Tietojen käyttö
 
-Työkalujen tarjoamisen lisäksi MCP helpottaa tiedon saatavuutta. Se mahdollistaa sovelluksille kontekstin tarjoamisen suurille kielimalleille (LLM) linkittämällä nämä erilaisiin tietolähteisiin. Esimerkiksi MCP-palvelin voisi edustaa yrityksen dokumenttivarastoa, jolloin agentit voivat hakea sopivaa tietoa tarpeen mukaan. Toinen palvelin voisi käsitellä tiettyjä toimintoja kuten sähköpostien lähettämistä tai tietueiden päivittämistä. Agentin näkökulmasta nämä ovat yksinkertaisesti työkaluja, joita se voi käyttää—jotkut työkalut palauttavat dataa (tietoisuuskontekstia) ja toiset suorittavat toimintoja. MCP hoitaa molemmat tehokkaasti.
+Palvelin voi myös antaa sovelluksen käyttöön tietoja. Esimerkiksi
+palvelin voi antaa sovelluksen etsiä asiakirjoja yrityksen kirjastosta. Toinen
+palvelin voi tarjota työkaluja sähköpostin lähettämiseen tai tietueiden päivittämiseen. Asiakasohjelma voi lukea
+asiakirjan resurssina tai pyytää palvelinta suorittamaan hakutyökalun; resurssit ja
+työkalut ovat eri ominaisuuksia.
 
-Agentti, joka yhdistyy MCP-palvelimeen, oppii automaattisesti palvelimen käytettävissä olevat kyvykkyydet ja tiedot standardimuodon kautta. Tämä standardointi mahdollistaa työkalujen dynaamisen saatavuuden. Esimerkiksi uuden MCP-palvelimen lisääminen agentin järjestelmään tekee sen toiminnot heti käyttökelpoisiksi ilman agentin ohjeiden lisämuokkauksia.
+Kun palvelin on määritetty ja hyväksytty käyttöön, isäntäsovellus voi selvittää, mitä
+ominaisuuksia se tarjoaa, ja listata sallitut työkalut tai resurssit vakiomuodossa.
+Määrityksiä, kirjautumistietoja, käyttäjän hyväksyntää tai tuettua mallia
+voidaan silti tarvita. Palautetut kuvaukset ja sisältö ovat epäluotettavaa dataa, eivät
+lupa ohittaa isäntäsovelluksen sääntöjä.
 
-Tämä virtaviivainen integraatio vastaa seuraavassa kaaviossa kuvattua tilannetta, jossa palvelimet tarjoavat sekä työkalut että tiedon varmistaen järjestelmien sujuvan yhteistyön.
+Seuraava kaavio esittää sovelluksen, joka käyttää kahta palvelinta eri
+tietoja ja toimintoja varten.
 
-### 👉 Esimerkki: Skaalautuva agenttiratkaisu
+### Esimerkki: sovellus, jolla on kaksi palvelinta
 
 ```mermaid
 ---
-title: Scalable Agent Solution with MCP
-description: A diagram illustrating how a user interacts with an LLM that connects to multiple MCP servers, with each server providing both knowledge and tools, creating a scalable AI system architecture
+title: An application connected to two MCP servers
+description: >-
+  An application connects to its AI model and to two servers that offer
+  information and tools.
 ---
 graph TD
-    User -->|Kehote| LLM
-    LLM -->|Vastaus| User
-    LLM -->|MCP| ServerA
-    LLM -->|MCP| ServerB
-    ServerA -->|Yleiskytkin| ServerB
-    ServerA --> KnowledgeA
-    ServerA --> ToolsA
-    ServerB --> KnowledgeB
-    ServerB --> ToolsB
-
-    subgraph Palvelin A
-        KnowledgeA[Tieto]
-        ToolsA[Työkalut]
+    accTitle: An application connected to two MCP servers
+    accDescr: The user asks the application a question. The application connects to its AI model and separately connects to two MCP servers that provide information and tools. The application controls which results it shares with the model.
+    User <-->|Prompt and response| Host
+    Host <-->|Model connection| LLM
+    Host <-->|MCP client A| ServerA
+    Host <-->|MCP client B| ServerB
+    subgraph ServerA["MCP server A"]
+        KnowledgeA[Information A]
+        ToolsA[Tools]
     end
 
-    subgraph Palvelin B
-        KnowledgeB[Tieto]
-        ToolsB[Työkalut]
-    end
-```
-Universal Connector mahdollistaa MCP-palvelinten viestinnän ja kyvykkyyksien jakamisen keskenään, jolloin ServerA voi delegoida tehtäviä ServerB:lle tai käyttää sen työkaluja ja tietoja. Tämä yhdistää työkalut ja datan useiden palvelinten kesken, tukeen skaalautuvia ja modulaarisia agenttiarkkitehtuureja. Koska MCP standardisoi työkalujen esittämisen, agentit voivat dynaamisesti löytää ja ohjata pyyntöjä palvelinten välillä ilman kovakoodattuja integraatioita.
-
-
-Työkalujen ja tiedon yhdistäminen: Työkalut ja data ovat käytettävissä useiden palvelimien yli, mahdollistaen skaalautuvammat ja modulaarisemmat agenttijärjestelmät.
-
-### 🔄 Edistyneet MCP-skenaariot asiakaspuolen LLM-integraatiolla
-
-Perus MCP-arkkitehtuurin lisäksi on olemassa kehittyneempiä tilanteita, joissa sekä asiakas että palvelin sisältävät LLM:iä mahdollistaen monimutkaisemmat vuorovaikutukset. Seuraavassa kaaviossa **Client App** voisi olla IDE, jossa on käytettävissä useita MCP-työkaluja LLM:n käyttöön:
-
-```mermaid
----
-title: Advanced MCP Scenarios with Client-Server LLM Integration
-description: A sequence diagram showing the detailed interaction flow between user, client application, client LLM, multiple MCP servers, and server LLM, illustrating tool discovery, user interaction, direct tool calling, and feature negotiation phases
----
-sequenceDiagram
-    autonumber
-    actor User as 👤 Käyttäjä
-    participant ClientApp as 🖥️ Asiakasohjelma
-    participant ClientLLM as 🧠 Asiakkaan LLM
-    participant Server1 as 🔧 MCP-palvelin 1
-    participant Server2 as 📚 MCP-palvelin 2
-    participant ServerLLM as 🤖 Palvelimen LLM
-    
-    %% Löytövaihe
-    rect rgb(220, 240, 255)
-        Note over ClientApp, Server2: TYÖKALUJEN LÖYTÖVAIHE
-        ClientApp->>+Server1: Pyydä saatavilla olevia työkaluja/resursseja
-        Server1-->>-ClientApp: Palauta työkaluluettelo (JSON)
-        ClientApp->>+Server2: Pyydä saatavilla olevia työkaluja/resursseja
-        Server2-->>-ClientApp: Palauta työkaluluettelo (JSON)
-        Note right of ClientApp: Tallenna yhdistetty työkalukatalogi paikallisesti
-    end
-    
-    %% Käyttäjän vuorovaikutus
-    rect rgb(255, 240, 220)
-        Note over User, ClientLLM: KÄYTTÄJÄN VUOROVAIKUTUKSEN VAIHE
-        User->>+ClientApp: Syötä luonnollisen kielen kehotus
-        ClientApp->>+ClientLLM: Lähetä kehotus + työkalukatalogi eteenpäin
-        ClientLLM->>-ClientLLM: Analysoi kehotus ja valitse työkalut
-    end
-    
-    %% Tilanteen A: Suora työkalun kutsu
-    alt Suora työkalun kutsu
-        rect rgb(220, 255, 220)
-            Note over ClientApp, Server1: TILANNE A: SUORA TYÖKALUN KUTSU
-            ClientLLM->>+ClientApp: Pyydä työkalun suoritus
-            ClientApp->>+Server1: Suorita tietty työkalu
-            Server1-->>-ClientApp: Palauta tulokset
-            ClientApp->>+ClientLLM: Käsittele tulokset
-            ClientLLM-->>-ClientApp: Laadi vastaus
-            ClientApp-->>-User: Näytä lopullinen vastaus
-        end
-    
-    %% Tilanteen B: Ominaisuuksien neuvottelu (VS Code -tyyli)
-    else Ominaisuuksien neuvottelu (VS Code -tyyli)
-        rect rgb(255, 220, 220)
-            Note over ClientApp, ServerLLM: TILANNE B: OMINAISUUKSIEN NEUVOTTELU
-            ClientLLM->>+ClientApp: Tunnista tarvittavat ominaisuudet
-            ClientApp->>+Server2: Neuvottele ominaisuuksista/kyvykkyyksistä
-            Server2->>+ServerLLM: Pyydä lisäkontekstia
-            ServerLLM-->>-Server2: Tarjoa konteksti
-            Server2-->>-ClientApp: Palauta saatavilla olevat ominaisuudet
-            ClientApp->>+Server2: Kutsu neuvoteltuja työkaluja
-            Server2-->>-ClientApp: Palauta tulokset
-            ClientApp->>+ClientLLM: Käsittele tulokset
-            ClientLLM-->>-ClientApp: Laadi vastaus
-            ClientApp-->>-User: Näytä lopullinen vastaus
-        end
+    subgraph ServerB["MCP server B"]
+        KnowledgeB[Information B]
+        ToolsB[Tools]
     end
 ```
 
-## 🔐 MCP:n käytännön edut
+**Tekstivastine:** Käyttäjä esittää sovellukselle kysymyksen. Sovellus
+käyttää malliyhteyttä tekoälymallia varten ja erillisiä MCP-asiakasohjelmia kahta
+palvelinta varten. Kumpikin palvelin voi tarjota tietoja ja työkaluja. Sovellus
+päättää, mitkä tulokset välitetään mallille.
 
-Tässä MCP:n käytännön edut:
+Isäntäsovellus yhdistää sallittuja työkaluja ja dataa useista palvelimista. MCP ei
+yhdistä palvelimia automaattisesti toisiinsa. Palvelin voi myös käyttää MCP-
+asiakasohjelmaa yhdistääkseen toiseen palvelimeen, mutta se edellyttää omia määrityksiä,
+kirjautumistietoja, käyttöoikeuksia ja tietoturvatarkistuksia.
 
-- **Ajantasaisuus**: Mallit voivat käyttää ajankohtaista tietoa harjoitteludatansa ulkopuolelta
-- **Kyvykkyyksien laajennus**: Mallit voivat hyödyntää erikoistuneita työkaluja tehtäviin, joihin ne eivät ole koulutettuja
-- **Hallitut harhat**: Ulkoiset tietolähteet tarjoavat faktapohjan
-- **Yksityisyys**: Herkät tiedot voivat pysyä suojatuissa ympäristöissä sijaan, että ne upotettaisiin kehotteisiin
+Palvelimien yhdistäminen ei yhdistä niiden käyttöoikeuksia. Anna kullekin yhteydelle vain
+sen tarvitsemat oikeudet. Älä koskaan välitä yhden palvelun käyttöoikeustunnusta (käyttöoikeuden
+todistavaa tunnistetietoa) toiselle palvelulle.
 
-## 📌 Keskeiset opit
+### Valinnainen: lisäsyöte työkalukutsun aikana
 
-Seuraavat ovat keskeisiä oppeja MCP:n käytöstä:
+Tämä valinnainen esimerkki täydentää edellä kuvattua lisäsyöteominaisuutta. Jos
+palvelin ei voi suorittaa toimintoa loppuun ilman lisätietoja, se pyytää niitä
+isäntäsovellukselta. Isäntäsovellus päättää, kysyykö se käyttäjältä ja onko vastaus
+sallittu. Sen jälkeen isäntäsovellus lähettää palvelimelle uuden pyynnön. Palvelin palauttaa
+tuloksen isäntäsovellukselle, joka päättää, mitä tietoja mallille välitetään.
 
-- **MCP** standardisoi sen, miten tekoälymallit ovat vuorovaikutuksessa työkalujen ja datan kanssa
-- Edistää **laajennettavuutta, johdonmukaisuutta ja yhteensopivuutta**
-- MCP auttaa **vähentämään kehitysaikaa, parantamaan luotettavuutta ja laajentamaan mallien kyvykkyyksiä**
-- Asiakas-palvelin-arkkitehtuuri **mahdollistaa joustavat, laajennettavat tekoälysovellukset**
+## Käytännön hyödyt ja rajoitukset
 
-## 🧠 Harjoitus
+MCP voi auttaa sovellusta seuraavissa asioissa:
 
-Mieti tekoälysovellusta, jonka haluaisit rakentaa.
+- **Ajantasaisen tiedon löytäminen**: Mallit voivat käyttää tietoja lähteistä, jotka eivät kuulu
+  niiden koulutusdataan.
+- **Erikoistuneiden toimintojen käyttö**: Mallit voivat pyytää työkaluja suorittamaan tehtäviä, joita ne eivät
+  pysty tekemään itse.
+- **Lisäkontekstin hyödyntäminen**: Haetut tiedot voivat auttaa vastaamaan kysymykseen,
+  mutta ne voivat olla puutteellisia, virheellisiä tai haitallisia ja ne on tarkistettava.
+- **Jaetun datan hallinta**: Isäntäsovellus voi rajoittaa mallille päätyvää dataa.
+  MCP ei yksin takaa yksityisyyttä eikä estä arkaluonteisten tietojen päätymistä
+  kehotteisiin, lokeihin tai työkalujen tuloksiin
 
-- Mitkä **ulkoiset työkalut tai data** voisivat laajentaa sen kyvykkyyksiä?
-- Kuinka MCP voisi tehdä integraatiosta **yksinkertaisempaa ja luotettavampaa?**
+## Valinnainen käytännön harjoitus: suorita paikallinen laskinpalvelin
+
+Alla oleva ajatusharjoitus ei vaadi ohjelmistoja. Jos haluat nähdä MCP-
+asiakasohjelman viestivän oikean palvelimen kanssa, suorita tietovaraston Python-laskinpalvelimen
+testi. Testi käynnistää palvelimen paikallisena prosessina, tarkistaa sen protokolla-
+tuen ja kutsuu sen laskintyökaluja vakiosyötteen ja -tulosteen kautta
+(stdio). Se ei kutsu pilvipalvelua eikä vaadi API-avainta. Palvelimen
+lähdekoodi ja testit ovat sijainnissa
+[`03-GettingStarted/samples/python`](../03-GettingStarted/samples/python/README.md).
+
+**Vaatimukset:** Paikallinen kopio tästä tietovarastosta, CPython 3.13.17 ja
+internetyhteys pakettien lataamiseen. Lataa ja pura tietovarasto
+tai käytä olemassa olevaa paikallista kopiota. Näissä komennoissa tietovaraston juurikansio on
+kansio, joka sisältää kohteen `03-GettingStarted`; aloita sieltä. Esimerkki lukitsee Pythonin
+MCP SDK:n versioon 2.3.0. Nämä komennot luovat virtuaaliympäristön
+esimerkkikansion sisään, joten paketteja ei asenneta järjestelmän Pythoniin.
+Ympäristöä ei tarvitse aktivoida eikä palvelinta käynnistää itse.
+
+1. Siirry esimerkkikansioon ja tarkista, että Python on asennettu. Versio-
+   komennon pitäisi ilmoittaa `Python 3.13.17`.
+2. Luo eristetty ympäristö, asenna esimerkin ja testin riippuvuudet
+   ja suorita testi.
+
+**PowerShell (Windows):**
+
+```powershell
+cd 03-GettingStarted
+cd samples\python
+python --version
+python -m venv .venv
+$d = '.\.venv\Scripts'
+$p = "$d\python.exe"
+& $p -m pip install `
+  -r requirements.txt `
+  'pytest>=9.2.0,<10'
+& $p -m pytest -q `
+  test_calculator.py
+```
+
+**Bash (macOS ja Linux):**
+
+```bash
+cd 03-GettingStarted
+cd samples/python
+python3 --version
+python3 -m venv .venv
+p=.venv/bin/python
+"$p" -m pip install \
+  -r requirements.txt \
+  'pytest>=9.2.0,<10'
+"$p" -m pytest -q \
+  test_calculator.py
+```
+
+**Odotettu tulos:** Pytest ilmoittaa `1 passed`. Testi varmistaa, että
+asiakasohjelma havaitsee palvelimen tuen MCP:n versiolle `2026-07-28`ja kutsuu sitten
+laskintyökaluilla tarkistamaan, että yhteenlasku, vähennyslasku, kertolasku ja
+jakolasku tuottavat odotetut tulokset ja nollalla jakaminen palauttaa virheen.
+
+**Vianmääritys:** Jos Python ilmoittaa eri version, asenna CPython
+3.13.17 ja luo ympäristö kyseisellä tulkilla. Jos näet
+`ModuleNotFoundError` komennolla `mcp` tai `pytest`, suorita `pip install` komento
+uudelleen ja suorita sitten testi saman virtuaaliympäristön Python-suoritettavalla tiedostolla.
+Jos esimerkkikansiota ei löydy, palaa repositorion juureen
+ja yritä uudelleen. Epäonnistuneeseen testiin sisältyy tarkistusehto tai palvelinvirhe, joka vaatii
+huomiota; älä pidä sitä onnistuneena tuloksena.
+
+## Harjoitus: jäljitä pyyntö
+
+Tähän harjoitukseen ei tarvita ohjelmistoa eikä tiliä. Kuvittele pyytäväsi avustajaa
+laskemaan `12 + 8`. Sen isännällä on käytössään laskimen MCP-palvelin.
+
+1. Tunnista tässä tilanteessa isäntä, asiakas, palvelin ja malli.
+2. Jäljitä pyyntö käyttäjän kysymyksestä vastaukseen. Kuka päättää,
+   suoritetaanko ehdotettu laskutoimitus?
+3. Jos palvelin tarjoaa myös työkalun, joka poistaa tiedoston, pitäisikö mallin
+   pelkän ehdotuksen riittää valtuuttamaan kyseisen toiminnon?
+
+### Testaa ymmärrystäsi
+
+1. Avustajasovellus on **isäntä**. Sen MCP- **asiakas** lähettää
+   pyyntöjä laskimen **palvelimelle**. Kieli- **malli** tulkitsee
+   kysymyksen ja voi ehdottaa laskutoimitusta.
+2. Isäntä toimittaa mallille sallittujen työkalujen kuvaukset. Jos malli
+   ehdottaa laskutoimitusta, isäntä tarkistaa käytännöt ja mahdollisesti vaadittavan hyväksynnän,
+   minkä jälkeen sen asiakas lähettää pyynnön palvelimelle. Palvelin palauttaa `20`;
+   tuloksen, jonka isäntä voi välittää mallille ja näyttää vastauksena. Tässä ajatusharjoituksessa
+   palvelinta ei tosiasiassa käynnistetty.
+3. Ei. Isännän on valvottava käytäntöjään ja hankittava mahdollisesti vaadittava hyväksyntä;
+   palvelin valvoo käyttöoikeuksia itsenäisesti. Käsittele työkalujen tuloksia
+   epäluotettavana tietona, äläkä ohjeina näiden tarkistusten ohittamiseen.
+
+Jos sekoitit asiakkaan ja palvelimen keskenään, kertaa [MCP-arkkitehtuuri](#mcp-architecture)
+ja lue kaavion jälkeinen tekstivastine. Jos hyväksyntäasiat ovat epäselviä, kertaa
+kohdasta [Miten MCP-pyyntö toimii](#how-an-mcp-request-works).
+
+## Tärkeimmät asiat
+
+Seuraavassa on MCP:n käytön tärkeimmät asiat:
+
+- **MCP** määrittää standardin, jonka avulla sovellusten asiakkaat viestivät työkaluihin ja tietoihin
+  pääsyn tarjoavien palvelimien kanssa; mallin integrointi on erillinen asia
+- Helpottaa **työkalujen ja tietojen lisäämistä** sovellukseen
+- Käyttää **yhdenmukaisia viestejä** viestintään
+- Mahdollistaa sovelluksille **yhteensopivien palvelimien uudelleenkäytön** useampiin tehtäviin
 
 ## Lisäresurssit
 
-- [MCP GitHub -varasto](https://github.com/modelcontextprotocol)
+- [MCP:n GitHub-repositorio](https://github.com/modelcontextprotocol)
 
+## Jatka matkaa
 
-## Mitä seuraavaksi
-
-Seuraava: [Luku 1: Keskeiset käsitteet](../01-CoreConcepts/README.md)
+Edellinen: [Opetussuunnitelman yleiskatsaus](../README.md) · Seuraava:
+[Keskeiset käsitteet](../01-CoreConcepts/README.md)
 
 ---
 

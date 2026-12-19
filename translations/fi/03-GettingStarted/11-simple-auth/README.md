@@ -1,25 +1,44 @@
-# Yksinkertainen tunnistus
+# Yksinkertainen todennus
 
-MCP SDK:t tukevat OAuth 2.1:n käyttöä, mikä on rehellisesti sanottuna melko monimutkainen prosessi, johon liittyy käsitteitä kuten auth-palvelin, resurssipalvelin, tunnistetietojen lähettäminen, koodin saaminen, koodin vaihtaminen käyttäjätunnukseksi, kunnes lopulta voi saada resurssidatan. Jos et ole tottunut OAuth:iin, joka on hieno toteuttaa, on hyvä idea aloittaa jollain perusasteen tunnistuksella ja rakentaa siitä parempaa ja parempaa turvallisuutta kohti. Juuri siksi tämä luku on olemassa, rakentamaan sinua edistyneempään tunnistukseen.
+Tämä oppitunti perustuu määritykseen [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Tunnistus, mitä tällä tarkoitamme?
+**Taso:** Keskitaso. **Arvioitu kesto:** 60–120 minuuttia, käyttöönottoa lukuun ottamatta.
+**Edellytys:** [MCP:n tietoturva](../../02-Security/README.md) ja toimiva
+paikallinen MCP-palvelin.
 
-Tunnistus on lyhenne autentikaatiosta ja auktorisoinnista. Ajatuksena on, että meidän täytyy tehdä kahta asiaa:
+**Oppimispolku:** [Edellinen: MCP:n tietoturva](../../02-Security/README.md) |
+[Seuraava: MCP:n OAuth](../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
-- **Autentikaatio**, eli prosessi, jossa selvitetään, annammeko henkilön päästä taloomme, onko hänellä oikeus olla "täällä", eli onko hänellä pääsy resurssipalvelimellemme, jossa MCP-palvelimemme ominaisuudet sijaitsevat.
-- **Auktorisointi**, on prosessi, jossa selvitetään, onko käyttäjällä lupa päästä näihin tiettyihin resursseihin, joita hän pyytää, esimerkiksi näihin tilauksiin tai tuotteisiin, tai onko hänellä lupa lukea sisältöä, mutta ei poistaa sitä, toisaalta.
+Tässä oppitunnissa esitellään tunnistetiedot ja tunnisteiden validointi ennen OAuth-oppituntia. Valtuutuspalvelin myöntää käyttöoikeustunnisteita; MCP-palvelin on resurssipalvelin, joka validoi ne ennen käyttöoikeuden myöntämistä. Python-esimerkki
+edellyttää ulkoista myöntäjää. TypeScript-esimerkeissä käytetään paikallisia opetuskäyttöön tarkoitettuja
+tunnistetietoja, eivätkä ne ole täydellinen OAuth-toteutus.
+Paikalliset tunnistetiedot eivät ole täydellinen OAuth-toteutus.
+Tämä oppitunti esittelee tunnistetiedot ja tunnisteiden validoinnin ennen OAuth-oppituntia.
 
-## Tunnistetiedot: miten kerromme järjestelmälle keitä olemme
+## Mitä todennuksella tarkoitetaan?
 
-No, suurin osa web-kehittäjistä ajattelee tunnistetiedon toimittamista palvelimelle, yleensä salaisuutena, joka kertoo, saako hän olla täällä "Autentikaatio". Tämä tunnistetieto on yleensä base64-koodattu versio käyttäjätunnuksesta ja salasanasta tai API-avain, joka yksilöi tietyn käyttäjän.
+Auth on lyhenne sanoista authentication (todennus) ja authorization (valtuutus). Ajatuksena on, että meidän täytyy tehdä kaksi asiaa:
 
-Tämä käsittää sen lähettämisen otsakkeessa nimeltä "Authorization" näin:
+- **Todennus** varmistaa kutsujan henkilöllisyys.
+- **Valtuutus**, on prosessi, jossa selvitetään, pitäisikö käyttäjällä olla pääsy juuri niihin resursseihin, joita hän pyytää, esimerkiksi näihin tilauksiin tai tuotteisiin, tai saako hän vaikkapa lukea sisältöä mutta ei poistaa sitä.
 
-```json
-{ "Authorization": "secret123" }
+## Tunnistetiedot: miten kerromme järjestelmälle, keitä olemme
+
+Asiakas esittää palvelimelle tunnistetiedon. Esimerkkejä ovat salasana, API-
+avain tai käyttöoikeustunniste. API-avain tai haltijatunniste ei välttämättä yksilöi
+tiettyä henkilöä.
+
+Tämä tarkoittaa tunnistetiedon lähettämistä esimerkiksi otsakkeessa nimeltä "Authorization":
+
+```http
+Authorization: Bearer secret123
 ```
 
-Tätä kutsutaan yleensä perusautentikaatioksi. Miten kokonaisprosessi sitten toimii, on seuraava:
+Tässä näytetään haltijatunniste yksinkertaistetussa esimerkissä, ei HTTP Basic -todennusta. Basic käyttää erilaista otsakemuotoa, `Authorization: Basic <base64(username:password)>`. Älä koskaan kovakoodaa kumpaakaan salaista arvoa oikeaan sovellukseen. Kokonaiskulku toimii seuraavasti:
+
+Käyttäjä pyytää asiakkaalta tietoja. Asiakas lähettää pyynnön ja
+tunnistetietonsa palvelimelle. Palvelin joko palauttaa tiedot tai vastaa
+401-virheellä, jos tunnistetieto ei kelpaa.
 
 ```mermaid
 sequenceDiagram
@@ -27,544 +46,488 @@ sequenceDiagram
    participant Client
    participant Server
 
-   User->>Client: näytä minulle tiedot
-   Client->>Server: näytä minulle tiedot, tässä ovat tunnistetietoni
-   Server-->>Client: 1a, tunnen sinut, tässä ovat tietosi
-   Server-->>Client: 1b, en tunne sinua, 401 
+   User->>Client: show me data
+   Client->>Server: show me data, here's my credential
+   Server-->>Client: 1a, I know you, here's your data
+   Server-->>Client: 1b, I don't know you, 401 
 ```
 
-Nyt kun ymmärrämme, miten se toimii prosessin näkökulmasta, miten sen toteutamme? Useimmissa web-palvelimissa on käsite nimeltä middleware, eli koodinpätkä, joka ajetaan osana pyyntöä ja voi tarkistaa tunnistetiedot ja jos ne ovat kelvolliset, antaa pyynnön läpi. Jos pyynnössä ei ole kelvollisia tunnistetietoja, saat virheen autentikaatiossa. Katsotaan, miten tämän voi toteuttaa:
+Todennuskerros tarkistaa tunnistetiedot ennen MCP-käsittelijän suorittamista.
+Python- [harjoituksessa](#-2--implement-a-middleware-for-the-server) määritetään
+SDK validoimaan myöntäjän toimittamat tunnisteet ja edellyttämään `Admin.Write` scope-laajuutta.
+Siinä tarkistetaan myös, että pyyntö ilman tunnistetietoja saa vastaukseksi 401-haasteen.
+TypeScript- [asiakasharjoitus](#-3--send-web-request-with-credential-via-header)
+lähettää haltijatunnisteen paikalliselle opetuskäyttöön tarkoitetulle palvelimelle.
 
-**Python**
+Pythonin Basic-esimerkki edellyttää sen sijaan laajuutta `mcp:read` ; pyydä tunniste, jossa on käytössäsi olevan palvelimen edellyttämä
+scope-laajuus.
 
-```python
-class AuthMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
+Palvelin hylkää puuttuvat tai virheelliset tunnistetiedot vastauksella 401. Kelvollisesta tunnistetiedosta
+jolta puuttuu käyttöoikeus, voidaan palauttaa vastaus 403.
 
-        has_header = request.headers.get("Authorization")
-        if not has_header:
-            print("-> Missing Authorization header!")
-            return Response(status_code=401, content="Unauthorized")
+## Harjoitus: toteuta todennus
 
-        if not valid_token(has_header):
-            print("-> Invalid token!")
-            return Response(status_code=403, content="Forbidden")
-
-        print("Valid token, proceeding...")
-       
-        response = await call_next(request)
-        # lisää asiakasotsikoita tai muuta vastausta jollain tavalla
-        return response
-
-
-starlette_app.add_middleware(CustomHeaderMiddleware)
-```
-
-Tässä meillä on:
-
-- Luotu middleware nimeltä `AuthMiddleware`, jonka `dispatch`-metodia web-palvelin kutsuu.
-- Lisätty middleware web-palvelimeen:
-
-    ```python
-    starlette_app.add_middleware(AuthMiddleware)
-    ```
-
-- Kirjoitettu validointilogiikka, joka tarkistaa, onko Authorization-otsake läsnä ja onko lähetetty salaisuus kelvollinen:
-
-    ```python
-    has_header = request.headers.get("Authorization")
-    if not has_header:
-        print("-> Missing Authorization header!")
-        return Response(status_code=401, content="Unauthorized")
-
-    if not valid_token(has_header):
-        print("-> Invalid token!")
-        return Response(status_code=403, content="Forbidden")
-    ```
-
-    jos salaisuus on läsnä ja kelvollinen, annamme pyynnön mennä läpi kutsumalla `call_next` ja palautamme vastauksen.
-
-    ```python
-    response = await call_next(request)
-    # lisää asiakasotsakkeet tai muuta vastausta jollain tavalla
-    return response
-    ```
-
-Näin se toimii: jos web-pyyntö tehdään palvelimelle, middleware aktivoituu ja toteutuksensa perusteella joko päästää pyynnön läpi tai palauttaa virheen, joka kertoo, ettei asiakas saa jatkaa.
-
-**TypeScript**
-
-Tässä luomme middleware-ohjelman suositun Express-kehyksen avulla ja sieppaamme pyynnön ennen kuin se saavuttaa MCP-palvelimen. Tässä on koodi siihen:
-
-```typescript
-function isValid(secret) {
-    return secret === "secret123";
-}
-
-app.use((req, res, next) => {
-    // 1. Onko valtuutusotsikko läsnä?
-    if(!req.headers["Authorization"]) {
-        res.status(401).send('Unauthorized');
-    }
-    
-    let token = req.headers["Authorization"];
-
-    // 2. Tarkista kelpoisuus.
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-    }
-
-   
-    console.log('Middleware executed');
-    // 3. Lähetä pyyntö seuraavaan vaiheeseen pyyntöputkessa.
-    next();
-});
-```
-
-Tässä koodissa me:
-
-1. Tarkistamme, onko Authorization-otsake ylipäänsä läsnä, jos ei ole, lähetämme 401-virheen.
-2. Varmistamme tunnistetiedon/tokenin kelvollisuuden, jos ei, lähetämme 403-virheen.
-3. Lopuksi välitämme pyynnön pyyntöketjuun ja palautamme pyydetyn resurssin.
-
-## Harjoitus: Toteuta autentikaatio
-
-Otetaan tietomme ja kokeillaan toteuttaa se. Tässä suunnitelma:
+Sovelletaan nyt oppimaamme ja kokeillaan sen toteuttamista. Suunnitelma on seuraava:
 
 Palvelin
 
-- Luo web-palvelin ja MCP-instanssi.
-- Toteuta middleware palvelimelle.
+- Luo verkkopalvelin ja MCP-instanssi.
+- Toteuta palvelimelle väliohjelmisto.
 
-Asiakas
+Asiakas 
 
-- Lähetä web-pyyntö tunnistetiedon kanssa otsakkeessa.
+- Lähetä verkkopyyntö, jossa tunnistetieto kulkee otsakkeessa.
 
-### -1- Luo web-palvelin ja MCP-instanssi
+### -1- Luo verkkopalvelin ja MCP-instanssi
 
-> [!WARNING]
-> Alla oleva TypeScript-esimerkki käyttää MCP:tä `2025-11-25`. Se seuraa kuljetuksia
-> `mcp-session-id`:n perusteella eikä ole nykyinen `2026-07-28` kuljetusesimerkki. MCP
-> `2026-07-28` poistaa `initialize`-kättelyn ja protokollasession ID:n; uudet
-> toteutukset käyttävät itseensä sulautettuja pyyntöjä. Katso
-> [Mitä MCP:ssä on muuttunut: 2026-07-28 Spesifikaatio](../../01-CoreConcepts/mcp-2026-07-28.md).
+> [!NOTE]
+> TypeScript-esimerkeissä käytetään modulaarista SDK-versiota 2.4.0 sekä todennettuja,
+> itsenäisiä `2026-07-28` pyyntöjä. Alustusvaihetta tai protokollan istuntotunnusta ei ole.
+> Katso
+> [MCP:ssä tapahtuneet muutokset: vuoden 2026-07-28 määritys](../../01-CoreConcepts/mcp-2026-07-28.md).
 
-Ensimmäisessä vaiheessa meidän täytyy luoda web-palvelimen instanssi ja MCP-palvelin.
+Ensimmäiseksi meidän on luotava verkkopalvelininstanssi ja MCP-palvelin.
 
 **Python**
 
-Tässä luomme MCP-palvelimen instanssin, teemme starlette web-sovelluksen ja isännöimme sen uvicornilla.
+Luo MCP-palvelin Python SDK 2.3.0:n todennusrajapinnoilla
+ja käynnistä sen tilaton HTTP-sovellus. Noudata
+[Basic-esimerkin määritysohjeita](./code/basic/python/README.md) tai
+[ratkaisun määritysohjeita](./solution/python/README.md) erillisessä ympäristössä.
 
 ```python
-# luodaan MCP-palvelin
+"""An OAuth protected MCP resource server; tokens come from an external issuer."""
 
-app = FastMCP(
-    name="MCP Resource Server",
-    instructions="Resource Server that validates tokens via Authorization Server introspection",
-    host=settings["host"],
-    port=settings["port"],
-    debug=True
+from datetime import datetime, timezone
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+from pydantic import AnyHttpUrl
+from mcp.server import MCPServer
+from mcp.server.auth.settings import AuthSettings
+from mcp.server.transport_security import TransportSecuritySettings
+
+from util import JWTVerifier
+
+
+def create_server(issuer: str, resource: str, jwks_url: str) -> MCPServer:
+    """Configure the verifier and RFC 9728 metadata together."""
+    server = MCPServer(
+        "Protected clock",
+        token_verifier=JWTVerifier(issuer, resource, jwks_url),
+        auth=AuthSettings(
+            issuer_url=AnyHttpUrl(issuer),
+            resource_server_url=AnyHttpUrl(resource),
+            required_scopes=["Admin.Write"],
+            validate_token_resource=True,
+        ),
+    )
+
+    @server.tool()
+    def get_time() -> dict[str, str | float]:
+        """Return the current UTC time to authorized callers."""
+        now = datetime.now(timezone.utc)
+        return {"current_time": now.isoformat(), "timezone": "UTC", "timestamp": now.timestamp()}
+
+    return server
+
+
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
 )
 
-# luodaan starlette-verkkosovellus
-starlette_app = app.streamable_http_app()
 
-# tarjoillaan sovellusta uvicornin kautta
-async def run(starlette_app):
-    import uvicorn
-    config = uvicorn.Config(
-            starlette_app,
-            host=app.settings.host,
-            port=app.settings.port,
-            log_level=app.settings.log_level.lower(),
-        )
-    server = uvicorn.Server(config)
-    await server.serve()
-
-run(starlette_app)
+if __name__ == "__main__":
+    load_dotenv(Path(__file__).with_name(".env"))
+    mcp = create_server(os.environ["OAUTH_ISSUER"], os.environ["MCP_RESOURCE"], os.environ["OAUTH_JWKS_URL"])
+    mcp.run(
+        transport="streamable-http", host="127.0.0.1", port=8000,
+        stateless_http=True, transport_security=security,
+    )
 ```
 
 Tässä koodissa me:
 
-- Luomme MCP-palvelimen.
-- Rakennamme starlette web-sovelluksen MCP-palvelimesta, `app.streamable_http_app()`.
-- Isännöimme ja tarjoamme web-sovellusta käyttäen uvicornia `server.serve()`.
+- Määritämme varmentajan, vaaditun laajuuden ja suojatun resurssin metatiedot.
+- Rekisteröimme kello-työkalun ja käynnistämme palvelimen loopback-osoitteessa Host- ja Origin-tarkistuksin.
 
 **TypeScript**
 
-Tässä luomme MCP-palvelimen instanssin.
+Tässä luomme MCP-palvelininstanssin.
 
 ```typescript
-const server = new McpServer({
-      name: "example-server",
-      version: "1.0.0"
-    });
-
-    // ... asenna palvelinresurssit, työkalut ja kehotteet ...
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { toNodeHandler } from "@modelcontextprotocol/node";
 ```
 
-Tämän MCP-palvelimen luomisen täytyy tapahtua POST /mcp -reititetyssä määritelmässä, joten siirrämme yllä olevan koodin sinne näin:
+Luo `createMcpHandler` avulla uusi palvelin jokaista pyyntöä varten. Todenna pyyntö ennen sen välittämistä eteenpäin `toNodeHandler`; älä tallenna istuntokuljetuksia:
 
 ```typescript
-import express from "express";
-import { randomUUID } from "node:crypto";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js"
+import { createServer } from "node:http";
+import { timingSafeEqual } from "node:crypto";
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { localhostHostValidation, toNodeHandler } from "@modelcontextprotocol/node";
 
-const app = express();
-app.use(express.json());
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN to a random local teaching token");
+const expected = Buffer.from(`Bearer ${token}`);
+const port = Number(process.env.PORT ?? 8000);
+const allowedOrigins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
+const validHost = localhostHostValidation();
+const handler = toNodeHandler(createMcpHandler(() => {
+  const server = new McpServer({ name: "example-server", version: "1.0.0" });
+  server.registerTool("get-current-time", { description: "Get the current UTC time" }, async () => ({
+    content: [{ type: "text", text: new Date().toISOString() }],
+  }));
+  return server;
+}, { legacy: "reject" }), { onerror: console.error });
 
-// Kartta kuljetusten tallentamiseen istunnon tunnuksen mukaan
-const transports: { [sessionId: string]: StreamableHTTPServerTransport } = {};
-
-// Käsittele POST-pyynnöt asiakas-palvelin -viestintään
-app.post('/mcp', async (req, res) => {
-  // Tarkista olemassa oleva istunnon tunnus
-  const sessionId = req.headers['mcp-session-id'] as string | undefined;
-  let transport: StreamableHTTPServerTransport;
-
-  if (sessionId && transports[sessionId]) {
-    // Käytä uudelleen olemassa olevaa kuljetusta
-    transport = transports[sessionId];
-  } else if (!sessionId && isInitializeRequest(req.body)) {
-    // Uusi alustuspyyntö
-    transport = new StreamableHTTPServerTransport({
-      sessionIdGenerator: () => randomUUID(),
-      onsessioninitialized: (sessionId) => {
-        // Tallenna kuljetus istunnon tunnuksen mukaan
-        transports[sessionId] = transport;
-      },
-      // DNS:n uudelleensidonta-suojaus on oletuksena pois päältä taaksepäin yhteensopivuuden vuoksi. Jos ajat tämän palvelimen
-      // paikallisesti, varmista että asetat:
-      // enableDnsRebindingProtection: true,
-      // allowedHosts: ['127.0.0.1'],
-    });
-
-    // Puhdista kuljetus kun se suljetaan
-    transport.onclose = () => {
-      if (transport.sessionId) {
-        delete transports[transport.sessionId];
-      }
-    };
-    const server = new McpServer({
-      name: "example-server",
-      version: "1.0.0"
-    });
-
-    // ... aseta palvelimen resurssit, työkalut ja kehotteet ...
-
-    // Yhdistä MCP-palvelimeen
-    await server.connect(transport);
-  } else {
-    // Virheellinen pyyntö
-    res.status(400).json({
-      jsonrpc: '2.0',
-      error: {
-        code: -32000,
-        message: 'Bad Request: No valid session ID provided',
-      },
-      id: null,
-    });
+createServer(async (req, res) => {
+  if (!validHost(req, res)) return;
+  if (req.headers.origin && !allowedOrigins.has(req.headers.origin)) {
+    res.writeHead(403).end("Forbidden origin");
     return;
   }
-
-  // Käsittele pyyntö
-  await transport.handleRequest(req, res, req.body);
-});
-
-// Uudelleenkäytettävä käsittelijä GET- ja DELETE-pyynnöille
-const handleSessionRequest = async (req: express.Request, res: express.Response) => {
-  const sessionId = req.headers['mcp-session-id'] as string | undefined;
-  if (!sessionId || !transports[sessionId]) {
-    res.status(400).send('Invalid or missing session ID');
+  const supplied = Buffer.from(req.headers.authorization ?? "");
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+    res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-mcp-lesson"' }).end("Unauthorized");
     return;
   }
-  
-  const transport = transports[sessionId];
-  await transport.handleRequest(req, res);
-};
-
-// Käsittele GET-pyynnöt palvelimelta asiakkaalle SSE-välityksellä
-app.get('/mcp', handleSessionRequest);
-
-// Käsittele DELETE-pyynnöt istunnon lopettamiseksi
-app.delete('/mcp', handleSessionRequest);
-
-app.listen(3000);
+  if (req.url !== "/mcp") { res.writeHead(404).end("Not found"); return; }
+  await handler(req, res);
+}).listen(port, "127.0.0.1", () => console.error(`MCP listening on http://127.0.0.1:${port}/mcp`));
 ```
 
-Nyt näet, miten MCP-palvelimen luonti siirrettiin `app.post("/mcp")` sisälle.
+Käsittelijä palvelee nykyaikaisia pyyntökohtaisia HTTP-pyyntöjä. Se ei alusta istuntoja eikä avaa erillisiä GET-virtoja.
 
-Siirrytään seuraavaan vaiheeseen middleware:n luomiseksi, jotta voimme validoida saapuvan tunnistetiedon.
+Seuraavaksi validoi saapuva tunnistetieto ennen MCP-pyyntöjen käsittelyä.
 
-### -2- Toteuta middleware palvelimelle
+### -2- Toteuta palvelimelle väliohjelmisto
 
-Siirrytään middleware-osaan. Täällä luomme middleware:n, joka etsii tunnistetietoa `Authorization`-otsakkeesta ja validoi sen. Jos se hyväksytään, pyyntö jatkaa eteenpäin tekemään mitä tarvitsee (esim. listaa työkaluja, lue resurssi tai mitä MCP-asiakas pyysi).
+Todennuskerros tarkistaa `Authorization` -otsakkeen ennen kuin pyyntö
+voi luetella työkaluja, lukea resurssin tai käyttää muuta MCP-ominaisuutta. Python SDK
+tarjoaa tämän kerroksen; TypeScript-esimerkki suorittaa oman paikallisen tunnistetietotarkistuksensa.
 
 **Python**
 
-Middleware:n luomiseksi meidän täytyy tehdä luokka, joka perii `BaseHTTPMiddleware`:stä. Kaksi mielenkiintoista asiaa ovat:
-
-- Pyyntö `request`, josta luemme otsaketiedot.
-- `call_next`, callback, joka meidän täytyy kutsua, jos asiakas on tuonut tunnistetiedon, jonka hyväksymme.
-
-Ensin meidän on käsiteltävä tapaus, jossa `Authorization`-otsake puuttuu:
+SDK tarjoaa todennuskerroksen. Kun palvelin on käynnissä, tarkista
+pyyntö, josta puuttuu `Authorization` -otsake:
 
 ```python
-has_header = request.headers.get("Authorization")
+import httpx2
 
-# otsikko puuttuu, epäonnistuu tilakoodilla 401, muuten jatka.
-if not has_header:
-    print("-> Missing Authorization header!")
-    return Response(status_code=401, content="Unauthorized")
+response = httpx2.post(
+    "http://127.0.0.1:8000/mcp",
+    headers={
+        "Accept": "application/json, text/event-stream",
+        "MCP-Protocol-Version": "2026-07-28",
+        "Mcp-Method": "server/discover",
+    },
+    json={
+        "jsonrpc": "2.0", "id": 1, "method": "server/discover",
+        "params": {"_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {},
+        }},
+    },
+)
+assert response.status_code == 401
+assert "resource_metadata=" in response.headers["WWW-Authenticate"]
 ```
 
-Tässä lähetämme 401 unauthorized -viestin, koska asiakas epäonnistuu autentikoinnissa.
+Lähetämme tässä 401 Unauthorized -viestin, koska asiakkaan todennus epäonnistuu.
 
-Seuraavaksi, jos tunnistetieto oli lähetetty, meidän täytyy tarkistaa sen kelvollisuus näin:
+Virheellisen tunnistetiedon pitäisi myös palauttaa 401 Unauthorized. Kelvollinen tunnistetieto
+ilman tarvittavaa käyttöoikeutta voi saada vastauksen 403 Forbidden. Määritä SDK:n varmentaja:
 
 ```python
- if not valid_token(has_header):
-    print("-> Invalid token!")
-    return Response(status_code=403, content="Forbidden")
+import os
+from pydantic import AnyHttpUrl
+from mcp.server import MCPServer
+from mcp.server.auth.settings import AuthSettings
+# Use the verifier in solution/python/util.py, not a fixed-token lookup.
+from util import JWTVerifier
+
+issuer = os.environ["OAUTH_ISSUER"]
+resource = os.environ["MCP_RESOURCE"]
+server = MCPServer(
+    "Protected clock",
+    token_verifier=JWTVerifier(issuer, resource, os.environ["OAUTH_JWKS_URL"]),
+    auth=AuthSettings(
+        issuer_url=AnyHttpUrl(issuer), resource_server_url=AnyHttpUrl(resource),
+        required_scopes=["Admin.Write"], validate_token_resource=True,
+    ),
+)
 ```
 
-Huomaa, miten lähettämme yllä 403 forbidden -viestin. Katsotaan täysi middleware, joka toteuttaa kaiken yllä kuvatun:
+Ratkaisun `JWTVerifier` toteutus validoi myöntäjän,
+kohdeyleisön, allekirjoituksen, vanhenemisajan ja vaaditut väitteet myöntäjän JWKS-avainten avulla
+((JSON Web Key Set)):
 
 ```python
-class AuthMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
+"""Verify access tokens with the configured authorization server's JWKS."""
 
-        has_header = request.headers.get("Authorization")
-        if not has_header:
-            print("-> Missing Authorization header!")
-            return Response(status_code=401, content="Unauthorized")
+import asyncio
+import logging
+from urllib.parse import urlparse
 
-        if not valid_token(has_header):
-            print("-> Invalid token!")
-            return Response(status_code=403, content="Forbidden")
+import jwt
+from jwt import PyJWKClient
+from jwt.exceptions import InvalidTokenError, PyJWKClientError
+from mcp.server.auth.provider import AccessToken, TokenVerifier
 
-        print("Valid token, proceeding...")
-        print(f"-> Received {request.method} {request.url}")
-        response = await call_next(request)
-        response.headers['Custom'] = 'Example'
-        return response
+logger = logging.getLogger(__name__)
 
+
+class JWTVerifier(TokenVerifier):
+    """An SDK TokenVerifier using RS256, issuer, audience, expiry and scopes."""
+
+    def __init__(self, issuer: str, resource: str, jwks_url: str) -> None:
+        parsed = urlparse(jwks_url)
+        if parsed.scheme != "https" and not (
+            parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost"}
+        ):
+            raise ValueError("JWKS requires HTTPS (HTTP is allowed only on loopback)")
+        self.issuer = issuer
+        self.resource = resource
+        self.keys = PyJWKClient(jwks_url, timeout=10)
+
+    async def verify_token(self, token: str) -> AccessToken | None:
+        try:
+            key = await asyncio.to_thread(self.keys.get_signing_key_from_jwt, token)
+            claims = jwt.decode(
+                token, key.key, algorithms=["RS256"],
+                issuer=self.issuer, audience=self.resource,
+                options={"require": ["iss", "aud", "exp", "iat", "sub", "client_id", "scope"]},
+            )
+            if not all(isinstance(claims[name], str) and claims[name] for name in (
+                "iss", "sub", "client_id",
+            )) or not isinstance(claims["scope"], str):
+                raise jwt.InvalidTokenError("Invalid identity or scope claims")
+            return AccessToken(
+                token=token, client_id=claims["client_id"], subject=claims["sub"],
+                scopes=claims["scope"].split(), expires_at=int(claims["exp"]),
+                resource=self.resource, claims=claims,
+            )
+        except (InvalidTokenError, PyJWKClientError, ValueError, TypeError):
+            logger.warning("Access token verification failed")
+            return None
 ```
 
-Hienoa, mutta entä `valid_token`-funktio? Tässä se on alla:
-
-```python
-# ÄLÄ käytä tuotannossa - paranna sitä !!
-def valid_token(token: str) -> bool:
-    # poista "Bearer " -etuliite
-    if token.startswith("Bearer "):
-        token = token[7:]
-        return token == "secret-token"
-    return False
-```
-
-Tämä pitäisi selvästi parantaa.
-
-TÄRKEÄÄ: Sinun ei IKINÄ tulisi pitää tällaisia salaisuuksia koodissa. Sinun tulee mieluiten hakea vertailuarvo tietolähteestä tai IDP:ltä (identiteetin tarjoaja), tai vielä parempi, antaa IDP:n suorittaa validointi.
+Älä sisällytä tunnistetietoja lähdekoodiin. Määritä luotettu myöntäjä ja
+sen avaimet luotetussa käyttöönottokokoonpanossa.
 
 **TypeScript**
 
-Tämän toteuttamiseksi Expressillä meidän täytyy kutsua `use`-metodia, joka ottaa middleware-funktiot.
+Edellä oleva Node HTTP -palvelin tarkistaa tunnistetiedot ennen pyyntöjen välittämistä eteenpäin.
 
 Meidän täytyy:
 
-- Tarkistaa pyyntömuuttuja ja lukea lähetetty tunnistetieto `Authorization`-ominaisuudesta.
-- Validioida tunnistetieto ja jos se on kelvollinen, päästää pyyntö jatkamaan ja antaa asiakkaan MCP-pyynnön tehdä tarpeensa (esim. listaa työkaluja, lue resursseja tai muuta MCP-toiminnallisuutta).
+- Käsitellä pyyntömuuttujaa ja tarkistaa välitetty tunnistetieto sen `Authorization` ominaisuudesta.
+- Validoida tunnistetieto ja, jos se kelpaa, sallia pyynnön jatkuminen, jotta asiakkaan MCP-pyyntö voi tehdä sen, mitä sen kuuluukin (tehdä, esimerkiksi luetella työkaluja, lukea resurssi tai suorittaa muuta MCP-toimintoa).
 
-Tässä tarkistamme, onko `Authorization`-otsake läsnä, ja jos ei ole, estämme pyynnön etenemisen:
+Aseta ensin palvelimen puolella vaadittavaksi opetuskäyttöön tarkoitettu tunniste käynnistyksen yhteydessä:
 
 ```typescript
-if(!req.headers["authorization"]) {
-    res.status(401).send('Unauthorized');
-    return;
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN before starting the server");
+```
+
+Vertaa seuraavaksi pyynnön tunnistetietoa ja hylkää puuttuva tai virheellinen tunnistetieto:
+
+```typescript
+const supplied = Buffer.from(req.headers.authorization ?? "");
+if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+  res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-mcp-lesson"' }).end("Unauthorized");
+  return;
 }
 ```
 
-Jos otsaketta ei lähetetä, saat 401-virheen.
+Virheellinen tunnistetieto palauttaa vastauksen 401. Kelvollinen tunnistetieto, jonka käyttöoikeus ei riitä toimintoon, palauttaa vastauksen 403.
 
-Seuraavaksi tarkistamme, onko tunnistetieto kelvollinen, jos ei, pysäytämme pyynnön uudelleen, mutta hieman eri viestillä:
+Hyväksytty pyyntö siirtyy MCP-käsittelijälle:
 
 ```typescript
-if(!isValid(token)) {
-    res.status(403).send('Forbidden');
-    return;
-} 
+// Only authenticated requests reach this adapter.
+await handler(req, res);
 ```
 
-Huomaa, että nyt saat 403-virheen.
+Olemme määrittäneet verkkopalvelimen käyttämään väliohjelmistoa, joka tarkistaa asiakkaan toivottavasti lähettämän tunnistetiedon. Entä itse asiakas?
 
-Tässä koko koodi:
+### -3- Lähetä verkkopyyntö tunnistetiedolla otsakkeen kautta
+
+Meidän on varmistettava, että asiakas välittää tunnistetiedon otsakkeessa. Koska käytämme tähän MCP-asiakasta, meidän täytyy selvittää, miten se tehdään.
+
+**Python**
+
+Asiakkaan on välitettävä tunnistetiedon sisältävä otsake esimerkiksi näin:
+
+```python
+"""Use an issuer-provided token bound to this MCP resource (RFC 8707)."""
+
+import asyncio
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+import httpx2
+from mcp import Client
+from mcp.client.streamable_http import streamable_http_client
+from mcp.types import DiscoverResult
+
+
+async def main(env_file: Path | None = None) -> None:
+    load_dotenv(env_file or Path(__file__).with_name(".env"))
+    async with httpx2.AsyncClient(
+        headers={"Authorization": f"Bearer {os.environ['MCP_ACCESS_TOKEN']}"},
+        timeout=httpx2.Timeout(30, read=300),
+    ) as http:
+        transport = streamable_http_client(os.environ["MCP_RESOURCE"], http_client=http)
+        async with Client(transport, mode="2026-07-28") as client:
+            discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+            client.session.adopt(discovery)
+            result = await client.call_tool("get_time", {})
+            if result.is_error:
+                raise RuntimeError(str(result.content))
+            print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+Huomaa, miten asetamme HTTP-asiakkaan `headers` ominaisuuden näin `headers={"Authorization": f"Bearer {token}"}`. Python SDK 2.x:ssä otsakkeet, aikakatkaisut ja todennus määritetään `httpx2.AsyncClient` oliossa, jonka välität kohteelle `streamable_http_client`.
+
+**TypeScript**
+
+Tämän voi ratkaista kahdessa vaiheessa:
+
+1. Täytä asetusolio tunnistetiedollamme.
+2. Välitä asetusolio kuljetukselle.
 
 ```typescript
-app.use((req, res, next) => {
-    console.log('Request received:', req.method, req.url, req.headers);
-    console.log('Headers:', req.headers["authorization"]);
-    if(!req.headers["authorization"]) {
-        res.status(401).send('Unauthorized');
-        return;
-    }
-    
-    let token = req.headers["authorization"];
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-        return;
-    }  
-
-    console.log('Middleware executed');
-    next();
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN to the same local teaching token as the server");
+const client = new Client({ name: "example-client", version: "1.0.0" }, {
+  versionNegotiation: { mode: { pin: "2026-07-28" } },
 });
+try {
+  await client.connect(new StreamableHTTPClientTransport(new URL("http://127.0.0.1:8000/mcp"), {
+    requestInit: { headers: { Authorization: `Bearer ${token}` } },
+  }));
+  console.log("Available tools:", (await client.listTools()).tools.map(tool => tool.name));
+  console.log("Tool result:", await client.callTool({ name: "get-current-time", arguments: {} }));
+} finally {
+  await client.close();
+}
 ```
 
-Olemme määrittäneet web-palvelimen hyväksymään middleware:n, joka tarkistaa asiakkaan lähettämän tunnistetiedon. Entä asiakas itse?
+Yllä näet, miten meidän täytyi luoda `options` olio ja sijoittaa otsakkeet sen `requestInit` ominaisuuteen.
 
-### -3- Lähetä web-pyyntö tunnistetiedon kanssa otsakkeessa
+TÄRKEÄÄ: Miten voimme tästä vielä parantaa toteutusta? Nykyisessä toteutuksessa on ongelmia. Ensinnäkin tunnistetiedon välittäminen näin on melko riskialtista, ellei käytössä ole vähintään HTTPS. Silloinkin tunnistetieto voidaan varastaa, joten tarvitset järjestelmän, jossa voit helposti mitätöidä tunnisteen ja tehdä lisätarkistuksia, kuten selvittää, mistä päin maailmaa pyyntö tulee ja tuleeko niitä liian usein (bottimaisen toiminnan tapaan), lyhyesti sanottuna huomioon otettavia asioita on paljon. 
 
-Meidän täytyy varmistaa, että asiakas välittää tunnistetiedon otsakkeessa. Koska aiomme käyttää MCP-asiakasta tähän, meidän täytyy selvittää miten se tehdään.
+Tämä paikallinen esimerkki on oppimisen lähtökohta, ei tuotantokäyttöön soveltuva
+todennussuunnitelma. Seuraavaksi tutustu JSON Web Token -tunnisteen (JWT) muotoon ja
+tunnistepohjaisen suunnitelman edellyttämiin lisätarkistuksiin.
 
-**Python**
+## JSON Web Token -tunnisteet (JWT)
 
-Asiakkaalle meidän täytyy välittää otsake tunnistetiedolla näin:
+JWT sisältää väitteitä, ja se allekirjoitetaan usein, jotta vastaanottaja voi tarkistaa sen
+eheyden. Pelkkä JWT ei todenna kutsujaa eikä takaa turvallista
+valtuutusta:
 
-```python
-# ÄLÄ kovakoodaa arvoa, pidä se vähintään ympäristömuuttujassa tai turvallisemmassa säilytystilassa
-token = "secret-token"
+- **Validoi ennen käyttöä.** Tarkista allekirjoitus, sallittu algoritmi, myöntäjä,
+  kohdeyleisö, vanhenemisaika ja muut käytäntösi edellyttämät väitteet. Tunnisteen purkaminen
+  ei ole validointia.
+- **Rajoita käyttöoikeuksia.** Tarkista laajuudet tai roolit jokaisen toiminnon yhteydessä. Väitteet eivät
+  automaattisesti valvo käyttöoikeuksia, eikä allekirjoitettua sisältöä välttämättä
+  ole salattu.
+- **Suojaa tunnistetiedot.** Käytä HTTPS-yhteyttä loopback-osoitteen ulkopuolella, vältä tunnisteiden
+  jakamista ja käytä sovellukseen sopivia lyhyitä voimassaoloaikoja.
+- **Suunnittele mitätöinti.** Itsenäinen tunniste ei automaattisesti mahdollista
+  mitätöintiä tai introspektiota. Ne edellyttävät identiteettijärjestelmän
+  ja resurssipalvelimen tukea.
 
-async with streamablehttp_client(
-        url = f"http://localhost:{port}/mcp",
-        headers = {"Authorization": f"Bearer {token}"}
-    ) as (
-        read_stream,
-        write_stream,
-        session_callback,
-    ):
-        async with ClientSession(
-            read_stream,
-            write_stream
-        ) as session:
-            await session.initialize()
-      
-            # TODO, mitä haluat tehtävän asiakkaassa, esim. listaa työkalut, kutsu työkaluja jne.
-```
+Identiteetintarjoajat voivat myöntää tunnisteita OAuth- ja OpenID Connect
+-kulkujen osana. Tämä paikallinen harjoitus havainnollistaa tunnisteiden toimintaa, ei täydellistä OAuth-kulkua.
 
-Huomaa miten täytämme `headers`-ominaisuuden näin: ` headers = {"Authorization": f"Bearer {token}"}`.
+## JWT-validoinnin tarkastelu
 
-**TypeScript**
+Korkealla tasolla meidän on siis tehtävä seuraavat muutokset:
 
-Voimme ratkaista tämän kahdessa vaiheessa:
+- **Opittava muodostamaan JWT-tunniste** ja valmistelemaan se lähetettäväksi asiakkaalta palvelimelle.
+- **Validoitava JWT-tunniste**, ja jos se kelpaa, annettava asiakkaalle pääsy resursseihimme.
+- **Tunnisteen turvallinen tallennus**. Miten tallennamme tunnisteen.
+- **Suojaa reitit**. Meidän on suojattava reitit; tässä tapauksessa meidän täytyy suojata reitit ja tietyt MCP-ominaisuudet.
+- **Huomioi tunnisteen uusiminen**. Tuotantokäytössä oleva identiteettijärjestelmä voi myöntää ja kierrättää
+  päivitystunnisteita; tämä paikallinen harjoitus ei toteuta kyseistä kulkua.
 
-1. Täytä konfigurointikohde tunnistetiedoillamme.
-2. Anna konfigurointikohde kuljetukselle.
+### -1- Muodosta JWT-tunniste
 
-```typescript
+Ensinnäkin JWT-tunnisteessa on seuraavat osat:
 
-// ÄLÄ kovakoodaa arvoa kuten tässä on näytetty. Vähintäänkin käytä ympäristömuuttujaa ja jotain kuten dotenv (kehitystilassa).
-let token = "secret123"
+- **otsake**, käytetty algoritmi ja tunnisteen tyyppi.
+- **hyötykuorma**, väitteet, kuten sub (käyttäjä tai entiteetti, jota tunniste edustaa. Todennuksessa tämä on yleensä käyttäjätunnus), exp (tunnisteen vanhenemisaika) role (rooli)
+- **allekirjoitus**, allekirjoitettu salaisella arvolla tai yksityisellä avaimella.
 
-// määritä client transport -valintaobjekti
-let options: StreamableHTTPClientTransportOptions = {
-  sessionId: sessionId,
-  requestInit: {
-    headers: {
-      "Authorization": "secret123"
-    }
-  }
-};
-
-// välitä valintaobjekti transportille
-async function main() {
-   const transport = new StreamableHTTPClientTransport(
-      new URL(serverUrl),
-      options
-   );
-```
-
-Tässä näet, miten jouduimme luomaan `options`-objektin ja laittamaan otsakkeet `requestInit`-ominaisuuden alle.
-
-TÄRKEÄÄ: Miten tätä parannetaan tästä eteenpäin? Nykyisessä toteutuksessa on joitain ongelmia. Ensinkin, tunnistetiedon lähettäminen näin on riskialtista, ellei vähintään ole HTTPS:ää. Siitä huolimatta tunnistetieto voidaan varastaa, joten tarvitset järjestelmän, jossa voit helposti peruuttaa tokenin ja lisätä lisätarkastuksia, kuten mistä päin maailmaa se tulee, tapahtuuko pyyntö liian usein (bottimainen käytös), lyhyesti sanottuna on valtavasti huolenaiheita.
-
-Täytyy kuitenkin sanoa, että hyvin yksinkertaisille API:eille, joissa et halua kenenkään kutsuvan APIa ilman autentikointia, tämä on hyvä alku.
-
-Tällä sanottuna, kokeillaan koventaa turvallisuutta hieman käyttämällä standardoitua muotoa kuten JSON Web Token, tunnetaan myös nimellä JWT tai "JOT"-tokenit.
-
-## JSON Web Tokenit, JWT
-
-Yritämme siis parantaa tilannetta lähettämällä hyvin yksinkertaisia tunnistetietoja. Mitkä ovat heti näkyvät edut, kun otamme JWT:n käyttöön?
-
-- **Turvallisuuspäivitykset**. Perusautentikoinnissa lähetät käyttäjätunnus-salasana-parin base64-koodattuna tokenina (tai API-avaimen) yhä uudelleen, mikä lisää riskiä. JWT:n avulla lähetät käyttäjätunnuksen ja salasanan ja saat tokenin vastineeksi, ja se on myös aikarajoitettu eli vanhenee. JWT:n avulla voit helposti käyttää hienojakoista pääsynhallintaa roolien, laajuuksien ja oikeuksien avulla.
-- **Tilattomuus ja skaalaus**. JWT:t ovat itseensä sulautettuja, ne sisältävät kaiken käyttäjätiedon ja poistavat tarpeen tallentaa istuntotietoa palvelimelle. Tokenin voi myös validoida paikallisesti.
-- **Yhteentoimivuus ja integraatio**. JWT on Open ID Connectin keskiössä ja sitä käytetään tunnetuissa identiteetin tarjoajissa kuten Entra ID, Google Identity ja Auth0. Niillä on myös mahdollista käyttää kertakirjautumista ja paljon muuta, tehden siitä yritystason ratkaisun.
-- **Modulaarisuus ja joustavuus**. JWT:tä voi käyttää myös API-portaaleissa kuten Azure API Management, NGINX ja muissa. Se tukee todennusskenaarioita ja palvelin-palvelu kommunikaatiota mukaan lukien valtuutus- ja valtuuttamisskenaariot.
-- **Suorituskyky ja välimuisti**. JWT:tä voi tallentaa välimuistiin purkamisen jälkeen, mikä vähentää jäsennysvaatimuksia. Tämä auttaa erityisesti korkean liikenteen sovelluksissa, sillä se parantaa läpimenokapasiteettia ja vähentää kuormitusta infrastruktuurissa.
-- **Edistyneet ominaisuudet**. Se tukee myös introspektiota (voimassaolon tarkistus palvelimella) ja peruutusta (tokenin mitätöinti).
-
-Näillä eduilla katsotaan, miten voimme viedä toteutuksemme seuraavalle tasolle.
-
-## Perustunnistuksesta JWT:hen
-
-Tehdyt muutokset kokonaisuudessaan ovat:
-
-- **Opi rakentamaan JWT-token** ja tehdä se valmiiksi lähetettäväksi asiakaskoodista palvelimelle.
-- **Validoi JWT-token**, ja jos kelvollinen, anna asiakkaan käyttää resurssejamme.
-- **Turvallinen tokenin säilytys**. Miten tallennamme tämän tokenin.
-- **Suojaa reitit**. Meidän täytyy suojata reitit, meidän tapauksessa suojata reitit ja tietyn MCP-ominaisuudet.
-- **Lisää päivitystokenit**. Varmista, että luomme lyhytikäisiä tokenneja sekä pitkäikäisiä päivitystokenneja, joilla voi saada uusia tokenneja vanhentuneiden tilalle. Varmista myös päivityspäätepiste sekä rotaatiostrategia.
-
-### -1- Rakenna JWT-token
-
-Ensin, JWT-tokenissa on seuraavat osat:
-
-- **otsake**, algoritmi ja tokenin tyyppi.
-- **sisältö**, eli väitteet, kuten sub (käyttäjä tai entiteetti, jota token edustaa. Autentikointitilanteissa yleensä käyttäjätunnus), exp (vanhenemisaika), role (rooli).
-- **allekirjoitus**, joka on allekirjoitettu salaisuudella tai yksityisellä avaimella.
-
-Tätä varten meidän täytyy rakentaa otsake, sisältö ja koodattu token.
+Tätä varten meidän on muodostettava otsake ja hyötykuorma sekä luotava niiden pohjalta koodattu tunniste.
 
 **Python**
 
 ```python
+"""JWT mechanics only: a generated RSA key is not an OAuth authorization server."""
 
+from datetime import datetime, timedelta, timezone
+
+from cryptography.hazmat.primitives.asymmetric import rsa
 import jwt
-import jwt
-from jwt.exceptions import ExpiredSignatureError, InvalidTokenError
-import datetime
 
-# Salainen avain JWT:n allekirjoittamiseen
-secret_key = 'your-secret-key'
+ISSUER = "https://issuer.example/"
+RESOURCE = "http://127.0.0.1:8000/mcp"
 
-header = {
-    "alg": "HS256",
-    "typ": "JWT"
-}
 
-# käyttäjätiedot, niiden väitteet ja vanhentumisaika
-payload = {
-    "sub": "1234567890",               # Aihe (käyttäjän ID)
-    "name": "User Userson",                # Mukautettu väite
-    "admin": True,                     # Mukautettu väite
-    "iat": datetime.datetime.utcnow(),# Annettu
-    "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=1)  # Vanhenee
-}
+def demonstrate() -> dict[str, object]:
+    """Sign and verify a short-lived, resource-bound RS256 token locally."""
+    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    now = datetime.now(timezone.utc)
+    token = jwt.encode(
+        {
+            "iss": ISSUER, "aud": RESOURCE, "sub": "learner", "client_id": "jwt-lab",
+            "scope": "mcp:read", "iat": now, "exp": now + timedelta(minutes=5),
+        },
+        private_key, algorithm="RS256", headers={"kid": "ephemeral-lab-key"},
+    )
+    return jwt.decode(
+        token, private_key.public_key(), algorithms=["RS256"],
+        issuer=ISSUER, audience=RESOURCE,
+        options={"require": ["iss", "aud", "sub", "iat", "exp", "client_id", "scope"]},
+    )
 
-# koodaa se
-encoded_jwt = jwt.encode(payload, secret_key, algorithm="HS256", headers=header)
+
+if __name__ == "__main__":
+    print(demonstrate())
 ```
 
-Yllä olevassa koodissa me olemme:
+Yllä olevassa koodissa me:
 
-- Määritelleet otsakkeen, joka käyttää HS256-algoritmia ja tyypiksi JWT.
-- Rakentaneet sisällön, joka sisältää aiheen tai käyttäjätunnuksen, käyttäjänimen, roolin, ajan, jolloin token myönnettiin, ja vanhenemisajan toteuttaen siten mainitun aikarajoitetun ominaisuuden.
+- Allekirjoitimme tunnisteen RS256:lla ja luodulla RSA-yksityisellä avaimella.
+- Lisäsimme myöntäjän, kohdeyleisön, aiheen, asiakastunnuksen, laajuuden, myöntämisajan ja vanhenemisajan
+  väitteet, minkä jälkeen validoimme tunnisteen vastaavalla julkisella avaimella.
 
 **TypeScript**
 
-Tähän tarvitsemme joitain riippuvuuksia, jotka auttavat meitä rakentamaan JWT-tokenin.
+Tässä tarvitsemme joitakin riippuvuuksia, joiden avulla voimme muodostaa JWT-tunnisteen.
+Noudata [TypeScript-ratkaisun opasta](./solution/typescript/README.md) määrityksessä. Sen generaattori korvaa
+tulostamatta tunnistetta tai `.env.token` muuttamatta
+-tiedostoa. Älä jaa tunnistetta tai lisää tiedostoa versionhallintaan. `.env`Älä jaa tunnistetta tai lisää tiedostoa versionhallintaan.
+POSIX-järjestelmissä generaattori rajoittaa uudet ja olemassa olevat tunnistetiedostot
+vain omistajan käytettäviksi ennen kirjoittamista. Windowsissa rajoita tiedoston ACL-käyttöoikeudet itse;
+POSIX-tilabitit eivät suojaa Windowsin ACL-käyttöoikeuksia.
 
 Riippuvuudet
 
@@ -574,423 +537,304 @@ npm install jsonwebtoken
 npm install --save-dev @types/jsonwebtoken
 ```
 
-Nyt kun se on selvillä, teemme otsakkeen, sisällön ja niiden kautta koodatun tokenin.
+Nyt kun olemme saaneet tämän valmiiksi, luodaan otsake ja hyötykuorma ja muodostetaan niiden avulla koodattu tunniste.
 
 ```typescript
 import jwt from 'jsonwebtoken';
+import fs from 'fs';
+import path from 'path';
+import { pathToFileURL } from "node:url";
+import { config } from "dotenv";
 
-const secretKey = 'your-secret-key'; // Käytä ympäristömuuttujia tuotannossa
+config();
+const secretKey = process.env.JWT_SECRET;
+if (!secretKey || Buffer.byteLength(secretKey) < 32) {
+    throw new Error("Set JWT_SECRET to at least 32 random bytes for this local lesson");
+}
 
-// Määritä sisältö
-const payload = {
-  sub: '1234567890',
-  name: 'User usersson',
-  admin: true,
-  iat: Math.floor(Date.now() / 1000), // Myönnetty aikaan
-  exp: Math.floor(Date.now() / 1000) + 60 * 60 // Vanhenee tunnin kuluttua
-};
+export function createToken() {
+    // Define the payload
+    const payload = {
+        sub: '1234567890',
+        name: 'User usersson',
+        admin: true,
+        iat: Math.floor(Date.now() / 1000), // Issued at
+        exp: Math.floor(Date.now() / 1000) + 60 * 60, // Expires in 1 hour
+        scopes: ["Admin.Write", "User.Read"]
+    };
 
-// Määritä otsikko (valinnainen, jsonwebtoken asettaa oletukset)
-const header = {
-  alg: 'HS256',
-  typ: 'JWT'
-};
+    // Define the header (optional, jsonwebtoken sets defaults)
+    const header = {
+        alg: 'HS256',
+        typ: 'JWT'
+    };
 
-// Luo tunnus
-const token = jwt.sign(payload, secretKey, {
-  algorithm: 'HS256',
-  header: header
-});
+    // Create the token
+    const token = jwt.sign(payload, secretKey, {
+        algorithm: 'HS256',
+        header: header,
+        issuer: "local-mcp-lesson",
+        audience: "http://127.0.0.1:8000/mcp"
+    });
 
-console.log('JWT:', token);
-```
+    const fd = fs.openSync(path.join(process.cwd(), '.env.token'), 'w', 0o600);
+    try {
+        if (process.platform !== "win32") fs.fchmodSync(fd, 0o600);
+        fs.writeFileSync(fd, `token=${token}\n`);
+    } finally {
+        fs.closeSync(fd);
+    }
+    console.log('Token stored in .env.token; keep this file private.');
+}
 
-Tämä token on:
+export function verifyToken(token: string): { name: string; scopes: string[] } | null {
+    try {
+        const decoded = jwt.verify(token, secretKey, {
+            algorithms: ["HS256"],
+            issuer: "local-mcp-lesson",
+            audience: "http://127.0.0.1:8000/mcp",
+        });
+        if (typeof decoded === "string" || typeof decoded.name !== "string"
+            || !Array.isArray(decoded.scopes) || !decoded.scopes.every(scope => typeof scope === "string")) {
+            console.error("Token has invalid name or scopes");
+            return null;
+        }
+        return { name: decoded.name, scopes: decoded.scopes };
+    } catch (err) {
+        console.error('Token verification failed:', err);
+        return null;
+    }
+}
 
-Allekirjoitettu HS256:lla
-Kelvollinen 1 tunnin ajan
-Sisältää väitteet kuten sub, name, admin, iat ja exp.
-
-### -2- Validoi token
-
-Meidän täytyy myös validoida token, tämä pitäisi tehdä palvelimella varmistaaksemme, että mitä asiakas lähettää, on todella kelvollista. Tässä on monia tarkistuksia, joita tulisi tehdä rakenteesta sen voimassaoloon. Lisäksi on suositeltavaa lisätä muitakin tarkistuksia, esimerkiksi onko käyttäjä järjestelmässäsi ja muuta.
-
-Tokenin validoimiseksi meidän täytyy purkaa se, jotta voimme lukea sen ja alkaa tarkistaa sen kelpoisuus:
-
-**Python**
-
-```python
-
-# Dekoodaa ja vahvista JWT
-try:
-    decoded = jwt.decode(token, secret_key, algorithms=["HS256"])
-    print("✅ Token is valid.")
-    print("Decoded claims:")
-    for key, value in decoded.items():
-        print(f"  {key}: {value}")
-except ExpiredSignatureError:
-    print("❌ Token has expired.")
-except InvalidTokenError as e:
-    print(f"❌ Invalid token: {e}")
-
-```
-
-
-Tässä koodissa kutsumme `jwt.decode` käyttäen syötteenä tokenia, salaisuutta ja valittua algoritmia. Huomaa, että käytämme try-catch-rakennetta, sillä epäonnistunut validointi johtaa virheen nostamiseen.
-
-**TypeScript**
-
-Tässä meidän pitää kutsua `jwt.verify` saadaksemme puretun version tokenista, jota voimme analysoida edelleen. Jos tämä kutsu epäonnistuu, se tarkoittaa että tokenin rakenne on virheellinen tai se ei enää ole voimassa.
-
-```typescript
-
-try {
-  const decoded = jwt.verify(token, secretKey);
-  console.log('Decoded Payload:', decoded);
-} catch (err) {
-  console.error('Token verification failed:', err);
+// if run as script, create a token
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+    createToken();
 }
 ```
 
-HUOM: kuten aiemmin mainittu, meidän tulisi tehdä lisätarkistuksia varmistaaksemme, että tämä token viittaa käyttäjään järjestelmässämme ja että käyttäjällä on ne oikeudet, joita se väittää omaavansa.
+Tämä tunniste on:
 
-Seuraavaksi tarkastellaan roolipohjaista käyttöoikeuksien hallintaa eli RBACia.
+Allekirjoitettu HS256:lla
+Voimassa tunnin
+Sisältää muun muassa väitteet sub, name, admin, iat ja exp.
 
-## Roolipohjaisen käyttöoikeuksien hallinnan lisääminen
+### -2- Validoi tunniste
 
-Ajatuksena on ilmaista, että eri rooleilla on erilaisia oikeuksia. Esimerkiksi oletamme, että admin voi tehdä kaiken, normaali käyttäjä voi lukea ja kirjoittaa ja vieras voi vain lukea. Tässä joitakin mahdollisia käyttöoikeustasoja:
+Meidän täytyy myös validoida tunniste. Tämä on tehtävä palvelimella, jotta voimme varmistaa, että asiakkaan lähettämä tunniste on todella kelvollinen. Meidän pitäisi tarkistaa monia asioita tunnisteen rakenteen ja kelvollisuuden tarkistamisesta lähtien. Kannattaa myös lisätä muita tarkistuksia, joilla varmistetaan esimerkiksi, että käyttäjä kuuluu järjestelmään.
 
-- Admin.Write
-- User.Read
-- Guest.Read
-
-Katsotaan, miten voimme toteuttaa tällaisen hallinnan middlewarella. Middlewareja voidaan lisätä reittikohtaisesti tai kaikille reiteille.
+Tunnisteen validoimiseksi meidän täytyy purkaa se, jotta voimme lukea sen ja aloittaa kelvollisuuden tarkistamisen:
 
 **Python**
 
 ```python
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.responses import JSONResponse
-import jwt
-
-# ÄLÄ laita salaista koodiin, tämä on vain demonstraatiota varten. Lue se turvallisesta paikasta.
-SECRET_KEY = "your-secret-key" # laita tämä ympäristömuuttujaan
-REQUIRED_PERMISSION = "User.Read"
-
-class JWTPermissionMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
-        auth_header = request.headers.get("Authorization")
-        if not auth_header or not auth_header.startswith("Bearer "):
-            return JSONResponse({"error": "Missing or invalid Authorization header"}, status_code=401)
-
-        token = auth_header.split(" ")[1]
-        try:
-            decoded = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
-        except jwt.ExpiredSignatureError:
-            return JSONResponse({"error": "Token expired"}, status_code=401)
-        except jwt.InvalidTokenError:
-            return JSONResponse({"error": "Invalid token"}, status_code=401)
-
-        permissions = decoded.get("permissions", [])
-        if REQUIRED_PERMISSION not in permissions:
-            return JSONResponse({"error": "Permission denied"}, status_code=403)
-
-        request.state.user = decoded
-        return await call_next(request)
-
-
+# After defining demonstrate() from the JWT lab:
+claims = demonstrate()
+print(claims)
 ```
 
-Middleware voidaan lisätä esimerkiksi seuraavilla tavoilla:
+Funktio `demonstrate` varmistaa allekirjoituksen julkisella avaimella ja
+tarkistaa määritetyt väitteet. Validointivirheet aiheuttavat poikkeuksen.
+
+**TypeScript**
+
+Tässä meidän täytyy kutsua `jwt.verify` saadaksemme tunnisteesta puretun version, jota voimme tutkia tarkemmin. Jos kutsu epäonnistuu, tunnisteen rakenne on virheellinen tai se ei ole enää kelvollinen. 
+
+```typescript
+const claims = verifyToken(token);
+if (!claims) throw new Error("Invalid or expired token");
+```
+
+HUOMAUTUS: Kuten aiemmin mainittiin, meidän pitäisi tehdä lisätarkistuksia varmistaaksemme, että tämä tunniste viittaa järjestelmämme käyttäjään ja että käyttäjällä on väittämänsä oikeudet.
+
+Seuraavaksi tarkastelemme roolipohjaista käyttöoikeuksien hallintaa, joka tunnetaan myös nimellä RBAC.
+
+## Roolipohjaisen käyttöoikeuksien hallinnan lisääminen
+
+Tarkoituksena on ilmaista, että eri rooleilla on eri käyttöoikeudet. Oletetaan esimerkiksi, että järjestelmänvalvoja voi tehdä mitä tahansa, tavallinen käyttäjä voi lukea ja/kirjoittaa ja vieras voi vain lukea. Mahdollisia käyttöoikeustasoja ovat siis esimerkiksi:
+
+- Admin.Write 
+- User.Read
+- Guest.Read
+
+Roolit ja OAuth-laajuudet eivät ole sama asia: identiteettijärjestelmä voi yhdistää roolit
+laajuuksiin, mutta seuraavissa esimerkeissä tarkistetaan laajuuksia eikä toteuteta tällaista
+yhdistämistä. Koko päätepisteeseen kohdistuva tarkistus koskee jokaista pyyntöä; yksityiskohtaisempi
+valtuutus on toteutettava myös yksittäisille toiminnoille.
+
+**Python**
+
+Edellä kuvattu [varmentajan määritys](#-2--implement-a-middleware-for-the-server)
+käyttää `required_scopes=["Admin.Write"]` koko päätepisteen kattavaa laajuutta. Muuta tätä
+asetusta, jos haluat vaatia toisen laajuuden. Tämä ei ole työkalukohtainen käyttöoikeustarkistus.
+
+Käynnistä palvelin paikallisesti Host- ja Origin-tarkistusten kanssa:
 
 ```python
+from mcp.server.transport_security import TransportSecuritySettings
 
-# Vaihtoehto 1: lisää middleware rakennettaessa starlette-sovellusta
-middleware = [
-    Middleware(JWTPermissionMiddleware)
-]
-
-app = Starlette(routes=routes, middleware=middleware)
-
-# Vaihtoehto 2: lisää middleware sen jälkeen, kun starlette-sovellus on jo rakennettu
-starlette_app.add_middleware(JWTPermissionMiddleware)
-
-# Vaihtoehto 3: lisää middleware per reitti
-routes = [
-    Route(
-        "/mcp",
-        endpoint=..., # käsittelijä
-        middleware=[Middleware(JWTPermissionMiddleware)]
-    )
-]
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
+)
+server.run(
+    transport="streamable-http", host="127.0.0.1", port=8000,
+    stateless_http=True, transport_security=security,
+)
 ```
 
 **TypeScript**
 
-Voimme käyttää `app.use` ja middlewarea, joka suoritetaan kaikille pyynnöille.
+Tämä Node HTTP -käsittelijä tarkistaa tunnisteen ennen jokaisen pyynnön välittämistä eteenpäin.
 
 ```typescript
-app.use((req, res, next) => {
-    console.log('Request received:', req.method, req.url, req.headers);
-    console.log('Headers:', req.headers["authorization"]);
+import { createServer } from "node:http";
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { localhostHostValidation, toNodeHandler } from "@modelcontextprotocol/node";
+import { config } from "dotenv";
+import { z } from "zod";
+import { verifyToken } from "./util.js";
 
-    // 1. Tarkista, onko valtuutusotsikko lähetetty
+config();
+const port = Number(process.env.PORT ?? 8000);
+const allowedOrigins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
+const validHost = localhostHostValidation();
+const handler = toNodeHandler(createMcpHandler(() => {
+  const server = new McpServer({ name: "authorized-files", version: "1.0.0" });
+  server.registerTool("process-files", {
+    description: "Process the explicitly supplied filenames for this request",
+    inputSchema: z.object({ files: z.array(z.enum(["sales1.csv", "sales2.csv", "sales3.csv"])) }),
+  }, async ({ files }) => ({
+    content: [{ type: "text", text: `Files processed: ${new Set(files).size}` }],
+  }));
+  return server;
+}, { legacy: "reject" }), { onerror: console.error });
 
-    if(!req.headers["authorization"]) {
-        res.status(401).send('Unauthorized');
-        return;
-    }
-    
-    let token = req.headers["authorization"];
-
-    // 2. Tarkista, onko tunnus voimassa
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-        return;
-    }  
-
-    // 3. Tarkista, onko tunnuksen käyttäjä olemassa järjestelmässämme
-    if(!isExistingUser(token)) {
-        res.status(403).send('Forbidden');
-        console.log("User does not exist");
-        return;
-    }
-    console.log("User exists");
-
-    // 4. Varmista, että tunnuksella on oikeat käyttöoikeudet
-    if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-    }
-
-    console.log("User has required scopes");
-
-    console.log('Middleware executed');
-    next();
-});
-
+createServer(async (req, res) => {
+  if (!validHost(req, res)) return;
+  if (req.headers.origin && !allowedOrigins.has(req.headers.origin)) {
+    res.writeHead(403).end("Forbidden origin"); return;
+  }
+  const authorization = req.headers.authorization;
+  const claims = authorization?.startsWith("Bearer ") ? verifyToken(authorization.slice(7)) : null;
+  if (!claims) {
+    res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-jwt-lesson"' }).end("Unauthorized"); return;
+  }
+  if (!["user1", "User usersson"].includes(claims.name) || !claims.scopes.includes("User.Read")) {
+    res.writeHead(403).end("Forbidden: unknown user or insufficient scopes"); return;
+  }
+  if (req.url !== "/mcp") { res.writeHead(404).end("Not found"); return; }
+  await handler(req, res);
+}).listen(port, "127.0.0.1", () => console.error(`MCP listening on http://127.0.0.1:${port}/mcp`));
 ```
 
-On useita asioita, joita meidän middlewarelta tulisi sallia ja MITÄ sen TULISI tehdä, nimittäin:
+Käsittelijä käyttää `verifyToken`, minkä jälkeen se tarkistaa pienen kovakoodatun opetus-
+käyttäjäluettelon sekä `User.Read` käyttöoikeusalueen. Todellinen sovellus tarvitsee luotettavia identiteettitietoja
+ja kullekin toiminnolle sopivia valtuutussääntöjä.
 
-1. Tarkistaa, onko autorizaatio-otsikko olemassa
-2. Tarkistaa, onko token voimassa, kutsumme `isValid`-metodia, jonka olemme kirjoittaneet JWT-tokenin eheyden ja voimassaolon tarkistamiseen.
-3. Varmistaa, että käyttäjä on olemassa järjestelmässämme, tämä tulisi tarkistaa.
-
-   ```typescript
-    // käyttäjät tietokannassa
-   const users = [
-     "user1",
-     "User usersson",
-   ]
-
-   function isExistingUser(token) {
-     let decodedToken = verifyToken(token);
-
-     // TEHTÄVÄ, tarkista onko käyttäjä olemassa tietokannassa
-     return users.includes(decodedToken?.name || "");
-   }
-   ```
-
-   Yllä olemme luoneet hyvin yksinkertaisen `users`-listan, jonka tulisi tietenkin sijaita tietokannassa.
-
-4. Lisäksi meidän tulisi tarkistaa, että tokenilla on oikeat käyttöoikeudet.
-
-   ```typescript
-   if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-   }
-   ```
-
-   Tässä middlewaresta yllä olevassa koodissa tarkistamme, että token sisältää User.Read-oikeuden, jos ei niin lähetämme 403-virheen. Alla on helper-metodi `hasScopes`.
-
-   ```typescript
-   function hasScopes(scope: string, requiredScopes: string[]) {
-     let decodedToken = verifyToken(scope);
-    return requiredScopes.every(scope => decodedToken?.scopes.includes(scope));
-  }
-   ```
-
-Have a think which additional checks you should be doing, but these are the absolute minimum of checks you should be doing.
-
-Using Express as a web framework is a common choice. There are helpers library when you use JWT so you can write less code.
-
-- `express-jwt`, helper library that provides a middleware that helps decode your token.
-- `express-jwt-permissions`, this provides a middleware `guard` that helps check if a certain permission is on the token.
-
-Here's what these libraries can look like when used:
+Asiakas lähettää luomansa JWT:n paikalliselle käsittelijälle:
 
 ```typescript
-const express = require('express');
-const jwt = require('express-jwt');
-const guard = require('express-jwt-permissions')();
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { readGeneratedToken } from "./token-file.js";
 
-const app = express();
-const secretKey = 'your-secret-key'; // put this in env variable
-
-// Decode JWT and attach to req.user
-app.use(jwt({ secret: secretKey, algorithms: ['HS256'] }));
-
-// Check for User.Read permission
-app.use(guard.check('User.Read'));
-
-// multiple permissions
-// app.use(guard.check(['User.Read', 'Admin.Access']));
-
-app.get('/protected', (req, res) => {
-  res.json({ message: `Welcome ${req.user.name}` });
+const token = readGeneratedToken();
+const client = new Client({ name: "example-client", version: "1.0.0" }, {
+  versionNegotiation: { mode: { pin: "2026-07-28" } },
 });
-
-// Error handler
-app.use((err, req, res, next) => {
-  if (err.code === 'permission_denied') {
-    return res.status(403).send('Forbidden');
-  }
-  next(err);
-});
-
+try {
+  await client.connect(new StreamableHTTPClientTransport(new URL("http://127.0.0.1:8000/mcp"), {
+    requestInit: { headers: { Authorization: `Bearer ${token}` } },
+  }));
+  console.log("Available tools:", await client.listTools());
+  console.log("Result:", await client.callTool({
+    name: "process-files", arguments: { files: ["sales1.csv", "sales2.csv", "sales3.csv"] },
+  }));
+} finally {
+  await client.close();
+}
 ```
 
-Nyt kun olet nähnyt, miten middlewarea voidaan käyttää sekä autentikointiin että autorisointiin, entä MCP? Muuttaako se autentikointia? Selvitetään seuraavassa osiossa.
+Tarkista seuraavaksi tietyn MCP-työkalun käyttöoikeus.
 
-### -3- Lisää RBAC MCP:lle
+### -3- Lisää RBAC MCP:hen
 
-Olet nähnyt, miten voit lisätä RBAC:m middlewarella, mutta MCP:lle ei ole helppoa tapaa lisätä RBAC:ia ominaisuuksittain, joten mitä teemme? Meidän on vain lisättävä koodi, joka tarkistaa tässä tapauksessa, onko asiakkaalla oikeudet kutsua tiettyä työkalua:
+Valtuutuksen voi olla tarpeen vaihdella myös työkalun, resurssin tai kehotteen mukaan. Tämä
+esimerkki tarkistaa tunnisteen käyttöoikeusalueen, ei suoraan roolia. Roolipohjainen järjestelmä
+tarvitsee lisäksi luotettavan roolien ja käyttöoikeuksien välisen määrityksen. Python SDK tarjoaa
+vahvistetun käyttöoikeustunnuksen työkalun käsittelijän käyttöön:
 
-Sinulla on muutamia eri vaihtoehtoja, miten toteuttaa ominaisuuksittainen RBAC, tässä muutamia:
+```python
+from mcp.server.auth.middleware.auth_context import get_access_token
+from mcp.server.mcpserver.exceptions import ToolError
 
-- Lisää tarkistus jokaiselle työkalulle, resurssille, kehotteelle, jossa tarvitset käyttöoikeustason tarkistuksen.
+def require_scope(required: str) -> None:
+    token = get_access_token()
+    if token is None or required not in token.scopes:
+        raise ToolError("Insufficient permission")
 
-   **python**
+@server.tool()
+def admin_status() -> str:
+    require_scope("Admin.Write")
+    return "The authenticated caller has Admin.Write."
+```
 
-   ```python
-   @tool()
-   def delete_product(id: int):
-      try:
-          check_permissions(role="Admin.Write", request)
-      catch:
-        pass # asiakas epäonnistui valtuutuksessa, nosta valtuutusvirhe
-   ```
-
-   **typescript**
-
-   ```typescript
-   server.registerTool(
-    "delete-product",
-    {
-      title: Delete a product",
-      description: "Deletes a product",
-      inputSchema: { id: z.number() }
-    },
-    async ({ id }) => {
-      
-      try {
-        checkPermissions("Admin.Write", request);
-        // tehtävä, lähetä id productServiceen ja etäyhteyteen
-      } catch(Exception e) {
-        console.log("Authorization error, you're not allowed");  
-      }
-
-      return {
-        content: [{ type: "text", text: `Deletected product with id ${id}` }]
-      };
-    }
-   );
-   ```
-
-
-- Käytä kehittynyttä palvelinlähestymistapaa ja pyyntöjen käsittelijöitä, jotta minimoit tarkistusten määrän.
-
-   **Python**
-
-   ```python
-   
-   tool_permission = {
-      "create_product": ["User.Write", "Admin.Write"],
-      "delete_product": ["Admin.Write"]
-   }
-
-   def has_permission(user_permissions, required_permissions) -> bool:
-      # user_permissions: käyttäjän omistamien oikeuksien lista
-      # required_permissions: työkalun vaatimuslista oikeuksista
-      return any(perm in user_permissions for perm in required_permissions)
-
-   @server.call_tool()
-   async def handle_call_tool(
-     name: str, arguments: dict[str, str] | None
-   ) -> list[types.TextContent]:
-    # Oleta, että request.user.permissions on käyttäjän oikeuksien lista
-     user_permissions = request.user.permissions
-     required_permissions = tool_permission.get(name, [])
-     if not has_permission(user_permissions, required_permissions):
-        # Heitä virhe "Sinulla ei ole oikeutta kutsua työkalua {name}"
-        raise Exception(f"You don't have permission to call tool {name}")
-     # jatka ja kutsu työkalua
-     # ...
-   ```   
-   
-
-   **TypeScript**
-
-   ```typescript
-   function hasPermission(userPermissions: string[], requiredPermissions: string[]): boolean {
-       if (!Array.isArray(userPermissions) || !Array.isArray(requiredPermissions)) return false;
-       // Palauta tosi, jos käyttäjällä on vähintään yksi vaadittu lupa
-       
-       return requiredPermissions.some(perm => userPermissions.includes(perm));
-   }
-  
-   server.setRequestHandler(CallToolRequestSchema, async (request) => {
-      const { params: { name } } = request;
-  
-      let permissions = request.user.permissions;
-  
-      if (!hasPermission(permissions, toolPermissions[name])) {
-         return new Error(`You don't have permission to call ${name}`);
-      }
-  
-      // jatka..
-   });
-   ```
-
-   Huomaa, että sinun on varmistettava, että middleware määrittää puretun tokenin pyynnön user-ominaisuuteen, jotta yllä oleva koodi on yksinkertaistettu.
+Yllä oleva TypeScript-käsittelijä tarkistaa `User.Read` koko päätepisteen käyttöoikeuden; se
+ei toteuta työkalukohtaista valtuutusta. Lisää pyyntökohtainen tarkistus ennen
+etuoikeuksia vaativien toimintojen suorittamista sen sijaan, että luottaisit yksin
+kyseiseen päätepistetarkistukseen.
 
 ### Yhteenveto
 
-Nyt kun olemme käsitelleet, miten lisätä tuki RBAC:ille yleisesti ja MCP:lle erityisesti, on aika yrittää toteuttaa tietoturvaa itse varmistaaksesi, että olet ymmärtänyt esitetyt konseptit.
+Kokeile alla olevissa tehtävissä todennuksen ja käyttöoikeusalueiden tarkistuksia.
 
-## Tehtävä 1: Rakenna MCP-palvelin ja MCP-asiakas perusautentikoinnilla
+## Tehtävä 1: Rakenna MCP-palvelin ja -asiakasohjelma haltijatunnistetta käyttäen
 
-Tässä käytät oppimaasi tunnistetietojen lähettämisestä otsikoissa.
+Tässä hyödynnät oppimaasi tunnistetietojen lähettämisestä otsakkeissa.
 
 ## Ratkaisu 1
 
-[Ratkaisu 1](./code/basic/README.md)
+[Ratkaisu 1](./code/README.md)
 
-## Tehtävä 2: Päivitä Ratkaisu 1 käyttämään JWT:tä
+## Tehtävä 2: Päivitä tehtävän 1 ratkaisu käyttämään JWT:tä
 
-Ota ensimmäinen ratkaisu mutta parannetaan sitä nyt.
+Käytä ensimmäisen tehtävän ratkaisua, mutta parannetaan sitä tällä kertaa. 
 
-Perusautentikoinnin sijaan käytetään JWT:tä.
+Korvaa paikallinen kiinteä haltijatunniste JWT-harjoituksella.
 
 ## Ratkaisu 2
 
-[Ratkaisu 2](./solution/jwt-solution/README.md)
+[Ratkaisu 2](./solution/README.md)
 
 ## Haaste
 
-Lisää RBAC jokaiselle työkalulle osiossa "Lisää RBAC MCP:lle" kuvatulla tavalla.
+Lisää työkalukohtaiset käyttöoikeusaluetarkistukset, kuten kohdassa ”Lisää RBAC MCP:hen”. Roolipohjaista
+käyttöoikeuksien hallintaa varten määritä ja ota käyttöön myös luotettava roolien ja käyttöoikeuksien välinen määritys.
 
 ## Yhteenveto
 
-Toivottavasti olet oppinut paljon tässä luvussa, alkaen tietoturvattomuudesta, peruskäyttöoikeuksiin, JWT:hen ja miten se voidaan lisätä MCP:lle.
+Tässä oppitunnissa esitellään todennus, valtuutus, JSON Web Tokenit ((JWT:t)),
+ja roolipohjainen käyttöoikeuksien hallinta ((RBAC)). Paikalliset esimerkit ovat opetusvälineitä,
+eivätkä ne korvaa tuotantoympäristön identiteetin- ja valtuutuksenhallintaa.
 
-Olemme rakentaneet vahvan perustan mukautetuilla JWT:llä, mutta laajentuessa siirrymme kohti standardipohjaista identiteettimallia. IdP:n, kuten Entran tai Keycloakin, käyttöönotto antaa meille mahdollisuuden ulkoistaa tokenin luonti, validointi ja elinkaaren hallinta luotetulle alustalle – vapauttaen meidät keskittymään sovelluslogiikkaan ja käyttäjäkokemukseen.
+Olemme luoneet vankan perustan mukautetuilla JWT-tunnuksilla, mutta skaalautuessamme siirrymme kohti standardeihin perustuvaa identiteettimallia. Entran tai Keycloakin kaltaisen IdP:n käyttöönotto antaa meille mahdollisuuden siirtää tunnisteiden myöntäminen, validointi ja elinkaaren hallinta luotetulle alustalle — näin voimme keskittyä sovelluslogiikkaan ja käyttökokemukseen.
 
-Tätä varten meillä on edistyneempi [luku Entrasta](../../05-AdvancedTopics/mcp-security-entra/README.md)
+Tätä varten meillä on tarjolla edistyneempi luku aiheesta [Entra](../../05-AdvancedTopics/mcp-security-entra/README.md)
+
+## Testaa ymmärryksesi
+
+1. Mitä eroa on todennuksella ja valtuutuksella?
+2. Tarkoittaako tunnisteen hallussapito, että kutsuja saa käyttää kaikkia työkaluja?
+
+Todennus selvittää kutsujan henkilöllisyyden. Valtuutus määrittää, mitä
+kutsuja saa tehdä. Tarkista kunkin työkalun käyttöoikeudet; tunniste ei yksinään
+anna pääsyä kaikkiin toimintoihin.
 
 ## Mitä seuraavaksi
 
-- Seuraavaksi: [MCP-isäntien asennus](../../../../03-GettingStarted/12-mcp-hosts/README.md)
+- Seuraavaksi: [OAuth MCP:lle](../../05-AdvancedTopics/mcp-oauth2-demo/README.md),
+  ja sen jälkeen [Microsoft Entran tietoturva](../../05-AdvancedTopics/mcp-security-entra/README.md).
+- Valinnainen: [Määritä muita MCP-isäntiä](../12-mcp-hosts/README.md).
 
 ---
 

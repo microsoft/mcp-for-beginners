@@ -1,71 +1,81 @@
-## Komme i gang  
+# Kom i gang
+
+Denne leksjonen tar utgangspunkt i [MCP-spesifikasjonen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
 [![Bygg din første MCP-server](../../../translated_images/no/04.0ea920069efd979a.webp)](https://youtu.be/sNDZO9N4m9Y)
 
-_(Klikk på bildet over for å se videoen til denne leksjonen)_
+_(Klikk på bildet ovenfor for å se videoen til denne leksjonen)_
 
-Denne seksjonen består av flere leksjoner:
+## Læringsløpet ditt
 
-- **1 Din første server**, i denne første leksjonen vil du lære hvordan du lager din første server og inspiserer den med inspeksjonsverktøyet, en verdifull måte å teste og feilsøke serveren på, [til leksjonen](01-first-server/README.md)
+Fullfør først [Kjernebegrepene](../01-CoreConcepts/README.md). Følg deretter disse
+leksjonene i rekkefølge. En **server** eksponerer verktøy eller data; en **klient** kobler seg til den
+til den. En stor språkmodell (LLM) er valgfri for de to første leksjonene.
+Stdio betyr standard input og output: strømmene en vert bruker til å utveksle
+meldinger med en lokal serverprosess.
 
-- **2 Klient**, i denne leksjonen vil du lære hvordan du skriver en klient som kan koble til serveren din, [til leksjonen](02-client/README.md)
+1. [Bygg din første server](01-first-server/README.md).
+2. [Opprett en klient](02-client/README.md).
+3. [Legg til en LLM i klienten](03-llm-client/README.md).
+4. [Bruk en server i Visual Studio Code](04-vscode/README.md).
+5. [Bruk den lokale stdio-transporten](05-stdio-server/README.md).
+6. [Bruk Streamable HTTP](06-http-streaming/README.md).
+7. [Inspiser og feilsøk en server](13-mcp-inspector/README.md).
 
-- **3 Klient med LLM**, en enda bedre måte å skrive en klient på er å legge til en LLM slik at den kan "forhandle" med serveren om hva som skal gjøres, [til leksjonen](03-llm-client/README.md)
+Studer deretter [MCP-sikkerhet](../02-Security/README.md), så
+[enkel autentisering](11-simple-auth/README.md),
+[OAuth](../05-AdvancedTopics/mcp-oauth2-demo/README.md), og
+[Microsoft Entra-sikkerhet](../05-AdvancedTopics/mcp-security-entra/README.md).
+Gå tilbake hit for [testing](08-testing/README.md) og
+[distribusjon](09-deployment/README.md), og fortsett deretter til
+[praktisk implementering](../04-PracticalImplementation/README.md).
 
-- **4 Bruke serverens GitHub Copilot Agent-modus i Visual Studio Code**. Her ser vi på å kjøre MCP-serveren vår fra innenfor Visual Studio Code, [til leksjonen](04-vscode/README.md)
+### Valgfrie læringsløp
 
-- **5 stdio Transport Server** stdio transport er den anbefalte standarden for lokal server-til-klient-kommunikasjon i MCP, og gir sikker underprosess-basert kommunikasjon med innebygd prosessisolasjon [til leksjonen](05-stdio-server/README.md)
+Utforsk [Microsoft Foundry Toolkit](07-aitk/README.md) eller
+[andre MCP-verter](12-mcp-hosts/README.md) når du kan kjøre en lokal server.
+Etter kjerneløpet kan du prøve [avansert serverbruk](10-advanced/README.md),
+[tilstandsløse forespørsler og eksplisitte håndtak](17-stateless-core/README.md),
+[brukerinput over flere rundeturer](18-multi-round-trip/README.md) (inkludert
+URL-modus: spør i nettleseren uten å eksponere legitimasjon),
+[abonnementer og endringshendelser](19-subscriptions/README.md),
+[migrer en november-peer og bevis hvilken protokoll som ble kjørt](20-migrate-legacy-peer/README.md), eller
+[MCP Apps](15-mcp-apps/README.md). Dette går utover nybegynnerløpet.
 
-- **6 HTTP Streaming med MCP (Streamable HTTP)**. Lær om den standard
-	fjerntransporten i [MCP Spesifikasjon 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http),
-	pluss den tidligere sesjonsbaserte implementeringen som beholdes i leksjonen.
-	[til leksjonen](06-http-streaming/README.md)
+De frittstående Sampling-demoene ble fjernet. Se
+[hvor leksjon 3.14 ble flyttet](14-sampling/README.md): spør en bruker i 3.18, eller kall
+en modell direkte i 5.6.
 
-- **7 Bruke AI Toolkit for VSCode** for å konsumere og teste MCP-kunder og servere [til leksjonen](07-aitk/README.md)
+**Valgfritt – krever sky:** [Hva er Foundry Toolbox?](16-foundry-toolbox/README.md)
+viser verktøyene i en Microsoft Foundry-verktøykasse. Den krever Azure (betalte ressurser)
+og er utenfor det gratis nybegynnersporet.
 
-- **8 Testing**. Her vil vi spesielt fokusere på hvordan vi kan teste serveren og klienten på forskjellige måter, [til leksjonen](08-testing/README.md)
-
-- **9 Distribuering**. Dette kapittelet ser på forskjellige måter å distribuere dine MCP-løsninger på, [til leksjonen](09-deployment/README.md)
-
-- **10 Avansert serverbruk**. Dette kapittelet dekker avansert serverbruk, [til leksjonen](./10-advanced/README.md)
-
-- **11 Auth**. Dette kapittelet dekker hvordan legge til enkel autentisering, fra Basic Auth til bruk av JWT og RBAC. Du oppfordres til å begynne her og deretter se på avanserte temaer i Kapittel 5 og utføre ytterligere sikkerhetsforsterkninger via anbefalingene i Kapittel 2, [til leksjonen](./11-simple-auth/README.md)
-
-- **12 MCP-hosts**. Konfigurer og bruk populære MCP-hostklienter inkludert Claude Desktop, Cursor, Cline, og Windsurf. Lær om transporttyper og feilsøking, [til leksjonen](../../../03-GettingStarted/12-mcp-hosts/README.md)
-
-- **13 MCP Inspektør**. Feilsøk og test MCP-servere interaktivt ved hjelp av MCP Inspector-verktøyet. Lær å feilsøke verktøy, ressurser og protokollmeldinger, [til leksjonen](./13-mcp-inspector/README.md)
-
-- **14 Sampling**. Lær den tidligere Sampling-primitive for `2025-11-25` og
-	hvordan migrere nye design til direkte LLM-leverandørintegrasjon. Sampling er
-	utfaset i MCP `2026-07-28`. [til leksjonen](./14-sampling/README.md)
-
-- **15 MCP Apper**. Bygg MCP-servere som også svarer med UI-instruksjoner, [til leksjonen](./15-mcp-apps/README.md)
-
-Model Context Protocol (MCP) er en åpen protokoll som standardiserer hvordan applikasjoner gir kontekst til LLM-er. Tenk på MCP som en USB-C-port for AI-applikasjoner - det gir en standardisert måte å koble AI-modeller til forskjellige datakilder og verktøy på.
+Model Context Protocol (MCP) er en åpen protokoll som standardiserer hvordan applikasjoner gir kontekst til LLM-er. Tenk på MCP som en USB-C-port for AI-applikasjoner – den gir en standardisert måte å koble AI-modeller til ulike datakilder og verktøy på.
 
 ## Læringsmål
 
-Når du er ferdig med denne leksjonen vil du kunne:
+Når du er ferdig med denne leksjonen, skal du kunne:
 
 - Sette opp utviklingsmiljøer for MCP i C#, Java, Python, TypeScript og JavaScript
-- Bygge og distribuere grunnleggende MCP-servere med tilpassede funksjoner (ressurser, forespørsler og verktøy)
-- Lage host-applikasjoner som kobler til MCP-servere
+- Bygge og distribuere grunnleggende MCP-servere med egendefinerte funksjoner (ressurser, ledetekster og verktøy)
+- Opprette vertsprogrammer som kobler seg til MCP-servere
 - Teste og feilsøke MCP-implementasjoner
-- Forstå vanlige oppsettsutfordringer og deres løsninger
-- Koble dine MCP-implementasjoner til populære LLM-tjenester
+- Forstå vanlige oppsettsutfordringer og løsningene på dem
+- Koble MCP-implementasjonene dine til populære LLM-tjenester
 
-## Sette opp ditt MCP-miljø
+## Sette opp MCP-miljøet
 
-Før du begynner å jobbe med MCP, er det viktig å forberede utviklingsmiljøet ditt og forstå den grunnleggende arbeidsflyten. Denne seksjonen vil lede deg gjennom de innledende oppsettsstegene for å sikre en smidig start med MCP.
+Før du begynner å arbeide med MCP, er det viktig å klargjøre utviklingsmiljøet og forstå den grunnleggende arbeidsflyten. Denne delen veileder deg gjennom de første oppsettstrinnene, slik at du får en god start med MCP.
 
 ### Forutsetninger
 
-Før du dykker inn i MCP-utvikling, må du sørge for at du har:
+Før du går i gang med MCP-utvikling, må du sørge for at du har:
 
-- **Utviklingsmiljø**: For ditt valgte språk (C#, Java, Python, TypeScript, eller JavaScript)
-- **IDE/Editor**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm, eller en hvilken som helst moderne kodeeditor
-- **Pakkebehandlere**: NuGet, Maven/Gradle, pip, eller npm/yarn
-- **API-nøkler**: For eventuelle AI-tjenester du planlegger å bruke i dine host-applikasjoner
+- **Utviklingsmiljø**: For språket du har valgt (C#, Java, Python, TypeScript eller JavaScript)
+- **IDE/Redigeringsprogram**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm eller et hvilket som helst moderne kodeverktøy
+- **Pakkehåndterere**: NuGet, Maven/Gradle, pip eller npm/yarn
+- **API-nøkler**: Bare for eksempler som kaller en ekstern AI-tjeneste; den første
+  lokale serveren og klienten trenger ingen. Ikke legg nøkler i kildekodekontroll.
 
 
 ### Offisielle SDK-er
@@ -73,48 +83,57 @@ Før du dykker inn i MCP-utvikling, må du sørge for at du har:
 I de kommende kapitlene vil du se løsninger bygget med Python, TypeScript,
 Java og .NET. Her er de offisielle SDK-ene.
 
-SDK-støtte for MCP `2026-07-28` implementeres uavhengig per språk.
-Før du kjører et eksempel, sjekk versjonen av pakken og SDKens utgivelsesnotater
-for støttede protokollversjoner. Se
-[offisiell SDK-liste](https://modelcontextprotocol.io/docs/sdk):
+SDK-støtte for MCP `2026-07-28` rulles ut uavhengig for hvert språk.
+Før du kjører et eksempel, bør du sjekke pakkeversjonen og SDK-ens versjonsmerknader
+for støttede protokollrevisjoner. Se
+[den offisielle SDK-listen](https://modelcontextprotocol.io/docs/sdk):
 - [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - Vedlikeholdes i samarbeid med Microsoft
 - [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - Vedlikeholdes i samarbeid med Spring AI
 - [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - Den offisielle TypeScript-implementasjonen
-- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - Den offisielle Python-implementasjonen (FastMCP)
+- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - Den offisielle Python-implementasjonen (`MCPServer`, kalt `FastMCP` før SDK 2.x)
 - [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - Den offisielle Kotlin-implementasjonen
 - [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - Vedlikeholdes i samarbeid med Loopwork AI
 - [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - Den offisielle Rust-implementasjonen
 - [Go SDK](https://github.com/modelcontextprotocol/go-sdk) - Den offisielle Go-implementasjonen
 
+## Sjekk forståelsen din
+
+1. Hva er forskjellen mellom en MCP-klient og en MCP-server?
+2. Hvilken transport starter en lokal server som en underprosess?
+3. Hva bør du studere før du eksponerer en server for andre brukere?
+
+En MCP-klient kobler seg til en server, som eksponerer funksjoner som verktøy.
+Stdio-transporten bruker en lokal underprosess. Studer sikkerhetsdelen før du
+gjør en server tilgjengelig for andre.
+
 ## Viktige punkter
 
-- Å sette opp et utviklingsmiljø for MCP er enkelt med språkspesifikke SDK-er
-- Å bygge MCP-servere innebærer å lage og registrere verktøy med klare skjemaer
-- MCP-klienter kobler til servere og modeller for å utnytte utvidede muligheter
-- Testing og feilsøking er essensielt for pålitelige MCP-implementasjoner
-- Distribueringsmulighetene spenner fra lokal utvikling til skyløsninger
+- Det er enkelt å sette opp et MCP-utviklingsmiljø med språkspesifikke SDK-er
+- Å bygge MCP-servere innebærer å opprette og registrere verktøy med tydelige skjemaer
+- MCP-klienter kobler seg til servere og modeller for å dra nytte av utvidede funksjoner
+- Testing og feilsøking er avgjørende for pålitelige MCP-implementasjoner
+- Distribusjonsalternativene spenner fra lokal utvikling til skybaserte løsninger
 
-## Øve
+## Øving
 
-Vi har et sett med eksempler som utfyller øvelsene du vil se i alle kapitlene i denne seksjonen. I tillegg har hvert kapittel sine egne øvelser og oppgaver
+Vi har et sett med eksempler som supplerer øvelsene du vil møte i alle kapitlene i denne delen. I tillegg har hvert kapittel også egne øvelser og oppgaver
 
-- [Java Kalkulator](./samples/java/calculator/README.md)
-- [.NET Kalkulator](../../../03-GettingStarted/samples/csharp)
-- [JavaScript Kalkulator](./samples/javascript/README.md)
-- [TypeScript Kalkulator](./samples/typescript/README.md)
-- [Python Kalkulator](../../../03-GettingStarted/samples/python)
+- [Java-kalkulator](./samples/java/calculator/README.md)
+- [.NET-kalkulator](./samples/csharp/README.md)
+- [JavaScript-kalkulator](./samples/javascript/README.md)
+- [TypeScript-kalkulator](./samples/typescript/README.md)
+- [Python-kalkulator](./samples/python/README.md)
 
-## Tilleggsressurser
+## Ytterligere ressurser
 
 - [Bygg agenter med Model Context Protocol på Azure](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
-- [Fjern-MCP med Azure Container Apps (Node.js/TypeScript/JavaScript)](https://learn.microsoft.com/samples/azure-samples/mcp-container-ts/mcp-container-ts/)
-- [.NET OpenAI MCP Agent](https://learn.microsoft.com/samples/azure-samples/openai-mcp-agent-dotnet/openai-mcp-agent-dotnet/)
 
-## Hva nå
+## Hva er det neste
 
-Start med den første leksjonen: [Opprette din første MCP-server](01-first-server/README.md)
+Begynn med den første leksjonen: [Opprette din første MCP-server](01-first-server/README.md)
 
-Når du er ferdig med denne modulen, fortsett til: [Modul 4: Praktisk implementering](../04-PracticalImplementation/README.md)
+Etter Inspector følger du sikkerhets- og testdelene i
+[læringsløpet ditt](#your-learning-path) før du fortsetter til modul 4.
 
 ---
 

@@ -1,127 +1,267 @@
-# MCP-palvelimien käyttäminen GitHub Copilot -sovelluksessa
+# MCP-palvelimien käyttö GitHub Copilot -sovelluksessa
 
-Nyt tiedät, miten MCP toimii. Olet rakentanut palvelimia, määritellyt työkaluja ja resursseja sekä yhdistänyt asiakkaita. Mitä emme ole vielä tehneet, on kääntää näkökulmaa: sen sijaan, että sinä rakennat palvelimen, miltä näyttää olla *kuluttajan* puolella—tekoälyllä varustetun sovelluksen käyttäjänä, joka tukee MCP:tä?
+Tämä oppitunti perustuu [MCP-määritykseen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-[GitHub Copilot App](https://github.com/github/app) on työpöytäsovellus, joka voi käyttää MCP-palvelimia. Yhdistämällä MCP-palvelimia siihen avaavat sinä uuden tason: Copilot voi nyt päästä käsiksi dokumentaatioosi, kutsua sisäisiä rajapintojasi, kysellä tietokantaasi tai puhua mille tahansa palvelulle, jonka olet kääntänyt palvelimen ympärille. Sovellus toimii isäntänä; MCP-palvelimesi ovat sen työkaluja.
+**Edellinen:** [Moduulin 12 yleiskatsaus](../README.md)
 
-Tässä oppitunnissa kuljetaan tämä kokemus alusta loppuun—löydät MCP-asetukset, yhdistät oikean dokumentaatio-palvelimen ja sen jälkeen määrität oman mukautetun palvelimen.
+**Taso:** Keskitaso. **Aika:** 45–90 minuuttia, ilman asennusta,
+riippuvuuksien lataamista ja pilviresurssien valmistelua.
+
+Yhdistä dokumentaatiopalvelin ja paikallinen laskin
+[GitHub Copilot -sovellukseen](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app).
+Sovellus on **isäntä**: sen MCP-asiakas muodostaa yhteyden kuhunkin palvelimeen ja antaa valitut
+työkalut agentin käyttöön. **Työkalu** on palvelimen tarjoama toiminto,
+kuten kahden luvun yhteenlasku. Pelkkä kehote ei todista työkalun suorittamista; tarkista
+työkalukutsu ja sen tulos.
+
+Harjoituksissa käytetään kahta tiedonsiirtotapaa eli **siirtotapaa**. HTTP muodostaa yhteyden
+verkon päätepisteeseen eli URL-osoitteeseen. **stdio-siirtotavassa**, sovellus käynnistää paikallisen palvelinprosessin
+ja vaihtaa viestejä sen vakiosyötteen ja -tulosteen kautta.
 
 ## Oppimistavoitteet
 
-Tämän oppitunnin jälkeen osaat:
+- Etsi ja hallitse MCP-palvelimia sovelluksessa.
+- Yhdistä palveluntarjoajan ylläpitämä dokumentaatiopalvelin ja tarkista sen työkalujen tulokset.
+- Rekisteröi paikallinen stdio-palvelin suoritettavan tiedoston ja argumenttien avulla.
+- Erota siirtoasetukset, todennus ja protokollan yhteensopivuus toisistaan.
 
-- Löytää ja navigoida MCP-palvelimien asetuspaneeliin Copilot-sovelluksessa.
-- Yhdistää isännöidyn dokumentaatio-palvelimen ja käyttää sitä istunnossa.
-- Rekisteröidä mukautetun palvelimen ja varmistaa, että Copilot voi kutsua sen työkaluja.
-- Määrittää, miten palvelinta kutsutaan antamalla ympäristömuuttujia tai mukautettuja otsikoita (jos HTTP)
+## Ennen aloittamista
 
-## Copilot-sovellus MCP-isäntänä
+Tarvitset [GitHub Copilot -sovelluksen](https://docs.github.com/en/copilot/get-started/quickstart-copilot-app),
+sisäänkirjautuneen tilin, jolla on lupa käyttää sitä, sekä luvan lisätä MCP-palvelimia.
+Microsoft Learn -harjoitus edellyttää internetyhteyttä. Laskinharjoitus
+edellyttää paikallista istuntoa, tämän repositorion kloonia ja CPython 3.13.17:ää.
+Pilviresursseja ja API-avaimia ei tarvita.
 
-Perusajatus on tämä: **Copilotin agentit ovat älykkäitä, mutta ne tietävät vain sen, mitä kerrot niille.** Oletuksena agentti voi lukea tiedostoja työtilastasi ja suorittaa komentorivikomentoja, mutta se ei voi kysellä tietokantaasi, kurkistaa kalenteriisi tai kutsua mukautettua rajapintaa ilman apua. Tähän MCP-palvelimet tulevat mukaan. Ne toimivat siltoina Copilotin ja järjestelmiesi—tietokantojen, versionhallinnan, rajapintojen, suunnittelutyökalujen—välillä, antaen agenteille pääsyn tarvitsemaansa tietoon ja toimintoihin työn suorittamiseksi.
+Luo paikallista harjoitusta varten virtuaaliympäristö ja asenna
+[laskinesimerkin riippuvuudet](../../03-GettingStarted/samples/python/README.md).
+Sovellus ei välttämättä peri päätteessä aktivoitua ympäristöä tai työskentelyhakemistoa,
+joten kirjaa muistiin sen suoritettavan Python-tiedoston ja seuraavan tiedoston absoluuttiset polut:
+`mcp_calculator_server.py`.
 
-Aloitetaan etsimällä asetukset MCP-palvelimien hallintaan.
+Vaiheet noudattavat [sovelluksen mukautusohjeita](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app).
+Kuvakaappauksissa näkyy vanhempi käyttöliittymä. Nykyistä sovelluskäyttöliittymää ja sen yhteyttä
+näihin palvelimiin ei ole testattu tässä, joten nimet ja kehotteet voivat poiketa kuvatuista.
+Jos organisaation käytäntö estää etenemisen, kysy neuvoa järjestelmänvalvojalta.
 
-## Vaihe 1: MCP-asetuspaneelin löytäminen
+## Vaihe 1: Etsi MCP-hallintatoiminnot
 
-Avaa Copilot-sovellus ja etsi alakulmasta rataskuvake ja klikkaa sitä.
+1. Valitse sovelluksen sivupalkissa **Customize**, ja sitten **MCP**.
+2. Selaa käytettävissä olevia palvelimia tai valitse mukautetun palvelimen lisääminen.
+3. Voit hallita jo asennettua palvelinta avaamalla kohdan **Installed**.
 
-![Avaa MCP-asetukset](../../../../translated_images/fi/cog.a524c8846b1eaf3a.webp)
+Virallisten ohjeiden mukaan myös repositorion ja komentoriviliittymän kautta määritetyt
+MCP-palvelimet ovat sovelluksen käytettävissä. Tarkista määrityksen vaikutusalue ennen
+sen muuttamista: henkilökohtainen asennus ja repositoriossa määritetty palvelin eivät ole
+sama asetus. Älä kopioi VS Code -asetuksia sovellukseen tai oleta, että kaikki asiakkaat
+käyttävät samaa määritysskeemaa.
 
-Varmista, että valitset "MCP Servers" ja näet nyt yläosassa jo määrittämäsi palvelimet, suosittujen palvelimien markkinapaikan alaosassa sekä "Add Server" -painikkeen yläosassa, kuten alla:
+Tarkista palvelimen julkaisija, lähde, pyytämät käyttöoikeudet ja käynnistyskomento
+ennen asennusta. Paikallinen palvelin suorittaa koodia sen käynnistävässä koneessa.
+Ota käyttöön vain harjoituksessa tarvittavat työkalut ja tarkista niiden käyttöoikeudet ennen
+suorittamisen sallimista. Älä oleta, että palvelimen lisääminen antaa rajattoman käyttöoikeuden
+tai että jokainen sovellusversio edellyttää uudelleenkäynnistystä; tarkista sen tila ja mahdolliset
+uudelleenlatausohjeet.
 
-![Asetusikkuna](../../../../translated_images/fi/install.51b2d7538537a5d2.webp)
+## Vaihe 2: Yhdistä Microsoft Learn
 
-Tämä on ohjauskeskuksesi. Täällä voit lisätä, poistaa, ottaa käyttöön ja poistaa käytöstä palvelimia. Muutokset tulevat voimaan uusissa istunnoissa; jos sinulla on avoin istunto, sinun täytyy käynnistää uusi sen jälkeen, kun olet muuttanut tätä listaa.
+Palvelin [Microsoft Learn MCP Server](https://learn.microsoft.com/en-us/training/support/mcp)
+hakee virallista dokumentaatiota sekä noutaa artikkeleita ja koodiesimerkkejä. Sen
+julkaistu päätepiste käyttää Streamable HTTP:tä eikä edellytä todennusta.
+Streamable HTTP voi palauttaa vastauksen tapahtumavirtana. Server-sent events
+(SSE) on tällaisen virran muoto; vanhempi SSE-siirtotapa on
+erillinen vaihtoehto.
 
-## Vaihe 2: Dokumentaatiopalvelimen yhdistäminen
+1. Etsi kohdassa **Customize** > **MCP**, Microsoft Learn. Jos se on luettelossa, valitse
+   se ja tarkista asennuskehotteet. Jos sitä ei ole luettelossa, lisää mukautettu
+   palvelin seuraavilla arvoilla:
 
-Tehdään heti jotain hyödyllistä. Microsoft Docs MCP -palvelin antaa Copilotille pääsyn viralliseen Microsoftin dokumentaatioon. Tämä sisältää Azuren, .NET:n, TypeScriptin ja paljon muuta. Sen sijaan, että agentti luottaisi koulutusdataansa (joka on ennalta määrätty päivämäärä), se voi hakea ajantasaiset dokumentit kyselyn hetkellä.
+   | Asetus | Arvo |
+   | --- | --- |
+   | Nimi | `Microsoft Learn` |
+   | Siirtotapa | HTTP (Streamable HTTP), ei vanha SSE-siirtotapa |
+   | URL | `https://learn.microsoft.com/api/mcp` |
+   | Todennus | Ei mitään; älä lisää tunnistetietoja |
 
-Näin lisäät sen:
-
-1. Kirjoita suosittujen palvelinten ruutuun **learn** ja valitse palvelin nimeltä "Microsoft Learn".
-
-   ![Asenna dokumentaatiopalvelin](../../../../translated_images/fi/install-docs-server.03af2d457c3b8bf4.webp)
-
-   Klikkauksen jälkeen näet lomakkeen, jossa nimi, tiedonsiirtotyyppi ja URL on valmiiksi täytetty, sinun tarvitsee vain klikata "Add Server".
-
-2. Klikkaa "Add Server", yhteyden muodostamiseen kuluu muutama sekunti.
-
-   ![Lisää palvelin](../../../../translated_images/fi/edit-docs-server.dc8cf9efa2685331.webp)
-
-   Kun palvelin on lisätty, se näkyy yläosassa määritettynä palvelimena. Kokeillaan sitä seuraavaksi.
-
-3. Sulje ikkuna ja valitse Quick chat.
-
-4. Kirjoita alla oleva kehotus käynnistääksesi työkalun Microsoft Learn -palvelimelta.
+2. Vahvista päätepiste ja viimeistele asennus. Tarkista kohdassa **Installed**, yhteyden tila
+   ja mahdolliset ilmoitetut virheet.
+3. Lähetä keskustelussa, jossa palvelin on käytettävissä, seuraava:
 
    ```text
-   What's the current recommended approach for handling Azure Blob Storage 
-   retries using the .NET SDK?
+   Use Microsoft Learn's microsoft_docs_search tool to find the current
+   guidance for Azure Blob Storage retries with the .NET SDK.
+   Include the documentation links returned by the tool.
    ```
 
-   ![Demo kehotteen kanssa](../../../../translated_images/fi/demo.7924f7f30109eab9.webp)
+4. Tarkista työkalukutsu, sen argumentit ja palautetut dokumentaatiolinkit.
+   Mallin vastaus ilman työkalun tulosta ei todista, että
+   yhteys toimi. Jos työkalu ei ole käytettävissä, tarkista palvelimen tila,
+   käytäntörajoitukset ja virheet sen sijaan, että pitäisit vastausta onnistumisena.
 
-Näet, miten se viittaa juuri lisäämäämme MCP-palvelimeen.
+Päätepiste on palauttanut tuloksia vanhalla `2025-03-26` versiolla.
+Sen tukea versiolle `2026-07-28` ei ole vahvistettu; onnistunut haku
+ei osoita, mitä versiota sovellus käytti.
 
-## Vaihe 3: Mukautetun stdio-palvelimen yhdistäminen
+Päätepisteen avaaminen selaimessa ei ole MCP-testi. Learn-dokumentaatiossa
+todetaan, että selainkäyttö voi palauttaa HTTP 405 -vastauksen. Epäonnistunut yhteys ei myöskään ole
+syy poistaa TLS-varmennusta käytöstä tai lisätä tunnistetietoja tähän julkiseen päätepisteeseen.
 
-Esiasetukset ovat käteviä, mutta todellinen voima on omien palvelimien yhdistämisessä. Oletetaan, että olet rakentanut palvelimen (tai saanut sellaisen), joka tarjoaa pääsyn sisäiseen rajapintaan tai yrityksesi tietopohjaan. Tässä käytämme MCP-palvelinta, jonka rakensimme, ja joka hoitaa yrityksemme varastonhallintaa.
+## Vaihe 3: Yhdistä oma stdio-palvelin
 
-1. Klikkaa rataskuvaketta ja valitse uudelleen "MCP servers".
+Käytä [Python-laskinta](../../03-GettingStarted/samples/python/README.md).
+Se tarjoaa työkalut `add`, `subtract`, `multiply`, ja `divide`, eikä tarvitse API-avainta
+tai tietokantaa.
 
-2. Valitse "Add Server" -painike ja "+ Add Custom server" ja anna seuraavat tiedot:
+1. Siirry päätteessä kloonisi hakemistoon `03-GettingStarted/samples/python` ja
+   aktivoi esimerkin README-tiedostossa kuvattu virtuaaliympäristö ja suorita:
 
-   - Nimi: `Inventory Server`
-   - Valitse tiedonsiirtotapaksi (oikealla), **http**
+   ```powershell
+   python -m pip install pytest==9.2.0
+   python -m pytest -q test_calculator.py
+   ```
 
-   Valitse "Add Server" ja se pitäisi ilmestyä palvelinlistallesi.
+   Samat komennot toimivat macOS:ssä ja Linuxissa ympäristön aktivoinnin jälkeen.
+   Odota tulosta `1 passed`. Testi käynnistää laskimen Pythonin `-u` valitsimella,
+   joka poistaa tulosteen puskuroinnin. Se testaa laskimen stdio-yhteyttä, ei sen yhteyttä
+   sovellukseen. Korjaa mahdolliset riippuvuus- tai testivirheet ennen jatkamista.
+2. Lisää kohdassa **Customize** > **MCP**, mukautettu palvelin seuraavilla asetuksilla.
+   Kenttien tarkat nimet riippuvat sovellusversiosta; alla olevassa vanhemmassa kuvakaappauksessa
+   stdio-siirtotavan nimi on **Local**.
 
-   ![Mukautetut asennusarvot](../../../../translated_images/fi/custom-install-values.f39398b2de8b981e.webp)
+   | Asetus | Arvo |
+   | --- | --- |
+   | Nimi | `Calculator` |
+   | Siirtotapa | stdio (Local), ei HTTP tai vanha SSE |
+   | Komento | Virtuaaliympäristön suoritettavan Python-tiedoston absoluuttinen polku |
+   | Argumentit | `-u`, sitten absoluuttinen polku tiedostoon `mcp_calculator_server.py`, kahtena argumenttina |
+   | Ympäristömuuttujat | Tämä esimerkki ei vaadi niitä |
 
-4. Testaa sitä ajamalla tällainen kehotus:
+   Esimerkiksi Windowsissa komento voi olla
+   `C:\work\mcp-for-beginners\03-GettingStarted\samples\python\.venv\Scripts\python.exe`
+   ja skriptiargumentti voi olla
+   `C:\work\mcp-for-beginners\03-GettingStarted\samples\python\mcp_calculator_server.py`.
+   Korvaa molemmat todellisilla poluillasi. Jos polussa on välilyöntejä, pidä
+   suoritettava tiedosto erillään sen argumenteista. Syötä `-u` ennen skriptin polkua
+   ja säilytä skriptin polku yhtenä argumenttina lomakkeen argumenttien syöttösääntöjen
+   mukaisesti. Näin sovelluksen palvelinprosessi määritetään erillään testistä.
 
-    ```
-    list inventory
-    ```
+   ![Kuvakaappaus vanhemmasta mukautetun palvelimen lomakkeesta, jossa näkyvät Local-siirtotapa, komento, argumentit ja ympäristömuuttujat.](../../../../translated_images/fi/config-stdio.7f605ca4d41a23a1.webp)
 
-   ![Varastolistauksen kehotus](../../../../translated_images/fi/demo-custom-server.01e9c145372df687.webp)
+   Kuvakaappauksen tiedostojärjestelmäpalvelimen paikkamerkit eivät ole tämän
+   laskinharjoituksen arvoja. Isäntä käynnistää stdio-prosessin; älä käynnistä
+   erillistä HTTP-kuuntelijaa tai syötä URL-osoitetta. Muissa käyttöjärjestelmissä kuin Windowsissa valitse
+   kyseisen käyttöjärjestelmän virtuaaliympäristön suoritettava Python-tiedosto.
 
-   Näet nyt luettelon varastoeristä, jotka tulevat sinun itse rakentamastasi palvelimesta.
+3. Tallenna määritys ja tarkista palvelimen tila ja tarjotut työkalut.
+4. Lähetä keskustelussa, jossa palvelin on käytettävissä, seuraava:
 
-Hienoa, sinulla pitäisi nyt olla hyvä käsitys siitä, miten lisäät ulkoisia sekä omia MCP-palvelimia Copilot-sovellukseen. Seuraavaksi puhutaan salasanojen ja ympäristömuuttujien käsittelystä.
+   ```text
+   Use the Calculator server's add tool with a=5 and b=3.
+   Show the tool result, not a mental calculation.
+   ```
 
-## Vaihe 4: Edistyneet asetukset
+5. Varmista, että `add` -kutsu todella suoritettiin näillä argumenteilla ja
+   palautti tuloksen `8`. Voit halutessasi toistaa kokeen työkalulla `divide`käyttäen arvoja `a=10` ja `b=0`, jotta voit
+   tarkastella työkalun virhettä sen sijaan, että tulkitsisit sen kelvolliseksi tulokseksi.
 
-Tähän asti olet nähnyt, miten MCP-palvelimia lisätään ilman muuta kuin nimi ja URL. Mutta entä jos palvelimesi tarvitsee API-avaimen tai jotain muuta arvoa? Riippuen tiedonsiirtotavasta, voimme antaa sen tarvitsemat tiedot.
+Stdio-siirtotavassa stdout välittää MCP-viestit. Palvelimen diagnostiikkatiedot kuuluvat sen sijaan stderr-virtaan.
+Prosessi, joka odottaa MCP-syötettä päätteessä, ei osoita epäonnistumista eikä
+onnistumista; tarkista löytäminen, luettelointi ja kutsuminen MCP-asiakkaalla.
 
-- **http- tai SSE-tiedonsiirto**: Täällä voimme asettaa otsikoita tarpeen mukaan.
+Sovelluksen ja laskimen välistä yhteyttä ja sen virheilmoitusten esitystapaa ei ole
+testattu tässä. Erillinen testi ei osoita, mitä versiota
+asennettu sovelluksesi käyttää.
 
-   Todennusta varten voit määrittää Authorization-otsikon esimerkiksi. Arvo voi olla staattinen merkkijono. Jos käytät OAuthia, voit antaa sen sijaan OAuth-asiakastunnuksen.
+## Vaihe 4: Määritä todennus ja ympäristömuuttujat
 
-   ![HTTP-konfigurointi](../../../../translated_images/fi/config-http.b30537274d2c549a.webp)
+Jos HTTP-palvelin vaatii todennusta, noudata sen tarjoajan
+ohjeita. Suosi isännän tukemaa OAuth-kirjautumista, kun tarjoaja
+edellyttää OAuthia, joka on protokolla rajatun palvelun käyttöoikeuden myöntämiseen. OAuthin
+asiakastunnus yksilöi asiakkaan; se ei ole käyttöoikeustunniste
+eikä sen syöttäminen yksin viimeistele valtuutusta.
 
-- **stdio-tiedonsiirto**: Voit asettaa ympäristömuuttujia.
+Jos tarjoaja nimenomaisesti edellyttää API-avainotsaketta, syötä se vain
+tarkoitettuun palvelinmääritykseen ja varmista, miten isäntä tallentaa sen. Älä liitä
+tunnisteita kehotteisiin, kuvakaappauksiin, lähdekoodiin tai jaettuihin määrityksiin. Käytä
+etäpäätepisteissä HTTPS:ää; sido mahdollinen kehityskäytön HTTP-kuuntelija
+asiakasta suorittavan koneen loopback-rajapintaan.
 
-   Täällä voit määrittää minkä tahansa määrän ympäristömuuttujia, jotka pitäisi välittää palvelimelle käynnistyksen yhteydessä.
+![Kuvakaappaus vanhemmasta HTTP-palvelimen lomakkeesta, jossa näkyvät URL, otsakkeet ja valinnainen OAuth-asiakastunnuksen kenttä.](../../../../translated_images/fi/config-http.b30537274d2c549a.webp)
 
-   ![stdio-konfigurointi](../../../../translated_images/fi/config-stdio.7f605ca4d41a23a1.webp)
+Tämä vanhempi lomake havainnollistaa siirtotapakohtaisia kenttiä, ei vahvistettua tukea
+kaikkien tarjoajien OAuth-työnkuluille. Tunnistetietojen tallennusta, OAuth-rekisteröintiä,
+tunnisteiden uusimista ja todennettuja yhteyksiä ei ole testattu tässä.
+
+Välitä stdio-siirtotavassa tarvittavat ympäristömuuttujat aliprosessille sen sijaan,
+että sijoittaisit salaisuuksia sen komentoargumentteihin. Älä oleta, että mielivaltaiset
+interaktiivisen komentotulkin muuttujat periytyvät. Laskin ei vaadi salaisuuksia.
+Tarkista palvelimen käyttöoikeudet myös silloin, kun tunnistetietoja ei tarvita.
+
+## Tarkista protokollan yhteensopivuus erikseen
+
+Lähtökohtana on [MCP 2026-07-28 -määritys](https://modelcontextprotocol.io/specification/2026-07-28/)
+eikä sen noudattamista väitetä kaikkien isäntien ja ulkoisten palveluiden osalta.
+
+- [Versiointi](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning):
+  jokainen nykyaikainen pyyntö sisältää protokollan metatiedot; erillistä `initialize`
+  kättelyä ei ole. Palvelimet toteuttavat toiminnon `server/discover`, jonka avulla asiakkaat voivat
+  selvittää tuetut versiot ja ominaisuudet.
+- [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http):
+  pyynnöt käyttävät POST-menetelmää, versio- ja menetelmäotsakkeita sekä niitä vastaavia pyynnön metatietoja.
+  `tools/call` edellyttää myös arvoa `Mcp-Name`. Protokollaistunnot ja vanha GET SSE
+  -virta on poistettu. Pyynnön vastaus voi silti olla SSE-virta.
+- [stdio](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio):
+  paikallinen aliprosessi viestii stdin- ja stdout-virtojen kautta. Stdio-siirtotavan valitseminen
+  ei itsessään valitse nykyaikaista protokollaa.
+
+Vanha **SSE** -siirtotapa ei ole sama asia kuin
+Streamable HTTP -pyynnön SSE-vastaus. Käytä sitä vain, kun yhdistät tarkoituksellisesti vanhaan
+palveluun yhteensopivalla asiakkaalla. Kirjaa vanha yhteys vanhaksi,
+älä todisteeksi nykyaikaisesta yhteensopivuudesta.
+
+Laskimen erillinen testi tarkistaa nykyaikaisen löytämisen ja kutsut; se ei
+todista, minkä version sovellus valitsi. Kirjaa omasta yhteydestäsi isännän
+koontiversio, palvelimen versio, siirtotapa, havaittu protokollaversio, työkalun argumentit
+ja tulos tai virhe. SDK-versiot ja vihreä yhteysilmaisin eivät ole todisteita
+tiedonsiirrossa käytetystä protokollasta.
+
+## Vianmääritys
+
+| Oire | Tarkistettavat asiat |
+| --- | --- |
+| Microsoft Learn ei ole luettelossa | Lisää se mukautettuna HTTP-palvelimena yllä olevalla URL-osoitteella; tarkista organisaation käytäntö ja verkkoyhteys. |
+| Laskin ei käynnisty | Tarkista Pythonin ja skriptin absoluuttiset polut, valittu stdio-siirtotapa ja se, onko riippuvuudet asennettu kyseiseen Python-ympäristöön. Suorita pytest-komento uudelleen. |
+| Laskimen testi aikakatkeaa kohdassa `server/discover` | Tarkista Pythonin ja SDK:n versiot ja toista testi. Testi käynnistää palvelimen valitsimella `-u`; jos se epäonnistuu edelleen, kirjaa virhe sen sijaan, että olettaisit yhteyden toimivan. |
+| Sovelluksen laskinyhteys aikakatkeaa | Tarkista, että `-u` on sovelluksen palvelinargumenteissa ennen skriptin polkua. Jos yhteys epäonnistuu edelleen, tarkista palvelimen tila ja virhe. |
+| Työkalu ei ole käytettävissä keskustelussa | Tarkista palvelimen tila ja käytössä olevat työkalut kohdassa **Installed**, ja tarkista sitten mahdolliset lupakehotteet tai virheet. Varmista, että keskustelu käyttää ympäristöä, jossa palvelin on käytettävissä. |
+| Vastaus ei sisällä työkalukutsua | Pyydä nimettyä työkalua nimenomaisesti ja tarkista kutsu. Älä pidä ilman työkalua annettua vastausta onnistuneena yhteytenä. |
+| Nollalla jakaminen palauttaa virheen | Tämä on odotettua: esimerkki hylkää nollajakajan. Kokeile nollasta poikkeavaa jakajaa saadaksesi onnistuneen tuloksen. |
+
+Älä poista TLS-varmennusta käytöstä tai jaa tunnistetietoja virheen kiertämiseksi.
 
 ## Yhteenveto
 
-Copilot-sovellus käsittelee MCP-palvelimia agentin kykyjen ensiluokkaisina laajennuksina. Olet nähnyt tässä oppitunnissa koko prosessin MCP-palvelimien lisäämisestä niiden käyttämiseen istunnossa. Voit nyt yhdistää julkisia palvelimia, sisäisiä rajapintoja ja mukautettuja työkaluja, antaen agenteillesi kyvyn päästä käsiksi tietoihin ja toimintoihin, joita ne tarvitsevat tehtäviensä suorittamiseksi itsenäisesti.
+Olet oppinut määrittämään palveluntarjoajan ylläpitämän HTTP-palvelimen ja paikallisen stdio-palvelimen
+sekä erottamaan todellisen työkalukutsun vahvistamattomasta vastauksesta. Tarkista
+todennus, työkalujen käyttöoikeudet ja protokollan yhteensopivuus erikseen
+yhdistäessäsi omia palveluitasi.
 
-## 📚 Lisäresurssit
+Selitä lopuksi, miksi onnistunut `add` -tulos ei todista sovelluksen
+käyttäneen versiota `2026-07-28`: yhteensopiva vanha yhteys voisi tuottaa saman tuloksen.
+Kun olet valmis, poista laskinpalvelin käytöstä tai poista se kohdassa **Customize** >
+**Installed** jos et enää tarvitse sitä.
 
-### Viralliset dokumentit
+Palaa [moduulin yleiskatsaukseen](../README.md#finish-the-journey) valitaksesi
+seuraavan projektin tai jakaaksesi oppimasi.
 
-- [GitHub Copilot App](https://github.com/github/app)
-- [MCP Specification](https://modelcontextprotocol.io/specification/2025-03-26) - Model Context Protocol -määritelmä
+## Lisäresurssit
 
-### Yhteisö
-- [MCP Community Discord](https://discord.com/invite/ByRwuEEgH4) - Live-keskustelut
-- [GitHub Discussions](https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail/discussions) - Kysymykset ja jakaminen
-- [Stack Overflow](https://stackoverflow.com/questions/tagged/model-context-protocol) - Teknisiä kysymyksiä
+- [GitHub Copilot -sovelluksen mukauttaminen](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app)
+- [Sovelluksen repositoriomääritysten viite](https://docs.github.com/en/copilot/reference/github-copilot-app-reference/repository-configuration)
+  Käyttää tiedostoa `.github/github-app.yml` sovelluksen repositorioasetuksiin; älä oleta sen olevan
+  MCP-palvelimen määritysskeema.
+- [Microsoft Learn MCP -palvelin](https://learn.microsoft.com/en-us/training/support/mcp)
+- [MCP-yhteisön viestintäkanavat](https://modelcontextprotocol.io/community/communication)
 
 ---
 

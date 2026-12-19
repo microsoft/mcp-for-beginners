@@ -1,69 +1,100 @@
-# Weather MCP Server
+# Sää-MCP-palvelin
 
-Tämä on esimerkkimallinen MCP-palvelin Pythonilla, joka toteuttaa säätyökaluja mallivastauksilla. Sitä voidaan käyttää pohjana omalle MCP-palvelimellesi. Se sisältää seuraavat ominaisuudet:
+Tutustu tyypitettyihin työkaluihin, resursseihin ja kehotteisiin.
+Tämä oppitunti on tarkoitettu versiolle [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Käytä CPythonia **3.13.17**, MCP SDK:ta **2.3.0**, valinnaista debugpy:tä **1.8.22**,
+ja valinnaista Inspectoria **2.18.0**. Säätiedot ovat deterministinen testiaineisto,
+eivät reaaliaikainen ennuste; ulkoista sääpalvelutiliä ei tarvita.
 
-- **Säätyökalu**: Työkalu, joka tarjoaa mallinnettua sääinformaatiota annetun sijainnin perusteella.
-- **Yhdistä Agent Builderiin**: Ominaisuus, jonka avulla MCP-palvelin voidaan yhdistää Agent Builderiin testauksen ja virheenkorjauksen varten.
-- **Virheenkorjaa [MCP Inspectorissa](https://github.com/modelcontextprotocol/inspector)**: Ominaisuus, jonka avulla MCP-palvelinta voi virheenkorjata MCP Inspectorin avulla.
+Tämä on suoritettava rinnakkaisversio kohteelle [Lab 3](../../README.md). Työkalu suorittaa
+säähakua, resurssi selittää testiaineiston ja kehote antaa uudelleenkäytettävän pyynnön mallille.
+uudelleenkäytettävän pyynnön mallille.
 
-## Aloita Weather MCP Server -mallilla
+## Asenna ja käynnistä
 
-> **Esivaatimukset**
->
-> Jotta voit suorittaa MCP-palvelimen paikallisella kehityskoneellasi, tarvitset:
->
-> - [Python](https://www.python.org/)
-> - (*Valinnainen - jos haluat käyttää uv:tä*) [uv](https://github.com/astral-sh/uv)
-> - [Python Debugger Extension](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+Suorita tässä hakemistossa PowerShellissä:
 
-## Valmistele ympäristö
+```powershell
+python -m venv "$env:TEMP\mcp10-weather"
+$python = "$env:TEMP\mcp10-weather\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-Tämän projektin ympäristön asettamiseen on kaksi lähestymistapaa. Voit valita mieltymyksesi mukaisesti jommankumman.
+Pidä palvelin käynnissä. Sen päätepiste on `http://127.0.0.1:3001/mcp`.
+Jos haluat käyttää stdioa, suorita `& $python .\src\__init__.py stdio` MCP-asiakasohjelman kautta
+; stdout on varattu protokollaviesteille. Pysäytä HTTP-palvelin näppäinyhdistelmällä
+Ctrl+C, kun olet valmis.
 
-> Huom: Lataa VSCode tai terminaali uudelleen varmistaaksesi, että virtuaaliympäristön python on käytössä sen luomisen jälkeen.
+Jos käytät uv:tä, aseta `UV_PROJECT_ENVIRONMENT` lyhyeen, erilliseen polkuun, kuten
+`$env:TEMP\mcp10-weather-uv`Jos haluat käyttää tallennettua transitiivisten riippuvuuksien ratkaisua, suorita
+`uv sync --frozen --extra dev
+--python 3.13.17`ja sitten `uv run --frozen python src/__init__.py http`.
+Katso [moduulin asennus- ja alustakohtaiset huomautukset](../../../README.md#install-and-test-the-complete-module).
 
-| Lähestymistapa | Vaiheet |
-| -------- | ----- |
-| Käyttäen `uv` | 1. Luo virtuaaliympäristö: `uv venv` <br>2. Suorita VSCode-komento "***Python: Select Interpreter***" ja valitse virtuaaliympäristöstä luotu python <br>3. Asenna riippuvuudet (sisältäen kehitysriippuvuudet): `uv pip install -r pyproject.toml --extra dev` |
-| Käyttäen `pip` | 1. Luo virtuaaliympäristö: `python -m venv .venv` <br>2. Suorita VSCode-komento "***Python: Select Interpreter***" ja valitse virtuaaliympäristöstä luotu python<br>3. Asenna riippuvuudet (sisältäen kehitysriippuvuudet): `pip install -e .[dev]` |
+## Kokeile kaikkia toimintoja
 
-Ympäristön valmistelun jälkeen voit suorittaa palvelimen paikallisella kehityskoneellasi Agent Builderin kautta MCP-asiakkaana aloittaaksesi:
-1. Avaa VS Code Debug-paneeli. Valitse `Debug in Agent Builder` tai paina `F5` aloittaaksesi MCP-palvelimen virheenkorjauksen.
-2. Käytä Microsoft Foundry Toolkit Agent Builderia testataksesi palvelinta [tällä kehotteella](../../../../../../../../../../../open_prompt_builder). Palvelin yhdistetään automaattisesti Agent Builderiin.
-3. Klikkaa `Run` testataksesi palvelinta kehotteella.
+Noudata [Inspectorin yhteisiä asennusohjeita](../../../inspector/README.md) sen sijaan, että
+asentaisit vanhan Inspector 2.0 -riippuvuuspaketin. Se on valinnainen eikä kuulu
+palvelimen ajonaikaisiin riippuvuuksiin.
 
-**Onnittelut**! Olet onnistuneesti suorittanut Weather MCP Serverin paikallisella kehityskoneellasi Agent Builderin kautta MCP-asiakkaana.
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+| Toiminto | Syöte | Odotettu tulos |
+| --- | --- | --- |
+| `server/discover` | Ei argumentteja | Sisältää `2026-07-28` ja palvelimen tunnistetiedot |
+| `tools/list` | Ei argumentteja | `get_weather` sekä syöte- ja tulostuskaaviot |
+| `tools/call` | `get_weather`, Seattle | `temperature_c: 21`, `condition: Sunny`ja synteettisen datan lähteen |
+| `resources/read` | `weather://guide` | Selittää testiaineiston |
+| `prompts/get` | `weather_report`, Seattle | Huomautus synteettisestä datasta |
 
-## Mitä malli sisältää
+Luettele resurssit ja kehotteet ennen niiden lukemista. Tyhjät sijainnit tuottavat
+työkalun tuloksen, jossa on `isError: true`; puuttuvista resursseista saadaan JSON-RPC-virhe
+`-32602`. SDK lisää tarvittavat `resultType`, tunnistetietojen metatiedot ja
+välimuistivihjeet ilman mukautettua protokollan sarjallistamista.
 
-| Kansio / Tiedosto | Sisältö                                     |
-| ------------ | -------------------------------------------- |
-| `.vscode`    | VSCode-tiedostot virheenkorjausta varten                   |
-| `.aitk`      | Microsoft Foundry Toolkitin asetukset                |
-| `src`        | Weather MCP -palvelimen lähdekoodi   |
+Lisää Agent Builderissa paikallinen Streamable HTTP -päätepiste manuaalisesti ja
+valitse oma käytettävissä oleva käyttöönotto. Mitään `.aitk` määritystä tai automaattista
+yhteyttä ei ole määritetty. Pilvipalvelussa isännöity agentti ei voi käyttää paikallista loopback-palvelinta.
 
-## Kuinka virheenkorjata Weather MCP Serveriä
+## Virheenkorjaus ja testaus
 
-> Huomautuksia:
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) on visuaalinen kehittäjätyökalu MCP-palvelinten testaamiseen ja virheenkorjaukseen.
-> - Kaikki virheenkorjaustilat tukevat taukokohtia, joten voit lisätä taukokohtia työkalun toteutuskoodiin.
+Pysäytä olemassa oleva kuuntelija, valitse tämä ympäristö VS Codessa ja käynnistä:
 
-| Virheenkorjaustila | Kuvaus | Virheenkorjauksen vaiheet |
-| ---------- | ----------- | --------------- |
-| Agent Builder | Virheenkorjaa MCP-palvelinta Agent Builderissa Microsoft Foundry Toolkitin kautta. | 1. Avaa VS Code Debug-paneeli. Valitse `Debug in Agent Builder` ja paina `F5` aloittaaksesi MCP-palvelimen virheenkorjauksen.<br>2. Käytä Microsoft Foundry Toolkit Agent Builderia testataksesi palvelinta [tällä kehotteella](../../../../../../../../../../../open_prompt_builder). Palvelin yhdistetään automaattisesti Agent Builderiin.<br>3. Klikkaa `Run` testataksesi palvelinta kehotteella. |
-| MCP Inspector | Virheenkorjaa MCP-palvelinta käyttäen MCP Inspectoria. | 1. Asenna [Node.js](https://nodejs.org/)<br> 2. Valmistele Inspector: `cd inspector` && `npm install` <br> 3. Avaa VS Code Debug-paneeli. Valitse `Debug SSE in Inspector (Edge)` tai `Debug SSE in Inspector (Chrome)`. Paina F5 aloittaaksesi virheenkorjauksen.<br> 4. Kun MCP Inspector käynnistyy selaimessa, napsauta `Connect`-painiketta yhdistääksesi tämän MCP-palvelimen.<br> 5. Tämän jälkeen voit `List Tools`, valita työkalun, syöttää parametrit ja `Run Tool` virheenkorjataksesi palvelimesi koodia.<br> |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-## Oletusportit ja muokkaukset
+Liitä Python Debugger kohteeseen `127.0.0.1:5678`, aseta keskeytyskohta tiedostoon `get_weather`,
+ja yhdistä Inspector erikseen. Valmiiksi määritettyä yhdistelmäkäynnistysprofiilia ei ole. Automaattista validointia varten asenna
+moduulin juurihakemiston testiympäristö
+[moduulin juurihakemiston testiympäristö](../../../README.md#install-and-test-the-complete-module),
+ja suorita sitten moduulin hakemistosta:
 
-| Virheenkorjaustila | Portit | Määritelmät | Mukautukset | Huomautus |
-| ---------- | ----- | ------------ | -------------- |-------------- |
-| Agent Builder | 3001 | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | Muokkaa [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) vaihtaaksesi yllä olevia portteja. | Ei sovellettavissa |
-| MCP Inspector | 3001 (Palvelin); 5173 ja 3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | Muokkaa [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) vaihtaaksesi yllä olevia portteja. | Ei sovellettavissa |
+```powershell
+& $python -m pytest -q tests\test_protocol.py tests\test_tools.py
+```
 
-## Palaute
+Testit kattavat säätyökalun, resurssin ja kehotteen oikean SDK:n kautta.
+Visuaalinen virheenkorjaus ja Agent Builder -yhteydet on tarkistettava vuorovaikutteisesti.
 
-Jos sinulla on palautetta tai ehdotuksia tähän malliin liittyen, avaa ongelma [Microsoft Foundry Toolkitin GitHub-repositoriossa](https://github.com/microsoft/vscode-ai-toolkit/issues)
+## Määritä HTTP turvallisesti
+
+Aseta `PORT` ennen käynnistystä, jos haluat valita toisen portin, ja päivitä asiakkaan URL-osoite.
+Palvelin hyväksyy vain vastaavan loopback-isännän Host/Origin. Siinä ei ole
+todennusta: älä julkaise sitä tunnelin kautta äläkä sido sitä julkiseen osoitteeseen.
+Tuotantokäyttöön tarvittavista valtuutuksesta, TLS:stä, eristyksestä ja käyttäjäkohtaisista käyttöoikeuksista kerrotaan kohdassa
+käyttöönoton [rajaus](../../../README.md#connect-and-deploy-safely).
+
+## Vianmääritys
+
+- Jos palvelin ei käynnisty, koska portti 3001 on varattu, pysäytä toinen
+  palvelin tai aseta `PORT` ja päivitä asiakkaan URL-osoite.
+- Jos Inspector ei saa yhteyttä, tarkista, että palvelin on käynnissä ja että
+  valitsit HTTP:n loopback-URL-osoitteelle tai stdion Python-komennolle.
+- Jos työkalu ilmoittaa virheellisestä sijainnista, anna ei-tyhjä merkkijono, jossa on enintään
+  120 merkkiä. Puuttuva resurssi aiheuttaa protokollavirheen, eikä se ole säätietoa.
+
+Palaa kohteeseen [Lab 3](../../README.md).
 
 ---
 

@@ -1,193 +1,120 @@
-# Calculator HTTP Streaming Demo
+# MCP-laskennan edistymisen suoratoisto HTTP:n kautta
 
-Tämä projekti esittelee HTTP-streamausta Server-Sent Events (SSE) -tekniikalla Spring Boot WebFluxin avulla. Se koostuu kahdesta sovelluksesta:
+Tämä oppitunti perustuu määrityksen versioon [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- **Calculator Server**: reaktiivinen verkkopalvelu, joka suorittaa laskutoimituksia ja lähettää tulokset SSE:n kautta
-- **Calculator Client**: asiakassovellus, joka kuluttaa streamaavaa päätepistettä
+Käynnistä Java-palvelin ja asiakas, jotka suoratoistavat laskennan edistymistä HTTP:n kautta.
 
-## Vaatimukset
+## Edellytykset
 
-- Java 17 tai uudempi
-- Maven 3.6 tai uudempi
+Käytä Java 25 LTS:ää (Temurin 25.0.5.1+2), Maven 3.9.16:ta ja Spring Boot 4.1.2:ta,
+Spring AI 2.1.0:aa ja MCP Java SDK 2.2.0:aa.
+Tutustu ensin [Streamable HTTP -oppituntiin](../../README.md) ensin.
 
-## Projektin rakenne
+## Mitä opit
 
-```
-java/
-├── calculator-server/     # Spring Boot server with SSE endpoint
-│   ├── src/main/java/com/example/calculatorserver/
-│   │   ├── CalculatorServerApplication.java
-│   │   └── CalculatorController.java
-│   └── pom.xml
-├── calculator-client/     # Spring Boot client application
-│   ├── src/main/java/com/example/calculatorclient/
-│   │   └── CalculatorClientApplication.java
-│   └── pom.xml
-└── README.md
-```
+- Tarjoa aritmetiikkaa oikeana MCP-työkaluna Streamable HTTP:n kautta.
+- Lähetä edistymisilmoituksia ennen laskennan valmistumista.
+- Käsittele suoratoistettu edistyminen ja lopputulos virallisella SDK:lla.
+- Palauta virheellisten toimintojen yhteydessä eksplisiittiset työkaluvirheet.
 
-## Miten se toimii
+**Huomautus vanhasta toteutuksesta:** Aiempi tilapäinen `GET /calculate` -esittely on
+korvattu `POST /mcp`. SSE kehystää edelleen suoratoistettavan POST-vastauksen; se
+ei ole erillinen vanha siirtotapa eikä uudelleen käynnistettävä GET-yhteys.
 
-1. **Calculator Server** tarjoaa `/calculate`-päätepisteen, joka:
-   - Ottaa vastaan kyselyparametrit: `a` (numero), `b` (numero), `op` (operaatio)
-   - Tuetut operaatiot: `add`, `sub`, `mul`, `div`
-   - Palauttaa Server-Sent Events -viestejä laskennan etenemisestä ja tuloksesta
+## Käyttöönotto
 
-2. **Calculator Client** yhdistää palvelimeen ja:
-   - Tekee pyynnön laskea `7 * 5`
-   - Kuluttaa streamaavan vastauksen
-   - Tulostaa jokaisen tapahtuman konsoliin
+Siirry `calculator-server` -hakemistoon:
 
-## Sovellusten käynnistäminen
-
-### Vaihtoehto 1: Mavenin käyttäminen (suositeltu)
-
-#### 1. Käynnistä Calculator Server
-
-Avaa terminaali ja siirry palvelimen hakemistoon:
-
-```bash
-cd calculator-server
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-Palvelin käynnistyy osoitteeseen `http://localhost:8080`
+Palvelin kuuntelee osoitteessa `127.0.0.1:8080` ja sallii vain loopback-osoitteisiin viittaavat Host- ja Origin-otsakkeet
+. Se ei edellytä istuntoa tai alustusvaiheen kättelyä.
+Tässä paikallisessa esimerkissä ei ole todennusta; älä aseta sitä julkisesti saataville.
 
-Näet tulosteen, joka näyttää tältä:
-```
-Started CalculatorServerApplication in X.XXX seconds
-Netty started on port 8080 (http)
-```
+Suorita toisessa päätteessä hakemistosta `calculator-client`:
 
-#### 2. Käynnistä Calculator Client
-
-Avaa **uusi terminaali** ja siirry asiakkaan hakemistoon:
-
-```bash
-cd calculator-client
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-Asiakas yhdistää palvelimeen, suorittaa laskutoimituksen ja näyttää streamatut tulokset.
+Käytä macOS:ssä ja Linuxissa arvoa `/` JAR-tiedostopolkujen yhteydessä.
 
-### Vaihtoehto 2: Suora Java-komentojen käyttö
+## Suoratoiston toiminta
 
-#### 1. Käännä ja käynnistä palvelin:
+`CalculatorController.calculate` on `@McpTool` -metodi. Sen
+`McpSyncNotifier` parametri kehottaa Spring AI:ta suoratoistamaan vastauksen.
+`notifier.progress` lähettää edistymisilmoituksia ennen kuin työkalu palauttaa
+lopullisen MCP-tuloksen. SDK käsittelee HTTP-kehystyksen ja pyyntöjen metatiedot.
 
-```bash
-cd calculator-server
-mvn clean package
-java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
+Asiakas etsii palvelimen ja kutsuu seuraavaa:
+
+```java
+static CallToolResult calculate(McpSyncClient client) {
+    return client.tool("calculate")
+        .arguments(Map.of("a", 7, "b", 5, "op", "mul"))
+        .progress(progress -> System.out.println(progress.message()))
+        .call();
+}
 ```
 
-#### 2. Käännä ja käynnistä asiakas:
+Näet `Calculating: 7.0 mul 5.0`, `Calculation complete`, ja lopuksi
+työkalutuloksen, joka sisältää `35.0`. Jokainen tulos sisältää `resultType`.
 
-```bash
-cd calculator-client
-mvn clean package
-java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
+## Toiminnot ja virheet
+
+Työkalu `calculate` vaatii numeerisen arvon `a`, numeerisen arvon `b`ja `op` merkkijonon:
+`add`, `sub`, `mul`, tai `div`. Nollalla jakaminen ja tuntemattomat toiminnot aiheuttavat
+työkaluvirheitä onnistuneen `NaN`.
+
+## Testit
+
+`mvn clean verify` palvelimessa käynnistää satunnaisen paikallisen portin ja suorittaa
+virallisen SDK-asiakkaan. Se tarkistaa palvelimen löytämisen, työkaluluettelon ja kaikki neljä toimintoa,
+edistymistapahtumien järjestyksen, virhetilanteet sekä tyhjät resurssi-/ja kehoteluettelot.
+Tunnistetietoja tai ulkoisia palveluita ei tarvita.
+
+Kun palvelin on käynnissä, tarkastele työkalua komentoriviltä:
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 `
+  --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern `
+  --connect-timeout 15000 --method tools/call --tool-name calculate `
+  --tool-arg a=7 b=5 op=mul
 ```
 
-## Palvelimen manuaalinen testaus
+Eksplisiittinen protokollaversio välttää Inspectorin vanhemman oletusversion tilapäisille
+kohteille. Työkalun lopullinen sisältö on `35.0`.
 
-Voit testata palvelinta myös selaimella tai curl-komennolla:
+Asiakas käyttää `127.0.0.1:8080` kiinteänä päätepisteenään. Jos portti 8080 on
+varattu, pysäytä toinen palvelu, jos se on sinun hallinnassasi, ja käynnistä sitten palvelin. Pysäytä
+sovellukset niiden omissa päätteissä painamalla Ctrl+C.
 
-### Selaimella:
-Siirry osoitteeseen: `http://localhost:8080/calculate?a=10&b=5&op=add`
+## Vianmääritys
 
-### Curl-komennolla:
-```bash
-curl "http://localhost:8080/calculate?a=10&b=5&op=add" -H "Accept: text/event-stream"
-```
+Jos asiakas ei saa yhteyttä, tarkista, että palvelin on käynnissä osoitteessa
+`127.0.0.1:8080`. Jos Maven-komentoja ei löydy, asenna Maven 3.9.16 ja
+tarkista, että se löytyy polusta.
 
-## Odotettu tuloste
+## Testaa ymmärrystäsi
 
-Kun ajat asiakasta, näet streamatun tulosteen, joka näyttää suunnilleen tältä:
+Milloin asiakas vastaanottaa edistymisilmoituksia? Pyynnön aikana,
+ennen lopullista työkalutulosta.
 
-```
-event:info
-data:Calculating: 7.0 mul 5.0
+## Yhteenveto
 
-event:result
-data:35.0
-```
+Palvelin suoratoistaa edistymisilmoituksia ennen työkalutuloksen palauttamista.
 
-## Tuetut operaatiot
+## Seuraavaksi
 
-- `add` - yhteenlasku (a + b)
-- `sub` - vähennyslasku (a - b)
-- `mul` - kertolasku (a * b)
-- `div` - jakolasku (a / b, palauttaa NaN jos b = 0)
+Jatka tutustumalla työkaluun [MCP Inspector](../../../13-mcp-inspector/README.md).
 
-## API-dokumentaatio
+---
 
-### GET /calculate
-
-**Parametrit:**
-- `a` (pakollinen): Ensimmäinen luku (double)
-- `b` (pakollinen): Toinen luku (double)
-- `op` (pakollinen): Operaatio (`add`, `sub`, `mul`, `div`)
-
-**Vastaus:**
-- Content-Type: `text/event-stream`
-- Palauttaa Server-Sent Events -viestejä laskennan etenemisestä ja tuloksesta
-
-**Esimerkkipyyntö:**
-```
-GET /calculate?a=7&b=5&op=mul HTTP/1.1
-Host: localhost:8080
-Accept: text/event-stream
-```
-
-**Esimerkkivastaus:**
-```
-event: info
-data: Calculating: 7.0 mul 5.0
-
-event: result
-data: 35.0
-```
-
-## Vianetsintä
-
-### Yleisiä ongelmia
-
-1. **Portti 8080 on jo käytössä**
-   - Lopeta muut sovellukset, jotka käyttävät porttia 8080
-   - Tai vaihda palvelimen portti tiedostossa `calculator-server/src/main/resources/application.yml`
-
-2. **Yhteys evätty**
-   - Varmista, että palvelin on käynnissä ennen asiakkaan käynnistämistä
-   - Tarkista, että palvelin käynnistyi onnistuneesti porttiin 8080
-
-3. **Parametrien nimeämisongelmat**
-   - Tässä projektissa on Maven-kääntäjän asetuksena `-parameters`-lippu
-   - Jos kohtaat ongelmia parametrien sitomisessa, varmista että projekti on käännetty tällä asetuksella
-
-### Sovellusten pysäyttäminen
-
-- Paina `Ctrl+C` terminaalissa, jossa sovellus on käynnissä
-- Tai käytä komentoa `mvn spring-boot:stop`, jos sovellus on taustaprosessina
-
-## Teknologiat
-
-- **Spring Boot 3.3.1** - Sovelluskehys
-- **Spring WebFlux** - Reaktiivinen web-kehys
-- **Project Reactor** - Reaktiivisten streamien kirjasto
-- **Netty** - Ei-blokkaava I/O-palvelin
-- **Maven** - Rakennustyökalu
-- **Java 17+** - Ohjelmointikieli
-
-## Seuraavat askeleet
-
-Kokeile muokata koodia niin, että:
-- Lisää muita matemaattisia operaatioita
-- Lisää virheenkäsittely virheellisille operaatioille
-- Lisää pyyntö- ja vastauslokitus
-- Toteuta autentikointi
-- Lisää yksikkötestejä
-
-**Vastuuvapauslauseke**:  
-Tämä asiakirja on käännetty käyttämällä tekoälypohjaista käännöspalvelua [Co-op Translator](https://github.com/Azure/co-op-translator). Vaikka pyrimme tarkkuuteen, huomioithan, että automaattikäännöksissä saattaa esiintyä virheitä tai epätarkkuuksia. Alkuperäistä asiakirjaa sen alkuperäiskielellä tulee pitää virallisena lähteenä. Tärkeissä tiedoissa suositellaan ammattimaista ihmiskäännöstä. Emme ole vastuussa tämän käännöksen käytöstä aiheutuvista väärinymmärryksistä tai tulkinnoista.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Vastuuvapauslauseke**:
+Tämä asiakirja on käännetty käyttämällä tekoälypohjaista käännöspalvelua [Co-op Translator](https://github.com/Azure/co-op-translator). Vaikka pyrimme tarkkuuteen, otathan huomioon, että automaattiset käännökset saattavat sisältää virheitä tai epätarkkuuksia. Alkuperäinen asiakirja sen alkuperäiskielellä on virallinen lähde. Tärkeissä asioissa suositellaan ammattimaista ihmiskäännöstä. Emme ole vastuussa tämän käännöksen käytöstä aiheutuvista väärinymmärryksistä tai tulkinnoista.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

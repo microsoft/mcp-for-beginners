@@ -1,33 +1,66 @@
-# 🚀 MCP Verktøy
+# MCP-verktøy
 
-## 🧠 Oversikt over MCP Databaseintegrasjons Læringsvei
+Denne leksjonen tar for seg [MCP-spesifikasjonen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Her vil du lære hvordan du bruker verktøy som bruker MCP. Din erfaring med disse verktøyene vil forbedres når du kobler MCP-servere til dem.
+## Siste trinn: Gå videre
 
-## 🔗 Offisielle MCP Ressurser
+**Forrige:** [MCP-database- og RAG-laboratorier](../11-MCPServerHandsOnLabs/README.md)
 
-- 📘 [MCP Dokumentasjon](https://modelcontextprotocol.io/) – Detaljerte veiledninger og brukerguider
-- 📜 [MCP Spesifikasjon (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/) – Protokollarkitektur og tekniske referanser
-- 🧑‍💻 [MCP GitHub Repository](https://github.com/modelcontextprotocol) – Åpen kildekode SDKer, verktøy og kodeeksempler
-- 🌐 [MCP Fellesskap](https://github.com/orgs/modelcontextprotocol/discussions) – Bli med i diskusjoner og bidra til fellesskapet
-- 🔒 [OWASP MCP Topp 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) – Sikkerhetsbeste praksis og risikoreduseringer
+**Nivå:** Middels. **Tid:** 20–40 minutter til å utforske denne oversikten og
+ressursene, utenom installasjon, nedlastinger og klargjøring av skytjenester.
 
+Bruk dette valgfrie siste trinnet etter database- og RAG-laboratoriene for å koble MCP
+servere til et vertsprogram:
+programmet som gjør serververktøy tilgjengelige for en AI-agent. Du trenger ikke
+en Azure-distribusjon eller en database som kjører for øvelsene her.
 
+Du bør allerede forstå klienter, servere, verktøy og trygg bruk av verktøy fra
+[grunnleggende konsepter](../01-CoreConcepts/README.md) og
+[sikkerhet](../02-Security/README.md). Hvis noen av disse begrepene er ukjente,
+bør du gå gjennom disse modulene først.
 
-## 🌟 Fellesskap og Støtte
+## Velg neste steg
 
-### Få Hjelp
+1. Følg veiledningen [Bruke MCP-servere i GitHub Copilot-appen](./01-copilot-app/README.md)
+   for å koble til en offentlig dokumentasjonsserver og en lokal kalkulator, og undersøk deretter
+   et faktisk verktøyresultat. Gjennomgangen tar 45–90 minutter, utenom oppsett.
+2. Sammenlign oppførselen til verten og serveren med den gjeldende spesifikasjonen. Et
+   vellykket verktøykall alene beviser ikke hvilken protokollversjon som ble brukt.
+3. Bruk ressursene nedenfor for å utforske en server som er relevant for arbeidet ditt. Gå gjennom
+   utgiveren, tillatelsene og sikkerhetsveiledningen før du kobler den til.
 
-- **Azure AI Discord**: [Bli med for eksperthjelp](https://discord.com/invite/ByRwuEEgH4)
-- **MCP Fellesskap**: [Bli med i bredere MCP diskusjoner](https://github.com/orgs/modelcontextprotocol/discussions)
+## Sjekk hva du har forstått
 
-## 🚀 Klar til å Starte?
+Før du fortsetter, forklar forskjellen mellom et AI-svar og et verktøyresultat.
+Et svar kan bli generert uten at en server kalles opp; et verktøyresultat
+viser et serverkall og dataene det returnerte.
 
-Begynn din reise med **[GitHub Copilot app](./01-copilot-app/README.md)**
+## Offisielle MCP-ressurser
 
----
+- 📘 [MCP-dokumentasjon](https://modelcontextprotocol.io/) –
+  Detaljerte veiledninger og brukerhåndbøker
+- 📜 [MCP-spesifikasjon (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
+  Protokollarkitektur og tekniske referanser
+- 🧑‍💻 [MCP-organisasjonen på GitHub](https://github.com/modelcontextprotocol) –
+  Åpen kildekode-SDK-er, verktøy og kodeeksempler
+- 🌐 [MCP-fellesskapet](https://modelcontextprotocol.io/community/communication) –
+  Delta i diskusjoner og bidra til fellesskapet
+- 🔒 [MCP-sikkerhetsveiledning for Azure](https://microsoft.github.io/mcp-azure-security-guide/mcp/)
+  Beste praksis for sikkerhet og risikoreduserende tiltak
 
-*Behersk disse med MCP med disse verktøyene for økt produktivitet og sømløs integrasjon.*
+## Fellesskap og støtte
+
+### Få hjelp
+
+- **Azure AI Discord**: [Bli med for å få støtte fra eksperter](https://discord.com/invite/ByRwuEEgH4)
+- **MCP-fellesskapet**: [Bli med i bredere MCP-diskusjoner](https://modelcontextprotocol.io/community/communication)
+
+## Fullfør reisen
+
+Etter gjennomgangen velger du en oppgave du vil forbedre med MCP, og identifiserer
+hvilke verktøy og data som er minimum nødvendig. Gå gjennom tillatelsene før du kobler til
+en server. Gå tilbake til [kursets startside](../README.md) for å gå gjennom et emne på nytt eller
+dele det du har lært med fellesskapet ovenfor.
 
 ---
 

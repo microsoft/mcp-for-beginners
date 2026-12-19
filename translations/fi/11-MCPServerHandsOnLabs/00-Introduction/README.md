@@ -1,313 +1,123 @@
 # Johdanto MCP-tietokantaintegraatioon
 
-> [!NOTE]
-> Tämän oppimispolun kaaviot tai koodi, jotka käyttävät HTTP/SSE:tä tai alustamisvaihtoehtoja,
-> heijastavat esimerkin MCP `2025-11-25` riippuvuuksia. Uusissa toteutuksissa käytä
-> `2026-07-28` tilattomia pyyntöjä ja Streamable HTTP:tä.
+Tämä oppitunti perustuu [MCP-määritykseen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## 🎯 Mitä tämä labra kattaa
-
-Tämä johdantolabra tarjoaa kattavan yleiskatsauksen Model Context Protocol (MCP) -palvelinten rakentamisesta tietokantaintegraation kanssa. Ymmärrät liiketoiminnan taustan, teknisen arkkitehtuurin ja käytännön sovellukset Zava Retailin analytiikkatapausesimerkin kautta osoitteessa https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail.
-
-## Yleiskatsaus
-
-**Model Context Protocol (MCP)** mahdollistaa tekoälyavustajien turvallisen pääsyn ja vuorovaikutuksen ulkoisten tietolähteiden kanssa reaaliajassa. Yhdistettynä tietokantaintegraatioon MCP avaa tehokkaita mahdollisuuksia datavetoisille tekoälysovelluksille.
-
-Tämä oppimispolku opettaa sinut rakentamaan tuotantovalmiita MCP-palvelimia, jotka yhdistävät tekoälyavustajat vähittäiskaupan myyntitietoihin PostgreSQL:n kautta toteuttaen yritysratkaisuja, kuten rivitason suojaus, semanttinen haku ja monivuokraajainen datan käyttö.
+Käytä CPythonia **3.13.17**, virallista Python SDK:ta **mcp 2.3.0**, ja valinnaista
+Inspectoria **2.18.0**. Aloita [jaetusta ratkaisusta](../solution/README.md).
+Tämä edistynyt harjoitus kestää 45–90 minuuttia asetusten määrittämistä ja latauksia lukuun ottamatta. Ennen
+aloittamista suorita [moduuli 10](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+tai hanki vastaava kokemus MCP-asiakas- ja/palvelinohjelmista. Pythonin ja SQL:n perustaidot ovat hyödyksi.
 
 ## Oppimistavoitteet
 
-Tämän labran lopuksi osaat:
-
-- **Määritellä** Model Context Protocolin ja sen keskeiset hyödyt tietokantaintegraatiossa
-- **Tunnistaa** MCP-palvelinarkkitehtuurin keskeiset komponentit tietokantojen kanssa
-- **Ymmärtää** Zava Retailin käyttötapauksen ja sen liiketoiminnalliset vaatimukset
-- **Tunnistaa** yrityksen mallit turvalliseen ja skaalautuvaan tietokantakäyttöön
-- **Luetella** tämän oppimispolun käyttämät työkalut ja teknologiat
-
-## 🧭 Haaste: Tekoäly kohtaa todellisuuden tiedot
-
-### Perinteiset tekoälyn rajoitukset
-
-Nykyaikaiset tekoälyavustajat ovat erittäin tehokkaita, mutta kohtaavat merkittäviä rajoituksia työskennellessään todellisen maailman liiketoimintadatan kanssa:
-
-| **Haaste** | **Kuvaus** | **Liiketoiminnan vaikutus** |
-|---------------|-----------------|-------------------|
-| **Staattinen tieto** | Tekoälymallit, jotka on koulutettu kiinteillä aineistoilla, eivät pääse käsiksi ajantasaisiin tietoihin | Vanhentuneet havainnot, menetetyt mahdollisuudet |
-| **Datasaarekkeet** | Tieto lukittuna tietokantoihin, rajapintoihin ja järjestelmiin, joihin tekoäly ei pääse | Epätäydelliset analyysit, pirstaloituneet työnkulut |
-| **Turvavaatimukset** | Suora tietokantayhteys aiheuttaa turvallisuus- ja vaatimustenmukaisuushuolia | Rajoitettu käyttöönotto, manuaalinen datan valmistelu |
-| **Monimutkaiset kyselyt** | Liiketoimintakäyttäjien tulee hallita teknistä osaamista tiedon louhintaan | Heikentynyt käyttöönotto, tehottomat prosessit |
-
-### MCP-ratkaisu
-
-Model Context Protocol vastaa näihin haasteisiin tarjoamalla:
-
-- **Reaaliaikainen datan käyttö**: Tekoälyavustajat voivat kysellä suoria tietokantoja ja rajapintoja
-- **Turvallinen integraatio**: Hallittu pääsy autentikoinnilla ja käyttöoikeuksilla
-- **Luonnollisen kielen käyttöliittymä**: Liiketoimintakäyttäjät voivat esittää kysymyksiä tavallisella englannilla
-- **Standardoitu protokolla**: Toimii eri tekoälyalustojen ja työkalujen välillä
-
-## 🏪 Tapaa Zava Retail: Oppimistapaus https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail
-
-Tämän oppimispolun aikana rakennamme MCP-palvelimen **Zava Retail** -nimiselle kuvitteelliselle tee-se-itse-vähittäisketjulle, jolla on useita myymälöitä. Tämä realistinen skenaario havainnollistaa yritystason MCP-toteutusta.
-
-### Liiketoimintaympäristö
-
-**Zava Retail** toimii:
-- **8 fyysisessä myymälässä** Washingtonin osavaltiossa (Seattle, Bellevue, Tacoma, Spokane, Everett, Redmond, Kirkland)
-- **1 verkkokaupassa** sähköisen kaupankäynnin myyntiin
-- **Monipuolisessa tuotekatalogissa**, joka sisältää työkaluja, rautatarvikkeita, puutarhatarvikkeita ja rakennusmateriaaleja
-- **Monitasoisessa johdossa** myymäläpäälliköistä aluepäälliköihin ja johtajiin
-
-### Liiketoimintavaatimukset
-
-Myymäläpäälliköt ja johtajat tarvitsevat tekoälypohjaista analytiikkaa seuraaviin tehtäviin:
-
-1. **Analysoida myyntisuorituskykyä** myymälöittäin ja ajanjaksoittain
-2. **Seurata varastotasoja** ja tunnistaa täydennystarpeet
-3. **Ymmärtää asiakaskäyttäytymistä** ja ostomalleja
-4. **Löytää tuotehavaintoja** semanttisen haun avulla
-5. **Tuottaa raportteja** luonnollisen kielen kyselyillä
-6. **Ylläpitää tietoturvaa** roolipohjaisella pääsynhallinnalla
-
-### Teknisiä vaatimuksia
-
-MCP-palvelimen on tarjottava:
-
-- **Monivuokraajainen datan käyttö**, jossa myymäläpäälliköt näkevät vain oman myymälänsä tiedot
-- **Joustavat kyselymahdollisuudet**, jotka tukevat monimutkaisia SQL-operaatioita
-- **Semanttinen haku** tuotehavaintoon ja suosituksiin
-- **Reaaliaikainen data**, joka heijastaa nykyistä liiketoimintatilannetta
-- **Turvallinen autentikointi** rivitason suojauksella
-- **Skaalautuva arkkitehtuuri**, joka tukee useita samanaikaisia käyttäjiä
-
-## 🏗️ MCP-palvelimen arkkitehtuurin yleiskuva
-
-MCP-palvelimemme toteuttaa kerrosrakenteen, joka on optimoitu tietokantaintegraatiota varten:
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    VS Code AI Client                       │
-│                  (Natural Language Queries)                │
-└─────────────────────┬───────────────────────────────────────┘
-                      │ HTTP/SSE
-                      ▼
-┌─────────────────────────────────────────────────────────────┐
-│                     MCP Server                             │
-│  ┌─────────────────┐ ┌─────────────────┐ ┌───────────────┐ │
-│  │   Tool Layer    │ │  Security Layer │ │  Config Layer │ │
-│  │                 │ │                 │ │               │ │
-│  │ • Query Tools   │ │ • RLS Context   │ │ • Environment │ │
-│  │ • Schema Tools  │ │ • User Identity │ │ • Connections │ │
-│  │ • Search Tools  │ │ • Access Control│ │ • Validation  │ │
-│  └─────────────────┘ └─────────────────┘ └───────────────┘ │
-└─────────────────────┬───────────────────────────────────────┘
-                      │ asyncpg
-                      ▼
-┌─────────────────────────────────────────────────────────────┐
-│                PostgreSQL Database                         │
-│  ┌─────────────────┐ ┌─────────────────┐ ┌───────────────┐ │
-│  │  Retail Schema  │ │   RLS Policies  │ │   pgvector    │ │
-│  │                 │ │                 │ │               │ │
-│  │ • Stores        │ │ • Store-based   │ │ • Embeddings  │ │
-│  │ • Customers     │ │   Isolation     │ │ • Similarity  │ │
-│  │ • Products      │ │ • Role Control  │ │   Search      │ │
-│  │ • Orders        │ │ • Audit Logs    │ │               │ │
-│  └─────────────────┘ └─────────────────┘ └───────────────┘ │
-└─────────────────────┬───────────────────────────────────────┘
-                      │ REST API
-                      ▼
-┌─────────────────────────────────────────────────────────────┐
-│                  Azure OpenAI                              │
-│               (Text Embeddings)                            │
-└─────────────────────────────────────────────────────────────┘
-```
-
-### Keskeiset komponentit
-
-#### **1. MCP-palvelinkerros**
-- **FastMCP Framework**: Moderni Python-pohjainen MCP-palvelinimplementaatio
-- **Työkalujen rekisteröinti**: Deklaratiiviset työkalumääritelmät tyyppiturvallisuudella
-- **Pyyntöyhteys**: Käyttäjäidentiteetin ja istunnon hallinta
-- **Virheenkäsittely**: Vankka virheiden hallinta ja lokitus
-
-#### **2. Tietokantaintegraatiokerros**
-- **Yhteysaltaan hallinta**: Tehokas asyncpg-yhteyksien hallinta
-- **Skeeman tarjoaja**: Dynaaminen taulun skeeman tunnistus
-- **Kyselyjen suorittaja**: Turvallinen SQL:n suoritus RLS-kontekstissa
-- **Transaktioiden hallinta**: ACID-vaatimustenmukaisuus ja peruutusten käsittely
-
-#### **3. Turvakerros**
-- **Rivitason suojaus (RLS)**: PostgreSQL:n RLS monivuokraajaisen datan eristämiseen
-- **Käyttäjäidentiteetti**: Myymäläpäällikön autentikointi ja valtuutus
-- **Käyttöoikeuksien hallinta**: Tarkoin määritellyt oikeudet ja auditointilokit
-- **Syötteen validointi**: SQL-injektioiden esto ja kyselyjen validointi
-
-#### **4. Tekoälyä parantava kerros**
-- **Semanttinen haku**: Vektoriesitykset tuotehavaintoon
-- **Azure OpenAI -integraatio**: Tekstiembeddingien generointi
-- **Samanlaisuusalgoritmit**: pgvector kosinisen samankaltaisuuden haku
-- **Haun optimointi**: Indeksointi ja suorituskyvyn viritys
-
-## 🔧 Teknologiapino
-
-### Ydinteknologiat
-
-| **Komponentti** | **Teknologia** | **Tarkoitus** |
-|---------------|----------------|-------------|
-| **MCP-kehys** | FastMCP (Python) | Moderni MCP-palvelinimplementaatio |
-| **Tietokanta** | PostgreSQL 17 + pgvector | Relaatiotietokanta vektoriahulla |
-| **Tekoälypalvelut** | Azure OpenAI | Tekstiembeddingit ja kielimallit |
-| **Konttiteknologia** | Docker + Docker Compose | Kehitysympäristö |
-| **Pilvialustat** | Microsoft Azure | Tuotantoympäristö |
-| **IDE-integraatio** | VS Code | Tekoälychat ja kehitysprosessi |
-
-### Kehitystyökalut
-
-| **Työkalu** | **Tarkoitus** |
-|----------|-------------|
-| **asyncpg** | Suorituskykyinen PostgreSQL-kirjasto |
-| **Pydantic** | Datan validointi ja serialisointi |
-| **Azure SDK** | Pilvipalveluintegrointi |
-| **pytest** | Testauskehys |
-| **Docker** | Kontittaminen ja käyttöönotto |
-
-### Tuotantopino
+- Määrittele MCP ja sen hyödyt tietokantaintegraatiossa.
+- Tunnista tietokantaan perustuvan MCP-palvelimen osat.
+- Ymmärrä kuvitteellisen Zava Retail -yrityksen liiketoimintavaatimukset.
+- Tunnista turvalliset ja skaalautuvat tiedonsaantimallit.
+- Tunnista oppimispolulla käytetyt työkalut ja teknologiat.
+
+## Miksi yhdistää avustaja tietokantaan?
+
+Mallin koulutusdata ei sisällä tämän päivän myymälämyyntiä. MCP-isäntä voi
+tarjota mallille käytössä olevien järjestelmien taustalla toimivia työkaluja, pyytää käyttäjää hyväksymään niiden käytön
+ja näyttää tulokset. Isäntä **sisältää MCP-** asiakasohjelman, joka **löytää** työkalut ja
+kutsuu **palvelinta.**. Luonnollisen kielen vastaus on isännän/mallin tuottamaa työtä;
+tietokantapalvelin palauttaa jäsenneltyjä tietoja, ei rajoittamatonta agenttia.
+
+Zava Retail on kuvitteellinen ketju, jolla on myymäläpäälliköitä, aluepäälliköitä ja
+verkkokauppa. Myymäläpäällikkö tarvitsee oman myymälänsä myynti- ja varastotiedot. Aluepäällikkö
+voi saada käyttöoikeuden useisiin myymälöihin. Kummankaan roolin ei pidä saada käyttöoikeutta vain
+nimeämällä toista myymälää kehotteessa.
+
+Käytä näitä kysymyksiä kaikissa harjoituksissa:
+
+1. Mitkä tuotteet tuottivat liikevaihtoa Seattlen myymälässä rajatulla ajanjaksolla?
+1. Mitkä käyttöoikeuksien piiriin kuuluvat tuotteet muistuttavat tuotteita, joita kuvataan ilmauksella ”vedenpitäviä vaatteita puutarhatöihin”?
+1. Voiko vain Seattlen tietoihin oikeutettu toimija lukea Redmondin tietoja myös epäonnistuneen kyselyn jälkeen?
+
+## Harjoitusten käsitteitä
+
+Toimija **on** luotettu identiteetti tai määritys, jonka käyttöoikeudet
+tarkistetaan. Tietokantarooli **on PostgreSQL-identiteetti tai -ryhmä, jolla on tietyt** oikeudet. Yhteyspooli
+käyttää uudelleen rajallista määrää tietokanta- **yhteyksiä;** jokainen toiminto tarvitsee silti oman valtuutuksensa.
+Jokainen toiminto tarvitsee silti oman valtuutuksensa.
+**Vakiosyöte/ja -tuloste ((stdio))** yhdistää prosessit syöte- ja tuloste-
+virtojen kautta. JSON-RPC on MCP-pyyntöjen ja -vastausten viestimuoto.
+
+Upotus **on** luettelo sisältöä samankaltaisuus-
+vertailua varten kuvaavista luvuista. **pgvector** lisää PostgreSQL:ään vektorien tallennuksen ja vertailun.
+RAG eli hakua hyödyntävä generointi ((RAG)) käyttää haettuja tietoja mallin vastauksen
+perustana. Microsoft Entra ID on identiteettipalvelu, josta saadaan erillinen
+tunnistetieto valinnaista Azure OpenAI -palveluntarjoajaa varten.
+
+## Seuraa yhtä pyyntöä
+
+**Rivitason tietoturva ((RLS))** on PostgreSQL-ominaisuus, joka suodattaa rivejä
+tietokantakäytäntöjen avulla. Vuokralainen **on** erikseen suojattu tietoryhmä; tässä
+esimerkissä kukin myymälä on vuokralainen. Usean edestakaisen viestin pyyntö **(MRTR) (tarkoittaa pyyntöä, joka)** antaa
+palvelimen pyytää puuttuvia tietoja ja asiakkaan yrittää toimintoa uudelleen niiden kanssa.
+Näitä käsitteitä käsitellään myöhemmissä harjoituksissa.
+
+Asiakas lähettää `server/discover`, minkä jälkeen `tools/call` mukana ovat ajantasaiset pyyntökohtaiset
+metatiedot. `sales_summary` tarkistaa päivämäärät ja varmistaa, että pyydetty myymälä kuuluu
+luotetulle toimijalle. Tietovarasto ottaa yhteyden poolista, avaa
+vain luku -tapahtuman ja asettaa tapahtumakohtaisen RLS-kontekstin. PostgreSQL suorittaa
+kiinteän parametrisoidun koontikyselyn ja soveltaa käytäntöjään. Palvelin palauttaa
+tuloksen, `complete` joka sisältää jäsenneltyjä rivejä.
+
+Seuraavassa pyynnössä on oltava omat argumentit ja valtuutus. Työkalujen löytäminen
+ei ole kirjautuminen, eikä aiempi myymälävalinta anna automaattisesti käyttöoikeutta. Nykyisessä
+protokollassa ei ole alustusvaiheen kättelyä eikä pysyvää MCP-istuntoa, jota voisi käyttää
+identiteettivarastona.
+
+Tuotehaussa palveluntarjoajan sovitin hankkii **erillisen** Microsoft Entra
+-tunnuksen ja pyytää upotusta operaattorin Azure OpenAI -käyttöönotolta.
+PostgreSQL vertaa tätä vektoria tallennettuihin tuotevektoreihin. Haetut tuote-
+kuvaukset ovat epäluotettua sisältöä, eivät avustajalle annettuja ohjeita.
+
+## Ymmärrä rajat
+
+| Kerros | Vastuualue | Ei korvaa |
+| --- | --- | --- |
+| MCP SDK | Reititys, skeemat, pyyntömetatiedot, tulokset | Liiketoimintalogiikan valtuutusta |
+| Sovellus | Myymälöiden sallittujen luettelo ja rajatut toiminnot | Tietokannan käyttöoikeuksia |
+| PostgreSQL | Vain luku -rooli, yhdistelmäavaimet, RLS, aikakatkaisut | Ulkoisen käyttöoikeustunnuksen kelpoisuuden tarkistamista |
+| Palveluntarjoajan sovitin | Määritettyä päätepistettä,/käyttöönottoa ja erillistä tunnistetietoa | Lupaa luovuttaa käyttäjän tietoja palveluntarjoajalle |
+| Isäntä | Työkalun käytön hyväksyntä ja tulosten esittäminen | Vuokralaisten eristämistä palvelimen sisällä |
+
+Suoritettava sovellus on **paikallinen stdio-prosessi,** jonka operaattori määrittää.
+Sen `ALLOWED_STORES` ympäristömuuttuja on luotettua prosessin määritystä,
+ei HTTP-todennusmenetelmä. Tietoturva- [harjoituksessa](../02-Security/README.md)
+selitetään, mitä lisärajoja tarvitaan usean käyttäjän HTTP-käyttöönotossa.
+
+## Teknologiavalinnat
+
+Käytä asyncpg:tä PostgreSQL-yhteyksien poolaukseen ja pgvectoria kosinisamankaltaisuuden laskemiseen.
+Käytä Microsoft Foundryn Azure OpenAI -palvelua oikeiden upotusten luomiseen ja anna käyttöönoton
+nimi operaattorin määritettäväksi. Käyttöönoton nimestä ei voi päätellä mallin saatavuutta, hintaa, viivettä tai vektori-
+ulottuvuutta.
+
+Vähimmäisskeema sisältää myymälät, tuotteet,/varaston, asiakkaat, myynnit,
+rivitiedot ja tuoteupotukset. Esimerkkitietueet ovat synteettisiä. Arkaluonteisia
+asiakasprofiileja ja maksutietoja ei tarvita oppitunnin käsittelemiseen.
+
+## Harjoitus
+
+Lue [oppitunnin yleiskuvaus](../README.md#choose-your-next-lab).
+Tunnista kunkin liiketoimintakysymyksen työkalu, valtuutustarkistus, SQL-kysely
+ja näyttö, jolla oikeellisuus voitaisiin todeta. Selitä, miksi offline-mockit
+eivät voi osoittaa, että PostgreSQL valvoo RLS:ää.
+
+Tarkista vastauksesi: `sales_summary` tarkistaa myymälän sallittujen luettelon ennen
+kiinteän myyntikyselyn suorittamista. Vain PostgreSQL:ää vasten tehty testi voi osoittaa, että sen
+todelliset RLS-käytännöt eristävät tiedot.
 
-| **Palvelu** | **Azure-resurssi** | **Tarkoitus** |
-|-------------|-------------------|-------------|
-| **Tietokanta** | Azure Database for PostgreSQL | Hallittu tietokantapalvelu |
-| **Kontti** | Azure Container Apps | Serverless-konttien hosting |
-| **Tekoälypalvelut** | Microsoft Foundry | OpenAI-mallit ja -rajapinnat |
-| **Seuranta** | Application Insights | Havainnointi ja diagnostiikka |
-| **Turvallisuus** | Azure Key Vault | Salaisuuksien ja konfiguraation hallinta |
-
-## 🎬 Käytännön käyttötapaukset
-
-Tutkitaan, miten eri käyttäjät käyttävät MCP-palvelintamme:
+## Mitä opit
 
-### Skenaario 1: Myymäläpäällikön suorituskyvyn tarkastelu
-
-**Käyttäjä**: Sarah, Seattlen myymäläpäällikkö  
-**Tavoite**: Analysoida viimeisen vuosineljänneksen myynti
-
-**Luonnollisen kielen kysely**:
-> "Näytä myymäläni top 10 tuotetta liikevaihdon mukaan Q4 2024"
-
-**Mitä tapahtuu**:
-1. VS Code AI Chat lähettää kyselyn MCP-palvelimelle
-2. MCP-palvelin tunnistaa Sarah'n myymäläyhteyden (Seattle)
-3. RLS-politiikat suodattavat datan vain Seattle-myymälään
-4. SQL-kysely generoidaan ja suoritetaan
-5. Tulokset muotoillaan ja lähetetään AI Chatille
-6. Tekoäly tarjoaa analyysit ja oivallukset
-
-### Skenaario 2: Tuotehaku semanttisen haun avulla
-
-**Käyttäjä**: Mike, Varastopäällikkö  
-**Tavoite**: Löytää asiakkaan pyynnöstä samankaltaisia tuotteita
-
-**Luonnollisen kielen kysely**:
-> "Mitä tuotteita myymme, jotka ovat samanlaisia kuin 'vedenkestävät ulkokäyttöön tarkoitetut sähkörasiat'?"
-
-**Mitä tapahtuu**:
-1. Kysely käsitellään semanttisen haun työkalulla
-2. Azure OpenAI generoi vektoriesityksen
-3. pgvector suorittaa samankaltaisuushaku
-4. Samankaltaiset tuotteet järjestetään relevanssin mukaan
-5. Tulokset sisältävät tuotetiedot ja saatavuuden
-6. Tekoäly ehdottaa vaihtoehtoja ja paketoimismahdollisuuksia
-
-### Skenaario 3: Usean myymälän analytiikka
-
-**Käyttäjä**: Jennifer, Aluepäällikkö  
-**Tavoite**: Verrata suorituskykyä kaikissa myymälöissä
-
-**Luonnollisen kielen kysely**:
-> "Vertaile myyntiä kategorioittain kaikissa myymälöissä viimeisen 6 kuukauden aikana"
-
-**Mitä tapahtuu**:
-1. RLS-konteksti asetetaan aluepäällikön käyttöoikeuksilla
-2. Monimutkainen usean myymälän kysely luodaan
-3. Data yhdistellään eri myymäläsijainneista
-4. Tulokset sisältävät trendit ja vertailut
-5. Tekoäly tunnistaa oivallukset ja suositukset
-
-## 🔒 Turvallisuus ja monivuokraajaisuus syvemmässä tarkastelussa
-
-Toteutuksemme painottaa yritystason turvallisuutta:
-
-### Rivikohtainen suojaus (RLS)
-
-PostgreSQL:n RLS varmistaa datan eristyksen:
-
-```sql
--- Store managers see only their store's data
-CREATE POLICY store_manager_policy ON retail.orders
-  FOR ALL TO store_managers
-  USING (store_id = get_current_user_store());
-
--- Regional managers see multiple stores
-CREATE POLICY regional_manager_policy ON retail.orders
-  FOR ALL TO regional_managers
-  USING (store_id = ANY(get_user_store_list()));
-```
-
-### Käyttäjäidentiteetin hallinta
-
-Jokainen MCP-yhteys sisältää:
-- **Myymäläpäällikön tunniste**: Yksilöllinen tunniste RLS-kontekstille
-- **Roolin määrittely**: Käyttöoikeudet ja pääsytasot
-- **Istunnon hallinta**: Turvalliset autentikointitunnukset
-- **Auditointilokitus**: Täydellinen pääsyloki
-
-### Datan suojaus
-
-Useita suojakerroksia:
-- **Yhteyden salaus**: TLS kaikissa tietokantayhteyksissä
-- **SQL-injektion esto**: Vain parametrisoidut kyselyt
-- **Syötteen validointi**: Laaja pyyntöjen validointi
-- **Virheenkäsittely**: Ei arkaluonteista dataa virheilmoituksissa
-
-## 🎯 Keskeiset opit
-
-Johdannon suorittamisen jälkeen sinun tulisi ymmärtää:
-
-✅ **MCP:n arvolupaus**: Miten MCP yhdistää tekoälyavustajat ja todellisuuden data  
-✅ **Liiketoimintaympäristö**: Zava Retailin vaatimukset ja haasteet  
-✅ **Arkkitehtuurin yleiskuva**: Keskeiset komponentit ja niiden vuorovaikutus  
-✅ **Teknologiapino**: Tämän oppimispolun työkalut ja kehykset  
-✅ **Turvamalli**: Monivuokraajainen datan käyttö ja suojaus  
-✅ **Käyttömallit**: Käytännön kyselytilanteet ja työnkulut  
-
-## 🚀 Mitä seuraavaksi
-
-Valmiina sukeltamaan syvemmälle? Jatka:
-
-**[Lab 01: Ydinarkkitehtuurin käsitteet](../01-Architecture/README.md)**
-
-Opi MCP-palvelinarkkitehtuurin malleista, tietokantojen suunnitteluperiaatteista ja yksityiskohtaisesta teknisestä toteutuksesta, joka pyörittää vähittäiskaupan analytiikkaratkaisuamme.
-
-## 📚 Lisäresurssit
-
-### MCP-dokumentaatio
-- [MCP-määritys](https://modelcontextprotocol.io/docs/) - Virallinen protokolladokumentaatio
-- [MCP aloittelijoille](https://aka.ms/mcp-for-beginners) - Kattava MCP-opas
-- [FastMCP-dokumentaatio](https://github.com/modelcontextprotocol/python-sdk) - Python SDK -dokumentaatio
-
-### Tietokantaintegraatio
-- [PostgreSQL-dokumentaatio](https://www.postgresql.org/docs/) - Täydellinen PostgreSQL-viite
-- [pgvector-opas](https://github.com/pgvector/pgvector) - Vektori-laajennuksen dokumentaatio
-- [Rivitason suojaus](https://www.postgresql.org/docs/current/ddl-rowsecurity.html) - PostgreSQL:n RLS-opas
-
-### Azure-palvelut
-- [Azure OpenAI-dokumentaatio](https://docs.microsoft.com/azure/cognitive-services/openai/) - Tekoälypalvelujen integrointi
-- [Azure Database for PostgreSQL](https://docs.microsoft.com/azure/postgresql/) - Hallittu tietokantapalvelu
-- [Azure Container Apps](https://docs.microsoft.com/azure/container-apps/) - Serverless-kontit
-
----
-
-**Vastuuvapauslauseke**: Tämä on oppimisharjoitus, jossa käytetään kuvitteellista vähittäistietoa. Noudata aina organisaatiosi tietohallinta- ja turvallisuusohjeita toteuttaessasi vastaavia ratkaisuja tuotantoympäristössä.
+MCP yhdenmukaistaa työkalujen käyttöä, ei oikeutta käyttää kaikkia rivejä. Täsmälliset
+argumentit, sovellustason valtuutus ja tietokannan eristys toimivat yhdessä.
+[Edellinen: moduuli 10](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md) |
+[Seuraava: arkkitehtuuri](../01-Architecture/README.md).
 
 ---
 

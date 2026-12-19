@@ -1,111 +1,173 @@
-# HTTPS-suoratoisto Model Context Protocolin (MCP) kanssa
+# Streamable HTTP ja Model Context Protocol (MCP)
 
-Tässä luvussa annetaan kattava opas turvallisen, skaalautuvan ja reaaliaikaisen suoratoiston toteuttamiseen Model Context Protocolin (MCP) avulla käyttäen HTTPS:ää. Se käsittelee suoratoiston motivaatiota, käytettävissä olevia siirtomekanismeja, suoratoistettavan HTTP:n toteuttamista MCP:ssä, turvallisuuden parhaita käytäntöjä, siirtymää SSE:stä sekä käytännön ohjeita omien suoratoistavien MCP-sovellusten rakentamiseksi.
+Tämä oppitunti perustuu versioon [MCP&#45;määritys 2026&#45;07&#45;28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-> **Katse eteenpäin:** Tämä opetus kuvaa Streamable HTTP -toiminnallisuutta **MCP-määrittelyn 2025-11-25** mukaisesti, jossa istunto luodaan `initialize`-vaiheessa ja kiinnitetään `Mcp-Session-Id`-otsakkeella. Julkaisuehdokas `2026-07-28` poistaa kädenpuristuksen ja istunnon tunnuksen kokonaan, tehden jokaisesta pyynnöstä itsenäisen ja ohjattavissa mihin tahansa palvelininstanssiin ilman istuntokiinnityksiä. Katso lisätiedot kohdasta [What's Changing in MCP: The 2026-07-28 Release Candidate](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md).
+**Taso:** Aloittelija&#46; **Arvioitu kesto:** 45–90 minuuttia, käyttöönottoaika pois lukien&#46;
+**Esitiedot:** [stdio&#45;siirtotapa](../05-stdio-server/README.md) ja
+HTTP&#58;n perusteiden tuntemus&#46;
 
-## Siirtomekanismit ja suoratoisto MCP:ssä
+**Oppimispolku:** [Edellinen&#58; stdio&#45;siirtotapa](../05-stdio-server/README.md) |
+[Seuraava&#58; MCP Inspector](../13-mcp-inspector/README.md).
 
-Tässä osiossa tarkastellaan MCP:n eri saatavilla olevia siirtomekanismeja ja niiden roolia suoratoistomahdollisuuksien mahdollistamisessa reaaliaikaiseen viestintään asiakkaiden ja palvelimien välillä.
+Tällä oppitunnilla tutustutaan Streamable HTTP &#45;virtaustapaan&#46; Paikallisissa esimerkeissä käytetään
+HTTP&#58;tä loopback&#45;osoitteessa; etäkäyttöönotto edellyttää HTTPS&#58;ää, asianmukaista valtuutusta
+ja verkon hallintaa&#46; Tutustut siirtotapoihin, edistymisilmoituksiin ja
+siirtymiseen vanhemmasta HTTP&#43;SSE&#45;siirtotavasta&#46;
+
+## Mitä opit
+
+- Valitse käyttöönottoon joko stdio tai Streamable HTTP&#46;
+- Selitä pyyntökohtaisten edistymisilmoitusten toiminta&#46;
+- Suorita paikallinen HTTP&#45;esimerkki ja tunnista etäkäyttöönottoon tarvittavat hallintatoimet&#46;
+
+> [!NOTE]
+> Mukana toimitetut esimerkkiratkaisut on tehty versiolle **MCP&#45;määritys `2026-07-28`**.
+> Nykyiset Streamable HTTP &#45;pyynnöt ovat itsenäisiä
+> POST&#45;pyyntöjä, joissa on `MCP-Protocol-Version` ja `Mcp-Method` otsakkeet sekä
+> `Mcp-Name` tarvittaessa&#46; Katso
+> [MCP&#58;n muutokset&#58; 2026&#45;07&#45;28&#45;määritys](../../01-CoreConcepts/mcp-2026-07-28.md)
+> ennen kuin käytät näitä esimerkkejä uudessa toteutuksessa&#46;
+
+## Siirtomekanismit ja virtaus MCP&#58;ssä
+
+Tässä osiossa tarkastellaan MCP&#58;n eri siirtomekanismeja ja niiden roolia reaaliaikaisten asiakas&#45; ja palvelinyhteyksien virtausominaisuuksien mahdollistamisessa&#46;
 
 ### Mikä on siirtomekanismi?
 
-Siirtomekanismi määrittää, miten data vaihdetaan asiakkaan ja palvelimen välillä. MCP tukee useita siirtotyyppejä erilaisiin ympäristöihin ja vaatimuksiin:
+Siirtomekanismi määrittää, miten tietoja vaihdetaan asiakkaan ja palvelimen välillä&#46; MCP tukee useita siirtotyyppejä eri ympäristöjen ja vaatimusten tarpeisiin&#58;
 
-- **stdio**: Standarditulot ja -lähdöt, sopii paikallisiin ja komentorivityökaluihin. Yksinkertainen, mutta ei sovellu verkkosovelluksiin tai pilveen.
-- **SSE (Server-Sent Events)**: Mahdollistaa palvelimien työntää reaaliaikaisia päivityksiä asiakkaille HTTP:n yli. Hyvä verkkokäyttöliittymille, mutta rajoitettu skaalautuvuudessa ja joustavuudessa. MCP-määrittelyn 2025-06-18 version mukaan itsenäinen SSE-siirto on poistettu käytöstä ja korvattu "Streamable HTTP" -siirrolla.
-- **Streamable HTTP**: Moderni HTTP-pohjainen suoratoistosiirto, tukee ilmoituksia ja parempaa skaalautuvuutta. Suositellaan useimpiin tuotantosovelluksiin ja pilviympäristöihin.
+- **stdio**: Vakiosyöte/ja vakiotuloste, soveltuu paikallisille komentorivityökaluille&#46; Yksinkertainen, mutta ei sovellu verkko&#45; tai pilvipalveluille&#46;
+- **HTTP+SSE**: Vanha etäsiirtotapa, joka on MCP&#58;ssä vanhentunut `2025-03-26`
+    ja korvattu Streamable HTTP&#58;llä&#46; Älä käytä sitä uusissa toteutuksissa&#46;
+- **Streamable HTTP**: Nykyaikainen HTTP&#45;pohjainen virtauksen siirtotapa, joka tukee ilmoituksia ja skaalautuu paremmin&#46; Suositeltu useimpiin tuotanto&#45; ja pilviympäristöihin&#46;
 
 ### Vertailutaulukko
 
-Katso alla olevaa vertailutaulukkoa ymmärtääksesi eroja näiden siirtomekanismien välillä:
+Tutustu alla olevaan vertailutaulukkoon, jotta ymmärrät näiden siirtomekanismien erot&#58;
 
-| Siirto             | Reaaliaikaiset päivitykset | Suoratoisto | Skaalautuvuus | Käyttötapaus               |
-|-------------------|----------------------------|-------------|---------------|---------------------------|
-| stdio             | Ei                         | Ei          | Matala        | Paikalliset komentorivityökalut |
-| SSE               | Kyllä                      | Kyllä       | Keskitaso     | Web, reaaliaikaiset päivitykset |
-| Streamable HTTP   | Kyllä                      | Kyllä       | Korkea        | Pilvi, moniasiakas         |
+| Siirtotapa | Tila | Ilmoitukset | Tyypillinen käyttökohde |
+|---|---|---|---|
+| stdio | Nykyinen | Kyllä | Paikalliset aliprosessit |
+| HTTP+SSE | Vanhentunut | Kyllä | Vanhojen etätoteutusten yhteydessä |
+| Streamable HTTP | Nykyinen | Kyllä | Etä&#45; ja pilvipalvelimet |
 
-> **Vinkki:** Oikean siirron valinta vaikuttaa suorituskykyyn, skaalautuvuuteen ja käyttäjäkokemukseen. **Streamable HTTP** on suositeltava moderniin, skaalautuvaan ja pilviin valmiiseen sovellukseen.
+> **Vinkki:** Oikean siirtotavan valinta vaikuttaa suorituskykyyn, skaalautuvuuteen ja käyttökokemukseen&#46; **Streamable HTTP&#58;tä** suositellaan nykyaikaisiin, skaalautuviin ja pilvivalmiisiin sovelluksiin&#46;
 
-Huomaa aiemmissa luvuissa esitellyt stdio ja SSE ja miten tässä luvussa käsitellään suoratoistettavaa HTTP-siirtoa.
+Vakiomuotoiset siirtotavat ovat stdio ja Streamable HTTP&#46; HTTP&#43;SSE esiintyy
+vain vanhemmissa esimerkeissä&#46;
 
-## Suoratoisto: käsitteet ja motivaatio
+## Virtaus&#58; käsitteet ja perustelut
 
-Suoratoiston peruskäsitteiden ja motiivien ymmärtäminen on olennaista tehokkaiden reaaliaikaisten viestintäjärjestelmien toteuttamiseksi.
+Virtauksen peruskäsitteiden ja käyttötarkoitusten ymmärtäminen on olennaista tehokkaiden reaaliaikaisten viestintäjärjestelmien toteuttamisessa&#46;
 
-**Suoratoisto** on verkko-ohjelmoinnin tekniikka, joka mahdollistaa datan lähettämisen ja vastaanottamisen pieninä, hallittavina paloina tai tapahtumasarjana sen sijaan, että odotettaisiin koko vastauksen valmistumista. Tämä on erityisen hyödyllistä:
+**Virtaus** on verkkokehityksen tekniikka, jossa tietoja lähetetään ja vastaanotetaan pieninä, hallittavina paloina tai tapahtumien virtana sen sijaan, että odotettaisiin koko vastauksen valmistumista&#46; Tämä on erityisen hyödyllistä seuraavissa tilanteissa&#58;
 
-- Suurissa tiedostoissa tai aineistoissa.
-- Reaaliaikaisissa päivityksissä (esim. chat, etenemispalkit).
-- Pitkissä laskutoimituksissa, joissa halutaan pitää käyttäjä ajan tasalla.
+- Suuret tiedostot tai tietojoukot&#46;
+- Reaaliaikaiset päivitykset (esim&#46; keskustelut ja edistymispalkit).
+- Pitkään kestävät laskennat, joiden aikana käyttäjälle halutaan antaa tilannetietoja&#46;
 
-Tässä on suoratoistosta korkean tason tärkeimmät asiat:
+Tässä on yleiskatsaus virtaukseen&#58;
 
-- Data toimitetaan vaiheittain, ei kerralla.
-- Asiakas voi käsitellä dataa sitä mukaa kuin se saapuu.
-- Vähentää koettua viivettä ja parantaa käyttäjäkokemusta.
+- Tieto toimitetaan vähitellen, ei kerralla&#46;
+- Asiakas voi käsitellä tietoja niiden saapuessa&#46;
+- Vähentää koettua viivettä ja parantaa käyttökokemusta&#46;
 
-### Miksi käyttää suoratoistoa?
+### Miksi käyttää virtausta?
 
-Suoratoiston käyttämisen syyt ovat seuraavat:
+Virtauksen käyttöön on seuraavat syyt&#58;
 
-- Käyttäjä saa palautteen heti, ei vain lopussa.
-- Mahdollistaa reaaliaikaiset sovellukset ja reagoivat käyttöliittymät.
-- Verkko- ja laskentaresurssien tehokkaampi käyttö.
+- Käyttäjät saavat palautetta heti, eivät vasta lopuksi
+- Mahdollistaa reaaliaikaiset sovellukset ja responsiiviset käyttöliittymät
+- Verkko&#45; ja laskentaresurssien tehokkaampi käyttö
 
-### Yksinkertainen esimerkki: HTTP-suoratoistopalvelin ja asiakas
+### Esimerkki&#58; nykyinen MCP&#45; ja yleinen HTTP&#45;virtaus
 
-Tässä on yksinkertainen esimerkki suoratoiston toteuttamisesta:
+Python&#45;esimerkissä käytetään nykyistä MCP&#58;tä&#46; Alla oleva lyhyt Java WebFlux &#45;vertailuesimerkki
+on yleistä HTTP&#58;tä, **ei MCP&#45;toteutus**: sen GET&#45;päätepiste
+ei toteuta palveluiden etsintää, työkaluja tai pyyntömetatietoja&#46; Täydellisiä ja nykyisiä
+Java MCP &#45;toteutuksia varten käytä [palvelin&#45; ja asiakasopasta](solution/java/README.md),
+joka raportoi edistymisestä `calculate` työkalukutsun aikana&#46;
 
 #### Python
 
-**Palvelin (Python, FastAPI ja StreamingResponse):**
+**Palvelin (Python, virallista MCP HTTP &#45;sovellusta käyttäen):**
 
 ```python
-from fastapi import FastAPI
-from fastapi.responses import StreamingResponse
-import time
+"""Stateless MCP Streamable HTTP with request-scoped progress."""
 
-app = FastAPI()
+import asyncio
 
-async def event_stream():
-    for i in range(1, 6):
-        yield f"data: Message {i}\n\n"
-        time.sleep(1)
+from mcp.server import MCPServer
+from mcp.server.mcpserver import Context
+from mcp.server.transport_security import TransportSecuritySettings
 
-@app.get("/stream")
-def stream():
-    return StreamingResponse(event_stream(), media_type="text/event-stream")
+mcp = MCPServer("File processing")
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
+)
+
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
+
+
+app = mcp.streamable_http_app(
+    stateless_http=True, transport_security=security, host="127.0.0.1",
+)
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
-**Asiakas (Python, requests-kirjastolla):**
+**Asiakas (Python, virallista MCP&#45;asiakasta käyttäen):**
 
 ```python
-import requests
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
 
-with requests.get("http://localhost:8000/stream", stream=True) as r:
-    for line in r.iter_lines():
-        if line:
-            print(line.decode())
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
+
+
+async def main() -> None:
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
-Tämä esimerkki demonstroi palvelinta, joka lähettää sarjan viestejä asiakkaalle sitä mukaa kun ne ovat saatavilla sen sijaan, että odottaisi kaikkien viestien valmistumista.
-
-**Miten se toimii:**
-
-- Palvelin lähettää kukin viestin sitä mukaa kun se on valmis.
-- Asiakas vastaanottaa ja tulostaa jokaisen osan saapuessaan.
-
-**Vaateet:**
-
-- Palvelimen tulee käyttää suoratoistovastausta (esim. `StreamingResponse` FastAPI:ssa).
-- Asiakkaan tulee käsitellä vastaus suoratoistona (`stream=True` requestsissa).
-- Content-Type on tavallisesti `text/event-stream` tai `application/octet-stream`.
+Palvelin lähettää kolme edistymisilmoitusta ennen yhden täydellisen
+työkalutuloksen palauttamista&#46; SDK hallitsee POST&#45;vastauksen virtaa ja yhdistää edistymisen
+kutsun takaisinkutsuun&#46; Riippuvuutta `requests` tai FastAPIsta ei tarvita&#46;
 
 #### Java
 
-**Palvelin (Java, Spring Boot ja Server-Sent Events):**
+**Palvelin (Java, Spring Bootia ja Server&#45;Sent Events &#45;tapahtumia käyttäen):**
 
 ```java
 @RestController
@@ -140,7 +202,7 @@ public class CalculatorController {
 }
 ```
 
-**Asiakas (Java, Spring WebFlux WebClient):**
+**Asiakas (Java, Spring WebFlux WebClientiä käyttäen):**
 
 ```java
 @SpringBootApplication
@@ -168,234 +230,274 @@ public class CalculatorClientApplication implements CommandLineRunner {
 }
 ```
 
-**Java-toteutusmuistiinpanot:**
+**Java&#45;toteutuksen huomioita:**
 
-- Käyttää Spring Bootin reaktiivista pinoa `Flux`-suoratoistolla.
-- `ServerSentEvent` tarjoaa rakenteellisen tapahtumasuoratoiston tapahtumatyypeillä.
-- `WebClient` ja `bodyToFlux()` mahdollistavat reaktiivisen suoratoiston kulutuksen.
-- `delayElements()` simuloi tapahtumien välistä käsittelyaikaa.
-- Tapahtumilla voi olla tyyppejä (`info`, `result`) paremman asiakaskäsittelyn vuoksi.
+- Käyttää Spring Bootin reaktiivista pinoa ja `Flux` virtausta varten
+- `ServerSentEvent` tarjoaa rakenteisen tapahtumavirran, jossa on tapahtumatyypit
+- `WebClient` ja `bodyToFlux()` mahdollistaa reaktiivisen virran kulutuksen
+- `delayElements()` simuloi tapahtumien välistä käsittelyaikaa
+- Tapahtumilla voi olla tyypit (`info`, `result`) asiakkaan käsittelyn helpottamiseksi
 
-### Vertailu: Klassinen suoratoisto vs MCP-suoratoisto
+### Vertailu&#58; perinteinen virtaus ja MCP&#45;virtaus
 
-Eroja suoratoiston toiminnassa "klassisen" mallin ja MCP:n välillä voidaan kuvata seuraavasti:
+Perinteisen ja MCP&#45;virtauksen toimintatapojen erot voidaan esittää näin&#58;
 
-| Ominaisuus             | Klassinen HTTP-suoratoisto       | MCP-suoratoisto (Ilmoitukset)  |
-|-----------------------|---------------------------------|--------------------------------|
-| Päävastaus            | Osissa                          | Yksi kerralla lopussa           |
-| Etenemispäivitykset   | Lähetetään datan paloina        | Lähetetään ilmoituksina         |
-| Asiakkaan vaatimukset | Streaming pitää käsitellä       | Viestinkäsittelijä oltava       |
-| Käyttötapaus          | Suuret tiedostot, AI-tokenvirrat | Eteneminen, lokit, reaaliaikainen palaute |
-
-### Havaittuja keskeisiä eroja
-
-Lisäksi seuraavat keskeiset erot ovat huomionarvoisia:
-
-- **Viestintämalli:**
-  - Klassinen HTTP-suoratoisto: Käyttää yksinkertaista paloittain siirtoa datan lähettämiseen palasina
-  - MCP-suoratoisto: Käyttää rakenteellista ilmoitusjärjestelmää JSON-RPC-protokollalla
-
-- **Viesti-muoto:**
-  - Klassinen HTTP: Tekstipalat rivinvaihtoineen
-  - MCP: Rakenteelliset LoggingMessageNotification-objektit metatiedoin
-
-- **Asiakkaan toteutus:**
-  - Klassinen HTTP: Yksinkertainen asiakas, joka käsittelee suoratoistovastauksia
-  - MCP: Kehittyneempi asiakas viestinkäsittelijällä eri viestityyppien käsittelyyn
-
-- **Etenemispäivitykset:**
-  - Klassinen HTTP: Eteneminen on osa päävastausvirtaa
-  - MCP: Eteneminen lähetetään erillisinä ilmoitusviesteinä, päävastaus saapuu lopuksi
+| Ominaisuus                | Perinteinen HTTP&#45;virtaus         | MCP&#45;virtaus (Ilmoitukset)      |
+|------------------------|-------------------------------|-------------------------------------|
+| Päävastaus          | Paloiteltu                       | Yhtenäinen, lopussa                      |
+| Edistymispäivitykset       | Lähetetään tietolohkoina           | Lähetetään ilmoituksina               |
+| Asiakasvaatimukset    | Virta on käsiteltävä           | Pyyntökohtainen SDK&#58;n edistymisen takaisinkutsu      |
+| Käyttötapaus               | Suuret tiedostot, tekoälyn token&#45;virrat | Pyyntökohtainen edistyminen             |
 
 ### Suositukset
 
-Suosittelemme seuraavia asioita valitessasi klassisen suoratoiston (kuten yllä `/stream`-rajapinta) ja MCP-suoratoiston välillä.
+Valitse yleinen HTTP&#45;päätepiste, kuten Javan `/calculate`
+vertailuesimerkki, tai MCP asiakassopimuksen perusteella&#46; Yleinen päätepiste voi sopia
+yksinkertaisille tietovirroille; MCP&#58;n edistymisilmoituksilla voidaan raportoida
+pitkään kestävien työkalukutsujen tila pitäen lopputulos erillään&#46;
 
-- **Yksinkertaisiin suoratoistotarpeisiin:** Klassinen HTTP-suoratoisto on helpompi toteuttaa ja riittävä perussuoratoistoon.
+## Virtaus MCP&#58;ssä
 
-- **Monimutkaisiin, interaktiivisiin sovelluksiin:** MCP-suoratoisto tarjoaa rakenteellisemman lähestymistavan, jossa on rikkaampi metatietojen tuki sekä erottelu ilmoitusten ja lopullisen tuloksen välillä.
+MCP&#58;ssä työkalun lopullinen vastaus säilyy täydellisenä JSON&#45;RPC&#45;tuloksena&#46;
+Kun pyyntö on käynnissä, sen vastausvirta voi sisältää
+`notifications/progress` kyseisen pyynnön edistymistunnisteeseen yhdistettyjä viestejä&#46;
 
-- **AI-sovelluksiin:** MCP:n ilmoitusjärjestelmä on erityisen hyödyllinen pitkäkestoisissa AI-tehtävissä, joissa halutaan pitää käyttäjät ajan tasalla edistymisestä.
+### Näin se toimii
 
-## Suoratoisto MCP:ssä
+Päätulos lähetetään edelleen yhtenä vastauksena&#46; Käsittelyn aikana voidaan kuitenkin lähettää erillisiä ilmoituksia, jotka päivittävät asiakasta reaaliajassa&#46; Asiakkaan on pystyttävä käsittelemään ja näyttämään nämä ilmoitukset&#46;
 
-Olet jo nähnyt suosituksia ja vertailuja klassisen suoratoiston ja MCP-suoratoiston eroista. Sukelletaan tarkemmin siihen, miten voit hyödyntää suoratoistoa MCP:ssä.
+### Harjoitus&#58; pyyntökohtaisen edistymisen vastaanotto
 
-On tärkeää ymmärtää, miten suoratoisto toimii MCP-kehyksessä, jotta voit rakentaa reagoivia sovelluksia, jotka tarjoavat reaaliaikaista palautetta käyttäjille pitkissä toiminnoissa.
+Käynnistä [paikallinen Python&#45;palvelin](./solution/python/README.md)&#46; Tämä asiakas
+käyttää mukana toimitettua `process_files` työkalua sen sijaan, että olettaisi ulkoisen
+isännöidyn palvelun tukevan nykyistä määritystä&#46; Tietoja ei poistu loopback&#45;osoitteesta&#46;
 
-MCP:ssä suoratoisto ei tarkoita päävastauksen lähettämistä paloittain, vaan **ilmoitusten** lähettämistä asiakkaalle sen ajan, kun työkalu käsittelee pyyntöä. Nämä ilmoitukset voivat sisältää etenemispäivityksiä, lokeja tai muita tapahtumia.
+Asenna SDK, kun CPython 3&#46;13&#46;17 ja virtuaaliympäristö ovat käytössä&#58;
 
-### Miten se toimii
+```sh
+python -m pip install "mcp==2.3.0"
+```
 
-Pääasema lähetetään edelleen yhtenä vastauksena. Kuitenkin ilmoituksia voidaan lähettää erillisinä viesteinä prosessoinnin aikana, jolloin asiakas saa reaaliaikaiset päivitykset. Asiakkaan on pystyttävä käsittelemään ja näyttämään nämä ilmoitukset.
+Tallenna tämä nimellä `progress_client.py` ja suorita `python progress_client.py`:
+
+```python
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
+
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
+
+
+async def main() -> None:
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+Saat kolme kasvavaa edistymispäivitystä, joita seuraa koko tiedostotulos&#46;
+Skripti tarkistaa `is_error` sillä työkalu voi epäonnistua, vaikka HTTP&#45;pyyntö onnistuu&#46;
+Edistyminen liittyy tähän POST&#45;vastaukseen; pysyvää protokollaistuntoa,
+erillistä GET&#45;virtaa tai istuntotunnistetta ei tarvita&#46;
 
 ## Mikä on ilmoitus?
 
-Mainitsimme "ilmoitus" – mitä se tarkoittaa MCP:n kontekstissa?
+Mainitsimme ”ilmoituksen”&#46; Mitä se tarkoittaa MCP&#58;n yhteydessä?
 
-Ilmoitus on palvelimen lähettämä viesti asiakkaalle, joka tiedottaa etenemisestä, tilasta tai muista tapahtumista pitkän prosessin aikana. Ilmoitukset parantavat läpinäkyvyyttä ja käyttäjäkokemusta.
+Ilmoitus on JSON&#45;RPC&#45;viesti, jolla ei ole `id` eikä se
+saa vastausta&#46; MCP käyttää ilmoituksia edistymiseen, peruutukseen ja
+muihin yksisuuntaisiin tapahtumiin&#46;
 
-Esimerkiksi asiakas voi lähettää ilmoituksen heti, kun palvelimen kanssa on tehty alkuperäinen kädenpuristus.
+MCP&#58;ssä `2026-07-28` ei ole alustuskättelyä eikä
+`notifications/initialized`&#46; SDK lähettää pyyntömetatiedot erikseen
+jokaisessa toiminnossa&#46;
 
-Ilmoitus näyttää JSON-viestinä tältä:
-
-```json
-{
-  jsonrpc: "2.0";
-  method: string;
-  params?: {
-    [key: string]: unknown;
-  };
-}
-```
-
-Ilmoitukset kuuluvat MCP:n aihepiiriin nimeltä ["Logging"](https://modelcontextprotocol.io/specification/draft/server/utilities/logging).
-
-> **Poistumisilmoitus:** MCP-määrittelyn 2026-07-28 julkaisuehdokas merkitsee Logging-primitiivin poistuvaksi ja suosii `stderr`-käyttöä stdio-siirroissa sekä OpenTelemetryä rakenteelliseen havaittavuuteen. Logging toimii edelleen versiossa 2025-11-25 ja ainakin vuoden ajan minkä tahansa virallisen poiston jälkeen. Katso lisätietoja kohdasta [What's Changing in MCP: The 2026-07-28 Release Candidate](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md).
-
-Jotta lokitus toimii, palvelimen täytyy ottaa se käyttöön ominaisuutena näin:
+JSON&#45;viesti&#45;ilmoitus näyttää tältä&#58;
 
 ```json
 {
-  "capabilities": {
-    "logging": {}
+  "jsonrpc": "2.0",
+  "method": "notifications/progress",
+  "params": {
+    "progressToken": "request-42",
+    "progress": 1,
+    "total": 3,
+    "message": "Processed file 1"
   }
 }
 ```
 
-> [!NOTE]
-> Käytetystä SDK:sta riippuen lokitus saattaa olla oletuksena käytössä tai se täytyy erikseen aktivoida palvelimen asetuksissa.
+Asiakas antaa edistymistunnisteen käynnistävän pyynnön metatiedoissa&#46;
+Käytä SDK&#58;n edistymisen takaisinkutsuja tunnisteiden manuaalisen muodostamisen sijaan&#46;
+Edistyminen ei ole pyyntöön kuulumaton kanava, vaan se liittyy aktiiviseen pyyntöön&#46;
+Käytä diagnostiikkaan stderr&#45;tulostetta stdio&#45;siirtotavassa tai rakenteista havainnointia, kuten
+OpenTelemetryä, älä vanhentunutta protokollan Logging&#45;ominaisuutta&#46;
 
-Ilmoituksia on erilaisia:
+## Ilmoitusten toteuttaminen MCP&#58;ssä
 
-| Taso       | Kuvaus                          | Esimerkkikäyttö                |
-|------------|--------------------------------|-------------------------------|
-| debug      | Yksityiskohtainen debug-tieto  | Funktioiden sisään-/uloskulut  |
-| info       | Yleiset informatiiviset viestit| Toiminnon etenemispäivitykset |
-| notice     | Normaaleja, mutta merkittäviä tapahtumia | Asetusmuutokset          |
-| warning    | Varoitusolosuhteet             | Poistuvien ominaisuuksien käyttö |
-| error      | Virhetilanteet                | Toimintavirheet               |
-| critical   | Kriittiset tilat              | Järjestelmän osakomponentin viat |
-| alert      | Toimenpiteitä vaaditaan heti  | Tiedon korruptio havaittu     |
-| emergency  | Järjestelmä ei ole käyttökelpoinen | Täydellinen järjestelmän vika |
+Ilmoitusten toteuttaminen MCP&#58;ssä edellyttää, että sekä palvelin että asiakas määritetään käsittelemään reaaliaikaisia päivityksiä&#46; Näin sovellus voi antaa käyttäjille välitöntä palautetta pitkään kestävien toimintojen aikana&#46;
 
-## Ilmoitusten toteuttaminen MCP:ssä
+### Palvelinpuoli&#58; ilmoitusten lähettäminen
 
-Ilmoitusten toteuttamiseksi MCP:ssä sinun tulee konfiguroida sekä palvelin- että asiakaspuolet käsittelemään reaaliaikaisia päivityksiä. Tämä mahdollistaa sovelluksesi tarjoavan välitöntä palautetta käyttäjille pitkissä toiminnoissa.
-
-### Palvelinpuoli: Ilmoitusten lähettäminen
-
-Aloitetaan palvelinpuolelta. MCP:ssä määrittelet työkalut, jotka voivat lähettää ilmoituksia pyyntöjä käsitellessään. Palvelin käyttää konteksti-oliota (yleensä `ctx`) lähettääkseen viestejä asiakkaalle.
+Aloitetaan palvelinpuolelta&#46; MCP&#58;ssä määritellään työkaluja, jotka voivat lähettää ilmoituksia pyyntöjen käsittelyn aikana&#46; Palvelin käyttää kontekstioliota (yleensä `ctx`) viestien lähettämiseen asiakkaalle&#46;
 
 #### Python
 
 ```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    await ctx.info("Processing file 1/3...")
-    await ctx.info("Processing file 2/3...")
-    await ctx.info("Processing file 3/3...")
-    return TextContent(type="text", text=f"Done: {message}")
+from mcp.server.mcpserver import Context
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
 ```
 
-Edellisessä esimerkissä `process_files`-työkalu lähettää kolme ilmoitusta asiakkaalle käsitellessään kutakin tiedostoa. `ctx.info()`-metodia käytetään informatiivisten viestien lähettämiseen.
+Työkalu `process_files` ilmoittaa edistymisestä tiedostoja käsitellessään&#46;
+`ctx.report_progress(...)` lähettää `notifications/progress`; siinä ei käytetä
+vanhentunutta lokituksen takaisinkutsua&#46;
 
-Lisäksi ilmoitusten käyttöönottoa varten varmista, että palvelimesi käyttää suoratoistosiirtoa (kuten `streamable-http`) ja että asiakkaasi toteuttaa viestinkäsittelijän ilmoitusten käsittelemiseksi. Näin otat palvelimessa käyttöön `streamable-http`-siirron:
+Pidä HTTP&#45;vastausvirtaus käytössä edistymisen varalta ja anna
+`progress_callback` työkalua kutsuttaessa&#46; Mukana toimitettu palvelin käynnistetään näin&#58;
 
 ```python
-mcp.run(transport="streamable-http")
+# app was built with stateless_http=True and Host/Origin checks.
+import uvicorn
+uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
 #### .NET
 
 ```csharp
-[Tool("A tool that sends progress notifications")]
-public async Task<TextContent> ProcessFiles(string message, ToolContext ctx)
+using System.ComponentModel;
+using ModelContextProtocol;
+using ModelContextProtocol.Server;
+
+[McpServerToolType]
+public sealed class FileTools
 {
-    await ctx.Info("Processing file 1/3...");
-    await ctx.Info("Processing file 2/3...");
-    await ctx.Info("Processing file 3/3...");
-    return new TextContent
+    [McpServerTool, Description("A tool that sends progress notifications")]
+    public static async Task<string> ProcessFiles(
+        string message,
+        IProgress<ProgressNotificationValue> progress,
+        CancellationToken cancellationToken)
     {
-        Type = "text",
-        Text = $"Done: {message}"
-    };
+        for (int i = 1; i <= 3; i++)
+        {
+            progress.Report(new ProgressNotificationValue
+            {
+                Progress = i,
+                Total = 3,
+                Message = $"Processing file {i}/3..."
+            });
+            await Task.Delay(500, cancellationToken);
+        }
+
+        return $"Done: {message}";
+    }
 }
 ```
 
-Tässä .NET-esimerkissä `ProcessFiles`-työkalu on koristeltu `Tool`-attribuutilla ja lähettää kolme ilmoitusta asiakkaalle tiedostoja käsitellessään. `ctx.Info()`-metodia käytetään informatiivisten viestien lähettämiseen.
+Tässä &#46;NET&#45;esimerkissä `ProcessFiles` työkalu on merkitty määritteellä `[McpServerTool]` ja se lähettää asiakkaalle kolme edistymisilmoitusta käsitellessään kutakin tiedostoa&#46; SDK lisää `IProgress<ProgressNotificationValue>` parametrin automaattisesti (sitä ei näy työkalun syöteskeemassa), ja jokainen `progress.Report(...)` kutsu lähettää asiakkaalle `notifications/progress` viestin&#46;
 
-Ilmoitusten käyttöönottoa varten .NET MCP -palvelimellasi varmista, että käytät suoratoistosiirtoa:
+Voit ottaa ilmoitukset käyttöön &#46;NET MCP &#45;palvelimessasi varmistamalla, että käytät Streamable HTTP &#45;siirtotapaa `ModelContextProtocol.AspNetCore` paketista&#58;
 
 ```csharp
-var builder = McpBuilder.Create();
-await builder
-    .UseStreamableHttp() // Enable streamable HTTP transport
-    .Build()
-    .RunAsync();
+var builder = WebApplication.CreateBuilder(args);
+builder.Configuration["AllowedHosts"] = "localhost;127.0.0.1;[::1]";
+builder.WebHost.UseUrls("http://127.0.0.1:5000");
+
+builder.Services
+    .AddMcpServer()
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithTools<FileTools>();
+
+var app = builder.Build();
+app.Use(async (context, next) =>
+{
+    var origin = context.Request.Headers.Origin;
+    if (origin.Count > 0 &&
+        (origin.Count != 1 || !string.Equals(origin[0],
+            $"{context.Request.Scheme}://{context.Request.Host}", StringComparison.OrdinalIgnoreCase)))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+    await next(context);
+});
+app.MapMcp("/mcp");
+app.Run();
 ```
 
-### Asiakaspuoli: Ilmoitusten vastaanottaminen
+### Asiakaspuoli&#58; ilmoitusten vastaanottaminen
 
-Asiakkaan täytyy toteuttaa viestinkäsittelijä, joka prosessoi ja näyttää ilmoitukset heti kun ne saapuvat.
+Asiakkaan on toteutettava viestinkäsittelijä ilmoitusten käsittelyä ja näyttämistä varten niiden saapuessa&#46;
 
 #### Python
 
-```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
-
-async with ClientSession(
-   read_stream, 
-   write_stream,
-   logging_callback=logging_collector,
-   message_handler=message_handler,
-) as session:
-```
-
-Edellisessä koodissa `message_handler`-funktio tarkistaa, onko saapuva viesti ilmoitus. Jos on, se tulostaa ilmoituksen; muuten käsittelee sen tavallisena palvelinviestinä. Huomaa myös, että `ClientSession` alustetaan `message_handler`illa käsittelemään saapuvia ilmoituksia.
+&#45;harjoituksen [asiakasohjelmassa](#exercise-consume-request-scoped-progress),
+`show_progress` käsitellään kutsun edistymistä&#46; Nimenomainen protokollatason etsintä määrittää
+palvelimen ominaisuudet ennen `call_tool`&#45;kutsua; SDK yhdistää päivitykset
+käynnistävään pyyntöön&#46;
 
 #### .NET
 
 ```csharp
-// Define a message handler
-void MessageHandler(IJsonRpcMessage message)
+using ModelContextProtocol;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+
+var transport = new HttpClientTransport(new()
 {
-    if (message is ServerNotification notification)
-    {
-        Console.WriteLine($"NOTIFICATION: {notification}");
-    }
-    else
-    {
-        Console.WriteLine($"SERVER MESSAGE: {message}");
-    }
-}
+    Endpoint = new Uri("http://127.0.0.1:5000/mcp")
+});
 
-// Create and use a client session with the message handler
-var clientOptions = new ClientSessionOptions
-{
-    MessageHandler = MessageHandler,
-    LoggingCallback = (level, message) => Console.WriteLine($"[{level}] {message}")
-};
+await using var client = await McpClient.CreateAsync(transport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 
-using var client = new ClientSession(readStream, writeStream, clientOptions);
-await client.InitializeAsync();
+// Handle progress notifications as they arrive
+var progress = new Progress<ProgressNotificationValue>(p =>
+    Console.WriteLine($"NOTIFICATION: {p.Progress}/{p.Total} {p.Message}"));
 
-// Now the client will process notifications through the MessageHandler
+var result = await client.CallToolAsync(
+    "process_files",
+    new Dictionary<string, object?> { ["message"] = "hello" },
+    progress);
+
+Console.WriteLine(result.Content.OfType<TextContentBlock>().First().Text);
 ```
 
-Tässä .NET-esimerkissä `MessageHandler`-funktio tarkistaa, onko viesti ilmoitus. Jos on, se tulostaa ilmoituksen; muuten käsittelee sen tavallisena palvelinviestinä. `ClientSession` alustetaan viestinkäsittelijällä `ClientSessionOptions` kautta.
+Tässä &#46;NET&#45;esimerkissä asiakas antaa `IProgress<ProgressNotificationValue>`
+käsittelijän parametrina kohteelle `CallToolAsync`&#46; SDK liittää pyyntöön edistymistunnisteen
+ja reitittää siihen täsmäävät `notifications/progress` viestit käsittelijälle&#46;
+Takaisinkutsujen ajoitus voi vaikuttaa tulosteen näkymisajankohtaan&#46; Muiden ilmoitustyyppien
+käsittelijän voi rekisteröidä kohteelle `client.RegisterNotificationHandler(...)`.
 
-Ilmoitusten käyttöönottoa varten varmista, että palvelimesi käyttää suoratoistosiirtoa (kuten `streamable-http`) ja asiakkaasi toteuttaa viestinkäsittelijän ilmoitusten käsittelemiseksi.
+Streamable HTTP&#58;tä käytettäessä pidä vastausvirtaus käytössä ja anna pyynnölle edistymisen
+takaisinkutsu&#46; Myös stdio tukee ilmoituksia&#46;
 
-## Etenemisilmoitukset ja skenaariot
+## Edistymisilmoitukset ja käyttötapaukset
 
-Tässä osiossa selitetään etenemisilmoitusten käsite MCP:ssä, miksi ne ovat tärkeitä ja miten ne voi toteuttaa Streamable HTTP:n avulla. Löydät myös käytännön tehtävän ymmärryksen vahvistamiseksi.
+Tässä osiossa selitetään MCP&#58;n edistymisilmoitusten käsite ja merkitys sekä niiden toteuttaminen Streamable HTTP&#58;llä&#46; Mukana on myös käytännön tehtävä, jonka avulla voit vahvistaa osaamistasi&#46;
 
-Etenemisilmoitukset ovat palvelimelta asiakkaalle lähetettäviä reaaliaikaisia viestejä pitkien toimintojen aikana. Sen sijaan, että odotettaisiin koko prosessin valmistumista, palvelin pitää asiakasta ajan tasalla nykytilanteesta. Tämä parantaa läpinäkyvyyttä, käyttäjäkokemusta ja helpottaa virheiden selvitystä.
+Edistymisilmoitukset ovat reaaliaikaisia viestejä, joita palvelin lähettää asiakkaalle pitkään kestävien toimintojen aikana&#46; Sen sijaan, että odotettaisiin koko prosessin valmistumista, palvelin pitää asiakkaan ajan tasalla nykyisestä tilasta&#46; Tämä parantaa läpinäkyvyyttä ja käyttökokemusta sekä helpottaa virheiden selvittämistä&#46;
 
 **Esimerkki:**
 
@@ -408,144 +510,129 @@ Etenemisilmoitukset ovat palvelimelta asiakkaalle lähetettäviä reaaliaikaisia
 
 ```
 
-### Miksi käyttää etenemisilmoituksia?
+### Edistymisilmoitusten toteuttaminen
 
-Etenemisilmoitukset ovat välttämättömiä monista syistä:
+Näin voit toteuttaa edistymisilmoitukset MCP&#58;ssä&#58;
 
-- **Parempi käyttäjäkokemus:** Käyttäjät näkevät päivityksiä työn edetessä, eivät vain lopussa.
-- **Reaaliaikainen palaute:** Asiakkaat voivat näyttää etenemis- tai lokipalkkeja, tehden sovelluksesta reagoivan.
-- **Helpompi virheiden selvitys ja valvonta:** Kehittäjät ja käyttäjät voivat nähdä, missä kohdassa prosessi on hidas tai jumissa.
+- **Palvelimella:** Käytä `ctx.report_progress(progress, total, message)` &#45;toimintoa
+  kunkin kohteen käsittelyn yhteydessä ennen lopputuloksen palauttamista&#46;
+- **Asiakkaalla:** Toteuta viestinkäsittelijä, joka vastaanottaa ja näyttää ilmoitukset niiden saapuessa&#46; Tämä käsittelijä erottaa ilmoitukset lopputuloksesta&#46;
 
-### Miten toteuttaa etenemisilmoituksia
+&#45; [harjoitus](#exercise-consume-request-scoped-progress) sisältää kokonaisen
+Python&#45;asiakasohjelman ja linkin sen palvelimeen&#46;
 
-Näin voit toteuttaa etenemisilmoituksia MCP:ssä:
+## Tietoturvahuomiot
 
-- **Palvelimella:** Käytä `ctx.info()` tai `ctx.log()` lähettääksesi ilmoituksia sitä mukaa kun kukin kohde käsitellään. Tämä lähettää viestin asiakkaalle ennen päävastauksen valmistumista.
-- **Asiakkaalla:** Toteuta viestinkäsittelijä, joka kuuntelee ja näyttää ilmoitukset saapuessaan. Tämä käsittelijä erottaa ilmoitukset ja lopullisen tuloksen.
+Tietoturvan tulee olla etusijalla kaikkien palvelinten toteutuksessa, etenkin käytettäessä HTTP&#45;pohjaisia siirtotapoja, kuten MCP&#58;n Streamable HTTP&#58;tä&#46;
 
-**Palvelinesimerkki:**
-
-
-#### Python
-
-```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    for i in range(1, 11):
-        await ctx.info(f"Processing document {i}/10")
-    await ctx.info("Processing complete!")
-    return TextContent(type="text", text=f"Done: {message}")
-```
-
-**Asiakas-esimerkki:**
-
-#### Python
-
-```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
-```
-
-## Turvallisuusseikat
-
-Turvallisuuden tulee olla ensisijainen tavoite minkä tahansa palvelimen toteuttamisessa, erityisesti käytettäessä HTTP-pohjaisia tiedonsiirtomenetelmiä, kuten Streamable HTTP:tä MCP:ssä.
-
-Kun toteutat MCP-palvelimia, joissa käytetään HTTP-pohjaisia tiedonsiirtoratkaisuja, turvallisuus on ensisijaisen tärkeää ja se vaatii huolellista tarkastelua useiden hyökkäysvektorien ja suojausmekanismien osalta.
+Kun MCP&#45;palvelimia toteutetaan HTTP&#45;pohjaisilla siirtotavoilla, tietoturva on ensisijaisen tärkeää&#46; Useita hyökkäyspintoja ja suojausmekanismeja on tarkasteltava huolellisesti&#46;
 
 ### Yleiskatsaus
 
-Turvallisuus on kriittinen tekijä, kun paljastetaan MCP-palvelimia HTTP:n välityksellä. Streamable HTTP tuo mukanaan uusia hyökkäyspintoja ja vaatii huolellisia asetuksia.
+Tietoturva on kriittisen tärkeää, kun MCP&#45;palvelimia tarjotaan HTTP&#58;n kautta&#46; Streamable HTTP tuo mukanaan uusia hyökkäyspintoja ja edellyttää huolellista määritystä&#46;
 
-Tässä muutamia keskeisiä turvallisuusseikkoja:
+Tässä on keskeisiä tietoturvahuomioita&#58;
 
-- **Origin-otsikon validointi**: Varmista aina `Origin`-otsikon oikeellisuus estääksesi DNS-omistuksen uudelleenohjauksen hyökkäykset.
-- **Localhost-sidonta**: Paikallisessa kehityksessä sitouta palvelimet `localhost`-osoitteeseen, jotta ne eivät ole julkisen internetin saavutettavissa.
-- **Todennus**: Toteuta todennus (esim. API-avaimet, OAuth) tuotantokäytössä.
-- **CORS**: Konfiguroi Cross-Origin Resource Sharing (CORS) -käytännöt pääsyn rajoittamiseksi.
-- **HTTPS**: Käytä HTTPS-protokollaa tuotannossa liikenteen salaamiseen.
+- **Host&#45; ja Origin&#45;otsakkeiden validointi**: Tarkista HTTP&#45;isäntä ja mahdollinen `Origin`
+  &#45;otsake siirtotavan vaatimusten mukaisesti DNS&#45;uudelleensidontahyökkäysten torjumiseksi&#46;
+  Origin&#45;tarkistukset eivät ole todennuskeino; muut kuin selainasiakkaat voivat jättää otsakkeen pois&#46;
+- **Sidonta loopback&#45;osoitteeseen**: Sido paikallisessa kehityksessä palvelu loopback&#45;osoitteeseen,
+  kuten `127.0.0.1` julkisen verkkoliittymän sijaan&#46;
+- **Todennus**: Toteuta todennus (esim&#46; API&#45;avaimilla tai OAuthilla) tuotantokäyttöönottoja varten&#46;
+- **CORS**: Määritä Cross&#45;Origin Resource Sharing &#45;käytäntö (CORS) käyttöoikeuksien rajoittamiseksi&#46;
+- **HTTPS**: Salaa liikenne käyttämällä tuotannossa HTTPS&#58;ää&#46;
 
-### Hyvät käytännöt
+### Parhaat käytännöt
 
-Lisäksi tässä on joitakin parhaita käytäntöjä, joita kannattaa noudattaa, kun toteutat turvallisuutta MCP-striimauspalvelimessasi:
+Seuraavassa on lisäksi parhaita käytäntöjä, joita kannattaa noudattaa MCP&#45;virtauspalvelimen tietoturvaa toteutettaessa&#58;
 
-- Älä koskaan luota saapuviin pyyntöihin ilman validointia.
-- Kirjaa ylös ja valvo kaikkia käyttöjä ja virheitä.
-- Päivitä riippuvuudet säännöllisesti tietoturvahaavoittuvuuksien paikkaamiseksi.
+- Älä koskaan luota saapuviin pyyntöihin validoimatta niitä&#46;
+- Valvo käyttöä ja virheitä kirjaamatta tunnistetietoja tai arkaluonteisia syötteitä&#46;
+- Päivitä riippuvuudet säännöllisesti tietoturva&#45;aukkojen korjaamiseksi&#46;
 
 ### Haasteet
 
-Turvallisuuden toteuttamisessa MCP-striimauspalvelimissa kohtaat seuraavia haasteita:
+MCP&#45;virtauspalvelinten tietoturvan toteutuksessa kohtaat seuraavia haasteita&#58;
 
-- Turvallisuuden ja kehityksen helppouden tasapainottaminen
-- Yhteensopivuuden varmistaminen eri asiakkaiden ympäristöjen kanssa
+- Tietoturvan ja kehityksen helppouden tasapainottaminen
+- Yhteensopivuuden varmistaminen erilaisten asiakasympäristöjen kanssa
 
+## Siirtyminen SSE&#58;stä Streamable HTTP&#58;hen
 
-## Päivitys SSE:stä Streamable HTTP:hen
-
-Sovelluksille, jotka käyttävät tämänhetkisesti Server-Sent Eventsiä (SSE), siirtyminen Streamable HTTP:hen tarjoaa parannettuja ominaisuuksia ja paremman pitkän aikavälin kestävyden MCP-toteutuksillesi.
+Jos sovelluksesi käyttävät vanhaa HTTP+SSE-siirtotapaa, siirry käyttämään Streamable
+HTTP:tä. Palvelimen lähettämät tapahtumat (SSE) säilyvät vastausmuotona Streamable HTTP:ssä.
 
 ### Miksi päivittää?
 
-Päivittämiseen SSE:stä Streamable HTTP:hen on kaksi vakuuttavaa syytä:
+Käytä etä-MCP-palvelimissa nykyaikaista Streamable HTTP:tä. SSE voi edelleen välittää
+edistymistietoja POST-vastauksessa; tämä ei ole syy pitäytyä vanhentuneessa
+erillisessä HTTP+SSE-siirtotavassa tai protokollaistunnossa.
 
-- Streamable HTTP tarjoaa paremman skaalautuvuuden, yhteensopivuuden ja rikkaamman ilmoitustuen kuin SSE.
-- Se on suositeltu tiedonsiirtoratkaisu uusille MCP-sovelluksille.
+### Siirtymisvaiheet
 
-### Siirtymisen vaiheet
+Näin siirryt HTTP+SSE:stä Streamable HTTP:hen:
 
-Näin voit siirtyä SSE:stä Streamable HTTP:hen MCP-sovelluksissasi:
-
-- **Päivitä palvelinkoodi** käyttämään `transport="streamable-http"` `mcp.run()` -kutsussa.
-- **Päivitä asiakaskoodi** käyttämään `streamablehttp_client` SSE-asiakkaan sijaan.
-- **Toteuta viestinkäsittelijä** asiakkaaseen ilmoitusten käsittelemiseksi.
-- **Testaa yhteensopivuus** olemassa olevien työkalujen ja työprosessien kanssa.
+- **Päivitä palvelin** tilattomaan HTTP-sovellukseen, joka on esitetty versionhallintaan sisällytetyssä ratkaisussa.
+- **Kiinnitä asiakas** versioon `2026-07-28` ja hae nimenomaisesti todelliset ominaisuudet.
+- **Liitä edistymiskäsittelijä** jokaiseen pitkäkestoiseen työkalukutsuun.
+- **Testaa siirtotason sopimus**: pyynnön metatiedot, reititysotsakkeet, täydelliset tulokset,
+  tukemattoman version virheet sekä Host-/ja Origin-tarkistukset.
 
 ### Yhteensopivuuden ylläpito
 
-On suositeltavaa ylläpitää yhteensopivuutta olemassa olevien SSE-asiakkaiden kanssa migraatioprosessin aikana. Tässä joitakin strategioita:
-
-- Voit tukea sekä SSE:tä että Streamable HTTP:tä käyttämällä molempia tiedonsiirtotapoja eri päätepisteissä.
-- Siirrä asiakkaat vähitellen uuteen tiedonsiirtotapaan.
+Nämä esimerkit hylkäävät vanhan neuvottelun sen sijaan, että siirtyisivät huomaamatta vanhempaan versioon.
+Siirrä asiakkaat ja palvelimet yhdessä. Jos erillistä tuotantoympäristön yhteensopivuus-
+päätepistettä tarvitaan, eristä se ja dokumentoi sen käytöstä poistaminen; se ei kuulu
+näihin nykyisen määrityksen mukaisiin esimerkkeihin.
 
 ### Haasteet
 
-Huolehdi seuraavista haasteista siirtymän aikana:
+Varmista, että käsittelet seuraavat haasteet siirtymisen aikana:
 
-- Kaikkien asiakkaiden päivittäminen
-- Ilmoitusten toimituserojen käsittely
+- Varmista, että kaikki asiakkaat päivitetään
+- Käsittele ilmoitusten toimitustapojen erot
 
-### Tehtävä: Rakenna oma MCP-striimaussovellus
+### Tehtävä: Rakenna oma suoratoistava MCP-sovellus
 
 **Tilanne:**
-Rakenna MCP-palvelin ja asiakas, missä palvelin käsittelee listan kohteita (esim. tiedostoja tai dokumentteja) ja lähettää ilmoituksen jokaisesta käsitellystä kohteesta. Asiakkaan tulee näyttää jokainen ilmoitus sitä mukaa kun se saapuu.
+Rakenna MCP-palvelin ja asiakas, jossa palvelin käsittelee luettelon kohteita (esimerkiksi tiedostoja tai asiakirjoja) ja lähettää ilmoituksen jokaisesta käsittelemästään kohteesta. Asiakkaan tulee näyttää kukin ilmoitus sen saapuessa.
 
 **Vaiheet:**
 
-1. Toteuta palvelintyökalu, joka käsittelee listan ja lähettää ilmoitukset jokaisesta kohteesta.
-2. Toteuta asiakas, jossa on viestinkäsittelijä ilmoitusten reaaliaikaiseen näyttämiseen.
-3. Testaa toteutus käynnistämällä sekä palvelin että asiakas ja seuraa ilmoituksia.
+1. Toteuta palvelintyökalu, joka käsittelee luettelon ja lähettää ilmoituksen jokaisesta kohteesta.
+2. Toteuta asiakas, joka näyttää päivitykset kutsukohtaisen edistymiskäsittelijän avulla.
+3. Testaa toteutuksesi suorittamalla sekä palvelin että asiakas ja seuraamalla ilmoituksia.
 
 [Ratkaisu](./solution/README.md)
 
-## Lisälukemista & Mitä seuraavaksi?
+## Yhteenveto
 
-Jatka matkasi MCP-striimauksen parissa ja laajenna osaamistasi. Tämä osio tarjoaa lisäresursseja ja ehdotettuja seuraavia askeleita kehittyneempien sovellusten rakentamiseen.
+Streamable HTTP lähettää itsenäisiä pyyntöjä ja voi palauttaa edistymis-
+ilmoituksia pyynnön käsittelyn aikana. Paikalliset loopback-esimerkit tarvitsevat
+lisätietoturvakontrolleja ennen etäkäyttöönottoa.
+
+## Testaa ymmärryksesi
+
+Minne pyyntökohtaiset edistymisilmoitukset saapuvat? Sen pyynnön vastausvirtaan,
+joka ne tuotti, ennen lopullista vastausta.
+
+## Lisälukemista ja seuraavat vaiheet
+
+Tässä osiossa on lisäresursseja ja ehdotuksia seuraaviksi vaiheiksi, joiden avulla voit jatkaa tutustumista MCP-suoratoistoon ja laajentaa osaamistasi kehittyneempien sovellusten rakentamisessa.
 
 ### Lisälukemista
 
-- [Microsoft: Johdanto HTTP-striimaukseen](https://learn.microsoft.com/aspnet/core/fundamentals/http-requests?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430#streaming)
-- [Microsoft: Server-Sent Events (SSE)](https://learn.microsoft.com/azure/application-gateway/for-containers/server-sent-events?tabs=server-sent-events-gateway-api&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
+- [Microsoft: HTTP-vastausvirtojen lukeminen .NETissä](https://learn.microsoft.com/dotnet/fundamentals/networking/http/httpclient#handle-an-http-response)
+- [Microsoft: Palvelimen lähettämät tapahtumat (SSE)](https://learn.microsoft.com/azure/application-gateway/for-containers/server-sent-events?tabs=server-sent-events-gateway-api&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
 - [Microsoft: CORS ASP.NET Coressa](https://learn.microsoft.com/aspnet/core/security/cors?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
-- [Python requests: Streaming Requests](https://requests.readthedocs.io/en/latest/user/advanced/#streaming-requests)
+- [Python requests: Suoratoistopyynnöt](https://requests.readthedocs.io/en/latest/user/advanced/#streaming-requests)
 
 ### Mitä seuraavaksi?
 
-- Kokeile rakentaa kehittyneempiä MCP-työkaluja, jotka käyttävät striimausta reaaliaikaiseen analytiikkaan, chattiin tai yhteisölliseen muokkaukseen.
-- Tutki MCP-striimauksen integrointia frontend-kehyksiin (React, Vue jne.) live-käyttöliittymäpäivityksiä varten.
-- Seuraavaksi: [AI Toolkitin käyttäminen VSCode:ssa](../07-aitk/README.md)
+- Kokeile rakentaa kehittyneempiä MCP-työkaluja, jotka käyttävät suoratoistoa reaaliaikaiseen analytiikkaan, chattiin tai yhteismuokkaukseen.
+- Tutustu MCP-suoratoiston integrointiin käyttöliittymäkehyksiin (kuten Reactiin ja Vueen) reaaliaikaisia käyttöliittymäpäivityksiä varten.
+- Seuraavaksi: [Virheiden jäljitys MCP Inspectorilla](../13-mcp-inspector/README.md).
+- Valinnainen: [Käytä Microsoft Foundry Toolkitia](../07-aitk/README.md).
 
 ---
 

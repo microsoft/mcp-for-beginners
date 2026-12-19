@@ -1,465 +1,234 @@
-# Sivutus ja suuret tulosjoukot MCP:ssä
+# Sivutus ja suuret tulosjoukot
 
-Kun MCP-palvelimesi käsittelee suuria tietojoukkoja - olipa kyse tuhansien tiedostojen, tietokantatietueiden tai hakutulosten listauksesta - tarvitset sivutusta muistin tehokkaaseen hallintaan ja responsiivisen käyttökokemuksen tarjoamiseen. Tämä opas kattaa miten sivutusta toteutetaan ja käytetään MCP:ssä.
+Tämä oppitunti perustuu versioon [MCP-määritys 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Miksi sivutus on tärkeää
+**Taso:** Keskitaso. **Arvioitu kesto:** 45–90 minuuttia, käyttöönottoa lukuun ottamatta
+ja latauksia. Käytä CPythonia `3.13.17` ja virallista `mcp` SDK:ta `2.3.0`.
 
-Ilman sivutusta suuret vastaukset voivat aiheuttaa:
+Suorita ennen aloittamista [käytännön toteutus](../README.md) tai ole
+tottunut käyttämään Python-asiakasta ja -palvelinta vakiosyötteen/ja vakiotulosteen kautta
+(`stdio`). Kursori on palvelimen antama kirjanmerkki seuraavalle sivulle;
+läpinäkymätön kursori on sellainen, jota asiakas käsittelee tulkitsemattomana arvona.
 
-- **Muistin loppuminen** - Miljoonien tietueiden lataaminen kerralla
-- **Hitaita vasteaikoja** - Käyttäjät odottavat, kun kaikki data latautuu
-- **Aikakatkais virheitä** - Pyynnöt ylittävät aikakatkaisurajat
-- **Huonoa tekoälyn suorituskykyä** - LLM:t kamppailevat massiivisen kontekstin kanssa
+Opi palauttamaan rajattuja sivuja, välittämään läpinäkymätön kursori, säilyttämään vakaa järjestys
+ja hylkäämään virheelliset kursorit. Suoritettava
+[palvelin](../../../../04-PracticalImplementation/pagination/server.py) ja [asiakas](../../../../04-PracticalImplementation/pagination/client.py) käyttävät virallista SDK:ta.
 
-MCP käyttää **kursori-pohjaista sivutusta** luotettavaan ja johdonmukaiseen tulosjoukkojen läpikäyntiin.
+## Miksi sivuttaa?
 
----
+Koko tietokannan tai hakemiston palauttaminen voi kuluttaa muistin loppuun, viivästyttää ensimmäistä
+hyödyllistä vastausta ja ylittää asiakkaan konteksti- tai pyyntöbudjetin. Nouda ja
+käsittele rajattu sivu kerrallaan.
 
-## Miten MCP:n sivutus toimii
-
-### Kurssori-käsite
-
-**Kurssori** on läpinäkymätön merkkijono, joka merkitsee sijaintiasi tulosjoukossa. Voit ajatella sitä kirjanmerkkinä pitkän kirjan sivuilla.
+MCP tukee kursorisivutusta kohteissa `tools/list`, `resources/list`,
+`prompts/list`, ja `resources/templates/list`. Sivu sisältää merkintöjä ja,
+jos sivuja on lisää, `nextCursor`. Asiakas lähettää täsmälleen tämän arvon
+`cursor` seuraavassa pyynnössä. Puuttuva tai null-arvoinen `nextCursor` päättää läpikäynnin.
 
 ```mermaid
 sequenceDiagram
     participant Client
     participant Server
-    
-    Client->>Server: työkalut/lista (ei kohdistinta)
-    Server-->>Client: työkalut [1-10], nextCursor: "abc123"
-    
-    Client->>Server: työkalut/lista (kohdistin: "abc123")
-    Server-->>Client: työkalut [11-20], nextCursor: "def456"
-    
-    Client->>Server: työkalut/lista (kohdistin: "def456")
-    Server-->>Client: työkalut [21-25], nextCursor: null (loppu)
+    Client->>Server: resources/list, no cursor
+    Server-->>Client: Items 001-004, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 005-008, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 009-012, no nextCursor
 ```
 
-### Sivutus MCP-menetelmissä
+## Suorita koko esimerkki
 
-Nämä MCP-menetelmät tukevat sivutusta:
+Käytä tästä hakemistosta Pythonia `3.13.17`:
 
-| Menetelmä | Palauttaa | Kurssorin tuki |
-|--------|---------|----------------|
-| `tools/list` | Työkalumääritelmät | ✅ |
-| `resources/list` | Resurssimääritelmät | ✅ |
-| `prompts/list` | Kehote-määritelmät | ✅ |
-| `resources/templates/list` | Resurssipohjat | ✅ |
-
----
-
-## Palvelimen toteutus
-
-### Python (FastMCP)
-
-```python
-from mcp.server import Server
-from mcp.types import Tool, ListToolsResult
-import math
-
-app = Server("paginated-server")
-
-# Simuloitu suuri tietoaineisto
-ALL_TOOLS = [
-    Tool(name=f"tool_{i}", description=f"Tool number {i}", inputSchema={})
-    for i in range(100)
-]
-
-PAGE_SIZE = 10
-
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    """List tools with pagination support."""
-    
-    # Purkaa kursorin saadakseen aloitusindeksin
-    start_index = 0
-    if cursor:
-        try:
-            start_index = int(cursor)
-        except ValueError:
-            start_index = 0
-    
-    # Hae tulossivu
-    end_index = min(start_index + PAGE_SIZE, len(ALL_TOOLS))
-    page_tools = ALL_TOOLS[start_index:end_index]
-    
-    # Laske seuraava kursori
-    next_cursor = None
-    if end_index < len(ALL_TOOLS):
-        next_cursor = str(end_index)
-    
-    return ListToolsResult(
-        tools=page_tools,
-        nextCursor=next_cursor
-    )
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r ..\samples\python\requirements-test.txt
+python client.py
+python -m pytest -q ..\samples\python\tests
 ```
 
-### TypeScript
+Asiakas käynnistää oman aliprosessinsa ja tulostaa kaikkien kahdentoista kohteen nimet JSON-muodossa.
+Testikokonaisuus kattaa tämän luettelon, tyhjän kursorin testifixturen, välimuistilaboratorion
+ja käytännön Python-esimerkin.
+Etsi `"items": ["Item 001", ... "Item 012"]` ja
+`"supported_versions"` joissa on `2026-07-28`. Tarkka JSON tulostetaan
+yhdelle riville. Lopeta aikaisin painamalla Ctrl+C.
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { ListToolsResultSchema } from "@modelcontextprotocol/sdk/types.js";
+Jos PowerShell estää aktivoinnin, käytä sen sijaan tulkkia suoraan:
+`.\.venv\Scripts\python.exe -m pip install -r ..\samples\python\requirements-test.txt`,
+sitten `.\.venv\Scripts\python.exe client.py` ja
+`.\.venv\Scripts\python.exe -m pytest -q ..\samples\python\tests` asennuksen jälkeen
+. Jos tuonti epäonnistuu, tarkista, että asennuskomento onnistui
+aktiivisessa ympäristössä.
 
-const server = new Server({
-  name: "paginated-server",
-  version: "1.0.0"
-});
+**Windowsin vianmääritys:** Palvelun etsintä voi aikakatkaista, vaikka käytössä olisi
+`PYTHONUNBUFFERED=1`. Jos asiakas tai testit aikakatkaisevat odottaessaan kohdetta
+`server/discover`, tarkista Python- ja `mcp` versiot ja kirjaa virhe muistiin;
+äläkä oleta, että luettelo käytiin läpi.
 
-// Simuloitu suuri tietojoukko
-const ALL_TOOLS = Array.from({ length: 100 }, (_, i) => ({
-  name: `tool_${i}`,
-  description: `Tool number ${i}`,
-  inputSchema: { type: "object", properties: {} }
-}));
+Luettelo on julkinen, muuttumaton ja tarkoituksella pieni: siinä on kaksitoista resurssia,
+joita tarjotaan neljän kohteen sivuina. Se ei havainnollista tietokannan suorituskykyä tai
+käyttöoikeuksien hallintaa. Molemmat päätepisteet ovat paikallisia stdio-prosesseja, eivät etäpalveluita.
 
-const PAGE_SIZE = 10;
+## Toteutuksen ymmärtäminen
 
-server.setRequestHandler(ListToolsResultSchema, async (request) => {
-  // Dekoodaa kursori
-  let startIndex = 0;
-  if (request.params?.cursor) {
-    startIndex = parseInt(request.params.cursor, 10) || 0;
-  }
-  
-  // Hae sivu tuloksista
-  const endIndex = Math.min(startIndex + PAGE_SIZE, ALL_TOOLS.length);
-  const pageTools = ALL_TOOLS.slice(startIndex, endIndex);
-  
-  // Laske seuraava kursori
-  const nextCursor = endIndex < ALL_TOOLS.length ? String(endIndex) : undefined;
-  
-  return {
-    tools: pageTools,
-    nextCursor
-  };
-});
+### Palvelimen takaisinkutsut
+
+[server.py](../../../../04-PracticalImplementation/pagination/server.py) käyttää SDK:n matalan tason `on_list_resources` takaisinkutsua
+koska sen täytyy hallita sivutusta nimenomaisesti. Takaisinkutsu on funktio, jota
+SDK kutsuu pyynnön saapuessa. Tämä takaisinkutsu saa sivutusparametrit
+ja palauttaa arvon `ListResourcesResult`. SDK lisää palvelimen
+tiedot ja välimuistivihjeet: private tarkoittaa, ettei tulos ole jaetun välimuistin käyttöön,
+ja nollakesto tarkoittaa, ettei tulosta pidä käyttää uudelleen tuoreena tuloksena.
+
+Palvelin tunnistaa vain täsmälleen ne kirjanmerkit, jotka se voi antaa luetteloversion
+mukaan `v1`. Se ei muunna mielivaltaista syötettä tarkistamattomaksi luetteloindeksiksi.
+Tyhjä, virheellinen, sallitun alueen ulkopuolinen tai vanhentunut kursori palauttaa `-32602`
+(`Invalid Params`)-arvon sen sijaan, että sivutus aloitettaisiin hiljaisesti uudelleen ensimmäiseltä sivulta. Tämä
+palvelin ei koskaan anna `""`-arvoa, joten tässä tyhjä kursori on yksinkertaisesti sellainen, jota se ei
+antanut. Toinen palvelin voi antaa `""` arvon kelvollisena kursorina; katso
+[Tyhjän kursorin erottaminen puuttuvasta](#tell-an-empty-cursor-from-an-omitted-one).
+`resources/read` ratkaisee vain samassa luettelossa olevat URI:t; tuntematon
+kohde palauttaa myös `-32602`.
+
+Näiden kirjanmerkkien merkkijonoesitys ei ole asiakkaan rajapinta. Asiakkaat
+eivät saa jäsentää sitä, kasvattaa sen arvoa tai luoda omia kirjanmerkkejään.
+
+### Asiakkaan sivutus
+
+[client.py](../../../../04-PracticalImplementation/pagination/client.py) valitsee nykyisen protokollan ja lähettää
+`server/discover` pyynnön kysyäkseen, mitä palvelin tukee. SDK sisältää myös
+valmiiksi täytetyn etsintätuloksen, kun versio valitaan. Pelkkä paikallinen tulos
+ei todista, että palvelin vastaanotti pyynnön, joten asiakas tarkistaa ja
+käyttää todellista vastausta.
+
+Tämän jälkeen sivutus:
+
+1. Pyytää ensimmäistä sivua ilman kursoria.
+2. Käsittelee palautetut merkinnät ja lukee niiden resurssit.
+3. Välittää arvon `next_cursor` sellaisenaan takaisin.
+4. Pysähtyy vain, kun seuraavaa kursoria ei ole. Tarkistus on `cursor is None`-muotoinen, joten
+   tyhjä merkkijono kursorina jatkaa sivutusta.
+5. Hylkää toistuvan kursorin loputtoman silmukan sijaan.
+
+Kohdassa `iter_pages(client)` oleva apufunktio [client.py](../../../../04-PracticalImplementation/pagination/client.py) toteuttaa vaiheet 1,
+3, 4 ja 5 ja tuottaa yhden sivun kerrallaan.
+
+Tämä pieni esimerkki kerää kahdentoista kohteen nimet helposti luettavaan tulosteeseen.
+Suurissa tietojoukoissa käsittele tai tuota kukin sivu silmukan sisällä sen sijaan, että
+säilyttäisit kaikki merkinnät. Rajoita myös sivujen kokonaismäärää, kulunutta aikaa ja jatkokäsittelyä varten tehtäviä
+resurssilukuja sovelluksesi budjetin mukaisesti.
+
+## Tyhjän kursorin erottaminen puuttuvasta
+
+Pyyntö ilman arvoa `cursor` pyytää ensimmäistä sivua. Pyyntö, jossa on
+`cursor: ""` arvo, pyytää palvelimen tyhjällä merkkijonolla nimeämää sivua.
+Nämä ovat eri pyyntöjä, joten käsittele niitä eri tavoin.
+
+Sivutusmääritys [sivutusmääritys](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination)
+sanoo:
+
+- Asiakkaiden **TÄYTYY** käsitellä kursoreita läpinäkymättöminä tunnisteina.
+- Tyhjä merkkijono on kelvollinen kursori, joten sitä **EI SAA** käsitellä tulosten
+  loppuna.
+- Asiakkaiden **PITÄISI** käsitellä puuttuvaa arvoa `nextCursor` tulosten loppuna.
+- Virheellisten kursorien **PITÄISI** johtaa virhekoodin sisältävään virheeseen `-32602`.
+- Asiakkaiden **EI SAA** olettaa sivukoon olevan kiinteä.
+
+Välimuistimääritys [välimuistimääritys](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching)
+lisää, että palvelinten **TÄYTYY** käyttää samaa arvoa `cacheScope` kaikilla tietyn luettelopyynnön vastaussivuilla
+.
+
+Harjoitus: vertaa Pythonissa kursoria arvoon `None`. `if not cursor` ja
+`if cursor:` käsittelevät molemmat arvon `""` merkityksessä ”ei enää sivuja”, jolloin sivutus pysähtyy ennenaikaisesti
+ja luettelon loppu jää huomaamatta. TypeScriptissä vertaa arvoon
+`undefined` sen sijaan, että tarkistaisit totuusarvon.
+
+Sivutustestit [sivutustestit](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) käyttävät pientä
+testipalvelinta, jonka ensimmäisen sivun `nextCursor` arvo on `""`. Testit tarkistavat jokaisen tapauksen
+erikseen:
+
+| Testi | Pyyntö | Mitä se osoittaa |
+| --- | --- | --- |
+| `test_omitted_cursor_requests_the_first_page` | Ei kursoria | Palvelin palauttaa ensimmäisen sivun, jonka `nextCursor` arvo on `""`, mikä tarkoittaa, että tuloksia on lisää. |
+| `test_empty_cursor_requests_the_page_it_names` | `cursor: ""` | Palvelin palauttaa toisen sivun ensimmäisen sijaan. |
+| `test_traversal_continues_past_an_empty_cursor` | `iter_pages` | Sivutus ei lähetä kursoria, sitten `""`, sitten `page-3`, palauttaa kaikki viisi kohdetta, ja jokaisella sivulla on sama `ttlMs` ja `cacheScope`. |
+| `test_empty_cursor_is_never_served_the_cached_first_page` | Välimuistissa oleva ensimmäinen sivu, sitten `cursor: ""` | SDK-asiakas tallensi välimuistiin vain sivun, jossa ei ollut kursoria. Silti `""` pyyntö saapui palvelimelle. |
+
+Voit tarkistaa testit itse muuttamalla arvon `if cursor is None` tiedostossa `iter_pages` arvoksi
+`if not cursor` ja suorittamalla testit. Sivutustesti epäonnistuu, koska vain ensimmäinen
+sivu haetaan. Palauta muutos sen jälkeen.
+
+## Valitse kursoristrategia
+
+| Tiedot | Sopiva lähestymistapa | Tärkeä rajoitus |
+| --- | --- | --- |
+| Muuttumaton luettelo | Täsmälliset versioidut kirjanmerkit | Hylkää vanhentuneet versiot |
+| Muuttuva taulukko | Vakaa avain ja tasatilanteen ratkaiseva lisäavain | Määritä lisäys- ja/poistokäyttäytyminen |
+| Tilannekuvaraportti, joka on kiinnitetty yhteen ajankohtaan | Tilannekuvan tunniste ja viimeinen avain | Vanhennuta säilytetyt tilannekuvat |
+| Yksityinen kysely | Tila suojataan ja sidotaan kutsujaan | Tarkista käyttöoikeudet uudelleen jokaisella sivulla |
+
+Kun riveillä on sama lajitteluarvo, tasatilanteen ratkaiseva lisäavain on toinen yksilöllinen arvo,
+kuten kohteen tunniste, joka antaa niille vakaan järjestyksen.
+
+Läpinäkymätön ei tarkoita salattua tai vaikeasti arvattavaa. Kursori ei ole tunnistautumistapa
+eikä oikeus lukea kohdetta. Base64 esittää tiedot tekstinä, ja se on helppo
+purkaa; se ei ole salausta. Pelkkä Base64 ei takaa eheyttä eikä
+luottamuksellisuutta. Jos tiedot ovat arkaluonteisia, sido kursorin tila varmennettuun
+kutsujaan, kyselyyn, lajittelujärjestykseen, tietojoukon versioon ja vanhenemisaikaan. Hylkää muokattu tai
+vanhentunut tila äläkä lisää kursoreihin salaisuuksia.
+
+Käytä tietokantojen kohdalla lajittelua, suodatusta ja sivurajoituksia tietolähteessä.
+Kaikkien rivien lataaminen ja niiden leikkaaminen sen jälkeen ei ratkaise muistipainetta.
+Älä oleta, että hakemiston läpikäyntijärjestys pysyy samana sivutuspyyntöjen välillä.
+
+## Käyttäytymisen tarkistaminen
+
+Protokollatestit [protokollatestit](../../../../04-PracticalImplementation/samples/python/tests/test_protocol.py) käyttävät todellisia SDK:n
+asiakkaita ja aliprosesseja. Ne varmistavat seuraavat asiat:
+
+- Kaikki kolme sivua ovat rajattuja, järjestyksessä, täydellisiä eivätkä mene päällekkäin.
+- Viimeisellä sivulla ei ole jatkokursoria.
+- Ensimmäisen sivun toistuva pyyntö antaa deterministisen tuloksen.
+- Virheelliset ja vanhentuneet kursorit epäonnistuvat sen sijaan, että ne palauttaisivat onnistuneelta näyttävän sivun.
+- Luetellut resurssit voidaan lukea; tuntemattomien resurssien lukeminen epäonnistuu.
+- Nykyiset tulostyypit ja välimuistikentät ovat mukana.
+
+Sivutustestit [sivutustestit](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) tarkistavat
+puuttuvat ja tyhjät merkkijonokursorit erikseen, kuten kuvataan kohdassa
+[Tyhjän kursorin erottaminen puuttuvasta](#tell-an-empty-cursor-from-an-omitted-one).
+Suorita tästä hakemistosta molemmat tiedostot:
+
+```powershell
+python -m pytest -q -p no:cacheprovider `
+  ..\samples\python\tests\test_protocol.py ..\samples\python\tests\test_pagination.py
 ```
 
-### Java (Spring MCP)
+Kun olet tehnyt [Inspector CLI:n käyttöönoton](../README.md#inspector-cli-setup), suorita:
 
-```java
-@Service
-public class PaginatedToolService {
-    
-    private static final int PAGE_SIZE = 10;
-    private final List<Tool> allTools;
-    
-    public PaginatedToolService() {
-        // Alusta suuri tietojoukko
-        this.allTools = IntStream.range(0, 100)
-            .mapToObj(i -> new Tool("tool_" + i, "Tool number " + i, Map.of()))
-            .collect(Collectors.toList());
-    }
-    
-    @McpMethod("tools/list")
-    public ListToolsResult listTools(@Param("cursor") String cursor) {
-        // Purkaa osoitin
-        int startIndex = 0;
-        if (cursor != null && !cursor.isEmpty()) {
-            try {
-                startIndex = Integer.parseInt(cursor);
-            } catch (NumberFormatException e) {
-                startIndex = 0;
-            }
-        }
-        
-        // Hae sivu tuloksia
-        int endIndex = Math.min(startIndex + PAGE_SIZE, allTools.size());
-        List<Tool> pageTools = allTools.subList(startIndex, endIndex);
-        
-        // Laske seuraava osoitin
-        String nextCursor = endIndex < allTools.size() ? String.valueOf(endIndex) : null;
-        
-        return new ListToolsResult(pageTools, nextCursor);
-    }
-}
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/read --uri catalog://items/012 --protocol-era modern
 ```
 
----
+Inspectorin listauskomento voi seurata kursoreita automaattisesti ja näyttää kaikki
+kaksitoista kohdetta. Käytä SDK-testejä yksittäisten neljän kohteen sivujen tarkasteluun.
 
-## Asiakaspuolen toteutus
+## Jatka oppimista
 
-### Python-asiakas
+**Tarkista:** Miksi asiakkaan on välitettävä arvo `nextCursor` takaisin muuttamatta? Palvelin
+määrittää kirjanmerkin merkityksen; sen luominen tai muuttaminen voi valita
+väärän sivun tai aiheuttaa virheellistä kursoria koskevan virheen.
 
-```python
-from mcp import ClientSession
-
-async def get_all_tools(session: ClientSession) -> list:
-    """Fetch all tools using pagination."""
-    all_tools = []
-    cursor = None
-    
-    while True:
-        result = await session.list_tools(cursor=cursor)
-        all_tools.extend(result.tools)
-        
-        if result.nextCursor is None:
-            break
-        cursor = result.nextCursor
-    
-    return all_tools
-
-# Käyttö
-async with client_session as session:
-    tools = await get_all_tools(session)
-    print(f"Found {len(tools)} tools")
-```
-
-### TypeScript-asiakas
-
-```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-
-async function getAllTools(client: Client): Promise<Tool[]> {
-  const allTools: Tool[] = [];
-  let cursor: string | undefined = undefined;
-  
-  do {
-    const result = await client.listTools({ cursor });
-    allTools.push(...result.tools);
-    cursor = result.nextCursor;
-  } while (cursor);
-  
-  return allTools;
-}
-
-// Käyttö
-const tools = await getAllTools(client);
-console.log(`Found ${tools.length} tools`);
-```
-
-### Laiskan latauksen malli
-
-Erittäin suurille tietojoukoille, lataa sivut tarpeen mukaan:
-
-```python
-class PaginatedToolIterator:
-    """Lazily iterate through paginated tools."""
-    
-    def __init__(self, session: ClientSession):
-        self.session = session
-        self.cursor = None
-        self.buffer = []
-        self.exhausted = False
-    
-    async def __anext__(self):
-        # Palauta puskurista, jos saatavilla
-        if self.buffer:
-            return self.buffer.pop(0)
-        
-        # Tarkista, olemmeko käyneet läpi kaikki sivut
-        if self.exhausted:
-            raise StopAsyncIteration
-        
-        # Hae seuraava sivu
-        result = await self.session.list_tools(cursor=self.cursor)
-        self.buffer = list(result.tools)
-        self.cursor = result.nextCursor
-        
-        if self.cursor is None:
-            self.exhausted = True
-        
-        if not self.buffer:
-            raise StopAsyncIteration
-        
-        return self.buffer.pop(0)
-    
-    def __aiter__(self):
-        return self
-
-# Käyttö - muistitehokas suurille aineistoille
-async for tool in PaginatedToolIterator(session):
-    process_tool(tool)
-```
-
----
-
-## Sivutus Resursseille
-
-Resurssit tarvitsevat usein sivutusta hakemistoihin tai suuriin tietojoukkoihin:
-
-```python
-from mcp.server import Server
-from mcp.types import Resource, ListResourcesResult
-import os
-
-app = Server("file-server")
-
-@app.list_resources()
-async def list_resources(cursor: str | None = None) -> ListResourcesResult:
-    """List files in directory with pagination."""
-    
-    directory = "/data/files"
-    all_files = sorted(os.listdir(directory))
-    
-    # Puretaan kursori (tiedoston indeksi)
-    start_index = int(cursor) if cursor else 0
-    page_size = 20
-    end_index = min(start_index + page_size, len(all_files))
-    
-    # Luodaan resurssilista tälle sivulle
-    resources = []
-    for filename in all_files[start_index:end_index]:
-        filepath = os.path.join(directory, filename)
-        resources.append(Resource(
-            uri=f"file://{filepath}",
-            name=filename,
-            mimeType="application/octet-stream"
-        ))
-    
-    # Lasketaan seuraava kursori
-    next_cursor = str(end_index) if end_index < len(all_files) else None
-    
-    return ListResourcesResult(
-        resources=resources,
-        nextCursor=next_cursor
-    )
-```
-
----
-
-## Kurssorin suunnittelustrategiat
-
-### Strategia 1: Indeksipohjainen (Yksinkertainen)
-
-```python
-# Kohdistin on vain indeksi
-cursor = "50"  # Aloita kohteesta 50
-```
-
-**Edut:** Yksinkertainen, tilattomuus
-**Haitat:** Tulokset voivat muuttua, jos kohteita lisätään/poistetaan
-
-### Strategia 2: ID-pohjainen (Vakaa)
-
-```python
-# Kohdistin on viimeksi nähty tunnus
-cursor = "item_abc123"  # Aloita tämän kohteen jälkeen
-```
-
-**Edut:** Vakaa, vaikka kohteet muuttuisivat
-**Haitat:** Vaatii järjestetyt ID:t
-
-### Strategia 3: Koodattu tila (Monimutkainen)
-
-```python
-import base64
-import json
-
-def encode_cursor(state: dict) -> str:
-    return base64.b64encode(json.dumps(state).encode()).decode()
-
-def decode_cursor(cursor: str) -> dict:
-    return json.loads(base64.b64decode(cursor).decode())
-
-# Kohdistin sisältää useita tila-kenttiä
-cursor = encode_cursor({
-    "offset": 50,
-    "filter": "active",
-    "sort": "name"
-})
-```
-
-**Edut:** Voi koodata monimutkaisen tilan
-**Haitat:** Monimutkaisempi, pidemmät kurssorimerkkijonot
-
----
-
-## Parhaat käytännöt
-
-### 1. Valitse sopivat sivukoot
-
-```python
-# Harkitse tietojen kokoa
-PAGE_SIZE_SMALL_ITEMS = 100   # Yksinkertainen metadata
-PAGE_SIZE_MEDIUM_ITEMS = 20   # Rikkaammat objektit
-PAGE_SIZE_LARGE_ITEMS = 5     # Monimutkainen sisältö
-```
-
-### 2. Käsittele virheelliset kurssorit sujuvasti
-
-```python
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    try:
-        start_index = int(cursor) if cursor else 0
-        if start_index < 0 or start_index >= len(ALL_TOOLS):
-            start_index = 0  # Nollaa alkuun
-    except (ValueError, TypeError):
-        start_index = 0  # Virheellinen kohdistin, aloita alusta
-    # ...
-```
-
-### 3. Sisällytä kokonaismäärä (valinnainen)
-
-```python
-return ListToolsResult(
-    tools=page_tools,
-    nextCursor=next_cursor,
-    # Jotkin toteutukset sisältävät kokonaissumman käyttöliittymän etenemistä varten
-    _meta={"total": len(ALL_TOOLS)}
-)
-```
-
-### 4. Testaa reunatapaukset
-
-```python
-async def test_pagination():
-    # Tyhjä tulosjoukko
-    result = await session.list_tools()
-    assert result.tools == []
-    assert result.nextCursor is None
-    
-    # Yksi sivu
-    result = await session.list_tools()
-    assert len(result.tools) <= PAGE_SIZE
-    
-    # Virheellinen kursori
-    result = await session.list_tools(cursor="invalid")
-    assert result.tools  # Pitäisi palauttaa ensimmäinen sivu
-```
-
----
-
-## Yleisiä sudenkuoppia
-
-### ❌ Palauta kaikki tulokset kerralla ja suorita sivutus asiakaspuolella
-
-```python
-# HUONO: Lataa kaiken muistiin
-@app.list_tools()
-async def list_tools() -> ListToolsResult:
-    all_tools = load_all_tools()  # 1 miljoona työkalua!
-    return ListToolsResult(tools=all_tools)
-```
-
-### ✅ Suorita sivutus datalähteellä
-
-```python
-# HYVÄ: Lataa vain tarvittavan
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    offset = int(cursor) if cursor else 0
-    tools = await db.query_tools(offset=offset, limit=PAGE_SIZE)
-    return ListToolsResult(tools=tools, nextCursor=...)
-```
-
----
-
-## Mitä seuraavaksi
-
-- [Moduuli 5.14 - Kontextitekniikka](../../05-AdvancedTopics/mcp-contextengineering/README.md)
-- [Moduuli 8 - Parhaat käytännöt](../../08-BestPractices/README.md)
-- [3.8 - MCP-palvelimesi testaus](../../03-GettingStarted/08-testing/README.md)
-
----
-
-## Lisäresurssit
-
-- [MCP-spesifikaatio - Sivutus](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Kurssori-pohjainen sivutus selitetty](https://slack.engineering/evolving-api-pagination-at-slack/)
-- [Python SDK:n sivutustestit](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+Olet käynyt läpi kolme rajattua sivua ja oppinut, ettei kursori ole
+käyttöoikeuksien myöntö. Palaa kohtaan [käytännön toteutus](../README.md)tai
+jatka aiheeseen [parhaat käytännöt](../../08-BestPractices/README.md) ja
+[tapaustutkimukset](../../09-CaseStudy/README.md). Saat lisätietoja kontekstinhallinnasta
+valinnaisesta oppitunnista [kontekstin suunnittelu](../../05-AdvancedTopics/mcp-contextengineering/README.md) .
 
 ---
 

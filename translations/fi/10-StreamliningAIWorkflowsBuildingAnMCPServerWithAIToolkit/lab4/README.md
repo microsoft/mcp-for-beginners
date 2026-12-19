@@ -1,209 +1,112 @@
-# 🐙 Moduuli 4: Käytännön MCP-kehitys - Räätälöity GitHub-clone-palvelin
+# Labra 4: GitHub- ja VS Code -työnkulun automatisointi
 
-![Duration](https://img.shields.io/badge/Duration-30_minutes-blue?style=flat-square)
-![Difficulty](https://img.shields.io/badge/Difficulty-Intermediate-orange?style=flat-square)
-![MCP](https://img.shields.io/badge/MCP-Custom%20Server-purple?style=flat-square&logo=github)
-![VS Code](https://img.shields.io/badge/VS%20Code-Integration-blue?style=flat-square&logo=visualstudiocode)
-![GitHub Copilot](https://img.shields.io/badge/GitHub%20Copilot-Agent%20Mode-green?style=flat-square&logo=github)
+Rakenna MCP-työkalut, jotka kloonaavat nimenomaisesti valtuutetun GitHub-tietovaraston ja avaavat
+tuloksena olevan kansion VS Codessa MCP SDK:n versiolla 2.3.0 **2.3.0**.
+Tämä oppitunti perustuu määritykseen [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+**Taso:** Keskitaso. **Kesto:** 45–90 minuuttia, asennusta, latauksia
+ja pilviresurssien käyttöönottoa lukuun ottamatta.
 
-> **⚡ Pikakäynnistys:** Rakenna tuotantovalmiiksi MCP-palvelin, joka automatisoi GitHub-repositorion kloonaamisen ja VS Code -integraation vain 30 minuutissa!
+## Oppimistavoitteet
 
-## 🎯 Oppimistavoitteet
+- Erota mallin aikomus käyttäjän valtuutuksesta.
+- Rajoita tiedostojärjestelmän ja prosessien käyttöä ennen työkalujen lisäämistä agenttiin.
+- Palauta tyypitettyjä tuloksia ja selkeitä suoritusvirheitä.
+- Testaa sivuvaikutuksia aiheuttavia työkaluja todellisten MCP-reittien kautta eristetyillä testiaineistoilla.
+- Erota paikallinen opetuskoodi todennetusta tuotantopalvelusta.
 
-Tämän laboratorion lopuksi osaat:
+## Esitiedot
 
-- ✅ Luoda räätälöidyn MCP-palvelimen aidolle kehitystyönkululle
-- ✅ Toteuttaa GitHub-repositorion kloonausominaisuuden MCP:n kautta
-- ✅ Integroida räätälöidyt MCP-palvelimet VS Codeen ja Agent Builderiin
-- ✅ Käyttää GitHub Copilot Agent Modea räätälöityjen MCP-työkalujen kanssa
-- ✅ Testata ja ottaa käyttöön räätälöityjä MCP-palvelimia tuotantoympäristöissä
+Suorita [Labrat 1–3](../README.md#learning-path). Asenna CPython **3.13.17**
+ja Git. Editorin käynnistäminen edellyttää lisäksi VS Codea tai VS Code
+Insidersiä sekä käyttäjän nimenomaista hyväksyntää. Virheenkorjauksessa käytetään valinnaista debugpy:tä
+**1.8.22** ja [Inspectoria **2.18.0**](../inspector/README.md).
+Testeissä ei tarvita mallipalvelun tilausta.
 
-## 📋 Esivaatimukset
+## Suunnittele työkalut
 
-- Laboratorioiden 1–3 suorittaminen (MCP-perusteet ja edistynyt kehitys)
-- GitHub Copilot -tilaus ([ilmainen rekisteröityminen saatavilla](https://github.com/github-copilot/signup))
-- VS Code Microsoft Foundry Toolkit- ja GitHub Copilot -laajennuksilla
-- Gitin asennus ja konfigurointi
+Lue [src/server.py](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/server.py). Se tarjoaa
+`git_clone_repo` ja `open_in_vscode`; kopioitu säätyökalu on poistettu.
+Työkalut palauttavat Pydantic-malleja, jotta asiakkaat saavat koneellisesti luettavaa tulostetta.
 
-## 🏗️ Projektin yleiskuvaus
+Operaattori (palvelinta käyttävä henkilö) määrittää erillisen, olemassa olevan
+`MCP_WORKSPACE`. Sallittujen arvojen luettelo on nimenomainen luettelo sallituista arvoista.
+Jokaisen pyydetyn kansion on sijaittava ratkaistuna sen sisällä. Kloonaaminen edellyttää lisäksi
+täsmällistä HTTPS-muotoista GitHub-URL-osoitetta tiedostossa `MCP_ALLOWED_REPOSITORIES`.
+Olemassa olevat kohteet hylätään. Git-prosessi ei hae aliprojekteja rekursiivisesti,
+ja sen aikakatkaisu on rajattu. Shelliä ei käytetä.
 
-### **Todellisen elämän kehityshaaste**
-Kehittäjinä käytämme usein GitHubia repositorioiden kloonaamiseen ja niiden avaamiseen VS Codessa tai VS Code Insidersissa. Tämä manuaalinen prosessi sisältää:
-1. Päätteeseen/komentokehotteeseen siirtymisen
-2. Halutun hakemiston valitsemisen
-3. `git clone` -komennon suorittamisen
-4. VS Coden avaamisen kloonatussa hakemistossa
+Projektin avaaminen on erillinen sivuvaikutus. Edellytä `MCP_ALLOW_EDITOR=1`
+ja luotettua natiivisuoritettavaa tiedostoa hakemistossa `MCP_VSCODE_EXE` tai
+`MCP_VSCODE_INSIDERS_EXE`. Työkalut eivät muunna mallin antamaa polkua
+shell-komennoksi eivätkä nojaa Windowsin tiedostokytköksiin.
 
-**Ratkaisumme MCP:llä yhdistää tämän yhdeksi älykkääksi komennoksi!**
+Esimerkiksi huomautus `destructiveHint: false` on kuvailevaa metatietoa, ei
+valtuutus. Todennettu käyttöönotto edellyttää silti käyttäjäkohtaisia
+käyttöoikeuksia ja vahvistusvaihetta ennen kloonaamista tai editorin käynnistämistä.
 
-### **Mitä rakennat**
-**GitHub Clone MCP Serverin** (`git_mcp_server`), joka tarjoaa:
+## Suorita esimerkki
 
-| Ominaisuus | Kuvaus | Hyöty |
-|------------|---------|-------|
-| 🔄 **Älykäs repositoriokloonaus** | Kloonaa GitHub-repositoriot validoinnilla | Automaattinen virheiden tarkistus |
-| 📁 **Älykäs hakemistonhallinta** | Tarkistaa ja luo hakemistot turvallisesti | Estää ylikirjoittamisen |
-| 🚀 **Monialustainen VS Code -integraatio** | Avaa projektit VS Code / Insiders -sovelluksissa | Saumaton kehitystyönkulun siirtymä |
-| 🛡️ **Vankka virheenkäsittely** | Käsittelee verkko-, käyttöoikeus- ja polkuongelmat | Tuotantovalmius ja luotettavuus |
+Noudata [esimerkin täsmällisiä asennusohjeita ja komentoja](code/github_mcp_server/README.md).
+Oletusarvoisesti työkalujen etsiminen toimii, mutta molemmat työkalut estävät sivuvaikutukset. Pidä tämä
+oletusasetus voimassa, kun tutustut Inspectorissa skeemoihin ja virhetuloksiin.
+Kokeile `git_clone_repo` HTTPS-muotoisella GitHub-URL-osoitteella ja uudella suhteellisella kansiolla
+ilman sallittujen arvojen luettelon määrittämistä. Odota virheilmoitusta, jonka mukaan tietovarasto ei ole
+luettelossa `MCP_ALLOWED_REPOSITORIES`; kloonausta ei pitäisi aloittaa.
 
----
+Lisää työpöydän Agent Builderiin tai Copilotin agenttitilaan paikallinen
+Streamable HTTP -päätepiste manuaalisesti tai määritä stdio-prosessi. Käytä vain
+kohdeprotokollaa tukevaa isäntäversiota ja hyväksy vain aiotut työkalut.
+Valitse tililläsi käytettävissä oleva malli; älä nojaa mallin nimeen
+vanhasta työpajasta.
 
-## 📖 Vaiheittainen toteutus
+Kun operaattori on määrittänyt työtilan, tietovarastojen sallittujen luettelon ja editorin,
+esimerkkikehote voisi olla:
 
-### Vaihe 1: Luo GitHub-agentti Agent Builderissa
-
-1. **Käynnistä Agent Builder** Microsoft Foundry Toolkit -laajennuksen kautta
-2. **Luo uusi agentti** seuraavilla asetuksilla:
-   ```
-   Agent Name: GitHubAgent
-   ```
-
-3. **Alusta räätälöity MCP-palvelin:**
-   - Siirry kohtaan **Tools** → **Add Tool** → **MCP Server**
-   - Valitse **"Create A new MCP Server"**
-   - Valitse **Python-malli** joustavimman toteutuksen vuoksi
-   - **Palvelimen nimi:** `git_mcp_server`
-
-### Vaihe 2: Määritä GitHub Copilot Agent Mode
-
-1. **Avaa GitHub Copilot** VS Codessa (Ctrl/Cmd + Shift + P → "GitHub Copilot: Open")
-2. **Valitse Agent Model** Copilotin käyttöliittymässä
-3. **Valitse Claude 3.7 -malli** paremman päättelykyvyn vuoksi
-4. **Ota MCP-integraatio käyttöön** työkalujen käyttöä varten
-
-> **💡 Vinkki:** Claude 3.7 tarjoaa paremman ymmärryksen kehitystyönkuluista ja virheiden käsittelymalleista.
-
-### Vaihe 3: Toteuta MCP-palvelimen ydintoiminnot
-
-**Käytä seuraavaa yksityiskohtaista kehotetta GitHub Copilot Agent Moden kanssa:**
-
-```
-Create two MCP tools with the following comprehensive requirements:
-
-🔧 TOOL A: clone_repository
-Requirements:
-- Clone any GitHub repository to a specified local folder
-- Return the absolute path of the successfully cloned project
-- Implement comprehensive validation:
-  ✓ Check if target directory already exists (return error if exists)
-  ✓ Validate GitHub URL format (https://github.com/user/repo)
-  ✓ Verify git command availability (prompt installation if missing)
-  ✓ Handle network connectivity issues
-  ✓ Provide clear error messages for all failure scenarios
-
-🚀 TOOL B: open_in_vscode
-Requirements:
-- Open specified folder in VS Code or VS Code Insiders
-- Cross-platform compatibility (Windows/Linux/macOS)
-- Use direct application launch (not terminal commands)
-- Auto-detect available VS Code installations
-- Handle cases where VS Code is not installed
-- Provide user-friendly error messages
-
-Additional Requirements:
-- Follow MCP 1.9.3 best practices
-- Include proper type hints and documentation
-- Implement logging for debugging purposes
-- Add input validation for all parameters
-- Include comprehensive error handling
+```text
+Clone the approved repository into a new lesson-project folder.
+Show the result and ask before opening that folder in the editor.
+Don't change, commit, push, or deploy anything in the cloned repository.
 ```
 
-### Vaihe 4: Testaa MCP-palvelimesi
+Työkalukehotteet eivät korvaa isännän pakottamaa vahvistusta. Älä anna
+tunnistetietoja äläkä suorita tätä kehotetta oikeaa tietovarastoa vasten automaattisen
+validoinnin aikana.
 
-#### 4a. Testaus Agent Builderissa
+## Testaa ilman ulkoisia muutoksia
 
-1. **Käynnistä virheenetsintäasetukset** Agent Builderissa
-2. **Määritä agenttisi järjestelmäkehotteella:**
+Suorita [moduulin juuren validointiympäristöstä](../README.md#install-and-test-the-complete-module):
 
-```
-SYSTEM_PROMPT:
-You are my intelligent coding repository assistant. You help developers efficiently clone GitHub repositories and set up their development environment. Always provide clear feedback about operations and handle errors gracefully.
-```
-
-3. **Testaa realistisilla käyttäjäskenaarioilla:**
-
-```
-USER_PROMPT EXAMPLES:
-
-Scenario : Basic Clone and Open
-"Clone {Your GitHub Repo link such as https://github.com/kinfey/GHCAgentWorkshop
- } and save to {The global path you specify}, then open it with VS Code Insiders"
+```powershell
+& $python -m pytest -q tests\test_tools.py tests\test_protocol.py
 ```
 
-![Agent Builder Testing](../../../../translated_images/fi/DebugAgent.81d152370c503241.webp)
+Git-testi luo ja kloonaa väliaikaisen paikallisen tietovaraston. Se korvaa vain
+GitHubin etäpalvelimen lähteen, joten Git ja tiedostojärjestelmä toimivat oikeasti
+testiaineiston sisällä. Editoritesti tallentaa natiiviprosessin täsmällisen käynnistyskutsun
+avaamatta sovellusta. Toistuva kohde, virheellinen URL-osoite, polun poistuminen sallitulta alueelta,
+käyttöoikeus- ja aikakatkaisutapaukset palauttavat selkeät virheet MCP:n kautta.
 
-**Odotetut tulokset:**
-- ✅ Kloonaus onnistuu ja polku vahvistetaan
-- ✅ VS Code käynnistyy automaattisesti
-- ✅ Selkeät virheilmoitukset virheellisissä tilanteissa
-- ✅ Reunakäsittelyt toimivat oikein
+Nämä testit eivät todista, että GitHubista voi kloonata tai että työpöydän graafinen käyttöliittymä toimii. Suorita tällaiset
+tarkistukset vain erillisellä luvalla omassa hakemistossa. Katso
+[tuotantorajan](../README.md#connect-and-deploy-safely) ohjeet ennen
+minkä tahansa prosesseja käynnistävän palvelun käyttöönottoa.
 
-#### 4b. Testaus MCP Inspectorissa
+## Tarkista ja selvitä ongelmat
 
+Miksi esimerkkikehote ei riitä valtuutukseksi? Malli voi pyytää
+työkalua, mutta palvelin valvoo työtilaa, URL-osoitteiden sallittujen arvojen luetteloa ja editorin
+valintaa; tuotantoisäntä tarvitsee lisäksi käyttäjäkohtaisen vahvistuksen. Jos kutsu
+hylätään hyväksynnän jälkeen, tarkista täsmällinen URL-osoite, olemassa oleva työtila ja
+suhteellinen kansio [esimerkin ohjeiden mukaan](code/github_mcp_server/README.md#troubleshooting).
 
-![MCP Inspector Testing](../../../../translated_images/fi/DebugInspector.eb5c95f94c69a8ba.webp)
+## Työpajan tulokset
 
----
-
-
-
-**🎉 Onnittelut!** Olet onnistuneesti luonut käytännöllisen, tuotantovalmiin MCP-palvelimen, joka ratkaisee aidon kehitystyönkulun haasteita. Räätälöity GitHub-clone-palvelimesi osoittaa MCP:n voiman kehittäjien tuottavuuden automatisoinnissa ja parantamisessa.
-
-### 🏆 Saavutuksesi:
-- ✅ **MCP-kehittäjä** - Luonut räätälöidyn MCP-palvelimen
-- ✅ **Työnkulun automaattinen sujuvoittaja** - Tehostanut kehitysprosesseja  
-- ✅ **Integraatioasiantuntija** - Yhdistänyt useita kehitystyökaluja
-- ✅ **Tuotantovalmius** - Rakentanut käyttöön otettavia ratkaisuja
-
----
-
-## 🎓 Workshopin suoritus: Matkasi Model Context Protocolin parissa
-
-**Arvoisa workshop-osallistuja,**
-
-Onnittelut, että olet suorittanut kaikki neljä moduulia Model Context Protocol -workshopissa! Olet kulkenut pitkän matkan Microsoft Foundry Toolkitin perusteiden ymmärtämisestä tuotantovalmiiden MCP-palvelinten rakentamiseen, jotka ratkaisevat aitoja kehityshaasteita.
-
-### 🚀 Oppimispolkusi yhteenveto:
-
-**[Moduuli 1](../lab1/README.md)**: Aloitit tutustumalla Microsoft Foundry Toolkitin perusteisiin, mallien testaamiseen ja ensimmäisen AI-agentin luomiseen.
-
-**[Moduuli 2](../lab2/README.md)**: Opin MCP-arkkitehtuurin, integroimaan Playwright MCP:n ja rakensit ensimmäisen selainautomaatiota hyödyntävän agentin.
-
-**[Moduuli 3](../lab3/README.md)**: Edistyit räätälöityjen MCP-palvelinten kehityksessä Weather MCP -palvelimen avulla ja hallitsit virheenetsintätyökalut.
-
-**[Moduuli 4](../lab4/README.md)**: Olet nyt soveltanut kaikkea käytännön GitHub-repositorioprosessin automatisointityökalun luomiseen.
-
-### 🌟 Hallitsemasi asiat:
-
-- ✅ **Microsoft Foundry Toolkit -ekosysteemi**: Malleja, agentteja ja integraatiomalleja
-- ✅ **MCP-arkkitehtuuri**: Asiakas-palvelin -suunnittelu, siirtoprotokollat ja turvallisuus
-- ✅ **Kehitystyökalut**: Playgroundista Inspectorin kautta tuotantoon käyttöönottoon
-- ✅ **Räätälöity kehitys**: Oma MCP-palvelin rakentaminen, testaus ja käyttöönotto
-- ✅ **Käytännön sovellukset**: Aidon työnkulun haasteiden ratkaiseminen tekoälyn avulla
-
-### 🔮 Seuraavat askeleesi:
-
-1. **Rakenna oma MCP-palvelin:** Käytä näitä taitoja automatisoidaksesi omat ainutlaatuiset työnkulut
-2. **Liity MCP-yhteisöön:** Jaa luomuksiasi ja opi muilta
-3. **Tutki edistynyttä integraatiota:** Yhdistä MCP-palvelimet yritysjärjestelmiin
-4. **Osallistu avoimen lähdekoodin kehitykseen:** Auta parantamaan MCP-työkaluja ja dokumentaatiota
-
-Muista, että tämä workshop on vasta alku. Model Context Protocol -ekosysteemi kehittyy nopeasti, ja sinulla on nyt valmiudet olla tämän tekoälypohjaisten kehitystyökalujen eturintamassa.
-
-**Kiitos osallistumisestasi ja oppimispanoksestasi!**
-
-Toivomme tämän workshopin sytyttäneen ideoita, jotka muuttavat tapaasi rakentaa ja käyttää tekoälytyökaluja kehitysmatkallasi.
-
-**Hyvää koodausta!**
-
----
-
-## Mitä seuraavaksi
-
-Onnittelut, että olet suorittanut kaikki moduulin 10 laboratorion tehtävät!
-
-- Takaisin: [Moduuli 10 Yleiskuvaus](../README.md)
-- Jatka: [Moduuli 11: MCP Server Hands-On Labs](../../11-MCPServerHandsOnLabs/README.md)
+Olet harjoitellut mallin valintaa, nykyaikaista työkalujen löytämistä, selainautomaatiota,
+tyypitettyjä säätoimintoja ja valtuutuksen huomioivia työnkulkutyökaluja.
+Edellinen: [Labra 3: Sääpalvelimen rakentaminen ja virheenkorjaus](../lab3/README.md).
+Jatka kohtaan
+[Moduuli 11](../../11-MCPServerHandsOnLabs/README.md), tai palaa katsomaan
+[Moduulin 10 yleiskatsausta](../README.md).
 
 ---
 

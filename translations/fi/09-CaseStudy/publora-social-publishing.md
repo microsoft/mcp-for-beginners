@@ -1,39 +1,78 @@
-# Tapaustutkimus: Julkaiseminen sosiaalisiin verkostoihin agentilta etä-MCP-palvelimen kautta
+# Tapaustutkimus: julkaiseminen sosiaalisissa verkostoissa etä-MCP-palvelinta käyttävällä agentilla
 
-> **Vastuuvapauslauseke:** Useat palvelut ja avoimen lähdekoodin projektit voivat julkaista sosiaalisissa verkostoissa, ja tiimi voi myös integroida kunkin verkoston API:n suoraan. Alla oleva tilannekuvaus esitetään yhtenä toimivana esimerkkinä siitä, miten **kirjoitusoikeuksin varustettu etä-MCP-palvelin** voidaan suunnitella ja hyödyntää. Publora on kaupallinen palvelu, jolla on ilmainen taso; tässä kuvattuja malleja sovelletaan mihin tahansa MCP-palvelimeen, joka suorittaa peruuttamattomia toimintoja käyttäjän puolesta.
+> **Vastuuvapauslauseke:** Sosiaalisissa verkostoissa julkaisemiseen on useita palveluita ja avoimen lähdekoodin projekteja, ja tiimi voi myös integroida kunkin verkoston API:n suoraan. Alla oleva skenaario on esimerkki siitä, miten **kirjoitusoikeudellinen etä-MCP-palvelin** voidaan suunnitella ja ottaa käyttöön. Publora on kaupallinen palvelu, jolla on ilmainen käyttöoikeustaso; tässä kuvatut toimintamallit soveltuvat mihin tahansa MCP-palvelimeen, joka suorittaa peruuttamattomia toimia käyttäjän puolesta.
 
 ## Yleiskatsaus
 
-Agentit ovat hyviä luonnostelemaan sisältöä mutta huonoja sen toimittamisessa. Malli voi kirjoittaa tiedoteilmoituksen sekunneissa, ja sitten työ loppuu: julkaiseminen tarkoittaa API:a per verkosto, OAuth-sovellusta per verkosto ja erilaista mediakäytäntöä jokaiselle. Useimmat tiimit ratkaisevat tämän kopioimalla tekstin käsin selaimeen.
+Tämä oppitunti perustuu [MCP-määritykseen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Tämä tapaustutkimus tarkastelee, miten tuo viimeinen vaihe hoidetaan yhdellä etä-MCP-palvelimella, ja — hyödyllisemmin kenelle tahansa sellaisen rakentajalle — mitkä suunnittelupäätökset **kirjoitusoikeuksin** varustetun palvelimen pitää saada oikein. Datan lukeminen on armollista. Julkaiseminen ei ole: väärä työkalukutsu näkyy yleisölle eikä sitä voi peruuttaa.
+**Taso:** Keskitaso. **Kesto:** 20–40 minuuttia, tilin käyttöönottoa lukuun ottamatta.
+Suorita [dokumentaation tapaustutkimus](./docs-mcp/README.md) ja tutustu
+[tietoturvaan](../02-Security/README.md). Tämä on paperilla tehtävä harjoitus; se
+ei edellytä Publora-tiliä tai pääsyä sosiaaliseen verkostoon.
 
-## Tilanne
+Kirjoitusoikeudellinen *työkalu* muuttaa tietoja tai suorittaa ulkoisen toiminnon. Luonnos
+ei ole sama asia kuin palvelimen valvoma hyväksyntäraja. *Idempotenssi* tarkoittaa, että saman pyynnön toistamisella
+on dokumentoidun sopimuksen mukaisesti aiottu vaikutus vain kerran.
+OAuth on tapa, jolla käyttäjä voi myöntää sovellukselle rajatun käyttöoikeuden
+salasanaa jakamatta. PKCE ((Proof Key for Code Exchange)) auttaa suojaamaan OAuthin
+valtuutuskoodia sieppaukselta.
 
-Pieni kehittäjäsuhdetiimi luonnostelee julkaisuja agentissa (Claude, VS Code, Cursor – asiakasohjelmalla ei ole merkitystä). He haluavat agentin:
+## Oppimistavoitteet
 
-- näyttävän, mitkä sosiaalisen median tilit tiimillä on yhdistettynä,
-- luonnostelemaan julkaisun ja pitämään sen luonnoksena ihmisen hyväksyttäväksi,
-- liittämään kuvan,
-- aikatauluttamaan sen useille verkostoille valittuun aikaan,
-- ja myöhemmin raportoimaan siitä, miten se suoriutui.
+- Erota luonnos palvelimen valvomasta hyväksyntärajasta.
+- Tunnista turvallinen toimintatapa, kun julkaisupyynnön tulos on epävarma.
 
-Oleellisesti he haluavat, että agentti *ei pysty* julkaisemaan vahingossa samalla, kun he vielä kokeilevat.
+Alla mainitut tuoteominaisuudet perustuvat toimittajan
+[README-tiedostoon versiossa baa17aa7](https://github.com/publora/mcp-server/blob/baa17aa7e3ad103abb08973022b6cef752cd84a6/README.md).
+Lähdekoodin tilannekuva ja isännöity palvelu poikkeavat toisistaan. Isännöidyn palvelun protokollaa, julkaisemista,
+uudelleenyritys- ja testaustoimintaa ei ole tässä varmennettu; myöskään
+kummankaan version ei ole vahvistettu toteuttavan MCP-määritystä 2026-07-28.
+
+Agentti voi laatia julkaisun useisiin verkostoihin, joista kullakin on oma API ja
+omat mediasääntönsä. Julkaisutyökalu voi suorittaa seuraavan vaiheen, mutta virheellinen kutsu
+voi tehdä sisällöstä julkista. Tässä tapaustutkimuksessa keskitytään kyseisen kirjoitustoiminnon suojatoimiin.
+
+## Skenaario
+
+Pieni kehittäjäsuhteista vastaava tiimi laatii julkaisuja agentissa (Claude, VS Code, Cursor – asiakasohjelmalla ei ole merkitystä). He haluavat agentin pystyvän
+
+- näkemään, mitkä sosiaalisen median tilit tiimi on yhdistänyt,
+- laatimaan julkaisun ja säilyttämään sen luonnoksena ihmisen hyväksyttäväksi,
+- liittämään siihen kuvan,
+- ajastamaan sen useisiin verkostoihin valittuna ajankohtana
+- ja raportoimaan myöhemmin sen suoriutumisesta.
+
+Ratkaisevaa on, että he haluavat agentin olevan *kykenemätön* julkaisemaan vahingossa kokeilujen aikana.
 
 ## Käytetyt työkalut
 
-- [Publora MCP Server](https://github.com/publora/mcp-server) — etä-MCP-palvelin (`streamable-http`), joka tarjoaa julkaisu-, aikataulu-, media- ja LinkedIn-analytiikkatyökaluja. Rekisteröity virallisessa MCP-rekisterissä nimellä `com.publora/mcp-server`.
+- [Publora MCP Server](https://github.com/publora/mcp-server) – toimittajan
+  dokumentaatiossa kuvataan isännöity Streamable HTTP -palvelu, jossa on julkaisu-, ajastus-,
+  media- ja tilityökalut. Sen nykyisessä README-tiedostossa todetaan, että LinkedIn-analytiikka
+  on käytettävissä REST API:n kautta, **ei** isännöidyn MCP:n kautta. Rekisterimerkinnät ja
+  työkalujen nimet eivät todista protokollan vaatimustenmukaisuutta tai valtuutuksen turvallisuutta.
 
-## Vaiheittainen työnkulku
+## Käsitteellinen työnkulku
 
-1. **Yhdistä palvelimeen.** OAuthia puhuvat asiakkaat suorittavat valtuutuskoodin PKCE-virran palvelimen omalla suostumusnäytöllä; asiakkaat, kuten käyttöliittymättömät CLI:t, käyttävät Publoran API-avainta otsikossa. Molemmat polut ovat tuettuja, ja kumpi saat, riippuu asiakkaasta, ei palvelimesta.
-2. **Listaa yhteydet.** Agentti kutsuu `list_connections` ja saa yhdistetyt tilit tunnuksineen.
-3. **Laadi.** Agentti kutsuu `create_post` *ilman* aikataulutettua aikaa. Julkaisu tallennetaan luonnoksena – mitään ei julkaista.
-4. **Liitä media.** Julkiset kuvalinkit välitetään samassa kutsussa; palvelin lataa ja validoi ne.
-5. **Aikatauluta.** Kun ihminen hyväksyy, `update_post` asettaa tilan aikataulutetuksi ISO 8601 -aikamerkinnällä.
-6. **Mittaa.** LinkedIniä varten `linkedin_post_stats` palauttaa sitoutumisen julkaisun ollessa live-tilassa.
+Alla oleva vaihejärjestys kuvaa aiottua työnkulkua, ei varmennettua isännöidyn palvelun
+käyttöä. Tarkista nykyiset työkalumääritykset ja käyttöoikeudet ennen
+kuin turvaudut mihinkään toimintoon. Älä yhdistä tiliä tai julkaise julkaisua tätä oppituntia varten.
 
-## Esimerkkipyyntö
+1. **Yhdistä palvelimeen.** Toimittajan mukaan tuetut
+   OAuth-asiakasohjelmat voivat kirjautua selaimella ja muissa ympäristöissä käytetään API-avaimia. Päätön suoritus ei
+   itsessään tarkoita, ettei OAuthia tueta. Varmista asiakkaan ja
+   palvelimen todelliset ominaisuudet; älä sisällytä tunnistetietoja versionhallittaviin asetuksiin.
+2. **Luettele yhteydet.** Agentti kutsuu `list_connections` ja saa yhdistetyt tilit tunnisteineen.
+3. **Laadi luonnos.** Agentti kutsuu `create_post` *ilman* ajastettua aikaa. Julkaisu tallennetaan luonnokseksi – mitään ei julkaista.
+4. **Liitä media.** Julkisten kuvien URL-osoitteet välitetään samassa kutsussa; palvelin lataa ja tarkistaa kuvat.
+5. **Ajasta.** Ihmisen hyväksynnän jälkeen `update_post` tila asetetaan ajastetuksi ISO 8601 -aikaleimalla.
+6. **Mittaa.** Selvitä, mitä tilastotyökaluja verkostollesi on saatavilla.
+   Toimittajan dokumentaatiossa mainitaan `post_stats` tuetuille Mastodon- ja Bluesky-tileille;
+   käytä LinkedIn-analytiikkaan sen REST API -dokumentaatiota sen sijaan, että olettaisit
+   vanhemman `linkedin_post_stats` MCP-työkalun olevan yhä käytettävissä isännöidyssä palvelussa.
+
+## Esimerkkikehote
 
 ```text
 Which social accounts do I have connected?
@@ -42,101 +81,140 @@ https://example.com/changelog.png, and keep it as a draft — do not publish it.
 Once I approve, schedule it to LinkedIn and Bluesky for tomorrow at 09:00 UTC.
 ```
 
-## Mermaid-kaavio
+## Mermaid-vuonohjauskaavio
 
 ```mermaid
 flowchart TD
-    A[Käyttäjän kehotus MCP-asiakkaassa] --> B[Asiakas suorittaa OAuth:n palvelimen kanssa]
-    B --> C[listaa_yhteydet]
-    C --> D{Yhdistetty kohdeverkkoihin?}
-    D -- No --> E[Agentti raportoi puuttuvat]
-    D -- Yes --> F[create_post ilman scheduledTime -> luonnos]
-    F --> G[Ihminen tarkastaa luonnoksen]
-    G -- Approved --> H[update_post: tila=ajastettu]
-    G -- Rejected --> I[poista_viesti]
-    H --> J[Palvelin julkaisee ajastettuna aikana]
-    J --> K[linkedin_post_stats sitoutumisesta]
+    A[User prompt in an MCP client] --> B[Client authenticates with the server]
+    B --> C[list_connections]
+    C --> D{Target networks connected?}
+    D -- No --> E[Agent reports which ones are missing]
+    D -- Yes --> F[create_post without scheduledTime -> draft]
+    F --> G[Human reviews the draft]
+    G -- Approved --> H[update_post: status=scheduled]
+    G -- Rejected --> I[Stop without scheduling]
+    H --> J[Server publishes at the scheduled time]
+    J --> K[Use supported statistics tool or documented REST API]
 ```
 
 ## Tekninen toteutus
 
-Alla olevat opit ovat tämän tapaustutkimuksen siirrettävä osa.
+Alla olevat opit ovat suunnitteluvaatimuksia, joita tulee arvioida kirjoitusoikeudellisen
+integraation yhteydessä, eivät väitteitä siitä, että toteuttamaton toimittajan toiminta olisi varmennettu.
 
-### Avoin haku, todennettu suoritus
+### Avoin työkalujen löytäminen, todennettu suoritus
 
-`tools/list` tarjotaan ilman tunnistautumista; jokaista `tools/call`-kutsua varten tarvitaan token,
-ja muuten se palauttaa `401` ja `WWW-Authenticate`-otsikon, joka osoittaa
+Toteutus voi tarjota työkalumääritykset julkisesti ja edellyttää valtuutusta
+suoritukseen, tai suojata molemmat. Älä oleta, että Publora sallii
+anonyymin `tools/list`: julkaistussa lähdekoodin tilannekuvassa tarkistetaan API-avain ennen
+MCP-pyyntöjen käsittelyä
+([lähde](https://github.com/publora/mcp-server/blob/baa17aa7e3ad103abb08973022b6cef752cd84a6/src/index.js#L411-L434)).
 
-suojatun resurssin metadata. Palvelimen vanha päätepiste vastaa myös
-todennuksettomaan `initialize`-kutsuun protokollaversioiden ennen
-`2026-07-28` asiakkaille; nykyiset asiakkaat eivät käytä kyseistä kädenpuristusta.
+Käytä nykyisen protokollan mukaisessa toteutuksessa pyyntökohtaista metadataa ja
+`server/discover`, älä `initialize` kättelyä. OAuth-suojattujen toimintojen kohdalla
+noudata nykyisen määrityksen `401` haaste-, suojatun resurssin metadata-
+ja valtuutuspalvelimen löytämisvaatimuksia. Avoin työkalujen löytäminen on käyttöönottoon
+liittyvä valinta, ei lupa kutsua työkalua.
 
-Tämä palvelinkohtainen jako sallii rekisterien, luetteloiden ja asiakkaiden tarkastella työkalujen
-nimiä, skeemoja ja merkintöjä ilman salaisuutta samalla kun estetään anonyymi
-suoritus. Avoin löydettävyys on käyttöönoton valinta, ei MCP-vaatimus; suojatussa käyttöönotossa saatetaan myös vaatia valtuutus `tools/list`-pyyntöön.
+### Rekisteröinti: dynaaminen asiakasrekisteröinti ja sen korvaava vaihtoehto
 
+Toimittajan dokumentaatiossa kuvataan selaimessa tehtävä OAuth-kirjautuminen, mutta isännöityä metadataa, PKCE:tä,
+päivitystunnisteiden toimintaa ja rekisteröintimekanismeja ei ole tässä varmennettu.
+Tutki todellisen suojatun resurssin metadataa ja siihen liittyvää
+valtuutuspalvelinta ennen rekisteröintitavan valintaa.
 
-### Rekisteröinti: dynaaminen asiakasrekisteröinti ja sen korvaaja
+Dynaaminen asiakasrekisteröinti (DCR) mahdollistaa asiakkaan rekisteröitymisen valtuutuspalvelimelle. MCP 2026-07-28:ssa sitä tulee käsitellä vanhentuneena yhteensopivuustoimintona.
+Suositeltu vaihtoehto on Client ID Metadata Document
+CIMD (: asiakas)ylläpitää metadataansa HTTPS-osoitteessa, jota käytetään sen
+tunnisteena. Myös ennakkorekisteröinti `client_id`on tuettu. Asiakasohjelmat tarkistavat valtuutusvastauksen myöntäjän, käyttävät PKCE:tä
+ja pyytävät tunnisteita aiotulle resurssille. Tarkista todellinen palvelin ennen
+kuin oletat sen tukevan CIMD:tä.
+Työkalujen annotaatiot eivät ole koristeita
 
-Palvelin mainostaa `/.well-known/oauth-protected-resource` ja `/.well-known/oauth-authorization-server` -osoitteita, ja tukee valtuutuskoodivirtausta PKCE:n (`S256`), virkistystunnisteita ja **dynaamista asiakasrekisteröintiä**.
+### Anna toteutuksesi työkaluille kuvaavat otsikot ja soveltuvat vihjeet:
 
-Dynaaminen rekisteröinti poisti manuaalisen vaiheen vanhoilta asiakkailta: ilman sitä
-jokaisella asiakkaalla piti olla toimittajalta etukäteen myönnetty `client_id`.
+Asiakasohjelmat voivat hyödyntää näitä vihjeitä vahvistusvalintoja esitellessään. Ne ovat
+`readOnlyHint`, `destructiveHint`, `idempotentHint`epäluotettavia vihjeitä, eivät valtuutuksen tai hyväksynnän valvontaa; palvelimen on valvottava `openWorldHint`.
 
-Käsittele tätä yhteensopivuuskäyttäytymisenä ennemmin kuin mallina kopioitavaksi. Määrittelyn päivitetty versio `2026-07-28` poistaa käytöstä dynaamisen asiakasrekisteröinnin ja suosii Client ID Metadata Documents -ratkaisua, jossa asiakas ylläpitää metadokumenttia vakaan HTTPS-URL-osoitteen alla, ja tuo URL *on* `client_id`. DCR toimii toistaiseksi, mutta juhlakäyttöön rakennettavan palvelimen tulisi suunnitella CIMD:n mukaan ja säilyttää DCR vain vanhemmille asiakkaille.
+omia sääntöjään. Tarkista kunkin yhdistimen hakemiston ajantasaiset tarkistusvaatimukset
+sen sijaan, että olettaisit käytössä olevan yleispätevän käytännön.
+Tee tunnisteista mahdottomia arvata
+Kopioi alustatunnisteet
 
-### Työkalujen merkinnät eivät ole pelkkää koristelua
+### sen sijaan, että arvaisit ne.
 
-Jokaisella työkalulla on `title` ja sovellettavat vihjeet: `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`.
+Palvelimessasi tarkista tunnisteet ja niiden omistajuus ennen julkaisun muuttamista `list_connections` tai julkaisemista. Toimittajan puolella tapahtuvaa hylkäyskäyttäytymistä ei ole tässä varmennettu.
+Hylkää tuntemattomat tai luvattomat tunnisteet sen sijaan, että toimisit arvauksen perusteella.
+Keskeytä ennen julkaisua ja anna toimintaohjeen sisältävä viesti
 
-Kaksi syytä panostaa niihin. Ensinnäkin asiakkaat käyttävät vihjeitä päättääkseen, mitä vahvistaa käyttäjältä — asiakas voi suorittaa automaattisesti lukuoikeuden sisältävän haun ja pyytää vahvistusta ennen poistoa. Määrittely on selkeä: merkinnät ovat epäluotettavia vihjeitä, eivät valtuutusmekanismi; ne ohjaavat mitä asiakas tarjoaa tehdä, ne eivät estä mitään palvelimella, ja palvelimen on silti noudatettava omia sääntöjään. Toiseksi suuret liitännäishakemistot nyt *vaativat* niitä arviointia varten; palvelin, jonka työkaluilla ei ole otsikoita ja vihjeitä, palautetaan takaisin riippumatta siitä, miten hyvin se toimii.
+Jotkin verkostot edellyttävät mediaa. Tarkista alustakohtaiset vaatimukset ennen
 
-### Tee tunnisteista keksimättömiä
+### ajastamista ja palauta virhe, joka kertoo puuttuvasta vaatimuksesta.
 
-Alustan tunnisteet ovat läpinäkymättömiä merkkijonoja, jotka palautetaan `list_connections`-kutsusta, ja skeeman kuvaus sanoo suoraan, että ne täytyy kopioida sellaisenaan eikä niitä saa arvailla. Palvelin hylkää kaiken muun.
+Esimerkiksi ”Instagram edellyttää mediaa – liitä kuva tai video” on
+hyödyllisempi kuin yleisluontoinen
 
-Mallit ovat sujuvia arvaajia. Jokaisen kirjoitusoikeudellisen palvelimen pitäisi olettaa, että tunniste lopulta keksitään ja aiheuttaa polun epäonnistumisen äänekkäästi ja aikaisin ennemmin kuin toimia uskottavalta näyttävän arvon perusteella.
+virhe.
+Tee uudelleenyrityksistä turvallisia `400` Älä oleta, että
 
-### Epäonnistu ennen julkaisua, toiminnallisen viestin kera
+### tai
 
-Jotkut verkostot kieltäytyvät tekstipohjaisista julkaisuista ja vaativat kuvan tai videon. Tämä tarkistetaan, kun julkaisu ajastetaan, ja virhe ilmoittaa alustan ja puuttuvan vaatimuksen.
+hyväksyy tai valvoo `create_post` idempotenssiavainta: niiden isännöityä toimintaa ei ole varmennettu. Selvitä nykyiset `update_post` määritykset ja lue palveluntarjoajan uudelleenyrityssopimus. Jos aikakatkaisun jälkeen julkaisun
+tulos on epävarma, tarkista olemassa oleva julkaisu ennen uudelleenyritystä sen sijaan, että luot
+uuden. Hallitsemasi palvelimen tulee hyväksyä idempotenssiavain, sitoa se kutsujaan ja
+pyyntöön, hylätä ristiriitainen uudelleenkäyttö ja palauttaa tallennettu tulos identtisissä
+uudelleenyrityksissä. Testaa kaksois- ja rinnakkaispyynnöt injektoidulla julkaisupalveluntarjoajalla
 
-Agentti voi toipua "Instagram vaatii mediaa — liitä kuva tai video" -virheestä ilman lisäpyyntöä. Se ei pysty toipumaan yleisestä `400`-virheestä.
+ennen kuin luotat tähän takaukseen.
+Tarjoa tapa testata ilman julkaisemista
+Käytä kirjoituspolkujen testaamiseen palveluntarjoajan dokumentoimaa hiekkalaatikkoa tai injektoitua julkaisijaa.
+Keksitty kohdemerkkijono ei ole turvaraja; älä oleta, että se
 
-### Tee uudelleenyrituksista turvallisia
+### estää julkaisemisen.
 
-Kaksi sisältöä luovaa työkalua, `create_post` ja `update_post`, hyväksyvät idempotenssiavaimen: sen uudelleenkäyttö samanlaisella pyynnöllä toistaa alkuperäisen vastauksen luomatta toista julkaisua. Agenttikonsolit yrittävät uudelleen ajastinvirheissä; ilman idempotenssia hidas vastaus muuttuu kaksoisjulkaisuksi. Muut kirjoitustyökalut — poistot, median vaiheet, LinkedInin reaktiot ja kommentit — eivät ota sitä vastaan, joten uudelleenyrittäminen ei ole automaattisesti turvallista. On hyvä tietää, mitkä omat muutokset ovat suojattuja ja mitkä eivät.
+Eristä hallitsemassasi palvelimessa testitunnistetiedot ja kohteet
+tuotannosta, testaa hyväksyntä ja kaksoispyyntöjen käsittely ja varmista, että
+julkaisija ei vastaanottanut pyyntöä oikealle tilille. Älä tee muutoksia aiheuttavia kokeiluja
 
+vain selvittääksesi, onko dokumentoimaton no-op-toiminto olemassa.
+Harjoittele ja tarkista
+Kirjoita yllä olevan skenaarion pohjalta kolmivaiheinen ehdotus: näytä luonnos ja
+kohde ihmiselle, kirjaa hyväksyntä ja ajasta sitten hyväksytty sisältö.
 
-### Tarjoa tapa testata, joka ei julkaise mitään
+## Oletetaan nyt, että ajastuskutsu aikakatkaistaan. Älä lähetä toista kirjoituspyyntöä sokkona:
 
+tarkista ensin olemassa oleva julkaisu ja palveluntarjoajan uudelleenyrityssopimus. Pelkkä kehote
+ei valvo hyväksyntää; käytäntökerroksen tai erillisten tunnistetietojen on
+valvottava sitä.
+Jos vain luku -tyyppinen löytämispyyntö epäonnistuu, tarkista palveluntarjoajan todennus- ja
+protokolladokumentaatio. Älä testaa käyttöoikeuksia julkaisemalla oikealle
+tilille. Jos dokumentoitua hiekkalaatikkoa ei ole, tee tämä harjoitus paperilla.
 
-Palvelin hyväksyy varatun kohteen, `publora-playground`, joka validoidaan ja tunnustetaan kuten todellinen kohde ja sitten hylätään — mikään ei saavuta elävää tiliä. Se on kuvattu itse työkalun skeemassa, jonka mikä tahansa asiakas voi lukea ilman tunnuksia: `create_post`-kentän `platforms` kuvaa sitä "yhteystestikohteena, joka ei vaadi todellista yhteyttä — viesti tunnustetaan ja hylätään, mitään ei julkaista". Kutsu se välittämällä se ainoana tietona: `platforms: ["publora-playground"]`.
+Yhteenveto
+Julkaisuvaihe siirtyi selaimesta samaan keskusteluun, jossa sisältö kirjoitetaan, ja luonnoksen laatiminen ensin pitää ihmisen mukana prosessissa. On tärkeää kuvata tätä täsmällisesti: luonnos on käytäntö, ei raja. Samoilla tunnistetiedoilla voi ajastaa tai julkaista, joten todellista hyväksyntäporttia tarvitsevan on valvottava sitä työkalurajapinnan ulkopuolella – erillisillä tunnistetiedoilla tai palvelimen edessä olevalla käytäntökerroksella.
+Verkostokohtaiset erot, kuten mediavaatimukset, ketjutus ja vastausten hallinta, käsitellään kerran palvelimessa sen sijaan, että jokainen sitä käyttävä agentti hoitaisi ne erikseen.
 
-Tämä osoittautui yhdeksi hyödyllisimmistä koko käyttöliittymän yksityiskohdista. Liittimien hakemistolistojen arvioijat, kontribuuttorit ja jatkuvan integraation järjestelmät voivat testata koko kirjoituspolun päästä päähän ilman riskiä oikealle yleisölle. Mikä tahansa MCP-palvelin, jolla on peruuttamattomia toimintoja, hyötyy dokumentoidusta ei-toiminta-kohteesta.
+## Toimittajan dokumentaatiossa mainitaan integraatiot useisiin asiakasohjelmiin. Se, tukeeko jokin tietty
 
-## Tulokset ja vaikutus
+- integraatio nykyisen protokollan mukaista löytämistä tai CIMD:tä, on tarkistettava
+- erikseen; kumpaakaan ei ole tässä varmennettu.
+- Viitteet
+  Publora MCP Server
+  lähdekoodi
 
-- Julkaisuvaihe siirtyi selaimesta samaan keskusteluun, jossa sisältö kirjoitetaan, ja luonnoskeskeinen tapa pitää ihmisen osallistuneena. Ole tarkka siitä, mitä se on: luonnos on käytäntö, ei rajapinnoite. Sama tunniste voi aikatauluttaa tai julkaista, joten jokaisen, joka tarvitsee todellisen hyväksymisportin, on valvottava sitä työkalun ulkopuolella — erilliset tunnukset tai politiikkakerros palvelimen edessä.
-- Verkkojen väliset erot — media-vaatimukset, ketjutus, vastausohjaukset — käsitellään palvelimessa kerralla sen sijaan, että joka agentti tekisi sen itse.
-- Sama palvelin tukee useita MCP-asiakkaita ilman ennalta annettuja tunnuksia.
-    Nykyiset asiakkaat voivat käyttää Client ID Metadata -dokumentteja; DCR toimii edelleen varajärjestelmänä
-    vanhemmille asiakkaille.
-- Suunnittelurajoitteet yllä muotoutuivat yhtä lailla liitinhakemiston arvostelujen kuin käyttäjien toimesta: annotaatiot, OAuth ja turvallinen testikohde olivat kukin vähintään yhden vaatimus.
+## Publoran API- ja MCP-dokumentaatio
 
-## Viitteet
+- [MCP Registry -merkintä: (MCP-määritys – valtuutus)](https://github.com/publora/mcp-server)
+- [MCP-määritys – työkalut ja annotaatiot](https://docs.publora.com)
+- [Mitä seuraavaksi `com.publora/mcp-server`](https://registry.modelcontextprotocol.io/v0/servers?search=com.publora/mcp-server)
+- [Edellinen valinnainen tapaus:](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [API-hallinta](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
 
-- [Publora MCP Server (lähde)](https://github.com/publora/mcp-server)
-- [Publora API- ja MCP-dokumentaatio](https://docs.publora.com)
-- [MCP-hakemiston merkintä: `com.publora/mcp-server`](https://registry.modelcontextprotocol.io/v0/servers?search=com.publora/mcp-server)
-- [MCP-specifikaatio — Valtuutus](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
-- [MCP-specifikaatio — Työkalujen annotaatiot](https://modelcontextprotocol.io/docs/concepts/tools)
+## Takaisin:
 
-## Mitä seuraavaksi
-
-- Ota rakentamasi MCP-palvelin ja tarkista kolme halvinta parannusta tässä: annotaatiot jokaiseen työkaluun, idempotenssiavain jokaiseen kirjoitusoperaatioon ja dokumentoitu ei-toiminta-kohde.
-- Kokeile avointa löytäminen -erottelua: kutsu `tools/list` julkiselle etäpalvelimelle ilman tunnuksia, kutsu sitten työkalua ja tarkastele `401`-haastetta.
-- Pohdi, mitä "kumoa" tarkoittaa omalla alallasi. Julkaisemisessa on luonnokset ja poistot; jos toimillasi ei ole vastaavaa, vahvistus kuuluu työkalun suunnitteluun, ei kehotteeseen.
+- Tapaustutkimusten yleiskatsaus [Tapausten jälkeen:](./apimsample.md)
+- Edistyneet aiheet [Ohjeet](./README.md)
+- Testi [testi](../05-AdvancedTopics/README.md)
 
 ---
 

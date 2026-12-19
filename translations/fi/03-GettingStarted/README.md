@@ -1,120 +1,139 @@
-## Aloittaminen  
+# Aloittaminen
 
-[![Luo ensimmäinen MCP-palvelimesi](../../../translated_images/fi/04.0ea920069efd979a.webp)](https://youtu.be/sNDZO9N4m9Y)
+Tämä oppitunti perustuu versioon [MCP-määritys 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-_(Napsauta yllä olevaa kuvaa nähdäksesi tämän oppitunnin videon)_
+[![Rakenna ensimmäinen MCP-palvelimesi](../../../translated_images/fi/04.0ea920069efd979a.webp)](https://youtu.be/sNDZO9N4m9Y)
 
-Tämä osio koostuu useista oppitunneista:
+_(Katso tämän oppitunnin video napsauttamalla yllä olevaa kuvaa)_
 
-- **1 Ensimmäinen palvelimesi**, tässä ensimmäisessä oppitunnissa opit luomaan ensimmäisen palvelimesi ja tarkastelemaan sitä inspector-työkalulla, joka on arvokas tapa testata ja debugata palvelintasi, [oppitunnille](01-first-server/README.md)
+## Oppimispolkusi
 
-- **2 Asiakasohjelma**, tässä oppitunnissa opit kirjoittamaan asiakasohjelman, joka voi yhdistää palvelimeesi, [oppitunnille](02-client/README.md)
+Suorita ensin [Keskeiset käsitteet](../01-CoreConcepts/README.md). Seuraa sitten näitä
+oppitunteja järjestyksessä. A **palvelin** tarjoaa työkaluja tai tietoja; **asiakas** muodostaa siihen yhteyden
+. Suuri kielimalli (LLM) on valinnainen kahdessa ensimmäisessä oppitunnissa.
+Stdio tarkoittaa standard inputia ja outputia: virtoja, joita isäntä käyttää viestien vaihtamiseen
+paikallisen palvelinprosessin kanssa.
 
-- **3 Asiakasohjelma LLM:llä**, vielä parempi tapa kirjoittaa asiakasohjelma on lisätä siihen LLM, jotta se voi "neuvotella" palvelimesi kanssa mitä tehdä, [oppitunnille](03-llm-client/README.md)
+1. [Rakenna ensimmäinen palvelimesi](01-first-server/README.md).
+2. [Luo asiakas](02-client/README.md).
+3. [Lisää asiakkaaseesi LLM](03-llm-client/README.md).
+4. [Käytä palvelinta Visual Studio Codessa](04-vscode/README.md).
+5. [Käytä paikallista stdio-siirtotapaa](05-stdio-server/README.md).
+6. [Käytä Streamable HTTP:tä](06-http-streaming/README.md).
+7. [Tarkastele palvelinta ja etsi virheitä](13-mcp-inspector/README.md).
 
-- **4 Palvelimen GitHub Copilot Agent -tilan käyttäminen Visual Studio Codessa**. Tässä tarkastelemme MCP-palvelimen ajamista Visual Studio Coden sisällä, [oppitunnille](04-vscode/README.md)
+Tutustu seuraavaksi aiheeseen [MCP:n tietoturva](../02-Security/README.md), sitten
+[yksinkertaiseen todennukseen](11-simple-auth/README.md),
+[OAuth](../05-AdvancedTopics/mcp-oauth2-demo/README.md)ja
+[Microsoft Entran tietoturvaan](../05-AdvancedTopics/mcp-security-entra/README.md).
+Palaa sitten aiheisiin [testaus](08-testing/README.md) ja
+[käyttöönotto](09-deployment/README.md), ja jatka sen jälkeen aiheeseen
+[käytännön toteutus](../04-PracticalImplementation/README.md).
 
-- **5 stdio Transport Server** stdio siirto on suositeltu standardi paikalliselle MCP-palvelin-asiakasviestinnälle, tarjoten turvallisen aliohjelmapohjaisen viestinnän sisäänrakennetulla prosessien eristämisellä [oppitunnille](05-stdio-server/README.md)
+### Valinnaiset polut
 
-- **6 MCP:n HTTP-suoratoisto (Streamable HTTP)**. Opi standardoidusta
-	etäsiirtotekniikasta [MCP-spezifikaatiossa 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http),
-	sekä perittyä istuntopohjaista toteutusta oppitunnilla.
-	[oppitunnille](06-http-streaming/README.md)
+Tutustu [Microsoft Foundry Toolkitiin](07-aitk/README.md) tai
+[muihin MCP-isäntiin](12-mcp-hosts/README.md) sen jälkeen, kun osaat suorittaa paikallisen palvelimen.
+Kokeile keskeisen oppimispolun jälkeen [palvelimen edistynyttä käyttöä](10-advanced/README.md),
+[tilattomia pyyntöjä ja eksplisiittisiä kahvoja](17-stateless-core/README.md),
+[käyttäjän monivaiheista syötettä](18-multi-round-trip/README.md) (mukaan lukien
+URL-tila: kysy selaimessa paljastamatta tunnistetietoja),
+[tilauksia ja muutostapahtumia](19-subscriptions/README.md),
+[siirrä marraskuun vertaisversio ja varmista, mitä protokollaa käytettiin](20-migrate-legacy-peer/README.md), tai tutustu aiheeseen
+[MCP Apps](15-mcp-apps/README.md). Nämä aiheet menevät aloittelijan oppimispolkua pidemmälle.
 
-- **7 AI-työkalupakin käyttäminen VSCodea varten** kuluttaaksesi ja testataksesi MCP-asiakas- ja palvelinohjelmiasi [oppitunnille](07-aitk/README.md)
+Erilliset Sampling-esimerkit on poistettu. Katso
+[minne oppitunti 3.14 siirtyi](14-sampling/README.md): kysy käyttäjältä oppitunnissa 3.18 tai kutsu
+mallia suoraan oppitunnissa 5.6.
 
-- **8 Testaus**. Tässä keskitymme erityisesti eri tapoihin testata palvelintamme ja asiakastamme, [oppitunnille](08-testing/README.md)
+**Valinnainen – edellyttää pilvipalvelua:** [Mikä on Foundry Toolbox?](16-foundry-toolbox/README.md)
+luettelee Microsoft Foundry -työkalupakin työkalut. Se edellyttää Azuren (maksullisia resursseja)
+eikä kuulu ilmaiseen aloittelijoiden oppimispolkuun.
 
-- **9 Julkaisu**. Tämä luku käsittelee erilaisia tapoja julkaista MCP-ratkaisusi, [oppitunnille](09-deployment/README.md)
-
-- **10 Edistynyt palvelimen käyttö**. Tämä luku kattaa edistyneen palvelinkäytön, [oppitunnille](./10-advanced/README.md)
-
-- **11 Todennus**. Tämä luku käsittelee yksinkertaisen todennuksen lisäämistä, Basic Authista JWT:n ja RBAC:n käyttöön. Suosittelemme aloittamaan tästä ja tutkimaan sitten edistyneitä aiheita luvussa 5 ja suorittamaan lisäturvatoimia kohdassa luku 2, [oppitunnille](./11-simple-auth/README.md)
-
-- **12 MCP-isännät**. Määritä ja käytä suosittuja MCP-isäntäasiakkaita, mukaan lukien Claude Desktop, Cursor, Cline ja Windsurf. Opiskele siirtotyyppejä ja vianmääritystä, [oppitunnille](../../../03-GettingStarted/12-mcp-hosts/README.md)
-
-- **13 MCP Inspector**. Debuggaa ja testaa MCP-palvelimesi interaktiivisesti MCP Inspector -työkalulla. Opiskele työkalujen, resurssien ja protokollaviestien vianmääritystä, [oppitunnille](./13-mcp-inspector/README.md)
-
-- **14 Näytteenotto**. Opi perinteinen Näytteenoton primitiivi `2025-11-25` ja
-	miten siirtyä uusiin suunnitelmiin suoran LLM-palveluntarjoajan integroinnissa. Näytteenotto on
-	vanhentunut MCP `2026-07-28`:ssa. [oppitunnille](./14-sampling/README.md)
-
-- **15 MCP-sovellukset**. Rakenna MCP-palvelimia, jotka myös vastaavat UI-ohjeilla, [oppitunnille](./15-mcp-apps/README.md)
-
-Model Context Protocol (MCP) on avoin protokolla, joka standardisoi sen, miten sovellukset tarjoavat kontekstia LLM:ille. Ajattele MCP:tä kuin AI-sovellusten USB-C-porttina – se tarjoaa standardoidun tavan yhdistää AI-mallit erilaisiin tietolähteisiin ja työkaluihin.
+Model Context Protocol (MCP) on avoin protokolla, joka standardoi tavan, jolla sovellukset tarjoavat kontekstia LLM-malleille. MCP:tä voi ajatella tekoälysovellusten USB-C-liitäntänä – se tarjoaa standardoidun tavan yhdistää tekoälymalleja eri tietolähteisiin ja työkaluihin.
 
 ## Oppimistavoitteet
 
-Tämän oppitunnin lopussa osaat:
+Tämän oppitunnin lopuksi osaat:
 
-- Määrittää kehitysympäristöt MCP:lle C#, Java, Python, TypeScript ja JavaScript -kielille
-- Rakentaa ja julkaista perus MCP-palvelimia räätälöidyillä ominaisuuksilla (resurssit, kehote ja työkalut)
-- Luoda isäntäohjelmia, jotka yhdistyvät MCP-palvelimiin
-- Testata ja debugata MCP-toteutuksia
-- Ymmärtää yleiset asennushaasteet ja niiden ratkaisut
+- Määrittää MCP:n kehitysympäristöt kielellä C#, Javalla, Pythonilla, TypeScriptillä ja JavaScriptillä
+- Rakentaa ja ottaa käyttöön MCP-palvelimia mukautetuilla ominaisuuksilla (kuten resursseilla, kehotteilla ja työkaluilla)
+- Luoda isäntäsovelluksia, jotka muodostavat yhteyden MCP-palvelimiin
+- Testata ja selvittää MCP-toteutusten ongelmia
+- Ymmärtää yleiset määritysongelmat ja niiden ratkaisut
 - Yhdistää MCP-toteutuksesi suosittuihin LLM-palveluihin
 
 ## MCP-ympäristön määrittäminen
 
-Ennen MCP:n kanssa työskentelyn aloittamista on tärkeää valmistella kehitysympäristösi ja ymmärtää perus työnkulku. Tämä osio ohjaa sinut alkuasetusvaiheiden läpi varmistaen sujuvan aloituksen MCP:n parissa.
+Ennen kuin aloitat MCP:n käytön, on tärkeää valmistella kehitysympäristö ja ymmärtää peruskulku. Tässä osiossa käydään läpi alkuvaiheen määritysvaiheet, jotta MCP:n käytön aloittaminen sujuu mutkattomasti.
 
-### Vaatimukset
+### Edellytykset
 
-Ennen MCP-kehitykseen sukeltamista varmista, että sinulla on:
+Ennen kuin aloitat MCP-kehityksen, varmista, että sinulla on:
 
 - **Kehitysympäristö**: Valitsemallesi kielelle (C#, Java, Python, TypeScript tai JavaScript)
-- **IDE/Editori**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm tai mikä tahansa moderni koodieditori
-- **Pakettien hallintaohjelmat**: NuGet, Maven/Gradle, pip tai npm/yarn
-- **API-avaimet**: Kaikille tekoälypalveluille, joita aiot käyttää isäntäohjelmissasi
+- **IDE/tai editori**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm tai mikä tahansa nykyaikainen koodieditori
+- **Pakettienhallintaohjelmat**: NuGet, Maven/Gradle, pip tai npm/yarn
+- **API-avaimet**: Vain esimerkkeihin, jotka kutsuvat ulkoista tekoälypalvelua; ensimmäinen
+  paikallinen palvelin ja asiakas eivät tarvitse avainta. Älä tallenna avaimia lähdekoodivarastoon.
 
 
 ### Viralliset SDK:t
 
-Seuraavissa luvuissa näet ratkaisujen rakentamista Pythonilla, TypeScripillä,
-Javalla ja .NET:llä. Tässä ovat viralliset SDK:t.
+Tulevissa luvuissa esitellään Pythonilla, TypeScriptillä,
+Javalla ja .NETillä toteutettuja ratkaisuja. Tässä ovat viralliset SDK:t.
 
-MCP `2026-07-28` tukevat SDK:t julkaistaan kielikohtaisesti itsenäisesti.
-Ennen esimerkin ajamista tarkista sen pakettiversio ja SDK:n julkaisumuistiinpanot
-tuetuista protokollan versioista. Katso
-[virallinen SDK-lista](https://modelcontextprotocol.io/docs/sdk):
-- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - Ylläpidetään yhteistyössä Microsoftin kanssa
-- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - Ylläpidetään yhteistyössä Spring AI:n kanssa
-- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - Virallinen TypeScript-toteutus
-- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - Virallinen Python-toteutus (FastMCP)
-- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - Virallinen Kotlin-toteutus
-- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - Ylläpidetään yhteistyössä Loopwork AI:n kanssa
-- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - Virallinen Rust-toteutus
-- [Go SDK](https://github.com/modelcontextprotocol/go-sdk) - Virallinen Go-toteutus
+MCP:n SDK-tuki `2026-07-28` otetaan käyttöön kielikohtaisesti, toisistaan riippumatta.
+Tarkista ennen esimerkin suorittamista sen paketin versio ja SDK:n julkaisutiedot
+tuetuista protokollaversioista. Katso
+[virallinen SDK-luettelo](https://modelcontextprotocol.io/docs/sdk):
+- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) – ylläpidetään yhteistyössä Microsoftin kanssa
+- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) – ylläpidetään yhteistyössä Spring AI:n kanssa
+- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) – virallinen TypeScript-toteutus
+- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) – virallinen Python-toteutus (`MCPServer`, jonka nimi oli `FastMCP` ennen SDK 2.x -versiota)
+- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) – virallinen Kotlin-toteutus
+- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) – ylläpidetään yhteistyössä Loopwork AI:n kanssa
+- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) – virallinen Rust-toteutus
+- [Go SDK](https://github.com/modelcontextprotocol/go-sdk) – virallinen Go-toteutus
 
-## Tärkeimmät opit
+## Testaa ymmärryksesi
 
-- MCP-kehitysympäristön määrittäminen on suoraviivaista kielikohtaisten SDK:iden avulla
-- MCP-palvelimien rakentaminen sisältää työkalujen luomisen ja rekisteröinnin selkeillä kaavioilla
-- MCP-asiakkaat yhdistyvät palvelimiin ja malleihin hyödyntääkseen laajennettuja ominaisuuksia
-- Testaus ja debuggaus ovat olennaisia luotettaville MCP-toteutuksille
-- Julkaisuvaihtoehdot vaihtelevat paikallisesta kehityksestä pilvipohjaisiin ratkaisuihin
+1. Mitä eroa on MCP-asiakkaalla ja MCP-palvelimella?
+2. Mikä siirtotapa käynnistää paikallisen palvelimen aliprosessina?
+3. Mitä sinun pitäisi opiskella ennen kuin tarjoat palvelimen muiden käyttäjien käyttöön?
 
-## Harjoitteleminen
+MCP-asiakas muodostaa yhteyden palvelimeen, joka tarjoaa ominaisuuksia, kuten työkaluja.
+Stdio-siirtotapa käyttää paikallista aliprosessia. Tutustu tietoturvaosioon ennen
+kuin asetat palvelimen muiden käyttöön.
 
-Meillä on joukko esimerkkejä, jotka täydentävät harjoitustehtäviä, joita näet kaikissa tämän osion luvuissa. Lisäksi jokaisella luvulla on omat harjoituksensa ja tehtävänsä
+## Keskeiset asiat
+
+- MCP-kehitysympäristön määrittäminen on helppoa kielikohtaisten SDK:iden avulla
+- MCP-palvelinten rakentamiseen kuuluu työkalujen luominen ja rekisteröiminen selkeine skeemoineen
+- MCP-asiakkaat muodostavat yhteyden palvelimiin ja malleihin laajennettujen ominaisuuksien hyödyntämiseksi
+- Testaus ja virheenkorjaus ovat olennaisia luotettavien MCP-toteutusten kannalta
+- Käyttöönottovaihtoehdot ulottuvat paikallisesta kehityksestä pilvipohjaisiin ratkaisuihin
+
+## Harjoittelu
+
+Olemme koonneet esimerkkejä, jotka täydentävät tämän osion kaikkien lukujen harjoituksia. Lisäksi jokaisessa luvussa on omat harjoituksensa ja tehtävänsä
 
 - [Java-laskin](./samples/java/calculator/README.md)
-- [.NET-laskin](../../../03-GettingStarted/samples/csharp)
+- [.NET-laskin](./samples/csharp/README.md)
 - [JavaScript-laskin](./samples/javascript/README.md)
 - [TypeScript-laskin](./samples/typescript/README.md)
-- [Python-laskin](../../../03-GettingStarted/samples/python)
+- [Python-laskin](./samples/python/README.md)
 
 ## Lisäresurssit
 
-- [Agenttien rakentaminen Model Context Protocolilla Azurella](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
-- [Etä-MCP Azure Container Appsilla (Node.js/TypeScript/JavaScript)](https://learn.microsoft.com/samples/azure-samples/mcp-container-ts/mcp-container-ts/)
-- [.NET OpenAI MCP Agent](https://learn.microsoft.com/samples/azure-samples/openai-mcp-agent-dotnet/openai-mcp-agent-dotnet/)
+- [Agenttien rakentaminen Model Context Protocolin avulla Azuressa](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
 
 ## Mitä seuraavaksi
 
 Aloita ensimmäisestä oppitunnista: [Ensimmäisen MCP-palvelimesi luominen](01-first-server/README.md)
 
-Kun olet suorittanut tämän moduulin, jatka: [Moduuli 4: Käytännön toteutus](../04-PracticalImplementation/README.md)
+Inspectorin jälkeen jatka tietoturva- ja testausvaiheisiin
+[oppimispolullasi](#your-learning-path) ennen kuin siirryt moduuliin 4.
 
 ---
 

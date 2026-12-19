@@ -1,239 +1,312 @@
-# Peruslaskin MCP-palvelu
+# Peruslaskimen MCP-palvelu
 
 > [!NOTE]
-> Tämä esimerkki käyttää perinteistä HTTP+SSE-välitystä ja kohdistuu MCP-yhteensopivaan SDK:hon version `2025-11-25` mukaan. Uusien etäpalvelinten tulisi käyttää `2026-07-28` Streamable HTTP -tukea.
-> MCP `2025-11-25`. Uusien etäpalvelinten tulisi käyttää `2026-07-28` Streamable
-> HTTP -tukea.
+> Tämä oppitunti perustuu [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+> Käytä Java 25 LTS:ää (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
+> Spring AI 2.1.0, MCP Java SDK 2.2.0 ja LangChain4j 1.24.1.
+> Kuljetus `MODERN` käsittelee itsenäisiä POST-pyyntöjä osoitteessa `/mcp`.
 
-Tämä palvelu tarjoaa peruslaskutoimituksia Model Context Protocolin (MCP) kautta käyttäen Spring Bootia WebFlux-välityksellä. Se on suunniteltu yksinkertaiseksi esimerkiksi MCP-implementaatioita opetteleville aloittelijoille.
+Tämä palvelu tarjoaa peruslaskutoimituksia Model Context Protocol -protokollan kautta (MCP) käyttämällä Spring Bootia ja WebFluxin Streamable HTTP -kuljetusta. Se on suunniteltu yksinkertaiseksi esimerkiksi aloittelijoille, jotka tutustuvat MCP-toteutuksiin.
 
-Lisätietoja löytyy [MCP Server Boot Starter](https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html) -viitedokumentaatiosta.
+Lisätietoja on kohdassa [MCP Server Boot Starter](https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html) viitedokumentaatio.
+
+## Mitä opit
+
+Rakenna paikallinen laskinpalvelin, etsi sen työkalut ja erota toisistaan
+offline-protokollatesti ja malliin perustuva asiakas.
+
+## Edellytykset
+
+Tutustu [ensimmäisen palvelimen oppituntiin](../../../01-first-server/README.md) ja
+asenna Java 25. Mukana toimitettu Maven-wrapper lataa Mavenin tarvittaessa.
+Inspector vaatii Node.js 26.14.0:n; valinnainen malliasiakas tarvitsee myös
+Microsoft Foundry -käyttöönoton ja tunnistetiedot.
 
 ## Yleiskatsaus
 
-Palvelu esittelee:
-- SSE:n (Server-Sent Events) tuen
-- Automaattisen työkalujen rekisteröinnin Spring AI:n `@Tool`-annotaation avulla
-- Peruslaskin-toiminnallisuudet:
-  - Yhteenlasku, vähennyslasku, kertolasku, jakolasku
+Palvelu esittelee seuraavat ominaisuudet:
+- Streamable HTTP -kuljetuksen tuki (`/mcp` päätepiste)
+- Spring AI:n automaattinen työkalujen rekisteröinti `@Tool` annotaatiolla
+- Peruslaskutoimitukset:
+  - Yhteen-, vähennys-, kerto- ja jakolasku
   - Potenssilasku ja neliöjuuri
-  - Moduuli (jäännös) ja itseisarvo
-  - Ohjetoiminto laskutoimitusten kuvauksille
-
-## Ominaisuudet
-
-Tämä laskinpalvelu tarjoaa seuraavat toiminnot:
-
-1. **Perusaritmeettiset toiminnot**:
-   - Kahden luvun yhteenlasku
-   - Toisen luvun vähennys toisesta
-   - Kahden luvun kertolasku
-   - Jakolasku (nollalla jakamisen tarkistus)
-
-2. **Edistyneet toiminnot**:
-   - Potenssilasku (kannan korottaminen eksponenttiin)
-   - Neliöjuuren laskeminen (negatiivisen luvun tarkistus)
-   - Moduulin (jäännöksen) laskeminen
-   - Itseisarvon laskeminen
-
-3. **Ohjejärjestelmä**:
-   - Sisäänrakennettu ohjetoiminto, joka selittää kaikki käytettävissä olevat toiminnot
+  - Jakojäännös (jäännös) ja itseisarvo
+  - Ohjetoiminto toimintojen kuvauksia varten
 
 ## Palvelun käyttäminen
 
 Palvelu tarjoaa seuraavat API-päätepisteet MCP-protokollan kautta:
 
-- `add(a, b)`: Laskee kahden luvun summan
-- `subtract(a, b)`: Vähentää toisen luvun ensimmäisestä
-- `multiply(a, b)`: Kertoo kaksi lukua keskenään
-- `divide(a, b)`: Jakaa ensimmäisen luvun toisella (nollajakotarkistus)
-- `power(base, exponent)`: Laskee luvun potenssin
-- `squareRoot(number)`: Laskee neliöjuuren (negatiivisen luvun tarkistus)
-- `modulus(a, b)`: Laskee jakojäännöksen
-- `absolute(number)`: Laskee itseisarvon
-- `help()`: Hakee tietoa käytettävissä olevista toiminnoista
+- `add(a, b)`: Lisää kaksi lukua yhteen
+- `subtract(a, b)`: Vähennä toinen luku ensimmäisestä
+- `multiply(a, b)`: Kerro kaksi lukua keskenään
+- `divide(a, b)`: Jaa ensimmäinen luku toisella (nollan tarkistuksella)
+- `power(base, exponent)`: Laske luvun potenssi
+- `squareRoot(number)`: Laske neliöjuuri (negatiivisen luvun tarkistuksella)
+- `modulus(a, b)`: Laske jakolaskun jakojäännös
+- `absolute(number)`: Laske itseisarvo
+- `help()`: Hae tietoja käytettävissä olevista toiminnoista
 
 ## Testiasiakas
 
-Yksinkertainen testiasiakas sisältyy `com.microsoft.mcp.sample.client`-pakettiin. `SampleCalculatorClient`-luokka demonstroi laskinpalvelun käytettävissä olevia toimintoja.
+Yksinkertainen testiasiakas sisältyy `com.microsoft.mcp.sample.client` pakettiin. Luokka `SDKClient` esittelee laskinpalvelun käytettävissä olevat toiminnot.
 
 ## LangChain4j-asiakkaan käyttäminen
 
-Projekti sisältää LangChain4j-esimerkkiasiakkaan `com.microsoft.mcp.sample.client.LangChain4jClient`-luokassa, joka näyttää, miten laskinpalvelu integroidaan LangChain4j:n ja GitHubin mallien kanssa:
+Projektiin sisältyy LangChain4j-esimerkkiasiakas tiedostossa
+`com.microsoft.mcp.sample.client.LangChain4jClient` joka havainnollistaa, miten
+laskinpalvelu integroidaan Microsoft Foundry -malliin.
 
-### Esivaatimukset
+### Edellytykset
 
-1. **GitHub-tokenin määritys**:
-   
-   GitHubin AI-mallien (kuten phi-4) käyttöön tarvitset GitHubin henkilökohtaisen käyttöoikeustokeneen:
+1. Luo Microsoft Foundry -resurssi ja ota käyttöön aktiivinen malli, kuten
+   `gpt-5.1`.
+2. Määritä mallin päätepiste, API-avain ja käyttöönoton nimi:
 
-   a. Mene GitHub-tilisi asetuksiin: https://github.com/settings/tokens
-   
-   b. Klikkaa "Generate new token" → "Generate new token (classic)"
-   
-   c. Anna tokenillesi kuvaava nimi
-   
-   d. Valitse seuraavat oikeudet:
-      - `repo` (Täysi hallinta yksityisissä repositorioissa)
-      - `read:org` (Lue organisaation ja tiimien jäsenyydet sekä organisaation projektit)
-      - `gist` (Luo gistejä)
-      - `user:email` (Käyttäjän sähköpostiosoitteiden lukeminen (vain luku))
-   
-   e. Klikkaa "Generate token" ja kopioi uusi tokenisi
-   
-   f. Aseta se ympäristömuuttujaksi:
-      
-      Windowsilla:
-      ```
-      set GITHUB_TOKEN=your-github-token
-      ```
-      
-      macOS/Linuxilla:
-      ```bash
-      export GITHUB_TOKEN=your-github-token
-      ```
-
-   g. Pysyväksi asetukseksi lisää se järjestelmän ympäristömuuttujiin
-
-2. Lisää projektiisi LangChain4j GitHub -riippuvuus (sisältyy jo pom.xml:ään):
-   ```xml
-   <dependency>
-       <groupId>dev.langchain4j</groupId>
-       <artifactId>langchain4j-github</artifactId>
-       <version>${langchain4j.version}</version>
-   </dependency>
+   ```bash
+   export AZURE_OPENAI_ENDPOINT="https://<resource-name>.openai.azure.com"
+   export AZURE_OPENAI_API_KEY="<api-key>"
+   export AZURE_OPENAI_DEPLOYMENT="gpt-5.1"
    ```
 
-3. Varmista, että laskinpalvelin on käynnissä osoitteessa `localhost:8080`
+   Käytä PowerShellissä seuraavaa:
 
-### LangChain4j-asiakkaan ajaminen
+   ```powershell
+   $env:AZURE_OPENAI_ENDPOINT = "https://<resource-name>.openai.azure.com"
+   $env:AZURE_OPENAI_API_KEY = "<api-key>"
+   $env:AZURE_OPENAI_DEPLOYMENT = "gpt-5.1"
+   ```
 
-Tämä esimerkki demonstroi:
-- Yhdistämisen laskimen MCP-palvelimeen SSE-välityksen kautta
-- LangChain4j:n käyttöä keskustelurobotin luomiseen, joka hyödyntää laskintoimintoja
-- Integroinnin GitHubin AI-mallien kanssa (käyttäen nyt phi-4-mallia)
+3. Tarkista
+   [Microsoft Foundry -mallien käytöstäpoistoaikataulu](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+   ennen käyttöönoton valitsemista.
+4. Varmista, että laskinpalvelin on käynnissä osoitteessa `localhost:8080`.
 
-Asiakas lähettää seuraavat esimerkkikyselyt toiminnallisuuden demonstroimiseksi:
+### LangChain4j-asiakkaan suorittaminen
+
+Tämä esimerkki havainnollistaa seuraavaa:
+- Yhdistäminen laskimen MCP-palvelimeen Streamable HTTP -kuljetuksen kautta (`http://localhost:8080/mcp`)
+- LangChain4j:n käyttäminen laskintoimintoja hyödyntävän chatbotin luomiseen
+- Integrointi käyttöön otetun Microsoft Foundry -mallin kanssa
+
+Asiakas lähettää seuraavat esimerkkikyselyt toimintojen havainnollistamiseksi:
 1. Kahden luvun summan laskeminen
-2. Neliöjuuren etsiminen luvusta
-3. Avain tietojen hakemiseen käytettävistä laskutoiminnoista
+2. Luvun neliöjuuren laskeminen
+3. Tietojen hakeminen käytettävissä olevista laskintoiminnoista
 
-Suorita esimerkki ja katso konsolitulostetta nähdäksesi, miten AI-malli käyttää laskintyökaluja vastatakseen kyselyihin.
+Kun palvelin on käynnissä, avaa toinen pääte tässä projektihakemistossa ja
+suorita asiakas. Asiakas sijaitsee testilähteissä, joten se tarvitsee testien
+luokkapolun:
 
-### GitHub-mallin määrittely
+```bash
+./mvnw test-compile org.codehaus.mojo:exec-maven-plugin:3.6.2:java \
+  -Dexec.classpathScope=test \
+  -Dexec.mainClass=com.microsoft.mcp.sample.client.LangChain4jClient
+```
 
-LangChain4j-asiakas on määritetty käyttämään GitHubin phi-4-mallia seuraavilla asetuksilla:
+Käytä PowerShellissä seuraavaa:
+
+```powershell
+.\mvnw.cmd test-compile org.codehaus.mojo:exec-maven-plugin:3.6.2:java `
+  '-Dexec.classpathScope=test' `
+  '-Dexec.mainClass=com.microsoft.mcp.sample.client.LangChain4jClient'
+```
+
+Tarkastele konsolin tulosteesta, miten malli käyttää laskintyökaluja.
+Vastaukset riippuvat käyttöön otetusta mallista. Asiakas kirjaa pyynnöt ja
+vastaukset, joten älä jaa lokeja, jotka sisältävät arkaluonteisia tietoja.
+
+### Microsoft Foundry -mallin määritys
+
+LangChain4j-asiakas käyttää Microsoft Foundryn tarjoamaa Azure OpenAI v1 -yhteensopivaa päätepistettä:
+Microsoft Foundry:
 
 ```java
-ChatLanguageModel model = GitHubChatModel.builder()
-    .apiKey(System.getenv("GITHUB_TOKEN"))
+String endpoint = System.getenv("AZURE_OPENAI_ENDPOINT");
+ChatModel model = OpenAiOfficialChatModel.builder()
+   .baseUrl(endpoint.replaceAll("/+$", "") + "/openai/v1/")
+   .apiKey(System.getenv("AZURE_OPENAI_API_KEY"))
+   .isMicrosoftFoundry(true)
+   .modelName(System.getenv().getOrDefault("AZURE_OPENAI_DEPLOYMENT", "gpt-5.1"))
     .timeout(Duration.ofSeconds(60))
-    .modelName("phi-4")
-    .logRequests(true)
-    .logResponses(true)
     .build();
 ```
 
-Käyttääksesi muita GitHubin malleja, vaihda `modelName`-parametri toiseksi tuetuksi malliksi (esim. "claude-3-haiku-20240307", "llama-3-70b-8192" jne.).
+`AZURE_OPENAI_DEPLOYMENT` täytyy vastata mallille annettua nimeä, joka voi poiketa taustalla olevan
+mallin nimestä.
 
 ## Riippuvuudet
 
-Projekti vaatii seuraavat keskeiset riippuvuudet:
+Projekti edellyttää seuraavia keskeisiä riippuvuuksia:
 
 ```xml
+<!-- Pinned BOMs manage the Spring AI and LangChain4j module versions -->
+<dependencyManagement>
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-bom</artifactId>
+            <version>2.1.0</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-bom</artifactId>
+            <version>${langchain4j.version}</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+    </dependencies>
+</dependencyManagement>
+
 <!-- For MCP Server -->
 <dependency>
     <groupId>org.springframework.ai</groupId>
     <artifactId>spring-ai-starter-mcp-server-webflux</artifactId>
 </dependency>
 
-<!-- For LangChain4j integration -->
+<!-- For LangChain4j integration (version managed by the BOM) -->
 <dependency>
     <groupId>dev.langchain4j</groupId>
     <artifactId>langchain4j-mcp</artifactId>
-    <version>${langchain4j.version}</version>
 </dependency>
 
-<!-- For GitHub models support -->
+<!-- For Microsoft Foundry's OpenAI-compatible endpoint -->
 <dependency>
     <groupId>dev.langchain4j</groupId>
-    <artifactId>langchain4j-github</artifactId>
-    <version>${langchain4j.version}</version>
+    <artifactId>langchain4j-open-ai-official</artifactId>
 </dependency>
 ```
 
-## Projektin rakentaminen
+Palvelin siirtyy käyttämään Streamable HTTP -kuljetusta kohdassa `src/main/resources/application.properties`:
 
-Rakenna projekti Mavenilla:
-```bash
-./mvnw clean install -DskipTests
+```properties
+spring.ai.mcp.server.protocol=MODERN
 ```
+
+## Projektin koonti
+
+Kokoa projekti Mavenilla:
+```bash
+./mvnw clean verify
+```
+
+Suorita Windowsissa `.\mvnw.cmd clean verify`. Testit käynnistävät satunnaisen loopback-
+portin ja käyttävät MCP Java SDK 2.2.0:aa ja LangChain4j 1.24.1:tä kaikkien
+laskintyökalujen etsimiseen ja kutsumiseen.
+Pilvipalvelun tunnistetietoja ei tarvita. Microsoft Foundry -palvelun reaaliaikaiset
+kutsut ovat erillinen vaihe, joka edellyttää tunnistetietoja.
+
+Palvelin sitoutuu osoitteeseen `127.0.0.1` ja tarkistaa Host- ja Origin-otsakkeet loopback-sallittujen luetteloita vasten. Jokaisella pyynnöllä on oma versionsa ja ominaisuutensa.
+Jokaisella pyynnöllä on oma versionsa ja ominaisuutensa.
 
 ## Palvelimen käynnistäminen
 
-### Javalla
+### Käytä Javaa
 
 ```bash
 java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-### MCP Inspectorin käyttö
+### Käytä MCP Inspectoria
 
-MCP Inspector on hyödyllinen työkalu MCP-palveluiden kanssa kommunikointiin. Käyttääksesi sitä tämän laskinpalvelun kanssa:
+MCP Inspector on hyödyllinen työkalu MCP-palvelujen kanssa toimimiseen. Voit käyttää sitä tämän laskinpalvelun kanssa seuraavasti:
 
-1. **Asenna ja käynnistä MCP Inspector** uudessa terminaali-ikkunassa:
+1. **Asenna ja käynnistä MCP Inspector** uuteen pääteikkunaan:
    ```bash
-   npx @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0
    ```
 
-2. **Avaa käyttöliittymä** napsauttamalla sovelluksen näyttämää URL-osoitetta (yleensä http://localhost:6274)
+2. **Avaa verkkokäyttöliittymä** napsauttamalla sovelluksen näyttämää URL-osoitetta (yleensä http://localhost:6274)
 
 3. **Määritä yhteys**:
-   - Aseta kuljetustavaksi "SSE"
-   - Aseta URL palvelimen käynnissä olevaan SSE-päätepisteeseen: `http://localhost:8080/sse`
-   - Klikkaa "Connect"
+   - Aseta kuljetustyypiksi "Streamable HTTP"
+   - Aseta URL-osoitteeksi käynnissä olevan palvelimesi MCP-päätepiste: `http://127.0.0.1:8080/mcp`
+   - Napsauta "Connect"
 
 4. **Käytä työkaluja**:
-   - Klikkaa "List Tools" nähdäksesi laskutoiminnot
-   - Valitse työkalu ja klikkaa "Run Tool" suorittaaksesi toiminnon
+   - Näytä käytettävissä olevat laskintoiminnot napsauttamalla "List Tools"
+   - Valitse työkalu ja suorita toiminto napsauttamalla "Run Tool"
 
-![MCP Inspector -kuvakaappaus](../../../../../../translated_images/fi/tool.c75a0b2380efcf1a.webp)
+Seuraava historiallinen Inspector v0.10.2 -kuvakaappaus havainnollistaa vain `divide`
+tulosta. Sen SSE-kuljetus ja `/sse` URL-osoite eivät vastaa yllä kuvattua nykyistä määritystä.
 
-### Dockerin käyttö
+![Vanhempi Inspector näyttää jakolaskun 1 ÷ 2 ja onnistuneen tuloksen 0,50.](../../../../../../translated_images/fi/tool.c75a0b2380efcf1a.webp)
 
-Projekti sisältää Dockerfile-tiedoston konttien käyttöönottoa varten:
+Voit tarkistaa nykyisen protokollan toiminnan toistettavasti komentoriviltä määrittämällä protokollan aikakauden erikseen:
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --connect-timeout 15000 --method tools/call --tool-name add --tool-arg a=5 b=3
+```
+
+Työkalu palauttaa `5.00 + 3.00 = 8.00`. Muutoin Inspectorin tilapäiset kohteet
+käyttävät oletuksena vanhempaa protokollan aikakautta.
+
+### Dockerin käyttäminen
+
+Projekti sisältää Dockerfile-tiedoston konttikäyttöönottoa varten:
 
 1. **Rakenna Docker-kuva**:
    ```bash
    docker build -t calculator-mcp-service .
    ```
 
-2. **Käynnistä Docker-kontti**:
+2. **Suorita Docker-kontti**:
    ```bash
-   docker run -p 8080:8080 calculator-mcp-service
+   docker run --rm -p 127.0.0.1:8080:8080 -e SERVER_ADDRESS=0.0.0.0 calculator-mcp-service
    ```
 
-Tämä suorittaa:
-- Monivaiheisen Docker-kuvan rakentamisen Maven 3.9.9:llä ja Eclipse Temurin 24 JDK:lla
-- Optimoidun konttikuvan luomisen
-- Palvelun julkaisun portissa 8080
-- MCP-laskinpalvelun käynnistämisen kontin sisällä
+Tämä tekee seuraavaa:
+- Rakentaa monivaiheisen Docker-kuvan Maven 3.9.16:lla ja Eclipse Temurin 25:llä
+- Luo optimoidun konttikuvan
+- Avaa palvelun porttiin 8080
+- Käynnistää MCP-laskinpalvelun kontin sisällä
 
-Palveluun pääsee käsiksi osoitteessa `http://localhost:8080` kun kontti on käynnissä.
+Palveluun pääsee osoitteessa `http://localhost:8080` kun kontti on käynnissä.
+`SERVER_ADDRESS` sallii konttiportin välityksen; julkaistu isäntäportti
+pysyy vain loopback-käytössä. Tarkista sallitut luettelot ja valtuutus ennen
+käyttöönottoa muualla kuin paikallisesti. Kontin suoritus on erillinen Maven-testeistä.
 
-## Vianetsintä
+## Vianmääritys
 
-### Yleiset GitHub-tokenin ongelmat
+### Yleisiä malliyhteyden ongelmia
 
-1. **Tokenin oikeusongelmat**: Jos saat 403 Forbidden -virheen, tarkista, että tokenillasi on oikeat oikeudet kuten esivaatimuksissa on kuvattu.
+1. **Todennusvirheet**: Varmista, että `AZURE_OPENAI_API_KEY` kuuluu resurssiin, jonka tunnistaa
+   tunnisteella `AZURE_OPENAI_ENDPOINT`.
+2. **Käyttöönottoa ei löydy**: Varmista, että `AZURE_OPENAI_DEPLOYMENT` vastaa täsmälleen
+   Microsoft Foundryssa määritettyä käyttöönoton nimeä.
+3. **Nopeusrajoitus**: Tarkista käyttöönoton kiintiö ja yritä uudelleen palvelun
+   ilmoittaman ajan kuluttua.
+4. **Laskinyhteyden muodostaminen epäonnistui**: Varmista, että palvelin on käynnissä portissa
+   8080. LangChain4j-asiakas käyttää `localhost`, kun taas palvelin kuuntelee portissa
+   IPv4-loopback-osoite (`127.0.0.1`). Jos `localhost` ratkeaa koneellasi IPv6-osoitteeksi, määritä Java käyttämään IPv4:ää ensisijaisesti ennen Maven-asiakkaan käynnistämistä:
+   Jos
 
-2. **Tokenia ei löydy**: Jos saat "No API key found" -virheen, varmista, että GITHUB_TOKEN-ympäristömuuttuja on asetettu oikein.
+   ```powershell
+   $env:MAVEN_OPTS = "$env:MAVEN_OPTS -Djava.net.preferIPv4Stack=true"
+   ```
 
-3. **Käyttörajoitus**: GitHub API:ssa on käyttörajoituksia. Jos kohtaat rajoitusvirheen (tilakoodi 429), odota muutama minuutti ennen uudelleen yrittämistä.
+   Käytä POSIX-komentotulkissa seuraavaa:
+   `export MAVEN_OPTS="${MAVEN_OPTS} -Djava.net.preferIPv4Stack=true"` sen sijaan.
 
-4. **Tokenin vanhentuminen**: GitHub-tokenit voivat vanhentua. Jos saat autentikointivirheitä ajan myötä, luo uusi token ja päivitä ympäristömuuttuja.
+Lisäohjeita on seuraavissa dokumentaatioissa:
+[LangChain4j-dokumentaatio](https://github.com/langchain4j/langchain4j) ja
+[Microsoft Foundry -dokumentaatio](https://learn.microsoft.com/azure/ai-foundry/).
 
-Tarvittaessa katso [LangChain4j-dokumentaatio](https://github.com/langchain4j/langchain4j) tai [GitHub API -dokumentaatio](https://docs.github.com/en/rest).
+## Testaa ymmärryksesi
+
+Edellyttääkö paikallisesti läpäisty testi käytössä olevaa mallia? Ei. Maven-testit
+käyttävät paikallisia testitietoja; reaaliaikaiset mallikutsut edellyttävät erikseen tunnistetietoja ja käyttöönottoa.
+
+## Yhteenveto
+
+Laskin tarjoaa aritmeettisia työkaluja paikallisen Streamable HTTP:n kautta. Offline-
+testit testaavat MCP-palvelua erillään valinnaisesta malliasiakkaasta.
+
+## Seuraavaksi
+
+Jatka oppaaseen [ensimmäisestä asiakkaastasi](../../../02-client/README.md).
 
 ---
 

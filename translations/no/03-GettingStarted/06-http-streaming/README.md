@@ -1,121 +1,173 @@
-# HTTPS streaming med Model Context Protocol (MCP)
+# Streamable HTTP med Model Context Protocol (MCP)
 
-Dette kapitlet gir en omfattende guide til å implementere sikker, skalerbar og sanntidsstrømming med Model Context Protocol (MCP) ved bruk av HTTPS. Det dekker motivasjonen for strømming, tilgjengelige transportmekanismer, hvordan man implementerer strømmbar HTTP i MCP, sikkerhetsbeste praksis, migrering fra SSE, og praktisk veiledning for å bygge egne strømmende MCP-applikasjoner. 
+Denne leksjonen tar utgangspunkt i [MCP-spesifikasjonen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-> [!WARNING]
-> Implementeringseksemplene i denne leksjonen retter seg mot **MCP-spesifikasjonen
-> `2025-11-25`** og demonstrerer den legacy `initialize`-håndtrykkprotokollen,
-> `Mcp-Session-Id`, GET event stream og resumabilitetsmodellen. MCP `2026-07-28`
-> fjerner disse funksjonene. Nåværende strømmende HTTP-forespørsler er selvstendige
-> POST-forespørsler med headerne `MCP-Protocol-Version` og `Mcp-Method`, samt
-> `Mcp-Name` der det kreves. Se
-> [Hva er endret i MCP: Spesifikasjonen 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md)
+**Nivå:** Nybegynner. **Estimert tidsbruk:** 45–90 minutter, oppsett ikke medregnet.
+**Forutsetning:** [stdio-transporten](../05-stdio-server/README.md) og
+grunnleggende kjennskap til HTTP.
+
+**Læringsløp:** [Forrige: stdio-transport](../05-stdio-server/README.md) |
+[Neste: MCP Inspector](../13-mcp-inspector/README.md).
+
+Denne leksjonen introduserer strømming med Streamable HTTP. De lokale eksemplene bruker
+HTTP over loopback; en ekstern utrulling krever HTTPS, passende autorisering
+og nettverkskontroller. Du skal utforske transporter, fremdriftsvarsler og
+migrering fra den eldre HTTP+SSE-transporten.
+
+## Dette skal du lære
+
+- Velge mellom stdio og Streamable HTTP for en utrulling.
+- Forklare forespørselsspesifikke fremdriftsvarsler.
+- Kjøre et lokalt HTTP-eksempel og identifisere nødvendige kontroller for ekstern utrulling.
+
+> [!NOTE]
+> De inkluderte løsningene er rettet mot **MCP-spesifikasjonen `2026-07-28`**.
+> Gjeldende Streamable HTTP-forespørsler er selvstendige
+> POST-forespørsler med `MCP-Protocol-Version` og `Mcp-Method` headere, samt
+> `Mcp-Name` der det er nødvendig. Se
+> [Hva er nytt i MCP: spesifikasjonen fra 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md)
 > før du bruker disse eksemplene i en ny implementering.
 
 ## Transportmekanismer og strømming i MCP
 
-Denne seksjonen utforsker de forskjellige transportmekanismene tilgjengelig i MCP og deres rolle i å muliggjøre strømmemuligheter for sanntidskommunikasjon mellom klienter og servere.
+Denne delen utforsker de ulike transportmekanismene som er tilgjengelige i MCP, og hvilken rolle de spiller for å muliggjøre strømming i sanntidskommunikasjon mellom klienter og servere.
 
 ### Hva er en transportmekanisme?
 
-En transportmekanisme definerer hvordan data utveksles mellom klient og server. MCP støtter flere transporttyper for å passe forskjellige miljøer og krav:
+En transportmekanisme definerer hvordan data utveksles mellom klienten og serveren. MCP støtter flere transporttyper som passer til ulike miljøer og krav:
 
-- **stdio**: Standard inn/ut, egnet for lokale og CLI-baserte verktøy. Enkelt men ikke egnet for web eller sky.
-- **HTTP+SSE**: Den gamle fjerntransporten, utrangert i MCP `2025-03-26`
-    og erstattet av Strømmbar HTTP. Ikke bruk den for nye implementeringer.
-- **Strømmbar HTTP**: Moderne HTTP-basert strømmetransport, som støtter varsler og bedre skalerbarhet. Anbefales for de fleste produksjons- og skyscenarier.
+- **stdio**: Standard inn/og ut, egnet for lokale verktøy og CLI-baserte verktøy. Enkelt, men ikke egnet for nett eller sky.
+- **HTTP+SSE**: Den eldre eksterne transporten, foreldet i MCP `2025-03-26`
+    og erstattet av Streamable HTTP. Ikke bruk den i nye implementeringer.
+- **Streamable HTTP**: Moderne HTTP-basert strømmetransport som støtter varsler og gir bedre skalerbarhet. Anbefales for de fleste produksjons- og skyscenarioer.
 
 ### Sammenligningstabell
 
-Ta en titt på sammenligningstabellen under for å forstå forskjellene mellom disse transportmekanismene:
+Se på sammenligningstabellen nedenfor for å forstå forskjellene mellom disse transportmekanismene:
 
 | Transport | Status | Varsler | Typisk bruk |
 |---|---|---|---|
-| stdio | Nåværende | Ja | Lokale underprosesser |
-| HTTP+SSE | Utrangert | Ja | Eldre fjernimplementeringer |
-| Strømmbar HTTP | Nåværende | Ja | Fjern- og skyservere |
+| stdio | Gjeldende | Ja | Lokale underprosesser |
+| HTTP+SSE | Foreldet | Ja | Eldre eksterne implementeringer |
+| Streamable HTTP | Gjeldende | Ja | Eksterne servere og skyservere |
 
-> **Tips:** Valg av riktig transport påvirker ytelse, skalerbarhet og brukeropplevelse. **Strømmbar HTTP** anbefales for moderne, skalerbare og skyklare applikasjoner.
+> **Tips:** Valg av riktig transport påvirker ytelse, skalerbarhet og brukeropplevelse. **Streamable HTTP** anbefales for moderne, skalerbare og skyklare applikasjoner.
 
-De standard transportene er stdio og Strømmbar HTTP. HTTP+SSE forekommer kun i
+Standardtransportene er stdio og Streamable HTTP. HTTP+SSE finnes bare i
 eldre eksempler.
 
-## Strømming: Konsepter og motivasjon
+## Strømming: konsepter og motivasjon
 
-Å forstå de grunnleggende konseptene og motivasjonene bak strømming er essensielt for å implementere effektive systemer for sanntidskommunikasjon.
+Det er viktig å forstå de grunnleggende konseptene bak strømming og hvorfor det brukes, for å kunne implementere effektive systemer for sanntidskommunikasjon.
 
-**Strømming** er en teknikk i nettverksprogrammering som tillater data å sendes og mottas i små, håndterbare deler eller som en sekvens av hendelser, i stedet for å vente på at hele responsen skal være klar. Dette er spesielt nyttig for:
+**Strømming** er en teknikk innen nettverksprogrammering som gjør det mulig å sende og motta data i små, håndterbare deler eller som en sekvens av hendelser, i stedet for å vente til hele svaret er klart. Dette er spesielt nyttig for:
 
 - Store filer eller datasett.
-- Sanntidsoppdateringer (f.eks. chat, fremdriftsindikatorer).
-- Langvarige beregninger hvor man ønsker å holde brukeren informert.
+- Sanntidsoppdateringer (f.eks. chat og fremdriftsindikatorer).
+- Langvarige beregninger der du vil holde brukeren informert.
 
-Her er hva du trenger å vite om strømming på et overordnet nivå:
+Her er det viktigste du trenger å vite om strømming på et overordnet nivå:
 
-- Data leveres gradvis, ikke alt på en gang.
-- Klienten kan behandle data etter hvert som den ankommer.
-- Reduserer opplevd ventetid og forbedrer brukeropplevelsen.
+- Data leveres gradvis, ikke alt på én gang.
+- Klienten kan behandle data etter hvert som de kommer inn.
+- Reduserer den opplevde ventetiden og forbedrer brukeropplevelsen.
 
 ### Hvorfor bruke strømming?
 
-Årsakene til å bruke strømming er følgende:
+Her er grunnene til å bruke strømming:
 
-- Brukere får tilbakemelding umiddelbart, ikke bare i slutten
+- Brukerne får tilbakemelding umiddelbart, ikke bare til slutt
 - Muliggjør sanntidsapplikasjoner og responsive brukergrensesnitt
-- Mer effektiv bruk av nettverk og beregningsressurser
+- Mer effektiv bruk av nettverks- og databehandlingsressurser
 
-### Enkelt eksempel: HTTP streamingserver og -klient
+### Eksempel: gjeldende MCP- og generell HTTP-strømming
 
-Her er et enkelt eksempel på hvordan strømming kan implementeres:
+Python-eksemplet bruker gjeldende MCP. Den korte Java WebFlux-sammenligningen
+nedenfor er generell HTTP, **ikke en MCP-implementering**: GET-endepunktet
+implementerer ikke oppdagelse, verktøy eller forespørselsmetadata. For fullstendige, gjeldende
+Java MCP-implementeringer kan du bruke [veiledningen for server og klient](solution/java/README.md),
+som rapporterer fremdrift under et `calculate` verktøykall.
 
 #### Python
 
-**Server (Python, bruker FastAPI og StreamingResponse):**
+**Server (Python, med den offisielle MCP HTTP-appen):**
 
 ```python
-from fastapi import FastAPI
-from fastapi.responses import StreamingResponse
-import time
+"""Stateless MCP Streamable HTTP with request-scoped progress."""
 
-app = FastAPI()
+import asyncio
 
-async def event_stream():
-    for i in range(1, 6):
-        yield f"data: Message {i}\n\n"
-        time.sleep(1)
+from mcp.server import MCPServer
+from mcp.server.mcpserver import Context
+from mcp.server.transport_security import TransportSecuritySettings
 
-@app.get("/stream")
-def stream():
-    return StreamingResponse(event_stream(), media_type="text/event-stream")
+mcp = MCPServer("File processing")
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
+)
+
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
+
+
+app = mcp.streamable_http_app(
+    stateless_http=True, transport_security=security, host="127.0.0.1",
+)
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
-**Klient (Python, bruker requests):**
+**Klient (Python, med den offisielle MCP-klienten):**
 
 ```python
-import requests
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
 
-with requests.get("http://localhost:8000/stream", stream=True) as r:
-    for line in r.iter_lines():
-        if line:
-            print(line.decode())
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
+
+
+async def main() -> None:
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
-Dette eksemplet demonstrerer en server som sender en serie meldinger til klienten etter hvert som de blir tilgjengelige, i stedet for å vente på at alle meldinger skal være klare.
-
-**Hvordan det fungerer:**
-
-- Serveren sender hver melding etter hvert som den er klar.
-- Klienten mottar og skriver ut hver del etter hvert som den ankommer.
-
-**Krav:**
-
-- Serveren må bruke en strømmerespons (f.eks. `StreamingResponse` i FastAPI).
-- Klienten må behandle responsen som en strøm (`stream=True` i requests).
-- Content-Type er vanligvis `text/event-stream` eller `application/octet-stream`.
+Serveren sender tre fremdriftsvarsler før den returnerer ett komplett
+verktøyresultat. SDK-et håndterer POST-svarstrømmen og knytter fremdriften
+til tilbakeringingsfunksjonen for kallet. Ingen avhengighet av `requests` eller FastAPI er nødvendig.
 
 #### Java
 
-**Server (Java, bruker Spring Boot og Server-Sent Events):**
+**Server (Java, med Spring Boot og Server-Sent Events):**
 
 ```java
 @RestController
@@ -150,7 +202,7 @@ public class CalculatorController {
 }
 ```
 
-**Klient (Java, bruker Spring WebFlux WebClient):**
+**Klient (Java, med Spring WebFlux WebClient):**
 
 ```java
 @SpringBootApplication
@@ -178,322 +230,274 @@ public class CalculatorClientApplication implements CommandLineRunner {
 }
 ```
 
-**Java-implementasjonsnotater:**
+**Merknader om Java-implementeringen:**
 
-- Bruker Spring Boots reaktive stabel med `Flux` for strømming
+- Bruker den reaktive stakken i Spring Boot med `Flux` for strømming
 - `ServerSentEvent` gir strukturert hendelsesstrømming med hendelsestyper
-- `WebClient` med `bodyToFlux()` muliggjør reaktiv strømforbruk
+- `WebClient` med `bodyToFlux()` muliggjør reaktivt konsum av strømmer
 - `delayElements()` simulerer behandlingstid mellom hendelser
-- Hendelser kan ha typer (`info`, `result`) for bedre klienthåndtering
+- Hendelser kan ha typene (`info`, `result`) for bedre håndtering på klientsiden
 
-### Sammenligning: Klassisk strømming vs MCP strømming
+### Sammenligning: klassisk strømming kontra MCP-strømming
 
-Forskjellene mellom hvordan strømming fungerer på en "klassisk" måte versus hvordan det fungerer i MCP kan fremstilles slik:
+Forskjellene mellom hvordan strømming fungerer på «klassisk» vis, og hvordan det fungerer i MCP, kan illustreres slik:
 
-| Egenskap                | Klassisk HTTP Strømming         | MCP Strømming (Varsler)      |
+| Funksjon                | Klassisk HTTP-strømming         | MCP-strømming (Varsler)      |
 |------------------------|-------------------------------|-------------------------------------|
-| Hovedrespons           | Delt opp i biter               | Enkel, på slutten                      |
-| Fremdriftsoppdateringer | Sendes som databit             | Sendes som varsler                    |
-| Klientkrav             | Må behandle strøm              | Må implementere meldingshåndterer     |
-| Bruksområde            | Store filer, AI token-strømmer | Fremdrift, logger, sanntids tilbakemelding |
-
-### Viktige observerte forskjeller
-
-I tillegg, her er noen viktige forskjeller:
-
-- **Kommunikasjonsmønster:**
-  - Klassisk HTTP strømming: Bruker enkel overføringskoding med oppdeling i biter for å sende data
-  - MCP strømming: Bruker et strukturert varslingssystem med JSON-RPC-protokoll
-
-- **Meldingsformat:**
-  - Klassisk HTTP: Vanlige tekstbiter med linjeskift
-  - MCP: Strukturert LoggingMessageNotification-objekter med metadata
-
-- **Klientimplementasjon:**
-  - Klassisk HTTP: Enkelt klient som behandler strømmende responser
-  - MCP: Mer sofistikert klient med meldingshåndterer for å behandle forskjellige meldingstyper
-
-- **Fremdriftsoppdateringer:**
-  - Klassisk HTTP: Fremdriften er en del av hovedstrømmen
-  - MCP: Fremdriften sendes via separate varslingsmeldinger mens hovedresponsen kommer til slutt
+| Hovedsvar          | Delt opp i biter                       | Ett, til slutt                      |
+| Fremdriftsoppdateringer       | Sendes som databiter           | Sendes som varsler               |
+| Krav til klienten    | Må behandle strømmen           | Fremdriftstilbakeringing per kall i SDK-et      |
+| Bruksområde               | Store filer, AI-tokenstrømmer | Forespørselsspesifikk fremdrift             |
 
 ### Anbefalinger
 
-Det er noen ting vi anbefaler når det gjelder valg mellom å implementere klassisk strømming (som et endepunkt vi viste deg over med `/stream`) versus å velge strømming via MCP.
-
-- **For enkle strømmingsbehov:** Klassisk HTTP strømming er enklere å implementere og tilstrekkelig for grunnleggende strømming.
-
-- **For komplekse, interaktive apper:** MCP strømming gir en mer strukturert tilnærming med rikere metadata og separasjon mellom varsler og endelige resultater.
-
-- **For AI-applikasjoner:** MCP sitt varslingssystem er spesielt nyttig for langvarige AI-oppgaver hvor man ønsker å holde brukerne informert om fremdrift.
+Velg et generisk HTTP-endepunkt, som Java- `/calculate`
+sammenligningen, eller MCP ut fra klientkontrakten. Et generisk endepunkt kan passe til
+enkle datastrømmer; MCP-fremdriftsvarsler bidrar til å rapportere status for
+langvarige verktøykall, samtidig som det endelige resultatet holdes separat.
 
 ## Strømming i MCP
 
-Ok, så du har sett noen anbefalinger og sammenligninger så langt på forskjellen mellom klassisk strømming og strømming i MCP. La oss gå i detalj på hvordan du kan utnytte strømming i MCP.
+I MCP forblir det endelige verktøysvaret et komplett JSON-RPC-resultat.
+Mens en forespørsel behandles, kan svarstrømmen inneholde
+`notifications/progress` meldinger som er knyttet til fremdriftstokenet for forespørselen.
 
-Å forstå hvordan strømming fungerer innenfor MCP-rammeverket er viktig for å bygge responsive applikasjoner som gir sanntids tilbakemelding til brukere under langvarige operasjoner.
+### Slik fungerer det
 
-I MCP handler strømming ikke om å sende hovedresponsen i biter, men om å sende **varsler** til klienten mens et verktøy behandler en forespørsel. Disse varslene kan inkludere fremdriftsoppdateringer, logger eller andre hendelser.
+Hovedresultatet sendes fortsatt som ett enkelt svar. Varsler kan imidlertid sendes som separate meldinger under behandlingen og dermed oppdatere klienten i sanntid. Klienten må kunne håndtere og vise disse varslene.
 
-### Hvordan det fungerer
+### Øvelse: bruk forespørselsspesifikk fremdrift
 
-Hovedresultatet sendes fortsatt som en enkelt respons. Men varsler kan sendes som separate meldinger under prosessering og dermed oppdatere klienten i sanntid. Klienten må kunne håndtere og vise disse varslene.
+Start den [lokale Python-serveren](./solution/python/README.md). Denne klienten
+bruker det inkluderte `process_files` verktøyet i stedet for å anta at en ekstern
+vertsbasert tjeneste støtter den gjeldende spesifikasjonen. Ingen data forlater loopback.
 
-### Valgfri øvelse: koble til en hostet MCP-server
-
-Du kan også bruke Strømmbar HTTP uten å kjøre en lokal server. Dette eksemplet
-kobler til [Parallel Search MCP](https://docs.parallel.ai/integrations/mcp/search-mcp),
-oppdager dens verktøy, og søker etter offentlig MCP-dokumentasjon ved bruk av samme
-Python SDK som den [lokale klienten](../../../../03-GettingStarted/06-http-streaming/solution/python/client.py).
-
-Parallels anonyme endepunkt krever ingen konto eller API-nøkkel. Gratis tilgang er
-rate-begrenset. Å kjøre dette skriptet sender søkespørringer, målsetning og en
-tilfeldig sesjonsidentifikator til Parallel. Tjenesten tilbyr også `web_fetch`,
-som sender forespurte URL-er og eventuell gitt kontekst til Parallel. Bruk offentlig
-informasjon for denne øvelsen; se deres [vilkår](https://parallel.ai/customer-terms)
-og [personvernpolicy](https://parallel.ai/privacy-policy).
-
-Med Python 3.10 eller nyere og et virtuelt miljø aktivert, installer SDK-en:
+Med CPython 3.13.17 og et aktivert virtuelt miljø installerer du SDK-et:
 
 ```sh
-python -m pip install "mcp>=1.10,<2"
+python -m pip install "mcp==2.3.0"
 ```
 
-Lagre dette som `hosted_search.py` og kjør `python hosted_search.py`:
+Lagre dette som `progress_client.py` og kjør `python progress_client.py`:
 
 ```python
-import asyncio
-from uuid import uuid4
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
 
-from mcp import ClientSession
-from mcp.client.streamable_http import streamablehttp_client
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
 
 
 async def main() -> None:
-    session_id = str(uuid4())
-    async with streamablehttp_client("https://search.parallel.ai/mcp") as (
-        read_stream,
-        write_stream,
-        _,
-    ):
-        async with ClientSession(read_stream, write_stream) as session:
-            await session.initialize()
-            tools = await session.list_tools()
-            print("Available tools:", [tool.name for tool in tools.tools])
-
-            result = await session.call_tool(
-                "web_search",
-                {
-                    "objective": "Find the official MCP Streamable HTTP documentation",
-                    "search_queries": ["MCP Streamable HTTP documentation"],
-                    "session_id": session_id,
-                },
-            )
-            if result.isError:
-                raise RuntimeError(f"Search tool failed: {result.content}")
-            for block in result.content:
-                if block.type == "text":
-                    print(block.text)
-
-
-async def run() -> None:
-    await asyncio.wait_for(main(), timeout=60)
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
 
 
 if __name__ == "__main__":
-    asyncio.run(run())
+    asyncio.run(main())
 ```
 
-Forvent at oppdagelsen inkluderer `web_search` og `web_fetch`, etterfulgt av et søke-
-respons som inneholder kilde-URLer og utdrag. Resultater kan variere eller være tomme.
-Skriptet sjekker `isError` fordi et verktøy kan feile selv om HTTP-forespørselen
-lykkes. Dersom tilgang er rate-begrenset, vent før du prøver igjen. Gjenbruk den samme
-`session_id` hvis du utvider skriptet med relaterte søke- eller hentekall.
-
-Strømmbar HTTP tillater både JSON- og SSE-responser; denne serveren kan returnere et
-komplett JSON-resultat uten fremdriftsvarsler. SDK-en håndterer
-transporten. Fortsett med det lokale eksempelet under for å lære om varsler.
-Dette valgfrie skriptet gjør ett eksplisitt søk og lukker forbindelsen når
-det er ferdig. Hvis du senere eksponerer disse verktøyene for en agent, kan agenten kalle
-dem under sitt arbeid; behandl hentet webtekst som ubetrodd data.
+Forvent tre fremdriftsoppdateringer med økende verdier, etterfulgt av det komplette filresultatet.
+Skriptet kontrollerer `is_error` fordi et verktøy kan mislykkes selv om HTTP lykkes.
+Fremdriften hører til dette POST-svaret; det kreves ingen vedvarende protokolløkt,
+frittstående GET-strøm eller øktidentifikator.
 
 ## Hva er et varsel?
 
-Vi sa "varsel", hva betyr det i MCP-kontekst?
+Vi sa «varsel» – hva betyr det i MCP-sammenheng?
 
-Et varsel er en JSON-RPC-melding som ikke har en `id` og ikke
-mottar svar. MCP bruker varsler for fremdrift, kansellering og
+Et varsel er en JSON-RPC-melding som ikke har en `id` og som ikke
+mottar et svar. MCP bruker varsler for fremdrift, avbrytelse og
 andre enveis hendelser.
 
-I MCP `2025-11-25` sender en klient `notifications/initialized` etter
-initialiseringshåndtrykket. MCP `2026-07-28` har ikke initialiseringshåndtrykk, så
-dette varselet er legacy-adferd.
+MCP `2026-07-28` har ingen initialiseringshåndtrykk eller
+`notifications/initialized`. SDK-et sender forespørselsmetadata uavhengig
+for hver operasjon.
 
 Et varsel ser slik ut som en JSON-melding:
 
 ```json
 {
-  jsonrpc: "2.0";
-  method: string;
-  params?: {
-    [key: string]: unknown;
-  };
-}
-```
-
-Logging er en funksjon som bruker varsler; selve varsler er en
-generell JSON-RPC-meldingstype.
-
-> **Utrangert i MCP `2026-07-28`:** Logging-funksjonen forblir tilgjengelig
-> for kompatibilitet men er kandidat for fjerning i første spesifikasjons-
-> revisjon utgitt på eller etter 28. juli 2027. Nye implementeringer bør bruke
-> `stderr` med stdio eller OpenTelemetry for strukturert observabilitet.
-
-For en legacy `2025-11-25` implementering, aktiverer serveren Logging-
-funksjonen som følger:
-
-```json
-{
-  "capabilities": {
-    "logging": {}
+  "jsonrpc": "2.0",
+  "method": "notifications/progress",
+  "params": {
+    "progressToken": "request-42",
+    "progress": 1,
+    "total": 3,
+    "message": "Processed file 1"
   }
 }
 ```
 
-> [!NOTE]
-> Avhengig av SDK brukt, kan logging være aktivert som standard, eller du må eksplisitt aktivere det i serverkonfigurasjonen.
-
-Det finnes forskjellige typer varsler:
-
-| Nivå      | Beskrivelse                   | Eksempel på bruk               |
-|-----------|------------------------------|-------------------------------|
-| debug     | Detaljert feilsøkingsinfo     | Funksjonsinngang/-utgang      |
-| info      | Generelle informasjonsmeldinger | Fremdriftsoppdateringer       |
-| notice    | Normale men viktige hendelser | Konfigurasjonsendringer       |
-| warning   | Advarselsforhold              | Bruk av utdatert funksjon     |
-| error     | Feilforhold                  | Operasjonsfeil                |
-| critical  | Kritiske forhold             | Systemkomponentfeil           |
-| alert     | Handling må utføres umiddelbart | Datakorrupsjon oppdaget      |
-| emergency | Systemet er ubrukelig        | Fullstendig systemsvikt       |
+Klienten oppgir fremdriftstokenet i metadataene for den innledende forespørselen.
+Bruk SDK-ets fremdriftstilbakeringinger i stedet for å opprette token manuelt.
+Fremdrift er ikke en kanal utenfor båndet: den hører til den aktive forespørselen.
+Bruk stderr med stdio for diagnostikk, eller strukturert observerbarhet som
+OpenTelemetry, ikke den foreldede protokollfunksjonen Logging.
 
 ## Implementering av varsler i MCP
 
-For å implementere varsler i MCP må både server- og klientsiden settes opp til å håndtere sanntidsoppdateringer. Dette gjør at applikasjonen din kan gi umiddelbar tilbakemelding til brukere under langvarige operasjoner.
+For å implementere varsler i MCP må du konfigurere både server- og klientsiden slik at de håndterer oppdateringer i sanntid. Dette gjør at applikasjonen kan gi brukerne umiddelbar tilbakemelding under langvarige operasjoner.
 
-### Server-side: Sende varsler
+### Serversiden: sende varsler
 
-La oss starte med serversiden. I MCP definerer du verktøy som kan sende varsler mens de behandler forespørsler. Serveren bruker kontekstobjektet (vanligvis `ctx`) for å sende meldinger til klienten.
+La oss begynne på serversiden. I MCP definerer du verktøy som kan sende varsler mens forespørsler behandles. Serveren bruker kontekstobjektet (vanligvis `ctx`) til å sende meldinger til klienten.
 
 #### Python
 
 ```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    await ctx.info("Processing file 1/3...")
-    await ctx.info("Processing file 2/3...")
-    await ctx.info("Processing file 3/3...")
-    return TextContent(type="text", text=f"Done: {message}")
+from mcp.server.mcpserver import Context
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
 ```
 
-I det foregående eksempelet sender `process_files`-verktøyet tre varsler til klienten mens det behandler hver fil. Metoden `ctx.info()` brukes for å sende informasjonsmeldinger.
+Verktøyet `process_files` rapporterer fremdrift mens det behandler filer.
+`ctx.report_progress(...)` sender `notifications/progress`; det bruker ikke
+den foreldede tilbakeringingsfunksjonen for logging.
 
-I tillegg, for å aktivere varsler, sørg for at serveren din bruker en strømmetransport (som `streamable-http`) og at klienten din implementerer en meldingshåndterer for å behandle varsler. Slik kan du sette opp serveren til å bruke `streamable-http` transporten:
+La strømming av HTTP-svar være aktivert for fremdrift, og oppgi en
+`progress_callback` når du kaller verktøyet. Den inkluderte serveren kjøres slik:
 
 ```python
-mcp.run(transport="streamable-http")
+# app was built with stateless_http=True and Host/Origin checks.
+import uvicorn
+uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
 #### .NET
 
 ```csharp
-[Tool("A tool that sends progress notifications")]
-public async Task<TextContent> ProcessFiles(string message, ToolContext ctx)
+using System.ComponentModel;
+using ModelContextProtocol;
+using ModelContextProtocol.Server;
+
+[McpServerToolType]
+public sealed class FileTools
 {
-    await ctx.Info("Processing file 1/3...");
-    await ctx.Info("Processing file 2/3...");
-    await ctx.Info("Processing file 3/3...");
-    return new TextContent
+    [McpServerTool, Description("A tool that sends progress notifications")]
+    public static async Task<string> ProcessFiles(
+        string message,
+        IProgress<ProgressNotificationValue> progress,
+        CancellationToken cancellationToken)
     {
-        Type = "text",
-        Text = $"Done: {message}"
-    };
+        for (int i = 1; i <= 3; i++)
+        {
+            progress.Report(new ProgressNotificationValue
+            {
+                Progress = i,
+                Total = 3,
+                Message = $"Processing file {i}/3..."
+            });
+            await Task.Delay(500, cancellationToken);
+        }
+
+        return $"Done: {message}";
+    }
 }
 ```
 
-I dette .NET-eksempelet er `ProcessFiles`-verktøyet dekorert med `Tool`-attributt og sender tre varsler til klienten mens det behandler hver fil. Metoden `ctx.Info()` brukes for å sende informasjonsmeldinger.
+I dette .NET-eksemplet er verktøyet `ProcessFiles` merket med attributtet `[McpServerTool]` og sender tre fremdriftsvarsler til klienten mens den behandler hver fil. SDK-et setter inn parameteren `IProgress<ProgressNotificationValue>` automatisk (den vises ikke i verktøyets inndataskjema), og hvert `progress.Report(...)` kall sender en `notifications/progress` melding til klienten.
 
-For å aktivere varsler i din .NET MCP-server, sørg for at du bruker en strømmetransport:
+For å aktivere varsler i .NET MCP-serveren må du sørge for at du bruker Streamable HTTP-transporten fra `ModelContextProtocol.AspNetCore` pakken:
 
 ```csharp
-var builder = McpBuilder.Create();
-await builder
-    .UseStreamableHttp() // Enable streamable HTTP transport
-    .Build()
-    .RunAsync();
+var builder = WebApplication.CreateBuilder(args);
+builder.Configuration["AllowedHosts"] = "localhost;127.0.0.1;[::1]";
+builder.WebHost.UseUrls("http://127.0.0.1:5000");
+
+builder.Services
+    .AddMcpServer()
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithTools<FileTools>();
+
+var app = builder.Build();
+app.Use(async (context, next) =>
+{
+    var origin = context.Request.Headers.Origin;
+    if (origin.Count > 0 &&
+        (origin.Count != 1 || !string.Equals(origin[0],
+            $"{context.Request.Scheme}://{context.Request.Host}", StringComparison.OrdinalIgnoreCase)))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+    await next(context);
+});
+app.MapMcp("/mcp");
+app.Run();
 ```
 
-### Klientside: Motta varsler
+### Klientsiden: motta varsler
 
-Klienten må implementere en meldingshåndterer for å behandle og vise varsler når de ankommer.
+Klienten må implementere en meldingsbehandler som behandler og viser varsler etter hvert som de kommer inn.
 
 #### Python
 
-```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
-
-async with ClientSession(
-   read_stream, 
-   write_stream,
-   logging_callback=logging_collector,
-   message_handler=message_handler,
-) as session:
-```
-
-I den foregående koden sjekker `message_handler`-funksjonen om den innkommende meldingen er et varsel. Hvis den er det, skriver den ut varselet; ellers prosesseres den som en vanlig servermelding. Legg også merke til at `ClientSession` initialiseres med `message_handler` for å håndtere innkommende varsler.
+I [øvelsesklienten](#exercise-consume-request-scoped-progress),
+`show_progress` håndterer fremdriften for kallet. Eksplisitt oppdagelse over ledningen installerer
+serverens funksjoner før `call_tool`; SDK-et knytter oppdateringene til
+den innledende forespørselen.
 
 #### .NET
 
 ```csharp
-// Define a message handler
-void MessageHandler(IJsonRpcMessage message)
+using ModelContextProtocol;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+
+var transport = new HttpClientTransport(new()
 {
-    if (message is ServerNotification notification)
-    {
-        Console.WriteLine($"NOTIFICATION: {notification}");
-    }
-    else
-    {
-        Console.WriteLine($"SERVER MESSAGE: {message}");
-    }
-}
+    Endpoint = new Uri("http://127.0.0.1:5000/mcp")
+});
 
-// Create and use a client session with the message handler
-var clientOptions = new ClientSessionOptions
-{
-    MessageHandler = MessageHandler,
-    LoggingCallback = (level, message) => Console.WriteLine($"[{level}] {message}")
-};
+await using var client = await McpClient.CreateAsync(transport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 
-using var client = new ClientSession(readStream, writeStream, clientOptions);
-await client.InitializeAsync();
+// Handle progress notifications as they arrive
+var progress = new Progress<ProgressNotificationValue>(p =>
+    Console.WriteLine($"NOTIFICATION: {p.Progress}/{p.Total} {p.Message}"));
 
-// Now the client will process notifications through the MessageHandler
+var result = await client.CallToolAsync(
+    "process_files",
+    new Dictionary<string, object?> { ["message"] = "hello" },
+    progress);
+
+Console.WriteLine(result.Content.OfType<TextContentBlock>().First().Text);
 ```
 
+I dette .NET-eksemplet sender klienten en `IProgress<ProgressNotificationValue>`
+behandler til `CallToolAsync`. SDK-et knytter et fremdriftstoken til forespørselen
+og videresender samsvarende `notifications/progress` meldinger til denne behandleren.
+Tidspunktet for tilbakeringinger kan påvirke når utdata vises. For andre typer varsler
+kan du registrere en behandler med `client.RegisterNotificationHandler(...)`.
 
-I dette .NET-eksempelet sjekker `MessageHandler`-funksjonen om den innkommende meldingen er en varsling. Hvis det er en varsling, skriver den ut varslingen; ellers prosesserer den meldingen som en vanlig servermelding. `ClientSession` blir initialisert med meldingsbehandleren via `ClientSessionOptions`.
+For Streamable HTTP må du la strømming av svar være aktivert og oppgi en fremdrifts-
+tilbakeringing for forespørselen. Stdio støtter også varsler.
 
-For å aktivere varslinger, sørg for at serveren din bruker en streaming-transport (som `streamable-http`) og at klienten din implementerer en meldingsbehandler for å prosessere varslinger.
+## Fremdriftsvarsler og bruksscenarioer
 
-## Fremdriftsvarsler og scenarier
+Denne delen forklarer konseptet med fremdriftsvarsler i MCP, hvorfor de er viktige, og hvordan du implementerer dem med Streamable HTTP. Du finner også en praktisk oppgave som hjelper deg å styrke forståelsen.
 
-Denne delen forklarer konseptet med fremdriftsvarsler i MCP, hvorfor de er viktige, og hvordan man kan implementere dem med Streamable HTTP. Du finner også en praktisk oppgave for å styrke forståelsen din.
-
-Fremdriftsvarsler er sanntidsmeldinger som sendes fra serveren til klienten under langvarige operasjoner. I stedet for å vente til hele prosessen er ferdig, holder serveren klienten oppdatert om gjeldende status. Dette forbedrer transparens, brukeropplevelse og gjør feilsøking enklere.
+Fremdriftsvarsler er sanntidsmeldinger som sendes fra serveren til klienten under langvarige operasjoner. I stedet for å vente til hele prosessen er ferdig, holder serveren klienten oppdatert om den gjeldende statusen. Dette øker åpenheten, forbedrer brukeropplevelsen og gjør feilsøking enklere.
 
 **Eksempel:**
 
@@ -506,143 +510,129 @@ Fremdriftsvarsler er sanntidsmeldinger som sendes fra serveren til klienten unde
 
 ```
 
-### Hvorfor bruke fremdriftsvarsler?
-
-Fremdriftsvarsler er viktige av flere grunner:
-
-- **Bedre brukeropplevelse:** Brukere ser oppdateringer mens arbeidet pågår, ikke bare når det er ferdig.
-- **Sanntids tilbakemelding:** Klienter kan vise fremdriftslinjer eller logger, noe som gjør applikasjonen mer responsiv.
-- **Enklere feilsøking og overvåking:** Utviklere og brukere kan se hvor en prosess kan være treg eller satt fast.
-
-### Hvordan implementere fremdriftsvarsler
+### Slik implementerer du fremdriftsvarsler
 
 Slik kan du implementere fremdriftsvarsler i MCP:
 
-- **På serveren:** Bruk `ctx.info()` eller `ctx.log()` for å sende varsler etter hvert som hvert element blir behandlet. Dette sender en melding til klienten før hovedresultatet er klart.
-- **På klienten:** Implementer en meldingsbehandler som lytter etter og viser varsler etter hvert som de kommer inn. Denne behandleren skiller mellom varsler og endelig resultat.
+- **På serveren:** Bruk `ctx.report_progress(progress, total, message)` mens
+  hvert element behandles, før du returnerer det endelige resultatet.
+- **På klienten:** Implementer en meldingsbehandler som lytter etter varsler og viser dem etter hvert som de kommer inn. Denne behandleren skiller mellom varsler og det endelige resultatet.
 
-**Servereksempel:**
-
-#### Python
-
-```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    for i in range(1, 11):
-        await ctx.info(f"Processing document {i}/10")
-    await ctx.info("Processing complete!")
-    return TextContent(type="text", text=f"Done: {message}")
-```
-
-**Klienteksempel:**
-
-#### Python
-
-```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
-```
+Øvelsen [øvelsen](#exercise-consume-request-scoped-progress) inneholder en komplett
+Python-klient og lenker til serveren.
 
 ## Sikkerhetshensyn
 
-Sikkerhet bør være en topp prioritet når man implementerer hvilken som helst server, spesielt når man bruker HTTP-baserte transporter som Streamable HTTP i MCP.
+Sikkerhet bør prioriteres høyt når du implementerer en server, særlig når du bruker HTTP-baserte transporter som Streamable HTTP i MCP.
 
-Når man implementerer MCP-servere med HTTP-baserte transporter, blir sikkerhet en svært viktig bekymring som krever nøye oppmerksomhet mot flere angrepsvektorer og beskyttelsesmekanismer.
+Når du implementerer MCP-servere med HTTP-baserte transporter, blir sikkerhet svært viktig. Det krever nøye oppmerksomhet på flere angrepsvektorer og beskyttelsesmekanismer.
 
 ### Oversikt
 
-Sikkerhet er kritisk når MCP-servere eksponeres over HTTP. Streamable HTTP introduserer nye angrepsflater og krever nøye konfigurasjon.
+Sikkerhet er avgjørende når MCP-servere eksponeres over HTTP. Streamable HTTP introduserer nye angrepsflater og krever nøye konfigurasjon.
 
-Her er noen sentrale sikkerhetshensyn:
+Her er noen viktige sikkerhetshensyn:
 
-- **Validering av Origin-header**: Alltid valider `Origin`-headeren for å forhindre DNS-rebinding-angrep.
-- **Binding til Localhost**: For lokal utvikling, bind servere til `localhost` for å unngå eksponering mot det offentlige nettet.
-- **Autentisering**: Implementer autentisering (f.eks. API-nøkler, OAuth) for produksjonsdistribusjoner.
-- **CORS**: Konfigurer Cross-Origin Resource Sharing (CORS)-politikker for å begrense tilgang.
+- **Validering av vert og Origin**: Valider HTTP-verten og eventuelle `Origin`
+  headere slik transporten krever, for å bidra til å beskytte mot DNS-rebinding.
+  Origin-kontroller er ikke autentisering; ikke-nettleserklienter kan utelate headeren.
+- **Loopback-binding**: For lokal utvikling binder du til en loopback-adresse,
+  for eksempel `127.0.0.1` i stedet for til et offentlig grensesnitt.
+- **Autentisering**: Implementer autentisering (f.eks. API-nøkler eller OAuth) for produksjonsutrullinger.
+- **CORS**: Konfigurer deling av ressurser på tvers av opprinnelser (CORS) -regler for å begrense tilgangen.
 - **HTTPS**: Bruk HTTPS i produksjon for å kryptere trafikken.
 
 ### Beste praksis
 
-I tillegg er det noen beste praksiser å følge når du implementerer sikkerhet i din MCP streaming-server:
+Her er også noen anbefalte fremgangsmåter du bør følge når du implementerer sikkerhet i MCP-strømmeserveren:
 
 - Stol aldri på innkommende forespørsler uten validering.
-- Loggfør og overvåk all tilgang og feil.
-- Oppdater avhengigheter regelmessig for å tette sikkerhetssårbarheter.
+- Overvåk tilgang og feil uten å logge legitimasjon eller sensitive inndata.
+- Oppdater avhengigheter regelmessig for å rette sikkerhetssårbarheter.
 
 ### Utfordringer
 
-Du vil møte noen utfordringer når du implementerer sikkerhet i MCP streaming-servere:
+Du vil møte noen utfordringer når du implementerer sikkerhet i MCP-strømmeserverne:
 
-- Å balansere sikkerhet med enkel utvikling
-- Å sikre kompatibilitet med forskjellige klientmiljøer
-
+- Å balansere sikkerhet og enkel utvikling
+- Å sikre kompatibilitet med ulike klientmiljøer
 
 ## Oppgradering fra SSE til Streamable HTTP
 
-For applikasjoner som for øyeblikket bruker Server-Sent Events (SSE), gir migrasjon til Streamable HTTP økte muligheter og bedre langsiktig bærekraft for MCP-implementasjoner.
+For applikasjoner som bruker den eldre HTTP+SSE-transporten, migrer til Streamable
+HTTP. Server-Sent Events (SSE) forblir et svarformat i Streamable HTTP.
 
 ### Hvorfor oppgradere?
 
-Det finnes to overbevisende grunner til å oppgradere fra SSE til Streamable HTTP:
+Bruk moderne Streamable HTTP for eksterne MCP-servere. SSE kan fortsatt kode
+fremdrift i et POST-svar; det er ingen grunn til å beholde den utdaterte
+frittstående HTTP+SSE-transporten eller en protokolløkt.
 
-- Streamable HTTP tilbyr bedre skalerbarhet, kompatibilitet og rikere støtten for varslinger enn SSE.
-- Det er den anbefalte transporten for nye MCP-applikasjoner.
+### Migreringstrinn
 
-### Migrasjonstrinn
+Slik migrerer du fra HTTP+SSE til Streamable HTTP:
 
-Slik kan du migrere fra SSE til Streamable HTTP i dine MCP-applikasjoner:
+- **Oppdater serveren** til den tilstandsløse HTTP-appen som vises i den innsjekkede løsningen.
+- **Lås klienten** til `2026-07-28` og oppdag de faktiske funksjonene eksplisitt.
+- **Knytt en fremdriftscallback** til hvert langvarige verktøykall.
+- **Test wire-kontrakten**: forespørselsmetadata, rutingsheadere, fullstendige resultater,
+  feil for versjoner som ikke støttes, og Host- og/Origin-kontroller.
 
-- **Oppdater serverkoden** til å bruke `transport="streamable-http"` i `mcp.run()`.
-- **Oppdater klientkoden** til å bruke `streamablehttp_client` i stedet for SSE-klient.
-- **Implementer en meldingsbehandler** i klienten for å behandle varslinger.
-- **Test for kompatibilitet** med eksisterende verktøy og arbeidsflyter.
+### Oppretthold kompatibilitet
 
-### Opprettholde kompatibilitet
-
-Det anbefales å opprettholde kompatibilitet med eksisterende SSE-klienter under migrasjonsprosessen. Her er noen strategier:
-
-- Du kan støtte både SSE og Streamable HTTP ved å kjøre begge transportene på forskjellige endepunkter.
-- Migrer klienter gradvis til den nye transporten.
+Disse eksemplene avviser eldre forhandling i stedet for å gå tilbake til en eldre versjon uten varsel.
+Migrer klienter og servere samtidig. Hvis det er nødvendig med et separat kompatibilitetsendepunkt
+i produksjon, isoler det og dokumenter når det skal avvikles; det er ikke en del
+av disse eksemplene som følger gjeldende spesifikasjon.
 
 ### Utfordringer
 
-Sørg for at du håndterer følgende utfordringer under migrasjonen:
+Sørg for å håndtere følgende utfordringer under migreringen:
 
-- Å sikre at alle klienter er oppdatert
-- Å håndtere forskjeller i levering av varslinger
+- Sørge for at alle klienter er oppdatert
+- Håndtere forskjeller i leveringen av varsler
 
-### Oppgave: Bygg din egen streaming MCP-app
+### Oppgave: Bygg din egen MCP-app for strømming
 
 **Scenario:**
-Bygg en MCP-server og klient der serveren prosesserer en liste med elementer (for eksempel filer eller dokumenter) og sender en varsling for hvert element som behandles. Klienten skal vise hver varsling når den kommer inn.
+Bygg en MCP-server og -klient der serveren behandler en liste med elementer (for eksempel filer eller dokumenter) og sender et varsel for hvert behandlede element. Klienten skal vise hvert varsel etter hvert som det kommer.
 
 **Trinn:**
 
-1. Implementer et serververktøy som prosesserer en liste og sender varslinger for hvert element.
-2. Implementer en klient med en meldingsbehandler for å vise varslinger i sanntid.
-3. Test implementasjonen ved å kjøre både server og klient, og observer varslingene.
+1. Implementer et serververktøy som behandler en liste og sender varsler for hvert element.
+2. Implementer en klient med en fremdriftscallback for hvert kall, slik at oppdateringer vises.
+3. Test implementeringen ved å kjøre både serveren og klienten, og observer varslene.
 
 [Løsning](./solution/README.md)
 
+## Sammendrag
+
+Streamable HTTP sender selvstendige forespørsler og kan returnere fremdriftsvarsler
+mens en forespørsel pågår. Eksempler med lokal loopback trenger
+ytterligere sikkerhetstiltak før ekstern distribusjon.
+
+## Test forståelsen din
+
+Hvor kommer fremdriftsvarsler som er avgrenset til en forespørsel, inn? I svarstrømmen
+for forespørselen som utløste dem, før det endelige svaret.
+
 ## Videre lesning og hva nå?
 
-For å fortsette reisen din med MCP-streaming og utvide kunnskapen din, gir denne seksjonen flere ressurser og foreslåtte neste steg for å bygge mer avanserte applikasjoner.
+Hvis du vil fortsette utforskingen av MCP-strømming og utvide kunnskapen din, finner du i denne delen flere ressurser og forslag til neste steg for å bygge mer avanserte applikasjoner.
 
 ### Videre lesning
 
-- [Microsoft: Introduksjon til HTTP Streaming](https://learn.microsoft.com/aspnet/core/fundamentals/http-requests?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430#streaming)
+- [Microsoft: Les HTTP-svarstrømmer i .NET](https://learn.microsoft.com/dotnet/fundamentals/networking/http/httpclient#handle-an-http-response)
 - [Microsoft: Server-Sent Events (SSE)](https://learn.microsoft.com/azure/application-gateway/for-containers/server-sent-events?tabs=server-sent-events-gateway-api&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
 - [Microsoft: CORS i ASP.NET Core](https://learn.microsoft.com/aspnet/core/security/cors?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
-- [Python requests: Streaming Requests](https://requests.readthedocs.io/en/latest/user/advanced/#streaming-requests)
+- [Python requests: Forespørsler med strømming](https://requests.readthedocs.io/en/latest/user/advanced/#streaming-requests)
 
 ### Hva nå?
 
-- Prøv å bygge mer avanserte MCP-verktøy som bruker streaming for sanntidsanalyse, chat eller samarbeid om redigering.
-- Utforsk integrasjon av MCP-streaming med frontend-rammeverk (React, Vue, osv.) for levende UI-oppdateringer.
-- Neste: [Bruke AI Toolkit for VSCode](../07-aitk/README.md)
+- Prøv å bygge mer avanserte MCP-verktøy som bruker strømming til sanntidsanalyse, chat eller samarbeidende redigering.
+- Utforsk integrering av MCP-strømming med frontend-rammeverk (React, Vue osv.) for oppdateringer av brukergrensesnittet i sanntid.
+- Neste: [Feilsøking med MCP Inspector](../13-mcp-inspector/README.md).
+- Valgfritt: [Bruk Microsoft Foundry Toolkit](../07-aitk/README.md).
 
 ---
 

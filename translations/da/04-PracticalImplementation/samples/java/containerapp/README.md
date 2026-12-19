@@ -1,114 +1,212 @@
+# Beregner til indholdssikkerhed
+
+Denne lektion retter sig mod [MCP-specifikation 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Brug Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2 og
+LangChain4j 1.24.1. MCP-klienten vælger eksplicit `2026-07-28`, uden
+ældre reservefunktion.
+
+Dette er en avanceret, valgfri del af
+[lektionen om praktisk implementering](../../../README.md), som anslås at tage 60–120
+minutter, eksklusive opsætning, downloads og klargøring af cloudressourcer. Du bør være
+fortrolig med Java, med at køre en HTTP MCP-server og med miljøvariabler.
+Offline-testene kræver ingen Azure-ressourcer; webøvelsen kræver en modelinstallation i Microsoft
+Foundry, en Azure Content Safety-ressource og en kørende
+beregnerserver. Cloudtjenester kan medføre omkostninger.
+
+Du følger en prompt gennem screening, en model og et beregner-værktøj og
+finder ud af, hvilke kontroller der ikke erstatter godkendelse eller autorisation.
+LangChain4j er et Java-bibliotek, der forbinder modellen med MCP-klienten. Et
+endepunkt er den adresse, programmet bruger til at nå en tjeneste. En model
+installation er en model, der er gjort tilgængelig på et tjenesteendepunkt.
+
 ## Systemarkitektur
 
-Dette projekt demonstrerer en webapplikation, der bruger indholdssikkerhedskontrol, før brugerforespørgsler sendes til en kalkulatortjeneste via Model Context Protocol (MCP).
+Dette projekt demonstrerer en webapplikation, der bruger indholdssikkerhedskontrol, før den sender brugerens prompts til en beregnertjeneste via Model Context Protocol (MCP).
 
-![System Architecture Diagram](../../../../../../translated_images/da/plant.b079fed84e945b7c.webp)
+![Sekvensdiagram, der viser screening af prompts, beregnerkald og screening af svar.](../../../../../../translated_images/da/plant.b079fed84e945b7c.webp)
+
+Trinnet »Vis advarsel« i diagrammet er ufuldstændigt for et usikkert svar:
+den viste sikkerhedsanalyse indeholder også teksten fra det markerede svar.
 
 ### Sådan fungerer det
 
-1. **Brugerinput**: Brugeren indtaster en beregningsforespørgsel i webgrænsefladen  
-2. **Indholdssikkerhedskontrol (Input)**: Forespørgslen analyseres af Azure Content Safety API  
-3. **Sikkerhedsafgørelse (Input)**:  
-   - Hvis indholdet er sikkert (alvorlighed < 2 i alle kategorier), fortsætter det til kalkulatoren  
-   - Hvis indholdet markeres som potentielt skadeligt, stoppes processen, og der returneres en advarsel  
-4. **Kalkulatorintegration**: Sikkert indhold behandles af LangChain4j, som kommunikerer med MCP kalkulatorserveren  
-5. **Indholdssikkerhedskontrol (Output)**: Botens svar analyseres af Azure Content Safety API  
-6. **Sikkerhedsafgørelse (Output)**:  
-   - Hvis botsvaret er sikkert, vises det til brugeren  
-   - Hvis botsvaret markeres som potentielt skadeligt, erstattes det med en advarsel  
-7. **Svar**: Resultater (hvis sikre) vises til brugeren sammen med begge sikkerhedsanalyser
+1. **Brugerinput**: Brugeren indtaster en beregningsprompt i webgrænsefladen
+2. **Screening af indholdssikkerhed (input)**: Prompten analyseres af Azure Content Safety API
+3. **Sikkerhedsbeslutning (input)**:
+   - Hvis indholdet er sikkert (alvorlighed < 2 i alle kategorier), sendes det videre til beregneren
+   - Hvis indholdet markeres som potentielt skadeligt, stoppes processen, og der vises en advarsel
+4. **Beregnerintegration**: Sikkert indhold behandles af LangChain4j, som kommunikerer med MCP-beregnerserveren
+5. **Screening af indholdssikkerhed (output)**: Bottens svar analyseres af Azure Content Safety API
+6. **Sikkerhedsbeslutning (output)**:
+   - Hvis bottens svar er sikkert, vises det til brugeren
+   - Hvis bottens svar markeres som potentielt skadeligt, viser svarfeltet
+     en advarsel, men den viste sikkerhedsanalyse indeholder stadig teksten fra det
+     markerede svar
+7. **Svar**: Resultater (hvis det er sikkert) vises til brugeren sammen med begge sikkerhedsanalyser
 
-## Brug af Model Context Protocol (MCP) med kalkulatortjenester
+## Brug Model Context Protocol med beregnertjenester
 
-Dette projekt viser, hvordan man bruger Model Context Protocol (MCP) til at kalde kalkulator-MCP-tjenester fra LangChain4j. Implementeringen bruger en lokal MCP-server, der kører på port 8080, til at levere kalkulationsfunktioner.
+Dette projekt demonstrerer, hvordan man bruger Model Context Protocol (MCP) til at kalde MCP-beregnertjenester fra LangChain4j. Implementeringen bruger en lokal MCP-server, der kører på port 8080, til at levere beregnerfunktioner.
 
-### Opsætning af Azure Content Safety Service
+### Konfigurer Azure Content Safety
 
-Før du bruger indholdssikkerhedsfunktionerne, skal du oprette en Azure Content Safety service-ressource:
+Før du bruger funktionerne til indholdssikkerhed, skal du oprette en Azure Content Safety-tjenesteressource:
 
-1. Log ind på [Azure Portal](https://portal.azure.com)  
-2. Klik på "Create a resource" og søg efter "Content Safety"  
-3. Vælg "Content Safety" og klik på "Create"  
-4. Indtast et unikt navn til din ressource  
-5. Vælg dit abonnement og ressourcegruppe (eller opret en ny)  
-6. Vælg en understøttet region (tjek [Region availability](https://azure.microsoft.com/en-us/global-infrastructure/services/?products=cognitive-services) for detaljer)  
-7. Vælg en passende prisplan  
-8. Klik på "Create" for at implementere ressourcen  
-9. Når implementeringen er færdig, klik på "Go to resource"  
-10. I venstre panel under "Resource Management" vælg "Keys and Endpoint"  
-11. Kopiér en af nøglerne og endpoint-URL’en til brug i næste trin
+1. Log på [Azure Portal](https://portal.azure.com)
+2. Klik på »Opret en ressource«, og søg efter »Content Safety«
+3. Vælg »Content Safety«, og klik på »Opret«
+4. Angiv et entydigt navn til din ressource
+5. Vælg dit abonnement og din ressourcegruppe (eller opret en ny)
+6. Vælg et understøttet område (se [Tilgængelige områder](https://azure.microsoft.com/en-us/global-infrastructure/services/?products=cognitive-services) for detaljer)
+7. Vælg et passende prisniveau
+8. Klik på »Opret« for at udrulle ressourcen
+9. Når udrulningen er fuldført, skal du klikke på »Gå til ressource«
+10. Vælg »Nøgler og slutpunkt« under »Ressourceadministration« i venstre rude
+11. Kopiér en af nøglerne og slutpunkts-URL'en til brug i næste trin
 
-### Konfiguration af miljøvariabler
+### Konfigurer miljøvariabler
 
-Sæt miljøvariablen `GITHUB_TOKEN` til autentificering af GitHub-modeller:  
-```sh
-export GITHUB_TOKEN=<your_github_token>
+Angiv Microsoft Foundry-modelslutpunktet, API-nøglen og dit eksisterende
+installationsnavn i den terminal, hvor appen startes. Følgende
+eksempel er til PowerShell; erstat pladsholderne lokalt, og læg aldrig nøgler ind i versionsstyring:
+
+```powershell
+$env:AZURE_OPENAI_ENDPOINT = "https://<resource-name>.openai.azure.com"
+$env:AZURE_OPENAI_API_KEY = "<api-key>"
+$env:AZURE_OPENAI_DEPLOYMENT = "<deployment-name>"
+$env:CONTENT_SAFETY_ENDPOINT = "<content-safety-endpoint>"
+$env:CONTENT_SAFETY_KEY = "<content-safety-key>"
 ```
 
-For indholdssikkerhedsfunktioner, sæt:  
+I en POSIX-shell skal du bruge `export` i stedet:
+
 ```sh
-export CONTENT_SAFETY_ENDPOINT=<your_content_safety_endpoint>
-export CONTENT_SAFETY_KEY=<your_content_safety_key>
+export AZURE_OPENAI_ENDPOINT="https://<resource-name>.openai.azure.com"
+export AZURE_OPENAI_API_KEY="<api-key>"
+export AZURE_OPENAI_DEPLOYMENT="<deployment-name>"
 ```
 
-Disse miljøvariabler bruges af applikationen til at autentificere mod Azure Content Safety service. Hvis disse variabler ikke er sat, vil applikationen bruge pladsholderværdier til demonstrationsformål, men indholdssikkerhedsfunktionerne vil ikke fungere korrekt.
+Angiv følgende for funktionerne til indholdssikkerhed:
+```sh
+export CONTENT_SAFETY_ENDPOINT="<your_content_safety_endpoint>"
+export CONTENT_SAFETY_KEY="<your_content_safety_key>"
+```
 
-### Start af Calculator MCP Server
+Programmet kræver gyldige legitimationsoplysninger. Hvis indstillingerne for Content Safety mangler,
+bruges pladsholderværdier, som ikke godkendes; et manglende
+modelslutpunkt forhindrer også opstart. Indsæt ikke hemmeligheder i prompts, og
+del ikke terminaloutput, der indeholder dem.
 
-Før du kører klienten, skal du starte calculator MCP-serveren i SSE-tilstand på localhost:8080.
+### Start MCP-beregnerserveren
+
+Følg vejledningen i en separat terminal for
+[Java-beregnerserveren](../../../../03-GettingStarted/01-first-server/solution/java/README.md)
+for at bygge og køre serveren på localhost:8080. Lad den køre, mens du bruger
+appen. Klienten opretter forbindelse via `http://127.0.0.1:8080/mcp` Streamable
+HTTP.
 
 ## Projektbeskrivelse
 
-Dette projekt demonstrerer integrationen af Model Context Protocol (MCP) med LangChain4j til at kalde kalkulatortjenester. Nøglefunktioner inkluderer:
+Dette projekt demonstrerer integrationen af Model Context Protocol (MCP) med LangChain4j til at kalde beregnertjenester. Vigtige funktioner omfatter:
 
-- Brug af MCP til at forbinde til en kalkulatortjeneste for grundlæggende matematiske operationer  
-- Dobbeltlags indholdssikkerhedskontrol på både brugerforespørgsler og botsvar  
-- Integration med GitHubs gpt-4.1-nano model via LangChain4j  
-- Brug af Server-Sent Events (SSE) til MCP-transport
+- Brug af MCP til at oprette forbindelse til en beregnertjeneste for grundlæggende matematiske operationer
+- Indholdssikkerhedskontrol i to lag af både brugerprompts og botbesvarelser
+- Integration med en udrullet Microsoft Foundry-model via LangChain4j
+- Brug af Streamable HTTP-transporten til MCP (LangChain4j `StreamableHttpMcpTransport`)
+- Bygget med Java 25 LTS, Spring Boot 4.1.2 og LangChain4j 1.24.1
 
-## Indholdssikkerhedsintegration
+## Byg og test
 
-Projektet indeholder omfattende indholdssikkerhedsfunktioner for at sikre, at både brugerinput og systemets svar er fri for skadeligt indhold:
+```powershell
+mvn clean verify
+```
 
-1. **Inputkontrol**: Alle brugerforespørgsler analyseres for skadelige indholdskategorier som hadtale, vold, selvskade og seksuelt indhold, før de behandles.  
+Kør dette fra `04-PracticalImplementation/samples/java/containerapp` og
+forvent Maven's `BUILD SUCCESS`. Hvis Maven eller Java ikke findes, skal du kontrollere de
+installerede versioner og terminalen `PATH`; hvis download af afhængigheder mislykkes, skal du kontrollere
+forbindelsen til pakkeregistret og prøve igen, når fejlen er diagnosticeret.
 
-2. **Outputkontrol**: Selv ved brug af potentielt ukensurerede modeller kontrollerer systemet alle genererede svar gennem de samme indholdssikkerhedsfiltre, før de vises for brugeren.
+Offline-testene starter en lokal testserver og kontrollerer, at MCP-klienten kan
+finde, vise og kalde værktøjer med den krævede version og HTTP-headere.
+Andre test erstatter model- og Content Safety-tjenesterne med testdubletter,
+så de kan kontrollere input- og outputscreening uden Azure. Beregnerens
+værktøjsliste er fast; klienten abonnerer ikke på ændringer af værktøjslisten.
 
-Denne dobbeltlagsmetode sikrer, at systemet forbliver sikkert uanset hvilken AI-model der anvendes, og beskytter brugerne mod både skadelige input og potentielt problematiske AI-genererede output.
+Microsoft Entra ID er Microsofts tjeneste til identitets- og adgangsstyring.
+Kald til Content Safety, Microsoft Foundry-modeller, Entra ID og Azure
+udrulning kræver separate legitimationsoplysninger og skal kontrolleres særskilt.
+Webapplikationen lytter som standard på `127.0.0.1` ; gennemgå godkendelse og
+HTTP-beskyttelse, før du gør den tilgængelig uden for din egen maskine.
+
+## Integration med Content Safety
+
+Projektet screener både brugerinput og systemsvar:
+
+1. **Inputscreening**: Alle brugerprompts analyseres for skadelige indholdskategorier såsom hadefuld tale, vold, selvskade og seksuelt indhold, før de behandles.
+
+2. **Outputscreening**: Systemet kontrollerer genererede svar gennem de
+   samme indholdssikkerhedsfiltre. Analysen viser den kontrollerede tekst,
+   herunder markerede svar.
+
+Screening mindsker risikoen, men garanterer ikke, at alt skadeligt indhold
+opdages. Gennemgå tjenestens kategorier og tærskelværdier i forhold til dit anvendelsesformål.
 
 ## Webklient
 
-Applikationen inkluderer en brugervenlig webgrænseflade, der giver brugerne mulighed for at interagere med Content Safety Calculator-systemet:
+Programmet indeholder en brugervenlig webgrænseflade, der gør det muligt for brugerne at interagere med systemet Beregner til indholdssikkerhed:
 
-### Funktioner i webgrænsefladen
+### Webgrænsefladens funktioner
 
-- Enkel, intuitiv formular til indtastning af beregningsforespørgsler  
-- Dobbeltlags indholdssikkerhedsvalidering (input og output)  
-- Feedback i realtid om forespørgsels- og svar-sikkerhed  
-- Farvekodede sikkerhedsindikatorer for nem fortolkning  
-- Rent, responsivt design, der fungerer på forskellige enheder  
-- Eksempler på sikre forespørgsler til at guide brugerne
+- Enkel og intuitiv formular til indtastning af beregningsprompts
+- Validering af indholdssikkerhed i to lag (input og output)
+- Feedback i realtid om promptens og svarets sikkerhed
+- Farvekodede sikkerhedsindikatorer, der er nemme at fortolke
+- Enkel, responsiv udformning, der fungerer på forskellige enheder
+- Eksempler på sikre prompts, der hjælper brugerne
 
-### Brug af webklienten
+### Brug webklienten
 
-1. Start applikationen:  
+1. Start programmet:
    ```sh
    mvn spring-boot:run
    ```
 
-2. Åbn din browser og gå til `http://localhost:8087`
+2. Åbn din browser, og gå til `http://localhost:8087`
 
-3. Indtast en beregningsforespørgsel i det angivne tekstfelt (f.eks. "Calculate the sum of 24.5 and 17.3")
+3. Indtast en beregningsprompt i tekstfeltet (f.eks. »Beregn summen af 24,5 og 17,3«)
 
-4. Klik på "Submit" for at behandle din anmodning
+4. Klik på »Send« for at behandle din anmodning
 
-5. Se resultaterne, som vil inkludere:  
-   - Indholdssikkerhedsanalyse af din forespørgsel  
-   - Det beregnede resultat (hvis forespørgslen var sikker)  
-   - Indholdssikkerhedsanalyse af botens svar  
-   - Eventuelle sikkerhedsadvarsler, hvis enten input eller output blev markeret
+5. Se resultaterne, som omfatter:
+   - Indholdssikkerhedsanalyse af din prompt
+   - Det beregnede resultat (hvis prompten var sikker)
+   - Indholdssikkerhedsanalyse af bottens svar
+   - Eventuelle sikkerhedsadvarsler, hvis input eller output blev markeret
 
-Webklienten håndterer automatisk begge indholdssikkerhedsverifikationsprocesser og sikrer, at alle interaktioner er sikre og passende, uanset hvilken AI-model der anvendes.
+Eksemplet ovenfor bør give et resultat på `41.8`
+og begge sikkerhedsanalyser. Modellens formulering kan variere. Hvis opstarten mislykkes,
+skal du kontrollere miljøvariablerne og bekræfte, at beregneren lytter på
+port 8080. Hvis screening eller modelkald mislykkes, skal du kontrollere det relevante slutpunkt,
+installationen, legitimationsoplysningerne og tjenesteadgangen; offentliggør ikke legitimationsoplysninger, når du
+deler fejl. Tryk på Ctrl+C i hver terminal for at stoppe begge lokale processer.
+Slet eventuelle cloudressourcer, der kun blev oprettet til denne øvelse, når du er færdig.
 
-**Ansvarsfraskrivelse**:  
-Dette dokument er blevet oversat ved hjælp af AI-oversættelsestjenesten [Co-op Translator](https://github.com/Azure/co-op-translator). Selvom vi bestræber os på nøjagtighed, bedes du være opmærksom på, at automatiserede oversættelser kan indeholde fejl eller unøjagtigheder. Det oprindelige dokument på dets oprindelige sprog bør betragtes som den autoritative kilde. For kritisk information anbefales professionel menneskelig oversættelse. Vi påtager os intet ansvar for misforståelser eller fejltolkninger, der opstår som følge af brugen af denne oversættelse.
+## Kontrollér og fortsæt
+
+**Kontrollér:** Betyder det, at det genererede svar er sikkert, når inputscreeningen godkender det,
+eller at brugeren har tilladelse til at kalde et værktøj? Nej. Appen screener
+svaret særskilt, og screening giver ikke tilladelse eller garanterer
+sikkerhed.
+
+Appen screener prompten, kalder modellen og beregneren for godkendt input
+og screener svaret. Eksemplet er en lokal demonstration, ikke en
+sikkerhedsgrænse til produktionsbrug.
+Vend tilbage til [lektionsøvelsen](../../../README.md#exercise) eller fortsæt til
+[bedste praksis](../../../../08-BestPractices/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Ansvarsfraskrivelse**:
+Dette dokument er blevet oversat ved hjælp af AI-oversættelsestjenesten [Co-op Translator](https://github.com/Azure/co-op-translator). Selvom vi bestræber os på nøjagtighed, skal du være opmærksom på, at automatiserede oversættelser kan indeholde fejl eller unøjagtigheder. Det originale dokument på dets oprindelige sprog bør betragtes som den autoritative kilde. For kritisk information anbefales professionel menneskelig oversættelse. Vi påtager os intet ansvar for misforståelser eller fejltolkninger, der opstår som følge af brugen af denne oversættelse.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

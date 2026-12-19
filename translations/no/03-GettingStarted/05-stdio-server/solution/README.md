@@ -1,22 +1,29 @@
-# MCP stdio Server-løsninger
+# Løsninger for MCP-stdio-servere
 
-> **⚠️ Viktig**: Disse løsningene har blitt oppdatert til å bruke **stdio transport** som anbefalt i MCP-spesifikasjonen 2025-06-18. Den opprinnelige SSE (Server-Sent Events) transporten er avviklet.
+Denne leksjonen retter seg mot [MCP-spesifikasjonen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Her er komplette løsninger for å bygge MCP-servere ved bruk av stdio transport i hver runtime:
+Etter [stdio-leksjonen](../README.md), velg en løsning. Hver veiledning forklarer
+forutsetningene for kjøretiden og hvordan du kjører den. Stdio (standard inn- og utdata)
+kobler en klient til en lokal prosess. Bruk Streamable HTTP for en separat
+hostet server; eldre HTTP+SSE er avviklet.
 
-- [TypeScript](../../../../../03-GettingStarted/05-stdio-server/solution/typescript) - Komplett stdio serverimplementasjon
-- [Python](../../../../../03-GettingStarted/05-stdio-server/solution/python) - Python stdio server med asyncio
-- [.NET](../../../../../03-GettingStarted/05-stdio-server/solution/dotnet) - .NET stdio server med avhengighetsinjeksjon
+Velg et kjøremiljø:
 
-Hver løsning demonstrerer:
-- Oppsett av stdio transport
-- Definering av serververktøy
-- Riktig håndtering av JSON-RPC-meldinger
-- Integrasjon med MCP-klienter som Claude
+- [TypeScript](./typescript/README.md)
+- [Python](./python/README.md)
+- [.NET](./dotnet/README.md)
 
-Alle løsninger følger den gjeldende MCP-spesifikasjonen og bruker den anbefalte stdio transporten for optimal ytelse og sikkerhet.
+Løsningene demonstrerer verktøy via stdio. Stdio unngår en lokal HTTP-lytter
+men erstatter ikke sikker verktøyimplementering eller autorisering. Følg hver av
+veiledningenes instruksjoner for en klient som støtter målprotokollen.
+
+## Hva nå
+
+Fortsett med [Streamable HTTP](../../06-http-streaming/README.md).
 
 ---
 
-**Ansvarsfraskrivelse**:  
-Dette dokumentet er oversatt ved hjelp av AI-oversettelsestjenesten [Co-op Translator](https://github.com/Azure/co-op-translator). Selv om vi streber etter nøyaktighet, vær oppmerksom på at automatiske oversettelser kan inneholde feil eller unøyaktigheter. Det originale dokumentet på sitt opprinnelige språk bør anses som den autoritative kilden. For kritisk informasjon anbefales profesjonell menneskelig oversettelse. Vi er ikke ansvarlige for misforståelser eller feiltolkninger som oppstår ved bruk av denne oversettelsen.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Ansvarsfraskrivelse**:
+Dette dokumentet er oversatt ved hjelp av AI-oversettelsestjenesten [Co-op Translator](https://github.com/Azure/co-op-translator). Selv om vi streber etter nøyaktighet, vær oppmerksom på at automatiske oversettelser kan inneholde feil eller unøyaktigheter. Det opprinnelige dokumentet på originalspråket skal betraktes som den autoritative kilden. For kritisk informasjon anbefales profesjonell menneskelig oversettelse. Vi er ikke ansvarlige for eventuelle misforståelser eller feiltolkninger som oppstår ved bruk av denne oversettelsen.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->
