@@ -1,25 +1,44 @@
 # Xác thực đơn giản
 
-Các SDK MCP hỗ trợ việc sử dụng OAuth 2.1, một quá trình khá phức tạp bao gồm các khái niệm như máy chủ xác thực, máy chủ tài nguyên, gửi thông tin xác thực, lấy mã rồi đổi mã lấy token bearer cho đến khi bạn cuối cùng có thể lấy dữ liệu tài nguyên của mình. Nếu bạn chưa quen với OAuth, việc triển khai nó là điều tuyệt vời, nhưng tốt nhất nên bắt đầu với một mức độ xác thực cơ bản và dần xây dựng lên bảo mật tốt hơn. Đó là lý do chương này tồn tại, để giúp bạn tiến tới xác thực nâng cao hơn.
+Bài học này hướng đến [đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Xác thực, chúng ta nói gì?
+**Cấp độ:** Trung cấp. **Thời lượng dự kiến:** 60–120 phút, chưa tính thời gian thiết lập.
+**Điều kiện tiên quyết:** [Bảo mật MCP](../../02-Security/README.md) và một
+máy chủ MCP cục bộ đang hoạt động.
 
-Xác thực là viết tắt của authentication và authorization. Ý tưởng là chúng ta cần làm hai việc:
+**Lộ trình:** [Trước: Bảo mật MCP](../../02-Security/README.md) |
+[Tiếp theo: OAuth cho MCP](../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
-- **Authentication** (xác thực), là quá trình xác định xem chúng ta có cho phép một người vào nhà mình không, tức họ có quyền “ở đây” hay không, tức là có quyền truy cập vào máy chủ tài nguyên nơi các tính năng MCP Server của chúng ta sống.
-- **Authorization** (ủy quyền), là quá trình kiểm tra xem người dùng có nên được truy cập vào các tài nguyên cụ thể mà họ yêu cầu hay không, ví dụ như các đơn hàng này hoặc các sản phẩm này, hoặc liệu họ có được phép đọc nội dung nhưng không được phép xóa làm ví dụ khác.
+Bài học này giới thiệu thông tin xác thực và việc xác thực mã thông báo trước bài học
+OAuth. Máy chủ ủy quyền cấp mã thông báo truy cập; máy chủ MCP là một
+máy chủ tài nguyên xác thực chúng trước khi cấp quyền truy cập. Ví dụ Python
+yêu cầu một bên cấp mã thông báo bên ngoài. Các ví dụ TypeScript sử dụng thông tin xác thực
+phục vụ mục đích học tập cục bộ và không phải là một triển khai OAuth hoàn chỉnh.
 
-## Thông tin xác thực: cách chúng ta cho biết hệ thống chúng ta là ai
+## Xác thực là gì?
 
-Hầu hết các nhà phát triển web thường nghĩ đến việc cung cấp một thông tin xác thực cho máy chủ, thường là một bí mật cho biết họ có được phép ở đây hay không “Xác thực”. Thông tin xác thực này thường là phiên bản mã hóa base64 của tên người dùng và mật khẩu hoặc một khóa API xác định duy nhất một người dùng cụ thể.
+Auth là viết tắt của authentication (xác thực danh tính) và authorization (ủy quyền). Ý tưởng là chúng ta cần làm hai việc:
 
-Điều này liên quan đến việc gửi nó qua một header gọi là "Authorization" như sau:
+- **Xác thực danh tính** xác định danh tính của bên gọi.
+- **Ủy quyền**, là quá trình xác định liệu người dùng có nên được truy cập vào những tài nguyên cụ thể mà họ yêu cầu hay không, chẳng hạn như các đơn hàng hoặc sản phẩm này, hoặc liệu họ được phép đọc nội dung nhưng không được xóa nội dung đó.
 
-```json
-{ "Authorization": "secret123" }
+## Thông tin xác thực: cách cho hệ thống biết chúng ta là ai
+
+Máy khách cung cấp thông tin xác thực cho máy chủ. Ví dụ gồm mật khẩu, khóa
+API hoặc mã thông báo truy cập. Khóa API hoặc mã thông báo bearer không nhất thiết xác định
+một người cụ thể.
+
+Việc này bao gồm gửi thông tin đó trong một tiêu đề có tên là "Authorization", như sau:
+
+```http
+Authorization: Bearer secret123
 ```
 
-Đây thường được gọi là xác thực cơ bản. Cách thức luồng tổng thể hoạt động như sau:
+Điều này minh họa thông tin xác thực bearer trong ví dụ đơn giản, không phải xác thực HTTP Basic. Basic sử dụng một dạng tiêu đề khác, `Authorization: Basic <base64(username:password)>`. Đừng bao giờ hardcode bất kỳ loại bí mật nào trong ứng dụng thực tế. Luồng tổng thể hoạt động như sau:
+
+Người dùng yêu cầu dữ liệu từ máy khách. Máy khách gửi yêu cầu cùng
+thông tin xác thực đến máy chủ. Máy chủ trả về dữ liệu hoặc phản hồi bằng mã
+401 khi thông tin xác thực không hợp lệ.
 
 ```mermaid
 sequenceDiagram
@@ -27,546 +46,490 @@ sequenceDiagram
    participant Client
    participant Server
 
-   User->>Client: cho tôi xem dữ liệu
-   Client->>Server: cho tôi xem dữ liệu, đây là thông tin xác thực của tôi
-   Server-->>Client: 1a, tôi biết bạn, đây là dữ liệu của bạn
-   Server-->>Client: 1b, tôi không biết bạn, 401 
+   User->>Client: show me data
+   Client->>Server: show me data, here's my credential
+   Server-->>Client: 1a, I know you, here's your data
+   Server-->>Client: 1b, I don't know you, 401 
 ```
 
-Bây giờ chúng ta đã hiểu cách thức hoạt động từ góc độ luồng, làm thế nào để triển khai nó? Hầu hết máy chủ web đều có khái niệm middleware, một đoạn mã chạy như một phần của yêu cầu có thể xác minh thông tin xác thực, và nếu thông tin xác thực hợp lệ thì cho phép yêu cầu đi qua. Nếu yêu cầu không có thông tin xác thực hợp lệ thì sẽ nhận được lỗi xác thực. Hãy xem cách triển khai điều này:
+Lớp xác thực kiểm tra thông tin xác thực trước khi trình xử lý MCP chạy.
+Bài thực hành [Python](#-2--implement-a-middleware-for-the-server) cấu hình
+SDK để xác thực mã thông báo do bên cấp phát hành và yêu cầu `Admin.Write` scope.
+Bài thực hành cũng kiểm tra rằng yêu cầu không có thông tin xác thực sẽ nhận được thử thách 401.
+Bài thực hành [ứng dụng khách TypeScript](#-3--send-web-request-with-credential-via-header)
+gửi mã thông báo bearer đến máy chủ học tập cục bộ.
 
-**Python**
+Ví dụ cơ bản Python yêu cầu `mcp:read` thay vào đó; hãy yêu cầu mã thông báo có
+scope mà máy chủ bạn đang chạy yêu cầu.
 
-```python
-class AuthMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
+Máy chủ từ chối thông tin xác thực bị thiếu hoặc không hợp lệ bằng mã 401. Thông tin xác thực hợp lệ
+nhưng không có quyền có thể nhận mã 403.
 
-        has_header = request.headers.get("Authorization")
-        if not has_header:
-            print("-> Missing Authorization header!")
-            return Response(status_code=401, content="Unauthorized")
+## Bài thực hành: Triển khai xác thực
 
-        if not valid_token(has_header):
-            print("-> Invalid token!")
-            return Response(status_code=403, content="Forbidden")
-
-        print("Valid token, proceeding...")
-       
-        response = await call_next(request)
-        # thêm bất kỳ tiêu đề khách hàng nào hoặc thay đổi phản hồi theo một cách nào đó
-        return response
-
-
-starlette_app.add_middleware(CustomHeaderMiddleware)
-```
-
-Ở đây chúng ta có:
-
-- Tạo một middleware gọi là `AuthMiddleware` với phương thức `dispatch` được máy chủ web gọi.
-- Thêm middleware vào máy chủ web:
-
-    ```python
-    starlette_app.add_middleware(AuthMiddleware)
-    ```
-
-- Viết logic kiểm tra nếu header Authorization có mặt và nếu bí mật gửi đến hợp lệ:
-
-    ```python
-    has_header = request.headers.get("Authorization")
-    if not has_header:
-        print("-> Missing Authorization header!")
-        return Response(status_code=401, content="Unauthorized")
-
-    if not valid_token(has_header):
-        print("-> Invalid token!")
-        return Response(status_code=403, content="Forbidden")
-    ```
-
-    nếu bí mật có mặt và hợp lệ thì cho phép yêu cầu đi qua bằng cách gọi `call_next` và trả về phản hồi.
-
-    ```python
-    response = await call_next(request)
-    # thêm bất kỳ tiêu đề khách hàng nào hoặc thay đổi phản hồi theo một cách nào đó
-    return response
-    ```
-
-Cách thức hoạt động là nếu có một yêu cầu web gửi tới máy chủ thì middleware sẽ được gọi và dựa trên cách triển khai, nó sẽ hoặc cho phép yêu cầu đi qua hoặc trả về lỗi cho biết client không được phép tiếp tục.
-
-**TypeScript**
-
-Ở đây chúng ta tạo middleware với framework phổ biến Express và chặn yêu cầu trước khi nó tới MCP Server. Đây là đoạn mã:
-
-```typescript
-function isValid(secret) {
-    return secret === "secret123";
-}
-
-app.use((req, res, next) => {
-    // 1. Có tiêu đề ủy quyền không?
-    if(!req.headers["Authorization"]) {
-        res.status(401).send('Unauthorized');
-    }
-    
-    let token = req.headers["Authorization"];
-
-    // 2. Kiểm tra tính hợp lệ.
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-    }
-
-   
-    console.log('Middleware executed');
-    // 3. Chuyển tiếp yêu cầu đến bước tiếp theo trong quy trình xử lý yêu cầu.
-    next();
-});
-```
-
-Trong đoạn mã này chúng ta:
-
-1. Kiểm tra xem header Authorization có mặt hay không, nếu không thì gửi lỗi 401.
-2. Đảm bảo thông tin xác thực/token hợp lệ, nếu không thì gửi lỗi 403.
-3. Cuối cùng cho phép yêu cầu tiếp tục trong pipeline và trả về tài nguyên được yêu cầu.
-
-## Bài tập: Triển khai xác thực
-
-Hãy lấy kiến thức và thử triển khai nó. Kế hoạch như sau:
+Hãy vận dụng kiến thức và thử triển khai. Kế hoạch như sau:
 
 Máy chủ
 
-- Tạo một máy chủ web và một instance MCP.
+- Tạo một máy chủ web và một phiên bản MCP.
 - Triển khai middleware cho máy chủ.
 
-Client
+Máy khách 
 
-- Gửi yêu cầu web, với thông tin xác thực, qua header.
+- Gửi yêu cầu web kèm thông tin xác thực qua tiêu đề.
 
-### -1- Tạo máy chủ web và instance MCP
+### -1- Tạo một máy chủ web và một phiên bản MCP
 
-> [!WARNING]
-> Ví dụ TypeScript dưới đây nhắm đến MCP `2025-11-25`. Nó theo dõi các kết nối
-> theo `mcp-session-id` và không phải là mô hình kết nối vận chuyển hiện tại `2026-07-28`. MCP
-> `2026-07-28` bỏ qua bước bắt tay `initialize` và ID phiên giao thức; các triển khai mới
-> sử dụng các yêu cầu tự chứa. Xem thêm
-> [Điều gì đã thay đổi trong MCP: Đặc tả 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md).
+> [!NOTE]
+> Các ví dụ TypeScript sử dụng SDK mô-đun phiên bản 2.4.0 với các yêu cầu
+> độc lập, có xác thực `2026-07-28` . Không có bước bắt tay khởi tạo
+> hoặc ID phiên giao thức. Xem
+> [Những thay đổi trong MCP: Đặc tả 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md).
 
-Trong bước đầu tiên, chúng ta cần tạo instance máy chủ web và MCP Server.
+Ở bước đầu tiên, chúng ta cần tạo phiên bản máy chủ web và MCP Server.
 
 **Python**
 
-Ở đây chúng ta tạo một MCP server instance, tạo ứng dụng web starlette và host nó bằng uvicorn.
+Tạo một máy chủ MCP bằng các giao diện xác thực của Python SDK 2.3.0
+và chạy ứng dụng HTTP phi trạng thái. Làm theo hướng dẫn
+[thiết lập ví dụ cơ bản](./code/basic/python/README.md) hoặc
+[thiết lập lời giải](./solution/python/README.md) trong một môi trường riêng.
 
 ```python
-# tạo MCP Server
+"""An OAuth protected MCP resource server; tokens come from an external issuer."""
 
-app = FastMCP(
-    name="MCP Resource Server",
-    instructions="Resource Server that validates tokens via Authorization Server introspection",
-    host=settings["host"],
-    port=settings["port"],
-    debug=True
+from datetime import datetime, timezone
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+from pydantic import AnyHttpUrl
+from mcp.server import MCPServer
+from mcp.server.auth.settings import AuthSettings
+from mcp.server.transport_security import TransportSecuritySettings
+
+from util import JWTVerifier
+
+
+def create_server(issuer: str, resource: str, jwks_url: str) -> MCPServer:
+    """Configure the verifier and RFC 9728 metadata together."""
+    server = MCPServer(
+        "Protected clock",
+        token_verifier=JWTVerifier(issuer, resource, jwks_url),
+        auth=AuthSettings(
+            issuer_url=AnyHttpUrl(issuer),
+            resource_server_url=AnyHttpUrl(resource),
+            required_scopes=["Admin.Write"],
+            validate_token_resource=True,
+        ),
+    )
+
+    @server.tool()
+    def get_time() -> dict[str, str | float]:
+        """Return the current UTC time to authorized callers."""
+        now = datetime.now(timezone.utc)
+        return {"current_time": now.isoformat(), "timezone": "UTC", "timestamp": now.timestamp()}
+
+    return server
+
+
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
 )
 
-# tạo ứng dụng web starlette
-starlette_app = app.streamable_http_app()
 
-# phục vụ ứng dụng qua uvicorn
-async def run(starlette_app):
-    import uvicorn
-    config = uvicorn.Config(
-            starlette_app,
-            host=app.settings.host,
-            port=app.settings.port,
-            log_level=app.settings.log_level.lower(),
-        )
-    server = uvicorn.Server(config)
-    await server.serve()
-
-run(starlette_app)
+if __name__ == "__main__":
+    load_dotenv(Path(__file__).with_name(".env"))
+    mcp = create_server(os.environ["OAUTH_ISSUER"], os.environ["MCP_RESOURCE"], os.environ["OAUTH_JWKS_URL"])
+    mcp.run(
+        transport="streamable-http", host="127.0.0.1", port=8000,
+        stateless_http=True, transport_security=security,
+    )
 ```
 
-Trong đoạn mã này chúng ta:
+Trong đoạn mã này, chúng ta:
 
-- Tạo MCP Server.
-- Tạo ứng dụng web starlette từ MCP Server, `app.streamable_http_app()`.
-- Host và phục vụ ứng dụng web bằng uvicorn `server.serve()`.
+- Cấu hình bộ xác minh, scope bắt buộc và siêu dữ liệu tài nguyên được bảo vệ.
+- Đăng ký một công cụ đồng hồ và chạy máy chủ trên loopback với các bước kiểm tra Host và Origin.
 
 **TypeScript**
 
-Ở đây chúng ta tạo một instance MCP Server.
+Ở đây chúng ta tạo một phiên bản MCP Server.
 
 ```typescript
-const server = new McpServer({
-      name: "example-server",
-      version: "1.0.0"
-    });
-
-    // ... thiết lập tài nguyên máy chủ, công cụ và gợi ý ...
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { toNodeHandler } from "@modelcontextprotocol/node";
 ```
 
-Việc tạo MCP Server này cần diễn ra trong định nghĩa route POST /mcp, vậy hãy lấy đoạn mã trên và chuyển như sau:
+Dùng `createMcpHandler` để tạo một máy chủ mới cho mỗi yêu cầu. Xác thực trước khi chuyển tiếp đến `toNodeHandler`; không lưu trữ các kết nối truyền tải phiên:
 
 ```typescript
-import express from "express";
-import { randomUUID } from "node:crypto";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js"
+import { createServer } from "node:http";
+import { timingSafeEqual } from "node:crypto";
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { localhostHostValidation, toNodeHandler } from "@modelcontextprotocol/node";
 
-const app = express();
-app.use(express.json());
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN to a random local teaching token");
+const expected = Buffer.from(`Bearer ${token}`);
+const port = Number(process.env.PORT ?? 8000);
+const allowedOrigins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
+const validHost = localhostHostValidation();
+const handler = toNodeHandler(createMcpHandler(() => {
+  const server = new McpServer({ name: "example-server", version: "1.0.0" });
+  server.registerTool("get-current-time", { description: "Get the current UTC time" }, async () => ({
+    content: [{ type: "text", text: new Date().toISOString() }],
+  }));
+  return server;
+}, { legacy: "reject" }), { onerror: console.error });
 
-// Bản đồ để lưu trữ các phương tiện theo ID phiên
-const transports: { [sessionId: string]: StreamableHTTPServerTransport } = {};
-
-// Xử lý các yêu cầu POST cho giao tiếp từ client đến server
-app.post('/mcp', async (req, res) => {
-  // Kiểm tra ID phiên đã tồn tại
-  const sessionId = req.headers['mcp-session-id'] as string | undefined;
-  let transport: StreamableHTTPServerTransport;
-
-  if (sessionId && transports[sessionId]) {
-    // Tái sử dụng phương tiện hiện có
-    transport = transports[sessionId];
-  } else if (!sessionId && isInitializeRequest(req.body)) {
-    // Yêu cầu khởi tạo mới
-    transport = new StreamableHTTPServerTransport({
-      sessionIdGenerator: () => randomUUID(),
-      onsessioninitialized: (sessionId) => {
-        // Lưu trữ phương tiện theo ID phiên
-        transports[sessionId] = transport;
-      },
-      // Bảo vệ DNS rebinding mặc định bị tắt để tương thích ngược. Nếu bạn đang chạy server này
-      // cục bộ, hãy đảm bảo đặt:
-      // enableDnsRebindingProtection: true,
-      // allowedHosts: ['127.0.0.1'],
-    });
-
-    // Dọn dẹp phương tiện khi bị đóng
-    transport.onclose = () => {
-      if (transport.sessionId) {
-        delete transports[transport.sessionId];
-      }
-    };
-    const server = new McpServer({
-      name: "example-server",
-      version: "1.0.0"
-    });
-
-    // ... thiết lập tài nguyên, công cụ và lệnh nhắc cho server ...
-
-    // Kết nối đến server MCP
-    await server.connect(transport);
-  } else {
-    // Yêu cầu không hợp lệ
-    res.status(400).json({
-      jsonrpc: '2.0',
-      error: {
-        code: -32000,
-        message: 'Bad Request: No valid session ID provided',
-      },
-      id: null,
-    });
+createServer(async (req, res) => {
+  if (!validHost(req, res)) return;
+  if (req.headers.origin && !allowedOrigins.has(req.headers.origin)) {
+    res.writeHead(403).end("Forbidden origin");
     return;
   }
-
-  // Xử lý yêu cầu
-  await transport.handleRequest(req, res, req.body);
-});
-
-// Bộ xử lý có thể tái sử dụng cho các yêu cầu GET và DELETE
-const handleSessionRequest = async (req: express.Request, res: express.Response) => {
-  const sessionId = req.headers['mcp-session-id'] as string | undefined;
-  if (!sessionId || !transports[sessionId]) {
-    res.status(400).send('Invalid or missing session ID');
+  const supplied = Buffer.from(req.headers.authorization ?? "");
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+    res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-mcp-lesson"' }).end("Unauthorized");
     return;
   }
-  
-  const transport = transports[sessionId];
-  await transport.handleRequest(req, res);
-};
-
-// Xử lý yêu cầu GET để nhận thông báo từ server đến client qua SSE
-app.get('/mcp', handleSessionRequest);
-
-// Xử lý yêu cầu DELETE để kết thúc phiên làm việc
-app.delete('/mcp', handleSessionRequest);
-
-app.listen(3000);
+  if (req.url !== "/mcp") { res.writeHead(404).end("Not found"); return; }
+  await handler(req, res);
+}).listen(port, "127.0.0.1", () => console.error(`MCP listening on http://127.0.0.1:${port}/mcp`));
 ```
 
-Bây giờ bạn thấy cách tạo MCP Server được chuyển vào bên trong `app.post("/mcp")`.
+Trình xử lý phục vụ HTTP hiện đại theo từng yêu cầu. Nó không khởi tạo phiên hoặc mở luồng GET độc lập.
 
-Hãy chuyển sang bước tiếp theo là tạo middleware để xác thực thông tin xác thực đến.
+Tiếp theo, xác thực thông tin xác thực đến trước khi xử lý các yêu cầu MCP.
 
 ### -2- Triển khai middleware cho máy chủ
 
-Tiếp theo chúng ta sẽ tới phần middleware. Ở đây ta sẽ tạo một middleware tìm kiếm thông tin xác thực trong header `Authorization` và xác thực nó. Nếu chấp nhận được thì yêu cầu sẽ tiếp tục thực hiện chức năng được yêu cầu (ví dụ liệt kê công cụ, đọc tài nguyên hoặc bất kỳ tính năng MCP nào client yêu cầu).
+Lớp xác thực kiểm tra tiêu đề `Authorization` trước khi một yêu cầu
+có thể liệt kê công cụ, đọc tài nguyên hoặc gọi một tính năng MCP khác. Python SDK
+cung cấp lớp này; ví dụ TypeScript tự kiểm tra mã thông báo cục bộ.
 
 **Python**
 
-Để tạo middleware, ta cần tạo một class kế thừa từ `BaseHTTPMiddleware`. Có hai phần đáng chú ý:
-
-- Yêu cầu `request`, từ đó ta đọc thông tin header.
-- `call_next` là callback cần gọi nếu client mang theo thông tin xác thực mà ta chấp nhận.
-
-Đầu tiên, ta cần xử lý trường hợp header `Authorization` bị thiếu:
+SDK cung cấp lớp xác thực. Khi máy chủ đang chạy, hãy kiểm tra một
+yêu cầu không có tiêu đề `Authorization` :
 
 ```python
-has_header = request.headers.get("Authorization")
+import httpx2
 
-# không có tiêu đề, lỗi với 401, nếu không tiếp tục.
-if not has_header:
-    print("-> Missing Authorization header!")
-    return Response(status_code=401, content="Unauthorized")
+response = httpx2.post(
+    "http://127.0.0.1:8000/mcp",
+    headers={
+        "Accept": "application/json, text/event-stream",
+        "MCP-Protocol-Version": "2026-07-28",
+        "Mcp-Method": "server/discover",
+    },
+    json={
+        "jsonrpc": "2.0", "id": 1, "method": "server/discover",
+        "params": {"_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {},
+        }},
+    },
+)
+assert response.status_code == 401
+assert "resource_metadata=" in response.headers["WWW-Authenticate"]
 ```
 
-Ở đây chúng ta gửi thông báo 401 unauthorized vì client không xác thực được.
+Ở đây, chúng ta gửi thông báo 401 Unauthorized vì máy khách không vượt qua bước xác thực.
 
-Tiếp theo, nếu có thông tin xác thực gửi lên, ta cần kiểm tra tính hợp lệ như sau:
+Thông tin xác thực không hợp lệ cũng phải trả về 401 Unauthorized. Thông tin xác thực hợp lệ
+nhưng không có quyền có thể nhận 403 Forbidden. Cấu hình bộ xác minh của SDK:
 
 ```python
- if not valid_token(has_header):
-    print("-> Invalid token!")
-    return Response(status_code=403, content="Forbidden")
+import os
+from pydantic import AnyHttpUrl
+from mcp.server import MCPServer
+from mcp.server.auth.settings import AuthSettings
+# Use the verifier in solution/python/util.py, not a fixed-token lookup.
+from util import JWTVerifier
+
+issuer = os.environ["OAUTH_ISSUER"]
+resource = os.environ["MCP_RESOURCE"]
+server = MCPServer(
+    "Protected clock",
+    token_verifier=JWTVerifier(issuer, resource, os.environ["OAUTH_JWKS_URL"]),
+    auth=AuthSettings(
+        issuer_url=AnyHttpUrl(issuer), resource_server_url=AnyHttpUrl(resource),
+        required_scopes=["Admin.Write"], validate_token_resource=True,
+    ),
+)
 ```
 
-Lưu ý cách gửi thông báo 403 forbidden ở trên. Dưới đây là toàn bộ middleware triển khai mọi thứ chúng ta đã đề cập:
+Phần `JWTVerifier` triển khai trong lời giải xác thực nhà phát hành,
+đối tượng nhận, chữ ký, thời hạn và các claim bắt buộc bằng JWKS của nhà phát hành
+(JSON Web Key Set):
 
 ```python
-class AuthMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
+"""Verify access tokens with the configured authorization server's JWKS."""
 
-        has_header = request.headers.get("Authorization")
-        if not has_header:
-            print("-> Missing Authorization header!")
-            return Response(status_code=401, content="Unauthorized")
+import asyncio
+import logging
+from urllib.parse import urlparse
 
-        if not valid_token(has_header):
-            print("-> Invalid token!")
-            return Response(status_code=403, content="Forbidden")
+import jwt
+from jwt import PyJWKClient
+from jwt.exceptions import InvalidTokenError, PyJWKClientError
+from mcp.server.auth.provider import AccessToken, TokenVerifier
 
-        print("Valid token, proceeding...")
-        print(f"-> Received {request.method} {request.url}")
-        response = await call_next(request)
-        response.headers['Custom'] = 'Example'
-        return response
+logger = logging.getLogger(__name__)
 
+
+class JWTVerifier(TokenVerifier):
+    """An SDK TokenVerifier using RS256, issuer, audience, expiry and scopes."""
+
+    def __init__(self, issuer: str, resource: str, jwks_url: str) -> None:
+        parsed = urlparse(jwks_url)
+        if parsed.scheme != "https" and not (
+            parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost"}
+        ):
+            raise ValueError("JWKS requires HTTPS (HTTP is allowed only on loopback)")
+        self.issuer = issuer
+        self.resource = resource
+        self.keys = PyJWKClient(jwks_url, timeout=10)
+
+    async def verify_token(self, token: str) -> AccessToken | None:
+        try:
+            key = await asyncio.to_thread(self.keys.get_signing_key_from_jwt, token)
+            claims = jwt.decode(
+                token, key.key, algorithms=["RS256"],
+                issuer=self.issuer, audience=self.resource,
+                options={"require": ["iss", "aud", "exp", "iat", "sub", "client_id", "scope"]},
+            )
+            if not all(isinstance(claims[name], str) and claims[name] for name in (
+                "iss", "sub", "client_id",
+            )) or not isinstance(claims["scope"], str):
+                raise jwt.InvalidTokenError("Invalid identity or scope claims")
+            return AccessToken(
+                token=token, client_id=claims["client_id"], subject=claims["sub"],
+                scopes=claims["scope"].split(), expires_at=int(claims["exp"]),
+                resource=self.resource, claims=claims,
+            )
+        except (InvalidTokenError, PyJWKClientError, ValueError, TypeError):
+            logger.warning("Access token verification failed")
+            return None
 ```
 
-Tuyệt, nhưng còn hàm `valid_token` thì sao? Đây là hàm dưới đây:
-
-```python
-# KHÔNG sử dụng cho sản xuất - cải thiện nó !!
-def valid_token(token: str) -> bool:
-    # loại bỏ tiền tố "Bearer "
-    if token.startswith("Bearer "):
-        token = token[7:]
-        return token == "secret-token"
-    return False
-```
-
-Điều này tất nhiên cần cải thiện hơn nữa.
-
-IMPORTANT: Bạn KHÔNG BAO GIỜ nên để các bí mật như thế này trong mã nguồn. Nên lấy giá trị để so sánh từ một nguồn dữ liệu hoặc từ nhà cung cấp dịch vụ định danh (IDP) hoặc tốt nhất là để IDP thực hiện việc xác thực.
+Không đưa thông tin xác thực vào mã nguồn; hãy cấu hình nhà phát hành đáng tin cậy và
+các khóa của họ thông qua cấu hình triển khai đáng tin cậy.
 
 **TypeScript**
 
-Để triển khai điều này với Express, cần gọi phương thức `use` nhận các middleware function.
+Máy chủ HTTP Node ở trên kiểm tra thông tin xác thực trước khi chuyển tiếp các yêu cầu.
 
-Cần:
+Chúng ta cần:
 
-- Tương tác với biến request để kiểm tra thông tin xác thực truyền trong thuộc tính `Authorization`.
-- Xác thực thông tin xác thực, nếu được thì cho phép yêu cầu tiếp tục và yêu cầu MCP của client thực hiện chức năng mong muốn (ví dụ liệt kê công cụ, đọc tài nguyên hoặc mọi gì liên quan MCP).
+- Tương tác với biến yêu cầu để kiểm tra thông tin xác thực được truyền trong `Authorization` thuộc tính.
+- Xác thực thông tin xác thực; nếu hợp lệ, cho phép yêu cầu tiếp tục để yêu cầu MCP của máy khách thực hiện tác vụ cần thiết (ví dụ liệt kê công cụ, đọc tài nguyên hoặc thực hiện bất kỳ việc gì khác liên quan đến MCP).
 
-Ở đây, ta kiểm tra xem header `Authorization` có mặt không, nếu không thì ngăn yêu cầu đi tiếp:
+Trước tiên, yêu cầu mã thông báo học tập phía máy chủ khi khởi động:
 
 ```typescript
-if(!req.headers["authorization"]) {
-    res.status(401).send('Unauthorized');
-    return;
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN before starting the server");
+```
+
+Tiếp theo, so sánh thông tin xác thực trong yêu cầu và từ chối nếu bị thiếu hoặc không hợp lệ:
+
+```typescript
+const supplied = Buffer.from(req.headers.authorization ?? "");
+if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+  res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-mcp-lesson"' }).end("Unauthorized");
+  return;
 }
 ```
 
-Nếu header không được gửi từ đầu, bạn sẽ nhận được lỗi 401.
+Thông tin xác thực không hợp lệ trả về 401. Thông tin xác thực hợp lệ nhưng không đủ quyền cho một thao tác sẽ trả về 403.
 
-Tiếp theo ta kiểm tra tính hợp lệ của thông tin xác thực, nếu không hợp lệ lại ngăn yêu cầu với thông báo khác:
+Yêu cầu được chấp nhận sẽ được chuyển đến trình xử lý MCP:
 
 ```typescript
-if(!isValid(token)) {
-    res.status(403).send('Forbidden');
-    return;
-} 
+// Only authenticated requests reach this adapter.
+await handler(req, res);
 ```
 
-Lưu ý bạn sẽ nhận được lỗi 403.
+Chúng ta đã thiết lập máy chủ web để chấp nhận middleware kiểm tra thông tin xác thực mà hy vọng máy khách gửi đến. Còn chính máy khách thì sao?
 
-Đây là đoạn mã đầy đủ:
+### -3- Gửi yêu cầu web kèm thông tin xác thực qua tiêu đề
+
+Chúng ta cần đảm bảo máy khách gửi thông tin xác thực qua tiêu đề. Vì sẽ dùng một ứng dụng khách MCP để làm việc này, chúng ta cần tìm hiểu cách thực hiện.
+
+**Python**
+
+Với máy khách, chúng ta cần truyền một tiêu đề chứa thông tin xác thực như sau:
+
+```python
+"""Use an issuer-provided token bound to this MCP resource (RFC 8707)."""
+
+import asyncio
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+import httpx2
+from mcp import Client
+from mcp.client.streamable_http import streamable_http_client
+from mcp.types import DiscoverResult
+
+
+async def main(env_file: Path | None = None) -> None:
+    load_dotenv(env_file or Path(__file__).with_name(".env"))
+    async with httpx2.AsyncClient(
+        headers={"Authorization": f"Bearer {os.environ['MCP_ACCESS_TOKEN']}"},
+        timeout=httpx2.Timeout(30, read=300),
+    ) as http:
+        transport = streamable_http_client(os.environ["MCP_RESOURCE"], http_client=http)
+        async with Client(transport, mode="2026-07-28") as client:
+            discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+            client.session.adopt(discovery)
+            result = await client.call_tool("get_time", {})
+            if result.is_error:
+                raise RuntimeError(str(result.content))
+            print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+Lưu ý cách chúng ta điền `headers` thuộc tính của ứng dụng khách HTTP như sau `headers={"Authorization": f"Bearer {token}"}`. Trong Python SDK 2.x, tiêu đề, thời gian chờ và xác thực được cấu hình trên `httpx2.AsyncClient` đối tượng mà bạn truyền cho `streamable_http_client`.
+
+**TypeScript**
+
+Chúng ta có thể giải quyết việc này qua hai bước:
+
+1. Điền thông tin xác thực vào một đối tượng cấu hình.
+2. Truyền đối tượng cấu hình cho phương thức truyền tải.
 
 ```typescript
-app.use((req, res, next) => {
-    console.log('Request received:', req.method, req.url, req.headers);
-    console.log('Headers:', req.headers["authorization"]);
-    if(!req.headers["authorization"]) {
-        res.status(401).send('Unauthorized');
-        return;
-    }
-    
-    let token = req.headers["authorization"];
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-        return;
-    }  
-
-    console.log('Middleware executed');
-    next();
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN to the same local teaching token as the server");
+const client = new Client({ name: "example-client", version: "1.0.0" }, {
+  versionNegotiation: { mode: { pin: "2026-07-28" } },
 });
+try {
+  await client.connect(new StreamableHTTPClientTransport(new URL("http://127.0.0.1:8000/mcp"), {
+    requestInit: { headers: { Authorization: `Bearer ${token}` } },
+  }));
+  console.log("Available tools:", (await client.listTools()).tools.map(tool => tool.name));
+  console.log("Tool result:", await client.callTool({ name: "get-current-time", arguments: {} }));
+} finally {
+  await client.close();
+}
 ```
 
-Chúng ta đã thiết lập máy chủ web để chấp nhận middleware kiểm tra thông tin xác thực mà client gửi. Còn phía client thì sao?
+Ở trên, bạn có thể thấy chúng ta phải tạo một đối tượng `options` và đặt các tiêu đề bên dưới thuộc tính `requestInit` .
 
-### -3- Gửi yêu cầu web với thông tin xác thực qua header
+QUAN TRỌNG: Nhưng làm sao cải thiện cách này? Cách triển khai hiện tại có một số vấn đề. Trước hết, việc truyền thông tin xác thực như thế này khá rủi ro nếu ít nhất bạn không dùng HTTPS. Ngay cả khi đó, thông tin xác thực vẫn có thể bị đánh cắp, nên bạn cần một hệ thống cho phép dễ dàng thu hồi mã thông báo và bổ sung các bước kiểm tra như yêu cầu đến từ đâu trên thế giới, có được gửi quá thường xuyên (như hành vi của bot)hay không; nói ngắn gọn, có rất nhiều điều cần lưu ý. 
 
-Cần đảm bảo client truyền thông tin xác thực qua header. Vì sẽ sử dụng client MCP nên cần biết làm thế nào để làm điều đó.
+Ví dụ cục bộ này là điểm khởi đầu để học tập, không phải một thiết kế xác thực
+dùng trong môi trường thực tế. Tiếp theo, hãy tìm hiểu định dạng Mã thông báo Web JSON (JWT) và
+các bước kiểm tra bổ sung cần có trong thiết kế dựa trên mã thông báo.
 
-**Python**
+## Mã thông báo Web JSON, JWT
 
-Với client, ta cần truyền một header với thông tin xác thực như sau:
+JWT chứa các claim và thường được ký để bên nhận có thể kiểm tra tính
+toàn vẹn. Chỉ riêng JWT không xác thực danh tính bên gọi hoặc đảm bảo việc
+ủy quyền an toàn:
 
-```python
-# ĐỪNG mã hóa cứng giá trị, ít nhất hãy để nó trong biến môi trường hoặc một nơi lưu trữ an toàn hơn
-token = "secret-token"
+- **Xác thực trước khi sử dụng.** Kiểm tra chữ ký, thuật toán được phép, nhà phát hành,
+  đối tượng nhận, thời hạn và mọi claim khác mà chính sách của bạn yêu cầu. Giải mã mã thông báo
+  không đồng nghĩa với xác thực.
+- **Giới hạn quyền truy cập.** Kiểm tra scope hoặc vai trò cho từng thao tác. Các claim không
+  tự động thực thi quyền; nội dung được ký không nhất thiết
+  được mã hóa.
+- **Bảo vệ thông tin xác thực.** Sử dụng HTTPS bên ngoài loopback cục bộ, tránh chia sẻ
+  mã thông báo và dùng thời hạn ngắn phù hợp với ứng dụng.
+- **Lên kế hoạch thu hồi.** Mã thông báo tự chứa không tự động hỗ trợ
+  thu hồi hoặc kiểm tra trạng thái. Việc này cần hệ thống danh tính
+  và máy chủ tài nguyên hỗ trợ.
 
-async with streamablehttp_client(
-        url = f"http://localhost:{port}/mcp",
-        headers = {"Authorization": f"Bearer {token}"}
-    ) as (
-        read_stream,
-        write_stream,
-        session_callback,
-    ):
-        async with ClientSession(
-            read_stream,
-            write_stream
-        ) as session:
-            await session.initialize()
-      
-            # TODO, bạn muốn làm gì trên client, ví dụ liệt kê công cụ, gọi công cụ, v.v.
-```
+Nhà cung cấp danh tính có thể cấp mã thông báo trong các luồng OAuth và OpenID Connect.
+Bài thực hành cục bộ này minh họa cơ chế mã thông báo, không phải luồng OAuth hoàn chỉnh.
 
-Lưu ý cách ta gán thuộc tính `headers` như ` headers = {"Authorization": f"Bearer {token}"}`.
+## Tìm hiểu cách xác thực JWT
 
-**TypeScript**
+Ở cấp độ tổng quan, những thay đổi chúng ta cần thực hiện là:
 
-Ta có thể làm điều này qua hai bước:
+- **Học cách tạo mã thông báo JWT** và chuẩn bị để gửi từ máy khách đến máy chủ.
+- **Xác thực mã thông báo JWT**, và nếu hợp lệ, cho phép máy khách truy cập tài nguyên của chúng ta.
+- **Lưu trữ mã thông báo an toàn**. Cách chúng ta lưu trữ mã thông báo này.
+- **Bảo vệ các tuyến**. Chúng ta cần bảo vệ các tuyến; trong trường hợp này, cần bảo vệ các tuyến và những tính năng MCP cụ thể.
+- **Xem xét việc làm mới mã thông báo**. Một hệ thống danh tính dùng trong môi trường thực tế có thể cấp và luân chuyển
+  mã thông báo làm mới; bài thực hành cục bộ này không triển khai luồng đó.
 
-1. Gán một đối tượng cấu hình chứa thông tin xác thực.
-2. Truyền đối tượng cấu hình đó cho transport.
+### -1- Tạo mã thông báo JWT
 
-```typescript
+Trước hết, mã thông báo JWT có các phần sau:
 
-// ĐỪNG mã hóa cứng giá trị như được hiển thị ở đây. Ít nhất hãy để nó là một biến môi trường và sử dụng thứ gì đó như dotenv (trong chế độ phát triển).
-let token = "secret123"
+- **tiêu đề**, thuật toán được sử dụng và loại mã thông báo.
+- **payload**, các claim, chẳng hạn như sub (người dùng hoặc thực thể mà mã thông báo đại diện. Trong tình huống xác thực, đây thường là ID người dùng), exp (thời điểm mã thông báo hết hạn) role (vai trò)
+- **chữ ký**, được ký bằng khóa bí mật hoặc khóa riêng tư.
 
-// định nghĩa một đối tượng tùy chọn giao thức khách hàng
-let options: StreamableHTTPClientTransportOptions = {
-  sessionId: sessionId,
-  requestInit: {
-    headers: {
-      "Authorization": "secret123"
-    }
-  }
-};
-
-// truyền đối tượng tùy chọn vào giao thức
-async function main() {
-   const transport = new StreamableHTTPClientTransport(
-      new URL(serverUrl),
-      options
-   );
-```
-
-Ở trên bạn thấy ta tạo đối tượng `options` và đặt headers vào thuộc tính `requestInit`.
-
-IMPORTANT: Làm thế nào để cải thiện từ đây? Thực tế là cách triển khai hiện tại có vấn đề. Trước hết, truyền thông tin xác thực thế này khá rủi ro trừ khi bạn có HTTPS tối thiểu. Dù vậy thông tin xác thực vẫn có thể bị đánh cắp nên bạn cần hệ thống để thu hồi token dễ dàng và thêm nhiều kiểm tra như token đang được dùng từ đâu trên thế giới, yêu cầu có quá thường xuyên (hành vi kiểu bot) hay không, tóm lại có nhiều mối lo khác.
-
-Cần nói thêm rằng với API rất đơn giản, nơi bạn không muốn ai gọi API của bạn mà không xác thực, thì những gì có ở đây đã là khởi đầu tốt.
-
-Với điều đó, hãy cùng cố gắng tăng cường bảo mật bằng cách sử dụng định dạng chuẩn như JSON Web Token, còn gọi là JWT hoặc token "JOT".
-
-## JSON Web Tokens, JWT
-
-Vậy, ta đang cố gắng cải thiện từ cách gửi thông tin xác thực rất đơn giản. Lợi ích ngay lập tức khi sử dụng JWT là gì?
-
-- **Cải thiện bảo mật**. Trong xác thực cơ bản, bạn gửi tên người dùng và mật khẩu mã hóa base64 (hoặc khóa API) liên tục làm tăng rủi ro. Với JWT, bạn gửi tên người dùng và mật khẩu để lấy token, token này có giới hạn thời gian hết hạn. JWT cho phép kiểm soát truy cập rất chi tiết qua vai trò, phạm vi và quyền hạn.
-- **Không trạng thái và khả năng mở rộng**. JWT là tự chứa, mang toàn bộ thông tin người dùng và loại bỏ nhu cầu lưu trữ phiên phía máy chủ. Token có thể được xác thực tại chỗ.
-- **Tương tác và liên kết hệ thống**. JWT là trung tâm của Open ID Connect và được sử dụng với các IDP nổi tiếng như Entra ID, Google Identity và Auth0. JWT cũng cho phép đăng nhập một lần và nhiều hơn nữa, phù hợp cho doanh nghiệp.
-- **Tính mô-đun và linh hoạt**. JWT cũng dùng được với API Gateway như Azure API Management, NGINX và hơn thế. Nó hỗ trợ kịch bản xác thực người dùng và giao tiếp server-to-service bao gồm mạo danh và ủy quyền.
-- **Hiệu năng và bộ nhớ đệm**. JWT có thể được lưu đệm sau khi giải mã giúp giảm cần phân tích lại. Giúp đặc biệt với ứng dụng nhiều lưu lượng vì tăng thông lượng và giảm tải cho hạ tầng.
-- **Tính năng nâng cao**. Nó còn hỗ trợ introspection (kiểm tra hợp lệ trên server) và revocation (thu hồi token).
-
-Với tất cả lợi ích đó, hãy xem cách ta có thể nâng cấp việc triển khai.
-
-## Biến xác thực cơ bản thành JWT
-
-Những thay đổi ở cấp độ tổng quát ta cần thực hiện là:
-
-- **Học cách tạo token JWT** và sẵn sàng gửi nó từ client lên server.
-- **Xác thực token JWT**, nếu hợp lệ thì cho client truy cập tài nguyên.
-- **Lưu trữ token an toàn**. Cách ta lưu trữ token này.
-- **Bảo vệ các route**. Ta cần bảo vệ các đường dẫn, với trường hợp ta bảo vệ các route và tính năng MCP cụ thể.
-- **Thêm refresh token**. Đảm bảo tạo token có thời hạn ngắn và refresh token có thời gian dài hơn dùng để lấy token mới khi token hết hạn. Cần có điểm cuối refresh và chiến lược luân phiên token.
-
-### -1- Tạo token JWT
-
-Trước hết, token JWT có các phần sau:
-
-- **header**, thuật toán và kiểu token.
-- **payload**, các claims, ví dụ sub (người dùng hay thực thể đại diện token, trong xác thực thường là userid), exp (thời gian hết hạn), role (vai trò)
-- **signature**, được ký bằng bí mật hoặc khóa riêng.
-
-Để làm điều này ta cần tạo header, payload và token mã hóa.
+Để làm việc này, chúng ta cần tạo tiêu đề, payload rồi mã hóa mã thông báo.
 
 **Python**
 
 ```python
+"""JWT mechanics only: a generated RSA key is not an OAuth authorization server."""
 
+from datetime import datetime, timedelta, timezone
+
+from cryptography.hazmat.primitives.asymmetric import rsa
 import jwt
-import jwt
-from jwt.exceptions import ExpiredSignatureError, InvalidTokenError
-import datetime
 
-# Khóa bí mật dùng để ký JWT
-secret_key = 'your-secret-key'
+ISSUER = "https://issuer.example/"
+RESOURCE = "http://127.0.0.1:8000/mcp"
 
-header = {
-    "alg": "HS256",
-    "typ": "JWT"
-}
 
-# thông tin người dùng và các tuyên bố cùng thời gian hết hạn
-payload = {
-    "sub": "1234567890",               # Chủ đề (ID người dùng)
-    "name": "User Userson",                # Tuyên bố tùy chỉnh
-    "admin": True,                     # Tuyên bố tùy chỉnh
-    "iat": datetime.datetime.utcnow(),# Thời gian phát hành
-    "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=1)  # Thời gian hết hạn
-}
+def demonstrate() -> dict[str, object]:
+    """Sign and verify a short-lived, resource-bound RS256 token locally."""
+    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    now = datetime.now(timezone.utc)
+    token = jwt.encode(
+        {
+            "iss": ISSUER, "aud": RESOURCE, "sub": "learner", "client_id": "jwt-lab",
+            "scope": "mcp:read", "iat": now, "exp": now + timedelta(minutes=5),
+        },
+        private_key, algorithm="RS256", headers={"kid": "ephemeral-lab-key"},
+    )
+    return jwt.decode(
+        token, private_key.public_key(), algorithms=["RS256"],
+        issuer=ISSUER, audience=RESOURCE,
+        options={"require": ["iss", "aud", "sub", "iat", "exp", "client_id", "scope"]},
+    )
 
-# mã hóa nó
-encoded_jwt = jwt.encode(payload, secret_key, algorithm="HS256", headers=header)
+
+if __name__ == "__main__":
+    print(demonstrate())
 ```
 
-Trong đoạn mã trên ta:
+Trong đoạn mã trên, chúng ta đã:
 
-- Định nghĩa header dùng thuật toán HS256 và kiểu là JWT.
-- Tạo payload chứa subject hoặc user id, tên người dùng, vai trò, thời điểm phát hành và thời điểm hết hạn, thể hiện tính giới hạn thời gian đã nói.
+- Ký mã thông báo bằng RS256 và khóa riêng RSA được tạo.
+- Thêm nhà phát hành, đối tượng nhận, chủ thể, ID máy khách, scope, thời điểm phát hành và các claim
+  hết hạn, sau đó xác minh mã thông báo bằng khóa công khai tương ứng.
 
 **TypeScript**
 
-Ở đây ta cần một số thư viện hỗ trợ tạo token JWT.
+Ở đây, chúng ta cần một số gói phụ thuộc hỗ trợ tạo mã thông báo JWT.
+Làm theo [hướng dẫn lời giải TypeScript](./solution/typescript/README.md) để
+thiết lập. Trình tạo thay thế `.env.token` mà không in mã thông báo hoặc
+chỉnh sửa `.env`. Đừng chia sẻ mã thông báo hoặc commit tệp này.
+Trên các hệ thống POSIX, trình tạo giới hạn quyền truy cập của các tệp mã thông báo mới và hiện có
+chỉ dành cho chủ sở hữu trước khi ghi. Trên Windows, hãy tự giới hạn ACL của tệp;
+các bit chế độ POSIX không bảo vệ ACL của Windows.
 
-Thư viện phụ thuộc
+Các gói phụ thuộc
 
 ```sh
 
@@ -574,423 +537,304 @@ npm install jsonwebtoken
 npm install --save-dev @types/jsonwebtoken
 ```
 
-Bây giờ ta đã có thư viện, hãy tạo header, payload và qua đó tạo token mã hóa.
+Giờ đã có các phần cần thiết, hãy tạo tiêu đề, payload và từ đó tạo mã thông báo đã mã hóa.
 
 ```typescript
 import jwt from 'jsonwebtoken';
+import fs from 'fs';
+import path from 'path';
+import { pathToFileURL } from "node:url";
+import { config } from "dotenv";
 
-const secretKey = 'your-secret-key'; // Sử dụng biến môi trường trong môi trường sản xuất
+config();
+const secretKey = process.env.JWT_SECRET;
+if (!secretKey || Buffer.byteLength(secretKey) < 32) {
+    throw new Error("Set JWT_SECRET to at least 32 random bytes for this local lesson");
+}
 
-// Định nghĩa dữ liệu gửi đi
-const payload = {
-  sub: '1234567890',
-  name: 'User usersson',
-  admin: true,
-  iat: Math.floor(Date.now() / 1000), // Thời điểm phát hành
-  exp: Math.floor(Date.now() / 1000) + 60 * 60 // Hết hạn trong 1 giờ
-};
+export function createToken() {
+    // Define the payload
+    const payload = {
+        sub: '1234567890',
+        name: 'User usersson',
+        admin: true,
+        iat: Math.floor(Date.now() / 1000), // Issued at
+        exp: Math.floor(Date.now() / 1000) + 60 * 60, // Expires in 1 hour
+        scopes: ["Admin.Write", "User.Read"]
+    };
 
-// Định nghĩa tiêu đề (tùy chọn, jsonwebtoken đặt mặc định)
-const header = {
-  alg: 'HS256',
-  typ: 'JWT'
-};
+    // Define the header (optional, jsonwebtoken sets defaults)
+    const header = {
+        alg: 'HS256',
+        typ: 'JWT'
+    };
 
-// Tạo token
-const token = jwt.sign(payload, secretKey, {
-  algorithm: 'HS256',
-  header: header
-});
+    // Create the token
+    const token = jwt.sign(payload, secretKey, {
+        algorithm: 'HS256',
+        header: header,
+        issuer: "local-mcp-lesson",
+        audience: "http://127.0.0.1:8000/mcp"
+    });
 
-console.log('JWT:', token);
+    const fd = fs.openSync(path.join(process.cwd(), '.env.token'), 'w', 0o600);
+    try {
+        if (process.platform !== "win32") fs.fchmodSync(fd, 0o600);
+        fs.writeFileSync(fd, `token=${token}\n`);
+    } finally {
+        fs.closeSync(fd);
+    }
+    console.log('Token stored in .env.token; keep this file private.');
+}
+
+export function verifyToken(token: string): { name: string; scopes: string[] } | null {
+    try {
+        const decoded = jwt.verify(token, secretKey, {
+            algorithms: ["HS256"],
+            issuer: "local-mcp-lesson",
+            audience: "http://127.0.0.1:8000/mcp",
+        });
+        if (typeof decoded === "string" || typeof decoded.name !== "string"
+            || !Array.isArray(decoded.scopes) || !decoded.scopes.every(scope => typeof scope === "string")) {
+            console.error("Token has invalid name or scopes");
+            return null;
+        }
+        return { name: decoded.name, scopes: decoded.scopes };
+    } catch (err) {
+        console.error('Token verification failed:', err);
+        return null;
+    }
+}
+
+// if run as script, create a token
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+    createToken();
+}
 ```
 
-Token này:
+Mã thông báo này:
 
-Ký bằng HS256
-Hợp lệ trong 1 giờ
-Bao gồm các claims như sub, name, admin, iat, và exp.
+Được ký bằng HS256
+Có hiệu lực trong 1 giờ
+Bao gồm các claim như sub, name, admin, iat và exp.
 
-### -2- Xác thực token
+### -2- Xác thực mã thông báo
 
-Ta cũng cần xác thực token, việc này nên làm trên server để đảm bảo client gửi cho ta token đúng. Cần làm nhiều kiểm tra từ cấu trúc tới tính hợp lệ. Bạn cũng nên thêm kiểm tra xem user có trong hệ thống bạn không và hơn thế nữa.
+Chúng ta cũng cần xác thực mã thông báo. Việc này nên được thực hiện trên máy chủ để đảm bảo nội dung máy khách gửi đến thực sự hợp lệ. Có nhiều bước kiểm tra cần thực hiện, từ xác thực cấu trúc đến xác thực tính hợp lệ. Bạn cũng nên bổ sung các bước kiểm tra khác để xác nhận người dùng thuộc hệ thống của bạn, cùng nhiều điều khác.
 
-Để xác thực token, ta cần giải mã nó để đọc và bắt đầu kiểm tra tính hợp lệ:
+Để xác thực mã thông báo, chúng ta cần giải mã nó để đọc nội dung, sau đó bắt đầu kiểm tra tính hợp lệ:
 
 **Python**
 
 ```python
-
-# Giải mã và xác minh JWT
-try:
-    decoded = jwt.decode(token, secret_key, algorithms=["HS256"])
-    print("✅ Token is valid.")
-    print("Decoded claims:")
-    for key, value in decoded.items():
-        print(f"  {key}: {value}")
-except ExpiredSignatureError:
-    print("❌ Token has expired.")
-except InvalidTokenError as e:
-    print(f"❌ Invalid token: {e}")
-
+# After defining demonstrate() from the JWT lab:
+claims = demonstrate()
+print(claims)
 ```
 
-
-Trong đoạn mã này, chúng ta gọi `jwt.decode` sử dụng token, khóa bí mật và thuật toán đã chọn làm đầu vào. Lưu ý cách chúng ta sử dụng cấu trúc try-catch vì việc xác thực thất bại dẫn đến lỗi được đưa ra.
+Hàm `demonstrate` xác minh chữ ký bằng khóa công khai và
+kiểm tra các claim đã cấu hình. Lỗi xác thực sẽ phát sinh ngoại lệ.
 
 **TypeScript**
 
-Ở đây chúng ta cần gọi `jwt.verify` để lấy phiên bản token đã giải mã mà chúng ta có thể phân tích thêm. Nếu cuộc gọi này thất bại, điều đó có nghĩa là cấu trúc của token không đúng hoặc nó không còn hợp lệ nữa.
+Ở đây chúng ta cần gọi `jwt.verify` để lấy phiên bản đã giải mã của mã thông báo, từ đó có thể phân tích thêm. Nếu lệnh gọi này thất bại, cấu trúc mã thông báo không đúng hoặc mã thông báo không còn hợp lệ. 
 
 ```typescript
-
-try {
-  const decoded = jwt.verify(token, secretKey);
-  console.log('Decoded Payload:', decoded);
-} catch (err) {
-  console.error('Token verification failed:', err);
-}
+const claims = verifyToken(token);
+if (!claims) throw new Error("Invalid or expired token");
 ```
 
-LƯU Ý: như đã đề cập trước đó, chúng ta nên thực hiện các kiểm tra bổ sung để đảm bảo token này trỏ tới một người dùng trong hệ thống của chúng ta và đảm bảo người dùng đó có các quyền mà nó tuyên bố.
+LƯU Ý: như đã đề cập trước đó, chúng ta nên thực hiện các bước kiểm tra bổ sung để đảm bảo mã thông báo này chỉ đến một người dùng trong hệ thống và người dùng đó có các quyền như mã thông báo nêu ra.
 
-Tiếp theo, hãy xem xét kiểm soát truy cập dựa trên vai trò, còn gọi là RBAC.
+Tiếp theo, hãy tìm hiểu về kiểm soát truy cập dựa trên vai trò, còn gọi là RBAC.
 
 ## Thêm kiểm soát truy cập dựa trên vai trò
 
-Ý tưởng là chúng ta muốn biểu thị rằng các vai trò khác nhau có các quyền khác nhau. Ví dụ, chúng ta giả định một admin có thể làm mọi việc và một người dùng bình thường có thể đọc/ghi còn một khách chỉ có thể đọc. Do đó, đây là một số cấp quyền có thể có:
+Ý tưởng là thể hiện rằng các vai trò khác nhau có quyền khác nhau. Ví dụ, chúng ta giả định quản trị viên có thể làm mọi việc, người dùng thông thường có thể đọc/và ghi, còn khách chỉ có thể đọc. Vì vậy, đây là một số cấp quyền có thể có:
 
 - Admin.Write 
 - User.Read
 - Guest.Read
 
-Hãy xem cách chúng ta có thể triển khai kiểm soát như vậy với middleware. Middleware có thể được thêm cho từng route cũng như cho tất cả các route.
+Vai trò và scope OAuth không giống nhau: hệ thống danh tính có thể ánh xạ vai trò sang
+scope, nhưng các ví dụ sau kiểm tra scope thay vì triển khai việc ánh xạ đó.
+Kiểm tra áp dụng trên toàn bộ endpoint sẽ áp dụng cho mọi yêu cầu; việc
+ủy quyền chi tiết hơn cũng phải được thực thi cho từng thao tác.
 
 **Python**
 
-```python
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.responses import JSONResponse
-import jwt
+Cấu hình bộ xác minh [trước đó](#-2--implement-a-middleware-for-the-server)
+sử dụng `required_scopes=["Admin.Write"]` cho toàn bộ endpoint. Hãy thay đổi
+thiết lập này để yêu cầu một scope khác. Đây không phải là bước kiểm tra quyền theo từng công cụ.
 
-# KHÔNG nên để bí mật trong code như thế này, đây chỉ là để minh họa. Hãy đọc nó từ nơi an toàn.
-SECRET_KEY = "your-secret-key" # đặt cái này vào biến môi trường
-REQUIRED_PERMISSION = "User.Read"
-
-class JWTPermissionMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
-        auth_header = request.headers.get("Authorization")
-        if not auth_header or not auth_header.startswith("Bearer "):
-            return JSONResponse({"error": "Missing or invalid Authorization header"}, status_code=401)
-
-        token = auth_header.split(" ")[1]
-        try:
-            decoded = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
-        except jwt.ExpiredSignatureError:
-            return JSONResponse({"error": "Token expired"}, status_code=401)
-        except jwt.InvalidTokenError:
-            return JSONResponse({"error": "Invalid token"}, status_code=401)
-
-        permissions = decoded.get("permissions", [])
-        if REQUIRED_PERMISSION not in permissions:
-            return JSONResponse({"error": "Permission denied"}, status_code=403)
-
-        request.state.user = decoded
-        return await call_next(request)
-
-
-```
-
-Có một vài cách khác nhau để thêm middleware như dưới đây:
+Chạy máy chủ cục bộ với bước xác thực Host và Origin:
 
 ```python
+from mcp.server.transport_security import TransportSecuritySettings
 
-# Lựa chọn 1: thêm middleware trong khi xây dựng ứng dụng starlette
-middleware = [
-    Middleware(JWTPermissionMiddleware)
-]
-
-app = Starlette(routes=routes, middleware=middleware)
-
-# Lựa chọn 2: thêm middleware sau khi ứng dụng starlette đã được xây dựng
-starlette_app.add_middleware(JWTPermissionMiddleware)
-
-# Lựa chọn 3: thêm middleware cho từng tuyến đường
-routes = [
-    Route(
-        "/mcp",
-        endpoint=..., # trình xử lý
-        middleware=[Middleware(JWTPermissionMiddleware)]
-    )
-]
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
+)
+server.run(
+    transport="streamable-http", host="127.0.0.1", port=8000,
+    stateless_http=True, transport_security=security,
+)
 ```
 
 **TypeScript**
 
-Chúng ta có thể sử dụng `app.use` và một middleware sẽ chạy cho tất cả các yêu cầu.
+Trình xử lý HTTP Node này kiểm tra mã thông báo trước khi chuyển tiếp từng yêu cầu.
 
 ```typescript
-app.use((req, res, next) => {
-    console.log('Request received:', req.method, req.url, req.headers);
-    console.log('Headers:', req.headers["authorization"]);
+import { createServer } from "node:http";
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { localhostHostValidation, toNodeHandler } from "@modelcontextprotocol/node";
+import { config } from "dotenv";
+import { z } from "zod";
+import { verifyToken } from "./util.js";
 
-    // 1. Kiểm tra xem tiêu đề ủy quyền đã được gửi chưa
+config();
+const port = Number(process.env.PORT ?? 8000);
+const allowedOrigins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
+const validHost = localhostHostValidation();
+const handler = toNodeHandler(createMcpHandler(() => {
+  const server = new McpServer({ name: "authorized-files", version: "1.0.0" });
+  server.registerTool("process-files", {
+    description: "Process the explicitly supplied filenames for this request",
+    inputSchema: z.object({ files: z.array(z.enum(["sales1.csv", "sales2.csv", "sales3.csv"])) }),
+  }, async ({ files }) => ({
+    content: [{ type: "text", text: `Files processed: ${new Set(files).size}` }],
+  }));
+  return server;
+}, { legacy: "reject" }), { onerror: console.error });
 
-    if(!req.headers["authorization"]) {
-        res.status(401).send('Unauthorized');
-        return;
-    }
-    
-    let token = req.headers["authorization"];
-
-    // 2. Kiểm tra xem token có hợp lệ không
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-        return;
-    }  
-
-    // 3. Kiểm tra xem người dùng token có tồn tại trong hệ thống của chúng tôi không
-    if(!isExistingUser(token)) {
-        res.status(403).send('Forbidden');
-        console.log("User does not exist");
-        return;
-    }
-    console.log("User exists");
-
-    // 4. Xác minh token có quyền thích hợp không
-    if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-    }
-
-    console.log("User has required scopes");
-
-    console.log('Middleware executed');
-    next();
-});
-
+createServer(async (req, res) => {
+  if (!validHost(req, res)) return;
+  if (req.headers.origin && !allowedOrigins.has(req.headers.origin)) {
+    res.writeHead(403).end("Forbidden origin"); return;
+  }
+  const authorization = req.headers.authorization;
+  const claims = authorization?.startsWith("Bearer ") ? verifyToken(authorization.slice(7)) : null;
+  if (!claims) {
+    res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-jwt-lesson"' }).end("Unauthorized"); return;
+  }
+  if (!["user1", "User usersson"].includes(claims.name) || !claims.scopes.includes("User.Read")) {
+    res.writeHead(403).end("Forbidden: unknown user or insufficient scopes"); return;
+  }
+  if (req.url !== "/mcp") { res.writeHead(404).end("Not found"); return; }
+  await handler(req, res);
+}).listen(port, "127.0.0.1", () => console.error(`MCP listening on http://127.0.0.1:${port}/mcp`));
 ```
 
-Có khá nhiều điều chúng ta có thể cho middleware thực hiện và middleware NÊN làm, cụ thể:
+Trình xử lý sử dụng `verifyToken`, sau đó kiểm tra một
+danh sách `User.Read` và phạm vi. Một ứng dụng thực tế cần dữ liệu định danh đáng tin cậy
+cùng các quy tắc phân quyền phù hợp với từng thao tác.
 
-1. Kiểm tra xem header authorization có tồn tại không
-2. Kiểm tra xem token có hợp lệ không, chúng ta gọi `isValid` là một phương thức mà chúng ta viết để kiểm tra tính toàn vẹn và hợp lệ của token JWT.
-3. Xác minh người dùng có tồn tại trong hệ thống của chúng ta không, chúng ta nên kiểm tra điều này.
-
-   ```typescript
-    // người dùng trong cơ sở dữ liệu
-   const users = [
-     "user1",
-     "User usersson",
-   ]
-
-   function isExistingUser(token) {
-     let decodedToken = verifyToken(token);
-
-     // CẦN LÀM, kiểm tra xem người dùng có tồn tại trong cơ sở dữ liệu không
-     return users.includes(decodedToken?.name || "");
-   }
-   ```
-
-   Ở trên, chúng ta đã tạo một danh sách `users` rất đơn giản, dĩ nhiên danh sách đó nên nằm trong một cơ sở dữ liệu.
-
-4. Thêm vào đó, chúng ta cũng nên kiểm tra token có quyền phù hợp không.
-
-   ```typescript
-   if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-   }
-   ```
-
-   Trong đoạn mã ở trên từ middleware, chúng ta kiểm tra rằng token chứa quyền User.Read, nếu không chúng ta gửi lỗi 403. Dưới đây là phương thức trợ giúp `hasScopes`.
-
-   ```typescript
-   function hasScopes(scope: string, requiredScopes: string[]) {
-     let decodedToken = verifyToken(scope);
-    return requiredScopes.every(scope => decodedToken?.scopes.includes(scope));
-  }
-   ```
-
-Have a think which additional checks you should be doing, but these are the absolute minimum of checks you should be doing.
-
-Using Express as a web framework is a common choice. There are helpers library when you use JWT so you can write less code.
-
-- `express-jwt`, helper library that provides a middleware that helps decode your token.
-- `express-jwt-permissions`, this provides a middleware `guard` that helps check if a certain permission is on the token.
-
-Here's what these libraries can look like when used:
+Máy khách gửi JWT đã tạo của nó đến trình xử lý cục bộ:
 
 ```typescript
-const express = require('express');
-const jwt = require('express-jwt');
-const guard = require('express-jwt-permissions')();
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { readGeneratedToken } from "./token-file.js";
 
-const app = express();
-const secretKey = 'your-secret-key'; // put this in env variable
-
-// Decode JWT and attach to req.user
-app.use(jwt({ secret: secretKey, algorithms: ['HS256'] }));
-
-// Check for User.Read permission
-app.use(guard.check('User.Read'));
-
-// multiple permissions
-// app.use(guard.check(['User.Read', 'Admin.Access']));
-
-app.get('/protected', (req, res) => {
-  res.json({ message: `Welcome ${req.user.name}` });
+const token = readGeneratedToken();
+const client = new Client({ name: "example-client", version: "1.0.0" }, {
+  versionNegotiation: { mode: { pin: "2026-07-28" } },
 });
-
-// Error handler
-app.use((err, req, res, next) => {
-  if (err.code === 'permission_denied') {
-    return res.status(403).send('Forbidden');
-  }
-  next(err);
-});
-
+try {
+  await client.connect(new StreamableHTTPClientTransport(new URL("http://127.0.0.1:8000/mcp"), {
+    requestInit: { headers: { Authorization: `Bearer ${token}` } },
+  }));
+  console.log("Available tools:", await client.listTools());
+  console.log("Result:", await client.callTool({
+    name: "process-files", arguments: { files: ["sales1.csv", "sales2.csv", "sales3.csv"] },
+  }));
+} finally {
+  await client.close();
+}
 ```
 
-Bây giờ bạn đã thấy middleware có thể được sử dụng cho cả xác thực và ủy quyền, còn MCP thì sao, nó có thay đổi cách chúng ta làm auth không? Hãy tìm hiểu trong phần tiếp theo.
+Tiếp theo, hãy kiểm tra quyền truy cập vào một công cụ MCP cụ thể.
 
 ### -3- Thêm RBAC vào MCP
 
-Bạn đã thấy cho tới giờ bạn có thể thêm RBAC qua middleware, tuy nhiên với MCP không có cách dễ dàng để thêm RBAC tính năng riêng cho từng MCP, vậy chúng ta làm gì? Chúng ta chỉ cần thêm đoạn mã như thế này để kiểm tra trong trường hợp này liệu client có quyền gọi một công cụ cụ thể không:
+Quyền truy cập cũng có thể cần khác nhau tùy theo công cụ, tài nguyên hoặc lời nhắc. Ví dụ
+này kiểm tra phạm vi của token, chứ không kiểm tra trực tiếp vai trò. Một hệ thống dựa trên vai trò cũng
+cần ánh xạ đáng tin cậy từ vai trò sang quyền. SDK Python cung cấp
+token truy cập đã xác minh cho trình xử lý công cụ:
 
-Bạn có một số lựa chọn khác nhau để thực hiện RBAC theo tính năng, dưới đây là một số:
+```python
+from mcp.server.auth.middleware.auth_context import get_access_token
+from mcp.server.mcpserver.exceptions import ToolError
 
-- Thêm kiểm tra cho từng công cụ, tài nguyên, prompt nơi bạn cần kiểm tra cấp quyền.
+def require_scope(required: str) -> None:
+    token = get_access_token()
+    if token is None or required not in token.scopes:
+        raise ToolError("Insufficient permission")
 
-   **python**
+@server.tool()
+def admin_status() -> str:
+    require_scope("Admin.Write")
+    return "The authenticated caller has Admin.Write."
+```
 
-   ```python
-   @tool()
-   def delete_product(id: int):
-      try:
-          check_permissions(role="Admin.Write", request)
-      catch:
-        pass # khách hàng không xác thực được, báo lỗi xác thực
-   ```
+Trình xử lý TypeScript ở trên kiểm tra `User.Read` cho toàn bộ điểm cuối; nó
+không triển khai phân quyền theo từng công cụ. Hãy thêm bước kiểm tra dành riêng cho yêu cầu trước khi
+thực hiện bất kỳ thao tác đặc quyền nào, thay vì chỉ dựa vào bước kiểm tra
+điểm cuối đó.
 
-   **typescript**
+### Tổng kết
 
-   ```typescript
-   server.registerTool(
-    "delete-product",
-    {
-      title: Delete a product",
-      description: "Deletes a product",
-      inputSchema: { id: z.number() }
-    },
-    async ({ id }) => {
-      
-      try {
-        checkPermissions("Admin.Write", request);
-        // todo, gửi id đến productService và mục nhập từ xa
-      } catch(Exception e) {
-        console.log("Authorization error, you're not allowed");  
-      }
+Hãy thử áp dụng các bước kiểm tra xác thực và phạm vi trong những bài tập bên dưới.
 
-      return {
-        content: [{ type: "text", text: `Deletected product with id ${id}` }]
-      };
-    }
-   );
-   ```
+## Bài tập 1: Tạo máy chủ và máy khách MCP sử dụng thông tin xác thực bearer
 
+Ở đây, bạn sẽ vận dụng những gì đã học về cách gửi thông tin xác thực qua tiêu đề.
 
-- Sử dụng phương pháp máy chủ nâng cao và các trình xử lý yêu cầu để bạn giảm thiểu số nơi cần thực hiện kiểm tra.
+## Lời giải 1
 
-   **Python**
+[Lời giải 1](./code/README.md)
 
-   ```python
-   
-   tool_permission = {
-      "create_product": ["User.Write", "Admin.Write"],
-      "delete_product": ["Admin.Write"]
-   }
+## Bài tập 2: Nâng cấp lời giải của Bài tập 1 để sử dụng JWT
 
-   def has_permission(user_permissions, required_permissions) -> bool:
-      # user_permissions: danh sách quyền mà người dùng có
-      # required_permissions: danh sách quyền cần thiết cho công cụ
-      return any(perm in user_permissions for perm in required_permissions)
+Hãy lấy lời giải đầu tiên, nhưng lần này, cùng cải thiện nó. 
 
-   @server.call_tool()
-   async def handle_call_tool(
-     name: str, arguments: dict[str, str] | None
-   ) -> list[types.TextContent]:
-    # Giả sử request.user.permissions là danh sách các quyền của người dùng
-     user_permissions = request.user.permissions
-     required_permissions = tool_permission.get(name, [])
-     if not has_permission(user_permissions, required_permissions):
-        # Ném lỗi "Bạn không có quyền gọi công cụ {name}"
-        raise Exception(f"You don't have permission to call tool {name}")
-     # tiếp tục và gọi công cụ
-     # ...
-   ```   
-   
+Thay thông tin xác thực bearer cố định cục bộ bằng bài tập JWT.
 
-   **TypeScript**
+## Lời giải 2
 
-   ```typescript
-   function hasPermission(userPermissions: string[], requiredPermissions: string[]): boolean {
-       if (!Array.isArray(userPermissions) || !Array.isArray(requiredPermissions)) return false;
-       // Trả về true nếu người dùng có ít nhất một quyền cần thiết
-       
-       return requiredPermissions.some(perm => userPermissions.includes(perm));
-   }
-  
-   server.setRequestHandler(CallToolRequestSchema, async (request) => {
-      const { params: { name } } = request;
-  
-      let permissions = request.user.permissions;
-  
-      if (!hasPermission(permissions, toolPermissions[name])) {
-         return new Error(`You don't have permission to call ${name}`);
-      }
-  
-      // tiếp tục..
-   });
-   ```
-
-   Lưu ý, bạn sẽ cần đảm bảo middleware của mình gán token đã giải mã cho thuộc tính user của yêu cầu để đoạn mã trên được đơn giản.
-
-### Tóm lại
-
-Bây giờ chúng ta đã thảo luận về cách thêm hỗ trợ cho RBAC nói chung và cho MCP nói riêng, đã đến lúc thử tự mình triển khai bảo mật để đảm bảo bạn đã hiểu các khái niệm đã trình bày.
-
-## Bài tập 1: Xây dựng một server mcp và client mcp sử dụng xác thực cơ bản
-
-Ở đây bạn sẽ áp dụng những gì đã học về việc gửi thông tin đăng nhập qua header.
-
-## Giải pháp 1
-
-[Giải pháp 1](./code/basic/README.md)
-
-## Bài tập 2: Nâng cấp giải pháp từ Bài tập 1 để sử dụng JWT
-
-Lấy giải pháp đầu tiên nhưng lần này, hãy cải thiện nó.
-
-Thay vì sử dụng Basic Auth, hãy sử dụng JWT.
-
-## Giải pháp 2
-
-[Giải pháp 2](./solution/jwt-solution/README.md)
+[Lời giải 2](./solution/README.md)
 
 ## Thử thách
 
-Thêm RBAC cho từng công cụ như chúng ta mô tả trong phần "Thêm RBAC vào MCP".
+Thêm bước kiểm tra phạm vi theo từng công cụ như trong mục “Thêm RBAC vào MCP”. Đối với
+kiểm soát truy cập dựa trên vai trò, hãy định nghĩa và thực thi một ánh xạ đáng tin cậy từ vai trò sang quyền.
 
 ## Tóm tắt
 
-Hy vọng bạn đã học được rất nhiều trong chương này, từ không có bảo mật gì, đến bảo mật cơ bản, đến JWT và cách nó có thể được thêm vào MCP.
+Bài học này giới thiệu về xác thực, phân quyền, JSON Web Token (JWT),
+và kiểm soát truy cập dựa trên vai trò (RBAC). Các ví dụ cục bộ là công cụ phục vụ giảng dạy,
+không thể thay thế các biện pháp kiểm soát danh tính và phân quyền trong môi trường thực tế.
 
-Chúng ta đã xây dựng nền tảng vững chắc với JWT tùy chỉnh, nhưng khi mở rộng quy mô, chúng ta đang hướng tới mô hình nhận dạng dựa trên tiêu chuẩn. Việc áp dụng một IdP như Entra hoặc Keycloak cho phép chúng ta chuyển giao việc phát hành token, kiểm tra và quản lý vòng đời cho một nền tảng tin cậy — giải phóng chúng ta tập trung vào logic ứng dụng và trải nghiệm người dùng.
+Chúng ta đã xây dựng nền tảng vững chắc với JWT tùy chỉnh, nhưng khi mở rộng quy mô, chúng ta đang chuyển sang mô hình danh tính dựa trên tiêu chuẩn. Việc áp dụng một IdP như Entra hoặc Keycloak cho phép chúng ta giao việc cấp, xác thực và quản lý vòng đời token cho một nền tảng đáng tin cậy — nhờ đó có thể tập trung vào logic ứng dụng và trải nghiệm người dùng.
 
-Vì thế, chúng ta có một [chương nâng cao hơn về Entra](../../05-AdvancedTopics/mcp-security-entra/README.md)
+Để tìm hiểu nội dung đó, chúng tôi có một chương [nâng cao hơn về Entra](../../05-AdvancedTopics/mcp-security-entra/README.md)
+
+## Kiểm tra mức độ hiểu bài
+
+1. Xác thực và phân quyền khác nhau như thế nào?
+2. Có token có đồng nghĩa với việc người gọi được phép gọi mọi công cụ không?
+
+Xác thực xác định người gọi là ai. Phân quyền quyết định người gọi
+đó được phép làm gì. Hãy kiểm tra quyền cho từng công cụ; chỉ có token thì không
+cấp quyền truy cập vào mọi thao tác.
 
 ## Tiếp theo là gì
 
-- Tiếp theo: [Cài đặt các máy chủ MCP](../../../../03-GettingStarted/12-mcp-hosts/README.md)
+- Tiếp theo: [OAuth cho MCP](../../05-AdvancedTopics/mcp-oauth2-demo/README.md),
+  sau đó là [bảo mật Microsoft Entra](../../05-AdvancedTopics/mcp-security-entra/README.md).
+- Tùy chọn: [Thiết lập các máy chủ MCP khác](../12-mcp-hosts/README.md).
 
 ---
 

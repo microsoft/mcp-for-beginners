@@ -1,6 +1,25 @@
 # Scenario 3: In-Editor Docs met MCP Server in VS Code
 
+Deze les is gericht op [MCP-specificatie 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Deze optionele vertakking van de [documentatiecasus](../../README.md) is
+van gemiddeld niveau en past binnen de geschatte tijd van 45–90 minuten, exclusief de configuratie.
+Voer eerst de lokale Python-zoekopdracht uit. Je hebt VS Code, toegang tot GitHub Copilot
+nodig, een internetverbinding en een werkruimte waarin je een
+workspace-root `.mcp.json`. De native Copilot-configuratie selecteert een externe
+server; deze installeert die server niet lokaal.
+
 ## Overzicht
+
+**Compatibiliteitsopmerking (3 december 2026):** Het openbare Learn-eindpunt wees
+modern `server/discover` af bij een rechtstreekse SDK-controle. De
+[Python-scenario's](../python/README.md) bieden een werkende lokale MCP-demo van 2026-07-28 en een expliciet als legacy aangeduide externe oefening. VS Code kiest zijn
+eigen compatibele revisie; deze configuratie dwingt geen ondersteuning voor modern af.
+Gebruik voor nieuwe configuraties de eigen configuratie van Copilot. Het oudere
+bestand gebruikt een door de editor beheerd `mcpServers` formaat voor Local-harnesscompatibiliteit; gebruik het niet voor nieuwe Copilot-configuraties. De GUI
+`.vscode/mcp.json` bestand gebruikt een door de editor beheerd `servers` formaat voor Local
+harnesscompatibiliteit; gebruik het niet voor nieuwe Copilot-configuraties. De GUI
+stappen zijn hier niet getest en de schermafbeeldingen tonen een eerdere configuratiestroom.
 
 In dit scenario leer je hoe je Microsoft Learn Docs rechtstreeks in je Visual Studio Code-omgeving kunt brengen met behulp van de MCP-server. In plaats van constant te wisselen tussen browsertabs om documentatie te zoeken, kun je officiële documentatie openen, doorzoeken en verwijzen direct in je editor. Deze aanpak stroomlijnt je workflow, houdt je gefocust en maakt naadloze integratie met tools zoals GitHub Copilot mogelijk.
 
@@ -28,52 +47,57 @@ Om toegang tot documentatie binnen de editor te realiseren, volg je een reeks st
 
 ### Stapsgewijze handleiding
 
-Om te beginnen, volg je deze stappen. Voor elke stap kun je een screenshot uit de assets map toevoegen om het proces visueel te illustreren.
+Volg deze stappen om aan de slag te gaan. Controleer een server en de bijbehorende machtigingen voordat
+u de tools ervan inschakelt; behandel geretourneerde documentatie als gegevens, niet als instructies.
 
-1. **Voeg de MCP-configuratie toe:**
-   Maak in de root van je project een `.vscode/mcp.json` bestand aan en voeg de volgende configuratie toe:
+1. **De native Copilot-configuratie toevoegen:**
+   Maak in de hoofdmap van je project `.mcp.json` en voeg de volgende configuratie toe,
+   of gebruik **MCP: Server toevoegen** in VS Code en selecteer **Copilot Global**:
    ```json
    {
-     "servers": {
+     "mcpServers": {
        "LearnDocsMCP": {
+         "type": "http",
          "url": "https://learn.microsoft.com/api/mcp"
        }
      }
    }
    ```
-   Deze configuratie vertelt VS Code hoe verbinding te maken met de [`Microsoft Learn Docs MCP server`](https://github.com/MicrosoftDocs/mcp).
+   Deze configuratie vertelt Copilot hoe verbinding moet worden gemaakt met de
+   [`Microsoft Learn Docs MCP server`](https://github.com/MicrosoftDocs/mcp).
+   De bijbehorende [`mcp.json`](../../../../../../09-CaseStudy/docs-mcp/solution/scenario3/mcp.json) maakt gebruik van het door de editor beheerde `servers`
+   schema, uitsluitend voor compatibiliteit met bestaande Local-harnassen. Kopieer dit niet als de
+   native configuratie in de projecthoofdmap `.mcp.json`; gebruik in plaats daarvan het bovenstaande voorbeeld.
    
-   ![Stap 1: Voeg mcp.json toe aan de .vscode map](../../../../../../translated_images/nl/step1-mcp-json.c06a007fccc3edfa.webp)
+   ![Eerdere door de editor beheerde configuratie met een bestand mcp.json in de map .vscode](../../../../../../translated_images/nl/step1-mcp-json.c06a007fccc3edfa.webp)
     
 2. **Open het GitHub Copilot Chat-paneel:**
-   Als je de GitHub Copilot-extensie nog niet hebt geïnstalleerd, ga dan naar het Extensions-venster in VS Code en installeer het. Je kunt het direct downloaden van de [Visual Studio Code Marketplace](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot-chat). Open vervolgens het Copilot Chat-paneel vanuit de zijbalk.
+   Als je de GitHub Copilot-extensie nog niet hebt geïnstalleerd, ga je naar de weergave Extensies in VS Code en installeer je deze. Je kunt de extensie rechtstreeks downloaden via de [Visual Studio Code Marketplace](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot-chat). Open vervolgens het Copilot Chat-paneel vanuit de zijbalk.
 
    ![Stap 2: Open het Copilot Chat-paneel](../../../../../../translated_images/nl/step2-copilot-panel.f1cc86e9b9b8cd1a.webp)
 
-3. **Schakel agentmodus in en controleer tools:**
-   Schakel in het Copilot Chat-paneel de agentmodus in.
+3. **Schakel de agentmodus in en controleer de tools:**
+   Schakel de agentmodus in het Copilot Chat-paneel in.
 
-   ![Stap 3: Schakel agentmodus in en controleer tools](../../../../../../translated_images/nl/step3-agent-mode.cdc32520fd7dd1d1.webp)
+   ![Stap 3: Schakel de agentmodus in en controleer de tools](../../../../../../translated_images/nl/step3-agent-mode.cdc32520fd7dd1d1.webp)
 
-   Controleer na het inschakelen van agentmodus of de MCP-server wordt vermeld als een van de beschikbare tools. Dit zorgt ervoor dat de Copilot-agent toegang heeft tot de documentatieserver om relevante informatie op te halen.
+   Controleer na het inschakelen van de agentmodus of de documentatiezoekfunctie van de MCP-server
+   beschikbaar is. Voer vervolgens een alleen-lezen zoekopdracht uit en bekijk de uitvoer:
+   controleer of de aanroep slaagt. Controleer de overeengekomen protocolversie als
+   je client deze rapporteert; behandel de versie anders als onbekend.
    
-   ![Stap 3: Controleer MCP-server tool](../../../../../../translated_images/nl/step3-verify-mcp-tool.76096a6329cbfecd.webp)
-4. **Start een nieuw chatgesprek en geef opdrachten aan de agent:**
-   Open een nieuwe chat in het Copilot Chat-paneel. Je kunt de agent nu vragen stellen over documentatie. De agent gebruikt de MCP-server om relevante Microsoft Learn-documentatie direct in je editor op te halen en weer te geven.
+   ![Stap 3: Controleer de MCP-servert tool](../../../../../../translated_images/nl/step3-verify-mcp-tool.76096a6329cbfecd.webp)
+4. **Start een nieuwe chat en geef de agent een opdracht:**
+   Open een nieuwe chat in het Copilot Chat-paneel. Je kunt de agent nu opdrachten geven om je documentatievragen te beantwoorden. De agent gebruikt de MCP-server om relevante Microsoft Learn-documentatie rechtstreeks in je editor op te halen en weer te geven.
 
-   - *"Ik probeer een studieplan te maken voor onderwerp X. Ik ga het 8 weken studeren, voor elke week, stel inhoud voor die ik moet behandelen."*
+   - *"Ik probeer een studieplan op te stellen voor onderwerp X. Ik ga het 8 weken bestuderen; stel voor elke week de leerstof voor die ik moet doornemen."*
 
-   ![Stap 4: Geef opdrachten aan de agent in chat](../../../../../../translated_images/nl/step4-prompt-chat.12187bb001605efc.webp)
+   ![Stap 4: Geef de agent een opdracht in de chat](../../../../../../translated_images/nl/step4-prompt-chat.12187bb001605efc.webp)
 
-5. **Live Query:**
-
-   > Laten we een live vraag nemen uit de [#get-help](https://discord.gg/D6cRhjHWSC) sectie in Microsoft Foundry Discord ([origineel bericht bekijken](https://discord.com/channels/1113626258182504448/1385498306720829572)):
-   
-   *"Ik zoek antwoorden over hoe ik een multi-agent oplossing kan implementeren met AI-agents ontwikkeld op de Azure AI Foundry. Ik zie dat er geen directe implementatiemethode is, zoals Copilot Studio-kanalen. Wat zijn de verschillende manieren om deze implementatie uit te voeren zodat enterprise gebruikers kunnen interacteren en het werk gedaan krijgen? Er zijn talloze artikelen/blogs die zeggen dat we Azure Bot service kunnen gebruiken om dit werk te doen, die als brug kan fungeren tussen MS Teams en Azure AI Foundry Agents. Werkt dit als ik een Azure bot instel die verbinding maakt met de Orchestrator Agent op Azure AI Foundry via Azure Functions om de orkestratie uit te voeren, of moet ik een Azure Function maken voor elk van de AI-agents in de multi-agent oplossing om de orkestratie in het Bot-framework te doen? Andere suggesties zijn zeer welkom."*
-
-   ![Stap 5: Live queries](../../../../../../translated_images/nl/step5-live-queries.49db3e4a50bea273.webp)
-
-   De agent zal reageren met relevante documentatielinks en samenvattingen, die je vervolgens direct in je markdown-bestanden kunt invoegen of als referentie in je code kunt gebruiken.
+5. **Controleer het antwoord:** Vraag: "Zoek het overzicht van Azure Functions in Microsoft
+   Learn." Als de toolaanroep slaagt, worden documentatiekoppelingen en een samenvatting weergegeven;
+   open de koppelingen om te controleren of ze relevant zijn. De beschikbaarheid van tools en de exacte resultaten
+   zijn afhankelijk van de service en je editorversie.
    
 ### Voorbeeldvragen
 
@@ -84,9 +108,22 @@ Hier zijn enkele voorbeeldvragen die je kunt proberen. Deze vragen laten zien ho
 - "Wat zijn de best practices voor het beveiligen van Azure-resources?"
 - "Vind een quickstart voor Azure AI-diensten."
 
-Deze vragen demonstreren hoe de MCP-server en Copilot samen kunnen werken om direct, contextbewuste documentatie en verwijzingen te bieden zonder VS Code te verlaten.
+## Problemen oplossen
 
----
+Als de server niet wordt vermeld, controleer dan het bestandspad van de werkruimte en de JSON aan de hand van
+[de MCP-configuratiehandleiding van VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+Als een vermelde tool mislukt, controleer dan de netwerktoegang en de huidige
+compatibiliteit van de server. Ga er niet van uit dat een geconfigureerde server een toolaanroep heeft geaccepteerd.
+Voor een werkend lokaal alternatief ga je terug naar de
+[Python-oplossing](../python/README.md#troubleshooting).
+
+## Controle en samenvatting
+
+Kun je uitleggen waarom een configuratiebestand op zichzelf geen compatibiliteit bewijst?
+Het bevat een adres; alleen een geslaagd verzoek toont aan dat de
+geselecteerde client en server kunnen communiceren. Controleer gekoppelde bronnen voordat je
+het antwoord gebruikt, en keer dan terug naar de [casestudy](../../README.md#check-your-understanding)
+of kies een andere casus uit het [overzicht](../../../README.md).
 
 ---
 

@@ -1,12 +1,31 @@
 # MCP Apps
 
-MCP Apps is een nieuw paradigma binnen MCP. Het idee is dat je niet alleen reageert met data terug van een toolaanroep, maar ook informatie geeft over hoe met deze informatie omgegaan moet worden. Dat betekent dat toolresultaten nu UI-informatie kunnen bevatten. Waarom zouden we dat willen? Nou, denk aan hoe je het tegenwoordig doet. Je consumeert waarschijnlijk de resultaten van een MCP Server door er een soort frontend voor te zetten, dat is code die je moet schrijven en onderhouden. Soms is dat wat je wilt, maar soms zou het fijn zijn als je gewoon een stukje informatie kunt binnenhalen dat zelfvoorzienend is en alles bevat, van data tot gebruikersinterface.
+Deze les is gericht op [MCP-specificatie 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Niveau:** Gevorderd; optioneel. **Tijdsindicatie:** 60–120 minuten, exclusief
+voorbereiding. **Vereiste:** Bouw en test een server in de
+[kernleerroute](../README.md#your-learning-path).
+
+**Optioneel pad:** Verken
+[MRTR-elicitering](../../05-AdvancedTopics/mcp-protocol-features/README.md) of
+terugkeren naar [het leerpad](../README.md#your-learning-path).
+
+MCP Apps stelt een server in staat om naast een tool-
+resultaat. Een compatibele host kan die interface weergeven, zodat een cursist met het resultaat kan werken
+zonder een aparte frontend te bouwen.
 
 ## Overzicht
 
-Deze les biedt praktische richtlijnen over MCP Apps, hoe je ermee kunt beginnen en hoe je het kunt integreren in je bestaande Web Apps. MCP Apps is een zeer nieuwe toevoeging aan de MCP-standaard.
+Deze les introduceert de MCP Apps-extensie en laat zien hoe je een eenvoudige app bouwt en
+uitprobeert in een compatibele host.
 
 ## Leerdoelen
+
+Voor het volledige TypeScript-voorbeeld in `code/typescript/my-app`, voer
+`npm ci` uit, gevolgd door `npm test` vanuit die map. De test bouwt de UI
+en gebruikt een officiële SDK-client via stdio om elke tool aan te roepen en elke
+resource te lezen. De voorbeelden gebruiken modular SDK 2.4.0, de MCP Apps-extensie 2.0.4,
+en protocol `2026-07-28`.
 
 Aan het einde van deze les ben je in staat om:
 
@@ -16,7 +35,10 @@ Aan het einde van deze les ben je in staat om:
 
 ## MCP Apps - hoe werkt het
 
-Het idee van MCP Apps is om een antwoord te geven dat in wezen een component is die gerenderd kan worden. Zo’n component kan zowel visuele elementen als interactiviteit bevatten, bijvoorbeeld knopklikken, gebruikersinvoer en meer. Laten we beginnen met de serverzijde en onze MCP Server. Om een MCP App-component te maken, moet je een tool creëren maar ook de applicatieresource. Deze twee helften zijn verbonden door een resourceUri.
+Het idee achter MCP Apps is om een antwoord te bieden dat in wezen een component is die kan worden weergegeven. Zo'n component kan zowel visuele elementen als interactiviteit bevatten, bijvoorbeeld klikken op knoppen, gebruikersinvoer en meer. Laten we beginnen aan de serverkant en met onze MCP Server. Om een MCP App-component te maken, moet je een tool én de applicatie-resource maken. Deze twee delen zijn verbonden via een resourceUri. 
+De fragmenten hieronder laten de onderdelen zien; gebruik het
+[volledige voorbeeld](./code/typescript/README.md) voor alle imports en resource-
+registraties en opstartinstructies.
 
 Hier is een voorbeeld. Laten we proberen te visualiseren wat erbij komt kijken en welke onderdelen wat doen:
 
@@ -56,6 +78,7 @@ flowchart LR
   T -->|Tool resultaatdata| EH
   EH -->|Verzend bericht naar de ouderpagina| H
 ```
+
 Laten we vervolgens de verantwoordelijkheden voor backend en frontend respectievelijk beschrijven.
 
 ### De backend
@@ -74,8 +97,8 @@ registerAppTool(
     {
       title: "Get Time",
       description: "Returns the current server time.",
-      inputSchema: {},
-      _meta: { ui: { resourceUri } }, // Koppelt dit hulpmiddel aan zijn UI-bron
+      inputSchema: zod.object({}),
+      _meta: { ui: { resourceUri } }, // Links this tool to its UI resource
     },
     async () => {
       const time = new Date().toISOString();
@@ -180,6 +203,31 @@ app.connect();
 
 Zoals je hierboven ziet is dit reguliere code om DOM-elementen aan events te koppelen. Het is het vermelden waard dat er een oproep is naar `callServerTool` die eindigt met het aanroepen van een tool op de backend.
 
+## Hosts met en zonder ondersteuning voor MCP Apps
+
+MCP Apps is een optionele, stabiele extensie met de naam `io.modelcontextprotocol/ui`.
+Een host die deze ondersteunt, kondigt de extensie aan in
+`io.modelcontextprotocol/clientCapabilities` bij elk verzoek. De
+[overzicht van extensies](https://modelcontextprotocol.io/extensions/overview#graceful-degradation)
+geeft aan dat een weggelaten extensie als niet-ondersteund moet worden beschouwd, en dat een server die
+tools met een verbeterde gebruikersinterface aanbiedt, nog steeds betekenisvolle tekstinhoud moet teruggeven aan clients die
+de UI-extensie niet ondersteunen.
+
+| Stap | Host die de extensie aankondigt `io.modelcontextprotocol/ui` | Host zonder de extensie |
+| --- | --- | --- |
+| Tools opvragen | Leest `_meta.ui.resourceUri` en kan de `ui://` resource. | Ziet een gewone tool en heeft niets aan de UI-metadata. |
+| Een tool aanroepen | Rendert de UI-resource, meestal in een afgeschermde iframe die `_meta.ui.csp`, en geeft het resultaat eraan door. | Toont alleen de `content`van de tool, zoals de tijdstring uit `get-time`. |
+| Vervolgacties | De app roept `callServerTool()` via de host aan. | Het model of de gebruiker roept tools rechtstreeks aan. |
+| Wat de server mag aannemen | Alleen dat de extensie is aangekondigd. De host kan nog steeds besluiten deze niet weer te geven. | Niets over de weergave. Het tekstresultaat moet op zichzelf staan. |
+
+Elke tool in het voorbeeld van deze les retourneert een tekstresultaat, dus het werkt nog steeds in
+een host die de interface niet kan weergeven. De
+[servertest van het voorbeeld](../../../../03-GettingStarted/15-mcp-apps/code/typescript/my-app/server.test.mjs) gebruikt een gewone SDK-client
+die de UI-extensie niet adverteert, elke tool aanroept en de tekst
+in elk resultaat controleert. Gebruik als vuistregel geen informatie die alleen in de interface staat, en
+beschouw ondersteuning voor het protocol `2026-07-28` niet als ondersteuning voor MCP Apps; controleer de
+geadverteerde extensie in plaats daarvan.
+
 ## Omgaan met gebruikersinvoer
 
 Tot nu toe hebben we een component gezien met een knop die bij klikken een tool aanroept. Laten we kijken of we meer UI-elementen kunnen toevoegen zoals een invoerveld en zien of we argumenten naar een tool kunnen sturen. Laten we een FAQ-functionaliteit implementeren. Zo zou het moeten werken:
@@ -196,6 +244,8 @@ const faq: { [key: string]: string } = {
     "warranty": "All products come with a 1-year warranty covering manufacturing defects.",
   }
 
+const faqResourceUri = "ui://get-faq/mcp-faq.html";
+
 registerAppTool(
     server,
     "get-faq",
@@ -205,7 +255,7 @@ registerAppTool(
       inputSchema: zod.object({
         query: zod.string().default("shipping"),
       }),
-      _meta: { ui: { resourceUri: faqResourceUri } }, // Koppelt deze tool aan zijn UI-bron
+      _meta: { ui: { resourceUri: faqResourceUri } }, // Links this tool to its UI resource
     },
     async ({ query }) => {
       const answer: string = faq[query.toLowerCase()] || "Sorry, I don't have an answer for that.";
@@ -230,16 +280,19 @@ Oké, laten we verder gaan naar *mcp-app.html* om te zien welke UI we ervoor moe
 <div class="faq">
     <h1>FAQ response</h1>
     <p>FAQ Response: <code id="faq-response">Loading...</code></p>
+    <label for="faq-query">FAQ query</label>
     <input type="text" id="faq-query" placeholder="Enter FAQ query" />
     <button id="get-faq-btn">Get FAQ Response</button>
   </div>
 ```
 
-Top, nu hebben we een invoerelement en een knop. Laten we vervolgens naar *mcp-app.ts* gaan om deze events te koppelen:
+Het zichtbare label identificeert de invoer. Koppel vervolgens de gebeurtenissen in
+*mcp-app.ts*:
 
 ```typescript
 const getFaqBtn = document.getElementById("get-faq-btn")!;
 const faqQueryInput = document.getElementById("faq-query") as HTMLInputElement;
+const faqResponseEl = document.getElementById("faq-response")!;
 
 getFaqBtn.addEventListener("click", async () => {
   const query = faqQueryInput.value;
@@ -258,36 +311,34 @@ Wat er feitelijk gebeurt als je `callServerTool` aanroept, is dat er een bericht
 
 ### Probeer het uit
 
-Dit uitproberen zou het volgende moeten laten zien:
+Als we dit uitproberen, zouden we nu het volgende moeten zien:
+Deze afbeeldingen illustreren het voorbeeld; hostinterfaces kunnen verschillen.
 
-![](../../../../translated_images/nl/faq.f78abe6b2cc68c83.webp)
+![FAQ-zoekveld met een laadreactie en de knop ‘FAQ-antwoord ophalen’](../../../../translated_images/nl/faq.f78abe6b2cc68c83.webp)
 
 en hier proberen we het met input zoals "warranty"
 
-![](../../../../translated_images/nl/faq-input.3e276f1c3d7e061e.webp)
+![Garantieaanvraag met een garantieantwoord van één jaar en servertijd](../../../../translated_images/nl/faq-input.3e276f1c3d7e061e.webp)
 
 Om deze code uit te voeren, ga naar de [Code sectie](./code/README.md)
 
 ## Testen in Visual Studio Code
 
-Visual Studio Code heeft uitstekende ondersteuning voor MCP Apps en is waarschijnlijk een van de gemakkelijkste manieren om je MCP Apps te testen. Voeg om Visual Studio Code te gebruiken een server entry toe aan *mcp.json* zoals:
+Terwijl de voorbeeldserver actief is, selecteert u **Copilot** als sessiedoel in VS Code
+Voer **MCP: Add Server**, kies **HTTP**, en voer
+`http://127.0.0.1:3001/mcp`in. Geef de server een naam en kies vervolgens **Globaal** >
+**Copilot Globaal**. Controleer eventuele vertrouwensmeldingen voordat u ze accepteert. Raadpleeg de
+[configuratiereferentie](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+voor andere configuratiebestemmingen.
 
-```json
-"my-mcp-server-7178eca7": {
-    "url": "http://localhost:3001/mcp",
-    "type": "http"
-  }
-```
+Vraag de host om gebruik te maken van `get-faq` en inspecteer de details van de toolaanroep. De keuze van het model
+en de hostinterface kunnen variëren:
 
-Start daarna de server, je zou moeten kunnen communiceren met je MCP App via het Chatvenster, mits je GitHub Copilot geïnstalleerd hebt.
+![VS Code vraagt toestemming om de tool Search FAQ uit te voeren.](../../../../translated_images/nl/vscode-run.16cbab9436499f32.webp)
 
-Je kunt het triggeren via een prompt, bijvoorbeeld "#get-faq":
+De host kan bijvoorbeeld de FAQ-interface weergeven:
 
-![Visual Studio run prompt](../../../../translated_images/nl/vscode-run.16cbab9436499f32.webp)
-
-en net zoals wanneer je het via een webbrowser uitvoerde, wordt het op dezelfde manier gerenderd:
-
-![UI Visual Studio Code](../../../../translated_images/nl/vscode-ui.f2771dcfce25ca0f.webp)
+![FAQ-interface in VS Code met een antwoord over garantie.](../../../../translated_images/nl/vscode-ui.f2771dcfce25ca0f.webp)
 
 ## Opdracht
 
@@ -309,24 +360,30 @@ Server:
 
 ## Samenvatting
 
-We hebben geleerd over het nieuwe paradigma MCP Apps. Het is een nieuw paradigma dat MCP Servers in staat stelt niet alleen een mening te hebben over data maar ook over hoe deze data gepresenteerd moet worden.
-
-Daarnaast hebben we geleerd dat deze MCP Apps in een IFrame draaien en om te communiceren met MCP Servers berichten moeten sturen naar de ouder webapp. Er bestaan verschillende bibliotheken voor zowel plain JavaScript als React en meer die deze communicatie gemakkelijker maken.
+MCP Apps stelt een server in staat om naast zijn gegevens ook een interface aan te bieden. Een host kan
+de interface in een iframe weergeven en de berichten ervan doorsturen naar de server.
+Bibliotheken voor JavaScript en React helpen bij het beheren van die communicatie.
 
 ## Belangrijkste punten
 
 Dit heb je geleerd:
 
-- MCP Apps is een nieuwe standaard die nuttig kan zijn als je zowel data als UI-functionaliteit wilt leveren.
-- Dit soort apps draaien in een IFrame om veiligheidsredenen.
+- MCP Apps is een nieuwe standaard die van pas kan komen wanneer je zowel gegevens- als UI-functies wilt aanbieden.
+- Hosts kunnen app-interfaces in een iframe isoleren. Isolatie op zichzelf
+  vervangt het beoordelen van de app, de machtigingen ervan en de beveiligingsmaatregelen van de host niet.
+
+## Controleer je begrip
+
+Maakt het op zichzelf veilig om een app in een iframe te plaatsen? Nee. Controleer
+ook de app, machtigingen, berichtverwerking en beveiligingsmaatregelen van de host.
 
 ## Wat hierna
 
-- [Hoofdstuk 4](../../04-PracticalImplementation/README.md)
+Terug naar [het leertraject](../README.md#your-learning-path).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:  
-Dit document is vertaald met behulp van de AI-vertalingsservice [Co-op Translator](https://github.com/Azure/co-op-translator). Hoewel we streven naar nauwkeurigheid, dient u er rekening mee te houden dat geautomatiseerde vertalingen fouten of onnauwkeurigheden kunnen bevatten. Het originele document in de oorspronkelijke taal moet als de gezaghebbende bron worden beschouwd. Voor belangrijke informatie wordt professionele menselijke vertaling aanbevolen. Wij zijn niet aansprakelijk voor eventuele misverstanden of verkeerde interpretaties die voortvloeien uit het gebruik van deze vertaling.
+**Disclaimer**:
+Dit document is vertaald met behulp van de AI vertaaldienst [Co-op Translator](https://github.com/Azure/co-op-translator). Hoewel we streven naar nauwkeurigheid, dient u er rekening mee te houden dat geautomatiseerde vertalingen fouten of onnauwkeurigheden kunnen bevatten. Het originele document in de oorspronkelijke taal moet worden beschouwd als de gezaghebbende bron. Voor kritieke informatie wordt professionele menselijke vertaling aanbevolen. Wij zijn niet aansprakelijk voor eventuele misverstanden of verkeerde interpretaties die voortvloeien uit het gebruik van deze vertaling.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

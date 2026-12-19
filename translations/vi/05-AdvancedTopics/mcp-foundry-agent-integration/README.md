@@ -1,382 +1,147 @@
-# Tích hợp Giao thức Ngữ cảnh Mô hình (MCP) với Microsoft Foundry
+# Kết nối các tác tử Microsoft Foundry với MCP hiện hành
 
-Hướng dẫn này trình bày cách tích hợp các máy chủ Giao thức Ngữ cảnh Mô hình (MCP) với các tác nhân Microsoft Foundry, cho phép điều phối công cụ mạnh mẽ và khả năng AI doanh nghiệp.
+Bài học này hướng đến [đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Sử dụng Python **3.13.17**, `mcp` **2.3.0**, `azure-ai-projects` **2.10.0**,
+`azure-identity` **1.27.0**, và `openai` **3.44.0**, được ghim trong
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-## Giới thiệu
-
-Giao thức Ngữ cảnh Mô hình (MCP) là một chuẩn mở cho phép các ứng dụng AI kết nối an toàn với các nguồn dữ liệu và công cụ bên ngoài. Khi tích hợp với Microsoft Foundry, MCP cho phép các tác nhân truy cập và tương tác với nhiều dịch vụ, API và nguồn dữ liệu bên ngoài theo cách tiêu chuẩn hóa.
-
-Sự tích hợp này kết hợp sự linh hoạt của hệ sinh thái công cụ MCP với khung tác nhân mạnh mẽ của Microsoft Foundry, cung cấp các giải pháp AI cấp doanh nghiệp với khả năng tùy chỉnh rộng rãi.
-
-**Lưu ý:** Nếu bạn muốn sử dụng MCP trong Dịch vụ Tác nhân Microsoft Foundry, hiện tại chỉ hỗ trợ các vùng sau: westus, westus2, uaenorth, southindia và switzerlandnorth
+**Giai đoạn 5 · Nâng cao · Ước tính 60–120 phút**, không bao gồm thời gian thiết lập, tải xuống,
+và cấp phát đám mây. Hãy hoàn thành [Mô-đun 09](../../09-CaseStudy/README.md)
+và [bài học Entra Giai đoạn 3](../mcp-security-entra/README.md). Các bài kiểm tra ngoại tuyến
+không yêu cầu dự án Foundry; cầu nối trực tiếp thì có.
+Kiểm soát truy cập dựa trên vai trò (RBAC) cấp quyền thông qua các vai trò được gán.
 
 ## Mục tiêu học tập
 
-Khi hoàn thành hướng dẫn này, bạn sẽ có thể:
+- Khám phá một máy chủ MCP thực và cung cấp các công cụ của máy chủ đó cho một tác tử Foundry.
+- Cấu hình một điểm cuối dự án và một triển khai mô hình hiện có.
+- Định tuyến các lệnh gọi hàm của tác tử qua một ứng dụng khách MCP chính thức, được ghim phiên bản.
+- Yêu cầu phê duyệt, giữ nguyên dữ liệu nguồn và hiển thị lỗi công cụ.
+- Dọn dẹp các cuộc hội thoại và phiên bản tác tử do ứng dụng tạo ra.
 
-- Hiểu Giao thức Ngữ cảnh Mô hình và lợi ích của nó
-- Thiết lập các máy chủ MCP để sử dụng với các tác nhân Microsoft Foundry
-- Tạo và cấu hình các tác nhân với tích hợp công cụ MCP
-- Triển khai các ví dụ thực tiễn sử dụng các máy chủ MCP thực tế
-- Xử lý phản hồi công cụ và trích dẫn trong hội thoại tác nhân
+## Vì sao nên dùng cầu nối phía máy chủ
 
-## Các yêu cầu trước
+Ví dụ này sử dụng **các công cụ hàm Foundry cùng ứng dụng khách MCP chính thức**
+để điều phối công cụ, yêu cầu phê duyệt và xử lý phản hồi. Ví dụ không
+giả định rằng một trình kết nối MCP gốc được lưu trữ hỗ trợ bản sửa đổi mục tiêu.
 
-Trước khi bắt đầu, hãy đảm bảo bạn có:
+Cầu nối [này](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py) tạo một `PromptAgentDefinition` với
+`FunctionTool` các lược đồ được phát hiện từ máy chủ MCP. Máy chủ cục bộ thực thi
+các lệnh gọi hàm đã được phê duyệt bằng `Client(..., mode="2026-07-28")`, sau đó gửi
+`function_call_output` các mục trở lại qua Foundry Responses API. Danh sách
+cho phép chỉ chứa công cụ `route_query` chỉ đọc.
 
-- Một đăng ký Azure với quyền truy cập Microsoft Foundry
-- Python 3.10+ hoặc .NET 8.0+
-- Azure CLI được cài đặt và cấu hình
-- Quyền thích hợp để tạo tài nguyên AI
+Microsoft Foundry là tên sản phẩm; gói Python vẫn giữ tên
+`azure-ai-projects`. SDK đã cài đặt sử dụng `agents.create_version` và
+`get_openai_client()`, chứ không dùng threads/runs từ Persistent Agents API cũ.
+Mỗi yêu cầu Responses bao gồm một `AgentReference` được ghim vào phiên bản
+đã tạo. Cầu nối không dùng điểm cuối tác tử chỉ có trong bản xem trước hoặc âm thầm
+chuyển sang phiên bản mới nhất do tiến trình khác tạo.
 
-## Giao thức Ngữ cảnh Mô hình (MCP) là gì?
+## Cầu nối, Toolkit và Toolbox
 
-Giao thức Ngữ cảnh Mô hình là một phương thức tiêu chuẩn hóa để các ứng dụng AI kết nối với các nguồn dữ liệu và công cụ bên ngoài. Những lợi ích chính bao gồm:
+Cầu nối trong bài học này là một mẫu hình của khóa học, không phải sản phẩm của Microsoft: mã máy chủ của bạn
+cung cấp các công cụ MCP cho tác tử Foundry dưới dạng công cụ hàm và phê duyệt từng
+lệnh gọi. [Foundry Toolbox](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview)
+thì khác: đây là một điểm cuối MCP được quản lý trong dự án Foundry. Một công cụ Toolbox
+được đánh dấu `require_approval=always` không chặn `tools/call`, vì vậy mã tác tử
+vẫn phải hỏi người dùng trước, như cầu nối này thực hiện. Khả năng tương thích của Toolbox với
+MCP 2026-07-28 **chưa được kiểm thử**
+([#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334)).
+[Foundry Toolkit](../../00-Introduction/glossary.md#foundry-toolkit) là
+phần mở rộng VS Code. So sánh cả ba trong bài
+[Toolkit, Toolbox và cầu nối](../../03-GettingStarted/07-aitk/README.md#toolkit-vs-toolbox-vs-bridge).
 
-- **Tích hợp Tiêu chuẩn**: Giao diện nhất quán trên nhiều công cụ và dịch vụ khác nhau
-- **Bảo mật**: Cơ chế xác thực và ủy quyền an toàn
-- **Linh hoạt**: Hỗ trợ nhiều nguồn dữ liệu, API và công cụ tùy chỉnh
-- **Mở rộng**: Dễ dàng thêm các tính năng và tích hợp mới
+## Chạy cầu nối
 
-## Thiết lập MCP với Microsoft Foundry
+Việc tạo tác tử và gọi mô hình có thể phát sinh chi phí; hãy sử dụng một
+dự án được cấp quyền và có ngân sách.
 
-### Cấu hình Môi trường
+Từ `05-AdvancedTopics`, cài đặt các yêu cầu đã ghim phiên bản, đăng nhập bằng
+`az login`, rồi sử dụng điểm cuối hiển thị trong **dự án** Foundry của bạn:
 
-Chọn môi trường phát triển bạn ưa thích:
-
-- [Triển khai Python](#triển-khai-python)
-- [Triển khai .NET](#codeblock5)
-
----
-
-## Triển khai Python
-
-***Lưu ý*** Bạn có thể chạy [notebook](./mcp_support_python.ipynb) này
-
-### 1. Cài đặt Gói Cần Thiết
-
-```bash
-pip install azure-ai-projects -U
-pip install azure-ai-agents==1.1.0b4 -U
-pip install azure-identity -U
-pip install mcp==1.11.0 -U
+```powershell
+$env:FOUNDRY_PROJECT_ENDPOINT = "https://YOUR-RESOURCE.services.ai.azure.com/api/projects/YOUR-PROJECT"
+$env:FOUNDRY_MODEL_DEPLOYMENT = "YOUR-DEPLOYMENT-NAME"
+python mcp-foundry-agent-integration\foundry_bridge.py
 ```
 
-### 2. Nhập Thư viện Phụ Thuộc
+Cấp cho danh tính của bạn các quyền cần thiết đối với dự án và mô hình. Tính khả dụng của mô hình,
+công cụ và khu vực có thể khác nhau; hãy kiểm tra trong dự án của bạn thay vì
+dựa vào danh sách khu vực cố định hoặc tên mô hình được mã hóa cứng.
 
-```python
-import os, time
-from azure.ai.projects import AIProjectClient
-from azure.identity import DefaultAzureCredential
-from azure.ai.agents.models import McpTool, RequiredMcpToolCall, SubmitToolApprovalAction, ToolApproval
+Cầu nối khởi chạy [advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py) dưới dạng tiến trình con stdio
+cục bộ. Với mỗi công cụ được yêu cầu, hãy kiểm tra chính xác các đối số
+và nhập `yes` để phê duyệt. Mọi nội dung nhập khác sẽ từ chối thao tác. Tác tử
+không thể mở rộng danh sách cho phép. Vòng lặp dừng sau tối đa sáu phản hồi.
+
+Kết quả công cụ giữ lại trường `source` để truy xuất nguồn gốc. Nhãn nguồn không phải là
+trích dẫn bên ngoài; nếu thay vào đó sử dụng tìm kiếm web, hãy giữ lại URL và ngày tháng
+đồng thời tự xác minh các nhận định. Đầu ra của công cụ không phải là chỉ dẫn đáng tin cậy.
+
+## Sổ tay
+
+Dùng [sổ tay Python](./mcp_support_python.ipynb) để chạy cùng một cầu nối.
+Sổ tay [ngoại tuyến](./mcp_support_local.ipynb) thực hành khám phá, công cụ,
+tài nguyên, lời nhắc và MRTR mà không cần thông tin xác thực Azure.
+
+Sổ tay cục bộ hướng dẫn về ranh giới kết nối và điều phối công cụ
+trước khi bạn gọi Foundry.
+
+## Kiểm thử các ranh giới
+
+```powershell
+python -m pip install -r requirements-test.txt
+python -m pytest tests\test_providers.py -q
 ```
 
-### 3. Cấu hình Thiết lập MCP
-
-```python
-mcp_server_url = os.environ.get("MCP_SERVER_URL", "https://learn.microsoft.com/api/mcp")
-mcp_server_label = os.environ.get("MCP_SERVER_LABEL", "mslearn")
-```
-
-### 4. Khởi tạo Client Dự án
-
-```python
-project_client = AIProjectClient(
-    endpoint="https://your-project-endpoint.services.ai.azure.com/api/projects/your-project",
-    credential=DefaultAzureCredential(),
-)
-```
-
-### 5. Tạo Công cụ MCP
-
-```python
-mcp_tool = McpTool(
-    server_label=mcp_server_label,
-    server_url=mcp_server_url,
-    allowed_tools=[],  # Tùy chọn: chỉ định công cụ được phép sử dụng
-)
-```
-
-### 6. Ví dụ Python Hoàn chỉnh
-
-```python
-with project_client:
-    agents_client = project_client.agents
-
-    # Tạo một đại lý mới với công cụ MCP
-    agent = agents_client.create_agent(
-        model="Your AOAI Model Deployment",
-        name="my-mcp-agent",
-        instructions="You are a helpful agent that can use MCP tools to assist users. Use the available MCP tools to answer questions and perform tasks.",
-        tools=mcp_tool.definitions,
-    )
-    print(f"Created agent, ID: {agent.id}")
-    print(f"MCP Server: {mcp_tool.server_label} at {mcp_tool.server_url}")
-
-    # Tạo luồng cho giao tiếp
-    thread = agents_client.threads.create()
-    print(f"Created thread, ID: {thread.id}")
-
-    # Tạo tin nhắn cho luồng
-    message = agents_client.messages.create(
-        thread_id=thread.id,
-        role="user",
-        content="What's difference between Azure OpenAI and OpenAI?",
-    )
-    print(f"Created message, ID: {message.id}")
-
-    # Xử lý phê duyệt công cụ và chạy đại lý
-    mcp_tool.update_headers("SuperSecret", "123456")
-    run = agents_client.runs.create(thread_id=thread.id, agent_id=agent.id, tool_resources=mcp_tool.resources)
-    print(f"Created run, ID: {run.id}")
-
-    while run.status in ["queued", "in_progress", "requires_action"]:
-        time.sleep(1)
-        run = agents_client.runs.get(thread_id=thread.id, run_id=run.id)
-
-        if run.status == "requires_action" and isinstance(run.required_action, SubmitToolApprovalAction):
-            tool_calls = run.required_action.submit_tool_approval.tool_calls
-            if not tool_calls:
-                print("No tool calls provided - cancelling run")
-                agents_client.runs.cancel(thread_id=thread.id, run_id=run.id)
-                break
-
-            tool_approvals = []
-            for tool_call in tool_calls:
-                if isinstance(tool_call, RequiredMcpToolCall):
-                    try:
-                        print(f"Approving tool call: {tool_call}")
-                        tool_approvals.append(
-                            ToolApproval(
-                                tool_call_id=tool_call.id,
-                                approve=True,
-                                headers=mcp_tool.headers,
-                            )
-                        )
-                    except Exception as e:
-                        print(f"Error approving tool_call {tool_call.id}: {e}")
-
-            if tool_approvals:
-                agents_client.runs.submit_tool_outputs(
-                    thread_id=thread.id, run_id=run.id, tool_approvals=tool_approvals
-                )
-
-        print(f"Current run status: {run.status}")
-
-    print(f"Run completed with status: {run.status}")
-
-    # Hiển thị cuộc trò chuyện
-    messages = agents_client.messages.list(thread_id=thread.id)
-    print("\nConversation:")
-    print("-" * 50)
-    for msg in messages:
-        if msg.text_messages:
-            last_text = msg.text_messages[-1]
-            print(f"{msg.role.upper()}: {last_text.text.value}")
-            print("-" * 50)
-```
-
----
-
-## Triển khai .NET
-
-***Lưu ý*** Bạn có thể chạy [notebook](./mcp_support_dotnet.ipynb) này
-
-### 1. Cài đặt Gói Cần Thiết
-
-```csharp
-#r "nuget: Azure.AI.Agents.Persistent, 1.1.0-beta.4"
-#r "nuget: Azure.Identity, 1.14.2"
-```
-
-### 2. Nhập Thư viện Phụ Thuộc
-
-```csharp
-using Azure.AI.Agents.Persistent;
-using Azure.Identity;
-```
-
-### 3. Cấu hình Thiết lập
-
-```csharp
-var projectEndpoint = "https://your-project-endpoint.services.ai.azure.com/api/projects/your-project";
-var modelDeploymentName = "Your AOAI Model Deployment";
-var mcpServerUrl = "https://learn.microsoft.com/api/mcp";
-var mcpServerLabel = "mslearn";
-PersistentAgentsClient agentClient = new(projectEndpoint, new DefaultAzureCredential());
-```
-
-### 4. Tạo Định nghĩa Công cụ MCP
-
-```csharp
-MCPToolDefinition mcpTool = new(mcpServerLabel, mcpServerUrl);
-```
-
-### 5. Tạo Tác nhân với Công cụ MCP
-
-```csharp
-PersistentAgent agent = await agentClient.Administration.CreateAgentAsync(
-   model: modelDeploymentName,
-   name: "my-learn-agent",
-   instructions: "You are a helpful agent that can use MCP tools to assist users. Use the available MCP tools to answer questions and perform tasks.",
-   tools: [mcpTool]
-   );
-```
-
-### 6. Ví dụ .NET Hoàn chỉnh
-
-```csharp
-// Create thread and message
-PersistentAgentThread thread = await agentClient.Threads.CreateThreadAsync();
-
-PersistentThreadMessage message = await agentClient.Messages.CreateMessageAsync(
-    thread.Id,
-    MessageRole.User,
-    "What's difference between Azure OpenAI and OpenAI?");
-
-// Configure tool resources with headers
-MCPToolResource mcpToolResource = new(mcpServerLabel);
-mcpToolResource.UpdateHeader("SuperSecret", "123456");
-ToolResources toolResources = mcpToolResource.ToToolResources();
-
-// Create and handle run
-ThreadRun run = await agentClient.Runs.CreateRunAsync(thread, agent, toolResources);
-
-while (run.Status == RunStatus.Queued || run.Status == RunStatus.InProgress || run.Status == RunStatus.RequiresAction)
-{
-    await Task.Delay(TimeSpan.FromMilliseconds(1000));
-    run = await agentClient.Runs.GetRunAsync(thread.Id, run.Id);
-
-    if (run.Status == RunStatus.RequiresAction && run.RequiredAction is SubmitToolApprovalAction toolApprovalAction)
-    {
-        var toolApprovals = new List<ToolApproval>();
-        foreach (var toolCall in toolApprovalAction.SubmitToolApproval.ToolCalls)
-        {
-            if (toolCall is RequiredMcpToolCall mcpToolCall)
-            {
-                Console.WriteLine($"Approving MCP tool call: {mcpToolCall.Name}");
-                toolApprovals.Add(new ToolApproval(mcpToolCall.Id, approve: true)
-                {
-                    Headers = { ["SuperSecret"] = "123456" }
-                });
-            }
-        }
-
-        if (toolApprovals.Count > 0)
-        {
-            run = await agentClient.Runs.SubmitToolOutputsToRunAsync(thread.Id, run.Id, toolApprovals: toolApprovals);
-        }
-    }
-}
-
-// Display messages
-using Azure;
-
-AsyncPageable<PersistentThreadMessage> messages = agentClient.Messages.GetMessagesAsync(
-    threadId: thread.Id,
-    order: ListSortOrder.Ascending
-);
-
-await foreach (PersistentThreadMessage threadMessage in messages)
-{
-    Console.Write($"{threadMessage.CreatedAt:yyyy-MM-dd HH:mm:ss} - {threadMessage.Role,10}: ");
-    foreach (MessageContent contentItem in threadMessage.ContentItems)
-    {
-        if (contentItem is MessageTextContent textItem)
-        {
-            Console.Write(textItem.Text);
-        }
-        else if (contentItem is MessageImageFileContent imageFileItem)
-        {
-            Console.Write($"<image from ID: {imageFileItem.FileId}>");
-        }
-        Console.WriteLine();
-    }
-}
-```
-
----
-
-## Tùy chọn Cấu hình Công cụ MCP
-
-Khi cấu hình công cụ MCP cho tác nhân, bạn có thể chỉ định một số tham số quan trọng:
-
-### Cấu hình Python
-
-```python
-mcp_tool = McpTool(
-    server_label="unique_server_name",      # Nhận dạng cho máy chủ MCP
-    server_url="https://api.example.com/mcp", # Điểm cuối máy chủ MCP
-    allowed_tools=[],                       # Tùy chọn: chỉ định các công cụ được phép
-)
-```
-
-### Cấu hình .NET
-
-```csharp
-MCPToolDefinition mcpTool = new(
-    "unique_server_name",                   // Server label
-    "https://api.example.com/mcp"          // MCP server URL
-);
-```
-
-## Xác thực và Headers
-
-Cả hai triển khai đều hỗ trợ headers tùy chỉnh cho xác thực:
-
-### Python
-```python
-mcp_tool.update_headers("SuperSecret", "123456")
-```
-
-### .NET
-```csharp
-MCPToolResource mcpToolResource = new(mcpServerLabel);
-mcpToolResource.UpdateHeader("SuperSecret", "123456");
-```
-
-## Khắc phục Sự cố Thông thường
-
-### 1. Vấn đề Kết nối
-- Xác minh URL máy chủ MCP có thể truy cập
-- Kiểm tra thông tin xác thực
-- Đảm bảo kết nối mạng
-
-### 2. Lỗi Gọi Công cụ
-- Xem lại tham số và định dạng công cụ
-- Kiểm tra các yêu cầu riêng của máy chủ
-- Triển khai xử lý lỗi thích hợp
-
-### 3. Vấn đề Hiệu năng
-- Tối ưu hóa tần suất gọi công cụ
-- Áp dụng bộ nhớ đệm khi thích hợp
-- Giám sát thời gian phản hồi máy chủ
-
-## Bước Tiếp theo
-
-Để nâng cao tích hợp MCP của bạn:
-
-1. **Khám phá Máy chủ MCP Tùy chỉnh**: Xây dựng máy chủ MCP cho các nguồn dữ liệu độc quyền của bạn
-2. **Triển khai Bảo mật Nâng cao**: Thêm OAuth2 hoặc cơ chế xác thực tùy chỉnh
-3. **Giám sát và Phân tích**: Triển khai ghi log và giám sát việc sử dụng công cụ
-4. **Mở rộng Giải pháp**: Xem xét cân bằng tải và kiến trúc máy chủ MCP phân tán
-
-## Tài nguyên Bổ sung
-
-- [Tài liệu Microsoft Foundry](https://learn.microsoft.com/azure/ai-foundry/)
-- [Ví dụ về Giao thức Ngữ cảnh Mô hình](https://learn.microsoft.com/azure/ai-foundry/agents/how-to/tools/model-context-protocol-samples)
-- [Tổng quan về Tác nhân Microsoft Foundry](https://learn.microsoft.com/azure/ai-foundry/agents/)
-- [Đặc tả MCP](https://modelcontextprotocol.io/specification/2026-07-28/)
-
-## Hỗ trợ
-
-Để được hỗ trợ thêm và giải đáp thắc mắc:
-- Xem lại [tài liệu Microsoft Foundry](https://learn.microsoft.com/azure/ai-foundry/)
-- Kiểm tra [tài nguyên cộng đồng MCP](https://modelcontextprotocol.io/)
+Các bài kiểm thử khởi tạo các kiểu mô hình SDK Foundry hiện hành, giả lập ứng dụng khách đám mây,
+và kết nối một ứng dụng khách MCP hiện đại thực sự với máy chủ của bài học. Chúng kiểm tra
+việc phê duyệt và từ chối, gửi kết quả, từ chối công cụ không xác định và dọn dẹp.
+Chương trình chỉ xóa cuộc hội thoại và phiên bản tác tử mà nó đã tạo.
+Lỗi vẫn được hiển thị, kể cả lỗi khi dọn dẹp.
+
+Các bài kiểm thử ngoại tuyến không kiểm tra việc tạo tác tử Foundry trực tiếp, gọi mô hình,
+tính phí hoặc quyền Entra; những việc này cần tài nguyên và
+thông tin xác thực đã được cấu hình. Các bài kiểm thử cũng không xác lập khả năng tương thích
+của bộ điều hợp MCP gốc được lưu trữ. Đừng thay thế cầu nối
+bằng một công cụ MCP được lưu trữ cho đến khi bạn xác minh khả năng khám phá, thương lượng phiên bản,
+định tuyến HTTP, [các yêu cầu nhiều lượt khứ hồi](../mcp-protocol-features/README.md#mrtr)
+(MRTR), và cách thức cấp quyền. MRTR cho phép máy chủ yêu cầu thông tin đầu vào
+trước khi ứng dụng khách thử lại thao tác kèm theo phản hồi.
+
+## Bảo mật triển khai
+
+Với stdio, hãy lấy thông tin xác thực của nhà cung cấp từ môi trường hoặc danh tính được quản lý.
+Không bao giờ gửi mã thông báo Foundry dưới dạng mã thông báo MCP. Tài nguyên MCP từ xa
+cần có thông tin xác thực ràng buộc với đối tượng nhận riêng, siêu dữ liệu tài nguyên được bảo vệ và
+các bước kiểm tra cấp quyền; xem [Entra ID](../mcp-security-entra/README.md).
+Đừng dùng các tiêu đề Authorization tùy chỉnh không hạn chế hoặc tự động phê duyệt làm
+lối tắt.
+
+## Thực hành
+
+Thay công cụ fixture trong danh sách cho phép bằng một trong các công cụ
+[tìm kiếm](../web-search-mcp/README.md). Giữ nguyên lược đồ và URL
+nguồn, yêu cầu phê duyệt và thêm bài kiểm thử cho các lệnh gọi bị từ chối cũng như lỗi
+giới hạn tốc độ. Chỉ thực hiện bài tập trên đám mây với dự án được cấp quyền và có ngân sách.
+
+## Kiểm tra và ôn tập
+
+Yêu cầu dùng công cụ của mô hình có tự động chạy công cụ không? Không. Cầu nối kiểm tra
+danh sách cho phép và yêu cầu người dùng phê duyệt chính xác các đối số. Cầu nối gửi một
+kết quả riêng về Foundry và dọn dẹp các tài nguyên mà nó đã tạo.
+
+## Tài liệu tham khảo
+
+- [Gọi hàm trong Foundry](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/function-calling)
+- [Tác tử lời nhắc Foundry](https://learn.microsoft.com/azure/foundry/agents/concepts/prompt-agents)
+- [Python SDK v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
 
 ## Tiếp theo là gì
 
-- [5.14 Kỹ thuật Ngữ cảnh MCP](../mcp-contextengineering/README.md)
+**Trước:** [tìm kiếm web theo thời gian thực](../mcp-realtimesearch/README.md) ·
+**Tiếp:** [kỹ thuật ngữ cảnh](../mcp-contextengineering/README.md).
 
 ---
 

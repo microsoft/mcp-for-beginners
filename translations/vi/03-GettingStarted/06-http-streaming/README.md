@@ -1,107 +1,169 @@
-# Truyền Dữ liệu Qua HTTPS với Giao Thức Ngữ Cảnh Mô Hình (MCP)
+# HTTP có thể truyền luồng với Model Context Protocol (MCP)
 
-Chương này cung cấp hướng dẫn toàn diện về cách triển khai truyền dữ liệu an toàn, có thể mở rộng và theo thời gian thực với Giao Thức Ngữ Cảnh Mô Hình (MCP) sử dụng HTTPS. Nó bao gồm động cơ sử dụng truyền dữ liệu, các cơ chế truyền tải có sẵn, cách triển khai HTTP có thể truyền trong MCP, các thực hành bảo mật tốt nhất, chuyển đổi từ SSE và hướng dẫn thực tiễn để xây dựng các ứng dụng MCP truyền dữ liệu của riêng bạn.
+Bài học này áp dụng cho [Đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-> **Nhìn về phía trước:** bài học này mô tả HTTP có thể truyền dưới **Đặc tả MCP 2025-11-25**, nơi một phiên được thiết lập trong quá trình `initialize` và được gắn với tiêu đề `Mcp-Session-Id`. Phiên bản ứng viên phát hành `2026-07-28` loại bỏ hoàn toàn bước bắt tay và ID phiên, làm cho mọi yêu cầu trở nên độc lập và có thể định tuyến đến bất kỳ phiên bản máy chủ nào mà không cần các phiên dính. Xem [Có gì thay đổi trong MCP: Phiên bản ứng viên phát hành 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md) để biết chi tiết.
+**Cấp độ:** Người mới bắt đầu. **Thời lượng dự kiến:** 45–90 phút, không bao gồm thời gian thiết lập.
+**Điều kiện tiên quyết:** [Giao vận stdio](../05-stdio-server/README.md) và
+kiến thức cơ bản về HTTP.
 
-## Các Cơ Chế Truyền Tải và Truyền Dữ liệu trong MCP
+**Lộ trình:** [Trước: giao vận stdio](../05-stdio-server/README.md) |
+[Tiếp theo: MCP Inspector](../13-mcp-inspector/README.md).
 
-Phần này khám phá các cơ chế truyền tải khác nhau có trong MCP và vai trò của chúng trong việc cho phép khả năng truyền dữ liệu để giao tiếp theo thời gian thực giữa khách hàng và máy chủ.
+Bài học này giới thiệu tính năng truyền luồng bằng Streamable HTTP. Các ví dụ cục bộ sử dụng
+HTTP trên loopback; triển khai từ xa cần HTTPS, cơ chế ủy quyền phù hợp
+và các biện pháp kiểm soát mạng. Bạn sẽ tìm hiểu về giao vận, thông báo tiến độ và
+quá trình chuyển đổi từ giao vận HTTP+SSE cũ.
 
-### Cơ chế Truyền Tải là gì?
+## Bạn sẽ học được
 
-Cơ chế truyền tải xác định cách thức dữ liệu được trao đổi giữa khách hàng và máy chủ. MCP hỗ trợ nhiều loại truyền tải để phù hợp với các môi trường và yêu cầu khác nhau:
+- Chọn giữa stdio và Streamable HTTP cho một triển khai.
+- Giải thích thông báo tiến độ trong phạm vi từng yêu cầu.
+- Chạy ví dụ HTTP cục bộ và xác định các biện pháp kiểm soát cần thiết khi triển khai từ xa.
 
-- **stdio**: Đầu vào/đầu ra chuẩn, phù hợp với các công cụ cục bộ và dựa trên CLI. Đơn giản nhưng không phù hợp với web hoặc đám mây.
-- **SSE (Server-Sent Events)**: Cho phép máy chủ đẩy cập nhật theo thời gian thực tới khách hàng qua HTTP. Tốt cho giao diện web, nhưng hạn chế về khả năng mở rộng và linh hoạt. Kể từ Đặc tả MCP 2025-06-18, cơ chế truyền tải SSE độc lập đã bị loại bỏ và thay thế bằng cơ chế truyền tải "HTTP có thể truyền".
-- **HTTP có thể truyền**: Cơ chế truyền tải truyền dữ liệu dựa trên HTTP hiện đại, hỗ trợ thông báo và khả năng mở rộng tốt hơn. Được khuyến nghị cho hầu hết các kịch bản sản xuất và đám mây.
+> [!NOTE]
+> Các giải pháp có trong kho mã nhắm đến **Đặc tả MCP `2026-07-28`**.
+> Các yêu cầu Streamable HTTP hiện tại đều tự chứa
+> các yêu cầu POST có `MCP-Protocol-Version` và `Mcp-Method` header, cùng với
+> `Mcp-Name` khi cần. Xem
+> [Có gì thay đổi trong MCP: Đặc tả 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md)
+> trước khi dùng các ví dụ này trong một phần triển khai mới.
 
-### Bảng So sánh
+## Cơ chế giao vận và truyền luồng trong MCP
 
-Hãy xem bảng so sánh dưới đây để hiểu sự khác biệt giữa các cơ chế truyền tải này:
+Phần này tìm hiểu các cơ chế giao vận khác nhau có trong MCP và vai trò của chúng trong việc hỗ trợ khả năng truyền luồng để giao tiếp thời gian thực giữa máy khách và máy chủ.
 
-| Cơ chế Truyền tải | Cập nhật Theo thời gian thực | Truyền dữ liệu | Khả năng mở rộng | Trường hợp sử dụng       |
-|-------------------|-----------------------------|----------------|------------------|--------------------------|
-| stdio             | Không                      | Không          | Thấp             | Công cụ CLI cục bộ        |
-| SSE               | Có                         | Có             | Trung bình       | Web, cập nhật theo thời gian thực |
-| HTTP có thể truyền | Có                         | Có             | Cao              | Đám mây, đa khách hàng    |
+### Cơ chế giao vận là gì?
 
-> **Mẹo:** Việc chọn cơ chế truyền tải phù hợp ảnh hưởng đến hiệu suất, khả năng mở rộng và trải nghiệm người dùng. **HTTP có thể truyền** được khuyến nghị cho các ứng dụng hiện đại, có thể mở rộng và sẵn sàng cho đám mây.
+Cơ chế giao vận xác định cách trao đổi dữ liệu giữa máy khách và máy chủ. MCP hỗ trợ nhiều loại giao vận để đáp ứng các môi trường và yêu cầu khác nhau:
 
-Lưu ý các cơ chế truyền tải stdio và SSE mà bạn đã được giới thiệu trong các chương trước và HTTP có thể truyền là cơ chế được đề cập trong chương này.
+- **stdio**: Đầu vào tiêu chuẩn/và đầu ra tiêu chuẩn, phù hợp với các công cụ cục bộ và dựa trên CLI. Đơn giản nhưng không phù hợp với web hoặc đám mây.
+- **HTTP+SSE**: Giao vận từ xa cũ, đã bị phản đối trong MCP `2025-03-26`
+    và được thay thế bằng Streamable HTTP. Không dùng cho các bản triển khai mới.
+- **Streamable HTTP**: Giao vận truyền luồng hiện đại dựa trên HTTP, hỗ trợ thông báo và khả năng mở rộng tốt hơn. Được khuyến nghị cho hầu hết các trường hợp sản xuất và đám mây.
 
-## Truyền Dữ liệu: Khái Niệm và Động Cơ
+### Bảng so sánh
 
-Hiểu các khái niệm cơ bản và động cơ đằng sau truyền dữ liệu là điều cần thiết để triển khai các hệ thống giao tiếp theo thời gian thực hiệu quả.
+Hãy xem bảng so sánh bên dưới để hiểu sự khác biệt giữa các cơ chế giao vận này:
 
-**Truyền dữ liệu** là kỹ thuật trong lập trình mạng cho phép dữ liệu được gửi và nhận theo từng phần nhỏ, có thể quản lý được hoặc theo chuỗi sự kiện, thay vì phải đợi toàn bộ phản hồi hoàn chỉnh. Điều này đặc biệt hữu ích cho:
+| Giao vận | Trạng thái | Thông báo | Cách sử dụng điển hình |
+|---|---|---|---|
+| stdio | Hiện hành | Có | Tiến trình con cục bộ |
+| HTTP+SSE | Đã bị phản đối | Có | Các bản triển khai từ xa cũ |
+| Streamable HTTP | Hiện hành | Có | Máy chủ từ xa và trên đám mây |
 
-- Các tập tin hoặc bộ dữ liệu lớn.
-- Cập nhật theo thời gian thực (ví dụ: trò chuyện, thanh tiến trình).
-- Các phép tính chạy lâu mà bạn muốn giữ cho người dùng được thông báo.
+> **Mẹo:** Việc chọn giao vận phù hợp ảnh hưởng đến hiệu năng, khả năng mở rộng và trải nghiệm người dùng. **Streamable HTTP** được khuyến nghị cho các ứng dụng hiện đại, có khả năng mở rộng và sẵn sàng cho đám mây.
 
-Dưới đây là những điều bạn cần biết về truyền dữ liệu ở cấp độ cao:
+Các giao vận tiêu chuẩn là stdio và Streamable HTTP. HTTP+SSE chỉ xuất hiện trong
+các ví dụ cũ.
 
-- Dữ liệu được gửi dần dần, không phải tất cả một lúc.
-- Khách hàng có thể xử lý dữ liệu ngay khi nó đến.
-- Giảm độ trễ cảm nhận và cải thiện trải nghiệm người dùng.
+## Truyền luồng: Khái niệm và lý do
 
-### Tại sao nên sử dụng truyền dữ liệu?
+Hiểu các khái niệm cơ bản và lý do đằng sau việc truyền luồng là điều thiết yếu để triển khai các hệ thống giao tiếp thời gian thực hiệu quả.
 
-Lý do sử dụng truyền dữ liệu gồm:
+**Truyền luồng** là một kỹ thuật trong lập trình mạng cho phép gửi và nhận dữ liệu theo các phần nhỏ, dễ quản lý hoặc dưới dạng một chuỗi sự kiện, thay vì chờ toàn bộ phản hồi sẵn sàng. Điều này đặc biệt hữu ích cho:
 
-- Người dùng nhận phản hồi ngay lập tức, không chỉ khi kết thúc.
-- Cho phép ứng dụng theo thời gian thực và giao diện người dùng phản hồi nhanh.
-- Sử dụng hiệu quả hơn tài nguyên mạng và xử lý.
+- Tệp hoặc tập dữ liệu lớn.
+- Cập nhật theo thời gian thực (ví dụ: trò chuyện, thanh tiến độ).
+- Các phép tính chạy lâu mà bạn muốn cập nhật cho người dùng.
 
-### Ví dụ đơn giản: Máy chủ và khách hàng truyền dữ liệu HTTP
+Sau đây là những điều bạn cần biết về truyền luồng ở mức tổng quan:
 
-Dưới đây là ví dụ đơn giản về cách triển khai truyền dữ liệu:
+- Dữ liệu được phân phối dần dần, không phải cùng lúc.
+- Máy khách có thể xử lý dữ liệu ngay khi dữ liệu đến.
+- Giảm độ trễ cảm nhận được và cải thiện trải nghiệm người dùng.
+
+### Tại sao nên dùng truyền luồng?
+
+Các lý do sử dụng truyền luồng như sau:
+
+- Người dùng nhận được phản hồi ngay lập tức, không phải đợi đến cuối
+- Hỗ trợ các ứng dụng thời gian thực và giao diện người dùng phản hồi nhanh
+- Sử dụng tài nguyên mạng và tính toán hiệu quả hơn
+
+### Ví dụ: truyền luồng HTTP tổng quát và MCP hiện tại
+
+Ví dụ Python sử dụng MCP hiện tại. Phần so sánh ngắn với Java WebFlux
+bên dưới là HTTP tổng quát, **không phải một bản triển khai MCP**: điểm cuối GET của nó
+không triển khai khám phá, công cụ hoặc siêu dữ liệu yêu cầu. Để có các bản triển khai
+MCP Java hiện tại hoàn chỉnh, hãy dùng [hướng dẫn về máy chủ và máy khách](solution/java/README.md),
+có báo cáo tiến độ trong `calculate` lần gọi công cụ.
 
 #### Python
 
-**Máy chủ (Python, sử dụng FastAPI và StreamingResponse):**
+**Máy chủ (Python, sử dụng ứng dụng HTTP MCP chính thức):**
 
 ```python
-from fastapi import FastAPI
-from fastapi.responses import StreamingResponse
-import time
+"""Stateless MCP Streamable HTTP with request-scoped progress."""
 
-app = FastAPI()
+import asyncio
 
-async def event_stream():
-    for i in range(1, 6):
-        yield f"data: Message {i}\n\n"
-        time.sleep(1)
+from mcp.server import MCPServer
+from mcp.server.mcpserver import Context
+from mcp.server.transport_security import TransportSecuritySettings
 
-@app.get("/stream")
-def stream():
-    return StreamingResponse(event_stream(), media_type="text/event-stream")
+mcp = MCPServer("File processing")
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
+)
+
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
+
+
+app = mcp.streamable_http_app(
+    stateless_http=True, transport_security=security, host="127.0.0.1",
+)
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
-**Khách hàng (Python, sử dụng requests):**
+**Máy khách (Python, sử dụng máy khách MCP chính thức):**
 
 ```python
-import requests
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
 
-with requests.get("http://localhost:8000/stream", stream=True) as r:
-    for line in r.iter_lines():
-        if line:
-            print(line.decode())
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
+
+
+async def main() -> None:
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
-Ví dụ này cho thấy máy chủ gửi một chuỗi thông điệp tới khách hàng khi chúng sẵn sàng, thay vì phải chờ tất cả thông điệp chuẩn bị xong.
-
-**Cách thức hoạt động:**
-
-- Máy chủ phát từng thông điệp khi nó sẵn sàng.
-- Khách hàng nhận và in từng phần dữ liệu khi chúng đến.
-
-**Yêu cầu:**
-
-- Máy chủ phải sử dụng phản hồi truyền dữ liệu (ví dụ `StreamingResponse` trong FastAPI).
-- Khách hàng phải xử lý phản hồi như một luồng (`stream=True` trong requests).
-- Content-Type thường là `text/event-stream` hoặc `application/octet-stream`.
+Máy chủ báo cáo ba thông báo tiến độ trước khi trả về một kết quả công cụ hoàn chỉnh.
+SDK quản lý luồng phản hồi POST và liên kết tiến độ
+với hàm callback của lần gọi. Không cần `requests` hoặc phần phụ thuộc FastAPI.
 
 #### Java
 
@@ -140,7 +202,7 @@ public class CalculatorController {
 }
 ```
 
-**Khách hàng (Java, sử dụng Spring WebFlux WebClient):**
+**Máy khách (Java, sử dụng WebClient của Spring WebFlux):**
 
 ```java
 @SpringBootApplication
@@ -168,234 +230,274 @@ public class CalculatorClientApplication implements CommandLineRunner {
 }
 ```
 
-**Ghi chú triển khai Java:**
+**Ghi chú về bản triển khai Java:**
 
-- Sử dụng ngăn xếp phản ứng của Spring Boot với `Flux` cho truyền dữ liệu
-- `ServerSentEvent` cung cấp truyền sự kiện có cấu trúc với các loại sự kiện
-- `WebClient` với `bodyToFlux()` cho phép tiêu thụ truyền dữ liệu phản ứng
+- Sử dụng ngăn xếp reactive của Spring Boot với `Flux` để truyền luồng
+- `ServerSentEvent` cung cấp tính năng truyền luồng sự kiện có cấu trúc với các loại sự kiện
+- `WebClient` với `bodyToFlux()` cho phép tiêu thụ luồng reactive
 - `delayElements()` mô phỏng thời gian xử lý giữa các sự kiện
-- Các sự kiện có thể có loại (`info`, `result`) để xử lý khách hàng tốt hơn
+- Sự kiện có thể có các loại (`info`, `result`) để máy khách xử lý tốt hơn
 
-### So sánh: Truyền dữ liệu Cổ điển vs Truyền dữ liệu MCP
+### So sánh: Truyền luồng cổ điển và truyền luồng MCP
 
-Sự khác biệt giữa cách truyền dữ liệu theo cách "cổ điển" so với cách hoạt động trong MCP có thể được mô tả như sau:
+Có thể mô tả sự khác biệt giữa cách truyền luồng hoạt động theo kiểu “cổ điển” và cách hoạt động trong MCP như sau:
 
-| Tính năng             | Truyền dữ liệu HTTP Cổ điển     | Truyền dữ liệu MCP (Thông báo)    |
-|-----------------------|---------------------------------|-----------------------------------|
-| Phản hồi chính        | Chia khúc                       | Đơn lẻ, ở cuối                    |
-| Cập nhật tiến trình    | Gửi như các đoạn dữ liệu        | Gửi dưới dạng thông báo            |
-| Yêu cầu của khách hàng | Phải xử lý luồng dữ liệu        | Phải triển khai bộ xử lý tin nhắn |
-| Trường hợp sử dụng     | Tập tin lớn, luồng token AI     | Tiến trình, nhật ký, phản hồi thời gian thực |
-
-### Các điểm khác biệt chính
-
-Thêm vào đó, đây là một số điểm khác biệt chính:
-
-- **Mô hình giao tiếp:**
-  - Truyền HTTP cổ điển: Sử dụng mã hóa truyền tải chia khúc đơn giản để gửi dữ liệu theo khúc
-  - Truyền MCP: Sử dụng hệ thống thông báo có cấu trúc với giao thức JSON-RPC
-
-- **Định dạng tin nhắn:**
-  - HTTP cổ điển: Các khúc văn bản thuần với các dòng mới
-  - MCP: Các đối tượng LoggingMessageNotification có cấu trúc với siêu dữ liệu
-
-- **Triển khai khách hàng:**
-  - HTTP cổ điển: Khách hàng đơn giản xử lý phản hồi luồng
-  - MCP: Khách hàng tinh vi với bộ xử lý tin nhắn để xử lý các loại tin nhắn khác nhau
-
-- **Cập nhật tiến trình:**
-  - HTTP cổ điển: Tiến trình là một phần của luồng phản hồi chính
-  - MCP: Tiến trình được gửi qua các thông báo riêng biệt trong khi phản hồi chính đến cuối cùng
+| Tính năng                | Truyền luồng HTTP cổ điển         | Truyền luồng MCP (Thông báo)      |
+|------------------------|-------------------------------|-------------------------------------|
+| Phản hồi chính          | Theo khối                       | Một lần, ở cuối                      |
+| Cập nhật tiến độ       | Gửi dưới dạng khối dữ liệu           | Gửi dưới dạng thông báo               |
+| Yêu cầu đối với máy khách    | Phải xử lý luồng           | Callback tiến độ của SDK cho từng lần gọi      |
+| Trường hợp sử dụng               | Tệp lớn, luồng token AI | Tiến độ trong phạm vi yêu cầu             |
 
 ### Khuyến nghị
 
-Có một số điều chúng tôi khuyến nghị khi lựa chọn giữa việc triển khai truyền dữ liệu cổ điển (như điểm cuối `/stream` đã trình bày) so với chọn truyền dữ liệu qua MCP.
+Chọn giữa một điểm cuối HTTP tổng quát, chẳng hạn như phần `/calculate`
+so sánh Java, và MCP dựa trên hợp đồng máy khách. Điểm cuối tổng quát có thể phù hợp với
+luồng dữ liệu đơn giản; thông báo tiến độ MCP giúp báo cáo trạng thái của các lần gọi công cụ
+chạy lâu mà vẫn giữ riêng kết quả cuối cùng.
 
-- **Đối với nhu cầu truyền dữ liệu đơn giản:** Truyền dữ liệu HTTP cổ điển đơn giản hơn để triển khai và đủ cho các nhu cầu cơ bản.
+## Truyền luồng trong MCP
 
-- **Đối với ứng dụng phức tạp, tương tác:** Truyền MCP cung cấp cách tiếp cận có cấu trúc với siêu dữ liệu phong phú và tách bạch giữa thông báo và kết quả cuối.
+Trong MCP, phản hồi công cụ cuối cùng vẫn là một kết quả JSON-RPC hoàn chỉnh.
+Khi một yêu cầu đang chạy, luồng phản hồi của nó có thể mang
+`notifications/progress` các thông báo liên kết với token tiến độ của yêu cầu đó.
 
-- **Đối với ứng dụng AI:** Hệ thống thông báo MCP rất hữu ích cho các tác vụ AI chạy lâu, nơi bạn muốn giữ người dùng biết tiến độ.
+### Cách hoạt động
 
-## Truyền dữ liệu trong MCP
+Kết quả chính vẫn được gửi dưới dạng một phản hồi duy nhất. Tuy nhiên, trong quá trình xử lý, thông báo có thể được gửi dưới dạng các thông điệp riêng biệt để cập nhật cho máy khách theo thời gian thực. Máy khách phải có khả năng xử lý và hiển thị các thông báo này.
 
-Ok, bạn đã thấy một số khuyến nghị và so sánh về sự khác biệt giữa truyền dữ liệu cổ điển và truyền dữ liệu trong MCP. Hãy cùng tìm hiểu chi tiết cách bạn có thể tận dụng truyền dữ liệu trong MCP.
+### Bài tập: tiếp nhận tiến độ trong phạm vi yêu cầu
 
-Hiểu cách truyền dữ liệu hoạt động trong khung MCP là điều cần thiết để xây dựng các ứng dụng phản hồi nhanh, cung cấp phản hồi theo thời gian thực cho người dùng trong các thao tác chạy lâu.
+Khởi chạy [máy chủ Python cục bộ](./solution/python/README.md). Máy khách này
+sử dụng `process_files` công cụ có trong kho mã thay vì giả định một
+dịch vụ lưu trữ bên ngoài hỗ trợ đặc tả hiện tại. Không có dữ liệu nào rời khỏi loopback.
 
-Trong MCP, truyền dữ liệu không phải là gửi phản hồi chính theo các đoạn, mà là gửi **thông báo** tới khách hàng trong lúc công cụ đang xử lý yêu cầu. Các thông báo này có thể bao gồm cập nhật tiến trình, nhật ký, hoặc các sự kiện khác.
+Khi đã kích hoạt môi trường ảo với CPython 3.13.17, hãy cài đặt SDK:
 
-### Cách thức hoạt động
+```sh
+python -m pip install "mcp==2.3.0"
+```
 
-Kết quả chính vẫn được gửi dưới dạng một phản hồi duy nhất. Tuy nhiên, các thông báo có thể được gửi dưới dạng các tin nhắn riêng biệt trong khi xử lý và do đó cập nhật khách hàng theo thời gian thực. Khách hàng phải có khả năng xử lý và hiển thị các thông báo này.
+Lưu nội dung này thành `progress_client.py` và chạy `python progress_client.py`:
+
+```python
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
+
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
+
+
+async def main() -> None:
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+Kết quả dự kiến là ba lần cập nhật tiến độ tăng dần, sau đó là kết quả tệp hoàn chỉnh.
+Tập lệnh kiểm tra `is_error` vì công cụ có thể thất bại ngay cả khi HTTP thành công.
+Tiến độ thuộc về phản hồi POST này; không cần phiên giao thức liên tục,
+luồng GET độc lập hoặc mã định danh phiên.
 
 ## Thông báo là gì?
 
-Chúng ta vừa nói về "Thông báo", ý nghĩa của nó trong ngữ cảnh MCP là gì?
+Chúng ta đã nói “Thông báo”; điều đó có nghĩa gì trong ngữ cảnh MCP?
 
-Thông báo là một tin nhắn được gửi từ máy chủ tới khách hàng để thông báo về tiến trình, trạng thái, hoặc các sự kiện khác trong quá trình thực hiện thao tác chạy lâu. Thông báo giúp tăng cường tính minh bạch và trải nghiệm người dùng.
+Thông báo là một thông điệp JSON-RPC không có `id` và không
+nhận phản hồi. MCP dùng thông báo cho tiến độ, hủy và
+các sự kiện một chiều khác.
 
-Ví dụ, khách hàng dự kiến gửi một thông báo khi bước bắt tay ban đầu với máy chủ đã được hoàn thành.
+MCP `2026-07-28` không có bắt tay khởi tạo hoặc
+`notifications/initialized`. SDK gửi siêu dữ liệu yêu cầu riêng
+trong mỗi thao tác.
 
-Một thông báo trông như sau dưới dạng tin nhắn JSON:
-
-```json
-{
-  jsonrpc: "2.0";
-  method: string;
-  params?: {
-    [key: string]: unknown;
-  };
-}
-```
-
-Thông báo thuộc chủ đề trong MCP gọi là ["Logging"](https://modelcontextprotocol.io/specification/draft/server/utilities/logging).
-
-> **Thông báo ngừng sử dụng:** ứng viên phát hành đặc tả MCP `2026-07-28` đánh dấu nguyên thủy Logging là bị ngừng sử dụng thay vào đó là `stderr` cho truyền tải stdio và OpenTelemetry cho khả năng quan sát có cấu trúc. Logging vẫn hoạt động trong phiên bản `2025-11-25` và ít nhất một năm sau khi chính thức ngừng sử dụng. Xem [Có gì thay đổi trong MCP: Phiên bản ứng viên phát hành 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md).
-
-Để sử dụng logging, máy chủ cần bật nó như một tính năng/năng lực như sau:
+Thông báo có dạng một thông điệp JSON như sau:
 
 ```json
 {
-  "capabilities": {
-    "logging": {}
+  "jsonrpc": "2.0",
+  "method": "notifications/progress",
+  "params": {
+    "progressToken": "request-42",
+    "progress": 1,
+    "total": 3,
+    "message": "Processed file 1"
   }
 }
 ```
 
-> [!NOTE]
-> Tùy thuộc SDK được sử dụng, logging có thể được bật mặc định, hoặc bạn có thể cần bật rõ ràng trong cấu hình máy chủ.
+Máy khách cung cấp token tiến độ trong siêu dữ liệu của yêu cầu khởi tạo.
+Dùng callback tiến độ của SDK thay vì tự tạo token.
+Tiến độ không phải là kênh ngoài luồng: nó thuộc về yêu cầu đang hoạt động.
+Để chẩn đoán, hãy dùng stderr với stdio hoặc khả năng quan sát có cấu trúc như
+OpenTelemetry, không dùng tính năng Logging của giao thức đã bị phản đối.
 
-Có các loại thông báo khác nhau:
+## Triển khai thông báo trong MCP
 
-| Cấp độ    | Mô tả                         | Ví dụ sử dụng                   |
-|-----------|-------------------------------|--------------------------------|
-| debug     | Thông tin gỡ lỗi chi tiết      | Điểm vào/ra hàm                |
-| info      | Thông điệp thông tin chung      | Cập nhật tiến trình thao tác   |
-| notice    | Sự kiện bình thường nhưng quan trọng | Thay đổi cấu hình              |
-| warning   | Điều kiện cảnh báo              | Sử dụng tính năng bị ngừng hỗ trợ |
-| error     | Điều kiện lỗi                  | Thao tác thất bại              |
-| critical  | Điều kiện nghiêm trọng          | Lỗi thành phần hệ thống        |
-| alert     | Cần hành động ngay lập tức      | Phát hiện dữ liệu hỏng         |
-| emergency | Hệ thống không sử dụng được     | Lỗi hệ thống hoàn toàn         |
+Để triển khai thông báo trong MCP, bạn cần thiết lập cả phía máy chủ lẫn máy khách để xử lý các cập nhật theo thời gian thực. Nhờ đó, ứng dụng có thể cung cấp phản hồi tức thì cho người dùng trong các thao tác chạy lâu.
 
-## Triển khai Thông báo trong MCP
+### Phía máy chủ: Gửi thông báo
 
-Để triển khai thông báo trong MCP, bạn cần thiết lập cả phía máy chủ và khách hàng để xử lý cập nhật theo thời gian thực. Điều này cho phép ứng dụng của bạn cung cấp phản hồi ngay lập tức cho người dùng trong các thao tác lâu.
-
-### Phía máy chủ: Gửi Thông báo
-
-Bắt đầu với phía máy chủ. Trong MCP, bạn định nghĩa các công cụ có thể gửi thông báo trong khi xử lý yêu cầu. Máy chủ sử dụng đối tượng ngữ cảnh (thường là `ctx`) để gửi tin nhắn tới khách hàng.
+Hãy bắt đầu từ phía máy chủ. Trong MCP, bạn định nghĩa các công cụ có thể gửi thông báo trong khi xử lý yêu cầu. Máy chủ dùng đối tượng ngữ cảnh (thường là `ctx`) để gửi thông điệp đến máy khách.
 
 #### Python
 
 ```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    await ctx.info("Processing file 1/3...")
-    await ctx.info("Processing file 2/3...")
-    await ctx.info("Processing file 3/3...")
-    return TextContent(type="text", text=f"Done: {message}")
+from mcp.server.mcpserver import Context
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
 ```
 
-Trong ví dụ trên, công cụ `process_files` gửi ba thông báo tới khách hàng khi xử lý từng tệp. Phương thức `ctx.info()` được sử dụng để gửi các thông báo thông tin.
+Công cụ `process_files` báo cáo tiến độ khi xử lý tệp.
+`ctx.report_progress(...)` gửi `notifications/progress`; công cụ không dùng
+callback ghi nhật ký đã bị phản đối.
 
-Thêm vào đó, để bật thông báo, đảm bảo máy chủ sử dụng cơ chế truyền tải có khả năng truyền dữ liệu (như `streamable-http`) và khách hàng triển khai bộ xử lý tin nhắn để xử lý thông báo. Dưới đây là cách thiết lập máy chủ sử dụng cơ chế truyền tải `streamable-http`:
+Hãy bật truyền luồng phản hồi HTTP để có tiến độ và cung cấp một
+`progress_callback` khi gọi công cụ. Máy chủ có trong kho mã chạy như sau:
 
 ```python
-mcp.run(transport="streamable-http")
+# app was built with stateless_http=True and Host/Origin checks.
+import uvicorn
+uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
 #### .NET
 
 ```csharp
-[Tool("A tool that sends progress notifications")]
-public async Task<TextContent> ProcessFiles(string message, ToolContext ctx)
+using System.ComponentModel;
+using ModelContextProtocol;
+using ModelContextProtocol.Server;
+
+[McpServerToolType]
+public sealed class FileTools
 {
-    await ctx.Info("Processing file 1/3...");
-    await ctx.Info("Processing file 2/3...");
-    await ctx.Info("Processing file 3/3...");
-    return new TextContent
+    [McpServerTool, Description("A tool that sends progress notifications")]
+    public static async Task<string> ProcessFiles(
+        string message,
+        IProgress<ProgressNotificationValue> progress,
+        CancellationToken cancellationToken)
     {
-        Type = "text",
-        Text = $"Done: {message}"
-    };
+        for (int i = 1; i <= 3; i++)
+        {
+            progress.Report(new ProgressNotificationValue
+            {
+                Progress = i,
+                Total = 3,
+                Message = $"Processing file {i}/3..."
+            });
+            await Task.Delay(500, cancellationToken);
+        }
+
+        return $"Done: {message}";
+    }
 }
 ```
 
-Trong ví dụ .NET này, công cụ `ProcessFiles` được đánh dấu bằng thuộc tính `Tool` và gửi ba thông báo tới khách hàng khi xử lý từng tệp. Phương thức `ctx.Info()` dùng để gửi thông báo thông tin.
+Trong ví dụ .NET này, công cụ `ProcessFiles` được đánh dấu bằng thuộc tính `[McpServerTool]` và gửi ba thông báo tiến độ đến máy khách khi xử lý từng tệp. SDK tự động chèn tham số `IProgress<ProgressNotificationValue>` một cách tự động (tham số này không xuất hiện trong lược đồ đầu vào của công cụ), và mỗi lần gọi `progress.Report(...)` gửi một thông điệp `notifications/progress` đến máy khách.
 
-Để bật thông báo trong máy chủ MCP .NET của bạn, đảm bảo bạn sử dụng cơ chế truyền tải có khả năng truyền dữ liệu:
+Để bật thông báo trong máy chủ MCP .NET, hãy đảm bảo bạn đang dùng giao vận Streamable HTTP từ gói `ModelContextProtocol.AspNetCore` :
 
 ```csharp
-var builder = McpBuilder.Create();
-await builder
-    .UseStreamableHttp() // Enable streamable HTTP transport
-    .Build()
-    .RunAsync();
+var builder = WebApplication.CreateBuilder(args);
+builder.Configuration["AllowedHosts"] = "localhost;127.0.0.1;[::1]";
+builder.WebHost.UseUrls("http://127.0.0.1:5000");
+
+builder.Services
+    .AddMcpServer()
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithTools<FileTools>();
+
+var app = builder.Build();
+app.Use(async (context, next) =>
+{
+    var origin = context.Request.Headers.Origin;
+    if (origin.Count > 0 &&
+        (origin.Count != 1 || !string.Equals(origin[0],
+            $"{context.Request.Scheme}://{context.Request.Host}", StringComparison.OrdinalIgnoreCase)))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+    await next(context);
+});
+app.MapMcp("/mcp");
+app.Run();
 ```
 
-### Phía khách hàng: Nhận Thông báo
+### Phía máy khách: Nhận thông báo
 
-Khách hàng phải triển khai bộ xử lý tin nhắn để xử lý và hiển thị các thông báo khi chúng đến.
+Máy khách phải triển khai trình xử lý thông điệp để xử lý và hiển thị thông báo ngay khi chúng đến.
 
 #### Python
 
-```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
-
-async with ClientSession(
-   read_stream, 
-   write_stream,
-   logging_callback=logging_collector,
-   message_handler=message_handler,
-) as session:
-```
-
-Trong đoạn mã trên, hàm `message_handler` kiểm tra xem tin nhắn đến có phải là thông báo không. Nếu phải, nó in thông báo; còn không, nó xử lý như tin nhắn máy chủ bình thường. Cũng lưu ý cách `ClientSession` được khởi tạo với `message_handler` để xử lý các thông báo đến.
+Trong [máy khách của bài tập](#exercise-consume-request-scoped-progress),
+`show_progress` xử lý tiến độ của lần gọi. Việc khám phá trên dây một cách tường minh cài đặt
+các khả năng của máy chủ trước khi `call_tool`; SDK liên kết các cập nhật với
+yêu cầu khởi tạo.
 
 #### .NET
 
 ```csharp
-// Define a message handler
-void MessageHandler(IJsonRpcMessage message)
+using ModelContextProtocol;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+
+var transport = new HttpClientTransport(new()
 {
-    if (message is ServerNotification notification)
-    {
-        Console.WriteLine($"NOTIFICATION: {notification}");
-    }
-    else
-    {
-        Console.WriteLine($"SERVER MESSAGE: {message}");
-    }
-}
+    Endpoint = new Uri("http://127.0.0.1:5000/mcp")
+});
 
-// Create and use a client session with the message handler
-var clientOptions = new ClientSessionOptions
-{
-    MessageHandler = MessageHandler,
-    LoggingCallback = (level, message) => Console.WriteLine($"[{level}] {message}")
-};
+await using var client = await McpClient.CreateAsync(transport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 
-using var client = new ClientSession(readStream, writeStream, clientOptions);
-await client.InitializeAsync();
+// Handle progress notifications as they arrive
+var progress = new Progress<ProgressNotificationValue>(p =>
+    Console.WriteLine($"NOTIFICATION: {p.Progress}/{p.Total} {p.Message}"));
 
-// Now the client will process notifications through the MessageHandler
+var result = await client.CallToolAsync(
+    "process_files",
+    new Dictionary<string, object?> { ["message"] = "hello" },
+    progress);
+
+Console.WriteLine(result.Content.OfType<TextContentBlock>().First().Text);
 ```
 
-Trong ví dụ .NET này, hàm `MessageHandler` kiểm tra xem tin nhắn đến có phải là thông báo không. Nếu đúng, nó in thông báo; nếu không nó xử lý như tin nhắn máy chủ bình thường. `ClientSession` được khởi tạo với bộ xử lý tin nhắn qua `ClientSessionOptions`.
+Trong ví dụ .NET này, máy khách truyền một trình xử lý `IProgress<ProgressNotificationValue>`
+đến `CallToolAsync`. SDK đính kèm token tiến độ vào yêu cầu
+và định tuyến các thông điệp `notifications/progress` khớp với trình xử lý đó.
+Việc lập lịch callback có thể ảnh hưởng đến thời điểm đầu ra xuất hiện. Đối với các loại thông báo
+khác, bạn có thể đăng ký trình xử lý bằng `client.RegisterNotificationHandler(...)`.
 
-Để bật thông báo, đảm bảo máy chủ của bạn sử dụng cơ chế truyền tải có thể truyền dữ liệu (như `streamable-http`) và khách hàng của bạn triển khai bộ xử lý tin nhắn để xử lý thông báo.
+Với Streamable HTTP, hãy bật truyền luồng phản hồi và cung cấp callback tiến độ
+trên yêu cầu. Stdio cũng hỗ trợ thông báo.
 
-## Thông báo Tiến trình & Các Kịch bản
+## Thông báo tiến độ và các tình huống
 
-Phần này giải thích khái niệm về thông báo tiến trình trong MCP, lý do chúng quan trọng và cách triển khai chúng sử dụng HTTP có thể truyền. Bạn cũng sẽ tìm thấy bài tập thực tiễn để củng cố hiểu biết của mình.
+Phần này giải thích khái niệm thông báo tiến độ trong MCP, lý do chúng quan trọng và cách triển khai bằng Streamable HTTP. Bạn cũng sẽ tìm thấy một bài tập thực tế để củng cố kiến thức.
 
-Thông báo tiến trình là các tin nhắn theo thời gian thực được gửi từ máy chủ đến khách hàng trong quá trình thực hiện thao tác chạy lâu. Thay vì chờ cho toàn bộ quá trình hoàn thành, máy chủ liên tục cập nhật cho khách hàng về trạng thái hiện tại. Điều này nâng cao tính minh bạch, trải nghiệm người dùng và làm cho việc gỡ lỗi dễ dàng hơn.
+Thông báo tiến độ là các thông điệp thời gian thực được gửi từ máy chủ đến máy khách trong các thao tác chạy lâu. Thay vì chờ toàn bộ quá trình hoàn tất, máy chủ liên tục cập nhật cho máy khách về trạng thái hiện tại. Điều này cải thiện tính minh bạch, trải nghiệm người dùng và giúp gỡ lỗi dễ dàng hơn.
 
 **Ví dụ:**
 
@@ -408,144 +510,129 @@ Thông báo tiến trình là các tin nhắn theo thời gian thực được g
 
 ```
 
-### Tại sao nên sử dụng Thông báo Tiến trình?
+### Cách triển khai thông báo tiến độ
 
-Thông báo tiến trình cần thiết vì một số lý do:
+Sau đây là cách bạn có thể triển khai thông báo tiến độ trong MCP:
 
-- **Trải nghiệm người dùng tốt hơn:** Người dùng thấy cập nhật khi công việc tiến triển, không chỉ khi kết thúc.
-- **Phản hồi theo thời gian thực:** Khách hàng có thể hiển thị thanh tiến trình hoặc nhật ký, làm cho ứng dụng cảm giác phản hồi nhanh.
-- **Dễ dàng gỡ lỗi và giám sát:** Nhà phát triển và người dùng có thể thấy nơi nào quá trình có thể chậm hoặc bị kẹt.
+- **Trên máy chủ:** Dùng `ctx.report_progress(progress, total, message)` khi
+  xử lý từng mục, trước khi trả về kết quả cuối cùng.
+- **Trên máy khách:** Triển khai một trình xử lý thông điệp để lắng nghe và hiển thị thông báo ngay khi chúng đến. Trình xử lý này phân biệt thông báo với kết quả cuối cùng.
 
-### Cách Triển khai Thông báo Tiến trình
+Bài [tập](#exercise-consume-request-scoped-progress) có kèm một máy khách Python hoàn chỉnh
+và liên kết đến máy chủ của bài.
 
-Dưới đây là cách bạn có thể triển khai thông báo tiến trình trong MCP:
+## Các cân nhắc về bảo mật
 
-- **Ở phía máy chủ:** Sử dụng `ctx.info()` hoặc `ctx.log()` để gửi thông báo khi từng mục được xử lý. Điều này gửi tin nhắn tới khách hàng trước khi kết quả chính sẵn sàng.
-- **Ở phía khách hàng:** Triển khai bộ xử lý tin nhắn để lắng nghe và hiển thị các thông báo khi chúng đến. Bộ xử lý này phân biệt giữa thông báo và kết quả cuối cùng.
+Bảo mật phải là ưu tiên hàng đầu khi triển khai bất kỳ máy chủ nào, đặc biệt khi sử dụng các giao vận dựa trên HTTP như Streamable HTTP trong MCP.
 
-**Ví dụ về máy chủ:**
+Khi triển khai máy chủ MCP với các giao vận dựa trên HTTP, bảo mật trở thành mối quan tâm tối quan trọng, đòi hỏi chú ý cẩn thận đến nhiều kiểu tấn công và cơ chế bảo vệ.
 
+### Tổng quan
 
-#### Python
+Bảo mật là yếu tố then chốt khi cung cấp máy chủ MCP qua HTTP. Streamable HTTP tạo ra các bề mặt tấn công mới và cần được cấu hình cẩn thận.
 
-```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    for i in range(1, 11):
-        await ctx.info(f"Processing document {i}/10")
-    await ctx.info("Processing complete!")
-    return TextContent(type="text", text=f"Done: {message}")
-```
+Sau đây là một số cân nhắc quan trọng về bảo mật:
 
-**Ví dụ Client:**
+- **Xác thực Host và Origin**: Xác thực host HTTP và mọi header `Origin`
+  theo yêu cầu của giao vận để giúp phòng chống DNS rebinding.
+  Kiểm tra Origin không phải là xác thực; máy khách không phải trình duyệt có thể bỏ qua header này.
+- **Gắn kết với loopback**: Khi phát triển cục bộ, hãy gắn kết với một địa chỉ loopback
+  chẳng hạn như `127.0.0.1` thay vì một giao diện công khai.
+- **Xác thực**: Triển khai xác thực (ví dụ: khóa API, OAuth) cho các môi trường triển khai sản xuất.
+- **CORS**: Cấu hình Chia sẻ tài nguyên giữa các nguồn (CORS) để hạn chế quyền truy cập.
+- **HTTPS**: Dùng HTTPS trong môi trường sản xuất để mã hóa lưu lượng.
 
-#### Python
+### Các phương pháp hay nhất
 
-```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
-```
+Ngoài ra, đây là một số phương pháp hay nhất cần tuân theo khi triển khai bảo mật cho máy chủ truyền luồng MCP:
 
-## Các Cân Nhắc Bảo Mật
-
-Bảo mật nên là ưu tiên hàng đầu khi triển khai bất kỳ máy chủ nào, đặc biệt khi sử dụng các phương tiện truyền tải dựa trên HTTP như Streamable HTTP trong MCP.
-
-Khi triển khai các máy chủ MCP với các phương tiện truyền tải dựa trên HTTP, bảo mật trở thành một mối quan tâm tối quan trọng đòi hỏi chú ý cẩn thận đến nhiều vectơ tấn công và cơ chế bảo vệ.
-
-### Tổng Quan
-
-Bảo mật là rất quan trọng khi mở rộng các máy chủ MCP qua HTTP. Streamable HTTP giới thiệu các mặt tấn công mới và đòi hỏi phải cấu hình một cách cẩn thận.
-
-Dưới đây là một số cân nhắc bảo mật chính:
-
-- **Xác thực Header Origin**: Luôn xác thực header `Origin` để ngăn chặn các cuộc tấn công DNS rebinding.
-- **Ràng buộc Localhost**: Đối với phát triển cục bộ, gán máy chủ vào `localhost` để tránh bị phơi bày ra internet công cộng.
-- **Xác thực**: Triển khai xác thực (ví dụ: API keys, OAuth) cho các triển khai sản xuất.
-- **CORS**: Cấu hình chính sách Chia sẻ Nguồn Gốc Chéo (CORS) để hạn chế truy cập.
-- **HTTPS**: Sử dụng HTTPS trong môi trường sản xuất để mã hóa lưu lượng.
-
-### Các Thực Tiễn Tốt Nhất
-
-Thêm vào đó, đây là một số thực tiễn tốt nhất cần tuân theo khi triển khai bảo mật trong máy chủ streaming MCP:
-
-- Không bao giờ tin tưởng các yêu cầu đến nếu không xác thực.
-- Ghi lại và giám sát tất cả các lần truy cập và lỗi.
-- Thường xuyên cập nhật các phụ thuộc để vá các lỗ hổng bảo mật.
-
-### Những Thách Thức
-
-Bạn sẽ gặp một số thách thức khi triển khai bảo mật trong các máy chủ streaming MCP:
-
-- Cân bằng giữa bảo mật và sự dễ dàng trong phát triển
-- Đảm bảo tương thích với nhiều môi trường client khác nhau
-
-
-## Nâng cấp từ SSE lên Streamable HTTP
-
-Đối với các ứng dụng hiện đang sử dụng Server-Sent Events (SSE), việc chuyển sang Streamable HTTP mang lại khả năng nâng cao và bền vững hơn trong dài hạn cho các triển khai MCP của bạn.
-
-### Tại sao nên nâng cấp?
-
-Có hai lý do thuyết phục để nâng cấp từ SSE lên Streamable HTTP:
-
-- Streamable HTTP cung cấp khả năng mở rộng tốt hơn, tương thích rộng hơn và hỗ trợ thông báo phong phú hơn so với SSE.
-- Đây là phương tiện truyền tải được khuyến nghị cho các ứng dụng MCP mới.
-
-### Các bước di chuyển
-
-Dưới đây là cách bạn có thể di chuyển từ SSE sang Streamable HTTP trong các ứng dụng MCP của bạn:
-
-- **Cập nhật mã máy chủ** để sử dụng `transport="streamable-http"` trong `mcp.run()`.
-- **Cập nhật mã client** để sử dụng `streamablehttp_client` thay vì client SSE.
-- **Triển khai một trình xử lý tin nhắn** trong client để xử lý các thông báo.
-- **Kiểm thử tương thích** với các công cụ và quy trình làm việc hiện có.
-
-### Duy trì Tương thích
-
-Khuyến nghị duy trì tương thích với các client SSE hiện có trong quá trình di chuyển. Dưới đây là một số chiến lược:
-
-- Bạn có thể hỗ trợ cả SSE và Streamable HTTP bằng cách chạy cả hai phương tiện trên các điểm cuối khác nhau.
-- Di chuyển dần dần các client sang phương tiện truyền tải mới.
+- Không bao giờ tin tưởng các yêu cầu đến nếu chưa xác thực.
+- Theo dõi quyền truy cập và lỗi mà không ghi nhật ký thông tin xác thực hoặc dữ liệu đầu vào nhạy cảm.
+- Thường xuyên cập nhật các phần phụ thuộc để vá lỗ hổng bảo mật.
 
 ### Thách thức
 
-Đảm bảo bạn xử lý các thách thức sau trong quá trình di chuyển:
+Bạn sẽ gặp một số thách thức khi triển khai bảo mật cho máy chủ truyền luồng MCP:
 
-- Đảm bảo tất cả client đều được cập nhật
-- Xử lý sự khác biệt trong việc phân phối thông báo
+- Cân bằng giữa bảo mật và sự thuận tiện trong phát triển
+- Đảm bảo khả năng tương thích với nhiều môi trường máy khách khác nhau
 
-### Bài tập: Xây dựng Ứng dụng MCP Streaming của riêng bạn
+## Nâng cấp từ SSE lên Streamable HTTP
 
-**Tình huống:**
-Xây dựng một máy chủ MCP và một client trong đó máy chủ xử lý một danh sách các mục (ví dụ: tệp hoặc tài liệu) và gửi một thông báo cho mỗi mục được xử lý. Client sẽ hiển thị từng thông báo ngay khi nhận được.
+Đối với các ứng dụng sử dụng phương thức truyền tải HTTP+SSE cũ, hãy chuyển sang Streamable
+HTTP. Sự kiện do máy chủ gửi (SSE) vẫn là định dạng phản hồi trong Streamable HTTP.
+
+### Tại sao nên nâng cấp?
+
+Hãy sử dụng Streamable HTTP hiện đại cho các máy chủ MCP từ xa. SSE vẫn có thể gửi
+tiến trình trong phản hồi POST; đó không phải là lý do để tiếp tục dùng phương thức truyền tải
+HTTP+SSE độc lập đã lỗi thời hoặc một phiên giao thức.
+
+### Các bước chuyển đổi
+
+Sau đây là cách chuyển từ HTTP+SSE sang Streamable HTTP:
+
+- **Cập nhật máy chủ** thành ứng dụng HTTP không trạng thái được trình bày trong giải pháp đi kèm.
+- **Ghim phiên bản ứng dụng khách** vào `2026-07-28` và chủ động khám phá các khả năng thực tế.
+- **Gắn hàm callback tiến trình** cho mỗi lần gọi công cụ chạy lâu.
+- **Kiểm tra hợp đồng trên đường truyền**: siêu dữ liệu yêu cầu, tiêu đề định tuyến, kết quả hoàn chỉnh,
+  lỗi phiên bản không được hỗ trợ và các bước kiểm tra Host/Origin.
+
+### Duy trì khả năng tương thích
+
+Các ví dụ này từ chối thương lượng theo cách cũ thay vì âm thầm hạ cấp.
+Hãy chuyển đổi ứng dụng khách và máy chủ cùng lúc. Nếu cần một điểm cuối tương thích
+riêng cho môi trường sản xuất, hãy cô lập và ghi rõ thời điểm ngừng sử dụng; điểm cuối đó không phải là một phần
+của các ví dụ tuân theo đặc tả hiện hành này.
+
+### Thách thức
+
+Hãy đảm bảo bạn giải quyết các thách thức sau trong quá trình chuyển đổi:
+
+- Đảm bảo tất cả ứng dụng khách đều được cập nhật
+- Xử lý khác biệt trong cách gửi thông báo
+
+### Bài tập: Tự xây dựng ứng dụng MCP truyền phát
+
+**Kịch bản:**
+Xây dựng một máy chủ MCP và ứng dụng khách, trong đó máy chủ xử lý một danh sách các mục (ví dụ: tệp hoặc tài liệu) và gửi thông báo cho từng mục đã xử lý. Ứng dụng khách cần hiển thị từng thông báo ngay khi nhận được.
 
 **Các bước:**
 
-1. Triển khai công cụ máy chủ xử lý danh sách và gửi thông báo cho từng mục.
-2. Triển khai client với trình xử lý tin nhắn để hiển thị thông báo theo thời gian thực.
-3. Kiểm thử triển khai của bạn bằng cách chạy cả máy chủ và client, và quan sát các thông báo.
+1. Triển khai một công cụ phía máy chủ để xử lý danh sách và gửi thông báo cho từng mục.
+2. Triển khai ứng dụng khách có hàm callback tiến trình cho từng lần gọi để hiển thị các cập nhật.
+3. Kiểm tra phần triển khai bằng cách chạy cả máy chủ lẫn ứng dụng khách, rồi quan sát các thông báo.
 
 [Giải pháp](./solution/README.md)
 
-## Đọc thêm & Tiếp theo là gì?
+## Tóm tắt
 
-Để tiếp tục hành trình với streaming MCP và mở rộng kiến thức, phần này cung cấp các tài nguyên bổ sung và các bước tiếp theo gợi ý để xây dựng các ứng dụng nâng cao hơn.
+Streamable HTTP gửi các yêu cầu độc lập và có thể trả về thông báo tiến trình
+trong khi yêu cầu đang chạy. Các ví dụ vòng lặp cục bộ cần có
+các biện pháp kiểm soát bảo mật bổ sung trước khi triển khai từ xa.
+
+## Kiểm tra mức độ hiểu bài
+
+Thông báo tiến trình trong phạm vi yêu cầu được gửi đến đâu? Đến luồng phản hồi
+của yêu cầu tạo ra chúng, trước khi có phản hồi cuối cùng.
+
+## Đọc thêm & Bước tiếp theo?
+
+Để tiếp tục tìm hiểu về MCP truyền phát và mở rộng kiến thức, phần này cung cấp thêm tài nguyên cùng các bước tiếp theo được đề xuất để xây dựng những ứng dụng nâng cao hơn.
 
 ### Đọc thêm
 
-- [Microsoft: Giới thiệu về HTTP Streaming](https://learn.microsoft.com/aspnet/core/fundamentals/http-requests?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430#streaming)
-- [Microsoft: Server-Sent Events (SSE)](https://learn.microsoft.com/azure/application-gateway/for-containers/server-sent-events?tabs=server-sent-events-gateway-api&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
+- [Microsoft: Đọc luồng phản hồi HTTP trong .NET](https://learn.microsoft.com/dotnet/fundamentals/networking/http/httpclient#handle-an-http-response)
+- [Microsoft: Sự kiện do máy chủ gửi (SSE)](https://learn.microsoft.com/azure/application-gateway/for-containers/server-sent-events?tabs=server-sent-events-gateway-api&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
 - [Microsoft: CORS trong ASP.NET Core](https://learn.microsoft.com/aspnet/core/security/cors?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
-- [Python requests: Streaming Requests](https://requests.readthedocs.io/en/latest/user/advanced/#streaming-requests)
+- [Python requests: Yêu cầu truyền phát](https://requests.readthedocs.io/en/latest/user/advanced/#streaming-requests)
 
 ### Tiếp theo là gì?
 
-- Thử xây dựng các công cụ MCP nâng cao hơn sử dụng streaming cho phân tích thời gian thực, chat hoặc chỉnh sửa hợp tác.
-- Khám phá tích hợp streaming MCP với các framework frontend (React, Vue, v.v.) để cập nhật giao diện người dùng trực tiếp.
-- Tiếp theo: [Sử dụng Bộ công cụ AI cho VSCode](../07-aitk/README.md)
+- Hãy thử xây dựng các công cụ MCP nâng cao hơn sử dụng truyền phát cho phân tích thời gian thực, trò chuyện hoặc chỉnh sửa cộng tác.
+- Tìm hiểu cách tích hợp MCP truyền phát với các framework giao diện người dùng (React, Vue, v.v.) để cập nhật giao diện người dùng trực tiếp.
+- Tiếp theo: [Gỡ lỗi bằng MCP Inspector](../13-mcp-inspector/README.md).
+- Tùy chọn: [Sử dụng Microsoft Foundry Toolkit](../07-aitk/README.md).
 
 ---
 

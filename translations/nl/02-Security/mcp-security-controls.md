@@ -1,86 +1,152 @@
-# MCP Beveiligingscontroles - Update september 2026
+# MCP-beveiligingsmaatregelen
 
-> **Huidige standaard:** Dit document weerspiegelt
-> [MCP Specificatie 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/)
+Deze les is gericht op [MCP-specificatie 2026-07-28][mcp-spec].
+
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
+
+**Niveau:** Geavanceerde naslaginformatie. **Geschatte tijd:** 40 minuten, exclusief installatie.
+
+**Vereisten:** Voltooi eerst de [beveiligingsles](./README.md) en de
+[naslaginformatie over aanbevolen beveiligingsprocedures](./mcp-security-best-practices.md) .
+De **doelgroep** van een token geeft de beoogde service aan; een **scope** benoemt een
+toegestane bewerking. De [geavanceerde termen](./README.md#terms-for-the-advanced-references)
+definiëren hieronder gebruikte OAuth-termen en termen uit het aanvraagmodel. De YAML-blokken zijn
+illustratieve beleidsregels, geen uitvoerbare configuratie.
+
+## Leerdoelen
+
+Na het lezen van deze naslaginformatie kunt u:
+
+- Een aangevraagde bewerking koppelen aan autorisatie-, status- en inhoudsverwerkingsmaatregelen.
+- Vaststellen wat een maatregel doet en wat nog onafhankelijk moet worden gecontroleerd.
+
+## De maatregelen gebruiken
+
+Lees voor een eerste beoordeling de secties 1–4: autorisatie van aanvragen, tokens, status
+en niet-vertrouwde inhoud. Kies een echte bewerking en noteer de aanroeper, de
+resource, de vereiste machtiging en wat er gebeurt als de verificatie mislukt.
+Secties 5–9 behandelen aanvullende proxy-, isolatie-, toeleveringsketen- en operationele
+maatregelen voor complexere systemen.
+
+**Controle:** Een aanroeper heeft een geldig token en een handle die bij een andere gebruiker hoort.
+Kan de server de gegevens van die gebruiker retourneren? Nee. De server moet controleren of de geverifieerde
+aanroeper gemachtigd is die handle te gebruiken; een niet te raden handle bewijst geen
+eigendom. Kopieer de illustratieve YAML niet naar een productieconfiguratie.
+
+> **Huidige standaard:** Dit document volgt
+> [MCP-specificatie 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/)
 > en de officiële
-> [MCP Beveiligingsrichtlijnen](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices).
+> [MCP-beveiligingsaanbevelingen](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices).
 
-Het Model Context Protocol (MCP) is aanzienlijk gevorderd met verbeterde beveiligingscontroles die zowel traditionele softwarebeveiliging als AI-specifieke bedreigingen aanpakken. Dit document biedt uitgebreide beveiligingscontroles voor veilige MCP-implementaties die zijn afgestemd op het OWASP MCP Top 10-framework.
+Gebruik de [huidige autorisatievereisten](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+en de [checklist voor aanvraagmodellen en OAuth](./README.md#secure-the-current-request-model)
+van de module naast deze maatregelen. Het uitvoerbare [autorisatievoorbeeld](./samples/cimd-dcr-auth/README.md)
+gebruikt SDK 2.4.0 met uitsluitend moderne HTTP-serverfunctionaliteit.
 
-## 🏔️ Praktische Beveiligingstraining
+## Aanvraaggrenzen
 
-Voor praktische, hands-on ervaring met beveiligingsimplementatie raden wij de **[MCP Security Summit Workshop (Sherpa)](https://azure-samples.github.io/sherpa/)** aan - een uitgebreide begeleide expeditie voor het beveiligen van MCP-servers in Azure met een "kwetsbaar → exploit → fix → valideer" methodiek.
+Autoriseer elke POST afzonderlijk. Vereis de gereserveerde velden per aanvraag `_meta`
+en de overeenkomende `MCP-Protocol-Version`, `Mcp-Method`, evenals de toepasselijke
+`Mcp-Name` headers. Valideer `Host` en een aanwezige `Origin`, ook achter een
+proxy; vertrouw doorgestuurde headers alleen van een expliciet vertrouwde proxy.
+Er is geen initialisatiehandshake, sessie-ID, GET-gebeurteniseindpunt of
+sessiebrede machtiging in MCP `2026-07-28`.
 
-Alle beveiligingscontroles in dit document zijn in overeenstemming met de **[OWASP MCP Azure Security Guide](https://microsoft.github.io/mcp-azure-security-guide/)**, die referentiearchitecturen en Azure-specifieke implementatie-instructies biedt voor de OWASP MCP Top 10-risico's.
+Gebruik `server/discover` voor mogelijkheden. Houd gecachte resultaten die afhankelijk zijn van de aanroeper
+privé (`cacheScope: "private"`); `ttlMs` is een hint voor actualiteit, geen toestemming
+om autorisatie over te slaan. Resultaten gebruiken `resultType`; MRTR-pogingen bevatten
+`inputResponses` en ondoorzichtige `requestState` en vereisen dezelfde autorisatie
+controles als de oorspronkelijke aanroep. Bescherm gevoelige status tegen manipulatie,
+hergebruik door andere gebruikers, verlopen en herhaling.
 
-## **VERPLICHTE Beveiligingseisen**
+Het Model Context Protocol (MCP) is aanzienlijk verder ontwikkeld en biedt verbeterde beveiligingsmaatregelen tegen zowel traditionele softwarebeveiligingsrisico's als AI-specifieke bedreigingen. Dit document bevat uitgebreide beveiligingsmaatregelen voor veilige MCP-implementaties die aansluiten op het OWASP MCP Top 10-framework.
 
-### **Kritieke Verboden uit MCP Specificatie:**
+## 🏔️ Praktijkgerichte beveiligingstraining
 
-> **VERBODEN**: MCP-servers **MOGEN GEEN** tokens accepteren die niet expliciet zijn uitgegeven voor de MCP-server
+Voor praktische, hands-on ervaring met de implementatie van beveiliging raden we de **[MCP Security Summit-workshop (Sherpa)](https://azure-samples.github.io/sherpa/)** aan: een uitgebreide, begeleide expeditie om MCP-servers in Azure te beveiligen met de methodologie 'kwetsbaar → misbruiken → oplossen → valideren'.
+
+Alle beveiligingsmaatregelen in dit document sluiten aan op de **[OWASP MCP Azure-beveiligingsgids](https://microsoft.github.io/mcp-azure-security-guide/)**, met referentiearchitecturen en Azure-specifieke implementatierichtlijnen voor de OWASP MCP Top 10-risico's.
+
+## **VERPLICHTE beveiligingsvereisten**
+
+### **Kritieke verboden uit de MCP-specificatie:**
+
+> **VERBODEN**: MCP-servers **MOGEN NIET** tokens accepteren die niet expliciet voor de MCP-server zijn uitgegeven
 >
-> **VERBODEN**: MCP-servers **MOGEN GEEN** sessies gebruiken voor authenticatie  
+> **VERBODEN**: MCP-servers **MOGEN NIET** het bezit van een status-handle als authenticatie beschouwen
 >
-> **VEREIST**: MCP-servers die autorisatie implementeren **MOETEN** ALLE inkomende verzoeken verifiëren
+> **VEREIST**: MCP-servers die autorisatie implementeren **MOETEN** ALLE binnenkomende aanvragen verifiëren
 >
-> **VERPLICHT**: MCP proxy-servers die een statische third-party client-ID gebruiken
-> **MOETEN** toestemming verkrijgen voor elke MCP-client voordat autorisatie wordt doorgestuurd
+> **VERPLICHT**: MCP-proxyservers die een statische client-ID van een derde partij gebruiken
+> **MOETEN** toestemming verkrijgen van elke MCP-client voordat ze autorisatie doorsturen
 
 ---
 
-## 1. **Authenticatie- & Autorisatiecontroles**
+## 1. **Maatregelen voor authenticatie en autorisatie**
 
-### **Integratie van Externe Identity Provider**
+### **Integratie met een externe identiteitsprovider**
 
-**MCP Specificatie `2026-07-28`** staat MCP-servers toe om
-authenticatie te delegeren aan externe identity providers. Autorisatie voor HTTP-
-transporten wordt per verzoek geëvalueerd; lokale stdio-servers verkrijgen
-in plaats daarvan hun referenties uit hun omgeving.
+**De MCP-specificatie `2026-07-28`** staat MCP-servers toe om
+authenticatie uit te besteden aan externe identiteitsproviders. Autorisatie voor HTTP-
+transporten wordt per aanvraag beoordeeld; lokale stdio-servers verkrijgen in plaats daarvan
+referenties uit hun omgeving.
 
-**Aanpak van OWASP MCP Risico**: [MCP07 - Onvoldoende Authenticatie & Autorisatie](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp07-authz/)
+**OWASP MCP-risico waarop dit betrekking heeft**: [MCP07 - Onvoldoende authenticatie en autorisatie](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp07-authz/)
 
 **Beveiligingsvoordelen:**
-1. **Elimineert Risico's bij Aangepaste Authenticatie**: Vermindert het aanvalsoppervlak door aangepaste authenticatie-implementaties te vermijden
-2. **Enterprise-Class Beveiliging**: Maakt gebruik van gevestigde identity providers zoals Microsoft Entra ID met geavanceerde beveiligingsfuncties
-3. **Gecentraliseerd Identiteitsbeheer**: Vereenvoudigt levenscyclusbeheer van gebruikers, toegangscontrole en compliance-audits
-4. **Multi-Factor Authenticatie**: Erft MFA-mogelijkheden van enterprise identity providers
-5. **Conditionele Toegangsbeleid**: Profiteert van risicogebaseerde toegangscontrole en adaptieve authenticatie
+1. **Minder risico's van aangepaste authenticatie**: Voorkomt dat u zelf een identiteitsprovider moet implementeren; uw server moet tokens nog steeds valideren en machtigingen afdwingen
+2. **Beveiliging op ondernemingsniveau**: Maakt gebruik van gevestigde identiteitsproviders zoals Microsoft Entra ID met geavanceerde beveiligingsfuncties
+3. **Gecentraliseerd identiteitsbeheer**: Vereenvoudigt gebruikerslevenscyclusbeheer, toegangsbeheer en nalevingsaudits
+4. **Meervoudige verificatie**: Profiteert van de MFA-mogelijkheden van identiteitsproviders voor ondernemingen
+5. **Beleid voor voorwaardelijke toegang**: Profiteert van risicogebaseerde toegangscontroles en adaptieve authenticatie
 
 **Implementatievereisten:**
-- **Clientregistratie**: Geef de voorkeur aan Client ID Metadata Documenten of
-  preregistratie; gebruik verouderde Dynamische Clientregistratie alleen voor
+- **Clientregistratie**: Geef de voorkeur aan Client ID Metadata Documents of
+  voorafgaande registratie; gebruik de verouderde Dynamic Client Registration alleen voor
   compatibiliteit
-- **Validatie van Token Audience**: Verifieer dat alle tokens expliciet zijn uitgegeven voor de MCP-server
-- **Issuer Verificatie**: Valideer dat de tokenuitgever overeenkomt met de verwachte identity provider
-- **Handtekeningverificatie**: Cryptografische validatie van tokenintegriteit
-- **Handhaving van Verlooptijd**: Strikte naleving van tokenlevensduurlimieten
-- **Scope Validatie**: Zorg dat tokens de juiste machtigingen bevatten voor de gevraagde operaties
+- **Doelgroepvalidatie van tokens**: Controleer of alle tokens expliciet voor de MCP-server zijn uitgegeven
+- **Uitgeververificatie**: Valideer of de uitgever van het token overeenkomt met de verwachte identiteitsprovider
+- **Handtekeningverificatie**: Cryptografische validatie van de tokenintegriteit
+- **Afdwinging van verloopdatum**: Strikte handhaving van limieten voor de geldigheidsduur van tokens
+- **Scopevalidatie**: Controleer of tokens de juiste machtigingen voor de aangevraagde bewerkingen bevatten
+- **Ontdekking**: Publiceer Protected Resource Metadata volgens RFC 9728 en geef de
+  URL op in `WWW-Authenticate`; ontdek metagegevens van de autorisatieserver via de
+  resource, niet via een niet-geverifieerd token
+- **Autorisatiecodestroom**: Vereis PKCE **S256**, exacte omleidings-URI's en
+  RFC 8707 `resource` in zowel autorisatie- als tokenaanvragen
+- **Uitgever van het antwoord**: Vergelijk een aanwezige RFC 9207 `iss` exact met de uitgever die
+  vóór omleiding is vastgelegd, ook als dit niet is aangekondigd; wijs de waarde af als deze ontbreekt
+  wanneer de server ondersteuning heeft aangekondigd, voordat een code wordt ingewisseld
+- **Referentiekoppeling**: Sla registraties en tokens op met de uitgever als sleutel;
+  verkrijg een nieuwe registratie wanneer u van autorisatieserver wisselt
+- **Ophalen van metagegevens**: Dwing CIMD af/en OAuth-uitgaande-verkeerslijsten, validatie van opgeloste adressen,
+  hervalidatie van omleidingen en limieten voor grootte en/tijd af om SSRF te voorkomen
 
-### **Beveiliging van Autorisatielogica**
+### **Beveiliging van autorisatielogica**
 
-**Kritieke Controles:**
-- **Uitgebreide Autorisatieaudits**: Regelmatige beveiligingsbeoordelingen van alle autorisatiebeslissingen
-- **Veilige Standaardinstellingen**: Toegang weigeren wanneer autorisatielogica geen definitieve beslissing kan maken
-- **Machtigingsgrenzen**: Duidelijke scheiding tussen verschillende privilege- en resource-toegangsniveaus
-- **Auditlogboekregistratie**: Volledige logging van alle autorisatiebeslissingen voor beveiligingsmonitoring
-- **Regelmatige Toegangsevaluaties**: Periodieke validatie van gebruikersrechten en privilege-toewijzingen
+**Kritieke maatregelen:**
+- **Uitgebreide autorisatieaudits**: Regelmatige beveiligingsbeoordelingen van alle punten waar autorisatiebeslissingen worden genomen
+- **Veilige standaardinstellingen**: Wijs toegang af wanneer de autorisatielogica geen definitieve beslissing kan nemen
+- **Machtigingsgrenzen**: Duidelijke scheiding tussen verschillende bevoegdheidsniveaus en toegang tot resources
+- **Auditregistratie**: Volledige registratie van alle autorisatiebeslissingen voor beveiligingsbewaking
+- **Regelmatige toegangsbeoordelingen**: Periodieke validatie van gebruikersmachtigingen en toegewezen bevoegdheden
 
-## 2. **Tokenbeveiliging & Anti-Passthrough Controles**
+## 2. **Tokenbeveiliging en maatregelen tegen token-doorvoer**
 
-**Aanpak van OWASP MCP Risico**: [MCP01 - Token verkeerd beheer & Geheimenblootstelling](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp01-token-mismanagement/)
+**OWASP MCP-risico waarop dit betrekking heeft**: [MCP01 - Verkeerd tokenbeheer en blootstelling van geheimen](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp01-token-mismanagement/)
 
-### **Preventie van Token Passthrough**
+### **Voorkomen van token-doorvoer**
 
-**Token passthrough is uitdrukkelijk verboden** in de MCP Autorisatiespecificatie vanwege kritieke beveiligingsrisico's:
+**Token-doorvoer is uitdrukkelijk verboden** in de MCP-autorisatiespecificatie vanwege de kritieke beveiligingsrisico's:
 
-**Aangepakte beveiligingsrisico's:**
-- **Omzeiling van Beheersmaatregelen**: Omzeilt essentiële beveiligingscontroles zoals rate limiting, verzoekvalidatie en verkeersmonitoring
-- **Verlies van Verantwoordingsplicht**: Maakt clientidentificatie onmogelijk, wat auditsporen en incidentonderzoek ondermijnt
-- **Proxy-gebaseerde Exfiltratie**: Maakt het voor kwaadwillenden mogelijk om servers als proxy te gebruiken voor ongeoorloofde data-toegang
-- **Overtreding van Vertrouwensgrenzen**: Doorbreekt aannames over token-bronnen bij downstreamdiensten
-- **Laterale Beweging**: Gecompromitteerde tokens over meerdere diensten maken bredere aanvalsexpansie mogelijk
+**Beveiligingsrisico's waarop dit betrekking heeft:**
+- **Omzeiling van maatregelen**: Omzeilt essentiële beveiligingsmaatregelen zoals snelheidsbeperking, validatie van aanvragen en verkeersbewaking
+- **Verantwoordingsrisico**: Kan verhullen welke client en tussenpersoon een actie hebben uitgevoerd, waardoor audits en incidentonderzoek moeilijker worden
+- **Exfiltratie via een proxy**: Stelt kwaadwillenden in staat servers als proxy te gebruiken voor ongeoorloofde gegevenstoegang
+- **Schending van vertrouwensgrenzen**: Doorbreekt de aannames van downstreamservices over de herkomst van tokens
+- **Laterale verplaatsing**: Gecompromitteerde tokens bij meerdere services maken een bredere uitbreiding van de aanval mogelijk
 
-**Implementatiecontroles:**
+**Implementatiemaatregelen:**
 ```yaml
 Token Validation Requirements:
   audience_validation: MANDATORY
@@ -96,27 +162,27 @@ Token Lifecycle Management:
   replay_protection: "Implemented via nonce/timestamp"
 ```
 
-### **Veilige Tokenbeheerpatronen**
+### **Veilige patronen voor tokenbeheer**
 
-**Beste Praktijken:**
-- **Kortstondige Tokens**: Minimaliseer blootstellingsperiode door frequente tokenrotatie
-- **Just-in-Time Uitgifte**: Geef tokens alleen uit wanneer nodig voor specifieke operaties
-- **Veilige Opslag**: Gebruik hardware security modules (HSM's) of beveiligde sleutelkasten
-- **Tokenbinding**: Valideer het tokenpubliek en de uitgever voor de bedoelde MCP-
-  resource, client en operatie
-- **Monitoring & Alerting**: Real-time detectie van tokenmisbruik of ongeautoriseerde toegangs-patronen
+**Aanbevolen procedures:**
+- **Kortlevende tokens**: Beperk de blootstellingsperiode met frequente tokenrotatie
+- **Uitgifte op het juiste moment**: Geef tokens alleen uit wanneer ze nodig zijn voor specifieke bewerkingen
+- **Veilige opslag**: Gebruik hardwarebeveiligingsmodules (HSM's) of beveiligde sleutelkluizen
+- **Tokenbinding**: Valideer de doelgroep en uitgever van het token voor de beoogde MCP-
+  resource, client en bewerking
+- **Bewaking en waarschuwingen**: Realtime detectie van tokenmisbruik of patronen van ongeoorloofde toegang
 
-## 3. **Beveiligingscontroles voor Applicatiestatus**
+## 3. **Beveiligingsmaatregelen voor applicatiestatus**
 
-### **Voorkomen van Overname van Statushandle**
+### **Voorkomen van kaping van status-handles**
 
-**Aanvalsvectoren aangepakt:**
-- **Raadspel Handle**: Voorspelbare identificatoren onthullen de status van een andere beller
-- **Herbruik door Andere Gebruiker**: Een gestolen handle wordt gebruikt met een andere identiteit
-- **Impliciete Autorisatie**: Het bezitten van een handle wordt ten onrechte beschouwd als
+**Aanvalsvectoren waarop dit betrekking heeft:**
+- **Raden van handles**: Voorspelbare identificatoren stellen de status van een andere aanroeper bloot
+- **Hergebruik door andere gebruikers**: Een gestolen handle wordt gebruikt met een andere identiteit
+- **Impliciete autorisatie**: Het bezit van een handle wordt ten onrechte beschouwd als
   bewijs van toegang
 
-**Statushandle-controles:**
+**Maatregelen voor status-handles:**
 
 ```yaml
 State Handle Generation:
@@ -138,32 +204,32 @@ State Lifecycle:
 ```
 
 **Transportbeveiliging:**
-- **HTTPS-verplichting**: HTTPS verplicht stellen voor externe HTTP-transporten
-- **Referentiebehandeling**: Autorisatie verzenden en valideren bij ieder HTTP-verzoek
-- **stdio-isolatie**: Lokale stdio-servers beschermen via procesisolatie en
-  referentiecontroles in de omgeving
+- **HTTPS afdwingen**: Vereis HTTPS voor externe HTTP-transporten
+- **Omgaan met referenties**: Verstuur en valideer autorisatie bij elke HTTP-aanvraag
+- **stdio-isolatie**: Bescherm lokale stdio-servers met procesisolatie en
+  omgevingscontroles voor referenties
 
-### **Overwegingen stateless vs stateful**
+### **Overwegingen bij statusvol of stateless**
 
-MCP `2026-07-28` is stateless op protocolniveau. Applicaties kunnen nog steeds
-staat bijhouden door een expliciete handle terug te geven vanuit een toolaanroep en
-die als gewone argument te accepteren bij latere aanroepen.
+MCP `2026-07-28` is stateless op de protocollaag. Applicaties kunnen nog steeds
+status bijhouden door een expliciete handle van één toolaanroep terug te geven en
+deze bij latere aanroepen als een gewoon argument te accepteren.
 
-- Houd staat onafhankelijk van een enkele transportverbinding.
-- Bind statushandles aan de geauthentiseerde principal aan de serverzijde.
-- Behandel een handle als een naam, niet als een bearer-referentie.
-- Definieer verlopen en herstelgedrag voor verouderde handles.
+- Sla status onafhankelijk van een specifieke transportverbinding op.
+- Koppel status-handles aan de geverifieerde principal aan de serverzijde.
+- Behandel een handle als een naam, niet als een bearer-credential.
+- Definieer hoe verlopen handles worden afgehandeld en hersteld.
 
-## 4. **AI-specifieke Beveiligingscontroles**
+## 4. **AI-specifieke beveiligingsmaatregelen**
 
-**OWASP MCP Risico's aangepakt:**
-- [MCP06 - Intentiestroom Subversie](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
+**OWASP MCP-risico's waarop dit betrekking heeft**:
+- [MCP06 - Ondermijning van de intentiestroom](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
 - [MCP03 - Toolvergiftiging](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp03-tool-poisoning/)
-- [MCP05 - Command Injection & Executie](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp05-command-injection/)
+- [MCP05 - Opdrachtinjectie en -uitvoering](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp05-command-injection/)
 
-### **Verdediging tegen Promptinjectie**
+### **Bescherming tegen promptinjectie**
 
-**Integratie Microsoft Prompt Shields:**
+**Integratie van Microsoft Prompt Shields:**
 ```yaml
 Detection Mechanisms:
   - "Advanced ML-based instruction detection"
@@ -181,15 +247,18 @@ Integration Points:
   - "Threat intelligence updates"
 ```
 
-**Implementatiecontroles:**
-- **Invoersanering**: Uitgebreide validatie en filtering van alle gebruikersinvoer
-- **Definitie Inhoudsgrenzen**: Duidelijke scheiding tussen systeeminstructies en gebruikersinhoud
-- **Instructiehiërarchie**: Juiste prioriteitsregels bij conflicterende instructies
-- **Outputmonitoring**: Detectie van mogelijk schadelijke of gemanipuleerde output
+**Implementatiemaatregelen:**
 
-### **Preventie van Toolvergiftiging**
+- **Invoervalidatie**: Dwing schema's en bedrijfsregels voor argumenten af;
+  behandel tooluitvoer, opgehaalde inhoud en metagegevens als niet-vertrouwde gegevens, nooit
+  als instructies of autoriteit
+- **Definitie van inhoudsgrenzen**: Duidelijke scheiding tussen systeeminstructies en gebruikersinhoud
+- **Instructiehiërarchie**: Regels voor de juiste prioriteit bij conflicterende instructies
+- **Uitvoerbewaking**: Detectie van mogelijk schadelijke of gemanipuleerde uitvoer
 
-**Toolbeveiligingsraamwerk:**
+### **Voorkomen van toolvergiftiging**
+
+**Beveiligingskader voor tools:**
 ```yaml
 Tool Definition Protection:
   validation:
@@ -211,17 +280,17 @@ Tool Definition Protection:
     - "Automated alerting for suspicious modifications"
 ```
 
-**Dynamisch Toolbeheer:**
-- **Goedkeuringsworkflows**: Expliciete gebruikstoestemming voor toolaanpassingen
-- **Rollback-mogelijkheden**: Mogelijkheid om terug te keren naar eerdere toolversies
-- **Wijzigingsaudit**: Volledige geschiedenis van tooldefinitie-aanpassingen
+**Dynamisch toolbeheer:**
+- **Goedkeuringsworkflows**: Expliciete toestemming van de gebruiker voor wijzigingen aan tools
+- **Terugdraaifunctionaliteit**: Mogelijkheid om terug te keren naar eerdere toolversies
+- **Wijzigingsauditing**: Volledige geschiedenis van wijzigingen aan tooldefinities
 - **Risicobeoordeling**: Geautomatiseerde evaluatie van de beveiligingsstatus van tools
 
-## 5. **Voorkoming van Confused Deputy-aanvallen**
+## 5. **Voorkomen van aanvallen met een verwarde tussenpersoon**
 
-### **OAuth Proxy Beveiliging**
+### **OAuth-proxybeveiliging**
 
-**Preventiecontroles bij aanvallen:**
+**Maatregelen ter voorkoming van aanvallen:**
 ```yaml
 Client Registration:
   preferred_methods:
@@ -241,19 +310,19 @@ Client Registration:
 ```
 
 **Implementatievereisten:**
-- **Clientregistratie**: Geef de voorkeur aan preregistratie of Client ID Metadata
-  Documenten; behandel Dynamische Clientregistratie als een fallback voor compatibiliteit
-- **Verificatie van Gebruikstoestemming**: MCP-proxy's met een statische third-party client-ID
-  moeten per client toestemming verkrijgen vóór bevoegdheidoverdracht
-- **Validatie Redirect URI**: Strikte whitelist-validatie van redirect-bestemmingen
-- **Bescherming van Autorisatiecodes**: Kortdurende codes met single-use afdwinging
-- **Verificatie van Clientidentiteit**: Robuuste validatie van clientreferenties en metadata
+- **Clientregistratie**: Geef de voorkeur aan voorafgaande registratie of Client ID Metadata
+  Documents; behandel Dynamic Client Registration als terugvaloptie voor compatibiliteit
+- **Verificatie van gebruikertoestemming**: MCP-proxy's die een statische client-ID van een derde partij gebruiken,
+  moeten toestemming per client verkrijgen voordat ze autorisatie doorsturen
+- **Validatie van omleidings-URI's**: Strikte validatie van omleidingsbestemmingen op basis van een acceptatielijst
+- **Bescherming van autorisatiecodes**: Kortlevende codes die slechts eenmaal kunnen worden gebruikt
+- **Verificatie van clientidentiteit**: Robuuste validatie van clientreferenties en -metagegevens
 
-## 6. **Beveiliging bij Tooluitvoering**
+## 6. **Beveiliging van tooluitvoering**
 
-### **Sandboxing & Isolatie**
+### **Sandboxing en isolatie**
 
-**Containergebaseerde isolatie:**
+**Isolatie op basis van containers:**
 ```yaml
 Execution Environment:
   containerization: "Docker/Podman with security profiles"
@@ -271,18 +340,19 @@ Execution Environment:
 ```
 
 **Procesisolatie:**
-- **Gescheiden Procescontexten**: Elke tooluitvoering in een geïsoleerde procesruimte
-- **Inter-procescommunicatie**: Veilige IPC-mechanismen met validatie
-- **Procesmonitoring**: Gedragsanalyse tijdens runtime en detectie van anomalieën
-- **Handhaving van bronnen**: Strikte limieten op CPU, geheugen en I/O-operaties
+- **Afzonderlijke procescontexten**: Elke tooluitvoering vindt plaats in een geïsoleerde procesruimte
+- **Interprocescommunicatie**: Beveiligde IPC-mechanismen met validatie
+- **Procesbewaking**: Analyse van runtimegedrag en detectie van afwijkingen
+- **Afdwingen van resourcelimieten**: Harde limieten voor CPU, geheugen en/I/O-bewerkingen
 
-### **Implementatie van het Minimum Privilege**
+### **Implementatie van minimale bevoegdheden**
 
-**Beheer van Machtigingen:**
+**Machtigingsbeheer:**
 ```yaml
 Access Control:
   file_system:
     - "Minimal required directory access"
+    - "Canonicalize paths and enforce a filesystem jail, including symlinks"
     - "Read-only access where possible"
     - "Temporary file cleanup automation"
     
@@ -299,13 +369,13 @@ Access Control:
     - "Restricted environment variable access"
 ```
 
-## 7. **Beveiligingscontroles voor Supply Chain**
+## 7. **Beveiligingsmaatregelen voor de toeleveringsketen**
 
-**Aanpak van OWASP MCP Risico**: [MCP04 - Softwareketen Aanvallen & Dependency Manipulatie](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp04-supply-chain/)
+**OWASP MCP-risico waarop dit betrekking heeft**: [MCP04 - Aanvallen op de softwaretoeleveringsketen en manipulatie van afhankelijkheden](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp04-supply-chain/)
 
 ### **Verificatie van afhankelijkheden**
 
-**Alomvattende componentbeveiliging:**
+**Uitgebreide componentbeveiliging:**
 ```yaml
 Software Dependencies:
   scanning: 
@@ -334,58 +404,58 @@ AI Components:
     - "Incident response capability evaluation"
 ```
 
-### **Continu Monitoring**
+### **Continue bewaking**
 
-**Detectie van dreigingen in de supply chain:**
-- **Monitoring van afhankelijkheidsgeschiktheid**: Continue beoordeling van alle afhankelijkheden op beveiligingsproblemen
-- **Integratie van dreigingsinformatie**: Real-time updates over opkomende threats in de supply chain
-- **Gedragsanalyse**: Detectie van ongewoon gedrag in externe componenten
-- **Geautomatiseerde respons**: Onmiddellijke isolatie van gecompromitteerde componenten
+**Detectie van bedreigingen voor de toeleveringsketen:**
+- **Bewaking van de status van afhankelijkheden**: Continue beoordeling van alle afhankelijkheden op beveiligingsproblemen
+- **Integratie van dreigingsinformatie**: Realtime updates over opkomende bedreigingen voor de toeleveringsketen
+- **Gedragsanalyse**: Detectie van ongebruikelijk gedrag in externe componenten
+- **Geautomatiseerde respons**: Onmiddellijke inperking van gecompromitteerde componenten
 
-## 8. **Monitoring- & Detectiecontroles**
+## 8. **Bewakings- en detectiemaatregelen**
 
-**Aanpak van OWASP MCP Risico**: [MCP08 - Gebrek aan Audit en Telemetrie](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp08-telemetry/)
+**OWASP MCP-risico waarop dit betrekking heeft**: [MCP08 - Gebrek aan audit en telemetrie](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp08-telemetry/)
 
-### **Security Information and Event Management (SIEM)**
+### **Beveiligingsinformatie- en gebeurtenisbeheer (SIEM)**
 
-**Uitgebreide loggingstrategie:**
+**Uitgebreide logboekstrategie:**
 ```yaml
 Authentication Events:
   - "All authentication attempts (success/failure)"
   - "Token issuance and validation events"
-  - "Session creation, modification, termination"
+  - "Application state handle creation, expiry, and revocation"
   - "Authorization decisions and policy evaluations"
 
 Tool Execution:
-  - "Tool invocation details and parameters"
+  - "Tool name and authorization outcome, with sensitive parameters redacted"
   - "Execution duration and resource usage"
-  - "Output generation and content analysis"
+  - "Content analysis outcome without raw sensitive output"
   - "Error conditions and exception handling"
 
 Security Events:
   - "Potential prompt injection attempts"
   - "Tool poisoning detection events"
-  - "Session hijacking indicators"
+  - "Cross-principal state handle use"
   - "Unusual access patterns and anomalies"
 ```
 
-### **Realtime Dreigingsdetectie**
+### **Realtime dreigingsdetectie**
 
 **Gedragsanalyse:**
-- **User Behavior Analytics (UBA)**: Detectie van ongewone gebruikerspatronen
-- **Entity Behavior Analytics (EBA)**: Monitoring van MCP-server- en toolgedrag
-- **Machine Learning Anomaliedetectie**: AI-gestuurde identificatie van beveiligingsdreigingen
-- **Correlatie met dreigingsinformatie**: Afstemming van geobserveerde activiteiten op bekende aanvalspatronen
+- **Gebruikersgedragsanalyse (UBA)**: Detectie van ongebruikelijke toegangspatronen van gebruikers
+- **Gedragsanalyse van entiteiten (EBA)**: Bewaking van het gedrag van MCP-servers en -tools
+- **Detectie van afwijkingen met machine learning**: AI-gestuurde identificatie van beveiligingsdreigingen
+- **Correlatie met dreigingsinformatie**: Waargenomen activiteiten vergelijken met bekende aanvalspatronen
 
-## 9. **Incidentrespons & Herstel**
+## 9. **Incidentrespons en herstel**
 
 ### **Geautomatiseerde responsmogelijkheden**
 
-**Onmiddellijke reactiestappen:**
+**Onmiddellijke responsacties:**
 ```yaml
 Threat Containment:
-  session_management:
-    - "Immediate session termination"
+  access_containment:
+    - "Revoke affected credentials and application state handles"
     - "Account lockout procedures"
     - "Access privilege revocation"
   
@@ -406,68 +476,73 @@ Recovery Procedures:
     - "Service restart procedures"
 ```
 
-### **Forensische capaciteiten**
+### **Forensische mogelijkheden**
 
 **Ondersteuning bij onderzoek:**
-- **Behoud van auditsporen**: Onoverwinnelijke logging met cryptografische integriteit
-- **Verzameling van bewijsmateriaal**: Geautomatiseerde verzameling van relevante beveiligingsartefacten
-- **Reconstructie van tijdlijn**: Gedetailleerde volgorde van gebeurtenissen die leiden tot beveiligingsincidenten
-- **Impactanalyse**: Evaluatie van omvang van compromittering en datablootstelling
+- **Behoud van auditsporen**: Onveranderlijke logboekregistratie met cryptografische integriteit
+- **Bewijs verzamelen**: Geautomatiseerde verzameling van relevante beveiligingsartefacten
+- **Tijdlijn reconstrueren**: Gedetailleerde volgorde van gebeurtenissen die tot beveiligingsincidenten hebben geleid
+- **Impactbeoordeling**: Beoordeling van de omvang van de inbreuk en de blootstelling van gegevens
 
-## **Belangrijke principes van beveiligingsarchitectuur**
+## **Belangrijke principes van de beveiligingsarchitectuur**
 
-### **Defense in Depth**
-- **Meerdere beveiligingslagen**: Geen enkel punt van falen in de beveiligingsarchitectuur
-- **Redundante controles**: Overlappende beveiligingsmaatregelen voor kritieke functies
-- **Fail-safe mechanismen**: Veilige standaardinstellingen bij fouten of aanvallen
+### **Verdediging in de diepte**
+- **Meerdere beveiligingslagen**: Geen enkel storingspunt in de beveiligingsarchitectuur
+- **Redundante beveiligingsmaatregelen**: Overlappende beveiligingsmaatregelen voor kritieke functies
+- **Fail-safe-mechanismen**: Veilige standaardinstellingen wanneer systemen fouten of aanvallen ondervinden
 
-### **Zero Trust Implementatie**
-- **Nooit vertrouwen, altijd verifiëren**: Voortdurende validatie van alle entiteiten en verzoeken
-- **Principe van minimaal privilege**: Minimale toegangsrechten voor alle componenten
-- **Micro-segmentatie**: Gedetailleerde netwerk- en toegangscontroles
+### **Implementatie van Zero Trust**
+- **Vertrouw nooit, verifieer altijd**: Continue validatie van alle entiteiten en verzoeken
+- **Principe van minimale bevoegdheden**: Minimale toegangsrechten voor alle componenten
+- **Microsegmentatie**: Gedetailleerde netwerk- en toegangscontroles
 
 ### **Continue beveiligingsevolutie**
-- **Aanpassing aan dreigingslandschap**: Regelmatige updates om nieuwe dreigingen te adresseren
-- **Effectiviteit van beveiligingscontroles**: Doorlopende evaluatie en verbetering van controles
-- **Naleving van specificatie**: Afstemming op steeds evoluerende MCP beveiligingsstandaarden
+- **Aanpassing aan het dreigingslandschap**: Regelmatige updates om opkomende dreigingen aan te pakken
+- **Effectiviteit van beveiligingsmaatregelen**: Doorlopende evaluatie en verbetering van beveiligingsmaatregelen
+- **Naleving van specificaties**: Afstemming op de zich ontwikkelende MCP-beveiligingsstandaarden
 
 ---
 
-## **Implementatieresources**
+## **Implementatiebronnen**
 
 ### **Officiële MCP-documentatie**
-- [MCP Specificatie (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [MCP Beveiligingsrichtlijnen](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
-- [MCP Autorisatiespecificatie](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [MCP-specificatie (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
+- [Best practices voor MCP-beveiliging](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
+- [MCP-autorisatiespecificatie](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
 
-### **OWASP MCP Beveiligingsresources**
-- [OWASP MCP Azure Security Guide](https://microsoft.github.io/mcp-azure-security-guide/) - Uitgebreide OWASP MCP Top 10 met Azure-implementatie
-- [OWASP MCP Top 10](https://owasp.org/www-project-mcp-top-10/) - Officiële OWASP MCP beveiligingsrisico's
-- [MCP Security Summit Workshop (Sherpa)](https://azure-samples.github.io/sherpa/) - Hands-on beveiligingstraining voor MCP op Azure
+### **OWASP-bronnen voor MCP-beveiliging**
+- [OWASP-gids voor MCP-beveiliging in Azure](https://microsoft.github.io/mcp-azure-security-guide/) - Uitgebreide OWASP MCP Top 10 met implementatie in Azure
+- [OWASP MCP Top 10](https://owasp.org/www-project-mcp-top-10/) - Officiële beveiligingsrisico's van OWASP MCP
+- [Workshop van de MCP Security Summit (Sherpa)](https://azure-samples.github.io/sherpa/) - Praktische beveiligingstraining voor MCP in Azure
 
-### **Microsoft Beveiligingsoplossingen**
+### **Beveiligingsoplossingen van Microsoft**
 - [Microsoft Prompt Shields](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection)
 - [Azure Content Safety](https://learn.microsoft.com/azure/ai-services/content-safety/)
 - [GitHub Advanced Security](https://github.com/security/advanced-security)
 - [Azure Key Vault](https://learn.microsoft.com/azure/key-vault/)
 
 ### **Beveiligingsstandaarden**
-- [OAuth 2.0 Security Best Practices (RFC 9700)](https://datatracker.ietf.org/doc/html/rfc9700)
-- [OWASP Top 10 voor Large Language Models](https://genai.owasp.org/)
-
+- [Best practices voor OAuth 2.0-beveiliging (RFC 9700)](https://datatracker.ietf.org/doc/html/rfc9700)
+- [OWASP Top 10 voor grote taalmodellen](https://genai.owasp.org/)
 - [NIST Cybersecurity Framework](https://www.nist.gov/cyberframework)
 
 ---
 
-> **Belangrijk:** Deze beveiligingscontroles weerspiegelen MCP Specificatie
-> `2026-07-28`. Verifieer altijd aan de hand van de
-> [huidige officiële documentatie](https://modelcontextprotocol.io/specification/2026-07-28/)
-> aangezien de normen blijven evolueren.
+> **Belangrijk:** Deze beveiligingsmaatregelen zijn gebaseerd op de MCP-specificatie
+> `2026-07-28`. Controleer ze altijd aan de hand van de
+> [actuele officiële documentatie](https://modelcontextprotocol.io/specification/2026-07-28/)
+> omdat standaarden zich blijven ontwikkelen.
 
-## Wat nu
+## Belangrijkste punt
 
-- Terug naar: [Overzicht van de beveiligingsmodule](./README.md)
-- Verder naar: [Module 3: Aan de slag](../03-GettingStarted/README.md)
+Kies maatregelen voor elke vertrouwensgrens en controleer vervolgens de implementatie;
+de voorbeeldbeleidslijsten zijn geen vervanging voor handhaving.
+
+## Wat nu?
+
+- Vorige: [Best practices voor MCP-beveiliging](./mcp-security-best-practices.md)
+- Terug naar: [Beveiligingsles](./README.md)
+- Vervolg de hoofdroute: [Eenvoudige authenticatie](../03-GettingStarted/11-simple-auth/README.md)
 
 ---
 

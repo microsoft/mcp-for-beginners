@@ -1,209 +1,112 @@
-# 🐙 Module 4: Praktische MCP-ontwikkeling - Aangepaste GitHub Clone Server
+# Lab 4: Een GitHub- en VS Code-workflow automatiseren
 
-![Duration](https://img.shields.io/badge/Duration-30_minutes-blue?style=flat-square)
-![Difficulty](https://img.shields.io/badge/Difficulty-Intermediate-orange?style=flat-square)
-![MCP](https://img.shields.io/badge/MCP-Custom%20Server-purple?style=flat-square&logo=github)
-![VS Code](https://img.shields.io/badge/VS%20Code-Integration-blue?style=flat-square&logo=visualstudiocode)
-![GitHub Copilot](https://img.shields.io/badge/GitHub%20Copilot-Agent%20Mode-green?style=flat-square&logo=github)
+Bouw MCP-tools die een expliciet geautoriseerde GitHub-repository klonen en openen
+de resulterende map in VS Code met de MCP SDK **2.3.0**.
+Deze les is gericht op [MCP-specificatie 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+**Niveau:** Gemiddeld. **Duur:** 45–90 minuten, exclusief installatie, downloads
+en het inrichten van cloudservices.
 
-> **⚡ Snelle start:** Bouw in slechts 30 minuten een productieklare MCP-server die het klonen van GitHub-repositories en VS Code-integratie automatiseert!
+## Leerdoelen
 
-## 🎯 Leerdoelen
+- Maak onderscheid tussen de intentie van het model en de autorisatie van de operator.
+- Beperk de toegang tot het bestandssysteem en processen voordat je tools aan een agent toevoegt.
+- Geef getypeerde resultaten en expliciete uitvoeringsfouten terug.
+- Test tools met neveneffecten via echte MCP-routes met geïsoleerde fixtures.
+- Maak onderscheid tussen lokale voorbeeldcode en een geauthenticeerde productieservice.
 
-Aan het einde van deze lab kun je:
+## Vereisten
 
-- ✅ Een aangepaste MCP-server maken voor realistische ontwikkelingsworkflows
-- ✅ GitHub-repository-klonen functionaliteit implementeren via MCP
-- ✅ Aangepaste MCP-servers integreren met VS Code en Agent Builder
-- ✅ GitHub Copilot Agent Mode gebruiken met aangepaste MCP-tools
-- ✅ Aangepaste MCP-servers testen en inzetten in productieomgevingen
+Voltooi [Labs 1-3](../README.md#learning-path). Installeer CPython **3.13.17**
+en Git. Voor het daadwerkelijk starten van de editor is ook VS Code of VS Code
+Insiders vereist, evenals expliciete toestemming van de operator. Voor foutopsporing is optioneel debugpy nodig
+**1.8.22** en [Inspector **2.18.0**](../inspector/README.md).
+Voor de tests is geen modelabonnement vereist.
 
-## 📋 Vereisten
+## De tools ontwerpen
 
-- Voltooiing van Labs 1-3 (MCP-kennis en gevorderde ontwikkeling)
-- GitHub Copilot-abonnement ([gratis aanmelden mogelijk](https://github.com/github-copilot/signup))
-- VS Code met Microsoft Foundry Toolkit en GitHub Copilot-extensies
-- Git CLI geïnstalleerd en geconfigureerd
+Lees [src/server.py](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/server.py). Dit bestand biedt
+`git_clone_repo` en `open_in_vscode`; de gekopieerde weertool is verwijderd.
+De tools retourneren Pydantic-modellen, zodat clients machineleesbare uitvoer ontvangen.
 
-## 🏗️ Projectoverzicht
+De operator (de persoon die de server uitvoert) configureert een bestaande, daarvoor bestemde
+`MCP_WORKSPACE`. Een allowlist is een expliciete verzameling toegestane waarden.
+Elke aangevraagde map moet strikt binnen deze map worden opgelost. Voor klonen is bovendien
+een exacte HTTPS-URL van GitHub in `MCP_ALLOWED_REPOSITORIES`.
+vereist. Bestaande doelen worden geweigerd. Het Git-proces haalt geen submodules recursief op
+en heeft een beperkte time-out. Er wordt geen shell gebruikt.
 
-### **Realistische Ontwikkelingsuitdaging**
-Als ontwikkelaars gebruiken we GitHub vaak om repositories te klonen en te openen in VS Code of VS Code Insiders. Dit handmatige proces omvat:
-1. Terminal/opdrachtprompt openen
-2. Navigeren naar de gewenste map
-3. Uitvoeren van `git clone`-opdracht
-4. VS Code openen in de gekloonde map
+Een project openen is een afzonderlijke nevenwerking. Vereis `MCP_ALLOW_EDITOR=1`
+en een vertrouwd native uitvoerbaar bestand in `MCP_VSCODE_EXE` of
+`MCP_VSCODE_INSIDERS_EXE`. De tools zetten een door een model opgegeven pad niet om in
+een shellopdracht en vertrouwen niet op Windows-bestandskoppelingen.
 
-**Onze MCP-oplossing stroomlijnt dit in één slimme opdracht!**
+Een annotatie zoals `destructiveHint: false` is beschrijvende metadata, geen
+autorisatieverlening. Voor een geauthenticeerde implementatie zijn nog steeds gebruikersspecifieke
+machtigingen en een bevestigingsprocedure nodig voordat een repository wordt gekloond of een editor wordt gestart.
 
-### **Wat Je Gaat Bouwen**
-Een **GitHub Clone MCP Server** (`git_mcp_server`) die het volgende biedt:
+## Het voorbeeld uitvoeren
 
-| Functie | Beschrijving | Voordeel |
-|---------|--------------|----------|
-| 🔄 **Slim Repository Klonen** | GitHub-repo's klonen met validatie | Geautomatiseerde foutcontrole |
-| 📁 **Intelligent Mapbeheer** | Mappen controleren en veilig aanmaken | Voorkomt overschrijven |
-| 🚀 **Cross-platform VS Code-integratie** | Projecten openen in VS Code/Insiders | Naadloze workflowovergang |
-| 🛡️ **Robuuste Foutafhandeling** | Omgaan met netwerk-, permissie- en padproblemen | Vertrouwbaarheid geschikt voor productie |
+Volg de [exacte installatie- en opdrachtstappen van het voorbeeld](code/github_mcp_server/README.md).
+Standaard werkt het ontdekken van tools, maar weigeren beide tools neveneffecten. Behoud deze
+standaardinstelling terwijl je schema's en foutresultaten in Inspector verkent.
+Probeer `git_clone_repo` met een HTTPS-URL van GitHub en een nieuwe relatieve map
+zonder een allowlist te configureren. Verwacht een foutmelding dat de repository zich niet
+in `MCP_ALLOWED_REPOSITORIES`bevindt; het klonen mag niet beginnen.
 
----
+Voeg voor desktop Agent Builder of de Copilot-agentmodus handmatig het lokale
+Streamable HTTP-eindpunt toe, of configureer het stdio-proces. Gebruik alleen een hostversie
+die het doelprotocol ondersteunt en keur alleen de bedoelde tools goed.
+Kies een beschikbaar model in je account; vertrouw niet op een modelnaam uit
+de oude workshop.
 
-## 📖 Stapsgewijze Implementatie
+Nadat de operator de werkruimte, de repository-allowlist en de editor heeft geconfigureerd,
+is dit een voorbeeldprompt:
 
-### Stap 1: Maak GitHub Agent aan in Agent Builder
-
-1. **Start Agent Builder** via de Microsoft Foundry Toolkit-extensie
-2. **Maak een nieuwe agent aan** met de volgende configuratie:
-   ```
-   Agent Name: GitHubAgent
-   ```
-
-3. **Initialiseer aangepaste MCP-server:**
-   - Ga naar **Tools** → **Add Tool** → **MCP Server**
-   - Selecteer **"Create A new MCP Server"**
-   - Kies **Python-sjabloon** voor maximale flexibiliteit
-   - **Servernaam:** `git_mcp_server`
-
-### Stap 2: Configureer GitHub Copilot Agent Mode
-
-1. **Open GitHub Copilot** in VS Code (Ctrl/Cmd + Shift + P → "GitHub Copilot: Open")
-2. **Selecteer Agent Model** in de Copilot-interface
-3. **Kies Claude 3.7-model** voor verbeterde redeneercapaciteiten
-4. **Schakel MCP-integratie in** voor toegang tot tools
-
-> **💡 Pro Tip:** Claude 3.7 biedt superieur begrip van ontwikkelingsworkflows en foutafhandelingspatronen.
-
-### Stap 3: Implementeer Kernfunctionaliteit van MCP Server
-
-**Gebruik de volgende gedetailleerde prompt met GitHub Copilot Agent Mode:**
-
-```
-Create two MCP tools with the following comprehensive requirements:
-
-🔧 TOOL A: clone_repository
-Requirements:
-- Clone any GitHub repository to a specified local folder
-- Return the absolute path of the successfully cloned project
-- Implement comprehensive validation:
-  ✓ Check if target directory already exists (return error if exists)
-  ✓ Validate GitHub URL format (https://github.com/user/repo)
-  ✓ Verify git command availability (prompt installation if missing)
-  ✓ Handle network connectivity issues
-  ✓ Provide clear error messages for all failure scenarios
-
-🚀 TOOL B: open_in_vscode
-Requirements:
-- Open specified folder in VS Code or VS Code Insiders
-- Cross-platform compatibility (Windows/Linux/macOS)
-- Use direct application launch (not terminal commands)
-- Auto-detect available VS Code installations
-- Handle cases where VS Code is not installed
-- Provide user-friendly error messages
-
-Additional Requirements:
-- Follow MCP 1.9.3 best practices
-- Include proper type hints and documentation
-- Implement logging for debugging purposes
-- Add input validation for all parameters
-- Include comprehensive error handling
+```text
+Clone the approved repository into a new lesson-project folder.
+Show the result and ask before opening that folder in the editor.
+Don't change, commit, push, or deploy anything in the cloned repository.
 ```
 
-### Stap 4: Test Je MCP-Server
+Toolprompts vervangen geen door de host afgedwongen bevestiging. Geef geen
+referenties op en voer deze prompt niet uit tegen een echte repository tijdens geautomatiseerde
+validatie.
 
-#### 4a. Test in Agent Builder
+## Test zonder externe wijzigingen
 
-1. **Start de debugconfiguratie** voor Agent Builder
-2. **Configureer je agent met deze systeem-prompt:**
+Vanuit de [validatieomgeving van de modulehoofdmap](../README.md#install-and-test-the-complete-module):
 
-```
-SYSTEM_PROMPT:
-You are my intelligent coding repository assistant. You help developers efficiently clone GitHub repositories and set up their development environment. Always provide clear feedback about operations and handle errors gracefully.
-```
-
-3. **Test met realistische gebruikersscenario's:**
-
-```
-USER_PROMPT EXAMPLES:
-
-Scenario : Basic Clone and Open
-"Clone {Your GitHub Repo link such as https://github.com/kinfey/GHCAgentWorkshop
- } and save to {The global path you specify}, then open it with VS Code Insiders"
+```powershell
+& $python -m pytest -q tests\test_tools.py tests\test_protocol.py
 ```
 
-![Agent Builder Testing](../../../../translated_images/nl/DebugAgent.81d152370c503241.webp)
+De Git-test maakt en kloont een tijdelijke lokale repository. Alleen de externe GitHub-bron
+wordt vervangen, zodat Git en het bestandssysteem daadwerkelijk binnen
+de fixture worden gebruikt. De editortest legt de exacte native procesaanroep vast
+zonder een toepassing te openen. Herhaalde doelen, ongeldige URL's, paden buiten de toegestane map,
+machtigingsproblemen en time-outs leveren expliciete fouten op via MCP.
 
-**Verwachte Resultaten:**
-- ✅ Succesvol klonen met padbevestiging
-- ✅ Automatisch starten van VS Code
-- ✅ Duidelijke foutmeldingen bij ongeldige scenario's
-- ✅ Correcte afhandeling van randgevallen
+Deze tests bewijzen niet dat een echte GitHub-repository is gekloond of dat de desktop-GUI werkt. Voer zulke
+controles alleen uit met afzonderlijke toestemming in een daarvoor bestemde map. Lees over de
+[productiegrenzen](../README.md#connect-and-deploy-safely) voordat je
+een service implementeert die processen start.
 
-#### 4b. Test in MCP Inspector
+## Controleren en problemen oplossen
 
+Waarom is de voorbeeldprompt geen voldoende autorisatie? Het model kan een tool aanvragen,
+maar de server dwingt de werkruimte, de URL-allowlist en de editor
+af; een productiehost heeft ook gebruikersspecifieke bevestiging nodig. Als een aanroep
+na goedkeuring wordt geweigerd, controleer dan de exacte URL, de bestaande werkruimte en de
+relatieve map aan de hand van de [instructies bij het voorbeeld](code/github_mcp_server/README.md#troubleshooting).
 
-![MCP Inspector Testing](../../../../translated_images/nl/DebugInspector.eb5c95f94c69a8ba.webp)
+## Resultaten van de workshop
 
----
-
-
-
-**🎉 Gefeliciteerd!** Je hebt met succes een praktische, productieklare MCP-server gemaakt die echte uitdagingen in ontwikkelingsworkflows oplost. Je aangepaste GitHub-cloneserver toont de kracht van MCP aan voor het automatiseren en verbeteren van ontwikkelaarproductiviteit.
-
-### 🏆 Prestatie Behaald:
-- ✅ **MCP Ontwikkelaar** - Aangepaste MCP-server gemaakt
-- ✅ **Workflow Automatisering** - Ontwikkelingsprocessen gestroomlijnd  
-- ✅ **Integratie Expert** - Meerdere ontwikkeltools verbonden
-- ✅ **Productieklaar** - Oplossingen bouwklaar gemaakt
-
----
-
-## 🎓 Workshop Voltooiing: Je Reis met Model Context Protocol
-
-**Beste Workshopdeelnemer,**
-
-Gefeliciteerd met het voltooien van alle vier modules van de Model Context Protocol-workshop! Je hebt een lange weg afgelegd van het begrijpen van basisconcepten van Microsoft Foundry Toolkit tot het bouwen van productieklare MCP-servers die echte ontwikkelingsuitdagingen oplossen.
-
-### 🚀 Terugblik op je Leerpad:
-
-**[Module 1](../lab1/README.md)**: Je begon met het verkennen van Microsoft Foundry Toolkit-fundamentals, modeltesten, en het maken van je eerste AI-agent.
-
-**[Module 2](../lab2/README.md)**: Je leerde MCP-architectuur, integreerde Playwright MCP, en bouwde je eerste browserautomatiseringsagent.
-
-**[Module 3](../lab3/README.md)**: Je ging verder met aangepaste MCP-serverontwikkeling met de Weather MCP-server en beheerde debugtools.
-
-**[Module 4](../lab4/README.md)**: Nu heb je alles toegepast om een praktische GitHub-repository workflow-automatiseringstool te maken.
-
-### 🌟 Wat Je Beheerst:
-
-- ✅ **Microsoft Foundry Toolkit Ecosysteem**: Modellen, agents, en integratiepatronen
-- ✅ **MCP Architectuur**: Client-serverontwerp, transportprotocollen en beveiliging
-- ✅ **Ontwikkelaarstools**: Van Playground tot Inspector tot productie-uitrol
-- ✅ **Aangepaste Ontwikkeling**: Je eigen MCP-servers bouwen, testen en uitrollen
-- ✅ **Praktische Toepassingen**: Echte workflow-uitdagingen oplossen met AI
-
-### 🔮 Je Volgende Stappen:
-
-1. **Bouw je eigen MCP-server**: Pas deze vaardigheden toe om je unieke workflows te automatiseren
-2. **Word lid van de MCP-community**: Deel je creaties en leer van anderen
-3. **Ontdek gevorderde integratie**: Verbind MCP-servers met bedrijfsystemen
-4. **Draag bij aan Open Source**: Help MCP-tooling en documentatie verbeteren
-
-Onthoud, deze workshop is slechts het begin. Het Model Context Protocol-ecosysteem ontwikkelt zich snel en je bent nu uitgerust om voorop te lopen in AI-gestuurde ontwikkeltools.
-
-**Dank je wel voor je deelname en inzet om te leren!**
-
-We hopen dat deze workshop ideeën heeft aangewakkerd die zullen transformeren hoe je bouwt en omgaat met AI-tools in je ontwikkeltraject.
-
-**Veel programmeerplezier!**
-
----
-
-## Wat Nu?
-
-Gefeliciteerd met het voltooien van alle labs in Module 10!
-
-- Terug naar: [Module 10 Overzicht](../README.md)
-- Ga verder naar: [Module 11: MCP Server Hands-On Labs](../../11-MCPServerHandsOnLabs/README.md)
+Je hebt geoefend met modelselectie, moderne tooldetectie, browserautomatisering,
+getypeerde weermogelijkheden en workflowtools die rekening houden met autorisatie.
+Vorige: [Lab 3: Een weerserver bouwen en debuggen](../lab3/README.md).
+Ga verder naar
+[Module 11](../../11-MCPServerHandsOnLabs/README.md), of bekijk opnieuw het
+[overzicht van Module 10](../README.md).
 
 ---
 

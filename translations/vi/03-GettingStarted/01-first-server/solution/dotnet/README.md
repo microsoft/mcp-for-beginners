@@ -1,95 +1,105 @@
-# Chạy mẫu này
+# Máy chủ .NET đầu tiên
 
-## -1- Cài đặt các phụ thuộc
+Bài học này nhắm đến [đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) với C# SDK 2.4.1.
+
+Chạy máy chủ .NET cục bộ có cung cấp công cụ phép cộng.
+
+## Bạn sẽ học được gì
+
+Khởi chạy máy chủ qua stdio và kiểm tra công cụ của máy chủ.
+
+## Điều kiện tiên quyết
+
+Sử dụng [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15). Đối với Inspector 2.18.0, hãy cài đặt [Node.js 26.14.0 LTS](https://nodejs.org/).
+Chạy các lệnh dưới đây từ thư mục này.
+Xem lại [bài học về máy chủ đầu tiên](../../README.md).
+
+SDK xử lý `server/discover`, siêu dữ liệu phiên bản và khả năng cho từng yêu cầu, cũng như `resultType` các trường. Bài kiểm thử tự động ghim phiên bản giao thức để tránh âm thầm quay về một quá trình bắt tay cũ hơn.
+
+## -1- Cài đặt các phần phụ thuộc
 
 ```bash
 dotnet restore
 ```
 
-## -3- Chạy mẫu
+## -2- Chạy mẫu
 
 ```bash
 dotnet run
 ```
 
-## -4- Kiểm tra mẫu
+Máy chủ sử dụng phương thức truyền tải stdio: máy chủ chờ một client trên stdin và ghi thông báo nhật ký vào stderr. Nhấn `Ctrl+C` để dừng máy chủ.
 
-Với máy chủ đang chạy trong một terminal, mở một terminal khác và chạy lệnh sau:
+## -3- Kiểm thử mẫu
 
-```bash
-npx @modelcontextprotocol/inspector dotnet run
+Inspector khởi chạy bản sao riêng của máy chủ, vì vậy bạn không cần để máy chủ ở bước 2 tiếp tục chạy. Hãy chạy lệnh sau:
+
+Trước tiên hãy build, sau đó khởi chạy máy chủ đã biên dịch để việc khôi phục gói hoặc đầu ra build không làm ảnh hưởng đến giao thức:
+
+```powershell
+dotnet build --configuration Debug
+npx @modelcontextprotocol/inspector@2.18.0 dotnet .\bin\Debug\net10.0\dotnet.dll
 ```
 
-Điều này sẽ khởi động một máy chủ web với giao diện trực quan cho phép bạn kiểm tra mẫu.
+Thao tác này sẽ khởi chạy máy chủ web với giao diện trực quan để bạn kiểm thử mẫu.
 
-Khi máy chủ đã kết nối:
+Sau khi máy chủ kết nối, hãy thử liệt kê các công cụ và chạy `add`, với các đối số 2 và 4, bạn sẽ thấy `Sum 6` trong kết quả.
 
-- thử liệt kê các công cụ và chạy `add`, với tham số 2 và 4, bạn sẽ thấy kết quả là 6.
-- đi đến tài nguyên và mẫu tài nguyên, gọi "greeting", nhập một tên và bạn sẽ thấy lời chào với tên bạn đã cung cấp.
+### Kiểm thử ở chế độ CLI
 
-### Kiểm tra ở chế độ CLI
+Bạn có thể khởi chạy trực tiếp ở chế độ CLI bằng cách chạy lệnh sau:
 
-Bạn có thể khởi động trực tiếp ở chế độ CLI bằng cách chạy lệnh sau:
-
-```bash
-npx @modelcontextprotocol/inspector --cli dotnet run --method tools/list
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/list --protocol-era modern
 ```
 
-Điều này sẽ liệt kê tất cả các công cụ có sẵn trong máy chủ. Bạn sẽ thấy đầu ra sau:
+Danh sách sẽ bao gồm `add` và các đối số số nguyên của nó `a` và `b`. Các phản hồi
+đầy đủ bao gồm những trường giao thức như `resultType`, `ttlMs`, và
+`cacheScope`. Nhật ký máy chủ cũng có thể xuất hiện trên stderr.
 
-```text
-{
-  "tools": [
-    {
-      "name": "Add",
-      "description": "Adds two numbers",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "integer"
-          },
-          "b": {
-            "type": "integer"
-          }
-        },
-        "title": "Add",
-        "description": "Adds two numbers",
-        "required": [
-          "a",
-          "b"
-        ]
-      }
-    }
-  ]
-}
+> [!NOTE]
+> Phương thức C# được gọi `Add`, nhưng MCP C# SDK công bố tên công cụ theo snake_case, vì vậy tên công cụ là `add`.
+
+Để gọi một công cụ, hãy nhập:
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/call --tool-name add --tool-arg a=1 b=2 --protocol-era modern
 ```
 
-Để gọi một công cụ, nhập:
-
-```bash
-npx @modelcontextprotocol/inspector --cli dotnet run --method tools/call --tool-name Add --tool-arg a=1 --tool-arg b=2
-```
-
-Bạn sẽ thấy đầu ra sau:
-
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Sum 3"
-    }
-  ],
-  "isError": false
-}
-```
+Kết quả của công cụ phải chứa `Sum 3`.
 
 > [!TIP]
-> Thông thường chạy trình kiểm tra ở chế độ CLI nhanh hơn nhiều so với trên trình duyệt.
-> Đọc thêm về trình kiểm tra [tại đây](https://github.com/modelcontextprotocol/inspector).
+> Đọc thêm về [MCP Inspector](https://github.com/modelcontextprotocol/inspector).
+
+### Kiểm thử giao thức tự động
+
+Từ bản sao đầy đủ của kho lưu trữ, hãy làm theo [hướng dẫn kiểm thử .NET](../../../tests/dotnet/README.md). Các bước này build máy chủ và kiểm tra khả năng khám phá, liệt kê công cụ, `add`, cũng như việc từ chối phiên bản giao thức không được hỗ trợ.
+
+Nếu registry npm của bạn không có bản Inspector đã ghim phiên bản,
+hướng dẫn kiểm thử được liên kết giải thích cách build công cụ này từ mã nguồn. Hãy giữ
+`--protocol-era modern` để tránh dùng mặc định cũ của CLI.
+
+## Khắc phục sự cố
+
+Nếu Inspector không thể khởi chạy máy chủ, hãy kiểm tra xem `dotnet build` đã hoàn tất chưa và
+tệp DLL đã biên dịch có tồn tại tại đường dẫn nêu trên hay không.
+
+## Kiểm tra mức độ hiểu bài
+
+Tại sao cần build trước khi khởi chạy Inspector? Khởi chạy máy chủ đã biên dịch giúp tránh
+đưa đầu ra build vào luồng giao thức stdio.
+
+## Tóm tắt
+
+Inspector khởi chạy máy chủ và gọi công cụ phép cộng của máy chủ qua stdio.
+
+## Tiếp theo
+
+Tiếp tục với [client đầu tiên của bạn](../../../02-client/README.md).
 
 ---
 
-**Tuyên bố miễn trừ trách nhiệm**:  
-Tài liệu này đã được dịch bằng dịch vụ dịch thuật AI [Co-op Translator](https://github.com/Azure/co-op-translator). Mặc dù chúng tôi cố gắng đảm bảo độ chính xác, xin lưu ý rằng các bản dịch tự động có thể chứa lỗi hoặc không chính xác. Tài liệu gốc bằng ngôn ngữ bản địa nên được coi là nguồn tham khảo chính thức. Đối với các thông tin quan trọng, chúng tôi khuyến nghị sử dụng dịch vụ dịch thuật chuyên nghiệp từ con người. Chúng tôi không chịu trách nhiệm cho bất kỳ sự hiểu lầm hoặc diễn giải sai nào phát sinh từ việc sử dụng bản dịch này.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Tuyên bố miễn trừ trách nhiệm**:
+Tài liệu này đã được dịch bằng dịch vụ dịch thuật AI [Co-op Translator](https://github.com/Azure/co-op-translator). Mặc dù chúng tôi cố gắng đảm bảo độ chính xác, xin lưu ý rằng bản dịch tự động có thể chứa lỗi hoặc sai sót. Tài liệu gốc bằng ngôn ngữ gốc nên được coi là nguồn tin chính thức. Đối với thông tin quan trọng, nên sử dụng dịch vụ dịch thuật chuyên nghiệp bởi con người. Chúng tôi không chịu trách nhiệm về bất kỳ hiểu lầm hoặc giải thích sai nào phát sinh từ việc sử dụng bản dịch này.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

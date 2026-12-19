@@ -1,602 +1,383 @@
-# 🌟 Bài học từ những người áp dụng sớm
+# Bài học từ những người tiên phong áp dụng
 
-[![Bài học từ những người áp dụng sớm MCP](../../../translated_images/vi/08.980bb2babbaadd8a.webp)](https://youtu.be/jds7dSmNptE)
+[![Video giới thiệu bài học từ những người đầu tiên áp dụng MCP](../../../translated_images/vi/08.980bb2babbaadd8a.webp)](https://youtu.be/jds7dSmNptE)
 
-_(Nhấn vào hình trên để xem video bài học này)_
+Hãy dùng mã nguồn có phiên bản bên dưới nếu video hiển thị cú pháp SDK cũ hơn.
 
-## 🎯 Nội dung của mô-đun này
+MCP chuẩn hóa quyền truy cập vào công cụ, tài nguyên và lời nhắc. MCP không chọn
+mô hình, không thực thi việc tuân thủ tiêu chuẩn ngành và cũng không tự khiến hành động của công cụ trở nên an toàn.
+Mô-đun này phân biệt **các tình huống minh họa phục vụ học tập** với **các dự án bên ngoài đã được ghi nhận
+bên ngoài**, rồi biến các tình huống đó thành một ứng dụng cục bộ có thể chạy được.
 
-Mô-đun này khám phá cách các tổ chức và nhà phát triển thực tế đang tận dụng Model Context Protocol (MCP) để giải quyết các thách thức thực tế và thúc đẩy đổi mới. Qua các nghiên cứu trường hợp chi tiết, các dự án thực hành và ví dụ thực tế, bạn sẽ khám phá cách MCP cho phép tích hợp AI bảo mật, mở rộng quy mô, kết nối các mô hình ngôn ngữ, công cụ và dữ liệu doanh nghiệp.
+Bài học này hướng đến [đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-### 📚 Xem MCP trong thực tế
+**Trình độ:** Trung cấp, có hướng dẫn thân thiện với người mới bắt đầu. **Thời lượng:** 20–40 phút
+cho bài học chính và bài thực hành cục bộ, không tính thời gian thiết lập và tải xuống. Các
+dự án tùy chọn sẽ mất nhiều thời gian hơn.
 
-Muốn thấy các nguyên tắc này được áp dụng vào các công cụ sẵn sàng sản xuất? Xem [**10 Máy chủ MCP Microsoft đang thay đổi năng suất phát triển**](microsoft-mcp-servers.md), trình bày các máy chủ MCP Microsoft thực tế mà bạn có thể sử dụng ngay hôm nay.
+## Trước khi bắt đầu
 
-## Tổng quan
+Tiếp tục từ [Mô-đun 06: Cộng đồng và đóng góp](../06-CommunityContributions/README.md).
+Ôn lại các khái niệm trong mô-đun đó và nắm được vai trò của host, client, server, công cụ, tài nguyên và
+lời nhắc.
+Nếu chưa quen với những khái niệm này, hãy xem lại [Các khái niệm cốt lõi](../01-CoreConcepts/README.md).
+Bài thực hành cục bộ cần Python và một thiết bị đầu cuối; hướng dẫn
+[thiết lập](samples/python/README.md) liệt kê các phiên bản cần dùng. Không cần tài khoản đám mây
+hay dữ liệu khách hàng thực.
 
-Bài học này khám phá cách các người áp dụng sớm đã sử dụng Model Context Protocol (MCP) để giải quyết các thách thức thế giới thực và thúc đẩy đổi mới trong các ngành khác nhau. Qua các nghiên cứu trường hợp chi tiết và các dự án thực hành, bạn sẽ thấy cách MCP cho phép tích hợp AI chuẩn hóa, bảo mật và mở rộng quy mô — kết nối các mô hình ngôn ngữ lớn, công cụ và dữ liệu doanh nghiệp trong một khung thống nhất. Bạn sẽ có kinh nghiệm thực tiễn trong việc thiết kế và xây dựng các giải pháp dựa trên MCP, học hỏi từ các mẫu triển khai đã được chứng minh và khám phá các thực hành tốt nhất để triển khai MCP trong môi trường sản xuất. Bài học cũng nêu bật các xu hướng mới nổi, hướng phát triển tương lai và tài nguyên mã nguồn mở giúp bạn luôn đi đầu trong công nghệ MCP và hệ sinh thái đang phát triển của nó.
+Trong bài học này, **dữ liệu cố định** là dữ liệu kiểm thử được xác định trước; **định tuyến mô hình** có nghĩa là
+chọn nhà cung cấp mô hình nào sẽ xử lý một yêu cầu; còn **ủy quyền** có nghĩa là
+kiểm tra xem một danh tính có được phép thực hiện hành động hay không.
+Một **SDK** là bộ công cụ phát triển phần mềm; **lược đồ** mô tả cấu trúc của
+dữ liệu; còn **giao vận** chuyển thông điệp giữa client và server.
+**JSON-RPC** là định dạng thông điệp MCP dùng cho các yêu cầu, phản hồi và
+thông báo; **siêu dữ liệu** là thông tin bổ sung được đính kèm vào thông điệp.
+Bộ **nhớ đệm** lưu kết quả tạm thời để dùng lại; **tenant** là một
+tổ chức hoặc khách hàng khác được cách ly.
+
+Hãy theo lộ trình này: chạy client cục bộ, đọc ba tình huống, kiểm tra mức độ hiểu bài, rồi quyết định có muốn tìm hiểu
+hay không
+[hướng dẫn về server của Microsoft](microsoft-mcp-servers.md). Hướng dẫn này là một nhánh tùy chọn
+trước khi tiếp tục đến [Mô-đun 10: Xây dựng quy trình MCP](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
 
 ## Mục tiêu học tập
 
-- Phân tích các triển khai MCP trong thực tế trên các ngành khác nhau
-- Thiết kế và xây dựng các ứng dụng hoàn chỉnh dựa trên MCP
-- Khám phá các xu hướng mới nổi và hướng đi tương lai trong công nghệ MCP
-- Áp dụng các thực hành tốt nhất trong các kịch bản phát triển thực tế
+Sau khi hoàn thành mô-đun này, bạn sẽ có thể:
 
-## Triển khai MCP trong thực tế
+- Phân tích các yêu cầu tích hợp trong hỗ trợ khách hàng, chăm sóc sức khỏe và tài chính.
+- Xây dựng và thực hành với một ứng dụng MCP có công cụ, tài nguyên và lời nhắc.
+- Phân biệt các khả năng của giao thức với chính sách của host, nhà cung cấp và ủy quyền.
+- Đánh giá một triển khai bên ngoài dựa trên nguồn thông tin và bằng chứng có thể thực thi.
+- Thiết kế các thử nghiệm về định tuyến, quản lý lời nhắc và tạo nội dung có bước rà soát.
 
-### Nghiên cứu trường hợp 1: Tự động hóa hỗ trợ khách hàng doanh nghiệp
+## Chạy ứng dụng học tập
 
-Một tập đoàn đa quốc gia đã triển khai giải pháp dựa trên MCP để chuẩn hóa tương tác AI trong các hệ thống hỗ trợ khách hàng của họ. Điều này cho phép họ:
+Bắt đầu với [mẫu Python](samples/python/README.md). Mẫu này chỉ dùng
+`mcp==2.3.0` SDK và dữ liệu tổng hợp. Không cần tài khoản, khóa API, tải mô hình,
+hồ sơ bệnh nhân, cơ sở dữ liệu hay tài nguyên trả phí.
 
-- Tạo giao diện thống nhất cho nhiều nhà cung cấp LLM
-- Duy trì quản lý prompt nhất quán giữa các phòng ban
-- Triển khai kiểm soát bảo mật và tuân thủ chặt chẽ
-- Dễ dàng chuyển đổi giữa các mô hình AI khác nhau dựa trên nhu cầu cụ thể
+Server [máy chủ](../../../07-LessonsfromEarlyAdoption/samples/python/server.py) cung cấp ba công cụ chỉ đọc, một tài nguyên,
+và một lời nhắc. Client [máy khách](../../../07-LessonsfromEarlyAdoption/samples/python/client.py) khởi chạy server thông qua
+đầu vào và đầu ra tiêu chuẩn (stdio)rồi khám phá các khả năng của server và gọi từng
+tính năng. Làm theo README của mẫu để chạy một lần, sau đó giữ kết quả JSON
+mở trong khi đọc các tình huống bên dưới. Nếu quá thời gian chờ khi khám phá, hãy xem phần khắc phục sự cố của
+mẫu và dùng các giá trị dự kiến được liệt kê để theo dõi các khái niệm trong lúc
+tìm hiểu lỗi.
 
-**Triển khai kỹ thuật:**
+Dùng một ngôn ngữ có thể chạy được giúp các bài học theo lĩnh vực dễ so sánh. Với các ngôn ngữ khác,
+hãy xem các bản triển khai hoạt động trong
+[mẫu C# có phiên bản](https://github.com/microsoft/mcp-for-beginners/tree/f2b321767b9f6197f950dc3e6ff5dd0b57542803/04-PracticalImplementation/samples/csharp)
+và [mẫu Java](https://github.com/microsoft/mcp-for-beginners/tree/f2b321767b9f6197f950dc3e6ff5dd0b57542803/04-PracticalImplementation/samples/java/containerapp).
+Đó là các tạo tác riêng của Mô-đun 04, không phải bản triển khai C#/và Java của
+các tình huống trong Mô-đun 07 này.
 
-```python
-# Triển khai máy chủ MCP bằng Python cho hỗ trợ khách hàng
-import logging
-import asyncio
-from modelcontextprotocol import create_server, ServerConfig
-from modelcontextprotocol.server import MCPServer
-from modelcontextprotocol.transports import create_http_transport
-from modelcontextprotocol.resources import ResourceDefinition
-from modelcontextprotocol.prompts import PromptDefinition
-from modelcontextprotocol.tool import ToolDefinition
+### Những thay đổi trong giao thức
 
-# Cấu hình ghi log
-logging.basicConfig(level=logging.INFO)
+Nhật ký thay đổi [2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+mô tả những thay đổi liên quan đến các ví dụ này. SDK xử lý các thông điệp giao thức để mã ứng dụng có thể tập trung vào công cụ và dữ liệu.
+mà ứng dụng cung cấp.
 
-async def main():
-    # Tạo cấu hình máy chủ
-    config = ServerConfig(
-        name="Enterprise Customer Support Server",
-        version="1.0.0",
-        description="MCP server for handling customer support inquiries"
-    )
-    
-    # Khởi tạo máy chủ MCP
-    server = create_server(config)
-    
-    # Đăng ký tài nguyên cơ sở tri thức
-    server.resources.register(
-        ResourceDefinition(
-            name="customer_kb",
-            description="Customer knowledge base documentation"
-        ),
-        lambda params: get_customer_documentation(params)
-    )
-    
-    # Đăng ký mẫu nhắc nhở
-    server.prompts.register(
-        PromptDefinition(
-            name="support_template",
-            description="Templates for customer support responses"
-        ),
-        lambda params: get_support_templates(params)
-    )
-    
-    # Đăng ký công cụ hỗ trợ
-    server.tools.register(
-        ToolDefinition(
-            name="ticketing",
-            description="Create and update support tickets"
-        ),
-        handle_ticketing_operations
-    )
-    
-    # Khởi động máy chủ với giao thức HTTP
-    transport = create_http_transport(port=8080)
-    await server.run(transport)
+- Các yêu cầu hiện đại đều tự chứa; không cần
+  `initialize`/`notifications/initialized` bắt tay hay phiên ở cấp giao thức.
+- `server/discover` quảng bá các phiên bản và khả năng được hỗ trợ.
+- Mỗi yêu cầu mang theo phiên bản giao thức và các khả năng của client trong `_meta`.
+  Kết quả có `resultType` để xác định loại của chúng. Với kết quả có thể lưu đệm,
+  `ttlMs` cho biết thời gian hiệu lực tính bằng mili giây và `cacheScope` nêu rõ
+  phản hồi dành cho công khai hay riêng tư.
+- Tài nguyên không tồn tại sẽ dùng mã JSON-RPC `-32602`; các phiên bản sửa đổi không được hỗ trợ sẽ dùng `-32022`.
+- Các yêu cầu Streamable HTTP cần có `Mcp-Method` và, nếu áp dụng, `Mcp-Name`.
+  Mẫu này dùng stdio và **không kiểm thử tiêu đề HTTP hay ủy quyền từ xa**.
+- Các ứng dụng mới không nên dùng Roots, Sampling hoặc Logging đã lỗi thời.
+  Hãy giữ các lệnh gọi nhà cung cấp mô hình trong ứng dụng và thông tin chẩn đoán stdio trên stderr.
 
-if __name__ == "__main__":
-    asyncio.run(main())
-```
+SDK xử lý các lớp bao. Chỉ riêng Python `Client(mode="2026-07-28")` không phải là
+bằng chứng về việc khám phá: chế độ đó khởi tạo một kết quả khám phá cục bộ. Mẫu này
+gửi yêu cầu khám phá đến tiến trình con một cách tường minh và sử dụng phản hồi đã được xác thực.
+SDK cũng có thể hỗ trợ các client cũ hơn; đây không phải ví dụ từ chối phiên bản cũ.
 
-**Kết quả:** Giảm 30% chi phí mô hình, cải thiện tính nhất quán phản hồi 45%, và tăng cường tuân thủ trong toàn bộ hoạt động toàn cầu.
+## Ba tình huống minh họa
 
-### Nghiên cứu trường hợp 2: Trợ lý chẩn đoán chăm sóc sức khỏe
+Đây là **các tình huống hư cấu dùng để đào tạo**, chứ không phải báo cáo về bất kỳ
+khách hàng nào, dù được nêu tên hay ẩn danh. Không có dữ liệu đo lường về giảm chi phí, cải thiện lâm sàng,
+tăng tốc độ triển khai hay chứng nhận tuân thủ nào làm cơ sở cho những tình huống này.
 
-Một nhà cung cấp dịch vụ chăm sóc sức khỏe đã phát triển hạ tầng MCP để tích hợp nhiều mô hình AI y tế chuyên ngành trong khi đảm bảo dữ liệu bệnh nhân nhạy cảm vẫn được bảo vệ:
+### Tình huống 1: Hỗ trợ khách hàng doanh nghiệp
 
-- Chuyển đổi linh hoạt giữa các mô hình y tế tổng quát và chuyên sâu
-- Kiểm soát quyền riêng tư và theo dõi kiểm toán nghiêm ngặt
-- Tích hợp với các hệ thống Hồ sơ Sức khỏe Điện tử (EHR) hiện có
-- Kỹ thuật prompt nhất quán cho thuật ngữ y học
+**Vấn đề:** Các nhóm hỗ trợ khác nhau muốn đưa ra câu trả lời nhất quán trong khi thử nghiệm
+các nhà cung cấp mô hình khác nhau. Kiến thức dùng chung không nên phụ thuộc vào dữ liệu huấn luyện của mô hình
+hoặc cấp cho mô hình quyền cập nhật tài khoản khách hàng.
 
-**Triển khai kỹ thuật:**
+**Thiết kế ứng dụng:** Đưa các bài viết hỗ trợ đã được phê duyệt vào một công cụ chỉ đọc,
+hiển thị các bản sửa đổi và cung cấp một lời nhắc rà soát có thể tái sử dụng. Host
+chọn mô hình và trình câu trả lời đề xuất cho người rà soát. Một công cụ ghi phiếu hỗ trợ riêng,
+nếu được bổ sung sau này, cần có chính sách ủy quyền và xác nhận riêng;
+lời nhắc yêu cầu phê duyệt không phải là cơ chế thực thi.
 
-```csharp
-// C# MCP host application implementation in healthcare application
-using Microsoft.Extensions.DependencyInjection;
-using ModelContextProtocol.SDK.Client;
-using ModelContextProtocol.SDK.Security;
-using ModelContextProtocol.SDK.Resources;
+**Thử nghiệm:** Trong kết quả của client, tìm `support`. Client gọi
+`lookup_support_article` với `topic="billing"`.
+Kết quả chứa bài viết `KB-DEMO-001`, bản sửa đổi, hướng dẫn cố định và
+`requires_human_review=true`. `account_access` Chủ đề này cảnh báo không yêu cầu
+mật khẩu hoặc mã thông báo truy cập. Các chủ đề không xác định sẽ tạo lỗi công cụ rõ ràng.
 
-public class DiagnosticAssistant
+Lời nhắc `review_support_response` bao gồm bài viết và bản sửa đổi đã chọn.
+Truy xuất lời nhắc không chạy mô hình hay gửi phản hồi cho khách hàng. Tài nguyên
+`training://scenarios` mô tả tập dữ liệu cố định và ranh giới dữ liệu.
+
+**Bài học:** MCP chuẩn hóa giao diện để truy cập ngữ cảnh đã được phê duyệt. Định tuyến mô hình,
+lưu trữ thông tin xác thực, cách ly bộ nhớ đệm, thực thi việc rà soát và quyền
+truy cập hệ thống phiếu hỗ trợ vẫn là trách nhiệm của ứng dụng. Chú giải công cụ chỉ là gợi ý,
+không phải biện pháp kiểm soát truy cập.
+
+**Bài tập thiết kế:** Đề xuất một khóa bộ nhớ đệm có chứa tenant, bản sửa đổi bài viết,
+ngữ cảnh ủy quyền và cấu hình mô hình. Giải thích cách việc thu hồi quyền truy cập
+làm mất hiệu lực các câu trả lời đã lưu đệm. Đừng lưu đệm văn bản khách hàng chỉ vì hai
+yêu cầu có vẻ giống nhau.
+
+**Đo lường trước khi tuyên bố có cải thiện:** Dùng cùng các câu hỏi tổng hợp và
+thang tiêu chí rà soát cho từng nhà cung cấp. Ghi riêng độ chính xác của câu trả lời, nguồn được trích dẫn,
+độ trễ, số token và dữ liệu giá thực tế. Mẫu này không gọi mô hình,
+nên không cung cấp bằng chứng về chi phí mô hình hay chất lượng phản hồi.
+
+### Tình huống 2: Tài liệu tham khảo y tế và sự rà soát của con người
+
+**Vấn đề:** Một nhóm lâm sàng muốn diễn tập việc rà soát các bản tóm tắt do AI tạo ra
+mà không để lộ dữ liệu bệnh nhân hoặc nhầm lẫn việc truy xuất tài liệu tham khảo với chẩn đoán.
+
+**Thiết kế ứng dụng:** Bắt đầu với một ca bệnh hư cấu cố định và nguồn gốc được nêu rõ.
+Một triển khai thực tế cần xác minh danh tính, ủy quyền ở cấp hồ sơ,
+quyền truy cập ở mức tối thiểu cần thiết, quy tắc lưu giữ và các sự kiện kiểm toán
+được bảo vệ phù hợp. Tổ chức chăm sóc sức khỏe phải tự đánh giá các yêu cầu pháp lý,
+lâm sàng và hợp đồng hiện hành; một thiết lập SDK không thể chứng nhận việc
+tuân thủ HIPAA.
+
+**Thử nghiệm:** Tìm `healthcare` trong kết quả của client. Client gọi
+`get_training_case` với `case_id="DEMO-001"` và trả về một
+quy trình hư cấu cùng ba bước rà soát: xác nhận dữ liệu cố định, đối chiếu với
+nguồn đã được phê duyệt và tìm người có chuyên môn lâm sàng rà soát cách diễn giải.
+Tính năng này không nhận triệu chứng, tiền sử, mã định danh bệnh nhân hay truy vấn tùy ý.
+Các mã ca bệnh khác và đối số bắt buộc bị thiếu đều gây lỗi.
+
+**Bài học:** Xác định ranh giới dữ liệu trước khi thêm một bộ kết nối đến hồ sơ sức khỏe điện tử
+(EHR) . Ví dụ này truy xuất tài liệu tham khảo dùng trong đào tạo; nó không
+chẩn đoán, đề xuất điều trị, tích hợp với EHR hay chứng minh hiệu quả lâm sàng.
+trên thực tế.
+
+**Bài tập thiết kế:** Vẽ ranh giới ủy quyền giữa host,
+server MCP và kho dữ liệu EHR. Quyết định nơi xác minh
+quyền truy cập trong **từng yêu cầu**. của chuyên gia gửi yêu cầu. Mô tả các sự kiện kiểm toán hữu ích mà không đưa
+văn bản bệnh nhân vào nhật ký chẩn đoán.
+
+**Đo lường trước khi tuyên bố có cải thiện:** Với các dữ liệu cố định tổng hợp được
+bác sĩ lâm sàng phê duyệt, hãy đánh giá độ trung thực với nguồn và thông tin bị lược bỏ. Ví dụ này không
+xác lập sự an toàn lâm sàng, hiệu quả trong thực tế hay tuân thủ pháp luật: chưa có
+nghiên cứu lâm sàng, triển khai thực tế hay đánh giá tuân thủ nào được thực hiện.
+
+### Tình huống 3: Tính toán rủi ro tài chính
+
+**Vấn đề:** Nhiều phòng ban cần một phép tính có thể tái lập, với các đầu vào rõ ràng
+và công thức có thể truy vết, thay vì các con số do mô hình tạo ra mà chưa được rà soát.
+
+**Thiết kế ứng dụng:** Giữ các phép tính xác định trong mã ứng dụng.
+Cung cấp đầu vào có giới hạn và đầu ra có cấu trúc thông qua MCP. Phiên bản công thức
+độc lập với giao thức và lưu giữ đủ thông tin nguồn gốc để rà soát.
+
+**Thử nghiệm:** Tìm `finance` trong kết quả của client. Client gọi
+`estimate_demo_expected_loss` với các đối số dạng chuỗi sau:
+
+```json
 {
-    private readonly MCPHostClient _mcpClient;
-    private readonly PatientContext _patientContext;
-    
-    public DiagnosticAssistant(PatientContext patientContext)
-    {
-        _patientContext = patientContext;
-        
-        // Configure MCP client with healthcare-specific settings
-        var clientOptions = new ClientOptions
-        {
-            Name = "Healthcare Diagnostic Assistant",
-            Version = "1.0.0",
-            Security = new SecurityOptions
-            {
-                Encryption = EncryptionLevel.Medical,
-                AuditEnabled = true
-            }
-        };
-        
-        _mcpClient = new MCPHostClientBuilder()
-            .WithOptions(clientOptions)
-            .WithTransport(new HttpTransport("https://healthcare-mcp.example.org"))
-            .WithAuthentication(new HIPAACompliantAuthProvider())
-            .Build();
-    }
-    
-    public async Task<DiagnosticSuggestion> GetDiagnosticAssistance(
-        string symptoms, string patientHistory)
-    {
-        // Create request with appropriate resources and tool access
-        var resourceRequest = new ResourceRequest
-        {
-            Name = "patient_records",
-            Parameters = new Dictionary<string, object>
-            {
-                ["patientId"] = _patientContext.PatientId,
-                ["requestingProvider"] = _patientContext.ProviderId
-            }
-        };
-        
-        // Request diagnostic assistance using appropriate prompt
-        var response = await _mcpClient.SendPromptRequestAsync(
-            promptName: "diagnostic_assistance",
-            parameters: new Dictionary<string, object>
-            {
-                ["symptoms"] = symptoms,
-                patientHistory = patientHistory,
-                relevantGuidelines = _patientContext.GetRelevantGuidelines()
-            });
-            
-        return DiagnosticSuggestion.FromMCPResponse(response);
-    }
+  "exposure_usd": "1000.00",
+  "default_probability": "0.02",
+  "recovery_rate": "0.40"
 }
 ```
 
-**Kết quả:** Cải thiện đề xuất chẩn đoán cho bác sĩ trong khi duy trì tuân thủ đầy đủ HIPAA và giảm đáng kể việc chuyển đổi ngữ cảnh giữa các hệ thống.
-
-### Nghiên cứu trường hợp 3: Phân tích rủi ro dịch vụ tài chính
-
-Một tổ chức tài chính đã triển khai MCP để chuẩn hóa quy trình phân tích rủi ro của họ giữa các phòng ban khác nhau:
-
-- Tạo giao diện thống nhất cho các mô hình rủi ro tín dụng, phát hiện gian lận và rủi ro đầu tư
-- Triển khai kiểm soát truy cập chặt chẽ và quản lý phiên bản mô hình
-- Đảm bảo kiểm toán được tất cả các khuyến nghị AI
-- Duy trì định dạng dữ liệu nhất quán trên các hệ thống đa dạng
-
-**Triển khai kỹ thuật:**
-
-```java
-// Máy chủ MCP Java cho đánh giá rủi ro tài chính
-import org.mcp.server.*;
-import org.mcp.security.*;
-
-public class FinancialRiskMCPServer {
-    public static void main(String[] args) {
-        // Tạo máy chủ MCP với các tính năng tuân thủ tài chính
-        MCPServer server = new MCPServerBuilder()
-            .withModelProviders(
-                new ModelProvider("risk-assessment-primary", new AzureOpenAIProvider()),
-                new ModelProvider("risk-assessment-audit", new LocalLlamaProvider())
-            )
-            .withPromptTemplateDirectory("./compliance/templates")
-            .withAccessControls(new SOCCompliantAccessControl())
-            .withDataEncryption(EncryptionStandard.FINANCIAL_GRADE)
-            .withVersionControl(true)
-            .withAuditLogging(new DatabaseAuditLogger())
-            .build();
-            
-        server.addRequestValidator(new FinancialDataValidator());
-        server.addResponseFilter(new PII_RedactionFilter());
-        
-        server.start(9000);
-        
-        System.out.println("Financial Risk MCP Server running on port 9000");
-    }
-}
-```
-
-**Kết quả:** Tăng cường tuân thủ quy định, rút ngắn chu kỳ triển khai mô hình 40%, và cải thiện tính nhất quán của đánh giá rủi ro giữa các phòng ban.
-
-### Nghiên cứu trường hợp 4: Máy chủ MCP Playwright Microsoft cho tự động hóa trình duyệt
-
-Microsoft đã phát triển [máy chủ MCP Playwright](https://github.com/microsoft/playwright-mcp) để cho phép tự động hóa trình duyệt bảo mật, chuẩn hóa qua Model Context Protocol. Máy chủ sẵn sàng sản xuất này cho phép các tác nhân AI và LLM tương tác với trình duyệt web theo cách có kiểm soát, có thể kiểm toán và mở rộng — hỗ trợ các trường hợp sử dụng như kiểm thử web tự động, trích xuất dữ liệu và quy trình làm việc đầu-cuối.
-
-> **🎯 Công cụ sẵn sàng sản xuất**
->
-> Nghiên cứu trường hợp này trình bày một máy chủ MCP thực tế bạn có thể sử dụng ngay hôm nay! Tìm hiểu thêm về Máy chủ MCP Playwright và 9 máy chủ MCP Microsoft sẵn sàng sản xuất khác trong [**Hướng dẫn máy chủ MCP Microsoft**](microsoft-mcp-servers.md#8--playwright-mcp-server).
-
-**Tính năng chính:**
-- Cung cấp khả năng tự động hóa trình duyệt (điều hướng, điền biểu mẫu, chụp ảnh màn hình, v.v.) dưới dạng công cụ MCP
-- Triển khai kiểm soát truy cập nghiêm ngặt và sandbox để ngăn hành động trái phép
-- Cung cấp nhật ký kiểm toán chi tiết cho tất cả tương tác trình duyệt
-- Hỗ trợ tích hợp với Azure OpenAI và các nhà cung cấp LLM khác để tự động hóa do tác nhân điều khiển
-- Cung cấp sức mạnh cho Tác nhân Coding của GitHub Copilot với khả năng duyệt web
-
-**Triển khai kỹ thuật:**
-
-```typescript
-// TypeScript: Đăng ký các công cụ tự động hóa trình duyệt Playwright trong một máy chủ MCP
-import { createServer, ToolDefinition } from 'modelcontextprotocol';
-import { launch } from 'playwright';
-
-const server = createServer({
-  name: 'Playwright MCP Server',
-  version: '1.0.0',
-  description: 'MCP server for browser automation using Playwright'
-});
-
-// Đăng ký một công cụ để điều hướng đến URL và chụp ảnh màn hình
-server.tools.register(
-  new ToolDefinition({
-    name: 'navigate_and_screenshot',
-    description: 'Navigate to a URL and capture a screenshot',
-    parameters: {
-      url: { type: 'string', description: 'The URL to visit' }
-    }
-  }),
-  async ({ url }) => {
-    const browser = await launch();
-    const page = await browser.newPage();
-    await page.goto(url);
-    const screenshot = await page.screenshot();
-    await browser.close();
-    return { screenshot };
-  }
-);
-
-// Khởi động máy chủ MCP
-server.listen(8080);
-```
-
-**Kết quả:**
-
-- Cho phép tự động hóa trình duyệt an toàn, có lập trình cho các tác nhân AI và LLM
-- Giảm nỗ lực kiểm thử thủ công và cải thiện phạm vi kiểm thử cho ứng dụng web
-- Cung cấp khung tái sử dụng và mở rộng cho việc tích hợp công cụ dựa trên trình duyệt trong môi trường doanh nghiệp
-- Cung cấp sức mạnh cho khả năng duyệt web của GitHub Copilot
-
-**Tài liệu tham khảo:**
-
-- [Kho lưu trữ GitHub Máy chủ MCP Playwright](https://github.com/microsoft/playwright-mcp)
-- [Giải pháp AI và Tự động hóa Microsoft](https://azure.microsoft.com/en-us/products/ai-services/)
-
-### Nghiên cứu trường hợp 5: Azure MCP – Model Context Protocol cấp doanh nghiệp như một dịch vụ
-
-Máy chủ Azure MCP ([https://aka.ms/azmcp](https://aka.ms/azmcp)) là triển khai MCP cấp doanh nghiệp được Microsoft quản lý, thiết kế để cung cấp khả năng máy chủ MCP mở rộng, bảo mật và tuân thủ như một dịch vụ đám mây. Azure MCP giúp các tổ chức nhanh chóng triển khai, quản lý và tích hợp các máy chủ MCP với các dịch vụ AI, dữ liệu và bảo mật của Azure, giảm gánh nặng vận hành và thúc đẩy ứng dụng AI.
-
-> **🎯 Công cụ sẵn sàng sản xuất**
->
-> Đây là máy chủ MCP thực tế bạn có thể sử dụng ngay hôm nay! Tìm hiểu thêm về Máy chủ MCP Microsoft Foundry trong [**Hướng dẫn máy chủ MCP Microsoft**](microsoft-mcp-servers.md).
-
-
-- Máy chủ MCP được quản lý hoàn toàn với khả năng mở rộng, giám sát và bảo mật tích hợp
-- Tích hợp gốc với Azure OpenAI, Azure AI Search và các dịch vụ Azure khác
-- Xác thực và ủy quyền doanh nghiệp qua Microsoft Entra ID
-- Hỗ trợ công cụ tùy chỉnh, mẫu prompt và kết nối tài nguyên
-- Tuân thủ các yêu cầu bảo mật và quy định doanh nghiệp
-
-**Triển khai kỹ thuật:**
-
-```yaml
-# Example: Azure MCP server deployment configuration (YAML)
-apiVersion: mcp.microsoft.com/v1
-kind: McpServer
-metadata:
-  name: enterprise-mcp-server
-spec:
-  modelProviders:
-    - name: azure-openai
-      type: AzureOpenAI
-      endpoint: https://<your-openai-resource>.openai.azure.com/
-      apiKeySecret: <your-azure-keyvault-secret>
-  tools:
-    - name: document_search
-      type: AzureAISearch
-      endpoint: https://<your-search-resource>.search.windows.net/
-      apiKeySecret: <your-azure-keyvault-secret>
-  authentication:
-    type: EntraID
-    tenantId: <your-tenant-id>
-  monitoring:
-    enabled: true
-    logAnalyticsWorkspace: <your-log-analytics-id>
-```
-
-**Kết quả:**  
-- Rút ngắn thời gian đưa giá trị vào dự án AI doanh nghiệp nhờ cung cấp nền tảng máy chủ MCP sẵn sàng sử dụng và tuân thủ
-- Đơn giản hóa tích hợp LLM, công cụ và nguồn dữ liệu doanh nghiệp
-- Tăng cường bảo mật, khả năng quan sát và hiệu quả vận hành cho các khối lượng công việc MCP
-- Cải thiện chất lượng mã với các thực hành tốt nhất của Azure SDK và mẫu xác thực hiện hành
-
-**Tài liệu tham khảo:**  
-- [Tài liệu Azure MCP](https://aka.ms/azmcp)
-- [Kho lưu trữ máy chủ Azure MCP trên GitHub](https://github.com/Azure/azure-mcp)
-- [Dịch vụ AI Azure](https://azure.microsoft.com/en-us/products/ai-services/)
-- [Trung tâm MCP Microsoft](https://mcp.azure.com)
-
-## Nghiên cứu trường hợp 6: NLWeb 
-MCP (Model Context Protocol) là một giao thức mới nổi dành cho Chatbot và trợ lý AI tương tác với các công cụ. Mỗi phiên bản NLWeb cũng là một máy chủ MCP, hỗ trợ một phương thức cốt lõi, ask, được sử dụng để hỏi một trang web một câu hỏi bằng ngôn ngữ tự nhiên. Phản hồi trả về tận dụng schema.org, một từ vựng được sử dụng rộng rãi để mô tả dữ liệu web. Nói một cách đơn giản, MCP là NLWeb như Http là với HTML. NLWeb kết hợp các giao thức, định dạng Schema.org và mã mẫu giúp các trang web nhanh chóng tạo ra các điểm cuối này, mang lại lợi ích cho cả con người qua giao diện trò chuyện và máy móc qua tương tác tác nhân-tác nhân tự nhiên.
-
-Có hai thành phần riêng biệt trong NLWeb.
-- Một giao thức, rất đơn giản để bắt đầu, để giao tiếp với một trang web bằng ngôn ngữ tự nhiên và một định dạng, tận dụng json và schema.org cho câu trả lời trả về. Xem tài liệu về REST API để biết thêm chi tiết.
-- Một triển khai đơn giản của (1) tận dụng đánh dấu hiện có, dành cho các trang có thể được trừu tượng như danh sách các mục (sản phẩm, công thức nấu ăn, điểm tham quan, nhận xét, v.v.). Kết hợp với một bộ widget giao diện người dùng, các trang có thể dễ dàng cung cấp giao diện trò chuyện cho nội dung của họ. Xem tài liệu về Life of a chat query để biết thêm chi tiết về cách hoạt động này.
- 
-**Tài liệu tham khảo:**  
-- [Tài liệu Azure MCP](https://aka.ms/azmcp)
-- [NLWeb](https://github.com/microsoft/NlWeb)
+Công thức minh họa là mức độ rủi ro nhân với xác suất vỡ nợ,
+rồi nhân với một trừ đi tỷ lệ thu hồi. Tổn thất kỳ vọng là `"12.00"` USD.
+Kết quả bao gồm các chuỗi đầu vào, `formula_version="demo-el-v1"`,
+`synthetic=true`, và một giới hạn nêu rõ đây không phải mô hình rủi ro
+được hiệu chỉnh hay lời khuyên tài chính.
 
-### Nghiên cứu trường hợp 7: Máy chủ MCP Microsoft Foundry – Tích hợp tác nhân AI doanh nghiệp
-
-Máy chủ MCP Microsoft Foundry cho thấy cách MCP có thể được sử dụng để điều phối và quản lý các tác nhân AI và quy trình làm việc trong môi trường doanh nghiệp. Bằng cách tích hợp MCP với Microsoft Foundry, các tổ chức có thể chuẩn hóa tương tác tác nhân, tận dụng quản lý quy trình làm việc của Foundry, và đảm bảo triển khai bảo mật, mở rộng quy mô.
+Số tiền là chuỗi thập phân từ 0 đến `999999999.99`, với tối đa hai
+chữ số thập phân. Xác suất và tỷ lệ thu hồi nằm trong khoảng từ 0 đến 1, với
+tối đa bốn chữ số thập phân. Ký hiệu khoa học, giá trị không hữu hạn và
+đầu vào ngoài phạm vi đều bị từ chối. `Decimal` Phép tính
+tránh sai lệch dấu phẩy động nhị phân; số tiền cuối cùng được làm tròn đến xu theo quy tắc nửa lên.
 
-> **🎯 Công cụ sẵn sàng sản xuất**
->
-> Đây là máy chủ MCP thực tế bạn có thể sử dụng ngay hôm nay! Tìm hiểu thêm về Máy chủ MCP Microsoft Foundry trong [**Hướng dẫn máy chủ MCP Microsoft**](microsoft-mcp-servers.md#9--microsoft-foundry-mcp-server).
+**Bài học:** Một công thức có thể tái lập không chứng minh được việc hiệu chỉnh mô hình,
+tính công bằng, sự phê duyệt của cơ quan quản lý hay tính phù hợp cho vay hoặc đầu tư.
+Những điều đó cần có bằng chứng và cơ chế quản trị độc lập.
 
-**Tính năng chính:**
-- Truy cập toàn diện vào hệ sinh thái AI của Azure, bao gồm danh mục mô hình và quản lý triển khai
-- Lập chỉ mục kiến thức với Azure AI Search cho các ứng dụng RAG
-- Công cụ đánh giá hiệu suất mô hình AI và đảm bảo chất lượng
-- Tích hợp với Microsoft Foundry Catalog và Labs cho các mô hình nghiên cứu tiên tiến
-- Quản lý và đánh giá tác nhân cho các kịch bản sản xuất
-
-**Kết quả:**
-- Prototype nhanh và giám sát quy trình tác nhân AI hiệu quả
-- Tích hợp liền mạch với các dịch vụ AI Azure cho các kịch bản nâng cao
-- Giao diện thống nhất để xây dựng, triển khai và giám sát pipeline tác nhân
-- Cải thiện bảo mật, tuân thủ và hiệu quả vận hành cho doanh nghiệp
-- Thúc đẩy ứng dụng AI nhanh chóng trong khi kiểm soát các quy trình phức tạp do tác nhân điều khiển
+**Bài tập thiết kế:** Thêm phiên bản công thức thứ hai bằng dữ liệu cố định tổng hợp.
+Yêu cầu chọn phiên bản rõ ràng và có các trường hợp hồi quy tại ranh giới làm tròn.
+Giải thích cách kiểm toán viên phân biệt công thức thay đổi với đầu vào thay đổi.
 
-**Tài liệu tham khảo:**
-- [Kho lưu trữ GitHub Máy chủ MCP Microsoft Foundry](https://github.com/azure-ai-foundry/mcp-foundry)
-- [Tích hợp Azure AI Agents với MCP (Blog Microsoft Foundry)](https://devblogs.microsoft.com/foundry/integrating-azure-ai-agents-mcp/)
+**Đo lường trước khi tuyên bố có cải thiện:** Kiểm tra các kết quả đã biết, trường hợp biên
+và hành vi từ chối. Các bài kiểm thử xác minh phép tính và hành vi giao vận,
+không xác minh độ chính xác của dự báo rủi ro, khả năng phát hiện gian lận hay việc tuân thủ quy định.
 
-### Nghiên cứu trường hợp 8: Foundry MCP Playground – Thử nghiệm và chế tạo nguyên mẫu
+## Tìm hiểu từ các dự án bên ngoài đã được ghi nhận
 
-Foundry MCP Playground cung cấp môi trường sẵn sàng sử dụng để thử nghiệm với các máy chủ MCP và tích hợp Microsoft Foundry. Các nhà phát triển có thể nhanh chóng chế tạo nguyên mẫu, kiểm thử và đánh giá mô hình AI và quy trình tác nhân sử dụng tài nguyên từ Microsoft Foundry Catalog và Labs. Playground đơn giản hóa việc thiết lập, cung cấp các dự án mẫu và hỗ trợ phát triển hợp tác, giúp dễ dàng khám phá các thực hành tốt nhất và kịch bản mới với chi phí thấp. Nó đặc biệt hữu ích cho các nhóm muốn xác thực ý tưởng, chia sẻ thử nghiệm và tăng tốc học hỏi mà không cần hạ tầng phức tạp. Bằng cách hạ thấp rào cản gia nhập, playground giúp thúc đẩy đổi mới và đóng góp cộng đồng trong hệ sinh thái MCP và Microsoft Foundry.
+Đọc [hướng dẫn về server MCP của Microsoft](microsoft-mcp-servers.md) để xem các nguồn,
+giới hạn thiết lập và trạng thái tương thích của từng server. Một kho lưu trữ công khai
+hoặc trang web có thể truy cập không chứng minh được `2026-07-28` khả năng tương thích trên dây.
 
-**Tài liệu tham khảo:**
+### Tự động hóa trình duyệt với Playwright MCP
 
-- [Kho lưu trữ GitHub Foundry MCP Playground](https://github.com/azure-ai-foundry/foundry-mcp-playground)
+Mã nguồn [Playwright MCP](https://github.com/microsoft/playwright-mcp/blob/1c3292069e5e04b6f206734eaa64464c6fc10cea/README.md)
+mô tả các công cụ trình duyệt sử dụng ảnh chụp khả năng truy cập có cấu trúc.
+Ảnh chụp khả năng truy cập biểu diễn các phần tử có thể truy cập trên trang
+và mối quan hệ giữa chúng dưới dạng dữ liệu có cấu trúc.
+Hãy dùng bản triển khai của nhà phát hành thay vì tự dựng lại bằng một
+API `createServer` do mình tưởng tượng ra.
 
-### Nghiên cứu trường hợp 9: Máy chủ MCP Microsoft Learn Docs – Truy cập tài liệu hỗ trợ AI
+Để thử nghiệm học tập, hãy dùng hồ sơ trình duyệt cô lập và một trang cục bộ dùng một lần.
+Trước tiên, yêu cầu điều hướng và kiểm tra, sau đó đối chiếu mọi
+bài kiểm thử được tạo với các xác nhận rõ ràng. Coi nội dung trang là đầu vào không đáng tin cậy.
+Quyền truy cập trình duyệt có thể để lộ thông tin xác thực và thực hiện thao tác ghi; bản thân MCP không
+cách ly trình duyệt hay khiến mọi tương tác đều có thể kiểm toán.
 
-Máy chủ MCP Microsoft Learn Docs là dịch vụ đám mây cung cấp trợ lý AI truy cập thời gian thực vào tài liệu chính thức của Microsoft qua Model Context Protocol. Máy chủ sẵn sàng sản xuất này kết nối với hệ sinh thái Microsoft Learn toàn diện và cho phép tìm kiếm ngữ nghĩa trên tất cả các nguồn chính thức của Microsoft.
+Trước khi dựa vào Playwright MCP, hãy kiểm tra các phiên bản giao thức được hỗ trợ và
+hành vi trình duyệt của phiên bản bạn dùng; đo lường riêng
+tác động đến năng suất.
 
-> **🎯 Công cụ sẵn sàng sản xuất**
->
-> Đây là máy chủ MCP thực tế bạn có thể sử dụng ngay hôm nay! Tìm hiểu thêm về Máy chủ MCP Microsoft Learn Docs trong [**Hướng dẫn máy chủ MCP Microsoft**](microsoft-mcp-servers.md#1--microsoft-learn-docs-mcp-server).
+### Azure MCP và dịch vụ lưu trữ là hai mối quan tâm khác nhau
 
-**Tính năng chính:**
-- Truy cập thời gian thực vào tài liệu chính thức của Microsoft, tài liệu Azure và tài liệu Microsoft 365
-- Năng lực tìm kiếm ngữ nghĩa nâng cao hiểu được ngữ cảnh và ý định
-- Thông tin luôn cập nhật khi nội dung Microsoft Learn được xuất bản
-- Bao phủ toàn diện Microsoft Learn, tài liệu Azure và nguồn Microsoft 365
-- Trả về tối đa 10 đoạn nội dung chất lượng cao cùng tiêu đề bài viết và URL
+Tệp [README của Azure MCP](https://github.com/microsoft/mcp/blob/8806958dde090bd85d11f4a27c3bb5f2bed37db6/servers/Azure.Mcp.Server/README.md)
+mô tả các công cụ dành cho dịch vụ Azure và các tùy chọn lưu trữ từ xa riêng biệt.
+Azure MCP Server không đồng nghĩa với dịch vụ lưu trữ được quản lý cho các ứng dụng MCP tùy ý.
+Nếu chọn triển khai, hãy dùng các mẫu triển khai đã được ghi nhận;
+bài học này không có tài nguyên tùy chỉnh `mcp.microsoft.com/v1` có thể chạy được.
 
-**Tại sao nó quan trọng:**
-- Giải quyết vấn đề "kiến thức AI lỗi thời" cho các công nghệ Microsoft
-- Đảm bảo trợ lý AI có quyền truy cập vào các tính năng mới nhất của .NET, C#, Azure và Microsoft 365
-- Cung cấp thông tin chính thống, từ nguồn đầu tiên cho việc tạo mã chính xác
-- Quan trọng với các nhà phát triển làm việc với công nghệ Microsoft phát triển nhanh
+Khi thử nghiệm, hãy xác định một thao tác chỉ đọc và vai trò có ít đặc quyền nhất
+mà thao tác đó cần trước khi kết nối tài khoản. Đừng bật các thao tác ghi
+chỉ để khám phá danh mục.
 
-**Kết quả:**
-- Cải thiện rõ rệt độ chính xác của mã do AI tạo ra cho các công nghệ Microsoft
-- Giảm thời gian tìm kiếm tài liệu và thực tiễn tốt nhất hiện hành
-- Tăng năng suất nhà phát triển với truy xuất tài liệu có nhận thức ngữ cảnh
-- Tích hợp liền mạch với quy trình phát triển mà không rời khỏi IDE
+Hãy kiểm tra quyền truy cập dịch vụ Azure, triển khai, cấu hình danh tính, ranh giới
+quyền trên đám mây và các phiên bản giao thức phù hợp với môi trường của bạn.
 
-**Tài liệu tham khảo:**
-- [Kho lưu trữ GitHub Máy chủ MCP Microsoft Learn Docs](https://github.com/MicrosoftDocs/mcp)
-- [Tài liệu Microsoft Learn](https://learn.microsoft.com/)
-
-## Các dự án thực hành
-
-### Dự án 1: Xây dựng máy chủ MCP đa nhà cung cấp
-
-**Mục tiêu:** Tạo một máy chủ MCP có thể chuyển hướng yêu cầu đến nhiều nhà cung cấp mô hình AI dựa trên tiêu chí cụ thể.
-
-**Yêu cầu:**
-
-- Hỗ trợ ít nhất ba nhà cung cấp mô hình khác nhau (ví dụ: OpenAI, Anthropic, mô hình cục bộ)
-- Triển khai cơ chế định tuyến dựa trên siêu dữ liệu yêu cầu
-- Tạo hệ thống cấu hình quản lý thông tin đăng nhập nhà cung cấp
-- Thêm bộ nhớ đệm để tối ưu hiệu suất và chi phí
-- Xây dựng bảng điều khiển đơn giản để giám sát sử dụng
-
-**Các bước triển khai:**
-
-1. Thiết lập hạ tầng máy chủ MCP cơ bản
-2. Triển khai adapter nhà cung cấp cho mỗi dịch vụ mô hình AI
-3. Tạo logic định tuyến dựa trên thuộc tính yêu cầu
-4. Thêm cơ chế bộ nhớ đệm cho các yêu cầu thường xuyên
-5. Phát triển bảng điều khiển giám sát
-6. Kiểm thử với các mẫu yêu cầu khác nhau
-
-**Công nghệ:** Chọn từ Python (.NET/Java/Python tùy theo sở thích), Redis cho bộ nhớ đệm và khung web đơn giản cho bảng điều khiển.
-
-### Dự án 2: Hệ thống quản lý prompt doanh nghiệp
-
-**Mục tiêu:** Phát triển hệ thống dựa trên MCP để quản lý, phiên bản hóa và triển khai các mẫu prompt trong toàn tổ chức.
-
-**Yêu cầu:**
-
-
-- Tạo một kho lưu trữ tập trung cho các mẫu lệnh nhắc
-- Triển khai hệ thống phiên bản và quy trình phê duyệt
-- Xây dựng khả năng kiểm thử mẫu với các đầu vào mẫu
-- Phát triển các kiểm soát truy cập dựa trên vai trò
-- Tạo API để truy xuất và triển khai mẫu
-
-**Các bước triển khai:**
-
-1. Thiết kế sơ đồ cơ sở dữ liệu cho việc lưu trữ mẫu
-2. Tạo API cốt lõi cho các thao tác CRUD với mẫu
-3. Triển khai hệ thống quản lý phiên bản
-4. Xây dựng quy trình phê duyệt
-5. Phát triển khung kiểm thử
-6. Tạo giao diện web đơn giản để quản lý
-7. Tích hợp với máy chủ MCP
-
-**Công nghệ:** Lựa chọn framework backend, cơ sở dữ liệu SQL hoặc NoSQL, và framework frontend cho giao diện quản lý của bạn.
-
-### Dự án 3: Nền tảng Tạo Nội dung Dựa trên MCP
-
-**Mục tiêu:** Xây dựng nền tảng tạo nội dung tận dụng MCP để cung cấp kết quả nhất quán cho các loại nội dung khác nhau.
-
-**Yêu cầu:**
-
-- Hỗ trợ nhiều định dạng nội dung (bài blog, mạng xã hội, bản sao marketing)
-- Triển khai tạo nội dung dựa trên mẫu với các tùy chọn tùy chỉnh
-- Tạo hệ thống đánh giá và phản hồi nội dung
-- Theo dõi các chỉ số hiệu suất nội dung
-- Hỗ trợ quản lý phiên bản và lặp lại nội dung
-
-**Các bước triển khai:**
-
-1. Thiết lập cơ sở hạ tầng khách MCP
-2. Tạo mẫu cho từng loại nội dung khác nhau
-3. Xây dựng luồng tạo nội dung
-4. Triển khai hệ thống đánh giá
-5. Phát triển hệ thống theo dõi các chỉ số
-6. Tạo giao diện người dùng cho quản lý mẫu và tạo nội dung
-
-**Công nghệ:** Ngôn ngữ lập trình bạn ưa thích, framework web và hệ thống cơ sở dữ liệu.
-
-## Hướng Đi Tương Lai cho Công Nghệ MCP
-
-### Xu Hướng Mới Nổi
-
-1. **MCP Đa phương thức**
-   - Mở rộng MCP để chuẩn hóa tương tác với mô hình hình ảnh, âm thanh và video
-   - Phát triển năng lực suy luận đa phương thức
-   - Định dạng lệnh nhắc tiêu chuẩn cho các phương thức khác nhau
-
-2. **Cơ sở hạ tầng MCP Liên kết**
-   - Mạng MCP phân phối có thể chia sẻ tài nguyên giữa các tổ chức
-   - Giao thức tiêu chuẩn để chia sẻ mô hình an toàn
-   - Kỹ thuật tính toán bảo vệ quyền riêng tư
-
-3. **Chợ MCP**
-   - Hệ sinh thái chia sẻ và thương mại hóa các mẫu và plugin MCP
-   - Quy trình đảm bảo chất lượng và chứng nhận
-   - Tích hợp với các chợ mô hình
-
-4. **MCP cho Edge Computing**
-   - Điều chỉnh tiêu chuẩn MCP cho các thiết bị edge hạn chế tài nguyên
-   - Giao thức tối ưu cho môi trường băng thông thấp
-   - Triển khai MCP chuyên biệt cho hệ sinh thái IoT
-
-5. **Khung Pháp lý**
-   - Phát triển các tiện ích MCP cho tuân thủ quy định
-   - Sổ kiểm toán tiêu chuẩn và giao diện giải thích
-   - Tích hợp với các khung quản trị AI mới nổi
-
-### Giải Pháp MCP từ Microsoft
-
-Microsoft và Azure đã phát triển một số kho mã nguồn mở để hỗ trợ nhà phát triển triển khai MCP trong nhiều kịch bản:
-
-#### Tổ chức Microsoft
-
-1. [playwright-mcp](https://github.com/microsoft/playwright-mcp) - Máy chủ MCP Playwright cho tự động hóa và kiểm thử trình duyệt
-2. [files-mcp-server](https://github.com/microsoft/files-mcp-server) - Triển khai máy chủ MCP OneDrive để kiểm thử cục bộ và đóng góp cộng đồng
-3. [NLWeb](https://github.com/microsoft/NlWeb) - NLWeb là tập hợp các giao thức mở và công cụ nguồn mở liên quan, tập trung chủ yếu vào việc thiết lập lớp nền tảng cho Web AI
-
-#### Tổ chức Azure-Samples
-
-1. [mcp](https://github.com/Azure-Samples/mcp) - Liên kết đến các mẫu, công cụ và tài nguyên để xây dựng và tích hợp máy chủ MCP trên Azure với nhiều ngôn ngữ
-2. [mcp-auth-servers](https://github.com/Azure-Samples/mcp-auth-servers) - Máy chủ MCP tham khảo minh họa xác thực theo đặc tả Model Context Protocol hiện hành
-3. [remote-mcp-functions](https://github.com/Azure-Samples/remote-mcp-functions) - Trang đích cho triển khai máy chủ MCP từ xa trong Azure Functions với liên kết tới các kho mã theo ngôn ngữ
-4. [remote-mcp-functions-python](https://github.com/Azure-Samples/remote-mcp-functions-python) - Mẫu khởi động nhanh để xây dựng và triển khai máy chủ MCP từ xa tùy chỉnh sử dụng Azure Functions với Python
-5. [remote-mcp-functions-dotnet](https://github.com/Azure-Samples/remote-mcp-functions-dotnet) - Mẫu khởi động nhanh để xây dựng và triển khai máy chủ MCP từ xa tùy chỉnh sử dụng Azure Functions với .NET/C#
-6. [remote-mcp-functions-typescript](https://github.com/Azure-Samples/remote-mcp-functions-typescript) - Mẫu khởi động nhanh để xây dựng và triển khai máy chủ MCP từ xa tùy chỉnh sử dụng Azure Functions với TypeScript
-7. [remote-mcp-apim-functions-python](https://github.com/Azure-Samples/remote-mcp-apim-functions-python) - Azure API Management như Cổng AI đến máy chủ MCP từ xa sử dụng Python
-8. [AI-Gateway](https://github.com/Azure-Samples/AI-Gateway) - Thí nghiệm APIM ❤️ AI bao gồm các khả năng MCP, tích hợp với Azure OpenAI và AI Foundry
-
-Các kho mã này cung cấp các triển khai, mẫu, và tài nguyên khác nhau để làm việc với Model Context Protocol trên nhiều ngôn ngữ lập trình và dịch vụ Azure khác nhau. Chúng bao phủ nhiều trường hợp dùng từ các triển khai máy chủ cơ bản đến xác thực, triển khai đám mây và tình huống tích hợp doanh nghiệp.
-
-#### Thư mục Tài nguyên MCP
-
-Thư mục [MCP Resources](https://github.com/microsoft/mcp/tree/main/Resources) trong kho chính thức Microsoft MCP cung cấp bộ sưu tập chọn lọc các tài nguyên mẫu, mẫu lệnh nhắc, và định nghĩa công cụ để sử dụng với các máy chủ Model Context Protocol. Thư mục này được thiết kế để giúp các nhà phát triển nhanh chóng bắt đầu với MCP bằng cách cung cấp các khối xây dựng tái sử dụng và ví dụ thực hành tốt nhất cho:
-
-- **Mẫu Lệnh Nhắc:** Mẫu lệnh nhắc sẵn sàng sử dụng cho các tác vụ và kịch bản AI phổ biến, có thể điều chỉnh cho các triển khai máy chủ MCP của bạn.
-- **Định nghĩa Công Cụ:** Ví dụ sơ đồ công cụ và siêu dữ liệu để chuẩn hóa tích hợp và gọi công cụ trên các máy chủ MCP khác nhau.
-- **Mẫu Tài Nguyên:** Định nghĩa tài nguyên ví dụ để kết nối với nguồn dữ liệu, API và dịch vụ bên ngoài trong khung MCP.
-- **Triển khai Tham Chiếu:** Các mẫu thực tế minh họa cách cấu trúc và tổ chức tài nguyên, lệnh nhắc và công cụ trong các dự án MCP thực tế.
-
-Các tài nguyên này tăng tốc phát triển, thúc đẩy tiêu chuẩn hóa, và giúp đảm bảo thực hành tốt nhất khi xây dựng và triển khai giải pháp dựa trên MCP.
-
-#### Thư mục Tài nguyên MCP
-
-- [MCP Resources (Mẫu Lệnh Nhắc, Công Cụ và Định nghĩa Tài Nguyên)](https://github.com/microsoft/mcp/tree/main/Resources)
-
-### Cơ Hội Nghiên Cứu
-
-- Kỹ thuật tối ưu lệnh nhắc hiệu quả trong khung MCP
-- Mô hình bảo mật cho triển khai MCP đa thuê
-- Đánh giá hiệu năng trên các triển khai MCP khác nhau
-- Phương pháp xác minh chính thức cho máy chủ MCP
-
-## Kết luận
-
-Model Context Protocol (MCP) đang nhanh chóng định hình tương lai của tích hợp AI chuẩn hóa, an toàn và có khả năng tương tác trên nhiều ngành công nghiệp. Qua các nghiên cứu điển hình và dự án thực hành trong bài học này, bạn đã thấy cách những người đi đầu—bao gồm Microsoft và Azure—đang tận dụng MCP để giải quyết các thách thức thực tế, thúc đẩy ứng dụng AI nhanh hơn, và đảm bảo tuân thủ, an ninh và khả năng mở rộng. Cách tiếp cận mô-đun của MCP cho phép các tổ chức kết nối các mô hình ngôn ngữ lớn, công cụ và dữ liệu doanh nghiệp trong một khung thống nhất, có thể kiểm tra. Khi MCP tiếp tục phát triển, giữ liên kết với cộng đồng, khám phá tài nguyên mã nguồn mở và áp dụng thực hành tốt nhất sẽ là chìa khóa để xây dựng giải pháp AI vững chắc, sẵn sàng cho tương lai.
+### NLWeb và Foundry
+
+Tệp [README của NLWeb](https://github.com/nlweb-ai/NLWeb/blob/b423f15d9aeaa023ce75993ac9deed2354597043/README.md)
+mô tả các giao diện trang web dạng hội thoại sử dụng nội dung web có cấu trúc và
+một khả năng hướng đến `ask` MCP. Tài liệu giới thiệu các bản triển khai bằng chứng khái niệm,
+không phải sự bảo đảm chung cho mọi triển khai.
+
+Kho lưu trữ [Foundry thử nghiệm cũ](https://github.com/microsoft-foundry/mcp-foundry/blob/93bc2600ad0e65f6aac4de319347236be8bed580/README.md)
+hiện hướng người dùng đến bản xem trước Foundry MCP Server từ xa. Đừng làm theo
+hướng dẫn khởi chạy thử nghiệm cũ như thể đó là dịch vụ hiện tại.
+
+Hãy kiểm tra hỗ trợ giao thức và mức độ sẵn sàng cho môi trường thực tế của từng triển khai;
+đừng cho rằng một trong hai dự án đã đo lường kết quả khách hàng.
+
+## Dự án thực hành
+
+Đây là các bài tập mở rộng, không phải những mẫu bổ sung đã hoàn thành hoặc kiểm thử.
+Bắt đầu cục bộ với dữ liệu cố định tổng hợp và nhà cung cấp được giả lập.
+
+### Dự án 1: Xây dựng định tuyến đa nhà cung cấp
+
+**Mục tiêu:** Duy trì một giao diện MCP duy nhất trong khi so sánh ba bộ điều hợp mô hình.
+
+Triển khai chính sách định tuyến phía máy chủ với ID nhà cung cấp và ID mô hình tường minh.
+Bắt đầu với ba mô hình giả lập cục bộ có tính xác định, sau đó kiểm thử các nhà cung cấp không khả dụng,
+hết thời gian chờ và các định dạng phản hồi khác nhau. Không để thông tin xác thực của nhà cung cấp trong
+lời nhắc hoặc hệ thống quản lý mã nguồn. Chỉ thêm bộ nhớ đệm có nhận biết bên thuê sau khi xác định các quy tắc
+vô hiệu hóa bộ nhớ đệm. Báo cáo quyết định định tuyến, độ trễ và lỗi mà không
+ghi nhật ký nội dung yêu cầu nhạy cảm.
+
+**Bằng chứng nghiệm thu:** Chạy cùng một bộ dữ liệu kiểm thử qua mọi bộ điều hợp; cho biết
+nhà cung cấp nào đã xử lý từng yêu cầu, kiểm thử việc truyền lỗi hết thời gian chờ và chứng minh
+rằng mục bộ nhớ đệm không thể được dùng chéo giữa các bên thuê hoặc vượt qua ranh giới phân quyền. Bảng điều khiển
+chỉ hữu ích nếu phản ánh các phép đo này thay vì những khoản tiết kiệm bịa đặt.
+
+### Dự án 2: Quản lý các phiên bản lời nhắc đã được phê duyệt
+
+**Mục tiêu:** Tạo phiên bản, xét duyệt và truy xuất lời nhắc thông qua một API nhất quán.
+
+Mở rộng kịch bản hỗ trợ bằng kho lưu trữ lời nhắc có quản lý phiên bản. Tách biệt phiên bản nháp và
+phiên bản đã được phê duyệt, thực thi việc phê duyệt trong mã ứng dụng, đồng thời phân quyền riêng
+cho thao tác đọc và thay đổi. Đưa phiên bản lời nhắc vào hồ sơ đánh giá.
+Với MCP hiện đại, đừng để danh mục công cụ phụ thuộc vào các yêu cầu trước đó
+của một kết nối; hãy thực thi quyền truy cập dữ liệu được bảo vệ tại thời điểm thực thi.
+
+**Bằng chứng nghiệm thu:** Cho thấy một thay đổi trái phép sẽ thất bại, một phiên bản chưa được phê duyệt
+không thể được cung cấp dưới dạng đã phê duyệt và có thể tái tạo một lượt đánh giá
+dựa trên phiên bản được chỉ định. Chỉ sử dụng kho lưu trữ kiểm thử cục bộ.
+
+### Dự án 3: Tạo nội dung có xét duyệt
+
+**Mục tiêu:** Xây dựng quy trình tạo nội dung có xét duyệt, phản hồi và thông tin xuất xứ.
+
+Dùng công cụ hỗ trợ và lời nhắc để chuẩn bị ngữ cảnh cho mô hình giả lập cục bộ.
+Giữ nội dung truy xuất tách biệt với các chỉ dẫn đáng tin cậy. Lưu bản sửa đổi nguồn,
+cấu hình mô hình và quyết định của người xét duyệt cùng với từng bản nháp.
+Tách riêng việc xuất bản thành một thao tác được ủy quyền rõ ràng; đừng thêm thao tác ghi thực tế vào
+email, phiếu hỗ trợ hoặc mạng xã hội trong bài tập này.
+
+**Bằng chứng nghiệm thu:** Minh họa việc tạo bản nháp, các luồng xét duyệt bị từ chối và được phê duyệt,
+cùng một đầu vào chứa các chỉ dẫn nhúng gây hiểu lầm.
+Đo mức độ phù hợp với sự thật dựa trên các bài viết cố định, không chỉ dựa vào độ trôi chảy của đầu ra.
+
+## Định hướng tương lai và nghiên cứu
+
+Hãy xem đây là các câu hỏi cần tìm hiểu, không phải những đảm bảo đã được triển khai trong giao thức:
+
+- Quyền truy cập và độ mới của bộ nhớ đệm nên tương tác với nhau như thế nào giữa các tổ chức?
+- Những quy trình đa phương thức nào có lợi khi dùng tài nguyên MCP thay vì đầu vào công cụ?
+- Máy chủ lưu trữ có thể so sánh những thay đổi về lược đồ, quyền và phiên bản như thế nào trước khi bật
+  máy chủ đã nâng cấp?
+- Ngoài mô tả của nhà phát hành, kho đăng ký nên yêu cầu những bằng chứng nào?
+- Triển khai tại biên nên cân bằng giới hạn tài nguyên với độ trễ phản hồi như thế nào?
+
+So sánh các đề xuất với
+[đặc tả hiện hành](https://modelcontextprotocol.io/specification/2026-07-28/)
+và [các phần mở rộng](https://modelcontextprotocol.io/extensions/overview).
+Đừng mô tả một phần mở rộng tuân thủ hoặc quy trình chứng nhận được đề xuất như thể đó là
+tính năng đã tồn tại.
+
+## Kiểm tra mức độ hiểu
+
+1. Trong đầu ra của máy khách, trường nào cho thấy trường hợp chăm sóc sức khỏe là
+   mô phỏng? Vì sao kết quả đó không chứng minh được hiệu quả lâm sàng?
+2. Xác minh rằng `finance.expected_loss_usd` là `"12.00"`. Tính
+   1,000 × 0.02 × (1 − 0.40) và so sánh với kết quả.
+3. Nếu lời nhắc yêu cầu con người phê duyệt, ứng dụng còn phải làm gì
+   trước khi xuất bản phản hồi?
+
+**Kiểm tra:** Trường `synthetic` của đối tượng chăm sóc sức khỏe `true`là; một dữ liệu kiểm thử
+hư cấu không phải là nghiên cứu lâm sàng. Phép tính cho kết quả 12 USD. Ứng dụng
+phải tự thực thi việc xét duyệt và phân quyền: chỉ riêng văn bản lời nhắc không
+ngăn được thao tác ghi.
+
+## Bài tập bổ sung
+
+1. Thay thế chính sách ứng dụng của một kịch bản nhưng giữ nguyên giao diện MCP.
+   Xác định những kiểm thử nào cần thay đổi và những kiểm thử nào nên giữ nguyên.
+2. Viết đặc tả kỹ thuật cho một dự án thực hành, bao gồm ranh giới dữ liệu,
+   hành vi khi xảy ra lỗi và tiêu chí nghiệm thu có thể thực thi.
+3. Chọn một máy chủ bên ngoài từ hướng dẫn đi kèm. Ghi lại chính xác bản phát hành,
+   phiên bản máy chủ lưu trữ, giao thức truyền tải, phản hồi khám phá và kết quả của một công cụ chỉ đọc.
+   Ghi lại mọi bước bạn không thể chạy và giải thích lý do.
+4. Đề xuất một thử nghiệm trong ngành khác. Phân biệt mục tiêu minh họa với
+   kết quả đo được và nêu rõ điều gì sẽ bác bỏ giả thuyết của bạn.
 
 ## Tài nguyên bổ sung
 
-- [Kho GitHub MCP Foundry](https://github.com/azure-ai-foundry/mcp-foundry)
-- [Foundry MCP Playground](https://github.com/azure-ai-foundry/foundry-mcp-playground)
-- [Tích hợp Azure AI Agents với MCP (Blog Microsoft Foundry)](https://devblogs.microsoft.com/foundry/integrating-azure-ai-agents-mcp/)
-- [Kho GitHub MCP (Microsoft)](https://github.com/microsoft/mcp)
-- [Thư mục Tài nguyên MCP (Mẫu Lệnh Nhắc, Công Cụ và Định nghĩa Tài Nguyên)](https://github.com/microsoft/mcp/tree/main/Resources)
-- [Cộng đồng & Tài liệu MCP](https://modelcontextprotocol.io/introduction)
-- [Đặc tả MCP (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Tài liệu Azure MCP](https://aka.ms/azmcp)
-- [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - Thực hành bảo mật tốt nhất
-- [Kho GitHub Máy chủ Playwright MCP](https://github.com/microsoft/playwright-mcp)
-- [Máy chủ Files MCP (OneDrive)](https://github.com/microsoft/files-mcp-server)
-- [Azure-Samples MCP](https://github.com/Azure-Samples/mcp)
-- [Máy chủ MCP Xác thực (Azure-Samples)](https://github.com/Azure-Samples/mcp-auth-servers)
-- [Hàm MCP từ xa (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions)
-- [Hàm MCP từ xa bằng Python (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-python)
-- [Hàm MCP từ xa bằng .NET (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-dotnet)
-- [Hàm MCP từ xa bằng TypeScript (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-functions-typescript)
-- [Hàm APIM MCP từ xa Python (Azure-Samples)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
-- [AI-Gateway (Azure-Samples)](https://github.com/Azure-Samples/AI-Gateway)
-- [Giải pháp AI và Tự động hóa Microsoft](https://azure.microsoft.com/en-us/products/ai-services/)
+- [SDK Python chính thức v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/2118f14f8a19bc158d8a1cf90af58d85d187f849)
+- [Vòng đời 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
+- [Phân quyền 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [Thư mục dự án MCP của Microsoft](https://github.com/microsoft/mcp)
 
-## Bài tập
+## Tóm tắt và các bước tiếp theo
 
-1. Phân tích một trong các nghiên cứu điển hình và đề xuất cách triển khai thay thế.
-2. Chọn một ý tưởng dự án và tạo một bản đặc tả kỹ thuật chi tiết.
-3. Nghiên cứu một ngành không được đề cập trong các nghiên cứu điển hình và phác thảo cách MCP có thể giải quyết các thách thức cụ thể của ngành đó.
-4. Khám phá một trong các hướng đi tương lai và tạo ra một khái niệm cho tiện ích MCP mới để hỗ trợ hướng đó.
+Mẫu này dùng MCP để cung cấp các tài liệu tham khảo mô phỏng và phép tính
+có tính xác định. Ứng dụng vẫn chịu trách nhiệm về quyền, việc xét duyệt và mọi lời gọi
+mô hình. Mô tả nguồn về các máy chủ bên ngoài không chứng minh được tính tương thích
+hoặc độ an toàn.
 
-## Tiếp theo là gì
-
-Khám phá thêm: [Microsoft MCP Servers](./microsoft-mcp-servers.md)
-
-Tiếp tục tới: [Module 8: Best Practices](../08-BestPractices/README.md)
+Tùy chọn, hãy tìm hiểu [hướng dẫn về máy chủ của Microsoft](microsoft-mcp-servers.md), hoặc
+tiếp tục hành trình có hướng dẫn đến [Mô-đun 10: Xây dựng quy trình MCP](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
 
 ---
 

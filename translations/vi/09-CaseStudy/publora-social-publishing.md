@@ -4,9 +4,34 @@
 
 ## Tổng quan
 
-Agent có thế mạnh trong việc soạn thảo nội dung nhưng kém trong việc phát hành. Một mô hình có thể viết một thông báo phát hành trong vài giây, và sau đó công việc dừng lại: việc đăng bài nghĩa là phải có một API cho mỗi mạng xã hội, một ứng dụng OAuth cho mỗi mạng, và một bộ quy tắc về phương tiện khác nhau cho từng mạng. Hầu hết các nhóm giải quyết việc này bằng cách sao chép văn bản thủ công vào trình duyệt.
+Bài học này hướng đến [Đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Nghiên cứu trường hợp này xem xét cách bước cuối cùng đó được khép lại với một máy chủ MCP từ xa duy nhất, và — hữu ích hơn cho bất kỳ ai xây dựng một máy chủ — các quyết định thiết kế mà một máy chủ **có khả năng ghi** phải làm đúng. Việc đọc dữ liệu thì khoan dung. Việc đăng bài thì không: một lệnh gọi nhầm tới công cụ sẽ hiển thị với khán giả và không thể hoàn tác.
+**Cấp độ:** Trung cấp. **Thời gian:** 20–40 phút, không bao gồm thời gian thiết lập tài khoản.
+Hoàn thành [bài tập về tài liệu](./docs-mcp/README.md) và xem xét
+[bảo mật](../02-Security/README.md). Đây là bài tập trên giấy; bài tập này
+không yêu cầu tài khoản Publora hoặc quyền truy cập vào mạng xã hội.
+
+Một *có khả năng ghi* công cụ sẽ thay đổi dữ liệu hoặc thực hiện hành động bên ngoài. Bản nháp là
+không giống với một cổng phê duyệt được thực thi. *Tính lũy đẳng* có nghĩa là việc lặp lại
+cùng một yêu cầu chỉ tạo ra hiệu quả mong muốn một lần theo một hợp đồng được ghi rõ.
+OAuth là cách để người dùng cấp cho ứng dụng quyền truy cập giới hạn mà không cần
+chia sẻ mật khẩu. PKCE (Proof Key for Code Exchange) giúp bảo vệ mã ủy quyền OAuth
+khỏi bị chặn bắt.
+
+## Mục tiêu học tập
+
+- Phân biệt bản nháp với ranh giới phê duyệt được máy chủ thực thi.
+- Xác định hành vi an toàn khi không chắc chắn về kết quả của yêu cầu xuất bản.
+
+Các khả năng sản phẩm dưới đây được quy cho
+[README của nhà cung cấp tại bản sửa đổi baa17aa7](https://github.com/publora/mcp-server/blob/baa17aa7e3ad103abb08973022b6cef752cd84a6/README.md).
+Ảnh chụp nhanh mã nguồn và dịch vụ được lưu trữ khác nhau. Giao thức, hoạt động xuất bản của dịch vụ được lưu trữ,
+hành vi thử lại và kiểm thử chưa được xác minh ở đây; cả hai
+phiên bản đều chưa được xác nhận ở đây là bản triển khai MCP 2026-07-28.
+
+Một tác nhân có thể soạn bài đăng cho nhiều mạng, mỗi mạng có API riêng và
+quy tắc về nội dung đa phương tiện. Công cụ xuất bản có thể thực hiện bước tiếp theo, nhưng một lệnh gọi nhầm
+có thể khiến nội dung được công khai. Trường hợp này tập trung vào các biện pháp bảo vệ cho thao tác ghi đó.
 
 ## Kịch bản
 
@@ -22,16 +47,30 @@ Quan trọng là họ muốn agent *không thể* đăng bài một cách vô t�
 
 ## Công cụ sử dụng
 
-- [Publora MCP Server](https://github.com/publora/mcp-server) — một máy chủ MCP từ xa (`streamable-http`) cung cấp các công cụ đăng bài, lên lịch, phương tiện và phân tích LinkedIn. Được đăng ký trong danh mục MCP chính thức dưới tên `com.publora/mcp-server`.
+- [Máy chủ MCP Publora](https://github.com/publora/mcp-server) — nhà cung cấp mô tả
+  một dịch vụ Streamable HTTP được lưu trữ với các công cụ xuất bản, lên lịch,
+  đa phương tiện và tài khoản. README hiện tại của họ cho biết số liệu phân tích LinkedIn
+  có sẵn thông qua REST API của họ, **không** phải thông qua MCP được lưu trữ. Các mục trong registry và
+  tên công cụ không phải là bằng chứng về sự tuân thủ giao thức hoặc mức độ an toàn trong việc cấp quyền.
 
-## Quy trình từng bước
+## Quy trình làm việc mang tính khái niệm
 
-1. **Kết nối với máy chủ.** Các client dùng OAuth hoàn thành luồng authorization-code với PKCE qua màn hình đồng ý của máy chủ; các client không dùng OAuth, như CLI không có giao diện, sử dụng khoá API Publora trong header. Cả hai cách đều được hỗ trợ, việc dùng cách nào phụ thuộc vào client, không phải máy chủ.
-2. **Liệt kê kết nối.** Agent gọi `list_connections` và nhận về các tài khoản đã kết nối cùng định danh của chúng.
-3. **Soạn thảo.** Agent gọi `create_post` *không kèm* thời gian lên lịch. Bài đăng được lưu dưới dạng bản nháp — chưa có gì được đăng.
-4. **Đính kèm phương tiện.** URL ảnh công khai được đưa trong cùng gọi; máy chủ tải về và xác thực chúng.
-5. **Lên lịch.** Sau khi con người phê duyệt, `update_post` đặt trạng thái thành đã lên lịch với thời gian theo chuẩn ISO 8601.
-6. **Đo lường.** Với LinkedIn, `linkedin_post_stats` trả về số liệu tương tác khi bài đăng được phát hành.
+Chuỗi dưới đây mô tả một quy trình làm việc dự kiến, chứ không phải một lần thực thi trên dịch vụ lưu trữ đã được xác minh
+Hãy kiểm tra các lược đồ công cụ và quyền hiện tại trước khi dựa vào
+bất kỳ thao tác nào. Trong bài học này, đừng kết nối tài khoản hoặc đăng bài.
+
+1. **Kết nối máy chủ.** Nhà cung cấp mô tả quy trình đăng nhập qua trình duyệt cho các
+   ứng dụng OAuth được hỗ trợ và khóa API cho các môi trường khác. Việc chạy không giao diện không
+   tự thân đồng nghĩa với việc OAuth không được hỗ trợ. Hãy xác minh khả năng thực tế của ứng dụng và
+   máy chủ; không đưa thông tin xác thực vào cấu hình đã commit.
+2. **Liệt kê kết nối.** Tác tử gọi `list_connections` và nhận danh sách các tài khoản đã kết nối cùng mã định danh của chúng.
+3. **Tạo bản nháp.** Tác tử gọi `create_post` *mà không có* thời gian được lên lịch. Bài đăng được lưu dưới dạng bản nháp — không có gì được đăng.
+4. **Đính kèm phương tiện.** URL hình ảnh công khai được truyền trong cùng lệnh gọi; máy chủ tải xuống và xác thực chúng.
+5. **Lên lịch.** Sau khi có người phê duyệt, `update_post` đặt trạng thái thành đã lên lịch với thời gian ISO 8601.
+6. **Đo lường.** Tìm các công cụ thống kê hiện có cho mạng xã hội của bạn.
+   Nhà cung cấp có tài liệu về `post_stats` cho các tài khoản Mastodon và Bluesky được hỗ trợ;
+   hãy dùng tài liệu API REST của dịch vụ đó để phân tích LinkedIn thay vì cho rằng
+   công cụ cũ hơn `linkedin_post_stats` vẫn còn tồn tại trên dịch vụ được lưu trữ.
 
 ## Ví dụ Prompt
 
@@ -46,94 +85,136 @@ Once I approve, schedule it to LinkedIn and Bluesky for tomorrow at 09:00 UTC.
 
 ```mermaid
 flowchart TD
-    A[Lời nhắc người dùng trong một client MCP] --> B[Client thực hiện OAuth với máy chủ]
+    A[User prompt in an MCP client] --> B[Client authenticates with the server]
     B --> C[list_connections]
-    C --> D{Mạng đích đã kết nối chưa?}
-    D -- No --> E[Agent báo cáo những mạng nào đang thiếu]
-    D -- Yes --> F[create_post không có scheduledTime -> bản nháp]
-    F --> G[Người dùng xem lại bản nháp]
+    C --> D{Target networks connected?}
+    D -- No --> E[Agent reports which ones are missing]
+    D -- Yes --> F[create_post without scheduledTime -> draft]
+    F --> G[Human reviews the draft]
     G -- Approved --> H[update_post: status=scheduled]
-    G -- Rejected --> I[delete_post]
-    H --> J[Máy chủ đăng bài vào thời gian đã lên lịch]
-    J --> K[linkedin_post_stats cho sự tương tác]
+    G -- Rejected --> I[Stop without scheduling]
+    H --> J[Server publishes at the scheduled time]
+    J --> K[Use supported statistics tool or documented REST API]
 ```
 
 ## Triển khai kỹ thuật
 
-Những bài học dưới đây là phần có thể áp dụng được từ nghiên cứu trường hợp này.
+Các bài học dưới đây là những yêu cầu thiết kế cần được đánh giá trong một
+tích hợp có khả năng ghi, chứ không phải khẳng định rằng hành vi của nhà cung cấp chưa được thực thi đã được xác minh.
 
 ### Khám phá mở, thực thi có xác thực
 
-`tools/list` được phục vụ mà không cần chứng thực; mọi `tools/call` yêu cầu một token
-và nếu không có thì trả về `401` kèm header `WWW-Authenticate` chỉ tới
-metadata của tài nguyên được bảo vệ. Endpoint kế thừa của máy chủ cũng trả lời `initialize` không xác thực
-cho client trên các phiên bản giao thức trước
-`2026-07-28`; client hiện tại không dùng handshake đó.
+Một bản triển khai có thể công khai các lược đồ công cụ nhưng yêu cầu xác thực
+để thực thi, hoặc có thể bảo vệ cả hai. Đừng cho rằng Publora cho phép
+ẩn danh `tools/list`: bản chụp mã nguồn đã công bố kiểm tra khóa API trước khi xử lý
+các yêu cầu MCP
+([mã nguồn](https://github.com/publora/mcp-server/blob/baa17aa7e3ad103abb08973022b6cef752cd84a6/src/index.js#L411-L434)).
 
-Sự phân chia đặc trưng cho máy chủ này cho phép các registry, catalog, và client có thể kiểm tra tên công cụ,
-sơ đồ và chú thích mà không cần bí mật trong khi ngăn chặn thực thi ẩn danh.
-Khám phá mở là một lựa chọn triển khai, không phải yêu cầu MCP; trong một
-triển khai được bảo vệ có thể yêu cầu xác thực cho `tools/list`.
+Đối với một triển khai giao thức hiện hành, hãy sử dụng siêu dữ liệu theo từng yêu cầu và
+`server/discover`, chứ không phải một `initialize` quá trình bắt tay. Đối với các thao tác được bảo vệ bằng OAuth,
+hãy tuân thủ đặc tả hiện hành về `401` thử thách, siêu dữ liệu tài nguyên được bảo vệ,
+và các yêu cầu khám phá máy chủ ủy quyền. Khám phá mở là một lựa chọn triển khai
+chứ không phải là quyền gọi một công cụ.
 
 ### Đăng ký: đăng ký client động và những gì thay thế nó
 
-Máy chủ công bố `/.well-known/oauth-protected-resource` và `/.well-known/oauth-authorization-server`, hỗ trợ luồng authorization-code với PKCE (`S256`), refresh tokens, và **đăng ký client động**.
+Nhà cung cấp có tài liệu về đăng nhập OAuth trên trình duyệt, nhưng siêu dữ liệu được lưu trữ, PKCE,
+hành vi của refresh token và các cơ chế đăng ký chưa được xác minh ở đây.
+Hãy kiểm tra siêu dữ liệu thực tế của tài nguyên được bảo vệ và máy chủ ủy quyền
+liên quan trước khi chọn quy trình đăng ký.
 
-Đăng ký động loại bỏ bước thủ công cho các client kế thừa: nếu không có nó,
-mỗi client cần một `client_id` đã được cấp từ nhà cung cấp.
-
-Xem đây là hành vi tương thích hơn là thiết kế để sao chép. Phiên bản `2026-07-28` của đặc tả bỏ đăng ký client động để ủng hộ Tài liệu Metadata ID Client, nơi client lưu trữ tài liệu metadata tại một URL HTTPS ổn định và URL đó *là* `client_id`. DCR vẫn hoạt động hiện tại, nhưng một máy chủ xây dựng hôm nay nên lên kế hoạch cho CIMD và giữ DCR chỉ cho các client cũ hơn.
+Đăng ký động ứng dụng khách (DCR) cho phép ứng dụng khách đăng ký với một máy chủ để
+ủy quyền. Trong MCP 2026-07-28, hãy xem đây là hành vi tương thích đã lỗi thời.
+Phương án thay thế được khuyến nghị là Tài liệu siêu dữ liệu ID ứng dụng khách (CIMD): ứng dụng khách
+lưu trữ siêu dữ liệu của mình tại một URL HTTPS được dùng làm `client_id`. Việc đăng ký trước
+cũng được hỗ trợ. Ứng dụng khách xác thực bên phát hành trong phản hồi ủy quyền, sử dụng PKCE,
+và yêu cầu mã thông báo cho tài nguyên dự định sử dụng. Hãy kiểm tra máy chủ thực tế trước khi
+cho rằng máy chủ đó hỗ trợ CIMD.
 
 ### Chú thích công cụ không phải để trang trí
 
-Mỗi công cụ mang theo một `title` và các gợi ý áp dụng: `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`.
+Đối với phần triển khai của bạn, hãy đặt cho các công cụ tiêu đề hữu ích và gợi ý phù hợp:
+`readOnlyHint`, `destructiveHint`, `idempotentHint`, và `openWorldHint`.
 
-Có hai lý do để đầu tư vào chúng. Thứ nhất, client dùng các gợi ý để quyết định phải xác nhận với người dùng gì — client có thể tự động chạy truy vấn chỉ đọc và dừng lại để chờ phê duyệt trước khi xóa. Đặc tả rõ rằng chú thích là gợi ý không tin cậy, không phải cơ chế ủy quyền: chúng định hình những gì client đề xuất làm, không ngăn chặn gì trên máy chủ, và máy chủ vẫn phải thi hành quy tắc riêng. Thứ hai, các thư mục kết nối lớn nay *bắt buộc* chúng cho việc duyệt; máy chủ không có tiêu đề và gợi ý cho công cụ sẽ bị từ chối bất kể hoạt động tốt thế nào.
+Các ứng dụng khách có thể sử dụng những gợi ý này khi hiển thị các lựa chọn xác nhận. Đó là
+những gợi ý không đáng tin cậy, không phải cơ chế thực thi ủy quyền hoặc phê duyệt; máy chủ phải thực thi
+các quy tắc riêng của mình. Hãy kiểm tra các yêu cầu rà soát hiện hành của từng thư mục connector
+thay vì cho rằng có một chính sách chung cho mọi trường hợp.
 
 ### Đặt định danh không thể bịa đặt
 
-Định danh nền tảng là chuỗi không minh bạch trả về từ `list_connections`, và mô tả sơ đồ nêu rõ phải sao chép nguyên văn và không bao giờ đoán. Máy chủ từ chối mọi thứ khác.
+Sao chép mã định danh nền tảng từ `list_connections` thay vì đoán chúng.
+Trên máy chủ của bạn, hãy xác thực các mã định danh đó và quyền sở hữu chúng trước khi chỉnh sửa
+hoặc đăng bài viết. Chưa xác minh hành vi từ chối ở phía nhà cung cấp tại đây.
 
-Mô hình rất giỏi đoán mò. Bất kỳ máy chủ có khả năng ghi nào cũng nên giả định rằng định danh cuối cùng sẽ bị ảo tưởng và làm cho đường đi đó lỗi ngay và rõ, thay vì hành động dựa trên một giá trị có vẻ hợp lý.
+Từ chối các mã định danh không xác định hoặc không được phép thay vì hành động dựa trên giá trị phỏng đoán.
 
 ### Lỗi trước khi đăng bài, với thông báo có thể xử lý
 
-Một số mạng xã hội từ chối bài đăng chỉ có văn bản và yêu cầu có hình ảnh hay video. Điều này được xác thực khi bài đăng được lên lịch, và lỗi nêu tên nền tảng cũng như yêu cầu bị thiếu.
+Một số mạng xã hội yêu cầu nội dung đa phương tiện. Xác thực các yêu cầu riêng của từng nền tảng trước
+khi lên lịch và trả về lỗi nêu rõ yêu cầu còn thiếu.
 
-Agent có thể xử lý lại khi nhận được "Instagram yêu cầu có phương tiện — đính kèm một hình ảnh hay video" mà không cần chuyến đi vòng lại. Nó không thể xử lý lại với lỗi `400` chung chung.
+Ví dụ, “Instagram yêu cầu nội dung đa phương tiện — hãy đính kèm hình ảnh hoặc video” hữu ích hơn
+so với một `400` lỗi chung chung.
 
 ### Làm cho việc thử lại an toàn
 
-Hai công cụ tạo nội dung, `create_post` và `update_post`, chấp nhận một khoá idempotency: tái sử dụng khoá đó với cùng một yêu cầu thì trả lại phản hồi gốc thay vì tạo bài đăng thứ hai. Runtime của agent sẽ thử lại khi hết thời gian chờ; không có idempotency, phản hồi chậm trở thành bài đăng kép. Các công cụ ghi khác — xóa, bước phương tiện, tương tác và bình luận LinkedIn — không có khoá này, nên thử lại không tự động an toàn. Cần biết thao tác chỉnh sửa nào của bạn được bảo vệ và thao tác nào không.
+Đừng cho rằng `create_post` hoặc `update_post` chấp nhận hoặc thực thi một
+khóa idempotency: hành vi của chúng trên môi trường được lưu trữ chưa được xác minh. Hãy tìm hiểu
+các lược đồ hiện tại và đọc hợp đồng về việc thử lại của nhà cung cấp. Nếu hết thời gian chờ khiến kết quả đăng bài
+không chắc chắn, hãy kiểm tra bài đăng hiện có trước khi thử lại thay vì tạo
+một bài đăng khác.
+
+Đối với máy chủ bạn kiểm soát, hãy chấp nhận khóa idempotency, gắn khóa đó với người gọi và
+yêu cầu, từ chối việc tái sử dụng có xung đột và phát lại kết quả đã ghi nhận cho các lần thử lại giống hệt
+nhau. Kiểm thử các yêu cầu trùng lặp và đồng thời với một nhà cung cấp dịch vụ xuất bản được đưa vào
+trước khi dựa vào đảm bảo đó.
 
 ### Cung cấp cách để thử mà không đăng gì
 
-Máy chủ chấp nhận một mục tiêu dành riêng, `publora-playground`, được xác thực và công nhận như một đích thực tế rồi bỏ qua — không có gì đến tài khoản thật. Nó được mô tả trong sơ đồ công cụ, mà client nào cũng có thể đọc không cần chứng thực: trường `platforms` của `create_post` mô tả nó như "một mục tiêu kiểm thử kết nối không cần kết nối thật — bài đăng được công nhận và bỏ qua, không có gì được đăng". Gọi nó bằng cách truyền nó làm mục duy nhất: `platforms: ["publora-playground"]`.
+Khi kiểm thử chức năng ghi của, hãy sử dụng môi trường sandbox được nhà cung cấp tài liệu hóa hoặc một publisher được tiêm vào
+các đường dẫn. Một chuỗi đích tự đặt không phải là ranh giới an toàn; đừng cho rằng nó
+ngăn việc xuất bản.
 
-Điều này hóa ra là một trong những chi tiết hữu ích nhất toàn bộ bề mặt. Người xét duyệt thư mục kết nối, người đóng góp và CI có thể chạy toàn bộ đường đi ghi bài từ đầu tới cuối mà không có rủi ro với khán giả thật. Bất kỳ máy chủ MCP nào có hành động không thể đảo ngược đều được lợi từ một mục tiêu không thao tác được tài liệu hóa.
+Đối với máy chủ do bạn kiểm soát, hãy tách biệt thông tin xác thực và đích đến dùng cho kiểm thử khỏi
+môi trường sản xuất, kiểm thử việc phê duyệt và xử lý yêu cầu trùng lặp, đồng thời xác nhận rằng
+bên phát hành không nhận được yêu cầu nào từ tài khoản thực. Đừng chạy các phép thử thăm dò có khả năng thay đổi dữ liệu chỉ
+để tìm hiểu xem có tồn tại một thao tác no-op không được tài liệu hóa hay không.
 
-## Kết quả và tác động
+## Thực hành và kiểm tra
 
-- Bước đăng bài được chuyển từ trình duyệt sang cùng cuộc trò chuyện nơi nội dung được soạn, và thói quen ưu tiên bản nháp giữ con người trong vòng lặp. Cần chính xác về cái này: bản nháp là một quy ước, không phải biên giới. Cùng một thông tin đăng nhập có thể lên lịch hoặc đăng bài, nên ai cần cổng phê duyệt thật phải thực thi ngoài bề mặt công cụ — thông tin đăng nhập riêng, hoặc lớp chính sách phía trước máy chủ.
-- Sự khác biệt từng mạng — yêu cầu về phương tiện, luồng chủ đề, kiểm soát trả lời — được xử lý một lần trong máy chủ thay vì trong mọi agent gọi tới nó.
-- Cùng một máy chủ hỗ trợ nhiều client MCP không cần thông tin đăng nhập cấp trước.
-    Client hiện tại có thể dùng Tài liệu Metadata ID Client; DCR vẫn là phương án dự phòng
-    cho các client cũ hơn.
-- Các ràng buộc thiết kế trên được hình thành bởi xét duyệt thư mục kết nối cũng như người dùng: chú thích, OAuth và mục tiêu thử an toàn đều được ít nhất một trong số họ yêu cầu.
+Dựa trên kịch bản ở trên, hãy viết một đề xuất gồm ba bước: hiển thị bản nháp và
+đích đến cho con người, ghi nhận phê duyệt, rồi lên lịch nội dung đã được phê duyệt.
+Giờ giả sử lệnh gọi lên lịch bị hết thời gian chờ. Đừng mù quáng gửi yêu cầu ghi lần thứ hai:
+trước tiên hãy kiểm tra bài đăng hiện có và quy định thử lại của nhà cung cấp. Một lời nhắc
+tự nó không đảm bảo việc phê duyệt; một lớp chính sách hoặc thông tin xác thực riêng phải
+thực thi điều đó.
+
+Nếu yêu cầu khám phá chỉ đọc thất bại, hãy kiểm tra thông tin xác thực của nhà cung cấp và
+tài liệu về giao thức. Đừng thăm dò quyền bằng cách đăng bài lên một
+tài khoản thật. Nếu không có môi trường sandbox được tài liệu hóa, hãy thực hiện bài tập này trên giấy.
+
+## Tóm tắt
+
+- Bước xuất bản đã chuyển từ trình duyệt sang chính cuộc trò chuyện nơi nội dung được soạn, và thói quen ưu tiên bản nháp giúp con người luôn tham gia vào quy trình. Cần nói chính xác đó là gì: bản nháp là một quy ước, không phải ranh giới. Cùng một thông tin xác thực có thể lên lịch hoặc xuất bản, vì vậy bất kỳ ai cần một cổng phê duyệt thực sự đều phải thực thi điều đó bên ngoài giao diện công cụ — bằng thông tin xác thực riêng biệt hoặc một lớp chính sách đặt trước máy chủ.
+- Các khác biệt giữa từng mạng — yêu cầu về phương tiện, cách đăng chuỗi bài, tùy chọn trả lời — được xử lý một lần ở máy chủ thay vì trong từng tác nhân giao tiếp với máy chủ.
+- Nhà cung cấp tài liệu hóa nhiều tích hợp máy khách. Việc một
+  tích hợp cụ thể có hỗ trợ tính năng khám phá theo giao thức hiện hành hoặc CIMD hay không cần được kiểm tra
+  riêng; cả hai đều chưa được xác minh ở đây.
 
 ## Tài liệu tham khảo
 
-- [Publora MCP Server (mã nguồn)](https://github.com/publora/mcp-server)
-- [Tài liệu Publora API và MCP](https://docs.publora.com)
+- [Máy chủ MCP Publora (mã nguồn)](https://github.com/publora/mcp-server)
+- [Tài liệu về API và MCP của Publora](https://docs.publora.com)
 - [Mục đăng ký MCP: `com.publora/mcp-server`](https://registry.modelcontextprotocol.io/v0/servers?search=com.publora/mcp-server)
 - [Đặc tả MCP — Ủy quyền](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
-- [Đặc tả MCP — Chú thích công cụ](https://modelcontextprotocol.io/docs/concepts/tools)
+- [Đặc tả MCP — Công cụ và chú thích](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
 
 ## Tiếp theo
 
-- Lấy một máy chủ MCP bạn đang xây dựng và kiểm tra ba cải tiến rẻ nhất ở đây: chú thích trên mọi công cụ, khoá idempotency trên mọi ghi, và mục tiêu không thao tác được có tài liệu.
-- Thử phân chia khám phá mở: gọi `tools/list` trên máy chủ từ xa công khai không cần chứng thực, rồi gọi một công cụ và kiểm tra thử thách `401`.
-- Xem xét "hoàn tác" nghĩa là gì với lĩnh vực của bạn. Đăng bài có bản nháp và xoá; nếu hành động của bạn không có tương đương, xác nhận nên nằm trong thiết kế công cụ, không nằm trong prompt.
+- Trường hợp tùy chọn trước đó: [Quản lý API](./apimsample.md)
+- Quay lại: [Tổng quan nghiên cứu tình huống](./README.md)
+- Sau các trường hợp: [Chủ đề nâng cao](../05-AdvancedTopics/README.md)
 
 ---
 

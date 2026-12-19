@@ -1,120 +1,139 @@
-## Aan de slag  
+# Aan de slag
 
-[![Maak je eerste MCP-server](../../../translated_images/nl/04.0ea920069efd979a.webp)](https://youtu.be/sNDZO9N4m9Y)
+Deze les is gericht op [MCP-specificatie 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+[![Bouw je eerste MCP-server](../../../translated_images/nl/04.0ea920069efd979a.webp)](https://youtu.be/sNDZO9N4m9Y)
 
 _(Klik op de afbeelding hierboven om de video van deze les te bekijken)_
 
-Deze sectie bestaat uit verschillende lessen:
+## Je leerroute
 
-- **1 Je eerste server**, in deze eerste les leer je hoe je je eerste server maakt en deze inspeert met de inspector-tool, een waardevolle manier om je server te testen en te debuggen, [naar de les](01-first-server/README.md)
+Voltooi eerst [Kernconcepten](../01-CoreConcepts/README.md). Volg daarna deze
+lessen in volgorde. Een **server** biedt tools of gegevens aan; een **client** maakt verbinding
+ermee. Een groot taalmodel (LLM) is optioneel voor de eerste twee lessen.
+Stdio betekent standaardinvoer en -uitvoer: de streams die een host gebruikt om
+berichten uit te wisselen met een lokaal serverproces.
 
-- **2 Client**, in deze les leer je hoe je een client schrijft die verbinding kan maken met je server, [naar de les](02-client/README.md)
+1. [Bouw je eerste server](01-first-server/README.md).
+2. [Maak een client](02-client/README.md).
+3. [Voeg een LLM toe aan je client](03-llm-client/README.md).
+4. [Gebruik een server in Visual Studio Code](04-vscode/README.md).
+5. [Gebruik het lokale stdio-transport](05-stdio-server/README.md).
+6. [Gebruik Streamable HTTP](06-http-streaming/README.md).
+7. [Inspecteer en debug een server](13-mcp-inspector/README.md).
 
-- **3 Client met LLM**, een nog betere manier om een client te schrijven is door er een LLM aan toe te voegen zodat het met je server kan "onderhandelen" over wat te doen, [naar de les](03-llm-client/README.md)
+Bestudeer daarna [MCP-beveiliging](../02-Security/README.md), vervolgens
+[eenvoudige authenticatie](11-simple-auth/README.md),
+[OAuth](../05-AdvancedTopics/mcp-oauth2-demo/README.md), en
+[Microsoft Entra-beveiliging](../05-AdvancedTopics/mcp-security-entra/README.md).
+Keer hier terug voor [testen](08-testing/README.md) en
+[implementatie](09-deployment/README.md), ga daarna verder met
+[praktische implementatie](../04-PracticalImplementation/README.md).
 
-- **4 Gebruik van de server GitHub Copilot Agent-modus in Visual Studio Code**. Hier bekijken we het draaien van onze MCP Server binnen Visual Studio Code, [naar de les](04-vscode/README.md)
+### Optionele leerpaden
 
-- **5 stdio Transport Server** stdio transport is de aanbevolen standaard voor lokale MCP-server-naar-client communicatie, met veilige subprocess-gebaseerde communicatie en ingebouwde procesisolatie [naar de les](05-stdio-server/README.md)
+Verken [Microsoft Foundry Toolkit](07-aitk/README.md) of
+[andere MCP-hosts](12-mcp-hosts/README.md) zodra je een lokale server kunt uitvoeren.
+Probeer na de kernroute [geavanceerd servergebruik](10-advanced/README.md),
+[staatloze aanvragen en expliciete handles](17-stateless-core/README.md),
+[invoer van gebruikers over meerdere rondes](18-multi-round-trip/README.md) (waaronder
+URL-modus: stel vragen in de browser zonder inloggegevens bloot te geven),
+[abonnementen en wijzigingsgebeurtenissen](19-subscriptions/README.md),
+[migreer een November-peer en bewijs welk protocol is uitgevoerd](20-migrate-legacy-peer/README.md), of
+[MCP Apps](15-mcp-apps/README.md). Deze vallen buiten het beginnerspad.
 
-- **6 HTTP Streaming met MCP (Streambare HTTP)**. Leer over de standaard
-	remote transport in [MCP Specificatie 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http),
-	plús de legacy sessiegebaseerde implementatie behouden in de les.
-	[naar de les](06-http-streaming/README.md)
+De zelfstandige Sampling-demo's zijn verwijderd. Zie
+[waar les 3.14 naartoe is verplaatst](14-sampling/README.md): vraag het aan een gebruiker in 3.18, of roep
+een model rechtstreeks aan in 5.6.
 
-- **7 Gebruik van AI Toolkit voor VSCode** om je MCP Clients en Servers te gebruiken en testen [naar de les](07-aitk/README.md)
+**Optioneel – cloud vereist:** [Wat is Foundry Toolbox?](16-foundry-toolbox/README.md)
+geeft een overzicht van de tools in een Microsoft Foundry-toolbox. Hiervoor zijn Azure (betaalde resources)
+nodig, en dit valt buiten het gratis beginnerstraject.
 
-- **8 Testen**. Hier ligt de focus op hoe we onze server en client op verschillende manieren kunnen testen, [naar de les](08-testing/README.md)
-
-- **9 Implementatie**. Dit hoofdstuk behandelt verschillende manieren om je MCP-oplossingen te implementeren, [naar de les](09-deployment/README.md)
-
-- **10 Geavanceerd servergebruik**. Dit hoofdstuk behandelt geavanceerd servergebruik, [naar de les](./10-advanced/README.md)
-
-- **11 Authenticatie**. Dit hoofdstuk behandelt het toevoegen van eenvoudige authenticatie, van Basic Auth tot het gebruik van JWT en RBAC. We raden je aan hier te beginnen en dan te kijken naar gevorderde onderwerpen in Hoofdstuk 5 en aanvullende beveiligingsversterking via aanbevelingen in Hoofdstuk 2, [naar de les](./11-simple-auth/README.md)
-
-- **12 MCP Hosts**. Configureer en gebruik populaire MCP host clients zoals Claude Desktop, Cursor, Cline en Windsurf. Leer transporttypes en probleemoplossing, [naar de les](../../../03-GettingStarted/12-mcp-hosts/README.md)
-
-- **13 MCP Inspector**. Debug en test je MCP servers interactief met de MCP Inspector tool. Leer tools, bronnen en protocolberichten troubleshooten, [naar de les](./13-mcp-inspector/README.md)
-
-- **14 Sampling**. Leer de legacy Sampling-primitief voor `2025-11-25` en
-	hoe je nieuwe ontwerpen migreert naar directe LLM-provider integratie. Sampling is
-	afgeschreven in MCP `2026-07-28`. [naar de les](./14-sampling/README.md)
-
-- **15 MCP Apps**. Bouw MCP Servers die ook reageren met UI-instructies, [naar de les](./15-mcp-apps/README.md)
-
-Het Model Context Protocol (MCP) is een open protocol dat standaardiseert hoe applicaties context aan LLMs bieden. Zie MCP als een USB-C poort voor AI applicaties - het biedt een gestandaardiseerde manier om AI modellen aan verschillende databronnen en tools te koppelen.
+Het Model Context Protocol (MCP) is een open protocol dat standaardiseert hoe toepassingen context aan LLM's leveren. Zie MCP als de USB-C-poort voor AI-toepassingen: het biedt een gestandaardiseerde manier om AI-modellen met verschillende gegevensbronnen en tools te verbinden.
 
 ## Leerdoelen
 
 Aan het einde van deze les kun je:
 
-- Ontwikkelomgevingen opzetten voor MCP in C#, Java, Python, TypeScript en JavaScript
-- Basis MCP servers bouwen en implementeren met aangepaste functies (resources, prompts en tools)
-- Hostapplicaties maken die verbinding maken met MCP servers
-- MCP implementaties testen en debuggen
-- Veelvoorkomende setup problemen en hun oplossingen begrijpen
-- Je MCP implementaties koppelen aan populaire LLM diensten
+- Ontwikkelomgevingen voor MCP instellen in C#, Java, Python, TypeScript en JavaScript
+- Eenvoudige MCP-servers met aangepaste functies bouwen en implementeren (resources, prompts en tools)
+- Hosttoepassingen maken die verbinding maken met MCP-servers
+- MCP-implementaties testen en debuggen
+- Veelvoorkomende installatieproblemen en hun oplossingen begrijpen
+- Je MCP-implementaties verbinden met populaire LLM-services
 
-## Je MCP omgeving opzetten
+## Je MCP-omgeving instellen
 
-Voordat je begint met werken met MCP is het belangrijk je ontwikkelomgeving voor te bereiden en de basisworkflow te begrijpen. Deze sectie begeleidt je bij de eerste setup stappen voor een soepele start met MCP.
+Voordat je met MCP aan de slag gaat, is het belangrijk om je ontwikkelomgeving voor te bereiden en de basisworkflow te begrijpen. In dit gedeelte doorloop je de eerste installatiestappen, zodat je soepel met MCP kunt beginnen.
 
 ### Vereisten
 
-Zorg voordat je met MCP ontwikkeling begint dat je:
+Zorg voordat je met MCP-ontwikkeling begint voor het volgende:
 
-- **Ontwikkelomgeving**: Voor je gekozen taal (C#, Java, Python, TypeScript of JavaScript)
+- **Ontwikkelomgeving**: Voor de taal van je keuze (C#, Java, Python, TypeScript of JavaScript)
 - **IDE/Editor**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm of een moderne code-editor
-- **Package Managers**: NuGet, Maven/Gradle, pip of npm/yarn
-- **API Sleutels**: Voor alle AI diensten die je in je hostapplicaties wil gebruiken
+- **Pakketbeheerders**: NuGet, Maven/Gradle, pip of npm/yarn
+- **API-sleutels**: Alleen voor voorbeelden die een externe AI-service aanroepen; de eerste
+  lokale server en client hebben er geen nodig. Houd sleutels buiten versiebeheer.
 
 
-### Officiële SDKs
+### Officiële SDK's
 
-In de komende hoofdstukken zie je oplossingen gebouwd met Python, TypeScript,
-Java en .NET. Hier zijn de officiële SDKs.
+In de komende hoofdstukken zie je oplossingen die zijn gebouwd met Python, TypeScript,
+Java en .NET. Hier vind je de officiële SDK's.
 
-SDK ondersteuning voor MCP `2026-07-28` komt onafhankelijk beschikbaar per taal.
-Controleer, voordat je een voorbeeld draait, de versies van het pakket en de release notes van de SDK
+SDK-ondersteuning voor MCP `2026-07-28` wordt per taal afzonderlijk uitgerold.
+Controleer voordat je een voorbeeld uitvoert de pakketversie en de release notes van de SDK
 voor ondersteunde protocolrevisies. Zie de
-[officiële SDK lijst](https://modelcontextprotocol.io/docs/sdk):
+[officiële lijst met SDK's](https://modelcontextprotocol.io/docs/sdk):
 - [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - Onderhouden in samenwerking met Microsoft
-- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - Onderhouden in samenwerking met Spring AI
-- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - De officiële TypeScript implementatie
-- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - De officiële Python implementatie (FastMCP)
-- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - De officiële Kotlin implementatie
-- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - Onderhouden in samenwerking met Loopwork AI
-- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - De officiële Rust implementatie
-- [Go SDK](https://github.com/modelcontextprotocol/go-sdk) - De officiële Go implementatie
+- [Java-SDK](https://github.com/modelcontextprotocol/java-sdk) - Onderhouden in samenwerking met Spring AI
+- [TypeScript-SDK](https://github.com/modelcontextprotocol/typescript-sdk) - De officiële TypeScript-implementatie
+- [Python-SDK](https://github.com/modelcontextprotocol/python-sdk) - De officiële Python-implementatie (`MCPServer`, destijds genaamd `FastMCP` vóór SDK 2.x)
+- [Kotlin-SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - De officiële Kotlin-implementatie
+- [Swift-SDK](https://github.com/modelcontextprotocol/swift-sdk) - Onderhouden in samenwerking met Loopwork AI
+- [Rust-SDK](https://github.com/modelcontextprotocol/rust-sdk) - De officiële Rust-implementatie
+- [Go-SDK](https://github.com/modelcontextprotocol/go-sdk) - De officiële Go-implementatie
 
-## Belangrijke punten
+## Controleer je begrip
 
-- Het opzetten van een MCP ontwikkelomgeving is eenvoudig met taal-specifieke SDKs
-- MCP servers bouwen betekent tools maken en registreren met duidelijke schema's
-- MCP clients verbinden met servers en modellen om uitgebreide mogelijkheden te benutten
-- Testen en debuggen zijn essentieel voor betrouwbare MCP implementaties
-- Implementatieopties variëren van lokale ontwikkeling tot cloud-gebaseerde oplossingen
+1. Wat is het verschil tussen een MCP-client en een MCP-server?
+2. Welk transport start een lokale server als subprocess?
+3. Wat moet je bestuderen voordat je een server beschikbaar maakt voor andere gebruikers?
+
+Een MCP-client maakt verbinding met een server, die mogelijkheden zoals tools beschikbaar stelt.
+Het stdio-transport gebruikt een lokaal subprocess. Bestudeer de beveiligingsfase voordat
+je een server beschikbaar maakt voor anderen.
+
+## Belangrijkste punten
+
+- Een MCP-ontwikkelomgeving instellen is eenvoudig met taalspecifieke SDK's
+- MCP-servers bouwen omvat het maken en registreren van tools met duidelijke schema's
+- MCP-clients maken verbinding met servers en modellen om uitgebreide mogelijkheden te benutten
+- Testen en debuggen zijn essentieel voor betrouwbare MCP-implementaties
+- Implementatieopties lopen uiteen van lokale ontwikkeling tot cloudoplossingen
 
 ## Oefenen
 
-We hebben een set voorbeelden die de oefeningen aanvullen die je in alle hoofdstukken van deze sectie ziet. Daarnaast heeft elk hoofdstuk ook eigen oefeningen en opdrachten
+We hebben een reeks voorbeelden die de oefeningen aanvullen die je in alle hoofdstukken van dit gedeelte tegenkomt. Daarnaast heeft elk hoofdstuk ook eigen oefeningen en opdrachten
 
-- [Java Calculator](./samples/java/calculator/README.md)
-- [.NET Calculator](../../../03-GettingStarted/samples/csharp)
-- [JavaScript Calculator](./samples/javascript/README.md)
-- [TypeScript Calculator](./samples/typescript/README.md)
-- [Python Calculator](../../../03-GettingStarted/samples/python)
+- [Java-rekenmachine](./samples/java/calculator/README.md)
+- [.NET-rekenmachine](./samples/csharp/README.md)
+- [JavaScript-rekenmachine](./samples/javascript/README.md)
+- [TypeScript-rekenmachine](./samples/typescript/README.md)
+- [Python-rekenmachine](./samples/python/README.md)
 
-## Extra bronnen
+## Aanvullende bronnen
 
-- [Bouw Agents met Model Context Protocol op Azure](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
-- [Remote MCP met Azure Container Apps (Node.js/TypeScript/JavaScript)](https://learn.microsoft.com/samples/azure-samples/mcp-container-ts/mcp-container-ts/)
-- [.NET OpenAI MCP Agent](https://learn.microsoft.com/samples/azure-samples/openai-mcp-agent-dotnet/openai-mcp-agent-dotnet/)
+- [Agents bouwen met Model Context Protocol op Azure](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
 
-## Wat volgende is
+## Wat nu?
 
-Begin met de eerste les: [Je eerste MCP Server maken](01-first-server/README.md)
+Begin met de eerste les: [Je eerste MCP-server maken](01-first-server/README.md)
 
-Zodra je deze module hebt afgerond, ga verder naar: [Module 4: Praktische Implementatie](../04-PracticalImplementation/README.md)
+Volg na Inspector de beveiligings- en testfasen in
+[je leerroute](#your-learning-path) voordat je doorgaat naar Module 4.
 
 ---
 

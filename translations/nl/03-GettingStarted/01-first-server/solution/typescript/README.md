@@ -1,22 +1,49 @@
 # Dit voorbeeld uitvoeren
 
-Het wordt aanbevolen om `uv` te installeren, maar het is niet verplicht. Zie [instructies](https://docs.astral.sh/uv/#highlights).
+Deze les is gericht op de [MCP-specificatie 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -1- Installeer de afhankelijkheden
+## Wat je leert
+
+Start een server en bekijk de tool, resource en prompt ervan.
+
+## Vereisten
+
+Je hebt [Node.js](https://nodejs.org/) 26.14.0 LTS nodig, met daarin `npm` en `npx`. Gebruik een ondersteunde LTS-release.
+Dit voorbeeld hoort bij [je eerste server](../../README.md). Het bevat een
+opteltool, een begroetingsresource en een codebeoordelingsprompt. Voer de opdrachten
+hieronder vanuit deze map uit.
+
+## Concepten
+
+Een tool voert een actie uit, een resource levert gegevens en een prompt biedt een
+herbruikbaar bericht. Stdio transporteert MCP-berichten via de standaardinvoer en
+standaarduitvoer van een proces.
+
+## -1- De afhankelijkheden installeren
 
 ```bash
-npm install
+npm ci
 ```
 
-## -3- Voer het voorbeeld uit
+## -2- Het voorbeeld bouwen
 
 ```bash
 npm run build
 ```
 
-## -4- Test het voorbeeld
+Dit compileert `src/index.ts` naar `build/index.js`.
 
-Met de server actief in één terminal, open een andere terminal en voer het volgende commando uit:
+## -3- Het voorbeeld uitvoeren
+
+```bash
+npm start
+```
+
+De server gebruikt het stdio-transport, dus er wordt niets weergegeven en de server wacht op een client via stdin. Druk op `Ctrl+C` om de server te stoppen.
+
+## -4- Het voorbeeld testen
+
+Je hoeft de server uit stap 3 niet actief te laten: de inspector start zelf een exemplaar van de server. Voer de volgende opdracht uit:
 
 ```bash
 npm run inspector
@@ -26,57 +53,55 @@ Hiermee wordt een webserver gestart met een visuele interface waarmee je het voo
 
 Zodra de server is verbonden:
 
-- probeer tools op te sommen en voer `add` uit, met de argumenten 2 en 4. Je zou 6 in het resultaat moeten zien.
-- ga naar resources en resource template en roep "greeting" aan, typ een naam in en je zou een begroeting moeten zien met de naam die je hebt opgegeven.
+- probeer de tools weer te geven en voer `add`uit; met de argumenten 2 en 4 zou je als resultaat 6 moeten zien.
+- ga naar Resources en resource templates en selecteer `greeting`, voer een naam in en je zou een begroeting met de opgegeven naam moeten zien.
+- ga naar Prompts en selecteer `review-code`, voer wat code in en je zou een prompt moeten zien waarin wordt gevraagd de code te beoordelen.
 
-### Testen in CLI-modus
+### Testen in de CLI-modus
 
-De inspector die je hebt uitgevoerd is eigenlijk een Node.js-app en `mcp dev` is een wrapper eromheen.
-
-Je kunt deze direct in CLI-modus starten door het volgende commando uit te voeren:
+De inspector die je hebt gestart, is een Node.js-app. Je kunt deze ook starten in de CLI-modus door de volgende opdracht uit te voeren:
 
 ```bash
-npx @modelcontextprotocol/inspector --cli node ./build/index.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node ./build/index.js --protocol-era modern --method tools/list
 ```
 
-Dit zal alle beschikbare tools in de server weergeven. Je zou de volgende output moeten zien:
+Hiermee worden de tools van de server weergegeven. De uitvoer bevat een `add` tool met numerieke
+`a` en `b` invoerwaarden, zoals hieronder; er kunnen aanvullende metagegevens worden weergegeven:
 
 ```text
 {
   "tools": [
     {
       "name": "add",
-      "description": "Add two numbers",
       "inputSchema": {
         "type": "object",
         "properties": {
           "a": {
-            "title": "A",
-            "type": "integer"
+            "type": "number"
           },
           "b": {
-            "title": "B",
-            "type": "integer"
+            "type": "number"
           }
         },
         "required": [
           "a",
           "b"
         ],
-        "title": "addArguments"
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
       }
     }
   ]
 }
 ```
 
-Om een tool aan te roepen, typ:
+Voer het volgende in om een tool aan te roepen:
 
 ```bash
-nnpx @modelcontextprotocol/inspector --cli node ./build/index.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
+npx @modelcontextprotocol/inspector@2.18.0 --cli node ./build/index.js --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-Je zou de volgende output moeten zien:
+De geretourneerde tekst bevat `3`, zoals hieronder; er kunnen aanvullende metagegevens
+worden weergegeven:
 
 ```text
 {
@@ -85,16 +110,55 @@ Je zou de volgende output moeten zien:
       "type": "text",
       "text": "3"
     }
-  ],
-  "isError": false
+  ]
+}
+```
+
+Voer het volgende in om de begroetingsresource te lezen:
+
+```bash
+npx @modelcontextprotocol/inspector@2.18.0 --cli node ./build/index.js --protocol-era modern --method resources/read --uri greeting://Alice
+```
+
+De geretourneerde inhoud bevat een begroeting, zoals hieronder; er kunnen aanvullende
+metagegevens worden weergegeven:
+
+```text
+{
+  "contents": [
+    {
+      "uri": "greeting://Alice",
+      "text": "Hello, Alice!"
+    }
+  ]
 }
 ```
 
 > [!TIP]
-> Het is meestal veel sneller om de inspector in CLI-modus uit te voeren dan in de browser.
-> Lees meer over de inspector [hier](https://github.com/modelcontextprotocol/inspector).
+> Lees meer over de [MCP Inspector](https://github.com/modelcontextprotocol/inspector).
+
+## Probleemoplossing
+
+Als je npm-register Inspector 2.18.0 niet kan vinden, gebruik dan de
+[instructies voor het bouwen vanuit de broncode](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+om in plaats daarvan de CLI te bouwen. De CLI die vanuit de broncode is gebouwd, staat los van de webinterface.
+
+## Test je begrip
+
+Moet de server uit stap 3 actief blijven voor Inspector? Nee. Inspector
+start zelf een server.
+
+## Samenvatting
+
+De server biedt via stdio een tool, een resourcesjabloon en een prompt.
+
+## Wat nu
+
+Ga verder met [je eerste client](../../../02-client/README.md).
 
 ---
 
-**Disclaimer**:  
-Dit document is vertaald met behulp van de AI-vertalingsservice [Co-op Translator](https://github.com/Azure/co-op-translator). Hoewel we streven naar nauwkeurigheid, dient u zich ervan bewust te zijn dat geautomatiseerde vertalingen fouten of onnauwkeurigheden kunnen bevatten. Het originele document in zijn oorspronkelijke taal moet worden beschouwd als de gezaghebbende bron. Voor cruciale informatie wordt professionele menselijke vertaling aanbevolen. Wij zijn niet aansprakelijk voor eventuele misverstanden of verkeerde interpretaties die voortvloeien uit het gebruik van deze vertaling.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Disclaimer**:
+Dit document is vertaald met behulp van de AI vertaaldienst [Co-op Translator](https://github.com/Azure/co-op-translator). Hoewel we streven naar nauwkeurigheid, dient u er rekening mee te houden dat geautomatiseerde vertalingen fouten of onnauwkeurigheden kunnen bevatten. Het originele document in de oorspronkelijke taal moet worden beschouwd als de gezaghebbende bron. Voor kritieke informatie wordt professionele menselijke vertaling aanbevolen. Wij zijn niet aansprakelijk voor eventuele misverstanden of verkeerde interpretaties die voortvloeien uit het gebruik van deze vertaling.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

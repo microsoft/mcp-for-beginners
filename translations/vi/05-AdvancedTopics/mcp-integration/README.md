@@ -1,307 +1,120 @@
-# Tích hợp Doanh nghiệp
+# Tích hợp MCP với các dịch vụ AI doanh nghiệp
 
-Khi xây dựng các MCP Server trong bối cảnh doanh nghiệp, bạn thường cần tích hợp với các nền tảng và dịch vụ AI hiện có. Phần này trình bày cách tích hợp MCP với các hệ thống doanh nghiệp như Azure OpenAI và Microsoft AI Foundry, cho phép nâng cao khả năng AI và điều phối công cụ.
+Bài học này hướng đến [Đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Dùng Python **3.13.17**, `mcp` **2.3.0**, `openai` **3.44.0**,
+`azure-identity` **1.27.0**, `azure-ai-projects` **2.10.0**, và
+`azure-ai-ml` **1.35.2**, được ghim trong [requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-## Giới thiệu
-
-Trong bài học này, bạn sẽ học cách tích hợp Model Context Protocol (MCP) với các hệ thống AI doanh nghiệp, tập trung vào Azure OpenAI và Microsoft AI Foundry. Các tích hợp này cho phép bạn tận dụng các mô hình và công cụ AI mạnh mẽ trong khi vẫn giữ được tính linh hoạt và khả năng mở rộng của MCP.
+**Giai đoạn 5 · Nâng cao · Ước tính 60–120 phút**, không tính thời gian thiết lập, tải xuống
+và cấp phát tài nguyên đám mây. Hoàn thành [Mô-đun 09](../../09-CaseStudy/README.md)
+trước khi quay lại bài học này. Để thiết lập môi trường kiểm thử cục bộ, hãy làm theo
+[hướng dẫn thiết lập mô-đun](../README.md#run-and-validate).
+Kiểm soát truy cập dựa trên vai trò (RBAC) cấp quyền thông qua các vai trò được chỉ định.
+Microsoft Foundry cung cấp dịch vụ xây dựng ứng dụng AI. Azure
+Machine Learning (Azure ML) cung cấp dịch vụ quản lý tác vụ và mô hình ML.
 
 ## Mục tiêu học tập
 
-Sau bài học này, bạn sẽ có khả năng:
+- Gọi một mô hình Azure OpenAI/Foundry đã cấu hình từ một công cụ MCP.
+- Kết nối một tác tử Microsoft Foundry với các công cụ thông qua ứng dụng khách MCP chính thức.
+- Gửi một pipeline Azure ML do người vận hành cấu hình và cung cấp siêu dữ liệu mô hình.
+- Không để thông tin xác thực đám mây và lựa chọn tài nguyên trở thành đầu vào do mô hình kiểm soát.
 
-- Tích hợp MCP với Azure OpenAI để sử dụng các khả năng AI của nó.
-- Triển khai điều phối công cụ MCP với Azure OpenAI.
-- Kết hợp MCP với Microsoft AI Foundry để có được các khả năng tác nhân AI nâng cao.
-- Tận dụng Azure Machine Learning (ML) để thực thi các pipeline ML và đăng ký mô hình dưới dạng công cụ MCP.
+## Chọn một ví dụ
 
-## Tích hợp Azure OpenAI
+Các tệp mã nguồn này sử dụng SDK hiện hành. Kiểm thử dùng các nhà cung cấp được mô phỏng và
+ứng dụng khách MCP chính thức:
 
-Azure OpenAI cung cấp quyền truy cập vào các mô hình AI mạnh mẽ như GPT-4 và các mô hình khác. Việc tích hợp MCP với Azure OpenAI cho phép bạn sử dụng các mô hình này trong khi vẫn duy trì được tính linh hoạt của việc điều phối công cụ MCP.
+| Tích hợp | Nguồn | Ranh giới |
+| --- | --- | --- |
+| Tạo nội dung trực tiếp bằng mô hình | [generation_server.py](../../../../05-AdvancedTopics/samples/generation_server.py) | Công cụ MCP gọi một deployment Responses API đã cấu hình |
+| Điều phối tác tử Foundry | [foundry_bridge.py](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py) | Máy chủ ánh xạ các lệnh gọi hàm được phê duyệt sang MCP hiện đại |
+| Azure Machine Learning | [ml_server.py](../../../../05-AdvancedTopics/samples/ml_server.py) | Máy chủ cục bộ cung cấp một tác vụ đã được xem xét và phiên bản mô hình đã đăng ký chính xác |
 
-### C# Triển khai
+MCP truyền tải các yêu cầu, lược đồ và kết quả. Suy luận mô hình, trạng thái hội thoại của tác tử
+và năng lực tính toán ML vẫn là các dịch vụ nằm ngoài giao thức.
+Việc khám phá hay chú thích công cụ đều không cấp quyền sử dụng chúng.
 
-Trong đoạn mã này, chúng tôi trình bày cách tích hợp MCP với Azure OpenAI sử dụng Azure OpenAI SDK.
+## Thiết lập mô hình và tác tử trực tiếp
 
-```csharp
-// .NET Azure OpenAI Integration
-using Microsoft.Mcp.Client;
-using Azure.AI.OpenAI;
-using Microsoft.Extensions.Configuration;
-using System.Threading.Tasks;
+Làm theo hướng dẫn [tạo nội dung trực tiếp qua nhà cung cấp](../mcp-sampling/README.md) cho
+điểm cuối tương thích với OpenAI và [tích hợp Foundry](../mcp-foundry-agent-integration/README.md)
+cho điểm cuối của dự án. Dùng tên deployment thực tế từ tài nguyên của bạn,
+không dùng tên mô hình chép từ hướng dẫn. Các loại điểm cuối không thể thay thế cho nhau.
 
-namespace EnterpriseIntegration
-{
-    public class AzureOpenAiMcpClient
-    {
-        private readonly string _endpoint;
-        private readonly string _apiKey;
-        private readonly string _deploymentName;
-        
-        public AzureOpenAiMcpClient(IConfiguration config)
-        {
-            _endpoint = config["AzureOpenAI:Endpoint"];
-            _apiKey = config["AzureOpenAI:ApiKey"];
-            _deploymentName = config["AzureOpenAI:DeploymentName"];
-        }
-        
-        public async Task<string> GetCompletionWithToolsAsync(string prompt, params string[] allowedTools)
-        {
-            // Create OpenAI client
-            var client = new OpenAIClient(new Uri(_endpoint), new AzureKeyCredential(_apiKey));
-            
-            // Create completion options with tools
-            var completionOptions = new ChatCompletionsOptions
-            {
-                DeploymentName = _deploymentName,
-                Messages = { new ChatMessage(ChatRole.User, prompt) },
-                Temperature = 0.7f,
-                MaxTokens = 800
-            };
-            
-            // Add tool definitions
-            foreach (var tool in allowedTools)
-            {
-                completionOptions.Tools.Add(new ChatCompletionsFunctionToolDefinition
-                {
-                    Name = tool,
-                    // In a real implementation, you'd add the tool schema here
-                });
-            }
-            
-            // Get completion response
-            var response = await client.GetChatCompletionsAsync(completionOptions);
-            
-            // Handle tool calls in the response
-            foreach (var toolCall in response.Value.Choices[0].Message.ToolCalls)
-            {
-                // Implementation to handle Azure OpenAI tool calls with MCP
-                // ...
-            }
-            
-            return response.Value.Choices[0].Message.Content;
-        }
-    }
-}
+`DefaultAzureCredential` sử dụng danh tính phát triển được cấp quyền của bạn hoặc
+danh tính được quản lý của deployment. Chỉ cấp các vai trò mà từng dịch vụ yêu cầu.
+Mã thông báo bearer của dịch vụ mô hình không phải mã thông báo truy cập MCP; đừng chuyển tiếp mã này
+đến tài nguyên khác.
+
+## Cấu hình Azure ML
+
+Ví dụ ML không chấp nhận subscription, mô hình, đường dẫn hệ thống tệp
+hay tác vụ thực thi tùy ý nào trong các đối số của công cụ. Người vận hành thiết lập:
+
+| Biến | Giá trị |
+| --- | --- |
+| `AZURE_SUBSCRIPTION_ID` | Subscription chứa workspace |
+| `AZURE_RESOURCE_GROUP` | Nhóm tài nguyên của workspace |
+| `AZURE_ML_WORKSPACE` | Workspace hiện có |
+| `AZURE_ML_JOB_FILE` | Đường dẫn tuyệt đối đến tệp tác vụ đã được xem xét/YAML pipeline |
+| `AZURE_ML_MODEL_NAME` | Tên mô hình đã đăng ký hiện có |
+| `AZURE_ML_MODEL_VERSION` | Phiên bản chính xác của mô hình đã đăng ký |
+
+Từ `05-AdvancedTopics`, khi đã cài đặt các gói phụ thuộc được ghim và có một
+danh tính được cấp quyền:
+
+```powershell
+python samples\ml_server.py
 ```
 
-Trong đoạn mã trên, chúng tôi đã:
+Cấu hình máy chủ MCP để chạy lệnh stdio đó. `model_metadata` đọc
+danh tính và phiên bản của mô hình đã cấu hình. `submit_pipeline` gọi
+`MLClient.jobs.create_or_update` với tác vụ được tải bởi `load_job`; công cụ
+trả về tên, ID và trạng thái của lần gửi, chứ không khẳng định tác vụ đã hoàn tất.
+YAML đã được xem xét phải tham chiếu đến năng lực tính toán, môi trường và dữ liệu đầu vào được cấp quyền.
 
-- Cấu hình client Azure OpenAI với điểm cuối, tên triển khai và khóa API.
-- Tạo phương thức `GetCompletionWithToolsAsync` để lấy kết quả completions có hỗ trợ công cụ.
-- Xử lý các cuộc gọi công cụ trong phản hồi.
+**Gửi pipeline là một thao tác gây tác động và có thể phát sinh chi phí.** Yêu cầu máy chủ
+phê duyệt và RBAC của Azure trước khi thực thi. Các chú thích có tính phá hoại/và không có tính lũy đẳng
+chỉ là gợi ý, không phải cơ chế thực thi. Đừng cung cấp tiến trình cục bộ này
+như một dịch vụ từ xa không xác thực hoặc tự động thử lại một lần gửi
+không rõ kết quả. Triển khai một điểm cuối mô hình trực tuyến mới được cố ý
+để người vận hành thực hiện, chứ không phải thao tác gây tác động ẩn bên trong việc khám phá mô hình.
 
-Bạn được khuyến khích triển khai logic xử lý công cụ thực tế dựa trên cấu hình MCP server cụ thể của bạn.
+## Xác thực và thực hành
 
-## Tích hợp Microsoft Foundry
-
-Microsoft Foundry cung cấp một nền tảng để xây dựng và triển khai các tác nhân AI. Việc tích hợp MCP với Microsoft Foundry cho phép bạn tận dụng các khả năng của nền tảng này trong khi vẫn giữ được tính linh hoạt của MCP.
-
-Trong đoạn mã dưới đây, chúng tôi phát triển một tích hợp tác nhân xử lý các yêu cầu và xử lý các cuộc gọi công cụ sử dụng MCP.
-
-### Java Triển khai
-
-```java
-// Tích hợp đại lý AI Foundry Java
-package com.example.mcp.enterprise;
-
-import com.microsoft.aifoundry.AgentClient;
-import com.microsoft.aifoundry.AgentToolResponse;
-import com.microsoft.aifoundry.models.AgentRequest;
-import com.microsoft.aifoundry.models.AgentResponse;
-import com.mcp.client.McpClient;
-import com.mcp.tools.ToolRequest;
-import com.mcp.tools.ToolResponse;
-
-public class AIFoundryMcpBridge {
-    private final AgentClient agentClient;
-    private final McpClient mcpClient;
-    
-    public AIFoundryMcpBridge(String aiFoundryEndpoint, String mcpServerUrl) {
-        this.agentClient = new AgentClient(aiFoundryEndpoint);
-        this.mcpClient = new McpClient.Builder()
-            .setServerUrl(mcpServerUrl)
-            .build();
-    }
-    
-    public AgentResponse processAgentRequest(AgentRequest request) {
-        // Xử lý yêu cầu của đại lý AI Foundry
-        AgentResponse initialResponse = agentClient.processRequest(request);
-        
-        // Kiểm tra xem đại lý có yêu cầu sử dụng công cụ không
-        if (initialResponse.getToolCalls() != null && !initialResponse.getToolCalls().isEmpty()) {
-            // Đối với mỗi lệnh gọi công cụ, chuyển hướng đến công cụ MCP phù hợp
-            for (AgentToolCall toolCall : initialResponse.getToolCalls()) {
-                String toolName = toolCall.getName();
-                Map<String, Object> parameters = toolCall.getArguments();
-                
-                // Thực thi công cụ bằng MCP
-                ToolResponse mcpResponse = mcpClient.executeTool(toolName, parameters);
-                
-                // Tạo phản hồi công cụ cho AI Foundry
-                AgentToolResponse toolResponse = new AgentToolResponse(
-                    toolCall.getId(),
-                    mcpResponse.getResult()
-                );
-                
-                // Gửi phản hồi công cụ trở lại đại lý
-                initialResponse = agentClient.submitToolResponse(
-                    request.getConversationId(), 
-                    toolResponse
-                );
-            }
-        }
-        
-        return initialResponse;
-    }
-}
+```powershell
+python -m pytest tests\test_providers.py -q
 ```
 
-Trong đoạn mã trên, chúng tôi đã:
+Các bài kiểm thử sử dụng kiểu mô hình SDK hiện hành và mô phỏng cho các thao tác/đám mây có tính phí.
+Chúng không kiểm thử việc tạo nội dung Foundry trực tiếp, tạo tác tử, gửi tác vụ Azure ML,
+truy cập mô hình hay triển khai. Hãy kiểm thử những việc này bằng thông tin xác thực và
+tài nguyên đã cấp phát; hành vi mô phỏng không chứng minh quyền truy cập thực tế hoặc tính
+khả dụng của mô hình.
 
-- Tạo lớp `AIFoundryMcpBridge` tích hợp cả AI Foundry và MCP.
-- Triển khai phương thức `processAgentRequest` để xử lý yêu cầu tác nhân AI Foundry.
-- Xử lý cuộc gọi công cụ bằng cách thực thi chúng thông qua MCP client và gửi kết quả trở lại tác nhân AI Foundry.
+Chọn một tích hợp và xác định ranh giới về danh tính, sự đồng thuận, lưu giữ dữ liệu và
+chi phí. Kiểm thử lỗi của nhà cung cấp và thao tác bị từ chối trước khi chạy
+bài thực hành trực tiếp. Lưu lại ID tác vụ được trả về để người vận hành có thể kiểm tra hoặc
+hủy tác vụ mà không gửi lại.
 
-## Tích hợp MCP với Azure ML
+## Kiểm tra và ôn tập
 
-Việc tích hợp MCP với Azure Machine Learning (ML) cho phép bạn tận dụng các khả năng ML mạnh mẽ của Azure đồng thời giữ được sự linh hoạt của MCP. Tích hợp này có thể được sử dụng để thực thi pipeline ML, đăng ký mô hình dưới dạng công cụ và quản lý tài nguyên tính toán.
+Nếu `submit_pipeline` trả về ID tác vụ thì quá trình huấn luyện đã hoàn tất chưa? Chưa. ID đó
+xác nhận việc gửi tác vụ, không phải việc hoàn tất; hãy kiểm tra riêng trạng thái tác vụ. Máy chủ
+phải phê duyệt thao tác gây tác động, và thông tin xác thực đám mây vẫn tách biệt với
+quyền xác thực MCP.
 
-### Python Triển khai
+## Tài liệu tham khảo
 
-```python
-# Tích hợp Python Azure AI
-from mcp_client import McpClient
-from azure.ai.ml import MLClient
-from azure.identity import DefaultAzureCredential
-from azure.ai.ml.entities import Environment, AmlCompute
-import os
-import asyncio
+- [Azure ML SDK 1.35.2](https://learn.microsoft.com/python/api/overview/azure/ai-ml-readme)
+- [Gọi hàm Foundry](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/function-calling)
+- [Hỗ trợ SDK Azure OpenAI](https://learn.microsoft.com/azure/foundry/openai/supported-languages)
 
-class EnterpriseAiIntegration:
-    def __init__(self, mcp_server_url, subscription_id, resource_group, workspace_name):
-        # Thiết lập khách hàng MCP
-        self.mcp_client = McpClient(server_url=mcp_server_url)
-        
-        # Thiết lập khách hàng Azure ML
-        self.credential = DefaultAzureCredential()
-        self.ml_client = MLClient(
-            self.credential,
-            subscription_id,
-            resource_group,
-            workspace_name
-        )
-    
-    async def execute_ml_pipeline(self, pipeline_name, input_data):
-        """Executes an ML pipeline in Azure ML"""
-        # Đầu tiên xử lý dữ liệu đầu vào bằng công cụ MCP
-        processed_data = await self.mcp_client.execute_tool(
-            "dataPreprocessor",
-            {
-                "data": input_data,
-                "operations": ["normalize", "clean", "transform"]
-            }
-        )
-        
-        # Gửi pipeline lên Azure ML
-        pipeline_job = self.ml_client.jobs.create_or_update(
-            entity={
-                "name": pipeline_name,
-                "display_name": f"MCP-triggered {pipeline_name}",
-                "experiment_name": "mcp-integration",
-                "inputs": {
-                    "processed_data": processed_data.result
-                }
-            }
-        )
-        
-        # Trả về thông tin công việc
-        return {
-            "job_id": pipeline_job.id,
-            "status": pipeline_job.status,
-            "creation_time": pipeline_job.creation_context.created_at
-        }
-    
-    async def register_ml_model_as_tool(self, model_name, model_version="latest"):
-        """Registers an Azure ML model as an MCP tool"""
-        # Lấy chi tiết mô hình
-        if model_version == "latest":
-            model = self.ml_client.models.get(name=model_name, label="latest")
-        else:
-            model = self.ml_client.models.get(name=model_name, version=model_version)
-        
-        # Tạo môi trường triển khai
-        env = Environment(
-            name="mcp-model-env",
-            conda_file="./environments/inference-env.yml"
-        )
-        
-        # Thiết lập tính toán
-        compute = self.ml_client.compute.get("mcp-inference")
-        
-        # Triển khai mô hình dưới dạng điểm cuối trực tuyến
-        deployment = self.ml_client.online_deployments.create_or_update(
-            endpoint_name=f"mcp-{model_name}",
-            deployment={
-                "name": f"mcp-{model_name}-deployment",
-                "model": model.id,
-                "environment": env,
-                "compute": compute,
-                "scale_settings": {
-                    "scale_type": "auto",
-                    "min_instances": 1,
-                    "max_instances": 3
-                }
-            }
-        )
-        
-        # Tạo sơ đồ công cụ MCP dựa trên sơ đồ mô hình
-        tool_schema = {
-            "type": "object",
-            "properties": {},
-            "required": []
-        }
-        
-        # Thêm thuộc tính đầu vào dựa trên sơ đồ mô hình
-        for input_name, input_spec in model.signature.inputs.items():
-            tool_schema["properties"][input_name] = {
-                "type": self._map_ml_type_to_json_type(input_spec.type)
-            }
-            tool_schema["required"].append(input_name)
-        
-        # Đăng ký như công cụ MCP
-        # Trong triển khai thực tế, bạn sẽ tạo một công cụ gọi điểm cuối đó
-        return {
-            "model_name": model_name,
-            "model_version": model.version,
-            "endpoint": deployment.endpoint_uri,
-            "tool_schema": tool_schema
-        }
-    
-    def _map_ml_type_to_json_type(self, ml_type):
-        """Maps ML data types to JSON schema types"""
-        mapping = {
-            "float": "number",
-            "int": "integer",
-            "bool": "boolean",
-            "str": "string",
-            "object": "object",
-            "array": "array"
-        }
-        return mapping.get(ml_type, "string")
-```
+## Tiếp theo là gì
 
-Trong đoạn mã trên, chúng tôi đã:
-
-- Tạo lớp `EnterpriseAiIntegration` tích hợp MCP với Azure ML.
-- Triển khai phương thức `execute_ml_pipeline` để xử lý dữ liệu đầu vào sử dụng công cụ MCP và gửi một pipeline ML đến Azure ML.
-- Triển khai phương thức `register_ml_model_as_tool` để đăng ký một mô hình Azure ML như một công cụ MCP, bao gồm việc tạo môi trường triển khai và tài nguyên tính toán cần thiết.
-- Ánh xạ các kiểu dữ liệu Azure ML sang các kiểu schema JSON để đăng ký công cụ.
-- Sử dụng lập trình bất đồng bộ để xử lý các thao tác có thể mất thời gian dài như thực thi pipeline ML và đăng ký mô hình.
-
-## Tiếp theo
-
-- [5.2 Đa phương thức](../mcp-multi-modality/README.md)
+**Trước:** [Nghiên cứu tình huống Mô-đun 09](../../09-CaseStudy/README.md) ·
+**Tiếp:** [nội dung đa phương thức](../mcp-multi-modality/README.md).
 
 ---
 

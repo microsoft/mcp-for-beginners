@@ -1,6 +1,25 @@
 # Scenario 3: Tài liệu trong trình chỉnh sửa với máy chủ MCP trong VS Code
 
+Bài học này nhắm đến [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Nhánh tùy chọn này của [trường hợp tài liệu](../../README.md) là
+ở mức trung cấp và phù hợp với thời lượng ước tính 45–90 phút, không tính thời gian thiết lập.
+Hoàn tất trước phần tìm kiếm Python cục bộ. Bạn cần VS Code, quyền truy cập GitHub Copilot
+kết nối Internet và một không gian làm việc nơi bạn có thể tạo một
+workspace-root `.mcp.json`. Cấu hình Copilot tích hợp chọn một máy chủ ở xa
+; cấu hình này không cài đặt máy chủ đó cục bộ.
+
 ## Tổng quan
+
+**Ghi chú về khả năng tương thích (Ngày 3 tháng 12, 2026):** điểm cuối Learn công khai đã từ chối
+modern `server/discover` trong một lần kiểm tra SDK trực tiếp. Các
+[kịch bản Python](../python/README.md) cung cấp một bản minh họa MCP cục bộ hoạt động được, phiên bản 2026-07-28
+và một bài thực hành legacy bên ngoài được ghi nhãn rõ ràng. VS Code tự chọn
+phiên bản tương thích riêng; cấu hình này không ép buộc hỗ trợ modern.
+Dùng cấu hình gốc của Copilot `mcpServers` cho các thiết lập mới. Tệp cũ hơn
+`.vscode/mcp.json` sử dụng định dạng do trình biên tập quản lý `servers` cho Local
+để tương thích với môi trường kiểm thử; đừng dùng tệp này cho các cấu hình Copilot mới. Các bước GUI
+chưa được kiểm thử ở đây, và ảnh chụp màn hình cho thấy một quy trình thiết lập cũ hơn.
 
 Trong kịch bản này, bạn sẽ học cách đưa Tài liệu Microsoft Learn trực tiếp vào môi trường Visual Studio Code của bạn bằng cách sử dụng máy chủ MCP. Thay vì liên tục chuyển đổi giữa các tab trình duyệt để tìm kiếm tài liệu, bạn có thể truy cập, tìm kiếm và tham khảo tài liệu chính thức ngay bên trong trình chỉnh sửa của mình. Phương pháp này giúp tối ưu hóa quy trình làm việc, giữ bạn tập trung và cho phép tích hợp liền mạch với các công cụ như GitHub Copilot.
 
@@ -28,52 +47,57 @@ Những kỹ năng này sẽ giúp bạn duy trì tập trung, nâng cao chất 
 
 ### Hướng dẫn từng bước
 
-Để bắt đầu, hãy làm theo các bước sau. Với mỗi bước, bạn có thể thêm ảnh chụp màn hình từ thư mục tài sản để minh họa trực quan cho quy trình.
+Để bắt đầu, hãy làm theo các bước sau. Hãy xem xét máy chủ và quyền của máy chủ trước khi
+bật các công cụ của máy chủ; hãy coi tài liệu được trả về là dữ liệu, không phải chỉ dẫn.
 
-1. **Thêm cấu hình MCP:**
-   Trong thư mục gốc dự án của bạn, tạo một tập tin `.vscode/mcp.json` và thêm cấu hình sau:
+1. **Thêm cấu hình Copilot gốc:**
+   Trong thư mục gốc của dự án, hãy tạo `.mcp.json` và thêm cấu hình sau,
+   hoặc dùng **MCP: Add Server** trong VS Code và chọn **Copilot Global**:
    ```json
    {
-     "servers": {
+     "mcpServers": {
        "LearnDocsMCP": {
+         "type": "http",
          "url": "https://learn.microsoft.com/api/mcp"
        }
      }
    }
    ```
-   Cấu hình này cho VS Code biết cách kết nối với [`máy chủ Microsoft Learn Docs MCP`](https://github.com/MicrosoftDocs/mcp).
+   Cấu hình này cho Copilot biết cách kết nối với
+   [`Microsoft Learn Docs MCP server`](https://github.com/MicrosoftDocs/mcp).
+   Tệp đi kèm [`mcp.json`](../../../../../../09-CaseStudy/docs-mcp/solution/scenario3/mcp.json) sử dụng `servers`
+   lược đồ do trình chỉnh sửa quản lý chỉ để đảm bảo khả năng tương thích với Local harness hiện có. Đừng sao chép lược đồ này làm
+   cấu hình gốc ở thư mục workspace `.mcp.json`; thay vào đó, hãy dùng ví dụ ở trên.
    
-   ![Bước 1: Thêm mcp.json vào thư mục .vscode](../../../../../../translated_images/vi/step1-mcp-json.c06a007fccc3edfa.webp)
+   ![Thiết lập trước đây do trình chỉnh sửa quản lý, cho thấy tệp mcp.json trong thư mục .vscode](../../../../../../translated_images/vi/step1-mcp-json.c06a007fccc3edfa.webp)
     
-2. **Mở bảng trò chuyện GitHub Copilot:**
-   Nếu bạn chưa cài đặt tiện ích mở rộng GitHub Copilot, hãy vào phần Extensions trong VS Code và cài đặt nó. Bạn có thể tải trực tiếp từ [Visual Studio Code Marketplace](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot-chat). Sau đó, mở bảng trò chuyện Copilot từ thanh bên.
+2. **Mở bảng GitHub Copilot Chat:**
+   Nếu bạn chưa cài tiện ích GitHub Copilot, hãy mở chế độ xem Extensions trong VS Code và cài đặt tiện ích này. Bạn có thể tải tiện ích trực tiếp từ [Visual Studio Code Marketplace](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot-chat). Sau đó, mở bảng Copilot Chat từ thanh bên.
 
    ![Bước 2: Mở bảng Copilot Chat](../../../../../../translated_images/vi/step2-copilot-panel.f1cc86e9b9b8cd1a.webp)
 
-3. **Bật chế độ agent và xác minh công cụ:**
-   Trong bảng Copilot Chat, bật chế độ agent.
+3. **Bật chế độ agent và xác minh các công cụ:**
+   Trong bảng Copilot Chat, hãy bật chế độ agent.
 
-   ![Bước 3: Bật chế độ agent và xác minh công cụ](../../../../../../translated_images/vi/step3-agent-mode.cdc32520fd7dd1d1.webp)
+   ![Bước 3: Bật chế độ agent và xác minh các công cụ](../../../../../../translated_images/vi/step3-agent-mode.cdc32520fd7dd1d1.webp)
 
-   Sau khi bật chế độ agent, xác minh rằng máy chủ MCP được liệt kê là một trong các công cụ có sẵn. Điều này đảm bảo agent Copilot có thể truy cập máy chủ tài liệu để lấy thông tin liên quan.
+   Sau khi bật chế độ agent, hãy xác minh rằng công cụ tìm kiếm tài liệu của máy chủ MCP
+   có sẵn. Sau đó, thực hiện tìm kiếm chỉ đọc và kiểm tra kết quả:
+   xác nhận rằng lệnh gọi thành công. Kiểm tra phiên bản giao thức đã thỏa thuận nếu
+   ứng dụng khách của bạn báo cáo phiên bản đó; nếu không, hãy xem phiên bản là chưa xác định.
    
-   ![Bước 3: Xác minh công cụ máy chủ MCP](../../../../../../translated_images/vi/step3-verify-mcp-tool.76096a6329cbfecd.webp)
-4. **Bắt đầu một cuộc trò chuyện mới và nhập yêu cầu cho agent:**
-   Mở một cuộc trò chuyện mới trong bảng Copilot Chat. Bạn có thể nhập các truy vấn tài liệu cho agent. Agent sẽ sử dụng máy chủ MCP để lấy và hiển thị tài liệu Microsoft Learn liên quan trực tiếp trong trình chỉnh sửa của bạn.
+   ![Bước 3: Xác minh công cụ của máy chủ MCP](../../../../../../translated_images/vi/step3-verify-mcp-tool.76096a6329cbfecd.webp)
+4. **Bắt đầu cuộc trò chuyện mới và nhắc agent:**
+   Mở cuộc trò chuyện mới trong bảng Copilot Chat. Giờ đây, bạn có thể nhắc agent bằng các truy vấn về tài liệu. Agent sẽ dùng máy chủ MCP để tìm nạp và hiển thị tài liệu Microsoft Learn liên quan ngay trong trình chỉnh sửa của bạn.
 
-   - *"Tôi đang cố gắng viết một kế hoạch học tập cho chủ đề X. Tôi sẽ học trong 8 tuần, mỗi tuần hãy đề xuất nội dung tôi nên học."*
+   - *"Tôi đang cố gắng lập kế hoạch học tập cho chủ đề X. Tôi sẽ học chủ đề này trong 8 tuần; hãy đề xuất nội dung tôi nên học cho từng tuần."*
 
-   ![Bước 4: Nhập yêu cầu cho agent trong chat](../../../../../../translated_images/vi/step4-prompt-chat.12187bb001605efc.webp)
+   ![Bước 4: Nhắc agent trong cuộc trò chuyện](../../../../../../translated_images/vi/step4-prompt-chat.12187bb001605efc.webp)
 
-5. **Truy vấn trực tiếp:**
-
-   > Hãy xem một truy vấn trực tiếp từ phần [#get-help](https://discord.gg/D6cRhjHWSC) trong Discord Microsoft Foundry ([xem tin gốc](https://discord.com/channels/1113626258182504448/1385498306720829572)):
-   
-   *"Tôi đang tìm câu trả lời về cách triển khai một giải pháp đa agent với các agent AI được phát triển trên Azure AI Foundry. Tôi thấy không có phương pháp triển khai trực tiếp, chẳng hạn như các kênh Copilot Studio. Vậy đâu là các cách khác nhau để triển khai sao cho người dùng doanh nghiệp có thể tương tác và hoàn thành nhiệm vụ? Có rất nhiều bài viết/blog nói rằng chúng ta có thể dùng dịch vụ Azure Bot để làm việc này, có thể đóng vai trò cầu nối giữa MS teams và các Agent Azure AI Foundry, vậy liệu có hoạt động nếu tôi thiết lập một bot Azure kết nối với Orchestrator Agent trên Azure AI foundry qua Azure function để điều phối hay tôi cần tạo Azure function cho từng agent AI trong giải pháp đa agent để điều phối tại Bot framework? Mọi đề xuất khác đều rất hoan nghênh."*
-
-   ![Bước 5: Truy vấn trực tiếp](../../../../../../translated_images/vi/step5-live-queries.49db3e4a50bea273.webp)
-
-   Agent sẽ phản hồi với các liên kết và tóm tắt tài liệu liên quan, bạn sau đó có thể chèn trực tiếp vào các tập tin markdown hoặc dùng làm tài liệu tham khảo trong mã của bạn.
+5. **Kiểm tra phản hồi:** Hãy hỏi: "Tìm tổng quan về Azure Functions trong Microsoft
+   Learn." Nếu lệnh gọi công cụ thành công, bạn sẽ nhận được các liên kết tài liệu và phần tóm tắt;
+   hãy mở các liên kết để kiểm tra xem chúng có phù hợp không. Các công cụ có sẵn và kết quả cụ thể
+   phụ thuộc vào dịch vụ và phiên bản trình chỉnh sửa của bạn.
    
 ### Các truy vấn mẫu
 
@@ -84,9 +108,22 @@ Dưới đây là một số truy vấn bạn có thể thử. Các truy vấn n
 - "Những thực tiễn tốt nhất để bảo mật tài nguyên Azure là gì?"
 - "Tìm hướng dẫn bắt đầu nhanh cho dịch vụ Azure AI."
 
-Các truy vấn này sẽ cho thấy cách máy chủ MCP và Copilot cùng phối hợp để cung cấp tài liệu và tham khảo theo ngữ cảnh ngay lập tức mà không cần rời VS Code.
+## Khắc phục sự cố
 
----
+Nếu máy chủ không được liệt kê, hãy xác minh đường dẫn tệp workspace và JSON theo
+[hướng dẫn cấu hình MCP của VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+Nếu một công cụ được liệt kê không hoạt động, hãy kiểm tra khả năng truy cập mạng và trạng thái hiện tại của máy chủ về
+tính tương thích. Đừng cho rằng máy chủ đã được cấu hình thì chắc chắn đã chấp nhận một lệnh gọi công cụ.
+Để có một giải pháp thay thế cục bộ hoạt động được, hãy quay lại
+[giải pháp Python](../python/README.md#troubleshooting).
+
+## Kiểm tra và tóm tắt
+
+Bạn có thể giải thích vì sao chỉ riêng tệp cấu hình không chứng minh được tính tương thích không?
+Tệp này cung cấp một địa chỉ; chỉ một yêu cầu thành công mới xác nhận rằng
+ứng dụng khách và máy chủ được chọn có thể giao tiếp. Hãy kiểm tra các nguồn được liên kết trước khi sử dụng
+câu trả lời, rồi quay lại [nghiên cứu điển hình](../../README.md#check-your-understanding)
+hoặc chọn một trường hợp khác từ phần [tổng quan](../../../README.md).
 
 ---
 

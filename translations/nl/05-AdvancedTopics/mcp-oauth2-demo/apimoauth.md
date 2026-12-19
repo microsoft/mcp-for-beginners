@@ -1,174 +1,204 @@
-# Implementatie van de Spring AI MCP-app op Azure Container Apps
+# Een OAuth-beveiligde MCP-implementatie met Azure plannen
 
-> [!WARNING]
-> Deze gecombineerde autorisatie-/resource-server is bedoeld voor leer- en
-> ontwikkel-/testgebruik. Productiesystemen moeten een toegewijde identiteitsprovider,
-> persistente ondertekeningssleutels en referenties opgeslagen in een beheerde geheime opslag gebruiken.
+Deze les richt zich op [MCP-specificatie 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Azure Container Apps host de container; Azure API Management (APIM) is de
+gateway vóór het MCP-eindpunt.
 
- ([Beveiliging van Spring AI MCP-servers met OAuth2](https://spring.io/blog/2025/04/02/mcp-server-oauth2)) *Figuur: Spring AI MCP-server beveiligd met Spring Authorization Server. De server geeft toegangstokens uit aan clients en valideert deze bij inkomende verzoeken (bron: Spring blog) ([Beveiliging van Spring AI MCP-servers met OAuth2](https://spring.io/blog/2025/04/02/mcp-server-oauth2#:~:text=,server%20with%20the%20MCP%20inspector)).* Om de Spring MCP-server te implementeren, bouwt u deze als een container en gebruikt u Azure Container Apps met externe ingress. Bijvoorbeeld, met de Azure CLI kunt u het volgende uitvoeren:
+**Fase 5 · Geavanceerd · Geschatte duur: 60–120 minuten**, exclusief installatie, downloads,
+en cloudinrichting. Voltooi eerst [beveiliging van Module 02](../../02-Security/README.md),
+de [lokale OAuth-les](README.md), en [Module 09](../../09-CaseStudy/README.md).
+APIM is een gateway die verzoeken kan verifiëren en routeren voordat ze
+je backend bereiken; het vervangt de autorisatiecontroles van de backend niet.
+Delen van resources tussen verschillende origins (CORS) bepaalt welke browserorigins mogen lezen
+reacties; het is geen vervanging voor autorisatie.
+OpenID Connect (OIDC) is een identiteitslaag die is gebaseerd op OAuth.
 
-```bash
-az containerapp up \
-  --name my-mcp-app \
-  --resource-group MyResourceGroup \
-  --location eastus \
-  --environment MyContainerEnv \
-  --image myregistry.azurecr.io/my-mcp-server:latest \
-  --ingress external \
-  --target-port 8080 \
-  --query properties.configuration.ingress.fqdn
-```
+> [!IMPORTANT]
+> Deze bijlage is een checklist voor het implementatieontwerp, geen getest Azure-
+> implementatierecept. De ongewijzigde lokale demo is niet
+> klaar voor publieke ingress. De lokale tests hebben geen Container App, APIM-beleid of externe identiteits-
+> provider of cloudreferenties getest.
 
-Dit maakt een publiek toegankelijke Container App met HTTPS ingeschakeld (Azure verstrekt een gratis TLS-certificaat voor het standaard `*.azurecontainerapps.io`-domein ([Aangepaste domeinnamen en gratis beheerde certificaten in Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements))). De uitvoer van het commando bevat de FQDN van de app (bijv. `my-mcp-app.eastus.azurecontainerapps.io`), die de basis wordt van de **issuer URL**. Zorg ervoor dat HTTP ingress is ingeschakeld (zoals hierboven) zodat APIM de app kan bereiken. In een test-/ontwikkelomgeving gebruikt u de optie `--ingress external` (of koppel een aangepast domein met TLS volgens de [Microsoft docs](https://learn.microsoft.com/azure/container-apps/custom-domains-managed-certificates) ([Aangepaste domeinnamen en gratis beheerde certificaten in Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements))). Sla gevoelige eigenschappen (zoals OAuth client secrets) op in Container Apps secrets of Azure Key Vault en koppel deze als omgevingsvariabelen in de container.
+## Wat je leert
 
-## Configureren van Spring Authorization Server
+- Identificeer de openbare MCP-resource en de issuer van de autorisatieserver.
+- Beschrijf de vereiste controles bij de gateway en de backend.
+- Plan acceptatietests voordat je een deployment productierijp noemt.
 
-Voeg in de code van uw Spring Boot-app de starters voor Spring Authorization Server en Resource Server toe. Configureer een `RegisteredClient` (voor de `client_credentials`-toewijzing in dev/test) en een JWT-sleutelbron. Bijvoorbeeld kunt u in `application.properties` instellen:
+## Doelversies en geteste broncode
 
-```properties
-# OAuth2 client (for testing token issuance)
-demo.oauth.client-id=${OAUTH_CLIENT_ID:mcp-client}
-demo.oauth.client-secret=${OAUTH_CLIENT_SECRET}
-```
+| Component | Doel |
+|---|---|
+| MCP-specificatie | 2026-07-28 |
+| Java LTS | Temurin 25.0.5.1+2 |
+| Maven | 3.9.16 |
+| Spring Boot | Zie [pom.xml](../../../../05-AdvancedTopics/mcp-oauth2-demo/pom.xml) |
+| Spring AI | 2.1.0 |
+| MCP Java SDK | 2.2.0 |
+| MCP Inspector | 2.18.0 |
+| Node.js voor Inspector | 26.14.0 |
 
-Schakel de Authorization Server en Resource Server in door een security filter chain te definiëren. Bijvoorbeeld:
+Begin met de [lokale installatie en Inspector-instructies](README.md). De daadwerkelijke
+implementatie, in plaats van een tweede configuratievoorbeeld, is de referentie:
 
-```java
-@Configuration
-@EnableWebSecurity
-public class SecurityConfiguration {
+- [Application.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/java/com/example/mcp/Application.java) registreert
+  de begroetingstool en de loopback-Host/Origin-allowlists.
+- [SecurityConfiguration.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/java/com/example/mcp/SecurityConfiguration.java)
+  scheidt filters voor de autorisatieserver en de resourceserver, publiceert
+  metadata voor beschermde resources en valideert de issuer, resource-audience en scope.
+- [application.properties](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/resources/application.properties) definieert
+  de lokale issuer, resource en poort.
+- [OAuthMcpProtocolTest.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/test/java/com/example/mcp/OAuthMcpProtocolTest.java)
+  test lokale tokenuitgifte, metadata, geauthenticeerde MCP-aanroepen en
+  gevallen van transportafwijzing.
+- [SecurityConfigurationTest.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/test/java/com/example/mcp/SecurityConfigurationTest.java)
+  controleert de clientconfiguratie en wijst onjuiste JWT-issuers en -audiences af.
 
-    @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        OAuth2AuthorizationServerConfigurer<HttpSecurity> authzServer = OAuth2AuthorizationServerConfigurer.authorizationServer();
-        http
-            .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
-            // Schakel de eindpunten van de Autorisatieserver in
-            .apply(authzServer.and())
-            // Schakel de Resource Server in (valideer JWT bij binnenkomende verzoeken)
-            .oauth2ResourceServer(oauth2 -> oauth2.jwt(withDefaults()))
-            // Schakel CSRF uit (MCP-server is niet browsergebaseerd)
-            .csrf(csrf -> csrf.disable())
-            // Sta CORS toe voor client demo tools
-            .cors(withDefaults());
-        return http.build();
-    }
+Die tests stellen niet vast dat een gateway hetzelfde gedrag behoudt.
+Deze oefening levert geen deploybare APIM-policy op.
 
-    // Definieer een client in het geheugen (RegisteredClient) en een JWK-bron:
-    @Bean
-    public RegisteredClientRepository registeredClientRepository(
-        @Value("${demo.oauth.client-id}") String clientId,
-        @Value("${demo.oauth.client-secret}") String clientSecret) {
-      PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
-        RegisteredClient client = RegisteredClient.withId("1")
-        .clientId(clientId)
-        .clientSecret(encoder.encode(clientSecret))
-            .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
-            .scope("mcp.read")
-            .clientSettings(ClientSettings.builder().build())
-            .tokenSettings(TokenSettings.builder().build())
-            .build();
-        return new InMemoryRegisteredClientRepository(client);
-    }
+## Kies de openbare resource en uitgever
 
-    @Bean
-    public JWKSource<SecurityContext> jwkSource() {
-        // Genereer een RSA-sleutel (voor ontwikkel/test, genereer opnieuw bij opstarten)
-        RSAKey rsaKey = new RSAKeyGenerator(2048).keyID("1").generate();
-        JWKSet jwkSet = new JWKSet(rsaKey);
-        return (selector, context) -> selector.select(jwkSet);
-    }
-}
-```
+De **uitgever** identificeert de autorisatieserver die tokens ondertekent.
+De **resource-doelgroep** identificeert de API waartoe een token toegang kan krijgen. Een client-ID
+identificeert de aanroepende toepassing; dit is niet de MCP-resource-doelgroep.
 
-Deze configuratie zal de standaard OAuth2-eindpunten blootstellen: `/oauth2/token` voor tokens en `/oauth2/jwks` voor de JSON Web Key Set. (Standaard mapt Spring’s `AuthorizationServerSettings` `/oauth2/token` en `/oauth2/jwks` ([Configuratiemodel :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)).) De server zal JWT toegangstokens uitgeven die ondertekend zijn met de hierboven genoemde RSA-sleutel en de publieke sleutel publiceren op `https://<your-app>:/oauth2/jwks`.
+De volgende zijn bijvoorbeeld ontwerpplaatsaanduidingen, geen geïmplementeerde eindpunten:
 
-**Schakel OpenID Connect discovery in:** Om APIM automatisch de issuer en JWKS te laten ophalen, schakel het OIDC-providerconfiguratie-eindpunt in door `.oidc(Customizer.withDefaults())` toe te voegen in uw beveiligingsconfiguratie ([Configuratiemodel :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)). Bijvoorbeeld:
+| Instelling | Voorbeeld | Vereiste overeenkomst |
+|---|---|---|
+| Openbare MCP-resource | `https://mcp.example.com/mcp` | De client- `resource` -parameter, JWT-doelgroep, APIM-doelgroepcontrole en doelgroepcontrole van de backend |
+| Uitgever van de autorisatieserver | `https://login.example.com/tenant` | Provider-metadata, JWT-uitgever, APIM-vertrouwen en backend-vertrouwen |
+| Vereiste machtiging | `mcp.access` | Tokenmachtigingen en zowel de gateway-/backend-autorisatieregels |
+| Metadata van de beschermde resource | Een openbare HTTPS-URL die wordt bekendgemaakt in de MCP-uitdaging | De metadata- `resource` is de openbare MCP-resource; `authorization_servers` vermeldt de vertrouwde uitgever |
 
-```java
-http
-  .apply(authzServer.and())
-  .securityMatcher(authzServer.getEndpointsMatcher())
-  .with(authzServer, authz -> authz
-      .oidc(Customizer.withDefaults()));  // <– stelt /.well-known/openid-configuration in staat
-```
+Gebruik de openbare MCP-resource-URI als audience, zelfs wanneer APIM een
+andere interne hostnaam van de backend bereikt. Houd deze waarden consistent in plaats van
+de validatie te versoepelen zodat een client-ID of een token van een niet-gerelateerde API wordt geaccepteerd.
 
-Dit maakt `/.well-known/openid-configuration` beschikbaar, dat APIM kan gebruiken voor metadata. Ten slotte wilt u wellicht de JWT **audience** claim aanpassen zodat de `<audiences>` check van APIM slaagt. Voeg bijvoorbeeld een token customizer toe:
+Het voorbeeld gebruikt een lokale client-credentials-grant, een clientregister in het geheugen
+en bij het opstarten gegenereerde ondertekeningssleutels. Het wijzigen van `DEMO_OAUTH_ISSUER` of
+`DEMO_OAUTH_RESOURCE` wijzigt demo-adressen; het integreert geen externe
+identiteitsprovider, bewaart geen sleutels en configureert geen vertrouwensrelaties voor productie.
 
-```java
-@Bean
-public OAuth2TokenCustomizer<OAuth2TokenClaimsContext> tokenCustomizer() {
-    return context -> {
-        // Stel een aangepast publiek in (bijv. de klant-ID of API-identifier)
-        context.getClaims().audience(Collections.singletonList("mcp-client"));
-    };
-}
-```
+Implementeer en valideer voor productie een speciale autorisatieserver-
+integratie met persistente sleutelrotatie en beheer van inloggegevens vóór
+Interactieve clients vereisen de autorisatiecodestroom van OAuth 2.1 met
+PKCE, validatie van de uitgever van het autorisatieantwoord en de huidige clientregistratie-
+vereisten, waarbij de voorkeur uitgaat naar CIMD boven het verouderde DCR. De lokale machine-naar-machine
+demo implementeert die interactieve flows niet. Volg de
+[actuele MCP-autorisatievereisten](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
 
-Dit zorgt ervoor dat tokens `"aud": ["mcp-client"]` bevatten, wat overeenkomt met de client-ID of scope die APIM verwacht.
+## Bereid de grens van de Container App voor
 
-## Blootstellen van Token- en JWKS-eindpunten
+Gebruik een zelfstandige containerapp voor deze aangepaste Java-server. Het hosten van een container
+voegt niet automatisch MCP-autorisatie toe of verbetert deze.
 
-Na implementatie zal de **issuer URL** van uw app `https://<app-fqdn>` zijn, bv. `https://my-mcp-app.eastus.azurecontainerapps.io`. De OAuth2-eindpunten zijn:
+1. Bouw en verifieer het project lokaal met de [README](README.md), en
+   bouw de [Dockerfile](../../../../05-AdvancedTopics/mcp-oauth2-demo/Dockerfile) in een omgeving met Docker. Container
+   uitvoering valt niet onder de lokale Maven-tests.
+2. Houd voor de ingress rekening met een doelpoort van **8081**, zoals in dit voorbeeld. De standaardwaarde
+   `SERVER_ADDRESS=127.0.0.1` is niet bereikbaar via port forwarding van de container.
+   Een binding binnen de container aan `SERVER_ADDRESS=0.0.0.0` is noodzakelijk voor
+   ingress, maar maakt de applicatie niet klaar voor openbaar gebruik.
+3. Behoud de SDK-headervalidator. Vervang de alleen-lokale toelatingslijsten ervan door
+   beoordeelde, expliciete backend-/gateway-Host-waarden en goedgekeurde browser-Origin-waarden
+   voor de gekozen topologie. Verwijder de validatie niet en gebruik geen onbeperkte
+   wildcards om routing te laten werken. Vertrouw doorgestuurde headers alleen van de
+   gateway die u beheert.
+4. Geef de voorkeur aan een private backend die bereikbaar is voor APIM, of beperk backend-ingress tot
+   het beoogde gateway-netwerk. Maak de Container App niet publiekelijk
+   bereikbaar alleen om de configuratie van de gateway te vereenvoudigen.
+5. Vereis HTTPS aan de publieke grens en valideer TLS-certificaten van de backend.
+   Sla inloggegevens op in beheerde geheimen of Key Vault, niet in imagelagen,
+   opdrachten of bronbestanden.
+6. Los persistentie van sleutels en integratie met providers op voordat u replica's toevoegt.
+   De ondertekeningssleutels per proces van de ongewijzigde demo vormen geen gedeelde
+   identiteitsservice en veranderen wanneer de demo opnieuw wordt gestart.
 
-- **Token endpoint:** `https://<app-fqdn>/oauth2/token` – clients verkrijgen hier tokens (client_credentials flow).
-- **JWKS endpoint:** `https://<app-fqdn>/oauth2/jwks` – retourneert de JWK-set (gebruikt door APIM om ondertekeningssleutels op te halen).
-- **OpenID Config:** `https://<app-fqdn>/.well-known/openid-configuration` – OIDC discovery JSON (bevat `issuer`, `token_endpoint`, `jwks_uri`, etc.).
+Raadpleeg voor ondersteunde hosting- en ingressopties
+[MCP op Container Apps](https://learn.microsoft.com/azure/container-apps/mcp-overview)
+en [Container Apps-ingress](https://learn.microsoft.com/azure/container-apps/ingress-overview).
 
-APIM wijst naar de **OpenID-configuratie URL**, waarvan het `jwks_uri` ontdekt. Bijvoorbeeld: als uw Container App FQDN `my-mcp-app.eastus.azurecontainerapps.io` is, dan moet APIM’s `<openid-config url="...">` gebruiken: `https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration`. (Standaard zal Spring de `issuer` in die metadata instellen op dezelfde basis-URL ([Configuratiemodel :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)).)
+## Configureer de APIM-grens
 
-## Configureren van Azure API Management (`validate-jwt`)
+Gebruik APIM om het bestaande MCP HTTP-eindpunt te beveiligen en te routeren. Ga er niet van uit
+dat het inschakelen van een beheerde MCP-functie het backendprotocol bijwerkt.
 
-Voeg in Azure APIM een inbound policy toe die de `<validate-jwt>` policy gebruikt om inkomende JWT’s te controleren tegen uw Spring Authorization Server. Voor een eenvoudige setup kunt u de OpenID Connect metadata URL gebruiken. Voorbeeld van een beleidsfragment:
+**Valideren aan beide grenzen.** Configureer een geschikt beleid voor tokenvalidatie
+om de vertrouwde handtekening, uitgever, vervaldatum en openbare MCP-doelgroep
+en vereiste machtiging te controleren voordat toolaanvragen worden gerouteerd. Stem dit af op de
+werkelijke scope- of toepassingsmachtigingsclaimindeling van de provider. Houd validatie van de backend-JWT en
+machtigingen ingeschakeld, ook wanneer APIM hetzelfde verzoek valideert.
 
-```xml
-<inbound>
-  <validate-jwt header-name="Authorization" require-scheme="Bearer">
-    <openid-config url="https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration" />
-    <audiences>
-      <audience>mcp-client</audience>  <!-- Expected audience in the JWT -->
-    </audiences>
-    <issuers>
-      <issuer>https://my-mcp-app.eastus.azurecontainerapps.io</issuer>
-    </issuers>
-  </validate-jwt>
-  <!-- (optional) other policies -->
-</inbound>
-```
+APIM's `validate-jwt` beleid kan gebruikmaken van de OpenID Connect-discovery van een provider
+document om ondertekeningssleutels te vinden. Gebruik de metadata die de daadwerkelijke provider ondersteunt
+en de configuratie voor sleutelrotatie. In deze demo is OIDC-discovery niet ingeschakeld:
+ga er niet van uit dat `/.well-known/openid-configuration` bestaat en verwar
+discovery van de autorisatieserver niet met metadata van beschermde MCP-resources.
 
-Deze policy vertelt APIM de OpenID-configuratie op te halen van de Spring Auth Server, de JWKS op te halen en te valideren dat elk token is ondertekend met een vertrouwde sleutel en de juiste audience heeft. (Als u `<issuers>` weglaat, gebruikt APIM automatisch de `issuer` claim uit de metadata.) De `<audience>` moet overeenkomen met uw client-ID of API resource identifier in het token (in het bovenstaande voorbeeld is dat `"mcp-client"`). Dit is consistent met Microsoft’s documentatie over het gebruik van `validate-jwt` met `<openid-config>` ([Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)).
+**Houd discovery bereikbaar.** Routeer metadata voor beschermde resources zonder
+dat de toegangstoken te vereisen die clients proberen te verkrijgen. Behoud de 401
+`WWW-Authenticate` challenge en de bijbehorende `resource_metadata` URL. De challenge
+en metadata moeten bereikbare openbare HTTPS-URL's bevatten, geen loopbackadressen of
+privécontaineradressen. Als APIM een verzoek afwijst voordat het de backend bereikt,
+moet de eigen 401 van APIM de juiste metadatachallenge bevatten.
+Houd discovery van autorisatieservers en token-endpoints buiten de eis dat de MCP-toolroute een toegangstoken vereist;
+het token-endpoint vereist nog steeds de
+clientauthenticatie van de provider.
 
-Na validatie zal APIM het verzoek doorsturen (inclusief de oorspronkelijke `Authorization` header) naar de backend. Omdat de Spring-app ook een resource server is, zal deze het token opnieuw valideren, maar APIM heeft de geldigheid al bevestigd. (Voor ontwikkeling kunt u vertrouwen op de controle van APIM en extra controles in de app uitschakelen, maar het is veiliger om beide te behouden.)
+De gecombineerde lokale demo bouwt zijn metadata-uitdaging op basis van zijn lokale issuer
+omdat beide rollen dezelfde origin delen. Het scheiden van de autorisatieserver
+van de MCP-resource vereist dat die logica wordt aangepast en via
+de gateway wordt getest; alleen adresinstellingen wijzigen is niet voldoende.
 
-## Voorbeeldinstellingen
+**Behoud het protocol.** Geef POST `/mcp`, de JSON-body inclusief
+per verzoek `_meta`, `MCP-Protocol-Version`, `Mcp-Method`, `Mcp-Name`, en de
+vereiste headers voor contentonderhandeling. Behoud JSON-RPC-fouten en streaming
+POST-antwoorden zonder inlog-HTML te gebruiken, voortgang te bufferen totdat
+de verwerking is voltooid, of een ongeschikte time-out op te leggen. Voeg geen opstart-handshake toe,
+sessieheader of hervatbaar GET-transport. Deel geen geauthenticeerde
+MCP-resultaten tussen aanroepers.
 
-| Instelling           | Voorbeeldwaarde                                                      | Opmerkingen                                |
-|---------------------|----------------------------------------------------------------------|--------------------------------------------|
-| **Issuer**          | `https://my-mcp-app.eastus.azurecontainerapps.io`                    | URL van uw Container App (basis URI)      |
-| **Token endpoint**  | `https://my-mcp-app.eastus.azurecontainerapps.io/oauth2/token`       | Standaard Spring token endpoint ([Configuratiemodel :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize))  |
-| **JWKS endpoint**   | `https://my-mcp-app.eastus.azurecontainerapps.io/oauth2/jwks`        | Standaard JWK Set endpoint ([Configuratiemodel :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize))    |
-| **OpenID Config**   | `https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration` | OIDC discovery document (automatisch gegenereerd) |
-| **APIM audience**   | `mcp-client`                                                         | OAuth client ID of API resource naam      |
-| **APIM policy**     | `<openid-config url="https://.../.well-known/openid-configuration" />` | `<validate-jwt>` gebruikt deze URL ([Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)) |
+**Stuur geen niet-gerelateerde tokens door.** Dezelfde aan een MCP-resource gebonden bearer-
+token kan via APIM naar zijn eigen MCP-backend gaan, waar het opnieuw wordt gevalideerd.
+Dat is gatewaydoorgeleiding voor één logische resource, geen toestemming om te accepteren
+een token dat voor een andere API is uitgegeven of het door te sturen naar een downstreamservice. Verkrijg
+afzonderlijk geautoriseerde, correct op de bestemming afgestemde referenties voor downstreamaanroepen.
+Schakel nooit de backendvalidatie uit en vervang audience-controles niet om een token
+te accepteren.
 
-## Veelvoorkomende valkuilen
+Zie [MCP-toegang beveiligen in APIM](https://learn.microsoft.com/azure/api-management/secure-mcp-servers)
+en de [referentie voor het validate-jwt-beleid](https://learn.microsoft.com/azure/api-management/validate-jwt-policy).
 
-- **HTTPS/TLS:** De APIM gateway vereist dat het OpenID/JWKS-eindpunt HTTPS met een geldig certificaat is. Standaard levert Azure Container Apps een vertrouwd TLS-certificaat voor het Azure-beheerde domein ([Aangepaste domeinnamen en gratis beheerde certificaten in Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)). Als u een aangepast domein gebruikt, zorg dan dat u een certificaat koppelt (u kunt gebruik maken van Azure’s gratis beheerde certificaatfunctie) ([Aangepaste domeinnamen en gratis beheerde certificaten in Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)). Als APIM het certificaat van het eindpunt niet vertrouwt, zal `<validate-jwt>` het ophalen van de metadata niet kunnen voltooien.
+## Checklist voor acceptatie van de implementatie
 
-- **Toegankelijkheid van het eindpunt:** Zorg dat de eindpunten van de Spring-app bereikbaar zijn vanuit APIM. Gebruik van `--ingress external` (of het inschakelen van ingress in de portal) is het eenvoudigst. Als u een interne of vNet-gebonden omgeving koos, kan APIM (standaard publiek) deze mogelijk niet bereiken tenzij ze in hetzelfde vNet geplaatst zijn. In een testopstelling verdient openbaar ingress de voorkeur zodat APIM de URL’s van `.well-known` en `/jwks` kan aanroepen.
+Voer deze controles uit op de openbare gateway en noteer de daadwerkelijk uitgevoerde opdrachten
+en de uitvoer voordat je de uitrol als werkend beschrijft:
 
-- **OpenID Discovery ingeschakeld:** Standaard stelt Spring Authorization Server **niet beschikbaar** `/.well-known/openid-configuration` tenzij OIDC is ingeschakeld. Zorg ervoor dat u `.oidc(Customizer.withDefaults())` in uw beveiligingsconfiguratie opneemt (zie hierboven) zodat het providerconfiguratie-eindpunt actief is ([Configuratiemodel :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)). Anders zal APIM’s `<openid-config>` oproep een 404-fout geven.
+- Een ontbrekende token retourneert 401 met een bereikbaar challenge voor metadata van beschermde resources
+  ; de metadata identificeert de publieke resource en de vertrouwde uitgever.
+- Een onjuiste uitgever, doelgroep, machtigingen, verlopen tokens en ongeldige handtekeningen
+  worden zowel door APIM als door de backend afgewezen. Geen alternatieve route slaat controles over.
+- Een geautoriseerde client met het huidige protocol ontdekt de server, geeft een lijst weer en roept
+  `hello`, en ontvangt de verwachte begroeting via APIM.
+- Ruwe reacties behouden `resultType`; niet-ondersteunde versies worden afgewezen;
+  Origin/Host-beveiligingen en gedrag waarbij alleen POST is toegestaan blijven van kracht.
+- Streaming, indien gebruikt, behoudt voortgang en voltooiing. Caching van de gateway,
+  CORS, foutbeleidsregels en time-outs veranderen het MCP-contract niet.
+- Herstarts, rotatie van ondertekeningssleutels en replicatietests behouden het beoogde
+  autorisatiegedrag zonder tokens in logboeken bloot te leggen.
 
-- **Audience Claim:** De standaardinstelling van Spring is om de `aud`-claim te zetten op de client-ID. Als APIM’s `<audience>`-controle faalt, moet u mogelijk het token aanpassen (zoals hierboven getoond) of de APIM-policy aanpassen. Zorg dat de audience in uw JWT overeenkomt met wat u in `<audience>` configureert.
+Lokale Java- en Inspector-resultaten gelden alleen voor het lokale voorbeeld; ze stellen niet vast hoe
+Azure-implementaties zich gedragen. Controleer Azure-resources, routering, beleidsregels,
+het vertrouwen in providers en de implementatiekosten aan de hand van je eigen geconfigureerde implementatie.
 
-- **Parsing van JSON-metadata:** De OpenID-configuratie JSON moet geldig zijn. Spring’s standaardconfiguratie zal een standaard OIDC-metadata document uitgeven. Controleer dat het de correcte `issuer` en `jwks_uri` bevat. Als u Spring achter een proxy of padgebaseerde route host, controleer dan de URLs in deze metadata. APIM gebruikt deze waarden precies zoals ze zijn.
+## Controleren en volgende stap
 
-- **Volgorde van policies:** Plaats `<validate-jwt>` in de APIM-policy **voor** elke routering naar de backend. Anders kunnen aanvragen uw app bereiken zonder geldig token. Zorg er ook voor dat `<validate-jwt>` onmiddellijk onder `<inbound>` staat (niet genest binnen een andere voorwaarde) zodat APIM het toepast.
-
-Door bovenstaande stappen te volgen kunt u uw Spring AI MCP-server in Azure Container Apps draaien en Azure API Management laten valideren van binnenkomende OAuth2 JWT’s met een minimale policy. De belangrijkste punten zijn: stel de Spring Auth-eindpunten publiekelijk bloot met TLS, schakel OIDC-discovery in en wijs APIM’s `validate-jwt` toe naar de OpenID-configuratie-URL (zodat het automatisch de JWKS kan ophalen). Deze opzet is geschikt voor een dev/test-omgeving; voor productie overweeg goede geheimbeheer, tokenlevensduur en rotatie van sleutels in JWKS waar nodig.
-
-
-**Referenties:** Zie de Spring Authorization Server documentatie voor standaard eindpunten ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)) en OIDC-configuratie ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)); zie Microsoft APIM-documentatie voor `validate-jwt` voorbeelden ([Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)); en Azure Container Apps documentatie voor implementatie en certificaten ([Deploy Java Spring Boot apps to Azure Container Apps - Java on Azure | Microsoft Learn](https://learn.microsoft.com/en-us/azure/developer/java/identity/deploy-spring-boot-to-azure-container-apps#:~:text=Now%20you%20can%20deploy%20your,CLI%20command)) ([Custom domain names and free managed certificates in Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)).
+Als een gateway een token valideert, mag de backend dan zijn eigen audience- en
+permissiecontroles overslaan? Nee. Pas autorisatie toe en verifieer deze bij beide grenzen.
+Deze appendix is een ontwerpoefening, geen implementatiehandleiding. Ga terug naar de
+[index met geavanceerde onderwerpen](../README.md) om een ander Stage 5-onderwerp te kiezen.
 
 ---
 

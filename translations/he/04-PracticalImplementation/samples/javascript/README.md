@@ -1,83 +1,99 @@
-# דוגמה
+# שרת מעשי ב-JavaScript
 
-זו דוגמת JavaScript עבור שרת MCP
+השיעור הזה מיועד ל [מפרט MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-הנה דוגמה לרישום כלי שבו אנו רושמים כלי שמבצע קריאה מדומה ל-LLM:
+השתמשו ב-Node.js `26.14.0`, `@modelcontextprotocol/server` ובלקוח בדיקה `2.4.0`,
+וב-Zod `4.6.7`. זוהי אחת האפשרויות ב
+[שיעור מעשי בנושא מימוש](../../README.md), שאורכו המשוער 60–120
+דקות, לא כולל התקנה והורדות. נדרש ידע בסיסי ב-JavaScript ובכלי MCP.
+תפעילו את השרת, תבדקו כלי ומשאב ותזהו אילו
+תגובות הן מדומות.
+ה-SDK היא הספרייה המשמשת לבניית השרת. תבנית משאב מגדירה
+כתובות הכוללות חלק משתנה; אימות סכימה בודק שהארגומנטים של הכלי
+תואמים למבנה הצפוי. אירוע ניטור הוא הודעה שהתוכנית מפיקה
+כדי לתעד מה התרחש.
 
-```javascript
-this.mcpServer.tool(
-    'completion',
-    {
-    model: z.string(),
-    prompt: z.string(),
-    options: z.object({
-        temperature: z.number().optional(),
-        max_tokens: z.number().optional(),
-        stream: z.boolean().optional()
-    }).optional()
-    },
-    async ({ model, prompt, options }) => {
-    console.log(`Processing completion request for model: ${model}`);
-    
-    // Validate model
-    if (!this.models.includes(model)) {
-        throw new Error(`Model ${model} not supported`);
-    }
-    
-    // Emit event for monitoring/metrics
-    this.events.emit('request', { 
-        type: 'completion', 
-        model, 
-        timestamp: new Date() 
-    });
-    
-    // In a real implementation, this would call an AI model
-    // Here we just echo back parts of the request with a mock response
-    const response = {
-        id: `mcp-resp-${Date.now()}`,
-        model,
-        text: `This is a response to: ${prompt.substring(0, 30)}...`,
-        usage: {
-        promptTokens: prompt.split(' ').length,
-        completionTokens: 20,
-        totalTokens: prompt.split(' ').length + 20
-        }
-    };
-    
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-    
-    // Emit completion event
-    this.events.emit('completion', {
-        model,
-        timestamp: new Date()
-    });
-    
-    return {
-        content: [
-        {
-            type: 'text',
-            text: JSON.stringify(response)
-        }
-        ]
-    };
-    }
-);
-```
+[index.js](../../../../../04-PracticalImplementation/samples/javascript/index.js) מדגים כלי השלמה, משאב
+`search://{query}` מבוסס תבנית, אימות סכימה ואירועי ניטור מקומיים.
+מזהה המודל הוא `demo-model`: התגובות, ספירות האסימונים וההשהיות
+מדומות. לא מתבצעת פנייה לספק AI או חיפוש, ואין זו דוגמה ליצירה בזרימה. אסימונים הם חלקי טקסט שבהם מודל משתמש; ספירות האסימונים בדוגמה הזו
+מדומות ואינן מדידות של שימוש במודל.
+ספירות האסימונים מדומות, ואינן מדידות של השימוש במודל.
 
-## התקנה
+## התקנה והפעלה
 
-הרץ את הפקודה הבאה:
+מהספרייה הנוכחית:
 
-```bash
-npm install
-```
-
-## הפעלה
-
-```bash
+```powershell
+npm ci
 npm start
 ```
 
-**כתב ויתור**:  
-מסמך זה תורגם באמצעות שירות תרגום מבוסס בינה מלאכותית [Co-op Translator](https://github.com/Azure/co-op-translator). למרות שאנו שואפים לדיוק, יש לקחת בחשבון כי תרגומים אוטומטיים עלולים להכיל שגיאות או אי-דיוקים. המסמך המקורי בשפת המקור שלו נחשב למקור הסמכותי. למידע קריטי מומלץ להשתמש בתרגום מקצועי על ידי מתרגם אנושי. אנו לא נושאים באחריות לכל אי-הבנה או פרשנות שגויה הנובעת משימוש בתרגום זה.
+השרת ממתין ללקוח דרך קלט/ופלט (stdio). אל תקלידו
+פקודות מעטפת לתוכו. היומנים נשלחים אל שגיאת התקן (stderr); הפלט הסטנדרטי
+(stdout) שמורה להודעות MCP.
+לחצו על Ctrl+C כדי לעצור את השרת. כדי לבדוק אותו בלי Inspector, עצרו אותו
+והריצו את חבילת הבדיקות המשותפת שלהלן; החבילה מפעילה שרת משלה.
+
+המימוש משתמש ב- `registerTool` ו- `registerResource`
+של ה-SDK. `serveStdio` מתחיל את התקשורת באמצעות הפרוטוקול הנוכחי ו
+דוחה פתיחות חיבור ישנות יותר. רשימה של גרסאות נתמכות בלבד
+אינה קובעת כיצד נשלחות ההודעות.
+
+## הרצת בדיקות הפרוטוקול המשותפות
+
+חבילת הבדיקות מפעילה גם את השרת הזה וגם את גרסת TypeScript שנבנתה:
+
+```powershell
+npm ci
+Push-Location ..\typescript
+npm ci
+npm run build
+Pop-Location
+npm test
+```
+
+הגילוי מאפשר ללקוח ללמוד במה השרת תומך. ארבע הבדיקות
+בודקות בפועל גילוי, את כלי ההשלמה, קלט מודל לא תקין,
+תבניות משאבים וקריאות אליהן, רשימת כלים עקבית, בקשות ו
+מטא-נתונים של מטמון, גרסאות שאינן נתמכות והיעדר לחיצות יד ישנות יותר. מטא-נתונים של מטמון
+מתארים אם ניתן לאחסן תוצאה ולעשות בה שימוש חוזר.
+הבדיקות משתמשות ב-SDK הרשמי האמיתי ובהודעות stdio גולמיות, ולא בפרוטוקול מדומה.
+צפו לארבע בדיקות שעוברות וללא כישלונות. אם `npm ci` נכשלת, בדקו את גרסת Node ואת החיבור לרישום החבילות.
+אם חבילת הבדיקות לא מוצאת את בניית TypeScript, חזרו על שלבי ההתקנה והבנייה שלה לפני הרצת
+אותה. `npm test`.
+
+## בדיקת השרת
+
+פעלו לפי [הוראות ההתקנה של Inspector CLI](../../README.md#inspector-cli-setup) תחילה.
+מהספרייה הנוכחית:
+
+```powershell
+node $env:INSPECTOR_CLI node index.js `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI node index.js `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
+```
+
+פקודות Inspector אד-הוק משתמשות כברירת מחדל בעידן הפרוטוקול הישן.
+בדוגמה הזו אין מאזין מרוחק או מימוש OAuth. OAuth היא
+מסגרת להענקת גישה לשירותים; כאן, גבול האמון הוא
+התהליך המקומי שמפעיל את השרת.
+
+## בדיקה והמשך
+
+מצאו את `completion` הרישום ב- [index.js](../../../../../04-PracticalImplementation/samples/javascript/index.js). מה הוא
+מחזיר בלי לפנות למודל?
+
+השרת מאמת את קלט הכלי ומספק תבנית משאב; גם תגובות ההשלמה וגם תגובות החיפוש שלו מדומות. חזרו אל
+תגובות ההשלמה והחיפוש מדומות. חזרו אל
+[תרגיל השיעור](../../README.md#exercise) או נסו
+[דפדוף](../../pagination/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**כתב ויתור**:
+מסמך זה תורגם באמצעות שירות תרגום אוטומטי [Co-op Translator](https://github.com/Azure/co-op-translator). למרות שאנו שואפים לדיוק, יש לקחת בחשבון שתרגומים אוטומטיים עלולים להכיל שגיאות או אי-דיוקים. יש להחשיב את המסמך המקורי בשפתו הטבעית כמקור הסמכות. למידע קריטי מומלץ להשתמש בתרגום מקצועי על ידי מתרגם אדם. אנו לא אחראים לכל אי-הבנה או פירוש שגוי הנובע מהשימוש בתרגום זה.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,113 +1,120 @@
-# MCP-servers implementeren
+# MCP-servers uitrollen
 
-> [!NOTE]
-> Configuratievoorbeelden die een `/sse` endpoint gebruiken richten zich op het legacy HTTP+SSE
-> transport. MCP `2026-07-28` externe servers gebruiken Streamable HTTP, normaal gesproken op een
-> door de server gedefinieerd endpoint zoals `/mcp`.
+Deze les is gericht op [MCP-specificatie 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Het implementeren van je MCP-server stelt anderen in staat om toegang te krijgen tot de tools en bronnen ervan buiten je lokale omgeving. Er zijn verschillende implementatiestrategieën om te overwegen, afhankelijk van je vereisten voor schaalbaarheid, betrouwbaarheid en beheerbaarheid. Hieronder vind je richtlijnen voor het lokaal, in containers en in de cloud implementeren van MCP-servers.
+**Niveau:** Gemiddeld. **Geschatte planning:** 60–120 minuten, exclusief installatie
+en provisioning. **Voorwaarde:** [Testen](../08-testing/README.md) en de
+beveiligingsfase die wordt beschreven in [het leertraject](../README.md#your-learning-path).
 
-## Overzicht
+**Reis:** [Vorige: Testen](../08-testing/README.md) |
+[Volgende: Praktische implementatie](../../04-PracticalImplementation/README.md).
 
-Deze les behandelt hoe je je MCP Server-app implementeert.
+Verpak een actuele MCP-server voordat je een hostingplatform kiest. Een pakket
+upgrade alleen is niet genoeg: geïmplementeerde clients moeten moderne discovery gebruiken en
+bij elke aanroep requestmetadata en HTTP-routeringsheaders verzenden.
 
 ## Leerdoelen
 
-Aan het einde van deze les kun je:
+- Kies tussen een lokaal subprocess en een netwerkservice.
+- Verpak een ingecheckte, actuele server in een container.
+- Bepaal welke autorisatie- en netwerkbeveiligingsmaatregelen nodig zijn voordat je deze in de cloud implementeert.
 
-- Verschillende implementatie-aanpakken evalueren.
-- Je app implementeren.
+## Lokale subprocessen
 
-## Lokale ontwikkeling en implementatie
+Een stdio-host start de server zelf. Bouw de
+[eerste server in TypeScript](../01-first-server/solution/typescript/README.md)
+met Node.js 26.14.0 LTS:
+Voer deze opdrachten uit vanuit `03-GettingStarted/01-first-server/solution/typescript`:
 
-Als je server bedoeld is om op de machines van gebruikers te draaien, kun je de volgende stappen volgen:
+```sh
+npm ci
+npm run build
+```
 
-1. **Download de server**. Als jij de server niet hebt geschreven, download deze dan eerst naar je machine.
-1. **Start het serverproces**: Start je MCP serverapplicatie
+Configureer de host om te starten `node` met het absolute pad naar `build/index.js`.
+Gebruik een host die ondersteuning biedt voor `2026-07-28`; aangepaste clients moeten die revisie vastpinnen.
+Zet opstartdiagnostiek niet op stdout.
 
-Voor SSE (niet nodig voor stdio-type server)
+## Lokale HTTP-containers
 
-1. **Configureer networking**: Zorg dat de server bereikbaar is op de verwachte poort
-1. **Verbind clients**: Gebruik lokale verbindings-URL's zoals `http://localhost:3000`
+Gebruik de in de repository opgenomen [Java-rekenmachine](../samples/java/calculator/README.md),
+die moderne MCP implementeert in plaats van een niet-gerelateerde verouderde weerserver.
+De Dockerfile bouwt met Java 25 en Maven 3.9.16.
 
-## Cloud-implementatie
+Van `03-GettingStarted/samples/java/calculator`, voer uit:
 
-MCP-servers kunnen worden geïmplementeerd op verschillende cloudplatformen:
+```sh
+docker build -t mcp-calculator .
+docker run --rm -p 127.0.0.1:8080:8080 mcp-calculator --server.address=0.0.0.0
+```
 
-- **Serverless Functions**: Implementeer lichtgewicht MCP-servers als serverloze functies
-- **Container Services**: Gebruik services zoals Azure Container Apps, AWS ECS of Google Cloud Run
-- **Kubernetes**: Implementeer en beheer MCP-servers in Kubernetes-clusters voor hoge beschikbaarheid
+Met de adresoverride kan de service verkeer ontvangen **binnen de container**.
+De hostpoort blijft uitsluitend toegankelijk via loopback. Wijzig de binding van de hostpoort niet naar
+`0.0.0.0` of publiceer deze niet op internet: deze lokale calculator is geen
+geauthenticeerde externe service.
 
-### Voorbeeld: Azure Container Apps
+Connect Inspector 2.18.0:
 
-Azure Container Apps ondersteunen het implementeren van MCP-servers. Het is nog in ontwikkeling en ondersteunt momenteel SSE-servers.
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --method tools/list
+```
 
-Zo ga je te werk:
+Modern Streamable HTTP gebruikt zelfstandige POST-verzoeken, niet `/sse`,
+`initialize`, sessie-ID's of een zelfstandige GET-notificatiestroom. De SDK
+stelt in `MCP-Protocol-Version`, `Mcp-Method`, en, voor benoemde bewerkingen,
+`Mcp-Name`, in overeenstemming met de JSON-RPC-body.
 
-1. Clone een repo:
+## Cloudimplementatie
 
-  ```sh
-  git clone https://github.com/anthonychu/azure-container-apps-mcp-sample.git
-  ```
+Containerservices, Kubernetes en geschikte serverlessplatforms kunnen hetzelfde protocol hosten
+Voordat u dit lokale voorbeeld beschikbaar stelt, implementeert en verifieert u:
 
-1. Test het lokaal:
+1. HTTPS en autorisatie volgens de
+   [huidige autorisatievereisten](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
+1. Exacte beleidsregels voor vertrouwde Host- en Origin-waarden voor het geïmplementeerde endpoint.
+1. Geheime opslag, validatie van de tokenaudience en autorisatie bij elke bewerking.
+1. Aanvraaglimieten, annulering, time-outs, healthchecks en logging naar stderr of telemetrie.
+1. Gedeelde duurzame opslag voor expliciete applicatiehandles wanneer dat nodig is, met
+   binding aan de aanroeper, vervaldatum en autorisatie per bewerking.
 
-  ```sh
-  uv venv
-  uv sync
+Gebruik protocolsessies niet als identiteit of autorisatie. Configureer de
+client voor het uitgerolde `/mcp` endpoint en controleer discovery, elke aangeboden
+tool, afwijzing van routingheaders en de fout voor een niet-ondersteunde versie `-32022`.
 
-  # linux/macOS
-  export API_KEYS=<AN_API_KEY>
-  # windows
-  set API_KEYS=<AN_API_KEY>
+**Validatielimieten:** lokale Java-protocoltests worden uitgevoerd zonder cloudresources.
+Het bouwen van Docker-images, platforminrichting, openbare ingress en live-
+cloudauthorisatie moeten nog in uw omgeving worden gecontroleerd.
+Geen cloudimplementatie of het aanmaken van factureerbare resources maakt deel uit van deze oefening.
 
-  uv run fastapi dev main.py
-  ```
+## Probleemoplossing
 
-1. Maak om het lokaal te proberen een *mcp.json*-bestand aan in een *.vscode*-map en voeg de volgende inhoud toe:
+Als de lokale container niet kan starten, controleer dan de uitvoer van Docker en of poort
+8080 al in gebruik is. Als Inspector geen verbinding kan maken, controleer dan of de container
+actief is en of de hostpoort aan loopback is gebonden.
 
-  ```json
-  {
-      "inputs": [
-          {
-              "type": "promptString",
-              "id": "weather-api-key",
-              "description": "Weather API Key",
-              "password": true
-          }
-      ],
-      "servers": {
-          "weather-sse": {
-              "type": "sse",
-              "url": "http://localhost:8000/sse",
-              "headers": {
-                  "x-api-key": "${input:weather-api-key}"
-              }
-          }
-      }
-  }
-  ```
+## Controleer je begrip
 
-  Zodra de SSE-server is gestart, kun je op het afspeel-icoon in het JSON-bestand klikken; je zou nu tools op de server moeten zien worden opgepikt door GitHub Copilot, kijk naar het Tool-icoon.
+1. Waarom koppelt het container­voorbeeld de hostpoort aan `127.0.0.1`?
+2. Is een MCP-protocolsessie een authenticatiemechanisme?
 
-1. Om te implementeren, voer je het volgende commando uit:
+De loopbackbinding beperkt de toegang vanaf andere hosts. Protocollsessies zijn geen
+authenticatiemechanisme; pas in plaats daarvan autorisatie toe op elke bewerking.
 
-  ```sh
-  az containerapp up -g <RESOURCE_GROUP_NAME> -n weather-mcp --environment mcp -l westus --env-vars API_KEYS=<AN_API_KEY> --source .
-  ```
+## Samenvatting
 
-Dat is het, implementeer het lokaal, implementeer het op Azure via deze stappen.
+Voer lokale servers uit met beperkte blootstelling en verifieer transport- en autorisatie
+controles voordat u een server implementeert voor externe toegang.
 
 ## Aanvullende bronnen
 
-- [Azure Functions + MCP](https://learn.microsoft.com/en-us/samples/azure-samples/remote-mcp-functions-dotnet/remote-mcp-functions-dotnet/)
-- [Artikel over Azure Container Apps](https://techcommunity.microsoft.com/blog/appsonazureblog/host-remote-mcp-servers-in-azure-container-apps/4403550)
-- [Azure Container Apps MCP repo](https://github.com/anthonychu/azure-container-apps-mcp-sample)
+- [Overzicht van Azure Container Apps](https://learn.microsoft.com/azure/container-apps/overview)
+- [Transportvereisten voor MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [Aanbevolen beveiligingsprocedures voor MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
 
+## Wat nu?
 
-## Wat Nu
-
-- Volgende: [Geavanceerde Serveronderwerpen](../10-advanced/README.md)
+Ga verder naar [praktische implementatie](../../04-PracticalImplementation/README.md).
+Verken voor een optionele verdieping [geavanceerde serveronderwerpen](../10-advanced/README.md).
 
 ---
 

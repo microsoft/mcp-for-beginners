@@ -1,34 +1,221 @@
-![MCP-for-beginners](../../translated_images/vi/mcp-beginners.2ce2b317996369ff.webp) 
+# Giao thức ngữ cảnh mô hình (MCP) cho người mới bắt đầu
 
-[![GitHub contributors](https://img.shields.io/github/contributors/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/graphs/contributors)
-[![GitHub issues](https://img.shields.io/github/issues/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/issues)
-[![GitHub pull-requests](https://img.shields.io/github/issues-pr/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/pulls)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](http://makeapullrequest.com)
-[![MCP Toplist](https://mcptoplist.com/badge/mcp.so%2Fmcp-for-beginners%2Fmicrosoft.svg)](https://mcptoplist.com/server/mcp.so%2Fmcp-for-beginners%2Fmicrosoft)
+![MCP dành cho người mới bắt đầu](../../translated_images/vi/mcp-beginners.2ce2b317996369ff.webp) 
 
-[![GitHub watchers](https://img.shields.io/github/watchers/microsoft/mcp-for-beginners.svg?style=social&label=Watch)](https://GitHub.com/microsoft/mcp-for-beginners/watchers)
-[![GitHub forks](https://img.shields.io/github/forks/microsoft/mcp-for-beginners.svg?style=social&label=Fork)](https://GitHub.com/microsoft/mcp-for-beginners/fork)
-[![GitHub stars](https://img.shields.io/github/stars/microsoft/mcp-for-beginners?style=social&label=Star)](https://GitHub.com/microsoft/mcp-for-beginners/stargazers)
+[![Người đóng góp trên GitHub](https://img.shields.io/github/contributors/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/graphs/contributors)
+[![Vấn đề trên GitHub](https://img.shields.io/github/issues/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/issues)
+[![Yêu cầu kéo trên GitHub](https://img.shields.io/github/issues-pr/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/pulls)
+[![Chào mừng các yêu cầu kéo](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](http://makeapullrequest.com)
+[![Danh sách hàng đầu MCP](https://mcptoplist.com/badge/mcp.so%2Fmcp-for-beginners%2Fmicrosoft.svg)](https://mcptoplist.com/server/mcp.so%2Fmcp-for-beginners%2Fmicrosoft)
 
-
-[![Microsoft Foundry Discord](https://dcbadge.limes.pink/api/server/nTYy5BXMWG)](https://discord.gg/nTYy5BXMWG)
-
-Thực hiện các bước sau để bắt đầu sử dụng các tài nguyên này:
-1. **Fork Repository**: Bấm [![GitHub forks](https://img.shields.io/github/forks/microsoft/mcp-for-beginners.svg?style=social&label=Fork)](https://GitHub.com/microsoft/mcp-for-beginners/fork)
-2. **Clone Repository**:   `git clone https://github.com/microsoft/mcp-for-beginners.git`
-3. **Tham gia** [![Microsoft Foundry Discord](https://dcbadge.limes.pink/api/server/nTYy5BXMWG)](https://discord.gg/nTYy5BXMWG)
+[![Người theo dõi trên GitHub](https://img.shields.io/github/watchers/microsoft/mcp-for-beginners.svg?style=social&label=Watch)](https://github.com/microsoft/mcp-for-beginners)
+[![Fork trên GitHub](https://img.shields.io/github/forks/microsoft/mcp-for-beginners.svg?style=social&label=Fork)](https://GitHub.com/microsoft/mcp-for-beginners/fork)
+[![Sao trên GitHub](https://img.shields.io/github/stars/microsoft/mcp-for-beginners?style=social&label=Star)](https://github.com/microsoft/mcp-for-beginners)
 
 
-### 🌐 Hỗ trợ đa ngôn ngữ
+[![Discord Microsoft Foundry](https://dcbadge.limes.pink/api/server/nTYy5BXMWG)](https://discord.gg/nTYy5BXMWG)
 
-#### Hỗ trợ thông qua GitHub Action (Tự động & Luôn được cập nhật)
+Chương trình giảng dạy mã nguồn mở này giới thiệu những kiến thức cơ bản về Giao thức ngữ cảnh mô hình (MCP) thông qua các ví dụ thực tế, đa ngôn ngữ bằng .NET (C#), Java, TypeScript, JavaScript, Rust và Python. Chương trình được thiết kế cho nhà phát triển, tập trung vào các kỹ thuật thực tiễn để xây dựng quy trình làm việc AI theo mô-đun, có khả năng mở rộng và bảo mật, từ máy chủ dựa trên yêu cầu đầu tiên cho đến khám phá, cấp quyền, kiểm thử, triển khai, định tuyến và mở rộng quy mô.
+
+## Bạn sẽ học được gì
+
+- Giải thích các máy chủ, máy khách và máy chủ MCP cùng khả năng của chúng.
+- Giải thích cách hoạt động của mô hình không trạng thái, dựa trên yêu cầu của MCP: không cần thiết lập phiên, các máy chủ tự mô tả bằng `server/discover`, và mỗi yêu cầu mang theo siêu dữ liệu riêng.
+- Xây dựng và kiểm thử máy chủ MCP, rồi kết nối máy khách.
+- Áp dụng các biện pháp bảo mật cho ứng dụng MCP.
+- Sử dụng MCP trong các dự án thực tiễn và khám phá những mô hình nâng cao.
+
+## Bắt đầu nhanh
+
+Bạn cần có kiến thức lập trình cơ bản, [Git](https://git-scm.com/downloads), [Visual Studio Code](https://code.visualstudio.com/), và [Node.js 26.14.0 LTS](https://nodejs.org/dist/v26.14.0/), bao gồm npm.
+
+1. Sao chép kho lưu trữ và mở trong VS Code:
+
+   ```bash
+   git clone https://github.com/microsoft/mcp-for-beginners.git
+   cd mcp-for-beginners
+   code .
+   ```
+
+   Để tải xuống mà không có bản dịch, hãy dùng hướng dẫn sparse-checkout trong [Hỗ trợ đa ngôn ngữ](#multi-language-support).
+2. Cài đặt và xây dựng mẫu [máy chủ đầu tiên bằng TypeScript](./03-GettingStarted/01-first-server/solution/typescript/README.md):
+
+   ```bash
+   cd 03-GettingStarted/01-first-server/solution/typescript
+   npm ci
+   npm run build
+   ```
+
+3. Chạy `npm run inspector` theo hướng dẫn trong mẫu. Dùng bản phát hành Inspector 2.18.0 đã vá, chọn giao thức hiện đại, kết nối và gọi `add` bằng `1` và `2`; kết quả sẽ là `3`. [Hướng dẫn Inspector](./03-GettingStarted/13-mcp-inspector/README.md) giải thích về công cụ và khuyến cáo bảo mật 2.17.0.
+
+   Nếu gói Inspector không có trong kho đăng ký của bạn, hãy làm theo [hướng dẫn xây dựng từ mã nguồn](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md), rồi chạy lệnh này từ thư mục mẫu, thay `<inspector-cli-path>` bằng đường dẫn đến CLI đã xây dựng:
+
+   ```bash
+   node "<inspector-cli-path>" node build/index.js stdio --method tools/call --tool-name add --tool-arg a=1 b=2 --protocol-era modern
+   ```
+4. Tiếp tục với bài học [máy chủ đầu tiên](./03-GettingStarted/01-first-server/README.md) và [lộ trình học tập](#your-learning-journey). Để dùng ngôn ngữ khác, hãy chọn một [mẫu máy tính](#basic-mcp-calculator-samples), chẳng hạn như [máy tính Python](./03-GettingStarted/samples/python/README.md).
+
+## Phiên bản MCP
+
+Chương trình này hướng đến [đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28). MCP sử dụng phiên bản giao thức theo ngày; xem [quản lý phiên bản đặc tả](https://modelcontextprotocol.io/specification/versioning) và [Những thay đổi trong MCP](./01-CoreConcepts/mcp-2026-07-28.md) để biết chi tiết.
+
+Phiên bản `2026-07-28` loại bỏ `initialize` bắt tay và `Mcp-Session-Id` phiên giao thức. Bạn không cần mở phiên trước khi gọi công cụ: mỗi yêu cầu bao gồm phiên bản giao thức và các khả năng của máy khách, và máy khách có thể gọi `server/discover` trước để tìm hiểu những gì máy chủ hỗ trợ. Ứng dụng vẫn có thể duy trì trạng thái riêng; MCP chỉ không yêu cầu giao thức mang trạng thái đó. Các bài học cố ý duy trì hành vi cũ sẽ được đánh dấu là cũ.
+
+## Trạng thái hiện tại
+
+Tính đến ngày 4 tháng 12 năm 2026, các bài học và mẫu chính thức trong mô-đun 00-12 hướng đến MCP `2026-07-28`. Máy chủ, máy chủ lưu trữ và nhà cung cấp bên ngoài được đề cập trong các bài học có thể hỗ trợ những phiên bản khác.
+
+- **Kiểm tra tự động:** Quy trình làm việc [xác thực mẫu](https://github.com/microsoft/mcp-for-beginners/actions/runs/48531343374) ([định nghĩa](../../.github/workflows/samples-ci.yml)) đã vượt qua 60 tác vụ trên `main` tại commit `7977ad14`; một tác vụ có điều kiện đã bị bỏ qua. Quy trình này bao gồm Rust, Java, JavaScript và TypeScript, .NET, cùng Python. Một số tác vụ là bộ kiểm thử dùng chung, bao quát nhiều mẫu. Các thay đổi tiếp theo được xác thực trong những yêu cầu kéo riêng.
+- **Những điều các bước kiểm tra không chứng minh:** Chúng chạy các bản dựng và kiểm thử ngoại tuyến. Chúng không chạy mọi đoạn mã trong bài học và không thử nghiệm các nhà cung cấp mô hình hoặc đám mây trực tiếp, quy trình đăng nhập hay công cụ đồ họa. Hãy xem điều kiện tiên quyết của từng bài học để biết các bước cần tài khoản hoặc tài nguyên riêng.
+- **Chi tiết và lịch sử:** Nhật ký [thay đổi](./changelog.md) liệt kê các thay đổi chương trình học theo ngày. [Báo cáo khắc phục](./REMEDIATION_REPORT.md) ghi lại phạm vi xác minh và những thiếu sót còn lại, còn [báo cáo kiểm tra](./AUDIT_REPORT.md) là mốc cơ sở lịch sử ngày 2 tháng 12.
+- **Bản dịch:** Chỉ các tệp tiếng Anh được cập nhật thủ công. Các bản dịch được tạo tự động và có thể chưa theo kịp những thay đổi gần đây trong bản tiếng Anh.
+
+## Lộ trình học tập
+
+Hãy theo các giai đoạn theo thứ tự hoặc dùng bảng chương trình học để chọn chủ đề.
+
+1. **Tìm hiểu:** Bắt đầu với [phần giới thiệu](./00-Introduction/README.md) và [các khái niệm cốt lõi](./01-CoreConcepts/README.md).
+2. **Xây dựng:** Tạo [máy chủ đầu tiên](./03-GettingStarted/01-first-server/README.md), [máy khách](./03-GettingStarted/02-client/README.md), và [máy khách LLM](./03-GettingStarted/03-llm-client/README.md). Sau đó khám phá [VS Code](./03-GettingStarted/04-vscode/README.md), [stdio](./03-GettingStarted/05-stdio-server/README.md), [HTTP truyền luồng](./03-GettingStarted/06-http-streaming/README.md), và [Inspector](./03-GettingStarted/13-mcp-inspector/README.md). Tùy chọn, hãy thử [Foundry Toolkit](./03-GettingStarted/07-aitk/README.md) và các [máy chủ MCP](./03-GettingStarted/12-mcp-hosts/README.md).
+3. **Bảo mật:** Tìm hiểu [bảo mật](./02-Security/README.md), [xác thực đơn giản](./03-GettingStarted/11-simple-auth/README.md), [OAuth](./05-AdvancedTopics/mcp-oauth2-demo/README.md), và [Microsoft Entra ID](./05-AdvancedTopics/mcp-security-entra/README.md).
+4. **Áp dụng:** Khám phá [kiểm thử](./03-GettingStarted/08-testing/README.md), [triển khai](./03-GettingStarted/09-deployment/README.md), [triển khai thực tiễn](./04-PracticalImplementation/README.md), [các phương pháp hay nhất](./08-BestPractices/README.md), và [nghiên cứu tình huống](./09-CaseStudy/README.md).
+5. **Tìm hiểu thêm:** Chọn trong số các [chủ đề nâng cao](./05-AdvancedTopics/README.md), [đóng góp từ cộng đồng](./06-CommunityContributions/README.md), [bài học áp dụng sớm](./07-LessonsfromEarlyAdoption/README.md), [hội thảo thực hành](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md), [bài thực hành cơ sở dữ liệu](./11-MCPServerHandsOnLabs/README.md), và [công cụ](./12-tooling/README.md). Tùy chọn, hãy khám phá [cách sử dụng máy chủ nâng cao](./03-GettingStarted/10-advanced/README.md), [tính năng gợi ý MRTR](./05-AdvancedTopics/mcp-protocol-features/README.md), và [MCP Apps](./03-GettingStarted/15-mcp-apps/README.md).
+
+## Chương trình học đầy đủ
+
+Thời lượng chỉ là ước tính để lập kế hoạch, không phải thời gian đo được; chưa tính thời gian thiết lập, tải xuống và cấp phát tài nguyên đám mây. Chỉ mục dùng để điều hướng, không phải các bài học có thời lượng bổ sung. **Người mới bắt đầu** không yêu cầu kinh nghiệm về MCP; **trung cấp** giả định bạn có thể xây dựng một công cụ cục bộ; **nâng cao** giả định bạn có thể bảo mật và kiểm thử công cụ đó. Mỗi bài học được liên kết có các điều kiện tiên quyết riêng.
+
+| Mô-đun | Chủ đề | Mô tả | Liên kết | Cấp độ | Thời lượng ước tính |
+|--------|-------|-------------|------|-------|----------------|
+| 00 | Giới thiệu về MCP | Tổng quan về Giao thức ngữ cảnh mô hình và tầm quan trọng của giao thức này trong quy trình AI | [Đọc thêm](./00-Introduction/README.md) | Người mới bắt đầu | 20–40 phút |
+| 0.1 | Bảng thuật ngữ MCP | Định nghĩa dễ hiểu về máy chủ lưu trữ, máy khách, máy chủ, khám phá, cấp quyền và các thuật ngữ cốt lõi khác | [Bảng thuật ngữ](./00-Introduction/glossary.md) | Người mới bắt đầu | Tài liệu tham khảo |
+| 01 | Giải thích các khái niệm cốt lõi | Khám phá chuyên sâu các khái niệm cốt lõi của MCP | [Đọc thêm](./01-CoreConcepts/README.md) | Người mới bắt đầu | 20–40 phút |
+| 1.1 | Những thay đổi trong MCP (2026-07-28) | Giao thức không trạng thái, khung Extensions và các tính năng bị ngừng hỗ trợ trong đặc tả hiện tại | [Hướng dẫn](./01-CoreConcepts/mcp-2026-07-28.md) | Người mới bắt đầu | 20–40 phút |
+| 02 | Bảo mật trong MCP | Các mối đe dọa bảo mật và phương pháp hay nhất; danh sách kiểm tra dành cho doanh nghiệp là tùy chọn | [Đọc thêm](./02-Security/README.md) | Người mới bắt đầu | 20–40 phút |
+| 2.1 | Cấp quyền CIMD và DCR | So sánh đăng ký CIMD được ưu tiên với phương án dự phòng DCR đã lỗi thời bằng máy chủ MCP được bảo vệ | [Mẫu](./02-Security/samples/cimd-dcr-auth/README.md) | Nâng cao | 60–120 phút |
+| 03 | Bắt đầu với MCP | Thiết lập môi trường, máy chủ cơ bản/máy khách, tích hợp | [Đọc thêm](./03-GettingStarted/README.md) | Người mới bắt đầu | Điều hướng |
+| 3.1 | Máy chủ đầu tiên | Tạo máy chủ MCP đầu tiên | [Hướng dẫn](./03-GettingStarted/01-first-server/README.md) | Người mới bắt đầu | 45–90 phút |
+| 3.2 | Máy khách đầu tiên | Phát triển máy khách MCP cơ bản | [Hướng dẫn](./03-GettingStarted/02-client/README.md) | Người mới bắt đầu | 45–90 phút |
+| 3.3 | Máy khách với LLM | Tích hợp mô hình ngôn ngữ lớn | [Hướng dẫn](./03-GettingStarted/03-llm-client/README.md) | Người mới bắt đầu | 45–90 phút |
+| 3.4 | Tích hợp VS Code | Sử dụng máy chủ MCP trong VS Code | [Hướng dẫn](./03-GettingStarted/04-vscode/README.md) | Người mới bắt đầu | 45–90 phút |
+| 3.5 | Máy chủ stdio | Tạo máy chủ bằng phương thức truyền tải stdio | [Hướng dẫn](./03-GettingStarted/05-stdio-server/README.md) | Người mới bắt đầu | 45–90 phút |
+| 3.6 | Truyền luồng HTTP | Triển khai truyền luồng HTTP trong MCP | [Hướng dẫn](./03-GettingStarted/06-http-streaming/README.md) | Người mới bắt đầu | 45–90 phút |
+| 3.7 | Microsoft Foundry Toolkit | Sử dụng Microsoft Foundry Toolkit với MCP | [Hướng dẫn](./03-GettingStarted/07-aitk/README.md) | Người mới bắt đầu | 45–90 phút |
+| 3.8 | Kiểm thử | Kiểm thử việc triển khai máy chủ MCP | [Hướng dẫn](./03-GettingStarted/08-testing/README.md) | Trung cấp | 45–90 phút |
+| 3.9 | Triển khai | Triển khai máy chủ MCP vào môi trường sản xuất | [Hướng dẫn](./03-GettingStarted/09-deployment/README.md) | Trung cấp | 60–120 phút |
+| 3.10 | Cách sử dụng máy chủ nâng cao | Sử dụng máy chủ nâng cao để dùng các tính năng cao cấp và cải thiện kiến trúc | [Hướng dẫn](./03-GettingStarted/10-advanced/README.md) | Nâng cao | 60–120 phút |
+| 3.11 | Xác thực đơn giản | Chương trình hướng dẫn xác thực từ đầu và RBAC | [Hướng dẫn](./03-GettingStarted/11-simple-auth/README.md) | Trung cấp | 60–120 phút |
+| 3.12 | Máy chủ lưu trữ MCP | Cấu hình Claude Desktop, Cursor, Cline và các máy chủ lưu trữ MCP khác | [Hướng dẫn](./03-GettingStarted/12-mcp-hosts/README.md) | Người mới bắt đầu | 45–90 phút |
+| 3.13 | MCP Inspector | Gỡ lỗi và kiểm thử máy chủ MCP bằng công cụ Inspector | [Hướng dẫn](./03-GettingStarted/13-mcp-inspector/README.md) | Người mới bắt đầu | 30–45 phút |
+| 3.14 | Hỏi người dùng hoặc mô hình (đã chuyển) | Giữ lại để hỗ trợ dấu trang cũ: hỏi người dùng ở mục 3.18, hỏi mô hình ở mục 5.6 hoặc 3.3 | [Tiếp theo nên xem gì](./03-GettingStarted/14-sampling/README.md) | Tài liệu tham khảo | 5 phút |
+| 3.15 | MCP Apps | Xây dựng MCP Apps | [Hướng dẫn](./03-GettingStarted/15-mcp-apps/README.md) | Nâng cao | 60–120 phút |
+| 3.16 | Foundry Toolbox là gì? | **Tùy chọn – cần có đám mây.** Liệt kê các công cụ trong hộp công cụ Microsoft Foundry bằng MCP Inspector và Python; cần Azure (tài nguyên trả phí) | [Hướng dẫn](./03-GettingStarted/16-foundry-toolbox/README.md) | Trung cấp | 30–45 phút |
+| 3.17 | Yêu cầu không trạng thái và các handle tường minh | Khám phá, siêu dữ liệu, giỏ hàng gắn với bên gọi và hai bản sao phía sau định tuyến luân phiên; Python, TypeScript, C#, cùng các bản chuyển thể cốt lõi bằng Java và Rust | [Hướng dẫn](./03-GettingStarted/17-stateless-core/README.md) | Trung cấp | 45–60 phút |
+| 3.18 | Đầu vào của người dùng qua nhiều lượt | Gợi ý yêu cầu, sự đồng ý tường minh, trạng thái tiếp tục được bảo vệ và thử lại an toàn; chế độ URL đặt câu hỏi trong trình duyệt mà không để lộ thông tin xác thực; Python, TypeScript, C#, cùng ứng dụng Java tương thích chế độ URL | [Hướng dẫn](./03-GettingStarted/18-multi-round-trip/README.md) | Trung cấp | 45–60 phút |
+| 3.19 | Đăng ký nhận sự kiện thay đổi | Theo dõi thay đổi, xác nhận, lọc, đăng ký lại sau khi luồng bị ngắt và loại trùng các lần thử lại bằng khóa thao tác; Python | [Hướng dẫn](./03-GettingStarted/19-subscriptions/README.md) | Trung cấp | 30–45 phút |
+| 3.20 | Di chuyển một đối tác tháng 11 | Thăm dò các đối tác cũ và mới, chỉ dự phòng khi được phép và tuyệt đối không dự phòng khi gặp lỗi xác thực, đồng thời chứng minh phiên bản nào đã chạy bằng dấu vết trên dây; bài thực hành Python với các thẻ di chuyển cho Python, TypeScript, C#, Java và Rust | [Hướng dẫn](./03-GettingStarted/20-migrate-legacy-peer/README.md) | Nâng cao | 60–75 phút |
+| 04 | Triển khai thực tế | SDK, gỡ lỗi, kiểm thử, mẫu lời nhắc có thể tái sử dụng | [Tìm hiểu thêm](./04-PracticalImplementation/README.md) | Trung cấp | 60–120 phút |
+| 4.1 | Phân trang | Xử lý tập kết quả lớn bằng phân trang dựa trên con trỏ | [Hướng dẫn](./04-PracticalImplementation/pagination/README.md) | Trung cấp | 45–90 phút |
+| 4.2 | Bộ nhớ đệm | Lưu danh mục vào bộ nhớ đệm mà không chia sẻ dữ liệu của một bên thuê: `ttlMs`, `cacheScope`, bộ nhớ đệm riêng cho từng ngữ cảnh ủy quyền và vô hiệu hóa khi có thay đổi | [Hướng dẫn](./04-PracticalImplementation/caching/README.md) | Trung cấp | 30–45 phút |
+| 05 | Chủ đề nâng cao về MCP | AI đa phương thức, mở rộng quy mô, sử dụng trong doanh nghiệp | [Tìm hiểu thêm](./05-AdvancedTopics/README.md) | Nâng cao | Điều hướng |
+| 5.1 | Tích hợp Azure | Tích hợp MCP với Azure | [Hướng dẫn](./05-AdvancedTopics/mcp-integration/README.md) | Nâng cao | 60–120 phút |
+| 5.2 | Đa phương thức | Làm việc với nhiều phương thức | [Hướng dẫn](./05-AdvancedTopics/mcp-multi-modality/README.md) | Nâng cao | 60–120 phút |
+| 5.3 | Bản minh họa OAuth2 | Triển khai xác thực OAuth2 | [Hướng dẫn](./05-AdvancedTopics/mcp-oauth2-demo/README.md) | Trung cấp | 60–120 phút |
+| 5.4 | Ngữ cảnh tường minh | Sử dụng đối số, URI tài nguyên và handle do máy chủ cấp; Roots cũ không còn được khuyến nghị trong MCP `2026-07-28` | [Hướng dẫn](./05-AdvancedTopics/mcp-root-contexts/README.md) | Nâng cao | 60–120 phút |
+| 5.5 | Định tuyến | Chiến lược định tuyến MCP | [Hướng dẫn](./05-AdvancedTopics/mcp-routing/README.md) | Nâng cao | 60–120 phút |
+| 5.6 | Gọi trực tiếp mô hình | Tạo nội dung trực tiếp bằng nhà cung cấp mô hình, với giới hạn chi phí và sự đồng ý riêng; Sampling cũ không còn được khuyến nghị trong MCP `2026-07-28` | [Hướng dẫn](./05-AdvancedTopics/mcp-sampling/README.md) | Nâng cao | 60–120 phút |
+| 5.7 | Mở rộng quy mô | Mở rộng quy mô các triển khai MCP | [Hướng dẫn](./05-AdvancedTopics/mcp-scaling/README.md) | Nâng cao | 60–120 phút |
+| 5.8 | Bảo mật | Các cân nhắc bảo mật nâng cao | [Hướng dẫn](./05-AdvancedTopics/mcp-security/README.md) | Nâng cao | 60–120 phút |
+| 5.9 | Tìm kiếm trên web | Triển khai khả năng tìm kiếm trên web | [Hướng dẫn](./05-AdvancedTopics/web-search-mcp/README.md) | Nâng cao | 60–120 phút |
+| 5.10 | Truyền phát thời gian thực | Xây dựng chức năng truyền phát thời gian thực | [Hướng dẫn](./05-AdvancedTopics/mcp-realtimestreaming/README.md) | Nâng cao | 60–120 phút |
+| 5.11 | Tìm kiếm thời gian thực | Triển khai tìm kiếm thời gian thực | [Hướng dẫn](./05-AdvancedTopics/mcp-realtimesearch/README.md) | Nâng cao | 60–120 phút |
+| 5.12 | Xác thực Entra ID | Xác thực bằng Microsoft Entra ID | [Hướng dẫn](./05-AdvancedTopics/mcp-security-entra/README.md) | Trung cấp | 60–120 phút |
+| 5.13 | Tích hợp Foundry | Tích hợp với Microsoft Foundry | [Hướng dẫn](./05-AdvancedTopics/mcp-foundry-agent-integration/README.md) | Nâng cao | 60–120 phút |
+| 5.14 | Thiết kế ngữ cảnh | Các kỹ thuật thiết kế ngữ cảnh hiệu quả | [Hướng dẫn](./05-AdvancedTopics/mcp-contextengineering/README.md) | Nâng cao | 60–120 phút |
+| 5.15 | Vận chuyển tùy chỉnh MCP | Triển khai vận chuyển tùy chỉnh | [Hướng dẫn](./05-AdvancedTopics/mcp-transport/README.md) | Nâng cao | 60–120 phút |
+| 5.16 | Tính năng giao thức | Thông báo tiến độ, hủy, mẫu tài nguyên | [Hướng dẫn](./05-AdvancedTopics/mcp-protocol-features/README.md) | Nâng cao | 60–120 phút |
+| 5.17 | Lập luận đối kháng đa tác tử | Hai tác tử tranh luận hai phía đối lập bằng các công cụ MCP dùng chung, được một tác tử giám khảo đánh giá | [Hướng dẫn](./05-AdvancedTopics/mcp-adversarial-agents/README.md) | Nâng cao | 60–120 phút |
+| 5.18 | Tác tử được lưu trữ với Foundry Toolbox | **Tùy chọn – cần có đám mây.** Tác tử được lưu trữ bằng Python hoặc .NET, sử dụng Foundry toolbox, có bước kiểm tra phê duyệt phía bên gọi, ghim phiên bản và tìm kiếm công cụ; cần Azure (tài nguyên trả phí) | [Hướng dẫn](./05-AdvancedTopics/mcp-foundry-toolbox/README.md) | Nâng cao | 60–90 phút |
+| 5.19 | Phần mở rộng beta | **Tự chọn.** So sánh Skills, Server Cards và Events theo từng giai đoạn vòng đời; chạy bộ dữ liệu giả lập Events cục bộ ở chế độ thăm dò | [Hướng dẫn](./05-AdvancedTopics/mcp-beta-extensions/README.md) | Nâng cao | 45–60 phút |
+| 5.20 | Phần mở rộng Tasks | Trả về một tác vụ, không phải lời hứa: chọn tham gia, thăm dò trạng thái, cung cấp đầu vào, hủy và tiếp tục sau khi khởi động lại (Phần mở rộng beta); Python, C# | [Hướng dẫn](./05-AdvancedTopics/mcp-tasks/README.md) | Nâng cao | 60–75 phút |
+| 5.21 | Chính sách cổng kết nối | Ủy quyền cho yêu cầu mà cổng kết nối thực sự chuyển tiếp: kiểm tra định tuyến và `Mcp-Param-*` các tiêu đề so với phần thân, ủy quyền dựa trên token, yêu cầu phạm vi quyền cao hơn khi cần, truyền tiếp ngữ cảnh dấu vết W3C và thử lại an toàn các thao tác ghi bị mất; Python, TypeScript; chính sách APIM tùy chọn | [Hướng dẫn](./05-AdvancedTopics/mcp-gateway-policy/README.md) | Nâng cao | 75–90 phút |
+| 5.22 | Xác thực doanh nghiệp (tự chọn) | Ai đã cấp token này và token dành cho ai? So sánh ủy quyền người dùng, thông tin xác thực ứng dụng (M2M) và quy trình trao đổi Enterprise-Managed Authorization ID-JAG theo bên cấp và đối tượng nhận, chỉ dùng bên cấp cục bộ; Python, TypeScript | [Hướng dẫn](./05-AdvancedTopics/mcp-enterprise-auth/README.md) | Nâng cao | 60–90 phút |
+| 06 | Đóng góp cho cộng đồng | Cách đóng góp cho hệ sinh thái MCP | [Hướng dẫn](./06-CommunityContributions/README.md) | Trung cấp | 20–40 phút |
+| 6.1 | Khám phá không đồng nghĩa với tin cậy | Xác thực mục đăng ký, ghim định nghĩa công cụ và tách biệt việc khám phá khỏi quyền hạn | [Hướng dẫn](./06-CommunityContributions/discover-vs-trust/README.md) | Trung cấp | 45–60 phút |
+| 07 | Bài học từ giai đoạn ứng dụng ban đầu | Câu chuyện triển khai thực tế | [Hướng dẫn](./07-LessonsfromEarlyAdoption/README.md) | Trung cấp | 20–40 phút |
+| 7.1 | Máy chủ MCP của Microsoft | Khám phá các ví dụ về máy chủ MCP của Microsoft | [Hướng dẫn](./07-LessonsfromEarlyAdoption/microsoft-mcp-servers.md) | Trung cấp | 20–40 phút |
+| 08 | Các phương pháp hay nhất cho MCP | Hiệu năng, khả năng chịu lỗi, khả năng phục hồi | [Hướng dẫn](./08-BestPractices/README.md) | Trung cấp | 20–40 phút |
+| 8.1 | Sidecar về độ tin cậy | Khám phá các mẫu về độ tin cậy | [Hướng dẫn](./08-BestPractices/reliability-sidecars/README.md) | Trung cấp | 60–120 phút |
+| 8.2 | Thiết kế công cụ | Thiết kế công cụ để mô hình có thể lựa chọn và ứng dụng khách có thể tin cậy: kết quả có cấu trúc, giới hạn lược đồ, định nghĩa được ghim | [Hướng dẫn](./08-BestPractices/tool-design/README.md) | Trung cấp | 60–90 phút |
+| 09 | Nghiên cứu tình huống MCP | Ví dụ triển khai thực tế | [Hướng dẫn](./09-CaseStudy/README.md) | Trung cấp | 20–40 phút |
+| 9.1 | Nghiên cứu tình huống MCP về tài liệu | Khám phá tình huống máy chủ tài liệu | [Hướng dẫn](./09-CaseStudy/docs-mcp/README.md) | Trung cấp | 45–90 phút |
+| 10 | Hội thảo thực hành | Xây dựng máy chủ MCP bằng Microsoft Foundry Toolkit | [Hội thảo](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md) | Trung cấp | Điều hướng |
+| 10.1 | Mô hình và tác tử | Khám phá mô hình và tác tử | [Bài thực hành 1](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab1/README.md) | Trung cấp | 45–90 phút |
+| 10.2 | Tác tử trình duyệt | Kết nối tác tử trình duyệt | [Bài thực hành 2](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/README.md) | Trung cấp | 45–90 phút |
+| 10.3 | Máy chủ thời tiết | Xây dựng máy chủ thời tiết | [Bài thực hành 3](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/README.md) | Trung cấp | 45–90 phút |
+| 10.4 | Quy trình phát triển | Tự động hóa quy trình làm việc với Git và trình soạn thảo | [Bài thực hành 4](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/README.md) | Trung cấp | 45–90 phút |
+| 11 | Tích hợp cơ sở dữ liệu với máy chủ MCP | Lộ trình học thực hành toàn diện gồm 13 bài thực hành về tích hợp PostgreSQL | [Bài thực hành](./11-MCPServerHandsOnLabs/README.md) | Nâng cao | Điều hướng |
+| 11.1 | Giới thiệu | Tổng quan về MCP tích hợp cơ sở dữ liệu và trường hợp sử dụng phân tích bán lẻ | [Bài thực hành 00](./11-MCPServerHandsOnLabs/00-Introduction/README.md) | Nâng cao | 45–90 phút mỗi bài |
+| 11.2 | Kiến trúc cốt lõi | Tìm hiểu kiến trúc máy chủ MCP, các lớp cơ sở dữ liệu và mẫu bảo mật | [Bài thực hành 01](./11-MCPServerHandsOnLabs/01-Architecture/README.md) | Nâng cao | 45–90 phút mỗi bài |
+| 11.3 | Bảo mật và đa khách thuê | Bảo mật cấp hàng, xác thực và truy cập dữ liệu đa khách thuê | [Bài thực hành 02](./11-MCPServerHandsOnLabs/02-Security/README.md) | Nâng cao | 45–90 phút mỗi bài |
+| 11.4 | Thiết lập môi trường | Thiết lập môi trường phát triển, Docker và tài nguyên Azure | [Bài thực hành 03](./11-MCPServerHandsOnLabs/03-Setup/README.md) | Nâng cao | 45–90 phút mỗi bài |
+| 11.5 | Thiết kế cơ sở dữ liệu | Thiết lập PostgreSQL, thiết kế lược đồ bán lẻ và dữ liệu mẫu | [Bài thực hành 04](./11-MCPServerHandsOnLabs/04-Database/README.md) | Nâng cao | 45–90 phút mỗi bài |
+| 11.6 | Triển khai máy chủ MCP | Xây dựng máy chủ tích hợp cơ sở dữ liệu | [Bài thực hành 05](./11-MCPServerHandsOnLabs/05-MCP-Server/README.md) | Nâng cao | 45–90 phút mỗi bài |
+| 11.7 | Phát triển công cụ | Tạo công cụ truy vấn cơ sở dữ liệu và kiểm tra cấu trúc lược đồ | [Bài thực hành 06](./11-MCPServerHandsOnLabs/06-Tools/README.md) | Nâng cao | 45–90 phút mỗi bài |
+| 11.8 | Tìm kiếm ngữ nghĩa | Triển khai embedding vector với Azure OpenAI và pgvector | [Bài thực hành 07](./11-MCPServerHandsOnLabs/07-Semantic-Search/README.md) | Nâng cao | 45–90 phút mỗi bài |
+| 11.9 | Kiểm thử và gỡ lỗi | Chiến lược kiểm thử, công cụ gỡ lỗi và phương pháp xác thực | [Bài thực hành 08](./11-MCPServerHandsOnLabs/08-Testing/README.md) | Nâng cao | 45–90 phút mỗi bài |
+| 11.10 | Tích hợp VS Code | Cấu hình tích hợp MCP trong VS Code và sử dụng AI Chat | [Bài thực hành 09](./11-MCPServerHandsOnLabs/09-VS-Code/README.md) | Nâng cao | 45–90 phút mỗi bài |
+| 11.11 | Chiến lược triển khai | Triển khai Docker, Azure Container Apps và các cân nhắc về mở rộng quy mô | [Bài thực hành 10](./11-MCPServerHandsOnLabs/10-Deployment/README.md) | Nâng cao | 45–90 phút mỗi bài |
+| 11.11a | Hai bản sao thực | **Tự chọn.** Chạy cùng một lệnh gọi trên hai tiến trình bản sao dùng chung kho lưu trữ, khởi động lại một tiến trình, thử lại an toàn và liên kết các dấu vết; mẫu Azure có giới hạn ngân sách, tùy chọn | [Hướng dẫn](./11-MCPServerHandsOnLabs/10-Deployment/two-replicas/README.md) | Nâng cao | 45–60 phút |
+| 11.12 | Giám sát | Application Insights, ghi nhật ký, giám sát hiệu năng | [Bài thực hành 11](./11-MCPServerHandsOnLabs/11-Monitoring/README.md) | Nâng cao | 45–90 phút mỗi bài |
+| 11.13 | Các phương pháp hay nhất | Tối ưu hiệu năng, tăng cường bảo mật và mẹo triển khai thực tế | [Bài thực hành 12](./11-MCPServerHandsOnLabs/12-Best-Practices/README.md) | Nâng cao | 45–90 phút mỗi bài |
+| 12 | Công cụ | Kết nối máy chủ MCP với ứng dụng máy chủ | [Hướng dẫn](./12-tooling/README.md) | Trung cấp | 20–40 phút |
+| 12.1 | Ứng dụng Copilot | Sử dụng máy chủ MCP trong ứng dụng Copilot | [Hướng dẫn](./12-tooling/01-copilot-app/README.md) | Trung cấp | 45–90 phút |
+
+## Dự án mã mẫu
+
+Hãy chọn một mẫu máy tính để bắt đầu, sau đó khám phá các triển khai thực tế.
+
+### Mẫu máy tính MCP cơ bản
+
+| Ngôn ngữ | Mô tả | Liên kết |
+|----------|-------------|------|
+| C# | Ví dụ về máy chủ MCP | [Xem mã](./03-GettingStarted/samples/csharp/README.md) |
+| Java | Máy tính MCP | [Xem mã](./03-GettingStarted/samples/java/calculator/README.md) |
+| JavaScript | Bản minh họa MCP | [Xem mã](./03-GettingStarted/samples/javascript/README.md) |
+| Python | Máy chủ MCP | [Xem mã](./03-GettingStarted/samples/python/README.md) |
+| TypeScript | Ví dụ MCP | [Xem mã](./03-GettingStarted/samples/typescript/README.md) |
+| Rust | Ví dụ MCP | [Xem mã](./03-GettingStarted/samples/rust/README.md) |
+
+### Các cách triển khai MCP nâng cao
+
+| Ngôn ngữ | Mô tả | Liên kết |
+|----------|-------------|------|
+| C# | Mẫu nâng cao | [Xem mã](./04-PracticalImplementation/samples/csharp/README.md) |
+| Java với Spring | Ví dụ ứng dụng container | [Xem mã](./04-PracticalImplementation/samples/java/containerapp/README.md) |
+| JavaScript | Mẫu nâng cao | [Xem mã](./04-PracticalImplementation/samples/javascript/README.md) |
+| Python | Cách triển khai phức tạp | [Xem mã](./04-PracticalImplementation/samples/python/README.md) |
+| TypeScript | Mẫu container | [Xem mã](./04-PracticalImplementation/samples/typescript/README.md) |
+
+## Kiến thức nền tảng cần thiết
+
+MCP là một giao thức: một tập hợp quy tắc chung để trao đổi thông tin. Một MCP **host** là một ứng dụng quản lý các tương tác với mô hình và tạo một **máy khách** cho mỗi **máy chủ MCP** mà nó kết nối. Mỗi máy khách chỉ giao tiếp với một máy chủ duy nhất. Máy chủ cung cấp các khả năng như công cụ, tài nguyên và lời nhắc. Bản thân mô hình không phải là máy khách MCP.
+
+## Trợ giúp và tài nguyên
+
+- Hãy dùng [hướng dẫn học tập](./study_guide.md) để xem sơ đồ trực quan và các lộ trình học được đề xuất, [bảng thuật ngữ](./00-Introduction/glossary.md) để tra cứu các thuật ngữ chưa quen thuộc, và [nhật ký thay đổi](./changelog.md) để theo dõi các cập nhật chương trình học.
+- Tham gia [Discord của Microsoft Foundry](https://discord.gg/nTYy5BXMWG) để thảo luận về MCP, hoặc truy cập [Diễn đàn dành cho nhà phát triển Microsoft Foundry](https://aka.ms/foundry/forum) để gửi phản hồi về sản phẩm và báo lỗi.
+- Khám phá [tài liệu MCP](https://modelcontextprotocol.io/) và [cộng đồng MCP](https://modelcontextprotocol.io/community/communication).
+
+### Hỗ trợ đa ngôn ngữ
+
+#### Bản dịch được duy trì bằng [Co-op Translator](https://github.com/Azure/co-op-translator)
 
 <!-- CO-OP TRANSLATOR LANGUAGES TABLE START -->
-[Arabic](../ar/README.md) | [Bengali](../bn/README.md) | [Bulgarian](../bg/README.md) | [Burmese (Myanmar)](../my/README.md) | [Chinese (Simplified)](../zh-CN/README.md) | [Chinese (Traditional, Hong Kong)](../zh-HK/README.md) | [Chinese (Traditional, Macau)](../zh-MO/README.md) | [Chinese (Traditional, Taiwan)](../zh-TW/README.md) | [Croatian](../hr/README.md) | [Czech](../cs/README.md) | [Danish](../da/README.md) | [Dutch](../nl/README.md) | [Estonian](../et/README.md) | [Finnish](../fi/README.md) | [French](../fr/README.md) | [German](../de/README.md) | [Greek](../el/README.md) | [Hebrew](../he/README.md) | [Hindi](../hi/README.md) | [Hungarian](../hu/README.md) | [Indonesian](../id/README.md) | [Italian](../it/README.md) | [Japanese](../ja/README.md) | [Kannada](../kn/README.md) | [Khmer](../km/README.md) | [Korean](../ko/README.md) | [Lithuanian](../lt/README.md) | [Malay](../ms/README.md) | [Malayalam](../ml/README.md) | [Marathi](../mr/README.md) | [Nepali](../ne/README.md) | [Nigerian Pidgin](../pcm/README.md) | [Norwegian](../no/README.md) | [Persian (Farsi)](../fa/README.md) | [Polish](../pl/README.md) | [Portuguese (Brazil)](../pt-BR/README.md) | [Portuguese (Portugal)](../pt-PT/README.md) | [Punjabi (Gurmukhi)](../pa/README.md) | [Romanian](../ro/README.md) | [Russian](../ru/README.md) | [Serbian (Cyrillic)](../sr/README.md) | [Slovak](../sk/README.md) | [Slovenian](../sl/README.md) | [Spanish](../es/README.md) | [Swahili](../sw/README.md) | [Swedish](../sv/README.md) | [Tagalog (Filipino)](../tl/README.md) | [Tamil](../ta/README.md) | [Telugu](../te/README.md) | [Thai](../th/README.md) | [Turkish](../tr/README.md) | [Ukrainian](../uk/README.md) | [Urdu](../ur/README.md) | [Vietnamese](./README.md)
+[Tiếng Ả Rập](../ar/README.md) | [Tiếng Bengal](../bn/README.md) | [Tiếng Bulgaria](../bg/README.md) | [Tiếng Miến Điện (Myanmar)](../my/README.md) | [Tiếng Trung (Giản thể)](../zh-CN/README.md) | [Tiếng Trung (Phồn thể, Hồng Kông)](../zh-HK/README.md) | [Tiếng Trung (Phồn thể, Ma Cao)](../zh-MO/README.md) | [Tiếng Trung (Phồn thể, Đài Loan)](../zh-TW/README.md) | [Tiếng Croatia](../hr/README.md) | [Tiếng Séc](../cs/README.md) | [Tiếng Đan Mạch](../da/README.md) | [Tiếng Hà Lan](../nl/README.md) | [Tiếng Estonia](../et/README.md) | [Tiếng Phần Lan](../fi/README.md) | [Tiếng Pháp](../fr/README.md) | [Tiếng Đức](../de/README.md) | [Tiếng Hy Lạp](../el/README.md) | [Tiếng Hebrew](../he/README.md) | [Tiếng Hindi](../hi/README.md) | [Tiếng Hungary](../hu/README.md) | [Tiếng Indonesia](../id/README.md) | [Tiếng Ý](../it/README.md) | [Tiếng Nhật](../ja/README.md) | [Tiếng Kannada](../kn/README.md) | [Tiếng Khmer](../km/README.md) | [Tiếng Hàn](../ko/README.md) | [Tiếng Litva](../lt/README.md) | [Tiếng Mã Lai](../ms/README.md) | [Tiếng Malayalam](../ml/README.md) | [Tiếng Marathi](../mr/README.md) | [Tiếng Nepal](../ne/README.md) | [Tiếng Nigeria Pidgin](../pcm/README.md) | [Tiếng Na Uy](../no/README.md) | [Tiếng Ba Tư (Farsi)](../fa/README.md) | [Tiếng Ba Lan](../pl/README.md) | [Tiếng Bồ Đào Nha (Brazil)](../pt-BR/README.md) | [Tiếng Bồ Đào Nha (Bồ Đào Nha)](../pt-PT/README.md) | [Tiếng Punjab (Chữ Gurmukhi)](../pa/README.md) | [Tiếng Romania](../ro/README.md) | [Tiếng Nga](../ru/README.md) | [Tiếng Serbia (Chữ Kirin)](../sr/README.md) | [Tiếng Slovak](../sk/README.md) | [Tiếng Slovenia](../sl/README.md) | [Tiếng Tây Ban Nha](../es/README.md) | [Tiếng Swahili](../sw/README.md) | [Tiếng Thụy Điển](../sv/README.md) | [Tiếng Tagalog (Tiếng Filipino)](../tl/README.md) | [Tiếng Tamil](../ta/README.md) | [Tiếng Telugu](../te/README.md) | [Tiếng Thái](../th/README.md) | [Tiếng Thổ Nhĩ Kỳ](../tr/README.md) | [Tiếng Ukraina](../uk/README.md) | [Tiếng Urdu](../ur/README.md) | [Tiếng Việt](./README.md)
 
-> **Ưu tiên Clone cục bộ?**
+> **Ưu tiên sao chép kho mã về máy?**
 >
-> Repository này bao gồm hơn 50 bản dịch ngôn ngữ làm tăng đáng kể kích thước tải xuống. Để clone mà không có bản dịch, sử dụng sparse checkout:
+> Kho lưu trữ này bao gồm bản dịch sang hơn 50 ngôn ngữ, làm tăng đáng kể dung lượng tải xuống. Để sao chép mà không tải các bản dịch, hãy dùng sparse checkout:
 >
 > **Bash / macOS / Linux:**
 > ```bash
@@ -44,367 +231,81 @@ Thực hiện các bước sau để bắt đầu sử dụng các tài nguyên 
 > git sparse-checkout set --no-cone "/*" "!translations" "!translated_images"
 > ```
 >
-> Điều này cung cấp cho bạn tất cả những gì cần để hoàn thành khóa học với tốc độ tải xuống nhanh hơn nhiều.
+> Cách này cung cấp mọi thứ bạn cần để hoàn thành khóa học với tốc độ tải xuống nhanh hơn nhiều.
 <!-- CO-OP TRANSLATOR LANGUAGES TABLE END -->
 
-# 🚀 Giáo trình Model Context Protocol (MCP) dành cho người mới bắt đầu
+## 🤝 Đóng góp cho cộng đồng học tập
 
-## **Học MCP với các ví dụ mã thực hành bằng C#, Java, JavaScript, Rust, Python và TypeScript**
+Chương trình học này ngày càng hoàn thiện hơn nhờ những đóng góp từ những người học như bạn! Dù bạn sửa lỗi đánh máy, đề xuất cách giải thích rõ ràng hơn hay bổ sung ví dụ mới, những đóng góp của bạn đều giúp những người mới học khác thành công.
 
-## 🧠 Tổng quan về Giáo trình Model Context Protocol
-Chào mừng bạn đến với hành trình khám phá Model Context Protocol! Nếu bạn từng tự hỏi làm thế nào các ứng dụng AI giao tiếp với các công cụ và dịch vụ khác nhau, bạn sắp khám phá ra giải pháp tinh tế đang thay đổi cách các nhà phát triển xây dựng hệ thống thông minh.
+Xin cảm ơn Microsoft Valued Professional [Shivam Goyal](https://www.linkedin.com/in/shivam2003/) đã đóng góp các mẫu mã.
 
-Hãy nghĩ về MCP như một bộ dịch thuật chung cho các ứng dụng AI - giống như cổng USB cho phép bạn kết nối bất kỳ thiết bị nào với máy tính của mình, MCP cho phép các mô hình AI kết nối với bất kỳ công cụ hoặc dịch vụ nào theo một cách tiêu chuẩn hóa. Dù bạn đang xây dựng chatbot đầu tiên hay làm việc với các quy trình phức tạp của AI, hiểu MCP sẽ trao cho bạn sức mạnh tạo ra các ứng dụng thông minh và linh hoạt hơn.
+Quy trình đóng góp được thiết kế để thân thiện và hỗ trợ người tham gia. Hầu hết các đóng góp đều yêu cầu Thỏa thuận cấp phép người đóng góp (CLA), nhưng các công cụ tự động sẽ hướng dẫn bạn thực hiện quy trình một cách thuận lợi.
 
-Giáo trình này được thiết kế với sự kiên nhẫn và cẩn trọng cho hành trình học tập của bạn. Chúng tôi sẽ bắt đầu với những khái niệm đơn giản bạn đã hiểu và dần dần xây dựng chuyên môn thông qua thực hành mã trực tiếp trong ngôn ngữ lập trình yêu thích của bạn. Mỗi bước đều có giải thích rõ ràng, ví dụ thực tế và rất nhiều sự khích lệ.
+## 📜 Học tập mã nguồn mở
 
-Khi hoàn thành hành trình này, bạn sẽ có sự tự tin để xây dựng server MCP của riêng mình, tích hợp chúng với các nền tảng AI phổ biến và hiểu cách công nghệ này đang tái định hình tương lai phát triển AI. Hãy bắt đầu cuộc phiêu lưu thú vị này cùng nhau!
+Toàn bộ chương trình học này được cung cấp theo giấy phép MIT [LICENSE](../../LICENSE), nghĩa là bạn có thể tự do sử dụng, chỉnh sửa và chia sẻ. Điều này hỗ trợ sứ mệnh giúp các nhà phát triển ở khắp mọi nơi tiếp cận kiến thức về MCP.
+## 🤝 Hướng dẫn đóng góp
 
-### Tài liệu chính thức và Đặc tả kỹ thuật
+Dự án này hoan nghênh các đóng góp và đề xuất. Hầu hết các đóng góp đều yêu cầu bạn đồng ý với
+Thỏa thuận cấp phép người đóng góp (CLA) xác nhận rằng bạn có quyền cấp cho chúng tôi, và thực sự cấp cho chúng tôi,
+quyền sử dụng phần đóng góp của bạn. Để biết chi tiết, hãy truy cập <https://cla.opensource.microsoft.com>.
 
-Phiên bản giao thức hiện tại là **Đặc tả MCP 2026-07-28**. Đặc tả MCP
-sử dụng phiên bản dựa trên ngày tháng (định dạng YYYY-MM-DD) để làm rõ
-tính tương thích của giao thức.
+Khi gửi yêu cầu kéo, bot CLA sẽ tự động xác định xem bạn có cần cung cấp
+CLA hay không và gắn thông tin phù hợp vào PR (ví dụ: kiểm tra trạng thái, bình luận). Chỉ cần làm theo hướng dẫn
+do bot cung cấp. Bạn chỉ cần thực hiện việc này một lần cho tất cả các kho lưu trữ sử dụng CLA của chúng tôi.
 
-> **Ghi chú phiên bản:** giáo trình này dạy các khái niệm `2026-07-28` hiện tại,
-> bao gồm các yêu cầu không trạng thái, khung Extensions và việc
-> loại bỏ Roots, Sampling và Logging. Một số ví dụ thực hành vẫn giữ
-> rõ phiên bản `2025-11-25` trong khi hỗ trợ SDK được cập nhật. Xem
-> [Những thay đổi trong MCP: Đặc tả 2026-07-28](./01-CoreConcepts/mcp-2026-07-28.md)
-> để biết các thay đổi và hướng dẫn di chuyển.
-
-Những tài nguyên này sẽ trở nên giá trị hơn khi bạn hiểu sâu hơn, nhưng đừng cảm thấy bị áp lực phải đọc hết ngay lập tức. Bắt đầu với những lĩnh vực bạn quan tâm nhất!
-- 📘 [Tài liệu MCP](https://modelcontextprotocol.io/) – Đây là nguồn tài nguyên chính của bạn với các hướng dẫn từng bước và cẩm nang sử dụng. Tài liệu được viết dành cho người mới bắt đầu, cung cấp các ví dụ rõ ràng để bạn có thể theo dõi với tốc độ của riêng mình.
-- 📜 [Đặc tả MCP](https://modelcontextprotocol.io/specification/2026-07-28) – Hãy coi đây là sách tham khảo toàn diện của bạn. Khi theo dõi giáo trình, bạn sẽ thường xuyên trở lại đây để tra cứu chi tiết cụ thể và khám phá các tính năng nâng cao.
-- 📜 [Phiên bản Đặc tả MCP](https://modelcontextprotocol.io/specification/versioning) – Chứa thông tin về lịch sử phiên bản giao thức và cách MCP sử dụng phiên bản dựa trên ngày tháng (định dạng YYYY-MM-DD).
-- 🧑‍💻 [Repository MCP trên GitHub](https://github.com/modelcontextprotocol) – Nơi bạn tìm thấy SDK, công cụ và mẫu mã bằng nhiều ngôn ngữ lập trình. Đây giống như kho báu các ví dụ thực tế và thành phần sẵn sàng sử dụng.
-- 🌐 [Cộng đồng MCP](https://github.com/orgs/modelcontextprotocol/discussions) – Tham gia cùng những người học và các nhà phát triển có kinh nghiệm trong các cuộc thảo luận về MCP. Đây là cộng đồng hỗ trợ, nơi câu hỏi được chào đón và kiến thức được chia sẻ tự do.
-  
-## Mục tiêu học tập
-
-Khi kết thúc giáo trình này, bạn sẽ cảm thấy tự tin và hào hứng với khả năng mới. Đây là những gì bạn sẽ đạt được:
-
-• **Hiểu các nguyên tắc cơ bản của MCP**: Bạn sẽ nắm được Model Context Protocol là gì và tại sao nó đang cách mạng hóa cách các ứng dụng AI làm việc cùng nhau, sử dụng các phép ẩn dụ và ví dụ dễ hiểu.
-
-• **Xây dựng server MCP đầu tiên của bạn**: Bạn sẽ tạo một server MCP hoạt động trong ngôn ngữ lập trình ưa thích, bắt đầu với các ví dụ đơn giản và phát triển kỹ năng từng bước.
-
-• **Kết nối mô hình AI với công cụ thực tế**: Bạn sẽ học cách kết nối khoảng cách giữa mô hình AI và các dịch vụ thực sự, mang lại khả năng mạnh mẽ mới cho ứng dụng của bạn.
-
-• **Triển khai các thực hành bảo mật tốt nhất**: Bạn sẽ hiểu cách giữ cho các triển khai MCP của bạn an toàn và bảo mật, bảo vệ cả ứng dụng và người dùng.
-
-• **Triển khai với sự tự tin**: Bạn sẽ biết cách đưa dự án MCP từ phát triển đến sản xuất, với các chiến lược triển khai thực tế hiệu quả.
-
-• **Tham gia cộng đồng MCP**: Bạn sẽ trở thành một phần của cộng đồng phát triển đang phát triển, những người đang định hình tương lai phát triển ứng dụng AI.
-
-## Kiến thức nền tảng cần thiết
-
-Trước khi đi sâu vào các điểm cụ thể của MCP, hãy đảm bảo bạn cảm thấy thoải mái với một số khái niệm cơ bản. Đừng lo nếu bạn không phải chuyên gia trong những lĩnh vực này - chúng tôi sẽ giải thích tất cả những gì bạn cần biết trong quá trình học!
-
-### Hiểu về giao thức (Nền tảng)
-
-Hãy nghĩ về giao thức như các quy tắc cho một cuộc trò chuyện. Khi bạn gọi cho bạn bè, cả hai bạn đều biết mở đầu bằng "xin chào", lần lượt nói chuyện và kết thúc bằng "tạm biệt". Các chương trình máy tính cũng cần các quy tắc tương tự để giao tiếp hiệu quả.
-
-MCP là một giao thức - tập hợp các quy tắc đồng thuận giúp các mô hình AI và ứng dụng có các "cuộc trò chuyện" hiệu quả với công cụ và dịch vụ. Giống như quy tắc trò chuyện làm giao tiếp giữa người trở nên trôi chảy hơn, MCP làm cho giao tiếp ứng dụng AI trở nên đáng tin cậy và mạnh mẽ hơn nhiều.
-
-### Mối quan hệ Client-Server (Cách các chương trình làm việc cùng nhau)
-
-Bạn đã sử dụng mối quan hệ client-server hàng ngày! Khi bạn sử dụng trình duyệt web (client) để truy cập một trang web, bạn đang kết nối với một máy chủ web gửi nội dung trang cho bạn. Trình duyệt biết cách yêu cầu thông tin, và máy chủ biết cách phản hồi.
-
-Trong MCP, chúng ta có một mối quan hệ tương tự: các mô hình AI hoạt động như client yêu cầu thông tin hoặc hành động, trong khi các server MCP cung cấp các khả năng đó. Nó giống như có một trợ lý hữu ích (server) mà AI có thể yêu cầu thực hiện các nhiệm vụ cụ thể.
-
-### Tại sao tiêu chuẩn hóa lại quan trọng (Làm cho mọi thứ hoạt động cùng nhau)
-
-Hãy tưởng tượng nếu mỗi nhà sản xuất ô tô lại dùng các hình dạng bơm xăng khác nhau - bạn sẽ cần một bộ chuyển đổi khác cho mỗi xe! Tiêu chuẩn hóa có nghĩa là đồng ý sử dụng các phương pháp chung để mọi thứ hoạt động trơn tru.
-
-MCP cung cấp sự tiêu chuẩn hóa này cho các ứng dụng AI. Thay vì mỗi mô hình AI phải có mã riêng để làm việc với từng công cụ, MCP tạo ra một cách giao tiếp chung. Điều này cho phép các nhà phát triển xây dựng công cụ một lần và chúng hoạt động với nhiều hệ thống AI khác nhau.
-
-## 🧭 Tổng quan lộ trình học tập của bạn
-
-Hành trình MCP của bạn được cấu trúc cẩn thận để xây dựng sự tự tin và kỹ năng dần dần. Mỗi giai đoạn giới thiệu các khái niệm mới đồng thời củng cố những gì bạn đã học.
-
-### 🌱 Giai đoạn nền tảng: Hiểu những điều cơ bản (Các module 0-2)
-
-Đây là nơi cuộc phiêu lưu của bạn bắt đầu! Chúng tôi sẽ giới thiệu các khái niệm MCP bằng cách sử dụng các phép ẩn dụ quen thuộc và ví dụ đơn giản. Bạn sẽ hiểu MCP là gì, tại sao nó tồn tại và nó phù hợp như thế nào trong thế giới phát triển AI rộng lớn hơn.
-
-
-• **Mô-đun 0 - Giới thiệu về MCP**: Chúng ta sẽ bắt đầu bằng việc khám phá MCP là gì và tại sao nó lại quan trọng đối với các ứng dụng AI hiện đại. Bạn sẽ thấy các ví dụ thực tế về MCP trong hoạt động và hiểu cách nó giải quyết các vấn đề phổ biến mà các nhà phát triển gặp phải.
-
-• **Mô-đun 1 - Giải thích các Khái niệm Cơ bản**: Ở đây bạn sẽ học các khối xây dựng thiết yếu của MCP. Chúng tôi sẽ sử dụng nhiều phép ẩn dụ và ví dụ hình ảnh để đảm bảo các khái niệm này trở nên tự nhiên và dễ hiểu.
-
-• **Mô-đun 2 - Bảo mật trong MCP**: Bảo mật có thể nghe có vẻ đáng sợ, nhưng chúng tôi sẽ chỉ cho bạn cách MCP bao gồm các tính năng an toàn tích hợp và dạy bạn các thực hành tốt nhất để bảo vệ ứng dụng của bạn ngay từ đầu.
-
-### 🔨 Giai đoạn Xây dựng: Tạo Các Triển khai Đầu tiên của Bạn (Mô-đun 3)
-
-Bây giờ, phần thú vị thực sự bắt đầu! Bạn sẽ có trải nghiệm thực hành xây dựng các máy chủ và khách MCP thực tế. Đừng lo lắng - chúng tôi sẽ bắt đầu đơn giản và hướng dẫn bạn qua từng bước.
-
-Mô-đun này bao gồm nhiều hướng dẫn thực hành cho phép bạn luyện tập bằng ngôn ngữ lập trình mà bạn ưa thích. Bạn sẽ tạo máy chủ đầu tiên của mình, xây dựng một khách để kết nối với máy chủ đó, và thậm chí tích hợp với các công cụ phát triển phổ biến như VS Code.
-
-Mỗi hướng dẫn bao gồm các ví dụ mã hoàn chỉnh, mẹo xử lý sự cố, và giải thích lý do tại sao chúng tôi lựa chọn thiết kế cụ thể. Kết thúc giai đoạn này, bạn sẽ có các triển khai MCP hoạt động mà bạn có thể tự hào!
-
-### 🚀 Giai đoạn Phát triển: Khái niệm Nâng cao và Ứng dụng Thực tế (Mô-đun 4-5)
-
-Khi đã nắm vững các kiến thức cơ bản, bạn đã sẵn sàng khám phá các tính năng MCP tinh vi hơn. Chúng ta sẽ đề cập đến các chiến lược thực tiễn khi triển khai, kỹ thuật gỡ lỗi, và các chủ đề nâng cao như tích hợp AI đa phương thức.
-
-Bạn cũng sẽ học cách mở rộng các triển khai MCP cho sử dụng trong sản xuất và tích hợp với các nền tảng đám mây như Azure. Các mô-đun này chuẩn bị cho bạn xây dựng các giải pháp MCP có thể đáp ứng các yêu cầu thực tế.
-
-### 🌟 Giai đoạn Thành thạo: Cộng đồng và Chuyên môn hóa (Mô-đun 6-11)
-
-Giai đoạn cuối tập trung vào việc tham gia cộng đồng MCP và chuyên môn hóa các lĩnh vực bạn quan tâm nhất. Bạn sẽ học cách đóng góp cho các dự án MCP mã nguồn mở, triển khai các mẫu xác thực nâng cao, và xây dựng các giải pháp tích hợp cơ sở dữ liệu toàn diện.
-
-Mô-đun 11 đáng được nhắc đến đặc biệt - nó là một chuỗi học tập thực hành gồm 13 phòng thí nghiệm giúp bạn xây dựng máy chủ MCP sẵn sàng sản xuất với tích hợp PostgreSQL. Nó giống như một dự án tổng kết tập hợp tất cả những gì bạn đã học!
-
-### 📚 Cấu trúc Chương trình Đào tạo Hoàn chỉnh
-
-| Mô-đun | Chủ đề | Mô tả | Liên kết |
-|--------|-------|-------------|------|
-| **Mô-đun 0-3: Cơ bản** | | | |
-| 00 | Giới thiệu về MCP | Tổng quan về Giao thức Ngữ cảnh Mô hình và tầm quan trọng của nó trong các pipeline AI | [Đọc thêm](./00-Introduction/README.md) |
-| 01 | Giải thích các Khái niệm Cơ bản | Khám phá sâu về các khái niệm cơ bản của MCP | [Đọc thêm](./01-CoreConcepts/README.md) |
-| 1.1 | Những Thay đổi trong MCP (2026-07-28) | Giao thức không trạng thái, khung mở rộng, và các tính năng bị loại bỏ trong đặc tả hiện tại | [Hướng dẫn](./01-CoreConcepts/mcp-2026-07-28.md) |
-| 02 | Bảo mật trong MCP | Các mối đe dọa bảo mật và thực hành tốt nhất | [Đọc thêm](./02-Security/README.md) |
-| 2.1 | Ủy quyền CIMD và DCR | So sánh đăng ký CIMD ưu tiên với DCR đã lỗi thời sử dụng máy chủ MCP được bảo vệ | [Mẫu](./02-Security/samples/cimd-dcr-auth/README.md) |
-| 03 | Bắt đầu với MCP | Thiết lập môi trường, máy chủ/khách cơ bản, tích hợp | [Đọc thêm](./03-GettingStarted/README.md) |
-| **Mô-đun 3: Xây dựng Máy chủ & Khách hàng Đầu tiên của Bạn** | | | |
-| 3.1 | Máy chủ Đầu tiên | Tạo máy chủ MCP đầu tiên của bạn | [Hướng dẫn](./03-GettingStarted/01-first-server/README.md) |
-| 3.2 | Khách hàng Đầu tiên | Phát triển khách MCP cơ bản | [Hướng dẫn](./03-GettingStarted/02-client/README.md) |
-| 3.3 | Khách hàng với LLM | Tích hợp các mô hình ngôn ngữ lớn | [Hướng dẫn](./03-GettingStarted/03-llm-client/README.md) |
-| 3.4 | Tích hợp VS Code | Tiêu thụ máy chủ MCP trong VS Code | [Hướng dẫn](./03-GettingStarted/04-vscode/README.md) |
-| 3.5 | Máy chủ stdio | Tạo máy chủ sử dụng truyền tải stdio | [Hướng dẫn](./03-GettingStarted/05-stdio-server/README.md) |
-| 3.6 | HTTP Streaming | Triển khai phát trực tiếp HTTP trong MCP | [Hướng dẫn](./03-GettingStarted/06-http-streaming/README.md) |
-| 3.7 | Bộ công cụ Microsoft Foundry | Sử dụng Bộ công cụ Microsoft Foundry với MCP | [Hướng dẫn](./03-GettingStarted/07-aitk/README.md) |
-| 3.8 | Kiểm thử | Kiểm thử triển khai máy chủ MCP của bạn | [Hướng dẫn](./03-GettingStarted/08-testing/README.md) |
-| 3.9 | Triển khai | Triển khai các máy chủ MCP vào môi trường sản xuất | [Hướng dẫn](./03-GettingStarted/09-deployment/README.md) |
-| 3.10 | Sử dụng máy chủ nâng cao | Sử dụng các máy chủ nâng cao cho tính năng nâng cao và kiến trúc cải tiến | [Hướng dẫn](./03-GettingStarted/10-advanced/README.md) |
-| 3.11 | Xác thực đơn giản | Chương trình trình bày xác thực từ đầu và RBAC | [Hướng dẫn](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | Máy chủ MCP | Cấu hình Claude Desktop, Cursor, Cline, và các máy chủ MCP khác | [Hướng dẫn](../../03-GettingStarted/12-mcp-hosts/README.md) |
-| 3.13 | Trình kiểm tra MCP | Gỡ lỗi và kiểm thử máy chủ MCP với công cụ Inspector | [Hướng dẫn](./03-GettingStarted/13-mcp-inspector/README.md) |
-| 3.14 | Lấy mẫu | Sử dụng lấy mẫu để hợp tác với khách hàng | [Hướng dẫn](./03-GettingStarted/14-sampling/README.md) |
-| 3.15 | Ứng dụng MCP | Xây dựng ứng dụng MCP | [Hướng dẫn](./03-GettingStarted/15-mcp-apps/README.md) |
-| **Mô-đun 4-5: Thực hành & Nâng cao** | | | |
-| 04 | Triển khai Thực tế | SDK, gỡ lỗi, kiểm thử, mẫu prompt tái sử dụng | [Đọc thêm](./04-PracticalImplementation/README.md) |
-| 4.1 | Phân trang | Xử lý bộ kết quả lớn với phân trang dựa trên con trỏ | [Hướng dẫn](./04-PracticalImplementation/pagination/README.md) |
-| 05 | Chủ đề Nâng cao trong MCP | AI đa phương thức, mở rộng, sử dụng doanh nghiệp | [Đọc thêm](./05-AdvancedTopics/README.md) |
-| 5.1 | Tích hợp Azure | Tích hợp MCP với Azure | [Hướng dẫn](./05-AdvancedTopics/mcp-integration/README.md) |
-| 5.2 | Đa phương thức | Làm việc với nhiều phương thức khác nhau | [Hướng dẫn](./05-AdvancedTopics/mcp-multi-modality/README.md) |
-| 5.3 | Demo OAuth2 | Triển khai xác thực OAuth2 | [Hướng dẫn](./05-AdvancedTopics/mcp-oauth2-demo/README.md) |
-| 5.4 | Ngữ cảnh gốc | Hiểu và triển khai ngữ cảnh gốc | [Hướng dẫn](./05-AdvancedTopics/mcp-root-contexts/README.md) |
-| 5.5 | Định tuyến | Chiến lược định tuyến MCP | [Hướng dẫn](./05-AdvancedTopics/mcp-routing/README.md) |
-| 5.6 | Lấy mẫu | Kỹ thuật lấy mẫu trong MCP | [Hướng dẫn](./05-AdvancedTopics/mcp-sampling/README.md) |
-| 5.7 | Mở rộng quy mô | Mở rộng các triển khai MCP | [Hướng dẫn](./05-AdvancedTopics/mcp-scaling/README.md) |
-| 5.8 | Bảo mật | Xem xét bảo mật nâng cao | [Hướng dẫn](./05-AdvancedTopics/mcp-security/README.md) |
-| 5.9 | Tìm kiếm Web | Triển khai khả năng tìm kiếm web | [Hướng dẫn](./05-AdvancedTopics/web-search-mcp/README.md) |
-| 5.10 | Phát trực tiếp theo thời gian thực | Xây dựng chức năng phát trực tiếp theo thời gian thực | [Hướng dẫn](./05-AdvancedTopics/mcp-realtimestreaming/README.md) |
-| 5.11 | Tìm kiếm theo thời gian thực | Triển khai tìm kiếm theo thời gian thực | [Hướng dẫn](./05-AdvancedTopics/mcp-realtimesearch/README.md) |
-| 5.12 | Xác thực Entra ID | Xác thực với Microsoft Entra ID | [Hướng dẫn](./05-AdvancedTopics/mcp-security-entra/README.md) |
-| 5.13 | Tích hợp Foundry | Tích hợp với Microsoft Foundry | [Hướng dẫn](./05-AdvancedTopics/mcp-foundry-agent-integration/README.md) |
-| 5.14 | Kỹ thuật Ngữ cảnh | Kỹ thuật để thiết kế ngữ cảnh hiệu quả | [Hướng dẫn](./05-AdvancedTopics/mcp-contextengineering/README.md) |
-| 5.15 | Truyền tải Tùy chỉnh MCP | Triển khai truyền tải tùy chỉnh | [Hướng dẫn](./05-AdvancedTopics/mcp-transport/README.md) |
-| 5.16 | Tính năng Giao thức | Thông báo tiến trình, hủy, mẫu tài nguyên | [Hướng dẫn](./05-AdvancedTopics/mcp-protocol-features/README.md) |
-| 5.17 | Lý luận Đối kháng Đa tác nhân | Hai tác nhân tranh luận các quan điểm đối lập bằng công cụ MCP chia sẻ, được đánh giá bởi tác nhân trọng tài | [Hướng dẫn](./05-AdvancedTopics/mcp-adversarial-agents/README.md) |
-| **Mô-đun 6-10: Cộng đồng & Thực hành Tốt nhất** | | | |
-| 06 | Đóng góp Cộng đồng | Cách đóng góp cho hệ sinh thái MCP | [Hướng dẫn](./06-CommunityContributions/README.md) |
-| 07 | Bài học từ Áp dụng Sớm | Câu chuyện triển khai thực tế | [Hướng dẫn](./07-LessonsfromEarlyAdoption/README.md) |
-| 08 | Thực hành tốt nhất cho MCP | Hiệu suất, chịu lỗi, độ bền | [Hướng dẫn](./08-BestPractices/README.md) |
-| 09 | Nghiên cứu trường hợp MCP | Ví dụ triển khai thực tế | [Hướng dẫn](./09-CaseStudy/README.md) |
-| 10 | Workshop Thực hành | Xây dựng Máy chủ MCP với Bộ công cụ Microsoft Foundry | [Phòng thí nghiệm](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md) |
-| **Mô-đun 11: Phòng thí nghiệm Thực hành Máy chủ MCP** | | | |
-| 11 | Tích hợp Cơ sở Dữ liệu Máy chủ MCP | Chuỗi học tập thực hành gồm 13 phòng thí nghiệm toàn diện về tích hợp PostgreSQL | [Phòng thí nghiệm](./11-MCPServerHandsOnLabs/README.md) |
-| 11.1 | Giới thiệu | Tổng quan về MCP với tích hợp cơ sở dữ liệu và trường hợp sử dụng phân tích bán lẻ | [Phòng thí nghiệm 00](./11-MCPServerHandsOnLabs/00-Introduction/README.md) |
-| 11.2 | Kiến trúc Cốt lõi | Hiểu kiến trúc máy chủ MCP, các tầng cơ sở dữ liệu và mẫu bảo mật | [Phòng thí nghiệm 01](./11-MCPServerHandsOnLabs/01-Architecture/README.md) |
-| 11.3 | Bảo mật & Đa khách hàng | Bảo mật cấp hàng, xác thực và truy cập dữ liệu đa khách hàng | [Phòng thí nghiệm 02](./11-MCPServerHandsOnLabs/02-Security/README.md) |
-| 11.4 | Thiết lập Môi trường | Thiết lập môi trường phát triển, Docker, tài nguyên Azure | [Phòng thí nghiệm 03](./11-MCPServerHandsOnLabs/03-Setup/README.md) |
-| 11.5 | Thiết kế Cơ sở dữ liệu | Thiết lập PostgreSQL, thiết kế schema bán lẻ và dữ liệu mẫu | [Phòng thí nghiệm 04](./11-MCPServerHandsOnLabs/04-Database/README.md) |
-| 11.6 | Triển khai Máy chủ MCP | Xây dựng máy chủ FastMCP với tích hợp cơ sở dữ liệu | [Phòng thí nghiệm 05](./11-MCPServerHandsOnLabs/05-MCP-Server/README.md) |
-| 11.7 | Phát triển Công cụ | Tạo công cụ truy vấn cơ sở dữ liệu và introspection schema | [Phòng thí nghiệm 06](./11-MCPServerHandsOnLabs/06-Tools/README.md) |
-| 11.8 | Tìm kiếm Ngữ nghĩa | Triển khai vector embeddings với Azure OpenAI và pgvector | [Phòng thí nghiệm 07](./11-MCPServerHandsOnLabs/07-Semantic-Search/README.md) |
-| 11.9 | Kiểm thử & Gỡ lỗi | Chiến lược kiểm thử, công cụ gỡ lỗi và phương pháp xác nhận | [Phòng thí nghiệm 08](./11-MCPServerHandsOnLabs/08-Testing/README.md) |
-| 11.10 | Tích hợp VS Code | Cấu hình tích hợp MCP trong VS Code và sử dụng AI Chat | [Phòng thí nghiệm 09](./11-MCPServerHandsOnLabs/09-VS-Code/README.md) |
-| 11.11 | Chiến lược Triển khai | Triển khai Docker, Azure Container Apps và các cân nhắc mở rộng | [Phòng thí nghiệm 10](./11-MCPServerHandsOnLabs/10-Deployment/README.md) |
-| 11.12 | Giám sát | Application Insights, ghi log, giám sát hiệu năng | [Phòng thí nghiệm 11](./11-MCPServerHandsOnLabs/11-Monitoring/README.md) |
-| 11.13 | Thực hành tốt nhất | Tối ưu hiệu năng, tăng cường bảo mật, và mẹo sản xuất | [Phòng thí nghiệm 12](./11-MCPServerHandsOnLabs/12-Best-Practices/README.md) |
-| **Mô-đun 12: Công cụ MCP** | | | |
-| 12.1 | Công cụ | Sử dụng MCP trong ứng dụng Copilot | [ Hướng dẫn ](./12-tooling/README.md) |
-
-### 💻 Dự án Mã mẫu
-
-
-Một trong những phần thú vị nhất của việc học MCP là thấy kỹ năng lập trình của bạn phát triển một cách liên tục. Chúng tôi đã thiết kế các ví dụ mã của mình bắt đầu đơn giản và trở nên tinh vi hơn khi sự hiểu biết của bạn sâu sắc hơn. Dưới đây là cách chúng tôi giới thiệu các khái niệm - với mã dễ hiểu nhưng thể hiện các nguyên tắc thực sự của MCP, bạn sẽ không chỉ hiểu mã này làm gì mà còn hiểu tại sao nó được cấu trúc như vậy và cách nó phù hợp với các ứng dụng MCP lớn hơn.
-
-#### Các Mẫu Máy Tính MCP Cơ Bản
-
-| Ngôn ngữ | Mô tả | Liên kết |
-|----------|-------------|------|
-| C# | Ví dụ Server MCP | [Xem Mã](./03-GettingStarted/samples/csharp/README.md) |
-| Java | Máy Tính MCP | [Xem Mã](./03-GettingStarted/samples/java/calculator/README.md) |
-| JavaScript | Demo MCP | [Xem Mã](./03-GettingStarted/samples/javascript/README.md) |
-| Python | Server MCP | [Xem Mã](../../03-GettingStarted/samples/python/mcp_calculator_server.py) |
-| TypeScript | Ví dụ MCP | [Xem Mã](./03-GettingStarted/samples/typescript/README.md) |
-| Rust | Ví dụ MCP | [Xem Mã](./03-GettingStarted/samples/rust/README.md) |
-
-#### Các Triển Khai MCP Nâng Cao
-
-| Ngôn ngữ | Mô tả | Liên kết |
-|----------|-------------|------|
-| C# | Mẫu Nâng Cao | [Xem Mã](./04-PracticalImplementation/samples/csharp/README.md) |
-| Java với Spring | Ví dụ Ứng dụng Container | [Xem Mã](./04-PracticalImplementation/samples/java/containerapp/README.md) |
-| JavaScript | Mẫu Nâng Cao | [Xem Mã](./04-PracticalImplementation/samples/javascript/README.md) |
-| Python | Triển Khai Phức Tạp | [Xem Mã](./04-PracticalImplementation/samples/python/README.md) |
-| TypeScript | Mẫu Container | [Xem Mã](./04-PracticalImplementation/samples/typescript/README.md) |
-
-
-## 🎯 Những Điều Kiện Tiền Đề để Học MCP
-
-Để tận dụng tối đa giáo trình này, bạn nên có:
-
-- Kiến thức cơ bản về lập trình ít nhất một trong các ngôn ngữ sau: C#, Java, JavaScript, Python hoặc TypeScript
-- Hiểu biết về mô hình client-server và các API
-- Quen thuộc với các khái niệm REST và HTTP
-- (Tùy chọn) Kiến thức nền tảng về các khái niệm AI/ML
-
-- Tham gia thảo luận cộng đồng của chúng tôi để được hỗ trợ
-
-## 📚 Hướng Dẫn Học & Tài Nguyên
-
-Kho lưu trữ này bao gồm nhiều tài nguyên giúp bạn định hướng và học tập hiệu quả:
-
-### Hướng Dẫn Học
-
-Một [Hướng Dẫn Học](./study_guide.md) toàn diện có sẵn để giúp bạn định hướng kho lưu trữ này một cách hiệu quả. Bản đồ chương trình trực quan này thể hiện cách tất cả các chủ đề kết nối với nhau và cung cấp hướng dẫn cách sử dụng các dự án mẫu một cách hiệu quả. Điều này đặc biệt hữu ích nếu bạn là người học trực quan thích nhìn tổng thể.
-
-Hướng dẫn bao gồm:
-- Bản đồ chương trình trực quan hiển thị tất cả các chủ đề đã đề cập
-- Phân tích chi tiết từng phần của kho lưu trữ
-- Hướng dẫn cách sử dụng các dự án mẫu
-- Lộ trình học được đề xuất cho các cấp độ kỹ năng khác nhau
-- Tài nguyên bổ sung để hỗ trợ hành trình học tập của bạn
-
-### Nhật Ký Thay Đổi
-
-Chúng tôi duy trì một [Nhật Ký Thay Đổi](./changelog.md) chi tiết ghi lại tất cả các cập nhật quan trọng của tài liệu giáo trình, để bạn có thể cập nhật những cải tiến và bổ sung mới nhất.
-- Thêm nội dung mới
-- Thay đổi về cấu trúc
-- Cải tiến tính năng
-- Cập nhật tài liệu
-
-## 🛠️ Cách Sử Dụng Giáo Trình Hiệu Quả
-
-Mỗi bài học trong hướng dẫn này bao gồm:
-
-1. Giải thích rõ ràng các khái niệm MCP  
-2. Ví dụ mã trực tiếp bằng nhiều ngôn ngữ  
-3. Bài tập để xây dựng ứng dụng MCP thực tế  
-4. Tài nguyên bổ sung cho người học nâng cao
-
-### Học MCP với C# - Chuỗi Hướng Dẫn
-Hãy tìm hiểu về Model Context Protocol (MCP), một khung tiên tiến được thiết kế để chuẩn hóa tương tác giữa các mô hình AI và các ứng dụng khách. Qua phiên học thân thiện với người mới này, chúng tôi sẽ giới thiệu cho bạn về MCP và hướng dẫn bạn tạo máy chủ MCP đầu tiên của mình.
-#### C#: [https://aka.ms/letslearnmcp-csharp](https://aka.ms/letslearnmcp-csharp)
-#### Java: [https://aka.ms/letslearnmcp-java](https://aka.ms/letslearnmcp-java)
-#### JavaScript: [https://aka.ms/letslearnmcp-javascript](https://aka.ms/letslearnmcp-javascript)
-#### Python: [https://aka.ms/letslearnmcp-python](https://aka.ms/letslearnmcp-python)
-
-## 🎓 Hành Trình MCP của Bạn Bắt Đầu
-
-Xin chúc mừng! Bạn vừa bước bước đầu tiên trong hành trình đầy hứng khởi mở rộng khả năng lập trình và kết nối bạn với công nghệ AI tiên tiến nhất.
-
-### Những Gì Bạn Đã Hoàn Thành
-
-Qua việc đọc phần giới thiệu này, bạn đã bắt đầu xây dựng nền tảng kiến thức về MCP. Bạn hiểu MCP là gì, tại sao nó quan trọng và cách giáo trình này sẽ hỗ trợ hành trình học của bạn. Đây là một thành tựu quan trọng và là khởi đầu cho chuyên môn của bạn trong công nghệ này.
-
-### Cuộc Phiêu Lưu Phía Trước
-
-Khi bạn tiến bộ qua các mô-đun, hãy nhớ rằng mọi chuyên gia đều từng là người mới bắt đầu. Các khái niệm có vẻ phức tạp lúc đầu sẽ trở nên quen thuộc khi bạn luyện tập và áp dụng. Mỗi bước nhỏ xây dựng nên khả năng mạnh mẽ sẽ phục vụ bạn trong suốt sự nghiệp phát triển.
-
-### Mạng Lưới Hỗ Trợ Của Bạn
-
-Bạn đang gia nhập cộng đồng người học và chuyên gia nhiệt huyết với MCP và sẵn sàng giúp đỡ người khác thành công. Dù bạn gặp khó khăn với một thách thức mã hoá hay vui mừng muốn chia sẻ một thành tựu, cộng đồng luôn ở đây hỗ trợ hành trình của bạn.
-
-Nếu bạn bị mắc kẹt hoặc có câu hỏi về xây dựng ứng dụng AI. Hãy tham gia cùng những người học và nhà phát triển có kinh nghiệm trong các cuộc thảo luận về MCP. Đây là cộng đồng hỗ trợ, nơi các câu hỏi được chào đón và kiến thức được chia sẻ một cách tự do.
-
-[![Microsoft Foundry Discord](https://dcbadge.limes.pink/api/server/nTYy5BXMWG)](https://discord.gg/nTYy5BXMWG)
-
-Nếu bạn có phản hồi về sản phẩm hoặc lỗi trong quá trình xây dựng, hãy truy cập:
-
-[![Microsoft Foundry Developer Forum](https://img.shields.io/badge/GitHub-Microsoft_Foundry_Developer_Forum-blue?style=for-the-badge&logo=github&color=000000&logoColor=fff)](https://aka.ms/foundry/forum)
-
-### Sẵn Sàng Bắt Đầu?
-
-Cuộc phiêu lưu MCP của bạn bắt đầu ngay bây giờ! Bắt đầu với Mô-đun 0 để trải nghiệm thực hành MCP đầu tiên, hoặc khám phá các dự án mẫu để xem bạn sẽ xây dựng gì. Hãy nhớ - mọi chuyên gia đều bắt đầu chính tại nơi bạn đang đứng, và với sự kiên nhẫn cùng luyện tập, bạn sẽ ngạc nhiên về những gì mình có thể đạt được.
-
-Chào mừng bạn đến với thế giới phát triển Model Context Protocol. Hãy cùng xây dựng điều gì đó tuyệt vời!
-
-## 🤝 Đóng Góp Cho Cộng Đồng Học Tập
-
-Giáo trình này ngày càng mạnh mẽ nhờ vào đóng góp từ những người học như bạn! Dù bạn sửa lỗi chính tả, đề xuất cách giải thích rõ ràng hơn hay thêm ví dụ mới, những đóng góp của bạn giúp những người mới khác thành công.
-
-Cảm ơn Chuyên Gia Được Trân Trọng của Microsoft [Shivam Goyal](https://www.linkedin.com/in/shivam2003/) đã đóng góp các mẫu mã.
-
-Quá trình đóng góp được thiết kế thân thiện và hỗ trợ. Hầu hết các đóng góp yêu cầu Thỏa Thuận Giấy Phép Người Đóng Góp (CLA), nhưng các công cụ tự động sẽ hướng dẫn bạn làm thủ tục một cách suôn sẻ.
-
-## 📜 Học Tập Mã Nguồn Mở
-
-Toàn bộ giáo trình này được cung cấp theo giấy phép MIT [LICENSE](../../LICENSE), nghĩa là bạn có thể sử dụng, chỉnh sửa và chia sẻ tự do. Điều này hỗ trợ sứ mệnh làm cho kiến thức MCP dễ tiếp cận hơn với các nhà phát triển trên toàn thế giới.
-## 🤝 Hướng Dẫn Đóng Góp
-
-Dự án này hoan nghênh các đóng góp và đề xuất.  Hầu hết các đóng góp yêu cầu bạn đồng ý với
-Thỏa Thuận Giấy Phép Người Đóng Góp (CLA) xác nhận rằng bạn có quyền và thực sự đồng ý cấp cho chúng tôi
-các quyền sử dụng đóng góp của bạn. Chi tiết xem tại <https://cla.opensource.microsoft.com>.
-
-Khi bạn gửi yêu cầu kéo, bot CLA sẽ tự động xác định xem bạn có cần cung cấp
-CLA và đánh dấu PR phù hợp (ví dụ: kiểm tra trạng thái, bình luận). Chỉ cần làm theo hướng dẫn
-do bot cung cấp. Bạn chỉ cần làm điều này một lần cho tất cả các kho lưu trữ sử dụng CLA của chúng tôi.
-
-Dự án này đã áp dụng [Bộ Quy Tắc Ứng Xử Mã Nguồn Mở của Microsoft](https://opensource.microsoft.com/codeofconduct/).
-Để biết thêm thông tin xem [Câu hỏi Thường Gặp về Quy Tắc Ứng Xử](https://opensource.microsoft.com/codeofconduct/faq/) hoặc
-liên hệ [opencode@microsoft.com](mailto:opencode@microsoft.com) với bất kỳ câu hỏi hoặc nhận xét bổ sung nào.
+Dự án này đã áp dụng [Quy tắc ứng xử mã nguồn mở của Microsoft](https://opensource.microsoft.com/codeofconduct/).
+Để biết thêm thông tin, hãy xem [Câu hỏi thường gặp về Quy tắc ứng xử](https://opensource.microsoft.com/codeofconduct/faq/) hoặc
+liên hệ [opencode@microsoft.com](mailto:opencode@microsoft.com) nếu bạn có thêm câu hỏi hoặc ý kiến.
 
 ---
 
-*Sẵn sàng bắt đầu hành trình MCP của bạn? Bắt đầu với [Mô-đun 00 - Giới thiệu về MCP](./00-Introduction/README.md) và thực hiện những bước đầu tiên trong thế giới phát triển Model Context Protocol!*
+*Sẵn sàng bắt đầu hành trình MCP của bạn? Hãy bắt đầu với [Mô-đun 00 - Giới thiệu về MCP](./00-Introduction/README.md) và bước những bước đầu tiên vào thế giới phát triển Model Context Protocol!*
 
 
 
-## 🎒 Các Khóa Học Khác
-Nhóm của chúng tôi còn sản xuất các khóa học khác! Hãy xem:
+## 🎒 Các khóa học khác
+Đội ngũ chúng tôi xây dựng các khóa học khác! Hãy xem:
 
 <!-- CO-OP TRANSLATOR OTHER COURSES START -->
 ### LangChain
-[![LangChain4j cho Người Mới](https://img.shields.io/badge/LangChain4j%20for%20Beginners-22C55E?style=for-the-badge&&labelColor=E5E7EB&color=0553D6)](https://aka.ms/langchain4j-for-beginners)
-[![LangChain.js cho Người Mới](https://img.shields.io/badge/LangChain.js%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=0553D6)](https://aka.ms/langchainjs-for-beginners?WT.mc_id=m365-94501-dwahlin)
-[![LangChain cho Người Mới](https://img.shields.io/badge/LangChain%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=0553D6)](https://github.com/microsoft/langchain-for-beginners?WT.mc_id=m365-94501-dwahlin)
+[![LangChain4j dành cho người mới bắt đầu](https://img.shields.io/badge/LangChain4j%20for%20Beginners-22C55E?style=for-the-badge&&labelColor=E5E7EB&color=0553D6)](https://aka.ms/langchain4j-for-beginners)
+[![LangChain.js dành cho người mới bắt đầu](https://img.shields.io/badge/LangChain.js%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=0553D6)](https://aka.ms/langchainjs-for-beginners?WT.mc_id=m365-94501-dwahlin)
+[![LangChain dành cho người mới bắt đầu](https://img.shields.io/badge/LangChain%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=0553D6)](https://github.com/microsoft/langchain-for-beginners?WT.mc_id=m365-94501-dwahlin)
 ---
 
-### Azure / Edge / MCP / Agents
-[![AZD cho Người Mới](https://img.shields.io/badge/AZD%20for%20Beginners-0078D4?style=for-the-badge&labelColor=E5E7EB&color=0078D4)](https://github.com/microsoft/AZD-for-beginners?WT.mc_id=academic-105485-koreyst)
-[![Edge AI cho Người Mới](https://img.shields.io/badge/Edge%20AI%20for%20Beginners-00B8E4?style=for-the-badge&labelColor=E5E7EB&color=00B8E4)](https://github.com/microsoft/edgeai-for-beginners?WT.mc_id=academic-105485-koreyst)
-[![MCP cho Người Mới](https://img.shields.io/badge/MCP%20for%20Beginners-009688?style=for-the-badge&labelColor=E5E7EB&color=009688)](https://github.com/microsoft/mcp-for-beginners?WT.mc_id=academic-105485-koreyst)
-[![AI Agents cho Người Mới](https://img.shields.io/badge/AI%20Agents%20for%20Beginners-00C49A?style=for-the-badge&labelColor=E5E7EB&color=00C49A)](https://github.com/microsoft/ai-agents-for-beginners?WT.mc_id=academic-105485-koreyst)
-
----
- 
-### Chuỗi AI Tạo Sinh
-[![AI Tạo Sinh cho Người Mới](https://img.shields.io/badge/Generative%20AI%20for%20Beginners-8B5CF6?style=for-the-badge&labelColor=E5E7EB&color=8B5CF6)](https://github.com/microsoft/generative-ai-for-beginners?WT.mc_id=academic-105485-koreyst)
-[![AI Tạo Sinh (.NET)](https://img.shields.io/badge/Generative%20AI%20(.NET)-9333EA?style=for-the-badge&labelColor=E5E7EB&color=9333EA)](https://github.com/microsoft/Generative-AI-for-beginners-dotnet?WT.mc_id=academic-105485-koreyst)
-[![AI Tạo Sinh (Java)](https://img.shields.io/badge/Generative%20AI%20(Java)-C084FC?style=for-the-badge&labelColor=E5E7EB&color=C084FC)](https://github.com/microsoft/generative-ai-for-beginners-java?WT.mc_id=academic-105485-koreyst)
-[![AI Tạo Sinh (JavaScript)](https://img.shields.io/badge/Generative%20AI%20(JavaScript)-E879F9?style=for-the-badge&labelColor=E5E7EB&color=E879F9)](https://github.com/microsoft/generative-ai-with-javascript?WT.mc_id=academic-105485-koreyst)
+### Azure / Edge / MCP / Tác tử
+[![AZD dành cho người mới bắt đầu](https://img.shields.io/badge/AZD%20for%20Beginners-0078D4?style=for-the-badge&labelColor=E5E7EB&color=0078D4)](https://github.com/microsoft/AZD-for-beginners?WT.mc_id=academic-105485-koreyst)
+[![Edge AI dành cho người mới bắt đầu](https://img.shields.io/badge/Edge%20AI%20for%20Beginners-00B8E4?style=for-the-badge&labelColor=E5E7EB&color=00B8E4)](https://github.com/microsoft/edgeai-for-beginners?WT.mc_id=academic-105485-koreyst)
+[![MCP dành cho người mới bắt đầu](https://img.shields.io/badge/MCP%20for%20Beginners-009688?style=for-the-badge&labelColor=E5E7EB&color=009688)](https://github.com/microsoft/mcp-for-beginners?WT.mc_id=academic-105485-koreyst)
+[![Tác tử AI dành cho người mới bắt đầu](https://img.shields.io/badge/AI%20Agents%20for%20Beginners-00C49A?style=for-the-badge&labelColor=E5E7EB&color=00C49A)](https://github.com/microsoft/ai-agents-for-beginners?WT.mc_id=academic-105485-koreyst)
 
 ---
  
-### Học Tập Cơ Bản
-[![ML cho Người Mới](https://img.shields.io/badge/ML%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=22C55E)](https://aka.ms/ml-beginners?WT.mc_id=academic-105485-koreyst)
-[![Khoa Học Dữ Liệu cho Người Mới](https://img.shields.io/badge/Data%20Science%20for%20Beginners-84CC16?style=for-the-badge&labelColor=E5E7EB&color=84CC16)](https://aka.ms/datascience-beginners?WT.mc_id=academic-105485-koreyst)
-
-[![AI for Beginners](https://img.shields.io/badge/AI%20for%20Beginners-A3E635?style=for-the-badge&labelColor=E5E7EB&color=A3E635)](https://aka.ms/ai-beginners?WT.mc_id=academic-105485-koreyst)
-[![Cybersecurity for Beginners](https://img.shields.io/badge/Cybersecurity%20for%20Beginners-F97316?style=for-the-badge&labelColor=E5E7EB&color=F97316)](https://github.com/microsoft/Security-101?WT.mc_id=academic-96948-sayoung)
-[![Web Dev for Beginners](https://img.shields.io/badge/Web%20Dev%20for%20Beginners-EC4899?style=for-the-badge&labelColor=E5E7EB&color=EC4899)](https://aka.ms/webdev-beginners?WT.mc_id=academic-105485-koreyst)
-[![IoT for Beginners](https://img.shields.io/badge/IoT%20for%20Beginners-14B8A6?style=for-the-badge&labelColor=E5E7EB&color=14B8A6)](https://aka.ms/iot-beginners?WT.mc_id=academic-105485-koreyst)
-[![XR Development for Beginners](https://img.shields.io/badge/XR%20Development%20for%20Beginners-38BDF8?style=for-the-badge&labelColor=E5E7EB&color=38BDF8)](https://github.com/microsoft/xr-development-for-beginners?WT.mc_id=academic-105485-koreyst)
+### Chuỗi bài học về AI tạo sinh
+[![AI tạo sinh dành cho người mới bắt đầu](https://img.shields.io/badge/Generative%20AI%20for%20Beginners-8B5CF6?style=for-the-badge&labelColor=E5E7EB&color=8B5CF6)](https://github.com/microsoft/generative-ai-for-beginners?WT.mc_id=academic-105485-koreyst)
+[![AI tạo sinh (.NET)](https://img.shields.io/badge/Generative%20AI%20(.NET)-9333EA?style=for-the-badge&labelColor=E5E7EB&color=9333EA)](https://github.com/microsoft/Generative-AI-for-beginners-dotnet?WT.mc_id=academic-105485-koreyst)
+[![AI tạo sinh (Java)](https://img.shields.io/badge/Generative%20AI%20(Java)-C084FC?style=for-the-badge&labelColor=E5E7EB&color=C084FC)](https://github.com/microsoft/generative-ai-for-beginners-java?WT.mc_id=academic-105485-koreyst)
+[![AI tạo sinh (JavaScript)](https://img.shields.io/badge/Generative%20AI%20(JavaScript)-E879F9?style=for-the-badge&labelColor=E5E7EB&color=E879F9)](https://github.com/microsoft/generative-ai-with-javascript?WT.mc_id=academic-105485-koreyst)
 
 ---
  
-### Chuỗi Copilot
-[![Copilot for AI Paired Programming](https://img.shields.io/badge/Copilot%20for%20AI%20Paired%20Programming-FACC15?style=for-the-badge&labelColor=E5E7EB&color=FACC15)](https://aka.ms/GitHubCopilotAI?WT.mc_id=academic-105485-koreyst)
-[![Copilot for C#/.NET](https://img.shields.io/badge/Copilot%20for%20C%23/.NET-FBBF24?style=for-the-badge&labelColor=E5E7EB&color=FBBF24)](https://github.com/microsoft/mastering-github-copilot-for-dotnet-csharp-developers?WT.mc_id=academic-105485-koreyst)
-[![Copilot Adventure](https://img.shields.io/badge/Copilot%20Adventure-FDE68A?style=for-the-badge&labelColor=E5E7EB&color=FDE68A)](https://github.com/microsoft/CopilotAdventures?WT.mc_id=academic-105485-koreyst)
+### Học tập nền tảng
+[![Học máy dành cho người mới bắt đầu](https://img.shields.io/badge/ML%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=22C55E)](https://aka.ms/ml-beginners?WT.mc_id=academic-105485-koreyst)
+[![Khoa học dữ liệu dành cho người mới bắt đầu](https://img.shields.io/badge/Data%20Science%20for%20Beginners-84CC16?style=for-the-badge&labelColor=E5E7EB&color=84CC16)](https://aka.ms/datascience-beginners?WT.mc_id=academic-105485-koreyst)
+[![AI dành cho người mới bắt đầu](https://img.shields.io/badge/AI%20for%20Beginners-A3E635?style=for-the-badge&labelColor=E5E7EB&color=A3E635)](https://aka.ms/ai-beginners?WT.mc_id=academic-105485-koreyst)
+[![An ninh mạng dành cho người mới bắt đầu](https://img.shields.io/badge/Cybersecurity%20for%20Beginners-F97316?style=for-the-badge&labelColor=E5E7EB&color=F97316)](https://github.com/microsoft/Security-101?WT.mc_id=academic-96948-sayoung)
+[![Phát triển web dành cho người mới bắt đầu](https://img.shields.io/badge/Web%20Dev%20for%20Beginners-EC4899?style=for-the-badge&labelColor=E5E7EB&color=EC4899)](https://aka.ms/webdev-beginners?WT.mc_id=academic-105485-koreyst)
+[![IoT dành cho người mới bắt đầu](https://img.shields.io/badge/IoT%20for%20Beginners-14B8A6?style=for-the-badge&labelColor=E5E7EB&color=14B8A6)](https://aka.ms/iot-beginners?WT.mc_id=academic-105485-koreyst)
+[![Phát triển XR dành cho người mới bắt đầu](https://img.shields.io/badge/XR%20Development%20for%20Beginners-38BDF8?style=for-the-badge&labelColor=E5E7EB&color=38BDF8)](https://github.com/microsoft/xr-development-for-beginners?WT.mc_id=academic-105485-koreyst)
+
+---
+ 
+### Chuỗi bài học về Copilot
+[![Copilot cho lập trình kết hợp AI](https://img.shields.io/badge/Copilot%20for%20AI%20Paired%20Programming-FACC15?style=for-the-badge&labelColor=E5E7EB&color=FACC15)](https://aka.ms/GitHubCopilotAI?WT.mc_id=academic-105485-koreyst)
+[![Copilot cho C#/.NET](https://img.shields.io/badge/Copilot%20for%20C%23/.NET-FBBF24?style=for-the-badge&labelColor=E5E7EB&color=FBBF24)](https://github.com/microsoft/mastering-github-copilot-for-dotnet-csharp-developers?WT.mc_id=academic-105485-koreyst)
+[![Cuộc phiêu lưu cùng Copilot](https://img.shields.io/badge/Copilot%20Adventure-FDE68A?style=for-the-badge&labelColor=E5E7EB&color=FDE68A)](https://github.com/microsoft/CopilotAdventures?WT.mc_id=academic-105485-koreyst)
 <!-- CO-OP TRANSLATOR OTHER COURSES END -->
 
 ---

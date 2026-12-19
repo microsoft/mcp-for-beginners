@@ -1,120 +1,139 @@
-## Bắt Đầu  
+# Bắt đầu
 
-[![Build Your First MCP Server](../../../translated_images/vi/04.0ea920069efd979a.webp)](https://youtu.be/sNDZO9N4m9Y)
+Bài học này hướng đến [đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-_(Nhấp vào hình ảnh trên để xem video bài học này)_
+[![Xây dựng máy chủ MCP đầu tiên của bạn](../../../translated_images/vi/04.0ea920069efd979a.webp)](https://youtu.be/sNDZO9N4m9Y)
 
-Phần này bao gồm nhiều bài học:
+_(Nhấp vào hình ảnh phía trên để xem video của bài học này)_
 
-- **1 Máy chủ đầu tiên của bạn**, trong bài học đầu tiên này, bạn sẽ học cách tạo máy chủ đầu tiên và kiểm tra nó bằng công cụ inspector, một cách quý giá để kiểm thử và gỡ lỗi máy chủ của bạn, [đến bài học](01-first-server/README.md)
+## Lộ trình học tập của bạn
 
-- **2 Khách hàng**, trong bài học này, bạn sẽ học cách viết một client có thể kết nối tới máy chủ của bạn, [đến bài học](02-client/README.md)
+Trước tiên, hãy hoàn thành [các khái niệm cốt lõi](../01-CoreConcepts/README.md). Sau đó học theo thứ tự các
+bài học sau. Một **máy chủ** cung cấp công cụ hoặc dữ liệu; một **ứng dụng khách** kết nối
+với máy chủ đó. Mô hình ngôn ngữ lớn (LLM) là tùy chọn trong hai bài học đầu tiên.
+Stdio là đầu vào và đầu ra tiêu chuẩn: các luồng mà một máy chủ lưu trữ dùng để trao đổi
+thông điệp với một tiến trình máy chủ cục bộ.
 
-- **3 Khách hàng với LLM**, một cách tốt hơn để viết client là thêm một LLM vào nó để client có thể "đàm phán" với máy chủ của bạn về những việc cần làm, [đến bài học](03-llm-client/README.md)
+1. [Xây dựng máy chủ đầu tiên của bạn](01-first-server/README.md).
+2. [Tạo ứng dụng khách](02-client/README.md).
+3. [Thêm LLM vào ứng dụng khách của bạn](03-llm-client/README.md).
+4. [Sử dụng máy chủ trong Visual Studio Code](04-vscode/README.md).
+5. [Sử dụng phương thức truyền tải stdio cục bộ](05-stdio-server/README.md).
+6. [Sử dụng HTTP có thể truyền luồng](06-http-streaming/README.md).
+7. [Kiểm tra và gỡ lỗi máy chủ](13-mcp-inspector/README.md).
 
-- **4 Tiêu thụ chế độ GitHub Copilot Agent của máy chủ trong Visual Studio Code**. Ở đây, chúng ta xem cách chạy MCP Server của mình trong Visual Studio Code, [đến bài học](04-vscode/README.md)
+Tiếp theo, hãy tìm hiểu [bảo mật MCP](../02-Security/README.md), sau đó đến
+[xác thực đơn giản](11-simple-auth/README.md),
+[OAuth](../05-AdvancedTopics/mcp-oauth2-demo/README.md)và
+[bảo mật Microsoft Entra](../05-AdvancedTopics/mcp-security-entra/README.md).
+Quay lại đây để tìm hiểu về [kiểm thử](08-testing/README.md) và
+[triển khai](09-deployment/README.md), rồi tiếp tục với
+[triển khai thực tế](../04-PracticalImplementation/README.md).
 
-- **5 Máy chủ truyền tải stdio** stdio là tiêu chuẩn được khuyến nghị cho giao tiếp máy chủ-client MCP nội bộ, cung cấp truyền thông subprocess an toàn với cách ly tiến trình tích hợp sẵn [đến bài học](05-stdio-server/README.md)
+### Các lộ trình tùy chọn
 
-- **6 Streaming HTTP với MCP (Streamable HTTP)**. Tìm hiểu về tiêu chuẩn
-	truyền tải từ xa trong [Đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http),
-	cùng với cách triển khai phiên dựa trên phiên bản cũ được giữ lại trong bài học.
-	[đến bài học](06-http-streaming/README.md)
+Khám phá [Microsoft Foundry Toolkit](07-aitk/README.md) hoặc
+[các máy chủ MCP khác](12-mcp-hosts/README.md) sau khi bạn có thể chạy máy chủ cục bộ.
+Sau khi hoàn thành lộ trình cốt lõi, hãy thử [cách sử dụng máy chủ nâng cao](10-advanced/README.md),
+[yêu cầu không trạng thái và các handle tường minh](17-stateless-core/README.md),
+[đầu vào của người dùng qua nhiều lượt](18-multi-round-trip/README.md) (bao gồm
+chế độ URL: đặt câu hỏi trong trình duyệt mà không để lộ thông tin xác thực),
+[đăng ký và sự kiện thay đổi](19-subscriptions/README.md),
+[di chuyển một peer tháng 11 và chứng minh giao thức nào đã chạy](20-migrate-legacy-peer/README.md)hoặc
+[MCP Apps](15-mcp-apps/README.md). Những nội dung này vượt ra ngoài lộ trình dành cho người mới bắt đầu.
 
-- **7 Sử dụng Bộ công cụ AI cho VSCode** để tiêu thụ và thử nghiệm các MCP Client và Server của bạn [đến bài học](07-aitk/README.md)
+Các bản demo Sampling độc lập đã bị gỡ bỏ. Xem
+[bài học 3.14 đã được chuyển đến đâu](14-sampling/README.md): yêu cầu người dùng nhập thông tin ở bài 3.18 hoặc gọi
+một mô hình trực tiếp ở bài 5.6.
 
-- **8 Kiểm thử**. Ở đây chúng ta sẽ tập trung đặc biệt vào các cách kiểm thử máy chủ và client của bạn, [đến bài học](08-testing/README.md)
+**Tùy chọn – cần có đám mây:** [Foundry Toolbox là gì?](16-foundry-toolbox/README.md)
+liệt kê các công cụ trong một hộp công cụ Microsoft Foundry. Hộp công cụ này cần có Azure (và tài nguyên trả phí)
+nên nằm ngoài lộ trình miễn phí dành cho người mới bắt đầu.
 
-- **9 Triển khai**. Chương này xem xét các cách khác nhau để triển khai giải pháp MCP của bạn, [đến bài học](09-deployment/README.md)
-
-- **10 Sử dụng máy chủ nâng cao**. Chương này bao gồm việc sử dụng máy chủ nâng cao, [đến bài học](./10-advanced/README.md)
-
-- **11 Xác thực**. Chương này bao gồm cách thêm xác thực đơn giản, từ Basic Auth đến sử dụng JWT và RBAC. Bạn được khuyến nghị bắt đầu từ đây rồi xem Chủ đề Nâng cao trong Chương 5 và thực hiện bổ sung các biện pháp tăng cường bảo mật theo khuyến nghị trong Chương 2, [đến bài học](./11-simple-auth/README.md)
-
-- **12 Máy chủ MCP**. Cấu hình và sử dụng các client máy chủ MCP phổ biến như Claude Desktop, Cursor, Cline và Windsurf. Tìm hiểu các loại truyền tải và khắc phục sự cố, [đến bài học](../../../03-GettingStarted/12-mcp-hosts/README.md)
-
-- **13 MCP Inspector**. Gỡ lỗi và kiểm thử các máy chủ MCP của bạn một cách tương tác bằng công cụ MCP Inspector. Tìm hiểu công cụ, tài nguyên và các thông điệp giao thức để xử lý sự cố, [đến bài học](./13-mcp-inspector/README.md)
-
-- **14 Sampling**. Tìm hiểu nguyên thủy Sampling cũ cho `2025-11-25` và
-	cách chuyển đổi các thiết kế mới sang tích hợp trực tiếp nhà cung cấp LLM. Sampling
-	đã bị loại bỏ trong MCP `2026-07-28`. [đến bài học](./14-sampling/README.md)
-
-- **15 Ứng dụng MCP**. Xây dựng các MCP Server đồng thời phản hồi với hướng dẫn giao diện người dùng, [đến bài học](./15-mcp-apps/README.md)
-
-Model Context Protocol (MCP) là giao thức mở chuẩn hóa cách các ứng dụng cung cấp ngữ cảnh cho LLM. Hãy nghĩ MCP như cổng USB-C dành cho các ứng dụng AI - nó cung cấp cách chuẩn để kết nối các mô hình AI với các nguồn dữ liệu và công cụ khác nhau.
+Model Context Protocol (MCP) là một giao thức mở giúp chuẩn hóa cách các ứng dụng cung cấp ngữ cảnh cho LLM. Hãy hình dung MCP như cổng USB-C dành cho các ứng dụng AI - giao thức này cung cấp một cách chuẩn hóa để kết nối mô hình AI với nhiều nguồn dữ liệu và công cụ khác nhau.
 
 ## Mục tiêu học tập
 
-Đến cuối bài học này, bạn sẽ có thể:
+Kết thúc bài học này, bạn sẽ có thể:
 
-- Thiết lập môi trường phát triển cho MCP với C#, Java, Python, TypeScript và JavaScript
-- Xây dựng và triển khai các máy chủ MCP cơ bản với tính năng tùy chỉnh (tài nguyên, lời nhắc, và công cụ)
-- Tạo các ứng dụng host kết nối với các máy chủ MCP
-- Kiểm thử và gỡ lỗi các triển khai MCP
-- Hiểu các thách thức cài đặt thông thường và cách giải quyết
-- Kết nối các triển khai MCP của bạn với các dịch vụ LLM phổ biến
+- Thiết lập môi trường phát triển MCP bằng C#, Java, Python, TypeScript và JavaScript
+- Xây dựng và triển khai máy chủ MCP cơ bản với các tính năng tùy chỉnh (tài nguyên, lời nhắc và công cụ)
+- Tạo ứng dụng máy chủ lưu trữ kết nối với máy chủ MCP
+- Kiểm thử và gỡ lỗi các phần triển khai MCP
+- Hiểu các vấn đề thường gặp khi thiết lập và cách giải quyết
+- Kết nối các phần triển khai MCP của bạn với những dịch vụ LLM phổ biến
 
-## Thiết lập môi trường MCP của bạn
+## Thiết lập môi trường MCP
 
-Trước khi bắt đầu làm việc với MCP, việc chuẩn bị môi trường phát triển và hiểu quy trình cơ bản là rất quan trọng. Phần này sẽ hướng dẫn bạn qua các bước thiết lập ban đầu để khởi đầu thuận lợi với MCP.
+Trước khi bắt đầu làm việc với MCP, điều quan trọng là bạn cần chuẩn bị môi trường phát triển và hiểu quy trình làm việc cơ bản. Phần này sẽ hướng dẫn bạn qua các bước thiết lập ban đầu để đảm bảo bắt đầu với MCP suôn sẻ.
 
-### Yêu cầu tiên quyết
+### Điều kiện tiên quyết
 
 Trước khi bắt đầu phát triển MCP, hãy đảm bảo bạn có:
 
 - **Môi trường phát triển**: Cho ngôn ngữ bạn chọn (C#, Java, Python, TypeScript hoặc JavaScript)
 - **IDE/Trình soạn thảo**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm hoặc bất kỳ trình soạn thảo mã hiện đại nào
 - **Trình quản lý gói**: NuGet, Maven/Gradle, pip hoặc npm/yarn
-- **Khóa API**: Cho bất kỳ dịch vụ AI nào bạn dự định sử dụng trong ứng dụng host của mình
+- **Khóa API**: Chỉ cần thiết cho các ví dụ gọi dịch vụ AI bên ngoài; máy chủ và ứng dụng khách
+  cục bộ đầu tiên không cần khóa. Không đưa khóa vào hệ thống quản lý mã nguồn.
 
 
 ### SDK chính thức
 
-Trong các chương tới bạn sẽ thấy các giải pháp xây dựng sử dụng Python, TypeScript,
+Trong các chương sắp tới, bạn sẽ thấy các giải pháp được xây dựng bằng Python, TypeScript,
 Java và .NET. Dưới đây là các SDK chính thức.
 
-Hỗ trợ SDK cho MCP `2026-07-28` đang được triển khai độc lập theo ngôn ngữ.
-Trước khi chạy ví dụ, kiểm tra phiên bản gói và ghi chú phát hành SDK
-để xem các phiên bản giao thức được hỗ trợ. Xem danh sách
-[SDK chính thức](https://modelcontextprotocol.io/docs/sdk):
-- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - Bảo trì hợp tác với Microsoft
-- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - Bảo trì hợp tác với Spring AI
-- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - Triển khai TypeScript chính thức
-- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - Triển khai Python chính thức (FastMCP)
-- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - Triển khai Kotlin chính thức
-- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - Bảo trì hợp tác với Loopwork AI
-- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - Triển khai Rust chính thức
-- [Go SDK](https://github.com/modelcontextprotocol/go-sdk) - Triển khai Go chính thức
+Hỗ trợ SDK cho MCP `2026-07-28` đang được triển khai riêng theo từng ngôn ngữ.
+Trước khi chạy một ví dụ, hãy kiểm tra phiên bản gói và ghi chú phát hành của SDK
+để biết các phiên bản giao thức được hỗ trợ. Xem
+[danh sách SDK chính thức](https://modelcontextprotocol.io/docs/sdk):
+- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - Được duy trì với sự hợp tác của Microsoft
+- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - Được duy trì với sự hợp tác của Spring AI
+- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - Bản triển khai TypeScript chính thức
+- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - Bản triển khai Python chính thức (`MCPServer`, được gọi là `FastMCP` trước SDK 2.x)
+- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - Bản triển khai Kotlin chính thức
+- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - Được duy trì với sự hợp tác của Loopwork AI
+- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - Bản triển khai Rust chính thức
+- [Go SDK](https://github.com/modelcontextprotocol/go-sdk) - Bản triển khai Go chính thức
 
-## Những điểm mấu chốt
+## Kiểm tra mức độ hiểu bài
 
-- Việc thiết lập môi trường phát triển MCP đơn giản với các SDK theo từng ngôn ngữ
-- Xây dựng máy chủ MCP gồm tạo và đăng ký công cụ với lược đồ rõ ràng
-- MCP client kết nối với máy chủ và mô hình để tận dụng khả năng mở rộng
-- Kiểm thử và gỡ lỗi là rất cần thiết cho các triển khai MCP đáng tin cậy
-- Các lựa chọn triển khai từ phát triển nội bộ đến các giải pháp trên đám mây
+1. Sự khác biệt giữa ứng dụng khách MCP và máy chủ MCP là gì?
+2. Phương thức truyền tải nào khởi chạy máy chủ cục bộ dưới dạng tiến trình con?
+3. Bạn nên tìm hiểu điều gì trước khi cung cấp máy chủ cho người dùng khác?
 
-## Luyện tập
+Ứng dụng khách MCP kết nối với máy chủ, nơi cung cấp các khả năng như công cụ.
+Phương thức truyền tải stdio sử dụng một tiến trình con cục bộ. Hãy tìm hiểu giai đoạn bảo mật trước khi
+cung cấp máy chủ cho người khác.
 
-Chúng tôi có bộ mẫu bổ sung bài tập bạn sẽ thấy trong tất cả các chương của phần này. Thêm vào đó, mỗi chương cũng có bài tập và nhiệm vụ riêng.
+## Điểm chính cần ghi nhớ
+
+- Việc thiết lập môi trường phát triển MCP rất đơn giản với các SDK dành riêng cho từng ngôn ngữ
+- Xây dựng máy chủ MCP bao gồm việc tạo và đăng ký các công cụ với lược đồ rõ ràng
+- Ứng dụng khách MCP kết nối với máy chủ và mô hình để tận dụng các khả năng mở rộng
+- Kiểm thử và gỡ lỗi là những bước thiết yếu để đảm bảo các phần triển khai MCP đáng tin cậy
+- Các tùy chọn triển khai trải dài từ phát triển cục bộ đến giải pháp dựa trên đám mây
+
+## Thực hành
+
+Chúng tôi có một bộ ví dụ bổ trợ cho các bài tập trong tất cả các chương thuộc phần này. Ngoài ra, mỗi chương cũng có bài tập và nhiệm vụ riêng
 
 - [Máy tính Java](./samples/java/calculator/README.md)
-- [Máy tính .NET](../../../03-GettingStarted/samples/csharp)
+- [Máy tính .NET](./samples/csharp/README.md)
 - [Máy tính JavaScript](./samples/javascript/README.md)
 - [Máy tính TypeScript](./samples/typescript/README.md)
-- [Máy tính Python](../../../03-GettingStarted/samples/python)
+- [Máy tính Python](./samples/python/README.md)
 
 ## Tài nguyên bổ sung
 
-- [Xây dựng Đại lý với Model Context Protocol trên Azure](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
-- [MCP từ xa với Azure Container Apps (Node.js/TypeScript/JavaScript)](https://learn.microsoft.com/samples/azure-samples/mcp-container-ts/mcp-container-ts/)
-- [Đại lý MCP OpenAI .NET](https://learn.microsoft.com/samples/azure-samples/openai-mcp-agent-dotnet/openai-mcp-agent-dotnet/)
+- [Xây dựng tác tử bằng Model Context Protocol trên Azure](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
 
 ## Tiếp theo là gì
 
 Bắt đầu với bài học đầu tiên: [Tạo máy chủ MCP đầu tiên của bạn](01-first-server/README.md)
 
-Khi hoàn tất mô-đun này, tiếp tục đến: [Mô-đun 4: Triển khai thực tiễn](../04-PracticalImplementation/README.md)
+Sau Inspector, hãy tiếp tục với các giai đoạn bảo mật và kiểm thử trong
+[lộ trình học tập của bạn](#your-learning-path) trước khi tiếp tục đến Mô-đun 4.
 
 ---
 

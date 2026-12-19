@@ -1,68 +1,103 @@
-# מחקר מקרה: חשיפת REST API בניהול API כשרת MCP
+# מקרה בוחן: חשיפת REST API ב-API Management כשרת MCP
 
-Azure API Management, היא שירות המספק שער על גבי נקודות הקצה של ה-API שלך. הדרך שבה זה עובד היא ש-Azure API Management פועל כמו פרוקסי מול ה-APIs שלך ויכול להחליט מה לעשות עם הבקשות הנכנסות.
+השיעור הזה מתמקד ב- [מפרט MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-באמצעותו, אתה מוסיף מגוון רחב של תכונות כגון:
+**רמה:** בינונית. **משך:** 20–40 דקות, לא כולל הגדרת החשבון ו-
+הקצאת משאבי ענן. השלימו את [מקרה הבוחן בתיעוד](./docs-mcp/README.md)
+ועיינו תחילה ב- [אבטחה](../02-Security/README.md) . התרגיל ללא עלות
+שלהלן דורש רק את התרחיש לדוגמה; ההדרכה האופציונלית בפורטל
+דורשת מנוי Azure, מופע של API Management, ייבוא של REST
+API, גישה ל-VS Code ול-Copilot. השימוש במשאבי Azure עשוי להיות כרוך בחיובים.
 
-- **אבטחה**, ניתן להשתמש בכל דבר ממפתחות API, JWT ועד לזהות מנוהלת.
-- **הגבלת קצב**, תכונה נהדרת היא היכולת להחליט כמה קריאות יעברו במשך יחידת זמן מסוימת. זה עוזר להבטיח שלכל המשתמשים תהיה חווית שימוש טובה וגם שהשירות שלך לא יעמוס עם בקשות.
-- **קנה מידה ואיזון עומסים**. ניתן להגדיר מספר נקודות קצה כדי לאזן את העומס וגם להחליט כיצד "לאזן את העומס".
-- **תכונות בינה מלאכותית כמו מטמון סמנטי**, הגבלת טוקנים ומעקב אחר טוקנים ועוד. אלו תכונות מצוינות המשפרות את המהירות וגם עוזרות לך לעקוב אחרי ההוצאה על טוקנים. [קרא עוד כאן](https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities).
+נקודת קצה של API היא כתובת לפעולה. שער נמצא לפני
+API ומחיל כללים שהוגדרו על בקשות. אסימון אינטרנט מסוג JSON (JWT) יכול לכלול
+תביעות המשמשות להרשאה; מגבלת קצב מגבילה את מספר הבקשות בחלון זמן.
 
-## למה MCP + Azure API Management?
+## יעדי הלמידה
 
-פרוטוקול Model Context Protocol הופך במהירות לסטנדרט לאפליקציות AI סוכניות ואופן החשיפה של כלים ונתונים בצורה עקבית. Azure API Management הוא בחירה טבעית כאשר צריך "לנהל" APIs. שרתי MCP לעיתים משתלבים עם APIs אחרים כדי לפתור בקשות לכלי, למשל. לכן שילוב של Azure API Management ו-MCP הגיוני מאוד.
+- להסביר כיצד פעולת API הופכת לכלי MCP באמצעות שער.
+- לבחור פעולה לקריאה בלבד ולזהות את צורכי הגישה והגבלת הקצב שלה.
 
-## מבט כללי
+Azure API Management מציב שער לפני ממשקי API. בהתאם ל-
+תצורה, הוא יכול לבדוק פרטי כניסה, להגביל את קצב הבקשות ולנתב
+בקשות לנקודות קצה עורפיות. הוא גם מציע יכולות של
+[שער AI](https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities).
 
-במקרה שימוש ספציפי זה נלמד כיצד לחשוף נקודות קצה של API כשרת MCP. על ידי כך, נוכל להפוך נקודות קצה אלו לחלק מאפליקציה סוכנית תוך ניצול התכונות של Azure API Management.
+## למה MCP ו-Azure API Management?
 
-## תכונות מפתח
+כלי MCP יכול להשתמש בפעולת API קיימת. API Management חושף פעולות נבחרות
+באמצעות שרת MCP, תוך החלת מדיניות השער שתגדירו.
 
-- אתה בוחר את פעולות הנקודות קצה שברצונך לחשוף ככלים.
-- התכונות הנוספות שתקבלות תלויות במה שאתה מגדיר במדור המדיניות של ה-API שלך. כאן נראה איך ניתן להוסיף הגבלת קצב.
+## סקירה כללית
 
-## שלב מקדים: ייבוא API
+מקרה הבוחן הזה מדגים כיצד לחשוף פעולות API נבחרות ככלי MCP.
 
-אם כבר יש לך API ב-Azure API Management, מצוין, אז תוכל לדלג על שלב זה. אם לא, בדוק קישור זה, [ייבוא API ל-Azure API Management](https://learn.microsoft.com/en-us/azure/api-management/import-and-publish#import-and-publish-a-backend-api).
+תהליך העבודה האופציונלי בפורטל מבוסס על ההוראות של
+[API Management](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server).
+יש לבדוק בנפרד אם הפריסה שלכם תומכת בגרסת היעד.
+כדי לוודא תמיכה ב-MCP 2026-07-28 עבור נקודת הקצה Streamable HTTP,
+השתמשו בלקוח SDK מודרני ומחמיר
+כדי להעביר `server/discover`, לבדוק `supportedVersions`ולהפעיל
+`tools/list` וגם פעולה לקריאה בלבד `tools/call`. הלקוח של
+[התיעוד](./docs-mcp/solution/python/README.md) מדגים את גבול הגילוי; גם פריסת APIM דורשת הגדרת אימות משלה.
+יש להגדיר גם אימות משלכם בפריסת APIM.
 
-## חשיפת API כשרת MCP
+## תכונות עיקריות
 
-כדי לחשוף את נקודות הקצה של ה-API, נעקוב אחר השלבים הבאים:
+- לבחור אילו פעולות ייחשפו ככלים.
+- להגדיר מדיניות, כגון הגבלת קצב, עבור הפעולות האלה.
 
-1. נווט לפורטל Azure לכתובת <https://portal.azure.com/?Microsoft_Azure_ApiManagement=mcp>
-נווט למופע ניהול ה-API שלך.
+## תרגול בלי לפרוס
 
-1. בתפריט השמאלי, בחר APIs > MCP Servers > + יצירת שרת MCP חדש.
+דמיינו API עם `GET /orders/{id}` וגם `DELETE /orders/{id}`. בחרו בפעולה
+לקריאה בלבד `GET` ככלי ראשון. רשמו את מזהה ההזמנה הנדרש,
+את ההרשאה הנדרשת מהמשתמש הקורא, ומה אמור לקרות כשההזמנה
+חסרה. הגבלת קצב מגינה על הקיבולת, אך אינה מעניקה הרשאה לגישה; אל
+תחשפו את פעולת המחיקה ללא צורך עסקי ואישור מפורשים.
 
-1. ב-API, בחר REST API שברצונך לחשוף כשרת MCP.
+## אופציונלי: ייבוא API
 
-1. בחר פעולה אחת או יותר של ה-API לחשיפה ככלים. תוכל לבחור בכל הפעולות או רק פעולות ספציפיות.
+אם מופע API Management שלכם אינו מכיל API, פעלו לפי ההוראות בנושא
+[ייבוא ופרסום של API עורפי](https://learn.microsoft.com/en-us/azure/api-management/import-and-publish#import-and-publish-a-backend-api).
 
-    ![Select methods to expose](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/create-mcp-server-small.png)
+## אופציונלי: חשיפת API כשרת MCP
+
+כדי לחשוף את נקודות הקצה של ה-API, פעלו לפי השלבים הבאים:
+
+1. עברו אל Azure Portal ואל הכתובת הבאה <https://portal.azure.com/?Microsoft_Azure_ApiManagement=mcp> 
+עברו אל מופע API Management שלכם.
+
+1. בתפריט הימני, בחרו APIs > MCP Servers > + Create new MCP Server.
+
+1. תחת API, בחרו REST API לחשיפה כשרת MCP.
+
+1. בחרו פעולת API אחת או יותר לחשיפה ככלים. אפשר לבחור את כל הפעולות או רק פעולות מסוימות.
+
+    ![בחירת שיטות לחשיפה](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/create-mcp-server-small.png)
 
 
-1. בחר **צור**.
+1. בחרו **Create**.
 
-1. נווט לאפשרות בתפריט **APIs** ו-**MCP Servers**, אמור להופיע כפי שמוצג:
+1. עברו לאפשרות התפריט **APIs** ו- **MCP Servers**, ותראו את הפריטים הבאים:
 
-    ![See the MCP Server in the main pane](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-list.png)
+    ![הציגו את שרת MCP בחלונית הראשית](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-list.png)
 
-    שרת MCP נוצר והפעולות של ה-API נחשפו ככלים. שרת MCP מופיע בלשונית שרתי MCP. עמודת ה-URL מציגה את כתובת נקודת הקצה של שרת MCP שניתן לקרוא לה לבדיקה או מתוך אפליקציית לקוח.
+    שרת MCP נוצר ופעולות ה-API נחשפו ככלים. שרת MCP מופיע בחלונית MCP Servers. העמודה URL מציגה את נקודת הקצה של שרת MCP, שאפשר לקרוא לה לצורך בדיקה או מתוך יישום לקוח.
 
 ## אופציונלי: הגדרת מדיניות
 
-ל-Azure API Management יש את המושג המרכזי של מדיניות שבה מגדירים חוקים שונים לנקודות הקצה שלך כמו לדוגמה הגבלת קצב או מטמון סמנטי. מדיניות זו מוגדרת ב-XML.
+מדיניות הן כללי XML שמוחלים על בקשות. הדוגמה הבאה מגבילה קריאות
+לפי כתובת IP של הלקוח. הגבלת קצב אינה תחליף לאימות או להרשאה.
 
-כך תוכל להגדיר מדיניות להגבלת קצב בשרת MCP שלך:
+כך ניתן להגדיר מדיניות להגבלת הקצב של שרת MCP:
 
-1. בפורטל, תחת APIs, בחר **MCP Servers**.
+1. בפורטל, תחת APIs, בחרו **MCP Servers**.
 
-1. בחר את שרת ה-MCP שיצרת.
+1. בחרו את שרת MCP שיצרתם.
 
-1. בתפריט השמאלי, תחת MCP, בחר **Policies**.
+1. בתפריט הימני, תחת MCP, בחרו **Policies**.
 
-1. בעורך המדיניות, הוסף או ערוך את המדיניות שברצונך להחיל על כלים של שרת MCP. המדיניות מוגדרת בפורמט XML. לדוגמה, ניתן להוסיף מדיניות להגבלת קריאות לכלי השרת (בדוגמה זו, 5 קריאות ל-30 שניות לכל כתובת IP של לקוח). הנה XML שיגרום להגבלת קצב:
+1. בעורך המדיניות, הוסיפו או ערכו את המדיניות שתרצו להחיל על הכלים של שרת MCP. המדיניות מוגדרת בפורמט XML. לדוגמה, אפשר להוסיף מדיניות להגבלת קריאות לכלים של שרת MCP (בדוגמה הזאת, 5 קריאות לכל כתובת IP של לקוח במשך 30 שניות). הנה XML שיגביל את קצב הקריאות:
 
     ```xml
      <rate-limit-by-key calls="5" 
@@ -76,120 +111,132 @@ Azure API Management, היא שירות המספק שער על גבי נקודו
 
     ![Policy editor](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-policies-small.png)
  
-## נסה זאת
+## נסו זאת
 
-נוודא ששרת ה-MCP שלנו פועל כפי שנדרש.
+נבדוק ששרת MCP שלנו פועל כמצופה.
 
 > [!NOTE]
-> Azure API Management חושף כעת שרת זה דרך נקודת הקצה Streamable
-> HTTP `/mcp`. הבניין הישן HTTP+SSE `/sse` מוצהב
-> ויש להשתמש בו רק עם לקוחות ישנים.
+> Azure API Management חושף כרגע את השרת הזה באמצעות נקודת הקצה
+> HTTP `/mcp` . תעבורת HTTP+SSE הישנה יותר `/sse` יצאה משימוש, ויש להשתמש בה
+> רק עם לקוחות מדור קודם.
 
-לשם כך, נשתמש ב-Visual Studio Code וב-GitHub Copilot במצב סוכן. נוסיף את שרת MCP לקובץ *mcp.json*. כך Visual Studio Code יפעל כלקוח עם יכולות סוכניות ומשתמשי הקצה יוכלו להקליד פקודה ולתקשר עם השרת.
+VS Code עם GitHub Copilot הוא יישום המארח; הוא יוצר לקוח MCP
+לכל שרת שהוגדר. להגדרה מקורית, השתמשו ב- **MCP: Add Server** ושמרו
+את השרת ב- **Copilot Global** או, אם האפשרות מוצעת, בשורש סביבת העבודה. `.mcp.json`.
+יעדים מקוריים אלה משתמשים בסכמת `mcpServers` :
 
-נראה כיצד, להוסיף את שרת ה-MCP ב-Visual Studio Code:
-
-1. השתמש בפקודת MCP: **Add Server מתוך פלטת הפקודות**.
-
-1. כאשר תתבקש, בחר את סוג השרת: **HTTP (HTTP או Server Sent Events)**.
-
-1. הזן את כתובת ה-URL של ה-HTTP Streamable שמוצגת לשרת MCP בניהול API.
-    למשל:
-    `https://<apim-service-name>.azure-api.net/<api-name>-mcp/mcp`.
-
-1. הזן מזהה שרת לבחירתך. זהו ערך לא חשוב אך יעזור לך לזכור מהו מופע השרת הזה.
-
-1. בחר האם לשמור את ההגדרות בהגדרות סביבת העבודה שלך או בהגדרות המשתמש.
-
-  - **הגדרות סביבת עבודה** - הגדרות השרת נשמרות בקובץ .vscode/mcp.json הזמין רק בסביבת העבודה הנוכחית.
-
-    *mcp.json*
-
-    ```json
-    "servers": {
-        "APIM petstore" : {
-            "type": "http",
-            "url": "url-to-mcp-server/mcp"
-        }
+```json
+{
+  "mcpServers": {
+    "APIM petstore": {
+      "type": "http",
+      "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp"
     }
-    ```
+  }
+}
+```
 
-  - **הגדרות משתמש** - הגדרות השרת מתווספות לקובץ הגלובלי *settings.json* וזמינות בכל סביבת עבודה. ההגדרות נראות כך:
+אל תשתמשו ב- `.vscode/mcp.json` להגדרה חדשה של Copilot. הקובץ הזה, שמנוהל באמצעות העורך,
+משתמש בסכמת `servers` של סביבת ההרצה Local שיצאה משימוש. ראו את
+[מדריך התצורה של MCP ב-VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+לקבלת מידע על היעדים הנוכחיים ועל פרטי תאימות.
 
-    ![User setting](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-servers-visual-studio-code.png)
+אם מוצר APIM שלכם דורש מפתח מנוי, הגדירו את
+**Ocp-Apim-Subscription-Key**. מנגנון הגישה הספציפי הזה של APIM אינו
+אסימון bearer של OAuth. ספקו את המפתח ללא `Bearer` קידומת, ואל תשמרו אותו בקובץ תצורה משותף. התצורה המקורית יכולה להפנות למשתנה
+סביבה:
+אפשר להשתמש במשתנה סביבה:
 
-1. יש להוסיף גם הגדרה, כותרת כדי לוודא שהאימות מתבצע כראוי כלפי Azure API Management. משתמשים בכותרת בשם **Ocp-Apim-Subscription-Key**.
-
-    - הנה איך להוסיף זאת להגדרות:
-
-    ![Adding header for authentication](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-with-header-visual-studio-code.png), זה יגרום להצגת פקודה לשאלה על ערך מפתח ה-API שניתן למצוא בפורטל Azure עבור מופע Azure API Management שלך.
-
-   - כדי להוסיף זאת ל-*mcp.json* במקום, אפשר להוסיף כך:
-
-    ```json
-    "inputs": [
-      {
-        "type": "promptString",
-        "id": "apim_key",
-        "description": "API Key for Azure API Management",
-        "password": true
+```json
+{
+  "mcpServers": {
+    "APIM petstore": {
+      "type": "http",
+      "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp",
+      "headers": {
+        "Ocp-Apim-Subscription-Key": "${APIM_KEY}"
       }
-    ]
-    "servers": {
-        "APIM petstore" : {
-            "type": "http",
-            "url": "url-to-mcp-server/mcp",
-            "headers": {
-                "Ocp-Apim-Subscription-Key": "Bearer ${input:apim_key}"
-            }
-        }
     }
-    ```
+  }
+}
+```
 
-### שימוש במצב סוכן
+הגדירו את `APIM_KEY` בסביבה הזמינה למארח Copilot. עבור פריסת MCP שמוגנת באמצעות
+OAuth, פעלו לפי
+[הנחיות האבטחה של APIM ל-MCP](https://learn.microsoft.com/en-us/azure/api-management/secure-mcp-servers)
+וגם לפי [מפרט ההרשאה העדכני של MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization);
+מפתח מנוי אינו תחליף להרשאת משתמש.
 
-עכשיו כל ההגדרות בוצעו, בין אם בהגדרות או בקובץ *.vscode/mcp.json*. בוא ננסה.
+צילומי המסך של APIM שבקישורים מציגים הגדרה קודמת שנוהלה דרך העורך, וייתכן שאינם
+תואמים לממשק המשתמש הנוכחי של Copilot. שלבי ממשק המשתמש של VS Code ונקודת הקצה המרוחקת לא
+נבדקו בשיעור הזה.
 
-אמור להופיע סמל כלים כפי שמוצג, שבו הכלים החשופים מהשרת שלך מופיעים ברשימה:
+### שימוש במצב Agent
 
-![Tools from the server](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/tools-button-visual-studio-code.png)
+לאחר הוספת השרת באמצעות יעד מקורי של Copilot, פתחו את מצב Agent
+ובדקו אם הכלים שלו מופיעים ברשימה. ממשק המשתמש הנוכחי עשוי להיות שונה מ-
+צילומי המסך שבקישורים, המציגים תהליך הגדרה קודם.
 
-1. לחץ על סמל הכלים ותראה רשימת כלים כמו כך:
+אמור להופיע סמל Tools כמו כאן, ובו מופיעים הכלים שנחשפו מהשרת שלכם:
 
-    ![Tools](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/select-tools-visual-studio-code.png)
+![כלים מהשרת](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/tools-button-visual-studio-code.png)
 
-1. הזן פקודה בשיחה כדי להפעיל את הכלי. לדוגמה, אם בחרת כלי לקבלת מידע על הזמנה, אתה יכול לשאול את הסוכן על הזמנה. הנה דוגמת פקודה:
+1. לחצו על סמל הכלים, ותראו רשימת כלים כמו זו:
+
+    ![כלים](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/select-tools-visual-studio-code.png)
+
+1. הזינו הנחיה בצ'אט כדי להפעיל את הכלי. לדוגמה, אם בחרתם כלי לקבלת מידע על הזמנה, תוכלו לשאול את הסוכן על הזמנה. הנה הנחיה לדוגמה:
 
     ```text
     get information from order 2
     ```
 
-    כעת יוצג סמל כלים שיבקש ממך להמשיך ולהפעיל את הכלי. בחר להמשיך בפעולה, ותראה פלט כזה:
+    כעת יופיע סמל כלים שיבקש מכם להמשיך ולקרוא לכלי. בחרו להמשיך בהפעלת הכלי, וכעת אמורה להופיע תוצאה כמו זו:
 
     ![Result from prompt](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/chat-results-visual-studio-code.png)
 
-    **מה שתראה למעלה תלוי בכלים שהגדרת, אבל הרעיון הוא שתקבל תגובה טקסטואלית כפי שמוצג**
+    **what you see above depends on what tools you've setup, but the ideas is that you get a textual response like above**
+
+## בדיקה ופתרון בעיות
+
+עבור כלי הזמנות לקריאה בלבד, צפו לקבלת תגובה לגבי הזמנה שהמשתמש הקורא
+מורשה לקרוא, או הודעת שגיאה מפורשת אם ההזמנה אינה קיימת. התגובה המדויקת
+תלויה במערכת העורפית; אין ודאות שמזהה ההזמנה שבדוגמה קיים.
+אם השרת אינו מופיע ב-VS Code, בדקו את כתובת ה-URL ואת התצורה לפי
+[מדריך התצורה של MCP ב-VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+. אם בקשה נדחית, בדקו את המנוי של APIM ואת מדיניות ההרשאה;
+לעולם אל תדביקו מפתחות בקבצים שנמצאים תחת ניהול גרסאות. אם הגילוי נכשל, ודאו את
+גרסת הפרוטוקול שבה תומך שער הפריסה, במקום להניח שנקודת הקצה של HTTP
+עדכנית.
+
+## סיכום
+
+השער חושף פעולות API נבחרות ככלים ומחיל את המדיניות שהוגדרה.
+בחירה, הרשאה והגבלת קצב הן החלטות נפרדות.
+הסירו משאבים שנוצרו עבור התרגיל הזה כשאין בהם עוד צורך, בהתאם
+למדיניות הניקוי והשמירה של הארגון שלכם.
 
 
-## הפניות
+## מקורות
 
-הנה דרכים ללמוד עוד:
+למידע נוסף, עיינו במשאבים הבאים:
 
-- [מדריך על Azure API Management ו-MCP](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server)
-- [דוגמת Python: אבטחת שרתי MCP מרוחקים עם Azure API Management (במצב ניסיוני)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
+- [מדריך לימוד על Azure API Management ו-MCP](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server)
+- [דוגמת Python: אבטחת שרתי MCP מרוחקים באמצעות Azure API Management (ניסיוני)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
 
-- [מעבדת הרשאת לקוח MCP](https://github.com/Azure-Samples/AI-Gateway/tree/main/labs/mcp-client-authorization)
+- [מעבדת הרשאות ללקוח MCP](https://github.com/Azure-Samples/AI-Gateway/tree/main/labs/mcp-client-authorization)
 
-- [שימוש בתוסף Azure API Management ל-VS Code ליבוא וניהול APIs](https://learn.microsoft.com/en-us/azure/api-management/visual-studio-code-tutorial)
+- [שימוש בתוסף Azure API Management ל-VS Code כדי לייבא ולנהל ממשקי API](https://learn.microsoft.com/en-us/azure/api-management/visual-studio-code-tutorial)
 
-- [רישום וגילוי שרתי MCP מרוחקים במרכז Azure API Center](https://learn.microsoft.com/en-us/azure/api-center/register-discover-mcp-server)
-- [AI Gateway](https://github.com/Azure-Samples/AI-Gateway) מאגר נפלא שמראה יכולות רבות של AI עם Azure API Management
-- [סדנאות AI Gateway](https://azure-samples.github.io/AI-Gateway/) מכילות סדנאות באמצעות פורטל Azure, דרך נהדרת להתחיל להעריך יכולות AI.
+- [רישום וגילוי של שרתי MCP מרוחקים ב-Azure API Center](https://learn.microsoft.com/en-us/azure/api-center/register-discover-mcp-server)
+- [שער AI](https://github.com/Azure-Samples/AI-Gateway) מאגר נהדר שמציג יכולות AI רבות באמצעות Azure API Management
+- [סדנאות של שער AI](https://azure-samples.github.io/AI-Gateway/)  כולל סדנאות שמשתמשות ב-Azure Portal, דרך נהדרת להתחיל להעריך יכולות AI.
 
-## מה הלאה
+## השלב הבא
 
-- חזרה אל: [סקירת מחקרי מקרה](./README.md)
-- הבא: [סוכני נסיעות בינה מלאכותית ב-Azure](./travelagentsample.md)
+- מקרה הבוחן האופציונלי הקודם: [Azure DevOps ו-YouTube](./UpdateADOItemsFromYT.md)
+- מקרה הבוחן האופציונלי הבא: [פרסום ברשתות חברתיות](./publora-social-publishing.md)
+- חזרה אל: [סקירת מקרי הבוחן](./README.md)
 
 ---
 

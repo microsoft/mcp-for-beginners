@@ -1,191 +1,88 @@
-# הפעלת דוגמה
+# מטפלי כלים ברמה נמוכה
 
-## התקנת תלותים
+השיעור הזה מיועד למפרט [מפרט MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+הפעילו שרת מקומי עם רישום כלים מטיפוסים ומטפלי בקשות ברמה נמוכה.
+
+## מה תלמדו
+
+לפרט כלים ולאמת את הארגומנטים שלהם לפני הפעלת מטפל.
+
+## דרישות מוקדמות
+
+השתמשו ב-Node.js 26.14.0 LTS וב-SDK המודולרי 2.4.0. בדוגמה זו נשמר רישום מוקלד של
+רישום כלים ומותקנים מטפלי שיטות מחרוזת ברמה נמוכה עבור `tools/list`
+ו- `tools/call` באמצעות `McpServer.server`. סכמת Zod מאמתת את הארגומנטים לפני ש
+הקריאות החוזרות מופעלות; ה-SDK מוסיף מעטפת מודרנית לבקשה ולתגובה.
+עיינו תחילה ב [שיעור המתקדם על שרתים](../../README.md) .
+
+## התקנה, בנייה והפעלה
+
+מהספרייה הזו:
 
 ```sh
-npm install
-```
-
-## בנייה
-
-```sh
+npm ci
 npm run build
-```
-
-## הפעלה
-
-```sh
 npm start
 ```
 
-אתם אמורים לראות את הטקסט:
+השרת כותב אבחוני הפעלה אל stderr וממתין ל-JSON-RPC ב-
+stdin. היעדר פלט ב-stdout אינו מעיד על תקלה. עצרו אותו באמצעות **Ctrl+C**.
 
-```text
-Registering tools...
-Starting server...
-```
-
-מעולה, זה אומר שההפעלה מתבצעת בצורה תקינה.
-
-## בדיקת השרת
-
-בדקו את היכולות עם הפקודה הבאה:
+## בדיקה
 
 ```sh
-npx @modelcontextprotocol/inspector node build/app.js
+npm test
 ```
 
-זה אמור להפעיל את ממשק האינטרנט של כלי הבדיקה.
+הבדיקה בונה את הדוגמה, בודקת קריאות חוזרות אריתמטיות וסכמות JSON,
+ומפעילה את שני הכלים דרך לקוח ה-SDK הרשמי, המקובע לגרסה `2026-07-28`.
 
-### בדיקה במצב CLI
+עם Inspector 2.18.0:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-אתם אמורים לראות את הפלט הבא:
+הרשימה מכילה את `add` ו- `subtract`, שכל אחד מהם דורש ערכים מספריים עבור `a` ו- `b`.
+הקריאה מחזירה תוצאת טקסט שמכילה את התשובה של הקריאה החוזרת `3`.
+תוצאת הכלי כוללת גם את הארגומנטים שסופקו; השתמשו בערכים שאינם רגישים
+בעת התנסות בדוגמה.
 
-```json
-{
-  "tools": [
-    {
-      "name": "add",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    },
-    {
-      "name": "subtract",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    }
-  ]
-}
-```
+השתמשו ב- `--tool-name add2` כדי לנסות כלי לא מוכר, או `--tool-arg a=1 c=2`
+כדי להשמיט ארגומנט חובה `b`. Inspector עשוי לדחות שמות לא מוכרים לפני העברת הבקשה;
+קריאה ישירה מגיעה אל התוצאה של השרת. ארגומנטים לא תקינים `isError: true` מחזירים שגיאת כלי עם אבחון Zod, ולא תוצאה אריתמטית
+ארגומנטים מחזירים שגיאת כלי עם אבחון Zod, ולא תוצאה אריתמטית מוצלחת
+תוצאה אריתמטית.
 
-הפעלת כלי:
+עיינו ב [חבילת בדיקות הפרוטוקול המשותפת](../../../tests/javascript/README.md) לצורך
+בדיקות של תעבורת wire גולמית וחלופת Inspector המבוססת על מקור רשמי, למקרה שהרישום
+אינו כולל את הגרסה המקובעת.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
+## פתרון בעיות
 
-אתם אמורים לראות תגובה דומה ל:
+אם פקודה לא מוצאת קובץ שנבנה או חבילה, הריצו `npm ci` וגם
+`npm run build` בספרייה הזו לפני ניסיון חוזר.
 
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Tool add called with arguments: {\"a\":1,\"b\":2}, result: {\"content\":[{\"type\":\"text\",\"text\":\"3\"}]}"
-    }
-  ]
-```
+## בדקו את הבנתכם
 
-נסו לבדוק כלי שלא קיים כמו "add2" עם הפקודה הזו:
+מה קורה כשמתקשר משמיט ארגומנט חובה? המאמת מדווח על
+שגיאת כלי במקום להחזיר תוצאה אריתמטית.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add2 --tool-arg a=1 --tool-arg b=2
-```
+## סיכום
 
-כעת אתם אמורים לראות את ההודעה הזו שמראה שהאימות שלכם עובד:
+הרישום מתאר כלים ומאמת את הארגומנטים שלהם לפני העברת הבקשה.
 
-```text
-{
-  "content": [],
-  "error": {
-    "code": "tool_not_found",
-    "message": "Tool add2 not found."
-  }
-```
+## מה הלאה
 
-נסו גם לשלוח פרמטר `c` שאמור להידחות על ידי הסכימה, כך:
-
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg c=2
-```
-
-כעת אתם אמורים לראות שגיאה של "ארגומנטים לא חוקיים":
-
-```text
-{
-  "content": [],
-  "error": {
-    "code": "invalid_arguments",
-    "message": "Invalid arguments for tool add: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"b\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
-  }
-}
-```
+חזרו אל [השיעור המתקדם על שרתים](../../README.md).
 
 ---
 
-**כתב ויתור**:  
-מסמך זה תורגם באמצעות שירות תרגום מבוסס בינה מלאכותית [Co-op Translator](https://github.com/Azure/co-op-translator). למרות שאנו שואפים לדיוק, יש לקחת בחשבון שתרגומים אוטומטיים עשויים להכיל שגיאות או אי דיוקים. המסמך המקורי בשפתו המקורית צריך להיחשב כמקור הסמכותי. עבור מידע קריטי, מומלץ להשתמש בתרגום מקצועי על ידי אדם. אנו לא נושאים באחריות לאי הבנות או לפרשנויות שגויות הנובעות משימוש בתרגום זה.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**כתב ויתור**:
+מסמך זה תורגם באמצעות שירות תרגום אוטומטי [Co-op Translator](https://github.com/Azure/co-op-translator). למרות שאנו שואפים לדיוק, יש לקחת בחשבון שתרגומים אוטומטיים עלולים להכיל שגיאות או אי-דיוקים. יש להחשיב את המסמך המקורי בשפתו הטבעית כמקור הסמכות. למידע קריטי מומלץ להשתמש בתרגום מקצועי על ידי מתרגם אדם. אנו לא אחראים לכל אי-הבנה או פירוש שגוי הנובע מהשימוש בתרגום זה.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

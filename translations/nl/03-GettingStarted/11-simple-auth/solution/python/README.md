@@ -1,77 +1,98 @@
-# Voorbeeld uitvoeren
+# Toegangstokens met beperkte OAuth-scope verifiëren
 
-## Maak omgeving aan
+Deze les richt zich op [MCP-specificatie 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-```sh
-python -m venv venv
-source ./venv/bin/activate
+Voer een lokale MCP-server uit die tokens met beperkte scope van een vertrouwde issuer accepteert.
+
+## Wat je leert
+
+De handtekening en claims van een token verifiëren en een specifieke scope vereisen.
+
+## Vereisten
+
+Gebruik CPython **3.13.17**, **mcp==2.3.0**, en **PyJWT==2.15.1**.
+Je hebt een vertrouwde issuer nodig die een toegangstoken voor deze lokale resource kan uitgeven.
+Zie voor terminologie over JWT, RS256 en JWKS het
+[JWT-practicum](../../code/jwt-lab/python/README.md).
+
+## Instellen en uitvoeren
+
+Voer vanuit deze map het volgende uit:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-## Installeer afhankelijkheden
+Gebruik op macOS of Linux `source .venv/bin/activate` en
+`[ -e .env ] || cp .env.example .env`. De kopieerstap behoudt een bestaand
+`.env` bestand.
+Stel `OAUTH_ISSUER`, `OAUTH_JWKS_URL`in, en `MCP_RESOURCE` in voor je vertrouwde
+autorisatieserver en lokale endpoint. De resource moet
+`http://127.0.0.1:8000/mcp` zijn voor deze startopdracht.
+Verkrijg een toegangstoken met die resource/doelgroep en de exacte scope
+`Admin.Write`; stel `MCP_ACCESS_TOKEN`. De verifier vereist `iss`, `aud`,
+`exp`, `iat`, `sub`, `client_id`, en een door spaties gescheiden `scope` tekenreeks.
+Houd de issuerconfiguratie consistent met de exacte issuer-URL van het token.
+Gebruik HTTPS voor de issuer en JWKS buiten lokale ontwikkeling.
 
-```sh
-pip install "mcp[cli]" dotenv PyJWT requeests
-```
-
-## Genereer token
-
-Je moet een token genereren dat de client zal gebruiken om met de server te communiceren.
-
-Voer uit:
-
-```sh
-python util.py
-```
-
-## Code uitvoeren
-
-Voer de code uit met:
-
-```sh
+```powershell
 python server.py
 ```
 
-Open in een aparte terminal:
+Voer in een andere terminal met dezelfde omgeving uit `python client.py`.
+Het resultaat bevat de huidige tijd met een `+00:00` UTC-offset.
+Commit nooit `.env`. `util.py` verifieert tokens; het genereert niet langer
+tokens of schrijft inloggegevens naar `.env`.
 
-```sh
-python client.py
-```
+## Wat je leert en verifieert
 
-In de serverterminal zou je iets moeten zien zoals:
+De server valideert RS256-handtekeningen via de geconfigureerde JWKS-URL,
+issuer, doelgroep, vervaldatum, identiteitsclaims en exacte overeenkomst van de scope.
+De SDK `AuthSettings(validate_token_resource=True)` voegt resourcebinding toe.
+De SDK biedt RFC 9728-metadata voor beveiligde resources en 401-uitdagingen;
+RFC 8707 bindt uitgegeven tokens aan deze resource.
+De server stuurt toegangstokens niet door naar een andere service.
 
-```text
-Valid token, proceeding...
-User exists, proceeding...
-User has required scope, proceeding...
-```
+De [basisfase](../../code/basic/python/README.md) gebruikt dezelfde verifier, maar
+vereist `mcp:read`; deze fase demonstreert een ander autorisatiebeleid.
+Het [JWT-practicum](../../code/jwt-lab/python/README.md) legt handtekeningen uit, niet
+het uitgeven van OAuth-tokens. Geen van beide fasen vervangt een echte autorisatieserver.
 
-In het clientvenster zou je tekst moeten zien die lijkt op:
+Voer de [gedeelde Python-tests](../../../tests/python/README.md) uit vanuit de
+hoofdmap van de repository. Ze testen een echte HTTP-listener en een uitsluitend voor tests gebruikte JWKS
+issuer, ongeldige bearer-headers, ongeldige handtekeningen, fouten met de issuer,/doelgroep,/vervaldatum,
+controles op exacte scopes, metadata, UTC-tijdstempels en Host-/Origin-controles.
+Deze offline tests tonen geen integratie met een externe issuer of interactieve
+aanmelding/aan; daarvoor is een afzonderlijk geconfigureerde autorisatieserver nodig.
 
-```text
-Tool result: meta=None content=[TextContent(type='text', text='{\n  "current_time": "2025-10-06T17:37:39.847457",\n  "timezone": "UTC",\n  "timestamp": 1759772259.847457,\n  "formatted": "2025-10-06 17:37:39"\n}', annotations=None, meta=None)] structuredContent={'current_time': '2025-10-06T17:37:39.847457', 'timezone': 'UTC', 'timestamp': 1759772259.847457, 'formatted': '2025-10-06 17:37:39'} isError=False
-```
+Bronpatroon: [autorisatie van de officiële SDK](https://py.sdk.modelcontextprotocol.io/run/authorization/).
 
-Dit betekent dat alles werkt.
+## Test je begrip
 
-### Wijzig de informatie om te zien dat het mislukt
+Geeft deze server tokens uit? Nee. De server valideert toegangstokens van een geconfigureerde
+autorisatieserver.
 
-Zoek deze code in *server.py*:
+## Problemen oplossen
 
-```python
- if not has_scope(has_header, "Admin.Write"):
-```
+Als de client geen verbinding kan maken, controleer dan of de server op poort 8000 actief is.
+Controleer bij een 401- of 403-fout of de issuer, doelgroep en vervaldatum van het token overeenkomen met de instellingen. Deel de
+`Admin.Write` scope niet als die niet overeenkomt met de instellingen. Deel het token of logs met
+het token erin niet.
 
-Wijzig het zodat er "User.Write" staat. Je huidige token heeft dat machtigingsniveau niet, dus als je de server opnieuw start en probeert de client opnieuw uit te voeren, zou je een foutmelding moeten zien die lijkt op het volgende in de serverterminal:
+## Samenvatting
 
-```text
-Valid token, proceeding...
-User exists, proceeding...
--> Missing required scope!
-```
+De server valideert tokens die door de issuer zijn uitgegeven en dwingt de vereiste scope af.
 
-Je kunt ofwel je servercode terugzetten naar de oorspronkelijke staat, of een nieuw token genereren dat deze extra scope bevat, de keuze is aan jou.
+## Volgende stap
+
+Ga verder naar [OAuth](../../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
 ---
 
-**Disclaimer**:  
-Dit document is vertaald met behulp van de AI-vertalingsservice [Co-op Translator](https://github.com/Azure/co-op-translator). Hoewel we streven naar nauwkeurigheid, dient u zich ervan bewust te zijn dat geautomatiseerde vertalingen fouten of onnauwkeurigheden kunnen bevatten. Het originele document in de oorspronkelijke taal moet worden beschouwd als de gezaghebbende bron. Voor cruciale informatie wordt professionele menselijke vertaling aanbevolen. Wij zijn niet aansprakelijk voor misverstanden of verkeerde interpretaties die voortvloeien uit het gebruik van deze vertaling.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Disclaimer**:
+Dit document is vertaald met behulp van de AI vertaaldienst [Co-op Translator](https://github.com/Azure/co-op-translator). Hoewel we streven naar nauwkeurigheid, dient u er rekening mee te houden dat geautomatiseerde vertalingen fouten of onnauwkeurigheden kunnen bevatten. Het originele document in de oorspronkelijke taal moet worden beschouwd als de gezaghebbende bron. Voor kritieke informatie wordt professionele menselijke vertaling aanbevolen. Wij zijn niet aansprakelijk voor eventuele misverstanden of verkeerde interpretaties die voortvloeien uit het gebruik van deze vertaling.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

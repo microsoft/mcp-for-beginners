@@ -1,113 +1,82 @@
-# Chạy mẫu này
+# Máy chủ MCP đầu tiên bằng Python
 
-Bạn được khuyến nghị cài đặt `uv`, nhưng không bắt buộc, xem [hướng dẫn](https://docs.astral.sh/uv/#highlights)
+Bài học này nhắm đến [đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- Tạo môi trường ảo
+Tạo một máy chủ cục bộ cung cấp các công cụ số học và một tài nguyên lời chào.
+Máy chủ sử dụng đầu vào và đầu ra tiêu chuẩn (stdio) để trao đổi các thông điệp có cấu trúc
+JSON-RPC với một ứng dụng khách.
 
-```bash
-python -m venv venv
+## Bạn sẽ học được gì
+
+Khởi chạy máy chủ stdio và kết nối ứng dụng khách với các công cụ và tài nguyên của máy chủ.
+
+## Điều kiện tiên quyết
+
+Sử dụng CPython **3.13.17** và SDK Python chính thức **mcp==2.3.0**.
+
+## Thiết lập và chạy
+
+Từ thư mục này, hãy tạo và kích hoạt môi trường ảo:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
 ```
 
-## -1- Kích hoạt môi trường ảo
+Trên macOS hoặc Linux, thay vào đó hãy kích hoạt bằng `source .venv/bin/activate` thay thế.
+Máy chủ chờ JSON-RPC trên stdin; việc thiết bị đầu cuối không hoạt động là bình thường.
+Nhấn Ctrl+C để dừng máy chủ. Để thử ứng dụng khách mẫu, hãy mở một thiết bị đầu cuối thứ hai,
+kích hoạt cùng môi trường ảo và chạy lệnh sau từ thư mục này:
 
-```bash
-venv\Scripts\activate
+```sh
+python ../../../02-client/client_example_python.py
 ```
 
-## -2- Cài đặt các phụ thuộc
+Ứng dụng khách tự khởi chạy máy chủ, tìm kiếm máy chủ, gọi `add` và `subtract`,
+và đọc `greeting://World`. Kết quả của ứng dụng bao gồm các kết quả `8` và `6` cùng với
+lời chào `Hello, World!`. Ứng dụng xác định đường dẫn máy chủ độc lập với
+thư mục hiện tại. Khi xong, hãy dừng riêng máy chủ đầu tiên.
 
-```bash
-pip install "mcp[cli]"
-```
+## Điều bạn học được
 
-## -3- Chạy mẫu
+`MCPServer` suy ra lược đồ công cụ từ gợi ý kiểu và đăng ký một
+mẫu tài nguyên. Lược đồ mô tả các đầu vào mà một công cụ mong đợi; mẫu tài nguyên
+bao gồm một biến, chẳng hạn như `{name}` trong `greeting://{name}`. Gợi ý kiểu
+chẳng hạn như `a: int`, khai báo kiểu giá trị Python mong đợi. SDK xử lý
+việc khám phá, siêu dữ liệu yêu cầu (thông tin đi kèm một yêu cầu)và lỗi.
+Không cần bộ chuyển đổi luồng giao thức tùy chỉnh hay bắt tay khởi tạo.
 
-```bash
-mcp run server.py
-```
+Từ thư mục gốc của kho lưu trữ, hãy làm theo
+[hướng dẫn kiểm thử Python dùng chung](../../../tests/python/README.md).
+Các hướng dẫn này kiểm thử máy chủ stdio thực tế, cả hai công cụ, mẫu tài nguyên,
+đối số không hợp lệ, danh sách xác định, gợi ý bộ nhớ đệm và các phiên bản không được hỗ trợ.
 
-## -4- Kiểm tra mẫu
+Mẫu mã nguồn: [các bước đầu tiên với SDK chính thức](https://py.sdk.modelcontextprotocol.io/get-started/first-steps/).
 
-Với máy chủ đang chạy trong một terminal, mở một terminal khác và chạy lệnh sau:
+## Khắc phục sự cố
 
-```bash
-mcp dev server.py
-```
+Nếu ứng dụng khách không thể nhập `mcp`, hãy kích hoạt môi trường mà bạn đã cài đặt
+các phần phụ thuộc. Nếu máy chủ có vẻ không hoạt động thì đó là điều bình thường cho đến khi ứng dụng khách
+gửi một yêu cầu qua stdio.
 
-Điều này sẽ khởi động một máy chủ web với giao diện trực quan cho phép bạn kiểm tra mẫu.
+## Kiểm tra mức độ hiểu bài
 
-Khi máy chủ đã kết nối:
+Ứng dụng khách mẫu có cần máy chủ mà bạn đã khởi chạy trong thiết bị đầu cuối đầu tiên không?
+Không. Ứng dụng tự khởi chạy tiến trình máy chủ riêng.
 
-- thử liệt kê các công cụ và chạy `add`, với tham số 2 và 4, bạn sẽ thấy kết quả là 6.
+## Tóm tắt
 
-- đi đến tài nguyên và mẫu tài nguyên, gọi hàm get_greeting, nhập một tên và bạn sẽ thấy lời chào với tên bạn đã cung cấp.
+Máy chủ cung cấp các công cụ số học và một tài nguyên lời chào qua stdio.
 
-### Kiểm tra ở chế độ CLI
+## Tiếp theo
 
-Trình kiểm tra bạn đã chạy thực chất là một ứng dụng Node.js và `mcp dev` là một trình bao bọc xung quanh nó.
-
-Bạn có thể khởi động trực tiếp ở chế độ CLI bằng cách chạy lệnh sau:
-
-```bash
-npx @modelcontextprotocol/inspector --cli mcp run server.py --method tools/list
-```
-
-Điều này sẽ liệt kê tất cả các công cụ có sẵn trong máy chủ. Bạn sẽ thấy đầu ra sau:
-
-```text
-{
-  "tools": [
-    {
-      "name": "add",
-      "description": "Add two numbers",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "title": "A",
-            "type": "integer"
-          },
-          "b": {
-            "title": "B",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "title": "addArguments"
-      }
-    }
-  ]
-}
-```
-
-Để gọi một công cụ, nhập:
-
-```bash
-npx @modelcontextprotocol/inspector --cli mcp run server.py --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
-
-Bạn sẽ thấy đầu ra sau:
-
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "3"
-    }
-  ],
-  "isError": false
-}
-```
-
-> [!TIP]
-> Thông thường chạy trình kiểm tra ở chế độ CLI sẽ nhanh hơn nhiều so với trên trình duyệt.
-> Đọc thêm về trình kiểm tra [tại đây](https://github.com/modelcontextprotocol/inspector).
+Tiếp tục với [ứng dụng khách đầu tiên của bạn](../../../02-client/README.md).
 
 ---
 
-**Tuyên bố miễn trừ trách nhiệm**:  
-Tài liệu này đã được dịch bằng dịch vụ dịch thuật AI [Co-op Translator](https://github.com/Azure/co-op-translator). Mặc dù chúng tôi cố gắng đảm bảo độ chính xác, xin lưu ý rằng các bản dịch tự động có thể chứa lỗi hoặc không chính xác. Tài liệu gốc bằng ngôn ngữ bản địa nên được coi là nguồn thông tin chính thức. Đối với các thông tin quan trọng, nên sử dụng dịch vụ dịch thuật chuyên nghiệp từ con người. Chúng tôi không chịu trách nhiệm về bất kỳ sự hiểu lầm hoặc diễn giải sai nào phát sinh từ việc sử dụng bản dịch này.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Tuyên bố miễn trừ trách nhiệm**:
+Tài liệu này đã được dịch bằng dịch vụ dịch thuật AI [Co-op Translator](https://github.com/Azure/co-op-translator). Mặc dù chúng tôi cố gắng đảm bảo độ chính xác, xin lưu ý rằng bản dịch tự động có thể chứa lỗi hoặc sai sót. Tài liệu gốc bằng ngôn ngữ gốc nên được coi là nguồn tin chính thức. Đối với thông tin quan trọng, nên sử dụng dịch vụ dịch thuật chuyên nghiệp bởi con người. Chúng tôi không chịu trách nhiệm về bất kỳ hiểu lầm hoặc giải thích sai nào phát sinh từ việc sử dụng bản dịch này.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

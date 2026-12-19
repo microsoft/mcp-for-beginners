@@ -1,723 +1,183 @@
-# חקירת תכונות פרוטוקול MCP לעומק
+# תכונות פרוטוקול ביישום MCP חסר־מצב
 
-המדריך הזה בוחן תכונות מתקדמות של פרוטוקול MCP שמעבר לטיפול בסיסי בכלים ובמשאבים. הבנת תכונות אלו עוזרת לכם לבנות שרתי MCP חזקים, ידידותיים למשתמש ומוכנים לייצור.
+השיעור הזה מיועד ל [מפרט MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+כל דוגמאות Python הניתנות להרצה משתמשות בגרסה **3.13.17** וב `mcp` SDK הרשמי
+**2.3.0**. התקינו את [requirements-test.txt](../../../../05-AdvancedTopics/requirements-test.txt) עבור
+`pytest` **9.2.0** ומערך התלויות המקובע.
 
-> **מבט קדימה:** הגרסה המועמדת ל־`2026-07-28` מפסיקה להשתמש במבנה ההצפנה Logging (בעדיפות ל־`stderr` עבור stdio ו־OpenTelemetry לניטור מובנה), מסירה את מודל ה־`initialize`/session שמוזכר באירועי מחזור חיי השרת למטה, ומעבירה את תכונת המשימות הניסיונית להרחבת משימות ייעודית עם מחזור חיים חדש `tasks/get`/`tasks/update`/`tasks/cancel`. ראו [מה משתנה ב־MCP: גרסת מועמד 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md).
+**שלב 5 · מתקדם · משך משוער: 60–120 דקות**, לא כולל התקנה, הורדות,
+והקצאת משאבים בענן. השלימו את [מודול 09](../../09-CaseStudy/README.md),
+ולאחר מכן הכינו את [סביבת הבדיקות המקומית](../README.md#run-and-validate).
+זמן חיים (TTL) מציין כמה זמן אפשר לעשות שימוש חוזר בתוצאה שנשמרה במטמון.
+JSON-RPC הוא פורמט ההודעות המשמש לבקשות, לתגובות ולשגיאות.
+אירועים הנשלחים מהשרת (SSE) מעבירים אירועי שרת באמצעות HTTP.
 
-## תכונות מכוסות
+## יעדי הלמידה
 
-1. **התראות התקדמות** - דיווח על התקדמות עבור פעולות ארוכות טווח  
-2. **ביטול בקשות** - לאפשר ללקוחות לבטל בקשות בתהליך  
-3. **תבניות משאב** - יצירת URI דינמי עם פרמטרים  
-4. **אירועי מחזור חיים של שרת** - איתחול וסגירה נכונים  
-5. **בקרת רישום** - תצורת רישום בצד השרת  
-6. **תבניות טיפול בשגיאות** - תגובות שגיאה עקביות  
+- גלו את יכולות השרת ללא לחיצת יד של אתחול.
+- התנסו בכלים, במשאבים, בתבניות משאבים ובהנחיות.
+- דווחו על התקדמות המשויכת לבקשה ונקו עבודה שבוטלה.
+- השלימו בקשה הכוללת כמה הלוך־ושוב (MRTR).
+- הבחינו בין שגיאות פרוטוקול לבין כשלים בביצוע כלים.
+- החילו רמזי מטמון עדכניים, כללי רישום וגבולות של הרחבות.
 
----
+## הריצו את הדוגמאות האמיתיות
 
-## 1. התראות התקדמות
+מתוך `05-AdvancedTopics`:
 
-עבור פעולות שלוקחות זמן (עיבוד נתונים, הורדת קבצים, קריאות API), התראות התקדמות שומרות על משתמשים מעודכנים.
-
-### איך זה עובד
-
-```mermaid
-sequenceDiagram
-    participant Client
-    participant Server
-    
-    Client->>Server: tools/call (פעולה ארוכה)
-    Server-->>Client: הודעה: התקדמות 10%
-    Server-->>Client: הודעה: התקדמות 50%
-    Server-->>Client: הודעה: התקדמות 90%
-    Server->>Client: תוצאה (הושלם)
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
-  
-### יישום בפייתון
 
-```python
-from mcp.server import Server, NotificationOptions
-from mcp.types import ProgressNotification
-import asyncio
+ה [שרת](../../../../05-AdvancedTopics/samples/advanced_server.py) וה
+[לקוח](../../../../05-AdvancedTopics/samples/advanced_client.py) הם קוד המקור הניתן להרצה עבור ה
+שיעור. הלקוח מפעיל תהליך משנה אמיתי של stdio באמצעות `sys.executable`,
+משתמש ב `Client(..., mode="2026-07-28")`, וקורא לגילוי, להצגת רשימת הכלים,
+לקריאת משאבים, לאחזור הנחיות ולהפעלת כלי המבקש מידע. הוא לא קורא ל
+`initialize()` ולא מפרסם Roots, Sampling או Logging.
+
+הלקוח מציג `Protocol: 2026-07-28 complete`, רשימת כלים, את המשאב,
+ותוצאות מכלי התדרוך והתצפית. פקודת הבדיקה מדווחת על סיכום
+הצלחה/כישלון. אם ה `mcp` ייבוא נכשל, הפעילו את הסביבה מתוך
+ה [הגדרת המודול](../README.md#run-and-validate) והריצו שוב את הפקודות.
+
+## גילוי ומטא־נתונים של בקשות
+
+`server/discover` מפרסם גרסאות נתמכות, יכולות וזהות שרת.
+כל בקשה נושאת באופן עצמאי את גרסת הפרוטוקול שלה ואת יכולות הלקוח ב
+; מומלץ לזהות את הלקוח. ה-SDK `_meta`מוסיף את השדות האלה. גילוי אינו הפעלה של הפעלה מאומתת או הענקת הרשאה. אל תסמכו על מטא־נתוני זהות הלקוח כהוכחה לזהות הפונה.
+גילוי אינו הפעלה של הפעלה מאומתת או הענקת הרשאה. אל תסמכו על מטא־נתוני זהות הלקוח כהוכחה לזהות הפונה.
+אל תסמכו על מטא־נתוני זהות הלקוח כהוכחה לזהות הפונה.
+
+הלקוח קורא במפורש ל `client.session.send_discover("2026-07-28")`,
+ומאמת את ה `DiscoverResult`שהוחזרה, ומאמץ אותה. ב-SDK 2.3.0, כפיית
+מצב מודרני עלולה לאכלס מראש גילוי סינתטי; עצם הקריאה ל
+`session.discover()` לאחר מכן אינה מוכיחה שבוצעה בדיקת תקשורת.
+אימוץ התוצאה האמיתית מעדכן את המטא־נתונים המקומיים בלי ליצור הפעלה של פרוטוקול.
+הפעלה של פרוטוקול.
+
+תוצאות רגילות שהצליחו כוללות `resultType: "complete"`. גילוי,
+רשימות, קריאות משאבים ורשימות תבניות משאבים כוללים גם `ttlMs`
+וגם `cacheScope`. TTL של אפס פירושו שאין לעשות שימוש חוזר בנתונים על סמך טריותם. יש להשאיר נתונים פרטיים במטמון מוגבלים לפונה המורשה שלהם, גם אם מזהה URI של משאב תואם.
+נתונים פרטיים שנשמרו במטמון חייבים להישאר מוגבלים לפונה המורשה שלהם, גם אם מזהה URI של משאב תואם.
+החזירו סדר דטרמיניסטי של הכלים; הוא אינו חייב להיות אלפביתי.
+
+## MRTR
+
+ה `prepare_brief` כלי דורש בחירת קהל לא רגישה:
+
+1. הלקוח קורא לכלי עם נושא.
+2. השרת בודק את יכולת בקשת המידע של הלקוח ומחזיר
+   `InputRequiredResult` עם בקשת `elicitation/create` וסכמת אובייקט.
+3. הלקוח אוסף את הקהל ומנסה שוב להפעיל את אותו כלי באמצעות
+   `inputResponses`, עם מזהה בקשת JSON-RPC חדש.
+4. השרת קורא את `ctx.input_responses`, מאמת את התשובה ומחזיר
+   את התדרוך שהושלם.
+
+ה `Client` ברמה הגבוהה מטפל בניסיונות חוזרים באמצעות פונקציית הקריאה החוזרת שלו. הבדיקה גם
+משתמשת ב `client.session.call_tool(..., allow_input_required=True)` כדי לבדוק את
+התוצאה הזמנית ולספק את התשובה במפורש. עוזר הערוץ האחורי הישן של SDK 2.3.0
+`ctx.elicit()` אינו **בשימוש** בשרת המודרני.
+לא מתבצעת עבודה בעלת תופעות לוואי לפני שהתשובה אומתה.
+
+ערך אטום `requestState`, אם קיים, חייב להיות מוחזר ללא שינוי. הגנו על מצב השרת שמשפיע על גישה או על לוגיקה עסקית באמצעות קשירה לשלמות, לזהות הגורם, לפרמטרי הבקשה ולתפוגה. פעולות חד־פעמיות דורשות גם הגנה מפני הפעלה חוזרת בצד השרת. דוגמת הקהל לקריאה בלבד אינה זקוקה למצב המשך
+הגנו על מצב השרת שמשפיע על גישה או על לוגיקה עסקית באמצעות קשירה לשלמות, לזהות הגורם, לפרמטרי הבקשה ולתפוגה. פעולות חד־פעמיות דורשות גם הגנה בצד השרת מפני הפעלה חוזרת.
+הגנה בצד השרת מפני הפעלה חוזרת. דוגמת הקהל לקריאה בלבד אינה זקוקה למצב המשך
+ואינה מתייחסת לבקשת מידע כאל אימות או אישור פעולה.
+ואינה מתייחסת לבקשת מידע כאל אימות או אישור פעולה.
+
+## התקדמות וביטול
+
+`stream_observations` מעבדת אצווה סינתטית מוגבלת. כל
+רשומה שהושלמה מפיקה `ctx.report_progress(...)`; התוצאה מוחזרת רק כשהאצווה הושלמה. הלקוח מספק פונקציית קריאה חוזרת של התקדמות כדי לקבל את ההתראות האלה
+המשויכות לבקשה.
+המשויכות לבקשה.
+
+השתמשו בהמתנות המודעות לביטול, באצוות מוגבלות, במועדי יעד וב `finally`
+ניקוי. אל תתפסו `BaseException` ואל תדכאו ביטול. ביטול של
+בקשת MCP אינו מחזיר לאחור כתיבה למערכת במורד הזרם. לפני ניסיון חוזר של
+בקשה שנכשלה, החליטו אם היישום זקוק למפתח אידמפוטנטיות.
+
+התראות על שינויים ארוכי־טווח שייכות ל `subscriptions/listen`, זרם תגובה של POST שהצטרפו אליו מרצון,
+ולא לבקשת GET עצמאית או לערוץ SSE לכל ההפעלה.
+ההתקדמות של פעולה אחת נשארת בזרם התגובה של אותה פעולה.
+
+## משאבים, הנחיות ושגיאות
+
+השרת מספק את `lesson://catalog`, את התבנית
+`lesson://documents/{document}`ואת `review_evidence`. פרמטר המסמך
+נבדק מול רשימת היתרים ולא מפורש כנתיב במערכת הקבצים. הנחיה יוצרת קלט מוצע למודל; היא אינה מדיניות הרשאה הניתנת לביצוע.
+הנחיה יוצרת קלט מוצע למודל; היא אינה מדיניות הרשאה הניתנת לביצוע.
+
+| כשל | טיפול עדכני |
+| --- | --- |
+| גרסה לא נתמכת | JSON-RPC `-32022`, עם הגרסאות הנתמכות |
+| ניתוב HTTP/אי־התאמה בכותרת | JSON-RPC `-32020` |
+| יכולת נדרשת חסרה | JSON-RPC `-32021` |
+| משאב חסר או פרמטרים לא תקינים | JSON-RPC `-32602` |
+| שיטה לא מוכרת | JSON-RPC `-32601` |
+| אימות כלי/כשל בספק | תוצאת כלי עם `isError: true` |
+
+ב-Streamable HTTP, קוד המצב נושא חלק מהתשובה:
+
+- שיטה לא נתמכת, כגון `ping`שהוסרה, מחזירה HTTP `404` עם
+  `-32601`. זה שונה מ `404` חשוף מנקודת קצה שאינה תומכת ב
+  MCP כלל.
+- POST של התראה שהתקבל מחזיר `202 Accepted` ללא גוף. מפרט הליבה מיולי
+  אינו מגדיר התראת לקוח כלשהי שלקוח HTTP צריך לשלוח; כדי לבטל בקשת
+  HTTP, סגרו את התגובה שלה.
+- כאשר קריאה מפיקה התקדמות לפני שהיא מסתיימת, השרת מקבע
+  `text/event-stream` תגובה. על שרתים לשלוח `X-Accel-Buffering: no` כדי ש
+  שרתי proxy לא יאגרו את הנתונים, והערות SSE תקופתיות ישאירו את החיבור פעיל. קריאה שאינה מפיקה דבר מחזירה JSON רגיל.
+  קריאה שאינה מפיקה דבר מחזירה JSON רגיל.
 
-app = Server("progress-server")
+`test_http_request_contract_and_boundary` ו
+`test_progress_commits_an_unbuffered_sse_response_and_plain_results_stay_json`
+ב [בדיקות/test_advanced.py](../../../../05-AdvancedTopics/tests/test_advanced.py) בודקות כל מקרה.
 
-@app.tool()
-async def process_large_file(file_path: str, ctx) -> str:
-    """Process a large file with progress updates."""
-    
-    # קבל גודל קובץ לחישוב ההתקדמות
-    file_size = os.path.getsize(file_path)
-    processed = 0
-    
-    with open(file_path, 'rb') as f:
-        while chunk := f.read(8192):
-            # עיבוד קטע
-            await process_chunk(chunk)
-            processed += len(chunk)
-            
-            # שלח הודעת התקדמות
-            progress = (processed / file_size) * 100
-            await ctx.send_notification(
-                ProgressNotification(
-                    progressToken=ctx.request_id,
-                    progress=progress,
-                    total=100,
-                    message=f"Processing: {progress:.1f}%"
-                )
-            )
-    
-    return f"Processed {file_size} bytes"
+העלו את ה `ToolError` של ה-SDK עבור כשלים צפויים בכלי; אל תחזירו מחרוזת שנראית מוצלחת ומתחילה ב-"Error". אל תחשפו כתובות URL של ספקים שמכילות מפתחות, אסימונים או מטעני חריגה גולמיים.
+אל תחשפו כתובות URL של ספקים שמכילות מפתחות, אסימונים או מטעני חריגה גולמיים.
+אל תחשפו כתובות URL של ספקים שמכילות מפתחות, אסימונים או מטעני חריגה גולמיים.
 
-@app.tool()
-async def batch_operation(items: list[str], ctx) -> str:
-    """Process multiple items with progress."""
-    
-    results = []
-    total = len(items)
-    
-    for i, item in enumerate(items):
-        result = await process_item(item)
-        results.append(result)
-        
-        # דווח על ההתקדמות לאחר כל פריט
-        await ctx.send_notification(
-            ProgressNotification(
-                progressToken=ctx.request_id,
-                progress=i + 1,
-                total=total,
-                message=f"Processed {i + 1}/{total}: {item}"
-            )
-        )
-    
-    return f"Completed {total} items"
-```
-  
-### יישום בטייפסקריפט
+## רישום והרחבות
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
+כתבו יומני תפעול ל-stderr עבור stdio, לעולם לא ל-stdout. העדיפו
+את OpenTelemetry לטלמטריה בסביבת ייצור. רישום בפרוטוקול הוצא משימוש; אם
+אתם מתחזקים אותו, הגדירו `io.modelcontextprotocol/logLevel` ב **כל** בקשה המבקשת
+קריאה, ואל תפיקו הודעת פרוטוקול עבור קריאות שאינן כוללות אותה. `logging/setLevel`
+ו `ping` הוסרו.
 
-server.setRequestHandler(CallToolSchema, async (request, extra) => {
-  const { name, arguments: args } = request.params;
-  
-  if (name === "process_data") {
-    const items = args.items as string[];
-    const results = [];
-    
-    for (let i = 0; i < items.length; i++) {
-      const result = await processItem(items[i]);
-      results.push(result);
-      
-      // שלח התראה על ההתקדמות
-      await extra.sendNotification({
-        method: "notifications/progress",
-        params: {
-          progressToken: request.id,
-          progress: i + 1,
-          total: items.length,
-          message: `Processing item ${i + 1}/${items.length}`
-        }
-      });
-    }
-    
-    return { content: [{ type: "text", text: JSON.stringify(results) }] };
-  }
-});
-```
-  
-### טיפול בצד הלקוח (פייתון)
+משימות ארוכות־טווח הוצאו מהליבה והועברו אל
+[הרחבת Tasks](https://modelcontextprotocol.io/extensions/tasks).
+נהלו משא ומתן מפורש על תמיכה בהרחבות. אל תעתיקו דוגמאות ניסיוניות לשעבר
+`tasks/result` או `tasks/list` לתוך מימוש עדכני. דוגמת הליבה המוגבלת הזו אינה מפרסמת את Tasks.
+דוגמת הליבה המוגבלת הזו אינה מפרסמת את Tasks.
 
-```python
-async def handle_progress(notification):
-    """Handle progress notifications from server."""
-    params = notification.params
-    print(f"Progress: {params.progress}/{params.total} - {params.message}")
+## תרגול
 
-# רשום מטפל
-session.on_notification("notifications/progress", handle_progress)
+בדקו את תוצאת ה-MRTR הגולמית בבדיקה. דחו את בקשת המידע ואשרו
+שלא מוחזר תדרוך. הוסיפו בדיקת ביטול סביב פעולת ספק שבשליטתכם,
+כולל ניקוי המשאבים שלה, במקום להניח שביטול
+מבטל פעולה חיצונית.
 
-# קריאת כלי (עדכוני התקדמות יגיעו דרך המטפל)
-result = await session.call_tool("process_large_file", {"file_path": "/data/large.csv"})
-```
-  
----
+## בדיקה וסיכום
 
-## 2. ביטול בקשות
+האם תוצאת `input_required` מתירה תופעת לוואי? לא. היא מבקשת
+קלט נוסף; הרשאה וכל אישור נדרש נשארים נפרדים.
+הגילוי מתאר יכולות, וכל בקשה עדכנית נושאת את המטא־נתונים שלה
+במקום להסתמך על הפעלה של פרוטוקול.
 
-מאפשר ללקוחות לבטל בקשות שלא דרושות עוד או שלוקחות יותר מדי זמן.
+## מקורות
 
-### יישום בפייתון
-
-```python
-from mcp.server import Server
-from mcp.types import CancelledError
-import asyncio
-
-app = Server("cancellable-server")
-
-@app.tool()
-async def long_running_search(query: str, ctx) -> str:
-    """Search that can be cancelled."""
-    
-    results = []
-    
-    try:
-        for page in range(100):  # חפש דרך עמודים רבים
-            # בדוק אם התקבלה בקשת ביטול
-            if ctx.is_cancelled:
-                raise CancelledError("Search cancelled by user")
-            
-            # סמלץ חיפוש בעמוד
-            page_results = await search_page(query, page)
-            results.extend(page_results)
-            
-            # השהיה קצרה מאפשרת בדיקות ביטול
-            await asyncio.sleep(0.1)
-            
-    except CancelledError:
-        # החזר תוצאות חלקיות
-        return f"Cancelled. Found {len(results)} results before cancellation."
-    
-    return f"Found {len(results)} total results"
-
-@app.tool()
-async def download_file(url: str, ctx) -> str:
-    """Download with cancellation support."""
-    
-    async with aiohttp.ClientSession() as session:
-        async with session.get(url) as response:
-            total_size = int(response.headers.get('content-length', 0))
-            downloaded = 0
-            chunks = []
-            
-            async for chunk in response.content.iter_chunked(8192):
-                if ctx.is_cancelled:
-                    return f"Download cancelled at {downloaded}/{total_size} bytes"
-                
-                chunks.append(chunk)
-                downloaded += len(chunk)
-            
-            return f"Downloaded {downloaded} bytes"
-```
-  
-### יישום הקשר ביטול
-
-```python
-class CancellableContext:
-    """Context object that tracks cancellation state."""
-    
-    def __init__(self, request_id: str):
-        self.request_id = request_id
-        self._cancelled = asyncio.Event()
-        self._cancel_reason = None
-    
-    @property
-    def is_cancelled(self) -> bool:
-        return self._cancelled.is_set()
-    
-    def cancel(self, reason: str = "Cancelled"):
-        self._cancel_reason = reason
-        self._cancelled.set()
-    
-    async def check_cancelled(self):
-        """Raise if cancelled, otherwise continue."""
-        if self.is_cancelled:
-            raise CancelledError(self._cancel_reason)
-    
-    async def sleep_or_cancel(self, seconds: float):
-        """Sleep that can be interrupted by cancellation."""
-        try:
-            await asyncio.wait_for(
-                self._cancelled.wait(),
-                timeout=seconds
-            )
-            raise CancelledError(self._cancel_reason)
-        except asyncio.TimeoutError:
-            pass  # פסק זמן רגיל, המשך
-```
-  
-### ביטול בצד הלקוח
-
-```python
-import asyncio
-
-async def search_with_timeout(session, query, timeout=30):
-    """Search with automatic cancellation on timeout."""
-    
-    task = asyncio.create_task(
-        session.call_tool("long_running_search", {"query": query})
-    )
-    
-    try:
-        result = await asyncio.wait_for(task, timeout=timeout)
-        return result
-    except asyncio.TimeoutError:
-        # בקשת ביטול
-        await session.send_notification({
-            "method": "notifications/cancelled",
-            "params": {"requestId": task.request_id, "reason": "Timeout"}
-        })
-        return "Search timed out"
-```
-  
----
-
-## 3. תבניות משאב
-
-תבניות משאב מאפשרות בניית URI דינמי עם פרמטרים, שימושי ל־APIs ולמסדי נתונים.
-
-### הגדרת תבניות
-
-```python
-from mcp.server import Server
-from mcp.types import ResourceTemplate
-
-app = Server("template-server")
-
-@app.list_resource_templates()
-async def list_templates() -> list[ResourceTemplate]:
-    """Return available resource templates."""
-    return [
-        ResourceTemplate(
-            uriTemplate="db://users/{user_id}",
-            name="User Profile",
-            description="Fetch user profile by ID",
-            mimeType="application/json"
-        ),
-        ResourceTemplate(
-            uriTemplate="api://weather/{city}/{date}",
-            name="Weather Data",
-            description="Historical weather for city and date",
-            mimeType="application/json"
-        ),
-        ResourceTemplate(
-            uriTemplate="file://{path}",
-            name="File Content",
-            description="Read file at given path",
-            mimeType="text/plain"
-        )
-    ]
-
-@app.read_resource()
-async def read_resource(uri: str) -> str:
-    """Read resource, expanding template parameters."""
-    
-    # נתח את ה-URI כדי להפיק פרמטרים
-    if uri.startswith("db://users/"):
-        user_id = uri.split("/")[-1]
-        return await fetch_user(user_id)
-    
-    elif uri.startswith("api://weather/"):
-        parts = uri.replace("api://weather/", "").split("/")
-        city, date = parts[0], parts[1]
-        return await fetch_weather(city, date)
-    
-    elif uri.startswith("file://"):
-        path = uri.replace("file://", "")
-        return await read_file(path)
-    
-    raise ValueError(f"Unknown resource URI: {uri}")
-```
-  
-### יישום בטייפסקריפט
-
-```typescript
-server.setRequestHandler(ListResourceTemplatesSchema, async () => {
-  return {
-    resourceTemplates: [
-      {
-        uriTemplate: "github://repos/{owner}/{repo}/issues/{issue_number}",
-        name: "GitHub Issue",
-        description: "Fetch a specific GitHub issue",
-        mimeType: "application/json"
-      },
-      {
-        uriTemplate: "db://tables/{table}/rows/{id}",
-        name: "Database Row",
-        description: "Fetch a row from a database table",
-        mimeType: "application/json"
-      }
-    ]
-  };
-});
-
-server.setRequestHandler(ReadResourceSchema, async (request) => {
-  const uri = request.params.uri;
-  
-  // פרש URI של נושא בגיטהאב
-  const githubMatch = uri.match(/^github:\/\/repos\/([^/]+)\/([^/]+)\/issues\/(\d+)$/);
-  if (githubMatch) {
-    const [_, owner, repo, issueNumber] = githubMatch;
-    const issue = await fetchGitHubIssue(owner, repo, parseInt(issueNumber));
-    return {
-      contents: [{
-        uri,
-        mimeType: "application/json",
-        text: JSON.stringify(issue, null, 2)
-      }]
-    };
-  }
-  
-  throw new Error(`Unknown resource URI: ${uri}`);
-});
-```
-  
----
-
-## 4. אירועי מחזור חיים של שרת
-
-איתחול וסגירה נכונים מבטיחים ניהול משאבים נקי.
-
-### ניהול מחזור חיים בפייתון
-
-```python
-from mcp.server import Server
-from contextlib import asynccontextmanager
-
-app = Server("lifecycle-server")
-
-# מצב משותף
-db_connection = None
-cache = None
-
-@asynccontextmanager
-async def lifespan(server: Server):
-    """Manage server lifecycle."""
-    global db_connection, cache
-    
-    # אתחול
-    print("🚀 Server starting...")
-    db_connection = await create_database_connection()
-    cache = await create_cache_client()
-    print("✅ Resources initialized")
-    
-    yield  # השרת רץ כאן
-    
-    # כיבוי
-    print("🛑 Server shutting down...")
-    await db_connection.close()
-    await cache.close()
-    print("✅ Resources cleaned up")
-
-app = Server("lifecycle-server", lifespan=lifespan)
-
-@app.tool()
-async def query_database(sql: str) -> str:
-    """Use the shared database connection."""
-    result = await db_connection.execute(sql)
-    return str(result)
-```
-  
-### מחזור חיים בטייפסקריפט
-
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-
-class ManagedServer {
-  private server: Server;
-  private dbConnection: DatabaseConnection | null = null;
-  
-  constructor() {
-    this.server = new Server({
-      name: "lifecycle-server",
-      version: "1.0.0"
-    });
-    
-    this.setupHandlers();
-  }
-  
-  async start() {
-    // לאתחל משאבים
-    console.log("🚀 Server starting...");
-    this.dbConnection = await createDatabaseConnection();
-    console.log("✅ Database connected");
-    
-    // להפעיל שרת
-    await this.server.connect(transport);
-  }
-  
-  async stop() {
-    // לנקות משאבים
-    console.log("🛑 Server shutting down...");
-    if (this.dbConnection) {
-      await this.dbConnection.close();
-    }
-    await this.server.close();
-    console.log("✅ Cleanup complete");
-  }
-  
-  private setupHandlers() {
-    this.server.setRequestHandler(CallToolSchema, async (request) => {
-      // להשתמש ב-this.dbConnection בבטחה
-      // ...
-    });
-  }
-}
-
-// שימוש עם כיבוי חלק
-const server = new ManagedServer();
-
-process.on('SIGINT', async () => {
-  await server.stop();
-  process.exit(0);
-});
-
-await server.start();
-```
-  
----
-
-## 5. בקרת רישום
-
-MCP תומך ברמות רישום בצד השרת שניתן לשלוט בהן מהלקוח.
-
-### יישום רמות רישום
-
-```python
-from mcp.server import Server
-from mcp.types import LoggingLevel
-import logging
-
-app = Server("logging-server")
-
-# מיפוי רמות MCP לרמות רישום בפייתון
-LEVEL_MAP = {
-    LoggingLevel.DEBUG: logging.DEBUG,
-    LoggingLevel.INFO: logging.INFO,
-    LoggingLevel.WARNING: logging.WARNING,
-    LoggingLevel.ERROR: logging.ERROR,
-}
-
-logger = logging.getLogger("mcp-server")
-
-@app.set_logging_level()
-async def set_logging_level(level: LoggingLevel) -> None:
-    """Handle client request to change logging level."""
-    python_level = LEVEL_MAP.get(level, logging.INFO)
-    logger.setLevel(python_level)
-    logger.info(f"Logging level set to {level}")
-
-@app.tool()
-async def debug_operation(data: str) -> str:
-    """Tool with various logging levels."""
-    logger.debug(f"Processing data: {data}")
-    
-    try:
-        result = process(data)
-        logger.info(f"Successfully processed: {result}")
-        return result
-    except Exception as e:
-        logger.error(f"Processing failed: {e}")
-        raise
-```
-  
-### שליחת הודעות יומן ללקוח
-
-```python
-@app.tool()
-async def complex_operation(input: str, ctx) -> str:
-    """Operation that logs to client."""
-    
-    # שלח התראת יומן ללקוח
-    await ctx.send_log(
-        level="info",
-        message=f"Starting complex operation with input: {input}"
-    )
-    
-    # מבצע עבודה...
-    result = await do_work(input)
-    
-    await ctx.send_log(
-        level="debug",
-        message=f"Operation complete, result size: {len(result)}"
-    )
-    
-    return result
-```
-  
----
-
-## 6. תבניות טיפול בשגיאות
-
-טיפול שגיאות עקבי משפר את תהליך איתור התקלות וחוויית המשתמש.
-
-### קודי שגיאה ב־MCP
-
-```python
-from mcp.types import McpError, ErrorCode
-
-class ToolError(McpError):
-    """Base class for tool errors."""
-    pass
-
-class ValidationError(ToolError):
-    """Invalid input parameters."""
-    def __init__(self, message: str):
-        super().__init__(ErrorCode.INVALID_PARAMS, message)
-
-class NotFoundError(ToolError):
-    """Requested resource not found."""
-    def __init__(self, resource: str):
-        super().__init__(ErrorCode.INVALID_REQUEST, f"Not found: {resource}")
-
-class PermissionError(ToolError):
-    """Access denied."""
-    def __init__(self, action: str):
-        super().__init__(ErrorCode.INVALID_REQUEST, f"Permission denied: {action}")
-
-class InternalError(ToolError):
-    """Internal server error."""
-    def __init__(self, message: str):
-        super().__init__(ErrorCode.INTERNAL_ERROR, message)
-```
-  
-### תגובות שגיאה מובנות
-
-```python
-@app.tool()
-async def safe_operation(input: str) -> str:
-    """Tool with comprehensive error handling."""
-    
-    # אמת קלט
-    if not input:
-        raise ValidationError("Input cannot be empty")
-    
-    if len(input) > 10000:
-        raise ValidationError(f"Input too large: {len(input)} chars (max 10000)")
-    
-    try:
-        # בדוק הרשאות
-        if not await check_permission(input):
-            raise PermissionError(f"read {input}")
-        
-        # בצע פעולה
-        result = await perform_operation(input)
-        
-        if result is None:
-            raise NotFoundError(input)
-        
-        return result
-        
-    except ConnectionError as e:
-        raise InternalError(f"Database connection failed: {e}")
-    except TimeoutError as e:
-        raise InternalError(f"Operation timed out: {e}")
-    except Exception as e:
-        # רשם שגיאות לא צפויות
-        logger.exception(f"Unexpected error in safe_operation")
-        raise InternalError(f"Unexpected error: {type(e).__name__}")
-```
-  
-### טיפול בשגיאות בטייפסקריפט
-
-```typescript
-import { McpError, ErrorCode } from "@modelcontextprotocol/sdk/types.js";
-
-function validateInput(data: unknown): asserts data is ValidInput {
-  if (typeof data !== "object" || data === null) {
-    throw new McpError(
-      ErrorCode.InvalidParams,
-      "Input must be an object"
-    );
-  }
-  // אימות נוסף...
-}
-
-server.setRequestHandler(CallToolSchema, async (request) => {
-  try {
-    validateInput(request.params.arguments);
-    
-    const result = await performOperation(request.params.arguments);
-    
-    return {
-      content: [{ type: "text", text: JSON.stringify(result) }]
-    };
-    
-  } catch (error) {
-    if (error instanceof McpError) {
-      throw error;  // כבר שגיאת MCP
-    }
-    
-    // המרת שגיאות אחרות
-    if (error instanceof NotFoundError) {
-      throw new McpError(ErrorCode.InvalidRequest, error.message);
-    }
-    
-    // שגיאה לא ידועה
-    console.error("Unexpected error:", error);
-    throw new McpError(
-      ErrorCode.InternalError,
-      "An unexpected error occurred"
-    );
-  }
-});
-```
-  
----
-
-## תכונות ניסיוניות (MCP 2025-11-25)
-
-תכונות אלה מסומנות כניסיוניות במפרט:
-
-### משימות (פעולות ארוכות טווח)
-
-```python
-# משימות מאפשרות מעקב אחרי פעולות ארוכות טווח עם מצב
-@app.task()
-async def training_task(model_id: str, data_path: str, ctx) -> str:
-    """Long-running ML training task."""
-    
-    # דווח על תחילת המשימה
-    await ctx.report_status("running", "Initializing training...")
-    
-    # לולאת אימון
-    for epoch in range(100):
-        await train_epoch(model_id, data_path, epoch)
-        await ctx.report_status(
-            "running",
-            f"Training epoch {epoch + 1}/100",
-            progress=epoch + 1,
-            total=100
-        )
-    
-    await ctx.report_status("completed", "Training finished")
-    return f"Model {model_id} trained successfully"
-```
-  
-### הערות כלי
-
-```python
-# הערות מספקות מטאדאטה לגבי התנהגות הכלי
-@app.tool(
-    annotations={
-        "destructive": False,      # אינו משנה נתונים
-        "idempotent": True,        # בטוח לנסות שוב
-        "timeout_seconds": 30,     # משך מקסימלי צפוי
-        "requires_approval": False # לא נדרש אישור משתמש
-    }
-)
-async def safe_query(query: str) -> str:
-    """A read-only database query tool."""
-    return await execute_read_query(query)
-```
-  
----
+- [יומן שינויים של גרסאות](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [MRTR](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
+- [קוד המקור של Python SDK בגרסה v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
 
 ## מה הלאה
 
-- [מודול 8 - שיטות עבודה מומלצות](../../08-BestPractices/README.md)  
-- [5.14 - הנדסת הקשר](../mcp-contextengineering/README.md)  
-- [יומן שינויים במפרט MCP](https://spec.modelcontextprotocol.io/)  
-
----
-
-## משאבים נוספים
-
-- [מפרט MCP 2025-11-25](https://spec.modelcontextprotocol.io/specification/2025-11-25/)  
-- [קודי שגיאה JSON-RPC 2.0](https://www.jsonrpc.org/specification#error_object)  
-- [דוגמאות SDK בפייתון](https://github.com/modelcontextprotocol/python-sdk/tree/main/examples)  
-- [דוגמאות SDK בטייפסקריפט](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples)
+**הקודם:** [תעבורה מותאמת אישית](../mcp-transport/README.md) ·
+**הבא:** [הנמקה יריבותית של כמה סוכנים](../mcp-adversarial-agents/README.md).
 
 ---
 

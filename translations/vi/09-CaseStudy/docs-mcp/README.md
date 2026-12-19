@@ -1,195 +1,165 @@
-# Case Study: Kết nối với Máy chủ Microsoft Learn Docs MCP từ một Client
+# Nghiên cứu tình huống: Tra cứu tài liệu và lập kế hoạch học tập bằng MCP
 
-Bạn có bao giờ thấy mình đang phải liên tục chuyển đổi giữa các trang tài liệu, Stack Overflow và vô số tab công cụ tìm kiếm, trong khi cố gắng giải quyết một vấn đề trong mã của mình? Có thể bạn giữ một màn hình phụ chỉ dành cho tài liệu, hoặc thường xuyên alt-tab giữa IDE và trình duyệt. Không phải sẽ tuyệt hơn nếu bạn có thể đưa tài liệu trực tiếp vào quy trình làm việc của mình—tích hợp vào ứng dụng, IDE, hoặc thậm chí là các công cụ tùy chỉnh của chính bạn? Trong case study này, chúng ta sẽ khám phá cách thực hiện chính xác điều đó bằng cách kết nối trực tiếp với máy chủ Microsoft Learn Docs MCP từ ứng dụng client của bạn.
+Đưa tài liệu vào terminal hoặc trình soạn thảo của bạn thông qua một công cụ MCP. Bài
+học này sử dụng Python SDK chính thức để tìm kiếm tài liệu, sau đó tái sử dụng khả năng
+tìm kiếm đó để xây dựng kế hoạch học tập theo từng tuần.
 
-## Tổng Quan
+Bài học này hướng đến [đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Phát triển hiện đại không chỉ là viết mã—mà còn là tìm đúng thông tin đúng lúc. Tài liệu có ở khắp nơi, nhưng hiếm khi nằm ngay nơi bạn cần nhất: bên trong công cụ và quy trình làm việc của bạn. Bằng cách tích hợp việc truy xuất tài liệu trực tiếp vào ứng dụng, bạn có thể tiết kiệm thời gian, giảm thiểu chuyển đổi ngữ cảnh, và tăng năng suất. Trong phần này, chúng tôi sẽ hướng dẫn bạn cách kết nối một client với máy chủ Microsoft Learn Docs MCP, để bạn có thể truy cập tài liệu theo thời gian thực, có nhận thức ngữ cảnh mà không cần rời khỏi ứng dụng.
+**Cấp độ:** Trung cấp. **Thời lượng:** 45–90 phút, không tính thời gian cài đặt và
+tải xuống. Hãy bắt đầu với bài thực hành client [của mô-đun 3](../../03-GettingStarted/02-client/README.md)
+và [mô-đun 8](../../08-BestPractices/README.md). Bạn cần Python 3.10 trở lên
+và một terminal; quá trình cài đặt cần có Internet. Bài thực hành cục bộ mặc định
+không cần tài khoản hoặc kết nối mạng liên tục.
 
-Chúng ta sẽ cùng đi qua quy trình thiết lập kết nối, gửi yêu cầu, và xử lý phản hồi theo luồng một cách hiệu quả. Cách tiếp cận này không chỉ làm gọn quy trình làm việc của bạn mà còn mở ra cơ hội xây dựng các công cụ phát triển thông minh hơn, hữu ích hơn.
+Client là chương trình yêu cầu một công cụ; server cung cấp công cụ đó.
+*stdio* có nghĩa là các chương trình trao đổi thông điệp thông qua đầu vào và đầu ra tiêu chuẩn.
+Hướng dẫn này sử dụng Streamable HTTP cho cả server cục bộ và ví dụ từ xa tùy chọn.
+Không có `--server` (hoặc có `--server demo`), client Python
+sẽ khởi chạy server cục bộ và thay vào đó sử dụng stdio.
 
-## Mục Tiêu Học Tập
+## Mục tiêu học tập
 
-Tại sao chúng ta làm việc này? Bởi vì trải nghiệm phát triển tốt nhất là những trải nghiệm loại bỏ mọi trở ngại. Hãy tưởng tượng một thế giới nơi trình soạn thảo mã của bạn, chatbot, hoặc ứng dụng web có thể trả lời ngay lập tức các câu hỏi về tài liệu, sử dụng nội dung mới nhất từ Microsoft Learn. Sau chương này, bạn sẽ biết cách:
+- Kết nối client với server MCP qua stdio hoặc Streamable HTTP.
+- Xác minh khả năng hỗ trợ MCP 2026-07-28 bằng một yêu cầu khám phá thực tế.
+- Khám phá và gọi `microsoft_docs_search` với một truy vấn.
+- Xử lý kết quả văn bản có kiểu, đầu ra có cấu trúc và lỗi công cụ.
+- Chuyển một chủ đề và khoảng thời gian thành kế hoạch học tập dựa trên tài liệu được trả về.
+- Cấu hình client của trình soạn thảo mà không nhầm lẫn cấu hình client với khả năng tương thích
+  giao thức của server.
 
-- Hiểu cơ bản về giao tiếp máy chủ-client MCP cho tài liệu
-- Triển khai một ứng dụng console hoặc web để kết nối với máy chủ Microsoft Learn Docs MCP
-- Sử dụng các client HTTP có khả năng streaming để truy xuất tài liệu theo thời gian thực
-- Ghi lại và phân tích phản hồi tài liệu trong ứng dụng của bạn
+## Ranh giới giao thức và nhà cung cấp
 
-Bạn sẽ thấy những kỹ năng này giúp bạn xây dựng công cụ không chỉ phản ứng mà thực sự tương tác và có nhận thức ngữ cảnh.
+Các ví dụ Python có thể chạy sử dụng `mcp==2.3.0` và MCP **2026-07-28** theo mặc định.
+Chúng sử dụng một server SDK cục bộ thực tế cùng bộ tài liệu tham khảo ngoại tuyến được tuyển chọn và ghi nhãn rõ ràng.
+Không cần mô hình hoặc tài khoản đám mây.
 
-## Kịch Bản 1 - Truy xuất Tài liệu theo Thời gian Thực với MCP
+Vào ngày **3 tháng 12 năm 2026**, endpoint Microsoft Learn công khai đã từ chối một
+yêu cầu khám phá hiện đại với `Method 'server/discover' is not available.`
+Một lần chạy tương thích cũ được chỉ định rõ ràng đã thương lượng **2025-06-18** và truy xuất tài liệu thành công.
+Vì vậy, ví dụ không bao giờ âm thầm hạ cấp: hoạt động hiện đại tại chỗ
+và khả năng tương tác với hệ thống bên ngoài dùng giao thức cũ là hai bài thực hành riêng biệt.
 
-Trong kịch bản này, chúng tôi sẽ hướng dẫn bạn cách kết nối một client với máy chủ Microsoft Learn Docs MCP, để bạn có thể truy cập tài liệu theo thời gian thực, có nhận thức ngữ cảnh mà không cần rời khỏi ứng dụng.
+MCP hiện đại dựa trên yêu cầu, không phải một phiên khởi tạo. Xem
+[quản lý phiên bản và khả năng tương thích](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning).
+Streamable HTTP là một phương thức truyền tải; điều đó không có nghĩa mọi kết quả tìm kiếm đều được
+truyền theo từng token. Các ví dụ chờ kết quả công cụ có kiểu.
 
-Hãy cùng thực hành. Nhiệm vụ của bạn là viết một ứng dụng kết nối tới máy chủ Microsoft Learn Docs MCP, gọi công cụ `microsoft_docs_search`, và ghi lại phản hồi theo luồng ra console.
+## Tình huống 1: Tìm kiếm tài liệu
 
-### Tại sao chọn cách này?  
-Bởi vì đây là nền tảng để xây dựng các tích hợp nâng cao hơn—dù bạn muốn cung cấp sức mạnh cho chatbot, mở rộng IDE, hay dashboard web.
+Tìm cả hai nhánh trong [chỉ mục giải pháp](./solution/README.md). Làm theo
+[hướng dẫn thiết lập Python](./solution/python/README.md), khởi chạy HTTP cục bộ
+server như mô tả ở đó, rồi chạy lệnh từ `solution/python` thư mục trong
+một terminal khác:
 
-Bạn sẽ tìm thấy mã nguồn và hướng dẫn cho kịch bản này trong thư mục [`solution`](./solution/README.md) trong case study này. Các bước sẽ hướng dẫn bạn thiết lập kết nối:
-- Sử dụng SDK MCP chính thức và client HTTP hỗ trợ streaming để kết nối
-- Gọi công cụ `microsoft_docs_search` với tham số truy vấn để lấy tài liệu
-- Thực hiện ghi log và xử lý lỗi đúng cách
-- Tạo giao diện console tương tác cho phép người dùng nhập nhiều truy vấn tìm kiếm
-
-Kịch bản này minh họa cách:
-- Kết nối với máy chủ Docs MCP
-- Gửi truy vấn
-- Phân tích và in kết quả
-
-Dưới đây là ví dụ khi chạy giải pháp:
-
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp --query "Azure Functions"
 ```
-Prompt> What is Azure Key Vault?
-Answer> Azure Key Vault is a cloud service for securely storing and accessing secrets. ...
+
+Client truyền `server/discover`, kiểm tra `supportedVersions`, liệt kê các công cụ,
+và gọi `microsoft_docs_search`. Công cụ in tài liệu được trả về thay vì
+giả định rằng mọi khối văn bản đều có cùng một cấu trúc JSON dành riêng cho nhà cung cấp.
+
+Để sử dụng tương tác, bỏ `--query` và nhập một số truy vấn.
+Kiểm tra [`scenario1.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario1.py) và phần dùng chung
+[`docs_client.py`](../../../../09-CaseStudy/docs-mcp/solution/python/docs_client.py) để theo dõi luồng yêu cầu.
+
+### Bài thực hành: Kết nối với Microsoft Learn
+
+```shell
+python scenario1.py --server https://learn.microsoft.com/api/mcp --query "Azure Functions"
 ```
-  
-Dưới đây là mẫu giải pháp tối giản. Mã nguồn đầy đủ và chi tiết có trong thư mục giải pháp.
 
-<details>
-<summary>Python</summary>
+Nếu yêu cầu khám phá nghiêm ngặt bị từ chối, hãy quan sát mã thoát khác 0; đừng mô tả điều đó
+là một kết nối hiện đại thành công. Để chủ ý sử dụng dịch vụ bên ngoài cũ hơn,
+hãy chạy lại với cờ tương thích được chỉ định rõ ràng:
 
-```python
-import asyncio
-from mcp.client.streamable_http import streamablehttp_client
-from mcp import ClientSession
-
-async def main():
-    async with streamablehttp_client("https://learn.microsoft.com/api/mcp") as (read_stream, write_stream, _):
-        async with ClientSession(read_stream, write_stream) as session:
-            await session.initialize()
-            result = await session.call_tool("microsoft_docs_search", {"query": "Azure Functions best practices"})
-            print(result.content)
-
-if __name__ == "__main__":
-    asyncio.run(main())
+```shell
+python scenario1.py --server https://learn.microsoft.com/api/mcp --legacy-server --query "Azure Functions"
 ```
-  
-- Để xem triển khai và ghi log hoàn chỉnh, xem file [`scenario1.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario1.py).  
-- Để biết hướng dẫn cài đặt và sử dụng, xem file [`README.md`](./solution/python/README.md) trong cùng thư mục.
-</details>
 
-## Kịch Bản 2 - Ứng dụng Web Tạo Kế hoạch Học Tương tác với MCP
+Ghi lại phiên bản được thương lượng và in ra stderr. So sánh với bản minh họa hiện đại
+cục bộ. Một lượt tìm kiếm thành công tự nó không xác định được giao thức thuộc thời kỳ nào.
 
-Trong kịch bản này, bạn sẽ học cách tích hợp Docs MCP vào một dự án phát triển web. Mục tiêu là cho phép người dùng tìm kiếm tài liệu Microsoft Learn trực tiếp từ giao diện web, giúp truy cập tài liệu ngay lập tức trong ứng dụng hoặc trang của bạn.
+## Tình huống 2: Tạo kế hoạch học tập hằng tuần
 
-Bạn sẽ thấy cách:
-- Thiết lập ứng dụng web
-- Kết nối với máy chủ Docs MCP
-- Xử lý đầu vào người dùng và hiển thị kết quả
-
-Dưới đây là ví dụ khi chạy giải pháp:
-
+```shell
+python scenario2.py --server http://127.0.0.1:8000/mcp --topic "Azure Functions" --weeks 4
 ```
-User> I want to learn about AI102 - so suggest the roadmap to get it started from learn for 6 weeks
 
-Assistant> Here’s a detailed 6-week roadmap to start your preparation for the AI-102: Designing and Implementing a Microsoft Azure AI Solution certification, using official Microsoft resources and focusing on exam skills areas:
+CLI chấp nhận cùng các đầu vào về chủ đề và thời lượng như bài thực hành
+trò chuyện web trước đây. Công cụ truy xuất tài liệu nguồn cho từng tuần và tạo Markdown
+với các mục về kiến thức nền tảng, hướng dẫn và phần đánh giá/dự án cuối kỳ. Bỏ qua các đối số
+để nhập giá trị tương tác.
 
----
-## Week 1: Introduction & Fundamentals
-- **Understand the Exam**: Review the [AI-102 exam skills outline](https://learn.microsoft.com/en-us/credentials/certifications/exams/ai-102/).
-- **Set up Azure**: Sign up for a free Azure account if you don't have one.
-- **Learning Path**: [Introduction to Azure AI services](https://learn.microsoft.com/en-us/training/modules/intro-to-azure-ai/)
-- **Focus**: Get familiar with Azure portal, AI capabilities, and necessary tools.
+Đầu ra là kế hoạch dựa trên tìm kiếm, không phải câu trả lời do LLM tạo ra hay một đề cương
+chứng chỉ hoàn chỉnh. Các tài liệu tham khảo ngoại tuyến được giới hạn có chủ đích.
+Đọc phần triển khai trong [`scenario2.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario2.py).
 
-....more weeks of the roadmap...
+### Bài thực hành: So sánh tài liệu học tập ngoại tuyến và trực tuyến
 
-Let me know if you want module-specific recommendations or need more customized weekly tasks!
-```
-  
-Dưới đây là mẫu giải pháp tối giản. Mã nguồn đầy đủ và chi tiết có trong thư mục giải pháp.
+1. Tạo kế hoạch học tập cục bộ kéo dài bốn tuần cho `Azure Functions`.
+2. Quan sát nhãn `OFFLINE DEMO` và bộ tài liệu nguồn nhỏ có chủ đích.
+3. Tạo kế hoạch hai tuần dựa trên Learn bằng lệnh tương tác
+   trong [README của giải pháp](./solution/python/README.md).
+4. So sánh các nguồn được trả về, xác định nội dung lặp lại và điều chỉnh
+   mục tiêu học tập của bạn. Hãy coi nội dung công cụ là dữ liệu nguồn, không phải chỉ dẫn cần thực thi.
+5. Thử thời lượng bằng không và xác nhận ứng dụng từ chối thay vì
+   tạo một kế hoạch không giới hạn hoặc trống.
 
-![Scenario 2 Overview](../../../../translated_images/vi/scenario2.0c92726d5cd81f68.webp)
+## Tình huống 3: Sử dụng công cụ tài liệu trong VS Code
 
-<details>
-<summary>Python (Chainlit)</summary>
-
-Chainlit là một framework để xây dựng ứng dụng web AI hội thoại. Nó giúp tạo chatbot và trợ lý tương tác có thể gọi các công cụ MCP và hiển thị kết quả theo thời gian thực. Rất phù hợp cho việc tạo mẫu nhanh và giao diện thân thiện với người dùng.
-
-```python
-import chainlit as cl
-import requests
-
-MCP_URL = "https://learn.microsoft.com/api/mcp"
-
-@cl.on_message
-def handle_message(message):
-    query = {"question": message}
-    response = requests.post(MCP_URL, json=query)
-    if response.ok:
-        result = response.json()
-        cl.Message(content=result.get("answer", "No answer found.")).send()
-    else:
-        cl.Message(content="Error: " + response.text).send()
-```
-  
-- Để xem triển khai hoàn chỉnh, xem file [`scenario2.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario2.py).  
-- Để biết hướng dẫn cài đặt và chạy, xem file [`README.md`](./solution/python/README.md).
-</details>
-
-## Kịch Bản 3: Tài liệu Trong Trình Soạn Thảo với MCP Server trong VS Code
-
-Nếu bạn muốn truy cập trực tiếp Microsoft Learn Docs ngay trong VS Code của mình (thay vì chuyển đổi giữa các tab trình duyệt), bạn có thể sử dụng MCP server trong trình soạn thảo. Việc này cho phép bạn:
-- Tìm kiếm và đọc tài liệu trong VS Code mà không cần rời khỏi môi trường lập trình.
-- Tham khảo tài liệu và chèn liên kết trực tiếp vào file README hoặc học liệu.
-- Kết hợp GitHub Copilot và MCP để có quy trình làm việc tài liệu được hỗ trợ bởi AI liền mạch.
-
-**Bạn sẽ thấy cách:**
-- Thêm file `.vscode/mcp.json` hợp lệ ở thư mục gốc workspace (xem ví dụ dưới đây).
-- Mở panel MCP hoặc sử dụng command palette trong VS Code để tìm kiếm và chèn tài liệu.
-- Tham khảo tài liệu trực tiếp trong file markdown khi làm việc.
-- Kết hợp quy trình này với GitHub Copilot để tăng năng suất hơn nữa.
-
-Dưới đây là ví dụ về cách thiết lập MCP server trong VS Code:
+Để thiết lập GitHub Copilot gốc, hãy dùng định dạng `.mcp.json` ở thư mục gốc workspace
+với `mcpServers`, hoặc thêm server vào **Copilot Global** từ phần
+tùy chỉnh server MCP trong VS Code:
 
 ```json
 {
-  "servers": {
+  "mcpServers": {
     "LearnDocsMCP": {
+      "type": "http",
       "url": "https://learn.microsoft.com/api/mcp"
     }
   }
 }
 ```
-  
-</details>
 
-> Để xem hướng dẫn chi tiết kèm ảnh chụp màn hình và các bước thực hiện, xem [`README.md`](./solution/scenario3/README.md).
+Đừng đặt định dạng gốc này trong `.vscode/mcp.json`; tệp do trình soạn thảo quản lý đó
+sử dụng `servers` schema dành cho Local harness đã lỗi thời. Xem
+[hướng dẫn trong trình soạn thảo](./solution/scenario3/README.md) để biết chi tiết thiết lập.
+VS Code tự xử lý khả năng tương thích giao thức; JSON này không xác nhận rằng
+server hỗ trợ MCP 2026-07-28. Các bước trong giao diện đồ họa chưa được kiểm thử tại đây.
 
-![Scenario 3 Overview](../../../../translated_images/vi/step4-prompt-chat.12187bb001605efc.webp)
+## Kiểm tra mức độ hiểu bài
 
-Cách tiếp cận này rất phù hợp cho những ai xây dựng khóa học kỹ thuật, viết tài liệu, hoặc phát triển mã có nhu cầu tham khảo tài liệu thường xuyên.
+Vì sao kết quả ngoại tuyến lặp lại qua các tuần? Server cục bộ tìm kiếm trong một
+danh sách nhỏ được tuyển chọn; nó không tìm kiếm web trực tiếp. Vì sao tìm kiếm trực tiếp
+thành công không chứng minh khả năng hỗ trợ giao thức hiện tại? Server bên ngoài có thể thương lượng
+một phiên bản cũ hơn. Để biết cách xử lý lỗi thiết lập và đầu ra mong đợi, xem
+[giải pháp Python](./solution/python/README.md#troubleshooting).
 
-## Những Điều Cần Nhớ
+## Tóm tắt
 
-Tích hợp tài liệu trực tiếp vào công cụ không chỉ là tiện lợi—mà còn là bước ngoặt cho năng suất. Bằng cách kết nối với máy chủ Microsoft Learn Docs MCP từ client, bạn có thể:
+Bạn đã gọi một công cụ chỉ đọc cục bộ và sử dụng kết quả của nó trong kế hoạch học tập.
+Hãy xác minh nguồn trước khi sử dụng và phân biệt khả năng tương tác với giao thức cũ
+với hoạt động khám phá theo giao thức hiện tại.
 
-- Loại bỏ việc chuyển đổi ngữ cảnh giữa mã và tài liệu
-- Truy xuất tài liệu cập nhật và nhận thức ngữ cảnh theo thời gian thực
-- Xây dựng công cụ phát triển thông minh hơn, tương tác hơn
+## Tài nguyên bổ sung
 
-Những kỹ năng này giúp bạn tạo ra các giải pháp không chỉ hiệu quả mà còn rất thú vị khi sử dụng.
+- [Python SDK chính thức, v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+- [Server MCP của Microsoft Learn](https://github.com/MicrosoftDocs/mcp)
+- [MCP 2026-07-28 Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [Cấu hình server MCP trong VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
 
-## Tài Nguyên Bổ Sung
+## Tiếp theo là gì
 
-Để hiểu sâu hơn, hãy khám phá các tài nguyên chính thức sau:
-
-- [Microsoft Learn Docs MCP Server (GitHub)](https://github.com/MicrosoftDocs/mcp)
-- [Bắt đầu với Azure MCP Server (mcp-python)](https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/get-started#create-the-python-app)
-- [Azure MCP Server là gì?](https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/)
-- [Giới thiệu về Model Context Protocol (MCP)](https://modelcontextprotocol.io/introduction)
-- [Thêm plugin từ MCP Server (Python)](https://learn.microsoft.com/en-us/semantic-kernel/concepts/plugins/adding-mcp-plugins)
-
-## Tiếp Theo
-
-- Quay lại: [Tổng quan Case Studies](../README.md)  
-- Tiếp tục đến: [Module 10: Streamlining AI Workflows with AI Toolkit](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+- Trước đó: [Mô-đun 8: Các phương pháp hay nhất](../../08-BestPractices/README.md)
+- Chọn một nghiên cứu tình huống khác: [Tổng quan nghiên cứu tình huống](../README.md)
+- Sau các nghiên cứu tình huống: [Mô-đun 5: Chủ đề nâng cao](../../05-AdvancedTopics/README.md)
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Tuyên bố từ chối trách nhiệm**:  
-Tài liệu này đã được dịch bằng dịch vụ dịch thuật AI [Co-op Translator](https://github.com/Azure/co-op-translator). Mặc dù chúng tôi cố gắng đảm bảo độ chính xác, xin lưu ý rằng bản dịch tự động có thể chứa lỗi hoặc sự không chính xác. Tài liệu gốc bằng ngôn ngữ gốc của nó nên được xem là nguồn tham khảo chính xác nhất. Đối với các thông tin quan trọng, nên dùng dịch vụ dịch thuật chuyên nghiệp bởi con người. Chúng tôi không chịu trách nhiệm đối với bất kỳ sự hiểu lầm hay giải thích sai nào phát sinh từ việc sử dụng bản dịch này.
+**Tuyên bố miễn trừ trách nhiệm**:
+Tài liệu này đã được dịch bằng dịch vụ dịch thuật AI [Co-op Translator](https://github.com/Azure/co-op-translator). Mặc dù chúng tôi cố gắng đảm bảo độ chính xác, xin lưu ý rằng bản dịch tự động có thể chứa lỗi hoặc sai sót. Tài liệu gốc bằng ngôn ngữ gốc nên được coi là nguồn tin chính thức. Đối với thông tin quan trọng, nên sử dụng dịch vụ dịch thuật chuyên nghiệp bởi con người. Chúng tôi không chịu trách nhiệm về bất kỳ hiểu lầm hoặc giải thích sai nào phát sinh từ việc sử dụng bản dịch này.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

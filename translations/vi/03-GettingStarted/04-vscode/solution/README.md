@@ -1,31 +1,73 @@
-# Chạy mẫu
+# Ví dụ cấu hình VS Code
 
-Ở đây chúng tôi giả định bạn đã có mã máy chủ hoạt động. Vui lòng tìm một máy chủ từ một trong những chương trước.
+Bài học này hướng đến [đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Thiết lập mcp.json
+Cấu hình máy chủ cục bộ cho Copilot trong VS Code, rồi so sánh định dạng cũ do trình soạn thảo quản lý
+với định dạng cấu hình.
 
-Đây là một tệp bạn dùng để tham khảo, [mcp.json](../../../../../03-GettingStarted/04-vscode/solution/mcp.json).
+## Bạn sẽ học được gì
 
-Thay đổi mục server khi cần để chỉ ra đường dẫn tuyệt đối đến máy chủ của bạn bao gồm lệnh đầy đủ cần thiết để chạy.
+Thêm máy chủ stdio và kiểm tra kết quả của lệnh gọi công cụ.
 
-Trong tệp ví dụ được đề cập ở trên mục server trông như sau:
+## Điều kiện tiên quyết
+
+Sử dụng VS Code cùng Copilot và [máy chủ đầu tiên bằng TypeScript](../../01-first-server/solution/typescript/README.md)
+được xây dựng trong bản sao đầy đủ của kho lưu trữ.
+
+## Thiết lập Copilot hiện tại
+
+Tạo [máy chủ đầu tiên bằng TypeScript](../../01-first-server/solution/typescript/README.md).
+Trong phiên Copilot, chạy **MCP: Add Server**, chọn **Command (stdio)**,
+và nhập `node` theo sau là đường dẫn tuyệt đối đến tệp đã biên dịch `build/index.js`.
+Đặt tên cho máy chủ `hello-mcp` và chọn **Global** > **Copilot Global**. Yêu cầu Copilot
+sử dụng công cụ của nó `add` và kiểm tra kết quả công cụ. Xem [bài học](../README.md)
+để biết các bước đầy đủ.
+
+## Ví dụ cấu hình cũ
+
+Cấu hình dưới đây là ví dụ cũ do trình soạn thảo quản lý dành cho
+Local harness đã lỗi thời. Các mục đủ điều kiện có thể được chuyển tiếp đến Copilot, nhưng
+lời nhắc đầu vào chỉ dành cho Local trong ví dụ .NET thì không thể. Xem
+[tài liệu tham khảo về cấu hình](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+trước khi sử dụng lại.
+
+### mcp.json cũ do trình soạn thảo quản lý
+
+Đây là tệp bạn có thể dùng làm tài liệu tham khảo, [mcp.json](../../../../../03-GettingStarted/04-vscode/solution/mcp.json). Sao chép tệp vào một `.vscode` thư mục trong không gian làm việc mà bạn mở bằng VS Code.
+
+Thay đổi mục máy chủ nếu cần để trỏ đến máy chủ của bạn, bao gồm cả lệnh đầy đủ để chạy máy chủ. Hãy dùng đường dẫn tuyệt đối hoặc `${workspaceFolder}`: đường dẫn tương đối như `build/index.js` chỉ hoạt động khi không gian làm việc bạn đã mở chính là thư mục của máy chủ.
+
+Trong tệp ví dụ được nhắc đến ở trên, mục máy chủ trông như sau. Tệp giả định rằng bạn đã mở kho lưu trữ này làm không gian làm việc và khởi chạy máy chủ TypeScript từ [01-first-server](../../../../../03-GettingStarted/01-first-server/solution/typescript), vì vậy trước tiên hãy biên dịch máy chủ đó:
+
+```bash
+cd 03-GettingStarted/01-first-server/solution/typescript
+npm install
+npm run build
+```
 
 <details>
 <summary>node.js</summary>
+
 ```json
-"hello-mcp": {
-    "command": "node",
-    "args": [
-        "build/index.js"
-    ]
+{
+    "servers": {
+        "hello-mcp": {
+            "type": "stdio",
+            "command": "node",
+            "args": [
+                "${workspaceFolder}/03-GettingStarted/01-first-server/solution/typescript/build/index.js"
+            ]
+        }
+    }
 }
 ```
+
 </details>
 
 <details>
 <summary>.NET</summary>
 
-Bạn có thể phải nhập thư mục gốc kho GitHub, có thể lấy bằng lệnh, `git rev-parse --show-toplevel`.
+Bạn có thể cần nhập thư mục gốc của kho lưu trữ GitHub; có thể lấy đường dẫn này từ lệnh `git rev-parse --show-toplevel`.
 
 ```jsonc
 {
@@ -52,25 +94,45 @@ Bạn có thể phải nhập thư mục gốc kho GitHub, có thể lấy bằn
 
 </details>
 
-Điều này tương ứng với chạy một lệnh như sau: `node build/index.js`.
+Mục node.js tương ứng với việc chạy `node <repository-root>/03-GettingStarted/01-first-server/solution/typescript/build/index.js`. Mục .NET cũng hoạt động với `${workspaceFolder}` thay cho `${input:repository-root}` khi bạn đã mở kho lưu trữ làm không gian làm việc.
 
-- Thay đổi mục server này sao cho phù hợp với vị trí tệp máy chủ của bạn hoặc cần thiết để khởi động máy chủ tùy theo runtime và vị trí máy chủ mà bạn chọn.
+- Hãy sửa mục máy chủ này cho phù hợp với vị trí tệp máy chủ của bạn hoặc với những gì cần thiết để khởi chạy máy chủ, tùy theo môi trường chạy và vị trí máy chủ bạn chọn.
 
-## Sử dụng các tính năng trên máy chủ
+## Sử dụng các tính năng của máy chủ cũ
 
-- Nhấn biểu tượng `play`, khi bạn đã thêm *mcp.json* vào thư mục *./vscode*,
+- Nhấp vào biểu tượng `play` sau khi bạn thêm *mcp.json* vào thư mục *.vscode* ,
 
-    Quan sát biểu tượng công cụ thay đổi để tăng số lượng công cụ có sẵn. Biểu tượng công cụ nằm ngay trên trường chat trong GitHub Copilot.
+    Bạn sẽ thấy biểu tượng công cụ thay đổi để hiển thị số lượng công cụ khả dụng tăng lên. Biểu tượng công cụ nằm ngay phía trên ô trò chuyện trong GitHub Copilot.
 
-## Chạy một công cụ
+## Chạy công cụ trong giao diện cũ
 
-- Gõ một câu lệnh trong cửa sổ chat của bạn khớp với mô tả của công cụ. Ví dụ để kích hoạt công cụ `add` gõ điều gì đó như "add 3 to 20".
+- Nhập lời nhắc vào cửa sổ trò chuyện, phù hợp với mô tả công cụ của bạn. Ví dụ: để kích hoạt công cụ `add` hãy nhập nội dung như "cộng 3 vào 20".
 
-    Bạn sẽ thấy một công cụ được hiển thị phía trên hộp văn bản chat cho bạn chọn để chạy công cụ như hình dưới đây:
+    Bạn sẽ thấy một công cụ xuất hiện phía trên hộp văn bản trò chuyện, cho biết bạn có thể chọn để chạy công cụ như minh họa sau:
 
-    ![VS Code indicating it wanting to run a tool](../../../../../translated_images/vi/vscode-agent.d5a0e0b897331060.webp)
+    ![Giao diện trò chuyện cũ yêu cầu phê duyệt để chạy công cụ cộng.](../../../../../translated_images/vi/vscode-agent.d5a0e0b897331060.webp)
 
-    Chọn công cụ sẽ tạo ra kết quả số nói "23" nếu câu lệnh của bạn giống như ví dụ chúng tôi đã đề cập trước đó.
+    Chọn công cụ sẽ cho kết quả dạng số là "23" nếu lời nhắc của bạn giống như ví dụ trước.
+
+## Khắc phục sự cố
+
+Nếu Copilot không thể khởi động máy chủ, hãy kiểm tra xem máy chủ đã được biên dịch chưa và
+đường dẫn tuyệt đối đã cấu hình có trỏ đến `build/index.js`.
+
+## Kiểm tra mức độ hiểu bài
+
+là gì `${workspaceFolder}` trong ví dụ do trình soạn thảo quản lý? Đó là
+thư mục bạn đã mở trong VS Code, vì vậy đường dẫn máy chủ phải tương đối với thư mục đó. Cấu hình Copilot gốc sử dụng định dạng khác.
+Thư mục cấu hình Copilot gốc sử dụng định dạng khác.
+
+## Tóm tắt
+
+Thiết lập Copilot hiện tại và cấu hình cũ do trình soạn thảo quản lý sử dụng các
+định dạng khác nhau để đăng ký máy chủ.
+
+## Tiếp theo
+
+Tiếp tục với [phương thức truyền tải stdio](../../05-stdio-server/README.md).
 
 ---
 

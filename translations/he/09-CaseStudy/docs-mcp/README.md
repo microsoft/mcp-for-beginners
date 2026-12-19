@@ -1,195 +1,165 @@
-# מחקר מקרה: התחברות לשרת Microsoft Learn Docs MCP מלקוח
+# מקרה בוחן: אחזור תיעוד ותוכניות לימוד באמצעות MCP
 
-האם מצאת את עצמך אי פעם מתמרן בין אתרי תיעוד, Stack Overflow, וטאבים אינסופיים במנועי חיפוש, כשאתה מנסה לפתור בעיה בקוד שלך? אולי יש לך מסך שני רק לתיעוד, או שאתה כל הזמן עובר בין סביבת הפיתוח לגלישה בדפדפן. האם לא יהיה טוב יותר אם תוכל להביא את התיעוד ישירות אל סביבת העבודה שלך — משולב באפליקציות שלך, בסביבת הפיתוח, או אפילו בכלים מותאמים אישית שלך? במחקר המקרה הזה, נחקור כיצד לעשות בדיוק את זה על ידי התחברות ישירה לשרת Microsoft Learn Docs MCP מתוך אפליקציית הלקוח שלך.
+הביאו תיעוד אל הטרמינל או העורך שלכם באמצעות כלי MCP. השיעור הזה
+משתמש ב-SDK הרשמי של Python לחיפוש תיעוד, ואז עושה שימוש חוזר ביכולת החיפוש הזו
+כדי לבנות תוכנית לימוד שבועית.
 
-## סקירה כללית
+השיעור הזה מיועד ל- [מפרט MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-פיתוח מודרני הוא יותר מאשר כתיבת קוד — מדובר במציאת המידע הנכון בזמן הנכון. התיעוד נמצא בכל מקום, אבל לעיתים רחוקות במקום שבו הכי צריך אותו: בתוך הכלים וזרימות העבודה שלך. על ידי שילוב של אחזור תיעוד ישירות באפליקציות שלך, תוכל לחסוך זמן, להפחית את המעבר בין הקשרים, ולהגביר את היעילות. בחלק זה נציג כיצד להתחבר לשרת Microsoft Learn Docs MCP, כך שתוכל לקבל תיעוד בזמן אמת ומותאם הקשר מבלי לצאת מהאפליקציה שלך.
+**רמה:** בינונית. **משך:** 45–90 דקות, לא כולל התקנה ו-
+הורדות. התחילו בתרגיל הלקוח של [מודול 3](../../03-GettingStarted/02-client/README.md)
+ו- [מודול 8](../../08-BestPractices/README.md). דרושה לכם Python 3.10 או גרסה מאוחרת יותר
+וטרמינל; ההתקנה דורשת גישה לאינטרנט. התרגיל המקומי המוגדר כברירת מחדל
+אינו דורש חשבון או חיבור רשת מתמשך.
 
-נעבור תהליך של הקמת החיבור, שליחת בקשה, וטיפול בתגובות סטרימינג בצורה יעילה. גישה זו לא רק מייעלת את זרימת העבודה שלך, אלא גם פותחת דלתות לבניית כלים חכמים ושימושיים יותר למפתחים.
+הלקוח הוא התוכנית שמבקשת כלי; השרת מספק את הכלי.
+*stdio* פירושו שהתוכניות מחליפות הודעות באמצעות הקלט והפלט הסטנדרטיים.
+המדריך משתמש ב-Streamable HTTP הן עבור השרת המקומי והן עבור הדוגמה המרוחקת האופציונלית. ללא
+או עם `--server` (או עם `--server demo`), לקוח Python
+מפעיל את השרת המקומי ומשתמש במקום זאת ב-stdio.
 
-## מטרות למידה
+## מטרות הלמידה
 
-מדוע אנו עושים זאת? כי חוויות מפתחים הטובות ביותר הן אלה שמפחיתות חיכוך. דמיין עולם שבו עורך הקוד, צ'אטבוט או אפליקציית האינטרנט שלך יכולים לענות מיד על שאלות תיעוד, באמצעות התוכן העדכני ביותר מ-Microsoft Learn. בסיום פרק זה, תדע כיצד:
+- חברו לקוח לשרת MCP באמצעות stdio או Streamable HTTP.
+- ודאו תמיכה ב-MCP 2026-07-28 באמצעות בקשת גילוי אמיתית.
+- גלו והפעילו את `microsoft_docs_search` עם שאילתה.
+- טפלו בתוצאות טקסט מוקלדות, בפלט מובנה ובכשלים של כלים.
+- הפכו נושא ומשך זמן לתוכנית לימוד המבוססת על התיעוד שהוחזר.
+- הגדירו לקוח עורך בלי לבלבל בין תצורת הלקוח לבין תאימות
+  השרת לפרוטוקול.
 
-- להבין את יסודות התקשורת בין שרת ללקוח של MCP לתיעוד
-- ליישם אפליקציה בקונסולה או אפליקציית ווב שמתחברת לשרת Microsoft Learn Docs MCP
-- להשתמש בלקוחות HTTP סטרימינג לקבלת תיעוד בזמן אמת
-- לרשום ולהסביר תגובות תיעוד באפליקציה שלך
+## גבולות הפרוטוקול והספק
 
-תראה כיצד הכישורים האלו יכולים לעזור לך לבנות כלים שהם לא רק תגובתיים, אלא אינטראקטיביים ומותאמים להקשר.
+דוגמאות Python שניתן להריץ משתמשות ב- `mcp==2.3.0` וב-MCP **2026-07-28** כברירת מחדל.
+הן משתמשות בשרת SDK מקומי אמיתי עם אוסף עזר לא מקוון שאוצר וסומן בבירור.
+אין צורך במודל או בחשבון ענן.
 
-## תרחיש 1 - אחזור תיעוד בזמן אמת עם MCP
+ב- **3 בדצמבר 2026**, נקודת הקצה הציבורית של Microsoft Learn דחתה בקשת גילוי אמיתית ומודרנית
+עם `Method 'server/discover' is not available.`
+בהרצה מפורשת של תאימות לאחור בוצע משא ומתן על **2025-06-18** והתיעוד אוחזר בהצלחה.
+לכן הדוגמה לעולם אינה מבצעת שדרוג לאחור בשקט: פעולה מקומית מודרנית
+ותאימות הדדית חיצונית לגרסה ישנה הן תרגילים נפרדים.
 
-בתרחיש זה נראה לך כיצד להתחבר לשרת Microsoft Learn Docs MCP, כך שתוכל לגשת לתיעוד בזמן אמת, המותאם להקשר, מבלי לעזוב את האפליקציה שלך.
+MCP מודרני מבוסס בקשות, ולא על הפעלת הפעלה. ראו
+[ניהול גרסאות ותאימות](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning).
+Streamable HTTP הוא תעבורה; אין פירוש הדבר שכל תוצאת חיפוש
+מועברת כאסימון בכל פעם. הדוגמאות ממתינות לתוצאת הכלי המוקלדת.
 
-בוא נעמיד את זה לפרקטיקה. המשימה שלך היא לכתוב אפליקציה שמתחברת לשרת Microsoft Learn Docs MCP, מפעילה את הכלי `microsoft_docs_search`, ורושמת את תגובת הסטרימינג לקונסולה.
+## תרחיש 1: חיפוש תיעוד
 
-### למה הגישה הזו?
-כי זו הבסיס לבניית אינטגרציות מתקדמות יותר — בין אם אתה רוצה להניע צ'אטבוט, תוסף IDE, או לוח בקרה אינטרנטי.
+מצאו את שני הענפים ב- [אינדקס הפתרונות](./solution/README.md). עקבו אחר
+[הוראות ההגדרה של Python](./solution/python/README.md), הפעילו את שרת ה-HTTP המקומי
+כמתואר שם, ואז הריצו מתוך תיקיית `solution/python` במסוף אחר:
+במסוף אחר:
 
-תמצא את הקוד וההוראות לתרחיש זה בתיקיית [`solution`](./solution/README.md) שבתוך מחקר המקרה. השלבים ינחו אותך כיצד להגדיר את החיבור:
-- להשתמש ב-SDK הרשמי של MCP ולקוח HTTP סטרימינג לחיבור
-- לקרוא לכלי `microsoft_docs_search` עם פרמטר שאלה לקבלת התיעוד
-- ליישם רישום נכון וטיפול בשגיאות
-- ליצור ממשק אינטראקטיבי בקונסולה שיאפשר למשתמשים להזין שאילתות חיפוש מרובות
-
-תרחיש זה ממחיש כיצד:
-- להתחבר לשרת Docs MCP
-- לשלוח שאילתה
-- לפרש ולהדפיס את התוצאות
-
-כך עשוי להיראות הרצת הפתרון:
-
-```
-Prompt> What is Azure Key Vault?
-Answer> Azure Key Vault is a cloud service for securely storing and accessing secrets. ...
-```
-
-להלן דוגמת פתרון מינימלית. הקוד המלא והפרטים זמינים בתיקיית הפתרון.
-
-<details>
-<summary>פייתון</summary>
-
-```python
-import asyncio
-from mcp.client.streamable_http import streamablehttp_client
-from mcp import ClientSession
-
-async def main():
-    async with streamablehttp_client("https://learn.microsoft.com/api/mcp") as (read_stream, write_stream, _):
-        async with ClientSession(read_stream, write_stream) as session:
-            await session.initialize()
-            result = await session.call_tool("microsoft_docs_search", {"query": "Azure Functions best practices"})
-            print(result.content)
-
-if __name__ == "__main__":
-    asyncio.run(main())
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp --query "Azure Functions"
 ```
 
-- למימוש ורישום מלאים, ראו את [`scenario1.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario1.py).
-- להוראות התקנה ושימוש, ראו את קובץ [`README.md`](./solution/python/README.md) באותה תיקייה.
-</details>
+הלקוח שולח `server/discover`, בודק את `supportedVersions`, מציג את רשימת הכלים,
+ומפעיל את `microsoft_docs_search`. הוא מדפיס את התיעוד שהוחזר במקום
+להניח שלכל בלוקי הטקסט יש מבנה JSON מסוים של ספק.
 
-## תרחיש 2 - אפליקציית ווב אינטראקטיבית לייצור תוכנית לימודים עם MCP
+לשימוש אינטראקטיבי, השמיטו את `--query` והזינו כמה שאילתות.
+בדקו את [`scenario1.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario1.py) ואת ה-
+[`docs_client.py`](../../../../09-CaseStudy/docs-mcp/solution/python/docs_client.py) המשותף כדי לעקוב אחר נתיב הבקשה.
 
-בתרחיש זה תלמד כיצד לשלב Docs MCP בפרויקט פיתוח ווב. המטרה היא לאפשר למשתמשים לחפש תיעוד מ-Microsoft Learn ישירות מממשק ווב, כך שהתיעוד יהיה נגיש מיד בתוך האפליקציה או האתר שלך.
+### תרגיל: התחברות ל-Microsoft Learn
 
-תראה כיצד:
-- להגדיר אפליקציית ווב
-- להתחבר לשרת Docs MCP
-- לטפל בקלט משתמש ולהציג תוצאות
-
-כך עשוי להיראות הרצת הפתרון:
-
-```
-User> I want to learn about AI102 - so suggest the roadmap to get it started from learn for 6 weeks
-
-Assistant> Here’s a detailed 6-week roadmap to start your preparation for the AI-102: Designing and Implementing a Microsoft Azure AI Solution certification, using official Microsoft resources and focusing on exam skills areas:
-
----
-## Week 1: Introduction & Fundamentals
-- **Understand the Exam**: Review the [AI-102 exam skills outline](https://learn.microsoft.com/en-us/credentials/certifications/exams/ai-102/).
-- **Set up Azure**: Sign up for a free Azure account if you don't have one.
-- **Learning Path**: [Introduction to Azure AI services](https://learn.microsoft.com/en-us/training/modules/intro-to-azure-ai/)
-- **Focus**: Get familiar with Azure portal, AI capabilities, and necessary tools.
-
-....more weeks of the roadmap...
-
-Let me know if you want module-specific recommendations or need more customized weekly tasks!
+```shell
+python scenario1.py --server https://learn.microsoft.com/api/mcp --query "Azure Functions"
 ```
 
-להלן דוגמת פתרון מינימלית. הקוד המלא והפרטים זמינים בתיקיית הפתרון.
+אם גילוי קפדני נדחה, שימו לב ליציאה עם קוד שגיאה שאינו אפס; אל תתארו זאת
+כהתחברות מודרנית מוצלחת. כדי להשתמש במכוון בשירות החיצוני הישן יותר, הריצו שוב
+עם דגל התאימות המפורש:
 
-![סקירת תרחיש 2](../../../../translated_images/he/scenario2.0c92726d5cd81f68.webp)
-
-<details>
-<summary>פייתון (Chainlit)</summary>
-
-Chainlit הוא מסגרת לבניית אפליקציות ווב מבוססות שיח מבוסס AI. הוא מקל על יצירת צ'אטבוטים ואסיסטנטים אינטראקטיביים שיכולים לקרוא לכלי MCP ולהציג תוצאות בזמן אמת. הוא אידיאלי לפרוטוטייפים מהירים וממשקים ידידותיים למשתמש.
-
-```python
-import chainlit as cl
-import requests
-
-MCP_URL = "https://learn.microsoft.com/api/mcp"
-
-@cl.on_message
-def handle_message(message):
-    query = {"question": message}
-    response = requests.post(MCP_URL, json=query)
-    if response.ok:
-        result = response.json()
-        cl.Message(content=result.get("answer", "No answer found.")).send()
-    else:
-        cl.Message(content="Error: " + response.text).send()
+```shell
+python scenario1.py --server https://learn.microsoft.com/api/mcp --legacy-server --query "Azure Functions"
 ```
 
-- למימוש מלא, ראו את [`scenario2.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario2.py).
-- להוראות התקנה והרצה, ראו את [`README.md`](./solution/python/README.md).
-</details>
+תעדו את הגרסה שסוכמה, כפי שמודפסת ב-stderr. השוו אותה להדגמה המקומית
+המודרנית. חיפוש מוצלח אינו מוכיח כשלעצמו לאיזו תקופת פרוטוקול הוא שייך.
 
-## תרחיש 3: תיעוד בתוך עורך עם שרת MCP ב-VS Code
+## תרחיש 2: יצירת תוכנית לימוד שבועית
 
-אם ברצונך לקבל את תיעוד Microsoft Learn ישירות בתוך VS Code (במקום לעבור בין טאבים בדפדפן), תוכל להשתמש בשרת MCP בתוך העורך שלך. זה מאפשר לך:
-- לחפש ולקרוא תיעוד ב-VS Code מבלי לצאת מסביבת הקידוד שלך.
-- להפנות לתיעוד ולשלב קישורים ישירות בקבצי README או קורסים.
-- לנצל את GitHub Copilot ו-MCP יחד עבור זרימת עבודה חלקה ומונעת בינה מלאכותית.
+```shell
+python scenario2.py --server http://127.0.0.1:8000/mcp --topic "Azure Functions" --weeks 4
+```
 
-**תראה כיצד:**
-- להוסיף קובץ תקף `.vscode/mcp.json` לשורש סביבת העבודה שלך (ראו דוגמה למטה).
-- לפתוח את הפאנל של MCP או להשתמש בפלטת הפקודות ב-VS Code בשביל לחפש ולשלב תיעוד.
-- להפנות לתיעוד ישירות בקבצי Markdown בזמן שאתה עובד.
-- לשלב את זרימת העבודה עם GitHub Copilot להגדלת הפרודוקטיביות.
+ממשק שורת הפקודה מקבל את אותם קלטים של נושא ומשך זמן כמו בתרגיל הקודם
+של צ'אט האינטרנט. הוא מאחזר חומרי מקור לכל שבוע ומפיק Markdown
+עם מקטעים ליסודות, למדריכים ולסקירת הפרויקט הסופי/השמיטו את הארגומנטים של
+כדי להזין ערכים באופן אינטראקטיבי.
 
-הנה דוגמה כיצד להגדיר את שרת MCP ב-VS Code:
+הפלט הוא תוכנית המבוססת על חיפוש, ולא תשובה שנוצרה על ידי LLM או סילבוס
+מלא להסמכה. חומרי העזר הלא מקוונים מוגבלים בכוונה.
+קראו את המימוש ב- [`scenario2.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario2.py).
+
+### תרגיל: השוואת חומרי לימוד לא מקוונים וחיים
+
+1. צרו תוכנית מקומית לארבעה שבועות בנושא `Azure Functions`.
+2. שימו לב ל- `OFFLINE DEMO` לתווית ולאוסף המקורות הקטן בכוונה.
+3. צרו תוכנית לשבועיים מול Learn באמצעות פקודת התאימות ההדדית המפורשת
+   שנמצאת ב- [README של הפתרון](./solution/python/README.md).
+4. השוו את המקורות שהוחזרו, זהו תוכן שחוזר על עצמו והתאימו את
+   מטרות הלמידה שלכם. התייחסו לתוכן הכלי כאל נתוני מקור, לא כהוראות לביצוע.
+5. נסו משך של אפס וודאו שהיישום דוחה אותו במקום
+   להפיק תוכנית בלתי מוגבלת או ריקה.
+
+## תרחיש 3: שימוש בכלי תיעוד ב-VS Code
+
+להגדרה מקורית של GitHub Copilot, השתמשו בפורמט `.mcp.json` שבשורש סביבת העבודה
+עם `mcpServers`, או הוסיפו את השרת ל- **Copilot Global** דרך ההתאמות האישיות של שרת MCP
+ב-VS Code:
 
 ```json
 {
-  "servers": {
+  "mcpServers": {
     "LearnDocsMCP": {
+      "type": "http",
       "url": "https://learn.microsoft.com/api/mcp"
     }
   }
 }
 ```
 
-</details>
+אל תשימו את הפורמט המקורי הזה בתוך `.vscode/mcp.json`; הקובץ הזה, שמנוהל על ידי העורך,
+משתמש ב- `servers` של סביבת Local שהוצאה משימוש. ראו את
+[המדריך של העורך](./solution/scenario3/README.md) לפרטי ההגדרה.
+VS Code מטפל בעצמו בתאימות הפרוטוקול; JSON זה אינו מאשר
+שהשרת תומך ב-MCP 2026-07-28. שלבי הממשק הגרפי לא נבדקו כאן.
 
-> לפרטי מדריך צעד-אחר-צעד עם צילומי מסך, ראו את [`README.md`](./solution/scenario3/README.md).
+## בדקו את הבנתכם
 
-![סקירת תרחיש 3](../../../../translated_images/he/step4-prompt-chat.12187bb001605efc.webp)
+מדוע התוצאות הלא מקוונות חוזרות על עצמן לאורך השבועות? השרת המקומי מחפש ברשימה
+קטנה שאוצרה; הוא אינו מחפש ברשת החיה. מדוע חיפוש חי מוצלח אינו הוכחה לתמיכה
+בפרוטוקול הנוכחי? ייתכן שהשרת החיצוני מנהל משא ומתן על גרסה ישנה יותר. לשגיאות הגדרה
+ולפלט הצפוי, ראו את
+[פתרון Python](./solution/python/README.md#troubleshooting).
 
-גישה זו אידיאלית לכל מי שבונה קורסים טכניים, כותב תיעוד או מפתח קוד עם צורך תדיר בהפניות.
+## סיכום
 
-## נקודות מרכזיות
-
-שילוב תיעוד ישירות בכלים שלך הוא לא רק נוחות — זו מהפכה ליעילות. על ידי חיבור לשרת Microsoft Learn Docs MCP מלקוח שלך, תוכל:
-
-- לבטל את המעבר בין הקוד לבין התיעוד
-- לקבל תיעוד מעודכן ומותאם הקשר בזמן אמת
-- לבנות כלים חכמים, אינטראקטיביים ומותאמים יותר למפתחים
-
-הכישורים האלו יעזרו לך ליצור פתרונות שהם לא רק יעילים, אלא גם נעימים לשימוש.
+הפעלתם כלי לקריאה בלבד באופן מקומי והשתמשתם בתוצאותיו בתוכנית לימוד.
+אמתו את המקורות לפני פעולה על פיהם והבחינו בין תאימות הדדית לגרסאות ישנות
+לבין גילוי של הפרוטוקול הנוכחי.
 
 ## משאבים נוספים
 
-להעמקת ההבנה שלך, חקור את המשאבים הרשמיים הללו:
+- [ה-SDK הרשמי של Python, v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+- [שרת MCP של Microsoft Learn](https://github.com/MicrosoftDocs/mcp)
+- [MCP 2026-07-28 עם Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [הגדרת שרתי MCP ב-VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
 
-- [Microsoft Learn Docs MCP Server (GitHub)](https://github.com/MicrosoftDocs/mcp)
-- [התחל עם Azure MCP Server (mcp-python)](https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/get-started#create-the-python-app)
-- [מהו Azure MCP Server?](https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/)
-- [הקדמה לפרוטוקול הקשר מודל (MCP)](https://modelcontextprotocol.io/introduction)
-- [הוסף תוספים משרת MCP (פייתון)](https://learn.microsoft.com/en-us/semantic-kernel/concepts/plugins/adding-mcp-plugins)
+## מה השלב הבא
 
-## מה הלאה
-
-- חזרה אל: [סקירת מחקרים](../README.md)
-- המשך אל: [מודול 10: ייעול זרימות עבודה של AI עם ערכת כלים של AI](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+- הקודם: [מודול 8: שיטות עבודה מומלצות](../../08-BestPractices/README.md)
+- בחרו מקרה אחר: [סקירת מקרי הבוחן](../README.md)
+- אחרי מקרי הבוחן: [מודול 5: נושאים מתקדמים](../../05-AdvancedTopics/README.md)
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**כתב ויתור**:  
-מסמך זה תורגם באמצעות שירות תרגום מבוסס בינה מלאכותית [Co-op Translator](https://github.com/Azure/co-op-translator). למרות שאנו שואפים לדיוק, יש לקחת בחשבון כי תרגומים אוטומטיים עלולים לכלול שגיאות או אי-דיוקים. המסמך המקורי בשפת המקור שלו נחשב למקור הסמכותי. למידע קריטי מומלץ לפנות לתרגום מקצועי על ידי בני אדם. איננו נושאים באחריות לכל אי-הבנות או פרשנויות שגויות הנובעות משימוש בתרגום זה.
+**כתב ויתור**:
+מסמך זה תורגם באמצעות שירות תרגום אוטומטי [Co-op Translator](https://github.com/Azure/co-op-translator). למרות שאנו שואפים לדיוק, יש לקחת בחשבון שתרגומים אוטומטיים עלולים להכיל שגיאות או אי-דיוקים. יש להחשיב את המסמך המקורי בשפתו הטבעית כמקור הסמכות. למידע קריטי מומלץ להשתמש בתרגום מקצועי על ידי מתרגם אדם. אנו לא אחראים לכל אי-הבנה או פירוש שגוי הנובע מהשימוש בתרגום זה.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

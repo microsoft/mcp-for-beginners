@@ -1,192 +1,246 @@
-# Sử dụng một server từ tiện ích AI Toolkit cho Visual Studio Code
+# Sử dụng máy chủ với Microsoft Foundry Toolkit cho Visual Studio Code
 
-Khi bạn xây dựng một tác nhân AI, không chỉ là tạo ra các phản hồi thông minh; mà còn là cung cấp cho tác nhân khả năng thực hiện hành động. Đó chính là lúc Giao thức Ngữ cảnh Mô hình (Model Context Protocol - MCP) phát huy tác dụng. MCP giúp các tác nhân truy cập các công cụ và dịch vụ bên ngoài một cách đồng nhất. Hãy tưởng tượng nó như việc bạn cắm tác nhân của mình vào một hộp công cụ mà nó có thể *thực sự* sử dụng.
+Bài học này sử dụng [đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Giả sử bạn kết nối một tác nhân với server MCP máy tính của bạn. Bất ngờ, tác nhân có thể thực hiện các phép toán chỉ bằng cách nhận một lời nhắc như "47 nhân 89 bằng bao nhiêu?" — không cần phải lập trình cứng logic hay xây dựng API tùy chỉnh.
+**Cấp độ:** Cơ bản; tùy chọn. **Thời lượng dự kiến:** 45–90 phút, chưa tính
+thời gian thiết lập. **Điều kiện tiên quyết:** [Máy chủ đầu tiên của bạn](../01-first-server/README.md).
+
+**Lộ trình tùy chọn:** Từ [máy chủ đầu tiên của bạn](../01-first-server/README.md);
+sau đó quay lại [lộ trình học tập](../README.md#your-learning-path).
+
+Khi xây dựng tác tử AI, không chỉ là tạo ra những phản hồi thông minh; bạn còn cần giúp tác tử có khả năng thực hiện hành động. Đó là lúc Model Context Protocol (MCP) phát huy tác dụng. MCP giúp tác tử dễ dàng truy cập các công cụ và dịch vụ bên ngoài theo cách nhất quán. Hãy hình dung như bạn đang cắm tác tử vào một hộp công cụ mà nó có thể *thực sự* sử dụng.
+Đây chỉ là phép so sánh, không phải sản phẩm Microsoft Foundry Toolbox; xem
+[Toolkit, Toolbox và cầu nối](#toolkit-vs-toolbox-vs-bridge).
+
+Giả sử bạn kết nối một tác tử với máy chủ MCP máy tính. Tác tử của bạn lập tức có thể thực hiện phép tính chỉ bằng cách nhận lời nhắc như “47 nhân 89 bằng bao nhiêu?”—không cần viết cứng logic hay xây dựng API tùy chỉnh.
 
 ## Tổng quan
 
-Bài học này đề cập đến cách kết nối một server MCP máy tính với tác nhân bằng tiện ích [AI Toolkit](https://aka.ms/AIToolkit) trong Visual Studio Code, cho phép tác nhân của bạn thực hiện các phép toán như cộng, trừ, nhân, chia qua ngôn ngữ tự nhiên.
+Bài học này hướng dẫn cách kết nối máy chủ MCP máy tính với một tác tử bằng
+[Microsoft Foundry Toolkit cho Visual Studio Code](https://aka.ms/AIToolkit),
+để tác tử có thể thực hiện các phép tính thông qua ngôn ngữ tự nhiên.
 
-AI Toolkit là một tiện ích mạnh mẽ cho Visual Studio Code giúp đơn giản hóa việc phát triển tác nhân. Kỹ sư AI dễ dàng xây dựng ứng dụng AI bằng cách phát triển và thử nghiệm các mô hình AI tạo sinh—cả trên máy cục bộ hoặc trên đám mây. Tiện ích hỗ trợ hầu hết các mô hình tạo sinh lớn hiện nay.
+Microsoft Foundry Toolkit đơn giản hóa việc phát triển và kiểm thử các ứng dụng AI tạo sinh
+với các mô hình chạy cục bộ và được lưu trữ trên đám mây.
 
-*Lưu ý*: AI Toolkit hiện hỗ trợ Python và TypeScript.
+*Lưu ý*: Toolkit hiện hỗ trợ các mẫu MCP bằng Python và TypeScript.
+
+## Toolkit, Toolbox và cầu nối
+
+Ba tên gọi tương tự nhưng mang ý nghĩa khác nhau
+([bảng thuật ngữ](../../00-Introduction/glossary.md#foundry-toolkit)).
+
+| Tên | Nó là gì | Sử dụng khi | Tìm hiểu thêm |
+| --- | --- | --- | --- |
+| **Foundry Toolkit** | Tiện ích mở rộng VS Code, được sử dụng trong bài học này | Bạn phát triển tác tử và máy chủ MCP trong trình soạn thảo | [Tổng quan về Toolkit](https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/get-started-projects-visual-studio-code) |
+| **Foundry Toolbox** | Điểm cuối MCP được quản lý trong dự án Foundry, dành cho nhiều công cụ: máy chủ MCP, OpenAPI, A2A, tìm kiếm web, v.v. | Nhiều tác tử cần chung một điểm cuối được quản trị; cần Azure (tài nguyên trả phí) | [Tổng quan về Toolbox](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview) |
+| **Cầu nối MCP** | Một mẫu hình trong khóa học: mã máy chủ của bạn cung cấp công cụ MCP cho tác tử Foundry dưới dạng công cụ hàm | Bạn muốn mã của mình phê duyệt và thực thi từng lệnh gọi | [Bài 5.13](../../05-AdvancedTopics/mcp-foundry-agent-integration/README.md) và [gọi hàm](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/function-calling) |
+
+Toolkit có thể tạo mã khởi đầu cho một toolbox. Công cụ Toolbox được đánh dấu
+`require_approval=always` không chặn `tools/call`, vì vậy mã của tác tử phải
+[hỏi người dùng trước](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/use-toolbox-hosted-agent#enforce-tool-approval).
+
+> **Lưu ý về giao thức:** Khả năng tương thích của Toolbox với MCP 2026-07-28 chưa được
+> kiểm thử; khóa học này không đưa ra tuyên bố nào về khả năng tương thích. Theo dõi vấn đề này tại
+> [#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334).
 
 ## Mục tiêu học tập
 
-Sau khi hoàn thành bài học này, bạn sẽ có khả năng:
+Khi kết thúc bài học này, bạn sẽ có thể:
 
-- Sử dụng một server MCP qua AI Toolkit.
-- Cấu hình tác nhân để nó có thể khám phá và sử dụng các công cụ do server MCP cung cấp.
-- Sử dụng các công cụ MCP qua ngôn ngữ tự nhiên.
+- Sử dụng máy chủ MCP với Microsoft Foundry Toolkit.
+- Cấu hình tác tử để phát hiện và sử dụng các công cụ do máy chủ MCP cung cấp.
+- Sử dụng các công cụ MCP thông qua ngôn ngữ tự nhiên.
 
 ## Cách tiếp cận
 
-Đây là cách chúng ta cần tiếp cận ở mức độ tổng quan:
+Sau đây là cách tiếp cận tổng quát:
 
-- Tạo một tác nhân và định nghĩa lời nhắc hệ thống của nó.
-- Tạo một server MCP với các công cụ máy tính.
-- Kết nối Trình xây dựng tác nhân với server MCP.
-- Thử nghiệm việc gọi công cụ của tác nhân qua ngôn ngữ tự nhiên.
+- Tạo một tác tử và xác định lời nhắc hệ thống cho tác tử.
+- Tạo máy chủ MCP có các công cụ máy tính.
+- Kết nối Agent Builder với máy chủ MCP.
+- Kiểm thử việc gọi công cụ của tác tử thông qua ngôn ngữ tự nhiên.
 
-Tuyệt vời, bây giờ khi đã hiểu quy trình, hãy cấu hình một tác nhân AI để tận dụng công cụ bên ngoài qua MCP, nâng cao khả năng của nó!
+Tuyệt, giờ khi đã hiểu quy trình, hãy cấu hình một tác tử AI để tận dụng các công cụ bên ngoài thông qua MCP, qua đó nâng cao khả năng của tác tử!
 
-## Yêu cầu trước
+## Điều kiện tiên quyết
 
 - [Visual Studio Code](https://code.visualstudio.com/)
-- [AI Toolkit cho Visual Studio Code](https://aka.ms/AIToolkit)
+- [Microsoft Foundry Toolkit cho Visual Studio Code](https://aka.ms/AIToolkit)
+- Python 3.13.17 và một dự án Microsoft Foundry có triển khai mô hình.
+  Các yêu cầu mô hình có thể phát sinh chi phí.
 
-## Bài tập: Sử dụng một server
+## Bài thực hành: Sử dụng máy chủ
 
-> [!WARNING]
-> Lưu ý dành cho người dùng macOS. Chúng tôi hiện đang điều tra một lỗi ảnh hưởng đến việc cài đặt phụ thuộc trên macOS. Do đó, người dùng macOS sẽ không thể hoàn thành hướng dẫn này vào lúc này. Chúng tôi sẽ cập nhật hướng dẫn ngay khi có bản sửa lỗi. Cảm ơn bạn đã kiên nhẫn và thông cảm!
+Trong bài thực hành này, bạn sẽ xây dựng, chạy và cải tiến một tác tử AI với các công cụ từ
+máy chủ MCP bên trong Visual Studio Code bằng Microsoft Foundry Toolkit.
 
-Trong bài tập này, bạn sẽ xây dựng, chạy và nâng cấp một tác nhân AI với các công cụ từ server MCP bên trong Visual Studio Code bằng AI Toolkit.
+### -0- Bước chuẩn bị, thêm triển khai Microsoft Foundry GPT-5.1
 
-### -0- Bước đầu, thêm mô hình OpenAI GPT-4o vào My Models
+Tạo tài nguyên Microsoft Foundry, triển khai **GPT-5.1**, và thêm phần triển khai
+vào **My Models**. Xem lại
+[lịch ngừng cung cấp mô hình](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+khi chọn một triển khai.
 
-Bài tập sử dụng mô hình **GPT-4o**. Mô hình nên được thêm vào **My Models** trước khi tạo tác nhân.
+1. Mở **Microsoft Foundry Toolkit** từ **Thanh hoạt động**.
+1. Trong mục **Danh mục** chọn **Mô hình** để mở **Danh mục mô hình**. Chọn **Mô hình** sẽ mở **Danh mục mô hình** trong một tab trình soạn thảo mới.
+1. Kết nối dự án Microsoft Foundry của bạn và chọn phần triển khai **GPT-5.1** .
+1. Nhấp vào **+ Thêm** để thêm phần triển khai vào danh sách **My Models** .
+1. Trong **Thanh hoạt động**, xác nhận rằng phần triển khai xuất hiện trong danh sách.
 
-![Ảnh chụp màn hình giao diện chọn mô hình trong tiện ích AI Toolkit của Visual Studio Code. Tiêu đề ghi "Tìm mô hình phù hợp cho giải pháp AI của bạn" kèm phụ đề khuyến khích người dùng khám phá, thử nghiệm và triển khai mô hình AI. Dưới "Popular Models," có sáu thẻ mô hình: DeepSeek-R1 (được lưu trữ trên GitHub), OpenAI GPT-4o, OpenAI GPT-4.1, OpenAI o1, Phi 4 Mini (CPU - Nhỏ, Nhanh), và DeepSeek-R1 (được lưu trữ trên Ollama). Mỗi thẻ có tùy chọn “Add” và “Try in Playground”.](../../../../translated_images/vi/aitk-model-catalog.2acd38953bb9c119.webp)
+### -1- Tạo tác tử
 
-1. Mở tiện ích **AI Toolkit** từ **Activity Bar**.
-1. Trong phần **Catalog**, chọn **Models** để mở **Model Catalog**. Việc chọn **Models** sẽ mở **Model Catalog** trong tab trình soạn thảo mới.
-1. Trong thanh tìm kiếm của **Model Catalog**, nhập **OpenAI GPT-4o**.
-1. Bấm **+ Add** để thêm mô hình vào danh sách **My Models**. Đảm bảo bạn chọn mô hình **Hosted by GitHub**.
-1. Ở **Activity Bar**, xác nhận mô hình **OpenAI GPT-4o** xuất hiện trong danh sách.
+Trình tạo **Agent (Prompt) Builder** cho phép bạn tạo và tùy chỉnh các tác tử AI của riêng mình. Trong phần này, bạn sẽ tạo một tác tử mới và gán một mô hình để xử lý cuộc hội thoại.
 
-### -1- Tạo một tác nhân
+1. Mở **Microsoft Foundry Toolkit** từ **Thanh hoạt động**.
+1. Trong mục **Công cụ** chọn **Agent (Prompt) Builder**. Chọn **Agent (Prompt) Builder** sẽ mở **Agent (Prompt) Builder** trong một tab trình soạn thảo mới.
+1. Nhấp vào nút **+ New Agent** . Tiện ích mở rộng sẽ khởi chạy trình hướng dẫn thiết lập qua **Bảng lệnh**.
+1. Nhập tên **Calculator Agent** rồi nhấn **Enter**.
+1. Trong **Agent (Prompt) Builder**, hãy chọn phần triển khai Foundry **GPT-5.1** của bạn.
 
-**Agent (Prompt) Builder** cho phép bạn tạo và tùy chỉnh các tác nhân AI của riêng bạn. Trong phần này, bạn sẽ tạo tác nhân mới và gán mô hình để điều khiển cuộc hội thoại.
+### -2- Tạo lời nhắc hệ thống cho tác tử
 
-![Ảnh chụp màn hình giao diện "Calculator Agent" trong tiện ích AI Toolkit của Visual Studio Code. Bảng bên trái chọn mô hình "OpenAI GPT-4o (qua GitHub)." Lời nhắc hệ thống ghi "Bạn là một giáo sư đại học dạy toán," và lời nhắc người dùng là "Giải thích cho tôi phương trình Fourier theo cách đơn giản." Các tùy chọn khác gồm nút thêm công cụ, bật MCP Server, và chọn kết quả có cấu trúc. Nút “Run” màu xanh phía dưới. Bảng bên phải, dưới "Get Started with Examples," liệt kê ba tác nhân mẫu: Web Developer (với MCP Server, Bộ đơn giản hóa cấp hai, và Trình giải mã giấc mơ, kèm mô tả ngắn về chức năng).](../../../../translated_images/vi/aitk-agent-builder.901e3a2960c3e477.webp)
+Sau khi tạo khung tác tử, đã đến lúc xác định tính cách và mục đích của tác tử. Trong phần này, bạn sẽ dùng tính năng **Generate system prompt** để mô tả hành vi dự kiến của tác tử—trong trường hợp này là tác tử máy tính—và yêu cầu mô hình viết lời nhắc hệ thống cho bạn.
 
-1. Mở tiện ích **AI Toolkit** từ **Activity Bar**.
-1. Trong phần **Tools**, chọn **Agent (Prompt) Builder**. Việc chọn **Agent (Prompt) Builder** sẽ mở tab trình soạn thảo mới.
-1. Bấm nút **+ New Agent**. Tiện ích sẽ khởi động trình hướng dẫn cấu hình qua **Command Palette**.
-1. Nhập tên **Calculator Agent** và nhấn **Enter**.
-1. Trong **Agent (Prompt) Builder**, tại trường **Model**, chọn mô hình **OpenAI GPT-4o (via GitHub)**.
+1. Trong mục **Lời nhắc** nhấp vào nút **Generate system prompt** . Nút này mở trình tạo lời nhắc, sử dụng AI để tạo lời nhắc hệ thống cho tác tử.
+1. Trong cửa sổ **Generate a prompt** nhập nội dung sau: `You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result.`
+1. Nhấp vào nút **Generate** . Một thông báo sẽ xuất hiện ở góc dưới bên phải để xác nhận lời nhắc hệ thống đang được tạo. Khi tạo xong, lời nhắc sẽ xuất hiện trong trường **System prompt** của **Agent (Prompt) Builder**.
+1. Xem lại **System prompt** và chỉnh sửa nếu cần.
 
-### -2- Tạo lời nhắc hệ thống cho tác nhân
+### -3- Tạo máy chủ MCP
 
-Khi tác nhân đã được tạo, đã đến lúc định hình cá tính và mục đích của nó. Trong phần này, bạn sẽ sử dụng tính năng **Generate system prompt** để mô tả hành vi dự kiến của tác nhân—ở đây, là tác nhân máy tính—và để mô hình giúp bạn viết lời nhắc hệ thống.
+Giờ đây bạn đã xác định lời nhắc hệ thống cho tác tử—định hướng hành vi và phản hồi của tác tử—đã đến lúc trang bị cho tác tử các khả năng thiết thực. Trong phần này, bạn sẽ tạo một máy chủ MCP máy tính với các công cụ thực hiện phép cộng, trừ, nhân và chia. Máy chủ này sẽ giúp tác tử thực hiện các phép tính theo thời gian thực để đáp lại lời nhắc bằng ngôn ngữ tự nhiên.
 
-![Ảnh chụp màn hình giao diện "Calculator Agent" trong AI Toolkit cho Visual Studio Code với cửa sổ modal mở tiêu đề "Generate a prompt." Modal giải thích có thể tạo mẫu lời nhắc bằng cách cung cấp thông tin cơ bản và có hộp văn bản với mẫu lời nhắc: "You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result." Dưới hộp văn bản có các nút "Close" và "Generate." Phía sau modal, phần cấu hình tác nhân hiển thị mô hình "OpenAI GPT-4o (via GitHub)" đã chọn và các trường lời nhắc hệ thống và người dùng.](../../../../translated_images/vi/aitk-generate-prompt.ba9e69d3d2bbe2a2.webp)
+![Ảnh chụp màn hình phần dưới của giao diện Calculator Agent trong Microsoft Foundry Toolkit cho Visual Studio Code.](../../../../translated_images/vi/aitk-add-mcp-server.9742cfddfe808353.webp)
 
-1. Trong phần **Prompts**, bấm nút **Generate system prompt**. Nút này mở trình tạo lời nhắc sử dụng AI để tạo lời nhắc hệ thống cho tác nhân.
-1. Trong cửa sổ **Generate a prompt**, nhập: `You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result.`
-1. Bấm nút **Generate**. Một thông báo sẽ hiện ở góc dưới bên phải xác nhận lời nhắc đang được tạo. Khi hoàn thành, lời nhắc sẽ xuất hiện trong trường **System prompt** của **Agent (Prompt) Builder**.
-1. Xem lại lời nhắc **System prompt** và chỉnh sửa nếu cần.
+Microsoft Foundry Toolkit có các mẫu để tạo máy chủ MCP. Chúng ta sẽ
+dùng mẫu Python cho máy chủ MCP máy tính.
 
-### -3- Tạo một server MCP
+Trong bài thực hành cục bộ này, hãy chỉ liên kết máy chủ với loopback. Không gửi thông tin nhạy cảm
+trong lời nhắc hoặc chia sẻ thông tin xác thực; nhà cung cấp mô hình sẽ nhận được các lời nhắc.
 
-Giờ bạn đã định nghĩa lời nhắc hệ thống cho tác nhân—hướng dẫn hành vi và phản hồi của nó—đã đến lúc trang bị cho tác nhân những khả năng thực tế. Trong phần này, bạn sẽ tạo một server MCP máy tính với các công cụ thực hiện các phép tính cộng, trừ, nhân, chia. Server này cho phép tác nhân thực hiện phép toán thời gian thực dựa trên lời nhắc ngôn ngữ tự nhiên.
+*Lưu ý*: Toolkit hiện hỗ trợ các mẫu MCP bằng Python và TypeScript.
 
-![Ảnh chụp màn hình phần dưới của giao diện Calculator Agent trong AI Toolkit cho Visual Studio Code. Hiển thị thực đơn có thể mở rộng cho “Tools” và “Structure output,” cùng với menu thả xuống “Choose output format” đặt thành “text.” Bên phải có nút “+ MCP Server” để thêm một server Model Context Protocol. Có biểu tượng hình ảnh giả lập trên phần Tools.](../../../../translated_images/vi/aitk-add-mcp-server.9742cfddfe808353.webp)
-
-AI Toolkit được trang bị các mẫu để dễ dàng tạo server MCP của riêng bạn. Chúng ta sẽ dùng mẫu Python để tạo server MCP máy tính.
-
-*Lưu ý*: AI Toolkit hiện hỗ trợ Python và TypeScript.
-
-1. Trong phần **Tools** của **Agent (Prompt) Builder**, bấm nút **+ MCP Server**. Tiện ích sẽ khởi động trình hướng dẫn cấu hình qua **Command Palette**.
+1. Trong mục **Công cụ** của **Agent (Prompt) Builder**, nhấp vào nút **+ MCP Server** . Tiện ích mở rộng sẽ khởi chạy trình hướng dẫn thiết lập qua **Bảng lệnh**.
 1. Chọn **+ Add Server**.
 1. Chọn **Create a New MCP Server**.
-1. Chọn mẫu **python-weather**.
-1. Chọn **Default folder** để lưu mẫu server MCP.
-1. Nhập tên server: **Calculator**
-1. Một cửa sổ Visual Studio Code mới sẽ mở. Chọn **Yes, I trust the authors**.
-1. Sử dụng terminal (**Terminal** > **New Terminal**), tạo môi trường ảo: `python -m venv .venv`
-1. Kích hoạt môi trường ảo qua terminal:
-    1. Windows - `.venv\Scripts\activate`
+1. Chọn **python-weather** làm mẫu.
+1. Chọn **Thư mục mặc định** để lưu mẫu máy chủ MCP.
+1. Nhập tên máy chủ sau: **Calculator**
+1. Một cửa sổ Visual Studio Code mới sẽ mở ra. Chọn **Yes, I trust the authors**.
+1. Dùng terminal (**Terminal** > **New Terminal**), tạo môi trường ảo: `python -m venv .venv`
+1. Dùng terminal để kích hoạt môi trường ảo:
+    1. Windows PowerShell - `.\.venv\Scripts\Activate.ps1`
     1. macOS/Linux - `source .venv/bin/activate`
-1. Cài đặt các phụ thuộc qua terminal: `pip install -e .[dev]`
-1. Trong giao diện **Explorer** của **Activity Bar**, mở rộng thư mục **src** và chọn **server.py** để mở file trong trình soạn thảo.
-1. Thay thế mã trong file **server.py** bằng đoạn mã sau và lưu lại:
+1. Mở **pyproject.toml** và đảm bảo rằng phần phụ thuộc được ghim vào SDK Python phiên bản 2.x được dùng trong bài học này: `mcp` của bài học này: `"mcp[cli]>=2.3.0,<3"`.
+1. Dùng terminal để cài đặt các phần phụ thuộc: `pip install -e .[dev]`
+1. Trong chế độ xem **Explorer** của **Thanh hoạt động**, mở rộng thư mục **src** và chọn **server.py** để mở tệp trong trình soạn thảo.
+1. Thay mã trong tệp **server.py** bằng nội dung sau rồi lưu:
 
     ```python
-    """
-    Sample MCP Calculator Server implementation in Python.
+    """Calculator tools for an MCP server."""
 
-    
-    This module demonstrates how to create a simple MCP server with calculator tools
-    that can perform basic arithmetic operations (add, subtract, multiply, divide).
-    """
-    
-    from mcp.server.fastmcp import FastMCP
-    
-    server = FastMCP("calculator")
-    
+    from mcp.server import MCPServer
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    server = MCPServer("calculator")
+
     @server.tool()
     def add(a: float, b: float) -> float:
         """Add two numbers together and return the result."""
         return a + b
-    
+
     @server.tool()
     def subtract(a: float, b: float) -> float:
         """Subtract b from a and return the result."""
         return a - b
-    
+
     @server.tool()
     def multiply(a: float, b: float) -> float:
         """Multiply two numbers together and return the result."""
         return a * b
-    
+
     @server.tool()
     def divide(a: float, b: float) -> float:
-        """
-        Divide a by b and return the result.
-        
-        Raises:
-            ValueError: If b is zero
-        """
+        """Divide a by b, or raise ToolError if b is zero."""
         if b == 0:
-            raise ValueError("Cannot divide by zero")
+            raise ToolError("Cannot divide by zero")
         return a / b
     ```
 
-### -4- Chạy tác nhân với server MCP máy tính
+1. Mở **src/\_\_init\_\_.py**. Trong mcp 2.x, `host` và `port` được truyền vào `server.run()` thay vì được thiết lập trên `server.settings`. Nếu mẫu có chứa `server.settings.port = port` và `server.settings.host = "127.0.0.1"`, hãy xóa hai dòng đó và thay đổi lệnh gọi `server.run(...)` trong cùng nhánh để máy chủ sử dụng truyền tải Streamable HTTP (điểm cuối `/mcp`) thay cho truyền tải SSE đã lỗi thời:
 
-Giờ tác nhân của bạn đã có công cụ, đã đến lúc sử dụng chúng! Trong phần này, bạn sẽ gửi lời nhắc đến tác nhân để kiểm tra và xác thực xem tác nhân có sử dụng công cụ phù hợp từ server MCP máy tính hay không.
+    ```python
+    server.run(transport="streamable-http", host="127.0.0.1", port=port, stateless_http=True)
+    ```
 
-![Ảnh chụp màn hình giao diện Calculator Agent trong AI Toolkit cho Visual Studio Code. Bên trái, dưới “Tools,” server MCP tên local-server-calculator_server được thêm vào với bốn công cụ khả dụng: add, subtract, multiply và divide. Một huy hiệu cho biết có bốn công cụ hoạt động. Phần “Structure output” đang thu gọn và nút "Run" màu xanh. Bên phải, dưới “Model Response,” tác nhân gọi các công cụ multiply và subtract với đầu vào lần lượt {"a": 3, "b": 25} và {"a": 75, "b": 20}. Phản hồi cuối cùng "Tool Response" hiển thị 75.0. Có nút “View Code” ở dưới.](../../../../translated_images/vi/aitk-agent-response-with-tools.e7c781869dc8041a.webp)
+1. Mở **.aitk/mcp.json**. Nếu mục máy chủ sử dụng `"type": "sse"` với URL kết thúc bằng `/sse`, hãy thay đổi để Agent Builder kết nối với điểm cuối Streamable HTTP (giữ nguyên tên máy chủ và cổng do mẫu tạo ra):
 
-Bạn sẽ chạy server MCP máy tính trên máy phát triển cục bộ qua **Agent Builder** với vai trò là client MCP.
+    ```json
+    {
+      "type": "http",
+      "url": "http://127.0.0.1:3001/mcp"
+    }
+    ```
 
-1. Nhấn `F5` để bắt đầu gỡ lỗi server MCP. **Agent (Prompt) Builder** sẽ mở trong tab trình soạn thảo mới. Trạng thái server hiển thị ở terminal.
-1. Ở trường **User prompt** của **Agent (Prompt) Builder**, nhập lời nhắc: `I bought 3 items priced at $25 each, and then used a $20 discount. How much did I pay?`
-1. Bấm nút **Run** để tạo phản hồi cho tác nhân.
-1. Xem lại đầu ra của tác nhân. Mô hình nên kết luận rằng bạn đã trả **$55**.
-1. Đây là các bước xảy ra:
-    - Tác nhân chọn công cụ **multiply** và **subtract** để hỗ trợ tính toán.
-    - Các giá trị `a` và `b` được gán tương ứng cho công cụ **multiply**.
-    - Các giá trị `a` và `b` được gán tương ứng cho công cụ **subtract**.
-    - Phản hồi từ mỗi công cụ được cung cấp trong phần **Tool Response** tương ứng.
-    - Kết quả cuối cùng được mô hình cung cấp ở phần **Model Response**.
-1. Gửi thêm các lời nhắc khác để thử nghiệm thêm tác nhân. Bạn có thể chỉnh sửa lời nhắc hiện tại trong trường **User prompt** bằng cách bấm vào trường và thay thế lời nhắc.
-1. Khi kết thúc thử nghiệm, bạn có thể dừng server qua **terminal** bằng cách nhấn **CTRL/CMD+C** để thoát.
+### -4- Chạy tác tử với máy chủ MCP máy tính
 
-## Bài tập về nhà
+Giờ đây tác tử đã có công cụ, đã đến lúc sử dụng chúng! Trong phần này, bạn sẽ gửi lời nhắc cho tác tử để kiểm tra và xác nhận liệu tác tử có sử dụng công cụ phù hợp từ máy chủ MCP máy tính hay không.
 
-Thử thêm một công cụ mới vào file **server.py** của bạn (ví dụ: trả về căn bậc hai của một số). Gửi các lời nhắc mới đòi hỏi tác nhân sử dụng công cụ mới (hoặc các công cụ hiện có). Nhớ khởi động lại server để tải các công cụ mới thêm.
+![Ảnh chụp màn hình Calculator Agent gọi các công cụ máy tính MCP trong Microsoft Foundry Toolkit.](../../../../translated_images/vi/aitk-agent-response-with-tools.e7c781869dc8041a.webp)
+
+Bạn sẽ chạy máy chủ MCP máy tính trên máy cục bộ. Trình **Agent
+Builder** lưu trữ một máy khách MCP kết nối với máy chủ.
+
+1. Nhấn `F5` để bắt đầu gỡ lỗi máy chủ MCP. Trình **Agent (Prompt) Builder** sẽ mở trong một tab trình soạn thảo mới. Trạng thái máy chủ hiển thị trong terminal.
+1. Trong trường **Lời nhắc người dùng** của **Agent (Prompt) Builder**, nhập lời nhắc sau: `I bought 3 items priced at $25 each, and then used a $20 discount. How much did I pay?`
+1. Nhấp vào nút **Run** để tạo phản hồi của tác tử.
+1. Xem lại kết quả của tác tử. Kết quả số học chính xác là **$55**.
+1. Kiểm tra chi tiết lệnh gọi công cụ. Mô hình có thể chọn các công cụ khác nhau hoặc trả lời
+   mà không sử dụng công cụ nào. Một lượt chạy có sử dụng công cụ có thể gồm các bước sau:
+    - Tác tử chọn các công cụ **nhân** và **trừ** .
+    - Các giá trị tương ứng `a` và `b` được gán cho công cụ **nhân** .
+    - Các giá trị tương ứng `a` và `b` được gán cho công cụ **trừ** .
+    - Phản hồi từ từng công cụ được cung cấp trong mục tương ứng **Phản hồi công cụ**.
+    - Đầu ra cuối cùng của mô hình được cung cấp trong mục cuối cùng **Phản hồi mô hình**.
+1. Gửi thêm lời nhắc để kiểm thử tác tử kỹ hơn. Bạn có thể sửa lời nhắc hiện tại trong trường **Lời nhắc người dùng** bằng cách nhấp vào trường và thay thế lời nhắc hiện tại.
+1. Sau khi kiểm thử tác tử xong, bạn có thể dừng máy chủ bằng cách dùng **terminal** và nhập **CTRL/CMD+C** để thoát.
+
+## Khắc phục sự cố
+
+Nếu cài đặt phần phụ thuộc không thành công, hãy kiểm tra phiên bản Python và đầu ra
+của terminal, sau đó thử lại sau khi kích hoạt môi trường ảo. Nếu tác tử
+không thể kết nối, hãy kiểm tra cổng đã tạo và đầu ra trong terminal của máy chủ.
+
+## Bài tập
+
+Thử thêm một mục công cụ vào tệp **server.py** của bạn (ví dụ: trả về căn bậc hai của một số). Gửi thêm lời nhắc yêu cầu tác tử sử dụng công cụ mới (hoặc các công cụ hiện có). Nhớ khởi động lại máy chủ để tải các công cụ vừa thêm.
 
 ## Giải pháp
 
 [Giải pháp](./solution/README.md)
 
-## Những điều cần ghi nhớ
+## Điểm chính cần ghi nhớ
 
-Những điểm chính trong chương này là:
+Sau đây là những điểm chính rút ra từ chương này:
 
-- Tiện ích AI Toolkit là một client tuyệt vời cho phép bạn sử dụng các server MCP và công cụ của chúng.
-- Bạn có thể thêm công cụ mới vào các server MCP, mở rộng khả năng của tác nhân đáp ứng các yêu cầu thay đổi.
-- AI Toolkit bao gồm các mẫu (ví dụ: mẫu server MCP Python) giúp đơn giản hóa việc tạo công cụ tùy chỉnh.
+- Microsoft Foundry Toolkit có thể sử dụng máy chủ MCP và các công cụ của chúng.
+- Bạn có thể thêm công cụ mới vào máy chủ MCP, mở rộng khả năng của tác tử để đáp ứng các yêu cầu thay đổi.
+- Microsoft Foundry Toolkit có các mẫu máy chủ MCP để tạo công cụ tùy chỉnh.
+
+## Kiểm tra mức độ hiểu bài
+
+Sau khi thêm công cụ vào máy chủ đang chạy, bạn cần làm gì? Khởi động lại
+máy chủ, sau đó kiểm tra xem máy chủ chủ có phát hiện và gọi công cụ mới hay không.
 
 ## Tài nguyên bổ sung
 
-- [Tài liệu AI Toolkit](https://aka.ms/AIToolkit/doc)
+- [Tài liệu Microsoft Foundry Toolkit](https://aka.ms/AIToolkit/doc)
 
 ## Tiếp theo
-- Tiếp theo: [Kiểm tra & Gỡ lỗi](../08-testing/README.md)
+
+Quay lại [lộ trình học tập](../README.md#your-learning-path) để tiếp tục
+các bài học cốt lõi và giai đoạn bảo mật.
 
 ---
 

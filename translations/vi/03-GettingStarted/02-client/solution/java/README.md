@@ -1,168 +1,94 @@
-# MCP Java Client - Demo Máy Tính
+# Ứng dụng khách máy tính MCP Java
 
-Dự án này minh họa cách tạo một client Java kết nối và tương tác với server MCP (Model Context Protocol). Trong ví dụ này, chúng ta sẽ kết nối với server máy tính từ Chương 01 và thực hiện các phép toán khác nhau.
+Bài học này nhắm đến [đặc tả MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Bài học sử dụng SDK Java MCP chính thức 2.2.0, được quản lý thông qua Spring AI 2.1.0,
+trên Spring Boot 4.1.2.
 
-## Yêu Cầu
+## Bạn sẽ học được gì
 
-Trước khi chạy client này, bạn cần:
+- Khám phá máy chủ và liệt kê các công cụ.
+- Gọi từng công cụ máy tính bằng các trình tạo yêu cầu có kiểu của SDK.
+- Gửi các yêu cầu HTTP độc lập mà không cần phiên hoặc bước bắt tay khi khởi động.
 
-1. **Khởi động Server Máy Tính** từ Chương 01:
-   - Điều hướng đến thư mục server máy tính: `03-GettingStarted/01-first-server/solution/java/`
-   - Xây dựng và chạy server máy tính:
-     ```cmd
-     cd ..\01-first-server\solution\java
-     .\mvnw clean install -DskipTests
-     java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
-     ```
-   - Server sẽ chạy tại `http://localhost:8080`
+## Điều kiện tiên quyết
 
-2. Cài đặt **Java 21 trở lên** trên hệ thống của bạn
-3. **Maven** (đã bao gồm qua Maven Wrapper)
+- Java 25 LTS, chẳng hạn như Temurin 25.0.5.1+2.
+- Maven 3.9.16 hoặc Maven wrapper đi kèm.
+- Máy chủ [máy tính ở chương 1](../../../01-first-server/solution/java/README.md)
+  đang chạy tại `http://127.0.0.1:8080/mcp` với `spring.ai.mcp.server.protocol=MODERN`.
+- Xem lại [bài học ứng dụng khách đầu tiên](../../README.md).
 
-## SDKClient là gì?
+## Xây dựng và kiểm thử
 
-`SDKClient` là một ứng dụng Java minh họa cách:
-- Kết nối tới server MCP sử dụng giao thức Server-Sent Events (SSE)
-- Liệt kê các công cụ có sẵn từ server
-- Gọi các hàm máy tính từ xa
-- Xử lý phản hồi và hiển thị kết quả
+Từ thư mục này:
 
-## Cách Hoạt Động
-
-Client sử dụng framework Spring AI MCP để:
-
-1. **Thiết lập kết nối**: Tạo một client WebFlux SSE để kết nối với server máy tính
-2. **Khởi tạo client**: Thiết lập MCP client và thiết lập kết nối
-3. **Khám phá công cụ**: Liệt kê tất cả các phép toán máy tính có sẵn
-4. **Thực thi phép toán**: Gọi các hàm toán học với dữ liệu mẫu
-5. **Hiển thị kết quả**: Trình bày kết quả của từng phép tính
-
-## Cấu Trúc Dự Án
-
-```
-src/
-└── main/
-    └── java/
-        └── com/
-            └── microsoft/
-                └── mcp/
-                    └── sample/
-                        └── client/
-                            └── SDKClient.java    # Main client implementation
+```powershell
+.\mvnw.cmd clean verify
 ```
 
-## Các Thư Viện Chính
+Trên macOS hoặc Linux, hãy dùng `./mvnw clean verify`.
 
-Dự án sử dụng các thư viện chính sau:
+## Chạy
 
-```xml
-<dependency>
-    <groupId>org.springframework.ai</groupId>
-    <artifactId>spring-ai-starter-mcp-server-webflux</artifactId>
-</dependency>
+Để máy chủ máy tính tiếp tục chạy trong một terminal khác:
+
+```powershell
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-Thư viện này cung cấp:
-- `McpClient` - Giao diện client chính
-- `WebFluxSseClientTransport` - Giao thức SSE cho giao tiếp web
-- Các schema và kiểu request/response của giao thức MCP
+Ứng dụng khách in ra thông tin khám phá, danh sách công cụ và kết quả của phép cộng,
+phép trừ, phép nhân, phép chia, lũy thừa, căn bậc hai, phép lấy phần dư,
+giá trị tuyệt đối và trợ giúp. Ví dụ, phép cộng trả về `5.00 + 3.00 = 8.00`.
+Dấu phân cách thập phân tuân theo thiết lập vùng của bạn.
 
-## Xây Dựng Dự Án
+## Cách hoạt động của các yêu cầu
 
-Xây dựng dự án bằng Maven wrapper:
+`SDKClient.java` sử dụng các gói hiện đại của SDK chính thức:
 
-```cmd
-.\mvnw clean install
-```
-
-## Chạy Client
-
-```cmd
-java -jar .\target\calculator-client-0.0.1-SNAPSHOT.jar
-```
-
-**Lưu ý**: Đảm bảo server máy tính đang chạy tại `http://localhost:8080` trước khi thực hiện các lệnh này.
-
-## Client Thực Hiện Những Gì
-
-Khi chạy client, nó sẽ:
-
-1. **Kết nối** tới server máy tính tại `http://localhost:8080`
-2. **Liệt kê công cụ** - Hiển thị tất cả các phép toán máy tính có sẵn
-3. **Thực hiện các phép tính**:
-   - Cộng: 5 + 3 = 8
-   - Trừ: 10 - 4 = 6
-   - Nhân: 6 × 7 = 42
-   - Chia: 20 ÷ 4 = 5
-   - Lũy thừa: 2^8 = 256
-   - Căn bậc hai: √16 = 4
-   - Giá trị tuyệt đối: |-5.5| = 5.5
-   - Trợ giúp: Hiển thị các phép toán có sẵn
-
-## Kết Quả Mong Đợi
-
-```
-Available Tools = ListToolsResult[tools=[Tool[name=add, description=Add two numbers together, ...], ...]]
-Add Result = CallToolResult[content=[TextContent[text="5,00 + 3,00 = 8,00"]], isError=false]
-Subtract Result = CallToolResult[content=[TextContent[text="10,00 - 4,00 = 6,00"]], isError=false]
-Multiply Result = CallToolResult[content=[TextContent[text="6,00 * 7,00 = 42,00"]], isError=false]
-Divide Result = CallToolResult[content=[TextContent[text="20,00 / 4,00 = 5,00"]], isError=false]
-Power Result = CallToolResult[content=[TextContent[text="2,00 ^ 8,00 = 256,00"]], isError=false]
-Square Root Result = CallToolResult[content=[TextContent[text="√16,00 = 4,00"]], isError=false]
-Absolute Result = CallToolResult[content=[TextContent[text="|-5,50| = 5,50"]], isError=false]
-Help = CallToolResult[content=[TextContent[text="Basic Calculator MCP Service\n\nAvailable operations:\n1. add(a, b) - Adds two numbers\n2. subtract(a, b) - Subtracts the second number from the first\n..."]], isError=false]
-```
-
-**Lưu ý**: Bạn có thể thấy các cảnh báo Maven về các luồng còn tồn tại ở cuối - điều này là bình thường với các ứng dụng reactive và không phải lỗi.
-
-## Hiểu Về Mã Nguồn
-
-### 1. Thiết Lập Giao Thức
 ```java
-var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl("http://localhost:8080"));
+var transport = HttpClientMcpTransport.builder("http://127.0.0.1:8080/mcp").build();
 ```
-Tạo một giao thức SSE (Server-Sent Events) để kết nối với server máy tính.
 
-### 2. Tạo Client
+Tạo ứng dụng khách đồng bộ và khám phá máy chủ:
+
 ```java
 var client = McpClient.sync(this.transport).build();
-client.initialize();
+System.out.println("Server = " + client.discover());
 ```
-Tạo một MCP client đồng bộ và khởi tạo kết nối.
 
-### 3. Gọi Công Cụ
+Gọi một công cụ:
+
 ```java
-CallToolResult resultAdd = client.callTool(new CallToolRequest("add", Map.of("a", 5.0, "b", 3.0)));
-```
-Gọi công cụ "add" với tham số a=5.0 và b=3.0.
-
-## Khắc Phục Sự Cố
-
-### Server Không Chạy
-Nếu bạn gặp lỗi kết nối, hãy chắc chắn server máy tính từ Chương 01 đang chạy:
-```
-Error: Connection refused
-```
-**Giải pháp**: Khởi động server máy tính trước.
-
-### Cổng Đã Được Sử Dụng
-Nếu cổng 8080 đang bị chiếm:
-```
-Error: Address already in use
-```
-**Giải pháp**: Dừng các ứng dụng khác đang dùng cổng 8080 hoặc thay đổi cổng server.
-
-### Lỗi Xây Dựng
-Nếu gặp lỗi khi xây dựng:
-```cmd
-.\mvnw clean install -DskipTests
+CallToolResult resultAdd = client.tool("add").arguments(Map.of("a", 5.0, "b", 3.0)).call();
 ```
 
-## Tìm Hiểu Thêm
+SDK cung cấp siêu dữ liệu phiên bản và khả năng cho từng yêu cầu, cùng với
+`MCP-Protocol-Version`, `Mcp-Method` và `Mcp-Name` các tiêu đề HTTP.
+Máy chủ trả về kết quả kèm theo `resultType: "complete"` và siêu dữ liệu bộ nhớ đệm
+cho quá trình khám phá và danh sách.
 
-- [Spring AI MCP Documentation](https://docs.spring.io/spring-ai/reference/api/mcp/)
-- [Model Context Protocol Specification](https://modelcontextprotocol.io/)
-- [Spring WebFlux Documentation](https://docs.spring.io/spring-framework/docs/current/reference/html/web-reactive.html)
+## Khắc phục sự cố
 
-**Tuyên bố từ chối trách nhiệm**:  
-Tài liệu này đã được dịch bằng dịch vụ dịch thuật AI [Co-op Translator](https://github.com/Azure/co-op-translator). Mặc dù chúng tôi cố gắng đảm bảo độ chính xác, xin lưu ý rằng bản dịch tự động có thể chứa lỗi hoặc không chính xác. Tài liệu gốc bằng ngôn ngữ gốc của nó nên được coi là nguồn chính xác và đáng tin cậy. Đối với các thông tin quan trọng, nên sử dụng dịch vụ dịch thuật chuyên nghiệp do con người thực hiện. Chúng tôi không chịu trách nhiệm về bất kỳ sự hiểu lầm hoặc giải thích sai nào phát sinh từ việc sử dụng bản dịch này.
+Nếu kết nối bị từ chối, trước tiên hãy khởi động máy chủ ở chương 1. Nếu quá trình khám phá
+không thành công, hãy đảm bảo máy chủ sử dụng Spring AI 2.1.0 và `MODERN`, chứ không phải kiểu truyền tải dựa trên phiên cũ
+này. Ứng dụng khách này không khởi động máy chủ nhúng.
+
+## Kiểm tra mức độ hiểu bài
+
+Tại sao phải khởi động máy chủ máy tính riêng? Ứng dụng khách này kết nối đến
+điểm cuối Streamable HTTP của máy chủ thay vì khởi chạy một tiến trình máy chủ.
+
+## Tóm tắt
+
+Ứng dụng khách khám phá một máy chủ HTTP đang chạy và gọi các công cụ máy tính của máy chủ.
+
+## Tiếp theo
+
+Tiếp tục với [bài học ứng dụng khách LLM](../../../03-llm-client/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Tuyên bố miễn trừ trách nhiệm**:
+Tài liệu này đã được dịch bằng dịch vụ dịch thuật AI [Co-op Translator](https://github.com/Azure/co-op-translator). Mặc dù chúng tôi cố gắng đảm bảo độ chính xác, xin lưu ý rằng bản dịch tự động có thể chứa lỗi hoặc sai sót. Tài liệu gốc bằng ngôn ngữ gốc nên được coi là nguồn tin chính thức. Đối với thông tin quan trọng, nên sử dụng dịch vụ dịch thuật chuyên nghiệp bởi con người. Chúng tôi không chịu trách nhiệm về bất kỳ hiểu lầm hoặc giải thích sai nào phát sinh từ việc sử dụng bản dịch này.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->
