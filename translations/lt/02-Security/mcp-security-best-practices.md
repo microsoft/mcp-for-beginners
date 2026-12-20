@@ -1,239 +1,315 @@
-# MCP Saugumo Geriausios Praktikos – 2026 m. Rugsėjo Atnaujinimas
+# MCP saugumo geriausios praktikos
 
-> **Svarbu:** Šis dokumentas atspindi
-> [MCP Specifikaciją 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/)
-> ir oficialų
-> [MCP Saugumo Geriausių Praktikų](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices) rinkinį.
+Ši pamoka skirta [2026-07-28 MCP specifikacijai][mcp-spec].
 
-## 🏔️ Praktinis Saugumo Mokymas
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
 
-Praktiniam įgyvendinimui rekomenduojame **[MCP Saugumo Viršūnių Dirbtuves (Sherpa)](https://azure-samples.github.io/sherpa/)** – išsamų ir vadovaujamą žygį, skirtą MCP serverių saugumui Azure užtikrinti. Dirbtuvėse yra aptariami visi OWASP MCP Top 10 rizikų aspektai per metodiką „pažeidžiamumas → išnaudojimas → taisymas → patikrinimas“.
+**Lygis:** Vidutinio ir aukštesnio lygio informacinė medžiaga. **Numatoma trukmė:** 30 minučių,
+neįskaitant parengimo.
 
-Visos šiame dokumente pateiktos praktikos atitinka **[OWASP MCP Azure Saugumo Vadovą](https://microsoft.github.io/mcp-azure-security-guide/)**, kuris suteikia konkrečias įgyvendinimo gaires Azure aplinkai.
+**Būtinosios žinios:** Pirmiausia užbaikite [saugumo pamoką](./README.md) .
+**JWT** yra prieigos raktų formatas, kuriame pateikiamos deklaracijos; jo auditorija nurodo numatytą
+paslaugą, o jo apimtis nurodo leidžiamas operacijas. Sąvokos
+[pažengusiesiems](./README.md#terms-for-the-advanced-references) paaiškina MRTR,
+PKCE ir klientų registraciją.
 
-## Esminės Saugumo Praktikos MCP Įgyvendinimams
+## Mokymosi tikslai
 
-Model Context Protocol sukelia unikalius saugumo iššūkius, kurie viršija tradicinio programinės įrangos saugumą. Šios praktikos orientuotos į pagrindinius reikalavimus ir MCP specifines grėsmes, tokias kaip promptų įterpimas, įrankių užnuodijimas, būsenos valdiklio užgrobimas, klaidinančio tarpininko problemos ir tokenų perleidimo pažeidžiamumai.
+Perskaitę šią informacinę medžiagą galėsite:
 
+- Atskirti prieigos raktų tikrinimą, būsenos nuosavybę ir įrankių turinio patikras.
+- Pasirinkti, kurie saugumo kontrolinio sąrašo skyriai taikomi serverio peržiūrai.
 
+## Pasirinkite peržiūros kelią
 
+Pradėkite nuo prieigos raktų saugumo, būsenos identifikatorių, DI specifinių grėsmių ir leidimų
+(1–4 skyriai). 5–12 skyriai apima pasirenkamas veiklos ir įmonės
+praktikas. Kiekvienai kontrolei nustatykite, kuris komponentas ją įgyvendina, ir kokius
+įrodymus tikrintumėte; vien kontrolinis sąrašas serverio neapsaugo.
 
+**Patikrinkite:** Jei skambinantysis pateikia galiojantį prieigos raktą, skirtą kitam serveriui, ar
+šis serveris turėtų jį priimti? Ne. Prieigos raktas turi būti išduotas šiam serveriui ir atitikti jo
+autorizacijos reikalavimus, įskaitant visas privalomas apimtis.
 
-### **PRIVALOMI Saugumo Reikalavimai**
+> **Svarbu:** Šiame dokumente atsižvelgiama į
+> [2026-07-28 MCP specifikaciją](https://modelcontextprotocol.io/specification/2026-07-28/)
+> ir oficialiąsias
+> [MCP saugumo geriausias praktikas](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices).
 
-**Kritiniai Reikalavimai iš MCP Specifikacijos:**
+Vadovaukitės [autorizacijos specifikacija](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+ir [dabartiniu užklausų modelio kontroliniu sąrašu](./README.md#secure-the-current-request-model).
+Naudokite [veikiantį autorizacijos pavyzdį](./samples/cimd-dcr-auth/README.md) ir
+praktikuokite kiekvienos užklausos JWT tikrinimą bei konkrečiai operacijai skirtas apimtis.
 
-> **NEGALIMA:** MCP serveriai **NEGALI** priimti jokių tokenų, kurie nebuvo aiškiai išduoti šiam MCP serveriui
+## Dabartinės protokolo ribos
+
+MCP `2026-07-28` yra būsenos neturintis protokolas: nėra `initialize`protokolo seanso antraščių ar
+atskiro GET srauto. Galimybes atraskite naudodami `server/discover` ir siųskite
+rezervuotus `_meta` laukus su kiekviena užklausa. Naudodami HTTP, atkartokite versiją,
+metodą ir įvardytą operaciją lauke `MCP-Protocol-Version`, `Mcp-Method`, ir
+`Mcp-Name`. Patikrinkite `Host` ir esantį `Origin`.
+
+Rezultatai turi `resultType`; nuo skambinančiojo priklausančius podėlio nurodymus laikykite privačiais ir
+iš naujo autorizuokite podėlyje saugomų duomenų skaitymą. Papildoma įvestis naudoja MRTR, o ne nepriklausomas
+serverio inicijuojamas užklausas. Susiekite vientisumo apsaugotą `requestState` su
+skambinančiuoju, pradine operacija ir galiojimo pabaigos laiku; pakartotines užklausas autorizuokite iš naujo ir, kai reikia, užtikrinkite
+vienkartinį naudojimą.
+
+## 🏔️ Praktiniai saugumo mokymai
+
+Norint įgyti praktinės įgyvendinimo patirties, rekomenduojame **[MCP saugumo viršūnių susitikimo praktinį seminarą („Sherpa“)](https://azure-samples.github.io/sherpa/)** – išsamią vedamą ekspediciją, skirtą MCP serverių apsaugai „Azure“ aplinkoje. Seminare aptariamos visos OWASP MCP Top 10 rizikos, taikant metodiką „pažeidžiamas → išnaudojamas → pataisomas → patvirtinamas“.
+
+Visos šiame dokumente aprašytos praktikos atitinka **[OWASP MCP Azure saugumo vadovą](https://microsoft.github.io/mcp-azure-security-guide/)** kuriame pateikiamos „Azure“ specifinės įgyvendinimo gairės.
+
+## Esminės MCP įgyvendinimo saugumo praktikos
+
+Model Context Protocol kelia unikalių saugumo iššūkių, kurie peržengia
+tradicinės programinės įrangos saugumo ribas. Šios praktikos apima pagrindinius
+reikalavimus ir MCP specifines grėsmes, įskaitant komandų injekciją, įrankių
+užnuodijimą, būsenos identifikatorių užgrobimą, painiojo tarpininko problemas ir prieigos raktų
+perdavimo pažeidžiamumus.
+
+### **PRIVALOMI saugumo reikalavimai** 
+
+**Svarbiausi MCP specifikacijos reikalavimai:**
+
+> **NEGALI**: MCP serveriai **NEGALI** priimti jokių prieigos raktų, kurie nebuvo aiškiai išduoti MCP serveriui
+> 
+> **PRIVALO**: MCP serveriai, įgyvendinantys autorizaciją, **PRIVALO** patikrinti VISAS gaunamas užklausas
+>  
+> **NEGALI**: MCP serveriai **NEGALI** laikyti būsenos identifikatoriaus turėjimo tapatybės patvirtinimu
 >
-> **PRIVALOMA:** MCP serveriai, taikantys autorizaciją, **PRIVALO** patikrinti VISUS įeinančius užklausimus
->
-> **NEGALIMA:** MCP serveriai **NEGALI** naudoti sesijų autentifikacijai
->
-> **PRIVALOMA:** MCP tarpiniai serveriai, naudojantys statinį trečiosios šalies kliento ID, **PRIVALO**
-> gauti sutikimą iš kiekvieno MCP kliento prieš perduodant autorizaciją
+> **PRIVALO**: MCP tarpiniai serveriai, naudojantys statinį trečiosios šalies kliento ID, **PRIVALO**
+> gauti kiekvieno MCP kliento sutikimą prieš persiųsdami autorizacijos užklausą
 
 ---
 
-## 1. **Tokenų Saugumas ir Autentifikacija**
+## 1. **Prieigos raktų saugumas ir autentifikavimas**
 
-**Autentifikacijos ir Autorizacijos Kontrolės:**
-   - **Griežtas Autorizacijos Peržiūrėjimas**: Atlikite išsamias MCP serverio autorizacijos logikos auditus, kad tik numatyti vartotojai ir klientai galėtų gauti prieigą prie išteklių
-   - **Išorinių Tapatybės Teikėjų Integracija**: Naudokite patikimus tapatybės teikėjus, tokius kaip Microsoft Entra ID, o ne diegkite savarankišką autentifikaciją
-   - **Tokenų Auditoriaus Validavimas**: Visada tikrinkite, ar tokenai buvo aiškiai išduoti jūsų MCP serveriui – niekada nepriimkite tokenų iš aukštesnio lygio serverių
-   - **Tinkamas Tokenų Gyvavimo Ciklas**: Įgyvendinkite saugų tokenų sukimą, galiojimo pabaigos politiką ir užkirsti kelią tokenų pakartotinėms atakoms
+**Autentifikavimo ir autorizacijos kontrolės priemonės:**
+   - **Griežta autorizacijos peržiūra**: Atlikite išsamų MCP serverio autorizacijos logikos auditą, kad užtikrintumėte, jog prie išteklių prieina tik numatyti naudotojai ir klientai
+   - **Išorinio tapatybės teikėjo integravimas**: Naudokite patikimus tapatybės teikėjus, pvz., „Microsoft Entra ID“, užuot kūrę pasirinktinį autentifikavimą
+   - **Prieigos rakto auditorijos tikrinimas**: Visada patikrinkite, ar prieigos raktai buvo aiškiai išduoti jūsų MCP serveriui – niekada nepriimkite ankstesnių paslaugų prieigos raktų
+   - **Tinkamas prieigos raktų gyvavimo ciklas**: Įgyvendinkite saugų prieigos raktų keitimą, galiojimo pabaigos taisykles ir apsaugą nuo pakartotinio jų panaudojimo
+   - **Išteklių aptikimas**: Skelbkite RFC 9728 metaduomenis ir `resource_metadata`
+     užklausą; įtraukite RFC 8707 `resource` į autorizacijos ir prieigos rakto užklausas
+   - **Leidėjo susiejimas**: Registracijas ir prieigos raktus saugokite pagal leidėją ir
+     iš naujo registruokite, kai pasirenkamas naujas autorizacijos serveris
 
-**Apsaugotas Tokenų Saugojimas:**
-   - Naudokite Azure Key Vault arba panašias saugias kredencialų saugyklas visiems slaptiems duomenims
-   - Užtikrinkite tokenų šifravimą tiek saugojimo, tiek perdavimo metu
-   - Reguliarus kredencialų sukimasis ir neautorizuotos prieigos stebėjimas
+**Apsaugota prieigos raktų saugykla:**
+   - Visiems slaptiems duomenims naudokite „Azure Key Vault“ ar panašias saugias įgaliojimų saugyklas
+   - Šifruokite prieigos raktus ir saugomus, ir perduodamus
+   - Reguliariai keiskite įgaliojimus ir stebėkite, ar nėra neteisėtos prieigos
 
-## 2. **Būsenos Valdiklis ir Transporto Saugumas**
+## 2. **Būsenos identifikatorių ir transportavimo saugumas**
 
-**Saugios Programos Būsenos Praktikos:**
+**Saugus programos būsenos valdymas:**
 
-- **Nepermatomi Būsenos Valdikliai**: Naudokite saugius, nedeterministinius valdiklius programos būsenai, kuri tęsiasi per užklausas
+- **Nepermatomi būsenos identifikatoriai**: Naudokite saugius, nedeterministinius identifikatorius
+   programos būsenai, kuri išlieka tarp užklausų
+- **Susiejimas su konkrečiu naudotoju**: Susiekite identifikatorius serverio pusėje su autentifikuotu
+   subjektu ir atmeskite pakartotinį naudojimą tarp naudotojų
+- **Gyvavimo ciklo valdymas**: Nustatykite identifikatorių galiojimo pabaigą ir panaikinkite juos, kad apribotumėte pažeidžiamumo
+   laikotarpį
+- **Kiekvienos užklausos autorizavimas**: Niekada nelaikykite būsenos identifikatoriaus autentifikavimu;
+   autorizuokite kiekvieną užklausą, kurioje jis pateikiamas
 
-- **Vartotojo Specifinis Ryšys**: Susiekite valdiklius pusės serverio autentifikuotam subjektui ir atminkite kryžminio vartotojo pakartotinį panaudojimą
+**Transporto lygmens saugumas:**
 
-- **Gyvavimo Ciklo Valdymas**: Nustatykite valdiklių galiojimo pabaigos ir atšaukimo mechanizmus, kad sumažintumėte pažeidžiamumo laikotarpius
+- Gamybinėje aplinkoje nuotoliniams HTTP transportams reikalaukite HTTPS
+- Vietiniams stdio serveriams naudokite procesų izoliavimą ir aplinkos įgaliojimus
+- Konfigūruokite šiuolaikinį TLS, tinkamai keisdami ir tikrindami sertifikatus
 
-- **Autorizacija Kiekvienai Užklausai**: Niekuomet neturėtų būti laikoma, kad būsenos valdiklis yra autentifikacijos priemonė; kiekviena užklausa, pateikusi jį, turi būti autorizuota
+## 3. **DI specifinių grėsmių apsauga** 🤖
 
+**Apsauga nuo komandų injekcijos:**
+   - **„Microsoft Prompt Shields“**: Įdiekite DI „Prompt Shields“, kad būtų galima geriau aptikti ir filtruoti kenkėjiškas instrukcijas
+   - **Įvesties tikrinimas**: Patikrinkite argumentus ir taikykite autorizaciją; vien įvesties tikrinimas neapsaugo nuo visų komandų injekcijos ar painiojo tarpininko atakų
+   - **Turinio ribos**: Įrankio išvestį, išteklių tekstą ir metaduomenis laikykite
+     nepatikimais duomenimis. Skyrikliai ir klasifikatoriai nėra autorizacijos kontrolės priemonės
 
-
-
-
-- Naudokite procesų izoliaciją ir aplinkos kredencialus vietiniams stdio serveriams
-
-
-
-## 3. **Dirbtinio intelekto specifinė grėsmių apsauga** 🤖
-
-**Užklausų injekcijos gynyba:**
-   - **Microsoft Užklausų skydai**: Diegti AI Užklausų skydus pažangiam kenksmingų nurodymų aptikimui ir filtravimui
-   - **Įvesties validacija**: Patikrinti ir išvalyti visas įvestis, kad būtų išvengta injekcijos atakų ir painiavos pavaldinio problemų
-   - **Turinio ribos**: Naudoti ribotuvų ir duomenų žymėjimo sistemas, kad atskirtumėte patikimus nurodymus nuo išorinės informacijos
-
-**Įrankių apsinuodijimo prevencija:**
-   - **Įrankių metaduomenų validacija**: Įgyvendinti vientisumo patikras įrankių apibrėžimuose ir stebėti netikėtus pakeitimus
-   - **Dinaminis įrankių stebėjimas**: Stebėti vykdymo metu elgseną ir įdiegti perspėjimus dėl netikėtų vykdymo modelių
-   - **Patvirtinimo darbo eigos**: Reikalauti aiškaus vartotojo patvirtinimo įrankių modifikacijoms ir galimybių keitimams
+**Apsauga nuo įrankių užnuodijimo:**
+   - **Įrankių metaduomenų tikrinimas**: Įgyvendinkite įrankių apibrėžčių vientisumo patikras ir stebėkite netikėtus pakeitimus
+   - **Dinaminė įrankių stebėsena**: Stebėkite vykdymo aplinkos elgseną ir nustatykite įspėjimus apie netikėtus vykdymo šablonus
+   - **Patvirtinimo darbo eigos**: Reikalaukite aiškaus naudotojo patvirtinimo dėl įrankių pakeitimų ir galimybių keitimo
 
 ## 4. **Prieigos kontrolė ir leidimai**
 
-**Mažiausių teisių principas:**
-   - Suteikti MCP serveriams tik minimalius leidimus, reikalingus numatytai funkcijai
-   - Įgyvendinti vaidmenimis pagrįstą prieigos kontrolę (RBAC) su smulkiais leidimais
-   - Reguliarūs leidimų peržiūrimai ir nuolatinė privilegijų didinimo stebėsena
+**Mažiausiųjų privilegijų principas:**
+   - Suteikite MCP serveriams tik tas minimalias teises, kurių reikia numatytoms funkcijoms
+   - Įgyvendinkite vaidmenimis pagrįstą prieigos kontrolę (RBAC) su detaliais leidimais
+   - Reguliariai peržiūrėkite leidimus ir nuolat stebėkite, ar privilegijos nedidinamos
 
-**Vykdymo metu taikoma leidimų kontrolė:**
-   - Taikyti išteklių ribojimus, kad būtų išvengta išteklių išeikvojimo atakų
-   - Naudoti konteinerių izoliaciją įrankių vykdymo aplinkose  
-   - Įdiegti „just-in-time“ prieigą administracinėms funkcijoms
+**Vykdymo aplinkos leidimų kontrolė:**
+   - Taikykite išteklių apribojimus, kad išvengtumėte išteklių išeikvojimo atakų
+   - Įrankių vykdymo aplinkas izoliuokite konteineriais  
+   - Apribokite prieigą prie failų sistemos po kanonizavimo ir simbolinių nuorodų išsprendimo;
+     aiškūs kelio argumentai ir išteklių URI nesuteikia leidimo
+   - Administracinėms funkcijoms įgyvendinkite prieigą tik tada, kai jos reikia
 
-## 5. **Turinio saugumas ir stebėsena**
+## 5. **Turinio sauga ir stebėsena**
 
-**Turinio saugumo įgyvendinimas:**
-   - **Azure turinio saugumo integracija**: Naudoti Azure turinio saugumą kenksmingam turiniui, išsilaisvinimo bandymams ir politikos pažeidimams aptikti
-   - **Elgesio analizė**: Įgyvendinti vykdymo metu elgsenos stebėjimą MCP serveriuose ir įrankių vykdyme anomalijoms aptikti
-   - **Išsami žurnalo vedimas**: Fiksuoti visas autentifikavimo bandymų, įrankių kvietimų ir saugumo įvykių informacija su saugiu, nenukreipiamu saugojimu
+**Turinio saugos įgyvendinimas:**
+   - **„Azure Content Safety“ integravimas**: Naudokite „Azure Content Safety“, kad aptiktumėte žalingą turinį, apsaugos priemonių apėjimo bandymus ir politikos pažeidimus
+   - **Elgsenos analizė**: Įgyvendinkite vykdymo aplinkos elgsenos stebėseną, kad aptiktumėte MCP serverio ir įrankių vykdymo anomalijas
+   - **Išsamus registravimas**: Registruokite visus autentifikavimo bandymus, įrankių iškvietimus ir saugumo įvykius, saugodami duomenis apsaugotai nuo klastojimo
 
 **Nuolatinė stebėsena:**
-   - Realiojo laiko perspėjimai įtartinų modelių ir neleistinų prieigos bandymų atvejais  
-   - Integracija su SIEM sistemomis centralizuotam saugumo įvykių valdymui
-   - Reguliarūs saugumo auditai ir MCP įgyvendinimų įsilaužimo testavimas
+   - Įspėjimai realiuoju laiku apie įtartinus šablonus ir neteisėtos prieigos bandymus  
+   - Integravimas su SIEM sistemomis, kad saugumo įvykiai būtų valdomi centralizuotai
+   - Reguliariai audituokite MCP įgyvendinimus ir atlikite jų įsiskverbimo bandymus
 
 ## 6. **Tiekimo grandinės saugumas**
 
-**Komponentų patikra:**
-   - **Priklausomybių skanavimas**: Naudoti automatizuotą pažeidžiamumų skanavimą visoms programinės įrangos priklausomybėms ir DI komponentams
-   - **Kilniosios kilmės tikrinimas**: Patikrinti modelių, duomenų šaltinių ir išorinių paslaugų kilmę, licencijas ir vientisumą
-   - **Pasirašyti paketai**: Naudoti kriptografiškai pasirašytus paketus ir tikrinti parašus prieš diegiant
+**Komponentų tikrinimas:**
+   - **Priklausomybių pažeidžiamumų paieška**: Visoms programinės įrangos priklausomybėms ir DI komponentams naudokite automatizuotą pažeidžiamumų paiešką
+   - **Kilmės patvirtinimas**: Patikrinkite modelių, duomenų šaltinių ir išorinių paslaugų kilmę, licencijas ir vientisumą
+   - **Pasirašyti paketai**: Naudokite kriptografiškai pasirašytus paketus ir prieš diegdami patikrinkite jų parašus
 
-**Saugus kūrimo vamzdelis:**
-   - **GitHub pažangi sauga**: Įgyvendinti slaptumo skanavimą, priklausomybių analizę ir CodeQL statinę analizę
-   - **CI/CD saugumas**: Integruoti saugumo patikrą per visą automatizuotų diegimų vamzdelį
-   - **Artefaktų vientisumas**: Įgyvendinti kriptografinį patikrinimą diegiamiems artefaktams ir konfigūracijoms
+**Saugus kūrimo konvejeris:**
+   - **„GitHub Advanced Security“**: Įgyvendinkite paslapčių paiešką, priklausomybių analizę ir statinę „CodeQL“ analizę
+   - **CI/CD saugumas**: Integruokite saugumo tikrinimą į automatizuotus diegimo konvejerius
+   - **Artefaktų vientisumas**: Įgyvendinkite diegiamų artefaktų ir konfigūracijų kriptografinį tikrinimą
 
-## 7. **OAuth saugumas ir painiavos pavaldinio prevencija**
+## 7. **„OAuth“ saugumas ir painiojo tarpininko prevencija**
 
-**OAuth 2.1 įgyvendinimas:**
-   - **PKCE įgyvendinimas**: Naudoti Įrodymo raktą kodo mainams (PKCE) visuose autorizacijos užklausimuose
-    - **Kliento registracija**: Pirmenybę teikti kliento ID metaduomenų dokumentams ar
-       išankstinei registracijai; naudoti pasenusią Dinaminę kliento registraciją tik kaip
-       suderinamumo atsarginę priemonę
-    - **Aiškus sutikimas**: MCP tarpininkai, naudojantys statinį trečiosios šalies kliento ID, privalo
-       gauti sutikimą kiekvienam MCP klientui prieš perduodant autorizaciją
-   - **Redirect URI validacija**: Įgyvendinti griežtą peradresavimo URI ir kliento identifikatorių patikrinimą
+**„OAuth 2.1“ įgyvendinimas:**
+
+- **PKCE**: Naudokite autorizacijos kodo srautą su **S256**
+- **Klientų registracija**: Pirmenybę teikite „Client ID Metadata Documents“ arba
+  išankstinei registracijai; pasenusią dinaminę klientų registraciją naudokite tik kaip
+  suderinamumo atsarginį variantą
+- **Aiškus sutikimas**: MCP tarpiniai serveriai, naudojantys statinį trečiosios šalies kliento ID, privalo
+  gauti kiekvieno MCP kliento sutikimą prieš persiųsdami autorizacijos užklausą
+- **Peradresavimo URI tikrinimas**: Reikalaukite tiksliai sutampančių peradresavimo URI ir kliento ID
+- **Atsakymo leidėjas**: Palyginkite pateiktą RFC 9207 `iss` tiksliai su
+  patvirtintu leidėju, užregistruotu prieš peradresavimą, net jei jis nebuvo skelbiamas.
+  Atmeskite trūkstamą `iss` kai apie palaikymą buvo paskelbta, dar prieš keisdamiesi kodu
+- **CIMD ir SSRF apsauga aptikimo metu**: Patikrinkite metaduomenų tapatybę ir peradresavimo URI.
+  Apribokite siunčiamą srautą, išspręstus IP adresus, peradresavimus, DNS pakeitimus, atsakymų dydžius ir
+  skirtuosius laikus; nemanykite, kad HTTPS URL saugu gauti
+
+### Pastabos apie senąsias funkcijas
+
+[Roots, Sampling, Logging ir DCR yra pasenusios](https://modelcontextprotocol.io/specification/2026-07-28/deprecated),
+bet iš šios redakcijos nepašalintos. Pirmenybę teikite aiškiems kelio argumentams su apribota aplinka,
+tiesioginėms teikėjų API, stderr/OpenTelemetry ir CIMD arba išankstinei registracijai.
+Jei protokolo registravimas paliekamas, kiekvienoje užklausoje nustatykite `io.modelcontextprotocol/logLevel` į
+užklausos `_meta`; nenaudokite nuolatinio registravimo lygio nustatymo.
 
 **Tarpinio serverio saugumas:**
-   - Užkirsti kelią autorizacijos apeitimui naudojant statinį kliento ID
-   - Įgyvendinti tinkamas sutikimo darbo eigos procedūras prieigai prie trečiųjų šalių API
-   - Stebėti autorizacijos kodo vagystes ir neleistiną API prieigą
 
-## 8. **Incidentų valdymas ir atkūrimas**
+- Užkirskite kelią autorizacijos apėjimui išnaudojant statinį kliento ID
+- Įgyvendinkite tinkamas sutikimo darbo eigas prieigai prie trečiųjų šalių API
+- Stebėkite, ar nevagiami autorizacijos kodai ir neteisėtai neprieinama prie API
 
+## 8. **Reagavimas į incidentus ir atkūrimas**
 
-**Greito reagavimo galimybės:** 
-
-   - **Automatinis atsakymas**: Įgyvendinti automatines sistemas autentifikacijos duomenų keitimui ir grėsmių valdymui
-   - **Atstatymo procedūros**: Gebėjimas greitai grįžti prie žinomų gerų konfigūracijų ir komponentų
-   - **Teisėsaugos galimybės**: Išsamūs audito takeliai ir žurnalai incidentų tyrimams
+**Greito reagavimo galimybės:**
+   - **Automatizuotas reagavimas**: Įgyvendinkite automatizuotas įgaliojimų keitimo ir grėsmių izoliavimo sistemas
+   - **Grąžinimo į ankstesnę būseną procedūros**: Galimybė greitai grįžti prie žinomų gerų konfigūracijų ir komponentų
+   - **Teismo ekspertizės galimybės**: Išsamios audito sekos ir registravimo duomenys incidentams tirti
 
 **Komunikacija ir koordinavimas:**
    - Aiškios saugumo incidentų eskalavimo procedūros
-   - Integracija su organizacijos incidentų atsako komandomis
-   - Reguliarūs saugumo incidentų simuliavimai ir stalo pratybos
+   - Integravimas su organizacijos reagavimo į incidentus komandomis
+   - Reguliarios saugumo incidentų simuliacijos ir pratybos prie stalo
 
 ## 9. **Atitiktis ir valdymas**
 
-**Reguliacinė atitiktis:**
-   - Užtikrinti, kad MCP įgyvendinimai atitiktų pramonės specifinius reikalavimus (GDPR, HIPAA, SOC 2)
-   - Įgyvendinti duomenų klasifikaciją ir privatumo kontrolę AI duomenų apdorojimui
-   - Išlaikyti išsamią dokumentaciją atitikčių auditui
+**Teisės aktų reikalavimų laikymasis:**
+   - Užtikrinkite, kad MCP įgyvendinimai atitiktų konkrečios pramonės šakos reikalavimus (GDPR, HIPAA, SOC 2)
+   - Įgyvendinkite DI duomenų tvarkymo duomenų klasifikavimo ir privatumo kontrolės priemones
+   - Tvarkykite išsamią atitikties audito dokumentaciją
 
-**Pokyčių valdymas:**
-   - Formalūs saugumo peržiūros procesai visiems MCP sistemos pakeitimams
-   - Versijų valdymas ir patvirtinimo darbo srautai konfigūracijos pakeitimams
-   - Reguliarūs atitikties vertinimai ir spragų analizė
+**Pakeitimų valdymas:**
+   - Taikykite oficialius saugumo peržiūros procesus visiems MCP sistemos pakeitimams
+   - Naudokite konfigūracijos pakeitimų versijų kontrolę ir patvirtinimo darbo eigas
+   - Reguliariai vertinkite atitiktį ir analizuokite spragas
 
-## 10. **Pažangūs saugumo valdikliai**
+## 10. **Pažangios saugumo kontrolės priemonės**
 
-**Nulinės pasitikėjimo architektūra:**
-   - **Niekada nepasitikėk, visada tikrink**: Nuolatinis vartotojų, įrenginių ir jungčių tikrinimas
-   - **Mikrosegmentacija**: Smulkios tinklo kontrolės atskiriantys atskirus MCP komponentus
-   - **Sąlyginis prieinamumas**: Prieigos kontrolės, paremtos rizika, prisitaikančios prie dabartinio konteksto ir elgesio
+**Nulinio pasitikėjimo architektūra:**
+   - **Niekada nepasitikėkite, visada tikrinkite**: Nuolat tikrinkite naudotojus, įrenginius ir ryšius
+   - **Mikrosegmentavimas**: Detalios tinklo kontrolės priemonės, izoliuojančios atskirus MCP komponentus
+   - **Sąlyginė prieiga**: Rizika pagrįstos prieigos kontrolės priemonės, prisitaikančios prie esamo konteksto ir elgsenos
 
-**Vykdymo laiko programų apsauga:**
-   - **Vykdymo laiko programų savisauga (RASP)**: Diegti RASP technikas realaus laiko grėsmių aptikimui
-   - **Programų veikimo stebėseną**: Stebėti veiklos anomalijas, kurios gali rodyti atakas
-   - **Dinaminės saugumo politikos**: Įgyvendinti saugumo politiką, kuri prisitaiko pagal dabartinį grėsmių kraštovaizdį
+**Vykdymo aplinkos programų apsauga:**
+   - **Savigynos vykdymo aplinkos programa (RASP)**: Įdiekite RASP metodus, kad grėsmės būtų aptinkamos realiuoju laiku
+   - **Programų našumo stebėsena**: Stebėkite našumo anomalijas, kurios gali rodyti atakas
+   - **Dinaminės saugumo politikos**: Įgyvendinkite saugumo politikas, prisitaikančias prie esamos grėsmių aplinkos
 
-## 11. **Microsoft saugumo ekosistemos integracija**
+## 11. **Integravimas į „Microsoft“ saugumo ekosistemą**
 
-**Išsamus Microsoft saugumas:**
-   - **Microsoft Defender for Cloud**: Debesijos saugumo būklės valdymas MCP darbo krūviams
-   - **Azure Sentinel**: Debesijos gimtoji SIEM ir SOAR galimybės pažangiam grėsmių aptikimui
-   - **Microsoft Purview**: Duomenų valdymas ir atitiktis AI darbo srautams ir duomenų šaltiniams
+**Visapusiškas „Microsoft“ saugumas:**
+   - **„Microsoft Defender for Cloud“**: MCP darbo krūvių debesijos saugumo būsenos valdymas
+   - **„Azure Sentinel“**: Debesijos SIEM ir SOAR galimybės pažangiam grėsmių aptikimui
+   - **„Microsoft Purview“**: DI darbo eigų ir duomenų šaltinių duomenų valdymas ir atitiktis
 
 **Tapatybės ir prieigos valdymas:**
-   - **Microsoft Entra ID**: Įmonių tapatybės valdymas su sąlyginės prieigos politikomis
-   - **Privilegijuotų tapatybių valdymas (PIM)**: Laiku suteikiama prieiga ir patvirtinimo darbo srautai administravimo funkcijoms
-   - **Tapatybės apsauga**: Rizika paremtas sąlyginis prieinamumas ir automatinis grėsmių atsakas
+   - **„Microsoft Entra ID“**: Įmonės tapatybės valdymas su sąlyginės prieigos politikomis
+   - **Privilegijuotų tapatybių valdymas (PIM)**: Prieiga tik tada, kai jos reikia, ir patvirtinimo darbo eigos administravimo funkcijoms
+   - **Tapatybės apsauga**: Rizika pagrįsta sąlyginė prieiga ir automatizuotas reagavimas į grėsmes
 
-## 12. **Nuolatinis saugumo vystymasis**
+## 12. **Nuolatinė saugumo raida**
 
-**Būti naujausiu:**
-   - **Specifikacijų stebėjimas**: Reguliari MCP specifikacijų atnaujinimų ir saugumo gairių pokyčių apžvalga
-   - **Grėsmių žvalgyba**: Integracija su AI specifinėmis grėsmių srautais ir pažeidžiamumo indikatoriais
-   - **Saugumo bendruomenės įsitraukimas**: Aktyvus dalyvavimas MCP saugumo bendruomenėje ir pažeidžiamumo atskleidimo programose
+**Naujausios informacijos sekimas:**
+   - **Specifikacijos stebėsena**: Reguliariai peržiūrėkite MCP specifikacijos atnaujinimus ir saugumo gairių pakeitimus
+   - **Grėsmių žvalgyba**: Integruokite DI specifinių grėsmių informacijos srautus ir kompromitavimo požymius
+   - **Saugumo bendruomenės įsitraukimas**: Aktyviai dalyvaukite MCP saugumo bendruomenėje ir pažeidžiamumų atskleidimo programose
 
-**Adaptuojamas saugumas:**
-   - **Mašininio mokymosi saugumas**: Naudoti mašininio mokymosi pagrindu veikiančią anomalijų aptikimą naujiems atakų modeliams identifikuoti
-   - **Prognozuojamo saugumo analizė**: Įgyvendinti prognozuojamuosius modelius proaktyviam grėsmių nustatymui
-   - **Saugumo automatizacija**: Automatizuoti saugumo politikos atnaujinimai, pagrįsti grėsmių žvalgyba ir specifikacijų pokyčiais
+**Prisitaikantis saugumas:**
+   - **Mašininio mokymosi saugumas**: Naudokite mašininiu mokymusi pagrįstą anomalijų aptikimą naujiems atakų modeliams nustatyti
+   - **Prognozinė saugumo analizė**: Įgyvendinkite prognozinius modelius, kad grėsmės būtų nustatomos iš anksto
+   - **Saugumo automatizavimas**: Automatiškai atnaujinkite saugumo politikas pagal grėsmių žvalgybos duomenis ir specifikacijos pakeitimus
 
 ---
 
-## **Svarbūs saugumo ištekliai**
+## **Svarbiausi saugumo ištekliai**
 
 ### **Oficiali MCP dokumentacija**
 - [MCP specifikacija (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [MCP saugumo gerosios praktikos](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
-- [MCP autorizacijos specifikacija](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [Geriausios MCP saugumo praktikos](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
+- [MCP autorizavimo specifikacija](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
 
 ### **OWASP MCP saugumo ištekliai**
-- [OWASP MCP Azure saugumo vadovas](https://microsoft.github.io/mcp-azure-security-guide/) - Išsamus OWASP MCP Top 10 su Azure įgyvendinimu
-- [OWASP MCP Top 10](https://owasp.org/www-project-mcp-top-10/) - Oficialios OWASP MCP saugumo rizikos
-- [MCP saugumo viršūnių susitikimo dirbtuvės (Sherpa)](https://azure-samples.github.io/sherpa/) - Praktinis saugumo mokymas MCP su Azure
+- [OWASP MCP „Azure“ saugumo vadovas](https://microsoft.github.io/mcp-azure-security-guide/) - Išsamus OWASP MCP 10 svarbiausių rizikų sąrašas ir įgyvendinimas „Azure“
+- [OWASP MCP 10 svarbiausių rizikų](https://owasp.org/www-project-mcp-top-10/) - Oficialios OWASP MCP saugumo rizikos
+- [MCP saugumo aukščiausiojo lygio susitikimo praktinės dirbtuvės (Sherpa)](https://azure-samples.github.io/sherpa/) - Praktiniai MCP saugumo mokymai, skirti „Azure“
 
-### **Microsoft saugumo sprendimai**
+### **„Microsoft“ saugumo sprendimai**
 - [Microsoft Prompt Shields](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection)
 - [Azure Content Safety](https://learn.microsoft.com/azure/ai-services/content-safety/)
-- [Microsoft Entra ID saugumas](https://learn.microsoft.com/entra/identity-platform/secure-least-privileged-access)
-- [GitHub pažangus saugumas](https://github.com/security/advanced-security)
+- [Microsoft Entra ID Security](https://learn.microsoft.com/entra/identity-platform/secure-least-privileged-access)
+- [GitHub Advanced Security](https://github.com/security/advanced-security)
 
 ### **Saugumo standartai**
-- [OAuth 2.0 saugumo gerosios praktikos (RFC 9700)](https://datatracker.ietf.org/doc/html/rfc9700)
-- [OWASP Top 10 dideliems kalbų modeliams](https://genai.owasp.org/)
-- [NIST AI rizikos valdymo sistema](https://www.nist.gov/itl/ai-risk-management-framework)
+- [OAuth 2.0 saugumo geriausios praktikos (RFC 9700)](https://datatracker.ietf.org/doc/html/rfc9700)
+- [OWASP 10 svarbiausių didžiųjų kalbos modelių rizikų](https://genai.owasp.org/)
+- [NIST dirbtinio intelekto rizikos valdymo sistema](https://www.nist.gov/itl/ai-risk-management-framework)
 
-### **Įgyvendinimo gairės**
-- [Azure API Management MCP autentifikavimo vartai](https://techcommunity.microsoft.com/blog/integrationsonazureblog/azure-api-management-your-auth-gateway-for-mcp-servers/4402690)
+### **Įgyvendinimo vadovai**
+- [„Azure API Management“ MCP autentifikavimo šliuzas](https://techcommunity.microsoft.com/blog/integrationsonazureblog/azure-api-management-your-auth-gateway-for-mcp-servers/4402690)
 - [Microsoft Entra ID su MCP serveriais](https://den.dev/blog/mcp-server-auth-entra-id-session/)
 
 ---
 
-> **Saugumo pranešimas:** MCP saugumo praktikos sparčiai vystosi. Visada tikrinkite
-> dabartinę [MCP specifikaciją](https://modelcontextprotocol.io/specification/2026-07-28/)
+> **Saugumo įspėjimas:** MCP saugumo praktika sparčiai keičiasi. Visada patikrinkite
+> pagal galiojančią [MCP specifikaciją](https://modelcontextprotocol.io/specification/2026-07-28/)
 > ir [oficialią saugumo dokumentaciją](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
-> prieš įgyvendinimą.
+> prieš įgyvendindami.
+
+## Svarbiausia
+
+Žetonų tikrinimas, prieigos sprendimai, būsenos nuosavybės patikros ir turinio
+tikrinimas apsaugo skirtingas ribas. Nė viena iš šių priemonių nepakeičia kitų.
 
 ## Kas toliau
 
-- Skaitykite: [MCP saugumo valdikliai](./mcp-security-controls.md)
-- Grįžkite į: [Saugumo modulio apžvalga](./README.md)
-- Tęskite į: [Modulis 3: Pradžia](../03-GettingStarted/README.md)
+- Ankstesnis: [Saugumo trumpa atmintinė](./mcp-best-practices.md)
+- Pasirinktinai toliau: [MCP saugumo kontrolės priemonės](./mcp-security-controls.md)
+- Grįžti į: [Saugumo modulio apžvalga](./README.md)
+- Tęskite pagrindinę mokymosi seką: [Paprastas autentifikavimas](../03-GettingStarted/11-simple-auth/README.md)
 
 ---
 

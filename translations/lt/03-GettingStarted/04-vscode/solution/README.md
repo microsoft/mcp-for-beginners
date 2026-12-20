@@ -1,31 +1,73 @@
-# Paleidžiame pavyzdį
+# VS Code konfigūracijos pavyzdys
 
-Čia prielaidžia, kad jau turite veikiantį serverio kodą. Prašome rasti serverį iš vieno iš ankstesnių skyrių.
+Ši pamoka skirta [MCP specifikacijai 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Paruoškite mcp.json
+Sukonfigūruokite vietinį Copilot serverį programoje VS Code, tada palyginkite
+redaktoriaus valdomą konfigūracijos formatą.
 
-Štai failas, kurį naudosite kaip pavyzdį, [mcp.json](../../../../../03-GettingStarted/04-vscode/solution/mcp.json).
+## Ko išmoksite
 
-Pakeiskite serverio įrašą pagal poreikį, nurodydami absoliutų kelią į jūsų serverį kartu su reikalinga pilna komanda paleidimui.
+Pridėti stdio serverį ir patikrinti įrankio iškvietimo rezultatą.
 
-Pavyzdiniame faile, paminėtame aukščiau, serverio įrašas atrodo taip:
+## Būtinosios sąlygos
+
+Naudokite VS Code su Copilot ir [pirmuoju TypeScript serveriu](../../01-first-server/solution/typescript/README.md)
+sukurtu pilname saugyklos klone.
+
+## Dabartinė Copilot sąranka
+
+Sukurkite [pirmąjį TypeScript serverį](../../01-first-server/solution/typescript/README.md).
+Copilot sesijoje paleiskite **MCP: Add Server**, pasirinkite **Command (stdio)**,
+ir įveskite `node` po kurio nurodykite absoliutų kelią iki sukurto `build/index.js`.
+Pavadinkite jį `hello-mcp` ir pasirinkite **Global** > **Copilot Global**. Paprašykite Copilot
+naudoti jo `add` įrankį ir patikrinkite jo rezultatą. Žr. [pamoką](../README.md)
+kurioje pateikti visi veiksmai.
+
+## Senosios konfigūracijos pavyzdys
+
+Toliau pateikta konfigūracija yra senesnis redaktoriaus valdomas pavyzdys, skirtas nebenaudojamai
+Local aplinkai. Tinkamus įrašus galima perduoti Copilot, tačiau
+specialios Local įvesties užklausos .NET pavyzdyje perduoti negalima. Žr.
+[konfigūracijos nuorodą](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+prieš pakartotinai ją naudodami.
+
+### Senasis redaktoriaus valdomas mcp.json
+
+Štai failas, kurį galite naudoti kaip pavyzdį, [mcp.json](../../../../../03-GettingStarted/04-vscode/solution/mcp.json). Nukopijuokite jį į `.vscode` aplanką darbo srityje, kurią atidarote programoje VS Code.
+
+Pakeiskite serverio įrašą pagal poreikį, kad jis nurodytų jūsų serverį, įskaitant visą jo paleidimo komandą. Naudokite absoliutų kelią arba `${workspaceFolder}`: santykinį kelią, pavyzdžiui, `build/index.js` veiks tik tada, jei atidaryta darbo sritis yra paties serverio aplankas.
+
+Aukščiau nurodytame pavyzdiniame faile serverio įrašas atrodo taip. Daroma prielaida, kad atidarėte šią saugyklą kaip darbo sritį, o TypeScript serveris paleidžiamas iš [01-first-server](../../../../../03-GettingStarted/01-first-server/solution/typescript), todėl pirmiausia sukurkite tą serverį:
+
+```bash
+cd 03-GettingStarted/01-first-server/solution/typescript
+npm install
+npm run build
+```
 
 <details>
 <summary>node.js</summary>
+
 ```json
-"hello-mcp": {
-    "command": "node",
-    "args": [
-        "build/index.js"
-    ]
+{
+    "servers": {
+        "hello-mcp": {
+            "type": "stdio",
+            "command": "node",
+            "args": [
+                "${workspaceFolder}/03-GettingStarted/01-first-server/solution/typescript/build/index.js"
+            ]
+        }
+    }
 }
 ```
+
 </details>
 
 <details>
 <summary>.NET</summary>
 
-Galbūt reikės įvesti GitHub saugyklos šaknį, kurią galima gauti komanda `git rev-parse --show-toplevel`.
+Gali tekti įvesti GitHub saugyklos šakninį katalogą, kurį galima gauti vykdant komandą, `git rev-parse --show-toplevel`.
 
 ```jsonc
 {
@@ -52,25 +94,45 @@ Galbūt reikės įvesti GitHub saugyklos šaknį, kurią galima gauti komanda `g
 
 </details>
 
-Tai atitinka komandos vykdymą taip: `node build/index.js`.
+node.js įrašas atitinka paleidimą `node <repository-root>/03-GettingStarted/01-first-server/solution/typescript/build/index.js`. .NET įrašas taip pat veikia su `${workspaceFolder}` vietoj `${input:repository-root}` kai atidarėte saugyklą kaip darbo sritį.
 
-- Pakeiskite šį serverio įrašą taip, kad atitiktų jūsų serverio failo vietą arba kas reikalinga paleidimui, atsižvelgiant į jūsų pasirinktą vykdymo aplinką ir serverio vietą.
+- Pakeiskite šį serverio įrašą atsižvelgdami į serverio failo vietą arba į tai, ko reikia serveriui paleisti, priklausomai nuo pasirinktos vykdymo aplinkos ir serverio vietos.
 
-## Naudokite serverio funkcijas
+## Naudokite senosios serverio versijos funkcijas
 
-- Spustelėkite piktogramą `play`, kai pridėsite *mcp.json* į *./vscode* aplanką,
+- Spustelėkite `play` piktogramą, kai pridėsite *mcp.json* į *.vscode* aplanką,
 
-    Stebėkite, kaip keičiasi įrankių piktograma ir padidėja galimų įrankių skaičius. Įrankių piktograma yra tiesiai virš pokalbio lauko GitHub Copilot.
+    Atkreipkite dėmesį, kaip pasikeičia įrankių piktograma ir padidėja galimų įrankių skaičius. Įrankių piktograma yra tiesiai virš GitHub Copilot pokalbio lauko.
 
-## Paleiskite įrankį
+## Įrankio paleidimas senojoje sąsajoje
 
-- Įveskite užklausą pokalbio lange, kuri atitinka jūsų įrankio aprašymą. Pavyzdžiui, norėdami paleisti įrankį `add`, įveskite kažką panašaus į „add 3 to 20“.
+- Pokalbio lange įveskite užklausą, atitinkančią jūsų įrankio aprašą. Pavyzdžiui, norėdami iškviesti įrankį, `add` įveskite ką nors panašaus į „add 3 to 20“.
 
-    Turėtumėte matyti, kaip virš pokalbio teksto lauko atsiranda įrankis, leidžiantis pasirinkti jį paleisti, kaip parodyta šioje iliustracijoje:
+    Virš pokalbio teksto lauko turėtumėte matyti rodomą įrankį, kurį galėsite pasirinkti ir paleisti, kaip parodyta šiame paveikslėlyje:
 
-    ![VS Code rodantis, kad nori paleisti įrankį](../../../../../translated_images/lt/vscode-agent.d5a0e0b897331060.webp)
+    ![Ankstesnė pokalbio sąsaja, kurioje prašoma patvirtinti įrankio „add“ paleidimą.](../../../../../translated_images/lt/vscode-agent.d5a0e0b897331060.webp)
 
-    Pasirinkus įrankį, turėtų būti pateikta skaitinė reikšmė „23“, jei jūsų užklausa buvo tokia, kaip minėjome anksčiau.
+    Pasirinkus įrankį turėtų būti pateiktas skaitinis rezultatas „23“, jei užklausa buvo tokia, kaip minėta anksčiau.
+
+## Trikčių šalinimas
+
+Jei Copilot negali paleisti serverio, patikrinkite, ar serveris sukurtas ir ar
+sukonfigūruotas absoliutus kelias nurodo į `build/index.js`.
+
+## Pasitikrinkite, ar supratote
+
+Ką reiškia `${workspaceFolder}` redaktoriaus valdomame pavyzdyje? Tai yra
+aplankas, kurį atidarėte programoje VS Code, todėl serverio kelias turi būti santykinis šio
+aplanko atžvilgiu. Savosios Copilot konfigūracijos formatas kitoks.
+
+## Santrauka
+
+Dabartinėje Copilot sąrankoje ir senojoje redaktoriaus valdomoje konfigūracijoje serveris registruojamas skirtingais
+formatais.
+
+## Kas toliau
+
+Tęskite nagrinėdami [stdio transportą](../../05-stdio-server/README.md).
 
 ---
 

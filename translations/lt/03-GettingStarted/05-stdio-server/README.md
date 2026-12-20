@@ -1,109 +1,66 @@
 # MCP serveris su stdio transportu
 
-> **⚠️ Svarbus atnaujinimas**: Nuo MCP specifikacijos 2025-06-18, atskiras SSE (Server-Sent Events) transportas yra **nutrauktas** ir pakeistas „Streamable HTTP“ transportu. Dabartinė MCP specifikacija apibrėžia du pagrindinius transporto mechanizmus:
-> 1. **stdio** - Standartinis įvesties/išvesties srautas (rekomenduojama vietiniams serveriams)
-> 2. **Streamable HTTP** - Skirta nuotoliniams serveriams, kurie gali viduje naudoti SSE
->
-> Šis pamokos turinys buvo atnaujintas, kad būtų sutelktas dėmesys į **stdio transportą**, kuris yra rekomenduojamas daugumai MCP serverių įgyvendinimų.
+Ši pamoka skirta [MCP specifikacijai 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Stdio transportas leidžia MCP serveriams bendrauti su klientais per standartinius įvesties ir išvesties srautus. Tai dažniausiai naudojamas ir rekomenduojamas transporto mechanizmas dabartinėje MCP specifikacijoje, suteikiantis paprastą ir efektyvų būdą kurti MCP serverius, kurie gali būti lengvai integruojami su įvairiomis klientų programomis.
+**Lygis:** Pradedantiesiems. **Numatoma trukmė:** 45–90 minučių, neįskaitant paruošimo.
+**Būtina sąlyga:** [Jūsų pirmasis serveris](../01-first-server/README.md).
+
+**Mokymosi seka:** [Ankstesnė: VS Code](../04-vscode/README.md) |
+[Kita: Streamable HTTP](../06-http-streaming/README.md).
+
+Naudokite **stdio** kai klientas paleidžia vietinį serverio procesą. Naudokite
+**Streamable HTTP** atskirai veikiančiam serveriui su autentifikavimu
+ir HTTP saugos valdikliais. Nė vienas transportas nėra visuotinai saugesnis
+ar greitesnis; pasirinkite pagal savo diegimo ribas.
+
+stdio transportas perduoda MCP pranešimus per antrinio proceso standartinę
+įvestį ir išvestį. Pasenęs HTTP+SSE transportas nebenaudojamas; tai nereiškia, kad
+nebenaudojami SSE atsakymai dabartiniame Streamable HTTP.
 
 ## Apžvalga
 
-Šioje pamokoje sužinosite, kaip kurti ir naudoti MCP serverius su stdio transportu.
+Šioje pamokoje aptariama, kaip kurti ir naudoti MCP serverius su stdio transportu.
 
 ## Mokymosi tikslai
 
-Pabaigus šią pamoką, galėsite:
+Baigę šią pamoką galėsite:
 
-- Sukurti MCP serverį naudojant stdio transportą.
-- Derinti MCP serverį naudojant Inspector.
-- Naudoti MCP serverį su Visual Studio Code.
-- Suprasti dabartinius MCP transporto mechanizmus ir kodėl rekomenduojamas stdio.
+- Sukurti MCP serverį naudodami stdio transportą.
+- Derinti MCP serverį naudodami Inspector.
+- Naudoti MCP serverį per Visual Studio Code.
+- Rinktis stdio kliento valdomam vietiniam procesui, o HTTP – nuotoliniam serveriui.
 
 
-## stdio transportas - kaip tai veikia
+## stdio transportas – kaip jis veikia
 
-Stdio transportas yra vienas iš dviejų standartinių transportų MCP specifikacijoje
+stdio transportas yra vienas iš dviejų standartinių MCP specifikacijoje apibrėžtų transportų
 `2026-07-28`. Štai kaip jis veikia:
 
-- **Paprastas bendravimas**: serveris skaito JSON-RPC žinutes iš standartinės įvesties (`stdin`) ir siunčia žinutes į standartinę išvestį (`stdout`).
-- **Procesu pagrįstas**: klientas paleidžia MCP serverį kaip po procesą.
-- **Žinučių formatas**: žinutės yra atskiri JSON-RPC užklausos, pranešimai arba atsakymai, atskirti naujomis eilutėmis.
-- **Registracijos žurnalas**: serveris GALI rašyti UTF-8 eilutes į standartinę klaidų išvestį (`stderr`) registracijai.
+- **Paprastas ryšys**: Serveris skaito JSON-RPC pranešimus iš standartinės įvesties (`stdin`) ir siunčia pranešimus į standartinę išvestį (`stdout`).
+- **Procesais pagrįstas**: Klientas paleidžia MCP serverį kaip antrinį procesą.
+- **Pranešimų formatas**: Pranešimai yra atskiros JSON-RPC užklausos, pranešimai arba atsakymai, atskirti naujos eilutės simboliais.
+- **Žurnalų rašymas**: Serveris GALI rašyti UTF-8 eilutes į standartinį klaidų srautą (`stderr`) žurnalams rašyti.
 
 ### Pagrindiniai reikalavimai:
-- Žinutės TURI būti atskirtos naujomis eilutėmis IR NETURI turėti įterptųjų naujų eilučių
-- Serveris NETURI rašyti į `stdout` nieko, kas nėra galiojanti MCP žinutė
-- Klientas NETURI rašyti į serverio `stdin` nieko, kas nėra galiojanti MCP žinutė
+- Pranešimai PRIVALO būti atskirti naujos eilutės simboliais ir juose NEGALI būti įterptų naujos eilutės simbolių
+- Serveris NEGALI rašyti į `stdout` nieko, kas nėra tinkamas MCP pranešimas
+- Klientas NEGALI rašyti į serverio `stdin` nieko, kas nėra tinkamas MCP pranešimas
 
 ### TypeScript
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-
-const server = new Server(
-  {
-    name: "example-server",
-    version: "1.0.0",
-  },
-  {
-    capabilities: {
-      tools: {},
-    },
-  }
-);
-
-async function runServer() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-}
-
-runServer().catch(console.error);
-```
-
-Ankstesniame kode:
-
-- Importuojame `Server` klasę ir `StdioServerTransport` iš MCP SDK
-- Sukuriame serverio egzempliorių su pagrindine konfigūracija ir galimybėmis
-- Sukuriame `StdioServerTransport` egzempliorių ir jungiame serverį prie jo, leidžiant bendravimą per stdin/stdout
+Šiame [TypeScript pavyzdyje](#typescript-stdio-server-example) naudojamas šiuolaikinis
+serverio paleidimo būdas, o ne pasenęs prisijungimo rankos paspaudimo ryšys.
 
 ### Python
 
-```python
-import asyncio
-import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
-
-# Sukurti serverio egzempliorių
-server = Server("example-server")
-
-@server.tool()
-def add(a: int, b: int) -> int:
-    """Add two numbers"""
-    return a + b
-
-async def main():
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-Aukščiau pateiktame kode mes:
-
-- Kuriame serverio egzempliorių naudodami MCP SDK
-- Apibrėžiame įrankius pasitelkdami dekoratorius
-- Naudojame stdio_server kontekstą transporto valdymui
+Šiame [Python laboratoriniame darbe](#step-1-create-a-basic-stdio-server) sukuriamas `MCPServer`
+(pavadinimu `FastMCP` SDK 1.x versijoje), įrankiai registruojami dekoratoriais ir paleidžiamas
+stdio transportas su `server.run(transport="stdio")`.
 
 ### .NET
+
+Šiame fragmente sukonfigūruojamas transportas; toliau pateiktame išsamiame pavyzdyje taip pat
+apibrėžiama `Tools` klasė.
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -118,133 +75,99 @@ builder.Services
     .WithStdioServerTransport()
     .WithTools<Tools>();
 
-builder.Services.AddLogging(logging => logging.AddConsole());
+// The console logger writes to stdout by default; stdout carries the JSON-RPC
+// messages, so send all log output to stderr instead
+builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 
 var app = builder.Build();
 await app.RunAsync();
 ```
 
-Pagrindinis skirtumas nuo SSE yra tas, kad stdio serveriai:
+Skirtingai nei serveriai, naudojantys pasenusį HTTP+SSE transportą, stdio serveriai:
 
-- Nepareikalauja web serverio ar HTTP galinių taškų
-- Paleidžiami kaip klientų po procesai
-- Bendrauja per stdin/stdout srautus
-- Yra paprastesni įgyvendinti ir derinti
+- Nereikalauja žiniatinklio serverio sąrankos ar HTTP galinių punktų
+- Kliento paleidžiami kaip antriniai procesai
+- Bendrauja per stdin/ir stdout srautus
+- Juos paprasčiau įgyvendinti ir derinti
 
-## Užduotis: Stdio serverio kūrimas
+## Praktinė užduotis: stdio serverio kūrimas
 
-Norėdami sukurti mūsų serverį, turime atsiminti du dalykus:
+Kurdami serverį turime atsižvelgti į du dalykus:
 
-- Turime naudoti web serverį, kad atskleistume galinius taškus prisijungimui ir žinutėms.
-## Laboratorija: Paprasto MCP stdio serverio kūrimas
+- Klientas paleidžia serverį kaip antrinį procesą ir su juo bendrauja per stdin/ir stdout, todėl nereikia žiniatinklio serverio ar HTTP galinių punktų.
+- stdout rezervuotas JSON-RPC pranešimams, todėl visi žurnalai turi būti rašomi į stderr.
 
-Šioje laboratorijoje sukursime paprastą MCP serverį, naudodami rekomenduojamą stdio transportą. Šis serveris atskleis įrankius, kuriuos klientai galės kviesti naudodami standartinį Model Context Protocol.
+## Laboratorinis darbas: paprasto MCP stdio serverio kūrimas
 
-### Reikalingos sąlygos
+Šiame laboratoriniame darbe sukursite vietinį stdio serverį su įrankiais, kuriuos gali iškviesti MCP klientas.
 
-- Python 3.8 arba naujesnė versija
-- MCP Python SDK: `pip install mcp`
-- Pagrindinės asynchrinos programavimo žinios
+### Būtinos sąlygos
 
-Pradėkime kurdami mūsų pirmąjį MCP stdio serverį:
+- Python 3.10 arba naujesnė versija
+- MCP Python SDK: `pip install "mcp[cli]>=2.3.0,<3"`
+- Pagrindinės asinchroninio programavimo žinios
 
-```python
-import asyncio
-import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
-from mcp import types
+## Pagrindiniai skirtumai nuo nebenaudojamo SSE metodo
 
-# Konfigūruoti žurnalaudavimą
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+Čia pasenęs metodas reiškia senąjį HTTP+SSE transportą, o ne
+SSE atsakymų formatą, naudojamą Streamable HTTP.
 
-# Sukurti serverį
-server = Server("example-stdio-server")
+**Stdio transportas (Dabartinis standartas):**
 
-@server.tool()
-def calculate_sum(a: int, b: int) -> int:
-    """Calculate the sum of two numbers"""
-    return a + b
+- Paprastas antrinių procesų modelis – klientas paleidžia serverį kaip antrinį procesą
+- Bendravimas per stdin/ir stdout, naudojant JSON-RPC pranešimus
+- Nereikia konfigūruoti HTTP serverio
+- Vietinio serverio procesui nereikia tinklo klausyklės
+- Lengviau derinti ir kurti
 
-@server.tool() 
-def get_greeting(name: str) -> str:
-    """Generate a personalized greeting"""
-    return f"Hello, {name}! Welcome to MCP stdio server."
+**HTTP+SSE transportas** (nebenaudojamas nuo
+[MCP 2025-03-26](https://modelcontextprotocol.io/specification/2025-03-26/basic/transports#backwards-compatibility)):
 
-async def main():
-    # Naudoti stdio transportą
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-## Pagrindiniai skirtumai nuo nutraukto SSE požiūrio
-
-**Stdio transportas (dabartinis standartas):**
-- Paprastas po procesų modelis - klientas paleidžia serverį kaip vaikų procesą
-- Bendravimas per stdin/stdout naudojant JSON-RPC žinutes
-- HTTP serverio nustatymas nereikalingas
-- Geresnis našumas ir saugumas
-- Lengvesnis derinimas ir kūrimas
-
-**SSE transportas (nutrauktas nuo MCP 2025-06-18):**
-- Reikalavo HTTP serverio su SSE galiniais taškais
-- Sudėtingesnis nustatymas su web serverio infrastruktūra
-- Papildomi saugumo reikalavimai HTTP galiniams taškams
-- Dabar pakeistas Streamable HTTP web pagrindu veikiančiose scenarijose
+- Reikalingas HTTP serveris su SSE galiniais punktais
+- Sudėtingesnė sąranka su žiniatinklio serverio infrastruktūra
+- Papildomi HTTP galinių punktų saugos aspektai
+- Dabar žiniatinklio scenarijuose jį pakeitė Streamable HTTP
 
 ### Serverio kūrimas naudojant stdio transportą
 
-Norėdami sukurti mūsų stdio serverį, turime:
+Norėdami sukurti stdio serverį, turime:
 
 1. **Importuoti reikiamas bibliotekas** – mums reikia MCP serverio komponentų ir stdio transporto
-2. **Sukurti serverio egzempliorių** – apibrėžti serverį su jo galimybėmis
-3. **Apibrėžti įrankius** – pridėti norimą atskleisti funkcionalumą
-4. **Sutvarkyti transportą** – konfigūruoti stdio bendravimą
-5. **Paleisti serverį** – pradėti serverį ir tvarkyti žinutes
+2. **Sukurti serverio egzempliorių** – apibrėžti serverį ir jo galimybes
+3. **Apibrėžti įrankius** – pridėti funkcijas, kurias norime pateikti
+4. **Nustatyti transportą** – sukonfigūruoti stdio ryšį
+5. **Paleisti serverį** – paleisti serverį ir apdoroti pranešimus
 
-Kurkime žingsnis po žingsnio:
+Kurkime jį žingsnis po žingsnio:
 
-### 1 veiksmas: Sukurkite paprastą stdio serverį
+### 1 veiksmas: sukurkite bazinį stdio serverį
 
 ```python
-import asyncio
 import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
 
-# Konfigūruoti žurnalų įrašymą
+from mcp.server import MCPServer
+
+# Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Sukurti serverį
-server = Server("example-stdio-server")
+# Create the server
+server = MCPServer("example-stdio-server")
 
 @server.tool()
 def get_greeting(name: str) -> str:
     """Generate a personalized greeting"""
     return f"Hello, {name}! Welcome to MCP stdio server."
 
-async def main():
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
 if __name__ == "__main__":
-    asyncio.run(main())
+    # Run the server over the stdio transport
+    server.run(transport="stdio")
 ```
 
-### 2 veiksmas: Pridėti daugiau įrankių
+### 2 veiksmas: pridėkite daugiau įrankių
+
+Pridėkite šias funkcijas į `server.py` prieš `if __name__ == "__main__"`
+bloką. Priešingu atveju serveris bus paleistas dar jų neužregistravus.
 
 ```python
 @server.tool()
@@ -268,90 +191,74 @@ def get_server_info() -> dict:
     }
 ```
 
-### 3 veiksmas: Serverio paleidimas
+### 3 veiksmas: paleiskite serverį
 
-Išsaugokite kodą kaip `server.py` ir paleiskite iš komandų eilutės:
+Įrašykite kodą kaip `server.py` ir paleiskite jį komandinėje eilutėje:
 
 ```bash
 python server.py
 ```
 
-Serveris pradės veikti ir lauks įvesties iš stdin. Jis bendrauja naudodamas JSON-RPC žinutes per stdio transportą.
+Serveris bus paleistas ir lauks įvesties iš stdin. Jis bendrauja JSON-RPC pranešimais per stdio transportą.
 
-### 4 veiksmas: Testavimas su Inspector
+### 4 veiksmas: testavimas naudojant Inspector
 
-Galite testuoti savo serverį naudodami MCP Inspector:
+Serverį galite išbandyti naudodami MCP Inspector:
 
-1. Įdiekite Inspector: `npx @modelcontextprotocol/inspector`
-2. Paleiskite Inspector ir nukreipkite jį į savo serverį
+1. Paleiskite Inspector: `npx @modelcontextprotocol/inspector@2.18.0 python server.py`
+2. Pasirinkite **šiuolaikinės** protokolo eros versiją ir prisijunkite prie serverio
 3. Išbandykite sukurtus įrankius
 
-### .NET
+## stdio serverio derinimas
 
-```csharp
-var builder = WebApplication.CreateBuilder(args);
-builder.Services
-    .AddMcpServer();
- ```
-## Derinimas jūsų stdio serveriui
+### MCP Inspector naudojimas
 
-### Naudojant MCP Inspector
+MCP Inspector yra naudingas įrankis MCP serveriams derinti ir testuoti. Štai kaip jį naudoti su stdio serveriu:
 
-MCP Inspector yra vertingas įrankis MCP serverių derinimui ir testavimui. Štai kaip jį naudoti su jūsų stdio serveriu:
-
-1. **Įdiekite Inspector**:
+1. **Paleiskite Inspector**:
    ```bash
-   npx @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0 python server.py
    ```
 
-2. **Paleiskite Inspector**:
-   ```bash
-   npx @modelcontextprotocol/inspector python server.py
-   ```
+2. **Pasirinkite šiuolaikinio protokolo režimą ir prisijunkite**, tada išbandykite serverį:
+   - Peržiūrėkite serverio galimybes
+   - Išbandykite įrankius su skirtingais parametrais
+   - Stebėkite JSON-RPC pranešimus
+   - Derinkite ryšio problemas
 
-3. **Išbandykite serverį**: Inspector suteikia interneto sąsają, kur galite:
-   - Peržiūrėti serverio galimybes
-   - Išbandyti įrankius su skirtingais parametrais
-   - Stebėti JSON-RPC žinutes
-   - Derinti ryšio problemas
+Jei jūsų npm registre nėra Inspector 2.18.0, žr.
+[alternatyvų variantą – CLI kūrimą iš šaltinio kodo](../13-mcp-inspector/README.md#installation).
 
-### Naudojant VS Code
+### VS Code naudojimas
 
-Taip pat galite derinti savo MCP serverį tiesiogiai VS Code:
+Inspector paleidžia atskirą serverio procesą. Atskiras VS Code derinimo paleidimas
+paleidžia kitą procesą, todėl jo lūžio taškai nestebės Inspector serverio.
+Naudokite stderr žurnalus arba prisijunkite prie kliento paleisto
+proceso derintuvu.
 
-1. Sukurkite paleidimo konfigūraciją `.vscode/launch.json`:
-   ```json
-   {
-     "version": "0.2.0",
-     "configurations": [
-       {
-         "name": "Debug MCP Server",
-         "type": "python",
-         "request": "launch",
-         "program": "server.py",
-         "console": "integratedTerminal"
-       }
-     ]
-   }
-   ```
+### Dažni derinimo patarimai
 
-2. Nustatykite pertraukimus savo serverio kode
-3. Paleiskite derintuvą ir testuokite su Inspector
+- Naudokite `stderr` žurnalams rašyti – niekada nerašykite į `stdout` nes šis srautas skirtas MCP pranešimams
+- Užtikrinkite, kad visi JSON-RPC pranešimai būtų atskirti naujos eilutės simboliais
+- Prieš pridėdami sudėtingų funkcijų, pirmiausia išbandykite paprastus įrankius
+- Naudokite Inspector pranešimų formatams patikrinti
 
-### Dažnos derinimo gairės
+<!-- markdownlint-disable-next-line MD033 -->
+<a id="consuming-your-stdio-server-in-vs-code"></a>
 
-- Naudokite `stderr` registracijai – niekada nerašykite į `stdout`, nes jis skirtas MCP žinutėms
-- Užtikrinkite, kad visos JSON-RPC žinutės būtų atskirtos naujomis eilutėmis
-- Pirmiausiai testuokite su paprastais įrankiais, prieš pridėdami sudėtingesnes funkcijas
-- Naudokite Inspector, kad patikrintumėte žinučių formatus
+## Prijunkite stdio serverį prie Claude Desktop
 
-## Jūsų stdio serverio naudojimas VS Code
-
-Sukūrę MCP stdio serverį, jį galite integruoti su VS Code, kad naudotumėte su Claude ar kitais MCP suderinamais klientais.
+Sukūrę MCP stdio serverį, galite prijungti jį prie Claude Desktop
+kaip atskiro pagrindinio kompiuterio, jei jo MCP klientas palaiko serverio protokolo versiją.
+Jei naudojate VS Code su Copilot, vadovaukitės
+[VS Code pamoka](../04-vscode/README.md) vietoj to.
 
 ### Konfigūracija
 
-1. **Sukurkite MCP konfigūracijos failą** `%APPDATA%\Claude\claude_desktop_config.json` (Windows) arba `~/Library/Application Support/Claude/claude_desktop_config.json` (Mac):
+1. **Pridėkite MCP serverio įrašą** į `%APPDATA%\Claude\claude_desktop_config.json`
+   (Windows) arba `~/Library/Application Support/Claude/claude_desktop_config.json`
+   (Mac). Jei failo nėra, sukurkite jį ir išsaugokite esamus įrašus.
+   Pavyzdyje nurodytą kelią pakeiskite absoliučiuoju keliu iki serverio:
 
    ```json
    {
@@ -364,78 +271,56 @@ Sukūrę MCP stdio serverį, jį galite integruoti su VS Code, kad naudotumėte 
    }
    ```
 
-2. **Paleiskite iš naujo Claude**: Uždarykite ir vėl atidarykite Claude, kad būtų įkelta nauja serverio konfigūracija.
+   Nustatykite `command` kaip Python vykdomąjį failą aplinkoje, kurioje
+   įdiegėte serverio priklausomybes. Windows keliuose pasviruosius brūkšnius
+   JSON faile užrašykite kaip `\\` .
 
-3. **Išbandykite ryšį**: Pradėkite pokalbį su Claude ir išbandykite savo serverio įrankius:
-   - "Ar gali mane pasveikinti naudodamas pasveikinimo įrankį?"
-   - "Apskaičiuok 15 ir 27 sumą"
-   - "Kokia serverio informacija?"
+2. **Paleiskite Claude iš naujo**: Uždarykite ir vėl atidarykite Claude, kad būtų įkelta nauja serverio konfigūracija.
+
+3. **Patikrinkite ryšį**: Pradėkite pokalbį su Claude ir išbandykite serverio įrankius:
+   - „Ar galite pasisveikinti su manimi naudodami pasisveikinimo įrankį?“
+   - „Apskaičiuokite 15 ir 27 sumą“
+   - „Kokia serverio informacija?“
 
 ### TypeScript stdio serverio pavyzdys
 
-Čia pilnas TypeScript pavyzdys žiūrėjimui:
+Į repozitoriją įtrauktas [TypeScript sprendimas](solution/typescript/README.md) įgyvendina šiuos keturis įrankius. Visas jo įėjimo taškas:
 
 ```typescript
 #!/usr/bin/env node
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { z } from "zod";
 
-const server = new Server(
-  {
-    name: "example-stdio-server",
-    version: "1.0.0",
-  },
-  {
-    capabilities: {
-      tools: {},
-    },
-  }
-);
-
-// Pridėti įrankius
-server.setRequestHandler(ListToolsRequestSchema, async () => {
-  return {
-    tools: [
-      {
-        name: "get_greeting",
-        description: "Get a personalized greeting",
-        inputSchema: {
-          type: "object",
-          properties: {
-            name: {
-              type: "string",
-              description: "Name of the person to greet",
-            },
-          },
-          required: ["name"],
-        },
-      },
-    ],
-  };
-});
-
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-  if (request.params.name === "get_greeting") {
-    return {
-      content: [
-        {
-          type: "text",
-          text: `Hello, ${request.params.arguments?.name}! Welcome to MCP stdio server.`,
-        },
-      ],
-    };
-  } else {
-    throw new Error(`Unknown tool: ${request.params.name}`);
-  }
-});
-
-async function runServer() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "example-stdio-server", version: "1.0.0" });
+  const numbers = z.object({
+    a: z.number().describe("First number"),
+    b: z.number().describe("Second number"),
+  });
+  server.registerTool("add", { description: "Add two numbers", inputSchema: numbers },
+    async ({ a, b }) => ({ content: [{ type: "text", text: `${a} + ${b} = ${a + b}` }] }));
+  server.registerTool("multiply", { description: "Multiply two numbers", inputSchema: numbers },
+    async ({ a, b }) => ({ content: [{ type: "text", text: `${a} * ${b} = ${a * b}` }] }));
+  server.registerTool("get_greeting", {
+    description: "Generate a personalized greeting",
+    inputSchema: z.object({ name: z.string() }),
+  }, async ({ name }) => ({
+    content: [{ type: "text", text: `Hello, ${name}! Welcome to the MCP stdio server.` }],
+  }));
+  server.registerTool("get_server_info", { description: "Get information about this server" }, async () => ({
+    content: [{ type: "text", text: JSON.stringify({
+      server_name: "example-stdio-server",
+      version: "1.0.0",
+      transport: "stdio",
+      protocol: "2026-07-28",
+    }) }],
+  }));
+  return server;
 }
 
-runServer().catch(console.error);
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
+console.error("MCP server serving modern stdio (2026-07-28)");
 ```
 
 ### .NET stdio serverio pavyzdys
@@ -448,6 +333,8 @@ using ModelContextProtocol.Server;
 using System.ComponentModel;
 
 var builder = Host.CreateApplicationBuilder(args);
+
+builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 
 builder.Services
     .AddMcpServer()
@@ -474,125 +361,115 @@ public class Tools
 }
 ```
 
-## Apibendrinimas
+## Santrauka
 
-Šioje atnaujintoje pamokoje išmokote:
+Šioje atnaujintoje pamokoje sužinojote, kaip:
 
-- Kurti MCP serverius naudojant dabartinį **stdio transportą** (rekomenduojamą požiūrį)
-- Suprasti, kodėl SSE transportas buvo nutrauktas ir pakeistas stdio bei Streamable HTTP
-- Kurti įrankius, kuriuos gali kviesti MCP klientai
+- Kurti vietinius MCP serverius naudojant dabartinį **stdio transportą**
+- Atskirti nebenaudojamą HTTP+SSE transportą nuo stdio ir Streamable HTTP
+- Kurti įrankius, kuriuos gali iškviesti MCP klientai
 - Derinti serverį naudojant MCP Inspector
 - Integruoti stdio serverį su VS Code ir Claude
 
-Stdio transportas suteikia paprastesnį, saugesnį ir našesnį būdą kurti MCP serverius, palyginti su nutrauktu SSE požiūriu. Tai yra rekomenduojamas transportas daugumai MCP serverių įgyvendinimų nuo 2025-06-18 specifikacijos.
+Stdio leidžia vietiniam antriniam procesui neklausyti HTTP užklausų. Jis
+nepakeičia autorizavimo, saugaus įrankių projektavimo ar šiuolaikinio HTTP transporto
+nuotoliniams diegimams.
 
 
-### .NET
+## Praktinė užduotis: stdio serverio testavimas
 
-1. Pirmiausia sukurkime keletą įrankių, tam sukursime failą *Tools.cs* su šiuo turiniu:
+Dabar, kai sukūrėte stdio serverį, išbandykime, ar jis veikia tinkamai.
 
-  ```csharp
-  using System.ComponentModel;
-  using System.Text.Json;
-  using ModelContextProtocol.Server;
-  ```
+### Būtinos sąlygos
 
-## Užduotis: Jūsų stdio serverio testavimas
+1. Turėkite Node.js ir npm, kad galėtumėte naudoti Inspector 2.18.0.
+2. Įrašykite serverio kodą kaip `server.py`.
 
-Dabar, kai sukūrėte savo stdio serverį, išbandykime, ar jis veikia tinkamai.
+### Testavimas naudojant Inspector
 
-### Reikalingos sąlygos
-
-1. Įsitikinkite, kad MCP Inspector įdiegtas:
+1. **Paleiskite Inspector su savo serveriu**:
    ```bash
-   npm install -g @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0 python server.py
    ```
 
-2. Jūsų serverio kodas turi būti išsaugotas (pvz., kaip `server.py`)
-
-### Testavimas su Inspector
-
-1. **Paleiskite Inspector kartu su savo serveriu**:
-   ```bash
-   npx @modelcontextprotocol/inspector python server.py
-   ```
-
-2. **Atidarykite interneto sąsają**: Inspector atidarys naršyklės langą, kuriame matysite savo serverio galimybes.
+2. **Atidarykite žiniatinklio sąsają**, pasirinkite šiuolaikinio protokolo režimą ir prisijunkite.
 
 3. **Išbandykite įrankius**: 
-   - Išbandykite `get_greeting` įrankį su skirtingais vardais
-   - Išbandykite `calculate_sum` įrankį su įvairiais skaičiais
-   - Iškvieskite `get_server_info` įrankį, kad matytumėte serverio metaduomenis
+   - Išbandykite įrankį `get_greeting` su skirtingais pavadinimais
+   - Išbandykite įrankį `calculate_sum` su įvairiais skaičiais
+   - Iškvieskite įrankį `get_server_info` ir peržiūrėkite serverio metaduomenis
 
-4. **Stebėkite ryšį**: Inspector rodo JSON-RPC žinučių mainus tarp kliento ir serverio.
+4. **Stebėkite ryšį**: Inspector rodo tarp kliento ir serverio siunčiamus JSON-RPC pranešimus.
 
-### Ko turėtumėte sulaukti
+### Ką turėtumėte matyti
 
-Jei jūsų serveris pradeda veikti teisingai, turėtumėte matyti:
-- Serverio galimybes pateiktas Inspektoriuje
-- Įrankius, prieinamus testavimui
-- Sėkmingą JSON-RPC žinučių mainą
-- Įrankių atsakymus rodomus sąsajoje
+Tinkamai paleidus serverį, turėtumėte matyti:
+- Inspector pateiktas serverio galimybes
+- Testuoti skirtus įrankius
+- Sėkmingai apsikeistus JSON-RPC pranešimus
+- Sąsajoje rodomus įrankių atsakymus
 
-### Dažniausios problemos ir sprendimai
+### Dažnos problemos ir sprendimai
 
-**Serveris nepradeda veikti:**
-- Patikrinkite, ar visos priklausomybės įdiegtos: `pip install mcp`
-- Patikrinkite Python sintaksę ir įtraukimo taisykles
-- Ieškokite klaidų pranešimų konsolėje
+**Serveris nepasileidžia:**
+- Patikrinkite, ar įdiegtos visos priklausomybės: `pip install "mcp[cli]>=2.3.0,<3"`
+- Patikrinkite Python sintaksę ir įtraukų lygiavimą
+- Konsolėje ieškokite klaidų pranešimų
 
-**Įrankiai nematomi:**
+**Įrankiai nerodomi:**
 - Įsitikinkite, kad yra `@server.tool()` dekoratoriai
 - Patikrinkite, ar įrankių funkcijos apibrėžtos prieš `main()`
-- Patikrinkite, ar serveris yra tinkamai sukonfigūruotas
+- Patikrinkite, ar serveris tinkamai sukonfigūruotas
 
 **Ryšio problemos:**
 - Įsitikinkite, kad serveris tinkamai naudoja stdio transportą
-- Patikrinkite, ar nėra trukdžių iš kitų procesų
-- Patikrinkite Inspectoriaus komandos sintaksę
+- Patikrinkite, ar netrukdo kiti procesai
+- Patikrinkite Inspector komandos sintaksę
 
 ## Užduotis
 
-Pabandykite sukurti savo serverį su daugiau galimybių. Pavyzdžiui, žiūrėkite [šią svetainę](https://api.chucknorris.io/), kad pridėtumėte įrankį, kuris kviečia API. Patys nuspręskite, kaip turi atrodyti serveris. Linkime smagaus :)
+Pridėkite prie serverio vietinį įrankį ir išbandykite jį su keliomis įvestimis. Jei
+nuspręsite kviesti išorinę API, nesiųskite jautrių duomenų ir laikykite jos
+atsakymą nepatikimu.
 ## Sprendimas
 
-[Sprendimas](./solution/README.md) Čia pateikiamas galimas sprendimas su veikiančiu kodu.
+[Sprendimas](./solution/README.md) Štai vienas galimas sprendimas su veikiančiu kodu.
 
-## Pagrindinės įžvalgos
+## Svarbiausios išvados
 
-Šios skyriaus pagrindinės įžvalgos:
+Šiame skyriuje svarbiausios išvados yra šios:
 
-- Stdio transportas yra rekomenduojamas vietiniams MCP serveriams.
-- Stdio transportas leidžia sklandžiai bendrauti tarp MCP serverių ir klientų naudojant standartinius įvesties ir išvesties srautus.
-- Galite naudoti tiek Inspector, tiek Visual Studio Code tiesiogiai naudoti stdio serverius, kas palengvina derinimą ir integraciją.
+- stdio transportas yra rekomenduojamas būdas vietiniams MCP serveriams.
+- Stdio transportas leidžia MCP serveriams ir klientams sklandžiai bendrauti naudojant standartinius įvesties ir išvesties srautus.
+- Stdio serverius galima tiesiogiai naudoti tiek su Inspector, tiek su Visual Studio Code, todėl juos paprasta derinti ir integruoti.
+
+## Pasitikrinkite, ką išmokote
+
+Kur stdio serveris turėtų rašyti diagnostikos žurnalus? Naudokite stderr; stdout perduoda
+MCP pranešimus klientui.
 
 ## Pavyzdžiai 
 
-- [Java skaičiuoklė](../samples/java/calculator/README.md)
-- [.Net skaičiuoklė](../../../../03-GettingStarted/samples/csharp)
-- [JavaScript skaičiuoklė](../samples/javascript/README.md)
-- [TypeScript skaičiuoklė](../samples/typescript/README.md)
-- [Python skaičiuoklė](../../../../03-GettingStarted/samples/python) 
+- [Java skaičiuotuvas](../samples/java/calculator/README.md)
+- [.NET skaičiuotuvas](../../../../03-GettingStarted/samples/csharp)
+- [JavaScript skaičiuotuvas](../samples/javascript/README.md)
+- [TypeScript skaičiuotuvas](../samples/typescript/README.md)
+- [Python skaičiuotuvas](../../../../03-GettingStarted/samples/python) 
+
+## Kas toliau
+
+Dabar, kai išmokote kurti MCP serverius su stdio transportu, galite nagrinėti pažangesnes temas:
+
+- **Toliau**: [HTTP srautinis perdavimas su MCP (Streamable HTTP)](../06-http-streaming/README.md) – sužinokite apie kitą palaikomą nuotolinių serverių transporto mechanizmą
+- **Pažangiau**: [MCP saugos geriausios praktikos](../../02-Security/README.md) – užtikrinkite MCP serverių saugą
+- **Produkcija**: [Diegimo strategijos](../09-deployment/README.md) – paruoškite serverius naudoti produkcinėje aplinkoje
 
 ## Papildomi ištekliai
 
 - [SSE](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events)
-
-## Kas toliau
-
-## Kiti žingsniai
-
-Dabar, kai išmokote kurti MCP serverius su stdio transportu, galite tyrinėti sudėtingesnes temas:
-
-- **Toliau**: [HTTP srautinimas su MCP (Streamable HTTP)](../06-http-streaming/README.md) - Sužinokite apie kitą palaikomą transporto mechanizmą nuotoliniams serveriams
-- **Pažengusiems**: [MCP saugumo geriausios praktikos](../../02-Security/README.md) - Įgyvendinkite saugumą savo MCP serveriuose
-- **Produkcijai**: [Diegimo strategijos](../09-deployment/README.md) - Diekite serverius gamybinei aplinkai
-
-## Papildomi ištekliai
-
-- [MCP specifikacija 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) - Dabartinė specifikacija
-- [MCP SDK dokumentacija](https://github.com/modelcontextprotocol/sdk) - SDK nuorodos visoms programavimo kalboms
-- [Bendruomenės pavyzdžiai](../../06-CommunityContributions/README.md) - Daugiau serverių pavyzdžių iš bendruomenės
+- [MCP specifikacija 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) – dabartinė specifikacija
+- [MCP SDK dokumentacija](https://github.com/modelcontextprotocol) – visų kalbų SDK nuorodos
+- [Bendruomenės pavyzdžiai](../../06-CommunityContributions/README.md) – daugiau bendruomenės sukurtų serverių pavyzdžių
 
 ---
 

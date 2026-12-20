@@ -1,128 +1,88 @@
-# MCP stdio Server - Python sprendimas
+# Žemo lygio Python stdio serveris
 
-> **⚠️ Svarbu**: Šis sprendimas buvo atnaujintas, kad naudotų **stdio transportą**, kaip rekomenduojama MCP specifikacijoje 2025-06-18. Originalus SSE transportas yra nebenaudojamas.
+Ši pamoka skirta [MCP specifikacijai 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Apžvalga
+Susipažinkite su serveriu, kuris per standartinę įvestį ir išvestį apdoroja MCP įrankių užklausas.
+Pagrindinis procesas paleidžia serverį kaip antrinį procesą ir keičiasi JSON-RPC pranešimais
+(struktūrizuotomis užklausomis ir atsakymais) per šiuos srautus.
 
-Šis Python sprendimas parodo, kaip sukurti MCP serverį naudojant dabartinį stdio transportą. Stdio transportas yra paprastesnis, saugesnis ir užtikrina geresnį našumą nei nebenaudojamas SSE metodas.
+## Ko išmoksite
 
-## Reikalavimai
+Naudoti žemo lygio apdorojimo funkcijas įrankiams išvardyti ir iškvietimams tikrinti.
 
-- Python 3.8 ar naujesnė versija
-- Rekomenduojama įdiegti `uv` paketų valdymui, žr. [instrukcijas](https://docs.astral.sh/uv/#highlights)
+## Būtinosios sąlygos
 
-## Nustatymo instrukcijos
+Naudokite CPython **3.13.17** ir **mcp==2.3.0**.
 
-### 1 žingsnis: Sukurkite virtualią aplinką
+## Sąranka ir paleidimas
 
-```bash
-python -m venv venv
-```
+Šiame kataloge:
 
-### 2 žingsnis: Aktyvuokite virtualią aplinką
-
-**Windows:**
-```bash
-venv\Scripts\activate
-```
-
-**macOS/Linux:**
-```bash
-source venv/bin/activate
-```
-
-### 3 žingsnis: Įdiekite priklausomybes
-
-```bash
-pip install mcp
-```
-
-## Serverio paleidimas
-
-Stdio serveris veikia kitaip nei senasis SSE serveris. Vietoj internetinio serverio paleidimo jis komunikuoja per stdin/stdout:
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python server.py
 ```
 
-**Svarbu**: Serveris gali atrodyti kaip užstrigęs - tai normalu! Jis laukia JSON-RPC pranešimų iš stdin.
+macOS arba Linux sistemoje aktyvinkite naudodami `source .venv/bin/activate`.
+Serveris laukia duomenų iš stdin. Prijunkite šiuolaikinį MCP pagrindinį procesą naudodami šios aplinkos
+Python vykdomąjį failą ir absoliutų kelią iki `server.py`.
+Diagnostikos išvestį nukreipkite į stderr: stdout perduoda tik JSON-RPC.
+Serveris į stderr įrašo pateiktus vardus ir skaičius. Naudokite nejautrias
+pavyzdines reikšmes ir prieš bendrindami žurnalus juos peržiūrėkite.
 
-## Serverio testavimas
+## Ko išmoksite
 
-### 1 metodas: Naudojant MCP Inspector (Rekomenduojama)
+Žemo lygio `Server` gauna `on_list_tools` ir `on_call_tool` apdorojimo funkcijas,
+o ne pasenusias dekoratorių funkcijas. Jis pateikia `add`, `multiply`, `get_greeting`, ir
+`get_server_info`. Skirtingai nei `MCPServer`, žemo lygio apdorojimo funkcija turi patikrinti
+argumentus; šiame pavyzdyje kiekvienas iškvietimas tikrinamas pagal nurodytą JSON schemą.
+Schema aprašo laukiamus argumentų pavadinimus ir tipus.
+Netinkami argumentai ir nežinomi įrankiai pateikia aiškius klaidos rezultatus.
+Pavyzdžiui, iškvietus `add` su `{"a": 5, "b": 3}` pateikiamas tekstas `8`.
 
-```bash
-npx @modelcontextprotocol/inspector python server.py
+Paleiskite [bendrinamus Python testus](../../../tests/python/README.md) iš
+saugyklos šakninio katalogo. Jie aptinka tikrą antrinį procesą, iškviečia kiekvieną įrankį ir
+patikrina šiuolaikinių rezultatų metaduomenis bei nepalaikomos versijos klaidas.
+
+Šaltinio pavyzdys: [oficialus žemo lygio serverio vadovas](https://py.sdk.modelcontextprotocol.io/advanced/low-level-server/).
+
+## Išbandykite serverį
+
+Įdiegę bendrinamus testų reikalavimus, paleiskite šią komandą iš saugyklos
+šakninio katalogo, naudodami tą pačią Python aplinką:
+
+```sh
+python -m pytest -q 03-GettingStarted/tests/python/test_protocol.py -k 05-stdio-server
 ```
 
-Tai atliks:
-1. Paleis jūsų serverį kaip subprocesą
-2. Atidarys internetinę sąsają testavimui
-3. Leis interaktyviai testuoti visus serverio įrankius
+Pasirinkti testai turėtų sėkmingai baigtis. Jie paleidžia atskirą serverio antrinį procesą, todėl
+baigę darbą sustabdykite serverį pirmajame terminale.
 
-### 2 metodas: Tiesioginis JSON-RPC testavimas
+## Trikčių šalinimas
 
-Taip pat galite testuoti siųsdami JSON-RPC pranešimus tiesiogiai:
+Jei nepavyksta importuoti, aktyvinkite aplinką, kurioje yra pavyzdys ir bendrinami
+testų reikalavimai. Jei sistemoje Windows aptikimas baigiasi laukimo laiku, pabandykite prieš iš naujo paleisdami komandą nustatyti
+`PYTHONUNBUFFERED=1` testų terminale.
+PowerShell aplinkoje nustatykite jį naudodami `$env:PYTHONUNBUFFERED = "1"`.
 
-1. Paleiskite serverį: `python server.py`
-2. Siųskite JSON-RPC pranešimą (pavyzdys):
+## Pasitikrinkite, ką išmokote
 
-```json
-{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
-```
+Ką žemo lygio apdorojimo funkcija turi daryti su įrankio argumentais? Prieš paleisdama įrankį patikrinti juos pagal
+nurodytą schemą.
 
-3. Serveris atsakys su galimais įrankiais
+## Santrauka
 
-### Galimi įrankiai
+Serveris tikrina įrankių įvestis ir per stdio keičiasi MCP pranešimais.
 
-Serveris siūlo šiuos įrankius:
+## Kas toliau
 
-- **add(a, b)**: Sudėti du skaičius
-- **multiply(a, b)**: Padauginti du skaičius  
-- **get_greeting(name)**: Sukurti asmeninį pasveikinimą
-- **get_server_info()**: Gauti informaciją apie serverį
-
-### Testavimas su Claude Desktop
-
-Norėdami naudoti šį serverį su Claude Desktop, pridėkite šią konfigūraciją į savo `claude_desktop_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "python",
-      "args": ["path/to/server.py"]
-    }
-  }
-}
-```
-
-## Pagrindiniai skirtumai nuo SSE
-
-**stdio transportas (Dabartinis):**
-- ✅ Paprastesnis nustatymas - nereikia internetinio serverio
-- ✅ Geresnis saugumas - nėra HTTP galinių taškų
-- ✅ Komunikacija per subprocesus
-- ✅ JSON-RPC per stdin/stdout
-- ✅ Geresnis našumas
-
-**SSE transportas (Nebenaudojamas):**
-- ❌ Reikėjo HTTP serverio nustatymo
-- ❌ Reikėjo internetinio karkaso (Starlette/FastAPI)
-- ❌ Sudėtingesnis maršrutizavimas ir sesijų valdymas
-- ❌ Papildomi saugumo aspektai
-- ❌ Nebenaudojamas MCP 2025-06-18 specifikacijoje
-
-## Derinimo patarimai
-
-- Naudokite `stderr` logavimui (niekada `stdout`)
-- Testuokite su Inspector vizualiam derinimui
-- Įsitikinkite, kad visi JSON pranešimai yra atskirti naujos eilutės simboliu
-- Patikrinkite, ar serveris paleidžiamas be klaidų
-
-Šis sprendimas atitinka dabartinę MCP specifikaciją ir demonstruoja geriausią praktiką stdio transporto įgyvendinimui.
+Tęskite su [Srautu perduodamas HTTP](../../../06-http-streaming/README.md).
 
 ---
 
-**Atsakomybės apribojimas**:  
-Šis dokumentas buvo išverstas naudojant AI vertimo paslaugą [Co-op Translator](https://github.com/Azure/co-op-translator). Nors siekiame tikslumo, prašome atkreipti dėmesį, kad automatiniai vertimai gali turėti klaidų ar netikslumų. Originalus dokumentas jo gimtąja kalba turėtų būti laikomas autoritetingu šaltiniu. Kritinei informacijai rekomenduojama profesionali žmogaus vertimo paslauga. Mes neprisiimame atsakomybės už nesusipratimus ar klaidingus interpretavimus, atsiradusius dėl šio vertimo naudojimo.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Atsakomybės apribojimas**:
+Šis dokumentas buvo išverstas naudojant dirbtinio intelekto vertimo paslaugą [Co-op Translator](https://github.com/Azure/co-op-translator). Nors siekiame tikslumo, prašome atkreipti dėmesį, kad automatiniai vertimai gali turėti klaidų ar netikslumų. Originalus dokumentas jo gimtąja kalba laikomas autoritetingu šaltiniu. Svarbiai informacijai rekomenduojama naudoti profesionalų žmogiškąjį vertimą. Mes neatsakome už jokius nesusipratimus ar neteisingą interpretaciją, kilusią naudojantis šiuo vertimu.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

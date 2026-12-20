@@ -1,193 +1,120 @@
-# Calculator HTTP Streaming Demo
+# HTTP မှတစ်ဆင့် တွက်ချက်မှုတိုးတက်မှုကို MCP ဖြင့် ထုတ်လွှင့်ခြင်း
 
-ဤပရောဂျက်သည် Spring Boot WebFlux ဖြင့် Server-Sent Events (SSE) ကို အသုံးပြု၍ HTTP streaming ကို ပြသသည်။ အောက်ပါ အပလီကေးရှင်း နှစ်ခု ပါဝင်သည်-
+ဤသင်ခန်းစာသည် [MCP သတ်မှတ်ချက် 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- **Calculator Server**: တွက်ချက်မှုများ ပြုလုပ်ပြီး SSE ဖြင့် ရလဒ်များကို စီးဆင်းပေးသည့် reactive web service
-- **Calculator Client**: streaming endpoint ကို အသုံးပြုသည့် client application
+HTTP မှတစ်ဆင့် တွက်ချက်မှုတိုးတက်မှုကို ထုတ်လွှင့်ပေးသည့် Java server နှင့် client ကို လုပ်ဆောင်ပါ။
 
-## လိုအပ်ချက်များ
+## ကြိုတင်လိုအပ်ချက်များ
 
-- Java 17 သို့မဟုတ် အထက်
-- Maven 3.6 သို့မဟုတ် အထက်
+Java 25 LTS ကို အသုံးပြုပါ (Temurin 25.0.5.1+2), Maven 3.9.16၊ Spring Boot 4.1.2၊
+Spring AI 2.1.0 နှင့် MCP Java SDK 2.2.0။
+ဦးစွာ [Streamable HTTP သင်ခန်းစာ](../../README.md) ကို ပြန်လည်လေ့လာပါ။
 
-## ပရောဂျက် ဖွဲ့စည်းပုံ
+## သင်ယူရမည့်အကြောင်းအရာများ
 
-```
-java/
-├── calculator-server/     # Spring Boot server with SSE endpoint
-│   ├── src/main/java/com/example/calculatorserver/
-│   │   ├── CalculatorServerApplication.java
-│   │   └── CalculatorController.java
-│   └── pom.xml
-├── calculator-client/     # Spring Boot client application
-│   ├── src/main/java/com/example/calculatorclient/
-│   │   └── CalculatorClientApplication.java
-│   └── pom.xml
-└── README.md
-```
+- Streamable HTTP မှတစ်ဆင့် ဂဏန်းသင်္ချာကို အမှန်တကယ်အသုံးပြုနိုင်သော MCP tool အဖြစ် ဖော်ပြပါ။
+- တွက်ချက်မှုမပြီးဆုံးမီ တိုးတက်မှုအကြောင်းကြားချက်များ ပေးပို့ပါ။
+- တရားဝင် SDK ကို အသုံးပြုပြီး ထုတ်လွှင့်လာသော တိုးတက်မှုအခြေအနေနှင့် နောက်ဆုံးရလဒ်ကို လက်ခံရယူပါ။
+- မမှန်ကန်သော လုပ်ဆောင်ချက်များအတွက် ရှင်းလင်းတိကျသော tool အမှားများကို ပြန်ပေးပါ။
 
-## လုပ်ဆောင်ပုံ
+**Legacy မှတ်ချက်:** အစောပိုင်းက ယာယီဖန်တီးထားသော `GET /calculate` SSE သရုပ်ပြမှုကို
+အစားထိုးထားပါသည် `POST /mcp`ဖြင့်။ SSE သည် ထုတ်လွှင့်နေသော POST တုံ့ပြန်မှုကို ဘောင်ခတ်ပေးနေဆဲဖြစ်သော်လည်း ၎င်းသည်
+သီးခြား legacy သယ်ယူပို့ဆောင်ရေးနည်းလမ်းတစ်ခုလည်း မဟုတ်၊ ပြန်လည်စတင်နိုင်သော GET ချိတ်ဆက်မှုတစ်ခုလည်း မဟုတ်ပါ။
 
-1. **Calculator Server** သည် `/calculate` endpoint ကို ဖော်ပြပြီး-
-   - query parameters များကို လက်ခံသည်- `a` (နံပါတ်), `b` (နံပါတ်), `op` (လုပ်ဆောင်ချက်)
-   - ထောက်ခံသော လုပ်ဆောင်ချက်များ- `add`, `sub`, `mul`, `div`
-   - တွက်ချက်မှု တိုးတက်မှုနှင့် ရလဒ်များကို Server-Sent Events အဖြစ် ပြန်ပေးပို့သည်
+## စတင်ပြင်ဆင်ခြင်း
 
-2. **Calculator Client** သည် server နှင့် ချိတ်ဆက်ပြီး-
-   - `7 * 5` တွက်ချက်ရန် တောင်းဆိုသည်
-   - streaming ဖြင့် ပြန်လာသော တုံ့ပြန်ချက်ကို စားသုံးသည်
-   - တစ်ခုချင်းစီသော event များကို console တွင် ပုံနှိပ်ပြသည်
+အောက်ပါ `calculator-server` လမ်းညွှန်တွင်-
 
-## အပလီကေးရှင်းများကို စတင်အသုံးပြုခြင်း
-
-### ရွေးချယ်စရာ ၁: Maven ဖြင့် (အကြံပြု)
-
-#### ၁။ Calculator Server ကို စတင်ပါ
-
-terminal တစ်ခု ဖွင့်ပြီး server directory သို့ သွားပါ-
-
-```bash
-cd calculator-server
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-server သည် `http://localhost:8080` တွင် စတင်လည်ပတ်မည်
+server သည် `127.0.0.1:8080` တွင် ချိတ်ဆက်ပြီး loopback Host နှင့် Origin ခေါင်းစီးများကိုသာ ခွင့်ပြုသည်
+။ ၎င်းတွင် session သို့မဟုတ် initialization handshake မလိုအပ်ပါ။
+ဤဒေသတွင်းဥပမာတွင် အထောက်အထားစစ်ဆေးမှု မပါဝင်ပါ။ အများပြည်သူသုံးကွန်ရက်သို့ မဖော်ထုတ်ပါနှင့်။
 
-အောက်ပါအတိုင်း output ကို မြင်ရမည်-
-```
-Started CalculatorServerApplication in X.XXX seconds
-Netty started on port 8080 (http)
-```
+အခြား terminal တစ်ခုတွင်၊ `calculator-client`:
 
-#### ၂။ Calculator Client ကို လည်ပတ်ပါ
-
-terminal အသစ်တစ်ခု ဖွင့်ပြီး client directory သို့ သွားပါ-
-
-```bash
-cd calculator-client
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-client သည် server နှင့် ချိတ်ဆက်ပြီး တွက်ချက်မှုကို ပြုလုပ်ကာ streaming ရလဒ်များကို ပြသမည်။
+macOS နှင့် Linux တွင် JAR လမ်းကြောင်းများ၌ `/` ကို အသုံးပြုပါ။
 
-### ရွေးချယ်စရာ ၂: Java ကို တိုက်ရိုက် အသုံးပြုခြင်း
+## ထုတ်လွှင့်ပုံ အလုပ်လုပ်ပုံ
 
-#### ၁။ server ကို compile ပြီး run ပါ-
+`CalculatorController.calculate` သည် `@McpTool` နည်းလမ်းတစ်ခုဖြစ်သည်။ ၎င်း၏
+`McpSyncNotifier` ပါရာမီတာက တုံ့ပြန်မှုကို ထုတ်လွှင့်ရန် Spring AI ကို ညွှန်ကြားသည်။
+`notifier.progress` သည် tool က
+နောက်ဆုံး MCP ရလဒ်ကို ပြန်မပေးမီ တိုးတက်မှုအကြောင်းကြားချက်များ ထုတ်ပေးသည်။ SDK သည် HTTP ဘောင်ခတ်မှုနှင့် တောင်းဆိုမှုဆိုင်ရာ မီတာဒေတာများကို ကိုင်တွယ်ပေးသည်။
 
-```bash
-cd calculator-server
-mvn clean package
-java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
+client သည် server ကို ရှာဖွေပြီး အောက်ပါတို့ကို ခေါ်ဆိုသည်-
+
+```java
+static CallToolResult calculate(McpSyncClient client) {
+    return client.tool("calculate")
+        .arguments(Map.of("a", 7, "b", 5, "op", "mul"))
+        .progress(progress -> System.out.println(progress.message()))
+        .call();
+}
 ```
 
-#### ၂။ client ကို compile ပြီး run ပါ-
+အောက်ပါတို့ကို မြင်ရပါမည်- `Calculating: 7.0 mul 5.0`, `Calculation complete`, ထို့နောက် နောက်ဆုံး
+ပါဝင်သော tool ရလဒ် `35.0`။ ရလဒ်တိုင်းတွင် `resultType`.
 
-```bash
-cd calculator-client
-mvn clean package
-java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
+## လုပ်ဆောင်ချက်များနှင့် အမှားများ
+
+ဤ `calculate` tool သည် ကိန်းဂဏန်း `a`၊ ကိန်းဂဏန်း `b`နှင့် `op` စာသားတစ်ခု လိုအပ်သည်-
+`add`, `sub`, `mul`၊ သို့မဟုတ် `div`။ သုညဖြင့်စားခြင်းနှင့် မသိသောလုပ်ဆောင်ချက်များအတွက်
+အောင်မြင်သော ရလဒ်အစား tool အမှားများကို ပြန်ပေးသည်။ `NaN`.
+
+## စမ်းသပ်မှုများ
+
+`mvn clean verify` ရှိ server သည် ကျပန်းဒေသတွင်း port တစ်ခုကို ဖွင့်ပြီး
+တရားဝင် SDK client ကို လုပ်ဆောင်သည်။ ၎င်းက ရှာဖွေတွေ့ရှိမှု၊ tool စာရင်း၊ လုပ်ဆောင်ချက်လေးမျိုးလုံး၊
+အစီအစဉ်တကျဖြစ်သော တိုးတက်မှုဖြစ်ရပ်များ၊ အမှားအခြေအနေများနှင့် အလွတ်ဖြစ်သော resource/နှင့် prompt စာရင်းများကို စစ်ဆေးသည်။
+အထောက်အထားများ သို့မဟုတ် ပြင်ပဝန်ဆောင်မှုများ မလိုအပ်ပါ။
+
+server လည်ပတ်နေချိန်တွင် command line မှ tool ကို စစ်ဆေးပါ-
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 `
+  --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern `
+  --connect-timeout 15000 --method tools/call --tool-name calculate `
+  --tool-arg a=7 b=5 op=mul
 ```
 
-## Server ကို လက်ဖြင့် စမ်းသပ်ခြင်း
+ပရိုတိုကောခေတ်ကို တိတိကျကျ သတ်မှတ်ခြင်းဖြင့် ယာယီဖန်တီးထားသော
+ရည်မှန်းချက်များအတွက် Inspector ၏ ပိုဟောင်းသော မူလသတ်မှတ်ချက်ကို ရှောင်ရှားနိုင်သည်။ နောက်ဆုံး tool အကြောင်းအရာမှာ `35.0`.
 
-web browser သို့မဟုတ် curl ဖြင့် server ကို စမ်းသပ်နိုင်သည်-
-
-### web browser အသုံးပြုခြင်း
-သွားရောက်ရန်- `http://localhost:8080/calculate?a=10&b=5&op=add`
-
-### curl အသုံးပြုခြင်း
-```bash
-curl "http://localhost:8080/calculate?a=10&b=5&op=add" -H "Accept: text/event-stream"
-```
-
-## မျှော်မှန်းထားသော output
-
-client ကို run လုပ်သောအခါ streaming output ကို အောက်ပါအတိုင်း မြင်ရမည်-
-
-```
-event:info
-data:Calculating: 7.0 mul 5.0
-
-event:result
-data:35.0
-```
-
-## ထောက်ခံသော လုပ်ဆောင်ချက်များ
-
-- `add` - ပေါင်းခြင်း (a + b)
-- `sub` - ဖြုတ်ခြင်း (a - b)
-- `mul` - မြှောက်ခြင်း (a * b)
-- `div` - ခွဲခြင်း (a / b, b = 0 ဖြစ်ပါက NaN ပြန်ပေးသည်)
-
-## API ကို ရည်ညွှန်းချက်
-
-### GET /calculate
-
-**Parameters:**
-- `a` (လိုအပ်သည်): ပထမနံပါတ် (double)
-- `b` (လိုအပ်သည်): ဒုတိယနံပါတ် (double)
-- `op` (လိုအပ်သည်): လုပ်ဆောင်ချက် (`add`, `sub`, `mul`, `div`)
-
-**Response:**
-- Content-Type: `text/event-stream`
-- တွက်ချက်မှု တိုးတက်မှုနှင့် ရလဒ်များကို Server-Sent Events အဖြစ် ပြန်ပေးပို့သည်
-
-**ဥပမာ တောင်းဆိုမှု:**
-```
-GET /calculate?a=7&b=5&op=mul HTTP/1.1
-Host: localhost:8080
-Accept: text/event-stream
-```
-
-**ဥပမာ တုံ့ပြန်မှု:**
-```
-event: info
-data: Calculating: 7.0 mul 5.0
-
-event: result
-data: 35.0
-```
+client သည် `127.0.0.1:8080` ကို ပုံသေ endpoint အဖြစ် အသုံးပြုသည်။ အကယ်၍ port 8080 ကို
+အသုံးပြုနေပါက ထိုဝန်ဆောင်မှုကို သင်ပိုင်ဆိုင်လျှင် ရပ်တန့်ပြီးနောက် server ကို စတင်ပါ။ အပလီကေးရှင်းများကို ၎င်းတို့ဖွင့်ထားသော terminal များတွင် Ctrl+C နှိပ်၍ ရပ်တန့်ပါ။
+။
 
 ## ပြဿနာဖြေရှင်းခြင်း
 
-### ပုံမှန် ဖြစ်ပေါ်နိုင်သော ပြဿနာများ
+client ချိတ်ဆက်မရပါက server သည်
+`127.0.0.1:8080`တွင် လည်ပတ်နေကြောင်း စစ်ဆေးပါ။ Maven command များကို ရှာမတွေ့ပါက Maven 3.9.16 ကို ထည့်သွင်းပြီး
+၎င်းကို PATH ထဲတွင် ထည့်ထားကြောင်း စစ်ဆေးပါ။
 
-1. **Port 8080 ကို အခြား application တစ်ခု အသုံးပြုနေခြင်း**
-   - port 8080 ကို အသုံးပြုနေသော အခြား application များကို ပိတ်ပါ
-   - ဒါမှမဟုတ် `calculator-server/src/main/resources/application.yml` တွင် server port ကို ပြောင်းပါ
+## နားလည်မှုကို စစ်ဆေးပါ
 
-2. **ချိတ်ဆက်မှု ပယ်ချခြင်း**
-   - client စတင်မလုပ်မီ server သည် လည်ပတ်နေသည်ကို သေချာစေပါ
-   - server သည် port 8080 တွင် အောင်မြင်စွာ စတင်လည်ပတ်နေသည်ကို စစ်ဆေးပါ
+client သည် တိုးတက်မှုအကြောင်းကြားချက်များကို ဘယ်အချိန်တွင် လက်ခံရရှိသနည်း။ တောင်းဆိုမှုအတွင်း၊
+နောက်ဆုံး tool ရလဒ်မရမီ ဖြစ်သည်။
 
-3. **parameter name ပြဿနာများ**
-   - ဤပရောဂျက်တွင် Maven compiler configuration တွင် `-parameters` flag ပါဝင်သည်
-   - parameter binding ပြဿနာများ ဖြစ်ပါက ဤ configuration ဖြင့် ပရောဂျက်ကို ပြန်လည်တည်ဆောက်ပါ
+## အနှစ်ချုပ်
 
-### အပလီကေးရှင်းများကို ရပ်တန့်ခြင်း
+server သည် tool ရလဒ်ကို ပြန်မပေးမီ တိုးတက်မှုအကြောင်းကြားချက်များကို ထုတ်လွှင့်ပေးသည်။
 
-- တစ်ခုချင်းစီ လည်ပတ်နေသော terminal တွင် `Ctrl+C` ကို နှိပ်ပါ
-- ဒါမှမဟုတ် background process အဖြစ် run လျှင် `mvn spring-boot:stop` ကို အသုံးပြုပါ
+## နောက်တစ်ဆင့်
 
-## နည်းပညာ Stack
+ဆက်လက်လေ့လာရန် [MCP Inspector](../../../13-mcp-inspector/README.md).
 
-- **Spring Boot 3.3.1** - အပလီကေးရှင်း framework
-- **Spring WebFlux** - Reactive web framework
-- **Project Reactor** - Reactive streams စာကြည့်တိုက်
-- **Netty** - Non-blocking I/O server
-- **Maven** - Build tool
-- **Java 17+** - Programming language
+---
 
-## နောက်တစ်ဆင့်များ
-
-ကုဒ်ကို ပြင်ဆင်ကြည့်ပါ-
-- သင်္ချာဆိုင်ရာ လုပ်ဆောင်ချက်များ ပိုမိုထည့်သွင်းရန်
-- မှားယွင်းသော လုပ်ဆောင်ချက်များအတွက် error handling ထည့်သွင်းရန်
-- တောင်းဆိုမှု/တုံ့ပြန်မှု logging ထည့်သွင်းရန်
-- authentication ကို အကောင်အထည်ဖော်ရန်
-- unit test များ ထည့်သွင်းရန်
-
-**အကြောင်းကြားချက်**  
-ဤစာတမ်းကို AI ဘာသာပြန်ဝန်ဆောင်မှု [Co-op Translator](https://github.com/Azure/co-op-translator) ဖြင့် ဘာသာပြန်ထားပါသည်။ ကျွန်ုပ်တို့သည် တိကျမှန်ကန်မှုအတွက် ကြိုးစားသော်လည်း အလိုအလျောက် ဘာသာပြန်ခြင်းတွင် အမှားများ သို့မဟုတ် မှားယွင်းချက်များ ပါဝင်နိုင်ကြောင်း သတိပြုပါရန် မေတ္တာရပ်ခံအပ်ပါသည်။ မူရင်းစာတမ်းကို မိမိဘာသာစကားဖြင့်သာ တရားဝင်အချက်အလက်အဖြစ် ယူဆသင့်ပါသည်။ အရေးကြီးသော အချက်အလက်များအတွက် လူ့ဘာသာပြန်ပညာရှင်မှ ဘာသာပြန်ခြင်းကို အကြံပြုပါသည်။ ဤဘာသာပြန်ချက်ကို အသုံးပြုရာမှ ဖြစ်ပေါ်လာနိုင်သည့် နားလည်မှုမှားယွင်းမှုများအတွက် ကျွန်ုပ်တို့သည် တာဝန်မယူပါ။
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**ပြောကြားချက်**
+ဤစာတမ်းကို AI ဘာသာပြန်ဝန်ဆောင်မှု [Co-op Translator](https://github.com/Azure/co-op-translator) အသုံးပြု၍ ဘာသာပြန်ထားပါသည်။ ကျွန်ုပ်တို့သည် တိကျမှန်ကန်မှုအတွက် ကြိုးပမ်းနေသော်လည်း၊ စက်ကိရိယာဘာသာပြန်ခြင်းများတွင် အမှားများ သို့မဟုတ် မှားယွင်းချက်များ ပါဝင်နိုင်ကြောင်း သတိပြုပါရန် လိုအပ်ပါသည်။ မူလစာတမ်းကို မူရင်းဘာသာဖြင့်သာ ယုံကြည်စိတ်ချရသော အချက်အလက်အဖြစ် သတ်မှတ်သင့်သည်။ အရေးကြီးသည့် သတင်းအချက်အလက်များအတွက် ပရော်ဖက်ရှင်နယ် လူသားဘာသာပြန်သူဝန်ဆောင်မှုကို အကြံပြုပါသည်။ ဤဘာသာပြန်ချက်ကို အသုံးပြုခြင်းမှ ဖြစ်ပေါ်လာသော နားလည်မှုကွာခြားမှုများ သို့မဟုတ် မမှန်ကန်သော အသုံးပြုမှုများအတွက် ကျွန်ုပ်တို့ တာဝန်မခံပါ။
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

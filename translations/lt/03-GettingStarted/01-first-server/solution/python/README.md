@@ -1,113 +1,82 @@
-# Paleisti šį pavyzdį
+# Pirmasis MCP serveris Python kalba
 
-Rekomenduojama įdiegti `uv`, tačiau tai nėra būtina, žr. [instrukcijas](https://docs.astral.sh/uv/#highlights)
+Ši pamoka skirta [MCP specifikacijai 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- Sukurkite virtualią aplinką
+Sukurkite vietinį serverį, kuris teikia aritmetikos įrankius ir pasisveikinimo išteklių.
+Serveris naudoja standartinę įvestį ir išvestį (stdio) kad galėtų keistis struktūrizuotais
+JSON-RPC pranešimais su klientu.
 
-```bash
-python -m venv venv
+## Ko išmoksite
+
+Paleisti stdio serverį ir prijungti klientą prie jo įrankių bei ištekliaus.
+
+## Būtinosios sąlygos
+
+Naudokite CPython **3.13.17** ir oficialų Python SDK **mcp==2.3.0**.
+
+## Sąranka ir paleidimas
+
+Šiame kataloge sukurkite ir aktyvinkite virtualiąją aplinką:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
 ```
 
-## -1- Aktyvuokite virtualią aplinką
+macOS arba Linux sistemoje aktyvinkite naudodami `source .venv/bin/activate` vietoj to.
+Serveris laukia JSON-RPC pranešimų per stdin; tuščias terminalas yra įprastas reiškinys.
+Paspauskite Ctrl+C, kad jį sustabdytumėte. Norėdami išbandyti pavyzdinį klientą, atidarykite antrą terminalą,
+aktyvinkite tą pačią virtualiąją aplinką ir paleiskite iš šio katalogo:
 
-```bash
-venv\Scripts\activate
+```sh
+python ../../../02-client/client_example_python.py
 ```
 
-## -2- Įdiekite priklausomybes
+Klientas paleidžia atskirą serverį, jį aptinka, iškviečia `add` ir `subtract`,
+bei nuskaito `greeting://World`. Išvestyje pateikiami rezultatai `8` ir `6` bei
+pasisveikinimas `Hello, World!`. Serverio kelią jis nustato nepriklausomai nuo jūsų
+dabartinio katalogo. Baigę darbą, pirmąjį serverį sustabdykite atskirai.
 
-```bash
-pip install "mcp[cli]"
-```
+## Ko išmokote
 
-## -3- Paleiskite pavyzdį
+`MCPServer` išveda įrankių schemas iš tipų užuominų ir užregistruoja dinaminį
+ištekliaus šabloną. Schema aprašo numatomas įrankio įvestis; ištekliaus
+šablone yra kintamasis, pavyzdžiui, `{name}` iš `greeting://{name}`. Tipo
+užuomina, tokia kaip `a: int`, deklaruoja numatomą Python reikšmės tipą. SDK pasirūpina
+aptikimu, užklausos metaduomenimis (informacija, pateikiama kartu su užklausa)ir klaidomis.
+Nereikia nei pasirinktinio protokolo srauto adapterio, nei pradinio ryšio užmezgimo.
 
-```bash
-mcp run server.py
-```
+Iš saugyklos šakninio katalogo vadovaukitės
+[bendromis Python testavimo instrukcijomis](../../../tests/python/README.md).
+Jos tikrina tikrąjį stdio serverį, abu įrankius, ištekliaus šabloną,
+netinkamus argumentus, deterministinius sąrašus, podėlio užuominas ir nepalaikomas versijas.
 
-## -4- Išbandykite pavyzdį
+Kodo šablonas: [oficialiojo SDK pirmieji žingsniai](https://py.sdk.modelcontextprotocol.io/get-started/first-steps/).
 
-Kai serveris veikia viename terminale, atidarykite kitą terminalą ir paleiskite šią komandą:
+## Trikčių šalinimas
 
-```bash
-mcp dev server.py
-```
+Jei klientas negali importuoti `mcp`, aktyvinkite aplinką, kurioje įdiegėte
+priklausomybes. Jei atrodo, kad serveris neveikia, tai normalu, kol klientas
+per stdio nesiunčia užklausos.
 
-Tai turėtų paleisti interneto serverį su vizualine sąsaja, leidžiančia išbandyti pavyzdį.
+## Pasitikrinkite, ar supratote
 
-Kai serveris prisijungia:
+Ar pavyzdiniam klientui reikia serverio, kurį paleidote pirmajame terminale?
+Ne. Jis paleidžia atskirą serverio procesą.
 
-- pabandykite išvardinti įrankius ir paleisti `add`, su argumentais 2 ir 4, turėtumėte matyti rezultatą 6.
+## Santrauka
 
-- eikite į resursus ir resursų šabloną, iškvieskite get_greeting, įveskite vardą ir turėtumėte matyti pasveikinimą su jūsų pateiktu vardu.
+Serveris per stdio teikia aritmetikos įrankius ir pasisveikinimo išteklių.
 
-### Testavimas CLI režimu
+## Kas toliau
 
-Inspektorius, kurį paleidote, iš tikrųjų yra Node.js programa, o `mcp dev` yra jos apvalkalas.
-
-Jį galite paleisti tiesiogiai CLI režimu, vykdydami šią komandą:
-
-```bash
-npx @modelcontextprotocol/inspector --cli mcp run server.py --method tools/list
-```
-
-Tai išvardins visus įrankius, prieinamus serveryje. Turėtumėte matyti tokį rezultatą:
-
-```text
-{
-  "tools": [
-    {
-      "name": "add",
-      "description": "Add two numbers",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "title": "A",
-            "type": "integer"
-          },
-          "b": {
-            "title": "B",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "title": "addArguments"
-      }
-    }
-  ]
-}
-```
-
-Norėdami iškviesti įrankį, įveskite:
-
-```bash
-npx @modelcontextprotocol/inspector --cli mcp run server.py --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
-
-Turėtumėte matyti tokį rezultatą:
-
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "3"
-    }
-  ],
-  "isError": false
-}
-```
-
-> [!TIP]
-> Paprastai inspektorių paleisti CLI režimu yra daug greičiau nei naršyklėje.
-> Daugiau apie inspektorių skaitykite [čia](https://github.com/modelcontextprotocol/inspector).
+Tęskite su [savo pirmuoju klientu](../../../02-client/README.md).
 
 ---
 
-**Atsakomybės apribojimas**:  
-Šis dokumentas buvo išverstas naudojant AI vertimo paslaugą [Co-op Translator](https://github.com/Azure/co-op-translator). Nors siekiame tikslumo, prašome atkreipti dėmesį, kad automatiniai vertimai gali turėti klaidų ar netikslumų. Originalus dokumentas jo gimtąja kalba turėtų būti laikomas autoritetingu šaltiniu. Kritinei informacijai rekomenduojama naudoti profesionalų žmogaus vertimą. Mes neprisiimame atsakomybės už nesusipratimus ar klaidingus interpretavimus, atsiradusius dėl šio vertimo naudojimo.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Atsakomybės apribojimas**:
+Šis dokumentas buvo išverstas naudojant dirbtinio intelekto vertimo paslaugą [Co-op Translator](https://github.com/Azure/co-op-translator). Nors siekiame tikslumo, prašome atkreipti dėmesį, kad automatiniai vertimai gali turėti klaidų ar netikslumų. Originalus dokumentas jo gimtąja kalba laikomas autoritetingu šaltiniu. Svarbiai informacijai rekomenduojama naudoti profesionalų žmogiškąjį vertimą. Mes neatsakome už jokius nesusipratimus ar neteisingą interpretaciją, kilusią naudojantis šiuo vertimu.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

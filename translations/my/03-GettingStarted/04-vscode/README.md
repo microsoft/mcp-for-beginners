@@ -1,142 +1,142 @@
-# GitHub Copilot Agent မုဒ်မှ ဆာဗာတစ်ခုကို အသုံးပြုခြင်း
+# GitHub Copilot Agent mode မှ ဆာဗာတစ်ခုကို အသုံးပြုခြင်း
 
-Visual Studio Code နဲ့ GitHub Copilot တို့ဟာ client တစ်ယောက်အနေနဲ့ MCP Server ကို အသုံးပြုနိုင်တယ်။ ဒါကို ဘာကြောင့်လိုချင်တာလဲလို့မေးနိုင်ပါတယ်။ ဒါဆိုတာ MCP Server ရဲ့ features တွေကို သင့် IDE မှာ သုံးလို့ရမယ်ဆိုတဲ့ အဓိပ္ပါယ်ပါပဲ။ ဥပမာ GitHub ရဲ့ MCP server ကို ထည့်သွင်းလိုက်ရင်၊ terminal မှာ command တွေဆိုင်ရှင်းမရေးပဲ prompt တွေကနေ GitHub ကို ထိန်းချုပ်နိုင်ပါလိမ့်မယ်။ ဒါမှမဟုတ် developer အတွေ့အကြုံများကို မြှင့်တင်ပေးမယ့် အရာတစ်ခုခုကို နိုင်ငံဘာသာစကားနဲ့ ထိန်းချုပ်နိုင်တယ်ဆိုတာ အသိအမှတ်ပြုလိုက်ပါစို့။ အခုတော့ အောင်မြင်မှုကို တွေ့နေတာမျိုးတော့ ဖြစ်လာပြီလား။
+ဤသင်ခန်းစာသည် [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## အနှစ်ချုပ်
+**အဆင့်:** အစပြုသူ။ **ခန့်မှန်းကြာချိန်:** ပြင်ဆင်မှုအချိန်မပါဘဲ ၄၅–၉၀ မိနစ်။
+**လိုအပ်ချက်များ:** [client တစ်ခုဖန်တီးခြင်း](../02-client/README.md), local MCP
+ဆာဗာတစ်ခု၊ Visual Studio Code နှင့် GitHub Copilot extension။
+ဤလေ့ကျင့်ခန်းတွင် Node.js 26.14.0 LTS နှင့် repository တစ်ခုလုံးကို clone လုပ်ထားရန် လိုအပ်သည်။
 
-ဒီသင်ခန်းစာမှာ Visual Studio Code နဲ့ GitHub Copilot Agent mode ကို MCP Server အတွက် client အဖြစ် ဘယ်လိုအသုံးပြုရမလဲ ဆိုတာကို လေ့လာပါမယ်။
+**သင်ယူမှုအစီအစဉ်:** [ယခင်သင်ခန်းစာ- LLM နှင့် client](../03-llm-client/README.md) |
+[နောက်သင်ခန်းစာ- stdio transport](../05-stdio-server/README.md).
 
-## သင်ယူရမယ့် ရည်မှန်းချက်တွေ
+GitHub Copilot ပါသော Visual Studio Code သည် MCP host တစ်ခုဖြစ်သည်။ Host သည် ဆာဗာတစ်ခုစီအတွက်
+MCP client တစ်ခုစီကို ဖန်တီးပေးပြီး ထိုဆာဗာ၏ tools များကို သင့်
+editor ထဲတွင် အသုံးပြုနိုင်စေသည်။ ဥပမာ၊ GitHub MCP ဆာဗာတစ်ခုက သင့်အား terminal တွင် command တိုင်းရိုက်ထည့်မည့်အစား
+prompts များမှတစ်ဆင့် GitHub နှင့် အလုပ်လုပ်နိုင်စေသည်။
 
-ဒီသင်ခန်းစာအပြီးမှာ သင်လုပ်နိုင်မှာတွေကတော့-
+## ခြုံငုံသုံးသပ်ချက်
 
-- Visual Studio Code မှတဆင့် MCP Server ကို အသုံးပြုနိုင်ခြင်း။
-- GitHub Copilot မှတဆင့် tools တွေလို capabilities များကို ပြေးနိုင်ခြင်း။
-- MCP Server ကို ရှာဖွေစီမံခန့်ခွဲဖို့ Visual Studio Code ကို configuration ပြုလုပ်နိုင်ခြင်း။
+ဤသင်ခန်းစာတွင် MCP ဆာဗာတစ်ခုကို Visual Studio Code ရှိ Copilot session နှင့်
+ချိတ်ဆက်ပုံကို လေ့လာပါမည်။
 
-## အသုံးပြုနည်း
+## သင်ယူရမည့် ရည်မှန်းချက်များ
 
-MCP server ကို နှစ်မျိုးနဲ့ ထိန်းချုပ်နိုင်ပါတယ်။
+ဤသင်ခန်းစာအပြီးတွင် သင်သည် အောက်ပါတို့ကို လုပ်ဆောင်နိုင်ပါမည်-
 
-- User interface, chapter နောက်ပိုင်းမှာ ဘယ်လိုလုပ်ရမလဲ မကြည့်ရအောင်ပြထားပါတယ်။
-- Terminal, `code` executable ကို သုံးပြီး terminal မှ တိုက်ရိုက် ထိန်းချုပ်နိုင်ပါတယ်။
+- Visual Studio Code မှတစ်ဆင့် MCP Server ကို အသုံးပြုခြင်း။
+- GitHub Copilot မှတစ်ဆင့် tools ကဲ့သို့သော စွမ်းဆောင်ရည်များကို လုပ်ဆောင်ခြင်း။
+- MCP Server ကို ရှာဖွေပြီး စီမံခန့်ခွဲနိုင်ရန် Visual Studio Code ကို ပြင်ဆင်သတ်မှတ်ခြင်း။
 
-  MCP server ကို user profile ထဲသို့ ထည့်ရန် --add-mcp command line option ကိုသုံးပြီး JSON server configuration ကို {"name":"server-name","command":...} လိုဖော်ပြပါ။
+## အသုံးပြုပုံ
 
-  ```
-  code --add-mcp "{\"name\":\"my-server\",\"command\": \"uvx\",\"args\": [\"mcp-server-fetch\"]}"
-  ```
+Copilot session တစ်ခုသို့ ဆာဗာကို ထည့်ရန် VS Code interface ကို အသုံးပြုပါ။ ဆာဗာကို မစတင်မီ
+၎င်း၏ command နှင့် ခွင့်ပြုချက်များကို စစ်ဆေးပါ။
 
-### ပုံရိပ်များ
+### ယခင် interface နမူနာများ
 
-![Visual Studio Code ရဲ့ Guided MCP server configuration](../../../../translated_images/my/chat-mode-agent.729a22473f822216.webp)
-![Agent session တိုင်းစွမ်းဆောင်ရည်များ ရွေးချယ်မှု](../../../../translated_images/my/agent-mode-select-tools.522c7ba5df0848f8.webp)
-![MCP ဖွံ့ဖြိုးမှုအတွင်း အမှားများ ရှာဖွေရေး](../../../../translated_images/my/mcp-list-servers.fce89eefe3f30032.webp)
+ဤ screenshots များသည် ယခင် interface ကို ပြသထားသည်။ Copilot sessions များအတွက်
+အောက်ပါ လက်ရှိအဆင့်များကို လိုက်နာပါ။
 
-အဆိုပါ visual interface ကို နောက်ပိုင်းအပိုဒ်တွေမှာ ပိုပြီးပြောပြပါမယ်။
+![Agent ကို ရွေးထားသည့် ယခင် chat mode menu။](../../../../translated_images/my/chat-mode-agent.729a22473f822216.webp)
+![fetch နှင့် memory server tools များကို စာရင်းပြထားသည့် ယခင် tool selector။](../../../../translated_images/my/agent-mode-select-tools.522c7ba5df0848f8.webp)
+![ရပ်ထားသော fetch နှင့် memory servers များကို ပြသသည့် ယခင် server စာရင်း။](../../../../translated_images/my/mcp-list-servers.fce89eefe3f30032.webp)
 
-## ရရှိနည်းလမ်း
+နောက်အပိုင်းများတွင် မြင်ကွင်းပိုင်းဆိုင်ရာ interface ကို မည်သို့အသုံးပြုသည်ကို ပိုမိုဆွေးနွေးပါမည်။
 
-အထက်ပါအဆင့်တွေကို အကြမ်းဖျင်းအားဖြင့် ကြည့်ရအောင်-
+## ချဉ်းကပ်ပုံ
 
-- MCP Server ရှာဖွေရန် ဖိုင်တစ်ခု configure လုပ်ပါ။
-- ဆက်သွယ်/Start up လုပ်ပြီး server ၏ capabilities များ စစ်ဆေးပါ။
-- တိုက်ရိုက် GitHub Copilot Chat interface မှတဆင့် အဆိုပါ capabilities ကို အသုံးပြုပါ။
+အဆင့်မြင့်အနေဖြင့် အောက်ပါအတိုင်း ချဉ်းကပ်ရန် လိုအပ်ပါသည်-
 
-နားလည်သွားပါပြီ၊ အခု MCP Server ကို Visual Studio Code မှတဆင့် နမူနာတစ်ခုလိုပြီး အသုံးပြုကြည့်ကြရအောင်။
+- ကျွန်ုပ်တို့၏ MCP Server ကို ရှာဖွေနိုင်ရန် ဖိုင်တစ်ခုကို ပြင်ဆင်သတ်မှတ်ပါ။
+- စတင်ပါ/၎င်း၏ စွမ်းဆောင်ရည်များကို စာရင်းပြုစုပေးရန် ထိုဆာဗာနှင့် ချိတ်ဆက်ပါ။
+- GitHub Copilot Chat interface မှတစ်ဆင့် ထိုစွမ်းဆောင်ရည်များကို အသုံးပြုပါ။
 
-## လေ့ကျင့်ခန်း: ဆာဗာတစ်ခု အသုံးပြုခြင်း
+ကောင်းပါပြီ၊ လုပ်ငန်းစဉ်ကို နားလည်ပြီဖြစ်သောကြောင့် လေ့ကျင့်ခန်းတစ်ခုမှတစ်ဆင့် Visual Studio Code တွင် MCP Server တစ်ခုကို အသုံးပြုကြည့်ရအောင်။
 
-ဒီလေ့ကျင့်ခန်းမှာ Visual Studio Code ကို သင့် MCP server ရှာဖွေရန် configure လုပ်ပြီး GitHub Copilot Chat interface မှတဆင့် အသုံးပြုမယ်။
+## လေ့ကျင့်ခန်း- ဆာဗာတစ်ခုကို အသုံးပြုခြင်း
 
-### -0- မိတ်ဆက်ဆင်ခြင်မှု၊ MCP Server ရှာဖွေရန် ဖွင့်ပါ
+ဤလေ့ကျင့်ခန်းတွင် သင့် MCP ဆာဗာကို ရှာဖွေနိုင်ရန် Visual Studio Code ကို ပြင်ဆင်သတ်မှတ်မည်ဖြစ်ပြီး၊ ထို့နောက် GitHub Copilot Chat interface မှ အသုံးပြုနိုင်ပါမည်။
 
-MCP Server တွေ ရှာဖွေဖို့ ဖွင့်ထားဖို့ လိုအပ်နိုင်ပါတယ်။
+### -၁- ဆာဗာကို တည်ဆောက်ပါ
 
-1. Visual Studio Code မှ File -> Preferences -> Settings သို့သွားပါ။
+ဤဥပမာတွင် သင်သည် ဤ repository ကို VS Code တွင် ဖွင့်ထားသည်ဟု ယူဆပြီး
+[TypeScript ပထမဆာဗာ](../01-first-server/solution/typescript/README.md).
+၎င်း၏ သီးခြား project folder ထဲတွင် ထိုဆာဗာကို ဦးစွာ တည်ဆောက်ပါ-
 
-1. "MCP" ကို ရှာပြီး settings.json ဖိုင်ထဲမှာ `chat.mcp.discovery.enabled` ကို ဖွင့်ပါ။
-
-### -1- Config ဖိုင်ဖန်တီးခြင်း
-
-project root ထဲမှာ MCP.json လို့နာမည်ပေးထားတဲ့ ဖိုင်တစ်ဖိုင် ဖန်တီးပါ၊ folder အမည် .vscode ထဲမှာထားရမှာဖြစ်ပြီး အောက်ပါအတိုင်း ဖြစ်သင့်ပါသည်။
-
-```text
-.vscode
-|-- mcp.json
+```bash
+cd 03-GettingStarted/01-first-server/solution/typescript
+npm install
+npm run build
 ```
 
-အခုတော့ server entry တစ်ခု ထည့်တယ်ဆိုတာ ဘယ်လိုလုပ်ရမလဲ ကြည့်ကြရအောင်။
+### -၂- ဆာဗာကို Copilot ထဲသို့ ထည့်ပါ
 
-### -2- ဆာဗာ configure လုပ်ခြင်း
+1. VS Code chat session တစ်ခုတွင် **Copilot** ကို session target အဖြစ် ရွေးပါ။
+1. Command Palette ကိုဖွင့်ပြီး **MCP: Add Server**, ကို လုပ်ဆောင်ကာ **Command
+   (stdio)**.
+1. ကို ရွေးပါ။ `node` ထို့နောက် တည်ဆောက်ထားသော
+   `01-first-server/solution/typescript/build/index.js` ဖိုင်၏ သင့် checkout ထဲရှိ absolute path ကို ထည့်ပါ။
+   path တွင် space များပါလျှင် quotation marks ထဲတွင် ထည့်ပါ။
+1. ဆာဗာကို အမည်ပေးပါ `hello-mcp`၊ ထို့နောက် **Global** > **Copilot Global**.
+   လက်ခံမီ ဆာဗာအပေါ် ယုံကြည်မှုဆိုင်ရာ အတည်ပြုချက်ကို စစ်ဆေးပါ။
 
-*mcp.json* ထဲမှာ အောက်ပါအချက်အလက်တွေ ထည့်ပါ။
+လမ်းညွှန်ထားသော စနစ်ထည့်သွင်းမှုသည် Copilot ၏ မူရင်း configuration ကို အသုံးပြုသည်။ ယခင်
+`.vscode/mcp.json` `servers` format ကို editor မှ စီမံခန့်ခွဲပြီး
+ရပ်ဆိုင်းထားသော Local harness နှင့် သက်ဆိုင်သည်။ သတ်မှတ်ချက်နှင့် ကိုက်ညီသော ရှိပြီးသား entry များကို လွှဲပို့နိုင်သော်လည်း
+Copilot အသစ်တစ်ခု စနစ်ထည့်သွင်းရာတွင် မူလရွေးချယ်မှုအဖြစ် မသုံးသင့်ပါ။
+[configuration ရည်ညွှန်းချက်](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+တွင် workspace များအကြား မျှဝေခြင်းနှင့် လိုက်ဖက်ညီမှုအကြောင်း ကြည့်ပါ။
 
-```json
-{
-    "inputs": [],
-    "servers": {
-       "hello-mcp": {
-           "command": "node",
-           "args": [
-               "build/index.js"
-           ]
-       }
-    }
-}
-```
+### -၃- Tool တစ်ခုကို လုပ်ဆောင်ပါ
 
-အထက်ပါဥပမာမှာ Node.js နဲ့ရေးထားတဲ့ ဆာဗာ တစ်ခု စတင်ဖို့ ရိုးရှင်းတဲ့နည်းဖြစ်ပါသည်၊ အခြား runtime များရဲ့ command နဲ့ args ကို သတ်မှတ်ပေးရပါမယ်။
+1. Copilot ကို `hello-mcp` ပေါင်းခြင်း tool ကိုသုံးပြီး 22 နှင့် 1 ကို ပေါင်းခိုင်းပါ။
+1. အချက်ပြလာပါက tool ခေါ်ဆိုမှုကို စစ်ဆေးပြီး အတည်ပြုပါ။ tool-call အသေးစိတ်ကို ကြည့်၍
+   ၎င်းက `add` tool ကို အသုံးပြုပြီး 23 ကို ပြန်ပေးကြောင်း အတည်ပြုပါ။
 
-### -3- ဆာဗာ စတင်ခြင်း
+ဆာဗာ မစတင်ပါက absolute path ကို စစ်ဆေးပြီး `node` သင့် PATH ထဲတွင် ရှိကြောင်း အတည်ပြုကာ
+ဆာဗာ output ကို **MCP: List Servers**. မှတစ်ဆင့် စစ်ဆေးပါ။
+အကူအညီပိုမိုလိုပါက [MCP troubleshooting](https://code.visualstudio.com/docs/agents/run/manage-mcp-servers).
 
-အခု server entry တစ်ခု ထည့်ပြီးမှ ဆာဗာကို စတင်ကြည့်ကြရအောင်။
+## တာဝန်
 
-1. *mcp.json* ထဲမှာ entry ကို ရှာပြီး "play" သင်္ကေတကို ရှာပါ။
+ဆာဗာကို Copilot ထဲသို့ ထည့်ပါ၊ ၎င်း၏ `add` tool ကို ခေါ်ဆိုပြီး ရလဒ်ကို စစ်ဆေးပါ။
+ထို့နောက် မလိုအပ်တော့သည့်အခါ ဆာဗာကို ပိတ်ပါ။
 
-  ![Visual Studio Code မှာ ဆာဗာ စတင်ခြင်း](../../../../translated_images/my/vscode-start-server.8e3c986612e3555d.webp)  
+## အဖြေ
 
-1. "play" သင်္ကေတကို နှိပ်ပါ၊ GitHub Copilot Chat မှာ tools icon က ရရှိနိုင်တဲ့ tools အရေအတွက်ကို တိုးလာမယ်။ tools icon ကို နှိပ်မယ်ဆိုရင် မှတ်ပုံတင်ထားတဲ့ tools တွေရဲ့ စာရင်းကိုမြင်ရပါလိမ့်မယ်။ GitHub Copilot က tools တွေကို context အနေနဲ့ အသုံးပြုရင် ခွင့်ပြုမဲ့ tool တွေကိုစစ်/မစစ် ရွေးနိုင်ပါတယ်။
+[အဖြေ](./solution/README.md)
 
-  ![Visual Studio Code မှာ ဆာဗာ စတင်ခြင်း](../../../../translated_images/my/vscode-tool.0b3bbea2fb7d8c26.webp)
+## အဓိက မှတ်သားစရာများ
 
-1. tools တစ်ခုကို လည်ပတ်ဖို့ သင်သိပြီးသား prompt တစ်ခု ရိုက်ထည့်ပါ၊ ဥပမာ "add 22 to 1" စသဖြင့် prompt ဖြစ်ပါတယ်။
+ဤအခန်းမှ အဓိက မှတ်သားစရာများမှာ အောက်ပါအတိုင်းဖြစ်သည်-
 
-  ![GitHub Copilot မှ tools တစ်ခု လည်ပတ်ခြင်း](../../../../translated_images/my/vscode-agent.d5a0e0b897331060.webp)
+- GitHub Copilot ပါသော Visual Studio Code သည် ချိတ်ဆက်သည့် MCP ဆာဗာ
+  တစ်ခုစီအတွက် client တစ်ခု ဖန်တီးပေးသော host ဖြစ်သည်။
+- ဆာဗာများနှင့် အပြန်အလှန်လုပ်ဆောင်ရန် GitHub Copilot Chat interface ကို အသုံးပြုသည်။
+- မူရင်း Copilot configuration သည် ယခင် editor စီမံခန့်ခွဲသည့် format နှင့် ကွဲပြားသည်။
+  မျှဝေထားသော configuration ဖိုင်များထဲတွင် API keys များ မထည့်ပါနှင့်။
 
-  နှုတ်ဆက်ပိုင်းမှာ 23 ပြန်ကြားပါလိမ့်မယ်။
+## နားလည်မှုကို စစ်ဆေးပါ
 
-## တာဝန်ပေးချက်
-
-*mcp.json* ဖိုင်ကို server entry ထည့်ပြီး ဆာဗာ စတင်/ရပ်တန့်နိုင်စေရန် စမ်းကြည့်ပါ။ GitHub Copilot Chat interface မှတဆင့် server ရဲ့ tools တွေနဲ့ ဆက်သွယ်နိုင်စေရန်သေချာစေပါ။
-
-## ဖြေရှင်းချက်
-
-[Solution](./solution/README.md)
-
-## မှတ်ချက်အချက်အလက်များ
-
-ဒီအခန်းက မျှဝေမယ့် အချက်တွေက အောက်ပါအတိုင်းဖြစ်ပါတယ်။
-
-- Visual Studio Code က MCP Servers အများအပြားနဲ့ tools တွေကို စားသုံးခွင့် ပြုတဲ့ က Client ကောင်းတစ်ခုဖြစ်ပါတယ်။
-- GitHub Copilot Chat interface က ဆာဗာတွေဆီနဲ့ ဆက်သွယ်ရာ နည်းလမ်းဖြစ်ပါတယ်။
-- *mcp.json* ဖိုင်ထဲမှာ MCP Server entry ကို configure လုပ်တဲ့အချိန်မှာ API key များလိုအပ်ရင် အသုံးပြုသူထံ prompt ချနိုင်ပြီး အဲဒါကို MCP Server ဆီ ပေးပို့နိုင်ပါတယ်။
+chat တုံ့ပြန်ချက်အပြင် tool ခေါ်ဆိုမှုကိုပါ အဘယ်ကြောင့် စစ်ဆေးသင့်သနည်း။ tool-call အသေးစိတ်များက
+မည်သည့် MCP tool ကို ခေါ်ခဲ့ကြောင်းနှင့် ၎င်းက မည်သည့်ရလဒ်ကို ပြန်ပေးခဲ့ကြောင်း ဖော်ပြသည်။
 
 ## နမူနာများ
 
 - [Java Calculator](../samples/java/calculator/README.md)
-- [.Net Calculator](../../../../03-GettingStarted/samples/csharp)
+- [.NET Calculator](../samples/csharp/README.md)
 - [JavaScript Calculator](../samples/javascript/README.md)
 - [TypeScript Calculator](../samples/typescript/README.md)
-- [Python Calculator](../../../../03-GettingStarted/samples/python)
+- [Python Calculator](../samples/python/README.md)
 
-## ထပ်မံရရှိနိုင်သော အရင်းအမြစ်များ
+## ထပ်ဆောင်း အရင်းအမြစ်များ
 
-- [Visual Studio docs](https://code.visualstudio.com/docs/copilot/chat/mcp-servers)
+- [Visual Studio စာရွက်စာတမ်းများ](https://code.visualstudio.com/docs/copilot/chat/mcp-servers)
 
-## အောက်မှာဘာထပ်လုပ်မလဲ
+## နောက်တစ်ဆင့်
 
-- နောက်တစ်ဆင့်: [Creating a stdio Server](../05-stdio-server/README.md)
+- နောက်သင်ခန်းစာ- [stdio Server တစ်ခု ဖန်တီးခြင်း](../05-stdio-server/README.md)
 
 ---
 

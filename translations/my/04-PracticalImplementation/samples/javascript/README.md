@@ -1,83 +1,99 @@
-# နမူနာ
+# JavaScript ဆာဗာ လက်တွေ့အသုံးချမှု
 
-ဒါက MCP Server အတွက် JavaScript နမူနာတစ်ခုဖြစ်ပါတယ်
+ဤသင်ခန်းစာ၏ ရည်ရွယ်ချက်မှာ [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-LLM ကို mock call လုပ်တဲ့ tool တစ်ခုကို register လုပ်တဲ့ ဥပမာက ဒီမှာပါ:
+Node.js ကို အသုံးပြုပြီး `26.14.0`, `@modelcontextprotocol/server` နှင့် စမ်းသပ် client ကို `2.4.0`,
+နှင့် Zod ကို `4.6.7`ဖြစ်သည်။ ဤသည်
+[လက်တွေ့အကောင်အထည်ဖော်မှု သင်ခန်းစာထဲမှ ရွေးချယ်စရာတစ်ခုဖြစ်ပြီး](../../README.md)ခန့်မှန်းကြာချိန်မှာ 60–120
+မိနစ်ဖြစ်ကာ တပ်ဆင်ခြင်းနှင့် ဒေါင်းလုဒ်များအတွက် အချိန်မပါဝင်ပါ။ အခြေခံ JavaScript နှင့် MCP tools များကို သိထားပါ။
+ဆာဗာကို လုပ်ဆောင်ပြီး tool နှင့် resource တစ်ခုစီကို စမ်းသပ်ကာ မည်သည့်
+တုံ့ပြန်မှုများကို အတုယူဖန်တီးထားသည်ကို ခွဲခြားသိရှိမည်။
+SDK သည် ဆာဗာတည်ဆောက်ရန် အသုံးပြုသော စာကြည့်တိုက်ဖြစ်သည်။ resource template သည်
+ပြောင်းလဲနိုင်သော အစိတ်အပိုင်းပါသည့် လိပ်စာများကို သတ်မှတ်ပေးပြီး၊ schema validation သည် tool အငြင်းပွားချက်များ၏ ပုံစံသည်
+မျှော်မှန်းထားသည့်အတိုင်း ဟုတ်မဟုတ် စစ်ဆေးပေးသည်။ monitoring event ဆိုသည်မှာ ဖြစ်ပျက်ခဲ့သည်များကို မှတ်တမ်းတင်ရန် ပရိုဂရမ်က ထုတ်ပေးသော
+မက်ဆေ့ချ်တစ်ခုဖြစ်သည်။
 
-```javascript
-this.mcpServer.tool(
-    'completion',
-    {
-    model: z.string(),
-    prompt: z.string(),
-    options: z.object({
-        temperature: z.number().optional(),
-        max_tokens: z.number().optional(),
-        stream: z.boolean().optional()
-    }).optional()
-    },
-    async ({ model, prompt, options }) => {
-    console.log(`Processing completion request for model: ${model}`);
-    
-    // Validate model
-    if (!this.models.includes(model)) {
-        throw new Error(`Model ${model} not supported`);
-    }
-    
-    // Emit event for monitoring/metrics
-    this.events.emit('request', { 
-        type: 'completion', 
-        model, 
-        timestamp: new Date() 
-    });
-    
-    // In a real implementation, this would call an AI model
-    // Here we just echo back parts of the request with a mock response
-    const response = {
-        id: `mcp-resp-${Date.now()}`,
-        model,
-        text: `This is a response to: ${prompt.substring(0, 30)}...`,
-        usage: {
-        promptTokens: prompt.split(' ').length,
-        completionTokens: 20,
-        totalTokens: prompt.split(' ').length + 20
-        }
-    };
-    
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-    
-    // Emit completion event
-    this.events.emit('completion', {
-        model,
-        timestamp: new Date()
-    });
-    
-    return {
-        content: [
-        {
-            type: 'text',
-            text: JSON.stringify(response)
-        }
-        ]
-    };
-    }
-);
-```
+[index.js](../../../../../04-PracticalImplementation/samples/javascript/index.js) သည် completion tool တစ်ခုနှင့် template ပါသော
+`search://{query}` resource၊ schema validation နှင့် ဒေသတွင်း monitoring event များကို ပြသထားသည်။
+မော်ဒယ် identifier မှာ `demo-model`ဖြစ်သည်။ တုံ့ပြန်မှုများ၊ token အရေအတွက်များနှင့် ကြန့်ကြာချိန်များကို
+အတုယူဖန်တီးထားသည်။ AI သို့မဟုတ် ရှာဖွေရေးဝန်ဆောင်မှုပေးသူထံ ဆက်သွယ်ခြင်းမရှိသလို၊ ဤသည် streaming
+generation ဥပမာလည်း မဟုတ်ပါ။ Token များသည် မော်ဒယ်တစ်ခုက အသုံးပြုသော စာသားအပိုင်းအစများဖြစ်ပြီး၊ ဤဥပမာရှိ token အရေအတွက်များသည်
+မော်ဒယ်အသုံးပြုမှုကို တိုင်းတာထားခြင်းမဟုတ်ဘဲ အတုယူဖန်တီးထားခြင်းဖြစ်သည်။
 
-## 설치
+## တပ်ဆင်ပြီး လုပ်ဆောင်ရန်
 
-အောက်ပါ command ကို chạy ပါ:
+ဤလမ်းညွှန်ထဲမှ៖
 
-```bash
-npm install
-```
-
-## 실행
-
-```bash
+```powershell
+npm ci
 npm start
 ```
 
-**အကြောင်းကြားချက်**  
-ဤစာတမ်းကို AI ဘာသာပြန်ဝန်ဆောင်မှု [Co-op Translator](https://github.com/Azure/co-op-translator) ဖြင့် ဘာသာပြန်ထားပါသည်။ ကျွန်ုပ်တို့သည် တိကျမှန်ကန်မှုအတွက် ကြိုးစားသော်လည်း၊ အလိုအလျောက် ဘာသာပြန်ခြင်းများတွင် အမှားများ သို့မဟုတ် မှားယွင်းချက်များ ပါဝင်နိုင်ကြောင်း သတိပြုပါရန် မေတ္တာရပ်ခံအပ်ပါသည်။ မူရင်းစာတမ်းကို မိမိဘာသာစကားဖြင့်သာ တရားဝင်အချက်အလက်အဖြစ် ယူဆသင့်ပါသည်။ အရေးကြီးသော အချက်အလက်များအတွက် လူ့ဘာသာပြန်ပညာရှင်မှ ဘာသာပြန်ခြင်းကို အကြံပြုပါသည်။ ဤဘာသာပြန်ချက်ကို အသုံးပြုရာမှ ဖြစ်ပေါ်လာနိုင်သည့် နားလည်မှုမှားယွင်းမှုများအတွက် ကျွန်ုပ်တို့သည် တာဝန်မယူပါ။
+ဆာဗာသည် client တစ်ခုကို စံထည့်သွင်းမှု/စံထုတ်လွှတ်မှု (stdio)မှတစ်ဆင့် စောင့်ဆိုင်းနေသည်။ ၎င်းထဲသို့
+shell command များ မရိုက်ထည့်ပါနှင့်။ မှတ်တမ်းများကို စံအမှားထုတ်လွှတ်မှု (stderr)တွင် ရေးသားပြီး၊ စံထုတ်လွှတ်မှု
+(stdout) ကို MCP မက်ဆေ့ချ်များအတွက်သာ သတ်မှတ်ထားသည်။
+ဆာဗာကို ရပ်တန့်ရန် Ctrl+C ကို နှိပ်ပါ။ Inspector မသုံးဘဲ စမ်းသပ်ရန်၊ ၎င်းကို ရပ်ပြီး အောက်ပါမျှဝေထားသော စမ်းသပ်မှုအစုံကို
+လုပ်ဆောင်ပါ။ ထိုအစုံက ၎င်း၏ကိုယ်ပိုင်ဆာဗာကို စတင်လုပ်ဆောင်ပေးသည်။
+
+အကောင်အထည်ဖော်မှုတွင် SDK ၏ `registerTool` နှင့် `registerResource`
+နည်းလမ်းများကို အသုံးပြုထားသည်။ `serveStdio` လက်ရှိ protocol ကို အသုံးပြုပြီး ဆက်သွယ်မှုကို စတင်ကာ
+ပိုဟောင်းသော ချိတ်ဆက်မှုစတင်ပုံများကို ငြင်းပယ်သည်။ ပံ့ပိုးထားသော ဗားရှင်းများကိုသာ စာရင်းပြုစုထားခြင်းဖြင့်
+မက်ဆေ့ချ်များ ပေးပို့ပုံကို ရွေးချယ်သတ်မှတ်မပေးနိုင်ပါ။
+
+## မျှဝေထားသော protocol စမ်းသပ်မှုများကို လုပ်ဆောင်ရန်
+
+စမ်းသပ်မှုအစုံသည် ဤဆာဗာနှင့် တည်ဆောက်ပြီးသား TypeScript မူကွဲကို နှစ်ခုစလုံး စတင်လုပ်ဆောင်ပေးသည်။
+
+```powershell
+npm ci
+Push-Location ..\typescript
+npm ci
+npm run build
+Pop-Location
+npm test
+```
+
+Discovery သည် ဆာဗာက မည်သည့်အရာများကို ပံ့ပိုးပေးသည်ကို client က သိရှိနိုင်စေသည်။ စမ်းသပ်မှု လေးခုသည်
+အမှန်တကယ် discovery၊ completion tool၊ မမှန်ကန်သော မော်ဒယ်
+ထည့်သွင်းမှု၊ resource template များနှင့် ဖတ်ရှုမှုများ၊ တစ်သမတ်တည်းဖြစ်သော tool စာရင်း၊ တောင်းဆိုမှုနှင့်
+cache metadata၊ ပံ့ပိုးမထားသော ဗားရှင်းများ၊ ဟောင်းနွမ်းသော handshake များ မရှိခြင်းတို့ကို စမ်းသပ်သည်။ Cache
+metadata သည် ရလဒ်တစ်ခုကို သိမ်းဆည်းပြီး ပြန်လည်အသုံးပြုနိုင်ခြင်း ရှိမရှိကို ဖော်ပြသည်။
+၎င်းတို့သည် mock protocol မဟုတ်ဘဲ တကယ့်တရားဝင် SDK နှင့် raw stdio မက်ဆေ့ချ်များကို အသုံးပြုသည်။
+စမ်းသပ်မှု လေးခု အောင်မြင်ပြီး မအောင်မြင်မှုမရှိဟု မျှော်လင့်နိုင်သည်။ အကယ်၍ `npm ci` မအောင်မြင်ပါက Node.js ၏ ဗားရှင်းနှင့် package registry ချိတ်ဆက်မှုကို စစ်ဆေးပါ။ အကယ်၍
+စမ်းသပ်မှုအစုံက TypeScript build ကို ရှာမတွေ့ပါက၊ ၎င်း၏ တပ်ဆင်ခြင်းနှင့် build အဆင့်များကို ထပ်လုပ်ပြီးမှ
+လုပ်ဆောင်ပါ။ `npm test`.
+
+## ဆာဗာကို စစ်ဆေးကြည့်ရန်
+
+ဦးစွာ [Inspector CLI တပ်ဆင်ပုံအဆင့်များကို](../../README.md#inspector-cli-setup) လိုက်နာပါ။
+ဤလမ်းညွှန်ထဲမှ៖
+
+```powershell
+node $env:INSPECTOR_CLI node index.js `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI node index.js `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
+```
+
+သီးခြားလုပ်ဆောင်သော Inspector command များသည် ပုံမှန်အားဖြင့် ဟောင်းနွမ်းသော protocol ခေတ်ကို အသုံးပြုကြသည်။
+ဤနမူနာတွင် အဝေးမှချိတ်ဆက်နားထောင်မှု သို့မဟုတ် OAuth အကောင်အထည်ဖော်မှု မပါဝင်ပါ။ OAuth ဆိုသည်မှာ ဝန်ဆောင်မှုများကို အသုံးပြုခွင့်ပေးရန်
+အသုံးပြုသော framework တစ်ခုဖြစ်သည်။ ဤနေရာတွင် ယုံကြည်မှုနယ်နိမိတ်မှာ ဆာဗာကို စတင်လုပ်ဆောင်ပေးသော
+ဒေသတွင်း process ဖြစ်သည်။
+
+## စစ်ဆေးပြီး ဆက်လုပ်ရန်
+
+အောက်ပါ `completion` မှတ်ပုံတင်မှုကို [index.js](../../../../../04-PracticalImplementation/samples/javascript/index.js)တွင် ရှာပါ။ ၎င်းသည် မော်ဒယ်တစ်ခုထံ ဆက်သွယ်ခြင်းမရှိဘဲ မည်သည့်အရာကို
+ပြန်ပေးသနည်း။
+
+ဆာဗာသည် tool ထည့်သွင်းမှုများကို အတည်ပြုပြီး resource template တစ်ခုကို ပေးထားသည်။ ၎င်း၏ completion နှင့် ရှာဖွေမှု တုံ့ပြန်မှုနှစ်ခုစလုံးကို အတုယူဖန်တီးထားသည်။
+သို့ ပြန်သွားပါ၊ သို့မဟုတ်
+[သင်ခန်းစာလေ့ကျင့်ခန်း](../../README.md#exercise) ကို စမ်းကြည့်ပါ၊ ဒါမှမဟုတ်
+[စာမျက်နှာခွဲခြားမှုကို စမ်းကြည့်ပါ။](../../pagination/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**ပြောကြားချက်**
+ဤစာတမ်းကို AI ဘာသာပြန်ဝန်ဆောင်မှု [Co-op Translator](https://github.com/Azure/co-op-translator) အသုံးပြု၍ ဘာသာပြန်ထားပါသည်။ ကျွန်ုပ်တို့သည် တိကျမှန်ကန်မှုအတွက် ကြိုးပမ်းနေသော်လည်း၊ စက်ကိရိယာဘာသာပြန်ခြင်းများတွင် အမှားများ သို့မဟုတ် မှားယွင်းချက်များ ပါဝင်နိုင်ကြောင်း သတိပြုပါရန် လိုအပ်ပါသည်။ မူလစာတမ်းကို မူရင်းဘာသာဖြင့်သာ ယုံကြည်စိတ်ချရသော အချက်အလက်အဖြစ် သတ်မှတ်သင့်သည်။ အရေးကြီးသည့် သတင်းအချက်အလက်များအတွက် ပရော်ဖက်ရှင်နယ် လူသားဘာသာပြန်သူဝန်ဆောင်မှုကို အကြံပြုပါသည်။ ဤဘာသာပြန်ချက်ကို အသုံးပြုခြင်းမှ ဖြစ်ပေါ်လာသော နားလည်မှုကွာခြားမှုများ သို့မဟုတ် မမှန်ကန်သော အသုံးပြုမှုများအတွက် ကျွန်ုပ်တို့ တာဝန်မခံပါ။
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,120 +1,139 @@
-## Pradžia  
+# Darbo pradžia
 
-[![Sukurkite savo pirmąjį MCP serverį](../../../translated_images/lt/04.0ea920069efd979a.webp)](https://youtu.be/sNDZO9N4m9Y)
+Ši pamoka skirta [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-_(Spustelėkite aukščiau esančią nuotrauką, kad peržiūrėtumėte šios pamokos vaizdo įrašą)_
+[![Sukurkite pirmąjį MCP serverį](../../../translated_images/lt/04.0ea920069efd979a.webp)](https://youtu.be/sNDZO9N4m9Y)
 
-Šiame skyriuje yra kelios pamokos:
+_(Spustelėkite aukščiau esantį vaizdą, kad peržiūrėtumėte šios pamokos vaizdo įrašą)_
 
-- **1 Jūsų pirmasis serveris**, šioje pirmojoje pamokoje sužinosite, kaip sukurti savo pirmąjį serverį ir apžvelgti jį su inspektoriumi, vertingu įrankiu serverio testavimui ir derinimui, [į pamoką](01-first-server/README.md)
+## Jūsų mokymosi kelias
 
-- **2 Klientas**, šioje pamokoje išmoksite sukurti klientą, kuris gali prisijungti prie jūsų serverio, [į pamoką](02-client/README.md)
+Pirmiausia išmokite [pagrindines sąvokas](../01-CoreConcepts/README.md). Tada atlikite šias
+pamokas nurodyta tvarka. A **serveris** pateikia įrankius arba duomenis; a **klientas** prie jo prisijungia
+Didelis kalbos modelis (LLM) pirmose dviejose pamokose nėra būtinas.
+Stdio reiškia standartinę įvestį ir išvestį: srautus, kuriuos pagrindinė programa naudoja keisdamasi
+pranešimais su vietinio serverio procesu.
 
-- **3 Klientas su LLM**, dar geresnis klientų rašymo būdas yra pridėti LLM, kad jis galėtų "derėtis" su serveriu dėl veiksmų, [į pamoką](03-llm-client/README.md)
+1. [Sukurkite pirmąjį serverį](01-first-server/README.md).
+2. [Sukurkite klientą](02-client/README.md).
+3. [Pridėkite LLM prie kliento](03-llm-client/README.md).
+4. [Naudokite serverį programoje Visual Studio Code](04-vscode/README.md).
+5. [Naudokite vietinį stdio transportą](05-stdio-server/README.md).
+6. [Naudokite Streamable HTTP](06-http-streaming/README.md).
+7. [Patikrinkite serverį ir šalinkite jo triktis](13-mcp-inspector/README.md).
 
-- **4 Serverio GitHub Copilot Agent režimo naudojimas Visual Studio Code**. Čia apžvelgsime, kaip vykdyti MCP serverį tiesiai iš Visual Studio Code, [į pamoką](04-vscode/README.md)
+Toliau susipažinkite su [MCP saugumu](../02-Security/README.md), tada – su
+[paprastuoju autentifikavimu](11-simple-auth/README.md),
+[OAuth](../05-AdvancedTopics/mcp-oauth2-demo/README.md), ir
+[Microsoft Entra saugumu](../05-AdvancedTopics/mcp-security-entra/README.md).
+Grįžkite čia ir išmokite [testuoti](08-testing/README.md) ir
+[diegti](09-deployment/README.md), o tada tęskite nuo
+[praktinio įgyvendinimo](../04-PracticalImplementation/README.md).
 
-- **5 stdio Transport Server** stdio transportas yra rekomenduojama standartinė vietinė MCP serverio-kliento komunikacija, užtikrinanti saugų pagalbinių procesų pagrindu veikiančią komunikaciją su integruota procesų izoliacija [į pamoką](05-stdio-server/README.md)
+### Papildomi mokymosi keliai
 
-- **6 MCP HTTP srautinė perdavimo funkcija (Streamable HTTP)**. Sužinokite apie standartinį
-	nuotolinį transportą pagal [MCP specifikaciją 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http),
-	taip pat apie senesnį sesijomis pagrįstą įgyvendinimą, išlaikytą pamokoje.
-	[į pamoką](06-http-streaming/README.md)
+Susipažinkite su [Microsoft Foundry Toolkit](07-aitk/README.md) arba
+[kitais MCP pagrindiniais įrenginiais](12-mcp-hosts/README.md) kai jau galėsite paleisti vietinį serverį.
+Baigę pagrindinį mokymosi kelią, išbandykite [pažangų serverio naudojimą](10-advanced/README.md),
+[būsenos neturinčias užklausas ir aiškiai nurodomas nuorodas](17-stateless-core/README.md),
+[kelių etapų naudotojo įvestį](18-multi-round-trip/README.md) (įskaitant
+URL režimą: pateikite užklausą naršyklėje neatskleisdami prisijungimo duomenų),
+[prenumeratas ir pasikeitimų įvykius](19-subscriptions/README.md),
+[perkelkite lapkričio mėnesio „peer“ ir įrodykite, kuris protokolas buvo naudojamas](20-migrate-legacy-peer/README.md), arba
+[MCP Apps](15-mcp-apps/README.md). Tai temos, kurios peržengia pradedančiųjų mokymosi kelio ribas.
 
-- **7 AI įrankių rinkinio naudojimas VSCode** MCP klientų ir serverių vartojimui ir testavimui [į pamoką](07-aitk/README.md)
+Atskirų Sampling demonstracijų nebeliko. Žr.
+[kur perkelta 3.14 pamoka](14-sampling/README.md): paprašykite naudotojo 3.18 pamokoje arba tiesiogiai iškvieskite
+modelį 5.6 pamokoje.
 
-- **8 Testavimas**. Čia ypatingai sutelksime dėmesį, kaip įvairiais būdais galima testuoti serverį ir klientą, [į pamoką](08-testing/README.md)
+**Pasirinktinai – reikalinga debesija:** [Kas yra Foundry Toolbox?](16-foundry-toolbox/README.md)
+pateikiami Microsoft Foundry įrankių rinkinio įrankiai. Tam reikia Azure (mokamų išteklių)
+ir tai neįtraukta į nemokamą pradedančiųjų mokymosi kelią.
 
-- **9 Diegimas**. Šiame skyriuje apžvelgsime skirtingus jūsų MCP sprendimų diegimo būdus, [į pamoką](09-deployment/README.md)
-
-- **10 Pažangus serverio naudojimas**. Šis skyrius aprėpia pažangų serverio naudojimą, [į pamoką](./10-advanced/README.md)
-
-- **11 Autentifikacija**. Šiame skyriuje apžvelgsime, kaip pridėti paprastą autentifikaciją, nuo paprastos Basic Auth iki JWT ir RBAC. Rekomenduojama pradėti čia, o vėliau pažvelgti į pažangias temas 5 skyriuje ir papildomai stiprinti saugumą, vadovaujantis rekomendacijomis 2 skyriuje, [į pamoką](./11-simple-auth/README.md)
-
-- **12 MCP šeimininkai**. Konfigūruokite ir naudokite populiarius MCP šeimininko klientus, įskaitant Claude Desktop, Cursor, Cline ir Windsurf. Sužinokite apie transporto tipus ir trikčių šalinimą, [į pamoką](../../../03-GettingStarted/12-mcp-hosts/README.md)
-
-- **13 MCP inspektorius**. Interaktyviai derinkite ir testuokite MCP serverius naudodami MCP inspektoriaus įrankį. Sužinokite, kaip spręsti problemas, naudoti įrankius, resursus ir protokolo žinutes, [į pamoką](./13-mcp-inspector/README.md)
-
-- **14 Pavyzdžio ėmimas (Sampling)**. Sužinokite senąjį Sampling primityvą `2025-11-25` ir
-	kaip pereiti prie naujų dizainų su tiesiogine LLM paslaugų teikėjo integracija. Sampling yra
-	nenaudojamas MCP `2026-07-28`. [į pamoką](./14-sampling/README.md)
-
-- **15 MCP programėlės**. Kurkite MCP serverius, kurie taip pat atsako su vartotojo sąsajos instrukcijomis, [į pamoką](./15-mcp-apps/README.md)
-
-Model Context Protocol (MCP) yra atviras protokolas, standartizuojantis, kaip programos teikia kontekstą LLM. Galvokite apie MCP kaip apie USB-C prievadą AI programėlėms – tai standartizuotas būdas prijungti AI modelius prie skirtingų duomenų šaltinių ir įrankių.
+Model Context Protocol (MCP) yra atvirasis protokolas, standartizuojantis, kaip programos pateikia kontekstą LLM. Galvokite apie MCP kaip apie AI programoms skirtą USB-C jungtį – ji suteikia standartizuotą būdą prijungti AI modelius prie įvairių duomenų šaltinių ir įrankių.
 
 ## Mokymosi tikslai
 
-Baigę šią pamoką, mokėsite:
+Baigę šią pamoką galėsite:
 
-- Paruošti MCP kūrimo aplinkas C#, Java, Python, TypeScript ir JavaScript kalboms
-- Kurti ir diegti bazinius MCP serverius su pasirinktinais bruožais (ištekliais, užklausomis ir įrankiais)
-- Kurti šeimininko programėles, kurios jungiasi prie MCP serverių
-- Testuoti ir derinti MCP įgyvendinimus
-- Suprasti dažnas diegimo problemas ir jų sprendimus
-- Jungti savo MCP įgyvendinimus prie populiarių LLM paslaugų
+- Parengti MCP kūrimo aplinkas C#, Java, Python, TypeScript ir JavaScript kalboms
+- Kurti ir diegti pagrindinius MCP serverius su pasirinktinėmis funkcijomis (ištekliais, raginimais ir įrankiais)
+- Kurti pagrindines programas, kurios jungiasi prie MCP serverių
+- Testuoti MCP realizacijas ir šalinti jų triktis
+- Suprasti įprastas sąrankos problemas ir jų sprendimus
+- Prijungti MCP realizacijas prie populiarių LLM paslaugų
 
-## MCP aplinkos paruošimas
+## MCP aplinkos parengimas
 
-Prieš pradėdami dirbti su MCP, svarbu paruošti kūrimo aplinką ir suprasti pagrindinį darbo eigą. Šiame skyriuje jus supažindinsime su pradiniais nustatymo žingsniais, kad MCP pradžia būtų sklandi.
+Prieš pradedant dirbti su MCP, svarbu parengti kūrimo aplinką ir suprasti pagrindinę darbo eigą. Šiame skyriuje apžvelgsime pradinius sąrankos veiksmus, kad galėtumėte sklandžiai pradėti dirbti su MCP.
 
-### Reikalavimai
+### Būtinosios sąlygos
 
-Prieš pradedant MCP kūrimą, įsitikinkite, kad turite:
+Prieš pradėdami kurti MCP sprendimus, įsitikinkite, kad turite:
 
-- **Kūrimo aplinka**: Jūsų pasirinktoje kalboje (C#, Java, Python, TypeScript arba JavaScript)
-- **IDE/Redaktorius**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm arba bet kuris šiuolaikinis kodo redaktorius
-- **Paketo tvarkyklės**: NuGet, Maven/Gradle, pip arba npm/yarn
-- **API raktai**: Bet kurioms AI paslaugoms, kurias planuojate naudoti savo šeimininko programėlėse
+- **Kūrimo aplinka**: Pasirinktai kalbai (C#, Java, Python, TypeScript arba JavaScript)
+- **IDE/arba redaktorių**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm arba bet kurį šiuolaikinį kodo redaktorių
+- **Paketų tvarkytuvės**: NuGet, Maven/Gradle, pip arba npm/yarn
+- **API raktai**: Tik pavyzdžiams, kurie iškviečia išorinę AI paslaugą; pirmajam
+  vietiniam serveriui ir klientui jų nereikia. Nelaikykite raktų šaltinio kodo saugykloje.
 
 
-### Oficiali SDK
+### Oficialūs SDK
 
-Ateinančiuose skyriuose matysite sprendimus, sukurti naudojant Python, TypeScript,
-Java ir .NET. Čia yra oficialios SDK.
+Tolesniuose skyriuose aptarsime sprendimus, sukurtus naudojant Python, TypeScript,
+Java ir .NET. Štai oficialūs SDK.
 
-SDK palaikymas MCP `2026-07-28` versijai diegiamas nepriklausomai pagal kalbas.
-Prieš paleisdami pavyzdį, patikrinkite jo paketo versiją ir SDK išleidimo pastabas
-dėl palaikomų protokolo versijų. Žr.
-[oficialių SDK sąrašą](https://modelcontextprotocol.io/docs/sdk):
-- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - Palaikoma bendradarbiaujant su Microsoft
-- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - Palaikoma bendradarbiaujant su Spring AI
-- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - Oficiali TypeScript įgyvendinimas
-- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - Oficiali Python įgyvendinimas (FastMCP)
-- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - Oficiali Kotlin įgyvendinimas
-- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - Palaikoma bendradarbiaujant su Loopwork AI
-- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - Oficiali Rust įgyvendinimas
-- [Go SDK](https://github.com/modelcontextprotocol/go-sdk) - Oficiali Go įgyvendinimas
+MCP SDK palaikymas `2026-07-28` įvairioms kalboms diegiamas atskirai.
+Prieš paleisdami pavyzdį, patikrinkite jo paketo versiją ir SDK leidimo pastabas,
+kad sužinotumėte, kurios protokolo versijos palaikomos. Žr.
+[oficialų SDK sąrašą](https://modelcontextprotocol.io/docs/sdk):
+- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) – prižiūrimas bendradarbiaujant su Microsoft
+- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) – prižiūrimas bendradarbiaujant su Spring AI
+- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) – oficialus TypeScript įgyvendinimas
+- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) – oficialus Python įgyvendinimas (`MCPServer`, vadintas `FastMCP` iki SDK 2.x)
+- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) – oficialus Kotlin įgyvendinimas
+- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) – prižiūrimas bendradarbiaujant su Loopwork AI
+- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) – oficialus Rust įgyvendinimas
+- [Go SDK](https://github.com/modelcontextprotocol/go-sdk) – oficialus Go įgyvendinimas
+
+## Pasitikrinkite, ką išmokote
+
+1. Kuo skiriasi MCP klientas ir MCP serveris?
+2. Kuris transportas paleidžia vietinį serverį kaip antrinį procesą?
+3. Ką reikėtų išnagrinėti prieš suteikiant kitiems naudotojams prieigą prie serverio?
+
+MCP klientas jungiasi prie serverio, kuris pateikia tokias galimybes kaip įrankiai.
+Stdio transportas naudoja vietinį antrinį procesą. Prieš
+suteikdami kitiems prieigą prie serverio, išnagrinėkite saugumo etapą.
 
 ## Svarbiausios išvados
 
-- MCP kūrimo aplinkos paruošimas yra paprastas naudojant kalbai skirtas SDK
-- MCP serverių kūrimas apima įrankių kūrimą ir registravimą su aiškiomis schemomis
-- MCP klientai jungiasi prie serverių ir modelių, kad panaudotų išplėstą funkcionalumą
-- Testavimas ir derinimas yra būtini patikimiems MCP įgyvendinimams
-- Diegimo galimybės svyruoja nuo vietinio kūrimo iki debesų sprendimų
+- MCP kūrimo aplinką lengva parengti naudojant konkrečiai kalbai skirtus SDK
+- Kuriant MCP serverius reikia sukurti ir užregistruoti įrankius su aiškiomis schemomis
+- MCP klientai jungiasi prie serverių ir modelių, kad galėtų naudotis išplėstomis galimybėmis
+- Testavimas ir derinimas yra būtini patikimoms MCP realizacijoms
+- Diegimo galimybės apima ir vietinį kūrimą, ir debesija pagrįstus sprendimus
 
 ## Praktika
 
-Turime rinkinį pavyzdžių, kurie papildo pratimus, kuriuos rasite visuose šio skyriaus skyriuose. Be to, kiekvienas skyrius turi savo pratimus ir užduotis.
+Turime pavyzdžių rinkinį, papildantį pratimus, kuriuos rasite visuose šio skyriaus skyriuose. Be to, kiekviename skyriuje yra savų pratimų ir užduočių
 
-- [Java skaičiuoklė](./samples/java/calculator/README.md)
-- [.NET skaičiuoklė](../../../03-GettingStarted/samples/csharp)
-- [JavaScript skaičiuoklė](./samples/javascript/README.md)
-- [TypeScript skaičiuoklė](./samples/typescript/README.md)
-- [Python skaičiuoklė](../../../03-GettingStarted/samples/python)
+- [Java skaičiuotuvas](./samples/java/calculator/README.md)
+- [.NET skaičiuotuvas](./samples/csharp/README.md)
+- [JavaScript skaičiuotuvas](./samples/javascript/README.md)
+- [TypeScript skaičiuotuvas](./samples/typescript/README.md)
+- [Python skaičiuotuvas](./samples/python/README.md)
 
 ## Papildomi ištekliai
 
-- [Agentų kūrimas naudojant Model Context Protocol Azure](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
-- [Nuotolinis MCP su Azure Container Apps (Node.js/TypeScript/JavaScript)](https://learn.microsoft.com/samples/azure-samples/mcp-container-ts/mcp-container-ts/)
-- [.NET OpenAI MCP agentas](https://learn.microsoft.com/samples/azure-samples/openai-mcp-agent-dotnet/openai-mcp-agent-dotnet/)
+- [Kurkite agentus naudodami Model Context Protocol platformoje Azure](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
 
 ## Kas toliau
 
-Pradėkite nuo pirmos pamokos: [Sukurti savo pirmą MCP serverį](01-first-server/README.md)
+Pradėkite nuo pirmosios pamokos: [Pirmojo MCP serverio kūrimas](01-first-server/README.md)
 
-Užbaigus šį modulį, tęskite: [4 modulis: Praktinė įgyvendinimo dalis](../04-PracticalImplementation/README.md)
+Baigę darbą su Inspector, prieš tęsdami 4 modulį atlikite saugumo ir testavimo etapus, nurodytus
+[savo mokymosi kelyje](#your-learning-path) .
 
 ---
 

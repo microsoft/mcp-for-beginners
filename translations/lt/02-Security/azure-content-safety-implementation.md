@@ -1,51 +1,108 @@
-# Azure turinio saugos įgyvendinimas MCP
+# „Azure Content Safety“ įgyvendinimas naudojant MCP
 
-> **OWASP MCP sprendžiamas rizikos veiksnys**: [MCP06 - Ketinimų srauto pakeitimas](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
+Ši pamoka skirta [MCP specifikacijai 2026-07-28][mcp-spec].
+Taikykite galiojančius [autorizacijos reikalavimus](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+ir [oficialiąsias geriausias saugos praktikas](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices).
+Čia aprašomas integravimo šablonas, o ne paleidžiama „Azure“ SDK realizacija.
+Kartu pateikiamas vietinis autorizacijos pavyzdys neįdiegia jokių „Azure“ išteklių.
 
-Siekiant sustiprinti MCP saugumą nuo užklausų įpurškimo, įrankių užnuodijimo ir kitų dirbtinio intelekto specifinių pažeidžiamumų, labai rekomenduojama integruoti Azure turinio saugą. Šis įgyvendinimo vadovas suderintas su [MCP Security Summit Workshop (Sherpa)](https://azure-samples.github.io/sherpa/) 3-iąja stovykla: I/O saugumu.
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
 
-## Integracija su MCP serveriu
+**Lygis:** Vidutinio sudėtingumo projektavimo nuoroda. **Numatoma trukmė:** 20 minučių,
+neįskaitant parengimo.
 
-Norint integruoti Azure turinio saugą su savo MCP serveriu, pridėkite turinio saugos filtrą kaip tarpinę programinę įrangą savo užklausų apdorojimo pipeleinyje:
+**Būtinosios žinios:** Perskaitykite [„Azure Content Safety“ sąvokų aprašą](./azure-content-safety.md)
+ir užbaikite [saugos pamoką](./README.md). **Tarpinė programinė įranga** yra kodas, kuris
+vykdomas apdorojant užklausas; o **klasifikatorius** analizuoja turinį, ieškodamas
+galimų pavojų. Klasifikatoriaus rezultatas nesuteikia autorizacijos. Žr.
+[išplėstines sąvokas](./README.md#terms-for-the-advanced-references) OAuth
+užklausų sąvokas. Šiame puslapyje aprašoma, kur turi būti atliekami patikrinimai; tai nėra paleidžiama
+„Azure“ SDK realizacija. Paslaugai nustatyti naudokite pateiktą „Azure“ trumpąją instrukciją.
 
-1. Inicializuokite filtrą serverio paleidimo metu
-2. Patikrinkite visas gaunamas įrankių užklausas prieš jas apdorojant
-3. Patikrinkite visas išeinančias atsakymus prieš juos grąžinant klientams
-4. Registruokite ir signalizuokite apie saugumo pažeidimus
-5. Įgyvendinkite tinkamą klaidų valdymą nesėkmingų turinio saugos patikrinimų atveju
+## Mokymosi tikslai
 
-Tai suteikia tvirtą gynybą nuo:
-- Užklausų įpurškimo atakų
-- Įrankių užnuodijimo mėginimų
-- Duomenų nutekėjimo per kenksmingas įvestis
-- Žalingo turinio generavimo
+Perskaitę šią projektavimo nuorodą galėsite:
 
-## Geros praktikos Azure turinio saugos integracijoje
+- Įterpti turinio tikrinimą ir autorizaciją į užklausų apdorojimo eigą.
+- Apibūdinti, ką daryti, jei būtinas tikrinimas baigiasi skirtajam laikui pasibaigus.
 
-1. **Individualios užblokuotų elementų sąrašai**: Kurkite specialius užblokuotų elementų sąrašus, skirtus MCP įpurškimo modeliams
-2. **Sunkumo lygio reguliavimas**: Koreguokite sunkumo slenksčius pagal savo specifinį naudojimo atvejį ir rizikos toleranciją
-3. **Visapusiška aprėptis**: Taikykite turinio saugos patikrinimus visoms įvestims ir išvestims
-4. **Veikimo optimizavimas**: Apsvarstykite įgyvendinti talpyklą pasikartojantiems turinio saugos patikrinimams
-5. **Atsarginiai mechanizmai**: Apibrėžkite aiškias atsargines elgsenas, kai turinio saugos paslaugos yra neprieinamos
-6. **Vartotojo atsiliepimai**: Suteikite aiškią atsiliepimų vartotojams apie turinio blokavimą dėl saugumo priežasčių
-7. **Nuolatinis tobulinimas**: Reguliariai atnaujinkite užblokuotų elementų sąrašus ir modelius, remdamiesi atsirandančiomis grėsmėmis
+> **Nagrinėjama OWASP MCP rizika**: [MCP06 – ketinimų srauto nukreipimas](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
 
-## Papildomi šaltiniai
+Siekiant sustiprinti MCP saugą nuo komandų injekcijos, įrankių užnuodijimo ir kitų su DI susijusių pažeidžiamumų, labai rekomenduojama integruoti „Azure Content Safety“. Šis įgyvendinimo vadovas atitinka [MCP saugos aukščiausiojo lygio susitikimo seminaro (Sherpa)](https://azure-samples.github.io/sherpa/) 3 stovyklos: I/O saugos.
 
-### OWASP MCP saugumo gairės
-- [OWASP MCP Azure saugumo gidas](https://microsoft.github.io/mcp-azure-security-guide/) - Išsamus OWASP MCP Top 10 su Azure įgyvendinimu
-- [MCP06 - Užklausų įpurškimas](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/) - Išsamūs užklausų įpurškimo mažinimo modeliai
-- [MCP Security Summit Workshop](https://azure-samples.github.io/sherpa/) - Praktinė 3-i kampo stovykla: I/O saugumas apima turinio saugą
+## Integravimas su MCP serveriu
 
-### Azure dokumentacija
-- [Azure turinio saugos apžvalga](https://learn.microsoft.com/azure/ai-services/content-safety/)
-- [Užklausų apsaugos dokumentacija](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection)
-- [Azure AI turinio saugos greita pradžia](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-text)
+Norėdami integruoti „Azure Content Safety“ su MCP serveriu, įtraukite turinio saugos filtrą kaip tarpinę programinę įrangą į užklausų apdorojimo grandinę:
+
+1. Paleisdami serverį inicijuokite filtrą.
+2. Autentifikuokite kiekvieną užklausą, patikrinkite aprėptis ir argumentus bei patikrinkite jos
+   `Host`, `Origin`, rezervuotus `_meta`ir atspindėtas HTTP antraštes.
+3. Prieš vykdydami įrankį patikrinkite nepatikimą turinį. Operacijų leidimus laikykite
+   nepriklausomus nuo turinio klasifikatoriaus sprendimo.
+4. Prieš grąžindami patikrinkite siunčiamą turinį, įskaitant turinį, gautą
+   iš tolesnių įrankių. Išsaugokite protokolo `resultType` voką.
+5. Registruokite nuasmenintus saugos įvykius ir įspėkite apie politikos pažeidimus, bet
+   neregistruokite žetonų, asmens duomenų ar neapdoroto jautraus turinio.
+6. Jei tikrinimas nepavyksta, sustabdykite apsaugotą veiksmą ir pateikite aiškią
+   klaidą. Niekada netęskite taip, tarsi saugos patikrinimas būtų sėkmingas.
+
+MCP `2026-07-28` neturi inicijavimo rankos paspaudimo ar protokolo seanso. Naudokite
+`server/discover` ir aiškius argumentus arba su pagrindiniu subjektu susietas nuorodas. Jei naudojate
+MRTR, iš naujo autorizuokite ir tikrinkite turinį kiekvieno bandymo metu; prieš naudodami patikrinkite apsaugotą
+`requestState` . Žr.
+[užklausų modelio kontrolinį sąrašą](./README.md#secure-the-current-request-model).
+
+Turinio tikrinimas gali padėti aptikti nesaugų ar priešišką tekstą, tačiau negali
+garantuoti, kad bus aptiktas įrankių užnuodijimas, duomenų išfiltravimas ar žalingas turinys.
+Naudokite įrankių vientisumo patikras, prieigos valdiklius ir išvesties tvarkymą kaip atskiras
+apsaugos priemones.
+
+## Patikrinkite nesėkmės atvejį
+
+Tarkime, tikrinimo paslaugos užklausa baigia galioti prieš įrankiui atliekant veiksmą,
+kurį pagal jūsų politiką būtina patikrinti. Sustabdykite tą veiksmą ir pateikite
+aiškią klaidą, užuot laikę, kad laiko limitas reiškia sėkmingą patikrinimą. Kartokite tik
+gavę naują autorizuotą užklausą ir sėkmingai patikrinę turinį.
+
+## Geriausia „Azure Content Safety“ integravimo praktika
+
+1. **Tinkintos blokavimo sąrašų taisyklės**: Sukurkite tinkintas blokavimo sąrašų taisykles, skirtas konkrečiai MCP injekcijos šablonams
+2. **Rimties lygio derinimas**: Nustatykite rimties slenksčius pagal konkretų naudojimo atvejį ir rizikos toleranciją
+3. **Išsami aprėptis**: Taikykite turinio saugos patikras visoms įvestims ir išvestims
+4. **Podėliavimas**: Tikrinimo rezultatus susiekite su turiniu, politika,/modelio versija ir
+   nuomininko riba. Laikykitės `ttlMs`/`cacheScope` MCP rezultatams; nenaudokite pakartotinai
+   kito pagrindinio subjekto podėlyje esančio turinio ar autorizacijos sprendimų.
+5. **Veiksmai nesėkmės atveju**: Operacijoms, kurioms būtinas tikrinimas, taikykite uždarąją nesėkmės būseną
+   paslaugai pasibaigus skirtajam laikui arba jai nepasiekiamai esant; pateikite aiškią klaidą
+6. **Naudotojų informavimas**: Aiškiai informuokite naudotojus, kai turinys blokuojamas dėl saugos problemų
+7. **Nuolatinis tobulinimas**: Reguliariai atnaujinkite blokavimo sąrašus ir šablonus, atsižvelgdami į naujas grėsmes
+
+Klasifikatoriai patikimai neapsaugo nuo kiekvienos komandų injekcijos. Laikykite priimtą
+turinį nepatikimu, taikykite mažiausiųjų teisių principą, išsprendę simbolines nuorodas
+apribokite prieigą prie failų sistemos ir jautriems veiksmams reikalaukite žmogaus patvirtinimo.
+
+## Papildomi ištekliai
+
+### OWASP MCP saugos gairės
+- [OWASP MCP „Azure“ saugos vadovas](https://microsoft.github.io/mcp-azure-security-guide/) – išsami OWASP MCP Top 10 apžvalga su „Azure“ įgyvendinimo pavyzdžiais
+- [MCP06 – komandų injekcija](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/) – išsamūs komandų injekcijos mažinimo šablonai
+- [MCP saugos aukščiausiojo lygio susitikimo seminaras](https://azure-samples.github.io/sherpa/) – praktinėje 3 stovykloje: I/O sauga aptariama turinio sauga
+
+### „Azure“ dokumentacija
+- [„Azure Content Safety“ apžvalga](https://learn.microsoft.com/azure/ai-services/content-safety/)
+- [„Prompt Shields“ dokumentacija](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection)
+- [„Azure AI Content Safety“ trumpoji instrukcija](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-text)
+
+## Svarbiausia mintis
+
+Tikrinkite turinį kaip atskirą sluoksnį ir sustabdykite apsaugotus veiksmus, jei būtinas
+tikrinimas nepavyksta. Toliau autorizuokite užklausas ir ribokite prieigą prie įrankių.
 
 ## Kas toliau
 
-- Grįžti prie: [Saugumo modulio apžvalga](./README.md)
-- Tęsti prie: [Modulis 3: Pirmieji žingsniai](../03-GettingStarted/README.md)
+- Ankstesnė tema: [„Azure Content Safety“ sąvokų aprašas](./azure-content-safety.md)
+- Grįžti į: [Saugos pamoką](./README.md)
+- Tęsti pagrindinį kelią: [Paprastas autentifikavimas](../03-GettingStarted/11-simple-auth/README.md)
 
 ---
 

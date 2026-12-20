@@ -1,287 +1,221 @@
-# Praktinė įgyvendinimas
+# Praktinis įgyvendinimas
 
-[![Kaip kurti, testuoti ir diegti MCP programėles naudojant realius įrankius ir darbo eigas](../../../translated_images/lt/05.64bea204e25ca891.webp)](https://youtu.be/vCN9-mKBDfQ)
+[![MCP programų kūrimas, testavimas ir diegimas](../../../translated_images/lt/05.64bea204e25ca891.webp)](https://youtu.be/vCN9-mKBDfQ)
 
-_(Spustelėkite aukščiau esančią nuotrauką, norėdami peržiūrėti šios pamokos vaizdo įrašą)_
+Kai vaizdo įraše naudojama senesnė SDK sintaksė, remkitės toliau pateiktu versijuotu šaltiniu.
 
-Praktinė įgyvendinimas suteikia Model Context Protocol (MCP) galios apčiuopiamumą. Nors svarbu suprasti MCP teoriją ir architektūrą, tikroji vertė atsiskleidžia, kai taikote šiuos konceptus kuriant, testuojant ir diegiant sprendimus, kurie sprendžia realaus pasaulio problemas. Šis skyrius užpildo spragą tarp konceptinių žinių ir praktinio kūrimo, vadovaudamas jus per procesą, kaip įgyvendinti MCP pagrindu veikiančias programėles.
+Šiame skyriuje MCP sąvokos paverčiamos veikiančiais įrankiais, ištekliais, raginimais ir
+klientais. Pradėkite nuo vietinio pavyzdžio, patikrinkite jo veikimą pagal protokolą, tada
+apsvarstykite papildomas nuotolinio diegimo kontrolės priemones.
 
-Nesvarbu, ar vystote intelektualius asistentus, diegiate AI į verslo darbo eigas, ar kuriate individualius įrankius duomenų apdorojimui, MCP suteikia lankstų pagrindą. Jo kalbai nepriklausomas dizainas ir oficialūs SDK populiarioms programavimo kalboms leidžia jį pasiekti daugeliui kūrėjų. Naudodamiesi šiais SDK galite greitai prototipuoti, tobulinti ir skalinti savo sprendimus įvairioms platformoms ir aplinkoms.
+Šioje pamokoje naudojama [MCP specifikacija 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Tolimesniuose skyriuose rasite praktinius pavyzdžius, pavyzdinį kodą ir diegimo strategijas, kurios demonstruoja, kaip įgyvendinti MCP naudojant C#, Java su Spring, TypeScript, JavaScript ir Python. Taip pat išmoksite, kaip derinti ir testuoti savo MCP serverius, valdyti API ir diegti sprendimus debesyje naudojant Azure. Šios praktinės medžiagos sukurtos tam, kad pagreitintų jūsų mokymąsi ir padėtų užtikrintai kurti tvirtas, gamybai paruoštas MCP programėles.
+**Lygis:** Vidutinis. **Numatoma praktikos trukmė:** 60–120 minučių,
+neįskaitant parengimo, atsisiuntimų ir debesijos išteklių parūpinimo.
 
-## Apžvalga
+## Prieš pradedant
 
-Ši pamoka koncentruojasi į praktiškus MCP įgyvendinimo aspektus keliose programavimo kalbose. Apžvelgsime, kaip naudoti MCP SDK C#, Java su Spring, TypeScript, JavaScript ir Python kalbose, kad sukurtumėte tvirtas programas, derintumėte ir testuotumėte MCP serverius bei kurtumėte pakartotinai naudojamus išteklius, užklausas ir įrankius.
+Pirmiausia užbaikite [testavimo](../03-GettingStarted/08-testing/README.md) ir
+[diegimo](../03-GettingStarted/09-deployment/README.md) pamokas.
+Turėtumėte mokėti paleisti vietinį serverį, naudodami klientą iškviesti įrankį ir
+paaiškinti, kodėl nuotolinei prieigai būtinas autentifikavimas ir autorizavimas. Pasirinkite
+vieną kalbą, kurią mokate skaityti; nereikia įdiegti visų vykdymo aplinkų.
+
+SDK **programinės įrangos kūrimo rinkinys** (programinės įrangos kūrimo rinkinys) yra bibliotekų rinkinys, skirtas programinei įrangai kurti.
+Programinė įranga. **stdio** (standartinė įvestis/išvestis) leidžia klientui keistis pranešimais
+su jo paleistu procesu. Talpykla **talpykla** išsaugo rezultatą, kad jį būtų galima panaudoti dar kartą;
+talpyklos metaduomenys nurodo klientui, ar ir kiek laiko jis gali naudoti rezultatą pakartotinai. Tarpinis
+**šliuzas** yra tarp kliento ir serverio, gali tikrinti arba nukreipti tinklo
+užklausas.
 
 ## Mokymosi tikslai
 
-Pasibaigus šiai pamokai, mokėsite:
+Baigę šią pamoką galėsite:
 
-- Įgyvendinti MCP sprendimus naudodami oficialius SDK įvairiose programavimo kalbose
-- Sistemingai derinti ir testuoti MCP serverius
-- Kurti ir naudoti serverio funkcijas (Ištekliai, Užklausos ir Įrankiai)
-- Kurti efektyvias MCP darbo eigas sudėtingoms užduotims
-- Optimizuoti MCP įgyvendinimus našumui ir patikimumui
+- Įgyvendinti MCP funkcijas naudodami oficialų SDK.
+- Derinti ir testuoti tikrą kliento bei serverio sąveiką.
+- Kurti pakartotinai naudojamus įrankius, išteklius ir raginimus.
+- Kurti darbo eigą, kurioje derinami keli įrankiai.
+- Paaiškinti puslapių skaidymą, klaidų tvarkymą ir nuotolinio diegimo ribas.
 
-## Oficialūs SDK ištekliai
+## Praktika: pasirinkite vieną pavyzdį
 
-Model Context Protocol siūlo oficialius SDK kelioms kalboms. SDK
-palaikymas MCP `2026-07-28` versijai diegiamas nepriklausomai, todėl patikrinkite kiekvieno SDK
-pakeitimų pastabas ir pavyzdžio paketo versiją prieš naudodami protokolo
-suderinamumą. Žr. [oficialių SDK sąrašą](https://modelcontextprotocol.io/docs/sdk):
+1. Pasirinkite vieną eilutę ir vadovaukitės joje pateiktomis parengimo bei testavimo instrukcijomis. Python yra
+   gera pradžia, jei norite kartu pamatyti serverį ir klientą.
+2. Raskite vieną užregistruotą įrankį ir sekite, kaip jo įvestys perduodamos per kliento iškvietimą
+   ir rezultatą. Tada raskite išteklių arba raginimą, jei pavyzdyje toks yra.
+3. Pavyzdžio testuose patikrinkite, kaip apdorojama netinkama įvestis. Nustatykite, ar
+   tai validavimo klaida, įrankio klaida, ar ryšio problema.
+4. Tada grįžkite čia ir atlikite toliau pateiktą užduotį bei žinių patikrinimą.
 
+Pavyzdžių README failuose pateiktos PowerShell komandos; vykdykite jas nurodytuose
+kataloguose. Parengimas ir priklausomybės skiriasi pagal kalbą.
+
+| Pavyzdys | SDK paskirtis | Vykdymo aplinkos paskirtis | Dėmesio sritis |
+| --- | --- | --- | --- |
+| [C#](samples/csharp/README.md) | `ModelContextProtocol` `2.4.1` | .NET SDK `10.0.404` | HTTP serveris ir vietinis Aspire orkestravimas |
+| [Java](samples/java/containerapp/README.md) | Java SDK `2.2.0`, Spring AI `2.1.0` | JDK `25.0.5.1+2`, Maven `3.9.16` | Spring integracija ir teikėjų ribos |
+| [JavaScript](samples/javascript/README.md) | Modulinis serveris/klientas `2.4.0` | Node.js `26.14.0` | Užbaigimo įrankis, ištekliaus šablonas, įvykiai |
+| [TypeScript](samples/typescript/README.md) | Modulinis serveris/klientas `2.4.0` | Node.js `26.14.0` | Tipizuotas atitikmuo ir bendri protokolo testai |
+| [Python](samples/python/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | Įrankiai, ištekliai, raginimai, visas klientas |
+| [Puslapių skaidymas](pagination/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | Riboto dydžio katalogo puslapiai ir patikrinti žymekliai |
+| [Spartinimas talpykloje](caching/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | `ttlMs` ir `cacheScope` užuominos, talpyklos režimai, bendros saugyklos |
+
+Tai yra tikrinimo tikslai, o ne garantija, kad kiekvienas išorinis pagrindinis kompiuteris ar
+paslauga palaiko šią versiją. SDK leidimų ir protokolo versijų numeriai
+skiriasi. Vadovaukitės kiekvieno pavyzdžio parengimo instrukcijomis ir įrodymais.
+
+Node ir Python užbaigimo įrankiai naudoja `demo-model` ir imituojamus atsakymus.
+Jie neskambina teikėjui ir neįrodo tikro modelio kokybės, delsos ar žetonų
+sąnaudų. Kai taikoma, testuose įterpiamos teikėjo ribos; tiesioginiai debesijos iškvietimai
+tikrinami atskirai.
+
+Oficialūs šaltiniai:
+
+- [SDK apžvalga](https://modelcontextprotocol.io/docs/sdk)
 - [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
-- [Java su Spring SDK](https://github.com/modelcontextprotocol/java-sdk) **Pastaba:** reikalauja priklausomybės nuo [Project Reactor](https://projectreactor.io). (Žr. [diskusijos klausimą 246](https://github.com/orgs/modelcontextprotocol/discussions/246).)
+- [Java SDK](https://github.com/modelcontextprotocol/java-sdk)
 - [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
 - [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
-- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk)
-- [Go SDK](https://github.com/modelcontextprotocol/go-sdk)
-
-## Darbas su MCP SDK
-
-Šiame skyriuje pateikiami praktiniai MCP įgyvendinimo pavyzdžiai keliose programavimo kalbose. Pavyzdinį kodą rasite `samples` kataloge, suskirstytą pagal kalbas.
-
-### Galimi pavyzdžiai
-
-Repozitorijoje yra [pavyzdiniai įgyvendinimai](../../../04-PracticalImplementation/samples) šiose kalbose:
-
-- [C#](./samples/csharp/README.md)
-- [Java su Spring](./samples/java/containerapp/README.md)
-- [TypeScript](./samples/typescript/README.md)
-- [JavaScript](./samples/javascript/README.md)
-- [Python](./samples/python/README.md)
-
-Kiekvienas pavyzdys demonstruoja pagrindinius MCP konceptus ir konkrečios kalbos bei ekosistemos įgyvendinimo šablonus.
-
-### Praktiniai vadovai
-
-Papildomi vadovai praktiniam MCP įgyvendinimui:
-
-- [Paginacija ir didelės rezultatų aibės](./pagination/README.md) - Tvarkykite žymos pagrindu (cursor) esančią paginaciją įrankiams, ištekliams ir didelėms duomenų aibėms
-
-## Pagrindinės serverio funkcijos
-
-MCP serveriai gali įgyvendinti bet kokį šių funkcijų derinį:
-
-### Ištekliai
-
-Ištekliai suteikia kontekstą ir duomenis naudotojui arba AI modeliui naudoti:
-
-- Dokumentų saugyklos
-- Žinių bazės
-- Strukturizuoti duomenų šaltiniai
-- Failų sistemos
-
-### Užklausos
-
-Užklausos yra šabloniniai pranešimai ir darbo eigos vartotojams:
-
-- Iš anksto apibrėžti pokalbių šablonai
-- Vairuojamos sąveikos modeliai
-- Specializuotos dialogo struktūros
-
-### Įrankiai
-
-Įrankiai yra funkcijos, kurias AI modelis atlieka:
-
-- Duomenų apdorojimo įrankiai
-- Išorinės API integracijos
-- Skaičiavimo galimybės
-- Paieškos funkcionalumas
-
-## Pavyzdiniai įgyvendinimai: C# įgyvendinimas
-
-Oficialaus C# SDK repozitorijuje yra keletas pavyzdinių įgyvendinimų, demonstruojančių įvairius MCP aspektus:
-
-- **Paprastas MCP klientas**: paprastas pavyzdys, kaip sukurti MCP klientą ir kviesti įrankius
-- **Paprastas MCP serveris**: minimalus serverio įgyvendinimas su pagrindine įrankių registracija
-- **Išplėstinis MCP serveris**: pilnai funkcionali serverio versija su įrankių registracija, autentifikacija ir klaidų valdymu
-- **ASP.NET integracija**: pavyzdžiai, demonstravę integraciją su ASP.NET Core
-- **Įrankių įgyvendinimo šablonai**: įvairūs įrankių įgyvendinimo šablonai, skirtingo sudėtingumo lygmenyse
-
-MCP C# SDK yra peržiūros stadijoje, API gali keistis. Šis tinklaraštis bus nuolat atnaujinamas, kol SDK vystysis.
-
-### Pagrindinės funkcijos
-
-- [C# MCP Nuget ModelContextProtocol](https://www.nuget.org/packages/ModelContextProtocol)
-- Kuriant savo [pirmą MCP serverį](https://devblogs.microsoft.com/dotnet/build-a-model-context-protocol-mcp-server-in-csharp/).
-
-Pilnus C# įgyvendinamo pavyzdžius rasite [oficialiame C# SDK pavyzdžių repozitorijuje](https://github.com/modelcontextprotocol/csharp-sdk)
-
-## Pavyzdinis įgyvendinimas: Java su Spring įgyvendinimas
-
-Java su Spring SDK siūlo tvirtas MCP įgyvendinimo galimybes su įmonių klasės funkcijomis.
-
-### Pagrindinės funkcijos
-
-- Spring Framework integracija
-- Stipri tipo sauga
-- Reaktyvaus programavimo palaikymas
-- Išsamus klaidų valdymas
-
-Pilną Java su Spring įgyvendinimo pavyzdį rasite [Java su Spring pavyzdyje](samples/java/containerapp/README.md) samples kataloge.
-
-## Pavyzdinis įgyvendinimas: JavaScript įgyvendinimas
-
-JavaScript SDK suteikia lengvą ir lankstų MCP įgyvendinimo būdą.
-
-### Pagrindinės funkcijos
-
-- Node.js ir naršyklės palaikymas
-- API, pagrįstas pažadais (Promise)
-- Lengva integracija su Express ir kitais karkasais
-- WebSocket palaikymas transliacijoms
-
-Pilną JavaScript įgyvendinimo pavyzdį rasite [JavaScript pavyzdyje](samples/javascript/README.md) samples kataloge.
-
-## Pavyzdinis įgyvendinimas: Python įgyvendinimas
-
-Python SDK suteikia pythonistišką MCP įgyvendinimo būdą su puikiomis ML karkasų integracijomis.
-
-### Pagrindinės funkcijos
-
-- Async/await palaikymas su asyncio
-- FastAPI integracija``
-- Paprasta įrankių registracija
-- Gimtasis palaikymas populiarioms ML bibliotekoms
-
-Pilną Python įgyvendinimo pavyzdį rasite [Python pavyzdyje](samples/python/README.md) samples kataloge.
-
-## API valdymas
-
-Azure API valdymas yra puikus būdas apsaugoti MCP serverius. Idėja yra statyti Azure API valdymo instanciją prieš savo MCP serverį ir leisti jai valdyti funkcijas, kurias norėsite, tokias kaip:
-
-- greičio ribojimas
-- žetonų valdymas
-- stebėjimas
-- apkrovos balansas
-- saugumas
-
-### Azure pavyzdys
-
-Čia yra Azure pavyzdys, atliekantis būtent tai, t.y. [kuria MCP serverį ir apsaugo jį su Azure API valdymu](https://github.com/Azure-Samples/remote-mcp-apim-functions-python).
-
-Žr. kaip įvyksta autorizacijos srautas žemiau pateiktoje nuotraukoje:
-
-![APIM-MCP](https://github.com/Azure-Samples/remote-mcp-apim-functions-python/blob/main/mcp-client-authorization.gif?raw=true)
-
-Ankstesniame vaizde vyksta:
-
-- Autentifikacija/Autorizacija vykdoma naudojant Microsoft Entra.
-- Azure API valdymas veikia kaip vartai ir naudoja politiką nukreipti ir valdyti srautą.
-- Azure Monitor registruoja visus užklausimus tolimesnei analizei.
-
-#### Autorizacijos srautas
-
-Pažiūrėkime autorizacijos srautą detaliau:
-
-![Sekų diagrama](https://github.com/Azure-Samples/remote-mcp-apim-functions-python/blob/main/infra/app/apim-oauth/diagrams/images/mcp-client-auth.png?raw=true)
-
-#### MCP autorizacijos specifikacija
-
-Sužinokite daugiau apie
-[MCP autorizacijos specifikaciją](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/).
-
-## Diegimas nuotoliniam MCP serveriui Azure
-
-Pažiūrėkime, ar galime diegti anksčiau minėtą pavyzdį:
-
-1. Nuklonuokite repozitoriją
-
-    ```bash
-    git clone https://github.com/Azure-Samples/remote-mcp-apim-functions-python.git
-    cd remote-mcp-apim-functions-python
-    ```
-
-1. Užregistruokite `Microsoft.App` išteklių tiekėją.
-
-   - Jei naudojate Azure CLI, paleiskite `az provider register --namespace Microsoft.App --wait`.
-   - Jei naudojate Azure PowerShell, paleiskite `Register-AzResourceProvider -ProviderNamespace Microsoft.App`. Po kurio laiko patikrinkite `(Get-AzResourceProvider -ProviderNamespace Microsoft.App).RegistrationState`, kad sužinotumėte registracijos būseną.
-
-1. Paleiskite šią [azd](https://aka.ms/azd) komandą, kad paruoštumėte API valdymo paslaugą, funkcijų programą (su kodu) ir visus kitus reikalingus Azure išteklius
-
-    ```shell
-    azd up
-    ```
-
-    Ši komanda turėtų įdiegti visus debesijos išteklius Azure aplinkoje
-
-### Testavimas naudojant MCP Inspector
-
-1. Naujoje terminalo lange įdiekite ir paleiskite MCP Inspector
-
-    ```shell
-    npx @modelcontextprotocol/inspector
-    ```
-
-    Turėtumėte matyti panašią sąsają:
-
-    ![Prisijungti prie Node inspector](../../../translated_images/lt/connect.141db0b2bd05f096.webp)
-
-1. CTRL spustelėjimu atidarykite MCP Inspector žiniatinklio programą pagal programos rodomą URL (pvz., [http://127.0.0.1:6274/#resources](http://127.0.0.1:6274/#resources))
-1. Nustatykite transporto tipą į `SSE`
-1. Nustatykite URL į jūsų veikiančio API valdymo SSE pabaigos tašką po `azd up` ir pasirinkite **Connect**:
-
-    ```shell
-    https://<apim-servicename-from-azd-output>.azure-api.net/mcp/sse
-    ```
-
-1. **Įrankių sąrašas**. Spustelėkite įrankį ir **Paleiskite įrankį**.
-
-Jei visi žingsniai pavyko, dabar esate prisijungę prie MCP serverio ir galite kvieti įrankius.
-
-## MCP serveriai Azure platformai
-
-[Remote-mcp-functions](https://github.com/Azure-Samples/remote-mcp-functions-dotnet): Ši repozitorijų suvestinė yra greito pradžios šablonas kuriant ir diegiant pasirinktinius nuotolinius MCP (Model Context Protocol) serverius naudojant Azure Functions su Python, C# .NET arba Node/TypeScript.
-
-Šie pavyzdžiai siūlo pilną sprendimą, leidžiantį kūrėjams:
-
-- Kurti ir paleisti vietoje: Vystyti ir derinti MCP serverį vietiniame kompiuteryje
-- Diegti į Azure: Lengvai įdiegti debesyje naudojant paprastą azd up komandą
-- Prisijungti iš klientų: Prisijungti prie MCP serverio iš įvairių klientų, įskaitant VS Code Copilot agento režimą ir MCP Inspector įrankį
-
-### Pagrindinės funkcijos
-
-- Saugumas pagal dizainą: MCP serveris apsaugotas raktų ir HTTPS
-- Autentifikacijos galimybės: Palaiko OAuth naudodamas įmontuotą autentifikaciją ir/ar API valdymą
-- Tinklų izoliacija: Leidžia tinklų izoliaciją naudojant Azure Virtual Networks (VNET)
-- Be serverio architektūra: Naudoja Azure Functions masteliui ir įvykių pagrindu vykdymui
-- Vietinis vystymas: Pilnas vietinio kūrimo ir derinimo palaikymas
-- Paprastas diegimas: Supaprastintas diegimo procesas į Azure
-
-Repozitorijuje yra visi reikalingi konfigūracijos failai, šaltinio kodas ir infrastruktūros aprašymai greitam pradėjimui su gamybai paruoštu MCP serverio įgyvendinimu.
-
-- [Azure Remote MCP Functions Python](https://github.com/Azure-Samples/remote-mcp-functions-python) - MCP pavyzdys naudojant Azure Functions su Python
-
-- [Azure Remote MCP Functions .NET](https://github.com/Azure-Samples/remote-mcp-functions-dotnet) - MCP pavyzdys naudojant Azure Functions su C# .NET
-
-- [Azure Remote MCP Functions Node/Typescript](https://github.com/Azure-Samples/remote-mcp-functions-typescript) - MCP pavyzdys naudojant Azure Functions su Node/TypeScript.
-
-## Pagrindinės išvados
-
-- MCP SDK suteikia kalbai specifinius įrankius stipriems MCP sprendimams įgyvendinti
-- Derinimo ir testavimo procesas yra kritiškai svarbus patikimoms MCP programėlėms
-- Pakartotinai naudojami užklausų šablonai leidžia užtikrinti nuoseklias AI sąveikas
-- Gerai suprojektuotos darbo eigos gali koordinuoti sudėtingas užduotis, naudojant kelis įrankius
-- MCP sprendimų įgyvendinimas reikalauja saugumo, našumo ir klaidų valdymo apsvarstymo
+- [Dabartinė specifikacija](https://modelcontextprotocol.io/specification/2026-07-28/)
+
+## Įgyvendinkite serverio pagrindines funkcijas
+
+**Ištekliai** per URI pateikia kontekstą. Išvardykite išteklius arba išteklių šablonus,
+tada perskaitykite konkretų URI. Python pavyzdyje pateikiama `models://` ir
+`greeting://{name}` šablonas. Prieigai prie išteklių vis tiek reikia autorizavimo, kai
+duomenys nėra vieši.
+
+**Raginimai** pateikia pakartotinai naudojamus pranešimus, kuriuos programa gali pateikti
+modeliui. Python `review_code` raginimas įterpia pateiktą kodą į peržiūros
+užklausą; jis kodo nevykdo ir pačios peržiūros neatlieka.
+
+**Įrankiai** pateikia iškviečiamas operacijas su įvesties schemomis. Modelis gali pasiūlyti
+iškvietimą, tačiau vykdymą, naudotojo patvirtinimą ir prieigą kontroliuoja pagrindinė programa. Patikrinkite
+argumentus, autorizuokite prašomą operaciją ir klaidos atveju pateikite aiškų pranešimą.
+Vien schemos validavimas veiksmo neautorizuoja.
+
+Skaitykite susietą šaltinio kodą, o ne kopijuokite senesnius `.tool(...)`, inicijavimo,
+ar serverio iškvietimo klientui fragmentus. Node pavyzdžiuose naudojama modulinė SDK
+registracija ir šiuolaikinis `serveStdio` įvesties taškas. Python klientas fiksuoja
+versiją ir aiškiai siunčia aptikimo užklausą, taip išvengdamas SDK sintetinės
+fiksuoto aptikimo talpyklos.
+
+## Testuokite protokolo veikimą
+
+Šiuolaikiniame protokole nenaudojami `initialize`,
+`notifications/initialized`, arba `Mcp-Session-Id`. Kiekvienoje užklausoje pateikiami jos
+versija ir kliento metaduomenys. Serveriai įgyvendina `server/discover`, grąžina
+serverio metaduomenis ir atmeta nepalaikomas versijas.
+
+Testai paleidžia tikrus klientus ir serverius. Kai kurie jų keičiasi pranešimais tarp
+procesų per stdio; kiti siunčia HTTP užklausas į vietinio kompiuterio adresą, kuris
+pasiekiamas tik jūsų kompiuteryje. Kai kuriuose testuose taip pat tikrinami pirminiai pranešimai,
+įskaitant rezultatų tipą ir talpyklos metaduomenis, o ne vien Inspector
+suformatuotą vaizdą.
+
+Node bendrame testų rinkinyje įdiegiami abu kalbos variantai, sukuriamas TypeScript
+ir paleidžiama JavaScript versija. Python testų rinkinys taip pat paleidžia puslapių skaidymo
+ir spartinimo talpykloje programas. Tikslias komandas rasite jų README failuose.
+
+stdio serverių žurnalus rašykite ne į stdout. Prieš kartodami veiksmą išsiaiškinkite klaidos priežastį;
+pakartotinai įvykdžius įrašymo operaciją be programos operacijos rakto ir suderinimo, gali
+pasikartoti jos šalutinis poveikis. Operacijos raktas yra identifikatorius, kurį programa
+naudoja atpažinti tos pačios įrašymo operacijos pakartotinius bandymus; kad ši apsauga veiktų, serveris turi jį patikrinti ir įrašyti.
+Suderinimas reiškia patikrinti, ar įrašymo operacija jau įsigaliojo,
+prieš nusprendžiant, ką daryti toliau. Didesniems
+sąrašams atlikite [puslapių skaidymo užduotį](pagination/README.md).
+
+## Inspector CLI parengimas
+
+Inspector yra pasirenkamas įrankis, skirtas siųsti užklausas MCP serveriui; pavyzdžių
+testams jo nereikia. Vadovaukitės [šaltinio kūrimo instrukcijomis](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+ir sukurkite Inspector `2.18.0`, tada PowerShell nustatykite CLI kelią:
+
+```powershell
+$env:INSPECTOR_CLI = $inspector
+```
+
+Grįžkite į pasirinkto pavyzdžio katalogą ir vykdykite jame dokumentuotas CLI komandas.
+Visada nurodykite `--protocol-era modern`: kitu atveju vienkartinės komandos pagal numatytuosius nustatymus naudos
+senąją versiją. `--connect-timeout 15000` trunka milisekundes. Keliems
+`--tool-arg` argumentams naudokite vieną kintamo argumentų skaičiaus `key=value` parinktį.
+
+Taip sukuriamas CLI, o ne interaktyvioji žiniatinklio programa. Naudokite tik
+nejautrius pavyzdinius duomenis ir prieš naudodami privačius duomenis peržiūrėkite priklausomybes.
+
+## Apsaugokite nuotolinį diegimą
+
+Vietiniai stdio pavyzdžiai remiasi patikimu procesų paleidimu. Vien įkėlus juos už
+tinklo klausyklės, autentifikavimas ar autorizavimas savaime neatsiranda.
+Naudojant Streamable HTTP, kiekvienoje užklausoje turi būti tinkamas `Mcp-Method` ir, jei
+reikalaujama, `Mcp-Name` antraštės. Šliuzas turi išsaugoti turinį ir būtinuosius
+metaduomenis, patikrinti arba persiųsti tinkamą autentifikavimo iššūkį ir
+negrąžinti pašalinto seanso ID ar pasenusios `/sse` srauto.
+
+Azure API Management yra vienas iš šliuzo pavyzdžių. Jis gali taikyti strategijas ir
+riboti užklausų dažnį, tačiau serveris vis tiek turi patikrinti, ar prieigos raktas išduotas
+jam ir ar skambinantysis gali atlikti prašomą operaciją. Nepersiųskite tiesiai į paskesnę paslaugą prieigos rakto,
+skirto kitam ištekliui.
+Iš žurnalų pašalinkite kredencialus ir jautrius užklausų turinius.
+
+Vietiniam pavyzdžiui sėkmingai veikiant, atlikite šią diegimo užduotį:
+
+1. Pasirinkite HTTP pavyzdį ir dokumentuokite tikrąjį jo prievadą, galinį punktą bei vykdymo aplinką.
+2. Supakuokite dabartinį šaltinio kodą, o ne pasenusį išorinį šabloną, kurio
+   suderinamumas su protokolu nepatvirtintas. Paslaptis laikykite platformos paslapčių saugykloje.
+3. Prieš atverdami viešą prieigą sukonfigūruokite HTTPS ir autorizavimą. Patikrinkite, ar
+   prieigos raktas skirtas šiam serveriui ir suteikia tik tas teises, kurių
+   reikia skambinančiajam.
+4. Sukonfigūruokite šliuzo užklausų/antraščių tvarkymą ir apribokite užklausų dydį,
+   vykdymo trukmę ir dažnį.
+5. Naudodami tikrą SDK klientą, per šliuzą patikrinkite aptikimą ir leidžiamą operaciją.
+   Taip pat patikrinkite, ar nepavyksta užklausos be prieigos raktų, su netinkama auditorija, nepakankamomis
+   teisėmis ar nesuderinamomis metodo/pavadinimo antraštėmis.
+6. Išbandykite išteklių išvalymą, kredencialų keitimą ir stebėseną, neįrašydami
+   prieigos raktų ar neapdoroto privataus turinio į žurnalus.
+
+Vietiniuose pavyzdžiuose nekonfigūruojamas nuotolinis diegimas, tapatybės teikėjas
+ar šliuzo strategija. Prieš atverdami paslaugą, patikrinkite kiekvieną iš jų atskirai.
+Išteklių parūpinimas gali kainuoti; naudokite bandomąją prenumeratą ir išvalykite
+išteklius.
+
+Prieš diegdami peržiūrėkite [autorizavimo specifikaciją](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+ir [saugumo pamokas](../02-Security/README.md) .
 
 ## Užduotis
 
-Sukurkite praktišką MCP darbo eigą, sprendžiančią realaus pasaulio problemą jūsų srityje:
+Sukurkite savo srities problemos sprendimo darbo eigą:
 
-1. Identifikuokite 3-4 įrankius, kurie būtų naudingi sprendžiant šią problemą
-2. Sukurkite darbo eigos diagramą, rodanti, kaip šie įrankiai sąveikauja
-3. Įgyvendinkite vieno iš įrankių pradinę versiją savo pageidaujama kalba
-4. Sukurkite užklausos šabloną, kuris padėtų modeliui efektyviai naudoti jūsų įrankį
+1. Nustatykite tris ar keturias naudingas operacijas ir joms reikalingas teises.
+2. Pavaizduokite pagrindinės programos, modelio teikėjo, MCP kliento ir serverio sąveiką.
+3. Įgyvendinkite vieną operaciją pagal tikrą vykdomo pavyzdžio SDK šabloną.
+4. Pridėkite raginimą, kuriame aprašoma, kaip naudoti operaciją nesuteikiant papildomų teisių.
+5. Patikrinkite sėkmingą vykdymą, netinkamą įvestį, atsisakymą ir pakartotinę užklausą.
+6. Nuspręskite, kurioms būsenoms reikia aiškaus identifikatoriaus, galiojimo pabaigos arba operacijos rakto.
 
-## Papildomi ištekliai
+## Pasitikrinkite, ką išmokote
 
----
+1. Kuo skiriasi įrankis, išteklius ir raginimas?
+2. Kodėl vien schemos validavimo nepakanka įrankio iškvietimui autorizuoti?
+3. Ką klientas turi daryti su puslapių skaidymo žymekliu?
 
-## Kas toliau
+**Atsakymas:** Įrankis atlieka operaciją, išteklius pateikia kontekstą, o
+raginimas pateikia pakartotinai naudojamus pranešimus. Autorizuojant atskirai nusprendžiama, ar
+skambinantysis gali atlikti operaciją. Perduokite žymeklį atgal nepakeistą, kol
+serveris nebegrąžins kito žymeklio.
 
-Toliau: [Išplėstiniai dalykai](../05-AdvancedTopics/README.md)
+## Santrauka ir tolesni veiksmai
+
+Išbandėte vietinę MCP operaciją ir apsvarstėte, kas pasikeičia jai pasiekus tinklo
+ribą. Toliau išbandykite [puslapių skaidymą](pagination/README.md) ir
+[spartinimą talpykloje](caching/README.md) per pasirenkamas tikslines užduotis, o tada pritaikykite tai, ką
+išmokote,
+[geriausios praktikos](../08-BestPractices/README.md) ir
+[atvejų analizėse](../09-CaseStudy/README.md). Pasirenkamą išsamesnę temą rasite skiltyje
+[išplėstinės temos](../05-AdvancedTopics/README.md).
+
+**Ankstesnė pamoka:** [MCP serverių diegimas](../03-GettingStarted/09-deployment/README.md).
 
 ---
 

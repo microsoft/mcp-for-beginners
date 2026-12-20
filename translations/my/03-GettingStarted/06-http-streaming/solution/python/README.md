@@ -1,142 +1,81 @@
-# ဒီနမူနာကို အလုပ်လုပ်ရန်
+# HTTP မှတစ်ဆင့် MCP တိုးတက်မှုကို တိုက်ရိုက်ထုတ်လွှင့်ခြင်း
 
-ဒီနေရာမှာ classic HTTP streaming server နဲ့ client, နောက်ပြီး MCP streaming server နဲ့ client ကို Python အသုံးပြုပြီး အလုပ်လုပ်ပုံကို ပြသထားပါတယ်။
+ဤသင်ခန်းစာသည် [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-### အနှစ်ချုပ်
+ကိရိယာခေါ်ဆိုမှုတစ်ခုအတွင်း တိုးတက်မှုကို အစီရင်ခံသည့် ဒေသတွင်း HTTP ဆာဗာနှင့် ကလိုင်းယင့်တစ်ခုကို လုပ်ဆောင်ပါ။
 
-- သင် MCP server တစ်ခုကို စတင်ပြီး၊ အရာဝတ္ထုများကို ဆောင်ရွက်နေစဉ် client ထံသို့ progress notifications များကို stream လုပ်ပေးမည်။
-- Client က notification တစ်ခုချင်းစီကို အချိန်နှင့်တပြေးညီ ပြသမည်။
-- ဒီလမ်းညွှန်စာအုပ်မှာ လိုအပ်ချက်များ၊ စတင်ခြင်း၊ အလုပ်လုပ်ပုံနဲ့ ပြဿနာရှာဖွေခြင်းတို့ကို ဖော်ပြထားပါတယ်။
+## သင်ယူရမည့်အရာများ
 
-### လိုအပ်ချက်များ
+Streamable HTTP မှတစ်ဆင့် တောင်းဆိုမှုတစ်ခုနှင့် သက်ဆိုင်သော တိုးတက်မှုအသိပေးချက်များကို လက်ခံပါ။
+ဤအသိပေးချက်များသည် ၎င်းတို့ကို ဖြစ်ပေါ်စေသည့် ကိရိယာတောင်းဆိုမှုနှင့် သက်ဆိုင်သည်။
 
-- Python 3.9 သို့မဟုတ် အထက်
-- `mcp` Python package (သင့်ရဲ့ terminal မှာ `pip install mcp` ဖြင့် install လုပ်ပါ)
+## လိုအပ်ချက်များ
 
-### Installation & Setup
+CPython ကို အသုံးပြုပါ **3.13.17** နှင့် **mcp==2.3.0**.
 
-1. Repository ကို clone လုပ်ပါ သို့မဟုတ် solution ဖိုင်များကို download လုပ်ပါ။
+## ပြင်ဆင်ပြီး လုပ်ဆောင်ပါ
 
-   ```pwsh
-   git clone https://github.com/microsoft/mcp-for-beginners
-   ```
+ဤလမ်းညွှန်ထဲမှ-
 
-1. **Virtual environment တစ်ခု ဖန်တီးပြီး အလုပ်လုပ်ပါ (အကြံပြုသည်):**
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
+```
 
-   ```pwsh
-   python -m venv venv
-   .\venv\Scripts\Activate.ps1  # On Windows
-   # or
-   source venv/bin/activate      # On Linux/macOS
-   ```
+macOS သို့မဟုတ် Linux တွင်၊ ဤအမိန့်ဖြင့် အသက်သွင်းပါ `source .venv/bin/activate`.
+တူညီသော ပတ်ဝန်းကျင်ကို အသုံးပြုသည့် ဒုတိယ terminal တစ်ခုတွင်၊ ဤအမိန့်ကို လုပ်ဆောင်ပါ `python client.py`.
+အဆုံးမှတ်မှာ `http://127.0.0.1:8000/mcp`.
+တိုးလာနေသော တိုးတက်မှုအစီရင်ခံချက်များကို မျှော်လင့်ပါ `1.0/3.0`, `2.0/3.0`, `3.0/3.0`၊ ထို့နောက်
+လုပ်ဆောင်ပြီးသော ဖိုင်အမည်များနှင့် မက်ဆေ့ချ်ကို `hello`.
 
-1. **လိုအပ်သော dependencies များကို install လုပ်ပါ:**
+## သင်ယူရမည့်အရာများ
 
-   ```pwsh
-   pip install "mcp[cli]" fastapi requests
-   ```
+`process_files` သည် အလုပ်လုပ်နေသကဲ့သို့ သရုပ်ပြပြီး၊ ဒစ်ခ်မှ ဖိုင်များကို ဖတ်ခြင်းမရှိပါ။
+`ctx.report_progress` Server-Sent Events အဖြစ် အသိပေးချက်များကို ပေးပို့သည် (SSE) အတွင်းရှိ
+HTTP POST တုံ့ပြန်ချက်ဖြစ်သည်။ ပုံမှန် FastAPI `/stream` လမ်းကြောင်းတစ်ခုသည် MCP
+အကောင်အထည်ဖော်မှု မဟုတ်သလို၊ ဤနေရာတွင်လည်း အသုံးပြုထားခြင်း မရှိပါ။ ယခင် `welcome.html` ကို ဤနမူနာတွင် ဝန်ဆောင်မှုပေးထားခြင်း မရှိပါ။
+ဤနမူနာ။
 
-### ဖိုင်များ
+ဆာဗာသည် stateless ဖြစ်သည်- တောင်းဆိုမှုတိုင်းတွင် ၎င်း၏ ကိုယ်ပိုင် protocol context ပါဝင်သည်။ ၎င်းသည်
+loopback ပေါ်တွင်သာ ချိတ်ဆက်သည် (စက်တွင်းစက်) ဖြစ်ပြီး၊ လက်ခံမည့် လိပ်စာများနှင့် ဘရောက်ဆာ origin များကို ကန့်သတ်ရန် Host နှင့် Origin
+ခေါင်းစီးများကို စစ်ဆေးသည်။
+ကလိုင်းယင့်သည် ခေတ်မီ discovery နှင့် တောင်းဆိုမှုတစ်ခုချင်းစီအလိုက် metadata ကို အသုံးပြုသည်။ ၎င်းသည်
+`initialize`ကို မပို့ပါ၊ session ခေါင်းစီးကို အသုံးမပြုပါ၊ သီးခြား GET stream ကိုလည်း ဖွင့်မထားပါ။
+stream လုပ်ထားသော တိုးတက်မှုကို လိုအပ်သည့်အခါ `json_response=True` ကို ဖွင့်မထားပါနှင့်။
+အထောက်အထားစစ်ဆေးမှုမရှိသော ဤဒေသတွင်းသင်ခန်းစာသည် အင်တာနက်ပေါ်တွင် အသုံးပြုရန် မဟုတ်ပါ။ အခြားအသုံးပြုသူများထံ အဆုံးမှတ်ကို ဖွင့်မပေးမီ
+ခွင့်ပြုချက်ဆိုင်ရာ သင်ခန်းစာကို ဆက်လက်လေ့လာပါ။
 
-- **Server:** [server.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/server.py)
-- **Client:** [client.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/client.py)
+လုပ်ဆောင်ပါ [မျှဝေထားသော Python စမ်းသပ်မှုများကို](../../../tests/python/README.md) repository ၏
+ပင်မလမ်းညွှန်မှ။ ၎င်းတို့သည် HTTP တိုးတက်မှုအစီရင်ခံချက်အစစ်များ၊ လမ်းကြောင်းသတ်မှတ်မှု ခေါင်းစီးများ၊ ဗားရှင်း
+အမှားများနှင့် ပယ်ချထားသော Host/နှင့် Origin တန်ဖိုးများကို စစ်ဆေးအတည်ပြုသည်။
 
-### Classic HTTP Streaming Server ကို အလုပ်လုပ်ရန်
+ရင်းမြစ်ပုံစံများ- [SDK တိုးတက်မှု](https://py.sdk.modelcontextprotocol.io/handlers/progress/)
+နှင့် [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http).
 
-1. Solution directory သို့ သွားပါ:
+## ပြဿနာဖြေရှင်းခြင်း
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
+ကလိုင်းယင့် ချိတ်ဆက်မရပါက၊ ပထမ terminal တွင် ဆာဗာ ဆက်လက်လည်ပတ်နေကြောင်းနှင့်
+port 8000 ကို အခြားလုပ်ငန်းစဉ်က အသုံးမပြုကြောင်း စစ်ဆေးပါ။ import မအောင်မြင်ပါက၊
+လိုအပ်ချက်များကို ထည့်သွင်းထားသည့် ပတ်ဝန်းကျင်ကို အသက်သွင်းပါ။
 
-2. Classic HTTP streaming server ကို စတင်ပါ:
+## သင်နားလည်မှုကို စစ်ဆေးပါ
 
-   ```pwsh
-   python server.py
-   ```
+… သည် `process_files` ဒစ်ခ်မှ ဖိုင်များကို ဖတ်ပါသလား။ မဖတ်ပါ။ ၎င်းသည် အလုပ်လုပ်နေသကဲ့သို့ သရုပ်ပြပြီး ပေးထားသော အမည်များအတွက်
+တိုးတက်မှုကို အစီရင်ခံသည်။
 
-3. Server က စတင်ပြီး အောက်ပါအတိုင်း ပြသမည်:
+## အနှစ်ချုပ်
 
-   ```
-   Starting FastAPI server for classic HTTP streaming...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
+ဒေသတွင်း HTTP ဆာဗာ လည်ပတ်နေစဉ် ကလိုင်းယင့်သည် တောင်းဆိုမှုတစ်ခုနှင့် သက်ဆိုင်သော တိုးတက်မှုကို လက်ခံရရှိသည်။
 
-### Classic HTTP Streaming Client ကို အလုပ်လုပ်ရန်
+## နောက်တစ်ဆင့်
 
-1. Terminal အသစ်တစ်ခု ဖွင့်ပါ (တူညီသော virtual environment နဲ့ directory ကို activate လုပ်ပါ):
+ဆက်လက်လေ့လာရန် [MCP Inspector](../../../13-mcp-inspector/README.md).
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py
-   ```
+---
 
-2. Streamed messages များ sequentially ပြသမည်:
-
-   ```text
-   Running classic HTTP streaming client...
-   Connecting to http://localhost:8000/stream with message: hello
-   --- Streaming Progress ---
-   Processing file 1/3...
-   Processing file 2/3...
-   Processing file 3/3...
-   Here's the file content: hello
-   --- Stream Ended ---
-   ```
-
-### MCP Streaming Server ကို အလုပ်လုပ်ရန်
-
-1. Solution directory သို့ သွားပါ:
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
-2. Streamable-http transport ဖြင့် MCP server ကို စတင်ပါ:
-   ```pwsh
-   python server.py mcp
-   ```
-3. Server က စတင်ပြီး အောက်ပါအတိုင်း ပြသမည်:
-   ```
-   Starting MCP server with streamable-http transport...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
-
-### MCP Streaming Client ကို အလုပ်လုပ်ရန်
-
-1. Terminal အသစ်တစ်ခု ဖွင့်ပါ (တူညီသော virtual environment နဲ့ directory ကို activate လုပ်ပါ):
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py mcp
-   ```
-2. Server က အရာဝတ္ထုတစ်ခုချင်းစီကို ဆောင်ရွက်နေစဉ် real-time notifications များကို ပြသမည်:
-   ```
-   Running MCP client...
-   Starting client...
-   Session ID before init: None
-   Session ID after init: a30ab7fca9c84f5fa8f5c54fe56c9612
-   Session initialized, ready to call tools.
-   Received message: root=LoggingMessageNotification(...)
-   NOTIFICATION: root=LoggingMessageNotification(...)
-   ...
-   Tool result: meta=None content=[TextContent(type='text', text='Processed files: file_1.txt, file_2.txt, file_3.txt | Message: hello from client')]
-   ```
-
-### အဓိက အကောင်အထည်ဖော်ခြင်းအဆင့်များ
-
-1. **FastMCP ကို အသုံးပြုပြီး MCP server တစ်ခု ဖန်တီးပါ။**
-2. **List တစ်ခုကို ဆောင်ရွက်ပြီး `ctx.info()` သို့မဟုတ် `ctx.log()` ဖြင့် notifications များ ပေးပို့သော tool တစ်ခု သတ်မှတ်ပါ။**
-3. **`transport="streamable-http"` ဖြင့် server ကို အလုပ်လုပ်ပါ။**
-4. **Notifications များ ရောက်လာသည်နှင့်တပြေးညီ ပြသရန် message handler တစ်ခုပါရှိသော client ကို အကောင်အထည်ဖော်ပါ။**
-
-### Code Walkthrough
-- Server က async functions နဲ့ MCP context ကို အသုံးပြုပြီး progress updates များ ပေးပို့သည်။
-- Client က async message handler တစ်ခုကို အသုံးပြုပြီး notifications နဲ့ နောက်ဆုံးရလဒ်ကို print လုပ်သည်။
-
-### အကြံပြုချက်များနှင့် ပြဿနာရှာဖွေခြင်း
-
-- Non-blocking operations များအတွက် `async/await` ကို အသုံးပြုပါ။
-- Server နဲ့ client နှစ်ခုစလုံးမှာ exception များကို အမြဲ handle လုပ်ပါ။
-- Multiple clients များဖြင့် စမ်းသပ်ပြီး real-time updates များကို ကြည့်ရှုပါ။
-- အမှားများ ကြုံတွေ့ပါက သင့် Python version ကို စစ်ဆေးပြီး၊ လိုအပ်သော dependencies များ install လုပ်ထားကြောင်း သေချာပါ။
-
-**အကြောင်းကြားချက်**:  
-ဤစာရွက်စာတမ်းကို AI ဘာသာပြန်ဝန်ဆောင်မှု [Co-op Translator](https://github.com/Azure/co-op-translator) ကို အသုံးပြု၍ ဘာသာပြန်ထားပါသည်။ ကျွန်ုပ်တို့သည် တိကျမှုအတွက် ကြိုးစားနေသော်လည်း၊ အလိုအလျောက် ဘာသာပြန်မှုများတွင် အမှားများ သို့မဟုတ် မတိကျမှုများ ပါဝင်နိုင်သည်ကို သတိပြုပါ။ မူရင်းစာရွက်စာတမ်းကို ၎င်း၏ မူရင်းဘာသာစကားဖြင့် အာဏာတရားရှိသော အရင်းအမြစ်အဖြစ် သတ်မှတ်သင့်ပါသည်။ အရေးကြီးသော အချက်အလက်များအတွက် လူ့ဘာသာပြန်ပညာရှင်များမှ ပရော်ဖက်ရှင်နယ် ဘာသာပြန်မှုကို အကြံပြုပါသည်။ ဤဘာသာပြန်မှုကို အသုံးပြုခြင်းမှ ဖြစ်ပေါ်လာသော အလွဲအမှားများ သို့မဟုတ် အနားလွဲမှုများအတွက် ကျွန်ုပ်တို့သည် တာဝန်မယူပါ။
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**ပြောကြားချက်**
+ဤစာတမ်းကို AI ဘာသာပြန်ဝန်ဆောင်မှု [Co-op Translator](https://github.com/Azure/co-op-translator) အသုံးပြု၍ ဘာသာပြန်ထားပါသည်။ ကျွန်ုပ်တို့သည် တိကျမှန်ကန်မှုအတွက် ကြိုးပမ်းနေသော်လည်း၊ စက်ကိရိယာဘာသာပြန်ခြင်းများတွင် အမှားများ သို့မဟုတ် မှားယွင်းချက်များ ပါဝင်နိုင်ကြောင်း သတိပြုပါရန် လိုအပ်ပါသည်။ မူလစာတမ်းကို မူရင်းဘာသာဖြင့်သာ ယုံကြည်စိတ်ချရသော အချက်အလက်အဖြစ် သတ်မှတ်သင့်သည်။ အရေးကြီးသည့် သတင်းအချက်အလက်များအတွက် ပရော်ဖက်ရှင်နယ် လူသားဘာသာပြန်သူဝန်ဆောင်မှုကို အကြံပြုပါသည်။ ဤဘာသာပြန်ချက်ကို အသုံးပြုခြင်းမှ ဖြစ်ပေါ်လာသော နားလည်မှုကွာခြားမှုများ သို့မဟုတ် မမှန်ကန်သော အသုံးပြုမှုများအတွက် ကျွန်ုပ်တို့ တာဝန်မခံပါ။
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

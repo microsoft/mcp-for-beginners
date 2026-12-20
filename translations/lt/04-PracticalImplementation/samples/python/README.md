@@ -1,123 +1,125 @@
-# Modelio Konteksto Protokolo (MCP) Python Įgyvendinimas
+# Praktinis Python serveris ir klientas
 
-Šiame saugykloje pateikiamas Modelio Konteksto Protokolo (MCP) Python įgyvendinimas, parodantis, kaip sukurti tiek serverio, tiek kliento programą, kurios bendrauja naudodamos MCP standartą.
+Ši pamoka skirta [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Apžvalga
+Naudokite CPython `3.13.17`, oficialų `mcp` SDK `2.3.0`ir pytest `9.2.0`.
+Tai viena iš parinkčių [praktinio įgyvendinimo pamokoje](../../README.md):
+Skirkite pamokai 60–120 minučių, neįskaitant sąrankos ir atsisiuntimų. Jūs
+turėtumėte mokėti paleisti Python ir suprasti įrankius bei išteklius.
+Paleisite klientą, seksite įrankio iškvietimą ir atskirsite raginimą nuo
+modelio atsakymo.
+SDK yra biblioteka, skirta MCP programai kurti. Ištekliaus šablonas
+aprašo išteklių adresų šeimą, pvz., `greeting://{name}`.
 
-MCP įgyvendinimas susideda iš dviejų pagrindinių komponentų:
+[server.py](../../../../../04-PracticalImplementation/samples/python/server.py) atskleidžia šias funkcijas:
 
-1. **MCP Serveris (`server.py`)** - Serveris, kuris teikia:
-   - **Įrankius**: Funkcijas, kurias galima iškviesti nuotoliniu būdu
-   - **Išteklius**: Duomenis, kuriuos galima gauti
-   - **Šablonus**: Šablonus, skirtus kalbos modelių užklausoms generuoti
+| Tipas | Pavadinimas arba URI | Paskirtis |
+| --- | --- | --- |
+| Įrankis | `completion` | Grąžinti imituotą atsakymą iš `demo-model` |
+| Įrankis | `add` | Sudėti du sveikuosius skaičius |
+| Išteklius | `models://` | Aprašyti vietinį demonstracinį modelį |
+| Ištekliaus šablonas | `greeting://{name}` | Grąžinti suasmenintą pasisveikinimą |
+| Raginimas | `review_code` | Sudaryti kodo peržiūros raginimą |
 
-2. **MCP Klientas (`client.py`)** - Kliento programa, kuri jungiasi prie serverio ir naudoja jo funkcijas
+Joks modelio teikėjas nekviečiamas. Temperatūros ir žetonų parametrai yra
+iliustracinės įvestys, o ne tikro modelio generavimo ar naudojimo įrodymai.
+Žetonai – tai modelio naudojamos teksto dalys; temperatūra paprastai veikia
+modelio atsakymų įvairovę. Nė vienas iš šių nustatymų nekeičia šio modeliavimo.
 
-## Funkcijos
+## Įdiegimas ir paleidimas
 
-Šis įgyvendinimas demonstruoja keletą pagrindinių MCP funkcijų:
-
-### Įrankiai
-- `completion` - Generuoja teksto užbaigimus iš AI modelių (simuliuota)
-- `add` - Paprastas skaičiuotuvas, kuris sudeda du skaičius
-
-### Ištekliai
-- `models://` - Grąžina informaciją apie galimus AI modelius
-- `greeting://{name}` - Grąžina asmeninį pasveikinimą pagal pateiktą vardą
-
-### Šablonai
-- `review_code` - Generuoja šabloną kodo peržiūrai
-
-## Diegimas
-
-Norėdami naudoti šį MCP įgyvendinimą, įdiekite reikalingus paketus:
+Šiame kataloge, naudodami tikslinį Python interpretatorių:
 
 ```powershell
-pip install mcp-server mcp-client
-```
-
-## Serverio ir Kliento Paleidimas
-
-### Serverio Paleidimas
-
-Paleiskite serverį viename terminalo lange:
-
-```powershell
-python server.py
-```
-
-Serveris taip pat gali būti paleistas kūrimo režimu naudojant MCP CLI:
-
-```powershell
-mcp dev server.py
-```
-
-Arba įdiegtas Claude Desktop (jei prieinama):
-
-```powershell
-mcp install server.py
-```
-
-### Kliento Paleidimas
-
-Paleiskite klientą kitame terminalo lange:
-
-```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-test.txt
+$env:PYTHONUNBUFFERED = "1"
 python client.py
 ```
 
-Tai prisijungs prie serverio ir pademonstruos visas galimas funkcijas.
+[client.py](../../../../../04-PracticalImplementation/samples/python/client.py) paleidžia ir uždaro savo serverio antrinį procesą naudodamas
+tą patį Python interpretatorių. Nepaleiskite kito serverio atskirame terminale.
+Jis išveda JSON, kuriame pateikiami aptikta versija, įrankių pavadinimai, suma, `12`,
+imituota užbaigimo išvestis, modelio aprašas, pasisveikinimas ir peržiūros raginimas.
+Pavyzdžiui, raskite `"sum": "12"` ir `"greeting": "Hello, MCP Explorer!"`.
 
-### Kliento Naudojimas
+Jei aktyvinimas blokuojamas, paleiskite
+`.\.venv\Scripts\python.exe -m pip install -r requirements-test.txt`,
+tada `.\.venv\Scripts\python.exe client.py` neaktyvinę. Naudokite tą
+patį interpretatorių toliau pateikiamiems testams. Jei importuoti nepavyksta, patikrinkite, ar
+diegimas pavyko interpretatoriui, kuriuo paleidžiamas klientas.
 
-Klientas (`client.py`) demonstruoja visas MCP galimybes:
+**Windows apribojimas:** Bandant su Python aptikimo užklausa baigėsi skirtasis laikas
+`3.13.14` ir `mcp` `2.3.0`. Aukščiau pateiktas nustatymas išjungia kliento buferizavimą, tačiau
+SDK neperduoda `PYTHONUNBUFFERED` serverio antriniam procesui. Norėdami išjungti
+šio proceso buferizavimą, aiškiai nustatykite `env={"PYTHONUNBUFFERED": "1"}` faile
+`StdioServerParameters` arba pridėkite `-u` prieš serverio scenarijų jo Python
+argumentuose. Nė vienas pakeitimas nėra patvirtintas kaip puslapiavimo laiko limitų problemos sprendimas.
+
+Kad kitas stdio klientas galėtų paleisti serverį, sukonfigūruokite `python server.py`.
+Tiesiogiai paleidus šią komandą laukiama MCP pranešimų standartine
+įvestimi/išvestimi (stdio). Serverio žurnalai siunčiami į standartinį klaidų srautą (stderr), niekada ne į
+standartinę išvestį (stdout), kuria perduodami protokolo pranešimai. Šiame pavyzdyje nėra nuotolinės
+klausyklės ar OAuth. OAuth – tai prieigos prie
+paslaugų suteikimo sistema.
+
+## Dabartinio protokolo aptikimo supratimas
+
+Aptikimas leidžia klientui sužinoti, ką palaiko serveris. Klientas pasirenka
+`mode="2026-07-28"` kad negalėtų tyliai naudoti senesnės
+versijos. SDK `2.3.0`, pasirinkus versiją taip pat iš anksto užpildomas vietinis aptikimo
+rezultatas. Vien iškvietus `session.discover()` galima grąžinti šį išsaugotą rezultatą
+nepaklausus serverio. Norėdamas patikrinti tikrąjį serverį, klientas siunčia
+`session.send_discover`, patikrina atsakymą ir siūlomą versiją,
+tada naudoja tą atsakymą.
+
+Vėlesnėse užklausose pateikiama protokolo versija ir kliento metaduomenys,
+klientą identifikuojanti informacija. Šiame šiuolaikiniame sraute nėra `initialize` /
+`notifications/initialized` apsikeitimo.
+
+## Paleiskite testus
 
 ```powershell
-python client.py
+python -m pytest -q tests
 ```
 
-Tai prisijungs prie serverio ir išbandys visas funkcijas, įskaitant įrankius, išteklius ir šablonus. Rezultatai parodys:
+Penki patikrinimai paleidžia tikrus SDK serverius, išbando visas funkcijas, atmeta
+nepalaikomus modelius ir netinkamai suformuotus argumentus, paleidžia abu dokumentuotus klientus
+ir patikrina neapdorotų stdio rezultatų metaduomenis bei nepalaikomos versijos klaidas.
+Rinkinyje taip pat tikrinamas
+[puslapiavimo serveris ir klientas](../../pagination/README.md), įskaitant visus
+puslapius, pasenusius ir netinkamus žymeklius bei trūkstamus išteklius.
 
-1. Skaičiuotuvo įrankio rezultatą (5 + 7 = 12)
-2. Užbaigimo įrankio atsakymą į „Kokia gyvenimo prasmė?“
-3. Galimų AI modelių sąrašą
-4. Asmeninį pasveikinimą „MCP Explorer“
-5. Kodo peržiūros šablono pavyzdį
+## Serverio tikrinimas
 
-## Įgyvendinimo Detalės
+Vadovaukitės [Inspector CLI sąrankos instrukcijomis](../../README.md#inspector-cli-setup):
 
-Serveris įgyvendintas naudojant `FastMCP` API, kuris suteikia aukšto lygio abstrakcijas MCP paslaugoms apibrėžti. Štai supaprastintas pavyzdys, kaip apibrėžiami įrankiai:
-
-```python
-@mcp.tool()
-def add(a: int, b: int) -> int:
-    """Add two numbers together
-    
-    Args:
-        a: First number
-        b: Second number
-    
-    Returns:
-        The sum of the two numbers
-    """
-    logger.info(f"Adding {a} and {b}")
-    return a + b
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
 ```
 
-Klientas naudoja MCP kliento biblioteką, kad prisijungtų prie serverio ir iškviestų jo funkcijas:
+Palikite virtualiąją aplinką aktyvią, kad Inspector paleistų tą patį interpretatorių
+ir įdiegtą SDK.
 
-```python
-async with stdio_client(server_params) as (reader, writer):
-    async with ClientSession(reader, writer) as session:
-        await session.initialize()
-        result = await session.call_tool("add", arguments={"a": 5, "b": 7})
-```
+## Patikrinkite ir tęskite
 
-## Sužinokite Daugiau
+Raskite `add` faile [server.py](../../../../../04-PracticalImplementation/samples/python/server.py) ir jo iškvietimą faile [client.py](../../../../../04-PracticalImplementation/samples/python/client.py).
+Kodėl pats `review_code` nėra kodo peržiūra? Jis grąžina raginimą; jis
+nekviečia modelio.
 
-Daugiau informacijos apie MCP rasite: https://modelcontextprotocol.io/
+Klientas aptinka serverį ir naudoja jo įrankius, išteklius bei raginimą.
+Užbaigimo atsakymas yra imituojamas, o ne modelio sugeneruotas. Grįžkite į
+pamokos [užduotį](../../README.md#exercise) arba išbandykite
+[puslapiavimą](../../pagination/README.md).
 
 ---
 
-**Atsakomybės apribojimas**:  
-Šis dokumentas buvo išverstas naudojant AI vertimo paslaugą [Co-op Translator](https://github.com/Azure/co-op-translator). Nors siekiame tikslumo, prašome atkreipti dėmesį, kad automatiniai vertimai gali turėti klaidų ar netikslumų. Originalus dokumentas jo gimtąja kalba turėtų būti laikomas autoritetingu šaltiniu. Kritinei informacijai rekomenduojama naudoti profesionalų žmogaus vertimą. Mes neprisiimame atsakomybės už nesusipratimus ar klaidingus interpretavimus, atsiradusius dėl šio vertimo naudojimo.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Atsakomybės apribojimas**:
+Šis dokumentas buvo išverstas naudojant dirbtinio intelekto vertimo paslaugą [Co-op Translator](https://github.com/Azure/co-op-translator). Nors siekiame tikslumo, prašome atkreipti dėmesį, kad automatiniai vertimai gali turėti klaidų ar netikslumų. Originalus dokumentas jo gimtąja kalba laikomas autoritetingu šaltiniu. Svarbiai informacijai rekomenduojama naudoti profesionalų žmogiškąjį vertimą. Mes neatsakome už jokius nesusipratimus ar neteisingą interpretaciją, kilusią naudojantis šiuo vertimu.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

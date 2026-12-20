@@ -1,192 +1,246 @@
-# Serverio naudojimas iš AI Toolkit plėtinio Visual Studio Code aplinkoje
+# Serverio naudojimas su Microsoft Foundry Toolkit for Visual Studio Code
 
-Kai kuriate AI agentą, tai nėra tik apie protingų atsakymų generavimą; taip pat svarbu suteikti agentui galimybę imtis veiksmų. Čia įžengia Model Context Protocol (MCP). MCP leidžia agentams lengvai prieiti prie išorinių įrankių ir paslaugų nuosekliai. Galvokite apie tai kaip prisijungimą prie įrankių dėžės, kurią jūsų agentas *iš tikrųjų* gali naudoti.
+Ši pamoka skirta [MCP specifikacijai 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Tarkime, jūs jungi agentą prie savo skaičiuoklės MCP serverio. Staiga jūsų agentas gali atlikti matematinius veiksmus tiesiog gavęs užklausą, pavyzdžiui, „Kiek yra 47 kart 89?“ – nereikia koduoti logikos ar kurti specialių API.
+**Lygis:** Pradedantiesiems; neprivaloma. **Numatoma trukmė:** 45–90 minučių, neįskaitant
+sąrankos. **Būtina sąlyga:** [Jūsų pirmasis serveris](../01-first-server/README.md).
+
+**Neprivalomas kelias:** Pradėkite nuo [savo pirmojo serverio](../01-first-server/README.md);
+tada grįžkite į [mokymosi kelią](../README.md#your-learning-path).
+
+Kuriant DI agentą svarbu ne tik generuoti išmanius atsakymus, bet ir suteikti jam galimybę veikti. Čia praverčia Model Context Protocol (MCP) MCP leidžia agentams nuosekliai pasiekti išorinius įrankius ir paslaugas. Įsivaizduokite, kad prijungiate agentą prie įrankių dėžės, kuria jis gali *iš tikrųjų* naudotis.
+Tai tik analogija, o ne Microsoft Foundry Toolbox produktas; žr.
+[Toolkit, Toolbox ir tilto palyginimas](#toolkit-vs-toolbox-vs-bridge).
+
+Tarkime, prijungiate agentą prie savo skaičiuotuvo MCP serverio. Tuomet agentas gali atlikti matematinius veiksmus gavęs užklausą, pavyzdžiui, „Kiek yra 47 kart 89?“ – nereikia tiesiogiai įrašyti logikos į kodą ar kurti pasirinktinių API.
 
 ## Apžvalga
 
-Ši pamoka aptaria, kaip prijungti skaičiuoklės MCP serverį prie agento naudojant [AI Toolkit](https://aka.ms/AIToolkit) plėtinį Visual Studio Code, leidžiant agentui atlikti matematinius veiksmus, tokius kaip sudėtis, atimtis, daugyba ir dalyba per natūralią kalbą.
+Šioje pamokoje aptariama, kaip prijungti skaičiuotuvo MCP serverį prie agento naudojant
+[Microsoft Foundry Toolkit for Visual Studio Code](https://aka.ms/AIToolkit),
+kad agentas galėtų atlikti matematinius veiksmus pagal užklausas natūralia kalba.
 
-AI Toolkit yra galingas Visual Studio Code plėtinys, palengvinantis agentų kūrimą. AI inžinieriai gali lengvai kurti AI programas, tobulindami ir testuodami generatyvinius AI modelius – tiek lokaliai, tiek debesyje. Plėtinys palaiko daugumą šiandien prieinamų pagrindinių generatyvinių modelių.
+Microsoft Foundry Toolkit supaprastina generatyvinio
+DI programų kūrimą ir testavimą naudojant vietinius ir debesijoje veikiančius modelius.
 
-*Pastaba*: Šiuo metu AI Toolkit palaiko Python ir TypeScript.
+*Pastaba*: Šiuo metu Toolkit palaiko Python ir TypeScript MCP šablonus.
+
+## Toolkit, Toolbox ir tilto palyginimas
+
+Trys panašūs pavadinimai reiškia skirtingus dalykus
+([žodynėlis](../../00-Introduction/glossary.md#foundry-toolkit)).
+
+| Pavadinimas | Kas tai | Kada naudoti | Sužinokite daugiau |
+| --- | --- | --- | --- |
+| **Foundry Toolkit** | VS Code plėtinys, naudojamas šioje pamokoje | Kai savo rengyklėje kuriate agentus ir MCP serverius | [Toolkit apžvalga](https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/get-started-projects-visual-studio-code) |
+| **Foundry Toolbox** | Valdomas MCP galinis taškas Foundry projekte, skirtas daugeliui įrankių: MCP serveriams, OpenAPI, A2A, žiniatinklio paieškai ir kitiems | Kai keliems agentams reikia vieno centralizuotai valdomo galinio taško; reikalinga Azure (mokami ištekliai) | [Toolbox apžvalga](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview) |
+| **MCP tiltas** | Kurse naudojamas modelis: jūsų pagrindinės programos kodas pateikia Foundry agentui MCP įrankius kaip funkcijų įrankius | Kai norite, kad jūsų kodas patvirtintų ir vykdytų kiekvieną iškvietimą | [5.13 pamoka](../../05-AdvancedTopics/mcp-foundry-agent-integration/README.md) ir [funkcijų iškvietimas](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/function-calling) |
+
+Toolkit gali sugeneruoti pradinį įrankių dėžės kodą. Toolbox įrankis, pažymėtas
+`require_approval=always` neblokuoja `tools/call`, todėl jūsų agento kodas turi
+[pirmiausia atsiklausti naudotojo](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/use-toolbox-hosted-agent#enforce-tool-approval).
+
+> **Pastaba apie protokolą:** Toolbox suderinamumas su MCP 2026-07-28 nebuvo
+> išbandytas; šiame kurse jo suderinamumas netvirtinamas. Stebėkite šį klausimą
+> [#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334).
 
 ## Mokymosi tikslai
 
-Pasibaigus šiai pamokai, jūs galėsite:
+Baigę šią pamoką galėsite:
 
-- Naudoti MCP serverį per AI Toolkit.
-- Konfigūruoti agento sąranka, kad jis galėtų atrasti ir naudotis MCP serverio įrankiais.
-- Naudoti MCP įrankius natūralia kalba.
+- Naudoti MCP serverį su Microsoft Foundry Toolkit.
+- Nustatyti agento konfigūraciją taip, kad jis galėtų aptikti ir naudoti MCP serverio teikiamus įrankius.
+- Naudoti MCP įrankius pasitelkiant natūralią kalbą.
 
 ## Veiksmų planas
 
-Štai kaip turime atlikti šiuos veiksmus aukštu lygiu:
+Bendras veiksmų planas:
 
 - Sukurti agentą ir apibrėžti jo sistemos užklausą.
-- Sukurti MCP serverį su skaičiuoklės įrankiais.
+- Sukurti MCP serverį su skaičiuotuvo įrankiais.
 - Prijungti Agent Builder prie MCP serverio.
-- Išbandyti agento įrankių iškvietimą natūralia kalba.
+- Išbandyti, kaip agentas iškviečia įrankius pagal užklausas natūralia kalba.
 
-Puiku, dabar, kai suprantame srautą, sukonfigūruokime AI agentą naudotis išoriniais įrankiais per MCP, taip praplėsdami jo galimybes!
+Puiku, dabar, kai suprantame veiksmų eigą, sukonfigūruokime DI agentą naudoti išorinius įrankius per MCP ir taip išplėskime jo galimybes!
 
-## Reikalingos sąlygos
+## Būtinos sąlygos
 
 - [Visual Studio Code](https://code.visualstudio.com/)
-- [AI Toolkit for Visual Studio Code](https://aka.ms/AIToolkit)
+- [Microsoft Foundry Toolkit for Visual Studio Code](https://aka.ms/AIToolkit)
+- Python 3.13.17 ir Microsoft Foundry projektas su įdiegtu modeliu.
+  Už modelio užklausas gali būti taikomi mokesčiai.
 
-## Pratimai: Serverio naudojimas
+## Pratimas: serverio naudojimas
 
-> [!WARNING]
-> Pastaba macOS naudotojams. Šiuo metu tiriame problemą, susijusią su priklausomybių diegimu macOS sistemoje. Dėl to macOS naudotojai šią pamoką šiuo metu negalės baigti. Instrukcijos bus atnaujintos iškart, kai bus prieinama pataisa. Ačiū už kantrybę ir supratimą!
+Šiame pratime sukursite, paleisite ir patobulinsite DI agentą įrankiais iš
+MCP serverio aplinkoje Visual Studio Code, naudodami Microsoft Foundry Toolkit.
 
-Šiame pratime jūs kursite, paleisite ir tobulinsite AI agentą su įrankiais iš MCP serverio Visual Studio Code aplinkoje, naudojant AI Toolkit.
+### -0- Parengiamasis veiksmas: įtraukite Microsoft Foundry GPT-5.1 dieginį
 
-### -0- Prieš žingsnį: pridėkite OpenAI GPT-4o modelį į „My Models“
+Sukurkite Microsoft Foundry išteklių, įdiekite **GPT-5.1**, ir įtraukite dieginį
+į **My Models**. Rinkdamiesi dieginį peržiūrėkite
+[modelių naudojimo nutraukimo tvarkaraštį](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+.
 
-Pratimas naudoja **GPT-4o** modelį. Modelis turėtų būti pridėtas prie **My Models** prieš kuriant agentą.
-
-![Ekrano kopija, rodanti modelių pasirinkimo sąsają AI Toolkit plėtinyje Visual Studio Code. Antraštė skelbia „Raskite tinkamą modelį savo AI sprendimui“ su pastraipa, skatinančia naudotojus atrasti, išbandyti ir diegti AI modelius. Žemiau, skiltyje „Populiarūs modeliai“ rodomos šešios modelių kortelės: DeepSeek-R1 (GitHub saugomas), OpenAI GPT-4o, OpenAI GPT-4.1, OpenAI o1, Phi 4 Mini (CPU - Mažas, Greitas) ir DeepSeek-R1 (Ollama saugomas). Kiekvienoje kortelėje yra mygtukas „Add“ ir „Try in Playground“.](../../../../translated_images/lt/aitk-model-catalog.2acd38953bb9c119.webp)
-
-1. Atidarykite **AI Toolkit** plėtinį iš **Activity Bar**.
-1. Skiltyje **Catalog** pasirinkite **Models**, kad atidarytumėte **Model Catalog**. Pasirinkus **Models** atsidarys **Model Catalog** naujame redaktoriaus skirtuke.
-1. Modelių katalogo paieškos juostoje įveskite **OpenAI GPT-4o**.
-1. Spustelėkite **+ Add**, kad pridėtumėte modelį į savo **My Models** sąrašą. Įsitikinkite, kad pasirinkote modelį, kuris yra **hostinamas GitHub**.
-1. Activity Bar patikrinkite, ar modelis **OpenAI GPT-4o** rodomas sąraše.
+1. Atidarykite **Microsoft Foundry Toolkit** iš **Activity Bar**.
+1. Skiltyje **Catalog** pasirinkite **Models** ir atidarykite **Model Catalog**. Pasirinkus **Models** atsidaro **Model Catalog** naujame rengyklės skirtuke.
+1. Prijunkite savo Microsoft Foundry projektą ir pasirinkite **GPT-5.1** dieginį.
+1. Spustelėkite **+ Add** ir įtraukite dieginį į savo **My Models** sąrašą.
+1. Juostoje **Activity Bar**, patikrinkite, ar dieginys rodomas sąraše.
 
 ### -1- Sukurkite agentą
 
-**Agent (Prompt) Builder** leidžia kurti ir pritaikyti savo AI agentus. Šioje skiltyje sukursite naują agentą ir priskirsite modelį pokalbio palaikymui.
+Naudodami **Agent (Prompt) Builder** galite kurti ir tinkinti savo DI pagrįstus agentus. Šiame skyriuje sukursite naują agentą ir priskirsite jam pokalbiui naudojamą modelį.
 
-![Ekrano kopija rodanti „Calculator Agent“ kūrimo sąsają AI Toolkit plėtinyje Visual Studio Code. Kairėje panelėje pasirinktas modelis „OpenAI GPT-4o (per GitHub).“ Sistemos užklausa skelbia „Jūs esate profesorius universitete, dėstantis matematiką,“ o naudotojo užklausa sako „Paaiškinkite man Fourier lygtį paprastai.“ Kituose skyriuose yra mygtukai įrankiams pridėti, MCP serveriui įjungti ir struktūruoto išvesties formato pasirinkimui. Apačioje yra mėlynas mygtukas „Run.“ Dešinėje panelėje, skyriuje „Get Started with Examples,“ yra trys pavyzdiniai agentai: Web Developer (su MCP Serveriu, antros klasės supaprastintuvu ir sapnų aiškintojų, su trumpais funkciijų aprašymais).](../../../../translated_images/lt/aitk-agent-builder.901e3a2960c3e477.webp)
-
-1. Atidarykite **AI Toolkit** plėtinį **Activity Bar**.
-1. Skiltyje **Tools** pasirinkite **Agent (Prompt) Builder**. Pasirinkus atsidarys **Agent (Prompt) Builder** naujame redaktoriaus skirtuke.
-1. Spauskite mygtuką **+ New Agent**. Plėtinys paleis nustatymo vedlį per **Command Palette**.
+1. Atidarykite **Microsoft Foundry Toolkit** iš **Activity Bar**.
+1. Skiltyje **Tools** pasirinkite **Agent (Prompt) Builder**. Pasirinkus **Agent (Prompt) Builder** atsidaro **Agent (Prompt) Builder** naujame rengyklės skirtuke.
+1. Spustelėkite mygtuką **+ New Agent** . Plėtinys paleis sąrankos vedlį per **Command Palette**.
 1. Įveskite pavadinimą **Calculator Agent** ir paspauskite **Enter**.
-1. Agent (Prompt) Builder lange lauke **Model** pasirinkite **OpenAI GPT-4o (per GitHub)** modelį.
+1. Srityje **Agent (Prompt) Builder**, pasirinkite savo **GPT-5.1** Foundry dieginį.
 
-### -2- Sukurkite agentui sistemos užklausą
+### -2- Sukurkite agento sistemos užklausą
 
-Sukūrus agento karkasą, laikas apibrėžti jo asmenybę ir paskirtį. Šioje skiltyje naudosite funkciją **Generate system prompt**, kad aprašytumėte agento elgesį – šiuo atveju skaičiuoklės agentui, o modelis parašys sistemos užklausą už jus.
+Sukūrus agento struktūrą, laikas apibrėžti jo savybes ir paskirtį. Šiame skyriuje naudosite funkciją **Generate system prompt** numatytam agento elgesiui aprašyti – šiuo atveju skaičiuotuvo agentui – ir modelis už jus parašys sistemos užklausą.
 
-![Ekrano kopija rodanti „Calculator Agent“ sąsają AI Toolkit Visual Studio Code plėtinyje. Atidarytas modalinis langas „Generate a prompt.“ Modalas paaiškina, kad galima sugeneruoti užklausos šabloną pateikiant pagrindinius duomenis, ir yra teksto laukas su pavyzdine sistemos užklausa: „Jūs esate naudinga ir efektyvi matematikos pagalbininkė. Gavus užduotį, susijusią su pagrindine aritmetika, jūs atsakote teisingu rezultatu.“ Apačioje yra mygtukai „Close“ ir „Generate.“ Fone matoma dalis agento konfigūracijos, įskaitant pasirinktą modelį „OpenAI GPT-4o (per GitHub)“ ir laukus sisteminėms bei naudotojo užklausoms.](../../../../translated_images/lt/aitk-generate-prompt.ba9e69d3d2bbe2a2.webp)
-
-1. Skiltyje **Prompts** spustelėkite mygtuką **Generate system prompt**. Šis mygtukas atidaro užklausų kūrimo įrankį, kuris naudoja AI sistemos užklausai sugeneruoti.
-1. Langelyje **Generate a prompt** įveskite: `Jūs esate naudinga ir efektyvi matematikos pagalbininkė. Gavus užduotį, susijusią su pagrindine aritmetika, jūs atsakote teisingu rezultatu.`
-1. Spustelėkite mygtuką **Generate**. Apatinėje dešinėje ekrano pusėje bus rodoma, kad sistema generuoja užklausą. Užklausai sugeneruoti baigus, ji pasirodys lauke **System prompt** Agent (Prompt) Builder lange.
-1. Peržiūrėkite **System prompt** ir, jei reikia, pakoreguokite.
+1. Skiltyje **Prompts** spustelėkite mygtuką **Generate system prompt** . Jis atidaro užklausų kūrimo priemonę, kuri pasitelkia DI agento sistemos užklausai generuoti.
+1. Lange **Generate a prompt** įveskite: `You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result.`
+1. Spustelėkite mygtuką **Generate** . Apatiniame dešiniajame kampe pasirodys pranešimas, patvirtinantis, kad sistemos užklausa generuojama. Baigus generuoti, užklausa bus rodoma lauke **System prompt** srityje **Agent (Prompt) Builder**.
+1. Peržiūrėkite **System prompt** ir, jei reikia, pakeiskite.
 
 ### -3- Sukurkite MCP serverį
 
-Dabar, kai apibrėžėte agento sistemos užklausą, kuri nukreipia jo elgesį ir atsakymus, laikas aprūpinti agentą praktinėmis galimybėmis. Šioje dalyje kursite skaičiuoklės MCP serverį su įrankiais, leidžiančiais atlikti sudėtį, atimtį, daugybą ir dalybą. Šis serveris leis agentui atlikti realaus laiko matematinius veiksmus pagal natūralios kalbos užklausas.
+Apibrėžus agento sistemos užklausą, kuri nurodo jo elgesį ir atsakymus, laikas suteikti jam praktinių galimybių. Šiame skyriuje sukursite skaičiuotuvo MCP serverį su sudėties, atimties, daugybos ir dalybos įrankiais. Šis serveris leis agentui realiuoju laiku atlikti matematinius veiksmus pagal užklausas natūralia kalba.
 
-![Ekrano kopija rodanti „Calculator Agent“ sąsajos apatinę dalį AI Toolkit plėtinyje Visual Studio Code. Rodomi išplečiami meniu „Tools“ ir „Structure output“, taip pat išskleidžiamas meniu „Pasirinkti išvesties formatą“ su pasirinkta „text“. Dešinėje yra mygtukas „+ MCP Server“ naujam Model Context Protocol serveriui pridėti. Virš „Tools“ skyriaus yra paveiksliuko piktograma.](../../../../translated_images/lt/aitk-add-mcp-server.9742cfddfe808353.webp)
+![Apatinės Calculator Agent sąsajos dalies Microsoft Foundry Toolkit for Visual Studio Code ekrano nuotrauka.](../../../../translated_images/lt/aitk-add-mcp-server.9742cfddfe808353.webp)
 
-AI Toolkit turi šablonus, palengvinančius savo MCP serverių kūrimą. Mes naudosime Python šabloną skaičiuoklės MCP serverio kūrimui.
+Microsoft Foundry Toolkit turi MCP serverių kūrimo šablonų.
+Skaičiuotuvo MCP serveriui naudosime Python šabloną.
 
-*Pastaba*: Šiuo metu AI Toolkit palaiko Python ir TypeScript.
+Atlikdami šį vietinį pratimą, palikite serverį susietą su grįžtamosios sąsajos adresu. Nesiųskite neskelbtinų
+duomenų užklausose ir nesidalykite prisijungimo duomenimis; modelio teikėjas gauna užklausas.
 
-1. Agent (Prompt) Builder lange, skiltyje **Tools**, spustelėkite mygtuką **+ MCP Server**. Plėtinys paleis nustatymo vedlį per **Command Palette**.
+*Pastaba*: Šiuo metu Toolkit palaiko Python ir TypeScript MCP šablonus.
+
+1. Skiltyje **Tools** srityje **Agent (Prompt) Builder**, spustelėkite mygtuką **+ MCP Server** . Plėtinys paleis sąrankos vedlį per **Command Palette**.
 1. Pasirinkite **+ Add Server**.
 1. Pasirinkite **Create a New MCP Server**.
 1. Pasirinkite **python-weather** kaip šabloną.
-1. Pasirinkite **Default folder** MCP serverio šablonui įrašyti.
-1. Įveskite serverio pavadinimą: **Calculator**
+1. Pasirinkite **Default folder** kaip MCP serverio šablono įrašymo vietą.
+1. Įveskite šį serverio pavadinimą: **Calculator**
 1. Atsidarys naujas Visual Studio Code langas. Pasirinkite **Yes, I trust the authors**.
-1. Naudodami terminalą (**Terminal** > **New Terminal**) sukurkite virtualią aplinką: `python -m venv .venv`
-1. Naudodami terminalą aktyvuokite virtualią aplinką:
-    1. Windows - `.venv\Scripts\activate`
-    1. macOS/Linux - `source .venv/bin/activate`
-1. Naudodami terminalą įdiekite priklausomybes: `pip install -e .[dev]`
-1. Naršyklės lange (Explorer) plėskite **src** katalogą ir atidarykite **server.py** failą redaktoriuje.
-1. Pakeiskite **server.py** faile esantį kodą šiuo ir išsaugokite:
+1. Naudodami terminalą (**Terminal** > **New Terminal**), sukurkite virtualiąją aplinką: `python -m venv .venv`
+1. Naudodami terminalą, aktyvinkite virtualiąją aplinką:
+    1. Windows PowerShell – `.\.venv\Scripts\Activate.ps1`
+    1. macOS/Linux – `source .venv/bin/activate`
+1. Atidarykite **pyproject.toml** ir įsitikinkite, kad `mcp` priklausomybė pririšta prie šioje pamokoje naudojamo 2.x Python SDK: `"mcp[cli]>=2.3.0,<3"`.
+1. Naudodami terminalą, įdiekite priklausomybes: `pip install -e .[dev]`
+1. Rodinyje **Explorer** juostoje **Activity Bar**, išskleiskite katalogą **src** ir pasirinkite **server.py** , kad atidarytumėte failą rengyklėje.
+1. Pakeiskite kodą faile **server.py** toliau pateiktu kodu ir įrašykite:
 
     ```python
-    """
-    Sample MCP Calculator Server implementation in Python.
+    """Calculator tools for an MCP server."""
 
-    
-    This module demonstrates how to create a simple MCP server with calculator tools
-    that can perform basic arithmetic operations (add, subtract, multiply, divide).
-    """
-    
-    from mcp.server.fastmcp import FastMCP
-    
-    server = FastMCP("calculator")
-    
+    from mcp.server import MCPServer
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    server = MCPServer("calculator")
+
     @server.tool()
     def add(a: float, b: float) -> float:
         """Add two numbers together and return the result."""
         return a + b
-    
+
     @server.tool()
     def subtract(a: float, b: float) -> float:
         """Subtract b from a and return the result."""
         return a - b
-    
+
     @server.tool()
     def multiply(a: float, b: float) -> float:
         """Multiply two numbers together and return the result."""
         return a * b
-    
+
     @server.tool()
     def divide(a: float, b: float) -> float:
-        """
-        Divide a by b and return the result.
-        
-        Raises:
-            ValueError: If b is zero
-        """
+        """Divide a by b, or raise ToolError if b is zero."""
         if b == 0:
-            raise ValueError("Cannot divide by zero")
+            raise ToolError("Cannot divide by zero")
         return a / b
     ```
 
-### -4- Paleiskite agentą su skaičiuoklės MCP serveriu
+1. Atidarykite **src/\_\_init\_\_.py**. Naudojant mcp 2.x, `host` ir `port` perduodami į `server.run()` , užuot juos nustačius `server.settings`. Jei šablone yra `server.settings.port = port` ir `server.settings.host = "127.0.0.1"`, pašalinkite šias dvi eilutes ir pakeiskite `server.run(...)` iškvietimą toje pačioje šakoje, kad serveris naudotų Streamable HTTP transportą (galinis taškas `/mcp`) vietoj pasenusio SSE transporto:
 
-Dabar, kai jūsų agentas turi įrankius, laikas juos panaudoti! Šioje dalyje įveskite užklausas agentui, kad išbandytumėte ir įvertintumėte, ar agentas tinkamai naudoja skaičiuoklės MCP serverio įrankius.
+    ```python
+    server.run(transport="streamable-http", host="127.0.0.1", port=port, stateless_http=True)
+    ```
 
-![Ekrano kopija rodanti „Calculator Agent“ sąsają AI Toolkit plėtinyje Visual Studio Code. Kairėje panelėje, skyriuje „Tools“, pridėtas MCP serveris local-server-calculator_server su keturiais prieinamais įrankiais: add, subtract, multiply ir divide. Yra ženklelis, rodantis, kad keturi įrankiai aktyvūs. Žemiau matoma sugrupuota skiltis „Structure output“ ir mėlynas mygtukas „Run“. Dešinėje panelėje, skiltyje „Model Response“, agentas naudoja multiply ir subtract įrankius su duomenimis {"a": 3, "b": 25} ir {"a": 75, "b": 20}. Galutinis „Tool Response“ rodomas kaip 75.0. Po juo yra mygtukas „View Code“.](../../../../translated_images/lt/aitk-agent-response-with-tools.e7c781869dc8041a.webp)
+1. Atidarykite **.aitk/mcp.json**. Jei serverio įraše naudojamas `"type": "sse"` su URL, kuris baigiasi `/sse`, pakeiskite jį, kad Agent Builder prisijungtų prie Streamable HTTP galinio taško (palikite šablono sugeneruotą serverio pavadinimą ir prievadą):
 
-Paleisite skaičiuoklės MCP serverį savo vietiniame kūrimo kompiuteryje per **Agent Builder** kaip MCP klientą.
+    ```json
+    {
+      "type": "http",
+      "url": "http://127.0.0.1:3001/mcp"
+    }
+    ```
 
-1. Paspauskite `F5`, kad pradėtumėte dauginimą MCP serveriui. Agent (Prompt) Builder atsidarys naujame redaktoriaus skirtuke. Serverio būsena matoma terminale.
-1. Agent (Prompt) Builder laukelyje **User prompt** įveskite užklausą: `Aš nusipirkau 3 prekes po 25 dolerius kiekviena, tada panaudojau 20 dolerių nuolaidą. Kiek sumokėjau?`
-1. Spustelėkite mygtuką **Run**, kad sugeneruotumėte agento atsakymą.
-1. Peržiūrėkite agento atsakymą. Modelis turėtų nuspręsti, kad sumokėjote **55 $**.
-1. Štai kas turėtų vykti:
-    - Agentas pasirenka **multiply** ir **subtract** įrankius skaičiavimams atlikti.
-    - Liūdamos reikšmės `a` ir `b` priskiriamos **multiply** įrankiui.
-    - Liūdamos reikšmės `a` ir `b` priskiriamos **subtract** įrankiui.
-    - Kiekvieno įrankio atsakymai pateikiami atitinkamoje **Tool Response** dalyje.
-    - Galutinis modelio atsakymas pateikiamas galutinėje **Model Response** dalyje.
-1. Įveskite papildomas užklausas agentui toliau testuoti. Galite pakeisti esamą užklausą lauke **User prompt** paspausdami i ją ir pakeisdami tekstą.
-1. Baigę testuoti, galite sustabdyti serverį terminale paspausdami **CTRL/CMD+C**.
+### -4- Paleiskite agentą su skaičiuotuvo MCP serveriu
+
+Dabar, kai agentas turi įrankių, laikas juos panaudoti! Šiame skyriuje pateiksite agentui užklausas, kad išbandytumėte ir patikrintumėte, ar jis naudoja tinkamą skaičiuotuvo MCP serverio įrankį.
+
+![Ekrano nuotrauka, kurioje Calculator Agent iškviečia MCP skaičiuotuvo įrankius Microsoft Foundry Toolkit aplinkoje.](../../../../translated_images/lt/aitk-agent-response-with-tools.e7c781869dc8041a.webp)
+
+Skaičiuotuvo MCP serverį paleisite savo vietiniame kompiuteryje. **Agent
+Builder** veikia MCP klientas, kuris prie jo prisijungia.
+
+1. Paspauskite `F5` ir pradėkite MCP serverio derinimą. **Agent (Prompt) Builder** atsidarys naujame rengyklės skirtuke. Serverio būsena matoma terminale.
+1. Lauke **User prompt** srityje **Agent (Prompt) Builder**, įveskite šią užklausą: `I bought 3 items priced at $25 each, and then used a $20 discount. How much did I pay?`
+1. Spustelėkite mygtuką **Run** , kad sugeneruotumėte agento atsakymą.
+1. Peržiūrėkite agento atsakymą. Teisingas aritmetinis rezultatas yra **$55**.
+1. Patikrinkite įrankių iškvietimų informaciją. Modelis gali pasirinkti kitus įrankius arba atsakyti
+   jų nenaudodamas. Naudojant įrankius, veiksmai galėtų būti tokie:
+    - Agentas pasirenka įrankius **multiply** ir **subtract** .
+    - Atitinkamos `a` ir `b` reikšmės priskiriamos įrankiui **multiply** .
+    - Atitinkamos `a` ir `b` reikšmės priskiriamos įrankiui **subtract** .
+    - Kiekvieno įrankio atsakymas pateikiamas atitinkamame **Tool Response**.
+    - Galutinis modelio rezultatas pateikiamas galutiniame **Model Response**.
+1. Pateikite papildomų užklausų, kad toliau išbandytumėte agentą. Esamą užklausą galite pakeisti lauke **User prompt** spustelėję lauką ir įvedę kitą užklausą.
+1. Baigę testuoti agentą, galite sustabdyti serverį per **terminalą** paspausdami **CTRL/CMD+C** .
+
+## Trikčių šalinimas
+
+Jei nepavyksta įdiegti priklausomybių, patikrinkite Python versiją ir terminalo
+išvestį, tada aktyvinkite virtualiąją aplinką ir bandykite dar kartą. Jei agentas
+negali prisijungti, patikrinkite sugeneruotą prievadą ir serverio terminalo išvestį.
 
 ## Užduotis
 
-Pabandykite pridėti papildomą įrankį į savo **server.py** failą (pvz., funkciją, kuri apskaičiuoja skaičiaus kvadratinę šaknį). Įveskite papildomas užklausas, reikalaujančias naudoti jūsų naują įrankį (arba esamus). Nepamirškite perkrauti serverio, kad būtų įkelti nauji įrankiai.
+Pabandykite įtraukti papildomą įrankio įrašą į savo **server.py** failą (pvz., grąžinti skaičiaus kvadratinę šaknį). Pateikite papildomų užklausų, kurioms agentui reikėtų naudoti naująjį įrankį (arba esamus įrankius). Būtinai paleiskite serverį iš naujo, kad būtų įkelti naujai pridėti įrankiai.
 
 ## Sprendimas
 
 [Sprendimas](./solution/README.md)
 
-## Pagrindinės išvados
+## Svarbiausios išvados
 
-Šios pamokos pagrindinės išvados yra šios:
+Svarbiausios šio skyriaus išvados:
 
-- AI Toolkit plėtinys yra puikus klientas, leidžiantis naudotis MCP serveriais ir jų įrankiais.
-- Galite pridėti naujus įrankius MCP serveriams, plečiant agento galimybes prisitaikyti prie kintančių reikalavimų.
-- AI Toolkit apima šablonus (pvz., Python MCP serverių šablonus), kurie palengvina tinkintų įrankių kūrimą.
+- Microsoft Foundry Toolkit gali naudoti MCP serverius ir jų įrankius.
+- Į MCP serverius galite įtraukti naujų įrankių ir taip išplėsti agento galimybes pagal kintančius reikalavimus.
+- Microsoft Foundry Toolkit turi MCP serverių šablonų pasirinktiniams įrankiams kurti.
+
+## Pasitikrinkite žinias
+
+Ką turėtumėte padaryti įtraukę įrankį į veikiantį serverį? Paleiskite
+serverį iš naujo ir patikrinkite, ar pagrindinė programa aptinka ir iškviečia naująjį įrankį.
 
 ## Papildomi ištekliai
 
-- [AI Toolkit dokumentacija](https://aka.ms/AIToolkit/doc)
+- [Microsoft Foundry Toolkit dokumentacija](https://aka.ms/AIToolkit/doc)
 
 ## Kas toliau
-- Toliau: [Testavimas ir derinimas](../08-testing/README.md)
+
+Grįžkite į [mokymosi kelią](../README.md#your-learning-path) ir tęskite mokymąsi.
+pagrindinės pamokos ir saugumo etapas.
 
 ---
 

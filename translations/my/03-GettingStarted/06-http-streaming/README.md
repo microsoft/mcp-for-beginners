@@ -1,111 +1,173 @@
-# Model Context Protocol (MCP) ဖြင့် HTTPS Streaming
+# Model Context Protocol နှင့် Streamable HTTP (MCP)
 
-ဤခေါင်းစဉ်တွင် Model Context Protocol (MCP) ကို အသုံးပြုပြီး HTTPS ဖြင့် လုံခြုံပြီး၊ တိုးချဲ့နိုင်သော၊ အချိန်နောက်ကျမှုမရှိသော streaming ကို ဖန်တီးသည့် လမ်းညွှန်ချက်များကို အပြည့်အစုံပေးထားသည်။ streaming အတွက် အကြောင်းပြချက်များ၊ သယ်ယူပို့ဆောင်မှုနည်းလမ်းများ၊ MCP တွင် streamable HTTP ကို အကောင်အထည်ဖော်နည်း၊ လုံခြုံရေး အကောင်းဆုံးလေ့လာမှုများ၊ SSE မှ ထွက်ခွာခြင်းနှင့် သင့်ကိုယ်ပိုင် streaming MCP အက်ပလီကေးရှင်းများ တည်ဆောက်ရာတွင် လက်တွေ့အကြံပြုချက်များကို ပါဝင်သည်။
+ဤသင်ခန်းစာသည် [MCP သတ်မှတ်ချက် 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-> **ရှေ့ဆက်ကြည့်ရန်:** ဤသင်ခန်းစာတွင် **MCP Specification 2025-11-25** အောက်ရှိ Streamable HTTP ကို ဖော်ပြသည်။ ထို specification တွင် session ကို `initialize` အချိန်တွင် ဖွင့်ပြီး `Mcp-Session-Id` header ဖြင့် ချိတ်ဆက်ထားသည်။ `2026-07-28` ထုတ်ပြန်ရန်မီ candidate မှာ ချိတ်ဆက်မှုနှင့် session ID ကို ဖယ်ရှားသွားပြီး၊ သဘောတူညီချက်မလိုဘဲ တောင်းဆိုမှုတိုင်းကို တစ်ကိုယ်ရိုက် အလုပ်လုပ်နိုင်ပြီး မည်သည့် server instance မှပင် ရောက်အောင် ဖြန့်ဝေသည်။ အသေးစိတ်အတွက် [What's Changing in MCP: The 2026-07-28 Release Candidate](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md) ကို ကြည့်ပါ။
+**အဆင့်:** အစပြုသူ။ **ခန့်မှန်းကြာချိန်:** ပြင်ဆင်မှုအချိန်မပါဘဲ ၄၅–၉၀ မိနစ်။
+**ကြိုတင်လိုအပ်ချက်:** [stdio သယ်ယူပို့ဆောင်ရေး](../05-stdio-server/README.md) နှင့်
+HTTP အကြောင်း အခြေခံရင်းနှီးမှု။
 
-## MCP တွင် သယ်ယူပို့ဆောင်မှုနည်းလမ်းများနှင့် Streaming
+**သင်ယူမှုလမ်းကြောင်း:** [ယခင်သင်ခန်းစာ- stdio သယ်ယူပို့ဆောင်ရေး](../05-stdio-server/README.md) |
+[နောက်သင်ခန်းစာ- MCP Inspector](../13-mcp-inspector/README.md).
 
-ဤအပိုင်းတွင် MCP တွင် ပါဝင်သည့် မတူကွဲပြားသည့် သယ်ယူပို့ဆောင်မှုနည်းလမ်းများနှင့် ၎င်းတို့သည် client နှင့် server များအကြား အချိန်နောက်ကျမှုမရှိသော ဆက်သွယ်ရေးအတွက် streaming စွမ်းဆောင်ရည် ရရှိစေရန် အသုံးပြုမှုကို ရှင်းလင်းမည်။
+ဤသင်ခန်းစာတွင် Streamable HTTP ဖြင့် streaming ကို မိတ်ဆက်ပေးထားသည်။ စက်တွင်းဥပမာများသည်
+loopback ပေါ်ရှိ HTTP ကို အသုံးပြုထားသည်။ အဝေးမှဖြန့်ချိအသုံးပြုရာတွင် HTTPS၊ သင့်လျော်သော ခွင့်ပြုချက်စစ်ဆေးမှု
+နှင့် ကွန်ရက်ထိန်းချုပ်မှုများ လိုအပ်သည်။ သယ်ယူပို့ဆောင်ရေးနည်းလမ်းများ၊ တိုးတက်မှုအကြောင်းကြားချက်များနှင့်
+ယခင် HTTP+SSE သယ်ယူပို့ဆောင်ရေးမှ ပြောင်းရွှေ့ခြင်းတို့ကို လေ့လာပါမည်။
 
-### သယ်ယူပို့ဆောင်မှုနည်းလမ်း ဆိုတာဘာလဲ?
+## သင်ယူရမည့်အချက်များ
 
-သယ်ယူပို့ဆောင်မှုနည်းလမ်းသည် client နှင့် server တို့အကြား ဒေတာ လွှဲပြောင်းပေးပို့ပုံကို ဖော်ပြသည်။ MCP သည် ပတ်ဝန်းကျင်နှင့် လိုအပ်ချက်များကို စိတ်တိုင်းကျဖြေရှင်းနိုင်ရန် သယ်ယူပို့ဆောင်မှုအမျိုးအစားများစွာကို ထောက်ခံသည်။
+- ဖြန့်ချိအသုံးပြုမှုအတွက် stdio နှင့် Streamable HTTP တို့အနက် ရွေးချယ်နိုင်မည်။
+- တောင်းဆိုချက်တစ်ခုနှင့် သက်ဆိုင်သော တိုးတက်မှုအကြောင်းကြားချက်များကို ရှင်းပြနိုင်မည်။
+- စက်တွင်း HTTP ဥပမာကို လုပ်ဆောင်ပြီး အဝေးမှဖြန့်ချိအသုံးပြုရန် လိုအပ်သည့် ထိန်းချုပ်မှုများကို ဖော်ထုတ်နိုင်မည်။
 
-- **stdio**: ပြင်ပကွန်ပြူတာတွင် သို့မဟုတ် CLI အခြေပြုကိရိယာများအတွက် သင့်တော်သည်။ ပိုမိုရိုးရှင်းသော်လည်း web သို့ cloud အတွက် မသင့်တော်ပါ။
-- **SSE (Server-Sent Events)**: Server က client ကို HTTP ဖြင့် အချိန်နောက်ကျမှုမရှိဘဲ မက်ဆေ့များ ပို့ခွင့်ပြုသည်။ web UI များအတွက် ကောင်းမွန်သော်လည်း တိုးချဲ့မှုနှင့် လွယ်ကူမှုကနည်းသည်။ MCP Specification 2025-06-18 တွင် standalone SSE သယ်ယူပို့ဆောင်မှုကို ရပ်ဆိုင်းပြီး "Streamable HTTP" သယ်ယူပို့ဆောင်မှုဖြင့် အစားထိုးထားသည်။
-- **Streamable HTTP**: နောက်ဆုံးပေါ် HTTP အခြေခံ streaming သယ်ယူပို့ဆောင်မှုဖြစ်ပြီး နှိုးဆော်ချက်များနှင့် တိုးချဲ့နိုင်မှုကောင်းမွန်သည်။ များသော ထုတ်လုပ်မှုနှင့် cloud သုံးမှုအတွက် အကြံပြုသည်။
+> [!NOTE]
+> သိမ်းဆည်းထားသော ဖြေရှင်းချက်များသည် **MCP သတ်မှတ်ချက် `2026-07-28`**.
+> လက်ရှိ Streamable HTTP တောင်းဆိုချက်များသည် သီးခြားစီ အပြည့်အစုံပါဝင်သည်
+> POST တောင်းဆိုချက်များတွင် `MCP-Protocol-Version` နှင့် `Mcp-Method` ခေါင်းစီးများအပြင်
+> `Mcp-Name` လိုအပ်သည့်အခါတွင် ပါဝင်သည်။ ကြည့်ရန်
+> [MCP တွင် ပြောင်းလဲသွားသည့်အရာများ- 2026-07-28 သတ်မှတ်ချက်](../../01-CoreConcepts/mcp-2026-07-28.md)
+> အကောင်အထည်ဖော်မှုအသစ်တစ်ခုတွင် ဤဥပမာများကို မသုံးမီ။
+
+## MCP ရှိ သယ်ယူပို့ဆောင်ရေးနည်းလမ်းများနှင့် Streaming
+
+ဤအပိုင်းတွင် client နှင့် server များအကြား အချိန်နှင့်တပြေးညီ ဆက်သွယ်နိုင်စေရန် streaming လုပ်ဆောင်ချက်များကို ဖော်ဆောင်ရာ၌ MCP တွင် ရရှိနိုင်သော သယ်ယူပို့ဆောင်ရေးနည်းလမ်းအမျိုးမျိုးနှင့် ၎င်းတို့၏ အခန်းကဏ္ဍကို လေ့လာထားသည်။
+
+### သယ်ယူပို့ဆောင်ရေးနည်းလမ်းဆိုသည်မှာ အဘယ်နည်း။
+
+သယ်ယူပို့ဆောင်ရေးနည်းလမ်းသည် client နှင့် server အကြား ဒေတာဖလှယ်ပုံကို သတ်မှတ်ပေးသည်။ မတူညီသော ပတ်ဝန်းကျင်များနှင့် လိုအပ်ချက်များအတွက် MCP သည် သယ်ယူပို့ဆောင်ရေးအမျိုးအစားများစွာကို ပံ့ပိုးပေးသည်-
+
+- **stdio**: ပုံမှန်ထည့်သွင်းမှု/နှင့် အထွက်တို့ဖြစ်ပြီး၊ စက်တွင်းနှင့် CLI အခြေပြုကိရိယာများအတွက် သင့်လျော်သည်။ ရိုးရှင်းသော်လည်း ဝဘ် သို့မဟုတ် cloud အတွက် မသင့်လျော်ပါ။
+- **HTTP+SSE**: အမွေဆက်ခံထားသော အဝေးမှသယ်ယူပို့ဆောင်ရေးဖြစ်ပြီး MCP တွင် ကန့်ကွက်သတ်မှတ်ထားကာ `2025-03-26`
+    Streamable HTTP ဖြင့် အစားထိုးထားသည်။ အကောင်အထည်ဖော်မှုအသစ်များတွင် မသုံးပါနှင့်။
+- **Streamable HTTP**: အကြောင်းကြားချက်များနှင့် ပိုမိုကောင်းမွန်သော အရွယ်ချဲ့နိုင်မှုကို ပံ့ပိုးသည့် ခေတ်မီ HTTP အခြေပြု streaming သယ်ယူပို့ဆောင်ရေးနည်းလမ်းဖြစ်သည်။ ထုတ်လုပ်ရေးနှင့် cloud အခြေအနေအများစုအတွက် အကြံပြုထားသည်။
 
 ### နှိုင်းယှဉ်ဇယား
 
-ဤဇယားမှတဆင့် သယ်ယူပို့ဆောင်မှုနည်းလမ်းများ၏ ကွာခြားချက်များကို နားလည်နိုင်ပါသည်။
+ဤသယ်ယူပို့ဆောင်ရေးနည်းလမ်းများ၏ ကွာခြားချက်များကို နားလည်ရန် အောက်ပါနှိုင်းယှဉ်ဇယားကို ကြည့်ပါ-
 
-| သယ်ယူပို့ဆောင်မှု | အချိန်နောက်ကျမှုမရှိသော အပ်ဒိတ်များ | Streaming | တိုးချဲ့နိုင်မှု | အသုံးပြုမှုအနေအထား          |
-|-------------------|----------------------------|-----------|-------------|-------------------------------|
-| stdio             | မရှိ                        | မဖြစ်      | နည်း          | ဒေသခံ CLI ကိရိယာများ         |
-| SSE               | ရှိ                         | ရှိ         | အလယ်အလတ်     | Web, အချိန်နောက်ကျမှုမရှိသော အပ်ဒိတ်များ |
-| Streamable HTTP   | ရှိ                         | ရှိ         | မြင့်မားသော   | Cloud, များစွာသော client များ |
+| သယ်ယူပို့ဆောင်ရေးနည်းလမ်း | အခြေအနေ | အကြောင်းကြားချက်များ | ပုံမှန်အသုံးပြုမှု |
+|---|---|---|---|
+| stdio | လက်ရှိအသုံးပြုဆဲ | ရှိသည် | စက်တွင်း subprocess များ |
+| HTTP+SSE | ကန့်ကွက်သတ်မှတ်ထားသည် | ရှိသည် | အမွေဆက်ခံထားသော အဝေးမှအကောင်အထည်ဖော်မှုများ |
+| Streamable HTTP | လက်ရှိအသုံးပြုဆဲ | ရှိသည် | အဝေးမှနှင့် cloud server များ |
 
-> **အကြံပြုချက်:** သင့်လျော်သော သယ်ယူပို့ဆောင်မှုကို ရွေးချယ်ခြင်းမှာ စွမ်းဆောင်ရည်၊ တိုးချဲ့နိုင်မှုနှင့် အသုံးပြုသူ အတွေ့အကြုံအပေါ် ထိရောက်မှုရှိသည်။ **Streamable HTTP** ကို နောက်ဆုံးပေါ်၊ တိုးချဲ့နိုင်ပြီး cloud ဖြင့် ပြင်ဆင်ထားသော အက်ပလီကေးရှင်းများအတွက် အကြံပြုပါသည်။
+> **အကြံပြုချက်:** သင့်လျော်သော သယ်ယူပို့ဆောင်ရေးနည်းလမ်းကို ရွေးချယ်ခြင်းသည် စွမ်းဆောင်ရည်၊ အရွယ်ချဲ့နိုင်မှုနှင့် အသုံးပြုသူအတွေ့အကြုံတို့အပေါ် သက်ရောက်မှုရှိသည်။ **Streamable HTTP** သည် ခေတ်မီပြီး အရွယ်ချဲ့နိုင်ကာ cloud အသုံးပြုရန် အသင့်ဖြစ်သော အက်ပလီကေးရှင်းများအတွက် အကြံပြုထားသည်။
 
-ယခင်အပိုင်းများတွင် stdio နှင့် SSE သယ်ယူပို့ဆောင်မှုပုံစံများကို မြင်ပြီးဖြစ်ပြီး အခုအပိုင်းတွင်တော့ streamable HTTP သယ်ယူပို့ဆောင်မှုအား ဖော်ပြထားသည်။
+စံသတ်မှတ်ထားသော သယ်ယူပို့ဆောင်ရေးနည်းလမ်းများမှာ stdio နှင့် Streamable HTTP ဖြစ်သည်။ HTTP+SSE ကို
+ယခင်ဥပမာများတွင်သာ တွေ့ရသည်။
 
-## Streaming: အကြောင်းအရင်းနှင့် အဓိပ္ပာယ်
+## Streaming- အယူအဆများနှင့် ရည်ရွယ်ချက်
 
-Streaming ၏ အခြေခံ အယူအဆများနှင့် အဓိပ္ပာယ်များကို နားလည်ခြင်းသည် အချိန်နောက်ကျမှုမရှိသော ဆက်သွယ်ရေးစနစ်များ ဖန်တီးရာတွင် အရေးကြီးသည်။
+ထိရောက်သော အချိန်နှင့်တပြေးညီ ဆက်သွယ်ရေးစနစ်များကို အကောင်အထည်ဖော်ရန် streaming ၏ အခြေခံအယူအဆများနှင့် ရည်ရွယ်ချက်များကို နားလည်ထားရန် အရေးကြီးသည်။
 
-**Streaming** သည် network programming တွင် ဒေတာကို တခြားနည်းဖြင့် စုစုပေါင်း အဖြေကို စောင့်ဆိုင်းခြင်းမပြုဘဲ ကျယ်ပြန့်သော အပိုင်းဒေတာများ သို့မဟုတ် ဖြစ်ရပ်စဉ်များအဖြစ် သယ်ဆောင်ပို့ဆောင်နိုင်စေသော နည်းဖြစ်သည်။ ၎င်းသည် အထူးသဖြင့် အတွက် အသုံးဝင်သည်-
+**Streaming** သည် ကွန်ရက်ပရိုဂရမ်ရေးသားခြင်းတွင် ဒေတာတစ်ခုလုံး အဆင်သင့်ဖြစ်သည်အထိ စောင့်မည့်အစား ဒေတာများကို စီမံရလွယ်ကူသော အပိုင်းငယ်များအဖြစ် သို့မဟုတ် ဖြစ်ရပ်များအစဉ်လိုက် ပေးပို့လက်ခံနိုင်စေသည့် နည်းလမ်းတစ်ခုဖြစ်သည်။ အောက်ပါအခြေအနေများတွင် အထူးအသုံးဝင်သည်-
 
-- အကြီးစား ဖိုင်များ သို့မဟုတ် ဒေတာစုစည်းမှုများ။
-- အချိန်နောက်ကျမှုမရှိသော အပ်ဒိတ်များ (ဥပမာ၊ စကားပြောခြင်း၊ တိုးတက်မှု စာရင်းများ)။
-- အသုံးပြုသူကို သတင်းပေးမည့် ရေရှည်တွင် တွက်ချက်မှုများ။
+- ဖိုင်ကြီးများ သို့မဟုတ် ဒေတာအစုများ။
+- အချိန်နှင့်တပြေးညီ အပ်ဒိတ်များ (ဥပမာ- ချတ်၊ တိုးတက်မှုဘားများ).
+- အသုံးပြုသူကို အခြေအနေသိစေလိုသည့် အချိန်ကြာမြင့်သော တွက်ချက်မှုများ။
 
-Streaming အကြောင်း အခြေခံအားဖြင့် သိထားသင့်သည်မှာ-
+အဆင့်မြင့်သဘောတရားအရ streaming အကြောင်း သိထားသင့်သည်များမှာ-
 
-- ဒေတာကို အစိတ်အပိုင်းဖြင့် တစ်စက်ချင်း မပြတ်ပို့ပေးသည်။
-- client သည် ရောက်ရှိသည့် ဒေတာကို အချိန်တိုင်း ပိုင်နိုင်သည်။
-- စိတ်ထင်မြင်ချက်ကို လျော့ချပေးကာ အသုံးပြုသူ အတွေ့အကြုံကောင်းမွန်စေသည်။
+- ဒေတာကို တစ်ခါတည်းမဟုတ်ဘဲ အဆင့်ဆင့် ပေးပို့သည်။
+- ဒေတာရောက်လာသည်နှင့် client က ဆက်လက်လုပ်ဆောင်နိုင်သည်။
+- ခံစားရသော နှောင့်နှေးမှုကို လျှော့ချပြီး အသုံးပြုသူအတွေ့အကြုံကို မြှင့်တင်ပေးသည်။
 
-### Streaming ကို ဘာကြောင့်အသုံးပြုသလဲ?
+### Streaming ကို ဘာကြောင့်သုံးသလဲ။
 
-Streaming သုံးစွဲသည့် အကြောင်းအရင်းများမှာ-
+Streaming ကို အသုံးပြုရသည့် အကြောင်းရင်းများမှာ အောက်ပါအတိုင်းဖြစ်သည်-
 
-- အသုံးပြုသူများ မျက်နှာချင်းဆိုင် တုံ့ပြန်ချက်ကို အမြန်ရရှိစေသည်။
-- အချိန်နောက်ကျမှုမရှိသော အက်ပလီကေးရှင်းများနှင့် တုံ့ပြန်မှုရှိသော UI များ ဖန်တီးနိုင်စေသည်။
-- Network နှင့် ကွန်ပျူတာဆန်းပြားမှုများကို ထိရောက်စွာ အသုံးပြုနိုင်သည်။
+- အသုံးပြုသူများသည် အဆုံးသတ်မှသာမဟုတ်ဘဲ ချက်ချင်း တုံ့ပြန်ချက်ရရှိသည်
+- အချိန်နှင့်တပြေးညီ အက်ပလီကေးရှင်းများနှင့် တုံ့ပြန်မှုမြန်သော UI များကို ဖန်တီးနိုင်သည်
+- ကွန်ရက်နှင့် တွက်ချက်မှုအရင်းအမြစ်များကို ပိုမိုထိရောက်စွာ အသုံးပြုနိုင်သည်
 
-### ရိုးရှင်းသော ဥပမာ- HTTP Streaming Server နှင့် Client
+### ဥပမာ- လက်ရှိ MCP နှင့် ယေဘုယျ HTTP streaming
 
-Streaming ကို မည်သို့ ကြိုးစားတည်ဆောက်နိုင်သည်ကို ရိုးရှင်းစွာ ဖော်ပြခြင်း။
+Python ဥပမာတွင် လက်ရှိ MCP ကို အသုံးပြုထားသည်။ အောက်ပါ Java WebFlux နှိုင်းယှဉ်ချက်တို
+သည် ယေဘုယျ HTTP သာဖြစ်ပြီး **MCP အကောင်အထည်ဖော်မှု မဟုတ်ပါ**: ၎င်း၏ GET endpoint သည်
+ရှာဖွေဖော်ထုတ်မှု၊ ကိရိယာများ သို့မဟုတ် တောင်းဆိုချက် metadata ကို အကောင်အထည်မဖော်ပါ။ လက်ရှိ Java MCP အကောင်အထည်ဖော်မှု အပြည့်အစုံအတွက်
+server နှင့် client လမ်းညွှန်ကို အသုံးပြုပါ။ [server နှင့် client လမ်းညွှန်](solution/java/README.md),
+၎င်းသည် `calculate` ကိရိယာခေါ်ဆိုမှုတစ်ခုအတွင်း တိုးတက်မှုကို အစီရင်ခံသည်။
 
 #### Python
 
-**Server (Python, FastAPI နှင့် StreamingResponse အသုံးပြု):**
+**Server (Python၊ တရားဝင် MCP HTTP app ကို အသုံးပြုထားသည်):**
 
 ```python
-from fastapi import FastAPI
-from fastapi.responses import StreamingResponse
-import time
+"""Stateless MCP Streamable HTTP with request-scoped progress."""
 
-app = FastAPI()
+import asyncio
 
-async def event_stream():
-    for i in range(1, 6):
-        yield f"data: Message {i}\n\n"
-        time.sleep(1)
+from mcp.server import MCPServer
+from mcp.server.mcpserver import Context
+from mcp.server.transport_security import TransportSecuritySettings
 
-@app.get("/stream")
-def stream():
-    return StreamingResponse(event_stream(), media_type="text/event-stream")
+mcp = MCPServer("File processing")
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
+)
+
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
+
+
+app = mcp.streamable_http_app(
+    stateless_http=True, transport_security=security, host="127.0.0.1",
+)
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
-**Client (Python, requests အသုံးပြု):**
+**Client (Python၊ တရားဝင် MCP client ကို အသုံးပြုထားသည်):**
 
 ```python
-import requests
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
 
-with requests.get("http://localhost:8000/stream", stream=True) as r:
-    for line in r.iter_lines():
-        if line:
-            print(line.decode())
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
+
+
+async def main() -> None:
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
-ဥပမာတွင် server သည် မက်ဆေ့များအားလုံး ရှိတုန်း မစောင့်ဘဲ အသစ်ရရှိသည်အတိုင်း ဖောက်သည်ထံ ပို့သည်။
-
-**မည်သို့ လုပ်ဆောင်သည်**
-
-- Server သည် မက်ဆေ့တိုင်း ပြင်ဆင်ပြီး ရရှိသည်နှင့် ပေးပို့သည်။
-- Client သည် မက်ဆေ့အစိတ်အပိုင်းတိုင်း ရောက်ရှိသည့်အခါ လက်ခံပြီး ပုံနှိပ်သည်။
-
-**လိုအပ်ချက်များ**
-
-- Server သည် streaming response ကို အသုံးပြုရမည် (ဥပမာ၊ FastAPI တွင် `StreamingResponse`)။
-- Client သည် response ကို stream အနေဖြင့် စီမံရမည် (`stream=True` in requests)။
-- Content-Type သည် အများအားဖြင့် `text/event-stream` သို့မဟုတ် `application/octet-stream` ဖြစ်သည်။
+server သည် တိုးတက်မှုအကြောင်းကြားချက် သုံးခုကို အစီရင်ခံပြီးနောက် ရလဒ်အပြည့်အစုံတစ်ခုကို ပြန်ပေးသည်။
+SDK သည် POST တုံ့ပြန်မှု stream ကို စီမံပေးပြီး တိုးတက်မှုကို
+ခေါ်ဆိုမှု၏ callback နှင့် ချိတ်ဆက်ပေးသည်။ `requests` သို့မဟုတ် FastAPI မှီခိုမှု မလိုအပ်ပါ။
 
 #### Java
 
-**Server (Java, Spring Boot နှင့် Server-Sent Events အသုံးပြု):**
+**Server (Java၊ Spring Boot နှင့် Server-Sent Events ကို အသုံးပြုထားသည်):**
 
 ```java
 @RestController
@@ -140,7 +202,7 @@ public class CalculatorController {
 }
 ```
 
-**Client (Java, Spring WebFlux WebClient အသုံးပြု):**
+**Client (Java၊ Spring WebFlux WebClient ကို အသုံးပြုထားသည်):**
 
 ```java
 @SpringBootApplication
@@ -168,234 +230,274 @@ public class CalculatorClientApplication implements CommandLineRunner {
 }
 ```
 
-**Java Implementation မှတ်စုများ**
+**Java အကောင်အထည်ဖော်မှု မှတ်စုများ:**
 
-- Spring Boot ၏ reactive stack ကို `Flux` ဖြင့် အသုံးပြုပြီး streaming လုပ်ဆောင်သည်။
-- `ServerSentEvent` သည် event များအား အမျိုးအစားပေးပြီး event streaming ကို ဖွဲ့စည်းပုံတကျ ပံ့ပိုးသည်။
-- `WebClient` တွင် `bodyToFlux()` ကို အသုံးပြုပြီး reactive streaming လက်ခံသည်။
-- `delayElements()` သည် event တို့အကြား အချိန်ကြာမြင့်မှု ကို သရုပ်ပြသည်။
-- Event များတွင် improved client handling အတွက် အမျိုးအစား (`info`, `result`) ပါနိုင်သည်။
+- Spring Boot ၏ reactive stack ကို `Flux` streaming အတွက် အသုံးပြုသည်
+- `ServerSentEvent` ဖွဲ့စည်းပုံကျသော event streaming ကို event အမျိုးအစားများဖြင့် ပံ့ပိုးပေးသည်
+- `WebClient` ကို အသုံးပြုသည် `bodyToFlux()` reactive streaming ကို လက်ခံရယူနိုင်စေသည်
+- `delayElements()` ဖြစ်ရပ်များကြား လုပ်ဆောင်ချိန်ကို အတုယူဖော်ပြသည်
+- ဖြစ်ရပ်များတွင် (`info`, `result`) client က ပိုမိုကောင်းမွန်စွာ ကိုင်တွယ်နိုင်ရန် အမျိုးအစားများ ပါဝင်နိုင်သည်
 
-### နှိုင်းယှဉ်ချက် - ရိုးရာ Streaming နှင့် MCP Streaming
+### နှိုင်းယှဉ်ချက်- ရိုးရာ Streaming နှင့် MCP Streaming
 
-"ရိုးရာ" streaming နှင့် MCP streaming ၏ ထူးခြားချက်များကို အောက်တွင် ဖော်ပြထားသည်။
+Streaming သည် “ရိုးရာ” နည်းလမ်းနှင့် MCP တွင် မည်သို့အလုပ်လုပ်ပုံ ကွာခြားသည်ကို အောက်ပါအတိုင်း ဖော်ပြနိုင်သည်-
 
-| လက္ခဏာ                | ရိုးရာ HTTP Streaming         | MCP Streaming (Notifications)      |
+| အင်္ဂါရပ်                | ရိုးရာ HTTP Streaming         | MCP Streaming (အကြောင်းကြားချက်များ)      |
 |------------------------|-------------------------------|-------------------------------------|
-| မူလ ဖြေကြားချက်          | အစိတ်အပိုင်းဖြင့်                 | တစ်ခုတည်း၊ အဆုံးတွင်ပေးသည်              |
-| တိုးတက်မှု အပ်ဒိတ်များ      | ဒေတာ chunks အဖြစ် ပေးပို့သည်      | နှိုးဆော်ချက်များအဖြစ် ပေးပို့သည်             |
-| Client အတွက်လိုအပ်ချက်    | stream ကို လက်ခံကြည့်ရန်          | မက်ဆေ့ handler တည်ဆောက်ရန်               |
-| အသုံးပြုမှု              | အကြီးစား ဖိုင်များ၊ AI token streams | တိုးတက်မှု၊ စာရင်းများ၊ အချိန်နောက်ကျမှုမရှိသော တုံ့ပြန်ချက်  |
-
-### အဓိကကွာခြားချက်များ
-
-ထို့အပြင် အခြားအဓိကကွာခြားချက်များမှာ-
-
-- **ဆက်သွယ်မှု ပုံစံ:**
-  - ရိုးရာ HTTP streaming: ဒေတာအား အစိတ်အပိုင်းများဖြင့် ပို့သွင်းခြင်း
-  - MCP streaming: JSON-RPC protocol ကို အသုံးပြုပြီး ဖွဲ့စည်းထားသော notification စနစ်
-
-- **မက်ဆေ့ဖော်မြူလာ:**
-  - ရိုးရာ HTTP: newlines ပါရှိသည့် ပလိန်းမြစတက် chunk များ
-  - MCP: metadata ပါရှိသည့် LoggingMessageNotification ဖွဲ့စည်းမှု
-
-- **Client တည်ဆောက်ခြင်း:**
-  - ရိုးရာ HTTP: streaming response များကို ရိုးရှင်းစွာ လက်ခံနိုင်သည့် client
-  - MCP: မက်ဆေ့ handler ဖြင့် မက်ဆေ့အမျိုးအစားများကို ခွဲခြားစီမံနိုင်သော client
-
-- **တိုးတက်မှု အပ်ဒိတ်များ:**
-  - ရိုးရာ HTTP: တိုးတက်မှုသည် မူလ response stream ၏ အစိတ်အပိုင်းတစ်ခုဖြစ်သည်
-  - MCP: တိုးတက်မှုကို နှိုးဆော်ချက် မက်ဆေ့များဖြင့် ပေးပို့ပြီး မူလ response ကို အဆုံးတွင်ပေးသည်
+| အဓိကတုံ့ပြန်မှု          | အပိုင်းခွဲထားသည်                       | အဆုံးတွင် တစ်ကြိမ်တည်း                      |
+| တိုးတက်မှုအပ်ဒိတ်များ       | ဒေတာအပိုင်းများအဖြစ် ပေးပို့သည်           | အကြောင်းကြားချက်များအဖြစ် ပေးပို့သည်               |
+| Client လိုအပ်ချက်များ    | Stream ကို ကိုယ်တိုင်စီမံရမည်           | ခေါ်ဆိုမှုတစ်ခုချင်းစီအတွက် SDK တိုးတက်မှု callback      |
+| အသုံးပြုမှု               | ဖိုင်ကြီးများ၊ AI token stream များ | တောင်းဆိုချက်တစ်ခုနှင့် သက်ဆိုင်သော တိုးတက်မှု             |
 
 ### အကြံပြုချက်များ
 
-ရိုးရာ streaming (ဥပမာ `/stream` endpoint မှတဆင့်) နှင့် MCP streaming တို့မှ တစ်ခုကို ရွေးချယ်ရာတွင် အောက်ပါအကြံပြုချက်များရှိသည်။
-
-- **ရိုးရှင်းသော streaming လိုအပ်ချက်များအတွက်:** ရိုးရာ HTTP streaming သည် ရိုးရှင်းပြီး အခြေခံ streaming အတွက် လုံလောက်သည်။
-
-- **ရှုပ်ထွေးပြီး တွယ်ဂျာ interactive အက်ပလီကေးရှင်းများအတွက်:** MCP streaming မှ metadata နှင့် နှိုးဆော်ချက် မက်ဆေ့နှင့် နောက်ဆုံးရလဒ်ကို ခွဲခြားထားသည့် ပို၍ ဖွဲ့စည်းမှုရှိသော နည်းလမ်းဖြစ်သည်။
-
-- **AI အပလီကေးရှင်းများအတွက်:** MCP ၏ နှိုးဆော်ချက် စနစ်သည် ရေရှည် AI ဝန်းရံမှုအတွက် အသုံးဝင်ပြီး အသုံးပြုသူများအား တိုးတက်မှုကို သတိပေးနိုင်သည်။
+Java `/calculate`
+နှိုင်းယှဉ်ချက်ကဲ့သို့ ယေဘုယျ HTTP endpoint နှင့် MCP တို့အနက် client စာချုပ်အပေါ် မူတည်၍ ရွေးချယ်ပါ။ ယေဘုယျ endpoint သည်
+ရိုးရှင်းသော ဒေတာ stream များအတွက် သင့်တော်နိုင်သည်။ MCP တိုးတက်မှုအကြောင်းကြားချက်များက
+နောက်ဆုံးရလဒ်ကို သီးခြားထားလျက် ကြာမြင့်သော ကိရိယာခေါ်ဆိုမှုများ၏ အခြေအနေကို အစီရင်ခံရန် ကူညီပေးသည်။
 
 ## MCP တွင် Streaming
 
-ဤအထိ ရိုးရာ streaming နှင့် MCP streaming ၏ ကွာခြားချက်နှင့် အကြံပြုချက်များကို ကြည့်ရှုသိရှိထားပြီ ဖြစ်သည်။ ယခု MCP တွင် streaming ကို မည်သို့ အသုံးချနိုင်သည့်အသေးစိတ်ကို သွားရောက် လေ့လာပါမည်။
+MCP တွင် နောက်ဆုံးကိရိယာတုံ့ပြန်မှုသည် JSON-RPC ရလဒ်အပြည့်အစုံအဖြစ် ဆက်လက်ရှိနေသည်။
+တောင်းဆိုချက်တစ်ခု လုပ်ဆောင်နေစဉ် ၎င်း၏ တုံ့ပြန်မှု stream တွင်
+`notifications/progress` ထိုတောင်းဆိုချက်၏ တိုးတက်မှု token နှင့် ဆက်စပ်သည့် မက်ဆေ့ချ်များ ပါဝင်နိုင်သည်။
 
-MCP ဖရိမ်ဝတ်အတွင်း streaming ၏ လည်ပတ်ပုံကို နားလည်ခြင်းသည် ရေရှည်ဆောင်ရွက်မှုအတွင်း အသုံးပြုသူများအား အချိန်နောက်ကျမှုမရှိသော တုံ့ပြန်မှုများပေးသော responsive applications ဖန်တီးရာတွင် အရေးကြီးသည်။
+### အလုပ်လုပ်ပုံ
 
-MCP တွင် streaming ဆိုသည်မှာ မူလ response ကို အစိတ်အပိုင်းဖြင့် ပေးပို့ခြင်းမဟုတ်ဘဲ၊ ကိရိယာ တစ်ခုသည် တောင်းဆိုမှုကို လုပ်ဆောင်နေစဉ် client ထံ သတင်းပို့ခြင်း (notifications) ဖြစ်သည်။ ထိုသတင်းပို့ခြင်းများတွင် တိုးတက်မှု အပ်ဒိတ်များ၊ အစီရင်ခံစာများ သို့မဟုတ် အခြား ဖြစ်ရပ်များ ပါဝင်နိုင်သည်။
+အဓိကရလဒ်ကို တုံ့ပြန်မှုတစ်ခုတည်းအဖြစ် ပေးပို့ဆဲဖြစ်သည်။ သို့သော် လုပ်ဆောင်နေစဉ် အကြောင်းကြားချက်များကို သီးခြားမက်ဆေ့ချ်များအဖြစ် ပေးပို့နိုင်ပြီး client ကို အချိန်နှင့်တပြေးညီ အပ်ဒိတ်လုပ်နိုင်သည်။ Client သည် ဤအကြောင်းကြားချက်များကို ကိုင်တွယ်ပြီး ပြသနိုင်ရမည်။
 
-### မည်သို့ လုပ်ဆောင်သည်
+### လေ့ကျင့်ခန်း- တောင်းဆိုချက်နှင့် သက်ဆိုင်သော တိုးတက်မှုကို လက်ခံရယူခြင်း
 
-မူလရလဒ်ကို တစ်ခုတည်းသော response အဖြစ် ပေးပို့သေးဆဲဖြစ်သည်။ သို့သော် တိုးတက်မှုနှင့် အခြား သတင်းပို့ချက်များကို စီမံကိန်းလုပ်ဆောင်ချိန်တွင် သီးခြား message များအနေဖြင့် ပေးပို့၍ client ကို အချိန်နောက်ကျမှုမရှိဘဲ သတင်းပို့နိုင်သည်။ client သည် သတင်းပို့ချက်များကို လက်ခံပြသနိုင်ရမည်။
+စတင်ပါ [စက်တွင်း Python server](./solution/python/README.md)။ ဤ client သည်
+သိမ်းဆည်းထားသော `process_files` ကိရိယာကို အသုံးပြုပြီး လက်ရှိသတ်မှတ်ချက်ကို ပြင်ပ
+host လုပ်ထားသော ဝန်ဆောင်မှုတစ်ခုက ပံ့ပိုးမည်ဟု မယူဆပါ။ ဒေတာသည် loopback ပြင်ပသို့ မထွက်ပါ။
 
-## Notification ဆိုတာဘာလဲ?
+CPython 3.13.17 နှင့် virtual environment ကို ဖွင့်ထားပြီးနောက် SDK ကို ထည့်သွင်းပါ-
 
-"Notification" ဟူသော စကားလုံးကို MCP context တွင် ဘာလဲ ဆိုတာ ရှင်းပြပါမည်။
-
-Notification သည် ရေရှည် တာဝန်ရှိ ဆက်လက်လုပ်ဆောင်မှုအတွင်း တိုးတက်မှု၊ နေရာအခြေအနေ သို့မဟုတ် အခြားဖြစ်ရပ်များ အကြောင်း server မှ client ထံ ပို့သော message တစ်ခုဖြစ်သည်။ Notification များက transparency နှင့် အသုံးပြုသူ အတွေ့အကြုံကို တိုးတက်စေသည်။
-
-ဥပမာ - client တစ်ခုသည် server နှင့် ပထမဆုံး handshake ပြုလုပ်ပြီးနောက် notification တစ်ခု ပေးပို့ရမည်။
-
-Notification များသည် JSON message အဖြစ် အောက်ပါအတိုင်း ဖြစ်နိုင်သည်။
-
-```json
-{
-  jsonrpc: "2.0";
-  method: string;
-  params?: {
-    [key: string]: unknown;
-  };
-}
+```sh
+python -m pip install "mcp==2.3.0"
 ```
 
-Notifications သည် MCP တွင် ["Logging"](https://modelcontextprotocol.io/specification/draft/server/utilities/logging) ဟု ခေါ်သော ခေါင်းစဉ်တစ်ခုအောက် ဖြစ်သည်။
+ဤအမည်ဖြင့် သိမ်းဆည်းပါ `progress_client.py` ပြီးနောက် လုပ်ဆောင်ပါ `python progress_client.py`:
 
-> **မှတ်ချက်:** `2026-07-28` MCP specification release candidate မှ logging primitive ကို stdio transport များအတွက် `stderr` နှင့် ဖွဲ့စည်းထားသော observability အတွက် OpenTelemetry ဖြင့် အစားထိုးပြီး deprecated လုပ်သည်။ Logging သည် `2025-11-25` နှင့် တရားဝင် deprecated ပြောင်းလဲမှု အနည်းဆုံး တစ်နှစ်ကြာဆက်လက် အလုပ်လုပ်မည်။ အသေးစိတ်အတွက် [What's Changing in MCP: The 2026-07-28 Release Candidate](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md) ကို ကြည့်ပါ။
+```python
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
 
-Logging ကို လုပ်ဆောင်နိုင်ရန် server သည် အောက်ပါအတိုင်း feature/capability အဖြစ် ဖွင့်ထားရမည်။
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
+
+
+async def main() -> None:
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+တိုးတက်မှု အဆင့်ဆင့်မြင့်တက်သည့် အပ်ဒိတ်သုံးခုနောက်တွင် ဖိုင်ရလဒ်အပြည့်အစုံကို မျှော်လင့်ပါ။
+ဤ script သည် `is_error` ကို စစ်ဆေးသည်။ HTTP အောင်မြင်သော်လည်း ကိရိယာတစ်ခု အမှားဖြစ်နိုင်သောကြောင့် ဖြစ်သည်။
+တိုးတက်မှုသည် ဤ POST တုံ့ပြန်မှုနှင့် သက်ဆိုင်သည်။ ဆက်လက်တည်ရှိသော protocol session၊
+သီးခြား GET stream သို့မဟုတ် session identifier မလိုအပ်ပါ။
+
+## အကြောင်းကြားချက်ဆိုသည်မှာ အဘယ်နည်း။
+
+“အကြောင်းကြားချက်” ဟု ဆိုခဲ့သည်။ MCP အခြေအနေတွင် ၎င်းသည် ဘာကိုဆိုလိုသနည်း။
+
+အကြောင်းကြားချက်သည် `id` မပါဝင်သည့် JSON-RPC မက်ဆေ့ချ်ဖြစ်ပြီး
+တုံ့ပြန်မှုကိုလည်း လက်ခံရရှိခြင်း မရှိပါ။ MCP သည် တိုးတက်မှု၊ ပယ်ဖျက်မှုနှင့်
+အခြား တစ်ဖက်သို့သာ ပေးပို့သည့် ဖြစ်ရပ်များအတွက် အကြောင်းကြားချက်များကို အသုံးပြုသည်။
+
+MCP `2026-07-28` တွင် စတင်သတ်မှတ်မှု handshake သို့မဟုတ်
+`notifications/initialized`မရှိပါ။ SDK သည် တောင်းဆိုချက် metadata ကို သီးခြားပေးပို့သည်
+လုပ်ဆောင်မှုတစ်ခုချင်းစီတွင်။
+
+JSON မက်ဆေ့ချ်အဖြစ် အကြောင်းကြားချက်တစ်ခုသည် အောက်ပါအတိုင်း ဖြစ်သည်-
 
 ```json
 {
-  "capabilities": {
-    "logging": {}
+  "jsonrpc": "2.0",
+  "method": "notifications/progress",
+  "params": {
+    "progressToken": "request-42",
+    "progress": 1,
+    "total": 3,
+    "message": "Processed file 1"
   }
 }
 ```
 
-> [!NOTE]
-> အသုံးပြုမည့် SDK အပေါ် မူတည်၍ logging သည် ပုံမှန်အားဖြင့် အလိုအလျောက် ဖွင့်ထားနိုင်ပါသည် သို့မဟုတ် server configuration တွင် ထိထိရောက်ရောက် ဖွင့်ရပါမည်။
+စတင်သည့် တောင်းဆိုချက်၏ metadata တွင် client က တိုးတက်မှု token ကို ပေးသည်။
+token များကို ကိုယ်တိုင်တည်ဆောက်မည့်အစား SDK တိုးတက်မှု callback များကို အသုံးပြုပါ။
+တိုးတက်မှုသည် အပြင်ဘက်သီးခြား channel တစ်ခု မဟုတ်ပါ။ လက်ရှိတောင်းဆိုချက်နှင့် သက်ဆိုင်သည်။
+စစ်ဆေးရှာဖွေရန် stdio တွင် stderr ကို အသုံးပြုပါ၊ သို့မဟုတ်
+ကန့်ကွက်သတ်မှတ်ထားသော protocol Logging လုပ်ဆောင်ချက်အစား OpenTelemetry ကဲ့သို့ ဖွဲ့စည်းပုံကျသော စောင့်ကြည့်လေ့လာမှုကို အသုံးပြုပါ။
 
-Notification များအမျိုးအစား များကွဲပြားသည်။
+## MCP တွင် အကြောင်းကြားချက်များကို အကောင်အထည်ဖော်ခြင်း
 
-| အဆင့်      | ဖော်ပြချက်                      | ဥပမာအသုံးပြုမှု               |
-|------------|------------------------------|--------------------------------|
-| debug      | အသေးစိတ် debugging အချက်အလက်များ  | function ဝင်/ထွက် နေရာများ     |
-| info       | အထွေထွေ သတင်းအချက်အလက် မက်ဆေ့များ | လုပ်ငန်း တိုးတက်မှု အပ်ဒိတ်များ  |
-| notice     | သာမာန် သို့မဟုတ် အဓိက ဖြစ်ရပ်များ   | ပြင်ဆင်မှု အပြောင်းအလဲများ        |
-| warning    | သတိပေးချက် အခြေနေများ            | အသုံးမပြုသင့် feature များကို အသုံးပြုခြင်း |
-| error      | အမှား လုပ်ဆောင်မှုများ             | လုပ်ငန်း မအောင်မြင်မှုများ        |
-| critical   | အရေးပေါ် အခြေအနေများ             | စနစ် အစိတ်အပိုင်း မအောင်မြင်မှုများ  |
-| alert      | ယခုခဏ လုပ်ဆောင်ရမည့် အချက်များ     | ဒေတာ ပျက်စီးမှု တွေ့ရှိခြင်း    |
-| emergency  | စနစ် မသုံးနိုင်ဖြစ်နေသည်             | စနစ် တစ်ခုလုံး ပျက်စီးမှု       |
+MCP တွင် အကြောင်းကြားချက်များကို အကောင်အထည်ဖော်ရန် အချိန်နှင့်တပြေးညီ အပ်ဒိတ်များကို ကိုင်တွယ်နိုင်သည့် server နှင့် client နှစ်ဖက်စလုံးကို ပြင်ဆင်ရမည်။ ယင်းကြောင့် အချိန်ကြာမြင့်သော လုပ်ဆောင်မှုများအတွင်း အက်ပလီကေးရှင်းက အသုံးပြုသူများကို ချက်ချင်းတုံ့ပြန်ချက် ပေးနိုင်သည်။
 
-## MCP တွင် Notification အကောင်အထည်ဖော်ခြင်း
+### Server ဘက်- အကြောင်းကြားချက်များ ပေးပို့ခြင်း
 
-MCP တွင် notification များကို ဖန်တီးရန် server နှင့် client အပိုင်းနှစ်ခုလုံးကို စီမံဆောင်ရွက်ရမည်၊ ၎င်းက application ကို ရေရှည်လုပ်ဆောင်စဉ်များအတွင်း အသုံးပြုသူများအား ချက်ချင်း တုံ့ပြန်မှု ပေးနိုင်စေသည်။
-
-### Server အပိုင်း - Notification ပေးပို့ခြင်း
-
-server အပိုင်းမှစတင်ပါ။ MCP တွင် tools များကို တောင်းဆိုမှုများ လုပ်ဆောင်နေစဉ် notification ပို့နိုင်စေရန် စီမံထားသည်။ Server သည် context မူရင်း (ပုံမှန်အားဖြင့် `ctx`) ကို အသုံးပြုပြီး client သို့ မက်ဆေ့ပို့သည်။
+Server ဘက်မှ စကြပါစို့။ MCP တွင် တောင်းဆိုချက်များကို လုပ်ဆောင်နေစဉ် အကြောင်းကြားချက်များ ပေးပို့နိုင်သော ကိရိယာများကို သတ်မှတ်နိုင်သည်။ Server သည် context object ကို အသုံးပြု၍ (ပုံမှန်အားဖြင့် `ctx`) client ထံသို့ မက်ဆေ့ချ်များ ပေးပို့သည်။
 
 #### Python
 
 ```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    await ctx.info("Processing file 1/3...")
-    await ctx.info("Processing file 2/3...")
-    await ctx.info("Processing file 3/3...")
-    return TextContent(type="text", text=f"Done: {message}")
+from mcp.server.mcpserver import Context
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
 ```
 
-ယခင် ဥပမာတွင် `process_files` tool သည် ဖိုင်တစ်ခုစီကို လုပ်ဆောင်သိမ်းဆည်းသည့်အချိန် client သို့ notification သုံးချက် ပို့သည်။ `ctx.info()` နည်းလမ်းအား သတင်းအချက်အလက် message ပို့ရာတွင် အသုံးပြုသည်။
+ဤ `process_files` ကိရိယာသည် ဖိုင်များကို လုပ်ဆောင်နေစဉ် တိုးတက်မှုကို အစီရင်ခံသည်။
+`ctx.report_progress(...)` သည် `notifications/progress`ကို ပေးပို့ပြီး၊ ၎င်းသည်
+ကန့်ကွက်သတ်မှတ်ထားသော logging callback ကို အသုံးမပြုပါ။
 
-ထို့အပြင် notification ရစေရန် server သည် streaming transport (ဥပမာ `streamable-http`) ကို အသုံးပြုရမည်။ client သည် notification မက်ဆေ့တွေကို တုံ့ပြန်နိုင်ရန် message handler တည်ဆောက်ရမည်။ Streaming transport ကို အသုံးပြုရန် server ကို အောက်ပါအတိုင်း ပြင်ဆင်နိုင်သည်။
+တိုးတက်မှုအတွက် HTTP တုံ့ပြန်မှု streaming ကို ဖွင့်ထားပြီး
+`progress_callback` ကိရိယာကို ခေါ်သည့်အခါ ပေးပါ။ သိမ်းဆည်းထားသော server ကို အောက်ပါအတိုင်း လုပ်ဆောင်သည်-
 
 ```python
-mcp.run(transport="streamable-http")
+# app was built with stateless_http=True and Host/Origin checks.
+import uvicorn
+uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
 #### .NET
 
 ```csharp
-[Tool("A tool that sends progress notifications")]
-public async Task<TextContent> ProcessFiles(string message, ToolContext ctx)
+using System.ComponentModel;
+using ModelContextProtocol;
+using ModelContextProtocol.Server;
+
+[McpServerToolType]
+public sealed class FileTools
 {
-    await ctx.Info("Processing file 1/3...");
-    await ctx.Info("Processing file 2/3...");
-    await ctx.Info("Processing file 3/3...");
-    return new TextContent
+    [McpServerTool, Description("A tool that sends progress notifications")]
+    public static async Task<string> ProcessFiles(
+        string message,
+        IProgress<ProgressNotificationValue> progress,
+        CancellationToken cancellationToken)
     {
-        Type = "text",
-        Text = $"Done: {message}"
-    };
+        for (int i = 1; i <= 3; i++)
+        {
+            progress.Report(new ProgressNotificationValue
+            {
+                Progress = i,
+                Total = 3,
+                Message = $"Processing file {i}/3..."
+            });
+            await Task.Delay(500, cancellationToken);
+        }
+
+        return $"Done: {message}";
+    }
 }
 ```
 
-.NET ဥပမာတွင် `ProcessFiles` tool ကို `Tool` attribute ဖြင့် အမှတ်အသားပြုထားပြီး ဖိုင်တစ်ခုစီ တိတိကျကျ ဆောင်ရွက်သည့်အခါ client သို့ notification သုံးချက် ပေးပို့သည်။ `ctx.Info()` သည် သတင်းအချက်အလက် မက်ဆေ့ ပို့ရန် အသုံးပြုသည်။
+ဤ .NET ဥပမာတွင် `ProcessFiles` ကိရိယာကို `[McpServerTool]` attribute ဖြင့် အမှတ်အသားပြုထားပြီး ဖိုင်တစ်ခုချင်းစီကို လုပ်ဆောင်စဉ် client ထံ တိုးတက်မှုအကြောင်းကြားချက် သုံးခု ပေးပို့သည်။ SDK သည် `IProgress<ProgressNotificationValue>` ပါရာမီတာကို အလိုအလျောက် ထည့်သွင်းပေးသည် (၎င်းသည် ကိရိယာ၏ input schema တွင် မပါဝင်ပါ)နှင့် `progress.Report(...)` ခေါ်ဆိုမှုတစ်ခုစီသည် client ထံသို့ `notifications/progress` မက်ဆေ့ချ်တစ်ခု ပေးပို့သည်။
 
-.NET MCP server တွင် notification များ ဖွင့်ရန် streaming transport ကို အသုံးပြု ပါရန် သေချာစေရန်။
+.NET MCP server တွင် အကြောင်းကြားချက်များကို ဖွင့်ရန်၊ `ModelContextProtocol.AspNetCore` package မှ Streamable HTTP သယ်ယူပို့ဆောင်ရေးကို အသုံးပြုနေကြောင်း သေချာပါစေ-
 
 ```csharp
-var builder = McpBuilder.Create();
-await builder
-    .UseStreamableHttp() // Enable streamable HTTP transport
-    .Build()
-    .RunAsync();
+var builder = WebApplication.CreateBuilder(args);
+builder.Configuration["AllowedHosts"] = "localhost;127.0.0.1;[::1]";
+builder.WebHost.UseUrls("http://127.0.0.1:5000");
+
+builder.Services
+    .AddMcpServer()
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithTools<FileTools>();
+
+var app = builder.Build();
+app.Use(async (context, next) =>
+{
+    var origin = context.Request.Headers.Origin;
+    if (origin.Count > 0 &&
+        (origin.Count != 1 || !string.Equals(origin[0],
+            $"{context.Request.Scheme}://{context.Request.Host}", StringComparison.OrdinalIgnoreCase)))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+    await next(context);
+});
+app.MapMcp("/mcp");
+app.Run();
 ```
 
-### Client အပိုင်း - Notification လက်ခံခြင်း
+### Client ဘက်- အကြောင်းကြားချက်များကို လက်ခံရယူခြင်း
 
-client သည် ရောက်ရှိသော notification မက်ဆေ့များ အား လက်ခံပြီး ပြသနိုင်ရန် message handler တည်ဆောက်ရမည်။
+Client သည် ရောက်လာသော အကြောင်းကြားချက်များကို စီမံပြီး ပြသရန် မက်ဆေ့ချ်ကိုင်တွယ်သူတစ်ခု အကောင်အထည်ဖော်ရမည်။
 
 #### Python
 
-```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
-
-async with ClientSession(
-   read_stream, 
-   write_stream,
-   logging_callback=logging_collector,
-   message_handler=message_handler,
-) as session:
-```
-
-ယခင် code တွင် `message_handler` function သည် လက်ရှိ message တစ်ခုသည် notification ဖြစ်သည်ကို စစ်ဆေးကာ ဖြစ်ပါက ထုတ်ပြန်သည်။ မဟုတ်လျှင် မူရင်း server message အဖြစ် စီမံသည်။ ClientSession ကို `message_handler` ဖြင့် စတင်ထားသည်ကို သိရှိရန်။
+တွင် [လေ့ကျင့်ခန်း client](#exercise-consume-request-scoped-progress),
+`show_progress` သည် ခေါ်ဆိုမှု၏ တိုးတက်မှုကို ကိုင်တွယ်သည်။ ရှင်းလင်းစွာ wire discovery လုပ်ခြင်းဖြင့်
+မလုပ်မီ server ၏ စွမ်းဆောင်ရည်များကို ထည့်သွင်းသတ်မှတ်သည် `call_tool`။ SDK သည် အပ်ဒိတ်များကို
+စတင်သည့် တောင်းဆိုချက်နှင့် ချိတ်ဆက်ပေးသည်။
 
 #### .NET
 
 ```csharp
-// Define a message handler
-void MessageHandler(IJsonRpcMessage message)
+using ModelContextProtocol;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+
+var transport = new HttpClientTransport(new()
 {
-    if (message is ServerNotification notification)
-    {
-        Console.WriteLine($"NOTIFICATION: {notification}");
-    }
-    else
-    {
-        Console.WriteLine($"SERVER MESSAGE: {message}");
-    }
-}
+    Endpoint = new Uri("http://127.0.0.1:5000/mcp")
+});
 
-// Create and use a client session with the message handler
-var clientOptions = new ClientSessionOptions
-{
-    MessageHandler = MessageHandler,
-    LoggingCallback = (level, message) => Console.WriteLine($"[{level}] {message}")
-};
+await using var client = await McpClient.CreateAsync(transport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 
-using var client = new ClientSession(readStream, writeStream, clientOptions);
-await client.InitializeAsync();
+// Handle progress notifications as they arrive
+var progress = new Progress<ProgressNotificationValue>(p =>
+    Console.WriteLine($"NOTIFICATION: {p.Progress}/{p.Total} {p.Message}"));
 
-// Now the client will process notifications through the MessageHandler
+var result = await client.CallToolAsync(
+    "process_files",
+    new Dictionary<string, object?> { ["message"] = "hello" },
+    progress);
+
+Console.WriteLine(result.Content.OfType<TextContentBlock>().First().Text);
 ```
 
-.NET ဥပမာတွင် `MessageHandler` function သည် incoming message ကို notification ဖြစ်/မဖြစ် စစ်ဆေးကာ ဖေါ်ပြသည်။ မဟုတ်ပါက server message အဖြစ် လုပ်ဆောင်သည်။ `ClientSession` ကို `ClientSessionOptions` ဖြင့် message handler ဖြင့် စတင်ထားသည်။
+ဤ .NET ဥပမာတွင် client သည် `IProgress<ProgressNotificationValue>`
+ကိုင်တွယ်သူတစ်ခုကို `CallToolAsync`သို့ ပေးပို့သည်။ SDK သည် တောင်းဆိုချက်တွင် တိုးတက်မှု token ကို ထည့်သွင်းပေးပြီး
+ကိုက်ညီသော `notifications/progress` မက်ဆေ့ချ်များကို ထိုကိုင်တွယ်သူထံ ပို့ဆောင်ပေးသည်။
+Callback များကို စီစဉ်လုပ်ဆောင်ပုံသည် အထွက်ပြသသည့်အချိန်အပေါ် သက်ရောက်နိုင်သည်။ အခြားအကြောင်းကြားချက်
+အမျိုးအစားများအတွက် `client.RegisterNotificationHandler(...)`.
 
-Notification များ ဖွင့်ရန် server သည် streaming transport (ဥပမာ `streamable-http`) ကို အသုံးပြုရမည်ဟု သေချာစေရန် ရှိသည်။ Client သည် notification မက်ဆေ့များကို စီမံရာတွင် message handler လည်း ပါဝင်ရမည်။
+နှင့်အတူ ကိုင်တွယ်သူတစ်ခုကို မှတ်ပုံတင်နိုင်သည်။ Streamable HTTP အတွက် တုံ့ပြန်မှု streaming ကို ဖွင့်ထားပြီး တောင်းဆိုချက်တွင် တိုးတက်မှု
+callback တစ်ခု ပေးပါ။ stdio တွင်လည်း အကြောင်းကြားချက်များကို ပံ့ပိုးသည်။
 
-## တိုးတက်မှု Notification များနှင့် ဖြစ်ပေါ်ပုံများ
+## တိုးတက်မှုအကြောင်းကြားချက်များနှင့် အသုံးချမှုအခြေအနေများ
 
-ဤအပိုင်းတွင် MCP တွင် တိုးတက်မှု notification များဆိုသည့် အဓိပ္ပာယ်၊ ထိရောက်မှုနှင့် Streamable HTTP ဖြင့် အကောင်အထည်ဖော်နည်းကို ရှင်းလင်းပြသသည်။ သင်၏နားလည်မှုကို ခိုင်မာစေရန် လက်တွေ့ကိစ္စတစ်ခုပါ ပါဝင်သည်။
+ဤအပိုင်းတွင် MCP ၏ တိုးတက်မှုအကြောင်းကြားချက် အယူအဆ၊ ၎င်းတို့၏ အရေးပါမှုနှင့် Streamable HTTP ကို အသုံးပြု၍ အကောင်အထည်ဖော်ပုံတို့ကို ရှင်းပြထားသည်။ နားလည်မှုကို အားဖြည့်ရန် လက်တွေ့လုပ်ငန်းတာဝန်တစ်ခုလည်း ပါဝင်သည်။
 
-တိုးတက်မှု notification များသည် ရေရှည်လုပ်ဆောင်နေစဉ် server မှ client ကို အချိန်နောက်ကျမှုမရှိဘဲ လက်ရှိ အခြေအနေကို သတင်းပေးသော message များဖြစ်သည်။ စုစုပေါင်းလုပ်ဆောင်မှု ပြီးစီးမှ စောင့်ဆိုင်းခြင်းမရှိဘဲ လည်ပတ်မှုတွင် client ကို သတင်းပေးသည်။ ၎င်းကနေ transparency, အသုံးပြုသူ အတွေ့အကြုံ နှင့် debug လုပ်ခြင်း လွယ်ကူမှု တိုးတက်စေသည်။
+တိုးတက်မှုအကြောင်းကြားချက်များသည် အချိန်ကြာမြင့်သော လုပ်ဆောင်မှုများအတွင်း server မှ client ထံ ပေးပို့သည့် အချိန်နှင့်တပြေးညီ မက်ဆေ့ချ်များဖြစ်သည်။ လုပ်ငန်းစဉ်တစ်ခုလုံး ပြီးဆုံးသည်အထိ စောင့်နေမည့်အစား server သည် လက်ရှိအခြေအနေကို client ထံ အပ်ဒိတ်ပေးနေသည်။ ယင်းက ပွင့်လင်းမြင်သာမှုနှင့် အသုံးပြုသူအတွေ့အကြုံကို မြှင့်တင်ပေးပြီး အမှားရှာဖွေရန် ပိုမိုလွယ်ကူစေသည်။
 
 **ဥပမာ:**
 
@@ -408,144 +510,129 @@ Notification များ ဖွင့်ရန် server သည် streaming tr
 
 ```
 
-### တိုးတက်မှု Notification များကို ဘာကြောင့် အသုံးပြုသနည်း?
+### တိုးတက်မှုအကြောင်းကြားချက်များကို အကောင်အထည်ဖော်ပုံ
 
-တိုးတက်မှု notification များသည် အောက်ပါအကြောင်းအရင်းများကြောင့် အရေးကြီးသည်။
+MCP တွင် တိုးတက်မှုအကြောင်းကြားချက်များကို အောက်ပါအတိုင်း အကောင်အထည်ဖော်နိုင်သည်-
 
-- **အသုံးပြုသူ အတွေ့အကြုံ ကောင်းမွန်စေခြင်း:** တိုးတက်ဖြစ်စဉ်အတိုင်း အသုံးပြုသူများ ထောက်ထားကြည့်နိုင်သည်။
-- **အချိန်နောက်ကျမှုမရှိသော တုံ့ပြန်မှု:** client တွင် တိုးတက်မှုရေးဇယား သို့မဟုတ် စာရင်းများ ပြသနိုင်ပြီး အက်ပလီကေးရှင်း ကို တုံ့ပြန်မှုရှိစေသည်။
-- **debug နှင့် မျှဝေရေး လွယ်ကူစေခြင်း:** ဖွံ့ဖြိုးသူများနှင့် အသုံးပြုသူများသည် လုပ်ဆောင်မှု ဘယ်နေရာတွင် အဆင်မပြေ သို့မဟုတ် ရပ်တန့်နေသည် ကြည့်ရှုနိုင်သည်။
+- **Server ဘက်တွင်:** ကို အသုံးပြု၍ `ctx.report_progress(progress, total, message)` အဖြစ်
+  အရာတစ်ခုချင်းစီကို လုပ်ဆောင်စဉ်၊ နောက်ဆုံးရလဒ်ကို မပြန်မီ ပေးပို့ပါ။
+- **Client ဘက်တွင်:** ရောက်လာသည့်အခါ အကြောင်းကြားချက်များကို နားထောင်ပြီး ပြသသည့် မက်ဆေ့ချ်ကိုင်တွယ်သူကို အကောင်အထည်ဖော်ပါ။ ဤကိုင်တွယ်သူသည် အကြောင်းကြားချက်များနှင့် နောက်ဆုံးရလဒ်တို့ကို ခွဲခြားပေးသည်။
 
-### တိုးတက်မှု Notification များ ကို မည်သည့်ပုံစံဖြင့် ဖန်တီးရမည်
+ဤ [လေ့ကျင့်ခန်း](#exercise-consume-request-scoped-progress) တွင် အပြည့်အစုံပါဝင်သော
+Python client နှင့် ၎င်း၏ server သို့ လင့်ခ်များ ပါဝင်သည်။
 
-MCP တွင် တိုးတက်မှု notification များ အောက်ပါအတိုင်း ဖန်တီးနိုင်သည်-
+## လုံခြုံရေးဆိုင်ရာ ထည့်သွင်းစဉ်းစားချက်များ
 
-- **Server ပိုင်းတွင်:** `ctx.info()` သို့ `ctx.log()` ကို အသုံးပြု၍ ပိုစတာ (items) တစ်ခုချင်းစီရေးစဉ် သတင်းပို့ရန်။ ၎င်းသည် မူလရလဒ် ပြီးစီးခင် client ကို သတင်းပို့ခြင်း။
-- **Client ပိုင်းတွင်:** အသိပေးချက်များ လက်ခံပြီး ပြသနိုင်ရန် message handler တည်ဆောက်ရန်။ handler သည် notification မက်ဆေ့များနှင့် နောက်ဆုံးရလဒ်ကို ခွဲခြားစီမံသည်။
+အထူးသဖြင့် MCP တွင် Streamable HTTP ကဲ့သို့ HTTP အခြေပြု သယ်ယူပို့ဆောင်ရေးကို အသုံးပြုသောအခါ server တစ်ခုခုကို အကောင်အထည်ဖော်ရာတွင် လုံခြုံရေးသည် အဓိကဦးစားပေး ဖြစ်သင့်သည်။
 
-**Server ဥပမာ:**
+HTTP အခြေပြု သယ်ယူပို့ဆောင်ရေးကို အသုံးပြုသည့် MCP server များကို အကောင်အထည်ဖော်ရာတွင် လုံခြုံရေးသည် အရေးအကြီးဆုံးဖြစ်လာပြီး တိုက်ခိုက်နိုင်သည့် နေရာများနှင့် ကာကွယ်ရေးနည်းလမ်းများစွာကို ဂရုတစိုက် ထည့်သွင်းစဉ်းစားရန် လိုအပ်သည်။
 
+### ခြုံငုံသုံးသပ်ချက်
 
-#### Python
+MCP server များကို HTTP မှတစ်ဆင့် ဖွင့်လှစ်ပေးရာတွင် လုံခြုံရေးသည် အလွန်အရေးကြီးသည်။ Streamable HTTP သည် တိုက်ခိုက်နိုင်သည့် မျက်နှာပြင်အသစ်များကို ဖြစ်ပေါ်စေပြီး ဂရုတစိုက် ပြင်ဆင်သတ်မှတ်ရန် လိုအပ်သည်။
 
-```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    for i in range(1, 11):
-        await ctx.info(f"Processing document {i}/10")
-    await ctx.info("Processing complete!")
-    return TextContent(type="text", text=f"Done: {message}")
-```
+အဓိက လုံခြုံရေးဆိုင်ရာ ထည့်သွင်းစဉ်းစားချက်အချို့မှာ-
 
-**Client Example:**
+- **Host နှင့် Origin စစ်ဆေးအတည်ပြုခြင်း**: HTTP host နှင့် လိုအပ်သည့် `Origin`
+  ခေါင်းစီးကို သယ်ယူပို့ဆောင်ရေးသတ်မှတ်ချက်အတိုင်း စစ်ဆေးအတည်ပြုခြင်းဖြင့် DNS rebinding ကို ကာကွယ်ရန် ကူညီနိုင်သည်။
+  Origin စစ်ဆေးခြင်းသည် အထောက်အထားအတည်ပြုခြင်း မဟုတ်ပါ။ browser မဟုတ်သော client များသည် ထိုခေါင်းစီးကို ချန်လှပ်နိုင်သည်။
+- **Loopback ချိတ်ဆက်မှု**: စက်တွင်းဖွံ့ဖြိုးရေးအတွက် loopback လိပ်စာတစ်ခုနှင့် ချိတ်ဆက်ပါ
+  ကဲ့သို့သော `127.0.0.1` လိပ်စာကို အသုံးပြုပြီး အများသုံး interface တစ်ခုနှင့် မချိတ်ဆက်ပါနှင့်။
+- **အထောက်အထားအတည်ပြုခြင်း**: အထောက်အထားအတည်ပြုခြင်းကို အကောင်အထည်ဖော်ပါ (ဥပမာ- API key များ၊ OAuth) ထုတ်လုပ်ရေးဖြန့်ချိမှုများအတွက်။
+- **CORS**: Cross-Origin Resource Sharing ကို ပြင်ဆင်သတ်မှတ်ပါ (CORS) ဝင်ရောက်အသုံးပြုမှုကို ကန့်သတ်ရန် မူဝါဒများ။
+- **HTTPS**: ထုတ်လုပ်ရေးတွင် သွားလာမှုကို စာဝှက်ရန် HTTPS ကို အသုံးပြုပါ။
 
-#### Python
+### အကောင်းဆုံး လုပ်ဆောင်နည်းများ
 
-```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
-```
+ထို့အပြင် MCP streaming server တွင် လုံခြုံရေးကို အကောင်အထည်ဖော်ရာ၌ လိုက်နာသင့်သည့် အကောင်းဆုံး လုပ်ဆောင်နည်းအချို့မှာ-
 
-## လုံခြုံရေး စဉ်းစားချက်များ
-
-Server များကို အကောင်အထည်ဖော်ရာတွင်၊ အထူးသဖြင့် MCP တွင် Streamable HTTP ကဲ့သို့သော HTTP အခြေပြု ပို့ဆောင်မှုများကို အသုံးပြုသောအခါ လုံခြုံရေးသည် ထိပ်တန်း ဦးစားပေးမှုဖြစ်ရမည်။
-
-MCP server များကို HTTP အခြေပြု ပို့ဆောင်မှုဖြင့် အကောင်အထည်ဖော်သောအခါ၊ လုံခြုံရေးသည် အလွန်အရေးကြီးပြီး ရာရှည် တိုက်ခိုက်မှုများနှင့် ကာကွယ်ရေး မက်ခရိုနစ်များကို ဂရုစိုက်ရန် လိုအပ်သည်။
-
-### အကျဉ်းချုပ်
-
-MCP server များကို HTTP မှတဆင့် ဖော်ပြသောအခါ လုံခြုံရေးသည် အရေးပါသည်။ Streamable HTTP သည် အသစ်သော တိုက်ခိုက်နိုင်သည့် နေရာများကို မိတ်ဆက်ပေးပြီး မျှတသော သတ်မှတ်ချက်များလိုအပ်သည်။
-
-ဤမှာ အဓိက လုံခြုံရေး စဉ်းစားချက်များအနည်းငယ်ဖြစ်ပါသည်-
-
-- **Origin Header စစ်ဆေးခြင်း**: DNS rebinding တိုက်ခိုက်မှုများကို ကာကွယ်ရန် `Origin` header ကို အမြဲစစ်ဆေးပါ။
-- **Localhost Binding**: ဒေသခံဖွံ့ဖြိုးတိုးတက်မှုအတွက် server များကို `localhost` သို့ ပိတ်ဆို့၍ လူအများအပေါ် ရှိသော အင်တာနက်မှ ခွဲထွက်ခြင်းမှ ကာကွယ်ပါ။
-- **Authentication**: ထုတ်လုပ်မှု သို့သွင်းမှုများအတွက် authentication (ဥပမာ၊ API keys, OAuth) ကို အကောင်အထည်ဖော်ပါ။
-- **CORS**: ခြားနားသော Origin များမှ အသုံးပြုမှုကို ကန့်သတ်ရန် Cross-Origin Resource Sharing (CORS) မှတ်တမ်းပေါင်းမှုများ စီစဉ်ပါ။
-- **HTTPS**: မူပိုင်ရုံတွင် HTTPS ကို အသုံးပြုပြီး သယ်ယူပို့ဆောင်မှုများကို စာလုံးကူးဒေတာဖြင့် လုံခြုံစေပါ။
-
-### ကောင်းမွန်သော အလေ့အကျင်းများ
-
-ထို့ပြင် MCP streaming server တွင် လုံခြုံရေးဆိုင်ရာ အကောင်အထည်ဖော်ရာတွင် လိုက်နာသင့်သည့် အကောင်းဆုံး အလေ့အကျင့်များမှာ -
-
-- ထိုက်တန်မှုမရှိသော မဟုတ်သော တောင်းဆိုမှုများကို မယုံကြည်ပါနှင့်။
-- လက်လှမ်းမမီမှု နှင့် အမှားများကို မှတ်တမ်းတင်စောင့်ကြည့်ပါ။
-- လုံခြုံရေးအားထိခိုက်မှုများကို patches ဖြင့် ပြင်ဆင်ရန် ရေတိုင်း dependency များကို နေ့စဉ် update လုပ်ပါ။
+- ဝင်လာသော တောင်းဆိုချက်များကို စစ်ဆေးအတည်မပြုဘဲ မယုံကြည်ပါနှင့်။
+- အထောက်အထားများ သို့မဟုတ် အထိခိုက်မခံသော ထည့်သွင်းဒေတာများကို မှတ်တမ်းမတင်ဘဲ ဝင်ရောက်အသုံးပြုမှုနှင့် အမှားများကို စောင့်ကြည့်ပါ။
+- လုံခြုံရေးအားနည်းချက်များကို ပြင်ဆင်ရန် မှီခိုမှုများကို ပုံမှန် အပ်ဒိတ်လုပ်ပါ။
 
 ### စိန်ခေါ်မှုများ
 
-MCP streaming server များတွင် လုံခြုံရေး များကို အကောင်အထည်ဖော်ရာတွင် ကြုံတွေ့ရမည့် စိန်ခေါ်မှုများမှာ -
+MCP streaming server များတွင် လုံခြုံရေးကို အကောင်အထည်ဖော်ရာ၌ အောက်ပါ စိန်ခေါ်မှုအချို့ကို ကြုံတွေ့ရမည်-
 
-- လုံခြုံရေးနှင့် ဖွံ့ဖြိုးတိုးတက်ရေး လွယ်ကူမှုပြသာနာ များကို ထိန်းညှိခြင်း
-- ဖြည့်ဆည်းသော client ပတ်ဝန်းကျင် များနှင့် လိုက်ဖက်မှုကို သေချာစေရန်
-
+- လုံခြုံရေးနှင့် ဖွံ့ဖြိုးရေးလွယ်ကူမှုတို့အကြား ချိန်ညှိခြင်း
+- client ပတ်ဝန်းကျင်အမျိုးမျိုးနှင့် ကိုက်ညီမှုရှိစေခြင်း
 
 ## SSE မှ Streamable HTTP သို့ အဆင့်မြှင့်ခြင်း
 
-လက်ရှိ Server-Sent Events (SSE) ကို အသုံးပြုနေသော အက်ပလီကေးရှင်းများအတွက် Streamable HTTP သို့ အပြောင်းအလဲပြုလုပ်ခြင်းမှာ MCP အသုံးပြုမှုတွင် ပိုမိုတိုးတက်သော စွမ်းဆောင်ရည်များနှင့် ရေရှည် ထိန်းသိမ်းနိုင်မှုကို ပေးစွမ်းသည်။
+ယခင် HTTP+SSE သယ်ယူပို့ဆောင်ရေးနည်းလမ်းကို အသုံးပြုသော အက်ပ်များအတွက် Streamable
+HTTP။ Server-Sent Events (SSE) သည် Streamable HTTP အတွင်းရှိ တုံ့ပြန်မှုပုံစံတစ်ခုအဖြစ် ဆက်လက်ရှိနေသည်။
 
-### အဆင့်မြှင့်ရန် အကြောင်းရင်း
+### ဘာကြောင့် အဆင့်မြှင့်တင်သင့်သလဲ။
 
-SSE မှ Streamable HTTP သို့ အဆင့်မြှင့်ရန် အကြောင်းရင်းက -
+အဝေးမှ MCP ဆာဗာများအတွက် ခေတ်မီသော Streamable HTTP ကို အသုံးပြုပါ။ SSE သည်
+POST တုံ့ပြန်မှုတစ်ခုတွင် တိုးတက်မှုအခြေအနေကို ကုဒ်သွင်းပေးနိုင်ဆဲဖြစ်သည်။ ၎င်းသည် ကန့်ကွက်ထားသော သီးခြား
+HTTP+SSE သယ်ယူပို့ဆောင်ရေးနည်းလမ်း သို့မဟုတ် ပရိုတိုကောဆက်ရှင်ကို ဆက်လက်အသုံးပြုရန် အကြောင်းပြချက်မဟုတ်ပါ။
 
-- Streamable HTTP သည် SSE ထက် ပိုမို ကျယ်ပြန့်သော တိုးတက်မှု၊ လိုက်ဖက်မှုနှင့် ကြေငြာမှု ပံ့ပိုးမှုများ ပေးသည်။
-- MCP အသစ်များအတွက် အကြံပြုထားသော သယ်ယူပို့ဆောင်ရေးဖြစ်သည်။
+### ပြောင်းရွှေ့ခြင်း အဆင့်များ
 
-### ပြောင်းရွှေ့ရန် အဆင့်များ
+HTTP+SSE မှ Streamable HTTP သို့ ပြောင်းရွှေ့ပုံမှာ အောက်ပါအတိုင်းဖြစ်သည်။
 
-MCP applications များတွင် SSE မှ Streamable HTTP သို့ ပြောင်းရွှေ့ခြင်းအတွက် နည်းလမ်းများမှာ -
+- **ဆာဗာကို အပ်ဒိတ်လုပ်ပါ** စစ်ဆေးထားသော ဖြေရှင်းချက်တွင် ပြထားသည့် stateless HTTP app သို့ ပြောင်းပါ။
+- **ကလိုင်းယင့်ကို သတ်မှတ်ပါ** အောက်ပါအတိုင်း `2026-07-28` ဖြစ်အောင်လုပ်ပြီး အမှန်တကယ် ပံ့ပိုးနိုင်သော လုပ်ဆောင်ချက်များကို ရှာဖွေပါ။
+- **တိုးတက်မှု callback တစ်ခုကို ပူးတွဲပါ** ကြာရှည်လုပ်ဆောင်ရသော tool ခေါ်ဆိုမှုတစ်ခုစီတွင်။
+- **ဝါယာကြိုးပေါ်ရှိ စာချုပ်ကို စမ်းသပ်ပါ**: တောင်းဆိုမှု metadata၊ လမ်းကြောင်းသတ်မှတ်မှု ခေါင်းစီးများ၊ ရလဒ်အပြည့်အစုံ၊
+  ပံ့ပိုးမထားသော ဗားရှင်းအမှားများနှင့် Host/Origin စစ်ဆေးမှုများ။
 
-- **Server code ကို update** ပြုလုပ်၍ `mcp.run()` တွင် `transport="streamable-http"` ကို သတ်မှတ်ပါ။
-- **Client code ကို update** ပြုလုပ်၍ SSE client အစား `streamablehttp_client` ကို အသုံးပြုပါ။
-- **Client တွင် message handler** တစ်ခု တပ်ဆင်ပြီး ကြေငြာချက်များကို ဆန်းစစ်ဆောင်ရွက်ပါ။
-- ပစ္စည်းခွဲခြမ်းစိတ်ဖြာမှုများနှင့် workflow များနှင့် လိုက်ဖက်မှုကို စမ်းသပ်ပါ။
+### လိုက်ဖက်ညီမှုကို ထိန်းသိမ်းခြင်း
 
-### လိုက်ဖက်မှု များ ထိန်းသိမ်းခြင်း
-
-ပြောင်းရွှေ့နည်းအတွင်း သင့်ရဲ့ SSE client များနှင့် လိုက်ဖက်မှုကို ထိန်းသိမ်းထားရန် အကြံပြုထားပါသည်။ ဒီအတွက် အကြံဉာဏ်များမှာ:
-
-- SSE နှင့် Streamable HTTP နှစ်မျိုးလုံးကို endpoint မျိုးစုံဖြင့် ပေါင်းစပ်ထောက်ပံ့နိုင်ပါသည်။
-- Client များကို تدريجيအားဖြင့် ထည့်သွင်းစဉ်ဆက်ပြောင်းရွှေ့ပါ။
+ဤနမူနာများသည် ယခင်ပုံစံအတိုင်း ညှိနှိုင်းခြင်းကို တိတ်တဆိတ် အောက်သို့ပြောင်းလဲမည့်အစား ပယ်ချသည်။
+ကလိုင်းယင့်များနှင့် ဆာဗာများကို တစ်ပြိုင်နက် ပြောင်းရွှေ့ပါ။ သီးခြား ထုတ်လုပ်မှုပတ်ဝန်းကျင်ဆိုင်ရာ လိုက်ဖက်ညီမှု
+အဆုံးမှတ်တစ်ခု လိုအပ်ပါက ၎င်းကို သီးခြားထားပြီး ဖယ်ရှားမည့်အချိန်ကို မှတ်တမ်းတင်ပါ။ ၎င်းသည်
+လက်ရှိ သတ်မှတ်ချက်အတိုင်း ပြုလုပ်ထားသော ဤနမူနာများတွင် မပါဝင်ပါ။
 
 ### စိန်ခေါ်မှုများ
 
-ပြောင်းရွှေ့ခြင်းအတွင်း မဖြစ်မနေ ဖြေရှင်းရမည့် စိန်ခေါ်မှုများမှာ -
+ပြောင်းရွှေ့နေစဉ် အောက်ပါစိန်ခေါ်မှုများကို ဖြေရှင်းရန် သေချာပါစေ။
 
-- Client အားလုံးကို အဆင့်မြှင့်ပေးခြင်း သေချာစေရန်
-- ကြေငြာချက် ပို့ဆောင်မှု ကွဲပြားချက်များကို ကိုင်တွယ်နိုင်ရန်
+- ကလိုင်းယင့်အားလုံးကို အပ်ဒိတ်လုပ်ခြင်း
+- အသိပေးချက်များ ပေးပို့ပုံ ကွာခြားမှုများကို ကိုင်တွယ်ခြင်း
 
-### လုပ်ငန်းတာဝန်: ကိုယ်ပိုင် Streaming MCP အက်ပ်ကိုတည်ဆောက်ပါ
+### တာဝန်ပေးချက်- ကိုယ်ပိုင် Streaming MCP App တစ်ခု တည်ဆောက်ပါ
 
 **အခြေအနေ:**
-MCP server တစ်ခုကို တည်ဆောက်ပြီး၊ server သည် အရာဝတ္ထုစာရင်းတစ်ခု (ဥပမာ၊ ဖိုင် သို့မဟုတ် စာရွက်စာတမ်းများ) ကို အလုပ်လုပ်ဆောင်ပြီး၊ ယင်းအရာဝတ္ထု တစ်ခုစီအတွက် ကြေငြာချက် တစ်ခု ပေးပို့ပါမည်။ Client သည် အဆိုပါ ကြေငြာချက်တိုင်းကို အချိန်နဲ့တပြေးညီ ပြသရမည်။
+ဆာဗာက အကြောင်းအရာများစာရင်းတစ်ခုကို လုပ်ဆောင်ပြီး လုပ်ဆောင်ပြီးသည့် အကြောင်းအရာတစ်ခုစီအတွက် အသိပေးချက်တစ်ခု ပေးပို့မည့် MCP ဆာဗာနှင့် ကလိုင်းယင့်တစ်ခုကို (ဥပမာ၊ ဖိုင်များ သို့မဟုတ် စာရွက်စာတမ်းများ) တည်ဆောက်ပါ။ ကလိုင်းယင့်သည် အသိပေးချက်တစ်ခုစီ ရောက်လာသည်နှင့် ပြသသင့်သည်။
 
 **အဆင့်များ:**
 
-1. အရာဝတ္ထုစာရင်းကို အလုပ်လုပ်ဆောင်ပြီး အရာဝတ္ထုတစ်ခုစီအား ကြေငြာချက် ပေးပို့သော server ကိရိယာ တစ်ခု အကောင်အထည်ဖော်ပါ။
-2. ကြေငြာချက်များကို အချိန်နဲ့တပြေးညီ ပြသနိုင်ရန် message handler ပါဝင်သော client တစ်ခုကို တည်ဆောက်ပါ။
-3. Server နှင့် client နှစ်ခုစလုံး မောင်းနှင်ပြီး ကြေငြာချက်များကို ကြည့်ရှုစမ်းသပ်ပါ။
+1. စာရင်းတစ်ခုကို လုပ်ဆောင်ပြီး အကြောင်းအရာတစ်ခုစီအတွက် အသိပေးချက်များ ပေးပို့သည့် ဆာဗာ tool တစ်ခုကို အကောင်အထည်ဖော်ပါ။
+2. အပ်ဒိတ်များကို ပြသရန် ခေါ်ဆိုမှုတစ်ခုစီအတွက် progress callback ပါဝင်သည့် ကလိုင်းယင့်တစ်ခုကို အကောင်အထည်ဖော်ပါ။
+3. ဆာဗာနှင့် ကလိုင်းယင့် နှစ်ခုစလုံးကို လုပ်ဆောင်ပြီး အသိပေးချက်များကို ကြည့်ရှုခြင်းဖြင့် သင့်အကောင်အထည်ဖော်မှုကို စမ်းသပ်ပါ။
 
-[Solution](./solution/README.md)
+[ဖြေရှင်းချက်](./solution/README.md)
 
-## ဆက်လက်လေ့လာရန်နှင့် နောက်တစ်ဆင့် ဘာများလုပ်မည်နည်း?
+## အနှစ်ချုပ်
 
-MCP streaming နှင့် ပိုမိုတိုးတက်သော အသိပညာ ရရှိစေရေးအတွက် ဤပိုင်းတွင် အပိုဆောင်း အရင်းအမြစ်များနှင့် အသုံးပြုရန် ပိုမိုခက်ခဲသော အက်ပ်များ တည်ဆောက်ခြင်းအတွက် အကြံပြုချက်များ ပါဝင်သည်။
+Streamable HTTP သည် ကိုယ်တိုင်ပြည့်စုံသော တောင်းဆိုမှုများကို ပေးပို့ပြီး တောင်းဆိုမှု လုပ်ဆောင်နေစဉ် တိုးတက်မှု
+အသိပေးချက်များကို ပြန်ပေးနိုင်သည်။ Local loopback နမူနာများကို အဝေးမှ ဖြန့်ချိအသုံးပြုမီ
+နောက်ထပ် လုံခြုံရေးထိန်းချုပ်မှုများ ထည့်သွင်းရန် လိုအပ်သည်။
 
-### ဆက်လက်လေ့လာရန်
+## သင့်နားလည်မှုကို စစ်ဆေးပါ
 
-- [Microsoft: HTTP စီးဆင်းမှု မိတ်ဆက်](https://learn.microsoft.com/aspnet/core/fundamentals/http-requests?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430#streaming)
+တောင်းဆိုမှုတစ်ခုအတွက် သီးသန့်ဖြစ်သော တိုးတက်မှုအသိပေးချက်များကို မည်သည့်နေရာတွင် လက်ခံရရှိသနည်း။ ၎င်းတို့ကို ထုတ်ပေးခဲ့သော တောင်းဆိုမှု၏
+တုံ့ပြန်မှု stream ပေါ်တွင် နောက်ဆုံးတုံ့ပြန်မှုမတိုင်မီ ရရှိသည်။
+
+## ထပ်မံဖတ်ရှုရန်နှင့် နောက်တစ်ဆင့် ဘာလုပ်မလဲ။
+
+MCP streaming ကို ဆက်လက်လေ့လာပြီး သင့်အသိပညာကို တိုးချဲ့နိုင်ရန်၊ ပိုမိုအဆင့်မြင့်သော အက်ပ်များ တည်ဆောက်ရာတွင် အသုံးဝင်မည့် အရင်းအမြစ်များနှင့် အကြံပြုထားသော နောက်တစ်ဆင့်များကို ဤအပိုင်းတွင် ဖော်ပြထားသည်။
+
+### ထပ်မံဖတ်ရှုရန်
+
+- [Microsoft: .NET တွင် HTTP တုံ့ပြန်မှု stream များကို ဖတ်ရှုခြင်း](https://learn.microsoft.com/dotnet/fundamentals/networking/http/httpclient#handle-an-http-response)
 - [Microsoft: Server-Sent Events (SSE)](https://learn.microsoft.com/azure/application-gateway/for-containers/server-sent-events?tabs=server-sent-events-gateway-api&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
 - [Microsoft: ASP.NET Core တွင် CORS](https://learn.microsoft.com/aspnet/core/security/cors?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
 - [Python requests: Streaming Requests](https://requests.readthedocs.io/en/latest/user/advanced/#streaming-requests)
 
-### နောက်တစ်ဆင့်
+### နောက်တစ်ဆင့် ဘာလုပ်မလဲ။
 
-- တိုက်ရိုက် စာရင်း များ၊ စကားပြော၊ သို့မဟုတ် ပူးပေါင်း တည်းဖြတ်ခြင်းများအတွက် streaming ကို အသုံးပြုသော ပိုမိုတိုးတက်သော MCP ကိရိယာများ တည်ဆောက်ရန် ကြိုးစားပါ။
-- MCP streaming ကို frontend framework များ (React, Vue, စသည်) နှင့် ပေါင်းစည်း၍ UI ကို တိုက်ရိုက် ပြောင်းလဲမှုများ ပြုလုပ်ပါ။
-- နောက်တစ်ကြောင်း: [Utilising AI Toolkit for VSCode](../07-aitk/README.md)
+- အချိန်နှင့်တစ်ပြေးညီ ခွဲခြမ်းစိတ်ဖြာမှု၊ စကားပြောခန်း သို့မဟုတ် ပူးပေါင်းတည်းဖြတ်ခြင်းအတွက် streaming ကို အသုံးပြုသည့် ပိုမိုအဆင့်မြင့်သော MCP tool များကို တည်ဆောက်ကြည့်ပါ။
+- MCP streaming ကို frontend framework များနှင့် ပေါင်းစည်းအသုံးပြုခြင်းကို လေ့လာပါ (React၊ Vue စသည်တို့) တိုက်ရိုက် UI အပ်ဒိတ်များအတွက်။
+- နောက်တစ်ခု- [MCP Inspector ဖြင့် အမှားရှာဖွေခြင်း](../13-mcp-inspector/README.md).
+- ရွေးချယ်နိုင်သည်- [Microsoft Foundry Toolkit ကို အသုံးပြုပါ](../07-aitk/README.md).
 
 ---
 

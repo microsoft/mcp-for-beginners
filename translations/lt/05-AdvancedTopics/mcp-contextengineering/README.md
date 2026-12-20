@@ -1,49 +1,66 @@
-# Konteksto inžinerija: naujoviška sąvoka MCP ekosistemoje
+# Konteksto inžinerija MCP ekosistemoje
+
+Ši pamoka skirta [MCP specifikacijai 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Vykdomuose konteksto pavyzdžiuose naudojama Python **3.13.17** ir oficialus
+`mcp` SDK **2.3.0**, užfiksuotas faile [requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
+
+**5 etapas · Pažengusiesiems · Numatyta trukmė – 60–120 min.**, neįskaitant sąrankos, atsisiuntimų
+ir debesijos išteklių parengimo. Užbaikite [09 modulį](../../09-CaseStudy/README.md)
+ir [aiškaus konteksto pamoką](../mcp-root-contexts/README.md).
+Tokenizavimas suskaido tekstą į vienetus, kuriuos apdoroja modelis; tokenai ne visada
+atitinka po vieną žodį.
+
+MCP netvariai neišsaugo pokalbio ir neinicijuoja protokolo seanso.
+Pasirinktą kontekstą perduokite įrankių argumentuose arba išteklių URI, o
+programos būsenai tarp iškvietimų naudokite autorizuotus serverio sukurtus identifikatorius. Pamokoje apie
+[aiškų kontekstą](../mcp-root-contexts/README.md) parodomos alternatyvos
+pasenusiam Roots. Operaciniai žurnalai siunčiami į stderr arba
+OpenTelemetry, o ne naudojant pasenusią protokolo registravimo galimybę.
 
 ## Apžvalga
 
-Konteksto inžinerija yra naujoviška AI srityje, kuri tiria, kaip informacija struktūrizuojama, perduodama ir palaikoma sąveikų tarp klientų ir AI paslaugų metu. Kuo toliau vystosi Modelio konteksto protokolo (MCP) ekosistema, tuo svarbiau tampa efektyviai valdyti kontekstą. Šis modulis supažindina su konteksto inžinerijos sąvoka ir nagrinėja jos galimas taikymo sritis MCP įgyvendinimuose.
+Konteksto inžinerija yra nauja AI srities koncepcija, nagrinėjanti, kaip informacija struktūruojama, pateikiama ir tvarkoma bendraujant klientams su AI paslaugomis. Tobulėjant Model Context Protocol ((MCP)) ekosistemai, vis svarbiau suprasti, kaip veiksmingai valdyti kontekstą. Šiame modulyje pristatoma konteksto inžinerijos koncepcija ir nagrinėjamos galimos jos taikymo MCP realizacijose sritys.
 
 ## Mokymosi tikslai
 
-Baigę šį modulį, gebėsite:
+Baigę šį modulį galėsite:
 
-- Suprasti konteksto inžinerijos naujovišką sąvoką ir jos galimą vaidmenį MCP taikymuose
-- Identifikuoti pagrindines konteksto valdymo iššūkius, kuriuos sprendžia MCP protokolo dizainas
-- Tyrinėti technikas, skirtas modelio našumui gerinti per geresnį konteksto tvarkymą
-- Apsvarstyti požiūrius konteksto veiksmingumo matavimui ir vertinimui
-- Taikyti šias naujoviškas sąvokas siekiant pagerinti AI patirtis per MCP sistemą
+- Suprasti naują konteksto inžinerijos koncepciją ir galimą jos vaidmenį MCP programose
+- Nustatyti pagrindinius konteksto valdymo iššūkius, kuriuos sprendžia MCP protokolo dizainas
+- Išnagrinėti būdus, kaip pagerinti modelio veikimą geriau tvarkant kontekstą
+- Apsvarstyti konteksto veiksmingumo matavimo ir vertinimo metodus
+- Taikyti šias naujas koncepcijas ir tobulinti AI patirtį naudojant MCP sistemą
 
 ## Įvadas į konteksto inžineriją
 
-Konteksto inžinerija yra naujoviška sritis, orientuota į sąmoningą informacijos srauto dizainą ir valdymą tarp vartotojų, programų ir AI modelių. Skirtingai nuo gerai įsitvirtinusių sričių, tokių kaip komandų inžinerija, konteksto inžinerija dar yra apibrėžiama praktikų, kurie sprendžia unikalius iššūkius, kaip AI modeliams pateikti tinkamą informaciją tinkamu laiku.
+Konteksto inžinerija yra nauja sritis, orientuota į sąmoningą informacijos srauto tarp naudotojų, programų ir AI modelių projektavimą bei valdymą. Skirtingai nuo nusistovėjusių sričių, tokių kaip užklausų inžinerija, konteksto inžinerija vis dar apibrėžiama praktikų, sprendžiančių unikalius iššūkius, kaip AI modeliams tinkamu laiku pateikti tinkamą informaciją.
 
-Didelių kalbos modelių (LLM) vystymuisi progresuojant, konteksto svarba tapo vis aiškesnė. Konteksto kokybė, aktualumas ir struktūra tiesiogiai veikia modelio išvestis. Konteksto inžinerija nagrinėja šį ryšį ir siekia sukurti principus efektyviam konteksto valdymui.
+Tobulėjant didiesiems kalbos modeliams ((LLM)) konteksto svarba tapo vis akivaizdesnė. Pateikiamo konteksto kokybė, aktualumas ir struktūra tiesiogiai veikia modelio rezultatus. Konteksto inžinerija nagrinėja šį ryšį ir siekia sukurti veiksmingo konteksto valdymo principus.
 
-> „2025 m. modeliai yra itin išmanūs. Tačiau net protingiausias žmogus negalės efektyviai atlikti savo darbo be konteksto apie tai, kas jo prašoma... 'Konteksto inžinerija' yra sekantis komandų inžinerijos lygis. Tai yra automatizuotas procesas dinamiškoje sistemoje.“ — Walden Yan, Cognition AI
+> „2025 m. egzistuojantys modeliai yra nepaprastai protingi. Tačiau net ir pats protingiausias žmogus negalėtų veiksmingai dirbti nežinodamas, kokią užduotį jam reikia atlikti... „Konteksto inžinerija“ yra kitas užklausų inžinerijos lygmuo. Tai dinaminėje sistemoje atliekamas automatiškai.“ — Walden Yan, Cognition AI
 
 Konteksto inžinerija gali apimti:
 
-1. **Konteksto pasirinkimas**: Nustatyti, kokia informacija yra svarbi konkrečiai užduočiai
-2. **Konteksto struktūravimas**: Organizuoti informaciją, kad maksimaliai pagerėtų modelio supratimas
-3. **Konteksto pateikimas**: Optimizuoti, kaip ir kada informacija siunčiama modeliams
-4. **Konteksto palaikymas**: Valdyti konteksto būseną ir evoliuciją laikui bėgant
-5. **Konteksto vertinimas**: Matuoti ir gerinti konteksto veiksmingumą
+1. **Konteksto parinkimą**: Nustatymą, kokia informacija aktuali konkrečiai užduočiai
+2. **Konteksto struktūravimą**: Informacijos išdėstymą taip, kad modelis ją kuo geriau suprastų
+3. **Konteksto pateikimą**: Pateikimo modeliams būdo ir laiko optimizavimą
+4. **Konteksto priežiūrą**: Būsenos ir konteksto raidos laikui bėgant valdymą
+5. **Konteksto vertinimą**: Konteksto veiksmingumo matavimą ir gerinimą
 
-Šios sritys yra ypač svarbios MCP ekosistemai, kuri teikia standartizuotą būdą programoms pateikti kontekstą LLM.
+Šios sritys ypač aktualios MCP ekosistemai, kuri suteikia standartizuotą būdą programoms pateikti kontekstą LLM.
 
 
 ## Konteksto kelionės perspektyva
 
-Vienas iš būdų vaizduoti konteksto inžineriją yra sekti informacijos kelionę MCP sistemoje:
+Vienas iš būdų įsivaizduoti konteksto inžineriją – atsekti informacijos kelią MCP sistemoje:
 
 ```mermaid
 graph LR
-    A[Vartotojo įvestis] --> B[Konteksto sudarymas]
-    B --> C[Modelio apdorojimas]
-    C --> D[Atsakymo generavimas]
-    D --> E[Būsenos valdymas]
-    E -->|Kita sąveika| A
+    A[User Input] --> B[Context Assembly]
+    B --> C[Model Processing]
+    C --> D[Response Generation]
+    D --> E[State Management]
+    E -->|Next Interaction| A
     
     style A fill:#A8D5BA,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
     style B fill:#7FB3D5,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -54,32 +71,35 @@ graph LR
 
 ### Pagrindiniai konteksto kelionės etapai:
 
-1. **Vartotojo įvestis**: Žaliava informacija iš vartotojo (tekstas, paveikslėliai, dokumentai)
-2. **Konteksto surinkimas**: Vartotojo įvesties derinimas su sistemos kontekstu, pokalbio istorija ir kita gauta informacija
+1. **Naudotojo įvestis**: Neapdorota naudotojo pateikta informacija (tekstas, vaizdai, dokumentai)
+2. **Konteksto surinkimas**: Naudotojo įvesties sujungimas su sistemos kontekstu, pokalbio istorija ir kita gauta informacija
 3. **Modelio apdorojimas**: AI modelis apdoroja surinktą kontekstą
-4. **Atsakymo generavimas**: Modelis generuoja atsakymus remdamasis pateiktu kontekstu
+4. **Atsakymo generavimas**: Modelis pateikia rezultatus pagal pateiktą kontekstą
 5. **Būsenos valdymas**: Sistema atnaujina savo vidinę būseną pagal sąveiką
 
-Ši perspektyva pabrėžia dinamišką konteksto pobūdį AI sistemose ir kelia svarbius klausimus, kaip geriausiai valdyti informaciją kiekviename etape.
+Ši perspektyva atskleidžia dinamišką konteksto pobūdį AI sistemose ir kelia svarbių klausimų, kaip geriausiai valdyti informaciją kiekviename etape.
 
 ## Nauji konteksto inžinerijos principai
 
-Kuomet konteksto inžinerijos sritis formuojasi, kai kurie ankstyvieji principai pradeda kilti praktikos srityje. Šie principai gali padėti formuoti MCP įgyvendinimo pasirinkimus:
+Konteksto inžinerijos sričiai formuojantis, praktikai ima siūlyti pirmuosius principus. Jie gali padėti priimti MCP realizavimo sprendimus:
 
-### Principas 1: Bendrinkite kontekstą visiškai
+### 1 principas. Dalinkitės aktualiu, autorizuotu kontekstu
 
-Kontekstas turėtų būti visiškai bendrinamas visų sistemos komponentų, o ne fragmentuotai tarp kelių agentų ar procesų. Kai kontekstas yra paskirstytas, sprendimai priimami vienoje sistemos dalyje gali prieštarauti sprendimams kitoje.
+Sprendimui reikalingus įrodymus nuosekliai pateikite visiems komponentams,
+įgaliotiems priimti tą sprendimą. Nesidalykite visa istorija, prisijungimo duomenimis
+ar privačiais dokumentais vien tam, kad išvengtumėte fragmentacijos. Pasirinkite aktualius įrodymus,
+išsaugokite jų kilmę ir užtikrinkite kiekvieno gavėjo teises.
 
 ```mermaid
 graph TD
-    subgraph "Suskaldytas konteksto požiūris"
-    A1[Agentas 1] --- C1[Kontekstas 1]
-    A2[Agentas 2] --- C2[Kontekstas 2]
-    A3[Agentas 3] --- C3[Kontekstas 3]
+    subgraph "Fragmented Context Approach"
+    A1[Agent 1] --- C1[Context 1]
+    A2[Agent 2] --- C2[Context 2]
+    A3[Agent 3] --- C3[Context 3]
     end
     
-    subgraph "Vieningas konteksto požiūris"
-    B1[Agentas] --- D1[Bendras viso konteksto turinys]
+    subgraph "Unified Context Approach"
+    B1[Agent] --- D1[Authorized shared evidence]
     end
     
     style A1 fill:#AED6F1,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -92,82 +112,86 @@ graph TD
     style D1 fill:#D7BDE2,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-MCP programose tai reiškia sistemų projektavimą, kur kontekstas sklandžiai teka per visą apdorojimo kelią, o ne yra suskaidytas.
+MCP programose aiškius įrodymų rinkinius perduokite per autorizuotas
+ribas. Nuoseklumas nepanaikina mažiausių privilegijų principo.
 
-### Principas 2: Pripažinkite, kad veiksmai apima numatytus sprendimus
+### 2 principas. Atpažinkite, kad veiksmai apima numanomus sprendimus
 
-Kiekvienas modelio veiksmas reiškia numatytus sprendimus, kaip interpretuoti kontekstą. Kai keli komponentai veikia skirtose konteksto dalyse, šie numatyti sprendimai gali prieštarauti, sukelti nenuoseklius rezultatus.
+Kiekvienas modelio atliekamas veiksmas apima numanomus sprendimus, kaip interpretuoti kontekstą. Kai skirtingi komponentai veikia remdamiesi nevienodu kontekstu, šie numanomi sprendimai gali prieštarauti vieni kitiems ir lemti nenuoseklius rezultatus.
 
 Šis principas turi svarbių pasekmių MCP programoms:
-- Pirmenybė teikiama linijiniam sudėtingų užduočių apdorojimui prieš paralelinį vykdymą su fragmentuotu kontekstu
-- Užtikrinkite, kad visi sprendimų taškai turėtų prieigą prie tos pačios kontekstinės informacijos
-- Projektuokite sistemas taip, kad vėlesni žingsniai matytų ankstesnių sprendimų visą kontekstą
+- Sudėtingas užduotis verčiau apdorokite nuosekliai, o ne lygiagrečiai su fragmentuotu kontekstu
+- Kiekvienam sprendimo taškui pateikite aktualią informaciją, kurią jis turi teisę skaityti
+- Išsaugokite ankstesnius sprendimus ir šaltinių identifikatorius, neperduodami slaptos informacijos
 
-### Principas 3: Subalansuokite konteksto gylį su lango apribojimais
+### 3 principas. Derinkite konteksto išsamumą su lango apribojimais
 
-Kad pokalbiai ir procesai ilgėja, konteksto langai galiausiai perpildomi. Efektyvi konteksto inžinerija ieško būdų, kaip valdyti šį kontrastą tarp išsamaus konteksto ir techninių apribojimų.
+Pokalbiams ir procesams ilgėjant, konteksto langai galiausiai persipildo. Veiksminga konteksto inžinerija ieško būdų valdyti šią įtampą tarp išsamaus konteksto ir techninių apribojimų.
 
-Galimi nagrinėjami metodai:
-- Konteksto suspaudimas, kuris išlaiko svarbią informaciją sumažinant žodžių skaičių
-- Progresyvus konteksto užkrovimas pagal dabartinį reikalingumą
-- Ankstesnių sąveikų santrauka, išsaugant svarbius sprendimus ir faktus
+Nagrinėjami galimi metodai:
+- Konteksto glaudinimas, išsaugantis svarbiausią informaciją ir mažinantis tokenų naudojimą
+- Laipsniškas konteksto įkėlimas pagal aktualumą dabartiniams poreikiams
+- Ankstesnių sąveikų apibendrinimas išsaugant svarbiausius sprendimus ir faktus
 
 ## Konteksto iššūkiai ir MCP protokolo dizainas
 
-Modelio konteksto protokolas (MCP) buvo sukurtas atsižvelgiant į unikalius konteksto valdymo iššūkius. Šių iššūkių supratimas paaiškina svarbius MCP protokolo dizaino aspektus:
+Model Context Protocol ((MCP)) buvo sukurtas atsižvelgiant į unikalius konteksto valdymo iššūkius. Supratimas apie šiuos iššūkius padeda paaiškinti svarbiausius MCP protokolo dizaino aspektus:
 
 
-### Iššūkis 1: Konteksto lango apribojimai
-Dauguma AI modelių turi fiksuoto dydžio konteksto langus, ribojančius kiek informacijos jie gali apdoroti vienu metu.
+### 1 iššūkis. Konteksto lango apribojimai
+Daugumos AI modelių konteksto lango dydis yra fiksuotas, todėl apribojamas vienu metu apdorojamos informacijos kiekis.
 
-**MCP dizaino atsakas:** 
-- Protokolas palaiko struktūrizuotą, resursais grįstą kontekstą, kuris gali būti efektyviai cituojamas
-- Ištekliai gali būti puslapiuojami ir užkraunami palaipsniui
+**MCP dizaino sprendimas:** 
+- Protokolas palaiko struktūruotą, ištekliais pagrįstą kontekstą, į kurį galima efektyviai nukreipti nuorodomis
+- Išteklius galima pateikti puslapiais ir įkelti palaipsniui
 
-### Iššūkis 2: Aktualumo nustatymas
-Nustatyti, kuri informacija yra svarbiausia įtraukti į kontekstą, yra sudėtinga.
+### 2 iššūkis. Aktualumo nustatymas
+Sunku nustatyti, kuri informacija aktualiausia ir turėtų būti įtraukta į kontekstą.
 
-**MCP dizaino atsakas:**
-- Lanksti įrankių sistema leidžia dinamiškai ieškoti informacijos pagal poreikį
-- Struktūrizuoti iškvietimai užtikrina nuoseklią konteksto organizaciją
+**MCP dizaino sprendimas:**
+- Lanksčios priemonės leidžia dinamiškai gauti informaciją pagal poreikį
+- Struktūruotos užklausos leidžia nuosekliai organizuoti kontekstą
 
-### Iššūkis 3: Konteksto išliekamumas
-Valdyti būseną per sąveikas reikalauja kruopštaus konteksto sekimo.
+### 3 iššūkis. Konteksto išsaugojimas
+Norint valdyti būseną tarp sąveikų, reikia atidžiai sekti kontekstą.
 
-**MCP dizaino atsakas:**
-- Standartizuotas sesijų valdymas
-- Aiškiai apibrėžti sąveikos modeliai konteksto evoliucijai
+**MCP dizaino sprendimas:**
+- Nėra numanomo protokolo seanso ar pokalbio istorijos
+- Aiški programos būsena perduodama argumentais arba autorizuotais identifikatoriais
+- Išsaugotas identifikatorius tikrinamas iš naujo, o jo galiojimas gali baigtis arba būti atšauktas
 
-### Iššūkis 4: Daugiapakopis kontekstas
-Skirtingi duomenų tipai (tekstas, paveikslėliai, struktūruota informacija) reikalauja skirtingo tvarkymo.
+### 4 iššūkis. Daugiarūšis kontekstas
+Skirtingų tipų duomenis (tekstą, vaizdus, struktūruotus duomenis) reikia tvarkyti skirtingai.
 
-**MCP dizaino atsakas:**
-- Protokolo dizainas palaiko įvairius turinio tipus
-- Standartizuotas daugiapakopės informacijos reprezentavimas
+**MCP dizaino sprendimas:**
+- Protokolo dizainas pritaikytas įvairių tipų turiniui
+- Standartizuotas daugiarūšės informacijos pateikimas
 
-### Iššūkis 5: Saugumas ir privatumas
-Kontekstas dažnai turi jautrios informacijos, kuri turi būti apsaugota.
+### 5 iššūkis. Saugumas ir privatumas
+Kontekste dažnai būna jautrios informacijos, kurią reikia apsaugoti.
 
-**MCP dizaino atsakas:**
-- Aiškios ribos tarp kliento ir serverio atsakomybių
-- Vietinio apdorojimo galimybės, siekiant sumažinti duomenų atskleidimą
+**MCP dizaino sprendimas:**
+- Aiškiai apibrėžtos kliento ir serverio atsakomybės ribos
+- Vietinio apdorojimo galimybės, mažinančios duomenų atskleidimą
 
-Šių iššūkių supratimas ir kaip MCP juos sprendžia sudaro pagrindą gilintis į pažangesnes konteksto inžinerijos technikas.
+Supratimas apie šiuos iššūkius ir tai, kaip juos sprendžia MCP, sudaro pagrindą nagrinėti pažangesnius konteksto inžinerijos metodus.
 
 ## Nauji konteksto inžinerijos metodai
 
-Vystantis konteksto inžinerijos sričiai, kyla keli perspektyvūs požiūriai. Tai yra dabartinės idėjos, o ne pripažintos geriausios praktikos, kurios tikėtina vystysis toliau su patirtimi MCP įgyvendinimuose.
+Plėtojantis konteksto inžinerijos sričiai, atsiranda keletas perspektyvių metodų. Tai dabartinės idėjos, o ne nusistovėjusi geriausia praktika; jos veikiausiai keisis, kai sukaupsime daugiau MCP realizavimo patirties.
 
-### 1. Vienos gijos linijinis apdorojimas
+### 1. Nuoseklus apdorojimas viena gija
 
-Skirtingai nuo daugiaagentės architektūros, skirstančios kontekstą, kai kurie praktikai randa, kad vienos gijos linijinis apdorojimas suteikia nuoseklesnius rezultatus. Tai atitinka principą, kad kontekstas turi būti vieningas.
+Priešingai nei daugiaveikėjės architektūros, kuriose kontekstas paskirstomas, kai kurie praktikai pastebi, kad nuoseklus apdorojimas viena gija duoda nuoseklesnius rezultatus. Tai atitinka vientiso konteksto išsaugojimo principą.
+Toliau pateiktoje diagramoje parodyta, kaip užduotis pereina tris nuoseklius apdorojimo
+etapus, kol gaunamas rezultatas.
 
 ```mermaid
 graph TD
-    A[Užduoties pradžia] --> B[Procesas 1 žingsnis]
-    B --> C[Procesas 2 žingsnis]
-    C --> D[Procesas 3 žingsnis]
-    D --> E[Rezultatas]
+    A[Task Start] --> B[Process Step 1]
+    B --> C[Process Step 2]
+    C --> D[Process Step 3]
+    D --> E[Result]
     
     style A fill:#A9CCE3,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
     style B fill:#A3E4D7,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -176,36 +200,54 @@ graph TD
     style E fill:#D2B4DE,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-Nors šis metodas gali atrodyti mažiau efektyvus nei paralelinis apdorojimas, dažnai jis duoda labiau nuoseklius ir patikimus rezultatus, nes kiekvienas žingsnis remiasi pilnu ankstesnių sprendimų supratimu.
+Nuosekliai apdorojant kiekvienas etapas gauna ankstesnių etapų rezultatus. Ar
+tai patikimiau arba efektyviau nei lygiagretus apdorojimas, priklauso nuo užduoties;
+palyginkite abu metodus naudodami tą patį vertinimo rinkinį.
 
-### 2. Konteksto suskaidymas ir prioritizavimas
+### 2. Konteksto skaidymas į dalis ir prioritetų nustatymas
 
-Didelių kontekstų suskaidymas į valdomas dalis ir svarbiausių dalių prioritetizavimas.
+Didelių kontekstų skaidymas į lengviau valdomas dalis ir svarbiausios informacijos prioritetizavimas.
 
-```python
-# Konceptualus pavyzdys: konteksto skaidymas ir prioritetizavimas
-def process_with_chunked_context(documents, query):
-    # 1. Padalykite dokumentus į mažesnius gabalus
-    chunks = chunk_documents(documents)
-    
-    # 2. Apskaičiuokite svarbos balus kiekvienam gabalui
-    scored_chunks = [(chunk, calculate_relevance(chunk, query)) for chunk in chunks]
-    
-    # 3. Surūšiuokite gabalus pagal svarbos balą
-    sorted_chunks = sorted(scored_chunks, key=lambda x: x[1], reverse=True)
-    
-    # 4. Naudokite svarbiausius gabalus kaip kontekstą
-    context = create_context_from_chunks([chunk for chunk, score in sorted_chunks[:5]])
-    
-    # 5. Apdorokite su prioritetizuotu kontekstu
-    return generate_response(context, query)
+Pradėkite nuo veikiančio [konteksto serverio](../../../../05-AdvancedTopics/samples/advanced_server.py) ir
+[kliento](../../../../05-AdvancedTopics/samples/advanced_client.py). Serveris pateikia leidžiamų elementų
+katalogą ir dokumento ištekliaus šabloną; klientas pasirenka dokumentą ir
+perduoda aiškų identifikatorių tarp įrankių iškvietimų. Šis pavyzdys neįgyvendina skaidymo į dalis, reitingavimo ar generavimo.
+
+Didesniame dokumentų rinkinyje prieš reitinguodami autorizuokite dokumentus, suskaidykite juos į
+riboto dydžio dalis, įvertinkite jų atitiktį užklausai ir,
+sudarydami pasirinktą kontekstą, išsaugokite šaltinių identifikatorius. Įvertinkite išsamumą ir tokenų naudojimą pagal
+fiksuotą vertinimo rinkinį. Tai programos informacijos gavimo logika, o ne MCP
+galimybė. Dalinkitės tik aktualiu, autorizuotu kontekstu, o ne visais prieinamais
+dokumentais.
+
+Nuo `05-AdvancedTopics`, paleiskite pavyzdį:
+
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-Aukščiau pateikta koncepcija iliustruoja, kaip galėtume didelius dokumentus suskaidyti į valdomas dalis bei pasirinkti tik svarbiausias kontekstui dalis. Šis požiūris padeda dirbti su konteksto langų apribojimais, išnaudojant dideles žinių bazes.
+Pavyzdyje naudojami vieši vietiniai dokumentai; jis neteikia užklausų veikiančiam informacijos gavimo
+indeksui ir nevertina modelio rezultatų. Norėdami tai įvertinti atskirai, sukonfigūruokite
+teikėjus ir palyginkite rezultatus su vertinimo duomenų rinkiniu.
 
-### 3. Progresyvus konteksto užkrovimas
+Patikrinkite, ar išvestyje yra katalogo įrašai `security` ir `weather`, o po jų
+pasirinktas orų dokumentas ir pradedantiesiems skirtas aprašas. Konteksto identifikatorius
+nurodo serveryje saugomą būseną; tai nėra prisijungimo duomuo ar protokolo seansas.
+Jei klientui nepavyksta importuoti `mcp`, aktyvinkite aplinką pagal
+[modulio sąrankos instrukcijas](../README.md#run-and-validate) ir paleiskite jį iš naujo.
 
-Konteksto užkrovimas palaipsniui pagal poreikį, o ne iš karto visa informacija.
+Pabandykite atsakyti: jei klausimas susijęs su orais, kurį pavyzdinį dokumentą turėtumėte
+pasirinkti ir ar reikėtų siųsti visą katalogą kaip privatų kontekstą? Pasirinkite
+`weather` ir siųskite tik aktualią, autorizuotą informaciją. Katalogas yra
+sintetinis; jo pasirinkimas neįrodo veikiančios informacijos gavimo sistemos kokybės.
+
+### 3. Laipsniškas konteksto įkėlimas
+
+Konteksto įkėlimas palaipsniui, pagal poreikį, o ne viso iš karto.
+Toliau pateiktoje diagramoje programa siunčia pradinę užklausą, serveris
+pateikia užklausą modeliui naudodamas minimalų kontekstą ir, jei reikia, prideda konteksto prieš
+grąžindamas galutinį atsakymą naudotojui.
 
 ```mermaid
 sequenceDiagram
@@ -214,34 +256,34 @@ sequenceDiagram
     participant MCP Server
     participant AI Model
 
-    User->>App: Užduoti klausimą
-    App->>MCP Server: Pradinis užklausa
-    MCP Server->>AI Model: Minimalus kontekstas
-    AI Model->>MCP Server: Pradinis atsakymas
+    User->>App: Ask Question
+    App->>MCP Server: Initial Request
+    MCP Server->>AI Model: Minimal Context
+    AI Model->>MCP Server: Initial Response
     
-    alt Reikia daugiau konteksto
-        MCP Server->>MCP Server: Nustatyti trūkstamą kontekstą
-        MCP Server->>MCP Server: Įkelti papildomą kontekstą
-        MCP Server->>AI Model: Papildytas kontekstas
-        AI Model->>MCP Server: Galutinis atsakymas
+    alt Needs More Context
+        MCP Server->>MCP Server: Identify Missing Context
+        MCP Server->>MCP Server: Load Additional Context
+        MCP Server->>AI Model: Enhanced Context
+        AI Model->>MCP Server: Final Response
     end
     
-    MCP Server->>App: Atsakymas
-    App->>User: Sprendimas
+    MCP Server->>App: Response
+    App->>User: Answer
 ```
 
-Progresyvus konteksto užkrovimas prasideda nuo minimalaus konteksto ir plečiasi tik tada, kai reikia. Tai gali žymiai sumažinti žodžių naudojimą paprastiems užklausoms, tuo pačiu išlaikant gebėjimą atsakyti į sudėtingus klausimus.
+Laipsniškai įkeliant kontekstą pradedama nuo minimalaus kiekio, o jis plečiamas tik prireikus. Taip galima gerokai sumažinti tokenų naudojimą atsakant į paprastas užklausas ir kartu išlaikyti galimybę atsakyti į sudėtingus klausimus.
 
-### 4. Konteksto suspaudimas ir santrauka
+### 4. Konteksto glaudinimas ir apibendrinimas
 
-Konteksto apimties mažinimas išlaikant svarbiausią informaciją.
+Konteksto apimties mažinimas išsaugant svarbiausią informaciją.
 
 ```mermaid
 graph TD
-    A[Pilnas kontekstas] --> B[Suspaudimo modelis]
-    B --> C[Suspaustas kontekstas]
-    C --> D[Pagrindinis apdorojimo modelis]
-    D --> E[Atsakymas]
+    A[Full Context] --> B[Compression Model]
+    B --> C[Compressed Context]
+    C --> D[Main Processing Model]
+    D --> E[Response]
     
     style A fill:#A9CCE3,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
     style B fill:#A3E4D7,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -250,143 +292,149 @@ graph TD
     style E fill:#F9E79F,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-Konteksto suspaudimas orientuojasi į:
-- Dublikatinės informacijos pašalinimą
-- Išsamios medžiagos santrauką
-- Svarbių faktų ir detalių išskyrimą
-- Kritinių konteksto elementų išsaugojimą
-- Optimizavimą žodžių panaudojimui
+Glaudinant kontekstą daugiausia dėmesio skiriama:
+- Pasikartojančios informacijos šalinimui
+- Ilgo turinio apibendrinimui
+- Svarbiausių faktų ir detalių išskyrimui
+- Esminių konteksto elementų išsaugojimui
+- Tokenų naudojimo efektyvinimui
 
-Šis metodas ypač naudingas ilgų pokalbių palaikymui konteksto languose arba didelių dokumentų efektyviam apdorojimui. Kai kurie praktiškai naudoja specializuotus modelius būtent konteksto suspaudimui ir pokalbio istorijos santraukai.
+Šis metodas ypač naudingas norint išlaikyti ilgus pokalbius konteksto lango ribose arba efektyviai apdoroti didelius dokumentus. Kai kurie praktikai naudoja specializuotus modelius būtent kontekstui glaudinti ir pokalbių istorijai apibendrinti.
 
 
-## Eksperimentiniai konteksto inžinerijos svarstymai
+## Tiriant konteksto inžineriją verta atsižvelgti į
 
-Tyrinėjant naują konteksto inžinerijos sritį, yra keletas svarbių aspektų, kuriuos verta apsvarstyti dirbant su MCP įgyvendinimais. Tai nėra griežtos geriausios praktikos, o tyrimų sritys, kurios gali pagerinti jūsų specifinį naudojimo atvejį.
+Nagrinėjant naują konteksto inžinerijos sritį ir dirbant su MCP realizacijomis, verta turėti omenyje keletą aspektų. Tai ne privalomos geriausios praktikos, o veikiau sritys, kurias verta tyrinėti ir kurios gali padėti pagerinti konkrečius naudojimo atvejus.
 
-### Apžvelkite savo konteksto tikslus
+### Apsvarstykite savo konteksto tikslus
 
-Prieš diegiant sudėtingus konteksto valdymo sprendimus, aiškiai apibrėžkite, ką norite pasiekti:
-- Kokios konkrečios informacijos modelis reikia sėkmei?
-- Kokia informacija yra esminė, o kokia papildoma?
-- Kokie jūsų našumo apribojimai (vėlinimas, žodžių ribos, kaštai)?
+Prieš diegdami sudėtingus konteksto valdymo sprendimus, aiškiai įvardykite, ko siekiate:
+- Kokios konkrečios informacijos reikia modeliui, kad jis sėkmingai atliktų užduotį?
+- Kokia informacija būtina, o kokia tik papildoma?
+- Kokie jūsų našumo apribojimai (delsa, tokenų limitai, išlaidos)?
 
-### Tyrinėkite sluoksniuotas konteksto schemas
+### Išnagrinėkite sluoksniuoto konteksto metodus
 
-Kai kurie praktikai sėkmingai naudoja kontekstą, išdėstytą konceptualiais sluoksniais:
-- **Pagrindinis sluoksnis**: Esminė informacija, kurios modelis visuomet turi turėti
-- **Situacinis sluoksnis**: Kontekstas, specifinis dabartinei sąveikai
-- **Papildomas sluoksnis**: Papildoma informacija, kuri gali būti naudinga
-- **Atsarginis sluoksnis**: Informacija, prieinama tik esant reikalui
+Kai kuriems praktikams gerai sekasi kontekstą išdėstyti konceptualiais sluoksniais:
+- **Pagrindinis sluoksnis**: Esminė informacija, kurios modeliui reikia visada
+- **Situacinis sluoksnis**: Dabartinei sąveikai būdingas kontekstas
+- **Palaikomasis sluoksnis**: Papildoma informacija, kuri gali būti naudinga
+- **Atsarginis sluoksnis**: Tik prireikus pasiekiama informacija
 
-### Tiriamos paieškos strategijos
+### Tyrinėkite informacijos gavimo strategijas
 
-Konteksto veiksmingumas dažnai priklauso nuo to, kaip informacija randama:
-- Semantinė paieška ir įdėjiniai, siekiant rasti konceptualiai svarbią informaciją
-- Raktinių žodžių paieška specifiniams faktiniams duomenims
-- Hibridiniai metodai, jungiantys kelis paieškos būdus
-- Metaduomenų filtravimas, susiaurinantis apimtį pagal kategorijas, datas ar šaltinius
+Konteksto veiksmingumas dažnai priklauso nuo to, kaip gaunate informaciją:
+Įterpinys yra skaitinis atvaizdavimas, naudojamas semantiniam panašumui palyginti.
+
+- Semantinė paieška ir įterpiniai konceptualiai aktualiai informacijai rasti
+- Raktažodžių paieška konkrečioms faktinėms detalėms rasti
+- Mišrūs metodai, apjungiantys kelis informacijos gavimo būdus
+- Metaduomenų filtravimas, siekiant apriboti paiešką pagal kategorijas, datas ar šaltinius
 
 ### Eksperimentuokite su konteksto nuoseklumu
 
-Konteksto struktūra ir eiga gali paveikti modelio supratimą:
-- Susietos informacijos grupavimas kartu
-- Nuoseklaus formatavimo ir organizacijos naudojimas
-- Logiško arba chronologinio tvarkos palaikymas, kai tinkama
-- Vengimas prieštaringos informacijos
+Konteksto struktūra ir eiga gali paveikti tai, kaip modelis jį supranta:
+- Susijusios informacijos grupavimas
+- Nuoseklaus formatavimo ir išdėstymo naudojimas
+- Loginės ar chronologinės tvarkos palaikymas, kai tai tinka
+- Prieštaringos informacijos vengimas
 
-### Įvertinkite daugiaagentės architektūros kompromisus
+### Įvertinkite daugiaveikėjų architektūrų kompromisus
 
-Nors daugiaagentės architektūros yra populiarios daugelyje AI sistemų, jos kelia reikšmingus konteksto valdymo iššūkius:
-- Konteksto fragmentacija gali sukelti nenuoseklius sprendimus tarp agentų
-- Paralelinis apdorojimas gali sukelti konfliktus, kuriais sunku suvaldyti
-- Komunikacijos papildomas srautas tarp agentų gali sumažinti naudingumą
-- Reikalingas sudėtingas būsenos valdymas, siekiant išlaikyti nuoseklumą
+Nors daugiaveikėjės architektūros populiarios daugelyje AI sistemų, jos kelia nemažų konteksto valdymo iššūkių:
+- Dėl konteksto fragmentacijos skirtingi veikėjai gali priimti nenuoseklius sprendimus
+- Lygiagretus apdorojimas gali sukelti konfliktų, kuriuos sunku išspręsti
+- Veikėjų tarpusavio komunikavimo išlaidos gali panaikinti našumo pranašumus
+- Nuoseklumui palaikyti reikia sudėtingai valdyti būseną
 
-Daugeliais atvejais vieno agento požiūris su išsamiu konteksto valdymu gali duoti labiau patikimus rezultatus nei keli specializuoti agentai su suskaidytu kontekstu.
+Daugeliu atvejų vieno veikėjo metodas su išsamiu konteksto valdymu gali duoti patikimesnių rezultatų nei keli specializuoti veikėjai, turintys fragmentuotą kontekstą.
 
-### Kurkite vertinimo metodus
+### Sukurkite vertinimo metodus
 
-Siekdami laikui bėgant tobulinti konteksto inžineriją, apmąstykite, kaip matuosite sėkmę:
-- A/B testavimas skirtingų konteksto struktūrų
-- Žodžių naudojimo ir atsakymo laikų stebėsena
-- Vartotojų pasitenkinimo ir užduočių atlikimo rodiklių sekimas
-- Analizė, kada ir kodėl konteksto strategijos nepavyksta
+Norėdami laikui bėgant tobulinti konteksto inžineriją, apsvarstykite, kaip matuosite sėkmę:
+- A/B/testavimas lyginant skirtingas konteksto struktūras
+- Tokenų naudojimo ir atsakymo laiko stebėjimas
+- Naudotojų pasitenkinimo ir užduočių atlikimo rodiklių stebėjimas
+- Analizė, kada ir kodėl konteksto strategijos neveikia
 
-Šie aspektai atspindi aktyvias tyrimų sritis konteksto inžinerijos srityje. Augant sričiai, greičiausiai atsiras daug aiškesni modeliai ir praktikos.
+Šie aspektai yra aktyviai nagrinėjamos konteksto inžinerijos srities temos. Sričiai bręstant, tikėtina, atsiras aiškesnių dėsningumų ir praktikos pavyzdžių.
 
-## Konteksto veiksmingumo matavimas: besivystantis pagrindas
+## Konteksto veiksmingumo matavimas: besiformuojanti sistema
 
-Konteksto inžinerijai formuojantis kaip sąvokai, praktikai pradeda tyrinėti, kaip galėtume matuoti jos efektyvumą. Nėra dar oficialaus sistemos, tačiau įvairūs metrikos mąstymai gali padėti ateities darbui.
+Konteksto inžinerijai tampant pripažinta koncepcija, praktikai pradeda svarstyti, kaip būtų galima įvertinti jos veiksmingumą. Nusistovėjusios sistemos dar nėra, tačiau svarstomi įvairūs rodikliai, galintys padėti orientuoti būsimą darbą.
 
-### Galimos matavimo kryptys
+### Galimi matavimo aspektai
 
 
-#### 1. Įvesties efektyvumo aspektai
+#### 1. Įvesties efektyvumo vertinimas
 
-- **Konteksto ir atsakymo santykis**: Kiek konteksto reikia, palyginti su atsakymo dydžiu?
-- **Žodžių naudojimas**: Kiek pateiktų konteksto žodžių, atrodo, veikia atsakymą?
-- **Konteksto mažinimas**: Kaip efektyviai galime suspausti neapdorotą informaciją?
+- **Konteksto ir atsakymo santykis**: Kiek konteksto reikia, palyginti su atsakymo apimtimi?
+- **Žetonų panaudojimas**: Kokia pateiktų konteksto žetonų dalis, regis, turi įtakos atsakymui?
+- **Konteksto mažinimas**: Kaip veiksmingai galima suspausti neapdorotą informaciją?
 
 #### 2. Našumo aspektai
 
-- **Vėlinimo poveikis**: Kaip konteksto valdymas veikia atsakymo laiką?
-- **Žodžių ekonomija**: Ar efektyviai optimizuojame žodžių naudojimą?
-- **Paieškos tikslumas**: Kaip aktuali yra surasta informacija?
-- **Resursų naudojimas**: Kokie kompiuteriniai resursai reikalingi?
+- **Poveikis delsai**: Kaip konteksto valdymas veikia atsakymo laiką?
+- **Žetonų ekonomija**: Ar veiksmingai optimizuojame žetonų naudojimą?
+- **Informacijos gavimo tikslumas**: Kiek aktuali yra gauta informacija?
+- **Išteklių naudojimas**: Kokių skaičiavimo išteklių reikia?
 
 #### 3. Kokybės aspektai
 
-- **Atsakymo aktualumas**: Kaip gerai atsakymas atitinka užklausą?
-- **Faktinis tikslumas**: Ar konteksto valdymas gerina faktinį teisingumą?
-- **Nuoseklumas**: Ar atsakymai yra nuoseklūs panašioms užklausoms?
-- **Halucinacijų dažnis**: Ar geresnis kontekstas sumažina modelio klaidas?
+- **Atsakymo aktualumas**: Kaip gerai atsakymas atliepia užklausą?
+- **Faktų tikslumas**: Ar konteksto valdymas padeda tiksliau pateikti faktus?
+- **Nuoseklumas**: Ar atsakymai į panašias užklausas yra nuoseklūs?
+- **Haliucinacijų dažnis**: Ar geresnis kontekstas sumažina modelio haliucinacijas?
 
-#### 4. Vartotojo patirties aspektai
+#### 4. Naudotojo patirties aspektai
 
-- **Tolesnių klausimų dažnis**: Kaip dažnai vartotojai prašo paaiškinimų?
-- **Užduočių užbaigimas**: Ar vartotojai sėkmingai įvykdo savo tikslus?
-- **Pasitenkinimo rodikliai**: Kaip vartotojai vertina savo patirtį?
+- **Papildomų klausimų dažnis**: Kaip dažnai naudotojams reikia patikslinimų?
+- **Užduočių atlikimas**: Ar naudotojams pavyksta pasiekti savo tikslus?
+- **Pasitenkinimo rodikliai**: Kaip naudotojai vertina savo patirtį?
 
-### Eksperimentiniai matavimo metodai
+### Tiriamieji vertinimo metodai
 
-Eksperimentuojant su konteksto inžinerija MCP įgyvendinimuose, apsvarstykite šiuos naujoviškus metodus:
+Eksperimentuodami su konteksto inžinerija MCP realizacijose, išbandykite šiuos tiriamuosius metodus:
 
-1. **Pagrindinių verčių lyginimas**: Nustatykite pradinį lygį su paprastais konteksto metodais prieš išbandant sudėtingesnius
+1. **Palyginimas su pradine padėtimi**: Prieš išbandydami sudėtingesnius metodus, nustatykite pradinę padėtį naudodami paprastus konteksto metodus
 
-2. **Inkrementiniai pakeitimai**: Vienu metu keiskite vieną konteksto valdymo aspektą, kad būtų galima izoliuoti jo poveikį
+2. **Laipsniški pakeitimai**: Vienu metu keiskite tik vieną konteksto valdymo aspektą, kad galėtumėte atskirti jo poveikį
 
-3. **Vartotojui orientuotas vertinimas**: derinkite kiekybinius rodiklius su kokybine vartotojų atsiliepimų analize
+3. **Vertinimas atsižvelgiant į naudotojus**: Derinkite kiekybinius rodiklius su kokybiniais naudotojų atsiliepimais
 
-4. **Klaidų analizė**: Išnagrinėkite atvejus, kai konteksto strategijos nepavyksta, siekiant suprasti galimus patobulinimus
+4. **Nesėkmių analizė**: Nagrinėkite atvejus, kai konteksto strategijos neveikia, kad nustatytumėte galimus patobulinimus
 
-5. **Daugiadimensinis vertinimas**: Apsvarstykite efektyvumo, kokybės ir vartotojo patirties kompromisus
+5. **Daugiamačio vertinimo metodas**: Atsižvelkite į veiksmingumo, kokybės ir naudotojo patirties kompromisus
 
-Šis eksperimentinis, daugiaprasmis matavimo požiūris atitinka kylančią konteksto inžinerijos prigimtį.
+Šis eksperimentinis, įvairiapusis vertinimo metodas atitinka besiformuojantį konteksto inžinerijos pobūdį.
 
-## Baigiamoji mintis
+## Baigiamosios mintys
 
-Konteksto inžinerija yra nauja tyrimų sritis, kuri gali tapti pagrindine efektyviuose MCP taikymuose. Atsargiai apmąstydami, kaip informacija teka jūsų sistemoje, galite sukurti AI patirtis, kurios yra efektyvesnės, tikslesnės ir vertingesnės vartotojams.
+Konteksto inžinerija yra nauja tyrinėjimų sritis, kuri gali tapti itin svarbi veiksmingoms MCP programoms. Apgalvotai įvertinę, kaip informacija keliauja jūsų sistemoje, galite sukurti veiksmingesnę, tikslesnę ir naudotojams vertingesnę DI patirtį.
 
-Šiame modulyje aprašyti metodai ir požiūriai atspindi ankstyvą galvojimą šioje srityje, o ne įsteigtas praktikas. Konteksto inžinerija gali išsivystyti į labiau apibrėžtą discipliną, kai AI galimybės progresuos ir mūsų supratimas gilės. Šiuo metu eksperimentavimas kartu su kruopščiu matavimu atrodo produktyviausias kelias.
+Šiame modulyje aprašyti metodai ir būdai atspindi ankstyvąsias šios srities idėjas, o ne nusistovėjusią praktiką. Tobulėjant DI galimybėms ir gilėjant mūsų supratimui, konteksto inžinerija gali tapti aiškiau apibrėžta disciplina. Kol kas produktyviausias būdas, regis, yra eksperimentuoti ir atidžiai vertinti rezultatus.
 
-## Potencialios ateities kryptys
+## Galimos ateities kryptys
 
-Konteksto inžinerijos sritis dar yra ankstyvoje stadijoje, tačiau kyla kelios perspektyvios kryptys:
+Konteksto inžinerijos sritis tebėra ankstyvoje raidos stadijoje, tačiau jau ryškėja kelios perspektyvios kryptys:
 
-- Konteksto inžinerijos principai gali reikšmingai paveikti modelio veikimą, efektyvumą, vartotojo patirtį ir patikimumą
-- Vienos gijos metodai su išsamiu konteksto valdymu gali pranokti daugiaagentines architektūras daugeliu atvejų
-- Specializuoti konteksto suspaudimo modeliai gali tapti standartiniais AI sprendimų komponentais
-- Konteksto pilnumo ir žodžių apribojimų įtampa greičiausiai skatins inovacijas konteksto tvarkyme
-- Kai modeliai taps pajėgesni efektyviai bendrauti panašiai kaip žmogus, tikra daugiaagentė bendradarbiavimo sistema taps realistiškesnė
-- MCP įgyvendinimai gali vystytis standartizuojant konteksto valdymo modelius, kurie kils iš dabartinių eksperimentų
+- Konteksto inžinerijos principai gali reikšmingai paveikti modelio našumą, veiksmingumą, naudotojo patirtį ir patikimumą
+- Daugeliu atvejų vienos gijos metodai su visapusišku konteksto valdymu gali pranokti kelių agentų architektūras
+- Specializuoti konteksto glaudinimo modeliai gali tapti įprastais DI grandinių komponentais
+- Įtampa tarp visapusiško konteksto ir žetonų apribojimų greičiausiai skatins konteksto apdorojimo inovacijas
+- Modeliams vis geriau gebant veiksmingai bendrauti kaip žmonėms, tikras kelių agentų bendradarbiavimas gali tapti labiau įgyvendinamas
+- MCP realizacijos gali plėtotis taip, kad būtų standartizuojami konteksto valdymo šablonai, išryškėję per dabartinius eksperimentus
+
+Toliau pateiktoje diagramoje pavaizduotas ciklas: tyrinėjimai skatina rastis naujiems
+šablonams, patvirtinimas padeda įtvirtinti nusistovėjusią praktiką, taikymas nukreipia į naujus iššūkius,
+o inovacijos vėl skatina tyrinėjimus.
 
 ```mermaid
 graph TD
-    A[Ankstyvosios tyrinėjimo fazės] -->|Eksperimentavimas| B[Atsirandančios tendencijos]
-    B -->|Patvirtinimas| C[Įtvirtintos praktikos]
-    C -->|Pritaikymas| D[Nauji iššūkiai]
-    D -->|Inovacijos| A
+    A[Early Explorations] -->|Experimentation| B[Emerging Patterns]
+    B -->|Validation| C[Established Practices]
+    C -->|Application| D[New Challenges]
+    D -->|Innovation| A
     
     style A fill:#AED6F1,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
     style B fill:#A9DFBF,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -397,36 +445,36 @@ graph TD
 ## Ištekliai
 
 ### Oficialūs MCP ištekliai
-- [Model Context Protocol Website](https://modelcontextprotocol.io/)
-- [Model Context Protocol Specification](https://github.com/modelcontextprotocol/modelcontextprotocol)
-
+- [Model Context Protocol svetainė](https://modelcontextprotocol.io/)
+- [Model Context Protocol specifikacija](https://github.com/modelcontextprotocol/modelcontextprotocol)
 - [MCP dokumentacija](https://modelcontextprotocol.io/docs)
 - [MCP C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
 - [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk)
 - [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
-- [MCP Inspector](https://github.com/modelcontextprotocol/inspector) - Vizualaus testavimo įrankis MCP serveriams
+- [MCP Inspector](https://github.com/modelcontextprotocol/inspector) - MCP serverių vizualinio testavimo įrankis
 
 ### Konteksto inžinerijos straipsniai
-- [Nekurkite daugiagentinių sistemų: konteksto inžinerijos principai](https://cognition.ai/blog/dont-build-multi-agents) - Walden Yano įžvalgos apie konteksto inžinerijos principus
-- [Praktinis vadovas, kaip kurti agentus](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf) - OpenAI vadovas efektyviam agentų dizainui
-- [Efektyvių agentų kūrimas](https://www.anthropic.com/engineering/building-effective-agents) - Anthropic požiūris į agentų vystymą
+- [Nekurkite kelių agentų: konteksto inžinerijos principai](https://cognition.ai/blog/dont-build-multi-agents) - Walden Yan įžvalgos apie konteksto inžinerijos principus
+- [Praktinis agentų kūrimo vadovas](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf) - „OpenAI“ veiksmingo agentų kūrimo vadovas
+- [Veiksmingų agentų kūrimas](https://www.anthropic.com/engineering/building-effective-agents) - „Anthropic“ požiūris į agentų kūrimą
 
 ### Susiję tyrimai
-- [Dinaminė informaciją papildanti paieška dideliems kalbos modeliams](https://arxiv.org/abs/2310.01487) - Tyrimai apie dinaminio paieškos metodus
-- [Prarasta viduryje: kaip kalbos modeliai naudoja ilgus kontekstus](https://arxiv.org/abs/2307.03172) - Svarbūs tyrimai apie konteksto apdorojimo modelius
-- [Hierarchinė tekstu sąlygota atvaizdų generacija su CLIP latentais](https://arxiv.org/abs/2204.06125) - DALL-E 2 straipsnis su įžvalgomis apie konteksto struktūrizavimą
-- [Konteksto vaidmens tyrimas didelių kalbos modelių architektūrose](https://aclanthology.org/2023.findings-emnlp.124/) - Naujausi tyrimai apie konteksto valdymą
-- [Daugiagentinė bendradarbiavimo apžvalga](https://arxiv.org/abs/2304.03442) - Tyrimai apie daugiagentines sistemas ir jų iššūkius
+- [Dinaminis didelių kalbos modelių papildymas informacijos gavimu](https://arxiv.org/abs/2310.01487) - Dinaminio informacijos gavimo metodų tyrimai
+- [Pasiklydę viduryje: kaip kalbos modeliai naudoja ilgus kontekstus](https://arxiv.org/abs/2307.03172) - Svarbūs konteksto apdorojimo šablonų tyrimai
+- [Hierarchinis vaizdų generavimas pagal tekstą naudojant CLIP latentinius kodus](https://arxiv.org/abs/2204.06125) - DALL-E 2 straipsnis su įžvalgomis apie konteksto struktūravimą
+- [Konteksto vaidmens didelių kalbos modelių architektūrose tyrimas](https://aclanthology.org/2023.findings-emnlp.124/) - Naujausi konteksto apdorojimo tyrimai
+- [Kelių agentų bendradarbiavimas: apžvalga](https://arxiv.org/abs/2304.03442) - Kelių agentų sistemų ir jų iššūkių tyrimai
 
-### Papildomi šaltiniai
-- [Konteksto lango optimizavimo technikos](https://learn.microsoft.com/en-us/azure/ai-services/openai/concepts/context-window)
-- [Išplėstinės RAG technologijos](https://www.microsoft.com/en-us/research/blog/retrieval-augmented-generation-rag-and-frontier-models/)
+### Papildomi ištekliai
+- [Pokalbių istorijos ir konteksto langų valdymas](https://learn.microsoft.com/azure/foundry/openai/how-to/chatgpt)
+- [GraphRAG: dinaminis bendruomenių parinkimas](https://www.microsoft.com/en-us/research/blog/graphrag-improving-global-search-via-dynamic-community-selection/)
 - [Semantic Kernel dokumentacija](https://github.com/microsoft/semantic-kernel)
-- [Dirbtinio intelekto įrankių rinkinys konteksto valdymui](https://github.com/microsoft/aitoolkit)
+- [Microsoft Foundry Toolkit for Visual Studio Code](https://github.com/microsoft/foundry-dev-tools)
 
 ## Kas toliau 
 
-- [5.15 MCP užsakytasis transportas](../mcp-transport/README.md)
+**Ankstesnis:** [Foundry agento integravimas](../mcp-foundry-agent-integration/README.md) ·
+**Kitas:** [Pasirinktinis MCP transportas](../mcp-transport/README.md).
 
 ---
 

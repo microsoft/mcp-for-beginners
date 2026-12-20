@@ -1,195 +1,120 @@
-# Skaičiuotuvo HTTP srautinio perdavimo demonstracija
+# Skaičiavimo eigos srautinis perdavimas per HTTP naudojant MCP
 
-Šis projektas demonstruoja HTTP srautinį perdavimą naudojant Server-Sent Events (SSE) su Spring Boot WebFlux. Jį sudaro dvi programos:
+Ši pamoka skirta [MCP specifikacijai 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- **Skaičiuotuvo serveris**: Reaktyvi žiniatinklio paslauga, atliekanti skaičiavimus ir perduodanti rezultatus per SSE
-- **Skaičiuotuvo klientas**: Kliento programa, kuri naudoja srautinį galinį tašką
+Paleiskite Java serverį ir klientą, kurie srautiniu būdu perduoda skaičiavimo eigą per HTTP.
 
-## Reikalavimai
+## Būtinosios sąlygos
 
-- Java 17 ar naujesnė
-- Maven 3.6 ar naujesnė
+Naudokite Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
+Spring AI 2.1.0 ir MCP Java SDK 2.2.0.
+Pirmiausia peržiūrėkite [Streamable HTTP pamoką](../../README.md) .
 
-## Projekto struktūra
+## Ko išmoksite
 
-```
-java/
-├── calculator-server/     # Spring Boot server with SSE endpoint
-│   ├── src/main/java/com/example/calculatorserver/
-│   │   ├── CalculatorServerApplication.java
-│   │   └── CalculatorController.java
-│   └── pom.xml
-├── calculator-client/     # Spring Boot client application
-│   ├── src/main/java/com/example/calculatorclient/
-│   │   └── CalculatorClientApplication.java
-│   └── pom.xml
-└── README.md
-```
+- Atverkite aritmetiką kaip tikrą MCP įrankį per Streamable HTTP.
+- Siųskite eigos pranešimus prieš baigiant skaičiavimą.
+- Naudodami oficialų SDK gaukite srautiniu būdu perduodamą eigą ir galutinį rezultatą.
+- Grąžinkite aiškias įrankio klaidas, kai operacijos netinkamos.
 
-## Kaip tai veikia
+**Pastaba apie senąją versiją:** Ankstesnė ad hoc `GET /calculate` SSE demonstracija buvo
+pakeista į `POST /mcp`. SSE vis dar naudojamas srautiniam POST atsakymui perduoti; tai
+nėra atskiras senasis transportas ar atnaujinamas GET ryšys.
 
-1. **Skaičiuotuvo serveris** pateikia `/calculate` galinį tašką, kuris:
-   - Priima užklausos parametrus: `a` (skaičius), `b` (skaičius), `op` (operacija)
-   - Palaikomos operacijos: `add`, `sub`, `mul`, `div`
-   - Grąžina Server-Sent Events su skaičiavimo eiga ir rezultatu
+## Paruošimas
 
-2. **Skaičiuotuvo klientas** prisijungia prie serverio ir:
-   - Atlieka užklausą skaičiavimui `7 * 5`
-   - Naudoja srautinį atsakymą
-   - Spausdina kiekvieną įvykį į konsolę
+Aplanke `calculator-server` :
 
-## Programų paleidimas
-
-### 1 variantas: Naudojant Maven (rekomenduojama)
-
-#### 1. Paleiskite Skaičiuotuvo serverį
-
-Atidarykite terminalą ir eikite į serverio katalogą:
-
-```bash
-cd calculator-server
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-Serveris bus paleistas adresu `http://localhost:8080`
+Serveris susiejamas su `127.0.0.1:8080` ir leidžia tik vietinio kompiuterio Host ir Origin
+antraštes. Jam nereikia seanso ar inicializavimo rankos paspaudimo.
+Šiame vietiniame pavyzdyje nėra autentifikavimo; neatverkite jo viešai.
 
-Turėtumėte matyti tokį išvestį:
-```
-Started CalculatorServerApplication in X.XXX seconds
-Netty started on port 8080 (http)
-```
+Kitame terminale, iš `calculator-client`:
 
-#### 2. Paleiskite Skaičiuotuvo klientą
-
-Atidarykite **naują terminalą** ir eikite į kliento katalogą:
-
-```bash
-cd calculator-client
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-Klientas prisijungs prie serverio, atliks skaičiavimą ir parodys srautinius rezultatus.
+„macOS“ ir „Linux“ sistemose JAR failų keliuose naudokite `/` .
 
-### 2 variantas: Naudojant Java tiesiogiai
+## Kaip veikia srautinis perdavimas
 
-#### 1. Kompiliuokite ir paleiskite serverį:
+`CalculatorController.calculate` yra `@McpTool` metodas. Jo
+`McpSyncNotifier` parametras nurodo Spring AI srautiniu būdu perduoti atsakymą.
+`notifier.progress` prieš įrankiui grąžinant
+galutinį MCP rezultatą, siunčia eigos pranešimus. SDK tvarko HTTP kadravimą ir užklausos metaduomenis.
 
-```bash
-cd calculator-server
-mvn clean package
-java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
+Klientas aptinka serverį ir iškviečia:
+
+```java
+static CallToolResult calculate(McpSyncClient client) {
+    return client.tool("calculate")
+        .arguments(Map.of("a", 7, "b", 5, "op", "mul"))
+        .progress(progress -> System.out.println(progress.message()))
+        .call();
+}
 ```
 
-#### 2. Kompiliuokite ir paleiskite klientą:
+Matysite `Calculating: 7.0 mul 5.0`, `Calculation complete`, o tada galutinį
+įrankio rezultatą, kuriame yra `35.0`. Kiekviename rezultate pateikiama `resultType`.
 
-```bash
-cd calculator-client
-mvn clean package
-java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
+## Operacijos ir klaidos
+
+Įrankiui `calculate` reikalingas skaitinis `a`ir skaitinis `b`bei `op` eilutė:
+`add`, `sub`, `mul`arba `div`. Dalyba iš nulio ir nežinomos operacijos sukelia
+įrankio klaidas, o ne sėkmingą `NaN`.
+
+## Testai
+
+`mvn clean verify` serveryje paleidžia atsitiktinį vietinį prievadą ir oficialų SDK klientą.
+Jis patikrina aptikimą, įrankių sąrašą, visas keturias operacijas,
+nuosekliai pateikiamus eigos įvykius, klaidų atvejus ir tuščius išteklių/užklausų sąrašus.
+Nereikia prisijungimo duomenų ar išorinių paslaugų.
+
+Veikiant serveriui, patikrinkite įrankį komandinėje eilutėje:
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 `
+  --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern `
+  --connect-timeout 15000 --method tools/call --tool-name calculate `
+  --tool-arg a=7 b=5 op=mul
 ```
 
-## Serverio testavimas rankiniu būdu
+Nurodyta protokolo era leidžia išvengti senesnio Inspector numatytojo ad hoc
+taikinių nustatymo. Galutinis įrankio turinys yra `35.0`.
 
-Taip pat galite išbandyti serverį naudodami žiniatinklio naršyklę arba curl:
-
-### Naudojant žiniatinklio naršyklę:
-Aplankykite: `http://localhost:8080/calculate?a=10&b=5&op=add`
-
-### Naudojant curl:
-```bash
-curl "http://localhost:8080/calculate?a=10&b=5&op=add" -H "Accept: text/event-stream"
-```
-
-## Tikėtina išvestis
-
-Paleidus klientą, turėtumėte matyti srautinę išvestį, panašią į:
-
-```
-event:info
-data:Calculating: 7.0 mul 5.0
-
-event:result
-data:35.0
-```
-
-## Palaikomos operacijos
-
-- `add` - Sudėtis (a + b)
-- `sub` - Atimtis (a - b)
-- `mul` - Daugyba (a * b)
-- `div` - Dalyba (a / b, grąžina NaN, jei b = 0)
-
-## API nuoroda
-
-### GET /calculate
-
-**Parametrai:**
-- `a` (privalomas): Pirmas skaičius (double)
-- `b` (privalomas): Antras skaičius (double)
-- `op` (privalomas): Operacija (`add`, `sub`, `mul`, `div`)
-
-**Atsakymas:**
-- Turinys-Tipas: `text/event-stream`
-- Grąžina Server-Sent Events su skaičiavimo eiga ir rezultatu
-
-**Pavyzdinė užklausa:**
-```
-GET /calculate?a=7&b=5&op=mul HTTP/1.1
-Host: localhost:8080
-Accept: text/event-stream
-```
-
-**Pavyzdinis atsakymas:**
-```
-event: info
-data: Calculating: 7.0 mul 5.0
-
-event: result
-data: 35.0
-```
+Klientas naudoja `127.0.0.1:8080` kaip fiksuotą galinį tašką. Jei 8080 prievadas
+užimtas, sustabdykite kitą paslaugą, jei ji priklauso jums, tada paleiskite serverį. Sustabdykite
+programas paspausdami Ctrl+C jas paleidusiame terminale.
 
 ## Trikčių šalinimas
 
-### Dažnos problemos
+Jei klientui nepavyksta prisijungti, patikrinkite, ar serveris veikia adresu
+`127.0.0.1:8080`. Jei Maven komandos nerandamos, įdiekite Maven 3.9.16 ir
+patikrinkite, ar jo kelias įtrauktas į PATH.
 
-1. **Portas 8080 jau naudojamas**
-   - Sustabdykite kitas programas, naudojančias portą 8080
-   - Arba pakeiskite serverio portą faile `calculator-server/src/main/resources/application.yml`
+## Pasitikrinkite, ar supratote
 
-2. **Ryšys atmestas**
-   - Įsitikinkite, kad serveris veikia prieš paleisdami klientą
-   - Patikrinkite, ar serveris sėkmingai paleistas porte 8080
+Kada klientas gauna eigos pranešimus? Užklausos metu,
+prieš galutinį įrankio rezultatą.
 
-3. **Problemos su parametrų pavadinimais**
-   - Šis projektas naudoja Maven kompiliatoriaus konfigūraciją su `-parameters` vėliava
-   - Jei susiduriate su parametrų susiejimo problemomis, įsitikinkite, kad projektas sukompiliuotas su šia konfigūracija
+## Santrauka
 
-### Programų sustabdymas
+Serveris srautiniu būdu siunčia eigos pranešimus prieš grąžindamas įrankio rezultatą.
 
-- Paspauskite `Ctrl+C` terminale, kuriame veikia programa
-- Arba naudokite `mvn spring-boot:stop`, jei programa veikia fone
+## Kas toliau
 
-## Technologijų rinkinys
-
-- **Spring Boot 3.3.1** - Programų kūrimo karkasas
-- **Spring WebFlux** - Reaktyvus žiniatinklio karkasas
-- **Project Reactor** - Reaktyvių srautų biblioteka
-- **Netty** - Ne-blokuojantis I/O serveris
-- **Maven** - Kūrimo įrankis
-- **Java 17+** - Programavimo kalba
-
-## Kiti žingsniai
-
-Pabandykite pakeisti kodą, kad:
-- Pridėtumėte daugiau matematinių operacijų
-- Įtrauktumėte klaidų tvarkymą neteisingoms operacijoms
-- Pridėtumėte užklausų/atsakymų žurnalavimą
-- Įgyvendintumėte autentifikaciją
-- Pridėtumėte vienetinius testus
+Tęskite su [MCP Inspector](../../../13-mcp-inspector/README.md).
 
 ---
 
-**Atsakomybės apribojimas**:  
-Šis dokumentas buvo išverstas naudojant dirbtinio intelekto vertimo paslaugą [Co-op Translator](https://github.com/Azure/co-op-translator). Nors siekiame tikslumo, atkreipkite dėmesį, kad automatiniai vertimai gali turėti klaidų ar netikslumų. Originalus dokumentas jo gimtąja kalba turėtų būti laikomas autoritetingu šaltiniu. Dėl svarbios informacijos rekomenduojama kreiptis į profesionalius vertėjus. Mes neprisiimame atsakomybės už nesusipratimus ar klaidingus aiškinimus, kylančius dėl šio vertimo naudojimo.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Atsakomybės apribojimas**:
+Šis dokumentas buvo išverstas naudojant dirbtinio intelekto vertimo paslaugą [Co-op Translator](https://github.com/Azure/co-op-translator). Nors siekiame tikslumo, prašome atkreipti dėmesį, kad automatiniai vertimai gali turėti klaidų ar netikslumų. Originalus dokumentas jo gimtąja kalba laikomas autoritetingu šaltiniu. Svarbiai informacijai rekomenduojama naudoti profesionalų žmogiškąjį vertimą. Mes neatsakome už jokius nesusipratimus ar neteisingą interpretaciją, kilusią naudojantis šiuo vertimu.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,16 +1,18 @@
-# Pagalba
+# Palaikymas
 
-## Kaip pateikti problemas ir gauti pagalbą  
+## Kaip pranešti apie problemas ir gauti pagalbos  
 
-Šis projektas naudoja GitHub Issues klaidų ir funkcijų užklausoms fiksuoti. Prieš pateikiant naujas problemas, prašome patikrinti esamas, kad išvengtumėte pasikartojimų. Naujiems atvejams pateikite klaidą arba funkcijos užklausą kaip naują problemą.
+Šiame projekte klaidoms ir funkcijų pasiūlymams sekti naudojamos „GitHub Issues“. Kad išvengtumėte pasikartojimų, prieš pateikdami naujas peržiūrėkite esamas 
+problemas. Naujas problemas pateikite kaip naują klaidos arba 
+funkcijos pasiūlymą.
 
-Dėl pagalbos ir klausimų, susijusių su šiuo projektu, prašome:
-- Patikrinti [Microsoft Foundry Discord](https://discord.com/invite/ByRwuEEgH4), kur susirenka ekspertai ir kiti programuotojai
-- Naudotis [Model Context Protocol Community](https://modelcontextprotocol.io/community/) ištekliais protokolo klausimams
+Jei reikia pagalbos ar turite klausimų apie šio projekto naudojimą:
+- Apsilankykite [Microsoft Foundry Discord](https://discord.com/invite/ByRwuEEgH4) serveryje – čia renkasi ekspertai ir kiti kūrėjai
+- Naudokitės [Model Context Protocol Community](https://modelcontextprotocol.io/community/) ištekliais, jei turite klausimų apie protokolą
 
-## Microsoft Pagalbos Politika  
+## „Microsoft“ palaikymo politika  
 
-Pagalba Model Context Protocol (MCP) pradedančiųjų projektui yra ribota iki viršuje išvardytų išteklių.
+Pagalba projektui „Model Context Protocol (MCP) pradedantiesiems“ apsiriboja pirmiau išvardytais ištekliais.
 
 ---
 

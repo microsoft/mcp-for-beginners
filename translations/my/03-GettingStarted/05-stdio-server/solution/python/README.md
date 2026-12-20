@@ -1,128 +1,88 @@
-# MCP stdio Server - Python Solution
+# အဆင့်နိမ့် Python stdio ဆာဗာ
 
-> **⚠️ အရေးကြီး**: ဒီဖြေရှင်းနည်းကို MCP Specification 2025-06-18 မှအကြံပြုထားတဲ့ **stdio transport** ကိုအသုံးပြုဖို့အတွက် update လုပ်ထားပါတယ်။ အရင် SSE transport ကို အသုံးမပြုတော့ပါ။
+ဤသင်ခန်းစာသည် [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## အကျဉ်းချုပ်
+ပုံမှန် input နှင့် output မှတစ်ဆင့် MCP tool တောင်းဆိုမှုများကို ကိုင်တွယ်သည့် ဆာဗာတစ်ခုကို လေ့လာပါ။
+host သည် ဆာဗာကို subprocess အဖြစ် စတင်ပြီး JSON-RPC မက်ဆေ့ချ်များကို ဖလှယ်သည်
+(ဖွဲ့စည်းထားသော တောင်းဆိုမှုများနှင့် တုံ့ပြန်မှုများ) ထို stream များမှတစ်ဆင့်။
 
-ဒီ Python ဖြေရှင်းနည်းက stdio transport ကိုအသုံးပြုပြီး MCP server တစ်ခုကို ဘယ်လိုတည်ဆောက်ရမယ်ဆိုတာကို ပြသထားပါတယ်။ stdio transport က ပိုရိုးရှင်းပြီး ပိုလုံခြုံသလို၊ SSE နည်းလမ်းထက် ပိုမိုကောင်းမွန်တဲ့ performance ကိုပေးစွမ်းနိုင်ပါတယ်။
+## သင်လေ့လာရမည့်အရာများ
 
-## လိုအပ်ချက်များ
+tool များကို စာရင်းပြုစုရန်နှင့် ခေါ်ဆိုမှုများကို အတည်ပြုရန် အဆင့်နိမ့် handler များကို အသုံးပြုပါ။
 
-- Python 3.8 သို့မဟုတ် အထက်
-- `uv` ကို package management အတွက် install လုပ်ဖို့ အကြံပြုပါတယ်၊ [instructions](https://docs.astral.sh/uv/#highlights) ကိုကြည့်ပါ။
+## ကြိုတင်လိုအပ်ချက်များ
 
-## Setup လုပ်နည်းများ
+CPython ကို အသုံးပြုပါ **3.13.17** နှင့် **mcp==2.3.0**.
 
-### အဆင့် ၁: Virtual environment တစ်ခုဖန်တီးပါ
+## တပ်ဆင်ပြီး လုပ်ဆောင်ပါ
 
-```bash
-python -m venv venv
-```
+ဤ directory မှ—
 
-### အဆင့် ၂: Virtual environment ကို activate လုပ်ပါ
-
-**Windows:**
-```bash
-venv\Scripts\activate
-```
-
-**macOS/Linux:**
-```bash
-source venv/bin/activate
-```
-
-### အဆင့် ၃: လိုအပ်တဲ့ dependencies တွေကို install လုပ်ပါ
-
-```bash
-pip install mcp
-```
-
-## Server ကို run လုပ်ခြင်း
-
-stdio server က အရင် SSE server နဲ့ မတူပါဘူး။ Web server ကို start လုပ်တာမဟုတ်ဘဲ stdin/stdout မှတဆင့် ဆက်သွယ်ပါတယ်:
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python server.py
 ```
 
-**အရေးကြီး**: Server က hang ဖြစ်နေသလိုပဲ မြင်ရပါမယ် - ဒါက normal ပါ! Server က stdin မှ JSON-RPC messages ကို စောင့်နေပါတယ်။
+macOS သို့မဟုတ် Linux တွင်၊ အသုံးပြုရန် activate လုပ်ပါ `source .venv/bin/activate`.
+ဆာဗာသည် stdin ပေါ်တွင် စောင့်နေသည်။ ဤပတ်ဝန်းကျင်၏
+Python executable နှင့် အကြွင်းမဲ့ path ကို အသုံးပြု၍ `server.py`.
+စစ်ဆေးရေးဆိုင်ရာ output ကို stderr တွင်သာ ထားပါ။ stdout တွင် JSON-RPC သာ ပါဝင်သည်။
+ဆာဗာသည် ပေးပို့ထားသော အမည်များနှင့် နံပါတ်များကို stderr တွင် မှတ်တမ်းတင်သည်။ အထိခိုက်မခံသော အချက်အလက်မပါသည့်
+နမူနာတန်ဖိုးများကို အသုံးပြုပြီး မှတ်တမ်းများကို မျှဝေမီ ပြန်လည်စစ်ဆေးပါ။
 
-## Server ကို စမ်းသပ်ခြင်း
+## သင်လေ့လာရမည့်အရာများ
 
-### နည်းလမ်း ၁: MCP Inspector ကို အသုံးပြုခြင်း (အကြံပြု)
+အဆင့်နိမ့် `Server` ကို လက်ခံရယူသည့် `on_list_tools` နှင့် `on_call_tool` handler များကို အသုံးပြုပြီး၊
+အဟောင်းဖြစ်သော decorator များကို မသုံးပါ။ ၎င်းက ဖော်ပြပေးသည်မှာ `add`, `multiply`, `get_greeting`နှင့်
+`get_server_info`။ `MCPServer`နှင့်မတူဘဲ၊ အဆင့်နိမ့် handler သည် အတည်ပြုရမည်
+argument များကို။ ဤဥပမာတွင် ခေါ်ဆိုမှုတစ်ခုစီကို ကြေညာထားသော JSON Schema နှင့် တိုက်စစ်ဆေးသည်။
+schema တွင် မျှော်မှန်းထားသော argument အမည်များနှင့် အမျိုးအစားများကို ဖော်ပြထားသည်။
+မမှန်ကန်သော argument များနှင့် မသိသော tool များအတွက် တိကျသော အမှားရလဒ်များကို ထုတ်ပေးသည်။
+ဥပမာအားဖြင့်၊ ခေါ်ဆိုပါက `add` ဖြင့် `{"a": 5, "b": 3}` စာသားကို ပြန်ပေးသည် `8`.
 
-```bash
-npx @modelcontextprotocol/inspector python server.py
+လုပ်ဆောင်ပါ [မျှဝေထားသော Python စမ်းသပ်မှုများကို](../../../tests/python/README.md) မှ
+repository root။ ၎င်းတို့သည် တကယ့် subprocess ကို ရှာဖွေပြီး tool အားလုံးကို ခေါ်ဆိုကာ
+ခေတ်မီ result metadata နှင့် မပံ့ပိုးသော version အမှားများကို စစ်ဆေးသည်။
+
+ရင်းမြစ်ပုံစံ— [တရားဝင် အဆင့်နိမ့် ဆာဗာလမ်းညွှန်](https://py.sdk.modelcontextprotocol.io/advanced/low-level-server/).
+
+## ဆာဗာကို စမ်းသပ်ပါ
+
+မျှဝေထားသော စမ်းသပ်မှုလိုအပ်ချက်များကို တပ်ဆင်ပြီးနောက်၊ repository
+root မှ တူညီသော Python ပတ်ဝန်းကျင်တွင် ဤအမိန့်ကို လုပ်ဆောင်ပါ—
+
+```sh
+python -m pytest -q 03-GettingStarted/tests/python/test_protocol.py -k 05-stdio-server
 ```
 
-ဒီနည်းလမ်းက:
-1. သင့် server ကို subprocess အနေနဲ့ run လုပ်ပါမယ်
-2. စမ်းသပ်ဖို့ web interface ကို ဖွင့်ပါမယ်
-3. Server tools အားလုံးကို interactive အနေနဲ့ စမ်းသပ်နိုင်ပါမယ်
+ရွေးချယ်ထားသော စမ်းသပ်မှုများ အောင်မြင်သင့်သည်။ ၎င်းတို့သည် ကိုယ်ပိုင် server subprocess များကို စတင်သောကြောင့်
+ပြီးသွားသည့်အခါ ပထမ terminal ရှိ ဆာဗာကို ရပ်ပါ။
 
-### နည်းလမ်း ၂: JSON-RPC ကို တိုက်ရိုက် စမ်းသပ်ခြင်း
+## ပြဿနာဖြေရှင်းခြင်း
 
-သင် JSON-RPC messages ကို တိုက်ရိုက်ပို့ပြီး စမ်းသပ်နိုင်ပါတယ်:
+import မအောင်မြင်ပါက၊ sample နှင့် မျှဝေထားသော စမ်းသပ်မှုလိုအပ်ချက်များ ပါဝင်သော ပတ်ဝန်းကျင်ကို အသက်သွင်းပါ။ မိတ်ဆက်ရှာဖွေမှုသည်
+Windows တွင် အချိန်ကုန်ဆုံးပါက၊ သတ်မှတ်ကြည့်ပါ
+`PYTHONUNBUFFERED=1` အမိန့်ကို ပြန်လည်လုပ်ဆောင်မီ စမ်းသပ်မှု terminal တွင်။
+PowerShell တွင် ၎င်းကို သတ်မှတ်ရန် `$env:PYTHONUNBUFFERED = "1"`.
 
-1. Server ကို start လုပ်ပါ: `python server.py`
-2. JSON-RPC message တစ်ခုကို ပို့ပါ (ဥပမာ):
+## သင်နားလည်မှုကို စစ်ဆေးပါ
 
-```json
-{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
-```
+ဤအဆင့်နိမ့် handler သည် tool argument များကို မည်သို့လုပ်ဆောင်ရမည်နည်း။ ၎င်းတို့ကို ကြေညာထားသော schema နှင့် တိုက်စစ်ဆေးပြီး
+tool ကို မလုပ်ဆောင်မီ အတည်ပြုရမည်။
 
-3. Server က အသုံးပြုနိုင်တဲ့ tools တွေကို ပြန်လည်တုံ့ပြန်ပါမယ်
+## အနှစ်ချုပ်
 
-### အသုံးပြုနိုင်တဲ့ Tools
+ဆာဗာသည် tool input များကို အတည်ပြုပြီး stdio မှတစ်ဆင့် MCP မက်ဆေ့ချ်များကို ဖလှယ်သည်။
 
-Server က ဒီ tools တွေကို ပေးစွမ်းပါတယ်:
+## နောက်တစ်ဆင့်
 
-- **add(a, b)**: နံပါတ်နှစ်ခုကို ပေါင်းပါ
-- **multiply(a, b)**: နံပါတ်နှစ်ခုကို မျိုးပါ  
-- **get_greeting(name)**: အမည်ကို အသုံးပြုပြီး အထူးကြိုဆိုစကားကို ဖန်တီးပါ
-- **get_server_info()**: Server အကြောင်းအရာကို ရယူပါ
-
-### Claude Desktop နဲ့ စမ်းသပ်ခြင်း
-
-ဒီ server ကို Claude Desktop နဲ့ အသုံးပြုဖို့ `claude_desktop_config.json` မှာ ဒီ configuration ကို ထည့်ပါ:
-
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "python",
-      "args": ["path/to/server.py"]
-    }
-  }
-}
-```
-
-## SSE နဲ့ stdio transport အကြား အဓိကကွာခြားချက်များ
-
-**stdio transport (လက်ရှိ):**
-- ✅ Setup ရိုးရှင်း - web server မလိုအပ်
-- ✅ ပိုလုံခြုံ - HTTP endpoints မရှိ
-- ✅ Subprocess-based communication
-- ✅ stdin/stdout မှ JSON-RPC
-- ✅ ပိုမိုကောင်းမွန်တဲ့ performance
-
-**SSE transport (မသုံးတော့):**
-- ❌ HTTP server setup လိုအပ်
-- ❌ Web framework (Starlette/FastAPI) လိုအပ်
-- ❌ Routing နဲ့ session management ပိုရှုပ်
-- ❌ လုံခြုံရေးအတွက် ထပ်မံစဉ်းစားရ
-- ❌ MCP 2025-06-18 မှာ မသုံးတော့ဘူး
-
-## Debugging အကြံပြုချက်များ
-
-- Logging အတွက် `stderr` ကို အသုံးပြုပါ (`stdout` ကို မသုံးပါနဲ့)
-- Visual debugging အတွက် Inspector ကို စမ်းသပ်ပါ
-- JSON messages အားလုံးကို newline-delimited ဖြစ်စေပါ
-- Server က error မရှိဘဲ စတင်နိုင်တာကို စစ်ဆေးပါ
-
-ဒီဖြေရှင်းနည်းက လက်ရှိ MCP specification ကို လိုက်နာပြီး stdio transport implementation အတွက် အကောင်းဆုံးနည်းလမ်းများကို ပြသထားပါတယ်။
+ဆက်လက်လေ့လာရန် [Streamable HTTP](../../../06-http-streaming/README.md).
 
 ---
 
-**အကြောင်းကြားချက်**:  
-ဤစာရွက်စာတမ်းကို AI ဘာသာပြန်ဝန်ဆောင်မှု [Co-op Translator](https://github.com/Azure/co-op-translator) ကို အသုံးပြု၍ ဘာသာပြန်ထားပါသည်။ ကျွန်ုပ်တို့သည် တိကျမှုအတွက် ကြိုးစားနေသော်လည်း၊ အလိုအလျောက် ဘာသာပြန်ခြင်းတွင် အမှားများ သို့မဟုတ် မတိကျမှုများ ပါရှိနိုင်သည်ကို သတိပြုပါ။ မူရင်းဘာသာစကားဖြင့် ရေးသားထားသော စာရွက်စာတမ်းကို အာဏာရှိသော ရင်းမြစ်အဖြစ် သတ်မှတ်သင့်ပါသည်။ အရေးကြီးသော အချက်အလက်များအတွက် လူ့ဘာသာပြန်ပညာရှင်များမှ ပရော်ဖက်ရှင်နယ် ဘာသာပြန်ခြင်းကို အကြံပြုပါသည်။ ဤဘာသာပြန်ကို အသုံးပြုခြင်းမှ ဖြစ်ပေါ်လာသော အလွဲအလွဲအချော်များ သို့မဟုတ် အနားလွဲမှုများအတွက် ကျွန်ုပ်တို့သည် တာဝန်မယူပါ။
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**ပြောကြားချက်**
+ဤစာတမ်းကို AI ဘာသာပြန်ဝန်ဆောင်မှု [Co-op Translator](https://github.com/Azure/co-op-translator) အသုံးပြု၍ ဘာသာပြန်ထားပါသည်။ ကျွန်ုပ်တို့သည် တိကျမှန်ကန်မှုအတွက် ကြိုးပမ်းနေသော်လည်း၊ စက်ကိရိယာဘာသာပြန်ခြင်းများတွင် အမှားများ သို့မဟုတ် မှားယွင်းချက်များ ပါဝင်နိုင်ကြောင်း သတိပြုပါရန် လိုအပ်ပါသည်။ မူလစာတမ်းကို မူရင်းဘာသာဖြင့်သာ ယုံကြည်စိတ်ချရသော အချက်အလက်အဖြစ် သတ်မှတ်သင့်သည်။ အရေးကြီးသည့် သတင်းအချက်အလက်များအတွက် ပရော်ဖက်ရှင်နယ် လူသားဘာသာပြန်သူဝန်ဆောင်မှုကို အကြံပြုပါသည်။ ဤဘာသာပြန်ချက်ကို အသုံးပြုခြင်းမှ ဖြစ်ပေါ်လာသော နားလည်မှုကွာခြားမှုများ သို့မဟုတ် မမှန်ကန်သော အသုံးပြုမှုများအတွက် ကျွန်ုပ်တို့ တာဝန်မခံပါ။
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

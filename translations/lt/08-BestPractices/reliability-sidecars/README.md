@@ -1,82 +1,102 @@
-# Saugūs pakartotiniai bandymai MCP įrankiams: patikimumo „sidecar“ modelis
+# Saugūs MCP įrankių pakartotiniai bandymai: patikimumo pagalbinio komponento šablonas
 
-Nepateiktas atsakymas nereiškia, kad veiksmas nesukeltas. Pagalbos bilietų kūrimo įrankis
-gali sukurti bilietą `T-0001` ir tada prarasti ryšį, kol klientas mato
-rezultatą. Jei klientas pakartoja bandymą aklai, gali sukurti `T-0002`.
+Negautas atsakymas nereiškia, kad veiksmas neatliktas. Pagalbos užklausų įrankis
+gali sukurti užklausą `T-0001` ir tada prarasti ryšį, kol klientas dar negavo
+rezultato. Jei klientas aklai bandys dar kartą, jis gali sukurti `T-0002`.
 
-Ši pamoka parodo, kaip atpažinti tokį neaiškų rezultatą, išlaikyti vieną stabilų
-identitetą numatytam veiksmui ir patikrinti bilietų sistemą prieš bandant
-dar kartą. Priedo pateiktas Python pratimas veikia vietoje su standartine biblioteka
+Šioje pamokoje parodoma, kaip atpažinti tokį neaiškų rezultatą, išlaikyti vieną nekintantį
+numatyto veiksmo identifikatorių ir prieš bandant dar kartą patikrinti užklausų sistemą.
+Pridedamas Python pratimas vykdomas vietoje, naudojant standartinę biblioteką
 ir SQLite.
 
-## Kodėl laiko išnaudojimas reiškia „rezultatas nežinomas“
+> Ši pamoka skirta [MCP specifikacijai 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Lygis:** Vidutinis. **Trukmė:** 60–120 minučių, neįskaitant paruošimo ir atsisiuntimų.
+Ši pasirenkama dalis papildo [MCP kūrimo gerąją praktiką](../README.md);
+ir pirmiausia užbaigia dokumentų paiešką. Turėtumėte mokėti skaityti Python kodą,
+vykdyti komandas ir atpažinti MCP įrankius bei JSON objektus. Debesijos paskyros
+arba modelio API rakto nereikia.
+
+## Mokymosi tikslai
+
+Baigę šią pamoką galėsite:
+
+- Paaiškinti, kodėl prarastas atsakymas neįrodo, kad įrašymo veiksmas nepavyko.
+- Atskirti operacijos raktą nuo užklausos, užduoties ar bilieto ID.
+- Naudodami pateiktus testus palyginti aklą pakartotinį bandymą su apsaugotu bandymu.
+- Nuspręsti, kada sutikrinti rezultatą, o kada sustoti, užuot bandžius dar kartą.
+- Atskirti protokolo atkūrimo mechanizmus, taikomus užduotims, prenumeratoms ir eigai, nuo
+  savo pagalbinio komponento atkūrimo mechanizmų.
+
+## Kodėl skirtasis laikas reiškia „rezultatas nežinomas“
 
 Tarkime, klientas iškviečia `create_support_ticket` su operacijos raktu
-`op-login-ticket-0001`:
+`op-login-ticket-0001`. Operacijos raktas yra nekintantis vieno
+numatyto veiksmo identifikatorius, naudojamas pakartotinai, jei tą veiksmą reikia atlikti dar kartą:
 
 ```mermaid
 sequenceDiagram
     participant Client
-    participant Tool as MCP įrankis
-    participant Store as Operacijų saugykla
-    participant Tickets as Bilietų sistema
+    participant Tool as MCP tool
+    participant Store as Operation store
+    participant Tickets as Ticket system
 
-    Client->>Tool: Sukurti (op-login-ticket-0001)
-    Tool->>Store: Pažymėti raktą
-    Store-->>Tool: Pažymėta
-    Tool->>Tickets: Sukurti bilietą
-    Tickets-->>Tool: Įsipareigojo T-0001
+    Client->>Tool: Create (op-login-ticket-0001)
+    Tool->>Store: Claim key
+    Store-->>Tool: Claimed
+    Tool->>Tickets: Create ticket
+    Tickets-->>Tool: Committed T-0001
     Tool--xClient: Reply lost
-    Client->>Tool: Pakartoti tą patį raktą
-    Tool->>Store: Skaityti pretenziją
-    Tool->>Tickets: Rasti pagal raktą
-    Tickets-->>Tool: Rasta T-0001
-    Tool->>Store: Išsaugoti patikrintą rezultatą
-    Tool-->>Client: Grąžinti T-0001
+    Client->>Tool: Retry same key
+    Tool->>Store: Read claim
+    Tool->>Tickets: Find by key
+    Tickets-->>Tool: Found T-0001
+    Tool->>Store: Save verified result
+    Tool-->>Client: Return T-0001
 ```
 
-Ryšys nutrūksta po to, kai bilietas įrašytas, bet prieš pranešimą gavimą.
-Klientas žino tik tai, kad atsakymas dingo. Jis nežino, ar
-bilietas yra pateiktas. Kartojant operacijos raktą įrankis sugeba rasti ir grąžinti
-`T-0001` vietoje to, kad sukurtų `T-0002`.
+Ryšys nutrūksta po to, kai bilietas įrašomas, bet prieš gaunant rezultatą.
+Klientas žino tik tiek, kad atsakymo nėra. Jis nežino, ar
+bilieto nėra. Pakartotinai naudojant operacijos raktą, įrankis gali surasti ir grąžinti
+`T-0001` užuot sukūręs `T-0002`.
 
-## Ką daro patikimumo „sidecar“
+## Ką daro patikimumo pagalbinis komponentas
 
-Patikimumo „sidecar“ yra programos kodas, kuris laiko atkūrimo būseną šalia
-įrankio. Tai gali būti biblioteka, tarpinė programinė įranga, duomenų bazės palaikoma paslauga arba tiesiog
-įrankio įgyvendinimo dalis. Tai nebūtinai turi būti atskiras procesas,
-taip pat tai nėra MCP protokolo funkcija.
+Patikimumo pagalbinis komponentas – tai programos kodas, kuris aplink
+įrankį išsaugo atkūrimo būseną. Tai gali būti biblioteka, tarpinė programinė įranga, duomenų bazę naudojanti paslauga arba tiesiog
+įrankio įgyvendinimo dalis. Tai nebūtinai atskiras procesas,
+ir tai nėra MCP protokolo funkcija.
 
-„Sidecar“ turi keturis uždavinius:
+Pagalbinis komponentas atlieka keturias užduotis:
 
-1. išsaugoti numatytą veiksmą prieš iškviečiant išorinę sistemą;
-2. leisti tik vienam vykdytojui prisiimti tą veiksmą;
-3. prisiminti pakankamai būsenos, kad būtų galima atstatyti po gedimo;
-4. patikrinti išorinę sistemą, kai rezultatas neaiškus.
+1. prieš kviesdamas išorinę sistemą išsaugo numatytą veiksmą;
+2. leidžia tik vienam darbuotojui perimti tą veiksmą;
+3. išsaugo pakankamai būsenos, kad būtų galima atkurti veikimą po gedimo; ir
+4. esant neaiškiam rezultatui patikrina išorinę sistemą.
 
-Ši pamoka skirta galutinei MCP specifikacijai `2026-07-28`. MCP neturi
-protokolo lygmens sesijos, todėl operacijos raktas yra įprastas įrankio argumentas,
-kurį palaiko patvari programinė būsena. Tas pats modelis veikia ir su ankstesnėmis
+MCP `2026-07-28`atveju
+protokolo lygmens sesijos nėra, todėl operacijos raktas yra įprastas įrankio argumentas,
+kurį palaiko patvari programos būsena. Tas pats šablonas veikia ir su ankstesnėmis
 MCP versijomis.
 
 ## Keturi ID, sprendžiantys skirtingas problemas
 
-Šie identifikatoriai yra susiję, bet jie nėra keičiami tarpusavyje:
+Šie identifikatoriai susiję, bet nėra tarpusavyje pakeičiami:
 
-| Identifikatorius | Ką identifikuoja | Išlieka pakartojus bandymą? |
+| Identifikatorius | Ką jis identifikuoja | Ar išlieka pakartojus bandymą? |
 | --- | --- | --- |
 | JSON-RPC ID | Vieną užklausą ir atsakymą | Ne; naudokite naują užklausos ID |
-| MCP užduoties ID | Vieną ilgai trunkančią užduotį | Taip; išlaikykite jį laukimui |
-| Operacijos raktas | Vieną numatytą veiksmą | Taip; naudokite jį tam veiksmui |
-| Bilieto ID | Saugojamą rezultatą | Taip; grąžinkite jį po patvirtinimo |
+| MCP užduoties ID | Vieną ilgai vykdomą užduotį | Taip; palikite jį apklausoms |
+| Operacijos raktas | Vieną numatytą veiksmą | Taip; tam veiksmui naudokite jį pakartotinai |
+| Bilieto ID | Išsaugotą rezultatą | Taip; grąžinkite jį patikrinę |
 
-Progreso pranešimai ir sekimo kontekstas padeda stebėti užklausą.
-Atšaukimas reikalauja sustabdyti darbą. Nė vienas iš jų nesustabdo dublikato sukūrimo.
+Eigos pranešimai ir sekimo kontekstas padeda stebėti užklausą.
+Atšaukimu prašoma sustabdyti darbą. Nė vienas iš jų neapsaugo nuo pasikartojančio bilieto sukūrimo.
 
 ## Sukurkite apsaugą
 
-Sukurkite operacijos raktą prieš pirmąjį įrankio iškvietimą ir išsaugokite jį su
-darbo eiga. Kiekvienas bandymas sukurti tą patį numatytą bilietą naudoja tą patį raktą:
+Prieš pirmą įrankio iškvietimą sukurkite operacijos raktą ir išsaugokite jį kartu su
+darbo eiga. Kiekvienam bandymui sukurti tą patį numatytą bilietą naudojamas tas pats raktas:
 
 ```json
 {
@@ -85,10 +105,12 @@ darbo eiga. Kiekvienas bandymas sukurti tą patį numatytą bilietą naudoja tą
 }
 ```
 
-Kitam numatytam bilietui sukuriamas naujas raktas. Produkcijoje sukurkite neperprantamą,
-neįminamą reikšmę vietoje klientų duomenų dedant juos į raktą.
+Kitam numatytam bilietui reikia naujo rakto. Gamybinėje aplinkoje generuokite nepermatomą,
+sunkiai atspėjamą reikšmę, o ne įtraukite į raktą kliento duomenis.
 
-Čia pateikiama visa MCP įrankio schema, naudojama šioje pamokoje:
+Štai siūlomas MCP įrankio aprašas, skirtas pagalbinio įrankio adapteriui.
+Toliau pateiktame pratime kviečiami įprasti Python metodai: šis aprašas neregistruojamas,
+šios schemos netikrinamos ir MCP ryšio sąsaja neatskleidžiama.
 
 ```json
 {
@@ -135,180 +157,318 @@ neįminamą reikšmę vietoje klientų duomenų dedant juos į raktą.
 }
 ```
 
-Autentifikuoto iškvietėjo tapatybė kyla iš serverio konteksto, o ne iš
-modelio pateiktos įrankio įvesties. Kiekvieną saugomą operaciją apribokite:
+Autentifikuoto skambintojo tapatybė gaunama iš serverio konteksto, o ne iš
+modelio pateiktos įrankio įvesties. Kiekvieną išsaugotą operaciją susiekite su:
 
-- tam iškvietėjui, nuomininkui arba paslaugos paskyrai;
-- įrankio pavadinimui ir versijai; ir
-- normalizuotų įvesties duomenų hašui, kurie apibrėžia išorinį veiksmą.
+- tuo skambintoju, nuomininku arba paslaugos paskyra;
+- įrankio pavadinimu ir versija; ir
+- normalizuotų įvesčių, apibrėžiančių išorinį veiksmą, maiša.
 
-Įvesties hašas atsako į paprastą klausimą: „Ar šis pakartotinis bandymas prašo to paties
-bilieto?“ Jei raktas jau yra priskirtas kitam pavadinimui, atmeskite prašymą.
+Įvesčių maiša atsako į paprastą klausimą: „Ar šiuo pakartotiniu bandymu prašoma sukurti tą patį
+bilietą?“ Jei raktas jau susietas su kitu pavadinimu, atmeskite iškvietimą.
+Grąžinus ankstesnį rezultatą, kai įvestis pasikeitė, būtų paslėpta sutarties klaida.
 
-Ankstesnio rezultato grąžinimas pakeistam įrašo įvedimui paslėptų sutarties klaidą.
+Išsaugokite užraktą atlikdami vieną atominę duomenų bazės operaciją. „Atominė“ reiškia, kad du darbuotojai
+negali abu pastebėti tuščio įrašo ir abu tapti jo savininkais. Vietinio proceso
+užrakto nepakanka, kai pakartotinį bandymą gali gauti kitas serverio egzempliorius.
 
-Išsaugokite teiginį su viena atomine duomenų bazės operacija. „Atominė“ reiškia, kad du darbuotojai
-abu negali stebėti tuščio įrašo ir abu tapti savininkais. Vietinis
-proceso užraktas nepakanka, kai kita serverio instancija gali gauti bandymą iš naujo.
-
-Darbų eiga sukuria raktą, kol veiksmas yra `planned`. Pavyzdys tada
-išsaugo šias būsenas:
+Darbo eiga sukuria raktą tuo metu, kai veiksmas yra `planned`. Tada pavyzdyje
+išsaugomos šios būsenos:
 
 - `claimed`: vienas darbuotojas rezervavo operaciją;
 - `completed`: bilietų sistema grąžino rezultatą; ir
-- `verified`: bilietų sistemos skaitymas patvirtina rezultatą.
+- `verified`: skaitant iš bilietų sistemos rezultatas patvirtinamas.
 
-Gedimas gali palikti saugomą būseną `claimed` net po to, kai bilietas
-buvo sukurtas. Laikykitės, kad kiekvienas neterminuotas teiginys yra neaiškus, kol išoriniai įrodymai
-to nepaaiškina. Nesvarstykite, kad `claimed` reiškia „nieko neįvyko“.
+Dėl gedimo išsaugota būsena gali likti `claimed` net ir po to, kai bilietas buvo
+sukurtas. Kiekvieną neterminalinį užraktą laikykite neapibrėžtu, kol jį išspręs išoriniai įrodymai.
+Nemanykite, kad `claimed` reiškia „nieko neįvyko“.
 
-## Atsigavimas prieš pakartotinį bandymą
+## Atkurkite būseną prieš bandydami dar kartą
 
-Kai įrankio kvietimas nepavyksta, nuspręskite, kas žinoma, prieš siųsdami kitą išorinį
-rašymą:
+Kai įrankio iškvietimas nepavyksta, prieš siųsdami kitą išorinį įrašymo veiksmą nustatykite, kas žinoma:
+ką žinote:
 
 ```mermaid
 flowchart TD
-    A[Įrankio kvietimas nepavyko] --> B{Prieš išorinį kvietimą?}
-    B -- Yes --> C[Pakartokite nepakitusį veiksmą su ta pačia raktu]
-    B -- No or unsure --> D[Patikrinkite bilietų sistemą]
-    D --> E{Ką rasta?}
-    E -- One match --> F[Patvirtinkite ir grąžinkite tai]
-    E -- Proven absent --> G{Ar kitas bandymas saugus?}
-    G -- Yes --> H[Pakartokite su ta pačia raktu]
-    G -- No --> I[Sustabdyti peržiūrai]
+    A[Tool call failed] --> B{Before the external call?}
+    B -- Yes --> C[Fix the cause; retry only when appropriate]
+    B -- No or unsure --> D[Check the ticket system]
+    D --> E{What was found?}
+    E -- One match --> F[Verify and return it]
+    E -- Proven absent --> G{Is another attempt safe?}
+    G -- Yes --> H[Retry with the same key]
+    G -- No --> I[Stop for review]
     E -- Unknown/conflict --> I
 ```
 
-Validacija, nepavykstanti prieš kviečiant bilietų API, yra žinoma klaida.
-Pakartokite nepakoreguotą veiksmą su tuo pačiu operacijos raktu. Jei įvesties
-taisymas keičia numatytą bilietą, sukurkite naują raktą tam naujam veiksmui.
+Patikra, nepavykusi prieš iškviečiant bilietų API, reiškia aiškiai žinomą nesėkmę.
+Nekartokite bandymo su ta pačia netinkama įvestimi: pirmiausia ją pataisykite. Jei pataisius pasikeičia
+numatytas bilietas, sukurkite naują raktą tam naujam veiksmui.
 
-Jei užklausa galėjo pasiekti bilietų sistemą, pirmiausia jį suvienodinkite.
-Suvienodinimas reiškia išsaugoto teiginio palyginimą su autoritetingu bilieto
-įrašu. Grąžinkite esamą bilietą, kai randamas tiksliai vienas atitinkantis įrašas.
-Pakartokite tik tada, kai bilietas yra neabejotinai neegzistuojantis ir žemutinės grandies sutartis
-padaro kitą bandymą saugų.
+Jei užklausa galėjo pasiekti bilietų sistemą, pirmiausia sutikrinkite rezultatą.
+Sutikrinimas – tai išsaugoto užrakto palyginimas su autoritetingu bilieto
+įrašu. Grąžinkite esamą bilietą, jei randamas tiksliai vienas atitinkantis įrašas.
+Bandykite dar kartą tik tada, kai tikrai nustatyta, kad bilieto nėra, o žemesnio lygmens sutartis
+užtikrina, kad kitas bandymas yra saugus.
 
-„Nerasta“ ne visada yra galutinis sprendimas. Teikėjas su galutinai suderinta
-paieška gali prireikti riboto laukimo ir kito tikrinimo. Jei sistemos negalima
-ieškoti, ji pateikia prieštaringus rezultatus arba saugiai negali pašalinti dublikatos kito
-bandymo, sustokite ir praneškite `outcome unknown`. Sustojimas čia kartais vadinamas
-„failing closed“: darbo eiga atsisako spėlioti.
+„Nerasta“ ne visada reiškia galutinį atsakymą. Jei teikėjo paieška užtikrina tik eventualų
+nuoseklumą, gali reikėti trumpai palaukti ir patikrinti dar kartą. Jei sistemoje negalima atlikti
+paieškos, gaunami prieštaringi rezultatai arba negalima saugiai pašalinti kito
+bandymo dublikatų, sustokite ir praneškite `outcome unknown`. Toks sustojimas kartais vadinamas
+„saugiu užsidarymu“: darbo eiga atsisako spėlioti.
 
-## Įrodymai, darbai ir atšaukimas
+## Įrodymai, užduotys ir atšaukimas
 
-Įrankio atsakymas sako, ką įrankis pranešė. Įrašytas kontrolinis taškas sako, ką
-darbo eiga užfiksavo. Stipriausi įrodymai ateina iš sistemos, kuri valdo
-rezultatą: šiuo atveju, skaitymas iš bilietų sistemos, kuris randa tiksliai vieną
-atitinkantį bilietą.
+Įrankio atsakyme nurodoma, ką pranešė įrankis. Išsaugotame kontroliniame taške nurodoma, ką
+užfiksavo darbo eiga. Patikimiausi įrodymai gaunami iš rezultatą valdančios
+sistemos: šiame pavyzdyje – iš bilietų sistemos, kurioje randamas tiksliai vienas
+atitinkantis bilietas.
 
-Atitikite įrodymus prie rizikos. Teikėjo pranešimo ID gali būti pakankamas
-mažos rizikos pranešimui. Mokėjimai, diegimai ir naikinimo veiksmai gali
-reikėti teikėjo būklės, apskaitos arba rankinio peržiūros įrodymų.
+Įrodymus rinkite atsižvelgdami į riziką. Mažos rizikos pranešimui gali pakakti teikėjo
+pranešimo ID. Mokėjimams, diegimams ir naikinamiesiems veiksmams gali
+reikėti teikėjo būsenos, apskaitos žurnalo arba rankinės peržiūros įrodymų.
 
-MCP Tasks išplėtimas papildo šį modelį ilgai trunkančiai veiklai. Užduoties
-ID leidžia klientui atnaujinti apklausą po atsijungimo, bet jis neidentifikuoja
-ar nedubliuoja paties bilieto. Kai naudojamos Užduotys, tapatybės jungiasi
+MCP Tasks plėtinys papildo šį šabloną, kai darbas vykdomas ilgai. Užduoties
+ID leidžia klientui po ryšio nutrūkimo tęsti apklausas, bet jis neidentifikuoja
+ir nepašalina paties bilieto dublikatų. Kai naudojamas Tasks, identifikatoriai susiejami
 taip:
 
 ```text
 operation key -> Task ID -> ticket ID -> verification evidence
 ```
 
-Atšaukimas yra bendradarbiaujantis, o ne atšaukimo veiksmas. Bilietas gali vis dar būti sukurtas
-po to, kai atšaukimas yra patvirtintas, todėl neaiškus rezultatas vis dar reikalauja
-suvienodinimo.
+Atšaukimas yra bendradarbiavimu pagrįstas veiksmas, o ne atšaukimas į pradinę būseną. Bilietas vis tiek gali būti sukurtas
+net ir patvirtinus atšaukimą, todėl neaiškų rezultatą vis tiek reikia
+sutikrinti.
 
-## Atlikite gedimų įpurškimo pratimą
+## Atkurkite būseną po kiekvieno laukimo būdo
 
-Pavyzdys naudoja du SQLite failus: vienas atspindi operacijų saugyklą, o
-kitas atspindi išorinę bilietų sistemą. Nėra transakcijos, apimančios
-abu failus. Gedimas įpurškiamas po to, kai bilietas patvirtinamas, bet prieš tai,
-kai pagalbinis įrankis užrašo užbaigimą.
+Pagalbinis komponentas atsako į vieną klausimą: ar mano įrašymo veiksmas įvyko? MCP 2026-07-28 suteikia
+klientui dar tris laukimo būdus, kurių kiekvienas sutrinka skirtingai. Nė vienas
+iš jų pats neatsako į šį klausimą:
 
-Tiesioginis Python metodas priima `caller_id` kaip įgalioto
-serverio konteksto pakaitalą. Nepridėkite `caller_id` į modelį kontroliuojamą MCP įvedimo
+| Šablonas | MCP mechanizmas | Naudojamas srautas | Kas jį paleidžia | Kas nutinka sutrikus | Ką klientas daro toliau | Praktinis darbas |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Paklausti dar kartą vėliau** | Tasks plėtinys, `io.modelcontextprotocol/tasks`: pasirenkamas Beta plėtinys, o ne pagrindinio protokolo dalis. Iškvietus grąžinamas užduoties ID, kurį galima apklausti naudojant `tasks/get`. | Nėra palaikomo atviro ryšio. Kiekviena apklausa yra atskira užklausa. | Klientas deklaruoja plėtinį. Serveris kiekvienai užklausai atskirai nusprendžia, ar grąžinti užduotį. | A `tasks/cancel` patvirtinamas, kol užduotis vis dar `working`. | Užduoties ID laikykite kartu su operacijos raktu. Atšaukę, prieš vėl įrašydami, sutikrinkite rezultatą. | [Užduočių praktinis darbas](../../05-AdvancedTopics/mcp-tasks/README.md#run-the-lab) |
+| **Pranešk, kai pasikeis katalogas** | Pagrindinis protokolas `subscriptions/listen`. | Ilgalaikis klausymosi užklausos atsakymų srautas. | Klientas, nurodydamas, kokių tipų pranešimų jis nori. | Srautas baigiasi nepateikus rezultato. Kol jis neveikė, atlikti pakeitimai neatkuriami. | Pradėkite klausytis iš naujo su nauju užklausos ID, tada iš naujo perskaitykite reikalingą įrašą. | [Prenumeratų praktinis darbas](../../03-GettingStarted/19-subscriptions/README.md#handle-every-way-a-stream-ends) |
+| **Pranešk, kaip vyksta ši užklausa** | Pagrindinis protokolas `notifications/progress` užklausai `progressToken`. | Šios užklausos atsakymų srautas. | Klientas, siųsdamas `progressToken`. Serveris nusprendžia, ar pranešti. | Atsakymas prarandamas įrašymo veiksmui jau įvykus. | Siųskite naują užklausą su nauju užklausos ID ir **tuo pačiu** operacijos raktu. | [Prenumeratų praktinis darbas](../../03-GettingStarted/19-subscriptions/README.md#retry-a-lost-write-without-duplicating-it) |
+
+Atskirkite šiuos du sluoksnius:
+
+- **Protokolo mechanizmai** nustato, kurią užklausą, srautą ar identifikatorių naudoti toliau.
+  Prarasto atsakymo tęsti negalima: „Nutrūkus atsakymo srautui, prarandama vykdoma
+  užklausa; klientai **PRIVALO** pakartotinai išsiųsti ją kaip naują užklausą su nauju užklausos
+  ID“ ([pakeitimų žurnalas](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes)).
+  Kad nutrūkus klausymosi srautui ir toliau gautumėte pakeitimus, atidarote naują srautą,
+  o naudodami užduoties ID galite vėl atlikti apklausą.
+- **Vietinis atkūrimas naudojant pagalbinį komponentą** yra inžinerinė praktika: operacijos raktas,
+  atominis užraktas, sutikrinimas su įrašų sistema ir sustojimas, kai
+  rezultatas nežinomas. Tik šis sluoksnis apsaugo nuo pakartotinio bandymo, kuris sukurtų
+  `T-0002`. Jis vykdomas jūsų kode, nepaisant to, ką daro protokolas.
+
+Toliau pateikti pėdsakai gauti iš tikrų praktinių darbų paleidimų naudojant atmintyje veikiančius transportus, todėl
+juose nematyti tikro tinklo ryšio nutrūkimo. Pamokoje apie
+[srautinį perdavimą realiuoju laiku](../../05-AdvancedTopics/mcp-realtimestreaming/README.md#ask-again-later-tell-me-when-it-changes-or-tell-me-how-its-going)
+kiekvienas iš jų parodytas visas, kartu su komandomis, kuriomis jie užfiksuojami ir patikrinami.
+Kiekvienoje ištraukoje kiekviena eilutė atitinka vieną pranešimą: `->` kliento į serverį, `<-`
+serverio į klientą, `XX` bandomojo tarpininko atmestą atsakymą ir `#` tai, ką
+matė kliento programa. Ištraukose neparodyta `jsonrpc`, užklausos metaduomenys ir
+kai kurie rezultato laukai; toje pamokoje išvardyti visi praleisti elementai.
+
+### Atšaukimo patvirtinimas nereiškia grąžinimo į pradinę būseną
+
+Iš [tasks-ask-again-later.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/tasks-ask-again-later.json),
+kur `<taskId>` paslepia atsitiktinį ID:
+
+```text
+alice -> {"id":3,"method":"tasks/cancel","params":{"taskId":"<taskId>"}}
+alice <- {"id":3,"result":{"resultType":"complete"}}
+alice -> {"id":4,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":4,"result":{"resultType":"complete","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+```
+
+**Ką tai parodo:** serveris patvirtino atšaukimą, bet per kitą apklausą vis tiek buvo
+rodoma `working`.
+[Tasks specifikacijoje](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-cancellation)
+nurodyta, kad būsena "**GALI** likti `working` (arba būti kita neterminaline būsena)
+po patvirtinimo, o **GALI** galiausiai pasiekti kitą terminalinę būseną nei
+`cancelled` jei darbas buvo baigtas anksčiau, nei atšaukimas galėjo įsigalioti.“ Jei
+tas darbas būtų bilieto įrašymas, vis tiek reikėtų sutikrinti rezultatą.
+
+### Praleistas pakeitimas neatkuriamas
+
+Iš [subscriptions-catalog-changes.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/subscriptions-catalog-changes.json),
+kai nutrūko ryšys, `A`klausymosi srautui `listen-1` :
+
+```text
+writer -> {"id":1,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Missed during disconnect"}}}
+B      -> {"id":"listen-2","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+B      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 1, \"tasks\": [\"Missed during disconnect\"]}"}],"resultType":"complete"}}
+B      #  app sees no events before the graceful close
+```
+
+**Ką tai parodo:** naujasis srautas turi naują ID ir naują patvirtinimą, tačiau
+pakeitimas, įvykęs tuo metu, kai srautas nebuvo atidarytas, gaunamas tik perskaičius įrašą.
+Pranešimą laikykite užuomina perskaityti įrašų sistemą, o ne pakeitimų
+žurnalu.
+
+### Prarastam atsakymui reikia to paties operacijos rakto
+
+Iš [progress-request-status.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/progress-request-status.json),
+kur bandomasis tarpininkas atmeta atsakymą į raktu susietą `add_task`:
+
+```text
+C -> {"id":3,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":3,"result":{"content":[{"text":"Added task 3: Ship"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":3,"reason":"timed out after 1s"}}
+C -> {"id":4,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"id":4,"result":{"content":[{"text":"Already applied: Added task 3: Ship"}],"resultType":"complete"}}
+```
+
+**Ką tai parodo:** tai `T-0001` istorija, pateikta tikrais MCP pranešimais. Įrašymo veiksmas
+įvyko prieš prarandant atsakymą. Pakartotinis bandymas yra nauja užklausa su (ID 4) ir tuo pačiu
+operacijos raktu, todėl serveris grąžina pradinį rezultatą, užuot pridėjęs
+antrą užduotį. `-32001` yra Python SDK skirtasis laikas, o ne specifikacijos klaida.
+
+## Atlikite gedimų įterpimo pratimą
+
+Pavyzdyje naudojami du SQLite failai: vienas vaizduoja operacijų saugyklą, o
+kitas – išorinę bilietų sistemą. Bendra abiem failams transakcija nevykdoma.
+Gedimas įterpiamas po to, kai bilietas įrašomas, bet prieš
+pagalbiniam komponentui užfiksuojant užbaigimą.
+
+Tiesioginis Python metodas priima `caller_id` kaip autentifikuoto
+serverio konteksto pakaitalą. Neįtraukite `caller_id` į modelio valdomą MCP įvesties
 schemą.
 
-Nuspėkite rezultatą prieš vykdydami testus:
+Prieš paleisdami testus nuspėkite rezultatą:
 
 | Kelias | Rezultatas po pakartotinio bandymo | Bilietų skaičius |
 | --- | --- | --- |
-| Aklas pakartotinis bandymas | Sukuria `T-0002` po atsakymo praradimo dėl `T-0001` | 2 |
-| Apsaugotas bandymas iš naujo | Suranda ir grąžina `T-0001` | 1 |
+| Aklas pakartotinis bandymas | Sukuriama `T-0002` praradus atsakymą po `T-0001` | 2 |
+| Apsaugotas pakartotinis bandymas | Randa ir grąžina `T-0001` | 1 |
 
-Vykdyti:
+Įdiekite Python 3.13 su jo standartiniu `sqlite3` moduliu. Iš saugyklos
+šakninio katalogo paleiskite:
 
 ```bash
 cd 08-BestPractices/reliability-sidecars/python
 python -m unittest discover -p "test_*.py" -v
 ```
 
-Šeši testai rodo, kad:
+Sistemoje „Windows“ tos pačios komandos veikia „PowerShell“; jei reikia, pakeiskite
+`python` į `py -3.13`. Komanda baigiama `Ran 6 tests` ir `OK`.
+Ji sukuria laikinus SQLite failus ir pašalina juos atlikus testus.
 
-1. aklas bandymas iš naujo sukuria kopiją;
-2. atsako praradimas ir perkrovimas atkuria vieną bilietą iš patvaraus reikalavimo;
-3. patikrintas bandymas iš naujo panaudoja išsaugotą rezultatą;
-4. pakeisti įvestys arba konfliktuojantys išoriniai įrodymai atmesti;
-5. esamas reikalavimas be išorinių įrodymų saugiai sustoja; ir
-6. konkurentiniai reikalavimai leidžia vienam savininkui be patikrinto rezultato regresijos.
+Jei Python nerandamas, įdiekite Python 3.13 ir iš naujo atidarykite terminalą. Jei
+komanda pateikia `No module named 'sqlite3'`, naudokite Python diegimą, kuriame
+yra SQLite. Jei testų nerandama, patikrinkite, ar dabartinis katalogas yra
+`08-BestPractices/reliability-sidecars/python` ir paleiskite komandą iš naujo.
+
+Šie šeši testai parodo, kad:
+
+1. aklas pakartotinis bandymas sukuria dublikatą;
+2. praradus atsakymą ir paleidus iš naujo, iš patvaraus rezervavimo atkuriamas vienas bilietas;
+3. patikrintas pakartotinis bandymas pakartotinai naudoja išsaugotą rezultatą;
+4. atmesti pakeisti įvesties duomenys arba prieštaraujantys išoriniai įrodymai;
+5. esamas rezervavimas be išorinių įrodymų saugiai sustabdomas; ir
+6. lygiagretūs rezervavimai leidžia turėti vieną savininką, nepanaikindami patikrinto rezultato.
 
 Atidarykite pavyzdį:
 
-- [Python įgyvendinimas](../../../../08-BestPractices/reliability-sidecars/python/reliability_sidecar.py)
+- [Python realizacija](../../../../08-BestPractices/reliability-sidecars/python/reliability_sidecar.py)
 - [Deterministiniai testai](../../../../08-BestPractices/reliability-sidecars/python/test_reliability_sidecar.py)
 
-Pavyzdyje tyčia praleidžiami pasenusių reikalavimų nuomos sutarčių atvejai. Produkcijos perėmimo
-politika reikalauja ribotos nuomos sutarties, atominių nuosavybės perdavimo ir kito išorinio
-patikrinimo prieš vykdant.
+Atsekite `test_guarded_retry_reconciles_after_response_loss` testų faile:
+nustatykite, kur pirmasis iškvietimas praranda atsakymą, kur paleistas iš naujo šalutinis procesas
+pakartotinai naudoja raktą ir kur yra bilietų skaičiaus bei galutinės būsenos patikros. Palyginkite
+jį su `test_naive_retry_repeats_a_committed_effect`. Tada paaiškinkite, kodėl naujas
+raktas tam pačiam veiksmui panaikintų apsaugą.
 
-## Pasirenkama Bendruomenės Įgyvendinimas
+Patikrinkite savo paaiškinimą: pirmasis iškvietimas palieka patvarų `claimed` įrašą
+sukūrus bilietą. Paleistas iš naujo šalutinis procesas randa bilietą pagal
+tą patį raktą, grąžina `T-0001`ir užregistruoja `verified`; bilietų skaičius lieka
+vienas. Naujas raktas nurodo kitą operaciją ir negali atkurti to rezervavimo.
 
-Agent Enhancer Utilities yra vienas bendruomenės įgyvendinimo šios
-taikymo lygio šablono. Jo planuotojas pasirenka atkūrimo būdą, o
-kontrolinis taškas įrašo reikalavimo ir neaiškaus rezultato būsenas. Domeno įrankis arba MCP
-serveris vis dar atlieka ir patvirtina tikrą veiksmą. Ši paslauga nėra MCP
-specifikacijos dalis ir šioms pamokoms nėra privaloma.
+Dabar atsekite `test_existing_claim_without_evidence_does_not_repeat_effect` ir
+`test_same_key_with_different_input_is_rejected`. Kiekvienu atveju užrašykite
+išsaugotą būseną arba pakeistus įvesties duomenis, iškeltą išimtį ir tai, ar sukuriamas antras
+bilietas. Palyginkite savo užrašus su patikromis: dėl neapibrėžto rezervavimo
+iškeliama `OperationInProgress`, dėl pakeistų įvesties duomenų iškeliama `OperationKeyConflict`,
+ir nė vienu atveju nėra pagrindo kurti dar vieną bilietą. Konflikto testas taip pat
+patikrina, ar nesutampantys išoriniai įrodymai sukelia `ReconciliationConflict`.
 
-| Pamokos koncepcija | Agent Enhancer dalis | Svarbus apribojimas |
+Galiausiai apmąstykite, kaip jūsų pačių įrašymo operacija galėtų surasti paskirties vietos
+įrašą pagal operacijos raktą. Jei paskirties vieta negali nustatyti, ar ji
+atliko veiksmą, aprašykite, kaip pranešite operatoriui apie neapibrėžtą rezultatą, užuot
+spėję.
+
+Pavyzdyje sąmoningai nenaudojamos pasenusių rezervavimų nuomos. Perėmimo
+politikai gamybinėje sistemoje reikia ribotos trukmės nuomos, atominio nuosavybės perdavimo ir dar vienos išorinės
+patikros prieš vykdant veiksmą.
+
+## Pasirenkama bendruomenės realizacija
+
+„Agent Enhancer Utilities“ yra viena bendruomenės realizacija, įgyvendinanti šį
+taikomojo lygmens šabloną. Jos planavimo komponentas parenka atkūrimo būdą, o kontrolinio taško
+įraše fiksuojamos rezervavimo ir neapibrėžto rezultato būsenos. Domeno įrankis arba MCP
+serveris vis tiek atlieka ir patikrina tikrąjį veiksmą. Ši paslauga nėra
+MCP specifikacijos dalis ir šiai pamokai nėra būtina.
+
+| Pamokos sąvoka | „Agent Enhancer“ dalis | Svarbus apribojimas |
 | --- | --- | --- |
-| Atkūrimo planas | `workflow-guard-planner` | Neskambina domeno įrankiui |
-| Reikalavimas ir atkūrimas | `workflow-checkpoint` | `external_proof` lieka `false` |
-| Tikslus sidecar pakartojimas | `lab.invoke_tool` | Naudoja atskirą idempotentiškumo raktą |
-| Tikrinti tikrą veiksmą | Paskirties paieška / skaitymas atgal | Domeno MCP valdo tai |
+| Atkūrimo planas | `workflow-guard-planner` | Domeno įrankio nekviečia |
+| Rezervavimas ir atkūrimas | `workflow-checkpoint` | `external_proof` lieka `false` |
+| Tikslus pakartojimas iš šalutinio proceso | `lab.invoke_tool` | Naudoja atskirą idempotentiškumo raktą |
+| Patikrinti tikrąjį veiksmą | Paieška paskirties vietoje/nuskaitymas atgal | Jį valdo domeno MCP |
 
-Tiksliai pakartotinai iškvietimui vieno sidecar, `lab.invoke_tool` priima išorinį
-`idempotency_key`. Šis raktas identifikuoja sidecar iškvietimą; tai nėra
-verslo `operation_key` naudojamas bilietui.
+Tiksliai pakartojant vieną šalutinio proceso iškvietimą, `lab.invoke_tool` priima išorinį
+`idempotency_key`. Šis raktas identifikuoja šalutinio proceso iškvietimą; tai nėra
+verslo `operation_key` raktas, naudojamas bilietui.
 
-Pažymėtas viešas sutartis ir pasirenkamas tinklu perduodamas pavyzdys yra prieinami
+Pažymėtą viešąją sutartį ir pasirenkamą pavyzdį su tinklu rasite
 čia:
 
-- [Reliability Sidecar Contract v1](https://github.com/artiehinz/Agent-Enhancer-Utilities/blob/v1.6.0/docs/RELIABILITY_SIDECAR_CONTRACT_V1.md)
-- [Planner and mock-domain example](https://github.com/artiehinz/Agent-Enhancer-Utilities/tree/v1.6.0/examples/reliability-sidecar)
+- [„Reliability Sidecar Contract v1“](https://github.com/artiehinz/Agent-Enhancer-Utilities/blob/v1.6.0/docs/RELIABILITY_SIDECAR_CONTRACT_V1.md)
+- [Planavimo komponento ir imitacinio domeno pavyzdys](https://github.com/artiehinz/Agent-Enhancer-Utilities/tree/v1.6.0/examples/reliability-sidecar)
 
-Šie nuorodos iliustruoja taikymo šabloną. Jos nepareiškia, kad
-talpinama paslauga atitinka MCP `2026-07-28`, o kontrolinio taško būsena niekada nėra laikoma
+Šios nuorodos iliustruoja taikomojo lygmens šabloną. Jos nereiškia, kad
+priglobta paslauga atitinka MCP `2026-07-28`, o kontrolinio taško būsena niekada nelaikoma
 išoriniu bilieto įrodymu.
 
-## Produkcijos kontrolinis sąrašas
+## Gamybinės sistemos kontrolinis sąrašas
 
-- [ ] Sukurti ir išsaugoti operacijos raktą prieš pirmąjį išorinį bandymą.
-- [ ] Susieti raktą su iškvietėju, įrankio versija ir normalizuoto įvesties maiša.
-- [ ] Atmesti pakeistą įvestį esamo rakto atveju.
-- [ ] Leisti vienam savininkui atliekant atominę bendrosios saugyklos operaciją.
-- [ ] Perduoti raktą žemyn įrangos tiekėjui, kai jis palaiko idempotentiškumą.
-- [ ] Derinti neaiškius rezultatus prieš kitą rašymą.
-- [ ] Laikyti patikrintus rezultatus ir įrodymus visą pakartojimo langą.
-- [ ] Sustabdyti peržiūrai, kai negalima saugiai nustatyti išorinį rezultatą.
+- [ ] Sukurkite ir išsaugokite operacijos raktą prieš pirmąjį išorinį bandymą.
+- [ ] Susiekite raktą su kviečiančiuoju, įrankio versija ir normalizuotos įvesties maiša.
+- [ ] Atmeskite pakeistus įvesties duomenis, pateiktus su esamu raktu.
+- [ ] Atominio bendros saugyklos veiksmo pagalba priskirkite vieną savininką.
+- [ ] Jei tolesnės grandies teikėjas palaiko idempotentiškumą, perduokite jam raktą.
+- [ ] Prieš atlikdami kitą įrašymo veiksmą, suderinkite neapibrėžtus rezultatus.
+- [ ] Visą pakartotinių bandymų laikotarpį saugokite patikrintus rezultatus ir įrodymus.
+- [ ] Jei išorinio rezultato negalima saugiai nustatyti, sustokite ir perduokite peržiūrai.
+
+## Santrauka ir tolesni veiksmai
+
+Dėl skirtojo laiko pabaigos įrašymo veiksmo rezultatas lieka nežinomas. Išlaikykite tą patį operacijos raktą,
+patikrinkite paskirties vietos įrašą ir sustokite, jei trūksta įrodymų arba jie
+prieštarauja vieni kitiems. Vietinis pavyzdys parodo taikomojo lygmens atkūrimą, o ne MCP
+galinį punktą ar išsamią gamybinę realizaciją.
+
+Ankstesnis: [MCP kūrimo geriausia praktika](../README.md).
+Kitas: [Atvejų analizės](../../09-CaseStudy/README.md).
 
 ## Nuorodos
 
 - [MCP specifikacija `2026-07-28`](https://modelcontextprotocol.io/specification/2026-07-28)
-
-- [MCP `2026-07-28` įrankių gidas](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
+- [MCP `2026-07-28` įrankių gairės](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
 - [MCP užduočių plėtinys](https://modelcontextprotocol.io/extensions/tasks/overview)
+- [MCP `2026-07-28` prenumeratos](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+- [MCP `2026-07-28` atšaukimas](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation)
+- [MCP `2026-07-28` pakeitimų žurnalas](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
 - [JSON-RPC 2.0 specifikacija](https://www.jsonrpc.org/specification)
 
 ---

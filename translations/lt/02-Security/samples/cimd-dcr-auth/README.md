@@ -1,73 +1,95 @@
-# CIMD ir DCR autorizacijos pavyzdys
+# CIMD autorizavimo pavyzdys
 
-Šis TypeScript pavyzdys lygina du būdus, kaip OAuth klientas gali gauti tapatybę
-prieš prisijungdamas prie apsaugoto MCP serverio:
+Šioje pamokoje naudojama [MCP specifikacija 2026-07-28][mcp-spec].
 
-- **Kliento ID metaduomenų dokumentai (CIMD)** naudoja stabilų HTTPS URL kaip
-  `client_id`. Tai yra pageidaujama priemonė klientams ir autorizacijos
-  serveriams, kurie neturi išankstinio ryšio.
-- **Dinaminė kliento registracija (DCR)** prašo autorizacijos serverio sukurti
-  neaiškų kliento ID vykdymo metu. MCP `2026-07-28` išlaiko DCR tik dėl
-  atgalinio suderinamumo.
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
 
-Pavyzdyje naudojamas stabilus MCP TypeScript SDK v2 ir bevalstis
-MCP `2026-07-28` užklausų modelis. Jis veikia su išoriniu OAuth 2.1/OpenID
-Connect autorizacijos serveriu, pavyzdžiui, Auth0. MCP serveris yra resursų
-serveris: jis patvirtina prieigos žetonus, bet neautentifikuoja vartotojų ar neišduoda
+**Pasirenkama pažangi praktinė užduotis. Numatoma trukmė:** 60–120 minučių, neįskaitant paruošimo,
+atsisiuntimų, teikėjo konfigūravimo ir debesijos išteklių parengimo. Pirmiausia atlikite
+[saugumo pamoką](../../README.md), [paprastojo autentifikavimo](../../../03-GettingStarted/11-simple-auth/README.md),
+ir [OAuth pamoką](../../../05-AdvancedTopics/mcp-oauth2-demo/README.md) .
+Šiai praktinei užduočiai reikia suderinamo išorinio autorizavimo teikėjo ir viešo
+HTTPS galinio punkto; vietiniams testams jo nereikia.
+Sąvokų [išplėstinės sąlygos](../../README.md#terms-for-the-advanced-references)
+apibrėžia JWT, PKCE ir susijusias autorizavimo sąvokas.
+
+Šiame TypeScript pavyzdyje palyginami du būdai, kuriais OAuth klientas gali gauti tapatybę
+prieš pasiekdamas apsaugotą MCP serverį:
+
+- **Kliento ID metaduomenų dokumentai (CIMD)** kaip stabilų HTTPS URL naudoja
+  `client_id`. Tai yra pageidaujamas būdas klientams ir autorizavimo
+  serveriams, tarp kurių anksčiau nebuvo užmegztas ryšys.
+- **Dinaminė kliento registracija (DCR)** prašo autorizavimo serverio sugeneruoti
+  nepermatomą kliento ID vykdymo metu. MCP `2026-07-28` palieka DCR tik atgaliniam
+  suderinamumui.
+
+Pavyzdyje naudojama stabili MCP TypeScript SDK v2 ir būsenos neturinti
+MCP `2026-07-28` užklausų schema. Ji skirta išoriniam OAuth 2.1/OpenID
+Connect autorizavimo serveriui, pavyzdžiui, Auth0. MCP serveris yra išteklių
+serveris: jis tikrina prieigos žetonus, bet neautentifikuoja naudotojų ir neišduoda
 žetonų.
+
+**Tikslas:** [MCP `2026-07-28`](https://modelcontextprotocol.io/specification/2026-07-28/),
+TypeScript serverio/kliento/branduolys **2.4.0**, Node adapterio **2.1.2**, ir Express
+adapterio **2.0.2**. Serveris atmeta senąjį srautą; testų klientai fiksuoja
+versiją, o ne įjungia automatinį senosios versijos atsarginį naudojimą. Laikykitės
+[autorizavimo reikalavimų](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+ir [geriausios saugumo praktikos](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices).
 
 ## Mokymosi tikslai
 
-Užbaigę šį pavyzdį, galėsite:
+Atlikę šią praktinę užduotį galėsite:
 
-- Paaiškinti, kodėl CIMD yra pageidautina DCR naujiems MCP klientams.
-- Paskelbti galiojantį CIMD dokumentą viešam vietiniam klientui.
-- Konfigūruoti MCP resursų serverį OAuth atradimui ir JWT patikrai.
-- Naudoti CIMD ir DCR su tuo pačiu MCP serveriu ir autorizacijos serveriu.
-- Priversti OAuth sritį MCP įrankyje.
-- Nustatyti, kurios atsakomybės priklauso klientui, resursų serveriui ir
-  autorizacijos serveriui.
+- Paaiškinti, kodėl naujiems MCP klientams teikiama pirmenybė CIMD, o ne DCR.
+- Paskelbti galiojantį viešojo kliento CIMD dokumentą.
+- Sukonfigūruoti MCP išteklių serverį OAuth aptikimui ir JWT tikrinimui.
+- Išbandyti CIMD ir DCR su tuo pačiu MCP serveriu ir autorizavimo serveriu.
+- Taikyti OAuth apimtį MCP įrankyje.
+- Nustatyti, kokios atsakomybės tenka klientui, išteklių serveriui ir
+  autorizavimo serveriui.
 
 ## Architektūra
 
 ```mermaid
 flowchart LR
-    Client[MCP inspektorius arba klientas]
-    CIMD[HTTPS kliento metaduomenų dokumentas]
-    AS[OAuth autorizacijos serveris]
-    MCP[MCP resursų serveris]
+    Client[MCP Inspector or client]
+    CIMD[HTTPS client metadata document]
+    AS[OAuth authorization server]
+    MCP[MCP resource server]
 
     Client -->|CIMD: URL client_id| AS
-    AS -->|gauti ir patikrinti| CIMD
+    AS -->|fetch and validate| CIMD
     Client -->|DCR fallback: POST registration_endpoint| AS
-    AS -->|prieigos raktas| Client
-    Client -->|Bearer raktas ir MCP užklausa| MCP
-    MCP -->|rasti raktus ir patikrinti raktą| AS
+    AS -->|access token| Client
+    Client -->|Bearer token and MCP request| MCP
+    MCP -->|discover keys and validate token| AS
 ```
 
-Autorizacijos serveris pasirenka ir patvirtina registracijos mechanizmą.
-MCP serveris mato tik patvirtintą `client_id` teiginį. HTTPS URL
-su keliu identifikuoja CIMD. Neaiškus ID nepakanka įrodyti DCR, nes
-iš anksto registruotas klientas taip pat gali naudoti neaiškų ID; neprivaloma
-`DCR_CLIENT_ID_PREFIX` nustatymas pateikia tiekėjo specifinę demonstracinę užuominą.
+Autorizavimo serveris pasirenka registracijos mechanizmą ir jį patikrina.
+MCP serveris mato tik gautą patvirtintą `client_id` claim. HTTPS URL
+su keliu atitinka CIMD identifikatoriaus formą; tai neįrodo, kad teikėjas
+patikrino metaduomenų dokumentą. Nepermatomas ID nėra pakankamas DCR įrodymas, nes ir iš anksto
+užregistruotas klientas gali naudoti nepermatomą ID; pasirenkamas
+`DCR_CLIENT_ID_PREFIX` nustatymas pateikia teikėjui skirtą demonstracinę užuominą.
 
-## Registracijos prioritetas
+## Registracijos pirmenybės tvarka
 
-MCP klientai, palaikantys visas priemones, turėtų naudoti šią tvarką:
+MCP klientai, palaikantys visus mechanizmus, turėtų naudoti šią tvarką:
 
-1. Naudoti iš anksto registruotą kliento informaciją, jei ji jau yra.
-2. Naudoti CIMD, kai autorizacijos serveris reklamuoja
+1. Naudokite iš anksto užregistruoto kliento informaciją, jei ji jau prieinama.
+2. Naudokite CIMD, kai autorizavimo serveris skelbia
    `client_id_metadata_document_supported: true`.
-3. Naudoti DCR tik kaip atsarginę priemonę, kai serveris reklamuoja
+3. DCR naudokite tik kaip atsarginį būdą, kai serveris skelbia
    `registration_endpoint`.
-4. Paprašyti vartotojo iš anksto registruotos kliento informacijos, kai niekas iš
-   aukščiau nėra prieinama.
+4. Paprašykite naudotojo iš anksto užregistruoto kliento informacijos, jei nė vienas iš pirmiau nurodytų būdų nėra
+   prieinamas.
 
 ## Projekto struktūra
 
 ```text
 src/
   config.ts          Environment validation
+  app.ts             Protected HTTP application and modern-only handler
   dcr.ts             DCR compatibility request
   mcp.ts             MCP tools and scope checks
   oauth.ts           Authorization metadata and JWT verification
@@ -79,68 +101,112 @@ test/
   oauth.test.ts
   registration.test.ts
   server.test.ts
+  flow.test.ts       Local authorization-code/PKCE exchange through the SDK
+  fixture.ts         Isolated test issuer, keys, and resource server
+  inspector.test.ts  Optional real Inspector CLI integration
 ```
 
-## Reikalavimai
+## Būtinosios sąlygos
 
-- Node.js 20.6 arba naujesnė versija. Scenarijai naudoja `--env-file` ir `--import`.
-- OAuth 2.1/OpenID Connect autorizacijos serveris, palaikantis:
-  - Autorizacijos kodo srautą su S256 PKCE.
-  - OAuth apsaugotų resursų metaduomenis ir resursų indikatorius.
-  - JWT prieigos žetonus ir JWKS galinį tašką.
-  - CIMD, taip pat DCR, jei norite palyginti senesnį atsarginį variantą.
-- MCP Inspector arba kitas MCP `2026-07-28` klientas.
-- Viešas HTTPS URL CIMD dokumentui. Kūrimo tunelis tinka laboratorijai;
-  naudokite stabilų domeną gamybai.
+- Node.js **26.14.0 LTS** arba naujesnė versija. Scenarijuose naudojami `--env-file` ir `--import`.
+- OAuth 2.1/OpenID Connect autorizavimo serveris, palaikantis:
+  - Autorizavimo kodo srautą su S256 PKCE.
+  - OAuth Protected Resource Metadata ir Resource Indicators.
+  - JWT prieigos žetonus ir JWKS galinį punktą.
+  - CIMD ir DCR, jei norite palyginti seną atsarginį būdą.
+- MCP Inspector **2.18.0** arba kitą aiškiai šiuolaikinį MCP `2026-07-28` klientą.
+- Viešas HTTPS URL CIMD dokumentui. Praktinei užduočiai tinka kūrimo tunelis;
+  produkcijoje naudokite stabilų domeną.
 
-## Diegimas ir testavimas
+## Įdiegimas ir testavimas
+
+Iš saugyklos šakninio katalogo pereikite į pavyzdžio katalogą:
 
 ```bash
-npm install
+cd 02-Security/samples/cimd-dcr-auth
+```
+
+PowerShell aplinkoje naudokite `cd 02-Security\samples\cimd-dcr-auth` vietoj to. Tada paleiskite:
+
+```bash
+npm ci
 npm run build
 npm test
 ```
 
-Dvylika testų naudoja vietinius raktus ir imituojamus HTTP galinius taškus. Jiems nereikia
-autorizacijos serverio paskyros. Jie patikrina:
+Testuose naudojami trumpalaikiai vietiniai pasirašymo raktai, ciklinio ryšio testinis išdavėjas ir
+ta pati HTTP programa bei JWT tikrintuvas kaip ir `npm start`. Jiems nereikia autorizavimo
+serverio paskyros. Sėkmingai užbaigus testus, nė vienas testas nebūna nesėkmingas.
+Testai apima:
 
 - CIMD dokumento formą ir URL apribojimus.
-- Sąžiningą URL ir neaiškių kliento ID klasifikaciją.
-- DCR užklausos ir atsakymo apdorojimą.
-- Nesaugų ne loopback DCR galinių taškų atmetimą.
-- JWT parašo, išdavimo, auditorijos, galiojimo pabaigos, kliento ID ir srities patikrinimą.
-- Vykdymo proceso MCP `2026-07-28` kvietimą `registration-info`.
+- Teisingą URL ir nepermatomų kliento ID klasifikavimą.
+- DCR užklausų ir atsakymų apdorojimą.
+- Nesaugių DCR galinių punktų, kurie nėra skirti cikliniam ryšiui, atmetimą.
+- JWT parašo, išdavėjo, auditorijos, galiojimo pabaigos, kliento ID ir apimties tikrinimą.
+- Aptikimą ir abu įrankius per tikrą HTTP, be rankos paspaudimo ar seanso antraščių.
+- `resultType`, privačios talpyklos užuominas, privalomas HTTP antraštes ir `-32022` klaidas.
+- Host/Origin patikras, Bearer analizę, žetonų atmetimą ir HTTP `403` apimties išplėtimą.
+- S256 autorizavimo kodo apsikeitimą pagal RFC 8707 `resource` ir pagal išdavėją indeksuotus
+  prisijungimo duomenis naudojant oficialų SDK klientą. Bandomoji aplinka imituoja naudotojo sutikimą;
+  tai nėra interaktyvi naršyklė ar tikro prisijungimo prie teikėjo testas.
+- RFC 9207 patikras prieš apsikeitimą kodu, įskaitant pateiktą `iss` be
+  skelbimo ir trūkstamą `iss` kai skelbiama, kad palaikoma.
+- Naują registraciją pasirinkus kitą autorizavimo serverį.
 
-## Konfigūruokite autorizacijos serverį
+Bandomoji aplinka negauna viešo CIMD URL ir neįgyvendina produkcinio
+autorizavimo serverio. Viešo HTTPS dokumento priegloba, jūsų teikėjo sutikimo nuostatos,
+CIMD tikrinimas, atnaujinimo žetonų politika ir valdymo skydelio konfigūracija vis dar turi būti
+patikrinti rankiniu būdu.
 
-Tikslios kontrolės pavadinimai priklauso nuo tiekėjo. Konfigūruokite šias galimybes:
+### Inspector integravimas
 
-1. Sukurkite API ar resursų serverį, kurio identifikatorius tiksliai atitinka jūsų MCP
+Nustatykite `INSPECTOR_CLI` į įdiegto arba iš šaltinio sukurto Inspector
+2.18.0 CLI įvesties failo absoliutųjį kelią, tada paleiskite:
+
+```powershell
+$env:INSPECTOR_CLI = "C:\path\to\inspector\clients\cli\build\index.js"
+npm run test:inspector
+```
+
+Taip paleidžiamos izoliuotos ciklinio ryšio tarnybos, tikras Inspector su
+`--transport http --protocol-era modern --connect-timeout 15000`, išvardijami
+įrankiai, iškviečiami abu įrankiai su patikrintu testiniu JWT ir viskas išjungiama.
+Jūsų išsaugota OAuth būsena nenaudojama.
+
+## Autorizavimo serverio konfigūravimas
+
+Tikslūs valdiklių pavadinimai skiriasi priklausomai nuo teikėjo. Sukonfigūruokite šias galimybes:
+
+1. Sukurkite API arba išteklių serverį, kurio identifikatorius tiksliai sutampa su jūsų MCP
    URL, įskaitant `/mcp`, pavyzdžiui, `http://127.0.0.1:3001/mcp`.
-2. Naudokite RS256 prieigos žetonus ir įtraukite `client_id` arba `azp` teiginį.
-3. Pridėkite leidimą arba sritį `tool:greet`.
-4. Įgalinkite autorizacijos kodo srautą su S256 PKCE viešiems vietiniams klientams.
-5. Įjunkite Kliento ID metaduomenų dokumentus.
-6. Tik palyginimui įjunkite Dinaminę kliento registraciją.
-7. Užtikrinkite, kad autorizacijos serverio metaduomenys praneša:
+2. Naudokite RS256 prieigos žetonus ir įtraukite `client_id` arba `azp` claim.
+3. Pridėkite `tool:greet` leidimą arba apimtį.
+4. Įjunkite viešųjų vietinių klientų autorizavimo kodo srautą su S256 PKCE.
+5. Įjunkite Client ID Metadata Documents.
+6. Tik palyginimui įjunkite Dynamic Client Registration.
+7. Užtikrinkite, kad autorizavimo serverio metaduomenyse būtų skelbiama:
    - `issuer`
    - `authorization_endpoint`
    - `token_endpoint`
    - `jwks_uri`
    - `client_id_metadata_document_supported: true`
-   - `registration_endpoint`, kai DCR įjungta
+   - `registration_endpoint` kai įjungtas DCR
+   - `code_challenge_methods_supported: ["S256"]`
+   - `authorization_response_iss_parameter_supported: true` kai atsakymuose
+     įtrauktas RFC 9207 `iss`
 
 ### Auth0 pavyzdys
 
-Auth0 atveju įjunkite Kliento ID metaduomenų dokumentų registraciją, OIDC dinaminę
-programos registraciją ir resursų parametrų suderinamumą. Sukurkite API,
-kurio identifikatorius yra tikslus MCP URL ir pridėkite leidimą `tool:greet`.
-Leiskite testiniam vartotojui ir trečiųjų šalių klientams prašyti šio leidimo.
+Naudodami Auth0 įjunkite Client ID Metadata Document Registration, OIDC Dynamic
+Application Registration ir Resource Parameter suderinamumą. Sukurkite API,
+kurio identifikatorius yra tikslus MCP URL, ir pridėkite `tool:greet` leidimą.
+Leiskite bandomajam naudotojui ir trečiųjų šalių klientams prašyti šio leidimo.
 
-Tiekėjo valdymo pultai ir funkcijų prieinamumas laikui bėgant keičiasi. Prieš naudojant šiuos nustatymus už šios laboratorijos ribų, pasitikrinkite
-tiekėjo dokumentaciją.
+Teikėjų valdymo skydeliai ir funkcijų prieinamumas laikui bėgant keičiasi. Prieš naudodami šiuos
+nustatymus ne šioje praktinėje užduotyje, patikrinkite teikėjo dokumentaciją.
 
-## Konfigūruokite pavyzdį
+## Pavyzdžio konfigūravimas
 
 Sukurkite `.env` iš pavyzdžio:
 
@@ -148,7 +214,7 @@ Sukurkite `.env` iš pavyzdžio:
 Copy-Item .env.example .env
 ```
 
-Bash suderinamose aplinkose:
+Su bash suderinamuose apvalkaluose:
 
 ```bash
 cp .env.example .env
@@ -165,30 +231,30 @@ OAUTH_REDIRECT_URIS=http://127.0.0.1:6274/oauth/callback
 DCR_CLIENT_ID_PREFIX=tpc_
 ```
 
-Svarbios detalės:
+Svarbi informacija:
 
-- `AUTHORIZATION_SERVER_ISSUER` privalo tiksliai atitikti `issuer` rasto
-  autorizacijos serverio metaduomenyse, įskaitant bet kokį užbaigiamąjį brūkšnį.
-- `MCP_SERVER_URL` turi atitikti prieigos žetono auditoriją.
-- `CLIENT_METADATA_URL` turi naudoti HTTPS, turėti ne šaknies kelią ir būti
-  viešuoju URL, kuris aptarnauja metaduomenų maršrutą. Užklausų eilutės ir fragmentai yra
-  atmestini, kad maršrutas ir `client_id` liktų identiški.
-- `OAUTH_REDIRECT_URIS` yra kableliais atskirtas leistinų adresų sąrašas. Pagal numatytuosius nustatymus tai yra MCP
-  Inspector loopback atšaukimo adresas.
-- `DCR_CLIENT_ID_PREFIX` yra neprivalomas ir tiekėjo specifinis. Palikite tuščią, jei jūsų
-  tiekėjas neturi patikimos DCR prefikso.
+- `AUTHORIZATION_SERVER_ISSUER` turi tiksliai sutapti su `issuer` aptiktais
+  autorizavimo serverio metaduomenimis, įskaitant galinį pasvirąjį brūkšnį.
+- `MCP_SERVER_URL` turi sutapti su prieigos žetono auditorija.
+- `CLIENT_METADATA_URL` turi naudoti HTTPS, turėti ne šakninį kelią ir būti
+  viešasis URL, kuriuo pateikiamas metaduomenų maršrutas. Užklausos eilutės ir fragmentai
+  atmetami, kad maršrutas ir `client_id` išliktų identiški.
+- `OAUTH_REDIRECT_URIS` yra kableliais atskirtas leidžiamų reikšmių sąrašas. Numatytoji reikšmė – MCP
+  Inspector ciklinio ryšio atgalinio iškvietimo URL.
+- `DCR_CLIENT_ID_PREFIX` yra pasirenkamas ir priklauso nuo teikėjo. Palikite jį tuščią, jei
+  jūsų teikėjas neturi patikimo DCR prefikso.
 
-## Paskelbti CIMD dokumentą
+## CIMD dokumento publikavimas
 
-Paleiskite tunelį, kuris siunčia savo viešą HTTPS kilmę į `127.0.0.1:3001`.
-Nustatykite `CLIENT_METADATA_URL` į tą kilmę plius `/client-metadata.json`, tada vykdykite:
+Paleiskite tunelį, kuris nukreipia viešą HTTPS kilmės adresą į `127.0.0.1:3001`.
+Nustatykite `CLIENT_METADATA_URL` į šį kilmės adresą su pridėtu `/client-metadata.json`, tada paleiskite:
 
 ```bash
 npm run build
 npm start
 ```
 
-Patikrinkite abu atradimo dokumentus:
+Patikrinkite abu aptikimo dokumentus:
 
 ```bash
 curl http://127.0.0.1:3001/health
@@ -196,91 +262,159 @@ curl http://127.0.0.1:3001/client-metadata.json
 curl http://127.0.0.1:3001/.well-known/oauth-protected-resource/mcp
 ```
 
-`client_id`, grąžinamas viešojo HTTPS metaduomenų URL, turi būti baitas į baitą
-identiškas tam URL. Autorizacijos serveris privalo patvirtinti dokumentą ir
+Būsenos galinis punktas grąžina `{"status":"ok"}`; metaduomenų galiniai punktai grąžina
+JSON. Patikrinkite `client_id` kliento metaduomenyse ir išteklių identifikatorių
+apsaugoto ištekliaus metaduomenyse pagal sukonfigūruotus URL.
+
+Reikšmė, `client_id` grąžinama viešuoju HTTPS metaduomenų URL, turi baitas į baitą sutapti
+su tuo URL. Autorizavimo serveris turi patikrinti dokumentą ir
 jo peradresavimo URI prieš išduodamas žetoną.
 
 > [!NOTE]
-> Pavyzdys laiko kliento dokumentą ir MCP resursų serverį viename procese,
-> kad laboratorija būtų nedidelė. Gamyboje MCP klientas valdo ir laiko savo CIMD
-> dokumentą nepriklausomai nuo resursų serverio.
+> Pavyzdyje kliento dokumentas ir MCP išteklių serveris talpinami viename procese,
+> kad praktinė užduotis būtų paprastesnė. Produkcinėje aplinkoje MCP klientas pats valdo ir talpina savo CIMD
+> dokumentą, nepriklausomai nuo išteklių serverio.
 
-## Palyginkite CIMD ir DCR
+## CIMD ir DCR palyginimas
 
 Paleiskite MCP Inspector:
 
 ```bash
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
-Naudokite Streamable HTTP ir prijunkite prie `http://127.0.0.1:3001/mcp`.
+Pasirinkite Streamable HTTP ir prisijunkite prie `http://127.0.0.1:3001/mcp`.
+Naudokite Inspector 2.18.0 su **šiuolaikiniu** protokolo režimu; nesirinkite automatinio
+senojo atsarginio režimo. Jei registre dar nepaskelbta 2.18.0 versija, naudokite
+[oficialų leidinio šaltinį](https://github.com/modelcontextprotocol/inspector/releases/tag/2.18.0)
+vietoj to, kad pasirinktumėte senesnę Inspector versiją.
 
-### CIMD (pageidaujama)
+### CIMD (Pageidaujamas būdas)
 
-1. Įveskite viešą `CLIENT_METADATA_URL` kaip OAuth kliento ID.
-2. Paprašykite `tool:greet` ir bet kokių tapatybės sričių, kurias reikalauja jūsų tiekėjas.
-3. Baigkite prisijungimą ir sutikimą.
-4. Iškvieskite `registration-info`. Jis praneša `mechanism: "cimd"`.
-5. Iškvieskite `greet`, kad patikrintumėte srities taikymą.
+1. Įveskite viešąjį `CLIENT_METADATA_URL` kaip OAuth kliento ID.
+2. Prašykite `tool:greet` ir visų jūsų teikėjo reikalaujamų tapatybės nustatymo apimčių.
+3. Užbaikite prisijungimą ir sutikimą.
+4. Iškvieskite `registration-info`. Jis pateikia `mechanism: "cimd"`.
+5. Iškvieskite `greet` su `{"name":"Ada"}`. Kai naudojamas `tool:greet`, jo tekstinis rezultatas yra
+   `Hello, Ada.` Be šios apimties serveris pateikia užklausos iššūkį.
 
-### DCR (atsarginė suderinamumo priemonė)
+### DCR (Atsarginis suderinamumo būdas)
 
 1. Išvalykite Inspector išsaugotą OAuth būseną.
-2. Palikite OAuth kliento ID tuščią, kad Inspector galėtų naudoti reklamuojamą
+2. Palikite OAuth kliento ID tuščią, kad Inspector galėtų naudoti skelbiamą
    `registration_endpoint`.
-3. Baigkite prisijungimą ir sutikimą.
+3. Užbaikite prisijungimą ir sutikimą.
 4. Iškvieskite `registration-info`.
-5. Jei `DCR_CLIENT_ID_PREFIX` atitinka tiekėjo sugeneruotus ID, įrankis
-   praneša `mechanism: "dcr"`; kitaip teisingai praneša
+5. Jei `DCR_CLIENT_ID_PREFIX` sutampa su teikėjo sugeneruotais ID, įrankis
+   pateikia `mechanism: "dcr"`; kitu atveju teisingai pateikia
    `opaque-client-id`.
 
-Taip pat galite tiesiogiai parodyti registracijos užklausą:
+Registracijos užklausą taip pat galite tiesiogiai pademonstruoti:
 
 ```bash
 npm run build
 npm run register:dcr
 ```
 
-Pagalbinė programa atspausdina grąžintą kliento ID, bet niekada neatspausdina kliento slaptojo rakto.
-Bet kokį grąžintą slaptažodį laikykite jautriu ir laikykite tinkamoje slaptoje saugykloje.
+Pagalbinė programa išveda grąžintą kliento ID, bet niekada neišveda kliento paslapties.
+Bet kokią grąžintą paslaptį laikykite jautria informacija ir saugokite tinkamoje paslapčių saugykloje.
+
+## Trikčių šalinimas
+
+- **Trūksta aplinkos kintamojo:** Patikrinkite `.env` pagal `.env.example` ir
+  paleiskite serverį iš naujo. Prašydami pagalbos nesidalykite žetonais ar paslaptimis.
+- **Išdavėjo arba auditorijos neatitiktis:** Palyginkite tiksliai sukonfigūruotą išdavėją,
+  įskaitant galinį pasvirąjį brūkšnį, su teikėjo metaduomenimis. Žetono auditorija
+  turi sutapti su `MCP_SERVER_URL`, įskaitant `/mcp`.
+- **Nepakankama apimtis:** Prašykite teikėjo išduoti `tool:greet` ir gaukite
+  naują žetoną prieš iškviesdami `greet`.
+- **CIMD negaunamas:** Patikrinkite, ar viešasis HTTPS metaduomenų URL yra
+  pasiekiamas teikėjui ir tiksliai sutampa su jo grąžintu `client_id`.
+  Teikėjų palaikymas ir sutikimo nuostatos skiriasi.
+- **Inspector paketas nepasiekiamas:** Naudokite aukščiau pateiktą nuorodą į oficialų šaltinio leidinį
+  ; vietinių testų rinkiniui Inspector nereikia.
+
+Baigę sustabdykite serverį paspausdami Ctrl+C ir išjunkite kūrimo tunelį.
 
 ## Įrankiai
 
-| Įrankis | Reikalinga sritis | Paskirtis |
+| Įrankis | Privaloma apimtis | Paskirtis |
 | --- | --- | --- |
-| `registration-info` | Patvirtintas klientas | Pranešti kliento ID tipą |
-| `greet` | `tool:greet` | Pademonstruoti įrankio autorizaciją |
+| `registration-info` | Patikrintas klientas | Pranešti kliento ID tipą |
+| `greet` | `tool:greet` | Pademonstruoti kiekvieno įrankio autorizavimą |
 
 ## Saugumo pastabos
 
-- Patikrinkite JWT parašus per autorizacijos serverio JWKS galinį tašką.
-- Reikalaukite tikslaus leidėjo ir auditorijos atitikimo.
-- Reikalaukite galiojimo pabaigos ir kliento ID teiginių.
-- Niekada nepriimkite žetono, išduoto kitam resursui.
-- Niekada nepraleiskite MCP žetono toliau į žemiausio lygio API.
-- Laikykite DCR kredencialus su saitais su leidėju, kuris juos sukūrė.
-- Patikrinkite CIMD peradresavimo URI tiksliai sutampančius.
-- Taikykite SSRF kontrolę, kai autorizacijos serveris gauna CIMD URL.
-- Naudokite HTTPS autorizacijos ir metaduomenų galiniuose taškuose už loopback
-  kūrimo aplinkų.
-- Neišveskite DCR iš neaiškaus kliento ID, nebent tiekėjas dokumentuoja
+- Tikrinkite JWT parašus per autorizavimo serverio JWKS galinį punktą.
+- Reikalaukite tikslaus išdavėjo ir auditorijos atitikimo.
+- Reikalaukite galiojimo pabaigos ir kliento ID claim.
+- Niekada nepriimkite žetono, išduoto kitam ištekliui.
+- Niekada neperduokite MCP žetono tolesnės grandies API.
+- Susiekite DCR prisijungimo duomenis su juos sukūrusiu išdavėju.
+- Indeksuokite žetonus ir registracijas pagal išdavėją; iš naujo užregistruokite pakeitę
+  autorizavimo serverius. Prieš apsikeisdami kodu, palyginkite bet kokią pateiktą
+  `iss` reikšmę su išdavėju, užfiksuotu prieš peradresavimą, net jei ji nebuvo
+  paskelbta. Atmeskite trūkstamą `iss` kai metaduomenyse skelbiama, kad ši funkcija palaikoma.
+- Tikrinkite CIMD peradresavimo URI, tiksliai sutikrindami reikšmes.
+- Taikykite SSRF apsaugos priemones, kai autorizavimo serveris gauna CIMD URL.
+- Užtikrinkite išspręstų adresų ir peradresavimų politikos taikymą OAuth/CIMD užklausoms, ribokite
+  atsakymų dydžius,/skirtąjį laiką ir apribokite išeinantį tinklo srautą. Ši vietinė laboratorija tikrina
+  sukonfigūruotas galinių punktų schemas ir išdavėjo tapatybę, o ne bendrosios paskirties SSRF
+  politiką, taikomą bet kokiems viešiesiems metaduomenims.
+- Naudokite HTTPS autorizavimo ir metaduomenų galiniams punktams, esantiems už vietinio loopback ryšio ribų
+  kūrimo aplinkoje.
+- Nedarykite prielaidos apie DCR pagal nepermatomą kliento ID, nebent teikėjas dokumentuoja
   patikimą identifikatoriaus konvenciją.
+
+## Dabartinė protokolo lygmens elgsena
+
+Kiekvienoje užklausoje pateikiama rezervuota protokolo versija, kliento informacija ir galimybės
+lauke `_meta`. HTTP taip pat reikalauja `MCP-Protocol-Version`, `Mcp-Method`,
+ir `Mcp-Name` skirtą `tools/call`. SDK pateikia ir patikrina šiuos laukus.
+Naudokite `server/discover`, o ne `initialize`; GET ir DELETE grąžina `405`.
+Serveris patikrina `Host` ir, jei yra, `Origin`, patikrina kiekvieną JWT ir
+pateikia iššūkį `greet` su `403 insufficient_scope` prieš iškvietimą, kai reikia.
+`registration-info` vis tiek veikia su patvirtintu žetonu, kuriame nėra `tool:greet`.
+
+SDK generuoja `resultType: "complete"` ir pagal numatytuosius nustatymus talpykloje saugomus aptikimo/sąrašo
+rezultatus nustato į `ttlMs: 0`, `cacheScope: "private"`. Šiame pavyzdyje skelbiami tik įrankiai: ištekliai, raginimai, prenumeratos ir MRTR sąveikos neįgyvendintos.
+Šiame pavyzdyje skelbiami tik įrankiai: ištekliai, raginimai, prenumeratos ir MRTR sąveikos neįgyvendintos.
+MRTR atveju informacijos apie aiškias būsenos tvarkykles, failų sistemos izoliavimą ir kiekvienos užklausos žurnalų registravimą
+rekomendacijas rasite [modulio kontroliniame sąraše](../../README.md#secure-the-current-request-model).
+
+### Pasenusios funkcijos
+
+[Roots, Sampling, Logging ir DCR yra nebenaudojami, bet nepašalinti](https://modelcontextprotocol.io/specification/2026-07-28/deprecated).
+Pasirinktinis DCR pagalbinis įrankis palygina registravimo mechanizmus; jis neįgalina
+senojo MCP protokolo aptarnavimo. Naujiems klientams rinkitės CIMD arba išankstinę registraciją.
 
 ## Nuorodos
 
-- [MCP autorizacijos specifikacija](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [MCP autorizavimo specifikacija](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
 - [MCP kliento registracija](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration)
-- [MCP saugumo geriausios praktikos](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
-- [MCP TypeScript SDK v2 autorizacijos vadovas](https://ts.sdk.modelcontextprotocol.io/v2/serving/authorization)
+- [MCP saugos geriausios praktikos](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
+- [MCP TypeScript SDK v2 autorizavimo vadovas](https://ts.sdk.modelcontextprotocol.io/v2/serving/authorization)
 - [OAuth dinaminė kliento registracija (RFC 7591)](https://datatracker.ietf.org/doc/html/rfc7591)
 - [OAuth kliento ID metaduomenų dokumento projektas](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-client-id-metadata-document-00)
 
 ## Padėka
 
-Šoninis mokymosi būdas įkvėptas
+Mokymo metodą, kuriame abu variantai pateikiami greta, įkvėpė
 [Sambego/auth0-xmcp-cimd](https://github.com/Sambego/auth0-xmcp-cimd). Šis
-pavyzdys yra originali, tiekėjo-neutralioji įgyvendinimas, sukurtas naudojant oficialų
-MCP TypeScript SDK v2 šiam mokymo programos tikslui.
+pavyzdys yra originalus, nuo teikėjo nepriklausomas įgyvendinimas, sukurtas naudojant oficialų
+MCP TypeScript SDK v2 šiai mokymo programai.
+
+## Ką išmokote
+
+Vietinis serveris tikrina žetonus kiekvienoje užklausoje ir reikalauja `tool:greet`
+skirto `greet`. CIMD ir DCR yra kliento identifikavimo arba registravimo būdai; nė vienas iš jų
+nepakeičia išteklių serverio atliekamo žetonų tikrinimo ar autorizavimo.
+
+## Tęskite mokymąsi
+
+**Ankstesnė:** [saugos pamoka](../../README.md) ir
+[OAuth pamoka](../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
+**Kita:** [Microsoft Entra sauga](../../../05-AdvancedTopics/mcp-security-entra/README.md).
 
 ---
 

@@ -1,107 +1,169 @@
-# HTTPS srautinis perdavimas naudojant Model Context Protocol (MCP)
+# Streamable HTTP su Model Context Protocol (MCP)
 
-Šiame skyriuje pateikiamas išsamus vadovas, kaip įgyvendinti saugų, mastelį keičiančią ir realaus laiko srautinę perdavimą naudojant Model Context Protocol (MCP) per HTTPS. Apžvelgiama srautinio perdavimo prasmė, galimi perdavimo mechanizmai, kaip įgyvendinti srautinį HTTP MCP, geriausios saugumo praktikos, migravimas nuo SSE, praktinės rekomendacijos kuriant savo srautinio perdavimo MCP programas.
+Ši pamoka skirta [MCP specifikacijai 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-> **Žvilgsnis į ateitį:** ši pamoka aprašo Streamable HTTP pagal **MCP specifikaciją 2025-11-25**, kai seansas užmezgamas per `initialize` ir susiejamas su antrašte `Mcp-Session-Id`. `2026-07-28` leidimo kandidatas visiškai pašalina rankos paspaudimą ir seanso ID, todėl kiekvienas užklausimas yra savarankiškas ir nukreipiamas į bet kurią serverio instanciją be sticky sessions. Daugiau detalių žr. [Kas keičiasi MCP: 2026-07-28 leidimo kandidatas](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md).
+**Lygis:** Pradedantiesiems. **Numatoma trukmė:** 45–90 minučių, neįskaitant paruošimo.
+**Būtinos žinios:** [stdio transportas](../05-stdio-server/README.md) ir
+pagrindinės HTTP žinios.
 
-## Perdavimo mechanizmai ir srautinės transliacijos MCP
+**Mokymosi kelias:** [Ankstesnė: stdio transportas](../05-stdio-server/README.md) |
+[Kita: MCP Inspector](../13-mcp-inspector/README.md).
 
-Šiame skyriuje nagrinėjami MCP prieinami skirtingi perdavimo mechanizmai ir jų vaidmuo leidžiant realaus laiko srautinį ryšį tarp klientų ir serverių.
+Šioje pamokoje pristatomas srautinis perdavimas naudojant Streamable HTTP. Vietiniuose pavyzdžiuose naudojamas
+HTTP per loopback sąsają; nuotoliniam diegimui reikia HTTPS, tinkamo autorizavimo
+ir tinklo valdiklių. Susipažinsite su transportais, eigos pranešimais ir
+perėjimu nuo senesnio HTTP+SSE transporto.
 
-### Kas yra perdavimo mechanizmas?
+## Ko išmoksite
 
-Perdavimo mechanizmas apibrėžia, kaip duomenys keičiasi tarp kliento ir serverio. MCP palaiko kelis perdavimo tipus, skirtus skirtingoms aplinkoms ir poreikiams:
+- Pasirinkti diegimui tinkamą stdio arba Streamable HTTP transportą.
+- Paaiškinti užklausai skirtus eigos pranešimus.
+- Paleisti vietinį HTTP pavyzdį ir nustatyti, kokių valdiklių reikia nuotoliniam diegimui.
 
-- **stdio**: Standartinė įvestis/išvestis, tinkama vietiniams ir CLI įrankiams. Paprasta, bet netinka internetui ar debesijai.
-- **SSE (Server-Sent Events)**: Leidžia serveriams siųsti realaus laiko atnaujinimus klientams per HTTP. Tinka internetinėms UI, tačiau ribota mastelio keitimo ir lankstumo galimybė. Nuo MCP specifikacijos 2025-06-18 atskiro SSE perdavimo atsisakyta ir pakeista "Streamable HTTP" perdavimu.
-- **Streamable HTTP**: Modernus HTTP pagrindu veikiantis srautinio perdavimo mechanizmas, palaikantis pranešimus ir geresnį mastelio keitimą. Rekomenduojamas daugumai produkcinių ir debesijos scenarijų.
+> [!NOTE]
+> Įtraukti sprendimai pritaikyti **MCP specifikacijai `2026-07-28`**.
+> Dabartinės Streamable HTTP užklausos yra savarankiškos
+> POST užklausos su `MCP-Protocol-Version` ir `Mcp-Method` antraštėmis, taip pat
+> `Mcp-Name` kai to reikia. Žr.
+> [Kas pasikeitė MCP: 2026-07-28 specifikacija](../../01-CoreConcepts/mcp-2026-07-28.md)
+> prieš naudodami šiuos pavyzdžius naujame įgyvendinime.
+
+## MCP transporto mechanizmai ir srautinis perdavimas
+
+Šiame skyriuje nagrinėjami įvairūs MCP prieinami transporto mechanizmai ir jų vaidmuo užtikrinant srautinio perdavimo galimybes, reikalingas realiojo laiko ryšiui tarp klientų ir serverių.
+
+### Kas yra transporto mechanizmas?
+
+Transporto mechanizmas apibrėžia, kaip keičiamasi duomenimis tarp kliento ir serverio. MCP palaiko kelių tipų transportą, pritaikytą skirtingoms aplinkoms ir poreikiams:
+
+- **stdio**: Standartinė įvestis/ir išvestis, tinkama vietiniams ir CLI įrankiams. Paprasta, bet netinka žiniatinklio ar debesijos aplinkoms.
+- **HTTP+SSE**: Senas nuotolinis transportas, MCP nebepalaikomas `2025-03-26`
+    ir pakeistas Streamable HTTP. Nenaudokite jo naujuose įgyvendinimuose.
+- **Streamable HTTP**: Šiuolaikinis HTTP pagrindu veikiantis srautinio perdavimo transportas, palaikantis pranešimus ir geriau keičiantis apkrovai. Rekomenduojamas daugumai gamybinių ir debesijos scenarijų.
 
 ### Palyginimo lentelė
 
-Žemiau pateiktoje lentelėje galite pamatyti šių perdavimo mechanizmų skirtumus:
+Peržiūrėkite toliau pateiktą palyginimo lentelę, kad suprastumėte šių transporto mechanizmų skirtumus:
 
-| Perdavimas         | Realio laiko atnaujinimai | Srautinis perdavimas | Mastelį keičiantis | Naudojimo atvejis       |
-|-------------------|--------------------------|---------------------|--------------------|-------------------------|
-| stdio             | Ne                       | Ne                  | Žemas             | Vietiniai CLI įrankiai  |
-| SSE               | Taip                     | Taip                | Vidutinis          | Internetas, realaus laiko atnaujinimai |
-| Streamable HTTP   | Taip                     | Taip                | Aukštas            | Debesija, daug klientų  |
+| Transportas | Būsena | Pranešimai | Įprastas naudojimas |
+|---|---|---|---|
+| stdio | Dabartinis | Taip | Vietiniai antriniai procesai |
+| HTTP+SSE | Nebepalaikomas | Taip | Seni nuotoliniai įgyvendinimai |
+| Streamable HTTP | Dabartinis | Taip | Nuotoliniai ir debesijos serveriai |
 
-> **Patartina:** Teisingas perdavimo metodo pasirinkimas įtakoja našumą, mastelio keitimą ir naudotojo patirtį. **Streamable HTTP** rekomenduojamas modernioms, lanksčioms ir debesijos programoms.
+> **Patarimas:** Tinkamo transporto pasirinkimas turi įtakos našumui, masteliui ir naudotojo patirčiai. **Streamable HTTP** rekomenduojamas šiuolaikinėms, lengvai plečiamoms ir debesijai paruoštoms programoms.
 
-Atkreipkite dėmesį į perdavimus stdio ir SSE, pateiktus ankstesniuose skyriuose, ir kaip šio skyriaus tema yra srautinio HTTP perdavimas.
+Standartiniai transportai yra stdio ir Streamable HTTP. HTTP+SSE pateikiamas tik
+senesniuose pavyzdžiuose.
 
-## Srautinio perdavimo pagrindai ir motyvacija
+## Srautinis perdavimas: sąvokos ir priežastys
 
-Suprasti srautinio perdavimo pagrindines sąvokas ir motyvus yra būtina norint efektyviai įgyvendinti realaus laiko komunikacijos sistemas.
+Norint kurti veiksmingas realiojo laiko ryšio sistemas, būtina suprasti pagrindines srautinio perdavimo sąvokas ir jo naudojimo priežastis.
 
-**Srautinimas** yra tinklo programavimo technika, kai duomenys siunčiami ir gaunami mažomis, valdomomis dalimis arba kaip įvykių sekos, o ne laukti visos atsakymo paruošimo. Tai ypač naudinga:
+**Srautinis perdavimas** yra tinklo programavimo būdas, leidžiantis siųsti ir gauti duomenis mažomis, lengvai valdomomis dalimis arba įvykių seka, užuot laukus, kol bus paruoštas visas atsakymas. Tai ypač naudinga:
 
 - Dideliems failams ar duomenų rinkiniams.
-- Realio laiko atnaujinimams (pvz., pokalbiams, progreso juostoms).
-- Ilgalaikiams skaičiavimams, kai norite vartotoją informuoti apie eigą.
+- Realausio laiko naujinimams (pvz., pokalbiams, eigos juostoms).
+- Ilgai trunkantiems skaičiavimams, kai norite informuoti naudotoją apie eigą.
 
-Štai ką svarbu žinoti apie srautinį perdavimą plačiai:
+Štai ką verta žinoti apie srautinį perdavimą apskritai:
 
-- Duomenys perduodami progresyviai, ne iš karto visi.
-- Klientas gali apdoroti duomenis juos gavęs.
-- Sumažina suvokiamą vėlavimą ir pagerina naudotojo patirtį.
+- Duomenys pateikiami palaipsniui, o ne visi iš karto.
+- Klientas gali apdoroti duomenis jiems atkeliaujant.
+- Sumažėja juntama delsa ir pagerėja naudotojo patirtis.
 
-### Kodėl naudoti srautinį perdavimą?
+### Kodėl verta naudoti srautinį perdavimą?
 
-Srautinio perdavimo priežastys yra šios:
+Srautinį perdavimą verta naudoti dėl šių priežasčių:
 
-- Vartotojai iš karto gauna atsiliepimus, ne tik pabaigoje.
-- Leidžia kurti realaus laiko programas ir reaguojančias UI.
-- Efektyvesnis tinklo ir skaičiavimo išteklių naudojimas.
+- Naudotojai iškart gauna grįžtamąjį ryšį, o ne tik pabaigoje
+- Tai leidžia kurti realiojo laiko programas ir interaktyvias naudotojo sąsajas
+- Efektyviau naudojami tinklo ir skaičiavimo ištekliai
 
-### Paprastas pavyzdys: HTTP srautinio perdavimo serveris ir klientas
+### Pavyzdys: dabartinis MCP ir bendrasis HTTP srautinis perdavimas
 
-Štai paprastas pavyzdys, kaip galima įgyvendinti srautinį perdavimą:
+Python pavyzdyje naudojamas dabartinis MCP. Toliau pateiktas trumpas Java WebFlux palyginimas
+yra bendrojo HTTP pavyzdys, **o ne MCP įgyvendinimas**: jo GET galinis taškas
+neįgyvendina aptikimo, įrankių ar užklausos metaduomenų. Išsamių dabartinių
+Java MCP įgyvendinimų ieškokite [serverio ir kliento vadove](solution/java/README.md),
+kuris praneša apie eigą įrankio `calculate` iškvietimo metu.
 
 #### Python
 
-**Serveris (Python, naudojant FastAPI ir StreamingResponse):**
+**Serveris (Python, naudojant oficialią MCP HTTP programą):**
 
 ```python
-from fastapi import FastAPI
-from fastapi.responses import StreamingResponse
-import time
+"""Stateless MCP Streamable HTTP with request-scoped progress."""
 
-app = FastAPI()
+import asyncio
 
-async def event_stream():
-    for i in range(1, 6):
-        yield f"data: Message {i}\n\n"
-        time.sleep(1)
+from mcp.server import MCPServer
+from mcp.server.mcpserver import Context
+from mcp.server.transport_security import TransportSecuritySettings
 
-@app.get("/stream")
-def stream():
-    return StreamingResponse(event_stream(), media_type="text/event-stream")
+mcp = MCPServer("File processing")
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
+)
+
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
+
+
+app = mcp.streamable_http_app(
+    stateless_http=True, transport_security=security, host="127.0.0.1",
+)
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
-**Klientas (Python, naudojant requests):**
+**Klientas (Python, naudojant oficialų MCP klientą):**
 
 ```python
-import requests
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
 
-with requests.get("http://localhost:8000/stream", stream=True) as r:
-    for line in r.iter_lines():
-        if line:
-            print(line.decode())
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
+
+
+async def main() -> None:
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
-Šiame pavyzdyje serveris siunčia žinučių seriją klientui, kai jos tampa prieinamos, o ne laukia visų žinučių paruošimo.
-
-**Kaip tai veikia:**
-
-- Serveris atiduoda kiekvieną žinutę ją paruošęs.
-- Klientas gauna ir išspausdina kiekvieną dalį ją gavęs.
-
-**Reikalavimai:**
-
-- Serveris turi naudoti srautinį atsaką (pvz., `StreamingResponse` FastAPI).
-- Klientas turi apdoroti atsakymą kaip srautą (`stream=True` requests).
-- Turinio tipas paprastai `text/event-stream` arba `application/octet-stream`.
+Serveris išsiunčia tris eigos pranešimus, o tada grąžina vieną išsamų
+įrankio rezultatą. SDK tvarko POST atsakymo srautą ir susieja eigos pranešimus
+su iškvietimo grįžtamojo ryšio funkcija. Nereikia `requests` arba FastAPI priklausomybės.
 
 #### Java
 
@@ -170,232 +232,272 @@ public class CalculatorClientApplication implements CommandLineRunner {
 
 **Java įgyvendinimo pastabos:**
 
-- Naudoja Spring Boot reaktyviąją staktę su `Flux` srautui
-- `ServerSentEvent` teikia struktūruotą įvykių srautą su įvykių tipais
-- `WebClient` su `bodyToFlux()` leidžia reaguojantį srautinį vartojimą
-- `delayElements()` simuliuoja apdorojimo laiką tarp įvykių
-- Įvykiai gali turėti tipus (`info`, `result`) geresniam kliento apdorojimui
+- Naudojamas Spring Boot reaktyvusis stekas su `Flux` srautiniam perdavimui
+- `ServerSentEvent` užtikrina struktūruotą įvykių srautą su įvykių tipais
+- `WebClient` su `bodyToFlux()` leidžia reaktyviai vartoti srautą
+- `delayElements()` imituoja apdorojimo trukmę tarp įvykių
+- Įvykiai gali būti tipų (`info`, `result`) kad klientas galėtų juos geriau apdoroti
 
-### Palyginimas: klasikinis srautinimas vs MCP srautinimas
+### Palyginimas: įprastas ir MCP srautinis perdavimas
 
-Skirtumai tarp klasikinio srautinio perdavimo ir MCP srautinio perdavimo galima apibūdinti taip:
+Skirtumus tarp įprasto srautinio perdavimo ir MCP veikimo galima pavaizduoti taip:
 
-| Ypatybė               | Klasikinis HTTP srautas        | MCP srautas (Pranešimai)      |
-|-----------------------|-------------------------------|-------------------------------|
-| Pagrindinis atsakymas  | Dalijamas į dalis              | Vienas, pabaigoje             |
-| Progreso atnaujinimai | Siunčiami kaip duomenų dalys   | Siunčiami kaip pranešimai     |
-| Kliento reikalavimai   | Privalo apdoroti srautą        | Privalo įgyvendinti žinučių apdorojimą |
-| Naudojimo atvejis      | Dideli failai, AI žinučių srautai | Progresas, žurnalai, realaus laiko atsiliepimai |
-
-### Pagrindiniai skirtumai
-
-Be to, yra keletas žymių skirtumų:
-
-- **Komunikacijos modelis:**
-  - Klasikinis HTTP srautas: naudoja paprastą dalijamo perdavimo kodavimą duomenims siųsti dalimis
-  - MCP srautas: naudoja struktūruotą pranešimų sistemą su JSON-RPC protokolu
-
-- **Žinutės formatas:**
-  - Klasikinis HTTP: paprastos teksto dalys su naujomis eilutėmis
-  - MCP: struktūruoti LoggingMessageNotification objektai su meta duomenimis
-
-- **Kliento įgyvendinimas:**
-  - Klasikinis HTTP: paprastas klientas, apdorojantis srautinius atsakymus
-  - MCP: sudėtingesnis klientas su žinučių apdorojimo funkcija, leidžiančia apdoroti skirtingo tipo žinutes
-
-- **Progreso atnaujinimai:**
-  - Klasikinis HTTP: progresas yra pagrindiniame srautiniame atsakyme
-  - MCP: progresas siunčiamas atskirais pranešimų pranešimais, o pagrindinis atsakymas ateina pabaigoje
+| Savybė                | Įprastas HTTP srautinis perdavimas         | MCP srautinis perdavimas (Pranešimai)      |
+|------------------------|-------------------------------|-------------------------------------|
+| Pagrindinis atsakymas          | Dalinamas į dalis                       | Vienas, pabaigoje                      |
+| Eigos naujinimai       | Siunčiami duomenų dalimis           | Siunčiami kaip pranešimai               |
+| Kliento reikalavimai    | Turi apdoroti srautą           | SDK eigos grįžtamojo ryšio funkcija kiekvienam iškvietimui      |
+| Naudojimo atvejis               | Dideli failai, AI žetonų srautai | Užklausai skirta eiga             |
 
 ### Rekomendacijos
 
-Kai ką rekomenduojame rinktis tarp klasikinio srautinio perdavimo (kaip parodyta naudojant `/stream` galinį tašką) ir MCP srautinio perdavimo.
+Pasirinkite bendrąjį HTTP galinį tašką, pavyzdžiui, Java `/calculate`
+palyginimo pavyzdyje, arba MCP, atsižvelgdami į kliento sutartį. Bendrasis galinis taškas gali tikti
+paprastiems duomenų srautams; MCP eigos pranešimai padeda pranešti apie
+ilgai trunkančių įrankio iškvietimų būseną, o galutinis rezultatas pateikiamas atskirai.
 
-- **Paprastiems srautinio perdavimo poreikiams:** klasikinis HTTP srautas yra paprastas įgyvendinti ir pakankamas pagrindiniam srautiniam perdavimui.
+## Srautinis perdavimas MCP
 
-- **Sudėtingoms, interaktyvioms programoms:** MCP srautas suteikia labiau struktūruotą požiūrį su turtingesniais meta duomenimis ir atskyrimu tarp pranešimų ir galutinių rezultatų.
-
-- **AI programoms:** MCP pranešimų sistema ypač naudinga ilgalaikiams AI užduotims, kur norima nuolat informuoti vartotojus apie progresą.
-
-## Srautinio perdavimo įgyvendinimas MCP
-
-Taigi, matėte kai kurias rekomendacijas ir palyginimus, kaip skiriasi klasikinis srautas nuo srauto MCP. Pažiūrėkime detaliai, kaip galite pasinaudoti srautiniu perdavimu MCP.
-
-Suprasti, kaip veikia srautas MCP sistemoje, yra svarbu kuriant reagavusias programas, kurios suteikia realaus laiko atsiliepimą vartotojams per ilgai trunkančias operacijas.
-
-MCP srautas nėra pagrindinio atsakymo siuntimas dalimis, o **pranešimų** siuntimas klientui, kai įrankis apdoroja užklausą. Šie pranešimai gali apimti progreso atnaujinimus, žurnalus ar kitus įvykius.
+MCP galutinis įrankio atsakymas tebėra visas JSON-RPC rezultatas.
+Kol vykdoma užklausa, jos atsakymo sraute gali būti pranešimų, susietų
+`notifications/progress` su tos užklausos eigos žetonu.
 
 ### Kaip tai veikia
 
-Pagrindinis rezultatas vis tiek siunčiamas kaip vienas atsakymas. Tačiau pranešimai gali būti siunčiami atskirai apdorojimo metu ir taip realiu laiku atnaujinti klientą. Klientas turi sugebėti apdoroti ir parodyti šiuos pranešimus.
+Pagrindinis rezultatas vis tiek siunčiamas kaip vienas atsakymas. Tačiau apdorojimo metu galima siųsti atskirus pranešimus ir taip realiuoju laiku atnaujinti klientą. Klientas turi gebėti apdoroti ir rodyti šiuos pranešimus.
 
-## Kas yra pranešimas (notification)?
+### Praktinė užduotis: gauti užklausai skirtos eigos pranešimus
 
-Sakėme "Pranešimas", ką tai reiškia MCP kontekste?
+Paleiskite [vietinį Python serverį](./solution/python/README.md). Šis klientas
+naudoja įtrauktą `process_files` įrankį, o ne daro prielaidą, kad išorinė
+priglobta paslauga palaiko dabartinę specifikaciją. Duomenys neišeina už loopback sąsajos.
 
-Pranešimas yra žinutė, siunčiama iš serverio klientui, informuojanti apie progresą, būseną ar kitus įvykius per ilgai trunkančią operaciją. Pranešimai gerina skaidrumą ir naudotojo patirtį.
+Suaktyvinę virtualiąją aplinką ir naudodami CPython 3.13.17, įdiekite SDK:
 
-Pavyzdžiui, klientas turėtų išsiųsti pranešimą, kai pradinė rankos paspauda su serveriu įvykdyta.
-
-Pranešimas atrodo taip kaip JSON žinutė:
-
-```json
-{
-  jsonrpc: "2.0";
-  method: string;
-  params?: {
-    [key: string]: unknown;
-  };
-}
+```sh
+python -m pip install "mcp==2.3.0"
 ```
 
-Pranešimai priskiriami MCP temai, vadinamai ["Žurnalas"](https://modelcontextprotocol.io/specification/draft/server/utilities/logging).
+Išsaugokite tai kaip `progress_client.py` ir paleiskite `python progress_client.py`:
 
-> **Branginimo pranešimas:** `2026-07-28` MCP specifikacijos leidimo kandidatas žymi Žurnalą kaip branginamą naudoti `stderr` stdio perdavimams ir OpenTelemetry struktūruotam stebėjimui. Žurnalas veikia `2025-11-25` ir bent metus po oficialaus branginimo pabaigos. Daugiau žr. [Kas keičiasi MCP: 2026-07-28 leidimo kandidatas](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md).
+```python
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
 
-Norint įjungti žurnalą, serveris turi tai aktyvuoti kaip funkciją/galimybę taip:
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
+
+
+async def main() -> None:
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+Tikėkitės trijų didėjančių eigos naujinimų, o po jų – viso failo rezultato.
+Skriptas patikrina `is_error` nes įrankis gali nepavykti net ir tada, kai HTTP užklausa pavyksta.
+Eigos pranešimai priklauso šiam POST atsakymui; nereikia nuolatinės protokolo sesijos,
+atskiro GET srauto ar sesijos identifikatoriaus.
+
+## Kas yra pranešimas?
+
+Sakėme „pranešimas“. Ką tai reiškia MCP kontekste?
+
+Pranešimas yra JSON-RPC pranešimas, kuris neturi `id` ir į kurį
+neatsakoma. MCP naudoja pranešimus eigai, atšaukimui ir
+kitiems vienkrypčiams įvykiams.
+
+MCP `2026-07-28` neturi inicializavimo patvirtinimo apsikeitimo ar
+`notifications/initialized`. SDK savarankiškai siunčia užklausos metaduomenis
+per kiekvieną operaciją.
+
+Pranešimas JSON formatu atrodo taip:
 
 ```json
 {
-  "capabilities": {
-    "logging": {}
+  "jsonrpc": "2.0",
+  "method": "notifications/progress",
+  "params": {
+    "progressToken": "request-42",
+    "progress": 1,
+    "total": 3,
+    "message": "Processed file 1"
   }
 }
 ```
 
-> [!NOTE]
-> Priklausomai nuo naudojamo SDK, žurnalas gali būti įjungtas pagal numatytuosius nustatymus arba jį gali tekti įjungti serverio konfigūracijoje.
-
-Yra skirtingi pranešimų tipai:
-
-| Lygmuo   | Aprašymas                    | Pavyzdinė naudojimo sritis    |
-|---------|------------------------------|------------------------------|
-| debug   | Išsamios derinimo informacijos | Funkcijų įėjimai/išeigos     |
-| info    | Bendros informacinės žinutės   | Operacijos progreso atnaujinimai |
-| notice  | Normalių, bet reikšmingų įvykių | Konfigūracijos pakeitimai    |
-| warning | Įspėjimo būsenos              | Pasenusių funkcijų naudojimas |
-| error   | Klaidos būsenos               | Operacijų klaidos            |
-| critical| Kritinės būsenos              | Sistemos komponentų gedimai  |
-| alert   | Veiksmai turi būti atlikti nedelsiant | Aptikta duomenų korupcija |
-| emergency| Sistema neveikia               | Sistemos visiškas gedimas    |
+Klientas inicijuojančios užklausos metaduomenyse pateikia eigos žetoną.
+Žetonus kurkite ne rankiniu būdu, o naudokite SDK eigos grįžtamojo ryšio funkcijas.
+Eiga nėra atskiras kanalas: ji priklauso aktyviai užklausai.
+Diagnostikai naudokite stderr su stdio arba struktūruotą stebėseną, pavyzdžiui,
+OpenTelemetry, o ne nebepalaikomą protokolo Logging funkciją.
 
 ## Pranešimų įgyvendinimas MCP
 
-Norėdami įgyvendinti pranešimus MCP, turite paruošti tiek serverio, tiek kliento puses realaus laiko atnaujinimų apdorojimui. Tai leidžia programai suteikti nedelsiamą atsiliepimą vartotojams ilgai trunkančių operacijų metu.
+Norėdami MCP įgyvendinti pranešimus, turite paruošti ir serverio, ir kliento dalis, kad jos galėtų apdoroti naujinimus realiuoju laiku. Taip programa galės iškart pateikti naudotojams grįžtamąjį ryšį ilgai trunkančių operacijų metu.
 
 ### Serverio pusė: pranešimų siuntimas
 
-Pradėkime nuo serverio pusės. MCP apibrėžia įrankius, galinčius siųsti pranešimus atliekant užklausų apdorojimą. Serveris naudoja konteksto objektą (dažniausiai `ctx`) pranešimams siųsti klientui.
+Pradėkime nuo serverio pusės. MCP apibrėžiate įrankius, kurie apdorodami užklausas gali siųsti pranešimus. Serveris naudoja konteksto objektą (paprastai `ctx`) pranešimams klientui siųsti.
 
 #### Python
 
 ```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    await ctx.info("Processing file 1/3...")
-    await ctx.info("Processing file 2/3...")
-    await ctx.info("Processing file 3/3...")
-    return TextContent(type="text", text=f"Done: {message}")
+from mcp.server.mcpserver import Context
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
 ```
 
-Ankstesniame pavyzdyje `process_files` įrankis siunčia tris pranešimus klientui, apdorodamas kiekvieną failą. `ctx.info()` metodas skirtas informacinių žinučių siuntimui.
+Įrankis `process_files` apdorodamas failus praneša apie eigą.
+`ctx.report_progress(...)` siunčia `notifications/progress`; nenaudojamas
+nebepalaikomas registravimo grįžtamojo ryšio mechanizmas.
 
-Be to, kad įjungtumėte pranešimus, įsitikinkite, kad serveris naudoja srautinio perdavimo perkėlimo mechanizmą (pvz., `streamable-http`) ir klientas įgyvendina žinučių apdorojimo funkciją pranešimų apdorojimui. Štai kaip galima nustatyti serverį naudoti `streamable-http` perkėlimą:
+Palikite įjungtą HTTP atsakymo srautinį perdavimą, kad būtų galima siųsti eigos pranešimus, ir pateikite
+`progress_callback` iškviesdami įrankį. Įtrauktas serveris paleidžiamas taip:
 
 ```python
-mcp.run(transport="streamable-http")
+# app was built with stateless_http=True and Host/Origin checks.
+import uvicorn
+uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
 #### .NET
 
 ```csharp
-[Tool("A tool that sends progress notifications")]
-public async Task<TextContent> ProcessFiles(string message, ToolContext ctx)
+using System.ComponentModel;
+using ModelContextProtocol;
+using ModelContextProtocol.Server;
+
+[McpServerToolType]
+public sealed class FileTools
 {
-    await ctx.Info("Processing file 1/3...");
-    await ctx.Info("Processing file 2/3...");
-    await ctx.Info("Processing file 3/3...");
-    return new TextContent
+    [McpServerTool, Description("A tool that sends progress notifications")]
+    public static async Task<string> ProcessFiles(
+        string message,
+        IProgress<ProgressNotificationValue> progress,
+        CancellationToken cancellationToken)
     {
-        Type = "text",
-        Text = $"Done: {message}"
-    };
+        for (int i = 1; i <= 3; i++)
+        {
+            progress.Report(new ProgressNotificationValue
+            {
+                Progress = i,
+                Total = 3,
+                Message = $"Processing file {i}/3..."
+            });
+            await Task.Delay(500, cancellationToken);
+        }
+
+        return $"Done: {message}";
+    }
 }
 ```
 
-Šiame .NET pavyzdyje `ProcessFiles` įrankis paženklintas atributu `Tool` ir siunčia tris pranešimus klientui apdorodamas kiekvieną failą. `ctx.Info()` metodas siunčia informacines žinutes.
+Šiame .NET pavyzdyje `ProcessFiles` įrankis pažymėtas atributu `[McpServerTool]` ir apdorodamas kiekvieną failą siunčia klientui tris eigos pranešimus. SDK automatiškai įterpia `IProgress<ProgressNotificationValue>` parametrą (jis nerodomas įrankio įvesties schemoje), o kiekvienas `progress.Report(...)` iškvietimas klientui siunčia `notifications/progress` pranešimą.
 
-Norint įjungti pranešimus .NET MCP serveryje, užtikrinkite, kad naudojate srautinio perdavimo perkėlimą:
+Norėdami įjungti pranešimus .NET MCP serveryje, įsitikinkite, kad naudojate Streamable HTTP transportą iš `ModelContextProtocol.AspNetCore` paketo:
 
 ```csharp
-var builder = McpBuilder.Create();
-await builder
-    .UseStreamableHttp() // Enable streamable HTTP transport
-    .Build()
-    .RunAsync();
+var builder = WebApplication.CreateBuilder(args);
+builder.Configuration["AllowedHosts"] = "localhost;127.0.0.1;[::1]";
+builder.WebHost.UseUrls("http://127.0.0.1:5000");
+
+builder.Services
+    .AddMcpServer()
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithTools<FileTools>();
+
+var app = builder.Build();
+app.Use(async (context, next) =>
+{
+    var origin = context.Request.Headers.Origin;
+    if (origin.Count > 0 &&
+        (origin.Count != 1 || !string.Equals(origin[0],
+            $"{context.Request.Scheme}://{context.Request.Host}", StringComparison.OrdinalIgnoreCase)))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+    await next(context);
+});
+app.MapMcp("/mcp");
+app.Run();
 ```
 
 ### Kliento pusė: pranešimų gavimas
 
-Klientas turi įgyvendinti žinučių apdorojimo funkciją, kuri apdoroja ir rodo pranešimus, kai jie atvyksta.
+Klientas turi įgyvendinti pranešimų apdorojimo priemonę, kad apdorotų ir rodytų gaunamus pranešimus.
 
 #### Python
 
-```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
-
-async with ClientSession(
-   read_stream, 
-   write_stream,
-   logging_callback=logging_collector,
-   message_handler=message_handler,
-) as session:
-```
-
-Aukščiau pateiktame kode funkcija `message_handler` tikrina, ar atėjusi žinutė yra pranešimas. Jei taip, ji išspausdina pranešimą; kitu atveju apdoroja jį kaip įprastą serverio žinutę. Taip pat atkreipkite dėmesį, kaip `ClientSession` inicializuojama su `message_handler`, skirtu gaunamiems pranešimams apdoroti.
+Praktinės užduoties [kliente](#exercise-consume-request-scoped-progress),
+`show_progress` apdorojama iškvietimo eiga. Aiškus aptikimas per protokolą įdiegia
+serverio galimybes prieš `call_tool`; SDK susieja naujinimus su
+inicijuojančia užklausa.
 
 #### .NET
 
 ```csharp
-// Define a message handler
-void MessageHandler(IJsonRpcMessage message)
+using ModelContextProtocol;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+
+var transport = new HttpClientTransport(new()
 {
-    if (message is ServerNotification notification)
-    {
-        Console.WriteLine($"NOTIFICATION: {notification}");
-    }
-    else
-    {
-        Console.WriteLine($"SERVER MESSAGE: {message}");
-    }
-}
+    Endpoint = new Uri("http://127.0.0.1:5000/mcp")
+});
 
-// Create and use a client session with the message handler
-var clientOptions = new ClientSessionOptions
-{
-    MessageHandler = MessageHandler,
-    LoggingCallback = (level, message) => Console.WriteLine($"[{level}] {message}")
-};
+await using var client = await McpClient.CreateAsync(transport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 
-using var client = new ClientSession(readStream, writeStream, clientOptions);
-await client.InitializeAsync();
+// Handle progress notifications as they arrive
+var progress = new Progress<ProgressNotificationValue>(p =>
+    Console.WriteLine($"NOTIFICATION: {p.Progress}/{p.Total} {p.Message}"));
 
-// Now the client will process notifications through the MessageHandler
+var result = await client.CallToolAsync(
+    "process_files",
+    new Dictionary<string, object?> { ["message"] = "hello" },
+    progress);
+
+Console.WriteLine(result.Content.OfType<TextContentBlock>().First().Text);
 ```
 
-Šiame .NET pavyzdyje funkcija `MessageHandler` tikrina, ar gaunama žinutė yra pranešimas. Jei taip, ji išspausdina pranešimą; kitu atveju apdoroja kaip įprastą serverio žinutę. `ClientSession` inicializuojama su žinučių apdorojimo funkcija per `ClientSessionOptions`.
+Šiame .NET pavyzdyje klientas perduoda `IProgress<ProgressNotificationValue>`
+apdorojimo priemonę į `CallToolAsync`. SDK prie užklausos prideda eigos žetoną
+ir nukreipia atitinkamus `notifications/progress` pranešimus šiai apdorojimo priemonei.
+Atgalinio iškvietimo planavimas gali turėti įtakos tam, kada pateikiama išvestis. Kitų tipų pranešimams
+galite užregistruoti apdorojimo priemonę naudodami `client.RegisterNotificationHandler(...)`.
 
-Norėdami įjungti pranešimus, įsitikinkite, kad serveris naudoja srautinį perdavimo perkėlimą (pvz., `streamable-http`), o klientas įgyvendina žinutės apdorojimą pranešimams.
+Naudodami Streamable HTTP palikite įjungtą atsakymo srautinį perdavimą ir užklausai pateikite eigos
+grįžtamojo ryšio funkciją. Pranešimus palaiko ir stdio.
 
-## Progreso pranešimai ir jų scenarijai
+## Eigos pranešimai ir scenarijai
 
-Šiame skyriuje paaiškinama progreso pranešimų sąvoka MCP, jų svarba ir kaip juos įgyvendinti naudojant Streamable HTTP. Taip pat rasite praktinę užduotį savo įgūdžiams tobulinti.
+Šiame skyriuje paaiškinama eigos pranešimų MCP sąvoka, jų svarba ir įgyvendinimas naudojant Streamable HTTP. Taip pat rasite praktinę užduotį, padėsiančią įtvirtinti žinias.
 
-Progreso pranešimai yra realaus laiko žinutės, siunčiamos iš serverio klientui per ilgalaikes operacijas. Vietoje laukimo, kol visas procesas baigsis, serveris nuolat informuoja klientą apie esamą būseną. Tai gerina skaidrumą, naudotojo patirtį ir palengvina derinimą.
+Eigos pranešimai yra realiuoju laiku iš serverio klientui siunčiami pranešimai ilgai trunkančių operacijų metu. Užuot laukęs, kol visas procesas baigsis, serveris nuolat informuoja klientą apie dabartinę būseną. Tai didina skaidrumą, gerina naudotojo patirtį ir palengvina derinimą.
 
 **Pavyzdys:**
 
@@ -408,144 +510,129 @@ Progreso pranešimai yra realaus laiko žinutės, siunčiamos iš serverio klien
 
 ```
 
-### Kodėl naudoti progreso pranešimus?
+### Kaip įgyvendinti eigos pranešimus
 
-Progreso pranešimai yra svarbūs dėl kelių priežasčių:
+Štai kaip MCP galite įgyvendinti eigos pranešimus:
 
-- **Geresnė naudotojo patirtis:** Vartotojai mato atnaujinimus vykdymo metu, ne tik pabaigoje.
-- **Realaus laiko atsiliepimai:** Klientai gali rodyti progreso juostas ar žurnalus, todėl programa atrodo reaguojanti.
-- **Lengvesnis derinimas ir stebėsena:** Kūrėjai ir vartotojai gali matyti, kur procesas sulėtėja ar užstringa.
+- **Serveryje:** Naudokite `ctx.report_progress(progress, total, message)` kol
+  apdorojamas kiekvienas elementas, prieš grąžindami galutinį rezultatą.
+- **Kliente:** Įgyvendinkite pranešimų apdorojimo priemonę, kuri klausosi pranešimų ir juos rodo, kai tik jie gaunami. Ši priemonė atskiria pranešimus nuo galutinio rezultato.
 
-### Kaip įgyvendinti progreso pranešimus
+Praktinės užduoties [pavyzdyje](#exercise-consume-request-scoped-progress) pateikiamas visas
+Python klientas ir nuoroda į jo serverį.
 
-Štai kaip galite įgyvendinti progreso pranešimus MCP:
+## Saugumo aspektai
 
-- **Serverio pusėje:** Naudokite `ctx.info()` arba `ctx.log()`, kad siųstumėte pranešimus, kai apdorojamas kiekvienas elementas. Tai siunčia žinutę klientui dar prieš paruošiant pagrindinį rezultatą.
-- **Kliento pusėje:** Įgyvendinkite žinučių apdorojimo funkciją, kuri klauso ir rodo atvykstančius pranešimus. Ši funkcija atskiria pranešimus nuo galutinio rezultato.
+Saugumas turi būti svarbiausias prioritetas kuriant bet kurį serverį, ypač naudojant HTTP pagrįstus transportus, tokius kaip MCP Streamable HTTP.
 
-**Serverio pavyzdys:**
-
-
-#### Python
-
-```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    for i in range(1, 11):
-        await ctx.info(f"Processing document {i}/10")
-    await ctx.info("Processing complete!")
-    return TextContent(type="text", text=f"Done: {message}")
-```
-
-**Kliento pavyzdys:**
-
-#### Python
-
-```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
-```
-
-## Saugumo svarstymai
-
-Saugumas turėtų būti prioritetas įgyvendinant bet kurį serverį, ypač naudojant HTTP pagrindu veikiančius transportus, tokius kaip Streamable HTTP MCP.
-
-Įgyvendinant MCP serverius su HTTP pagrindu veikiančiais transportais, saugumas tampa svarbiausiu klausimu, reikalaujančiu atidaus dėmesio keliems atakų vektoriams ir apsaugos mechanizmams.
+Kuriant MCP serverius su HTTP pagrįstais transportais, saugumas tampa itin svarbus: būtina atidžiai įvertinti įvairius atakų vektorius ir apsaugos priemones.
 
 ### Apžvalga
 
-Saugumas yra kritiškai svarbus kai MCP serveriai yra atveriami per HTTP. Streamable HTTP sukuria naujas atakų paviršius ir reikalauja kruopštaus konfigūravimo.
+Saugumas itin svarbus, kai MCP serveriai pasiekiami per HTTP. Streamable HTTP sukuria naujų atakos paviršių, todėl būtina kruopščiai sukonfigūruoti sistemą.
 
-Štai keletas pagrindinių saugumo aspektų:
+Štai keli svarbūs saugumo aspektai:
 
-- **Origin antraštės patikra**: Visada tikrinkite `Origin` antraštę, kad išvengtumėte DNS peradresavimo atakų.
-- **Binding vietiniam kompiuteriui**: Vietiniam kūrimui prijunkite serverius prie `localhost`, kad jie nebūtų pasiekiami viešajame internete.
-- **Autentifikacija**: Produkcijai įgyvendinkite autentifikaciją (pavyzdžiui, API raktus, OAuth).
-- **CORS**: Konfigūruokite Kryžminio šaltinio resursų dalinimosi (CORS) politiką, kad ribotumėte prieigą.
-- **HTTPS**: Produkcijoje naudokite HTTPS, kad užšifruotumėte srautą.
+- **Host ir Origin tikrinimas**: Patikrinkite HTTP host ir bet kurią `Origin`
+  antraštę, kaip reikalaujama transporto specifikacijoje, kad apsisaugotumėte nuo DNS perrišimo atakų.
+  Origin tikrinimas nėra autentifikavimas; ne naršyklės klientai gali antraštės nesiųsti.
+- **Susiejimas su loopback sąsaja**: Vietinio kūrimo metu susiekite su loopback adresu,
+  pavyzdžiui, `127.0.0.1` o ne su vieša sąsaja.
+- **Autentifikavimas**: Įgyvendinkite autentifikavimą (pvz., API raktus ar OAuth) gamybinėse aplinkose.
+- **CORS**: Sukonfigūruokite kryžminio šaltinio išteklių bendrinimo (CORS) taisykles, kad apribotumėte prieigą.
+- **HTTPS**: Gamybinėje aplinkoje naudokite HTTPS srautui šifruoti.
 
-### Geriausios praktikos
+### Geroji praktika
 
-Be to, štai keletas geriausių praktikų, kurių vertėtų laikytis įgyvendinant saugumą savo MCP srautinio perdavimo serveryje:
+Be to, įgyvendindami saugumo priemones MCP srautinio perdavimo serveryje, laikykitės šios gerosios praktikos:
 
-- Niekada nepasitikėkite įeinančiais užklausimais be patikros.
-- Loguokite ir stebėkite visus prieigos įvykius ir klaidas.
-- Reguliariai atnaujinkite priklausomybes, kad užtaisytumėte saugumo spragas.
-
-### Iššūkiai
-
-Susidursite su tam tikrais iššūkiais įgyvendindami saugumą MCP srautinio perdavimo serveriuose:
-
-- Saugumo ir kuriamumo patogumo balansas
-- Užtikrinimas, kad veiktų įvairiose kliento aplinkose
-
-
-## Pereinamasis laikotarpis nuo SSE prie Streamable HTTP
-
-Programėlėms, kurios šiuo metu naudoja Server-Sent Events (SSE), migracija į Streamable HTTP suteikia patobulintas galimybes ir geresnį ilgalaikį tvarumą MCP įgyvendinimuose.
-
-### Kodėl verta pereiti?
-
-Yra du svarbūs argumentai pereiti nuo SSE prie Streamable HTTP:
-
-- Streamable HTTP siūlo geresnį mastelį, suderinamumą ir turtingesnę pranešimų palaikymą nei SSE.
-- Tai rekomenduojamas transportas naujoms MCP programėlėms.
-
-### Migracijos žingsniai
-
-Štai kaip galite migruoti nuo SSE prie Streamable HTTP savo MCP programėlėse:
-
-- **Atnaujinkite serverio kodą** naudoti `transport="streamable-http"` funkcijoje `mcp.run()`.
-- **Atnaujinkite kliento kodą** naudoti `streamablehttp_client` vietoj SSE kliento.
-- **Įgyvendinkite žinutės apdorojimo funkciją** kliente pranešimams apdoroti.
-- **Išbandykite suderinamumą** su esamais įrankiais ir darbo procesais.
-
-### Suderinamumo išlaikymas
-
-Rekomenduojama migracijos metu išlaikyti suderinamumą su esamais SSE klientais. Štai keletas strategijų:
-
-- Galite palaikyti tiek SSE, tiek Streamable HTTP paleidžiant abu transportus skirtinguose taškuose.
-- Palaipsniui migruoti klientus prie naujo transporto.
+- Niekada nepasitikėkite gaunamomis užklausomis jų nepatikrinę.
+- Stebėkite prieigą ir klaidas, bet nefiksuokite prisijungimo duomenų ar jautrios įvesties.
+- Reguliariai atnaujinkite priklausomybes, kad pašalintumėte saugumo spragas.
 
 ### Iššūkiai
 
-Užtikrinkite, kad migracijos metu išspręstumėte šiuos iššūkius:
+Įgyvendindami saugumą MCP srautinio perdavimo serveriuose susidursite su šiais iššūkiais:
 
-- Užtikrinti, kad visi klientai būtų atnaujinti
-- Tvarkyti skirtumus pranešimų pristatymo būduose
+- Saugumo ir kūrimo paprastumo pusiausvyra
+- Suderinamumo su įvairiomis klientų aplinkomis užtikrinimas
 
-### Užduotis: Sukurkite savo srautinių duomenų MCP programėlę
+## Perėjimas nuo SSE prie Streamable HTTP
+
+Programoms, naudojančioms senąjį HTTP+SSE transportą, pereikite prie „Streamable
+HTTP“. Serverio siunčiami įvykiai (SSE) lieka „Streamable HTTP“ atsakymo formatu.
+
+### Kodėl verta atnaujinti?
+
+Nuotoliniams MCP serveriams naudokite šiuolaikinį „Streamable HTTP“. SSE vis dar gali perduoti
+eigos pranešimus POST atsakyme; tai nėra priežastis palikti nebenaudojamą
+atskirą HTTP+SSE transportą ar protokolo seansą.
+
+### Perėjimo veiksmai
+
+Štai kaip pereiti nuo HTTP+SSE prie „Streamable HTTP“:
+
+- **Atnaujinkite serverį** ir naudokite būsenos neišsaugančią HTTP programą, pateiktą sprendimo saugykloje.
+- **Užfiksuokite kliento versiją** ties `2026-07-28` ir aiškiai aptikite tikrąsias galimybes.
+- **Pridėkite eigos atgalinio iškvietimo funkciją** prie kiekvieno ilgai trunkančio įrankio iškvietimo.
+- **Patikrinkite duomenų perdavimo sutartį**: užklausų metaduomenis, maršrutizavimo antraštes, užbaigtus rezultatus,
+  nepalaikomos versijos klaidas ir Host/Origin patikras.
+
+### Suderinamumo palaikymas
+
+Šie pavyzdžiai atmeta senąjį suderinimo būdą, o ne tyliai grįžta prie ankstesnės versijos.
+Atnaujinkite klientus ir serverius kartu. Jei reikia atskiro gamybinės aplinkos suderinamumo
+galinio punkto, atskirkite jį ir dokumentuokite, kada jis bus pašalintas; jis nėra
+šių pavyzdžių, atitinkančių dabartinę specifikaciją, dalis.
+
+### Iššūkiai
+
+Pereidami prie naujos versijos būtinai išspręskite šiuos iššūkius:
+
+- Užtikrinti, kad būtų atnaujinti visi klientai
+- Atsižvelgti į pranešimų pristatymo skirtumus
+
+### Užduotis: sukurkite savo srautinio MCP programą
 
 **Scenarijus:**
-Sukurkite MCP serverį ir klientą, kur serveris apdoros elementų sąrašą (pvz., failus ar dokumentus) ir siųs pranešimą už kiekvieną apdorotą elementą. Klientas turėtų rodyti kiekvieną pranešimą, kai jis atvyksta.
+Sukurkite MCP serverį ir klientą, kuriame serveris apdoroja elementų sąrašą (pvz., failus ar dokumentus) ir siunčia pranešimą apie kiekvieną apdorotą elementą. Klientas turėtų rodyti kiekvieną pranešimą, kai tik jis gaunamas.
 
-**Žingsniai:**
+**Veiksmai:**
 
 1. Įgyvendinkite serverio įrankį, kuris apdoroja sąrašą ir siunčia pranešimus apie kiekvieną elementą.
-2. Įgyvendinkite klientą su žinučių apdorojimo funkcija, kuri realiu laiku rodo pranešimus.
-3. Išbandykite savo įgyvendinimą paleidę tiek serverį, tiek klientą, ir stebėkite pranešimus.
+2. Įgyvendinkite klientą, kuriame kiekvienam iškvietimui skirta eigos atgalinio iškvietimo funkcija rodo atnaujinimus.
+3. Išbandykite savo įgyvendinimą paleisdami serverį ir klientą bei stebėdami pranešimus.
 
 [Sprendimas](./solution/README.md)
 
-## Tolimesnė literatūra ir kas toliau?
+## Santrauka
 
-Norėdami tęsti MCP srautinio perdavimo mokymąsi ir išplėsti savo žinias, ši skiltis pateikia papildomų išteklių ir siūlomų žingsnių, kaip kurti pažangesnes programėles.
+„Streamable HTTP“ siunčia savarankiškas užklausas ir gali pateikti eigos
+pranešimus, kol vykdoma užklausa. Vietinio grįžtamojo ryšio pavyzdžiams reikia
+papildomų saugumo priemonių prieš juos diegiant nuotoliniu būdu.
 
-### Tolimesnė literatūra
+## Pasitikrinkite, ką išmokote
 
-- [Microsoft: Įvadas į HTTP srautą](https://learn.microsoft.com/aspnet/core/fundamentals/http-requests?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430#streaming)
-- [Microsoft: Server-Sent Events (SSE)](https://learn.microsoft.com/azure/application-gateway/for-containers/server-sent-events?tabs=server-sent-events-gateway-api&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
-- [Microsoft: CORS ASP.NET Core](https://learn.microsoft.com/aspnet/core/security/cors?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
-- [Python requests: Srautinės užklausos](https://requests.readthedocs.io/en/latest/user/advanced/#streaming-requests)
+Kur gaunami su užklausa susieti eigos pranešimai? Atsakymo sraute
+tos užklausos, dėl kurios jie buvo sukurti, prieš galutinį atsakymą.
+
+## Papildoma literatūra ir tolesni veiksmai
+
+Norint tęsti pažintį su MCP srautiniu perdavimu ir plėsti žinias, šiame skyriuje pateikiami papildomi ištekliai ir siūlomi tolesni veiksmai, padėsiantys kurti pažangesnes programas.
+
+### Papildoma literatūra
+
+- [„Microsoft“: HTTP atsakymų srautų skaitymas .NET](https://learn.microsoft.com/dotnet/fundamentals/networking/http/httpclient#handle-an-http-response)
+- [„Microsoft“: serverio siunčiami įvykiai (SSE)](https://learn.microsoft.com/azure/application-gateway/for-containers/server-sent-events?tabs=server-sent-events-gateway-api&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
+- [„Microsoft“: CORS sistemoje ASP.NET Core](https://learn.microsoft.com/aspnet/core/security/cors?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
+- [Python requests: srautinių užklausų siuntimas](https://requests.readthedocs.io/en/latest/user/advanced/#streaming-requests)
 
 ### Kas toliau?
 
-- Išbandykite kurti sudėtingesnius MCP įrankius, kurie naudoja srautą realaus laiko analitikai, pokalbiui ar bendradarbiavimui redaguojant.
-- Tyrinėkite MCP srautinio perdavimo integravimą su frontend karkasais (React, Vue ir kt.) gyviems naudotojo sąsajos atnaujinimams.
-- Toliau: [Dirbdami su AI įrankių rinkiniu VSCode](../07-aitk/README.md)
+- Išbandykite kurti pažangesnius MCP įrankius, kurie naudoja srautinį perdavimą realiojo laiko analizei, pokalbiams ar bendram redagavimui.
+- Išbandykite MCP srautinio perdavimo integravimą su sąsajos karkasais (React, Vue ir kt.) tiesioginiams naudotojo sąsajos atnaujinimams.
+- Toliau: [Derinimas naudojant MCP Inspector](../13-mcp-inspector/README.md).
+- Pasirinktinai: [Naudokite „Microsoft Foundry Toolkit“](../07-aitk/README.md).
 
 ---
 

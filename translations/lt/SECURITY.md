@@ -1,42 +1,46 @@
+<!-- BEGIN MICROSOFT SECURITY.MD V0.0.9 BLOCK -->
+
 ## Saugumas
 
-„Microsoft“ rimtai žiūri į savo programinės įrangos produktų ir paslaugų saugumą, įskaitant visus šaltinio kodo saugyklas, valdomas per mūsų „GitHub“ organizacijas, tokias kaip [Microsoft](https://github.com/Microsoft), [Azure](https://github.com/Azure), [DotNet](https://github.com/dotnet), [AspNet](https://github.com/aspnet) ir [Xamarin](https://github.com/xamarin).
+„Microsoft“ rimtai žiūri į savo programinės įrangos produktų ir paslaugų saugumą, įskaitant visas šaltinio kodo saugyklas, tvarkomas mūsų „GitHub“ organizacijose.
 
-Jei manote, kad radote saugumo pažeidžiamumą bet kurioje „Microsoft“ valdomoje saugykloje, kuris atitinka [„Microsoft“ saugumo pažeidžiamumo apibrėžimą](https://aka.ms/security.md/definition), praneškite apie tai mums, kaip aprašyta žemiau.
+Jei manote, kad aptikote saugumo pažeidžiamumą bet kurioje „Microsoft“ priklausančioje saugykloje, atitinkantį [„Microsoft“ saugumo pažeidžiamumo apibrėžtį](https://aka.ms/security.md/definition), praneškite mums, kaip aprašyta toliau.
 
-## Saugumo problemų pranešimas
+## Pranešimas apie saugumo problemas
 
-**Prašome nepranešti apie saugumo pažeidžiamumus viešose „GitHub“ problemose.**
+**Prašome nepranešti apie saugumo pažeidžiamumus viešuose „GitHub“ klausimuose.**
 
-Vietoj to, praneškite apie juos „Microsoft Security Response Center“ (MSRC) adresu [https://msrc.microsoft.com/create-report](https://aka.ms/security.md/msrc/create-report).
+Vietoj to praneškite apie juos „Microsoft“ saugumo reagavimo centrui (MSRC) adresu [https://msrc.microsoft.com/create-report](https://aka.ms/security.md/msrc/create-report).
 
-Jei norite pateikti pranešimą neprisijungę, siųskite el. laišką adresu [secure@microsoft.com](mailto:secure@microsoft.com). Jei įmanoma, užšifruokite savo pranešimą naudodami mūsų PGP raktą; atsisiųskite jį iš [„Microsoft Security Response Center PGP Key“ puslapio](https://aka.ms/security.md/msrc/pgp).
+Atsakymą turėtumėte gauti per 24 valandas. Jei dėl kokios nors priežasties jo negausite, susisiekite dar kartą naudodamiesi pranešimo apie pažeidžiamumą skirtuko „Activity“ apačioje esančia pranešimų funkcija [https://msrc.microsoft.com/report/vulnerability](https://msrc.microsoft.com/report/vulnerability/) arba el. paštu, kaip nurodyta instrukcijose, pateiktose [https://msrc.microsoft.com/create-report](https://aka.ms/security.md/msrc/create-report). Daugiau informacijos rasite [microsoft.com/msrc](https://www.microsoft.com/msrc) arba MSRC [DUK puslapyje apie pranešimą apie problemą](https://www.microsoft.com/en-us/msrc/faqs-report-an-issue).
 
-Atsakymą turėtumėte gauti per 24 valandas. Jei dėl kokios nors priežasties jo negaunate, prašome susisiekti el. paštu, kad įsitikintumėte, jog gavome jūsų pradinį pranešimą. Papildomą informaciją rasite [microsoft.com/msrc](https://www.microsoft.com/msrc).
+Prašome įtraukti toliau nurodytą informaciją (kiek galite pateikti) kad padėtumėte mums geriau suprasti galimos problemos pobūdį ir mastą:
 
-Prašome įtraukti žemiau nurodytą informaciją (kiek įmanoma), kad padėtumėte mums geriau suprasti galimos problemos pobūdį ir mastą:
-
-  * Problemos tipas (pvz., buferio perpildymas, SQL injekcija, kryžminio svetainės scenarijavimo pažeidžiamumas ir pan.)
-  * Pilni šaltinio failų keliai, susiję su problemos pasireiškimu
-  * Pažeisto šaltinio kodo vieta (žyma/šaka/įsipareigojimas arba tiesioginis URL)
-  * Bet kokia speciali konfigūracija, reikalinga problemai atkurti
-  * Žingsnis po žingsnio instrukcijos, kaip atkurti problemą
-  * Koncepcijos įrodymas arba išnaudojimo kodas (jei įmanoma)
-  * Problemos poveikis, įskaitant tai, kaip užpuolikas galėtų išnaudoti problemą
+  * Problemos tipas (pvz., buferio perpildymas, SQL injekcija, scenarijų įterpimas tarp svetainių ir kt.)
+  * Visi šaltinio failo(ų) keliai, susiję su problemos pasireiškimu
+  * Paveikto šaltinio kodo vieta (žyma/šaka/komitas arba tiesioginis URL)
+  * Bet kokia speciali konfigūracija, reikalinga problemai atkartoti
+  * Nuoseklios instrukcijos, kaip atkartoti problemą
+  * Koncepcijos įrodymo arba išnaudojimo kodas (jei įmanoma)
+  * Problemos poveikis, įskaitant tai, kaip užpuolikas galėtų ja pasinaudoti
 
 Ši informacija padės mums greičiau įvertinti jūsų pranešimą.
 
-Jei pranešate apie klaidą, susijusią su atlygio programa, išsamesni pranešimai gali prisidėti prie didesnio atlygio. Daugiau informacijos apie mūsų aktyvias programas rasite mūsų [„Microsoft Bug Bounty Program“](https://aka.ms/security.md/msrc/bounty) puslapyje.
+Jei teikiate pranešimą dėl premijos už klaidų paiešką, išsamesni pranešimai gali padėti gauti didesnę premiją. Daugiau informacijos rasite mūsų [„Microsoft“ premijų už klaidas programos](https://aka.ms/security.md/msrc/bounty) puslapyje, kuriame rasite daugiau informacijos apie šiuo metu vykdomas programas.
 
 ## Pageidaujamos kalbos
 
-Pageidaujame, kad visa komunikacija vyktų anglų kalba.
+Pageidaujame, kad visas bendravimas vyktų anglų kalba.
 
 ## Politika
 
-„Microsoft“ laikosi principo [Koordinuotas pažeidžiamumo atskleidimas](https://aka.ms/security.md/cvd).
+„Microsoft“ laikosi [suderinto pažeidžiamumų atskleidimo principo.](https://aka.ms/security.md/cvd).
+
+<!-- END MICROSOFT SECURITY.MD BLOCK -->
 
 ---
 
-**Atsakomybės apribojimas**:  
-Šis dokumentas buvo išverstas naudojant AI vertimo paslaugą [Co-op Translator](https://github.com/Azure/co-op-translator). Nors siekiame tikslumo, prašome atkreipti dėmesį, kad automatiniai vertimai gali turėti klaidų ar netikslumų. Originalus dokumentas jo gimtąja kalba turėtų būti laikomas autoritetingu šaltiniu. Kritinei informacijai rekomenduojama profesionali žmogaus vertimo paslauga. Mes neprisiimame atsakomybės už nesusipratimus ar klaidingus interpretavimus, atsiradusius naudojant šį vertimą.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Atsakomybės apribojimas**:
+Šis dokumentas buvo išverstas naudojant dirbtinio intelekto vertimo paslaugą [Co-op Translator](https://github.com/Azure/co-op-translator). Nors siekiame tikslumo, prašome atkreipti dėmesį, kad automatiniai vertimai gali turėti klaidų ar netikslumų. Originalus dokumentas jo gimtąja kalba laikomas autoritetingu šaltiniu. Svarbiai informacijai rekomenduojama naudoti profesionalų žmogiškąjį vertimą. Mes neatsakome už jokius nesusipratimus ar neteisingą interpretaciją, kilusią naudojantis šiuo vertimu.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

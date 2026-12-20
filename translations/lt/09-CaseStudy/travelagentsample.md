@@ -1,92 +1,148 @@
-# Bylos studija: Azure AI kelionių agentai – atskaitos įgyvendinimas
+# Atvejo analizė: Azure AI Travel Agents
 
 ## Apžvalga
 
-[Azure AI kelionių agentai](https://github.com/Azure-Samples/azure-ai-travel-agents) yra išsamus „Microsoft“ sukurtas atskaitos sprendimas, kuris demonstruoja, kaip sukurti daugialypį, dirbtinio intelekto palaikomą kelionių planavimo programą, naudojant Modelio konteksto protokolą (MCP), Azure OpenAI ir Azure AI Search. Šis projektas pristato geriausias praktikas, kaip koordinuoti kelis DI agentus, integruoti įmonių duomenis ir suteikti saugią, išplečiamą platformą realiems scenarijams.
+[Azure AI Travel Agents](https://github.com/Azure-Samples/azure-ai-travel-agents)
+yra kelių agentų etaloninė programa. Jos koordinatorius interpretuoja kelionės
+užklausą ir per MCP klientus iškviečia specializuotus įrankius. MCP standartizuoja šias
+įrankių sąveikas; pats MCP nekoordinuoja agentų ir nesaugo pokalbių.
 
-## Pagrindinės savybės
-- **Daugialypė agentų orkestra:** Naudoja MCP kelių specializuotų agentų (pvz., skrydžių, viešbučių ir maršrutų agentų) koordinavimui, kurie bendradarbiauja vykdydami sudėtingas kelionių planavimo užduotis.
-- **Įmonių duomenų integracija:** Prisijungia prie Azure AI Search ir kitų įmonių duomenų šaltinių, teikdama naujausią ir aktualią informaciją kelionių rekomendacijoms.
-- **Saugumo ir mastelio architektūra:** Pasinaudoja Azure paslaugomis autentifikacijai, autorizacijai ir masteliui užtikrinti, laikydamasi geriausių įmonių saugumo praktikų.
-- **Išplečiami įrankiai:** Įgyvendina pakartotinai naudojamus MCP įrankius ir skatinimo šablonus, leidžiančius greitai prisitaikyti prie naujų sričių ar verslo reikalavimų.
-- **Vartotojo patirtis:** Pateikia pokalbių sąsają vartotojams bendrauti su kelionių agentais, kurią palaiko Azure OpenAI ir MCP.
+Ši pamoka skirta [MCP specifikacijai 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Lygis:** Vidutinis. **Trukmė:** 20–40 minučių, neįskaitant parengimo, atsisiuntimų
+ir debesijos išteklių parengimo. Pirmiausia perskaitykite [dokumentacijos atvejo analizę](./docs-mcp/README.md)
+Šiam tyrimui reikės naršyklės ir pateikto šaltinio; paleisti
+programos nebūtina.
+
+„ *Koordinatorius* – tai programos kodas, koordinuojantis veiksmus. MCP klientas
+prijungia programą prie serverio, kuris pateikia operacijas, vadinamas įrankiais.
+
+Šis aprašas pagrįstas pradiniu
+[README, versijos c80ca461](https://github.com/Azure-Samples/azure-ai-travel-agents/blob/c80ca461ca69b5a074e6ff754d52ebcd89c05de2/README.md),
+peržiūrėtu 2026 m. gruodžio 3 d. Čia nepatikrinta, ar išorinė programa suderinama su
+MCP 2026-07-28. Architektūros aprašas nėra protokolo palaikymo ar parengties naudoti gamyboje įrodymas.
+“
+
+## Mokymosi tikslai
+
+- Atskirkite programos veiksmų koordinavimą nuo prieigos prie MCP įrankių.
+- Atsekite naudotojo užklausą specializuotose tarnybose ir atgal į naudotojo sąsają.
+- Palyginkite veiksmų koordinavimo sistemas, išlaikydami tą pačią įrankių ribą.
+- Nustatykite, kur priklauso diegimas, tapatybės valdymas, modelio išvados ir stebimumas.
 
 ## Architektūra
-![Architecture](https://raw.githubusercontent.com/Azure-Samples/azure-ai-travel-agents/main/docs/ai-travel-agents-architecture-diagram.png)
 
-### Architektūros diagramos aprašymas
+![Kelionių programos naudotojo sąsaja, koordinatoriai ir atskirai talpinami MCP įrankių serveriai](https://raw.githubusercontent.com/Azure-Samples/azure-ai-travel-agents/c80ca461ca69b5a074e6ff754d52ebcd89c05de2/docs/ai-travel-agents-architecture-diagram.png)
 
-Azure AI kelionių agentų sprendimas yra sukurtas moduliu, galintis masteliuotis ir saugiai integruoti kelis DI agentus bei įmonių duomenų šaltinius. Pagrindiniai komponentai ir duomenų srautas yra šie:
+Pradiniame projekte aprašyti trys atskirai naudojami veiksmų koordinavimo variantai:
+**LangChain.js**, **LlamaIndex.TS**, ir **Microsoft Agent Framework**. Kiekvienas
+koordinatorius koordinuoja agentus ir MCP klientus. MCP serveriai įgyvendinti
+nepriklausomai, naudojant Python, Node.js, Java ir .NET.
 
-- **Vartotojo sąsaja:** Vartotojai sąveikauja su sistema per pokalbių UI (pvz., interneto pokalbį ar Teams botą), kuris siunčia vartotojo užklausas ir gauna kelionių rekomendacijas.
-- **MCP serveris:** Veikia kaip centrinis koordinatorius, priimantis vartotojo įvestį, valdančius kontekstą ir koordinuojantis specializuotų agentų (pvz., FlightAgent, HotelAgent, ItineraryAgent) veiksmus naudojant Modelio konteksto protokolą.
-- **DI agentai:** Kiekvienas agentas atsakingas už konkrečią sritį (skrydžiai, viešbučiai, maršrutai) ir įgyvendinamas kaip MCP įrankis. Agentai naudoja skatinimo šablonus ir logiką užklausoms apdoroti ir atsakymams generuoti.
-- **Azure OpenAI paslauga:** Teikia pažangų natūralios kalbos supratimą ir generavimą, leidžiantį agentams interpretuoti vartotojo ketinimus ir generuoti pokalbių atsakymus.
-- **Azure AI Search ir įmonių duomenys:** Agentai užklausia Azure AI Search ir kitus įmonių duomenų šaltinius, kad gautų naujausią informaciją apie skrydžius, viešbučius ir kelionių galimybes.
-- **Autentifikacija ir saugumas:** Integruojasi su Microsoft Entra ID, kad užtikrintų saugią autentifikaciją ir taiko mažiausių teisių prieigos kontrolę visiems ištekliams.
-- **Diegimas:** Sukurtas diegimui Azure Container Apps, užtikrinant mastelį, stebėjimą ir veiklos efektyvumą.
+Aprašytos šios agentų atsakomybės:
 
-Ši architektūra leidžia sklandžiai koordinuoti kelis DI agentus, saugiai integruoti įmonių duomenis ir sukurti tvirtą, išplečiamą platformą domeno specifinėms DI programoms.
+| Komponentas | Atsakomybė |
+|---|---|
+| Kliento užklausos supratimas | Iš naudotojo užklausos išskirti kelionės pageidavimus. |
+| Kelionės tikslo rekomendacija | Pagal šiuos pageidavimus pasiūlyti kelionės tikslus. |
+| Kelionės maršruto planavimas | Sudaryti maršrutą ir kelionės planą. |
+| Echo Ping | Pateikti nedidelį MCP serverio pavyzdį ryšiui patikrinti. |
 
-## Išsamus architektūros diagramos paaiškinimas
-Įsivaizduokite, kad planuojate didelę kelionę ir turite komandą ekspertų asistentų, kurie padeda jums su kiekviena detale. Azure AI kelionių agentų sistema veikia panašiai, naudodama skirtingas dalis (kaip komandos narius), kurių kiekvienas turi specialią užduotį. Štai kaip visa tai dera:
+Diegimui į Azure Container Apps naudojami konteineriai. Pradiniame README
+taip pat aprašoma OpenTelemetry instrumentuotė ir Aspire Dashboard. Veiksmų
+koordinatorius, modelio teikėjas ir MCP serveriai yra atskiros sritys: pakeitus
+modelio galinį punktą, įrankio įvesties schema neturi keistis.
 
-### Vartotojo sąsaja (UI):
-Galvokite apie tai kaip jūsų kelionių agente priekinę registratūrą. Čia jūs (vartotojas) užduodate klausimus ar darote užklausas, pvz., „Rask man skrydį į Paryžių.“ Tai gali būti pokalbių langas svetainėje arba žinučių programėlėje.
+Nemanykite, kad kiekviename diegime yra Azure AI Search, kad MCP
+serveris tvarko pokalbį arba kad tapatybės valdikliai įjungti vien todėl,
+kad programa veikia Azure. Patikrinkite pasirinkto pradinio varianto
+ir diegimo konfigūracijos ypatybes.
 
-### MCP serveris (Koordinatorius):
-MCP serveris yra kaip vadybininkas, kuris klausosi jūsų užklausos prie registratūros ir nusprendžia, kuris specialistas turi susitvarkyti su kiekviena dalimi. Jis seka jūsų pokalbį ir užtikrina, kad viskas veiktų sklandžiai.
+## Atsekite kelionės užklausą
 
-### DI agentai (specialistų asistentai):
-Kiekvienas agentas yra ekspertas tam tikroje srityje – vienas žino viską apie skrydžius, kitas apie viešbučius, dar kitas apie jūsų maršruto planavimą. Kai klausi apie kelionę, MCP serveris siunčia jūsų užklausą tinkamam agentui (-ams). Šie agentai naudoja savo žinias ir įrankius, kad rastų jums geriausias galimybes.
+Panagrinėkime užklausą: „Suplanuokite trijų dienų apsilankymą Paryžiuje su muziejais ir viešuoju
+transportu.“
 
-### Azure OpenAI paslauga (kalbos ekspertas):
-Tai kaip turėti kalbos ekspertą, kuris tiksliai supranta, ką jūs klausiate, nesvarbu, kaip tą išreiškiate. Ji padeda agentams suprasti jūsų užklausas ir atsakyti natūralia, pokalbių kalba.
+1. Naudotojo sąsaja siunčia užklausą pasirinktam programos koordinatoriui.
+2. Užklausos supratimo komponentas išskiria kelionės tikslą, trukmę ir
+   pageidavimus. Pagrindinė programa išsaugo jai reikalingą pokalbio būseną.
+3. Koordinatorius per MCP klientus iškviečia atitinkamus kelionės tikslo ir
+   maršruto įrankius. Kiekvienas serveris atskirai patikrina įrankio argumentus.
+4. Koordinatorius sujungia įrankių rezultatus su modelio išvestimi ir grąžina planą
+   į naudotojo sąsają.
+5. Stebimumo priemonės užfiksuoja atskirus iškvietimus, kad būtų galima
+   atskirti gedimus nuo neišsamios ar nepalaikomos rekomendacijos.
 
-### Azure AI Search ir įmonių duomenys (informacijos biblioteka):
-Įsivaizduokite milžinišką, nuolat atnaujinamą biblioteką su visa naujausia kelionių informacija – skrydžių tvarkaraščiai, viešbučių prieinamumas ir kt. Agentai ieško šioje bibliotekoje, kad gautų kuo tikslesnius atsakymus jums.
+Tai koncepcinis aprašytų komponentų veikimo atsekimas, o ne užfiksuotas
+vykdymas. Kelionių rekomendacijos nėra patvirtintos rezervacijos. Bet kokiam plėtiniui,
+kuris atlieka rezervacijas ar mokėjimus, reikia aiškaus patvirtinimo ir serverio pusėje taikomo autorizavimo;
+įrankių anotacijos yra užuominos, o ne leidimų vykdymo mechanizmas.
 
-### Autentifikacija ir saugumas (saugumo sargas):
-Kaip saugumiečiai tikrina, kas gali patekti į tam tikras teritorijas, taip ši dalis užtikrina, kad tik įgalioti asmenys ir agentai gali pasiekti jautrią informaciją. Jis saugo jūsų duomenis ir privatumo nepaliestumą.
+## Praktinis tyrimas
 
-### Diegimas Azure Container Apps platformoje (pastatas):
-Visi šie asistentai ir įrankiai veikia kartu saugiame, mastelio galimybę turinčiame „pastate“ (debesyje). Tai reiškia, kad sistema vienu metu gali aptarnauti daug vartotojų ir būtų visada pasiekiama, kai jos reikia.
+Pasirinkite atitinkamos versijos pradiniame projekte pateiktas
+[parengimo ir architektūros instrukcijas](https://github.com/Azure-Samples/azure-ai-travel-agents/blob/c80ca461ca69b5a074e6ff754d52ebcd89c05de2/README.md)
+ir nekopijuokite pasenusio diegimo scenarijaus.
 
-## Kaip visa tai veikia kartu:
+1. Susietame README raskite architektūros schemą ir pasirinkite vieną
+   koordinatorių. Schemoje nurodykite naudotojo sąsają, koordinatorių ir įrankių serverius.
+2. Užrašykite Paryžiaus užklausos kelią nuo naudotojo iki maršruto tarnybos
+   ir atgal. Palyginkite jį su [pirmiau pateiktu koncepciniu atsekimu](#follow-a-travel-request).
+3. Pasirinktinai: patikrinkite pasirinktą įgyvendinimą, kad atsektumėte įrankio schemą ir
+   įgyvendinimą. Užrašykite jo įvestis, išvestis, duomenų šaltinius ir klaidas.
+4. Jei vykdote savo aplinkoje, patikrinkite faktinę protokolo versiją.
+   MCP 2026-07-28 atveju siųskite užklausą su `2026-07-28` versija lauke
+   `_meta` (pavyzdžiui `server/discover`, tada patikrinkite `supportedVersions`),
+   ir išvardykite bei iškvieskite tik skaitymo įrankį. Sėkmingas `initialize` pasikeitimas įrodo
+   tik suderinamumą su senąja versija, o ne dabartinio protokolo palaikymą.
+5. Palyginkite tą pačią įrankio ribą kitame veiksmų koordinavimo variante. Atskirai įvertinkite
+   konkrečiai sistemai būdingą būseną, protokolo pranešimus ir verslo logiką.
 
-Jūs pradedate užklausdami prie registratūros (UI).
-Vadybininkas (MCP serveris) nustato, kuris specialistas (agentas) turi jums padėti.
-Specialistas naudoja kalbos ekspertą (OpenAI), kad suprastų jūsų užklausą, ir biblioteką (AI Search), kad rastų geriausią atsakymą.
-Saugumo sargas (autentifikacija) užtikrina, kad viskas būtų saugu.
-Visa tai vyksta patikimame, masteliuotame pastate (Azure Container Apps), todėl jūsų patirtis yra sklandi ir saugi.
-Šis komandinis darbas leidžia sistemai greitai ir saugiai padėti jums planuoti kelionę, lyg komanda ekspertų kelionių agentų, kurie kartu dirba moderniame biure!
+Pradiniame projekte vietinei peržiūrai naudojami Docker Model Runner ir didelis modelis; tai
+neįeina į šio modulio autonominių Python testų rinkinį. Diegiant Azure galima sukurti
+mokamų išteklių. Prieš paleisdami peržiūrėkite būtinas sąlygas, išlaidų įverčius,
+tapatybės nustatymus ir išteklių išvalymo instrukcijas.
 
-## Techninis įgyvendinimas
-- **MCP serveris:** Laiko pagrindinę orkestracijos logiką, teikia agentų įrankius ir valdo kontekstą daugiažingsnių kelionių planavimo darbo srautams.
-- **Agentai:** Kiekvienas agentas (pvz., FlightAgent, HotelAgent) įgyvendintas kaip MCP įrankis su savo skatinimo šablonais ir logika.
-- **Azure integracija:** Naudoja Azure OpenAI natūralios kalbos supratimui ir Azure AI Search duomenų paieškai.
-- **Saugumas:** Integruojamas su Microsoft Entra ID autentifikacijai ir taiko mažiausių teisių prieigos kontrolę visiems ištekliams.
-- **Diegimas:** Palaiko diegimą Azure Container Apps dėl mastelio ir veiklos efektyvumo.
+Jei šaltinio kelias pasikeitė, vadovaukitės pirmiau nurodytu konkrečios versijos README, o ne manykite,
+kad naujausia šaka yra identiška. Jei nepavyksta paleisti vietinio modelio ar konteinerio,
+patikrinkite pradinio projekto būtinas sąlygas ir žurnalus; schemos užduočiai
+diegti nereikia.
 
-## Rezultatai ir poveikis
-- Demonstruoja, kaip MCP galima naudoti kelių DI agentų orkestravimui realiame, gamybiniame scenarijuje.
-- Paspartina sprendimų kūrimą, teikdama pakartotinai naudojamus modelius agentų koordinavimui, duomenų integracijai ir saugiam diegimui.
-- Tarnauja kaip šablonas kuriant srities specifines, dirbtiniu intelektu paremtas programas naudojant MCP ir Azure paslaugas.
+## Pasitikrinkite, ką išmokote
+
+Kuris komponentas koordinuoja agentus? Tai daro koordinatorius; MCP perduoda
+kliento ir serverio įrankių užklausas. Rekomendacija nėra patvirtinta rezervacija.
+Rezervavimo įrankiui būtinas aiškus patvirtinimas, o autorizavimą reikia užtikrinti
+serveryje, ne vien raginime.
+
+## Pritaikomi principai
+
+Veiksmų koordinavimą palikite programoje, pateikite siauras įrankių sąsajas ir
+tikrinkite duomenis serverio riboje. Apsaugotiems HTTP įrankiams naudokite kiekvienos užklausos tapatybės nustatymą ir autorizavimą,
+o ne pasikliaukite ankstesniu ryšiu ar
+seanso identifikatoriumi. Apsaugotiems nuotoliniams serveriams pirmenybę teikite
+[dabartiniam MCP autorizavimo srautui](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+; stdio kredencialus gaukite iš aplinkos.
+
+Tai yra jūsų įgyvendinimo projektavimo rekomendacijos, o ne teiginiai, kad
+kiekvienas pradinis variantas jas jau įgyvendina.
 
 ## Nuorodos
-- [Azure AI Travel Agents GitHub saugykla](https://github.com/Azure-Samples/azure-ai-travel-agents)
-- [Azure OpenAI paslauga](https://azure.microsoft.com/en-us/products/ai-services/openai-service/)
-- [Azure AI Search](https://azure.microsoft.com/en-us/products/ai-services/ai-search/)
-- [Modelio konteksto protokolas (MCP)](https://modelcontextprotocol.io/)
+
+- [Azure AI Travel Agents pradinis kodas](https://github.com/Azure-Samples/azure-ai-travel-agents)
+- [MCP 2026-07-28 versijų valdymas](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)
+- [Azure Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/)
+- [Vietinis šiuolaikinės MCP dokumentacijos klientas](./docs-mcp/solution/python/README.md)
 
 ## Kas toliau
 
-- Atgal į: [Bylų studijų apžvalga](./README.md)
-- Toliau: [ADO elementų atnaujinimas iš YouTube](./UpdateADOItemsFromYT.md)
+- Ankstesnė: [Dokumentacijos paieška](./docs-mcp/README.md)
+- Pasirinktinė kita atvejo analizė: [Azure DevOps elementų atnaujinimas iš YouTube](./UpdateADOItemsFromYT.md)
+- Grįžti į: [Atvejų analizės apžvalga](./README.md)
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Atšaukimas**:
-Šis dokumentas buvo išverstas naudojant dirbtinio intelekto vertimo paslaugą [Co-op Translator](https://github.com/Azure/co-op-translator). Nors siekiame tikslumo, prašome atkreipti dėmesį, kad automatiniai vertimai gali turėti klaidų arba netikslumų. Pirminis dokumentas gimtąja kalba turi būti laikomas autoritetingu šaltiniu. Svarbiai informacijai rekomenduojama pasitelkti profesionalų žmonių vertimą. Mes neatsakome už jokių nesusipratimų ar klaidingų interpretacijų pasekmes, kilusias dėl šio vertimo naudojimo.
+**Atsakomybės apribojimas**:
+Šis dokumentas buvo išverstas naudojant dirbtinio intelekto vertimo paslaugą [Co-op Translator](https://github.com/Azure/co-op-translator). Nors siekiame tikslumo, prašome atkreipti dėmesį, kad automatiniai vertimai gali turėti klaidų ar netikslumų. Originalus dokumentas jo gimtąja kalba laikomas autoritetingu šaltiniu. Svarbiai informacijai rekomenduojama naudoti profesionalų žmogiškąjį vertimą. Mes neatsakome už jokius nesusipratimus ar neteisingą interpretaciją, kilusią naudojantis šiuo vertimu.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

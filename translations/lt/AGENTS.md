@@ -2,50 +2,99 @@
 
 ## Projekto apžvalga
 
-**MCP pradedantiesiems** yra atviro kodo mokomasis kursas, skirtas Modelio Konteksto Protokolo (MCP) mokymuisi – standartizuota sistema AI modelių ir klientų programų sąveikai. Ši saugykla pateikia išsamias mokymosi medžiagas su praktiniais kodo pavyzdžiais keliomis programavimo kalbomis.
+**MCP pradedantiesiems** yra atvirojo kodo mokomoji programa, skirta mokytis Model Context Protocol (MCP) – standartizuotos sąveikos tarp DI modelių ir kliento programų sistemos. Šioje saugykloje pateikiama išsami mokomoji medžiaga ir praktiniai kodo pavyzdžiai, parašyti keliomis programavimo kalbomis.
 
 ### Pagrindinės technologijos
 
 - **Programavimo kalbos**: C#, Java, JavaScript, TypeScript, Python, Rust
-- **Framework’ai ir SDK**: 
-  - MCP SDK (`@modelcontextprotocol/sdk`)
+- **Karkasai ir SDK**: 
+  - Modulinis MCP SDK (`@modelcontextprotocol/server`, `@modelcontextprotocol/client`)
   - Spring Boot (Java)
-  - FastMCP (Python)
+  - MCP Python SDK 2.x (`MCPServer`, anksčiau vadintas FastMCP) skirtas Python
   - LangChain4j (Java)
 - **Duomenų bazės**: PostgreSQL su pgvector plėtiniu
-- **Debesų platformos**: Azure (Container Apps, OpenAI, Content Safety, Application Insights)
+- **Debesijos platformos**: Azure (Container Apps, OpenAI, Content Safety, Application Insights)
 - **Kūrimo įrankiai**: npm, Maven, pip, Cargo
-- **Dokumentacija**: Markdown su automatizuotu daugiakalbiu vertimu (48+ kalbų)
+- **Dokumentacija**: Markdown su automatiniu vertimu į kelias kalbas (daugiau nei 48 kalbos)
 
 ### Architektūra
 
-- **11 pagrindinių modulių (00-11)**: Sekanti mokymosi eiga nuo pagrindų iki pažangių temų
-- **Praktiniai darbai**: Praktinės užduotys su pilnu sprendimo kodu keliomis kalbomis
-- **Pavyzdiniai projektai**: Veikiantys MCP serverio ir kliento įgyvendinimai
-- **Vertimo sistema**: Automatizuotas GitHub Actions darbo eiga daugiakalbei pagalbai
-- **Vaizdų ištekliai**: Centralizuota vaizdų direktorija su išverstomis versijomis
+- **13 mokymo modulių (00-12)**: Nuoseklus mokymosi kelias nuo pagrindų iki pažangių temų
+- **Praktinės laboratorijos**: Praktinės užduotys su visais sprendimų pavyzdžiais keliomis kalbomis
+- **Pavyzdiniai projektai**: Veikiančios MCP serverio ir kliento realizacijos
+- **Vertimo sistema**: Automatizuota GitHub Actions darbo eiga, skirta palaikyti kelias kalbas
+- **Vaizdų ištekliai**: Centralizuotas vaizdų katalogas su išverstomis versijomis
 
-## Įdiegimo komandos
+## Dabartinės MCP versijos
 
-Tai dokumentacijai skirta saugykla. Daugiausia nustatymų atliekama kiekviename atskirame pavyzdiniame projekte ir užduotyse.
+Patikrinta **2026-12-04 (UTC)** pagal toliau nurodytus oficialius šaltinius. Tai yra
+perkėlimo tikslai, o ne teiginys, kad visi pavyzdžiai jau perkelti.
+Specifikacijos pradžios puslapyje ir visoje paskelbtoje leidimų istorijoje
+nurodoma, kad **2026-07-28** yra naujausia stabili redakcija. Nesirinkite
+juodraščio ar kandidatinės versijos.
 
-### Saugyklos nustatymas
+| Komponentas | Tikslinė versija | Protokolo palaikymas arba vykdymo aplinkos politika | Oficialus šaltinis |
+|---|---|---|---|
+| MCP specifikacija | `2026-07-28` | Dabartinė stabili redakcija | [Specifikacija](https://modelcontextprotocol.io/specification/2026-07-28), [leidimai](https://github.com/modelcontextprotocol/modelcontextprotocol/releases), [pakeitimų žurnalas](https://modelcontextprotocol.io/specification/2026-07-28/changelog) |
+| Python SDK (`mcp`) | `2.3.0` | Naudokite dabartinę `MCPServer` API ir patikrinkite tikslinį protokolą | [Leidimas](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0) |
+| TypeScript/JavaScript SDK | `2.4.0` | Naujiems pavyzdžiams naudokite modulinius kliento, serverio ir pagrindinius paketus; nenaudokite pasenusio adapterio | [Leidimas](https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/v2.4.0) |
+| TypeScript/JavaScript Node adapteris | `2.1.2` | Adapterio versijos numeruojamos atskirai | [SDK paketų versijos](https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/v2.4.0) |
+| C# SDK (`ModelContextProtocol`) | `2.4.1` | Patikrinkite šiuolaikinį aptikimą ir derybas dėl kiekvienos užklausos, o ne tik paketo versiją; 2.4.1 (2026-12-04) ištaiso anotacijomis pažymėto turinio serializavimą, įrašo null naudotojo apibrėžtoms savybėms ir ištaiso dvigubą base64 kodavimą atrankoje; Tasks plėtinys yra atskiras `ModelContextProtocol.Extensions.Tasks` 2.4.1 paketas (tikslios versijos priklausomybė) | [Leidimas](https://github.com/modelcontextprotocol/csharp-sdk/releases/tag/v2.4.1) |
+| Java SDK | `2.2.0` | Naudokite `io.modelcontextprotocol.modern`; pasenusi API nėra tikslas | [Leidimas](https://github.com/modelcontextprotocol/java-sdk/releases/tag/v2.2.0) |
+| Spring AI | `2.1.0` | Pasirinkite `MODERN` aiškiai; numatytoji senoji versija nepatvirtina atitikties | [Leidimas](https://github.com/spring-projects/spring-ai/releases/tag/v2.1.0) |
+| Rust SDK (`rmcp`) | `3.12.1` | Perkėlę API patikrinkite, kaip ji veikia su tiksliniu protokolu | [Leidimas](https://github.com/modelcontextprotocol/rust-sdk/releases/tag/rmcp-v3.12.1) |
+| Go SDK, jei reikia pakaitalo, parašyto Go kalba | `1.9.0` | Palaiko tikslinę redakciją; nepridėkite kitos kalbos, jei tam nėra konkrečios pamokos priežasties | [Leidimas](https://github.com/modelcontextprotocol/go-sdk/releases/tag/v1.9.0) |
+| MCP Inspector | `2.18.0` | Naudokite šį stabilų leidimą, o ne senesnį numatytąjį paketų veidrodžio variantą | [Leidimas](https://github.com/modelcontextprotocol/inspector/releases/tag/2.18.0) |
+| Aukštesnio lygio atitikties testų rinkinys | `0.2.0-alpha.12` (įrašas `c37eec888e1c6ff140af79987a40008548b7cc5f`) | Prisegta ties [`.github/workflows/conformance.yml`](../../.github/workflows/conformance.yml); numatomos nesėkmės įtrauktos į pradinę būseną faile [`.github/conformance/canonical-expected-failures.yml`](../../.github/conformance/canonical-expected-failures.yml). Prisegta išankstinė versija: npm `latest` žyma (`0.1.16`) išleista anksčiau nei `2026-07-28` ir jai netaikomas reikalavimų rinkinys. Iš naujo prisegkite stabilią versiją, kai ji apims `2026-07-28` | [Atitikties saugykla](https://github.com/modelcontextprotocol/conformance) |
+| Node.js | `26.14.0` | Patikrintas naujausias LTS leidimas; pavyzdžių instrukcijose ir CI naudokite tą patį tikslą | [Leidimų indeksas](https://nodejs.org/dist/index.json) |
+| .NET SDK / vykdymo aplinka | `10.0.404` / `10.0.15` | Dabartinis aktyvus LTS kanalas; naudokite `net10.0` | [Leidimo metaduomenys](https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json) |
+| Java | `25.0.5.1+2` (Temurin) | Naujausia LTS Java versijų šeima yra 25 | [LTS šeimos](https://api.adoptium.net/v3/info/available_releases), [leidimas](https://github.com/adoptium/temurin25-binaries/releases/tag/jdk-25.0.5.1%2B2) |
+| Python | `3.13.17` | Palaikoma CPython versija, pasirinkta pakartotiniam pavyzdžių tikrinimui; tai nėra teiginys, kad 3.13 yra naujausia mažoji versija | [Windows leidimai](https://www.python.org/downloads/windows/), [leidimas](https://www.python.org/downloads/release/python-31317/) |
+| Rust | `1.100.1` | Patikrinta dabartinė stabili kompiliatoriaus versija | [Stabilaus kanalo manifestas](https://static.rust-lang.org/dist/channel-rust-stable.toml) |
+
+Kiekvienoje dabartinėje pamokoje ir pavyzdžio README turi būti nurodyta:
+
+> Ši pamoka skirta [MCP specifikacijai 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Naudokite [redakcijos pakeitimų žurnalą](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+kaip perkėlimo kontrolinį sąrašą. Vien SDK atnaujinimo nepakanka: išbandykite
+`server/discover`, užklausų metaduomenis, `resultType`, versijų klaidas ir kiekvieną
+pavyzdyje pateikiamą funkciją. Atnaujinkite arba pakeiskite pavyzdžius, o ne pateikite
+pasenusį protokolo veikimą kaip dabartinį. Neišvengiamas kliūtis aiškiai nurodykite ir
+neatliktus patikrinimus pažymėkite **NEPATIKRINTA** ir nurodykite priežastį.
+
+Sėkmingas iškvietimas MCP Inspector, sėkmingas paketo atkūrimas ir sėkmingas
+aukštesnio lygio atitikties scenarijus atsako į tris skirtingus klausimus: „ar
+šis lygiavertis mazgas atsako į šį iškvietimą?“, „ar šie paketai išsprendžiami?“ ir „ar ši
+realizacija atitinka šio scenarijaus patikras?“. Vieno nelaikykite įrodymu
+kitam.
+
+**Audito istorija:** Ankstesni datuoti auditai ir neatitikčių analizės lieka istorijoje
+dėl atsekamumo. Jei naujesnis auditas arba ši lentelė nesutampa su senesniu
+įrašu, naujesnis datuotas šaltinis turi pirmenybę. Aiškiai tai nurodykite atnaujindami
+puslapį, kuriame cituojamas senesnis auditas, o ne ištrinkite ankstesnį įrašą.
+
+## Sąrankos komandos
+
+Šioje saugykloje daugiausia dėmesio skiriama dokumentacijai. Didžioji dalis sąrankos atliekama atskiruose pavyzdiniuose projektuose ir laboratorijose.
+
+### Saugyklos sąranka
 
 ```bash
-# Nukopijuokite saugyklą
+# Clone the repository
 git clone https://github.com/microsoft/mcp-for-beginners.git
 cd mcp-for-beginners
 ```
 
 ### Darbas su pavyzdiniais projektais
 
-Pavyzdiniai projektai randami:
-- `03-GettingStarted/samples/` - Kalbai būdingi pavyzdžiai
-- `03-GettingStarted/01-first-server/solution/` - Pirmojo serverio įgyvendinimai
-- `03-GettingStarted/02-client/solution/` - Kliento įgyvendinimai
-- `11-MCPServerHandsOnLabs/` - Išsamios duomenų bazės integracijos užduotys
+Pavyzdiniai projektai yra šiuose kataloguose:
+- `03-GettingStarted/samples/` Konkrečioms kalboms skirti pavyzdžiai
+- `03-GettingStarted/01-first-server/solution/` Pirmieji serverio realizavimo pavyzdžiai
+- `03-GettingStarted/02-client/solution/` Klientų realizavimo pavyzdžiai
+- `11-MCPServerHandsOnLabs/` Išsamios duomenų bazių integravimo laboratorijos
 
-Kiekvienas pavyzdinis projektas turi atskiras įdiegimo instrukcijas:
+Kiekviename pavyzdiniame projekte pateiktos atskiros sąrankos instrukcijos:
 
 #### TypeScript/JavaScript projektai
 ```bash
@@ -58,7 +107,7 @@ npm start
 ```bash
 cd <project-directory>
 pip install -r requirements.txt
-# arba
+# or
 pip install -e .
 python main.py
 ```
@@ -70,46 +119,46 @@ mvn clean install
 mvn spring-boot:run
 ```
 
-## Kūrimo darbo eiga
+## Kūrimo eiga
 
-### MCP 7-28 pasiruošimas
+### Pasirengimas MCP 7-28
 
-#### Saugyklos pasiruošimo sąrašas
+#### Saugyklos parengties kontrolinis sąrašas
 
-- [x] **Naujo dalyvio aiškumas**: Šis failas apibrėžia saugyklos paskirtį,
-  struktūrą, indėlio taisykles ir pavyzdinius nustatymų kelius.
-- [x] **Tikslūs statybos/testavimo/lint komandų parametrai**:
-  - Dokumentacijos lint tikrinimas:
+- [x] **Aiškumas naujiems bendradarbiams**: Šiame faile apibrėžiama saugyklos paskirtis,
+  struktūra, prisidėjimo taisyklės ir pavyzdžių sąrankos keliai.
+- [x] **Kūrimo/testavimo/ir lint komandos su tiksliais argumentais**:
+  - Saugyklos dokumentacijos lint patikra:
     `npx --yes markdownlint-cli2 "**/*.md" "#node_modules" "#translations" "#translated_images"`
-  - Dokumentacijos nuorodų šablonų patikra:
+  - Saugyklos dokumentacijoje naudojamų nuorodų šablonų auditas:
     `find . -name "*.md" -not -path "*/node_modules/*" -not -path "./translations/*" -not -path "./translated_images/*" -print0 | xargs -0 grep -En "\[.*\]\(.*\)"`
-  - TypeScript pavyzdžio validacija:
+  - TypeScript pavyzdžių patikra:
     `cd 03-GettingStarted/samples/typescript && npm ci && npm test && npm run build`
-  - Python pavyzdžio validacija:
-    `cd 10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp && python -m pip install -e . && pytest -q`
-  - Java pavyzdžio validacija:
+  - Python pavyzdžių patikra:
+    `cd 03-GettingStarted/samples/python && python -m pip install -r requirements.txt "pytest>=9.2.0,<10" && python -m pytest -q`
+  - Java pavyzdžių patikra:
     `cd 03-GettingStarted/samples/java/calculator && mvn -B -ntp test verify`
-- [x] **Vienas realistiškas darbo eiga, galinti tapti MCP įrankiu**:
+- [x] **Viena realistiška darbo eiga, kurią galima paversti MCP įrankiu**:
   `validate_curriculum_change`
-- [x] **Įvestys/išvestys yra aiškios** (žr. žemiau pateiktą specifikaciją).
-- [x] **Leidimai ir klaidų režimai yra dokumentuoti** (žr. žemiau pateiktą specifikaciją).
-- [x] **CI testavimas yra aiškus** (deterministinės komandos, aiškūs
-  išėjimo kodai ir mašinai skaitomi pranešimai).
+- [x] **Įvestys/ir išvestys aiškiai apibrėžtos** (žr. specifikaciją toliau).
+- [x] **Leidimai ir nesėkmių atvejai dokumentuoti** (žr. specifikaciją toliau).
+- [x] **CI testavimas aiškiai apibrėžtas** (deterministinės komandos, aiškūs
+  išėjimo kodai ir kompiuteriu nuskaitomos išvestys).
 
-#### Kandidato MCP įrankio darbo eiga: `validate_curriculum_change`
+#### Siūloma MCP įrankio darbo eiga: `validate_curriculum_change`
 
 ##### Tikslas
 
-Patikrinti mokymo programos dokumentacijos pakeitimus ir reprezentatyvų pavyzdinį kodą
-prieš sujungiant.
+Patikrinti mokymo programos dokumentacijos pakeitimus ir tipinio pavyzdinio kodo
+būseną prieš sujungiant pakeitimus.
 
 ##### Įvestys
 
-- `changed_paths: string[]` (privalomas) - PR pakeisti santykiniai keliai.
-- `run_docs_lint: boolean` (numatytasis `true`)
-- `run_links_audit: boolean` (numatytasis `true`)
+- `changed_paths: string[]` (būtina) – PR pakeisti santykiniai keliai.
+- `run_docs_lint: boolean` (numatytoji `true`)
+- `run_links_audit: boolean` (numatytoji `true`)
 - `run_samples: { typescript?: boolean, python?: boolean, java?: boolean }`
-  (numatytasis viskas `false`)
+  (numatytoji reikšmė – viskas `false`)
 
 ##### Išvestys
 
@@ -122,104 +171,104 @@ prieš sujungiant.
 ##### Leidimai
 
 - Skaityti darbo srities failus ir rašyti įrankio sugeneruotus artefaktus (pvz., lint
-  ataskaitas, testavimo žurnalus) tik; negalima rašyti į `translations/` arba
+  ataskaitas, testų žurnalus) tik; nerašyti į `translations/` arba
   `translated_images/`.
 - Vykdyti vietines apvalkalo komandas.
-- Tinklo prieiga leidžiama tik priklausomybių atkūrimui (`npm ci`,
-  `python -m pip install`, `mvn` priklausomybių tvarkymas).
-- Nėra leidimo siųsti, sujungti ar keisti `translations/` ar
+- Tinklo prieiga pasirinktinai, tik paketams atkurti (`npm ci`,
+  `python -m pip install`, `mvn` priklausomybėms išspręsti).
+- Neleidžiama siųsti, sujungti ar keisti `translations/` arba
   `translated_images/`.
 
-##### Klaidų režimai
+##### Nesėkmių atvejai
 
 - `E_NO_INPUT_PATHS`: `changed_paths` tuščias.
-- `E_INVALID_PATH`: įvesties kelias išeina už saugyklos šaknies ribų.
-- `E_LINT_FAILED`: markdown lint baigėsi klaida.
-- `E_LINK_AUDIT_FAILED`: nuorodų patikros komanda baigėsi klaida.
-- `E_SAMPLE_TEST_FAILED`: pavyzdžio testas/statyba baigėsi klaida.
-- `E_TIMEOUT`: komandai viršytas nustatytas laiko limitas.
+- `E_INVALID_PATH`: įvesties kelias yra už saugyklos šakninio katalogo ribų.
+- `E_LINT_FAILED`: Markdown lint komanda baigiasi nenuliniu kodu.
+- `E_LINK_AUDIT_FAILED`: nuorodų audito komanda baigiasi nenuliniu kodu.
+- `E_SAMPLE_TEST_FAILED`: pavyzdžio testas/arba kūrimas baigiasi nenuliniu kodu.
+- `E_TIMEOUT`: viršytas komandai nustatytas laiko limitas.
 
-##### Rekomenduojamas CI susitarimas
+##### Rekomenduojama CI sutartis
 
-Automatikai patvirtinti reikia konfigūruoti CI darbą, kuris:
+Norėdami automatizuoti patikrą, sukonfigūruokite CI užduotį, kuri:
 
-- Reaguoja į pull request’us, liečiančius `*.md`, pavyzdinį kodą ar šį failą.
+- Paleidžiama gavus pull request, kuriame keičiami `*.md`, pavyzdinis kodas arba šis failas.
 - Vykdo tiksliai aukščiau nurodytas komandas.
-- Saugoti žurnalus kaip artefaktus.
-- Nubausti darbą, jei bet kuri komandos išėjimo reikšmė nėra nulis.
+- Išsaugo žurnalus kaip artefaktus.
+- Užduotis nepavyksta, jei grąžinamas bet kuris nenulinis išėjimo kodas.
 
-#### Jei iš šios saugyklos paleidžiate MCP serverį
+#### Jei iš šios saugyklos leidžiate MCP serverį
 
-- [ ] Perskaitykite galutinį MCP „2026-07-28“ keitimų žurnalą:
+- [ ] Perskaitykite galutinį MCP `2026-07-28` pakeitimų žurnalą:
   <https://modelcontextprotocol.io/specification/2026-07-28/changelog>
-- [ ] Patikrinkite, ar pasirinktas SDK leidimas palaiko MCP „2026-07-28“:
+- [ ] Patikrinkite, ar pasirinktas SDK leidimas palaiko MCP `2026-07-28`:
   <https://modelcontextprotocol.io/docs/sdk>
-- [ ] Panaikinkite sesijos ir susitarimo prielaidas; traktukite kiekvieną užklausą kaip
-  savarankišką:
+- [ ] Pašalinkite seanso ir rankos paspaudimo prielaidas; kiekvieną užklausą laikykite
+  savarankiška:
   <https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle>
-- [ ] Siųskite `Mcp-Method` ir `Mcp-Name` antraštes žaliems HTTP užklausoms:
+- [ ] Siųskite `Mcp-Method` ir `Mcp-Name` antraštes neapdorotoms HTTP užklausoms:
   <https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http>
-- [ ] Patikrinkite, ar nėra kietai įrašytų klaidų kodų (`missing resource` perkeltas iš `-32002` į `-32602`).
-- [ ] Migravimas nuo pasenusių Roots, Sampling, Logging ir Dinaminio Kliento
-  registracijos:
+- [ ] Grąžinkite Invalid Params (`-32602`) jei trūksta ištekliaus.
+- [ ] Perkelkite nebenaudojamus Roots, Sampling, Logging ir Dynamic Client
+  Registration:
   <https://modelcontextprotocol.io/specification/2026-07-28/deprecated>
-- [ ] Migravimas nuo eksperimentinės `2025-11-25` Užduočių API:
+- [ ] Vietoj ankstesnės eksperimentinės pagrindinės API naudokite Tasks plėtinį:
   <https://modelcontextprotocol.io/extensions/tasks>
-- [ ] Peržiūrėkite įgaliojimus OAuth ir OpenID Connect stiprinimui:
+- [ ] Peržiūrėkite OAuth ir OpenID Connect autorizavimo sustiprinimą:
   <https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization>
 
 ### Dokumentacijos struktūra
 
-- **Moduliai 00-11**: Pagrindinis mokymo programos turinys sekančia tvarka
-- **translations/**: Kalbai būdingos versijos (automatizuotos, redaguoti ne tiesiogiai)
-- **translated_images/**: Lokalizuotos vaizdų versijos (automatizuotos)
-- **images/**: Šaltinio vaizdai ir schemos
+- **Moduliai 00–12**: Pagrindinė mokymo programos medžiaga išdėstyta nuoseklia tvarka (12 modulis yra `12-tooling`)
+- **vertimai/**: Kalboms pritaikytos versijos (generuojamos automatiškai, tiesiogiai jų neredaguokite)
+- **translated_images/**: Lokalizuotos vaizdų versijos (generuojamos automatiškai)
+- **vaizdai/**: Šaltinio vaizdai ir diagramos
 
-### Dokumentacijos keitimo eiga
+### Dokumentacijos pakeitimai
 
-1. Redaguokite tik angliškus markdown failus pagrindiniuose modulio aplankuose (00-11)
-2. Pagal poreikį atnaujinkite vaizdus `images/` kataloge
-3. GitHub Action co-op-translator automatiškai generuos vertimus
-4. Vertimai renovuojami iš karto po pakeitimų pagrindiniame šakoje
+1. Redaguokite tik anglų kalba parašytus Markdown failus šakniniuose modulių kataloguose (00-12)
+2. Jei reikia, atnaujinkite vaizdus `images/` kataloge
+3. co-op-translator GitHub Action automatiškai sugeneruos vertimus
+4. Vertimai sugeneruojami iš naujo, kai pakeitimai išsiunčiami į main šaką
 
 ### Darbas su vertimais
 
-- **Automatinis vertimas**: GitHub Actions darbo eiga tvarko visus vertimus
-- **Neredaguokite rankiniu būdu** failų `translations/` direktorijoje
-- Vertimo metaduomenys įterpiami į kiekvieną išverstą failą
-- Palaikomos kalbos: 48+ kalbos, įskaitant arabų, kinų, prancūzų, vokiečių, hindi, japonų, korėjiečių, portugalų, rusų, ispanų ir daugelį kitų
+- **Automatinis vertimas**: GitHub Actions darbo eiga apdoroja visus vertimus
+- **NEKEISKITE rankiniu būdu** failų, esančių kataloge `translations/` katalogas
+- Vertimo metaduomenys įterpti į kiekvieną išverstą failą
+- Palaikoma daugiau nei 48 kalbos, įskaitant arabų, kinų, prancūzų, vokiečių, hindi, japonų, korėjiečių, portugalų, rusų, ispanų ir daugelį kitų
 
 ## Testavimo instrukcijos
 
-### Dokumentacijos patikra
+### Dokumentacijos tikrinimas
 
-Kadangi tai pagrinde dokumentacijos saugykla, testavimas orientuojamas į:
+Kadangi tai daugiausia dokumentacijos saugykla, testavimas apima:
 
-1. **Nuorodų šablonų patikra**: markdown nuorodų išrašas peržiūrai
+1. **Nuorodų šablonų auditas**: Pateikti Markdown nuorodas peržiūrai
 
    ```bash
-   # Išvardinti Markdown nuorodas (šablono patikra)
+   # List Markdown links (pattern audit)
    find . -name "*.md" -not -path "*/node_modules/*" -not -path "./translations/*" -not -path "./translated_images/*" -print0 | xargs -0 grep -En "\[.*\]\(.*\)"
    ```
 
-2. **Kodo pavyzdžių validacija**: Patikrinkite, ar kodo pavyzdžiai kompiliuojasi/veikia
+2. **Kodo pavyzdžių tikrinimas**: Patikrinti, ar kodo pavyzdžiai kompiliuojami/vykdyti
 
    ```bash
-   # Eikite į konkretų pavyzdį ir paleiskite jo testus
+   # Navigate to specific sample and run its tests
    cd 03-GettingStarted/samples/typescript
    npm install && npm test
    ```
 
-3. **Markdown lint tikrinimas**: Formato atitikimo patikra
+3. **Markdown lint patikra**: Patikrinti formatavimo nuoseklumą
 
    ```bash
-   # Naudokite markdownlint, jei reikia
+   # Use markdownlint if needed
    npx --yes markdownlint-cli2 "**/*.md" "#node_modules" "#translations" "#translated_images"
    ```
 
 ### Pavyzdinių projektų testavimas
 
-Kiekvienas kalbai būdingas pavyzdys turi savitą testavimo metodiką:
+Kiekvienas konkrečiai kalbai skirtas pavyzdys turi atskirą testavimo metodą:
 
 #### TypeScript/JavaScript
 ```bash
@@ -239,39 +288,39 @@ mvn test
 mvn verify
 ```
 
-## Kodo stiliaus gaires
+## Kodo stiliaus gairės
 
 ### Dokumentacijos stilius
 
-- Naudokite aiškią, pradedantiesiems suprantamą kalbą
-- Įtraukite kodo pavyzdžius keliose kalbose, kur taikoma
-- Vadovaukitės markdown gerąja praktika:
-  - Naudokite ATX stiliaus antraštes (`#` sintaksė)
-  - Naudokite aptvertus kodo blokus su kalbų žymomis
-  - Pateikite aprašomąjį alt tekstą vaizdams
-  - Laikykitės racionalaus eilučių ilgio (nėra griežtos ribos, bet naudokite sveiką protą)
+- Vartokite aiškią, pradedantiesiems suprantamą kalbą
+- Jei įmanoma, pateikite kodo pavyzdžių keliomis kalbomis
+- Laikykitės geriausios „Markdown“ praktikos:
+  - Naudokite ATX stiliaus antraštes (`#` sintaksę)
+  - Naudokite aptvertus kodo blokus su kalbos identifikatoriais
+  - Pateikite vaizdams aprašomąjį alternatyvųjį tekstą
+  - Pasirinkite tinkamą eilučių ilgį (griežto apribojimo nėra, bet vadovaukitės saiku)
 
 ### Kodo pavyzdžių stilius
 
 #### TypeScript/JavaScript
 - Naudokite ES modulius (`import`/`export`)
-- Vadovaukitės TypeScript griežto režimo konvencijomis
-- Įtraukite tipų anotacijas
-- Tikslinė aplinka – ES2022
+- Laikykitės TypeScript griežtojo režimo konvencijų
+- Nurodykite tipus
+- Taikykite ES2022
 
 #### Python
-- Vadovaukitės PEP 8 stiliaus gairėmis
-- Naudokite tipų užuominas, kur tinka
-- Pridėkite docstring’us funkcijoms bei klasėms
-- Naudokite modernias Python funkcijas (3.8+)
+- Laikykitės PEP 8 stiliaus gairių
+- Kai tinka, naudokite tipų užuominas
+- Prie funkcijų ir klasių pridėkite docstring komentarus
+- Naudokite šiuolaikines Python funkcijas (3.10+ – mažiausia SDK palaikoma versija `mcp` SDK)
 
 #### Java
-- Vadovaukitės Spring Boot konvencijomis
+- Laikykitės Spring Boot konvencijų
 - Naudokite Java 21 funkcijas
-- Vadovaukitės standartu Maven projekto struktūrai
+- Laikykitės standartinės Maven projekto struktūros
 - Pridėkite Javadoc komentarus
 
-### Failų organizavimas
+### Failų tvarkymas
 
 ```
 <module-number>-<ModuleName>/
@@ -289,111 +338,110 @@ mvn verify
 
 ### Dokumentacijos diegimas
 
-Saugykla naudoja GitHub Pages arba panašias priemones dokumentacijos talpinimui (jei taikoma). Pakeitimai pagrindiniame šakoje sukelia:
+Dokumentacijos prieglobai saugykloje naudojamas GitHub Pages arba panaši paslauga (jei taikoma). Pakeitus pagrindinę šaką, suaktyvinami šie procesai:
 
-1. Vertimo darbo eigą (`.github/workflows/co-op-translator.yml`)
-2. Automatinį visų anglų kalbos markdown failų vertimą
-3. Vaizdų lokalizavimą pagal poreikį
+1. Vertimo darbo eiga (`.github/workflows/co-op-translator.yml`)
+2. Automatinis visų angliškų „Markdown“ failų vertimas
+3. Vaizdų lokalizavimas, kai reikia
 
-### Statybos proceso nereikia
+### Kūrimo proceso nereikia
 
-Ši saugykla daugiausia sudaryta iš markdown dokumentacijos. Pagrindiniam mokymo programos turiniui nereikia kompiliavimo ar statybos žingsnio.
+Šioje saugykloje daugiausia yra „Markdown“ dokumentacijos. Pagrindinės mokymo programos turinio kompiliuoti ar kurti nereikia.
 
 ### Pavyzdinių projektų diegimas
 
-Kiekvienas pavyzdinis projektas gali turėti diegimo instrukcijų:
-- Žr. `03-GettingStarted/09-deployment/` MCP serverio diegimo rekomendacijas
-- Azure Container Apps diegimo pavyzdžiai `11-MCPServerHandsOnLabs/`
+Atskiriems pavyzdiniams projektams gali būti pateiktos diegimo instrukcijos:
+- Žr. `03-GettingStarted/09-deployment/` MCP serverio diegimo gaires
+- „Azure Container Apps“ diegimo pavyzdžius rasite `11-MCPServerHandsOnLabs/`
 
-## Indėlio gairės
+## Dalyvavimo gairės
 
-### Pull request proceso eiga
+### „Pull request“ procesas
 
-1. **Fork’inimas ir klonavimas**: Fork’inkite saugyklą ir klonuokite savo forką vietoje
-2. **Šakos kūrimas**: Naudokite aprašomuosius šakų pavadinimus (pvz., `fix/typo-module-3`, `add/python-example`)
-3. **Pakeitimų darymas**: Redaguokite tik anglų kalbos markdown failus (ne vertimus)
-4. **Vietinis testavimas**: Patikrinkite, jog markdown atvaizduojamas tinkamai
-5. **PR pateikimas**: Naudokite aiškius PR pavadinimus ir aprašymus
-6. **CLA**: Pasirašykite Microsoft bendradarbio licencijos sutartį, kai bus paprašyta
+1. **Atsisišakokite ir klonuokite**: Atsisišakokite saugyklą ir klonuokite savo šaką į vietinį kompiuterį
+2. **Sukurkite šaką**: Rinkitės aprašomuosius šakų pavadinimus (pvz., `fix/typo-module-3`, `add/python-example`)
+3. **Atlikite pakeitimus**: Redaguokite tik angliškus „Markdown“ failus (ne vertimus)
+4. **Patikrinkite vietoje**: Įsitikinkite, kad „Markdown“ atvaizduojamas tinkamai
+5. **Pateikite PR**: Naudokite aiškius PR pavadinimus ir aprašymus
+6. **CLA**: Kai būsite paraginti, pasirašykite „Microsoft Contributor License Agreement“
 
-### PR pavadinimų formatas
+### PR pavadinimo formatas
 
-Naudokite aiškius ir aprašomuosius pavadinimus:
-- `[Modulis XX] Trumpas aprašymas` moduliui būdingiems pakeitimams
-- `[Pavyzdžiai] Aprašymas` pavyzdinių kodo pakeitimų atvejais
-- `[Dokumentacija] Aprašymas` bendriems dokumentacijos atnaujinimams
+Naudokite aiškius, aprašomuosius pavadinimus:
+- `[Module XX] Brief description` su moduliu susijusiems pakeitimams
+- `[Samples] Description` pavyzdinio kodo pakeitimams
+- `[Docs] Description` bendriems dokumentacijos atnaujinimams
 
-### Ką prisidėti
+### Ką galite prisidėti
 
-- Dokumentacijos arba pavyzdinių kodo klaidų taisymas
-- Nauji kodo pavyzdžiai papildomomis kalbomis
+- Dokumentacijos ar kodo pavyzdžių klaidų taisymai
+- Nauji kodo pavyzdžiai kitomis kalbomis
 - Esamo turinio paaiškinimai ir patobulinimai
-- Naujos atvejų studijos arba praktiniai pavyzdžiai
-- Neaiškaus ar neteisingo turinio klaidų pranešimai
+- Naujos atvejų analizės ar praktiniai pavyzdžiai
+- Pranešimai apie neaiškų ar neteisingą turinį
 
-### Ko nedaryti
+### Ko NEDARYTI
 
-- Neredaguokite tiesiogiai failų `translations/` direktorijoje
-- Neredaguokite `translated_images/` direktorijos
-- Nerekite didelių dvejetainių failų be aptarimo
-- Nekoreguokite vertimo darbo eigos failų be koordinacijos
+- Tiesiogiai neredaguokite failų, esančių `translations/` kataloge
+- Neredaguokite `translated_images/` katalogo
+- Be išankstinio aptarimo nepridėkite didelių dvejetainių failų
+- Be suderinimo nekeiskite vertimo darbo eigos failų
 
 ## Papildomos pastabos
 
 ### Saugyklos priežiūra
 
-- **Keitimų žurnalas**: Visos reikšmingos permainos dokumentuojamos `changelog.md`
+- **Pakeitimų žurnalas**: Visi reikšmingi pakeitimai aprašomi faile `changelog.md`
 - **Mokymosi vadovas**: Naudokite `study_guide.md` mokymo programos naršymo apžvalgai
-- **Klaidų formos**: Naudokite GitHub problemų šablonus klaidų ataskaitoms bei funkcijų užklausoms
-- **Elgesio kodeksas**: Visi bendradarbiai privalo laikytis Microsoft atvirojo kodo elgesio kodekso
+- **Problemų šablonai**: Pranešimams apie klaidas ir funkcijų pasiūlymams naudokite „GitHub“ problemų šablonus
+- **Elgesio kodeksas**: Visi bendraautoriai privalo laikytis „Microsoft Open Source Code of Conduct“
 
-### Mokymosi eiga
+### Mokymosi kelias
 
-Vadovaukitės moduliais sekančia tvarka (00-11) optimaliai mokymuisi:
-1. **00-02**: Pagrindai (Įvadas, Pagrindinės sąvokos, Saugumas)
-2. **03**: Susipažinimas su praktine implementacija
-3. **04-05**: Praktinė implementacija ir pažangios temos
-4. **06-10**: Bendruomenė, geriausios praktikos ir realaus pasaulio taikymai
-5. **11**: Išsamios duomenų bazės integracijos užduotys (13 nuoseklių laboratorinių darbų)
+Modulius atlikite eilės tvarka (00-12) kad mokymasis būtų kuo veiksmingesnis:
+1. **00-02**: Pagrindai (Įvadas, pagrindinės sąvokos, sauga)
+2. **03**: Darbo pradžia ir praktinis įgyvendinimas
+3. **04-05**: Praktinis įgyvendinimas ir išplėstinės temos
+4. **06-10**: Bendruomenė, geriausia praktika ir taikymas realiomis sąlygomis
+5. **11**: Išsamios duomenų bazių integravimo laboratorinės užduotys (13 nuoseklių laboratorinių užduočių)
+6. **12**: MCP kūrimo įrankiai
 
-### Pagalbiniai ištekliai
+### Pagalbos ištekliai
 
 - **Dokumentacija**: https://modelcontextprotocol.io/
 - **Specifikacija**: https://modelcontextprotocol.io/specification/2026-07-28/
-- **Bendruomenė**: https://github.com/orgs/modelcontextprotocol/discussions
-- **Discord**: Microsoft Foundry Discord serveris
-- **Susiję kursai**: Žr. README.md kitoms Microsoft mokymosi programoms
+- **Bendruomenė ir diskusijos**: [„Microsoft Foundry“ „Discord“](https://aka.ms/foundry/discord)
+- **Susiję kursai**: Kitus „Microsoft“ mokymosi kelius rasite faile README.md
 
-### Dažnos problemos ir sprendimai
+### Dažniausių problemų sprendimas
 
-**Q: Mano PR nepraleidžia vertimo patikros**
-A: Įsitikinkite, kad redagavote tik anglų kalbos markdown failus pagrindiniuose modulio aplankuose, o ne išverstus failus.
+**K.: Nepraeina mano PR vertimo patikra**
+A.: Įsitikinkite, kad redagavote tik angliškus „Markdown“ failus pagrindiniuose modulių kataloguose, o ne išverstus failus.
 
-**Q: Kaip pridėti naują kalbą?**
-A: Kalbų palaikymą valdo co-op-translator darbo eiga. Atsidarykite problemą (issue) kalbų pridėjimo aptarimui.
+**K.: Kaip pridėti naują kalbą??**
+A.: Kalbų palaikymas tvarkomas naudojant „co-op-translator“ darbo eigą. Norėdami aptarti naujų kalbų pridėjimą, sukurkite problemą.
 
-**Q: Kodo pavyzdžiai neveikia**
-A: Įsitikinkite, kad sekėte specifinio pavyzdžio README diegimo instrukcijas. Patikrinkite, ar turite tinkamas priklausomybių versijas.
+**K.: Kodo pavyzdžiai neveikia**
+A.: Įsitikinkite, kad laikėtės konkretaus pavyzdžio faile README pateiktų sąrankos instrukcijų. Patikrinkite, ar įdiegtos tinkamos priklausomybių versijos.
 
-**Q: Vaizdai nerodomi**
+**K.: Vaizdai nerodomi**
+A.: Patikrinkite, ar vaizdų keliai yra santykiniai ir juose naudojami pasvirieji brūkšniai. Vaizdai turi būti kataloge `images/` arba `translated_images/` lokalizuotoms versijoms skirtame kataloge.
 
-A: Patikrinkite, ar paveikslėlių keliai yra reliatyvūs ir naudoja pasvirusiuosius brūkšnelius. Paveikslėliai turėtų būti kataloge `images/` arba `translated_images/` lokalizuotoms versijoms.
+### Našumo aspektai
 
-### Veikimo našumo svarstymai
-
-- Vertimo darbo eiga gali užtrukti kelias minutes
-- Dideli paveikslėliai turėtų būti optimizuoti prieš įsipareigojant
-- Išlaikykite atskirus markdown failus sutelktus ir protingo dydžio
-- Naudokite reliatyvius ryšius geresniam perkėlimo patogumui
+- Vertimo darbo eiga gali trukti kelias minutes
+- Prieš įkeliant didelius vaizdus reikėtų juos optimizuoti
+- Atskiri „Markdown“ failai turi būti skirti konkrečiai temai ir būti tinkamo dydžio
+- Kad būtų lengviau perkelti, naudokite santykines nuorodas
 
 ### Projekto valdymas
 
-Šis projektas laikosi Microsoft atviro kodo praktikų:
-- MIT licencija kodui ir dokumentacijai
-- Microsoft atviro kodo elgesio kodeksas
-- Prisidėjimams reikalinga CLA
+Šiame projekte laikomasi „Microsoft“ atvirojo kodo praktikos:
+- Kodo ir dokumentacijos MIT licencija
+- „Microsoft Open Source Code of Conduct“
+- Norint prisidėti, būtina pasirašyti CLA
 - Saugumo problemos: laikykitės SECURITY.md gairių
-- Palaikymas: žr. SUPPORT.md pagalbos šaltiniams
+- Pagalba: pagalbos išteklius rasite faile SUPPORT.md
 
 ---
 

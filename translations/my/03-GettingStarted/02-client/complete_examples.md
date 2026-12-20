@@ -1,162 +1,175 @@
-# MCP Client အပြည့်အစုံ နမူနာများ
+# သီးခြားအသုံးပြုနိုင်သော MCP client နမူနာများ
 
-ဒီဖိုင်တွင် မတူညီသော programming language များဖြင့် ရေးသားထားသော MCP client များ၏ အပြည့်အစုံ၊ အလုပ်လုပ်နေသော နမူနာများ ပါဝင်သည်။ Client တစ်ခုစီသည် အဓိက README.md သင်ခန်းစာတွင် ဖော်ပြထားသော လုပ်ဆောင်ချက်များအားလုံးကို ပြသထားသည်။
+ဤသင်ခန်းစာသည် [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## ရရှိနိုင်သော Client များ
+ဤသီးခြားနမူနာများသည် [client သင်ခန်းစာ](./README.md).
+client တစ်ခုက server ကို ရှာဖွေပြီး ၎င်း၏ tools များကို ခေါ်ယူပုံကို ကြည့်ရန် ဘာသာစကားတစ်ခုကို ရွေးပါ။
+နမူနာအားလုံးတွင် လုပ်ဆောင်ချက်များ တူညီသည်မဟုတ်ပါ။
 
-### 1. Java Client (`client_example_java.java`)
+## သင်လေ့လာရမည့်အရာများ
 
-- **Transport**: SSE (Server-Sent Events) over HTTP
-- **Target Server**: `http://localhost:8080`
-- **Features**:
-  - ချိတ်ဆက်မှု စတင်ခြင်းနှင့် ping
-  - Tool များစာရင်း
-  - Calculator လုပ်ဆောင်ချက်များ (add, subtract, multiply, divide, help)
-  - အမှားများကို ကိုင်တွယ်ခြင်းနှင့် ရလဒ်ထုတ်ယူခြင်း
-
-**Run ဖို့:**
-
-```bash
-# Ensure your MCP server is running on localhost:8080
-javac client_example_java.java
-java client_example_java
-```
-
-### 2. C# Client (`client_example_csharp.cs`)
-
-- **Transport**: Stdio (Standard Input/Output)
-- **Target Server**: Local .NET MCP server via dotnet run
-- **Features**:
-  - stdio transport ဖြင့် server ကို အလိုအလျောက် စတင်ခြင်း
-  - Tool နှင့် resource များစာရင်း
-  - Calculator လုပ်ဆောင်ချက်များ
-  - JSON ရလဒ်ကို parse လုပ်ခြင်း
-  - အပြည့်အစုံ အမှားကိုင်တွယ်မှု
-
-**Run ဖို့:**
-
-```bash
-dotnet run
-```
-
-### 3. TypeScript Client (`client_example_typescript.ts`)
-
-- **Transport**: Stdio (Standard Input/Output)
-- **Target Server**: Local Node.js MCP server
-- **Features**:
-  - MCP protocol အားလုံးကို ပံ့ပိုးမှု
-  - Tool, resource, နှင့် prompt လုပ်ဆောင်ချက်များ
-  - Calculator လုပ်ဆောင်ချက်များ
-  - Resource ဖတ်ခြင်းနှင့် prompt အကောင်အထည်ဖော်ခြင်း
-  - ခိုင်မာသော အမှားကိုင်တွယ်မှု
-
-**Run ဖို့:**
-
-```bash
-# First compile TypeScript (if needed)
-npm run build
-
-# Then run the client
-npm run client
-# or
-node client_example_typescript.js
-```
-
-### 4. Python Client (`client_example_python.py`)
-
-- **Transport**: Stdio (Standard Input/Output)  
-- **Target Server**: Local Python MCP server
-- **Features**:
-  - Async/await ပုံစံဖြင့် လုပ်ဆောင်မှုများ
-  - Tool နှင့် resource ရှာဖွေမှု
-  - Calculator လုပ်ဆောင်ချက်များ စမ်းသပ်ခြင်း
-  - Resource အကြောင်းအရာ ဖတ်ရှုခြင်း
-  - Class အခြေခံ စီမံမှု
-
-**Run ဖို့:**
-
-```bash
-python client_example_python.py
-```
-
-## Client အားလုံးတွင် ရှိသော ပုံမှန် Features
-
-Client တစ်ခုစီတွင် ပြသထားသည်မှာ:
-
-1. **ချိတ်ဆက်မှု စီမံမှု**
-   - MCP server သို့ ချိတ်ဆက်မှု စတင်ခြင်း
-   - ချိတ်ဆက်မှု အမှားများကို ကိုင်တွယ်ခြင်း
-   - သင့်တော်သော resource စီမံမှုနှင့် ရှင်းလင်းမှု
-
-2. **Server ရှာဖွေမှု**
-   - ရရှိနိုင်သော tool များစာရင်း
-   - ရရှိနိုင်သော resource များစာရင်း (ပံ့ပိုးထားပါက)
-   - ရရှိနိုင်သော prompt များစာရင်း (ပံ့ပိုးထားပါက)
-
-3. **Tool အသုံးပြုမှု**
-   - အခြေခံ calculator လုပ်ဆောင်ချက်များ (add, subtract, multiply, divide)
-   - Server အချက်အလက်များအတွက် help command
-   - သင့်တော်သော argument ပေးပို့ခြင်းနှင့် ရလဒ်ကို ကိုင်တွယ်ခြင်း
-
-4. **အမှားကိုင်တွယ်မှု**
-   - ချိတ်ဆက်မှု အမှားများ
-   - Tool အကောင်အထည်ဖော်မှု အမှားများ
-   - သင့်တော်သော အဆင်မပြေမှုနှင့် အသုံးပြုသူ အကြောင်းကြားမှု
-
-5. **ရလဒ် ကိုင်တွယ်မှု**
-   - တုံ့ပြန်မှုများမှ စာသားအကြောင်းအရာ ထုတ်ယူခြင်း
-   - ဖတ်ရှုရလွယ်ကူသော output ဖော်ပြမှု
-   - မတူညီသော တုံ့ပြန်မှု ပုံစံများကို ကိုင်တွယ်ခြင်း
+အသုံးပြုထားသော transport ကို သတ်မှတ်ပါ၊ client ကို စတင်ပါ၊ ၎င်း၏ tool ရလဒ်များကို စစ်ဆေးပါ။
 
 ## လိုအပ်ချက်များ
 
-ဒီ client များကို run မလုပ်မီ သေချာစေရန်:
+ပြီးမြောက်အောင်လုပ်ပါ [ပထမ server](../01-first-server/README.md) နှင့်
+[ပထမ client](./README.md) သင်ခန်းစာများ။ ဘာသာစကား runtime နှင့်
+သင်ရွေးချယ်ထားသော နမူနာအတွက် ဖော်ပြထားသည့် dependencies များကို ထည့်သွင်းပါ။ Java သည် စတင်လည်ပတ်နေပြီးသား
+server သို့ ချိတ်ဆက်သည်။ အခြားနမူနာများက ၎င်းတို့၏ server ကို standard input နှင့်
+output (stdio).
 
-1. **သင့်လိုအပ်သော MCP server ကို run လုပ်ထားရန်** (`../01-first-server/` မှ)
-2. **သင့်ရွေးချယ်သော programming language အတွက် လိုအပ်သော dependencies များကို install လုပ်ထားရန်**
-3. **သင့်တော်သော network ချိတ်ဆက်မှု** (HTTP-based transport များအတွက်)
+## ရရှိနိုင်သော client များ
 
-## Implementation များအကြား အဓိက ကွာခြားချက်များ
+### 1. Java Client (`client_example_java.java`)
 
-| Language   | Transport | Server Startup | Async Model | Key Libraries       |
-|------------|-----------|----------------|-------------|---------------------|
-| Java       | SSE/HTTP  | External       | Sync        | WebFlux, MCP SDK    |
-| C#         | Stdio     | Automatic      | Async/Await | .NET MCP SDK        |
-| TypeScript | Stdio     | Automatic      | Async/Await | Node MCP SDK        |
-| Python     | Stdio     | Automatic      | AsyncIO     | Python MCP SDK      |
-| Rust       | Stdio     | Automatic      | Async/Await | Rust MCP SDK, Tokio |
+- **Transport**: Streamable HTTP
+- **ပစ်မှတ် Server**: `http://127.0.0.1:8080/mcp`
+- **လုပ်ဆောင်ချက်များ**:
+  - ခေတ်မီသော ရှာဖွေတွေ့ရှိမှုနှင့် server စွမ်းရည်များ
+  - Tool စာရင်းပြုစုခြင်း
+  - ဂဏန်းတွက်စက် လုပ်ဆောင်ချက်များ (ပေါင်းခြင်း၊ နုတ်ခြင်း၊ မြှောက်ခြင်း၊ စားခြင်း၊ အကူအညီ)
+  - Tool ရလဒ်များကို ပြသသည်
 
-## နောက်တစ်ဆင့်များ
+**လုပ်ဆောင်ရန်:**
 
-ဒီ client နမူနာများကို စူးစမ်းပြီးနောက်:
+ဖိုင်တွင် ကြေညာထားပြီး `SDKClient` တရားဝင် modern Java SDK 2.2.0 ကို အသုံးပြုထားသည်။
+Java ပထမ server ကို စတင်ပါ၊ ထို့နောက် ဤလမ်းညွှန်မှ Java 25
+နှင့် Maven 3.9.16 ကို အသုံးပြုပြီး ဤသီးခြားမိတ္တူကို compile လုပ်ပါ။ ဤ PowerShell နမူနာသည် ယာယီ
+output လမ်းညွှန်ကို အသုံးပြုပြီး solution source ကို အစားမထိုးပါ။
 
-1. **Client များကို ပြင်ဆင်ပြီး feature အသစ်များ ထည့်သွင်းပါ**
-2. **သင့်ကိုယ်ပိုင် server တစ်ခု ဖန်တီးပြီး ဒီ client များနှင့် စမ်းသပ်ပါ**
-3. **မတူညီသော transport များ (SSE နှင့် Stdio) ကို စမ်းသပ်ပါ**
-4. **MCP လုပ်ဆောင်ချက်များ ပေါင်းစပ်ထားသော ပိုမိုရှုပ်ထွေးသော application တစ်ခု တည်ဆောက်ပါ**
+```powershell
+mvn -B -ntp -f solution/java/pom.xml dependency:build-classpath "-Dmdep.outputFile=target/classpath.txt"
+$classpath = Get-Content solution/java/target/classpath.txt -Raw
+$output = Join-Path ([System.IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString())
+New-Item $output -ItemType Directory | Out-Null
+Copy-Item client_example_java.java "$output/SDKClient.java"
+javac -cp $classpath -d $output "$output/SDKClient.java"
+java -cp "$output$([System.IO.Path]::PathSeparator)$classpath" com.microsoft.mcp.sample.client.SDKClient
+```
+
+ပြီးသွားသောအခါ ထိုယာယီလမ်းညွှန်ကိုသာ ဖယ်ရှားပါ။
+output တွင် ရရှိနိုင်သော tools များနှင့် ဂဏန်းတွက်စက်
+လုပ်ဆောင်ချက်များ၊ အကူအညီ tool တို့၏ ရလဒ်များ ပါဝင်သည်။
+
+### 2. C# Client (`client_example_csharp.cs`)
+
+- **Transport**: Stdio (စံထည့်သွင်းမှု/စံထုတ်လွှတ်မှု)
+- **ပစ်မှတ် Server**: compile လုပ်ထားသော .NET ပထမ server ကို `dotnet`
+- **လုပ်ဆောင်ချက်များ**:
+  - stdio transport မှတစ်ဆင့် server ကို အလိုအလျောက် စတင်ခြင်း
+  - Tool စာရင်းပြုစုခြင်း
+  - C# `add` tool (C# SDK သည် method ကို ထုတ်ပြန်ပေးသည် `Add` အဖြစ် `add`)
+  - မှ စာသားရလဒ်ကို ထုတ်ယူခြင်း `CallToolResult`
+
+**လုပ်ဆောင်ရန်:** .NET SDK 10.0.404 ကို အသုံးပြုပါ။ ဤလမ်းညွှန်မှ server ကို build လုပ်ပြီး
+ထို့နောက် နမူနာ၏ ဘေးတွင် console project တစ်ခု ဖန်တီးပါ။
+
+```bash
+dotnet build ../01-first-server/solution/dotnet/dotnet.csproj --configuration Debug
+dotnet new console -f net10.0 -o csharp-example
+cd csharp-example
+dotnet add package ModelContextProtocol --version 2.4.1
+cp ../client_example_csharp.cs Program.cs
+dotnet run
+```
+
+Tool စာရင်းနှင့် `Add 5 + 3 = Sum 8` တို့သည် output တွင် ပေါ်လာမည်။
+အသစ်တစ်ခုကို ရွေးပါ `csharp-example` ရှိပြီးသားဖိုင်များကို မဖျက်မိစေရန် လမ်းညွှန်။
+
+### 3. TypeScript Client (`client_example_typescript.ts`)
+
+- **Transport**: Stdio (စံထည့်သွင်းမှု/စံထုတ်လွှတ်မှု)
+- **ပစ်မှတ် Server**: မှ TypeScript server `01-first-server/solution/typescript`
+- **လုပ်ဆောင်ချက်များ**:
+  - Tool စာရင်းပြုစုခြင်းနှင့် `add` tool
+  - Resource template များကို စာရင်းပြုစုခြင်းနှင့် ဖတ်ရှုခြင်း `greeting://World`
+  - Prompt စာရင်းပြုစုခြင်းနှင့် `review-code` prompt
+  - လုပ်ငန်းစဉ် ပြီးဆုံးစေရန် connection ကို ပိတ်သည်
+
+**လုပ်ဆောင်ရန်:** Node.js 26.14.0 ဖြင့် အသုံးပြုရန်၊ client သည် server ကို
+`node build/index.js`ဖြင့် စတင်သောကြောင့် ပထမ server TypeScript project မှ ၎င်းကို လုပ်ဆောင်ပါ။
+ကူးယူမီ `src/client_example_typescript.ts` မရှိကြောင်း စစ်ဆေးပါ။
+
+```bash
+cd ../01-first-server/solution/typescript
+npm ci
+cp ../../../02-client/client_example_typescript.ts src/
+npm run build
+node build/client_example_typescript.js
+```
+
+Output တွင် `Add 5 + 3 = 8`နှင့် နှုတ်ဆက်စကား resource တစ်ခု၊ review prompt တစ်ခု ပါဝင်သည်။
+ကူးယူထားသောဖိုင်သည် ပထမ server project ၏ `src` လမ်းညွှန်ထဲတွင် ရှိနေမည်။
+
+### 4. Python Client (`client_example_python.py`)
+
+- **Transport**: Stdio (စံထည့်သွင်းမှု/စံထုတ်လွှတ်မှု)  
+- **ပစ်မှတ် Server**: မှ Python server `01-first-server/solution/python`
+- **လုပ်ဆောင်ချက်များ**:
+  - Async/လုပ်ဆောင်ချက်များအတွက် await ပုံစံ
+  - Tool ရှာဖွေတွေ့ရှိမှုနှင့် `add` နှင့် `subtract` tools
+  - Resource template များကို စာရင်းပြုစုခြင်းနှင့် ဖတ်ရှုခြင်း `greeting://World`
+
+**လုပ်ဆောင်ရန်:** ဤလမ်းညွှန်မှ CPython 3.13.17 နှင့် virtual environment ကို အသုံးပြုပြီး
+MCP Python SDK ကို ထည့်သွင်းပါ။
+[Python ပထမ server လမ်းညွှန်](../01-first-server/solution/python/README.md).
+
+```bash
+python -m pip install "mcp==2.3.0"
+python client_example_python.py
+```
+
+Output တွင် tools များ၊ ပေါင်းခြင်းနှင့် နုတ်ခြင်းရလဒ်များ၊ နှုတ်ဆက်စကားတစ်ခု ပါဝင်သည်။
+ဖွဲ့စည်းတည်ဆောက်ထားသော ရလဒ်များ၏ တိကျသည့် ကိုယ်စားပြုပုံသည် SDK ပေါ်မူတည်သည်။
+
+## အကောင်အထည်ဖော်မှုများအကြား အဓိကကွာခြားချက်များ
+
+| ဘာသာစကား | Transport | Server စတင်ခြင်း | လုပ်ဆောင်မှုပုံစံ | SDK |
+| --- | --- | --- | --- | --- |
+| Java | Streamable HTTP | ပြင်ပမှ | Synchronous | Java MCP SDK |
+| C# | Stdio | အလိုအလျောက် | Async/await | .NET MCP SDK |
+| TypeScript | Stdio | အလိုအလျောက် | Async/await | Node MCP SDK |
+| Python | Stdio | အလိုအလျောက် | AsyncIO | Python MCP SDK |
+
+## သင်နားလည်မှုကို စစ်ဆေးပါ
+
+မည်သည့်နမူနာတွင် server ကို သီးခြားစတင်ရန် လိုအပ်သနည်း။ Java client ဖြစ်သည်။ stdio
+client များက ၎င်းတို့၏ server များကို စတင်သည်။
+
+## အနှစ်ချုပ်
+
+ဤ client များသည် HTTP သို့မဟုတ် stdio ကို အသုံးပြု၍ ရှာဖွေတွေ့ရှိမှုနှင့် tool ခေါ်ယူမှုများကို ပြသသည်။
+
+## နောက်တစ်ဆင့်
+
+ဆက်လက်လေ့လာရန် [LLM client သင်ခန်းစာ](../03-llm-client/README.md).
 
 ## ပြဿနာဖြေရှင်းခြင်း
 
-### ပုံမှန် ပြဿနာများ
+### အဖြစ်များသော ပြဿနာများ
 
-1. **Connection refused**: MCP server သည် မျှော်မှန်းထားသော port/path တွင် run လုပ်နေကြောင်း သေချာပါစေ
-2. **Module not found**: သင့် programming language အတွက် လိုအပ်သော MCP SDK ကို install လုပ်ပါ
-3. **Permission denied**: stdio transport အတွက် ဖိုင်ခွင့်များကို စစ်ဆေးပါ
-4. **Tool not found**: Server သည် မျှော်မှန်းထားသော tool များကို အကောင်အထည်ဖော်ထားကြောင်း အတည်ပြုပါ
+1. **Connection ငြင်းပယ်ခံရသည်**: Java အတွက် server နှင့် endpoint ကို စစ်ဆေးပါ။
+2. **Module ကို ရှာမတွေ့ပါ**: သင့်ဘာသာစကားအတွက် လိုအပ်သော MCP SDK ကို ထည့်သွင်းပါ
+3. **ခွင့်ပြုချက်မရှိပါ**: stdio transport အတွက် ဖိုင်ခွင့်ပြုချက်များကို စစ်ဆေးပါ
+4. **Tool ကို ရှာမတွေ့ပါ**: server သည် မျှော်မှန်းထားသော tools များကို အကောင်အထည်ဖော်ထားကြောင်း စစ်ဆေးပါ
 
-### Debug Tips
+### အမှားရှာဖွေခြင်း အကြံပြုချက်များ
 
-1. **သင့် MCP SDK တွင် verbose logging ကို ဖွင့်ပါ**
-2. **Server logs ကို စစ်ဆေးပါ** အမှားစာရင်းများအတွက်
-3. **Tool အမည်များနှင့် လက်မှတ်များ** client နှင့် server အကြား ကိုက်ညီကြောင်း အတည်ပြုပါ
-4. **MCP Inspector ဖြင့် စမ်းသပ်ပါ** server လုပ်ဆောင်ချက်ကို အတည်ပြုရန်
+1. **အသေးစိတ် logging ကို ဖွင့်ပါ** သင့် MCP SDK တွင်
+2. **server log များကို စစ်ဆေးပါ** အမှားသတင်းများ ရှိမရှိ
+3. **Tool အမည်များနှင့် signatures များသည်** client နှင့် server အကြား ကိုက်ညီမှုရှိကြောင်း စစ်ဆေးပါ
+4. **MCP Inspector ဖြင့် စမ်းသပ်ပါ** server လုပ်ဆောင်နိုင်မှုကို အတည်ပြုရန် ဦးစွာ
 
-## ဆက်စပ် Documentation
+## ဆက်စပ်စာရွက်စာတမ်းများ
 
-- [Main Client Tutorial](./README.md)
-- [MCP Server Examples](../../../../03-GettingStarted/01-first-server)
-- [MCP with LLM Integration](../../../../03-GettingStarted/03-llm-client)
-- [Official MCP Documentation](https://modelcontextprotocol.io/)
+- [အဓိက Client သင်ခန်းစာ](./README.md)
+- [MCP Server နမူနာများ](../01-first-server/README.md)
+- [LLM ပေါင်းစပ်အသုံးပြုမှုနှင့် MCP](../03-llm-client/README.md)
+- [တရားဝင် MCP စာရွက်စာတမ်းများ](https://modelcontextprotocol.io/)
 
-**အကြောင်းကြားချက်**:  
-ဤစာရွက်စာတမ်းကို AI ဘာသာပြန်ဝန်ဆောင်မှု [Co-op Translator](https://github.com/Azure/co-op-translator) ကို အသုံးပြု၍ ဘာသာပြန်ထားပါသည်။ ကျွန်ုပ်တို့သည် တိကျမှုအတွက် ကြိုးစားနေသော်လည်း၊ အလိုအလျောက် ဘာသာပြန်မှုများတွင် အမှားများ သို့မဟုတ် မတိကျမှုများ ပါဝင်နိုင်သည်ကို သတိပြုပါ။ မူရင်းဘာသာစကားဖြင့် ရေးသားထားသော စာရွက်စာတမ်းကို အာဏာတရ အရင်းအမြစ်အဖြစ် သတ်မှတ်သင့်ပါသည်။ အရေးကြီးသော အချက်အလက်များအတွက် လူ့ဘာသာပြန်ပညာရှင်များမှ ပရော်ဖက်ရှင်နယ် ဘာသာပြန်မှုကို အကြံပြုပါသည်။ ဤဘာသာပြန်မှုကို အသုံးပြုခြင်းမှ ဖြစ်ပေါ်လာသော အလွဲအလွတ်များ သို့မဟုတ် အနားလွဲမှုများအတွက် ကျွန်ုပ်တို့သည် တာဝန်မယူပါ။ 
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**ပြောကြားချက်**
+ဤစာတမ်းကို AI ဘာသာပြန်ဝန်ဆောင်မှု [Co-op Translator](https://github.com/Azure/co-op-translator) အသုံးပြု၍ ဘာသာပြန်ထားပါသည်။ ကျွန်ုပ်တို့သည် တိကျမှန်ကန်မှုအတွက် ကြိုးပမ်းနေသော်လည်း၊ စက်ကိရိယာဘာသာပြန်ခြင်းများတွင် အမှားများ သို့မဟုတ် မှားယွင်းချက်များ ပါဝင်နိုင်ကြောင်း သတိပြုပါရန် လိုအပ်ပါသည်။ မူလစာတမ်းကို မူရင်းဘာသာဖြင့်သာ ယုံကြည်စိတ်ချရသော အချက်အလက်အဖြစ် သတ်မှတ်သင့်သည်။ အရေးကြီးသည့် သတင်းအချက်အလက်များအတွက် ပရော်ဖက်ရှင်နယ် လူသားဘာသာပြန်သူဝန်ဆောင်မှုကို အကြံပြုပါသည်။ ဤဘာသာပြန်ချက်ကို အသုံးပြုခြင်းမှ ဖြစ်ပေါ်လာသော နားလည်မှုကွာခြားမှုများ သို့မဟုတ် မမှန်ကန်သော အသုံးပြုမှုများအတွက် ကျွန်ုပ်တို့ တာဝန်မခံပါ။
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

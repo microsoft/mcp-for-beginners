@@ -1,69 +1,100 @@
 # မိုးလေဝသ MCP ဆာဗာ
 
-ဤသည်မှာ မိုးလေဝသကိရိယာများကို မော့ခ် တုံ့ပြန်မှုများဖြင့် တည်ဆောက်ထားသည့် Python သုံး MCP ဆာဗာ တစ်ခုဖြစ်သည်။ သင့်ရဲ့ ကိုယ်ပိုင် MCP ဆာဗာအတွက် အခြေခံပုံစံအဖြစ် အသုံးပြုနိုင်ပါသည်။ အင်္ဂါရပ်များမှာ အောက်ပါအတိုင်းဖြစ်သည်-
+type သတ်မှတ်ထားသော tools၊ resources နှင့် prompts များကို လေ့လာပါ။
+ဤသင်ခန်းစာသည် [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+CPython **3.13.17**, MCP SDK **2.3.0**, ရွေးချယ်နိုင်သော debugpy **1.8.22**,
+နှင့် ရွေးချယ်နိုင်သော Inspector **2.18.0**. မိုးလေဝသဒေတာသည် ကြိုတင်သတ်မှတ်ထားသော fixture ဖြစ်ပြီး၊
+တိုက်ရိုက်ခန့်မှန်းချက် မဟုတ်ပါ။ ပြင်ပမိုးလေဝသအကောင့် မလိုအပ်ပါ။
 
-- **မိုးလေဝသ ကိရိယာ**: ပေးထားသော တည်နေရာအခြေခံ၍ မော့ခ်ထားသော မိုးလေဝသသတင်းအချက်အလက်များကို ပေးသော ကိရိယာတစ်ခု။
-- **Agent Builder နှင့် ချိတ်ဆက်ခြင်း**: MCP ဆာဗာကို စမ်းသပ်ခြင်းနှင့် အမှားရှာဖွေရေးအတွက် Agent Builder နှင့် ချိတ်ဆက်နိုင်စေရန် အင်္ဂါရပ်။
-- **[MCP Inspector](https://github.com/modelcontextprotocol/inspector) တွင် Debug ပြုလုပ်ခြင်း**: MCP Inspector ကို အသုံးပြုပြီး MCP ဆာဗာကို Debug ပြုလုပ်နိုင်ရန် အင်္ဂါရပ်။
+ဤအရာသည် အလုပ်လုပ်နိုင်သော တွဲဖက်သင်ခန်းစာဖြစ်ပြီး [Lab 3](../../README.md)နှင့်အတူ လုပ်ဆောင်နိုင်သည်။ Tool တစ်ခုသည်
+မိုးလေဝသအချက်အလက်ကို ရှာဖွေပြီး၊ resource တစ်ခုက fixture ကို ရှင်းပြကာ၊ prompt တစ်ခုက မော်ဒယ်အတွက် ပြန်လည်
+အသုံးပြုနိုင်သော တောင်းဆိုချက်တစ်ခုကို ပံ့ပိုးပေးသည်။
 
-## Weather MCP Server အတွက် စတင်အသုံးပြုခြင်း
+## ထည့်သွင်းပြီး စတင်အသုံးပြုခြင်း
 
-> **လိုအပ်ချက်များ**
->
-> သင့်ဒေသတွင် MCP ဆာဗာကို အလုပ်လုပ်စေရန် အောက်ပါအရာများလိုအပ်ပါမည်။
->
-> - [Python](https://www.python.org/)
-> - (*ရွေးချယ်စရာ - uv ကို သုံးချင်ပါက*) [uv](https://github.com/astral-sh/uv)
-> - [Python Debugger Extension](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+PowerShell တွင် ဤလမ်းညွှန်မှ စတင်ပါ-
 
-## ပတ်ဝန်းကျင် ပြင်ဆင်ခြင်း
+```powershell
+python -m venv "$env:TEMP\mcp10-weather"
+$python = "$env:TEMP\mcp10-weather\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-ဤပရောဂျက်အတွက် ပတ်ဝန်းကျင်ပြင်ဆင်ရန်နည်းလမ်းနှစ်မျိုးရှိသည်။ သင့်နှစ်သက်ရာကို ရွေးချယ်နိုင်သည်။
+ဆာဗာကို ဆက်လက်လည်ပတ်နေစေပါ။ ၎င်း၏ endpoint သည် `http://127.0.0.1:3001/mcp`.
+stdio အစား အသုံးပြုရန်၊ `& $python .\src\__init__.py stdio` MCP
+client မှတစ်ဆင့် လုပ်ဆောင်ပါ။ stdout ကို protocol မက်ဆေ့ချ်များအတွက်သာ အသုံးပြုသည်။ ပြီးဆုံးသောအခါ HTTP ဆာဗာကို
+Ctrl+C ဖြင့် ရပ်ပါ။
 
-> မှတ်ချက်: virtual environment ဖန်တီးပြီးနောက် VSCode သို့မဟုတ် terminal ကို ပြန်လည်ဖွင့်ပြီး virtual environment မှ python ကို သုံးနေကြောင်း သေချာစေရန်။
+uv အတွက်၊ `UV_PROJECT_ENVIRONMENT` ကဲ့သို့ သီးသန့်လမ်းကြောင်းတိုတစ်ခုအဖြစ် သတ်မှတ်ပါ
+`$env:TEMP\mcp10-weather-uv`. commit လုပ်ထားသော transitive resolution ကို အသုံးပြုရန်
+`uv sync --frozen --extra dev
+--python 3.13.17`ကို လုပ်ဆောင်ပြီးနောက် `uv run --frozen python src/__init__.py http`.
+ပြင်ဆင်မှုနှင့် ပလက်ဖောင်းဆိုင်ရာ မှတ်စုများကို [module ၏ မှတ်စုများတွင် ကြည့်ပါ](../../../README.md#install-and-test-the-complete-module).
 
-| နည်းလမ်း | အဆင့်များ |
-| -------- | ---------- |
-| `uv` အသုံးပြုခြင်း | 1. virtual environment ဖန်တီးရန်: `uv venv` <br>2. VSCode မှ "Python: Select Interpreter" များကို သွား၍ ဖန်တီးထားသော virtual environment အတွင်းရှိ python ကို ရွေးချယ်မည် <br>3. ဆော့ဖ်ဝဲလိုအပ်ချက်များ (dev dependencies ပါဝင်သည်) ထည့်သွင်းရန်: `uv pip install -r pyproject.toml --extra dev` |
-| `pip` အသုံးပြုခြင်း | 1. virtual environment ဖန်တီးရန်: `python -m venv .venv` <br>2. VSCode ၏ "Python: Select Interpreter" ကို သုံးပြီး ဖန်တီးပြီးသော virtual environment မှ python ကို ရွေးချယ်မည် <br>3. ဆော့ဖ်ဝဲလိုအပ်ချက်များ (dev dependencies ပါဝင်သည်) ထည့်သွင်းရန်: `pip install -e .[dev]` |
+## စွမ်းဆောင်ရည်အားလုံးကို လေ့ကျင့်ပါ
 
-ပတ်ဝန်းကျင် ပြင်ဆင်ပြီးပါက၊ Agent Builder ကို MCP Client အဖြစ် အသုံးပြု၍ သင့်ဒေသ အတွင်း ဆာဗာကို ပြေးရန် အောက်ပါအတိုင်း ဆောင်ရွက်ပါ-
-1. VS Code ရဲ့ Debug panel ကို ဖွင့်ပါ။ `Debug in Agent Builder` ကို ရွေးချယ်ပြီး `F5` နှိပ်၍ MCP ဆာဗာကို Debug စတင်ပါ။
-2. Microsoft Foundry Toolkit Agent Builder ကို အသုံးပြုပြီး [ဒီ prompt](../../../../../../../../../../../open_prompt_builder) ဖြင့် ဆာဗာကို စမ်းသပ်ပါ။ ဆာဗာသည် Agent Builder သို့ အလိုအလျောက် ချိတ်ဆက်ပါလိမ့်မည်။
-3. `Run` ကို နှိပ်၍ prompt ဖြင့် ဆာဗာကို စမ်းသပ်ပါ။
+လိုက်နာပါ [မျှဝေထားသော Inspector ပြင်ဆင်မှုကို](../../../inspector/README.md) အစား
+Inspector 2.0 ၏ ယခင် dependency အစုအဝေးကို ထည့်သွင်းခြင်းထက် လုပ်ဆောင်ပါ။ ၎င်းကို ရွေးချယ်နိုင်ပြီး
+ဆာဗာ၏ runtime dependencies များတွင် မပါဝင်ပါ။
 
-**အောင်မြင်ပါတယ်**! MCP Client အဖြစ် Agent Builder ကနေ သင့်ဒေသတွင်း Weather MCP Server ကို အောင်မြင်စွာ ပြေးဖြစ်စေပြီးဖြစ်သည်။
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+| လုပ်ဆောင်ချက် | ထည့်သွင်းချက် | မျှော်မှန်းရလဒ် |
+| --- | --- | --- |
+| `server/discover` | အကြောင်းပြချက် မရှိပါ | ပါဝင်သည် `2026-07-28` နှင့် ဆာဗာ၏ အထောက်အထား |
+| `tools/list` | အကြောင်းပြချက် မရှိပါ | `get_weather` ထည့်သွင်းမှုနှင့် ထုတ်ပေးမှု schema များပါဝင်သည် |
+| `tools/call` | `get_weather`, Seattle | `temperature_c: 21`, `condition: Sunny`နှင့် ဖန်တီးထားသောဒေတာရင်းမြစ် |
+| `resources/read` | `weather://guide` | fixture ဒေတာကို ရှင်းပြသည် |
+| `prompts/get` | `weather_report`, Seattle | ဖန်တီးထားသောဒေတာဆိုင်ရာ သတိပြုရန်အချက် |
 
-## ပုံစံတွင် ပါဝင်သည့် အချက်များ
+မဖတ်မီ resources နှင့် prompts များကို စာရင်းပြုစုပါ။ တည်နေရာအလွတ်များအတွက်
+tool ရလဒ်တွင် `isError: true`ပါဝင်ပြီး၊ မရှိသော resources များအတွက် JSON-RPC error
+`-32602`ကို SDK က လိုအပ်သည့် `resultType`၊ အထောက်အထား metadata နှင့်
+တို့ကို စိတ်ကြိုက် protocol serialization မပြုလုပ်ဘဲ ပံ့ပိုးပေးသည်။
 
-| ဖိုလ်ဒါ / ဖိုင် | အကြောင်းအရာ             |
-|----------------|--------------------------|
-| `.vscode`      | Debug ပြုလုပ်ရန် VSCode ဖိုင်များ |
-| `.aitk`        | Microsoft Foundry Toolkit အတွက် ပုံစံဆိုင်ရာကိရိယာများ     |
-| `src`          | weather MCP ဆာဗာအတွက် ကုဒ်များ  |
+Agent Builder အတွက်၊ ဒေသတွင်း Streamable HTTP endpoint ကို ကိုယ်တိုင်ထည့်ပြီး
+သင်အသုံးပြုနိုင်သော deployment ကို ကိုယ်တိုင်ရွေးချယ်ပါ။ `.aitk` ပြင်ဆင်မှု သို့မဟုတ် အလိုအလျောက်
+ချိတ်ဆက်မှုကို ပံ့ပိုးမထားပါ။ cloud-hosted agent သည် သင့် loopback ဆာဗာကို ဝင်ရောက်အသုံးပြု၍ မရပါ။
 
-## Weather MCP ဆာဗာကို ဘယ်လို Debug ရမလဲ
+## အမှားရှာဖွေပြီး စမ်းသပ်ခြင်း
 
-> မှတ်ချက်များ-
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) သည် MCP ဆာဗာများကို စမ်းသပ်ရန်နှင့် Debug ပြုလုပ်ရန် အသုံးပြုသော ရုပ်မြင်သံကြား ဖန်တီးသူကိရိယာတစ်ခု ဖြစ်သည်။
-> - Debug mode များအားလုံးတွင် breakpoints များ ထည့်သွင်းနိုင်သောကြောင့် tool အကောင်အထည်ဖော်ရေး စာရင်းကိုး code တွင် breakpoints ထည့်နိုင်ပါသည်။
+လက်ရှိ listener ကို ရပ်ပါ၊ VS Code တွင် ဤ environment ကို ရွေးပါ၊ ထို့နောက် စတင်ပါ-
 
-| Debug Mode | ဖေါ်ပြချက် | Debug ပြုလုပ်ရန် အဆင့်များ |
-|------------|------------|------------------------------|
-| Agent Builder | Microsoft Foundry Toolkit မှတဆင့် Agent Builder တွင် MCP ဆာဗာကို Debug ပြုလုပ်ခြင်း | 1. VS Code Debug panel ကိုဖွင့်ပါ။ `Debug in Agent Builder` ကို ရွေးချယ်ပြီး `F5` နှိပ်၍ MCP ဆာဗာကို Debug စတင်ပါ။<br>2. Microsoft Foundry Toolkit Agent Builder ကို ဖြင့် [ဒီ prompt](../../../../../../../../../../../open_prompt_builder) ဖြင့် ဆာဗာကို စမ်းသပ်ပါ။ ဆာဗာသည် Agent Builder နှင့် အလိုအလျောက် ချိတ်ဆက်သည်။<br>3. `Run` ကို နှိပ်ပြီး prompt ဖြင့် ဆာဗာကို စမ်းသပ်ပါ။ |
-| MCP Inspector | MCP Inspector ကို အသုံးပြုပြီး MCP ဆာဗာကို Debug ပြုလုပ်ခြင်း | 1. [Node.js](https://nodejs.org/) ကို ထည့်သွင်းပါ။<br> 2. Inspector ကို ပြင်ဆင်ရန်: `cd inspector` && `npm install` <br> 3. VS Code Debug panel ကို ဖွင့်ပါ။ `Debug SSE in Inspector (Edge)` သို့မဟုတ် `Debug SSE in Inspector (Chrome)` ကို ရွေးပြီး `F5` နှိပ်၍ Debug စတင်ပါ။<br> 4. MCP Inspector ကို Browser တွင် ဖွင့်မည့်အခါ `Connect` ခလုတ်ကို နှိပ်၍ MCP ဆာဗာကို ချိတ်ဆက်ပါ။<br> 5. ထို့နောက် `List Tools` ကိုရွေးချယ်၊ ကိရိယာတစ်ခုရွေး၊ ပါရာမီတာများ ထည့်သွင်းပြီး `Run Tool` ဖြင့် ဆာဗာကုဒ်ကို Debug ပြုလုပ်နိုင်ပါသည်။<br> |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-## အပေါ်တန်း Port များနှင့် စိတ်ကြိုက်ပြင်ဆင်မှုများ
+Python Debugger ကို ချိတ်ဆက်ပါ `127.0.0.1:5678`၊ `get_weather`,
+တွင် breakpoint တစ်ခု သတ်မှတ်ပြီး Inspector ကို သီးခြားချိတ်ဆက်ပါ။ ကြိုတင်ပြင်ဆင်ထားသော compound launch
+profile မရှိပါ။ အလိုအလျောက်စစ်ဆေးရန်အတွက်
+[module-root စမ်းသပ်မှုပတ်ဝန်းကျင်](../../../README.md#install-and-test-the-complete-module),
+ကို ထည့်သွင်းပြီးနောက် module လမ်းညွှန်မှ အောက်ပါအတိုင်း လုပ်ဆောင်ပါ-
 
-| Debug Mode | Ports | ဖော်ပြချက်များ | စိတ်ကြိုက်ပြင်ဆင်မှုများ | မှတ်ချက် |
-|------------|-------|------------------|-----------------------------|----------|
-| Agent Builder | 3001 | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) များကို ရှင်းလင်း၍ ပေါ့တ်များကို ပြောင်းလဲနိုင်သည်။ | မရှိပါ |
-| MCP Inspector | 3001 (ဆာဗာ); 5173 နှင့် 3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) များကို ပြင်ဆင်၍ ပေါ့တ်များ ပြောင်းလဲနိုင်သည်။ | မရှိပါ |
+```powershell
+& $python -m pytest -q tests\test_protocol.py tests\test_tools.py
+```
 
-## တုံ့ပြန်ချက်များ
+စမ်းသပ်မှုများတွင် တကယ့် SDK ကို အသုံးပြု၍ မိုးလေဝသ tool၊ resource နှင့် prompt တို့ကို စစ်ဆေးထားသည်။
+မြင်သာသော အမှားရှာဖွေခြင်းနှင့် Agent Builder ချိတ်ဆက်မှုများကို အပြန်အလှန်စစ်ဆေးရန် လိုအပ်သည်။
 
-ဤပုံစံအတွက် သင့်တွင် တုံ့ပြန်ချက်များ သို့မဟုတ် အကြံပြုချက်များ ရှိပါက [Microsoft Foundry Toolkit GitHub repository](https://github.com/microsoft/vscode-ai-toolkit/issues) တွင် Issue တစ်ခု ဖွင့်ပေးပါ။
+## HTTP ကို လုံခြုံစွာ ပြင်ဆင်သတ်မှတ်ခြင်း
+
+သတ်မှတ်ပါ `PORT` စတင်မီ အခြား port တစ်ခုကို ရွေးရန်၊ ထို့နောက် client URL ကို အပ်ဒိတ်လုပ်ပါ။
+ဆာဗာသည် သက်ဆိုင်ရာ loopback Host/နှင့် Origin ကိုသာ လက်ခံသည်။ ၎င်းတွင်
+အထောက်အထားစိစစ်ခြင်း မရှိပါ။ tunnel မှတစ်ဆင့် မထုတ်ပြန်ပါနှင့်၊ အများသုံးအဖြစ်လည်း bind မလုပ်ပါနှင့်။
+ထုတ်လုပ်မှုပတ်ဝန်းကျင်အတွက် ခွင့်ပြုချက်စနစ်၊ TLS၊ သီးခြားခွဲထားမှုနှင့် အသုံးပြုသူတစ်ဦးချင်းစီ၏ ခွင့်ပြုချက်များအတွက်
+ကို ကြည့်ပါ [deployment boundary](../../../README.md#connect-and-deploy-safely).
+
+## ပြဿနာဖြေရှင်းခြင်း
+
+- port 3001 ကို အသုံးပြုနေသောကြောင့် listener မစတင်နိုင်ပါက အခြား
+  ဆာဗာကို ရပ်ပါ သို့မဟုတ် `PORT` ကို သတ်မှတ်ပြီး client URL ကို အပ်ဒိတ်လုပ်ပါ။
+- Inspector ချိတ်ဆက်၍မရပါက ဆာဗာလည်ပတ်နေခြင်းရှိမရှိနှင့်
+  loopback URL အတွက် HTTP သို့မဟုတ် Python command အတွက် stdio ကို ရွေးထားခြင်းရှိမရှိ စစ်ဆေးပါ။
+- tool က တည်နေရာမမှန်ကြောင်း ပြပါက အလွတ်မဟုတ်ဘဲ အများဆုံး
+  အက္ခရာ 120 လုံးပါသော စာကြောင်းတစ်ခုကို ထည့်ပါ။ resource မရှိခြင်းသည် protocol error ဖြစ်ပြီး မိုးလေဝသဒေတာ မဟုတ်ပါ။
+
+သို့ ပြန်သွားရန် [Lab 3](../../README.md).
 
 ---
 

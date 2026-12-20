@@ -1,141 +1,189 @@
 # Kliento kūrimas
 
-Klientai yra pasirinktinės programos arba scenarijai, kurie tiesiogiai bendrauja su MCP serveriu, prašydami išteklių, įrankių ir užklausų. Skirtingai nei naudojant inspector įrankį, kuris suteikia grafinę sąsają serveriui valdyti, savo kliento rašymas leidžia programiškai ir automatizuotai bendrauti. Tai leidžia kūrėjams integruoti MCP galimybes į savo darbo eigas, automatizuoti užduotis ir kurti specifiniams poreikiams pritaikytus sprendimus.
+Ši pamoka skirta [MCP specifikacijai 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Lygis:** Pradedantiesiems. **Planuojama trukmė:** 45–90 minučių, neįskaitant parengimo.
+**Būtina sąlyga:** [Jūsų pirmasis serveris](../01-first-server/README.md).
+
+**Mokymosi seka:** [Ankstesnė pamoka: pirmasis serveris](../01-first-server/README.md) |
+[Kita pamoka: klientas su LLM](../03-llm-client/README.md).
+
+Klientai – tai pasirinktinės programos arba scenarijai, tiesiogiai palaikantys ryšį su MCP serveriu, kad galėtų gauti išteklius, iškviesti įrankius ir naudoti raginimus. Skirtingai nei inspektoriaus įrankis, kuriame serveris valdomas naudojant grafinę sąsają, nuosavo kliento rašymas leidžia sąveikauti programiškai ir automatiškai. Taip kūrėjai gali integruoti MCP galimybes į savo darbo eigą, automatizuoti užduotis ir kurti konkretiems poreikiams pritaikytus sprendimus.
 
 ## Apžvalga
 
-Ši pamoka pristato klientų sąvoką Model Context Protocol (MCP) ekosistemoje. Išmoksite rašyti savo klientą ir prijungti jį prie MCP serverio.
+Šioje pamokoje pristatoma klientų sąvoka Model Context Protocol (MCP) ekosistemoje. Išmoksite parašyti nuosavą klientą ir prijungti jį prie MCP serverio.
 
 ## Mokymosi tikslai
 
-Pabaigus pamoką, sugebėsite:
+Baigę šią pamoką galėsite:
 
-- Suprasti, ką gali daryti klientas.
-- Parašyti savo klientą.
-- Prisijungti ir išbandyti klientą su MCP serveriu, kad įsitikintumėte, jog jis veikia kaip tikėtasi.
+- Suprasti, ką gali atlikti klientas.
+- Parašyti nuosavą klientą.
+- Prijungti klientą prie MCP serverio ir jį išbandyti, kad įsitikintumėte, jog serveris veikia taip, kaip tikimasi.
 
-## Kas įeina į kliento rašymą?
+## Ko reikia norint parašyti klientą?
 
-Norėdami rašyti klientą, turėsite atlikti šiuos veiksmus:
+Norėdami parašyti klientą, turėsite atlikti šiuos veiksmus:
 
-- **Importuoti tinkamas bibliotekas**. Naudosite tą pačią biblioteką kaip ir anksčiau, tik skirtingus konstruktus.
-- **Sukurkite kliento egzempliorių**. Tai reikš sukurti kliento instance ir prisijungti prie pasirinktos transportavimo metodikos.
-- **Nuspręsti, kokius išteklius išvardinti**. Jūsų MCP serveris turi išteklius, įrankius ir užklausas, reikia nuspręsti, ką iš jų išvardinti.
-- **Integruoti klientą į pagrindinę programą**. Kai žinosite serverio galimybes, turite integruoti tai į savo pagrindinę programą, kad jei vartotojas įveda užklausą ar kitą komandą, būtų iškviečiama atitinkama serverio funkcija.
+- **Importuoti tinkamas bibliotekas**. Naudosite tą pačią biblioteką kaip ir anksčiau, tik kitas jos konstrukcijas.
+- **Sukurti kliento egzempliorių**. Reikės sukurti kliento egzempliorių ir prijungti jį prie pasirinkto transporto metodo.
+- **Nuspręsti, kuriuos išteklius išvardyti**. MCP serveris turi išteklių, įrankių ir raginimų; turite nuspręsti, kuriuos iš jų išvardyti.
+- **Integruoti klientą į pagrindinę programą**. Sužinoję serverio galimybes, turite integruoti jį į pagrindinę programą, kad naudotojui įvedus raginimą ar kitą komandą būtų iškviesta atitinkama serverio funkcija.
 
-Dabar, kai suprantame aukšto lygio, ką turime daryti, pažvelkime į pavyzdį.
+Dabar, kai aukštu lygmeniu suprantame, ką ketiname daryti, pereikime prie pavyzdžio.
 
-### Pavyzdinis klientas
+### Kuri užklausa siunčiama pirmiausia?
 
-Pažiūrėkime į šį pavyzdinį klientą:
+Pagal `2026-07-28` nėra `initialize` rankų paspaudimo ir nėra privalomo pirmojo iškvietimo.
+Kiekvienoje užklausoje pateikiama protokolo versija ir kliento galimybės `_meta`,
+todėl abi šios užklausos gali būti siunčiamos pirmiausia:
+
+| Pirmoji užklausa | Kada klientas ją pasirenka | Ką grąžina serveris |
+| --- | --- | --- |
+| `server/discover` | Jis nori sužinoti palaikomas versijas ir serverio galimybes prieš atlikdamas bet kokį kitą veiksmą. | `supportedVersions`, galimybes ir serverio informaciją. |
+| `tools/list` (arba bet kuri kita įprasta užklausa) | Jis jau žino norimą versiją. | Įprastas rezultatas arba `-32022` palaikomos versijos, jei versija netinkama. |
+
+Serveriai PRIVALO įgyvendinti `server/discover`; klientai GALI jį iškviesti. Kai kurie iš
+toliau pateiktų pavyzdžių pirmiausia atlieka aptikimą; tai tų klientų pasirinkimas, o ne
+protokolo taisyklė. Veiksmas `first-request-without-discovery` žingsnis
+[3.17 perdavimo sekoje](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json) įrodo, kad
+kita veiksmų tvarka veikia su tikru serveriu.
+
+Jei norite pasirinktinai pasipraktikuoti su vietiniu kodu ir procesų teisėmis, išbandykite
+[„Python“ stdio kodo paieškos užduotį](./solution/python/code-lookup/README.md).
+Joje naudojama laikina saugykla; nereikia nei modelio, nei debesijos paskyros.
+
+### Kliento pavyzdys
+
+Peržiūrėkime šį kliento pavyzdį:
 
 ### TypeScript
 
+Šis visas klientas paleidžiamas iš `solution/typescript` po `npm ci` ir `npm run build`:
+
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
 const transport = new StdioClientTransport({
   command: "node",
-  args: ["server.js"]
+  args: ["./build/index.js"]
 });
 
 const client = new Client(
   {
     name: "example-client",
     version: "1.0.0"
-  }
+  },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } }
 );
 
 await client.connect(transport);
 
-// Sąrašo užklausos
+// List prompts
 const prompts = await client.listPrompts();
 
-// Gauti užklausą
+// Get a prompt
 const prompt = await client.getPrompt({
-  name: "example-prompt",
+  name: "review-code",
   arguments: {
-    arg1: "value"
+    code: "console.log(\"hello\");"
   }
 });
 
-// Sąrašas išteklių
+console.log("Prompt: ", prompt.messages[0].content);
+
+// List resources
 const resources = await client.listResources();
+for(let resource in resources.resources) {
+  console.log("Resource: ", resource);
+}
 
-// Skaityti išteklius
+// List resource templates
+const templates = await client.listResourceTemplates();
+for(let template of templates.resourceTemplates) {
+  console.log("Resource template: ", template.name);
+}
+
+// Read a resource
 const resource = await client.readResource({
-  uri: "file:///example.txt"
+  uri: "greeting://hello"
 });
+const content = resource.contents[0];
+console.log("Resource: ", "text" in content ? content.text : content.blob);
 
-// Iškvietimo įrankis
+// Call a tool
 const result = await client.callTool({
-  name: "example-tool",
+  name: "add",
   arguments: {
-    arg1: "value"
+    a: 1,
+    b: 8
   }
 });
+
+console.log("Tool result: ", result);
+
+await client.close();
 ```
 
-Ankstesniame kode mes:
+Įtrauktas klientas `for...in` cikle pateikia išteklių indeksus, o ne išteklių
+pavadinimus. Jei serveris nepateikia konkrečių išteklių, jis nepateikia ir jų indeksų; šablonai išvardijami atskirai.
+šablonai išvardijami atskirai.
 
-- Importuojame bibliotekas
-- Sukuriame kliento egzempliorių ir prijungiame jį naudodami stdio transportą.
-- Išvardiname užklausas, išteklius ir įrankius bei iškviečiame visus juos.
+## Praktinė užduotis: kliento rašymas
 
-Štai jums klientas, kuris gali bendrauti su MCP serveriu.
-
-Skirkime laiko kitame pratimo skyriuje išanalizuoti kiekvieną kodo fragmentą ir paaiškinti, kas vyksta.
-
-## Pratimas: Kliento rašymas
-
-Kaip minėta anksčiau, skirkime laiko paaiškinti kodą, o jei norite, koduokite kartu.
+Kaip minėta, išsamiai paaiškinkime kodą; jei norite, drąsiai rašykite jį kartu su mumis.
+Pasirinkite vieną kalbą. Toliau pateikti fragmentai naudojami vienas po kito; jei renkatės „Python“,
+įdėkite sąrašo ir iškvietimo fragmentus į prijungtą `async with`
+bloką prieš jam baigiantis. Susietuose sprendimuose pateikti visi failai.
 
 ### -1- Bibliotekų importavimas
 
-Importuokime reikiamas bibliotekas, reikės nuorodų į klientą ir mūsų pasirinktą transporto protokolą stdio. stdio yra protokolas, skirtas vietinėms programoms. SSE yra kitas transporto protokolas, kurį pamatysite vėlesniuose skyriuose, bet dabar tęsiame su stdio.
+Importuokite kliento ir transporto bibliotekas. Naudojant **stdio**, klientas paleidžia
+vietinį serverį ir keičiasi pranešimais per standartinius įvesties ir išvesties srautus.
+Jei serveris talpinamas atskirai, žr.
+[Streamable HTTP](../06-http-streaming/README.md). Senesnis HTTP+SSE
+transportas yra nebenaudojamas; nenaudokite jo naujose realizacijose.
 
 #### TypeScript
 
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 ```
 
 #### Python
 
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp import Client, StdioServerParameters
 ```
 
 #### .NET
 
 ```csharp
-using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 ```
 
 #### Java
 
-Java atveju sukursite klientą, kuris prisijungia prie MCP serverio iš ankstesnio pratimo. Naudodami tą patį Java Spring Boot projekto struktūrą iš [Getting Started with MCP Server](../../../../03-GettingStarted/01-first-server/solution/java), sukurkite naują Java klasę pavadinimu `SDKClient` kataloge `src/main/java/com/microsoft/mcp/sample/client/` ir pridėkite šiuos importus:
+„Java“ sukursite klientą, kuris prisijungs prie ankstesnėje užduotyje sukurto MCP serverio. Naudodami tą pačią „Java Spring Boot“ projekto struktūrą kaip ir [Darbo su MCP serveriu pradžia](../../../../03-GettingStarted/01-first-server/solution/java), sukurkite naują „Java“ klasę, pavadintą `SDKClient` aplanke, ir pridėkite šiuos importus: `src/main/java/com/microsoft/mcp/sample/client/` aplanke ir pridėkite šiuos importus:
 
 ```java
 import java.util.Map;
-import org.springframework.web.reactive.function.client.WebClient;
-import io.modelcontextprotocol.client.McpClient;
-import io.modelcontextprotocol.client.transport.WebFluxSseClientTransport;
-import io.modelcontextprotocol.spec.McpClientTransport;
-import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
-import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
-import io.modelcontextprotocol.spec.McpSchema.ListToolsResult;
+import io.modelcontextprotocol.modern.client.McpClient;
+import io.modelcontextprotocol.modern.client.transport.HttpClientMcpTransport;
+import io.modelcontextprotocol.modern.client.transport.McpClientTransport;
+import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
+import io.modelcontextprotocol.modern.McpSchema.ListToolsResult;
 ```
 
 #### Rust
 
-Reikės pridėti šias priklausomybes į savo `Cargo.toml` failą.
+Turėsite pridėti šias priklausomybes į failą `Cargo.toml` .
 
 ```toml
 [package]
@@ -144,117 +192,84 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-rmcp = { version = "0.5.0", features = ["client", "transport-child-process"] }
+rmcp = { version = "3.12.1", features = ["client", "transport-child-process"] }
 serde_json = "1.0.141"
 tokio = { version = "1.46.1", features = ["rt-multi-thread"] }
 ```
 
-Tada galėsite importuoti reikalingas bibliotekas savo kliento kode.
+Tada kliento kode galėsite importuoti reikiamas bibliotekas.
 
 ```rust
 use rmcp::{
     RmcpError,
-    model::CallToolRequestParam,
-    service::ServiceExt,
+    model::{CallToolRequestParams, ClientConfig, ProtocolVersion},
+    service::{ClientLifecycleMode, ClientServiceExt},
     transport::{ConfigureCommandExt, TokioChildProcess},
 };
 use tokio::process::Command;
 ```
 
-Eime prie egzemplioriaus kūrimo.
+Toliau pereikime prie egzemplioriaus kūrimo.
 
-### -2- Kliento ir transporto instancijos kūrimas
+### -2- Kliento ir transporto egzempliorių kūrimas
 
-Reikės sukurti transporto ir mūsų kliento egzempliorius:
+Turėsime sukurti transporto egzempliorių ir kliento egzempliorių:
 
 #### TypeScript
+
+Aiškiai nurodykite pataisos versiją. `connect()` atlieka `server/discover`; jei serveris šios versijos nepalaiko, procesas nutrūksta, o ne tyliai pereina prie senesnės versijos.
 
 ```typescript
 const transport = new StdioClientTransport({
   command: "node",
-  args: ["server.js"]
+  args: ["./build/index.js"]
 });
 
 const client = new Client(
   {
     name: "example-client",
     version: "1.0.0"
-  }
+  },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } }
 );
 
 await client.connect(transport);
 ```
 
-Ankstesniame kode mes:
-
-- Sukūrėme stdio transporto egzempliorių. Pastebėkite, kaip nurodomas komandos ir argumentų sąrašas, naudojamas serveriui paleisti, nes tai reikės daryti kuriant klientą.
-
-    ```typescript
-    const transport = new StdioClientTransport({
-        command: "node",
-        args: ["server.js"]
-    });
-    ```
-
-- Inicializavome klientą, priskirdami jam vardą ir versiją.
-
-    ```typescript
-    const client = new Client(
-    {
-        name: "example-client",
-        version: "1.0.0"
-    });
-    ```
-
-- Prijungėme klientą prie pasirinkto transporto.
-
-    ```typescript
-    await client.connect(transport);
-    ```
-
 #### Python
 
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp.types import DiscoverResult
+import asyncio
+from pathlib import Path
+import sys
+from mcp import Client, StdioServerParameters
 
-# Sukurti serverio parametrus stdio ryšiui
-server_params = StdioServerParameters(
-    command="mcp",  # Vykdomasis failas
-    args=["run", "server.py"],  # Pasirinktiniai komandų eilutės argumentai
-    env=None,  # Pasirinktiniai aplinkos kintamieji
-)
-
-async def run():
-    async with stdio_client(server_params) as (read, write):
-        async with ClientSession(
-            read, write
-        ) as session:
-            # Inicializuoti ryšį
-            await session.initialize()
-
-          
+async def main() -> None:
+    parameters = StdioServerParameters(
+        command=sys.executable, args=[str(Path(__file__).with_name("server.py"))],
+    )
+    async with Client(parameters, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        print(discovery.supported_versions)
 
 if __name__ == "__main__":
-    import asyncio
-
-    asyncio.run(run())
+    asyncio.run(main())
 ```
 
-Ankstesniame kode mes:
-
-- Importavome reikiamas bibliotekas
-- Inicializavome serverio parametrų objektą, kurį naudosime serverio paleidimui, kad galėtume prie jo jungtis su klientu.
-- Apibrėžėme `run` metodą, kuris iškviečia `stdio_client` – tai paleidžia klientų sesiją.
-- Sukūrėme įėjimo tašką, kuriame pateikiame `run` metodą `asyncio.run`.
+Šiame pavyzdyje `StdioServerParameters` nurodo serverio procesą.
+`main` prijungia klientą, siunčia aptikimo užklausą, patikrina atsakymą
+ir perima serverio nurodytas galimybes. Įvesties taškas paleidžiamas `main`
+su `asyncio.run`.
 
 #### .NET
 
-```dotnet
-using Microsoft.Extensions.AI;
+```csharp
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -262,24 +277,30 @@ builder.Configuration
     .AddEnvironmentVariables()
     .AddUserSecrets<Program>();
 
-
-
 var clientTransport = new StdioClientTransport(new()
 {
     Name = "Demo Server",
-    Command = "dotnet",
-    Arguments = ["run", "--project", "path/to/file.csproj"],
+    Command = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet",
+    Arguments = [Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
+        "../../../../server/bin/Debug/net10.0/server.dll"))],
+    InheritEnvironmentVariables = false,
+    EnvironmentVariables = new Dictionary<string, string?>
+    {
+        ["DOTNET_ROOT"] = Environment.GetEnvironmentVariable("DOTNET_ROOT")
+    },
 });
 
-await using var mcpClient = await McpClient.CreateAsync(clientTransport);
+await using var mcpClient = await McpClient.CreateAsync(clientTransport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 ```
 
-Ankstesniame kode mes:
+Ankstesniame kode atlikome šiuos veiksmus:
 
-- Importavome reikiamas bibliotekas.
-- Sukūrėme stdio transportą ir inicializavome klientą `mcpClient`. Jį naudosime įrankių išserveriui iškvietimui.
+- Importavome reikalingas bibliotekas.
+- Sukūrėme stdio transportą ir klientą `mcpClient`. Klientą naudosime MCP serverio funkcijoms išvardyti ir iškviesti.
 
-Atkreipkite dėmesį, kad „Arguments“ galite nurodyti arba *.csproj* failą, arba vykdomąjį failą.
+Argumentas nurodo sukompiliuotą serverio DLL failą. Prieš paleisdami šį klientą, sukurkite gretimą
+[serverio projektą](./solution/server/README.md) .
 
 #### Java
 
@@ -287,7 +308,7 @@ Atkreipkite dėmesį, kad „Arguments“ galite nurodyti arba *.csproj* failą,
 public class SDKClient {
     
     public static void main(String[] args) {
-        var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl("http://localhost:8080"));
+        var transport = HttpClientMcpTransport.builder("http://127.0.0.1:8080/mcp").build();
         new SDKClient(transport).run();
     }
     
@@ -299,317 +320,246 @@ public class SDKClient {
 
     public void run() {
         var client = McpClient.sync(this.transport).build();
-        client.initialize();
+        System.out.println("Server = " + client.discover());
         
-        // Jūsų kliento logika eina čia
+        // Your client logic goes here
     }
 }
 ```
 
-Ankstesniame kode mes:
+Ankstesniame kode atlikome šiuos veiksmus:
 
-- Sukūrėme pagrindinį metodą, kuris nustato SSE transportą į `http://localhost:8080`, kuriame veiks mūsų MCP serveris.
-- Sukūrėme klientų klasę, kuri paima transportą kaip konstruktoriaus parametrą.
-- `run` metode sukūrėme sinchroninį MCP klientą naudodami transportą ir inicializavome ryšį.
-- Naudojome SSE (Server-Sent Events) transportą, tinkamą HTTP pagrindu veikiančiai komunikacijai su Java Spring Boot MCP serveriais.
+- Sukūrėme pagrindinį metodą, kuris nustato „Streamable HTTP“ transportą ir nukreipia jį į `http://localhost:8080`; jis palaiko ryšį su numatytuoju serverio MCP galiniu tašku, `/mcp`.
+- Sukūrėme kliento klasę, kurios konstruktoriaus parametras yra transportas.
+- Sukurkite sinchroninį klientą iš oficialaus SDK paketo `io.modelcontextprotocol.modern` ir atlikite aptikimą `2026-07-28`.
+- Naudokite `HttpClientMcpTransport` kiekvienai „Streamable HTTP“ užklausai, be pasenusio inicijavimo ar protokolo seansų.
 
 #### Rust
 
-Atkreipkite dėmesį, kad šis Rust klientas daro prielaidą, jog serveris yra kaimyninis projektas pavadinimu „calculator-server“ tame pačiame kataloge. Žemiau pateiktas kodas paleis serverį ir prisijungs prie jo.
+Įtrauktas „Rust“ klientas paleidžia serverį iš `03-GettingStarted/01-first-server/solution/rust`. Jis atlieka aptikimą, o vienintelė pageidaujama versija yra `2026-07-28` .
 
 ```rust
-async fn main() -> Result<(), RmcpError> {
-    // Tarkime, kad serveris yra brolis projektas pavadinimu "calculator-server" tame pačiame kataloge
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let server_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .expect("failed to locate workspace root")
-        .join("calculator-server");
+        .join("../../../01-first-server/solution/rust");
 
-    let client = ()
-        .serve(
+    let client = ClientConfig::default()
+        .with_protocol_version(ProtocolVersion::V_2026_07_28)
+        .serve_with_lifecycle(
             TokioChildProcess::new(Command::new("cargo").configure(|cmd| {
-                cmd.arg("run").current_dir(server_dir);
+                cmd.args(["run", "--quiet", "--locked"])
+                    .current_dir(server_dir);
             }))
             .map_err(RmcpError::transport_creation::<TokioChildProcess>)?,
+            ClientLifecycleMode::Discover {
+                preferred_versions: vec![ProtocolVersion::V_2026_07_28],
+            },
         )
         .await?;
 
-    // TODO: Inicializuoti
+    // Discovery has completed; later requests carry their own protocol context.
 
-    // TODO: Išvardinti įrankius
+    // TODO: List tools
 
-    // TODO: Iškvieti add įrankį su argumentais = {"a": 3, "b": 2}
+    // TODO: Call add tool with arguments = {"a": 3, "b": 2}
 
     client.cancel().await?;
     Ok(())
 }
 ```
 
-### -3- Serverio funkcijų išvardinimas
+### -3- Serverio funkcijų išvardijimas
 
-Dabar turime klientą, galintį prisijungti, kai programa bus paleista. Tačiau jis neparodo savo funkcijų, tad darykime tai dabar:
+Dabar turime klientą, kuris gali prisijungti, kai programa paleidžiama. Tačiau jis dar neišvardija serverio funkcijų, tad tai padarykime toliau:
 
 #### TypeScript
 
+Peržiūrėkite serverio nurodytas funkcijas:
+
 ```typescript
-// Parodyti užklausas
-const prompts = await client.listPrompts();
-
-// Parodyti išteklius
-const resources = await client.listResources();
-
-// parodyti įrankius
 const tools = await client.listTools();
+const resources = await client.listResources();
+const templates = await client.listResourceTemplates();
+const prompts = await client.listPrompts();
 ```
 
 #### Python
 
 ```python
-# Išvardinti galimus išteklius
-resources = await session.list_resources()
-print("LISTING RESOURCES")
-for resource in resources:
-    print("Resource: ", resource)
-
-# Išvardinti galimus įrankius
-tools = await session.list_tools()
-print("LISTING TOOLS")
-for tool in tools.tools:
-    print("Tool: ", tool.name)
+# Inside the connected Client block:
+resources = await client.list_resources()
+print([str(resource.uri) for resource in resources.resources])
+tools = await client.list_tools()
+print([tool.name for tool in tools.tools])
+templates = await client.list_resource_templates()
+print([template.uri_template for template in templates.resource_templates])
 ```
 
-Čia išvardijame galimus išteklius, `list_resources()` ir įrankius, `list_tools`, ir atspausdiname juos.
+Čia išvardijame pasiekiamus išteklius, `list_resources()` įrankius `list_tools` ir juos išvedame.
 
 #### .NET
 
-```dotnet
-foreach (var tool in await client.ListToolsAsync())
+```csharp
+Console.WriteLine("Listing tools");
+var tools = await mcpClient.ListToolsAsync();
+foreach (var tool in tools)
 {
-    Console.WriteLine($"{tool.Name} ({tool.Description})");
+    Console.WriteLine($"Connected to server with tools: {tool.Name}");
 }
 ```
 
-Aukščiau pateiktas pavyzdys, kaip išvardyti įrankius serveryje. Kiekvienam įrankiui atspausdiname jo pavadinimą.
+Aukščiau pateiktame pavyzdyje parodyta, kaip išvardyti serverio įrankius. Tada pateikiame kiekvieno įrankio pavadinimą.
 
 #### Java
 
 ```java
-// Išvardinti ir parodyti įrankius
-ListToolsResult toolsList = client.listTools();
+// List and demonstrate tools
+ListToolsResult toolsList = client.tools().list();
 System.out.println("Available Tools = " + toolsList);
-
-// Taip pat galite siųsti ping serveriui, kad patikrintumėte ryšį
-client.ping();
 ```
 
-Ankstesniame kode mes:
+Ankstesniame kode atlikome šiuos veiksmus:
 
-- Iškvietėme `listTools()`, kad gautume visus MCP serverio įrankius.
-- Naudojome `ping()`, kad patikrintume ryšį su serveriu.
-- `ListToolsResult` objektas – tai informacija apie visus įrankius, įskaitant jų pavadinimus, aprašymus ir įvedimo schemas.
+- Iškvietėme `client.tools().list()` ir gavome serverio įrankius.
+- Gavome `ListToolsResult` , kuriame pateikta informacija apie visus įrankius, įskaitant jų pavadinimus, aprašus ir įvesties schemas.
 
-Puiku, dabar surinkome visas funkcijas. Klausimas, kada jas naudoti? Šis klientas gana paprastas ir reikalauja aiškiai kviesti funkcijas, kai reikia. Kitame skyriuje kursime pažangesnį klientą, kuris turės prieigą prie savo didelio kalbos modelio (LLM). O dabar pamatykime, kaip galime iškviesti serverio funkcijas:
+Protokole nebeapibrėžiamas `ping`. Jei reikia patikrinti palaikomas versijas arba galimybes, iškvieskite `server/discover`.
+
+Puiku, dabar surinkome visas funkcijas. Kitas klausimas – kada jas naudoti? Šis klientas gana paprastas, nes norimas funkcijas turime iškviesti aiškiai. Kitame skyriuje sukursime sudėtingesnį klientą, kuris turės savo didelį kalbos modelį (LLM). O kol kas pažiūrėkime, kaip iškviesti serverio funkcijas:
 
 #### Rust
 
-Pagrindinėje funkcijoje, po kliento inicializacijos, galime inicializuoti serverį ir išvardinti kai kurias jo funkcijas.
+Funkcijoje `main` , prijungę klientą, perskaitykite serverio informaciją ir išvardykite kai kurias jo funkcijas. Rankų paspaudimo nėra `initialize` ; kiekvienoje užklausoje pateikiami jai skirti protokolo metaduomenys.
 
 ```rust
-// Inicializuoti
 let server_info = client.peer_info();
 println!("Server info: {:?}", server_info);
 
-// Įrankių sąrašas
+// List tools
 let tools = client.list_tools(Default::default()).await?;
 println!("Available tools: {:?}", tools);
 ```
 
 ### -4- Funkcijų iškvietimas
 
-Kad iškviestume funkcijas, turime nurodyti teisingus argumentus, o kai kada ir funkcijos pavadinimą.
+Norėdami iškviesti funkcijas, turime nurodyti tinkamus argumentus, o kai kuriais atvejais – ir iškviečiamos funkcijos pavadinimą.
 
 #### TypeScript
 
+Perskaitykite pasisveikinimą, gaukite peržiūros raginimą ir iškvieskite sudėties veiksmą:
+
 ```typescript
-
-// Perskaitykite išteklių
-const resource = await client.readResource({
-  uri: "file:///example.txt"
-});
-
-// Iškvieskite įrankį
-const result = await client.callTool({
-  name: "example-tool",
-  arguments: {
-    arg1: "value"
-  }
-});
-
-// iškvieskite užklausą
-const promptResult = await client.getPrompt({
-    name: "review-code",
-    arguments: {
-        code: "console.log(\"Hello world\")"
-    }
-})
+const resource = await client.readResource({ uri: "greeting://Ada" });
+const prompt = await client.getPrompt({ name: "review-code", arguments: { code: "const x = 1;" } });
+const result = await client.callTool({ name: "add", arguments: { a: 1, b: 8 } });
+console.log(resource.contents, prompt.messages, result.content);
+await client.close();
 ```
-
-Ankstesniame kode mes:
-
-- Perskaityti išteklių, kviečiame išteklių per `readResource()`, nurodydami `uri`. Serverio pusėje tai atrodytų maždaug taip:
-
-    ```typescript
-    server.resource(
-        "readFile",
-        new ResourceTemplate("file://{name}", { list: undefined }),
-        async (uri, { name }) => ({
-          contents: [{
-            uri: uri.href,
-            text: `Hello, ${name}!`
-          }]
-        })
-    );
-    ```
-
-    Mūsų `uri` reikšmė `file://example.txt` atitinka `file://{name}` serveryje. `example.txt` bus priskirta `name`.
-
-- Kviesti įrankį, kviesdami jį nurodant jo `name` ir `arguments` taip:
-
-    ```typescript
-    const result = await client.callTool({
-        name: "example-tool",
-        arguments: {
-            arg1: "value"
-        }
-    });
-    ```
-
-- Gauti užklausą, `getPrompt()` kviečiame su `name` ir `arguments`. Serverio kodas atrodo taip:
-
-    ```typescript
-    server.prompt(
-        "review-code",
-        { code: z.string() },
-        ({ code }) => ({
-            messages: [{
-            role: "user",
-            content: {
-                type: "text",
-                text: `Please review this code:\n\n${code}`
-            }
-            }]
-        })
-    );
-    ```
-
-    Tad jūsų kliento kodo fragmentas atrodys taip, kad atitiktų serverio deklaracijas:
-
-    ```typescript
-    const promptResult = await client.getPrompt({
-        name: "review-code",
-        arguments: {
-            code: "console.log(\"Hello world\")"
-        }
-    })
-    ```
 
 #### Python
 
 ```python
-# Perskaityti išteklių
-print("READING RESOURCE")
-content, mime_type = await session.read_resource("greeting://hello")
+from mcp.types import TextResourceContents
 
-# Iškviesti įrankį
-print("CALL TOOL")
-result = await session.call_tool("add", arguments={"a": 1, "b": 7})
-print(result.content)
+resource = await client.read_resource("greeting://World")
+for content in resource.contents:
+    if isinstance(content, TextResourceContents):
+        print(content.text)
+result = await client.call_tool("add", {"a": 1, "b": 7})
+if result.is_error:
+    raise RuntimeError(str(result.content))
+print(result.structured_content)
 ```
 
-Ankstesniame kode mes:
+Ankstesniame kode atlikome šiuos veiksmus:
 
-- Iškvietėme išteklių, vadinamą `greeting`, naudodami `read_resource`.
-- Iškvietėme įrankį, vadinamą `add`, naudodami `call_tool`.
+- Iškvietėme išteklių, pavadintą `greeting` naudodami `read_resource`.
+- Iškvietėme įrankį, pavadintą `add` naudodami `call_tool`.
 
 #### .NET
 
-1. Pridėkime šiek tiek kodo įrankio kvietimui:
+1. Pridėkime kodą įrankiui iškviesti:
 
   ```csharp
   var result = await mcpClient.CallToolAsync(
-      "Add",
+      "add",
       new Dictionary<string, object?>() { ["a"] = 1, ["b"] = 3  },
       cancellationToken:CancellationToken.None);
   ```
 
-1. Kad atspausdintume rezultatą, štai kodo fragmentas, kuris tai aptarnauja:
+1. O štai kodas, kuriuo galima pateikti rezultatą:
 
   ```csharp
-  Console.WriteLine(result.Content.First(c => c.Type == "text").Text);
-  // Sum 4
+  Console.WriteLine("Result: " + ((TextContentBlock)result.Content[0]).Text);
+  // Result: Sum 4
   ```
 
 #### Java
 
 ```java
-// Skambinkite įvairiems skaičiuotuvo įrankiams
-CallToolResult resultAdd = client.callTool(new CallToolRequest("add", Map.of("a", 5.0, "b", 3.0)));
+// Call various calculator tools
+CallToolResult resultAdd = client.tool("add").arguments(Map.of("a", 5.0, "b", 3.0)).call();
 System.out.println("Add Result = " + resultAdd);
 
-CallToolResult resultSubtract = client.callTool(new CallToolRequest("subtract", Map.of("a", 10.0, "b", 4.0)));
+CallToolResult resultSubtract = client.tool("subtract").arguments(Map.of("a", 10.0, "b", 4.0)).call();
 System.out.println("Subtract Result = " + resultSubtract);
 
-CallToolResult resultMultiply = client.callTool(new CallToolRequest("multiply", Map.of("a", 6.0, "b", 7.0)));
+CallToolResult resultMultiply = client.tool("multiply").arguments(Map.of("a", 6.0, "b", 7.0)).call();
 System.out.println("Multiply Result = " + resultMultiply);
 
-CallToolResult resultDivide = client.callTool(new CallToolRequest("divide", Map.of("a", 20.0, "b", 4.0)));
+CallToolResult resultDivide = client.tool("divide").arguments(Map.of("a", 20.0, "b", 4.0)).call();
 System.out.println("Divide Result = " + resultDivide);
 
-CallToolResult resultHelp = client.callTool(new CallToolRequest("help", Map.of()));
+CallToolResult resultHelp = client.tool("help").arguments(Map.of()).call();
 System.out.println("Help = " + resultHelp);
 ```
 
-Ankstesniame kode mes:
+Ankstesniame kode atlikome šiuos veiksmus:
 
-- Kviečiame kelis skaičiuotuvo įrankius naudodami `callTool()` metodą su `CallToolRequest` objektais.
-- Kiekviename įrankių kvietime nurodomas įrankio pavadinimas ir argumentų `Map`.
-- Serverio įrankiai tikisi specifinių parametrų pavadinimų (pvz., "a", "b" matematiniams veiksmams).
-- Rezultatai pateikiami kaip `CallToolResult` objektai, turintys serverio atsakymą.
+- Iškvietėme skaičiuotuvo įrankius naudodami šiuolaikinio SDK `client.tool(...).arguments(...).call()` kūrimo priemonę.
+- Kiekviename įrankio iškvietime nurodomas įrankio pavadinimas ir `Map` argumentų rinkinys, kurio reikia tam įrankiui.
+- Serverio įrankiams reikia konkrečių parametrų pavadinimų (pavyzdžiui, „a“ ir „b“ atliekant matematinius veiksmus).
+- Rezultatai grąžinami kaip `CallToolResult` objektai, kuriuose pateikiamas serverio atsakymas.
 
 #### Rust
 
 ```rust
-// Iškvieskite add įrankį su argumentais = {"a": 3, "b": 2}
+// Call add tool with arguments = {"a": 3, "b": 2}
 let a = 3;
 let b = 2;
 let tool_result = client
-    .call_tool(CallToolRequestParam {
-        name: "add".into(),
-        arguments: serde_json::json!({ "a": a, "b": b }).as_object().cloned(),
-    })
+    .call_tool(
+        CallToolRequestParams::new("add").with_arguments(
+            serde_json::json!({ "a": a, "b": b })
+                .as_object()
+                .cloned()
+                .unwrap_or_default(),
+        ),
+    )
     .await?;
 println!("Result of {:?} + {:?}: {:?}", a, b, tool_result);
 ```
 
 ### -5- Kliento paleidimas
 
-Klientą paleiskite įvesdami šią komandą terminale:
+Norėdami paleisti klientą, terminale įveskite šią komandą:
 
 #### TypeScript
 
-Įtraukite šį įrašą į savo "scripts" skyrių *package.json* faile:
-
-```json
-"client": "tsc && node build/client.js"
-```
+Iš `solution/typescript`paleiskite:
 
 ```sh
+npm ci
+npm run build
 npm run client
 ```
 
+Klientas paleidžia gretimą `build/index.js` serverį; atskiro serverio terminalo nereikia.
+
 #### Python
 
-Paleiskite klientą naudodami šią komandą:
+Iš `solution/python`vadovaukitės jo
+[sąrankos instrukcijomis](./solution/python/README.md), tada paleiskite:
 
 ```sh
 python client.py
@@ -617,34 +567,40 @@ python client.py
 
 #### .NET
 
+Sukurkite gretimą [serverio projektą](./solution/server/README.md), tada paleiskite
+klientą iš `solution/dotnet`:
+
 ```sh
 dotnet run
 ```
 
 #### Java
 
-Pirmiausia įsitikinkite, kad MCP serveris veikia adresu `http://localhost:8080`. Tuomet paleiskite klientą:
+Pirmiausia įsitikinkite, kad MCP serveris veikia adresu `http://localhost:8080`. Tada paleiskite klientą:
 
 ```bash
-# Sukurkite savo projektą
+# Build you project
 ./mvnw clean compile
 
-# Paleiskite klientą
+# Run the client
 ./mvnw exec:java -Dexec.mainClass="com.microsoft.mcp.sample.client.SDKClient"
 ```
 
-Arba galite paleisti visą klientų projektą, pateiktą sprendimo kataloge `03-GettingStarted\02-client\solution\java`:
+Taip pat galite paleisti visą kliento projektą, pateiktą sprendimų aplanke `03-GettingStarted\02-client\solution\java`:
 
 ```bash
-# Eikite į sprendinio katalogą
+# Navigate to the solution directory
 cd 03-GettingStarted/02-client/solution/java
 
-# Sukurkite ir paleiskite JAR
+# Build and run the JAR
 ./mvnw clean package
 java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
 #### Rust
+
+Iš `solution/rust`vadovaukitės
+[„Rust“ sąrankos vadovu](./solution/rust/README.md), tada paleiskite:
 
 ```bash
 cargo fmt
@@ -653,35 +609,38 @@ cargo run
 
 ## Užduotis
 
-Šioje užduotyje panaudosite ką išmokote kurdami klientą, bet sukursite savo klientą.
+Šioje užduotyje pritaikysite tai, ką išmokote kurdami klientą, ir sukursite nuosavą klientą.
 
-Štai serveris, kurį galite naudoti ir kuriuo turite kreiptis per savo kliento kodą. Pažiūrėkite, ar galite pridėti daugiau funkcijų serveriui, kad jis būtų įdomesnis.
+Galite naudoti šį serverį, į kurį reikės kreiptis kliento kodu. Pažiūrėkite, ar pavyks į serverį įtraukti daugiau funkcijų, kad jis būtų įdomesnis.
 
 ### TypeScript
 
+Šiai užduočiai naudokite esamą serverį. Pridėkite kitą įrankį, tada išplėskite versiją fiksuojantį klientą, kad jis galėtų jį iškviesti:
+
 ```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 
-// Sukurkite MCP serverį
+function createServer(): McpServer {
 const server = new McpServer({
   name: "Demo",
   version: "1.0.0"
 });
 
-// Pridėti papildomą įrankį
-server.tool("add",
-  { a: z.number(), b: z.number() },
+// Add an addition tool
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-// Pridėti dinamišką pasveikinimo išteklių
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -690,43 +649,52 @@ server.resource(
   })
 );
 
-// Pradėkite priimti žinutes iš stdin ir siųsti žinutes per stdout
+server.registerPrompt(
+  "review-code",
+  { argsSchema: z.object({ code: z.string() }) },
+  ({ code }) => ({
+    messages: [{
+      role: "user",
+      content: {
+        type: "text",
+        text: `Please review this code:\n\n${code}`
+      }
+    }]
+  })
+);
 
-async function main() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-  console.error("MCPServer started on stdin/stdout");
+return server;
 }
 
-main().catch((error) => {
-  console.error("Fatal error: ", error);
-  process.exit(1);
-});
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
 ### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
-# Sukurkite MCP serverį
-mcp = FastMCP("Demo")
+# Create an MCP server
+mcp = MCPServer("Demo")
 
 
-# Pridėti sudėties įrankį
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
 
-# Pridėti dinaminę pasveikinimo priemonę
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 
+
+if __name__ == "__main__":
+    mcp.run()
 ```
 
 ### .NET
@@ -759,154 +727,117 @@ public static class CalculatorTool
 }
 ```
 
-Peržiūrėkite šį projektą, kad pamatytumėte, kaip galite [pridėti užklausų ir išteklių](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/samples/EverythingServer/Program.cs).
+Kaip pridėti [raginimų](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/EverythingServer.Core/Prompts) ir [išteklių](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/EverythingServer.Core/Resources).
 
-Taip pat pasižiūrėkite šią nuorodą apie tai, kaip iškviesti [užklausas ir išteklius](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/src/ModelContextProtocol/Client/).
+Taip pat peržiūrėkite šią nuorodą ir sužinokite, kaip iškviesti [raginimus ir išteklius](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/src/ModelContextProtocol.Core/Client).
 
 ### Rust
 
-Ankstesniame skyriuje [../01-first-server] išmokote sukurti paprastą MCP serverį naudojant Rust. Galite tęsti puoselėti tą serverį arba pažiūrėti šią nuorodą su daugiau Rust pagrindu sukurtų MCP serverių pavyzdžių: [MCP Server Examples](https://github.com/modelcontextprotocol/rust-sdk/tree/main/examples/servers)
+Ankstesniame [skyriuje](../../../../03-GettingStarted/01-first-server)išmokote sukurti paprastą MCP serverį su „Rust“. Galite tęsti jį kurti arba peržiūrėti šią nuorodą, kurioje pateikta daugiau „Rust“ pagrįstų MCP serverių pavyzdžių: [MCP serverių pavyzdžiai](https://github.com/modelcontextprotocol/rust-sdk/tree/main/examples/servers)
 
 ## Sprendimas
 
-**Sprendimo kataloge** yra pilni, paruošti paleisti klientų įgyvendinimai, demonstruojantys visas šio vadovo idėjas. Kiekviename sprendime yra sovariantis kliento ir serverio kodas, organizuotas kaip atskiri, savarankiški projektai.
+Aplanke **„solution“** pateikiami konkrečioms kalboms skirti klientai. Kai kurie paleidžia
+vietinį serverį, o „Java“ klientas prisijungia prie atskirai veikiančio serverio.
+Galimybės ir sąranka skiriasi; vadovaukitės savo kalbos README failu.
 
 ### 📁 Sprendimo struktūra
 
-Sprendimo katalogas yra organizuotas pagal programavimo kalbas:
+Pasirinkite kalbą [sprendimų rodyklėje](./solution/README.md). Kiekviename sprendime
+yra atskiri projekto failai ir sąrankos vadovas. Aplanke `solution/server` yra papildomas .NET serveris.
+yra papildomas .NET serveris.
+
+### 🚀 Kas įtraukta į kiekvieną sprendimą
+
+Kiekviename konkrečiai kalbai skirtame sprendime yra projektas arba scenarijus ir README failas
+su sąrankos ir paleidimo instrukcijomis.
+
+### 📖 Kaip naudoti sprendimus
+
+Vadovaukitės pasirinktos kalbos README failu: įdiekite priklausomybes, sukurkite ir paleiskite
+klientą. **„TypeScript“ pavyzdžio išvestyje** pateikiamas raginimo objektas ir pasisveikinimas
+šabloną, išteklių tekstą ir įrankio rezultatą. Pavyzdžiui:
 
 ```text
-solution/
-├── typescript/          # TypeScript client with npm/Node.js setup
-│   ├── package.json     # Dependencies and scripts
-│   ├── tsconfig.json    # TypeScript configuration
-│   └── src/             # Source code
-├── java/                # Java Spring Boot client project
-│   ├── pom.xml          # Maven configuration
-│   ├── src/             # Java source files
-│   └── mvnw             # Maven wrapper
-├── python/              # Python client implementation
-│   ├── client.py        # Main client code
-│   ├── server.py        # Compatible server
-│   └── README.md        # Python-specific instructions
-├── dotnet/              # .NET client project
-│   ├── dotnet.csproj    # Project configuration
-│   ├── Program.cs       # Main client code
-│   └── dotnet.sln       # Solution file
-├── rust/                # Rust client implementation
-|  ├── Cargo.lock        # Cargo lock file
-|  ├── Cargo.toml        # Project configuration and dependencies
-|  ├── src               # Source code
-|  │   └── main.rs       # Main client code
-└── server/              # Additional .NET server implementation
-    ├── Program.cs       # Server code
-    └── server.csproj    # Server project file
+Prompt:  { type: 'text', text: 'Please review this code:\n\nconsole.log("hello");' }
+Resource template:  greeting
+Resource:  Hello, hello!
+Tool result:  { _meta: ..., content: [ { type: 'text', text: '9' } ] }
 ```
 
-### 🚀 Ką kiekvienas sprendimas apima
+Išsamią dokumentaciją ir nuoseklias instrukcijas rasite čia: **[📖 Sprendimo dokumentacija](./solution/README.md)**
 
-Kiekvienas kalbai skirtas sprendimas:
+## 🎯 Išsamūs pavyzdžiai
 
-- **Pilną kliento įgyvendinimą**, su visomis pamokoje aprašytomis funkcijomis
-- **Veikiančią projekto struktūrą** su tinkamomis priklausomybėmis ir konfigūracija
-- **Komandų skriptus** lengvam kūrimui ir paleidimui
-- **Išsamų README** su kalbai specifinėmis instrukcijomis
-- **Klaidų tvarkymo** ir rezultatų apdorojimo pavyzdžius
+Šie savarankiški pavyzdžiai iliustruoja skirtingas klientų operacijas. Jie ne
+visi įgyvendina tas pačias funkcijas ir naudoja tą patį transportą.
 
-### 📖 Sprendimų naudojimas
-
-1. **Eikite į pageidaujamos kalbos katalogą**:
-
-   ```bash
-   cd solution/typescript/    # Skirta TypeScript
-   cd solution/java/          # Skirta Java
-   cd solution/python/        # Skirta Python
-   cd solution/dotnet/        # Skirta .NET
-   ```
-
-2. **Sekite README nurodymus kiekviename kataloge, kad:**
-   - Įdiegtumėte priklausomybes
-   - Sukurtumėte projektą
-   - Paleistumėte klientą
-
-3. **Pavyzdinis išvestis, kurią turėtumėte pamatyti:**
-
-   ```text
-   Prompt: Please review this code: console.log("hello");
-   Resource template: file
-   Tool result: { content: [ { type: 'text', text: '9' } ] }
-   ```
-
-Pilną dokumentaciją ir žingsnis po žingsnio instrukcijas rasite: **[📖 Sprendimo dokumentacija](./solution/README.md)**
-
-## 🎯 Pilni pavyzdžiai
-
-Pateikėme pilnus, veikiančius klientų įgyvendinimus visomis šio vadovo programavimo kalbomis. Šie pavyzdžiai demonstruoja visas aukščiau aprašytas funkcijas ir gali būti naudojami kaip atspirties taškai arba pavyzdinės įgyvendinimo versijos.
-
-### Galimi pilni pavyzdžiai
+### Galimi išsamūs pavyzdžiai
 
 | Kalba | Failas | Aprašymas |
 |----------|------|-------------|
-| **Java** | [`client_example_java.java`](../../../../03-GettingStarted/02-client/client_example_java.java) | Pilnas Java klientas naudojantis SSE transportą su išsamia klaidų tvarka |
-| **C#** | [`client_example_csharp.cs`](../../../../03-GettingStarted/02-client/client_example_csharp.cs) | Pilnas C# klientas su stdio transportu ir automatiniu serverio paleidimu |
-| **TypeScript** | [`client_example_typescript.ts`](../../../../03-GettingStarted/02-client/client_example_typescript.ts) | Pilnas TypeScript klientas pilnai palaikantis MCP protokolą |
-| **Python** | [`client_example_python.py`](../../../../03-GettingStarted/02-client/client_example_python.py) | Pilnas Python klientas naudojantis async/await paradigmas |
-| **Rust** | [`client_example_rust.rs`](../../../../03-GettingStarted/02-client/client_example_rust.rs) | Pilnas Rust klientas naudojantis Tokio asinchroniniams veiksmams |
+| **Java** | [`client_example_java.java`](../../../../03-GettingStarted/02-client/client_example_java.java) | Java klientas, naudojantis Streamable HTTP |
+| **C#** | [`client_example_csharp.cs`](../../../../03-GettingStarted/02-client/client_example_csharp.cs) | Išsamus C# klientas, naudojantis stdio transportą ir automatiškai paleidžiantis serverį |
+| **TypeScript** | [`client_example_typescript.ts`](../../../../03-GettingStarted/02-client/client_example_typescript.ts) | TypeScript klientas, demonstruojantis įrankius, išteklių ir užklausą |
+| **Python** | [`client_example_python.py`](../../../../03-GettingStarted/02-client/client_example_python.py) | Asinchroninis Python klientas, sekantis puslapių numeravimo žymeklius, kad išvardytų visus galimus įrankius |
+| **Rust** | [`solution/rust/README.md`](./solution/rust/README.md) | Naujausias Rust klientas, asinchroninėms operacijoms naudojantis Tokio |
 
-Kiekvienas pilnas pavyzdys apima:
+**Kas tai pakeitė:** Pasikartojantis Rust įrašas pašalintas, nes jame naudotas
+pasenęs gyvavimo ciklas ir neegzistuojantis gretimo serverio kelias. Naudokite veikiantį
+[Rust sprendimą](./solution/rust/README.md), kuriame pasirenkamas šiuolaikinis aptikimo būdas.
+Žr. [2026-07-28 pakeitimų žurnalą](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+ir informaciją apie pašalintą ryšio inicijavimo procedūrą.
 
-- ✅ **Ryšio užmezgimą** ir klaidų tvarkymą
-- ✅ **Serverio identifikavimą** (įrankius, išteklius, užklausas, jei taikoma)
-- ✅ **Skaičiuotuvo operacijas** (sudėti, atimti, dauginti, dalyti, pagalba)
-- ✅ **Rezultatų apdorojimą** ir formatavimą
-- ✅ **Išsamų klaidų tvarkymą**
+### Darbo su išsamiais pavyzdžiais pradžia
 
-- ✅ **Švarus, dokumentuotas kodas** su žingsnis po žingsnio komentarais
+1. **Pasirinkite pageidaujamą kalbą** iš pirmiau pateiktos lentelės
+2. **Peržiūrėkite visą pavyzdžio failą** kad suprastumėte visą įgyvendinimą
+3. **Paleiskite pavyzdį** naudodami [`complete_examples.md`](./complete_examples.md)
+   arba Rust sprendimo vadovą
+4. **Pakeiskite ir išplėskite** pavyzdį pagal savo konkretų naudojimo atvejį
 
-### Pradžia su pilnais pavyzdžiais
+Išsamią informaciją apie šių pavyzdžių paleidimą ir tinkinimą rasite čia: **[📖 Išsamių pavyzdžių dokumentacija](./complete_examples.md)**
 
-1. **Pasirinkite pageidaujamą kalbą** iš aukščiau pateiktos lentelės
-2. **Peržiūrėkite pilną pavyzdžių failą** norėdami suprasti visą įgyvendinimą
-3. **Paleiskite pavyzdį** vadovaudamiesi instrukcijomis [`complete_examples.md`](./complete_examples.md)
-4. **Modifikuokite ir išplėskite** pavyzdį pagal savo konkretų naudojimą
+### 💡 Sprendimas ir išsamūs pavyzdžiai
 
-Dėl išsamios dokumentacijos apie šių pavyzdžių paleidimą ir pritaikymą žr.: **[📖 Pilnų pavyzdžių dokumentacija](./complete_examples.md)**
+| **Sprendimo aplankas** | **Išsamūs pavyzdžiai** |
+|--------------------|--------------------- |
+| Visa projekto struktūra su komponavimo failais | Vieno failo realizacijos |
+| Paruošta paleisti su priklausomybėmis | Tiksliniai kodo pavyzdžiai |
+| Konkrečiai kalbai skirtas projektas | Mokomoji medžiaga |
+| Konkrečiai kalbai skirti įrankiai | Įvairių kalbų palyginimas |
 
-### 💡 Sprendimas vs. pilni pavyzdžiai
+Abu būdai naudingi – naudokite **sprendimo aplanką** visiems projektams, o **išsamius pavyzdžius** mokymuisi ir kaip informacinę medžiagą.
 
-| **Sprendimo aplankas** | **Pilni pavyzdžiai** |
-|----------------------|-----------------------|
-| Visas projekto struktūra su build failais | Vieno failo įgyvendinimai |
-| Paruošta paleidimui su priklausomybėmis | Koncentruoti kodo pavyzdžiai |
-| Produkcijai artima aplinka | Mokomoji medžiaga |
-| Kalbai specifiniai įrankiai | Kalbų tarpusavio palyginimas |
+## Svarbiausios mintys
 
-Abi prieigos yra vertingos - naudokite **sprendimo aplanką** pilniems projektams ir **pilnus pavyzdžius** mokymuisi bei kaip atskaitos tašką.
+Šiame skyriuje apie klientus svarbiausia štai kas:
 
-## Pagrindinės išvados
+- Galima naudoti serverio funkcijoms aptikti ir iškviesti.
+- Gali paleisti serverį kartu su pačiu klientu (kaip šiame skyriuje) tačiau klientai taip pat gali prisijungti prie jau veikiančių serverių.
+- Tai puikus būdas išbandyti serverio galimybes ir palyginti jas su alternatyvomis, pavyzdžiui, Inspector, kuris buvo aptartas ankstesniame skyriuje.
 
-Pagrindinės šio skyriaus išvados apie klientus yra šios:
+## Pasitikrinkite, ar supratote
 
-- Gali būti naudojami tiek funkcijoms serveryje atrasti, tiek jas iškviesti.
-- Gali paleisti serverį kol pats paleidžiasi (kaip šiame skyriuje), bet klientai taip pat gali prisijungti prie jau veikiančių serverių.
-- Yra puikus būdas išbandyti serverio galimybes, greta alternatyvų, kaip Inspector, kaip aprašyta ankstesniame skyriuje.
+Kodėl prieš iškviečiant įrankį reikia išvardyti įrankius? Sąrašas nurodo klientui, kokie įrankiai
+prieinami ir kokių įvesties duomenų reikia kiekvienam įrankiui.
 
 ## Papildomi ištekliai
 
-- [Klientų kūrimas MCP](https://modelcontextprotocol.io/quickstart/client)
+- [Klientų kūrimas naudojant MCP](https://modelcontextprotocol.io/quickstart/client)
 
 ## Pavyzdžiai
 
-- [Java skaičiuoklė](../samples/java/calculator/README.md)
-- [.NET skaičiuoklė](../../../../03-GettingStarted/samples/csharp)
-- [JavaScript skaičiuoklė](../samples/javascript/README.md)
-- [TypeScript skaičiuoklė](../samples/typescript/README.md)
-- [Python skaičiuoklė](../../../../03-GettingStarted/samples/python)
-- [Rust skaičiuoklė](../../../../03-GettingStarted/samples/rust)
+- [Java skaičiuotuvas](../samples/java/calculator/README.md)
+- [.NET skaičiuotuvas](../../../../03-GettingStarted/samples/csharp)
+- [JavaScript skaičiuotuvas](../samples/javascript/README.md)
+- [TypeScript skaičiuotuvas](../samples/typescript/README.md)
+- [Python skaičiuotuvas](../../../../03-GettingStarted/samples/python)
+- [Rust skaičiuotuvas](../../../../03-GettingStarted/samples/rust)
 
 ## Kas toliau
 
-- Toliau: [Kliento kūrimas su LLM](../03-llm-client/README.md)
+- Toliau: [Kliento kūrimas naudojant LLM](../03-llm-client/README.md)
 
 ---
 

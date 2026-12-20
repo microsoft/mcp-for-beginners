@@ -1,248 +1,236 @@
 # Початок роботи з MCP
 
-> [!NOTE]
-> Приклад Java HTTP у цьому уроці використовує застарілий транспорт HTTP+SSE і
-> орієнтований на SDK, сумісний з MCP `2025-11-25`. Для нових віддалених серверів використовуйте
-> транспорт Streamable HTTP `2026-07-28` і перевірте підтримку у вашому SDK.
+Цей урок стосується [специфікації MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Ласкаво просимо до ваших перших кроків з Model Context Protocol (MCP)! Незалежно від того, чи ви новачок у MCP або хочете поглибити свої знання, цей посібник проведе вас через необхідні налаштування та процес розробки. Ви дізнаєтесь, як MCP забезпечує безперебійну інтеграцію між AI-моделями та додатками, а також навчитесь швидко підготувати своє середовище для створення та тестування рішень на основі MCP.
+**Рівень:** Початковий. **Орієнтовний час:** 45–90 хвилин, без урахування налаштування.
+**Попередні знання:** [Основні поняття](../../01-CoreConcepts/README.md) та базове
+програмування обраною мовою.
 
-> Коротко; Якщо ви створюєте AI-додатки, ви знаєте, що можна додати інструменти та інші ресурси до вашої LLM (великої мовної моделі), щоб зробити її більш обізнаною. Однак якщо розмістити ці інструменти та ресурси на сервері, можливості програми та сервера можуть використовувати будь-які клієнти з LLM або без нього.
+**Маршрут:** [Попередній: Основні поняття](../../01-CoreConcepts/README.md) |
+[Далі: Створення клієнта](../02-client/README.md).
+
+Ласкаво просимо до перших кроків із Model Context Protocol (MCP)! Незалежно від того, чи ви тільки знайомитеся з MCP, чи хочете поглибити свої знання, цей посібник допоможе вам пройти основні етапи налаштування та розробки. Ви дізнаєтеся, як MCP забезпечує безперешкодну інтеграцію між моделями ШІ та застосунками, а також навчитеся швидко готувати середовище для створення й тестування рішень на базі MCP.
+
+> Коротко: якщо ви створюєте застосунки зі ШІ, то знаєте, що до LLM можна додавати інструменти та інші ресурси (великої мовної моделі), щоб зробити LLM обізнанішою. Але якщо розмістити ці інструменти й ресурси на сервері, можливостями застосунку та сервера зможе користуватися будь-який клієнт/як із LLM, так і без неї.
 
 ## Огляд
 
-Цей урок надає практичні поради щодо налаштування середовищ MCP і створення перших MCP-додатків. Ви навчитесь налаштовувати необхідні інструменти та фреймворки, будувати базові MCP-сервери, створювати хост-додатки та тестувати ваші реалізації.
+У цьому уроці ви створите й протестуєте базовий сервер MCP. У
+наступному уроці ми представимо клієнт, який під’єднується до нього.
 
-Model Context Protocol (MCP) — це відкритий протокол, що стандартизує, як додатки надають контекст для LLM. Уявіть MCP як порт USB-C для AI-додатків — він забезпечує стандартизований спосіб підключення AI-моделей до різних джерел даних і інструментів.
+Model Context Protocol (MCP) — це відкритий протокол, який стандартизує спосіб надання застосунками контексту для LLM. Уявіть MCP як порт USB-C для застосунків ШІ: він забезпечує стандартизований спосіб підключення моделей ШІ до різних джерел даних та інструментів.
 
-## Цілі навчання
+## Навчальні цілі
 
-До кінця цього уроку ви зможете:
+Після завершення цього уроку ви зможете:
 
-- Налаштувати середовища розробки для MCP на C#, Java, Python, TypeScript та Rust
-- Створювати та розгортати базові MCP-сервери з користувацькими функціями (ресурси, підказки та інструменти)
-- Створювати хост-додатки, що підключаються до MCP-серверів
-- Тестувати та налагоджувати реалізації MCP
+- Налаштовувати середовища розробки MCP для C#, Java, Python, TypeScript і Rust
+- Створювати локальний сервер MCP з інструментами й ресурсами для конкретної мови
+- Тестувати сервер і усувати типові проблеми налаштування
 
 ## Налаштування середовища MCP
 
-Перед початком роботи з MCP важливо підготувати середовище розробки та зрозуміти базовий робочий процес. Цей розділ проведе вас через початкові кроки налаштування для плавного старту з MCP.
+Перш ніж працювати з MCP, важливо підготувати середовище розробки й зрозуміти основний робочий процес. У цьому розділі описано початкові кроки налаштування, які допоможуть безперешкодно розпочати роботу з MCP.
 
-### Вимоги
+### Попередні вимоги
 
-Перед початком розробки MCP переконайтесь, що у вас є:
+Перш ніж почати розробку з MCP, переконайтеся, що у вас є:
 
 - **Середовище розробки**: для обраної мови (C#, Java, Python, TypeScript або Rust)
-- **IDE/редактор**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm або будь-який сучасний редактор коду
+- **IDE/Редактор**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm або будь-який сучасний редактор коду
 - **Менеджери пакетів**: NuGet, Maven/Gradle, pip, npm/yarn або Cargo
-- **API-ключі**: для будь-яких AI-сервісів, які ви плануєте використовувати у своїх хост-додатках
+- **Ключі API**: Для локального сервера не потрібні. Для прикладів, що викликають службу ШІ,
+  може знадобитися ключ; ніколи не додавайте його до системи керування версіями.
 
-## Базова структура MCP сервера
+## Базова структура сервера MCP
 
-MCP-сервер зазвичай включає:
+Сервер MCP зазвичай містить:
 
-- **Конфігурація сервера**: налаштування порту, автентифікації та інші параметри
-- **Ресурси**: дані та контекст, що надаються LLM
-- **Інструменти**: функціональність, яку моделі можуть викликати
-- **Підказки**: шаблони для генерації або структурування тексту
+- **Конфігурація сервера**: Налаштування порту, автентифікації та інших параметрів
+- **Ресурси**: Дані й контекст, доступні для LLM
+- **Інструменти**: Функціональність, яку можуть викликати моделі
+- **Промпти**: Шаблони для створення або структурування тексту
 
-Ось спрощений приклад на TypeScript:
+У цій вправі ви створите сервер, зареєструєте інструмент і запустите його для
+обробки запитів. У прикладі TypeScript також реєструється ресурс привітання
+і промпт для перевірки коду.
 
-```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod";
+### Як виглядає один запит і відповідь
 
-// Створити сервер MCP
-const server = new McpServer({
-  name: "Demo",
-  version: "1.0.0"
-});
+SDK формує для вас оболонку JSON-RPC, але корисно розпізнавати її,
+читаючи журнали або трасування Inspector. Ось `tools/call` запит до
+`add` інструмента, який ви створите, а за ним — результат. Структура відповідає
+спільному [транскрипту обміну даними](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json).
 
-// Додати інструмент додавання
-server.tool("add",
-  { a: z.number(), b: z.number() },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
-
-// Додати динамічний ресурс привітання
-server.resource(
-  "file",
-  // Параметр 'list' керує тим, як ресурс перераховує доступні файли. Встановлення його в undefined вимикає перелік для цього ресурсу.
-  new ResourceTemplate("file://{path}", { list: undefined }),
-  async (uri, { path }) => ({
-    contents: [{
-      uri: uri.href,
-      text: `File, ${path}!`
-    }]
-  })
-);
-
-// Додати файловий ресурс, який читає вміст файлу
-server.resource(
-  "file",
-  new ResourceTemplate("file://{path}", { list: undefined }),
-  async (uri, { path }) => {
-    let text;
-    try {
-      text = await fs.readFile(path, "utf8");
-    } catch (err) {
-      text = `Error reading file: ${err.message}`;
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "method": "tools/call",
+  "params": {
+    "name": "add",
+    "arguments": { "a": 5, "b": 3 },
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {},
+      "io.modelcontextprotocol/clientInfo": { "name": "my-client", "version": "1.0.0" }
     }
-    return {
-      contents: [{
-        uri: uri.href,
-        text
-      }]
-    };
   }
-);
-
-server.prompt(
-  "review-code",
-  { code: z.string() },
-  ({ code }) => ({
-    messages: [{
-      role: "user",
-      content: {
-        type: "text",
-        text: `Please review this code:\n\n${code}`
-      }
-    }]
-  })
-);
-
-// Почати отримувати повідомлення на stdin і надсилати повідомлення на stdout
-const transport = new StdioServerTransport();
-await server.connect(transport);
+}
 ```
 
-У наведеному коді ми:
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "result": {
+    "resultType": "complete",
+    "content": [{ "type": "text", "text": "8" }],
+    "_meta": {
+      "io.modelcontextprotocol/serverInfo": { "name": "Demo", "version": "1.0.0" }
+    }
+  }
+}
+```
 
-- Імпортували необхідні класи з MCP TypeScript SDK.
-- Створили і налаштували новий екземпляр MCP-сервера.
-- Зареєстрували користувацький інструмент (`calculator`) з функцією обробника.
-- Запустили сервер для прослуховування вхідних MCP-запитів.
+| Поле | Значення |
+| --- | --- |
+| `jsonrpc`, `id` | Обрамлення JSON-RPC 2.0. У відповіді повторюється `id` запиту, щоб клієнт міг зіставити їх. Для повторної спроби використовується нове `id`. |
+| `method`, `params.name`, `params.arguments` | Дія: викликати `add` інструмент із цими аргументами. |
+| `_meta` › `protocolVersion` | Обов’язкове для кожного запиту. Якщо сервер не підтримує версію, він відповідає `-32022` відповідною помилкою. |
+| `_meta` › `clientCapabilities` | Обов’язкове для кожного запиту, навіть якщо воно порожнє. Сервери НЕ МАЮТЬ визначати можливості на основі попередніх запитів. |
+| `_meta` › `clientInfo` | Необов’язкове. Клієнтам ВАРТО надсилати його. Це дані, заявлені самим клієнтом і не перевірені, тому серверам НЕ ВАРТО використовувати їх для рішень безпеки. Облікові дані передаються транспортом, наприклад у заголовку HTTP `Authorization` , а не тут. |
+| `result.resultType` | Обов’язкове в результатах версії 2026-07-28. `complete` означає, що це остаточна відповідь. |
+| `result.content` | Результат роботи інструмента. Навіть невдалий виклик інструмента повертає результат із `isError: true`. |
+| `result._meta` › `serverInfo` | Необов’язкове. Сервери ВАРТО його надсилати; це дані, заявлені самим сервером, як-от `clientInfo`. |
+
+Перед цим запитом немає `initialize` рукостискання й ідентифікатора сеансу: кожен
+запит містить власні версію та можливості. Через HTTP ті самі значення
+також дублюються в заголовках `Mcp-Method`, `Mcp-Name`, а також у `MCP-Protocol-Version`
+заголовках, з якими ви познайомитеся в розділі [Потокова передача через HTTP](../06-http-streaming/README.md).
+Повний перелік полів для кожного запиту наведено в розділі
+[Загальні поля: `_meta`](https://modelcontextprotocol.io/specification/2026-07-28/basic#_meta).
 
 ## Тестування та налагодження
 
-Перед початком тестування вашого MCP-сервера важливо зрозуміти доступні інструменти та найкращі практики налагодження. Ефективне тестування гарантує, що ваш сервер працює належним чином, і допомагає швидко знаходити та усувати проблеми. Наступний розділ описує рекомендовані підходи для перевірки вашої реалізації MCP.
+Перш ніж тестувати сервер MCP, важливо ознайомитися з доступними інструментами й рекомендованими методами налагодження. Ефективне тестування допомагає переконатися, що сервер працює належним чином, і швидко виявляти та усувати проблеми. У наступному розділі описано рекомендовані підходи до перевірки реалізації MCP.
 
-MCP надає інструменти для тестування та налагодження ваших серверів:
+MCP надає інструменти для тестування й налагодження серверів:
 
-- **Інспектор (Inspector tool)** — графічний інтерфейс, що дозволяє підключатись до сервера і тестувати інструменти, підказки та ресурси.
-- **curl** — також можна підключатись до сервера через консольні інструменти, такі як curl або інші клієнти, які можуть створювати і виконувати HTTP-команди.
+- **Інструмент Inspector**, цей графічний інтерфейс дає змогу під’єднатися до сервера й тестувати інструменти, промпти та ресурси.
+- **curl**, також можна під’єднатися до сервера за допомогою командного рядка, наприклад curl, або інших клієнтів, здатних формувати й надсилати HTTP-запити.
 
 ### Використання MCP Inspector
 
-[MCP Inspector](https://github.com/modelcontextprotocol/inspector) — це візуальний інструмент тестування, який допомагає вам:
+Засіб [MCP Inspector](https://github.com/modelcontextprotocol/inspector) — це інструмент візуального тестування, який дає змогу:
 
-1. **Виявляти можливості сервера**: автоматично виявляти доступні ресурси, інструменти та підказки
-2. **Тестувати виконання інструментів**: експериментувати з параметрами та бачити відповіді в реальному часі
-3. **Переглядати метадані сервера**: вивчати інформацію про сервер, схеми та конфігурації
+1. **Виявляти можливості сервера**: Автоматично знаходити доступні ресурси, інструменти й промпти
+2. **Тестувати виконання інструментів**: Перевіряти різні параметри й переглядати відповіді в реальному часі
+3. **Переглядати метадані сервера**: Перевіряти відомості про сервер, схеми й конфігурації
 
 ```bash
-# ex TypeScript, встановлення та запуск MCP Inspector
-npx @modelcontextprotocol/inspector node build/index.js
+# ex TypeScript, installing and running MCP Inspector
+npx @modelcontextprotocol/inspector@2.18.0 node build/index.js
 ```
 
-Коли ви виконуєте наведенні команди, MCP Inspector запускає локальний веб-інтерфейс у вашому браузері. Ви побачите панель з зареєстрованими MCP-серверами, доступними інструментами, ресурсами та підказками. Інтерфейс дозволяє інтерактивно тестувати виконання інструментів, переглядати метадані сервера і бачити відповіді в режимі реального часу, що спрощує перевірку та налагодження реалізацій вашого MCP-сервера.
+Запустіть це з готового [рішення TypeScript](./solution/typescript/README.md).
+Виберіть в Inspector сучасну епоху протоколу, а потім під’єднайтеся до сервера й
+перегляньте його інструменти. Якщо версія 2.18.0 недоступна у вашому реєстрі npm, дивіться
+урок [про Inspector](../13-mcp-inspector/README.md#installation) з
+альтернативним варіантом офіційного випуску.
 
-Ось скріншот того, як він може виглядати:
+На цьому знімку екрана старішої версії Inspector 0.8.0 показано під’єднаний сервер stdio:
+видно зелений індикатор **Connected** . Його макет і вкладки не є
+орієнтиром для Inspector 2.18.0.
 
-![Підключення MCP Inspector до сервера](../../../../translated_images/uk/connected.73d1e042c24075d3.webp)
+![Inspector 0.8.0 із під’єднаним сервером stdio та зеленим індикатором Connected.](../../../../translated_images/uk/connected.73d1e042c24075d3.webp)
 
 ## Типові проблеми налаштування та їх вирішення
 
-| Проблема | Можливе вирішення |
+| Проблема | Можливе рішення |
 |-------|-------------------|
-| Відмова в підключенні | Перевірте, чи сервер запущений і порт вказаний правильно |
-| Помилки виконання інструментів | Перегляньте валідацію параметрів та обробку помилок |
-| Помилки автентифікації | Перевірте API-ключі та права доступу |
-| Помилки валідації схеми | Переконайтеся, що параметри відповідають визначеній схемі |
-| Сервер не запускається | Перевірте конфлікти портів або відсутність залежностей |
-| Помилки CORS | Налаштуйте правильні заголовки CORS для запитів з інших джерел |
-| Проблеми автентифікації | Перевірте дійсність токенів та права доступу |
+| Відмовлено в підключенні | Перевірте, чи запущено сервер і чи правильно вказано порт |
+| Помилки виконання інструмента | Перевірте перевірку параметрів і обробку помилок |
+| Помилки автентифікації | Перевірте ключі API та дозволи |
+| Помилки перевірки схеми | Переконайтеся, що параметри відповідають визначеній схемі |
+| Сервер не запускається | Перевірте, чи немає конфліктів портів або відсутніх залежностей |
+| Помилки CORS | Налаштуйте належні заголовки CORS для запитів між джерелами |
+| Проблеми автентифікації | Перевірте дійсність токена та дозволи |
 
 ## Локальна розробка
 
-Для локальної розробки та тестування ви можете запускати MCP-сервери безпосередньо на вашому комп’ютері:
+Під час локальної розробки клієнт може запустити сервер як дочірній процес і
+обмінюватися повідомленнями через стандартні потоки введення й виведення (stdio). У
+[рішенні TypeScript](./solution/typescript/README.md) пояснюється, як його зібрати
+та запустити. Сервер очікує повідомлення MCP у stdin і не відкриває порт HTTP;
+не намагайтеся під’єднатися до нього за URL-адресою в браузері.
 
-1. **Запустіть процес сервера**: Запустіть ваш MCP-додаток сервера
-2. **Налаштуйте мережу**: Переконайтеся, що сервер доступний на потрібному порту
-3. **Підключіть клієнтів**: Використовуйте локальні URL, наприклад, `http://localhost:3000`
+## Створення першого сервера MCP
 
-```bash
-# Приклад: Запуск TypeScript MCP сервера локально
-npm run start
-# Сервер працює за адресою http://localhost:3000
-```
+Ми розглянули [основні поняття](../../01-CoreConcepts/README.md) в попередньому уроці; тепер час застосувати ці знання на практиці.
 
-## Створення вашого першого MCP-сервера
+### Можливості сервера
 
-Ми вже розглянули [основні концепції](../../01-CoreConcepts/README.md) у попередньому уроці, тепер настав час застосувати ці знання.
+Перш ніж писати код, згадаймо, що може робити сервер:
 
-### Що може робити сервер
-
-Перед тим, як почати писати код, нагадаємо, що може робити сервер:
-
-MCP-сервер, наприклад, може:
+Наприклад, сервер MCP може:
 
 - Отримувати доступ до локальних файлів і баз даних
-- Під’єднуватись до віддалених API
+- Під’єднуватися до віддалених API
 - Виконувати обчислення
-- Інтегруватись з іншими інструментами та сервісами
-- Надавати користувацький інтерфейс для взаємодії
+- Інтегруватися з іншими інструментами й службами
+- Надавати інтерфейс користувача для взаємодії
 
-Чудово, тепер, коли ми знаємо, що можемо від нього, почнемо кодувати.
+Чудово, тепер, коли ми знаємо, що можна зробити, почнімо писати код.
 
-## Вправа: Створення сервера
+## Вправа: створення сервера
 
-Щоб створити сервер, потрібно виконати такі кроки:
+Виберіть одну мову й виконайте відповідний розділ на кожному кроці. Щоб створити сервер:
 
-- Встановити MCP SDK.
-- Створити проект і налаштувати його структуру.
-- Написати код сервера.
-- Протестувати сервер.
+- Установіть MCP SDK.
+- Створіть проєкт і налаштуйте його структуру.
+- Напишіть код сервера.
+- Протестуйте сервер.
 
-### -1- Створення проекту
+### -1- Створення проєкту
 
 #### TypeScript
 
+Використайте наявне в репозиторії [рішення TypeScript](solution/typescript/README.md)або створіть новий проєкт ES-модуля:
+
 ```sh
-# Створіть каталог проекту та ініціалізуйте npm проект
-mkdir calculator-server
-cd calculator-server
+mkdir mcp-server
+cd mcp-server
 npm init -y
+npm pkg set type=module
+npm pkg set "scripts.build=tsc" "scripts.start=node build/index.js"
 ```
 
 #### Python
 
 ```sh
-# Створіть каталог проекту
+# Create project dir
 mkdir calculator-server
 cd calculator-server
-# Відкрийте папку у Visual Studio Code - Пропустіть це, якщо ви використовуєте інше IDE
+# Open the folder in Visual Studio Code - Skip this if you are using a different IDE
 code .
 ```
 
 #### .NET
 
 ```sh
-dotnet new console -n McpCalculatorServer
+dotnet new console -n McpCalculatorServer --framework net10.0
 cd McpCalculatorServer
 ```
 
 #### Java
 
-Для Java створіть проект Spring Boot:
+Для Java створіть проєкт Spring Boot:
 
 ```bash
 curl https://start.spring.io/starter.zip \
   -d dependencies=web \
-  -d javaVersion=21 \
+  -d javaVersion=25 \
   -d type=maven-project \
   -d groupId=com.example \
   -d artifactId=calculator-server \
@@ -256,11 +244,9 @@ curl https://start.spring.io/starter.zip \
 ```bash
 unzip calculator-server.zip -d calculator-server
 cd calculator-server
-# необов’язково видалити невикористаний тест
-rm -rf src/test/java
 ```
 
-Додайте наступну повну конфігурацію у ваш файл *pom.xml*:
+Додайте наведений нижче повний конфігураційний файл до *pom.xml* :
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -273,7 +259,7 @@ rm -rf src/test/java
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.5.0</version>
+        <version>4.1.2</version>
         <relativePath />
     </parent>
 
@@ -286,9 +272,9 @@ rm -rf src/test/java
 
     <!-- Properties -->
     <properties>
-        <java.version>21</java.version>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
+        <java.version>25</java.version>
+        <maven.compiler.source>25</maven.compiler.source>
+        <maven.compiler.target>25</maven.compiler.target>
     </properties>
 
     <!-- Spring AI BOM for version management -->
@@ -297,7 +283,7 @@ rm -rf src/test/java
             <dependency>
                 <groupId>org.springframework.ai</groupId>
                 <artifactId>spring-ai-bom</artifactId>
-                <version>1.0.0-SNAPSHOT</version>
+                <version>2.1.0</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -332,33 +318,36 @@ rm -rf src/test/java
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <configuration>
-                    <release>21</release>
+                    <release>25</release>
                 </configuration>
             </plugin>
         </plugins>
     </build>
-
-    <!-- Repositories for Spring AI snapshots -->
-    <repositories>
-        <repository>
-            <id>spring-milestones</id>
-            <name>Spring Milestones</name>
-            <url>https://repo.spring.io/milestone</url>
-            <snapshots>
-                <enabled>false</enabled>
-            </snapshots>
-        </repository>
-        <repository>
-            <id>spring-snapshots</id>
-            <name>Spring Snapshots</name>
-            <url>https://repo.spring.io/snapshot</url>
-            <releases>
-                <enabled>false</enabled>
-            </releases>
-        </repository>
-    </repositories>
 </project>
 ```
+
+У прикладі з репозиторію використовуються Spring Boot 4.1.2, Spring AI 2.1.0, MCP Java SDK
+2.2.0 і Java 25. Репозиторії зі знімками чи проміжними версіями не потрібні.
+
+Виберіть самодостатній сучасний протокол, що обслуговується за адресою `/mcp`, у
+*src/main/resources/application.properties*. Не покладайтеся на транспорт
+за замовчуванням і не підміняйте його застарілим режимом Streamable HTTP на основі сеансів:
+
+```properties
+spring.application.name=calculator-server
+server.address=127.0.0.1
+
+# Serve MCP over the Streamable HTTP transport at http://localhost:8080/mcp
+spring.ai.mcp.server.name=calculator-server
+spring.ai.mcp.server.version=1.0.0
+spring.ai.mcp.server.protocol=MODERN
+```
+
+Для локального HTTP-сервера скопіюйте наявний у репозиторії файл
+[`TransportSecurityConfig.java`](../../../../03-GettingStarted/01-first-server/solution/java/src/main/java/com/microsoft/mcp/sample/server/config/TransportSecurityConfig.java)
+у той самий шлях пакета вашого проєкту. Він перевіряє заголовки Host і Origin
+для доступу через loopback. Це локальний приклад сервера, а не захищене
+розгортання на віддаленому сервері.
 
 #### Rust
 
@@ -368,156 +357,99 @@ cd calculator-server
 cargo init
 ```
 
-### -2- Додайте залежності
+### -2- Додавання залежностей
 
-Тепер, коли проект створений, додамо залежності:
+Тепер, коли проєкт створено, додамо залежності:
 
 #### TypeScript
 
-```sh
-# Якщо ще не встановлено, встановіть TypeScript глобально
-npm install typescript -g
+Використовуйте Node.js 26.14.0 LTS. Установіть розділений SDK, а не застарілий монолітний пакет:
 
-# Встановіть MCP SDK та Zod для валідації схеми
-npm install @modelcontextprotocol/sdk zod
-npm install -D @types/node typescript
+```sh
+npm install @modelcontextprotocol/server@2.4.0 zod@^4.6.7
+npm install --save-dev typescript @types/node
 ```
 
 #### Python
 
 ```sh
-# Створіть віртуальне середовище та встановіть залежності
+# Create a virtual env and install dependencies
 python -m venv venv
 venv\Scripts\activate
-pip install "mcp[cli]"
+pip install "mcp[cli]>=2.3.0,<3"
 ```
+
+У macOS або Linux активуйте середовище за допомогою `source venv/bin/activate`
+замість цього.
 
 #### Java
 
 ```bash
-cd calculator-server
 ./mvnw clean install -DskipTests
 ```
 
 #### Rust
 
 ```sh
-cargo add rmcp --features server,transport-io
+cargo add rmcp@3.12.1 --features server,transport-io
 cargo add serde
 cargo add tokio --features rt-multi-thread
 ```
 
-### -3- Створення файлів проекту
+### -3- Створення файлів проєкту
 
 #### TypeScript
 
-Відкрийте файл *package.json* і замініть вміст наступним, щоб забезпечити збірку та запуск сервера:
-
-```json
-{
-  "name": "calculator-server",
-  "version": "1.0.0",
-  "main": "index.js",
-  "type": "module",
-  "scripts": {
-    "build": "tsc",
-    "start": "npm run build && node ./build/index.js",
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "A simple calculator server using Model Context Protocol",
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.16.0",
-    "zod": "^3.25.76"
-  },
-  "devDependencies": {
-    "@types/node": "^24.0.14",
-    "typescript": "^5.8.3"
-  }
-}
-```
-
-Створіть файл *tsconfig.json* з наступним вмістом:
-
-```json
-{
-  "compilerOptions": {
-    "target": "ES2022",
-    "module": "Node16",
-    "moduleResolution": "Node16",
-    "outDir": "./build",
-    "rootDir": "./src",
-    "strict": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true
-  },
-  "include": ["src/**/*"],
-  "exclude": ["node_modules"]
-}
-```
-
-Створіть каталог для вихідного коду:
-
-```sh
-mkdir src
-touch src/index.ts
-```
+Пакет [рішення](../../../../03-GettingStarted/01-first-server/solution/typescript/package.json) містить відтворюваний файл блокування залежностей і скрипти збірки. Використайте його `tsconfig.json`, створіть `src/index.ts`і виконайте збірку за допомогою `npm run build`.
 
 #### Python
 
-Створіть файл *server.py*
-
-```sh
-touch server.py
-```
+Створіть файл із назвою *server.py* у редакторі.
 
 #### .NET
 
-Встановіть необхідні пакети NuGet:
+Установіть потрібні пакети NuGet (у цьому уроці використовується .NET 10 SDK):
 
 ```sh
-dotnet add package ModelContextProtocol --prerelease
-dotnet add package Microsoft.Extensions.Hosting
+dotnet add package ModelContextProtocol --version 2.4.1
+dotnet add package Microsoft.Extensions.Hosting --version 10.0.15
 ```
 
 #### Java
 
-Для Java Spring Boot проекти структура створюється автоматично.
+У проєктах Java Spring Boot структура проєкту створюється автоматично.
 
 #### Rust
 
-Для Rust файл *src/main.rs* створюється за замовчуванням при виконанні `cargo init`. Відкрийте файл і видаліть стандартний код.
+У Rust файл *src/main.rs* створюється за замовчуванням під час запуску `cargo init`. Відкрийте файл і видаліть стандартний код.
 
 ### -4- Створення коду сервера
 
 #### TypeScript
 
-Створіть файл *index.ts* і додайте наступний код:
+Імпортуйте сучасний сервер і точку входу для обслуговування. Реєстрації розмістіть у фабриці; точка входу додає виявлення, метадані для кожного запиту та поля результату обміну.
 
 ```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
- 
-// Створіть MCP сервер
-const server = new McpServer({
-  name: "Calculator MCP Server",
-  version: "1.0.0"
-});
-```
 
-Тепер у вас є сервер, але він ще мало що робить, давайте це виправимо.
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" });
+  // Add the registrations from the next step here.
+  return server;
+}
+```
 
 #### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
 
-# Створити MCP сервер
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
+
+# Create an MCP server
+mcp = MCPServer("Demo")
 ```
 
 #### .NET
@@ -547,7 +479,7 @@ await builder.Build().RunAsync();
 
 #### Java
 
-Для Java створіть основні компоненти сервера. Спочатку змініть головний клас додатка:
+Для Java створіть основні компоненти сервера. Спочатку змініть головний клас застосунку:
 
 *src/main/java/com/microsoft/mcp/sample/server/McpServerApplication.java*:
 
@@ -575,7 +507,7 @@ public class McpServerApplication {
 }
 ```
 
-Створіть сервіс калькулятора *src/main/java/com/microsoft/mcp/sample/server/service/CalculatorService.java*:
+Створіть службу калькулятора *src/main/java/com/microsoft/mcp/sample/server/service/CalculatorService.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.service;
@@ -721,7 +653,11 @@ public class CalculatorService {
 }
 ```
 
-**Додаткові компоненти для сервісу, готового до продакшену:**
+<details>
+<summary>Додаткові діагностичні компоненти Java</summary>
+
+Ці доповнення не захищають сервер
+для використання у виробничому середовищі; віддалене розгортання потребує додаткових засобів контролю.
 
 Створіть конфігурацію запуску *src/main/java/com/microsoft/mcp/sample/server/config/StartupConfig.java*:
 
@@ -740,7 +676,7 @@ public class StartupConfig {
         return args -> {
             System.out.println("\n" + "=".repeat(60));
             System.out.println("Calculator MCP Server is starting...");
-            System.out.println("SSE endpoint: http://localhost:8080/sse");
+            System.out.println("MCP endpoint (Streamable HTTP): http://localhost:8080/mcp");
             System.out.println("Health check: http://localhost:8080/actuator/health");
             System.out.println("=".repeat(60) + "\n");
         };
@@ -748,7 +684,7 @@ public class StartupConfig {
 }
 ```
 
-Створіть контролер здоров’я *src/main/java/com/microsoft/mcp/sample/server/controller/HealthController.java*:
+Створіть контролер стану працездатності *src/main/java/com/microsoft/mcp/sample/server/controller/HealthController.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.controller;
@@ -774,7 +710,7 @@ public class HealthController {
 }
 ```
 
-Створіть обробник виключень *src/main/java/com/microsoft/mcp/sample/server/exception/GlobalExceptionHandler.java*:
+Створіть обробник винятків *src/main/java/com/microsoft/mcp/sample/server/exception/GlobalExceptionHandler.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.exception;
@@ -804,14 +740,14 @@ public class GlobalExceptionHandler {
             this.message = message;
         }
 
-        // Гетери
+        // Getters
         public String getCode() { return code; }
         public String getMessage() { return message; }
     }
 }
 ```
 
-Створіть кастомний банер *src/main/resources/banner.txt*:
+Створіть власний банер *src/main/resources/banner.txt*:
 
 ```text
 _____      _            _       _             
@@ -829,12 +765,12 @@ Spring Boot MCP Application
 
 #### Rust
 
-Додайте наступний код на початок файлу *src/main.rs*. Це імпортує необхідні бібліотеки і модулі для вашого MCP-сервера.
+Додайте наведений нижче код на початок файлу *src/main.rs* . Він імпортує необхідні бібліотеки та модулі для вашого MCP-сервера.
 
 ```rust
 use rmcp::{
-    handler::server::{router::tool::ToolRouter, tool::Parameters},
-    model::{ServerCapabilities, ServerInfo},
+    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
+    model::{ProtocolVersion, ServerCapabilities, ServerConfig},
     schemars, tool, tool_handler, tool_router,
     transport::stdio,
     ServerHandler, ServiceExt,
@@ -842,7 +778,7 @@ use rmcp::{
 use std::error::Error;
 ```
 
-Сервер калькулятора буде простим і зможе додавати два числа. Створимо структуру для представлення запиту калькулятора.
+Сервер-калькулятор буде простим і зможе додавати два числа. Створімо структуру для представлення запиту до калькулятора.
 
 ```rust
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
@@ -852,7 +788,7 @@ pub struct CalculatorRequest {
 }
 ```
 
-Далі створіть структуру, що представляє сервер калькулятора. Ця структура міститиме роутер інструментів, який використовується для реєстрації інструментів.
+Далі створімо структуру для сервера-калькулятора. У цій структурі зберігатиметься маршрутизатор інструментів, який використовується для їх реєстрації.
 
 ```rust
 #[derive(Debug, Clone)]
@@ -861,7 +797,7 @@ pub struct Calculator {
 }
 ```
 
-Тепер ми можемо реалізувати структуру `Calculator`, створити новий екземпляр сервера та реалізувати обробник сервера для надання інформації про сервер.
+Тепер ми можемо реалізувати `Calculator` структуру, щоб створити новий екземпляр сервера, а також реалізувати обробник сервера, який надаватиме інформацію про нього.
 
 ```rust
 #[tool_router]
@@ -873,19 +809,21 @@ impl Calculator {
     }
 }
 
-#[tool_handler]
+#[tool_handler(router = self.tool_router)]
 impl ServerHandler for Calculator {
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo {
-            instructions: Some("A simple calculator tool".into()),
-            capabilities: ServerCapabilities::builder().enable_tools().build(),
-            ..Default::default()
-        }
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_protocol_version(ProtocolVersion::V_2026_07_28)
+            .with_instructions("A simple calculator tool")
+    }
+
+    fn supported_protocol_versions(&self) -> std::borrow::Cow<'static, [ProtocolVersion]> {
+        std::borrow::Cow::Borrowed(&[ProtocolVersion::V_2026_07_28])
     }
 }
 ```
 
-Нарешті, реалізуємо головну функцію для запуску сервера. Ця функція створить екземпляр структури `Calculator` і запустить сервер через стандартний ввід/вивід.
+Нарешті, потрібно реалізувати головну функцію для запуску сервера. Ця функція створить екземпляр `Calculator` структури та обслуговуватиме запити через стандартне введення/і виведення.
 
 ```rust
 #[tokio::main]
@@ -896,26 +834,29 @@ async fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-Сервер тепер налаштований для надання базової інформації про себе. Далі додамо інструмент для виконання додавання.
+Тепер сервер налаштовано для надання основної інформації про себе. Далі ми додамо інструмент для виконання додавання.
 
-### -5- Додавання інструменту та ресурсу
+### -5- Додавання інструмента й ресурсу
 
-Додайте інструмент і ресурс, додавши наступний код:
+Додайте інструмент і ресурс, додавши наведений нижче код:
 
 #### TypeScript
 
+Усередині фабрики зареєструйте інструмент із повною схемою та шаблон ресурсу:
+
 ```typescript
-server.tool(
-  "add",
-  { a: z.number(), b: z.number() },
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -925,50 +866,32 @@ server.resource(
 );
 ```
 
-Ваш інструмент приймає параметри `a` і `b` і виконує функцію, яка повертає відповідь у форматі:
-
-```typescript
-{
-  contents: [{
-    type: "text", content: "some content"
-  }]
-}
-```
-
-Ваш ресурс доступний за рядком "greeting", приймає параметр `name` і формує подібну відповідь, як інструмент:
-
-```typescript
-{
-  uri: "<href>",
-  text: "a text"
-}
-```
+Результати інструментів містять `content`; результати ресурсів містять `contents`. SDK додає `resultType: "complete"` на межі протоколу.
 
 #### Python
 
 ```python
-# Додати інструмент додавання
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
-
-# Додати динамічний ресурс привітання
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 ```
 
-У наведеному коді ми:
+У наведеному вище коді ми:
 
-- Визначили інструмент `add`, що приймає параметри `a` і `b`, обидва цілі числа.
-- Створили ресурс `greeting`, що приймає параметр `name`.
+- Визначили інструмент `add` який приймає параметри `a` і `b`, обидва цілі числа.
+- Створили ресурс під назвою `greeting` який приймає параметр `name`.
 
 #### .NET
 
-Додайте це у ваш файл Program.cs:
+Додайте це у файл Program.cs:
 
 ```csharp
 [McpServerToolType]
@@ -981,11 +904,11 @@ public static class CalculatorTool
 
 #### Java
 
-Інструменти вже створені на попередньому кроці.
+Інструменти вже створено на попередньому кроці.
 
 #### Rust
 
-Додайте новий інструмент у блок `impl Calculator`:
+Додайте новий інструмент усередині блоку `impl Calculator` :
 
 ```rust
 #[tool(description = "Adds a and b")]
@@ -997,45 +920,38 @@ async fn add(
 }
 ```
 
-### -6- Остаточний код
+### -6- Підсумковий код
 
-Додамо останній код, щоб сервер міг запускатися:
+Додаймо останній код, необхідний для запуску сервера:
 
 #### TypeScript
 
-```typescript
-// Почати отримання повідомлень на stdin і надсилання повідомлень на stdout
-const transport = new StdioServerTransport();
-await server.connect(transport);
-```
-
-Ось повний код:
+Обслуговуйте фабрику замість того, щоб вручну налаштовувати застаріле з’єднання. Завершіть `src/index.ts`:
 
 ```typescript
-// index.ts
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 
-// Створити MCP сервер
+function createServer(): McpServer {
 const server = new McpServer({
-  name: "Calculator MCP Server",
+  name: "Demo",
   version: "1.0.0"
 });
 
-// Додати інструмент додавання
-server.tool(
-  "add",
-  { a: z.number(), b: z.number() },
+// Add an addition tool
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-// Додати ресурс динамічного привітання
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -1044,42 +960,62 @@ server.resource(
   })
 );
 
-// Почати отримувати повідомлення на stdin та відправляти повідомлення на stdout
-const transport = new StdioServerTransport();
-server.connect(transport);
+server.registerPrompt(
+  "review-code",
+  { argsSchema: z.object({ code: z.string() }) },
+  ({ code }) => ({
+    messages: [{
+      role: "user",
+      content: {
+        type: "text",
+        text: `Please review this code:\n\n${code}`
+      }
+    }]
+  })
+);
+
+return server;
+}
+
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
 #### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
-# Створити MCP сервер
-mcp = FastMCP("Demo")
+# Create an MCP server
+mcp = MCPServer("Demo")
 
 
-# Додати інструмент додавання
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
+@mcp.tool()
+def subtract(a: int, b: int) -> int:
+    """Subtract two numbers"""
+    return a - b
 
-# Додати динамічний ресурс привітання
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 
-# Основний блок виконання - це потрібно для запуску сервера
+
+# Main execution block - this is required to run the server
 if __name__ == "__main__":
     mcp.run()
 ```
 
 #### .NET
 
-Створіть файл Program.cs з таким вмістом:
+Створіть файл Program.cs із таким вмістом:
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -1111,7 +1047,7 @@ public static class CalculatorTool
 
 #### Java
 
-Ваш повний головний клас додатка має виглядати так:
+Повний клас головного застосунку має виглядати так:
 
 ```java
 // McpServerApplication.java
@@ -1140,17 +1076,22 @@ public class McpServerApplication {
 
 #### Rust
 
-Остаточний код сервера Rust має виглядати так:
+Підсумковий код сервера на Rust має виглядати так:
 
 ```rust
 use rmcp::{
     ServerHandler, ServiceExt,
-    handler::server::{router::tool::ToolRouter, tool::Parameters},
-    model::{ServerCapabilities, ServerInfo},
+    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
+    model::{ProtocolVersion, ServerCapabilities, ServerConfig},
     schemars, tool, tool_handler, tool_router,
     transport::stdio,
 };
 use std::error::Error;
+
+#[derive(Debug, Clone)]
+pub struct Calculator {
+    tool_router: ToolRouter<Self>,
+}
 
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
 pub struct CalculatorRequest {
@@ -1158,9 +1099,10 @@ pub struct CalculatorRequest {
     pub b: f64,
 }
 
-#[derive(Debug, Clone)]
-pub struct Calculator {
-    tool_router: ToolRouter<Self>,
+impl Default for Calculator {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 #[tool_router]
@@ -1170,7 +1112,7 @@ impl Calculator {
             tool_router: Self::tool_router(),
         }
     }
-    
+
     #[tool(description = "Adds a and b")]
     async fn add(
         &self,
@@ -1180,14 +1122,16 @@ impl Calculator {
     }
 }
 
-#[tool_handler]
+#[tool_handler(router = self.tool_router)]
 impl ServerHandler for Calculator {
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo {
-            instructions: Some("A simple calculator tool".into()),
-            capabilities: ServerCapabilities::builder().enable_tools().build(),
-            ..Default::default()
-        }
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_protocol_version(ProtocolVersion::V_2026_07_28)
+            .with_instructions("A simple calculator tool")
+    }
+
+    fn supported_protocol_versions(&self) -> std::borrow::Cow<'static, [ProtocolVersion]> {
+        std::borrow::Cow::Borrowed(&[ProtocolVersion::V_2026_07_28])
     }
 }
 
@@ -1205,9 +1149,13 @@ async fn main() -> Result<(), Box<dyn Error>> {
 
 #### TypeScript
 
+Зберіть проєкт перед підключенням клієнта:
+
 ```sh
 npm run build
 ```
+
+`npm start` очікує на повідомлення JSON-RPC у stdin. Зазвичай клієнт або Inspector самостійно запускає цей процес.
 
 #### Python
 
@@ -1215,14 +1163,14 @@ npm run build
 mcp run server.py
 ```
 
-> Щоб використовувати MCP Inspector, скористайтесь `mcp dev server.py`, який автоматично запускає Inspector і надає необхідний токен сесії проксі. Якщо використовуєте `mcp run server.py`, потрібно вручну запустити Inspector і налаштувати підключення.
+Сервер очікує на клієнта через stdio. Зупиніть його клавішами Ctrl+C, перш ніж запустити
+Inspector, який запустить власний процес сервера.
 
 #### .NET
 
-Переконайтеся, що ви у директорії вашого проекту:
+З каталогу проєкту:
 
 ```sh
-cd McpCalculatorServer
 dotnet run
 ```
 
@@ -1235,151 +1183,150 @@ java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
 
 #### Rust
 
-Виконайте наступні команди для форматування та запуску сервера:
+Виконайте наведені нижче команди, щоб відформатувати код і запустити сервер:
 
 ```sh
 cargo fmt
 cargo run
 ```
 
-### -8- Запуск через inspector
+### -8- Запуск за допомогою Inspector
 
-Inspector — це чудовий інструмент, який може запускати ваш сервер і дозволяє вам взаємодіяти з ним, щоб перевірити його роботу. Запустимо його:
+Inspector — чудовий інструмент, який може запустити ваш сервер і дати змогу взаємодіяти з ним, щоб перевірити його роботу. Запустімо його:
 
 > [!NOTE]
-> він може виглядати по-іншому в полі "command", оскільки там команда для запуску сервера з вашим конкретним середовищем виконання/
+> у полі "command" це може виглядати інакше, оскільки там указано команду для запуску сервера з вашим конкретним середовищем виконання/
 
 #### TypeScript
 
+Запустіть Inspector 2.18.0 із підтримкою сучасного виявлення:
+
 ```sh
-npx @modelcontextprotocol/inspector node build/index.js
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-або додайте це у ваш *package.json* так: `"inspector": "npx @modelcontextprotocol/inspector node build/index.js"`, а тоді виконайте `npm run inspector`
+Виберіть епоху протоколу **modern** також в інтерфейсі Inspector. Клієнт має явно вказати `2026-07-28`; за замовчуванням клієнт SDK використовує legacy.
 
 #### Python
 
-Python обгортає інструмент Node.js під назвою inspector. Можна викликати цей інструмент так:
+З каталогу, що містить `server.py`, запустіть зафіксовану версію Inspector:
 
 ```sh
-mcp dev server.py
+npx @modelcontextprotocol/inspector@2.18.0 mcp run server.py
 ```
 
-
-Проте він не реалізує всі методи, доступні на інструменті, тому рекомендується запускати інструмент Node.js безпосередньо, як показано нижче:
-
-```sh
-npx @modelcontextprotocol/inspector mcp run server.py
-```
-
-Якщо ви користуєтесь інструментом або IDE, що дозволяє налаштовувати команди та аргументи для запуску скриптів,
-переконайтеся, що в полі `Command` встановлено `python`, а в `Arguments` — `server.py`. Це гарантує правильне виконання скрипта.
+Якщо ви використовуєте інструмент або IDE, де можна налаштувати команди й аргументи для запуску скриптів, 
+обов’язково вкажіть `python` у полі `Command` і `server.py` як `Arguments`. Це забезпечить правильний запуск скрипту.
 
 #### .NET
 
-Переконайтеся, що ви перебуваєте у каталозі вашого проєкту:
+З каталогу проєкту:
 
 ```sh
-cd McpCalculatorServer
-npx @modelcontextprotocol/inspector dotnet run
+npx @modelcontextprotocol/inspector@2.18.0 dotnet run
 ```
 
 #### Java
 
-Переконайтеся, що сервер калькулятора запущений
-Запустіть інспектор:
+Переконайтеся, що сервер-калькулятор запущено, а потім запустіть Inspector:
 
 ```cmd
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
-У веб-інтерфейсі інспектора:
+У вебінтерфейсі Inspector:
 
-1. Виберіть тип транспорту «SSE»
-2. Встановіть URL: `http://localhost:8080/sse`
-3. Натисніть «Connect»
+1. Виберіть "Streamable HTTP" як тип транспорту
+2. Укажіть URL-адресу: `http://127.0.0.1:8080/mcp`
+3. Натисніть "Connect"
 
-![Connect](../../../../translated_images/uk/tool.163d33e3ee307e20.webp)
+На наведеному нижче старому знімку екрана Inspector 0.10.2 показано результат роботи інструмента. На ньому
+показано застарілий транспорт HTTP+SSE, а не поточне налаштування Java, наведене вище.
 
-**Ви тепер підключені до сервера**
-**Секція тестування Java-серверу завершена**
+![Inspector 0.10.2: результат ділення через застарілий HTTP+SSE.](../../../../translated_images/uk/tool.163d33e3ee307e20.webp)
 
-Наступна частина стосується взаємодії з сервером.
+Далі взаємодійте із сервером.
 
-Ви маєте побачити наступний інтерфейс користувача:
+На наступних двох знімках екрана показано Inspector 0.8.0 з іншим сервером stdio.
+На них показано лише стан підключення, а не конфігурацію Java чи
+поточний інтерфейс Inspector.
 
-![Connect](../../../../translated_images/uk/connect.141db0b2bd05f096.webp)
+![Inspector 0.8.0: відключений сервер stdio та кнопка Connect.](../../../../translated_images/uk/connect.141db0b2bd05f096.webp)
 
-1. Підключіться до сервера, натиснувши кнопку Connect
-  Після підключення до сервера ви маєте побачити таке:
+1. Підключіться до сервера. На старому знімку екрана нижче показано зелений індикатор
+   **Connected** .
 
-  ![Connected](../../../../translated_images/uk/connected.73d1e042c24075d3.webp)
+   ![Inspector 0.8.0: підключений сервер stdio та зелений індикатор Connected.](../../../../translated_images/uk/connected.73d1e042c24075d3.webp)
 
-1. Оберіть "Tools" і "listTools", має з’явитись "Add", оберіть "Add" і заповніть параметри.
+1. Виберіть **Tools**, щоб переглянути список інструментів, виберіть `add`і введіть значення параметрів.
 
-  Ви побачите такий результат, тобто результат роботи інструменту "add":
+   На старому знімку екрана з stdio нижче показано результат `add` :
 
-  ![Result of running add](../../../../translated_images/uk/ran-tool.a5a6ee878c1369ec.webp)
+   ![Inspector 0.8.0: вхідні значення 7 і 9 для add та результат 16.](../../../../translated_images/uk/ran-tool.a5a6ee878c1369ec.webp)
 
-Вітаємо, ви створили і запустили свій перший сервер!
+Вітаємо, вам вдалося створити й запустити свій перший сервер!
 
 #### Rust
 
-Щоб запустити сервер Rust з MCP Inspector CLI, скористайтесь такою командою:
+Щоб запустити сервер на Rust за допомогою CLI MCP Inspector, скористайтеся такою командою:
 
 ```sh
-npx @modelcontextprotocol/inspector cargo run --cli --method tools/call --tool-name add --tool-arg a=1 b=2
+npx @modelcontextprotocol/inspector@2.18.0 --cli cargo run --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
 ### Офіційні SDK
 
-MCP надає офіційні SDK для декількох мов:
+Для MCP доступні офіційні SDK для кількох мов програмування:
 
-- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - Підтримується у співпраці з Microsoft
-- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - Підтримується у співпраці з Spring AI
-- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - Офіційна реалізація на TypeScript
-- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - Офіційна реалізація на Python
-- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - Офіційна реалізація на Kotlin
-- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - Підтримується у співпраці з Loopwork AI
-- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - Офіційна реалізація на Rust
+- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) — підтримується у співпраці з Microsoft
+- [SDK для Java](https://github.com/modelcontextprotocol/java-sdk) — підтримується у співпраці зі Spring AI
+- [SDK для TypeScript](https://github.com/modelcontextprotocol/typescript-sdk) — офіційна реалізація для TypeScript
+- [SDK для Python](https://github.com/modelcontextprotocol/python-sdk) — офіційна реалізація для Python
+- [SDK для Kotlin](https://github.com/modelcontextprotocol/kotlin-sdk) — офіційна реалізація для Kotlin
+- [SDK для Swift](https://github.com/modelcontextprotocol/swift-sdk) — підтримується у співпраці з Loopwork AI
+- [SDK для Rust](https://github.com/modelcontextprotocol/rust-sdk) — офіційна реалізація для Rust
 
 ## Основні висновки
 
-- Налаштування середовища розробки MCP просте за допомогою мовних SDK
-- Створення серверів MCP вимагає створення і реєстрації інструментів з чіткими схемами
-- Тестування та відладка важливі для надійних реалізацій MCP
+- Налаштувати середовище розробки MCP просто завдяки SDK для конкретних мов програмування
+- Створення MCP-серверів передбачає створення та реєстрацію інструментів із чіткими схемами
+- Тестування та налагодження необхідні для надійної реалізації MCP
+
+## Перевірте свої знання
+
+Що відбувається, коли клієнт викликає інструмент сервера? Сервер запускає обробник
+інструмента й повертає його результат клієнту. Безпечний обробник має перевіряти
+вхідні дані.
 
 ## Приклади
 
-- [Java Calculator](../samples/java/calculator/README.md)
-- [.NET Calculator](../../../../03-GettingStarted/samples/csharp)
-- [JavaScript Calculator](../samples/javascript/README.md)
-- [TypeScript Calculator](../samples/typescript/README.md)
-- [Python Calculator](../../../../03-GettingStarted/samples/python)
-- [Rust Calculator](../../../../03-GettingStarted/samples/rust)
+- [Калькулятор на Java](../samples/java/calculator/README.md)
+- [Калькулятор на .NET](../../../../03-GettingStarted/samples/csharp)
+- [Калькулятор на JavaScript](../samples/javascript/README.md)
+- [Калькулятор на TypeScript](../samples/typescript/README.md)
+- [Калькулятор на Python](../../../../03-GettingStarted/samples/python)
+- [Калькулятор на Rust](../../../../03-GettingStarted/samples/rust)
 
 ## Завдання
 
-Створіть простий MCP сервер з інструментом на ваш вибір:
+Створіть простий MCP-сервер з інструментом на власний вибір:
 
-1. Реалізуйте інструмент обраною мовою (.NET, Java, Python, TypeScript або Rust).
-2. Визначте вхідні параметри та значення повернення.
-3. Запустіть інспектор, щоб переконатися, що сервер працює правильно.
-4. Протестуйте реалізацію з різними вхідними даними.
+1. Реалізуйте інструмент бажаною мовою програмування (.NET, Java, Python, TypeScript або Rust).
+2. Визначте вхідні параметри та значення, що повертаються.
+3. Запустіть Inspector, щоб переконатися, що сервер працює належним чином.
+4. Перевірте реалізацію на різних вхідних даних.
 
-## Рішення
+## Розв’язання
 
-[Рішення](./solution/README.md)
+[Розв’язання](./solution/README.md)
 
 ## Додаткові ресурси
 
-- [Побудова агентів за допомогою Model Context Protocol в Azure](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
-- [Віддалений MCP з Azure Container Apps (Node.js/TypeScript/JavaScript)](https://learn.microsoft.com/samples/azure-samples/mcp-container-ts/mcp-container-ts/)
-- [.NET OpenAI MCP Agent](https://learn.microsoft.com/samples/azure-samples/openai-mcp-agent-dotnet/openai-mcp-agent-dotnet/)
+- [Створення агентів за допомогою Model Context Protocol в Azure](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
 
 ## Що далі
 
-Наступне: [Початок роботи з MCP клієнтами](../02-client/README.md)
+Далі: [Початок роботи з MCP-клієнтами](../02-client/README.md)
 
 ---
 

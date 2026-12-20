@@ -1,112 +1,140 @@
-Here's a sample demonstrating MCP App
+# MCP App နမူနာကို စတင်လုပ်ဆောင်ပါ
 
-## Install 
+ဤသင်ခန်းစာသည် [MCP specification 2026-07-28 ကို ရည်ညွှန်းထားသည်](https://modelcontextprotocol.io/specification/2026-07-28).
 
-1. *mcp-app* ဖိုလ်ဍာထဲသို့ ချဉ်းကပ်ပါ
-1. `npm install` ကို chạy ပါ၊ ဒါက frontend နဲ့ backend မူလတန်းများကို 설치 လုပ်လိမ့်မည်
+အပြန်အလှန်တုံ့ပြန်နိုင်သော app မျက်နှာပြင်များကို ပံ့ပိုးပေးသည့်
+ကိုက်ညီသော host တစ်ခုအတွက် local MCP server ကို စတင်လုပ်ဆောင်ပါ။
 
-Backend ကုဒ် compile လုပ်နိုင်မလားစစ်ဆေးရန်:
+## သင်ယူရမည့်အချက်များ
+
+server ကို စတင်ပါ၊ host တစ်ခုနှင့် ချိတ်ဆက်ပါ၊ tool ရလဒ်နှင့် ၎င်း၏မျက်နှာပြင်ကို စစ်ဆေးပါ။
+
+## လိုအပ်ချက်များ
+
+ပြီးမြောက်အောင်လုပ်ပါ [MCP Apps သင်ခန်းစာ](../../README.md)၊ Node.js 26.14.0 LTS ကို အသုံးပြုပါ၊ ထို့အပြင်
+repository တစ်ခုလုံးကို clone လုပ်ထားသည့် မိတ္တူမှ စတင်ပါ။ Copilot ပါဝင်သော VS Code သို့မဟုတ်
+ပါဝင်သော basic host နှင့် browser တစ်ခု လိုအပ်ပါမည်။
+
+## ထည့်သွင်းခြင်း
+
+1. သို့ သွားပါ *my-app* ဖိုလ်ဒါ
+1. လုပ်ဆောင်ပါ `npm ci` ပင်ထားသော frontend နှင့် backend dependencies များကို ထည့်သွင်းရန်။
+
+server ကို မစတင်မီ backend declarations နှင့် frontend UI ကို build လုပ်ပါ။
 
 ```sh
-npx tsc --noEmit
+npm run build
 ```
 
-အရာအားလုံးမှန်ကန်ပါက output မထွက်ပါရဲ့။
+build လုပ်ခြင်းဖြင့် backend ကို type-check လုပ်ပြီး UI bundle ကို ရေးသားပေးသည် `dist/mcp-app.html`.
+ထုတ်လုပ်ထားသော output ကို commit မလုပ်ထားပါ။ ပြန်လည် build လုပ်ရန် `npm test` ကို လုပ်ဆောင်ပြီး
+UI ကို ပံ့ပိုးနိုင်သော host မရှိဘဲ server ကို စမ်းသပ်ပါ။
 
-## Run backend
+## Backend ကို လုပ်ဆောင်ပါ
 
-> Windows စက်တစ်လုံးမှာ သင့်မှာ MCP Apps ဖြေရှင်းချက်က `concurrently` library ကို အသုံးပြုတဲ့အတွက် အခြားတစ်ခုကို ရှာဖွေရန်လိုသည်။ MCP App ထဲက *package.json* မှာ ထိုကောက်ခံလိုက်သောလိုင်းမှာ:
+`npm start` လုပ်ဆောင်ခြင်းဖြင့် process နှစ်ခုကို စတင်သည်- Vite က app UI ကို ပြန်လည် build လုပ်ပေးသည် (`mcp-app.html`)
+ပြောင်းလဲမှုများရှိသည့်အခါ၊ `tsx` က server ကို လုပ်ဆောင်ပေးသည် (`main.ts`)။ Script သည်
+Windows တွင်လည်း အလုပ်လုပ်သည်။
 
-    ```json
-    "start": "concurrently \"cross-env NODE_ENV=development INPUT=mcp-app.html vite build --watch\" \"tsx watch main.ts\""
-    ```
+ဤ app တွင် အပိုင်းနှစ်ပိုင်းပါဝင်သည်- backend အပိုင်းနှင့် host အပိုင်း။
 
-ဒီ app ကို နှစ်ပိုင်းဖြင့် ဖွဲ့စည်းထားပါတယ်၊ backend ပိုင်းနဲ့ host ပိုင်း။
-
-Backend ကို အောက်ပါအတိုင်း စတင်ပါ:
+အောက်ပါအတိုင်း ခေါ်ဆို၍ backend ကို စတင်ပါ-
 
 ```sh
 npm start
 ```
 
-ဒီဟာက `http://localhost:3001/mcp` ပေါ်မှာ backend ကို run လုပ်မယ်။
+ဤနည်းဖြင့် backend ကို စတင်သည် `http://127.0.0.1:3001/mcp`။ ၎င်းသည် ဖော်ထုတ်ပေးသည် `get-time`,
+`get-faq`, `play-rps`, `get-app-info`, `simple-click`နှင့် application
+အမည်ရှိ tool ကို `ping` (ဖယ်ရှားပြီးဖြစ်သော protocol ping method မဟုတ်ဘဲ)။ `ping`
+အားလုံးသည် UI resource တစ်ခုသို့ (`ui://...`) ချိတ်ဆက်ထားပြီး host က ပြသပေးသည်။
 
-> သတိပြုပါ၊ သင် Codespace တစ်ခုမှာရှိပါက port visibility ကို public အဖြစ် သတ်မှတ်ရန် လိုတတ်ပါသည်။ https://<name of Codespace>.app.github.dev/mcp မှတဆင့် browser မှာ endpoint ထိရောက်မှုရှိမရှိ စစ်ဆေးပါ။
+နမူနာသည် loopback သာ အသုံးပြုပြီး browser origin များကို ခွင့်ပြုထားသည် `http://127.0.0.1:8080`
+နှင့် `http://localhost:8080`။ forward လုပ်ထားသော port ကို အများပြည်သူသုံးအဖြစ် မဖွင့်ပါနှင့်။ အဝေးမှ
+အသုံးပြုရန် ယုံကြည်စိတ်ချရသော Host/Origin ဆက်တင်များ၊ HTTPS နှင့်
+authentication ကို အတိအလင်းသတ်မှတ်ရန် လိုအပ်သည်။ ဤ local လေ့ကျင့်ခန်းတွင် deployment မပါဝင်ပါ။
 
-## Choice -1 Visual Studio Code မှာ app ကို စမ်းသပ်ရန်
+## ရွေးချယ်စရာ ၁- Visual Studio Code တွင် app ကို စမ်းသပ်ပါ
 
-Visual Studio Code မှာ solution ကို စမ်းသပ်ဖို့ အောက်ပါအတိုင်းလုပ်ပါ:
+backend လုပ်ဆောင်နေစဉ်၊ **Copilot** ကို VS Code session target အဖြစ် ရွေးပါ။
+လုပ်ဆောင်ပါ **MCP: Add Server**, ကို ရွေးချယ်ပါ **HTTP**, ကို ရွေးပြီး ထည့်သွင်းပါ
+`http://127.0.0.1:3001/mcp`။ server ကို အမည်ပေးပါ၊ **Global** >
+**Copilot Global**, ကို ရွေးပြီး ယုံကြည်မှုဆိုင်ရာ အတည်ပြုချက်များရှိပါက စစ်ဆေးပါ။
 
-- `mcp.json` ထဲကို အောက်ပါအတိုင်း server entry ကို ထည့်ပါ:
+server ၏ `get-faq` tool ကို အသုံးပြုရန် Copilot ကို တောင်းဆိုပြီး tool ရလဒ်ကို စစ်ဆေးပါ။
+MCP Apps ကို ပံ့ပိုးသော host သည် သက်ဆိုင်ရာမျက်နှာပြင်ကို ပြသနိုင်သည်။ ဤသည်
+အစောပိုင်း VS Code နမူနာဖြစ်သည်-
 
-    ```json
-    {
-        "servers": {
-            "my-mcp-server-7178eca7": {
-                "url": "http://localhost:3001/mcp",
-                "type": "http"
-            }
-        },
-        "inputs": []
-    }
+![အာမခံဆိုင်ရာ အဖြေနှင့် မေးမြန်းရန်အကွက်ကို ပြသထားသော FAQ မျက်နှာပြင်။](../../../../../../translated_images/my/vscode-ui.f2771dcfce25ca0f.webp)
+
+## ရွေးချယ်စရာ ၂- host တစ်ခုဖြင့် app ကို စမ်းသပ်ပါ
+
+ဤသင်ခန်းစာတွင်
+<https://github.com/modelcontextprotocol/ext-apps> အောက်ရှိ
+[*ext-apps/examples/basic-host*](../../ext-apps/examples/basic-host/README.md).
+မှ basic host မိတ္တူတစ်ခု ပါဝင်သည်။ ၎င်းသည် သီးခြားထည့်သွင်းပြီး build လုပ်နိုင်သောကြောင့် အထက်ပါ repository ကို clone လုပ်ရန် မလိုအပ်ပါ။
+အခြား host များကို စမ်းကြည့်လိုပါက ထို repository တွင် နောက်ထပ် host များ ပါဝင်သည်။
+
+ယခင်အဆင့်မှ backend ကို ဆက်လက်လုပ်ဆောင်ထားပြီး၊ သီးခြား terminal တစ်ခုတွင်-
+
+1. သို့ သွားပါ *03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host*.
+
+1. dependencies များကို ထည့်သွင်းပါ-
+
+    ```sh
+    npm ci
     ```
 
-1. *mcp.json* မှာ "start" ခလုတ်ကို နှိပ်ပါ
-1. Chat ဝင်းဒိုး လိုင်းတစ်ခု ဖွင့်၍ `get-faq` ရိုက်ထည့်ပါ၊ ဒီလိုရလဒ်တစ်ခုကို တွေ့ရမည်-
-
-    ![Visual Studio Code MCP Apps](../../../../../../translated_images/my/vscode-ui.f2771dcfce25ca0f.webp)
-
-## Choice -2- Host ဖြင့် app ကို စမ်းသပ်ပါ
-
-Repo <https://github.com/modelcontextprotocol/ext-apps> တွင် MVP Apps ကို စမ်းသပ်ရန် အသုံးပြုနိုင်သည့် hosts များစွာပါဝင်သည်။
-
-ဒီမှာ သင်အားနှစ်မျိုးရွေးချယ်စရာ ပေးပါမည်-
-
-### ဒေသတွင်းစက်
-
-- Repo မွ clone လုပ်ပြီးနောက် *ext-apps* သို့ ချဉ်းကပ်ပါ။
-
-- မူလတန်းများ 설치 လုပ်ပါ။
-
-   ```sh
-   npm install
-   ```
-
-- ဒေါင်းလုပ် terminal window အသစ်တစ်ခုမှာ *ext-apps/examples/basic-host* ထဲ သွားပါ။
-
-    > သင် Codespace ရှိပါက serve.ts ကို ဝင်ပြီး 27 လိုင်းမှာ http://localhost:3001/mcp ကို သင့် Codespace URL ဖြင့် အစားထိုးပါ၊ ဥပမာ https://psychic-xylophone-657rpjgvxpc5g64-3001.app.github.dev/mcp
-
-- Host အား run ပါ:
+1. host ကို build လုပ်ပြီး စတင်ပါ-
 
     ```sh
     npm start
     ```
 
-    ဒါက host နဲ့ backend ကို ဆက်သွယ်ပြီး app ကို ဒီလိုမြင်ရမှာ ဖြစ်ပါတယ်-
+    ဤနည်းဖြင့် host ကို လုပ်ဆောင်ပေးသည် `http://localhost:8080` (နှင့် ၎င်း၏ sandbox ကို port
+    8081)တွင် လုပ်ဆောင်ပေးသည်။ Browser တွင် ဖွင့်ပါ။ ၎င်းသည် backend သို့ ချိတ်ဆက်သည်
+    `http://127.0.0.1:3001/mcp`။ host တွင် server နှင့် tool ရွေးချယ်စရာများကို ပြသထားသည်-
 
-    ![App running](../../../../../../translated_images/my/mcp-app.50dd20a779bea32f.webp)
+    ![Basic host with get-time selected and a Call Tool button.](../../../../../../translated_images/my/mcp-app.50dd20a779bea32f.webp)
 
-### Codespace
+ပါဝင်သော host သည် `2026-07-28` ကို သတ်မှတ်အသုံးပြုပြီး legacy SSE transport ဖြင့် ထပ်မံကြိုးစားမည်မဟုတ်ပါ။
+Node.js 26.14.0 LTS နှင့် ဤ protocol revision ကို ပံ့ပိုးသော MCP Apps host ကို အသုံးပြုပါ။
+ဤ protocol revision ကို ပံ့ပိုးသော MCP Apps host ကို အသုံးပြုပါ။
 
-Codespace ပတ်ဝန်းကျင်တစ်ခုကို အလုပ်လုပ်စေရန် အနည်းငယ်ပိုထောင့်တည်မှုလိုအပ်ပါတယ်။ Codespace မှတဆင့် host အသုံးပြုလျှင်-
+## App ကို စမ်းသပ်ကြည့်ပါ
 
-- *ext-apps* ဖိုလ်ဒါကို ကြည့်ပြီး *examples/basic-host* သို့ သွားပါ။
-- `npm install` ဖြင့်မူလတန်းများ 설치 လုပ်ပါ
-- `npm start` ဖြင့် host ကို စတင်ပါ။
+အောက်ပါအတိုင်း app ကို စမ်းကြည့်ပါ-
 
-## app ကို စမ်းသပ်ပါ
+- ကို ရွေးပါ **Call Tool** ခလုတ်ကို နှိပ်ပါ `get-time` ကို ရွေးထားသည့်အခါ။ ပြန်ရရှိလာသော
+  အချိန်တံဆိပ်သည် ပြောင်းလဲနိုင်သည်-
 
-အောက်ပါနည်းဖြင့် app ကို စမ်းသပ်ပါ:
+    ![အချိန်တံဆိပ်နှင့် မျက်နှာပြင်အတွက် loading indicator ကို ပြသထားသော tool ရလဒ်။](../../../../../../translated_images/my/tool-result.cfec4814ce8e0146.webp)
 
-- "Call Tool" ခလုတ်ကို ရွေးချယ်ပြီး အောက်ပါအတိုင်း ရလဒ်တွေကို မြင်ရပါလိမ့်မယ်-
+ဆက်မလုပ်မီ tool ရလဒ်နှင့် ပြသထားသော မျက်နှာပြင်ကို စစ်ဆေးပါ။
 
-    ![Tool result](../../../../../../translated_images/my/tool-result.cfec4814ce8e0146.webp)
+## ပြဿနာဖြေရှင်းခြင်း
 
-အဆင်ပြေပါပြီ၊ တစ်ခါတည်း အလုပ်လုပ်နေပါပြီ။
+host ချိတ်ဆက်၍မရပါက backend သည် လုပ်ဆောင်နေဆဲရှိမရှိ စစ်ဆေးပါ
+`http://127.0.0.1:3001/mcp`။ မျက်နှာပြင် မပေါ်လာပါက
+သင့် host သည် MCP Apps ကို ပံ့ပိုးကြောင်း အတည်ပြုပြီး tool ရလဒ်ကို စစ်ဆေးပါ။
+
+## နားလည်မှုကို စစ်ဆေးပါ
+
+local app နမူနာတွင် ထုတ်လုပ်မှုအဆင့် authentication ပါဝင်ပါသလား။ မပါဝင်ပါ။ ၎င်းသည်
+loopback ကို bind လုပ်ထားပြီး အဝေးမှ deployment မလုပ်မီ ထပ်ဆောင်းထိန်းချုပ်မှုများ လိုအပ်သည်။
+
+## အနှစ်ချုပ်
+
+MCP Apps host သည် tool တစ်ခုနှင့် ဆက်စပ်နေသော UI resource ကို ပြသနိုင်သည်။
+
+## နောက်တစ်ဆင့်
+
+ကို ပြန်လည်လေ့လာပါ [basic host](../../ext-apps/examples/basic-host/README.md) app မျက်နှာပြင်များကို ၎င်းက မည်သို့
+ပြသသည်ကို လေ့လာရန်။
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**တရားမဝင်ချက်**:
-ဤစာတမ်းကို AI ဘာသာပြန်ဝန်ဆောင်မှု [Co-op Translator](https://github.com/Azure/co-op-translator) ဖြင့် ဘာသာပြန်ထားသည်။ ကျွန်ုပ်တို့သည် တိကျမှန်ကန်မှုအတွက် ကြိုးပမ်းနေသော်လည်း၊ အလိုအလျောက် ဘာသာပြန်ခြင်းများတွင် အမှားများ သို့မဟုတ် မှန်ကန်မှု မရှိနိုင်ခြင်းများ ပါဝင်နိုင်ကြောင်း သတိပြုပါရန်။ မူရင်းစာတမ်းကို မူရင်းဘာသာဖြင့် ဆက်လက် ယူဆရန် ဦးစားပေးကြည့်ရန် အကြံပြုပါသည်။ အရေးကြီးသောသတင်းအချက်အလက်များအတွက်တော့ လူကိုယ်တိုင် ဘာသာပြန်ခြင်းကို အသုံးပြုရန် ညွှန်ကြားပါသည်။ ဤဘာသာပြန်ချက်ကို အသုံးပြုမှုကြောင့် ဖြစ်ပေါ်လာနိုင်သော ထင်ရှားမှုများ သို့မဟုတ် မှားယွင်းစွာ ဖြေရှင်းမှုများအတွက် ကျွန်ုပ်တို့ မည်သည့်တာဝန်ကိုမှ မယူဆောင်ပါ။
+**ပြောကြားချက်**
+ဤစာတမ်းကို AI ဘာသာပြန်ဝန်ဆောင်မှု [Co-op Translator](https://github.com/Azure/co-op-translator) အသုံးပြု၍ ဘာသာပြန်ထားပါသည်။ ကျွန်ုပ်တို့သည် တိကျမှန်ကန်မှုအတွက် ကြိုးပမ်းနေသော်လည်း၊ စက်ကိရိယာဘာသာပြန်ခြင်းများတွင် အမှားများ သို့မဟုတ် မှားယွင်းချက်များ ပါဝင်နိုင်ကြောင်း သတိပြုပါရန် လိုအပ်ပါသည်။ မူလစာတမ်းကို မူရင်းဘာသာဖြင့်သာ ယုံကြည်စိတ်ချရသော အချက်အလက်အဖြစ် သတ်မှတ်သင့်သည်။ အရေးကြီးသည့် သတင်းအချက်အလက်များအတွက် ပရော်ဖက်ရှင်နယ် လူသားဘာသာပြန်သူဝန်ဆောင်မှုကို အကြံပြုပါသည်။ ဤဘာသာပြန်ချက်ကို အသုံးပြုခြင်းမှ ဖြစ်ပေါ်လာသော နားလည်မှုကွာခြားမှုများ သို့မဟုတ် မမှန်ကန်သော အသုံးပြုမှုများအတွက် ကျွန်ုပ်တို့ တာဝန်မခံပါ။
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

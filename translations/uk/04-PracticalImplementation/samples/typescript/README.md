@@ -1,83 +1,93 @@
-# Приклад
+# Практичний сервер на TypeScript
 
-Це приклад на Typescript для MCP Server
+Цей урок відповідає специфікації [MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Ось приклад створення інструменту:
+Використовуйте Node.js `26.14.0`, `@modelcontextprotocol/server` `2.4.0`, а також Zod
+`4.6.7`. Це один із варіантів у
+[уроці з практичної реалізації](../../README.md), орієнтовно 60–120
+хвилин без урахування налаштування та завантажень. Знайте основи TypeScript та інструментів MCP.
+Ви створите й запустите сервер, перевірите його типізований інструмент і ресурс та
+визначите, які відповіді змодельовано.
+SDK — це бібліотека, яку використовують для створення сервера. Шаблон ресурсу визначає
+адреси зі змінною частиною, а перевірка даних контролює типи аргументів інструмента.
+Події моніторингу — це повідомлення, які програма надсилає, щоб записати, що сталося.
 
-```typescript
-this.mcpServer.tool(
-'completion',
-{
-    model: z.string(),
-    prompt: z.string(),
-    options: z.object({
-        temperature: z.number().optional(),
-        max_tokens: z.number().optional(),
-        stream: z.boolean().optional()
-    }).optional()
-},
-async ({ model, prompt, options }) => {
-    console.log(`Processing completion request for model: ${model}`);
+[src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts) демонструє реєстрацію типізованого інструмента, перевірку даних,
+події моніторингу та `test://{query}` шаблон ресурсу. Результати `demo-model`
+завершення та пошуку змодельовано; облікові дані постачальника не
+потрібні. Параметри завершення не є реальною реалізацією потокового передавання чи
+генерації моделей.
 
-    // Validate model
-    if (!this.models.includes(model)) {
-        throw new Error(`Model ${model} not supported`);
-    }
+## Встановлення, збирання та запуск
 
-    // Emit event for monitoring/metrics
-    this.events.emit('request', { 
-        type: 'completion', 
-        model, 
-        timestamp: new Date() 
-    });
+У цьому каталозі виконайте:
 
-    // In a real implementation, this would call an AI model
-    // Here we just echo back parts of the request with a mock response
-    const response = {
-        id: `mcp-resp-${Date.now()}`,
-        model,
-        text: `This is a response to: ${prompt.substring(0, 30)}...`,
-        usage: {
-        promptTokens: prompt.split(' ').length,
-        completionTokens: 20,
-        totalTokens: prompt.split(' ').length + 20
-        }
-    };
-
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-
-    // Emit completion event
-    this.events.emit('completion', {
-        model,
-        timestamp: new Date()
-    });
-
-    return {
-        content: [
-        {
-            type: 'text',
-            text: JSON.stringify(response)
-        }
-        ]
-    };
-}
-);
-```
-
-## Встановлення
-
-Виконайте наступну команду:
-
-```bash
-npm install
-```
-
-## Запуск
-
-```bash
+```powershell
+npm ci
+npm run build
 npm start
 ```
 
-**Відмова від відповідальності**:  
-Цей документ було перекладено за допомогою сервісу автоматичного перекладу [Co-op Translator](https://github.com/Azure/co-op-translator). Хоча ми прагнемо до точності, будь ласка, майте на увазі, що автоматичні переклади можуть містити помилки або неточності. Оригінальний документ рідною мовою слід вважати авторитетним джерелом. Для критично важливої інформації рекомендується звертатися до професійного людського перекладу. Ми не несемо відповідальності за будь-які непорозуміння або неправильні тлумачення, що виникли внаслідок використання цього перекладу.
+Сервер очікує на клієнта через стандартний потік/виведення (stdio). Він використовує
+`serveStdio` для запуску поточної версії протоколу й відхилення застарілих підключень
+під час встановлення з’єднання. Журнали надсилаються до стандартного потоку помилок (stderr), а не до стандартного потоку виведення (stdout),
+який передає повідомлення протоколу.
+Натисніть Ctrl+C, щоб зупинити його. Щоб перевірити роботу без Inspector, зупиніть його та запустіть
+наведені нижче спільні тести; вони запускають власний сервер.
+
+## Перевірте обидві реалізації на Node
+
+Спільний набір тестів міститься у файлі
+[../javascript/protocol.test.mjs](../../../../../04-PracticalImplementation/samples/javascript/protocol.test.mjs).
+Також установіть залежність клієнта:
+
+```powershell
+Push-Location ..\javascript
+npm ci
+Pop-Location
+npm ci
+npm run build
+npm test
+```
+
+Завдяки виявленню клієнт може дізнатися, що підтримує сервер. Чотири перевірки запускають
+обидва сервери та охоплюють виявлення, операції з інструментами й ресурсами, недійсні моделі
+та непідтримувані версії. Також вони перевіряють
+метадані результату й кешу: метадані кешу описують, чи можна
+зберігати результат і використовувати його повторно.
+Очікуйте чотири успішні тести й жодної помилки. Якщо залежності бракує, перевірте,
+чи `npm ci` успішно виконано в обох каталогах. Якщо збирання відсутнє, повторно запустіть
+`npm run build` у цьому каталозі.
+
+## Перевірте скомпільований сервер
+
+Спершу виконайте [налаштування Inspector CLI](../../README.md#inspector-cli-setup) :
+
+```powershell
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
+```
+
+У прикладі немає HTTP-слухача чи реалізації OAuth. OAuth — це
+система надання доступу до сервісів. Не виставляйте цей транспорт підпроцесу
+як віддалений сервіс без автентифікації.
+
+## Перевірте й продовжте
+
+Знайдіть типізовану `completion` реєстрацію у файлі [src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts).
+Що він повертає, не звертаючись до моделі?
+
+Сервер використовує типізовану реєстрацію інструментів і перевіряє вхідні дані. Його результати завершення
+та ресурсу змодельовано; до постачальника звернення не відбувається. Поверніться до
+[практичного завдання уроку](../../README.md#exercise) або спробуйте
+[розбиття на сторінки](../../pagination/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Відмова від відповідальності**:
+Цей документ було перекладено за допомогою сервісу штучного інтелекту для перекладу [Co-op Translator](https://github.com/Azure/co-op-translator). Хоча ми прагнемо до точності, будь ласка, майте на увазі, що автоматичні переклади можуть містити помилки або неточності. Оригінальний документ рідною мовою слід вважати авторитетним джерелом. Для критично важливої інформації рекомендується професійний людський переклад. Ми не несемо відповідальності за будь-які непорозуміння або неправильні тлумачення, що виникли внаслідок використання цього перекладу.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

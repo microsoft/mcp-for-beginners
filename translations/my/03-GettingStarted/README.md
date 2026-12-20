@@ -1,120 +1,139 @@
-## စတင်ခြင်း  
+# စတင်လေ့လာခြင်း
 
-[![Build Your First MCP Server](../../../translated_images/my/04.0ea920069efd979a.webp)](https://youtu.be/sNDZO9N4m9Y)
+ဤသင်ခန်းစာသည် [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-_(ဤသင်ခန်းစာရုပ်သံကိုကြည့်ရန် အပေါ်ဖော်ပြထားသော ပုံကိုနှိပ်ပါ)_
+[![သင်၏ ပထမဆုံး MCP ဆာဗာကို တည်ဆောက်ခြင်း](../../../translated_images/my/04.0ea920069efd979a.webp)](https://youtu.be/sNDZO9N4m9Y)
 
-ဤပိုင်းတွင် သင်ခန်းစာများစွာပါဝင်သည်။
+_(ဤသင်ခန်းစာ၏ ဗီဒီယိုကို ကြည့်ရန် အပေါ်ရှိပုံကို နှိပ်ပါ)_
 
-- **1 သင့်ပထမဆုံး server**, ဤပထမဆုံးသင်ခန်းစာတွင် သင့်ပထမဆုံး server ကိုဖန်တီးပြီး inspector ကိရိယာဖြင့် စစ်ဆေးနည်းကို သင်ယူပါမည်။ ၎င်းသည် သင့် server ကို စမ်းသပ်ပြီး အမှားရှာဖွေရန် အကောင်းဆုံးနည်းလမ်းဖြစ်သည်။ [သင်ခန်းစာသို့](01-first-server/README.md)
+## သင်ယူမှုလမ်းကြောင်း
 
-- **2 Client**, ဤသင်ခန်းစာတွင် သင့် server နှင့် ချိတ်ဆက်နိုင်သော client ရေးသားနည်းကို သင်ယူပါမည်။ [သင်ခန်းစာသို့](02-client/README.md)
+ဦးစွာ ပြီးမြောက်အောင်လုပ်ပါ [အခြေခံသဘောတရားများ](../01-CoreConcepts/README.md)။ ထို့နောက် ဤ
+သင်ခန်းစာများကို အစဉ်လိုက် လေ့လာပါ။ **ဆာဗာ** သည် ကိရိယာများ သို့မဟုတ် ဒေတာများကို ပံ့ပိုးပေးပြီး၊ **client** က ချိတ်ဆက်သည်
+။ ကြီးမားသော ဘာသာစကားမော်ဒယ် (LLM) သည် ပထမသင်ခန်းစာနှစ်ခုအတွက် မဖြစ်မနေ မလိုအပ်ပါ။
+Stdio ဆိုသည်မှာ standard input နှင့် output ကို ဆိုလိုသည်။ Host တစ်ခုက ဒေသတွင်းဆာဗာလုပ်ငန်းစဉ်တစ်ခုနှင့်
+မက်ဆေ့ချ်များ ဖလှယ်ရန် အသုံးပြုသည့် stream များဖြစ်သည်။
 
-- **3 LLM ပါသော Client**, client ကို နောက်ထပ်ကောင်းမွန်စေရန် LLM ထည့်သွင်းကာ server နှင့် "ညှိနှိုင်း" ပြုလုပ်နိုင်စေရန်နည်းလမ်းဖြစ်သည်။ [သင်ခန်းစာသို့](03-llm-client/README.md)
+1. [သင်၏ ပထမဆုံးဆာဗာကို တည်ဆောက်ပါ](01-first-server/README.md).
+2. [Client တစ်ခု ဖန်တီးပါ](02-client/README.md).
+3. [သင်၏ client တွင် LLM တစ်ခု ထည့်ပါ](03-llm-client/README.md).
+4. [Visual Studio Code တွင် ဆာဗာတစ်ခုကို အသုံးပြုပါ](04-vscode/README.md).
+5. [ဒေသတွင်း stdio သယ်ယူပို့ဆောင်ရေးကို အသုံးပြုပါ](05-stdio-server/README.md).
+6. [Streamable HTTP ကို အသုံးပြုပါ](06-http-streaming/README.md).
+7. [ဆာဗာတစ်ခုကို စစ်ဆေးပြီး အမှားရှာပါ](13-mcp-inspector/README.md).
 
-- **4 Visual Studio Code တွင် GitHub Copilot Agent အဖွဲ့အဖြစ် server အသုံးပြုခြင်း**။ ဤနေရာတွင် MCP Server ကို Visual Studio Code အတွင်းမှ ရရှိထားသည့်နည်းလမ်းဖြစ်သည်။ [သင်ခန်းစာသို့](04-vscode/README.md)
+ထို့နောက် [MCP လုံခြုံရေး](../02-Security/README.md)ကို လေ့လာပြီး၊ ထို့နောက်
+[ရိုးရှင်းသော အထောက်အထားစစ်ဆေးခြင်း](11-simple-auth/README.md),
+[OAuth](../05-AdvancedTopics/mcp-oauth2-demo/README.md)နှင့်
+[Microsoft Entra လုံခြုံရေး](../05-AdvancedTopics/mcp-security-entra/README.md).
+သို့ ပြန်လာပြီး [စမ်းသပ်ခြင်း](08-testing/README.md) နှင့်
+[ဖြန့်ချိခြင်း](09-deployment/README.md)ကို လုပ်ဆောင်ကာ၊ ထို့နောက်
+[လက်တွေ့အကောင်အထည်ဖော်မှု](../04-PracticalImplementation/README.md).
 
-- **5 stdio Transport Server** stdio ပေးပို့မှုသည် MCP server-client များအတွက် တိုက်ရိုက် ထိန်းသိမ်းမှုဖြစ်ပြီး လုံခြုံသော subprocess-based ဆက်သွယ်မှုနှင့် process isolation ပါဝင်သည်။ [သင်ခန်းစာသို့](05-stdio-server/README.md)
+### ရွေးချယ်နိုင်သော လမ်းကြောင်းများ
 
-- **6 MCP ဖြင့် HTTP Streaming (Streamable HTTP)**. [MCP Specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http) တွင် ဖော်ပြထားသော စံပြ ပို့ဆောင်မှုနည်းလမ်းနှင့် လွန်ခဲ့သော session-based implementation အားလေ့လာနိုင်သည်။ [သင်ခန်းစာသို့](06-http-streaming/README.md)
-	
-	
-	
+လေ့လာကြည့်ပါ [Microsoft Foundry Toolkit](07-aitk/README.md) သို့မဟုတ်
+[အခြား MCP host များ](12-mcp-hosts/README.md) ဒေသတွင်းဆာဗာတစ်ခုကို လည်ပတ်နိုင်ပြီးနောက်။
+အခြေခံလမ်းကြောင်းပြီးလျှင် [အဆင့်မြင့် ဆာဗာအသုံးပြုမှု](10-advanced/README.md),
+[stateless တောင်းဆိုမှုများနှင့် အတိအလင်း သတ်မှတ်ထားသော handle များ](17-stateless-core/README.md),
+[အကြိမ်များစွာ အသွားအပြန်လုပ်ရသော အသုံးပြုသူထည့်သွင်းချက်](18-multi-round-trip/README.md) (ပါဝင်သည့်
+URL mode- အထောက်အထားများကို မဖော်ပြဘဲ browser တွင် မေးမြန်းပါ),
+[စာရင်းသွင်းမှုများနှင့် ပြောင်းလဲမှုဖြစ်ရပ်များ](19-subscriptions/README.md),
+[November peer တစ်ခုကို ရွှေ့ပြောင်းပြီး မည်သည့် protocol ကို အသုံးပြုခဲ့ကြောင်း သက်သေပြပါ](20-migrate-legacy-peer/README.md)သို့မဟုတ်
+[MCP Apps](15-mcp-apps/README.md)ကို စမ်းကြည့်ပါ။ ၎င်းတို့သည် စတင်လေ့လာသူများအတွက် လမ်းကြောင်းထက် ပိုမိုအဆင့်မြင့်သည်။
 
-- **7 VSCode အတွက် AI Toolkit အသုံးပြုခြင်း** MCP Clients နှင့် Servers များကို စမ်းသပ်နှင့် စိစစ်ရန် [သင်ခန်းစာသို့](07-aitk/README.md)
+သီးခြား Sampling သရုပ်ပြမှုများကို ဖယ်ရှားထားသည်။
+[သင်ခန်းစာ 3.14 ကို မည်သည့်နေရာသို့ ရွှေ့ထားသည်ကို ကြည့်ပါ](14-sampling/README.md)။ 3.18 တွင် အသုံးပြုသူကို မေးမြန်းပါ၊ သို့မဟုတ်
+5.6 တွင် မော်ဒယ်ကို တိုက်ရိုက်ခေါ်ပါ။
 
-- **8 စမ်းသပ်ခြင်း**. server နှင့် client များကို မတူညီသောနည်းလမ်းများဖြင့် စမ်းသပ်နည်းကို အဓိကထားသည်။ [သင်ခန်းစာသို့](08-testing/README.md)
+**ရွေးချယ်နိုင်သည် – cloud လိုအပ်သည်:** [Foundry Toolbox ဆိုတာ ဘာလဲ။](16-foundry-toolbox/README.md)
+သည် Microsoft Foundry toolbox တစ်ခုအတွင်းရှိ ကိရိယာများကို စာရင်းပြုစုထားသည်။ ၎င်းအတွက် Azure (အခပေးရင်းမြစ်များ)
+လိုအပ်ပြီး အခမဲ့ စတင်လေ့လာသူများအတွက် သင်ခန်းစာလမ်းကြောင်းတွင် မပါဝင်ပါ။
 
-- **9 တပ်ဆင်ခြင်း**. MCP ဖြေရှင်းချက်များကို တပ်ဆင်ခြင်းနည်းလမ်းများကို လေ့လာပါမည်။ [သင်ခန်းစာသို့](09-deployment/README.md)
+Model Context Protocol (MCP) သည် အပလီကေးရှင်းများက LLM များထံသို့ context ပေးပို့ပုံကို စံသတ်မှတ်ပေးသော ဖွင့်လှစ်ထားသည့် protocol တစ်ခုဖြစ်သည်။ MCP ကို AI အပလီကေးရှင်းများအတွက် USB-C ပေါက်တစ်ခုကဲ့သို့ သဘောထားပါ—AI မော်ဒယ်များကို မတူညီသော ဒေတာရင်းမြစ်များနှင့် ကိရိယာများထံ ချိတ်ဆက်ရန် စံသတ်မှတ်ထားသော နည်းလမ်းကို ပံ့ပိုးပေးသည်။
 
-- **10 Server အသုံးပြုမှု အဆင့်မြင့်**. server အသုံးပြုမှု အဆင့်မြင့်နည်းလမ်းများကိုလေ့ကျင့်ပါမည်။ [သင်ခန်းစာသို့](./10-advanced/README.md)
+## သင်ယူမှုရည်မှန်းချက်များ
 
-- **11 Auth**. အခြေခံ auth မှ JWT နှင့် RBAC အသုံးပြုမှု အထိ auth ဖြည့်သွင်းနည်းကို လေ့လာပါ။ အဆင့်မြင့်ခေါင်းစဉ်များနှင့် လုံခြုံရေးပိုင်း အကြံပြုချက်များကို ဤနေရာမှ စတင်ပြီး လေ့လာရန် အကြံပြုသည်။ [သင်ခန်းစာသို့](./11-simple-auth/README.md)
+ဤသင်ခန်းစာပြီးဆုံးချိန်တွင် သင်သည် အောက်ပါတို့ကို လုပ်ဆောင်နိုင်မည်ဖြစ်သည်-
 
-- **12 MCP Hosts**. Claude Desktop, Cursor, Cline, နှင့် Windsurf အပါအဝင် လူကြိုက်များသော MCP host client များကို တပ်ဆင်အသုံးပြုပြီး ပို့ဆောင်မှုအမျိုးအစားများနှင့် ပြဿနာရှာဖွေရေးနည်းများကို လေ့လာပါ။ [သင်ခန်းစာသို့](../../../03-GettingStarted/12-mcp-hosts/README.md)
+- C တွင် MCP အတွက် ဖွံ့ဖြိုးရေးပတ်ဝန်းကျင်များကို စီစဉ်သတ်မှတ်ခြင်း#, Java၊ Python၊ TypeScript နှင့် JavaScript
+- စိတ်ကြိုက်လုပ်ဆောင်ချက်များပါသော အခြေခံ MCP ဆာဗာများကို တည်ဆောက်ပြီး ဖြန့်ချိခြင်း (resources၊ prompts နှင့် tools)
+- MCP ဆာဗာများနှင့် ချိတ်ဆက်သော host အပလီကေးရှင်းများကို ဖန်တီးခြင်း
+- MCP အကောင်အထည်ဖော်မှုများကို စမ်းသပ်ပြီး အမှားရှာခြင်း
+- တပ်ဆင်မှုတွင် တွေ့ရလေ့ရှိသော အခက်အခဲများနှင့် ၎င်းတို့၏ ဖြေရှင်းနည်းများကို နားလည်ခြင်း
+- သင်၏ MCP အကောင်အထည်ဖော်မှုများကို လူသုံးများသော LLM ဝန်ဆောင်မှုများနှင့် ချိတ်ဆက်ခြင်း
 
-- **13 MCP Inspector**. MCP inspector ကိရိယာဖြင့် သင့် MCP servers များကို ကျယ်ပြန့်စွာ စမ်းသပ်နှင့် အမှားရှာဖွေရန်အတွက် လေ့ကျင့်ပါ။ ကိရိယာ၊ အရင်းအမြစ်များ နှင့် protocol message များကို လေ့လာပါ။ [သင်ခန်းစာသို့](./13-mcp-inspector/README.md)
+## သင်၏ MCP ပတ်ဝန်းကျင်ကို စီစဉ်သတ်မှတ်ခြင်း
 
-- **14 Sampling**. `2025-11-25` သက်တမ်းကုန်သည့် legacy Sampling primitive နှင့် များ ပြောင်းရွှေ့ခြင်း အတွက် လုပ်ငန်းစဉ်အသစ်များကို သင်ယူပါ။ Sampling သည် MCP `2026-07-28` တွင် ရုပ်သိမ်းထားသည်။ [သင်ခန်းစာသို့](./14-sampling/README.md)
-	
-	
-
-- **15 MCP Apps**. UI ညွှန်ကြားချက်များဖြင့် တုံ့ပြန်သော MCP Servers ဖန်တီးပါ။ [သင်ခန်းစာသို့](./15-mcp-apps/README.md)
-
-Model Context Protocol (MCP) သည် application များအနေဖြင့် LLM များကို context ပေးပို့ရန် စံနမူနာ protocol တစ်ခုဖြစ်သည်။ MCP ကို AI application များအတွက် USB-C port တစ်ခုလို့ ထင်ပါ။ ၎င်းသည် AI မော်ဒယ်များကို မတူညီသော ဒေတာများနှင့် ကိရိယာများထဲသို့ ချိတ်ဆက်ပေးသည်။
-
-## သင်ယူရမည့် ရည်မှန်းချက်များ
-
-ဤသင်ခန်းစာ အပြီးတွင် သင် အောက်ပါအရာများကို ပြုလုပ်နိုင်မည်ဖြစ်သည်။
-
-- MCP အတွက် C#, Java, Python, TypeScript, နှင့် JavaScript ဖြင့် ဖွံ့ဖြိုးရေးပတ်ဝန်းကျင်များ တပ်ဆင်ခြင်း
-- ရိုးရှင်းသည့် custom features (resources, prompts, tools) ဖြင့် MCP server များ တည်ဆောက်ပြီး တပ်ဆင်ခြင်း
-- MCP servers နှင့် ချိတ်ဆက်သည့် host application များ ဖန်တီးခြင်း
-- MCP အသုံးပြုမှုများ စမ်းသပ်ပြီး အမှားရှာဖွေခြင်း
-- ပုံမှန် တပ်ဆင်မှု အခြေအနေများနှင့် ဖြေရှင်းနည်းများကို နားလည်ခြင်း
-- လူကြိုက်များသော LLM လုပ်ငန်းများနှင့် MCP implementation များ ချိတ်ဆက်ခြင်း
-
-## သင့် MCP ပတ်ဝန်းကျင် တပ်ဆင်ခြင်း
-
-MCP နှင့်အလုပ်လုပ်ရန်မတိုင်မီ ဖွံ့ဖြိုးရေးပတ်ဝန်းကျင်ကို အဆင်သင့်ပြင်ဆင်ထားပြီး အခြေခံ workflow ကို နားလည်ထားခြင်း အရေးကြီးပါသည်။ ဤပိုင်းတွင် MCP အခြေခံ စတင်တပ်ဆင်ခြင်း လမ်းညွှန်သွားမည်။
+MCP ကို စတင်အသုံးမပြုမီ သင်၏ ဖွံ့ဖြိုးရေးပတ်ဝန်းကျင်ကို ပြင်ဆင်ပြီး အခြေခံလုပ်ငန်းစဉ်ကို နားလည်ထားရန် အရေးကြီးသည်။ ဤအပိုင်းတွင် MCP ကို ချောမွေ့စွာ စတင်နိုင်ရန် ကနဦး စီစဉ်သတ်မှတ်မှု အဆင့်များကို လမ်းညွှန်ပေးမည်။
 
 ### လိုအပ်ချက်များ
 
-MCP ဖွံ့ဖြိုးရေးထဲကို ဝင်မည်မတိုင်မီ အောက်ပါအရာများကို ထည့်သွင်းစဉ်းစားပါ။
+MCP ဖွံ့ဖြိုးရေးကို မစတင်မီ အောက်ပါတို့ ရှိကြောင်း သေချာပါစေ-
 
-- **ဖွံ့ဖြိုးရေးပတ်ဝန်းကျင်**: သင်ရွေးချယ်ထားသည့် ဘာသာစကား(C#, Java, Python, TypeScript, သို့မဟုတ် JavaScript)
-- **IDE/Editor**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm, သို့မဟုတ် ဤကာလအတွက်အသုံးပြုသော စာရေးကိရိယာ မည်သည့်မျိုး
-- **Package Managers**: NuGet, Maven/Gradle, pip, သို့မဟုတ် npm/yarn
-- **API Keys**: သင့် host applications တွင် အသုံးပြုရန် ရည်မှန်းထားသော AI ဝန်ဆောင်မှုများအတွက်
+- **ဖွံ့ဖြိုးရေးပတ်ဝန်းကျင်**: သင်ရွေးချယ်ထားသော ဘာသာစကားအတွက် (C#, Java၊ Python၊ TypeScript သို့မဟုတ် JavaScript)
+- **IDE/တည်းဖြတ်ကိရိယာ**: Visual Studio၊ Visual Studio Code၊ IntelliJ၊ Eclipse၊ PyCharm သို့မဟုတ် ခေတ်မီကုဒ်တည်းဖြတ်ကိရိယာ တစ်ခုခု
+- **Package မန်နေဂျာများ**: NuGet၊ Maven/Gradle၊ pip သို့မဟုတ် npm/yarn
+- **API keys**: ပြင်ပ AI ဝန်ဆောင်မှုတစ်ခုကို ခေါ်သုံးသည့် ဥပမာများအတွက်သာ လိုအပ်သည်။ ပထမ
+  ဒေသတွင်းဆာဗာနှင့် client အတွက် မလိုအပ်ပါ။ Keys များကို source control ထဲ မထည့်ပါနှင့်။
 
 
 ### တရားဝင် SDK များ
 
-လာမည့်အခန်းများတွင် Python, TypeScript, Java နှင့် .NET အသုံးပြု၍ ဖန်တီးထားသော ဖြေရှင်းချက်များကို တွေ့မြင်ရမည်။ အောက်တွင် တရားဝင် SDK များကို ဖော်ပြပါသည်။
+လာမည့်အခန်းများတွင် Python၊ TypeScript၊
+Java နှင့် .NET ကို အသုံးပြု၍ တည်ဆောက်ထားသော ဖြေရှင်းနည်းများကို တွေ့ရမည်။ ဤတွင် တရားဝင် SDK များကို ဖော်ပြထားသည်။
 
-
-MCP `2026-07-28` အတွက် SDK အထောက်အပံ့သည် ဘာသာစကားအလိုက် တစ်ခုချင်း စတင်လျက်ရှိသည်။
-ဥပမာကို လည်ပတ်ရန်မတိုင်မီ၊ ၎င်း၏ package version နှင့် SDK ထုတ်ပြန်ချက်မှတ်တမ်းများကို စစ်ဆေးပါ။
-
+MCP အတွက် SDK ပံ့ပိုးမှု `2026-07-28` သည် ဘာသာစကားတစ်ခုချင်းစီအလိုက် သီးခြားစီ စတင်ဖြန့်ချိနေသည်။
+ဥပမာတစ်ခုကို မလုပ်ဆောင်မီ ၎င်း၏ package ဗားရှင်းနှင့် SDK ၏ ထုတ်ဝေမှုမှတ်တမ်းများတွင်
+ပံ့ပိုးထားသော protocol ပြင်ဆင်မှုများကို စစ်ဆေးပါ။
 [တရားဝင် SDK စာရင်း](https://modelcontextprotocol.io/docs/sdk):
 - [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - Microsoft နှင့် ပူးပေါင်းထိန်းသိမ်းထားသည်
 - [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - Spring AI နှင့် ပူးပေါင်းထိန်းသိမ်းထားသည်
-- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - တရားဝင် TypeScript implementation
-- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - တရားဝင် Python implementation (FastMCP)
-- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - တရားဝင် Kotlin implementation
+- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - တရားဝင် TypeScript အကောင်အထည်ဖော်မှု
+- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - တရားဝင် Python အကောင်အထည်ဖော်မှု (`MCPServer`, ဟုခေါ်ပြီး `FastMCP` SDK 2.x မတိုင်မီက)
+- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - တရားဝင် Kotlin အကောင်အထည်ဖော်မှု
 - [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - Loopwork AI နှင့် ပူးပေါင်းထိန်းသိမ်းထားသည်
-- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - တရားဝင် Rust implementation
-- [Go SDK](https://github.com/modelcontextprotocol/go-sdk) - တရားဝင် Go implementation
+- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - တရားဝင် Rust အကောင်အထည်ဖော်မှု
+- [Go SDK](https://github.com/modelcontextprotocol/go-sdk) - တရားဝင် Go အကောင်အထည်ဖော်မှု
 
-## အဓိက သင်ယူချက်များ
+## သင်နားလည်မှုကို စစ်ဆေးပါ
 
-- MCP ဖွံ့ဖြိုးရေးပတ်ဝန်းကျင် တပ်ဆင်ခြင်းမှာ ဘာသာစကားအလိုက် SDK များဖြင့် လွယ်ကူသည်
-- MCP servers တည်ဆောက်ရာတွင် မျက်မှောက် schema ဖော်ပြခြင်းနှင့် ကိရိယာများထည့်သွင်းခြင်းလိုအပ်သည်
-- MCP clients များသည် server များနှင့် မော်ဒယ်များကို ချိတ်ဆက်ပြီး စွမ်းဆောင်ရည်များပိုမို အသုံးချသည်
-- စမ်းသပ်ခြင်းနှင့် အမှားရှာဖွေရေးသည် MCP implementation များအတွက် အရေးကြီးသည်
-- တပ်ဆင်သည့် နည်းလမ်းများအအလယ်အလတ်မှ ကြိုးမဲ့ဖြန့်ဖြူးမှုအထိ ရွေးချယ်နိုင်သည်
+1. MCP client နှင့် MCP server တို့၏ ကွာခြားချက်မှာ အဘယ်နည်း။
+2. ဒေသတွင်းဆာဗာတစ်ခုကို subprocess အဖြစ် မည်သည့် transport က စတင်ပေးသနည်း။
+3. ဆာဗာတစ်ခုကို အခြားအသုံးပြုသူများထံ ဖွင့်မပေးမီ မည်သည့်အရာကို လေ့လာသင့်သနည်း။
 
-## လေ့ကျင့်ခြင်း
+MCP client သည် ဆာဗာတစ်ခုနှင့် ချိတ်ဆက်ပြီး၊ ထိုဆာဗာက tools ကဲ့သို့သော စွမ်းဆောင်ရည်များကို ပံ့ပိုးပေးသည်။
+stdio transport သည် ဒေသတွင်း subprocess တစ်ခုကို အသုံးပြုသည်။ ဆာဗာတစ်ခုကို
+အခြားသူများ အသုံးပြုနိုင်အောင် မပြုလုပ်မီ လုံခြုံရေးအပိုင်းကို လေ့လာပါ။
 
-ဤပိုင်းရှိ အခန်းခေါင်းစဉ်အားလုံးတွင် မြင်တွေ့ရမည့် လေ့ကျင့်ခန်းများနှင့်ကိုက်ညီသည့် နမူနာများရှိသည်။ အပိုင်းတစ်ခုစီတွင်လည်း မိမိ၏ လေ့ကျင့်ခန်းများနှင့် အပ်ဆုံးများ ပါရှိသည်။
+## အဓိက မှတ်သားစရာများ
 
-- [Java Calculator](./samples/java/calculator/README.md)
-- [.NET Calculator](../../../03-GettingStarted/samples/csharp)
-- [JavaScript Calculator](./samples/javascript/README.md)
-- [TypeScript Calculator](./samples/typescript/README.md)
-- [Python Calculator](../../../03-GettingStarted/samples/python)
+- ဘာသာစကားအလိုက် SDK များဖြင့် MCP ဖွံ့ဖြိုးရေးပတ်ဝန်းကျင်ကို လွယ်ကူစွာ စီစဉ်သတ်မှတ်နိုင်သည်
+- MCP ဆာဗာများ တည်ဆောက်ရာတွင် ရှင်းလင်းသော schema များဖြင့် tools များကို ဖန်တီးမှတ်ပုံတင်ရသည်
+- MCP client များသည် တိုးချဲ့လုပ်ဆောင်နိုင်စွမ်းများကို အသုံးချရန် ဆာဗာများနှင့် မော်ဒယ်များထံ ချိတ်ဆက်သည်
+- ယုံကြည်စိတ်ချရသော MCP အကောင်အထည်ဖော်မှုများအတွက် စမ်းသပ်ခြင်းနှင့် အမှားရှာခြင်းသည် မရှိမဖြစ်လိုအပ်သည်
+- ဖြန့်ချိမှုရွေးချယ်စရာများသည် ဒေသတွင်းဖွံ့ဖြိုးရေးမှ cloud အခြေပြုဖြေရှင်းနည်းများအထိ ပါဝင်သည်
 
-## အပိုဆောင်း သတင်းအချက်အလက်များ
+## လက်တွေ့လေ့ကျင့်ခြင်း
 
-- [Azure တွင် Model Context Protocol ဖြင့် Agent များတည်ဆောက်ခြင်း](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
-- [Node.js/TypeScript/JavaScript ဖြင့် Azure Container Apps မှ Remote MCP](https://learn.microsoft.com/samples/azure-samples/mcp-container-ts/mcp-container-ts/)
-- [.NET OpenAI MCP Agent](https://learn.microsoft.com/samples/azure-samples/openai-mcp-agent-dotnet/openai-mcp-agent-dotnet/)
+ဤအပိုင်းရှိ အခန်းအားလုံးတွင် တွေ့ရမည့် လေ့ကျင့်ခန်းများကို ဖြည့်စွက်ပေးသည့် နမူနာများကို ကျွန်ုပ်တို့ စုစည်းထားသည်။ ထို့အပြင် အခန်းတိုင်းတွင် ကိုယ်ပိုင်လေ့ကျင့်ခန်းများနှင့် တာဝန်များလည်း ပါရှိသည်
+
+- [Java ဂဏန်းတွက်စက်](./samples/java/calculator/README.md)
+- [.NET ဂဏန်းတွက်စက်](./samples/csharp/README.md)
+- [JavaScript ဂဏန်းတွက်စက်](./samples/javascript/README.md)
+- [TypeScript ဂဏန်းတွက်စက်](./samples/typescript/README.md)
+- [Python ဂဏန်းတွက်စက်](./samples/python/README.md)
+
+## ထပ်ဆောင်းရင်းမြစ်များ
+
+- [Azure တွင် Model Context Protocol ကို အသုံးပြု၍ Agent များ တည်ဆောက်ပါ](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
 
 ## နောက်တစ်ဆင့်
 
-ပထမဆုံးသင်ခန်းစာဖြင့် စတင်ပါ: [သင့် ပထမ MCP Server ဖန်တီးခြင်း](01-first-server/README.md)
+ပထမသင်ခန်းစာဖြင့် စတင်ပါ- [သင်၏ ပထမဆုံး MCP ဆာဗာကို ဖန်တီးခြင်း](01-first-server/README.md)
 
-ဤအပိုင်းအဆုံးသ reached ၏နောက်တွင်: [Module 4: Practical Implementation](../04-PracticalImplementation/README.md) သို့ ဆက်လက်ဆောင်ရွက်ပါ။
+Inspector ပြီးနောက်၊
+[သင်၏ သင်ယူမှုလမ်းကြောင်း](#your-learning-path) ရှိ လုံခြုံရေးနှင့် စမ်းသပ်မှုအဆင့်များကို လိုက်နာပြီးမှ Module 4 သို့ ဆက်လက်သွားပါ။
 
 ---
 

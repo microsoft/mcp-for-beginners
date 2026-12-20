@@ -1,465 +1,234 @@
-# Пагінація та великі набори результатів у MCP
+# Пагінація та великі набори результатів
 
-Коли ваш MCP сервер обробляє великі набори даних — чи то тисячі файлів, записи бази даних, чи результати пошуку — вам потрібна пагінація для ефективного керування пам’яттю та забезпечення швидкого відгуку користувача. Цей посібник описує, як реалізувати та використовувати пагінацію в MCP.
+Цей урок відповідає [специфікації MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Чому пагінація важлива
+**Рівень:** Середній. **Орієнтовний час:** 45–90 хвилин без урахування налаштування
+і завантажень. Використовуйте CPython `3.13.17` і офіційний `mcp` SDK `2.3.0`.
 
-Без пагінації великі відповіді можуть спричинити:
+Перш ніж почати, виконайте [практичну реалізацію](../README.md) або
+впевнено запускайте клієнт і сервер Python через стандартний ввід/і вивід
+(`stdio`). Курсор — це закладка, яку сервер надає для наступної сторінки;
+непрозорий курсор — це значення, яке клієнт трактує як непроінтерпретоване.
 
-- **Вичерпання пам’яті** — завантаження мільйонів записів одразу
-- **Повільний час відгуку** — користувачі чекають, поки завантажаться всі дані
-- **Помилки часу очікування** — запити перевищують ліміти таймауту
-- **Погану продуктивність ШІ** — LLMs важко працювати з великим контекстом
+Навчіться повертати сторінки обмеженого розміру, передавати непрозорий курсор, зберігати стабільний порядок
+і відхиляти недійсні курсори. Запущувані
+[сервер](../../../../04-PracticalImplementation/pagination/server.py) і [клієнт](../../../../04-PracticalImplementation/pagination/client.py) використовують офіційний SDK.
 
-MCP використовує **пагінацію на основі курсора** для надійного і послідовного перегляду наборів результатів.
+## Навіщо потрібна пагінація?
 
----
+Повернення всієї бази даних або каталогу може вичерпати пам’ять, затримати першу
+корисну відповідь і перевищити обмеження контексту або запитів клієнта. Отримуйте й
+обробляйте сторінки обмеженого розміру по черзі.
 
-## Як працює пагінація MCP
-
-### Концепція курсора
-
-**Курсор** — це непрозорий рядок, що позначає вашу позицію в наборі результатів. Уявіть його як закладку в довгій книзі.
+MCP підтримує пагінацію курсором для `tools/list`, `resources/list`,
+`prompts/list`, а також `resources/templates/list`. Сторінка містить записи та,
+якщо є наступна сторінка, `nextCursor`. Клієнт надсилає саме це значення як
+`cursor` у наступному запиті. Відсутній або нульовий `nextCursor` завершує обхід.
 
 ```mermaid
 sequenceDiagram
     participant Client
     participant Server
-    
-    Client->>Server: tools/list (без курсора)
-    Server-->>Client: tools [1-10], nextCursor: "abc123"
-    
-    Client->>Server: tools/list (курсор: "abc123")
-    Server-->>Client: tools [11-20], nextCursor: "def456"
-    
-    Client->>Server: tools/list (курсор: "def456")
-    Server-->>Client: tools [21-25], nextCursor: null (кінець)
+    Client->>Server: resources/list, no cursor
+    Server-->>Client: Items 001-004, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 005-008, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 009-012, no nextCursor
 ```
 
-### Пагінація в методах MCP
+## Запустіть повний приклад
 
-Ці методи MCP підтримують пагінацію:
+У цьому каталозі скористайтеся Python `3.13.17`:
 
-| Метод | Повертає | Підтримка курсора |
-|--------|---------|----------------|
-| `tools/list` | Визначення інструментів | ✅ |
-| `resources/list` | Визначення ресурсів | ✅ |
-| `prompts/list` | Визначення запитів | ✅ |
-| `resources/templates/list` | Шаблони ресурсів | ✅ |
-
----
-
-## Реалізація на сервері
-
-### Python (FastMCP)
-
-```python
-from mcp.server import Server
-from mcp.types import Tool, ListToolsResult
-import math
-
-app = Server("paginated-server")
-
-# Симуляція великого набору даних
-ALL_TOOLS = [
-    Tool(name=f"tool_{i}", description=f"Tool number {i}", inputSchema={})
-    for i in range(100)
-]
-
-PAGE_SIZE = 10
-
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    """List tools with pagination support."""
-    
-    # Розкодувати курсор, щоб отримати початковий індекс
-    start_index = 0
-    if cursor:
-        try:
-            start_index = int(cursor)
-        except ValueError:
-            start_index = 0
-    
-    # Отримати сторінку результатів
-    end_index = min(start_index + PAGE_SIZE, len(ALL_TOOLS))
-    page_tools = ALL_TOOLS[start_index:end_index]
-    
-    # Обчислити наступний курсор
-    next_cursor = None
-    if end_index < len(ALL_TOOLS):
-        next_cursor = str(end_index)
-    
-    return ListToolsResult(
-        tools=page_tools,
-        nextCursor=next_cursor
-    )
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r ..\samples\python\requirements-test.txt
+python client.py
+python -m pytest -q ..\samples\python\tests
 ```
 
-### TypeScript
+Клієнт запускає власний підпроцес і виводить назви всіх дванадцяти елементів у форматі JSON.
+Набір тестів охоплює цей каталог, тестовий приклад із порожнім курсором, лабораторну роботу з кешуванням
+і практичний приклад на Python.
+Знайдіть `"items": ["Item 001", ... "Item 012"]` і
+`"supported_versions"` зі значенням `2026-07-28`. Точний JSON виводиться в
+одному рядку. Щоб зупинити виконання раніше, натисніть Ctrl+C.
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { ListToolsResultSchema } from "@modelcontextprotocol/sdk/types.js";
+Якщо PowerShell блокує активацію, скористайтеся безпосередньо інтерпретатором:
+`.\.venv\Scripts\python.exe -m pip install -r ..\samples\python\requirements-test.txt`,
+потім `.\.venv\Scripts\python.exe client.py` і
+`.\.venv\Scripts\python.exe -m pytest -q ..\samples\python\tests` після
+встановлення. Якщо імпорт не вдається, перевірте, чи успішно виконалася команда встановлення
+в активному середовищі.
 
-const server = new Server({
-  name: "paginated-server",
-  version: "1.0.0"
-});
+**Усунення неполадок у Windows:** Виявлення може завершитися тайм-аутом навіть за наявності
+`PYTHONUNBUFFERED=1`. Якщо клієнт або тести очікують на
+`server/discover`і завершуються тайм-аутом, перевірте версії Python і `mcp` , зафіксуйте помилку
+і не вважайте, що каталог було обійдено.
 
-// Змодельований великий набір даних
-const ALL_TOOLS = Array.from({ length: 100 }, (_, i) => ({
-  name: `tool_${i}`,
-  description: `Tool number ${i}`,
-  inputSchema: { type: "object", properties: {} }
-}));
+Каталог загальнодоступний, незмінний і навмисно невеликий: дванадцять ресурсів
+подаються сторінками по чотири. Він не демонструє продуктивність бази даних або
+авторизацію. Обидва кінцеві вузли — локальні процеси stdio, а не віддалені служби.
 
-const PAGE_SIZE = 10;
+## Розберіться в реалізації
 
-server.setRequestHandler(ListToolsResultSchema, async (request) => {
-  // Розкодувати курсор
-  let startIndex = 0;
-  if (request.params?.cursor) {
-    startIndex = parseInt(request.params.cursor, 10) || 0;
-  }
-  
-  // Отримати сторінку результатів
-  const endIndex = Math.min(startIndex + PAGE_SIZE, ALL_TOOLS.length);
-  const pageTools = ALL_TOOLS.slice(startIndex, endIndex);
-  
-  // Обчислити наступний курсор
-  const nextCursor = endIndex < ALL_TOOLS.length ? String(endIndex) : undefined;
-  
-  return {
-    tools: pageTools,
-    nextCursor
-  };
-});
+### Зворотні виклики сервера
+
+[server.py](../../../../04-PracticalImplementation/pagination/server.py) використовує низькорівневий `on_list_resources` зворотний виклик SDK
+оскільки тут потрібно явно керувати розбиттям на сторінки. Зворотний виклик — це функція, яку
+SDK викликає під час надходження запиту. Цей зворотний виклик отримує параметри
+пагінації та повертає `ListResourcesResult`. SDK додає відомості про сервер
+та підказки для кешування: private означає, що результат не призначений для спільного кешу,
+а нульовий час життя означає, що його не слід повторно використовувати як актуальний результат.
+
+Сервер розпізнає лише точні закладки, які він може видати для версії каталогу
+версії `v1`. Він ніколи не перетворює довільне введення на неперевірене зміщення в списку.
+Порожній, неправильно сформований, позадіапазонний або застарілий курсор повертає `-32602`
+(`Invalid Params`), а не мовчки починає з першої сторінки. Цей
+сервер ніколи не видає `""`, тому тут порожній курсор — це просто курсор, який він не
+видавав. Інший сервер може видавати `""` як справжній курсор; див. розділ
+[Як відрізнити порожній курсор від відсутнього](#tell-an-empty-cursor-from-an-omitted-one).
+`resources/read` виконує пошук лише серед URI в тому самому каталозі; для невідомого
+елемента також повертається `-32602`.
+
+Текстове представлення цих закладок не є клієнтським API. Клієнти
+не повинні аналізувати його, збільшувати значення або створювати власні закладки.
+
+### Обхід клієнтом
+
+[client.py](../../../../04-PracticalImplementation/pagination/client.py) вибирає поточну версію протоколу й надсилає
+`server/discover` щоб дізнатися, які можливості підтримує сервер. SDK також зберігає
+попередньо заповнений результат виявлення, коли вибрано версію. Сам по собі цей локальний результат
+не доводить, що сервер отримав запит, тому клієнт перевіряє та
+використовує фактичну відповідь.
+
+Далі обхід виконує такі дії:
+
+1. Запитує першу сторінку без курсора.
+2. Обробляє повернуті записи й читає їхні ресурси.
+3. Передає `next_cursor` без змін.
+4. Завершує роботу лише тоді, коли наступного курсора немає. Перевірка має вигляд `cursor is None`, тому
+   курсор із порожнім рядком продовжує обхід.
+5. Відхиляє повторний курсор замість нескінченного циклу.
+
+Допоміжна функція `iter_pages(client)` у [client.py](../../../../04-PracticalImplementation/pagination/client.py) реалізує кроки 1,
+3, 4 і 5 та видає по одній сторінці за раз.
+
+Ця невелика демонстрація накопичує назви дванадцяти елементів для зручного читання виводу.
+Для великих наборів даних обробляйте або видавайте кожну сторінку всередині циклу, а не
+зберігайте всі записи. Також обмежуйте загальну кількість сторінок, час виконання та читання
+ресурсів нижчими рівнями відповідно до бюджету вашої програми.
+
+## Як відрізнити порожній курсор від відсутнього
+
+Запит без `cursor` запитує першу сторінку. Запит із
+`cursor: ""` запитує сторінку, яку сервер позначив порожнім рядком.
+Це різні запити, тож обробляйте їх по-різному.
+
+У [специфікації пагінації](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination)
+сказано:
+
+- Клієнти **ЗОБОВ’ЯЗАНІ** трактувати курсори як непрозорі токени.
+- Порожній рядок є дійсним курсором, тому його **НЕ МОЖНА** трактувати як
+  кінець результатів.
+- Клієнтам **СЛІД** трактувати відсутній `nextCursor` як кінець результатів.
+- Недійсні курсори **СЛІД** обробляти помилкою з кодом `-32602`.
+- Клієнти **НЕ ПОВИННІ** припускати фіксований розмір сторінки.
+
+У [специфікації кешування](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching)
+додатково зазначено, що сервери **ЗОБОВ’ЯЗАНІ** застосовувати однакові `cacheScope` до всіх сторінок відповіді
+для одного запиту списку.
+
+Практика: у Python порівняйте курсор із `None`. `if not cursor` і
+`if cursor:` обидва трактують `""` як «більше сторінок немає», тому обхід зупиняється завчасно
+і непомітно відкидає решту списку. У TypeScript порівнюйте з
+`undefined` замість перевірки істинності.
+
+У [тестах пагінації](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) використовується невеликий
+тестовий сервер, у якого перше значення `nextCursor` дорівнює `""`. Кожен випадок перевіряється
+окремо:
+
+| Тест | Запит | Що він доводить |
+| --- | --- | --- |
+| `test_omitted_cursor_requests_the_first_page` | Без курсора | Сервер повертає першу сторінку, а її значення `nextCursor` дорівнює `""`, тобто далі є ще результати. |
+| `test_empty_cursor_requests_the_page_it_names` | `cursor: ""` | Сервер повертає другу сторінку, а не першу. |
+| `test_traversal_continues_past_an_empty_cursor` | `iter_pages` | Обхід надсилає запит без курсора, потім `""`, потім `page-3`, повертає всі п’ять елементів, і кожна сторінка має однакові значення `ttlMs` та `cacheScope`. |
+| `test_empty_cursor_is_never_served_the_cached_first_page` | Кешована перша сторінка, потім `cursor: ""` | Клієнт SDK кешував лише сторінку без курсора. Запит із `""` усе одно надійшов на сервер. |
+
+Щоб самостійно перевірити тести, змініть `if cursor is None` у `iter_pages` на
+`if not cursor` і запустіть їх. Тест обходу завершиться невдачею, оскільки буде отримано лише першу
+сторінку. Після цього скасуйте зміну.
+
+## Виберіть стратегію курсорів
+
+| Дані | Відповідний підхід | Важливе обмеження |
+| --- | --- | --- |
+| Незмінний каталог | Точні версійовані закладки | Відхиляти застарілі версії |
+| Таблиця, що змінюється | Стабільний ключ і додатковий ключ сортування | Визначте поведінку для вставлення/та видалення |
+| Звіт-знімок, зафіксований на певний момент часу | Ідентифікатор знімка й останній ключ | Видаляти збережені знімки після завершення строку дії |
+| Приватний запит | Захищений стан, прив’язаний до користувача | Повторно авторизувати кожну сторінку |
+
+Якщо рядки мають однакове значення сортування, додатковий ключ сортування — це ще одне унікальне значення,
+наприклад ідентифікатор елемента, що забезпечує узгоджений порядок.
+
+Непрозорість не означає, що курсор зашифрований або його неможливо вгадати. Курсор не є засобом автентифікації
+чи дозволом на читання елемента. Base64 представляє дані як текст, який легко
+декодувати; це не шифрування. Саме по собі Base64 не забезпечує ані цілісності, ані
+конфіденційності. Для конфіденційних даних прив’язуйте стан курсора до підтвердженого
+користувача, запиту, порядку сортування, версії набору даних і строку дії. Відхиляйте підроблений або
+прострочений стан і не додавайте секрети до курсорів.
+
+Для баз даних застосовуйте сортування, фільтрування й обмеження сторінок на рівні джерела даних.
+Завантаження всіх рядків із подальшим нарізанням не зменшує навантаження на пам’ять.
+Не вважайте, що порядок обходу каталогу залишається незмінним між запитами сторінок.
+
+## Перевірте поведінку
+
+У [тестах протоколу](../../../../04-PracticalImplementation/samples/python/tests/test_protocol.py) використовуються фактичні клієнти SDK
+і підпроцеси. Вони перевіряють:
+
+- Усі три сторінки мають обмежений розмір, упорядковані, повні й не перетинаються.
+- На останній сторінці немає курсора продовження.
+- Повторний запит першої сторінки дає детермінований результат.
+- Недійсні й застарілі курсори спричиняють помилки, а не повертають сторінку, схожу на успішну.
+- Перелічені ресурси можна читати; читання невідомих ресурсів завершується помилкою.
+- Наявні поточні типи результатів і поля кешування.
+
+У [тестах пагінації](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) окремо перевіряються
+відсутній курсор і курсор із порожнім рядком, як описано в розділі
+[Як відрізнити порожній курсор від відсутнього](#tell-an-empty-cursor-from-an-omitted-one).
+У цьому каталозі запустіть обидва файли:
+
+```powershell
+python -m pytest -q -p no:cacheprovider `
+  ..\samples\python\tests\test_protocol.py ..\samples\python\tests\test_pagination.py
 ```
 
-### Java (Spring MCP)
+Після налаштування [Inspector CLI](../README.md#inspector-cli-setup), виконайте:
 
-```java
-@Service
-public class PaginatedToolService {
-    
-    private static final int PAGE_SIZE = 10;
-    private final List<Tool> allTools;
-    
-    public PaginatedToolService() {
-        // Ініціалізувати великий набір даних
-        this.allTools = IntStream.range(0, 100)
-            .mapToObj(i -> new Tool("tool_" + i, "Tool number " + i, Map.of()))
-            .collect(Collectors.toList());
-    }
-    
-    @McpMethod("tools/list")
-    public ListToolsResult listTools(@Param("cursor") String cursor) {
-        // Розкодувати курсор
-        int startIndex = 0;
-        if (cursor != null && !cursor.isEmpty()) {
-            try {
-                startIndex = Integer.parseInt(cursor);
-            } catch (NumberFormatException e) {
-                startIndex = 0;
-            }
-        }
-        
-        // Отримати сторінку результатів
-        int endIndex = Math.min(startIndex + PAGE_SIZE, allTools.size());
-        List<Tool> pageTools = allTools.subList(startIndex, endIndex);
-        
-        // Обчислити наступний курсор
-        String nextCursor = endIndex < allTools.size() ? String.valueOf(endIndex) : null;
-        
-        return new ListToolsResult(pageTools, nextCursor);
-    }
-}
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/read --uri catalog://items/012 --protocol-era modern
 ```
 
----
+Команда list в Inspector може автоматично переходити за курсорами й показувати всі
+дванадцять елементів. Щоб переглянути окремі сторінки по чотири елементи, скористайтеся тестами SDK.
 
-## Реалізація на клієнті
+## Продовжуйте навчання
 
-### Python клієнт
+**Подумайте::** Чому клієнт має передавати `nextCursor` без змін? Сервер
+визначає значення закладки; її створення або зміна може призвести до вибору
+неправильної сторінки або помилки недійсного курсора.
 
-```python
-from mcp import ClientSession
-
-async def get_all_tools(session: ClientSession) -> list:
-    """Fetch all tools using pagination."""
-    all_tools = []
-    cursor = None
-    
-    while True:
-        result = await session.list_tools(cursor=cursor)
-        all_tools.extend(result.tools)
-        
-        if result.nextCursor is None:
-            break
-        cursor = result.nextCursor
-    
-    return all_tools
-
-# Використання
-async with client_session as session:
-    tools = await get_all_tools(session)
-    print(f"Found {len(tools)} tools")
-```
-
-### TypeScript клієнт
-
-```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-
-async function getAllTools(client: Client): Promise<Tool[]> {
-  const allTools: Tool[] = [];
-  let cursor: string | undefined = undefined;
-  
-  do {
-    const result = await client.listTools({ cursor });
-    allTools.push(...result.tools);
-    cursor = result.nextCursor;
-  } while (cursor);
-  
-  return allTools;
-}
-
-// Використання
-const tools = await getAllTools(client);
-console.log(`Found ${tools.length} tools`);
-```
-
-### Патерн відкладеного завантаження
-
-Для дуже великих наборів даних завантажуйте сторінки за потребою:
-
-```python
-class PaginatedToolIterator:
-    """Lazily iterate through paginated tools."""
-    
-    def __init__(self, session: ClientSession):
-        self.session = session
-        self.cursor = None
-        self.buffer = []
-        self.exhausted = False
-    
-    async def __anext__(self):
-        # Повернути з буфера, якщо доступно
-        if self.buffer:
-            return self.buffer.pop(0)
-        
-        # Перевірити, чи вичерпано всі сторінки
-        if self.exhausted:
-            raise StopAsyncIteration
-        
-        # Отримати наступну сторінку
-        result = await self.session.list_tools(cursor=self.cursor)
-        self.buffer = list(result.tools)
-        self.cursor = result.nextCursor
-        
-        if self.cursor is None:
-            self.exhausted = True
-        
-        if not self.buffer:
-            raise StopAsyncIteration
-        
-        return self.buffer.pop(0)
-    
-    def __aiter__(self):
-        return self
-
-# Використання - ефективне використання пам’яті для великих наборів даних
-async for tool in PaginatedToolIterator(session):
-    process_tool(tool)
-```
-
----
-
-## Пагінація для ресурсів
-
-Ресурсам часто потрібна пагінація для каталогів або великих наборів даних:
-
-```python
-from mcp.server import Server
-from mcp.types import Resource, ListResourcesResult
-import os
-
-app = Server("file-server")
-
-@app.list_resources()
-async def list_resources(cursor: str | None = None) -> ListResourcesResult:
-    """List files in directory with pagination."""
-    
-    directory = "/data/files"
-    all_files = sorted(os.listdir(directory))
-    
-    # Декодувати курсор (індекс файлу)
-    start_index = int(cursor) if cursor else 0
-    page_size = 20
-    end_index = min(start_index + page_size, len(all_files))
-    
-    # Створити список ресурсів для цієї сторінки
-    resources = []
-    for filename in all_files[start_index:end_index]:
-        filepath = os.path.join(directory, filename)
-        resources.append(Resource(
-            uri=f"file://{filepath}",
-            name=filename,
-            mimeType="application/octet-stream"
-        ))
-    
-    # Обчислити наступний курсор
-    next_cursor = str(end_index) if end_index < len(all_files) else None
-    
-    return ListResourcesResult(
-        resources=resources,
-        nextCursor=next_cursor
-    )
-```
-
----
-
-## Стратегії дизайну курсора
-
-### Стратегія 1: На основі індексу (проста)
-
-```python
-# Курсор — це просто індекс
-cursor = "50"  # Починайте з елемента 50
-```
-
-**Плюси:** Проста, безстанова
-**Мінуси:** Результати можуть зміщуватися при додаванні/видаленні елементів
-
-### Стратегія 2: На основі ID (стабільна)
-
-```python
-# Курсор — це останній побачений ідентифікатор
-cursor = "item_abc123"  # Починайте після цього елемента
-```
-
-**Плюси:** Стабільна навіть якщо елементи змінюються
-**Мінуси:** Вимагає впорядкованих ID
-
-### Стратегія 3: Кодування стану (складна)
-
-```python
-import base64
-import json
-
-def encode_cursor(state: dict) -> str:
-    return base64.b64encode(json.dumps(state).encode()).decode()
-
-def decode_cursor(cursor: str) -> dict:
-    return json.loads(base64.b64decode(cursor).decode())
-
-# Курсор містить кілька полів стану
-cursor = encode_cursor({
-    "offset": 50,
-    "filter": "active",
-    "sort": "name"
-})
-```
-
-**Плюси:** Можна кодувати складний стан
-**Мінуси:** Складніша, більші рядки курсора
-
----
-
-## Найкращі практики
-
-### 1. Вибирайте відповідний розмір сторінки
-
-```python
-# Розгляньте розмір даних
-PAGE_SIZE_SMALL_ITEMS = 100   # Проста метадані
-PAGE_SIZE_MEDIUM_ITEMS = 20   # Багатші об'єкти
-PAGE_SIZE_LARGE_ITEMS = 5     # Складний вміст
-```
-
-### 2. Коректно обробляйте недійсні курсори
-
-```python
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    try:
-        start_index = int(cursor) if cursor else 0
-        if start_index < 0 or start_index >= len(ALL_TOOLS):
-            start_index = 0  # Скинути до початку
-    except (ValueError, TypeError):
-        start_index = 0  # Неприпустимий курсор, почніть заново
-    # ...
-```
-
-### 3. Додавайте загальну кількість (опціонально)
-
-```python
-return ListToolsResult(
-    tools=page_tools,
-    nextCursor=next_cursor,
-    # Деякі реалізації включають загальний прогрес для інтерфейсу користувача
-    _meta={"total": len(ALL_TOOLS)}
-)
-```
-
-### 4. Тестуйте крайні випадки
-
-```python
-async def test_pagination():
-    # Порожній набір результатів
-    result = await session.list_tools()
-    assert result.tools == []
-    assert result.nextCursor is None
-    
-    # Одна сторінка
-    result = await session.list_tools()
-    assert len(result.tools) <= PAGE_SIZE
-    
-    # Недійсний курсор
-    result = await session.list_tools(cursor="invalid")
-    assert result.tools  # Має повертати першу сторінку
-```
-
----
-
-## Поширені помилки
-
-### ❌ Повернення всіх результатів з подальшою пагінацією на клієнті
-
-```python
-# ПОГАНО: Завантажує все в пам’ять
-@app.list_tools()
-async def list_tools() -> ListToolsResult:
-    all_tools = load_all_tools()  # 1 мільйон інструментів!
-    return ListToolsResult(tools=all_tools)
-```
-
-### ✅ Пагінація на рівні джерела даних
-
-```python
-# ДОБРЕ: Завантажує лише те, що потрібно
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    offset = int(cursor) if cursor else 0
-    tools = await db.query_tools(offset=offset, limit=PAGE_SIZE)
-    return ListToolsResult(tools=tools, nextCursor=...)
-```
-
----
-
-## Що далі
-
-- [Модуль 5.14 - Контекстне інжиніринг](../../05-AdvancedTopics/mcp-contextengineering/README.md)
-- [Модуль 8 - Найкращі практики](../../08-BestPractices/README.md)
-- [3.8 - Тестування MCP сервера](../../03-GettingStarted/08-testing/README.md)
-
----
-
-## Додаткові ресурси
-
-- [Специфікація MCP - Пагінація](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Пояснення пагінації на основі курсора](https://slack.engineering/evolving-api-pagination-at-slack/)
-- [Тести пагінації Python SDK](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+Ви пройшли три сторінки обмеженого розміру й дізналися, що курсор не є
+дозволом на авторизацію. Поверніться до розділу [практична реалізація](../README.md), або
+перейдіть до [найкращих практик](../../08-BestPractices/README.md) і
+[практичних прикладів](../../09-CaseStudy/README.md). Щоб глибше розібратися в керуванні контекстом,
+див. [необов’язковий урок про інженерію](../../05-AdvancedTopics/mcp-contextengineering/README.md) контексту.
 
 ---
 

@@ -1,229 +1,167 @@
-# AI darbo procesų optimizavimas: MCP serverio kūrimas su Microsoft Foundry Toolkit
-
-[![MCP Spec](https://img.shields.io/badge/MCP%20Spec-2025--11--25-blue.svg)](https://modelcontextprotocol.io/specification/2025-11-25/)
-[![Python](https://img.shields.io/badge/Python-3.10+-green.svg)](https://python.org)
-[![VS Code](https://img.shields.io/badge/VS%20Code-Latest-orange.svg)](https://code.visualstudio.com/)
-
-![logo](../../../translated_images/lt/logo.ec93918ec338dadd.webp)
-
-## 🎯 Apžvalga
-
-[![Build AI Agents in VS Code: 4 Hands-On Labs with MCP and Microsoft Foundry Toolkit](../../../translated_images/lt/11.0f6db6a0fb606885.webp)](https://youtu.be/r34Csn3rkeQ)
-
-_(Paspauskite paveikslėlį, kad peržiūrėtumėte šios pamokos vaizdo įrašą)_
-
-Sveiki atvykę į **Model Context Protocol (MCP) dirbtuves**! Šios išsamios praktinės dirbtuvės sujungia dvi pažangiausias technologijas, kad pakeistų AI programų kūrimą:
-
-> **Suderinamumo pastaba:** dirbtuvių kodas buvo sukurtas ir išbandytas su MCP
-> `2025-11-25`, kaip parodyta aukščiau esančiame ženklelyje. Naudokite
-> [naujausią `2026-07-28` specifikaciją](https://modelcontextprotocol.io/specification/2026-07-28/)
-> naujiems protokolo įgyvendinimams ir peržiūrėkite SDK leidimo pastabas prieš
-> perkeliamas dirbtuves.
-
-- **🔗 Model Context Protocol (MCP)**: atviras standartas sklandžiai AI įrankių integracijai
-- **🛠️ Microsoft Foundry Toolkit papildinys VS Code**: galingas Microsoft AI kūrimo įrankis
-
-### 🎓 Ko išmoksite
-
-Baigę šias dirbtuves, įvaldysite išmaniosios programinės įrangos kūrimą, kuris jungia AI modelius su realaus pasaulio įrankiais ir paslaugomis. Nuo automatizuotų testavimų iki individualių API integracijų, įgysite praktinių įgūdžių spręsti sudėtingus verslo iššūkius.
-
-## 🏗️ Technologijų rinkinys
-
-### 🔌 Model Context Protocol (MCP)
-
-MCP yra **„USB-C AI“** – universalus standartas, jungiantis AI modelius su išoriniais įrankiais ir duomenų šaltiniais.
-
-**✨ Pagrindinės savybės:**
-
-- 🔄 **Standartizuota integracija**: universali sąsaja AI įrankiams prijungti
-- 🏛️ **Lanksti architektūra**: vietiniai ir nuotoliniai serveriai per stdio/SSE transportą
-- 🧰 **Turtinga ekosistema**: įrankiai, užklausos ir ištekliai viename protokole
-- 🔒 **Įmonių lygio paruošimas**: įmontuotas saugumas ir patikimumas
-
-**🎯 Kodėl MCP svarbus:**
-Kaip USB-C pašalino laidų painiavą, taip MCP pašalina AI integracijų sudėtingumą. Vienas protokolas – begalinės galimybės.
-
-### 🤖 Microsoft Foundry Toolkit papildinys VS Code
-
-Microsoft pagrindinis AI kūrimo papildinys, kuris paverčia VS Code galingu AI įrankiu.
-
-**🚀 Pagrindinės galimybės:**
-
-- 📦 **Modelių katalogas**: prieiga prie modelių iš Azure AI, GitHub, Hugging Face, Ollama
-- ⚡ **Vietinė išvada**: ONNX optimizuotas CPU/GPU/NPU vykdymas
-- 🏗️ **Agentų kūrėjas**: vizualus AI agentų kūrimas su MCP integracija
-- 🎭 **Daugiakanalis**: palaiko tekstą, vaizdą ir struktūrizuotą išvestį
-
-**💡 Kūrimo privalumai:**
-
-- Be konfigūracijos modelių diegimas
-- Vizualinė užklausų inžinerija
-- Realaus laiko testavimo aplinka
-- Sklandi MCP serverio integracija
-
-## 📚 Mokymosi kelias
-
-### [🚀 Modulis 1: Microsoft Foundry Toolkit pagrindai](./lab1/README.md)
-
-**Trukmė**: 15 minučių
-
-- 🛠️ Įdiekite ir sukonfigūruokite Microsoft Foundry Toolkit VS Code
-- 🗂️ Tyrinėkite modelių katalogą (100+ modelių iš GitHub, ONNX, OpenAI, Anthropic, Google)
-- 🎮 Įvaldykite Interaktyviąją žaidimų aikštelę realaus laiko modeliui testuoti
-- 🤖 Sukurkite pirmąjį AI agentą su Agentų kūrėju
-- 📊 Įvertinkite modelio našumą su įtaisytomis metrikomis (F1, aktualumas, panašumas, nuoseklumas)
-- ⚡ Sužinokite apie partijų apdorojimą ir daugiakanalės palaikymą
-
-**🎯 Mokymosi rezultatas**: Sukurkite funkcinį AI agentą su Microsoft Foundry Toolkit galimybių išmanymu
-
-### [🌐 Modulis 2: MCP su Microsoft Foundry Toolkit pagrindais](./lab2/README.md)
-
-**Trukmė**: 20 minučių
-
-- 🧠 Įvaldykite Model Context Protocol (MCP) architektūrą ir koncepcijas
-- 🌐 Tyrinėkite Microsoft MCP serverių ekosistemą
-- 🤖 Sukurkite naršyklės automatizavimo agentą naudojant Playwright MCP serverį
-- 🔧 Integruokite MCP serverius su Microsoft Foundry Toolkit Agentų kūrėju
-- 📊 Konfigūruokite ir testuokite MCP įrankius savo agentuose
-- 🚀 Eksportuokite ir diegkite MCP varomus agentus gamybiniam naudojimui
-
-**🎯 Mokymosi rezultatas**: Diegti AI agentą, papildytą išoriniais įrankiais per MCP
-
-### [🔧 Modulis 3: Pažangus MCP kūrimas su Microsoft Foundry Toolkit](./lab3/README.md)
-
-**Trukmė**: 20 minučių
-
-- 💻 Kurkite individualius MCP serverius naudojant Microsoft Foundry Toolkit
-- 🐍 Konfigūruokite ir naudokite naujausią MCP Python SDK (v1.9.3)
-- 🔍 Įdiekite ir naudokite MCP Inspector derinimui
-- 🛠️ Sukurkite Orų MCP serverį su profesionaliomis derinimo darbo eigomis
-- 🧪 Derinkite MCP serverius tiek Agentų kūrimo, tiek Inspector aplinkose
-
-**🎯 Mokymosi rezultatas**: Kurti ir derinti individualius MCP serverius su moderniais įrankiais
-
-### [🐙 Modulis 4: Praktinis MCP kūrimas - individualus GitHub klonavimo serveris](./lab4/README.md)
-
-**Trukmė**: 30 minučių
-
-- 🏗️ Kurkite realų GitHub klonavimo MCP serverį kūrimo darbo eigoms
-- 🔄 Įgyvendinkite išmanų saugyklų klonavimą su validacija ir klaidų valdymu
-- 📁 Kurkite išmanų katalogų valdymą ir VS Code integraciją
-- 🤖 Naudokite GitHub Copilot agento režimą su individualiais MCP įrankiais
-- 🛡️ Taikykite gamybai paruoštą patikimumą ir daugiaplatforminį suderinamumą
-
-**🎯 Mokymosi rezultatas**: Diegti gamybai paruoštą MCP serverį, kuris supaprastina tikrąją kūrimo darbo eigą
-
-## 💡 Realios taikymo sritys ir poveikis
-
-### 🏢 Įmonių naudojimo atvejai
-
-#### 🔄 DevOps automatizavimas
-
-Transformuokite savo kūrimo darbo eigą su išmania automatizacija:
-
-- **Išmanus saugyklų valdymas**: AI pagrįstas kodo peržiūra ir sujungimo sprendimai
-- **Išmanus CI/CD**: Automatinis vamzdyno optimizavimas pagal kodo pakeitimus
-- **Problemos triažas**: Automatinė klaidų klasifikacija ir priskyrimas
-
-#### 🧪 Kokybės užtikrinimo revoliucija
-
-Pakelkite testavimą su AI pagrįsta automatizacija:
-
-- **Išmanus testų generavimas**: Automatiškai kurkite visapusiškus testų rinkinius
-- **Vizualinis regresijos testavimas**: AI pagrįstas UI pakeitimų aptikimas
-- **Veiklos stebėsena**: Proaktyvus problemų identifikavimas ir sprendimas
-
-#### 📊 Duomenų srauto intelektas
-
-Kurkite išmanesnes duomenų apdorojimo darbo eigas:
-
-- **Adaptuojami ETL procesai**: Savęs optimizuojančios duomenų transformacijos
-- **Anomalijų aptikimas**: Realaus laiko duomenų kokybės stebėsena
-- **Išmanus maršrutavimas**: Išmanus duomenų srauto valdymas
-
-#### 🎧 Klientų patirties gerinimas
-
-Kurkite išskirtinius kliento bendravimo sprendimus:
-
-- **Kontekstualiai jautri pagalba**: AI agentai su prieiga prie kliento istorijos
-- **Proaktyvus problemų sprendimas**: Prognozuojamos klientų paslaugos
-- **Daugiakanalė integracija**: Suvienyta AI patirtis visose platformose
-
-## 🛠️ Reikalavimai ir paruošimas
-
-### 💻 Sistemos reikalavimai
-
-| Komponentas | Reikalavimas | Pastabos |
-|-----------|-------------|-------|
-| **Operacinė sistema** | Windows 10+, macOS 10.15+, Linux | Bet kuri šiuolaikinė OS |
-| **Visual Studio Code** | Naujausia stabili versija | Reikalinga Microsoft Foundry Toolkit |
-| **Node.js** | v18.0+ ir npm | MCP serverio kūrimui |
-| **Python** | 3.10+ | Pasirinktinai Python MCP serveriams |
-| **Atmintis** | Bent 8GB RAM | 16GB rekomenduojama vietiniams modeliams |
-
-### 🔧 Kūrimo aplinka
-
-#### Rekomenduojami VS Code papildiniai
-
-- **Microsoft Foundry Toolkit** (ms-windows-ai-studio.windows-ai-studio)
-- **Python** (ms-python.python)
-- **Python derintuvas** (ms-python.debugpy)
-- **GitHub Copilot** (GitHub.copilot) - pasirinktinai, bet naudinga
-
-#### Pasirinktiniai įrankiai
-
-- **uv**: modernus Python paketų tvarkyklė
-- **MCP Inspector**: vizualinis MCP serverių derinimo įrankis
-- **Playwright**: žiniatinklio automatizavimo pavyzdžiams
-
-## 🎖️ Mokymosi rezultatai ir sertifikavimo kelias
-
-### 🏆 Įgūdžių meistriškumo sąrašas
-
-Baigę šias dirbtuves, pasieksite meistriškumą:
-
-#### 🎯 Pagrindinės kompetencijos
-
-- [ ] **MCP protokolo valdymas**: Gilus architektūros ir įgyvendinimo šablonų supratimas
-- [ ] **Microsoft Foundry Toolkit įgūdžiai**: Ekspertinis Microsoft Foundry Toolkit naudojimas sparčiam vystymui
-- [ ] **Individualių serverių kūrimas**: Kurti, diegti ir prižiūrėti MCP gamybos serverius
-- [ ] **Įrankių integracijos meistriškumas**: Sklandžiai sujungti AI su esamomis kūrimo darbo eigomis
-- [ ] **Problemų sprendimo pritaikymas**: Pritaikyti įgytus įgūdžius realiems verslo iššūkiams
-
-#### 🔧 Techniniai įgūdžiai
-
-- [ ] Įdiegti ir sukonfigūruoti Microsoft Foundry Toolkit VS Code
-- [ ] Suplanuoti ir įgyvendinti individualius MCP serverius
-- [ ] Integruoti GitHub modelius su MCP architektūra
-- [ ] Kurti automatizuotų testavimo darbo eigas su Playwright
-- [ ] Diegti AI agentus gamybiniam naudojimui
-- [ ] Derinti ir optimizuoti MCP serverių našumą
-
-#### 🚀 Pažangios galimybės
-
-- [ ] Kurti įmonių lygmens AI integracijas
-- [ ] Įgyvendinti saugumo geriausias praktikas AI programoms
-- [ ] Projektuoti lengvai plečiamas MCP serverių architektūras
-- [ ] Kurti individualius įrankių rinkinius specifinėms sritims
-- [ ] Mentoruoti kitus AI gimtosios kūrimo srityje
-
-## 📖 Papildomi ištekliai
-
-- [MCP specifikacija (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Microsoft Foundry Toolkit GitHub saugykla](https://github.com/microsoft/vscode-ai-toolkit)
-- [Pavyzdinių MCP serverių rinkinys](https://github.com/modelcontextprotocol/servers)
-- [Geriausių praktikų gidas](https://modelcontextprotocol.io/docs/best-practices)
-- [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - saugumo geriausios praktikos
-
----
-
-**🚀 Pasiruošę revoliucionizuoti savo AI kūrimo procesą?**
-
-Kurkime protingų programų ateitį kartu su MCP ir Microsoft Foundry Toolkit!
-
-## Kas toliau
-
-Tęskite: [Modulis 11: MCP serverio praktinės dirbtuvės](../11-MCPServerHandsOnLabs/README.md)
+# Kurkite MCP darbo eigas naudodami „Microsoft Foundry Toolkit“
+
+Ankstesnė pamoka: [07 modulis. Ankstyvojo naudojimo patirtis](../07-LessonsfromEarlyAdoption/README.md).
+Pritaikykite MCP sąvokas naršyklės agentui, orų serveriui ir
+autorizuotai Git/redaktoriaus darbo eigai.
+Ši pamoka skirta [MCP specifikacijai 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Tai **vidutinio lygio** praplėtimas pradedančiųjų mokymosi keliui. Pirmiausia užbaikite
+ankstesnes pamokas apie MCP klientus, serverius ir įrankius. Kiekvienas laboratorinis darbas trunka
+**45–90 minučių**, neįskaitant programinės įrangos sąrankos, atsisiuntimų ir debesijos išteklių
+parengimo. Laboratoriniai darbai remiasi vienas kitu; „Inspector“ puslapis yra
+neprivaloma nuoroda, naudojama 2–4 laboratoriniuose darbuose.
+
+„ **Agentas** “ yra programa, kuri naudoja modelį ir įrankius, kad atliktų
+užduotį. „ **Host** “ vykdo agentą, MCP **klientas** prijungia jį prie
+**serverio**, o serveris teikia tokias galimybes kaip įrankiai. Įrankis atlieka
+operaciją, išteklius pateikia duomenis, o raginimas – daugkartinio naudojimo pranešimo
+šabloną. „ **Diegimas** “ – tai jūsų teikėjo pavadintas modelio egzempliorius.
+Pavyzdžiui, naršyklės laboratorinio darbo Python agentas yra „host“, `mcp.Client` yra
+klientas, o naršyklės adapteris – serveris.
+**stdio** sujungia vietinį klientą ir serverį per standartinę įvestį ir išvestį.
+„Streamable HTTP“ vietoj to naudoja HTTP užklausas; `127.0.0.1` yra dabartinio
+kompiuterio grįžtamojo ryšio adresas, o ne viešosios tinklo sąsajos adresas.
+
+## Mokymosi kelias
+
+| Laboratorinis darbas | Ko išmoksite | Vykdomas pavyzdys |
+| --- | --- | --- |
+| [1. Susipažinkite su modeliais ir agentais](lab1/README.md) | Palyginkite diegimus, kurkite raginimus ir nustatykite „host“/kliento/ir serverio ribą | Šiame tik naudotojo sąsajos pratime MCP serverio nėra |
+| [2. Prijunkite naršyklės agentą](lab2/README.md) | Atraskite įrankius, automatizuokite „Chromium“ ir pritaikykite įrankių iškvietimus modelio teikėjui | [Naršyklės adapteris ir agentas](lab2/code/README.md) |
+| [3. Sukurkite orų serverį](lab3/README.md) | Pateikite tipizuotus įrankius, išteklius ir raginimus; derinkite stdio ir HTTP | [Orų pavyzdys](lab3/code/weather_mcp/README.md) |
+| [4. Automatizuokite kūrimo darbo eigą](lab4/README.md) | Suteikite leidimą klonuoti iš „GitHub“ ir paleisti redaktorių; išbandykite neatlikdami išorinių pakeitimų | [Git/redaktoriaus pavyzdys](lab4/code/github_mcp_server/README.md) |
+
+Pirminis [praktinio seminaro vaizdo įrašas](https://youtu.be/r34Csn3rkeQ) ir ekrano kopijos
+sukurti prieš šią migraciją. Naudokite įtrauktą kodą ir komandas, užuot
+atkūrę senus „Toolkit“ šablonų failus.
+
+## Versijos ir būtinosios sąlygos
+
+Atkuriamoje bazinėje konfigūracijoje naudojama CPython **3.13.17**, MCP Python SDK **2.3.0**,
+OpenAI Python SDK **3.65.0**, Playwright **1.65.2**, debugpy **1.8.22**,
+pytest **9.2.0**, ir pasirinktinis „Inspector“ **2.18.0** su Node.js **26.14.0 LTS**.
+Modelio teikėjo ir naršyklės bibliotekų versijų fiksuotos reikšmės yra patikrintos prieinamos versijos,
+o ne teiginys, kad tai naujausi paskelbti paketai.
+
+Pirmiausia įdiekite Python ir Git. Vaizdinėms užduotims įdiekite VS Code,
+Python ir Python Debugger plėtinius bei
+[Microsoft Foundry Toolkit](https://github.com/microsoft/foundry-dev-tools).
+„GitHub Copilot“ naudoti neprivaloma. Numatytosioms naršyklės ir
+orų/darbo eigoms ar automatizuotiems testams nereikia „Azure“ ištekliaus ar kredencialų.
+
+**Microsoft Foundry** yra dabartinis produkto pavadinimas. „Toolkit“ naudotojo sąsajos žymos ir
+teikėjų prieinamumas priklauso nuo plėtinio versijos ir paskyros. Modelio
+diegimo pavadinimas priklauso jūsų ištekliui; nepakeiskite jo modelio pavadinimu iš
+senos ekrano kopijos. Pasirinktinis agentas naudoja
+[„Azure OpenAI“ „Microsoft Foundry Models“ v1 API](https://learn.microsoft.com/azure/foundry/openai/api-version-lifecycle)
+adresu `/openai/v1/`, o ne nebenaudojamą „GitHub Models“ galinį tašką ar pasenusią peržiūros API.
+
+## Įdiekite ir išbandykite visą modulį
+
+Šiame kataloge vykdykite šias „PowerShell“ komandas. Trumpas virtualiosios aplinkos
+kelias padeda išvengti senosios didžiausio kelio ilgio ribos sistemoje „Windows“ `pywin32` priklausomybei.
+Naudokite naują aplinką, o ne kito projekto interpretuoklį.
+
+```powershell
+python --version
+python -m venv "$env:TEMP\mcp10-env"
+$python = "$env:TEMP\mcp10-env\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python -m playwright install chromium
+& $python -m pytest -q tests
+& $python .\lab2\code\agent.py
+```
+
+Tikėkitės, kad testų bus daugiau nei nulis ir nė vienas jų nepavyks. Pagal numatytuosius nustatymus paleidus agentą, atidaroma
+„Chromium“, įkeliamas į paketą įtrauktas puslapis ir išvedama `resultType: "complete"` reikšmė, kurios
+`structuredContent.title` reikšmė yra `MCP browser lesson`. Modelis neiškviečiamas.
+„macOS“/ir „Linux“ sistemose naudokite `python3`, trumpą kelią, pvz., `/tmp/mcp10-env`, ir tą
+aplinkos `bin/python`failą; „Playwright“ sistemos būtinosioms sąlygoms „Linux“ sistemoje gali reikėti
+`python -m playwright install --with-deps chromium`.
+
+Įtrauktuose užrakinimo failuose įrašytos tikslios priklausomybių versijos ir maišos. Kaip
+alternatyvą „pip“ įdiekite uv **0.13.10** ir vykdykite:
+
+```powershell
+$env:UV_PROJECT_ENVIRONMENT = "$env:TEMP\mcp10-uv"
+uv sync --frozen --extra dev --python 3.13.17
+uv run --frozen python -m playwright install chromium
+uv run --frozen python -m pytest -q tests
+```
+
+Tai pamokos, kuriose kodas vykdomas iš šaltinio, o ne įdiegiami Python platinamieji paketai. Jei
+paketų serveris nepasiekiamas, naudokite patvirtintą veidrodinį serverį arba išspręskite TLS
+problemą; neišjunkite sertifikatų tikrinimo. Žr.
+[„Inspector“ sąranką](inspector/README.md) ir sužinokite, kaip pasirinktinai kurti iš šaltinio.
+
+### Priklausomybių keitimas
+
+Palaikykite `pyproject.toml`, `uv.lock`, ir `requirements.lock` sinchronizuotus. Sąmoningai pakeitę priklausomybę, naudokite dokumentuotą uv versiją, kad šiame kataloge iš naujo sugeneruotumėte
+abi užrakinimo rinkmenas:
+iš šio katalogo:
+
+```powershell
+uv lock
+uv export --frozen --extra dev --no-emit-project -o requirements.lock
+```
+
+Prireikus atnaujinkite pirmiau pateiktą versijų bazinę konfigūraciją. Pavyzdžio tikrinimo darbo eiga
+patikrina, ar manifestas sutampa su `uv.lock` ir ar maišomis patikrintos
+priklausomybės atitinka užfiksuotą eksportą. Tada abiem dokumentuotais diegimo
+būdais atlieka testus atskirose švariose aplinkose, įskaitant vietinio HTTP kliento ir/serverio
+testus bei numatytąjį naršyklės agento srautą su vietiniu puslapiu. Šie patikrinimai
+nepatvirtina pasirinktinės prieigos prie veikiančio modelio, prisijungimo prie „Azure“ ar išorinių „GitHub“ pakeitimų.
+
+## Supraskite ryšio užmezgimą
+
+Šiuose pavyzdžiuose aptikimas leidžia klientui sužinoti serverio tapatybę,
+palaikomas versijas ir galimybes. Klientas naudoja
+`Client(..., mode="2026-07-28")` o po to
+`client.session.send_discover("2026-07-28")`, patikrina tipizuotą atsakymą
+ir jį priima. Taip apeinama sintetinė aptikimo talpykla, užpildyta
+aiškaus versijos nurodymo režimu. Patikrinama skelbiama versija ir niekada
+negrįžtama prie `initialize`. SDK 2.3.0 apdoroja kiekvienos užklausos versiją, kliento galimybes
+ir tapatybės metaduomenis, HTTP `Mcp-Method`/`Mcp-Name` antraštes bei serverio tapatybę;
+talpyklos užuominas ir `resultType`. Kiekviena HTTP užklausa yra savarankiška;
+pavyzdžiuose nenaudojama `Mcp-Session-Id`, tęsiamas SSE srautas ar numanoma ryšio būsena.
+
+Testais tikrinami SDK įrankių, išteklių ir raginimų maršrutai. Juose naudojami
+sintetiniai orų duomenys, laikina vietinė Git saugykla, užfiksuotas redaktoriaus
+iškvietimas ir imituojami teikėjo atsakymai. Jie nesukuria „GitHub“
+saugyklų, neatidaro redaktoriaus, nediegia į „Azure“ ir nesukelia modelio naudojimo išlaidų.
+
+## Saugiai prisijunkite ir diekite
+
+Stalinio kompiuterio įrankiams teikite pirmenybę stdio. HTTP susiejamas tik su `127.0.0.1`; įjungtas jo „Host“/„Origin“ leidžiamų reikšmių sąrašas. „Debesyje“ veikiantis agentas negali pasiekti vietinio grįžtamojo ryšio
+adreso. Laboratorinių darbų HTTP serveriai neturi autentifikavimo ir nėra gamybinės
+paslaugos. Neatskleiskite jų per viešus tunelius ir nekeiskite susiejimo adreso
+į kitą reikšmę
+kaip `0.0.0.0` trumpesnio kelio.
+
+Gamybinėje aplinkoje įgyvendinkite TLS, MCP autorizavimą naudojant su auditorija susietus žetonus,
+kiekvienam naudotojui pritaikytus įrankių leidimus, aiškų kilmės adresų leidžiamų reikšmių sąrašą, kvotas, skirtąsias laiko
+ir izoliuotas vykdymo aplinkas. Nepersiųskite teikėjo kredencialų MCP serveriams ir
+nepriimkite serverio/puslapio teksto kaip leidimo atlikti pakeitimus. Prieš diegdami peržiūrėkite
+[MCP saugumo geriausią praktiką](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
+.
+
+## Trikčių šalinimas
+
+- Jei `python --version` versija nėra 3.13.17, įdiekite šią versiją ir iš naujo sukurkite
+  aplinką prieš diegdami užrakinimo failą.
+- Jei „Chromium“ neįdiegtas, dar kartą paleiskite komandą `playwright install chromium` komandą
+  naudodami tą patį `$python` interpretuoklį, kuriuo paleidžiate agentą.
+- Jei 3001 prievadas jau naudojamas, prieš paleisdami kitą serverį sustabdykite esamą
+  serverį arba nustatykite `PORT` ir atnaujinkite kliento URL.
+- Jei `server/discover` baigiasi skirtasis laikas, patikrinkite Python versiją, aplinką ir
+  serverio klaidas. Paleidimas laikomas sėkmingu tik užbaigus aptikimą.
+- Testas, kuriame naudojama imitacinė priemonė, neįrodo, kad veikia tikras teikėjas, „GitHub“ klonavimas
+  arba darbalaukio aplinka. Atskirai atlikite kiekvieno laboratorinio darbo pasirinktinius veiksmus su veikiančiomis paslaugomis.
+
+## Tolesni veiksmai
+
+Pradėkite nuo [1 laboratorinio darbo](lab1/README.md). Baigę 4 laboratorinį darbą, tęskite
+[11 modulis. Praktiniai MCP serverio laboratoriniai darbai](../11-MCPServerHandsOnLabs/README.md).
 
 ---
 

@@ -1,114 +1,107 @@
-# Serverio naudojimas GitHub Copilot agento režimu
+# GitHub Copilot Agent režimo serverio naudojimas
 
-Visual Studio Code ir GitHub Copilot gali veikti kaip klientai ir naudoti MCP serverį. Klausiate, kodėl to norėtume? Na, tai reiškia, kad bet kurios MCP serverio funkcijos dabar gali būti naudojamos iš jūsų IDE. Įsivaizduokite, jei pridėtumėte, pavyzdžiui, GitHub MCP serverį – tai leistų valdyti GitHub naudojant užklausas, o ne rašant konkrečias komandas terminale. Arba įsivaizduokite bet ką, kas galėtų pagerinti jūsų kūrėjo patirtį, viską valdant natūralia kalba. Dabar pradeda būti aišku, koks čia privalumas, tiesa?
+Šioje pamokoje naudojama [MCP specifikacija 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Lygis:** Pradedantiesiems. **Planuojama trukmė:** 45–90 minučių, neįskaitant parengimo.
+**Būtina sąlyga:** [Kliento kūrimas](../02-client/README.md), vietinis MCP
+serveris, Visual Studio Code ir GitHub Copilot plėtinys.
+Pratimui naudojama Node.js 26.14.0 LTS ir visa saugyklos kopija.
+
+**Kelionė:** [Ankstesnė: klientas su LLM](../03-llm-client/README.md) |
+[Kita: stdio transportas](../05-stdio-server/README.md).
+
+Visual Studio Code su GitHub Copilot yra MCP priegloba. Priegloba kiekvienam serveriui sukuria
+MCP klientą, todėl to serverio įrankiai tampa pasiekiami jūsų
+redaktoriuje. Pavyzdžiui, GitHub MCP serveris gali leisti jums dirbti su GitHub naudojant
+raginimus, o ne įvedant kiekvieną komandą terminale.
 
 ## Apžvalga
 
-Ši pamoka aprašo, kaip naudoti Visual Studio Code ir GitHub Copilot agento režimą kaip klientą jūsų MCP serveriui.
+Šioje pamokoje aptariama, kaip prijungti MCP serverį prie Copilot seanso
+programoje Visual Studio Code.
 
 ## Mokymosi tikslai
 
-Pamokos pabaigoje jūs sugebėsite:
+Baigę šią pamoką galėsite:
 
 - Naudoti MCP serverį per Visual Studio Code.
-- Vykdyti funkcijas ir įrankius per GitHub Copilot.
-- Konfigūruoti Visual Studio Code, kad jis rastų ir valdytų jūsų MCP serverį.
+- Paleisti tokias funkcijas kaip įrankiai per GitHub Copilot.
+- Sukonfigūruoti Visual Studio Code, kad aptiktų ir valdytų jūsų MCP serverį.
 
 ## Naudojimas
 
-Galite valdyti savo MCP serverį dviem būdais:
+Naudokite VS Code sąsają, kad įtrauktumėte serverį į Copilot seansą. Peržiūrėkite
+serverio komandą ir teises prieš jį paleisdami.
 
-- Per vartotojo sąsają, kaip matysite vėliau šiame skyriuje.
-- Terminale, galima valdyti dalykus naudojant `code` vykdomąjį failą:
+### Ankstesnės sąsajos pavyzdžiai
 
-  Norėdami pridėti MCP serverį prie vartotojo profilio, naudokite komandų eilutės parinktį --add-mcp ir pateikite JSON serverio konfigūraciją formatu {\"name\":\"server-name\",\"command\":...}.
+Šios ekrano kopijos rodo ankstesnę sąsają. Copilot seansams atlikite toliau
+pateiktus dabartinius veiksmus.
 
-  ```
-  code --add-mcp "{\"name\":\"my-server\",\"command\": \"uvx\",\"args\": [\"mcp-server-fetch\"]}"
-  ```
+![Ankstesnis pokalbio režimo meniu, kuriame pasirinktas Agent.](../../../../translated_images/lt/chat-mode-agent.729a22473f822216.webp)
+![Ankstesnis įrankių parinkiklis, kuriame pateikti fetch ir memory serverių įrankiai.](../../../../translated_images/lt/agent-mode-select-tools.522c7ba5df0848f8.webp)
+![Ankstesnis serverių sąrašas, kuriame rodomi sustabdyti fetch ir memory serveriai.](../../../../translated_images/lt/mcp-list-servers.fce89eefe3f30032.webp)
 
-### Ekrano kopijos
+Kituose skyriuose išsamiau aptarsime, kaip naudoti grafinę sąsają.
 
-![Vadovaujama MCP serverio konfigūracija Visual Studio Code](../../../../translated_images/lt/chat-mode-agent.729a22473f822216.webp)
-![Įrankių pasirinkimas kiekvienai agento sesijai](../../../../translated_images/lt/agent-mode-select-tools.522c7ba5df0848f8.webp)
-![Lengvas klaidų derinimas MCP kūrimo metu](../../../../translated_images/lt/mcp-list-servers.fce89eefe3f30032.webp)
+## Veikimo būdas
 
-Toliau aptarsime, kaip naudojame vizualinę sąsają kitose skiltyse.
+Štai kaip turėtume elgtis bendrais bruožais:
 
-## Požiūris
+- Sukonfigūruoti failą, kad būtų aptiktas MCP serveris.
+- Paleisti/prisijungti prie minėto serverio, kad jis pateiktų savo galimybes.
+- Naudoti šias galimybes per GitHub Copilot Chat sąsają.
 
-Čia yra pagrindiniai žingsniai, kaip turime elgtis:
-
-- Konfigūruoti failą, kad rastume MCP serverį.
-- Paleisti/Prisijungti prie minėto serverio, kad jis pademonstruotų savo galimybes.
-- Naudoti šias galimybes per GitHub Copilot pokalbių sąsają.
-
-Puiku, dabar, kai suprantame eigą, pabandykime naudoti MCP serverį Visual Studio Code kartu atlikdami pratimą.
+Puiku, dabar, kai suprantame eigą, pabandykime per pratimą naudoti MCP serverį programoje Visual Studio Code.
 
 ## Pratimas: serverio naudojimas
 
-Šiame pratime konfigūruosime Visual Studio Code, kad jis rastų jūsų MCP serverį ir jį galėsite naudoti per GitHub Copilot pokalbių sąsają.
+Šiame pratime sukonfigūruosime Visual Studio Code, kad aptiktų jūsų MCP serverį ir jį būtų galima naudoti GitHub Copilot Chat sąsajoje.
 
-### -0- Pradinė sąlyga, įgalinti MCP serverių atradimą
+### -1- Sukurkite serverį
 
-Gali tekti įjungti MCP serverių atradimą.
+Šiame pavyzdyje daroma prielaida, kad atidarėte šią saugyklą VS Code; pradėkite nuo
+[pirmojo TypeScript serverio](../01-first-server/solution/typescript/README.md).
+Pirmiausia sukurkite tą serverį atskirame projekto aplanke:
 
-1. Eikite į `File -> Preferences -> Settings` Visual Studio Code.
-
-1. Paieškoje įveskite "MCP" ir įgalinkite `chat.mcp.discovery.enabled` nustatymų faile settings.json.
-
-### -1- Sukurkite konfigūracijos failą
-
-Pradėkite kurdami konfigūracijos failą savo projekto šaknyje, jums reikės failo pavadinimu MCP.json, kurį reikės įdėti į aplanką .vscode. Jis turėtų atrodyti taip:
-
-```text
-.vscode
-|-- mcp.json
+```bash
+cd 03-GettingStarted/01-first-server/solution/typescript
+npm install
+npm run build
 ```
 
-Toliau pažiūrėkime, kaip pridėti serverio įrašą.
+### -2- Įtraukite serverį į Copilot
 
-### -2- Konfigūruokite serverį
+1. VS Code pokalbio seanse pasirinkite **Copilot** kaip seanso tikslą.
+1. Atidarykite komandų paletę, paleiskite **MCP: Add Server**, ir pasirinkite **Command
+   (stdio)**.
+1. Įveskite `node` ir nurodykite absoliutų sukompiliuoto
+   `01-first-server/solution/typescript/build/index.js` failo kelią savo darbinėje kopijoje.
+   Jei kelyje yra tarpų, įrašykite jį kabutėse.
+1. Pavadinkite serverį `hello-mcp`, tada pasirinkite **Global** > **Copilot Global**.
+   Prieš patvirtindami peržiūrėkite serverio patikimumo raginimą.
 
-Pridėkite šį turinį į *mcp.json*:
+Vadovaujamoje sąrankoje naudojama Copilot savoji konfigūracija. Senesnis
+`.vscode/mcp.json` `servers` formatas valdomas redaktoriaus ir priklauso
+nebenaudojamam Local vykdymo karkasui; tinkamus esamus įrašus galima persiųsti, tačiau
+jų nereikėtų naudoti kaip numatytojo naujos Copilot sąrankos varianto. Žr.
+[konfigūracijos nuorodą](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+dėl bendrinimo darbo srityje ir suderinamumo.
 
-```json
-{
-    "inputs": [],
-    "servers": {
-       "hello-mcp": {
-           "command": "node",
-           "args": [
-               "build/index.js"
-           ]
-       }
-    }
-}
-```
+### -3- Paleiskite įrankį
 
-Aukščiau pateiktas paprastas pavyzdys, kaip paleisti Node.js parašytą serverį, kitoms aplinkoms nurodykite tinkamą komandą serverio paleidimui naudojant `command` ir `args`.
+1. Paprašykite Copilot panaudoti `hello-mcp` sudėties įrankį, kad sudėtų 22 ir 1.
+1. Jei būsite paraginti, peržiūrėkite ir patvirtinkite įrankio iškvietimą. Patikrinkite iškvietimo informaciją
+   ir įsitikinkite, kad naudotas `add` įrankis ir grąžinta 23.
 
-### -3- Paleiskite serverį
-
-Dabar, kai pridėjote įrašą, paleiskime serverį:
-
-1. Suraskite savo įrašą *mcp.json* faile ir įsitikinkite, kad matote "play" piktogramą:
-
-  ![Serverio paleidimas Visual Studio Code](../../../../translated_images/lt/vscode-start-server.8e3c986612e3555d.webp)  
-
-1. Paspauskite "play" piktogramą, turėtumėte matyti, kaip įrankių piktograma GitHub Copilot pokalbių sąsajoje didina galimų įrankių skaičių. Paspaudę šią įrankių piktogramą matysite registruotų įrankių sąrašą. Galite pažymėti/atžymėti kiekvieną įrankį pagal tai, ar norite, kad GitHub Copilot jį naudotų kaip kontekstą:
-
-  ![Serverio paleidimas Visual Studio Code](../../../../translated_images/lt/vscode-tool.0b3bbea2fb7d8c26.webp)
-
-1. Norėdami vykdyti įrankį, įveskite užklausą, kuri, jūsų žiniomis, atitiks vieno iš įrankių aprašymą, pavyzdžiui, "add 22 to 1":
-
-  ![Įrankio vykdymas per GitHub Copilot](../../../../translated_images/lt/vscode-agent.d5a0e0b897331060.webp)
-
-  Turėtumėte pamatyti atsakymą 23.
+Jei serveris nepasileidžia, patikrinkite absoliutų kelią, įsitikinkite, kad `node` yra
+jūsų PATH kintamajame, ir peržiūrėkite serverio išvestį naudodami **MCP: List Servers**. Jei reikia
+daugiau pagalbos, žr. [MCP trikčių šalinimą](https://code.visualstudio.com/docs/agents/run/manage-mcp-servers).
 
 ## Užduotis
 
-Pabandykite pridėti serverio įrašą į savo *mcp.json* failą ir įsitikinkite, kad galite paleisti bei sustabdyti serverį. Taip pat įsitikinkite, kad per GitHub Copilot pokalbių sąsają galite bendrauti su savo serverio įrankiais.
+Įtraukite serverį į Copilot, iškvieskite jo `add` įrankį ir patikrinkite rezultatą.
+Tada išjunkite serverį, kai jo nebereikės.
 
 ## Sprendimas
 
@@ -116,27 +109,34 @@ Pabandykite pridėti serverio įrašą į savo *mcp.json* failą ir įsitikinkit
 
 ## Pagrindinės išvados
 
-Šio skyriaus pagrindinės išvados yra:
+Šio skyriaus pagrindinės išvados:
 
-- Visual Studio Code yra puikus klientas, leidžiantis naudoti kelis MCP serverius ir jų įrankius.
-- GitHub Copilot pokalbių sąsaja yra būdas bendrauti su serveriais.
-- Galite prašyti vartotojo įvesti duomenis, tokius kaip API raktus, kuriuos galima perduoti MCP serveriui konfigūruojant serverio įrašą *mcp.json* faile.
+- Visual Studio Code su GitHub Copilot yra priegloba, kuri sukuria klientą
+  kiekvienam prijungiamam MCP serveriui.
+- GitHub Copilot Chat sąsaja naudojama sąveikai su serveriais.
+- Savoji Copilot konfigūracija skiriasi nuo senesnio, redaktoriaus valdomo formato.
+  Nedėkite API raktų į bendrinamus konfigūracijos failus.
+
+## Pasitikrinkite, ką išmokote
+
+Kodėl reikia tikrinti ir įrankio iškvietimą, ir pokalbio atsakymą? Iškvietimo informacija
+parodo, kuris MCP įrankis buvo iškviestas ir ką jis grąžino.
 
 ## Pavyzdžiai
 
-- [Java skaičiuoklė](../samples/java/calculator/README.md)
-- [.Net skaičiuoklė](../../../../03-GettingStarted/samples/csharp)
-- [JavaScript skaičiuoklė](../samples/javascript/README.md)
-- [TypeScript skaičiuoklė](../samples/typescript/README.md)
-- [Python skaičiuoklė](../../../../03-GettingStarted/samples/python)
+- [Java skaičiuotuvas](../samples/java/calculator/README.md)
+- [.NET skaičiuotuvas](../samples/csharp/README.md)
+- [JavaScript skaičiuotuvas](../samples/javascript/README.md)
+- [TypeScript skaičiuotuvas](../samples/typescript/README.md)
+- [Python skaičiuotuvas](../samples/python/README.md)
 
 ## Papildomi ištekliai
 
 - [Visual Studio dokumentacija](https://code.visualstudio.com/docs/copilot/chat/mcp-servers)
 
-## Kas toliau
+## Kas toliau?
 
-- Toliau: [stdIO serverio kūrimas](../05-stdio-server/README.md)
+- Toliau: [stdio serverio kūrimas](../05-stdio-server/README.md)
 
 ---
 

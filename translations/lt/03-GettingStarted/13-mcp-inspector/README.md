@@ -1,50 +1,73 @@
-# Derinimas su MCP Inspector
+# Derinimas naudojant MCP Inspector
+
+Ši pamoka skirta [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Lygis:** Pradedantiesiems. **Planuojama trukmė:** 30–45 min., neįskaitant paruošimo.
+**Būtina sąlyga:** [Jūsų pirmasis serveris](../01-first-server/README.md) ir
+[Srautu perduodamas HTTP](../06-http-streaming/README.md).
+
+**Mokymosi kelias:** [Ankstesnė tema: srautu perduodamas HTTP](../06-http-streaming/README.md) |
+[Kita tema: MCP sauga](../../02-Security/README.md).
 
 > [!NOTE]
-> Komandos naudojant `--sse` ir URL, kurie baigiasi `/sse`, tikrina senąjį HTTP+SSE
-> transportą. Naujam MCP `2026-07-28` serveriui naudokite Inspector versiją, kuri
-> palaiko Streamable HTTP, ir pasirinkite tą transportą.
+> Šiame vadove pateiktuose tinklo pavyzdžiuose naudojamas **srautu perduodamo HTTP** transportas
+> (`--transport http`) ir serverio `/mcp` galinis taškas. Senesnis HTTP+SSE
+> transporto (`/sse` galinis taškas) MCP specifikacijoje buvo nebenaudojamas `2025-03-26`; naudokite jį
+> `--transport sse` tik norėdami išbandyti dar nemigruotus senstelėjusius serverius.
 
-**MCP Inspector** yra svarbi derinimo priemonė, leidžianti interaktyviai testuoti ir spręsti problemas savo MCP serveriuose be pilnos AI host aplikacijos poreikio. Galvokite apie tai kaip „Postman MCP“ – jis suteikia vizualią sąsają užklausoms siųsti, atsakymams peržiūrėti ir suprasti, kaip veikia jūsų serveris.
+„ **MCP Inspector** yra nepakeičiamas derinimo įrankis, leidžiantis interaktyviai išbandyti ir šalinti MCP serverių triktis, nereikalaujant visos AI prieglobos programos. Įsivaizduokite jį kaip „Postman MCP“ – jame pateikiama vaizdinė sąsaja užklausoms siųsti, atsakymams peržiūrėti ir serverio veikimui suprasti.
 
-## Kodėl naudoti MCP Inspector?
+## Ko išmoksite
 
-Kuriant MCP serverius, dažnai susiduriate su šiais iššūkiais:
+Prijungti Inspector prie serverio, peržiūrėti jo įrankius ir atsakymus bei naudoti klaidų
+išsamią informaciją užklausos trikčiai šalinti.
 
-- **„Ar mano serveris išvis veikia?“** – Inspector rodo prisijungimo būseną
-- **„Ar mano įrankiai teisingai užregistruoti?“** – Inspector pateikia visų įrankių sąrašą
-- **„Koks atsakymo formatas?“** – Inspector rodo pilnus JSON atsakymus
-- **„Kodėl šis įrankis neveikia?“** – Inspector parodo išsamius klaidų pranešimus
+## Kodėl verta naudoti MCP Inspector?
 
-## Reikalavimai
+Kurdami MCP serverius dažnai susidursite su šiais iššūkiais:
 
-- Įdiegta Node.js 18 ar naujesnė versija
-- npm (įeina į Node.js paketą)
-- MCP serveris testavimui (žr. [3.1 modulis – Pirmasis serveris](../01-first-server/README.md))
+- **"Ar mano serveris apskritai veikia?"** – Inspector rodo ryšio būseną
+- **"Ar mano įrankiai tinkamai užregistruoti?"** – Inspector pateikia visų pasiekiamų įrankių sąrašą
+- **"Koks yra atsakymo formatas?"** – Inspector pateikia visus JSON atsakymus
+- **"Kodėl šis įrankis neveikia?"** – Inspector rodo išsamius klaidų pranešimus
 
-## Įdiegimas
+## Būtinos sąlygos
 
-### Parinktis 1: Paleisti su npx (Rekomenduojama greitam testavimui)
+- Node.js 26.14.0 LTS (naudojama komandų eilutės patikroms)
+- npm (įdiegiama kartu su Node.js)
+- Bandomas MCP serveris (žr. [3.1 modulis – pirmasis serveris](../01-first-server/README.md))
+
+## Diegimas
+
+Inspector 2.17.0 versijai taikomas [aukštesnio lygio saugos įspėjimas](https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-2mr9-588x-f57x).
+Vietoj jos naudokite pataisytą 2.18.0 versiją.
+
+Šioms komandoms reikia, kad Inspector 2.18.0 būtų pasiekiama jūsų npm registre.
+Jei registre šios versijos rasti nepavyksta, naudokite
+[šaltinio kodo versijos kūrimo instrukcijas](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+kaip alternatyvą, skirtą tik CLI, užuot pasirinkę senesnę versiją.
+
+### 1 parinktis: paleidimas naudojant npx (Rekomenduojama greitai išbandyti)
 
 ```bash
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
-### Parinktis 2: Įdiegti globaliai
+### 2 parinktis: įdiegimas visame kompiuteryje
 
 ```bash
-npm install -g @modelcontextprotocol/inspector
+npm install -g @modelcontextprotocol/inspector@2.18.0
 mcp-inspector
 ```
 
-### Parinktis 3: Įtraukti į savo projektą
+### 3 parinktis: įtraukimas į projektą
 
 ```bash
 cd your-mcp-server-project
-npm install --save-dev @modelcontextprotocol/inspector
+npm install --save-dev @modelcontextprotocol/inspector@2.18.0
 ```
 
-Pridėkite į `package.json`:
+Įtraukite į `package.json`:
 ```json
 {
   "scripts": {
@@ -55,42 +78,65 @@ Pridėkite į `package.json`:
 
 ---
 
-## Prisijungimas prie jūsų serverio
+## Prisijungimas prie serverio
 
-### stdio serveriai (vietinis procesas)
+Pasirinkite protokolo versiją **modernią** naudotojo sąsajoje. CLI komandose būtina nurodyti
+`--protocol-era modern`; numatytoji ad hoc taikinio versija gali būti senoji.
+Aukščiau pateikta šaltinio kodo versijos kūrimo alternatyva skirta CLI, o ne žiniatinklio naudotojo sąsajai.
 
-Serveriams, kurie komunikuoja per standartinę įvestį/išvestį:
+Jei reikia išsamaus vietinio pavyzdžio, vadovaukitės
+[„TypeScript“ pirmojo serverio vadovu](../01-first-server/solution/typescript/README.md):
+įdiekite ir sukurkite jį, tada naudokite jo Inspector CLI komandą, kad išvardytumėte `add`
+įrankį. Toliau pateiktose komandose naudojami vietaženklių serverių keliai; pakeiskite juos savo serverio
+keliais.
+
+### stdio serveriai (Vietinis procesas)
+
+Serveriams, kurie bendrauja naudodami standartinę įvestį/ir išvestį:
+
+Inspector paleidžia serverį su minimalia aplinka, todėl apvalkalo kintamieji
+automatiškai neperduodami. Naudokite `-e` tik neskelbtinoms reikšmėms.
+Jei serveriui reikalingi prisijungimo duomenys, naudokite jūsų aplinkai
+tinkamą saugų prisijungimo duomenų tvarkymo būdą, o ne įtraukite paslaptis į argumentus.
 
 ```bash
-# Python serveris
-npx @modelcontextprotocol/inspector python -m your_server_module
+# Python server
+npx @modelcontextprotocol/inspector@2.18.0 python -m your_server_module
 
-# Node.js serveris
-npx @modelcontextprotocol/inspector node ./build/index.js
+# Node.js server
+npx @modelcontextprotocol/inspector@2.18.0 node ./build/index.js
 
-# Su aplinkos kintamaisiais
-OPENAI_API_KEY=xxx npx @modelcontextprotocol/inspector python server.py
+# With a non-sensitive environment variable for the server (-e is repeatable)
+npx @modelcontextprotocol/inspector@2.18.0 -e LOG_LEVEL=info python server.py
 ```
 
-### SSE/HTTP serveriai (tinklas)
+Komandų argumentai gali būti matomi procesų sąrašuose ir apvalkalo istorijoje. Nedėkite
+tikrų prisijungimo duomenų į komandų eilutę.
 
-Serveriams, veikiančiam kaip HTTP paslaugos:
+### Srautu perduodamo HTTP serveriai (Tinklas)
 
-1. Pirmiausia paleiskite savo serverį:
+HTTP paslaugomis veikiantiems serveriams:
+
+1. Pirmiausia paleiskite serverį:
    ```bash
-   python server.py  # Serveris veikia adresu http://localhost:8080
+   python server.py  # Streamable HTTP endpoint at http://localhost:8080/mcp
    ```
 
 2. Paleiskite Inspector ir prisijunkite:
    ```bash
-   npx @modelcontextprotocol/inspector --sse http://localhost:8080/sse
+   # Streamable HTTP server
+   npx @modelcontextprotocol/inspector@2.18.0 --transport http --server-url http://localhost:8080/mcp
+
+   # Legacy HTTP+SSE server (only exposes /sse)
+   npx @modelcontextprotocol/inspector@2.18.0 --transport sse --server-url http://localhost:8080/sse
    ```
 
 ---
 
 ## Inspector sąsajos apžvalga
 
-Paleidus Inspector, matysite žiniatinklio sąsają (dažniausiai adresu `http://localhost:5173`):
+Toliau pateiktoje koncepcinėje diagramoje pavaizduota Inspector sesija; tai nėra
+tikslus dabartinės naudotojo sąsajos ekrano vaizdas:
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -103,10 +149,10 @@ Paleidus Inspector, matysite žiniatinklio sąsają (dažniausiai adresu `http:/
 │  └─────────────┘  └─────────────┘  └─────────────┘         │
 │                                                             │
 │  ┌───────────────────────────────────────────────────────┐ │
-│  │  📋 Message Log                                       │ │
+│  │  📋 Message Log (example ordering)                    │ │
 │  │  ─────────────────────────────────────────────────── │ │
-│  │  → initialize                                         │ │
-│  │  ← initialized (server info)                          │ │
+│  │  → server/discover                                    │ │
+│  │  ← supported versions and capabilities                │ │
 │  │  → tools/list                                         │ │
 │  │  ← tools (3 tools)                                    │ │
 │  └───────────────────────────────────────────────────────┘ │
@@ -116,25 +162,29 @@ Paleidus Inspector, matysite žiniatinklio sąsają (dažniausiai adresu `http:/
 
 ---
 
-## Įrankių testavimas
+## Įrankių bandymas
 
-### Pasiekiamų įrankių sąrašas
+### Pasiekiamų įrankių sąrašo peržiūra
 
-1. Spustelėkite skirtuką **Tools**
+Įvesties schema aprašo įrankio priimamus parametrus.
+
+1. Spustelėkite skirtuką **Įrankiai** «
 2. Inspector automatiškai iškviečia `tools/list`
-3. Matysite visus užregistruotus įrankius su:
-   - Įrankio pavadinimu
-   - Aprašymu
-   - Įvesties schema (parametrais)
+3. Matysite visus užregistruotus įrankius ir jų:
+   - pavadinimus
+   - aprašus
+   - įvesties schemas (parametrus)
 
-### Įrankio kvietimas
+### Įrankio iškvietimas
 
-1. Pasirinkite įrankį iš sąrašo
-2. Užpildykite reikalingus parametrus formoje
-3. Spustelėkite **Run Tool**
-4. Žiūrėkite atsakymą rezultatų skydelyje
+1. Sąraše pasirinkite įrankį
+2. Formoje užpildykite privalomus parametrus
+3. Spustelėkite **Vykdyti įrankį**
+4. Rezultatų srityje peržiūrėkite atsakymą
 
-**Pavyzdys: skaičiuoklio įrankio testavimas**
+**Pavyzdys: skaičiuotuvo įrankio bandymas**
+
+Tai pavyzdinis rezultatas; tikslus tekstas priklauso nuo serverio.
 
 ```
 Tool: add
@@ -155,7 +205,10 @@ Response:
 
 ### Įrankių klaidų derinimas
 
-Kai įrankis sugenda, Inspector rodo:
+Kai įrankis neveikia, Inspector parodo:
+
+Toliau pateiktas pavyzdinis protokolo klaidos atvejis. Kai kurios įrankių klaidos vietoj to
+grąžina įrankio rezultatą su `isError: true`.
 
 ```
 Error Response:
@@ -167,35 +220,38 @@ Error Response:
 }
 ```
 
-Dažniausios klaidų kodų reikšmės:
+Dažniausiai pasitaikantys klaidų kodai:
 | Kodas | Reikšmė |
-|------|----------|
-| -32700 | Analizės klaida (neteisingas JSON) |
-| -32600 | Neteisinga užklausa |
+|------|---------|
+| -32700 | Analizės klaida (netinkamas JSON) |
+| -32600 | Netinkama užklausa |
 | -32601 | Metodas nerastas |
-| -32602 | Neteisingi parametrai |
+| -32602 | Netinkami parametrai |
 | -32603 | Vidinė klaida |
 
 ---
 
-## Išteklių testavimas
+## Išteklių bandymas
 
 ### Išteklių sąrašo peržiūra
 
-1. Spustelėkite skirtuką **Resources**
+URI identifikuoja išteklių; jo MIME tipas nurodo, kokio tipo turinį jis
+grąžina, pavyzdžiui, `application/json`.
+
+1. Spustelėkite skirtuką **Ištekliai** «
 2. Inspector iškviečia `resources/list`
 3. Matysite:
-   - Išteklių URI
-   - Pavadinimus ir aprašymus
+   - išteklių URI
+   - pavadinimus ir aprašus
    - MIME tipus
 
-### Išteklių skaitymas
+### Ištekliaus skaitymas
 
 1. Pasirinkite išteklių
-2. Spustelėkite **Read Resource**
-3. Peržiūrėkite grąžinamą turinį
+2. Spustelėkite **Skaityti išteklių**
+3. Peržiūrėkite grąžintą turinį
 
-**Pavyzdinis išvesties pavyzdys:**
+**Pavyzdinė išvestis:** Jūsų serverio išteklius ir turinys skirsis.
 
 ```
 Resource: file:///config/settings.json
@@ -211,55 +267,90 @@ Content-Type: application/json
 
 ---
 
-## Prompts testavimas
+## Užklausų šablonų bandymas
 
-### Prompts sąrašo peržiūra
+### Užklausų šablonų sąrašo peržiūra
 
-1. Spustelėkite skirtuką **Prompts**
+1. Spustelėkite skirtuką **Užklausų šablonai** «
 2. Inspector iškviečia `prompts/list`
-3. Peržiūrėkite prieinamus promptų šablonus
+3. Peržiūrėkite pasiekiamus užklausų šablonus
 
-### Gauti promptą
+### Užklausos šablono gavimas
 
-1. Pasirinkite promptą
-2. Užpildykite visus būtinus argumentus
-3. Spustelėkite **Get Prompt**
-4. Peržiūrėkite sugeneruotus promptų pranešimus
+1. Pasirinkite užklausos šabloną
+2. Užpildykite visus privalomus argumentus
+3. Spustelėkite **Gauti užklausos šabloną**
+4. Peržiūrėkite sugeneruotus užklausos pranešimus
 
 ---
 
 ## Pranešimų žurnalo analizė
 
-Pranešimų žurnalas rodo visas MCP protokolo žinutes. Žemiau pateikiama transkripcija iš
-seno `2025-11-25` serverio, įskaitant pašalintą `initialize` rankos paspaudimą. Naujas
-`2026-07-28` serveris naudoja savarankiškus užklausos metaduomenis ir vietoj to
-`server/discover`.
+Pranešimų žurnale rodomi MCP protokolo pranešimai. `2026-07-28` neturi
+`initialize` sutikimo patvirtinimo, ir užklausos nereikia siųsti pirmiau. Kiekvienas serveris PRIVALO
+įgyvendinti `server/discover`; klientas GALI jį iškviesti arba GALI pirmiau siųsti įprastą
+užklausą, nes kiekvienoje užklausoje pateikiama jos pačios versija ir galimybės
+skiltyje `_meta`.
+
+Toliau pateikti du įrašai yra **dviejų galiojančių eiliškumo variantų pavyzdžiai**, o ne taisyklė,
+kurios laikosi Inspector ar kuris nors kitas klientas. Jie sutrumpinti: dėl aiškumo praleisti
+privalomi užklausos metaduomenys ir turinys. Neapdorotoms užklausoms naudokite išsamų
+[rankinį HTTP pavyzdį](../08-testing/README.md#manual-testing) neapdorotoms užklausoms.
+
+**A pavyzdys: šis klientas pirmiausia aptinka galimybes.**
 
 ```
-14:32:01 → {"jsonrpc":"2.0","id":1,"method":"initialize",...}
-14:32:01 ← {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25",...}}
-14:32:02 → {"jsonrpc":"2.0","id":2,"method":"tools/list"}
-14:32:02 ← {"jsonrpc":"2.0","id":2,"result":{"tools":[...]}}
+14:32:01 → {"jsonrpc":"2.0","id":1,"method":"server/discover",...}
+14:32:01 ← {"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","supportedVersions":["2026-07-28"],...}}
+14:32:02 → {"jsonrpc":"2.0","id":2,"method":"tools/list",...}
+14:32:02 ← {"jsonrpc":"2.0","id":2,"result":{"resultType":"complete","tools":[...],...}}
 14:32:05 → {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"add",...}}
-14:32:05 ← {"jsonrpc":"2.0","id":3,"result":{"content":[...]}}
+14:32:05 ← {"jsonrpc":"2.0","id":3,"result":{"resultType":"complete","content":[...]}}
 ```
+
+**B pavyzdys: šis klientas praleidžia aptikimą.** `tools/list` yra pirmoji šiuolaikinė
+užklausa ir ji sėkminga:
+
+```text
+14:40:10 → {"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}
+14:40:10 ← {"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","tools":[...]}}
+```
+
+„ `first-request-without-discovery` veiksmas bendrame
+[3.17 laidiniame įraše](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json) patikrina
+B pavyzdį tikrame serveryje. Paleiskite jį naudodami
+`python 03-GettingStarted/17-stateless-core/test_transcript.py -- python 03-GettingStarted/17-stateless-core/solution/python/server.py`.
 
 ### Į ką atkreipti dėmesį
 
-- **Užklausos/atsakymai porose**: Kiekvienam `→` turi atitikti `←`
+- **Užklausų/ir atsakymų poros**: kiekviena `→` turi turėti atitinkamą `←`
 - **Klaidų pranešimai**: Ieškokite `"error"` atsakymuose
-- **Laiko intervalai**: Didelės pauzės gali rodyti veikimo problemas
-- **Protokolo versija**: Įsitikinkite, kad serveris ir klientas sutaria versiją
+- **Trukmė**: Dideli tarpai gali reikšti našumo problemas
+- **Protokolo versija**: Kiekvienos užklausos `_meta` nurodo serverio palaikomą versiją `supportedVersions`; nepalaikoma versija grąžina klaidą `-32022`
 
 ---
 
-## VS Code integracija
+## Integravimas su VS Code
 
-Inspector galite tiesiogiai paleisti iš VS Code:
+Inspector galite paleisti tiesiogiai iš VS Code:
 
-### Naudojant launch.json
+### launch.json naudojimas
 
-Pridėkite į `.vscode/launch.json`:
+Atidarykite sukurtą [„TypeScript“ pirmojo serverio pavyzdį](../01-first-server/solution/typescript/README.md)
+kaip VS Code darbo sritį. Toliau pateiktose konfigūracijose naudojamas jo
+`build/index.js`; pirmiausia sukurkite pavyzdį.
+
+Pirmiausia sugeneruokite naują atsitiktinį `MCP_INSPECTOR_API_TOKEN` aplinkoje
+naudojamoje paleisti VS Code. Pavyzdžiui, apvalkale, kuriame pasiekiama Node.js:
+
+```sh
+export MCP_INSPECTOR_API_TOKEN="$(node -e 'console.log(require("crypto").randomBytes(32).toString("hex"))')"
+```
+
+Paleiskite VS Code iš tos aplinkos, kad jos užduotys ir paleidimo konfigūracija
+paveldėtų tą pačią reikšmę. Nesidalykite prieigos raktu.
+
+Įtraukite į `.vscode/launch.json`:
 
 ```json
 {
@@ -271,26 +362,26 @@ Pridėkite į `.vscode/launch.json`:
       "request": "launch",
       "runtimeExecutable": "npx",
       "runtimeArgs": [
-        "@modelcontextprotocol/inspector",
-        "python",
-        "${workspaceFolder}/server.py"
+        "@modelcontextprotocol/inspector@2.18.0",
+        "node",
+        "${workspaceFolder}/build/index.js"
       ],
       "console": "integratedTerminal"
     },
     {
-      "name": "Debug SSE Server with Inspector",
+      "name": "Open MCP Inspector",
       "type": "chrome",
       "request": "launch",
-      "url": "http://localhost:5173",
+      "url": "http://localhost:6274/?MCP_INSPECTOR_API_TOKEN=${env:MCP_INSPECTOR_API_TOKEN}",
       "preLaunchTask": "Start MCP Inspector"
     }
   ]
 }
 ```
 
-### Naudojant Tasks
+### Užduočių naudojimas
 
-Pridėkite į `.vscode/tasks.json`:
+Įtraukite į `.vscode/tasks.json`:
 
 ```json
 {
@@ -299,7 +390,13 @@ Pridėkite į `.vscode/tasks.json`:
     {
       "label": "Start MCP Inspector",
       "type": "shell",
-      "command": "npx @modelcontextprotocol/inspector node ${workspaceFolder}/build/index.js",
+      "command": "npx @modelcontextprotocol/inspector@2.18.0 node ${workspaceFolder}/build/index.js",
+      "options": {
+        "env": {
+          "MCP_INSPECTOR_API_TOKEN": "${env:MCP_INSPECTOR_API_TOKEN}",
+          "MCP_AUTO_OPEN_ENABLED": "false"
+        }
+      },
       "isBackground": true,
       "problemMatcher": {
         "pattern": {
@@ -307,8 +404,8 @@ Pridėkite į `.vscode/tasks.json`:
         },
         "background": {
           "activeOnStart": true,
-          "beginsPattern": "Inspector",
-          "endsPattern": "listening"
+          "beginsPattern": "Starting MCP inspector",
+          "endsPattern": "is up and running"
         }
       }
     }
@@ -316,130 +413,161 @@ Pridėkite į `.vscode/tasks.json`:
 }
 ```
 
+Užduotyje ir naršyklėje naudojamas tas pats aplinkos kintamojo pateiktas prieigos raktas. Užduotis išjungia
+pačios Inspector atidaromą naršyklės langą; jos `endsPattern` laukia, kol žiniatinklio
+paslauga praneš, kad yra parengta. Laikykite prieigos raktą ir vietinį URL privačiai.
+
 ---
 
-## Įprastos derinimo situacijos
+## Dažniausi derinimo atvejai
 
-### Situacija 1: Serveris neprisijungia
+### 1 atvejis: nepavyksta prisijungti prie serverio
 
-**Simptomai:** Inspector rodo „Disconnected“ arba užstringa prie „Connecting...“
+**Požymiai:** Inspector rodo „Atjungta“ arba stringa ties „Jungiamasi...“
 
 **Kontrolinis sąrašas:**
 1. ✅ Ar teisinga serverio komanda?
 2. ✅ Ar įdiegtos visos priklausomybės?
-3. ✅ Ar serverio kelias yra absoliutus ar santykinis esamai direktorijai?
-4. ✅ Ar nustatyti reikalingi aplinkos kintamieji?
+3. ✅ Ar serverio kelias yra absoliutus, arba nurodytas dabartinio katalogo atžvilgiu?
+4. ✅ Ar nustatyti būtini aplinkos kintamieji?
 
-**Derinimo žingsniai:**
+**Derinimo veiksmai:**
 ```bash
-# Išbandykite serverį rankiniu būdu pirmiausia
+# Test server manually first
 python -c "import your_server_module; print('OK')"
 
-# Patikrinkite, ar nėra importavimo klaidų
-python -m your_server_module 2>&1 | head -20
+# Start the server and check for import errors; stop it with Ctrl+C
+python -m your_server_module
 
-# Patvirtinkite, kad MCP SDK yra įdiegtas
+# Verify MCP SDK is installed
 pip show mcp
 ```
 
-### Situacija 2: Įrankiai nepasiekiami
+### 2 atvejis: nerodomi įrankiai
 
-**Simptomai:** Tools skirtuke rodomas tuščias sąrašas
+**Požymiai:** Skirtuke „Įrankiai“ sąrašas tuščias
 
 **Galimos priežastys:**
-1. Įrankiai neužregistruoti serverio inicializavimo metu
-2. Serveris sugriuvo po paleidimo
+1. Įrankiai neužregistruoti inicijuojant serverį
+2. Serveris užstrigo po paleidimo
 3. `tools/list` tvarkyklė grąžina tuščią masyvą
 
-**Derinimo žingsniai:**
-1. Patikrinkite žinutės žurnalą dėl `tools/list` atsakymo
-2. Įjunkite žurnalavimą įrankių registravimo kode
+**Derinimo veiksmai:**
+1. Pranešimų žurnale patikrinkite `tools/list` atsakymą
+2. Įtraukite registravimo kodą į įrankio registravimo vietą
 3. Patikrinkite, ar yra `@mcp.tool()` dekoratoriai (Python)
 
-### Situacija 3: Įrankis grąžina klaidą
+### 3 atvejis: įrankis grąžina klaidą
 
-**Simptomai:** Įrankio kvietimas grąžina klaidos atsakymą
+**Požymiai:** Iškvietus įrankį grąžinamas klaidos atsakymas
 
 **Derinimo būdas:**
 1. Atidžiai perskaitykite klaidos pranešimą
-2. Patikrinkite, ar parametro tipai atitinka schemą
-3. Pridėkite try/catch blokus su išsamesniais klaidų pranešimais
-4. Patikrinkite serverio žurnalus dėl klaidų sekų
+2. Patikrinkite, ar parametrų tipai atitinka schemą
+3. Įtraukite try/ir catch su išsamiais klaidų pranešimais
+4. Serverio žurnaluose ieškokite dėklo pėdsakų
 
-**Pavyzdys kaip patobulinti klaidų valdymą:**
+**Patobulinto klaidų apdorojimo pavyzdys:**
 
 ```python
+from mcp.server.mcpserver.exceptions import ToolError
+
 @mcp.tool()
-async def my_tool(param1: str, param2: int) -> str:
-    try:
-        # Įrankio logika čia
-        result = process(param1, param2)
-        return str(result)
-    except ValueError as e:
-        raise McpError(f"Invalid parameter: {e}")
-    except Exception as e:
-        raise McpError(f"Tool failed: {type(e).__name__}: {e}")
+def divide(a: float, b: float) -> float:
+    if b == 0:
+        raise ToolError("Cannot divide by zero")
+    return a / b
 ```
 
-### Situacija 4: Išteklių turinys tuščias
+### 4 atvejis: tuščias ištekliaus turinys
 
-**Simptomai:** Išteklius grąžinamas, bet turinys tuščias arba null
+**Požymiai:** Išteklius grąžinamas, bet jo turinys tuščias arba null
 
 **Kontrolinis sąrašas:**
-1. ✅ Ar failo kelias arba URI yra teisingas
-2. ✅ Ar serveris turi leidimą skaityti išteklių
-3. ✅ Ar ištekliaus turinys teisingai grąžinamas
+1. ✅ Failo kelias arba URI nurodytas teisingai
+2. ✅ Serveris turi teisę skaityti išteklių
+3. ✅ Ištekliaus turinys grąžinamas tinkamai
 
 ---
 
-## Išplėstiniai Inspector funkcionalumai
+## Išplėstinės Inspector funkcijos
 
-### Pasirinktini antraštiniai duomenys (SSE)
+### Pasirinktinės antraštės (HTTP ir SSE)
+
+Šiose komandose naudojamas vietaženklis prieigos raktas. Neperduokite tikrų prisijungimo duomenų
+komandų eilutėje, kur juos gali atskleisti kiti procesai arba apvalkalo istorija.
 
 ```bash
-npx @modelcontextprotocol/inspector \
-  --sse http://localhost:8080/sse \
+# Web UI, preconfigured for an SSE server
+npx @modelcontextprotocol/inspector@2.18.0 \
+  --transport sse \
+  --server-url http://localhost:8080/sse \
   --header "Authorization: Bearer your-token"
+
+# CLI mode against a Streamable HTTP server
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://localhost:8080/mcp \
+  --transport http \
+  --header "Authorization: Bearer your-token" \
+  --protocol-era modern \
+  --method tools/list
 ```
 
-### Detalus žurnalavimas
+### Inspector klaidų dėklo pėdsakai
 
 ```bash
-DEBUG=mcp* npx @modelcontextprotocol/inspector python server.py
+MCP_DEBUG=1 npx @modelcontextprotocol/inspector@2.18.0 python server.py
 ```
+
+`MCP_DEBUG` (arba `DEBUG`) priverčia Inspector išspausdinti visus dėklo pėdsakus įvykus klaidai. Norėdami pamatyti, ką daro jūsų serveris, peržiūrėkite jo stderr išvestį, kurią Inspector rodo žiniatinklio naudotojo sąsajoje, ir pranešimus istorijos srityje.
 
 ### Sesijų įrašymas
 
-Inspector gali eksportuoti žinučių žurnalus vėlesnei analizei:
-1. Spustelėkite **Export Log** pranešimų skydelyje
+Inspector gali eksportuoti pranešimų žurnalus, kad galėtumėte juos vėliau analizuoti:
+1. Spustelėkite **Eksportuoti žurnalą** pranešimų srityje
 2. Išsaugokite JSON failą
-3. Pasidalinkite su komandos nariais derinimui
+3. Prieš bendrindami pašalinkite prisijungimo duomenis, prieigos raktus, asmens duomenis ir kitą
+   neskelbtiną informaciją iš žurnalo.
 
 ---
 
+## Geriausia praktika
 
-## Geriausios praktikos
-
-1. **Testuokite anksti ir dažnai** - Naudokite Inspector kūrimo metu, ne tik kai kažkas sugenda
-2. **Pradėkite nuo paprasto** - Išbandykite pagrindinį ryšį prieš sudėtingus įrankių kvietimus
-3. **Patikrinkite schemą** - Daug klaidų kyla dėl parametrų tipų neatitikimų
-4. **Skaitykite klaidų pranešimus** - MCP klaidos paprastai yra aprašomos
-5. **Laikykite Inspector atidarytą** - Tai padeda pastebėti problemas vystymosi metu
+1. **Bandykite anksti ir dažnai** – naudokite Inspector kurdami, o ne tik tada, kai kas nors sugenda
+2. **Pradėkite nuo paprastų dalykų** – prieš sudėtingus įrankių iškvietimus patikrinkite pagrindinį ryšį
+3. **Patikrinkite schemą** – daug klaidų kyla dėl parametrų tipų neatitikimo
+4. **Perskaitykite klaidų pranešimus** – MCP klaidos paprastai būna informatyvios
+5. **Palikite Inspector atidarytą** – jis padeda pastebėti problemas kuriant
 
 ---
+
+## Santrauka
+
+Inspector padeda aptikti ir iškviesti serverio funkcijas bei ištirti
+atsakymus. Šios pamokos pavyzdžiuose naudokite šiuolaikinio protokolo režimą.
+
+## Pasitikrinkite, ką išmokote
+
+1. Ką Inspector rodo išvardijus įrankius?
+2. Ar sėkmingas vietinio įrankio iškvietimas įrodo, kad nuotolinis diegimas yra saugus?
+
+Įrankių sąraše aprašomi pasiekiami serverio įrankiai. Sėkmingas iškvietimas padeda
+patikrinti veikimą, tačiau neįrodo nuotolinio diegimo saugumo.
 
 ## Kas toliau
 
-Baigėte 3 modulį: Pradžia! Tęskite mokymąsi:
-
-- [4 modulis: Praktinė įgyvendinimas](../../04-PracticalImplementation/README.md)
+Tęskite temą [MCP sauga](../../02-Security/README.md). Tada išnagrinėkite
+[paprastą autentifikavimą](../11-simple-auth/README.md),
+[OAuth](../../05-AdvancedTopics/mcp-oauth2-demo/README.md)ir
+[Microsoft Entra saugą](../../05-AdvancedTopics/mcp-security-entra/README.md).
+Po to grįžkite prie [bandymo](../08-testing/README.md) ir
+[diegimo](../09-deployment/README.md).
 
 ---
 
 ## Papildomi ištekliai
 
-- [MCP Inspector GitHub saugykla](https://github.com/modelcontextprotocol/inspector)
-- [MCP specifikacija - protokolo žinutės](https://modelcontextprotocol.io/specification/2026-07-28/)
+- [MCP Inspector „GitHub“ saugykla](https://github.com/modelcontextprotocol/inspector)
+- [MCP specifikacija – protokolo pranešimai](https://modelcontextprotocol.io/specification/2026-07-28/)
 - [JSON-RPC 2.0 specifikacija](https://www.jsonrpc.org/specification)
 
 ---

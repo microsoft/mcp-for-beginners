@@ -1,83 +1,93 @@
-# Sample
+# TypeScript လက်တွေ့ ဆာဗာ
 
-ဒါက MCP Server အတွက် Typescript နမူနာတစ်ခုဖြစ်ပါတယ်
+ဤသင်ခန်းစာသည် အောက်ပါသတ်မှတ်ချက်ကို ရည်ညွှန်းထားသည်။ [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Tool တစ်ခုဖန်တီးနည်း ဥပမာကတော့ ဒီလိုပါ:
+Node.js `26.14.0`, `@modelcontextprotocol/server` `2.4.0`နှင့် Zod ကို အသုံးပြုပါ
+`4.6.7`။ ဤသည်
+[လက်တွေ့ အကောင်အထည်ဖော်ခြင်း သင်ခန်းစာ](../../README.md)ရှိ ရွေးချယ်စရာတစ်ခုဖြစ်ပြီး ခန့်မှန်းကြာချိန်မှာ ၆၀–၁၂၀
+မိနစ်ဖြစ်သည်။ စနစ်ပြင်ဆင်ခြင်းနှင့် ဒေါင်းလုဒ်လုပ်ခြင်းအတွက် အချိန်မပါဝင်ပါ။ အခြေခံ TypeScript နှင့် MCP tools များကို သိရှိထားပါ။
+သင်သည် ဆာဗာကို တည်ဆောက်၍ ဖွင့်လှစ်မည်၊ ၎င်း၏ အမျိုးအစားသတ်မှတ်ထားသော tool နှင့် resource ကို စမ်းသပ်အသုံးပြုမည်ဖြစ်ပြီး
+မည်သည့် တုံ့ပြန်ချက်များကို အတုပြုလုပ်ထားသည်ကို ခွဲခြားမည်ဖြစ်သည်။
+SDK သည် ဆာဗာတည်ဆောက်ရန် အသုံးပြုသည့် library ဖြစ်သည်။ resource template သည်
+ပြောင်းလဲနိုင်သော အစိတ်အပိုင်းပါသည့် လိပ်စာများကို သတ်မှတ်ပေးပြီး validation သည် tool argument များ၏ အမျိုးအစားများကို စစ်ဆေးပေးသည်။
+Monitoring event များသည် ဖြစ်ပျက်ခဲ့သည့်အရာများကို မှတ်တမ်းတင်ရန် ပရိုဂရမ်က ထုတ်လွှတ်သည့် မက်ဆေ့ချ်များဖြစ်သည်။
 
-```typescript
-this.mcpServer.tool(
-'completion',
-{
-    model: z.string(),
-    prompt: z.string(),
-    options: z.object({
-        temperature: z.number().optional(),
-        max_tokens: z.number().optional(),
-        stream: z.boolean().optional()
-    }).optional()
-},
-async ({ model, prompt, options }) => {
-    console.log(`Processing completion request for model: ${model}`);
+[src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts) တွင် အမျိုးအစားသတ်မှတ်ထားသော tool မှတ်ပုံတင်ခြင်း၊ validation၊
+monitoring event များနှင့် `test://{query}` resource template ကို နမူနာပြထားသည်။ ၎င်း၏ `demo-model`
+completion နှင့် search ရလဒ်များကို အတုပြုလုပ်ထားသည်။ ဝန်ဆောင်မှုပေးသူ၏ အထောက်အထားများ
+မလိုအပ်ပါ။ Completion ရွေးချယ်စရာများသည် အမှန်တကယ် streaming သို့မဟုတ် model
+generation ကို အကောင်အထည်ဖော်ထားခြင်း မဟုတ်ပါ။
 
-    // Validate model
-    if (!this.models.includes(model)) {
-        throw new Error(`Model ${model} not supported`);
-    }
+## ထည့်သွင်းခြင်း၊ တည်ဆောက်ခြင်းနှင့် ဖွင့်လှစ်ခြင်း
 
-    // Emit event for monitoring/metrics
-    this.events.emit('request', { 
-        type: 'completion', 
-        model, 
-        timestamp: new Date() 
-    });
+ဤ directory မှ အောက်ပါတို့ကို လုပ်ဆောင်ပါ။
 
-    // In a real implementation, this would call an AI model
-    // Here we just echo back parts of the request with a mock response
-    const response = {
-        id: `mcp-resp-${Date.now()}`,
-        model,
-        text: `This is a response to: ${prompt.substring(0, 30)}...`,
-        usage: {
-        promptTokens: prompt.split(' ').length,
-        completionTokens: 20,
-        totalTokens: prompt.split(' ').length + 20
-        }
-    };
-
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-
-    // Emit completion event
-    this.events.emit('completion', {
-        model,
-        timestamp: new Date()
-    });
-
-    return {
-        content: [
-        {
-            type: 'text',
-            text: JSON.stringify(response)
-        }
-        ]
-    };
-}
-);
-```
-
-## Install
-
-အောက်ပါ command ကို chạy ပါ:
-
-```bash
-npm install
-```
-
-## Run
-
-```bash
+```powershell
+npm ci
+npm run build
 npm start
 ```
 
-**အကြောင်းကြားချက်**  
-ဤစာတမ်းကို AI ဘာသာပြန်ဝန်ဆောင်မှု [Co-op Translator](https://github.com/Azure/co-op-translator) ဖြင့် ဘာသာပြန်ထားပါသည်။ ကျွန်ုပ်တို့သည် တိကျမှန်ကန်မှုအတွက် ကြိုးစားသော်လည်း၊ အလိုအလျောက် ဘာသာပြန်ခြင်းသည် အမှားများ သို့မဟုတ် မှားယွင်းချက်များ ပါဝင်နိုင်ကြောင်း သတိပြုပါရန် မေတ္တာရပ်ခံအပ်ပါသည်။ မူရင်းစာတမ်းကို မိမိဘာသာစကားဖြင့်သာ တရားဝင်အရင်းအမြစ်အဖြစ် ယူဆသင့်ပါသည်။ အရေးကြီးသော အချက်အလက်များအတွက် လူ့ဘာသာပြန်သူမှ တာဝန်ယူ၍ ဘာသာပြန်ခြင်းကို အကြံပြုပါသည်။ ဤဘာသာပြန်ချက်ကို အသုံးပြုရာမှ ဖြစ်ပေါ်လာနိုင်သည့် နားလည်မှုမှားယွင်းမှုများအတွက် ကျွန်ုပ်တို့ တာဝန်မယူပါ။
+ဆာဗာသည် standard input/output မှတစ်ဆင့် client ကို စောင့်ဆိုင်းသည် (stdio)။ ၎င်းသည်
+`serveStdio` ကို အသုံးပြု၍ လက်ရှိ protocol ကို စတင်ကာ ဗားရှင်းဟောင်းများဖြင့် ချိတ်ဆက်မှု
+ဖွင့်ခြင်းကို ငြင်းပယ်သည်။ Log များကို standard error (stderr)သို့ ပို့ပြီး standard output (stdout),
+သို့ မပို့ပါ။ standard output သည် protocol မက်ဆေ့ချ်များကို သယ်ဆောင်သည်။
+ရပ်တန့်ရန် Ctrl+C ကို နှိပ်ပါ။ Inspector မပါဘဲ စမ်းသပ်အသုံးပြုရန် ၎င်းကို ရပ်တန့်ပြီး
+အောက်ပါ မျှဝေထားသော စမ်းသပ်မှုများကို ဖွင့်ပါ။ ၎င်းတို့သည် ကိုယ်ပိုင်ဆာဗာကို စတင်ပေးသည်။
+
+## Node အကောင်အထည်ဖော်မှု နှစ်ခုစလုံးကို စမ်းသပ်ပါ
+
+မျှဝေထားသော စမ်းသပ်မှုအစုံသည် အောက်ပါနေရာတွင် ရှိသည်။
+[../javascript/protocol.test.mjs](../../../../../04-PracticalImplementation/samples/javascript/protocol.test.mjs).
+၎င်းလိုအပ်သည့် client dependency ကိုလည်း ထည့်သွင်းပါ။
+
+```powershell
+Push-Location ..\javascript
+npm ci
+Pop-Location
+npm ci
+npm run build
+npm test
+```
+
+Discovery သည် client တစ်ခုအား ဆာဗာက မည်သည်တို့ကို ပံ့ပိုးသည်ကို သိရှိစေသည်။ စစ်ဆေးမှုလေးခုသည်
+ဆာဗာနှစ်ခုစလုံးကို စတင်ပြီး discovery၊ tool နှင့် resource လုပ်ဆောင်ချက်များ၊ မမှန်ကန်သော model များ၊
+ပံ့ပိုးမထားသော ဗားရှင်းများကို စစ်ဆေးသည်။ ထို့အပြင်
+ရလဒ်နှင့် cache metadata ကိုလည်း စစ်ဆေးသည်။ cache metadata သည် ရလဒ်တစ်ခုကို
+သိမ်းဆည်းပြီး ပြန်သုံးနိုင်ခြင်း ရှိမရှိ ဖော်ပြသည်။
+စမ်းသပ်မှုလေးခုစလုံး အောင်မြင်ပြီး ကျရှုံးမှုမရှိရပါ။ dependency တစ်ခု ပျောက်နေပါက
+အောက်ပါ command သည် `npm ci` directory နှစ်ခုစလုံးတွင် အောင်မြင်ခဲ့ကြောင်း စစ်ဆေးပါ။ build ပျောက်နေပါက အောက်ပါတို့ကို ပြန်လည်ဖွင့်ပါ။
+`npm run build` ဤ directory တွင်
+
+## ကွန်ပိုင်လုပ်ထားသော ဆာဗာကို စစ်ဆေးပါ
+
+အောက်ပါ [Inspector CLI ပြင်ဆင်သတ်မှတ်မှု](../../README.md#inspector-cli-setup) ကို ဦးစွာ လုပ်ဆောင်ပါ။
+
+```powershell
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
+```
+
+ဤနမူနာတွင် HTTP listener သို့မဟုတ် OAuth အကောင်အထည်ဖော်မှု မပါဝင်ပါ။ OAuth သည်
+ဝန်ဆောင်မှုများကို အသုံးပြုခွင့် ပေးရန် framework တစ်ခုဖြစ်သည်။ ဤ subprocess
+transport ကို အထောက်အထားစစ်ဆေးမှုမရှိသော အဝေးမှ အသုံးပြုနိုင်သည့် ဝန်ဆောင်မှုအဖြစ် မဖော်ထုတ်ပါနှင့်။
+
+## စစ်ဆေးပြီး ဆက်လက်လုပ်ဆောင်ပါ
+
+အမျိုးအစားသတ်မှတ်ထားသော `completion` မှတ်ပုံတင်မှုကို အောက်ပါနေရာတွင် ရှာပါ။ [src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts).
+၎င်းသည် model ကို မဆက်သွယ်ဘဲ မည်သည့်ရလဒ်ကို ပြန်ပေးသနည်း။
+
+ဆာဗာသည် အမျိုးအစားသတ်မှတ်ထားသော tool မှတ်ပုံတင်မှုကို အသုံးပြုပြီး ထည့်သွင်းမှုများကို စစ်ဆေးသည်။ ၎င်း၏ completion
+နှင့် resource ရလဒ်များကို အတုပြုလုပ်ထားပြီး မည်သည့်ဝန်ဆောင်မှုပေးသူကိုမျှ မဆက်သွယ်ပါ။ အောက်ပါတို့ထဲမှ
+[သင်ခန်းစာလေ့ကျင့်ခန်း](../../README.md#exercise) သို့ ပြန်သွားပါ သို့မဟုတ် စမ်းကြည့်ပါ။
+[စာမျက်နှာခွဲခြင်း](../../pagination/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**ပြောကြားချက်**
+ဤစာတမ်းကို AI ဘာသာပြန်ဝန်ဆောင်မှု [Co-op Translator](https://github.com/Azure/co-op-translator) အသုံးပြု၍ ဘာသာပြန်ထားပါသည်။ ကျွန်ုပ်တို့သည် တိကျမှန်ကန်မှုအတွက် ကြိုးပမ်းနေသော်လည်း၊ စက်ကိရိယာဘာသာပြန်ခြင်းများတွင် အမှားများ သို့မဟုတ် မှားယွင်းချက်များ ပါဝင်နိုင်ကြောင်း သတိပြုပါရန် လိုအပ်ပါသည်။ မူလစာတမ်းကို မူရင်းဘာသာဖြင့်သာ ယုံကြည်စိတ်ချရသော အချက်အလက်အဖြစ် သတ်မှတ်သင့်သည်။ အရေးကြီးသည့် သတင်းအချက်အလက်များအတွက် ပရော်ဖက်ရှင်နယ် လူသားဘာသာပြန်သူဝန်ဆောင်မှုကို အကြံပြုပါသည်။ ဤဘာသာပြန်ချက်ကို အသုံးပြုခြင်းမှ ဖြစ်ပေါ်လာသော နားလည်မှုကွာခြားမှုများ သို့မဟုတ် မမှန်ကန်သော အသုံးပြုမှုများအတွက် ကျွန်ုပ်တို့ တာဝန်မခံပါ။
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

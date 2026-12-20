@@ -1,184 +1,161 @@
-# MCP veiksme: realūs atvejų tyrimai
+# MCP praktikoje: realių atvejų analizės
 
-[![MCP veiksme: realūs atvejų tyrimai](../../../translated_images/lt/10.3262cc80b4de5071.webp)](https://youtu.be/IxshWb2Az5w)
+[![MCP praktikoje: realių atvejų analizės](../../../translated_images/lt/10.3262cc80b4de5071.webp)](https://youtu.be/IxshWb2Az5w)
 
-_(Spustelėkite aukščiau esantį vaizdą, kad peržiūrėtumėte šio pamokos vaizdo įrašą)_
+_(Spustelėkite aukščiau esantį vaizdą, kad peržiūrėtumėte šios pamokos vaizdo įrašą)_
 
-Modelio konteksto protokolas (MCP) transformuoja, kaip DI programos sąveikauja su duomenimis, įrankiais ir paslaugomis. Šiame skyriuje pateikiami realūs atvejų tyrimai, demonstruojantys MCP praktines taikymus įvairiuose įmonių scenarijuose.
+Modelio konteksto protokolas (MCP) keičia tai, kaip DI programos sąveikauja su duomenimis, įrankiais ir paslaugomis. Šiame skyriuje pateikiamos realių atvejų analizės, parodančios praktinį MCP taikymą įvairiuose įmonių scenarijuose.
 
 ## Apžvalga
 
-Šiame skyriuje pateikiami konkretūs MCP įgyvendinimo pavyzdžiai, parodantys, kaip organizacijos naudoja šį protokolą spręsdamos sudėtingus verslo iššūkius. Analizuodami šiuos atvejų tyrimus, įgisite įžvalgų apie MCP universalumą, mastelį ir praktines naudas realiuose scenarijuose.
+Šiame skyriuje pateikiami konkretūs MCP diegimo pavyzdžiai ir parodoma, kaip organizacijos pasitelkia šį protokolą sudėtingoms verslo problemoms spręsti. Išnagrinėję šias atvejų analizes, geriau suprasite MCP universalumą, mastelio keitimo galimybes ir praktinę naudą realiomis sąlygomis.
+
+Ši pamoka skirta [MCP specifikacijai 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Išoriniai serveriai gali palaikyti kitą versiją, todėl prieš prisijungdami patikrinkite
+suderinamumą. Vietinės dokumentacijos pavyzdys palaiko tikslinę versiją.
+
+## Kaip nagrinėti atvejus
+
+Baigę [8 modulį](../08-BestPractices/README.md), pradėkite nuo
+[dokumentacijos atvejo](./docs-mcp/README.md): jo neprisijungus atliekamam pratimui reikia „Python“,
+bet nereikia debesijos paskyros. Tada pasirinkite jus dominantį atvejį. Kiti atvejai
+daugiausia skirti architektūros sprendimams nagrinėti; jų pasirenkamoms realiojo laiko eigoms reikia
+išorinių paslaugų, už kurias gali būti taikomi mokesčiai.
+
+| Atvejis | Ko išmoksite | Sudėtingumas ir trukmė |
+|---|---|---|
+| [Dokumentacijos paieška](./docs-mcp/README.md) | Paleiskite vietinį klientą ir palyginkite neprisijungus gautus rezultatus su tiesiogine dokumentacija. | Vidutinis, 45–90 min. |
+| [Kelionių agentai](./travelagentsample.md) | Stebėkite užklausą, keliaujančią per programą ir MCP įrankius. | Vidutinis, 20–40 min. |
+| [Azure DevOps ir „YouTube“](./UpdateADOItemsFromYT.md) | Suprojektuokite patvirtintą atnaujinimą, patikrinę protokolo versiją. | Vidutinis, 20–40 min. |
+| [API valdymas](./apimsample.md) | Pateikite REST operaciją kaip įrankį ir apsvarstykite prieigos kontrolę. | Vidutinis, 20–40 min. |
+| [Skelbimas socialiniuose tinkluose](./publora-social-publishing.md) | Suprojektuokite įrankio, keičiančio išorinius duomenis, apsaugos priemones. | Vidutinis, 20–40 min. |
+| [„GitHub“ MCP katalogas](#7-github-mcp-registry--accelerating-agentic-integration) | Prieš pasitikėdami integracija, ją įvertinkite. | Vidutinis, 20–40 min. |
+
+Į trukmės įverčius neįtrauktas diegimas, atsisiuntimai, paskyros nustatymas ir debesijos
+išteklių parengimas. Rodyklė skirta navigacijai, o ne papildomai nustatytos trukmės pamokai.
+Prieš pradėdami atlikite pagrindinius serverio ir kliento pratimus iš
+[3 modulio](../03-GettingStarted/README.md) ir pakartokite
+[saugumo temas](../02-Security/README.md). MCP *pagrindinė programa* yra programa, kuri
+naudoja MCP klientą ryšiui su serveriu; *įrankis* yra operacija, kurią
+pateikia serveris. Priminti padės [pagrindinės sąvokos](../01-CoreConcepts/README.md) .
 
 ## Pagrindiniai mokymosi tikslai
 
-Tyrinėdami šiuos atvejų tyrimus, jūs:
+Nagrinėdami šias atvejų analizes, jūs:
 
-- Suprasite, kaip MCP gali būti taikomas sprendžiant konkrečias verslo problemas
-- Sužinosite apie įvairius integracijos modelius ir architektūrinius požiūrius
-- Atpažinsite gerąsias praktikas, įgyvendinant MCP įmonių aplinkose
-- Įgisite įžvalgų apie iššūkius ir sprendimus realiose įgyvendinimo situacijose
-- Nustatysite galimybes taikyti panašius modelius savo projektuose
+- Suprasite, kaip MCP galima taikyti konkrečioms verslo problemoms spręsti
+- Sužinosite apie įvairius integravimo šablonus ir architektūrinius metodus
+- Atpažinsite geriausią MCP diegimo praktiką įmonių aplinkoje
+- Suprasite iššūkius ir sprendimus, su kuriais susiduriama diegiant MCP realiomis sąlygomis
+- Nustatysite galimybes panašius šablonus pritaikyti savo projektuose
 
-## Parinkti atvejų tyrimai
+## Atrinktos atvejų analizės
 
-### 1. [Azure AI kelionių agentai – referencinis įgyvendinimas](./travelagentsample.md)
+### 1. [„Azure AI“ kelionių agentai – pavyzdinis įgyvendinimas](./travelagentsample.md)
 
-Šis atvejo tyrimas nagrinėja Microsoft išsamų referencinį sprendimą, demonstruojantį, kaip sukurti kelių agentų, DI pagrindu veikiančią kelionių planavimo programą naudojant MCP, Azure OpenAI ir Azure AI Search. Projektas pristato:
+Stebėkite kelionės užklausą, keliaujančią per programos orkestratorių ir atskirai
+talpinamus MCP įrankius. Orkestratorius koordinuoja agentų darbą; MCP apibrėžia
+kliento ir serverio sąveikos su įrankiais ribą.
 
-- Daugiaagentinę orkestraciją per MCP
-- Įmonių duomenų integraciją su Azure AI Search
-- Saugia ir mastoma architektūrą naudojant Azure paslaugas
-- Išplečiamus įrankius su pakartotinai naudojamais MCP komponentais
-- Pokalbių vartotojo patirtį, pagrįstą Azure OpenAI
+### 2. [„Azure DevOps“ elementų atnaujinimas pagal „YouTube“ duomenis](./UpdateADOItemsFromYT.md)
 
-Architektūros ir įgyvendinimo detalės suteikia vertingų įžvalgų, kaip kurti sudėtingas kelių agentų sistemas, naudojant MCP kaip koordinavimo sluoksnį.
+Suplanuokite „Azure DevOps“ darbo elemento atnaujinimą pagal „YouTube“ peržiūrų
+skaičių. Prieš atlikdami bet kokį įrašymą peržiūrėkite šaltinį, skaičių, laiko žymą ir elemento versiją.
 
-### 2. [Azure DevOps elementų atnaujinimas iš YouTube duomenų](./UpdateADOItemsFromYT.md)
+### 3. [Dokumentacijos paieška realiuoju laiku naudojant MCP](./docs-mcp/README.md)
 
-Šis atvejo tyrimas demonstruoja praktišką MCP panaudojimą darbo eigų automatizavimui. Parodoma, kaip MCP įrankiai gali būti naudojami:
+Paleiskite „Python“ klientą su vietiniu kuruojamu dokumentacijos serveriu. Pasirinktinai
+palyginkite rezultatą su tiesiogine „Microsoft Learn“ paieška, naudodami aiškiai nurodytą
+senųjų versijų suderinamumą.
 
-- Išgauti duomenis iš internetinių platformų (YouTube)
-- Atnaujinti darbo elementus Azure DevOps sistemose
-- Kurti pasikartojančias automatizavimo darbo eiles
-- Integruoti duomenis tarp skirtingų sistemų
+### 4. [Interaktyvus mokymosi plano generatorius su MCP](./docs-mcp/README.md)
 
-Šis pavyzdys iliustruoja, kaip net palyginti paprasti MCP įgyvendinimai gali gerokai padidinti efektyvumą automatizuojant rutinos užduotis ir gerinant duomenų nuoseklumą tarp sistemų.
+Tame pačiame dokumentacijos atvejyje įveskite temą ir trukmę, kad pagal paieškos rezultatus
+sudarytumėte savaitinius skyrius. Tai nėra LLM sugeneruotas atsakymas ar
+patikrinta sertifikavimo programa.
 
-### 3. [Realaus laiko dokumentacijos gavimas su MCP](./docs-mcp/README.md)
+### 5. [Dokumentacija redaktoriuje naudojant MCP serverį „VS Code“](./docs-mcp/README.md)
 
-Šiame atvejo tyrime supažindinama, kaip prijungti Python konsolės klientą prie Modelio konteksto protokolo (MCP) serverio, norint realiu laiku gauti ir registruoti kontekstualią Microsoft dokumentaciją. Išmoksite:
+Tame pačiame dokumentacijos atvejyje pateikiama pasirenkama „VS Code“ instrukcija. Sukonfigūruokite
+nuotolinį serverį, pateikite tik skaitymo paieškos užklausą ir patikrinkite jos šaltinius.
 
-- Prisijungti prie MCP serverio, naudojant Python klientą ir oficialią MCP SDK
-- Naudoti srautinio perdavimo HTTP klientus efektyviam duomenų gavimui realiu laiku
-- Kviesti dokumentacijos įrankius serveryje ir atsakymus tiesiogiai registruoti konsolėje
-- Integruoti atnaujintą Microsoft dokumentaciją į savo darbo eigą, nenutuščiuojant terminalo
+### 6. [APIM MCP serverio sukūrimas](./apimsample.md)
 
-Skyriuje pateikiama praktinė užduotis, minimalus veikiantis kodo pavyzdys ir nuorodos į papildomus išteklius giliau mokytis. Peržiūrėkite visą veiksmų eigą ir kodą susietame skyriuje, kad suprastumėte, kaip MCP gali transformuoti dokumentacijos prieigą ir kūrėjų produktyvumą konsolinėse aplinkose.
+Pasirinkite API operaciją, kurią pateiksite kaip įrankį, ir apsvarstykite prieigos kontrolę.
+Pasirenkamoje instrukcijoje naudojama „Azure API Management“ (APIM), už kurios naudojimą gali būti taikomi mokesčiai.
 
-### 4. [Interaktyvus studijų plano generatoriaus internetinis taikymas su MCP](./docs-mcp/README.md)
+### 7. [„GitHub“ MCP registras – spartesnis agentų integravimas](https://github.com/mcp)
 
-Šis atvejo tyrimas demonstruoja, kaip sukurti interaktyvią internetinę programą, naudojant Chainlit ir Modelio konteksto protokolą (MCP), generuojančią suasmenintus studijų planus bet kuriai temai. Vartotojai gali nurodyti temą (pvz., "AI-900 sertifikavimas") ir studijų trukmę (pvz., 8 savaites), o programa pateiks savaitinį rekomenduojamo turinio išdėstymą. Chainlit suteikia pokalbių sąsają, todėl patirtis yra įtraukianti ir adaptuojama.
-
-- Pokalbių internetinė programa, pagrįsta Chainlit
-- Vartotojo valdomi užklausų formų įvedimai dėl temos ir trukmės
-- Savaitės po savaitės turinio rekomendacijos, naudojant MCP
-- Realiojo laiko, adaptuojamos reakcijos pokalbių sąsajoje
-
-Projektas iliustruoja, kaip pokalbių DI ir MCP gali būti sujungti kuriant dinamiškus, vartotojo valdomus mokymo įrankius šiuolaikinėje internetinėje aplinkoje.
-
-### 5. [Dokumentacija redaktoriuje su MCP serveriu VS Code](./docs-mcp/README.md)
-
-Šis atvejo tyrimas demonstruoja, kaip Microsoft Learn dokumentaciją galima tiesiogiai įtraukti į VS Code aplinką naudojant MCP serverį – nebereikia keisti naršyklės skirtukų! Išmoksite:
-
-- Akimirksniu ieškoti ir skaityti dokumentaciją VS Code viduje, naudojant MCP panelę arba komandų paletę
-- Nurodyti dokumentaciją ir tiesiogiai įterpti nuorodas į README ar kursų markdown failus
-- Naudoti GitHub Copilot ir MCP kartu sklandžiai, DI pagrįstai dokumentacijos ir kodo darbo eigai
-- Patikrinti ir pagerinti dokumentaciją su realiojo laiko atsiliepimais ir Microsoft pateikta tikslumu
-- Integruoti MCP su GitHub darbo eigomis dokumentacijos nuolatinei validacijai
-
-Įgyvendinimas apima:
-
-- Pavyzdinė `.vscode/mcp.json` konfigūracija lengvam nustatymui
-- Ekrano nuotraukose pagrįstos instrukcijos su darbo edityje patirtimi
-- Patarimai, kaip sujungti Copilot ir MCP maksimaliam produktyvumui
-
-Ši situacija ideali kursų autoriams, dokumentacijos rašytojams ir kūrėjams, norintiems likti susikoncentravusiose redaktoriaus sąsajose dirbant su dokumentais, Copilot ir validavimo įrankiais, viskas valdoma MCP.
-
-### 6. [APIM MCP serverio kūrimas](./apimsample.md)
-
-Šis atvejo tyrimas pateikia išsamų žingsnis po žingsnio gidą, kaip sukurti MCP serverį naudojant Azure API valdymo (APIM) technologiją. Apima:
-
-- MCP serverio nustatymą Azure API valdyme
-- API operacijų atskleidimą kaip MCP įrankius
-- Politikų konfigūravimą dėl užklausų ribojimų ir saugumo
-- MCP serverio testavimą naudojant Visual Studio Code ir GitHub Copilot
-
-Šis pavyzdys iliustruoja, kaip pasitelkti Azure galimybes kuriant tvirtą MCP serverį, kuris tinka įvairioms programėlėms, gerinant DI sistemų integraciją su įmonių API.
-
-### 7. [GitHub MCP registras — spartinantis agentinę integraciją](https://github.com/mcp)
-
-Šis atvejo tyrimas nagrinėja, kaip 2025 m. rugsėjo mėn. paleistas GitHub MCP registras sprendžia pagrindinę DI ekosistemos problemą: Modelio konteksto protokolo (MCP) serverių išskaidytą paiešką ir diegimą.
+„GitHub“ MCP katalogas padeda rasti serverių integracijas.
 
 #### Apžvalga
-**MCP registras** išsprendžia augančią problemą dėl išsibarstymo MCP serverių tarp saugyklų ir registrų, kuris anksčiau sulėtindavo integracijas ir kėlė klaidų riziką. Šie serveriai leidžia DI agentams sąveikauti su išorinėmis sistemomis, tokiomis kaip API, duomenų bazės ir dokumentacijos šaltiniai.
+Serveriai jungia programas su išoriniais įrankiais ir duomenimis. Katalogas gali padėti
+rasti galimus variantus, bet negarantuoja jų saugumo ar suderinamumo.
 
-#### Problemos formulavimas
-Agentinių darbo srautų kūrėjai susidūrė su keliomis problemomis:
-- **Prasta MCP serverių atrandamumas** skirtingose platformose
-- **Vėlai pasikartojančios sąrankos problemos**, pasiskirsčiusios forumuose ir dokumentacijoje
-- **Saugumo grėsmės** iš nepatikrintų ir nepatikimų šaltinių
-- **Standartizacijos trūkumas** serverių kokybės ir suderinamumo srityje
+#### Problemos aprašymas
+Serveriai skiriasi leidėju, leidimais, kokybe ir palaikoma protokolo versija.
+Nežinomą integraciją reikia patikrinti prieš prie jos prisijungiant.
 
 #### Sprendimo architektūra
-GitHub MCP registras centralizuoja patikimus MCP serverius su pagrindinėmis savybėmis:
-- **Vieno spustelėjimo diegimas** integruotas su VS Code, supaprastintam nustatymui
-- **Signalų-attriškumo rūšiavimas** pagal žvaigždutes, aktyvumą ir bendruomenės patvirtinimą
-- **Tiesioginė integracija** su GitHub Copilot ir kitais MCP suderinamais įrankiais
-- **Atviras indėlio modelis**, leidžiantis bendruomenei ir įmonių partneriams prisidėti
+Peržiūrėkite įrašą, leidėjo šaltinį ir sąrankos instrukcijas. Prieš prisijungdami patikrinkite
+prašomus leidimus ir suderinamumą su savo klientu.
 
-#### Verslo poveikis
-Registras pateikė matomus patobulinimus:
-- **Greitesnis įsitraukimas** kūrėjams, naudojantiems tokį įrankį kaip Microsoft Learn MCP serveris, kuris srautu perduoda oficialią dokumentaciją tiesiai agentams
-- **Padidėjęs produktyvumas** per specializuotus serverius, tokius kaip `github-mcp-server`, leidžiantį natūralios kalbos GitHub automatizaciją (PR kūrimas, CI pakartotiniai paleidimai, kodo skenavimas)
-- **Stipresnis ekosistemos pasitikėjimas** dėl kuruojamų sąrašų ir skaidrių konfigūracijos standartų
+#### Galima nauda
+Įrašuose gali būti lengviau rasti konfigūracijos informaciją. Jie yra pradiniai
+vertinimo taškai, o ne rekomendacijos.
 
 #### Strateginė vertė
-Praktikams, specializuojantiems agentinio ciklo valdyme ir atkuriamose darbo eigos sistemose, MCP registras suteikia:
-- **Modulinį agentų diegimą** su standartizuotais komponentais
-- **Registru palaikomus vertinimo vamzdynus** nuosekliam testavimui ir validacijai
-- **Įrankių tarpusavio sąveikumą**, leidžiantį sklandžią integraciją tarp skirtingų DI platformų
+Užsirašykite peržiūrėtą versiją ir leidimus, kad kitas asmuo galėtų
+pakartoti vertinimą.
 
-Šis atvejo tyrimas demonstruoja, kad MCP registras yra daugiau nei tik katalogas – tai pagrindinė platforma skalbyliškai, realaus pasaulio modelių integracijai ir agentinių sistemų diegimui.
+#### Išbandykite: įvertinkite įrašą
 
-### 8. [Paskelbimas socialiniuose tinkluose iš agento](./publora-social-publishing.md)
+Atidarykite [„GitHub“ MCP katalogą](https://github.com/mcp), pasirinkite vieną įrašą,
+ir užsirašykite jo leidėją, šaltinio saugyklą, prašomus leidimus ir
+dokumentuotą protokolo versiją. Šiam pratimui jo nediekite. Jei kurios nors
+iš šių detalių trūksta, pažymėkite ją kaip nežinomą ir peržiūrėkite leidėjo
+dokumentaciją prieš prisijungdami. Katalogo įrašas padeda rasti serverį, bet
+neįrodo, kad serveris yra saugus ar palaiko konkrečią protokolo versiją.
 
-Šis atvejo tyrimas žingsnis po žingsnio rodo **rašyti galinčio nuotolinio MCP serverio** pavyzdį — serverio, kurio įrankiai atlieka negrįžtamus veiksmus vartotojo vardu — naudodamas socialinių tinklų paskelbimą kaip demonstracinį pavyzdį. Agentas rengia įrašą, žmogus jį patvirtina, o serveris suplanuoja paskelbimą įvairiuose tinkluose.
+### 8. [Skelbimas socialiniuose tinkluose naudojant agentą](./publora-social-publishing.md)
 
-Įdomiausia dalis yra paskelbimo dizaino apribojimai, kurie taikomi bet kuriam serveriui, rašančiam, o ne skaitančiam:
+Šioje atvejo analizėje nagrinėjamas **nuotolinis MCP serveris, galintis įrašyti duomenis** – toks, kurio įrankiai
+gali atlikti išorinius veiksmus. Pavyzdžiu pasirinktas skelbimas socialiniuose tinkluose. Nagrinėjami
+juodraščio kūrimas, žmogaus patvirtinimas ir planavimas, nereikalaujant paskelbti tikro įrašo.
 
-- **Atvira atranka, autentifikuotas vykdymas** — `tools/list` atsakymas be kredencialų, kad registrai ir klientai galėtų introspektuoti, o kiekvienas `tools/call` reikalauja žetono, kitu atveju grąžina `401` su `WWW-Authenticate` antrašte
-- **OAuth registracija be išorinio žingsnio** — šiandien dinaminė kliento registracija, su Kliento ID meta duomenų dokumentais kaip kryptimi, į kurią nurodo `2026-07-28` specifikacija
-- **Įrankių anotacijos** (`readOnlyHint`, `destructiveHint`, `idempotentHint`), kurias klientai naudoja spręsdami, ką patvirtinti — užuominos, o ne priverstinis vykdymas, ir tai, ko dabar tikimasi perjungimo katalogų peržiūrose
-- **Neįsivaizduojami identifikatoriai**, todėl klaidinga reikšmė sukelia aiškią klaidą, o ne veikia remiantis įtikinama reikšme
-- **Idempotentiškumo raktai įrašymo įrankiuose**, kad agente veikimo pakartojimas nepridarytų pasikartojančių paskelbimų
-- **Neadresuojamas tikslas aprašytas įrankio schemoje**, kuris testuoja visą rašymo kelią ir nieko nepaskelbia, skirtas peržiūroms ir CI
-
-Skyrius baigiamas trumpu kontroliniu sąrašu, kurį galite taikyti serveriui, kurį statote.
+Apsvarstykite autorizavimą, žmogaus patvirtinimą, saugius pakartotinius bandymus ir izoliuotą testavimą.
+Įrankių anotacijos yra tik gairės, jos neužtikrina leidimų vykdymo.
 
 ## Išvada
 
-Šie aštuoni išsamūs atvejų tyrimai demonstruoja įspūdingą Modelio konteksto protokolo universumą ir praktinius taikymus įvairiuose realaus pasaulio scenarijuose. Nuo sudėtingų kelių agentų kelionių planavimo sistemų ir įmonių API valdymo iki optimizuotų dokumentacijos darbo eigų ir revoliucinio GitHub MCP registro, šie pavyzdžiai rodo, kaip MCP suteikia standartizuotą, mastelį palaikančią naudą prijungiant DI sistemas su reikalingais įrankiais, duomenimis ir paslaugomis siekiant išskirtinės vertės.
-
-Atvejų tyrimai apima kelis MCP įgyvendinimo aspektus:
-- **Įmonių integracija**: Azure API valdymas ir Azure DevOps automatizavimas
-- **Kelių agentų orkestracija**: kelionių planavimas su koordinuotais DI agentais
-- **Kūrėjų produktyvumas**: VS Code integracija ir realaus laiko dokumentacijos prieiga
-- **Ekosistemos vystymas**: GitHub MCP registras kaip pagrindinė platforma
-- **Švietimo taikymai**: interaktyvūs studijų planų generatoriai ir pokalbių sąsajos
-
-Analizuodami šiuos įgyvendinimus, gausite svarbias įžvalgas apie:
-- **Architektūrinius modelius** įvairiems mastams ir naudojimo atvejams
-- **Implementavimo strategijas**, balansuoja tarp funkcionalumo ir priežiūros
-- **Saugumo ir mastelio** aspektus gamybinėse aplinkose
-- **Geras praktikas** MCP serverių kūrimui ir klientų integracijai
-- **Ekosistemos mąstymą** kuriant tarpusavyje susietus DI sprendimus
-
-Šie pavyzdžiai kartu rodo, kad MCP nėra vien teorinė koncepcija, o subrendęs, gamybai paruoštas protokolas, leidžiantis praktinius sprendimus sudėtingoms verslo problemoms. Nesvarbu, ar kuriate paprastus automatizavimo įrankius, ar sudėtingas kelių agentų sistemas, čia aprašyti modeliai ir metodai sudaro tvirtą pagrindą jūsų MCP projektams.
+Šie atvejai parodo įvairius MCP panaudojimo būdus: dokumentacijos skaitymą,
+esamų API prijungimą ir darbo, galinčio pakeisti išorinius duomenis, koordinavimą. Naudokite šiuos
+šablonus kaip atspirties tašką, o ne kaip patvirtinimą, kad sprendimas paruoštas naudoti produkcinėje aplinkoje.
+Patikrinkite pasirinktoje aplinkoje naudojamą protokolo versiją, SDK, teikėjo veikimą ir autorizavimą
+kiekvienai integracijai, kurią ketinate paleisti.
 
 ## Papildomi ištekliai
 
-- [Azure AI kelionių agentų GitHub saugykla](https://github.com/Azure-Samples/azure-ai-travel-agents)
-- [Azure DevOps MCP įrankis](https://github.com/microsoft/azure-devops-mcp)
-- [Playwright MCP įrankis](https://github.com/microsoft/playwright-mcp)
-- [Microsoft Docs MCP serveris](https://github.com/MicrosoftDocs/mcp)
-- [GitHub MCP registras — spartinantis agentinę integraciją](https://github.com/mcp)
+- [„Azure AI“ kelionių agentų „GitHub“ saugykla](https://github.com/Azure-Samples/azure-ai-travel-agents)
+- [„Azure DevOps“ MCP įrankis](https://github.com/microsoft/azure-devops-mcp)
+- [„Playwright“ MCP įrankis](https://github.com/microsoft/playwright-mcp)
+- [„Microsoft Docs“ MCP serveris](https://github.com/MicrosoftDocs/mcp)
+- [„GitHub“ MCP registras – spartesnis agentų integravimas](https://github.com/mcp)
 - [MCP bendruomenės pavyzdžiai](https://github.com/microsoft/mcp)
+
+## Pasitikrinkite, kaip supratote
+
+Pasirinkite vieną atvejį ir paaiškinkite, kuri programa koordinuoja darbą, kuri
+operacija yra MCP įrankis ir kokio leidimo reikia įrankiui. Pavyzdžiui,
+dokumentacijos atvejyje „Python“ klientas iškviečia tik skaitymo paieškos įrankį;
+serveris nekoordinuoja mokymosi plano sudarymo.
 
 ## Kas toliau
 
-- Ankstesnis: [8 modulis: gerosios praktikos](../08-BestPractices/README.md)
-- Kitas: [10 modulis: DI darbo eigų optimizavimas: MCP serverio kūrimas su AI įrankių rinkiniu](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+- Ankstesnis: [8 modulis: geriausia praktika](../08-BestPractices/README.md)
+- Pradžia: [Dokumentacijos paieška](./docs-mcp/README.md)
+- Išnagrinėję atvejus: [5 modulis: išplėstinės temos](../05-AdvancedTopics/README.md)
+- Pasirenkamas vėlesnis praktinis darbas: [10 modulis: DI darbo eigos](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
 
 ---
 

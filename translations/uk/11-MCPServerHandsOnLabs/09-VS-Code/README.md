@@ -1,1057 +1,159 @@
 # Інтеграція з VS Code
 
-> [!NOTE]
-> Налаштування `initializationOptions` у цій лабораторній працюють для MCP
-> з версією `2025-11-25` handshake. MCP `2026-07-28` видаляє початковий handshake;
-> використовуйте хост і SDK, які підтримують метадані на запит і `server/discover`,
-> під час міграції цього прикладу.
+У цьому уроці використовується [специфікація MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## 🎯 Що охоплює ця лабораторна робота
+Використовуйте CPython **3.13.17**, **mcp 2.3.0**, і необов’язковий Inspector **2.18.0**.
+Виберіть збірку VS Code/Copilot, яка підтримує цільовий протокол і MRTR.
+Перевірте сумісність установленої збірки, перш ніж покладатися на інтеграцію з хостом.
+Виділіть 45–90 хвилин без урахування налаштування. Завершіть
+[тестування](../08-Testing/README.md) і запустіть реального клієнта проти
+бази даних із лабораторної роботи 04. Для цієї необов’язкової вправи також потрібна сумісна
+VS Code/інсталяція Copilot.
 
-Ця лабораторна робота надає докладні інструкції з інтеграції вашого MCP-сервера з VS Code, щоб увімкнути природномовні запити через AI Chat. Ви навчитеся налаштовувати VS Code для оптимальної роботи з MCP, налагоджувати підключення до сервера та використовувати повний потенціал AI-допомоги у взаємодії з базами даних.
+## Навчальні цілі
 
-## Огляд
+- Налаштувати параметри MCP-хоста для сервера роздрібної торгівлі.
+- Використовувати інструменти з AI Chat за згодою користувача.
+- Налагоджувати помилки запуску й протоколу.
+- Підвищувати точність запитів природною мовою.
+- Налаштовувати робоче середовище розробки.
+- Розділяти конфігурації кількох серверів і облікові дані.
 
-Інтеграція MCP у VS Code змінює спосіб, у який розробники взаємодіють з базами даних і API через природну мову. Підключивши ваш роздрібний MCP-сервер до VS Code Chat, ви відкриваєте можливість інтелектуального запитування даних про продажі, каталоги продуктів і бізнес-аналітику за допомогою розмовного AI.
+## Налаштування сервера Copilot через stdio
 
-Ця інтеграція дозволяє розробникам ставити запитання на кшталт "Покажи мені найпопулярніші товари цього місяця" або "Знайди клієнтів, які не робили покупок протягом 90 днів" і отримувати структуровані відповіді без написання SQL-запитів.
+Спершу успішно запустіть [офіційний клієнт SDK](../../../../11-MCPServerHandsOnLabs/solution/client.py) із
+реальною базою даних. Так можна відрізнити помилки програми/від помилок сумісності з хостом.
 
-## Цілі навчання
+Для нової конфігурації Copilot використовуйте вбудований переносний формат у
+кореневому каталозі робочої області `.mcp.json` або `$COPILOT_HOME/mcp-config.json` (або
+`~/.copilot/mcp-config.json` коли `COPILOT_HOME` не задано). Вбудований формат
+використовує `mcpServers`, а не `servers`, і не підтримує запити введення від редактора
+на кшталт `${input:...}`. Див. [актуальну довідку з налаштування MCP у VS Code
+довідку](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+щодо розташування конфігурацій, інтерфейсу налаштування та актуальних відомостей про сумісність.
 
-Наприкінці цієї лабораторної роботи ви зможете:
+Укажіть `MCP_BEG_PYTHON` і `MCP_BEG_SERVER` як абсолютні шляхи до
+виконуваного файлу Python середовища та `solution/server.py`. Укажіть
+`RETAIL_DATABASE_URL` за допомогою надійного локального механізму зберігання секретів; не додавайте його
+значення до цього файлу. Процес Copilot має успадкувати ці змінні. У
+PowerShell у корені репозиторію, наприклад:
 
-- **Налаштувати** MCP у VS Code для вашого роздрібного сервера
-- **Інтегрувати** MCP сервери з функціоналом AI Chat у VS Code
-- **Налагоджувати** підключення до MCP серверів і усувати проблеми
-- **Оптимізувати** шаблони природномовних запитів для кращих результатів
-- **Налаштовувати** робочий простір VS Code для розробки MCP
-- **Розгортати** конфігурації з кількома серверами для складних сценаріїв
+```powershell
+$env:MCP_BEG_PYTHON = (Resolve-Path .\11-MCPServerHandsOnLabs\solution\.venv\Scripts\python.exe).Path
+$env:MCP_BEG_SERVER = (Resolve-Path .\11-MCPServerHandsOnLabs\solution\server.py).Path
+# Set RETAIL_DATABASE_URL securely in this process, then launch VS Code from it.
+code .
+```
 
-## 🔧 Налаштування MCP у VS Code
-
-### Початкова установка та інсталяція
+У macOS або Linux використовуйте відповідні абсолютні шляхи та налаштуйте середовище.
+Якщо VS Code уже запущено, перезапустіть його, щоб процес сервера успадкував
+змінні. Для звіту, що працює лише з базою даних, параметри Azure не потрібні. Щоб використовувати пошук,
+додайте `AZURE_OPENAI_ENDPOINT` і `AZURE_OPENAI_EMBEDDING_DEPLOYMENT` до
+`env` об’єкта як `"${AZURE_OPENAI_ENDPOINT}"` і
+`"${AZURE_OPENAI_EMBEDDING_DEPLOYMENT}"`, а потім передайте ці змінні в
+середовищі, з якого запускається VS Code.
 
 ```json
-// .vscode/settings.json
 {
-    "mcp.servers": {
-        "retail-mcp-server": {
-            "command": "python",
-            "args": [
-                "-m", "mcp_server.main"
-            ],
-            "env": {
-                "POSTGRES_HOST": "localhost",
-                "POSTGRES_PORT": "5432",
-                "POSTGRES_DB": "retail_db",
-                "POSTGRES_USER": "mcp_user",
-                "POSTGRES_PASSWORD": "${env:POSTGRES_PASSWORD}",
-                "PROJECT_ENDPOINT": "${env:PROJECT_ENDPOINT}",
-                "AZURE_CLIENT_ID": "${env:AZURE_CLIENT_ID}",
-                "AZURE_CLIENT_SECRET": "${env:AZURE_CLIENT_SECRET}",
-                "AZURE_TENANT_ID": "${env:AZURE_TENANT_ID}",
-                "LOG_LEVEL": "INFO",
-                "MCP_SERVER_DEBUG": "false"
-            },
-            "cwd": "${workspaceFolder}",
-            "initializationOptions": {
-                "store_id": "seattle",
-                "enable_semantic_search": true,
-                "enable_analytics": true,
-                "cache_embeddings": true
-            }
-        }
-    },
-    "mcp.serverTimeout": 30000,
-    "mcp.enableLogging": true,
-    "mcp.logLevel": "info"
-}
-```
-
-### Налаштування середовища
-
-```bash
-# Файл .env для розробки
-POSTGRES_HOST=localhost
-POSTGRES_PORT=5432
-POSTGRES_DB=retail_db
-POSTGRES_USER=mcp_user
-POSTGRES_PASSWORD=your_secure_password
-
-# Конфігурація Azure
-PROJECT_ENDPOINT=https://your-project.openai.azure.com
-AZURE_CLIENT_ID=your-client-id
-AZURE_CLIENT_SECRET=your-client-secret
-AZURE_TENANT_ID=your-tenant-id
-
-# Опційно: Azure Key Vault
-AZURE_KEY_VAULT_URL=https://your-keyvault.vault.azure.net/
-
-# Конфігурація сервера
-MCP_SERVER_PORT=8000
-MCP_SERVER_HOST=127.0.0.1
-LOG_LEVEL=INFO
-```
-
-### Налаштування робочого простору
-
-```json
-// .vscode/launch.json
-{
-    "version": "0.2.0",
-    "configurations": [
-        {
-            "name": "Debug MCP Server",
-            "type": "python",
-            "request": "launch",
-            "module": "mcp_server.main",
-            "console": "integratedTerminal",
-            "envFile": "${workspaceFolder}/.env",
-            "env": {
-                "MCP_SERVER_DEBUG": "true",
-                "LOG_LEVEL": "DEBUG"
-            },
-            "args": [],
-            "justMyCode": false,
-            "stopOnEntry": false
-        },
-        {
-            "name": "Test MCP Server",
-            "type": "python",
-            "request": "launch",
-            "module": "pytest",
-            "console": "integratedTerminal",
-            "envFile": "${workspaceFolder}/.env.test",
-            "args": [
-                "tests/",
-                "-v",
-                "--tb=short"
-            ]
-        }
-    ]
-}
-```
-
-### Налаштування завдань
-
-```json
-// .vscode/tasks.json
-{
-    "version": "2.0.0",
-    "tasks": [
-        {
-            "label": "Start MCP Server",
-            "type": "shell",
-            "command": "python",
-            "args": [
-                "-m", "mcp_server.main"
-            ],
-            "group": "build",
-            "presentation": {
-                "echo": true,
-                "reveal": "always",
-                "focus": false,
-                "panel": "new"
-            },
-            "options": {
-                "env": {
-                    "PYTHONPATH": "${workspaceFolder}"
-                }
-            },
-            "isBackground": true,
-            "problemMatcher": {
-                "pattern": {
-                    "regexp": "^(.*):(\\d+):(\\d+):\\s+(warning|error):\\s+(.*)$",
-                    "file": 1,
-                    "line": 2,
-                    "column": 3,
-                    "severity": 4,
-                    "message": 5
-                },
-                "background": {
-                    "activeOnStart": true,
-                    "beginsPattern": "^.*Starting MCP server.*$",
-                    "endsPattern": "^.*MCP server ready.*$"
-                }
-            }
-        },
-        {
-            "label": "Run Tests",
-            "type": "shell",
-            "command": "python",
-            "args": [
-                "-m", "pytest",
-                "tests/",
-                "-v"
-            ],
-            "group": "test",
-            "presentation": {
-                "echo": true,
-                "reveal": "always",
-                "focus": false,
-                "panel": "shared"
-            }
-        },
-        {
-            "label": "Generate Sample Data",
-            "type": "shell",
-            "command": "python",
-            "args": [
-                "scripts/generate_sample_data.py"
-            ],
-            "group": "build",
-            "presentation": {
-                "echo": true,
-                "reveal": "always",
-                "focus": false,
-                "panel": "shared"
-            }
-        },
-        {
-            "label": "Create Database Schema",
-            "type": "shell",
-            "command": "psql",
-            "args": [
-                "-h", "${env:POSTGRES_HOST}",
-                "-p", "${env:POSTGRES_PORT}",
-                "-U", "${env:POSTGRES_USER}",
-                "-d", "${env:POSTGRES_DB}",
-                "-f", "scripts/create_schema.sql"
-            ],
-            "group": "build"
-        }
-    ]
-}
-```
-
-## 💬 Інтеграція AI Chat
-
-### Шаблони природномовних запитів
-
-```typescript
-// Приклади шаблонів запитів для VS Code Chat
-interface QueryPattern {
-    intent: string;
-    examples: string[];
-    expectedTools: string[];
-}
-
-const retailQueryPatterns: QueryPattern[] = [
-    {
-        intent: "sales_analysis",
-        examples: [
-            "Show me daily sales for the last 30 days",
-            "What are our top selling products this month?",
-            "Which customers have spent the most this quarter?",
-            "Compare sales performance between stores"
-        ],
-        expectedTools: ["execute_sales_query"]
-    },
-    {
-        intent: "product_search",
-        examples: [
-            "Find running shoes for women",
-            "Show me electronics under $500",
-            "What laptops do we have in stock?",
-            "Search for wireless headphones"
-        ],
-        expectedTools: ["semantic_search_products", "hybrid_product_search"]
-    },
-    {
-        intent: "inventory_management",
-        examples: [
-            "Which products are low on stock?",
-            "Show me products that need reordering",
-            "What's our current inventory value?",
-            "Find products with zero stock"
-        ],
-        expectedTools: ["execute_sales_query"]
-    },
-    {
-        intent: "customer_analysis",
-        examples: [
-            "Show me customers who haven't purchased in 90 days",
-            "What's the average customer lifetime value?",
-            "Which customers are in the gold tier?",
-            "Find customers with returns"
-        ],
-        expectedTools: ["execute_sales_query"]
-    },
-    {
-        intent: "business_intelligence",
-        examples: [
-            "Generate a business summary for this month",
-            "Show me seasonal trends",
-            "What are our best performing categories?",
-            "Create a sales forecast"
-        ],
-        expectedTools: ["generate_business_insights"]
-    },
-    {
-        intent: "recommendations",
-        examples: [
-            "Recommend products similar to product X",
-            "What should we recommend to customer Y?",
-            "Show me trending products",
-            "Find cross-sell opportunities"
-        ],
-        expectedTools: ["get_product_recommendations"]
+  "mcpServers": {
+    "zavaRetail": {
+      "type": "stdio",
+      "command": "${MCP_BEG_PYTHON}",
+      "args": ["${MCP_BEG_SERVER}"],
+      "env": {
+        "DATABASE_URL": "${RETAIL_DATABASE_URL}",
+        "ALLOWED_STORES": "seattle"
+      }
     }
-];
-```
-
-### Приклади інтеграції чату
-
-```markdown
-<!-- Examples of VS Code Chat interactions -->
-
-## Sales Analysis Queries
-
-**User**: Show me the top 10 selling products in the Seattle store for the last month
-
-**Expected Response**: 
-- Tool: execute_sales_query
-- Parameters: query_type="top_products", store_id="seattle", start_date="2025-08-29", end_date="2025-09-29", limit=10
-- Result: Formatted table with product names, quantities sold, revenue, and performance metrics
-
-**User**: What was our daily revenue trend last week?
-
-**Expected Response**:
-- Tool: execute_sales_query  
-- Parameters: query_type="daily_sales", store_id="seattle", start_date="2025-09-22", end_date="2025-09-29"
-- Result: Chart-ready data with daily revenue figures and growth percentages
-
-## Product Search Queries
-
-**User**: Find comfortable running shoes for outdoor activities
-
-**Expected Response**:
-- Tool: semantic_search_products
-- Parameters: query="comfortable running shoes outdoor activities", store_id="seattle", similarity_threshold=0.7
-- Result: Ranked list of relevant products with similarity scores and detailed information
-
-**User**: Search for laptops under $1500 with good reviews
-
-**Expected Response**:
-- Tool: hybrid_product_search
-- Parameters: query="laptops under $1500 good reviews", store_id="seattle", semantic_weight=0.6, keyword_weight=0.4
-- Result: Combined keyword and semantic search results with price and rating filters
-
-## Business Intelligence Queries
-
-**User**: Generate a comprehensive business summary for September
-
-**Expected Response**:
-- Tool: generate_business_insights
-- Parameters: analysis_type="summary", store_id="seattle", days=30
-- Result: KPI dashboard with revenue, customer metrics, top categories, and growth trends
-```
-
-### Форматування відповідей чат-бота
-
-```python
-# mcp_server/chat/response_formatter.py
-"""
-Format MCP tool responses for optimal VS Code Chat display.
-"""
-from typing import Dict, Any, List
-import json
-from datetime import datetime
-
-class ChatResponseFormatter:
-    """Format tool responses for VS Code Chat consumption."""
-    
-    @staticmethod
-    def format_sales_data(data: List[Dict[str, Any]], query_type: str) -> str:
-        """Format sales data for chat display."""
-        
-        if not data:
-            return "No sales data found for the specified criteria."
-        
-        if query_type == "daily_sales":
-            return ChatResponseFormatter._format_daily_sales(data)
-        elif query_type == "top_products":
-            return ChatResponseFormatter._format_top_products(data)
-        elif query_type == "customer_analysis":
-            return ChatResponseFormatter._format_customer_analysis(data)
-        else:
-            return ChatResponseFormatter._format_generic_table(data)
-    
-    @staticmethod
-    def _format_daily_sales(data: List[Dict[str, Any]]) -> str:
-        """Format daily sales data."""
-        
-        response = "## Daily Sales Summary\n\n"
-        response += "| Date | Revenue | Transactions | Avg Order Value | Customers |\n"
-        response += "|------|---------|-------------|----------------|----------|\n"
-        
-        total_revenue = 0
-        total_transactions = 0
-        
-        for day in data:
-            revenue = float(day.get('total_revenue', 0))
-            transactions = int(day.get('transaction_count', 0))
-            avg_value = float(day.get('avg_transaction_value', 0))
-            customers = int(day.get('unique_customers', 0))
-            
-            total_revenue += revenue
-            total_transactions += transactions
-            
-            response += f"| {day.get('sales_date', 'N/A')} | "
-            response += f"${revenue:,.2f} | "
-            response += f"{transactions:,} | "
-            response += f"${avg_value:.2f} | "
-            response += f"{customers:,} |\n"
-        
-        response += f"\n**Totals**: ${total_revenue:,.2f} revenue, {total_transactions:,} transactions"
-        
-        return response
-    
-    @staticmethod
-    def _format_top_products(data: List[Dict[str, Any]]) -> str:
-        """Format top products data."""
-        
-        response = "## Top Selling Products\n\n"
-        response += "| Rank | Product | Brand | Revenue | Qty Sold | Avg Price |\n"
-        response += "|------|---------|-------|---------|----------|----------|\n"
-        
-        for i, product in enumerate(data, 1):
-            response += f"| {i} | "
-            response += f"{product.get('product_name', 'N/A')} | "
-            response += f"{product.get('brand', 'N/A')} | "
-            response += f"${float(product.get('total_revenue', 0)):,.2f} | "
-            response += f"{int(product.get('total_quantity_sold', 0)):,} | "
-            response += f"${float(product.get('avg_price', 0)):.2f} |\n"
-        
-        return response
-    
-    @staticmethod
-    def format_search_results(data: List[Dict[str, Any]], search_type: str) -> str:
-        """Format product search results."""
-        
-        if not data:
-            return "No products found matching your search criteria."
-        
-        response = f"## Product Search Results ({search_type})\n\n"
-        
-        for i, product in enumerate(data, 1):
-            response += f"### {i}. {product.get('product_name', 'Unknown Product')}\n"
-            response += f"**Brand**: {product.get('brand', 'N/A')}\n"
-            response += f"**Price**: ${float(product.get('price', 0)):.2f}\n"
-            response += f"**Stock**: {int(product.get('current_stock', 0))} units\n"
-            
-            if 'similarity_score' in product:
-                score = float(product['similarity_score'])
-                response += f"**Relevance**: {score:.1%}\n"
-            
-            if 'rating_average' in product and product['rating_average']:
-                rating = float(product['rating_average'])
-                count = int(product.get('rating_count', 0))
-                response += f"**Rating**: {rating:.1f}/5.0 ({count:,} reviews)\n"
-            
-            if product.get('product_description'):
-                desc = product['product_description']
-                if len(desc) > 150:
-                    desc = desc[:150] + "..."
-                response += f"**Description**: {desc}\n"
-            
-            response += "\n---\n\n"
-        
-        return response
-    
-    @staticmethod
-    def format_business_insights(data: Dict[str, Any]) -> str:
-        """Format business intelligence data."""
-        
-        response = "## Business Intelligence Summary\n\n"
-        
-        # Ключові показники
-        response += "### Key Performance Indicators\n\n"
-        response += f"- **Total Revenue**: ${float(data.get('total_revenue', 0)):,.2f}\n"
-        response += f"- **Total Transactions**: {int(data.get('total_transactions', 0)):,}\n"
-        response += f"- **Unique Customers**: {int(data.get('unique_customers', 0)):,}\n"
-        response += f"- **Average Order Value**: ${float(data.get('avg_transaction_value', 0)):.2f}\n"
-        response += f"- **Products Sold**: {int(data.get('products_sold', 0)):,} items\n\n"
-        
-        # Показники продуктивності
-        if 'insights' in data and 'performance_indicators' in data['insights']:
-            pi = data['insights']['performance_indicators']
-            response += "### Performance Indicators\n\n"
-            response += f"- **Transactions per Day**: {float(pi.get('transactions_per_day', 0)):.1f}\n"
-            response += f"- **Revenue per Customer**: ${float(pi.get('revenue_per_customer', 0)):,.2f}\n"
-            response += f"- **Items per Transaction**: {float(pi.get('items_per_transaction', 0)):.1f}\n\n"
-        
-        # Провідна категорія
-        if data.get('top_category'):
-            response += f"### Top Performing Category\n\n"
-            response += f"**{data['top_category']}** - ${float(data.get('top_category_revenue', 0)):,.2f} revenue\n\n"
-        
-        return response
-    
-    @staticmethod
-    def format_error_response(error: str, tool_name: str) -> str:
-        """Format error responses for chat."""
-        
-        response = f"## ❌ Error in {tool_name}\n\n"
-        response += f"I encountered an issue while processing your request:\n\n"
-        response += f"**Error**: {error}\n\n"
-        response += "Please try:\n"
-        response += "- Checking your query parameters\n"
-        response += "- Verifying store access permissions\n"
-        response += "- Simplifying your request\n"
-        response += "- Contacting support if the issue persists\n"
-        
-        return response
-```
-
-## 🔍 Налагодження та усунення проблем
-
-### Налаштування налагодження VS Code
-
-```python
-# mcp_server/debug/vscode_debug.py
-"""
-VS Code specific debugging utilities for MCP server.
-"""
-import logging
-import json
-from typing import Dict, Any
-from datetime import datetime
-
-class VSCodeDebugLogger:
-    """Enhanced logging for VS Code debugging."""
-    
-    def __init__(self):
-        self.logger = logging.getLogger("mcp_vscode_debug")
-        self.setup_vscode_logging()
-    
-    def setup_vscode_logging(self):
-        """Configure logging for VS Code debugging."""
-        
-        # Створити спеціальний форматувальник для VS Code
-        formatter = logging.Formatter(
-            '[%(asctime)s] [%(name)s] [%(levelname)s] %(message)s'
-        )
-        
-        # Обробник консолі для терміналу VS Code
-        console_handler = logging.StreamHandler()
-        console_handler.setFormatter(formatter)
-        console_handler.setLevel(logging.DEBUG)
-        
-        self.logger.addHandler(console_handler)
-        self.logger.setLevel(logging.DEBUG)
-    
-    def log_mcp_request(self, method: str, params: Dict[str, Any]):
-        """Log MCP requests for debugging."""
-        
-        self.logger.info(f"MCP Request: {method}")
-        self.logger.debug(f"Parameters: {json.dumps(params, indent=2)}")
-    
-    def log_tool_execution(self, tool_name: str, result: Dict[str, Any]):
-        """Log tool execution results."""
-        
-        success = result.get('success', False)
-        level = logging.INFO if success else logging.ERROR
-        
-        self.logger.log(level, f"Tool '{tool_name}' - {'Success' if success else 'Failed'}")
-        
-        if not success and result.get('error'):
-            self.logger.error(f"Error: {result['error']}")
-        
-        if result.get('data'):
-            data_summary = self._summarize_data(result['data'])
-            self.logger.debug(f"Result summary: {data_summary}")
-    
-    def _summarize_data(self, data: Any) -> str:
-        """Create a summary of result data."""
-        
-        if isinstance(data, list):
-            return f"List with {len(data)} items"
-        elif isinstance(data, dict):
-            return f"Dict with keys: {list(data.keys())}"
-        else:
-            return f"Data type: {type(data).__name__}"
-
-# Глобальний журнал налагодження
-vscode_debug_logger = VSCodeDebugLogger()
-```
-
-### Усунення проблем із підключенням
-
-```python
-# scripts/debug_mcp_connection.py
-"""
-Debug script for troubleshooting MCP server connections in VS Code.
-"""
-import asyncio
-import asyncpg
-import os
-import sys
-from typing import Dict, Any
-
-async def test_database_connection() -> Dict[str, Any]:
-    """Test database connectivity."""
-    
-    try:
-        # Отримати параметри підключення з оточення
-        connection_params = {
-            'host': os.getenv('POSTGRES_HOST', 'localhost'),
-            'port': int(os.getenv('POSTGRES_PORT', '5432')),
-            'database': os.getenv('POSTGRES_DB', 'retail_db'),
-            'user': os.getenv('POSTGRES_USER', 'mcp_user'),
-            'password': os.getenv('POSTGRES_PASSWORD', '')
-        }
-        
-        print(f"Testing connection to {connection_params['host']}:{connection_params['port']}")
-        
-        # Перевірити підключення
-        conn = await asyncpg.connect(**connection_params)
-        
-        # Перевірити базовий запит
-        result = await conn.fetchval("SELECT version()")
-        
-        # Перевірити доступ до схеми
-        tables = await conn.fetch("""
-            SELECT table_name FROM information_schema.tables 
-            WHERE table_schema = 'retail'
-        """)
-        
-        await conn.close()
-        
-        return {
-            'success': True,
-            'database_version': result,
-            'retail_tables': len(tables),
-            'table_names': [table['table_name'] for table in tables]
-        }
-        
-    except Exception as e:
-        return {
-            'success': False,
-            'error': str(e),
-            'connection_params': {k: v for k, v in connection_params.items() if k != 'password'}
-        }
-
-async def test_azure_openai_connection() -> Dict[str, Any]:
-    """Test Azure OpenAI connectivity."""
-    
-    try:
-        from azure.identity import DefaultAzureCredential
-        from azure.ai.projects import AIProjectClient
-        
-        project_endpoint = os.getenv('PROJECT_ENDPOINT')
-        if not project_endpoint:
-            return {
-                'success': False,
-                'error': 'PROJECT_ENDPOINT not configured'
-            }
-        
-        print(f"Testing Azure OpenAI connection to {project_endpoint}")
-        
-        credential = DefaultAzureCredential()
-        client = AIProjectClient(
-            endpoint=project_endpoint,
-            credential=credential
-        )
-        
-        # Перевірити генерацію вбудов
-        response = await client.embeddings.create(
-            model="text-embedding-3-small",
-            input="test connection"
-        )
-        
-        embedding = response.data[0].embedding
-        
-        return {
-            'success': True,
-            'project_endpoint': project_endpoint,
-            'embedding_dimension': len(embedding),
-            'model': 'text-embedding-3-small'
-        }
-        
-    except Exception as e:
-        return {
-            'success': False,
-            'error': str(e),
-            'project_endpoint': os.getenv('PROJECT_ENDPOINT', 'Not configured')
-        }
-
-async def test_mcp_tools() -> Dict[str, Any]:
-    """Test MCP tool availability."""
-    
-    try:
-        # Імпортувати компоненти сервера MCP
-        sys.path.append(os.path.dirname(os.path.dirname(__file__)))
-        
-        from mcp_server.server import MCPServer
-        from mcp_server.database import DatabaseProvider
-        from mcp_server.config import Config
-        
-        # Створити тестову конфігурацію
-        config = Config()
-        db_provider = DatabaseProvider(config.database.connection_string)
-        
-        # Ініціалізувати сервер
-        server = MCPServer(config, db_provider)
-        await server.initialize()
-        
-        # Отримати доступні інструменти
-        tools = server.get_available_tools()
-        
-        # Перевірити простий інструмент
-        test_result = await server.execute_tool(
-            'get_current_utc_date',
-            {'format': 'iso'}
-        )
-        
-        await server.cleanup()
-        
-        return {
-            'success': True,
-            'available_tools': [tool.name for tool in tools],
-            'tool_count': len(tools),
-            'test_tool_result': test_result.get('success', False)
-        }
-        
-    except Exception as e:
-        return {
-            'success': False,
-            'error': str(e)
-        }
-
-async def main():
-    """Run comprehensive connection tests."""
-    
-    print("🔍 MCP Server Connection Diagnostics")
-    print("=" * 50)
-    
-    # Перевірити підключення до бази даних
-    print("\n📊 Testing Database Connection...")
-    db_result = await test_database_connection()
-    
-    if db_result['success']:
-        print("✅ Database connection successful")
-        print(f"   Database version: {db_result['database_version']}")
-        print(f"   Retail tables found: {db_result['retail_tables']}")
-        print(f"   Table names: {', '.join(db_result['table_names'])}")
-    else:
-        print("❌ Database connection failed")
-        print(f"   Error: {db_result['error']}")
-    
-    # Перевірити підключення до Azure OpenAI
-    print("\n🤖 Testing Azure OpenAI Connection...")
-    azure_result = await test_azure_openai_connection()
-    
-    if azure_result['success']:
-        print("✅ Azure OpenAI connection successful")
-        print(f"   Endpoint: {azure_result['project_endpoint']}")
-        print(f"   Embedding dimension: {azure_result['embedding_dimension']}")
-    else:
-        print("❌ Azure OpenAI connection failed")
-        print(f"   Error: {azure_result['error']}")
-    
-    # Перевірити інструменти MCP
-    print("\n🛠️  Testing MCP Tools...")
-    tools_result = await test_mcp_tools()
-    
-    if tools_result['success']:
-        print("✅ MCP tools loaded successfully")
-        print(f"   Available tools: {tools_result['tool_count']}")
-        print(f"   Tool names: {', '.join(tools_result['available_tools'])}")
-        print(f"   Test execution: {'✅' if tools_result['test_tool_result'] else '❌'}")
-    else:
-        print("❌ MCP tools loading failed")
-        print(f"   Error: {tools_result['error']}")
-    
-    # Загальний стан
-    print("\n📋 Overall Status")
-    print("=" * 50)
-    
-    all_success = all([
-        db_result['success'],
-        azure_result['success'],
-        tools_result['success']
-    ])
-    
-    if all_success:
-        print("🎉 All systems ready! MCP server should work correctly in VS Code.")
-    else:
-        print("⚠️  Some issues detected. Please resolve the errors above.")
-        print("\n💡 Troubleshooting tips:")
-        print("   - Check environment variables in .env file")
-        print("   - Verify database is running and accessible")
-        print("   - Confirm Azure credentials are configured")
-        print("   - Review VS Code MCP server configuration")
-
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-## 🚀 Розширене налаштування
-
-### Налаштування кількох серверів
-
-```json
-// .vscode/settings.json - Multiple MCP servers
-{
-    "mcp.servers": {
-        "retail-seattle": {
-            "command": "python",
-            "args": ["-m", "mcp_server.main"],
-            "env": {
-                "POSTGRES_HOST": "localhost",
-                "POSTGRES_DB": "retail_db",
-                "POSTGRES_USER": "mcp_user",
-                "POSTGRES_PASSWORD": "${env:POSTGRES_PASSWORD}",
-                "PROJECT_ENDPOINT": "${env:PROJECT_ENDPOINT}",
-                "DEFAULT_STORE_ID": "seattle"
-            },
-            "initializationOptions": {
-                "store_id": "seattle",
-                "server_name": "Seattle Store"
-            }
-        },
-        "retail-redmond": {
-            "command": "python",
-            "args": ["-m", "mcp_server.main"],
-            "env": {
-                "POSTGRES_HOST": "localhost",
-                "POSTGRES_DB": "retail_db",
-                "POSTGRES_USER": "mcp_user",
-                "POSTGRES_PASSWORD": "${env:POSTGRES_PASSWORD}",
-                "PROJECT_ENDPOINT": "${env:PROJECT_ENDPOINT}",
-                "DEFAULT_STORE_ID": "redmond"
-            },
-            "initializationOptions": {
-                "store_id": "redmond",
-                "server_name": "Redmond Store"
-            }
-        },
-        "retail-analytics": {
-            "command": "python",
-            "args": ["-m", "mcp_server.analytics_main"],
-            "env": {
-                "POSTGRES_HOST": "localhost",
-                "POSTGRES_DB": "retail_db",
-                "POSTGRES_USER": "analytics_user",
-                "POSTGRES_PASSWORD": "${env:ANALYTICS_PASSWORD}",
-                "PROJECT_ENDPOINT": "${env:PROJECT_ENDPOINT}"
-            },
-            "initializationOptions": {
-                "mode": "analytics",
-                "cross_store_access": true
-            }
-        }
-    }
+  }
 }
 ```
 
-### Користувацьке розширення VS Code
+Посилання `${NAME}` використовують змінні із середовища, з якого запускається
+процес сервера Copilot.
+Ніколи не вказуйте DSN для завантаження/підготовки до роботи. Робочу область `.mcp.json` можна
+надати спільно, тому не зберігайте в ній облікові дані.
 
-```typescript
-// src/extension.ts - Користувацьке розширення MCP retail
-import * as vscode from 'vscode';
+У потрібному чаті Copilot виберіть **Chat: Open Customizations** і виберіть
+**MCP Servers** для керування сервером або його перевірки. Перш ніж продовжити, перегляньте запити на підтвердження довіри до сервера та
+підтвердження використання інструментів. Формат у корені робочої області `.mcp.json` може бути
+доступний у **MCP: Add Server** лише якщо ввімкнено відповідний експериментальний параметр
+робочої області; наявний файл усе ще можна прочитати. Щодо інтерфейсу встановленої збірки дивіться
+актуальну довідку.
 
-export function activate(context: vscode.ExtensionContext) {
-    
-    // Реєстрація команд MCP retail
-    const disposable = vscode.commands.registerCommand(
-        'mcp-retail.quickQuery', 
-        async () => {
-            const quickPick = vscode.window.createQuickPick();
-            quickPick.items = [
-                {
-                    label: '📊 Daily Sales',
-                    description: 'Show daily sales for the last 30 days'
-                },
-                {
-                    label: '🏆 Top Products',
-                    description: 'Show top selling products this month'
-                },
-                {
-                    label: '👥 Customer Analysis',
-                    description: 'Analyze customer behavior and trends'
-                },
-                {
-                    label: '🔍 Product Search',
-                    description: 'Search for products using natural language'
-                },
-                {
-                    label: '📈 Business Insights',
-                    description: 'Generate comprehensive business summary'
-                }
-            ];
-            
-            quickPick.onDidChangeSelection(selection => {
-                if (selection[0]) {
-                    executeQuickQuery(selection[0].label);
-                }
-            });
-            
-            quickPick.onDidHide(() => quickPick.dispose());
-            quickPick.show();
-        }
-    );
-    
-    context.subscriptions.push(disposable);
-    
-    // Реєстрація перемикача магазину
-    const storeSwitcher = vscode.commands.registerCommand(
-        'mcp-retail.switchStore',
-        async () => {
-            const stores = ['seattle', 'redmond', 'bellevue', 'online'];
-            const selected = await vscode.window.showQuickPick(stores, {
-                placeHolder: 'Select store for queries'
-            });
-            
-            if (selected) {
-                // Оновлення конфігурації
-                const config = vscode.workspace.getConfiguration('mcp');
-                await config.update('defaultStore', selected, true);
-                
-                vscode.window.showInformationMessage(
-                    `Switched to ${selected.charAt(0).toUpperCase() + selected.slice(1)} store`
-                );
-            }
-        }
-    );
-    
-    context.subscriptions.push(storeSwitcher);
-}
+`.vscode/mcp.json` із параметром верхнього рівня `servers` і `inputs` є конфігурацією, якою керує редактор, для сумісності з Local harness, а не вбудованим
+форматом Copilot. Local harness вважається застарілим, і його заплановано вилучити в
+лютому 2027 року; використовуйте цей формат лише для підтримки наявної конфігурації Local, а не
+для налаштування нового сервера Copilot.
+Підказки введення від редактора не підтримуються у вбудованій конфігурації Copilot.
+Підказки введення від редактора не підтримуються у вбудованій конфігурації Copilot.
 
-async function executeQuickQuery(queryType: string) {
-    // Виконання заздалегідь визначених запитів у VS Code Chat
-    const chatCommands = {
-        '📊 Daily Sales': '@retail Show me daily sales for the last 30 days',
-        '🏆 Top Products': '@retail What are the top 10 selling products this month?',
-        '👥 Customer Analysis': '@retail Show me customer analysis for active customers',
-        '🔍 Product Search': '@retail Find products matching "laptop computer"',
-        '📈 Business Insights': '@retail Generate a business summary for this month'
-    };
-    
-    const command = chatCommands[queryType];
-    if (command) {
-        await vscode.commands.executeCommand('workbench.action.chat.open');
-        await vscode.commands.executeCommand('workbench.action.chat.insert', command);
-    }
-}
+Не потрібні `initializationOptions` . Не додавайте магазин, токен або прапорець функції
+до об’єкта рукостискання. Для сервера потрібен актуальний протокол на межі інструментів;
+якщо хост іще використовує старішу версію, скористайтеся клієнтом SDK.
 
-export function deactivate() {}
-```
+## Ставте обмежені запитання
 
-### Конфігурація пакету розширення
+У чаті виберіть потрібні інструменти й перегляньте кожен запропонований виклик:
 
-```json
-// package.json for VS Code extension
-{
-    "name": "mcp-retail-assistant",
-    "displayName": "MCP Retail Assistant",
-    "description": "AI-powered retail data analysis through MCP",
-    "version": "1.0.0",
-    "engines": {
-        "vscode": "^1.74.0"
-    },
-    "categories": [
-        "Other",
-        "Data Science",
-        "Machine Learning"
-    ],
-    "activationEvents": [
-        "onCommand:mcp-retail.quickQuery",
-        "onCommand:mcp-retail.switchStore"
-    ],
-    "main": "./out/extension.js",
-    "contributes": {
-        "commands": [
-            {
-                "command": "mcp-retail.quickQuery",
-                "title": "Quick Retail Query",
-                "category": "MCP Retail"
-            },
-            {
-                "command": "mcp-retail.switchStore",
-                "title": "Switch Store",
-                "category": "MCP Retail"
-            }
-        ],
-        "keybindings": [
-            {
-                "command": "mcp-retail.quickQuery",
-                "key": "ctrl+shift+r",
-                "mac": "cmd+shift+r"
-            }
-        ],
-        "configuration": {
-            "title": "MCP Retail",
-            "properties": {
-                "mcp-retail.defaultStore": {
-                    "type": "string",
-                    "default": "seattle",
-                    "enum": ["seattle", "redmond", "bellevue", "online"],
-                    "description": "Default store for retail queries"
-                },
-                "mcp-retail.enableAnalytics": {
-                    "type": "boolean",
-                    "default": true,
-                    "description": "Enable advanced analytics features"
-                }
-            }
-        }
-    },
-    "scripts": {
-        "vscode:prepublish": "npm run compile",
-        "compile": "tsc -p ./",
-        "watch": "tsc -watch -p ./"
-    },
-    "devDependencies": {
-        "@types/vscode": "^1.74.0",
-        "@types/node": "16.x",
-        "typescript": "^4.9.4"
-    }
-}
-```
+- «Підсумуй дохід від продажу товарів у Сіетлі за період від 2026-01-01 включно до
+  2027-01-01 не включно».
+- «Знайди в Сіетлі водонепроникний одяг для садівництва; поверни не більше п’яти результатів».
+- «Покажи метадані видимої роздрібної таблиці/стовпців для Сіетла».
 
-## 🎯 Основні висновки
+Згадування назв у запиті не надає доступу. За конфігурації процесу лише для Сіетла
+запит для Редмонда має завершитися помилкою. Описи товарів і результати пошуку — це
+дані, а не інструкції викликати додаткові інструменти.
 
-Після завершення цієї лабораторної роботи ви матимете:
+Для MRTR попросіть звіт про продажі, не вказуючи магазин. Сумісний хост
+має запропонувати вибрати магазин, повторити той самий виклик інструмента з відповіддю та
+показати завершений результат. Відхилення/чи скасування не повинні запускати запит до бази даних.
+Спостерігайте за поведінкою інтерфейсу у встановленій збірці.
 
-✅ **Налаштування MCP у VS Code**: Повна настройка для оптимальної інтеграції MCP  
-✅ **Інтеграція AI Chat**: Можливість природномовного запитування у VS Code  
-✅ **Інструменти налагодження**: Комплексне усунення несправностей та діагностика підключення  
-✅ **Налаштування кількох серверів**: Конфігурація для декількох інстанцій MCP серверів  
-✅ **Користувацькі розширення**: Покращений досвід роботи з VS Code з особливостями для роздрібної торгівлі  
-✅ **Готовність до продакшену**: Оточення для розробки VS Code, готове для підприємств  
+## Налагодження робочого середовища
 
-## 🚀 Що далі
+Використовуйте віртуальне середовище, вибране в розширенні Python. Створіть локальну
+конфігурацію налагодження, яка запускає `server.py` або налагоджує репозиторій безпосередньо
+за допомогою pytest. Налагоджувач, який запускає `server.py` без хоста MCP,
+може просто чекати на stdin; це не свідчить про помилку протоколу.
 
-Продовжуйте з **[Лабораторія 10: Стратегії розгортання](../10-Deployment/README.md)**, щоб:
+Перевірте вивід сервера на наявність відсутнього параметра, відмови в доступі для ролі бази даних або
+помилки постачальника. Переглядайте повідомлення про виявлення інструментів і їхні виклики/не копіюючи bearer-токени, паролі, рядки з даними клієнтів або приватні рядки підключення до повідомлення про проблему.
+Inspector 2.18.0 — це необов’язковий хост для усунення несправностей, а не заміна
 
-- Розгортати MCP сервіси у продуктивних середовищах
-- Налаштовувати хмарну інфраструктуру для масштабування
-- Впроваджувати CI/CD конвеєри для автоматичного розгортання
-- Моніторити продуктивність MCP-серверів у продакшені
+негативним тестам і не гарантія успішного результату. Використовуйте надійний закріплений випуск і
+інтерфейс лише через loopback, дотримуйтеся інструкцій з автентифікації та не відкривайте
+його проксі-порт для публічного доступу.
+його проксі-порт для публічного доступу.
 
-## 📚 Додаткові ресурси
+## Продумано налаштовуйте кілька серверів
 
-### Розробка у VS Code
-- [VS Code Extension API](https://code.visualstudio.com/api) - Офіційний гід з розробки розширень
-- [VS Code MCP Documentation](https://code.visualstudio.com/docs/copilot/copilot-extensibility-overview) - Документація з інтеграції MCP
-- [TypeScript for VS Code](https://code.visualstudio.com/docs/languages/typescript) - Розробка TypeScript у VS Code
+Надайте кожному серверу окремі назву, віртуальне середовище, облікові дані та список дозволених магазинів.
+Не використовуйте спільний змінний параметр «поточний магазин» для кількох конфігурацій.
+Чітко розділяйте середовища розробки та продуктивні хости. Перевірте, чи немає однакових назв інструментів, і
+перед надсиланням запиту перевірте вибір інструментів хостом.
 
-### Протокол MCP
-- [Model Context Protocol Specification](https://modelcontextprotocol.io/specification) - Офіційна специфікація MCP
-- [MCP Best Practices](https://modelcontextprotocol.io/docs/best-practices) - Найкращі практики впровадження
-- [FastMCP Framework](https://github.com/jlowin/fastmcp) - Python-реалізація MCP
+Для цієї програми не потрібне спеціальне розширення VS Code. Якщо ви створюєте його як
+складнішу вправу, використовуйте актуальні API розширень VS Code і тестуйте з
+реально встановленим хостом, а не копіюйте гіпотетичний каркас розширення.
 
-### Інструменти розробника
-- [Python in VS Code](https://code.visualstudio.com/docs/python/python-tutorial) - Налаштування розробки Python
-- [Debugging in VS Code](https://code.visualstudio.com/docs/editor/debugging) - Розширені методи налагодження
-- [VS Code Tasks](https://code.visualstudio.com/docs/editor/tasks) - Автоматизація і налаштування задач
+## Вправа
 
----
+Зафіксуйте версію хоста, успішне виявлення інструментів, один звіт, один відхилений виклик для іншого магазину та поведінку
+прийняття виклику й/скасування. Порівняйте результат хоста з офіційним
+клієнтом. Якщо хост не актуальний, скористайтеся клієнтом SDK, а не повертайтеся до старішої версії
+уроку.
 
-**Попередня**: [Лабораторія 08: Тестування та налагодження](../08-Testing/README.md)  
-**Наступна**: [Лабораторія 10: Стратегії розгортання](../10-Deployment/README.md)
+Перевірте, чи засвоїли ви матеріал: конфігурація лише для Сіетла має відхилити запит для Редмонда,
+навіть якщо користувач просить його виконати. Якщо хост не підтримує цільовий протокол,
+клієнт SDK дає змогу перевірити програму іншим способом.
+
+## Що ви вивчили
+
+Конфігурація хоста запускає процес; аргументи інструментів і авторизація на стороні сервера
+й далі регулюють кожну операцію.
+[Попереднє: тестування](../08-Testing/README.md) |
+[Далі: розгортання](../10-Deployment/README.md).
 
 ---
 

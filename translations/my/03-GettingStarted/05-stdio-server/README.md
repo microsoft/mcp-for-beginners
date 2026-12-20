@@ -1,109 +1,66 @@
-# stdio သယ်ယူပို့ဆောင်မှုဖြင့် MCP ဆာဗာ
+# stdio သယ်ယူပို့ဆောင်မှုကို အသုံးပြုသော MCP ဆာဗာ
 
-> **⚠️ အရေးကြီး သတင်း**: MCP သတ်မှတ်ချက် ၂၀၂၅-၀၆-၁၈ မှစ၍ standalone SSE (Server-Sent Events) သယ်ယူပို့ဆောင်မှုကို **အသုံးမပြုတော့ဘဲ** "Streamable HTTP" သယ်ယူပို့ဆောင်မှုဖြင့်အစားထိုးထားသည်။ လက်ရှိ MCP သတ်မှတ်ချက်တွင် သယ်ယူပို့ဆောင်မှုနည်းလမ်းအဓိကနှစ်ခု ပေးထားသည်-
-> 1. **stdio** - ပုံမှန် input/output (သူဌေးဆာဗာများအတွက် အကြံပြု)
-> 2. **Streamable HTTP** - SSE ကို အတွင်းပိုင်းအသုံးပြုနိုင်သည့် အဝေးဆာဗာများအတွက်
->
-> ဒီသင်ခန်းစာမှာ **stdio သယ်ယူပို့ဆောင်မှု** ပေါ်မှာ အာရုံစူးစိုက်ထားပြီး MCP ဆာဗာများအတွက် အကြံပြုနည်းဖြစ်သည်။
+ဤသင်ခန်းစာသည် [MCP သတ်မှတ်ချက် 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-stdio သယ်ယူပို့ဆောင်မှုက MCP ဆာဗာများကို client တွေနဲ့ ပုံမှန် input/output stream များဖြင့် ဆက်သွယ်ရာအတွက် အရမ်းအသုံးများပြီး လွယ်ကူတဲ့ နည်းလမ်းဖြစ်သည်။ လက်ရှိ MCP သတ်မှတ်ချက်အရ အဓိကအသုံးပြုမှုဖြစ်ပြီး စွမ်းဆောင်ရည်ကောင်းစွာ MCP ဆာဗာများကို client app မျိုးစုံနဲ့ ပေါင်းစပ်ဖန်တီးနိုင်စေသည်။
+**အဆင့်:** အစပြုသူ။ **ခန့်မှန်းကြာချိန်:** ပြင်ဆင်ချိန်မပါဘဲ ၄၅–၉၀ မိနစ်။
+**လိုအပ်ချက်:** [သင်၏ ပထမဆုံးဆာဗာ](../01-first-server/README.md).
+
+**လေ့လာမှုခရီးစဉ်:** [ယခင်: VS Code](../04-vscode/README.md) |
+[နောက်တစ်ခု: Streamable HTTP](../06-http-streaming/README.md).
+
+အသုံးပြုပါ **stdio** client က ဒေသတွင်းဆာဗာလုပ်ငန်းစဉ်ကို စတင်ဖွင့်သောအခါ။ အသုံးပြုပါ
+**Streamable HTTP** အထောက်အထားစစ်ဆေးမှုပါဝင်သော သီးခြား hosting လုပ်ထားသည့် ဆာဗာအတွက်
+နှင့် HTTP လုံခြုံရေးထိန်းချုပ်မှုများ။ သယ်ယူပို့ဆောင်မှုနှစ်မျိုးအနက် တစ်မျိုးမျိုးက အမြဲပိုလုံခြုံသည်
+သို့မဟုတ် ပိုမြန်သည်ဟု မဆိုနိုင်ပါ။ သင်၏ deployment နယ်နိမိတ်အလိုက် ရွေးချယ်ပါ။
+
+stdio သယ်ယူပို့ဆောင်မှုသည် child process ၏ standard
+input နှင့် output မှတစ်ဆင့် MCP မက်ဆေ့ချ်များကို ပို့ဆောင်သည်။ ယခင် HTTP+SSE သယ်ယူပို့ဆောင်မှုကို ရပ်ဆိုင်းထားသော်လည်း၊ ထိုအချက်ကြောင့်
+လက်ရှိ Streamable HTTP အတွင်းရှိ SSE တုံ့ပြန်မှုများကို ရပ်ဆိုင်းထားခြင်း မဟုတ်ပါ။
 
 ## အနှစ်ချုပ်
 
-ဒီသင်ခန်းစာက stdio သယ်ယူပို့ဆောင်မှုဖြင့် MCP ဆာဗာတွေ ဘယ်လိုတည်ဆောက်ပြီး လက်တွဲအသုံးပြုမလဲ ဆိုတာကို ဖော်ပြပေးထားပါတယ်။
+ဤသင်ခန်းစာတွင် stdio သယ်ယူပို့ဆောင်မှုကို အသုံးပြု၍ MCP ဆာဗာများ တည်ဆောက်ပုံနှင့် အသုံးပြုပုံကို လေ့လာမည်။
 
-## သင်ယူရမည့်ရည်မှန်းချက်များ
+## သင်ယူရမည့် ရည်မှန်းချက်များ
 
-ဒီသင်ခန်းစာအပြီးမှာ သင်တတ်မြောက်နိုင်မှာတွေကတော့-
+ဤသင်ခန်းစာပြီးဆုံးသောအခါ သင်သည် အောက်ပါတို့ကို လုပ်ဆောင်နိုင်မည်-
 
-- stdio သယ်ယူပို့ဆောင်မှုကို အသုံးပြု MCP ဆာဗာတည်ဆောက်ခြင်း
-- Inspector ကို အသုံးပြုပြီး MCP ဆာဗာကို ချည်းပါခြင်း
-- Visual Studio Code ဖြင့် MCP ဆာဗာကို အသုံးပြုခြင်း
-- လက်ရှိ MCP သယ်ယူပို့ဆောင်မှု နည်းလမ်းများနှင့် stdio အကြံပြုချက်ကို နားလည်ခြင်း
+- stdio သယ်ယူပို့ဆောင်မှုကို အသုံးပြု၍ MCP ဆာဗာတစ်ခု တည်ဆောက်ခြင်း။
+- Inspector ကို အသုံးပြု၍ MCP ဆာဗာတစ်ခုကို အမှားရှာဖွေခြင်း။
+- Visual Studio Code ကို အသုံးပြု၍ MCP ဆာဗာတစ်ခုကို အသုံးပြုခြင်း။
+- client က စီမံသည့် ဒေသတွင်းလုပ်ငန်းစဉ်အတွက် stdio ကို၊ hosting လုပ်ထားသော ဆာဗာအတွက် HTTP ကို ရွေးချယ်ခြင်း။
 
 
 ## stdio သယ်ယူပို့ဆောင်မှု - အလုပ်လုပ်ပုံ
 
-stdio သယ်ယူပို့ဆောင်မှုသည် MCP သတ်မှတ်ချက်  
-`2026-07-28` တွင် ပါဝင်သော သယ်ယူပို့ဆောင်မှု နှစ်ခုထဲမှ တစ်ခုဖြစ်သည်။ အလုပ်လုပ်ပုံကတော့-
+stdio သယ်ယူပို့ဆောင်မှုသည် MCP သတ်မှတ်ချက်တွင် သတ်မှတ်ထားသော စံသယ်ယူပို့ဆောင်မှုနှစ်မျိုးအနက် တစ်မျိုးဖြစ်သည်
+`2026-07-28`. ၎င်းအလုပ်လုပ်ပုံမှာ အောက်ပါအတိုင်းဖြစ်သည်-
 
-- **စနစ်တကျ ဆက်သွယ်မှု**: ဆာဗာက standard input (`stdin`) မှ JSON-RPC ဆန်းချက်များကို ဖတ်ပြီး standard output (`stdout`) သို့ အချက်ပြများ ပို့သည်။
-- **လုပ်ငန်းစဉ်အခြေပြု**: Client က MCP ဆာဗာကို subprocess အဖြစ် စတင်ဖြစ်စေသည်။
-- **သတင်းအချက်အလက် ပုံစံ**: Message များသည် ထိုင်းတစ်ခုချင်း JSON-RPC အမိန့်များ နှင့် တုံ့ပြန်ချက်များဖြစ်ပြီး သတ်မှတ်ထားသော newline များဖြင့် ခွဲခြားထားသည်။
-- **မှတ်တမ်းတင်ခြင်း**: ဆာဗာသည် logging အတွက် standard error (`stderr`) သို့ UTF-8 စာသားများ ရေးသားနိုင်သည်။
+- **ရိုးရှင်းသော ဆက်သွယ်မှု**: ဆာဗာသည် standard input မှ JSON-RPC မက်ဆေ့ချ်များကို ဖတ်ယူပြီး (`stdin`) standard output သို့ မက်ဆေ့ချ်များ ပို့သည် (`stdout`).
+- **လုပ်ငန်းစဉ်အခြေပြု**: client သည် MCP ဆာဗာကို subprocess အဖြစ် စတင်ဖွင့်သည်။
+- **မက်ဆေ့ချ်ပုံစံ**: မက်ဆေ့ချ်များသည် တစ်ခုချင်းစီသော JSON-RPC တောင်းဆိုချက်များ၊ အသိပေးချက်များ သို့မဟုတ် တုံ့ပြန်ချက်များဖြစ်ပြီး စာကြောင်းအသစ်များဖြင့် ခွဲခြားထားသည်။
+- **မှတ်တမ်းရေးသားခြင်း**: ဆာဗာသည် မှတ်တမ်းရေးသားရန်အတွက် UTF-8 စာကြောင်းများကို standard error သို့ (`stderr`) ရေးသားနိုင်သည်။
 
-### အဓိကလိုအပ်ချက်များ
-- Message များကို newline ဖြင့် သတ်မှတ်ရမည် ဖြစ်ပြီး message တွေရဲ့ အတွင်းတွင် embedded newline မပါဝင်သင့်။
-- ဆာဗာသည် `stdout` တွင် မှားယွင်းသော MCP message မရေးသင့်။
-- client သည် ဆာဗာ၏ `stdin` တွင် မှားယွင်းသော MCP message မရေးသင့်။
+### အဓိကလိုအပ်ချက်များ:
+- မက်ဆေ့ချ်များကို စာကြောင်းအသစ်များဖြင့် ခွဲခြားထားရမည်ဖြစ်ပြီး မက်ဆေ့ချ်အတွင်း စာကြောင်းအသစ်များ ပါဝင်ခြင်းမရှိရပါ
+- ဆာဗာသည် အောက်ပါနေရာသို့ မည်သည့်အရာကိုမျှ မရေးသားရပါ `stdout` တရားဝင် MCP မက်ဆေ့ချ်မဟုတ်သည့်အရာ
+- client သည် ဆာဗာ၏ အောက်ပါနေရာသို့ မည်သည့်အရာကိုမျှ မရေးသားရပါ `stdin` တရားဝင် MCP မက်ဆေ့ချ်မဟုတ်သည့်အရာ
 
 ### TypeScript
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-
-const server = new Server(
-  {
-    name: "example-server",
-    version: "1.0.0",
-  },
-  {
-    capabilities: {
-      tools: {},
-    },
-  }
-);
-
-async function runServer() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-}
-
-runServer().catch(console.error);
-```
-
-အထက်ပါကုဒ်တွင်-
-
-- MCP SDK မှ `Server` class နှင့် `StdioServerTransport` အား ယူသုံးသည်။
-- အခြေခံပုံစံနှင့် စွမ်းရည်များပါသော server instance တစ်ခုဖန်တီးသည်။
-- `StdioServerTransport` instance တစ်ခုဖန်တီးပြီး ဆာဗာကို stdin/stdout ပေါ်မှာ ဆက်သွယ်နိုင်စေသည်။
+ဤ [TypeScript ဥပမာ](#typescript-stdio-server-example) တွင် ခေတ်မီသော
+ဝန်ဆောင်မှုပေးသည့် entry ကို အသုံးပြုထားပြီး ယခင် handshake ချိတ်ဆက်မှုကို အသုံးမပြုပါ။
 
 ### Python
 
-```python
-import asyncio
-import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
-
-# ဆာဗာ အဖြစ် အသစ်ဖန်တီးပါ
-server = Server("example-server")
-
-@server.tool()
-def add(a: int, b: int) -> int:
-    """Add two numbers"""
-    return a + b
-
-async def main():
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-အထက်ပါကုဒ်တွင်-
-
-- MCP SDK ဖြင့် server instance ဖန်တီးခြင်း
-- decorator များဖြင့် tools ကို သတ်မှတ်ခြင်း
-- stdio_server context manager ကို သယ်ယူပို့ဆောင်မှုကို ကောင်းကောင်း ဆောင်ရွက်ရန် အသုံးပြုခြင်း
+ဤ [Python လက်တွေ့ခန်း](#step-1-create-a-basic-stdio-server) သည် `MCPServer`
+(ဟုခေါ်သောအရာကို ဖန်တီးပြီး `FastMCP` SDK 1.x တွင်)decorator များဖြင့် tool များကို မှတ်ပုံတင်ကာ
+stdio သယ်ယူပို့ဆောင်မှုကို စတင်သည် `server.run(transport="stdio")`.
 
 ### .NET
+
+ဤအပိုင်းသည် သယ်ယူပို့ဆောင်မှုကို ပြင်ဆင်သတ်မှတ်ထားသည်။ အောက်ပါ ဥပမာအပြည့်အစုံတွင်လည်း
+class ကို `Tools` သတ်မှတ်ထားသည်။
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -118,133 +75,99 @@ builder.Services
     .WithStdioServerTransport()
     .WithTools<Tools>();
 
-builder.Services.AddLogging(logging => logging.AddConsole());
+// The console logger writes to stdout by default; stdout carries the JSON-RPC
+// messages, so send all log output to stderr instead
+builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 
 var app = builder.Build();
 await app.RunAsync();
 ```
 
-SSE နှင့် မတူတာ အဓိကချက်က stdio ဆာဗာတွေအနေနဲ့-
+ယခင် HTTP+SSE သယ်ယူပို့ဆောင်မှုကို အသုံးပြုသည့် ဆာဗာများနှင့် မတူဘဲ stdio ဆာဗာများသည်-
 
-- web server သို့ HTTP endpoint မလိုအပ်ပါ
-- client က subprocess အဖြစ် စတင်ဖြစ်စေသည်
-- stdin/stdout streams တွင် ဆက်သွယ်မှု ရှိသည်
-- ဆောင်ရွက်ရလွယ်ကူပြီး ချည်းပိတ်ရလွယ်သည်
+- ဝဘ်ဆာဗာ ပြင်ဆင်မှု သို့မဟုတ် HTTP endpoint များ မလိုအပ်ပါ
+- client က subprocess များအဖြစ် စတင်ဖွင့်ပေးသည်
+- stdin/stdout stream များမှတစ်ဆင့် ဆက်သွယ်သည်
+- အကောင်အထည်ဖော်ရန်နှင့် အမှားရှာဖွေရန် ပိုမိုရိုးရှင်းသည်
 
-## လေ့ကျင့်ခန်း: stdio ဆာဗာဖန်တီးခြင်း
+## လက်တွေ့လုပ်ဆောင်ချက်: stdio ဆာဗာတစ်ခု ဖန်တီးခြင်း
 
-ဆာဗာကို ဖန်တီးရာတွင် ဆောင်ရွက်ရန် အချက်နှစ်ချက်ရှိသည်-
+ကျွန်ုပ်တို့၏ ဆာဗာကို ဖန်တီးရန် အချက်နှစ်ချက်ကို သတိပြုရမည်-
 
-- ဆက်သွယ်ရန်နှင့် message endpoint များ ဖော်ပြရန် web server တစ်ခုလိုအပ်သည်။
-## လက်တွေ့ကျောင်း: ရိုးရှင်းသော MCP stdio ဆာဗာ ဖန်တီးခြင်း
+- client သည် ဆာဗာကို subprocess အဖြစ် စတင်ဖွင့်ပြီး stdin/နှင့် stdout မှတစ်ဆင့် ဆက်သွယ်သောကြောင့် ဝဘ်ဆာဗာ သို့မဟုတ် HTTP endpoint များ မလိုအပ်ပါ။
+- stdout ကို JSON-RPC မက်ဆေ့ချ်များအတွက်သာ သတ်မှတ်ထားသောကြောင့် မှတ်တမ်းအားလုံးကို stderr သို့ ပို့ရမည်။
 
-ဒီ lab မှာ အကြံပြုထားသော stdio သယ်ယူပို့ဆောင်မှုကို အသုံးပြု၍ ရိုးရှင်း MCP ဆာဗာ တစ်ခု ဖန်တီးပါမည်။ ၎င်းဆာဗာသည် client များ Model Context Protocol ကို အသုံးပြုပြီး ခေါ်ယူနိုင်မည့် tools များ ထုတ်ဖော်ပေးပါမည်။
+## လက်တွေ့ခန်း: ရိုးရှင်းသော MCP stdio ဆာဗာတစ်ခု ဖန်တီးခြင်း
+
+ဤလက်တွေ့ခန်းတွင် MCP client က ခေါ်ယူအသုံးပြုနိုင်သော tool များပါသည့် ဒေသတွင်း stdio ဆာဗာတစ်ခုကို ဖန်တီးပါ။
 
 ### လိုအပ်ချက်များ
 
-- Python 3.8 (သို့) နောက်ပိုင်း
-- MCP Python SDK: `pip install mcp`
-- async programming အဓိကနားလည်မှု
+- Python 3.10 သို့မဟုတ် နောက်ပိုင်း
+- MCP Python SDK: `pip install "mcp[cli]>=2.3.0,<3"`
+- async ပရိုဂရမ်ရေးသားခြင်းကို အခြေခံနားလည်ထားခြင်း
 
-MCP stdio ဆာဗာ ပထမဆုံးကို ဖန်တီးကြစို့-
+## ရပ်ဆိုင်းထားသော SSE နည်းလမ်းနှင့် အဓိကကွာခြားချက်များ
+
+ဤနေရာတွင် ရပ်ဆိုင်းထားသောနည်းလမ်းဆိုသည်မှာ ယခင် HTTP+SSE သယ်ယူပို့ဆောင်မှုကို ဆိုလိုပြီး
+Streamable HTTP က အသုံးပြုသော SSE တုံ့ပြန်မှုပုံစံကို မဆိုလိုပါ။
+
+**stdio သယ်ယူပို့ဆောင်မှု (လက်ရှိစံနှုန်း):**
+
+- ရိုးရှင်းသော subprocess ပုံစံ - client က ဆာဗာကို child process အဖြစ် စတင်ဖွင့်သည်
+- stdin/stdout မှတစ်ဆင့် JSON-RPC မက်ဆေ့ချ်များဖြင့် ဆက်သွယ်ခြင်း
+- HTTP ဆာဗာ ပြင်ဆင်ရန် မလိုအပ်ပါ
+- ဒေသတွင်းဆာဗာလုပ်ငန်းစဉ်အတွက် network listener မလိုအပ်ပါ
+- အမှားရှာဖွေရန်နှင့် ဖွံ့ဖြိုးတိုးတက်ရေးအတွက် ပိုမိုလွယ်ကူသည်
+
+**HTTP+SSE သယ်ယူပို့ဆောင်မှု** (မှစ၍ ရပ်ဆိုင်းထားသည်
+[MCP 2025-03-26](https://modelcontextprotocol.io/specification/2025-03-26/basic/transports#backwards-compatibility)):
+
+- SSE endpoint များပါဝင်သည့် HTTP ဆာဗာ လိုအပ်သည်
+- ဝဘ်ဆာဗာ အခြေခံအဆောက်အအုံဖြင့် ပိုမိုရှုပ်ထွေးသော ပြင်ဆင်မှုလိုအပ်သည်
+- HTTP endpoint များအတွက် ထပ်ဆောင်းလုံခြုံရေးစဉ်းစားချက်များ လိုအပ်သည်
+- ဝဘ်အခြေပြုအခြေအနေများအတွက် ယခုအခါ Streamable HTTP ဖြင့် အစားထိုးထားသည်
+
+### stdio သယ်ယူပို့ဆောင်မှုဖြင့် ဆာဗာတစ်ခု ဖန်တီးခြင်း
+
+stdio ဆာဗာကို ဖန်တီးရန် ကျွန်ုပ်တို့သည် အောက်ပါတို့ကို လုပ်ဆောင်ရမည်-
+
+1. **လိုအပ်သော library များကို import လုပ်ပါ** - MCP ဆာဗာအစိတ်အပိုင်းများနှင့် stdio သယ်ယူပို့ဆောင်မှုကို လိုအပ်သည်
+2. **ဆာဗာ instance တစ်ခု ဖန်တီးပါ** - ဆာဗာ၏ စွမ်းဆောင်ရည်များကို သတ်မှတ်ပါ
+3. **tool များကို သတ်မှတ်ပါ** - ဖော်ပြပေးလိုသော လုပ်ဆောင်ချက်များကို ထည့်ပါ
+4. **သယ်ယူပို့ဆောင်မှုကို စီစဉ်ပါ** - stdio ဆက်သွယ်မှုကို ပြင်ဆင်သတ်မှတ်ပါ
+5. **ဆာဗာကို လုပ်ဆောင်ပါ** - ဆာဗာကို စတင်ပြီး မက်ဆေ့ချ်များကို ကိုင်တွယ်ပါ
+
+အဆင့်ဆင့် တည်ဆောက်ကြည့်ကြစို့-
+
+### အဆင့် ၁: အခြေခံ stdio ဆာဗာတစ်ခု ဖန်တီးခြင်း
 
 ```python
-import asyncio
 import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
-from mcp import types
 
-# မှတ်တမ်းစနစ်ကို ပြင်ဆင်ပါ
+from mcp.server import MCPServer
+
+# Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# ဆာဗာကို ဖန်တီးပါ
-server = Server("example-stdio-server")
-
-@server.tool()
-def calculate_sum(a: int, b: int) -> int:
-    """Calculate the sum of two numbers"""
-    return a + b
-
-@server.tool() 
-def get_greeting(name: str) -> str:
-    """Generate a personalized greeting"""
-    return f"Hello, {name}! Welcome to MCP stdio server."
-
-async def main():
-    # stdio ပို့ဆောင်မှုကို အသုံးပြုပါ
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-## SSE နည်းလမ်း ပျက်ကွက်မှုမှ ကွဲပြားချက်များ
-
-**Stdio သယ်ယူပို့ဆောင်မှု (လက်ရှိစံချိန်):**
-- ရိုးရှင်းသော subprocess မော်ဒယ် - client က ဆာဗာကို child process အဖြစ် စတင်သည်
-- JSON-RPC message များအား stdin/stdout ဖြင့် ဆက်သွယ်သည်
-- HTTP server တပ်ဆင်ရန် မလိုအပ်ပါ
-- သာလွန်သော စွမ်းဆောင်ရည် နှင့် လုံခြုံမှု ရှိသည်
-- ချည်းပိတ်ခြင်းနှင့် ဖွံ့ဖြိုးရေး လွယ်ကူသည်
-
-**SSE သယ်ယူပို့ဆောင်မှု (MCP ၂၀၂၅-၀၆-၁၈မှ စ၍ ပျက်ကွက်):**
-- SSE endpoint မပါသော HTTP server လိုအပ်သည်
-- web server အခြေခံခြင်းမှာ ပိုရှုပ်ထွေးသည်
-- HTTP endpoint များအတွက် လုံခြုံရေးလိုအပ်ချက်များ ပိုများသည်
-- Streamable HTTP ကို အသုံးပြုရန် အစားထိုးထားသည်
-
-### stdio သယ်ယူပို့ဆောင်မှုဖြင့် ဆာဗာ တည်ဆောက်ခြင်း
-
-stdio ဆာဗာ ဖန်တီးရန် ကျွန်တော်တို့ လုပ်ရမည့်အချက်များ-
-
-1. **လိုအပ်သော library များကို import ပြုလုပ်ခြင်း** - MCP ဆာဗာအစိတ်အပိုင်းနှင့် stdio transport များ
-2. **ဆာဗာ instance တည်ဆောက်ခြင်း** - အင်အားများနှင့် server ကို သတ်မှတ်ခြင်း
-3. **tools သတ်မှတ်ခြင်း** - ဖော်ပြလိုသည့် လုပ်ဆောင်ချက်များ ရေးဆွဲခြင်း
-4. **သယ်ယူပို့ဆောင်မှု ကို စီမံခြင်း** - stdio communication ကိစ္စများ သတ်မှတ်ခြင်း
-5. **ဆာဗာကို အားပေးမောင်းနှင်ခြင်း** - ဆာဗာစတင်ပြီး message များ ကိုင်တွယ်မှု
-
-အဆင့်ဆင့်နဲ့ တည်ဆောက်ကြစို့-
-
-### အဆင့် ၁: အခြေခံ stdio ဆာဗာ ဖန်တီးခြင်း
-
-```python
-import asyncio
-import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
-
-# မှတ်တမ်းတင်ခြင်းကို စီမံရမည်
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
-
-# ဆာဗာကို ဖန်တီးရမည်
-server = Server("example-stdio-server")
+# Create the server
+server = MCPServer("example-stdio-server")
 
 @server.tool()
 def get_greeting(name: str) -> str:
     """Generate a personalized greeting"""
     return f"Hello, {name}! Welcome to MCP stdio server."
 
-async def main():
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
 if __name__ == "__main__":
-    asyncio.run(main())
+    # Run the server over the stdio transport
+    server.run(transport="stdio")
 ```
 
-### အဆင့် ၂: tools ပိုများ ပြုလုပ်ခြင်း
+### အဆင့် ၂: နောက်ထပ် tool များ ထည့်ခြင်း
+
+ဤ function များကို `server.py` မတိုင်မီ `if __name__ == "__main__"`
+အပိုင်းထဲသို့ ထည့်ပါ။ မဟုတ်ပါက မှတ်ပုံမတင်မီ ဆာဗာ စတင်သွားမည်။
 
 ```python
 @server.tool()
@@ -268,91 +191,74 @@ def get_server_info() -> dict:
     }
 ```
 
-### အဆင့် ၃: ဆာဗာကို လည်ပတ်ခြင်း
+### အဆင့် ၃: ဆာဗာကို လုပ်ဆောင်ခြင်း
 
-ကုဒ်ကို `server.py` ဟုသိမ်းပြီး command line ကနေ ပြေးပါ-
+ကုဒ်ကို `server.py` အဖြစ် သိမ်းဆည်းပြီး command line မှ လုပ်ဆောင်ပါ-
 
 ```bash
 python server.py
 ```
 
-ဆာဗာသည် stdin မှ input များ ကို စောင့်ဆိုင်းဖြစ်ပြီး stdio သယ်ယူပို့ဆောင်မှုမှတဆင့် JSON-RPC message များကို ဆက်သွယ်ပါသည်။
+ဆာဗာသည် စတင်ပြီး stdin မှ input ကို စောင့်နေမည်။ ၎င်းသည် stdio သယ်ယူပို့ဆောင်မှုမှတစ်ဆင့် JSON-RPC မက်ဆေ့ချ်များကို အသုံးပြု၍ ဆက်သွယ်သည်။
 
 ### အဆင့် ၄: Inspector ဖြင့် စမ်းသပ်ခြင်း
 
-MCP Inspector ကို အသုံးပြုပြီး သင့်ဆာဗာကို စမ်းသပ်နိုင်သည်-
+MCP Inspector ကို အသုံးပြု၍ သင့်ဆာဗာကို စမ်းသပ်နိုင်သည်-
 
-1. Inspector ကို ထည့်သွင်းပါ: `npx @modelcontextprotocol/inspector`
-2. Inspector ကို အလုပ်သွားစေပြီး သင့်ဆာဗာကို ဖော်ညွှန်းပါ
-3. ဖန်တီးထားသော tool များကို စမ်းသပ်ပါ
+1. Inspector ကို စတင်ပါ: `npx @modelcontextprotocol/inspector@2.18.0 python server.py`
+2. ကို ရွေးပါ **ခေတ်မီသော** protocol ကာလကို ရွေးပြီး သင့်ဆာဗာနှင့် ချိတ်ဆက်ပါ
+3. သင်ဖန်တီးထားသော tool များကို စမ်းသပ်ပါ
 
-### .NET
+## သင့် stdio ဆာဗာကို အမှားရှာဖွေခြင်း
 
-```csharp
-var builder = WebApplication.CreateBuilder(args);
-builder.Services
-    .AddMcpServer();
- ```
-## သင့် stdio ဆာဗာကို ချည်းပါခြင်း
+### MCP Inspector ကို အသုံးပြုခြင်း
 
-### MCP Inspector အသုံးပြုခြင်း
+MCP Inspector သည် MCP ဆာဗာများကို အမှားရှာဖွေစမ်းသပ်ရာတွင် အသုံးဝင်သော ကိရိယာတစ်ခုဖြစ်သည်။ သင့် stdio ဆာဗာနှင့်အတူ အသုံးပြုပုံမှာ အောက်ပါအတိုင်းဖြစ်သည်-
 
-MCP Inspector သည် MCP ဆာဗာများ လုပ်ဆောင်မှု များကို ချည်းညပ်စောင့်စစ်ရန် အသုံးဝင်သည်။ သင့် stdio ဆာဗာနှင့် အသုံးပြုရန် အဆင့်ဆင့်-
-
-1. **Inspector ကို ထည့်သွင်းမည်**:
+1. **Inspector ကို လုပ်ဆောင်ပါ**:
    ```bash
-   npx @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0 python server.py
    ```
 
-2. **Inspector ကို စတင်မည်**:
-   ```bash
-   npx @modelcontextprotocol/inspector python server.py
-   ```
+2. **ခေတ်မီ protocol မုဒ်ကို ရွေးပြီး ချိတ်ဆက်ပါ**, ထို့နောက် သင့်ဆာဗာကို စမ်းသပ်ပါ-
+   - ဆာဗာ၏ စွမ်းဆောင်ရည်များကို ကြည့်ရှုပါ
+   - ကွဲပြားသော parameter များဖြင့် tool များကို စမ်းသပ်ပါ
+   - JSON-RPC မက်ဆေ့ချ်များကို စောင့်ကြည့်ပါ
+   - ချိတ်ဆက်မှုပြဿနာများကို အမှားရှာဖွေပါ
 
-3. **သင့်ဆာဗာကို စမ်းသပ်မည်**: Inspector တွင် ဝက်ဘ်အင်တာဖေ့စ်ဖြင့်-
-   - ဆာဗာစွမ်းရည်များ ကြည့်ရှုနိုင်သည်
-   - ကွဲပြားသော parameter များဖြင့် tools များ စမ်းသပ်နိုင်သည်
-   - JSON-RPC message များ ကြည့်ရှုနိုင်သည်
-   - ဆက်သွယ်မှု ပြဿနာများကို ချည်းပိတ်နိုင်သည်
+သင်၏ npm registry တွင် Inspector 2.18.0 မရရှိပါက
+[CLI မှ source တည်ဆောက်သည့် အခြားနည်းလမ်းကို ကြည့်ပါ](../13-mcp-inspector/README.md#installation).
 
-### VS Code အသုံးပြုခြင်း
+### VS Code ကို အသုံးပြုခြင်း
 
-VS Code တွင်လည်း သင့် MCP ဆာဗာကို တိုက်ရိုက် ချည်းပါနိုင်သည်-
+Inspector သည် ၎င်း၏ကိုယ်ပိုင်ဆာဗာလုပ်ငန်းစဉ်ကို စတင်ဖွင့်သည်။ သီးခြား VS Code debug launch
+တစ်ခုသည် အခြားလုပ်ငန်းစဉ်ကို စတင်သည့်အတွက် ၎င်း၏ breakpoint များက Inspector ၏
+ဆာဗာကို စောင့်ကြည့်နိုင်မည်မဟုတ်ပါ။ stderr မှတ်တမ်းများကို အသုံးပြုပါ သို့မဟုတ်
+client က စတင်ဖွင့်သည့်လုပ်ငန်းစဉ်တွင် debugger ချိတ်ဆက်ပါ။
 
-1. `.vscode/launch.json` တွင် launch configuration ဖန်တီးပါ-
-   ```json
-   {
-     "version": "0.2.0",
-     "configurations": [
-       {
-         "name": "Debug MCP Server",
-         "type": "python",
-         "request": "launch",
-         "program": "server.py",
-         "console": "integratedTerminal"
-       }
-     ]
-   }
-   ```
+### အမှားရှာဖွေရာတွင် အသုံးဝင်သော အကြံပြုချက်များ
 
-2. ဆာဗာကုဒ်တွင် breakpoint များထည့်ပါ
-3. Debugger ကို စတင်ပြီး Inspector နှင့် စမ်းသပ်ပါ
+- အသုံးပြုပါ `stderr` မှတ်တမ်းရေးရန် - `stdout` MCP မက်ဆေ့ချ်များအတွက် သတ်မှတ်ထားသောကြောင့် ၎င်းထံ မည်သည့်အရာမျှ မရေးပါနှင့်
+- JSON-RPC မက်ဆေ့ချ်အားလုံးကို စာကြောင်းအသစ်ဖြင့် ခွဲခြားထားကြောင်း သေချာပါစေ
+- ရှုပ်ထွေးသော လုပ်ဆောင်ချက်များ မထည့်မီ ရိုးရှင်းသော tool များဖြင့် အရင်စမ်းသပ်ပါ
+- မက်ဆေ့ချ်ပုံစံများကို အတည်ပြုရန် Inspector ကို အသုံးပြုပါ
 
-### ချည်းပိတ်ရာတွင် အထွေထွေ အကြံဉာဏ်များ
+<!-- markdownlint-disable-next-line MD033 -->
+<a id="consuming-your-stdio-server-in-vs-code"></a>
 
-- logging အတွက် `stderr` ကိုသာ အသုံးပြုပါ - `stdout` သည် MCP message များအတွက် သီးသန့်ထားသည်။
-- JSON-RPC message များအားလုံးကို newline ဖြင့် ခွဲခြားပါ။
-- ရိုးရှင်းသော tool များဖြင့် စတင်စမ်းသပ်ပြီး နောက်ပိုင်းတွင် ရှုပ်ထွေးသော လုပ်ဆောင်ချက်များ ထည့်သွင်းပါ။
-- Message ပုံစံတိကျမှန်ကန်ကြောင်း Inspector ဖြင့် အတည်ပြုပါ။
+## သင့် stdio ဆာဗာကို Claude Desktop နှင့် ချိတ်ဆက်ပါ
 
-## VS Code တွင် သင်၏ stdio ဆာဗာကို အသုံးပြုခြင်း
+MCP stdio ဆာဗာကို တည်ဆောက်ပြီးသည်နှင့်၊ ၎င်း၏ MCP client က ဆာဗာ၏ protocol ဗားရှင်းကို ပံ့ပိုးပါက
+သီးခြား host တစ်ခုအဖြစ် Claude Desktop နှင့် ချိတ်ဆက်နိုင်သည်။
+Copilot ပါဝင်သော VS Code အတွက်
+[VS Code သင်ခန်းစာ](../04-vscode/README.md) ကို လိုက်နာပါ။
 
+### ပြင်ဆင်သတ်မှတ်ခြင်း
 
-သင့် MCP stdio ဆားဗာကို တည်ဆောက်ပြီးနောက်၊ ကျွန်တော်တို့ VS Code နှင့် ပေါင်းစပ်ပြီး Claude သို့မဟုတ် MCP ကိုက်ညီသော client များနှင့် အသုံးပြုနိုင်သည်။
-
-### ပုံမှန်ချိန်ညှိမှု
-
-1. **MCP ပုံမှန်ချိန်ညှိမှုဖိုင်တစ်ခု ဖန်တီးပါ** `%APPDATA%\Claude\claude_desktop_config.json` (Windows) သို့မဟုတ် `~/Library/Application Support/Claude/claude_desktop_config.json` (Mac) တွင်:
+1. **MCP ဆာဗာ entry တစ်ခုကို ထည့်ပါ** ထဲသို့ `%APPDATA%\Claude\claude_desktop_config.json`
+   (Windows) သို့မဟုတ် `~/Library/Application Support/Claude/claude_desktop_config.json`
+   (Mac)။ မရှိပါက ဖိုင်ကို ဖန်တီးပြီး ရှိပြီးသား entry များကို မပြောင်းလဲဘဲ ထားပါ။
+   ဥပမာရှိ လမ်းကြောင်းကို သင့်ဆာဗာ၏ absolute path ဖြင့် အစားထိုးပါ-
 
    ```json
    {
@@ -365,81 +271,59 @@ VS Code တွင်လည်း သင့် MCP ဆာဗာကို တိ�
    }
    ```
 
-2. **Claude ကို ပြန်စတင်ပါ**: Claude ကို ပိတ်ပြီး ထပ်ဖြင့်ဖွင့်ကာ ဆားဗာ ပုံမှန်ချိန်ညှိမှုအသစ်ကို သိမ်းဆည်းပါ။
+   ကို သတ်မှတ်ပါ `command` ဆာဗာကို ထည့်သွင်းထားသည့် ပတ်ဝန်းကျင်ရှိ Python executable အဖြစ်
+   ။ Windows လမ်းကြောင်းများတွင် backslash များကို escape လုပ်ပါ
+   အဖြစ် `\\` JSON ထဲတွင်။
 
-3. **ဆက်သွယ်မှုကို စမ်းသပ်ပါ**: Claude နှင့် စကားပြောခြင်း စတင်ပြီး သင့်ဆားဗာရဲ့ ကိရိယာများကို ကြိုးစားသုံးစွဲကြည့်ပါ။
-   - "ကြိုဆိုသည့် ကိရိယာကို အသုံးပြုပြီး ကျေးဇူးပြု၍ ကြိုဆိုပေးပါနော်။"
-   - "15 နဲ့ 27 ရဲ့ စုပေါင်းကိုတွက်ရန်"
-   - "ဆားဗာအချက်အလက်များဘာဖြစ်နေလဲ?"
+2. **Claude ကို ပြန်စတင်ပါ**: ဆာဗာဖွဲ့စည်းမှုအသစ်ကို တင်ရန် Claude ကို ပိတ်ပြီး ပြန်ဖွင့်ပါ။
 
-### TypeScript stdio ဆားဗာ ဥပမာ
+3. **ချိတ်ဆက်မှုကို စမ်းသပ်ပါ**: Claude နှင့် စကားစမြည်ပြောပြီး သင့်ဆာဗာ၏ tool များကို အသုံးပြုကြည့်ပါ-
+   - "greeting tool ကို အသုံးပြုပြီး ကျွန်ုပ်ကို နှုတ်ဆက်ပေးနိုင်မလား။"
+   - "၁၅ နှင့် ၂၇ ကို ပေါင်းတွက်ပါ"
+   - "ဆာဗာအချက်အလက်က ဘာလဲ။"
 
-ဤသင့်အတွက် ပြည့်စုံသော TypeScript ဥပမာ ဖြစ်ပါသည်။
+### TypeScript stdio ဆာဗာ ဥပမာ
+
+repository ထဲတွင် ပါဝင်သော [TypeScript ဖြေရှင်းချက်](solution/typescript/README.md) သည် ဤ tool လေးခုကို အကောင်အထည်ဖော်ထားသည်။ ၎င်း၏ entry point အပြည့်အစုံမှာ-
 
 ```typescript
 #!/usr/bin/env node
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { z } from "zod";
 
-const server = new Server(
-  {
-    name: "example-stdio-server",
-    version: "1.0.0",
-  },
-  {
-    capabilities: {
-      tools: {},
-    },
-  }
-);
-
-// ကိရိယာများ ထည့်ရန်
-server.setRequestHandler(ListToolsRequestSchema, async () => {
-  return {
-    tools: [
-      {
-        name: "get_greeting",
-        description: "Get a personalized greeting",
-        inputSchema: {
-          type: "object",
-          properties: {
-            name: {
-              type: "string",
-              description: "Name of the person to greet",
-            },
-          },
-          required: ["name"],
-        },
-      },
-    ],
-  };
-});
-
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-  if (request.params.name === "get_greeting") {
-    return {
-      content: [
-        {
-          type: "text",
-          text: `Hello, ${request.params.arguments?.name}! Welcome to MCP stdio server.`,
-        },
-      ],
-    };
-  } else {
-    throw new Error(`Unknown tool: ${request.params.name}`);
-  }
-});
-
-async function runServer() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "example-stdio-server", version: "1.0.0" });
+  const numbers = z.object({
+    a: z.number().describe("First number"),
+    b: z.number().describe("Second number"),
+  });
+  server.registerTool("add", { description: "Add two numbers", inputSchema: numbers },
+    async ({ a, b }) => ({ content: [{ type: "text", text: `${a} + ${b} = ${a + b}` }] }));
+  server.registerTool("multiply", { description: "Multiply two numbers", inputSchema: numbers },
+    async ({ a, b }) => ({ content: [{ type: "text", text: `${a} * ${b} = ${a * b}` }] }));
+  server.registerTool("get_greeting", {
+    description: "Generate a personalized greeting",
+    inputSchema: z.object({ name: z.string() }),
+  }, async ({ name }) => ({
+    content: [{ type: "text", text: `Hello, ${name}! Welcome to the MCP stdio server.` }],
+  }));
+  server.registerTool("get_server_info", { description: "Get information about this server" }, async () => ({
+    content: [{ type: "text", text: JSON.stringify({
+      server_name: "example-stdio-server",
+      version: "1.0.0",
+      transport: "stdio",
+      protocol: "2026-07-28",
+    }) }],
+  }));
+  return server;
 }
 
-runServer().catch(console.error);
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
+console.error("MCP server serving modern stdio (2026-07-28)");
 ```
 
-### .NET stdio ဆားဗာ ဥပမာ
+### .NET stdio ဆာဗာ ဥပမာ
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -449,6 +333,8 @@ using ModelContextProtocol.Server;
 using System.ComponentModel;
 
 var builder = Host.CreateApplicationBuilder(args);
+
+builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 
 builder.Services
     .AddMcpServer()
@@ -475,125 +361,115 @@ public class Tools
 }
 ```
 
-## အကျဉ်းချုပ်
+## အနှစ်ချုပ်
 
-ဒီ အသစ်ပြင်ဆင်ထားသော သင်ခန်းစာတွင် သင်တတ်မြောက်ပြီးပါပြီ။
+ဤမွမ်းမံထားသော သင်ခန်းစာတွင် သင်သည် အောက်ပါတို့ကို လေ့လာခဲ့သည်-
 
-- လက်ရှိ **stdio သယ်ယူပို့ဆောင်မှု** အသုံးပြု၍ MCP ဆားဗာများကို တည်ဆောက်ခြင်း (အကြံပြုသည့် နည်းလမ်း)
-- SSE သယ်ယူပို့ဆောင်မှုကို မည်သူ က stdio နှင့် Streamable HTTP ကို ၎င်းတိုင်ပတ်ပဲဖြင့် ရပ်ဆိုင်းခဲ့ရသည်ကို နားလည်ခြင်း
-- MCP client များမှ ခေါ်ယူနိုင်သော ကိရိယာများ ဖန်တီးခြင်း
-- MCP Inspector ကို အသုံးပြု၍ သင့်ဆားဗာကို ရှာဖွေပြင်ဆင်ခြင်း
-- သင့် stdio ဆားဗာကို VS Code နှင့် Claude နှင့် ပေါင်းစပ်ခြင်း
+- လက်ရှိ **stdio သယ်ယူပို့ဆောင်မှုကို အသုံးပြု၍ ဒေသတွင်း MCP ဆာဗာများ တည်ဆောက်ခြင်း**
+- ရပ်ဆိုင်းထားသော HTTP+SSE သယ်ယူပို့ဆောင်မှုကို stdio နှင့် Streamable HTTP တို့မှ ခွဲခြားသိမြင်ခြင်း
+- MCP client များက ခေါ်ယူအသုံးပြုနိုင်သည့် tool များ ဖန်တီးခြင်း
+- MCP Inspector ကို အသုံးပြု၍ သင့်ဆာဗာကို အမှားရှာဖွေခြင်း
+- သင့် stdio ဆာဗာကို VS Code နှင့် Claude တို့နှင့် ပေါင်းစည်းခြင်း
 
-stdio သယ်ယူပို့ဆောင်မှုသည် စိတ်ရှည်ငြိမ်ပြီး လုံခြုံမှုမြင့်၊ နှင့် ပိုမိုမြန်ဆန်သော MCP ဆားဗာ တည်ဆောက်ခြင်းနည်းလမ်းဖြစ်ပြီး SSE နည်းလမ်း ရပ်ဆိုင်းခြင်းထက် ကောင်းမွန်သည်။ 2025-06-18 စံချိန်အတိုင်း MCP ဆားဗာများအတွက် အကြံပြုသည့် သယ်ယူပို့ဆောင်မှု ဖြစ်သည်။
+ဒေသတွင်း child process အတွက် HTTP listener ဖွင့်ရန်မလိုစေဘဲ stdio က ဖြေရှင်းပေးသည်။ သို့သော် ၎င်းသည်
+ခွင့်ပြုချက်စစ်ဆေးခြင်း၊ လုံခြုံသော tool ဒီဇိုင်း သို့မဟုတ် အဝေးမှ deployment များအတွက်
+ခေတ်မီ HTTP သယ်ယူပို့ဆောင်မှုတို့ကို အစားမထိုးပါ။
 
 
-### .NET
+## လက်တွေ့လုပ်ဆောင်ချက်: သင့် stdio ဆာဗာကို စမ်းသပ်ခြင်း
 
-1. ပထမဦးဆုံး ကိရိယာများတည်ဆောက်ပါ၊ ဒီအတွက် *Tools.cs* ဆိုတဲ့ ဖိုင် တစ်ခု ဖန်တီးပြီး အောက်ပါ အကြောင်းအရာ ထည့်သွင်းပါ။
+stdio ဆာဗာကို တည်ဆောက်ပြီးပြီဖြစ်သောကြောင့် မှန်ကန်စွာ အလုပ်လုပ်ကြောင်း သေချာစေရန် စမ်းသပ်ကြည့်ကြစို့။
 
-  ```csharp
-  using System.ComponentModel;
-  using System.Text.Json;
-  using ModelContextProtocol.Server;
-  ```
+### လိုအပ်ချက်များ
 
-## လေ့ကျင့်ခန်း: သင့် stdio ဆားဗာကို စမ်းသပ်ခြင်း
-
-သင့် stdio ဆားဗာကို တည်ဆောက်ပြီးသွားပြီဆို အလုပ် လုပ်မည်ဟု သေချာစေရန် စမ်းသပ်ကြည့်မယ်။
-
-### အခြေခံလိုအပ်ချက်များ
-
-1. MCP Inspector ကို တပ်ဆင်ထားပါကြောင်း သေချာစေရန်။
-   ```bash
-   npm install -g @modelcontextprotocol/inspector
-   ```
-
-2. သင့် ဆားဗာ ကုဒ်ကို သိမ်းဆည်းထား (ဥပမာ `server.py`)
+1. Inspector 2.18.0 အတွက် Node.js နှင့် npm ကို အသုံးပြုနိုင်ရမည်။
+2. သင့်ဆာဗာကုဒ်ကို အောက်ပါအမည်ဖြင့် သိမ်းဆည်းပါ `server.py`.
 
 ### Inspector ဖြင့် စမ်းသပ်ခြင်း
 
-1. **ဆားဗာနှင့် Inspector ကို စတင်ပါ**:
+1. **သင့်ဆာဗာနှင့်အတူ Inspector ကို စတင်ပါ**:
    ```bash
-   npx @modelcontextprotocol/inspector python server.py
+   npx @modelcontextprotocol/inspector@2.18.0 python server.py
    ```
 
-2. **ဝက်ဘ်အင်တာဖေ့စ်ဖွင့်ပါ**: Inspector သည် သင့် ဆားဗာ၏ လုပ်ဆောင်ချက်များကို ပြသသော ဘရောက်ဇာပြတင်းပေါ်ကို ဖွင့်ပြသမည်။
+2. **ဝဘ်အင်တာဖေ့စ်ကို ဖွင့်ပါ**, ခေတ်မီ protocol မုဒ်ကို ရွေးပြီး ချိတ်ဆက်ပါ။
 
-3. **ကိရိယာများကို စမ်းသပ်ပါ**:
-   - `get_greeting` ကိရိယာကို အမည်အမျိုးမျိုးဖြင့်စမ်းသပ်ရန်
-   - `calculate_sum` ကိရိယာကို အစုံအလင် နံပါတ်များဖြင့် စမ်းသပ်ရန်
-   - `get_server_info` ကိရိယာကို ခေါ်ပြီး ဆားဗာ၏ မိတ္တူ အချက်အလက်များကြည့်ရန်
+3. **tool များကို စမ်းသပ်ပါ**: 
+   - စမ်းကြည့်ပါ `get_greeting` မတူညီသောအမည်များဖြင့် tool
+   - စမ်းသပ်ပါ `calculate_sum` မတူညီသော ကိန်းဂဏန်းများဖြင့် tool
+   - ခေါ်ပါ `get_server_info` ဆာဗာ metadata ကို ကြည့်ရန် tool
 
-4. **ဆက်သွယ်မှုကို ကြည့်ရှုစောင့်ကြည့်ပါ**: Inspector သည် client နှင့် ဆားဗာအကြား လဲလှယ်နေသော JSON-RPC ဆုတောင်းစာေတပ်များကို ပြသည်။
+4. **ဆက်သွယ်မှုကို စောင့်ကြည့်ပါ**: Inspector သည် client နှင့် ဆာဗာကြား ဖလှယ်နေသော JSON-RPC မက်ဆေ့ချ်များကို ပြသပေးသည်။
 
-### သင့်မြင်ရမည့်အချက်များ
+### သင်မြင်ရမည့်အရာများ
 
-ဆားဗာမှန်ကန်စွာ စတင်လျှင် သင့်မြင်ရမည့် အချက်များမှာ
-- Inspector တွင် ဆားဗာ၏ လုပ်ဆောင်ချက်များကို စာရင်းပြုလုပ်တင်ပြခြင်း
-- စမ်းသပ်ရန် ရရှိနိုင်သော ကိရိယာများ
-- JSON-RPC စာရင်းများ အောင်မြင်စွာ လဲလှယ်မှုများ
-- ကိရိယာတုံ့ပြန်ချက်များကို အင်တာဖေ့စ်တွင် ပြသခြင်း
+သင့်ဆာဗာ မှန်ကန်စွာ စတင်သောအခါ အောက်ပါတို့ကို မြင်ရမည်-
+- Inspector တွင် ဖော်ပြထားသော ဆာဗာစွမ်းဆောင်ရည်များ
+- စမ်းသပ်ရန် အသင့်ရှိသော tool များ
+- အောင်မြင်စွာ ဖလှယ်ထားသော JSON-RPC မက်ဆေ့ချ်များ
+- အင်တာဖေ့စ်တွင် ပြသထားသော tool တုံ့ပြန်ချက်များ
 
-### ပုံမှန်ပြဿနာများနှင့် ဖြေရှင်းနည်းများ
+### အဖြစ်များသော ပြဿနာများနှင့် ဖြေရှင်းနည်းများ
 
-**ဆားဗာ မစတင်နိုင်ခြင်း:**
-- လိုအပ်သော နေရာတတ်မှုများ `pip install mcp` ဖြင့် တပ်ဆင်ခြင်းကို စစ်ဆေးပါ။
-- Python စာတမ်းအချက်အလက်နှင့် မျက်နှာဖုံး ကောင်းမွန်မှု စစ်ဆေးပါ
-- ကွန်ဆိုင်းတွင် မှားယွင်းချက်စာမက်များ ရှာဖွေပါ
+**ဆာဗာ စတင်မရခြင်း:**
+- လိုအပ်သော dependency များအားလုံး ထည့်သွင်းထားကြောင်း စစ်ဆေးပါ: `pip install "mcp[cli]>=2.3.0,<3"`
+- Python syntax နှင့် indentation ကို စစ်ဆေးပါ
+- console ထဲတွင် အမှားမက်ဆေ့ချ်များ ရှိမရှိ ကြည့်ပါ
 
-**ကိရိယာများ မမြင်ရခြင်း:**
-- `@server.tool()` decorator များ ပါရှိကြောင်း သေချာစေပါ
-- ကိရိယာ function များသည် `main()` မတိုင်မီ အမှန်တကယ် သတ်မှတ်ထားကြောင်း စစ်ဆေးပါ
-- ဆားဗာကို မှန်ကန်စွာ ပုံမှန်ချိန်ညှိထားကြောင်း စစ်ဆေးပါ
+**tool များ မပေါ်လာခြင်း:**
+- သေချာပါစေ `@server.tool()` decorator များ ပါရှိကြောင်း
+- tool function များကို `main()`
+- မတိုင်မီ သတ်မှတ်ထားကြောင်း စစ်ဆေးပါ
 
-**ဆက်သွယ်မှု ပြဿနာများ:**
-- ဆားဗာသည် stdio သယ်ယူပို့ဆောင်မှု အတိုင်းမှန်ကန်စွာ အသုံးပြုနေကြောင်း သေချာပါစေ
-- မည်သည့် အခြားလုပ်ငန်းစဉ်များက ထိခိုက်မပြုလုပ်နေတာကို စစ်ဆေးပါ
-- Inspector အမိန့်ကောက်နည်း စာသားမှန်ကန်မှုကို စစ်ဆေးပါ
+**ဆက်သွယ်မှုပြဿနာများ:**
+- ဆာဗာသည် stdio သယ်ယူပို့ဆောင်မှုကို မှန်ကန်စွာ အသုံးပြုနေကြောင်း သေချာပါစေ
+- အခြားလုပ်ငန်းစဉ်များက အနှောင့်အယှက်မဖြစ်စေကြောင်း စစ်ဆေးပါ
+- Inspector command syntax ကို အတည်ပြုပါ
 
 ## တာဝန်
 
-သင့် ဆားဗာကို ပိုမိုပြီး စွမ်းဆောင်ရည်များ ဖန်တီးရန် ကြိုးစားပါ။ ဥပမာအနေနဲ့ [ဤစာမျက်နှာ](https://api.chucknorris.io/) တွင် ရှိသည့် API ကို ခေါ်သည့် ကိရိယာတစ်ခု ထည့်နိုင်ပါတယ်။ ဆားဗာသည် မည်သို့ဖန်တီးမည်ဆိုတာကို သင်ကိုယ်တိုင်ဆုံးဖြတ်နိုင်သည်။ ပျော်ရွှင်ပါစေ :)
+သင့်ဆာဗာတွင် ဒေသတွင်း tool တစ်ခု ထည့်ပြီး input အမျိုးမျိုးဖြင့် စမ်းသပ်ပါ။ အကယ်၍
+ပြင်ပ API တစ်ခုကို ခေါ်ရန် ရွေးချယ်ပါက အရေးကြီးသောဒေတာများ ပေးပို့ခြင်းကို ရှောင်ကြဉ်ပြီး ၎င်း၏
+တုံ့ပြန်ချက်ကို ယုံကြည်စိတ်ချ၍မရသော အချက်အလက်အဖြစ် သဘောထားပါ။
 ## ဖြေရှင်းချက်
 
-[ဖြေရှင်းချက်](./solution/README.md) လုပ်ဆောင်နိုင်သော ကုဒ်ပါရှိသည့် နည်းလမ်းတစ်ခု။
+[ဖြေရှင်းချက်](./solution/README.md) အလုပ်လုပ်သော ကုဒ်ပါဝင်သည့် ဖြစ်နိုင်သော ဖြေရှင်းချက်တစ်ခုမှာ ဤသို့ဖြစ်သည်။
 
-## အဓိကသင်ခန်းစာများ
+## အဓိက မှတ်သားစရာများ
 
-ဤအခန်းမှ အဓိက သင်ခန်းစာများမှာ အောက်ပါအတိုင်းဖြစ်သည်။
+ဤအခန်းမှ အဓိက မှတ်သားစရာများမှာ အောက်ပါအတိုင်းဖြစ်သည်-
 
-- stdio သယ်ယူပို့ဆောင်မှုမှာ ဒေသခံ MCP ဆားဗာများအတွက် အကြံပြုသည့် မက်ခရောနစ်ဖြစ်သည်။
-- Stdio သယ်ယူပို့ဆောင်မှုသည် MCP ဆားဗာနှင့် client များအကြား စံထိပ် ရိုက်နှိပ်ပေးမှုနှင့် ထွက်သွားမှု streams တို့ဖြင့် ချိတ်ဆက်ရာမှာ လွယ်ကူစေသည်။
-- Inspector နှင့် Visual Studio Code ကို အသုံးပြု၍ stdio ဆားဗာများကို တိုက်ရိုက် စီမံနိုင်ရာ Debugging နှင့် ပေါင်းစပ်ခြင်း ပိုမိုလွယ်ကူစေသည်။
+- ဒေသတွင်း MCP ဆာဗာများအတွက် stdio သယ်ယူပို့ဆောင်မှုသည် အကြံပြုထားသော နည်းလမ်းဖြစ်သည်။
+- stdio သယ်ယူပို့ဆောင်မှုသည် standard input နှင့် output stream များကို အသုံးပြု၍ MCP ဆာဗာများနှင့် client များကြား ချောမွေ့စွာ ဆက်သွယ်နိုင်စေသည်။
+- stdio ဆာဗာများကို တိုက်ရိုက်အသုံးပြုရန် Inspector နှင့် Visual Studio Code နှစ်မျိုးစလုံးကို သုံးနိုင်သဖြင့် အမှားရှာဖွေခြင်းနှင့် ပေါင်းစည်းခြင်းတို့မှာ ရိုးရှင်းသည်။
 
-## ဥပမာများ
+## သင်နားလည်ထားမှုကို စစ်ဆေးပါ
+
+stdio ဆာဗာသည် ရောဂါရှာဖွေရေးမှတ်တမ်းများကို မည်သည့်နေရာတွင် ရေးသားသင့်သနည်း။ stderr ကို အသုံးပြုပါ။ stdout သည်
+client ထံပေးပို့သော MCP မက်ဆေ့ချ်များကို သယ်ဆောင်သည်။
+
+## နမူနာများ 
 
 - [Java Calculator](../samples/java/calculator/README.md)
-- [.Net Calculator](../../../../03-GettingStarted/samples/csharp)
+- [.NET Calculator](../../../../03-GettingStarted/samples/csharp)
 - [JavaScript Calculator](../samples/javascript/README.md)
 - [TypeScript Calculator](../samples/typescript/README.md)
-- [Python Calculator](../../../../03-GettingStarted/samples/python)
+- [Python Calculator](../../../../03-GettingStarted/samples/python) 
 
-## နောက်ထပ်အရင်းအမြစ်များ
+## နောက်တစ်ဆင့်
+
+stdio သယ်ယူပို့ဆောင်မှုဖြင့် MCP ဆာဗာများ တည်ဆောက်ပုံကို လေ့လာပြီးပြီဖြစ်သောကြောင့် ပိုမိုအဆင့်မြင့်သော အကြောင်းအရာများကို ဆက်လက်လေ့လာနိုင်ပါသည်-
+
+- **နောက်တစ်ခု**: [MCP ဖြင့် HTTP Streaming (Streamable HTTP)](../06-http-streaming/README.md) - အဝေးမှဆာဗာများအတွက် ပံ့ပိုးထားသော အခြားသယ်ယူပို့ဆောင်မှုနည်းလမ်းအကြောင်း လေ့လာပါ
+- **အဆင့်မြင့်**: [MCP လုံခြုံရေးအတွက် အကောင်းဆုံးကျင့်ထုံးများ](../../02-Security/README.md) - သင့် MCP ဆာဗာများတွင် လုံခြုံရေးကို အကောင်အထည်ဖော်ပါ
+- **ထုတ်လုပ်ရေး**: [Deployment နည်းဗျူဟာများ](../09-deployment/README.md) - သင့်ဆာဗာများကို ထုတ်လုပ်ရေးပတ်ဝန်းကျင်တွင် အသုံးချပါ
+
+## ထပ်ဆောင်းရင်းမြစ်များ
 
 - [SSE](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events)
-
-## နောက်ထပ်ဘာတွေလုပ်မလဲ
-
-## နောက်တစ်ဆင့်များ
-
-stdio သယ်ယူပို့ဆောင်မှုဖြင့် MCP ဆားဗာ တည်ဆောက်နည်း သင်တတ်ပြီ ဖြစ်သောကြောင့် ထပ်မံပြီး ဆက်လက်လေ့လာနိုင်သော ခေါင်းစဉ်များကို ကြည့်ရှုလိုက်ပါ။
-
-- **နောက်တော်တော်**: [HTTP Streaming with MCP (Streamable HTTP)](../06-http-streaming/README.md) - ဝေးလံ ဆားဗာများအတွက် ဘယ်လို သယ်ယူပို့ဆောင်မှုနည်းလမ်း အသုံးပြုကြောင်း လေ့လာရန်
-- **အဆင့်မြင့်**: [MCP Security Best Practices](../../02-Security/README.md) - သင့် MCP ဆားဗာများတွင် လုံခြုံရေးကာကွယ်မှုများ ဆောင်ရွက်ခြင်း
-- **ထုတ်လုပ်မှု**: [Deployment Strategies](../09-deployment/README.md) - ဆားဗာများကို ထုတ်လုပ်ရေးအတွက် တပ်ဆင်ခြင်းနည်းလမ်းများ
-
-## နောက်ထပ်အရင်းအမြစ်များ
-
-- [MCP Specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) - လက်ရှိ သတ်မှတ်ချက်
-- [MCP SDK Documentation](https://github.com/modelcontextprotocol/sdk) - ဘာသာစကားအားလုံးအတွက် SDK ကိုးကားချက်များ
-- [အသိုင်းအဝိုင်း ဥပမာများ](../../06-CommunityContributions/README.md) - အသိုင်းအဝိုင်းမှ ဆားဗာ ဥပမာများ ပိုမိုလေ့လာရန်
+- [MCP သတ်မှတ်ချက် 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) - လက်ရှိသတ်မှတ်ချက်
+- [MCP SDK စာရွက်စာတမ်းများ](https://github.com/modelcontextprotocol) - ဘာသာစကားအားလုံးအတွက် SDK ကိုးကားချက်များ
+- [အသိုင်းအဝိုင်း ဥပမာများ](../../06-CommunityContributions/README.md) - အသိုင်းအဝိုင်းမှ နောက်ထပ်ဆာဗာ ဥပမာများ
 
 ---
 

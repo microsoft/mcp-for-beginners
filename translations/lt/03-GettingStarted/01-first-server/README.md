@@ -1,209 +1,194 @@
-# Pradžia su MCP
+# Darbo su MCP pradžia
 
-> [!NOTE]
-> Šiame pamokoje pateiktas Java HTTP pavyzdys naudoja senąjį HTTP+SSE transportą ir
-> taikomas MCP `2025-11-25` suderinamam SDK. Naujiems nuotoliniams serveriams naudokite
-> `2026-07-28` Streamable HTTP transportą ir patikrinkite SDK palaikymą.
+Ši pamoka skirta [MCP specifikacijai 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Sveiki atvykę į savo pirmuosius Modelio Konteksto Protokolo (MCP) žingsnius! Nesvarbu, ar esate naujokas MCP, ar norite gilinti savo supratimą, šis vadovas padės jums per svarbiausius diegimo ir kūrimo procesus. Sužinosite, kaip MCP leidžia sklandžiai integruoti AI modelius su programomis ir kaip greitai paruošti savo aplinką MCP pagrįstų sprendimų kūrimui ir testavimui.
+**Lygis:** Pradedantiesiems. **Numatoma trukmė:** 45–90 minučių, neįskaitant paruošimo.
+**Būtinos žinios:** [Pagrindinės sąvokos](../../01-CoreConcepts/README.md) ir pagrindai
+programavimo pasirinkta kalba.
 
-> SANTRAUKA; Jei kuriate AI programas, žinote, kad galite pridėti įrankius ir kitus išteklius prie savo LLM (didelio kalbos modelio), kad modelis taptų žinojesnis. Tačiau, jei šiuos įrankius ir išteklius talpinate serveryje, programa ir serverio galimybės gali būti naudojamos bet kurio kliento su ar be LLM.
+**Kelias:** [Ankstesnė: pagrindinės sąvokos](../../01-CoreConcepts/README.md) |
+[Kita: kliento kūrimas](../02-client/README.md).
+
+Sveiki pradėję pažintį su „Model Context Protocol“ (MCP)! Nesvarbu, ar tik pradedate naudoti MCP, ar norite pagilinti savo žinias, šiame vadove susipažinsite su esminiais paruošimo ir kūrimo etapais. Sužinosite, kaip MCP leidžia sklandžiai integruoti DI modelius ir programas, taip pat kaip greitai paruošti aplinką MCP pagrįstiems sprendimams kurti ir išbandyti.
+
+> Trumpai: jei kuriate DI programas, žinote, kad prie LLM galite pridėti įrankių ir kitų išteklių (didelio kalbos modelio), kad LLM turėtų daugiau žinių. Tačiau jei šiuos įrankius ir išteklius įkelsite į serverį, programa ir serverio funkcijomis galės naudotis bet kuris klientas/ir be LLM.
 
 ## Apžvalga
 
-Šioje pamokoje pateikiamos praktinės rekomendacijos, kaip nustatyti MCP aplinkas ir kurti pirmąsias MCP programas. Sužinosite, kaip paruošti reikalingus įrankius ir pagrindinius karkasus, kaip kurti paprastus MCP serverius, kurti host aplikacijas ir testuoti savo įgyvendinimus.
+Šioje pamokoje sužinosite, kaip sukurti ir išbandyti pagrindinį MCP serverį. Kitoje
+pamokoje pristatomas prie jo prisijungiantis klientas.
 
-Modelio Konteksto Protokolas (MCP) yra atviras protokolas, standartizuojantis būdą, kaip programos pateikia kontekstą LLM. Galvokite apie MCP kaip apie USB-C jungtį AI programoms – jis suteikia standartizuotą būdą prijungti AI modelius prie įvairių duomenų šaltinių ir įrankių.
+„Model Context Protocol“ (MCP) yra atvirasis protokolas, standartizuojantis tai, kaip programos teikia kontekstą LLM. MCP galima įsivaizduoti kaip DI programų USB-C jungtį – tai standartizuotas būdas prijungti DI modelius prie įvairių duomenų šaltinių ir įrankių.
 
 ## Mokymosi tikslai
 
-Iki šios pamokos pabaigos galėsite:
+Baigę šią pamoką galėsite:
 
-- Nustatyti MCP kūrimo aplinkas C#, Java, Python, TypeScript ir Rust kalboms
-- Kurti ir diegti paprastus MCP serverius su individualiomis funkcijomis (ištekliais, užuominomis ir įrankiais)
-- Kurti host aplikacijas, jungiančias prie MCP serverių
-- Testuoti ir derinti MCP įgyvendinimus
+- Paruošti MCP kūrimo aplinkas C#, Java, Python, TypeScript ir Rust kalbomis
+- Sukurti vietinį MCP serverį su konkrečiai kalbai skirtais įrankiais ir ištekliais
+- Išbandyti serverį ir šalinti dažnas paruošimo problemas
 
 ## MCP aplinkos paruošimas
 
-Prieš pradėdami darbą su MCP, svarbu pasiruošti kūrimo aplinką ir suprasti pagrindinį darbo eigą. Šiame skyriuje jus nuvesime per pradinius nustatymo žingsnius, kad MCP pradžia būtų sklandi.
+Prieš pradėdami dirbti su MCP, svarbu paruošti kūrimo aplinką ir suprasti pagrindinę darbo eigą. Šiame skyriuje aprašyti pradiniai paruošimo veiksmai padės sklandžiai pradėti dirbti su MCP.
 
-### Reikalavimai
+### Būtinosios sąlygos
 
-Prieš pradėdami MCP kūrimą, įsitikinkite, kad turite:
+Prieš pradėdami kurti su MCP, įsitikinkite, kad turite:
 
-- **Kūrimo aplinka**: pasirinktos kalbos (C#, Java, Python, TypeScript ar Rust) aplinka
-- **IDE/Redaktorius**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm ar bet kokį modernų kodo redaktorių
-- **Paketo valdytojai**: NuGet, Maven/Gradle, pip, npm/yarn ar Cargo
-- **API raktai**: bet kuriai AI paslaugai, kurią planuojate naudoti host aplikacijose
+- **Kūrimo aplinką**: Pasirinktai kalbai (C#, Java, Python, TypeScript arba Rust)
+- **IDE/Redaktorių**: „Visual Studio“, „Visual Studio Code“, „IntelliJ“, „Eclipse“, „PyCharm“ arba bet kurį šiuolaikinį kodo redaktorių
+- **Paketų tvarkykles**: NuGet, Maven/Gradle, pip, npm/yarn arba Cargo
+- **API raktų**: Vietiniam serveriui jų nereikia. Pavyzdžiams, kurie iškviečia DI
+  paslaugą, gali reikėti rakto; niekada jo neįtraukite į versijų valdymo sistemą.
 
 ## Pagrindinė MCP serverio struktūra
 
-MCP serveris paprastai apima:
+MCP serverį paprastai sudaro:
 
-- **Serverio konfigūracija**: nustatyti prievadą, autentifikaciją ir kitus parametrus
-- **Ištekliai**: duomenys ir kontekstas, pasiekiami LLM
-- **Įrankiai**: funkcionalumas, kurį modeliai gali iškviesti
-- **Užuominos**: tekstų generavimo ar struktūrizavimo šablonai
+- **Serverio konfigūracija**: Prievado, autentifikavimo ir kitų nustatymų konfigūravimas
+- **Ištekliai**: LLM prieinami duomenys ir kontekstas
+- **Įrankiai**: Funkcijos, kurias gali iškviesti modeliai
+- **Raginimai**: Teksto generavimo ar struktūravimo šablonai
 
-Štai supaprastintas pavyzdys TypeScript:
+Pratyboje sukursite serverį, užregistruosite įrankį ir paleisite jį, kad jis galėtų
+apdoroti užklausas. TypeScript pavyzdyje taip pat užregistruojamas pasisveikinimo išteklius
+ir kodo peržiūros raginimas.
 
-```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod";
+### Kaip atrodo viena užklausa ir atsakymas
 
-// Sukurti MCP serverį
-const server = new McpServer({
-  name: "Demo",
-  version: "1.0.0"
-});
+SDK sukuria JSON-RPC apvalkalą už jus, tačiau pravartu jį atpažinti
+skaitant žurnalus ar „Inspector“ pėdsakus. Štai `tools/call` jūsų kuriamo įrankio
+`add` užklausa ir po jos pateikiamas rezultatas. Struktūra atitinka
+kurso [bendrą perdavimo laidu įrašą](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json).
 
-// Pridėti sudėjimo įrankį
-server.tool("add",
-  { a: z.number(), b: z.number() },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
-
-// Pridėti dinamišką pasveikinimo resursą
-server.resource(
-  "file",
-  // Parametras 'list' valdo, kaip resursas pateikia galimus failus. Nustatymas į undefined išjungia šio resurso failų sąrašą.
-  new ResourceTemplate("file://{path}", { list: undefined }),
-  async (uri, { path }) => ({
-    contents: [{
-      uri: uri.href,
-      text: `File, ${path}!`
-    }]
-  })
-);
-
-// Pridėti failo resursą, kuris skaito failo turinį
-server.resource(
-  "file",
-  new ResourceTemplate("file://{path}", { list: undefined }),
-  async (uri, { path }) => {
-    let text;
-    try {
-      text = await fs.readFile(path, "utf8");
-    } catch (err) {
-      text = `Error reading file: ${err.message}`;
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "method": "tools/call",
+  "params": {
+    "name": "add",
+    "arguments": { "a": 5, "b": 3 },
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {},
+      "io.modelcontextprotocol/clientInfo": { "name": "my-client", "version": "1.0.0" }
     }
-    return {
-      contents: [{
-        uri: uri.href,
-        text
-      }]
-    };
   }
-);
-
-server.prompt(
-  "review-code",
-  { code: z.string() },
-  ({ code }) => ({
-    messages: [{
-      role: "user",
-      content: {
-        type: "text",
-        text: `Please review this code:\n\n${code}`
-      }
-    }]
-  })
-);
-
-// Pradėti gauti žinutes iš stdin ir siųsti žinutes į stdout
-const transport = new StdioServerTransport();
-await server.connect(transport);
+}
 ```
 
-Ankstesniame kode mes:
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "result": {
+    "resultType": "complete",
+    "content": [{ "type": "text", "text": "8" }],
+    "_meta": {
+      "io.modelcontextprotocol/serverInfo": { "name": "Demo", "version": "1.0.0" }
+    }
+  }
+}
+```
 
-- Importavome reikalingas klases iš MCP TypeScript SDK.
-- Sukūrėme ir sukonfigūravome naują MCP serverio egzempliorių.
-- Užregistravome individualų įrankį (`calculator`) su apdorojimo funkcija.
-- Paleidome serverį, kad klausytų MCP užklausų.
+| Laukas | Reikšmė |
+| --- | --- |
+| `jsonrpc`, `id` | JSON-RPC 2.0 formatavimas. Atsakyme pakartojamas užklausos `id` , kad klientas galėtų juos susieti. Pakartojant užklausą naudojamas naujas `id`. |
+| `method`, `params.name`, `params.arguments` | Veiksmas: iškviesti `add` įrankį su šiais argumentais. |
+| `_meta` › `protocolVersion` | Privalomas kiekvienoje užklausoje. Jei serveris nepalaiko versijos, jis atsako `-32022` . |
+| `_meta` › `clientCapabilities` | Privalomas kiekvienoje užklausoje, net jei tuščias. Serveriai NEGALI spręsti apie galimybes iš ankstesnių užklausų. |
+| `_meta` › `clientInfo` | Pasirinktinis. Klientams REKOMENDUOJAMA jį siųsti. Jis nurodomas paties kliento ir nėra patvirtintas, todėl serveriams NEREKOMENDUOJAMA jo naudoti saugumo sprendimams priimti. Prisijungimo duomenys perduodami transporto lygmeniu, pavyzdžiui, HTTP `Authorization` antraštėje, o ne čia. |
+| `result.resultType` | Privalomas 2026-07-28 rezultatams. `complete` reiškia, kad tai galutinis atsakymas. |
+| `result.content` | Įrankio išvestis. Nepavykęs įrankio iškvietimas vis tiek pateikiamas kaip rezultatas su `isError: true`. |
+| `result._meta` › `serverInfo` | Pasirinktinis. Serveriams REKOMENDUOJAMA jį siųsti; tai paties serverio nurodomi duomenys, kaip ir `clientInfo`. |
+
+Prieš šią užklausą nėra `initialize` suderinimo etapo ir seanso ID: kiekviena
+užklausa turi savo versiją ir galimybes. Naudojant HTTP tos pačios reikšmės
+taip pat dubliuojamos `Mcp-Method`, `Mcp-Name`ir `MCP-Protocol-Version`
+antraštėse, su kuriomis susipažinsite skyriuje [HTTP srautinis perdavimas](../06-http-streaming/README.md).
+Visą vienos užklausos laukų sąrašą rasite skyriuje
+[Bendrieji laukai: `_meta`](https://modelcontextprotocol.io/specification/2026-07-28/basic#_meta).
 
 ## Testavimas ir derinimas
 
-Prieš pradėdami testuoti savo MCP serverį, svarbu suprasti turimus įrankius ir geriausias derinimo praktikas. Efektyvus testavimas užtikrina, kad serveris veiks kaip tikėtasi ir padeda greitai identifikuoti bei išspręsti problemas. Toliau pateikiamos rekomenduojamos MCP įgyvendinimo patikros priemonės.
+Prieš pradėdami testuoti MCP serverį, svarbu susipažinti su prieinamais įrankiais ir geriausia derinimo praktika. Efektyvus testavimas užtikrina, kad serveris veiktų taip, kaip tikimasi, ir padeda greitai nustatyti bei išspręsti problemas. Toliau pateiktame skyriuje aprašomi rekomenduojami MCP realizacijos tikrinimo būdai.
 
-MCP suteikia įrankius jūsų serveriams testuoti ir derinti:
+MCP pateikia įrankių, padedančių testuoti ir derinti serverius:
 
-- **Inspector įrankis** – ši grafinė sąsaja leidžia prisijungti prie serverio ir testuoti jūsų įrankius, užuominas bei išteklius.
-- **curl** – taip pat galite prisijungti prie serverio naudodami komandų eilutės įrankį curl arba kitus klientus, kurie gali vykdyti HTTP komandas.
+- **„Inspector“ įrankis**, ši grafinė sąsaja leidžia prisijungti prie serverio ir išbandyti jo įrankius, raginimus bei išteklius.
+- **curl**, prie serverio taip pat galite prisijungti naudodami komandų eilutės įrankį, pavyzdžiui, curl, arba kitus klientus, galinčius kurti ir vykdyti HTTP komandas.
 
-### Naudojant MCP Inspector
+### „MCP Inspector“ naudojimas
 
-[MCP Inspector](https://github.com/modelcontextprotocol/inspector) yra vizualus testavimo įrankis, kuris leidžia:
+„ [MCP Inspector](https://github.com/modelcontextprotocol/inspector) “ yra vizualus testavimo įrankis, padedantis:
 
-1. **Aptikti serverio galimybes**: automatiškai nustatyti galimus išteklius, įrankius ir užuominas
-2. **Išbandyti įrankių vykdymą**: išbandyti įvairius parametrus ir matyti atsakymus realiu laiku
-3. **Peržiūrėti serverio metaduomenis**: ištirti serverio informaciją, schemas ir konfigūracijas
+1. **Aptikti serverio galimybes**: Automatiškai aptikti prieinamus išteklius, įrankius ir raginimus
+2. **Išbandyti įrankių vykdymą**: Išbandyti skirtingus parametrus ir matyti atsakymus realiuoju laiku
+3. **Peržiūrėti serverio metaduomenis**: Peržiūrėti serverio informaciją, schemas ir konfigūracijas
 
 ```bash
-# pvz., TypeScript, MCP Inspector diegimas ir paleidimas
-npx @modelcontextprotocol/inspector node build/index.js
+# ex TypeScript, installing and running MCP Inspector
+npx @modelcontextprotocol/inspector@2.18.0 node build/index.js
 ```
 
-Vykdant aukščiau nurodytas komandas MCP Inspector atidarys vietinę žiniatinklio sąsają jūsų naršyklėje. Galite tikėtis matyti informacinę skydelį, rodantį jūsų registruotus MCP serverius, jų turimus įrankius, išteklius ir užuominas. Sąsaja leidžia interaktyviai testuoti įrankių vykdymą, apžiūrėti serverio metaduomenis ir matyti atsakymus realiu laiku, kas palengvina MCP serverio įgyvendinimų patikrinimą ir derinimą.
+Paleiskite šią komandą iš sukurto [TypeScript sprendimo](./solution/typescript/README.md).
+„Inspector“ pasirinkite šiuolaikinę protokolo versiją, tada prisijunkite prie serverio ir
+pateikite jo įrankių sąrašą. Jei npm registre nėra 2.18.0 versijos, žr.
+„ [Inspector“ pamoką](../13-mcp-inspector/README.md#installation) ir joje aprašytą
+oficialaus leidimo alternatyvą.
 
-Štai ekrano nuotrauka, kaip tai gali atrodyti:
+Šioje senesnėje „Inspector 0.8.0“ ekrano kopijoje parodytas prijungtas stdio serveris:
+matomas žalias **Prisijungta** indikatorius. Jo išdėstymas ir skirtukai nėra
+„Inspector 2.18.0“ atskaitos pavyzdys.
 
-![MCP Inspector serverio ryšys](../../../../translated_images/lt/connected.73d1e042c24075d3.webp)
+![„Inspector 0.8.0“ su prijungtu stdio serveriu ir žaliu „Prisijungta“ indikatoriumi.](../../../../translated_images/lt/connected.73d1e042c24075d3.webp)
 
-## Dažnos konfigūracijos problemos ir sprendimai
+## Dažnos paruošimo problemos ir jų sprendimai
 
 | Problema | Galimas sprendimas |
 |-------|-------------------|
-| Ryšys atmestas | Patikrinkite ar serveris veikia ir ar prievadas teisingas |
-| Įrankio vykdymo klaidos | Peržiūrėkite parametrų validaciją ir klaidų valdymą |
-| Autentifikacijos klaidos | Patikrinkite API raktus ir leidimus |
-| Schemos validacijos klaidos | Įsitikinkite, kad parametrai atitinka apibrėžtą schemą |
-| Serveris neįsijungia | Patikrinkite prievadų konfliktus ar trūkstamas priklausomybes |
-| CORS klaidos | Sukonfigūruokite tinkamus CORS antraštes tarpkryptiniams užklausimams |
-| Autentifikacijos problemos | Patikrinkite tokenų galiojimą ir leidimus |
+| Atsisakyta prisijungti | Patikrinkite, ar serveris veikia ir ar teisingas prievadas |
+| Įrankio vykdymo klaidos | Patikrinkite parametrų tikrinimą ir klaidų apdorojimą |
+| Autentifikavimo klaidos | Patikrinkite API raktus ir teises |
+| Schemos tikrinimo klaidos | Įsitikinkite, kad parametrai atitinka apibrėžtą schemą |
+| Serveris nepasileidžia | Patikrinkite, ar nėra prievadų konfliktų arba trūkstamų priklausomybių |
+| CORS klaidos | Sukonfigūruokite tinkamas CORS antraštes kryžminėms užklausoms |
+| Autentifikavimo problemos | Patikrinkite prieigos rakto galiojimą ir teises |
 
 ## Vietinis kūrimas
 
-Vietiniam kūrimui ir testavimui galite paleisti MCP serverius tiesiog savo mašinoje:
-
-1. **Paleiskite serverio procesą**: Vykdykite savo MCP serverio programą
-2. **Sukonfigūruokite tinklą**: Įsitikinkite, kad serveris pasiekiamas per numatytą prievadą
-3. **Prisijunkite klientus**: Naudokite vietinius ryšio URL, pvz., `http://localhost:3000`
-
-```bash
-# Pavyzdys: TypeScript MCP serverio paleidimas vietiniame kompiuteryje
-npm run start
-# Serveris veikia adresu http://localhost:3000
-```
+Vietinio kūrimo metu klientas gali paleisti serverį kaip antrinį procesą ir
+keistis pranešimais per standartinius įvesties ir išvesties srautus (stdio).
+[TypeScript sprendime](./solution/typescript/README.md) paaiškinta, kaip jį sukurti
+ir paleisti. Jis laukia MCP pranešimų per stdin ir neatidaro HTTP prievado;
+nebandykite prie jo prisijungti naršyklės URL adresu.
 
 ## Pirmojo MCP serverio kūrimas
 
-Ankstesnėje pamokoje apėmėme [Pagrindines sąvokas](../../01-CoreConcepts/README.md), dabar metas šias žinias pritaikyti.
+Aptarėme [pagrindines sąvokas](../../01-CoreConcepts/README.md) ankstesnėje pamokoje, o dabar atėjo laikas pritaikyti šias žinias praktiškai.
 
-### Ką gali serveris
+### Ką gali atlikti serveris
 
-Prieš pradedant rašyti kodą, priminkime, ką serveris gali daryti:
+Prieš pradėdami rašyti kodą, trumpai prisiminkime, ką gali atlikti serveris:
 
-MCP serveris gali, pavyzdžiui:
+Pavyzdžiui, MCP serveris gali:
 
 - Pasiekti vietinius failus ir duomenų bazes
-- Jungtis prie nuotolinių API
+- Prisijungti prie nuotolinių API
 - Atlikti skaičiavimus
 - Integruotis su kitais įrankiais ir paslaugomis
-- Suteikti sąsają naudotojui sąveikai
+- Pateikti naudotojo sąsają, su kuria galima sąveikauti
 
-Puiku, dabar, kai žinome ko galime tikėtis, pradėkime rašyti kodą.
+Puiku, dabar, kai žinome, ką galime su juo daryti, pradėkime rašyti kodą.
 
-## Užduotis: Serverio kūrimas
+## Pratyba: serverio kūrimas
 
-Norėdami sukurti serverį, turite atlikti šiuos veiksmus:
+Pasirinkite vieną kalbą ir kiekviename etape vadovaukitės atitinkamu jos skyriumi. Norėdami sukurti serverį:
 
 - Įdiekite MCP SDK.
-- Sukurkite projektą ir nustatykite jo struktūrą.
+- Sukurkite projektą ir paruoškite jo struktūrą.
 - Parašykite serverio kodą.
 - Išbandykite serverį.
 
@@ -211,38 +196,41 @@ Norėdami sukurti serverį, turite atlikti šiuos veiksmus:
 
 #### TypeScript
 
+Naudokite į saugyklą įtrauktą [TypeScript sprendimą](solution/typescript/README.md)arba sukurkite naują ES modulių projektą:
+
 ```sh
-# Sukurkite projekto katalogą ir inicializuokite npm projektą
-mkdir calculator-server
-cd calculator-server
+mkdir mcp-server
+cd mcp-server
 npm init -y
+npm pkg set type=module
+npm pkg set "scripts.build=tsc" "scripts.start=node build/index.js"
 ```
 
 #### Python
 
 ```sh
-# Sukurkite projekto katalogą
+# Create project dir
 mkdir calculator-server
 cd calculator-server
-# Atidarykite aplanką Visual Studio Code - praleiskite, jei naudojate kitą IDE
+# Open the folder in Visual Studio Code - Skip this if you are using a different IDE
 code .
 ```
 
 #### .NET
 
 ```sh
-dotnet new console -n McpCalculatorServer
+dotnet new console -n McpCalculatorServer --framework net10.0
 cd McpCalculatorServer
 ```
 
 #### Java
 
-Java atveju sukurkite Spring Boot projektą:
+Java projektui sukurkite „Spring Boot“ projektą:
 
 ```bash
 curl https://start.spring.io/starter.zip \
   -d dependencies=web \
-  -d javaVersion=21 \
+  -d javaVersion=25 \
   -d type=maven-project \
   -d groupId=com.example \
   -d artifactId=calculator-server \
@@ -251,16 +239,14 @@ curl https://start.spring.io/starter.zip \
   -o calculator-server.zip
 ```
 
-Išarchyvuokite zip failą:
+Išskleiskite ZIP failą:
 
 ```bash
 unzip calculator-server.zip -d calculator-server
 cd calculator-server
-# neprivaloma pašalinti nenaudojamą testą
-rm -rf src/test/java
 ```
 
-Pridėkite šią pilną konfigūraciją į savo *pom.xml* failą:
+Įtraukite visą toliau pateiktą konfigūraciją į failą *pom.xml* :
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -273,7 +259,7 @@ Pridėkite šią pilną konfigūraciją į savo *pom.xml* failą:
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.5.0</version>
+        <version>4.1.2</version>
         <relativePath />
     </parent>
 
@@ -286,9 +272,9 @@ Pridėkite šią pilną konfigūraciją į savo *pom.xml* failą:
 
     <!-- Properties -->
     <properties>
-        <java.version>21</java.version>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
+        <java.version>25</java.version>
+        <maven.compiler.source>25</maven.compiler.source>
+        <maven.compiler.target>25</maven.compiler.target>
     </properties>
 
     <!-- Spring AI BOM for version management -->
@@ -297,7 +283,7 @@ Pridėkite šią pilną konfigūraciją į savo *pom.xml* failą:
             <dependency>
                 <groupId>org.springframework.ai</groupId>
                 <artifactId>spring-ai-bom</artifactId>
-                <version>1.0.0-SNAPSHOT</version>
+                <version>2.1.0</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -332,33 +318,36 @@ Pridėkite šią pilną konfigūraciją į savo *pom.xml* failą:
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <configuration>
-                    <release>21</release>
+                    <release>25</release>
                 </configuration>
             </plugin>
         </plugins>
     </build>
-
-    <!-- Repositories for Spring AI snapshots -->
-    <repositories>
-        <repository>
-            <id>spring-milestones</id>
-            <name>Spring Milestones</name>
-            <url>https://repo.spring.io/milestone</url>
-            <snapshots>
-                <enabled>false</enabled>
-            </snapshots>
-        </repository>
-        <repository>
-            <id>spring-snapshots</id>
-            <name>Spring Snapshots</name>
-            <url>https://repo.spring.io/snapshot</url>
-            <releases>
-                <enabled>false</enabled>
-            </releases>
-        </repository>
-    </repositories>
 </project>
 ```
+
+Į saugyklą įtrauktame pavyzdyje naudojamos „Spring Boot 4.1.2“, „Spring AI 2.1.0“, „MCP Java SDK“
+2.2.0 ir Java 25. Momentinių versijų ar gairinių leidimų saugyklų nereikia.
+
+Pasirinkite savarankišką šiuolaikinį protokolą, aptarnaujamą adresu `/mcp`, faile
+*src/main/resources/application.properties*. Nepasikliaukite transporto
+numatytuoju režimu ir nekeiskite jo senuoju, seansais pagrįstu „Streamable HTTP“ režimu:
+
+```properties
+spring.application.name=calculator-server
+server.address=127.0.0.1
+
+# Serve MCP over the Streamable HTTP transport at http://localhost:8080/mcp
+spring.ai.mcp.server.name=calculator-server
+spring.ai.mcp.server.version=1.0.0
+spring.ai.mcp.server.protocol=MODERN
+```
+
+Vietiniam HTTP serveriui nukopijuokite į saugyklą įtrauktą failą
+[`TransportSecurityConfig.java`](../../../../03-GettingStarted/01-first-server/solution/java/src/main/java/com/microsoft/mcp/sample/server/config/TransportSecurityConfig.java)
+į tą patį paketo kelią savo projekte. Jis tikrina Host ir Origin antraštes
+prieigai per vietinio kompiuterio sąsają. Serveris yra vietinis pavyzdys, o ne saugiai
+nuotoliniu būdu įdiegiamas sprendimas.
 
 #### Rust
 
@@ -368,156 +357,99 @@ cd calculator-server
 cargo init
 ```
 
-### -2- Pridėti priklausomybes
+### -2- Priklausomybių įtraukimas
 
-Dabar, kai turite sukurtą projektą, pridėkime priklausomybes:
+Sukūrę projektą, toliau įtraukime priklausomybes:
 
 #### TypeScript
 
-```sh
-# Jei dar nėra įdiegta, įdiekite TypeScript globaliai
-npm install typescript -g
+Naudokite Node.js 26.14.0 LTS. Įdiekite atskirus SDK paketus, o ne seną monolitinį paketą:
 
-# Įdiekite MCP SDK ir Zod schemai tikrinti
-npm install @modelcontextprotocol/sdk zod
-npm install -D @types/node typescript
+```sh
+npm install @modelcontextprotocol/server@2.4.0 zod@^4.6.7
+npm install --save-dev typescript @types/node
 ```
 
 #### Python
 
 ```sh
-# Sukurkite virtualią aplinką ir įdiekite priklausomybes
+# Create a virtual env and install dependencies
 python -m venv venv
 venv\Scripts\activate
-pip install "mcp[cli]"
+pip install "mcp[cli]>=2.3.0,<3"
 ```
+
+macOS arba Linux aplinkoje aktyvinkite aplinką naudodami `source venv/bin/activate`
+vietoj to.
 
 #### Java
 
 ```bash
-cd calculator-server
 ./mvnw clean install -DskipTests
 ```
 
 #### Rust
 
 ```sh
-cargo add rmcp --features server,transport-io
+cargo add rmcp@3.12.1 --features server,transport-io
 cargo add serde
 cargo add tokio --features rt-multi-thread
 ```
 
-### -3- Sukurti projekto failus
+### -3- Projekto failų kūrimas
 
 #### TypeScript
 
-Atverkite *package.json* failą ir pakeiskite turinį taip, kad galėtumėte kurti ir paleisti serverį:
-
-```json
-{
-  "name": "calculator-server",
-  "version": "1.0.0",
-  "main": "index.js",
-  "type": "module",
-  "scripts": {
-    "build": "tsc",
-    "start": "npm run build && node ./build/index.js",
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "A simple calculator server using Model Context Protocol",
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.16.0",
-    "zod": "^3.25.76"
-  },
-  "devDependencies": {
-    "@types/node": "^24.0.14",
-    "typescript": "^5.8.3"
-  }
-}
-```
-
-Sukurkite *tsconfig.json* su šiuo turiniu:
-
-```json
-{
-  "compilerOptions": {
-    "target": "ES2022",
-    "module": "Node16",
-    "moduleResolution": "Node16",
-    "outDir": "./build",
-    "rootDir": "./src",
-    "strict": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true
-  },
-  "include": ["src/**/*"],
-  "exclude": ["node_modules"]
-}
-```
-
-Sukurkite katalogą savo šaltinio kodui:
-
-```sh
-mkdir src
-touch src/index.ts
-```
+Į [sprendimo paketą](../../../../03-GettingStarted/01-first-server/solution/typescript/package.json) įtraukti atkuriamas užrakinimo failas ir kūrimo scenarijai. Naudokite jo `tsconfig.json`komandą, sukurkite `src/index.ts`ir sukurkite projektą naudodami `npm run build`.
 
 #### Python
 
-Sukurkite failą *server.py*
-
-```sh
-touch server.py
-```
+Savo redaktoriuje sukurkite failą pavadinimu *server.py* .
 
 #### .NET
 
-Įdiekite būtinus NuGet paketus:
+Įdiekite reikiamus NuGet paketus (šioje pamokoje naudojamas .NET 10 SDK):
 
 ```sh
-dotnet add package ModelContextProtocol --prerelease
-dotnet add package Microsoft.Extensions.Hosting
+dotnet add package ModelContextProtocol --version 2.4.1
+dotnet add package Microsoft.Extensions.Hosting --version 10.0.15
 ```
 
 #### Java
 
-Java Spring Boot projektuose projekto struktūra sukuriama automatiškai.
+„Java Spring Boot“ projektuose projekto struktūra sukuriama automatiškai.
 
 #### Rust
 
-Rust atveju *src/main.rs* failas sukuriamas pagal nutylėjimą paleidus `cargo init`. Atidarykite failą ir ištrinkite numatytąjį kodą.
+Rust kalboje *src/main.rs* failas sukuriamas pagal numatytuosius nustatymus paleidus `cargo init`. Atidarykite failą ir ištrinkite numatytąjį kodą.
 
-### -4- Kurti serverio kodą
+### -4- Serverio kodo kūrimas
 
 #### TypeScript
 
-Sukurkite failą *index.ts* ir pridėkite šį kodą:
+Importuokite šiuolaikinį serverį ir jo paleidimo įvesties tašką. Registracijas įrašykite gamyklos funkcijoje; paleidimo įvesties taškas prideda aptikimo, kiekvienos užklausos metaduomenų ir perdavimo laidu rezultatų laukus.
 
 ```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
- 
-// Sukurkite MCP serverį
-const server = new McpServer({
-  name: "Calculator MCP Server",
-  version: "1.0.0"
-});
-```
 
-Dabar turite serverį, bet jis nedaug ką daro, pataisykime tai.
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" });
+  // Add the registrations from the next step here.
+  return server;
+}
+```
 
 #### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
 
-# Sukurkite MCP serverį
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
+
+# Create an MCP server
+mcp = MCPServer("Demo")
 ```
 
 #### .NET
@@ -547,7 +479,7 @@ await builder.Build().RunAsync();
 
 #### Java
 
-Java atveju sukurkite pagrindinius serverio komponentus. Pirmiausia pakeiskite pagrindinę programos klasę:
+Java kalboje sukurkite pagrindinius serverio komponentus. Pirmiausia pakeiskite pagrindinę programos klasę:
 
 *src/main/java/com/microsoft/mcp/sample/server/McpServerApplication.java*:
 
@@ -575,7 +507,7 @@ public class McpServerApplication {
 }
 ```
 
-Sukurkite kalkuliatoriaus servisą *src/main/java/com/microsoft/mcp/sample/server/service/CalculatorService.java*:
+Sukurkite skaičiuotuvo paslaugą *src/main/java/com/microsoft/mcp/sample/server/service/CalculatorService.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.service;
@@ -721,9 +653,13 @@ public class CalculatorService {
 }
 ```
 
-**Pasirenkami komponentai gamybai paruoštai paslaugai:**
+<details>
+<summary>Pasirinktiniai Java diagnostikos komponentai</summary>
 
-Sukurkite paleidimo konfigūraciją *src/main/java/com/microsoft/mcp/sample/server/config/StartupConfig.java*:
+Šie papildymai neapsaugo serverio
+produkcinėje aplinkoje; nuotoliniam diegimui reikia papildomų kontrolės priemonių.
+
+Sukurkite paleisties konfigūraciją *src/main/java/com/microsoft/mcp/sample/server/config/StartupConfig.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.config;
@@ -740,7 +676,7 @@ public class StartupConfig {
         return args -> {
             System.out.println("\n" + "=".repeat(60));
             System.out.println("Calculator MCP Server is starting...");
-            System.out.println("SSE endpoint: http://localhost:8080/sse");
+            System.out.println("MCP endpoint (Streamable HTTP): http://localhost:8080/mcp");
             System.out.println("Health check: http://localhost:8080/actuator/health");
             System.out.println("=".repeat(60) + "\n");
         };
@@ -748,7 +684,7 @@ public class StartupConfig {
 }
 ```
 
-Sukurkite sveikatos valdiklį *src/main/java/com/microsoft/mcp/sample/server/controller/HealthController.java*:
+Sukurkite būsenos kontrolės valdiklį *src/main/java/com/microsoft/mcp/sample/server/controller/HealthController.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.controller;
@@ -774,7 +710,7 @@ public class HealthController {
 }
 ```
 
-Sukurkite išimčių tvarkyklę *src/main/java/com/microsoft/mcp/sample/server/exception/GlobalExceptionHandler.java*:
+Sukurkite išimčių apdorojimo komponentą *src/main/java/com/microsoft/mcp/sample/server/exception/GlobalExceptionHandler.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.exception;
@@ -804,14 +740,14 @@ public class GlobalExceptionHandler {
             this.message = message;
         }
 
-        // Gaukėjai
+        // Getters
         public String getCode() { return code; }
         public String getMessage() { return message; }
     }
 }
 ```
 
-Sukurkite individualų baneriuką *src/main/resources/banner.txt*:
+Sukurkite pasirinktinę reklamjuostę *src/main/resources/banner.txt*:
 
 ```text
 _____      _            _       _             
@@ -829,12 +765,12 @@ Spring Boot MCP Application
 
 #### Rust
 
-Pridėkite šį kodą prie *src/main.rs* failo pradžios. Tai importuoja reikalingas bibliotekas ir modulius jūsų MCP serveriui.
+Failo *src/main.rs* viršuje pridėkite toliau pateiktą kodą. Taip importuojamos MCP serveriui reikalingos bibliotekos ir moduliai.
 
 ```rust
 use rmcp::{
-    handler::server::{router::tool::ToolRouter, tool::Parameters},
-    model::{ServerCapabilities, ServerInfo},
+    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
+    model::{ProtocolVersion, ServerCapabilities, ServerConfig},
     schemars, tool, tool_handler, tool_router,
     transport::stdio,
     ServerHandler, ServiceExt,
@@ -842,7 +778,7 @@ use rmcp::{
 use std::error::Error;
 ```
 
-Kalkuliatoriaus serveris bus paprastas, galintis sudėti du skaičius. Sukurkime struktūrą, atstovaujančią kalkuliatoriaus užklausą.
+Skaičiuotuvo serveris bus paprastas – jis galės sudėti du skaičius. Sukurkime struktūrą skaičiuotuvo užklausai aprašyti.
 
 ```rust
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
@@ -852,7 +788,7 @@ pub struct CalculatorRequest {
 }
 ```
 
-Toliau sukurkime struktūrą, atstovaujančią kalkuliatoriaus serverį. Ši struktūra laikys įrankių maršrutizatorių, kuris naudojamas įrankiams registruoti.
+Tada sukurkite skaičiuotuvo serverio struktūrą. Joje bus įrankių maršrutizatorius, naudojamas įrankiams registruoti.
 
 ```rust
 #[derive(Debug, Clone)]
@@ -861,7 +797,7 @@ pub struct Calculator {
 }
 ```
 
-Dabar galime įgyvendinti `Calculator` struktūrą, kad sukurtume naują serverio egzempliorių ir įgyvendintume serverio apdorojimą, pateikdami serverio informaciją.
+Dabar galime įgyvendinti `Calculator` struktūrą, kad sukurtume naują serverio egzempliorių, ir serverio apdorojimo funkciją, kad pateiktume informaciją apie serverį.
 
 ```rust
 #[tool_router]
@@ -873,19 +809,21 @@ impl Calculator {
     }
 }
 
-#[tool_handler]
+#[tool_handler(router = self.tool_router)]
 impl ServerHandler for Calculator {
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo {
-            instructions: Some("A simple calculator tool".into()),
-            capabilities: ServerCapabilities::builder().enable_tools().build(),
-            ..Default::default()
-        }
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_protocol_version(ProtocolVersion::V_2026_07_28)
+            .with_instructions("A simple calculator tool")
+    }
+
+    fn supported_protocol_versions(&self) -> std::borrow::Cow<'static, [ProtocolVersion]> {
+        std::borrow::Cow::Borrowed(&[ProtocolVersion::V_2026_07_28])
     }
 }
 ```
 
-Galiausiai reikia įgyvendinti pagrindinę funkciją, kuri paleis serverį. Ši funkcija sukurs `Calculator` egzempliorių ir aptarnaus jį per standartinę įėjimo/išėjimo srautus.
+Galiausiai turime įgyvendinti pagrindinę funkciją serveriui paleisti. Ši funkcija sukurs `Calculator` struktūros egzempliorių ir aptarnaus jį per standartinę įvestį/ir išvestį.
 
 ```rust
 #[tokio::main]
@@ -896,26 +834,29 @@ async fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-Serveris dabar paruoštas pateikti pagrindinę informaciją apie save. Toliau pridėsime įrankį, kuris atlieka sudėtį.
+Dabar serveris paruoštas pateikti pagrindinę informaciją apie save. Toliau pridėsime sudėties įrankį.
 
-### -5- Įrankio ir išteklių pridėjimas
+### -5- Įrankio ir ištekliaus pridėjimas
 
-Pridėkite įrankį ir išteklių pridėdami šį kodą:
+Pridėkite įrankį ir išteklių, įrašydami šį kodą:
 
 #### TypeScript
 
+Gamykloje užregistruokite įrankį su išsamia schema ir ištekliaus šablonu:
+
 ```typescript
-server.tool(
-  "add",
-  { a: z.number(), b: z.number() },
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -925,36 +866,18 @@ server.resource(
 );
 ```
 
-Jūsų įrankis priima parametrus `a` ir `b` ir vykdo funkciją, kuri sukuria atsakymą tokiu formatu:
-
-```typescript
-{
-  contents: [{
-    type: "text", content: "some content"
-  }]
-}
-```
-
-Jūsų išteklius pasiekiamas per string'ą "greeting" ir priima parametrą `name`, kuris sukuria panašų atsakymą kaip įrankis:
-
-```typescript
-{
-  uri: "<href>",
-  text: "a text"
-}
-```
+Įrankių rezultatuose yra `content`; išteklių rezultatuose yra `contents`. SDK prideda `resultType: "complete"` perduodant duomenis.
 
 #### Python
 
 ```python
-# Pridėti sudėjimo įrankį
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
-
-# Pridėti dinamišką pasveikinimo šaltinį
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
@@ -963,12 +886,12 @@ def get_greeting(name: str) -> str:
 
 Ankstesniame kode mes:
 
-- Apibrėžėme įrankį `add`, kuris priima parametrus `a` ir `b`, abu sveikieji skaičiai.
-- Sukūrėme išteklių pavadinimu `greeting`, kuris priima parametrą `name`.
+- Apibrėžėme įrankį `add` kuris priima parametrus `a` ir `b`, abu sveikuosius skaičius.
+- Sukūrėme išteklių, pavadintą `greeting` kuris priima parametrą `name`.
 
 #### .NET
 
-Pridėkite tai į savo Program.cs failą:
+Pridėkite tai į failą Program.cs:
 
 ```csharp
 [McpServerToolType]
@@ -985,7 +908,7 @@ public static class CalculatorTool
 
 #### Rust
 
-Pridėkite naują įrankį `impl Calculator` bloke:
+Pridėkite naują įrankį į `impl Calculator` bloką:
 
 ```rust
 #[tool(description = "Adds a and b")]
@@ -999,43 +922,36 @@ async fn add(
 
 ### -6- Galutinis kodas
 
-Pridėkime paskutinį reikiamą kodą, kad serveris galėtų paleisti:
+Pridėkime paskutinį kodą, reikalingą serveriui paleisti:
 
 #### TypeScript
 
-```typescript
-// Pradėti gauti žinutes per stdin ir siųsti žinutes per stdout
-const transport = new StdioServerTransport();
-await server.connect(transport);
-```
-
-Štai pilnas kodas:
+Užuot rankiniu būdu sujungę senąjį ryšį, aptarnaukite gamyklą. Užbaikite `src/index.ts`:
 
 ```typescript
-// index.ts
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 
-// Sukurti MCP serverį
+function createServer(): McpServer {
 const server = new McpServer({
-  name: "Calculator MCP Server",
+  name: "Demo",
   version: "1.0.0"
 });
 
-// Pridėti papildomą įrankį
-server.tool(
-  "add",
-  { a: z.number(), b: z.number() },
+// Add an addition tool
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-// Pridėti dinaminį pasveikinimo išteklių
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -1044,42 +960,62 @@ server.resource(
   })
 );
 
-// Pradėti gauti žinutes per stdin ir siųsti žinutes per stdout
-const transport = new StdioServerTransport();
-server.connect(transport);
+server.registerPrompt(
+  "review-code",
+  { argsSchema: z.object({ code: z.string() }) },
+  ({ code }) => ({
+    messages: [{
+      role: "user",
+      content: {
+        type: "text",
+        text: `Please review this code:\n\n${code}`
+      }
+    }]
+  })
+);
+
+return server;
+}
+
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
 #### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
-# Sukurkite MCP serverį
-mcp = FastMCP("Demo")
+# Create an MCP server
+mcp = MCPServer("Demo")
 
 
-# Pridėkite sudėjimo įrankį
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
+@mcp.tool()
+def subtract(a: int, b: int) -> int:
+    """Subtract two numbers"""
+    return a - b
 
-# Pridėkite dinaminį pasveikinimo resursą
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 
-# Pagrindinis vykdymo blokas - tai būtina serverio paleidimui
+
+# Main execution block - this is required to run the server
 if __name__ == "__main__":
     mcp.run()
 ```
 
 #### .NET
 
-Sukurkite Program.cs failą su šiuo turiniu:
+Sukurkite failą Program.cs su šiuo turiniu:
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -1111,7 +1047,7 @@ public static class CalculatorTool
 
 #### Java
 
-Jūsų pilna pagrindinės programos klasė turėtų atrodyti taip:
+Visa pagrindinė programos klasė turėtų atrodyti taip:
 
 ```java
 // McpServerApplication.java
@@ -1145,12 +1081,17 @@ Galutinis Rust serverio kodas turėtų atrodyti taip:
 ```rust
 use rmcp::{
     ServerHandler, ServiceExt,
-    handler::server::{router::tool::ToolRouter, tool::Parameters},
-    model::{ServerCapabilities, ServerInfo},
+    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
+    model::{ProtocolVersion, ServerCapabilities, ServerConfig},
     schemars, tool, tool_handler, tool_router,
     transport::stdio,
 };
 use std::error::Error;
+
+#[derive(Debug, Clone)]
+pub struct Calculator {
+    tool_router: ToolRouter<Self>,
+}
 
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
 pub struct CalculatorRequest {
@@ -1158,9 +1099,10 @@ pub struct CalculatorRequest {
     pub b: f64,
 }
 
-#[derive(Debug, Clone)]
-pub struct Calculator {
-    tool_router: ToolRouter<Self>,
+impl Default for Calculator {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 #[tool_router]
@@ -1170,7 +1112,7 @@ impl Calculator {
             tool_router: Self::tool_router(),
         }
     }
-    
+
     #[tool(description = "Adds a and b")]
     async fn add(
         &self,
@@ -1180,14 +1122,16 @@ impl Calculator {
     }
 }
 
-#[tool_handler]
+#[tool_handler(router = self.tool_router)]
 impl ServerHandler for Calculator {
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo {
-            instructions: Some("A simple calculator tool".into()),
-            capabilities: ServerCapabilities::builder().enable_tools().build(),
-            ..Default::default()
-        }
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_protocol_version(ProtocolVersion::V_2026_07_28)
+            .with_instructions("A simple calculator tool")
+    }
+
+    fn supported_protocol_versions(&self) -> std::borrow::Cow<'static, [ProtocolVersion]> {
+        std::borrow::Cow::Borrowed(&[ProtocolVersion::V_2026_07_28])
     }
 }
 
@@ -1201,13 +1145,17 @@ async fn main() -> Result<(), Box<dyn Error>> {
 
 ### -7- Serverio testavimas
 
-Paleiskite serverį šia komanda:
+Paleiskite serverį naudodami šią komandą:
 
 #### TypeScript
+
+Prieš jungdamiesi klientu, sukurkite programą:
 
 ```sh
 npm run build
 ```
+
+`npm start` laukia JSON-RPC užklausų per stdin. Klientas arba Inspector paprastai paleidžia šį procesą pats.
 
 #### Python
 
@@ -1215,14 +1163,14 @@ npm run build
 mcp run server.py
 ```
 
-> Naudojant MCP Inspector, naudokite `mcp dev server.py`, kuris automatiškai paleidžia Inspector ir suteikia reikalingą proxy sesijos žetoną. Jei naudojate `mcp run server.py`, reikės rankiniu būdu paleisti Inspector ir sukonfigūruoti ryšį.
+Serveris laukia kliento per stdio. Sustabdykite jį paspausdami Ctrl+C, prieš paleisdami
+Inspector, kuris paleidžia atskirą serverio procesą.
 
 #### .NET
 
-Įsitikinkite, kad esate projekto kataloge:
+Iš projekto katalogo:
 
 ```sh
-cd McpCalculatorServer
 dotnet run
 ```
 
@@ -1235,7 +1183,7 @@ java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
 
 #### Rust
 
-Vykdykite šias komandas, kad suformatuotumėte ir paleistumėte serverį:
+Paleiskite šias komandas, kad suformatuotumėte ir paleistumėte serverį:
 
 ```sh
 cargo fmt
@@ -1244,142 +1192,141 @@ cargo run
 
 ### -8- Paleidimas naudojant Inspector
 
-Inspector yra puikus įrankis, kuris gali paleisti jūsų serverį ir leidžia jums su juo sąveikauti, kad patikrintumėte veikimą. Paleiskime jį:
+Inspector yra puikus įrankis, galintis paleisti jūsų serverį ir leisti su juo sąveikauti, kad galėtumėte patikrinti, ar jis veikia. Paleiskime jį:
 
 > [!NOTE]
-> komanda lauke gali atrodyti kitaip, nes jis yra komanda serveriui paleisti su jūsų konkrečia vykdymo aplinka/
+> lauke „command“ gali būti rodoma kita reikšmė, nes ten pateikiama konkrečiai jūsų vykdymo aplinkai skirta serverio paleidimo komanda/
 
 #### TypeScript
 
+Paleiskite Inspector 2.18.0 įjungę šiuolaikinį aptikimą:
+
 ```sh
-npx @modelcontextprotocol/inspector node build/index.js
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-arba pridėkite tai į savo *package.json* failą taip: `"inspector": "npx @modelcontextprotocol/inspector node build/index.js"` ir tada vykdykite `npm run inspector`
+Taip pat Inspector sąsajoje pasirinkite protokolo **modern** versiją. Klientas turi nustatyti `2026-07-28`; pagal numatytuosius nustatymus SDK klientas naudoja senąją versiją.
 
 #### Python
 
-Python naudoja Node.js įrankį inspector. Šį įrankį galima iškviesti taip:
+Iš katalogo, kuriame yra `server.py`, paleiskite konkrečią Inspector versiją:
 
 ```sh
-mcp dev server.py
+npx @modelcontextprotocol/inspector@2.18.0 mcp run server.py
 ```
 
-
-Tačiau jis neįgyvendina visų įrankyje esančių metodų, todėl rekomenduojama paleisti Node.js įrankį tiesiogiai taip, kaip parodyta žemiau:
-
-```sh
-npx @modelcontextprotocol/inspector mcp run server.py
-```
-
-Jei naudojate įrankį ar IDE, leidžiančią konfigūruoti komandas ir argumentus skriptams paleisti, 
-įsitikinkite, kad laukelyje „Command“ (Komanda) nustatytas `python`, o kaip „Arguments“ (Argumentai) — `server.py`. Tai užtikrina, kad skriptas bus paleistas tinkamai.
+Jei naudojate įrankį arba IDE, kuriame galima konfigūruoti scenarijų vykdymo komandas ir argumentus, 
+būtinai nustatykite `python` lauke `Command` ir `server.py` kaip `Arguments`. Taip užtikrinama, kad scenarijus bus vykdomas tinkamai.
 
 #### .NET
 
-Įsitikinkite, kad esate savo projekto aplanke:
+Iš projekto katalogo:
 
 ```sh
-cd McpCalculatorServer
-npx @modelcontextprotocol/inspector dotnet run
+npx @modelcontextprotocol/inspector@2.18.0 dotnet run
 ```
 
 #### Java
 
-Įsitikinkite, kad jūsų kalkuliatoriaus serveris veikia
-Paleiskite inspektorių:
+Įsitikinkite, kad skaičiuotuvo serveris veikia, tada paleiskite Inspector:
 
 ```cmd
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
-Inspektoriaus žiniatinklio sąsajoje:
+Inspector žiniatinklio sąsajoje:
 
-1. Pasirinkite „SSE“ kaip perdavimo tipą
-2. Nustatykite URL į: `http://localhost:8080/sse`
-3. Spauskite „Connect“ (Prisijungti)
+1. Kaip transporto tipą pasirinkite „Streamable HTTP“
+2. Nustatykite URL: `http://127.0.0.1:8080/mcp`
+3. Spustelėkite „Connect“
 
-![Connect](../../../../translated_images/lt/tool.163d33e3ee307e20.webp)
+Toliau pateiktoje senesnėje Inspector 0.10.2 ekrano kopijoje pavaizduotas įrankio rezultatas. Joje
+naudojamas nebepalaikomas HTTP+SSE transportas, o ne anksčiau aprašyta dabartinė Java sąranka.
 
-**Jūs dabar esate prisijungę prie serverio**
-**Java serverio testavimo skyrius dabar baigtas**
+![Inspector 0.10.2: dalybos rezultatas per senąjį HTTP+SSE transportą.](../../../../translated_images/lt/tool.163d33e3ee307e20.webp)
 
-Toliau aprašoma sąveika su serveriu.
+Toliau sąveikaukite su serveriu.
 
-Turėtumėte matyti šią vartotojo sąsają:
+Kitose dviejose ekrano kopijose parodyta Inspector 0.8.0 su kitu stdio serveriu.
+Jose pavaizduota tik ryšio būsena, o ne Java konfigūracija ar
+dabartinis Inspector išdėstymas.
 
-![Connect](../../../../translated_images/lt/connect.141db0b2bd05f096.webp)
+![Inspector 0.8.0: atjungtas stdio serveris ir mygtukas „Connect“.](../../../../translated_images/lt/connect.141db0b2bd05f096.webp)
 
-1. Prisijunkite prie serverio paspausdami mygtuką „Connect“ (Prisijungti)
-  Prisijungus prie serverio, turėtumėte matyti šį vaizdą:
+1. Prisijunkite prie serverio. Toliau pateiktoje senesnėje ekrano kopijoje matomas žalias
+   **Prisijungta** indikatorius.
 
-  ![Connected](../../../../translated_images/lt/connected.73d1e042c24075d3.webp)
+   ![Inspector 0.8.0: prijungtas stdio serveris ir žalias indikatorius „Prisijungta“.](../../../../translated_images/lt/connected.73d1e042c24075d3.webp)
 
-1. Pasirinkite „Tools“ (Įrankiai) ir „listTools“, turėtumėte pamatyti „Add“ (Pridėti), pasirinkite „Add“ ir užpildykite parametro reikšmes.
+1. Pasirinkite **Įrankiai**, , įrankių sąraše pasirinkite `add`ir užpildykite parametrų reikšmes.
 
-  Turėtumėte matyti tokį atsakymą, t.y. „add“ įrankio rezultatą:
+   Toliau pateiktoje senesnėje stdio ekrano kopijoje parodytas `add` rezultatas:
 
-  ![Result of running add](../../../../translated_images/lt/ran-tool.a5a6ee878c1369ec.webp)
+   ![Inspector 0.8.0: sudėties įvestys 7 ir 9 bei rezultatas 16.](../../../../translated_images/lt/ran-tool.a5a6ee878c1369ec.webp)
 
-Sveikiname, jums pavyko sukurti ir paleisti pirmąjį serverį!
+Sveikiname – sukūrėte ir paleidote savo pirmąjį serverį!
 
 #### Rust
 
-Norėdami paleisti Rust serverį su MCP Inspector CLI, naudokite šią komandą:
+Norėdami paleisti Rust serverį naudodami MCP Inspector CLI, vykdykite šią komandą:
 
 ```sh
-npx @modelcontextprotocol/inspector cargo run --cli --method tools/call --tool-name add --tool-arg a=1 b=2
+npx @modelcontextprotocol/inspector@2.18.0 --cli cargo run --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
 ### Oficialūs SDK
 
-MCP teikia oficialius SDK kelioms kalboms:
+MCP pateikia oficialius SDK kelioms programavimo kalboms:
 
-- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - prižiūrimas kartu su Microsoft
-- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - prižiūrimas kartu su Spring AI
-- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - oficialus TypeScript įgyvendinimas
-- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - oficialus Python įgyvendinimas
-- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - oficialus Kotlin įgyvendinimas
-- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - prižiūrimas kartu su Loopwork AI
-- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - oficialus Rust įgyvendinimas
+- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) – kuriamas bendradarbiaujant su Microsoft
+- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) – kuriamas bendradarbiaujant su Spring AI
+- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) – oficialus TypeScript įgyvendinimas
+- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) – oficialus Python įgyvendinimas
+- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) – oficialus Kotlin įgyvendinimas
+- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) – kuriamas bendradarbiaujant su Loopwork AI
+- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) – oficialus Rust įgyvendinimas
 
-## Svarbiausi dalykai
+## Svarbiausios išvados
 
-- MCP kūrimo aplinkos nustatymas yra paprastas naudojant konkrečiai kalbai skirtus SDK
-- MCP serverių kūrimas apima įrankių kūrimą ir registravimą su aiškiomis schemomis
-- Testavimas ir derinimas yra būtini patikimoms MCP įgyvendinimo sprendimams
+- MCP kūrimo aplinką paprasta paruošti naudojant konkrečioms kalboms skirtus SDK
+- Kuriant MCP serverius reikia sukurti ir užregistruoti įrankius su aiškiomis schemomis
+- Testavimas ir derinimas yra būtini, kad MCP įgyvendinimai veiktų patikimai
+
+## Pasitikrinkite, ar supratote
+
+Kas nutinka klientui iškvietus serverio įrankį? Serveris paleidžia įrankio
+apdorojimo funkciją ir grąžina jos rezultatą klientui. Saugioje apdorojimo funkcijoje būtina patikrinti
+įvesties duomenis.
 
 ## Pavyzdžiai
 
-- [Java Calculator](../samples/java/calculator/README.md)
-- [.NET Calculator](../../../../03-GettingStarted/samples/csharp)
-- [JavaScript Calculator](../samples/javascript/README.md)
-- [TypeScript Calculator](../samples/typescript/README.md)
-- [Python Calculator](../../../../03-GettingStarted/samples/python)
-- [Rust Calculator](../../../../03-GettingStarted/samples/rust)
+- [Java skaičiuotuvas](../samples/java/calculator/README.md)
+- [.NET skaičiuotuvas](../../../../03-GettingStarted/samples/csharp)
+- [JavaScript skaičiuotuvas](../samples/javascript/README.md)
+- [TypeScript skaičiuotuvas](../samples/typescript/README.md)
+- [Python skaičiuotuvas](../../../../03-GettingStarted/samples/python)
+- [Rust skaičiuotuvas](../../../../03-GettingStarted/samples/rust)
 
 ## Užduotis
 
-Sukurkite paprastą MCP serverį su pasirinktiniu įrankiu:
+Sukurkite paprastą MCP serverį su pasirinktu įrankiu:
 
 1. Įgyvendinkite įrankį pasirinkta kalba (.NET, Java, Python, TypeScript arba Rust).
-2. Apibrėžkite įvesties parametrus ir grąžinimo reikšmes.
-3. Paleiskite inspektoriaus įrankį, kad įsitikintumėte, jog serveris veikia tinkamai.
+2. Apibrėžkite įvesties parametrus ir grąžinamas reikšmes.
+3. Paleiskite Inspector įrankį ir įsitikinkite, kad serveris veikia taip, kaip tikėtasi.
 4. Išbandykite įgyvendinimą su įvairiomis įvestimis.
 
 ## Sprendimas
 
 [Sprendimas](./solution/README.md)
 
-## Papildomi šaltiniai
+## Papildomi ištekliai
 
-- [Agentų kūrimas naudojant Model Context Protocol Azure platformoje](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
-- [Nuotolinis MCP su Azure Container Apps (Node.js/TypeScript/JavaScript)](https://learn.microsoft.com/samples/azure-samples/mcp-container-ts/mcp-container-ts/)
-- [.NET OpenAI MCP agentas](https://learn.microsoft.com/samples/azure-samples/openai-mcp-agent-dotnet/openai-mcp-agent-dotnet/)
+- [Agentų kūrimas naudojant Model Context Protocol platformoje Azure](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
 
 ## Kas toliau
 
-Toliau: [Kaip pradėti dirbti su MCP klientais](../02-client/README.md)
+Toliau: [Darbo su MCP klientais pradžia](../02-client/README.md)
 
 ---
 
