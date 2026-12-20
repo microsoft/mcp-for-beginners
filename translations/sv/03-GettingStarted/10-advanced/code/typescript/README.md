@@ -1,191 +1,88 @@
-# Kör exempel
+# Hanterare för verktyg på låg nivå
 
-## Installera beroenden
+Den här lektionen riktar sig till [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Kör en lokal server med ett typat verktygsregister och lågnivåhanterare för begäranden.
+
+## Vad du lär dig
+
+Lista verktyg och validera deras argument innan en hanterare anropas.
+
+## Förkunskaper
+
+Använd Node.js 26.14.0 LTS och modulärt SDK 2.4.0. Det här exemplet behåller ett typat
+verktygsregister och installerar lågnivåhanterare för strängmetoder för `tools/list`
+och `tools/call` via `McpServer.server`. Zod validerar argument innan
+callbackarna körs; SDK:t lägger till det moderna kuvertet för begäranden och svar.
+Läs den [avancerade serverlektionen](../../README.md) först.
+
+## Installera, bygg och kör
+
+Från den här katalogen:
 
 ```sh
-npm install
-```
-
-## Bygg det
-
-```sh
+npm ci
 npm run build
-```
-
-## Kör det
-
-```sh
 npm start
 ```
 
-Du bör se texten:
+Servern skriver startdiagnostik till stderr och väntar på JSON-RPC på
+stdin. Tystnad på stdout är inte ett fel. Stoppa den med **Ctrl+C**.
 
-```text
-Registering tools...
-Starting server...
-```
-
-Bra, det betyder att det startar upp korrekt.
-
-## Testa servern
-
-Testa funktionerna med följande kommando:
+## Testa
 
 ```sh
-npx @modelcontextprotocol/inspector node build/app.js
+npm test
 ```
 
-Detta bör starta webbgränssnittet för inspektionsverktyget.
+Testet bygger exemplet, kontrollerar aritmetik-callbackar och JSON-scheman,
+och anropar båda verktygen via den officiella SDK-klienten, låst till `2026-07-28`.
 
-### Testa i CLI-läge
+Med Inspector 2.18.0:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-Du bör se följande output:
+Listan innehåller `add` och `subtract`, som båda kräver numeriska `a` och `b`.
+Anropet returnerar ett textresultat som innehåller callbackens svar `3`.
+Verktygsresultatet innehåller även de angivna argumenten; använd icke-känsliga
+värden när du provar exemplet.
 
-```json
-{
-  "tools": [
-    {
-      "name": "add",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    },
-    {
-      "name": "subtract",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    }
-  ]
-}
-```
+Använd `--tool-name add2` för att prova ett okänt verktyg, eller `--tool-arg a=1 c=2`
+för att utelämna obligatoriska `b`. Inspector kan avvisa okända namn före dispatch;
+ett direkt anrop når serverns `isError: true` resultat. Ogiltiga
+argument returnerar ett verktygsfel med Zod-diagnostiken, inte ett lyckat
+aritmetikresultat.
 
-Kör ett verktyg:
+Se [den delade protokolltestsviten](../../../tests/javascript/README.md) för
+kontroller av råa protokollmeddelanden och Inspector-reservlösningen från officiell källa när ett register
+inte innehåller den låsta versionen.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
+## Felsökning
 
-Du bör se ett svar som liknar:
+Om ett kommando inte hittar en byggd fil eller ett paket kör du `npm ci` och
+`npm run build` i den här katalogen innan du försöker igen.
 
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Tool add called with arguments: {\"a\":1,\"b\":2}, result: {\"content\":[{\"type\":\"text\",\"text\":\"3\"}]}"
-    }
-  ]
-```
+## Kontrollera din förståelse
 
-Prova att testa ett verktyg som inte finns, som "add2", med detta kommando:
+Vad händer när en anropare utelämnar ett obligatoriskt argument? Validatorn rapporterar
+ett verktygsfel i stället för att returnera ett aritmetikresultat.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add2 --tool-arg a=1 --tool-arg b=2
-```
+## Sammanfattning
 
-Du bör nu se detta meddelande som visar att din validering fungerar:
+Registret beskriver verktyg och validerar deras argument före dispatch.
 
-```text
-{
-  "content": [],
-  "error": {
-    "code": "tool_not_found",
-    "message": "Tool add2 not found."
-  }
-```
+## Nästa steg
 
-Prova också att skicka in en parameter `c` som bör avvisas av schemat, så här:
-
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg c=2
-```
-
-Du bör nu se felet "ogiltiga argument":
-
-```text
-{
-  "content": [],
-  "error": {
-    "code": "invalid_arguments",
-    "message": "Invalid arguments for tool add: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"b\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
-  }
-}
-```
+Gå tillbaka till den [avancerade serverlektionen](../../README.md).
 
 ---
 
-**Ansvarsfriskrivning**:  
-Detta dokument har översatts med hjälp av AI-översättningstjänsten [Co-op Translator](https://github.com/Azure/co-op-translator). Även om vi strävar efter noggrannhet, bör det noteras att automatiska översättningar kan innehålla fel eller felaktigheter. Det ursprungliga dokumentet på dess originalspråk bör betraktas som den auktoritativa källan. För kritisk information rekommenderas professionell mänsklig översättning. Vi ansvarar inte för eventuella missförstånd eller feltolkningar som uppstår vid användning av denna översättning.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Ansvarsfriskrivning**:
+Detta dokument har översatts med hjälp av AI-översättningstjänsten [Co-op Translator](https://github.com/Azure/co-op-translator). Även om vi strävar efter noggrannhet, var vänlig notera att automatiska översättningar kan innehålla fel eller brister. Det ursprungliga dokumentet på dess modersmål bör betraktas som den auktoritativa källan. För kritisk information rekommenderas professionell mänsklig översättning. Vi ansvarar inte för några missförstånd eller feltolkningar som uppstår till följd av användningen av denna översättning.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

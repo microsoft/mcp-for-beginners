@@ -1,850 +1,314 @@
 # ชุมชนและการมีส่วนร่วม
 
-[![วิธีการมีส่วนร่วมกับ MCP: เครื่องมือ เอกสาร โค้ด และอื่นๆ](../../../translated_images/th/07.1179f6de46ff196e.webp)](https://youtu.be/v1pvCYAWpRE)
+บทเรียนนี้อ้างอิง [ข้อกำหนด MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-_(คลิกที่ภาพด้านบนเพื่อดูวิดีโอของบทเรียนนี้)_
+**ระดับ:** ระดับกลาง **เวลาที่ใช้โดยประมาณ:** 20–40 นาที ไม่รวมเวลาเตรียมการ
+แบบฝึกปฏิบัติ [CSV](samples/python/README.md) ใช้เวลาโดยประมาณ
+45–90 นาที ไม่รวมเวลาเตรียมการ
+
+**ก่อนเริ่มต้น:** ทำ [หัวข้อขั้นสูงของโมดูล 05](../05-AdvancedTopics/README.md),
+ให้ครบ หรือทบทวนบทเรียนตามความจำเป็น คุณควรทราบวิธีที่ไคลเอ็นต์ MCP เรียกใช้เครื่องมือของ
+เซิร์ฟเวอร์ และอ่านฟังก์ชัน Python กับ JSON ได้อย่างคล่องแคล่ว สำหรับ
+แบบฝึกปฏิบัติเสริม คุณต้องมีเทอร์มินัลและ Python ด้วย README ตัวอย่าง
+มีคำแนะนำการตั้งค่าให้
+
+[![วิธีมีส่วนร่วมกับ MCP: เครื่องมือ เอกสาร โค้ด และอื่น ๆ](../../../translated_images/th/07.1179f6de46ff196e.webp)](https://youtu.be/v1pvCYAWpRE)
+
+เลือกรูปภาพเพื่อรับชมบทเรียน ใช้ซอร์สเวอร์ชันที่ระบุด้านล่างเมื่อ
+วิดีโอแสดงไวยากรณ์ SDK หรือขั้นตอนการมีส่วนร่วมแบบเก่า
 
 ## ภาพรวม
 
-บทเรียนนี้มุ่งเน้นที่วิธีการมีส่วนร่วมกับชุมชน MCP การมีส่วนร่วมในระบบนิเวศของ MCP และการปฏิบัติตามแนวทางที่ดีที่สุดสำหรับการพัฒนาร่วมกัน การเข้าใจวิธีการเข้าร่วมในโครงการ MCP แบบโอเพนซอร์สเป็นสิ่งสำคัญสำหรับผู้ที่ต้องการมีบทบาทในการกำหนดอนาคตของเทคโนโลยีนี้
+มีส่วนร่วมกับ Model Context Protocol (MCP) ผ่านเอกสาร รายงานปัญหา
+ชุดพัฒนาซอฟต์แวร์ (SDK) การแก้ไข และ
+เซิร์ฟเวอร์ที่ดูแลแยกกัน บทเรียนนี้ผสานคำแนะนำจากชุมชนเข้ากับเครื่องมือที่เรียกใช้ได้จริงสำหรับ
+ค่าที่คั่นด้วยจุลภาค (CSV), รูปแบบข้อความสำหรับข้อมูลแบบตาราง
+
+SDK คือไลบรารีที่ช่วยให้คุณนำโปรโตคอลไปใช้ ตัวอย่างนี้ใช้
+Python SDK `mcp==2.3.0` และ CPython `3.13.17`เวอร์ชันแพ็กเกจและ
+รุ่นของโปรโตคอลเป็นตัวระบุคนละอย่างกัน
 
 ## วัตถุประสงค์การเรียนรู้
 
-เมื่อจบบทเรียนนี้ คุณจะสามารถ:
+เมื่อจบบทเรียนนี้ คุณจะสามารถทำสิ่งต่อไปนี้ได้:
 
-- เข้าใจโครงสร้างของชุมชนและระบบนิเวศ MCP
-- มีส่วนร่วมอย่างมีประสิทธิภาพในฟอรั่มและการอภิปรายของชุมชน MCP
-- มีส่วนร่วมในแหล่งโค้ดโอเพนซอร์ส MCP
-- สร้างและแบ่งปันเครื่องมือและเซิร์ฟเวอร์ MCP ที่ปรับแต่งเอง
-- ปฏิบัติตามแนวทางที่ดีที่สุดสำหรับการพัฒนาและการร่วมมือใน MCP
-- ค้นพบทรัพยากรและเฟรมเวิร์กของชุมชนสำหรับการพัฒนา MCP
+- ค้นหาชุมชนและช่องทางการมีส่วนร่วมของ MCP ที่เหมาะสม
+- แยกแยะการเปลี่ยนแปลงข้อกำหนดออกจากการมีส่วนร่วมเกี่ยวกับ SDK และเซิร์ฟเวอร์
+- เรียกใช้และสำรวจเครื่องมือ MCP ที่กำหนดเอง
+- เตรียมการมีส่วนร่วมที่มุ่งเน้น พร้อมหลักฐานที่ทำซ้ำได้
+- อธิบายวิธีแชร์เซิร์ฟเวอร์โดยไม่สร้าง API ของแพ็กเกจระดับโปรโตคอลขึ้นเอง
 
 ## ระบบนิเวศชุมชน MCP
 
-ระบบนิเวศของ MCP ประกอบด้วยองค์ประกอบและผู้มีส่วนร่วมหลายฝ่ายที่ทำงานร่วมกันเพื่อพัฒนาโปรโตคอลให้ก้าวหน้า
+ผู้ดูแลโปรโตคอล ผู้ดูแล SDK ผู้เขียนเซิร์ฟเวอร์ ผู้ให้บริการการผสานรวม
+และผู้ใช้มีส่วนร่วมในคลังโค้ดคนละแห่ง เริ่มจาก
+คู่มือการมีส่วนร่วมของโครงการ แทนที่จะคิดว่าทุกแห่งใช้กระบวนการเดียวกัน
+รายงาน **ปัญหา** อธิบายปัญหาหรือข้อเสนอ ส่วน **คำขอผสานโค้ด (PR)** เสนอ
+การเปลี่ยนแปลงที่เฉพาะเจาะจงให้ผู้อื่นตรวจสอบ เซิร์ฟเวอร์เปิดให้ใช้งานการดำเนินการที่เรียกว่า
+**เครื่องมือ**, และไคลเอ็นต์ร้องขอการดำเนินการเหล่านั้นแทนโฮสต์ของตน
 
-### องค์ประกอบสำคัญของชุมชน
-
-1. **ผู้ดูแลโปรโตคอลหลัก**: องค์กร GitHub อย่างเป็นทางการของ [Model Context Protocol](https://github.com/modelcontextprotocol) ดูแลสเปค MCP หลักและการใช้งานอ้างอิง
-2. **นักพัฒนาเครื่องมือ**: บุคคลและทีมที่สร้างเครื่องมือและเซิร์ฟเวอร์ MCP
-3. **ผู้ให้บริการบูรณาการ**: บริษัทที่ผสานรวม MCP ในผลิตภัณฑ์และบริการของตน
-4. **ผู้ใช้งานปลายทาง**: นักพัฒนาและองค์กรที่ใช้ MCP ในแอปพลิเคชันของตน
-5. **ผู้มีส่วนร่วม**: สมาชิกในชุมชนที่มีส่วนร่วมโค้ด เอกสาร หรือทรัพยากรอื่นๆ
-
-### ทรัพยากรของชุมชน
-
-#### ช่องทางอย่างเป็นทางการ
+### ช่องทางและแหล่งข้อมูลอย่างเป็นทางการ
 
 - [องค์กร MCP บน GitHub](https://github.com/modelcontextprotocol)
 - [เอกสาร MCP](https://modelcontextprotocol.io/)
-- [สเปค MCP](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [GitHub Discussions](https://github.com/orgs/modelcontextprotocol/discussions)
-- [ที่เก็บตัวอย่าง & เซิร์ฟเวอร์ MCP](https://github.com/modelcontextprotocol/servers)
-
-#### ทรัพยากรที่ขับเคลื่อนโดยชุมชน
-
-- [MCP Clients](https://modelcontextprotocol.io/clients) - รายชื่อลูกค้าที่รองรับการบูรณาการ MCP
-- [เซิร์ฟเวอร์ MCP ของชุมชน](https://github.com/modelcontextprotocol/servers?tab=readme-ov-file#-community-servers) - รายชื่อเซิร์ฟเวอร์ MCP ที่ชุมชนพัฒนาอย่างเพิ่มขึ้น
-- [Awesome MCP Servers](https://github.com/wong2/awesome-mcp-servers) - รายการคัดสรรเซิร์ฟเวอร์ MCP
-- [PulseMCP](https://www.pulsemcp.com/) - ศูนย์และจดหมายข่าวชุมชนสำหรับค้นหาทรัพยากร MCP
-- [Remote OpenClaw](https://www.remoteopenclaw.com/) - ไดเรกทอรีเซิร์ฟเวอร์ MCP, ทักษะเอเจนต์, และปลั๊กอินที่ค้นหาได้ฟรี
-- [Discord Server](https://discord.gg/jHEGxQu2a5) - ติดต่อกับนักพัฒนา MCP
-- การใช้งาน SDK ตามภาษาต่างๆ
-- บทความบล็อกและคู่มือสอน
-
-## การมีส่วนร่วมใน MCP
-
-### ประเภทของการมีส่วนร่วม
-
-ระบบนิเวศ MCP ยอมรับการมีส่วนร่วมหลายประเภท:
-
-1. **การมีส่วนร่วมด้วยโค้ด**:
-   - การปรับปรุงโปรโตคอลหลัก
-   - แก้ไขบั๊ก
-   - การใช้งานเครื่องมือและเซิร์ฟเวอร์
-   - ไลบรารีไคลเอนต์/เซิร์ฟเวอร์ในภาษาต่างๆ
-
-2. **เอกสาร**:
-   - ปรับปรุงเอกสารที่มีอยู่
-   - สร้างบทเรียนและคู่มือ
-   - แปลเอกสาร
-   - สร้างตัวอย่างและแอปพลิเคชันตัวอย่าง
-
-3. **สนับสนุนชุมชน**:
-   - ตอบคำถามในฟอรั่มและการอภิปราย
-   - ทดสอบและรายงานปัญหา
-   - จัดกิจกรรมของชุมชน
-   - ช่วยแนะนำผู้มีส่วนร่วมใหม่
-
-### กระบวนการมีส่วนร่วม: โปรโตคอลหลัก
-
-เพื่อมีส่วนร่วมในโปรโตคอล MCP หลักหรือการใช้งานอย่างเป็นทางการ ให้ปฏิบัติตามหลักการจาก [แนวทางการมีส่วนร่วมอย่างเป็นทางการ](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/CONTRIBUTING.md):
-
-1. **ความเรียบง่ายและมินิมอล**: สเปค MCP ตั้งมาตรฐานสูงในการเพิ่มแนวคิดใหม่ การเพิ่มสิ่งต่างๆ ในสเปคง่ายกว่าการลบออก
-
-2. **แนวทางที่เป็นรูปธรรม**: การเปลี่ยนแปลงสเปคควรอิงจากความท้าทายในการใช้งานจริง ไม่ใช่แนวคิดคาดเดา
-
-3. **ขั้นตอนของข้อเสนอ**:
-   - กำหนด: สำรวจปัญหาและยืนยันว่าผู้ใช้ MCP คนอื่นเผชิญปัญหาเดียวกัน
-   - ต้นแบบ: สร้างตัวอย่างแก้ปัญหาและแสดงการใช้งานจริง
-   - เขียน: ตามต้นแบบ เขียนข้อเสนอเป็นสเปค
-
-### การตั้งค่าสภาพแวดล้อมการพัฒนา
-
-```bash
-# โฟร์กที่เก็บข้อมูล
-git clone https://github.com/YOUR-USERNAME/modelcontextprotocol.git
-cd modelcontextprotocol
-
-# ติดตั้ง dependencies
-npm install
-
-# สำหรับการเปลี่ยนแปลงสคีมา ให้ตรวจสอบและสร้าง schema.json:
-npm run check:schema:ts
-npm run generate:schema
-
-# สำหรับการเปลี่ยนแปลงเอกสาร
-npm run check:docs
-npm run format
-
-# ดูตัวอย่างเอกสารบนเครื่องท้องถิ่น (ไม่บังคับ):
-npm run serve:docs
-```
-
-### ตัวอย่าง: การมีส่วนร่วมด้วยการแก้บั๊ก
-
-```javascript
-// โค้ดต้นฉบับที่มีบั๊กใน typescript-sdk
-export function validateResource(resource: unknown): resource is MCPResource {
-  if (!resource || typeof resource !== 'object') {
-    return false;
-  }
-  
-  // บั๊ก: ขาดการตรวจสอบคุณสมบัติ
-  // การใช้งานปัจจุบัน:
-  const hasName = 'name' in resource;
-  const hasSchema = 'schema' in resource;
-  
-  return hasName && hasSchema;
-}
-
-// การแก้ไขในการมีส่วนร่วม
-export function validateResource(resource: unknown): resource is MCPResource {
-  if (!resource || typeof resource !== 'object') {
-    return false;
-  }
-  
-  // การตรวจสอบที่ได้รับการปรับปรุง
-  const hasName = 'name' in resource && typeof (resource as MCPResource).name === 'string';
-  const hasSchema = 'schema' in resource && typeof (resource as MCPResource).schema === 'object';
-  const hasDescription = !('description' in resource) || typeof (resource as MCPResource).description === 'string';
-  
-  return hasName && hasSchema && hasDescription;
-}
-```
-
-### ตัวอย่าง: การมีส่วนร่วมด้วยการเพิ่มเครื่องมือใหม่ในไลบรารีมาตรฐาน
-
-```python
-# ตัวอย่างการมีส่วนร่วม: เครื่องมือประมวลผลข้อมูล CSV สำหรับไลบรารีมาตรฐาน MCP
-
-from mcp_tools import Tool, ToolRequest, ToolResponse, ToolExecutionException
-import pandas as pd
-import io
-import json
-from typing import Dict, Any, List, Optional
-
-class CsvProcessingTool(Tool):
-    """
-    Tool for processing and analyzing CSV data.
-    
-    This tool allows models to extract information from CSV files,
-    run basic analysis, and convert data between formats.
-    """
-    
-    def get_name(self):
-        return "csvProcessor"
-        
-    def get_description(self):
-        return "Processes and analyzes CSV data"
-    
-    def get_schema(self):
-        return {
-            "type": "object",
-            "properties": {
-                "csvData": {
-                    "type": "string", 
-                    "description": "CSV data as a string"
-                },
-                "csvUrl": {
-                    "type": "string",
-                    "description": "URL to a CSV file (alternative to csvData)"
-                },
-                "operation": {
-                    "type": "string",
-                    "enum": ["summary", "filter", "transform", "convert"],
-                    "description": "Operation to perform on the CSV data"
-                },
-                "filterColumn": {
-                    "type": "string",
-                    "description": "Column to filter by (for filter operation)"
-                },
-                "filterValue": {
-                    "type": "string",
-                    "description": "Value to filter for (for filter operation)"
-                },
-                "outputFormat": {
-                    "type": "string",
-                    "enum": ["json", "csv", "markdown"],
-                    "default": "json",
-                    "description": "Output format for the processed data"
-                }
-            },
-            "oneOf": [
-                {"required": ["csvData", "operation"]},
-                {"required": ["csvUrl", "operation"]}
-            ]
-        }
-    
-    async def execute_async(self, request: ToolRequest) -> ToolResponse:
-        try:
-            # ดึงพารามิเตอร์
-            operation = request.parameters.get("operation")
-            output_format = request.parameters.get("outputFormat", "json")
-            
-            # รับข้อมูล CSV จากข้อมูลโดยตรงหรือ URL
-            df = await self._get_dataframe(request)
-            
-            # ประมวลผลตามการดำเนินการที่ร้องขอ
-            result = {}
-            
-            if operation == "summary":
-                result = self._generate_summary(df)
-            elif operation == "filter":
-                column = request.parameters.get("filterColumn")
-                value = request.parameters.get("filterValue")
-                if not column:
-                    raise ToolExecutionException("filterColumn is required for filter operation")
-                result = self._filter_data(df, column, value)
-            elif operation == "transform":
-                result = self._transform_data(df, request.parameters)
-            elif operation == "convert":
-                result = self._convert_format(df, output_format)
-            else:
-                raise ToolExecutionException(f"Unknown operation: {operation}")
-            
-            return ToolResponse(result=result)
-        
-        except Exception as e:
-            raise ToolExecutionException(f"CSV processing failed: {str(e)}")
-    
-    async def _get_dataframe(self, request: ToolRequest) -> pd.DataFrame:
-        """Gets a pandas DataFrame from either CSV data or URL"""
-        if "csvData" in request.parameters:
-            csv_data = request.parameters.get("csvData")
-            return pd.read_csv(io.StringIO(csv_data))
-        elif "csvUrl" in request.parameters:
-            csv_url = request.parameters.get("csvUrl")
-            return pd.read_csv(csv_url)
-        else:
-            raise ToolExecutionException("Either csvData or csvUrl must be provided")
-    
-    def _generate_summary(self, df: pd.DataFrame) -> Dict[str, Any]:
-        """Generates a summary of the CSV data"""
-        return {
-            "columns": df.columns.tolist(),
-            "rowCount": len(df),
-            "columnCount": len(df.columns),
-            "numericColumns": df.select_dtypes(include=['number']).columns.tolist(),
-            "categoricalColumns": df.select_dtypes(include=['object']).columns.tolist(),
-            "sampleRows": json.loads(df.head(5).to_json(orient="records")),
-            "statistics": json.loads(df.describe().to_json())
-        }
-    
-    def _filter_data(self, df: pd.DataFrame, column: str, value: str) -> Dict[str, Any]:
-        """Filters the DataFrame by a column value"""
-        if column not in df.columns:
-            raise ToolExecutionException(f"Column '{column}' not found")
-            
-        filtered_df = df[df[column].astype(str).str.contains(value)]
-        
-        return {
-            "originalRowCount": len(df),
-            "filteredRowCount": len(filtered_df),
-            "data": json.loads(filtered_df.to_json(orient="records"))
-        }
-    
-    def _transform_data(self, df: pd.DataFrame, params: Dict[str, Any]) -> Dict[str, Any]:
-        """Transforms the data based on parameters"""
-        # การดำเนินการจะรวมถึงการแปลงข้อมูลต่างๆ
-        return {
-            "status": "success",
-            "message": "Transformation applied"
-        }
-    
-    def _convert_format(self, df: pd.DataFrame, format: str) -> Dict[str, Any]:
-        """Converts the DataFrame to different formats"""
-        if format == "json":
-            return {
-                "data": json.loads(df.to_json(orient="records")),
-                "format": "json"
-            }
-        elif format == "csv":
-            return {
-                "data": df.to_csv(index=False),
-                "format": "csv"
-            }
-        elif format == "markdown":
-            return {
-                "data": df.to_markdown(),
-                "format": "markdown"
-            }
-        else:
-            raise ToolExecutionException(f"Unsupported output format: {format}")
-```
-
-### แนวทางการมีส่วนร่วม
-
-เพื่อการมีส่วนร่วมที่ประสบผลสำเร็จในโครงการ MCP:
-
-1. **เริ่มจากเล็กๆ**: เริ่มด้วยเอกสาร การแก้ไขบั๊ก หรือการปรับปรุงเล็กน้อย
-2. **ปฏิบัติตามคู่มือสไตล์**: ปฏิบัติตามรูปแบบการเขียนโค้ดและคอนเวนชันของโครงการ
-3. **เขียนเทสต์**: รวมถึง unit tests สำหรับโค้ดของคุณ
-4. **บันทึกงานของคุณ**: เพิ่มเอกสารที่ชัดเจนสำหรับฟีเจอร์หรือการเปลี่ยนแปลงใหม่
-5. **ส่ง PR ที่เน้นประเด็นเดียว**: รักษา PR ให้มุ่งเน้นที่ปัญหาหรือฟีเจอร์เดียว
-6. **ตอบรับข้อเสนอแนะ**: ตอบกลับอย่างมีประสิทธิภาพต่อความคิดเห็นเกี่ยวกับการมีส่วนร่วมของคุณ
-
-### ขั้นตอนตัวอย่างสำหรับการมีส่วนร่วม
-
-```bash
-# โคลนรีโพซิทอรี
-git clone https://github.com/modelcontextprotocol/typescript-sdk.git
-cd typescript-sdk
-
-# สร้างสาขาใหม่สำหรับการมีส่วนร่วมของคุณ
-git checkout -b feature/my-contribution
-
-# ทำการเปลี่ยนแปลงของคุณ
-# ...
-
-# รันการทดสอบเพื่อให้แน่ใจว่าการเปลี่ยนแปลงของคุณจะไม่ทำลายฟังก์ชันการทำงานที่มีอยู่
-npm test
-
-# คอมมิตการเปลี่ยนแปลงของคุณพร้อมข้อความที่อธิบาย
-git commit -am "Fix validation in resource handler"
-
-# ดันสาขาของคุณไปยังฟอร์กของคุณ
-git push origin feature/my-contribution
-
-# สร้างคำขอดึงจากสาขาของคุณไปยังรีโพซิทอรีหลัก
-# จากนั้นมีส่วนร่วมกับข้อเสนอแนะและปรับปรุง PR ของคุณตามที่จำเป็น
-```
-
-## การสร้างและแบ่งปันเซิร์ฟเวอร์ MCP
-
-หนึ่งในวิธีที่มีคุณค่าในการมีส่วนร่วมในระบบนิเวศ MCP คือการสร้างและแบ่งปันเซิร์ฟเวอร์ MCP ที่ปรับแต่งเอง ชุมชนได้พัฒนาเซิร์ฟเวอร์หลายร้อยตัวสำหรับบริการและกรณีการใช้งานต่างๆ
-
-### เฟรมเวิร์กการพัฒนาเซิร์ฟเวอร์ MCP
-
-มีเฟรมเวิร์กหลายตัวเพื่อช่วยให้ง่ายขึ้นในการพัฒนาเซิร์ฟเวอร์ MCP:
-
-1. **SDK อย่างเป็นทางการ** (ตรวจสอบ
-    [เอกสาร SDK](https://modelcontextprotocol.io/docs/sdk) สำหรับ
-    การสนับสนุนเวอร์ชันโปรโตคอลของแต่ละ SDK):
-   - [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
-   - [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
-   - [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
-   - [Go SDK](https://github.com/modelcontextprotocol/go-sdk)
-   - [Java SDK](https://github.com/modelcontextprotocol/java-sdk)
-   - [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk)
-   - [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk)
-   - [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk)
-
-2. **เฟรมเวิร์กของชุมชน**:
-   - [MCP-Framework](https://mcp-framework.com/) - สร้างเซิร์ฟเวอร์ MCP อย่างสง่างามและรวดเร็วใน TypeScript
-   - [MCP Declarative Java SDK](https://github.com/codeboyzhou/mcp-declarative-java-sdk) - เซิร์ฟเวอร์ MCP ที่ขับเคลื่อนด้วยการใส่คำอธิบายใน Java
-   - [Quarkus MCP Server SDK](https://github.com/quarkiverse/quarkus-mcp-server) - เฟรมเวิร์ก Java สำหรับเซิร์ฟเวอร์ MCP
-   - [Next.js MCP Server Template](https://github.com/vercel-labs/mcp-for-next.js) - โปรเจกต์เริ่มต้น Next.js สำหรับเซิร์ฟเวอร์ MCP
-
-### การพัฒนาเครื่องมือที่แชร์ได้
-
-#### ตัวอย่าง .NET: การสร้างแพ็กเกจเครื่องมือที่แชร์ได้
-
-```csharp
-// Create a new .NET library project
-// dotnet new classlib -n McpFinanceTools
-
-using Microsoft.Mcp.Tools;
-using System.Threading.Tasks;
-using System.Net.Http;
-using System.Text.Json;
-
-namespace McpFinanceTools
-{
-    // Stock quote tool
-    public class StockQuoteTool : IMcpTool
-    {
-        private readonly HttpClient _httpClient;
-        
-        public StockQuoteTool(HttpClient httpClient = null)
-        {
-            _httpClient = httpClient ?? new HttpClient();
-        }
-        
-        public string Name => "stockQuote";
-        public string Description => "Gets current stock quotes for specified symbols";
-        
-        public object GetSchema()
-        {
-            return new {
-                type = "object",
-                properties = new {
-                    symbol = new { 
-                        type = "string",
-                        description = "Stock symbol (e.g., MSFT, AAPL)" 
-                    },
-                    includeHistory = new { 
-                        type = "boolean",
-                        description = "Whether to include historical data",
-                        default = false
-                    }
-                },
-                required = new[] { "symbol" }
-            };
-        }
-        
-        public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-        {
-            // Extract parameters
-            string symbol = request.Parameters.GetProperty("symbol").GetString();
-            bool includeHistory = false;
-            
-            if (request.Parameters.TryGetProperty("includeHistory", out var historyProp))
-            {
-                includeHistory = historyProp.GetBoolean();
-            }
-            
-            // Call external API (example)
-            var quoteResult = await GetStockQuoteAsync(symbol);
-            
-            // Add historical data if requested
-            if (includeHistory)
-            {
-                var historyData = await GetStockHistoryAsync(symbol);
-                quoteResult.Add("history", historyData);
-            }
-            
-            // Return formatted result
-            return new ToolResponse {
-                Result = JsonSerializer.SerializeToElement(quoteResult)
-            };
-        }
-        
-        private async Task<Dictionary<string, object>> GetStockQuoteAsync(string symbol)
-        {
-            // Implementation would call a real stock API
-            // This is a simplified example
-            return new Dictionary<string, object>
-            {
-                ["symbol"] = symbol,
-                ["price"] = 123.45,
-                ["change"] = 2.5,
-                ["percentChange"] = 1.2,
-                ["lastUpdated"] = DateTime.UtcNow
-            };
-        }
-        
-        private async Task<object> GetStockHistoryAsync(string symbol)
-        {
-            // Implementation would get historical data
-            // Simplified example
-            return new[]
-            {
-                new { date = DateTime.Now.AddDays(-7).Date, price = 120.25 },
-                new { date = DateTime.Now.AddDays(-6).Date, price = 122.50 },
-                new { date = DateTime.Now.AddDays(-5).Date, price = 121.75 }
-                // More historical data...
-            };
-        }
-    }
-}
-
-// Create package and publish to NuGet
-// dotnet pack -c Release
-// dotnet nuget push bin/Release/McpFinanceTools.1.0.0.nupkg -s https://api.nuget.org/v3/index.json -k YOUR_API_KEY
-```
-
-#### ตัวอย่าง Java: การสร้างแพ็กเกจ Maven สำหรับเครื่องมือ
-
-```java
-// การตั้งค่า pom.xml สำหรับแพ็กเกจเครื่องมือ MCP ที่แชร์ได้
-<!-- 
-<project>
-    <groupId>com.example</groupId>
-    <artifactId>mcp-weather-tools</artifactId>
-    <version>1.0.0</version>
-    
-    <dependencies>
-        <dependency>
-            <groupId>com.mcp</groupId>
-            <artifactId>mcp-server</artifactId>
-            <version>1.0.0</version>
-        </dependency>
-    </dependencies>
-    
-    <distributionManagement>
-        <repository>
-            <id>github</id>
-            <name>GitHub Packages</name>
-            <url>https://maven.pkg.github.com/username/mcp-weather-tools</url>
-        </repository>
-    </distributionManagement>
-</project>
--->
-
-package com.example.mcp.weather;
-
-import com.mcp.tools.Tool;
-import com.mcp.tools.ToolRequest;
-import com.mcp.tools.ToolResponse;
-import com.mcp.tools.ToolExecutionException;
-
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.net.URI;
-import java.util.HashMap;
-import java.util.Map;
-
-public class WeatherForecastTool implements Tool {
-    private final HttpClient httpClient;
-    private final String apiKey;
-    
-    public WeatherForecastTool(String apiKey) {
-        this.httpClient = HttpClient.newHttpClient();
-        this.apiKey = apiKey;
-    }
-    
-    @Override
-    public String getName() {
-        return "weatherForecast";
-    }
-    
-    @Override
-    public String getDescription() {
-        return "Gets weather forecast for a specified location";
-    }
-    
-    @Override
-    public Object getSchema() {
-        Map<String, Object> schema = new HashMap<>();
-        // การกำหนดสคีมา...
-        return schema;
-    }
-    
-    @Override
-    public ToolResponse execute(ToolRequest request) {
-        try {
-            String location = request.getParameters().get("location").asText();
-            int days = request.getParameters().has("days") ? 
-                request.getParameters().get("days").asInt() : 3;
-            
-            // เรียกใช้งาน API พยากรณ์อากาศ
-            Map<String, Object> forecast = getForecast(location, days);
-            
-            // สร้างการตอบสนอง
-            return new ToolResponse.Builder()
-                .setResult(forecast)
-                .build();
-        } catch (Exception ex) {
-            throw new ToolExecutionException("Weather forecast failed: " + ex.getMessage(), ex);
-        }
-    }
-    
-    private Map<String, Object> getForecast(String location, int days) {
-        // การใช้งานจริงจะเรียก API พยากรณ์อากาศ
-        // ตัวอย่างที่เรียบง่าย
-        Map<String, Object> result = new HashMap<>();
-        // เพิ่มข้อมูลพยากรณ์...
-        return result;
-    }
-}
-
-// สร้างและเผยแพร่โดยใช้ Maven
-// mvn clean package
-// mvn deploy
-```
-
-#### ตัวอย่าง Python: การเผยแพร่แพ็กเกจ PyPI
-
-```python
-# โครงสร้างไดเรกทอรีสำหรับแพ็กเกจ PyPI:
-# mcp_nlp_tools/
-# ├── LICENSE
-# ├── README.md
-# ├── setup.py
-# ├── mcp_nlp_tools/
-# │   ├── __init__.py
-# │   ├── sentiment_tool.py
-# │   └── translation_tool.py
-
-# ตัวอย่าง setup.py
-"""
-from setuptools import setup, find_packages
-
-setup(
-    name="mcp_nlp_tools",
-    version="0.1.0",
-    packages=find_packages(),
-    install_requires=[
-        "mcp_server>=1.0.0",
-        "transformers>=4.0.0",
-        "torch>=1.8.0"
-    ],
-    author="Your Name",
-    author_email="your.email@example.com",
-    description="MCP tools for natural language processing tasks",
-    long_description=open("README.md").read(),
-    long_description_content_type="text/markdown",
-    url="https://github.com/username/mcp_nlp_tools",
-    classifiers=[
-        "Programming Language :: Python :: 3",
-        "License :: OSI Approved :: MIT License",
-        "Operating System :: OS Independent",
-    ],
-    python_requires=">=3.8",
-)
-"""
-
-# ตัวอย่างการใช้งานเครื่องมือ NLP (sentiment_tool.py)
-from mcp_tools import Tool, ToolRequest, ToolResponse, ToolExecutionException
-from transformers import pipeline
-import torch
-
-class SentimentAnalysisTool(Tool):
-    """MCP tool for sentiment analysis of text"""
-    
-    def __init__(self, model_name="distilbert-base-uncased-finetuned-sst-2-english"):
-        # โหลดโมเดลการวิเคราะห์อารมณ์
-        self.sentiment_analyzer = pipeline("sentiment-analysis", model=model_name)
-    
-    def get_name(self):
-        return "sentimentAnalysis"
-        
-    def get_description(self):
-        return "Analyzes the sentiment of text, classifying it as positive or negative"
-    
-    def get_schema(self):
-        return {
-            "type": "object",
-            "properties": {
-                "text": {
-                    "type": "string", 
-                    "description": "The text to analyze for sentiment"
-                },
-                "includeScore": {
-                    "type": "boolean",
-                    "description": "Whether to include confidence scores",
-                    "default": True
-                }
-            },
-            "required": ["text"]
-        }
-    
-    async def execute_async(self, request: ToolRequest) -> ToolResponse:
-        try:
-            # ดึงพารามิเตอร์
-            text = request.parameters.get("text")
-            include_score = request.parameters.get("includeScore", True)
-            
-            # วิเคราะห์อารมณ์
-            sentiment_result = self.sentiment_analyzer(text)[0]
-            
-            # จัดรูปแบบผลลัพธ์
-            result = {
-                "sentiment": sentiment_result["label"],
-                "text": text
-            }
-            
-            if include_score:
-                result["score"] = sentiment_result["score"]
-            
-            # คืนค่าผลลัพธ์
-            return ToolResponse(result=result)
-            
-        except Exception as e:
-            raise ToolExecutionException(f"Sentiment analysis failed: {str(e)}")
-
-# เพื่อเผยแพร่:
-# python setup.py sdist bdist_wheel
-# python -m twine upload dist/*
-```
-
-### การแบ่งปันแนวปฏิบัติที่ดีที่สุด
-
-เมื่อแบ่งปันเครื่องมือ MCP กับชุมชน:
-
-1. **เอกสารสมบูรณ์**:
-   - บันทึกวัตถุประสงค์ การใช้งาน และตัวอย่าง
-   - อธิบายพารามิเตอร์และค่าที่ส่งคืน
-   - บันทึกการพึ่งพาภายนอกใดๆ
-
-2. **การจัดการข้อผิดพลาด**:
-   - ใช้งานการจัดการข้อผิดพลาดที่มั่นคง
-   - ให้ข้อความข้อผิดพลาดที่เป็นประโยชน์
-   - รับมือกรณีพิเศษอย่างเหมาะสม
-
-3. **การพิจารณาด้านประสิทธิภาพ**:
-   - ปรับแต่งให้ทั้งความเร็วและการใช้ทรัพยากรดีขึ้น
-   - ใช้ caching เมื่อเหมาะสม
-   - คำนึงถึงความสามารถในการขยายตัว
-
-4. **ความปลอดภัย**:
-   - ใช้ API keys และการยืนยันตัวตนที่ปลอดภัย
-   - ตรวจสอบและทำความสะอาดข้อมูลที่รับเข้า
-   - ใช้งาน rate limiting สำหรับการเรียก API ภายนอก
-
-5. **การทดสอบ**:
-   - รวมความครอบคลุมของการทดสอบอย่างละเอียด
-   - ทดสอบกับชนิดข้อมูลเข้าและกรณีพิเศษต่างๆ
-   - บันทึกขั้นตอนการทดสอบ
-
-## การร่วมมือในชุมชนและแนวทางที่ดีที่สุด
-
-การร่วมมืออย่างมีประสิทธิภาพเป็นกุญแจสำคัญสู่ระบบนิเวศ MCP ที่เจริญรุ่งเรือง
-
-### ช่องทางการสื่อสาร
-
-- ปัญหาและการอภิปรายบน GitHub
-- ชุมชนเทคโนโลยี Microsoft
-- ช่องทาง Discord และ Slack
-- Stack Overflow (แท็ก: `model-context-protocol` หรือ `mcp`)
-
-### การตรวจสอบโค้ด
-
-เมื่อทำการตรวจสอบการมีส่วนร่วมของ MCP:
-
-1. **ความชัดเจน**: โค้ดชัดเจนและมีเอกสารครบถ้วนหรือไม่?
-2. **ความถูกต้อง**: โค้ดทำงานตามที่คาดไว้หรือไม่?
-3. **ความสอดคล้อง**: โค้ดปฏิบัติตามคอนเวนชันของโครงการหรือไม่?
-4. **ความสมบูรณ์**: มีเทสต์และเอกสารครบถ้วนหรือไม่?
-5. **ความปลอดภัย**: มีประเด็นความปลอดภัยใดๆ หรือไม่?
-
-### ความเข้ากันได้ของเวอร์ชัน
-
-เมื่อพัฒนาสำหรับ MCP:
-
-1. **การกำหนดเวอร์ชันโปรโตคอล**: ปฏิบัติตามเวอร์ชันโปรโตคอล MCP ที่เครื่องมือของคุณรองรับ
-2. **ความเข้ากันได้กับไคลเอนต์**: พิจารณาความเข้ากันได้ย้อนหลัง
-3. **ความเข้ากันได้กับเซิร์ฟเวอร์**: ปฏิบัติตามแนวทางการใช้งานเซิร์ฟเวอร์
-4. **การเปลี่ยนแปลงที่ทำให้ผิดหลัง**: บันทึกการเปลี่ยนแปลงที่ทำให้ผิดหลังอย่างชัดเจน
-
-## ตัวอย่างโครงการชุมชน: MCP Tool Registry
-
-การมีส่วนร่วมที่สำคัญของชุมชนอาจเป็นการพัฒนารายการเครื่องมือ MCP สาธารณะ
-
-```python
-# ตัวอย่างสคีมาสำหรับ API ลงทะเบียนเครื่องมือชุมชน
-
-from fastapi import FastAPI, HTTPException, Depends
-from pydantic import BaseModel, Field, HttpUrl
-from typing import List, Optional
-import datetime
-import uuid
-
-# แบบจำลองสำหรับทะเบียนเครื่องมือ
-class ToolSchema(BaseModel):
-    """JSON Schema for a tool"""
-    type: str
-    properties: dict
-    required: List[str] = []
-
-class ToolRegistration(BaseModel):
-    """Information for registering a tool"""
-    name: str = Field(..., description="Unique name for the tool")
-    description: str = Field(..., description="Description of what the tool does")
-    version: str = Field(..., description="Semantic version of the tool")
-    schema: ToolSchema = Field(..., description="JSON Schema for tool parameters")
-    author: str = Field(..., description="Author of the tool")
-    repository: Optional[HttpUrl] = Field(None, description="Repository URL")
-    documentation: Optional[HttpUrl] = Field(None, description="Documentation URL")
-    package: Optional[HttpUrl] = Field(None, description="Package URL")
-    tags: List[str] = Field(default_factory=list, description="Tags for categorization")
-    examples: List[dict] = Field(default_factory=list, description="Example usage")
-
-class Tool(ToolRegistration):
-    """Tool with registry metadata"""
-    id: uuid.UUID = Field(default_factory=uuid.uuid4)
-    created_at: datetime.datetime = Field(default_factory=datetime.datetime.now)
-    updated_at: datetime.datetime = Field(default_factory=datetime.datetime.now)
-    downloads: int = Field(default=0)
-    rating: float = Field(default=0.0)
-    ratings_count: int = Field(default=0)
-
-# แอปพลิเคชัน FastAPI สำหรับทะเบียน
-app = FastAPI(title="MCP Tool Registry")
-
-# ฐานข้อมูลในหน่วยความจำสำหรับตัวอย่างนี้
-tools_db = {}
-
-@app.post("/tools", response_model=Tool)
-async def register_tool(tool: ToolRegistration):
-    """Register a new tool in the registry"""
-    if tool.name in tools_db:
-        raise HTTPException(status_code=400, detail=f"Tool '{tool.name}' already exists")
-    
-    new_tool = Tool(**tool.dict())
-    tools_db[tool.name] = new_tool
-    return new_tool
-
-@app.get("/tools", response_model=List[Tool])
-async def list_tools(tag: Optional[str] = None):
-    """List all registered tools, optionally filtered by tag"""
-    if tag:
-        return [tool for tool in tools_db.values() if tag in tool.tags]
-    return list(tools_db.values())
-
-@app.get("/tools/{tool_name}", response_model=Tool)
-async def get_tool(tool_name: str):
-    """Get information about a specific tool"""
-    if tool_name not in tools_db:
-        raise HTTPException(status_code=404, detail=f"Tool '{tool_name}' not found")
-    return tools_db[tool_name]
-
-@app.delete("/tools/{tool_name}")
-async def delete_tool(tool_name: str):
-    """Delete a tool from the registry"""
-    if tool_name not in tools_db:
-        raise HTTPException(status_code=404, detail=f"Tool '{tool_name}' not found")
-    del tools_db[tool_name]
-    return {"message": f"Tool '{tool_name}' deleted"}
-```
-
-## ประเด็นสำคัญที่ควรจดจำ
-
-- ชุมชน MCP มีความหลากหลายและต้อนรับการมีส่วนร่วมหลายประเภท
-- การมีส่วนร่วมกับ MCP สามารถเป็นได้ตั้งแต่การปรับปรุงโปรโตคอลหลักจนถึงเครื่องมือที่ปรับแต่งเอง
-- การปฏิบัติตามแนวทางการมีส่วนร่วมช่วยเพิ่มโอกาสในการยอมรับ PR ของคุณ
-- การสร้างและแบ่งปันเครื่องมือ MCP เป็นวิธีที่มีคุณค่าในการส่งเสริมระบบนิเวศ
-- การร่วมมือของชุมชนเป็นสิ่งจำเป็นสำหรับการเติบโตและพัฒนา MCP
-
-## แบบฝึกหัด
-
-1. ระบุพื้นที่ในระบบนิเวศ MCP ที่คุณสามารถมีส่วนร่วมตามทักษะและความสนใจของคุณ
-2. Fork ที่เก็บ MCP และตั้งค่าสภาพแวดล้อมการพัฒนาในเครื่องของคุณ
-3. สร้างการปรับปรุงเล็กๆ การแก้ไขบั๊ก หรือเครื่องมือที่เป็นประโยชน์ต่อชุมชน
-4. บันทึกการมีส่วนร่วมของคุณด้วยการทดสอบและเอกสารที่เหมาะสม
-5. ส่งคำร้อง pull request ไปยังที่เก็บที่เหมาะสม
-
-## ทรัพยากรเพิ่มเติม
-
-- [โครงการชุมชน MCP](https://github.com/topics/model-context-protocol)
-
----
-
-## ต่อไปคือ
-
-ถัดไป: [บทเรียนจากการนำไปใช้ในระยะแรก](../07-LessonsfromEarlyAdoption/README.md)
+- [ข้อกำหนด MCP](https://modelcontextprotocol.io/specification/2026-07-28/)
+- [ช่องทางสื่อสาร MCP](https://modelcontextprotocol.io/community/communication)
+- [กลุ่มทำงานและกลุ่มผู้สนใจ](https://modelcontextprotocol.io/community/working-interest-groups)
+- [เซิร์ฟเวอร์อ้างอิง](https://github.com/modelcontextprotocol/servers)
+- [ภาพรวม SDK อย่างเป็นทางการ](https://modelcontextprotocol.io/docs/sdk)
+- [MCP Registry](https://modelcontextprotocol.io/registry/about)
+
+### แหล่งข้อมูลจากชุมชน
+
+ไดเรกทอรีที่ชุมชนดูแล เช่น
+[Awesome MCP Servers](https://github.com/wong2/awesome-mcp-servers) และ
+[PulseMCP](https://www.pulsemcp.com/) ช่วยให้คุณค้นหาโครงการต่าง ๆ ได้ แต่สิ่งเหล่านี้ไม่ใช่
+หลักฐานว่าเซิร์ฟเวอร์ปลอดภัย ได้รับการดูแล หรือเข้ากันได้กับโฮสต์ของคุณ
+ตรวจสอบซอร์ส ประวัติการเผยแพร่ สิทธิ์ที่ร้องขอ และหลักฐานการทดสอบ
+ใช้หน้าการสื่อสารอย่างเป็นทางการเพื่อค้นหาช่องทางสนทนาปัจจุบัน
+แทนการพึ่งพาคำเชิญหรือแท็กที่ไม่ได้รับการยืนยัน
+
+## การมีส่วนร่วมกับ MCP
+
+### เลือกประเภทการมีส่วนร่วมให้เหมาะสม
+
+ส **คีมา** อธิบายโครงสร้างของข้อมูล ส่วน **การทดสอบการถดถอย** จะตรวจจับ
+ปัญหาที่เคยพบก่อนหน้านี้เมื่อปัญหานั้นเกิดขึ้นอีก
+
+| ประเภทการมีส่วนร่วม | หลักฐานที่ควรแนบ |
+| --- | --- |
+| ข้อกำหนดหรือสคีมา | ปัญหา รุ่น การหารือของกลุ่ม ต้นแบบ |
+| แก้ไขข้อบกพร่องของ SDK | รุ่นที่แน่ชัด ขั้นตอนการทำซ้ำ การทดสอบการถดถอยที่ล้มเหลว |
+| เอกสาร | การแก้ไขที่มีแหล่งอ้างอิง ลิงก์ ตัวอย่างที่เรียกใช้ได้ |
+| เครื่องมือหรือเซิร์ฟเวอร์ใหม่ | เวอร์ชัน สคีมา ข้อจำกัด การทดสอบ การติดตั้ง |
+| การสนับสนุนชุมชน | รายละเอียดการทำซ้ำที่ไม่มีข้อมูลส่วนตัว |
+
+ใช้คู่มือการมีส่วนร่วมในข้อกำหนดสำหรับการเปลี่ยนแปลงโปรโตคอล และใช้ระบบติดตามปัญหาของ
+SDK ที่ได้รับผลกระทบสำหรับข้อบกพร่องของ SDK รวมถึงคู่มือของคลังเอกสาร
+สำหรับการแก้ไขเอกสาร เซิร์ฟเวอร์ใหม่สามารถอยู่ในคลังโค้ดของตนเองได้
+
+การมีส่วนร่วมที่มีคุณค่าอื่น ๆ ได้แก่ การจัดทำเอกสาร การคัดกรองปัญหา การทดสอบ การให้คำปรึกษา และการปรับปรุงการเข้าถึง
+ปฏิบัติตามจรรยาบรรณ ข้อกำหนดด้านใบอนุญาตและการมีส่วนร่วมของแต่ละคลังโค้ด
+รวมถึงนโยบายการเปิดเผยการใช้ AI ช่วยเหลือ
+
+### กระบวนการมีส่วนร่วมในข้อกำหนด
+
+คู่มือ [การมีส่วนร่วมอย่างเป็นทางการ](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/CONTRIBUTING.md)
+กำหนดให้มีหลักฐานการนำไปใช้ที่เป็นรูปธรรม และให้ส่งข้อเสนอผ่านกระบวนการ
+[ข้อเสนอเพื่อปรับปรุงข้อกำหนด (SEP) กระบวนการ](https://modelcontextprotocol.io/community/sep-guidelines).
+หารือข้อเสนอกับกลุ่มทำงานที่เกี่ยวข้องก่อนร่าง และ
+ขอผู้สนับสนุนก่อนทำเครื่องหมายคำขอผสานโค้ด SEP ว่าพร้อมตรวจสอบ
+
+ณ วันที่ตรวจสอบ มีเพียงสมาชิกขององค์กร `modelcontextprotocol` GitHub
+เท่านั้นที่เปิดคำขอผสานโค้ดไปยังคลังข้อกำหนดได้
+ผู้ที่ไม่ใช่สมาชิกควรใช้เทมเพลตปัญหาหรือกลุ่มทำงานเพื่อเสนอให้พิจารณาการเปลี่ยนแปลง
+ข้อจำกัดนี้ไม่ได้ใช้กับ SDK หรือคลังเซิร์ฟเวอร์อิสระทั้งหมด
+โปรดอ่านคู่มือของแต่ละแห่ง
+
+### ตั้งค่าคลังเป้าหมาย
+
+สำหรับงานด้านข้อกำหนด ให้ทำตาม
+[คำแนะนำการตั้งค่า](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/CONTRIBUTING.md#getting-started).
+ใช้ `.nvmrc` (เวอร์ชัน Node) และ (เวอร์ชันของการพึ่งพาที่ระบุใน lockfile)ไม่ใช่
+ข้อกำหนดรันไทม์ของ SDK อื่นที่ไม่เกี่ยวข้อง ชื่อสคริปต์ด้านล่างตรวจสอบกับ
+[`package.json` ที่ `a9a4523`](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/a9a45238191648195b4ebff61afe88d9dfdc0a8b/package.json):
+
+| งาน | สคริปต์ต้นทาง |
+| --- | --- |
+| ตรวจสอบซอร์สสคีมา TypeScript | `npm run check:schema:ts` |
+| สร้างอาร์ติแฟกต์สคีมาใหม่ | `npm run generate:schema` |
+| ตรวจสอบเอกสาร | `npm run check:docs` |
+| จัดรูปแบบซอร์สและเอกสาร | `npm run format` |
+| ดูตัวอย่างเอกสาร | `npm run serve:docs` |
+
+แบบฝึก CSV ในเครื่องไม่ได้เรียกใช้คำสั่งต้นทางเหล่านี้ บางคำสั่งต้องใช้
+เชลล์ที่เข้ากันได้กับ POSIX เช่น Bash โปรดดูคู่มือต้นทางสำหรับ
+สภาพแวดล้อมของคุณ อย่าแก้ไขอาร์ติแฟกต์สคีมาที่สร้างขึ้นโดยอัตโนมัติด้วยตนเอง
+
+## แบบฝึกการมีส่วนร่วม: เซิร์ฟเวอร์ CSV ในเครื่อง
+
+เครื่องมือ MCP คือการดำเนินการที่เซิร์ฟเวอร์เปิดให้ใช้งาน ไม่ใช่คลาสย่อยจาก
+“ไลบรารีมาตรฐาน” ที่กำหนดโดยโปรโตคอล ตัวอย่างนี้จัดทำขึ้นสำหรับหลักสูตร โดยใช้
+API ของ Python SDK อย่างเป็นทางการ ได้แก่ `MCPServer` และ `@mcp.tool()` API
+
+เปิด [ตัวอย่างที่เรียกใช้ได้และคำแนะนำการตั้งค่า](samples/python/README.md).
+แบบฝึกนี้เป็นทางเลือก: คุณสามารถอ่านคำแนะนำการมีส่วนร่วมและไปต่อ
+ยังโมดูล 07 ได้โดยไม่ต้องติดตั้งสิ่งใด ตัวอย่างนี้สื่อสารผ่านอินพุต
+และเอาต์พุตมาตรฐาน (stdio), ช่องทางสื่อสารระหว่างกระบวนการภายในเครื่อง
+ซอร์สโค้ดฉบับสมบูรณ์มีดังนี้:
+
+- [เซิร์ฟเวอร์](../../../06-CommunityContributions/samples/python/csv_server.py): สรุป CSV กรองแถวด้วย
+  สตริงย่อยตามตัวอักษร หรือแปลงแถวเป็นระเบียนที่เข้ากันได้กับ JSON
+- [ไคลเอ็นต์](../../../06-CommunityContributions/samples/python/client.py): เปิดใช้งานเซิร์ฟเวอร์ผ่าน stdio ส่งคำขอ
+  เพื่อค้นหา แสดงรายการเครื่องมือ และทดลองการดำเนินการแต่ละแบบ
+- [การทดสอบ](../../../06-CommunityContributions/samples/python/test_csv_server.py): ตรวจสอบการทำงานของ CSV อินพุตที่มีขอบเขต
+  อินพุตที่มีขอบเขต ความล้มเหลวที่มองเห็นได้ และคำขอโปรโตคอลจริง
+
+แบบฝึกนี้รับเฉพาะข้อความ CSV ไม่ดึงข้อมูลจาก URL ไม่อ่านไฟล์ในเครื่อง
+ไม่โหลดโมเดล และไม่ต้องใช้ pandas อินพุตจำกัดไว้ที่ UTF-8 ขนาด 16,384 ไบต์
+(การเข้ารหัสอักขระ)ไม่เกิน 100 แถวข้อมูล และ 32 คอลัมน์ โดยจะปฏิเสธ
+ส่วนหัวที่ซ้ำหรือว่าง และแถวที่มีจำนวนคอลัมน์ไม่ตรงกัน ค่า CSV ยังคงเป็น
+สตริง การแปลงไม่อนุมานชนิด
+ตัวเลข ไม่เรียกใช้สูตร และไม่แก้ไขไฟล์
+
+### มีส่วนร่วมด้วยการแก้ไขข้อบกพร่อง
+
+สมมติว่าตัวกรอง CSV จัดการค่าค้นหาของผู้ใช้เป็นนิพจน์ทั่วไปอย่างไม่ถูกต้อง
+ค่าตามตัวอักษร `.` จึงอาจจับคู่ได้เกือบทุกแถว แทนที่จะจับคู่เพียง
+จุด ตัวอย่างนี้ใช้
+[`test_literal_filter`](../../../06-CommunityContributions/samples/python/test_csv_server.py) เพื่อแสดงพฤติกรรมที่ต้องการด้วยการเรียกใช้เครื่องมือจริง นี่เป็นแบบฝึกของหลักสูตร ไม่ใช่คำกล่าวอ้าง
+ว่ามีข้อบกพร่องดังกล่าวใน SDK อย่างเป็นทางการ
+ที่มีข้อบกพร่องนี้
+
+สำหรับการมีส่วนร่วมในโครงการที่มีอยู่:
+
+1. ทำซ้ำพฤติกรรมที่รายงานโดยใช้รุ่นที่แน่ชัด
+2. เพิ่มการทดสอบการถดถอยแบบเจาะจงที่ล้มเหลวก่อนแก้ไข
+3. แก้ไขให้น้อยที่สุดและเรียกใช้การตรวจสอบตามที่โครงการกำหนด
+4. อธิบายสาเหตุ พฤติกรรมที่คาดหวัง และผลที่สังเกตได้ใน PR
+
+### ขยายเครื่องมือ
+
+เลือกการปรับปรุงอย่างหนึ่ง เช่น การเลือกบางคอลัมน์ กำหนดสัญญา
+อินพุต/และเอาต์พุต รักษาข้อจำกัดเดิม ปฏิเสธคอลัมน์ที่ไม่รู้จัก
+และเพิ่มการทดสอบไคลเอ็นต์จริงก่อนเปลี่ยนการนำไปใช้ อย่าส่งข้อความ
+ว่าสำเร็จสำหรับการดำเนินการที่ยังไม่ได้ทำ
+
+เซิร์ฟเวอร์มีการสรุป กรอง และแปลงข้อมูลอยู่แล้ว การดำเนินการแปลง
+ไม่ได้ประกาศให้ใช้งานโดยตั้งใจ การเพิ่มการดำเนินการนี้เป็นงานต่อยอด
+ไม่ใช่เส้นทางที่ยังไม่เสร็จซึ่งซ่อนอยู่หลังการตอบกลับว่าสำเร็จ
+
+### ทำความเข้าใจพฤติกรรมปัจจุบันของโปรโตคอล
+
+MCP `2026-07-28` ส่งข้อมูลเวอร์ชัน ข้อมูลระบุตัวตน และความสามารถไปกับแต่ละคำขอ
+ไม่ได้ใช้ขั้นตอนจับมือเพื่อเริ่มต้นหรือ ID เซสชัน MCP ดูข้อมูลได้ที่
+[การกำหนดเวอร์ชันและความเข้ากันได้](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning).
+
+ไคลเอ็นต์ตัวอย่างส่งคำขอ `server/discover` เพื่อสอบถามเซิร์ฟเวอร์ว่ารองรับโปรโตคอล
+เวอร์ชันและความสามารถใดบ้าง โดยจะตรวจสอบการตอบกลับและเลือก
+รุ่นเป้าหมาย มิฉะนั้น ไคลเอ็นต์ Python ที่ตรึงเวอร์ชันไว้อาจใช้ผลการค้นพบ
+ที่สร้างขึ้นในเครื่องได้ ดังนั้นคำขอที่ชัดเจนนี้จึงตรวจสอบเซิร์ฟเวอร์จริง จากนั้น
+จะแสดงรายการเครื่องมือและเรียกใช้ผ่าน stdio จริง
+
+SDK สร้างและตรวจสอบสคีมาอินพุตของเครื่องมือ (ซึ่งเป็นคำอธิบายของ
+อาร์กิวเมนต์ที่ยอมรับ) จากลายเซ็นฟังก์ชันที่มีการระบุชนิด อย่างไรก็ตาม
+การตรวจสอบของแอปพลิเคชันยังคงบังคับใช้ขีดจำกัดจำนวนไบต์ UTF-8 และจำนวนแถว
+CSV ที่ไม่ถูกต้องจะแสดงผลเครื่องมือเป็นข้อผิดพลาด ไม่ใช่ข้อมูลที่แต่งขึ้นหรือการตอบกลับว่างที่ระบุว่าสำเร็จ
+การทดสอบยังตรวจสอบการปฏิเสธรุ่นโปรโตคอลที่ไม่รองรับด้วย
+
+## การสร้างและแชร์เซิร์ฟเวอร์ MCP
+
+### ใช้ SDK อย่างเป็นทางการ
+
+ภาพรวม [SDK](https://modelcontextprotocol.io/docs/sdk) มีลิงก์ไปยังการนำไปใช้ในภาษาต่าง ๆ
+และระดับการรองรับ สำหรับภาษาอื่น ให้เริ่มจาก
+ตัวอย่างและไฟล์รายการแพ็กเกจปัจจุบัน แทนการแปลชื่อคลาส Python
+เป็น API ที่คาดเดาขึ้นเอง
+
+ตัวอย่างที่เรียกใช้ได้ในโมดูลนี้ใช้ Python สำหรับภาษาอื่น
+ให้ทำตามคู่มือการมีส่วนร่วมของ SDK นั้น และตรวจสอบรุ่นที่เลือกก่อนเผยแพร่
+
+### แชร์โค้ดและคำแนะนำการติดตั้ง
+
+แชร์คลังเซิร์ฟเวอร์ที่มีใบอนุญาต การพึ่งพาที่ตรึงเวอร์ชันไว้
+ซอร์สที่เรียกใช้ได้ การทดสอบ และ README ระบุทรานสปอร์ต โปรโตคอล
+รุ่น การรองรับอินพุต/และเอาต์พุต กรณีข้อผิดพลาด สิทธิ์ และข้อจำกัดด้านทรัพยากร
+แยกให้ชัดระหว่างกระบวนการ stdio ในเครื่องกับบริการระยะไกล
+
+หากแจกจ่ายแพ็กเกจ Python ให้ทำตาม
+[คู่มือผู้ใช้ Python Packaging](https://packaging.python.org/en/latest/tutorials/packaging-projects/).
+ใช้ `pyproject.toml` เวิร์กโฟลว์ปัจจุบันและทดสอบการติดตั้ง
+อาร์ติแฟกต์ที่สร้างขึ้นในสภาพแวดล้อมสะอาด อย่าคิดว่าการนำเข้า
+`mcp_tools` หรือ `mcp_server` แพ็กเกจที่ไม่มีอยู่จริงจะทำให้ใช้ MCP SDK ได้ SDK อย่างเป็นทางการ
+ที่ใช้เป็นการพึ่งพาในตัวอย่างนี้คือ `mcp`.
+
+แบบฝึกนี้ไม่ได้เผยแพร่แพ็กเกจ ส่งรายการไปยังรีจิสทรี หรือปรับใช้
+บริการระยะไกล การเผยแพร่ต้องมีชื่อแพ็กเกจ ข้อมูลรับรอง
+และการตรวจทานการเผยแพร่ของคุณเอง อย่าใส่ข้อมูลรับรองไว้ในซอร์สหรือบันทึก
+
+### ใช้ MCP Registry ที่มีอยู่
+
+MCP Registry [อย่างเป็นทางการ](https://modelcontextprotocol.io/registry/about)
+มีบริการค้นพบข้อมูลเมตาของเซิร์ฟเวอร์อยู่แล้ว โดยชี้ไปยังแพ็กเกจหรือเซิร์ฟเวอร์ระยะไกล
+ไม่ใช่โฮสต์แพ็กเกจหรือรีจิสทรีของการเรียกใช้เครื่องมือแต่ละรายการ
+ขณะนี้มีเอกสารระบุว่าอยู่ในช่วงพรีวิว ดังนั้นให้ตรวจสอบสคีมาปัจจุบันและ
+[คู่มือการเผยแพร่](https://modelcontextprotocol.io/registry/quickstart)
+ก่อนส่งข้อมูลเมตา
+
+สำหรับโครงการชุมชน ลองพิจารณาปรับปรุงเอกสารหรือสร้าง
+ไดเรกทอรีแบบอ่านอย่างเดียวที่ใช้ API ตามเอกสาร อย่าสับสนระหว่าง
+ตัวอย่าง CRUD ในหน่วยความจำกับรีจิสทรีสำหรับใช้งานจริง การเผยแพร่และการลบต้องมี
+การยืนยันตัวตน การอนุญาต พื้นที่จัดเก็บถาวร มาตรการควบคุมการใช้งานในทางที่ผิด และ
+ผู้รับผิดชอบการดำเนินงาน การมีรายการในรีจิสทรีไม่ได้ทดแทนการตรวจสอบเซิร์ฟเวอร์
+
+### แล็บ: การค้นพบไม่เท่ากับความน่าเชื่อถือ
+
+[การค้นพบไม่เท่ากับความน่าเชื่อถือ](discover-vs-trust/README.md) (45–60 นาที
+บวกกิจกรรมเสริมเลือกทำอีก 15 นาที) เปรียบเทียบรายการ Registry,
+Server Card `server/discover`และ `tools/list`ตรวจสอบข้อมูลในเครื่อง `server.json`
+เทียบกับสคีมาที่ตรึงเวอร์ชันไว้และข้อมูลเมตาแพ็กเกจ ตรึงคำจำกัดความเครื่องมือไว้เพื่อให้คำอธิบายที่เปลี่ยนไปต้องได้รับการอนุมัติใหม่ และแยกการค้นพบออกจาก
+สิทธิ์
+ส่วน [การเปรียบเทียบส่วนขยาย](discover-vs-trust/extensions-comparison.md)
+ระบุ Skills, Server Cards และ Events พร้อมระบุขั้นวงจรชีวิตที่เผยแพร่แล้ว
+ไม่มีการเผยแพร่ข้อมูลไปยังรีจิสทรีจริง
+
+## แนวปฏิบัติที่ดีในการทำงานร่วมกันและการแชร์
+
+เขียนคำขอผสานโค้ดให้เจาะจงและตอบรับการตรวจทานอย่างสร้างสรรค์ การตรวจทานที่มีประโยชน์จะตรวจสอบว่า:
+การตรวจสอบมีดังนี้:
+
+- **ความชัดเจน:** ผู้ร่วมโครงการคนอื่นติดตั้งและทำความเข้าใจตัวอย่างได้หรือไม่?
+- **ความถูกต้อง:** การทดสอบครอบคลุมพฤติกรรมโปรโตคอลจริงและเส้นทางความล้มเหลวหรือไม่?
+- **ความเข้ากันได้:** ระบุ SDK รันไทม์ และรุ่นโปรโตคอลไว้อย่างชัดเจนหรือไม่?
+- **สิทธิ์:** ระบุการเข้าถึงข้อมูล การเรียกภายนอก และผลข้างเคียงไว้อย่างชัดเจนหรือไม่?
+- **ความครบถ้วน:** มีการบันทึกการพึ่งพา ข้อจำกัด และคำสั่งไว้หรือไม่?
+
+รายงานข้อกังวลด้านความปลอดภัยเป็นการส่วนตัวตาม
+นโยบายความปลอดภัยของโครงการเป้าหมาย อย่าใส่รายละเอียดที่ยังไม่เปิดเผย โทเค็น ข้อมูล CSV ส่วนตัว หรือ
+บันทึกการทำซ้ำที่ละเอียดอ่อนลงในปัญหาหรือ PR สาธารณะ
+
+## ประเด็นสำคัญ
+
+- เลือกคลังโค้ดให้ถูกต้องและทำตามกระบวนการมีส่วนร่วมปัจจุบันของคลังนั้น
+- ใช้ API ของ SDK อย่างเป็นทางการ และระบุให้ชัดว่าตัวอย่างของหลักสูตรเป็นตัวอย่างที่จัดทำขึ้น
+- ทดสอบทั้งการดำเนินการที่สำเร็จและความล้มเหลวผ่านทรานสปอร์ตจริง
+- แชร์หลักฐานที่ทำซ้ำได้ ไม่ใช่คำกล่าวอ้างว่าตัวอย่างที่ยังไม่ได้เรียกใช้ทำงานได้
+- แยกการแจกจ่ายแพ็กเกจ การค้นพบเซิร์ฟเวอร์ และการเรียกใช้เครื่องมือออกจากกัน
+
+## ตรวจสอบความเข้าใจ
+
+1. เซิร์ฟเวอร์ส่งแถวที่ไม่ถูกต้องกลับมาสำหรับตัวกรองแบบค่าตรงตัว คุณจะรายงาน
+   ปัญหานี้ที่ไหน และหลักฐานใดจะช่วยให้ผู้ดูแลทำซ้ำได้?
+2. เหตุใดการมีรายชื่ออยู่ในรีจิสทรีจึงไม่ใช่หลักฐานว่าเซิร์ฟเวอร์ปลอดภัยที่จะเรียกใช้?
+3. เหตุใดตัวอย่างจึงร้องขออย่างชัดเจน `server/discover`?
+
+<details>
+<summary>คำตอบที่แนะนำ</summary>
+
+1. ใช้เครื่องมือติดตามปัญหาของเซิร์ฟเวอร์นั้น แล้วระบุเวอร์ชันของเซิร์ฟเวอร์ ข้อมูลป้อนเข้าขนาดเล็กที่ไม่มีข้อมูลอ่อนไหว
+   ผลลัพธ์ที่คาดหวัง ผลลัพธ์ที่เกิดขึ้นจริง และขั้นตอนการทำซ้ำ
+2. รายการดังกล่าวเป็นเพียงคำอธิบายเซิร์ฟเวอร์ ไม่ได้ตรวจสอบโค้ด
+   สิทธิ์ การบำรุงรักษา หรือความเข้ากันได้ของเซิร์ฟเวอร์นั้นโดยอิสระ
+3. คำขอนี้ตรวจสอบเวอร์ชันและความสามารถที่เซิร์ฟเวอร์จริงประกาศไว้
+   แทนที่จะอาศัยผลการค้นพบที่ไคลเอนต์สร้างขึ้นในเครื่อง
+
+</details>
+
+เพื่อฝึกฝน ให้ลองทำ [แบบฝึกหัด CSV เสริม](samples/python/README.md)จากนั้น
+แล้วลองใช้ส่วนปรับปรุงใน [ขยายเครื่องมือ](#extend-the-tool).
+การเปลี่ยนแปลง โปรดปฏิบัติตามนโยบายการมีส่วนร่วมของโครงการเป้าหมาย
+
+## แหล่งข้อมูลเพิ่มเติม
+
+- [Python SDK `v2.3.0` ซอร์สโค้ด](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+- [คู่มือการมีส่วนร่วมใน Python SDK](https://github.com/modelcontextprotocol/python-sdk/blob/main/CONTRIBUTING.md)
+- [โปรเจกต์ชุมชน MCP](https://github.com/topics/model-context-protocol)
+
+## ขั้นต่อไป
+
+ก่อนหน้า: [หัวข้อขั้นสูง](../05-AdvancedTopics/README.md) |
+แบบฝึกหัดเสริม: [ตัวอย่าง CSV ในเครื่อง](samples/python/README.md) |
+ถัดไป: [บทเรียนจากการเริ่มนำไปใช้](../07-LessonsfromEarlyAdoption/README.md)
 
 ---
 

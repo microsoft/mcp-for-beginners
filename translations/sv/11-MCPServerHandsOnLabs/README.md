@@ -1,160 +1,82 @@
-# 🚀 MCP-server med PostgreSQL - Komplett lärandeguide
+# MCP-databas- och hämtningslabb
 
-## 🧠 Översikt över MCP-databasintegrationslärandevägen
+Den här lektionen riktar sig till [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Denna omfattande lärandeguide lär dig hur du bygger produktionsklara **Model Context Protocol (MCP) servrar** som integreras med databaser genom en praktisk implementering för detaljhandelns analys. Du lär dig företagsklassmönster inklusive **Row Level Security (RLS)**, **semantisk sökning**, **Azure AI-integration** och **flerhyresgästsdataåtkomst**.
+Den här valfria, avancerade inriktningen följer efter modul 10 och tillämpar tidigare MCP-koncept
+i ett detaljhandelsscenario. Bygg en skrivskyddad analysserver för detaljhandel med PostgreSQL,
+säkerhet på radnivå (RLS), och produkthämtning med Azure OpenAI i Microsoft
+Foundry. Använd **CPython 3.13.17**, **mcp 2.3.0**, och, om du vill,
+**MCP Inspector 2.18.0**.
+De [låsta beroendena](../../../11-MCPServerHandsOnLabs/solution/requirements.txt) och
+[den körbara lösningen](./solution/README.md) ingår i den här kursplanen.
+generering med hämtning som grund (RAG) använder hämtade data för att förankra en modells
+Ett anrop med flera tur- och returresor (MRTR) låter en server be en klient om
+saknade indata innan en åtgärd slutförs.
 
-Oavsett om du är backendutvecklare, AI-ingenjör eller dataarkitekt, erbjuder denna guide strukturerat lärande med verkliga exempel och praktiska övningar som går igenom följande MCP-server https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail.
+## Välj nästa labb
 
-## 🔗 Officiella MCP-resurser
+De här 13 labbarna använder en gemensam applikation; de är inte separata servrar. Räkna med
+45–90 minuter per labb, exklusive installation, nedladdningar och etablering av molntjänster.
+De tidiga labbarna förklarar utformningen; de senare bygger vidare på installationen och databasarbetet.
+Moln- och värdövningarna är valfria och kräver ytterligare tjänster.
+Det här utbildningsexemplet är ingen produktionscertifiering.
 
-- 📘 [MCP Dokumentation](https://modelcontextprotocol.io/) – Detaljerade handledningar och användarguider
-- 📜 [MCP Specifikation (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/) – Protokollarkitektur och tekniska referenser
-- 🧑‍💻 [MCP GitHub Repository](https://github.com/modelcontextprotocol) – Öppen källkod SDK:er, verktyg och kodexempel
-- 🌐 [MCP Community](https://github.com/orgs/modelcontextprotocol/discussions) – Delta i diskussioner och bidra till communityn
-- 🔒 [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) – Säkerhetsbästa praxis och riskminimeringar
+| Lektion | Fokus | Källa eller övning |
+| --- | --- | --- |
+| [00 Introduktion](./00-Introduction/README.md) | MCP-fördelar, detaljhandelskrav, arkitektur, företagsmönster, tekniker | Affärsnytta och förtroendegränser |
+| [01 Arkitektur](./01-Architecture/README.md) | Lager, stöd för flera klienter, anslutningspoolning, resurslivslängd, fel och avvägningar | `server.py`, `retail.py`, `schema.sql` |
+| [02 Säkerhet](./02-Security/README.md) | RLS, Azure-identitet, auktorisering, granskning, testning och hotrespons | Kontroller av identitet, transaktionslokal kontext, aktuell HTTP-auktoriseringsdesign |
+| [03 Installation](./03-Setup/README.md) | Verktyg, Azure-etablering, containrar, anslutning, felsökning, arbetsflöde | Börja med installation offline; valfria tjänster som styrs av operatören |
+| [04 Databas](./04-Database/README.md) | Detaljhandelsschema, pgvector, RLS, syntetiska data, prestanda, säkerhetskopiering och återställning | `schema.sql`, `seed.sql`, verifiering av den faktiska databasen |
+| [05 Server](./05-MCP-Server/README.md) | SDK-server, anslutningspoolning, introspektion, frågekörning, kontext, hälsa, lokal testning | Officiell `MCPServer`, identifiering, sammansättning med stdio |
+| [06 Verktyg](./06-Tools/README.md) | Validering, säkra frågor, introspektion, analys, fel, optimering | Fem routade verktyg och val av butik med MRTR |
+| [07 Sökning](./07-Semantic-Search/README.md) | Inbäddningar, pgvector, semantisk/hybridsökning, optimering, rekommendationer | Provideradapter, inläsning, rangordning och rekommendationsverktyg |
+| [08 Testning](./08-Testing/README.md) | Enhets-/och integrationstester, felsökning, realistisk belastning, övervakning, CI | SDK-/trådstester offline samt valfritt live-test av RLS |
+| [09 VS Code](./09-VS-Code/README.md) | Värdinställningar, chatt, felsökning, promptar, arbetsyta och flera servrar | Aktuell stdio-konfiguration och uttryckliga anropsargument |
+| [10 Driftsättning](./10-Deployment/README.md) | Container med flera byggsteg, Container Apps, nätverk, PostgreSQL HA, CI/CD, skalning, övervakning | Stdio-container och villkorad övning i fjärrdriftsättning; valfri [labb med två repliker](./10-Deployment/two-replicas/README.md) |
+| [11 Övervakning](./11-Monitoring/README.md) | Application Insights, loggar, mätvärden, aviseringar, instrumentpaneler, körhandböcker | Lokal telemetri och valfria övningar i molnövervakning |
+| [12 Bästa praxis](./12-Best-Practices/README.md) | Prestanda, härdning, skalning, drift, kostnad, community | Mätbart slutprojekt och godkännandekriterier för produktion |
 
+## Börja här
 
-## 🧭 MCP-databasintegrationslärandeväg
+**Föregående väg:** [modul 10](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
+Om du redan har motsvarande erfarenhet av att köra en MCP-server och klient,
+fortsätt med det här valfria steget. Det är användbart att känna till Python, en terminal, grundläggande
+SQL och miljövariabler.
+Läs [introduktionen](./00-Introduction/README.md), följ sedan labbarna
+i ordning. Börja med [offline-tester](./solution/README.md#run-without-external-services)
+innan du etablerar något. Python och nedladdning av beroenden krävs;
+Azure, PostgreSQL, Docker och VS Code behövs inte för offline-tester.
 
-### 📚 Komplett lärandestruktur för https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail
+Appen tillhandahåller namngivna, parameteriserade läsoperationer i stället för obegränsad
+SQL som modellen skriver. Lektionen om säkra frågor behandlar ändå introspektion och
+analys utan att antyda att ett filter för SQL-nyckelord utgör en säkerhetsgräns.
+Val av butik anges uttryckligen vid varje anrop; om ett val saknas används en
+begäran med flera tur- och returresor (MRTR), inte anslutningstillstånd.
 
-| Laboratorium | Ämne | Beskrivning | Länk |
-|--------|-------|-------------|------|
-| **Lab 1-3: Grunder** | | | |
-| 00 | [Introduktion till MCP-databasintegration](./00-Introduction/README.md) | Översikt av MCP med databasintegration och detaljhandelsanalysfall | [Börja här](./00-Introduction/README.md) |
-| 01 | [Kärnarkitekturkoncept](./01-Architecture/README.md) | Förståelse för MCP-serverarkitektur, databaslager och säkerhetsmönster | [Läs](./01-Architecture/README.md) |
-| 02 | [Säkerhet och flerhyresgästhantering](./02-Security/README.md) | Row Level Security, autentisering och flerhyresgästsdataåtkomst | [Läs](./02-Security/README.md) |
-| 03 | [Miljöinställning](./03-Setup/README.md) | Sätta upp utvecklingsmiljö, Docker, Azure-resurser | [Konfigurera](./03-Setup/README.md) |
-| **Lab 4-6: Bygga MCP-servern** | | | |
-| 04 | [Databasdesign och schema](./04-Database/README.md) | PostgreSQL-inställning, detaljhandelsschema och exempeldata | [Bygg](./04-Database/README.md) |
-| 05 | [MCP-serverimplementering](./05-MCP-Server/README.md) | Bygga FastMCP-servern med databasintegration | [Bygg](./05-MCP-Server/README.md) |
-| 06 | [Verktygsutveckling](./06-Tools/README.md) | Skapa databasfrågeverktyg och schemaintrång | [Bygg](./06-Tools/README.md) |
-| **Lab 7-9: Avancerade funktioner** | | | |
-| 07 | [Semantisk sökntegration](./07-Semantic-Search/README.md) | Implementera vektorinkapslingar med Azure OpenAI och pgvector | [Fördjupa](./07-Semantic-Search/README.md) |
-| 08 | [Testning och felsökning](./08-Testing/README.md) | Teststrategier, felsökningsverktyg och valideringsmetoder | [Testa](./08-Testing/README.md) |
-| 09 | [VS Code-integrering](./09-VS-Code/README.md) | Konfigurera VS Code MCP-integration och AI-chat-användning | [Integrera](./09-VS-Code/README.md) |
-| **Lab 10-12: Produktion och bästa praxis** | | | |
-| 10 | [Distribueringsstrategier](./10-Deployment/README.md) | Docker-distribution, Azure Container Apps och skalningsöverväganden | [Distribuera](./10-Deployment/README.md) |
-| 11 | [Övervakning och observation](./11-Monitoring/README.md) | Application Insights, loggning, prestandaövervakning | [Övervaka](./11-Monitoring/README.md) |
-| 12 | [Bästa praxis och optimering](./12-Best-Practices/README.md) | Prestandaoptimering, säkerhetshärdning och tips för produktion | [Optimera](./12-Best-Practices/README.md) |
+## Välj rätt kontroller
 
-### 💻 Vad du kommer att bygga
+Offline-testerna testar den **faktiska officiella SDK:n**, identifiering, JSON-RPC stdio,
+obligatorisk `resultType`, avvisning av versioner, alla fem verktyg, MRTR, argument
+validering, operatörsloggning till stderr och injicerade databas-/providergränser.
+De **bevisar** inte PostgreSQL RLS, pgvector-rangordningens kvalitet, Azure-identitet,
+tillgänglighet för Foundry-driftsättning, interoperabilitet med VS Code, containerbyggen,
+eller Azure-infrastruktur.
 
-I slutet av denna lärandeväg kommer du att ha byggt en komplett **Zava Retail Analytics MCP-server** med följande funktioner:
+Live-testet av databasen körs endast när `TEST_DATABASE_URL` identifierar en redan
+etablerad, ifylld och för ändamålet avsedd labbdatabas. Utan den inställningen
+hoppar pytest över live-testet; använd en riktig databas för att kontrollera RLS. Standardkommandot för tester
+distribuerar inte molnresurser, startar inte Docker och medför inga molnkostnader.
 
-- **Multitabells detaljhandelsdatabas** med kundorder, produkter och lager
-- **Row Level Security** för dataisolering baserad på butik
-- **Semantisk produktsökning** med Azure OpenAI-inkapslingar
-- **VS Code AI Chat-integration** för naturliga språkfrågor
-- **Produktionsklar distribution** med Docker och Azure
-- **Omfattande övervakning** med Application Insights
+## Officiella referenser
 
-## 🎯 Förkunskapskrav för lärande
+- [Ändringslogg för revisioner](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [Python SDK 2.3.0](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0)
+- [Auktorisering](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [Säkerhetsrekommendationer](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
+- [MCP-communityn](https://modelcontextprotocol.io/community/communication)
 
-För att få ut det mesta av denna lärandeväg bör du ha:
-
-- **Programmeringserfarenhet**: Bekantskap med Python (föredras) eller liknande språk
-- **Databaskunskap**: Grundläggande förståelse av SQL och relationsdatabaser
-- **API-koncept**: Förståelse för REST API:er och HTTP-koncept
-- **Utvecklingsverktyg**: Erfarenhet av kommandorad, Git och kodredigerare
-- **Molnbasics**: (Valfritt) Grundläggande kunskap om Azure eller liknande molnplattformar
-- **Docker-kunskap**: (Valfritt) Förståelse för containerisering
-
-### Krävda verktyg
-
-- **Docker Desktop** - För att köra PostgreSQL och MCP-servern
-- **Azure CLI** - För molnresursdistribution
-- **VS Code** - För utveckling och MCP-integrering
-- **Git** - För versionskontroll
-- **Python 3.8+** - För MCP-serverutveckling
-
-## 📚 Studieguides & resurser
-
-Denna lärandeväg inkluderar omfattande resurser för att hjälpa dig navigera effektivt:
-
-### Studieguides
-
-Varje labb inkluderar:
-- **Klara lärandemål** - Vad du kommer att uppnå
-- **Steg-för-steg-instruktioner** - Detaljerade implementeringsguider
-- **Kodexempel** - Fungerande provexempel med förklaringar
-- **Övningar** - Praktiska övningar
-- **Felsökningsguider** - Vanliga problem och lösningar
-- **Ytterligare resurser** - Vidare läsning och utforskning
-
-### Förkunskapskontroll
-
-Innan varje labb hittar du:
-- **Nödvändig kunskap** - Vad du bör veta i förväg
-- **Miljövalidering** - Hur du verifierar din miljö
-- **Tidsuppskattningar** - Förväntad tid för slutförande
-- **Läranderesultat** - Vad du kommer att kunna efter slutförande
-
-### Rekommenderade lärandevägar
-
-Välj din väg beroende på din erfarenhetsnivå:
-
-#### 🟢 **Nybörjarväg** (Ny till MCP)
-1. Se till att du först har genomfört 0-10 av [MCP för nybörjare](https://aka.ms/mcp-for-beginners)
-2. Slutför labbar 00-03 för att förstärka dina grundläggande kunskaper
-3. Följ labbar 04-06 för praktisk byggande
-4. Prova labbar 07-09 för praktisk användning
-
-#### 🟡 **Mellanväg** (Viss MCP-erfarenhet)
-1. Granska labbar 00-01 för databasspecifika koncept
-2. Fokusera på labbar 02-06 för implementering
-3. Fördjupa dig i labbar 07-12 för avancerade funktioner
-
-#### 🔴 **Avancerad väg** (Erfaren med MCP)
-1. Skumma igenom labbar 00-03 för kontext
-2. Fokusera på labbar 04-09 för databasintegration
-3. Koncentrera dig på labbar 10-12 för produktionsdistribution
-
-## 🛠️ Hur du använder denna lärandeväg effektivt
-
-### Sekventiellt lärande (Rekommenderat)
-
-Arbeta igenom labbar i ordning för en heltäckande förståelse:
-
-1. **Läs översikten** - Förstå vad du kommer att lära dig
-2. **Kontrollera förkunskaper** - Säkerställ att du har nödvändig kunskap
-3. **Följ steg-för-steg-guider** - Implementera medan du lär dig
-4. **Slutför övningar** - Förstärk din förståelse
-5. **Granska viktiga slutsatser** - Förankra läranderesultaten
-
-### Målstyrt lärande
-
-Om du behöver specifika färdigheter:
-
-- **Databasintegration**: Fokusera på labbar 04-06
-- **Säkerhetsimplementering**: Koncentrera på labbar 02, 08, 12
-- **AI/Semantisk sökning**: Fördjupa dig i labb 07
-- **Produktionsdistribution**: Studera labbar 10-12
-
-### Praktiska övningar
-
-Varje labb innehåller:
-- **Fungerande kodexempel** - Kopiera, modifiera och experimentera
-- **Verkliga scenarier** - Praktiska detaljhandelsanalysfall
-- **Progressiv komplexitet** - Bygger från enkelt till avancerat
-- **Valideringssteg** - Verifiera att din implementering fungerar
-
-## 🌟 Community och support
-
-### Få hjälp
-
-- **Azure AI Discord**: [Gå med för experthjälp](https://discord.com/invite/ByRwuEEgH4)
-- **GitHub-repo och implementationsprov**: [Distributionsprov och resurser](https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail/)
-- **MCP Community**: [Delta i bredare MCP-diskussioner](https://github.com/orgs/modelcontextprotocol/discussions)
-
-## 🚀 Redo att börja?
-
-Börja din resa med **[Lab 00: Introduktion till MCP-databasintegration](./00-Introduction/README.md)**
-
----
-
-*Behärska att bygga produktionsklara MCP-servrar med databasintegration genom denna omfattande, praktiska lärandeupplevelse.*
+Efter slutprojektet kan du fortsätta till [modul 12](../12-tooling/README.md).
 
 ---
 

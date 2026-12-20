@@ -1,107 +1,89 @@
-# Προχωρημένη χρήση διακομιστή
+# Προηγμένη χρήση διακομιστή
 
-Υπάρχουν δύο διαφορετικοί τύποι διακομιστών που εκτίθενται στο MCP SDK, ο κανονικός διακομιστής και ο χαμηλού επιπέδου διακομιστής. Κανονικά, θα χρησιμοποιούσατε τον κανονικό διακομιστή για να προσθέσετε λειτουργίες σε αυτόν. Σε κάποιες περιπτώσεις όμως, θέλετε να βασιστείτε στον χαμηλού επιπέδου διακομιστή όπως:
+Αυτό το μάθημα αφορά την [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- Καλύτερη αρχιτεκτονική. Είναι δυνατόν να δημιουργηθεί μια καθαρή αρχιτεκτονική με τον κανονικό διακομιστή και τον χαμηλού επιπέδου διακομιστή αλλά μπορεί να υποστηριχθεί ότι είναι λίγο πιο εύκολο με χαμηλού επιπέδου διακομιστή.
-- Διαθεσιμότητα λειτουργιών. Κάποιες προχωρημένες λειτουργίες μπορούν να χρησιμοποιηθούν μόνο με έναν
-    χαμηλού επιπέδου διακομιστή. Τα επόμενα κεφάλαια καλύπτουν την Εξαγωγή και τη λειτουργία Sampling παλαιού τύπου,
-    η οποία έχει αποσυρθεί στο MCP `2026-07-28`.
+**Επίπεδο:** Για προχωρημένους· προαιρετικό. **Εκτίμηση χρόνου:** 60–120 λεπτά, χωρίς να περιλαμβάνεται η
+ρύθμιση. **Προαπαιτούμενο:** Δημιουργήστε και δοκιμάστε έναν διακομιστή στη
+[βασική μαθησιακή διαδρομή](../README.md#your-learning-path).
 
-## Κανονικός διακομιστής εναντίον χαμηλού επιπέδου διακομιστή
+**Προαιρετική διαδρομή:** Από [τη μαθησιακή διαδρομή](../README.md#your-learning-path);
+και, στη συνέχεια, επιστρέψτε σε αυτήν ή εξερευνήστε την
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
-Να πώς φαίνεται η δημιουργία ενός MCP Διακομιστή με τον κανονικό διακομιστή
+## Τι θα μάθετε
+
+Να συγκρίνετε την εγγραφή υψηλού επιπέδου με τους χειριστές χαμηλού επιπέδου και να επικυρώνετε τα
+ορίσματα εργαλείων με χρήση Pydantic ή Zod.
+
+Τα παρακάτω τμήματα κώδικα παρουσιάζουν μεμονωμένα μέρη της υλοποίησης.
+Για πλήρεις οδηγίες ρύθμισης και εκτελέσιμα παραδείγματα, επιλέξτε τον οδηγό
+[Python ή TypeScript](./code/README.md).
+
+Υπάρχουν δύο διαφορετικοί τύποι διακομιστών που παρέχονται από το MCP SDK: ο κανονικός διακομιστής και ο διακομιστής χαμηλού επιπέδου. Συνήθως, χρησιμοποιείτε τον κανονικό διακομιστή για να προσθέσετε δυνατότητες. Σε ορισμένες περιπτώσεις, όμως, θέλετε να βασιστείτε στον διακομιστή χαμηλού επιπέδου, για παράδειγμα όταν χρειάζεστε:
+
+- Καλύτερη αρχιτεκτονική. Μπορείτε να δημιουργήσετε μια καθαρή αρχιτεκτονική τόσο με τον κανονικό διακομιστή όσο και με έναν διακομιστή χαμηλού επιπέδου, αλλά μπορεί να υποστηριχθεί ότι αυτό είναι λίγο ευκολότερο με έναν διακομιστή χαμηλού επιπέδου.
+- Έλεγχο πρωτοκόλλου. Ένας διακομιστής χαμηλού επιπέδου εκθέτει τυποποιημένους χειριστές αιτημάτων
+  απευθείας. Για κλήσεις μοντέλων που ανήκουν στον πελάτη, χρησιμοποιήστε τους
+  [πελάτες LLM απευθείας από τον πάροχο](../03-llm-client/README.md), όχι τους παρωχημένους
+  Δειγματοληψία. Για μη ευαίσθητα δεδομένα εισόδου χρήστη, χρησιμοποιήστε το
+  [MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
+
+## Κανονικός διακομιστής έναντι διακομιστή χαμηλού επιπέδου
+
+Έτσι φαίνεται η δημιουργία ενός MCP Server με τον κανονικό διακομιστή
 
 **Python**
 
 ```python
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
 
-# Προσθήκη ενός εργαλείου πρόσθεσης
+mcp = MCPServer("Demo")
+
+# Add an addition tool
+
 @mcp.tool()
+
 def add(a: int, b: int) -> int:
+
     """Add two numbers"""
+
     return a + b
 ```
 
 **TypeScript**
 
 ```typescript
-const server = new McpServer({
-  name: "demo-server",
-  version: "1.0.0"
-});
-
-// Προσθέστε ένα εργαλείο πρόσθεσης
-server.registerTool("add",
-  {
-    title: "Addition Tool",
-    description: "Add two numbers",
-    inputSchema: { a: z.number(), b: z.number() }
-  },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
+import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+const server = new McpServer({ name: "demo-server", version: "1.0.0" });
+server.registerTool("add", { inputSchema: z.object({ a: z.number(), b: z.number() }) }, async ({ a, b }) => ({ content: [{ type: "text", text: String(a + b) }] }));
 ```
 
-Το θέμα είναι ότι προσθέτετε ρητά κάθε εργαλείο, πόρο ή προτροπή που θέλετε να έχει ο διακομιστής. Δεν υπάρχει τίποτα κακό με αυτό.  
+Το ζητούμενο είναι ότι προσθέτετε ρητά κάθε εργαλείο, πόρο ή προτροπή που θέλετε να διαθέτει ο διακομιστής. Δεν υπάρχει τίποτα κακό σε αυτό.  
 
-### Προσέγγιση χαμηλού επιπέδου διακομιστή
+### Προσέγγιση διακομιστή χαμηλού επιπέδου
 
-Ωστόσο, όταν χρησιμοποιείτε την προσέγγιση χαμηλού επιπέδου διακομιστή πρέπει να το σκεφτείτε διαφορετικά. Αντί να εγγράφετε κάθε εργαλείο, δημιουργείτε δύο χειριστές ανά τύπο λειτουργίας (εργαλεία, πόροι ή προτροπές). Έτσι για παράδειγμα, τα εργαλεία έχουν μόνο δύο συναρτήσεις ως εξής:
+Με την προσέγγιση χαμηλού επιπέδου, χειρίζεστε απευθείας τις μεθόδους του πρωτοκόλλου. Για τα
+εργαλεία σε αυτό το παράδειγμα, ορίστε δύο χειριστές:
 
-- Λίστα όλων των εργαλείων. Μια συνάρτηση θα είναι υπεύθυνη για όλες τις προσπάθειες να παραθέσει εργαλεία.
-- Χειρισμός κλήσης όλων των εργαλείων. Εδώ επίσης, υπάρχει μόνο μία συνάρτηση που χειρίζεται κλήσεις σε ένα εργαλείο
+- Καταχώριση όλων των εργαλείων. Μία συνάρτηση θα είναι υπεύθυνη για κάθε προσπάθεια καταχώρισης εργαλείων.
+- Χειρισμός κλήσεων για όλα τα εργαλεία. Και εδώ, υπάρχει μόνο μία συνάρτηση που χειρίζεται τις κλήσεις εργαλείων
 
-Ακούγεται σαν ενδεχομένως λιγότερη δουλειά, έτσι δεν είναι; Έτσι αντί να εγγράψω ένα εργαλείο, απλά πρέπει να βεβαιωθώ ότι το εργαλείο αναφέρεται όταν παραθέτω όλα τα εργαλεία και ότι καλείται όταν υπάρχει εισερχόμενο αίτημα για κλήση εργαλείου. 
+Ακούγεται σαν να απαιτεί δυνητικά λιγότερη δουλειά, σωστά; Αντί να καταχωρίσω ένα εργαλείο, χρειάζεται απλώς να βεβαιωθώ ότι το εργαλείο εμφανίζεται όταν καταχωρίζω όλα τα εργαλεία και ότι καλείται όταν έρχεται ένα αίτημα κλήσης του. 
 
-Ας ρίξουμε μια ματιά πώς φαίνεται τώρα ο κώδικας:
+Ας δούμε πώς είναι τώρα ο κώδικας:
 
-**Python**
+**Python:** Στο SDK 2.x (`mcp>=2.3.0,<3`), περάστε ασύγχρονους χειριστές στον
+`Server` κατασκευαστή. Καθένας λαμβάνει ένα πλαίσιο περιβάλλοντος αιτήματος και τυποποιημένες παραμέτρους
+και επιστρέφει ένα πλήρες αντικείμενο αποτελέσματος. Η άσκηση παρουσιάζει
+[τον χειριστή καταχώρισης](#-3--handle-tool-listing).
 
-```python
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    """List available tools."""
-    return [
-        types.Tool(
-            name="add",
-            description="Add two numbers",
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "a": {"type": "number", "description": "number to add"}, 
-                    "b": {"type": "number", "description": "number to add"}
-                },
-                "required": ["query"],
-            },
-        )
-    ]
-```
+Ο [χειριστής καταχώρισης TypeScript](#-3--handle-tool-listing) εμφανίζεται στην ίδια
+άσκηση.
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // Επιστρέψτε τη λίστα των καταχωρημένων εργαλείων
-  return {
-    tools: [{
-        name: "add",
-        description: "Add two numbers",
-        inputSchema: {
-            "type": "object",
-            "properties": {
-                "a": {"type": "number", "description": "number to add"},
-                "b": {"type": "number", "description": "number to add"}
-            },
-            "required": ["query"],
-        }
-    }]
-  };
-});
-```
-
-Εδώ τώρα έχουμε μια συνάρτηση που επιστρέφει μια λίστα λειτουργιών. Κάθε καταχώρηση στη λίστα εργαλείων έχει πεδία όπως `name`, `description` και `inputSchema` για να τηρεί τον τύπο επιστροφής. Αυτό μας επιτρέπει να τοποθετήσουμε τα εργαλεία και τον ορισμό λειτουργίας κάπου αλλού. Τώρα μπορούμε να δημιουργήσουμε όλα μας τα εργαλεία σε ένα φάκελο tools και το ίδιο ισχύει και για όλες τις λειτουργίες σας, ώστε το έργο σας να οργανωθεί ξαφνικά ως εξής:
+Αυτοί οι χειριστές επιστρέφουν ορισμούς εργαλείων. Κάθε εργαλείο έχει όνομα και σχήμα
+εισόδου· η άσκηση Python περιλαμβάνει επίσης μια περιγραφή. Οι ορισμοί μπορούν
+να βρίσκονται σε ξεχωριστό φάκελο, για παράδειγμα:
 
 ```text
 app
@@ -115,211 +97,62 @@ app
 ----| product-description
 ```
 
-Αυτό είναι υπέροχο, η αρχιτεκτονική μας μπορεί να γίνει αρκετά καθαρή.
+Εξαιρετικά, μπορούμε να διαμορφώσουμε την αρχιτεκτονική μας έτσι ώστε να είναι αρκετά καθαρή.
 
-Τι γίνεται με την κλήση εργαλείων, η ιδέα είναι η ίδια, ένας χειριστής να καλέσει ένα εργαλείο, όποιο κι αν είναι; Ναι, ακριβώς, να ο κώδικας για αυτό:
+Τι γίνεται με την κλήση εργαλείων; Ακολουθεί την ίδια ιδέα, δηλαδή έναν χειριστή για την κλήση οποιουδήποτε εργαλείου; Ναι, ακριβώς· δείτε τον σχετικό κώδικα:
 
-**Python**
+**Python:** Δείτε [τον χειριστή κλήσης](#-4--handle-calling-a-tool) στην άσκηση.
+Επιλέγει το εργαλείο με το συγκεκριμένο όνομα, επικυρώνει τα ορίσματά του και επιστρέφει ένα αποτέλεσμα εργαλείου.
 
-```python
-@server.call_tool()
-async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools είναι ένα λεξικό με ονόματα εργαλείων ως κλειδιά
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
-
-    result = "default"
-    try:
-        result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
-
-    return [
-        types.TextContent(type="text", text=str(result))
-    ] 
-```
-
-**TypeScript**
-
-```typescript
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if(!tool) {
-        return {
-            error: {
-                code: "tool_not_found",
-                message: `Tool ${name} not found.`
-            }
-       };
-    }
-    
-    // args: request.params.arguments
-    // TODO καλέστε το εργαλείο,
-
-    return {
-       content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-    };
-});
-```
-
-Όπως βλέπετε από τον παραπάνω κώδικα, πρέπει να αναλύσουμε ποιο εργαλείο να καλέσουμε, και με ποια ορίσματα, και στη συνέχεια προχωρούμε στην κλήση του εργαλείου.
+Το [παράδειγμα TypeScript](#-3--handle-tool-listing) περιλαμβάνει και τους δύο χειριστές:
+εντοπίζει το εργαλείο με το συγκεκριμένο όνομα, επικυρώνει τα ορίσματα και καλεί τη συνάρτησή του.
 
 ## Βελτίωση της προσέγγισης με επικύρωση
 
-Μέχρι τώρα, είδατε πώς όλες οι εγγραφές σας για την προσθήκη εργαλείων, πόρων και προτροπών μπορούν να αντικατασταθούν με αυτούς τους δύο χειριστές ανά τύπο λειτουργίας. Τι άλλο πρέπει να κάνουμε; Λοιπόν, πρέπει να προσθέσουμε κάποια μορφή επικύρωσης για να διασφαλίσουμε ότι το εργαλείο καλείται με τα σωστά επιχειρήματα. Κάθε περιβάλλον εκτέλεσης έχει τη δική του λύση για αυτό, για παράδειγμα η Python χρησιμοποιεί τον Pydantic και η TypeScript χρησιμοποιεί τον Zod. Η ιδέα είναι να κάνουμε τα εξής:
+Οι χειριστές εργαλείων πρέπει επίσης να επικυρώνουν τα ορίσματα που λαμβάνουν. Σε αυτό το παράδειγμα, η Python χρησιμοποιεί
+Pydantic και η TypeScript χρησιμοποιεί Zod. Η ιδέα είναι να:
 
-- Μεταφορά της λογικής δημιουργίας μιας λειτουργίας (εργαλείο, πόρος ή προτροπή) στον αφιερωμένο φάκελό της.
-- Προσθήκη τρόπου για επικύρωση ενός εισερχόμενου αιτήματος που ζητά για παράδειγμα να καλέσει ένα εργαλείο.
+- Μεταφέρετε τη λογική δημιουργίας μιας δυνατότητας (—εργαλείου, πόρου ή προτροπής—) στον αντίστοιχο αποκλειστικό φάκελό της.
+- Προσθέσετε έναν τρόπο επικύρωσης ενός εισερχόμενου αιτήματος, για παράδειγμα για κλήση εργαλείου.
 
-### Δημιουργία λειτουργίας
+### Δημιουργία δυνατότητας
 
-Για να δημιουργήσουμε μια λειτουργία, θα χρειαστεί να δημιουργήσουμε ένα αρχείο για αυτή τη λειτουργία και να βεβαιωθούμε ότι έχει τα υποχρεωτικά πεδία που απαιτούνται από αυτή τη λειτουργία. Ποια πεδία διαφέρουν λίγο ανάμεσα σε εργαλεία, πόρους και προτροπές.
-
-**Python**
-
-```python
-# schema.py
-from pydantic import BaseModel
-
-class AddInputModel(BaseModel):
-    a: float
-    b: float
-
-# add.py
-
-from .schema import AddInputModel
-
-async def add_handler(args) -> float:
-    try:
-        # Επικυρώστε την είσοδο χρησιμοποιώντας μοντέλο Pydantic
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: προσθήκη Pydantic, ώστε να μπορούμε να δημιουργήσουμε ένα AddInputModel και να επικυρώσουμε τα επιχειρήματα
-
-    """Handler function for the add tool."""
-    return float(input_model.a) + float(input_model.b)
-
-tool_add = {
-    "name": "add",
-    "description": "Adds two numbers",
-    "input_schema": AddInputModel,
-    "handler": add_handler 
-}
-```
-
-εδώ μπορείτε να δείτε πώς κάνουμε τα εξής:
-
-- Δημιουργούμε ένα σχήμα χρησιμοποιώντας τον Pydantic `AddInputModel` με πεδία `a` και `b` στο αρχείο *schema.py*.
-- Προσπαθούμε να αναλύσουμε το εισερχόμενο αίτημα ώστε να είναι του τύπου `AddInputModel`, αν υπάρχει ασυμφωνία στα παραμέτρων αυτό θα προκαλέσει σφάλμα:
-
-   ```python
-   # add.py
-    try:
-        # Επαληθεύστε την είσοδο χρησιμοποιώντας το μοντέλο Pydantic
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-   ```
-
-Μπορείτε να επιλέξετε αν θα τοποθετήσετε αυτή τη λογική ανάλυσης στην ίδια την κλήση του εργαλείου ή στη συνάρτηση χειρισμού.
+Οι δυνατότητες έχουν διαφορετικά υποχρεωτικά πεδία. Η [άσκηση εργαλείου](#-2--creating-a-tool)
+ορίζει ένα `add` εργαλείο και το σχήμα εισόδου του. Ο χειριστής Python επικυρώνει τα
+ορίσματά του με το Pydantic· ένα σφάλμα επικύρωσης αναφέρεται στον πελάτη από τον
+χειριστή κλήσης.
 
 **TypeScript**
 
 ```typescript
-// διακομιστής.ts
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if (!tool) {
-       return {
-        error: {
-            code: "tool_not_found",
-            message: `Tool ${name} not found.`
-        }
-       };
-    }
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-
-       // @ts-ignore
-       const result = await tool.callback(input);
-
-       return {
-          content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-      };
-    } catch (error) {
-       return {
-          error: {
-             code: "invalid_arguments",
-             message: `Invalid arguments for tool ${name}: ${error instanceof Error ? error.message : String(error)}`
-          }
-    };
-   }
-
-});
-
-// σχήμα.ts
+// tools/tool.ts
 import { z } from 'zod';
-
-export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
-
-// πρόσθεσε.ts
-import { Tool } from "./tool.js";
+import type { CallToolResult } from "@modelcontextprotocol/server";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
 
-export default {
-    name: "add",
-    rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
-    callback: async ({ a, b }) => {
-        return {
-            content: [{ type: "text", text: String(a + b) }]
-        };
-    }
-} as Tool;
+export interface Tool {
+    name: string;
+    inputSchema: z.core.JSONSchema.JSONSchema;
+    rawSchema: typeof MathInputSchema;
+    callback: (args: z.infer<typeof MathInputSchema>) => Promise<CallToolResult>;
+}
 ```
 
-- Στον χειριστή που διαχειρίζεται όλες τις κλήσεις εργαλείων, τώρα προσπαθούμε να αναλύσουμε το εισερχόμενο αίτημα στο ορισμένο σχήμα του εργαλείου:
+Ο [χειριστής κλήσης TypeScript](#-3--handle-tool-listing) αναλύει τα εισερχόμενα
+ορίσματα με το σχήμα Zod του εργαλείου πριν καλέσει τη συνάρτησή του. Έτσι
+διαχωρίζονται η επικύρωση και η λογική του εργαλείου από τους χειριστές αιτημάτων του διακομιστή.
 
-    ```typescript
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-    ```
-
-    αν αυτό λειτουργήσει τότε προχωρούμε στην κλήση του πραγματικού εργαλείου:
-
-    ```typescript
-    const result = await tool.callback(input);
-    ```
-
-Όπως βλέπετε, αυτή η προσέγγιση δημιουργεί μια εξαιρετική αρχιτεκτονική καθώς όλα έχουν τη θέση τους, το *server.ts* είναι ένα πολύ μικρό αρχείο που απλώς συνδέει τους χειριστές αιτημάτων και κάθε λειτουργία βρίσκεται στον αντίστοιχο φάκελό της π.χ. tools/, resources/ ή /prompts.
-
-Υπέροχα, ας προσπαθήσουμε να το χτίσουμε αυτό στη συνέχεια. 
-
-## Άσκηση: Δημιουργία χαμηλού επιπέδου διακομιστή
+## Άσκηση: Δημιουργία διακομιστή χαμηλού επιπέδου
 
 Σε αυτή την άσκηση, θα κάνουμε τα εξής:
 
-1. Δημιουργία χαμηλού επιπέδου διακομιστή που διαχειρίζεται την καταγραφή και την κλήση εργαλείων.
-1. Υλοποίηση μιας αρχιτεκτονικής πάνω στην οποία μπορείτε να οικοδομήσετε.
-1. Προσθήκη επικύρωσης για να διασφαλίσετε ότι οι κλήσεις εργαλείων σας επικυρώνονται σωστά.
+1. Θα δημιουργήσουμε έναν διακομιστή χαμηλού επιπέδου που χειρίζεται την καταχώριση και την κλήση εργαλείων.
+1. Θα υλοποιήσουμε μια αρχιτεκτονική πάνω στην οποία μπορείτε να βασιστείτε.
+1. Θα προσθέσουμε επικύρωση, ώστε να διασφαλίσουμε ότι οι κλήσεις των εργαλείων σας επικυρώνονται σωστά.
 
 ### -1- Δημιουργία αρχιτεκτονικής
 
-Το πρώτο που πρέπει να επιλύσουμε είναι μια αρχιτεκτονική που μας βοηθά να κλιμακώσουμε καθώς προσθέτουμε περισσότερες λειτουργίες, να πώς φαίνεται:
+Το πρώτο πράγμα που πρέπει να φροντίσουμε είναι μια αρχιτεκτονική που θα μας επιτρέπει να κλιμακωνόμαστε καθώς προσθέτουμε περισσότερες δυνατότητες. Δείτε πώς είναι:
 
 **Python**
 
@@ -342,11 +175,11 @@ server.ts
 client.ts
 ```
 
-Τώρα έχουμε ρυθμίσει μια αρχιτεκτονική που διασφαλίζει ότι μπορούμε εύκολα να προσθέσουμε νέα εργαλεία σε ένα φάκελο tools. Μη διστάσετε να ακολουθήσετε αυτή για να προσθέσετε υποφακέλους για πόρους και προτροπές.
+Τώρα έχουμε διαμορφώσει μια αρχιτεκτονική που μας επιτρέπει να προσθέτουμε εύκολα νέα εργαλεία σε έναν φάκελο tools. Μπορείτε να ακολουθήσετε αυτή την προσέγγιση και να προσθέσετε υποκαταλόγους για πόρους και προτροπές.
 
 ### -2- Δημιουργία εργαλείου
 
-Ας δούμε πώς είναι η δημιουργία ενός εργαλείου στη συνέχεια. Πρώτα, πρέπει να δημιουργηθεί στον υποφάκελο *tool* ως εξής:
+Ας δούμε τώρα πώς δημιουργείται ένα εργαλείο. Αρχικά, πρέπει να δημιουργηθεί στον δικό του *φάκελο εργαλείου* ως εξής:
 
 **Python**
 
@@ -354,60 +187,55 @@ client.ts
 from .schema import AddInputModel
 
 async def add_handler(args) -> float:
-    try:
-        # Επικυρώστε την είσοδο χρησιμοποιώντας το μοντέλο Pydantic
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: προσθέστε Pydantic, ώστε να μπορούμε να δημιουργήσουμε ένα AddInputModel και να επικυρώσουμε τα ορίσματα
-
     """Handler function for the add tool."""
+    input_model = AddInputModel.model_validate(args)
     return float(input_model.a) + float(input_model.b)
 
-tool_add = {
+add = {
     "name": "add",
     "description": "Adds two numbers",
     "input_schema": AddInputModel,
-    "handler": add_handler 
+    "handler": add_handler
 }
 ```
 
-Αυτό που βλέπουμε εδώ είναι πώς ορίζουμε το όνομα, την περιγραφή και το σχήμα εισόδου χρησιμοποιώντας τον Pydantic και έναν χειριστή που θα καλείται μόλις κληθεί αυτό το εργαλείο. Τέλος, εκθέτουμε το `tool_add` που είναι ένα λεξικό που κρατά όλες αυτές τις ιδιότητες.
+Το `add` λεξικό περιέχει το όνομα, την περιγραφή, το σχήμα εισόδου και τον χειριστή.
 
-Υπάρχει επίσης το *schema.py* που χρησιμοποιείται για να ορίσει το σχήμα εισόδου που χρησιμοποιεί το εργαλείο μας:
+Υπάρχει επίσης το *schema.py* που χρησιμοποιείται για τον ορισμό του σχήματος εισόδου του εργαλείου μας:
 
 ```python
 from pydantic import BaseModel
 
 class AddInputModel(BaseModel):
+
     a: float
+
     b: float
 ```
 
-Πρέπει επίσης να συμπληρώσουμε το *__init__.py* για να εξασφαλίσουμε ότι ο φάκελος tools αντιμετωπίζεται ως module. Επιπλέον, πρέπει να εκθέσουμε τα modules μέσα σε αυτόν ως εξής:
+Πρέπει επίσης να συμπληρώσουμε το *__init__.py* ώστε ο κατάλογος tools να αντιμετωπίζεται ως λειτουργική μονάδα. Επιπλέον, πρέπει να εκθέσουμε τις λειτουργικές μονάδες που περιέχει, ως εξής:
 
 ```python
-from .add import tool_add
+from .add import add
 
 tools = {
-  tool_add["name"] : tool_add
+  add["name"] : add
 }
 ```
 
-Μπορούμε να συνεχίσουμε να προσθέτουμε σε αυτό το αρχείο καθώς προσθέτουμε περισσότερα εργαλεία.
+Μπορούμε να συνεχίσουμε να προσθέτουμε περιεχόμενο σε αυτό το αρχείο καθώς προσθέτουμε εργαλεία.
 
 **TypeScript**
 
 ```typescript
 import { Tool } from "./tool.js";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { z } from "zod";
 
 export default {
     name: "add",
     rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
+    inputSchema: z.toJSONSchema(MathInputSchema, { target: "draft-7" }),
     callback: async ({ a, b }) => {
         return {
             content: [{ type: "text", text: String(a + b) }]
@@ -416,27 +244,14 @@ export default {
 } as Tool;
 ```
 
-Εδώ δημιουργούμε ένα λεξικό που αποτελείται από ιδιότητες:
+Εδώ δημιουργούμε ένα λεξικό που αποτελείται από τις εξής ιδιότητες:
 
-- όνομα, είναι το όνομα του εργαλείου.
-- rawSchema, είναι το σχήμα Zod, θα χρησιμοποιηθεί για την επικύρωση εισερχόμενων αιτημάτων για την κλήση αυτού του εργαλείου.
-- inputSchema, αυτό το σχήμα θα χρησιμοποιηθεί από τον χειριστή.
-- callback, αυτό χρησιμοποιείται για να καλέσει το εργαλείο.
+- name, το όνομα του εργαλείου.
+- rawSchema, το σχήμα Zod που θα χρησιμοποιηθεί για την επικύρωση εισερχόμενων αιτημάτων κλήσης του εργαλείου.
+- inputSchema, το σχήμα JSON που εμφανίζεται στους πελάτες όταν καταχωρίζουν εργαλεία.
+- callback, η ιδιότητα που χρησιμοποιείται για την κλήση του εργαλείου.
 
-Υπάρχει επίσης το `Tool` που χρησιμοποιείται για να μετατρέψει αυτό το λεξικό σε έναν τύπο που ο χειριστής του mcp server μπορεί να δεχτεί και έχει ως εξής:
-
-```typescript
-import { z } from 'zod';
-
-export interface Tool {
-    name: string;
-    inputSchema: any;
-    rawSchema: z.ZodTypeAny;
-    callback: (args: z.infer<z.ZodTypeAny>) => Promise<{ content: { type: string; text: string }[] }>;
-}
-```
-
-Και υπάρχει το *schema.ts* όπου αποθηκεύουμε τα σχήματα εισόδου για κάθε εργαλείο που φαίνεται ως εξής με μόνο ένα σχήμα προς το παρόν αλλά καθώς προσθέτουμε εργαλεία μπορούμε να προσθέσουμε και άλλες καταχωρήσεις:
+Το `schema.ts` αρχείο ορίζει το σχήμα εισόδου:
 
 ```typescript
 import { z } from 'zod';
@@ -444,120 +259,174 @@ import { z } from 'zod';
 export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
 ```
 
-Υπέροχα, ας προχωρήσουμε στη διαχείριση της καταγραφής των εργαλείων μας στη συνέχεια.
+Το `index.ts` αρχείο συγκεντρώνει τα εργαλεία του διακομιστή:
 
-### -3- Διαχείριση καταγραφής εργαλείων
+```typescript
+import addTool from "./add.js";
+import subtractTool from "./subtract.js";
+import type { Tool } from "./tool.js";
 
-Στη συνέχεια, για να χειριστούμε την καταγραφή των εργαλείων μας, πρέπει να ρυθμίσουμε έναν χειριστή αιτήσεων γι' αυτό. Να τι πρέπει να προσθέσουμε στο αρχείο του διακομιστή μας:
+export const tools: Tool[] = [addTool, subtractTool];
+```
+
+Ωραία, ας προχωρήσουμε τώρα στον χειρισμό της καταχώρισης των εργαλείων μας.
+
+### -3- Χειρισμός καταχώρισης εργαλείων
+
+Στη συνέχεια, για να χειριστούμε την καταχώριση των εργαλείων μας, πρέπει να ρυθμίσουμε έναν χειριστή αιτημάτων. Δείτε τι πρέπει να προσθέσουμε στο αρχείο του διακομιστή μας:
 
 **Python**
 
 ```python
-# ο κώδικας παραλείπεται για συντομία
+import sys
+import mcp.types as types
+from mcp.server import ServerRequestContext
 from tools import tools
 
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    tool_list = []
-    print(tools)
+def convert_to_json(model_cls: type) -> dict:
+    return model_cls.model_json_schema()
 
+async def handle_list_tools(
+    ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
+) -> types.ListToolsResult:
+    """List available tools."""
+    vm_tools = []
     for tool in tools.values():
-        tool_list.append(
+        # stdio servers must keep stdout for MCP messages, so log to stderr
+        print(f"Registered tool: {tool['name']}", file=sys.stderr)
+        vm_tools.append(
             types.Tool(
                 name=tool["name"],
                 description=tool["description"],
-                inputSchema=pydantic_to_json(tool["input_schema"]),
+                input_schema=convert_to_json(tool["input_schema"]),
             )
         )
-    return tool_list
+    return types.ListToolsResult(tools=vm_tools)
 ```
 
-Εδώ, προσθέτουμε το διακοσμητή `@server.list_tools` και τη συνάρτηση υλοποίησης `handle_list_tools`. Σε αυτήν, πρέπει να παράγουμε μια λίστα εργαλείων. Σημειώστε πως κάθε εργαλείο πρέπει να έχει όνομα, περιγραφή και inputSchema.   
+Εδώ υλοποιούμε τη συνάρτηση `handle_list_tools` και στη συνέχεια τη μεταβιβάζουμε στον διακομιστή ως `on_list_tools=handle_list_tools`. Σε αυτή τη συνάρτηση, πρέπει να δημιουργήσουμε μια λίστα εργαλείων. Παρατηρήστε ότι κάθε εργαλείο πρέπει να έχει όνομα, περιγραφή και σχήμα εισόδου (`input_schema` στην Python, `inputSchema` κατά τη μεταφορά). `convert_to_json` μετατρέπει το μοντέλο Pydantic σε σχήμα JSON· δείτε το [server.py](../../../../03-GettingStarted/10-advanced/code/python/server.py) για την υλοποίησή του.   
 
 **TypeScript**
 
-Για να ρυθμίσουμε τον χειριστή αιτήσεων για την καταγραφή εργαλείων, πρέπει να καλέσουμε το `setRequestHandler` στον διακομιστή με ένα σχήμα που ταιριάζει σε αυτό που προσπαθούμε να κάνουμε, σε αυτή την περίπτωση το `ListToolsRequestSchema`. 
+Χρησιμοποιήστε το `setRequestHandler` με τη συμβολοσειρά μεθόδου `"tools/list"` για να εγκαταστήσετε τον χειριστή καταχώρισης:
 
 ```typescript
-// index.ts
-import addTool from "./add.js";
-import subtractTool from "./subtract.js";
-import {server} from "../server.js";
-import { Tool } from "./tool.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { tools } from "./tools/index.js";
+import { z } from "zod";
 
-export let tools: Array<Tool> = [];
-tools.push(addTool);
-tools.push(subtractTool);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" }, { capabilities: { tools: {} } });
+  server.server.setRequestHandler("tools/list", async () => ({
+    tools: tools.map(tool => ({
+      name: tool.name, inputSchema: {
+        ...tool.inputSchema,
+        type: "object" as const,
+        properties: z.record(z.string(), z.json()).parse(tool.inputSchema.properties),
+      },
+    })),
+  }));
+  server.server.setRequestHandler("tools/call", async request => {
+    const tool = tools.find(tool => tool.name === request.params.name);
+    if (!tool) {
+      return { isError: true, content: [{ type: "text", text: `Tool ${request.params.name} not found.` }] };
+    }
+    const parsed = tool.rawSchema.safeParse(request.params.arguments);
+    if (!parsed.success) {
+      return { isError: true, content: [{ type: "text", text: `Invalid arguments: ${parsed.error.message}` }] };
+    }
+    const input = parsed.data;
+    const result = await tool.callback(input);
+      return {
+        content: [{
+          type: "text",
+          text: `Tool ${tool.name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}`,
+        }],
+      };
+  });
+  return server;
+}
 
-// server.ts
-// ο κώδικας παραλείπεται για λόγους συντομίας
-import { tools } from './tools/index.js';
-
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // Επιστρέψτε τη λίστα με τα καταχωρημένα εργαλεία
-  return {
-    tools: tools
-  };
-});
+export async function start(): Promise<void> {
+  serveStdio(createServer, { legacy: "reject", onerror: console.error });
+  console.error("Starting modern MCP server...");
+}
 ```
 
-Υπέροχα, τώρα λύσαμε το κομμάτι της καταγραφής εργαλείων, ας δούμε πώς θα μπορούσαμε να καλούμε εργαλεία στη συνέχεια.
+Ωραία, ολοκληρώσαμε το μέρος της καταχώρισης εργαλείων. Ας δούμε τώρα πώς μπορούμε να καλούμε εργαλεία.
 
-### -4- Διαχείριση κλήσης εργαλείου
+### -4- Χειρισμός κλήσης εργαλείου
 
-Για να καλέσουμε ένα εργαλείο, πρέπει να ρυθμίσουμε έναν άλλο χειριστή αιτήσεων, αυτή τη φορά εστιασμένο στο να διαχειρίζεται ένα αίτημα που προσδιορίζει ποια λειτουργία να καλέσει και με ποια επιχειρήματα.
+Για να καλέσουμε ένα εργαλείο, πρέπει να ρυθμίσουμε έναν ακόμη χειριστή αιτημάτων, αυτή τη φορά για να διαχειρίζεται ένα αίτημα που καθορίζει ποια δυνατότητα θα κληθεί και με ποια ορίσματα.
 
 **Python**
 
-Ας χρησιμοποιήσουμε το διακοσμητή `@server.call_tool` και να το υλοποιήσουμε με μια συνάρτηση όπως η `handle_call_tool`. Μέσα σε αυτή τη συνάρτηση, πρέπει να αναλύσουμε το όνομα του εργαλείου, το όρισμά του και να βεβαιωθούμε ότι τα επιχειρήματα είναι έγκυρα για το εκάστοτε εργαλείο. Μπορούμε είτε να επικυρώσουμε τα επιχειρήματα σε αυτή τη συνάρτηση είτε κατόπιν στη πραγματική κλήση εργαλείου.
+Ας υλοποιήσουμε μια συνάρτηση όπως η `handle_call_tool` και ας τη μεταβιβάσουμε στον διακομιστή ως `on_call_tool=handle_call_tool`. Μέσα σε αυτή τη συνάρτηση, πρέπει να εξαγάγουμε το όνομα του εργαλείου και τα ορίσματά του και να διασφαλίσουμε ότι τα ορίσματα είναι έγκυρα για το συγκεκριμένο εργαλείο. Μπορούμε να επικυρώσουμε τα ορίσματα είτε σε αυτή τη συνάρτηση είτε παρακάτω, μέσα στο ίδιο το εργαλείο.
 
 ```python
-@server.call_tool()
 async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # τα εργαλεία είναι ένα λεξικό με ονόματα εργαλείων ως κλειδιά
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+    ctx: ServerRequestContext, params: types.CallToolRequestParams
+) -> types.CallToolResult:
+    name = params.name
+    arguments = params.arguments or {}
 
-    result = "default"
+    # tools is a dictionary with tool names as keys
+    if name not in tools:
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Unknown tool: {name}")],
+            is_error=True,
+        )
+
+    tool = tools[name]
+
     try:
-        # καλεί το εργαλείο
         result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+    except ValueError as e:
+        # Report tool failures as a result with is_error set, so the client
+        # (and the LLM behind it) sees the message instead of a protocol error
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Error calling tool {name}: {e}")],
+            is_error=True,
+        )
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ]
+    return types.CallToolResult(
+        content=[types.TextContent(type="text", text=str(result))]
+    )
+
+server = Server("example-server", on_list_tools=handle_list_tools, on_call_tool=handle_call_tool)
 ```
 
-Να τι συμβαίνει:
+Δείτε τι συμβαίνει:
 
-- Το όνομα του εργαλείου υπάρχει ήδη ως η παράμετρος εισόδου `name` όπως και τα επιχειρήματα στη μορφή του λεξικού `arguments`.
+- Το όνομα του εργαλείου και τα ορίσματά του προέρχονται από τις παραμέτρους του αιτήματος, `params.name` και `params.arguments`.
 
-- Το εργαλείο καλείται με `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`. Η επικύρωση των επιχειρημάτων γίνεται στην ιδιότητα `handler` που δείχνει σε μια συνάρτηση, αν αυτό αποτύχει θα προκαλέσει εξαίρεση. 
+- Το εργαλείο καλείται με `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`. Η επικύρωση των ορισμάτων γίνεται στην `handler` ιδιότητα που παραπέμπει σε μια συνάρτηση· αν αποτύχει, θα προκληθεί εξαίρεση. 
 
-Έτσι, τώρα έχουμε πλήρη κατανόηση της καταγραφής και κλήσης εργαλείων χρησιμοποιώντας έναν χαμηλού επιπέδου διακομιστή.
+Έτσι, τώρα κατανοούμε πλήρως την καταχώριση και την κλήση εργαλείων με χρήση διακομιστή χαμηλού επιπέδου.
 
 Δείτε το [πλήρες παράδειγμα](./code/README.md) εδώ
 
-## Ανάθεση
+## Εργασία
 
-Επεκτείνετε τον κώδικα που σας δόθηκε με έναν αριθμό εργαλείων, πόρων και προτροπών και σκεφτείτε πώς παρατηρείτε ότι χρειάζεται μόνο να προσθέσετε αρχεία στον φάκελο tools και πουθενά αλλού. 
+Προσθέστε ένα εργαλείο στον κατάλογο tools και στο ευρετήριό του. Για πόρους ή προτροπές,
+προσθέστε επίσης τους αντίστοιχους χειριστές και τις εγγραφές.
 
-*Δεν παρέχεται λύση*
+Χρησιμοποιήστε τα [πλήρη παραδείγματα](./code/README.md) ως σημείο εκκίνησης.
 
-## Περίληψη
+## Σύνοψη
 
-Σε αυτό το κεφάλαιο, είδαμε πώς λειτουργεί η προσέγγιση χαμηλού επιπέδου διακομιστή και πώς αυτό μπορεί να μας βοηθήσει να δημιουργήσουμε μια ωραία αρχιτεκτονική πάνω στην οποία μπορούμε να συνεχίσουμε να χτίζουμε. Συζητήσαμε επίσης την επικύρωση και σας δείξαμε πώς να δουλέψετε με βιβλιοθήκες επικύρωσης για να δημιουργήσετε σχήματα για την επικύρωση εισόδων.
+Σε αυτό το κεφάλαιο είδαμε πώς λειτουργεί η προσέγγιση διακομιστή χαμηλού επιπέδου και πώς μπορεί να μας βοηθήσει να δημιουργήσουμε μια καλή αρχιτεκτονική, πάνω στην οποία μπορούμε να συνεχίσουμε να χτίζουμε. Συζητήσαμε επίσης την επικύρωση και είδατε πώς να χρησιμοποιείτε βιβλιοθήκες επικύρωσης για τη δημιουργία σχημάτων επικύρωσης εισόδου.
 
-## Τι έπεται
+## Έλεγχος κατανόησης
 
-- Επόμενο: [Απλή Αυθεντικοποίηση](../11-simple-auth/README.md)
+Γιατί να επικυρώνετε τα ορίσματα σε έναν χειριστή χαμηλού επιπέδου; Ένας καλών μπορεί να στείλει μη έγκυρα δεδομένα εισόδου·
+ο χειριστής πρέπει να τα απορρίψει, αντί να υποθέσει ότι συμφωνούν με το διαφημιζόμενο σχήμα.
+
+## Επόμενα βήματα
+
+Επιστρέψτε στη [μαθησιακή διαδρομή](../README.md#your-learning-path) ή εξερευνήστε το
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
 ---
 

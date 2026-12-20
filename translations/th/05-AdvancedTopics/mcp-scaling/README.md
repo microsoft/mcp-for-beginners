@@ -1,224 +1,119 @@
-# Scalability and High-Performance MCP
+# ปรับขนาดแอปพลิเคชัน MCP แบบไร้สถานะ
 
-สำหรับการใช้งานในองค์กร การติดตั้ง MCP มักต้องรองรับปริมาณคำขอจำนวนมากพร้อมกับความหน่วงต่ำที่สุด
+บทเรียนนี้อ้างอิง [ข้อกำหนด MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+ตัวอย่างที่เรียกใช้งานได้ใช้ Python **3.13.17**, `mcp` **2.3.0**, และ
+[ข้อกำหนดการพึ่งพาที่ตรึงเวอร์ชันไว้ของโมดูล](../../../../05-AdvancedTopics/requirements.txt).
 
-## บทนำ
-
-ในบทเรียนนี้ เราจะสำรวจกลยุทธ์ในการขยายเซิร์ฟเวอร์ MCP เพื่อจัดการกับงานหนักจำนวนมากอย่างมีประสิทธิภาพ โดยจะครอบคลุมการขยายแบบแนวนอนและแนวตั้ง การเพิ่มประสิทธิภาพทรัพยากร และสถาปัตยกรรมแบบกระจาย
+**ขั้นที่ 5 · ระดับสูง · ใช้เวลาประมาณ 60–120 นาที**, ไม่รวมการตั้งค่า การดาวน์โหลด
+และการจัดเตรียมระบบคลาวด์ ทำ [โมดูล 09](../../09-CaseStudy/README.md)
+และเตรียม [สภาพแวดล้อมทดสอบในเครื่อง](../README.md#run-and-validate).
+การปรับขนาดเพิ่มขีดความสามารถด้วยการเพิ่มทรัพยากรหรือสำเนาบริการ (เรพลิกา).
+ตัวอย่างเช่น p95 latency คือเวลาตอบสนองที่คำขอที่วัดได้ 95%
+เสร็จสิ้นภายในเวลานั้นหรือน้อยกว่า
+Time to live (TTL) คือช่วงเวลาที่สามารถนำผลลัพธ์ที่แคชไว้กลับมาใช้ซ้ำได้
+การดำเนินการแบบ idempotent สามารถทำซ้ำได้โดยไม่ก่อให้เกิดผลเพิ่มเติม
+Server-sent events (SSE) ส่งเหตุการณ์จากเซิร์ฟเวอร์ผ่าน HTTP โดย JSON-RPC คือ
+รูปแบบข้อความที่ใช้สำหรับคำขอและคำตอบ
 
 ## วัตถุประสงค์การเรียนรู้
 
-เมื่อจบบทเรียนนี้ คุณจะสามารถ:
+- ปรับขนาดเรพลิกาโดยไม่พึ่งพาสถานะการเชื่อมต่อ MCP
+- จำกัด CPU, I/O, การทำงานพร้อมกัน และค่าใช้จ่ายของผู้ให้บริการ
+- ใช้คำแนะนำการแคชโดยไม่ละเมิดขอบเขตการอนุญาต
+- ออกแบบการจัดการข้อผิดพลาดและวัดปริมาณงานกับ latency ช่วงปลาย
 
-- นำการขยายแบบแนวนอนมาใช้โดยใช้การกระจายโหลดและแคชแบบกระจาย
-- ปรับแต่งเซิร์ฟเวอร์ MCP สำหรับการขยายแบบแนวตั้งและการจัดการทรัพยากร
-- ออกแบบสถาปัตยกรรม MCP แบบกระจายเพื่อความพร้อมใช้งานสูงและความทนทานต่อความผิดพลาด
-- ใช้เครื่องมือและเทคนิคขั้นสูงสำหรับการตรวจสอบและเพิ่มประสิทธิภาพ
-- นำแนวทางปฏิบัติที่ดีที่สุดไปใช้ในการขยายเซิร์ฟเวอร์ MCP ในสภาพแวดล้อมการผลิต
+## เริ่มจากโปรโตคอลที่ใช้งานจริง
 
-## กลยุทธ์การขยาย
+ใช้ [http_server.py](../../../../05-AdvancedTopics/samples/http_server.py)ซึ่งเปิดให้ใช้เครื่องมือคำนวณเลขคณิต
+ใช้ Streamable HTTP และ
+ผูกกับ loopback เท่านั้น พร้อมตรวจสอบ Host และ Origin
 
-มีกลยุทธ์หลายอย่างในการขยายเซิร์ฟเวอร์ MCP อย่างมีประสิทธิภาพ:
+จาก `05-AdvancedTopics`:
 
-- **การขยายแบบแนวนอน**: ติดตั้งเซิร์ฟเวอร์ MCP หลายอินสแตนซ์ไว้หลังโหลดบาลานเซอร์เพื่อกระจายคำขอที่เข้ามาอย่างเท่าเทียมกัน
-- **การขยายแบบแนวตั้ง**: ปรับแต่งเซิร์ฟเวอร์ MCP อินสแตนซ์เดียวให้รองรับคำขอได้มากขึ้นโดยเพิ่มทรัพยากร (CPU, หน่วยความจำ) และปรับแต่งการตั้งค่า
-- **การเพิ่มประสิทธิภาพทรัพยากร**: ใช้อัลกอริทึมที่มีประสิทธิภาพ แคช และการประมวลผลแบบอะซิงโครนัสเพื่อลดการใช้ทรัพยากรและปรับปรุงเวลาตอบสนอง
-- **สถาปัตยกรรมแบบกระจาย**: นำระบบแบบกระจายมาใช้โดยมีโหนด MCP หลายตัวทำงานร่วมกัน แบ่งเบาภาระและเพิ่มความซ้ำซ้อน
-
-## การขยายแบบแนวนอน
-
-การขยายแบบแนวนอนหมายถึงการติดตั้งเซิร์ฟเวอร์ MCP หลายอินสแตนซ์และใช้โหลดบาลานเซอร์เพื่อกระจายคำขอที่เข้ามา วิธีนี้ช่วยให้รองรับคำขอได้มากขึ้นพร้อมกับเพิ่มความทนทานต่อความผิดพลาด
-
-มาดูตัวอย่างการตั้งค่าการขยายแบบแนวนอนและ MCP กัน
-
-### [.NET](../../../../05-AdvancedTopics/mcp-scaling)
-
-```csharp
-// ASP.NET Core MCP load balancing configuration
-public class McpLoadBalancedStartup
-{
-    public void ConfigureServices(IServiceCollection services)
-    {
-        // Configure distributed cache for session state
-        services.AddStackExchangeRedisCache(options =>
-        {
-            options.Configuration = Configuration.GetConnectionString("RedisConnection");
-            options.InstanceName = "MCP_";
-        });
-        
-        // Configure MCP with distributed caching
-        services.AddMcpServer(options =>
-        {
-            options.ServerName = "Scalable MCP Server";
-            options.ServerVersion = "1.0.0";
-            options.EnableDistributedCaching = true;
-            options.CacheExpirationMinutes = 60;
-        });
-        
-        // Register tools
-        services.AddMcpTool<HighPerformanceTool>();
-    }
-}
+```powershell
+python samples\http_server.py
 ```
 
-ในโค้ดข้างต้น เราได้:
+เซิร์ฟเวอร์จะรับฟังที่ `http://127.0.0.1:8000` และทำงานต่อไปจนกว่าคุณจะ
+กด Ctrl+C การมีโปรเซสทำงานอยู่เพียงอย่างเดียวไม่ได้แสดงให้เห็นถึงการปรับขนาด หาก
+พอร์ตถูกใช้งานอยู่ ให้หยุดบริการในเครื่องอื่นหรือเลือกพอร์ตว่างใน
+สำเนาของตัวอย่างก่อนลองอีกครั้ง
 
-- ตั้งค่าแคชแบบกระจายโดยใช้ Redis เพื่อเก็บสถานะเซสชันและข้อมูลเครื่องมือ
-- เปิดใช้งานแคชแบบกระจายในคอนฟิกเซิร์ฟเวอร์ MCP
-- ลงทะเบียนเครื่องมือประสิทธิภาพสูงที่สามารถใช้ได้กับหลายอินสแตนซ์ MCP
+นี่คือฟิกซ์เจอร์ข้อมูลสาธารณะ **ในเครื่อง**, ไม่ใช่การติดตั้งใช้งานที่ผ่านการยืนยันตัวตน
+สำหรับเวิร์กโหลดที่มีการป้องกัน ให้เริ่มจาก
+[ตัวอย่าง OAuth](../mcp-oauth2-demo/README.md) และ
+[ข้อกำหนดด้านความปลอดภัย](../mcp-security/README.md) ก่อนเปิดให้บริการ
+
+## การปรับขนาดแนวนอนและแนวตั้ง
+
+คำขอปัจจุบันแต่ละรายการมีเวอร์ชันโปรโตคอลและความสามารถของไคลเอ็นต์
+โดยไม่มีขั้นตอนจับมือเริ่มต้นหรือ `Mcp-Session-Id`การทำงานแบบไร้สถานะ
+ช่วยให้เรพลิกาให้บริการคำขอแต่ละรายการได้อย่างอิสระ การค้นพบไม่ได้สร้างเซสชันแบบติดหนึบ
+และรายการแค็ตตาล็อกก็ไม่เปลี่ยนไปตามการเชื่อมต่อ
+
+เก็บสถานะแอปพลิเคชันไว้ในบริการที่ใช้ร่วมกันซึ่งได้รับอนุญาต โดยอ้างอิงผ่าน
+ตัวระบุที่เซิร์ฟเวอร์สร้างขึ้นอย่างชัดเจน
+[ฟิกซ์เจอร์บริบท](../../../../05-AdvancedTopics/samples/advanced_server.py) ตั้งใจเก็บตัวระบุ
+อายุสั้นไว้ในโปรเซสเดียว เพื่อสาธิตการเป็นเจ้าของและการหมดอายุ
+**ไม่ใช่** ที่จัดเก็บแบบกระจาย การย้ายไปไว้หลัง load balancer โดยไม่
+เปลี่ยนที่จัดเก็บนั้นจะทำให้เรพลิกาอื่นไม่สามารถใช้ตัวระบุเหล่านี้ได้
+
+สำหรับการปรับขนาดแนวตั้ง ให้ใช้การเชื่อมต่อกับผู้ให้บริการซ้ำ ทำให้ I/O รองรับการยกเลิก
+หลีกเลี่ยงการบล็อก event loop และจำกัดงานในแต่ละครั้งที่เรียกใช้ เซิร์ฟเวอร์ค้นหา
+ใช้ HTTP client เดิมซ้ำ `stream_observations` รับเฉพาะระเบียน 1-10 รายการ
+ใช้พูลผู้ปฏิบัติงานที่มีขนาดจำกัดสำหรับงานที่ใช้ CPU หนัก แทนการสร้าง
+งานแบบไม่จำกัด
+
+## การแคช
+
+การค้นพบ รายการ และการอ่านทรัพยากรมี `ttlMs` และ `cacheScope`.
+ปฏิบัติตาม TTL ที่เป็นศูนย์และความแตกต่างระหว่างข้อมูลแคชสาธารณะกับข้อมูลส่วนตัว
+คีย์แคชสำหรับเนื้อหาที่มีการป้องกันต้องมีบริบทการอนุญาตและ
+พารามิเตอร์ที่เกี่ยวข้องด้วย การใช้ URI ร่วมกันเพียงอย่างเดียวไม่เพียงพอ
+
+ส่งคืนเครื่องมือตามลำดับที่คงที่ และกำหนดเวลาล้างข้อมูลแคชอย่างรอบคอบ
+อย่าแคชการหมดเวลาของบริการต้นทางหรือความล้มเหลวด้านการอนุญาตให้เป็นผลลัพธ์ว่างที่
+สำเร็จ เคารพความใหม่ของข้อมูลและข้อจำกัดด้านสิทธิ์การใช้งานของผู้ให้บริการ
+
+## ความน่าเชื่อถือและการสังเกตการณ์ระบบ
+
+กำหนดเวลาสิ้นสุดตั้งแต่ต้นจนจบและ timeout แยกตามผู้ให้บริการ จำกัดจำนวนครั้งที่ลองซ้ำ และเพิ่ม jitter
+เมื่อเหมาะสม พร้อมกำหนดให้แอปพลิเคชันรองรับ idempotency สำหรับผลข้างเคียงที่เกิดจากการลองซ้ำ
+การเชื่อมต่อขาดไม่ได้ยืนยันว่าการดำเนินการไม่เคยเกิดขึ้น
+รหัสเหตุการณ์ SSE และ `Last-Event-ID` การส่งซ้ำไม่ได้เป็นส่วนหนึ่งของ
+transport ปัจจุบัน ให้ส่งคำขอที่เหมาะสมอีกครั้งโดยใช้ JSON-RPC ID ใหม่
+
+วัดอัตราคำขอ อัตราข้อผิดพลาด ความลึกของคิว การใช้ทรัพยากร และ latency ที่ p50/p95/p99
+อย่าใส่โทเค็นและข้อมูลเครื่องมือส่วนตัวไว้ในข้อมูล telemetry แยก
+ความล้มเหลวในการรับคำขอ ความล้มเหลวของผู้ให้บริการ และข้อผิดพลาดของโปรโตคอลออกจากกัน
+
+## ทดสอบและรวบรวมหลักฐาน
+
+```powershell
+python -m pytest tests\test_advanced.py tests\test_search.py -q
+```
+
+นี่คือการตรวจสอบการทำงาน ไม่ใช่การทดสอบเกณฑ์วัดขีดความสามารถ ออกแบบการทดสอบโหลด
+โดยกำหนดเวิร์กโหลด ขีดจำกัดการทำงานพร้อมกัน latency เป้าหมาย และงบประมาณความล้มเหลวให้คงที่
+ทดสอบกับเรพลิกาที่มีการป้องกันสองชุดและที่จัดเก็บบริบทที่ใช้ร่วมกัน การตรวจสอบในเครื่อง
+ไม่ได้ยืนยันโหลดแบบกระจาย การปรับขนาดอัตโนมัติ หรือการเปลี่ยนไปใช้ระบบสำรองบนคลาวด์ สิ่งเหล่านี้
+ต้องใช้การติดตั้งใช้งานที่จัดเตรียมไว้และการวัดผล
+
+## ตรวจสอบและทบทวน
+
+เรพลิกาสองชุดสามารถใช้ตัวระบุบริบทของฟิกซ์เจอร์นี้ร่วมกันได้อย่างปลอดภัยตามที่เขียนไว้หรือไม่ ไม่ได้
+ตัวระบุถูกจัดเก็บไว้ในโปรเซสเดียว การติดตั้งใช้งานหลายเรพลิกาต้องมี
+ที่จัดเก็บร่วมกันที่ได้รับอนุญาต การตรวจสอบทุกครั้งที่ใช้งาน และการวัดขีดความสามารถ แทนที่จะ
+สมมติว่าการทดสอบการทำงานยืนยันเป้าหมายปริมาณงานได้
+
+## ขั้นต่อไป
+
+**ก่อนหน้า:** [เรียกใช้โมเดลโดยตรง](../mcp-sampling/README.md) ·
+**ถัดไป:** [ความปลอดภัย](../mcp-security/README.md).
 
 ---
 
-## การขยายแบบแนวตั้งและการเพิ่มประสิทธิภาพทรัพยากร
-
-การขยายแบบแนวตั้งเน้นการปรับแต่งเซิร์ฟเวอร์ MCP อินสแตนซ์เดียวให้รองรับคำขอได้มากขึ้นอย่างมีประสิทธิภาพ ซึ่งทำได้โดยการปรับแต่งการตั้งค่า ใช้อัลกอริทึมที่มีประสิทธิภาพ และจัดการทรัพยากรอย่างเหมาะสม เช่น การปรับขนาด thread pool, การตั้งเวลาหมดเวลาคำขอ และขีดจำกัดหน่วยความจำเพื่อเพิ่มประสิทธิภาพ
-
-มาดูตัวอย่างการปรับแต่งเซิร์ฟเวอร์ MCP สำหรับการขยายแบบแนวตั้งและการจัดการทรัพยากรกัน
-
-# [Java](../../../../05-AdvancedTopics/mcp-scaling)
-
-```java
-// Java MCP server with resource optimization
-public class OptimizedMcpServer {
-    public static McpServer createOptimizedServer() {
-        // Configure thread pool for optimal performance
-        int processors = Runtime.getRuntime().availableProcessors();
-        int optimalThreads = processors * 2; // Common heuristic for I/O-bound tasks
-        
-        ExecutorService executorService = new ThreadPoolExecutor(
-            processors,       // Core pool size
-            optimalThreads,   // Maximum pool size 
-            60L,              // Keep-alive time
-            TimeUnit.SECONDS,
-            new ArrayBlockingQueue<>(1000), // Request queue size
-            new ThreadPoolExecutor.CallerRunsPolicy() // Backpressure strategy
-        );
-        
-        // Configure and build MCP server with resource constraints
-        return new McpServer.Builder()
-            .setName("High-Performance MCP Server")
-            .setVersion("1.0.0")
-            .setPort(5000)
-            .setExecutor(executorService)
-            .setMaxRequestSize(1024 * 1024) // 1MB
-            .setMaxConcurrentRequests(100)
-            .setRequestTimeoutMs(5000) // 5 seconds
-            .build();
-    }
-}
-```
-
-ในโค้ดข้างต้น เราได้:
-
-- ตั้งค่า thread pool ด้วยจำนวนเธรดที่เหมาะสมตามจำนวนโปรเซสเซอร์ที่มี
-- กำหนดข้อจำกัดทรัพยากร เช่น ขนาดคำขอสูงสุด จำนวนคำขอพร้อมกันสูงสุด และเวลาหมดเวลาคำขอ
-- ใช้กลยุทธ์ backpressure เพื่อจัดการกับสถานการณ์โหลดเกินอย่างนุ่มนวล
-
----
-
-## สถาปัตยกรรมแบบกระจาย
-
-สถาปัตยกรรมแบบกระจายประกอบด้วยโหนด MCP หลายตัวที่ทำงานร่วมกันเพื่อจัดการคำขอ แบ่งปันทรัพยากร และเพิ่มความซ้ำซ้อน วิธีนี้ช่วยเพิ่มความสามารถในการขยายและความทนทานต่อความผิดพลาดโดยให้โหนดสื่อสารและประสานงานผ่านระบบแบบกระจาย
-
-มาดูตัวอย่างการใช้งานสถาปัตยกรรมเซิร์ฟเวอร์ MCP แบบกระจายโดยใช้ Redis สำหรับการประสานงานกัน
-
-# [Python](../../../../05-AdvancedTopics/mcp-scaling)
-
-```python
-# Python MCP server in distributed architecture
-from mcp_server import AsyncMcpServer
-import asyncio
-import aioredis
-import uuid
-
-class DistributedMcpServer:
-    def __init__(self, node_id=None):
-        self.node_id = node_id or str(uuid.uuid4())
-        self.redis = None
-        self.server = None
-    
-    async def initialize(self):
-        # Connect to Redis for coordination
-        self.redis = await aioredis.create_redis_pool("redis://redis-master:6379")
-        
-        # Register this node with the cluster
-        await self.redis.sadd("mcp:nodes", self.node_id)
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "starting")
-        
-        # Create the MCP server
-        self.server = AsyncMcpServer(
-            name=f"MCP Node {self.node_id[:8]}",
-            version="1.0.0",
-            port=5000,
-            max_concurrent_requests=50
-        )
-        
-        # Register tools - each node might specialize in certain tools
-        self.register_tools()
-        
-        # Start heartbeat mechanism
-        asyncio.create_task(self._heartbeat())
-        
-        # Start server
-        await self.server.start()
-        
-        # Update node status
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "running")
-        print(f"MCP Node {self.node_id[:8]} running on port 5000")
-    
-    def register_tools(self):
-        # Register common tools across all nodes
-        self.server.register_tool(CommonTool1())
-        self.server.register_tool(CommonTool2())
-        
-        # Register specialized tools for this node (could be based on node_id or config)
-        if int(self.node_id[-1], 16) % 3 == 0:  # Simple way to distribute specialized tools
-            self.server.register_tool(SpecializedTool1())
-        elif int(self.node_id[-1], 16) % 3 == 1:
-            self.server.register_tool(SpecializedTool2())
-        else:
-            self.server.register_tool(SpecializedTool3())
-    
-    async def _heartbeat(self):
-        """Periodic heartbeat to indicate node health"""
-        while True:
-            try:
-                await self.redis.hset(
-                    f"mcp:node:{self.node_id}", 
-                    mapping={
-                        "lastHeartbeat": int(time.time()),
-                        "load": len(self.server.active_requests),
-                        "maxLoad": self.server.max_concurrent_requests
-                    }
-                )
-                await asyncio.sleep(5)  # Heartbeat every 5 seconds
-            except Exception as e:
-                print(f"Heartbeat error: {e}")
-                await asyncio.sleep(1)
-    
-    async def shutdown(self):
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "stopping")
-        await self.server.stop()
-        await self.redis.srem("mcp:nodes", self.node_id)
-        await self.redis.delete(f"mcp:node:{self.node_id}")
-        self.redis.close()
-        await self.redis.wait_closed()
-```
-
-ในโค้ดข้างต้น เราได้:
-
-- สร้างเซิร์ฟเวอร์ MCP แบบกระจายที่ลงทะเบียนกับ Redis เพื่อการประสานงาน
-- นำกลไก heartbeat มาใช้เพื่ออัปเดตสถานะและภาระงานของโหนดใน Redis
-- ลงทะเบียนเครื่องมือที่สามารถปรับแต่งตาม ID ของโหนด เพื่อกระจายภาระงานระหว่างโหนด
-- มีเมธอด shutdown สำหรับทำความสะอาดทรัพยากรและยกเลิกการลงทะเบียนโหนดจากคลัสเตอร์
-- ใช้การเขียนโปรแกรมแบบอะซิงโครนัสเพื่อจัดการคำขออย่างมีประสิทธิภาพและรักษาความตอบสนอง
-- ใช้ Redis สำหรับการประสานงานและการจัดการสถานะระหว่างโหนดแบบกระจาย
-
----
-
-## ต่อไปคืออะไร
-
-- [5.8 Security](../mcp-security/README.md)
-
-**ข้อจำกัดความรับผิดชอบ**:  
-เอกสารนี้ได้รับการแปลโดยใช้บริการแปลภาษาอัตโนมัติ [Co-op Translator](https://github.com/Azure/co-op-translator) แม้เราจะพยายามให้ความถูกต้องสูงสุด แต่โปรดทราบว่าการแปลอัตโนมัติอาจมีข้อผิดพลาดหรือความไม่ถูกต้อง เอกสารต้นฉบับในภาษาต้นทางถือเป็นแหล่งข้อมูลที่เชื่อถือได้ สำหรับข้อมูลที่สำคัญ ขอแนะนำให้ใช้บริการแปลโดยผู้เชี่ยวชาญมนุษย์ เราไม่รับผิดชอบต่อความเข้าใจผิดหรือการตีความผิดใด ๆ ที่เกิดจากการใช้การแปลนี้
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**ปฏิเสธความรับผิดชอบ**:
+เอกสารนี้ได้รับการแปลโดยใช้บริการแปลภาษา AI [Co-op Translator](https://github.com/Azure/co-op-translator) ขณะที่เราพยายามให้ความถูกต้อง โปรดทราบว่าการแปลโดยอัตโนมัติอาจมีข้อผิดพลาดหรือความไม่ถูกต้อง เอกสารต้นฉบับในภาษาต้นทางควรถูกพิจารณาเป็นแหล่งข้อมูลที่เชื่อถือได้ สำหรับข้อมูลที่สำคัญ แนะนำให้ใช้การแปลโดยมนุษย์มืออาชีพ เราไม่รับผิดชอบต่อความเข้าใจผิดหรือการตีความที่ผิดพลาดที่เกิดขึ้นจากการใช้การแปลนี้
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

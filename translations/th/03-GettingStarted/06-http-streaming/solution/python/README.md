@@ -1,142 +1,81 @@
-# การรันตัวอย่างนี้
+# สตรีมความคืบหน้าของ MCP ผ่าน HTTP
 
-นี่คือวิธีการรันเซิร์ฟเวอร์และไคลเอนต์ HTTP แบบสตรีมมิ่งแบบคลาสสิก รวมถึงเซิร์ฟเวอร์และไคลเอนต์ MCP สตรีมมิ่งโดยใช้ Python
+บทเรียนนี้อ้างอิง [ข้อกำหนด MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-### ภาพรวม
+เรียกใช้เซิร์ฟเวอร์และไคลเอนต์ HTTP ในเครื่อง ซึ่งรายงานความคืบหน้าระหว่างการเรียกใช้เครื่องมือ
 
-- คุณจะตั้งค่าเซิร์ฟเวอร์ MCP ที่ส่งการแจ้งเตือนความคืบหน้าไปยังไคลเอนต์ขณะประมวลผลรายการต่างๆ
-- ไคลเอนต์จะแสดงการแจ้งเตือนแต่ละรายการแบบเรียลไทม์
-- คู่มือนี้ครอบคลุมถึงข้อกำหนดเบื้องต้น การตั้งค่า การรัน และการแก้ไขปัญหา
+## สิ่งที่คุณจะได้เรียนรู้
 
-### ข้อกำหนดเบื้องต้น
+รับการแจ้งเตือนความคืบหน้าที่กำหนดขอบเขตตามคำขอผ่าน Streamable HTTP
+การแจ้งเตือนเหล่านี้เป็นของคำขอเครื่องมือที่ทำให้เกิดการแจ้งเตือนนั้น
 
-- Python 3.9 หรือใหม่กว่า
-- แพ็กเกจ Python `mcp` (ติดตั้งด้วย `pip install mcp`)
+## ข้อกำหนดเบื้องต้น
 
-### การติดตั้งและตั้งค่า
+ใช้ CPython **3.13.17** และ **mcp==2.3.0**.
 
-1. โคลน repository หรือดาวน์โหลดไฟล์โซลูชัน
+## ตั้งค่าและเรียกใช้
 
-   ```pwsh
-   git clone https://github.com/microsoft/mcp-for-beginners
-   ```
+จากไดเรกทอรีนี้:
 
-1. **สร้างและเปิดใช้งาน virtual environment (แนะนำ):**
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
+```
 
-   ```pwsh
-   python -m venv venv
-   .\venv\Scripts\Activate.ps1  # On Windows
-   # or
-   source venv/bin/activate      # On Linux/macOS
-   ```
+บน macOS หรือ Linux ให้เปิดใช้งานด้วย `source .venv/bin/activate`.
+เปิดเทอร์มินัลที่สองโดยใช้สภาพแวดล้อมเดียวกัน แล้วเรียกใช้ `python client.py`.
+ปลายทางคือ `http://127.0.0.1:8000/mcp`.
+คาดว่าจะได้รับรายงานความคืบหน้าที่เพิ่มขึ้น `1.0/3.0`, `2.0/3.0`, `3.0/3.0`ตามด้วย
+ชื่อไฟล์ที่ประมวลผลแล้วและข้อความ `hello`.
 
-1. **ติดตั้ง dependencies ที่จำเป็น:**
+## สิ่งที่ได้เรียนรู้
 
-   ```pwsh
-   pip install "mcp[cli]" fastapi requests
-   ```
+`process_files` จำลองการทำงาน ไม่ได้อ่านไฟล์จากดิสก์
+`ctx.report_progress` ส่งการแจ้งเตือนเป็น Server-Sent Events (SSE) ใน
+การตอบกลับ HTTP POST ส่วนเส้นทาง FastAPI ทั่วไป `/stream` ไม่ใช่การใช้งาน MCP
+และไม่ได้ใช้ในที่นี้ ส่วน `welcome.html` ไม่ได้ให้บริการโดย
+ตัวอย่างนี้
 
-### ไฟล์
+เซิร์ฟเวอร์ไม่มีสถานะ: แต่ละคำขอมีบริบทโปรโตคอลของตัวเอง โดยเซิร์ฟเวอร์
+ผูกไว้กับ loopback เท่านั้น ((เครื่องในระบบ)) และตรวจสอบ Host และ Origin
+เพื่อจำกัดที่อยู่และต้นทางของเบราว์เซอร์ที่เซิร์ฟเวอร์ยอมรับ
+ไคลเอนต์ใช้การค้นหาบริการแบบใหม่และข้อมูลเมตาต่อคำขอ โดยไม่ส่ง
+`initialize`ไม่ใช้ส่วนหัวเซสชัน หรือเปิดสตรีม GET แบบแยกต่างหาก
+อย่าเปิดใช้ `json_response=True` หากต้องการสตรีมความคืบหน้า
+บทเรียนนี้เป็นตัวอย่างในเครื่องที่ไม่มีการยืนยันตัวตน ไม่ใช่การติดตั้งใช้งานบนอินเทอร์เน็ต โปรดเรียนต่อใน
+บทเรียนเรื่องการให้สิทธิ์ก่อนเปิดเผยปลายทางให้ผู้ใช้อื่นเข้าถึง
 
-- **เซิร์ฟเวอร์:** [server.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/server.py)
-- **ไคลเอนต์:** [client.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/client.py)
+เรียกใช้ [การทดสอบ Python ที่ใช้ร่วมกัน](../../../tests/python/README.md) จาก
+รูทของที่เก็บโค้ด การทดสอบเหล่านี้ตรวจสอบความคืบหน้าผ่าน HTTP จริง ส่วนหัวการกำหนดเส้นทาง และเวอร์ชัน
+ที่ไม่ถูกต้อง รวมถึง Host ที่ถูกปฏิเสธ/และค่า Origin
 
-### การรันเซิร์ฟเวอร์ HTTP สตรีมมิ่งแบบคลาสสิก
+รูปแบบจากซอร์สโค้ด: [ความคืบหน้าของ SDK](https://py.sdk.modelcontextprotocol.io/handlers/progress/)
+และ [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http).
 
-1. ไปที่ไดเรกทอรีโซลูชัน:
+## การแก้ไขปัญหา
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
+หากไคลเอนต์เชื่อมต่อไม่ได้ ให้ตรวจสอบว่าเซิร์ฟเวอร์ยังทำงานอยู่ในเทอร์มินัล
+แรก และไม่มีโปรเซสอื่นใช้พอร์ต 8000 อยู่ หากนำเข้าโมดูลไม่สำเร็จ
+ให้เปิดใช้งานสภาพแวดล้อมที่ติดตั้งข้อกำหนดต่าง ๆ ไว้
 
-2. เริ่มเซิร์ฟเวอร์ HTTP สตรีมมิ่งแบบคลาสสิก:
+## ตรวจสอบความเข้าใจ
 
-   ```pwsh
-   python server.py
-   ```
+ฟังก์ชัน `process_files` อ่านไฟล์จากดิสก์หรือไม่ ไม่อ่าน แต่จะจำลองการทำงานและรายงาน
+ความคืบหน้าสำหรับชื่อที่ระบุ
 
-3. เซิร์ฟเวอร์จะเริ่มต้นและแสดงผลดังนี้:
+## สรุป
 
-   ```
-   Starting FastAPI server for classic HTTP streaming...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
+ไคลเอนต์รับความคืบหน้าที่กำหนดขอบเขตตามคำขอ ขณะที่เซิร์ฟเวอร์ HTTP ในเครื่องทำงาน
 
-### การรันไคลเอนต์ HTTP สตรีมมิ่งแบบคลาสสิก
+## ขั้นตอนถัดไป
 
-1. เปิด terminal ใหม่ (เปิดใช้งาน virtual environment และไดเรกทอรีเดียวกัน):
+เรียนต่อด้วย [MCP Inspector](../../../13-mcp-inspector/README.md).
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py
-   ```
+---
 
-2. คุณจะเห็นข้อความที่สตรีมแสดงผลตามลำดับ:
-
-   ```text
-   Running classic HTTP streaming client...
-   Connecting to http://localhost:8000/stream with message: hello
-   --- Streaming Progress ---
-   Processing file 1/3...
-   Processing file 2/3...
-   Processing file 3/3...
-   Here's the file content: hello
-   --- Stream Ended ---
-   ```
-
-### การรันเซิร์ฟเวอร์ MCP สตรีมมิ่ง
-
-1. ไปที่ไดเรกทอรีโซลูชัน:
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
-2. เริ่มเซิร์ฟเวอร์ MCP ด้วย streamable-http transport:
-   ```pwsh
-   python server.py mcp
-   ```
-3. เซิร์ฟเวอร์จะเริ่มต้นและแสดงผลดังนี้:
-   ```
-   Starting MCP server with streamable-http transport...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
-
-### การรันไคลเอนต์ MCP สตรีมมิ่ง
-
-1. เปิด terminal ใหม่ (เปิดใช้งาน virtual environment และไดเรกทอรีเดียวกัน):
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py mcp
-   ```
-2. คุณจะเห็นการแจ้งเตือนแสดงผลแบบเรียลไทม์ขณะที่เซิร์ฟเวอร์ประมวลผลแต่ละรายการ:
-   ```
-   Running MCP client...
-   Starting client...
-   Session ID before init: None
-   Session ID after init: a30ab7fca9c84f5fa8f5c54fe56c9612
-   Session initialized, ready to call tools.
-   Received message: root=LoggingMessageNotification(...)
-   NOTIFICATION: root=LoggingMessageNotification(...)
-   ...
-   Tool result: meta=None content=[TextContent(type='text', text='Processed files: file_1.txt, file_2.txt, file_3.txt | Message: hello from client')]
-   ```
-
-### ขั้นตอนการดำเนินการที่สำคัญ
-
-1. **สร้างเซิร์ฟเวอร์ MCP โดยใช้ FastMCP**
-2. **กำหนดเครื่องมือที่ประมวลผลรายการและส่งการแจ้งเตือนโดยใช้ `ctx.info()` หรือ `ctx.log()`**
-3. **รันเซิร์ฟเวอร์ด้วย `transport="streamable-http"`**
-4. **สร้างไคลเอนต์ที่มี message handler เพื่อแสดงการแจ้งเตือนเมื่อได้รับ**
-
-### การอธิบายโค้ด
-- เซิร์ฟเวอร์ใช้ฟังก์ชันแบบ async และ MCP context เพื่อส่งการอัปเดตความคืบหน้า
-- ไคลเอนต์มี message handler แบบ async เพื่อแสดงการแจ้งเตือนและผลลัพธ์สุดท้าย
-
-### เคล็ดลับและการแก้ไขปัญหา
-
-- ใช้ `async/await` สำหรับการดำเนินการที่ไม่บล็อก
-- จัดการข้อยกเว้นในทั้งเซิร์ฟเวอร์และไคลเอนต์เพื่อความเสถียร
-- ทดสอบด้วยไคลเอนต์หลายตัวเพื่อดูการอัปเดตแบบเรียลไทม์
-- หากพบข้อผิดพลาด ตรวจสอบเวอร์ชัน Python และตรวจสอบว่าได้ติดตั้ง dependencies ทั้งหมดแล้ว
-
-**ข้อจำกัดความรับผิดชอบ**:  
-เอกสารนี้ได้รับการแปลโดยใช้บริการแปลภาษา AI [Co-op Translator](https://github.com/Azure/co-op-translator) แม้ว่าเราจะพยายามให้การแปลมีความถูกต้อง แต่โปรดทราบว่าการแปลอัตโนมัติอาจมีข้อผิดพลาดหรือความไม่แม่นยำ เอกสารต้นฉบับในภาษาต้นทางควรถือเป็นแหล่งข้อมูลที่เชื่อถือได้ สำหรับข้อมูลที่สำคัญ ขอแนะนำให้ใช้บริการแปลภาษาจากผู้เชี่ยวชาญ เราจะไม่รับผิดชอบต่อความเข้าใจผิดหรือการตีความที่ผิดพลาดซึ่งเกิดจากการใช้การแปลนี้
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**ปฏิเสธความรับผิดชอบ**:
+เอกสารนี้ได้รับการแปลโดยใช้บริการแปลภาษา AI [Co-op Translator](https://github.com/Azure/co-op-translator) ขณะที่เราพยายามให้ความถูกต้อง โปรดทราบว่าการแปลโดยอัตโนมัติอาจมีข้อผิดพลาดหรือความไม่ถูกต้อง เอกสารต้นฉบับในภาษาต้นทางควรถูกพิจารณาเป็นแหล่งข้อมูลที่เชื่อถือได้ สำหรับข้อมูลที่สำคัญ แนะนำให้ใช้การแปลโดยมนุษย์มืออาชีพ เราไม่รับผิดชอบต่อความเข้าใจผิดหรือการตีความที่ผิดพลาดที่เกิดขึ้นจากการใช้การแปลนี้
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

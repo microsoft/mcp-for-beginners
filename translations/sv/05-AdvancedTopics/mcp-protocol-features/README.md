@@ -1,723 +1,183 @@
-# Djupdykning i MCP-protokollfunktioner
+# Protokollfunktioner i en tillståndslös MCP-applikation
 
-Denna guide utforskar avancerade MCP-protokollfunktioner som går bortom grundläggande verktygs- och resursbearbetning. Att förstå dessa funktioner hjälper dig att bygga mer robusta, användarvänliga och produktionsklara MCP-servrar.
+Den här lektionen utgår från [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Alla körbara Python-exempel använder **3.13.17** och den officiella `mcp` SDK:n
+**2.3.0**. Installera [requirements-test.txt](../../../../05-AdvancedTopics/requirements-test.txt) för
+`pytest` **9.2.0** och den låsta uppsättningen beroenden.
 
-> **Framåtblick:** releasekandidaten `2026-07-28` avskrivs Logging-primitive (föredrar `stderr` för stdio och OpenTelemetry för strukturerad observabilitet), tar bort `initialize`/sessionsmodellen som refereras i Server Lifecycle Events nedan, och flyttar den experimentella funktion Tasks till en dedikerad Tasks-förlängning med en ny livscykel `tasks/get`/`tasks/update`/`tasks/cancel`. Se [Vad som förändras i MCP: Releasekandidat 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md).
+**Steg 5 · Avancerad · Beräknad tid 60–120 minuter**, exklusive installation, nedladdningar
+och molnkonfiguration. Slutför [Modul 09](../../09-CaseStudy/README.md),
+och förbered sedan [den lokala testmiljön](../README.md#run-and-validate).
+Time to live (TTL) anger hur länge ett cachelagrat resultat får återanvändas.
+JSON-RPC är meddelandeformatet som används för begäranden, svar och fel.
+Server-Sent Events (SSE) överför serverhändelser via HTTP.
 
-## Behandlade Funktioner
+## Lärandemål
 
-1. **Statusmeddelanden** - Rapportera framsteg för långvariga operationer
-2. **Avbryt Förfrågningar** - Tillåt klienter att avbryta pågående förfrågningar
-3. **Resursmallar** - Dynamiska resurs-URI:er med parametrar
-4. **Serverlivscykelhändelser** - Korrekt initiering och nedstängning
-5. **Loggkontroll** - Server-sidans loggkonfiguration
-6. **Felhanteringsmönster** - Konsekventa felmeddelanden
+- Upptäck serverfunktioner utan en initieringshandshake.
+- Använd verktyg, resurser, resursmallar och prompts.
+- Rapportera förloppsinformation som är begränsad till en begäran och städa upp avbrutet arbete.
+- Slutför en begäran med flera tur- och returomgångar (MRTR).
+- Skilj protokollfel från fel vid verktygskörning.
+- Tillämpa aktuella cachetips, loggningsregler och gränser för tillägg.
 
----
+## Kör de verkliga exemplen
 
-## 1. Statusmeddelanden
+Från `05-AdvancedTopics`:
 
-För operationer som tar tid (databehandling, filnedladdningar, API-anrop) håller statusmeddelanden användarna informerade.
-
-### Hur det fungerar
-
-```mermaid
-sequenceDiagram
-    participant Client
-    participant Server
-    
-    Client->>Server: verktyg/samtal (lång operation)
-    Server-->>Client: notis: framsteg 10%
-    Server-->>Client: notis: framsteg 50%
-    Server-->>Client: notis: framsteg 90%
-    Server->>Client: resultat (slutfört)
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-### Python-implementation
-
-```python
-from mcp.server import Server, NotificationOptions
-from mcp.types import ProgressNotification
-import asyncio
-
-app = Server("progress-server")
-
-@app.tool()
-async def process_large_file(file_path: str, ctx) -> str:
-    """Process a large file with progress updates."""
-    
-    # Hämta filstorlek för framstegskalkyl
-    file_size = os.path.getsize(file_path)
-    processed = 0
-    
-    with open(file_path, 'rb') as f:
-        while chunk := f.read(8192):
-            # Bearbeta del
-            await process_chunk(chunk)
-            processed += len(chunk)
-            
-            # Skicka framstegsinformation
-            progress = (processed / file_size) * 100
-            await ctx.send_notification(
-                ProgressNotification(
-                    progressToken=ctx.request_id,
-                    progress=progress,
-                    total=100,
-                    message=f"Processing: {progress:.1f}%"
-                )
-            )
-    
-    return f"Processed {file_size} bytes"
-
-@app.tool()
-async def batch_operation(items: list[str], ctx) -> str:
-    """Process multiple items with progress."""
-    
-    results = []
-    total = len(items)
-    
-    for i, item in enumerate(items):
-        result = await process_item(item)
-        results.append(result)
-        
-        # Rapportera framsteg efter varje objekt
-        await ctx.send_notification(
-            ProgressNotification(
-                progressToken=ctx.request_id,
-                progress=i + 1,
-                total=total,
-                message=f"Processed {i + 1}/{total}: {item}"
-            )
-        )
-    
-    return f"Completed {total} items"
-```
-
-### TypeScript-implementation
-
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-
-server.setRequestHandler(CallToolSchema, async (request, extra) => {
-  const { name, arguments: args } = request.params;
-  
-  if (name === "process_data") {
-    const items = args.items as string[];
-    const results = [];
-    
-    for (let i = 0; i < items.length; i++) {
-      const result = await processItem(items[i]);
-      results.push(result);
-      
-      // Skicka framstegsmeddelande
-      await extra.sendNotification({
-        method: "notifications/progress",
-        params: {
-          progressToken: request.id,
-          progress: i + 1,
-          total: items.length,
-          message: `Processing item ${i + 1}/${items.length}`
-        }
-      });
-    }
-    
-    return { content: [{ type: "text", text: JSON.stringify(results) }] };
-  }
-});
-```
-
-### Klienthantering (Python)
-
-```python
-async def handle_progress(notification):
-    """Handle progress notifications from server."""
-    params = notification.params
-    print(f"Progress: {params.progress}/{params.total} - {params.message}")
-
-# Registrera handläggare
-session.on_notification("notifications/progress", handle_progress)
-
-# Anropa verktyg (förloppsuppdateringar kommer att tas emot via handläggare)
-result = await session.call_tool("process_large_file", {"file_path": "/data/large.csv"})
-```
-
----
-
-## 2. Avbryt Förfrågningar
-
-Tillåt klienter att avbryta förfrågningar som inte längre behövs eller som tar för lång tid.
-
-### Python-implementation
-
-```python
-from mcp.server import Server
-from mcp.types import CancelledError
-import asyncio
-
-app = Server("cancellable-server")
-
-@app.tool()
-async def long_running_search(query: str, ctx) -> str:
-    """Search that can be cancelled."""
-    
-    results = []
-    
-    try:
-        for page in range(100):  # Sök igenom många sidor
-            # Kontrollera om avbokning begärdes
-            if ctx.is_cancelled:
-                raise CancelledError("Search cancelled by user")
-            
-            # Simulera sid-sökning
-            page_results = await search_page(query, page)
-            results.extend(page_results)
-            
-            # Liten fördröjning möjliggör avbokningskontroller
-            await asyncio.sleep(0.1)
-            
-    except CancelledError:
-        # Returnera delresultat
-        return f"Cancelled. Found {len(results)} results before cancellation."
-    
-    return f"Found {len(results)} total results"
-
-@app.tool()
-async def download_file(url: str, ctx) -> str:
-    """Download with cancellation support."""
-    
-    async with aiohttp.ClientSession() as session:
-        async with session.get(url) as response:
-            total_size = int(response.headers.get('content-length', 0))
-            downloaded = 0
-            chunks = []
-            
-            async for chunk in response.content.iter_chunked(8192):
-                if ctx.is_cancelled:
-                    return f"Download cancelled at {downloaded}/{total_size} bytes"
-                
-                chunks.append(chunk)
-                downloaded += len(chunk)
-            
-            return f"Downloaded {downloaded} bytes"
-```
-
-### Implementera Avbrottskontext
-
-```python
-class CancellableContext:
-    """Context object that tracks cancellation state."""
-    
-    def __init__(self, request_id: str):
-        self.request_id = request_id
-        self._cancelled = asyncio.Event()
-        self._cancel_reason = None
-    
-    @property
-    def is_cancelled(self) -> bool:
-        return self._cancelled.is_set()
-    
-    def cancel(self, reason: str = "Cancelled"):
-        self._cancel_reason = reason
-        self._cancelled.set()
-    
-    async def check_cancelled(self):
-        """Raise if cancelled, otherwise continue."""
-        if self.is_cancelled:
-            raise CancelledError(self._cancel_reason)
-    
-    async def sleep_or_cancel(self, seconds: float):
-        """Sleep that can be interrupted by cancellation."""
-        try:
-            await asyncio.wait_for(
-                self._cancelled.wait(),
-                timeout=seconds
-            )
-            raise CancelledError(self._cancel_reason)
-        except asyncio.TimeoutError:
-            pass  # Normal tidsgräns, fortsätt
-```
-
-### Avbryt på klientsidan
-
-```python
-import asyncio
-
-async def search_with_timeout(session, query, timeout=30):
-    """Search with automatic cancellation on timeout."""
-    
-    task = asyncio.create_task(
-        session.call_tool("long_running_search", {"query": query})
-    )
-    
-    try:
-        result = await asyncio.wait_for(task, timeout=timeout)
-        return result
-    except asyncio.TimeoutError:
-        # Begär avbokning
-        await session.send_notification({
-            "method": "notifications/cancelled",
-            "params": {"requestId": task.request_id, "reason": "Timeout"}
-        })
-        return "Search timed out"
-```
-
----
-
-## 3. Resursmallar
-
-Resursmallar möjliggör dynamisk URI-konstruktion med parametrar, användbart för API:er och databaser.
-
-### Definiera mallar
-
-```python
-from mcp.server import Server
-from mcp.types import ResourceTemplate
-
-app = Server("template-server")
-
-@app.list_resource_templates()
-async def list_templates() -> list[ResourceTemplate]:
-    """Return available resource templates."""
-    return [
-        ResourceTemplate(
-            uriTemplate="db://users/{user_id}",
-            name="User Profile",
-            description="Fetch user profile by ID",
-            mimeType="application/json"
-        ),
-        ResourceTemplate(
-            uriTemplate="api://weather/{city}/{date}",
-            name="Weather Data",
-            description="Historical weather for city and date",
-            mimeType="application/json"
-        ),
-        ResourceTemplate(
-            uriTemplate="file://{path}",
-            name="File Content",
-            description="Read file at given path",
-            mimeType="text/plain"
-        )
-    ]
-
-@app.read_resource()
-async def read_resource(uri: str) -> str:
-    """Read resource, expanding template parameters."""
-    
-    # Tolka URI för att extrahera parametrar
-    if uri.startswith("db://users/"):
-        user_id = uri.split("/")[-1]
-        return await fetch_user(user_id)
-    
-    elif uri.startswith("api://weather/"):
-        parts = uri.replace("api://weather/", "").split("/")
-        city, date = parts[0], parts[1]
-        return await fetch_weather(city, date)
-    
-    elif uri.startswith("file://"):
-        path = uri.replace("file://", "")
-        return await read_file(path)
-    
-    raise ValueError(f"Unknown resource URI: {uri}")
-```
-
-### TypeScript-implementation
-
-```typescript
-server.setRequestHandler(ListResourceTemplatesSchema, async () => {
-  return {
-    resourceTemplates: [
-      {
-        uriTemplate: "github://repos/{owner}/{repo}/issues/{issue_number}",
-        name: "GitHub Issue",
-        description: "Fetch a specific GitHub issue",
-        mimeType: "application/json"
-      },
-      {
-        uriTemplate: "db://tables/{table}/rows/{id}",
-        name: "Database Row",
-        description: "Fetch a row from a database table",
-        mimeType: "application/json"
-      }
-    ]
-  };
-});
-
-server.setRequestHandler(ReadResourceSchema, async (request) => {
-  const uri = request.params.uri;
-  
-  // Tolka GitHub-ärende-URI
-  const githubMatch = uri.match(/^github:\/\/repos\/([^/]+)\/([^/]+)\/issues\/(\d+)$/);
-  if (githubMatch) {
-    const [_, owner, repo, issueNumber] = githubMatch;
-    const issue = await fetchGitHubIssue(owner, repo, parseInt(issueNumber));
-    return {
-      contents: [{
-        uri,
-        mimeType: "application/json",
-        text: JSON.stringify(issue, null, 2)
-      }]
-    };
-  }
-  
-  throw new Error(`Unknown resource URI: ${uri}`);
-});
-```
-
----
-
-## 4. Serverlivscykelhändelser
-
-Korrekt hantering av initiering och nedstängning säkerställer ren resursförvaltning.
-
-### Python-livscykelhantering
-
-```python
-from mcp.server import Server
-from contextlib import asynccontextmanager
-
-app = Server("lifecycle-server")
-
-# Delat tillstånd
-db_connection = None
-cache = None
-
-@asynccontextmanager
-async def lifespan(server: Server):
-    """Manage server lifecycle."""
-    global db_connection, cache
-    
-    # Uppstart
-    print("🚀 Server starting...")
-    db_connection = await create_database_connection()
-    cache = await create_cache_client()
-    print("✅ Resources initialized")
-    
-    yield  # Server körs här
-    
-    # Avstängning
-    print("🛑 Server shutting down...")
-    await db_connection.close()
-    await cache.close()
-    print("✅ Resources cleaned up")
-
-app = Server("lifecycle-server", lifespan=lifespan)
-
-@app.tool()
-async def query_database(sql: str) -> str:
-    """Use the shared database connection."""
-    result = await db_connection.execute(sql)
-    return str(result)
-```
-
-### TypeScript-livscykel
-
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-
-class ManagedServer {
-  private server: Server;
-  private dbConnection: DatabaseConnection | null = null;
-  
-  constructor() {
-    this.server = new Server({
-      name: "lifecycle-server",
-      version: "1.0.0"
-    });
-    
-    this.setupHandlers();
-  }
-  
-  async start() {
-    // Initiera resurser
-    console.log("🚀 Server starting...");
-    this.dbConnection = await createDatabaseConnection();
-    console.log("✅ Database connected");
-    
-    // Starta server
-    await this.server.connect(transport);
-  }
-  
-  async stop() {
-    // Rensa upp resurser
-    console.log("🛑 Server shutting down...");
-    if (this.dbConnection) {
-      await this.dbConnection.close();
-    }
-    await this.server.close();
-    console.log("✅ Cleanup complete");
-  }
-  
-  private setupHandlers() {
-    this.server.setRequestHandler(CallToolSchema, async (request) => {
-      // Använd this.dbConnection säkert
-      // ...
-    });
-  }
-}
-
-// Användning med smidig avstängning
-const server = new ManagedServer();
-
-process.on('SIGINT', async () => {
-  await server.stop();
-  process.exit(0);
-});
-
-await server.start();
-```
-
----
-
-## 5. Loggkontroll
-
-MCP stöder server-sidans loggnivåer som klienter kan styra.
-
-### Implementera loggnivåer
-
-```python
-from mcp.server import Server
-from mcp.types import LoggingLevel
-import logging
-
-app = Server("logging-server")
-
-# Mappa MCP-nivåer till Python loggningsnivåer
-LEVEL_MAP = {
-    LoggingLevel.DEBUG: logging.DEBUG,
-    LoggingLevel.INFO: logging.INFO,
-    LoggingLevel.WARNING: logging.WARNING,
-    LoggingLevel.ERROR: logging.ERROR,
-}
-
-logger = logging.getLogger("mcp-server")
-
-@app.set_logging_level()
-async def set_logging_level(level: LoggingLevel) -> None:
-    """Handle client request to change logging level."""
-    python_level = LEVEL_MAP.get(level, logging.INFO)
-    logger.setLevel(python_level)
-    logger.info(f"Logging level set to {level}")
-
-@app.tool()
-async def debug_operation(data: str) -> str:
-    """Tool with various logging levels."""
-    logger.debug(f"Processing data: {data}")
-    
-    try:
-        result = process(data)
-        logger.info(f"Successfully processed: {result}")
-        return result
-    except Exception as e:
-        logger.error(f"Processing failed: {e}")
-        raise
-```
-
-### Skicka loggmeddelanden till klient
-
-```python
-@app.tool()
-async def complex_operation(input: str, ctx) -> str:
-    """Operation that logs to client."""
-    
-    # Skicka loggmeddelande till klienten
-    await ctx.send_log(
-        level="info",
-        message=f"Starting complex operation with input: {input}"
-    )
-    
-    # Utför arbete...
-    result = await do_work(input)
-    
-    await ctx.send_log(
-        level="debug",
-        message=f"Operation complete, result size: {len(result)}"
-    )
-    
-    return result
-```
-
----
-
-## 6. Felhanteringsmönster
-
-Konsekvent felhantering förbättrar felsökning och användarupplevelse.
-
-### MCP-felkoder
-
-```python
-from mcp.types import McpError, ErrorCode
-
-class ToolError(McpError):
-    """Base class for tool errors."""
-    pass
-
-class ValidationError(ToolError):
-    """Invalid input parameters."""
-    def __init__(self, message: str):
-        super().__init__(ErrorCode.INVALID_PARAMS, message)
-
-class NotFoundError(ToolError):
-    """Requested resource not found."""
-    def __init__(self, resource: str):
-        super().__init__(ErrorCode.INVALID_REQUEST, f"Not found: {resource}")
-
-class PermissionError(ToolError):
-    """Access denied."""
-    def __init__(self, action: str):
-        super().__init__(ErrorCode.INVALID_REQUEST, f"Permission denied: {action}")
-
-class InternalError(ToolError):
-    """Internal server error."""
-    def __init__(self, message: str):
-        super().__init__(ErrorCode.INTERNAL_ERROR, message)
-```
-
-### Strukturerade felmeddelanden
-
-```python
-@app.tool()
-async def safe_operation(input: str) -> str:
-    """Tool with comprehensive error handling."""
-    
-    # Validera indata
-    if not input:
-        raise ValidationError("Input cannot be empty")
-    
-    if len(input) > 10000:
-        raise ValidationError(f"Input too large: {len(input)} chars (max 10000)")
-    
-    try:
-        # Kontrollera behörigheter
-        if not await check_permission(input):
-            raise PermissionError(f"read {input}")
-        
-        # Utför operation
-        result = await perform_operation(input)
-        
-        if result is None:
-            raise NotFoundError(input)
-        
-        return result
-        
-    except ConnectionError as e:
-        raise InternalError(f"Database connection failed: {e}")
-    except TimeoutError as e:
-        raise InternalError(f"Operation timed out: {e}")
-    except Exception as e:
-        # Logga oväntade fel
-        logger.exception(f"Unexpected error in safe_operation")
-        raise InternalError(f"Unexpected error: {type(e).__name__}")
-```
-
-### Felhantering i TypeScript
-
-```typescript
-import { McpError, ErrorCode } from "@modelcontextprotocol/sdk/types.js";
-
-function validateInput(data: unknown): asserts data is ValidInput {
-  if (typeof data !== "object" || data === null) {
-    throw new McpError(
-      ErrorCode.InvalidParams,
-      "Input must be an object"
-    );
-  }
-  // Mer validering...
-}
-
-server.setRequestHandler(CallToolSchema, async (request) => {
-  try {
-    validateInput(request.params.arguments);
-    
-    const result = await performOperation(request.params.arguments);
-    
-    return {
-      content: [{ type: "text", text: JSON.stringify(result) }]
-    };
-    
-  } catch (error) {
-    if (error instanceof McpError) {
-      throw error;  // Redan ett MCP-fel
-    }
-    
-    // Konvertera andra fel
-    if (error instanceof NotFoundError) {
-      throw new McpError(ErrorCode.InvalidRequest, error.message);
-    }
-    
-    // Okänt fel
-    console.error("Unexpected error:", error);
-    throw new McpError(
-      ErrorCode.InternalError,
-      "An unexpected error occurred"
-    );
-  }
-});
-```
-
----
-
-## Experimentella Funktioner (MCP 2025-11-25)
-
-Dessa funktioner är markerade som experimentella i specifikationen:
-
-### Tasks (Långvariga operationer)
-
-```python
-# Uppgifter möjliggör spårning av långvariga operationer med tillstånd
-@app.task()
-async def training_task(model_id: str, data_path: str, ctx) -> str:
-    """Long-running ML training task."""
-    
-    # Rapportera att uppgiften har startat
-    await ctx.report_status("running", "Initializing training...")
-    
-    # Träningsloop
-    for epoch in range(100):
-        await train_epoch(model_id, data_path, epoch)
-        await ctx.report_status(
-            "running",
-            f"Training epoch {epoch + 1}/100",
-            progress=epoch + 1,
-            total=100
-        )
-    
-    await ctx.report_status("completed", "Training finished")
-    return f"Model {model_id} trained successfully"
-```
-
-### Verktygsmärkningar
-
-```python
-# Kommentarer tillhandahåller metadata om verktygets beteende
-@app.tool(
-    annotations={
-        "destructive": False,      # Ändrar inte data
-        "idempotent": True,        # Säker att försöka igen
-        "timeout_seconds": 30,     # Förväntad maximal varaktighet
-        "requires_approval": False # Ingen användargodkännande krävs
-    }
-)
-async def safe_query(query: str) -> str:
-    """A read-only database query tool."""
-    return await execute_read_query(query)
-```
-
----
-
-## Vad är nästa steg
-
-- [Modul 8 - Bästa Praxis](../../08-BestPractices/README.md)
-- [5.14 - Kontextteknik](../mcp-contextengineering/README.md)
-- [MCP-specifikationsändringslogg](https://spec.modelcontextprotocol.io/)
-
----
-
-## Ytterligare resurser
-
-- [MCP-specifikation 2025-11-25](https://spec.modelcontextprotocol.io/specification/2025-11-25/)
-- [JSON-RPC 2.0 Felkoder](https://www.jsonrpc.org/specification#error_object)
-- [Python SDK-exempel](https://github.com/modelcontextprotocol/python-sdk/tree/main/examples)
-- [TypeScript SDK-exempel](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples)
+Den [servern](../../../../05-AdvancedTopics/samples/advanced_server.py) och
+[klienten](../../../../05-AdvancedTopics/samples/advanced_client.py) är den körbara källan för den här
+lektionen. Klienten startar en riktig stdio-underprocess med `sys.executable`,
+använder `Client(..., mode="2026-07-28")`, och anropar upptäckt, verktygslistning,
+resursläsning, hämtning av prompt och ett verktyg som begär indata. Den anropar inte
+`initialize()` eller annonserar Roots, Sampling eller Logging.
+
+Klienten skriver ut `Protocol: 2026-07-28 complete`, en verktygslista, resursen
+och resultat från verktygen för sammanfattning och observation. Testkommandot visar en
+godkänd/underkänd-sammanfattning. Om `mcp` importen misslyckas aktiverar du miljön från
+modulens [installationsanvisningar](../README.md#run-and-validate) och kör kommandona igen.
+
+## Upptäckt och metadata för begäranden
+
+`server/discover` annonserar vilka versioner och funktioner som stöds samt serverns
+identitet. Varje begäran innehåller självständigt sin version och klientens
+funktioner i `_meta`; det rekommenderas att identifiera klienten. SDK:n
+stämplar in dessa fält. Upptäckt är inte en autentiserad session eller ett
+behörighetsbeviljande. Lita inte på klientens identitetsmetadata som bevis på vem anroparen är.
+
+Klienten anropar uttryckligen `client.session.send_discover("2026-07-28")`,
+validerar det returnerade `DiscoverResult`, och tillämpar det. I SDK 2.3.0 kan ett tvingat
+modernt läge förifylla syntetisk upptäcktsinformation; att bara anropa
+`session.discover()` därefter bevisar inte att en avfrågning över nätet gjordes.
+När det verkliga resultatet tillämpas uppdateras lokal metadata utan att en protokollsession
+skapas.
+
+Vanliga lyckade resultat innehåller `resultType: "complete"`. Upptäcktsresultat,
+listor, resursläsningar och resursmallistor innehåller också `ttlMs`
+och `cacheScope`. TTL noll innebär att aktualiteten inte återanvänds. Privata cachelagrade data
+måste fortsatt vara begränsade till den behöriga anroparen, även om en resurs-URI matchar.
+Returnera en deterministisk ordning på verktygen; den behöver inte vara alfabetisk.
+
+## MRTR
+
+Verktyget `prepare_brief` behöver ett val av målgrupp som inte är känsligt:
+
+1. Klienten anropar verktyget med ett ämne.
+2. Servern kontrollerar klientens förmåga till elicitering och returnerar en
+   `InputRequiredResult` med en `elicitation/create` begäran och ett objektschema.
+3. Klienten samlar in målgruppen och försöker igen med samma verktyg med
+   `inputResponses`, med ett nytt JSON-RPC-begärande-ID.
+4. Servern läser `ctx.input_responses`, validerar svaret och returnerar
+   den färdiga sammanfattningen.
+
+Det högnivåbaserade `Client` hanterar nya försök via återanropsfunktionen. Testet
+använder också `client.session.call_tool(..., allow_input_required=True)` för att granska det
+mellanliggande resultatet och uttryckligen ange svaret. SDK 2.3.0:s äldre
+`ctx.elicit()` hjälpfunktion för motkanalen **används** inte av den moderna
+servern. Inget arbete med bieffekter utförs innan svaret har validerats.
+
+En ogenomskinlig `requestState`, om den finns, måste återges oförändrad. Skydda
+servertillstånd som påverkar åtkomst eller affärslogik med integritetskontroller och bindning till huvudidentitet,
+begärandeparametrar och förfallotid. Engångsåtgärder behöver också skydd mot
+återuppspelning på serversidan. Det här skrivskyddade målgruppsexemplet behöver inget tillstånd för fortsättning
+och betraktar inte elicitering som autentisering eller godkännande av en åtgärd.
+
+## Förlopp och avbrytande
+
+`stream_observations` bearbetar en begränsad syntetisk batch. Varje färdig
+post ger upphov till `ctx.report_progress(...)`; resultatet returneras först när
+batchen är klar. En klient anger en återanropsfunktion för förloppet för att ta emot dessa
+aviseringar som är begränsade till begäran.
+
+Använd avbrytningsmedvetna await-anrop, begränsade batchar, tidsgränser och `finally`
+rensning. Fånga inte upp `BaseException` eller undertryck avbrytande. Att avbryta en
+MCP-begäran återställer inte en nedströms skrivning. Innan du försöker igen med en trasig
+begäran bör du avgöra om applikationen behöver en idempotensnyckel.
+
+Långlivade ändringsaviseringar hör hemma i `subscriptions/listen`, en ström efter POST-svaret som klienten valt att använda,
+inte i en fristående GET-begäran eller en SSE-kanal för hela sessionen.
+Förloppsinformation för en åtgärd stannar i åtgärdens svarström.
+
+## Resurser, prompts och fel
+
+Servern tillhandahåller `lesson://catalog`, mallen
+`lesson://documents/{document}`och `review_evidence`. Dokumentparametern
+är tillåten enligt en lista i stället för att tolkas som en filsökväg. En prompt
+skapar föreslagna modellindata; den är inte en körbar behörighetspolicy.
+
+| Fel | Aktuell hantering |
+| --- | --- |
+| Version som inte stöds | JSON-RPC-fel `-32022`, med versioner som stöds |
+| HTTP-routning/avvikande header | JSON-RPC-fel `-32020` |
+| Nödvändig funktion saknas | JSON-RPC-fel `-32021` |
+| Resurs saknas eller parametrarna är ogiltiga | JSON-RPC-fel `-32602` |
+| Okänd metod | JSON-RPC-fel `-32601` |
+| Validering av verktyg/fel hos leverantören | Verktygsresultat med `isError: true` |
+
+Med Streamable HTTP förmedlar statuskoden en del av svaret:
+
+- En metod som inte stöds, till exempel den borttagna `ping`, returnerar HTTP `404` med
+  `-32601`. Det skiljer sig från ett obearbetat `404` från en slutpunkt som inte alls stöder
+  MCP.
+- En accepterad POST-begäran med en avisering returnerar `202 Accepted` utan innehåll. Kärnspecifikationen från juli
+  definierar ingen klientavisering som en HTTP-klient behöver skicka; för att avbryta en
+  HTTP-begäran stänger du dess svar.
+- När ett anrop skickar förloppsinformation innan det är klart skickar servern ett
+  `text/event-stream` svar. Servrar BÖR skicka `X-Accel-Buffering: no` så att
+  proxyservrar inte buffrar det, och periodiska SSE-kommentarer håller det vid liv. Ett anrop som
+  inte skickar något returnerar vanlig JSON.
+
+`test_http_request_contract_and_boundary` och
+`test_progress_commits_an_unbuffered_sse_response_and_plain_results_stay_json`
+i [tester/test_advanced.py](../../../../05-AdvancedTopics/tests/test_advanced.py) kontrollerar varje fall.
+
+Kasta SDK:ns `ToolError` för förväntade verktygsfel; returnera inte en
+till synes lyckad sträng som börjar med "Error". Exponera inte leverantörs-
+URL:er som innehåller nycklar, token eller råa undantagsdata.
+
+## Loggning och tillägg
+
+Skriv driftloggar till stderr för stdio, aldrig stdout. Föredra
+OpenTelemetry för telemetri i driftsatta system. Protokollloggning är inaktuell; om du
+fortfarande underhåller den, ange `io.modelcontextprotocol/logLevel` för **varje** begärande
+anrop och skicka inget protokollmeddelande för anrop där det saknas. `logging/setLevel`
+och `ping` har tagits bort.
+
+Långvariga Tasks har flyttats ut ur kärnan till
+[Tasks-tillägget](https://modelcontextprotocol.io/extensions/tasks).
+Förhandla uttryckligen om stöd för tillägg. Kopiera inte tidigare experimentella
+`tasks/result` eller `tasks/list` exempel till en aktuell implementation. Det här
+begränsade kärnexemplet annonserar inte Tasks.
+
+## Öva
+
+Granska det råa MRTR-resultatet i testet. Avböj eliciteringen och bekräfta
+att ingen sammanfattning returneras. Lägg till ett avbrytningstest runt en leverantörsåtgärd
+som du kontrollerar, inklusive dess resursrensning, i stället för att anta att avbrytande
+återställer en extern åtgärd.
+
+## Kontrollera och sammanfatta
+
+Auktoriserar ett `input_required` resultat en bieffekt? Nej. Det begär
+ytterligare indata; behörighet och eventuellt nödvändigt godkännande är separata saker.
+Upptäckt beskriver funktioner, och varje aktuell begäran innehåller sin egen
+metadata i stället för att förlita sig på en protokollsession.
+
+## Referenser
+
+- [Ändringslogg för revisioner](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [MRTR](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
+- [Python SDK-källkod för v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+
+## Nästa steg
+
+**Föregående:** [anpassad transport](../mcp-transport/README.md) ·
+**Nästa:** [adversariellt resonemang med flera agenter](../mcp-adversarial-agents/README.md).
 
 ---
 

@@ -1,10 +1,25 @@
-# 📘 Uppgiftslösning: Utöka din Calculator MCP-server med ett verktyg för kvadratroten
+# 📘 Lösning på uppgiften: Utöka din Calculator MCP-server med ett verktyg för kvadratrötter
+
+Den här lektionen utgår från [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Gör först [Foundry Toolkit-övningen](../README.md) Python-
+fragmentet nedan utökar en kalkylatorserver; det är inte ett komplett program
+förrän du har lagt till ett startblock.
+
+## Det här får du lära dig
+
+Registrera ett verktyg för kvadratrötter och hantera negativa indata.
+
+## Förkunskaper
+
+Använd Python 3.13.17 och miljön som beskrivs i
+[konfigurationen av Python-kalkylatorn](../../samples/python/README.md).
 
 ## Översikt
-I denna uppgift har du förbättrat din calculator MCP-server genom att lägga till ett nytt verktyg som beräknar kvadratroten av ett tal. Denna tillägg gör det möjligt för din AI-agent att hantera mer avancerade matematiska frågor, som "Vad är kvadratroten av 16?" eller "Beräkna √49," med hjälp av naturliga språkkommandon.
+I den här uppgiften förbättrade du din Calculator MCP-server genom att lägga till ett nytt verktyg som beräknar kvadratroten ur ett tal. Det här tillägget gör det möjligt för din AI-agent att hantera mer avancerade matematiska frågor, till exempel ”Vad är kvadratroten ur 16?” eller ”Beräkna √49”, med hjälp av naturliga språkprompter.
 
-## 🛠️ Implementera verktyget för kvadratroten
-För att lägga till denna funktionalitet definierade du en ny verktygsfunktion i din server.py-fil. Här är implementeringen:
+## 🛠️ Implementera verktyget för kvadratrötter
+För att lägga till den här funktionen definierade du en ny verktygsfunktion i filen server.py. Här är implementationen:
 
 ```python
 """
@@ -14,10 +29,11 @@ This module demonstrates how to create a simple MCP server with calculator tools
 that can perform basic arithmetic operations (add, subtract, multiply, divide).
 """
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 import math
 
-server = FastMCP("calculator")
+server = MCPServer("calculator")
 
 @server.tool()
 def add(a: float, b: float) -> float:
@@ -38,12 +54,12 @@ def multiply(a: float, b: float) -> float:
 def divide(a: float, b: float) -> float:
     """
     Divide a by b and return the result.
-    
+
     Raises:
-        ValueError: If b is zero
+        ToolError: If b is zero
     """
     if b == 0:
-        raise ValueError("Cannot divide by zero")
+        raise ToolError("Cannot divide by zero")
     return a / b
 
 @server.tool()
@@ -52,42 +68,75 @@ def sqrt(a: float) -> float:
     Return the square root of a.
 
     Raises:
-        ValueError: If a is negative.
+        ToolError: If a is negative.
     """
     if a < 0:
-        raise ValueError("Cannot compute the square root of a negative number.")
+        raise ToolError("Cannot compute the square root of a negative number.")
     return math.sqrt(a)
 ```
 
+Om du vill köra det här exemplet som en stdio-server sparar du koden som `server.py` och lägger till:
+
+```python
+if __name__ == "__main__":
+    server.run()
+```
+
+Använd [konfigurationen av Python-kalkylatorn](../../samples/python/README.md) för att skapa en
+virtuell miljö och installera den låsta SDK-versionen. Starta `python server.py` från
+katalogen som innehåller filen. Den väntar på en MCP-klient på standard-
+indata; den öppnar ingen webbsida.
+
 ## 🔍 Så fungerar det
 
-- **Importera `math`-modulen**: För att utföra matematiska operationer utöver grundläggande aritmetik erbjuder Python den inbyggda `math`-modulen. Denna modul innehåller en mängd matematiska funktioner och konstanter. Genom att importera den med `import math` får du tillgång till funktioner som `math.sqrt()`, som beräknar kvadratroten av ett tal.
-- **Funktionsdefinition**: Dekoratorn `@server.tool()` registrerar funktionen `sqrt` som ett verktyg som din AI-agent kan använda.
-- **Inparametrar**: Funktionen tar emot ett argument `a` av typen `float`.
-- **Felhantering**: Om `a` är negativt kastar funktionen ett `ValueError` för att förhindra beräkning av kvadratroten av ett negativt tal, vilket inte stöds av `math.sqrt()`.
-- **Returvärde**: För icke-negativa värden returnerar funktionen kvadratroten av `a` med hjälp av Pythons inbyggda metod `math.sqrt()`.
+- **Importera modulen `math` -modulen**: För att utföra matematiska operationer utöver grundläggande aritmetik tillhandahåller Python den inbyggda `math` -modulen. Den innehåller en mängd matematiska funktioner och konstanter. Genom att importera den med `import math`får du tillgång till funktioner som `math.sqrt()`, som beräknar kvadratroten ur ett tal.
+- **Funktionsdefinition**: Dekoratorn `@server.tool()` registrerar `sqrt` funktionen som ett verktyg som din AI-agent kan använda.
+- **Indataparameter**: Funktionen tar emot ett enda argument `a` av typen `float`.
+- **Felhantering**: Om `a` är negativt utlöser funktionen ett `ToolError`
+  i stället för att anropa `math.sqrt()` med ett värde som inte stöds. Granska
+  verktygsresultatet i klienten för att se hur felet visas.
+- **Returvärde**: För icke-negativa indatavärden returnerar funktionen kvadratroten ur `a` med Pythons inbyggda `math.sqrt()` metod.
 
 ## 🔄 Starta om servern
-Efter att ha lagt till det nya verktyget `sqrt` är det viktigt att starta om din MCP-server för att säkerställa att agenten känner igen och kan använda den nya funktionaliteten.
+När du har lagt till det nya `sqrt` verktyget är det viktigt att starta om MCP-servern så att agenten känner igen och kan använda den nya funktionen.
 
-## 💬 Exempel på kommandon för att testa det nya verktyget
-Här är några naturliga språkkommandon du kan använda för att testa kvadratrotsfunktionen:
+## 💬 Exempelprompter för att testa det nya verktyget
+Här är några naturliga språkprompter som du kan använda för att testa funktionen för kvadratrötter:
 
-- "Vad är kvadratroten av 25?"
-- "Beräkna kvadratroten av 81."
-- "Hitta kvadratroten av 0."
-- "Vad är kvadratroten av 2.25?"
+- ”Vad är kvadratroten ur 25?”
+- ”Beräkna kvadratroten ur 81.”
+- ”Hitta kvadratroten ur 0.”
+- ”Vad är kvadratroten ur 2,25?”
 
-Dessa kommandon bör få agenten att anropa verktyget `sqrt` och returnera rätt resultat.
+Agenten kan välja att anropa `sqrt`; granska verktygsanropsinformationen för att kontrollera.
+Till exempel `sqrt(25)` returnerar `5.0`; ett negativt indatavärde utlöser `ToolError`.
+
+## Felsökning
+
+Om klienten inte ser `sqrt`, starta om servern när du har sparat ändringarna
+och kontrollera att klienten startar den uppdaterade `server.py`.
+
+## Kontrollera dina kunskaper
+
+Vad händer om `sqrt` tar emot ett negativt tal? Den utlöser `ToolError`
+i stället för att returnera ett numeriskt resultat.
 
 ## ✅ Sammanfattning
-Genom att slutföra denna uppgift har du:
+När du har slutfört den här uppgiften har du:
 
-- Utökat din calculator MCP-server med ett nytt verktyg `sqrt`.
-- Gjort det möjligt för din AI-agent att hantera kvadratrotsberäkningar via naturliga språkkommandon.
+- Utökat din Calculator MCP-server med ett nytt verktyg för `sqrt` .
+- Gjort det möjligt för din AI-agent att hantera beräkningar av kvadratrötter med naturliga språkprompter.
 - Övat på att lägga till nya verktyg och starta om servern för att integrera ytterligare funktioner.
 
-Känn dig fri att experimentera vidare genom att lägga till fler matematiska verktyg, som exponentiering eller logaritmfunktioner, för att fortsätta förbättra din agents kapacitet!
+Experimentera gärna vidare genom att lägga till fler matematiska verktyg, till exempel exponentiering eller logaritmiska funktioner, för att fortsätta utöka agentens förmågor!
 
-**Ansvarsfriskrivning**:  
-Detta dokument har översatts med hjälp av AI-översättningstjänsten [Co-op Translator](https://github.com/Azure/co-op-translator). Även om vi strävar efter noggrannhet, vänligen observera att automatiska översättningar kan innehålla fel eller brister. Det ursprungliga dokumentet på dess modersmål bör betraktas som den auktoritativa källan. För kritisk information rekommenderas professionell mänsklig översättning. Vi ansvarar inte för några missförstånd eller feltolkningar som uppstår vid användning av denna översättning.
+## Vad händer härnäst
+
+Gå tillbaka till [Foundry Toolkit-lektionen](../README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Ansvarsfriskrivning**:
+Detta dokument har översatts med hjälp av AI-översättningstjänsten [Co-op Translator](https://github.com/Azure/co-op-translator). Även om vi strävar efter noggrannhet, var vänlig notera att automatiska översättningar kan innehålla fel eller brister. Det ursprungliga dokumentet på dess modersmål bör betraktas som den auktoritativa källan. För kritisk information rekommenderas professionell mänsklig översättning. Vi ansvarar inte för några missförstånd eller feltolkningar som uppstår till följd av användningen av denna översättning.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,465 +1,234 @@
-# Σελιδοποίηση και Μεγάλα Σύνολα Αποτελεσμάτων στο MCP
+# Σελιδοποίηση και μεγάλα σύνολα αποτελεσμάτων
 
-Όταν ο εξυπηρετητής MCP χειρίζεται μεγάλα σύνολα δεδομένων - είτε πρόκειται για χιλιάδες αρχεία, εγγραφές βάσεων δεδομένων, είτε αποτελέσματα αναζήτησης - χρειάζεστε σελιδοποίηση για να διαχειριστείτε αποτελεσματικά τη μνήμη και να παρέχετε ανταποκρινόμενες εμπειρίες χρήστη. Αυτός ο οδηγός καλύπτει πώς να υλοποιήσετε και να χρησιμοποιήσετε τη σελιδοποίηση στο MCP.
+Αυτό το μάθημα αφορά την [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Γιατί η Σελιδοποίηση Είναι Σημαντική
+**Επίπεδο:** Ενδιάμεσο. **Εκτιμώμενος χρόνος:** 45–90 λεπτά, χωρίς τον χρόνο εγκατάστασης
+και των λήψεων. Χρησιμοποιήστε CPython `3.13.17` και το επίσημο `mcp` SDK `2.3.0`.
 
-Χωρίς σελιδοποίηση, μεγάλες απαντήσεις μπορούν να προκαλέσουν:
+Πριν ξεκινήσετε, ολοκληρώστε την [πρακτική υλοποίηση](../README.md) ή να είστε
+εξοικειωμένοι με την εκτέλεση ενός προγράμματος-πελάτη και ενός διακομιστή Python μέσω τυπικής εισόδου/εξόδου
+(`stdio`). Ένας δείκτης είναι ένας σελιδοδείκτης που παρέχεται από τον διακομιστή για την επόμενη σελίδα· ένας
+αδιαφανής δείκτης είναι μια τιμή που το πρόγραμμα-πελάτης αντιμετωπίζει ως μη ερμηνεύσιμη.
 
-- **Εξάντληση μνήμης** - Φόρτωση εκατομμυρίων εγγραφών ταυτόχρονα
-- **Αργούς χρόνους απόκρισης** - Οι χρήστες περιμένουν μέχρι να φορτωθούν όλα τα δεδομένα
-- **Σφάλματα χρονικού ορίου** - Τα αιτήματα υπερβαίνουν τα όρια χρονικού ορίου
-- **Κακή απόδοση AI** - Τα LLM δυσκολεύονται με τεράστιο πλαίσιο
+Μάθετε να επιστρέφετε σελίδες περιορισμένου μεγέθους, να μεταφέρετε έναν αδιαφανή δείκτη, να διατηρείτε σταθερή σειρά
+και να απορρίπτετε μη έγκυρους δείκτες. Ο εκτελέσιμος
+[διακομιστής](../../../../04-PracticalImplementation/pagination/server.py) και το [πρόγραμμα-πελάτης](../../../../04-PracticalImplementation/pagination/client.py) χρησιμοποιούν το επίσημο SDK.
 
-Το MCP χρησιμοποιεί **σελιδοποίηση με βάση τον δείκτη (cursor-based pagination)** για αξιόπιστη, σταθερή περιήγηση μέσα σε σύνολα αποτελεσμάτων.
+## Γιατί να χρησιμοποιείτε σελιδοποίηση;
 
----
+Η επιστροφή ολόκληρης μιας βάσης δεδομένων ή ενός καταλόγου μπορεί να εξαντλήσει τη μνήμη, να καθυστερήσει την πρώτη
+χρήσιμη απόκριση και να υπερβεί το όριο περιεχομένου ή αιτημάτων ενός προγράμματος-πελάτη. Ανακτήστε και
+επεξεργαστείτε μία σελίδα περιορισμένου μεγέθους κάθε φορά.
 
-## Πώς Λειτουργεί η Σελιδοποίηση στο MCP
-
-### Η Έννοια του Δείκτη (Cursor)
-
-Ένας **δείκτης** είναι μια αδιαφανής συμβολοσειρά που σημειώνει τη θέση σας σε ένα σύνολο αποτελεσμάτων. Σκεφτείτε τον σαν σελιδοδείκτη σε ένα μεγάλο βιβλίο.
+Το MCP υποστηρίζει σελιδοποίηση με δείκτες στα `tools/list`, `resources/list`,
+`prompts/list`, και στα `resources/templates/list`. Μια σελίδα περιέχει καταχωρίσεις και,
+όταν υπάρχει επόμενη σελίδα, `nextCursor`. Το πρόγραμμα-πελάτης στέλνει ακριβώς αυτή την τιμή
+`cursor` στο επόμενο αίτημα. Η απουσία ή η τιμή null `nextCursor` τερματίζει τη διάσχιση.
 
 ```mermaid
 sequenceDiagram
     participant Client
     participant Server
-    
-    Client->>Server: εργαλεία/λίστα (χωρίς κέρσορα)
-    Server-->>Client: εργαλεία [1-10], επόμενος κέρσορας: "abc123"
-    
-    Client->>Server: εργαλεία/λίστα (κέρσορας: "abc123")
-    Server-->>Client: εργαλεία [11-20], επόμενος κέρσορας: "def456"
-    
-    Client->>Server: εργαλεία/λίστα (κέρσορας: "def456")
-    Server-->>Client: εργαλεία [21-25], επόμενος κέρσορας: null (τέλος)
+    Client->>Server: resources/list, no cursor
+    Server-->>Client: Items 001-004, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 005-008, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 009-012, no nextCursor
 ```
 
-### Σελιδοποίηση στις Μεθόδους MCP
+## Εκτελέστε το πλήρες παράδειγμα
 
-Αυτές οι μέθοδοι MCP υποστηρίζουν σελιδοποίηση:
+Από αυτόν τον κατάλογο, χρησιμοποιήστε την Python `3.13.17`:
 
-| Μέθοδος | Επιστρέφει | Υποστήριξη Δείκτη |
-|--------|------------|--------------------|
-| `tools/list` | Ορισμοί εργαλείων | ✅ |
-| `resources/list` | Ορισμοί πόρων | ✅ |
-| `prompts/list` | Ορισμοί prompts | ✅ |
-| `resources/templates/list` | Πρότυπα πόρων | ✅ |
-
----
-
-## Υλοποίηση Εξυπηρέτησης
-
-### Python (FastMCP)
-
-```python
-from mcp.server import Server
-from mcp.types import Tool, ListToolsResult
-import math
-
-app = Server("paginated-server")
-
-# Προσομοιωμένο μεγάλο σύνολο δεδομένων
-ALL_TOOLS = [
-    Tool(name=f"tool_{i}", description=f"Tool number {i}", inputSchema={})
-    for i in range(100)
-]
-
-PAGE_SIZE = 10
-
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    """List tools with pagination support."""
-    
-    # Αποκωδικοποίηση δρομέα για λήψη αρχικού δείκτη
-    start_index = 0
-    if cursor:
-        try:
-            start_index = int(cursor)
-        except ValueError:
-            start_index = 0
-    
-    # Λήψη σελίδας αποτελεσμάτων
-    end_index = min(start_index + PAGE_SIZE, len(ALL_TOOLS))
-    page_tools = ALL_TOOLS[start_index:end_index]
-    
-    # Υπολογισμός επόμενου δρομέα
-    next_cursor = None
-    if end_index < len(ALL_TOOLS):
-        next_cursor = str(end_index)
-    
-    return ListToolsResult(
-        tools=page_tools,
-        nextCursor=next_cursor
-    )
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r ..\samples\python\requirements-test.txt
+python client.py
+python -m pytest -q ..\samples\python\tests
 ```
 
-### TypeScript
+Το πρόγραμμα-πελάτης εκκινεί τη δική του υποδιεργασία και εκτυπώνει τα ονόματα και των δώδεκα στοιχείων σε JSON.
+Η σουίτα δοκιμών καλύπτει αυτόν τον κατάλογο, ένα δείγμα με κενό δείκτη, το εργαστήριο προσωρινής αποθήκευσης
+και το πρακτικό δείγμα Python.
+Αναζητήστε τα `"items": ["Item 001", ... "Item 012"]` και
+`"supported_versions"` που περιέχει `2026-07-28`. Το ακριβές JSON εκτυπώνεται σε
+μία γραμμή. Για να διακόψετε νωρίτερα, πατήστε Ctrl+C.
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { ListToolsResultSchema } from "@modelcontextprotocol/sdk/types.js";
+Αν το PowerShell αποκλείει την ενεργοποίηση, χρησιμοποιήστε απευθείας τον διερμηνευτή:
+`.\.venv\Scripts\python.exe -m pip install -r ..\samples\python\requirements-test.txt`,
+έπειτα `.\.venv\Scripts\python.exe client.py` και
+`.\.venv\Scripts\python.exe -m pytest -q ..\samples\python\tests` μετά την
+εγκατάσταση. Αν αποτύχει μια εισαγωγή, ελέγξτε ότι η εντολή εγκατάστασης ολοκληρώθηκε με επιτυχία
+στο ενεργό περιβάλλον.
 
-const server = new Server({
-  name: "paginated-server",
-  version: "1.0.0"
-});
+**Αντιμετώπιση προβλημάτων στα Windows:** Η ανακάλυψη μπορεί να λήξει λόγω χρονικού ορίου ακόμη και με
+`PYTHONUNBUFFERED=1`. Αν το πρόγραμμα-πελάτης ή οι δοκιμές λήξουν περιμένοντας το
+`server/discover`, ελέγξτε τις εκδόσεις της Python και του `mcp` , καταγράψτε το σφάλμα
+και μην υποθέσετε ότι έγινε διάσχιση του καταλόγου.
 
-// Προσομοιωμένο μεγάλο σύνολο δεδομένων
-const ALL_TOOLS = Array.from({ length: 100 }, (_, i) => ({
-  name: `tool_${i}`,
-  description: `Tool number ${i}`,
-  inputSchema: { type: "object", properties: {} }
-}));
+Ο κατάλογος είναι δημόσιος, αμετάβλητος και σκόπιμα μικρός: δώδεκα πόροι
+που παρέχονται σε σελίδες των τεσσάρων. Δεν επιδεικνύει επιδόσεις βάσης δεδομένων ή
+εξουσιοδότηση. Και τα δύο τελικά σημεία είναι τοπικές διεργασίες stdio, όχι απομακρυσμένες υπηρεσίες.
 
-const PAGE_SIZE = 10;
+## Κατανόηση της υλοποίησης
 
-server.setRequestHandler(ListToolsResultSchema, async (request) => {
-  // Αποκωδικοποίηση δρομέα
-  let startIndex = 0;
-  if (request.params?.cursor) {
-    startIndex = parseInt(request.params.cursor, 10) || 0;
-  }
-  
-  // Λήψη σελίδας αποτελεσμάτων
-  const endIndex = Math.min(startIndex + PAGE_SIZE, ALL_TOOLS.length);
-  const pageTools = ALL_TOOLS.slice(startIndex, endIndex);
-  
-  // Υπολογισμός επόμενου δρομέα
-  const nextCursor = endIndex < ALL_TOOLS.length ? String(endIndex) : undefined;
-  
-  return {
-    tools: pageTools,
-    nextCursor
-  };
-});
+### Επανακλήσεις διακομιστή
+
+[server.py](../../../../04-PracticalImplementation/pagination/server.py) χρησιμοποιεί την επανάκληση χαμηλού επιπέδου του SDK `on_list_resources` επειδή χρειάζεται να ελέγχει ρητά τη σελιδοποίηση. Μια επανάκληση είναι μια συνάρτηση που
+καλεί το SDK όταν λαμβάνεται ένα αίτημα. Αυτή η επανάκληση λαμβάνει παραμέτρους
+σελιδοποίησης και επιστρέφει ένα
+. Το SDK προσθέτει τις `ListResourcesResult`λεπτομέρειες και τις υποδείξεις προσωρινής αποθήκευσης του διακομιστή: private σημαίνει ότι το αποτέλεσμα δεν προορίζεται για κοινόχρηστη προσωρινή μνήμη,
+και διάρκεια ζωής μηδέν σημαίνει ότι δεν πρέπει να επαναχρησιμοποιηθεί ως πρόσφατο αποτέλεσμα.
+Ο διακομιστής αναγνωρίζει μόνο τους ακριβείς σελιδοδείκτες που μπορεί να εκδώσει για την έκδοση του καταλόγου
+
+. Δεν μετατρέπει ποτέ αυθαίρετη είσοδο σε μη ελεγμένο δείκτη θέσης λίστας.
+Ένας κενός, κακοσχηματισμένος, εκτός ορίων ή παρωχημένος δείκτης επιστρέφει `v1`, αντί να ξεκινά σιωπηρά ξανά από την πρώτη σελίδα. Αυτός ο
+διακομιστής δεν εκδίδει ποτέ `-32602`
+(`Invalid Params`), επομένως εδώ ένας κενός δείκτης είναι απλώς ένας δείκτης που δεν
+εξέδωσε. Ένας άλλος διακομιστής μπορεί να εκδώσει `""`ως πραγματικό δείκτη· δείτε την ενότητα
+Διάκριση κενού δείκτη από παραλειπόμενο δείκτη `""` επιλύει μόνο URI που υπάρχουν στον ίδιο κατάλογο· ένας άγνωστος
+[πόρος επιστρέφει επίσης](#tell-an-empty-cursor-from-an-omitted-one).
+`resources/read` Η αναπαράσταση κειμένου αυτών των σελιδοδεικτών δεν αποτελεί API για το πρόγραμμα-πελάτη. Τα προγράμματα-πελάτες
+δεν πρέπει να τους αναλύουν, να τους αυξάνουν ή να δημιουργούν δικούς τους σελιδοδείκτες. `-32602`.
+
+Διάσχιση από το πρόγραμμα-πελάτη
+client.py
+
+### επιλέγει την τρέχουσα έκδοση πρωτοκόλλου και στέλνει
+
+[για να ρωτήσει ποιες δυνατότητες υποστηρίζει ο διακομιστής. Το SDK διατηρεί επίσης ένα](../../../../04-PracticalImplementation/pagination/client.py) προγεμισμένο αποτέλεσμα ανακάλυψης όταν επιλέγεται μια έκδοση. Αυτό το τοπικό αποτέλεσμα
+`server/discover` από μόνο του δεν αποδεικνύει ότι ο διακομιστής έλαβε αίτημα, επομένως το πρόγραμμα-πελάτης ελέγχει και
+χρησιμοποιεί την πραγματική απόκριση.
+Στη συνέχεια, η διάσχιση:
+Ζητά την πρώτη σελίδα χωρίς δείκτη.
+
+Επεξεργάζεται τις καταχωρίσεις που επιστράφηκαν και διαβάζει τους πόρους τους.
+
+1. Περνά το
+2. αμετάβλητο.
+3. Σταματά μόνο όταν δεν υπάρχει επόμενος δείκτης. Ο έλεγχος γίνεται με `next_cursor` , επομένως
+4. ένας δείκτης κενής συμβολοσειράς συνεχίζει τη διάσχιση. `cursor is None`Απορρίπτει έναν επαναλαμβανόμενο δείκτη αντί να μπαίνει σε ατέρμονο βρόχο.
+   Η
+5. βοηθητική συνάρτηση στο
+
+client.py `iter_pages(client)` υλοποιεί τα βήματα 1, [3, 4 και 5 και παράγει μία σελίδα κάθε φορά.](../../../../04-PracticalImplementation/pagination/client.py) Αυτή η μικρή επίδειξη συγκεντρώνει τα ονόματα δώδεκα στοιχείων για ευανάγνωστη έξοδο.
+Για μεγάλα σύνολα δεδομένων, επεξεργαστείτε ή παράγετε κάθε σελίδα μέσα στον βρόχο αντί να
+
+διατηρείτε όλες τις καταχωρίσεις. Περιορίστε επίσης τον συνολικό αριθμό σελίδων, τον χρόνο που έχει παρέλθει και τις μεταγενέστερες
+αναγνώσεις πόρων σύμφωνα με τα όρια της εφαρμογής σας.
+Διάκριση κενού δείκτη από παραλειπόμενο δείκτη
+Ένα αίτημα χωρίς
+
+## ζητά την πρώτη σελίδα. Ένα αίτημα με
+
+ζητά τη σελίδα που όρισε ο διακομιστής με την κενή συμβολοσειρά. `cursor` Πρόκειται για διαφορετικά αιτήματα, οπότε αντιμετωπίστε τα διαφορετικά.
+`cursor: ""` Η
+προδιαγραφή σελιδοποίησης
+
+αναφέρει: [Τα προγράμματα-πελάτες](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination)
+ΠΡΕΠΕΙ
+
+- να αντιμετωπίζουν τους δείκτες ως αδιαφανή διακριτικά. **Η κενή συμβολοσειρά είναι έγκυρος δείκτης και επομένως τα προγράμματα-πελάτες** ΔΕΝ ΠΡΕΠΕΙ
+- να τη θεωρούν ένδειξη ότι δεν υπάρχουν άλλα αποτελέσματα. **Τα προγράμματα-πελάτες** ΣΥΝΙΣΤΑΤΑΙ
+  να αντιμετωπίζουν ένα απόν
+- ως ένδειξη ότι δεν υπάρχουν άλλα αποτελέσματα. **Μη έγκυροι δείκτες** ΣΥΝΙΣΤΑΤΑΙ `nextCursor` να προκαλούν σφάλμα με κωδικό
+- Τα προγράμματα-πελάτες **ΔΕΝ ΠΡΕΠΕΙ** να υποθέτουν σταθερό μέγεθος σελίδας. `-32602`.
+- Η **προδιαγραφή προσωρινής αποθήκευσης** ορίζει επιπλέον ότι οι διακομιστές
+
+ΠΡΕΠΕΙ [να εφαρμόζουν την ίδια](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching)
+σε όλες τις σελίδες απόκρισης **για ένα δεδομένο αίτημα λίστας.** Εξάσκηση: στην Python, συγκρίνετε τον δείκτη με `cacheScope` και
+και τα δύο αντιμετωπίζουν το
+
+ως «δεν υπάρχουν άλλες σελίδες», οπότε η διάσχιση σταματά πρόωρα `None`. `if not cursor` και παραλείπει σιωπηρά το υπόλοιπο της λίστας. Στην TypeScript, συγκρίνετε με
+`if cursor:` αντί να ελέγχετε την αληθοτιμή. `""` Οι
+δοκιμές σελιδοποίησης
+`undefined` χρησιμοποιούν έναν μικρό
+
+διακομιστή δείγματος, του οποίου το πρώτο [είναι](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) . Ελέγχουν κάθε περίπτωση
+ξεχωριστά: `nextCursor` Δοκιμή `""`Αίτημα
+Τι αποδεικνύει
+
+| Χωρίς δείκτη | Ο διακομιστής επιστρέφει την πρώτη σελίδα και το | της είναι |
+| --- | --- | --- |
+| `test_omitted_cursor_requests_the_first_page` | , πράγμα που σημαίνει ότι ακολουθούν περισσότερα αποτελέσματα. | Ο διακομιστής επιστρέφει τη δεύτερη σελίδα, όχι την πρώτη. `nextCursor` Η διάσχιση δεν στέλνει δείκτη, έπειτα `""`, έπειτα |
+| `test_empty_cursor_requests_the_page_it_names` | `cursor: ""` | , επιστρέφει και τα πέντε στοιχεία και κάθε σελίδα έχει το ίδιο |
+| `test_traversal_continues_past_an_empty_cursor` | `iter_pages` | και `""`Προσωρινά αποθηκευμένη πρώτη σελίδα και κατόπιν `page-3`Το πρόγραμμα-πελάτης SDK αποθήκευσε προσωρινά μόνο τη σελίδα χωρίς δείκτη. Το αίτημα `ttlMs` εξακολουθεί να φτάνει στον διακομιστή. `cacheScope`. |
+| `test_empty_cursor_is_never_served_the_cached_first_page` | Για να ελέγξετε μόνοι σας τις δοκιμές, αλλάξτε `cursor: ""` | στο `""` σε |
+
+και εκτελέστε τις. Η δοκιμή διάσχισης αποτυγχάνει επειδή ανακτάται μόνο η πρώτη `if cursor is None` σελίδα. Αναιρέστε την αλλαγή στη συνέχεια. `iter_pages` Επιλογή στρατηγικής δεικτών
+`if not cursor` Δεδομένα
+Κατάλληλη προσέγγιση
+
+## Σημαντικός περιορισμός
+
+| Αμετάβλητος κατάλογος | Ακριβείς δείκτες με έκδοση | Απόρριψη παρωχημένων εκδόσεων |
+| --- | --- | --- |
+| Πίνακας που αλλάζει | Σταθερό κλειδί συν κριτήριο ισοβαθμίας | Ορισμός συμπεριφοράς εισαγωγής |
+| και διαγραφής | Αναφορά στιγμιότυπου, σταθερή σε ένα χρονικό σημείο | Αναγνωριστικό στιγμιότυπου και τελευταίο κλειδί/Λήξη διατηρούμενων στιγμιότυπων |
+| Ιδιωτικό ερώτημα | Κατάσταση προστατευμένη και συνδεδεμένη με τον καλούντα | Επανέλεγχος εξουσιοδότησης σε κάθε σελίδα |
+| Όταν οι γραμμές έχουν την ίδια τιμή ταξινόμησης, ένα κριτήριο ισοβαθμίας είναι μια πρόσθετη μοναδική τιμή, | όπως ένα αναγνωριστικό στοιχείου, που τους δίνει σταθερή σειρά. | Το ότι ένας δείκτης είναι αδιαφανής δεν σημαίνει ότι είναι κρυπτογραφημένος ή αδύνατο να προβλεφθεί. Ο δείκτης δεν αποτελεί έλεγχο ταυτότητας |
+
+ούτε άδεια ανάγνωσης ενός στοιχείου. Το Base64 αναπαριστά δεδομένα ως κείμενο και αποκωδικοποιείται εύκολα· δεν είναι
+κρυπτογράφηση. Το Base64 από μόνο του δεν παρέχει ούτε ακεραιότητα ούτε
+
+εμπιστευτικότητα. Για ευαίσθητα δεδομένα, συνδέστε οποιαδήποτε κατάσταση δείκτη με τον επαληθευμένο
+καλούντα, το ερώτημα, τη σειρά ταξινόμησης, την έκδοση του συνόλου δεδομένων και τη λήξη ισχύος. Απορρίψτε αλλοιωμένη ή
+ληγμένη κατάσταση και αποφύγετε την τοποθέτηση μυστικών σε δείκτες.
+Για βάσεις δεδομένων, εφαρμόστε την ταξινόμηση, το φιλτράρισμα και τα όρια σελίδων στην πηγή δεδομένων.
+Η φόρτωση κάθε γραμμής και η μετέπειτα επιλογή υποσυνόλου δεν λύνει την πίεση στη μνήμη.
+Μην υποθέτετε ότι η σειρά επανάληψης ενός καταλόγου παραμένει σταθερή μεταξύ αιτημάτων σελίδων.
+
+Επαλήθευση συμπεριφοράς
+Οι
+δοκιμές πρωτοκόλλου
+
+## χρησιμοποιούν πραγματικά προγράμματα-πελάτες SDK
+
+και υποδιεργασίες. Επαληθεύουν ότι: [Και οι τρεις σελίδες έχουν περιορισμένο μέγεθος, είναι ταξινομημένες, πλήρεις και χωρίς επικαλύψεις.](../../../../04-PracticalImplementation/samples/python/tests/test_protocol.py) Η τελευταία σελίδα δεν έχει δείκτη συνέχειας.
+Ένα επαναλαμβανόμενο αίτημα για την πρώτη σελίδα είναι ντετερμινιστικό.
+
+- Οι μη έγκυροι και παρωχημένοι δείκτες προκαλούν σφάλμα αντί να επιστρέφουν σελίδα που μοιάζει επιτυχής.
+- Οι καταχωρισμένοι πόροι μπορούν να αναγνωστούν· οι άγνωστοι πόροι προκαλούν σφάλμα.
+- Υπάρχουν οι τρέχοντες τύποι αποτελεσμάτων και τα πεδία προσωρινής αποθήκευσης.
+- Οι
+- δοκιμές σελιδοποίησης
+- ελέγχουν χωριστά
+
+τους παραλειπόμενους και τους κενούς δείκτες συμβολοσειράς, όπως περιγράφεται στην ενότητα [Διάκριση κενού δείκτη από παραλειπόμενο δείκτη](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) Από αυτόν τον κατάλογο, εκτελέστε και τα δύο αρχεία:
+Με τη
+[ρύθμιση του Inspector CLI](#tell-an-empty-cursor-from-an-omitted-one).
+, εκτελέστε:
+
+```powershell
+python -m pytest -q -p no:cacheprovider `
+  ..\samples\python\tests\test_protocol.py ..\samples\python\tests\test_pagination.py
 ```
 
-### Java (Spring MCP)
+Η εντολή λίστας του Inspector μπορεί να ακολουθεί αυτόματα τους δείκτες και να εμφανίζει και τις [δώδεκα καταχωρίσεις. Χρησιμοποιήστε τις δοκιμές SDK για να εξετάσετε τις επιμέρους σελίδες των τεσσάρων καταχωρίσεων.](../README.md#inspector-cli-setup)Συνέχεια της εκμάθησης
 
-```java
-@Service
-public class PaginatedToolService {
-    
-    private static final int PAGE_SIZE = 10;
-    private final List<Tool> allTools;
-    
-    public PaginatedToolService() {
-        // Αρχικοποίηση μεγάλου συνόλου δεδομένων
-        this.allTools = IntStream.range(0, 100)
-            .mapToObj(i -> new Tool("tool_" + i, "Tool number " + i, Map.of()))
-            .collect(Collectors.toList());
-    }
-    
-    @McpMethod("tools/list")
-    public ListToolsResult listTools(@Param("cursor") String cursor) {
-        // Αποκωδικοποίηση δείκτη
-        int startIndex = 0;
-        if (cursor != null && !cursor.isEmpty()) {
-            try {
-                startIndex = Integer.parseInt(cursor);
-            } catch (NumberFormatException e) {
-                startIndex = 0;
-            }
-        }
-        
-        // Λήψη σελίδας αποτελεσμάτων
-        int endIndex = Math.min(startIndex + PAGE_SIZE, allTools.size());
-        List<Tool> pageTools = allTools.subList(startIndex, endIndex);
-        
-        // Υπολογισμός επόμενου δείκτη
-        String nextCursor = endIndex < allTools.size() ? String.valueOf(endIndex) : null;
-        
-        return new ListToolsResult(pageTools, nextCursor);
-    }
-}
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/read --uri catalog://items/012 --protocol-era modern
 ```
 
----
+Ελέγξτε
+Γιατί πρέπει ένα πρόγραμμα-πελάτης να περνά το
 
-## Υλοποίηση Πελάτη
+## αμετάβλητο; Ο διακομιστής
 
-### Πελάτης Python
+**καθορίζει τη σημασία του σελιδοδείκτη· η δημιουργία ή η αλλαγή του μπορεί να επιλέξει τη:** λάθος σελίδα ή να προκαλέσει σφάλμα μη έγκυρου δείκτη. `nextCursor` Ακολουθήσατε τρεις σελίδες περιορισμένου μεγέθους και μάθατε ότι ένας δείκτης δεν αποτελεί
+εξουσιοδότηση. Επιστρέψτε στην
+πρακτική υλοποίηση
 
-```python
-from mcp import ClientSession
-
-async def get_all_tools(session: ClientSession) -> list:
-    """Fetch all tools using pagination."""
-    all_tools = []
-    cursor = None
-    
-    while True:
-        result = await session.list_tools(cursor=cursor)
-        all_tools.extend(result.tools)
-        
-        if result.nextCursor is None:
-            break
-        cursor = result.nextCursor
-    
-    return all_tools
-
-# Χρήση
-async with client_session as session:
-    tools = await get_all_tools(session)
-    print(f"Found {len(tools)} tools")
-```
-
-### Πελάτης TypeScript
-
-```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-
-async function getAllTools(client: Client): Promise<Tool[]> {
-  const allTools: Tool[] = [];
-  let cursor: string | undefined = undefined;
-  
-  do {
-    const result = await client.listTools({ cursor });
-    allTools.push(...result.tools);
-    cursor = result.nextCursor;
-  } while (cursor);
-  
-  return allTools;
-}
-
-// Χρήση
-const tools = await getAllTools(client);
-console.log(`Found ${tools.length} tools`);
-```
-
-### Πρότυπο Αργής Φόρτωσης (Lazy Loading)
-
-Για πολύ μεγάλα σύνολα δεδομένων, φορτώστε τις σελίδες κατ’ απαίτηση:
-
-```python
-class PaginatedToolIterator:
-    """Lazily iterate through paginated tools."""
-    
-    def __init__(self, session: ClientSession):
-        self.session = session
-        self.cursor = None
-        self.buffer = []
-        self.exhausted = False
-    
-    async def __anext__(self):
-        # Επιστροφή από το buffer εάν είναι διαθέσιμο
-        if self.buffer:
-            return self.buffer.pop(0)
-        
-        # Έλεγχος αν έχουμε εξαντλήσει όλες τις σελίδες
-        if self.exhausted:
-            raise StopAsyncIteration
-        
-        # Ανάκτηση της επόμενης σελίδας
-        result = await self.session.list_tools(cursor=self.cursor)
-        self.buffer = list(result.tools)
-        self.cursor = result.nextCursor
-        
-        if self.cursor is None:
-            self.exhausted = True
-        
-        if not self.buffer:
-            raise StopAsyncIteration
-        
-        return self.buffer.pop(0)
-    
-    def __aiter__(self):
-        return self
-
-# Χρήση - αποδοτική μνήμη για μεγάλα σύνολα δεδομένων
-async for tool in PaginatedToolIterator(session):
-    process_tool(tool)
-```
-
----
-
-## Σελιδοποίηση για Πόρους
-
-Οι πόροι συχνά χρειάζονται σελιδοποίηση για αρχεία ή μεγάλα σύνολα δεδομένων:
-
-```python
-from mcp.server import Server
-from mcp.types import Resource, ListResourcesResult
-import os
-
-app = Server("file-server")
-
-@app.list_resources()
-async def list_resources(cursor: str | None = None) -> ListResourcesResult:
-    """List files in directory with pagination."""
-    
-    directory = "/data/files"
-    all_files = sorted(os.listdir(directory))
-    
-    # Αποκωδικοποιήστε τον δείκτη (ευρετήριο αρχείου)
-    start_index = int(cursor) if cursor else 0
-    page_size = 20
-    end_index = min(start_index + page_size, len(all_files))
-    
-    # Δημιουργήστε λίστα πόρων για αυτήν τη σελίδα
-    resources = []
-    for filename in all_files[start_index:end_index]:
-        filepath = os.path.join(directory, filename)
-        resources.append(Resource(
-            uri=f"file://{filepath}",
-            name=filename,
-            mimeType="application/octet-stream"
-        ))
-    
-    # Υπολογίστε τον επόμενο δείκτη
-    next_cursor = str(end_index) if end_index < len(all_files) else None
-    
-    return ListResourcesResult(
-        resources=resources,
-        nextCursor=next_cursor
-    )
-```
-
----
-
-## Στρατηγικές Σχεδιασμού Δείκτη
-
-### Στρατηγική 1: Βασισμένη σε Δείκτη (απλή)
-
-```python
-# Ο κέρσορας είναι απλώς ο δείκτης
-cursor = "50"  # Ξεκινήστε από το στοιχείο 50
-```
-
-**Θετικά:** Απλή, χωρίς κατάσταση
-**Αρνητικά:** Τα αποτελέσματα μπορούν να μετατοπιστούν αν προστεθούν/αφαιρεθούν αντικείμενα
-
-### Στρατηγική 2: Βασισμένη σε ID (σταθερή)
-
-```python
-# Ο δρομέας είναι το τελευταίο εμφανιζόμενο αναγνωριστικό
-cursor = "item_abc123"  # Ξεκινήστε μετά από αυτό το στοιχείο
-```
-
-**Θετικά:** Σταθερή ακόμη και αν αλλάξουν τα αντικείμενα
-**Αρνητικά:** Απαιτεί ταξινομημένα ID
-
-### Στρατηγική 3: Κωδικοποιημένη Κατάσταση (περίπλοκη)
-
-```python
-import base64
-import json
-
-def encode_cursor(state: dict) -> str:
-    return base64.b64encode(json.dumps(state).encode()).decode()
-
-def decode_cursor(cursor: str) -> dict:
-    return json.loads(base64.b64decode(cursor).decode())
-
-# Ο δρομέας περιέχει πολλαπλά πεδία κατάστασης
-cursor = encode_cursor({
-    "offset": 50,
-    "filter": "active",
-    "sort": "name"
-})
-```
-
-**Θετικά:** Μπορεί να κωδικοποιεί περίπλοκες καταστάσεις
-**Αρνητικά:** Περισσότερο περίπλοκη, μεγαλύτερο μήκος δείκτη
-
----
-
-## Καλές Πρακτικές
-
-### 1. Επιλέξτε Σωστά Μεγέθη Σελίδων
-
-```python
-# Λάβετε υπόψη το μέγεθος των δεδομένων
-PAGE_SIZE_SMALL_ITEMS = 100   # Απλά μεταδεδομένα
-PAGE_SIZE_MEDIUM_ITEMS = 20   # Πιο πλούσια αντικείμενα
-PAGE_SIZE_LARGE_ITEMS = 5     # Σύνθετο περιεχόμενο
-```
-
-### 2. Διαχειριστείτε Ωραία Άκυρους Δείκτες
-
-```python
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    try:
-        start_index = int(cursor) if cursor else 0
-        if start_index < 0 or start_index >= len(ALL_TOOLS):
-            start_index = 0  # Επαναφορά στην αρχή
-    except (ValueError, TypeError):
-        start_index = 0  # Άκυρος δρομέας, ξεκινήστε από την αρχή
-    # ...
-```
-
-### 3. Συμπεριλάβετε Συνολικό Αριθμό (Προαιρετικό)
-
-```python
-return ListToolsResult(
-    tools=page_tools,
-    nextCursor=next_cursor,
-    # Ορισμένες υλοποιήσεις περιλαμβάνουν το σύνολο για την πρόοδο του UI
-    _meta={"total": len(ALL_TOOLS)}
-)
-```
-
-### 4. Δοκιμάστε Ακραίες Περιπτώσεις
-
-```python
-async def test_pagination():
-    # Κενό σύνολο αποτελεσμάτων
-    result = await session.list_tools()
-    assert result.tools == []
-    assert result.nextCursor is None
-    
-    # Μία μόνο σελίδα
-    result = await session.list_tools()
-    assert len(result.tools) <= PAGE_SIZE
-    
-    # Άκυρος δρομέας
-    result = await session.list_tools(cursor="invalid")
-    assert result.tools  # Πρέπει να επιστρέφει την πρώτη σελίδα
-```
-
----
-
-## Κοινά Σφάλματα
-
-### ❌ Επιστροφή Όλων των Αποτελεσμάτων και Μετά Σελιδοποίηση από τον Πελάτη
-
-```python
-# ΚΑΚΟ: Φορτώνει τα πάντα στη μνήμη
-@app.list_tools()
-async def list_tools() -> ListToolsResult:
-    all_tools = load_all_tools()  # 1 εκατομμύριο εργαλεία!
-    return ListToolsResult(tools=all_tools)
-```
-
-### ✅ Σελιδοποιήστε στην Πηγή Δεδομένων
-
-```python
-# ΚΑΛΟ: Φορτώνει μόνο ό,τι χρειάζεται
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    offset = int(cursor) if cursor else 0
-    tools = await db.query_tools(offset=offset, limit=PAGE_SIZE)
-    return ListToolsResult(tools=tools, nextCursor=...)
-```
-
----
-
-## Τι Ακολουθεί
-
-- [Ενότητα 5.14 - Μηχανική Πλαισίου (Context Engineering)](../../05-AdvancedTopics/mcp-contextengineering/README.md)
-- [Ενότητα 8 - Καλές Πρακτικές](../../08-BestPractices/README.md)
-- [3.8 - Δοκιμή του Εξυπηρετητή MCP](../../03-GettingStarted/08-testing/README.md)
-
----
-
-## Επιπρόσθετοι Πόροι
-
-- [Προδιαγραφή MCP - Σελιδοποίηση](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Επεξήγηση σελιδοποίησης με δείκτη](https://slack.engineering/evolving-api-pagination-at-slack/)
-- [Δοκιμές σελιδοποίησης Python SDK](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+ή
+συνεχίστε στις [βέλτιστες πρακτικές](../README.md)και
+μελέτες περίπτωσης [. Για βαθύτερη κατανόηση της διαχείρισης περιβάλλοντος,](../../08-BestPractices/README.md) δείτε το προαιρετικό μάθημα
+[μηχανικής περιβάλλοντος](../../09-CaseStudy/README.md).
+Δείτε επίσης το [μάθημα](../../05-AdvancedTopics/mcp-contextengineering/README.md) .
 
 ---
 

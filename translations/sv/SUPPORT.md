@@ -1,18 +1,18 @@
 # Support
 
-## Hur man rapporterar problem och får hjälp  
+## Så här rapporterar du problem och får hjälp  
 
-Detta projekt använder GitHub Issues för att spåra buggar och funktionsförfrågningar. Vänligen sök igenom befintliga 
-issues innan du skapar nya för att undvika dubbletter. För nya issues, filera din bugg eller 
-funktionsförfrågan som en ny Issue.
+Det här projektet använder GitHub Issues för att spåra fel och funktionsförfrågningar. Sök bland befintliga 
+problem innan du rapporterar nya, så att du undviker dubbletter. Rapportera nya problem eller 
+funktionsförslag som ett nytt ärende.
 
-För hjälp och frågor om användning av detta projekt, vänligen:
-- Kolla in [Microsoft Foundry Discord](https://discord.com/invite/ByRwuEEgH4) där experter och medutvecklare samlas
-- Använd resurserna från [Model Context Protocol Community](https://modelcontextprotocol.io/community/) för protokollrelaterade frågor
+Om du behöver hjälp eller har frågor om hur du använder det här projektet kan du:
+- Besöka [Microsoft Foundry Discord](https://discord.com/invite/ByRwuEEgH4) där experter och andra utvecklare samlas
+- Använda [Model Context Protocol Community](https://modelcontextprotocol.io/community/) resurser för frågor om protokollet
 
-## Microsoft Support Policy  
+## Microsofts supportpolicy  
 
-Support för Model Context Protocol (MCP) för nybörjarprojekt är begränsad till de resurser som listas ovan.
+Support för projektet Model Context Protocol (MCP) för nybörjare är begränsad till resurserna som anges ovan.
 
 ---
 

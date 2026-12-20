@@ -1,107 +1,89 @@
 # การใช้งานเซิร์ฟเวอร์ขั้นสูง
 
-มีเซิร์ฟเวอร์สองประเภทที่เปิดเผยใน MCP SDK คือ เซิร์ฟเวอร์ปกติและเซิร์ฟเวอร์ระดับต่ำ โดยปกติคุณจะใช้เซิร์ฟเวอร์ปกติเพื่อเพิ่มฟีเจอร์ต่าง ๆ แต่ในบางกรณี คุณอาจต้องพึ่งพาเซิร์ฟเวอร์ระดับต่ำ เช่น:
+บทเรียนนี้อ้างอิง [ข้อกำหนด MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- สถาปัตยกรรมที่ดีขึ้น เป็นไปได้ที่จะสร้างสถาปัตยกรรมที่สะอาดทั้งกับเซิร์ฟเวอร์ปกติและเซิร์ฟเวอร์ระดับต่ำ แต่สามารถโต้แย้งได้ว่าสะดวกกว่าเล็กน้อยในเซิร์ฟเวอร์ระดับต่ำ
-- ความพร้อมใช้งานของฟีเจอร์ บางฟีเจอร์ขั้นสูงสามารถใช้ได้เฉพาะกับ
-    เซิร์ฟเวอร์ระดับต่ำ บทต่อไปจะครอบคลุมการดึงข้อมูลและฟีเจอร์การสุ่มตัวอย่างแบบเก่า
-    ซึ่งเลิกใช้ใน MCP `2026-07-28`
+**ระดับ:** ขั้นสูง; ไม่บังคับ **เวลาโดยประมาณ:** 60–120 นาที ไม่รวม
+เวลาเตรียมการ **ข้อกำหนดเบื้องต้น:** สร้างและทดสอบเซิร์ฟเวอร์ใน
+[เส้นทางการเรียนรู้หลัก](../README.md#your-learning-path).
 
-## เซิร์ฟเวอร์ปกติกับเซิร์ฟเวอร์ระดับต่ำ
+**เส้นทางเพิ่มเติม:** จาก [เส้นทางการเรียนรู้](../README.md#your-learning-path);
+จากนั้นกลับมาเรียนต่อหรือสำรวจ
+[การร้องขอข้อมูลจากผู้ใช้ผ่าน MRTR](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
-นี่คือวิธีการสร้าง MCP Server ด้วยเซิร์ฟเวอร์ปกติ
+## สิ่งที่คุณจะได้เรียนรู้
+
+เปรียบเทียบการลงทะเบียนระดับสูงกับตัวจัดการระดับต่ำ และตรวจสอบความถูกต้องของ
+อาร์กิวเมนต์ของเครื่องมือโดยใช้ Pydantic หรือ Zod
+
+ส่วนย่อยของโค้ดด้านล่างแสดงองค์ประกอบแต่ละส่วนของการนำไปใช้งาน
+ดูวิธีตั้งค่าฉบับสมบูรณ์และตัวอย่างที่รันได้จากคู่มือ
+[Python หรือ TypeScript](./code/README.md).
+
+ใน SDK ของ MCP มีเซิร์ฟเวอร์อยู่สองประเภทที่แตกต่างกัน ได้แก่ เซิร์ฟเวอร์ทั่วไปและเซิร์ฟเวอร์ระดับต่ำ โดยปกติแล้วคุณจะใช้เซิร์ฟเวอร์ทั่วไปเพื่อเพิ่มฟีเจอร์ต่าง ๆ แต่ในบางกรณี คุณอาจต้องใช้เซิร์ฟเวอร์ระดับต่ำ เช่น:
+
+- สถาปัตยกรรมที่ดีกว่า คุณสามารถสร้างสถาปัตยกรรมที่สะอาดโดยใช้ทั้งเซิร์ฟเวอร์ทั่วไปและเซิร์ฟเวอร์ระดับต่ำได้ แต่ก็อาจกล่าวได้ว่าการใช้เซิร์ฟเวอร์ระดับต่ำนั้นทำได้ง่ายกว่าเล็กน้อย
+- การควบคุมโปรโตคอล เซิร์ฟเวอร์ระดับต่ำเปิดเผยตัวจัดการคำขอที่มีชนิดข้อมูลกำกับ
+  โดยตรง สำหรับการเรียกใช้โมเดลที่ฝั่งไคลเอ็นต์เป็นผู้จัดการ ให้ใช้
+  [ไคลเอ็นต์ LLM ของผู้ให้บริการโดยตรง](../03-llm-client/README.md)แทน API ที่เลิกใช้แล้ว
+  การสุ่มตัวอย่าง สำหรับข้อมูลนำเข้าจากผู้ใช้ที่ไม่ละเอียดอ่อน ให้ใช้
+  [การร้องขอข้อมูลจากผู้ใช้ผ่าน MRTR](../../05-AdvancedTopics/mcp-protocol-features/README.md).
+
+## เซิร์ฟเวอร์ทั่วไปเทียบกับเซิร์ฟเวอร์ระดับต่ำ
+
+ตัวอย่างการสร้าง MCP Server ด้วยเซิร์ฟเวอร์ทั่วไปมีลักษณะดังนี้
 
 **Python**
 
 ```python
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
 
-# เพิ่มเครื่องมือบวก
+mcp = MCPServer("Demo")
+
+# Add an addition tool
+
 @mcp.tool()
+
 def add(a: int, b: int) -> int:
+
     """Add two numbers"""
+
     return a + b
 ```
 
 **TypeScript**
 
 ```typescript
-const server = new McpServer({
-  name: "demo-server",
-  version: "1.0.0"
-});
-
-// เพิ่มเครื่องมือบวก
-server.registerTool("add",
-  {
-    title: "Addition Tool",
-    description: "Add two numbers",
-    inputSchema: { a: z.number(), b: z.number() }
-  },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
+import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+const server = new McpServer({ name: "demo-server", version: "1.0.0" });
+server.registerTool("add", { inputSchema: z.object({ a: z.number(), b: z.number() }) }, async ({ a, b }) => ({ content: [{ type: "text", text: String(a + b) }] }));
 ```
 
-ประเด็นคือคุณต้องเพิ่มเครื่องมือ, แหล่งข้อมูล หรือพรอมต์ทีละรายการที่คุณต้องการให้เซิร์ฟเวอร์มี ไม่มีอะไรผิดกับวิธีนี้  
+ประเด็นคือคุณต้องเพิ่มเครื่องมือ ทรัพยากร หรือพรอมป์ต์แต่ละรายการที่ต้องการให้เซิร์ฟเวอร์มีอย่างชัดเจน ซึ่งก็ไม่ใช่เรื่องผิดแต่อย่างใด  
 
-### วิธีเซิร์ฟเวอร์ระดับต่ำ
+### แนวทางเซิร์ฟเวอร์ระดับต่ำ
 
-อย่างไรก็ตาม เมื่อใช้วิธีเซิร์ฟเวอร์ระดับต่ำ คุณต้องคิดแตกต่าง แทนที่จะลงทะเบียนเครื่องมือแต่ละชิ้น คุณสร้างตัวจัดการสองตัวต่อแต่ละประเภทของฟีเจอร์ (เครื่องมือ, แหล่งข้อมูล หรือพรอมต์) เช่น เครื่องมือจะมีเพียงสองฟังก์ชันแบบนี้:
+แนวทางระดับต่ำช่วยให้คุณจัดการเมธอดของโปรโตคอลได้โดยตรง สำหรับ
+เครื่องมือในตัวอย่างนี้ ให้กำหนดตัวจัดการสองตัว:
 
-- การแสดงรายการเครื่องมือทั้งหมด ฟังก์ชันหนึ่งจะรับผิดชอบการแสดงรายการเครื่องมือทั้งหมด
-- การจัดการการเรียกเครื่องมือ ที่นี่ก็มีเพียงฟังก์ชันเดียวจัดการการเรียกใช้งานเครื่องมือ
+- แสดงรายการเครื่องมือทั้งหมด ฟังก์ชันหนึ่งจะรับผิดชอบคำขอทั้งหมดที่ต้องการแสดงรายการเครื่องมือ
+- จัดการการเรียกใช้เครื่องมือทั้งหมด ในกรณีนี้ก็มีเพียงฟังก์ชันเดียวที่จัดการการเรียกใช้เครื่องมือ
 
-ฟังดูน่าจะงานน้อยกว่าใช่ไหม? แทนที่จะลงทะเบียนเครื่องมือฉันแค่ต้องแน่ใจว่าเครื่องมือถูกแสดงรายการเวลาฉันแสดงรายการเครื่องมือทั้งหมด และมันถูกเรียกตอนมีคำขอเรียกเครื่องมือเข้ามา
+ฟังดูเหมือนอาจต้องทำงานน้อยลงใช่ไหม แทนที่จะลงทะเบียนเครื่องมือ ฉันก็แค่ต้องแน่ใจว่าเครื่องมือนั้นอยู่ในรายการเมื่อแสดงเครื่องมือทั้งหมด และถูกเรียกใช้เมื่อมีคำขอเรียกใช้เครื่องมือเข้ามา 
 
-มาดูว่าตอนนี้โค้ดเป็นอย่างไร:
+มาดูกันว่าโค้ดจะมีหน้าตาเป็นอย่างไร:
 
-**Python**
+**Python:** ใน SDK 2.x (`mcp>=2.3.0,<3`)ให้ส่งตัวจัดการแบบ async ไปยัง
+`Server` ตัวสร้าง แต่ละตัวจะได้รับบริบทคำขอและพารามิเตอร์ที่มีชนิดข้อมูลกำกับ
+และส่งคืนออบเจ็กต์ผลลัพธ์แบบเต็ม แบบฝึกหัดแสดง
+[ตัวจัดการการแสดงรายการ](#-3--handle-tool-listing).
 
-```python
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    """List available tools."""
-    return [
-        types.Tool(
-            name="add",
-            description="Add two numbers",
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "a": {"type": "number", "description": "number to add"}, 
-                    "b": {"type": "number", "description": "number to add"}
-                },
-                "required": ["query"],
-            },
-        )
-    ]
-```
+ตัวจัดการการแสดงรายการของ [TypeScript](#-3--handle-tool-listing) อยู่ในแบบฝึกหัดเดียวกัน
+ด้วย
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // ส่งกลับรายการเครื่องมือที่ลงทะเบียนแล้ว
-  return {
-    tools: [{
-        name: "add",
-        description: "Add two numbers",
-        inputSchema: {
-            "type": "object",
-            "properties": {
-                "a": {"type": "number", "description": "number to add"},
-                "b": {"type": "number", "description": "number to add"}
-            },
-            "required": ["query"],
-        }
-    }]
-  };
-});
-```
-
-ตอนนี้เรามีฟังก์ชันที่คืนรายการฟีเจอร์ รายการใน tools แต่ละรายการมีฟิลด์อย่าง `name`, `description` และ `inputSchema` เพื่อให้สอดคล้องกับชนิดข้อมูลที่คืน นี่ช่วยให้เราวางเครื่องมือและนิยามฟีเจอร์ได้ที่อื่นได้ เราสามารถสร้างเครื่องมือทั้งหมดในโฟลเดอร์ tools และทำเช่นเดียวกันสำหรับฟีเจอร์ทั้งหมดของคุณ ทำให้โครงการของคุณถูกจัดระเบียบแบบนี้ได้:
+ตัวจัดการเหล่านี้ส่งคืนคำจำกัดความของเครื่องมือ เครื่องมือแต่ละรายการมีชื่อและ
+สคีมาข้อมูลนำเข้า; แบบฝึกหัด Python ยังมีคำอธิบายด้วย คุณสามารถจัดเก็บคำจำกัดความไว้
+ในโฟลเดอร์แยกต่างหากได้ เช่น:
 
 ```text
 app
@@ -115,211 +97,62 @@ app
 ----| product-description
 ```
 
-ยอดเยี่ยม สถาปัตยกรรมของเราดูสะอาดขึ้นมาก
+ยอดเยี่ยมเลย เราสามารถจัดโครงสร้างสถาปัตยกรรมให้ดูเป็นระเบียบได้
 
-แล้วสำหรับการเรียกใช้เครื่องมือ ไอเดียเดียวกันใช่ไหม ตัวจัดการตัวเดียวสำหรับเรียกเครื่องมือใดก็ได้? ใช่เลย นี่คือโค้ดสำหรับตรงนั้น:
+แล้วการเรียกใช้เครื่องมือล่ะ ใช้แนวคิดเดียวกันหรือไม่ คือมีตัวจัดการหนึ่งตัวสำหรับเรียกใช้เครื่องมือ ไม่ว่าเครื่องมือใดก็ตาม ใช่แล้ว มาดูโค้ดกัน:
 
-**Python**
+**Python:** ดู [ตัวจัดการการเรียกใช้](#-4--handle-calling-a-tool) ในแบบฝึกหัด
+ตัวจัดการนี้จะเลือกเครื่องมือตามชื่อ ตรวจสอบความถูกต้องของอาร์กิวเมนต์ และส่งคืนผลลัพธ์ของเครื่องมือ
 
-```python
-@server.call_tool()
-async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools เป็นพจนานุกรมที่มีชื่อเครื่องมือเป็นคีย์
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+ตัวอย่าง [TypeScript](#-3--handle-tool-listing) มีตัวจัดการทั้งสองแบบ โดยจะ
+ค้นหาเครื่องมือตามชื่อ ตรวจสอบความถูกต้องของอาร์กิวเมนต์ และเรียกใช้ callback ของเครื่องมือ
 
-    result = "default"
-    try:
-        result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+## ปรับปรุงแนวทางด้วยการตรวจสอบความถูกต้อง
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ] 
-```
+ตัวจัดการเครื่องมือต้องตรวจสอบความถูกต้องของอาร์กิวเมนต์ที่ได้รับด้วย ตัวอย่างนี้ใช้
+Pydantic ใน Python และใช้ Zod ใน TypeScript แนวคิดคือ:
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if(!tool) {
-        return {
-            error: {
-                code: "tool_not_found",
-                message: `Tool ${name} not found.`
-            }
-       };
-    }
-    
-    // args: request.params.arguments
-    // TODO เรียกใช้เครื่องมือ,
-
-    return {
-       content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-    };
-});
-```
-
-จากโค้ดด้านบน เราต้องแยกเครื่องมือที่จะเรียกและอาร์กิวเมนต์ที่ใช้ แล้วจึงดำเนินการเรียกใช้งานเครื่องมือ
-
-## การปรับปรุงวิธีการด้วยการตรวจสอบความถูกต้อง
-
-จนถึงตอนนี้ คุณเห็นว่าการลงทะเบียนเพื่อเพิ่มเครื่องมือ แหล่งข้อมูล และพรอมต์ทั้งหมดสามารถแทนที่ด้วยตัวจัดการสองตัวต่อแต่ละประเภทฟีเจอร์ได้ เราต้องทำอะไรต่อ? เราควรเพิ่มการตรวจสอบความถูกต้องเพื่อให้แน่ใจว่าเครื่องมือถูกเรียกด้วยอาร์กิวเมนต์ที่ถูกต้อง ในแต่ละ runtime ก็จะมีโซลูชันของตัวเอง เช่น Python ใช้ Pydantic และ TypeScript ใช้ Zod โดยแนวคิดคือเราทำตามนี้:
-
-- ย้ายตรรกะการสร้างฟีเจอร์ (เครื่องมือ, แหล่งข้อมูล หรือพรอมต์) ไปยังโฟลเดอร์เฉพาะของมัน
-- เพิ่มวิธีการตรวจสอบคำขอที่เข้ามาเช่นการเรียกใช้เครื่องมือ
+- ย้ายตรรกะสำหรับสร้างฟีเจอร์ (เครื่องมือ ทรัพยากร หรือพรอมป์ต์) ไปไว้ในโฟลเดอร์เฉพาะของฟีเจอร์นั้น
+- เพิ่มวิธีตรวจสอบความถูกต้องของคำขอขาเข้า เช่น คำขอเรียกใช้เครื่องมือ
 
 ### สร้างฟีเจอร์
 
-เพื่อสร้างฟีเจอร์ เราต้องสร้างไฟล์สำหรับฟีเจอร์นั้นและให้แน่ใจว่ามีฟิลด์บังคับที่จำเป็นของฟีเจอร์นั้น ซึ่งฟิลด์จะแตกต่างกันเล็กน้อยระหว่างเครื่องมือ, แหล่งข้อมูล และพรอมต์
-
-**Python**
-
-```python
-# schema.py
-from pydantic import BaseModel
-
-class AddInputModel(BaseModel):
-    a: float
-    b: float
-
-# add.py
-
-from .schema import AddInputModel
-
-async def add_handler(args) -> float:
-    try:
-        # ตรวจสอบความถูกต้องของข้อมูลนำเข้าโดยใช้โมเดล Pydantic
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: เพิ่ม Pydantic เพื่อให้เราสามารถสร้าง AddInputModel และตรวจสอบความถูกต้องของ args ได้
-
-    """Handler function for the add tool."""
-    return float(input_model.a) + float(input_model.b)
-
-tool_add = {
-    "name": "add",
-    "description": "Adds two numbers",
-    "input_schema": AddInputModel,
-    "handler": add_handler 
-}
-```
-
-ที่นี่คุณเห็นว่าเราทำตามนี้:
-
-- สร้าง schema โดยใช้ Pydantic `AddInputModel` มีฟิลด์ `a` และ `b` ในไฟล์ *schema.py*
-- พยายามแปลงคำขอที่เข้ามาเป็นชนิด `AddInputModel` ถ้าอาร์กิวเมนต์ไม่ตรงกันโค้ดนี้จะล้มเหลว:
-
-   ```python
-   # add.py
-    try:
-        # ตรวจสอบความถูกต้องของข้อมูลเข้าโดยใช้โมเดล Pydantic
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-   ```
-
-คุณสามารถเลือกว่าจะใส่ตรรกะการแปลงนี้ในตัวเรียกเครื่องมือเองหรือในฟังก์ชันตัวจัดการ
+ฟีเจอร์แต่ละอย่างต้องการฟิลด์ที่แตกต่างกัน แบบฝึกหัด [เครื่องมือ](#-2--creating-a-tool)
+กำหนด `add` เครื่องมือและสคีมาข้อมูลนำเข้า ตัวจัดการ Python ตรวจสอบความถูกต้องของ
+อาร์กิวเมนต์ด้วย Pydantic; ตัวจัดการการเรียกใช้จะแจ้งข้อผิดพลาดในการตรวจสอบความถูกต้องให้ไคลเอ็นต์ทราบผ่าน
+ตัวจัดการการเรียกใช้
 
 **TypeScript**
 
 ```typescript
-// server.ts
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if (!tool) {
-       return {
-        error: {
-            code: "tool_not_found",
-            message: `Tool ${name} not found.`
-        }
-       };
-    }
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-
-       // @ts-ignore
-       const result = await tool.callback(input);
-
-       return {
-          content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-      };
-    } catch (error) {
-       return {
-          error: {
-             code: "invalid_arguments",
-             message: `Invalid arguments for tool ${name}: ${error instanceof Error ? error.message : String(error)}`
-          }
-    };
-   }
-
-});
-
-// schema.ts
+// tools/tool.ts
 import { z } from 'zod';
-
-export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
-
-// add.ts
-import { Tool } from "./tool.js";
+import type { CallToolResult } from "@modelcontextprotocol/server";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
 
-export default {
-    name: "add",
-    rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
-    callback: async ({ a, b }) => {
-        return {
-            content: [{ type: "text", text: String(a + b) }]
-        };
-    }
-} as Tool;
+export interface Tool {
+    name: string;
+    inputSchema: z.core.JSONSchema.JSONSchema;
+    rawSchema: typeof MathInputSchema;
+    callback: (args: z.infer<typeof MathInputSchema>) => Promise<CallToolResult>;
+}
 ```
 
-- ในตัวจัดการที่จัดการการเรียกเครื่องมือทั้งหมด เราพยายามแปลงคำขอที่เข้ามาเป็น schema ของเครื่องมือ:
-
-    ```typescript
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-    ```
-
-    ถ้าสำเร็จเราก็เรียกเครื่องมือจริง:
-
-    ```typescript
-    const result = await tool.callback(input);
-    ```
-
-ดังที่คุณเห็น วิธีนี้สร้างสถาปัตยกรรมที่ดีเพราะทุกอย่างมีที่ของมัน บน *server.ts* เป็นไฟล์เล็ก ๆ ที่เชื่อมโยงตัวจัดการคำขอและแต่ละฟีเจอร์อยู่ในโฟลเดอร์ของตัวมันเอง เช่น tools/, resources/ หรือ /prompts
-
-เยี่ยม เรามาลองสร้างนี้ดูต่อไป
+ตัวจัดการการเรียกใช้ของ [TypeScript](#-3--handle-tool-listing) จะแยกวิเคราะห์
+อาร์กิวเมนต์ขาเข้าด้วยสคีมา Zod ของเครื่องมือก่อนเรียกใช้ callback ซึ่ง
+ช่วยแยกการตรวจสอบความถูกต้องและตรรกะของเครื่องมือออกจากตัวจัดการคำขอของเซิร์ฟเวอร์
 
 ## แบบฝึกหัด: สร้างเซิร์ฟเวอร์ระดับต่ำ
 
-ในแบบฝึกหัดนี้ เราจะทำดังนี้:
+ในแบบฝึกหัดนี้ เราจะทำสิ่งต่อไปนี้:
 
-1. สร้างเซิร์ฟเวอร์ระดับต่ำที่จัดการการแสดงรายการเครื่องมือและการเรียกเครื่องมือ
-1. นำสถาปัตยกรรมที่คุณสร้างได้ไปใช้
-1. เพิ่มการตรวจสอบความถูกต้องเพื่อให้แน่ใจว่าการเรียกเครื่องมือถูกตรวจสอบอย่างเหมาะสม
+1. สร้างเซิร์ฟเวอร์ระดับต่ำที่จัดการการแสดงรายการและการเรียกใช้เครื่องมือ
+1. นำสถาปัตยกรรมที่คุณสามารถต่อยอดได้มาใช้
+1. เพิ่มการตรวจสอบความถูกต้องเพื่อให้แน่ใจว่าการเรียกใช้เครื่องมือได้รับการตรวจสอบอย่างถูกต้อง
 
 ### -1- สร้างสถาปัตยกรรม
 
-สิ่งแรกที่เราต้องแก้ไขคือสถาปัตยกรรมที่ช่วยให้เราขยายระบบได้เมื่อเพิ่มฟีเจอร์ นี่คือลักษณะ:
+สิ่งแรกที่เราต้องจัดการคือสถาปัตยกรรมที่จะช่วยให้เราขยายระบบได้เมื่อเพิ่มฟีเจอร์มากขึ้น โดยมีหน้าตาดังนี้:
 
 **Python**
 
@@ -342,11 +175,11 @@ server.ts
 client.ts
 ```
 
-ตอนนี้เราตั้งค่าสถาปัตยกรรมที่ทำให้เพิ่มเครื่องมือใหม่ในโฟลเดอร์ tools ได้ง่าย คุณสามารถเพิ่มไดเรกทอรีย่อยสำหรับ resources และ prompts ได้ตามต้องการ
+ตอนนี้เราได้ตั้งค่าสถาปัตยกรรมที่ช่วยให้เพิ่มเครื่องมือใหม่ในโฟลเดอร์ tools ได้อย่างง่ายดายแล้ว คุณสามารถทำตามแนวทางนี้เพื่อเพิ่มไดเรกทอรีย่อยสำหรับทรัพยากรและพรอมป์ต์ได้
 
 ### -2- สร้างเครื่องมือ
 
-มาดูการสร้างเครื่องมือกันก่อน ต้องสร้างในไดเรกทอรีย่อย *tool* ดังนี้:
+ต่อไปมาดูการสร้างเครื่องมือกัน ขั้นแรกต้องสร้างเครื่องมือไว้ในไดเรกทอรีย่อย *tool* ดังนี้:
 
 **Python**
 
@@ -354,60 +187,55 @@ client.ts
 from .schema import AddInputModel
 
 async def add_handler(args) -> float:
-    try:
-        # ตรวจสอบข้อมูลเข้าโดยใช้โมเดล Pydantic
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: เพิ่ม Pydantic เพื่อที่เราจะสามารถสร้าง AddInputModel และตรวจสอบความถูกต้องของ args
-
     """Handler function for the add tool."""
+    input_model = AddInputModel.model_validate(args)
     return float(input_model.a) + float(input_model.b)
 
-tool_add = {
+add = {
     "name": "add",
     "description": "Adds two numbers",
     "input_schema": AddInputModel,
-    "handler": add_handler 
+    "handler": add_handler
 }
 ```
 
-สิ่งที่เห็นคือการนิยามชื่อ, คำอธิบาย และ schema การป้อนข้อมูลด้วย Pydantic และตัวจัดการที่ถูกเรียกเมื่อตัวเครื่องมือนี้ถูกเรียก ท้ายสุดเราก็เปิดเผย `tool_add` ซึ่งเป็นดิกชันนารีเก็บคุณสมบัติเหล่านี้ทั้งหมด
+ในที่นี้ `add` พจนานุกรมประกอบด้วยชื่อ คำอธิบาย สคีมาข้อมูลนำเข้า และตัวจัดการ
 
-ยังมี *schema.py* ที่ใช้กำหนด schema การป้อนข้อมูลที่เครื่องมือของเราใช้:
+นอกจากนี้ยังมี *schema.py* ซึ่งใช้กำหนดสคีมาข้อมูลนำเข้าที่เครื่องมือของเราใช้:
 
 ```python
 from pydantic import BaseModel
 
 class AddInputModel(BaseModel):
+
     a: float
+
     b: float
 ```
 
-เรายังต้องเติม *__init__.py* เพื่อให้ไดเรกทอ tools ถูกมองว่าเป็นโมดูลด้วย นอกจากนี้ต้องเปิดเผยโมดูลภายในนี้ด้วย เช่นนี้:
+เรายังต้องเติมข้อมูลใน *__init__.py* เพื่อให้แน่ใจว่าไดเรกทอรี tools จะได้รับการจัดการเป็นโมดูล นอกจากนี้ เรายังต้องเปิดเผยโมดูลภายในไดเรกทอรีดังนี้:
 
 ```python
-from .add import tool_add
+from .add import add
 
 tools = {
-  tool_add["name"] : tool_add
+  add["name"] : add
 }
 ```
 
-เราสามารถเพิ่มไฟล์นี้ได้เรื่อย ๆ เมื่อเพิ่มเครื่องมือใหม่
+เราสามารถเพิ่มรายการในไฟล์นี้ได้เมื่อเพิ่มเครื่องมือใหม่
 
 **TypeScript**
 
 ```typescript
 import { Tool } from "./tool.js";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { z } from "zod";
 
 export default {
     name: "add",
     rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
+    inputSchema: z.toJSONSchema(MathInputSchema, { target: "draft-7" }),
     callback: async ({ a, b }) => {
         return {
             content: [{ type: "text", text: String(a + b) }]
@@ -416,27 +244,14 @@ export default {
 } as Tool;
 ```
 
-ที่นี่เราสร้างดิกชันนารีประกอบด้วยคุณสมบัติ:
+ในที่นี้เราสร้างพจนานุกรมที่ประกอบด้วยพร็อพเพอร์ตีดังนี้:
 
-- name ชื่อของเครื่องมือ
-- rawSchema คือ schema ของ Zod ที่ใช้ตรวจสอบคำขอเรียกใช้เครื่องมือนี้
-- inputSchema schema นี้ใช้ในตัวจัดการ
-- callback ใช้ในการเรียกเครื่องมือ
+- name คือชื่อของเครื่องมือ
+- rawSchema คือสคีมา Zod ที่ใช้ตรวจสอบความถูกต้องของคำขอขาเข้าเพื่อเรียกใช้เครื่องมือนี้
+- inputSchema คือสคีมา JSON ที่แสดงให้ไคลเอ็นต์เห็นเมื่อแสดงรายการเครื่องมือ
+- callback ใช้สำหรับเรียกใช้เครื่องมือ
 
-ยังมี `Tool` ที่ใช้แปลงดิกชันนารีนี้เป็นชนิดที่ตัวจัดการเซิร์ฟเวอร์ mcp รับได้ ซึ่งดูแบบนี้:
-
-```typescript
-import { z } from 'zod';
-
-export interface Tool {
-    name: string;
-    inputSchema: any;
-    rawSchema: z.ZodTypeAny;
-    callback: (args: z.infer<z.ZodTypeAny>) => Promise<{ content: { type: string; text: string }[] }>;
-}
-```
-
-และมี *schema.ts* ซึ่งเก็บ schema การป้อนข้อมูลของเครื่องมือแต่ละตัว ดูประมาณนี้และตอนนี้มี schema เดียว แต่ถ้าเพิ่มเครื่องมือก็เพิ่มรายการได้:
+ไฟล์ `schema.ts` ใช้กำหนดสคีมาข้อมูลนำเข้า:
 
 ```typescript
 import { z } from 'zod';
@@ -444,120 +259,174 @@ import { z } from 'zod';
 export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
 ```
 
-เยี่ยม เรายังไปจัดการรายการเครื่องมือกันต่อ
+ไฟล์ `index.ts` รวบรวมเครื่องมือสำหรับเซิร์ฟเวอร์:
+
+```typescript
+import addTool from "./add.js";
+import subtractTool from "./subtract.js";
+import type { Tool } from "./tool.js";
+
+export const tools: Tool[] = [addTool, subtractTool];
+```
+
+ยอดเยี่ยม ต่อไปมาจัดการการแสดงรายการเครื่องมือกัน
 
 ### -3- จัดการการแสดงรายการเครื่องมือ
 
-ต่อไป สำหรับการจัดการแสดงรายการเครื่องมือ เราต้องตั้งค่าตัวจัดการคำขอ นี่คือสิ่งที่ต้องเพิ่มในไฟล์เซิร์ฟเวอร์:
+ต่อไป เพื่อจัดการการแสดงรายการเครื่องมือ เราต้องตั้งค่าตัวจัดการคำขอ โดยเพิ่มโค้ดต่อไปนี้ในไฟล์เซิร์ฟเวอร์:
 
 **Python**
 
 ```python
-# โค้ดถูกตัดออกเพื่อความสั้นกระชับ
+import sys
+import mcp.types as types
+from mcp.server import ServerRequestContext
 from tools import tools
 
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    tool_list = []
-    print(tools)
+def convert_to_json(model_cls: type) -> dict:
+    return model_cls.model_json_schema()
 
+async def handle_list_tools(
+    ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
+) -> types.ListToolsResult:
+    """List available tools."""
+    vm_tools = []
     for tool in tools.values():
-        tool_list.append(
+        # stdio servers must keep stdout for MCP messages, so log to stderr
+        print(f"Registered tool: {tool['name']}", file=sys.stderr)
+        vm_tools.append(
             types.Tool(
                 name=tool["name"],
                 description=tool["description"],
-                inputSchema=pydantic_to_json(tool["input_schema"]),
+                input_schema=convert_to_json(tool["input_schema"]),
             )
         )
-    return tool_list
+    return types.ListToolsResult(tools=vm_tools)
 ```
 
-ที่นี่เราเพิ่มเดคอเรเตอร์ `@server.list_tools` และฟังก์ชัน `handle_list_tools` ในนั้นเราต้องสร้างรายการเครื่องมือ สังเกตว่าแต่ละเครื่องมือจำเป็นต้องมีชื่อ, คำอธิบาย และ inputSchema  
+ในที่นี้ เราเขียนฟังก์ชัน `handle_list_tools` แล้วส่งให้เซิร์ฟเวอร์ในฐานะ `on_list_tools=handle_list_tools`. ในฟังก์ชันนี้ เราต้องสร้างรายการเครื่องมือ สังเกตว่าเครื่องมือแต่ละรายการต้องมีชื่อ คำอธิบาย และสคีมาข้อมูลนำเข้า (`input_schema` ใน Python `inputSchema` เมื่อส่งผ่านสาย). `convert_to_json` จะแปลงโมเดล Pydantic เป็นสคีมา JSON ดูการทำงานได้ที่ [server.py](../../../../03-GettingStarted/10-advanced/code/python/server.py) สำหรับการนำไปใช้   
 
 **TypeScript**
 
-การตั้งค่าตัวจัดการคำขอแสดงรายการเครื่องมือ เราต้องเรียก `setRequestHandler` ในเซิร์ฟเวอร์โดยใช้ schema ที่เหมาะสมกับสิ่งที่พยายามทำ ในกรณีนี้คือ `ListToolsRequestSchema`
+ใช้ `setRequestHandler` ร่วมกับสตริงเมธอด `"tools/list"` เพื่อติดตั้งตัวจัดการการแสดงรายการ:
 
 ```typescript
-// index.ts
-import addTool from "./add.js";
-import subtractTool from "./subtract.js";
-import {server} from "../server.js";
-import { Tool } from "./tool.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { tools } from "./tools/index.js";
+import { z } from "zod";
 
-export let tools: Array<Tool> = [];
-tools.push(addTool);
-tools.push(subtractTool);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" }, { capabilities: { tools: {} } });
+  server.server.setRequestHandler("tools/list", async () => ({
+    tools: tools.map(tool => ({
+      name: tool.name, inputSchema: {
+        ...tool.inputSchema,
+        type: "object" as const,
+        properties: z.record(z.string(), z.json()).parse(tool.inputSchema.properties),
+      },
+    })),
+  }));
+  server.server.setRequestHandler("tools/call", async request => {
+    const tool = tools.find(tool => tool.name === request.params.name);
+    if (!tool) {
+      return { isError: true, content: [{ type: "text", text: `Tool ${request.params.name} not found.` }] };
+    }
+    const parsed = tool.rawSchema.safeParse(request.params.arguments);
+    if (!parsed.success) {
+      return { isError: true, content: [{ type: "text", text: `Invalid arguments: ${parsed.error.message}` }] };
+    }
+    const input = parsed.data;
+    const result = await tool.callback(input);
+      return {
+        content: [{
+          type: "text",
+          text: `Tool ${tool.name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}`,
+        }],
+      };
+  });
+  return server;
+}
 
-// server.ts
-// โค้ดถูกตัดเพื่อความกระชับ
-import { tools } from './tools/index.js';
-
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // ส่งคืนรายการเครื่องมือที่ลงทะเบียนแล้ว
-  return {
-    tools: tools
-  };
-});
+export async function start(): Promise<void> {
+  serveStdio(createServer, { legacy: "reject", onerror: console.error });
+  console.error("Starting modern MCP server...");
+}
 ```
 
-เยี่ยม ตอนนี้แก้ปัญหาส่วนการแสดงรายการเครื่องมือแล้ว มาดูต่อว่าการเรียกเครื่องมือจะทำอย่างไร
+ยอดเยี่ยม ตอนนี้เราแก้ปัญหาส่วนการแสดงรายการเครื่องมือเรียบร้อยแล้ว ต่อไปมาดูวิธีเรียกใช้เครื่องมือกัน
 
-### -4- จัดการการเรียกเครื่องมือ
+### -4- จัดการการเรียกใช้เครื่องมือ
 
-ในการเรียกเครื่องมือ เราต้องตั้งค่าตัวจัดการคำขออีกตัว คราวนี้เน้นจัดการคำขอที่ระบุฟีเจอร์และอาร์กิวเมนต์ที่จะใช้เรียก
+หากต้องการเรียกใช้เครื่องมือ เราต้องตั้งค่าตัวจัดการคำขออีกตัว คราวนี้จะมุ่งจัดการคำขอที่ระบุว่าจะเรียกใช้ฟีเจอร์ใดและใช้อาร์กิวเมนต์อะไร
 
 **Python**
 
-ใช้เดคอเรเตอร์ `@server.call_tool` และเขียนฟังก์ชัน `handle_call_tool` ในฟังก์ชันนี้ เราต้องแยกชื่อเครื่องมือ อาร์กิวเมนต์ แล้วตรวจสอบความถูกต้องของอาร์กิวเมนต์สำหรับเครื่องมือที่ระบุ เราสามารถตรวจสอบความถูกต้องในฟังก์ชันนี้หรือในเครื่องมือเองก็ได้
+มาสร้างฟังก์ชันในลักษณะเดียวกับ `handle_call_tool` แล้วส่งให้เซิร์ฟเวอร์ในฐานะ `on_call_tool=handle_call_tool`. ภายในฟังก์ชันนี้ เราต้องแยกชื่อเครื่องมือและอาร์กิวเมนต์ออกมา แล้วตรวจสอบว่าอาร์กิวเมนต์ถูกต้องสำหรับเครื่องมือนั้น เราสามารถตรวจสอบอาร์กิวเมนต์ในฟังก์ชันนี้หรือส่งต่อไปตรวจสอบในเครื่องมือจริงก็ได้
 
 ```python
-@server.call_tool()
 async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools เป็นพจนานุกรมที่มีชื่อเครื่องมือเป็นคีย์
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+    ctx: ServerRequestContext, params: types.CallToolRequestParams
+) -> types.CallToolResult:
+    name = params.name
+    arguments = params.arguments or {}
 
-    result = "default"
+    # tools is a dictionary with tool names as keys
+    if name not in tools:
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Unknown tool: {name}")],
+            is_error=True,
+        )
+
+    tool = tools[name]
+
     try:
-        # เรียกใช้งานเครื่องมือ
         result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+    except ValueError as e:
+        # Report tool failures as a result with is_error set, so the client
+        # (and the LLM behind it) sees the message instead of a protocol error
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Error calling tool {name}: {e}")],
+            is_error=True,
+        )
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ]
+    return types.CallToolResult(
+        content=[types.TextContent(type="text", text=str(result))]
+    )
+
+server = Server("example-server", on_list_tools=handle_list_tools, on_call_tool=handle_call_tool)
 ```
 
-สิ่งที่เกิดขึ้นคือ:
+สิ่งที่เกิดขึ้นมีดังนี้:
 
-- ชื่อเครื่องมือมีอยู่แล้วในพารามิเตอร์ป้อนข้อมูล `name` และอาร์กิวเมนต์อยู่ในดิกชันนารี `arguments`
+- ชื่อเครื่องมือและอาร์กิวเมนต์มาจากพารามิเตอร์ของคำขอ `params.name` และ `params.arguments`.
 
-- เครื่องมือถูกเรียกด้วย `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)` การตรวจสอบความถูกต้องของอาร์กิวเมนต์เกิดขึ้นในคุณสมบัติ `handler` ซึ่งชี้ไปที่ฟังก์ชัน ถ้าล้มเหลวจะเกิดข้อยกเว้น
+- เครื่องมือจะถูกเรียกใช้ด้วย `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`การตรวจสอบความถูกต้องของอาร์กิวเมนต์เกิดขึ้นในพร็อพเพอร์ตี `handler` ซึ่งชี้ไปยังฟังก์ชัน หากการตรวจสอบไม่ผ่าน ก็จะเกิดข้อยกเว้น 
 
-นี่คือความเข้าใจครบถ้วนเกี่ยวกับการแสดงรายการและการเรียกใช้เครื่องมือโดยใช้เซิร์ฟเวอร์ระดับต่ำ
+เพียงเท่านี้ เราก็เข้าใจการแสดงรายการและการเรียกใช้เครื่องมือด้วยเซิร์ฟเวอร์ระดับต่ำอย่างครบถ้วนแล้ว
 
-ดู [ตัวอย่างเต็ม](./code/README.md) ที่นี่
+ดู [ตัวอย่างฉบับเต็ม](./code/README.md) ได้ที่นี่
 
-## งานมอบหมาย
+## งานที่ได้รับมอบหมาย
 
-ขยายโค้ดที่ได้รับด้วยเครื่องมือ แหล่งข้อมูล และพรอมต์จำนวนหนึ่ง และสะท้อนการสังเกตว่าคุณแค่ต้องเพิ่มไฟล์ในไดเรกทอ tools เท่านั้น ไม่ต้องเพิ่มที่อื่น
+เพิ่มเครื่องมือในไดเรกทอรี tools และในดัชนี หากเป็นทรัพยากรหรือพรอมป์ต์
+ให้เพิ่มตัวจัดการและการลงทะเบียนที่เกี่ยวข้องด้วย
 
-*ไม่มีคำตอบให้*
+ใช้ [ตัวอย่างฉบับสมบูรณ์](./code/README.md) เป็นจุดเริ่มต้น
 
 ## สรุป
 
-ในบทนี้ เราได้เห็นวิธีเซิร์ฟเวอร์ระดับต่ำทำงานอย่างไรและวิธีที่ช่วยให้เราสร้างสถาปัตยกรรมที่ดีที่ต่อยอดได้ นอกจากนี้เรายังพูดถึงการตรวจสอบความถูกต้องและแสดงวิธีใช้ไลบรารีตรวจสอบความถูกต้องเพื่อสร้าง schema สำหรับการตรวจสอบข้อมูลนำเข้า
+ในบทนี้ เราได้เรียนรู้การทำงานของแนวทางเซิร์ฟเวอร์ระดับต่ำและวิธีที่แนวทางนี้ช่วยให้เราสร้างสถาปัตยกรรมที่ดีและต่อยอดได้ นอกจากนี้ เรายังพูดถึงการตรวจสอบความถูกต้อง และได้ดูวิธีใช้ไลบรารีสำหรับตรวจสอบความถูกต้องเพื่อสร้างสคีมาสำหรับตรวจสอบข้อมูลนำเข้า
 
-## ต่อไปคืออะไร
+## ตรวจสอบความเข้าใจ
 
-- ต่อไป: [Simple Authentication](../11-simple-auth/README.md)
+เหตุใดจึงต้องตรวจสอบความถูกต้องของอาร์กิวเมนต์ในตัวจัดการระดับต่ำ ผู้เรียกอาจส่งข้อมูลนำเข้าที่ไม่ถูกต้อง
+ตัวจัดการจึงต้องปฏิเสธข้อมูลดังกล่าว แทนที่จะถือว่าตรงกับสคีมาที่แจ้งไว้
+
+## ขั้นตอนถัดไป
+
+กลับไปที่ [เส้นทางการเรียนรู้](../README.md#your-learning-path) หรือสำรวจ
+[การร้องขอข้อมูลจากผู้ใช้ผ่าน MRTR](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
 ---
 

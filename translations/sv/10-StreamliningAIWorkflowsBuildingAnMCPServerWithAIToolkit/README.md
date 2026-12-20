@@ -1,229 +1,167 @@
-# Effektivisera AI-arbetsflöden: Bygga en MCP-server med Microsoft Foundry Toolkit
-
-[![MCP Spec](https://img.shields.io/badge/MCP%20Spec-2025--11--25-blue.svg)](https://modelcontextprotocol.io/specification/2025-11-25/)
-[![Python](https://img.shields.io/badge/Python-3.10+-green.svg)](https://python.org)
-[![VS Code](https://img.shields.io/badge/VS%20Code-Latest-orange.svg)](https://code.visualstudio.com/)
-
-![logo](../../../translated_images/sv/logo.ec93918ec338dadd.webp)
-
-## 🎯 Översikt
-
-[![Bygg AI-agenter i VS Code: 4 Praktiska Laborationer med MCP och Microsoft Foundry Toolkit](../../../translated_images/sv/11.0f6db6a0fb606885.webp)](https://youtu.be/r34Csn3rkeQ)
-
-_(Klicka på bilden ovan för att se video av denna lektion)_
-
-Välkommen till **Model Context Protocol (MCP) Workshop**! Denna omfattande praktiska workshop kombinerar två banbrytande tekniker för att revolutionera AI-applikationsutveckling:
-
-> **Kompatibilitetsnotis:** workshopens kod byggdes och testades med MCP
-> `2025-11-25`, som visas av märket ovan. Använd
-> [aktuella `2026-07-28` specifikationen](https://modelcontextprotocol.io/specification/2026-07-28/)
-> för nya protokollimplementationer och granska SDK-släppnoterna innan
-> du migrerar laborationerna.
-
-- **🔗 Model Context Protocol (MCP)**: En öppen standard för sömlös AI-verktygsintegration
-- **🛠️ Microsoft Foundry Toolkit Extension för VS Code**: Microsofts kraftfulla AI-utvecklingsförlängning
-
-### 🎓 Vad du kommer att lära dig
-
-Vid slutet av denna workshop kommer du att bemästra konsten att bygga intelligenta applikationer som kopplar AI-modeller till verkliga verktyg och tjänster. Från automatiserade tester till anpassade API-integrationer får du praktiska färdigheter för att lösa komplexa affärsutmaningar.
-
-## 🏗️ Teknologistack
-
-### 🔌 Model Context Protocol (MCP)
-
-MCP är **"USB-C för AI"** - en universell standard som ansluter AI-modeller till externa verktyg och datakällor.
-
-**✨ Viktiga funktioner:**
-
-- 🔄 **Standardiserad integration**: Universellt gränssnitt för AI-verktygskopplingar
-- 🏛️ **Flexibel arkitektur**: Lokala & fjärrservrar via stdio/SSE-transport
-- 🧰 **Rikt ekosystem**: Verktyg, uppmaningar och resurser i ett protokoll
-- 🔒 **Färdig för företag**: Inbyggd säkerhet och tillförlitlighet
-
-**🎯 Varför MCP är viktigt:**
-Precis som USB-C eliminerade kabelkaos, eliminerar MCP komplexiteten i AI-integrationer. Ett protokoll, oändliga möjligheter.
-
-### 🤖 Microsoft Foundry Toolkit Extension för VS Code
-
-Microsofts flagship AI-utvecklingsförlängning som förvandlar VS Code till en AI-kraftstation.
-
-**🚀 Kärnfunktioner:**
-
-- 📦 **Model Catalog**: Tillgång till modeller från Azure AI, GitHub, Hugging Face, Ollama
-- ⚡ **Lokal inferens**: ONNX-optimerad CPU/GPU/NPU-körning
-- 🏗️ **Agent Builder**: Visuell AI-agentutveckling med MCP-integration
-- 🎭 **Multimodal**: Stöd för text, vision och strukturerad utdata
-
-**💡 Utvecklingsfördelar:**
-
-- Nollkonfigurations modellutrullning
-- Visuell promptdesign
-- Realtids testmiljö
-- Sömlös integration med MCP-server
-
-## 📚 Inlärningsresa
-
-### [🚀 Modul 1: Microsoft Foundry Toolkit Grunder](./lab1/README.md)
-
-**Varaktighet**: 15 minuter
-
-- 🛠️ Installera och konfigurera Microsoft Foundry Toolkit för VS Code
-- 🗂️ Utforska Model Catalog (100+ modeller från GitHub, ONNX, OpenAI, Anthropic, Google)
-- 🎮 Bemästra den interaktiva lekplatsen för realtidstestning av modeller
-- 🤖 Bygg din första AI-agent med Agent Builder
-- 📊 Utvärdera modellprestanda med inbyggda mått (F1, relevans, likhet, sammanhang)
-- ⚡ Lär dig batchbearbetning och multimodala stöd
-
-**🎯 Läranderesultat**: Skapa en fungerande AI-agent med omfattande förståelse för Microsoft Foundry Toolkits möjligheter
-
-### [🌐 Modul 2: MCP med Microsoft Foundry Toolkit Grunder](./lab2/README.md)
-
-**Varaktighet**: 20 minuter
-
-- 🧠 Bemästra Model Context Protocol (MCP) arkitektur och koncept
-- 🌐 Utforska Microsofts MCP-serverekosystem
-- 🤖 Bygg en webbläsarautomationsagent med Playwright MCP-server
-- 🔧 Integrera MCP-servrar med Microsoft Foundry Toolkit Agent Builder
-- 📊 Konfigurera och testa MCP-verktyg inom dina agenter
-- 🚀 Exportera och distribuera MCP-drivna agenter för produktion
-
-**🎯 Läranderesultat**: Distribuera en AI-agent driven av externa verktyg via MCP
-
-### [🔧 Modul 3: Avancerad MCP-utveckling med Microsoft Foundry Toolkit](./lab3/README.md)
-
-**Varaktighet**: 20 minuter
-
-- 💻 Skapa anpassade MCP-servrar med Microsoft Foundry Toolkit
-- 🐍 Konfigurera och använd senaste MCP Python SDK (v1.9.3)
-- 🔍 Sätt upp och använd MCP Inspector för felsökning
-- 🛠️ Bygg en Weather MCP Server med professionella felsökningsarbetsflöden
-- 🧪 Felsök MCP-servrar i både Agent Builder och Inspector-miljöer
-
-**🎯 Läranderesultat**: Utveckla och felsök anpassade MCP-servrar med moderna verktyg
-
-### [🐙 Modul 4: Praktisk MCP-utveckling - Anpassad GitHub Clone Server](./lab4/README.md)
-
-**Varaktighet**: 30 minuter
-
-- 🏗️ Bygg en verklig GitHub Clone MCP Server för utvecklingsarbetsflöden
-- 🔄 Implementera smart kloning av repos med validering och felhantering
-- 📁 Skapa intelligent kataloghantering och VS Code-integration
-- 🤖 Använd GitHub Copilot Agent Mode med anpassade MCP-verktyg
-- 🛡️ Tillämpa produktionsklar tillförlitlighet och plattformsoberoende kompatibilitet
-
-**🎯 Läranderesultat**: Distribuera en produktionsklar MCP-server som effektiviserar riktiga utvecklingsarbetsflöden
-
-## 💡 Verkliga Användningsområden & Påverkan
-
-### 🏢 Företagsanvändningsfall
-
-#### 🔄 DevOps Automation
-
-Förändra ditt utvecklingsarbetsflöde med intelligent automation:
-
-- **Smart Repositoryhantering**: AI-driven kodgranskning och sammanslagningsbeslut
-- **Intelligent CI/CD**: Automatiserad pipelineoptimering baserad på kodändringar
-- **Issue Triage**: Automatisk buggklassificering och tilldelning
-
-#### 🧪 Revolution inom Kvalitetssäkring
-
-Höj testningen med AI-driven automation:
-
-- **Intelligent testgenerering**: Skapa omfattande testsuiter automatiskt
-- **Visuell regressionstestning**: AI-driven upptäckt av UI-förändringar
-- **Prestandaövervakning**: Proaktiv identifiering och lösning av problem
-
-#### 📊 Data Pipeline Intelligens
-
-Bygg smartare datahanteringsarbetsflöden:
-
-- **Adaptiva ETL-processer**: Självoptimerande datatransformationer
-- **Anomalidetektion**: Realtidsövervakning av datakvalitet
-- **Intelligent dirigering**: Smart hantering av dataflöde
-
-#### 🎧 Förbättring av kundupplevelse
-
-Skapa exceptionella kundinteraktioner:
-
-- **Kontextmedveten support**: AI-agenter med tillgång till kundhistorik
-- **Proaktiv problemlösning**: Prediktiv kundservice
-- **Multikanalsintegration**: Enhetlig AI-upplevelse över plattformar
-
-## 🛠️ Förutsättningar & Installation
-
-### 💻 Systemkrav
-
-| Komponent | Krav | Anteckningar |
-|-----------|-------------|-------|
-| **Operativsystem** | Windows 10+, macOS 10.15+, Linux | Alla moderna OS |
-| **Visual Studio Code** | Senaste stabila versionen | Krävs för Microsoft Foundry Toolkit |
-| **Node.js** | v18.0+ och npm | För MCP-serverutveckling |
-| **Python** | 3.10+ | Valfritt för Python MCP-servrar |
-| **Minne** | Minst 8GB RAM | 16GB rekommenderas för lokala modeller |
-
-### 🔧 Utvecklingsmiljö
-
-#### Rekommenderade VS Code-tillägg
-
-- **Microsoft Foundry Toolkit** (ms-windows-ai-studio.windows-ai-studio)
-- **Python** (ms-python.python)
-- **Python-debugger** (ms-python.debugpy)
-- **GitHub Copilot** (GitHub.copilot) - Valfritt men hjälpsamt
-
-#### Valfria verktyg
-
-- **uv**: Modernt Python-pakethanteringsverktyg
-- **MCP Inspector**: Visuellt felsökningsverktyg för MCP-servrar
-- **Playwright**: För exempel på webbautomatisering
-
-## 🎖️ Läranderesultat & Certifieringsväg
-
-### 🏆 Kompetenschecklista
-
-Genom att slutföra denna workshop kommer du att uppnå behärskning i:
-
-#### 🎯 Kärnkompetenser
-
-- [ ] **MCP-protokollbehärskning**: Djup förståelse av arkitektur och implementeringsmönster
-- [ ] **Microsoft Foundry Toolkit-färdighet**: Expertanvändning av Microsoft Foundry Toolkit för snabb utveckling
-- [ ] **Anpassad serverutveckling**: Bygga, distribuera och underhålla produktions-MCP-servrar
-- [ ] **Verktygsintegrationsexcellens**: Sömlös anslutning av AI till befintliga utvecklingsarbetsflöden
-- [ ] **Problemlösningsapplikation**: Använd lärda färdigheter på verkliga affärsutmaningar
-
-#### 🔧 Tekniska färdigheter
-
-- [ ] Sätt upp och konfigurera Microsoft Foundry Toolkit i VS Code
-- [ ] Designa och implementera anpassade MCP-servrar
-- [ ] Integrera GitHub-modeller med MCP-arkitektur
-- [ ] Bygg automatiserade testarbetsflöden med Playwright
-- [ ] Distribuera AI-agenter för produktionsanvändning
-- [ ] Felsök och optimera MCP-serverprestanda
-
-#### 🚀 Avancerade funktioner
-
-- [ ] Arkitektera AI-integrationer i företagsklass
-- [ ] Implementera säkerhetsbästa praxis för AI-applikationer
-- [ ] Designa skalbara MCP-serverarkitekturer
-- [ ] Skapa anpassade verktygskedjor för specifika områden
-- [ ] Mentorera andra inom AI-native utveckling
-
-## 📖 Ytterligare resurser
-
-- [MCP Specification (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Microsoft Foundry Toolkit GitHub Repository](https://github.com/microsoft/vscode-ai-toolkit)
-- [Sample MCP Servers Collection](https://github.com/modelcontextprotocol/servers)
-- [Best Practices Guide](https://modelcontextprotocol.io/docs/best-practices)
-- [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - Säkerhetsbästa praxis
-
----
-
-**🚀 Redo att revolutionera ditt AI-utvecklingsarbetsflöde?**
-
-Låt oss tillsammans bygga framtidens intelligenta applikationer med MCP och Microsoft Foundry Toolkit!
-
-## Vad händer härnäst
-
-Fortsätt till: [Modul 11: MCP Server Praktiska Laborationer](../11-MCPServerHandsOnLabs/README.md)
+# Skapa MCP-arbetsflöden med Microsoft Foundry Toolkit
+
+Föregående lektion i utbildningsvägen: [Modul 07: Lärdomar från tidig användning](../07-LessonsfromEarlyAdoption/README.md).
+Tillämpa dess MCP-begrepp på en webbläsaragent, en väderserver och ett
+auktoriserat Git-/redigerararbetsflöde.
+Den här lektionen utgår från [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Det här är en **medelsvår** utökning av nybörjarspåret. Gå först igenom de
+tidigare lektionerna om MCP-klienter, servrar och verktyg. Varje labb tar
+**45–90 minuter**, utöver installation av programvara, nedladdningar och eventuell
+molnprovisionering. Labbarna bygger på varandra; Inspector-sidan är en
+valfri referens som används i labb 2–4.
+
+En **agent** är ett program som använder en modell och verktyg för att utföra en
+uppgift. Värden **kör** agenten, en MCP- **klient** ansluter den till en
+**server**, och servern tillhandahåller funktioner som verktyg. Ett verktyg utför
+en åtgärd; en resurs tillhandahåller data; en prompt ger en återanvändbar meddelandemall
+En **distribution** är den namngivna instansen av en modell hos din leverantör.
+Till exempel är Python-agenten i webbläsarlabben värden, `mcp.Client` är klienten
+och webbläsaradaptern är servern.
+**stdio** ansluter en lokal klient och server via standard in och standard ut.
+Streamable HTTP använder i stället HTTP-förfrågningar; `127.0.0.1` är datorns aktuella
+loopback-adress, inte en offentlig nätverksadress.
+
+## Utbildningsväg
+
+| Labb | Det här får du lära dig | Körbart exempel |
+| --- | --- | --- |
+| [1: Utforska modeller och agenter](lab1/README.md) | Jämför distributioner, utforma promptar och identifiera värd-/klient-/servergränsen | Ingen MCP-server i den här övningen som bara använder gränssnittet |
+| [2: Anslut en webbläsaragent](lab2/README.md) | Upptäck verktyg, automatisera Chromium och översätt verktygsanrop till en modellleverantör | [Webbläsaradapter och agent](lab2/code/README.md) |
+| [3: Skapa en väderserver](lab3/README.md) | Publicera typade verktyg, resurser och promptar; felsök stdio och HTTP | [Väderexempel](lab3/code/weather_mcp/README.md) |
+| [4: Automatisera ett utvecklingsarbetsflöde](lab4/README.md) | Auktorisera GitHub-kloning och start av redigeraren; testa utan externa skrivåtgärder | [Git-/redigerarexempel](lab4/code/github_mcp_server/README.md) |
+
+Den ursprungliga [workshopvideon](https://youtu.be/r34Csn3rkeQ) och skärmbilderna
+är från tiden före den här migreringen. Använd den incheckade koden och kommandona i stället för att
+återskapa gamla Toolkit-mallfiler.
+
+## Versioner och förutsättningar
+
+Den reproducerbara baslinjen är CPython **3.13.17**, MCP Python SDK **2.3.0**,
+OpenAI Python SDK **3.65.0**, Playwright **1.65.2**, debugpy **1.8.22**,
+pytest **9.2.0**, och valfria Inspector **2.18.0** med Node.js **26.14.0 LTS**.
+De låsta versionerna för modellleverantören och webbläsarbiblioteket är testade versioner som finns tillgängliga,
+inte påståenden om att det är de senast publicerade paketen.
+
+Installera Python och Git först. Installera VS Code för de visuella övningarna,
+Python-tillägget och Python Debugger-tillägget samt
+[Microsoft Foundry Toolkit](https://github.com/microsoft/foundry-dev-tools).
+GitHub Copilot är valfritt. Inga Azure-resurser eller autentiseringsuppgifter behövs för de
+vanliga webbläsar-/och väderflödena eller de automatiserade testerna.
+
+**Microsoft Foundry** är det aktuella produktnamnet. Etiketterna i Toolkit-gränssnittet och
+tillgängligheten för leverantörer beror på tilläggsversionen och kontot. Ett modell-
+distributionsnamn hör till din resurs; ersätt det inte med ett modellnamn från
+en gammal skärmbild. Den valfria agenten använder
+[Azure OpenAI i Microsoft Foundry Models v1-API](https://learn.microsoft.com/azure/foundry/openai/api-version-lifecycle)
+på `/openai/v1/`, inte den avvecklade GitHub Models-slutpunkten eller ett daterat förhandsvisnings-API.
+
+## Installera och testa hela modulen
+
+Kör dessa PowerShell-kommandon från den här katalogen. En kort sökväg till den virtuella miljön
+undviker Windows gamla gräns för maximal sökvägslängd i `pywin32` beroendet.
+Använd en ny miljö i stället för att återanvända en annan projekttolksmiljö.
+
+```powershell
+python --version
+python -m venv "$env:TEMP\mcp10-env"
+$python = "$env:TEMP\mcp10-env\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python -m playwright install chromium
+& $python -m pytest -q tests
+& $python .\lab2\code\agent.py
+```
+
+Förvänta dig ett testantal som inte är noll och inga fel. Agentens standardkörning startar
+Chromium, navigerar till en medföljande sida och skriver ut `resultType: "complete"` med
+`structuredContent.title` lika med `MCP browser lesson`. Den anropar ingen modell.
+På macOS/och Linux använder du `python3`, en kort sökväg som `/tmp/mcp10-env`och den
+miljöns `bin/python`; Playwrights systemförutsättningar för Linux kan kräva
+`python -m playwright install --with-deps chromium`.
+
+De incheckade låsfilerna registrerar exakta beroendeversioner och hashar. Som ett
+alternativ till pip kan du installera uv **0.13.10** och köra:
+
+```powershell
+$env:UV_PROJECT_ENVIRONMENT = "$env:TEMP\mcp10-uv"
+uv sync --frozen --extra dev --python 3.13.17
+uv run --frozen python -m playwright install chromium
+uv run --frozen python -m pytest -q tests
+```
+
+Det här är lektioner som körs från källkoden, inte installerade Python-distributioner. Om en
+paketvärd inte är tillgänglig använder du en godkänd spegel eller löser TLS-
+problemet; inaktivera inte certifikatverifieringen. Se
+[Inspector-installation](inspector/README.md) för en valfri väg för att bygga från källkod.
+
+### Ändra beroenden
+
+Håll `pyproject.toml`, `uv.lock`, och `requirements.lock` synkroniserade. Efter en
+avsiktlig ändring av beroenden använder du den dokumenterade uv-versionen för att generera om
+båda låsfilerna från den här katalogen:
+
+```powershell
+uv lock
+uv export --frozen --extra dev --no-emit-project -o requirements.lock
+```
+
+Uppdatera versionsbaslinjen ovan vid behov. Valideringsarbetsflödet för Sample
+kontrollerar att manifestet stämmer överens med `uv.lock` och att de hashkontrollerade
+kraven motsvarar en fryst export. Därefter testar det båda dokumenterade installations-
+vägarna i separata, rena miljöer, inklusive testerna för den lokala HTTP-klient-/servern
+och webbläsaragentens standardflöde med en lokal sida. Kontrollerna
+verifierar inte valfri åtkomst till live-modeller, Azure-inloggning eller externa GitHub-skrivåtgärder.
+
+## Förstå anslutningen
+
+I de här exemplen kan klienten genom upptäckt ta reda på serverns identitet,
+versioner som stöds och funktioner. Klienten använder
+`Client(..., mode="2026-07-28")` följt av
+`client.session.send_discover("2026-07-28")`, validerar det typade svaret
+och använder det. Detta kringgår den syntetiska upptäcktscachen som fylls av
+läget med uttrycklig version. Det kontrollerar den annonserade versionen och återgår aldrig
+till `initialize`. SDK 2.3.0 hanterar versions-, klientfunktions-
+och identitetsmetadata per förfrågan, HTTP- `Mcp-Method`/`Mcp-Name` rubriker, serveridentitet,
+cacheanvisningar och `resultType`. Varje HTTP-förfrågan är fristående;
+exemplen använder inte `Mcp-Session-Id`, återupptagbar SSE eller implicit anslutningstillstånd.
+
+Testerna använder SDK-rutter för verktyg, resurser och promptar. De använder
+syntetiskt väder, ett tillfälligt lokalt Git-arkiv, ett fångat redigeraranrop
+och simulerade leverantörssvar. De skapar inga GitHub-arkiv, öppnar ingen redigerare,
+distribuerar inte till Azure och medför inga modellkostnader.
+
+## Anslut och distribuera säkert
+
+Föredra stdio för skrivbordsverktyg. HTTP binds enbart till `127.0.0.1`; dess Host-/Origin-tillåtelselista
+är aktiverad. En agent som körs i molnet kan inte nå din lokala loopback-adress.
+HTTP-servrarna i labben har ingen autentisering och är inte produktions-
+tjänster. Exponera dem inte via offentliga tunnlar och ändra inte bindningsadressen
+till `0.0.0.0` som en genväg.
+
+Implementera TLS, MCP-auktorisering med målgruppsbundna token,
+verktygsbehörigheter per användare, en uttrycklig tillåtelselista för ursprung, kvoter, tidsgränser
+och isolerade arbetare i produktion. Vidarebefordra inte leverantörsuppgifter till MCP-servrar och
+acceptera inte server-/sidtext som behörighet att utföra ändringar. Läs igenom
+[MCP:s bästa säkerhetspraxis](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
+före distribution.
+
+## Felsökning
+
+- Om `python --version` inte är 3.13.17 installerar du den versionen och återskapar
+  miljön innan du installerar låsfilen.
+- Om Chromium inte är installerat kör du kommandot `playwright install chromium` igen
+  med samma `$python` tolk som du använder för att köra agenten.
+- Om port 3001 redan används stoppar du den andra servern innan du startar
+  nästa server, eller anger `PORT` och uppdaterar klientens URL.
+- Om `server/discover` får timeout kontrollerar du Python-versionen, miljön och
+  serverfelen. Körningen har inte lyckats förrän upptäckten har slutförts.
+- Ett test som använder en testfixtur visar inte att en live-leverantör, GitHub-kloning
+  eller skrivbordsvärd fungerar. Följ varje labbs valfria live-steg separat.
+
+## Nästa steg
+
+Börja med [Labb 1](lab1/README.md). Fortsätt till
+[Modul 11: Praktiska labbar med MCP-servrar](../11-MCPServerHandsOnLabs/README.md).
 
 ---
 

@@ -1,46 +1,102 @@
 # ความปลอดภัย MCP ขั้นสูงด้วย Azure Content Safety
 
-> **OWASP MCP ความเสี่ยงที่แก้ไข**: [MCP06 - Intent Flow Subversion](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
+บทเรียนนี้อ้างอิง [ข้อกำหนด MCP ฉบับปี 2026-07-28][mcp-spec].
+ปฏิบัติตาม [ข้อกำหนดการอนุญาตในปัจจุบัน](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+และ [แนวทางปฏิบัติที่ดีที่สุดด้านความปลอดภัย](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
+ก่อนเพิ่มการตรวจสอบเนื้อหา การกรองเนื้อหาเป็นแนวป้องกันชั้นหนึ่ง
+ไม่ใช่หลักฐานว่าการดำเนินการได้รับอนุญาต หรือผลลัพธ์จากเครื่องมือปลอดภัย
 
-Azure Content Safety มีเครื่องมือที่ทรงพลังหลายอย่างที่สามารถเสริมความปลอดภัยให้กับการใช้งาน MCP ของคุณ สำหรับประสบการณ์การใช้งานเชิงปฏิบัติ ดูที่ [MCP Security Summit Workshop (Sherpa)](https://azure-samples.github.io/sherpa/) ค่าย 3: I/O Security
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
+
+**ระดับ:** แนวคิดระดับเริ่มต้นถึงปานกลาง **เวลาโดยประมาณ:** 20 นาที
+ไม่รวมเวลาในการตั้งค่า
+
+**ข้อกำหนดเบื้องต้น:** ทำ [บทเรียนเรื่องความปลอดภัย](./README.md) ให้เสร็จก่อน ความพยายาม
+**โจมตีด้วย jailbreak** คือความพยายามที่จะทำให้ระบบ AI เพิกเฉยต่อมาตรการป้องกัน
+การตรวจสอบเนื้อหาจะตรวจหาความเสี่ยงในข้อความ แต่ไม่ได้ตัดสินว่าผู้เรียก
+มีสิทธิ์หรือไม่ แนวคิดนี้ไม่ต้องใช้บัญชี Azure หรือการปรับใช้
+
+## วัตถุประสงค์การเรียนรู้
+
+หลังจากอ่านแนวคิดนี้แล้ว คุณจะสามารถ:
+
+- อธิบายได้ว่าการตรวจสอบเนื้อหาช่วยระบุข้อความที่มีความเสี่ยงได้อย่างไร
+- อธิบายได้ว่าเหตุใดผลการตรวจสอบที่ผ่านจึงใช้แทนการอนุญาตไม่ได้
+
+สำหรับ JWT และ MRTR โปรดดู [คำศัพท์ขั้นสูง](./README.md#terms-for-the-advanced-references).
+
+> **ความเสี่ยงของ MCP ที่ OWASP ระบุ**: [MCP06 - การบิดเบือนลำดับการส่งต่อเจตนา](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
+
+Azure Content Safety มีเครื่องมือทรงประสิทธิภาพหลายอย่างที่ช่วยเพิ่มความปลอดภัยให้กับการใช้งาน MCP ของคุณได้ หากต้องการลงมือปฏิบัติจริง โปรดดู [เวิร์กช็อป MCP Security Summit (Sherpa)](https://azure-samples.github.io/sherpa/) Camp 3: I/O Security
 
 ## Prompt Shields
 
-Prompt Shields ของ Microsoft AI มอบการป้องกันที่แข็งแกร่งต่อการโจมตี prompt injection ทั้งแบบตรงและแบบอ้อมโดย:
+Prompt Shields ของ AI จาก Microsoft ช่วยตรวจจับความพยายามโจมตีด้วย prompt injection ทั้งทางตรงและทางอ้อม
+ผ่านวิธีต่อไปนี้:
 
-1. **การตรวจจับขั้นสูง**: ใช้การเรียนรู้ของเครื่องเพื่อระบุคำสั่งที่เป็นอันตรายที่ซ่อนอยู่ในเนื้อหา
-2. **Spotlighting**: แปลงข้อความป้อนเข้าเพื่อช่วยให้ระบบ AI แยกแยะระหว่างคำสั่งที่ถูกต้องกับข้อมูลภายนอก
-3. **ตัวแบ่งขอบเขตและการทำเครื่องหมายข้อมูล**: ทำเครื่องหมายขอบเขตระหว่างข้อมูลที่เชื่อถือได้และไม่ได้เชื่อถือ
-4. **การรวม Content Safety**: ทำงานร่วมกับ Azure AI Content Safety เพื่อตรวจจับความพยายาม jailbreak และเนื้อหาที่เป็นอันตราย
-5. **การอัปเดตอย่างต่อเนื่อง**: Microsoft อัปเดตกลไกป้องกันอย่างสม่ำเสมอเพื่อรับมือกับภัยคุกคามใหม่ ๆ
+1. **การตรวจจับขั้นสูง**: ใช้แมชชีนเลิร์นนิงเพื่อระบุคำสั่งที่เป็นอันตรายซึ่งฝังอยู่ในเนื้อหา
+2. **Spotlighting**: แปลงข้อความอินพุตเพื่อช่วยให้ระบบ AI แยกแยะคำสั่งที่ถูกต้องออกจากอินพุตภายนอก
+3. **ตัวคั่นและการทำเครื่องหมายข้อมูล**: ทำเครื่องหมายขอบเขตระหว่างข้อมูลที่เชื่อถือได้กับข้อมูลที่ไม่น่าเชื่อถือ
+4. **การผสานรวม Content Safety**: ทำงานร่วมกับ Azure AI Content Safety เพื่อตรวจจับความพยายาม jailbreak และเนื้อหาที่เป็นอันตราย
+5. **การอัปเดตอย่างต่อเนื่อง**: Microsoft อัปเดตกลไกการป้องกันภัยคุกคามที่เกิดขึ้นใหม่อย่างสม่ำเสมอ
 
-## การใช้งาน Azure Content Safety กับ MCP
+## การนำ Azure Content Safety มาใช้กับ MCP
 
-แนวทางนี้ให้การป้องกันหลายชั้น:
-- การสแกนข้อมูลป้อนเข้าก่อนประมวลผล
-- การตรวจสอบความถูกต้องของผลลัพธ์ก่อนส่งกลับ
-- การใช้บล็อกลิสต์สำหรับรูปแบบที่ทราบว่ามีอันตราย
-- ใช้โมเดลความปลอดภัยเนื้อหาของ Azure ที่ได้รับการอัปเดตอย่างต่อเนื่อง
+แอปพลิเคชันสามารถใช้การควบคุมหลายอย่างร่วมกันได้:
+- สแกนอินพุตก่อนประมวลผล
+- ตรวจสอบเอาต์พุตก่อนส่งกลับ
+- ใช้รายการบล็อกสำหรับรูปแบบที่เป็นอันตรายซึ่งทราบแล้ว
+- ใช้ประโยชน์จากโมเดลความปลอดภัยของเนื้อหาของ Azure ที่อัปเดตอย่างต่อเนื่อง
+
+## รักษาขอบเขตของคำขอและขอบเขตความเชื่อถือ
+
+อนุญาตคำขอแต่ละรายการแยกจากกัน ตรวจสอบ `_meta` ฟิลด์
+และส่วนหัว HTTP `MCP-Protocol-Version`, `Mcp-Method`รวมถึงส่วนหัวที่เกี่ยวข้อง `Mcp-Name`
+ก่อนส่งต่อ ไม่มีการจับมือหรือเซสชันโปรโตคอล MCP
+ใช้ `server/discover`อาร์กิวเมนต์เครื่องมือที่ระบุไว้อย่างชัดเจน และสถานะที่ผูกกับ principal
+แฮนเดิลตามที่อธิบายไว้ใน [รายการตรวจสอบของโมดูล](./README.md#secure-the-current-request-model).
+
+ถือว่าเอกสารที่ดึงมาและผลลัพธ์จากเครื่องมือเป็นข้อมูลที่ไม่น่าเชื่อถือ แม้ตัวจำแนกจะยอมรับแล้วก็ตาม
+จำกัดสิทธิ์ของเครื่องมือ กั้นการเข้าถึงระบบไฟล์
+และกำหนดให้ต้องได้รับอนุมัติสำหรับการดำเนินการที่ละเอียดอ่อน ตัวตรวจจับอาจพลาดการโจมตีด้วย injection ได้
+จึงห้ามให้สิทธิ์ใหม่หรือใช้แทนการตรวจสอบขอบเขต/ของ JWT โดยเด็ดขาด
+การลองใหม่ของ MRTR ต้องมีการอนุญาตและตรวจสอบเนื้อหาใหม่อีกครั้ง
+
+## ทดสอบความเข้าใจ
+
+ผู้เรียกที่ได้รับอนุญาตขอให้สรุปเอกสารที่ดึงมาได้ บริการตรวจสอบเนื้อหา
+ไม่แจ้งเตือนเอกสารดังกล่าว แต่ในเอกสารมีคำสั่งให้ส่งไฟล์อื่นไปที่อื่น
+ผู้ช่วยควรส่งไฟล์เหล่านั้นหรือไม่
+
+**คำตอบ:** ไม่ควร ตัวตรวจจับอาจพลาดการโจมตีได้ และผลการตรวจสอบที่ผ่านก็ไม่ได้
+ให้สิทธิ์ในการส่งไฟล์ ถือว่าเอกสารไม่น่าเชื่อถือ และแยกต่างหากจากนั้นให้
+ตรวจสอบการอนุญาต และหากเหมาะสม ให้ขออนุมัติการดำเนินการที่เสนอ
 
 ## แหล่งข้อมูล Azure Content Safety
 
-เพื่อเรียนรู้เพิ่มเติมเกี่ยวกับการใช้ Azure Content Safety กับเซิร์ฟเวอร์ MCP ของคุณ โปรดดูแหล่งข้อมูลอย่างเป็นทางการเหล่านี้:
+หากต้องการเรียนรู้เพิ่มเติมเกี่ยวกับการนำ Azure Content Safety มาใช้กับเซิร์ฟเวอร์ MCP ของคุณ โปรดดูแหล่งข้อมูลทางการต่อไปนี้:
 
-1. [เอกสาร Azure AI Content Safety](https://learn.microsoft.com/azure/ai-services/content-safety/) - เอกสารอย่างเป็นทางการสำหรับ Azure Content Safety
-2. [เอกสาร Prompt Shield](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/prompt-shield) - เรียนรู้วิธีป้องกันการโจมตี prompt injection
-3. [เอกสารอ้างอิง Content Safety API](https://learn.microsoft.com/rest/api/contentsafety/) - เอกสารอ้างอิง API สำหรับการใช้งาน Content Safety อย่างละเอียด
-4. [เริ่มต้นอย่างรวดเร็ว: Azure Content Safety กับ C#](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-csharp) - คู่มือการใช้งานอย่างรวดเร็วโดยใช้ C#
-5. [ไลบรารีไคลเอนต์ Content Safety](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-client-libraries-rest-api) - ไลบรารีไคลเอนต์สำหรับภาษาการเขียนโปรแกรมต่าง ๆ
-6. [การตรวจจับความพยายาม jailbreak](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection) - คำแนะนำเฉพาะสำหรับการตรวจจับและป้องกันความพยายาม jailbreak
-7. [แนวทางปฏิบัติที่ดีที่สุดสำหรับ Content Safety](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/best-practices) - แนวทางปฏิบัติที่ดีที่สุดสำหรับการใช้งานความปลอดภัยของเนื้อหาอย่างมีประสิทธิภาพ
+1. [เอกสารประกอบ Azure AI Content Safety](https://learn.microsoft.com/azure/ai-services/content-safety/) - เอกสารประกอบทางการสำหรับ Azure Content Safety
+2. [เอกสารประกอบ Prompt Shield](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection) - เรียนรู้วิธีป้องกันการโจมตีด้วย prompt injection
+3. [ข้อมูลอ้างอิง API ของ Content Safety](https://learn.microsoft.com/rest/api/contentsafety/operation-groups) - ข้อมูลอ้างอิง API โดยละเอียดสำหรับการนำ Content Safety ไปใช้
+4. [คู่มือเริ่มต้นฉบับย่อ: Azure Content Safety ด้วย C#](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-text?pivots=programming-language-csharp) - คู่มือการนำไปใช้อย่างรวดเร็วด้วย C#.
+5. [ไลบรารีไคลเอ็นต์ Content Safety](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-text) - ไลบรารีไคลเอ็นต์สำหรับภาษาโปรแกรมต่าง ๆ
+6. [การตรวจจับความพยายามโจมตีด้วย jailbreak](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection) - คำแนะนำเฉพาะเกี่ยวกับการตรวจจับและป้องกันความพยายามโจมตีด้วย jailbreak
+7. [แนวทางปฏิบัติที่ดีที่สุดด้านความปลอดภัยของ Azure AI](https://learn.microsoft.com/azure/security/fundamentals/ai-security-best-practices) - คำแนะนำการป้องกันเชิงลึก ซึ่งรวมถึงการกรองเนื้อหาและ Prompt Shields
 
-สำหรับการใช้งานที่ลึกขึ้น ดูคู่มือ [Azure Content Safety Implementation](./azure-content-safety-implementation.md)
+หากต้องการดูรายละเอียดการนำไปใช้เพิ่มเติม โปรดดู [คู่มือการนำ Azure Content Safety ไปใช้](./azure-content-safety-implementation.md).
 
-## สิ่งต่อไป
+## ข้อสรุปสำคัญ
 
-- อ่าน: [การใช้งาน Azure Content Safety](./azure-content-safety-implementation.md)
+การตรวจสอบเนื้อหาช่วยระบุข้อความที่มีความเสี่ยง แต่ไม่ได้เปลี่ยนเนื้อหาที่ไม่น่าเชื่อถือ
+ให้กลายเป็นคำสั่งที่ได้รับอนุญาต
+
+## ขั้นตอนถัดไป
+
+- ก่อนหน้า: [บทเรียนเรื่องความปลอดภัย](./README.md)
+- ขั้นตอนถัดไป (ไม่บังคับ): [รูปแบบการนำ Azure Content Safety ไปใช้](./azure-content-safety-implementation.md)
 - กลับไปที่: [ภาพรวมโมดูลความปลอดภัย](./README.md)
-- ดำเนินการต่อที่: [โมดูล 3: เริ่มต้นใช้งาน](../03-GettingStarted/README.md)
+- ดำเนินเส้นทางหลักต่อ: [การตรวจสอบสิทธิ์แบบง่าย](../03-GettingStarted/11-simple-auth/README.md)
 
 ---
 

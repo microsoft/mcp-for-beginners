@@ -1,112 +1,140 @@
-Här är ett exempel som demonstrerar MCP App
+# Kör MCP App-exemplet
+
+Den här lektionen riktar sig mot [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Kör en lokal MCP-server som tillhandahåller interaktiva appgränssnitt till en kompatibel
+värd.
+
+## Det här får du lära dig
+
+Starta servern, anslut en värd och granska ett verktygsresultat och dess gränssnitt.
+
+## Förkunskaper
+
+Slutför [MCP Apps-lektionen](../../README.md), använd Node.js 26.14.0 LTS och
+börja från en fullständig klon av kodarkivet. Du behöver VS Code med Copilot eller den
+medföljande grundläggande värden och en webbläsare.
 
 ## Installera
 
-1. Navigera till mappen *mcp-app*
-1. Kör `npm install`, detta bör installera frontend- och backendberoenden
+1. Gå till mappen *my-app* mappen
+1. Kör `npm ci` för att installera de låsta beroendena för frontend och backend.
 
-Verifiera att backenden kompilerar genom att köra:
+Bygg backenddeklarationerna och frontendgränssnittet innan du startar servern:
 
 ```sh
-npx tsc --noEmit
+npm run build
 ```
 
-Det ska inte finnas någon output om allt är bra.
+Bygget typkontrollerar backend och skriver UI-paketet till `dist/mcp-app.html`.
+Genererad utdata checkas inte in. Kör `npm test` för att bygga om och testa
+servern utan en värd som kan visa gränssnitt.
 
 ## Kör backend
 
-> Detta kräver lite extra arbete om du är på en Windows-maskin eftersom MCP App-lösningen använder biblioteket `concurrently` för att köra, vilket du behöver hitta en ersättning för. Här är den aktuella raden i *package.json* på MCP App:
+`npm start` startar två processer: Vite bygger om appens gränssnitt (`mcp-app.html`)
+vid ändringar, och `tsx` startar servern (`main.ts`). Skriptet fungerar också på
+Windows.
 
-    ```json
-    "start": "concurrently \"cross-env NODE_ENV=development INPUT=mcp-app.html vite build --watch\" \"tsx watch main.ts\""
-    ```
+Den här appen har två delar: en backenddel och en värddel.
 
-Denna app har två delar, en backend-del och en host-del.
-
-Starta backenden genom att köra:
+Starta backend genom att anropa:
 
 ```sh
 npm start
 ```
 
-Detta bör starta backenden på `http://localhost:3001/mcp`.
+Detta startar backend på `http://127.0.0.1:3001/mcp`. Den exponerar `get-time`,
+`get-faq`, `play-rps`, `get-app-info`, `simple-click`, och applikationens
+verktyg med namnet `ping` (inte den borttagna protokollmetoden ping). Alla utom `ping`
+länkar till en UI-resurs (`ui://...`) som en värd återger.
 
-> Observera, om du är i en Codespace kan du behöva ställa in portens synlighet till offentlig. Kontrollera att du kan nå endpointen i webbläsaren via https://<namn på Codespace>.app.github.dev/mcp
+Exemplet är endast för loopback och tillåter webbläsarursprungen `http://127.0.0.1:8080`
+och `http://localhost:8080`. Gör inte en vidarebefordrad port offentlig. En fjärr
+distribution kräver uttryckliga inställningar för betrodd Host/Origin, HTTPS och
+autentisering; distribution ingår inte i den här lokala övningen.
 
-## Val -1 Testa appen i Visual Studio Code
+## Alternativ 1: Testa appen i Visual Studio Code
 
-För att testa lösningen i Visual Studio Code, gör följande:
+Med backend igång väljer du **Copilot** som sessionsmål i VS Code.
+Kör **MCP: Add Server**, välj **HTTP**, och ange
+`http://127.0.0.1:3001/mcp`. Ge servern ett namn och välj **Global** >
+**Copilot Global**, och granska eventuella förtroendefrågor.
 
-- Lägg till en serverpost i `mcp.json` så här:
+Be Copilot använda serverns `get-faq` verktyg och granska verktygsresultatet.
+En värd med stöd för MCP Apps kan återge det tillhörande gränssnittet, som i det här
+tidigare VS Code-exemplet:
 
-    ```json
-    {
-        "servers": {
-            "my-mcp-server-7178eca7": {
-                "url": "http://localhost:3001/mcp",
-                "type": "http"
-            }
-        },
-        "inputs": []
-    }
+![FAQ-gränssnitt som visar ett garantisvar och ett sökfält.](../../../../../../translated_images/sv/vscode-ui.f2771dcfce25ca0f.webp)
+
+## Alternativ 2: Testa appen med en värd
+
+Den här lektionen innehåller en kopia av den grundläggande värden från
+<https://github.com/modelcontextprotocol/ext-apps> i
+[*ext-apps/examples/basic-host*](../../ext-apps/examples/basic-host/README.md).
+Den installeras och byggs på egen hand, så du behöver inte klona det uppströms
+kodarkivet. Det kodarkivet innehåller fler värdar om du vill prova andra.
+
+Låt backend från föregående steg fortsätta köras och öppna sedan en separat terminal:
+
+1. Gå till *03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host*.
+
+1. Installera beroendena:
+
+    ```sh
+    npm ci
     ```
 
-1. Klicka på "start"-knappen i *mcp.json*
-1. Se till att ett chattfönster är öppet och skriv `get-faq`, du bör se ett resultat som detta:
-
-    ![Visual Studio Code MCP Apps](../../../../../../translated_images/sv/vscode-ui.f2771dcfce25ca0f.webp)
-
-## Val -2- Testa appen med en host
-
-Repo <https://github.com/modelcontextprotocol/ext-apps> innehåller flera olika hosts som du kan använda för att testa dina MVP-appar.
-
-Vi presenterar två olika alternativ här:
-
-### Lokal maskin
-
-- Navigera till *ext-apps* efter att du klonat repo.
-
-- Installera beroenden
-
-   ```sh
-   npm install
-   ```
-
-- I ett separat terminalfönster, navigera till *ext-apps/examples/basic-host*
-
-    > om du är i Codespace måste du navigera till serve.ts rad 27 och ersätta http://localhost:3001/mcp med din Codespace-URL för backend, till exempel https://psychic-xylophone-657rpjgvxpc5g64-3001.app.github.dev/mcp
-
-- Kör hosten:
+1. Bygg och starta värden:
 
     ```sh
     npm start
     ```
 
-    Detta bör koppla hosten med backenden och du bör se appen köras som så här:
+    Detta visar värden på `http://localhost:8080` (och dess sandlåda på port
+    8081). Öppna den i webbläsaren; den ansluter till backend på
+    `http://127.0.0.1:3001/mcp`. Värden visar en server- och verktygsväljare:
 
-    ![App runnning](../../../../../../translated_images/sv/mcp-app.50dd20a779bea32f.webp)
+    ![Basic host with get-time selected and a Call Tool button.](../../../../../../translated_images/sv/mcp-app.50dd20a779bea32f.webp)
 
-### Codespace
-
-Det krävs lite extra arbete för att få en Codespace-miljö att fungera. För att använda en host via Codespace:
-
-- Se mappen *ext-apps* och navigera till *examples/basic-host*.
-- Kör `npm install` för att installera beroenden
-- Kör `npm start` för att starta hosten.
+Den medföljande värden låser `2026-07-28` och försöker inte igen med en äldre SSE-
+transport. Använd Node.js 26.14.0 LTS och en MCP Apps-värd som stöder den här
+protokollrevisionen.
 
 ## Testa appen
 
 Prova appen på följande sätt:
 
-- Välj knappen "Call Tool" och du bör se resultaten som så här:
+- Välj knappen **Call Tool** med `get-time` markerad. Den returnerade
+  tidsstämpeln varierar:
 
-    ![Tool result](../../../../../../translated_images/sv/tool-result.cfec4814ce8e0146.webp)
+    ![Verktygsresultat som visar en tidsstämpel och en laddningsindikator för gränssnittet.](../../../../../../translated_images/sv/tool-result.cfec4814ce8e0146.webp)
 
-Bra, allt fungerar.
+Kontrollera verktygsresultatet och det återgivna gränssnittet innan du fortsätter.
+
+## Felsökning
+
+Om värden inte kan ansluta kontrollerar du att backend fortfarande körs på
+`http://127.0.0.1:3001/mcp`. Om gränssnittet inte visas kontrollerar du att
+värden har stöd för MCP Apps och granskar verktygsresultatet.
+
+## Kontrollera vad du har lärt dig
+
+Ger det lokala appexemplet autentisering för produktion? Nej. Det är bundet till
+loopback och behöver ytterligare skydd innan fjärrdistribution.
+
+## Sammanfattning
+
+En MCP Apps-värd kan återge den UI-resurs som är kopplad till ett verktyg.
+
+## Nästa steg
+
+Läs igenom [basic host](../../ext-apps/examples/basic-host/README.md) för att lära dig
+hur den återger appgränssnitt.
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
 **Ansvarsfriskrivning**:
-Detta dokument har översatts med hjälp av AI-översättningstjänsten [Co-op Translator](https://github.com/Azure/co-op-translator). Även om vi strävar efter noggrannhet, vänligen observera att automatiska översättningar kan innehålla fel eller brister. Originaldokumentet på dess ursprungliga språk bör betraktas som den auktoritativa källan. För kritisk information rekommenderas professionell mänsklig översättning. Vi ansvarar inte för några missförstånd eller feltolkningar som uppstår vid användning av denna översättning.
+Detta dokument har översatts med hjälp av AI-översättningstjänsten [Co-op Translator](https://github.com/Azure/co-op-translator). Även om vi strävar efter noggrannhet, var vänlig notera att automatiska översättningar kan innehålla fel eller brister. Det ursprungliga dokumentet på dess modersmål bör betraktas som den auktoritativa källan. För kritisk information rekommenderas professionell mänsklig översättning. Vi ansvarar inte för några missförstånd eller feltolkningar som uppstår till följd av användningen av denna översättning.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

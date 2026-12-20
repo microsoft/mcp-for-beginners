@@ -1,69 +1,100 @@
-# Weather MCP Server
+# Διακομιστής MCP Καιρού
 
-Αυτό είναι ένα δείγμα MCP Server σε Python που υλοποιεί εργαλεία καιρού με ψεύτικες απαντήσεις. Μπορεί να χρησιμοποιηθεί ως βάση για το δικό σας MCP Server. Περιλαμβάνει τις εξής λειτουργίες:
+Μάθετε για τυποποιημένα εργαλεία, πόρους και προτροπές.
+Αυτό το μάθημα στοχεύει στην [προδιαγραφή MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Χρησιμοποιήστε το CPython **3.13.17**, το MCP SDK **2.3.0**, το προαιρετικό debugpy **1.8.22**,
+και το προαιρετικό Inspector **2.18.0**. Τα δεδομένα καιρού είναι ένα ντετερμινιστικό δείγμα,
+όχι ζωντανή πρόγνωση· δεν χρειάζεται εξωτερικός λογαριασμός καιρού.
 
-- **Weather Tool**: Ένα εργαλείο που παρέχει ψεύτικες πληροφορίες καιρού με βάση την δεδομένη τοποθεσία.
-- **Σύνδεση με Agent Builder**: Μια λειτουργία που σας επιτρέπει να συνδέσετε τον MCP server με τον Agent Builder για δοκιμή και αποσφαλμάτωση.
-- **Αποσφαλμάτωση στο [MCP Inspector](https://github.com/modelcontextprotocol/inspector)**: Μια λειτουργία που σας επιτρέπει να αποσφαλματώσετε τον MCP Server χρησιμοποιώντας τον MCP Inspector.
+Αυτός είναι ο εκτελέσιμος συνοδευτικός οδηγός του [Εργαστηρίου 3](../../README.md). Ένα εργαλείο εκτελεί
+την αναζήτηση καιρού, ένας πόρος περιγράφει τα δεδομένα δείγματος και μια προτροπή παρέχει ένα
+επαναχρησιμοποιήσιμο αίτημα για ένα μοντέλο.
 
-## Ξεκινώντας με το πρότυπο Weather MCP Server
+## Εγκατάσταση και εκτέλεση
 
-> **Προαπαιτούμενα**
->
-> Για να τρέξετε τον MCP Server στο τοπικό σας μηχάνημα ανάπτυξης, θα χρειαστείτε:
->
-> - [Python](https://www.python.org/)
-> - (*Προαιρετικό - αν προτιμάτε uv*) [uv](https://github.com/astral-sh/uv)
-> - [Python Debugger Extension](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+Από αυτόν τον κατάλογο στο PowerShell:
 
-## Προετοιμασία περιβάλλοντος
+```powershell
+python -m venv "$env:TEMP\mcp10-weather"
+$python = "$env:TEMP\mcp10-weather\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-Υπάρχουν δύο τρόποι για να στήσετε το περιβάλλον για αυτό το έργο. Μπορείτε να επιλέξετε όποιον προτιμάτε.
+Αφήστε τον διακομιστή να εκτελείται. Το τελικό σημείο του είναι `http://127.0.0.1:3001/mcp`.
+Για χρήση του stdio, εκτελέστε `& $python .\src\__init__.py stdio` μέσω ενός προγράμματος-πελάτη MCP
+· το stdout προορίζεται για μηνύματα πρωτοκόλλου. Διακόψτε τον διακομιστή HTTP με
+Ctrl+C όταν τελειώσετε.
 
-> Σημείωση: Επαναφορτώστε το VSCode ή το τερματικό για να βεβαιωθείτε ότι χρησιμοποιείται η python του εικονικού περιβάλλοντος μετά τη δημιουργία του.
+Για το uv, ορίστε `UV_PROJECT_ENVIRONMENT` σε μια σύντομη αποκλειστική διαδρομή, όπως
+`$env:TEMP\mcp10-weather-uv`. Για να χρησιμοποιήσετε την αποθηκευμένη επίλυση μεταβατικών εξαρτήσεων, εκτελέστε
+`uv sync --frozen --extra dev
+--python 3.13.17`, έπειτα `uv run --frozen python src/__init__.py http`.
+Δείτε τις [σημειώσεις ρύθμισης και πλατφόρμας της ενότητας](../../../README.md#install-and-test-the-complete-module).
 
-| Τρόπος  | Βήματα |
-| -------- | ----- |
-| Χρήση `uv` | 1. Δημιουργία εικονικού περιβάλλοντος: `uv venv` <br>2. Εκτελέστε την εντολή VSCode "***Python: Select Interpreter***" και επιλέξτε την python από το δημιουργημένο εικονικό περιβάλλον <br>3. Εγκαταστήστε τις εξαρτήσεις (συμπεριλαμβανομένων των εξαρτήσεων ανάπτυξης): `uv pip install -r pyproject.toml --extra dev` |
-| Χρήση `pip` | 1. Δημιουργία εικονικού περιβάλλοντος: `python -m venv .venv` <br>2. Εκτελέστε την εντολή VSCode "***Python: Select Interpreter***" και επιλέξτε την python από το δημιουργημένο εικονικό περιβάλλον<br>3. Εγκαταστήστε τις εξαρτήσεις (συμπεριλαμβανομένων των εξαρτήσεων ανάπτυξης): `pip install -e .[dev]` | 
+## Δοκιμάστε όλες τις δυνατότητες
 
-Μετά τη ρύθμιση του περιβάλλοντος, μπορείτε να τρέξετε τον server στο τοπικό σας μηχάνημα ανάπτυξης μέσω Agent Builder ως MCP Client για να ξεκινήσετε:
-1. Ανοίξτε το πάνελ αποσφαλμάτωσης του VS Code. Επιλέξτε `Debug in Agent Builder` ή πατήστε `F5` για να ξεκινήσετε την αποσφαλμάτωση του MCP server.
-2. Χρησιμοποιήστε το Microsoft Foundry Toolkit Agent Builder για να δοκιμάσετε τον server με [αυτήν την προτροπή](../../../../../../../../../../../open_prompt_builder). Ο server θα συνδεθεί αυτόματα με τον Agent Builder.
-3. Πατήστε `Run` για να δοκιμάσετε τον server με την προτροπή.
+Ακολουθήστε τις [κοινές οδηγίες ρύθμισης του Inspector](../../../inspector/README.md) αντί να
+εγκαταστήσετε το παλιό πακέτο εξαρτήσεων Inspector 2.0. Είναι προαιρετικό και δεν αποτελεί
+μέρος των εξαρτήσεων χρόνου εκτέλεσης του διακομιστή.
 
-**Συγχαρητήρια**! Έχετε τρέξει επιτυχώς τον Weather MCP Server στο τοπικό σας μηχάνημα ανάπτυξης μέσω Agent Builder ως MCP Client.
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+| Λειτουργία | Είσοδος | Αναμενόμενο αποτέλεσμα |
+| --- | --- | --- |
+| `server/discover` | Χωρίς ορίσματα | Περιλαμβάνει `2026-07-28` και την ταυτότητα του διακομιστή |
+| `tools/list` | Χωρίς ορίσματα | `get_weather` με σχήματα εισόδου και εξόδου |
+| `tools/call` | `get_weather`, Σιάτλ | `temperature_c: 21`, `condition: Sunny`, και μια πηγή συνθετικών δεδομένων |
+| `resources/read` | `weather://guide` | Εξηγεί τα δεδομένα δείγματος |
+| `prompts/get` | `weather_report`, Σιάτλ | Επιφύλαξη για τα συνθετικά δεδομένα |
 
-## Τι περιλαμβάνεται στο πρότυπο
+Καταχωρίστε πόρους και προτροπές πριν τους διαβάσετε. Οι κενές τοποθεσίες παράγουν ένα
+αποτέλεσμα εργαλείου με `isError: true`· για πόρους που λείπουν χρησιμοποιείται σφάλμα JSON-RPC
+`-32602`. Το SDK παρέχει τις απαιτούμενες `resultType`, μεταδεδομένα ταυτότητας και
+υποδείξεις προσωρινής αποθήκευσης χωρίς προσαρμοσμένη σειριοποίηση πρωτοκόλλου.
 
-| Φάκελος / Αρχείο | Περιεχόμενα                                |
-| ------------ | -------------------------------------------- |
-| `.vscode`    | Αρχεία VSCode για αποσφαλμάτωση               |
-| `.aitk`      | Ρυθμίσεις για το Microsoft Foundry Toolkit                |
-| `src`        | Ο πηγαίος κώδικας για τον weather mcp server   |
+Για το Agent Builder, προσθέστε μη αυτόματα το τοπικό τελικό σημείο Streamable HTTP και
+επιλέξτε τη δική σας διαθέσιμη ανάπτυξη. Δεν παρέχονται `.aitk` ρύθμιση παραμέτρων ή αυτόματη
+σύνδεση. Ένας agent που φιλοξενείται στο cloud δεν μπορεί να έχει πρόσβαση στον διακομιστή loopback.
 
-## Πώς να αποσφαλματώσετε τον Weather MCP Server
+## Εντοπισμός σφαλμάτων και δοκιμή
 
-> Σημειώσεις:
-> - Ο [MCP Inspector](https://github.com/modelcontextprotocol/inspector) είναι ένα οπτικό εργαλείο προγραμματιστή για τη δοκιμή και αποσφαλμάτωση MCP servers.
-> - Όλοι οι τρόποι αποσφαλμάτωσης υποστηρίζουν σημεία διακοπής, οπότε μπορείτε να προσθέσετε σημεία διακοπής στον κώδικα υλοποίησης του εργαλείου.
+Διακόψτε τον υπάρχοντα listener, επιλέξτε αυτό το περιβάλλον στο VS Code και ξεκινήστε:
 
-| Τρόπος Αποσφαλμάτωσης | Περιγραφή | Βήματα αποσφαλμάτωσης |
-| ---------- | ----------- | --------------- |
-| Agent Builder | Αποσφαλμάτωση του MCP server στον Agent Builder μέσω Microsoft Foundry Toolkit. | 1. Ανοίξτε το πάνελ αποσφαλμάτωσης του VS Code. Επιλέξτε `Debug in Agent Builder` και πατήστε `F5` για να ξεκινήσετε την αποσφαλμάτωση του MCP server.<br>2. Χρησιμοποιήστε το Microsoft Foundry Toolkit Agent Builder για να δοκιμάσετε τον server με [αυτήν την προτροπή](../../../../../../../../../../../open_prompt_builder). Ο server θα συνδεθεί αυτόματα με τον Agent Builder.<br>3. Πατήστε `Run` για να δοκιμάσετε τον server με την προτροπή. |
-| MCP Inspector | Αποσφαλμάτωση του MCP server χρησιμοποιώντας τον MCP Inspector. | 1. Εγκαταστήστε το [Node.js](https://nodejs.org/)<br> 2. Στήστε τον Inspector: `cd inspector` && `npm install` <br> 3. Ανοίξτε το πάνελ αποσφαλμάτωσης του VS Code. Επιλέξτε `Debug SSE in Inspector (Edge)` ή `Debug SSE in Inspector (Chrome)`. Πατήστε F5 για να ξεκινήσετε την αποσφαλμάτωση.<br> 4. Όταν ανοίξει ο MCP Inspector στον περιηγητή, πατήστε το κουμπί `Connect` για να συνδέσετε αυτόν τον MCP server.<br> 5. Στη συνέχεια μπορείτε να κάνετε `List Tools`, να επιλέξετε ένα εργαλείο, να εισάγετε παραμέτρους και να κάνετε `Run Tool` για να αποσφαλματώσετε τον κώδικα του server σας.<br> |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-## Προεπιλεγμένες Θύρες και προσαρμογές
+Επισυνάψτε το Python Debugger στο `127.0.0.1:5678`, ορίστε ένα σημείο διακοπής στο `get_weather`,
+και συνδέστε ξεχωριστά το Inspector. Δεν υπάρχει προδιαμορφωμένο σύνθετο προφίλ εκκίνησης. Για αυτοματοποιημένη επικύρωση, εγκαταστήστε το
+και έπειτα εκτελέστε από τον κατάλογο της ενότητας:
+[περιβάλλον δοκιμών της ρίζας της ενότητας](../../../README.md#install-and-test-the-complete-module),
+και έπειτα εκτελέστε από τον κατάλογο της ενότητας:
 
-| Τρόπος Αποσφαλμάτωσης | Θύρες | Ορισμοί | Προσαρμογές | Σημείωση |
-| ---------- | ----- | ------------ | -------------- |-------------- |
-| Agent Builder | 3001 | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | Επεξεργαστείτε τα [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) για να αλλάξετε τις παραπάνω θύρες. | Μη διαθέσιμο |
-| MCP Inspector | 3001 (Server); 5173 και 3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | Επεξεργαστείτε τα [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) για να αλλάξετε τις παραπάνω θύρες.| Μη διαθέσιμο |
+```powershell
+& $python -m pytest -q tests\test_protocol.py tests\test_tools.py
+```
 
-## Ανατροφοδότηση
+Οι δοκιμές καλύπτουν το εργαλείο καιρού, τον πόρο και την προτροπή μέσω του πραγματικού SDK.
+Ο οπτικός εντοπισμός σφαλμάτων και οι συνδέσεις του Agent Builder απαιτούν διαδραστικό έλεγχο.
 
-Αν έχετε οποιαδήποτε ανατροφοδότηση ή προτάσεις για αυτό το πρότυπο, παρακαλούμε ανοίξτε ένα θέμα στο [Microsoft Foundry Toolkit GitHub repository](https://github.com/microsoft/vscode-ai-toolkit/issues)
+## Ασφαλής ρύθμιση HTTP
+
+Ορίστε `PORT` πριν από την εκκίνηση για να επιλέξετε άλλη θύρα και ενημερώστε τη διεύθυνση URL του προγράμματος-πελάτη.
+Host loopback που αντιστοιχεί/Origin. Δεν διαθέτει
+έλεγχο ταυτότητας: μην το δημοσιεύετε μέσω σήραγγας και μην το συνδέετε δημόσια.
+Για εξουσιοδότηση παραγωγής, TLS, απομόνωση και δικαιώματα ανά χρήστη, δείτε
+τα [όρια ανάπτυξης](../../../README.md#connect-and-deploy-safely).
+
+## Αντιμετώπιση προβλημάτων
+
+- Αν ο listener δεν μπορεί να ξεκινήσει επειδή η θύρα 3001 χρησιμοποιείται, διακόψτε τον άλλο
+  διακομιστή ή ορίστε `PORT` και ενημερώστε τη διεύθυνση URL του προγράμματος-πελάτη.
+- Αν το Inspector δεν μπορεί να συνδεθεί, ελέγξτε ότι ο διακομιστής εκτελείται και ότι
+  επιλέξατε HTTP για τη διεύθυνση URL loopback ή stdio για την εντολή Python.
+- Αν ένα εργαλείο αναφέρει μη έγκυρη τοποθεσία, δώστε μια μη κενή συμβολοσειρά έως
+  120 χαρακτήρων. Ένας πόρος που λείπει είναι σφάλμα πρωτοκόλλου, όχι δεδομένα καιρού.
+
+Επιστροφή στο [Εργαστήριο 3](../../README.md).
 
 ---
 

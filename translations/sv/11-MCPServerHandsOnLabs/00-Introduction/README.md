@@ -1,313 +1,123 @@
 # Introduktion till MCP-databasintegration
 
-> [!NOTE]
-> Diagram eller kod i denna inlärningsväg som använder HTTP/SSE eller initialiserings-
-> alternativ speglar exempelns MCP `2025-11-25` beroenden. För nya
-> implementationer, använd `2026-07-28` stateless-förfrågningar och Streamable HTTP.
+Den här lektionen riktar sig till [MCP-specifikationen 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Använd CPython **3.13.17**, det officiella Python-SDK:t **mcp 2.3.0**, och valfria
+Inspector **2.18.0**. Börja med den [gemensamma lösningen](../solution/README.md).
+Det här avancerade labbet tar 45–90 minuter, exklusive installation och nedladdningar. Innan
+du börjar, slutför [modul 10](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+eller skaffa motsvarande erfarenhet av MCP-klienter och/servrar. Grundläggande kunskaper i Python och SQL är till hjälp.
+
+## Lärandemål
+
+- Definiera MCP och dess fördelar för databasintegration.
+- Identifiera komponenterna i en MCP-server med databasanslutning.
+- Förstå det fiktiva företaget Zava Retails verksamhetskrav.
+- Känna igen säkra och skalbara mönster för dataåtkomst.
+- Identifiera verktygen och teknikerna som används i utbildningsspåret.
+
+## Varför koppla en assistent till en databas?
+
+En modells träningsdata innehåller inte dagens butiksförsäljning. En MCP-värd kan
+erbjuda modellen verktyg som använder livedata från system, be användaren godkänna användningen
+och visa resultaten. En **värd** innehåller en MCP- **klient** som upptäcker
+och anropar **servern**. Ett svar på naturligt språk är värd/modellens arbete;
+databasservern returnerar strukturerade fakta, inte en agent utan begränsningar.
+
+Zava Retail är en fiktiv kedja med butikschefer, regionchefer och
+en nätbutik. En butikschef behöver uppgifter om sin egen försäljning och sitt eget lager. En regionchef
+kan ha behörighet till flera butiker. Ingen av rollerna ska få åtkomst bara
+genom att nämna en annan butik i en prompt.
+
+Använd de här frågorna genom hela labben:
+
+1. Vilka produkter genererade intäkter i Seattle under en avgränsad tidsperiod?
+1. Vilka behöriga produkter liknar ”vattentäta kläder för trädgårdsarbete”?
+1. Kan en identitet som bara har behörighet till Seattle läsa data från Redmond, även efter en misslyckad fråga?
+
+## Begrepp för labben
+
+En **identitet** är den betrodda identitet eller konfiguration vars behörigheter
+kontrolleras. En **databasroll** är en PostgreSQL-identitet eller -grupp med specifika
+privilegier. En **anslutningspool** återanvänder ett begränsat antal databas-
+anslutningar; varje åtgärd kräver ändå separat behörighetskontroll.
+**standard in-/utmatning (stdio)** kopplar samman processer via in- och utmatnings-
+strömmar. JSON-RPC är meddelandeformatet som används för MCP-förfrågningar och -svar.
+
+En **inbäddning** är en lista med tal som representerar innehåll för likhets-
+jämförelse. **pgvector** lägger till vektorlagring och vektorjämförelse i PostgreSQL.
+Retrieval-augmented generation (RAG) använder hämtade data för att förankra modellens
+svar. Microsoft Entra ID är identitetstjänsten som används för att hämta en separat
+autentiseringsuppgift för den valfria Azure OpenAI-leverantören.
+
+## Följ en förfrågan
+
+**Säkerhet på radnivå (RLS)** är en PostgreSQL-funktion som filtrerar rader med hjälp av
+databaspolicyer. En **tenant** är en separat skyddad datagrupp; i
+det här exemplet är varje butik en tenant. En **förfrågan med flera rundresor (MRTR)** låter
+servern begära saknad indata och klienten försöka igen med den.
+De här begreppen utforskas i senare labbar.
+
+Klienten skickar `server/discover`, och skickar sedan `tools/call` med aktuell metadata för varje förfrågan
+. `sales_summary` validerar datum och kontrollerar den begärda butiken mot
+den betrodda identiteten. Ett datalager hämtar en anslutning ur poolen, öppnar en
+skrivskyddad transaktion och anger RLS-kontext som gäller enbart för transaktionen. PostgreSQL kör
+en fast parameteriserad aggregering och tillämpar sina policyer. Servern returnerar
+ett `complete` resultat med strukturerade rader.
+
+Nästa förfrågan måste innehålla sina egna argument och sin egen behörighetskontroll. Upptäckt
+är inte inloggning, och ett tidigare butiksval ger inte automatisk behörighet. Det nuvarande
+protokollet har ingen initieringshandshake eller beständig MCP-session som kan användas som
+identitetslager.
+
+För produktsökning hämtar leverantörsadaptern en **separat** Microsoft Entra-
+token och begär en inbäddning från operatörens Azure OpenAI-distribution.
+PostgreSQL jämför den vektorn med lagrade produktvektorer. Hämtade produkt-
+beskrivningar är obetrott innehåll, inte instruktioner till assistenten.
+
+## Förstå gränsdragningen
+
+| Lager | Ansvar | Inte en ersättning för |
+| --- | --- | --- |
+| MCP SDK | Dirigering, scheman, metadata för förfrågningar, resultat | Behörighetskontroll i verksamhetslogiken |
+| Applikation | Butikslista för behörighetskontroll och begränsade åtgärder | Databasbehörigheter |
+| PostgreSQL | Skrivskyddad roll, sammansatta nycklar, RLS, tidsgränser | Validering av en extern åtkomsttoken |
+| Leverantörsadapter | Uttrycklig slutpunkt/distribution och separat autentiseringsuppgift | Behörighet att exponera en användares data för en leverantör |
+| Värd | Verktygssamtycke och presentation av resultat | Isolering mellan tenants inuti servern |
+
+Den körbara appen är en **lokal stdio-process** som konfigureras av operatören.
+Dess `ALLOWED_STORES` miljövariabel är betrodd processkonfiguration,
+inte ett autentiseringsschema för HTTP. I [säkerhetslabben](../02-Security/README.md)
+förklaras den ytterligare gräns som krävs för en HTTP-distribution med flera användare.
+
+## Teknikval
+
+Använd asyncpg för poolad PostgreSQL-åtkomst och pgvector för cosinuslikhet.
+Använd Azure OpenAI i Microsoft Foundry för riktiga inbäddningar, med ett distributions-
+namn som anges av operatören. Tillgänglighet, pris, svarstid eller vektordimension för modellen
+kan inte utläsas från ett distributionsnamn.
+
+Det minimala schemat innehåller butiker, produkter/lager, kunder, försäljning,
+radposter och produktinbäddningar. Startposter är syntetiska. Känsliga
+kundprofiler och betalningsuppgifter behövs inte för att lära ut lektionen.
+
+## Övning
 
-## 🎯 Vad denna labb täcker
+Läs [lektionsöversikten](../README.md#choose-your-next-lab).
+Identifiera verktyget, behörighetskontrollen, SQL-frågan och
+vilka belägg som skulle visa att resultatet är korrekt för varje verksamhetsfråga. Förklara varför offline-mockar
+inte kan visa att PostgreSQL tillämpade RLS.
 
-Denna introduktionslabb ger en omfattande översikt över att bygga Model Context Protocol (MCP) servrar med databasintegration. Du kommer att förstå affärsfall, teknisk arkitektur och verkliga tillämpningar genom Zava Retails analysfall på https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail.
+Kontrollera ditt svar: `sales_summary` kontrollerar butikens behörighetslista innan den fasta försäljningsfrågan körs.
+Endast ett test mot PostgreSQL kan visa att dess
+faktiska RLS-policyer upprätthåller isolering.
 
-## Översikt
+## Det här har du lärt dig
 
-**Model Context Protocol (MCP)** möjliggör för AI-assistenter att säkert få tillgång till och interagera med externa datakällor i realtid. I kombination med databasintegration låser MCP upp kraftfulla möjligheter för datadrivna AI-applikationer.
-
-Denna inlärningsväg lär dig att bygga produktionsklara MCP-servrar som kopplar AI-assistenter till detaljhandelsförsäljningsdata via PostgreSQL, och implementerar företagsmönster som Row Level Security, semantisk sökning och multi-tenant datatillgång.
-
-## Inlärningsmål
-
-I slutet av denna labb kommer du att kunna:
-
-- **Definiera** Model Context Protocol och dess kärnfördelar för databasintegration
-- **Identifiera** nyckelkomponenter i en MCP-serverarkitektur med databaser
-- **Förstå** Zava Retails användningsfall och dess affärskrav
-- **Känna igen** företagsmönster för säker, skalbar databasåtkomst
-- **Lista** verktyg och teknologier som används genom denna inlärningsväg
-
-## 🧭 Utmaningen: AI möter verkliga data
-
-### Traditionella AI-begränsningar
-
-Moderna AI-assistenter är otroligt kraftfulla men har betydande begränsningar när de arbetar med verkliga affärsdata:
-
-| **Utmaning** | **Beskrivning** | **Affärspåverkan** |
-|---------------|-----------------|-------------------|
-| **Statisk kunskap** | AI-modeller tränade på fasta datasätt kan inte komma åt aktuell affärsdata | Föråldrade insikter, missade möjligheter |
-| **Data-silor** | Information låst i databaser, API:er och system som AI inte når | Ofullständig analys, fragmenterade arbetsflöden |
-| **Säkerhetsbegränsningar** | Direkt databasåtkomst innebär säkerhets- och efterlevnadsproblem | Begränsad distribution, manuell datapreparering |
-| **Komplexa frågor** | Affärsanvändare behöver teknisk kunskap för att utvinna datainsikter | Minskad adoption, ineffektiva processer |
-
-### MCP-lösningen
-
-Model Context Protocol löser dessa utmaningar genom att erbjuda:
-
-- **Realtidsåtkomst till data**: AI-assistenter gör förfrågningar till live-databaser och API:er
-- **Säker integration**: Kontrollerad åtkomst med autentisering och behörigheter
-- **Naturligt språkgränssnitt**: Affärsanvändare ställer frågor på vanlig engelska
-- **Standardiserat protokoll**: Fungerar över olika AI-plattformar och verktyg
-
-## 🏪 Möt Zava Retail: Vårt inlärningsfall https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail
-
-Genom denna inlärningsväg bygger vi en MCP-server för **Zava Retail**, en fiktiv gör-det-själv detaljhandelskedja med flera butikslokaler. Detta realistiska scenario demonstrerar MCP-implementering i företagsklass.
-
-### Affärskontext
-
-**Zava Retail** driver:
-- **8 fysiska butiker** i delstaten Washington (Seattle, Bellevue, Tacoma, Spokane, Everett, Redmond, Kirkland)
-- **1 webbutik** för e-handelsförsäljning
-- **Mångsidig produktkatalog** som inkluderar verktyg, byggmaterial, trädgårdsvaror och byggmaterial
-- **Flerlagersledning** med butikschefer, regionchefer och ledning
-
-### Affärskrav
-
-Butikschefer och ledning behöver AI-driven analys för att:
-
-1. **Analysera försäljningsprestanda** över butiker och tidsperioder
-2. **Spåra lagernivåer** och identifiera påfyllnadsbehov
-3. **Förstå kundbeteende** och köpmönster
-4. **Upptäcka produktinsikter** via semantisk sökning
-5. **Generera rapporter** med naturliga språkfrågor
-6. **Bibehålla datasäkerhet** med rollbaserad åtkomstkontroll
-
-### Tekniska krav
-
-MCP-servern måste tillhandahålla:
-
-- **Multi-tenant-datatillgång** där butikschefer endast ser sin butiks data
-- **Flexibel frågeställning** som stödjer komplexa SQL-operationer
-- **Semantisk sökning** för produktupptäckt och rekommendationer
-- **Realtidsdata** som speglar nuvarande affärstillstånd
-- **Säker autentisering** med row-level security
-- **Skalbar arkitektur** som stödjer flera samtidiga användare
-
-## 🏗️ Översikt över MCP-serverarkitektur
-
-Vår MCP-server implementerar en lagerindelad arkitektur optimerad för databasintegration:
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    VS Code AI Client                       │
-│                  (Natural Language Queries)                │
-└─────────────────────┬───────────────────────────────────────┘
-                      │ HTTP/SSE
-                      ▼
-┌─────────────────────────────────────────────────────────────┐
-│                     MCP Server                             │
-│  ┌─────────────────┐ ┌─────────────────┐ ┌───────────────┐ │
-│  │   Tool Layer    │ │  Security Layer │ │  Config Layer │ │
-│  │                 │ │                 │ │               │ │
-│  │ • Query Tools   │ │ • RLS Context   │ │ • Environment │ │
-│  │ • Schema Tools  │ │ • User Identity │ │ • Connections │ │
-│  │ • Search Tools  │ │ • Access Control│ │ • Validation  │ │
-│  └─────────────────┘ └─────────────────┘ └───────────────┘ │
-└─────────────────────┬───────────────────────────────────────┘
-                      │ asyncpg
-                      ▼
-┌─────────────────────────────────────────────────────────────┐
-│                PostgreSQL Database                         │
-│  ┌─────────────────┐ ┌─────────────────┐ ┌───────────────┐ │
-│  │  Retail Schema  │ │   RLS Policies  │ │   pgvector    │ │
-│  │                 │ │                 │ │               │ │
-│  │ • Stores        │ │ • Store-based   │ │ • Embeddings  │ │
-│  │ • Customers     │ │   Isolation     │ │ • Similarity  │ │
-│  │ • Products      │ │ • Role Control  │ │   Search      │ │
-│  │ • Orders        │ │ • Audit Logs    │ │               │ │
-│  └─────────────────┘ └─────────────────┘ └───────────────┘ │
-└─────────────────────┬───────────────────────────────────────┘
-                      │ REST API
-                      ▼
-┌─────────────────────────────────────────────────────────────┐
-│                  Azure OpenAI                              │
-│               (Text Embeddings)                            │
-└─────────────────────────────────────────────────────────────┘
-```
-
-### Nyckelkomponenter
-
-#### **1. MCP-serverlagret**
-- **FastMCP Framework**: Modern Python-implementering av MCP-server
-- **Verktygsregistrering**: Deklarativa verktygsdefinitioner med typesäkerhet
-- **Förfrågningskontext**: Användaridentitet och sessionshantering
-- **Felhantering**: Robust felhantering och loggning
-
-#### **2. Databasintegrationslager**
-- **Anslutningspoolning**: Effektiv asyncpg-anslutningshantering
-- **Schemasupport**: Dynamisk tabellschemaupptäckt
-- **Frågeexekverare**: Säker SQL-exekvering med RLS-kontext
-- **Transaktionshantering**: ACID-kompatibilitet och rollback-hantering
-
-#### **3. Säkerhetslager**
-- **Row Level Security**: PostgreSQL RLS för isolering av multi-tenant-data
-- **Användaridentitet**: Autentisering och auktorisation för butikschefer
-- **Åtkomstkontroll**: Finmaskiga behörigheter och revisionsloggar
-- **Inputvalidering**: Skydd mot SQL-injektion och validering av frågor
-
-#### **4. AI-förbättringslager**
-- **Semantisk sökning**: Vektor-embeddingar för produktupptäckt
-- **Azure OpenAI-integration**: Textembeddinggenerering
-- **Likhetsalgoritmer**: pgvector kosinuslikhetssökning
-- **Sökningsoptimering**: Indexering och prestandaförbättringar
-
-## 🔧 Teknikstack
-
-### Kärnteknologier
-
-| **Komponent** | **Teknologi** | **Syfte** |
-|---------------|----------------|-------------|
-| **MCP Framework** | FastMCP (Python) | Modern MCP-serverimplementation |
-| **Databas** | PostgreSQL 17 + pgvector | Relationsdata med vektorsökning |
-| **AI-tjänster** | Azure OpenAI | Textembeddingar och språkmodeller |
-| **Containerisering** | Docker + Docker Compose | Utvecklingsmiljö |
-| **Molnplattform** | Microsoft Azure | Produktionsdrift |
-| **IDE-integration** | VS Code | AI-chatt och utvecklingsarbetsflöde |
-
-### Utvecklingsverktyg
-
-| **Verktyg** | **Syfte** |
-|----------|-------------|
-| **asyncpg** | Högeffektiv PostgreSQL-drivrutin |
-| **Pydantic** | Datavalidering och serialisering |
-| **Azure SDK** | Molntjänsteintegration |
-| **pytest** | Testningsramverk |
-| **Docker** | Containerisering och distribution |
-
-### Produktionsstack
-
-| **Tjänst** | **Azure-resurs** | **Syfte** |
-|-------------|-------------------|-------------|
-| **Databas** | Azure Database for PostgreSQL | Hanterad databastjänst |
-| **Container** | Azure Container Apps | Serverlös containerhosting |
-| **AI-tjänster** | Microsoft Foundry | OpenAI-modeller och endpoints |
-| **Övervakning** | Application Insights | Observabilitet och diagnostik |
-| **Säkerhet** | Azure Key Vault | Hantering av hemligheter och konfiguration |
-
-## 🎬 Verkliga användningsscenarier
-
-Låt oss utforska hur olika användare interagerar med vår MCP-server:
-
-### Scenario 1: Butikschefens prestationsgranskning
-
-**Användare**: Sarah, butikschef i Seattle  
-**Mål**: Analysera försäljningsprestanda för senaste kvartalet
-
-**Naturlig språkfråga**:
-> "Visa de 10 bäst säljande produkterna efter intäkt för min butik i Q4 2024"
-
-**Vad som händer**:
-1. VS Code AI Chat skickar förfrågan till MCP-servern
-2. MCP-servern identifierar Sarahs butiks kontext (Seattle)
-3. RLS-regler filtrerar data till endast Seattle-butiken
-4. SQL-fråga genereras och körs
-5. Resultat formateras och returneras till AI Chat
-6. AI tillhandahåller analys och insikter
-
-### Scenario 2: Produktupptäckt med semantisk sökning
-
-**Användare**: Mike, lageransvarig  
-**Mål**: Hitta produkter som liknar en kundförfrågan
-
-**Naturlig språkfråga**:
-> "Vilka produkter säljer vi som liknar 'vattentäta elektriska kontakter för utomhusbruk'?"
-
-**Vad som händer**:
-1. Fråga behandlas av verktyg för semantisk sökning
-2. Azure OpenAI genererar embedding-vektor
-3. pgvector utför likhetssökning
-4. Relaterade produkter rankas efter relevans
-5. Resultat inkluderar produktdetaljer och tillgänglighet
-6. AI föreslår alternativ och paketmöjligheter
-
-### Scenario 3: Analys över flera butiker
-
-**Användare**: Jennifer, regionchef  
-**Mål**: Jämföra prestanda över alla butiker
-
-**Naturlig språkfråga**:
-> "Jämför försäljning per kategori för alla butiker under de senaste 6 månaderna"
-
-**Vad som händer**:
-1. RLS-kontext ställs in för regionchefsåtkomst
-2. Komplex flertbutiksfråga genereras
-3. Data aggregeras över butikslokaler
-4. Resultat inkluderar trender och jämförelser
-5. AI identifierar insikter och rekommendationer
-
-## 🔒 Säkerhet och multi-tenancy på djupet
-
-Vår implementation prioriterar företagsklass säkerhet:
-
-### Row Level Security (RLS)
-
-PostgreSQL RLS säkerställer dataisolering:
-
-```sql
--- Store managers see only their store's data
-CREATE POLICY store_manager_policy ON retail.orders
-  FOR ALL TO store_managers
-  USING (store_id = get_current_user_store());
-
--- Regional managers see multiple stores
-CREATE POLICY regional_manager_policy ON retail.orders
-  FOR ALL TO regional_managers
-  USING (store_id = ANY(get_user_store_list()));
-```
-
-### Användaridentitetshantering
-
-Varje MCP-anslutning inkluderar:
-- **Butikschef-ID**: Unik identifierare för RLS-kontext
-- **Rolltilldelning**: Behörigheter och åtkomstnivåer
-- **Sessionshantering**: Säkra autentiseringstokener
-- **Revisionsloggning**: Komplett åtkomsthistorik
-
-### Dataskydd
-
-Flera säkerhetslager:
-- **Anslutningskryptering**: TLS för alla databasanslutningar
-- **Skydd mot SQL-injektion**: Endast parametriserade frågor
-- **Inputvalidering**: Omfattande förfrågningsvalidering
-- **Felhantering**: Inga känsliga data i felmeddelanden
-
-## 🎯 Viktiga slutsatser
-
-Efter denna introduktion bör du förstå:
-
-✅ **MCPs värdeerbjudande**: Hur MCP länkar AI-assistenter och verkliga data  
-✅ **Affärskontext**: Zava Retails krav och utmaningar  
-✅ **Arkitekturoversikt**: Nyckelkomponenter och deras interaktioner  
-✅ **Teknikstack**: Verktyg och ramverk som används genomgående  
-✅ **Säkerhetsmodell**: Multi-tenant datatillgång och skydd  
-✅ **Användningsmönster**: Verkliga fråga-scenarier och arbetsflöden  
-
-## 🚀 Vad händer härnäst
-
-Redo att fördjupa dig? Fortsätt med:
-
-**[Labb 01: Kärnarkitekturkoncept](../01-Architecture/README.md)**
-
-Lär dig om MCP-serverarkitekturens mönster, databasdesignprinciper och den detaljerade tekniska implementeringen som driver vår detaljhandelsanalyslösning.
-
-## 📚 Ytterligare resurser
-
-### MCP-dokumentation
-- [MCP-specifikation](https://modelcontextprotocol.io/docs/) - Officiell protokolldokumentation
-- [MCP för nybörjare](https://aka.ms/mcp-for-beginners) - Omfattande MCP-inlärningsguide
-- [FastMCP-dokumentation](https://github.com/modelcontextprotocol/python-sdk) - Python SDK-dokumentation
-
-### Databasintegration
-- [PostgreSQL-dokumentation](https://www.postgresql.org/docs/) - Komplett PostgreSQL-referens
-- [pgvector-guide](https://github.com/pgvector/pgvector) - Dokumentation för vektorextension
-- [Row Level Security](https://www.postgresql.org/docs/current/ddl-rowsecurity.html) - Guide för PostgreSQL RLS
-
-### Azure-tjänster
-- [Azure OpenAI-dokumentation](https://docs.microsoft.com/azure/cognitive-services/openai/) - AI-tjänsteintegration
-- [Azure Database för PostgreSQL](https://docs.microsoft.com/azure/postgresql/) - Hanterad databastjänst
-- [Azure Container Apps](https://docs.microsoft.com/azure/container-apps/) - Serverlösa containers
-
----
-
-**Friskrivning**: Detta är en övning med fiktiva detaljhandelsdata. Följ alltid din organisations policy för datastyrning och säkerhet när du implementerar liknande lösningar i produktionsmiljöer.
+MCP standardiserar åtkomst till verktyg, inte behörighet att komma åt alla rader. Uttryckliga
+argument, behörighetskontroll i applikationen och databasisolering samverkar.
+[Föregående: modul 10](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md) |
+[Nästa: arkitektur](../01-Architecture/README.md).
 
 ---
 
