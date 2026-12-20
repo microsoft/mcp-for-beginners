@@ -1,50 +1,54 @@
-# Osnovni koncepti MCP: obvladovanje protokola Model Context za integracijo AI
+# Osnovni pojmi MCP: gostitelji, odjemalci in strežniki
+
+**Prejšnje:** [Uvod v MCP](../00-Introduction/README.md) ·
+**Naslednje:** [Revizija 2026-07-28](./mcp-2026-07-28.md)
+
+Ta lekcija se osredotoča na [specifikacijo MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
 [![Osnovni koncepti MCP](../../../translated_images/sl/02.8203e26c6fb5a797.webp)](https://youtu.be/earDzWGtE84)
 
-_(Kliknite na sliko zgoraj za ogled posnetka tega pouka)_
+Izberite zgornjo sliko, da si ogledate neobvezni učni videoposnetek. Morda prikazuje
+starejšo različico protokola; za trenutni model zahtevka uporabite to lekcijo.
 
-[Protokol Model Context (MCP)](https://github.com/modelcontextprotocol) je zmogljivo, standardizirano ogrodje, ki optimizira komunikacijo med velikimi jezikovnimi modeli (LLM) in zunanjimi orodji, aplikacijami ter viri podatkov.
-Ta vodič vas bo popeljal skozi osnovne koncepte MCP. Naučili se boste o njegovi arhitekturi odjemalec-strežnik, ključnih komponentah, mehanizmih komunikacije in najboljših praksah za implementacijo.
+Ta [Model Context Protocol (MCP)](https://github.com/modelcontextprotocol)
+zagotavlja standardni način, kako se aplikacije povezujejo z zunanjimi orodji in
+podatki. Velik jezikovni model (LLM) lahko predlaga uporabo orodja, vendar se
+aplikacija odloči, ali bo poslala zahtevo in kaj bo delila.
 
-- **Nadzor uporabnika in soglasje**: Gostitelji naj jasno pokažejo, kateri podatki in orodja so na voljo prek strežnika, dovolijo uporabnikom zavrnitev operacij in pridobitev izrecnega potvrditve za občutljive ali posledične ukrepe. MCP ne zahteva potrditvenih pogovorov pred vsakim klicem orodja.
+**Predpogoj:** Preberite [uvod](../00-Introduction/README.md). Ne
+potrebujete programskega okolja, računa ali predhodnih izkušenj z MCP za
+konceptualno vajo.
 
+**Ocenjeni čas:** 20–40 minut, brez časa za nastavitev in prenose. Preberite
+arhitekturo, strežniške gradnike, pretok informacij in ključne ugotovitve, nato
+opravite vajo. Podrobnosti protokola in koda za posamezne jezike so
+neobvezno referenčno gradivo; vrnite se k njim po prvi lekciji o strežnikih.
 
+## Pogoji, ki jih morate poznati
 
+- **Protokol:** dogovorjena pravila za izmenjavo sporočil.
+- **Gostitelj:** aplikacija, ki jo uporabljate. Njen **odjemalec** pošilja sporočila MCP
+  **strežniku**, programu, ki zagotavlja zmogljivosti.
+- **Prenos:** standardni vhod/izhod (stdio) povezuje
+  lokalne procese; Streamable HTTP pošilja sporočila prek HTTP-ja.
+- **JSON-RPC:** oblika za zahteve in odgovore, zapisane v JSON-u. Podatkovna
+  **shema** opisuje zgradbo in omejitve podatkov, kot so vhodi orodij.
+- **Zmožnost:** podprta funkcija. **Odkrivanje** odjemalcu omogoča, da izve, kaj podpira
+  strežnik; **URI** je identifikator vira.
+- **Zahteva z več izmenjalnimi krogi (MRTR):** zahteva, pri kateri strežnik vrne rezultat, ki zahteva
+  vnos, odjemalec pa lahko poskusi znova z zahtevanim vnosom.
 
-- **Zaščita zasebnosti podatkov**: Podatki uporabnikov so razkriti le z izrecnim soglasjem in morajo biti zaščiteni z robustnimi nadzornimi sistemi dostopa skozi celoten življenjski cikel interakcije. Implementacije morajo preprečiti nepooblaščeni prenos podatkov in vzdrževati stroge meje zasebnosti.
-
-- **Varnost izvajanja orodij**: Gostitelji naj naredijo klice orodij vidne ter omogočijo človeku, da jih zavrne. Občutljive operacije morajo pred izvajanjem prikazati vnose in vplive orodij, z varnostnimi mejami, ki preprečujejo nenamerne ali zlonamerne ukrepe.
-
-
-
-
-- **Varnost prenosa**: Oddaljene povezave morajo uporabljati HTTPS in MCP model pooblastila. Lokalni stdio strežniki se zanašajo na izolacijo procesov, zanesljivo konfiguracijo in varno ravnanje z dedovanimi poverilnicami.
-
-
-
-#### Smernice za implementacijo:
-
-- **Upravljanje dovoljenj**: Uvedite sistem finozrnatih dovoljenj, ki uporabnikom omogoča nadzor nad tem, kateri strežniki, orodja in viri so dostopni
-- **Avtentikacija in avtorizacija**: Uporabite varne metode avtentikacije (OAuth, API ključi) z ustreznim upravljanjem in potekom žetonov  
-- **Preverjanje vhodov**: Preverite vse parametre in podatkovne vnose v skladu z določenimi shemami, da preprečite napade z vdori
-- **Zapisovanje revizije**: Vzdržujte celovite zapise vseh operacij za spremljanje varnosti in skladnost
-
-## Pregled
-
-Ta lekcija raziskuje osnovno arhitekturo in komponente, ki sestavljajo ekosistem protokola Model Context (MCP). Naučili se boste o arhitekturi odjemalec-strežnik, ključnih komponentah in komunikacijskih mehanizmih, ki omogočajo interakcije MCP.
-
-## Ključni cilji učenja
+## Ključni učni cilji
 
 Do konca te lekcije boste:
 
-- Razumeli arhitekturo odjemalec-strežnik MCP.
-- Prepoznali vloge in odgovornosti gostiteljev, odjemalcev in strežnikov.
-- Analizirali ključne funkcije, ki delajo MCP fleksibilno integracijsko plast.
-- Naučili se, kako teče informacija znotraj ekosistema MCP.
-- Pridobili praktična spoznanja skozi primere kode v .NET, Javi, Pythonu in JavaScriptu.
+- Razumeti arhitekturo MCP odjemalec–strežnik.
+- Določiti vloge in odgovornosti gostiteljev, odjemalcev in strežnikov.
+- Analizirati ključne funkcije, zaradi katerih je MCP prilagodljiva integracijska plast.
+- Naučiti se, kako potekajo informacije znotraj ekosistema MCP.
+- Opisati varen zahtevek za orodje in preveriti svoje razumevanje s primerom.
 
-## Arhitektura MCP: poglobljen pogled
+## Arhitektura MCP: podrobnejši pregled
 
 Ekosistem MCP je zgrajen na modelu odjemalec-strežnik. Ta modularna struktura omogoča AI aplikacijam učinkovito interakcijo z orodji, podatkovnimi bazami, API-ji in kontekstualnimi viri. Razdelimo to arhitekturo na njene osnovne komponente.
 
@@ -52,20 +56,23 @@ V osnovi MCP sledi arhitekturi odjemalec-strežnik, kjer se gostiteljska aplikac
 
 ```mermaid
 flowchart LR
-    subgraph "Vaš računalnik"
-        Host["Gostitelj z MCP (Visual Studio, VS Code, IDE-ji, Orodja)"]
-        S1["MCP strežnik A"]
-        S2["MCP strežnik B"]
-        S3["MCP strežnik C"]
-        Host <-->|"MCP protokol"| S1
-        Host <-->|"MCP protokol"| S2
-        Host <-->|"MCP protokol"| S3
-        S1 <--> D1[("Lokalni\Vir podatkov A")]
-        S2 <--> D2[("Lokalni\Vir podatkov B")]
+    Model["Language model (local or remote)"]
+    subgraph "Host application"
+        Host["Orchestration, policy, and consent"]
+        C1["MCP client A"]
+        C2["MCP client B"]
+        C3["MCP client C"]
+        Host <--> C1
+        Host <--> C2
+        Host <--> C3
     end
-    subgraph "Internet"
-        S3 <-->|"Spletni API-ji"| D3[("Oddaljene storitve")]
-    end
+    Host <-->|"Model provider API"| Model
+    C1 <-->|"MCP"| S1["Local MCP server A"]
+    C2 <-->|"MCP"| S2["Local MCP server B"]
+    C3 <-->|"MCP"| S3["Remote MCP server C"]
+    S1 <--> D1[("Local data source A")]
+    S2 <--> D2[("Local data source B")]
+    S3 <-->|"Web API"| D3[("Remote service")]
 ```
 
 - **Gostitelji MCP**: Programi, kot so VSCode, Claude Desktop, IDE-ji ali AI orodja, ki želijo dostopati do podatkov prek MCP
@@ -76,21 +83,22 @@ flowchart LR
 - **Lokalni viri podatkov**: Datoteke, baze podatkov in storitve na vašem računalniku, do katerih lahko strežniki MCP varno dostopajo
 - **Oddaljene storitve**: Zunanji sistemi, dostopni preko interneta, do katerih se strežniki MCP lahko povežejo prek API-jev.
 
-Protokol MCP je razvijajoči se standard, ki uporablja verzioniranje na podlagi datuma
-(format LLLL-MM-DD). Trenutna verzija protokola je **2026-07-28**. Oglejte si
-[specifikacijo protokola 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/).
+Specifikacija MCP je razvijajoči se standard, ki uporablja različice na podlagi datumov
+(oblika YYYY-MM-DD). Trenutna stabilna različica protokola je **2026-07-28**
+(preverjeno 3. decembra 2026). Glejte
+[specifikacijo protokola z dne 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/).
 
-> **Trenutna izdaja:** MCP `2026-07-28` naredi protokol brezstanjskega na
-> nivoju prenosa s tem, da odstrani roko za pozdrav in ID-je sej na ravni protokola.
-> Prav tako formalizira ogrodje razširitev in odsvetuje
-> korenine, vzorčenje in zapisovanje v korist novejših vzorcev. Glejte
-> [Kaj se je spremenilo v MCP: specifikacija 2026-07-28](./mcp-2026-07-28.md)
-> za celovit pregled in smernice za migracijo. Primeri, ki ciljno uporabljajo
-> `2025-11-25`, so ohranjeni kot lekcije združljivosti iz preteklosti.
+> **Trenutna izdaja:** MCP `2026-07-28` poskrbi, da protokol nima stanja na
+> transportni plasti z odstranitvijo `initialize` rokovanja in identifikatorjev sej na ravni protokola
+> Formalizira tudi ogrodje razširitev in opušča
+> Roots, Sampling in Logging v korist novejših vzorcev. Glejte
+> [Kaj se je spremenilo v MCP: specifikacija z dne 2026-07-28](./mcp-2026-07-28.md)
+> za pojasnilo in navodila za prehod. Spodnji izbirni primeri kode
+> so namenjeni `2026-07-28`; lekcija o izdaji jih označuje kot zgodovinsko primerjavo.
 
 ### 1. Gostitelji
 
-V protokolu Model Context (MCP) so **gostitelji** AI aplikacije, ki služijo kot primarni vmesnik, preko katerega uporabniki sodelujejo s protokolom. Gostitelji usklajujejo in upravljajo povezave z več strežniki MCP tako, da za vsako povezavo ustvarijo namenski MCP odjemalec. Primeri gostiteljev so:
+V protokolu Model Context Protocol (MCP), **Gostitelji** so aplikacije umetne inteligence, ki služijo kot primarni vmesnik, prek katerega uporabniki komunicirajo s protokolom. Gostitelji usklajujejo več strežnikov MCP prek namenskih odjemalcev, pri čemer je za vsak strežnik vzpostavljena ena logična povezava z odjemalcem. Primeri gostiteljev vključujejo:
 
 - **AI aplikacije**: Claude Desktop, Visual Studio Code, Claude Code
 - **Razvojna okolja**: IDE-ji in urejevalniki kode z integracijo MCP  
@@ -105,7 +113,6 @@ V protokolu Model Context (MCP) so **gostitelji** AI aplikacije, ki služijo kot
 - **Uveljavljajo varnost**: nadzorujejo dovoljenja, varnostne omejitve in avtentikacijo
 - **Urejajo uporabniško soglasje**: upravljajo odobritve uporabnikov za deljenje podatkov in izvajanje orodij
 
-
 ### 2. Odjemalci
 
 **Odjemalci** so protokolarne komponente, ki jih gostitelj ustvari za določene MCP
@@ -115,12 +122,12 @@ samostojen in ga lahko obdela kateri koli strežniški primer.
 
 **Odjemalci** so povezovalne komponente znotraj gostiteljske aplikacije. Oni:
 
-- **Protokolna komunikacija**: pošiljajo JSON-RPC 2.0 zahteve strežnikom s pozivi in navodili
-- **Odkritje zmogljivosti**: uporabijo `server/discover` za pridobitev informacij o podprtih
-  različicah protokola, zmogljivostih in razširitvah strežnika
-- **Izvajanje orodij**: upravljajo zahteve za izvajanje orodij od modelov in obdelujejo odgovore
-- **Posodobitve v realnem času**: obravnavajo obvestila in posodobitve v realnem času od strežnikov
-- **Obdelava odgovorov**: obdelujejo in oblikujejo strežniške odgovore za prikaz uporabnikom
+- **Komunikacija protokola**: Pošiljajte zahteve JSON-RPC 2.0, kot so `tools/call`, `resources/read`, in `prompts/get`; uporabnikovo sporočilo v klepetu samo po sebi ni zahteva MCP
+- **Odkrivanje zmogljivosti**: Uporabite `server/discover` za ugotavljanje, katere
+  različice protokola, zmogljivosti in razširitve strežnik podpira
+- **Izvajanje orodij**: Pošiljajte klice orodij, ki jih je odobril gostitelj, in njihove rezultate vrnite gostitelju
+- **Posodobitve v realnem času**: Omogočite prejemanje podprtih obvestil o spremembah z `subscriptions/listen`
+- **Obdelava odgovorov**: Dekodirajte rezultate protokola; gostitelj določi, kaj se posreduje modelu in uporabniškemu vmesniku
 
 ### 3. Strežniki
 
@@ -128,17 +135,16 @@ samostojen in ga lahko obdela kateri koli strežniški primer.
 
 **Strežniki** so storitve, ki zagotavljajo kontekst in zmogljivosti. Oni:
 
-
-- **Registracija funkcij**: Registrirajte in izpostavite razpoložljive primitivne funkcije (viri, pozivi, orodja) za odjemalce
-- **Obdelava zahtev**: Sprejemajte in izvajajte klice orodij, zahteve za vire in pozive od odjemalcev
-- **Zagotavljanje konteksta**: Zagotovite kontekstualne informacije in podatke za izboljšanje odzivov modela
-- **Upravljanje stanja**: Vzdržujte stanje aplikacije z izrecnimi referencami, ki se prenašajo
-  v zahtevah, kadar je to potrebno; MCP `2026-07-28` nima sej na nivoju protokola
-- **Obvestila v realnem času**: Pošljite obvestila o spremembah in posodobitvah zmogljivosti povezanih odjemalcem
+- **Registracija funkcionalnosti**: Registrirajte in izpostavite razpoložljive primitivne elemente (viri, pozivi, orodja) odjemalcem
+- **Obdelava zahtev**: Prejemajte in izvajajte klice orodij, zahteve za vire in zahteve za pozive odjemalcev
+- **Zagotavljanje konteksta**: Zagotovite kontekstualne informacije in podatke za izboljšanje odgovorov modela
+- **Upravljanje stanja**: Ohranjajte stanje aplikacije z izrecnimi ročaji, ki se posredujejo
+  v zahtevah, kadar je to potrebno; MCP `2026-07-28` nima sej na ravni protokola
+- **Obvestila v realnem času**: Pošiljajte obvestila o spremembah samo odjemalcem, ki so se prijavili prek `subscriptions/listen`; napredek, povezan z zahtevami, ostane v odzivnem toku izvorne zahteve
 
 Strežnike lahko razvije kdorkoli za razširitev zmogljivosti modela s specializirano funkcionalnostjo, podpirajo pa tako lokalne kot oddaljene scenarije namestitve.
 
-### 4. Primitivni elementi strežnika
+### 4. Strežniški primitivi
 
 Strežniki v Model Context Protocol (MCP) zagotavljajo tri osnovne **primitivne elemente**, ki definirajo temeljne gradnike za bogate interakcije med odjemalci, gostitelji in jezikovnimi modeli. Ti primitivni elementi določajo vrste kontekstualnih informacij in dejanj, ki so dostopna prek protokola.
 
@@ -157,20 +163,24 @@ Strežniki MCP lahko izpostavijo katerokoli kombinacijo naslednjih treh osnovnih
 Viri so identificirani z URI-ji in omogočajo odkrivanje preko metod `resources/list` in pridobivanje preko `resources/read`:
 
 ```text
-file://documents/project-spec.md
+file:///documents/project-spec.md
 database://production/users/schema
 api://weather/current
 ```
+
+Ti URI-ji so ponazoritveni identifikatorji, ne pa zahteve za dostop do teh sistemov.
+Viri s parametri se oglašujejo prek `resources/templates/list`.
+Gostitelj izbere, katero vsebino vira bo vključil v kontekst modela.
 
 #### Pozivi
 
 **Pozivi** so ponovno uporabni predlogi, ki pomagajo strukturirati interakcije z jezikovnimi modeli. Zagotavljajo standardizirane vzorce interakcij in predloge potekov dela:
 
-- **Interakcije na podlagi predlog**: Predstrukturirana sporočila in začetki pogovorov
-- **Predloge potekov dela**: Standardizirani zaporedja za pogoste naloge in interakcije
-- **Primeri z malo podatki**: Predloge na osnovi primerov za navodila modelu
-- **Sistemski pozivi**: Temeljni pozivi, ki definirajo vedenje modela in kontekst
-- **Dinamične predloge**: Parametrizirani pozivi, ki se prilagajajo specifičnim kontekstom
+- **Interakcije na podlagi predlog**: Vnaprej strukturirana sporočila in začetki pogovorov
+- **Predloge potekov dela**: Standardizirani nizi za pogosta opravila in interakcije
+- **Primeri z nekaj zgledi**: Predloge na podlagi primerov za dajanje navodil modelu
+- **Navodila, ki jih izbere gostitelj**: Predloge, ki jih gostitelj lahko vključi v kontekst modela; niso namenjene temu, da bi strežnik preglasil sistemska navodila gostitelja
+- **Dinamične predloge**: Parametrizirani pozivi, ki se prilagajajo določenim kontekstom
 
 Pozivi podpirajo zamenjavo spremenljivk in jih je mogoče odkriti preko metode `prompts/list` ter pridobiti z `prompts/get`:
 
@@ -178,9 +188,13 @@ Pozivi podpirajo zamenjavo spremenljivk in jih je mogoče odkriti preko metode `
 Generate a {{task_type}} for {{product}} targeting {{audience}} with the following requirements: {{requirements}}
 ```
 
+To je ilustrativno besedilo predloge, ne sporočilo MCP v žičnem formatu ali zahtevana
+sintaksa interpolacije. Strežnik izvaja zamenjavo argumentov; uporabnik
+običajno izbere poziv prek gostitelja.
+
 #### Orodja
 
-**Orodja** so izvršljive funkcije, ki jih lahko AI modeli kličejo za izvedbo specifičnih dejanj. Predstavljajo "glagole" MCP ekosistema, ki omogočajo modelom interakcijo z zunanjimi sistemi:
+**Orodja** so izvršljive funkcije, ki jih model lahko predlaga za uporabo. Gostitelj izvede preverjanja pravil in soglasja, nato njegov odjemalec MCP pošlje klic strežniku. Orodja predstavljajo »glagole« ekosistema MCP:
 
 - **Izvršljive funkcije**: Posamezne operacije, ki jih modeli lahko kličejo s specifičnimi parametri
 - **Integracija z zunanjimi sistemi**: Klici API-jev, poizvedbe baz podatkov, operacije z datotekami, izračuni
@@ -190,26 +204,37 @@ Generate a {{task_type}} for {{product}} targeting {{audience}} with the followi
 
 Orodja so definirana z JSON schemo za preverjanje parametrov in jih je mogoče odkriti preko `tools/list` ter izvajati preko `tools/call`. Orodja lahko vključujejo tudi **ikone** kot dodatne metapodatke za boljšo predstavitev uporabniškega vmesnika.
 
-**Oznake orodij**: Orodja podpirajo vedenjske oznake (npr. `readOnlyHint`, `destructiveHint`), ki opisujejo, ali je orodje samo za branje ali uničujoče, kar pomaga odjemalcem pri sprejemanju informiranih odločitev glede izvajanja orodij.
+**Opombe orodij**: Orodja podpirajo vedenjske opombe (npr., `readOnlyHint`, `destructiveHint`) ki opisujejo predvideno vedenje. To so nezaupanja vredni namigi, ne podelitve dovoljenj ali dokaz varnosti.
 
-Primer definicije orodja:
+Ta opredelitev konceptualnega orodja so protokolarni podatki, ne klic za registracijo v SDK-ju:
 
-```typescript
-server.tool(
-  "search_products", 
-  {
-    query: z.string().describe("Search query for products"),
-    category: z.string().optional().describe("Product category filter"),
-    max_results: z.number().default(10).describe("Maximum results to return")
-  }, 
-  async (params) => {
-    // Izvedi iskanje in vrni strukturirane rezultate
-    return await productService.search(params);
+```json
+{
+  "name": "search_products",
+  "description": "Search the product catalog",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "query": { "type": "string", "minLength": 1 },
+      "category": { "type": "string" },
+      "max_results": { "type": "integer", "minimum": 1, "maximum": 100 }
+    },
+    "required": ["query"],
+    "additionalProperties": false
   }
-);
+}
 ```
 
-## Primitivni elementi odjemalcev
+strežnikovi
+implementaciji; anotacija JSON Schema `default` ne zapolni vrednosti.
+Pri prilagajanju orodij MCP za ponudnika modela ohranite celotno
+`inputSchema`, vključno z `$defs`, sklici in ključnimi besedami za sestavljanje. Ne
+rekonstruirajte je zgolj iz `properties` in `required`.
+podpira funkcijo sheme, to omejitev navedite, namesto da bi tiho opustili
+omejitve. Ohranite preverjanje veljavnosti na strani strežnika, tudi kadar preverjanje izvaja tudi gostitelj.
+Glejte končna [pravila za shemo orodja](https://modelcontextprotocol.io/specification/2026-07-28/server/tools).
+
+## Primitivi odjemalca
 
 V Model Context Protocol (MCP) lahko **odjemalci** izpostavijo primitivne elemente, ki strežnikom omogočajo zahtevanje dodatnih zmogljivosti od gostiteljske aplikacije. Ti klient-side primitivni elementi omogočajo bogatejše, bolj interaktivne implementacije strežnikov, ki lahko dostopajo do zmogljivosti AI modelov in interakcij uporabnikov.
 
@@ -223,14 +248,14 @@ V Model Context Protocol (MCP) lahko **odjemalci** izpostavijo primitivne elemen
 
 **Vzorec** omogoča strežnikom, da zahtevajo zaključke jezikovnega modela iz AI aplikacije odjemalca. Ta primitiv omogoča strežnikom dostop do LLM zmogljivosti brez vgrajevanja lastnih odvisnosti modela:
 
-- **Dostop neodvisen od modela**: Strežniki lahko zahtevajo zaključke brez vključevanja LLM SDK-jev ali upravljanja dostopa do modela
-- **AI, ki jo sproži strežnik**: Omogoča strežnikom avtonomno generiranje vsebine z uporabo AI modela odjemalca
-- **Rekurzivne LLM interakcije**: Podpira kompleksne scenarije, kjer strežniki potrebujejo AI pomoč pri obdelavi
-- **Dinamično ustvarjanje vsebine**: Dovoli strežnikom ustvarjanje kontekstualnih odgovorov z uporabo modela gostitelja
-- **Podpora za klic orodij**: Strežniki lahko vključijo parametra `tools` in `toolChoice`, ki omogočata modelu odjemalca klic orodij med vzorčenjem
+- **Dostop, neodvisen od modela**: Strežniki lahko zahtevajo dopolnitve, ne da bi vključevali SDK-je za LLM ali upravljali dostop do modela
+- **UI v okviru zahteve**: Strežnik lahko zahteva dopolnitev med obravnavo podprte zahteve odjemalca, v skladu s pravilnikom gostitelja
+- **Rekurzivne interakcije z LLM**: Podpira zapletene scenarije, v katerih strežniki pri obdelavi potrebujejo pomoč UI
+- **Dinamično ustvarjanje vsebine**: Gostitelju omogoča ustvarjanje kontekstualnih odgovorov z uporabo njegovega modela
+- **Podpora za klicanje orodij**: Strežniki lahko vključijo `tools` in `toolChoice` parametre, da modelu odjemalca omogočijo klicanje orodij med vzorčenjem
 
-Vzorec uporablja metodo `sampling/createMessage`, kjer strežniki zahtevajo
-zaključek od odjemalcev.
+V tej reviziji vzorčenje združljivosti vgradi `sampling/createMessage` v
+en `InputRequiredResult`; ne gre za neodvisen RPC od strežnika do odjemalca.
 
 ### Korenine
 
@@ -262,11 +287,17 @@ vrne korenine, ko ponovno poizkusi prvotno zahtevo.
 - **Interaktivni poteki dela**: Omogočajo strežnikom ustvarjanje interaktivnih uporabniških korakov
 - **Dinamično zbiranje parametrov**: Zbirajte manjkajoče ali izbirne parametre med izvajanjem orodij
 
-Elicitacija uporablja metodo `elicitation/create` znotraj
-`InputRequiredResult` za zbiranje uporabniškega vnosa preko odjemalskega vmesnika.
+Postopek pridobivanja podatkov uporablja `elicitation/create` metodo znotraj
+`InputRequiredResult` za zbiranje uporabniških vnosov prek vmesnika odjemalca.
+Gostitelj mora oglaševati ustrezno zmožnost pridobivanja podatkov. Lahko zavrne
+ali prekliče, strežnik pa ne sme predpostavljati, da bo prišlo do ponovnega poskusa. Pridobivanje podatkov z obrazcem
+ne sme zbirati gesel, žetonov ali drugih občutljivih poverilnic.
 
-
-**Načrtovanje načina URL**: Strežniki lahko tudi zahtevajo interakcije uporabnikov, ki temeljijo na URL-jih, kar strežnikom omogoča usmerjanje uporabnikov na zunanje spletne strani za avtentikacijo, potrditev ali vnos podatkov.
+**Elicitacija v načinu URL**: Strežniki lahko zahtevajo spletno interakcijo zunaj komunikacijskega kanala.
+Gostitelj uporabniku prikaže cilj v pregled; dokončanje te interakcije
+samo po sebi ne pomeni dovoljenja za izvedbo nepovezanega dejanja orodja. V tej
+reviziji odjemalec izve izid tako, da ponovi izvirno zahtevo, ne pa
+prek `notifications/elicitation/complete`.
 
 ### Beleženje
 
@@ -283,33 +314,36 @@ Elicitacija uporablja metodo `elicitation/create` znotraj
 - **Poročanje o napakah**: Nudi podrobni kontekst napak in diagnostične informacije
 - **Revizijske sledi**: Ustvarja obsežne dnevnike strežniških operacij in odločitev
 
-Dnevniška sporočila se pošiljajo odjemalcem za zagotavljanje preglednosti strežniških operacij in olajšanje razhroščevanja.
+Beleženje združljivosti zahteva `io.modelcontextprotocol/logLevel` v
+izvorne zahteve `_meta`; brez tega strežnik ne sme oddati
+`notifications/message`. `logging/setLevel` je bilo odstranjeno. Nikoli ne zapisujte diagnostičnih
+dnevnikov v stdout strežnika stdio, ki je rezerviran za protokolarna sporočila.
 
 ## Tok informacij v MCP
 
 Protokol Model Context Protocol (MCP) definira strukturiran tok informacij med gostitelji, odjemalci, strežniki in modeli. Razumevanje tega toka pomaga pojasniti, kako so uporabniške zahteve obdelane in kako so zunanja orodja ter podatki vključeni v odgovore modela.
 
-- **Gostitelj vzpostavi povezavo**  
-  Gostiteljska aplikacija (kot IDE ali klepetalni vmesnik) vzpostavi povezavo s strežnikom MCP, običajno preko STDIO, WebSocket ali drugega podprtega transporta.
+- **Gostitelj ustvari odjemalca**
+  Gostitelj ustvari protokolarnega odjemalca za strežnik z uporabo stdio ali Streamable HTTP, dveh standardnih prenosov. Za transport po meri je potreben izrecen dogovor; WebSocket ni standardni transport MCP.
 
-- **Pogajanja o zmogljivostih**  
-  Odjemalec (vgrajen v gostitelja) in strežnik izmenjujeta informacije o podprtih funkcijah, orodjih, virih in različicah protokola. To zagotavlja, da obe strani razumeta, katere zmogljivosti so na voljo za sejo.
+- **Odkrivanje različic in zmožnosti**
+  Odjemalec lahko pokliče `server/discover` za pridobitev informacij o različicah in zmožnostih, ki jih podpira strežnik. Vsaka zahteva vsebuje svojo različico in zmožnosti odjemalca v `_meta`; seja se ne vzpostavi z rokovanjem za inicializacijo.
 
 - **Uporabniška zahteva**  
-  Uporabnik sodeluje z gostiteljem (npr. vnese poziv ali ukaz). Gostitelj zbira ta vnos in ga posreduje odjemalcu za obdelavo.
+  Uporabnik komunicira z gostiteljem (npr. vnese poziv ali ukaz). Gostitelj usklajuje pogovor z modelom; odjemalec MCP ne nadomešča gostitelja in ne kliče modela v njegovem imenu.
 
 - **Uporaba virov ali orodij**  
-  - Odjemalec lahko zahteva dodatni kontekst ali vire od strežnika (kot so datoteke, vnosi v podatkovni bazi ali članki iz zbirke znanja) za obogatitev razumevanja modela.
-  - Če model presodi, da je orodje potrebno (npr. za pridobivanje podatkov, izvajanje izračuna ali klic API-ja), odjemalec pošlje strežniku zahtevo po uporabi orodja, in navede ime orodja ter parametre.
+  - Odjemalec lahko od strežnika zahteva dodaten kontekst ali vire (kot so datoteke, vnosi v zbirki podatkov ali članki iz baze znanja) za obogatitev razumevanja modela.
+  - Če model predlaga orodje (npr. za pridobivanje podatkov ali izvedbo izračuna), gostitelj pred pošiljanjem imena in argumentov strežniku prek svojega odjemalca preveri dovoljenja in morebitno zahtevano odobritev.
 
 - **Izvajanje na strežniku**  
-  Strežnik prejme zahtevo za vir ali orodje, izvede potrebne operacije (kot je zagon funkcije, poizvedba v bazi podatkov ali prenos datoteke) in rezultate vrne odjemalcu v strukturirani obliki.
+  Strežnik prejme zahtevo za vir ali orodje, izvede potrebna opravila (na primer zažene funkcijo, poizveduje po zbirki podatkov ali pridobi datoteko), nato pa vrne rezultate odjemalcu v strukturirani obliki.
 
-- **Generiranje odgovora**  
-  Odjemalec vključuje odgovore strežnika (podatki o virih, izhodi orodij ipd.) v tekočo interakcijo modela. Model uporabi te informacije za ustvarjanje celovitega in kontekstualno ustreznega odgovora.
+- **Ustvarjanje odgovora**  
+  Odjemalec vrne rezultat protokola gostitelju. Gostitelj obravnava vsebino strežnika kot nezaupanja vredne podatke in odloči, kaj vključiti v interakcijo z modelom.
 
 - **Predstavitev rezultata**  
-  Gostitelj prejme končni izhod od odjemalca in ga predstavi uporabniku, pogosto vključujoč tako ustvarjeno besedilo modela kot rezultate izvajanj orodij ali poizvedb virov.
+  Gostitelj uporabniku predstavi odgovor modela ter ustrezne rezultate orodij ali virov. MCP ne standardizira API-ja ponudnika modela ali uporabniškega vmesnika gostitelja.
 
 Ta tok omogoča MCP podporo naprednim, interaktivnim in kontekstno zavednim AI aplikacijam z brezhibno povezavo modelov z zunanjimi orodji in viri podatkov.
 
@@ -317,395 +351,405 @@ Ta tok omogoča MCP podporo naprednim, interaktivnim in kontekstno zavednim AI a
 
 MCP sestavljata dva različna arhitekturna sloja, ki skupaj zagotavljata celovit komunikacijski okvir:
 
-### Podatkovni sloj
+### Podatkovna plast
 
 **Podatkovni sloj** izvaja osnovni MCP protokol s pomočjo **JSON-RPC 2.0** kot temelja. Ta sloj definira strukturo sporočil, semantiko in vzorce interakcij:
 
-#### Osnovne sestavine:
+#### Osnovne komponente
 
-- **Protokol JSON-RPC 2.0**: Vsa komunikacija uporablja standardiziran format sporočil JSON-RPC 2.0 za klice metod, odgovore in obvestila
-- **Upravljanje življenjskega cikla**: Upravljanje inicializacije povezave, pogajanj o zmogljivostih in zaključka seje med odjemalci in strežniki
-- **Strežniške primitivne funkcije**: Omogoča strežnikom nuditi osnovne funkcionalnosti skozi orodja, vire in pozive
-- **Odjemalske primitivne funkcije**: Omogoča strežnikom zahtevati vzorčenje iz LLM-jev, pridobivanje uporabniškega vnosa in pošiljanje dnevniških sporočil
-- **Obvestila v realnem času**: Podpora asinkronim obvestilom za dinamične posodobitve brez klicanja
+- **Protokol JSON-RPC 2.0**: Vsa komunikacija uporablja standardizirano obliko sporočil JSON-RPC 2.0 za klice metod, odgovore in obvestila
+- **Različice in odkrivanje**: Za vsako zahtevo navede različico protokola in zmožnosti odjemalca; `server/discover` razkrije podporo strežnika
+- **Primitivi strežnika**: Strežnikom omogoča zagotavljanje osnovnih funkcij z orodji, viri in pozivi
+- **Vnos odjemalca**: Za pridobivanje uporabniškega vnosa uporablja MRTR (zahteva dodatni vnos); Sampling in Roots ostajata zastareli funkciji za združljivost
+- **Obvestila**: Ločujejo naročnine na spremembe, za katere se je treba izrecno odločiti, od napredka, povezanega z zahtevami
 
-#### Ključne značilnosti:
+#### Ključne funkcije
 
-- **Pogajanja o različici protokola**: Uporablja časovno določanje različic (YYYY-MM-DD) za zagotavljanje združljivosti
-- **Odkritje zmogljivosti**: Odjemalci in strežniki izmenjujejo informacije o podprtih funkcijah med inicializacijo
-- **Statusne seje**: Ohranja stanje povezave skozi več interakcij za kontinuiteto konteksta
+- **Pogajanje o različici protokola**: Uporablja datumsko različicanje (YYYY-MM-DD) za zagotavljanje združljivosti
+- **Odkrivanje zmogljivosti**: Odjemalci lahko v vsaki zahtevi odkrijejo zmogljivosti strežnika in navedejo svoje
+- **Eksplicitno stanje aplikacije**: Stanje se naslavlja prek običajnih argumentov, kot je oznaka košarice, ki jo ustvari strežnik, ne pa prek skritih sej protokola; oznaka nikoli ne nadomesti avtorizacije
 
-### Transportni sloj
+### Transportna plast
 
 **Transportni sloj** upravlja komunikacijske kanale, okvirje sporočil in avtentikacijo med MCP udeleženci:
 
-#### Podprti transportni mehanizmi:
+#### Podprti transportni mehanizmi
 
-1. **Transport STDIO**:
-   - Uporablja standardne vhodno/izhodne tokove za neposredno komunikacijo procesov
-   - Optimalno za lokalne procese na istem računalniku brez omrežnega dodatka
-   - Pogosto uporabljeno za lokalne implementacije MCP strežnikov
+1. **Prenos STDIO**:
+   - Uporablja JSON-RPC, ločen z znaki za novo vrstico, na standardnem vhodu/izhodu za neposredno komunikacijo med procesi
+   - Primeren za lokalne procese na istem računalniku, ki ne potrebujejo poslušalnika HTTP
+   - Pogosto se uporablja za lokalne implementacije strežnikov MCP
 
-2. **Prenos HTTP s tokom**:
-   - Uporablja HTTP POST za sporočila od odjemalca do strežnika  
-   - Izbirno Server-Sent Events (SSE) za pretakanje od strežnika do odjemalca
-   - Omogoča oddaljeno strežniško komunikacijo preko omrežij
-   - Podpira standardno HTTP avtentikacijo (avtorizacijski žetoni, API ključi, prilagojeni zaglavlja)
-   - MCP priporoča OAuth za varno avtentikacijo na osnovi žetonov
+2. **Pretočni prenos HTTP**:
+   - Za sporočila odjemalca strežniku uporablja HTTP POST  
+   - Vrne bodisi JSON bodisi na zahtevo vezan odziv Server-Sent Events (SSE) , tok dogodkov prek HTTP; odjemalci HTTP morajo podpirati oboje
+   - Omogoča komunikacijo z oddaljenim strežnikom prek omrežij
+   - Za zaščitene oddaljene strežnike uporablja specifikacijo OAuth za avtorizacijo MCP
+   - Nima samostojnega toka dogodkov GET; za spremembe, na katere se je naročil odjemalec, se uporablja POST `subscriptions/listen` tok odziva
 
-#### Abstrakcija transporta:
+#### Abstrakcija transporta
 
 Transportni sloj abstraktno loči podrobnosti komunikacije od podatkovnega sloja, kar omogoča enak format sporočil JSON-RPC 2.0 preko vseh transportnih mehanizmov. Ta abstrakcija omogoča aplikacijam brezhibno prehajanje med lokalnimi in oddaljenimi strežniki.
 
-### Varnostni premisleki
+### Varnostni vidiki
 
 Implementacije MCP morajo upoštevati več ključnih varnostnih načel za zagotavljanje varnih, zaupanja vrednih in zaščitenih interakcij v vseh operacijah protokola:
 
-- **Privolitev in nadzor uporabnika**: Uporabniki morajo dati izrecno privolitev, preden se dostopajo podatki ali izvajajo operacije. Morajo imeti jasen nadzor nad tem, kateri podatki se delijo in katere akcije so odobrene, podprto z intuitivnimi uporabniškimi vmesniki za pregled in odobritev dejavnosti.
+- **Soglasje uporabnika in nadzor**: Uporabniki morajo dati izrecno soglasje, preden se dostopa do katerih koli podatkov ali izvedejo operacije. Imeti morajo jasen nadzor nad tem, kateri podatki se delijo in katera dejanja so odobrena, pri čemer jim morajo intuitivni uporabniški vmesniki omogočati pregledovanje in odobravanje dejavnosti.
 
-- **Zasebnost podatkov**: Uporabniški podatki naj bodo izpostavljeni le z izrecno privolitvijo in zaščiteni z ustreznimi dostopnimi kontrolami. Implementacije MCP morajo preprečiti nepooblaščeno prenašanje podatkov in zagotoviti ohranjanje zasebnosti skozi vse interakcije.
+- **Zasebnost podatkov**: Uporabniški podatki se smejo razkriti samo z izrecnim soglasjem in morajo biti zaščiteni z ustreznimi nadzornimi mehanizmi dostopa. Implementacije MCP morajo preprečevati nepooblaščen prenos podatkov in zagotavljati ohranjanje zasebnosti pri vseh interakcijah.
 
-- **Varnost orodij**: Preden se orodje pokliče, je potrebna izrecna privolitev uporabnika. Uporabniki naj razumejo funkcionalnost vsakega orodja, strogi varnostni mejniki pa morajo preprečiti nenamerno ali nevarno izvajanje orodij.
+- **Varnost orodij**: Poskrbite, da bodo razpoložljiva orodja in njihovi klici vidni, uporabnikom omogočite, da jih zavrnejo, za občutljive ali pomembne operacije pa zahtevajte potrditev. MCP ne zahteva ločenega potrditvenega pogovornega okna za vsak klic. Pooblastitev na strani strežnika je še vedno obvezna, tudi če je gostitelj klic odobril.
 
-S spoštovanjem teh varnostnih načel MCP zagotavlja zaupanje uporabnikov, zasebnost in varnost v vseh interakcijah protokola, hkrati pa omogoča zmogljive integracije AI.
+To so odgovornosti pri implementaciji, ne jamstva, ki jih zagotavlja že samo
+uporaba MCP. Pri HTTP preverite `Origin`, razvojne poslušalnike za lokalni razvoj vežite na
+vmesnik povratne zanke in preverjajte pristnost zaščitenih zahtev. Glejte
+[zahteve glede varnosti transporta](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#security-%26-endpoint).
 
-## Primeri kode: ključne sestavine
+## Primeri kode: ključne komponente
 
-Spodaj so primeri kode v več priljubljenih programskih jezikih, ki prikazujejo, kako implementirati ključne sestavine MCP strežnika in orodij.
+Ti celoviti strežniki stdio ponujajo po eno `add` orodje. Aritmetika poskrbi, da primer ostane
+determinističen: ne potrebujete vremenskega API-ja, poverilnic ali računa pri ponudniku modela.
+Vsak SDK poskrbi za uokvirjanje sporočil, odkrivanje, metapodatke za posamezne zahteve in ovojnice rezultatov.
+Uporabite odjemalca, konfiguriranega za MCP `2026-07-28`, ne pa odjemalca tipa `initialize`, ki je omejen samo na ta način.
+To so referenčne izvedbe, ne pa predpogoji za konceptualno
+vajo. Za vodeno nastavitev zaženite
+[prvo lekcijo o strežniku](../03-GettingStarted/01-first-server/README.md) namesto tega;
+zagotavlja okolje in potek dela za testiranje.
 
-### Primer .NET: Ustvarjanje preprostega MCP strežnika z orodji
+### .NET: atributi in vbrizgavanje odvisnosti
 
-Tukaj je praktičen primer kode .NET, ki prikazuje, kako implementirati preprost MCP strežnik z lastnimi orodji. Ta primer prikazuje, kako definirati in registrirati orodja, obdelovati zahteve ter povezati strežnik s protokolom Model Context Protocol.
+Z .NET SDK 10 ustvarite konzolni projekt in dodajte pripete pakete:
+
+```shell
+dotnet new console -f net10.0 -n ConceptsServer
+cd ConceptsServer
+dotnet add package ModelContextProtocol --version 2.4.0
+dotnet add package Microsoft.Extensions.Hosting --version 10.0.15
+```
+
+Zamenjaj `Program.cs` z:
 
 ```csharp
-using System;
-using System.Threading.Tasks;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Server;
-using ModelContextProtocol.Server.Transport;
-using ModelContextProtocol.Server.Tools;
+using System.ComponentModel;
 
-public class WeatherServer
-{
-    public static async Task Main(string[] args)
-    {
-        // Create an MCP server
-        var server = new McpServer(
-            name: "Weather MCP Server",
-            version: "1.0.0"
-        );
-        
-        // Register our custom weather tool
-        server.AddTool<string, WeatherData>("weatherTool", 
-            description: "Gets current weather for a location",
-            execute: async (location) => {
-                // Call weather API (simplified)
-                var weatherData = await GetWeatherDataAsync(location);
-                return weatherData;
-            });
-        
-        // Connect the server using stdio transport
-        var transport = new StdioServerTransport();
-        await server.ConnectAsync(transport);
-        
-        Console.WriteLine("Weather MCP Server started");
-        
-        // Keep the server running until process is terminated
-        await Task.Delay(-1);
-    }
-    
-    private static async Task<WeatherData> GetWeatherDataAsync(string location)
-    {
-        // This would normally call a weather API
-        // Simplified for demonstration
-        await Task.Delay(100); // Simulate API call
-        return new WeatherData { 
-            Temperature = 72.5,
-            Conditions = "Sunny",
-            Location = location
-        };
-    }
-}
+var builder = Host.CreateApplicationBuilder(args);
+builder.Logging.AddConsole(options =>
+    options.LogToStandardErrorThreshold = LogLevel.Trace);
+builder.Services
+    .AddMcpServer(options => options.ProtocolVersion = "2026-07-28")
+    .WithStdioServerTransport()
+    .WithTools<CalculatorTools>();
 
-public class WeatherData
+await builder.Build().RunAsync();
+
+[McpServerToolType]
+public sealed class CalculatorTools
 {
-    public double Temperature { get; set; }
-    public string Conditions { get; set; }
-    public string Location { get; set; }
+    [McpServerTool(Name = "add"), Description("Add two numbers.")]
+    public static double Add(double a, double b) => a + b;
 }
 ```
 
-### Primer Java: MCP strežniške sestavine
+Zgradite z `dotnet build`. Konfigurirajte odjemalca MCP, da zažene `dotnet` z
+prevedene datoteke `ConceptsServer.dll` kot pot argumenta. Uporabite prevedeno datoteko DLL
+namesto `dotnet run` da izhod gradnje ne more poškodovati stdout.
+Atributi opisujejo orodje; generični gostitelj .NET ga registrira in upravlja
+zaustavitev strežniškega procesa. Ta abstrakcija gostovanja .NET ni gostitelj UI
+opisan prej v lekciji.
+Izrecna različica protokola zavrne zastarelo inicializacijo.
 
-Ta primer prikazuje enak MCP strežnik in registracijo orodij kot zgornji primer .NET, vendar implementirano v Javi.
+Viri: [C# Hitri začetek za SDK v2.4.0](https://github.com/modelcontextprotocol/csharp-sdk/blob/v2.4.0/samples/QuickstartWeatherServer/Program.cs)
+in [možnost različice protokola](https://github.com/modelcontextprotocol/csharp-sdk/blob/v2.4.0/src/ModelContextProtocol.Core/Server/McpServerOptions.cs).
+
+### Java: sodobne funkcije strežnika
+
+Java SDK razdeli sodobni protokol na
+`io.modelcontextprotocol.modern`. Funkcija orodja zagotavlja tako operacijo za seznam
+kot iskanje po imenu; transport omogoča protokol brez začetnega
+rokovanja pri inicializaciji.
+
+Z JDK 25 in Mavenom ustvarite prazen projektni imenik in vanj zapišite naslednje
+`pom.xml` :
+
+```xml
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>example</groupId>
+  <artifactId>concepts-server</artifactId>
+  <version>1.0.0</version>
+  <properties>
+    <maven.compiler.release>25</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.14.1</version>
+      </plugin>
+    </plugins>
+  </build>
+  <dependencies>
+    <dependency>
+      <groupId>io.modelcontextprotocol.sdk</groupId>
+      <artifactId>mcp</artifactId>
+      <version>2.2.0</version>
+    </dependency>
+  </dependencies>
+</project>
+```
+
+Ustvarite `src/main/java` imenike znotraj projekta, nato to shranite kot
+`src/main/java/AddServer.java`:
 
 ```java
-import io.modelcontextprotocol.server.McpServer;
-import io.modelcontextprotocol.server.McpToolDefinition;
-import io.modelcontextprotocol.server.transport.StdioServerTransport;
-import io.modelcontextprotocol.server.tool.ToolExecutionContext;
-import io.modelcontextprotocol.server.tool.ToolResponse;
+import io.modelcontextprotocol.json.McpJsonDefaults;
+import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
+import io.modelcontextprotocol.modern.McpSchema.Implementation;
+import io.modelcontextprotocol.modern.McpSchema.TextContent;
+import io.modelcontextprotocol.modern.McpSchema.Tool;
+import io.modelcontextprotocol.modern.server.McpRequestContext;
+import io.modelcontextprotocol.modern.server.McpServer;
+import io.modelcontextprotocol.modern.server.McpSyncResponse;
+import io.modelcontextprotocol.modern.server.feature.McpSyncTool;
+import io.modelcontextprotocol.modern.server.feature.McpSyncToolRepository;
+import io.modelcontextprotocol.modern.server.feature.ToolsFeature;
+import io.modelcontextprotocol.modern.server.feature.ToolsPage;
+import io.modelcontextprotocol.modern.server.transport.StdioMcpTransport;
+import java.util.List;
+import java.util.Map;
 
-public class WeatherMcpServer {
-    public static void main(String[] args) throws Exception {
-        // Ustvari MCP strežnik
-        McpServer server = McpServer.builder()
-            .name("Weather MCP Server")
-            .version("1.0.0")
-            .build();
-            
-        // Registriraj vremensko orodje
-        server.registerTool(McpToolDefinition.builder("weatherTool")
-            .description("Gets current weather for a location")
-            .parameter("location", String.class)
-            .execute((ToolExecutionContext ctx) -> {
-                String location = ctx.getParameter("location", String.class);
-                
-                // Pridobi vremenske podatke (poenostavljeno)
-                WeatherData data = getWeatherData(location);
-                
-                // Vrni oblikovani odgovor
-                return ToolResponse.content(
-                    String.format("Temperature: %.1f°F, Conditions: %s, Location: %s", 
-                    data.getTemperature(), 
-                    data.getConditions(), 
-                    data.getLocation())
-                );
-            })
-            .build());
-        
-        // Poveži strežnik prek stdio transporta
-        try (StdioServerTransport transport = new StdioServerTransport()) {
-            server.connect(transport);
-            System.out.println("Weather MCP Server started");
-            // Ohrani strežnik aktiven dokler se proces ne konča
-            Thread.currentThread().join();
+public class AddServer {
+    public static void main(String[] args) {
+        var definition = Tool.builder("add", Map.of(
+                "type", "object",
+                "properties", Map.of("a", Map.of("type", "number"),
+                                     "b", Map.of("type", "number")),
+                "required", List.of("a", "b"),
+                "additionalProperties", false))
+                .description("Add two numbers.").build();
+        var add = McpSyncTool.of(definition, (context, request) -> {
+            double a = ((Number) request.arguments().get("a")).doubleValue();
+            double b = ((Number) request.arguments().get("b")).doubleValue();
+            return McpSyncResponse.result(CallToolResult.builder()
+                    .addContent(TextContent.builder(Double.toString(a + b)).build())
+                    .build());
+        });
+        var tools = new McpSyncToolRepository() {
+            public ToolsPage list(McpRequestContext context, String cursor) {
+                return ToolsPage.of(List.of(definition));
+            }
+            public McpSyncTool find(McpRequestContext context, String name) {
+                return "add".equals(name) ? add : null;
+            }
+        };
+        var server = McpServer.builder()
+                .serverInfo(Implementation.builder("Concepts", "1.0.0").build())
+                .supportedVersions(List.of("2026-07-28"))
+                .feature(ToolsFeature.ofSync(tools)).build();
+        var transport = new StdioMcpTransport(server, McpJsonDefaults.getMapper());
+        try {
+            transport.start().block();
+        } finally {
+            transport.closeGracefully().block();
+            server.closeGracefully();
         }
     }
-    
-    private static WeatherData getWeatherData(String location) {
-        // Izvedba bi poklicala vremenski API
-        // Poenostavljeno za namen primera
-        return new WeatherData(72.5, "Sunny", location);
-    }
-}
-
-class WeatherData {
-    private double temperature;
-    private String conditions;
-    private String location;
-    
-    public WeatherData(double temperature, String conditions, String location) {
-        this.temperature = temperature;
-        this.conditions = conditions;
-        this.location = location;
-    }
-    
-    public double getTemperature() {
-        return temperature;
-    }
-    
-    public String getConditions() {
-        return conditions;
-    }
-    
-    public String getLocation() {
-        return location;
-    }
 }
 ```
 
-### Primer Python: Gradnja MCP strežnika
+Zgradite razred in kopirajte njegove izvajalne odvisnosti:
 
-Ta primer uporablja fastmcp, zato ga prosimo najprej namestite:
-
-```python
-pip install fastmcp
+```shell
+mvn -B -ntp compile dependency:copy-dependencies
 ```
-Vzorec kode:
+
+Nastavite odjemalca za zagon `java` z argumenti `-cp`,
+`target/classes;target/dependency/*`, in `AddServer`, z uporabo projektnega
+imenika kot njegovega delovnega imenika. V Linuxu in macOS uporabite `:` namesto
+`;` kot ločilo classpatha. Funkcija preveri argumente, preden se
+izvede obravnavalnik. Proces ohranite aktiven z `start().block()` dokler se stdin ne zapre.
+
+Za projekt Java, ki temelji na ogrodju, in navodila za gradnjo uporabite
+[prvo strežniško rešitev Java](../03-GettingStarted/01-first-server/solution/java/README.md).
+Viri: [sodobni testni primerek strežnika stdio](https://github.com/modelcontextprotocol/java-sdk/blob/v2.2.0/mcp-test/src/test/java/io/modelcontextprotocol/modern/client/StdioTestServer.java)
+in [preverjena funkcija orodja](https://github.com/modelcontextprotocol/java-sdk/blob/v2.2.0/mcp-core/src/main/java/io/modelcontextprotocol/modern/server/feature/ToolsFeature.java).
+
+### Python: namigi za tipe in dekoratorji
+
+Uporabite Python 3.13.17 in uradni `mcp` paket, ne pa ločenega
+tretjeosebnega `fastmcp` paketa:
+
+```shell
+python -m venv .venv
+python -m pip --python .venv install "mcp==2.3.0"
+```
+
+Zaženite namestitveni ukaz z novejšo različico pip, ki podpira `--python`, ali
+aktivirajte `.venv` in zaženite `python -m pip install "mcp==2.3.0"`.
+Shranite to kot `server.py`:
 
 ```python
-#!/usr/bin/env python3
-import asyncio
-from fastmcp import FastMCP
-from fastmcp.transports.stdio import serve_stdio
+from mcp.server import MCPServer
 
-# Ustvari strežnik FastMCP
-mcp = FastMCP(
-    name="Weather MCP Server",
-    version="1.0.0"
-)
+mcp = MCPServer("Concepts", version="1.0.0")
+
 
 @mcp.tool()
-def get_weather(location: str) -> dict:
-    """Gets current weather for a location."""
-    return {
-        "temperature": 72.5,
-        "conditions": "Sunny",
-        "location": location
-    }
+def add(a: float, b: float) -> float:
+    """Add two numbers."""
+    return a + b
 
-# Alternativni pristop z uporabo razreda
-class WeatherTools:
-    @mcp.tool()
-    def forecast(self, location: str, days: int = 1) -> dict:
-        """Gets weather forecast for a location for the specified number of days."""
-        return {
-            "location": location,
-            "forecast": [
-                {"day": i+1, "temperature": 70 + i, "conditions": "Partly Cloudy"}
-                for i in range(days)
-            ]
-        }
 
-# Registriraj orodja razreda
-weather_tools = WeatherTools()
-
-# Začni strežnik
 if __name__ == "__main__":
-    asyncio.run(serve_stdio(mcp))
+    mcp.run(transport="stdio")
 ```
 
-### Primer JavaScript: Ustvarjanje MCP strežnika
+Konfigurirajte odjemalca tako, da zažene tolmač Pythona v navideznem okolju
+z absolutno `server.py` potjo. Namigi za tipe tvorijo shemo argumentov;
+dekorator registrira funkcijo. Ta strežnik podpira sodobne zahteve;
+SDK podpira tudi starejše odjemalce, zato svojega odjemalca izrecno konfigurirajte za
+`2026-07-28` pri preverjanju te lekcije.
 
-Ta primer prikazuje ustvarjanje MCP strežnika v JavaScriptu in kako registrirati dve orodji za vremenske podatke.
+Vir: [minimalni strežnik Python SDK v2.3.0](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/docs_src/index/tutorial001.py)
+in [implementacija strežnika](https://github.com/modelcontextprotocol/python-sdk/blob/v2.3.0/src/mcp/server/mcpserver/server.py).
+
+### JavaScript: sheme in tovarna strežnikov
+
+Uporabite Node.js 26.14.0. V praznem imeniku namestite modularni strežniški
+paket in Zod:
+
+```shell
+npm init -y
+npm install --save-exact @modelcontextprotocol/server@2.4.0 zod@4.6.7
+```
+
+Shranite to kot `server.mjs` (končnica `.mjs` omogoča module ES):
 
 ```javascript
-// Uporaba uradnega Model Context Protocol SDK
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod"; // Za preverjanje parametrov
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { z } from "zod";
 
-// Ustvari MCP strežnik
-const server = new McpServer({
-  name: "Weather MCP Server",
-  version: "1.0.0"
-});
-
-// Določi vremensko orodje
-server.tool(
-  "weatherTool",
-  {
-    location: z.string().describe("The location to get weather for")
-  },
-  async ({ location }) => {
-    // To bi običajno klicalo vremenski API
-    // Poenostavljeno za prikaz
-    const weatherData = await getWeatherData(location);
-    
-    return {
-      content: [
-        { 
-          type: "text", 
-          text: `Temperature: ${weatherData.temperature}°F, Conditions: ${weatherData.conditions}, Location: ${weatherData.location}` 
-        }
-      ]
-    };
-  }
-);
-
-// Določi orodje za napoved
-server.tool(
-  "forecastTool",
-  {
-    location: z.string(),
-    days: z.number().default(3).describe("Number of days for forecast")
-  },
-  async ({ location, days }) => {
-    // To bi običajno klicalo vremenski API
-    // Poenostavljeno za prikaz
-    const forecast = await getForecastData(location, days);
-    
-    return {
-      content: [
-        { 
-          type: "text", 
-          text: `${days}-day forecast for ${location}: ${JSON.stringify(forecast)}` 
-        }
-      ]
-    };
-  }
-);
-
-// Pomožne funkcije
-async function getWeatherData(location) {
-  // Simuliraj klic API
-  return {
-    temperature: 72.5,
-    conditions: "Sunny",
-    location: location
-  };
+function createServer() {
+  const server = new McpServer({ name: "Concepts", version: "1.0.0" });
+  server.registerTool(
+    "add",
+    {
+      description: "Add two numbers.",
+      inputSchema: z.object({ a: z.number(), b: z.number() })
+    },
+    ({ a, b }) => ({
+      content: [{ type: "text", text: String(a + b) }]
+    })
+  );
+  return server;
 }
 
-async function getForecastData(location, days) {
-  // Simuliraj klic API
-  return Array.from({ length: days }, (_, i) => ({
-    day: i + 1,
-    temperature: 70 + Math.floor(Math.random() * 10),
-    conditions: i % 2 === 0 ? "Sunny" : "Partly Cloudy"
-  }));
-}
-
-// Poveži strežnik z uporabo stdio transporta
-const transport = new StdioServerTransport();
-server.connect(transport).catch(console.error);
-
-console.log("Weather MCP Server started");
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
-Ta primer JavaScript prikazuje, kako ustvariti MCP strežnik z uporabo SDK za Model Context Protocol. Prikazuje registracijo dveh orodij z imeni `weatherTool` in `forecastTool` ter njihovo voljo odjemalcem MCP prek `StdioServerTransport`.
+Odjemalca konfigurirajte tako, da zažene `node` z absolutno `server.mjs` pot.
+`registerTool` poveže validirano shemo z njeno implementacijo.
+`serveStdio` izbere sodobno vedenje pri streženju; neposredna povezava strežnika z
+`StdioServerTransport` je zastarel način uporabe tega SDK-ja, tudi če je različica
+konfigurirana. `legacy: "reject"` preprečuje nenameren preklop na rezervno možnost.
 
-## Varnost in pooblastila
+Viri: [primeri registracije za TypeScript SDK v2.4.0](https://github.com/modelcontextprotocol/typescript-sdk/blob/v2.4.0/packages/server/src/server/mcp.examples.ts)
+in [sodobna vstopna točka stdio](https://github.com/modelcontextprotocol/typescript-sdk/blob/v2.4.0/packages/server/src/server/serveStdio.ts).
+
+### Preizkusite isto operacijo v različnih jezikih
+
+Če ste že konfigurirali sodoben odjemalec, pošljite `server/discover`, nato `tools/list`, in pokličite `add`
+z `{"a": 2, "b": 3}`. Rezultat bi moral predstavljati `5`. SDK-ji lahko ovijejo
+primitivni rezultat drugače, zato preglejte `content` in, če je na voljo,
+`structuredContent` namesto da bi predpostavljali, da vsak SDK vrne enako besedilo.
+Pošljite tudi neštevilski argument in preverite, ali je zavrnjen, namesto da bi ustvaril
+uspešno vsoto. Preverite podprte različice, ki jih odkrije mehanizem za odkrivanje, in dejanske metapodatke zahteve:
+sam zagnan proces ne dokazuje, kateri protokol uporablja.
+
+Vsi štirje vgrajeni strežniki uporabljajo stdio in čakajo na vhodne podatke odjemalca; če enega zaženete v
+običajnem terminalu, ne izpiše odgovora v klepetu. stdout uporabljajte izključno
+za sporočila MCP, stderr pa za diagnostiko. Če odjemalec ne more zagnati
+strežnika, preverite izvršno datoteko in absolutno pot do skripta ali DLL-ja, njegov
+delovni imenik in nameščeno različico SDK-ja. Če odkrivanje ne uspe, preverite, ali
+odjemalec uporablja `2026-07-28` namesto starejšega rokovanja pri inicializaciji.
+Preglejte stderr strežnika, namesto da bi predpostavljali, da se delujoč proces
+odziva. Za vodenega odjemalca glejte
+[lekcijo o odjemalcu](../03-GettingStarted/02-client/README.md).
+
+## Varnost in avtorizacija
 
 MCP vsebuje več vgrajenih konceptov in mehanizmov za upravljanje varnosti in pooblastil v celotnem protokolu:
 
 1. **Nadzor dovoljenj za orodja**:  
-  Odjemalci lahko določijo, katera orodja lahko model uporablja za vsako zahtevo ali potek dela.
-  To zagotavlja, da so dostopna le izrecno pooblaščena orodja, kar zmanjšuje
-  tveganje nenamernih ali nevarnih operacij.
+  Odjemalci lahko za vsako zahtevo ali potek dela določijo, katera orodja lahko uporablja model.
+  To zmanjša nenamerno izpostavljenost modelu, vendar ne gre za strežniški nadzor
+  dostopa. Strežnik mora klicatelja neodvisno avtorizirati pri vsaki zahtevi.
 
-2. **Avtentikacija**:  
-  Strežniki lahko zahtevajo avtentikacijo pred dovoljenjem dostopa do orodij, virov ali občutljivih operacij. To lahko vključuje API ključke, OAuth žetone ali druge sheme avtentikacije. Pravilna avtentikacija zagotavlja, da lahko strežniške zmogljivosti kličejo le zaupanja vredni odjemalci in uporabniki.
+2. **Preverjanje pristnosti**:  
+  Zaščiteni oddaljeni strežniki upoštevajo specifikacijo za avtorizacijo OAuth v MCP.
+  Preverjajte žetone Bearer za predvideni vir in razlikujte med
+  preverjanjem pristnosti (kdo kliče) in avtorizacijo (kaj sme početi).
 
 3. **Preverjanje veljavnosti**:  
-  Preverjanje parametrov se izvaja za vse klice orodij. Vsako orodje definira pričakovane tipe, formate in omejitve za svoje parametre, strežnik pa ustrezno preverja prihajajoče zahteve. To preprečuje doseganje orodij z nepravilnimi ali zlonamernimi vnosi ter pomaga ohranjati integriteto operacij.
+  Vsako orodje določa pričakovane tipe in omejitve, strežnik pa mora preveriti
+  argumente pred izvedbo. Samo preverjanje sheme ne prepreči napadov z vbrizgavanjem:
+  uporabljajte parametrizirane poizvedbe v podatkovnih bazah, varne API-je za podprocese in izrecne
+  omejitve poti v implementaciji.
 
 4. **Omejevanje hitrosti**:  
-  Za preprečitev zlorabe in zagotavljanje poštene rabe strežniških virov lahko strežniki MCP
-  izvajajo omejevanje hitrosti klicev orodij in dostopa do virov. Omejitve hitrosti je mogoče
-  uvesti po uporabniku, poverilnicah, operaciji ali globalno.
+  Da preprečijo zlorabe in zagotovijo pravično uporabo strežniških virov, lahko strežniki MCP
+  omejujejo hitrost klicev orodij in dostopa do virov. Omejitve hitrosti je mogoče
+  uveljavljati za posameznega uporabnika, poverilnico ali operacijo oziroma globalno.
 
 S kombiniranjem teh mehanizmov MCP zagotavlja varen temelj za integracijo jezikovnih modelov z zunanjimi orodji in viri podatkov, hkrati pa uporabnikom in razvijalcem omogoča fin nadzor nad dostopom in uporabo.
 
-## Sporočila protokola in tok komunikacije
+## Sporočila protokola in potek komunikacije
 
 MCP komunikacija uporablja strukturirana **JSON-RPC 2.0** sporočila za omogočanje jasnih in zanesljivih interakcij med gostitelji, odjemalci in strežniki. Protokol definira specifične vzorce sporočil za različne vrste operacij:
 
 ### Osnovne vrste sporočil
 
-#### **Metapodatki zahtev in odkrivanje**
+#### Metapodatki zahteve in odkrivanje
 
-- **Metapodatki za vsako zahtevo**: Vsaka zahteva `2026-07-28` je samostojna in
-  vsebuje različico protokola, identiteto odjemalca in njegove zmogljivosti v `_meta`.
-- **Zahteva `server/discover`**: Pridobi podprte različice protokola, strežniško
-  identiteto, zmogljivosti in razširitve, kadar jih odjemalec potrebuje.
-- **HTTP glave s tokom**: HTTP zahteve vključujejo `MCP-Protocol-Version` in
-  `Mcp-Method`; metode, ki naslavljajo imenovano orodje ali vir, vključujejo tudi
-  `Mcp-Name`.
+- **Metapodatki za vsako zahtevo**: Vsaka `2026-07-28` zahteva je samostojna.
+  Različica protokola in zmožnosti odjemalca v `_meta` sta obvezni. Odjemalčeva
+  identiteta (`clientInfo`) je priporočilo SHOULD: primeri v tem tečaju jo pošiljajo kot
+  konvencijo in sprejemajo zahteve brez nje. Vse tri so samodeklarirane
+  trditve odjemalca, ne avtentikacija; zahteve nikoli ne avtorizirajte na podlagi
+  njih. Korak `identity-is-optional` v
+  [3.17 zapis izmenjave na žici](../../../03-GettingStarted/17-stateless-core/wire-transcript.json)
+  to preizkuša.
+- **`server/discover` Zahteva**: Pridobi podprte različice protokola, strežnikovo
+  identiteto, zmožnosti in razširitve, ko jih odjemalec potrebuje.
+- **Glave Streamable HTTP**: Zahteve HTTP vključujejo `MCP-Protocol-Version` in
+  `Mcp-Method`; `tools/call`, `resources/read`, in `prompts/get` vključujejo tudi
+  `Mcp-Name`, kar se ujema z vsebino telesa `name` ali vira `uri`. Glava protokola
+  se mora ujemati z metapodatki o različici v telesu.
 
-Rokovanje rokov med `initialize`/`initialized` in ID-ji sej na protokolski ravni pripadajo
-starejšim revizijam protokola in niso del MCP `2026-07-28`.
+Ta `initialize`/`notifications/initialized` rokovanje in ID-ji sej na ravni protokola spadajo
+v prejšnje različice protokola in niso del MCP-ja `2026-07-28`.
 
-#### **Sporočila odkrivanja**
+#### Sporočila za odkrivanje
+
 - **Zahteva `tools/list`**: Odkrije na voljo stojata orodja na strežniku
 - **Zahteva `resources/list`**: Navede na voljo vire (podatkovne vire)
 - **Zahteva `prompts/list`**: Pridobi na voljo predloge pozivov
 
-#### **Sporočila izvajanja**  
+#### Sporočila o izvajanju
+
 - **Zahteva `tools/call`**: Izvede določeno orodje z danimi parametri
 - **Zahteva `resources/read`**: Pridobi vsebino določenega vira
 - **Zahteva `prompts/get`**: Pridobi predlogo poziva z izbirnimi parametri
 
-#### **Zahteve vnosa na strani odjemalca**
+#### Zahteve za uporabniški vnos na strani odjemalca
 
 - **`elicitation/create`**: Strežnik zahteva uporabniški vnos prek odjemalskega
   vmesnika med obdelavo zahteve odjemalca.
@@ -715,21 +759,45 @@ starejšim revizijam protokola in niso del MCP `2026-07-28`.
 Po specifikaciji `2026-07-28` strežniške zahteve vnosa odjemalcu uporabljajo vzorec `InputRequiredResult`
 z večkratnimi krožnimi odgovori namesto vztrajanja seje.
 
-#### **Obvestilna sporočila**
+#### Obvestilna sporočila
+
+Obvestila o spremembah zahtevajo podprto `subscriptions/listen` zahtevo z
+ustreznim filtrom za izrecno vključitev in potrditvijo. Ne oddajajo se
+vsem povezanim odjemalcem:
+
 - **`notifications/tools/list_changed`**: Strežnik sporoča odjemalcu spremembe orodij
 - **`notifications/resources/list_changed`**: Strežnik sporoča odjemalcu spremembe virov  
 - **`notifications/prompts/list_changed`**: Strežnik sporoča odjemalcu spremembe pozivov
 
-### Struktura sporočil:
+Vezano na zahtevo `notifications/progress` zahteva žeton napredka od
+odjemalca in ostane povezano z izvorno zahtevo, ne pa s tokom
+naročnin za spremembe. Dokončani, predpomnljivi rezultati odkrivanja, seznama in
+branja virov zahtevajo `ttlMs` in `cacheScope`; uporabite navedeno
+svežino ter zasebne predpomnilnike ločite glede na kontekst avtorizacije, ne zgolj glede na
+uporabnika. Ne predpomnite vmesnih rezultatov MRTR ali rezultatov ponovnih poskusov, ki vsebujejo
+`inputResponses` ali `requestState`.
+[naročnine](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+in [predpomnjenje](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching).
+
+### Struktura sporočila
 
 Vsa sporočila MCP sledijo formatu JSON-RPC 2.0 z:
-- **Zahtevami**: Vsebujejo `id`, `method` in izbirne `params`
-- **Odgovori**: Vsebujejo `id` in bodisi `result` ali `error`  
-- **Obvestila**: Vsebujejo `method` in izbirne `params` (brez `id` ali pričakovanega odgovora)
+
+- **Sporočila zahtev**: Vključujejo `id` in `method`; sodobne zahteve MCP zahtevajo tudi `params._meta`, čeprav osnovni JSON-RPC obravnava `params` kot neobvezno
+- **Sporočila odgovorov**: Vključujejo `id` in bodisi `result` bodisi `error`  
+- **Sporočila obvestil**: Vključujejo `method` in neobvezno polje `params` (brez `id` ali pričakovanega odgovora)
+
+Tudi objekti uspešnih rezultatov zahtevajo `resultType`: `"complete"` za končni
+rezultat ali `"input_required"` za vmesni rezultat MRTR. Manjkajoči
+`resultType` obravnavajte kot `"complete"` le pri strežniku s starejšo različico protokola
+različico; strežnik z dne 2026-07-28 to MORA poslati. Odjemalec MORA obravnavati
+`resultType` vrednost, ki je ne prepozna, kot neveljavno. Napake protokola
+uporabljajo JSON-RPC `error`; napaka pri izvajanju orodja pa je lahko namesto tega dokončan
+rezultat orodja z `isError: true`. Nobenega od njiju ne obravnavajte kot uspešen izhod.
 
 Ta strukturirana komunikacija zagotavlja zanesljive, sledljive in razširljive interakcije, ki podpirajo napredne scenarije, kot so posodobitve v realnem času, verižna uporaba orodij in robustno ravnanje z napakami.
 
-### Razširitev Tasks
+### Razširitev za opravila
 
 V MCP `2026-07-28` je Tasks uradna razširitev, ne eksperimentalna
 osnovna funkcija. Uporablja prenovljen življenjski cikel `tasks/get`, `tasks/update` in
@@ -749,38 +817,45 @@ Tasks ovijajo standardne zahteve MCP, da omogočijo asinhrone vzorce izvajanja z
 
 ## Ključne ugotovitve
 
-- **Arhitektura**: MCP uporablja klient-strežnik arhitekturo, kjer gostitelji upravljajo več odjemalskih povezav do strežnikov
-- **Udeleženci**: Ekosistem vključuje gostitelje (AI aplikacije), odjemalce (protokolske povezovalce) in strežnike (ponudnike zmogljivosti)
+- **Arhitektura**: MCP uporablja arhitekturo odjemalec–strežnik, v kateri gostitelji upravljajo več povezav odjemalcev s strežniki
+- **Udeleženci**: Ekosistem vključuje gostitelje (aplikacije umetne inteligence), odjemalce (protokolarne povezovalnike), in strežnike (ponudnike zmogljivosti)
 - **Transportni mehanizmi**: Komunikacija podpira stdio (lokalno) in Streamable
-  HTTP (oddaljeno); `2026-07-28` odstranjuje samostojni GET tok dogodkov
-- **Osnovne primitivne funkcije**: Strežniki izpostavljajo orodja (izvedljive funkcije), vire (podatkovne vire) in pozive (predloge)
-- **Odjemalske primitivne funkcije**: Elicitation podpira uporabniški vnos, Sampling in
-  Roots pa sta ohranjena le kot opuščene združljivostne funkcije
-- **Razširitve**: Uradna razširitev Tasks zagotavlja trajne ovoje za izvajanje
-  dolgih operacij
-- **Temelj protokola**: Zgrajen na JSON-RPC 2.0 z različicami po datumu
+  HTTP (oddaljeno); `2026-07-28` odpravlja samostojni tok dogodkov GET
+- **Temeljni gradniki**: Strežniki izpostavljajo orodja (izvršljive funkcije), vire (podatkovne vire), in pozive (predloge)
+- **Gradniki odjemalca**: Elicitation podpira uporabniški vnos, medtem ko Sampling in
+  Roots sta ohranjena zgolj kot zastareli funkciji za združljivost
+- **Razširitve**: Uradna razširitev Tasks zagotavlja trajno izvajanje
+  ovojnice za dolgotrajne operacije
+- **Temelj protokola**: Zgrajen je na JSON-RPC 2.0 z različicanjem na podlagi datuma
   (trenutno: `2026-07-28`)
-
-- **Zmožnosti v realnem času**: Podpira obvestila za dinamične posodobitve in sinhronizacijo v realnem času
-- **Varnost na prvem mestu**: Izrecno soglasje uporabnika, zaščita zasebnosti podatkov in varen prenos so ključne zahteve
+- **Zmožnosti v realnem času**: Podpira naročnine na spremembe z izrecno prijavo in obvestila o napredku, vezana na posamezne zahteve
+- **Varnost na prvem mestu**: Izrecno soglasje uporabnika, varstvo zasebnosti podatkov in varen prenos so temeljne zahteve
 
 ## Vaja
 
-Oblikujte preprosto orodje MCP, ki bi bilo koristno na vašem področju. Določite:
-1. Kako bi se orodje imenovalo
-2. Katere parametre bi sprejelo
-3. Kakšen izhod bi vrnilo
-4. Kako bi lahko model to orodje uporabil za reševanje uporabniških težav
+Vadite brez nameščanja česar koli:
 
+1. Uporabnik prosi pomočnika, naj sešteje 2 in 3. Določi gostitelja, odjemalca, strežnik,
+   orodje, vhod in rezultat v tem primeru.
+2. Poimenuj eno dejanje, ki naj ga gostitelj izvede pred klicem orodja s pomembnimi posledicami.
+3. Zasnuji orodje, uporabno na tvojem področju. Zapiši njegovo ime, vhodne parametre,
+   pričakovani izhod in okoliščine, v katerih bi ga model lahko predlagal.
+
+**Preverite svoje delo:** Aplikacija pomočnika je gostitelj, njena komponenta MCP
+je odjemalec, program kalkulatorja pa strežnik. Njegovo `add` orodje
+prejme `2` in `3` ter vrne `5`. Gostitelj bi moral prikazati dejanje in vprašati
+za potrditev, kadar je občutljivo ali ima pomembne posledice; strežnik mora
+še vedno odobriti zahtevo. Odgovor vašega lastnega orodja se bo razlikoval.
 
 ---
 
 ## Kaj sledi
 
-Naslednje: [Poglavje 2: Varnost](../02-Security/README.md)
-
-Preberite [Kaj se je spremenilo v MCP: Specifikacija z dne 2026-07-28](./mcp-2026-07-28.md)
-za navodila glede migracije iz `2025-11-25`.
+Nadaljujte do [revizije z dne 2026-07-28](./mcp-2026-07-28.md) da boste razumeli
+trenutni model zahtev in prepoznali starejše primere. Nato izdelajte
+[prvi strežnik](../03-GettingStarted/01-first-server/README.md).
+[lekcija o varnosti](../02-Security/README.md) sledi uvodnemu praktičnemu
+zaporedju.
 
 ---
 

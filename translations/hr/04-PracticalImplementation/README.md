@@ -1,288 +1,221 @@
-# Praktična Implementacija
+# Praktična implementacija
 
-[![Kako Izgraditi, Testirati i Implementirati MCP Aplikacije s Pravim Alatima i Radnim Tokovima](../../../translated_images/hr/05.64bea204e25ca891.webp)](https://youtu.be/vCN9-mKBDfQ)
+[![Izradite, testirajte i implementirajte MCP aplikacije](../../../translated_images/hr/05.64bea204e25ca891.webp)](https://youtu.be/vCN9-mKBDfQ)
 
-_(Kliknite na gornju sliku za pregled videa ovog poglavlja)_
+Upotrijebite verzionirani izvorni kod u nastavku ako video prikazuje stariju sintaksu SDK-a.
 
-Praktična implementacija je mjesto gdje snaga Model Context Protocola (MCP) postaje opipljiva. Dok je razumijevanje teorije i arhitekture iza MCP-a važno, stvarna vrijednost se pojavljuje kada primijenite ove koncepte za izgradnju, testiranje i implementaciju rješenja koja rješavaju stvarne probleme. Ovo poglavlje premošćuje jaz između konceptualnog znanja i praktičnog razvoja, vodeći vas kroz proces oživljavanja aplikacija baziranih na MCP-u.
+U ovom se poglavlju koncepti MCP-a pretvaraju u funkcionalne alate, resurse, upite i
+klijente. Započnite lokalnim primjerom, provjerite njegovo ponašanje u protokolu, a zatim
+razmotrite dodatne kontrole potrebne za udaljenu implementaciju.
 
-Bilo da razvijate inteligentne asistente, integrirate AI u poslovne radne tokove ili izrađujete prilagođene alate za obradu podataka, MCP pruža fleksibilnu osnovu. Njegov dizajn neovisnog jezika i službeni SDK-ovi za popularne programske jezike čine ga dostupnim širokom krugu programera. Korištenjem ovih SDK-ova možete brzo napraviti prototip, iterirati i skalirati svoja rješenja na različitim platformama i okruženjima.
+Ova je lekcija namijenjena za [specifikaciju MCP-a 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-U sljedećim odjeljcima pronaći ćete praktične primjere, uzorke koda i strategije implementacije koje pokazuju kako implementirati MCP u C#, Javi sa Springom, TypeScriptu, JavaScriptu i Pythonu. Također ćete naučiti kako otkloniti pogreške i testirati svoje MCP servere, upravljati API-jima i implementirati rješenja u oblaku koristeći Azure. Ovi praktični resursi dizajnirani su da ubrzaju vaše učenje i pomognu vam samouvjereno izgraditi robusne MCP aplikacije spremne za produkciju.
+**Razina:** Srednja. **Procijenjeno vrijeme za vježbanje:** 60–120 minuta,
+ne računajući postavljanje, preuzimanja i dodjelu resursa u oblaku.
 
-## Pregled
+## Prije početka
 
-Ovo poglavlje se fokusira na praktične aspekte implementacije MCP-a u više programskih jezika. Istražit ćemo kako koristiti MCP SDK-ove u C#, Javi sa Springom, TypeScriptu, JavaScriptu i Pythonu za izgradnju robusnih aplikacija, otklanjanje pogrešaka i testiranje MCP servera te stvaranje ponovljivih resursa, promptova i alata.
+Najprije dovršite lekcije o [testiranju](../03-GettingStarted/08-testing/README.md) i
+[implementaciji](../03-GettingStarted/09-deployment/README.md) .
+Trebali biste moći pokrenuti lokalni poslužitelj, upotrijebiti klijent za pozivanje alata i
+objasniti zašto je za udaljeni pristup potrebna provjera autentičnosti i autorizacija. Odaberite
+jezik koji možete čitati; ne morate instalirati svako okruženje.
 
-## Ciljevi Učenja
+SDK **SDK** (komplet za razvoj softvera) skup je biblioteka za izradu
+softvera. **stdio** (standardni ulaz/standardni izlaz) omogućuje klijentu razmjenu poruka
+s procesom koji pokreće. Predmemorija **predmemorija** pohranjuje rezultat radi moguće ponovne upotrebe;
+metapodaci predmemorije klijentu govore može li ponovno upotrijebiti rezultat i koliko dugo. Pristupnik
+**pristupnik** nalazi se između klijenta i poslužitelja te može provjeravati ili usmjeravati mrežne
+zahtjeve.
 
-Do kraja ovog poglavlja, moći ćete:
+## Ciljevi učenja
 
-- Implementirati MCP rješenja koristeći službene SDK-ove u različitim programskim jezicima
-- Sustavno otklanjati pogreške i testirati MCP servere
-- Kreirati i koristiti značajke servera (Resurse, Prompte i Alate)
-- Dizajnirati učinkovite MCP radne tokove za složene zadatke
-- Optimizirati MCP implementacije za performanse i pouzdanost
+Po završetku ove lekcije moći ćete:
 
-## Službeni SDK Resursi
+- Implementirati značajke MCP-a pomoću službenog SDK-a.
+- Otklanjati poteškoće i testirati stvarne interakcije klijenta i poslužitelja.
+- Izraditi višekratno upotrebljive alate, resurse i upite.
+- Osmisliti tijek rada koji objedinjuje nekoliko alata.
+- Objasniti straničenje, obradu pogrešaka i ograničenja udaljene implementacije.
 
-Model Context Protocol nudi službene SDK-ove za više jezika. SDK
-podrška za MCP `2026-07-28` se uvodi neovisno, stoga provjerite svaki SDK u
-bilješkama o izdanju i verziji paketa primjera prije nego što pretpostavite kompatibilnost protokola.
-Pogledajte [službeni popis SDK-ova](https://modelcontextprotocol.io/docs/sdk):
+## Vježba: odaberite jedan primjer
 
+1. Odaberite jedan redak i slijedite upute za postavljanje i testiranje. Python je
+   dobar početni izbor ako želite vidjeti poslužitelj i klijent zajedno.
+2. Pronađite jedan registrirani alat i pratite njegove ulazne podatke kroz poziv klijenta
+   i rezultat. Zatim pronađite resurs ili upit, ako ih taj primjer sadrži.
+3. U testovima primjera provjerite nevaljan unos. Utvrdite je li riječ o
+   pogrešci provjere valjanosti, pogrešci alata ili problemu s vezom.
+4. Vratite se ovamo i riješite vježbu te provjeru znanja u nastavku.
+
+Datoteke README u primjerima koriste naredbe PowerShella; pokrenite ih iz navedenih
+direktorija. Postavljanje i ovisnosti razlikuju se ovisno o jeziku.
+
+| Primjer | Ciljni SDK | Ciljno okruženje izvršavanja | Fokus |
+| --- | --- | --- | --- |
+| [C#](samples/csharp/README.md) | `ModelContextProtocol` `2.4.1` | .NET SDK `10.0.404` | HTTP poslužitelj i lokalna orkestracija Aspire |
+| [Java](samples/java/containerapp/README.md) | Java SDK `2.2.0`, Spring AI `2.1.0` | JDK `25.0.5.1+2`, Maven `3.9.16` | Integracija sa Springom i granice pružatelja |
+| [JavaScript](samples/javascript/README.md) | Modularni poslužitelj/klijent `2.4.0` | Node.js `26.14.0` | Alat za dovršavanje, predložak resursa, događaji |
+| [TypeScript](samples/typescript/README.md) | Modularni poslužitelj/klijent `2.4.0` | Node.js `26.14.0` | Tipizirani ekvivalent i zajednički testovi protokola |
+| [Python](samples/python/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | Alati, resursi, upiti, potpuni klijent |
+| [Straničenje](pagination/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | Ograničene stranice kataloga i provjereni pokazivači |
+| [Predmemoriranje](caching/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | `ttlMs` i `cacheScope` savjeti, načini predmemoriranja, zajednička spremišta |
+
+Ovo su ciljevi provjere valjanosti, a ne jamstvo da svaki vanjski host ili
+usluga podržava ovu reviziju. Verzije izdanja SDK-a i revizije protokola
+različiti su brojevi verzija. Slijedite vlastite upute za postavljanje i dokaze za svaki primjer.
+
+Alati za dovršavanje u Nodeu i Pythonu koriste `demo-model` i simulirane odgovore.
+Ne pozivaju pružatelja niti dokazuju stvarnu kvalitetu modela, latenciju ili potrošnju
+tokena. Testovi po potrebi umeću zamjenske granice pružatelja; pozivi u stvarni oblak
+provjeravaju se zasebno.
+
+Službeni izvori:
+
+- [Pregled SDK-a](https://modelcontextprotocol.io/docs/sdk)
 - [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
-- [Java sa Spring SDK](https://github.com/modelcontextprotocol/java-sdk) **Napomena:** zahtijeva ovisnost o [Project Reactor](https://projectreactor.io). (Pogledajte [raspravu issue 246](https://github.com/orgs/modelcontextprotocol/discussions/246).)
+- [Java SDK](https://github.com/modelcontextprotocol/java-sdk)
 - [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
 - [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
-- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk)
-- [Go SDK](https://github.com/modelcontextprotocol/go-sdk)
-
-## Rad s MCP SDK-ovima
-
-Ovaj odjeljak pruža praktične primjere implementacije MCP-a u više programskih jezika. Možete pronaći uzorke koda u direktoriju `samples` organizirane po jeziku.
-
-### Dostupni primjeri
-
-Repozitorij uključuje [primjere implementacije](../../../04-PracticalImplementation/samples) na sljedećim jezicima:
-
-- [C#](./samples/csharp/README.md)
-- [Java sa Spring](./samples/java/containerapp/README.md)
-- [TypeScript](./samples/typescript/README.md)
-- [JavaScript](./samples/javascript/README.md)
-- [Python](./samples/python/README.md)
-
-Svaki primjer demonstrira ključne MCP koncepte i obrasce implementacije za taj specifični jezik i ekosustav.
-
-### Praktični vodiči
-
-Dodatni vodiči za praktičnu MCP implementaciju:
-
-- [Paginacija i Veliki Skupovi Rezultata](./pagination/README.md) - Rukovanje stranjenjem na temelju kursora za alate, resurse i velike skupove podataka
-
-## Osnovne Značajke Servera
-
-MCP serveri mogu implementirati bilo koju kombinaciju ovih značajki:
-
-### Resursi
-
-Resursi pružaju kontekst i podatke za korisnika ili AI model za korištenje:
-
-- Spremišta dokumenata
-- Baze znanja
-- Strukturirani izvori podataka
-- Datotečni sustavi
-
-### Prompti
-
-Prompti su predlošci poruka i radnih tokova za korisnike:
-
-- Unaprijed definirani obrasci razgovora
-- Vođeni obrasci interakcije
-- Specijalizirane strukture dijaloga
-
-### Alati
-
-Alati su funkcije koje AI model može izvršavati:
-
-- Alati za obradu podataka
-- Integracije vanjskih API-ja
-- Računalne mogućnosti
-- Funkcionalnost pretraživanja
-
-## Primjeri Implementacije: C# Implementacija
-
-Službeni C# SDK repozitorij sadrži nekoliko primjera implementacije koji demonstriraju različite aspekte MCP:
-
-- **Osnovni MCP Klijent**: Jednostavan primjer koji pokazuje kako kreirati MCP klijenta i pozivati alate
-- **Osnovni MCP Server**: Minimalna implementacija servera s osnovnom registracijom alata
-- **Napredni MCP Server**: Puni server s registracijom alata, autentikacijom i upravljanjem pogreškama
-- **ASP.NET Integracija**: Primjeri koji prikazuju integraciju s ASP.NET Core
-- **Obrasci Implementacije Alata**: Razni obrasci za implementaciju alata s različitim razinama složenosti
-
-MCP C# SDK je u pretpregledu i API-jevi se mogu mijenjati. Kontinuirano ćemo ažurirati ovaj blog kako se SDK razvija.
-
-### Ključne Značajke
-
-- [C# MCP Nuget ModelContextProtocol](https://www.nuget.org/packages/ModelContextProtocol)
-- Izgradnja vašeg [prvog MCP Servera](https://devblogs.microsoft.com/dotnet/build-a-model-context-protocol-mcp-server-in-csharp/).
-
-Za potpune C# primjere implementacije, posjetite [službeni repozitorij C# SDK uzoraka](https://github.com/modelcontextprotocol/csharp-sdk)
-
-## Primjer implementacije: Java sa Spring Implementacija
-
-Java sa Spring SDK nudi robusne mogućnosti MCP implementacije sa značajkama razine poduzeća.
-
-### Ključne Značajke
-
-- Integracija Spring Frameworka
-- Čvrsta tipna sigurnost
-- Podrška za reaktivno programiranje
-- Sveobuhvatno upravljanje pogreškama
-
-Za potpuni primjer implementacije Java sa Spring, pogledajte [Java sa Spring primjer](samples/java/containerapp/README.md) u direktoriju uzoraka.
-
-## Primjer implementacije: JavaScript Implementacija
-
-JavaScript SDK pruža lagan i fleksibilan pristup implementaciji MCP-a.
-
-### Ključne Značajke
-
-- Podrška za Node.js i preglednike
-- API zasnovan na Promise-ima
-- Jednostavna integracija s Expressom i drugim okvirima
-- Podrška za WebSocket za streaming
-
-Za potpuni primjer implementacije JavaScript-a, pogledajte [JavaScript primjer](samples/javascript/README.md) u direktoriju uzoraka.
-
-## Primjer implementacije: Python Implementacija
-
-Python SDK nudi Python-pristup implementaciji MCP-a s izvrsnim integracijama ML okvira.
-
-### Ključne Značajke
-
-- Podrška za async/await s asyncio
-- Integracija FastAPI-ja
-- Jednostavna registracija alata
-- Izvorna integracija s popularnim ML bibliotekama
-
-Za potpuni primjer Python implementacije, pogledajte [Python primjer](samples/python/README.md) u direktoriju uzoraka.
-
-## Upravljanje API-jem
-
-
-Azure API upravljanje izvrstan je odgovor na to kako možemo osigurati MCP poslužitelje. Ideja je staviti instancu Azure API upravljanja ispred vašeg MCP poslužitelja i dopustiti mu da upravlja značajkama koje ćete vjerojatno željeti kao što su:
-
-- ograničenje stope zahtjeva
-- upravljanje tokenima
-- nadzor
-- ravnoteža opterećenja
-- sigurnost
-
-### Azure primjer
-
-Evo Azure primjera koji radi upravo to, tj. [kreiranje MCP poslužitelja i njegovo osiguranje pomoću Azure API upravljanja](https://github.com/Azure-Samples/remote-mcp-apim-functions-python).
-
-Pogledajte kako protok autorizacije funkcionira na slici ispod:
-
-![APIM-MCP](https://github.com/Azure-Samples/remote-mcp-apim-functions-python/blob/main/mcp-client-authorization.gif?raw=true)
-
-Na prethodnoj slici događa se sljedeće:
-
-- Autentikacija/Autorizacija se događa pomoću Microsoft Entra.
-- Azure API upravljanje djeluje kao ulazna točka i koristi politike za usmjeravanje i upravljanje prometom.
-- Azure Monitor bilježi sve zahtjeve za daljnju analizu.
-
-#### Tok autorizacije
-
-Pogledajmo detaljnije tok autorizacije:
-
-![Dijagram sekvence](https://github.com/Azure-Samples/remote-mcp-apim-functions-python/blob/main/infra/app/apim-oauth/diagrams/images/mcp-client-auth.png?raw=true)
-
-#### Specifikacija MCP autorizacije
-
-Saznajte više o
-[MCP specifikaciji autorizacije](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/).
-
-## Postavljanje udaljenog MCP poslužitelja na Azure
-
-Pogledajmo možemo li postaviti spomenuti primjer:
-
-1. Klonirajte repozitorij
-
-    ```bash
-    git clone https://github.com/Azure-Samples/remote-mcp-apim-functions-python.git
-    cd remote-mcp-apim-functions-python
-    ```
-
-1. Registrirajte `Microsoft.App` pružatelja resursa.
-
-   - Ako koristite Azure CLI, pokrenite `az provider register --namespace Microsoft.App --wait`.
-   - Ako koristite Azure PowerShell, pokrenite `Register-AzResourceProvider -ProviderNamespace Microsoft.App`. Zatim pokrenite `(Get-AzResourceProvider -ProviderNamespace Microsoft.App).RegistrationState` nakon nekog vremena da provjerite je li registracija završena.
-
-1. Pokrenite ovaj [azd](https://aka.ms/azd) naredbu za postavljanje api upravljanja, funkcijske aplikacije (s kodom) i svih ostalih potrebnih Azure resursa
-
-    ```shell
-    azd up
-    ```
-
-    Ova naredba bi trebala postaviti sve resurse u oblaku na Azureu
-
-### Testiranje vašeg poslužitelja s MCP inspektorom
-
-1. U **novom terminal prozoru**, instalirajte i pokrenite MCP Inspector
-
-    ```shell
-    npx @modelcontextprotocol/inspector
-    ```
-
-    Trebali biste vidjeti sučelje slično ovom:
-
-    ![Poveži se s Node inspektorom](../../../translated_images/hr/connect.141db0b2bd05f096.webp)
-
-1. Pritisnite CTRL i kliknite za učitavanje MCP Inspector web aplikacije s URL-a prikazanog u aplikaciji (npr. [http://127.0.0.1:6274/#resources](http://127.0.0.1:6274/#resources))
-1. Postavite tip prijenosa na `SSE`
-1. Postavite URL na vaš aktivni API upravljanje SSE krajnju točku prikazanu nakon `azd up` i **povežite se**:
-
-    ```shell
-    https://<apim-servicename-from-azd-output>.azure-api.net/mcp/sse
-    ```
-
-1. **Popis alata**. Kliknite na alat i **pokrenite alat**.  
-
-Ako su svi koraci uspješno prošli, sada biste trebali biti povezani s MCP poslužiteljem i moći ste pozvati neki alat.
-
-## MCP poslužitelji za Azure
-
-[Remote-mcp-functions](https://github.com/Azure-Samples/remote-mcp-functions-dotnet): Ovaj skup repozitorija su predlošci za brzi početak za izgradnju i postavljanje prilagođenih udaljenih MCP (Model Context Protocol) poslužitelja koristeći Azure Functions s Pythonom, C# .NET ili Node/TypeScript.
-
-Primjeri pružaju sveobuhvatno rješenje koje omogućuje programerima da:
-
-- Izgrade i pokreću lokalno: Razvijaju i debuggaju MCP poslužitelj na lokalnom računalu
-- Postave na Azure: Lako postavljanje u oblak jednostavnom azd up naredbom
-- Povežu se s klijentima: Spoje se na MCP poslužitelj s različitih klijenata uključujući VS Code-ov Copilot agent način rada i MCP Inspector alat
-
-### Ključne značajke
-
-- Sigurnost ugrađena u dizajn: MCP poslužitelj je osiguran pomoću ključeva i HTTPS-a
-- Opcije autentikacije: Podržava OAuth koristeći ugrađenu autentikaciju i/ili API upravljanje
-- Izolacija mreže: Omogućava mrežnu izolaciju koristeći Azure Virtualne mreže (VNET)
-- Bezposlužiteljska arhitektura: Koristi Azure Functions za skalabilno, na događajima bazirano izvršavanje
-- Lokalni razvoj: Sveobuhvatna podrška za lokalni razvoj i otklanjanje pogrešaka
-- Jednostavno postavljanje: Pojednostavljen proces postavljanja na Azure
-
-Repozitorij uključuje sve potrebne konfiguracijske datoteke, izvornu šifru i infrastrukturalne definicije za brz početak s produkcijski spremnim MCP poslužiteljem.
-
-- [Azure Remote MCP Functions Python](https://github.com/Azure-Samples/remote-mcp-functions-python) - Primjer implementacije MCP koristeći Azure Functions s Pythonom
-
-- [Azure Remote MCP Functions .NET](https://github.com/Azure-Samples/remote-mcp-functions-dotnet) - Primjer implementacije MCP koristeći Azure Functions s C# .NET
-
-- [Azure Remote MCP Functions Node/Typescript](https://github.com/Azure-Samples/remote-mcp-functions-typescript) - Primjer implementacije MCP koristeći Azure Functions s Node/TypeScript.
-
-## Ključne spoznaje
-
-- MCP SDK-ovi pružaju izvorno prilagođene alate za implementaciju robusnih MCP rješenja
-- Proces otklanjanja pogrešaka i testiranja ključan je za pouzdane MCP aplikacije
-- Ponovno upotrebljivi predlošci prompta omogućuju konzistentne AI interakcije
-- Dobro dizajnirani tijekovi rada mogu orkestrirati složene zadatke koristeći više alata
-- Implementacija MCP rješenja zahtijeva razmatranje sigurnosti, performansi i upravljanja pogreškama
+- [Trenutačna specifikacija](https://modelcontextprotocol.io/specification/2026-07-28/)
+
+## Implementirajte primitive poslužitelja
+
+**Resursi** izlažu kontekst putem URI-jeva. Navedite resurse ili predloške resursa,
+a zatim pročitajte određeni URI. Primjer za Python izlaže `models://` i
+`greeting://{name}` predložak. Pristup resursima i dalje zahtijeva autorizaciju kada
+podaci nisu javni.
+
+**Upiti** pružaju poruke za ponovnu upotrebu koje aplikacija može prikazati
+modelu. Pythonov `review_code` upit umeće dostavljeni kod u zahtjev za pregled;
+sam po sebi ne pokreće kod niti obavlja pregled.
+
+**Alati** izlažu pozivljive operacije sa shemama ulaznih podataka. Model može predložiti
+poziv, ali host upravlja izvršavanjem, odobrenjem korisnika i pristupom. Provjerite
+argumente, autorizirajte zatraženu operaciju i pri
+pogrešci vratite vidljivu poruku. Sama provjera valjanosti sheme ne autorizira radnju.
+
+Pročitajte povezani izvorni kod umjesto kopiranja starijih `.tool(...)`, inicijalizacijskih
+ili fragmenata povratnih poziva od poslužitelja klijentu. Primjeri za Node koriste modularnu
+registraciju SDK-a i modernu `serveStdio` ulaznu točku. Pythonov klijent fiksira
+reviziju i izričito šalje zahtjev za otkrivanje, čime izbjegava predmemoriju fiksiranog
+otkrivanja koju SDK sintetizira.
+
+## Testirajte ponašanje protokola
+
+Moderni protokol ne koristi `initialize`,
+`notifications/initialized`niti `Mcp-Session-Id`. Svaki zahtjev sadrži svoju
+verziju i metapodatke klijenta. Poslužitelji implementiraju `server/discover`, vraćaju
+metapodatke poslužitelja i odbacuju nepodržane revizije.
+
+Testovi pokreću stvarne klijente i poslužitelje. Neki razmjenjuju poruke među
+procesima putem stdio; drugi šalju HTTP zahtjeve na loopback adresu, koja
+ostaje na vašem računalu. Neki testovi pregledavaju i izvorne poruke,
+uključujući vrstu rezultata i metapodatke predmemorije, umjesto da se oslanjaju samo na
+formatirani prikaz Inspectora.
+
+Zajednički paket testova za Node instalira obje jezične varijante, izgrađuje TypeScript
+i pokreće se jednom iz JavaScripta. Paket testova za Python pokreće i programe za straničenje
+i predmemoriranje. Za točne naredbe slijedite datoteke README.
+
+Uklonite zapisnike sa standardnog izlaza za stdio poslužitelje. Prije ponovnog pokušaja dijagnosticirajte pogrešku;
+ponovni pokušaj pisanja bez ključa operacije na razini aplikacije i usklađivanja može
+ponoviti njegov sporedni učinak. Ključ operacije identifikator je kojim aplikacija
+prepoznaje ponovne pokušaje istog upisa; poslužitelj ga mora provjeravati i bilježiti
+da bi ta zaštita djelovala. Usklađivanje znači provjeru je li upis već izvršen
+prije odluke o sljedećem koraku. Za veće
+popise pogledajte vježbu o [straničenju](pagination/README.md).
+
+## Postavljanje Inspector CLI-ja
+
+Inspector je neobavezan alat za slanje zahtjeva MCP poslužitelju; testovi
+primjera ne zahtijevaju ga. Slijedite upute za [izgradnju iz izvornog koda](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+kako biste izgradili Inspector `2.18.0`, a zatim postavite putanju CLI-ja u PowerShellu:
+
+```powershell
+$env:INSPECTOR_CLI = $inspector
+```
+
+Vratite se u direktorij odabranog primjera i pokrenite dokumentirane naredbe CLI-ja.
+Uvijek navedite `--protocol-era modern`: ad hoc naredbe inače prema zadanim postavkama koriste
+naslijeđeni način. `--connect-timeout 15000` prima milisekunde. Upotrijebite jednu variadičku
+`--tool-arg` opciju za nekoliko `key=value` argumenata.
+
+Time se izgrađuje CLI, a ne interaktivna web-aplikacija. Upotrebljavajte samo
+neosjetljive podatke iz primjera i provjerite ovisnosti prije korištenja privatnih podataka.
+
+## Osigurajte udaljenu implementaciju
+
+Lokalni primjeri sa stdio oslanjaju se na pokretanje pouzdanog procesa. Premještanje jednog
+primjera iza mrežnog preslušivača ne dodaje automatski provjeru autentičnosti ni autorizaciju.
+Za Streamable HTTP svaki zahtjev mora sadržavati odgovarajući `Mcp-Method` i, gdje je
+potrebno, zaglavlja `Mcp-Name` . Pristupnik mora očuvati tijelo i potrebne
+metapodatke, provjeriti ili proslijediti odgovarajući izazov provjere autentičnosti te
+ne smije ponovno uvesti uklonjeni ID sesije ili naslijeđeni tijek `/sse` rada.
+
+Azure API Management jedan je primjer pristupnika. Može primjenjivati pravila i
+ograničavati brzinu zahtjeva, no poslužitelj i dalje mora provjeriti je li token izdan
+za njega i smije li pozivatelj izvršiti zatraženu operaciju. Nemojte izravno prosljeđivati token
+namijenjen drugom resursu nizvodnoj usluzi.
+Uklonite vjerodajnice i osjetljiva tijela zahtjeva iz zapisnika.
+
+Nakon uspješnog lokalnog primjera izvedite ovu vježbu implementacije:
+
+1. Odaberite HTTP primjer i zabilježite njegov stvarni priključak, krajnju točku i okruženje izvršavanja.
+2. Pakirajte trenutačni izvorni kod, a ne naslijeđeni vanjski predložak za koji se pretpostavlja da je
+   kompatibilan s protokolom. Tajne čuvajte u platforminu spremištu tajni.
+3. Konfigurirajte HTTPS i autorizaciju prije omogućavanja javnog pristupa. Provjerite je li
+   token namijenjen ovom poslužitelju i daje li samo dopuštenja koja
+   su pozivatelju potrebna.
+4. Konfigurirajte obradu zaglavlja zahtjeva pristupnika/i ograničite veličine zahtjeva,
+   vrijeme izvršavanja i brzinu zahtjeva.
+5. Pomoću stvarnog SDK klijenta provjerite otkrivanje i dopuštenu operaciju putem
+   pristupnika. Provjerite i nepostojeće tokene, pogrešne publike, nedostatna
+   dopuštenja te neusklađena zaglavlja/naziva metoda; sve to mora dovesti do pogreške.
+6. Provjerite čišćenje, rotaciju vjerodajnica i mogućnost praćenja bez zapisivanja
+   tokena ili sirovog privatnog sadržaja.
+
+Lokalni primjeri ne konfiguriraju udaljenu implementaciju, pružatelja identiteta
+ni pravila pristupnika. Sve provjerite zasebno prije izlaganja usluge.
+Dodjela resursa može uzrokovati troškove; upotrijebite testnu pretplatu i očistite
+resurse.
+
+Prije implementacije proučite [specifikaciju autorizacije](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+i [lekcije o sigurnosti](../02-Security/README.md) .
 
 ## Vježba
 
-Dizajnirajte praktičan MCP tijek rada koji rješava stvarni problem u vašem području:
+Osmislite tijek rada za problem iz svojeg područja:
 
-1. Identificirajte 3-4 alata koji bi bili korisni za rješavanje ovog problema
-2. Izradite dijagram tijeka rada koji prikazuje kako ti alati međusobno djeluju
-3. Implementirajte osnovnu verziju jednog od alata koristeći jezik koji preferirate
-4. Napravite predložak prompta koji bi modelu pomogao da učinkovito koristi vaš alat
+1. Odredite tri ili četiri korisne operacije i potrebna dopuštenja.
+2. Nacrtajte interakciju hosta, pružatelja modela, MCP klijenta i poslužitelja.
+3. Implementirajte jednu operaciju prema stvarnom obrascu SDK-a iz izvršivog primjera.
+4. Dodajte upit koji opisuje kako je upotrijebiti bez dodjeljivanja dodatnih ovlasti.
+5. Testirajte uspješno izvršavanje, nevaljan unos, odbijanje i ponovljeni zahtjev.
+6. Odlučite za koje je stanje potreban izričit identifikator, rok isteka ili ključ operacije.
 
-## Dodatni resursi
+## Provjerite svoje razumijevanje
 
----
+1. Koja je razlika između alata, resursa i upita?
+2. Zašto sama provjera valjanosti sheme ne autorizira poziv alata?
+3. Što klijent mora učiniti s pokazivačem za straničenje?
 
-## Što slijedi
+**Provjera:** Alat izvršava operaciju, resurs pruža kontekst, a
+upit pruža poruke za ponovnu upotrebu. Autorizacijom se zasebno odlučuje smije li
+pozivatelj izvršiti operaciju. Prosljeđujte pokazivač neizmijenjen sve dok
+poslužitelj ne vrati pokazivač koji slijedi.
 
-Sljedeće: [Napredne teme](../05-AdvancedTopics/README.md)
+## Sažetak i sljedeći koraci
+
+Pratili ste lokalnu MCP operaciju i razmotrili promjene na mrežnoj
+granici. Nastavite s temama [straničenja](pagination/README.md) i
+[predmemoriranja](caching/README.md) kroz ciljane neobavezne vježbe, a zatim primijenite ono što
+ste naučili u
+[najboljim praksama](../08-BestPractices/README.md) i
+[studijama slučaja](../09-CaseStudy/README.md). Za dodatnu neobaveznu granu pogledajte
+[napredne teme](../05-AdvancedTopics/README.md).
+
+**Prethodna lekcija:** [Implementacija MCP poslužitelja](../03-GettingStarted/09-deployment/README.md).
 
 ---
 

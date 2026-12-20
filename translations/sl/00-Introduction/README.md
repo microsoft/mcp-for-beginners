@@ -1,333 +1,417 @@
-# Uvod v protokol konteksta modela (MCP): zakaj je pomemben za razširljive AI aplikacije
+# Uvod v protokol Model Context Protocol (MCP)
 
-[![Uvod v protokol konteksta modela](../../../translated_images/sl/01.a467036d886b5fb5.webp)](https://youtu.be/agBbdiOPLQA)
+[![Neobvezni video: uvod v protokol Model Context Protocol](../../../translated_images/sl/01.a467036d886b5fb5.webp)](https://youtu.be/agBbdiOPLQA)
 
-_(Kliknite na sliko zgoraj za ogled videa te lekcije)_
+Video je neobvezen; ta pisna lekcija vsebuje informacije, ki jih potrebujete.
+Video ima samodejne podnapise v angleščini, vendar njihova točnost ni bila
+preverjena. Morda opisujejo starejšo različico protokola.
 
-Generativne AI aplikacije so velik korak naprej, saj pogosto omogočajo uporabniku interakcijo z aplikacijo z uporabo naravnih jezikovnih navodil. Vendar pa, ko se v takšne aplikacije vloži več časa in virov, želite zagotoviti, da lahko funkcionalnosti in vire enostavno integrirate na način, ki omogoča enostavno razširljivost, da vaša aplikacija lahko podpira več kot en model in obvladuje različne modelne zapletenosti. Na kratko, gradnja Gen AI aplikacij je na začetku enostavna, vendar, ko rastejo in postajajo kompleksnejše, morate začeti definirati arhitekturo in verjetno boste morali uporabiti standard, da zagotovite, da so vaše aplikacije zgrajene na dosleden način. Tu nastopa MCP, da organizira stvari in zagotovi standard.
+Ta lekcija obravnava [specifikacijo MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
----
+Asistent UI bo morda moral poiskati dokument ali izračunati rezultat, preden
+odgovori. Kako se lahko njegova aplikacija poveže s temi funkcijami, ne da bi
+za vsako od njih izdelali drugačno integracijo? MCP aplikacijam ponuja skupen
+način komuniciranja s programsko opremo, ki ponuja te funkcije.
 
-## **🔍 Kaj je protokol konteksta modela (MCP)?**
+**Ocenjeni čas:** 20–40 minut za razumevanje konceptov, brez časa za namestitev. Za branje lekcije
+ali izvedbo miselne vaje ne potrebujete namestitve, računa, ključa API ali
+programerskih izkušenj. Poznavanje asistenta UI je koristno, ni pa obvezno.
+Neobvezna praktična vaja na koncu traja dodatnih
+45–90 minut, brez časa za prenos paketov.
 
-**Protokol konteksta modela (MCP)** je **odprti, standardizirani vmesnik**, ki omogoča velikim jezikovnim modelom (LLM) nemoteno interakcijo z zunanjimi orodji, API-ji in viri podatkov. Zagotavlja dosledno arhitekturo za izboljšanje funkcionalnosti AI modelov onkraj njihovih učnih podatkov, kar omogoča pametnejše, razširljivejše in bolj odzivne AI sisteme.
+## Učni cilji
 
----
+Po tej lekciji boste znali:
 
-## **🎯 Zakaj je standardizacija v AI pomembna**
+- Pojasniti, kaj MCP povezuje in zakaj je skupen protokol koristen.
+- Prepoznati gostitelja, odjemalca, strežnik in model v preprosti interakciji.
+- Razlikovati med orodji, viri in pozivi.
+- Opisati, kakšno vlogo imajo dovoljenja in odobritev uporabnika pri zahtevi za uporabo orodja.
 
-Ker generativne AI aplikacije postajajo bolj zapletene, je ključnega pomena sprejetje standardov, ki zagotavljajo **razširljivost, razširljivost, vzdržljivost** in **izogibanje zaklepanju pri dobavitelju**. MCP odgovarja na te potrebe z:
+## Kaj je protokol Model Context Protocol?
 
-- Poenotenjem integracij model-orodje
-- Zmanjšanjem krhkih, enkratnih prilagojenih rešitev
-- Omogočanjem soobstoja več modelov različnih dobaviteljev znotraj enega ekosistema
-
-**Opomba:** Čeprav se MCP predstavlja kot odprti standard, ni načrtov za standardizacijo MCP prek obstoječih standardnih organov, kot so IEEE, IETF, W3C, ISO ali drugih.
-
----
-
-## **📚 Cilji učenja**
-
-Do konca tega članka boste lahko:
-
-- Definirali **protokol konteksta modela (MCP)** in njegove primere uporabe
-- Razumeli, kako MCP standardizira komunikacijo model-orodje
-- Prepoznali ključne komponente arhitekture MCP
-- Raziskali dejanske primere uporabe MCP v podjetniških in razvojnih okoljih
-
----
-
-## **💡 Zakaj je protokol konteksta modela (MCP) prelomnica**
-
-### **🔗 MCP rešuje fragmentacijo v AI interakcijah**
-
-Pred MCP je integracija modelov z orodji zahtevala:
-
-- Prilagojeno kodo za vsak par orodje-model
-- Nestandardne API-je za vsakega dobavitelja
-- Pogoste prekinitve zaradi posodobitev
-- Slabo razširljivost z več orodji
-
-### **✅ Prednosti standardizacije MCP**
-
-| **Prednost**               | **Opis**                                                                       |
-|---------------------------|--------------------------------------------------------------------------------|
-| Interoperabilnost          | LLM-ji delujejo nemoteno z orodji različnih dobaviteljev                       |
-| Doslednost                | Enotno vedenje čez platforme in orodja                                        |
-| Ponovna uporabnost         | Orodja, zgrajena enkrat, se lahko uporabljajo v več projektih in sistemih      |
-| Pospešen razvoj            | Zmanjšajte čas razvoja z uporabo standardiziranih, takoj pripravljenih vmesnikov |
+Protokol **Model Context Protocol (MCP)** je **odprt protokol** za povezovanje aplikacij UI z podatki in operacijami. Aplikacija
+se povezuje s podatki in operacijami. Protokol je **protokol** nabor pravil
+za izmenjavo sporočil. Veliki **jezikovni model (LLM)** je model, naučen
+razumeti in ustvarjati jezik. Orodje **orodje** je operacija, ki jo aplikacija
+lahko zahteva, na primer iskanje ali izračun. Strežnik MCP **strežnik** je program,
+ki ponuja orodja ali podatke. Odjemalec MCP **odjemalec** je del aplikacije, ki
+pošilja zahteve strežniku. Vmesnik za programiranje aplikacij (API) je
+način, s katerim programska oprema zahteva funkcionalnost druge komponente. LLM lahko
+predlaga dejanje, vendar aplikacija odloči, ali ga bo izvedla in katere
+rezultate bo posredovala modelu.
 
 ---
 
-## **🧱 Pregled visokorazinske arhitekture MCP**
+## Zakaj je skupen protokol pomemben
 
-MCP sledi **modelu odjemalec-strežnik**, kjer:
+Z rastjo aplikacij UI lahko skupen protokol olajša
+izdelavo, spreminjanje in ponovno uporabo integracij. MCP pomaga tako, da:
 
-- **Gostitelji MCP** poganjajo AI modele
-- **Odjemalci MCP** sprožajo zahteve
-- **Strežniki MCP** služijo kontekst, orodja in zmožnosti
+- zagotavlja skupen vmesnik med odjemalci aplikacij in strežniki
+- zmanjšuje krhke, enkratne rešitve po meri
+- omogoča ponovno uporabo združljivih strežnikov v različnih gostiteljskih aplikacijah
 
-### **Ključne komponente:**
+Spremljajte
+[uradni repozitorij MCP](https://github.com/modelcontextprotocol/modelcontextprotocol)
+za informacije o spremembah protokola in upravljanju. Odprt protokol ne zagotavlja,
+da vsaka implementacija podpira isto različico ali neobvezne funkcije.
 
-- **Viri** – Statični ali dinamični podatki za modele  
-- **Pozivi** – Vnaprej določeni delovni tokovi za vodeno generacijo  
-- **Orodja** – Izvedljive funkcije, kot so iskanje, izračuni  
-- **Vzorcevanje** – Agentno vedenje prek rekurzivnih interakcij (prenehano v
-    MCP `2026-07-28`; nove implementacije naj se neposredno integrirajo z LLM
-    ponudnikom)
-- **Izhodišče** – Zahteve, sprožene s strani strežnika za uporabniški vhod
-- **Korenine** – Informacijske lokacije datotečnega sistema, pomembne za strežnik
-    (prenehano v MCP `2026-07-28`; bolje orodni parametri, URI-ji virov ali
-    konfiguracija strežnika)
+## Kako MCP zmanjša ponavljajoče se delo pri integraciji
 
-### **Arhitektura protokola:**
+Brez skupnega protokola bi aplikacija morda potrebovala ločeno integracijo
+za vsako orodje ali vir podatkov. MCP del tega ponavljajočega se dela nadomesti s
+skupnimi sporočili. Vsak strežnik še vedno potrebuje lastno integracijo s storitvijo,
+ki jo ponuja; pomembna sta tudi združljivost in vzdrževanje.
 
-MCP uporablja dvoplastno arhitekturo:
-- **Plast podatkov**: sporočila JSON-RPC 2.0, metapodatki po zahtevi, odkrivanje in
-    protokolni primitivni elementi
-- **Transportna plast**: stdio za lokalne podprocese in Streamable HTTP za
-    oddaljene strežnike. Streamable HTTP lahko uporablja SSE okvirjenje za pretočne odgovore,
-    vendar je starejši HTTP+SSE transport prenehal.
+### Prednosti skupnega protokola
+
+| Prednost | Opis |
+| --- | --- |
+| Združljivost | Skupen način komuniciranja različnih aplikacij |
+| Doslednost | Skupne oblike sporočil |
+| Ponovna uporaba | Strežnike je mogoče deliti z gostitelji, ki jih smejo uporabljati |
+| Hitrost razvoja | Skupne knjižnice zmanjšajo ponavljajoče se delo pri integraciji |
 
 ---
 
-## Kako delujejo strežniki MCP
+## Arhitektura MCP
 
-Strežniki MCP delujejo na naslednji način:
+MCP sledi **modelu odjemalec–strežnik,**, v katerem:
 
-- **Potek zahtevka**:
-    1. Zahtevek sproži končni uporabnik ali programska oprema, ki deluje v njegovem imenu.
-    2. **Odjemalec MCP** pošlje zahtevek **gostitelju MCP**, ki upravlja izvajanje AI modela.
-    3. **AI model** prejme uporabniški poziv in lahko zahteva dostop do zunanjih orodij ali podatkov prek enega ali več klicev orodij.
-    4. **Gostitelj MCP**, ne neposredno model, komunicira z ustreznimi **strežniki MCP** z uporabo standardiziranega protokola.
-- **Funkcionalnosti gostitelja MCP**:
-    - **Register orodij**: vodi katalog razpoložljivih orodij in njihovih zmožnosti.
-    - **Avtentikacija**: preverja dovoljenja za dostop do orodij.
-    - **Obdelovalec zahtevkov**: procesira dohodne zahteve orodij iz modela.
-    - **Formatirnik odzivov**: strukturira izhode orodij v format, ki ga model razume.
-- **Izvajanje strežnika MCP**:
-    - **Gostitelj MCP** usmerja klice orodij enemu ali več **strežnikom MCP**, ki izpostavljajo specializirane funkcije (npr. iskanje, izračuni, poizvedbe v bazah podatkov).
-    - **Strežniki MCP** izvajajo svoje operacije in rezultat vračajo gostitelju MCP v doslednem formatu.
-    - **Gostitelj MCP** oblikuje in posreduje te rezultate AI modelu.
-- **Dokončanje odziva**:
-    - **AI model** vključi izhode orodij v končni odziv.
-    - **Gostitelj MCP** pošlje ta odziv nazaj **odjemalcu MCP**, ki ga dostavi končnemu uporabniku ali programski opremi, ki kliče.
-    
+- **Gostitelji MCP** so aplikacije, na primer urejevalnik kode ali asistent, ki usklajujejo
+  dostop do modela, interakcijo z uporabnikom in dovoljenja. Gostitelj lahko uporablja lokalni model
+  ali oddaljenega ponudnika modela.
+- **Odjemalci MCP** so komponente protokola znotraj gostitelja, ki pošiljajo zahteve
+  strežnikom MCP.
+- **Strežniki MCP** ponujajo orodja, vire, pozive in druge funkcije protokola.
+
+### Kaj lahko ponuja strežnik
+
+- **Viri** – Podatki, ki jih odjemalec lahko bere, na primer dokument.
+- **Pozivi** – Predloge sporočil za večkratno uporabo, ki uporabnikom ali aplikacijam pomagajo
+  usmerjati model.
+- **Orodja** – Operacije, ki jih lahko zahteva odjemalec, na primer iskanje ali izračun.
+
+Naslednje neobvezne podrobnosti protokola za vajo niso potrebne:
+
+- **Dodatni vnos** – Če strežnik za dokončanje operacije potrebuje
+  več informacij, lahko gostitelja prosi, naj jih pridobi. Gostitelj lahko vpraša
+  uporabnika, preveri svoja pravila in pošlje novo zahtevo z odobrenim odgovorom.
+- **Vzorčenje** – Starejša funkcija, ki je strežniku omogočala, da gostitelja prosi za uporabo
+  njegovega modela. Vzorčenje je opuščeno (in se ne priporoča več za nove
+  implementacije) v MCP `2026-07-28`. Novi strežniki naj ne uporabljajo vzorčenja.
+  Strežnik, ki potrebuje model, lahko uporabi ločeno, odobreno povezavo do
+  storitve, ki zagotavlja model. MCP ne poganja modelov.
+- **Koreniki** – Starejša funkcija za deljenje lokacij datotečnega sistema s strežnikom.
+  Koreniki so opuščeni (in se v MCP ne priporočajo več za nove implementacije) v MCP
+  `2026-07-28`. Namesto tega uporabite vnose orodij, identifikatorje virov ali zaupanja vredno konfiguracijo
+  strežnika.
+
+### Kako potujejo sporočila
+
+MCP določa tako sporočila kot tudi način njihovega prenosa:
+
+- **Sporočila**: MCP uporablja JSON-RPC 2.0, običajen način pošiljanja
+  zahtev in odgovorov med programi.
+- **Prenos**: Standardni vhod in izhod (stdio) omogočata gostitelju komunikacijo
+  z lokalnim programom. HTTP s pretočnim prenosom poveže gostitelja s strežnikom prek HTTP;
+  strežnik se lahko izvaja na istem ali drugem računalniku. Za pošiljanje odgovorov po delih, ko so pripravljeni, lahko uporablja
+  dogodke (SSE) starejši prenos HTTP+SSE pa je opuščen
+  in se ne priporoča več za nove implementacije (za nove implementacije).
+
+Podrobnosti o sporočilih si za zdaj ni treba zapomniti. V MCP `2026-07-28`, vsaka
+zahteva v metapodatkih vsebuje podatke o protokolu in odjemalcu (dodatne
+informacije, priložene zahtevi). Strežnik lahko odjemalcu sporoči, katere
+funkcije podpira. Če se njuni različici protokola ne ujemata, strežnik
+vrne napako. Aplikacija je še vedno odgovorna za spremljanje lastnega
+stanja in odločanje o tem, kdo lahko izvede posamezno dejanje.
+
+---
+
+## Kako deluje zahteva MCP
+
+Asistent bi lahko na primer uporabil strežnik kalkulatorja za odgovor na vprašanje:
+
+1. Uporabnik zastavi vprašanje gostitelju. Gostitelj preveri, katere funkcije strežnik
+   ponuja, in prek odjemalca MCP pridobi seznam razpoložljivih orodij.
+2. Model prejme dovoljeni kontekst in opise orodij ter lahko predlaga
+   klic orodja.
+3. Gostitelj preveri svoja pravila za dovoljena dejanja, pridobi morebitno zahtevano odobritev
+   in prek odjemalca pošlje klic. Strežnik neodvisno preveri,
+   ali je zahteva dovoljena.
+4. Strežnik izvede operacijo in vrne rezultat gostitelju. Gostitelj ga
+   lahko posreduje modelu, nato pa uporabniku prikaže odgovor.
+
+Naslednji diagram prikazuje tudi drug, neobvezen strežnik. Gostitelj
+komunicira s svojim modelom ločeno od odjemalcev MCP.
 
 ```mermaid
 ---
-title: MCP Architecture and Component Interactions
-description: A diagram showing the flows of the components in MCP.
+title: How an application uses MCP
+description: >-
+  An application connects separately to its AI model and to local or remote
+  MCP servers.
 ---
 graph TD
-    Client[MCP odjemalec/aplikacija] -->|Pošlje zahtevo| H[MCP gostitelj]
-    H -->|Pokliče| A[AI model]
-    A -->|Zahteva za klic orodja| H
-    H -->|MCP Protocol| T1[MCP Server Tool 01: Spletno iskanje]
-    H -->|MCP Protocol| T2[MCP Server Tool 02: Orodje za kalkulator]
-    H -->|MCP Protocol| T3[MCP Server Tool 03: Orodje za dostop do baze podatkov]
-    H -->|MCP Protocol| T4[MCP Server Tool 04: Orodje datotečnega sistema]
-    H -->|Pošlje odgovor| Client
-
-    subgraph "Komponente MCP gostitelja"
-        H
-        G[Register orodij]
-        I[Avtentikacija]
-        J[Upravljalec zahtev]
-        K[Oblikovalec odgovorov]
+    accTitle: How an application uses MCP
+    accDescr: The application connects to an AI model separately from two MCP clients. One client connects to a local calculator server over standard input and output; the other connects to a remote search server over Streamable HTTP.
+    User[User] <-->|Question and answer| H[Application and permission rules]
+    H <-->|Model connection| A[Local or remote AI model]
+    subgraph Host["Application's MCP clients"]
+        H <-->|MCP messages| C1[MCP client A]
+        H <-->|MCP messages| C2[MCP client B]
     end
-
-    H <--> G
-    H <--> I
-    H <--> J
-    H <--> K
-
-    style A fill:#f9d5e5,stroke:#333,stroke-width:2px
-    style H fill:#eeeeee,stroke:#333,stroke-width:2px
-    style Client fill:#d5e8f9,stroke:#333,stroke-width:2px
-    style G fill:#fffbe6,stroke:#333,stroke-width:1px
-    style I fill:#fffbe6,stroke:#333,stroke-width:1px
-    style J fill:#fffbe6,stroke:#333,stroke-width:1px
-    style K fill:#fffbe6,stroke:#333,stroke-width:1px
-    style T1 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T2 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T3 fill:#c2f0c2,stroke:#333,stroke-width:1px
-    style T4 fill:#c2f0c2,stroke:#333,stroke-width:1px
+    C1 <-->|MCP over stdio| S1[Local calculator server]
+    C2 <-->|MCP over Streamable HTTP| S2[Remote search server]
 ```
 
-## 👨‍💻 Kako zgraditi strežnik MCP (s primeri)
+**Besedilni opis:** Aplikacija komunicira z modelom UI ločeno. Uporablja
+enega odjemalca MCP za komunikacijo z lokalnim strežnikom kalkulatorja in drugega odjemalca MCP
+za komunikacijo z oddaljenim strežnikom za iskanje. Uporabnik pošlje vprašanje aplikaciji
+in prejme njen odgovor.
 
-Strežniki MCP vam omogočajo razširitev zmožnosti LLM z zagotavljanjem podatkov in funkcionalnosti. 
+## Pozneje izdelajte strežnik
 
-Ste pripravljeni preizkusiti? Tukaj so SDK-ji za različne programske jezike in okolja s primeri ustvarjanja preprostih MCP strežnikov v različnih jezikih/okoljih:
+Strežniki MCP aplikacijam UI omogočajo uporabo več orodij in podatkov.
 
-- **Python SDK**: https://github.com/modelcontextprotocol/python-sdk
+Po lekciji o osnovnih konceptih vas uvodne lekcije vodijo skozi
+izdelavo strežnika in odjemalca. Komplet za razvoj programske opreme (SDK) zagotavlja
+knjižnice in primere za delo z MCP:
 
-- **TypeScript SDK**: https://github.com/modelcontextprotocol/typescript-sdk
+- [SDK za Python](https://github.com/modelcontextprotocol/python-sdk)
 
-- **Java SDK**: https://github.com/modelcontextprotocol/java-sdk
+- [SDK za TypeScript](https://github.com/modelcontextprotocol/typescript-sdk)
 
-- **C#/.NET SDK**: https://github.com/modelcontextprotocol/csharp-sdk
+- [SDK za Java](https://github.com/modelcontextprotocol/java-sdk)
 
+- [SDK za C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
 
-## 🌍 Dejanski primeri uporabe MCP
+Lekcija o [prvem strežniku](../03-GettingStarted/01-first-server/README.md) je
+praktično izhodišče po lekciji o osnovnih konceptih. Praktične
+[implementacije](../04-PracticalImplementation/README.md) so
+neobvezna poznejša referenca. Upoštevajte navodila posamezne lekcije za namestitev in združljivost;
+sama različica SDK-ja ne zagotavlja združljivosti s protokolom.
 
-MCP omogoča širok nabor aplikacij z razširitvijo AI zmožnosti:
+## Primeri uporabe MCP
 
-| **Aplikacija**                 | **Opis**                                                                       |
-|------------------------------|--------------------------------------------------------------------------------|
-| Podjetniška integracija podatkov | Povezava LLM z bazami podatkov, CRM-i ali internimi orodji                  |
-| Agencijski AI sistemi          | Omogočanje avtonomnih agentov z dostopom do orodij in delovnimi tokovi odločanja |
-| Večmodalne aplikacije          | Združevanje besedilnih, slikovnih in zvočnih orodij znotraj enotne AI aplikacije |
-| Integracija podatkov v realnem času | Vključevanje živih podatkov v AI interakcije za natančnejše, trenutne rezultate |
+MCP aplikacijam UI omogoča uporabo različnih orodij in podatkov:
 
+| Aplikacija | Opis |
+| --- | --- |
+| Poslovni podatki | Iskanje informacij v odobrenih poslovnih sistemih |
+| Večstopenjska opravila | Združevanje dovoljenih orodij za izvedbo opravila |
+| Aplikacije za besedilo, slike in zvok | Delo s podprtimi vrstami vsebine |
+| Aktualni podatki | Pridobivanje najnovejših informacij iz vira podatkov |
 
-### 🧠 MCP = Univerzalni standard za AI interakcije
+### Skupen vmesnik, ne API za modele
 
-Protokol konteksta modela (MCP) deluje kot univerzalni standard za AI interakcije, podobno kot USB-C standardizira fizične povezave za naprave. V svetu AI MCP zagotavlja dosleden vmesnik, ki omogoča modelom (odjemalcem) nemoteno integracijo z zunanjimi orodji in ponudniki podatkov (strežniki). To odpravlja potrebo po različnih, prilagojenih protokolih za vsak API ali vir podatkov.
+Primerjava z USB-C je uporabna za razumevanje skupnega vmesnika, vendar ima
+svoje omejitve. MCP standardizira komunikacijo med odjemalci aplikacij in strežniki,
+ne pa načina, kako jezikovni model ustvari odgovor ali kako deluje vsaka storitev. Strežnik
+še vedno potrebuje kodo za povezavo z virom podatkov, gostitelj pa se mora
+povezati z jezikovnim modelom, preverjati dovoljenja in podpirati isto različico MCP
+kot njegovi strežniki.
 
-V protokolu MCP orodje, združljivo z MCP (imenovano MCP strežnik), sledi poenotenemu standardu. Ti strežniki lahko navajajo orodja ali akcije, ki jih ponujajo, in te akcije izvajajo, ko jih AI agent zahteva. Platforme AI agentov, ki podpirajo MCP, lahko odkrijejo razpoložljiva orodja s strežnikov in jih kličejo preko tega standardnega protokola.
+Strežnik lahko ponuja več orodij. Vsako orodje ima ime, opis in
+shemo vnosa (opis pričakovanih informacij). Združljiv
+odjemalec lahko prikaže seznam orodij in zahteva, da strežnik zažene eno od njih. Orodje je ena
+operacija, ki jo ponuja strežnik, in ne drugo ime za strežnik.
 
-### 💡 Omogoča dostop do znanja
+### Dostop do informacij
 
-Poleg zagotavljanja orodij MCP omogoča tudi dostop do znanja. Omogoča aplikacijam, da zagotovijo kontekst velikim jezikovnim modelom (LLM) s povezavo z različnimi viri podatkov. Na primer, MCP strežnik lahko predstavlja podjetniški repozitorij dokumentov, kar agentom omogoča pridobitev relevantnih informacij po potrebi. Drug strežnik lahko obravnava posebne akcije kot pošiljanje e-pošte ali posodabljanje zapisov. Z vidika agenta so to preprosto orodja, ki jih lahko uporablja—nekatera vrnejo podatke (kontekst znanja), druga izvajajo akcije. MCP učinkovito upravlja oboje.
+Strežnik lahko aplikaciji omogoči tudi dostop do informacij. Strežnik bi lahko na primer
+aplikaciji omogočil iskanje dokumentov v knjižnici podjetja. Drug
+strežnik bi lahko ponujal orodja za pošiljanje e-pošte ali posodabljanje zapisov. Odjemalec lahko prebere
+dokument kot vir ali zahteva, da strežnik zažene orodje za iskanje; viri in
+orodja so različni funkciji.
 
-Agent, ki se poveže s strežnikom MCP, samodejno spozna razpoložljive zmožnosti strežnika in dostopne podatke prek standardiziranega formata. Ta standardizacija omogoča dinamično razpoložljivost orodij. Na primer, dodajanje novega MCP strežnika v sistem agenta takoj omogoči njegovo uporabo, brez potrebe po dodatnih prilagoditvah navodil agenta.
+Ko je strežnik nastavljen in odobren za uporabo, lahko gostitelj preveri, katere
+funkcije ponuja, ter v standardni obliki prikaže seznam dovoljenih orodij ali virov.
+Še vedno so lahko potrebni konfiguracija, podatki za prijavo, odobritev uporabnika ali podprt model.
+Vrnjeni opisi in vsebina so nezaupanja vredni podatki, ne pa
+dovoljenje za razveljavitev pravil gostitelja.
 
-Ta poenostavljena integracija sovpada s tokom, prikazanim na naslednjem diagramu, kjer strežniki zagotavljajo tako orodja kot znanje, kar omogoča nemoteno sodelovanje med sistemi. 
+Naslednji diagram prikazuje aplikacijo, ki uporablja dva strežnika za različne
+informacije in operacije.
 
-### 👉 Primer: razširljiva agentna rešitev
+### Primer: aplikacija z dvema strežnikoma
 
 ```mermaid
 ---
-title: Scalable Agent Solution with MCP
-description: A diagram illustrating how a user interacts with an LLM that connects to multiple MCP servers, with each server providing both knowledge and tools, creating a scalable AI system architecture
+title: An application connected to two MCP servers
+description: >-
+  An application connects to its AI model and to two servers that offer
+  information and tools.
 ---
 graph TD
-    User -->|Poziv| LLM
-    LLM -->|Odgovor| User
-    LLM -->|MCP| ServerA
-    LLM -->|MCP| ServerB
-    ServerA -->|Univerzalni priključek| ServerB
-    ServerA --> KnowledgeA
-    ServerA --> ToolsA
-    ServerB --> KnowledgeB
-    ServerB --> ToolsB
-
-    subgraph Strežnik A
-        KnowledgeA[Znanje]
-        ToolsA[Orodja]
+    accTitle: An application connected to two MCP servers
+    accDescr: The user asks the application a question. The application connects to its AI model and separately connects to two MCP servers that provide information and tools. The application controls which results it shares with the model.
+    User <-->|Prompt and response| Host
+    Host <-->|Model connection| LLM
+    Host <-->|MCP client A| ServerA
+    Host <-->|MCP client B| ServerB
+    subgraph ServerA["MCP server A"]
+        KnowledgeA[Information A]
+        ToolsA[Tools]
     end
 
-    subgraph Strežnik B
-        KnowledgeB[Znanje]
-        ToolsB[Orodja]
-    end
-```
-Univerzalni priključek omogoča MCP strežnikom, da medsebojno komunicirajo in delijo zmožnosti, kar omogoča, da strežnikA delegira naloge strežnikuB ali dostopa do njegovih orodij in znanja. To federira orodja in podatke med strežniki ter spodbuja razširljive in modularne agentne arhitekture. Ker MCP standardizira izpostavljanje orodij, lahko agenti dinamično odkrijejo in usmerjajo zahteve med strežniki brez trdno kodiranih integracij.
-
-
-Federacija orodij in znanja: Orodjem in podatkom je mogoče dostopati preko strežnikov, kar omogoča bolj razširljive in modularne agentne arhitekture.
-
-### 🔄 Napredni scenariji MCP z integracijo LLM na strani odjemalca
-
-Poleg osnovne arhitekture MCP obstajajo napredni scenariji, kjer tako odjemalec kot strežnik vsebujeta LLM, kar omogoča bolj sofisticirane interakcije. Na naslednjem diagramu je **Odjemalska aplikacija** lahko IDE z več MCP orodji, ki jih uporablja LLM:
-
-```mermaid
----
-title: Advanced MCP Scenarios with Client-Server LLM Integration
-description: A sequence diagram showing the detailed interaction flow between user, client application, client LLM, multiple MCP servers, and server LLM, illustrating tool discovery, user interaction, direct tool calling, and feature negotiation phases
----
-sequenceDiagram
-    autonumber
-    actor User as 👤 Uporabnik
-    participant ClientApp as 🖥️ Odjemalska aplikacija
-    participant ClientLLM as 🧠 Odjemalski LLM
-    participant Server1 as 🔧 MCP strežnik 1
-    participant Server2 as 📚 MCP strežnik 2
-    participant ServerLLM as 🤖 Strežniški LLM
-    
-    %% Faza odkrivanja
-    rect rgb(220, 240, 255)
-        Note over ClientApp, Server2: FAZA ODKRIVANJA ORODJEV
-        ClientApp->>+Server1: Zahteva razpoložljiva orodja/vire
-        Server1-->>-ClientApp: Vrni seznam orodij (JSON)
-        ClientApp->>+Server2: Zahteva razpoložljiva orodja/vire
-        Server2-->>-ClientApp: Vrni seznam orodij (JSON)
-        Note right of ClientApp: Shrani združeni<br/>katalog orodij lokalno
-    end
-    
-    %% Interakcija uporabnika
-    rect rgb(255, 240, 220)
-        Note over User, ClientLLM: FAZA INTERAKCIJE UPORABNIKA
-        User->>+ClientApp: Vnesi zahtevo v naravnem jeziku
-        ClientApp->>+ClientLLM: Posreduj zahtevo + katalog orodij
-        ClientLLM->>-ClientLLM: Analiziraj zahtevo in izberi orodja
-    end
-    
-    %% Scenarij A: Neposredno klicanje orodja
-    alt Neposredno klicanje orodja
-        rect rgb(220, 255, 220)
-            Note over ClientApp, Server1: SCENARIJ A: NEPOSREDNO KLICANJE ORODJA
-            ClientLLM->>+ClientApp: Zahtevaj izvedbo orodja
-            ClientApp->>+Server1: Izvedi določeno orodje
-            Server1-->>-ClientApp: Vrni rezultate
-            ClientApp->>+ClientLLM: Obdelaj rezultate
-            ClientLLM-->>-ClientApp: Ustvari odgovor
-            ClientApp-->>-User: Prikaži končni odgovor
-        end
-    
-    %% Scenarij B: Pogajanja o funkcijah (v stilu VS Code)
-    else Pogajanja o funkcijah (v stilu VS Code)
-        rect rgb(255, 220, 220)
-            Note over ClientApp, ServerLLM: SCENARIJ B: POGAJANJA O FUNKCIJAH
-            ClientLLM->>+ClientApp: Prepoznaj potrebne zmogljivosti
-            ClientApp->>+Server2: Pogajaj se o funkcijah/zmogljivostih
-            Server2->>+ServerLLM: Zahtevaj dodatni kontekst
-            ServerLLM-->>-Server2: Posreduj kontekst
-            Server2-->>-ClientApp: Vrni razpoložljive funkcije
-            ClientApp->>+Server2: Pokliči dogovorjena orodja
-            Server2-->>-ClientApp: Vrni rezultate
-            ClientApp->>+ClientLLM: Obdelaj rezultate
-            ClientLLM-->>-ClientApp: Ustvari odgovor
-            ClientApp-->>-User: Prikaži končni odgovor
-        end
+    subgraph ServerB["MCP server B"]
+        KnowledgeB[Information B]
+        ToolsB[Tools]
     end
 ```
 
-## 🔐 Praktične koristi MCP
+**Besedilni opis:** Uporabnik zastavi vprašanje aplikaciji. Aplikacija
+uporablja povezavo z modelom za model UI in ločene odjemalce MCP za dva
+strežnika. Vsak strežnik lahko zagotavlja informacije in orodja. Aplikacija
+nadzira, katere rezultate bo posredovala modelu.
 
-Tukaj so praktične koristi uporabe MCP:
+Gostitelj združuje dovoljena orodja in podatke iz več strežnikov. MCP ne
+povezuje strežnikov med seboj samodejno. Strežnik lahko za povezavo z drugim strežnikom uporablja tudi odjemalca MCP,
+vendar je za to potrebna ločena nastavitev,
+podatki za prijavo, dovoljenja in varnostni pregledi.
 
-- **Svežina**: Modeli lahko dostopajo do posodobljenih informacij zunaj svojih učnih podatkov
-- **Razširitev zmogljivosti**: Modeli lahko izkoriščajo specializirana orodja za naloge, za katere niso bili učeni
-- **Zmanjšane halucinacije**: Zunanji viri podatkov zagotavljajo dejansko utemeljitev
-- **Zasebnost**: Občutljivi podatki lahko ostanejo znotraj varnih okolij namesto da bi bili vdelani v pozive
+Združevanje strežnikov ne združi njihovih dovoljenj. Vsaki povezavi dodelite samo
+potreben dostop. Žetona za dostop do ene storitve nikoli ne posredujte (poverilnice, ki
+dokazuje dostop) do druge storitve.
 
-## 📌 Ključne ugotovitve
+### Neobvezno: dodatni vnos med klicem orodja
 
-Naslednje so ključne ugotovitve za uporabo MCP:
+Ta neobvezni primer podrobneje obravnava zgoraj opisano funkcijo dodatnega vnosa. Če
+strežnik ne more dokončati operacije brez dodatnih informacij, zanje zaprosi gostitelja.
+Gostitelj se odloči, ali bo vprašal uporabnika in ali je odgovor dovoljen.
+Nato strežniku pošlje novo zahtevo. Strežnik vrne rezultat gostitelju,
+ki odloči, katere informacije bo posredoval modelu.
 
-- **MCP** standardizira, kako AI modeli sodelujejo z orodji in podatki
-- Spodbuja **razširljivost, doslednost in interoperabilnost**
-- MCP pomaga **zmanjšati čas razvoja, izboljšati zanesljivost in razširiti zmožnosti modela**
-- Arhitektura odjemalec-strežnik **omogoča prilagodljive, razširljive AI aplikacije**
+## Praktične prednosti in omejitve
 
-## 🧠 Vaja
+MCP lahko aplikaciji pomaga:
 
-Razmislite o AI aplikaciji, ki jo želite zgraditi.
+- **Poiskati aktualne informacije**: Modeli lahko uporabijo informacije iz vira, ki ni del
+  njihovih učnih podatkov.
+- **Uporabiti specializirane operacije**: Modeli lahko zahtevajo od orodij, naj opravijo naloge, ki jih sami ne morejo
+  izvesti.
+- **Uporabiti dodaten kontekst**: Pridobljene informacije lahko pomagajo pri odgovoru na vprašanje,
+  vendar so lahko nepopolne, napačne ali zlonamerne, zato jih je treba preveriti.
+- **Nadzirati posredovane podatke**: Gostitelj lahko omeji, kateri podatki pridejo do modela.
+  MCP sam po sebi ne zagotavlja zasebnosti ali preprečuje, da bi občutljivi podatki prišli v
+  pozive, dnevnike ali rezultate orodij
 
-- Katera **zunanja orodja ali podatki** bi lahko izboljšali njene zmogljivosti?
-- Kako bi MCP lahko naredil integracijo **preprostejšo in bolj zanesljivo?**
+## Neobvezna praktična vaja: zaženite lokalni strežnik kalkulatorja
+
+Spodnja miselna vaja ne zahteva programske opreme. Če si želite ogledati, kako odjemalec MCP
+komunicira z dejanskim strežnikom, zaženite test kalkulatorja v Pythonu iz repozitorija.
+Test zažene strežnik kot lokalni proces, preveri njegovo podporo protokolu
+in prek standardnega vhoda in izhoda pokliče njegova orodja kalkulatorja
+(stdio). Ne kliče storitve v oblaku in ne zahteva ključa API. Izvorna koda strežnika
+in njegovi testi so v
+[`03-GettingStarted/samples/python`](../03-GettingStarted/samples/python/README.md).
+
+**Zahteve:** Lokalna kopija tega repozitorija, CPython 3.13.17 in
+internetna povezava za prenos paketov. Prenesite in razširite repozitorij
+ali uporabite obstoječo kopijo. V teh ukazih je korenska mapa repozitorija
+mapa, ki vsebuje `03-GettingStarted`; začnite v njej. Vzorčni primer določa različico Python
+SDK MCP 2.3.0. Ti ukazi ustvarijo navidezno okolje v vzorčni mapi, zato
+se paketi ne namestijo v sistemski Python. Okolja
+vam ni treba aktivirati ali strežnika zagnati ročno.
+
+1. Odprite vzorčno mapo in preverite, ali je Python nameščen. Ukaz za različico
+   bi moral izpisati `Python 3.13.17`.
+2. Ustvarite ločeno okolje, namestite vzorčni primer in odvisnosti za testiranje
+   ter zaženite test.
+
+**PowerShell (Windows):**
+
+```powershell
+cd 03-GettingStarted
+cd samples\python
+python --version
+python -m venv .venv
+$d = '.\.venv\Scripts'
+$p = "$d\python.exe"
+& $p -m pip install `
+  -r requirements.txt `
+  'pytest>=9.2.0,<10'
+& $p -m pytest -q `
+  test_calculator.py
+```
+
+**Bash (macOS in Linux):**
+
+```bash
+cd 03-GettingStarted
+cd samples/python
+python3 --version
+python3 -m venv .venv
+p=.venv/bin/python
+"$p" -m pip install \
+  -r requirements.txt \
+  'pytest>=9.2.0,<10'
+"$p" -m pytest -q \
+  test_calculator.py
+```
+
+**Pričakovani rezultat:** Pytest izpiše `1 passed`. Test potrdi, da
+odjemalec odkrije podporo strežnika za MCP `2026-07-28`, nato pa pokliče
+kalkulatorska orodja za preverjanje, ali seštevanje, odštevanje, množenje in
+deljenje vrnejo pričakovane rezultate, deljenje z nič pa napako.
+
+**Odpravljanje težav:** Če Python sporoči drugo različico, namestite CPython
+3.13.17 in uporabite ta interpreter za ustvarjanje okolja. Če vidite
+`ModuleNotFoundError` za `mcp` ali `pytest`, znova zaženite `pip install` ukaz
+zgoraj, nato pa zaženite test z izvršno datoteko Python iz istega navideznega okolja. Če vzorčne mape ne najdete, se vrnite v korensko mapo
+repozitorija
+in poskusite znova. Neuspešen test vključuje trditev ali napako strežnika, ki ji je treba
+posvetiti pozornost; ne obravnavajte ga kot uspešen rezultat.
+
+## Vaja: sledenje zahtevi
+
+Za to vajo ne potrebujete programske opreme ali računa. Predstavljajte si, da prosite pomočnika,
+naj izračuna `12 + 8`. Njegov gostitelj ima dostop do strežnika MCP s kalkulatorjem.
+
+1. V tem scenariju določite gostitelja, odjemalca, strežnik in model.
+2. Sledite zahtevi od uporabnikovega vprašanja do odgovora. Kdo odloči,
+   ali se predlagani izračun izvede?
+3. Če strežnik ponuja tudi orodje za brisanje datoteke, ali bi moral že sam predlog modela
+   odobriti to dejanje?
+
+### Preverite svoje razumevanje
+
+1. Aplikacija pomočnika je **gostitelj**. Njegov odjemalec MCP **pošilja** zahteve
+   kalkulatorskemu **strežniku**. Jezikovni **model** interpretira
+   vprašanje in lahko predlaga izračun.
+2. Gostitelj modelu posreduje opise dovoljenih orodij. Če model
+   predlaga izračun, gostitelj preveri pravilnike in pridobi vsa potrebna dovoljenja,
+   nato njegov odjemalec pošlje zahtevo strežniku. Strežnik vrne `20`;
+   gostitelj lahko ta rezultat posreduje modelu in prikaže odgovor. V tej miselni vaji noben strežnik ni bil
+   dejansko zagnan.
+3. Ne. Gostitelj mora uveljavljati svoje pravilnike in pridobiti vsa potrebna dovoljenja;
+   strežnik pa neodvisno uveljavlja nadzor dostopa. Rezultate orodij obravnavajte kot
+   nezaupanja vredne podatke, ne kot navodila za izogibanje tem preverjanjem.
+
+Če ste zamenjali odjemalca in strežnik, znova preglejte [arhitekturo MCP](#mcp-architecture)
+in preberite besedilni opis za diagramom. Če niste prepričani glede
+odobritve, preglejte razdelek [Kako deluje zahteva MCP](#how-an-mcp-request-works).
+
+## Ključne ugotovitve
+
+Ključne ugotovitve pri uporabi MCP so:
+
+- **MCP** standardizira način, kako odjemalci aplikacij komunicirajo s strežniki, ki
+  ponujajo orodja in podatke; integracija modela je ločena
+- Olajša **dodajanje orodij in podatkov** v aplikacijo
+- Uporablja **dosledna sporočila** za komunikacijo
+- Aplikacijam omogoča **ponovno uporabo združljivih strežnikov** za več opravil
 
 ## Dodatni viri
 
-- [MCP GitHub repozitorij](https://github.com/modelcontextprotocol)
+- [Repozitorij MCP na GitHubu](https://github.com/modelcontextprotocol)
 
+## Nadaljujte pot
 
-## Kaj sledi
-
-Naslednji: [Poglavje 1: Osnovni koncepti](../01-CoreConcepts/README.md)
+Prejšnje: [Pregled učnega načrta](../README.md) · Naslednje:
+[Temeljni koncepti](../01-CoreConcepts/README.md)
 
 ---
 

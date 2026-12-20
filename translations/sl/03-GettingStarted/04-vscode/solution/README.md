@@ -1,31 +1,73 @@
-# Zagon vzorca
+# Primer konfiguracije za VS Code
 
-Tu predpostavljamo, da že imate delujočo kodo strežnika. Prosim, poiščite strežnik iz enega izmed prejšnjih poglavij.
+Ta lekcija je namenjena [specifikaciji MCP z dne 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Nastavitev mcp.json
+Nastavite lokalni strežnik za Copilot v VS Code, nato primerjajte zastarelo
+obliko konfiguracije, ki jo upravlja urejevalnik.
 
-Tukaj je datoteka, ki jo uporabljate kot referenco, [mcp.json](../../../../../03-GettingStarted/04-vscode/solution/mcp.json).
+## Kaj se boste naučili
 
-Spremenite vnos strežnika po potrebi, da kaže absolutno pot do vašega strežnika, vključno s popolnim potrebnim ukazom za zagon.
+Dodajte strežnik stdio in preverite rezultat klica orodja.
 
-V zgornji primer datoteke videti vnos strežnika takole:
+## Predpogoji
 
-<details>
-<summary>node.js</summary>
-```json
-"hello-mcp": {
-    "command": "node",
-    "args": [
-        "build/index.js"
-    ]
-}
+Uporabljajte VS Code s Copilotom in [prvim strežnikom TypeScript](../../01-first-server/solution/typescript/README.md)
+v celotnem klonu repozitorija.
+
+## Trenutna nastavitev Copilota
+
+Zgradite [prvi strežnik TypeScript](../../01-first-server/solution/typescript/README.md).
+V seji Copilota zaženite **MCP: Add Server**, izberite **Command (stdio)**,
+in vnesite `node` ter nato še absolutno pot do zgrajenega `build/index.js`.
+Poimenujte ga `hello-mcp` in izberite **Global** > **Copilot Global**. Prosite Copilot
+naj uporabi svoje `add` orodje in preverite rezultat. Celoten postopek si oglejte v [lekciji](../README.md)
+za celotna navodila.
+
+## Primer zastarele konfiguracije
+
+Spodnja konfiguracija je starejši primer, ki ga upravlja urejevalnik, za opuščeni
+Local harness. Ustrezne vnose je mogoče posredovati Copilotu, vendar vnosa za poziv, specifičnega za Local, v primeru .NET ni mogoče posredovati. Oglejte si
+sklic na konfiguracijo
+[preden jo znova uporabite.](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+Zastareli mcp.json, ki ga upravlja urejevalnik
+
+### Tukaj je datoteka za referenco,
+
+mcp.json [. Kopirajte jo v](../../../../../03-GettingStarted/04-vscode/solution/mcp.json)mapo v delovnem prostoru, ki ga odprete v VS Code. `.vscode` Po potrebi spremenite vnos strežnika, da kaže na vaš strežnik, vključno s celotnim ukazom za njegov zagon. Uporabite absolutno pot ali
+
+: relativna pot, kot je `${workspaceFolder}`deluje samo, če je odprti delovni prostor mapa samega strežnika. `build/index.js` V zgoraj navedeni vzorčni datoteki je vnos strežnika videti takole. Predpostavlja, da ste ta repozitorij odprli kot delovni prostor, in zažene strežnik TypeScript iz
+
+01-first-server [, zato najprej zgradite ta strežnik:](../../../../../03-GettingStarted/01-first-server/solution/typescript)node.js
+
+```bash
+cd 03-GettingStarted/01-first-server/solution/typescript
+npm install
+npm run build
 ```
-</details>
 
 <details>
 <summary>.NET</summary>
 
-Morda boste morali vnesti korenski imenik GitHub repozitorija, ki ga lahko dobite z ukazom `git rev-parse --show-toplevel`.
+```json
+{
+    "servers": {
+        "hello-mcp": {
+            "type": "stdio",
+            "command": "node",
+            "args": [
+                "${workspaceFolder}/03-GettingStarted/01-first-server/solution/typescript/build/index.js"
+            ]
+        }
+    }
+}
+```
+
+</details>
+
+<details>
+<summary>Morda boste morali vnesti korensko mapo repozitorija GitHub, ki jo lahko pridobite z ukazom</summary>
+
+Vnos node.js ustreza zagonu `git rev-parse --show-toplevel`.
 
 ```jsonc
 {
@@ -52,25 +94,45 @@ Morda boste morali vnesti korenski imenik GitHub repozitorija, ki ga lahko dobit
 
 </details>
 
-To ustreza izvajanju ukaza kot je: `node build/index.js`.
+. Vnos .NET deluje tudi z `node <repository-root>/03-GettingStarted/01-first-server/solution/typescript/build/index.js`namesto `${workspaceFolder}` če ste repozitorij odprli kot delovni prostor. `${input:repository-root}` Ta vnos strežnika prilagodite mestu, kjer je datoteka strežnika, oziroma temu, kar je potrebno za zagon strežnika glede na izbrano izvajalno okolje in lokacijo strežnika.
 
-- Spremenite ta vnos strežnika glede na to, kje se nahaja vaša datoteka strežnika ali glede na to, kaj je potrebno za zagon strežnika, odvisno od izbranega runtime in lokacije strežnika.
+- Uporaba funkcij zastarelega strežnika
 
-## Uporaba funkcij strežnika
+## Kliknite ikono
 
-- Kliknite ikono `play`, ko ste dodali *mcp.json* v mapo *./vscode*,
+- ko dodate `play` mcp.json *v mapo* vscode, *.Opazujte, kako se spremeni ikona orodij, kar pomeni, da je na voljo več orodij. Ikona orodij je tik nad poljem za klepet v GitHub Copilotu.* Zagon orodja v zastarelem vmesniku
 
-    Opazite, da se ikona orodij spremeni in poveča število razpoložljivih orodij. Ikona orodij je locirana tik nad poljem za klepet v GitHub Copilotu.
+    V okno za klepet vnesite poziv, ki ustreza opisu vašega orodja. Če želite na primer sprožiti orodje
 
-## Zaženite orodje
+## vnesite nekaj takega kot »prištej 3 k 20«.
 
-- V svoj klepet vpišite poziv, ki se ujema z opisom vašega orodja. Na primer, da sprožite orodje `add`, vpišite nekaj takega kot "add 3 to 20".
+- Nad poljem za vnos besedila klepeta bi se moralo prikazati orodje, ki ga lahko izberete in zaženete, kot je prikazano tukaj: `add` Prejšnji vmesnik za klepet, ki zahteva odobritev zagona orodja za seštevanje.
 
-    Nad poljem za vnos besedila v klepet bi morali videti predstavitev orodja, ki vas poziva, da ga izberete za zagon, kot na tem prikazu:
+    Če izberete orodje, bi moral biti rezultat število »23«, če je bil vaš poziv tak, kot smo omenili prej.
 
-    ![VS Code indicating it wanting to run a tool](../../../../../translated_images/sl/vscode-agent.d5a0e0b897331060.webp)
+    ![Odpravljanje težav](../../../../../translated_images/sl/vscode-agent.d5a0e0b897331060.webp)
 
-    Izbira orodja bi morala pokazati numerični rezultat "23", če je vaš poziv bil kot prej omenjen.
+    Če Copilot ne more zagnati strežnika, preverite, ali je bil strežnik zgrajen in ali
+
+## konfigurirana absolutna pot kaže na
+
+Preverite svoje razumevanje
+Na kaj se nanaša `build/index.js`.
+
+## v primeru konfiguracije, ki jo upravlja urejevalnik? To je
+
+mapa, ki ste jo odprli v VS Code, zato mora biti pot do strežnika relativna na to `${workspaceFolder}` mapo. Izvorna konfiguracija Copilota uporablja drugačno obliko.
+Povzetek
+Trenutna nastavitev Copilota in zastarela konfiguracija, ki jo upravlja urejevalnik, za registracijo strežnika uporabljata različni
+
+## obliki.
+
+Kaj sledi
+Nadaljujte z
+
+## transportom stdio.
+
+transportom stdio [stdio transport](../../05-stdio-server/README.md).
 
 ---
 

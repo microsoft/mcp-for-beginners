@@ -1,113 +1,120 @@
 # Postavljanje MCP poslužitelja
 
-> [!NOTE]
-> Primjeri konfiguracija koji koriste `/sse` krajnu točku ciljaju na naslijeđeni HTTP+SSE
-> transport. MCP `2026-07-28` udaljeni poslužitelji koriste Streamable HTTP, obično na
-> poslužitelju definiranoj krajnjoj točki poput `/mcp`.
+Ova lekcija odnosi se na [specifikaciju MCP-a 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Postavljanje vašeg MCP poslužitelja omogućuje drugima pristup njegovim alatima i resursima izvan vaše lokalne okoline. Postoji nekoliko strategija postavljanja koje treba razmotriti, ovisno o vašim zahtjevima za skalabilnost, pouzdanost i jednostavnost upravljanja. U nastavku ćete pronaći smjernice za postavljanje MCP poslužitelja lokalno, u kontejnerima i u oblaku.
+**Razina:** Srednja. **Procijenjeno trajanje:** 60–120 minuta, ne uključujući postavljanje
+i dodjelu resursa. **Preduvjet:** [Testiranje](../08-testing/README.md) i
+sigurnosna faza opisana u [putu učenja](../README.md#your-learning-path).
 
-## Pregled
+**Putovanje:** [Prethodno: Testiranje](../08-testing/README.md) |
+[Sljedeće: Praktična implementacija](../../04-PracticalImplementation/README.md).
 
-Ova lekcija obuhvaća kako postaviti vašu MCP Server aplikaciju.
+Zapakirajte aktualni MCP poslužitelj prije odabira platforme za hosting. Sam paket
+nadogradnja nije dovoljna: implementirani klijenti moraju koristiti suvremeno otkrivanje i
+slati metapodatke zahtjeva i HTTP zaglavlja za usmjeravanje pri svakom pozivu.
 
 ## Ciljevi učenja
 
-Na kraju ove lekcije moći ćete:
+- Odaberite između lokalnog podprocesa i mrežne usluge.
+- Zapakirajte aktualni poslužitelj pohranjen u repozitoriju u spremnik.
+- Utvrdite koje su kontrole autorizacije i mreže potrebne prije implementacije u oblaku.
 
-- Procijeniti različite pristupe postavljanju.
-- Postaviti vašu aplikaciju.
+## Lokalni podprocesi
 
-## Lokalni razvoj i postavljanje
+stdio domaćin sam pokreće poslužitelj. Izradite
+[poslužitelj najprije u TypeScriptu](../01-first-server/solution/typescript/README.md)
+pomoću Node.js 26.14.0 LTS:
+Pokrenite ove naredbe iz `03-GettingStarted/01-first-server/solution/typescript`:
 
-Ako je vaš poslužitelj namijenjen za korištenje na korisničkom računalu, možete slijediti sljedeće korake:
+```sh
+npm ci
+npm run build
+```
 
-1. **Preuzmite poslužitelj**. Ako niste vi napisali poslužitelj, prvo ga preuzmite na svoje računalo.
-1. **Pokrenite poslužiteljski proces**: Pokrenite vašu MCP server aplikaciju
+Konfigurirajte host da pokrene `node` s apsolutnom putanjom do `build/index.js`.
+Upotrijebite host koji podržava `2026-07-28`; prilagođeni klijenti moraju se vezati uz tu reviziju.
+Nemojte ispisivati dijagnostičke poruke pri pokretanju na stdout.
 
-Za SSE (nije potrebno za stdio tip poslužitelja)
+## Lokalni HTTP spremnici
 
-1. **Konfigurirajte mrežu**: Osigurajte da je poslužitelj dostupan na očekivanom portu
-1. **Povežite klijente**: Koristite lokalne veze poput `http://localhost:3000`
+Upotrijebite u repozitorij pohranjeni [Java kalkulator](../samples/java/calculator/README.md),
+koji implementira moderni MCP, a ne nepovezani naslijeđeni poslužitelj za vremenske uvjete.
+Njegov Dockerfile temelji se na Javi 25 i Mavenu 3.9.16.
 
-## Postavljanje u oblaku
+Iz `03-GettingStarted/samples/java/calculator`, pokrenite:
 
-MCP poslužitelji mogu se postaviti na raznim platformama u oblaku:
+```sh
+docker build -t mcp-calculator .
+docker run --rm -p 127.0.0.1:8080:8080 mcp-calculator --server.address=0.0.0.0
+```
 
-- **Bez poslužitelja (Serverless) funkcije**: Postavite lagane MCP poslužitelje kao bezposlužiteljske funkcije
-- **Usluge kontejnera**: Koristite usluge poput Azure Container Apps, AWS ECS ili Google Cloud Run
-- **Kubernetes**: Postavite i upravljajte MCP poslužiteljima u Kubernetes klasterima za visoku dostupnost
+Nadjačavanje adrese omogućuje usluzi primanje prometa **unutar spremnika**.
+Priključak hosta ostaje dostupan samo preko loopbacka. Nemojte promijeniti vezivanje priključka hosta u
+`0.0.0.0` niti ga izložiti internetu: ovaj lokalni kalkulator nije
+autentificirana udaljena usluga.
 
-### Primjer: Azure Container Apps
+Connect Inspector 2.18.0:
 
-Azure Container Apps podržava postavljanje MCP poslužitelja. Još je u razvoju i trenutno podržava SSE poslužitelje.
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --method tools/list
+```
 
-Evo kako to možete učiniti:
+Moderni Streamable HTTP koristi samostalne POST zahtjeve, a ne `/sse`,
+`initialize`, ID-jeve sesije ili zaseban GET tok obavijesti. SDK
+postavlja `MCP-Protocol-Version`, `Mcp-Method`, a za imenovane operacije,
+`Mcp-Name`, u skladu s tijelom JSON-RPC-a.
 
-1. Klonirajte repozitorij:
+## Implementacija u oblaku
 
-  ```sh
-  git clone https://github.com/anthonychu/azure-container-apps-mcp-sample.git
-  ```
+Usluge kontejnera, Kubernetes i prikladne platforme bez poslužitelja mogu pokretati
+isti protokol. Prije izlaganja ovog lokalnog primjera implementirajte i provjerite:
 
-1. Pokrenite ga lokalno za testiranje:
+1. HTTPS i autorizacija u skladu s
+   [trenutačnim zahtjevima za autorizaciju](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
+1. Točna pravila za pouzdane vrijednosti Host i Origin za krajnju točku u produkciji.
+1. Pohrana tajni, provjera publike tokena i autorizacija pri svakoj operaciji.
+1. Ograničenja zahtjeva, otkazivanje, vremenska ograničenja, provjere ispravnosti te zapisivanje u stderr ili telemetriju.
+1. Zajednička trajna pohrana za izričite ručke aplikacije kada je to potrebno, uz
+   vezivanje uz pozivatelja, rok valjanosti i autorizaciju za svaku operaciju.
 
-  ```sh
-  uv venv
-  uv sync
+Nemojte koristiti sesije protokola kao identitet ili za autorizaciju. Konfigurirajte
+klijenta za implementirani `/mcp` krajnju točku i provjerite otkrivanje, svaki izloženi
+alat, odbijanje zaglavlja za usmjeravanje i pogrešku za nepodržanu verziju `-32022`.
 
-  # linux/macOS
-  export API_KEYS=<AN_API_KEY>
-  # windows
-  set API_KEYS=<AN_API_KEY>
+**Ograničenja provjere:** lokalni testovi Java protokola izvode se bez resursa u oblaku.
+Izrada Docker slike, uspostava platforme, javni ulazni promet i aktivna autorizacija u oblaku
+i dalje se moraju provjeriti u vašem okruženju.
+Ova vježba ne uključuje implementaciju u oblak ni stvaranje resursa koji se naplaćuju.
 
-  uv run fastapi dev main.py
-  ```
+## Rješavanje problema
 
-1. Za lokalno testiranje, stvorite datoteku *mcp.json* u direktoriju *.vscode* i dodajte sljedeći sadržaj:
+Ako se lokalni kontejner ne može pokrenuti, provjerite Dockerov izlaz i je li port
+8080 već zauzet. Ako se Inspector ne može povezati, provjerite je li kontejner
+pokrenut i je li port glavnog računala vezan uz loopback sučelje.
 
-  ```json
-  {
-      "inputs": [
-          {
-              "type": "promptString",
-              "id": "weather-api-key",
-              "description": "Weather API Key",
-              "password": true
-          }
-      ],
-      "servers": {
-          "weather-sse": {
-              "type": "sse",
-              "url": "http://localhost:8000/sse",
-              "headers": {
-                  "x-api-key": "${input:weather-api-key}"
-              }
-          }
-      }
-  }
-  ```
+## Provjerite svoje razumijevanje
 
-  Nakon što se SSE poslužitelj pokrene, možete kliknuti ikonu za pokretanje u JSON datoteci, sada biste trebali vidjeti alate na poslužitelju koje prepoznaje GitHub Copilot, pogledajte ikonu alata.
+1. Zašto primjer kontejnera povezuje port glavnog računala s `127.0.0.1`?
+2. Je li sesija protokola MCP mehanizam za autentifikaciju?
 
-1. Za postavljanje, pokrenite sljedeću naredbu:
+Vezivanje na loopback sučelje ograničava pristup s drugih hostova. Protokolne sesije nisu
+mehanizam za autentifikaciju; umjesto toga primijenite autorizaciju na svaku operaciju.
 
-  ```sh
-  az containerapp up -g <RESOURCE_GROUP_NAME> -n weather-mcp --environment mcp -l westus --env-vars API_KEYS=<AN_API_KEY> --source .
-  ```
+## Sažetak
 
-Eto, postavite ga lokalno, postavite ga u Azure slijedeći ove korake.
+Pokrenite lokalne poslužitelje uz ograničenu izloženost i provjerite transportne i autorizacijske
+kontrole prije postavljanja poslužitelja za udaljeni pristup.
 
 ## Dodatni resursi
 
-- [Azure Functions + MCP](https://learn.microsoft.com/en-us/samples/azure-samples/remote-mcp-functions-dotnet/remote-mcp-functions-dotnet/)
-- [Članak o Azure Container Apps](https://techcommunity.microsoft.com/blog/appsonazureblog/host-remote-mcp-servers-in-azure-container-apps/4403550)
-- [Azure Container Apps MCP repozitorij](https://github.com/anthonychu/azure-container-apps-mcp-sample)
-
+- [Pregled Azure Container Apps](https://learn.microsoft.com/azure/container-apps/overview)
+- [Zahtjevi za MCP transport](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [Najbolje sigurnosne prakse za MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
 
 ## Što slijedi
 
-- Sljedeće: [Napredne teme o poslužiteljima](../10-advanced/README.md)
+Prijeđite na [praktičnu implementaciju](../../04-PracticalImplementation/README.md).
+Za dodatno produbljivanje znanja istražite [napredne teme o poslužiteljima](../10-advanced/README.md).
 
 ---
 

@@ -1,850 +1,314 @@
 # Skupnost in prispevki
 
-[![Kako prispevati k MCP: orodja, dokumentacija, koda in več](../../../translated_images/sl/07.1179f6de46ff196e.webp)](https://youtu.be/v1pvCYAWpRE)
+Ta lekcija se osredotoča na [specifikacijo MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-_(Kliknite zgornjo sliko za ogled posnetka tega predavanja)_
+**Stopnja:** Srednja. **Ocenjeni čas:** 20–40 minut, brez časa za pripravo.
+Neobvezna [praktična vaja s CSV-jem](samples/python/README.md) traja približno
+45–90 minut, brez časa za pripravo.
+
+**Preden začnete:** Dokončajte [Napredne teme modula 05](../05-AdvancedTopics/README.md),
+ali po potrebi preglejte njegove lekcije. Vedeti morate, kako odjemalec MCP pokliče orodje
+strežnika in znati brati funkcije Python in JSON. Za
+neobvezno vajo potrebujete tudi terminal in Python; vzorčna datoteka README
+vsebuje navodila za nastavitev.
+
+[![Kako prispevati k MCP: orodja, dokumentacija, koda in še več](../../../translated_images/sl/07.1179f6de46ff196e.webp)](https://youtu.be/v1pvCYAWpRE)
+
+Izberite sliko za ogled lekcije. Spodnji vir z različico uporabite, kadar
+videoposnetek prikazuje starejšo sintakso SDK-ja ali postopke prispevanja.
 
 ## Pregled
 
-To predavanje se osredotoča na to, kako se vključiti v MCP skupnost, prispevati k MCP ekosistemu in slediti najboljšim praksam za sodelovalni razvoj. Razumevanje, kako sodelovati v odprtokodnih MCP projektih, je ključnega pomena za tiste, ki želijo oblikovati prihodnost te tehnologije.
+Prispevajte k protokolu Model Context Protocol (MCP) z dokumentacijo, prijavami težav
+, popravki kompleta za razvoj programske opreme (SDK) ter neodvisno vzdrževanimi
+strežniki. Ta lekcija združuje smernice skupnosti z orodjem, ki ga je mogoče zagnati, za
+vrednosti, ločene z vejicami (CSV), besedilni format za tabelarične podatke.
 
-## Cilji učenja
+SDK je knjižnica, ki vam pomaga implementirati protokol. Primer uporablja
+Python SDK `mcp==2.3.0` in CPython `3.13.17`. Njegova različica paketa in
+revizija protokola sta različna identifikatorja.
 
-Do konca tega predavanja boste lahko:
+## Učni cilji
 
-- Razumeli strukturo MCP skupnosti in ekosistema
-- Učinkovito sodelovali v MCP forumih in razpravah v skupnosti
-- Prispevali k odprtokodnim MCP repozitorijem
-- Ustvarjali in delili prilagojena MCP orodja in strežnike
-- Sledili najboljšim praksam za razvoj in sodelovanje pri MCP
-- Odkrijete vire in okvire skupnosti za razvoj MCP
+Ob koncu te lekcije boste znali:
 
-## MCP Skupnostni ekosistem
+- Poiščite ustrezno skupnost MCP in kanal za prispevke.
+- Razlikujte med spremembami specifikacije ter prispevki za SDK in strežnike.
+- Zaženite in raziščite orodje MCP po meri.
+- Pripravite osredotočen prispevek z dokazi, ki jih je mogoče ponoviti.
+- Pojasnite, kako deliti strežnik, ne da bi si izmišljali API za pakete na ravni protokola.
 
-MCP ekosistem sestavljajo različne komponente in udeleženci, ki skupaj delajo na napredovanju protokola.
+## Ekosistem skupnosti MCP
 
-### Ključne sestavine skupnosti
+Vzdrževalci protokola, vzdrževalci SDK-jev, avtorji strežnikov, ponudniki integracij,
+in uporabniki prispevajo v različnih repozitorijih. Začnite z vodnikom za prispevke v projektu
+namesto da bi predpostavljali, da povsod velja en sam postopek.
+Ena **prijava težave** opisuje težavo ali predlog; **zahtevek za združitev (PR)** predlaga
+določeno spremembo, ki jo lahko drugi pregledajo. Strežnik izpostavlja operacije, imenovane
+**orodja**, odjemalec pa zahteva te operacije v imenu svojega gostitelja.
 
-1. **Vzdrževalci jedra protokola**: uradna [Model Context Protocol GitHub organizacija](https://github.com/modelcontextprotocol) vzdržuje jedrne MCP specifikacije in referenčne implementacije
-2. **Razvijalci orodij**: posamezniki in ekipe, ki ustvarjajo MCP orodja in strežnike
-3. **Ponudniki integracij**: podjetja, ki integrirajo MCP v svoje izdelke in storitve
-4. **Končni uporabniki**: razvijalci in organizacije, ki uporabljajo MCP v svojih aplikacijah
-5. **Prispevkarji**: člani skupnosti, ki prispevajo kodo, dokumentacijo ali druge vire
+### Uradni kanali in viri
 
-### Viri skupnosti
+- [Organizacija MCP na GitHubu](https://github.com/modelcontextprotocol)
+- [Dokumentacija MCP](https://modelcontextprotocol.io/)
+- [Specifikacija MCP](https://modelcontextprotocol.io/specification/2026-07-28/)
+- [Komunikacijski kanali MCP](https://modelcontextprotocol.io/community/communication)
+- [Delovne in interesne skupine](https://modelcontextprotocol.io/community/working-interest-groups)
+- [Referenčni strežniki](https://github.com/modelcontextprotocol/servers)
+- [Pregled uradnih SDK-jev](https://modelcontextprotocol.io/docs/sdk)
+- [Register MCP](https://modelcontextprotocol.io/registry/about)
 
-#### Uradni kanali
+### Viri za skupnost
 
-- [MCP GitHub organizacija](https://github.com/modelcontextprotocol)
-- [MCP dokumentacija](https://modelcontextprotocol.io/)
-- [MCP specifikacija](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [GitHub razprave](https://github.com/orgs/modelcontextprotocol/discussions)
-- [MCP primeri in repozitorij strežnikov](https://github.com/modelcontextprotocol/servers)
-
-#### Viri, ki jih vodi skupnost
-
-- [MCP odjemalci](https://modelcontextprotocol.io/clients) - seznam odjemalcev, ki podpirajo MCP integracije
-- [Skupnostni MCP strežniki](https://github.com/modelcontextprotocol/servers?tab=readme-ov-file#-community-servers) - rastoči seznam skupnostno razvijanih MCP strežnikov
-- [Odlični MCP strežniki](https://github.com/wong2/awesome-mcp-servers) - kuriran seznam MCP strežnikov
-- [PulseMCP](https://www.pulsemcp.com/) - skupnostni center in bilten za odkrivanje MCP virov
-- [Remote OpenClaw](https://www.remoteopenclaw.com/) - brezplačen iskalni imenik MCP strežnikov, agentnih spretnosti in vtičnikov
-- [Discord strežnik](https://discord.gg/jHEGxQu2a5) - povezava z MCP razvijalci
-- SDK implementacije po jezikih
-- Blog objave in vodiči
+Imeniki, ki jih vzdržuje skupnost, kot sta
+[Awesome MCP Servers](https://github.com/wong2/awesome-mcp-servers) in
+[PulseMCP](https://www.pulsemcp.com/) vam pomagajo odkrivati projekte. Niso
+dokaz, da je strežnik varen, vzdrževan ali združljiv z vašim gostiteljem.
+Preglejte njegovo izvorno kodo, zgodovino izdaj, zahtevana dovoljenja in dokaze o testiranju.
+Na uradni komunikacijski strani poiščite aktualne kanale za razpravo
+namesto da se zanašate na nepreverjeno povabilo ali oznako.
 
 ## Prispevanje k MCP
 
-### Vrste prispevkov
-
-MCP ekosistem sprejema različne vrste prispevkov:
-
-1. **Prispevki kode**:
-   - Izboljšave jedrnega protokola
-   - Popravki napak
-   - Implementacije orodij in strežnikov
-   - Knjižnice za odjemalce/strežnike v različnih jezikih
-
-2. **Dokumentacija**:
-   - Izboljševanje obstoječe dokumentacije
-   - Ustvarjanje vodičev in navodil
-   - Prevajanje dokumentacije
-   - Ustvarjanje primerov in vzorčnih aplikacij
-
-3. **Podpora skupnosti**:
-   - Odgovarjanje na vprašanja na forumih in razpravah
-   - Testiranje in poročanje o težavah
-   - Organizacija dogodkov skupnosti
-   - Mentorstvo novim prispevkarjem
-
-### Proces prispevka: jedrni protokol
-
-Za prispevanje k jedrnemu MCP protokolu ali uradnim implementacijam sledite načelom iz [uradnih smernic za prispevanje](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/CONTRIBUTING.md):
-
-1. **Preprostost in minimalizem**: MCP specifikacija zahteva visok standard za dodajanje novih konceptov. Lažje je nekaj dodati kot odstraniti.
-
-2. **Konkretni pristop**: Spremembe specifikacije naj temeljijo na konkretnih implementacijskih izzivih, ne na teoretičnih idejah.
-
-3. **Faze predloga**:
-   - Določitev: Raziskovanje problema, preverjanje, da imajo tudi drugi uporabniki MCP podoben izziv
-   - Prototip: Izdelava primerne rešitve in prikaz njene praktične uporabe
-   - Pisanje: Na podlagi prototipa napisati predlog specifikacije
-
-### Nastavitev razvojnega okolja
-
-```bash
-# Razveji repozitorij
-git clone https://github.com/YOUR-USERNAME/modelcontextprotocol.git
-cd modelcontextprotocol
-
-# Namesti odvisnosti
-npm install
-
-# Za spremembe sheme, preveri in generiraj schema.json:
-npm run check:schema:ts
-npm run generate:schema
-
-# Za spremembe dokumentacije
-npm run check:docs
-npm run format
-
-# Lokalni predogled dokumentacije (izbirno):
-npm run serve:docs
-```
-
-### Primer: prispevek z odpravo napake
-
-```javascript
-// Izvorna koda z napako v typescript-sdk
-export function validateResource(resource: unknown): resource is MCPResource {
-  if (!resource || typeof resource !== 'object') {
-    return false;
-  }
-  
-  // Napaka: Manjkajoča validacija lastnosti
-  // Trenutna izvedba:
-  const hasName = 'name' in resource;
-  const hasSchema = 'schema' in resource;
-  
-  return hasName && hasSchema;
-}
-
-// Popravljena izvedba v prispevku
-export function validateResource(resource: unknown): resource is MCPResource {
-  if (!resource || typeof resource !== 'object') {
-    return false;
-  }
-  
-  // Izboljšana validacija
-  const hasName = 'name' in resource && typeof (resource as MCPResource).name === 'string';
-  const hasSchema = 'schema' in resource && typeof (resource as MCPResource).schema === 'object';
-  const hasDescription = !('description' in resource) || typeof (resource as MCPResource).description === 'string';
-  
-  return hasName && hasSchema && hasDescription;
-}
-```
-
-### Primer: prispevek novega orodja v standardno knjižnico
-
-```python
-# Primer prispevka: Orodje za obdelavo CSV podatkov za knjižnico MCP standarda
-
-from mcp_tools import Tool, ToolRequest, ToolResponse, ToolExecutionException
-import pandas as pd
-import io
-import json
-from typing import Dict, Any, List, Optional
-
-class CsvProcessingTool(Tool):
-    """
-    Tool for processing and analyzing CSV data.
-    
-    This tool allows models to extract information from CSV files,
-    run basic analysis, and convert data between formats.
-    """
-    
-    def get_name(self):
-        return "csvProcessor"
-        
-    def get_description(self):
-        return "Processes and analyzes CSV data"
-    
-    def get_schema(self):
-        return {
-            "type": "object",
-            "properties": {
-                "csvData": {
-                    "type": "string", 
-                    "description": "CSV data as a string"
-                },
-                "csvUrl": {
-                    "type": "string",
-                    "description": "URL to a CSV file (alternative to csvData)"
-                },
-                "operation": {
-                    "type": "string",
-                    "enum": ["summary", "filter", "transform", "convert"],
-                    "description": "Operation to perform on the CSV data"
-                },
-                "filterColumn": {
-                    "type": "string",
-                    "description": "Column to filter by (for filter operation)"
-                },
-                "filterValue": {
-                    "type": "string",
-                    "description": "Value to filter for (for filter operation)"
-                },
-                "outputFormat": {
-                    "type": "string",
-                    "enum": ["json", "csv", "markdown"],
-                    "default": "json",
-                    "description": "Output format for the processed data"
-                }
-            },
-            "oneOf": [
-                {"required": ["csvData", "operation"]},
-                {"required": ["csvUrl", "operation"]}
-            ]
-        }
-    
-    async def execute_async(self, request: ToolRequest) -> ToolResponse:
-        try:
-            # Izvleci parametre
-            operation = request.parameters.get("operation")
-            output_format = request.parameters.get("outputFormat", "json")
-            
-            # Pridobi CSV podatke bodisi iz neposrednih podatkov ali URL
-            df = await self._get_dataframe(request)
-            
-            # Obdelaj na podlagi zahtevane operacije
-            result = {}
-            
-            if operation == "summary":
-                result = self._generate_summary(df)
-            elif operation == "filter":
-                column = request.parameters.get("filterColumn")
-                value = request.parameters.get("filterValue")
-                if not column:
-                    raise ToolExecutionException("filterColumn is required for filter operation")
-                result = self._filter_data(df, column, value)
-            elif operation == "transform":
-                result = self._transform_data(df, request.parameters)
-            elif operation == "convert":
-                result = self._convert_format(df, output_format)
-            else:
-                raise ToolExecutionException(f"Unknown operation: {operation}")
-            
-            return ToolResponse(result=result)
-        
-        except Exception as e:
-            raise ToolExecutionException(f"CSV processing failed: {str(e)}")
-    
-    async def _get_dataframe(self, request: ToolRequest) -> pd.DataFrame:
-        """Gets a pandas DataFrame from either CSV data or URL"""
-        if "csvData" in request.parameters:
-            csv_data = request.parameters.get("csvData")
-            return pd.read_csv(io.StringIO(csv_data))
-        elif "csvUrl" in request.parameters:
-            csv_url = request.parameters.get("csvUrl")
-            return pd.read_csv(csv_url)
-        else:
-            raise ToolExecutionException("Either csvData or csvUrl must be provided")
-    
-    def _generate_summary(self, df: pd.DataFrame) -> Dict[str, Any]:
-        """Generates a summary of the CSV data"""
-        return {
-            "columns": df.columns.tolist(),
-            "rowCount": len(df),
-            "columnCount": len(df.columns),
-            "numericColumns": df.select_dtypes(include=['number']).columns.tolist(),
-            "categoricalColumns": df.select_dtypes(include=['object']).columns.tolist(),
-            "sampleRows": json.loads(df.head(5).to_json(orient="records")),
-            "statistics": json.loads(df.describe().to_json())
-        }
-    
-    def _filter_data(self, df: pd.DataFrame, column: str, value: str) -> Dict[str, Any]:
-        """Filters the DataFrame by a column value"""
-        if column not in df.columns:
-            raise ToolExecutionException(f"Column '{column}' not found")
-            
-        filtered_df = df[df[column].astype(str).str.contains(value)]
-        
-        return {
-            "originalRowCount": len(df),
-            "filteredRowCount": len(filtered_df),
-            "data": json.loads(filtered_df.to_json(orient="records"))
-        }
-    
-    def _transform_data(self, df: pd.DataFrame, params: Dict[str, Any]) -> Dict[str, Any]:
-        """Transforms the data based on parameters"""
-        # Implementacija bi vključevala različne transformacije
-        return {
-            "status": "success",
-            "message": "Transformation applied"
-        }
-    
-    def _convert_format(self, df: pd.DataFrame, format: str) -> Dict[str, Any]:
-        """Converts the DataFrame to different formats"""
-        if format == "json":
-            return {
-                "data": json.loads(df.to_json(orient="records")),
-                "format": "json"
-            }
-        elif format == "csv":
-            return {
-                "data": df.to_csv(index=False),
-                "format": "csv"
-            }
-        elif format == "markdown":
-            return {
-                "data": df.to_markdown(),
-                "format": "markdown"
-            }
-        else:
-            raise ToolExecutionException(f"Unsupported output format: {format}")
-```
-
-### Smernice za prispevanje
-
-Za uspešno prispevanje k MCP projektom:
-
-1. **Začnite z majhnim**: Začnite z dokumentacijo, popravki napak ali manjšimi izboljšavami
-2. **Sledite slogovnemu vodniku**: Upoštevajte stil in konvencije kode projekta
-3. **Pišite teste**: Vključite enotne teste za svoje prispevke kode
-4. **Dokumentirajte svoje delo**: Dodajte jasno dokumentacijo za nove funkcije ali spremembe
-5. **Oddajte ciljno usmerjene Pull Request-e**: Ohranite Pull Request osredotočen na eno težavo ali funkcijo
-6. **Sodelujte pri povratnih informacijah**: Bodite odzivni na povratne informacije o vaših prispevkih
-
-### Primer delovnega procesa prispevka
-
-```bash
-# Klonirajte repozitorij
-git clone https://github.com/modelcontextprotocol/typescript-sdk.git
-cd typescript-sdk
-
-# Ustvarite novo vejo za svoj prispevek
-git checkout -b feature/my-contribution
-
-# Naredite svoje spremembe
-# ...
-
-# Zaženite teste, da zagotovite, da vaše spremembe ne pokvarijo obstoječe funkcionalnosti
-npm test
-
-# Potrdite svoje spremembe z opisnim sporočilom
-git commit -am "Fix validation in resource handler"
-
-# Potisnite svojo vejo v svoj fork
-git push origin feature/my-contribution
-
-# Ustvarite pull request iz svoje veje v glavni repozitorij
-# Nato se odzovite na povratne informacije in po potrebi iterirajte svoj PR
-```
-
-## Ustvarjanje in deljenje MCP strežnikov
-
-Eden najbolj dragocenih načinov prispevka k MCP ekosistemu je ustvarjanje in deljenje prilagojenih MCP strežnikov. Skupnost je že razvila na stotine strežnikov za različne storitve in primere uporabe.
-
-### Okviri za razvoj MCP strežnikov
-
-Na voljo je več ogrodij za poenostavitev razvoja MCP strežnikov:
-
-1. **Uradni SDK-ji** (preverite
-    [dokumentacijo SDK](https://modelcontextprotocol.io/docs/sdk) za vsak
-    SDK glede podprtih revizij protokola):
-   - [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
-   - [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
-   - [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
-   - [Go SDK](https://github.com/modelcontextprotocol/go-sdk)
-   - [Java SDK](https://github.com/modelcontextprotocol/java-sdk)
-   - [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk)
-   - [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk)
-   - [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk)
-
-2. **Okviri skupnosti**:
-   - [MCP-Framework](https://mcp-framework.com/) - gradnja MCP strežnikov s prefinjenostjo in hitrostjo v TypeScriptu
-   - [MCP deklarativni Java SDK](https://github.com/codeboyzhou/mcp-declarative-java-sdk) - anotacijsko vodeni MCP strežniki v Javi
-   - [Quarkus MCP Server SDK](https://github.com/quarkiverse/quarkus-mcp-server) - Java okvir za MCP strežnike
-   - [Next.js MCP strežnik predloga](https://github.com/vercel-labs/mcp-for-next.js) - začetni Next.js projekt za MCP strežnike
-
-### Razvijanje orodij za deljenje
-
-#### .NET primer: ustvarjanje paketa za deljenje orodij
-
-```csharp
-// Create a new .NET library project
-// dotnet new classlib -n McpFinanceTools
-
-using Microsoft.Mcp.Tools;
-using System.Threading.Tasks;
-using System.Net.Http;
-using System.Text.Json;
-
-namespace McpFinanceTools
-{
-    // Stock quote tool
-    public class StockQuoteTool : IMcpTool
-    {
-        private readonly HttpClient _httpClient;
-        
-        public StockQuoteTool(HttpClient httpClient = null)
-        {
-            _httpClient = httpClient ?? new HttpClient();
-        }
-        
-        public string Name => "stockQuote";
-        public string Description => "Gets current stock quotes for specified symbols";
-        
-        public object GetSchema()
-        {
-            return new {
-                type = "object",
-                properties = new {
-                    symbol = new { 
-                        type = "string",
-                        description = "Stock symbol (e.g., MSFT, AAPL)" 
-                    },
-                    includeHistory = new { 
-                        type = "boolean",
-                        description = "Whether to include historical data",
-                        default = false
-                    }
-                },
-                required = new[] { "symbol" }
-            };
-        }
-        
-        public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-        {
-            // Extract parameters
-            string symbol = request.Parameters.GetProperty("symbol").GetString();
-            bool includeHistory = false;
-            
-            if (request.Parameters.TryGetProperty("includeHistory", out var historyProp))
-            {
-                includeHistory = historyProp.GetBoolean();
-            }
-            
-            // Call external API (example)
-            var quoteResult = await GetStockQuoteAsync(symbol);
-            
-            // Add historical data if requested
-            if (includeHistory)
-            {
-                var historyData = await GetStockHistoryAsync(symbol);
-                quoteResult.Add("history", historyData);
-            }
-            
-            // Return formatted result
-            return new ToolResponse {
-                Result = JsonSerializer.SerializeToElement(quoteResult)
-            };
-        }
-        
-        private async Task<Dictionary<string, object>> GetStockQuoteAsync(string symbol)
-        {
-            // Implementation would call a real stock API
-            // This is a simplified example
-            return new Dictionary<string, object>
-            {
-                ["symbol"] = symbol,
-                ["price"] = 123.45,
-                ["change"] = 2.5,
-                ["percentChange"] = 1.2,
-                ["lastUpdated"] = DateTime.UtcNow
-            };
-        }
-        
-        private async Task<object> GetStockHistoryAsync(string symbol)
-        {
-            // Implementation would get historical data
-            // Simplified example
-            return new[]
-            {
-                new { date = DateTime.Now.AddDays(-7).Date, price = 120.25 },
-                new { date = DateTime.Now.AddDays(-6).Date, price = 122.50 },
-                new { date = DateTime.Now.AddDays(-5).Date, price = 121.75 }
-                // More historical data...
-            };
-        }
-    }
-}
-
-// Create package and publish to NuGet
-// dotnet pack -c Release
-// dotnet nuget push bin/Release/McpFinanceTools.1.0.0.nupkg -s https://api.nuget.org/v3/index.json -k YOUR_API_KEY
-```
-
-#### Java primer: ustvarjanje Maven paketa za orodja
-
-```java
-// pom.xml konfiguracija za deljiv paket orodij MCP
-<!-- 
-<project>
-    <groupId>com.example</groupId>
-    <artifactId>mcp-weather-tools</artifactId>
-    <version>1.0.0</version>
-    
-    <dependencies>
-        <dependency>
-            <groupId>com.mcp</groupId>
-            <artifactId>mcp-server</artifactId>
-            <version>1.0.0</version>
-        </dependency>
-    </dependencies>
-    
-    <distributionManagement>
-        <repository>
-            <id>github</id>
-            <name>GitHub Packages</name>
-            <url>https://maven.pkg.github.com/uporabniško_ime/mcp-weather-tools</url>
-        </repository>
-    </distributionManagement>
-</project>
--->
-
-package com.example.mcp.weather;
-
-import com.mcp.tools.Tool;
-import com.mcp.tools.ToolRequest;
-import com.mcp.tools.ToolResponse;
-import com.mcp.tools.ToolExecutionException;
-
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.net.URI;
-import java.util.HashMap;
-import java.util.Map;
-
-public class WeatherForecastTool implements Tool {
-    private final HttpClient httpClient;
-    private final String apiKey;
-    
-    public WeatherForecastTool(String apiKey) {
-        this.httpClient = HttpClient.newHttpClient();
-        this.apiKey = apiKey;
-    }
-    
-    @Override
-    public String getName() {
-        return "weatherForecast";
-    }
-    
-    @Override
-    public String getDescription() {
-        return "Gets weather forecast for a specified location";
-    }
-    
-    @Override
-    public Object getSchema() {
-        Map<String, Object> schema = new HashMap<>();
-        // Definicija sheme...
-        return schema;
-    }
-    
-    @Override
-    public ToolResponse execute(ToolRequest request) {
-        try {
-            String location = request.getParameters().get("location").asText();
-            int days = request.getParameters().has("days") ? 
-                request.getParameters().get("days").asInt() : 3;
-            
-            // Pokliči vremenski API
-            Map<String, Object> forecast = getForecast(location, days);
-            
-            // Ustvari odziv
-            return new ToolResponse.Builder()
-                .setResult(forecast)
-                .build();
-        } catch (Exception ex) {
-            throw new ToolExecutionException("Weather forecast failed: " + ex.getMessage(), ex);
-        }
-    }
-    
-    private Map<String, Object> getForecast(String location, int days) {
-        // Implementacija bi poklicala vremenski API
-        // Poenostavljen primer
-        Map<String, Object> result = new HashMap<>();
-        // Dodaj podatke o napovedi...
-        return result;
-    }
-}
-
-// Gradnja in objava z Mavenom
-// mvn clean package
-// mvn deploy
-```
-
-#### Python primer: objava paketa na PyPI
-
-```python
-# Struktura imenikov za paket PyPI:
-# mcp_nlp_tools/
-# ├── LICENSE
-# ├── README.md
-# ├── setup.py
-# ├── mcp_nlp_tools/
-# │   ├── __init__.py
-# │   ├── sentiment_tool.py
-# │   └── translation_tool.py
-
-# Primer setup.py
-"""
-from setuptools import setup, find_packages
-
-setup(
-    name="mcp_nlp_tools",
-    version="0.1.0",
-    packages=find_packages(),
-    install_requires=[
-        "mcp_server>=1.0.0",
-        "transformers>=4.0.0",
-        "torch>=1.8.0"
-    ],
-    author="Your Name",
-    author_email="your.email@example.com",
-    description="MCP tools for natural language processing tasks",
-    long_description=open("README.md").read(),
-    long_description_content_type="text/markdown",
-    url="https://github.com/username/mcp_nlp_tools",
-    classifiers=[
-        "Programming Language :: Python :: 3",
-        "License :: OSI Approved :: MIT License",
-        "Operating System :: OS Independent",
-    ],
-    python_requires=">=3.8",
-)
-"""
-
-# Primer implementacije orodja NLP (sentiment_tool.py)
-from mcp_tools import Tool, ToolRequest, ToolResponse, ToolExecutionException
-from transformers import pipeline
-import torch
-
-class SentimentAnalysisTool(Tool):
-    """MCP tool for sentiment analysis of text"""
-    
-    def __init__(self, model_name="distilbert-base-uncased-finetuned-sst-2-english"):
-        # Naloži model za analizo sentimenta
-        self.sentiment_analyzer = pipeline("sentiment-analysis", model=model_name)
-    
-    def get_name(self):
-        return "sentimentAnalysis"
-        
-    def get_description(self):
-        return "Analyzes the sentiment of text, classifying it as positive or negative"
-    
-    def get_schema(self):
-        return {
-            "type": "object",
-            "properties": {
-                "text": {
-                    "type": "string", 
-                    "description": "The text to analyze for sentiment"
-                },
-                "includeScore": {
-                    "type": "boolean",
-                    "description": "Whether to include confidence scores",
-                    "default": True
-                }
-            },
-            "required": ["text"]
-        }
-    
-    async def execute_async(self, request: ToolRequest) -> ToolResponse:
-        try:
-            # Izvleci parametre
-            text = request.parameters.get("text")
-            include_score = request.parameters.get("includeScore", True)
-            
-            # Analiziraj sentiment
-            sentiment_result = self.sentiment_analyzer(text)[0]
-            
-            # Oblikuj rezultat
-            result = {
-                "sentiment": sentiment_result["label"],
-                "text": text
-            }
-            
-            if include_score:
-                result["score"] = sentiment_result["score"]
-            
-            # Vrni rezultat
-            return ToolResponse(result=result)
-            
-        except Exception as e:
-            raise ToolExecutionException(f"Sentiment analysis failed: {str(e)}")
-
-# Za objavo:
-# python setup.py sdist bdist_wheel
-# python -m twine upload dist/*
-```
-
-### Deljenje najboljših praks
-
-Pri deljenju MCP orodij s skupnostjo:
-
-1. **Popolna dokumentacija**:
-   - Dokumentirajte namen, uporabo in primere
-   - Razložite parametre in vrnjene vrednosti
-   - Dokumentirajte vse zunanje odvisnosti
-
-2. **Ravnanje z napakami**:
-   - Implementirajte robustno upravljanje napak
-   - Zagotovite uporabna sporočila o napakah
-   - Ustrezno obravnavajte robne primere
-
-3. **Izvedbena razmišljanja**:
-   - Optimizirajte za hitrost in uporabo virov
-   - Po potrebi implementirajte predpomnjenje
-   - Upoštevajte razširljivost
-
-4. **Varnost**:
-   - Uporabljajte varne API ključe in avtentikacijo
-   - Validirajte in očistite vnose
-   - Implementirajte omejevanje hitrosti za zunanje API klice
-
-5. **Testiranje**:
-   - Vključite obsežno testno pokritost
-   - Testirajte z različnimi vrstami vhodov in robnimi primeri
-   - Dokumentirajte testne postopke
-
-## Sodelovanje skupnosti in najboljše prakse
-
-Učinkovito sodelovanje je ključ do uspevajočega MCP ekosistema.
-
-### Kanali komunikacije
-
-- GitHub Issues in razprave
-- Microsoft Tech Community
-- Discord in Slack kanali
-- Stack Overflow (oznaka: `model-context-protocol` ali `mcp`)
-
-### Pregledi kode
-
-Pri pregledu MCP prispevkov:
-
-1. **Jasnost**: Je koda jasna in dobro dokumentirana?
-2. **Pravilnost**: Ali deluje tako, kot je pričakovano?
-3. **Doslednost**: Ali sledi konvencijam projekta?
-4. **Popolnost**: Ali so vključeni testi in dokumentacija?
-5. **Varnost**: Ali obstajajo kakšne varnostne skrbi?
-
-### Združljivost različic
-
-Pri razvoju za MCP:
-
-1. **Verzija protokola**: Upoštevajte verzijo MCP protokola, ki jo vaše orodje podpira
-2. **Združljivost z odjemalci**: Upoštevajte združljivost nazaj
-3. **Združljivost s strežniki**: Sledite smernicam za implementacijo strežnikov
-4. **Prelomne spremembe**: Jasno dokumentirajte vse prelomne spremembe
-
-## Primer skupnostnega projekta: MCP register orodij
-
-Pomemben prispevek skupnosti bi lahko bil razvoj javnega registra za MCP orodja.
-
-```python
-# Primer sheme za API registra orodij skupnosti
-
-from fastapi import FastAPI, HTTPException, Depends
-from pydantic import BaseModel, Field, HttpUrl
-from typing import List, Optional
-import datetime
-import uuid
-
-# Modeli za register orodij
-class ToolSchema(BaseModel):
-    """JSON Schema for a tool"""
-    type: str
-    properties: dict
-    required: List[str] = []
-
-class ToolRegistration(BaseModel):
-    """Information for registering a tool"""
-    name: str = Field(..., description="Unique name for the tool")
-    description: str = Field(..., description="Description of what the tool does")
-    version: str = Field(..., description="Semantic version of the tool")
-    schema: ToolSchema = Field(..., description="JSON Schema for tool parameters")
-    author: str = Field(..., description="Author of the tool")
-    repository: Optional[HttpUrl] = Field(None, description="Repository URL")
-    documentation: Optional[HttpUrl] = Field(None, description="Documentation URL")
-    package: Optional[HttpUrl] = Field(None, description="Package URL")
-    tags: List[str] = Field(default_factory=list, description="Tags for categorization")
-    examples: List[dict] = Field(default_factory=list, description="Example usage")
-
-class Tool(ToolRegistration):
-    """Tool with registry metadata"""
-    id: uuid.UUID = Field(default_factory=uuid.uuid4)
-    created_at: datetime.datetime = Field(default_factory=datetime.datetime.now)
-    updated_at: datetime.datetime = Field(default_factory=datetime.datetime.now)
-    downloads: int = Field(default=0)
-    rating: float = Field(default=0.0)
-    ratings_count: int = Field(default=0)
-
-# FastAPI aplikacija za register
-app = FastAPI(title="MCP Tool Registry")
-
-# Baza podatkov v pomnilniku za ta primer
-tools_db = {}
-
-@app.post("/tools", response_model=Tool)
-async def register_tool(tool: ToolRegistration):
-    """Register a new tool in the registry"""
-    if tool.name in tools_db:
-        raise HTTPException(status_code=400, detail=f"Tool '{tool.name}' already exists")
-    
-    new_tool = Tool(**tool.dict())
-    tools_db[tool.name] = new_tool
-    return new_tool
-
-@app.get("/tools", response_model=List[Tool])
-async def list_tools(tag: Optional[str] = None):
-    """List all registered tools, optionally filtered by tag"""
-    if tag:
-        return [tool for tool in tools_db.values() if tag in tool.tags]
-    return list(tools_db.values())
-
-@app.get("/tools/{tool_name}", response_model=Tool)
-async def get_tool(tool_name: str):
-    """Get information about a specific tool"""
-    if tool_name not in tools_db:
-        raise HTTPException(status_code=404, detail=f"Tool '{tool_name}' not found")
-    return tools_db[tool_name]
-
-@app.delete("/tools/{tool_name}")
-async def delete_tool(tool_name: str):
-    """Delete a tool from the registry"""
-    if tool_name not in tools_db:
-        raise HTTPException(status_code=404, detail=f"Tool '{tool_name}' not found")
-    del tools_db[tool_name]
-    return {"message": f"Tool '{tool_name}' deleted"}
-```
-
-## Ključna spoznanja
-
-- MCP skupnost je raznolika in sprejema različne vrste prispevkov
-- Prispevanje k MCP lahko sega od izboljšav jedrnega protokola do prilagojenih orodij
-- Sledenje smernicam prispevkov poveča možnosti za sprejem vašega PR
-- Ustvarjanje in deljenje MCP orodij je dragocen način za izboljšanje ekosistema
-- Sodelovanje skupnosti je bistveno za rast in izboljšave MCP
-
-## Vaja
-
-1. Identificirajte področje v MCP ekosistemu, kjer lahko prispevate glede na svoje veščine in interese
-2. Naredite fork MCP repozitorija in nastavite lokalno razvojno okolje
-3. Ustvarite majhno izboljšavo, odpravo napake ali orodje, ki bi koristilo skupnosti
-4. Dokumentirajte svoj prispevek s primernimi testi in dokumentacijo
-5. Oddajte pull request v ustrezni repozitorij
+### Izberite ustrezen prispevek
+
+Podatkovna **shema** opisuje strukturo podatkov. **regresijski test** zazna
+predhodno opaženo težavo, če se ponovi.
+
+| Prispevek | Dokazi, ki jih je treba vključiti |
+| --- | --- |
+| Specifikacija ali shema | Težava, revizija, skupinska razprava, prototip |
+| Popravek napake v SDK-ju | Točna izdaja, reprodukcija, neuspešen regresijski test |
+| Dokumentacija | Popravek, podprt z virom, povezave, izvedljivi primeri |
+| Novo orodje ali strežnik | Različice, sheme, omejitve, testi, namestitev |
+| Podpora skupnosti | Podrobnosti o reprodukciji brez zasebnih podatkov |
+
+Za spremembe protokola uporabite vodnik za prispevke k specifikaciji, pri prizadetem
+SDK-ju pa za napake v SDK-ju uporabite sledilnik težav in vodnik v repozitoriju dokumentacije
+za popravke dokumentacije. Novi strežniki so lahko v svojih lastnih repozitorijih.
+
+Dokumentacija, razvrščanje prijav, testiranje, mentorstvo in izboljšave dostopnosti
+so prav tako dragoceni prispevki. Upoštevajte kodeks ravnanja vsakega repozitorija,
+licenco, zahteve glede prispevanja in pravila za razkritje uporabe umetne inteligence.
+
+### Postopek prispevanja k specifikaciji
+
+Uradni [vodnik za prispevke](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/CONTRIBUTING.md)
+zahteva konkretne dokaze o izvedbi in predloge usmerja skozi
+[Predlog za izboljšavo specifikacije (SEP) postopek](https://modelcontextprotocol.io/community/sep-guidelines).
+Preden začnete pisati predlog, se o njem pogovorite z ustrezno delovno skupino in
+preden zahtevek SEP pull request označite kot pripravljen za pregled, pridobite sponzorstvo.
+
+Na datum preverjanja lahko samo člani `modelcontextprotocol` GitHub
+organizacije odpirajo zahteve za združitev v repozitorij specifikacije.
+Nečlani naj uporabijo njene predloge za prijavo težav ali delovne skupine, da se sprememba
+obravnava. Ta omejitev ni splošno pravilo za SDK-je ali neodvisne
+strežniške repozitorije; preberite njihove lastne smernice.
+
+### Nastavite ciljni repozitorij
+
+Pri delu s specifikacijami upoštevajte aktualna
+[navodila za nastavitev](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/CONTRIBUTING.md#getting-started).
+Uporabite njegovo `.nvmrc` (različico Node) in datoteko zaklepanja (različice odvisnosti), ne pa
+zahtev za izvajalno okolje nepovezanega SDK-ja. Imena skriptov spodaj so bila preverjena glede na
+[`package.json` v `a9a4523`](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/a9a45238191648195b4ebff61afe88d9dfdc0a8b/package.json):
+
+| Opravilo | Skript v nadrejenem repozitoriju |
+| --- | --- |
+| Preveri izvorno kodo sheme TypeScript | `npm run check:schema:ts` |
+| Znova ustvari artefakte sheme | `npm run generate:schema` |
+| Preveri dokumentacijo | `npm run check:docs` |
+| Oblikuj izvorno kodo in dokumentacijo | `npm run format` |
+| Predogled dokumentacije | `npm run serve:docs` |
+
+Lokalna vaja CSV ne izvaja teh ukazov iz izvornega projekta. Nekateri zahtevajo
+lupino, združljivo s POSIX, kot je Bash; za svoje
+okolje glejte vodnik izvornega projekta. Ustvarjenih artefaktov sheme ne urejajte ročno.
+
+## Vaja za prispevke: lokalni strežnik CSV
+
+Orodje MCP je operacija, ki jo strežnik izpostavi, ne pa podrazred iz
+»standardne knjižnice«, določene s protokolom. Ta primer, pripravljen za učni načrt, uporablja
+uradnega Python SDK-ja `MCPServer` in `@mcp.tool()` API-je.
+
+Odprite [izvedljiv vzorec in navodila za namestitev](samples/python/README.md).
+Vaja ni obvezna: lahko preberete smernice za prispevanje in nadaljujete
+do Modula 07, ne da bi karkoli namestili. Komunicira prek standardnega
+vhoda in izhoda (stdio), lokalnega kanala za komunikacijo med procesi.
+Celotna izvorna koda je na voljo:
+
+- [Strežnik](../../../06-CommunityContributions/samples/python/csv_server.py): povzemi CSV, filtriraj vrstice z
+  dobesednim podnizom ali pretvori vrstice v zapise, združljive z JSON-om.
+- [Odjemalec](../../../06-CommunityContributions/samples/python/client.py): zaženi strežnik prek stdio, pošlji
+  zahtevo za odkrivanje, pridobi seznam njegovih orodij in preizkusi vsako operacijo.
+- [Preizkusi](../../../06-CommunityContributions/samples/python/test_csv_server.py): preveri delovanje CSV-ja, omejene
+  vhode, vidne napake in dejanske protokolarne zahteve.
+
+Vaja sprejema samo besedilo CSV. Ne pridobiva URL-jev, ne bere lokalnih datotek,
+ne nalaga modelov in ne zahteva pandas. Vnos je omejen na 16.384 bajtov UTF-8
+(kodiranje znakov), 100 podatkovnih vrstic in 32 stolpcev. Zavrne
+podvojene ali prazne naslove stolpcev ter vrstice z različnim številom polj. Vrednosti CSV ostanejo
+nizi: pretvorba ne sklepa o
+številskih tipih, ne izvaja formul in ne spreminja datotek.
+
+### Prispevajte popravek napake
+
+Predpostavimo, da filter CSV napačno obravnava uporabnikovo iskalno vrednost kot regularni
+izraz. Dobesedni `.` bi se nato ujemal s skoraj vsako vrstico namesto z
+piko. Vzorčni
+[`test_literal_filter`](../../../06-CommunityContributions/samples/python/test_csv_server.py) ponazarja predvideno
+vedenje z dejanskim klicem orodja. To je vaja iz učnega načrta, ne trditev
+da uradni SDK vsebuje to napako.
+
+Za prispevek k obstoječemu projektu:
+
+1. Ponovite prijavljeno vedenje v točno določeni izdaji.
+2. Dodajte osredotočen regresijski test, ki pred popravkom ne uspe.
+3. Izvedite najmanjši možni popravek in zaženite predpisana preverjanja projekta.
+4. V svojem PR opišite vzrok, pričakovano vedenje in opažene rezultate.
+
+### Razširite orodje
+
+Izberite eno izboljšavo, na primer izbiro podmnožice stolpcev. Določite
+vhodno/izhodno pogodbo, ohranite obstoječe omejitve, zavrnite neznane stolpce,
+in dodajte dejanski preizkus odjemalca, preden spremenite implementacijo. Ne vračajte
+sporočila o uspehu za operacijo, ki še ni bila implementirana.
+
+Strežnik že podpira povzemanje, filtriranje in pretvorbo. Operacija transform
+namenoma ni oglaševana; njena uvedba je naloga razširitve,
+ne pa nedokončana pot, skrita za uspešnim odgovorom.
+
+### Razumevanje trenutnega delovanja protokola
+
+MCP `2026-07-28` pri vsaki zahtevi prenaša različico, identiteto in zmogljivosti;
+ne uporablja začetnega rokovanja ali ID-ja seje MCP. Glejte
+[različice in združljivost](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning).
+
+Vzorčni odjemalec pošlje zahtevo `server/discover` da bi vprašal strežnik, katere različice protokola
+in zmožnosti podpira. Preveri odgovor in izbere
+ciljno revizijo. Zaklenjeni odjemalec Python lahko sicer uporabi lokalno ustvarjen
+rezultat odkrivanja, zato izrecna zahteva preveri dejanski strežnik. Nato
+izpiše orodje in izvede dejanske klice stdio.
+
+SDK ustvari in preveri vhodno shemo orodja (opis
+sprejetih argumentov) na podlagi njegovega anotiranega podpisa funkcije. Aplikacijska
+validacija še vedno uveljavlja omejitve glede števila bajtov UTF-8 in vrstic.
+Neveljaven CSV vrne rezultat orodja z napako, ne pa izmišljenih podatkov ali uspešnega
+praznega odgovora. Testi preverjajo tudi zavrnitev nepodprte revizije protokola.
+
+## Ustvarjanje in deljenje strežnikov MCP
+
+### Uporabite uradni SDK
+
+Ta [pregled SDK-ja](https://modelcontextprotocol.io/docs/sdk) vsebuje povezave do jezikovnih
+implementacij in njihovih ravni podpore. Za drug jezik začnite z
+njegovimi trenutnimi primeri in manifesti paketov, namesto da prevajate imena razredov Python
+v API-je, ki si jih izmislite.
+
+Izvedljivi primer tega modula je v Pythonu. Za drug programski jezik upoštevajte njegov
+vodnik za prispevanje k SDK-ju in pred objavo preverite izbrano izdajo.
+
+### Delite kodo in navodila za namestitev
+
+Delite strežniški repozitorij z licenco, zaklenjenimi odvisnostmi, izvršljivo
+izvorno kodo, teste in datoteko README. Dokumentirajte njegov transport, podprte različice protokola
+in revizije, vhodne/izhodne sheme, primere napak, dovoljenja in omejitve virov.
+Razlikujte med lokalnim procesom stdio in oddaljeno storitvijo.
+
+Če distribuirate paket Python, upoštevajte
+[Vodnik za pakiranje Pythona](https://packaging.python.org/en/latest/tutorials/packaging-projects/).
+Uporabite njegov trenutni `pyproject.toml` potek dela in preizkusite namestitev zgrajenega
+artefakta v čistem okolju. Ne predpostavljajte, da uvoz izmišljenega
+`mcp_tools` ali `mcp_server` paketa implementira MCP SDK. Uradna odvisnost SDK-ja
+ki se uporablja tukaj, je `mcp`.
+
+Ta vaja ne objavi paketa, ne predloži vnosa v register in ne uvede
+oddaljene storitve. Za objavo potrebujete lastno identiteto paketa, poverilnice,
+in pregled izdaje. Poverilnic nikoli ne vključujte v izvorno kodo ali dnevnike.
+
+### Uporabite obstoječi register MCP
+
+Ta [uradni register MCP](https://modelcontextprotocol.io/registry/about)
+že omogoča odkrivanje metapodatkov strežnikov. Kaže na pakete ali oddaljene
+strežnike; ni gostitelj paketov ali register posameznih klicev orodij.
+Trenutno je dokumentiran kot predogled, zato pred pošiljanjem metapodatkov preverite trenutno shemo in
+[vodnik za objavo](https://modelcontextprotocol.io/registry/quickstart)
+preden pošljete metapodatke.
+
+Pri skupnostnem projektu razmislite o izboljšanju dokumentacije ali izdelavi
+imenika samo za branje z uporabo dokumentiranega API-ja. Predstavitve CRUD v pomnilniku ne zamenjujte
+za produkcijski register. Objavljanje in brisanje zahtevata preverjanje identitete
+avtorizacijo, trajno shranjevanje, ukrepe proti zlorabam in
+operativnega skrbnika. Vnos v register ne nadomesti pregleda strežnika.
+
+### Laboratorijska vaja: odkrivanje ni isto kot zaupanje
+
+[Odkritje ni isto kot zaupanje](discover-vs-trust/README.md) (45–60 min,
+in 15-minutni neobvezni izbirni del) primerja vnos v registru, kartico
+strežnika, `server/discover`, in `tools/list`. `server.json`
+glede na vnaprej določeno shemo in metapodatke njenega paketa, pripnite definicije orodij, da
+spremenjen opis zahteva novo odobritev, odkrivanje pa ločite od
+dovoljenj. Primerjava [razširitev](discover-vs-trust/extensions-comparison.md)
+označuje Skills, Server Cards in Events z njihovo objavljeno stopnjo življenjskega cikla.
+V resnični register ni objavljeno nič.
+
+## Najboljše prakse za sodelovanje in skupno rabo
+
+Zahtevke za združitev ohranite osredotočene in se konstruktivno odzivajte na pregled. Koristen
+pregled preveri:
+
+- **Jasnost:** ali lahko drug sodelavec namesti in razume primer?
+- **Pravilnost:** ali testi pokrivajo dejansko vedenje protokola in poti ob napakah?
+- **Združljivost:** ali so različice SDK-ja, izvajalnega okolja in protokola jasno navedene?
+- **Dovoljenja:** ali so dostop do podatkov, zunanji klici in stranski učinki jasno opisani?
+- **Popolnost:** ali so odvisnosti, omejitve in ukazi dokumentirani?
+
+Varnostne pomisleke zaupno prijavite prek varnostne
+politike ciljnega projekta. Ne objavljajte nerazkritih podrobnosti, žetonov, zasebnih podatkov CSV ali občutljivih
+dnevnikov za reprodukcijo v javni prijavi ali PR-ju.
+
+## Ključne ugotovitve
+
+- Izberite ustrezno skladišče in upoštevajte njegov trenutni postopek prispevanja.
+- Uporabljajte uradne API-je SDK-ja in primere iz učnega načrta predstavite pošteno.
+- Preizkusite uspešne operacije in napake prek dejanskega transporta.
+- Delite ponovljive dokaze, ne trditev, da neizvedeni primeri delujejo.
+- Ločujte distribucijo paketov, odkrivanje strežnikov in klicanje orodij.
+
+## Preverite svoje razumevanje
+
+1. Strežnik vrne napačne vrstice za dobesedni filter. Kam bi prijavili
+   težavo in kateri dokazi bi vzdrževalcu pomagali, da jo ponovi?
+2. Zakaj seznam v registru ni dokaz, da je strežnik varen za uporabo?
+3. Zakaj vzorec izrecno zahteva `server/discover`?
+
+<details>
+<summary>Predlagani odgovori</summary>
+
+1. Uporabite sledilnik težav tega strežnika in navedite njegovo različico, majhen neobčutljiv
+   vhod, pričakovani rezultat, dejanski rezultat in korake za ponovitev.
+2. Seznam opisuje strežnik; ne preverja neodvisno njegove kode,
+   dovoljenj, vzdrževanja ali združljivosti.
+3. Zahteva preveri različice in zmogljivosti, ki jih oglašuje dejanski strežnik,
+   namesto da bi se zanašala na lokalno ustvarjen rezultat odkrivanja v odjemalcu.
+
+</details>
+
+Za vajo zaženite [neobvezno vajo s CSV-jem](samples/python/README.md), nato
+preizkusite izboljšavo v [Razširite orodje](#extend-the-tool). Če delite
+spremembo, upoštevajte pravilnik ciljnega projekta o prispevanju.
 
 ## Dodatni viri
 
-- [MCP skupnostni projekti](https://github.com/topics/model-context-protocol)
-
----
+- [Python SDK `v2.3.0` izvorna koda](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+- [Vodnik za prispevanje k Python SDK-ju](https://github.com/modelcontextprotocol/python-sdk/blob/main/CONTRIBUTING.md)
+- [Projekti skupnosti MCP](https://github.com/topics/model-context-protocol)
 
 ## Kaj sledi
 
-Naslednje: [Lekcije iz zgodnje uporabe](../07-LessonsfromEarlyAdoption/README.md)
+Prejšnje: [Napredne teme](../05-AdvancedTopics/README.md) |
+Neobvezna vaja: [Primer lokalne datoteke CSV](samples/python/README.md) |
+Naslednje: [Spoznanja iz zgodnje uvedbe](../07-LessonsfromEarlyAdoption/README.md)
 
 ---
 

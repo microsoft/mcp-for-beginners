@@ -1,49 +1,66 @@
-# Inženjering Konteksta: Novi Koncept u MCP Ekosustavu
+# Inženjerstvo konteksta u ekosustavu MCP-a
+
+Ova lekcija temelji se na [specifikaciji MCP-a 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Izvršni primjeri konteksta koriste Python **3.13.17** i službeni
+`mcp` SDK **2.3.0**, prikvačen u datoteci [requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
+
+**5. faza · Napredno · Procijenjeno trajanje: 60–120 minuta**, ne uključujući postavljanje, preuzimanja
+i dodjelu resursa u oblaku. Završite [Modul 09](../../09-CaseStudy/README.md)
+i [lekciju o eksplicitnom kontekstu](../mcp-root-contexts/README.md).
+Tokenizacija dijeli tekst na jedinice koje model obrađuje; tokeni ne odgovaraju uvijek
+pojedinačnim riječima.
+
+MCP ne pohranjuje implicitno razgovor niti pokreće protokolnu sesiju.
+Proslijedite odabrani kontekst u argumentima alata ili URI-jevima resursa, a za stanje aplikacije između poziva koristite autorizirane
+oznake koje je izdao poslužitelj. U
+[lekciji o eksplicitnom kontekstu](../mcp-root-contexts/README.md) prikazane su alternative
+zastarjelom Rootsu. Operativni zapisnici šalju se na stderr ili u
+OpenTelemetry, a ne putem zastarjele mogućnosti zapisivanja protokola.
 
 ## Pregled
 
-Inženjering konteksta je novi koncept u području umjetne inteligencije koji istražuje kako se informacije strukturiraju, dostavljaju i održavaju tijekom interakcija između klijenata i AI usluga. Kako ekosustav Protokola za Model Konteksta (MCP) evoluira, razumijevanje kako učinkovito upravljati kontekstom postaje sve važnije. Ovaj modul uvodi pojam inženjeringa konteksta i istražuje njegove potencijalne primjene u MCP implementacijama.
+Inženjerstvo konteksta nov je pojam u području umjetne inteligencije koji proučava kako se informacije strukturiraju, isporučuju i održavaju tijekom interakcija između klijenata i usluga umjetne inteligencije. Kako se ekosustav (MCP) razvija, razumijevanje učinkovitog upravljanja kontekstom postaje sve važnije. Ovaj modul predstavlja pojam inženjerstva konteksta i istražuje njegove moguće primjene u implementacijama MCP-a.
 
-## Ciljevi Učenja
+## Ciljevi učenja
 
-Do kraja ovog modula bit ćete u stanju:
+Do kraja ovog modula moći ćete:
 
-- Razumjeti novi koncept inženjeringa konteksta i njegovu potencijalnu ulogu u MCP aplikacijama
-- Identificirati ključne izazove u upravljanju kontekstom koje MCP protokol dizajn rješava
-- Istražiti tehnike za poboljšanje performansi modela boljim upravljanjem kontekstom
-- Razmotriti pristupe za mjerenje i evaluaciju učinkovitosti konteksta
-- Primijeniti ove nove koncepte za poboljšanje AI iskustava kroz MCP okvir
+- Razumjeti novi pojam inženjerstva konteksta i njegovu moguću ulogu u aplikacijama MCP-a
+- Prepoznati ključne izazove upravljanja kontekstom koje rješava dizajn protokola MCP
+- Istražiti tehnike poboljšanja performansi modela boljim rukovanjem kontekstom
+- Razmotriti pristupe mjerenju i procjeni učinkovitosti konteksta
+- Primijeniti ove nove koncepte za poboljšanje iskustava s umjetnom inteligencijom putem okvira MCP
 
-## Uvod u Inženjering Konteksta
+## Uvod u inženjerstvo konteksta
 
-Inženjering konteksta je novi koncept fokusiran na namjerno dizajniranje i upravljanje protokom informacija između korisnika, aplikacija i AI modela. Za razliku od uspostavljenih područja poput inženjeringa promptova, inženjering konteksta još uvijek definiraju praktičari dok rade na rješavanju jedinstvenih izazova pružanja pravih informacija AI modelima u pravom trenutku.
+Inženjerstvo konteksta novi je pojam usredotočen na namjerno oblikovanje i upravljanje protokom informacija između korisnika, aplikacija i modela umjetne inteligencije. Za razliku od uspostavljenih područja poput inženjerstva upita, inženjerstvo konteksta još definiraju praktičari dok rade na rješavanju posebnih izazova pružanja modelima umjetne inteligencije pravih informacija u pravom trenutku.
 
-Kako su veliki jezični modeli (LLM) evoluirali, važnost konteksta postaje sve očitija. Kvaliteta, relevantnost i struktura konteksta koji pružamo izravno utječu na rezultate modela. Inženjering konteksta istražuje ovaj odnos i nastoji razviti principe za učinkovito upravljanje kontekstom.
+Kako su se veliki jezični modeli (LLM-ovi) razvijali, važnost konteksta postajala je sve očitija. Kvaliteta, relevantnost i struktura konteksta koji pružamo izravno utječu na izlazne rezultate modela. Inženjerstvo konteksta proučava taj odnos i nastoji razviti načela učinkovitog upravljanja kontekstom.
 
-> "Godine 2025. modeli su izuzetno inteligentni. Ali čak ni najsvjesniji čovjek neće moći učinkovito obavljati svoj posao bez konteksta onoga što se od njega traži... 'Inženjering konteksta' je sljedeća razina inženjeringa prompta. Radi se o automatskom upravljanju u dinamičkom sustavu." — Walden Yan, Cognition AI
+> „Modeli koji su dostupni 2025. iznimno su inteligentni. No čak ni najpametniji čovjek ne može učinkovito obavljati posao bez konteksta onoga što se od njega traži... „Inženjerstvo konteksta” sljedeća je razina inženjerstva upita. Riječ je o tome da se to radi automatski u dinamičkom sustavu.” — Walden Yan, Cognition AI
 
-Inženjering konteksta može uključivati:
+Inženjerstvo konteksta moglo bi obuhvaćati:
 
-1. **Odabir Konteksta**: Određivanje koje su informacije relevantne za određeni zadatak
-2. **Strukturiranje Konteksta**: Organiziranje informacija za maksimalno razumijevanje modela
-3. **Dostava Konteksta**: Optimizacija načina i vremena slanja informacija modelima
-4. **Održavanje Konteksta**: Upravljanje stanjem i evolucijom konteksta tijekom vremena
-5. **Evaluacija Konteksta**: Mjerenje i poboljšanje učinkovitosti konteksta
+1. **Odabir konteksta**: Određivanje informacija relevantnih za određeni zadatak
+2. **Strukturiranje konteksta**: Organiziranje informacija radi boljeg razumijevanja modela
+3. **Isporuka konteksta**: Optimizacija načina i trenutka slanja informacija modelima
+4. **Održavanje konteksta**: Upravljanje stanjem i promjenama konteksta tijekom vremena
+5. **Procjena konteksta**: Mjerenje i poboljšavanje učinkovitosti konteksta
 
-Ova područja fokusiranja su posebno relevantna za MCP ekosustav, koji pruža standardiziran način aplikacijama za dostavu konteksta LLM modelima.
+Ta su područja posebno relevantna za ekosustav MCP-a, koji aplikacijama pruža standardizirani način isporuke konteksta LLM-ovima.
 
 
-## Perspektiva Putovanja Konteksta
+## Perspektiva puta konteksta
 
-Jedan način za vizualizaciju inženjeringa konteksta je pratiti put informacije kroz MCP sustav:
+Jedan od načina prikaza inženjerstva konteksta jest praćenje puta kojim informacije prolaze kroz sustav MCP-a:
 
 ```mermaid
 graph LR
-    A[Unos korisnika] --> B[Sastavljanje konteksta]
-    B --> C[Obrada modela]
-    C --> D[Generiranje odgovora]
-    D --> E[Upravljanje stanjem]
-    E -->|Sljedeća interakcija| A
+    A[User Input] --> B[Context Assembly]
+    B --> C[Model Processing]
+    C --> D[Response Generation]
+    D --> E[State Management]
+    E -->|Next Interaction| A
     
     style A fill:#A8D5BA,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
     style B fill:#7FB3D5,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -52,34 +69,37 @@ graph LR
     style E fill:#F9E79F,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-### Ključne Faze u Putovanju Konteksta:
+### Ključne faze puta konteksta:
 
-1. **Unos Korisnika**: Sirove informacije od korisnika (tekst, slike, dokumenti)
-2. **Sastavljanje Konteksta**: Kombiniranje korisničkog unosa sa sistemskim kontekstom, poviješću razgovora i drugim dohvaćenim informacijama
-3. **Obrada Modela**: AI model obrađuje sastavljeni kontekst
-4. **Generiranje Odgovora**: Model proizvodi izlaze na temelju pruženog konteksta
-5. **Upravljanje Stanjem**: Sustav ažurira svoj interni status na temelju interakcije
+1. **Korisnički unos**: Neobrađene informacije od korisnika (tekst, slike, dokumenti)
+2. **Sastavljanje konteksta**: Kombiniranje korisničkog unosa sa sistemskim kontekstom, poviješću razgovora i drugim dohvaćenim informacijama
+3. **Obrada modela**: Model umjetne inteligencije obrađuje sastavljeni kontekst
+4. **Generiranje odgovora**: Model stvara izlazne rezultate na temelju pruženog konteksta
+5. **Upravljanje stanjem**: Sustav ažurira svoje unutarnje stanje na temelju interakcije
 
-Ova perspektiva ističe dinamičku prirodu konteksta u AI sustavima i postavlja važne upite o najboljem upravljanju informacijama u svakoj fazi.
+Ova perspektiva ističe dinamičnu prirodu konteksta u sustavima umjetne inteligencije i otvara važna pitanja o najboljem načinu upravljanja informacijama u svakoj fazi.
 
-## Novi Principi u Inženjeringu Konteksta
+## Nova načela inženjerstva konteksta
 
-Kako se područje inženjeringa konteksta oblikuje, neke početne smjernice počinju izlaziti od praktičara. Ti principi mogu pomoći ubirati smjernice za MCP implementacije:
+Kako se područje inženjerstva konteksta oblikuje, praktičari počinju utvrđivati neka rana načela. Ta načela mogu pomoći pri odabiru implementacije MCP-a:
 
-### Princip 1: Dijelite Kontekst Potpuno
+### Načelo 1: Dijelite relevantan, autoriziran kontekst
 
-Kontekst treba dijeliti potpuno između svih komponenti sustava, a ne fragmentirano kroz više agenata ili procesa. Kada je kontekst raspoređen, odluke donesene u jednom dijelu sustava mogu biti u sukobu s onima donesnima drugdje.
+Održavajte dokaze potrebne za odluku dosljednima među komponentama
+koje su ovlaštene donositi tu odluku. Nemojte dijeliti cijele povijesti, vjerodajnice
+ili privatne dokumente samo da biste izbjegli fragmentaciju. Odaberite relevantne dokaze,
+sačuvajte njihovo podrijetlo i provodite dopuštenja svakog primatelja.
 
 ```mermaid
 graph TD
-    subgraph "Pristup fragmentiranom kontekstu"
-    A1[Agent 1] --- C1[Kontekst 1]
-    A2[Agent 2] --- C2[Kontekst 2]
-    A3[Agent 3] --- C3[Kontekst 3]
+    subgraph "Fragmented Context Approach"
+    A1[Agent 1] --- C1[Context 1]
+    A2[Agent 2] --- C2[Context 2]
+    A3[Agent 3] --- C3[Context 3]
     end
     
-    subgraph "Pristup jedinstvenom kontekstu"
-    B1[Agent] --- D1[Zajednički potpuni kontekst]
+    subgraph "Unified Context Approach"
+    B1[Agent] --- D1[Authorized shared evidence]
     end
     
     style A1 fill:#AED6F1,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -92,82 +112,86 @@ graph TD
     style D1 fill:#D7BDE2,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-U MCP aplikacijama, to sugerira dizajn sustava gdje kontekst teče besprijekorno kroz cijeli procesni lanac, umjesto da je podijeljen u zasebne dijelove.
+U aplikacijama MCP-a prosljeđujte izričite pakete dokaza preko ovlaštenih
+granica. Dosljednost ne nadjačava načelo najmanjih ovlasti.
 
-### Princip 2: Prepoznajte da Akcije Nose Implicitne Odluke
+### Načelo 2: Prepoznajte da radnje uključuju implicitne odluke
 
-Svaka akcija koju model poduzme uključuje implicitne odluke o tome kako interpretirati kontekst. Kada više komponenti djeluje na različitim kontekstima, te implicitne odluke mogu biti u sukobu, što dovodi do nedosljednih rezultata.
+Svaka radnja koju model poduzme uključuje implicitne odluke o tumačenju konteksta. Kada više komponenti djeluje na temelju različitih konteksta, te se implicitne odluke mogu sukobiti i dovesti do nedosljednih ishoda.
 
-Ovaj princip ima važne implikacije za MCP aplikacije:
-- Preferirati linearno procesiranje složenih zadataka nad paralelnim izvođenjem s fragmentiranim kontekstom
-- Osigurati da sve odluke imaju pristup istim kontekstualnim informacijama
-- Dizajnirati sustave gdje kasniji koraci mogu vidjeti puni kontekst ranijih odluka
+Ovo načelo ima važne implikacije za aplikacije MCP-a:
+- Za složene zadatke dajte prednost linearnoj obradi u odnosu na paralelno izvršavanje s fragmentiranim kontekstom
+- Svakoj točki odlučivanja pružite relevantne informacije koje je ovlaštena čitati
+- Sačuvajte ranije odluke i identifikatore izvora bez prosljeđivanja tajni
 
-### Princip 3: Uravnotežite Dubinu Konteksta s Ograničenjima Prozora
+### Načelo 3: Uravnotežite dubinu konteksta s ograničenjima kontekstnog prozora
 
-Kako razgovori i procesi postaju dulji, kontekstualni prozori na kraju prelaze svoj kapacitet. Učinkovit inženjering konteksta istražuje pristupe za upravljanje tim napetostima između sveobuhvatnog konteksta i tehničkih ograničenja.
+Kako razgovori i procesi postaju dulji, kontekstni prozori s vremenom se prepunjavaju. Učinkovito inženjerstvo konteksta istražuje načine upravljanja napetošću između sveobuhvatnog konteksta i tehničkih ograničenja.
 
-Potencijalni pristupi koji se istražuju uključuju:
-- Kompresiju konteksta koja zadržava bitne informacije dok smanjuje korištenje tokena
-- Postepeno učitavanje konteksta prema relevantnosti trenutnim potrebama
+Među mogućim pristupima koji se istražuju su:
+- Sažimanje konteksta kojim se čuvaju ključne informacije uz smanjenje potrošnje tokena
+- Postupno učitavanje konteksta ovisno o relevantnosti za trenutačne potrebe
 - Sažimanje prethodnih interakcija uz očuvanje ključnih odluka i činjenica
 
-## Izazovi Konteksta i Dizajn MCP Protokola
+## Izazovi konteksta i dizajn protokola MCP
 
-Protokol Model Konteksta (MCP) dizajniran je s osviještenošću o jedinstvenim izazovima upravljanja kontekstom. Razumijevanje ovih izazova pomaže objasniti ključne aspekte dizajna MCP protokola:
+Protokol konteksta modela (MCP) osmišljen je uz svijest o posebnim izazovima upravljanja kontekstom. Razumijevanje tih izazova pomaže objasniti ključne aspekte dizajna protokola MCP:
 
 
-### Izazov 1: Ograničenja Prozora Konteksta
-Većina AI modela ima fiksne veličine prozora konteksta, što ograničava koliko informacija mogu obraditi odjednom.
+### Izazov 1: Ograničenja kontekstnog prozora
+Većina modela umjetne inteligencije ima fiksnu veličinu kontekstnog prozora, što ograničava količinu informacija koju mogu istodobno obraditi.
 
-**Odgovor MCP dizajna:** 
-- Protokol podržava strukturirani, resursno bazirani kontekst koji se može učinkovito referencirati
-- Resursi se mogu paginirati i učitavati postupno
+**Odgovor dizajna MCP-a:** 
+- Protokol podržava strukturirani kontekst temeljen na resursima, na koji se može učinkovito upućivati
+- Resursi se mogu dohvaćati po stranicama i postupno učitavati
 
-### Izazov 2: Određivanje Relevantnosti
-Teško je utvrditi koje su informacije najrelevantnije za uključivanje u kontekst.
+### Izazov 2: Određivanje relevantnosti
+Teško je odrediti koje su informacije najrelevantnije za uključivanje u kontekst.
 
-**Odgovor MCP dizajna:**
-- Fleksibilni alati omogućuju dinamično dohvaćanje informacija prema potrebi
-- Strukturirani promptovi omogućuju dosljednu organizaciju konteksta
+**Odgovor dizajna MCP-a:**
+- Fleksibilni alati omogućuju dinamičko dohvaćanje informacija prema potrebi
+- Strukturirani upiti omogućuju dosljedno organiziranje konteksta
 
-### Izazov 3: Postojanost Konteksta
-Upravljanje stanjem kroz interakcije zahtijeva pažljivo praćenje konteksta.
+### Izazov 3: Očuvanje konteksta
+Upravljanje stanjem među interakcijama zahtijeva pažljivo praćenje konteksta.
 
-**Odgovor MCP dizajna:**
-- Standardizirano upravljanje sesijama
-- Jasno definirani obrasci interakcija za evoluciju konteksta
+**Odgovor dizajna MCP-a:**
+- Nema implicitne protokolne sesije ni povijesti razgovora
+- Izričito stanje aplikacije prosljeđuje se kao argumenti ili ovlaštene oznake
+- Ponovna autorizacija, istek i opoziv pri razrješavanju pohranjene oznake
 
-### Izazov 4: Višedimenzionalni Kontekst
-Različite vrste podataka (tekst, slike, strukturirani podaci) zahtijevaju različito postupanje.
+### Izazov 4: Multimodalni kontekst
+Različite vrste podataka (tekst, slike, strukturirani podaci) zahtijevaju različito rukovanje.
 
-**Odgovor MCP dizajna:**
-- Dizajn protokola prilagođava se različitim vrstama sadržaja
-- Standardizirana reprezentacija višemodalnih informacija
+**Odgovor dizajna MCP-a:**
+- Dizajn protokola prilagođen je različitim vrstama sadržaja
+- Standardizirani prikaz multimodalnih informacija
 
-### Izazov 5: Sigurnost i Privatnost
-Kontekst često sadrži osjetljive informacije koje je potrebno zaštititi.
+### Izazov 5: Sigurnost i privatnost
+Kontekst često sadrži osjetljive informacije koje treba zaštititi.
 
-**Odgovor MCP dizajna:**
-- Jasne granice između odgovornosti klijenta i servera
-- Opcije lokalne obrade radi smanjenja izloženosti podataka
+**Odgovor dizajna MCP-a:**
+- Jasne granice između odgovornosti klijenta i poslužitelja
+- Mogućnosti lokalne obrade za smanjenje izlaganja podataka
 
-Razumijevanje ovih izazova i načina na koji ih MCP rješava pruža temelj za istraživanje naprednijih tehnika inženjeringa konteksta.
+Razumijevanje tih izazova i načina na koji ih MCP rješava pruža temelj za istraživanje naprednijih tehnika inženjerstva konteksta.
 
-## Novi Pristupi u Inženjeringu Konteksta
+## Novi pristupi inženjerstvu konteksta
 
-Kako se područje inženjeringa konteksta razvija, pojavljuju se nekoliko obećavajućih pristupa. Oni predstavljaju trenutno razmišljanje, a ne uspostavljene prakse, i vjerojatno će se razvijati kako stječemo više iskustva s MCP implementacijama.
+Kako se područje inženjerstva konteksta razvija, pojavljuje se nekoliko obećavajućih pristupa. Oni odražavaju trenutačna razmišljanja, a ne ustaljene najbolje prakse, i vjerojatno će se mijenjati kako stječemo više iskustva s implementacijama MCP-a.
 
-### 1. Jednolančano Linearno Procesiranje
+### 1. Jednonitna linearna obrada
 
-Za razliku od višestrukih agentnih arhitektura koje distribuiraju kontekst, neki praktičari otkrivaju da jednolančano linearno procesiranje daje dosljednije rezultate. To je u skladu s principom održavanja jedinstvenog konteksta.
+Za razliku od viš agentskih arhitektura koje raspodjeljuju kontekst, neki praktičari otkrivaju da jednonitna linearna obrada daje dosljednije rezultate. To je u skladu s načelom održavanja jedinstvenog konteksta.
+Sljedeći dijagram prikazuje zadatak koji prolazi kroz tri uzastopna koraka obrade
+prije nego što se dobije rezultat.
 
 ```mermaid
 graph TD
-    A[Početak zadatka] --> B[Korak procesa 1]
-    B --> C[Korak procesa 2]
-    C --> D[Korak procesa 3]
-    D --> E[Rezultat]
+    A[Task Start] --> B[Process Step 1]
+    B --> C[Process Step 2]
+    C --> D[Process Step 3]
+    D --> E[Result]
     
     style A fill:#A9CCE3,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
     style B fill:#A3E4D7,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -176,36 +200,54 @@ graph TD
     style E fill:#D2B4DE,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-Iako ovaj pristup može djelovati manje učinkovit od paralelnog procesiranja, često daje koherentnije i pouzdanije rezultate jer svaki korak gradi na potpunom razumijevanju prethodnih odluka.
+Linearna obrada omogućuje svakom koraku da primi rezultate prethodnog koraka. Je li
+pouzdanija ili učinkovitija od paralelne obrade ovisi o zadatku;
+usporedite oba pristupa na istom skupu za procjenu.
 
-### 2. Razdvajanje i Prioritizacija Konteksta
+### 2. Podjela konteksta na blokove i određivanje prioriteta
 
-Razbijanje velikih konteksta na upravljive dijelove i prioritiziranje onoga što je najvažnije.
+Razbijanje velikih konteksta na upravljive dijelove i određivanje prioriteta najvažnijih informacija.
 
-```python
-# Konceptualni primjer: Razdvajanje i prioritetizacija konteksta
-def process_with_chunked_context(documents, query):
-    # 1. Podijelite dokumente na manje dijelove
-    chunks = chunk_documents(documents)
-    
-    # 2. Izračunajte ocjene relevantnosti za svaki dio
-    scored_chunks = [(chunk, calculate_relevance(chunk, query)) for chunk in chunks]
-    
-    # 3. Sortirajte dijelove prema ocjeni relevantnosti
-    sorted_chunks = sorted(scored_chunks, key=lambda x: x[1], reverse=True)
-    
-    # 4. Koristite najrelevantnije dijelove kao kontekst
-    context = create_context_from_chunks([chunk for chunk, score in sorted_chunks[:5]])
-    
-    # 5. Obradite s prioritetiziranim kontekstom
-    return generate_response(context, query)
+Započnite s pokretljivim [poslužiteljem konteksta](../../../../05-AdvancedTopics/samples/advanced_server.py) i
+[klijentom](../../../../05-AdvancedTopics/samples/advanced_client.py). Poslužitelj izlaže popis dopuštenih stavki
+te predložak resursa dokumenta; klijent odabire dokument i
+prosljeđuje izričitu oznaku između poziva alata. Primjer ne implementira podjelu na blokove, rangiranje ni generiranje.
+
+Za veći korpus autorizirajte dokumente prije rangiranja, podijelite ih na
+ograničene blokove, rangirajte ih prema upitu i zadržite identifikatore izvora pri
+sastavljanju odabranog konteksta. Mjerite odziv i potrošnju tokena u odnosu na
+fiksni skup za procjenu. To je logika dohvaćanja aplikacije, a ne mogućnost
+MCP-a. Dijelite samo relevantan, autoriziran kontekst, a ne svaki dostupan
+dokument.
+
+Iz `05-AdvancedTopics`, pokrenite primjer:
+
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-Gornji koncept ilustrira kako možemo razbiti velike dokumente na upravljive dijelove i odabrati samo najrelevantnije dijelove za kontekst. Ovaj pristup može pomoći u radu unutar ograničenja kontekstualnog prozora, dok se i dalje koristi velika baza znanja.
+Primjer koristi javno dostupne lokalne dokumente; ne pretražuje indeks dohvaćanja uživo
+niti procjenjuje izlazni rezultat modela. Da biste te aspekte procijenili zasebno, konfigurirajte
+davatelje usluga i usporedite rezultate sa skupom podataka za procjenu.
 
-### 3. Postepeno Učitavanje Konteksta
+Provjerite sadrži li izlaz stavke kataloga `security` i `weather`, a zatim
+odabrani vremenski dokument i sažetak za početnike. Oznaka konteksta
+upućuje na stanje pohranjeno na poslužitelju; nije vjerodajnica ni protokolna sesija.
+Ako klijent ne može uvesti `mcp`, aktivirajte okruženje iz
+[postavljanja modula](../README.md#run-and-validate) i ponovno ga pokrenite.
 
-Učitavanje konteksta postepeno prema potrebi, umjesto odjednom.
+Pokušajte odgovoriti: ako se pitanje odnosi na vrijeme, koji primjer trebate
+odabrati i trebate li poslati cijeli katalog kao privatni kontekst? Odaberite
+`weather` i pošaljite samo relevantne, autorizirane informacije. Katalog je
+sintetički; njegov odabir ne dokazuje kvalitetu sustava za dohvaćanje uživo.
+
+### 3. Postupno učitavanje konteksta
+
+Postupno učitavanje konteksta prema potrebi, umjesto učitavanja svega odjednom.
+Na sljedećem dijagramu aplikacija šalje početni zahtjev, poslužitelj
+postavlja upit modelu s minimalnim kontekstom i, ako je potrebno, dodaje kontekst prije
+nego što korisniku vrati konačan odgovor.
 
 ```mermaid
 sequenceDiagram
@@ -214,34 +256,34 @@ sequenceDiagram
     participant MCP Server
     participant AI Model
 
-    User->>App: Postavi pitanje
-    App->>MCP Server: Početni zahtjev
-    MCP Server->>AI Model: Minimalni kontekst
-    AI Model->>MCP Server: Početni odgovor
+    User->>App: Ask Question
+    App->>MCP Server: Initial Request
+    MCP Server->>AI Model: Minimal Context
+    AI Model->>MCP Server: Initial Response
     
-    alt Potreban je veći kontekst
-        MCP Server->>MCP Server: Identificiraj nedostajući kontekst
-        MCP Server->>MCP Server: Učitaj dodatni kontekst
-        MCP Server->>AI Model: Poboljšani kontekst
-        AI Model->>MCP Server: Završni odgovor
+    alt Needs More Context
+        MCP Server->>MCP Server: Identify Missing Context
+        MCP Server->>MCP Server: Load Additional Context
+        MCP Server->>AI Model: Enhanced Context
+        AI Model->>MCP Server: Final Response
     end
     
-    MCP Server->>App: Odgovor
-    App->>User: Odgovor
+    MCP Server->>App: Response
+    App->>User: Answer
 ```
 
-Postepeno učitavanje konteksta započinje s minimalnim kontekstom i proširuje se samo kada je potrebno. Ovo može značajno smanjiti korištenje tokena za jednostavne upite, dok se i dalje može nositi s kompleksnim pitanjima.
+Postupno učitavanje konteksta započinje minimalnim kontekstom i proširuje ga samo kada je potrebno. Time se može znatno smanjiti potrošnja tokena za jednostavne upite, uz zadržavanje mogućnosti obrade složenih pitanja.
 
-### 4. Kompresija i Sažimanje Konteksta
+### 4. Sažimanje i sumiranje konteksta
 
-Smanjenje veličine konteksta uz očuvanje bitnih informacija.
+Smanjenje veličine konteksta uz očuvanje ključnih informacija.
 
 ```mermaid
 graph TD
-    A[Potpuni kontekst] --> B[Model kompresije]
-    B --> C[Komprimirani kontekst]
-    C --> D[Glavni model obrade]
-    D --> E[Odgovor]
+    A[Full Context] --> B[Compression Model]
+    B --> C[Compressed Context]
+    C --> D[Main Processing Model]
+    D --> E[Response]
     
     style A fill:#A9CCE3,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
     style B fill:#A3E4D7,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -250,143 +292,149 @@ graph TD
     style E fill:#F9E79F,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-Kompresija konteksta fokusira se na:
+Sažimanje konteksta usredotočeno je na:
 - Uklanjanje suvišnih informacija
-- Sažimanje dugog sadržaja
-- Izdvajanje ključnih činjenica i detalja
-- Očuvanje kritičnih elemenata konteksta
-- Optimizaciju za učinkovitost tokena
+- Sažimanje dugačkog sadržaja
+- Izdvajanje ključnih činjenica i pojedinosti
+- Očuvanje ključnih elemenata konteksta
+- Optimizaciju potrošnje tokena
 
-Ovaj pristup može biti posebno vrijedan za održavanje dugih razgovora u okviru ograničenja kontekstualnih prozora ili za učinkovitu obradu velikih dokumenata. Neki praktičari koriste specijalizirane modele posebno za kompresiju konteksta i sažimanje povijesti razgovora.
+Ovaj pristup može biti osobito koristan za održavanje dugih razgovora unutar kontekstnih prozora ili za učinkovitu obradu velikih dokumenata. Neki praktičari koriste specijalizirane modele upravo za sažimanje konteksta i povijesti razgovora.
 
 
-## Razmatranja u Eksploratornom Inženjeringu Konteksta
+## Razmatranja pri istraživanju inženjerstva konteksta
 
-Dok istražujemo područje inženjeringa konteksta, vrijedi imati na umu nekoliko razmatranja kod rada s MCP implementacijama. Ovo nisu propisane najbolje prakse, već područja istraživanja koja mogu donijeti poboljšanja u vašem konkretnom slučaju upotrebe.
+Dok istražujemo novo područje inženjerstva konteksta, pri radu s implementacijama MCP-a vrijedi imati na umu nekoliko razmatranja. Ovo nisu propisane najbolje prakse, već područja istraživanja koja bi mogla donijeti poboljšanja za vaš konkretan slučaj upotrebe.
 
-### Razmislite o Svojim Ciljevima Konteksta
+### Razmotrite ciljeve konteksta
 
-Prije implementacije složenih rješenja upravljanja kontekstom, jasno artikulirajte što želite postići:
-- Koje specifične informacije model treba za uspjeh?
-- Koje su informacije bitne, a koje dodatne?
-- Koja su vaša ograničenja performansi (latencija, ograničenja tokena, troškovi)?
+Prije implementacije složenih rješenja za upravljanje kontekstom jasno odredite što želite postići:
+- Koje su konkretne informacije modelu potrebne za uspješan rad?
+- Koje su informacije nužne, a koje dopunske?
+- Koja su vaša ograničenja performansi (latencija, ograničenja broja tokena, troškovi)?
 
-### Istražite Slojevite Pristupe Kontekstu
+### Istražite slojevite pristupe kontekstu
 
-Neki praktičari nalaze uspjeh s kontekstom organiziranim u konceptualne slojeve:
-- **Osnovni sloj**: Bitne informacije koje model uvijek treba
-- **Situacijski sloj**: Kontekst specifičan za trenutnu interakciju
+Neki praktičari postižu dobre rezultate organiziranjem konteksta u pojmovne slojeve:
+- **Temeljni sloj**: Ključne informacije koje su modelu uvijek potrebne
+- **Situacijski sloj**: Kontekst specifičan za trenutačnu interakciju
 - **Pomoćni sloj**: Dodatne informacije koje mogu biti korisne
-- **Sloj za rezervu**: Informacije do kojih se pristupa samo po potrebi
+- **Rezervni sloj**: Informacije kojima se pristupa samo prema potrebi
 
-### Istražite Strategije Dohvata
+### Istražite strategije dohvaćanja
 
-Učinkovitost vašeg konteksta često ovisi o načinu na koji dohvaćate informacije:
-- Semantičko pretraživanje i ugrađivanja za pronalazak konceptualno relevantnih podataka
-- Pretraživanje temeljeno na ključnim riječima za specifične činjenice
+Učinkovitost konteksta često ovisi o načinu dohvaćanja informacija:
+Vektorsko ugrađivanje numerički je prikaz koji se koristi za usporedbu semantičke sličnosti.
+
+- Semantičko pretraživanje i vektorska ugrađivanja za pronalaženje pojmovno relevantnih informacija
+- Pretraživanje po ključnim riječima za određene činjenične pojedinosti
 - Hibridni pristupi koji kombiniraju više metoda dohvaćanja
-- Filtriranje metapodataka za sužavanje opsega prema kategorijama, datumima ili izvorima
+- Filtriranje po metapodacima radi sužavanja opsega prema kategorijama, datumima ili izvorima
 
-### Eksperimentirajte s Koherencijom Konteksta
+### Eksperimentirajte s koherentnošću konteksta
 
-Struktura i protok vašeg konteksta mogu utjecati na razumijevanje modela:
-- Grupiranje povezanih informacija zajedno
-- Korištenje dosljednog oblikovanja i organizacije
-- Održavanje logičkog ili kronološkog redoslijeda gdje je prikladno
-- Izbjegavanje kontradiktornih informacija
+Struktura i tijek konteksta mogu utjecati na razumijevanje modela:
+- Grupirajte povezane informacije
+- Koristite dosljedno oblikovanje i organizaciju
+- Održavajte logičan ili kronološki redoslijed gdje je to primjereno
+- Izbjegavajte proturječne informacije
 
-### Procijenite Kompromise Više-Agentnih Arhitektura
+### Odvažite kompromise višagentskih arhitektura
 
-Dok su više-agentne arhitekture popularne u mnogim AI okvirima, one donose značajne izazove u upravljanju kontekstom:
+Iako su višagentske arhitekture popularne u mnogim okvirima umjetne inteligencije, donose znatne izazove za upravljanje kontekstom:
 - Fragmentacija konteksta može dovesti do nedosljednih odluka među agentima
-- Paralelna obrada može uvesti sukobe koje je teško pomiriti
-- Troškovi komunikacije između agenata mogu poništiti dobivene performanse
-- Za održavanje koherencije potrebna je složena kontrola stanja
+- Paralelna obrada može izazvati sukobe koje je teško razriješiti
+- Komunikacijski troškovi među agentima mogu poništiti povećanje performansi
+- Za održavanje koherentnosti potrebno je složeno upravljanje stanjem
 
-U mnogim slučajevima, pristup jednim agentom s cjelovitim upravljanjem kontekstom može dati pouzdanije rezultate nego višestruki specijalizirani agenti s fragmentiranim kontekstom.
+U mnogim slučajevima pristup s jednim agentom i sveobuhvatnim upravljanjem kontekstom može dati pouzdanije rezultate od više specijaliziranih agenata s fragmentiranim kontekstom.
 
-### Razvijajte Metode Evaluacije
+### Razvijte metode procjene
 
-Kako biste poboljšali inženjering konteksta tijekom vremena, razmislite kako ćete mjeriti uspjeh:
-- A/B testiranje različitih struktura konteksta
-- Praćenje korištenja tokena i vremena odgovora
-- Praćenje zadovoljstva korisnika i stope dovršenja zadataka
+Kako biste s vremenom poboljšali inženjerstvo konteksta, razmotrite kako ćete mjeriti uspjeh:
+- A/B/testiranje različitih struktura konteksta
+- Praćenje potrošnje tokena i vremena odziva
+- Praćenje zadovoljstva korisnika i stope dovršetka zadataka
 - Analiza kada i zašto strategije konteksta ne uspijevaju
 
-Ova razmatranja predstavljaju aktivna područja istraživanja u prostoru inženjeringa konteksta. Kako se područje razvija, vjerojatno će se pojaviti jasniji obrasci i prakse.
+Ova razmatranja predstavljaju aktivna područja istraživanja inženjerstva konteksta. Kako područje bude sazrijevalo, vjerojatno će se pojaviti određeniji obrasci i prakse.
 
-## Mjerenje Učinkovitosti Konteksta: Razvijajući Okvir
+## Mjerenje učinkovitosti konteksta: okvir u razvoju
 
-Kako inženjering konteksta izlazi kao koncept, praktičari počinju istraživati kako bismo mogli mjeriti njegovu učinkovitost. Još ne postoji uspostavljeni okvir, ali razni metrički pokazatelji se razmatraju za vođenje budućeg rada.
+Kako se inženjerstvo konteksta pojavljuje kao pojam, praktičari počinju istraživati kako bismo mogli mjeriti njegovu učinkovitost. Još ne postoji uspostavljen okvir, no razmatraju se različite metrike koje bi mogle usmjeravati budući rad.
 
-### Potencijalne Dimenzije Mjerenja
+### Moguće dimenzije mjerenja
 
 
-#### 1. Razmatranja Učinkovitosti Unosa
+#### 1. Razmatranja učinkovitosti ulaza
 
-- **Omjer Kontekst-Odgovor**: Koliko konteksta je potrebno u odnosu na veličinu odgovora?
-- **Iskorištenje Tokena**: Koji postotak tokena pruženog konteksta utječe na odgovor?
-- **Smanjenje Konteksta**: Koliko učinkovito možemo komprimirati sirove informacije?
+- **Omjer konteksta i odgovora**: Koliko je konteksta potrebno u odnosu na veličinu odgovora?
+- **Iskorištenost tokena**: Koliki postotak tokena iz zadanog konteksta utječe na odgovor?
+- **Smanjenje konteksta**: Koliko učinkovito možemo sažeti neobrađene informacije?
 
-#### 2. Razmatranja Performansi
+#### 2. Razmatranja performansi
 
-- **Utjecaj na Latenciju**: Kako upravljanje kontekstom utječe na vrijeme odgovora?
-- **Ekonomija Tokena**: Optimiziramo li učinkovito korištenje tokena?
-- **Preciznost Dohvata**: Koliko je relevantna dohvaćena informacija?
-- **Korištenje Resursa**: Koji su potrebni računalni resursi?
+- **Utjecaj na latenciju**: Kako upravljanje kontekstom utječe na vrijeme odgovora?
+- **Ekonomičnost tokena**: Optimiziramo li učinkovito upotrebu tokena?
+- **Preciznost dohvaćanja**: Koliko su dohvaćene informacije relevantne?
+- **Iskorištenost resursa**: Koji su računalni resursi potrebni?
 
-#### 3. Razmatranja Kvalitete
+#### 3. Razmatranja kvalitete
 
-- **Relevantnost Odgovora**: Koliko dobro odgovor zadovoljava upit?
-- **Činjenicna Točnost**: Poboljšava li upravljanje kontekstom točnost činjenica?
-- **Dosljednost**: Jesu li odgovori dosljedni za slične upite?
-- **Stopa Halucinacija**: Smanjuje li bolji kontekst halucinacije modela?
+- **Relevantnost odgovora**: U kojoj mjeri odgovor odgovara na upit?
+- **Činjenična točnost**: Poboljšava li upravljanje kontekstom činjeničnu točnost?
+- **Dosljednost**: Jesu li odgovori dosljedni na slične upite?
+- **Stopa halucinacija**: Smanjuje li bolji kontekst halucinacije modela?
 
-#### 4. Razmatranja Korisničkog Iskustva
+#### 4. Razmatranja korisničkog iskustva
 
-- **Stopa Praćenja**: Koliko često korisnici traže pojašnjenja?
-- **Dovršenje Zadataka**: Hoće li korisnici uspješno ostvariti svoje ciljeve?
-- **Pokazatelji Zadovoljstva**: Kako korisnici ocjenjuju svoje iskustvo?
+- **Stopa dodatnih pitanja**: Koliko često korisnici trebaju pojašnjenje?
+- **Dovršetak zadatka**: Uspijevaju li korisnici ostvariti svoje ciljeve?
+- **Pokazatelji zadovoljstva**: Kako korisnici ocjenjuju svoje iskustvo?
 
-### Eksploratorni Pristupi Mjerenju
+### Eksplorativni pristupi mjerenju
 
-Dok eksperimentirate s inženjeringom konteksta u MCP implementacijama, razmislite o ovim istraživačkim pristupima:
+Pri eksperimentiranju s kontekstnim inženjeringom u implementacijama MCP-a razmotrite ove eksplorativne pristupe:
 
-1. **Usporedbe s Bazom**: Uspostavite osnovnu liniju s jednostavnim pristupima kontekstu prije testiranja složenijih metoda
+1. **Usporedbe s početnim stanjem**: Uspostavite početno stanje jednostavnim pristupima kontekstu prije testiranja naprednijih metoda
 
-2. **Postepene Promjene**: Mijenjajte jedan aspekt upravljanja kontekstom u isto vrijeme kako biste izolirali njegove učinke
+2. **Postupne promjene**: Mijenjajte jedan aspekt upravljanja kontekstom odjednom kako biste utvrdili njegove učinke
 
-3. **Evaluacija Usmjerena na Korisnika**: Kombinirajte kvantitativne metrike s kvalitativnim povratnim informacijama korisnika
+3. **Evaluacija usmjerena na korisnika**: Kombinirajte kvantitativne metrike s kvalitativnim povratnim informacijama korisnika
 
-4. **Analiza Neuspjeha**: Istražite slučajeve kada strategije konteksta ne funkcioniraju da biste razumjeli potencijalna poboljšanja
+4. **Analiza neuspjeha**: Analizirajte slučajeve u kojima strategije konteksta ne uspijevaju kako biste utvrdili moguća poboljšanja
 
-5. **Višedimenzionalna Procjena**: Razmotrite kompromise između učinkovitosti, kvalitete i korisničkog iskustva
+5. **Višedimenzionalna procjena**: Razmotrite kompromise između učinkovitosti, kvalitete i korisničkog iskustva
 
-Ovaj eksperimentalni, višestruki pristup mjerenju usklađuje se s novim karakterom inženjeringa konteksta.
+Ovaj eksperimentalni, višedimenzionalni pristup mjerenju usklađen je s novim područjem kontekstnog inženjeringa.
 
-## Završne Misli
+## Završne misli
 
-Inženjering konteksta je novo područje istraživanja koje bi moglo biti ključno za učinkovite MCP aplikacije. Pažljivim razmatranjem protoka informacija kroz vaš sustav, možete potencijalno stvoriti AI doživljaje koji su učinkovitiji, točniji i vrijedniji za korisnike.
+Kontekstni inženjering područje je koje se tek istražuje, a moglo bi se pokazati ključnim za učinkovite MCP aplikacije. Promišljenim razmatranjem načina na koji informacije prolaze kroz vaš sustav možete potencijalno stvoriti iskustva s umjetnom inteligencijom koja su učinkovitija, točnija i korisnicima vrjednija.
 
-Tehnike i pristupi opisani u ovom modulu predstavljaju početna razmišljanja u ovom području, a ne utvrđene prakse. Inženjering konteksta mogao bi se razviti u definiranu disciplinu kako AI mogućnosti rastu i naše razumijevanje produbljuje. Za sada, eksperimentiranje u kombinaciji s pažljivim mjerenjem čini se najproduktivnijim pristupom.
+Tehnike i pristupi opisani u ovom modulu predstavljaju rane ideje u tom području, a ne ustaljene prakse. Kako se mogućnosti umjetne inteligencije budu razvijale, a naše razumijevanje produbljivalo, kontekstni inženjering mogao bi se oblikovati kao jasnije definirana disciplina. Zasad se eksperimentiranje uz pažljivo mjerenje čini najplodonosnijim pristupom.
 
-## Potencijalni Budući Smjerovi
+## Mogući budući smjerovi
 
-Područje inženjeringa konteksta još je u ranoj fazi, ali pojavljuju se nekoliko obećavajućih smjerova:
+Područje kontekstnog inženjeringa još je u ranoj fazi, no pojavljuje se nekoliko obećavajućih smjerova:
 
-- Principi inženjeringa konteksta mogli bi značajno utjecati na performanse modela, učinkovitost, korisničko iskustvo i pouzdanost
-- Jednolančani pristupi s cjelovitim upravljanjem kontekstom mogli bi nadmašiti višestruke agente u mnogim slučajevima upotrebe
-- Specijalizirani modeli za kompresiju konteksta mogli bi postati standardni dijelovi AI lanaca
-- Napetost između potpunosti konteksta i ograničenja tokena vjerojatno će potaknuti inovacije u upravljanju kontekstom
-- Kako modeli postaju sposobniji za učinkovitu komunikaciju nalik ljudskoj, prava suradnja više agenata mogla bi postati izvedivija
-- MCP implementacije mogli bi se razviti u standardizirane obrasce upravljanja kontekstom koji proizlaze iz trenutnog eksperimentiranja
+- Načela kontekstnog inženjeringa mogla bi znatno utjecati na performanse modela, učinkovitost, korisničko iskustvo i pouzdanost
+- Pristupi s jednom dretvom i sveobuhvatnim upravljanjem kontekstom mogli bi nadmašiti arhitekture s više agenata u mnogim slučajevima upotrebe
+- Specijalizirani modeli za sažimanje konteksta mogli bi postati standardne komponente u cjevovodima umjetne inteligencije
+- Napetost između cjelovitosti konteksta i ograničenja broja tokena vjerojatno će potaknuti inovacije u obradi konteksta
+- Kako modeli budu postajali sposobniji za učinkovitu komunikaciju nalik ljudskoj, istinska suradnja više agenata mogla bi postati izvedivija
+- Implementacije MCP-a mogle bi se razviti tako da standardiziraju obrasce upravljanja kontekstom koji proizlaze iz trenutačnog eksperimentiranja
+
+Sljedeći dijagram prikazuje ciklus: istraživanje vodi do novih
+obrazaca, validacija do ustaljenih praksi, primjena do novih izazova,
+a inovacija natrag do istraživanja.
 
 ```mermaid
 graph TD
-    A[Rana istraživanja] -->|Eksperimentiranje| B[Pojavljujući obrasci]
-    B -->|Validacija| C[Uspostavljene prakse]
-    C -->|Primjena| D[Novi izazovi]
-    D -->|Inovacija| A
+    A[Early Explorations] -->|Experimentation| B[Emerging Patterns]
+    B -->|Validation| C[Established Practices]
+    C -->|Application| D[New Challenges]
+    D -->|Innovation| A
     
     style A fill:#AED6F1,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
     style B fill:#A9DFBF,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -396,37 +444,37 @@ graph TD
 
 ## Resursi
 
-### Službeni MCP Resursi
-- [Model Context Protocol Website](https://modelcontextprotocol.io/)
-- [Model Context Protocol Specification](https://github.com/modelcontextprotocol/modelcontextprotocol)
-
-- [MCP Dokumentacija](https://modelcontextprotocol.io/docs)
+### Službeni MCP resursi
+- [Mrežno mjesto Model Context Protocol](https://modelcontextprotocol.io/)
+- [Specifikacija Model Context Protocol](https://github.com/modelcontextprotocol/modelcontextprotocol)
+- [Dokumentacija za MCP](https://modelcontextprotocol.io/docs)
 - [MCP C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
 - [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk)
 - [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
-- [MCP Inspector](https://github.com/modelcontextprotocol/inspector) - Vizualni alat za testiranje MCP servera
+- [MCP Inspector](https://github.com/modelcontextprotocol/inspector) - Vizualni alat za testiranje MCP poslužitelja
 
-### Članci o kontekstualnom inženjerstvu
-- [Ne gradite višestruke agente: Principi kontekstualnog inženjerstva](https://cognition.ai/blog/dont-build-multi-agents) - Walden Yanovi uvidi o principima kontekstualnog inženjerstva
-- [Praktični vodič za izgradnju agenata](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf) - OpenAI vodič za učinkoviti dizajn agenata
-- [Izgradnja učinkovitih agenata](https://www.anthropic.com/engineering/building-effective-agents) - Anthropicov pristup razvoju agenata
+### Članci o kontekstnom inženjeringu
+- [Nemojte graditi sustave s više agenata: načela kontekstnog inženjeringa](https://cognition.ai/blog/dont-build-multi-agents) - Uvidi Waldena Yana u načela kontekstnog inženjeringa
+- [Praktični vodič za izradu agenata](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf) - OpenAI-jev vodič za učinkovit dizajn agenata
+- [Izrada učinkovitih agenata](https://www.anthropic.com/engineering/building-effective-agents) - Anthropicov pristup razvoju agenata
 
 ### Povezana istraživanja
-- [Dinamička nadopuna pretraživanja za velike jezične modele](https://arxiv.org/abs/2310.01487) - Istraživanje o dinamičkim pristupima pretraživanju
-- [Izgubljeni usred: Kako jezični modeli koriste dug kontekst](https://arxiv.org/abs/2307.03172) - Važno istraživanje o obrascima obrade konteksta
-- [Hijerarhijska generacija slika uvjetovana tekstom s CLIP latentima](https://arxiv.org/abs/2204.06125) - DALL-E 2 rad s uvidima o strukturiranju konteksta
-- [Istraživanje uloge konteksta u arhitekturama velikih jezičnih modela](https://aclanthology.org/2023.findings-emnlp.124/) - Najnovije istraživanje o rukovanju kontekstom
-- [Suradnja višestrukih agenata: Pregled](https://arxiv.org/abs/2304.03442) - Istraživanje o sustavima višestrukih agenata i njihovim izazovima
+- [Dinamičko proširivanje dohvaćanjem za velike jezične modele](https://arxiv.org/abs/2310.01487) - Istraživanje dinamičkih pristupa dohvaćanju
+- [Izgubljeni u sredini: kako jezični modeli koriste duge kontekste](https://arxiv.org/abs/2307.03172) - Važno istraživanje obrazaca obrade konteksta
+- [Hijerarhijsko generiranje slika uvjetovano tekstom uz CLIP latente](https://arxiv.org/abs/2204.06125) - Rad o DALL-E 2 s uvidima u strukturiranje konteksta
+- [Istraživanje uloge konteksta u arhitekturama velikih jezičnih modela](https://aclanthology.org/2023.findings-emnlp.124/) - Novija istraživanja obrade konteksta
+- [Suradnja više agenata: pregled](https://arxiv.org/abs/2304.03442) - Istraživanje sustava s više agenata i njihovih izazova
 
 ### Dodatni resursi
-- [Tehnike optimizacije kontekstnog prozora](https://learn.microsoft.com/en-us/azure/ai-services/openai/concepts/context-window)
-- [Napredne RAG tehnike](https://www.microsoft.com/en-us/research/blog/retrieval-augmented-generation-rag-and-frontier-models/)
-- [Dokumentacija Semantic Kernel](https://github.com/microsoft/semantic-kernel)
-- [AI Toolkit za upravljanje kontekstom](https://github.com/microsoft/aitoolkit)
+- [Upravljanje poviješću razgovora i kontekstnim prozorima](https://learn.microsoft.com/azure/foundry/openai/how-to/chatgpt)
+- [GraphRAG: dinamički odabir zajednica](https://www.microsoft.com/en-us/research/blog/graphrag-improving-global-search-via-dynamic-community-selection/)
+- [Dokumentacija za Semantic Kernel](https://github.com/microsoft/semantic-kernel)
+- [Microsoft Foundry Toolkit za Visual Studio Code](https://github.com/microsoft/foundry-dev-tools)
 
-## Što slijedi
+## Što slijedi 
 
-- [5.15 MCP Custom Transport](../mcp-transport/README.md)
+**Prethodno:** [Integracija agenta Foundry](../mcp-foundry-agent-integration/README.md) ·
+**Sljedeće:** [Prilagođeni MCP prijenos](../mcp-transport/README.md).
 
 ---
 

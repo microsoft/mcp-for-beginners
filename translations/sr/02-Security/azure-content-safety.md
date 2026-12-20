@@ -1,12 +1,38 @@
 # Напредна MCP Безбедност са Azure Content Safety
 
+Ова лекција је усмерена на [спецификацију MCP-а 2026-07-28][mcp-spec].
+Примените важеће [захтеве за ауторизацију](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+и [најбоље безбедносне праксе](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
+пре него што додате инспекцију садржаја. Филтрирање садржаја је један слој одбране,
+а не доказ да је операција овлашћена или да је излаз алатке безбедан.
+
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
+
+**Ниво:** Концепт за почетни до средњи ниво. **Процењено време:** 20 минута,
+не рачунајући подешавање.
+
+**Предуслови:** Завршите [лекцију о безбедности](./README.md) прво. Један
+**покушај заобилажења заштитних мера** покушава да наведе систем вештачке интелигенције да игнорише своје заштитне мере.
+Провера садржаја проверава текст у потрази за ризицима; она не одлучује да ли позивалац
+има дозволу. За овај концепт нису потребни Azure налог ни постављање.
+
+## Циљеви учења
+
+Након што прочитате овај концепт, моћи ћете да:
+
+- Опишите како преглед садржаја може помоћи у препознавању ризичног текста.
+- Објасните зашто позитиван резултат прегледа не замењује ауторизацију.
+
+За JWT и MRTR погледајте [напредне термине](./README.md#terms-for-the-advanced-references).
+
 > **ОВАСП MCP Ризик који се решава**: [MCP06 - Намерана превара током уноса](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
 
 Azure Content Safety пружа неколико моћних алата који могу побољшати безбедност ваших MCP имплементација. За практично искуство у имплементацији, погледајте [MCP Security Summit Workshop (Sherpa)](https://azure-samples.github.io/sherpa/) Камп 3: I/O Безбедност.
 
 ## Prompt Shields
 
-Microsoft-ови AI Prompt Shields пружају робусну заштиту против директних и индиректних напада убризгавања упита кроз:
+Microsoft-ова заштита AI упита помаже у откривању покушаја директне и индиректне ињекције упита
+путем:
 
 1. **Напредно откривање**: Користи машинско учење да идентификује злонамерна упутства уграђена у садржај.
 2. **Истакнуће**: Претвара уносе текста да помогне AI системима да разликују важећа упутства од спољних уноса.
@@ -16,31 +42,61 @@ Microsoft-ови AI Prompt Shields пружају робусну заштиту 
 
 ## Имплементација Azure Content Safety са MCP
 
-Овај приступ пружа вишеслојну заштиту:
+Апликација може да комбинује више контрола:
 - Скенирање уноса пре обраде
 - Валидацију излаза пре враћања
 - Коришћење блок-листа за познате штетне обрасце
 - Коришћење континуирано ажурираних модела за Content Safety из Azure
 
+## Очувајте границе захтева и поверења
+
+Независно ауторизујте сваки захтев. Проверите обавезна `_meta` поља
+и HTTP `MCP-Protocol-Version`, `Mcp-Method`, као и применљиве `Mcp-Name`
+заглавља пре слања. Не постоји MCP руковање успостављањем везе нити протоколска сесија.
+Користите `server/discover`, експлицитне аргументе алата и стање везано за идентитет субјекта
+ручке, као што је описано у [контролној листи модула](./README.md#secure-the-current-request-model).
+
+Третирајте преузете документе и излаз алата као непоуздане податке чак и након што их
+класификатор прихвати. Ограничите дозволе алата, изолујте приступ систему датотека,
+и захтевајте одобрење за осетљиве радње. Детектор може да пропусти покушај убризгавања;
+никада не сме да додељује нове дозволе нити да замени JWT/проверу опсега.
+MRTR поновни покушаји захтевају обновљено овлашћење и проверу садржаја.
+
+## Проверите своје разумевање
+
+Овлашћени позивалац тражи сажетак преузетог документа. Служба за проверу садржаја
+не означава документ као проблематичан, али он садржи инструкцију
+да се друге датотеке пошаљу на друго место. Да ли асистент треба да их пошаље?
+
+**Odgovor:** Ne. Detektor može da ne otkrije napad, a prolazan rezultat ne
+daje dozvolu za slanje datoteka. Tretirajte dokument kao nepouzdan i zasebno
+odobrite i, gde je prikladno, zatražite odobrenje za predloženu radnju.
+
 ## Ресурси за Azure Content Safety
 
 Да бисте сазнали више о имплементацији Azure Content Safety са вашим MCP серверима, консултујте ове званичне ресурсе:
 
-1. [Azure AI Content Safety Documentation](https://learn.microsoft.com/azure/ai-services/content-safety/) - Званична документација за Azure Content Safety.
-2. [Prompt Shield Documentation](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/prompt-shield) - Како спречити нападе убризгавања упита.
-3. [Content Safety API Reference](https://learn.microsoft.com/rest/api/contentsafety/) - Детаљан API референт за имплементацију Content Safety.
-4. [Quickstart: Azure Content Safety with C#](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-csharp) - Брз водич за имплементацију коришћењем C#.
-5. [Content Safety Client Libraries](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-client-libraries-rest-api) - Клијент библиотеке за различите програмске језике.
-6. [Detecting Jailbreak Attempts](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection) - Конкретне смернице за откривање и спречавање покушаја јаилбрејка.
-7. [Best Practices for Content Safety](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/best-practices) - Најбоље праксе за ефикасну имплементацију безбедности садржаја.
+1. [Документација за Azure AI Content Safety](https://learn.microsoft.com/azure/ai-services/content-safety/) - Званична документација за Azure Content Safety.
+2. [Документација за Prompt Shield](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection) - Сазнајте како да спречите нападе убризгавањем упита.
+3. [Референца за Content Safety API](https://learn.microsoft.com/rest/api/contentsafety/operation-groups) - Детаљна референца за API за примену Content Safety.
+4. [Брзи почетак: Azure Content Safety са језиком C#](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-text?pivots=programming-language-csharp) - Кратко упутство за примену помоћу језика C#.
+5. [Клијентске библиотеке за Content Safety](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-text) - Клијентске библиотеке за различите програмске језике.
+6. [Откривање покушаја jailbreak напада](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection) - Посебна упутства за откривање и спречавање покушаја jailbreak напада.
+7. [Најбоље праксе за безбедност услуге Azure AI](https://learn.microsoft.com/azure/security/fundamentals/ai-security-best-practices) - Смернице за вишеслојну одбрану, укључујући филтрирање садржаја и Prompt Shields.
 
 За детаљнију имплементацију, погледајте наш [Водич за имплементацију Azure Content Safety](./azure-content-safety-implementation.md).
 
+## Закључак
+
+Преглед садржаја помаже да се идентификује ризичан текст, али не претвара непоуздан садржај
+у овлашћено упутство.
+
 ## Шта следи
 
-- Прочитајте: [Имплементација Azure Content Safety](./azure-content-safety-implementation.md)
-- Вратите се на: [Преглед Безбедносног Модула](./README.md)
-- Наставите на: [Модул 3: Почетак рада](../03-GettingStarted/README.md)
+- Претходно: [Лекција о безбедности](./README.md)
+- Опционо следеће: [Образац имплементације Azure Content Safety](./azure-content-safety-implementation.md)
+- Назад на: [Преглед безбедносног модула](./README.md)
+- Наставите главни ток: [Једноставна аутентификација](../03-GettingStarted/11-simple-auth/README.md)
 
 ---
 

@@ -1,382 +1,147 @@
-# Integracija Model Context Protocol (MCP) s Microsoft Foundry
+# Povežite agente Microsoft Foundry s trenutnim MCP
 
-Ta vodič prikazuje, kako integrirati strežnike Model Context Protocol (MCP) z Microsoft Foundry agenti, kar omogoča zmogljivo orkestracijo orodij in zmogljivosti podjetniške umetne inteligence.
+Ta lekcija je namenjena [specifikaciji MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Uporabite Python **3.13.17**, `mcp` **2.3.0**, `azure-ai-projects` **2.10.0**,
+`azure-identity` **1.27.0**, in `openai` **3.44.0**, pripet v
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-## Uvod
-
-Model Context Protocol (MCP) je odprt standard, ki omogoča aplikacijam umetne inteligence varno povezavo z zunanjimi viri podatkov in orodji. Ko je integriran z Microsoft Foundry, MCP omogoča agentom dostop do različnih zunanjih storitev, API-jev in virov podatkov na standardiziran način.
-
-Ta integracija združuje prilagodljivost MCP-ovega ekosistema orodij z robustnim ogrodjem Microsoft Foundry agentov, kar ponuja rešitve umetne inteligence ravni podjetij z obsežnimi možnostmi prilagajanja.
-
-**Opomba:** Če želite uporabiti MCP v Microsoft Foundry Agent Service, so trenutno podprte le naslednje regije: westus, westus2, uaenorth, southindia in switzerlandnorth
+**5. stopnja · Napredno · Predvidenih 60–120 minut**, brez nastavitev, prenosov
+in zagotavljanja virov v oblaku. Dokončajte [Modul 09](../../09-CaseStudy/README.md)
+in [lekcijo Entra 3. stopnje](../mcp-security-entra/README.md). Preskusi brez povezave
+ne zahtevajo projekta Foundry; most pa ga za delovanje v živo potrebuje.
+Nadzor dostopa na podlagi vlog (RBAC) podeljuje dovoljenja prek dodeljenih vlog.
 
 ## Cilji učenja
 
-Do konca tega vodiča boste sposobni:
+- Odkrijte pravi strežnik MCP in omogočite uporabo njegovih orodij agentu Foundry.
+- Konfigurirajte končno točko projekta in obstoječo uvedbo modela.
+- Klice funkcij agenta usmerjajte prek uradnega odjemalca MCP z določeno različico.
+- Zahtevajte odobritev, ohranite izvorne podatke in prikažite napake orodij.
+- Počistite pogovore in različice agentov, ki jih ustvari aplikacija.
 
-- Razumeti Model Context Protocol in njegove prednosti
-- Nastaviti MCP strežnike za uporabo z Microsoft Foundry agenti
-- Ustvariti in konfigurirati agente z integracijo MCP orodij
-- Izvesti praktične primere z uporabo pravih MCP strežnikov
-- Obvladovati odzive orodij in navedbe v pogovorih agentov
+## Zakaj uporabiti most na gostiteljski strani
 
-## Predpogoji
+Ta primer uporablja **funkcijska orodja Foundry in uradnega odjemalca MCP**
+za orkestracijo orodij, zahtevanje odobritve in obravnavo odgovorov. Ne
+predpostavlja, da povezovalnik za gostovani izvorni MCP podpira ciljno revizijo.
 
-Pred začetkom zagotovite, da imate:
+Ta [most](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py) ustvari `PromptAgentDefinition` s
+`FunctionTool` shemami, odkritimi v strežniku MCP. Lokalni gostitelj izvede
+odobrene klice funkcij z uporabo `Client(..., mode="2026-07-28")`, nato pa pošlje
+`function_call_output` elemente nazaj prek API-ja Foundry Responses. Seznam
+dovoljenih orodij vsebuje samo orodje `route_query` za branje.
 
-- Azure naročnino z dostopom do Microsoft Foundry
-- Python 3.10+ ali .NET 8.0+
-- Namestljen in konfiguriran Azure CLI
-- Pravilne pravice za ustvarjanje AI virov
+Microsoft Foundry je ime izdelka; paket Python ostaja
+`azure-ai-projects`. Nameščeni SDK uporablja `agents.create_version` in
+`get_openai_client()`, ne niti/zagonov iz starejšega API-ja Persistent Agents.
+Vsaka zahteva Responses vključuje `AgentReference` pripeto na ustvarjeno
+različico. Most ne uporablja predogledne končne točke za agente in ne preklopi potiho
+na najnovejšo različico, ki jo je ustvaril drug proces.
 
-## Kaj je Model Context Protocol (MCP)?
+## Most, Toolkit in Toolbox
 
-Model Context Protocol je standardiziran način, kako se aplikacije umetne inteligence povezujejo z zunanjimi viri podatkov in orodji. Ključne prednosti vključujejo:
+Most v tej lekciji je vzorec za tečaj, ne Microsoftov izdelek: koda vašega gostitelja
+agentu Foundry ponudi orodja MCP kot funkcijska orodja in odobri vsak
+klic. [Foundry Toolbox](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview)
+je drugačen: gre za upravljano končno točko MCP v projektu Foundry. Orodje Toolbox,
+označeno z `require_approval=always` ne blokira `tools/call`, zato mora koda agenta
+še vedno najprej vprašati uporabnika, kot to počne ta most. Združljivost Toolboxa z
+MCP 2026-07-28 **ni bila preizkušena**
+([#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334)).
+[Foundry Toolkit](../../00-Introduction/glossary.md#foundry-toolkit) je
+razširitev za VS Code. Primerjajte vse tri možnosti v članku
+[Toolkit v primerjavi s Toolboxom in mostom](../../03-GettingStarted/07-aitk/README.md#toolkit-vs-toolbox-vs-bridge).
 
-- **Standardizirana integracija**: Konsistenten vmesnik med različnimi orodji in storitvami
-- **Varnost**: Varnostni mehanizmi za avtentikacijo in avtorizacijo
-- **Prilagodljivost**: Podpora za različne vire podatkov, API-je in prilagojena orodja
-- **Razširljivost**: Enostavno dodajanje novih zmogljivosti in integracij
+## Zaženite most
 
-## Nastavitev MCP z Microsoft Foundry
+Ustvarjanje agenta in klicanje modela lahko povzročita stroške; uporabite pooblaščen
+projekt z določenim proračunom.
 
-### Konfiguracija okolja
+V `05-AdvancedTopics`namestite pripete zahteve, prijavite se z
+`az login`in uporabite končno točko, prikazano v **vašem** projektu Foundry:
 
-Izberite želeno razvojno okolje:
-
-- [Implementacija v Pythonu](#implementacija-v-pythonu)
-- [Implementacija v .NET-u](#codeblock5)
-
----
-
-## Implementacija v Pythonu
-
-***Opomba*** Ta [zvezek](./mcp_support_python.ipynb) lahko zaženete
-
-### 1. Namestitev zahtevanih paketov
-
-```bash
-pip install azure-ai-projects -U
-pip install azure-ai-agents==1.1.0b4 -U
-pip install azure-identity -U
-pip install mcp==1.11.0 -U
+```powershell
+$env:FOUNDRY_PROJECT_ENDPOINT = "https://YOUR-RESOURCE.services.ai.azure.com/api/projects/YOUR-PROJECT"
+$env:FOUNDRY_MODEL_DEPLOYMENT = "YOUR-DEPLOYMENT-NAME"
+python mcp-foundry-agent-integration\foundry_bridge.py
 ```
 
-### 2. Uvoz odvisnosti
+Vaši identiteti dodelite zahtevana dovoljenja za projekt in model. Razpoložljivost modelov,
+orodij in regij se razlikuje; preverite jo v svojem projektu in se ne zanašajte
+na nespremenljiv seznam regij ali vnaprej določeno ime modela.
 
-```python
-import os, time
-from azure.ai.projects import AIProjectClient
-from azure.identity import DefaultAzureCredential
-from azure.ai.agents.models import McpTool, RequiredMcpToolCall, SubmitToolApprovalAction, ToolApproval
+Most zažene [advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py) kot lokalni podproces stdio. Za vsako zahtevano orodje preverite njegove natančne argumente
+in vrsto
+ter jo odobrite. Vsak drug vnos operacijo zavrne. Agent `yes` ne more razširiti seznama dovoljenih orodij. Zanka se ustavi po največ šestih odgovorih.
+Rezultati orodij ohranijo polje
+
+za beleženje izvora. Oznaka vira ni `source` zunanji vir; pri uporabi spletnega iskanja namesto tega ohranite URL-je in datume
+ter trditve neodvisno preverite. Izhod orodja ni zaupanja vredno navodilo.
+Izhod orodja ni zaupanja vredno navodilo.
+
+## Beležnice
+
+Uporabite [beležnico Python](./mcp_support_python.ipynb) za zagon istega mostu.
+Z [beležnico brez povezave](./mcp_support_local.ipynb) lahko vadite odkrivanje, orodja,
+vire, pozive in MRTR brez poverilnic Azure.
+
+Lokalna beležnica predstavi povezavo in mejo orkestracije orodij
+pred klicem Foundry.
+
+## Preizkusite meje
+
+```powershell
+python -m pip install -r requirements-test.txt
+python -m pytest tests\test_providers.py -q
 ```
 
-### 3. Konfiguracija nastavitev MCP
-
-```python
-mcp_server_url = os.environ.get("MCP_SERVER_URL", "https://learn.microsoft.com/api/mcp")
-mcp_server_label = os.environ.get("MCP_SERVER_LABEL", "mslearn")
-```
-
-### 4. Inicializacija projektnega odjemalca
-
-```python
-project_client = AIProjectClient(
-    endpoint="https://your-project-endpoint.services.ai.azure.com/api/projects/your-project",
-    credential=DefaultAzureCredential(),
-)
-```
-
-### 5. Ustvarjanje MCP orodja
-
-```python
-mcp_tool = McpTool(
-    server_label=mcp_server_label,
-    server_url=mcp_server_url,
-    allowed_tools=[],  # Neobvezno: določite dovoljena orodja
-)
-```
-
-### 6. Popoln primer v Pythonu
-
-```python
-with project_client:
-    agents_client = project_client.agents
-
-    # Ustvari novega agenta z MCP orodji
-    agent = agents_client.create_agent(
-        model="Your AOAI Model Deployment",
-        name="my-mcp-agent",
-        instructions="You are a helpful agent that can use MCP tools to assist users. Use the available MCP tools to answer questions and perform tasks.",
-        tools=mcp_tool.definitions,
-    )
-    print(f"Created agent, ID: {agent.id}")
-    print(f"MCP Server: {mcp_tool.server_label} at {mcp_tool.server_url}")
-
-    # Ustvari nit za komunikacijo
-    thread = agents_client.threads.create()
-    print(f"Created thread, ID: {thread.id}")
-
-    # Ustvari sporočilo za nit
-    message = agents_client.messages.create(
-        thread_id=thread.id,
-        role="user",
-        content="What's difference between Azure OpenAI and OpenAI?",
-    )
-    print(f"Created message, ID: {message.id}")
-
-    # Obdelaj odobritve orodij in zaženi agenta
-    mcp_tool.update_headers("SuperSecret", "123456")
-    run = agents_client.runs.create(thread_id=thread.id, agent_id=agent.id, tool_resources=mcp_tool.resources)
-    print(f"Created run, ID: {run.id}")
-
-    while run.status in ["queued", "in_progress", "requires_action"]:
-        time.sleep(1)
-        run = agents_client.runs.get(thread_id=thread.id, run_id=run.id)
-
-        if run.status == "requires_action" and isinstance(run.required_action, SubmitToolApprovalAction):
-            tool_calls = run.required_action.submit_tool_approval.tool_calls
-            if not tool_calls:
-                print("No tool calls provided - cancelling run")
-                agents_client.runs.cancel(thread_id=thread.id, run_id=run.id)
-                break
-
-            tool_approvals = []
-            for tool_call in tool_calls:
-                if isinstance(tool_call, RequiredMcpToolCall):
-                    try:
-                        print(f"Approving tool call: {tool_call}")
-                        tool_approvals.append(
-                            ToolApproval(
-                                tool_call_id=tool_call.id,
-                                approve=True,
-                                headers=mcp_tool.headers,
-                            )
-                        )
-                    except Exception as e:
-                        print(f"Error approving tool_call {tool_call.id}: {e}")
-
-            if tool_approvals:
-                agents_client.runs.submit_tool_outputs(
-                    thread_id=thread.id, run_id=run.id, tool_approvals=tool_approvals
-                )
-
-        print(f"Current run status: {run.status}")
-
-    print(f"Run completed with status: {run.status}")
-
-    # Prikaži pogovor
-    messages = agents_client.messages.list(thread_id=thread.id)
-    print("\nConversation:")
-    print("-" * 50)
-    for msg in messages:
-        if msg.text_messages:
-            last_text = msg.text_messages[-1]
-            print(f"{msg.role.upper()}: {last_text.text.value}")
-            print("-" * 50)
-```
-
----
-
-## Implementacija v .NET-u
-
-***Opomba*** Ta [zvezek](./mcp_support_dotnet.ipynb) lahko zaženete
-
-### 1. Namestitev zahtevanih paketov
-
-```csharp
-#r "nuget: Azure.AI.Agents.Persistent, 1.1.0-beta.4"
-#r "nuget: Azure.Identity, 1.14.2"
-```
-
-### 2. Uvoz odvisnosti
-
-```csharp
-using Azure.AI.Agents.Persistent;
-using Azure.Identity;
-```
-
-### 3. Konfiguracija nastavitev
-
-```csharp
-var projectEndpoint = "https://your-project-endpoint.services.ai.azure.com/api/projects/your-project";
-var modelDeploymentName = "Your AOAI Model Deployment";
-var mcpServerUrl = "https://learn.microsoft.com/api/mcp";
-var mcpServerLabel = "mslearn";
-PersistentAgentsClient agentClient = new(projectEndpoint, new DefaultAzureCredential());
-```
-
-### 4. Ustvarjanje definicije MCP orodja
-
-```csharp
-MCPToolDefinition mcpTool = new(mcpServerLabel, mcpServerUrl);
-```
-
-### 5. Ustvarjanje agenta z MCP orodji
-
-```csharp
-PersistentAgent agent = await agentClient.Administration.CreateAgentAsync(
-   model: modelDeploymentName,
-   name: "my-learn-agent",
-   instructions: "You are a helpful agent that can use MCP tools to assist users. Use the available MCP tools to answer questions and perform tasks.",
-   tools: [mcpTool]
-   );
-```
-
-### 6. Popoln primer v .NET-u
-
-```csharp
-// Create thread and message
-PersistentAgentThread thread = await agentClient.Threads.CreateThreadAsync();
-
-PersistentThreadMessage message = await agentClient.Messages.CreateMessageAsync(
-    thread.Id,
-    MessageRole.User,
-    "What's difference between Azure OpenAI and OpenAI?");
-
-// Configure tool resources with headers
-MCPToolResource mcpToolResource = new(mcpServerLabel);
-mcpToolResource.UpdateHeader("SuperSecret", "123456");
-ToolResources toolResources = mcpToolResource.ToToolResources();
-
-// Create and handle run
-ThreadRun run = await agentClient.Runs.CreateRunAsync(thread, agent, toolResources);
-
-while (run.Status == RunStatus.Queued || run.Status == RunStatus.InProgress || run.Status == RunStatus.RequiresAction)
-{
-    await Task.Delay(TimeSpan.FromMilliseconds(1000));
-    run = await agentClient.Runs.GetRunAsync(thread.Id, run.Id);
-
-    if (run.Status == RunStatus.RequiresAction && run.RequiredAction is SubmitToolApprovalAction toolApprovalAction)
-    {
-        var toolApprovals = new List<ToolApproval>();
-        foreach (var toolCall in toolApprovalAction.SubmitToolApproval.ToolCalls)
-        {
-            if (toolCall is RequiredMcpToolCall mcpToolCall)
-            {
-                Console.WriteLine($"Approving MCP tool call: {mcpToolCall.Name}");
-                toolApprovals.Add(new ToolApproval(mcpToolCall.Id, approve: true)
-                {
-                    Headers = { ["SuperSecret"] = "123456" }
-                });
-            }
-        }
-
-        if (toolApprovals.Count > 0)
-        {
-            run = await agentClient.Runs.SubmitToolOutputsToRunAsync(thread.Id, run.Id, toolApprovals: toolApprovals);
-        }
-    }
-}
-
-// Display messages
-using Azure;
-
-AsyncPageable<PersistentThreadMessage> messages = agentClient.Messages.GetMessagesAsync(
-    threadId: thread.Id,
-    order: ListSortOrder.Ascending
-);
-
-await foreach (PersistentThreadMessage threadMessage in messages)
-{
-    Console.Write($"{threadMessage.CreatedAt:yyyy-MM-dd HH:mm:ss} - {threadMessage.Role,10}: ");
-    foreach (MessageContent contentItem in threadMessage.ContentItems)
-    {
-        if (contentItem is MessageTextContent textItem)
-        {
-            Console.Write(textItem.Text);
-        }
-        else if (contentItem is MessageImageFileContent imageFileItem)
-        {
-            Console.Write($"<image from ID: {imageFileItem.FileId}>");
-        }
-        Console.WriteLine();
-    }
-}
-```
-
----
-
-## Možnosti konfiguracije MCP orodij
-
-Pri konfiguraciji MCP orodij za vašega agenta lahko določite več pomembnih parametrov:
-
-### Konfiguracija za Python
-
-```python
-mcp_tool = McpTool(
-    server_label="unique_server_name",      # Identifikator za MCP strežnik
-    server_url="https://api.example.com/mcp", # Končna točka MCP strežnika
-    allowed_tools=[],                       # Neobvezno: določite dovoljena orodja
-)
-```
-
-### Konfiguracija za .NET
-
-```csharp
-MCPToolDefinition mcpTool = new(
-    "unique_server_name",                   // Server label
-    "https://api.example.com/mcp"          // MCP server URL
-);
-```
-
-## Avtentikacija in zaglavja
-
-Obe implementaciji podpirata prilagojena zaglavja za avtentikacijo:
-
-### Python
-```python
-mcp_tool.update_headers("SuperSecret", "123456")
-```
-
-### .NET
-```csharp
-MCPToolResource mcpToolResource = new(mcpServerLabel);
-mcpToolResource.UpdateHeader("SuperSecret", "123456");
-```
-
-## Odpravljanje pogostih težav
-
-### 1. Težave s povezavo
-- Preverite, ali je MCP strežnik dosegljiv preko URL
-- Preverite podatke za avtentikacijo
-- Zagotovite omrežno povezljivost
-
-### 2. Napake pri klicu orodja
-- Preverite argumente in oblikovanje orodja
-- Upoštevajte zahteve, specifične za strežnik
-- Implementirajte ustrezno obravnavo napak
-
-### 3. Težave z zmogljivostjo
-- Optimizirajte pogostost klicev orodja
-- Uporabite predpomnjenje tam, kjer je primerno
-- Spremljajte čase odziva strežnika
-
-## Naslednji koraki
-
-Za nadaljnjo izboljšavo integracije MCP:
-
-1. **Raziščite prilagojene MCP strežnike**: Zgradite svoje MCP strežnike za lastne vire podatkov
-2. **Izvedite napredno varnost**: Dodajte OAuth2 ali druge mehanizme prilagojene avtentikacije
-3. **Nadzor in analitika**: Implementirajte beleženje in spremljanje uporabe orodij
-4. **Razširite svojo rešitev**: Razmislite o uravnoteženju obremenitve in distribuiranih arhitekturah MCP strežnikov
-
-## Dodatni viri
-
-- [Dokumentacija Microsoft Foundry](https://learn.microsoft.com/azure/ai-foundry/)
-- [Vzorec Model Context Protocol](https://learn.microsoft.com/azure/ai-foundry/agents/how-to/tools/model-context-protocol-samples)
-- [Pregled Microsoft Foundry agentov](https://learn.microsoft.com/azure/ai-foundry/agents/)
-- [Specifikacija MCP](https://modelcontextprotocol.io/specification/2026-07-28/)
-
-## Podpora
-
-Za dodatno podporo in vprašanja:
-- Preberite [dokumentacijo Microsoft Foundry](https://learn.microsoft.com/azure/ai-foundry/)
-- Oglejte si [skupnostne vire MCP](https://modelcontextprotocol.io/)
+Preskusi ustvarijo primerke trenutnih modelskih tipov SDK-ja Foundry, ponaredijo odjemalca v oblaku
+in povežejo dejanskega sodobnega odjemalca MCP s strežnikom iz lekcije. Preverjajo
+odobritev in zavrnitev, pošiljanje rezultatov, zavrnitev neznanih orodij ter čiščenje.
+Program izbriše samo pogovor in različico agenta, ki ju je ustvaril.
+Napake ostanejo vidne, tudi napake pri čiščenju.
+
+Preskusi brez povezave ne preverjajo ustvarjanja agentov Foundry v živo, klicanja modela,
+obračunavanja ali avtorizacije Entra; za to so potrebni konfigurirani viri in
+poverilnice. Preskusi tudi ne potrjujejo združljivosti gostovanega izvornega adapterja MCP.
+Mostu ne zamenjajte
+z gostovanim orodjem MCP, dokler ne preverite njegovega odkrivanja, usklajevanja različic,
+usmerjanja HTTP, [zahtev z več izmenjavami](../mcp-protocol-features/README.md#mrtr)
+(MRTR), in vedenja avtorizacije. MRTR strežniku omogoča, da zahteva vnos
+preden odjemalec poskusi znova izvesti operacijo z odgovorom.
+
+## Varnost uvedbe
+
+Pri stdio pridobite poverilnice ponudnika iz okolja ali upravljane
+identitete. Žetona Foundry nikoli ne pošljite kot žeton MCP. Oddaljeni vir MCP
+potrebuje lastno poverilnico, vezano na občinstvo, metapodatke zaščitenega vira in
+preverjanja avtorizacije; glejte [Entra ID](../mcp-security-entra/README.md).
+Ne uporabljajte neomejenih glav Authorization po meri ali samodejnih odobritev
+kot bližnjice.
+
+## Vaja
+
+Nadomestite dovoljeno testno orodje z enim od preizkušenih
+[orodij za iskanje](../web-search-mcp/README.md). Ohranite njegovo shemo in izvorne
+URL-je, zahtevajte odobritev ter dodajte preskuse zavrnjenih klicev in napak
+zaradi omejitve hitrosti. Vajo v oblaku izvedite le s pooblaščenim projektom in proračunom.
+
+## Preverjanje in povzetek
+
+Ali se zahteva modela za uporabo orodja samodejno izvede? Ne. Most preveri
+seznam dovoljenih orodij in od uporabnika zahteva odobritev natančnih argumentov. Pošlje
+ločen rezultat nazaj v Foundry in počisti vire, ki jih je ustvaril.
+
+## Viri
+
+- [Klicanje funkcij Foundry](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/function-calling)
+- [Agenti Foundry za pozive](https://learn.microsoft.com/azure/foundry/agents/concepts/prompt-agents)
+- [Python SDK v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
 
 ## Kaj sledi
 
-- [5.14 MCP Context Engineering](../mcp-contextengineering/README.md)
+**Nazaj:** [spletno iskanje v realnem času](../mcp-realtimesearch/README.md) ·
+**Naprej:** [inženiring konteksta](../mcp-contextengineering/README.md).
 
 ---
 

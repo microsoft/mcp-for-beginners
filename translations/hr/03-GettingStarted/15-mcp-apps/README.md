@@ -1,12 +1,31 @@
 # MCP aplikacije
 
-MCP aplikacije predstavljaju novi paradigma u MCP-u. Ideja je da ne samo što odgovarate s podacima iz poziva alata, već i pružate informacije o tome kako se s tim informacijama treba interaktivno rukovati. To znači da rezultati alata sada mogu sadržavati informacije o korisničkom sučelju. Zašto bismo to željeli? Pa, razmislite kako stvari radite danas. Vjerojatno koristite rezultate MCP poslužitelja tako da ispred njega postavite neki oblik frontend-a, što je kod koji trebate napisati i održavati. Ponekad je to ono što želite, ali ponekad bi bilo sjajno ako biste mogli samo donijeti komadić informacije koji je samostalan i ima sve, od podataka do korisničkog sučelja.
+Ova je lekcija usmjerena na [MCP specifikacija 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Razina:** Napredno; neobavezno. **Procijenjeno trajanje:** 60–120 minuta, ne uključujući
+postavljanje. **Preduvjet:** Izradite i testirajte poslužitelj u
+[glavnoj putanji učenja](../README.md#your-learning-path).
+
+**Neobavezna putanja:** Istražite
+[eliciranje MRTR-a](../../05-AdvancedTopics/mcp-protocol-features/README.md) ili
+vratite se na [putanju učenja](../README.md#your-learning-path).
+
+MCP Apps omogućuje poslužitelju da uz alat pruži interaktivno sučelje
+rezultat. Kompatibilni host može prikazati to sučelje, pa polaznik može raditi
+s rezultatom bez izrade zasebnog frontenda.
 
 ## Pregled
 
-Ova lekcija pruža praktične smjernice o MCP aplikacijama, kako započeti s njima i kako ih integrirati u vaše postojeće web aplikacije. MCP aplikacije su vrlo nov dodatak MCP standardu.
+Ova lekcija predstavlja proširenje MCP Apps i pokazuje kako izraditi i
+isprobati jednostavnu aplikaciju u kompatibilnom hostu.
 
 ## Ciljevi učenja
+
+Za potpuni primjer u TypeScriptu u `code/typescript/my-app`, pokrenite
+`npm ci` a zatim `npm test` iz tog direktorija. Test izgrađuje korisničko sučelje
+i koristi službeni SDK klijent putem stdio-a za pozivanje svakog alata i čitanje svakog
+resursa. Primjeri koriste modularni SDK 2.4.0, proširenje MCP Apps 2.0.4,
+i protokol `2026-07-28`.
 
 Do kraja ove lekcije moći ćete:
 
@@ -16,7 +35,10 @@ Do kraja ove lekcije moći ćete:
 
 ## MCP aplikacije - kako to funkcionira
 
-Ideja MCP aplikacija je pružiti odgovor koji je u biti komponenta za prikazivanje. Takva komponenta može imati i vizualni i interaktivni dio, npr. klikove na tipke, unos korisnika i slično. Počnimo sa serverskom stranom i našim MCP poslužiteljem. Da biste stvorili MCP App komponentu, morate napraviti alat, ali i aplikacijski resurs. Ova dva dijela povezana su putem resourceUri.
+Ideja aplikacije MCP Apps jest pružiti odgovor koji je u biti komponenta za prikazivanje. Takva komponenta može sadržavati i vizualne elemente i interaktivnost, npr. klikove gumba, korisnički unos i drugo. Krenimo od strane poslužitelja i našeg MCP poslužitelja. Da biste stvorili komponentu MCP App, morate izraditi alat, ali i resurs aplikacije. Te su dvije polovice povezane pomoću resourceUri. 
+Fragmenti u nastavku prikazuju dijelove; upotrijebite
+[cjeloviti primjer](./code/typescript/README.md) za sve uvoze, registracije resursa
+i upute za pokretanje.
 
 Evo primjera. Pokušajmo vizualizirati što je uključeno i koje dijelove što radi:
 
@@ -56,6 +78,7 @@ flowchart LR
   T -->|Podaci rezultata alata| EH
   EH -->|Pošalji poruku roditeljskoj stranici| H
 ```
+
 Pokušajmo sada opisati odgovornosti za backend i frontend respektivno.
 
 ### Backend
@@ -74,8 +97,8 @@ registerAppTool(
     {
       title: "Get Time",
       description: "Returns the current server time.",
-      inputSchema: {},
-      _meta: { ui: { resourceUri } }, // Povezuje ovaj alat s njegovim UI resursom
+      inputSchema: zod.object({}),
+      _meta: { ui: { resourceUri } }, // Links this tool to its UI resource
     },
     async () => {
       const time = new Date().toISOString();
@@ -180,6 +203,31 @@ app.connect();
 
 Kao što vidite iz gore navedenog, ovo je uobičajeni kod za povezivanje DOM elemenata s događajima. Vrijedi istaknuti poziv `callServerTool` koji poziva alat na backendu.
 
+## Domaćini s podrškom za MCP Apps i bez nje
+
+MCP Apps je neobavezno, stabilno proširenje nazvano `io.modelcontextprotocol/ui`.
+Okruženje koje ga podržava oglašava proširenje u
+`io.modelcontextprotocol/clientCapabilities` pri svakom zahtjevu. U
+[pregledu proširenja](https://modelcontextprotocol.io/extensions/overview#graceful-degradation)
+navodi se da izostavljeno proširenje treba smatrati nepodržanim te da poslužitelj koji nudi
+alate s proširenim korisničkim sučeljem i dalje treba vraćati smislen tekstualni sadržaj klijentima koji
+ne podržavaju proširenje korisničkog sučelja.
+
+| Korak | Host koji oglašava `io.modelcontextprotocol/ui` | Host bez proširenja |
+| --- | --- | --- |
+| Popisivanje alata | Čita `_meta.ui.resourceUri` i može unaprijed učitati `ui://` resurs. | Vidi običan alat i nema potrebe za metapodacima korisničkog sučelja. |
+| Pozivanje alata | Prikazuje UI resurs, obično u izoliranom iframeu koji primjenjuje `_meta.ui.csp`, i prosljeđuje mu rezultat. | Prikazuje samo `content`, primjerice tekst vremena iz `get-time`. |
+| Naknadne radnje | Aplikacija poziva `callServerTool()` putem hosta. | Model ili korisnik izravno poziva alate. |
+| Što poslužitelj može pretpostaviti | Samo to da je proširenje bilo oglašeno. Host i dalje može odlučiti da ga neće prikazati. | Ništa o prikazivanju. Tekstualni rezultat mora biti samodostatan. |
+
+Svaki alat u primjeru iz ove lekcije vraća tekstualni rezultat pa i dalje funkcionira u
+okruženju koje ne može prikazati sučelje. Primjerov
+[test poslužitelja](../../../../03-GettingStarted/15-mcp-apps/code/typescript/my-app/server.test.mjs) koristi obični SDK klijent
+koji ne oglašava proširenje korisničkog sučelja, poziva svaki alat i provjerava tekst
+u svakom rezultatu. Kao pravilo, nemojte stavljati informacije samo u sučelje i
+nemojte podršku za protokol `2026-07-28` smatrati podrškom za MCP Apps; provjerite
+oglašeno proširenje umjesto toga.
+
 ## Rukovanje unosom korisnika
 
 Do sada smo vidjeli komponentu koja ima gumb koji, kad se klikne, poziva alat. Pogledajmo možemo li dodati još UI elemenata poput polja za unos i vidjeti možemo li poslati argumente alatu. Implementirajmo funkcionalnost FAQ-a. Evo kako bi to trebalo funkcionirati:
@@ -196,6 +244,8 @@ const faq: { [key: string]: string } = {
     "warranty": "All products come with a 1-year warranty covering manufacturing defects.",
   }
 
+const faqResourceUri = "ui://get-faq/mcp-faq.html";
+
 registerAppTool(
     server,
     "get-faq",
@@ -205,7 +255,7 @@ registerAppTool(
       inputSchema: zod.object({
         query: zod.string().default("shipping"),
       }),
-      _meta: { ui: { resourceUri: faqResourceUri } }, // Povezuje ovaj alat s njegovim UI resursom
+      _meta: { ui: { resourceUri: faqResourceUri } }, // Links this tool to its UI resource
     },
     async ({ query }) => {
       const answer: string = faq[query.toLowerCase()] || "Sorry, I don't have an answer for that.";
@@ -230,16 +280,19 @@ Dobro, prijeđimo sada na *mcp-app.html* da vidimo koje UI trebamo napraviti za 
 <div class="faq">
     <h1>FAQ response</h1>
     <p>FAQ Response: <code id="faq-response">Loading...</code></p>
+    <label for="faq-query">FAQ query</label>
     <input type="text" id="faq-query" placeholder="Enter FAQ query" />
     <button id="get-faq-btn">Get FAQ Response</button>
   </div>
 ```
 
-Super, sada imamo element unosa i gumb. Idemo dalje na *mcp-app.ts* kako bismo povezali ove događaje:
+Vidljiva oznaka identificira unos. Zatim povežite događaje u
+*mcp-app.ts*:
 
 ```typescript
 const getFaqBtn = document.getElementById("get-faq-btn")!;
 const faqQueryInput = document.getElementById("faq-query") as HTMLInputElement;
+const faqResponseEl = document.getElementById("faq-response")!;
 
 getFaqBtn.addEventListener("click", async () => {
   const query = faqQueryInput.value;
@@ -258,36 +311,34 @@ U gornjem kodu:
 
 ### Isprobajte
 
-Isprobavajući ovo trebali bismo vidjeti sljedeće:
+Isprobavajući ovo, sada bismo trebali vidjeti sljedeće:
+Ove slike prikazuju primjer; sučelja hostova mogu se razlikovati.
 
-![](../../../../translated_images/hr/faq.f78abe6b2cc68c83.webp)
+![Polje za upit u često postavljana pitanja s odgovorom koji se učitava i gumbom Dohvati odgovor na često postavljeno pitanje](../../../../translated_images/hr/faq.f78abe6b2cc68c83.webp)
 
 a ovdje ga isprobavamo s unosom poput "warranty" (jamstvo)
 
-![](../../../../translated_images/hr/faq-input.3e276f1c3d7e061e.webp)
+![Upit o jamstvu koji prikazuje odgovor o jednogodišnjem jamstvu i vrijeme poslužitelja](../../../../translated_images/hr/faq-input.3e276f1c3d7e061e.webp)
 
 Za pokretanje ovog koda, pogledajte [Odjeljak s kodom](./code/README.md)
 
 ## Testiranje u Visual Studio Code
 
-Visual Studio Code ima izvrsnu podršku za MCP aplikacije i vjerojatno je jedan od najjednostavnijih načina za testiranje vaših MCP aplikacija. Da biste koristili Visual Studio Code, dodajte zapis poslužitelja u *mcp.json* ovako:
+Dok je ogledni poslužitelj pokrenut, odaberite **Copilot** u sesiji VS Code kao
+cilj. Pokrenite **MCP: Add Server**, odaberite **HTTP**, i unesite
+`http://127.0.0.1:3001/mcp`. Nazovite poslužitelj, a zatim odaberite **Global** >
+**Copilot Global**. Pregledajte sve upite za povjerenje prije nego što ih prihvatite. Pogledajte
+[referencu za konfiguraciju](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+za druga odredišta konfiguracije.
 
-```json
-"my-mcp-server-7178eca7": {
-    "url": "http://localhost:3001/mcp",
-    "type": "http"
-  }
-```
+Zatražite od hosta da koristi `get-faq` i pregledajte pojedinosti poziva alata. Modelov
+odabir i sučelje hosta mogu se razlikovati:
 
-Zatim pokrenite poslužitelj, trebali biste moći komunicirati s vašom MCP aplikacijom preko prozora za chat, pod uvjetom da imate instaliran GitHub Copilot.
+![VS Code traži dopuštenje za pokretanje alata Search FAQ.](../../../../translated_images/hr/vscode-run.16cbab9436499f32.webp)
 
-Možete ga aktivirati putem prompta, primjerice "#get-faq":
+Na primjer, host može prikazati sučelje za često postavljana pitanja:
 
-![Visual Studio run prompt](../../../../translated_images/hr/vscode-run.16cbab9436499f32.webp)
-
-i kao što ste ga pokrenuli kroz web preglednik, prikazuje se na isti način ovako:
-
-![UI Visual Studio Code](../../../../translated_images/hr/vscode-ui.f2771dcfce25ca0f.webp)
+![Sučelje s čestim pitanjima u VS Codeu koje prikazuje odgovor o jamstvu.](../../../../translated_images/hr/vscode-ui.f2771dcfce25ca0f.webp)
 
 ## Zadatak
 
@@ -309,24 +360,30 @@ Server:
 
 ## Sažetak
 
-Naučili smo o ovom novom paradigmu MCP aplikacija. To je novi način koji omogućuje MCP poslužiteljima da imaju stav ne samo o podacima, nego i o načinu na koji se ti podaci prikazuju.
-
-Također smo naučili da se MCP aplikacije hostaju u okviru (IFrame) i da za komunikaciju s MCP poslužiteljima moraju slati poruke roditeljskoj web aplikaciji. Postoji nekoliko biblioteka dostupnih za čisti JavaScript, React i druge, što olakšava tu komunikaciju.
+MCP Apps omogućuje poslužitelju da uz svoje podatke ponudi i sučelje. Domaćin može
+prikazati sučelje u iframeu i prosljeđivati njegove poruke poslužitelju.
+Biblioteke za JavaScript i React pomažu u upravljanju tom komunikacijom.
 
 ## Ključni zaključci
 
 Evo što ste naučili:
 
-- MCP aplikacije su novi standard koji može biti koristan kada želite isporučiti i podatke i značajke korisničkog sučelja.
-- Ove aplikacije rade u IFrame-u iz sigurnosnih razloga.
+- MCP Apps novi je standard koji može biti koristan kada želite isporučiti i podatkovne značajke i značajke korisničkog sučelja.
+- Hostovi mogu izolirati sučelja aplikacija u iframeu. Sama izolacija ne
+  zamjenjuje pregled aplikacije, njezinih dopuštenja i sigurnosnih kontrola domaćina.
+
+## Provjerite svoje razumijevanje
+
+Čini li samo smještanje aplikacije u iframe sigurnom za povjerenje? Ne. Pregledajte
+aplikaciju, dopuštenja, obradu poruka i sigurnosne kontrole domaćina.
 
 ## Što slijedi
 
-- [Poglavlje 4](../../04-PracticalImplementation/README.md)
+Vrati se na [put učenja](../README.md#your-learning-path).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Odricanje od odgovornosti**:
-Ovaj dokument je preveden korištenjem AI usluge za prijevod [Co-op Translator](https://github.com/Azure/co-op-translator). Iako nastojimo postići točnost, imajte na umu da automatski prijevodi mogu sadržavati pogreške ili netočnosti. Izvorni dokument na izvornom jeziku treba smatrati autoritativnim izvorom. Za kritične informacije preporučuje se profesionalni ljudski prijevod. Nismo odgovorni za bilo kakva nesporazuma ili pogrešna tumačenja koja proizlaze iz korištenja ovog prijevoda.
+**Napomena**:
+Ovaj dokument je preveden korištenjem AI prevoditeljskog servisa [Co-op Translator](https://github.com/Azure/co-op-translator). Iako težimo točnosti, imajte na umu da automatski prijevodi mogu sadržavati greške ili netočnosti. Izvorni dokument na izvornom jeziku treba smatrati autoritativnim izvorom. Za važne informacije preporuča se profesionalni ljudski prijevod. Nismo odgovorni za bilo kakva nesporazumevanja ili pogrešne interpretacije koje proizlaze iz korištenja ovog prijevoda.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

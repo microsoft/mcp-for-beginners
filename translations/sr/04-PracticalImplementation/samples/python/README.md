@@ -1,121 +1,125 @@
-# Model Context Protocol (MCP) Python Implementacija
+# Практични сервер и клијент на Python-у
 
-Ovaj repozitorijum sadrži Python implementaciju Model Context Protocol-a (MCP), koja pokazuje kako napraviti i serversku i klijentsku aplikaciju koje komuniciraju koristeći MCP standard.
+Ова лекција је усмерена на [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Pregled
+Користите `3.13.17`, званични `mcp` SDK `2.3.0`, и pytest `9.2.0`.
+Ово је једна опција у оквиру [лекције о практичној имплементацији](../../README.md):
+одвојите 60–120 минута за лекцију, не рачунајући подешавање и преузимања. Требало би
+да умете да покрећете Python и разумете алатке и ресурсе.
+Покренућете клијент, испратити позив алатке и разликовати упит од
+одговора модела.
+SDK је библиотека за израду MCP апликације. Шаблон ресурса
+описује групу адреса ресурса, као што је `greeting://{name}`.
 
-MCP implementacija se sastoji od dva glavna dela:
+[server.py](../../../../../04-PracticalImplementation/samples/python/server.py) излаже ове функције:
 
-1. **MCP Server (`server.py`)** - Server koji izlaže:
-   - **Alate**: Funkcije koje se mogu pozivati na daljinu
-   - **Resurse**: Podatke koji se mogu preuzeti
-   - **Promptove**: Šablone za generisanje promptova za jezičke modele
+| Врста | Назив или URI | Намена |
+| --- | --- | --- |
+| Алатка | `completion` | Враћа симулирани одговор из `demo-model` |
+| Алатка | `add` | Сабира два цела броја |
+| Ресурс | `models://` | Описује локални демонстрациони модел |
+| Шаблон ресурса | `greeting://{name}` | Враћа персонализовани поздрав |
+| Упит | `review_code` | Саставља упит за преглед кода |
 
-2. **MCP Klijent (`client.py`)** - Klijentska aplikacija koja se povezuje na server i koristi njegove funkcionalnosti
+Не контактира се ниједан добављач модела. Параметри температуре и броја токена су
+илустративни улази, а не доказ стварног генерисања или коришћења модела.
+Токени су делови текста које користи модел; температура обично утиче на
+то колико се одговори модела разликују. Ниједно од ових подешавања не мења ову симулацију.
 
-## Funkcionalnosti
+## Инсталација и покретање
 
-Ova implementacija prikazuje nekoliko ključnih MCP funkcija:
-
-### Alati
-- `completion` - Generiše tekstualne dopune iz AI modela (simulirano)
-- `add` - Jednostavan kalkulator koji sabira dva broja
-
-### Resursi
-- `models://` - Vraća informacije o dostupnim AI modelima
-- `greeting://{name}` - Vraća personalizovani pozdrav za dato ime
-
-### Promptovi
-- `review_code` - Generiše prompt za pregled koda
-
-## Instalacija
-
-Da biste koristili ovu MCP implementaciju, instalirajte potrebne pakete:
+Из овог директоријума, користећи циљни Python интерпретатор:
 
 ```powershell
-pip install mcp-server mcp-client
-```
-
-## Pokretanje Servera i Klijenta
-
-### Pokretanje Servera
-
-Pokrenite server u jednom terminalu:
-
-```powershell
-python server.py
-```
-
-Server se takođe može pokrenuti u razvojnom režimu koristeći MCP CLI:
-
-```powershell
-mcp dev server.py
-```
-
-Ili instalirati u Claude Desktop (ako je dostupan):
-
-```powershell
-mcp install server.py
-```
-
-### Pokretanje Klijenta
-
-Pokrenite klijenta u drugom terminalu:
-
-```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-test.txt
+$env:PYTHONUNBUFFERED = "1"
 python client.py
 ```
 
-Ovo će se povezati na server i demonstrirati sve dostupne funkcije.
+[client.py](../../../../../04-PracticalImplementation/samples/python/client.py) покреће и затвара сопствени серверски подпроцес користећи
+исти Python интерпретатор. Немојте покретати други сервер у засебном терминалу.
+Штампа JSON који садржи откривену верзију, називе алатки, збир `12`,
+симулирани одговор, опис модела, поздрав и упит за преглед.
+На пример, пронађите `"sum": "12"` и `"greeting": "Hello, MCP Explorer!"`.
 
-### Korišćenje Klijenta
+Ако је активирање блокирано, покрените
+`.\.venv\Scripts\python.exe -m pip install -r requirements-test.txt`,
+затим `.\.venv\Scripts\python.exe client.py` без активирања. Користите тај
+исти интерпретатор за тестове у наставку. Ако увоз не успе, проверите да ли је
+инсталација успела за интерпретатор који покреће клијент.
 
-Klijent (`client.py`) demonstrira sve MCP mogućnosti:
+**Ограничење у оперативном систему Windows:** Откривање је истекло током тестирања са Python-ом
+`3.13.14` и `mcp` `2.3.0`. Горе наведено подешавање искључује баферовање клијента, али
+SDK не прослеђује `PYTHONUNBUFFERED` серверском подпроцесу. Да бисте искључили баферовање
+тог процеса, изричито подесите `env={"PYTHONUNBUFFERED": "1"}` у
+`StdioServerParameters` или додајте `-u` испред серверске скрипте у аргументе Python-а
+. Ниједна измена није проверено решење за истек времена при пагинацији.
+
+Да бисте другом stdio клијенту омогућили да покрене сервер, подесите `python server.py`.
+Директним покретањем те команде чекају се MCP поруке преко стандардног
+улаза/излаза (stdio). Серверски дневници шаљу се на стандардни излаз за грешке (stderr), никада на
+стандардни излаз (stdout), који преноси поруке протокола. У овом примеру нема удаљеног
+слушача нити OAuth-а. OAuth је оквир за доделу приступа
+услугама.
+
+## Упознавање са откривањем у актуелном протоколу
+
+Откривање омогућава клијенту да сазна шта сервер подржава. Клијент бира
+`mode="2026-07-28"` верзију, тако да не може неприметно да користи старију
+верзију. У SDK-у `2.3.0`, избор верзије такође унапред попуњава локални резултат откривања
+Самостални позив `session.discover()` може да врати тај сачувани резултат
+без упита серверу. Да би проверио стварни сервер, клијент шаље
+`session.send_discover`, проверава одговор и понуђену верзију,
+а затим користи тај одговор.
+
+Наредни захтеви садрже верзију протокола и метаподатке клијента,
+информације које идентификују клијента. У овом савременом току нема `initialize` /
+`notifications/initialized` размене.
+
+## Покрените тестове
 
 ```powershell
-python client.py
+python -m pytest -q tests
 ```
 
-Ovo će se povezati na server i koristiti sve funkcije uključujući alate, resurse i promptove. Izlaz će prikazati:
+Пет провера покреће стварне SDK сервере, испробава све функције, одбија
+неподржане моделе и неисправне аргументе, извршава оба документована клијента
+и проверава необрађене метаподатке резултата stdio-а и грешке због неподржаних верзија.
+Пакет обухвата и
+[сервер и клијент за пагинацију](../../pagination/README.md), укључујући све
+странице, застареле и неважеће курсоре и ресурсе који недостају.
 
-1. Rezultat kalkulatora (5 + 7 = 12)
-2. Odgovor alata za dopunu na pitanje "What is the meaning of life?"
-3. Listu dostupnih AI modela
-4. Personalizovani pozdrav za "MCP Explorer"
-5. Šablon prompta za pregled koda
+## Преглед сервера
 
-## Detalji Implementacije
+Пратите [упутство за подешавање Inspector CLI-ја](../../README.md#inspector-cli-setup):
 
-Server je implementiran koristeći `FastMCP` API, koji pruža apstrakcije visokog nivoa za definisanje MCP servisa. Evo pojednostavljenog primera kako se definišu alati:
-
-```python
-@mcp.tool()
-def add(a: int, b: int) -> int:
-    """Add two numbers together
-    
-    Args:
-        a: First number
-        b: Second number
-    
-    Returns:
-        The sum of the two numbers
-    """
-    logger.info(f"Adding {a} and {b}")
-    return a + b
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
 ```
 
-Klijent koristi MCP klijentsku biblioteku za povezivanje i pozivanje servera:
+Оставите виртуелно окружење активним да би Inspector покренуо исти интерпретатор
+и инсталирани SDK.
 
-```python
-async with stdio_client(server_params) as (reader, writer):
-    async with ClientSession(reader, writer) as session:
-        await session.initialize()
-        result = await session.call_tool("add", arguments={"a": 5, "b": 7})
-```
+## Провера и наставак
 
-## Saznajte Više
+Пронађите `add` у [server.py](../../../../../04-PracticalImplementation/samples/python/server.py) и његов позив у [client.py](../../../../../04-PracticalImplementation/samples/python/client.py).
+Зашто `review_code` сам по себи није преглед кода? Он враћа упит; не
+позива модел.
 
-Za više informacija o MCP, posetite: https://modelcontextprotocol.io/
+Клијент открива сервер и користи његове алатке, ресурсе и упит.
+Одговор о довршавању је симулиран, а не генерисан моделом. Вратите се на
+лекцију [вежбу](../../README.md#exercise) или испробајте
+[пагинацију](../../pagination/README.md).
 
-**Одрицање од одговорности**:  
-Овај документ је преведен коришћењем AI услуге за превођење [Co-op Translator](https://github.com/Azure/co-op-translator). Иако се трудимо да превод буде тачан, молимо вас да имате у виду да аутоматски преводи могу садржати грешке или нетачности. Оригинални документ на његовом изворном језику треба сматрати ауторитетним извором. За критичне информације препоручује се професионални људски превод. Нисмо одговорни за било каква неспоразума или погрешна тумачења која произилазе из коришћења овог превода.
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Изјава о одрицању одговорности**:
+Овај документ је преведен коришћењем услуге за аутоматски превод [Co-op Translator](https://github.com/Azure/co-op-translator). Иако тежимо тачности, имајте у виду да аутоматски преводи могу садржати грешке или нетачности. Оригинални документ на његовом изворном језику треба сматрати ауторитативним извором. За критичне информације препоручује се професионални људски превод. Нисмо одговорни за било каква неспоразума или погрешна тумачења која произилазе из коришћења овог превода.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

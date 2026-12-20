@@ -1,83 +1,93 @@
-# Primer
+# Praktični strežnik TypeScript
 
-To je primer v Typescript za MCP strežnik
+Ta lekcija obravnava [specifikacijo MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Tukaj je primer ustvarjanja orodja:
+Uporabite Node.js `26.14.0`, `@modelcontextprotocol/server` `2.4.0`, in Zod
+`4.6.7`. To je ena od možnosti v
+[lekciji o praktični implementaciji](../../README.md), ki naj bi trajala 60–120
+minut brez časa za namestitev in prenose. Poznajte osnove TypeScripta in orodij MCP.
+Zgradili in zagnali boste strežnik, preizkusili njegovo tipizirano orodje in vir ter
+ugotovili, kateri odzivi so simulirani.
+SDK je knjižnica za izdelavo strežnika. Predloga vira določa
+naslove s spremenljivim delom, preverjanje veljavnosti pa preverja tipe argumentov orodja.
+Dogodki spremljanja so sporočila, ki jih program oddaja za beleženje dogajanja.
 
-```typescript
-this.mcpServer.tool(
-'completion',
-{
-    model: z.string(),
-    prompt: z.string(),
-    options: z.object({
-        temperature: z.number().optional(),
-        max_tokens: z.number().optional(),
-        stream: z.boolean().optional()
-    }).optional()
-},
-async ({ model, prompt, options }) => {
-    console.log(`Processing completion request for model: ${model}`);
+[src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts) prikazuje registracijo orodja z določenimi tipi, preverjanje veljavnosti,
+dogodke spremljanja in `test://{query}` predlogo vira. Njegovi `demo-model`
+rezultati dokončanja in iskanja so simulirani; poverilnice ponudnika niso
+potrebne. Možnosti dokončanja ne predstavljajo dejanske implementacije pretočnega delovanja ali
+generiranja modela.
 
-    // Validate model
-    if (!this.models.includes(model)) {
-        throw new Error(`Model ${model} not supported`);
-    }
+## Namestitev, gradnja in zagon
 
-    // Emit event for monitoring/metrics
-    this.events.emit('request', { 
-        type: 'completion', 
-        model, 
-        timestamp: new Date() 
-    });
+V tem imeniku:
 
-    // In a real implementation, this would call an AI model
-    // Here we just echo back parts of the request with a mock response
-    const response = {
-        id: `mcp-resp-${Date.now()}`,
-        model,
-        text: `This is a response to: ${prompt.substring(0, 30)}...`,
-        usage: {
-        promptTokens: prompt.split(' ').length,
-        completionTokens: 20,
-        totalTokens: prompt.split(' ').length + 20
-        }
-    };
-
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-
-    // Emit completion event
-    this.events.emit('completion', {
-        model,
-        timestamp: new Date()
-    });
-
-    return {
-        content: [
-        {
-            type: 'text',
-            text: JSON.stringify(response)
-        }
-        ]
-    };
-}
-);
-```
-
-## Namestitev
-
-Zaženite naslednji ukaz:
-
-```bash
-npm install
-```
-
-## Zagon
-
-```bash
+```powershell
+npm ci
+npm run build
 npm start
 ```
 
-**Omejitev odgovornosti**:  
-Ta dokument je bil preveden z uporabo AI prevajalske storitve [Co-op Translator](https://github.com/Azure/co-op-translator). Čeprav si prizadevamo za natančnost, vas opozarjamo, da avtomatizirani prevodi lahko vsebujejo napake ali netočnosti. Izvirni dokument v njegovem izvirnem jeziku velja za avtoritativni vir. Za ključne informacije priporočamo strokovni človeški prevod. Za morebitna nesporazume ali napačne interpretacije, ki izhajajo iz uporabe tega prevoda, ne odgovarjamo.
+Strežnik čaka na odjemalca prek standardnega vhoda/in izhoda (stdio). Uporablja
+`serveStdio` za zagon trenutnega protokola in zavračanje starejših vzpostavitev povezave
+Dnevniki se izpisujejo na standardni tok napak (stderr), ne na standardni izhod (stdout),
+ki prenaša sporočila protokola.
+Zaustavite ga s Ctrl+C. Če ga želite preizkusiti brez orodja Inspector, ga zaustavite in zaženite
+spodaj navedene skupne teste; ti zaženejo svoj strežnik.
+
+## Preizkusite obe implementaciji Node
+
+Skupna zbirka testov je v datoteki
+[../javascript/protocol.test.mjs](../../../../../04-PracticalImplementation/samples/javascript/protocol.test.mjs).
+Namestite tudi njegovo odjemalsko odvisnost:
+
+```powershell
+Push-Location ..\javascript
+npm ci
+Pop-Location
+npm ci
+npm run build
+npm test
+```
+
+Odkrivanje omogoča odjemalcu, da ugotovi, kaj strežnik podpira. Štirje preizkusi zaženejo
+oba strežnika ter preverijo odkrivanje, delovanje orodja in vira, neveljavne modele
+in nepodprte različice. Preverijo tudi
+metapodatke rezultata in predpomnilnika: metapodatki predpomnilnika opisujejo, ali je rezultat mogoče
+shraniti in znova uporabiti.
+Pričakujte štiri uspešne teste in nobenih napak. Če manjka odvisnost, preverite
+ali `npm ci` je bil uspešno izveden v obeh imenikih. Če manjka gradnja, znova zaženite
+`npm run build` v tem imeniku.
+
+## Preglejte prevedeni strežnik
+
+Najprej upoštevajte navodila za [nastavitev orodja Inspector CLI](../../README.md#inspector-cli-setup) :
+
+```powershell
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
+```
+
+Primer nima poslušalnika HTTP ali implementacije OAuth. OAuth je
+ogrodje za podeljevanje dostopa do storitev. Tega podprocesnega
+transporta ne izpostavljajte kot oddaljene storitve brez preverjanja pristnosti.
+
+## Preverite in nadaljujte
+
+Poiščite tipizirano `completion` registracijo v datoteki [src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts).
+Kaj vrne, ne da bi vzpostavil stik z modelom?
+
+Strežnik uporablja registracijo orodja z določenimi tipi in preverja veljavnost vhodnih podatkov. Njegovi rezultati dokončanja
+in vira so simulirani; ponudnik ni kontaktiran. Vrnite se k
+[vaji iz lekcije](../../README.md#exercise) ali preizkusite
+[paginacijo](../../pagination/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Omejitev odgovornosti**:
+Ta dokument je bil preveden z uporabo AI prevajalske storitve [Co-op Translator](https://github.com/Azure/co-op-translator). Čeprav si prizadevamo za natančnost, vas prosimo, da upoštevate, da avtomatizirani prevodi lahko vsebujejo napake ali netočnosti. Izvirni dokument v njegovem izvirnem jeziku je treba obravnavati kot avtoritativni vir. Za kritične informacije je priporočljiv strokovni človeški prevod. Ne odgovarjamo za morebitna nesporazume ali napačne interpretacije, ki izhajajo iz uporabe tega prevoda.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

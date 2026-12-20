@@ -1,149 +1,127 @@
-# MCP Korijeni (Zastarjela značajka)
+# Izričiti kontekst i ručice koje izdaje poslužitelj
 
-> [!WARNING]
-> Korijeni su zastarjeli od MCP `2026-07-28`. Ostaju u ovoj reviziji radi
-> kompatibilnosti i mogu se ukloniti u prvoj reviziji specifikacije
-> objavljenoj ili nakon 28. srpnja 2027. Nove implementacije trebaju prosljeđivati
-> direktorije ili datoteke putem parametara alata, URI-ja resursa ili konfiguracije poslužitelja.
+Ova je lekcija namijenjena [specifikaciji MCP-a 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Primjer koristi Python **3.13.17** i službeni `mcp` SDK **2.3.0**.
 
+**Faza 5 · napredno · procijenjeno 60–120 minuta**, ne uključujući postavljanje, preuzimanja,
+i dodjelu resursa u oblaku. Dovršite [Modul 09](../../09-CaseStudy/README.md)
+i pripremite [lokalno testno okruženje](../README.md#run-and-validate).
+Ručka je neprozirni identifikator koji služi za upućivanje na stanje pohranjeno na poslužitelju. OS označava
+operacijski sustav.
 
-## Pregled
+## Ishodi učenja
 
-Korijeni omogućuju MCP klijentu da serveru kaže koje lokacije datotečnog sustava su relevantne
-za trenutačni zahtjev. Korijen sadrži obavezni `file://` URI i neobavezni
-ljudski čitljiv naziv.
+- Prosljeđujte kontekst izričito putem argumenata alata i URI-jeva resursa.
+- Razlikujte odabir konteksta od dopuštenja za pristup podacima.
+- Stvorite, upotrebljavajte, pustite da istekne i opozovite neprozirnu referencu na kontekst.
+- Osmislite stanje koje se prenosi između poziva bez sesija protokola.
 
-Korijeni su informativni pokazatelji. Nisu spremnici povijesti razgovora,
-protokolarne sesije ili mehanizam kontrole pristupa. Protokol ne
-zahtijeva da se poslužitelj drži unutar navedenih korijena.
+## Zašto ovo zamjenjuje Roots
 
-## Ciljevi učenja
+Aplikaciji su često potrebni višestruki pozivi koji se odnose na isti dokument. To
+ne zahtijeva da klijent objavljuje korijene datotečnog sustava niti da poslužitelj pamti
+inicijaliziranu vezu. Odaberite jedan od tri trenutačna obrasca:
 
-Do kraja ove lekcije moći ćete:
+| Zahtjev | Obrazac |
+| --- | --- |
+| Mali kontekst | Proslijedite naziv dokumenta s popisa dopuštenih kao argument |
+| Sadržaj kojem se može pristupiti | Čitanje `lesson://documents/weather` |
+| Stanje između poziva | Proslijedite kao argument neprozirnu oznaku koju je izdao poslužitelj |
 
-- Objasniti što MCP Korijeni predstavljaju, a što ne predstavljaju.
-- Prepoznati trenutačni `roots/list` višekratni tijek.
-- Primijeniti sigurnosne kontrole neovisno o Korijenima.
-- Migrirati nove implementacije na podržane alternative.
+Ni URI ni ručka nisu odluka o autorizaciji. Dostavljena datotečnosustavna
+putanja ne daje dopuštenje za čitanje te putanje.
 
-## Podaci o korijenu
+## Pokrenite primjer
 
-Klijent vraća svaki korijen kao `file://` URI s neobaveznim prikaznim imenom:
+Iz `05-AdvancedTopics`, instalirajte [zaključane ovisnosti](../../../../05-AdvancedTopics/requirements.txt)
+u virtualnom okruženju, a zatim pokrenite:
 
-```json
-{
-  "roots": [
-    {
-      "uri": "file:///home/user/projects/weather-service",
-      "name": "Weather Service"
-    }
-  ]
-}
+```powershell
+python samples\advanced_client.py
 ```
 
-Klijenti trebaju izložiti samo lokacije odobrene od strane korisnika. Poslužitelji trebaju tretirati
-rezultat kao smjernicu o relevantnim datotekama, a ne kao dokaz ovlaštenja.
+Taj [poslužitelj](../../../../05-AdvancedTopics/samples/advanced_server.py) koristi mali popis dopuštenih javnih dokumenata
+umjesto prihvaćanja proizvoljnih putanja datotečnog sustava. Taj
+[klijent](../../../../05-AdvancedTopics/samples/advanced_client.py) otvara `weather`, prosljeđuje vraćeni
+deskriptor za `read_context`te ga zatvara unutar `finally` bloka. Upotrebljava
+`Client(..., mode="2026-07-28")`; nema rukovanja inicijalnim povezivanjem.
 
-## MCP 2026-07-28 tijek
+Taj `ContextStore` povezuje svaki identifikator s lokalnim principalom OS-a i poništava ga
+nakon 60 sekundi te pri svakom čitanju ponovno provjerava popis dopuštenih dokumenata. Opoziv
+uklanja identifikator. Nepoznati, istekli, oni s pogrešnim vlasnikom i opozvani identifikatori uzrokuju istu pogrešku, pa pozivatelji ne mogu razlikovati identifikator drugog korisnika.
+što pozivateljima onemogućuje razlikovanje identifikatora drugog korisnika.
 
-Klijent koji podržava Korijene deklarira tu mogućnost u svakom zahtjevu:
+Ovo je **primjer konteksta samo za stdio**. Njegovo povezivanje s korisnikom OS-a prikladno je
+za lokalno pokrenut podproces, a ne za zajednički udaljeni HTTP poslužitelj. Implementirana
+verzija mora pribaviti identitet korisnika iz provjerenog middlewarea za autentifikaciju,
+a ne iz argumenta alata, metapodataka klijenta ili proizvoljnog zaglavlja zahtjeva.
+Pohranite identifikatore u ovlašteni zajednički pozadinski sustav ako ih treba koristiti više replika.
+Zadržite provjere isteka i autorizacije za svaku operaciju čak i kada je identifikator
+kriptografski nepredvidiv.
 
-```json
-{
-  "_meta": {
-    "io.modelcontextprotocol/clientCapabilities": {
-      "roots": {}
-    }
-  }
-}
+## Dokažite da je pozivatelju B uskraćen pristup ručki pozivatelja A
+
+`test_caller_a_handle_is_denied_to_caller_b_over_mcp` u
+[`tests/test_advanced.py`](../../../../05-AdvancedTopics/tests/test_advanced.py) pokreće dva unutarprocesna
+klijenta prema jednom zajedničkom `ContextStore`, s principalima `alice` i `bob`,
+i dogovara `2026-07-28`. Alice otvara kontekst i dobiva ručku. Bob
+ponovno upotrebljava tu istu ručku i dobiva istu `Context unavailable` pogrešku kao kod
+krivotvorene ručke, pa pogreška ne otkriva da ručka postoji. Bobov
+`close_context` također ne uspijeva, a Alice i nakon toga može čitati. Uklonite
+`entry.principal != principal` provjeru u `ContextStore.read` i ovaj test
+ne uspijeva. Ručka označava stanje; ona nikada ne ovlašćuje pozivatelja.
+
+## MRTR nije sesija
+
+Kad je alatu potrebno više neosjetljivih ulaznih podataka, vratite `InputRequiredResult`
+i dopustite klijentu da ponovno pokuša izvornu operaciju s `inputResponses`.
+Lekcija o [protokolu](../mcp-protocol-features/README.md) uvježbava taj tijek.
+Ako upotrebljavate `requestState`, povežite stanje zaštićeno integritetom sa sigurnosnim subjektom,
+operaciju, parametre i kratak rok valjanosti; na strani poslužitelja ograničite upotrebu na jedanput kada
+operacija to zahtijeva. Ovaj primjer ne treba `requestState` jer njegov odabir ciljne publike
+utječe samo na sažetak samo za čitanje.
+
+## Vježba
+
+Pokrenite testove konteksta, a zatim dodajte treći dokument na popis dopuštenih dokumenata poslužitelja.
+Provjerite da nepoznati naziv, niz za prolazak kroz direktorije, pogrešan vlasnik i istekli rukovatelj
+te zatvoreni rukovatelj ne prolaze. Objasnite gdje bi autentifikacija osigurala identitet u
+udaljenoj implementaciji.
+
+```powershell
+python -m pytest tests\test_advanced.py -q
 ```
 
-Tijekom obrade zahtjeva klijenta, poslužitelj može vratiti
-`InputRequiredResult` koji sadrži zahtjev za unos `roots/list`:
+## Povijest: kako su Roots prije funkcionirali
 
-```json
-{
-  "resultType": "input_required",
-  "inputRequests": {
-    "workspaceRoots": {
-      "method": "roots/list"
-    }
-  },
-  "requestState": "opaque-state-from-server"
-}
-```
+> [!NOTE]
+> Prije `2026-07-28`, poslužitelj je mogao poslati neželjeni `roots/list` zahtjev
+> kako bi saznao koje je direktorije klijent izložio. Roots je zastario u
+> `2026-07-28` i može se ukloniti od 2027-07-28 nadalje; taj
+> datum nije obećanje uklanjanja. Poslužitelj kojem su roots i dalje potrebni radi
+> kompatibilnosti traži ih unutar MRTR `input_required` , a ne kao
+> zahtjev koji je pokrenuo poslužitelj. Roots nikad nisu bili granica kontrole pristupa: klijent
+> ih ne provodi, pa poslužitelj i dalje autorizira svaku putanju.
+> Umjesto toga, naučite koristiti izričite argumente, URI-je resursa i ručke koje izdaje poslužitelj,
+> kao što čini ova lekcija.
 
-Klijent prikuplja odobrene korijene i ponovno šalje izvornik zahtjeva s
-odgovarajućim `inputResponses` i nepromijenjenim `requestState`. Ovaj višekratni
-obrazac zadržava protokol bez statusa; nema rukovanja `initialize` ili
-sesije na razini protokola.
+## Provjerite i ponovite
 
-## Zastarjelo ponašanje 2025-11-25
+Dokazuje li posjedovanje ručke da pozivatelj smije čitati dokument? Ne. Poslužitelj
+mora provjeriti pozivatelja i istek valjanosti pri svakom čitanju. Ovaj lokalni primjer veže
+ručke uz korisnika operacijskog sustava; zajednička usluga zahtijeva autentificirani
+identitet i odgovarajuću zajedničku pohranu.
 
-U MCP `2025-11-25`, klijenti su oglašavali Korijene tijekom inicijalizacije. Poslužitelj
-je mogao poslati izravan zahtjev `roots/list`, a klijent je mogao slati
-`notifications/roots/list_changed` kada su se njegovi korijeni promijenili.
+## Reference
 
-Taj životni ciklus je zastarjelo ponašanje. Nemojte kombinirati njegove primjere inicijalizacije ili
-obavijesti sa implementacijom `2026-07-28`.
+- [Zastarjele značajke i njihove zamjene](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
+- [Životni ciklus bez stanja](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
+- [Zahtjevi s više ciklusa zahtjev–odgovor](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
 
-## Preporučene zamjene
+## Što slijedi
 
-### Parametri alata
-
-Napravite obavezni direktorij ili datoteku eksplicitnim u shemi alata:
-
-```json
-{
-  "name": "analyze_project",
-  "inputSchema": {
-    "type": "object",
-    "properties": {
-      "projectDirectory": {
-        "type": "string",
-        "description": "Approved project directory to analyze"
-      }
-    },
-    "required": ["projectDirectory"]
-  }
-}
-```
-
-### URI resursa
-
-Koristite MCP Resurse kad poslužitelj može izložiti relevantne datoteke putem stabilnih
-URI-ja. Time su otkrivanje i dohvat eksplicitni.
-
-### Konfiguracija poslužitelja
-
-Za fiksne implementacije, konfigurirajte dopuštene direktorije pri pokretanju poslužitelja.
-Ovo je često jasnije nego otkrivanje tijekom poziva alata.
-
-## Sigurnosni zahtjevi
-
-Koju god zamjenu odabrali:
-
-- Dobijte pristanak korisnika prije izlaganja lokacija datotečnog sustava.
-- Kanonizirajte i provjerite putanje radi sprečavanja prelaska (traversal).
-- Provodite ovlaštenje i sandboxing neovisno o vrijednostima korijena.
-- Ponovno provjeravajte dozvole prilikom pristupa datoteci, ne samo kada se navodi.
-- Izbjegavajte vraćanje osjetljivih putanja u zapisima ili porukama o pogreškama.
-
-## Ključne točke
-
-- Korijeni opisuju relevantne lokacije datotečnog sustava; ne pohranjuju stanje
-  razgovora.
-- Korijeni su smjernice, nisu granica kontrole pristupa.
-- MCP `2026-07-28` nosi mogućnost po zahtjevu i koristi
-  `InputRequiredResult` za `roots/list`.
-- Nove implementacije trebaju koristiti parametre alata, URI-je resursa ili konfiguraciju
-  poslužitelja.
-
-## Dodatni izvori
-
-- [Korijeni u MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/client/roots)
-- [Registar zastarjelih značajki](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
-- [Što se promijenilo u MCP-u: Specifikacija 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md)
+**Prethodno:** [multimodalni sadržaj](../mcp-multi-modality/README.md) ·
+**Sljedeće:** [usmjeravanje](../mcp-routing/README.md).
 
 ---
 

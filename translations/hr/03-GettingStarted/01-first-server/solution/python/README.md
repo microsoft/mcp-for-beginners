@@ -1,113 +1,82 @@
-# Pokretanje ovog primjera
+# Prvi MCP poslužitelj u Pythonu
 
-Preporučuje se instalirati `uv`, ali nije obavezno, pogledajte [upute](https://docs.astral.sh/uv/#highlights)
+Ova je lekcija usklađena sa specifikacijom [MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- Kreirajte virtualno okruženje
+Izradite lokalni poslužitelj koji nudi aritmetičke alate i resurs s pozdravom.
+Poslužitelj upotrebljava standardni ulaz i izlaz (stdio) za razmjenu strukturiranih
+poruka JSON-RPC s klijentom.
 
-```bash
-python -m venv venv
+## Što ćete naučiti
+
+Pokrenuti stdio poslužitelj i povezati klijenta s njegovim alatima i resursom.
+
+## Preduvjeti
+
+Upotrijebite CPython **3.13.17** i službeni Python SDK **mcp==2.3.0**.
+
+## Postavljanje i pokretanje
+
+U ovom direktoriju izradite i aktivirajte virtualno okruženje:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
 ```
 
-## -1- Aktivirajte virtualno okruženje
+Na macOS-u ili Linuxu aktivirajte ga naredbom `source .venv/bin/activate` umjesto toga.
+Poslužitelj čeka poruke JSON-RPC na standardnom ulazu; očekivano je da terminal bude neaktivan.
+Pritisnite Ctrl+C da biste ga zaustavili. Da biste isprobali primjer klijenta, otvorite drugi terminal,
+aktivirajte isto virtualno okruženje i pokrenite iz ovog direktorija:
 
-```bash
-venv\Scripts\activate
+```sh
+python ../../../02-client/client_example_python.py
 ```
 
-## -2- Instalirajte ovisnosti
+Klijent pokreće vlastiti poslužitelj, otkriva ga, poziva `add` i `subtract`,
+te čita `greeting://World`. Njegov izlaz uključuje rezultate `8` i `6` te
+pozdrav `Hello, World!`. Putanju poslužitelja određuje neovisno o vašem
+trenutačnom direktoriju. Kad završite, zasebno zaustavite prvi poslužitelj.
 
-```bash
-pip install "mcp[cli]"
-```
+## Što ćete naučiti
 
-## -3- Pokrenite primjer
+`MCPServer` izvodi sheme alata iz naznaka tipova i registrira dinamički
+predložak resursa. Shema opisuje očekivane ulazne vrijednosti alata; predložak resursa
+sadrži varijablu, primjerice `{name}` u `greeting://{name}`. Naznaka
+tipa, kao što je `a: int`, određuje očekivani tip vrijednosti u Pythonu. SDK obrađuje
+otkrivanje, metapodatke zahtjeva (informacije koje prate zahtjev)i pogreške.
+Nisu potrebni prilagođeni adapter toka protokola ni rukovanje inicijalizacijom.
 
-```bash
-mcp run server.py
-```
+U korijenu repozitorija slijedite
+[zajedničke upute za testiranje u Pythonu](../../../tests/python/README.md).
+One testiraju stvarni stdio poslužitelj, oba alata, predložak resursa,
+nevaljane argumente, determinističke popise, naznake predmemorije i nepodržane verzije.
 
-## -4- Testirajte primjer
+Uzorak izvornog koda: [prvi koraci sa službenim SDK-om](https://py.sdk.modelcontextprotocol.io/get-started/first-steps/).
 
-Dok je server pokrenut u jednom terminalu, otvorite drugi terminal i pokrenite sljedeću naredbu:
+## Rješavanje problema
 
-```bash
-mcp dev server.py
-```
+Ako klijent ne može uvesti `mcp`, aktivirajte okruženje u koje ste instalirali
+zahtjeve. Ako se čini da poslužitelj ne radi, to je očekivano dok klijent
+ne pošalje zahtjev putem stdio-a.
 
-Ovo bi trebalo pokrenuti web server s vizualnim sučeljem koje vam omogućuje testiranje primjera.
+## Provjerite svoje razumijevanje
 
-Kada se server poveže:
+Treba li primjeru klijenta poslužitelj koji ste pokrenuli u prvom terminalu?
+Ne. Pokreće vlastiti proces poslužitelja.
 
-- pokušajte popisati alate i pokrenuti `add`, s argumentima 2 i 4, trebali biste vidjeti rezultat 6.
+## Sažetak
 
-- idite na resurse i predložak resursa te pozovite `get_greeting`, unesite ime i trebali biste vidjeti pozdrav s imenom koje ste unijeli.
+Poslužitelj putem stdio-a nudi aritmetičke alate i resurs s pozdravom.
 
-### Testiranje u CLI načinu
+## Što slijedi
 
-Inspektor koji ste pokrenuli zapravo je Node.js aplikacija, a `mcp dev` je omotač oko nje.
-
-Možete ga pokrenuti direktno u CLI načinu pokretanjem sljedeće naredbe:
-
-```bash
-npx @modelcontextprotocol/inspector --cli mcp run server.py --method tools/list
-```
-
-Ovo će prikazati sve dostupne alate na serveru. Trebali biste vidjeti sljedeći izlaz:
-
-```text
-{
-  "tools": [
-    {
-      "name": "add",
-      "description": "Add two numbers",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "title": "A",
-            "type": "integer"
-          },
-          "b": {
-            "title": "B",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "title": "addArguments"
-      }
-    }
-  ]
-}
-```
-
-Za pozivanje alata unesite:
-
-```bash
-npx @modelcontextprotocol/inspector --cli mcp run server.py --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
-
-Trebali biste vidjeti sljedeći izlaz:
-
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "3"
-    }
-  ],
-  "isError": false
-}
-```
-
-> [!TIP]
-> Obično je puno brže pokrenuti inspektor u CLI načinu nego u pregledniku.
-> Više o inspektoru pročitajte [ovdje](https://github.com/modelcontextprotocol/inspector).
+Nastavite s lekcijom [izrada prvog klijenta](../../../02-client/README.md).
 
 ---
 
-**Odricanje od odgovornosti**:  
-Ovaj dokument je preveden pomoću AI usluge za prevođenje [Co-op Translator](https://github.com/Azure/co-op-translator). Iako nastojimo osigurati točnost, imajte na umu da automatski prijevodi mogu sadržavati pogreške ili netočnosti. Izvorni dokument na izvornom jeziku treba smatrati autoritativnim izvorom. Za kritične informacije preporučuje se profesionalni prijevod od strane čovjeka. Ne preuzimamo odgovornost za bilo kakva nesporazuma ili pogrešna tumačenja koja proizlaze iz korištenja ovog prijevoda.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Napomena**:
+Ovaj dokument je preveden korištenjem AI prevoditeljskog servisa [Co-op Translator](https://github.com/Azure/co-op-translator). Iako težimo točnosti, imajte na umu da automatski prijevodi mogu sadržavati greške ili netočnosti. Izvorni dokument na izvornom jeziku treba smatrati autoritativnim izvorom. Za važne informacije preporuča se profesionalni ljudski prijevod. Nismo odgovorni za bilo kakva nesporazumevanja ili pogrešne interpretacije koje proizlaze iz korištenja ovog prijevoda.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

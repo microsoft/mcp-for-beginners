@@ -1,23 +1,49 @@
 # Napredne teme v MCP
 
+Ta lekcija je namenjena [specifikaciji MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Primeri v Pythonu uporabljajo **3.13.17** in uradni `mcp` SDK **2.3.0**.
+Vzorec OAuth uporablja Java **25.0.5.1+2**, Spring AI **2.1.0**, in MCP Java
+SDK **2.2.0**. Oglejte si [izvedljive vzorce](./samples/README.md) za vse zaklenjene različice ponudnikov
+in [nastavitev OAuth](./mcp-oauth2-demo/README.md) za različice Maven in Spring Boot.
+
 [![Napredno MCP: Zanesljivi, razširljivi in multimodalni AI agenti](../../../translated_images/sl/06.42259eaf91fccfc6.webp)](https://youtu.be/4yjmGvJzYdY)
 
-_(Kliknite zgornjo sliko za ogled videa te lekcije)_
+Izberite sliko za ogled učnega videoposnetka.
 
-Ta poglavje pokriva vrsto naprednih tem pri implementaciji Model Context Protocol (MCP), vključno z multimodalno integracijo, razširljivostjo, najboljšimi praksami varnosti in integracijo v podjetja. Te teme so ključne za gradnjo robustnih in proizvodno pripravljenih MCP aplikacij, ki lahko zadovoljijo zahteve sodobnih AI sistemov.
+Raziščite multimodalno integracijo, razširljivost, varnost in poslovno
+integracijo v Model Context Protocol (MCP) aplikacijah.
+
+## Kam sodi ta modul
+
+Številke modulov ne označujejo vrstnega reda, po katerem je treba prebrati vsako lekcijo. Na to
+kazalo se vrnite na dveh točkah vodene učne poti:
+
+1. **3. stopnja: avtorizacija.** Dokončajte [varnost modula 02](../02-Security/README.md)
+   in [preprosto preverjanje pristnosti](../03-GettingStarted/11-simple-auth/README.md).
+   Nato predelajte [OAuth](./mcp-oauth2-demo/README.md) in
+   [Microsoft Entra ID](./mcp-security-entra/README.md), v tem vrstnem redu. Vrnite se
+   k [testiranju](../03-GettingStarted/08-testing/README.md) in uvajanju.
+2. **5. stopnja: napredne teme.** Po [modulu 09](../09-CaseStudy/README.md),
+   se vrnite sem in izberite druge lekcije glede na svoje cilje. Začnite z
+   [integracijo](./mcp-integration/README.md), ali izberite temo iz tabele.
+
+Lekcije o OAuthu in Entri so srednje zahtevne; druge lekcije so napredne.
+Načrtujte približno **60–120 minut na lekcijo**, brez upoštevanja priprave, prenosov,
+in zagotavljanja virov v oblaku. Kazalo je namenjeno navigaciji, ne časovno odmerjeni lekciji.
 
 ## Pregled
 
-Ta lekcija raziskuje napredne koncepte pri implementaciji Model Context Protocol, s poudarkom na multimodalni integraciji, razširljivosti, najboljših varnostnih praksah in integraciji v podjetja. Te teme so bistvene za izdelavo MCP aplikacij proizvodne kakovosti, ki lahko obvladujejo kompleksne zahteve v podjetniških okoljih.
+Uporabite lokalne primere, da spoznate delovanje protokola, nato ločeno ocenite identiteto,
+razpoložljivost storitve in zmogljivost pred uvedbo.
 
-> **Opomba trenutne specifikacije:** MCP `2026-07-28` ukinja primitivi Roots in
-> Sampling, ki sta bili zajeti v lekcijah 5.4 in 5.6. Prav tako premakne
-> eksperimentalno funkcijo Tasks, omenjeno v Protocol Features (5.16), v
-> namenski Tasks razširitvi. Te lekcije so ohranjene za dedne
-> `2025-11-25` implementacije in vključujejo navodila za migracijo. Glej
-> [Kaj se je spremenilo v MCP: specifikacija 2026-07-28](../01-CoreConcepts/mcp-2026-07-28.md).
+Izvedljive lekcije uporabljajo sodobno odkrivanje in metapodatke za posamezno zahtevo brez
+inicializacijskega rokovanja ali protokolarne seje. Zastareli primeri Roots in Sampling
+so bili nadomeščeni z izrecnim kontekstom in neposrednimi klici ponudnika.
+Opravila so neobvezna razširitev, ne eksperimentalna osnovna funkcija.
+Zahteva z več izmenjavami (MRTR) strežniku omogoča, da zahteva dodatne vhodne podatke in
+odjemalcu, da z odgovorom znova poskusi operacijo.
 
-## Cilji učenja
+## Učni cilji
 
 Ob koncu te lekcije boste sposobni:
 
@@ -30,47 +56,93 @@ Ob koncu te lekcije boste sposobni:
 ## Lekcije in vzorčni projekti
 
 | Povezava | Naslov | Opis |
-|------|-------|-------------|
-| [5.1 Integracija z Azure](./mcp-integration/README.md) | Integracija z Azure | Naučite se, kako integrirati MCP strežnik na Azure |
-| [5.2 Multimodalni primer](./mcp-multi-modality/README.md) | MCP multimodalni primeri | Primeri za zvok, sliko in multimodalne odgovore |
-| [5.3 MCP OAuth2 primer](../../../05-AdvancedTopics/mcp-oauth2-demo) | MCP OAuth2 demo | Minimalna Spring Boot aplikacija, ki prikazuje OAuth2 z MCP, tako kot avtentikacijski kot tudi strežnik virov. Prikazuje varno izdajanje tokenov, zaščitene končne točke, implementacijo Azure Container Apps in integracijo upravljanja API-jev. |
-| [5.4 Root Context](./mcp-root-contexts/README.md) | Root konteksti | Naučite se dedno `2025-11-25` Roots primitivo in trenutne možnosti migracije (ukinjeno v `2026-07-28`) |
+| ------ | ------- | ------------- |
+| [5.1 Integracija z Azure](./mcp-integration/README.md) | Integracija z Azure | Naučite se integrirati svoj strežnik MCP v Azure |
+| [5.2 Večmodalni primer](./mcp-multi-modality/README.md) | Večmodalni primeri MCP | Primeri za zvok, slike in večmodalne odgovore |
+| [5.3 Primer MCP OAuth2](./mcp-oauth2-demo/README.md) | Predstavitev OAuth2 | Lokalna avtorizacija, vezana na vir, in prava orodja MCP; uvedba v Azure zahteva ločeno konfiguracijo in preverjanje. |
+| [5.4 Izrecni kontekst](./mcp-root-contexts/README.md) | Izrecni kontekst | Posredujte kontekst prek argumentov, URI-jev virov in pooblaščenih ročajev, ki jih ustvari strežnik |
 | [5.5 Usmerjanje](./mcp-routing/README.md) | Usmerjanje | Spoznajte različne vrste usmerjanja |
-| [5.6 Vzorec](./mcp-sampling/README.md) | Sampling | Spoznajte dedni `2025-11-25` Sampling primitiv in trenutne možnosti migracije (ukinjeno v `2026-07-28`) |
-| [5.7 Razširjanje](./mcp-scaling/README.md) | Razširjanje | Spoznajte razširjanje |
-| [5.8 Varnost](./mcp-security/README.md) | Varnost | Zavarujte svoj MCP strežnik |
-| [5.9 Primer spletnega iskanja](./web-search-mcp/README.md) | MCP spletno iskanje | Python MCP strežnik in odjemalec, ki se integrira s SerpAPI za realnočasovno iskanje po spletu, novicah, izdelkih in vprašanjih ter odgovorih. Prikazuje večorodno orkestracijo, integracijo zunanjega API-ja in robustno obravnavo napak. |
-| [5.10 Real-time streaming](./mcp-realtimestreaming/README.md) | Pretakanje | Pretakanje podatkov v realnem času je postalo ključno v današnjem svetu, kjer podjetja in aplikacije zahtevajo takojšen dostop do informacij za pravočasne odločitve. |
-| [5.11 Real-time spletno iskanje](./mcp-realtimesearch/README.md) | Spletno iskanje | Kako MCP preoblikuje realnočasovno spletno iskanje z zagotavljanjem standardiziranega pristopa k upravljanju konteksta preko AI modelov, iskalnikov in aplikacij. |
-| [5.12 Avtentikacija Entra ID za Model Context Protocol strežnike](./mcp-security-entra/README.md) | Entra ID avtentikacija | Microsoft Entra ID ponuja robustno identitetno in dostopno upravljanje v oblaku, ki pomaga zagotoviti, da lahko interakcijo z vašim MCP strežnikom izvajajo le pooblaščeni uporabniki in aplikacije. |
-| [5.13 Microsoft Foundry Agent integracija](./mcp-foundry-agent-integration/README.md) | Microsoft Foundry integracija | Naučite se, kako integrirati Model Context Protocol strežnike z Microsoft Foundry agenti, kar omogoča zmogljivo orkestracijo orodij in podjetniške AI zmogljivosti s standardiziranimi povezavami do zunanjih podatkovnih virov. |
-| [5.14 Context Engineering](./mcp-contextengineering/README.md) | Context Engineering | Prihodnost pristopov kontekstnega inženiringa za MCP strežnike, vključno z optimizacijo konteksta, dinamičnim upravljanjem konteksta in strategijami za učinkovito oblikovanje pozivov znotraj MCP okvirjev. |
-| [5.15 MCP Custom Transport](./mcp-transport/README.md) | Prilagojen transport | Naučite se implementirati prilagojene transportne mehanizme za specializirane komunikacijske scenarije MCP. |
-| [5.16 Globoki vpogled v protokolarne funkcije](./mcp-protocol-features/README.md) | Protokolarne funkcije | Obvladajte napredne protokolarne funkcije, vključno z obvestili o napredku, preklicem zahtevkov, predlogami virov in vzorci ravnanja z napakami. |
-| [5.17 Adversarial Multi-Agent Reasoning](./mcp-adversarial-agents/README.md) | Konkurirajoči agenti | Uporabite dva agenta z nasprotnima stališčema, ki delita en nabor MCP orodij, da zaznavata halucinacije, izpostavita mejne primere in proizvedeta bolje kalibrirane izhode skozi strukturiran razpravo. |
+| [5.6 Neposreden klic modela](./mcp-sampling/README.md) | Neposredno pokličite model | Zastarelo vzorčenje zamenjajte z omejenimi, izrecno konfiguriranimi klici ponudnika |
+| [5.7 Prilagajanje obsega](./mcp-scaling/README.md) | Prilagajanje obsega | Spoznajte prilagajanje obsega |
+| [5.8 Varnost](./mcp-security/README.md) | Varnost | Zaščitite svoj strežnik MCP |
+| [5.9 Primer spletnega iskanja](./web-search-mcp/README.md) | Spletno iskanje MCP | Strežnik in odjemalec MCP v Pythonu, integrirana s SerpAPI za sprotno iskanje po spletu, novicah in izdelkih ter za vprašanja in odgovore. Prikazuje usklajevanje več orodij, integracijo zunanjih API-jev in zanesljivo obravnavo napak. |
+| [5.10 Sprotno pretakanje](./mcp-realtimestreaming/README.md) | Pretakanje | Sprotno pretakanje podatkov je postalo bistveno v današnjem svetu, ki temelji na podatkih, kjer podjetja in aplikacije potrebujejo takojšen dostop do informacij za pravočasno sprejemanje odločitev. |
+| [5.11 Sprotno spletno iskanje](./mcp-realtimesearch/README.md) | Spletno iskanje | Sprotno spletno iskanje: kako MCP preoblikuje sprotno spletno iskanje s standardiziranim pristopom k upravljanju konteksta v modelih UI, iskalnikih in aplikacijah. |
+| [5.12 Preverjanje pristnosti Entra ID za strežnike protokola Model Context](./mcp-security-entra/README.md) | Preverjanje pristnosti Entra ID | Microsoft Entra ID zagotavlja zanesljivo rešitev za upravljanje identitet in dostopa v oblaku ter pomaga zagotoviti, da lahko z vašim strežnikom MCP komunicirajo samo pooblaščeni uporabniki in aplikacije. |
+| [5.13 Integracija agenta Microsoft Foundry](./mcp-foundry-agent-integration/README.md) | Integracija z Microsoft Foundry | Naučite se integrirati strežnike protokola Model Context z agenti Microsoft Foundry ter tako omogočiti zmogljivo usklajevanje orodij in zmogljivosti UI za podjetja s standardiziranimi povezavami do zunanjih virov podatkov. |
+| [5.14 Inženiring konteksta](./mcp-contextengineering/README.md) | Inženiring konteksta | Prihodnje priložnosti tehnik inženiringa konteksta za strežnike MCP, vključno z optimizacijo konteksta, dinamičnim upravljanjem konteksta in strategijami za učinkovito načrtovanje pozivov v ogrodjih MCP. |
+| [5.15 Transport po meri za MCP](./mcp-transport/README.md) | Transport po meri | Naučite se uvesti mehanizme transporta po meri za posebne primere komunikacije MCP. |
+| [5.16 Podroben pregled funkcij protokola](./mcp-protocol-features/README.md) | Funkcije protokola | Obvladajte napredne funkcije protokola, vključno z obvestili o napredku, preklicem zahtev, predlogami virov in vzorci za obravnavo napak. |
+| [5.17 Nasprotovalno sklepanje več agentov](./mcp-adversarial-agents/README.md) | Nasprotovalni agenti | Uporabite dva agenta z nasprotnima stališčema, ki si delita isti nabor orodij MCP, da odkrijete halucinacije, izpostavite robne primere in s strukturirano razpravo ustvarite bolje umerjene rezultate. |
+| [5.18 Gostovani agent z orodjarno Foundry](./mcp-foundry-toolbox/README.md) | Orodjarna Foundry | **Izbirno – potrebujete oblak.** Ustvarite gostovanega agenta v Pythonu ali .NET, ki orodja pridobiva iz orodjarne Microsoft Foundry, pred uporabo orodij, ki zahtevajo odobritev, vprašajte uporabnika, pripnite različice orodjarne in uporabite iskanje orodij. Potrebujete Azure (plačljive vire). |
+| [5.19 Razširitve beta](./mcp-beta-extensions/README.md) | Razširitve | **Izbirno.** Primerjajte Skills, Server Cards in Events glede na fazo življenjskega cikla in datum, nato pa zaženite lokalni preizkusni primerek Events v načinu polling. Nič od tega ni obvezen del jedra. |
+| [5.20 Razširitev Tasks: vrnite opravilo, ne obljube](./mcp-tasks/README.md) | Razširitve | Dogovorite se za uporabo razširitve Beta Tasks, vrnite trajni ročaj opravila za dolgotrajen klic orodja, nato preverjajte stanje in posredujte vhod z `tasks/update`, prekličite opravilo in nadaljujte po ponovnem zagonu. Opravila ostanejo neuporabljena, če jih izrecno ne omogočite. |
+| [5.21 Pravilnik prehoda: avtorizirajte zahtevo, ki jo prehod dejansko posreduje](./mcp-gateway-policy/README.md) | Prehodi | Preverite usmerjanje in `Mcp-Param-*` glave glede na telo, avtorizirajte na podlagi žetona, zahtevajte dodatne obsege, posredujte kontekst sledenja W3C in varno ponovite izgubljene zapise. Python in TypeScript z izbirnim pravilnikom APIM. |
+| [5.22 Preverjanje pristnosti za podjetja: kdo je izdal ta žeton in komu je namenjen?](./mcp-enterprise-auth/README.md) | Avtorizacija za podjetja (izbirno) | Primerjajte delegiranje uporabnika, poverilnice odjemalca in izmenjavo Enterprise-Managed Authorization ID-JAG glede na izdajatelja in občinstvo ter uporabite samo lokalne izdajatelje. Python, TypeScript. |
+## Zaženi in preveri
 
-> **Zgodovinska opomba `2025-11-25`:** ta revizija je uvedla eksperimentalne
-> naloge (Tasks) in razširila več protokolarnih funkcij. V `2026-07-28` so naloge
-> postale uradna razširitev, medtem ko je funkcija Roots postala ukinjena. Ne uporabljajte
-> statusa funkcije `2025-11-25` kot trenutnega vodila; glejte
-> [spremembe 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/changelog).
+Za lokalne primere Pythona odprite PowerShell v `05-AdvancedTopics` in
+ustvarite in aktivirajte navidezno okolje:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+$env:PYTHONUNBUFFERED = "1"
+python -m pip install -r requirements-test.txt
+python -m pytest tests -q
+python samples\advanced_client.py
+python samples\queue_transport.py
+```
+
+Odjemalec izpiše izbrani protokol, orodja, vir in omejen
+rezultat opazovanja. Ukaz za preizkus poroča o povzetku uspeha/neuspeha. Če
+Če pravilnik PowerShell preprečuje aktivacijo, uporabite `.\.venv\Scripts\python.exe`
+namesto `python` v vsakem ukazu. Če odvisnosti ni mogoče namestiti,
+pred ponovnim zagonom preverite različico Pythona in napako paketa.
+
+V sistemu Windows s Pythonom 3.13.14 sta odjemalec stdio in beležnica brez povezave imela
+časovno omejitev med odkrivanjem brez `PYTHONUNBUFFERED=1`; nastavitev te možnosti, kot je prikazano, je omogočila
+da sta oba delovala. Osnovni vzrok ni znan, začasna rešitev pa se lahko vede
+drugače pri Pythonu 3.13.17. Če pri odkrivanju še vedno pride do časovne omejitve, uporabite
+preizkus čakalne vrste znotraj procesa in prijavite napako, namesto da bi ga obravnavali kot
+uspešen zagon.
+
+To [kazalo vzorcev](./samples/README.md) povezuje vsako lekcijo z izvedljivo izvorno kodo.
+Preizkusi uporabljajo dejanske uradne odjemalce MCP z oponašanimi mejami oblaka/ponudnika.
+Ta [beležnica za delo brez povezave](./mcp-foundry-agent-integration/mcp_support_local.ipynb)
+ne zahteva poverilnic za dostop do oblaka. Za integracijo z agentom uporabite most Python
+in vajo protokola brez povezave.
+
+**NEPREVERJENO:** Azure v živo/Foundry, zunanji ponudniki identitete, SerpAPI,
+in uvedba posrednika tukaj niso bili preizkušeni, ker zahtevani viri
+in poverilnice niso bili na voljo. Značilnosti obremenitve niso bile izmerjene;
+izmerite jih glede na svojo uvedbo.
+Sintetični lokalni podatki so izrecno označeni in
+nikoli niso nadomestilo za produkcijsko okolje. Lokalni primeri aritmetike HTTP niso zavarovane uvedbe;
+za zaščiten prenos uporabite vzorec OAuth in preglejte trenutne
+[avtorizacijske](./mcp-security/README.md) zahteve.
 
 ## Dodatne reference
 
 Za najnovejše informacije o naprednih temah MCP si oglejte:
-- [MCP dokumentacija](https://modelcontextprotocol.io/)
+
+- [Dokumentacija MCP](https://modelcontextprotocol.io/)
 - [Specifikacija MCP (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [GitHub repozitorij](https://github.com/modelcontextprotocol)
-- [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - varnostna tveganja in ublažitve
-- [Delavnica MCP varnostnega vrha (Sherpa)](https://azure-samples.github.io/sherpa/) - praktična varnostna izobraževanja
+- [Repozitorij GitHub](https://github.com/modelcontextprotocol)
+- [Odprti svetovni projekt za varnost aplikacij (OWASP) tveganja][owasp] -
+  Varnostna tveganja in ukrepi za njihovo zmanjšanje
+- [Varnostna delavnica Sherpa](https://azure-samples.github.io/sherpa/) -
+  Praktično usposabljanje za varnost
+
+[owasp]: https://microsoft.github.io/mcp-azure-security-guide/mcp/
 
 ## Ključne ugotovitve
 
-- Multimodalne MCP implementacije razširjajo AI zmogljivosti preko samo obdelave besedila
-- Razširljivost je ključna za podjetniške uvedbe in se lahko reši s horizontalnim in vertikalnim razširjanjem
-- Celoviti varnostni ukrepi ščitijo podatke in zagotavljajo ustrezen nadzor dostopa
-- Podjetniška integracija s platformami kot Azure OpenAI in Microsoft AI Foundry izboljšuje MCP zmogljivosti
-- Napredne MCP implementacije koristijo optimizirane arhitekture in skrbno upravljanje virov
+- Večmodalne implementacije MCP razširjajo zmožnosti UI onkraj obdelave besedila
+- Razširite uvedbe v podjetjih z nadzorovanim horizontalnim in vertikalnim skaliranjem
+- Celoviti varnostni ukrepi varujejo podatke in zagotavljajo ustrezen nadzor dostopa
+- Azure OpenAI in Microsoft Foundry integrirajte z jasno opredeljenimi mejami
+- Optimizirajte arhitekturo in premišljeno upravljajte vire
 
 ## Vaja
 
@@ -84,16 +156,17 @@ Načrtujte MCP implementacijo podjetniške kakovosti za specifičen primer upora
 
 ## Dodatni viri
 
-- [Azure OpenAI dokumentacija](https://learn.microsoft.com/en-us/azure/ai-services/openai/)
-- [Microsoft AI Foundry dokumentacija](https://learn.microsoft.com/en-us/ai-services/)
+- [Dokumentacija za Azure OpenAI](https://learn.microsoft.com/en-us/azure/ai-services/openai/)
+- [Dokumentacija za Microsoft Foundry](https://learn.microsoft.com/azure/foundry/)
 
 ---
 
 ## Kaj sledi
 
-Raziskujte lekcije v tem modulu, začenši z: [5.1 MCP integracija](./mcp-integration/README.md)
-
-Ko zaključite ta modul, nadaljujte z: [Modul 6: Prispevki skupnosti](../06-CommunityContributions/README.md)
+V 3. stopnji začnite z [OAuth](./mcp-oauth2-demo/README.md). V 5. stopnji,
+začnite z [integracijo](./mcp-integration/README.md) ali uporabite tabelo lekcij
+za izbiro napredne teme. Ko končate izbrane teme, nadaljujte do
+[prispevkov skupnosti](../06-CommunityContributions/README.md).
 
 ---
 

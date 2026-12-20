@@ -1,111 +1,173 @@
-# HTTPS pretakanje s protokolom konteksta modela (MCP)
+# Streamable HTTP z Model Context Protocol (MCP)
 
-To poglavje ponuja celovit vodnik za implementacijo varnega, razširljivega in pretočnega pretakanja v realnem času s protokolom konteksta modela (MCP) s pomočjo HTTPS. Obravnava motivacijo za pretakanje, razpoložljive transportne mehanizme, kako implementirati pretočni HTTP v MCP, varnostne najboljše prakse, migracijo iz SSE in praktična navodila za izdelavo lastnih aplikacij za pretakanje MCP. 
+Ta lekcija obravnava [specifikacijo MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-> **Poglejmo naprej:** ta lekcija opisuje pretočni HTTP pod **MCP specifikacijo 2025-11-25**, kjer se seja vzpostavi med `initialize` in je pritrjena z glavo `Mcp-Session-Id`. Kandidat za izdajo `2026-07-28` popolnoma odstrani rokovanje in ID seje, zaradi česar je vsak zahtevek samostojen in usmerljiv na katerikoli primer strežnika brez lepljivih sej. Za podrobnosti glejte [Kaj se spreminja v MCP: Kandidat za izdajo 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md).
+**Raven:** Začetna. **Predviden čas:** 45–90 minut, brez časa za namestitev.
+**Predpogoj:** [prenos stdio](../05-stdio-server/README.md) in
+osnovno poznavanje HTTP.
 
-## Transportni mehanizmi in pretakanje v MCP
+**Pot:** [Prejšnje: prenos stdio](../05-stdio-server/README.md) |
+[Naslednje: MCP Inspector](../13-mcp-inspector/README.md).
 
-Ta razdelek raziskuje različne transportne mehanizme, ki so na voljo v MCP, in njihovo vlogo pri omogočanju pretočnih zmogljivosti za komunikacijo v realnem času med odjemalci in strežniki.
+V tej lekciji je predstavljeno pretakanje s Streamable HTTP. Lokalni primeri uporabljajo
+HTTP prek povratne zanke; oddaljena uvedba zahteva HTTPS ter ustrezno avtorizacijo
+in omrežne varnostne ukrepe. Spoznali boste prenose, obvestila o napredku in
+prehod s starejšega prenosa HTTP+SSE.
 
-### Kaj je transportni mehanizem?
+## Kaj se boste naučili
 
-Transportni mehanizem določa, kako se podatki izmenjujejo med odjemalcem in strežnikom. MCP podpira več vrst transporta, da ustreza različnim okoljem in zahtevam:
+- Izbrati med stdio in Streamable HTTP za uvedbo.
+- Pojasniti obvestila o napredku, vezana na zahtevo.
+- Zagnati lokalni primer HTTP in prepoznati potrebne varnostne ukrepe za oddaljeno uvedbo.
 
-- **stdio**: Standardni vhod/izhod, primeren za lokalna orodja in orodja na ukazni vrstici. Preprosto, vendar ni primerno za splet ali oblak.
-- **SSE (Server-Sent Events)**: Omogoča strežnikom, da potisnejo posodobitve v realnem času do odjemalcev prek HTTP. Dobro za spletne uporabniške vmesnike, vendar omejeno v razširljivosti in prilagodljivosti. Od MCP specifikacije 2025-06-18 je samostojen SSE transport zastarel in ga je nadomestil "Streamable HTTP" transport.
-- **Streamable HTTP**: Sodobni pretočni transport na osnovi HTTP, ki podpira obvestila in boljšo razširljivost. Priporočljiv za večino proizvodnih in oblačnih scenarijev.
+> [!NOTE]
+> Priložene rešitve temeljijo na **specifikaciji MCP `2026-07-28`**.
+> Zahteve Streamable HTTP so zdaj samozadostne
+> zahteve POST z glavami `MCP-Protocol-Version` in `Mcp-Method` , ter
+> `Mcp-Name` po potrebi. Pred uporabo teh primerov v novi implementaciji preberite
+> [Kaj je novega v MCP: specifikacija 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md)
+> .
+
+## Mehanizmi prenosa in pretakanje v MCP
+
+V tem razdelku so predstavljeni različni mehanizmi prenosa, ki so na voljo v MCP, in njihova vloga pri omogočanju pretakanja za sprotno komunikacijo med odjemalci in strežniki.
+
+### Kaj je mehanizem prenosa?
+
+Mehanizem prenosa določa, kako se podatki izmenjujejo med odjemalcem in strežnikom. MCP podpira več vrst prenosov za različna okolja in zahteve:
+
+- **stdio**: standardni vhod/in izhod, primeren za lokalna orodja in orodja CLI. Je preprost, vendar ni primeren za spletna ali oblačna okolja.
+- **HTTP+SSE**: Starejši oddaljeni prenos, opuščen v MCP `2025-03-26`
+    in nadomeščen s Streamable HTTP. Ne uporabljajte ga za nove implementacije.
+- **Streamable HTTP**: Sodoben pretočni prenos na osnovi HTTP, ki podpira obvestila in omogoča boljšo razširljivost. Priporočen je za večino produkcijskih in oblačnih scenarijev.
 
 ### Primerjalna tabela
 
-Oglejte si spodnjo primerjalno tabelo, da razumete razlike med temi transportnimi mehanizmi:
+Oglejte si spodnjo primerjalno tabelo, da boste razumeli razlike med temi mehanizmi prenosa:
 
-| Transport         | Posodobitve v realnem času | Pretakanje | Razširljivost | Primer uporabe          |
-|-------------------|----------------------------|------------|---------------|-------------------------|
-| stdio             | Ne                         | Ne         | Nizka         | Lokalna orodja CLI      |
-| SSE               | Da                         | Da         | Srednja       | Splet, posodobitve v realnem času  |
-| Streamable HTTP   | Da                         | Da         | Visoka        | Oblačno, več odjemalcev |
+| Prenos | Stanje | Obvestila | Običajna uporaba |
+|---|---|---|---|
+| stdio | Trenutni | Da | Lokalni podprocesi |
+| HTTP+SSE | Opuščen | Da | Starejše oddaljene implementacije |
+| Streamable HTTP | Trenutni | Da | Oddaljeni in oblačni strežniki |
 
-> **Namig:** Izbira pravega transporta vpliva na zmogljivost, razširljivost in uporabniško izkušnjo. **Streamable HTTP** je priporočljiv za sodobne, razširljive in oblačne aplikacije.
+> **Namig:** Izbira ustreznega prenosa vpliva na zmogljivost, razširljivost in uporabniško izkušnjo. **Streamable HTTP** je priporočen za sodobne, razširljive aplikacije, pripravljene na oblak.
 
-Upoštevajte transporte stdio in SSE, ki so vam bili prikazani v prejšnjih poglavjih, ter kako je pretočni HTTP transport, ki ga obravnavamo v tem poglavju.
+Standardna prenosa sta stdio in Streamable HTTP. HTTP+SSE je prisoten le v
+starejših primerih.
 
-## Pretakanje: koncepti in motivacija
+## Pretakanje: pojmi in razlogi
 
-Razumevanje osnovnih konceptov in motivacij za pretakanje je ključnega pomena za implementacijo učinkovitih sistemov za komunikacijo v realnem času.
+Razumevanje temeljnih pojmov in razlogov za pretakanje je bistveno za implementacijo učinkovitih sistemov za sprotno komunikacijo.
 
-**Pretakanje** je tehnika v mrežnem programiranju, ki omogoča pošiljanje in prejemanje podatkov v majhnih, obvladljivih odsekih ali kot zaporedje dogodkov, namesto da bi čakali, da je celoten odgovor pripravljen. To je še posebej uporabno za:
+**Pretakanje** je tehnika omrežnega programiranja, ki omogoča pošiljanje in prejemanje podatkov v majhnih, obvladljivih kosih ali kot zaporedje dogodkov, namesto da bi čakali na pripravo celotnega odziva. To je še posebej uporabno za:
 
-- Velike datoteke ali podatkovne sklope.
-- Posodobitve v realnem času (npr. klepet, vrstica napredka).
-- Dolgotrajne izračune, kjer želite uporabnika obveščati o poteku.
+- Velike datoteke ali nabore podatkov.
+- Posodobitve v realnem času (npr. klepet, vrstice napredka).
+- Dolgotrajne izračune, pri katerih želite uporabnika sproti obveščati.
 
-Tukaj je, kar morate vedeti o pretakanju na visoki ravni:
+Tukaj je nekaj pomembnih stvari o pretakanju na splošno:
 
 - Podatki se dostavljajo postopoma, ne vsi naenkrat.
-- Odjemalec lahko obdela podatke sproti, ko prispejo.
+- Odjemalec lahko obdeluje podatke, ko prispejo.
 - Zmanjšuje zaznano zakasnitev in izboljšuje uporabniško izkušnjo.
 
 ### Zakaj uporabljati pretakanje?
 
-Razlogi za uporabo pretakanja so naslednji:
+Razlogi za uporabo pretakanja so:
 
-- Uporabniki dobijo povratne informacije takoj, ne samo na koncu
+- Uporabniki takoj prejmejo povratne informacije, ne šele na koncu
 - Omogoča aplikacije v realnem času in odzivne uporabniške vmesnike
-- Učinkovitejša raba omrežnih in računalniških virov
+- Učinkovitejša uporaba omrežnih in računalniških virov
 
-### Preprost primer: strežnik in odjemalec za HTTP pretakanje
+### Primer: trenutno pretakanje MCP in splošno pretakanje HTTP
 
-Tukaj je enostaven primer, kako lahko implementirate pretakanje:
+Primer v Pythonu uporablja trenutno različico MCP. Kratka primerjava z Java WebFlux
+spodaj prikazuje splošni HTTP, **ne pa implementacije MCP**: njegova končna točka GET
+ne implementira odkrivanja, orodij ali metapodatkov zahtev. Za popolne trenutne
+implementacije MCP v Javi uporabite [vodnik za strežnik in odjemalca](solution/java/README.md),
+, ki poroča o napredku med `calculate` klicem orodja.
 
 #### Python
 
-**Strežnik (Python, z uporabo FastAPI in StreamingResponse):**
+**Strežnik (Python z uradno aplikacijo MCP HTTP):**
 
 ```python
-from fastapi import FastAPI
-from fastapi.responses import StreamingResponse
-import time
+"""Stateless MCP Streamable HTTP with request-scoped progress."""
 
-app = FastAPI()
+import asyncio
 
-async def event_stream():
-    for i in range(1, 6):
-        yield f"data: Message {i}\n\n"
-        time.sleep(1)
+from mcp.server import MCPServer
+from mcp.server.mcpserver import Context
+from mcp.server.transport_security import TransportSecuritySettings
 
-@app.get("/stream")
-def stream():
-    return StreamingResponse(event_stream(), media_type="text/event-stream")
+mcp = MCPServer("File processing")
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
+)
+
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
+
+
+app = mcp.streamable_http_app(
+    stateless_http=True, transport_security=security, host="127.0.0.1",
+)
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
-**Odjemalec (Python, z uporabo requests):**
+**Odjemalec (Python z uradnim odjemalcem MCP):**
 
 ```python
-import requests
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
 
-with requests.get("http://localhost:8000/stream", stream=True) as r:
-    for line in r.iter_lines():
-        if line:
-            print(line.decode())
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
+
+
+async def main() -> None:
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
-Ta primer prikazuje strežnik, ki pošilja serijo sporočil odjemalcu, ko so na voljo, namesto da bi čakal, da so vsa sporočila pripravljena.
-
-**Kako deluje:**
-
-- Strežnik po vrsti pošilja vsako sporočilo, ko je pripravljeno.
-- Odjemalec prejme in izpiše vsak delček sproti, ko prispe.
-
-**Pogoji:**
-
-- Strežnik mora uporabiti pretočni odgovor (npr. `StreamingResponse` v FastAPI).
-- Odjemalec mora obdelovati odgovor kot tok (`stream=True` v requests).
-- Vsebinski tip je običajno `text/event-stream` ali `application/octet-stream`.
+Strežnik pošlje tri obvestila o napredku, preden vrne en celoten rezultat
+orodja. SDK upravlja tok odziva POST in poveže napredek
+s povratnim klicem za klic. Odvisnost od `requests` ali FastAPI ni potrebna.
 
 #### Java
 
-**Strežnik (Java, z uporabo Spring Boot in Server-Sent Events):**
+**Strežnik (Java s Spring Boot in dogodki, ki jih pošilja strežnik):**
 
 ```java
 @RestController
@@ -140,7 +202,7 @@ public class CalculatorController {
 }
 ```
 
-**Odjemalec (Java, z uporabo Spring WebFlux WebClient):**
+**Odjemalec (Java z WebClientom Spring WebFlux):**
 
 ```java
 @SpringBootApplication
@@ -170,232 +232,272 @@ public class CalculatorClientApplication implements CommandLineRunner {
 
 **Opombe o implementaciji v Javi:**
 
-- Uporablja reaktivni sklad Spring Boota s `Flux` za pretakanje
-- `ServerSentEvent` omogoča strukturirano pretakanje dogodkov s tipi dogodkov
-- `WebClient` z `bodyToFlux()` omogoča reaktivno porabo pretoka
+- Uporablja reaktivni sklad Spring Boot z `Flux` za pretakanje
+- `ServerSentEvent` omogoča strukturirano pretakanje dogodkov z vrstami dogodkov
+- `WebClient` z `bodyToFlux()` omogoča reaktivno porabo toka
 - `delayElements()` simulira čas obdelave med dogodki
-- Dogodki lahko imajo tipe (`info`, `result`) za boljšo obdelavo na odjemalcu
+- Dogodki so lahko vrste (`info`, `result`) za lažjo obravnavo na strani odjemalca
 
-### Primerjava: klasično pretakanje proti MCP pretakanju
+### Primerjava: klasično pretakanje in pretakanje MCP
 
-Razlike med klasičnim načinom pretakanja in MCP pretakanjem so prikazane takole:
+Razlike med klasičnim pretakanjem in pretakanjem v MCP lahko prikažemo takole:
 
-| Lastnost               | Klasično HTTP pretakanje       | MCP pretakanje (obvestila)          |
+| Funkcija                | Klasično pretakanje HTTP         | Pretakanje MCP (Obvestila)      |
 |------------------------|-------------------------------|-------------------------------------|
-| Glavni odgovor         | V delčkih                    | En sam, na koncu                    |
-| Posodobitve poteka     | Poslane kot podatkovni delčki  | Poslane kot obvestila               |
-| Zahteve odjemalca      | Mora obdelati tok             | Mora implementirati upravljalnik sporočil |
-| Primer uporabe         | Velike datoteke, AI tokovi    | Napredek, dnevniki, povratne informacije v realnem času |
-
-### Opazne ključne razlike
-
-Poleg tega so tukaj nekatere ključne razlike:
-
-- **Vzorec komunikacije:**
-  - Klasično HTTP pretakanje: Uporablja preprosto kodiranje prenosa v delčkih za pošiljanje podatkov v delčkih
-  - MCP pretakanje: Uporablja strukturiran sistem obvestil s protokolom JSON-RPC
-
-- **Format sporočila:**
-  - Klasično HTTP: Navadni tekstovni delčki z novimi vrsticami
-  - MCP: Strukturirani objekti LoggingMessageNotification z metapodatki
-
-- **Implementacija odjemalca:**
-  - Klasično HTTP: Preprost odjemalec, ki obdeluje pretočne odgovore
-  - MCP: Bolj sofisticiran odjemalec z upravljalnikom sporočil za obdelavo različnih vrst sporočil
-
-- **Posodobitve poteka:**
-  - Klasično HTTP: Napredek je del glavnega toka odgovora
-  - MCP: Napredek se pošilja prek ločenih obvestil, medtem ko glavni odgovor pride na koncu
+| Glavni odziv          | Po kosih                       | En sam, na koncu                      |
+| Posodobitve napredka       | Poslane kot kosi podatkov           | Poslane kot obvestila               |
+| Zahteve za odjemalca    | Obdelava toka je obvezna           | Povratni klic napredka SDK-ja za posamezno zahtevo      |
+| Primer uporabe               | Velike datoteke, tokovi žetonov AI | Napredek, vezan na zahtevo             |
 
 ### Priporočila
 
-Obstajajo določene stvari, ki jih priporočamo pri izbiri med klasično implementacijo pretakanja (kot je endpoint, ki smo ga prikazali zgoraj z `/stream`) in pretakanjem preko MCP.
-
-- **Za preproste potrebe pretakanja:** Klasično HTTP pretakanje je lažje za implementacijo in zadostuje za osnovne potrebe.
-
-- **Za zapletene, interaktivne aplikacije:** MCP pretakanje nudi bolj strukturiran pristop z bogatejšimi metapodatki in ločitvijo med obvestili in končnimi rezultati.
-
-- **Za AI aplikacije:** MCP sistem obvestil je posebej uporaben za dolgotrajne AI naloge, kjer želite uporabnike obveščati o napredku.
+Na podlagi pogodbe odjemalca izberite splošno končno točko HTTP, kot je `/calculate`
+primerjava v Javi, ali MCP. Splošna končna točka je lahko primerna za
+preproste podatkovne tokove; obvestila o napredku MCP pomagajo poročati o stanju
+dolgotrajnih klicev orodij, pri čemer končni rezultat ostane ločen.
 
 ## Pretakanje v MCP
 
-Okej, do sedaj ste videli nekaj priporočil in primerjav glede razlik med klasičnim pretakanjem in pretakanjem v MCP. Poglejmo podrobno, kako lahko natančno izkoristite pretakanje v MCP.
-
-Razumevanje, kako pretakanje deluje znotraj okvira MCP, je ključno za gradnjo odzivnih aplikacij, ki uporabnikom zagotavljajo povratne informacije v realnem času med dolgotrajnimi opravili.
-
-V MCP pretakanje ni pošiljanje glavnega odgovora v delčkih, ampak pošiljanje **obvestil** odjemalcu med procesiranjem zahteve. Ta obvestila lahko vključujejo posodobitve o napredku, dnevnike ali druge dogodke.
+V MCP končni odziv orodja ostane celoten rezultat JSON-RPC.
+Med izvajanjem zahteve lahko njen tok odziva prenaša
+`notifications/progress` sporočila, povezana z žetonom napredka te zahteve.
 
 ### Kako deluje
 
-Glavni rezultat je še vedno poslan kot en odgovor. Kljub temu pa se obvestila lahko pošiljajo kot ločena sporočila med procesiranjem in tako posodabljajo odjemalca v realnem času. Odjemalec mora biti sposoben upravljati in prikazati ta obvestila.
+Glavni rezultat je še vedno poslan kot en sam odziv. Med obdelavo pa se lahko pošiljajo ločena obvestila in tako sproti posodabljajo odjemalca. Odjemalec mora znati ta obvestila obravnavati in prikazati.
+
+### Vaja: poraba napredka, vezanega na zahtevo
+
+Zaženite [lokalni strežnik Python](./solution/python/README.md). Ta odjemalec
+uporablja priloženo `process_files` orodje, namesto da bi predpostavljal, da zunanja
+gostovana storitev podpira trenutno specifikacijo. Podatki ne zapustijo povratne zanke.
+
+Ko je CPython 3.13.17 nameščen in je aktivirano navidezno okolje, namestite SDK:
+
+```sh
+python -m pip install "mcp==2.3.0"
+```
+
+Shranite to kot `progress_client.py` in zaženite `python progress_client.py`:
+
+```python
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
+
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
+
+
+async def main() -> None:
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+Pričakujte tri naraščajoče posodobitve napredka, ki jim sledi celoten rezultat datoteke.
+Skript preveri `is_error` , saj lahko orodje odpove tudi, če je zahteva HTTP uspešna.
+Napredek pripada temu odzivu POST; ne potrebujete trajne seje protokola,
+samostojnega toka GET ali identifikatorja seje.
 
 ## Kaj je obvestilo?
 
-Rekli smo "obvestilo", kaj to pomeni v kontekstu MCP?
+Rekli smo »obvestilo«; kaj to pomeni v kontekstu MCP?
 
-Obvestilo je sporočilo, poslano od strežnika do odjemalca, da ga obvesti o napredku, statusu ali drugih dogodkih med dolgotrajnim opravilom. Obvestila izboljšujejo preglednost in uporabniško izkušnjo.
+Obvestilo je sporočilo JSON-RPC, ki nima `id` in
+ne prejme odziva. MCP uporablja obvestila za napredek, preklic in
+druge enosmerne dogodke.
 
-Na primer, odjemalec bi moral poslati obvestilo, ko je začetno rokovanje s strežnikom opravljeno.
+MCP `2026-07-28` nima inicializacijskega rokovanja ali
+`notifications/initialized`. SDK pošilja metapodatke zahteve neodvisno
+pri vsakem dejanju.
 
-Obvestilo izgleda takole kot JSON sporočilo:
-
-```json
-{
-  jsonrpc: "2.0";
-  method: string;
-  params?: {
-    [key: string]: unknown;
-  };
-}
-```
-
-Obvestila spadajo pod temo v MCP, imenovano ["Logging"](https://modelcontextprotocol.io/specification/draft/server/utilities/logging).
-
-> **Obvestilo o zastarelosti:** kandidat za izdajo MCP specifikacije `2026-07-28` označuje primitivno Logging kot zastarelo v prid `stderr` za stdio transporte in OpenTelemetry za strukturirano opazovanje. Beleženje ostaja funkcionalno v `2025-11-25` in še vsaj eno leto po formalni zastarelosti. Za podrobnosti glejte [Kaj se spreminja v MCP: Kandidat za izdajo 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md).
-
-Da bi logging deloval, mora strežnik omogočiti to funkcijo/zmožnost takole:
+Obvestilo je videti takole kot sporočilo JSON:
 
 ```json
 {
-  "capabilities": {
-    "logging": {}
+  "jsonrpc": "2.0",
+  "method": "notifications/progress",
+  "params": {
+    "progressToken": "request-42",
+    "progress": 1,
+    "total": 3,
+    "message": "Processed file 1"
   }
 }
 ```
 
-> [!NOTE]
-> Glede na uporabljeni SDK je logging lahko privzeto omogočen, ali pa ga boste morali eksplicitno omogočiti v konfiguraciji strežnika.
-
-Obstajajo različne vrste obvestil:
-
-| Stopnja    | Opis                         | Primer uporabe                  |
-|-----------|------------------------------|--------------------------------|
-| debug     | Podrobne informacije za odpravljanje napak | Točke vhoda/izhoda funkcij    |
-| info      | Splošna informativna sporočila | Posodobitve napredka          |
-| notice    | Normalni, a pomembni dogodki  | Spremembe konfiguracije        |
-| warning   | Opozorilna stanja            | Uporaba zastarelih funkcij     |
-| error     | Napake                      | Napake pri izvajanju           |
-| critical  | Kritična stanja             | Okvare sistemskih komponent    |
-| alert     | Takojšnja ukrepanja          | Zaznana poškodba podatkov      |
-| emergency | Sistem neuporaben            | Popolna okvara sistema         |
+Odjemalec poda žeton napredka v metapodatkih začetne zahteve.
+Uporabljajte povratne klice napredka SDK-ja, namesto da žetone ustvarjate ročno.
+Napredek ni zunajpasovni kanal: pripada aktivni zahtevi.
+Za diagnostiko uporabite stderr pri stdio ali strukturirano opazljivost, kot je
+OpenTelemetry, ne pa opuščene funkcije beleženja protokola.
 
 ## Implementacija obvestil v MCP
 
-Za implementacijo obvestil v MCP morate nastaviti tako strežniški kot odjemalski del za obdelavo posodobitev v realnem času. To omogoča vaši aplikaciji, da uporabnikom zagotovi takojšnje povratne informacije med dolgotrajnimi operacijami.
+Za implementacijo obvestil v MCP morate nastaviti tako strežniško kot odjemalsko stran, da obravnavata posodobitve v realnem času. Tako lahko aplikacija uporabnikom zagotavlja takojšnje povratne informacije med dolgotrajnimi operacijami.
 
-### Na strani strežnika: pošiljanje obvestil
+### Strežniška stran: pošiljanje obvestil
 
-Začnimo s strežniško stranjo. V MCP definirate orodja, ki lahko pošiljajo obvestila med procesiranjem zahtev. Strežnik uporablja objekt konteksta (običajno `ctx`) za pošiljanje sporočil odjemalcu.
+Začnimo na strežniški strani. V MCP določite orodja, ki lahko med obdelavo zahtev pošiljajo obvestila. Strežnik za pošiljanje sporočil odjemalcu uporablja objekt konteksta (običajno `ctx`) .
 
 #### Python
 
 ```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    await ctx.info("Processing file 1/3...")
-    await ctx.info("Processing file 2/3...")
-    await ctx.info("Processing file 3/3...")
-    return TextContent(type="text", text=f"Done: {message}")
+from mcp.server.mcpserver import Context
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
 ```
 
-V prejšnjem primeru orodje `process_files` pošlje tri obvestila odjemalcu med obdelavo vsake datoteke. Metoda `ctx.info()` se uporablja za pošiljanje informativnih sporočil.
+Orodje `process_files` med obdelavo datotek poroča o napredku.
+`ctx.report_progress(...)` pošilja `notifications/progress`; ne uporablja
+opuščenega povratnega klica za beleženje.
 
-Poleg tega, da omogočite obvestila, zagotovite, da strežnik uporablja pretočni transport (kot je `streamable-http`) in da je na odjemalcu implementiran upravljalnik sporočil za obdelavo obvestil. Tako lahko nastavite strežnik za uporabo `streamable-http` transporta:
+Za napredek pustite pretakanje odziva HTTP omogočeno in pri klicu orodja
+`progress_callback` podajte. Priloženi strežnik zaženete takole:
 
 ```python
-mcp.run(transport="streamable-http")
+# app was built with stateless_http=True and Host/Origin checks.
+import uvicorn
+uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
 #### .NET
 
 ```csharp
-[Tool("A tool that sends progress notifications")]
-public async Task<TextContent> ProcessFiles(string message, ToolContext ctx)
+using System.ComponentModel;
+using ModelContextProtocol;
+using ModelContextProtocol.Server;
+
+[McpServerToolType]
+public sealed class FileTools
 {
-    await ctx.Info("Processing file 1/3...");
-    await ctx.Info("Processing file 2/3...");
-    await ctx.Info("Processing file 3/3...");
-    return new TextContent
+    [McpServerTool, Description("A tool that sends progress notifications")]
+    public static async Task<string> ProcessFiles(
+        string message,
+        IProgress<ProgressNotificationValue> progress,
+        CancellationToken cancellationToken)
     {
-        Type = "text",
-        Text = $"Done: {message}"
-    };
+        for (int i = 1; i <= 3; i++)
+        {
+            progress.Report(new ProgressNotificationValue
+            {
+                Progress = i,
+                Total = 3,
+                Message = $"Processing file {i}/3..."
+            });
+            await Task.Delay(500, cancellationToken);
+        }
+
+        return $"Done: {message}";
+    }
 }
 ```
 
-V tem .NET primeru je orodje `ProcessFiles` označeno z atributom `Tool` in pošilja tri obvestila odjemalcu med obdelavo vsake datoteke. Metoda `ctx.Info()` se uporablja za pošiljanje informativnih sporočil.
+V tem primeru .NET je orodje `ProcessFiles` označeno z atributom `[McpServerTool]` in med obdelavo vsake datoteke odjemalcu pošlje tri obvestila o napredku. SDK samodejno vstavi parameter `IProgress<ProgressNotificationValue>` samodejno (v shemi vhodnih podatkov orodja ni prikazan), vsak `progress.Report(...)` klic pa odjemalcu pošlje sporočilo `notifications/progress` .
 
-Za omogočanje obvestil na vašem .NET MCP strežniku poskrbite, da uporabljate pretočni transport:
+Če želite v strežniku MCP .NET omogočiti obvestila, uporabite prenos Streamable HTTP iz paketa `ModelContextProtocol.AspNetCore` :
 
 ```csharp
-var builder = McpBuilder.Create();
-await builder
-    .UseStreamableHttp() // Enable streamable HTTP transport
-    .Build()
-    .RunAsync();
+var builder = WebApplication.CreateBuilder(args);
+builder.Configuration["AllowedHosts"] = "localhost;127.0.0.1;[::1]";
+builder.WebHost.UseUrls("http://127.0.0.1:5000");
+
+builder.Services
+    .AddMcpServer()
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithTools<FileTools>();
+
+var app = builder.Build();
+app.Use(async (context, next) =>
+{
+    var origin = context.Request.Headers.Origin;
+    if (origin.Count > 0 &&
+        (origin.Count != 1 || !string.Equals(origin[0],
+            $"{context.Request.Scheme}://{context.Request.Host}", StringComparison.OrdinalIgnoreCase)))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+    await next(context);
+});
+app.MapMcp("/mcp");
+app.Run();
 ```
 
-### Na strani odjemalca: prejemanje obvestil
+### Odjemalska stran: prejemanje obvestil
 
-Odjemalec mora implementirati upravljalnika sporočil za obdelavo in prikazovanje obvestil ob njihovem prihodu.
+Odjemalec mora implementirati obravnavalnik sporočil, ki obvestila obdela in prikaže, ko prispejo.
 
 #### Python
 
-```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
-
-async with ClientSession(
-   read_stream, 
-   write_stream,
-   logging_callback=logging_collector,
-   message_handler=message_handler,
-) as session:
-```
-
-V zgornji kodi funkcija `message_handler` preveri, ali je prihajajoče sporočilo obvestilo. Če je, ga izpiše; sicer ga obdela kot običajno sporočilo strežnika. Prav tako opazite, kako se `ClientSession` inicializira z `message_handler` za upravljanje prihajajočih obvestil.
+V [odjemalcu za vajo](#exercise-consume-request-scoped-progress),
+`show_progress` obravnava napredek klica. Izrecno odkrivanje prek vodila namesti zmožnosti
+strežnika pred `call_tool`; SDK posodobitve poveže
+z začetno zahtevo.
 
 #### .NET
 
 ```csharp
-// Define a message handler
-void MessageHandler(IJsonRpcMessage message)
+using ModelContextProtocol;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+
+var transport = new HttpClientTransport(new()
 {
-    if (message is ServerNotification notification)
-    {
-        Console.WriteLine($"NOTIFICATION: {notification}");
-    }
-    else
-    {
-        Console.WriteLine($"SERVER MESSAGE: {message}");
-    }
-}
+    Endpoint = new Uri("http://127.0.0.1:5000/mcp")
+});
 
-// Create and use a client session with the message handler
-var clientOptions = new ClientSessionOptions
-{
-    MessageHandler = MessageHandler,
-    LoggingCallback = (level, message) => Console.WriteLine($"[{level}] {message}")
-};
+await using var client = await McpClient.CreateAsync(transport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 
-using var client = new ClientSession(readStream, writeStream, clientOptions);
-await client.InitializeAsync();
+// Handle progress notifications as they arrive
+var progress = new Progress<ProgressNotificationValue>(p =>
+    Console.WriteLine($"NOTIFICATION: {p.Progress}/{p.Total} {p.Message}"));
 
-// Now the client will process notifications through the MessageHandler
+var result = await client.CallToolAsync(
+    "process_files",
+    new Dictionary<string, object?> { ["message"] = "hello" },
+    progress);
+
+Console.WriteLine(result.Content.OfType<TextContentBlock>().First().Text);
 ```
 
-V tem .NET primeru funkcija `MessageHandler` preveri, ali je prihajajoče sporočilo obvestilo. Če je, ga izpiše; sicer ga obdela kot običajno sporočilo strežnika. `ClientSession` se inicializira z upravljalnikom sporočil preko `ClientSessionOptions`.
+V tem primeru .NET odjemalec poda `IProgress<ProgressNotificationValue>`
+obravnavalnik v `CallToolAsync`. SDK zahtevi doda žeton napredka
+in ustrezna sporočila `notifications/progress` posreduje temu obravnavalniku.
+Načrtovanje povratnih klicev lahko vpliva na to, kdaj se izpišejo podatki. Za druge vrste obvestil
+lahko registrirate obravnavalnik z `client.RegisterNotificationHandler(...)`.
 
-Za omogočanje obvestil zagotovite, da vaš strežnik uporablja pretočni transport (kot je `streamable-http`) in da odjemalec implementira upravljalnika sporočil za obdelavo obvestil.
+Pri Streamable HTTP pustite pretakanje odziva omogočeno in zahtevi dodajte
+povratni klic za napredek. Obvestila podpira tudi stdio.
 
 ## Obvestila o napredku in scenariji
 
-Ta razdelek pojasnjuje koncept obvestil o napredku v MCP, zakaj so pomembna in kako jih implementirati z uporabo Streamable HTTP. Prav tako boste našli praktično nalogo za utrditev razumevanja.
+V tem razdelku so pojasnjeni pojem obvestil o napredku v MCP, njihov pomen in način implementacije s Streamable HTTP. Našli boste tudi praktično nalogo za utrditev znanja.
 
-Obvestila o napredku so sporočila v realnem času, poslana s strežnika do odjemalca med dolgotrajnimi operacijami. Namesto da bi čakali, da se celoten proces konča, strežnik uporabniku posreduje trenutno stanje. To izboljšuje preglednost, uporabniško izkušnjo in olajša odpravljanje napak.
+Obvestila o napredku so sporočila v realnem času, ki jih strežnik pošilja odjemalcu med dolgotrajnimi operacijami. Namesto da bi čakal na zaključek celotnega postopka, strežnik odjemalca sproti obvešča o trenutnem stanju. To izboljša preglednost in uporabniško izkušnjo ter olajša odpravljanje napak.
 
 **Primer:**
 
@@ -408,144 +510,129 @@ Obvestila o napredku so sporočila v realnem času, poslana s strežnika do odje
 
 ```
 
-### Zakaj uporabljati obvestila o napredku?
-
-Obvestila o napredku so pomembna zaradi več razlogov:
-
-- **Boljša uporabniška izkušnja:** uporabniki vidijo posodobitve med potekom dela, ne samo na koncu.
-- **Povratne informacije v realnem času:** odjemalci lahko prikazujejo napredne vrstice ali dnevnike, kar aplikaciji daje občutek odzivnosti.
-- **Lažje odpravljanje in spremljanje:** razvijalci in uporabniki lahko vidijo, kje je postopek morda počasen ali zataknjen.
-
 ### Kako implementirati obvestila o napredku
 
-Tako lahko implementirate obvestila o napredku v MCP:
+Obvestila o napredku v MCP lahko implementirate takole:
 
-- **Na strežniku:** Uporabite `ctx.info()` ali `ctx.log()` za pošiljanje obvestil vsakič, ko je element obdelan. To pošlje sporočilo odjemalcu pred glavnim rezultatom.
-- **Na odjemalcu:** Implementirajte upravljalnika sporočil, ki posluša in prikazuje obvestila sproti. Ta upravljalnik loči med obvestili in končnim rezultatom.
+- **Na strežniku:** Uporabite `ctx.report_progress(progress, total, message)` za vsak
+  obdelan element, preden vrnete končni rezultat.
+- **Na odjemalcu:** Implementirajte obravnavalnik sporočil, ki posluša obvestila in jih prikazuje ob prejemu. Ta obravnavalnik razlikuje med obvestili in končnim rezultatom.
 
-**Primer strežnika:**
-
-
-#### Python
-
-```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    for i in range(1, 11):
-        await ctx.info(f"Processing document {i}/10")
-    await ctx.info("Processing complete!")
-    return TextContent(type="text", text=f"Done: {message}")
-```
-
-**Primer odjemalca:**
-
-#### Python
-
-```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
-```
+Vaja [vključuje](#exercise-consume-request-scoped-progress) celoten odjemalec Python in povezavo do njegovega strežnika.
+Do strežnika je na voljo povezava.
 
 ## Varnostni vidiki
 
-Varnost bi morala biti največja prioriteta pri implementaciji katerega koli strežnika, posebej pri uporabi prenosov na osnovi HTTP, kot je Streamable HTTP v MCP.
+Varnost mora biti najpomembnejša pri implementaciji katerega koli strežnika, zlasti pri uporabi prenosov na osnovi HTTP, kot je Streamable HTTP v MCP.
 
-Pri implementaciji MCP strežnikov s prenosom na osnovi HTTP varnost postane ključna skrb, ki zahteva previdno obravnavo različnih napadalnih vektorjev in zaščitnih mehanizmov.
+Pri implementaciji strežnikov MCP s prenosi na osnovi HTTP je varnost ključnega pomena, zato je treba skrbno upoštevati različne vektorje napadov in zaščitne mehanizme.
 
 ### Pregled
 
-Varnost je ključnega pomena pri izpostavljanju MCP strežnikov prek HTTP. Streamable HTTP prinaša nove možnosti za napade in zahteva skrbno konfiguracijo.
+Varnost je ključna pri izpostavitvi strežnikov MCP prek HTTP. Streamable HTTP uvaja nova področja napada in zahteva skrbno konfiguracijo.
 
-Tu je nekaj ključnih varnostnih vidikov:
+Tukaj je nekaj ključnih varnostnih vidikov:
 
-- **Preverjanje glave Origin**: Vedno preverite glavo `Origin`, da preprečite DNS ponovni vezavi.
-- **Povezava na localhost**: Za lokalni razvoj povežite strežnike na `localhost`, da jih ne izpostavite javnemu internetu.
-- **Avtentikacija**: Implementirajte avtentikacijo (npr. API ključi, OAuth) za produkcijska okolja.
-- **CORS**: Konfigurirajte politike za Cross-Origin Resource Sharing (CORS), da omejite dostop.
-- **HTTPS**: V produkciji uporabljajte HTTPS za šifriranje prometa.
+- **Preverjanje gostitelja in izvora**: Preverite gostitelja HTTP in vse glave `Origin`
+  v skladu z zahtevami prenosa, da se zaščitite pred prevezavo DNS.
+  Preverjanje izvora ni preverjanje pristnosti; odjemalci, ki niso brskalniki, lahko glavo izpustijo.
+- **Vezava na povratno zanko**: Za lokalni razvoj se vežite na naslov povratne zanke,
+  kot je `127.0.0.1` namesto na javni vmesnik.
+- **Preverjanje pristnosti**: Implementirajte preverjanje pristnosti (npr. s ključi API ali OAuth) za produkcijske uvedbe.
+- **CORS**: Konfigurirajte deljenje virov med izvori (CORS) s pravilniki, ki omejujejo dostop.
+- **HTTPS**: V produkciji uporabite HTTPS za šifriranje prometa.
 
-### Najboljše prakse
+### Dobre prakse
 
-Prav tako tukaj sledi nekaj najboljših praks za varnost pri implementaciji MCP strežniškega prenosa:
+Poleg tega upoštevajte naslednje dobre prakse pri zagotavljanju varnosti strežnika MCP za pretakanje:
 
 - Nikoli ne zaupajte dohodnim zahtevam brez preverjanja.
-- Beležite in spremljajte vse dostope in napake.
-- Redno posodabljajte odvisnosti, da zaprete varnostne ranljivosti.
+- Spremljajte dostop in napake, ne da bi beležili poverilnice ali občutljive vnose.
+- Redno posodabljajte odvisnosti, da odpravite varnostne ranljivosti.
 
 ### Izzivi
 
-Pri implementaciji varnosti v streaming strežnikih MCP se boste srečali z nekaterimi izzivi:
+Pri zagotavljanju varnosti strežnikov MCP za pretakanje se boste srečali z naslednjimi izzivi:
 
-- Uravnoteženje med varnostjo in enostavnostjo razvoja
-- Zagotavljanje združljivosti z različnimi odjemalskimi okolji
+- Usklajevanje varnosti in enostavnosti razvoja
+- Zagotavljanje združljivosti z različnimi okolji odjemalcev
 
+## Prehod s SSE na Streamable HTTP
 
-## Nadgradnja s SSE na Streamable HTTP
+Za aplikacije, ki uporabljajo podedovani prenos HTTP+SSE, preidite na Streamable
+HTTP. Dogodki, ki jih pošlje strežnik (SSE) ostajajo oblika odgovora v okviru Streamable HTTP.
 
-Za aplikacije, ki trenutno uporabljajo Server-Sent Events (SSE), migracija na Streamable HTTP omogoča izboljšane funkcionalnosti in boljšo dolgoročno vzdržnost za vaše MCP implementacije.
+### Zakaj nadgraditi?
 
-### Zakaj nadgradnja?
+Za oddaljene strežnike MCP uporabite sodobni Streamable HTTP. SSE lahko še vedno kodira
+napredek v odgovoru POST; to ni razlog za ohranitev opuščenega
+samostojnega prenosa HTTP+SSE ali seje protokola.
 
-Obstajata dva pomembna razloga za nadgradnjo s SSE na Streamable HTTP:
+### Koraki za prehod
 
-- Streamable HTTP ponuja boljšo skalabilnost, združljivost in bogatejšo podporo za obvestila kot SSE.
-- To je priporočen prenos za nove MCP aplikacije.
+Tako preidete s HTTP+SSE na Streamable HTTP:
 
-### Koraki migracije
-
-Tako lahko migrirate s SSE na Streamable HTTP v svojih MCP aplikacijah:
-
-- **Posodobite strežniško kodo** tako, da uporabite `transport="streamable-http"` v `mcp.run()`.
-- **Posodobite odjemalsko kodo** tako, da uporabite `streamablehttp_client` namesto SSE odjemalca.
-- **Implementirajte upravljalec sporočil** v odjemalcu za predelavo obvestil.
-- **Preizkusite združljivost** z obstoječimi orodji in delovnimi procesi.
+- **Posodobite strežnik** na aplikacijo HTTP brez stanja, prikazano v rešitvi v repozitoriju.
+- **Določite različico odjemalca** na `2026-07-28` in izrecno odkrijte dejanske zmožnosti.
+- **Dodajte povratni klic za napredek** vsakemu dolgotrajnemu klicu orodja.
+- **Preizkusite pogodbo prenosa**: metapodatke zahteve, glave za usmerjanje, celotne rezultate,
+  nepodprte različice ter preverjanja glave Host in/glave Origin.
 
 ### Ohranjanje združljivosti
 
-Priporočljivo je ohraniti združljivost z obstoječimi SSE odjemalci med postopkom migracije. Tukaj je nekaj strategij:
-
-- Podpirajte tako SSE kot Streamable HTTP z zagonom obeh prenosov na različnih končnih točkah.
-- Postopoma migrirajte odjemalce na nov prenos.
+Ti vzorci zavrnejo podedovano dogovarjanje o različici, namesto da bi neopazno prešli na starejšo različico.
+Odjemalce in strežnike posodobite hkrati. Če je potrebna ločena produkcijska
+končna točka za združljivost, jo izolirajte in dokumentirajte, kdaj bo ukinjena; ni del
+teh vzorcev, ki sledijo trenutni specifikaciji.
 
 ### Izzivi
 
-Med migracijo morate rešiti naslednje izzive:
+Med prehodom poskrbite za naslednje izzive:
 
-- Zagotavljanje, da so vsi odjemalci posodobljeni
-- Obvladovanje razlik v dostavi obvestil
+- Poskrbite za posodobitev vseh odjemalcev
+- Obravnavajte razlike pri dostavi obvestil
 
-### Naloga: Zgradite svojo streaming MCP aplikacijo
+### Naloga: izdelajte lastno aplikacijo MCP s pretakanjem
 
 **Scenarij:**
-Zgradite MCP strežnik in odjemalca, kjer strežnik predeluje seznam elementov (npr. datotek ali dokumentov) in pošlje obvestilo za vsak predelan element. Odjemalec naj prikazuje vsako obvestilo takoj, ko prispe.
+Izdelajte strežnik in odjemalca MCP, pri čemer strežnik obdeluje seznam elementov (npr. datotek ali dokumentov) in pošlje obvestilo za vsak obdelani element. Odjemalec naj prikaže vsako obvestilo, ko prispe.
 
 **Koraki:**
 
-1. Implementirajte strežniško orodje, ki obdela seznam in pošlje obvestila za vsak element.
-2. Implementirajte odjemalca z upravljalcem sporočil za prikaz obvestil v realnem času.
-3. Preizkusite implementacijo z zagonom strežnika in odjemalca ter opazujte obvestila.
+1. Izvedite orodje strežnika, ki obdela seznam in pošlje obvestilo za vsak element.
+2. Izvedite odjemalca s povratnim klicem za napredek pri vsakem klicu, ki prikazuje posodobitve.
+3. Preizkusite svojo izvedbo tako, da zaženete strežnik in odjemalca ter opazujete obvestila.
 
 [Rešitev](./solution/README.md)
 
-## Nadaljnje branje in kaj sledi?
+## Povzetek
 
-Za nadaljevanje vaše poti z MCP streamingom in širjenje znanja ta razdelek ponuja dodatne vire in predlagane naslednje korake za gradnjo bolj naprednih aplikacij.
+Streamable HTTP pošilja samozadostne zahteve in lahko med izvajanjem zahteve vrača obvestila o napredku.
+Primeri lokalne povratne zanke potrebujejo
+dodatne varnostne ukrepe pred uvedbo v oddaljenem okolju.
 
-### Nadaljnje branje
+## Preverite svoje razumevanje
 
-- [Microsoft: Uvod v HTTP streaming](https://learn.microsoft.com/aspnet/core/fundamentals/http-requests?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430#streaming)
-- [Microsoft: Server-Sent Events (SSE)](https://learn.microsoft.com/azure/application-gateway/for-containers/server-sent-events?tabs=server-sent-events-gateway-api&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
+Kam prispejo obvestila o napredku, vezana na zahtevo? V tok odgovora
+za zahtevo, ki jih je sprožila, in sicer pred končnim odgovorom.
+
+## Dodatno branje in naslednji koraki
+
+Za nadaljevanje raziskovanja pretakanja MCP in širjenje znanja ta razdelek ponuja dodatne vire ter predloge za naslednje korake pri izdelavi naprednejših aplikacij.
+
+### Dodatno branje
+
+- [Microsoft: Branje tokov odgovorov HTTP v .NET](https://learn.microsoft.com/dotnet/fundamentals/networking/http/httpclient#handle-an-http-response)
+- [Microsoft: Dogodki, poslani s strežnika (SSE)](https://learn.microsoft.com/azure/application-gateway/for-containers/server-sent-events?tabs=server-sent-events-gateway-api&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
 - [Microsoft: CORS v ASP.NET Core](https://learn.microsoft.com/aspnet/core/security/cors?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
-- [Python requests: Streaming Requests](https://requests.readthedocs.io/en/latest/user/advanced/#streaming-requests)
+- [Python requests: Zahteve s pretakanjem](https://requests.readthedocs.io/en/latest/user/advanced/#streaming-requests)
 
 ### Kaj sledi?
 
-- Poskusite zgraditi bolj napredna MCP orodja, ki uporabljajo streaming za analitiko v realnem času, klepet ali sodelovalno urejanje.
-- Raziskujte integracijo MCP streaminga z ogrodji za frontend (React, Vue itd.) za žive posodobitve vmesnika.
-- Naslednje: [Uporaba AI orodij za VSCode](../07-aitk/README.md)
+- Poskusite izdelati naprednejša orodja MCP, ki uporabljajo pretakanje za sprotno analitiko, klepet ali sodelovalno urejanje.
+- Raziščite povezovanje pretakanja MCP z ogrodji za uporabniški vmesnik (React, Vue itd.) za sprotno posodabljanje uporabniškega vmesnika.
+- Naprej: [Odpravljanje napak z MCP Inspector](../13-mcp-inspector/README.md).
+- Izbirno: [Uporabite Microsoft Foundry Toolkit](../07-aitk/README.md).
 
 ---
 

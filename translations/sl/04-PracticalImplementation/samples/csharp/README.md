@@ -1,98 +1,183 @@
-# Vzorec
+# C# kalkulator prek HTTP
 
-Prejšnji primer prikazuje, kako uporabiti lokalni .NET projekt z vrsto `stdio`. In kako zagnati strežnik lokalno v vsebniku. To je dobra rešitev v mnogih situacijah. Vendar je lahko uporabno, da strežnik teče oddaljeno, na primer v oblaku. Tu pride na vrsto vrsta `http`.
+Ta lekcija je usklajena s [specifikacijo MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) in uporablja uradni C# SDK 2.4.1.
 
-Če pogledamo rešitev v mapi `04-PracticalImplementation`, se lahko zdi veliko bolj zapletena kot prejšnja. Toda v resnici ni. Če natančno pogledate projekt `src/Calculator`, boste videli, da gre večinoma za enako kodo kot v prejšnjem primeru. Edina razlika je, da uporabljamo drugo knjižnico `ModelContextProtocol.AspNetCore` za upravljanje HTTP zahtevkov. In spremenimo metodo `IsPrime`, da je zasebna, le da pokažemo, da lahko imate zasebne metode v svoji kodi. Preostanek kode je enak kot prej.
+Uporabite [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0)
+(izvajalno okolje 10.0.15) ter celoten klon repozitorija. SDK je zbirka orodij in
+knjižnic za razvoj programske opreme. Avtomatizirani test si deli pomožno funkcijo z
+modulom 03, zato kopiranje samo tega imenika ne zadostuje.
 
-Drugi projekti so od [Aspire](https://aspire.dev/get-started/what-is-aspire/). Imati Aspire v rešitvi izboljša izkušnjo razvijalca med razvojem in testiranjem ter pomaga pri opazovanju. Ni nujno, da strežnik teče, a je dobra praksa, da ga imate v svoji rešitvi.
+To je ena od možnosti v okviru [lekcije o praktični izvedbi](../../README.md),
+ocenjena na 60–120 minut, brez časa za namestitev in prenose. Najprej dokončajte
+[prvega strežnika](../../../03-GettingStarted/01-first-server/README.md) lekcijo
+in se naučite, kako zagnati projekt .NET.
+Kalkulator boste zagnali prek HTTP-ja, klicali njegova orodja in določili
+dodatne varnostne kontrole, potrebne za oddaljeni dostop.
+
+Za razliko od strežnika, zagnanega prek standardnega vhoda/izhoda (`stdio`), ta primer
+posluša lokalno prek HTTP-ja. Omrežni prenos sam po sebi ne pomeni, da je strežnik
+varen za oddaljno izpostavitev.
+
+Projekt `src/Calculator` ponovno uporablja aritmetična orodja iz prejšnjega primera
+ter doda `next_five_prime_numbers`. Uporablja `ModelContextProtocol.AspNetCore`
+za obravnavo zahtev HTTP. Pomožna funkcija za preverjanje praštevil je zasebna, namesto da bi bila
+izpostavljena kot orodje. Orodje za praštevila sprejema začetna števila do 1.000.000;
+pri večjih vrednostih vrne napako orodja. Pri negativnih vhodnih vrednostih se iskanje začne pri 2.
+Vsaka zahteva preveri največ 1.000 kandidatov in podpira preklic, zato
+skrajne vhodne vrednosti ne morejo povzročiti neomejenega iskanja.
+
+Zadevni [Aspire](https://aspire.dev/get-started/what-is-aspire/) projekti
+usklajujejo lokalni strežnik in zagotavljajo nadzorno ploščo. Aspire ni potreben
+za neposreden zagon kalkulatorja.
+
+Odkrivanje odjemalcu omogoča, da izve, kaj strežnik podpira. SDK skrbi za
+odkrivanje in neodvisne zahteve: vsaka zahteva vsebuje podrobnosti protokola in
+obvezne HTTP `Mcp-Method`/`Mcp-Name` glave. Glava je informacija
+priložena zahtevi HTTP. Trenutni protokol ne vzpostavlja
+seje na ravni povezave.
+
+## Gradite in preizkušajte brez Azure
+
+Iz korenske mape repozitorija:
+
+```powershell
+dotnet build 04-PracticalImplementation/samples/csharp/Calculator.sln --configuration Debug
+if ($LASTEXITCODE -ne 0) { throw "Build failed" }
+dotnet run --project 04-PracticalImplementation/samples/csharp/tests/SmokeTests.csproj
+if ($LASTEXITCODE -ne 0) { throw "Smoke tests failed" }
+```
+
+Preizkusi preverjajo aritmetiko in uporabljajo uradnega odjemalca SDK prek povezave HTTP loopback,
+ki ostane v vašem računalniku. Preizkusi odkrijejo strežnik, naštejejo in pokličejo vsako
+orodje ter preverijo napake in glave HTTP. Preverijo tudi polja predpomnilnika, ki
+opisujejo, ali lahko odjemalec znova uporabi rezultat. Strežnik ne izpostavlja
+virov ali pozivov.
+
+Zbirka testov zažene `Calculator` neposredno, nato zažene Aspire AppHost in
+ponovi preverjanja prek dodeljenega naslova HTTP.
+
+Če uporabljate prenosni SDK, nastavite `DOTNET_HOST_PATH` na njegovo izvedljivo datoteko, `DOTNET_ROOT` na njegov namestitveni imenik in ta imenik dodajte na začetek vrednosti za trenutni proces `PATH`. Podrejeni procesi Aspire kličejo `dotnet`; `DOTNET_ROOT` sam po sebi ne izbere izvedljive datoteke SDK-ja. Ne spreminjajte sistemske `PATH`.
+
+Pričakovani povzetek:
+
+```text
+PASS Aspire-managed calculator: dynamic endpoint and complete MCP HTTP checks.
+PASS Module 04: calculator units, standalone and Aspire HTTP MCP tools, protocol 2026-07-28.
+```
+
+Če želite zagnati samo kalkulator brez Aspire, uporabite ta ukaz iz tega imenika:
+
+```shell
+dotnet run --project src/Calculator --launch-profile http
+```
+
+Privzeti naslov je `http://127.0.0.1:5058/mcp`. Strežnik sprejema samo
+konfigurirana lokalna imena gostiteljev in naslove. Zaglavje `Origin` določa
+shemo, gostitelja in vrata strani, ki je sprožila zahtevo brskalnika. Zahteva
+lahko izpusti `Origin`; če ga pošlje, se mora ujemati s shemo zahteve in
+naslovom. To je lokalni predstavitveni primer brez preverjanja pristnosti. Pred uvedbo na oddaljeno okolje dodajte
+avtorizacijo in
+ustrezno politiko izvora. Nastavite `AllowedHosts` na ime gostitelja svojega okolja
+namesto `*`.
+
+Med testiranjem pustite terminal odprt in pritisnite Ctrl+C, da ustavite strežnik. Če
+so vrata zasedena, ustavite drug proces ali nastavite drugačna
+vrata povratne zanke, nato v odjemalcu uporabite ista vrata. Če gradnja sporoči
+napako SDK-ja, preverite `dotnet --list-sdks` za zahtevani SDK.
 
 ## Začni strežnik lokalno
 
-1. V VS Code (z razširitvijo C# DevKit) pojdite v mapo `04-PracticalImplementation/samples/csharp`.
-1. Zaženite naslednji ukaz, da začnete strežnik:
+1. V terminalu se pomaknite v `04-PracticalImplementation/samples/csharp` imenik.
+1. Za zagon strežnika izvedite naslednji ukaz:
 
    ```bash
-    dotnet watch run --project ./src/AppHost
+   dotnet watch run --project ./src/AppHost --launch-profile http
    ```
 
-1. Ko spletni brskalnik odpre Aspire nadzorno ploščo, opazite `http` URL. Moral bi biti nekaj takega kot `http://localhost:5058/`.
+   Profil `http` ne potrebuje potrdila HTTPS. Če želite namesto tega uporabiti privzeti `https` profil, najprej zaupajte razvojnemu potrdilu .NET z ukazom `dotnet dev-certs https --trust`.
 
-   ![Aspire Dashboard](../../../../../translated_images/sl/dotnet-aspire-dashboard.0a7095710e9301e9.webp)
+1. Odprite nadzorno ploščo Aspire s povezavo za prijavo, izpisano v terminalu.
+   Na seznamu **Viri** si zabeležite URL končne točke za `calc-mcp`. Vrata
+   se lahko razlikujejo od vrat samostojnega strežnika.
+
+   ![Posnetek zaslona nadzorne plošče Aspire, ki prikazuje delujoči kalkulator in njegovo končno točko.](../../../../../translated_images/sl/dotnet-aspire-dashboard.0a7095710e9301e9.webp)
 
 ## Preizkusite Streamable HTTP z MCP Inspectorjem
 
-Če imate Node.js različice 22.7.5 ali višje, lahko uporabite MCP Inspector za preizkus vašega strežnika.
+Uporabite [Node.js 26.14.0](https://nodejs.org/) in
+[Inspector CLI, zgrajen iz izvorne kode](../../README.md#inspector-cli-setup). Ko je
+samostojni kalkulator zagnan, odprite drugi terminal PowerShell, nastavite
+`INSPECTOR_CLI` kot je opisano v teh navodilih za nastavitev, in zaženite:
 
-Zaženite strežnik in v terminalu izvedite naslednji ukaz:
-
-```bash
-npx @modelcontextprotocol/inspector http://localhost:5058
+```powershell
+node $env:INSPECTOR_CLI "http://127.0.0.1:5058/mcp" --transport http --method tools/list --protocol-era modern --connect-timeout 15000 --format json
+node $env:INSPECTOR_CLI "http://127.0.0.1:5058/mcp" --transport http --method tools/call --tool-name next_five_prime_numbers --tool-arg startNumber=10 --protocol-era modern --connect-timeout 15000 --format json
 ```
 
-![MCP Inspector](../../../../../translated_images/sl/mcp-inspector.c223422b9b494fb4.webp)
+Seznam vsebuje pet orodij; klic prime vrne `[11,13,17,19,23]`.
+Uporabite dejansko končno točko nadzorne plošče in dodajte `/mcp` če preizkušate Aspire
+namesto tega. Če povezava ne uspe, preverite, ali strežnik deluje in ali se
+številka vrat ujema.
 
-- Izberite vrsto Transport kot `Streamable HTTP`.
-- V polje Url vnesite prej zabeleženi URL strežnika in dodajte `/mcp`. Moral bi biti `http` (ne `https`), nekaj takega kot `http://localhost:5058/mcp`.
-- kliknite na gumb Connect.
+## Preizkusite GitHub Copilot Chat v VS Code
 
-Ena dobra lastnost Inspectorja je, da omogoča dober pregled nad dogajanjem.
+Ko se samostojni strežnik izvaja, v VS Code izberite ogrodje Copilot.
+Zaženite **Klepet: Odpri prilagoditve**, izberite **strežnike MCP**, nato **Dodaj strežnik**.
+Izberite strežnik HTTP in vnesite `http://127.0.0.1:5058/mcp`. Izberite
+workspace-root `.mcp.json` cilj, če je na voljo, ali **Globalno** >
+**Copilot Globalno** za osebno konfiguracijo.
 
-- Poskusite izpisati razpoložljiva orodja.
-- Poskusite nekaj izmed njih, moralo bi delovati kot prej.
+Druga možnost je, da ta vnos dodate v `mcpServers` objekt v korenu delovnega prostora
+`.mcp.json` ali v uporabniško konfiguracijo Copilot. Ohranite vse obstoječe vnose;
+glejte [referenco za konfiguracijo](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+za lokacije datotek in navodila za nastavitev:
 
-## Preizkusite MCP strežnik z GitHub Copilot Chat v VS Code
-
-Za uporabo Streamable HTTP prenosa z GitHub Copilot Chat spremenite konfiguracijo prej ustvarjenega strežnika `calc-mcp` tako:
-
-```jsonc
-// .vscode/mcp.json
+```json
 {
-  "servers": {
+  "mcpServers": {
     "calc-mcp": {
       "type": "http",
-      "url": "http://localhost:5058/mcp"
+      "url": "http://127.0.0.1:5058/mcp",
+      "tools": ["*"]
     }
   }
 }
 ```
 
-Naredite nekaj preizkusov:
+Starejši `.vscode/mcp.json` uporablja urejevalniško upravljani `servers` format za
+Lokalna združljivost; ustrezne definicije je mogoče posredovati Copilotu, vendar
+Copilotovo ogrodje te datoteke ne bere neposredno.
 
-- Prosite za "3 praštevila po 6780". Opazujte, da Copilot uporabi nova orodja `NextFivePrimeNumbers` in vrne le prva 3 praštevila.
-- Prosite za "7 praštevil po 111", da vidite, kaj se zgodi.
-- Prosite za "John ima 24 lizik in jih želi razdeliti med 3 otroke. Koliko lizik ima vsak otrok?", da vidite, kaj se zgodi.
+V klepetu vprašajte »3 praštevila, večja od 6780« in odobrite klic orodja, če
+boste pozvani. Preverite vrnjene vrednosti: orodje vrne pet praštevil, zato mora
+asistent izbrati prva tri. Če orodje ni na voljo, preverite
+ali strežnik deluje, in preverite njegovo stanje v **Strežniki MCP**.
+Sama dodana konfiguracija še ne potrjuje, da klic orodja deluje.
+Lahko tudi vprašate za sedem praštevil, večjih od 111, ali kako enakomerno razdeliti 24 lizik
+med tri otroke, ter preverite, katera orodja uporablja asistent.
 
-## Namestite strežnik na Azure
+## Razmislite o uvedbi v Azure
 
-Namestimo strežnik na Azure, da ga lahko uporablja več ljudi.
+Lokalni testi ne uvajajo v Azure in ne preizkušajo klicev v oblaku v živo. Uvajanje
+lahko povzroči stroške. Konfigurirajte avtorizacijo, preden ta predstavitveni primer postane javno
+dosegljiv, delovanje oblaka pa preverite ločeno.
 
-V terminalu pojdite v mapo `04-PracticalImplementation/samples/csharp` in zaženite naslednji ukaz:
-
-```bash
-azd up
-```
-
-Ko je namestitev končana, bi morali videti sporočilo, kot je to:
-
-![Azd deployment success](../../../../../translated_images/sl/azd-deployment-success.bd42940493f1b834.webp)
-
-Pridobite URL in ga uporabite v MCP Inspectorju in GitHub Copilot Chatu.
-
-```jsonc
-// .vscode/mcp.json
-{
-  "servers": {
-    "calc-mcp": {
-      "type": "http",
-      "url": "https://calc-mcp.gentleriver-3977fbcf.australiaeast.azurecontainerapps.io/mcp"
-    }
-  }
-}
-```
+Vključeno `azure.yaml` opisuje uvajanje Azure Container Apps, vendar
+lokalni vzorec ne zagotavlja oddaljenega preverjanja pristnosti ali avtorizacije.
+Ne objavite ga takšnega, kot je, in ne uporabljajte URL-ja vzorčne uvedbe kot svojega. Upoštevajte
+ta [seznam za preverjanje oddaljene uvedbe](../../README.md#secure-a-remote-deployment),
+konfigurirajte in preverite nadzor dostopa ter poskrbite za čiščenje virov pred
+uvajanjem.
 
 ## Kaj sledi?
 
-Preizkusili smo različne vrste prenosa in testna orodja. Prav tako smo namestili vaš MCP strežnik na Azure. Kaj pa, če naš strežnik potrebuje dostop do zasebnih virov? Na primer, baze podatkov ali zasebnega API-ja? V naslednjem poglavju bomo videli, kako lahko izboljšamo varnost našega strežnika.
+**Preverite:** Ali naslov HTTP pooblašča klicatelja za uporabo teh orodij? Ne.
+HTTP prenaša zahteve; strežnik, do katerega je mogoče dostopati na daljavo, mora tudi
+avtenticirati klicatelje in avtorizirati njihove operacije.
+
+Strežnik HTTP lokalno omogoča dostop do aritmetičnih orodij; sam HTTP ne zagotavlja njihove varnosti
+za oddaljene uporabnike. Vrnite se k [učni vaji](../../README.md#exercise)
+ali nadaljujte z [najboljšimi praksami](../../../08-BestPractices/README.md).
 
 ---
 

@@ -1,133 +1,164 @@
-# MCP stdio Server - .NET Rješenje
+# MCP stdio poslužitelj – .NET rješenje
 
-> **⚠️ Važno**: Ovo rješenje je ažurirano kako bi koristilo **stdio transport** prema preporuci MCP Specifikacije 2025-06-18. Izvorni SSE transport je ukinut.
+Ova je lekcija namijenjena [specifikaciji MCP-a 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) s službenim C# SDK-om 2.4.1.
 
 ## Pregled
 
-Ovo .NET rješenje pokazuje kako izraditi MCP server koristeći trenutni stdio transport. Stdio transport je jednostavniji, sigurniji i pruža bolje performanse od zastarjelog SSE pristupa.
+Ovo rješenje komunicira putem standardnog ulaza i izlaza umjesto da otvara HTTP poslužitelj. SDK implementira otkrivanje, metapodatke o verziji i mogućnostima za svaki zahtjev te `resultType` polja.
+
+## Što ćete naučiti
+
+Pokrenuti stdio poslužitelj i pregledati njegova četiri alata.
 
 ## Preduvjeti
 
-- .NET 9.0 SDK ili noviji
-- Osnovno razumijevanje .NET dependency injectiona
+- [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (okruženje za izvođenje 10.0.15)
+- [Node.js 26.14.0 LTS](https://nodejs.org/) za Inspector 2.18.0
+- Osnovno poznavanje ubrizgavanja ovisnosti u .NET-u
+- Pregledajte [lekciju o stdio-u](../../README.md).
 
 ## Upute za postavljanje
 
-### Korak 1: Obnova ovisnosti
+Pokrenite ove naredbe iz ovog direktorija.
+
+### 1. korak: Vratite ovisnosti
 
 ```bash
 dotnet restore
 ```
 
-### Korak 2: Izgradnja projekta
+### 2. korak: Izgradite projekt
 
 ```bash
 dotnet build
 ```
 
-## Pokretanje servera
+## Pokretanje poslužitelja
 
-Stdio server radi drugačije od starog servera temeljenog na HTTP-u. Umjesto pokretanja web servera, komunicira putem stdin/stdout:
+Stdio poslužitelj pokreće se drukčije od starog poslužitelja temeljenog na HTTP-u. Umjesto pokretanja web-poslužitelja, komunicira putem standardnog ulaza/i standardnog izlaza:
 
 ```bash
 dotnet run
 ```
 
-**Važno**: Server će izgledati kao da se "zamrznuo" - to je normalno! Čeka JSON-RPC poruke putem stdin-a.
+**Važno**: Činit će se da je poslužitelj zapeo – to je normalno! Čeka JSON-RPC poruke sa standardnog ulaza.
+Poslužitelj zapisuje dostavljena imena i brojeve na standardni izlaz za pogreške. Upotrebljavajte nesenzitivne
+primjere i pregledajte zapisnike prije dijeljenja.
 
-## Testiranje servera
+## Testiranje poslužitelja
 
-### Metoda 1: Korištenje MCP Inspectora (Preporučeno)
+Za automatizirane provjere slijedite [upute za testiranje .NET-a](../../../tests/dotnet/README.md) iz potpunog klona repozitorija. One fiksiraju verziju protokola `2026-07-28` i provjeravaju otkrivanje te sva četiri alata.
 
-```bash
-npx @modelcontextprotocol/inspector dotnet run
+### 1. način: Upotreba MCP Inspectora (Preporučeno)
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 dotnet .\bin\Debug\net10.0\mcp-stdio-server.dll
 ```
 
 Ovo će:
-1. Pokrenuti vaš server kao podproces
-2. Otvoriti web sučelje za testiranje
-3. Omogućiti interaktivno testiranje svih alata servera
+1. Pokrenuti vaš poslužitelj kao podproces
+2. Otvoriti web-sučelje za testiranje
+3. Omogućiti interaktivno testiranje svih alata poslužitelja
 
-### Metoda 2: Testiranje putem naredbenog retka
+### 2. način: Izravno testiranje iz naredbenog retka
 
-Možete testirati i pokretanjem Inspectora direktno:
+Popis alata možete prikazati bez otvaranja interaktivnog sučelja:
 
-```bash
-npx @modelcontextprotocol/inspector dotnet run --project .
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli dotnet .\bin\Debug\net10.0\mcp-stdio-server.dll --method tools/list --protocol-era modern
 ```
+
+Ako vaš npm registar ne sadrži fiksno izdanje Inspectora,
+[upute za testiranje .NET-a](../../../tests/dotnet/README.md) objašnjavaju kako ga
+izgraditi iz izvornog koda. Zadržite `--protocol-era modern` kako biste izbjegli naslijeđenu
+zadanu postavku.
 
 ### Dostupni alati
 
-Server pruža sljedeće alate:
+Poslužitelj nudi sljedeće alate:
 
-- **AddNumbers(a, b)**: Zbraja dva broja
-- **MultiplyNumbers(a, b)**: Množi dva broja  
-- **GetGreeting(name)**: Generira personalizirani pozdrav
-- **GetServerInfo()**: Dohvaća informacije o serveru
+- **add_numbers(a, b)**: Zbrojiti dva broja
+- **multiply_numbers(a, b)**: Pomnožiti dva broja
+- **get_greeting(name)**: Generirati personalizirani pozdrav
+- **get_server_info()**: Dohvatiti informacije o poslužitelju
 
-### Testiranje s Claude Desktopom
+Metode C# nazivaju se `AddNumbers`, `MultiplyNumbers`i tako dalje; MCP C# SDK ih objavljuje u snake_casesnake_case obliku, stoga upotrebljavajte ta imena pri pozivanju alata.
 
-Za korištenje ovog servera s Claude Desktopom, dodajte ovu konfiguraciju u vaš `claude_desktop_config.json`:
+### Testiranje s aplikacijom Claude Desktop
+
+Da biste ovaj poslužitelj upotrebljavali s aplikacijom Claude Desktop, dodajte ovu konfiguraciju u svoju `claude_desktop_config.json`:
 
 ```json
 {
   "mcpServers": {
     "example-stdio-server": {
       "command": "dotnet",
-      "args": ["run", "--project", "path/to/server.csproj"]
+      "args": ["/absolute/path/to/mcp-stdio-server.dll"]
     }
   }
 }
 ```
 
+Najprije izgradite projekt i upotrijebite apsolutnu putanju do prevedene DLL datoteke jer Claude
+Desktop ne pokreće poslužitelj iz ove mape. Time se izlaz izgradnje također drži
+izvan toka stdio protokola.
+
 ## Struktura projekta
 
-```
+```text
 dotnet/
 ├── Program.cs           # Main server setup and configuration
 ├── Tools.cs            # Tool implementations
 ├── server.csproj       # Project file with dependencies
 ├── server.sln         # Solution file
-├── Properties/         # Project properties
 └── README.md          # This file
 ```
 
-## Ključne razlike između HTTP/SSE
+## Odabir transporta
 
-**stdio transport (Trenutni):**
-- ✅ Jednostavnije postavljanje - nije potreban web server
-- ✅ Bolja sigurnost - nema HTTP endpointa
-- ✅ Koristi `Host.CreateApplicationBuilder()` umjesto `WebApplication.CreateBuilder()`
-- ✅ `WithStdioTransport()` umjesto `WithHttpTransport()`
-- ✅ Konzolna aplikacija umjesto web aplikacije
-- ✅ Bolje performanse
+Ova konzolna aplikacija upotrebljava `Host.CreateApplicationBuilder()` i `WithStdioServerTransport()`. Za mrežnu uslugu upotrijebite zaseban primjer [Streamable HTTP](../../../06-http-streaming/solution/dotnet/README.md), koji upotrebljava ASP.NET Core i `app.MapMcp()`.
 
-**HTTP/SSE transport (Zastarjelo):**
-- ❌ Zahtijevao ASP.NET Core web server
-- ❌ Trebao `app.MapMcp()` za postavljanje ruta
-- ❌ Složenija konfiguracija i ovisnosti
-- ❌ Dodatni sigurnosni izazovi
-- ❌ Sada ukinut u MCP 2025-06-18
+**Napomena o zastarjelim tehnologijama:** HTTP+SSE je zastario. Streamable HTTP i dalje je podržan; to nije isti transport kao zastarjeli pristup HTTP+SSE.
 
-## Značajke razvoja
+## Značajke za razvoj
 
-- **Dependency Injection**: Potpuna podrška za DI za servise i logiranje
-- **Strukturirano logiranje**: Ispravno logiranje na stderr koristeći `ILogger<T>`
-- **Atributi alata**: Čisto definiranje alata koristeći `[McpServerTool]` atribute
-- **Podrška za async**: Svi alati podržavaju asinhrone operacije
-- **Rukovanje greškama**: Elegantno rukovanje greškama i logiranje
+- **Ubrizgavanje ovisnosti**: Potpuna podrška za DI za usluge i zapisivanje
+- **Strukturirano zapisivanje**: Ispravno zapisivanje na standardni izlaz za pogreške pomoću `ILogger<T>`
+- **Atributi alata**: Čista definicija alata pomoću `[McpServerTool]` atributa
+- **Asinkrona podrška**: Svi alati podržavaju asinkrone operacije
+- **Obrada pogrešaka**: Pouzdana obrada pogrešaka i zapisivanje
 
 ## Savjeti za razvoj
 
-- Koristite `ILogger` za logiranje (nikada ne pišite direktno na stdout)
-- Izgradite projekt s `dotnet build` prije testiranja
-- Testirajte s Inspectorom za vizualno otklanjanje grešaka
-- Svi logovi automatski idu na stderr
-- Server podržava signale za elegantno gašenje
+- Upotrebljavajte `ILogger` za zapisivanje (nikad nemojte izravno pisati na standardni izlaz)
+- Izgradite projekt pomoću `dotnet build` prije testiranja
+- Testirajte pomoću Inspectora radi vizualnog otklanjanja pogrešaka
+- Svi se zapisi šalju na standardni izlaz za pogreške: `Program.cs` postavlja `LogToStandardErrorThreshold = LogLevel.Trace` za zapisivač konzole, čije je zadano odredište standardni izlaz
+- Poslužitelj podržava signale za uredno gašenje
 
-Ovo rješenje slijedi trenutnu MCP specifikaciju i demonstrira najbolje prakse za implementaciju stdio transporta koristeći .NET.
+Ovo rješenje prikazuje stdio transport pomoću .NET-a i aktualne specifikacije MCP-a
+specifikacije.
+
+## Otklanjanje poteškoća
+
+Ako Inspector ne može pokrenuti poslužitelj, provjerite je li `dotnet build` dovršeno i
+postoji li prevedena DLL datoteka na prethodno prikazanoj putanji.
+
+## Provjerite svoje razumijevanje
+
+Zašto bi se zapisnici poslužitelja trebali slati na standardni izlaz za pogreške? Standardni izlaz prenosi MCP poruke klijentu.
+
+## Sažetak
+
+Poslužitelj obrađuje pozive alata putem stdio-a bez otvaranja HTTP priključka.
+
+## Što slijedi
+
+Nastavite s primjerom [Streamable HTTP](../../../06-http-streaming/README.md).
 
 ---
 
-**Odricanje od odgovornosti**:  
-Ovaj dokument je preveden pomoću AI usluge za prevođenje [Co-op Translator](https://github.com/Azure/co-op-translator). Iako nastojimo osigurati točnost, imajte na umu da automatski prijevodi mogu sadržavati pogreške ili netočnosti. Izvorni dokument na izvornom jeziku treba smatrati autoritativnim izvorom. Za ključne informacije preporučuje se profesionalni prijevod od strane čovjeka. Ne preuzimamo odgovornost za bilo kakva nesporazuma ili pogrešna tumačenja koja proizlaze iz korištenja ovog prijevoda.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Napomena**:
+Ovaj dokument je preveden korištenjem AI prevoditeljskog servisa [Co-op Translator](https://github.com/Azure/co-op-translator). Iako težimo točnosti, imajte na umu da automatski prijevodi mogu sadržavati greške ili netočnosti. Izvorni dokument na izvornom jeziku treba smatrati autoritativnim izvorom. Za važne informacije preporuča se profesionalni ljudski prijevod. Nismo odgovorni za bilo kakva nesporazumevanja ili pogrešne interpretacije koje proizlaze iz korištenja ovog prijevoda.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

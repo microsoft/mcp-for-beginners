@@ -1,83 +1,93 @@
-# Пример
+# Практични сервер на TypeScript-у
 
-Ово је пример у Typescript-у за MCP сервер
+Ова лекција је намењена [спецификацији MCP-а 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Ево примера креирања алата:
+Користите Node.js `26.14.0`, `@modelcontextprotocol/server` `2.4.0`и Zod
+`4.6.7`. Ово је једна опција у оквиру
+[практичне лекције за имплементацију](../../README.md), процењеног трајања 60–120
+минута, не рачунајући подешавање и преузимања. Познајте основе TypeScript-а и MCP алата.
+Направићете и покренути сервер, испробати његов типизирани алат и ресурс и
+утврдити који су одговори симулирани.
+SDK је библиотека која се користи за прављење сервера. Шаблон ресурса дефинише
+адресе са променљивим делом, а валидација проверава типове аргумената алата.
+Догађаји надгледања су поруке које програм емитује да би забележио шта се догодило.
 
-```typescript
-this.mcpServer.tool(
-'completion',
-{
-    model: z.string(),
-    prompt: z.string(),
-    options: z.object({
-        temperature: z.number().optional(),
-        max_tokens: z.number().optional(),
-        stream: z.boolean().optional()
-    }).optional()
-},
-async ({ model, prompt, options }) => {
-    console.log(`Processing completion request for model: ${model}`);
+[src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts) приказује типизовану регистрацију алата, валидацију,
+догађаје надгледања и `test://{query}` шаблон ресурса. Његови `demo-model`
+резултати довршавања и претраге су симулирани; нису потребни акредитиви
+добављача. Опције довршавања не представљају стварну имплементацију стримовања или
+генерисања модела.
 
-    // Validate model
-    if (!this.models.includes(model)) {
-        throw new Error(`Model ${model} not supported`);
-    }
+## Инсталирање, изградња и покретање
 
-    // Emit event for monitoring/metrics
-    this.events.emit('request', { 
-        type: 'completion', 
-        model, 
-        timestamp: new Date() 
-    });
+Из овог директоријума:
 
-    // In a real implementation, this would call an AI model
-    // Here we just echo back parts of the request with a mock response
-    const response = {
-        id: `mcp-resp-${Date.now()}`,
-        model,
-        text: `This is a response to: ${prompt.substring(0, 30)}...`,
-        usage: {
-        promptTokens: prompt.split(' ').length,
-        completionTokens: 20,
-        totalTokens: prompt.split(' ').length + 20
-        }
-    };
-
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-
-    // Emit completion event
-    this.events.emit('completion', {
-        model,
-        timestamp: new Date()
-    });
-
-    return {
-        content: [
-        {
-            type: 'text',
-            text: JSON.stringify(response)
-        }
-        ]
-    };
-}
-);
-```
-
-## Инсталација
-
-Покрените следећу команду:
-
-```bash
-npm install
-```
-
-## Покрени
-
-```bash
+```powershell
+npm ci
+npm run build
 npm start
 ```
 
-**Одрицање од одговорности**:  
-Овај документ је преведен коришћењем AI услуге за превођење [Co-op Translator](https://github.com/Azure/co-op-translator). Иако се трудимо да превод буде тачан, молимо вас да имате у виду да аутоматски преводи могу садржати грешке или нетачности. Оригинални документ на његовом изворном језику треба сматрати ауторитетним извором. За критичне информације препоручује се професионални људски превод. Нисмо одговорни за било каква неспоразума или погрешна тумачења која произилазе из коришћења овог превода.
+Сервер чека клијента преко стандардног улаза/излаза (стандардни улаз/излаз). Користи
+`serveStdio` да покрене текући протокол и одбије старије покушаје
+отварања. Евиденције се шаљу на стандардни излаз за грешке (стандардни излаз за грешке), а не на стандардни излаз (стандардни излаз),
+, који преноси поруке протокола.
+Притисните Ctrl+C да бисте га зауставили. Да бисте га испробали без Inspector-а, зауставите га и покрените
+заједничке тестове испод; они покрећу сопствени сервер.
+
+## Тестирање обе Node имплементације
+
+Заједнички скуп тестова налази се у
+[../javascript/protocol.test.mjs](../../../../../04-PracticalImplementation/samples/javascript/protocol.test.mjs).
+Инсталирајте и зависност клијента:
+
+```powershell
+Push-Location ..\javascript
+npm ci
+Pop-Location
+npm ci
+npm run build
+npm test
+```
+
+Откривање омогућава клијенту да сазна шта сервер подржава. Четири провере покрећу
+оба сервера и обухватају откривање, операције над алатом и ресурсом, неважеће моделе
+и неподржане верзије. Такође прегледају
+метаподатке резултата и кеша: метаподаци кеша описују да ли резултат може да се
+сачува и поново користи.
+Очекујте четири успешно положена теста и без грешака. Ако недостаје зависност, проверите
+да ли је `npm ci` успешно обављено у оба директоријума. Ако недостаје изграђена верзија, поново покрените
+`npm run build` у овом директоријуму.
+
+## Преглед компајлираног сервера
+
+Прво пратите [подешавање Inspector CLI-ја](../../README.md#inspector-cli-setup) :
+
+```powershell
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
+```
+
+Пример нема HTTP слушач нити OAuth имплементацију. OAuth је
+оквир за доделу приступа услугама. Не излажите овај транспорт подређеног процеса
+као удаљену услугу без аутентификације.
+
+## Провера и наставак
+
+Пронађите типизовану `completion` регистрацију у [src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts).
+Шта враћа без контактирања модела?
+
+Сервер користи типизовану регистрацију алата и проверава уносе. Његови резултати довршавања
+и ресурса су симулирани; ниједан добављач се не контактира. Вратите се на
+[вежбу лекције](../../README.md#exercise) или испробајте
+[пагинацију](../../pagination/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Изјава о одрицању одговорности**:
+Овај документ је преведен коришћењем услуге за аутоматски превод [Co-op Translator](https://github.com/Azure/co-op-translator). Иако тежимо тачности, имајте у виду да аутоматски преводи могу садржати грешке или нетачности. Оригинални документ на његовом изворном језику треба сматрати ауторитативним извором. За критичне информације препоручује се професионални људски превод. Нисмо одговорни за било каква неспоразума или погрешна тумачења која произилазе из коришћења овог превода.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

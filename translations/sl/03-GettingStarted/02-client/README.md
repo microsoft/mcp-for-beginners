@@ -1,141 +1,189 @@
-# Ustvarjanje klienta
+# Ustvarjanje odjemalca
 
-Klienti so prilagojene aplikacije ali skripti, ki neposredno komunicirajo z MCP strežnikom za zahtevanje virov, orodij in pozivov. Za razliko od uporabe orodja za inšpekcijo, ki zagotavlja grafični vmesnik za interakcijo s strežnikom, pisanje lastnega klienta omogoča programatične in avtomatizirane interakcije. To razvijalcem omogoča integracijo zmogljivosti MCP v svoje delovne tokove, avtomatizacijo opravil in gradnjo prilagojenih rešitev, prilagojenih posebnim potrebam.
+Ta lekcija je namenjena [specifikaciji MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Raven:** Začetna. **Predvideni čas:** 45–90 minut, brez časa za pripravo.
+**Predpogoj:** [Vaš prvi strežnik](../01-first-server/README.md).
+
+**Pot:** [Prejšnje: Prvi strežnik](../01-first-server/README.md) |
+[Naslednje: Odjemalec z LLM](../03-llm-client/README.md).
+
+Odjemalci so aplikacije ali skripti po meri, ki neposredno komunicirajo s strežnikom MCP ter zahtevajo vire, orodja in pozive. Za razliko od uporabe orodja inspector, ki ponuja grafični vmesnik za interakcijo s strežnikom, vam pisanje lastnega odjemalca omogoča programske in avtomatizirane interakcije. Tako lahko razvijalci vključijo zmogljivosti MCP v svoje delovne procese, avtomatizirajo opravila in ustvarijo rešitve po meri, prilagojene konkretnim potrebam.
 
 ## Pregled
 
-Ta lekcija uvaja koncept klientov znotraj ekosistema Model Context Protocol (MCP). Naučili se boste, kako napisati svojega klienta in ga povezati z MCP strežnikom.
+Ta lekcija predstavi pojem odjemalcev v ekosistemu (MCP) . Naučili se boste napisati lastnega odjemalca in ga povezati s strežnikom MCP.
 
 ## Cilji učenja
 
-Do konca te lekcije boste lahko:
+Ob koncu te lekcije boste znali:
 
-- Razumeli, kaj klient lahko počne.
-- Napisali svojega klienta.
-- Povezali in testirali klienta z MCP strežnikom, da zagotovite, da ta deluje kot pričakovano.
+- Razumeti, kaj lahko počne odjemalec.
+- Napisati lastnega odjemalca.
+- Povezati in preizkusiti odjemalca s strežnikom MCP ter preveriti, ali strežnik deluje po pričakovanjih.
 
-## Kaj je potrebno za pisanje klienta?
+## Kaj potrebujemo za pisanje odjemalca?
 
-Za pisanje klienta boste morali narediti naslednje:
+Za pisanje odjemalca boste morali narediti naslednje:
 
-- **Uvoziti pravilne knjižnice**. Uporabili boste isto knjižnico kot prej, le različne konstrukte.
-- **Ustvariti klienta**. To bo vključevalo ustvarjanje instance klienta in njegovo povezavo z izbranim načinom prenosa.
-- **Odločiti, katere vire boste navedli**. Vaš MCP strežnik vsebuje vire, orodja in pozive; morate se odločiti, katere boste navedli.
-- **Integrirati klienta v gostujočo aplikacijo**. Ko boste poznali zmogljivosti strežnika, morate to integrirati v vašo gostujočo aplikacijo, tako da če uporabnik vnese poziv ali ukaz, se sproži ustrezna funkcija strežnika.
+- **Uvoziti ustrezne knjižnice**. Uporabili boste isto knjižnico kot prej, le druge konstrukte.
+- **Ustvariti primerek odjemalca**. Ustvariti boste morali primerek odjemalca in ga povezati z izbranim načinom prenosa.
+- **Odločiti se, katere vire boste prikazali**. Strežnik MCP ponuja vire, orodja in pozive; odločiti se morate, katere boste prikazali.
+- **Vključiti odjemalca v gostiteljsko aplikacijo**. Ko poznate zmožnosti strežnika, ga morate vključiti v gostiteljsko aplikacijo, tako da se ob uporabnikovem vnosu poziva ali drugega ukaza prikliče ustrezna funkcija strežnika.
 
-Zdaj, ko na splošno razumemo, kaj nas čaka, si poglejmo naslednji primer.
+Zdaj, ko na visoki ravni razumemo, kaj bomo počeli, si v nadaljevanju oglejmo primer.
 
-### Primer klienta
+### Katera zahteva pride prva?
 
-Poglejmo si ta primer klienta:
+V `2026-07-28` ni rokovanja in ni zahtevana nobena `initialize` prva zahteva.
+Vsaka zahteva vsebuje svojo različico protokola in zmožnosti odjemalca v `_meta`,
+zato sta obe naslednji možnosti veljavni kot prvi zahtevi:
+
+| Prva zahteva | Kdaj jo izbere odjemalec | Kaj vrne strežnik |
+| --- | --- | --- |
+| `server/discover` | Preden naredi kar koli drugega, želi pridobiti podprte različice in zmožnosti strežnika. | `supportedVersions`, zmožnosti in informacije o strežniku. |
+| `tools/list` (ali katera koli druga običajna zahteva) | Različico, ki jo želi uporabiti, že pozna. | Običajni rezultat ali `-32022` s podprtimi različicami, če je različica napačna. |
+
+Strežniki MORAJO implementirati `server/discover`; odjemalci ga LAHKO pokličejo. Nekateri od
+spodnjih primerov najprej izvedejo odkrivanje; to je odločitev teh odjemalcev, ne
+pravilo protokola. Korak `first-request-without-discovery` v
+[transkriptu komunikacije različice 3.17](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json) dokazuje, da
+drugi vrstni red deluje tudi z resničnim strežnikom.
+
+Za neobvezno vajo z lokalno kodo in dovoljenji procesov poskusite
+[vajo iskanja kode Python prek stdio](./solution/python/code-lookup/README.md).
+Uporablja začasni repozitorij in ne zahteva modela ali računa v oblaku.
+
+### Primer odjemalca
+
+Oglejmo si ta primer odjemalca:
 
 ### TypeScript
 
+Ta popoln odjemalec se zažene iz `solution/typescript` za `npm ci` in `npm run build`:
+
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
 const transport = new StdioClientTransport({
   command: "node",
-  args: ["server.js"]
+  args: ["./build/index.js"]
 });
 
 const client = new Client(
   {
     name: "example-client",
     version: "1.0.0"
-  }
+  },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } }
 );
 
 await client.connect(transport);
 
-// Seznam pozivov
+// List prompts
 const prompts = await client.listPrompts();
 
-// Pridobi poziv
+// Get a prompt
 const prompt = await client.getPrompt({
-  name: "example-prompt",
+  name: "review-code",
   arguments: {
-    arg1: "value"
+    code: "console.log(\"hello\");"
   }
 });
 
-// Seznam virov
+console.log("Prompt: ", prompt.messages[0].content);
+
+// List resources
 const resources = await client.listResources();
+for(let resource in resources.resources) {
+  console.log("Resource: ", resource);
+}
 
-// Preberi vir
+// List resource templates
+const templates = await client.listResourceTemplates();
+for(let template of templates.resourceTemplates) {
+  console.log("Resource template: ", template.name);
+}
+
+// Read a resource
 const resource = await client.readResource({
-  uri: "file:///example.txt"
+  uri: "greeting://hello"
 });
+const content = resource.contents[0];
+console.log("Resource: ", "text" in content ? content.text : content.blob);
 
-// Pokliči orodje
+// Call a tool
 const result = await client.callTool({
-  name: "example-tool",
+  name: "add",
   arguments: {
-    arg1: "value"
+    a: 1,
+    b: 8
   }
 });
+
+console.log("Tool result: ", result);
+
+await client.close();
 ```
 
-V zgornji kodi smo:
+Odjemalčeva različica v repozitoriju `for...in` zanke izpiše indekse virov, ne pa imen virov. Če strežnik ne vrne nobenega konkretnega
+vira, ne izpiše nobenega indeksa virov; predloge so navedene ločeno.
+Predloge so navedene ločeno.
 
-- Uvozili knjižnice
-- Ustvarili instanco klienta in jo povezali z uporabo stdio za prenos.
-- Našteli pozive, vire in orodja ter jih vse uporabili.
+## Vaja: Pisanje odjemalca
 
-Tukaj ga imate, klient, ki lahko komunicira z MCP strežnikom.
-
-Vzemimo si čas v naslednjem razdelku z vajami in razčlenimo vsak del kode ter razložimo, kaj se dogaja.
-
-## vaja: Pisanje klienta
-
-Kot smo že omenili, si vzemimo čas za razlago kode in, če želite, programirajte zraven.
+Kot smo omenili, si vzemimo čas za razlago kode, vi pa lahko medtem tudi sami pišete kodo.
+Izberite en jezik. Naslednji izseki se nadgrajujejo drug na drugega; pri Pythonu
+vstavite izseke za prikaz in klic znotraj povezanega `async with`
+bloka, preden se ta konča. Povezane rešitve vsebujejo celotne datoteke.
 
 ### -1- Uvoz knjižnic
 
-Uvozimo potrebne knjižnice, potrebovali bomo reference do klienta in do izbranega protokola za prenos, stdio. stdio je protokol za stvari, ki tečejo na vašem lokalnem računalniku. SSE je drug protokol za prenos, ki ga bomo pokazali v prihodnjih poglavjih, ampak to je vaša druga možnost. Za zdaj pa nadaljujmo s stdio.
+Uvozite knjižnici za odjemalca in prenos. Pri **stdio**, odjemalec zažene
+lokalni strežnik in izmenjuje sporočila prek standardnega vhoda in izhoda.
+Za strežnik, ki gostuje ločeno, glejte
+[Streamable HTTP](../06-http-streaming/README.md). Starejši prenos HTTP+SSE
+je zastarel; ne uporabljajte ga v novih implementacijah.
 
 #### TypeScript
 
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 ```
 
 #### Python
 
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp import Client, StdioServerParameters
 ```
 
 #### .NET
 
 ```csharp
-using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 ```
 
 #### Java
 
-Za Javo boste ustvarili klienta, ki se poveže z MCP strežnikom iz prejšnje vaje. Uporabite isto strukturo projekta Java Spring Boot iz [Getting Started with MCP Server](../../../../03-GettingStarted/01-first-server/solution/java), ustvarite novo Java razred imenovan `SDKClient` v mapi `src/main/java/com/microsoft/mcp/sample/client/` in dodajte naslednje uvoze:
+V Javi boste ustvarili odjemalca, ki se poveže s strežnikom MCP iz prejšnje vaje. Uporabite enako strukturo projekta Java Spring Boot kot v [Uvodu v strežnik MCP](../../../../03-GettingStarted/01-first-server/solution/java)in ustvarite nov razred Java z imenom `SDKClient` v mapi `src/main/java/com/microsoft/mcp/sample/client/` ter dodajte naslednje uvoze:
 
 ```java
 import java.util.Map;
-import org.springframework.web.reactive.function.client.WebClient;
-import io.modelcontextprotocol.client.McpClient;
-import io.modelcontextprotocol.client.transport.WebFluxSseClientTransport;
-import io.modelcontextprotocol.spec.McpClientTransport;
-import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
-import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
-import io.modelcontextprotocol.spec.McpSchema.ListToolsResult;
+import io.modelcontextprotocol.modern.client.McpClient;
+import io.modelcontextprotocol.modern.client.transport.HttpClientMcpTransport;
+import io.modelcontextprotocol.modern.client.transport.McpClientTransport;
+import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
+import io.modelcontextprotocol.modern.McpSchema.ListToolsResult;
 ```
 
 #### Rust
 
-Dodati boste morali naslednje odvisnosti v vašo datoteko `Cargo.toml`.
+Naslednje odvisnosti boste morali dodati v datoteko `Cargo.toml` .
 
 ```toml
 [package]
@@ -144,117 +192,84 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-rmcp = { version = "0.5.0", features = ["client", "transport-child-process"] }
+rmcp = { version = "3.12.1", features = ["client", "transport-child-process"] }
 serde_json = "1.0.141"
 tokio = { version = "1.46.1", features = ["rt-multi-thread"] }
 ```
 
-Od tam lahko uvozite potrebne knjižnice v vašo kodo klienta.
+Nato lahko v kodo odjemalca uvozite potrebne knjižnice.
 
 ```rust
 use rmcp::{
     RmcpError,
-    model::CallToolRequestParam,
-    service::ServiceExt,
+    model::{CallToolRequestParams, ClientConfig, ProtocolVersion},
+    service::{ClientLifecycleMode, ClientServiceExt},
     transport::{ConfigureCommandExt, TokioChildProcess},
 };
 use tokio::process::Command;
 ```
 
-Nadaljujmo z instanciranjem.
+Nadaljujmo z ustvarjanjem primerkov.
 
-### -2- Instanciranje klienta in prenosa
+### -2- Ustvarjanje primerkov odjemalca in prenosa
 
-Potrebovali bomo ustvariti instanco prenosa in tisto našega klienta:
+Ustvariti bomo morali primerek prenosa in primerek odjemalca:
 
 #### TypeScript
+
+Izrecno določite različico. `connect()` izvede `server/discover`; če strežnik te različice ne ponuja, zahteva ne uspe, namesto da bi se tiho uporabila starejša različica.
 
 ```typescript
 const transport = new StdioClientTransport({
   command: "node",
-  args: ["server.js"]
+  args: ["./build/index.js"]
 });
 
 const client = new Client(
   {
     name: "example-client",
     version: "1.0.0"
-  }
+  },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } }
 );
 
 await client.connect(transport);
 ```
 
-V zgornji kodi smo:
-
-- Ustvarili instanco prenosa stdio. Opazite, kako določa ukaz in argumente za iskanje in zagon strežnika, saj je to nekaj, kar bomo morali narediti ob ustvarjanju klienta.
-
-    ```typescript
-    const transport = new StdioClientTransport({
-        command: "node",
-        args: ["server.js"]
-    });
-    ```
-
-- Instancirali klienta z imenom in verzijo.
-
-    ```typescript
-    const client = new Client(
-    {
-        name: "example-client",
-        version: "1.0.0"
-    });
-    ```
-
-- Povezali klienta z izbranim načinom prenosa.
-
-    ```typescript
-    await client.connect(transport);
-    ```
-
 #### Python
 
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp.types import DiscoverResult
+import asyncio
+from pathlib import Path
+import sys
+from mcp import Client, StdioServerParameters
 
-# Ustvari strežniške parametre za povezavo stdio
-server_params = StdioServerParameters(
-    command="mcp",  # Izvedljiva datoteka
-    args=["run", "server.py"],  # Neobvezni ukazni argumenti
-    env=None,  # Neobvezne okoljske spremenljivke
-)
-
-async def run():
-    async with stdio_client(server_params) as (read, write):
-        async with ClientSession(
-            read, write
-        ) as session:
-            # Inicializiraj povezavo
-            await session.initialize()
-
-          
+async def main() -> None:
+    parameters = StdioServerParameters(
+        command=sys.executable, args=[str(Path(__file__).with_name("server.py"))],
+    )
+    async with Client(parameters, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        print(discovery.supported_versions)
 
 if __name__ == "__main__":
-    import asyncio
-
-    asyncio.run(run())
+    asyncio.run(main())
 ```
 
-V zgornji kodi smo:
-
-- Uvozili potrebne knjižnice
-- Instancirali objekt parametrov strežnika, saj ga bomo uporabili za zagon strežnika, da se bomo lahko povezali z njim z našim klientom.
-- Definirali metodo `run`, ki nato kliče `stdio_client`, ki zažene klientovo sejo.
-- Ustvarili vstopno točko, kjer posredujemo metodo `run` funkciji `asyncio.run`.
+V tem primeru `StdioServerParameters` določa strežniški proces.
+`main` poveže odjemalca, pošlje zahtevo za odkrivanje, preveri odgovor
+in prevzame oglaševane zmožnosti strežnika. Vstopna točka se zažene `main`
+z `asyncio.run`.
 
 #### .NET
 
-```dotnet
-using Microsoft.Extensions.AI;
+```csharp
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -262,24 +277,30 @@ builder.Configuration
     .AddEnvironmentVariables()
     .AddUserSecrets<Program>();
 
-
-
 var clientTransport = new StdioClientTransport(new()
 {
     Name = "Demo Server",
-    Command = "dotnet",
-    Arguments = ["run", "--project", "path/to/file.csproj"],
+    Command = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet",
+    Arguments = [Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
+        "../../../../server/bin/Debug/net10.0/server.dll"))],
+    InheritEnvironmentVariables = false,
+    EnvironmentVariables = new Dictionary<string, string?>
+    {
+        ["DOTNET_ROOT"] = Environment.GetEnvironmentVariable("DOTNET_ROOT")
+    },
 });
 
-await using var mcpClient = await McpClient.CreateAsync(clientTransport);
+await using var mcpClient = await McpClient.CreateAsync(clientTransport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 ```
 
 V zgornji kodi smo:
 
 - Uvozili potrebne knjižnice.
-- Ustvarili stdio prenos in ustvarili klienta `mcpClient`. Ta bo uporabljen za navajanje in klic funkcij na MCP strežniku.
+- Ustvarili prenos stdio in odjemalca `mcpClient`. Slednjega bomo uporabili za prikaz in priklic funkcij strežnika MCP.
 
-Opomba, pod "Arguments" lahko usmerite bodisi na *.csproj* ali na izvršljivo datoteko.
+Argument kaže na prevedeno DLL-datoteko strežnika. Pred zagonom tega odjemalca zgradite sosednji
+[projekt strežnika](./solution/server/README.md) .
 
 #### Java
 
@@ -287,7 +308,7 @@ Opomba, pod "Arguments" lahko usmerite bodisi na *.csproj* ali na izvršljivo da
 public class SDKClient {
     
     public static void main(String[] args) {
-        var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl("http://localhost:8080"));
+        var transport = HttpClientMcpTransport.builder("http://127.0.0.1:8080/mcp").build();
         new SDKClient(transport).run();
     }
     
@@ -299,317 +320,246 @@ public class SDKClient {
 
     public void run() {
         var client = McpClient.sync(this.transport).build();
-        client.initialize();
+        System.out.println("Server = " + client.discover());
         
-        // Tukaj gre vaša logika stranke
+        // Your client logic goes here
     }
 }
 ```
 
 V zgornji kodi smo:
 
-- Ustvarili glavno metodo, ki nastavi SSE prenos usmerjen na `http://localhost:8080`, kjer bo tekel naš MCP strežnik.
-- Ustvarili razred klienta, ki prejme prenos kot parameter konstruktorja.
-- V metodi `run` ustvarimo sinhroni MCP klient z uporabo prenosa in inicializiramo povezavo.
-- Uporabili SSE (Server-Sent Events) prenos, ki je primeren za HTTP komunikacijo z MCP strežniki Java Spring Boot.
+- Ustvarili glavno metodo, ki nastavi prenos Streamable HTTP, usmerjen na `http://localhost:8080`; ta komunicira s privzeto končno točko MCP strežnika, `/mcp`.
+- Ustvarili razred odjemalca, ki kot parameter konstruktorja prejme prenos.
+- Ustvarite sinhronega odjemalca iz paketa uradnega SDK-ja `io.modelcontextprotocol.modern` in izvedite odkrivanje `2026-07-28`.
+- Uporabite `HttpClientMcpTransport` za prenos Streamable HTTP za vsako zahtevo, brez podedovane inicializacije ali protokolnih sej.
 
 #### Rust
 
-Ta Rust klient predvideva, da je strežnik sosednji projekt z imenom "calculator-server" v isti mapi. Koda spodaj bo zagnala strežnik in se z njim povezala.
+Odjemalec Rust, vključen v repozitorij, zažene strežnik iz `03-GettingStarted/01-first-server/solution/rust`. Odkrivanje izvede z uporabo `2026-07-28` kot edine prednostne različice.
 
 ```rust
-async fn main() -> Result<(), RmcpError> {
-    // Predpostavimo, da je strežnik sestrski projekt z imenom "calculator-server" v istem imeniku
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let server_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .expect("failed to locate workspace root")
-        .join("calculator-server");
+        .join("../../../01-first-server/solution/rust");
 
-    let client = ()
-        .serve(
+    let client = ClientConfig::default()
+        .with_protocol_version(ProtocolVersion::V_2026_07_28)
+        .serve_with_lifecycle(
             TokioChildProcess::new(Command::new("cargo").configure(|cmd| {
-                cmd.arg("run").current_dir(server_dir);
+                cmd.args(["run", "--quiet", "--locked"])
+                    .current_dir(server_dir);
             }))
             .map_err(RmcpError::transport_creation::<TokioChildProcess>)?,
+            ClientLifecycleMode::Discover {
+                preferred_versions: vec![ProtocolVersion::V_2026_07_28],
+            },
         )
         .await?;
 
-    // TODO: Inicializiraj
+    // Discovery has completed; later requests carry their own protocol context.
 
-    // TODO: Naštej orodja
+    // TODO: List tools
 
-    // TODO: Pokliči orodje add z argumenti = {"a": 3, "b": 2}
+    // TODO: Call add tool with arguments = {"a": 3, "b": 2}
 
     client.cancel().await?;
     Ok(())
 }
 ```
 
-### -3- Naštevanje funkcij strežnika
+### -3- Prikaz funkcij strežnika
 
-Imamo klienta, ki se poveže, če bo program zagnan. Vendar ne navaja dejansko njegovih funkcij, zato poglejmo, kako to urediti:
+Zdaj imamo odjemalca, ki se lahko poveže, ko se program zažene. Vendar njegovih funkcij še ne prikaže, zato to naredimo zdaj:
 
 #### TypeScript
 
+Preglejte oglaševane funkcije strežnika:
+
 ```typescript
-// Seznam pozivov
-const prompts = await client.listPrompts();
-
-// Seznam virov
-const resources = await client.listResources();
-
-// seznam orodij
 const tools = await client.listTools();
+const resources = await client.listResources();
+const templates = await client.listResourceTemplates();
+const prompts = await client.listPrompts();
 ```
 
 #### Python
 
 ```python
-# Našteti razpoložljive vire
-resources = await session.list_resources()
-print("LISTING RESOURCES")
-for resource in resources:
-    print("Resource: ", resource)
-
-# Našteti razpoložljiva orodja
-tools = await session.list_tools()
-print("LISTING TOOLS")
-for tool in tools.tools:
-    print("Tool: ", tool.name)
+# Inside the connected Client block:
+resources = await client.list_resources()
+print([str(resource.uri) for resource in resources.resources])
+tools = await client.list_tools()
+print([tool.name for tool in tools.tools])
+templates = await client.list_resource_templates()
+print([template.uri_template for template in templates.resource_templates])
 ```
 
-Tukaj naštetimo razpoložljive vire z `list_resources()` in orodja z `list_tools` ter jih izpišemo.
+Tukaj prikažemo razpoložljive vire, `list_resources()` orodja `list_tools` in jih izpišemo.
 
 #### .NET
 
-```dotnet
-foreach (var tool in await client.ListToolsAsync())
+```csharp
+Console.WriteLine("Listing tools");
+var tools = await mcpClient.ListToolsAsync();
+foreach (var tool in tools)
 {
-    Console.WriteLine($"{tool.Name} ({tool.Description})");
+    Console.WriteLine($"Connected to server with tools: {tool.Name}");
 }
 ```
 
-Zgoraj je primer, kako lahko na strežniku navedemo orodja. Za vsako orodje nato izpišemo njegovo ime.
+Zgornji primer prikazuje, kako lahko prikažemo orodja na strežniku. Nato izpišemo ime vsakega orodja.
 
 #### Java
 
 ```java
-// Naštejte in pokažite orodja
-ListToolsResult toolsList = client.listTools();
+// List and demonstrate tools
+ListToolsResult toolsList = client.tools().list();
 System.out.println("Available Tools = " + toolsList);
-
-// Strežnik lahko tudi pingaš za preverjanje povezave
-client.ping();
 ```
 
 V zgornji kodi smo:
 
-- Poklicali `listTools()`, da dobimo vsa razpoložljiva orodja od MCP strežnika.
-- Uporabili `ping()`, da preverimo, če povezava s strežnikom deluje.
-- `ListToolsResult` vsebuje informacije o vseh orodjih vključno z njihovimi imeni, opisi in vhodnimi shemami.
+- Poklicali `client.tools().list()` za pridobitev orodij strežnika.
+- Prejeli `ListToolsResult` , ki vsebuje podatke o vseh orodjih, vključno z njihovimi imeni, opisi in vhodnimi shemami.
 
-Odlično, zdaj smo zajeli vse funkcije. Zdaj pa vprašanje, kdaj jih uporabljamo? No, ta klient je zelo preprost, preprost v smislu, da bomo morali funkcije izrecno poklicati, ko jih želimo. V naslednjem poglavju bomo ustvarili bolj naprednega klienta, ki ima dostop do lastnega velikega jezikovnega modela (LLM). Za zdaj pa poglejmo, kako lahko zahtevamo funkcije strežnika:
+Protokol ne določa več `ping`. Če želite preveriti podporo različic ali zmožnosti, pokličite `server/discover`.
+
+Odlično, zdaj smo zajeli vse funkcije. Kdaj jih torej uporabimo? Ta odjemalec je precej preprost: funkcije moramo izrecno poklicati, ko jih želimo uporabiti. V naslednjem poglavju bomo ustvarili naprednejšega odjemalca, ki bo imel dostop do lastnega velikega jezikovnega modela (LLM). Za zdaj pa si oglejmo, kako lahko prikličemo funkcije na strežniku:
 
 #### Rust
 
-V glavni funkciji, po inicializiranju klienta, lahko inicializiramo strežnik in naštejemo nekaj njegovih funkcij.
+V funkciji `main` po povezavi odjemalca preberite podatke o strežniku in prikažite nekatere njegove funkcije. Rokovanja ni; vsaka zahteva vsebuje lastne metapodatke protokola. `initialize` Vsaka zahteva vsebuje lastne metapodatke protokola.
 
 ```rust
-// Inicializiraj
 let server_info = client.peer_info();
 println!("Server info: {:?}", server_info);
 
-// Orodja seznami
+// List tools
 let tools = client.list_tools(Default::default()).await?;
 println!("Available tools: {:?}", tools);
 ```
 
-### -4- Klic funkcij
+### -4- Priklic funkcij
 
-Za klic funkcij moramo zagotoviti pravilne argumente in v nekaterih primerih ime tistega, kar želimo klicati.
+Za priklic funkcij moramo navesti ustrezne argumente, v nekaterih primerih pa tudi ime funkcije, ki jo želimo priklicati.
 
 #### TypeScript
 
+Preberite pozdrav, pridobite poziv za pregled in pokličite seštevanje:
+
 ```typescript
-
-// Preberi vir
-const resource = await client.readResource({
-  uri: "file:///example.txt"
-});
-
-// Pokliči orodje
-const result = await client.callTool({
-  name: "example-tool",
-  arguments: {
-    arg1: "value"
-  }
-});
-
-// pokliči poziv
-const promptResult = await client.getPrompt({
-    name: "review-code",
-    arguments: {
-        code: "console.log(\"Hello world\")"
-    }
-})
+const resource = await client.readResource({ uri: "greeting://Ada" });
+const prompt = await client.getPrompt({ name: "review-code", arguments: { code: "const x = 1;" } });
+const result = await client.callTool({ name: "add", arguments: { a: 1, b: 8 } });
+console.log(resource.contents, prompt.messages, result.content);
+await client.close();
 ```
-
-V prej prikazani kodi smo:
-
-- Prebrali vir, z metodo `readResource()` z določenm `uri`. Tukaj je, kako to najverjetneje izgleda na strežnikovi strani:
-
-    ```typescript
-    server.resource(
-        "readFile",
-        new ResourceTemplate("file://{name}", { list: undefined }),
-        async (uri, { name }) => ({
-          contents: [{
-            uri: uri.href,
-            text: `Hello, ${name}!`
-          }]
-        })
-    );
-    ```
-
-    Naša vrednost `uri` `file://example.txt` se ujema z `file://{name}` na strežniku. `example.txt` bo preslikan na `name`.
-
-- Poklicali orodje, klicamo ga tako, da navedemo njegovo `name` in njegove `arguments`, kot sledi:
-
-    ```typescript
-    const result = await client.callTool({
-        name: "example-tool",
-        arguments: {
-            arg1: "value"
-        }
-    });
-    ```
-
-- Dobili poziv, za poziv pokličemo `getPrompt()` z `name` in `arguments`. Koda strežnika izgleda takole:
-
-    ```typescript
-    server.prompt(
-        "review-code",
-        { code: z.string() },
-        ({ code }) => ({
-            messages: [{
-            role: "user",
-            content: {
-                type: "text",
-                text: `Please review this code:\n\n${code}`
-            }
-            }]
-        })
-    );
-    ```
-
-    in zato vaš končni klic klienta izgleda takole, da se ujema z deklaracijo strežnika:
-
-    ```typescript
-    const promptResult = await client.getPrompt({
-        name: "review-code",
-        arguments: {
-            code: "console.log(\"Hello world\")"
-        }
-    })
-    ```
 
 #### Python
 
 ```python
-# Preberite vir
-print("READING RESOURCE")
-content, mime_type = await session.read_resource("greeting://hello")
+from mcp.types import TextResourceContents
 
-# Pokličite orodje
-print("CALL TOOL")
-result = await session.call_tool("add", arguments={"a": 1, "b": 7})
-print(result.content)
+resource = await client.read_resource("greeting://World")
+for content in resource.contents:
+    if isinstance(content, TextResourceContents):
+        print(content.text)
+result = await client.call_tool("add", {"a": 1, "b": 7})
+if result.is_error:
+    raise RuntimeError(str(result.content))
+print(result.structured_content)
 ```
 
-V prej prikazani kodi smo:
+V zgornji kodi smo:
 
 - Poklicali vir z imenom `greeting` z uporabo `read_resource`.
-- Poklicali orodje `add` z uporabo `call_tool`.
+- Priklicali orodje z imenom `add` z uporabo `call_tool`.
 
 #### .NET
 
-1. Dodajmo nekaj kode za klic orodja:
+1. Dodajmo kodo za klic orodja:
 
   ```csharp
   var result = await mcpClient.CallToolAsync(
-      "Add",
+      "add",
       new Dictionary<string, object?>() { ["a"] = 1, ["b"] = 3  },
       cancellationToken:CancellationToken.None);
   ```
 
-1. Za izpis rezultata, tukaj je nekaj kode za obdelavo tega:
+1. Za izpis rezultata uporabite naslednjo kodo:
 
   ```csharp
-  Console.WriteLine(result.Content.First(c => c.Type == "text").Text);
-  // Sum 4
+  Console.WriteLine("Result: " + ((TextContentBlock)result.Content[0]).Text);
+  // Result: Sum 4
   ```
 
 #### Java
 
 ```java
-// Pokličite različna orodja kalkulatorja
-CallToolResult resultAdd = client.callTool(new CallToolRequest("add", Map.of("a", 5.0, "b", 3.0)));
+// Call various calculator tools
+CallToolResult resultAdd = client.tool("add").arguments(Map.of("a", 5.0, "b", 3.0)).call();
 System.out.println("Add Result = " + resultAdd);
 
-CallToolResult resultSubtract = client.callTool(new CallToolRequest("subtract", Map.of("a", 10.0, "b", 4.0)));
+CallToolResult resultSubtract = client.tool("subtract").arguments(Map.of("a", 10.0, "b", 4.0)).call();
 System.out.println("Subtract Result = " + resultSubtract);
 
-CallToolResult resultMultiply = client.callTool(new CallToolRequest("multiply", Map.of("a", 6.0, "b", 7.0)));
+CallToolResult resultMultiply = client.tool("multiply").arguments(Map.of("a", 6.0, "b", 7.0)).call();
 System.out.println("Multiply Result = " + resultMultiply);
 
-CallToolResult resultDivide = client.callTool(new CallToolRequest("divide", Map.of("a", 20.0, "b", 4.0)));
+CallToolResult resultDivide = client.tool("divide").arguments(Map.of("a", 20.0, "b", 4.0)).call();
 System.out.println("Divide Result = " + resultDivide);
 
-CallToolResult resultHelp = client.callTool(new CallToolRequest("help", Map.of()));
+CallToolResult resultHelp = client.tool("help").arguments(Map.of()).call();
 System.out.println("Help = " + resultHelp);
 ```
 
 V zgornji kodi smo:
 
-- Poklicali več orodij kalkulatorja z metodo `callTool()` z objekti `CallToolRequest`.
-- Vsak klic orodja določa ime orodja in `Map` argumentov, ki jih zahteva to orodje.
-- Orodja strežnika zahtevajo posebna imena parametrov (npr. "a", "b" za matematične operacije).
-- Rezultati so vrnjeni kot objekti `CallToolResult`, ki vsebujejo odziv strežnika.
+- Poklicali orodja kalkulatorja z uporabo sodobnega SDK-jevega `client.tool(...).arguments(...).call()` gradnika.
+- Vsak klic orodja določa ime orodja in `Map` argumentov, ki jih orodje zahteva.
+- Orodja strežnika pričakujejo določena imena parametrov (na primer »a« in »b« za matematične operacije).
+- Rezultati so vrnjeni kot `CallToolResult` objekti, ki vsebujejo odgovor strežnika.
 
 #### Rust
 
 ```rust
-// Pokliči orodje za seštevanje z argumenti = {"a": 3, "b": 2}
+// Call add tool with arguments = {"a": 3, "b": 2}
 let a = 3;
 let b = 2;
 let tool_result = client
-    .call_tool(CallToolRequestParam {
-        name: "add".into(),
-        arguments: serde_json::json!({ "a": a, "b": b }).as_object().cloned(),
-    })
+    .call_tool(
+        CallToolRequestParams::new("add").with_arguments(
+            serde_json::json!({ "a": a, "b": b })
+                .as_object()
+                .cloned()
+                .unwrap_or_default(),
+        ),
+    )
     .await?;
 println!("Result of {:?} + {:?}: {:?}", a, b, tool_result);
 ```
 
-### -5- Zagon klienta
+### -5- Zagon odjemalca
 
-Za zagon klienta vnesite naslednji ukaz v terminal:
+Za zagon odjemalca v terminal vnesite naslednji ukaz:
 
 #### TypeScript
 
-Dodajte naslednji zapis v svoj razdelek "scripts" v *package.json*:
-
-```json
-"client": "tsc && node build/client.js"
-```
+V mapi `solution/typescript`zaženite:
 
 ```sh
+npm ci
+npm run build
 npm run client
 ```
 
+Odjemalec zažene svoj sosednji `build/index.js` strežnik; ločeno terminalsko okno za strežnik ni potrebno.
+
 #### Python
 
-Pokličite klienta z naslednjim ukazom:
+V mapi `solution/python`sledite
+[navodilom za namestitev](./solution/python/README.md)in nato zaženite:
 
 ```sh
 python client.py
@@ -617,34 +567,40 @@ python client.py
 
 #### .NET
 
+Zgradite sosednji [projekt strežnika](./solution/server/README.md)in nato zaženite
+odjemalca iz `solution/dotnet`:
+
 ```sh
 dotnet run
 ```
 
 #### Java
 
-Najprej poskrbite, da vaš MCP strežnik teče na `http://localhost:8080`. Nato zaženite klienta:
+Najprej preverite, ali strežnik MCP deluje na `http://localhost:8080`. Nato zaženite odjemalca:
 
 ```bash
-# Zgradite svoj projekt
+# Build you project
 ./mvnw clean compile
 
-# Zaženite odjemalca
+# Run the client
 ./mvnw exec:java -Dexec.mainClass="com.microsoft.mcp.sample.client.SDKClient"
 ```
 
-Lahko pa zaženete celoten projekt klienta, ki je priložen v rešitveni mapi `03-GettingStarted\02-client\solution\java`:
+Lahko pa zaženete celoten projekt odjemalca, ki je na voljo v mapi z rešitvijo `03-GettingStarted\02-client\solution\java`:
 
 ```bash
-# Pomaknite se do imenika rešitve
+# Navigate to the solution directory
 cd 03-GettingStarted/02-client/solution/java
 
-# Sestavite in zaženite JAR
+# Build and run the JAR
 ./mvnw clean package
 java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
 #### Rust
+
+V mapi `solution/rust`sledite
+[navodilom za nastavitev Rust](./solution/rust/README.md)in nato zaženite:
 
 ```bash
 cargo fmt
@@ -653,35 +609,38 @@ cargo run
 
 ## Naloga
 
-V tej nalogi boste uporabili, kar ste se naučili o ustvarjanju klienta, ampak napisali boste svojega.
+V tej nalogi boste uporabili naučeno pri ustvarjanju odjemalca, vendar boste ustvarili svojega.
 
-Tukaj imate strežnik, ki ga lahko uporabite in ki ga morate poklicati preko kode vašega klienta. Poskusite dodati več funkcij strežniku, da bo bolj zanimiv.
+Uporabite lahko ta strežnik in ga pokličete s kodo odjemalca. Poskusite strežniku dodati še več funkcij, da bo zanimivejši.
 
 ### TypeScript
 
+Za nalogo uporabite ta trenutni strežnik. Dodajte še eno orodje, nato pa razširite odjemalca z določeno različico, da ga bo poklical:
+
 ```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 
-// Ustvari MCP strežnik
+function createServer(): McpServer {
 const server = new McpServer({
   name: "Demo",
   version: "1.0.0"
 });
 
-// Dodaj orodje za seštevanje
-server.tool("add",
-  { a: z.number(), b: z.number() },
+// Add an addition tool
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-// Dodaj dinamični pozdravni vir
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -690,43 +649,52 @@ server.resource(
   })
 );
 
-// Začni prejemati sporočila na stdin in pošiljati sporočila na stdout
+server.registerPrompt(
+  "review-code",
+  { argsSchema: z.object({ code: z.string() }) },
+  ({ code }) => ({
+    messages: [{
+      role: "user",
+      content: {
+        type: "text",
+        text: `Please review this code:\n\n${code}`
+      }
+    }]
+  })
+);
 
-async function main() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-  console.error("MCPServer started on stdin/stdout");
+return server;
 }
 
-main().catch((error) => {
-  console.error("Fatal error: ", error);
-  process.exit(1);
-});
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
 ### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
-# Ustvari MCP strežnik
-mcp = FastMCP("Demo")
+# Create an MCP server
+mcp = MCPServer("Demo")
 
 
-# Dodaj orodje za seštevanje
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
 
-# Dodaj dinamičen vir pozdrava
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 
+
+if __name__ == "__main__":
+    mcp.run()
 ```
 
 ### .NET
@@ -759,150 +727,113 @@ public static class CalculatorTool
 }
 ```
 
-Oglejte si ta projekt, da vidite, kako lahko [dodate pozive in vire](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/samples/EverythingServer/Program.cs).
+V uradnih primerih si oglejte, kako dodati [pozive](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/EverythingServer.Core/Prompts) in [vire](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/EverythingServer.Core/Resources).
 
-Prav tako preverite ta povezavo, da vidite, kako klicati [pozive in vire](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/src/ModelContextProtocol/Client/).
+Oglejte si tudi to povezavo, kjer je opisano, kako priklicati [pozive in vire](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/src/ModelContextProtocol.Core/Client).
 
 ### Rust
 
-V [prejšnjem razdelku](../../../../03-GettingStarted/01-first-server) ste se naučili, kako ustvariti preprost MCP strežnik z Rustom. Nadaljujete lahko na tem ali pa si ogledate to povezavo za več primerov MCP strežnikov v Rustu: [Primeri MCP strežnika](https://github.com/modelcontextprotocol/rust-sdk/tree/main/examples/servers)
+V [prejšnjem razdelku](../../../../03-GettingStarted/01-first-server)ste se naučili ustvariti preprost strežnik MCP z jezikom Rust. Lahko ga še nadgradite ali pa si ogledate to povezavo za več primerov strežnikov MCP v Rustu: [Primeri strežnikov MCP](https://github.com/modelcontextprotocol/rust-sdk/tree/main/examples/servers)
 
 ## Rešitev
 
-**Mapa rešitve** vsebuje popolne, pripravljene za zagon implementacije klientov, ki prikazujejo vse koncepte, zajete v tem vodiču. Vsaka rešitev vključuje tako kodo klienta kot strežnika, organizirano v ločenih, samostojnih projektih.
+Mapa **z rešitvami** vsebuje odjemalce za posamezne jezike. Nekateri zaženejo
+lokalni strežnik, odjemalec Java pa se poveže z ločeno zagnanim strežnikom.
+Zmožnosti in nastavitve se razlikujejo; upoštevajte datoteko README za izbrani jezik.
 
 ### 📁 Struktura rešitve
 
-Mapa rešitve je organizirana po programskih jezikih:
+Izberite jezik v [kazalu rešitev](./solution/README.md). Vsaka rešitev
+ima lastne projektne datoteke in navodila za namestitev. Mapa `solution/server` vsebuje dodaten strežnik .NET.
+vsebuje dodaten strežnik .NET.
 
-```text
-solution/
-├── typescript/          # TypeScript client with npm/Node.js setup
-│   ├── package.json     # Dependencies and scripts
-│   ├── tsconfig.json    # TypeScript configuration
-│   └── src/             # Source code
-├── java/                # Java Spring Boot client project
-│   ├── pom.xml          # Maven configuration
-│   ├── src/             # Java source files
-│   └── mvnw             # Maven wrapper
-├── python/              # Python client implementation
-│   ├── client.py        # Main client code
-│   ├── server.py        # Compatible server
-│   └── README.md        # Python-specific instructions
-├── dotnet/              # .NET client project
-│   ├── dotnet.csproj    # Project configuration
-│   ├── Program.cs       # Main client code
-│   └── dotnet.sln       # Solution file
-├── rust/                # Rust client implementation
-|  ├── Cargo.lock        # Cargo lock file
-|  ├── Cargo.toml        # Project configuration and dependencies
-|  ├── src               # Source code
-|  │   └── main.rs       # Main client code
-└── server/              # Additional .NET server implementation
-    ├── Program.cs       # Server code
-    └── server.csproj    # Server project file
-```
+### 🚀 Kaj vključuje posamezna rešitev
 
-### 🚀 Kaj vključuje vsaka rešitev
-
-Vsaka rešitev za določen jezik nudi:
-
-- **Popolno implementacijo klienta** z vsemi funkcijami iz vodiča
-- **Delujočo strukturo projekta** s pravilnimi odvisnostmi in konfiguracijo
-- **Skripte za gradnjo in zagon** za enostavno postavitev in izvedbo
-- **Podroben README** z navodili specifičnimi za jezik
-- **Primeri obdelave napak** in postopkov za rezultate
+Rešitev za vsak jezik vključuje projekt ali skript in datoteko README
+z navodili za namestitev in zagon.
 
 ### 📖 Uporaba rešitev
 
-1. **Pojdite v mapo za svoj priljubljeni programski jezik**:
+Upoštevajte datoteko README za izbrani jezik, da namestite odvisnosti ter zgradite in zaženete
+odjemalca. **Primer izhoda TypeScript** vključuje objekt poziva in pozdrav
+predlogo, besedilo vira in rezultat orodja. Na primer:
 
-   ```bash
-   cd solution/typescript/    # Za TypeScript
-   cd solution/java/          # Za Java
-   cd solution/python/        # Za Python
-   cd solution/dotnet/        # Za .NET
-   ```
+```text
+Prompt:  { type: 'text', text: 'Please review this code:\n\nconsole.log("hello");' }
+Resource template:  greeting
+Resource:  Hello, hello!
+Tool result:  { _meta: ..., content: [ { type: 'text', text: '9' } ] }
+```
 
-2. **Sledite navodilom v README** v vsaki mapi za:
-   - Namestitev odvisnosti
-   - Gradnjo projekta
-   - Zagon klienta
+Celotno dokumentacijo in navodila po korakih najdete tukaj: **[📖 Dokumentacija rešitve](./solution/README.md)**
 
-3. **Primer izpisa**, ki ga boste videli:
+## 🎯 Celoviti primeri
 
-   ```text
-   Prompt: Please review this code: console.log("hello");
-   Resource template: file
-   Tool result: { content: [ { type: 'text', text: '9' } ] }
-   ```
+Ti samostojni primeri ponazarjajo različne operacije odjemalcev. Ne
+implementirajo vsi enakih funkcij ali uporabljajo enakega načina prenosa.
 
-Za popolno dokumentacijo in korak-po-korak navodila glejte: **[📖 Dokumentacija rešitve](./solution/README.md)**
-
-## 🎯 Popolni primeri
-
-Ponudili smo popolne, delujoče implementacije klientov za vse programske jezike, obravnavane v tem vodiču. Ti primeri prikazujejo vso zgoraj opisano funkcionalnost in jih lahko uporabite kot referenco ali začetno točko za vaše projekte.
-
-### Na voljo popolni primeri
+### Razpoložljivi celoviti primeri
 
 | Jezik | Datoteka | Opis |
 |----------|------|-------------|
-| **Java** | [`client_example_java.java`](../../../../03-GettingStarted/02-client/client_example_java.java) | Popoln Java klient z uporabo SSE prenosa z obsežnim upravljanjem napak |
-| **C#** | [`client_example_csharp.cs`](../../../../03-GettingStarted/02-client/client_example_csharp.cs) | Popoln C# klient s stdio prenosom in samodejnim zagonom strežnika |
-| **TypeScript** | [`client_example_typescript.ts`](../../../../03-GettingStarted/02-client/client_example_typescript.ts) | Popoln TypeScript klient s popolno podporo MCP protokola |
-| **Python** | [`client_example_python.py`](../../../../03-GettingStarted/02-client/client_example_python.py) | Popoln Python klient z vzorci async/await |
-| **Rust** | [`client_example_rust.rs`](../../../../03-GettingStarted/02-client/client_example_rust.rs) | Popoln Rust klient z uporabo Tokio za asinhrone operacije |
+| **Java** | [`client_example_java.java`](../../../../03-GettingStarted/02-client/client_example_java.java) | Odjemalec Java, ki uporablja Streamable HTTP |
+| **C#** | [`client_example_csharp.cs`](../../../../03-GettingStarted/02-client/client_example_csharp.cs) | Celovit odjemalec C# ki uporablja prenos stdio s samodejnim zagonom strežnika |
+| **TypeScript** | [`client_example_typescript.ts`](../../../../03-GettingStarted/02-client/client_example_typescript.ts) | Odjemalec TypeScript, ki prikazuje orodja, vir in poziv |
+| **Python** | [`client_example_python.py`](../../../../03-GettingStarted/02-client/client_example_python.py) | Asinhroni odjemalec Python, ki sledi kazalcem za paginacijo in našteje vsa razpoložljiva orodja |
+| **Rust** | [`solution/rust/README.md`](./solution/rust/README.md) | Sodoben odjemalec Rust, ki za asinhrone operacije uporablja Tokio |
 
-Vsak popoln primer vključuje:
+**Kaj je to nadomestilo:** Podvojeni seznam Rust je bil odstranjen, ker je uporabljal
+zastarel življenjski cikel in neobstoječo pot do strežnika v isti nadrejeni mapi. Uporabite izvedljivo
+[rešitev Rust](./solution/rust/README.md), ki izbere sodobno odkrivanje.
+Oglejte si [dnevnik sprememb z dne 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+za odstranjeno rokovanje ob vzpostavitvi povezave.
 
-- ✅ **Vzpostavitev povezave** in upravljanje napak
-- ✅ **Odkritje strežnika** (orodja, viri, pozivi, kjer je primerno)
-- ✅ **Operacije kalkulatorja** (dodajanje, odštevanje, množenje, deljenje, pomoč)
-- ✅ **Obdelava rezultatov** in oblikovan izpis
-- ✅ **Obsežno upravljanje napak**
+### Uvod v celovite primere
 
-- ✅ **Čista, dokumentirana koda** s komentarji korak za korakom
+1. **Izberite želeni jezik** iz zgornje tabele
+2. **Preglejte celotno datoteko s primerom** in spoznajte celotno izvedbo
+3. **Zaženite primer** z uporabo [`complete_examples.md`](./complete_examples.md)
+   ali vodnika za rešitev Rust
+4. **Prilagodite in razširite** primer za svoj konkretni primer uporabe
 
-### Začetek s popolnimi primeri
+Podrobno dokumentacijo o zagonu in prilagajanju teh primerov najdete tukaj: **[📖 Dokumentacija celovitih primerov](./complete_examples.md)**
 
-1. **Izberite želeni programski jezik** iz tabele zgoraj
-2. **Preglejte datoteko popolnega primera** za razumevanje celotne implementacije
-3. **Zaženite primer** po navodilih v [`complete_examples.md`](./complete_examples.md)
-4. **Spremenite in razširite** primer za vaš specifični primer uporabe
+### 💡 Rešitev ali celoviti primeri
 
-Za podrobno dokumentacijo o zagonu in prilagajanju teh primerov glejte: **[📖 Dokumentacija popolnih primerov](./complete_examples.md)**
-
-### 💡 Rešitev proti popolnim primerom
-
-| **Mapa rešitve** | **Popolni primeri** |
+| **Mapa z rešitvijo** | **Celoviti primeri** |
 |--------------------|--------------------- |
-| Celotna struktura projekta z datotekami za gradnjo | Implementacije v eni datoteki |
+| Celotna struktura projekta z datotekami za gradnjo | Izvedbe v eni datoteki |
 | Pripravljeno za zagon z odvisnostmi | Osredotočeni primeri kode |
-| Nastavitev podobna produkcijski | Izobraževalni referenčni primer |
-| Orodja specifična za jezik | Primerjava med jeziki |
+| Projekt za posamezen jezik | Izobraževalno gradivo |
+| Orodja za posamezne jezike | Primerjava med jeziki |
 
-Obe pristopi sta dragoceni - uporabite **mapo rešitve** za celostne projekte in **popolne primere** za učenje in referenco.
+Oba pristopa sta koristna – uporabite **mapo z rešitvijo** za celotne projekte, **celovite primere** pa za učenje in kot referenco.
 
 ## Ključne ugotovitve
 
-Ključne ugotovitve za to poglavje glede odjemalcev so naslednje:
+Ključne ugotovitve tega poglavja o odjemalcih so:
 
-- Uporabljajo se lahko tako za odkrivanje kot klicanje funkcionalnosti na strežniku.
-- Lahko začnejo strežnik medtem ko se sami zaganjajo (kot v tem poglavju), vendar se lahko odjemalci povežejo tudi z že tečečimi strežniki.
-- Odlična način za testiranje zmogljivosti strežnika poleg alternativ, kot je Inspector, kot je bilo opisano v prejšnjem poglavju.
+- Omogočajo tako odkrivanje strežniških funkcij kot tudi njihovo klicanje.
+- Strežnik lahko zaženejo med svojim zagonom (kot v tem poglavju,) lahko pa se odjemalci povežejo tudi z že delujočimi strežniki.
+- So odličen način za preizkušanje zmogljivosti strežnika poleg drugih možnosti, kot je Inspector, opisan v prejšnjem poglavju.
+
+## Preverite svoje razumevanje
+
+Zakaj je treba orodja našteti, preden pokličemo eno od njih? Seznam odjemalcu pove, katera orodja so
+na voljo in kakšen vhod pričakuje posamezno orodje.
 
 ## Dodatni viri
 
-- [Gradnja odjemalcev v MCP](https://modelcontextprotocol.io/quickstart/client)
+- [Izdelava odjemalcev v MCP](https://modelcontextprotocol.io/quickstart/client)
 
 ## Primeri
 
-- [Java kalkulator](../samples/java/calculator/README.md)
-- [.NET kalkulator](../../../../03-GettingStarted/samples/csharp)
-- [JavaScript kalkulator](../samples/javascript/README.md)
-- [TypeScript kalkulator](../samples/typescript/README.md)
-- [Python kalkulator](../../../../03-GettingStarted/samples/python)
-- [Rust kalkulator](../../../../03-GettingStarted/samples/rust)
+- [Kalkulator Java](../samples/java/calculator/README.md)
+- [Kalkulator .NET](../../../../03-GettingStarted/samples/csharp)
+- [Kalkulator JavaScript](../samples/javascript/README.md)
+- [Kalkulator TypeScript](../samples/typescript/README.md)
+- [Kalkulator Python](../../../../03-GettingStarted/samples/python)
+- [Kalkulator Rust](../../../../03-GettingStarted/samples/rust)
 
 ## Kaj sledi
 

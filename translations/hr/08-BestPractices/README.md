@@ -1,2412 +1,539 @@
-# Najbolje prakse razvoja MCP-a
+# Najbolje prakse za razvoj MCP-a
 
-[![Najbolje prakse razvoja MCP-a](../../../translated_images/hr/09.d0f6d86c9d72134c.webp)](https://youtu.be/W56H9W7x-ao)
+[![Video lekcija o najboljim praksama za razvoj MCP-a](../../../translated_images/hr/09.d0f6d86c9d72134c.webp)](https://youtu.be/W56H9W7x-ao)
 
-_(Kliknite na gornju sliku za pregled video lekcije)_
+Videozapis je dodatni materijal. Za aktualni protokol koristite verzionirane smjernice i izvršive primjere
+u nastavku.
 
 ## Pregled
 
-Ova lekcija fokusira se na napredne najbolje prakse za razvoj, testiranje i implementaciju MCP servera i značajki u produkcijskim okruženjima. Kako ekosistemi MCP-a rastu u složenosti i važnosti, praćenje utvrđenih obrazaca osigurava pouzdanost, održivost i interoperabilnost. Ova lekcija objedinjavanja praktične mudrosti stečene iz stvarnih MCP implementacija za vođenje u kreiranju robusnih, učinkovitih servera s učinkovitim resursima, promptovima i alatima.
+Izradite pouzdane alate Model Context Protocol (MCP) provjerom triju stvari:
+poruka između klijenta i poslužitelja, ponašanja vaše aplikacije i
+vanjskih usluga koje poziva. Uspješan jedinični test ne dokazuje da
+klijent i poslužitelj mogu komunicirati ni da je implementacija spremna za produkciju.
+
+Ova je lekcija namijenjena [specifikaciji MCP-a 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Uključuje lokalni MCP poslužitelj i klijent u Pythonu te neobaveznu vježbu
+pouzdanosti za SQLite. Primjeri koriste izmišljene podatke i ne zahtijevaju
+račun za uslugu u oblaku ni API ključ modela.
+
+**Razina:** Srednja. **Trajanje:** 20–40 minuta, ne uključujući postavljanje i preuzimanje.
+
+## Prije početka
+
+Dovršite [Praktičnu implementaciju](../04-PracticalImplementation/README.md)
+ili odgovarajuću početnu vježbu s MCP poslužiteljem i klijentom. Trebali biste biti upoznati
+s funkcijama u Pythonu, JSON objektima, alatima naredbenog retka i pojmovima MCP-a
+*klijent*, *poslužitelj*, i *alat*. Ne morate imati iskustva s produkcijskim implementacijama.
+
+Počnite s pretraživanjem dokumenata u nastavku, a zatim pomoću njegovih testova povežite svaku
+praksu s vidljivim rezultatom. Nakon provjere znanja odaberite
+neobaveznu lekciju o pouzdanosti ili nastavite na studije slučaja.
 
 ## Ciljevi učenja
 
-Do kraja ove lekcije, moći ćete:
+Do kraja ove lekcije moći ćete:
 
-- Primijeniti industrijske najbolje prakse u dizajnu MCP servera i značajki
-- Kreirati sveobuhvatne strategije testiranja za MCP servere
-- Dizajnirati učinkovite, višekratno upotrebljive obrasce tijeka rada za složene MCP aplikacije
-- Implementirati pravilno rukovanje greškama, bilježenje i promatranje u MCP serverima
-- Optimizirati MCP implementacije za performanse, sigurnost i održivost
+- Oblikovati usredotočene alate s ograničenim ulazima i strukturiranim izlazima.
+- Razlikovati pogreške protokola od pogrešaka pri izvršavanju alata.
+- Kombinirati alate bez skrivanja pogrešaka ili ponavljanja nesigurnih upisa.
+- Zasebno testirati ponašanje aplikacije, komunikaciju klijenta i poslužitelja te sirove poruke
+  među njima.
+- Planirati kontrole pristupa, nadzor, predmemoriranje i testove performansi, a da pritom
+  vježbu ne zamijenite za produkcijsku implementaciju.
 
-## Osnovni principi MCP-a
+## Temeljna načela MCP-a
 
-Prije ulaska u specifične prakse implementacije, važno je razumjeti osnovne principe koji vode učinkoviti razvoj MCP-a:
+MCP koristi JSON-RPC 2.0 (zahtjevi navode metodu i imaju ID za povezivanje s
+odgovorom), a ne standardizirani skup REST ruta kao što su
+`GET /tools` ili `POST /mcp/execute`. Za Streamable HTTP šaljite metode JSON-RPC-a
+na MCP POST krajnju točku poslužitelja. Za stdio razmjenjujte poruke razdvojene znakom novog retka
+s procesom poslužitelja putem njegovih standardnih ulaznih i izlaznih tokova.
 
-1. **Standardizirana komunikacija**: MCP koristi JSON-RPC 2.0 kao svoju osnovu, pružajući konzistentan format za zahtjeve, odgovore i rukovanje greškama u svim implementacijama.
+SDK (komplet za razvoj softvera) sadrži kod za implementaciju klijenta ili
+poslužitelja. Shema opisuje oblik i ograničenja ulaza ili izlaza.
+Autorizacija određuje smije li identificirani pozivatelj izvršiti neku radnju.
+Operacija je *idempotentna* ako njezino ponavljanje ne ponovi njezin učinak.
 
-2. **Korisnički usmjeren dizajn**: Uvijek dajte prioritet pristanku korisnika, kontroli i transparentnosti u vašim MCP implementacijama.
+### Započnite otkrivanjem i pozivom alata
 
-3. **Sigurnost na prvom mjestu**: Implementirajte snažne sigurnosne mjere uključujući autentikaciju, autorizaciju, validaciju i ograničenje brzine.
+Lokalni primjer u nastavku ove lekcije slijedi ove korake:
 
-4. **Modularna arhitektura**: Dizajnirajte vaše MCP servere modularnim pristupom, gdje svaki alat i resurs ima jasnu, fokusiranu svrhu.
+1. Klijent pita poslužitelj koje verzije protokola i mogućnosti
+   nudi. Taj se korak naziva *otkrivanje* i koristi `server/discover`.
+2. Klijent provjerava nudi li poslužitelj `2026-07-28` i poziva
+   `search_documents`. Testovi provjeravaju i dostupne alate.
+3. Poslužitelj vraća rezultat; klijent provjerava ima li pogreške alata i
+   provjerava valjanost rezultata prije njegove upotrebe.
 
-5. **Jasan stanje**: MCP `2026-07-28` je bezstanični na protokolnom
-   sloju. Kada tijek rada treba stanje preko poziva, koristite eksplicitne rukohvate ili
-   obične argumente alata podržane trajnim stanjem aplikacije.
+Svaki zahtjev sadrži verziju protokola, identitet klijenta i mogućnosti klijenta
+u objektu metapodataka nazvanom `_meta`. Ti metapodaci ne dokazuju
+identitet: za zaštićene operacije i dalje su potrebni autentikacija i autorizacija.
+U ovoj se reviziji zahtjevi ne oslanjaju na MCP rukovanje povezivanjem ni sesiju protokola.
+
+Za Streamable HTTP šaljite zaglavlja `MCP-Protocol-Version` i `Mcp-Method` .
+Šaljite i `Mcp-Name` za `tools/call`, `resources/read`, i `prompts/get`.
+Vrijednost svakog zaglavlja mora odgovarati odgovarajućem polju u tijelu zahtjeva.
+Lokalna vježba koristi stdio pa ne testira ta HTTP zaglavlja.
+
+### Značajke koje treba provjeriti kada su vam potrebne
+
+Uzorak koristi mali podskup MCP-a. Kada vaša aplikacija doda druge
+značajke, testirajte ih zasebno:
+
+| Ako su vašoj aplikaciji potrebni... | Provjerite ovo ponašanje |
+| --- | --- |
+| Rezultati ili odgovori za ponovnu upotrebu | `resultType` je `"complete"` ili `"input_required"`, ili `"task"` kada je dogovoreno proširenje Tasks. Odbijte vrijednost koju ne prepoznajete. Otkrivanje, popisi i čitanja resursa uključuju naznake predmemoriranja: `ttlMs` opisuje koliko dugo se odgovor može ponovno upotrebljavati, a `cacheScope` opisuje gdje se može ponovno upotrebljavati. |
+| Obavijesti o promjenama | Uključite se pomoću `subscriptions/listen`. Obavijest o promjeni odvojena je od ažuriranja napretka za pojedinačni zahtjev. |
+| Više od jedne razmjene za dovršetak zahtjeva | Zahtjev s više kružnih putovanja (MRTR) nastavlja se s istim `requestState` i novim ID-om JSON-RPC-a. Prije nego što se tom stanju povjeruje, poslužitelj provjerava njegov integritet, pozivatelja, izvorni zahtjev i istek valjanosti. |
+| Dugotrajni zadaci | Umjesto eksperimentalnog API-ja Tasks iz `2025-11-25`upotrijebite neobavezno proširenje Tasks. ID zadatka ne sprječava duplicirane upise. |
+
+Upotrijebite SDK koji implementira odabranu reviziju, a zatim testirajte poruke poslane
+putem stvarnog transporta. Samo uspješan uvoz ili postavka verzije
+ne potvrđuju kompatibilnost. Podrška za starije klijente zaseban je
+odabir koji zahtijeva vlastite testove. Pojedinosti navode [pravila verzioniranja][versioning],
+[povezivanje transporta][http]i [zapis promjena][changelog] .
 
 ## Službene najbolje prakse MCP-a
 
-Sljedeće najbolje prakse izvedene su iz službene Model Context Protocol dokumentacije:
+### Korisnička kontrola i autorizacija
 
-### Najbolje prakse sigurnosti
+Specifikacija [alata][tools] preporučuje ljudski nadzor, vidljivu aktivnost alata
+i upite za potvrdu, osobito za osjetljive operacije. Ona
+ne **propisuje** određeno korisničko sučelje niti novi dijaloški okvir za potvrdu
+prije svakog poziva alata. Odaberite pravila odobravanja u aplikaciji koja
+odražavaju rizik operacije; nikada nemojte odobravanje upotrebljavati kao zamjenu za autorizaciju
+na poslužitelju.
 
-1. **Pristanak i kontrola korisnika**: Uvijek zahtijevajte izričit pristanak korisnika prije pristupa podacima ili obavljanja operacija. Osigurajte jasnu kontrolu nad time koji se podaci dijele i koje su radnje ovlaštene.
+Provjeravajte identitet i dopuštenja pri svakom zaštićenom zahtjevu. Izvedite
+glavni identitet iz pouzdanog transporta ili konteksta poslužitelja, a ne iz vrijednosti
+`caller_id`, uloge ili klijenta koje je dostavio model. Vraćeni ID dokumenta ili ručica tijeka rada označava
+stanje; ne daje pristup tom stanju.
 
-2. **Privatnost podataka**: Izlažite korisničke podatke samo uz izričit pristanak i štitite ih odgovarajućim kontrolama pristupa. Zaštitite od neovlaštenog prijenosa podataka.
+Za udaljene implementacije HTTP-a slijedite [specifikaciju autorizacije][auth]
+i zahtjeve transporta, uključujući provjeru valjanosti zaglavlja Origin, odgovarajuću
+autentikaciju, ograničenja brzine i ograničene veličine zahtjeva. Ograničite vjerodajnice
+na predviđenog izdavatelja i publiku. Nemojte prosljeđivati uzvodni
+token kao vjerodajnicu opće namjene.
 
-3. **Sigurnost alata**: Zahtijevajte izričit pristanak korisnika prije pozivanja bilo kojeg alata. Osigurajte da korisnici razumiju funkcionalnost svakog alata i provodite snažne sigurnosne granice.
+### Ulazni, izlazni i funkcionalni opseg
 
-4. **Kontrola pristupa alatima**: Konfigurirajte koje alate model može koristiti za
-   svaki zahtjev i autorizacijski kontekst, osiguravajući pristup samo eksplicitno ovlaštenim
-   alatima.
+Opišite ulaze pomoću JSON Schema i provedite ista ograničenja pri izvršavanju.
+Upotrijebite usko definirane operacije poput `search_documents(category, limit)` umjesto
+alata za izvršavanje SQL-a opće namjene. Povežite vrijednosti baze podataka pomoću rezerviranih mjesta;
+nemojte sastavljati SQL spajanjem argumenata niti se oslanjati na filtriranje ključnih riječi.
 
-5. **Autentikacija**: Zahtijevajte pravilnu autentikaciju prije dopuštanja pristupa alatima, resursima ili osjetljivim operacijama koristeći API ključeve, OAuth tokene ili druge sigurne metode autentikacije.
+Vraćajte samo polja koja pozivatelj treba. Kada alat deklarira `outputSchema`,
+njegov `structuredContent` mora biti sukladan. Opise alata, napomene,
+tekst resursa i sadržaj nizvodnih sustava tretirajte kao podatke, a ne kao upute ili ovlasti.
 
-6. **Validacija parametara**: Provodite validaciju za sva pozivanja alata kako biste spriječili neispravan ili zlonamjeran unos u implementacije alata.
-
-7. **Ograničenje brzine**: Implementirajte ograničenje brzine kako biste spriječili zloupotrebu i osigurali poštenu upotrebu resursa servera.
-
-### Najbolje prakse implementacije
-
-1. **Pregovaranje sposobnosti**: Pregovarajte podržane verzije protokola i
-   sposobnosti. U MCP `2026-07-28` svaki zahtjev je samostalan i može koristiti
-   `server/discover`; starije revizije koriste početni rukovanje.
-
-2. **Dizajn alata**: Kreirajte fokusirane alate koji rade jednu stvar dobro, umjesto monolitnih alata koji se bave više pitanja.
-
-3. **Rukovanje greškama**: Implementirajte standardizirane poruke i kodove grešaka za pomoć u dijagnosticiranju problema, elegantno rukovanje pogreškama i pružanje korisnih povratnih informacija.
-
-4. **Promatranje**: Koristite `stderr` za stdio dijagnostiku i OpenTelemetry
-   za strukturirano promatranje. MCP značajka bilježenja je zastarjela u
-   `2026-07-28` specifikaciji.
-
-5. **Praćenje napretka**: Za dugotrajne operacije, izvješćujte o ažuriranjima napretka za omogućavanje responzivnih korisničkih sučelja.
-
-6. **Otkaži zahtjev**: Dopustite klijentima da otkažu zahtjeve u tijeku koji nisu više potrebni ili traju predugo.
-
-## Dodatne reference
-
-Za najnovije informacije o najboljim praksama MCP-a, pogledajte:
-
-- [MCP dokumentacija](https://modelcontextprotocol.io/)
-- [MCP specifikacija (2026-07-28)][mcp-2026-spec]
-- [Prethodna MCP specifikacija (2025-11-25)](https://modelcontextprotocol.io/specification/2025-11-25)
-- [MCP proširenje zadataka][mcp-tasks-extension]
-- [GitHub repozitorij](https://github.com/modelcontextprotocol)
-- [Najbolje prakse sigurnosti](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
-- [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/) - Sigurnosni rizici i mjere ublažavanja
-- [MCP Security Summit radionica (Sherpa)](https://azure-samples.github.io/sherpa/) - Praktična sigurnosna obuka
-
-### Lekcija pratitelj pouzdanosti
-
-Generički petlje ponavljanja nisu sigurne za alate koji stvaraju ulaznice, plaćanja,
-poruke, implementacije ili druge stvarne efekte. Odgovor može biti izgubljen
-nakon što se efekt izvrši.
-
-Koristite lekciju pratitelj pouzdanosti,
-[Sigurna ponavljanja za MCP alate: obrazac pouzdanosti sidecara][reliability-sidecar],
-za učenje o ključevima stabilne operacije, dupliciranju unosa, snimanju,
-usklađivanju, razinama dokaza i injektiranju grešaka.
-
-[mcp-2026-spec]: https://modelcontextprotocol.io/specification/2026-07-28
-[mcp-tasks-extension]: https://modelcontextprotocol.io/extensions/tasks/overview
-[reliability-sidecar]: ./reliability-sidecars/README.md
+Nemojte dodavati nove ovisnosti o zastarjelim značajkama Roots, Sampling, Logging ili Dynamic
+Client Registration. Registar [zastarjelih značajki][deprecated] objašnjava
+putove migracije i razdoblje kompatibilnosti.
 
 ## Primjeri praktične implementacije
 
-### Najbolje prakse dizajniranja alata
+### Pokrenite pretraživanje dokumenata
 
-#### 1. Princip jedne odgovornosti
+Preduvjeti: **Python 3.13**, uključujući `sqlite3`, i pristup internetu za
+instalaciju fiksiranih ovisnosti. U korijenu repozitorija izradite virtualno
+okruženje i aktivirajte ga:
 
-Svaki MCP alat treba imati jasnu, fokusiranu svrhu. Umjesto stvaranja monolitnih alata koji pokušavaju rješavati više pitanja, razvijajte specijalizirane alate koji izvrsno obavljaju specifične zadatke.
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
 
-```csharp
-// A focused tool that does one thing well
-public class WeatherForecastTool : ITool
+Na macOS-u ili Linuxu upotrijebite `python3 -m venv .venv` i
+`source .venv/bin/activate` umjesto toga. Zatim pokrenite sljedeće iz korijena
+repozitorija. Varijabla okruženja čini standardne tokove Pythona nebaferiranima za
+klijenta i njegov podproces poslužitelja:
+
+```powershell
+$env:PYTHONUNBUFFERED = "1"
+python -m pip install -r 08-BestPractices\samples\python\requirements.txt
+python 08-BestPractices\samples\python\client.py
+python -m unittest discover -s 08-BestPractices\samples\python -p "test_*.py" -v
+```
+
+Na macOS-u ili Linuxu umjesto toga postavite `export PYTHONUNBUFFERED=1` i upotrijebite kose crte
+u putanjama.
+
+Klijent sam pokreće i zaustavlja vlastiti stdio poslužitelj. JSON na standardnom izlazu sadrži dva vodiča i jednu
+referencu:
+
+```json
 {
-    private readonly IWeatherService _weatherService;
-    
-    public WeatherForecastTool(IWeatherService weatherService)
-    {
-        _weatherService = weatherService;
-    }
-    
-    public string Name => "weatherForecast";
-    public string Description => "Gets weather forecast for a specific location";
-    
-    public ToolDefinition GetDefinition()
-    {
-        return new ToolDefinition
-        {
-            Name = Name,
-            Description = Description,
-            Parameters = new Dictionary<string, ParameterDefinition>
-            {
-                ["location"] = new ParameterDefinition
-                {
-                    Type = ParameterType.String,
-                    Description = "City or location name"
-                },
-                ["days"] = new ParameterDefinition
-                {
-                    Type = ParameterType.Integer,
-                    Description = "Number of forecast days",
-                    Default = 3
-                }
-            },
-            Required = new[] { "location" }
-        };
-    }
-    
-    public async Task<ToolResponse> ExecuteAsync(IDictionary<string, object> parameters)
-    {
-        var location = parameters["location"].ToString();
-        var days = parameters.ContainsKey("days") 
-            ? Convert.ToInt32(parameters["days"]) 
-            : 3;
-            
-        var forecast = await _weatherService.GetForecastAsync(location, days);
-        
-        return new ToolResponse
-        {
-            Content = new List<ContentItem>
-            {
-                new TextContent(JsonSerializer.Serialize(forecast))
-            }
-        };
-    }
+  "guide": {
+    "matches": [
+      {"document_id": 1, "title": "Build your first tool"},
+      {"document_id": 2, "title": "Test your tool"}
+    ],
+    "returned_count": 2
+  },
+  "reference": {
+    "matches": [
+      {"document_id": 3, "title": "Reader's reference"}
+    ],
+    "returned_count": 1
+  }
 }
 ```
 
-#### 2. Dosljedno rukovanje greškama
+Naredba za testiranje završava s `Ran 7 tests` i `OK`. Da biste pregledali jedno ograničenje,
+otvorite `test_practices.py` i pronađite
+`test_workflow_does_not_report_partial_success`: neuspjelo obavezno pretraživanje mora
+prekinuti tijek rada, umjesto da vrati nepotpun popis literature.
 
-Implementirajte robusno rukovanje greškama s informativnim porukama o greškama i odgovarajućim mehanizmima oporavka.
+Ako `python` nije pronađen, instalirajte Python 3.13 i ponovno otvorite terminal. Ako se pojavi
+`No module named 'mcp'` , aktivirajte isto virtualno okruženje koje ste upotrijebili
+za instalaciju i ponovno pokrenite naredbu `pip install` . Ako `server/discover`
+istekne vrijeme čekanja, provjerite je li `PYTHONUNBUFFERED` postavljen u terminalu u kojem se pokreće
+klijent. Na Windowsu i uz ovu postavku ipak može isteći vrijeme čekanja. Ako se to
+nastavi događati, ponovno pokrenite naredbu i pregledajte njezinu pogrešku. Dok istražujete problem, možete nastaviti s
+[dodatnom vježbom o pouzdanosti](./reliability-sidecars/README.md)
+. Ako test ne uspije, provjerite da se pokreće iz korijena repozitorija
+s fiksiranim ovisnostima; nemojte djelomičan rezultat smatrati uspjehom.
+
+Otvorite potpune izvore umjesto da sastavljate SDK iz isječaka:
+
+- [Rad poslužitelja i baze podataka](../../../08-BestPractices/samples/python/server.py)
+- [Klijent SDK-a i ograničeni tijek rada](../../../08-BestPractices/samples/python/client.py)
+- [Testovi aplikacije, SDK-a i žičnog protokola](../../../08-BestPractices/samples/python/test_practices.py)
+- [Fiksirana ovisnost](../../../08-BestPractices/samples/python/requirements.txt)
+
+> [!IMPORTANT]
+> Ovo je lokalna vježba sa stdio-om, fiksnim demonstracijskim identitetom i
+> privremenom bazom podataka. To nije udaljena usluga s autentikacijom za više korisnika.
+> Filtar vlasnika pokazuje gdje pouzdani identitet ograničava upit;
+> ne implementira autentikaciju ni ograničivač brzine za produkciju.
+
+### Neka alat bude usredotočen
+
+`search_documents` prima kategoriju i ograničenje broja rezultata. Anotacije tipova u Pythonu
+i ograničenja Pydantic stvaraju ulaznu shemu SDK-a: kategorija je
+nabrajanje, a ograničenje je strogi cijeli broj od 1 do 20. Model ne može odabrati
+putanju baze podataka ni pozivatelja putem deklariranih argumenata alata.
+
+Rukovatelj delegira posao funkciji `query_documents`, koja neovisno provjerava svoje
+ulaze aplikacije. To omogućuje testiranje izravnih poziva bez pokretanja MCP
+poslužitelja. Funkcija otvara konfiguriranu bazu podataka samo za čitanje i odabire izričito
+navedene stupce, determinističkim redoslijedom i s ograničenjem broja rezultata:
 
 ```python
-# Python primjer s opsežnim rukovanjem pogreškama
-class DataQueryTool:
-    def get_name(self):
-        return "dataQuery"
-        
-    def get_description(self):
-        return "Queries data from specified database tables"
-    
-    async def execute(self, parameters):
-        try:
-            # Provjera valjanosti parametara
-            if "query" not in parameters:
-                raise ToolParameterError("Missing required parameter: query")
-                
-            query = parameters["query"]
-            
-            # Sigurnosna provjera
-            if self._contains_unsafe_sql(query):
-                raise ToolSecurityError("Query contains potentially unsafe SQL")
-            
-            try:
-                # Operacija baze podataka s ograničenjem vremena
-                async with timeout(10):  # Ograničenje vremena od 10 sekundi
-                    result = await self._database.execute_query(query)
-                    
-                return ToolResponse(
-                    content=[TextContent(json.dumps(result))]
-                )
-            except asyncio.TimeoutError:
-                raise ToolExecutionError("Database query timed out after 10 seconds")
-            except DatabaseConnectionError as e:
-                # Greške povezivanja mogu biti prolazne
-                self._log_error("Database connection error", e)
-                raise ToolExecutionError(f"Database connection error: {str(e)}")
-            except DatabaseQueryError as e:
-                # Greške upita su vjerojatno greške klijenta
-                self._log_error("Database query error", e)
-                raise ToolExecutionError(f"Invalid query: {str(e)}")
-                
-        except ToolError:
-            # Dozvoli prolaz specifičnih grešaka alata
-            raise
-        except Exception as e:
-            # Hvatač za neočekivane greške
-            self._log_error("Unexpected error in DataQueryTool", e)
-            raise ToolExecutionError(f"An unexpected error occurred: {str(e)}")
-    
-    def _contains_unsafe_sql(self, query):
-        # Implementacija otkrivanja SQL injekcija
-        pass
-        
-    def _log_error(self, message, error):
-        # Implementacija zapisivanja pogrešaka
-        pass
+rows = connection.execute(
+    "SELECT id, title FROM documents "
+    "WHERE owner_id = ? AND category = ? ORDER BY id LIMIT ?",
+    (caller_id, category, limit),
+).fetchall()
 ```
 
-#### 3. Validacija parametara
+Ovo je isječak iz `query_documents`, a ne samostalan program.
+Smjernice za povezivanje parametara u SQLiteu potražite u [dokumentaciji][sqlite] za temeljni API.
+U implementiranoj usluzi dohvatite `caller_id` iz provjerenog konteksta zahtjeva i
+upotrijebite račun baze podataka s minimalnim potrebnim dopuštenjima.
 
-Uvijek temeljito validirajte parametre kako biste spriječili neispravan ili zlonamjeran unos.
+### Jasno definirajte ugovore rezultata i pogrešaka
 
-```javascript
-// Primjer JavaScript/TypeScript s detaljnom provjerom parametara
-class FileOperationTool {
-  getName() {
-    return "fileOperation";
-  }
-  
-  getDescription() {
-    return "Performs file operations like read, write, and delete";
-  }
-  
-  getDefinition() {
-    return {
-      name: this.getName(),
-      description: this.getDescription(),
-      parameters: {
-        operation: {
-          type: "string",
-          description: "Operation to perform",
-          enum: ["read", "write", "delete"]
-        },
-        path: {
-          type: "string",
-          description: "File path (must be within allowed directories)"
-        },
-        content: {
-          type: "string",
-          description: "Content to write (only for write operation)",
-          optional: true
-        }
-      },
-      required: ["operation", "path"]
-    };
-  }
-  
-  async execute(parameters) {
-    // 1. Provjeri prisutnost parametra
-    if (!parameters.operation) {
-      throw new ToolError("Missing required parameter: operation");
-    }
-    
-    if (!parameters.path) {
-      throw new ToolError("Missing required parameter: path");
-    }
-    
-    // 2. Provjeri tipove parametara
-    if (typeof parameters.operation !== "string") {
-      throw new ToolError("Parameter 'operation' must be a string");
-    }
-    
-    if (typeof parameters.path !== "string") {
-      throw new ToolError("Parameter 'path' must be a string");
-    }
-    
-    // 3. Provjeri vrijednosti parametara
-    const validOperations = ["read", "write", "delete"];
-    if (!validOperations.includes(parameters.operation)) {
-      throw new ToolError(`Invalid operation. Must be one of: ${validOperations.join(", ")}`);
-    }
-    
-    // 4. Provjeri prisutnost sadržaja za operaciju zapisa
-    if (parameters.operation === "write" && !parameters.content) {
-      throw new ToolError("Content parameter is required for write operation");
-    }
-    
-    // 5. Provjera sigurnosti puta
-    if (!this.isPathWithinAllowedDirectories(parameters.path)) {
-      throw new ToolError("Access denied: path is outside of allowed directories");
-    }
-    
-    // Implementacija na temelju provjerenih parametara
-    // ...
-  }
-  
-  isPathWithinAllowedDirectories(path) {
-    // Implementacija provjere sigurnosti puta
-    // ...
-  }
-}
-```
+`SearchResult` definira `matches` i `returned_count`. SDK generira svoju
+izlaznu shemu i emitira strukturirani sadržaj uz tekstualni blok sadržaja
+u JSON-u. `returned_count` označava duljinu ove ograničene stranice, a ne procjenu broja
+svih podudaranja.
 
-### Primjeri implementacije sigurnosti
+Prazan rezultat uspješan je upit bez podudarajućih zapisa. Pogreška baze podataka
+nije prazan rezultat: rukovatelj bilježi iznimku na `stderr`
+i podiže iznimku SDK-a `ToolError` s kontroliranom porukom koja omogućuje postupanje. Ne
+vraća putanje baze podataka ni tekst iznimke klijentu.
 
-#### 1. Autentikacija i autorizacija
+Ugovor o pogreškama [alata][tools] razlikuje pogreške protokola (zahtjev
+se ne može obraditi kao MCP poruka) od pogrešaka alata (zatražena
+operacija nije uspjela):
 
-```java
-// Java primjer s autentifikacijom i autorizacijom
-public class SecureDataAccessTool implements Tool {
-    private final AuthenticationService authService;
-    private final AuthorizationService authzService;
-    private final DataService dataService;
-    
-    // Ubrizgavanje ovisnosti
-    public SecureDataAccessTool(
-            AuthenticationService authService,
-            AuthorizationService authzService,
-            DataService dataService) {
-        this.authService = authService;
-        this.authzService = authzService;
-        this.dataService = dataService;
-    }
-    
-    @Override
-    public String getName() {
-        return "secureDataAccess";
-    }
-    
-    @Override
-    public ToolResponse execute(ToolRequest request) {
-        // 1. Izvuci kontekst autentifikacije
-        String authToken = request.getContext().getAuthToken();
-        
-        // 2. Autentificiraj korisnika
-        UserIdentity user;
-        try {
-            user = authService.validateToken(authToken);
-        } catch (AuthenticationException e) {
-            return ToolResponse.error("Authentication failed: " + e.getMessage());
-        }
-        
-        // 3. Provjeri autorizaciju za određenu operaciju
-        String dataId = request.getParameters().get("dataId").getAsString();
-        String operation = request.getParameters().get("operation").getAsString();
-        
-        boolean isAuthorized = authzService.isAuthorized(user, "data:" + dataId, operation);
-        if (!isAuthorized) {
-            return ToolResponse.error("Access denied: Insufficient permissions for this operation");
-        }
-        
-        // 4. Nastavi s autoriziranom operacijom
-        try {
-            switch (operation) {
-                case "read":
-                    Object data = dataService.getData(dataId, user.getId());
-                    return ToolResponse.success(data);
-                case "update":
-                    JsonNode newData = request.getParameters().get("newData");
-                    dataService.updateData(dataId, newData, user.getId());
-                    return ToolResponse.success("Data updated successfully");
-                default:
-                    return ToolResponse.error("Unsupported operation: " + operation);
-            }
-        } catch (Exception e) {
-            return ToolResponse.error("Operation failed: " + e.getMessage());
-        }
-    }
-}
-```
+| Pogreška | Očekivana obrada |
+| --- | --- |
+| Neispravan JSON-RPC ili nepoznata metoda | Pogreška protokola; pregledajte njezin kod. |
+| Nepodržana verzija protokola | Odaberite verziju koju obje strane podržavaju ili prekinite. |
+| Pogreška pri provjeri valjanosti ili izvršavanju alata | Rezultat alata s `isError: true`. |
+| Nepoznat resurs | Nevaljani parametri (`-32602`), a ne stariji `-32002`. |
+| Prekid veze nakon slanja upisa | Ishod je nepoznat; najprije ga provjerite. |
 
-#### 2. Ograničenje brzine
+Nepodržana verzija uzrokuje `UnsupportedProtocolVersionError` (`-32022`).
+Nikada nemojte rezultat pogreške alata smatrati uspješnim poslovnim izlazom.
 
-```csharp
-// C# rate limiting implementation
-public class RateLimitingMiddleware
-{
-    private readonly RequestDelegate _next;
-    private readonly IMemoryCache _cache;
-    private readonly ILogger<RateLimitingMiddleware> _logger;
-    
-    // Configuration options
-    private readonly int _maxRequestsPerMinute;
-    
-    public RateLimitingMiddleware(
-        RequestDelegate next,
-        IMemoryCache cache,
-        ILogger<RateLimitingMiddleware> logger,
-        IConfiguration config)
-    {
-        _next = next;
-        _cache = cache;
-        _logger = logger;
-        _maxRequestsPerMinute = config.GetValue<int>("RateLimit:MaxRequestsPerMinute", 60);
-    }
-    
-    public async Task InvokeAsync(HttpContext context)
-    {
-        // 1. Get client identifier (API key or user ID)
-        string clientId = GetClientIdentifier(context);
-        
-        // 2. Get rate limiting key for this minute
-        string cacheKey = $"rate_limit:{clientId}:{DateTime.UtcNow:yyyyMMddHHmm}";
-        
-        // 3. Check current request count
-        if (!_cache.TryGetValue(cacheKey, out int requestCount))
-        {
-            requestCount = 0;
-        }
-        
-        // 4. Enforce rate limit
-        if (requestCount >= _maxRequestsPerMinute)
-        {
-            _logger.LogWarning("Rate limit exceeded for client {ClientId}", clientId);
-            
-            context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
-            context.Response.Headers.Add("Retry-After", "60");
-            
-            await context.Response.WriteAsJsonAsync(new
-            {
-                error = "Rate limit exceeded",
-                message = "Too many requests. Please try again later.",
-                retryAfterSeconds = 60
-            });
-            
-            return;
-        }
-        
-        // 5. Increment request count
-        _cache.Set(cacheKey, requestCount + 1, TimeSpan.FromMinutes(2));
-        
-        // 6. Add rate limit headers
-        context.Response.Headers.Add("X-RateLimit-Limit", _maxRequestsPerMinute.ToString());
-        context.Response.Headers.Add("X-RateLimit-Remaining", (_maxRequestsPerMinute - requestCount - 1).ToString());
-        
-        // 7. Continue with the request
-        await _next(context);
-    }
-    
-    private string GetClientIdentifier(HttpContext context)
-    {
-        // Implementation to extract API key or user ID
-        // ...
-    }
-}
-```
+Klijent provjerava `is_error` i validira `structured_content` prema
+`SearchResult` prije upotrebe. Nemojte zaključivati da je alat uspio samo na temelju HTTP-a 200.
 
 ## Najbolje prakse testiranja
 
-### 1. Jedinično testiranje MCP alata
+### Testovi aplikacije
 
-Uvijek testirajte svoje alate izolirano, koristeći simulacije vanjskih ovisnosti:
+Uzorakovi testovi `QueryTests` provjeravaju rezultate ograničene prema vlasniku, deterministički redoslijed,
+ograničenja, valjanu praznu stranicu, nevaljan ulaz, vrijednosti u navodnicima i ponašanje kad baza podataka nedostaje.
+Privremeni testni podaci izoliraju testove i uklanjaju se nakon svakog pokretanja.
+Za njih nisu potrebni račun za uslugu u oblaku ni LLM.
 
-```typescript
-// Primjer TypeScript jediničnog testa za alat
-describe('WeatherForecastTool', () => {
-  let tool: WeatherForecastTool;
-  let mockWeatherService: jest.Mocked<IWeatherService>;
-  
-  beforeEach(() => {
-    // Kreiraj lažnu uslugu vremenske prognoze
-    mockWeatherService = {
-      getForecasts: jest.fn()
-    } as any;
-    
-    // Kreiraj alat s lažnom ovisnošću
-    tool = new WeatherForecastTool(mockWeatherService);
-  });
-  
-  it('should return weather forecast for a location', async () => {
-    // Priprema
-    const mockForecast = {
-      location: 'Seattle',
-      forecasts: [
-        { date: '2025-07-16', temperature: 72, conditions: 'Sunny' },
-        { date: '2025-07-17', temperature: 68, conditions: 'Partly Cloudy' },
-        { date: '2025-07-18', temperature: 65, conditions: 'Rain' }
-      ]
-    };
-    
-    mockWeatherService.getForecasts.mockResolvedValue(mockForecast);
-    
-    // Izvršenje
-    const response = await tool.execute({
-      location: 'Seattle',
-      days: 3
-    });
-    
-    // Provjera
-    expect(mockWeatherService.getForecasts).toHaveBeenCalledWith('Seattle', 3);
-    expect(response.content[0].text).toContain('Seattle');
-    expect(response.content[0].text).toContain('Sunny');
-  });
-  
-  it('should handle errors from the weather service', async () => {
-    // Priprema
-    mockWeatherService.getForecasts.mockRejectedValue(new Error('Service unavailable'));
-    
-    // Izvršenje i provjera
-    await expect(tool.execute({
-      location: 'Seattle',
-      days: 3
-    })).rejects.toThrow('Weather service error: Service unavailable');
-  });
-});
+Zamijenite vanjsku uslugu testnim dvojnikom samo kada je trebate izolirati.
+Primjerice, lažni MCP klijent može testirati obradu pogrešaka u tijeku rada, ali
+ne može dokazati da stvarne poruke, otkrivanje, sheme ili transport funkcioniraju.
+
+### Testovi SDK-a i žičnog protokola
+
+`ProtocolTests` pokreću stvarni proces poslužitelja i upotrebljavaju instalirani MCP
+klijent. Šalju `server/discover`, provjeravaju ponuđenu reviziju i koriste
+odgovor prije popisivanja i pozivanja alata. To je važno jer testirani SDK
+može popuniti svoju predmemoriju otkrivanja iz `Client(..., mode="2026-07-28")` bez
+slanja upita poslužitelju. Sama postavka verzije nije dokaz podrške poslužitelja.
+
+Test SDK-a provjerava shemu alata, strukturirane i tekstualne rezultate u JSON-u te
+nevaljane pozive. Zaseban sirovi stdio test pregledava same poruke,
+uključujući metapodatke zahtjeva, `resultType`, naznake predmemoriranja, identitet poslužitelja i
+pogrešku za nepodržanu verziju. Tako se mogu otkriti razlike koje SDK skriva.
+
+Test podprocesa pokreće dokumentiranu naredbu klijenta i raščlanjuje njezin izlaz.
+Test neuspjeha tijeka rada provjerava da neuspjelo obavezno dohvaćanje ne postane
+uspješan djelomičan popis za čitanje.
+
+Ovo su ciljani regresijski testovi, **a ne potpuni skup testova usklađenosti s MCP-om**.
+Ne provjeravaju HTTP zaglavlja, provjere Origin, OAuth, pretplate, MRTR,
+zadatke ni produkcijsko opterećenje. Dodajte testove za značajke i okruženje koja koristite
+prije nego što tvrdite da su podržani.
+
+### Automatizacija testiranja
+
+Pokrenite dokumentirane `unittest` naredbe u CI-ju s instaliranom fiksnom verzijom ovisnosti
+Neka izlazni kod koji nije nula uzrokuje neuspjeh posla, a verziju okruženja za izvođenje,
+verzije ovisnosti, naredbe i izlaze sačuvajte kao dokaz.
+
+Odvojite tri vrste dokaza:
+
+1. Testovi aplikacije utvrđuju poslovno ponašanje i obradu pogrešaka.
+2. Testovi protokola utvrđuju ponašanje testiranog prijenosa i značajki.
+3. Testovi okruženja za implementaciju utvrđuju ponašanje uz vaš proxy, davatelja identiteta,
+   bazu podataka, ograničenja resursa i konfiguraciju nadzora.
+
+Testiranje od početka do kraja vođeno modelom pruža dodatne dokaze o odabiru alata,
+iskustvu odobravanja i prikazu rezultata. Ne zamjenjuje ponovljive
+testove protokola.
+Koristite izmišljene testne podatke i testne identitete s najmanjim potrebnim ovlastima, a ne
+tvrdo kodirani bearer token.
+
+## Obrasci dizajna tijekova rada MCP-a
+
+### Povezivanje i kompozicija
+
+Upotrijebite [klijentov `reading_list`](../../../08-BestPractices/samples/python/client.py) kao mali primjer
+kompozicije. Obavlja dva neovisna dohvaćanja, provjerava valjanost oba
+rezultata, a zatim izrađuje jedan izlaz organiziran po kategorijama. Tijek rada ima
+rok od 10 sekundi i stvara točno dva podzadatka.
+
+Primjerice, ponovni pokušaj idempotentnog stvaranja zahtjeva ne bi smio stvoriti drugi
+zahtjev. Dohvaćanje samo za čitanje jednostavnije je, ali i dalje zahtijeva rok i obradu
+pogrešaka.
+
+U lancu obrade dokumenata svaki prijelaz učinite eksplicitnim:
+
+| Faza | Ugovor koji treba provjeriti prije sljedeće faze |
+| --- | --- |
+| Dohvaćanje | Ovlašteni ID dokumenta, ograničen broj bajtova i podržana vrsta medija. |
+| Izdvajanje | Tekst i status izdvajanja; bez sažetka ako izdvajanje nije uspjelo. |
+| Klasifikacija | Vrijednost iz dokumentiranog skupa kategorija, uz podatke o podrijetlu. |
+| Sažimanje | Sažetak povezan s ID-om izvora i verzijom sadržaja. |
+
+Prosljeđujte samo potrebna polja, a ne cijeli rezultat prethodnog alata. Po potrebi pohranite
+stanje između poziva pod eksplicitnim identifikatorom i ovlastite svaku upotrebu
+tog identifikatora. Nemojte se oslanjati na to da veza pamti prethodni poziv.
+
+### Dispečer i paralelna obrada
+
+Ako dispečer bira između ekstraktora, koristite popis dopuštenih mapiranja formata na rukovatelje.
+Odbacite nepodržane formate umjesto dinamičkog uvoza koda ili
+stvaranja naziva alata iz proizvoljnog unosa. Ponovno provjerite dopuštenja na
+odredištu; usmjeravanje ne prenosi ovlasti.
+
+Paralelizirajte samo neovisne poslove. Primjer `TaskGroup` otkazuje podređeni
+posao kad obavezna grana ne uspije i ne prijavljuje uspjeh dok se obje
+grane ne dovrše. Za širenje koje ovisi o veličini ulaza koristite ograničeni red čekanja i broj radnika
+umjesto stvaranja jednog zadatka po dokumentu. Odredite jesu li djelomični rezultati
+dopušteni i prikazujte ih eksplicitno.
+
+### Oporavak od pogrešaka i sigurni ponovni pokušaji
+
+Ponovno pokušajte dohvatiti ovisnost samo za čitanje isključivo kod dokumentiranih prolaznih pogrešaka, uz
+ograničen broj pokušaja, ukupni rok, odgodu i nasumično odstupanje te sve primjenjive
+`Retry-After` upute. Nemojte ponavljati pokušaj nakon pogreške provjere valjanosti ili dopuštenja.
+Označite izvor i ažurnost odobrene zamjenske vrijednosti umjesto da neprimjetno
+zamijenite podatke onima drugačijeg značenja.
+
+Kod upisa, istek vremena ili otkazivanje ne dokazuje da radnja nije
+izvršena. Zadržite isti stabilni ključ operacije, povežite ga s pozivateljem, verzijom alata
+i ulazima koji određuju učinak, a zatim uskladite s autoritativnim stanjem prije novog
+pokušaja. Ni nastavci MRTR-a ne čine popratne učinke idempotentnima.
+Zaštitite integritet nastavaka i nametnite jednokratnu upotrebu na poslužiteljskoj strani ili
+deduplikaciju kada je aplikacija zahtijeva.
+
+## Prateća lekcija o dizajnu alata
+
+[Dizajnirajte alate koje model može odabrati, a klijent im može vjerovati](./tool-design/README.md)
+detaljnije obrađuje strukturirane rezultate, ograničenja JSON Schema 2020-12, kršenja izlazne sheme,
+pravila naziva alata, stabilan `tools/list` redoslijed i fiksiranje pregledanih
+definicija, tako da se promijenjeni opis odbije prije upotrebe. Testovi se izvode
+izvan mreže, s klijentom unutar procesa:
+
+```powershell
+Push-Location 08-BestPractices\tool-design\solution\python
+python -m unittest test_tool_design -v
+Pop-Location
 ```
 
-### 2. Integracijsko testiranje
+## Prateća lekcija o pouzdanosti
 
-Testirajte kompletan tijek od klijentskih zahtjeva do odgovora servera:
+[Sigurni ponovni pokušaji za alate MCP-a: obrazac pomoćnog procesa za pouzdanost][sidecar] uključuje
+šest determinističkih testova ubrizgavanja pogrešaka koji obuhvaćaju izgubljene odgovore, oporavak nakon ponovnog pokretanja,
+promijenjene ulaze, nepotvrđene tvrdnje i istodobno prihvaćanje.
 
-```python
-# Primjer integracijskog testa u Pythonu
-@pytest.mark.asyncio
-async def test_mcp_server_integration():
-    # Pokreni testni poslužitelj
-    server = McpServer()
-    server.register_tool(WeatherForecastTool(MockWeatherService()))
-    await server.start(port=5000)
-    
-    try:
-        # Kreiraj klijenta
-        client = McpClient("http://localhost:5000")
-        
-        # Testiraj otkrivanje alata
-        tools = await client.discover_tools()
-        assert "weatherForecast" in [t.name for t in tools]
-        
-        # Testiraj izvođenje alata
-        response = await client.execute_tool("weatherForecast", {
-            "location": "Seattle",
-            "days": 3
-        })
-        
-        # Provjeri odgovor
-        assert response.status_code == 200
-        assert "Seattle" in response.content[0].text
-        assert len(json.loads(response.content[0].text)["forecasts"]) == 3
-        
-    finally:
-        # Očisti resurse
-        await server.stop()
+Iz korijenskog direktorija repozitorija pokrenite:
+
+```powershell
+Push-Location 08-BestPractices\reliability-sidecars\python
+python -m unittest discover -p "test_*.py" -v
+Pop-Location
 ```
+
+Ovi pomoćni programi koriste samo Python i SQLite. To je **uobičajeni aplikacijski
+kod, a ne MCP krajnje točke žičnog protokola**. Njihovi uspješni testovi dokazuju algoritam
+oporavka, a ne usklađenost s protokolom. Predložena definicija alata u pratećem materijalu
+prikazuje ugovor prilagodnika; pomoćni program ga ne registrira ni provjerava.
+
+Kontrolna točka operacije dokaz je onoga što je vaša aplikacija zabilježila.
+Autoritativno ponovno čitanje odredišta utvrđuje vanjski učinak.
+Ako takav dokaz nedostaje ili je proturječan, zaustavite se umjesto da nagađate je li
+sigurno ponoviti pokušaj.
 
 ## Optimizacija performansi
 
-### 1. Strategije keširanja
-
-Implementirajte odgovarajuće keširanje za smanjenje latencije i korištenja resursa:
-
-```csharp
-// C# example with caching
-public class CachedWeatherTool : ITool
-{
-    private readonly IWeatherService _weatherService;
-    private readonly IDistributedCache _cache;
-    private readonly ILogger<CachedWeatherTool> _logger;
-    
-    public CachedWeatherTool(
-        IWeatherService weatherService,
-        IDistributedCache cache,
-        ILogger<CachedWeatherTool> logger)
-    {
-        _weatherService = weatherService;
-        _cache = cache;
-        _logger = logger;
-    }
-    
-    public string Name => "weatherForecast";
-    
-    public async Task<ToolResponse> ExecuteAsync(IDictionary<string, object> parameters)
-    {
-        var location = parameters["location"].ToString();
-        var days = Convert.ToInt32(parameters.GetValueOrDefault("days", 3));
-        
-        // Create cache key
-        string cacheKey = $"weather:{location}:{days}";
-        
-        // Try to get from cache
-        string cachedForecast = await _cache.GetStringAsync(cacheKey);
-        if (!string.IsNullOrEmpty(cachedForecast))
-        {
-            _logger.LogInformation("Cache hit for weather forecast: {Location}", location);
-            return new ToolResponse
-            {
-                Content = new List<ContentItem>
-                {
-                    new TextContent(cachedForecast)
-                }
-            };
-        }
-        
-        // Cache miss - get from service
-        _logger.LogInformation("Cache miss for weather forecast: {Location}", location);
-        var forecast = await _weatherService.GetForecastAsync(location, days);
-        string forecastJson = JsonSerializer.Serialize(forecast);
-        
-        // Store in cache (weather forecasts valid for 1 hour)
-        await _cache.SetStringAsync(
-            cacheKey,
-            forecastJson,
-            new DistributedCacheEntryOptions
-            {
-                AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(1)
-            });
-        
-        return new ToolResponse
-        {
-            Content = new List<ContentItem>
-            {
-                new TextContent(forecastJson)
-            }
-        };
-    }
-}
-```
-
-#### 2. Injektiranje ovisnosti i testabilnost
-
-Dizajnirajte alate da primaju svoje ovisnosti putem konstruktor injekcije, čineći ih testabilnima i konfigurabilnima:
-
-```java
-// Java primjer s injekcijom ovisnosti
-public class CurrencyConversionTool implements Tool {
-    private final ExchangeRateService exchangeService;
-    private final CacheService cacheService;
-    private final Logger logger;
-    
-    // Ovisnosti ubrizgane kroz konstruktor
-    public CurrencyConversionTool(
-            ExchangeRateService exchangeService,
-            CacheService cacheService,
-            Logger logger) {
-        this.exchangeService = exchangeService;
-        this.cacheService = cacheService;
-        this.logger = logger;
-    }
-    
-    // Implementacija alata
-    // ...
-}
-```
-
-#### 3. Kompozabilni alati
-
-Dizajnirajte alate koji se mogu komponirati zajedno za kreiranje složenijih tijekova rada:
-
-```python
-# Python primjer koji prikazuje sastavljive alate
-class DataFetchTool(Tool):
-    def get_name(self):
-        return "dataFetch"
-    
-    # Implementacija...
-
-class DataAnalysisTool(Tool):
-    def get_name(self):
-        return "dataAnalysis"
-    
-    # Ovaj alat može koristiti rezultate alata dataFetch
-    async def execute_async(self, request):
-        # Implementacija...
-        pass
-
-class DataVisualizationTool(Tool):
-    def get_name(self):
-        return "dataVisualize"
-    
-    # Ovaj alat može koristiti rezultate alata dataAnalysis
-    async def execute_async(self, request):
-        # Implementacija...
-        pass
-
-# Ovi alati mogu se koristiti neovisno ili kao dio radnog tijeka
-```
-
-### Najbolje prakse dizajna sheme
-
-Shema je ugovor između modela i vašeg alata. Dobro dizajnirane sheme vode do bolje upotrebljivosti alata.
-
-#### 1. Jasni opisi parametara
-
-Uvijek uključite opisne informacije za svaki parametar:
-
-```csharp
-public object GetSchema()
-{
-    return new {
-        type = "object",
-        properties = new {
-            query = new { 
-                type = "string", 
-                description = "Search query text. Use precise keywords for better results." 
-            },
-            filters = new {
-                type = "object",
-                description = "Optional filters to narrow down search results",
-                properties = new {
-                    dateRange = new { 
-                        type = "string", 
-                        description = "Date range in format YYYY-MM-DD:YYYY-MM-DD" 
-                    },
-                    category = new { 
-                        type = "string", 
-                        description = "Category name to filter by" 
-                    }
-                }
-            },
-            limit = new { 
-                type = "integer", 
-                description = "Maximum number of results to return (1-50)",
-                default = 10
-            }
-        },
-        required = new[] { "query" }
-    };
-}
-```
-
-#### 2. Ograničenja validacije
-
-Uključite ograničenja za validaciju kako biste spriječili nevažeće unose:
-
-```java
-Map<String, Object> getSchema() {
-    Map<String, Object> schema = new HashMap<>();
-    schema.put("type", "object");
-    
-    Map<String, Object> properties = new HashMap<>();
-    
-    // Svojstvo e-pošte s provjerom formata
-    Map<String, Object> email = new HashMap<>();
-    email.put("type", "string");
-    email.put("format", "email");
-    email.put("description", "User email address");
-    
-    // Svojstvo dobi s numeričkim ograničenjima
-    Map<String, Object> age = new HashMap<>();
-    age.put("type", "integer");
-    age.put("minimum", 13);
-    age.put("maximum", 120);
-    age.put("description", "User age in years");
-    
-    // Enumerirano svojstvo
-    Map<String, Object> subscription = new HashMap<>();
-    subscription.put("type", "string");
-    subscription.put("enum", Arrays.asList("free", "basic", "premium"));
-    subscription.put("default", "free");
-    subscription.put("description", "Subscription tier");
-    
-    properties.put("email", email);
-    properties.put("age", age);
-    properties.put("subscription", subscription);
-    
-    schema.put("properties", properties);
-    schema.put("required", Arrays.asList("email"));
-    
-    return schema;
-}
-```
-
-#### 3. Dosljedne strukture povrataka
-
-Održavajte dosljednost u strukturama odgovora da bi modeli lakše interpretirali rezultate:
-
-```python
-async def execute_async(self, request):
-    try:
-        # Obradi zahtjev
-        results = await self._search_database(request.parameters["query"])
-        
-        # Uvijek vraćaj dosljednu strukturu
-        return ToolResponse(
-            result={
-                "matches": [self._format_item(item) for item in results],
-                "totalCount": len(results),
-                "queryTime": calculation_time_ms,
-                "status": "success"
-            }
-        )
-    except Exception as e:
-        return ToolResponse(
-            result={
-                "matches": [],
-                "totalCount": 0,
-                "queryTime": 0,
-                "status": "error",
-                "error": str(e)
-            }
-        )
-    
-def _format_item(self, item):
-    """Ensures each item has a consistent structure"""
-    return {
-        "id": item.id,
-        "title": item.title,
-        "summary": item.summary[:100] + "..." if len(item.summary) > 100 else item.summary,
-        "url": item.url,
-        "relevance": item.score
-    }
-```
-
-### Rukovanje greškama
-
-Robusno rukovanje greškama ključno je za MCP alate da održe pouzdanost.
-
-#### 1. Elegatno rukovanje greškama
-
-Rukujte greškama na odgovarajućim razinama i pružajte informativne poruke:
-
-```csharp
-public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-{
-    try
-    {
-        string fileId = request.Parameters.GetProperty("fileId").GetString();
-        
-        try
-        {
-            var fileData = await _fileService.GetFileAsync(fileId);
-            return new ToolResponse { 
-                Result = JsonSerializer.SerializeToElement(fileData) 
-            };
-        }
-        catch (FileNotFoundException)
-        {
-            throw new ToolExecutionException($"File not found: {fileId}");
-        }
-        catch (UnauthorizedAccessException)
-        {
-            throw new ToolExecutionException("You don't have permission to access this file");
-        }
-        catch (Exception ex) when (ex is IOException || ex is TimeoutException)
-        {
-            _logger.LogError(ex, "Error accessing file {FileId}", fileId);
-            throw new ToolExecutionException("Error accessing file: The service is temporarily unavailable");
-        }
-    }
-    catch (JsonException)
-    {
-        throw new ToolExecutionException("Invalid file ID format");
-    }
-    catch (Exception ex)
-    {
-        _logger.LogError(ex, "Unexpected error in FileAccessTool");
-        throw new ToolExecutionException("An unexpected error occurred");
-    }
-}
-```
-
-#### 2. Strukturirani odgovori o greškama
-
-Vratite strukturirane informacije o greškama kad je moguće:
-
-```java
-@Override
-public ToolResponse execute(ToolRequest request) {
-    try {
-        // Implementacija
-    } catch (Exception ex) {
-        Map<String, Object> errorResult = new HashMap<>();
-        
-        errorResult.put("success", false);
-        
-        if (ex instanceof ValidationException) {
-            ValidationException validationEx = (ValidationException) ex;
-            
-            errorResult.put("errorType", "validation");
-            errorResult.put("errorMessage", validationEx.getMessage());
-            errorResult.put("validationErrors", validationEx.getErrors());
-            
-            return new ToolResponse.Builder()
-                .setResult(errorResult)
-                .build();
-        }
-        
-        // Ponovno baci ostale iznimke kao ToolExecutionException
-        throw new ToolExecutionException("Tool execution failed: " + ex.getMessage(), ex);
-    }
-}
-```
-
-#### 3. Logika ponavljanja
-
-Koristite generičku logiku ponavljanja samo za pozive samo za čitanje ili operacije čiji
-ugovor downstreama već je idempotentan. Za operacije s efektima, timeout
-nakon slanja zahtjeva je dvosmislen. Uskladite autoritativno stanje i
-ponovno upotrijebite isti stabilni ključ za operaciju prije ponovnog izvršenja. Pogledajte
-[lekciju pratitelj pouzdanosti](./reliability-sidecars/README.md).
-
-Slijedeća ograničena petlja ponavljanja pogodna je za samo čitajući upit:
-
-```python
-async def execute_async(self, request):
-    max_retries = 3
-    retry_count = 0
-    base_delay = 1  # sekunde
-    
-    while retry_count < max_retries:
-        try:
-            # Pozovi vanjski API samo za čitanje
-            return await self._call_read_only_api(request.parameters)
-        except TransientError as e:
-            retry_count += 1
-            if retry_count >= max_retries:
-                raise ToolExecutionException(f"Operation failed after {max_retries} attempts: {str(e)}")
-                
-            # Eksponencijalni povratak
-            delay = base_delay * (2 ** (retry_count - 1))
-            logging.warning(f"Transient error, retrying in {delay}s: {str(e)}")
-            await asyncio.sleep(delay)
-        except Exception as e:
-            # Netransientna pogreška, nemoj ponavljati pokušaj
-            raise ToolExecutionException(f"Operation failed: {str(e)}")
-```
-
-### Optimizacija performansi
-
-#### 1. Keširanje
-
-Implementirajte keširanje za skupe operacije:
-
-```csharp
-public class CachedDataTool : IMcpTool
-{
-    private readonly IDatabase _database;
-    private readonly IMemoryCache _cache;
-    
-    public CachedDataTool(IDatabase database, IMemoryCache cache)
-    {
-        _database = database;
-        _cache = cache;
-    }
-    
-    public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-    {
-        var query = request.Parameters.GetProperty("query").GetString();
-        
-        // Create cache key based on parameters
-        var cacheKey = $"data_query_{ComputeHash(query)}";
-        
-        // Try to get from cache first
-        if (_cache.TryGetValue(cacheKey, out var cachedResult))
-        {
-            return new ToolResponse { Result = cachedResult };
-        }
-        
-        // Cache miss - perform actual query
-        var result = await _database.QueryAsync(query);
-        
-        // Store in cache with expiration
-        var cacheOptions = new MemoryCacheEntryOptions()
-            .SetAbsoluteExpiration(TimeSpan.FromMinutes(15));
-            
-        _cache.Set(cacheKey, JsonSerializer.SerializeToElement(result), cacheOptions);
-        
-        return new ToolResponse { Result = JsonSerializer.SerializeToElement(result) };
-    }
-    
-    private string ComputeHash(string input)
-    {
-        // Implementation to generate stable hash for cache key
-    }
-}
-```
-
-#### 2. Asinkrono procesiranje
-
-Koristite obrasce asinkronog programiranja za I/O operacije:
-
-```java
-public class AsyncDocumentProcessingTool implements Tool {
-    private final DocumentService documentService;
-    private final ExecutorService executorService;
-    
-    @Override
-    public ToolResponse execute(ToolRequest request) {
-        String documentId = request.getParameters().get("documentId").asText();
-        
-        // Za dugotrajne operacije, odmah vratite ID obrade
-        String processId = UUID.randomUUID().toString();
-        
-        // Pokreni asinkronu obradu
-        CompletableFuture.runAsync(() -> {
-            try {
-                // Izvrši dugotrajnu operaciju
-                documentService.processDocument(documentId);
-                
-                // Ažuriraj status (obično se pohranjuje u bazu podataka)
-                processStatusRepository.updateStatus(processId, "completed");
-            } catch (Exception ex) {
-                processStatusRepository.updateStatus(processId, "failed", ex.getMessage());
-            }
-        }, executorService);
-        
-        // Vrati trenutni odgovor s ID-jem procesa
-        Map<String, Object> result = new HashMap<>();
-        result.put("processId", processId);
-        result.put("status", "processing");
-        result.put("estimatedCompletionTime", ZonedDateTime.now().plusMinutes(5));
-        
-        return new ToolResponse.Builder().setResult(result).build();
-    }
-    
-    // Alat za provjeru statusa pratitelja
-    public class ProcessStatusTool implements Tool {
-        @Override
-        public ToolResponse execute(ToolRequest request) {
-            String processId = request.getParameters().get("processId").asText();
-            ProcessStatus status = processStatusRepository.getStatus(processId);
-            
-            return new ToolResponse.Builder().setResult(status).build();
-        }
-    }
-}
-```
-
-#### 3. Ograničenje resursa
-
-Implementirajte ograničenje resursa radi sprječavanja preopterećenja:
-
-```python
-class ThrottledApiTool(Tool):
-    def __init__(self):
-        self.rate_limiter = TokenBucketRateLimiter(
-            tokens_per_second=5,  # Dopušti 5 zahtjeva u sekundi
-            bucket_size=10        # Dopušti izboje do 10 zahtjeva
-        )
-    
-    async def execute_async(self, request):
-        # Provjeri možemo li nastaviti ili trebamo čekati
-        delay = self.rate_limiter.get_delay_time()
-        
-        if delay > 0:
-            if delay > 2.0:  # Ako je čekanje predugo
-                raise ToolExecutionException(
-                    f"Rate limit exceeded. Please try again in {delay:.1f} seconds."
-                )
-            else:
-                # Pričekaj odgovarajuće vrijeme odgode
-                await asyncio.sleep(delay)
-        
-        # Potroši token i nastavi s zahtjevom
-        self.rate_limiter.consume()
-        
-        # Pozovi API
-        result = await self._call_api(request.parameters)
-        return ToolResponse(result=result)
-
-class TokenBucketRateLimiter:
-    def __init__(self, tokens_per_second, bucket_size):
-        self.tokens_per_second = tokens_per_second
-        self.bucket_size = bucket_size
-        self.tokens = bucket_size
-        self.last_refill = time.time()
-        self.lock = asyncio.Lock()
-    
-    async def get_delay_time(self):
-        async with self.lock:
-            self._refill()
-            if self.tokens >= 1:
-                return 0
-            
-            # Izračunaj vrijeme do sljedećeg dostupnog tokena
-            return (1 - self.tokens) / self.tokens_per_second
-    
-    async def consume(self):
-        async with self.lock:
-            self._refill()
-            self.tokens -= 1
-    
-    def _refill(self):
-        now = time.time()
-        elapsed = now - self.last_refill
-        
-        # Dodaj nove tokene na temelju proteklog vremena
-        new_tokens = elapsed * self.tokens_per_second
-        self.tokens = min(self.bucket_size, self.tokens + new_tokens)
-        self.last_refill = now
-```
-
-### Najbolje prakse sigurnosti
-
-#### 1. Validacija unosa
-
-Uvijek temeljito validirajte ulazne parametre:
-
-```csharp
-public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-{
-    // Validate parameters exist
-    if (!request.Parameters.TryGetProperty("query", out var queryProp))
-    {
-        throw new ToolExecutionException("Missing required parameter: query");
-    }
-    
-    // Validate correct type
-    if (queryProp.ValueKind != JsonValueKind.String)
-    {
-        throw new ToolExecutionException("Query parameter must be a string");
-    }
-    
-    var query = queryProp.GetString();
-    
-    // Validate string content
-    if (string.IsNullOrWhiteSpace(query))
-    {
-        throw new ToolExecutionException("Query parameter cannot be empty");
-    }
-    
-    if (query.Length > 500)
-    {
-        throw new ToolExecutionException("Query parameter exceeds maximum length of 500 characters");
-    }
-    
-    // Check for SQL injection attacks if applicable
-    if (ContainsSqlInjection(query))
-    {
-        throw new ToolExecutionException("Invalid query: contains potentially unsafe SQL");
-    }
-    
-    // Proceed with execution
-    // ...
-}
-```
-
-#### 2. Provjere autorizacije
-
-Implementirajte pravilne provjere autorizacije:
-
-```java
-@Override
-public ToolResponse execute(ToolRequest request) {
-    // Dohvati korisnički kontekst iz zahtjeva
-    UserContext user = request.getContext().getUserContext();
-    
-    // Provjeri ima li korisnik potrebne dozvole
-    if (!authorizationService.hasPermission(user, "documents:read")) {
-        throw new ToolExecutionException("User does not have permission to access documents");
-    }
-    
-    // Za određene resurse, provjeri pristup tom resursu
-    String documentId = request.getParameters().get("documentId").asText();
-    if (!documentService.canUserAccess(user.getId(), documentId)) {
-        throw new ToolExecutionException("Access denied to the requested document");
-    }
-    
-    // Nastavi s izvršavanjem alata
-    // ...
-}
-```
-
-#### 3. Rukovanje osjetljivim podacima
-
-Pažljivo rukujte osjetljivim podacima:
-
-```python
-class SecureDataTool(Tool):
-    def get_schema(self):
-        return {
-            "type": "object",
-            "properties": {
-                "userId": {"type": "string"},
-                "includeSensitiveData": {"type": "boolean", "default": False}
-            },
-            "required": ["userId"]
-        }
-    
-    async def execute_async(self, request):
-        user_id = request.parameters["userId"]
-        include_sensitive = request.parameters.get("includeSensitiveData", False)
-        
-        # Dohvati korisničke podatke
-        user_data = await self.user_service.get_user_data(user_id)
-        
-        # Filtriraj osjetljiva polja osim ako nije izričito zatraženo I ovlašteno
-        if not include_sensitive or not self._is_authorized_for_sensitive_data(request):
-            user_data = self._redact_sensitive_fields(user_data)
-        
-        return ToolResponse(result=user_data)
-    
-    def _is_authorized_for_sensitive_data(self, request):
-        # Provjeri razinu autorizacije u kontekstu zahtjeva
-        auth_level = request.context.get("authorizationLevel")
-        return auth_level == "admin"
-    
-    def _redact_sensitive_fields(self, user_data):
-        # Kreiraj kopiju kako bi se izbjeglo mijenjanje originala
-        redacted = user_data.copy()
-        
-        # Cenzuriraj specifična osjetljiva polja
-        sensitive_fields = ["ssn", "creditCardNumber", "password"]
-        for field in sensitive_fields:
-            if field in redacted:
-                redacted[field] = "REDACTED"
-        
-        # Cenzuriraj ugniježđene osjetljive podatke
-        if "financialInfo" in redacted:
-            redacted["financialInfo"] = {"available": True, "accessRestricted": True}
-        
-        return redacted
-```
-
-## Najbolje prakse testiranja MCP alata
-
-Sveobuhvatno testiranje osigurava da MCP alati ispravno funkcioniraju, rješavaju grančne slučajeve i pravilno se integriraju s ostatkom sustava.
-
-### Jedinično testiranje
-
-#### 1. Testirajte svaki alat izolirano
-
-Kreirajte fokusirane testove za funkcionalnost svakog alata:
-
-```csharp
-[Fact]
-public async Task WeatherTool_ValidLocation_ReturnsCorrectForecast()
-{
-    // Arrange
-    var mockWeatherService = new Mock<IWeatherService>();
-    mockWeatherService
-        .Setup(s => s.GetForecastAsync("Seattle", 3))
-        .ReturnsAsync(new WeatherForecast(/* test data */));
-    
-    var tool = new WeatherForecastTool(mockWeatherService.Object);
-    
-    var request = new ToolRequest(
-        toolName: "weatherForecast",
-        parameters: JsonSerializer.SerializeToElement(new { 
-            location = "Seattle", 
-            days = 3 
-        })
-    );
-    
-    // Act
-    var response = await tool.ExecuteAsync(request);
-    
-    // Assert
-    Assert.NotNull(response);
-    var result = JsonSerializer.Deserialize<WeatherForecast>(response.Result);
-    Assert.Equal("Seattle", result.Location);
-    Assert.Equal(3, result.DailyForecasts.Count);
-}
-
-[Fact]
-public async Task WeatherTool_InvalidLocation_ThrowsToolExecutionException()
-{
-    // Arrange
-    var mockWeatherService = new Mock<IWeatherService>();
-    mockWeatherService
-        .Setup(s => s.GetForecastAsync("InvalidLocation", It.IsAny<int>()))
-        .ThrowsAsync(new LocationNotFoundException("Location not found"));
-    
-    var tool = new WeatherForecastTool(mockWeatherService.Object);
-    
-    var request = new ToolRequest(
-        toolName: "weatherForecast",
-        parameters: JsonSerializer.SerializeToElement(new { 
-            location = "InvalidLocation", 
-            days = 3 
-        })
-    );
-    
-    // Act & Assert
-    var exception = await Assert.ThrowsAsync<ToolExecutionException>(
-        () => tool.ExecuteAsync(request)
-    );
-    
-    Assert.Contains("Location not found", exception.Message);
-}
-```
-
-#### 2. Testiranje validacije sheme
-
-Testirajte da su sheme važeće i pravilno provjeravaju ograničenja:
-
-```java
-@Test
-public void testSchemaValidation() {
-    // Kreiraj instancu alata
-    SearchTool searchTool = new SearchTool();
-    
-    // Dohvati shemu
-    Object schema = searchTool.getSchema();
-    
-    // Pretvori shemu u JSON za validaciju
-    String schemaJson = objectMapper.writeValueAsString(schema);
-    
-    // Validiraj da je shema važeći JSONSchema
-    JsonSchemaFactory factory = JsonSchemaFactory.byDefault();
-    JsonSchema jsonSchema = factory.getJsonSchema(schemaJson);
-    
-    // Testiraj važeće parametre
-    JsonNode validParams = objectMapper.createObjectNode()
-        .put("query", "test query")
-        .put("limit", 5);
-        
-    ProcessingReport validReport = jsonSchema.validate(validParams);
-    assertTrue(validReport.isSuccess());
-    
-    // Testiraj nedostajući obavezni parametar
-    JsonNode missingRequired = objectMapper.createObjectNode()
-        .put("limit", 5);
-        
-    ProcessingReport missingReport = jsonSchema.validate(missingRequired);
-    assertFalse(missingReport.isSuccess());
-    
-    // Testiraj nevažeći tip parametra
-    JsonNode invalidType = objectMapper.createObjectNode()
-        .put("query", "test")
-        .put("limit", "not-a-number");
-        
-    ProcessingReport invalidReport = jsonSchema.validate(invalidType);
-    assertFalse(invalidReport.isSuccess());
-}
-```
-
-#### 3. Testovi rukovanja greškama
-
-Kreirajte specifične testove za uvjete grešaka:
-
-```python
-@pytest.mark.asyncio
-async def test_api_tool_handles_timeout():
-    # Posloži
-    tool = ApiTool(timeout=0.1)  # Vrlo kratki vremenski limit
-    
-    # Simuliraj zahtjev koji će istek vremena
-    with aioresponses() as mocked:
-        mocked.get(
-            "https://api.example.com/data",
-            callback=lambda *args, **kwargs: asyncio.sleep(0.5)  # Dulje od vremenskog limita
-        )
-        
-        request = ToolRequest(
-            tool_name="apiTool",
-            parameters={"url": "https://api.example.com/data"}
-        )
-        
-        # Izvrši i potvrdi
-        with pytest.raises(ToolExecutionException) as exc_info:
-            await tool.execute_async(request)
-        
-        # Provjeri poruku iznimke
-        assert "timed out" in str(exc_info.value).lower()
-
-@pytest.mark.asyncio
-async def test_api_tool_handles_rate_limiting():
-    # Posloži
-    tool = ApiTool()
-    
-    # Simuliraj odgovor sa ograničenjem brzine
-    with aioresponses() as mocked:
-        mocked.get(
-            "https://api.example.com/data",
-            status=429,
-            headers={"Retry-After": "2"},
-            body=json.dumps({"error": "Rate limit exceeded"})
-        )
-        
-        request = ToolRequest(
-            tool_name="apiTool",
-            parameters={"url": "https://api.example.com/data"}
-        )
-        
-        # Izvrši i potvrdi
-        with pytest.raises(ToolExecutionException) as exc_info:
-            await tool.execute_async(request)
-        
-        # Provjeri sadrži li iznimka informacije o ograničenju brzine
-        error_msg = str(exc_info.value).lower()
-        assert "rate limit" in error_msg
-        assert "try again" in error_msg
-```
-
-### Integracijsko testiranje
-
-#### 1. Testiranje lanca alata
-
-Testirajte alate radeći zajedno u očekivanim kombinacijama:
-
-```csharp
-[Fact]
-public async Task DataProcessingWorkflow_CompletesSuccessfully()
-{
-    // Arrange
-    var dataFetchTool = new DataFetchTool(mockDataService.Object);
-    var analysisTools = new DataAnalysisTool(mockAnalysisService.Object);
-    var visualizationTool = new DataVisualizationTool(mockVisualizationService.Object);
-    
-    var toolRegistry = new ToolRegistry();
-    toolRegistry.RegisterTool(dataFetchTool);
-    toolRegistry.RegisterTool(analysisTools);
-    toolRegistry.RegisterTool(visualizationTool);
-    
-    var workflowExecutor = new WorkflowExecutor(toolRegistry);
-    
-    // Act
-    var result = await workflowExecutor.ExecuteWorkflowAsync(new[] {
-        new ToolCall("dataFetch", new { source = "sales2023" }),
-        new ToolCall("dataAnalysis", ctx => new { 
-            data = ctx.GetResult("dataFetch"),
-            analysis = "trend" 
-        }),
-        new ToolCall("dataVisualize", ctx => new {
-            analysisResult = ctx.GetResult("dataAnalysis"),
-            type = "line-chart"
-        })
-    });
-    
-    // Assert
-    Assert.NotNull(result);
-    Assert.True(result.Success);
-    Assert.NotNull(result.GetResult("dataVisualize"));
-    Assert.Contains("chartUrl", result.GetResult("dataVisualize").ToString());
-}
-```
-
-#### 2. Testiranje MCP servera
-
-Testirajte MCP server s potpunom registracijom i izvršenjem alata:
-
-```java
-@SpringBootTest
-@AutoConfigureMockMvc
-public class McpServerIntegrationTest {
-    
-    @Autowired
-    private MockMvc mockMvc;
-    
-    @Autowired
-    private ObjectMapper objectMapper;
-    
-    @Test
-    public void testToolDiscovery() throws Exception {
-        // Testiraj odredišnu točku za otkrivanje
-        mockMvc.perform(get("/mcp/tools"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.tools").isArray())
-            .andExpect(jsonPath("$.tools[*].name").value(hasItems(
-                "weatherForecast", "calculator", "documentSearch"
-            )));
-    }
-    
-    @Test
-    public void testToolExecution() throws Exception {
-        // Kreiraj zahtjev za alat
-        Map<String, Object> request = new HashMap<>();
-        request.put("toolName", "calculator");
-        
-        Map<String, Object> parameters = new HashMap<>();
-        parameters.put("operation", "add");
-        parameters.put("a", 5);
-        parameters.put("b", 7);
-        request.put("parameters", parameters);
-        
-        // Pošalji zahtjev i provjeri odgovor
-        mockMvc.perform(post("/mcp/execute")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(request)))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.result.value").value(12));
-    }
-    
-    @Test
-    public void testToolValidation() throws Exception {
-        // Kreiraj nevažeći zahtjev za alat
-        Map<String, Object> request = new HashMap<>();
-        request.put("toolName", "calculator");
-        
-        Map<String, Object> parameters = new HashMap<>();
-        parameters.put("operation", "divide");
-        parameters.put("a", 10);
-        // Nedostaje parametar "b"
-        request.put("parameters", parameters);
-        
-        // Pošalji zahtjev i provjeri odgovor s greškom
-        mockMvc.perform(post("/mcp/execute")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(objectMapper.writeValueAsString(request)))
-            .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.error").exists());
-    }
-}
-```
-
-#### 3. End-to-end testiranje
-
-Testirajte kompletne tijekove rada od model prompta do izvršenja alata:
-
-```python
-@pytest.mark.asyncio
-async def test_model_interaction_with_tool():
-    # Postavi - Postavi MCP klijent i lažni model
-    mcp_client = McpClient(server_url="http://localhost:5000")
-    
-    # Lažni odgovori modela
-    mock_model = MockLanguageModel([
-        MockResponse(
-            "What's the weather in Seattle?",
-            tool_calls=[{
-                "tool_name": "weatherForecast",
-                "parameters": {"location": "Seattle", "days": 3}
-            }]
-        ),
-        MockResponse(
-            "Here's the weather forecast for Seattle:\n- Today: 65°F, Partly Cloudy\n- Tomorrow: 68°F, Sunny\n- Day after: 62°F, Rain",
-            tool_calls=[]
-        )
-    ])
-    
-    # Lažni odgovor vremenskog alata
-    with aioresponses() as mocked:
-        mocked.post(
-            "http://localhost:5000/mcp/execute",
-            payload={
-                "result": {
-                    "location": "Seattle",
-                    "forecast": [
-                        {"date": "2023-06-01", "temperature": 65, "conditions": "Partly Cloudy"},
-                        {"date": "2023-06-02", "temperature": 68, "conditions": "Sunny"},
-                        {"date": "2023-06-03", "temperature": 62, "conditions": "Rain"}
-                    ]
-                }
-            }
-        )
-        
-        # Izvrši
-        response = await mcp_client.send_prompt(
-            "What's the weather in Seattle?",
-            model=mock_model,
-            allowed_tools=["weatherForecast"]
-        )
-        
-        # Potvrdi
-        assert "Seattle" in response.generated_text
-        assert "65" in response.generated_text
-        assert "Sunny" in response.generated_text
-        assert "Rain" in response.generated_text
-        assert len(response.tool_calls) == 1
-        assert response.tool_calls[0].tool_name == "weatherForecast"
-```
-
-### Testiranje performansi
-
-#### 1. Test opterećenja
-
-Testirajte koliko paralelnih zahtjeva vaš MCP server može podnijeti:
-
-```csharp
-[Fact]
-public async Task McpServer_HandlesHighConcurrency()
-{
-    // Arrange
-    var server = new McpServer(
-        name: "TestServer",
-        version: "1.0",
-        maxConcurrentRequests: 100
-    );
-    
-    server.RegisterTool(new FastExecutingTool());
-    await server.StartAsync();
-    
-    var client = new McpClient("http://localhost:5000");
-    
-    // Act
-    var tasks = new List<Task<McpResponse>>();
-    for (int i = 0; i < 1000; i++)
-    {
-        tasks.Add(client.ExecuteToolAsync("fastTool", new { iteration = i }));
-    }
-    
-    var results = await Task.WhenAll(tasks);
-    
-    // Assert
-    Assert.Equal(1000, results.Length);
-    Assert.All(results, r => Assert.NotNull(r));
-}
-```
-
-#### 2. Testiranje opterećenja sustava
-
-Testirajte sustav pod ekstremnim opterećenjem:
-
-```java
-@Test
-public void testServerUnderStress() {
-    int maxUsers = 1000;
-    int rampUpTimeSeconds = 60;
-    int testDurationSeconds = 300;
-    
-    // Postavite JMeter za stresno testiranje
-    StandardJMeterEngine jmeter = new StandardJMeterEngine();
-    
-    // Konfigurirajte JMeter plan testa
-    HashTree testPlanTree = new HashTree();
-    
-    // Kreirajte plan testa, thread grupu, uzorkivače, itd.
-    TestPlan testPlan = new TestPlan("MCP Server Stress Test");
-    testPlanTree.add(testPlan);
-    
-    ThreadGroup threadGroup = new ThreadGroup();
-    threadGroup.setNumThreads(maxUsers);
-    threadGroup.setRampUp(rampUpTimeSeconds);
-    threadGroup.setScheduler(true);
-    threadGroup.setDuration(testDurationSeconds);
-    
-    testPlanTree.add(threadGroup);
-    
-    // Dodajte HTTP uzorkivač za izvođenje alata
-    HTTPSampler toolExecutionSampler = new HTTPSampler();
-    toolExecutionSampler.setDomain("localhost");
-    toolExecutionSampler.setPort(5000);
-    toolExecutionSampler.setPath("/mcp/execute");
-    toolExecutionSampler.setMethod("POST");
-    toolExecutionSampler.addArgument("toolName", "calculator");
-    toolExecutionSampler.addArgument("parameters", "{\"operation\":\"add\",\"a\":5,\"b\":7}");
-    
-    threadGroup.add(toolExecutionSampler);
-    
-    // Dodajte slušatelje
-    SummaryReport summaryReport = new SummaryReport();
-    threadGroup.add(summaryReport);
-    
-    // Pokrenite test
-    jmeter.configure(testPlanTree);
-    jmeter.run();
-    
-    // Provjerite rezultate
-    assertEquals(0, summaryReport.getErrorCount());
-    assertTrue(summaryReport.getAverage() < 200); // Prosječno vrijeme odziva < 200ms
-    assertTrue(summaryReport.getPercentile(90.0) < 500); // 90. percentil < 500ms
-}
-```
-
-#### 3. Praćenje i profiliranje
-
-Postavite nadzor za dugoročne analize performansi:
-
-```python
-# Konfigurirajte nadzor za MCP server
-def configure_monitoring(server):
-    # Postavite Prometheus metrike
-    prometheus_metrics = {
-        "request_count": Counter("mcp_requests_total", "Total MCP requests"),
-        "request_latency": Histogram(
-            "mcp_request_duration_seconds", 
-            "Request duration in seconds",
-            buckets=[0.01, 0.05, 0.1, 0.5, 1.0, 2.5, 5.0, 10.0]
-        ),
-        "tool_execution_count": Counter(
-            "mcp_tool_executions_total", 
-            "Tool execution count",
-            labelnames=["tool_name"]
-        ),
-        "tool_execution_latency": Histogram(
-            "mcp_tool_duration_seconds", 
-            "Tool execution duration in seconds",
-            labelnames=["tool_name"],
-            buckets=[0.01, 0.05, 0.1, 0.5, 1.0, 2.5, 5.0, 10.0]
-        ),
-        "tool_errors": Counter(
-            "mcp_tool_errors_total",
-            "Tool execution errors",
-            labelnames=["tool_name", "error_type"]
-        )
-    }
-    
-    # Dodajte middleware za mjerenje vremena i bilježenje metrika
-    server.add_middleware(PrometheusMiddleware(prometheus_metrics))
-    
-    # Izložite endpoint za metrike
-    @server.router.get("/metrics")
-    async def metrics():
-        return generate_latest()
-    
-    return server
-```
-
-## Obrasci dizajna MCP tijekova rada
-
-Dobro dizajnirani MCP tijekovi rada poboljšavaju učinkovitost, pouzdanost i održivost. Evo ključnih obrazaca koje treba slijediti:
-
-### 1. Obrazac lanca alata
-
-Povežite više alata u slijed gdje izlaz jednog alata postaje ulaz za sljedeći:
-
-```python
-# Implementacija Python lanca alata
-class ChainWorkflow:
-    def __init__(self, tools_chain):
-        self.tools_chain = tools_chain  # Popis naziva alata za izvođenje u nizu
-    
-    async def execute(self, mcp_client, initial_input):
-        current_result = initial_input
-        all_results = {"input": initial_input}
-        
-        for tool_name in self.tools_chain:
-            # Izvrši svaki alat u lancu, prosljeđujući prethodni rezultat
-            response = await mcp_client.execute_tool(tool_name, current_result)
-            
-            # Spremi rezultat i koristi ga kao ulaz za sljedeći alat
-            all_results[tool_name] = response.result
-            current_result = response.result
-        
-        return {
-            "final_result": current_result,
-            "all_results": all_results
-        }
-
-# Primjer uporabe
-data_processing_chain = ChainWorkflow([
-    "dataFetch",
-    "dataCleaner",
-    "dataAnalyzer",
-    "dataVisualizer"
-])
-
-result = await data_processing_chain.execute(
-    mcp_client,
-    {"source": "sales_database", "table": "transactions"}
-)
-```
-
-### 2. Obrazac dispečera
-
-Koristite središnji alat koji šalje pozive specijaliziranim alatima na temelju ulaza:
-
-```csharp
-public class ContentDispatcherTool : IMcpTool
-{
-    private readonly IMcpClient _mcpClient;
-    
-    public ContentDispatcherTool(IMcpClient mcpClient)
-    {
-        _mcpClient = mcpClient;
-    }
-    
-    public string Name => "contentProcessor";
-    public string Description => "Processes content of various types";
-    
-    public object GetSchema()
-    {
-        return new {
-            type = "object",
-            properties = new {
-                content = new { type = "string" },
-                contentType = new { 
-                    type = "string",
-                    enum = new[] { "text", "html", "markdown", "csv", "code" }
-                },
-                operation = new { 
-                    type = "string",
-                    enum = new[] { "summarize", "analyze", "extract", "convert" }
-                }
-            },
-            required = new[] { "content", "contentType", "operation" }
-        };
-    }
-    
-    public async Task<ToolResponse> ExecuteAsync(ToolRequest request)
-    {
-        var content = request.Parameters.GetProperty("content").GetString();
-        var contentType = request.Parameters.GetProperty("contentType").GetString();
-        var operation = request.Parameters.GetProperty("operation").GetString();
-        
-        // Determine which specialized tool to use
-        string targetTool = DetermineTargetTool(contentType, operation);
-        
-        // Forward to the specialized tool
-        var specializedResponse = await _mcpClient.ExecuteToolAsync(
-            targetTool,
-            new { content, options = GetOptionsForTool(targetTool, operation) }
-        );
-        
-        return new ToolResponse { Result = specializedResponse.Result };
-    }
-    
-    private string DetermineTargetTool(string contentType, string operation)
-    {
-        return (contentType, operation) switch
-        {
-            ("text", "summarize") => "textSummarizer",
-            ("text", "analyze") => "textAnalyzer",
-            ("html", _) => "htmlProcessor",
-            ("markdown", _) => "markdownProcessor",
-            ("csv", _) => "csvProcessor",
-            ("code", _) => "codeAnalyzer",
-            _ => throw new ToolExecutionException($"No tool available for {contentType}/{operation}")
-        };
-    }
-    
-    private object GetOptionsForTool(string toolName, string operation)
-    {
-        // Return appropriate options for each specialized tool
-        return toolName switch
-        {
-            "textSummarizer" => new { length = "medium" },
-            "htmlProcessor" => new { cleanUp = true, operation },
-            // Options for other tools...
-            _ => new { }
-        };
-    }
-}
-```
-
-### 3. Obrazac paralelnog procesiranja
-
-Izvršavajte višestruke alate istovremeno za učinkovitost:
-
-```java
-public class ParallelDataProcessingWorkflow {
-    private final McpClient mcpClient;
-    
-    public ParallelDataProcessingWorkflow(McpClient mcpClient) {
-        this.mcpClient = mcpClient;
-    }
-    
-    public WorkflowResult execute(String datasetId) {
-        // Korak 1: Dohvati metapodatke skupa podataka (sinkrono)
-        ToolResponse metadataResponse = mcpClient.executeTool("datasetMetadata", 
-            Map.of("datasetId", datasetId));
-        
-        // Korak 2: Pokreni više analiza paralelno
-        CompletableFuture<ToolResponse> statisticalAnalysis = CompletableFuture.supplyAsync(() ->
-            mcpClient.executeTool("statisticalAnalysis", Map.of(
-                "datasetId", datasetId,
-                "type", "comprehensive"
-            ))
-        );
-        
-        CompletableFuture<ToolResponse> correlationAnalysis = CompletableFuture.supplyAsync(() ->
-            mcpClient.executeTool("correlationAnalysis", Map.of(
-                "datasetId", datasetId,
-                "method", "pearson"
-            ))
-        );
-        
-        CompletableFuture<ToolResponse> outlierDetection = CompletableFuture.supplyAsync(() ->
-            mcpClient.executeTool("outlierDetection", Map.of(
-                "datasetId", datasetId,
-                "sensitivity", "medium"
-            ))
-        );
-        
-        // Pričekaj da se svi paralelni zadaci dovrše
-        CompletableFuture<Void> allAnalyses = CompletableFuture.allOf(
-            statisticalAnalysis, correlationAnalysis, outlierDetection
-        );
-        
-        allAnalyses.join();  // Pričekaj dovršetak
-        
-        // Korak 3: Kombiniraj rezultate
-        Map<String, Object> combinedResults = new HashMap<>();
-        combinedResults.put("metadata", metadataResponse.getResult());
-        combinedResults.put("statistics", statisticalAnalysis.join().getResult());
-        combinedResults.put("correlations", correlationAnalysis.join().getResult());
-        combinedResults.put("outliers", outlierDetection.join().getResult());
-        
-        // Korak 4: Generiraj sažetak izvještaja
-        ToolResponse summaryResponse = mcpClient.executeTool("reportGenerator", 
-            Map.of("analysisResults", combinedResults));
-        
-        // Vrati potpuni rezultat tijeka rada
-        WorkflowResult result = new WorkflowResult();
-        result.setDatasetId(datasetId);
-        result.setAnalysisResults(combinedResults);
-        result.setSummaryReport(summaryResponse.getResult());
-        
-        return result;
-    }
-}
-```
-
-### 4. Obrazac oporavka od grešaka
-
-Implementirajte elegantne povrate za neuspjehe alata:
-
-```python
-class ResilientWorkflow:
-    def __init__(self, mcp_client):
-        self.client = mcp_client
-    
-    async def execute_with_fallback(self, primary_tool, fallback_tool, parameters):
-        try:
-            # Prvo pokušajte s primarnim alatom
-            response = await self.client.execute_tool(primary_tool, parameters)
-            return {
-                "result": response.result,
-                "source": "primary",
-                "tool": primary_tool
-            }
-        except ToolExecutionException as e:
-            # Zabilježite neuspjeh
-            logging.warning(f"Primary tool '{primary_tool}' failed: {str(e)}")
-            
-            # Pređite na sekundarni alat
-            try:
-                # Možda će trebati transformirati parametre za rezervni alat
-                fallback_params = self._adapt_parameters(parameters, primary_tool, fallback_tool)
-                
-                response = await self.client.execute_tool(fallback_tool, fallback_params)
-                return {
-                    "result": response.result,
-                    "source": "fallback",
-                    "tool": fallback_tool,
-                    "primaryError": str(e)
-                }
-            except ToolExecutionException as fallback_error:
-                # Oba alata nisu uspjela
-                logging.error(f"Both primary and fallback tools failed. Fallback error: {str(fallback_error)}")
-                raise WorkflowExecutionException(
-                    f"Workflow failed: primary error: {str(e)}; fallback error: {str(fallback_error)}"
-                )
-    
-    def _adapt_parameters(self, params, from_tool, to_tool):
-        """Adapt parameters between different tools if needed"""
-        # Ova implementacija ovisila bi o specifičnim alatima
-        # Za ovaj primjer, samo ćemo vratiti izvornike parametre
-        return params
-
-# Primjer korištenja
-async def get_weather(workflow, location):
-    return await workflow.execute_with_fallback(
-        "premiumWeatherService",  # Primarni (plaćeni) vremenski API
-        "basicWeatherService",    # Rezervni (besplatni) vremenski API
-        {"location": location}
-    )
-```
-
-### 5. Obrazac kompozicije tijeka rada
-
-Gradite složene tijekove rada komponiranjem jednostavnijih:
-
-```csharp
-public class CompositeWorkflow : IWorkflow
-{
-    private readonly List<IWorkflow> _workflows;
-    
-    public CompositeWorkflow(IEnumerable<IWorkflow> workflows)
-    {
-        _workflows = new List<IWorkflow>(workflows);
-    }
-    
-    public async Task<WorkflowResult> ExecuteAsync(WorkflowContext context)
-    {
-        var results = new Dictionary<string, object>();
-        
-        foreach (var workflow in _workflows)
-        {
-            var workflowResult = await workflow.ExecuteAsync(context);
-            
-            // Store each workflow's result
-            results[workflow.Name] = workflowResult;
-            
-            // Update context with the result for the next workflow
-            context = context.WithResult(workflow.Name, workflowResult);
-        }
-        
-        return new WorkflowResult(results);
-    }
-    
-    public string Name => "CompositeWorkflow";
-    public string Description => "Executes multiple workflows in sequence";
-}
-
-// Example usage
-var documentWorkflow = new CompositeWorkflow(new IWorkflow[] {
-    new DocumentFetchWorkflow(),
-    new DocumentProcessingWorkflow(),
-    new InsightGenerationWorkflow(),
-    new ReportGenerationWorkflow()
-});
-
-var result = await documentWorkflow.ExecuteAsync(new WorkflowContext {
-    Parameters = new { documentId = "12345" }
-});
-```
-
-# Testiranje MCP servera: Najbolje prakse i savjeti
-
-## Pregled
-
-Testiranje je ključan aspekt razvoja pouzdanih, visokokvalitetnih MCP servera. Ovaj vodič pruža sveobuhvatne najbolje prakse i savjete za testiranje vaših MCP servera tijekom cijelog razvojnog ciklusa, od jediničnih testova do integracijskih testova i end-to-end validacije.
-
-## Zašto je testiranje važno za MCP servere
-
-MCP serveri služe kao ključni middleware između AI modela i klijentskih aplikacija. Temeljito testiranje osigurava:
-
-- Pouzdanost u produkcijskim okruženjima
-- Točno rukovanje zahtjevima i odgovorima
-- Pravilnu implementaciju MCP specifikacija
-- Otpornost na kvarove i rubne slučajeve
-- Dosljedne performanse pod različitim opterećenjima
-
-## Jedinično testiranje za MCP servere
-
-### Jedinično testiranje (temelj)
-
-Jedinični testovi provjeravaju pojedinačne komponente vašeg MCP servera izolirano.
-
-#### Što testirati
-
-1. **Rukovatelji resursima**: Testirajte logiku svakog rukovatelja resursa neovisno
-2. **Implementacije alata**: Provjerite ponašanje alata s različitim unosima
-3. **Predlošci za prompt**: Osigurajte da se predlošci pravilno prikazuju
-4. **Validacija sheme**: Testirajte logiku validacije parametara
-5. **Rukovanje greškama**: Provjerite odgovore na greške za nevažeće unose
-
-#### Najbolje prakse za jedinično testiranje
-
-```csharp
-// Example unit test for a calculator tool in C#
-[Fact]
-public async Task CalculatorTool_Add_ReturnsCorrectSum()
-{
-    // Arrange
-    var calculator = new CalculatorTool();
-    var parameters = new Dictionary<string, object>
-    {
-        ["operation"] = "add",
-        ["a"] = 5,
-        ["b"] = 7
-    };
-    
-    // Act
-    var response = await calculator.ExecuteAsync(parameters);
-    var result = JsonSerializer.Deserialize<CalculationResult>(response.Content[0].ToString());
-    
-    // Assert
-    Assert.Equal(12, result.Value);
-}
-```
-
-```python
-# Primjer jediničnog testa za alat kalkulator u Pythonu
-def test_calculator_tool_add():
-    # Priprema
-    calculator = CalculatorTool()
-    parameters = {
-        "operation": "add",
-        "a": 5,
-        "b": 7
-    }
-    
-    # Izvršavanje
-    response = calculator.execute(parameters)
-    result = json.loads(response.content[0].text)
-    
-    # Provjera
-    assert result["value"] == 12
-```
-
-### Integracijsko testiranje (srednji sloj)
-
-Integracijski testovi provjeravaju interakcije između komponenti vašeg MCP servera.
-
-#### Što testirati
-
-1. **Pokretanje servera**: Testirajte pokretanje servera s različitim konfiguracijama
-2. **Registracija ruta**: Provjerite jesu li svi krajnji točke pravilno registrirane
-3. **Obrada zahtjeva**: Testirajte puni ciklus zahtjev-odgovor
-4. **Propagacija grešaka**: Osigurajte pravilno rukovanje greškama među komponentama
-5. **Autentikacija i autorizacija**: Testirajte sigurnosne mehanizme
-
-#### Najbolje prakse za integracijsko testiranje
-
-```csharp
-// Example integration test for MCP server in C#
-[Fact]
-public async Task Server_ProcessToolRequest_ReturnsValidResponse()
-{
-    // Arrange
-    var server = new McpServer();
-    server.RegisterTool(new CalculatorTool());
-    await server.StartAsync();
-    
-    var request = new McpRequest
-    {
-        Tool = "calculator",
-        Parameters = new Dictionary<string, object>
-        {
-            ["operation"] = "multiply",
-            ["a"] = 6,
-            ["b"] = 7
-        }
-    };
-    
-    // Act
-    var response = await server.ProcessRequestAsync(request);
-    
-    // Assert
-    Assert.NotNull(response);
-    Assert.Equal(McpStatusCodes.Success, response.StatusCode);
-    // Additional assertions for response content
-    
-    // Cleanup
-    await server.StopAsync();
-}
-```
-
-### End-to-End testiranje (gornji sloj)
-
-End-to-end testovi provjeravaju kompletno ponašanje sustava od klijenta do servera.
-
-#### Što testirati
-
-1. **Komunikacija klijent-server**: Testirajte kompletne cikluse zahtjev-odgovor
-2. **Pravi klijentski SDK-ovi**: Testirajte s stvarnim implementacijama klijenata
-3. **Performanse pod opterećenjem**: Provjerite ponašanje kod višestrukih istodobnih zahtjeva
-4. **Oporavak od grešaka**: Testirajte oporavak sustava od kvarova
-
-5. **Dugotrajne operacije**: Provjerite rukovanje streamingom i dugotrajnim operacijama
-
-#### Najbolje prakse za E2E testiranje
-
-```typescript
-// Primjer E2E testa s klijentom u TypeScriptu
-describe('MCP Server E2E Tests', () => {
-  let client: McpClient;
-  
-  beforeAll(async () => {
-    // Pokreni server u testnom okruženju
-    await startTestServer();
-    client = new McpClient('http://localhost:5000');
-  });
-  
-  afterAll(async () => {
-    await stopTestServer();
-  });
-  
-  test('Client can invoke calculator tool and get correct result', async () => {
-    // Izvrši
-    const response = await client.invokeToolAsync('calculator', {
-      operation: 'divide',
-      a: 20,
-      b: 4
-    });
-    
-    // Provjeri
-    expect(response.statusCode).toBe(200);
-    expect(response.content[0].text).toContain('5');
-  });
-});
-```
-
-## Strategije mockiranja za MCP testiranje
-
-Mockiranje je ključno za izoliranje komponenti tijekom testiranja.
-
-### Komponente za mockiranje
-
-1. **Vanjski AI modeli**: Mockirajte odgovore modela za predvidljivo testiranje
-2. **Vanjske usluge**: Mockirajte API ovisnosti (baze podataka, usluge trećih strana)
-3. **Usluge autentifikacije**: Mockirajte pružatelje identiteta
-4. **Pružatelji resursa**: Mockirajte skupe upravitelje resursa
-
-### Primjer: Mockiranje odgovora AI modela
-
-```csharp
-// C# example with Moq
-var mockModel = new Mock<ILanguageModel>();
-mockModel
-    .Setup(m => m.GenerateResponseAsync(
-        It.IsAny<string>(),
-        It.IsAny<McpRequestContext>()))
-    .ReturnsAsync(new ModelResponse { 
-        Text = "Mocked model response",
-        FinishReason = FinishReason.Completed
-    });
-
-var server = new McpServer(modelClient: mockModel.Object);
-```
-
-```python
-# Python primjer sa unittest.mock
-@patch('mcp_server.models.OpenAIModel')
-def test_with_mock_model(mock_model):
-    # Konfiguriraj mock
-    mock_model.return_value.generate_response.return_value = {
-        "text": "Mocked model response",
-        "finish_reason": "completed"
-    }
-    
-    # Koristi mock u testu
-    server = McpServer(model_client=mock_model)
-    # Nastavi s testom
-```
-
-## Testiranje performansi
-
-Testiranje performansi je ključno za produkcijske MCP servere.
-
-### Što mjeriti
-
-1. **Latencija**: Vrijeme odziva na zahtjeve
-2. **Propusnost**: Broj obrađenih zahtjeva u sekundi
-3. **Korištenje resursa**: CPU, memorija, mreža
-4. **Rukovanje istovremenim zahtjevima**: Ponašanje pod paralelnim zahtjevima
-5. **Karakteristike skaliranja**: Performanse kako se opterećenje povećava
-
-### Alati za testiranje performansi
-
-- **k6**: Open-source alat za testiranje opterećenja
-- **JMeter**: Sveobuhvatno testiranje performansi
-- **Locust**: Alat za testiranje opterećenja baziran na Pythonu
-- **Azure Load Testing**: Cloud-based testiranje performansi
-
-### Primjer: Osnovni test opterećenja s k6
-
-```javascript
-// k6 skripta za testiranje opterećenja MCP servera
-import http from 'k6/http';
-import { check, sleep } from 'k6';
-
-export const options = {
-  vus: 10,  // 10 virtualnih korisnika
-  duration: '30s',
-};
-
-export default function () {
-  const payload = JSON.stringify({
-    tool: 'calculator',
-    parameters: {
-      operation: 'add',
-      a: Math.floor(Math.random() * 100),
-      b: Math.floor(Math.random() * 100)
-    }
-  });
-
-  const params = {
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': 'Bearer test-token'
-    },
-  };
-
-  const res = http.post('http://localhost:5000/api/tools/invoke', payload, params);
-  
-  check(res, {
-    'status is 200': (r) => r.status === 200,
-    'response time < 500ms': (r) => r.timings.duration < 500,
-  });
-  
-  sleep(1);
-}
-```
-
-## Automatizacija testova za MCP servere
-
-Automatizacija testova osigurava dosljednu kvalitetu i brže povratne informacije.
-
-### Integracija CI/CD
-
-1. **Pokretanje unit testova na pull requestovima**: Osigurajte da promjene koda ne kvare postojeću funkcionalnost
-2. **Integracijski testovi u stagingu**: Pokrenite integracijske testove u predprodukcijskim okruženjima
-3. **Baze za usporedbu performansi**: Održavajte performanse kao mjere za otkrivanje regresija
-4. **Sigurnosni skenovi**: Automatizirajte sigurnosna testiranja kao dio pipelinea
-
-### Primjer CI pipelinea (GitHub Actions)
-
-```yaml
-name: MCP Server Tests
-
-on:
-  push:
-    branches: [ main ]
-  pull_request:
-    branches: [ main ]
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    
-    steps:
-    - uses: actions/checkout@v2
-    
-    - name: Set up Runtime
-      uses: actions/setup-dotnet@v1
-      with:
-        dotnet-version: '8.0.x'
-    
-    - name: Restore dependencies
-      run: dotnet restore
-    
-    - name: Build
-      run: dotnet build --no-restore
-    
-    - name: Unit Tests
-      run: dotnet test --no-build --filter Category=Unit
-    
-    - name: Integration Tests
-      run: dotnet test --no-build --filter Category=Integration
-      
-    - name: Performance Tests
-      run: dotnet run --project tests/PerformanceTests/PerformanceTests.csproj
-```
-
-## Testiranje u skladu sa MCP specifikacijom
-
-Provjerite da vaš server ispravno implementira MCP specifikaciju.
-
-### Ključna područja usklađenosti
-
-1. **API krajnje točke**: Testirajte potrebne krajnje točke (/resources, /tools, itd.)
-2. **Format zahtjeva/odgovora**: Provjerite usklađenost sa shemom
-3. **Kodovi pogrešaka**: Provjerite ispravne statusne kodove za različite scenarije
-4. **Vrste sadržaja**: Testirajte rukovanje različitim vrstama sadržaja
-5. **Tok autentifikacije**: Provjerite spec-kompatibilne mehanizme autentifikacije
-
-### Paket testova za usklađenost
-
-```csharp
-[Fact]
-public async Task Server_ResourceEndpoint_ReturnsCorrectSchema()
-{
-    // Arrange
-    var client = new HttpClient();
-    client.DefaultRequestHeaders.Add("Authorization", "Bearer test-token");
-    
-    // Act
-    var response = await client.GetAsync("http://localhost:5000/api/resources");
-    var content = await response.Content.ReadAsStringAsync();
-    var resources = JsonSerializer.Deserialize<ResourceList>(content);
-    
-    // Assert
-    Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    Assert.NotNull(resources);
-    Assert.All(resources.Resources, resource => 
-    {
-        Assert.NotNull(resource.Id);
-        Assert.NotNull(resource.Type);
-        // Additional schema validation
-    });
-}
-```
-
-## Top 10 savjeta za učinkovito testiranje MCP servera
-
-1. **Testirajte definicije alata zasebno**: Provjerite definicije shema neovisno o logici alata
-2. **Koristite parametarske testove**: Testirajte alate s raznovrsnim unosima, uključujući rubne slučajeve
-3. **Provjerite odgovore s greškama**: Osigurajte pravilno rukovanje svim mogućim greškama
-4. **Testirajte autorizacijsku logiku**: Osigurajte ispravnu kontrolu pristupa za različite korisničke uloge
-5. **Pratite pokrivenost testovima**: Ciljajte visoku pokrivenost kritičnog koda
-6. **Testirajte streaming odgovore**: Provjerite pravilno rukovanje streaming sadržajem
-7. **Simulirajte mrežne probleme**: Testirajte ponašanje u lošim mrežnim uvjetima
-8. **Testirajte limite resursa**: Provjerite ponašanje pri dosezanju kvota ili ograničenja brzine
-9. **Automatizirajte regresijske testove**: Izgradite paket koji se pokreće pri svakoj promjeni koda
-10. **Dokumentirajte testne slučajeve**: Održavajte jasnu dokumentaciju testnih scenarija
-
-## Uobičajene pogreške u testiranju
-
-- **Preveliko oslanjanje na testiranje "happy path"**: Temeljito testirajte slučajeve pogrešaka
-- **Ignoriranje testiranja performansi**: Identificirajte uska grla prije produkcije
-- **Testiranje samo u izolaciji**: Kombinirajte unit, integracijske i E2E testove
-- **Nepotpuna pokrivenost API-ja**: Osigurajte da su testirane sve krajnje točke i značajke
-- **Nedosljedna testna okruženja**: Koristite kontejnere za dosljedna okruženja
-
-## Zaključak
-
-Sveobuhvatna strategija testiranja ključna je za razvoj pouzdanih, visokokvalitetnih MCP servera. Primjenom najboljih praksi i savjeta iz ovog vodiča, možete osigurati da vaše MCP implementacije ispunjavaju najviše standarde kvalitete, pouzdanosti i performansi.
-
-
-## Ključne spoznaje
-
-1. **Dizajn alata**: Slijedite princip jedne odgovornosti, koristite dependency injection i dizajnirajte za kompozabilnost
-2. **Dizajn sheme**: Kreirajte jasne, dobro dokumentirane sheme s odgovarajućim validacijskim ograničenjima
-3. **Rukovanje pogreškama**: Uvedite graciozno rukovanje pogreškama, strukturirane odgovore s greškom i logiku ponovnog pokušaja ovisno o ishodu
-   
-4. **Performanse**: Koristite keširanje, asinkrono procesiranje i ograničavanje resursa
-5. **Sigurnost**: Primijenite temeljitu validaciju unosa, provjere autorizacije i rukovanje osjetljivim podacima
-6. **Testiranje**: Kreirajte sveobuhvatne unit, integracijske i end-to-end testove
-7. **Radni obrasci**: Primijenite ustaljene obrasce poput lanaca, dispatcher-a i paralelnog procesiranja
+### Predmemoriranje i ograničenja resursa
+
+Izmjerite prije predmemoriranja. Primjer dokumenta vraća najviše 20 malih zapisa,
+ne održava predmemoriju rezultata i koristi vremensko ograničenje čekanja na SQLite zaključavanje. To
+vremensko ograničenje **nije** opći rok izvršavanja upita. Tijek rada klijenta
+ograničava vrijeme čekanja; otkazivanje ne jamči da je blokirajući
+rad s bazom podataka odmah zaustavljen.
+
+Za predmemoriju rezultata u produkciji u ključ predmemorije uključite opseg ovlasti, normalizirane
+argumente, verziju sheme i relevantnu verziju podataka.
+Ponovno provjerite ovlasti za pristup predmemoriji, ograničite vrijeme čuvanja i poništite je nakon promjena.
+Nikada nemojte ponovno upotrijebiti predmemorirani rezultat jednog klijenta za drugog.
+
+Savjeti protokola za predmemoriranje predstavljaju zaseban ugovor. Poštujte `ttlMs` i
+`cacheScope` za otkrivanje, popise i resurse; oni ne omogućuju automatski predmemoriranje proizvoljnih
+rezultata alata. Vraćajte popise alata determinističkim redoslijedom.
+
+Ograničite istodobnost, duljinu reda čekanja, veličinu sadržaja, skupove veza i rokove
+za nizvodne sustave. Upotrijebite atomarni ograničivač brzine na odgovarajućoj granici implementacije;
+brojač unutar procesa nije zajednička kvota za više replika.
+
+### Nadzor i testovi opterećenja
+
+Namijenite standardni izlaz `stdout` isključivo MCP porukama. Šaljite dijagnostičke podatke u `stderr`
+i koristite OpenTelemetry za strukturirano praćenje. Nemojte zapisivati tokene, sadržaj dokumenata
+ni neobrađene identifikatore korisnika. Koristite oznake s ograničenom kardinalnošću, poput naziva alata
+i ishoda, umjesto ID-jeva zahtjeva kao oznaka metrika.
+
+Bilježite distribucije latencije (primjerice p50, p95 i p99), propusnost, stopu
+pogrešaka, vrijeme čekanja u redu, memoriju, CPU i zasićenost nizvodnih sustava. Razlikujte pogreške aplikacije
+od pogrešaka prijenosa. Pragove prihvaćanja postavite na temelju navedenog
+radnog opterećenja i cilja usluge, a ne neobjašnjenog prosjeka.
+
+Testirajte opterećenjem stvarni prijenos koristeći valjane MCP zahtjeve i realistične testne podatke.
+Uključite zagrijavanje, postupno povećavanje opterećenja, opterećenje u ustaljenom stanju i razdoblje oporavka. Provjerite ostaju li
+rezultati točni pri istodobnom radu, ograničavanju brzine i ubrizgavanju pogrešaka.
+Generički HTTP test prilagođene `/execute` rute ne dokazuje interoperabilnost MCP-a
+ni kapacitet.
+
+## Implementacije SDK-a s poveznicama na izvorni kod
+
+Uspoređujte registraciju SDK-a i postavljanje prijenosa među jezicima koristeći potpune projekte u [modulu 04](../04-PracticalImplementation/README.md)
+:
+
+- [Poslužitelj za Python](../../../04-PracticalImplementation/samples/python/server.py)
+  i [klijent](../../../04-PracticalImplementation/samples/python/client.py).
+- [Poslužitelj za TypeScript](../../../04-PracticalImplementation/samples/typescript/src/index.ts).
+- [Poslužitelj za JavaScript](../../../04-PracticalImplementation/samples/javascript/index.js).
+- [C# alat](../../../04-PracticalImplementation/samples/csharp/src/Calculator/Tools/CalculatorTool.cs)
+  i [okruženje](../../../04-PracticalImplementation/samples/csharp/src/Calculator/Program.cs).
+- [Aplikacija za Javu](../04-PracticalImplementation/samples/java/containerapp/README.md).
+
+Ti projekti imaju vlastite ovisnosti i zahtjeve za provjeru valjanosti.
+Testovi modula 08 ne izgrađuju te projekte niti potvrđuju njihovu usklađenost. U README-u svakog projekta
+provjerite ciljanu reviziju i postavljanje prije pokretanja.
+
+Lokalni primjer za Python koristi iste stvarne `MCPServer`, `@server.tool()`,
+`Client`i `StdioServerParameters` API-je kao projekt za Python. Ne
+uvodi zamjensko `ITool` sučelje, izmišljene klase odgovora alata ni
+prilagođene REST krajnje točke kao da su API-ji SDK-a za MCP.
 
 ## Vježba
 
-Dizajnirajte MCP alat i radni tijek za sustav obrade dokumenata koji:
+Najprije odgovorite na ova pitanja pomoću postojećih testova:
 
-1. Prima dokumente u više formata (PDF, DOCX, TXT)
-2. Izvlači tekst i ključne informacije iz dokumenata
-3. Klasificira dokumente prema tipu i sadržaju
-4. Generira sažetak svakog dokumenta
+1. Što se događa ako bilo koje obavezno dohvaćanje ne uspije?
+2. Zašto uspješan lokalni test ne dokazuje da je udaljeni korisnik ovlašten?
+3. Ako se izgubi odgovor na stvaranje zahtjeva, je li sigurno ponovno stvoriti zahtjev?
 
-Implementirajte sheme alata, rukovanje pogreškama i radni obrazac koji najbolje odgovara ovom scenariju. Razmotrite kako biste testirali ovu implementaciju.
+Provjerite odgovore: tijek rada ne uspijeva; primjer koristi fiksni demonstracijski
+identitet umjesto udaljene autentikacije; a ishod upisa nije poznat,
+pa ga treba uskladiti prije ponovnog pokušaja.
 
-## Resursi 
+Za neobavezno proširenje prilagodite tijek rada s dokumentima tako da prihvaća TXT, PDF
+i DOCX putem eksplicitnih,
+ovlaštenih referenci na dokumente. Najprije implementirajte jedan format, a zatim dodajte:
 
-1. Pridružite se MCP zajednici na [Microsoft Foundry Discord Community](https://aka.ms/foundrydevs) kako biste bili u tijeku s najnovijim događanjima 
-2. Doprinesite open-source [MCP projektima](https://github.com/modelcontextprotocol)
-3. Primijenite MCP principe u AI inicijativama vaše organizacije
-4. Istražite specijalizirane MCP implementacije za vašu industriju. 
-5. Razmislite o naprednim tečajevima na specifične MCP teme, poput multi-modalne integracije ili integracije enterprise aplikacija.
-6. Eksperimentirajte s izgradnjom vlastitih MCP alata i radnih tijekova koristeći principe naučene kroz [Hands on Lab](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)  
+1. Sheme s ograničenim ulazima, dokumentiranim izlazima i pogreškama za nepodržane formate.
+2. Jedinične testove izdvajanja i klasifikacije s izmišljenim testnim podacima.
+3. Integracijski test SDK-a koji provjerava stvarno otkrivanje i strukturirane rezultate.
+4. Test pogreške kojim se sprječava sažimanje nakon neuspjelog izdvajanja.
+5. Ograničenu paralelnu skupnu obradu s eksplicitnim pravilima za djelomične neuspjehe.
+6. Zaseban dizajn idempotentnosti i usklađivanja prije dodavanja bilo kakvog upisa.
+
+Zabilježite točne naredbe i uočene rezultate. Razlikujte ono što ste testirali od
+onoga što niste testirali. Lokalni testni podaci ne dokazuju produkcijsku
+autentikaciju, performanse ni implementaciju u oblaku.
+
+## Sažetak
+
+Usmjereni alati s ograničenjima i eksplicitnim pogreškama olakšavaju testiranje tijekova rada.
+Zasebno testirajte ponašanje aplikacije, stvarne MCP poruke i kontrole
+okruženja za implementaciju. Ako ishod upisa nije poznat, provjerite odredište prije ponovnog pokušaja.
+
+## Dodatne reference
+
+- [MCP `2026-07-28` specifikacija][spec]
+- [Verzioniranje i kompatibilnost][versioning]
+- [Alati, sheme, rezultati i pogreške][tools]
+- [HTTP koji se može prenositi u toku][http]
+- [Zahtjevi s više kružnih putovanja][mrtr]
+- [Proširenje Tasks](https://modelcontextprotocol.io/extensions/tasks/overview)
+- [Zastarjele značajke][deprecated]
+- [SDK za Python](https://github.com/modelcontextprotocol/python-sdk)
+- [Zajednica razvojnih inženjera za Microsoft Foundry](https://aka.ms/foundrydevs)
 
 ## Što slijedi
 
-Dalje: [Primjeri slučajeva](../09-CaseStudy/README.md)
+Prethodno: [Praktična implementacija](../04-PracticalImplementation/README.md).
+Neobavezno: [Sigurni ponovni pokušaji i pomoćni procesi za pouzdanost][sidecar] dodatno istražuje slučaj
+upisa s nepoznatim ishodom i vraća se na ovu lekciju.
+Sljedeće: [Studije slučaja](../09-CaseStudy/README.md).
+
+[spec]: https://modelcontextprotocol.io/specification/2026-07-28
+[versioning]: https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning
+[changelog]: https://modelcontextprotocol.io/specification/2026-07-28/changelog
+[tools]: https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+[http]: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http
+[mrtr]: https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr
+[auth]: https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization
+[deprecated]: https://modelcontextprotocol.io/specification/2026-07-28/deprecated
+[sqlite]: https://docs.python.org/3.13/library/sqlite3.html#sqlite3-placeholders
+[sidecar]: ./reliability-sidecars/README.md
 
 ---
 

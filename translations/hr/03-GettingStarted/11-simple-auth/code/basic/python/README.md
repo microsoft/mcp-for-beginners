@@ -1,42 +1,94 @@
-# Pokreni primjer
+# Zaštitite MCP krajnju točku
 
-Ovaj primjer pokreće MCP poslužitelj s middlewareom koji provjerava valjanost Authorization zaglavlja.
+Ova se lekcija odnosi na [specifikaciju MCP-a 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Instaliraj ovisnosti
+Povežite lokalni MCP klijent s poslužiteljem zaštićenim tokenom koji izdaje pouzdani izdavatelj.
 
-```bash
-pip install "mcp[cli]" 
+## Što ćete naučiti
+
+Konfigurirati provjeru tokena i razlikovati autentifikaciju od izdavanja tokena.
+
+## Preduvjeti
+
+Koristite CPython **3.13.17**, **mcp==2.3.0**, i **PyJWT==2.15.1**.
+Potreban vam je pouzdani izdavatelj koji može izdati pristupni token za ovaj lokalni resurs.
+Za pojmove JWT, RS256 i JWKS pogledajte [vježbu o JWT-u](../../jwt-lab/python/README.md).
+
+## Postavljanje i pokretanje
+
+Iz ovog direktorija:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-## Pokreni poslužitelj
+Na macOS-u ili Linuxu upotrijebite `source .venv/bin/activate` i
+`[ -e .env ] || cp .env.example .env`. Korak kopiranja čuva postojeću
+`.env` datoteku.
+Postavite `OAUTH_ISSUER` i `OAUTH_JWKS_URL` na svojeg pouzdanog izdavatelja i njegov javni
+URL skupa ključeva, a zatim postavite
+`MCP_RESOURCE=http://127.0.0.1:8000/mcp`.
+Nabavite RS256 pristupni token od tog izdavatelja s publikom/resurs jednak
+vrijednosti `MCP_RESOURCE` i točnim opsegom `mcp:read`. Smjestite ga u `MCP_ACCESS_TOKEN`.
+Za izdavatelja i JWKS izvan lokalnog razvoja koristite HTTPS.
 
-```bash
+```powershell
 python server.py
 ```
 
-pokreni klijent u drugom terminalu
+Pokrenite `python client.py` u drugom terminalu, koristeći isto okruženje.
+Klijent otkriva moderni poslužitelj i poziva `get_time`, koji vraća
+vremensku oznaku s vremenskom zonom UTC. Nikad nemojte pohraniti u sustav za upravljanje verzijama `.env` niti koristiti API ključ pružatelja kao
+MCP pristupni token.
 
-```bash
-python client.py
-```
+## Što ćete naučiti
 
-Trebali biste vidjeti rezultat sličan:
+službenog SDK-a `TokenVerifier` i `AuthSettings` provode autentifikaciju,
+točne opsege i povezivanje s resursom. Ova faza koristi zajednički
+[`JWTVerifier`](../../../../../../../03-GettingStarted/11-simple-auth/solution/python/util.py), koji provjerava potpise RS256
+pomoću JWKS-a, izdavatelja, publike, obaveznih identitetskih zahtjeva i
+isteka. Rješenje zahtijeva `Admin.Write` umjesto `mcp:read`.
+Nema fiksnog tokena ni prilagođenog međuprograma za raščlanjivanje zaglavlja.
 
-```text
-2025-09-30 13:25:54 - mcp_client - INFO - Tool result: meta=None content=[TextContent(type='text', text='{\n  "current_time": "2025-09-30T13:25:54.311900",\n  "timezone": "UTC",\n  "timestamp": 1759238754.3119,\n  "formatted": "2025-09-30 13:25:54"\n}', annotations=None, meta=None)] structuredContent={'current_time': '2025-09-30T13:25:54.311900', 'timezone': 'UTC', 'timestamp': 1759238754.3119, 'formatted': '2025-09-30 13:25:54'} isError=False
-```
+SDK objavljuje `/.well-known/oauth-protected-resource/mcp` (RFC 9728).
+Neautentificirani pozivi primaju odgovor 401 s `WWW-Authenticate` i pokazivačem na metapodatke
+. Valjani tokeni bez obaveznog opsega dobivaju odgovor 403.
+Zahtjev za tokenom namijenjenim točno određenom resursu slijedi RFC 8707.
+Ovaj primjer koristi postojeći token; ne prikazuje interaktivnu
+prijavu, privolu ni PKCE.
 
-to znači da se proslijeđena vjerodajnica prihvaća.
+Pokrenite [zajedničke Python testove](../../../../tests/python/README.md) iz
+korijenskog direktorija repozitorija. Koriste lokalnog izdavatelja JWKS-a samo za testiranje, s pravim RSA
+potpisima, a ne zaobilaznim programom za provjeru. Integracija s vanjskim izdavateljem zahtijeva
+vjerodajnice i pouzdanog izdavatelja.
 
-Pokušajte promijeniti vjerodajnicu u `client.py` na "secret-token2", tada biste trebali vidjeti ovaj tekst kao dio odgovora:
+Obrazac izvornog koda: [autorizacija službenog SDK-a](https://py.sdk.modelcontextprotocol.io/run/authorization/).
 
-```text
-2025-09-30 13:27:44 - httpx - INFO - HTTP Request: POST http://localhost:8000/mcp "HTTP/1.1 403 Forbidden"
-```
+## Provjerite svoje razumijevanje
 
-to znači da ste bili autentificirani (imali ste vjerodajnicu), ali ona nije bila valjana.
+Izdaje li ovaj primjer pristupne tokene? Ne. Provjerava tokene pouzdanog
+izdavatelja.
+
+## Otklanjanje poteškoća
+
+Ako se klijent ne može povezati, provjerite radi li poslužitelj na priključku 8000.
+U slučaju odgovora 401 ili 403 provjerite odgovaraju li izdavatelj, publika, istek i `mcp:read`
+opseg postavkama. Nemojte dijeliti token ni zapisnike koji ga sadržavaju.
+
+## Sažetak
+
+Poslužitelj provjerava token koji je izdao izdavatelj prije nego što obradi zahtjev.
+
+## Što slijedi
+
+Nastavite s [rješenjem za autentifikaciju](../../../solution/README.md).
 
 ---
 
-**Odricanje od odgovornosti**:  
-Ovaj dokument je preveden pomoću AI usluge za prevođenje [Co-op Translator](https://github.com/Azure/co-op-translator). Iako nastojimo osigurati točnost, imajte na umu da automatski prijevodi mogu sadržavati pogreške ili netočnosti. Izvorni dokument na izvornom jeziku treba smatrati autoritativnim izvorom. Za ključne informacije preporučuje se profesionalni prijevod od strane čovjeka. Ne preuzimamo odgovornost za nesporazume ili pogrešna tumačenja koja mogu proizaći iz korištenja ovog prijevoda.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Napomena**:
+Ovaj dokument je preveden korištenjem AI prevoditeljskog servisa [Co-op Translator](https://github.com/Azure/co-op-translator). Iako težimo točnosti, imajte na umu da automatski prijevodi mogu sadržavati greške ili netočnosti. Izvorni dokument na izvornom jeziku treba smatrati autoritativnim izvorom. Za važne informacije preporuča se profesionalni ljudski prijevod. Nismo odgovorni za bilo kakva nesporazumevanja ili pogrešne interpretacije koje proizlaze iz korištenja ovog prijevoda.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

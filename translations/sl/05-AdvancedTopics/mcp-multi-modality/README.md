@@ -1,469 +1,101 @@
-# Večmodalna integracija
+# Vrni večmodalno vsebino MCP
 
-Večmodalne aplikacije postajajo vse pomembnejše v umetni inteligenci, saj omogočajo bogatejše interakcije in zahtevnejše naloge. Protokol Model Context (MCP) ponuja okvir za gradnjo večmodalnih aplikacij, ki lahko obdelujejo različne vrste podatkov, kot so besedilo, slike in zvok.
+Ta lekcija je namenjena [specifikaciji MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Uporabi Python **3.13.17** in `mcp` **2.3.0**, določeno v
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-MCP podpira ne le interakcije na osnovi besedila, temveč tudi večmodalne zmogljivosti, ki omogočajo modelom delo s slikami, zvokom in drugimi vrstami podatkov.
+**Faza 5 · Napredno · Predvideno trajanje 60–120 minut**, brez upoštevanja nastavitve, prenosov
+in zagotavljanja virov v oblaku. Dokončaj [Modul 09](../../09-CaseStudy/README.md),
+nato pripravi [lokalno preskusno okolje](../README.md#run-and-validate).
+Večmodalna vsebina združuje formate, kot so besedilo, slike in zvok.
+Vrsta MIME določa obliko vsebine, na primer `image/png`.
+Ponarejanje zahtev na strani strežnika (SSRF) povzroči, da strežnik pridobi nenameren
+omrežni cilj.
+Pulzno-kodna modulacija (PCM) predstavlja zvok kot zaporedje digitalnih vzorcev.
 
-## Uvod
+## Učni cilji
 
-V tej lekciji se boste naučili, kako zgraditi večmodalno aplikacijo.
+- Razlikuj prenos slik/in zvoka od analize ali generiranja z modelom.
+- Vrni več tipiziranih vsebinskih blokov iz enega orodja.
+- Ohrani vrste MIME ter preveri velikost in izvor koristnega tovora.
+- Oblikuj dostopno besedilno alternativo za nebesedilni izhod.
 
-## Cilji učenja
+## Zaženi primer
 
-Do konca te lekcije boste znali:
+Orodje `media_preview` v [advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py)
+vrne dejanski `CallToolResult` ki vsebuje besedilo, PNG, kodiran v base64, in
+kratek PCM WAV. SDK serializira `mimeType` in zahtevano
+`resultType: "complete"` polje.
 
-- Razumeti večmodalne možnosti
-- Implementirati večmodalno aplikacijo.
+Predstavnostna vsebina je izrecno **sintetična**: slika z eno slikovno piko in 0,1 sekunde
+tišine. To ne pomeni, da gre za razumevanje slik, prepoznavanje govora ali sprotno
+generiranje pri ponudniku. Priloženo besedilo natančno opisuje vrnjeno vsebino.
 
-## Arhitektura za podporo večmodalnosti
+V `05-AdvancedTopics`, zaženi:
 
-Večmodalne implementacije MCP običajno vključujejo:
-
-- **Parserje specifične za modaliteto**: Komponente, ki pretvarjajo različne vrste medijev v formate, ki jih model lahko obdela.
-- **Orodja specifična za modaliteto**: Posebna orodja, namenjena obdelavi določenih modalitet (analiza slik, obdelava zvoka)
-- **Enotno upravljanje konteksta**: Sistem za vzdrževanje konteksta med različnimi modalitetami
-- **Generiranje odzivov**: Zmožnost ustvarjanja odzivov, ki lahko vključujejo več modalitet.
-
-## Večmodalni primer: analiza slike
-
-V spodnjem primeru bomo analizirali sliko in iz nje izvlekli informacije.
-
-### Implementacija v C#
-
-```csharp
-using ModelContextProtocol.SDK.Server;
-using ModelContextProtocol.SDK.Server.Tools;
-using ModelContextProtocol.SDK.Server.Content;
-using System.Text.Json;
-using System.IO;
-using System.Threading.Tasks;
-using System.Collections.Generic;
-
-namespace MultiModalMcpExample
-{
-    // Tool for image analysis
-    public class ImageAnalysisTool : ITool
-    {
-        private readonly IImageAnalysisService _imageService;
-        
-        public ImageAnalysisTool(IImageAnalysisService imageService)
-        {
-            _imageService = imageService;
-        }
-        
-        public string Name => "imageAnalysis";
-        public string Description => "Analyzes image content and extracts information";
-          public ToolDefinition GetDefinition()
-        {
-            return new ToolDefinition
-            {
-                Name = Name,
-                Description = Description,
-                Parameters = new Dictionary<string, ParameterDefinition>
-                {
-                    ["imageUrl"] = new ParameterDefinition
-                    {
-                        Type = ParameterType.String,
-                        Description = "URL to the image to analyze" 
-                    },
-                    ["analysisType"] = new ParameterDefinition
-                    {
-                        Type = ParameterType.String,
-                        Description = "Type of analysis to perform",
-                        Enum = new[] { "general", "objects", "text", "faces" },
-                        Default = "general"
-                    }
-                },
-                Required = new[] { "imageUrl" }
-            };
-        }
-        
-        public async Task<ToolResponse> ExecuteAsync(IDictionary<string, object> parameters)
-        {
-            // Extract parameters
-            string imageUrl = parameters["imageUrl"].ToString();
-            string analysisType = parameters.ContainsKey("analysisType") 
-                ? parameters["analysisType"].ToString() 
-                : "general";
-              // Download or access the image
-            byte[] imageData = await DownloadImageAsync(imageUrl);
-            
-            // Analyze based on the requested analysis type
-            var analysisResult = analysisType switch
-            {
-                "objects" => await _imageService.DetectObjectsAsync(imageData),                "text" => await _imageService.RecognizeTextAsync(imageData),
-                "faces" => await _imageService.DetectFacesAsync(imageData),
-                _ => await _imageService.AnalyzeGeneralAsync(imageData) // Default general analysis
-            };
-            
-            // Return structured result as a ToolResponse
-            // Format follows the MCP specification for content structure
-            var content = new List<ContentItem>
-            {
-                new ContentItem
-                {
-                    Type = ContentType.Text,
-                    Text = JsonSerializer.Serialize(analysisResult)
-                }
-            };
-            
-            return new ToolResponse
-            {
-                Content = content,
-                IsError = false
-            };
-        }
-        
-        private async Task<byte[]> DownloadImageAsync(string url)
-        {
-            using var httpClient = new HttpClient();
-            return await httpClient.GetByteArrayAsync(url);
-        }
-    }
-    
-    // Multi-modal MCP server with image and text processing
-    public class MultiModalMcpServer
-    {
-        public static async Task Main(string[] args)
-        {
-            // Create an MCP server
-            var server = new McpServer(
-                name: "Multi-Modal MCP Server",
-                version: "1.0.0"
-            );
-            
-            // Configure server for multi-modal support
-            var serverOptions = new McpServerOptions
-            {
-                MaxRequestSize = 10 * 1024 * 1024, // 10MB for larger payloads like images
-                SupportedContentTypes = new[]
-                {
-                    "image/jpeg",
-                    "image/png",
-                    "text/plain",
-                    "application/json"
-                }
-            };
-            
-            // Create image analysis service
-            var imageService = new ComputerVisionService();
-            
-            // Register image analysis tools
-            server.AddTool(new ImageAnalysisTool(imageService));
-            
-            // Register a text-to-image tool
-            services.AddMcpTool<TextAnalysisTool>();
-            services.AddMcpTool<ImageAnalysisTool>();
-            services.AddMcpTool<DocumentGenerationTool>(); // Tool that can generate documents with text and images
-        }
-    }
-}
+```powershell
+python -m pytest tests\test_advanced.py -q
 ```
 
-V zgornjem primeru smo:
+Uradni odjemalec SDK pokliče orodje; preskus dekodira vrnjeno sliko
+in WAV, preveri podpis PNG in prebere število zvočnih sličic. Za interaktivno
+preizkušanje strežnika konfiguriraj gostitelja MCP, da zažene
+`samples\advanced_server.py` z istim okoljem Python.
+Pričakuj povzetek uspešnih in neuspešnih preskusov pytest; uspešen preskus potrjuje/pričakovano stanje uspeha ali neuspeha; uspešen preskus potrjuje
+koristne tovore, ne pa tega, da jih model razume. Če `mcp` ni mogoče uvoziti,
+aktiviraj okolje, pripravljeno v razdelku za nastavitev [modula](../README.md#run-and-validate).
 
-- Ustvarili `ImageAnalysisTool`, ki lahko analizira slike z uporabo hipotetične storitve `IImageAnalysisService`.
-- Konfigurirali MCP strežnik za obdelavo večjih zahtev in podporo vsebinam slik.
-- Registrirali orodje za analizo slik na strežniku.
-- Implementirali metodo za prenos slik z URL-ja in njihovo analizo glede na zahtevano vrsto (predmeti, besedilo, obrazi itd.).
-- Vrnil strukturirane rezultate v formatu, skladnem s specifikacijo MCP.
+## Meje analize in generiranja
 
-## Večmodalni primer: obdelava zvoka
+Vsebinski bloki MCP prenašajo tipizirane podatke. Ponudnik mora še vedno izvesti analizo slike,
+prepis govora ali sintezo. Uporabi konfigurirano namestitev, ki
+podpira ta način in njegov dokumentirani API. Ne predpostavljaj, da kateri koli klepetalni model ali model
+Responses podpira generiranje zvoka ali slik.
 
-Obdelava zvoka je še ena pogosta modaliteta v večmodalnih aplikacijah. Spodaj je primer, kako implementirati orodje za prepis zvoka, ki lahko obdeluje zvočne datoteke in vrača prepise.
+Lekcija o [neposrednem ponudniku](../mcp-sampling/README.md) prikazuje izolacijo poverilnic
+in vstavljanje ponudnika s preskušenim orodjem za generiranje besedila. Te
+meje upoštevaj pri dodajanju ponudnika predstavnostnih vsebin: preskusi natančno obliko zahteve,
+zmožnosti/namestitve modela, pretvorbo odgovora in pot ob napaki. Lokalni
+primer ne preizkuša sprotne analize in generiranja slik ali zvoka; za to
+je potreben konfiguriran ponudnik.
 
-### Implementacija v Javi
+## Varnost in uporabnost
 
-```java
-package com.example.mcp.multimodal;
+Dovoli samo podprte vrste MIME in pred obdelavo dekodiraj ter/preveri koristne tovore.
+Določi omejitve kodirane velikosti, dekodiranih dimenzij, trajanja zvoka in stroškov ponudnika. Ne nalagaj poljubnih poti ali
+ne sledi URL-jem predstavnostnih vsebin, ki jih posreduje model, brez
+pooblastil in zaščite pred SSRF. Po potrebi preglej nezaupanja vredne kodeke ali jih
+izoliraj glede na zahteve svoje namestitve.
 
-import com.mcp.server.McpServer;
-import com.mcp.tools.Tool;
-import com.mcp.tools.ToolRequest;
-import com.mcp.tools.ToolResponse;
-import com.mcp.tools.ToolExecutionException;
-import com.example.audio.AudioProcessor;
+Vdelano besedilo in prepisani govor obravnavaj kot nezaupanja vreden vhod. Lahko vsebujeta
+navodila, vendar ta ne preglasijo pravilnikov aplikacije.
+Občutljive predstavnostne vsebine ne zapisuj v dnevnike in pred pošiljanjem zunanjemu ponudniku pridobi soglasje. Vrni smiselno besedilno alternativo ter po potrebi ohrani
+atribucijo vira in časovne žige.
+kjer je to primerno.
 
-import java.util.Base64;
-import java.util.HashMap;
-import java.util.Map;
+## Vaja
 
-// Audio transcription tool
-public class AudioTranscriptionTool implements Tool {
-    private final AudioProcessor audioProcessor;
-    
-    public AudioTranscriptionTool(AudioProcessor audioProcessor) {
-        this.audioProcessor = audioProcessor;
-    }
-    
-    @Override
-    public String getName() {
-        return "audioTranscription";
-    }
-    
-    @Override
-    public String getDescription() {
-        return "Transcribes speech from audio files to text";
-    }
-    
-    @Override
-    public Object getSchema() {
-        Map<String, Object> schema = new HashMap<>();
-        schema.put("type", "object");
-        
-        Map<String, Object> properties = new HashMap<>();
-        
-        Map<String, Object> audioUrl = new HashMap<>();
-        audioUrl.put("type", "string");
-        audioUrl.put("description", "URL to the audio file to transcribe");
-        
-        Map<String, Object> audioData = new HashMap<>();
-        audioData.put("type", "string");
-        audioData.put("description", "Base64-encoded audio data (alternative to URL)");
-        
-        Map<String, Object> language = new HashMap<>();
-        language.put("type", "string");
-        language.put("description", "Language code (e.g., 'en-US', 'es-ES')");
-        language.put("default", "en-US");
-        
-        properties.put("audioUrl", audioUrl);
-        properties.put("audioData", audioData);
-        properties.put("language", language);
-        
-        schema.put("properties", properties);
-        schema.put("required", Arrays.asList("audioUrl"));
-        
-        return schema;
-    }
-    
-    @Override
-    public ToolResponse execute(ToolRequest request) {
-        try {
-            byte[] audioData;
-            String language = request.getParameters().has("language") ? 
-                request.getParameters().get("language").asText() : "en-US";
-                
-            // Get audio either from URL or direct data
-            if (request.getParameters().has("audioUrl")) {
-                String audioUrl = request.getParameters().get("audioUrl").asText();
-                audioData = downloadAudio(audioUrl);
-            } else if (request.getParameters().has("audioData")) {
-                String base64Audio = request.getParameters().get("audioData").asText();
-                audioData = Base64.getDecoder().decode(base64Audio);
-            } else {
-                throw new ToolExecutionException("Either audioUrl or audioData must be provided");
-            }
-            
-            // Process audio and transcribe
-            Map<String, Object> transcriptionResult = audioProcessor.transcribe(audioData, language);
-            
-            // Return transcription result
-            return new ToolResponse.Builder()
-                .setResult(transcriptionResult)
-                .build();
-        } catch (Exception ex) {
-            throw new ToolExecutionException("Audio transcription failed: " + ex.getMessage(), ex);
-        }
-    }
-    
-    private byte[] downloadAudio(String url) {
-        // Implementation for downloading audio from URL
-        // ...
-        return new byte[0]; // Placeholder
-    }
-}
+Zamenjaj sintetično sliko z lokalnim primerom, ki je na seznamu dovoljenih. Dodaj omejitev velikosti
+in preskuse za neveljaven koristni tovor in vrsto MIME. Nato zasnuj orodje za prepis, ki uporablja ponudnika, z izrecno določenimi zahtevami glede
+hrambe podatkov in odobritve
+ter ga ne označi kot preverjenega, dokler ne preizkusiš delujočega API-ja.
 
-// Main application with audio and other modalities
-public class MultiModalApplication {
-    public static void main(String[] args) {
-        // Configure services
-        AudioProcessor audioProcessor = new AudioProcessor();
-        ImageProcessor imageProcessor = new ImageProcessor();
-        
-        // Create and configure server
-        McpServer server = new McpServer.Builder()
-            .setName("Multi-Modal MCP Server")
-            .setVersion("1.0.0")
-            .setPort(5000)
-            .setMaxRequestSize(20 * 1024 * 1024) // 20MB for audio/video content
-            .build();
-            
-        // Register multi-modal tools
-        server.registerTool(new AudioTranscriptionTool(audioProcessor));
-        server.registerTool(new ImageAnalysisTool(imageProcessor));
-        server.registerTool(new VideoProcessingTool());
-        
-        // Start server
-        server.start();
-        System.out.println("Multi-Modal MCP Server started on port 5000");
-    }
-}
-```
+## Preveri in ponovi
 
-V zgornjem primeru smo:
-
-- Ustvarili `AudioTranscriptionTool`, ki lahko prepisuje zvočne datoteke.
-- Določili shemo orodja, ki sprejema bodisi URL ali base64 kodirane zvočne podatke.
-- Implementirali metodo `execute` za obdelavo zvoka in prepisovanje.
-- Konfigurirali MCP strežnik za obdelavo večmodalnih zahtev, vključno z obdelavo zvoka in slik.
-- Registrirali orodje za prepis zvoka na strežniku.
-- Implementirali metodo za prenos zvočnih datotek z URL-ja ali dekodiranje base64 zvočnih podatkov.
-- Uporabili storitev `AudioProcessor` za dejansko logiko prepisovanja.
-- Zagnali MCP strežnik, da posluša zahteve.
-
-### Večmodalni primer: generiranje večmodalnih odzivov
-
-### Implementacija v Pythonu
-
-```python
-from mcp_server import McpServer
-from mcp_tools import Tool, ToolRequest, ToolResponse, ToolExecutionException
-import base64
-from PIL import Image
-import io
-import requests
-import json
-from typing import Dict, Any, List, Optional
-
-# Image generation tool
-class ImageGenerationTool(Tool):
-    def get_name(self):
-        return "imageGeneration"
-        
-    def get_description(self):
-        return "Generates images based on text descriptions"
-    
-    def get_schema(self):
-        return {
-            "type": "object",
-            "properties": {
-                "prompt": {
-                    "type": "string", 
-                    "description": "Text description of the image to generate"
-                },
-                "style": {
-                    "type": "string",
-                    "enum": ["realistic", "artistic", "cartoon", "sketch"],
-                    "default": "realistic"
-                },
-                "width": {
-                    "type": "integer",
-                    "default": 512
-                },
-                "height": {
-                    "type": "integer",
-                    "default": 512
-                }
-            },
-            "required": ["prompt"]
-        }
-    
-    async def execute_async(self, request: ToolRequest) -> ToolResponse:
-        try:
-            # Extract parameters
-            prompt = request.parameters.get("prompt")
-            style = request.parameters.get("style", "realistic")
-            width = request.parameters.get("width", 512)
-            height = request.parameters.get("height", 512)
-            
-            # Generate image using external service (example implementation)
-            image_data = await self._generate_image(prompt, style, width, height)
-            
-            # Convert image to base64 for response
-            buffered = io.BytesIO()
-            image_data.save(buffered, format="PNG")
-            img_str = base64.b64encode(buffered.getvalue()).decode()
-            
-            # Return result with both the image and metadata
-            return ToolResponse(
-                result={
-                    "imageBase64": img_str,
-                    "format": "image/png",
-                    "width": width,
-                    "height": height,
-                    "generationPrompt": prompt,
-                    "style": style
-                }
-            )
-        except Exception as e:
-            raise ToolExecutionException(f"Image generation failed: {str(e)}")
-    
-    async def _generate_image(self, prompt: str, style: str, width: int, height: int) -> Image.Image:
-        """
-        This would call an actual image generation API
-        Simplified placeholder implementation
-        """
-        # Return a placeholder image or call actual image generation API
-        # For this example, we'll create a simple colored image
-        image = Image.new('RGB', (width, height), color=(73, 109, 137))
-        return image
-
-# Multi-modal response handler
-class MultiModalResponseHandler:
-    """Handler for creating responses that combine text, images, and other modalities"""
-    
-    def __init__(self, mcp_client):
-        self.client = mcp_client
-    
-    async def create_multi_modal_response(self, 
-                                         text_content: str, 
-                                         generate_images: bool = False,
-                                         image_prompts: Optional[List[str]] = None) -> Dict[str, Any]:
-        """
-        Creates a response that may include generated images alongside text
-        """
-        response = {
-            "text": text_content,
-            "images": []
-        }
-        
-        # Generate images if requested
-        if generate_images and image_prompts:
-            for prompt in image_prompts:
-                image_result = await self.client.execute_tool(
-                    "imageGeneration",
-                    {
-                        "prompt": prompt,
-                        "style": "realistic",
-                        "width": 512,
-                        "height": 512
-                    }
-                )
-                
-                response["images"].append({
-                    "imageData": image_result.result["imageBase64"],
-                    "format": image_result.result["format"],
-                    "prompt": prompt
-                })
-        
-        return response
-
-# Main application
-async def main():
-    # Create server
-    server = McpServer(
-        name="Multi-Modal MCP Server",
-        version="1.0.0",
-        port=5000
-    )
-    
-    # Register multi-modal tools
-    server.register_tool(ImageGenerationTool())
-    server.register_tool(AudioAnalysisTool())
-    server.register_tool(VideoFrameExtractionTool())
-    
-    # Start server
-    await server.start()
-    print("Multi-Modal MCP Server running on port 5000")
-
-if __name__ == "__main__":
-    import asyncio
-    asyncio.run(main())
-```
+Ali prejem vsebinskega bloka PNG pomeni, da je model interpretiral sliko? Ne.
+MCP prenaša tipizirano vsebino; analizo izvede ločen model ali ponudnik.
+Primer vsebuje eno sintetično slikovno piko, tišino in besedilno
+alternativo, ki ju opisuje.
 
 ## Kaj sledi
 
-- [5.3 Oauth 2](../mcp-oauth2-demo/README.md)
+**Prejšnja lekcija:** [integracija](../mcp-integration/README.md) ·
+**Naslednja lekcija:** [izrecni kontekst](../mcp-root-contexts/README.md).
+Za osvežitev znanja o avtorizaciji ponovno obišči lekcijo o [OAuth v 3. fazi](../mcp-oauth2-demo/README.md).
 
-**Omejitev odgovornosti**:  
-Ta dokument je bil preveden z uporabo storitve za avtomatski prevod AI [Co-op Translator](https://github.com/Azure/co-op-translator). Čeprav si prizadevamo za natančnost, vas opozarjamo, da lahko avtomatizirani prevodi vsebujejo napake ali netočnosti. Izvirni dokument v njegovem izvirnem jeziku velja za avtoritativni vir. Za ključne informacije priporočamo strokovni človeški prevod. Za morebitna nesporazume ali napačne interpretacije, ki izhajajo iz uporabe tega prevoda, ne odgovarjamo.
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Omejitev odgovornosti**:
+Ta dokument je bil preveden z uporabo AI prevajalske storitve [Co-op Translator](https://github.com/Azure/co-op-translator). Čeprav si prizadevamo za natančnost, vas prosimo, da upoštevate, da avtomatizirani prevodi lahko vsebujejo napake ali netočnosti. Izvirni dokument v njegovem izvirnem jeziku je treba obravnavati kot avtoritativni vir. Za kritične informacije je priporočljiv strokovni človeški prevod. Ne odgovarjamo za morebitna nesporazume ali napačne interpretacije, ki izhajajo iz uporabe tega prevoda.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

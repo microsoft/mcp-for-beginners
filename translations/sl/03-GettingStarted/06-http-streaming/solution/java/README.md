@@ -1,193 +1,120 @@
-# Calculator HTTP Streaming Demo
+# Pretakanje napredka izračuna MCP prek HTTP
 
-Ta projekt prikazuje HTTP pretakanje z uporabo Server-Sent Events (SSE) s Spring Boot WebFlux. Sestavljen je iz dveh aplikacij:
+Ta lekcija sledi [specifikaciji MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- **Calculator Server**: reaktivna spletna storitev, ki izvaja izračune in pretaka rezultate z uporabo SSE
-- **Calculator Client**: odjemalska aplikacija, ki uporablja pretakanje iz strežniškega konca
+Zaženite strežnik in odjemalca Java, ki prek HTTP pretakata napredek izračuna.
 
 ## Predpogoji
 
-- Java 17 ali novejša
-- Maven 3.6 ali novejši
+Uporabite Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
+Spring AI 2.1.0 in MCP Java SDK 2.2.0.
+Najprej preglejte [lekcijo o Streamable HTTP](../../README.md) .
 
-## Struktura projekta
+## Kaj se boste naučili
 
-```
-java/
-├── calculator-server/     # Spring Boot server with SSE endpoint
-│   ├── src/main/java/com/example/calculatorserver/
-│   │   ├── CalculatorServerApplication.java
-│   │   └── CalculatorController.java
-│   └── pom.xml
-├── calculator-client/     # Spring Boot client application
-│   ├── src/main/java/com/example/calculatorclient/
-│   │   └── CalculatorClientApplication.java
-│   └── pom.xml
-└── README.md
-```
+- Aritmetiko izpostavite kot pravo orodje MCP prek Streamable HTTP.
+- Pred dokončanjem izračuna pošljite obvestila o napredku.
+- Pretakani napredek in končni rezultat prejmite z uradnim SDK-jem.
+- Za neveljavne operacije vrnite izrecne napake orodja.
 
-## Kako deluje
+**Opomba o zastareli rešitvi:** Prejšnji ad hoc `GET /calculate` prikaz SSE je bil
+nadomeščen z `POST /mcp`. SSE še vedno uokvirja pretakani odgovor POST; to
+ni ločen zastarel prenos ali povezava GET, ki bi jo bilo mogoče nadaljevati.
 
-1. **Calculator Server** ponuja `/calculate` endpoint, ki:
-   - Sprejema parametre poizvedbe: `a` (število), `b` (število), `op` (operacija)
-   - Podprte operacije: `add`, `sub`, `mul`, `div`
-   - Vrača Server-Sent Events s potekom izračuna in rezultatom
+## Nastavitev
 
-2. **Calculator Client** se poveže na strežnik in:
-   - Pošlje zahtevo za izračun `7 * 5`
-   - Porabi pretakajoči odgovor
-   - Vsak dogodek izpiše na konzolo
+V `calculator-server` imeniku:
 
-## Zagon aplikacij
-
-### Možnost 1: Uporaba Mavena (priporočeno)
-
-#### 1. Zaženi Calculator Server
-
-Odpri terminal in pojdi v imenik strežnika:
-
-```bash
-cd calculator-server
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-Strežnik se bo zagnal na `http://localhost:8080`
+Strežnik se veže na `127.0.0.1:8080` in dovoljuje samo glave Host in Origin z naslovom zanke
+. Ne zahteva seje ali rokovanja za inicializacijo.
+Ta lokalni primer nima preverjanja pristnosti; ne izpostavljajte ga javnosti.
 
-Videti bi moral izpis, kot je:
-```
-Started CalculatorServerApplication in X.XXX seconds
-Netty started on port 8080 (http)
-```
+V drugem terminalu iz `calculator-client`:
 
-#### 2. Zaženi Calculator Client
-
-Odpri **nov terminal** in pojdi v imenik odjemalca:
-
-```bash
-cd calculator-client
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-Odjemalec se bo povezal na strežnik, izvedel izračun in prikazal rezultate pretakanja.
+V sistemih macOS in Linux uporabite `/` v poteh do datotek JAR.
 
-### Možnost 2: Neposreden zagon z Javo
+## Kako deluje pretakanje
 
-#### 1. Prevedi in zaženi strežnik:
+`CalculatorController.calculate` je `@McpTool` metoda
+`McpSyncNotifier` parameter pove Spring AI, naj pretaka odgovor.
+`notifier.progress` pošilja obvestila o napredku, preden orodje vrne
+končni rezultat MCP. SDK poskrbi za uokvirjanje HTTP in metapodatke zahteve.
 
-```bash
-cd calculator-server
-mvn clean package
-java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
+Odjemalec odkrije strežnik in pokliče:
+
+```java
+static CallToolResult calculate(McpSyncClient client) {
+    return client.tool("calculate")
+        .arguments(Map.of("a", 7, "b", 5, "op", "mul"))
+        .progress(progress -> System.out.println(progress.message()))
+        .call();
+}
 ```
 
-#### 2. Prevedi in zaženi odjemalca:
+Videli boste `Calculating: 7.0 mul 5.0`, `Calculation complete`, in končni
+rezultat orodja, ki vsebuje `35.0`. Vsak rezultat vsebuje `resultType`.
 
-```bash
-cd calculator-client
-mvn clean package
-java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
+## Operacije in napake
+
+Orodje `calculate` zahteva številsko vrednost `a`, številsko vrednost `b`in `op` niz:
+`add`, `sub`, `mul`, ali `div`. Deljenje z nič in neznane operacije povzročijo
+napake orodja namesto uspešnega `NaN`.
+
+## Preizkusi
+
+`mvn clean verify` v strežniku zažene naključna lokalna vrata in poganja odjemalca
+uradnega SDK-ja. Preveri odkrivanje, seznam orodij, vse štiri operacije,
+urejene dogodke napredka, primere napak in prazne sezname virov/in pozivov.
+Poverilnice ali zunanje storitve niso potrebne.
+
+Ko strežnik deluje, orodje preglejte v ukazni vrstici:
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 `
+  --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern `
+  --connect-timeout 15000 --method tools/call --tool-name calculate `
+  --tool-arg a=7 b=5 op=mul
 ```
 
-## Ročno testiranje strežnika
+Izrecna različica protokola prepreči uporabo starejše privzete nastavitve Inspectorja za ad hoc
+cilje. Končna vsebina orodja je `35.0`.
 
-Strežnik lahko preizkusiš tudi z brskalnikom ali curl:
+Odjemalec uporablja `127.0.0.1:8080` kot svojo fiksno končno točko. Če so vrata 8080
+zasedena, ustavite drugo storitev, če je vaša, nato zaženite strežnik. Ustavite
+aplikacije s Ctrl+C v terminalih, v katerih se izvajajo.
 
-### Z brskalnikom:
-Obišči: `http://localhost:8080/calculate?a=10&b=5&op=add`
+## Odpravljanje težav
 
-### Z curl:
-```bash
-curl "http://localhost:8080/calculate?a=10&b=5&op=add" -H "Accept: text/event-stream"
-```
+Če se odjemalec ne more povezati, preverite, ali strežnik deluje na
+`127.0.0.1:8080`. Če ukazov Maven ni mogoče najti, namestite Maven 3.9.16 in
+preverite, ali je Maven v vaši poti.
 
-## Pričakovani izpis
+## Preverite svoje razumevanje
 
-Ob zagonu odjemalca bi moral videti pretakajoči izpis, podoben temu:
+Kdaj odjemalec prejme obvestila o napredku? Med zahtevo,
+pred končnim rezultatom orodja.
 
-```
-event:info
-data:Calculating: 7.0 mul 5.0
+## Povzetek
 
-event:result
-data:35.0
-```
+Strežnik pretaka obvestila o napredku, preden vrne rezultat orodja.
 
-## Podprte operacije
+## Kaj sledi
 
-- `add` - seštevanje (a + b)
-- `sub` - odštevanje (a - b)
-- `mul` - množenje (a * b)
-- `div` - deljenje (a / b, vrne NaN, če je b = 0)
+Nadaljujte z [MCP Inspector](../../../13-mcp-inspector/README.md).
 
-## API Referenca
+---
 
-### GET /calculate
-
-**Parametri:**
-- `a` (obvezen): prvo število (double)
-- `b` (obvezen): drugo število (double)
-- `op` (obvezen): operacija (`add`, `sub`, `mul`, `div`)
-
-**Odgovor:**
-- Content-Type: `text/event-stream`
-- Vrača Server-Sent Events s potekom izračuna in rezultatom
-
-**Primer zahteve:**
-```
-GET /calculate?a=7&b=5&op=mul HTTP/1.1
-Host: localhost:8080
-Accept: text/event-stream
-```
-
-**Primer odgovora:**
-```
-event: info
-data: Calculating: 7.0 mul 5.0
-
-event: result
-data: 35.0
-```
-
-## Reševanje težav
-
-### Pogoste težave
-
-1. **Vrata 8080 so že zasedena**
-   - Ustavi druge aplikacije, ki uporabljajo vrata 8080
-   - Ali spremeni vrata strežnika v `calculator-server/src/main/resources/application.yml`
-
-2. **Povezava zavrnjena**
-   - Prepričaj se, da je strežnik zagnan pred zagonom odjemalca
-   - Preveri, da se je strežnik uspešno zagnal na vratih 8080
-
-3. **Težave z imeni parametrov**
-   - Projekt vključuje Maven konfiguracijo prevajalnika z zastavico `-parameters`
-   - Če naletiš na težave z vezavo parametrov, poskrbi, da je projekt zgrajen s to konfiguracijo
-
-### Ustavitev aplikacij
-
-- Pritisni `Ctrl+C` v terminalu, kjer teče vsaka aplikacija
-- Ali uporabi `mvn spring-boot:stop`, če teče kot ozadinski proces
-
-## Tehnološki sklad
-
-- **Spring Boot 3.3.1** - aplikacijski okvir
-- **Spring WebFlux** - reaktivni spletni okvir
-- **Project Reactor** - knjižnica za reaktivne tokove
-- **Netty** - strežnik z neblokirnim I/O
-- **Maven** - orodje za gradnjo
-- **Java 17+** - programski jezik
-
-## Naslednji koraki
-
-Poskusi spremeniti kodo, da:
-- Dodaš več matematičnih operacij
-- Vključiš obravnavo napak za neveljavne operacije
-- Dodaš beleženje zahtev in odgovorov
-- Izvedeš avtentikacijo
-- Dodaš enotne teste
-
-**Omejitev odgovornosti**:  
-Ta dokument je bil preveden z uporabo AI prevajalske storitve [Co-op Translator](https://github.com/Azure/co-op-translator). Čeprav si prizadevamo za natančnost, vas opozarjamo, da avtomatizirani prevodi lahko vsebujejo napake ali netočnosti. Izvirni dokument v njegovem izvirnem jeziku velja za avtoritativni vir. Za ključne informacije priporočamo strokovni človeški prevod. Za morebitna nesporazume ali napačne interpretacije, ki izhajajo iz uporabe tega prevoda, ne odgovarjamo.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Omejitev odgovornosti**:
+Ta dokument je bil preveden z uporabo AI prevajalske storitve [Co-op Translator](https://github.com/Azure/co-op-translator). Čeprav si prizadevamo za natančnost, vas prosimo, da upoštevate, da avtomatizirani prevodi lahko vsebujejo napake ali netočnosti. Izvirni dokument v njegovem izvirnem jeziku je treba obravnavati kot avtoritativni vir. Za kritične informacije je priporočljiv strokovni človeški prevod. Ne odgovarjamo za morebitna nesporazume ali napačne interpretacije, ki izhajajo iz uporabe tega prevoda.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,128 +1,88 @@
-# MCP stdio Server - Python rješenje
+# Niskorazinski Python stdio poslužitelj
 
-> **⚠️ Važno**: Ovo rješenje je ažurirano kako bi koristilo **stdio transport** prema preporuci MCP specifikacije 2025-06-18. Izvorni SSE transport je ukinut.
+Ova je lekcija namijenjena [specifikaciji MCP-a 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Pregled
+Istražite poslužitelj koji obrađuje zahtjeve za MCP alate putem standardnog ulaza i izlaza.
+Domaćin pokreće poslužitelj kao podproces i razmjenjuje JSON-RPC poruke
+(strukturirane zahtjeve i odgovore) putem tih tokova.
 
-Ovo Python rješenje pokazuje kako izraditi MCP server koristeći trenutni stdio transport. Stdio transport je jednostavniji, sigurniji i pruža bolje performanse od zastarjelog SSE pristupa.
+## Što ćete naučiti
+
+Upotrijebite niskorazinske rukovatelje za popisivanje alata i provjeru poziva.
 
 ## Preduvjeti
 
-- Python 3.8 ili noviji
-- Preporučuje se instalacija `uv` za upravljanje paketima, pogledajte [upute](https://docs.astral.sh/uv/#highlights)
+Upotrijebite CPython **3.13.17** i **mcp==2.3.0**.
 
-## Upute za postavljanje
+## Postavljanje i pokretanje
 
-### Korak 1: Kreirajte virtualno okruženje
+Iz ovog direktorija:
 
-```bash
-python -m venv venv
-```
-
-### Korak 2: Aktivirajte virtualno okruženje
-
-**Windows:**
-```bash
-venv\Scripts\activate
-```
-
-**macOS/Linux:**
-```bash
-source venv/bin/activate
-```
-
-### Korak 3: Instalirajte ovisnosti
-
-```bash
-pip install mcp
-```
-
-## Pokretanje servera
-
-Stdio server radi drugačije od starog SSE servera. Umjesto pokretanja web servera, komunicira putem stdin/stdout:
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python server.py
 ```
 
-**Važno**: Server će izgledati kao da se "zamrznuo" - to je normalno! Čeka JSON-RPC poruke putem stdin.
+Na macOS-u ili Linuxu aktivirajte pomoću `source .venv/bin/activate`.
+Poslužitelj čeka na stdin. Povežite se s modernim MCP domaćinom koristeći izvršnu datoteku
+Pythona iz ovog okruženja i apsolutnu putanju do `server.py`.
+Dijagnostički izlaz zadržite na stderr-u: stdout sadrži samo JSON-RPC.
+Poslužitelj zapisuje navedena imena i brojeve u stderr. Upotrijebite neosjetljive
+ogledne vrijednosti i pregledajte zapisnike prije dijeljenja.
 
-## Testiranje servera
+## Što ćete naučiti
 
-### Metoda 1: Korištenje MCP Inspectora (Preporučeno)
+Niskorazinski `Server` prima `on_list_tools` i `on_call_tool` rukovatelje,
+a ne zastarjele dekoratore. Izlaže `add`, `multiply`, `get_greeting`, kao i
+`get_server_info`. Za razliku od `MCPServer`, niskorazinski rukovatelj mora provjeriti
+argumente; ovaj primjer provjerava svaki poziv prema objavljenoj JSON shemi.
+Shema opisuje očekivane nazive i vrste argumenata.
+Nevaljani argumenti i nepoznati alati daju eksplicitne rezultate pogreške.
+Primjerice, poziv `add` s `{"a": 5, "b": 3}` vraća tekst `8`.
 
-```bash
-npx @modelcontextprotocol/inspector python server.py
+Pokrenite [zajedničke Python testove](../../../tests/python/README.md) iz
+korijena repozitorija. Oni pronalaze stvarni podproces, pozivaju svaki alat i
+provjeravaju metapodatke modernih rezultata i pogreške zbog nepodržane verzije.
+
+Izvorni obrazac: [službeni vodič za niskorazinski poslužitelj](https://py.sdk.modelcontextprotocol.io/advanced/low-level-server/).
+
+## Isprobajte poslužitelj
+
+Nakon instaliranja zajedničkih testnih preduvjeta, pokrenite ovo iz korijena
+repozitorija u istom Python okruženju:
+
+```sh
+python -m pytest -q 03-GettingStarted/tests/python/test_protocol.py -k 05-stdio-server
 ```
 
-Ovo će:
-1. Pokrenuti vaš server kao podproces
-2. Otvoriti web sučelje za testiranje
-3. Omogućiti interaktivno testiranje svih alata servera
+Odabrani testovi trebali bi proći. Pokreću vlastiti podproces poslužitelja, zato
+zaustavite poslužitelj u prvom terminalu kad završite.
 
-### Metoda 2: Direktno JSON-RPC testiranje
+## Rješavanje problema
 
-Možete testirati i slanjem JSON-RPC poruka direktno:
+Ako uvoz ne uspije, aktivirajte okruženje koje sadrži primjer i zajedničke
+testne preduvjete. Ako istekne vrijeme čekanja pri otkrivanju u sustavu Windows, pokušajte postaviti
+`PYTHONUNBUFFERED=1` u testnom terminalu prije ponovnog pokretanja naredbe.
+U PowerShellu to postavite naredbom `$env:PYTHONUNBUFFERED = "1"`.
 
-1. Pokrenite server: `python server.py`
-2. Pošaljite JSON-RPC poruku (primjer):
+## Provjerite svoje razumijevanje
 
-```json
-{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
-```
+Što ovaj niskorazinski rukovatelj mora učiniti s argumentima alata? Provjeriti ih prema
+objavljenoj shemi prije pokretanja alata.
 
-3. Server će odgovoriti s dostupnim alatima
+## Sažetak
 
-### Dostupni alati
+Poslužitelj provjerava ulaze alata i razmjenjuje MCP poruke putem stdio-a.
 
-Server pruža sljedeće alate:
+## Što slijedi
 
-- **add(a, b)**: Zbraja dva broja
-- **multiply(a, b)**: Množi dva broja  
-- **get_greeting(name)**: Generira personalizirani pozdrav
-- **get_server_info()**: Dohvaća informacije o serveru
-
-### Testiranje s Claude Desktopom
-
-Za korištenje ovog servera s Claude Desktopom, dodajte ovu konfiguraciju u vaš `claude_desktop_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "python",
-      "args": ["path/to/server.py"]
-    }
-  }
-}
-```
-
-## Ključne razlike u odnosu na SSE
-
-**stdio transport (Trenutni):**
-- ✅ Jednostavnije postavljanje - nije potreban web server
-- ✅ Bolja sigurnost - nema HTTP krajnjih točaka
-- ✅ Komunikacija temeljena na podprocesima
-- ✅ JSON-RPC putem stdin/stdout
-- ✅ Bolje performanse
-
-**SSE transport (Zastarjelo):**
-- ❌ Zahtijevao postavljanje HTTP servera
-- ❌ Potrebni web framework (Starlette/FastAPI)
-- ❌ Složenije upravljanje rutama i sesijama
-- ❌ Dodatni sigurnosni izazovi
-- ❌ Sada ukinut u MCP 2025-06-18
-
-## Savjeti za otklanjanje pogrešaka
-
-- Koristite `stderr` za logiranje (nikada `stdout`)
-- Testirajte s Inspectorom za vizualno otklanjanje pogrešaka
-- Provjerite da su sve JSON poruke odvojene novim redom
-- Provjerite da server započinje bez grešaka
-
-Ovo rješenje slijedi trenutnu MCP specifikaciju i demonstrira najbolje prakse za implementaciju stdio transporta.
+Nastavite s [Streamable HTTP](../../../06-http-streaming/README.md).
 
 ---
 
-**Odricanje od odgovornosti**:  
-Ovaj dokument je preveden pomoću AI usluge za prevođenje [Co-op Translator](https://github.com/Azure/co-op-translator). Iako nastojimo osigurati točnost, imajte na umu da automatski prijevodi mogu sadržavati pogreške ili netočnosti. Izvorni dokument na izvornom jeziku treba smatrati autoritativnim izvorom. Za kritične informacije preporučuje se profesionalni prijevod od strane čovjeka. Ne preuzimamo odgovornost za bilo kakva nesporazuma ili pogrešna tumačenja koja proizlaze iz korištenja ovog prijevoda.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Napomena**:
+Ovaj dokument je preveden korištenjem AI prevoditeljskog servisa [Co-op Translator](https://github.com/Azure/co-op-translator). Iako težimo točnosti, imajte na umu da automatski prijevodi mogu sadržavati greške ili netočnosti. Izvorni dokument na izvornom jeziku treba smatrati autoritativnim izvorom. Za važne informacije preporuča se profesionalni ljudski prijevod. Nismo odgovorni za bilo kakva nesporazumevanja ili pogrešne interpretacije koje proizlaze iz korištenja ovog prijevoda.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

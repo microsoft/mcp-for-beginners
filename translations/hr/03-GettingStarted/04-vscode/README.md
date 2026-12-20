@@ -1,142 +1,142 @@
-# Korištenje servera iz GitHub Copilot Agent moda
+# Korištenje poslužitelja iz GitHub Copilot Agent načina rada
 
-Visual Studio Code i GitHub Copilot mogu djelovati kao klijenti i koristiti MCP Server. Možda se pitate zašto bismo to željeli? Pa, to znači da se sve funkcionalnosti koje MCP Server ima sada mogu koristiti unutar vašeg IDE-a. Zamislite da dodate, na primjer, GitHubov MCP server, što bi omogućilo upravljanje GitHubom putem upita umjesto tipkanja specifičnih naredbi u terminalu. Ili zamislite bilo što što bi općenito moglo poboljšati vaše iskustvo programiranja, a sve to kontrolirano prirodnim jezikom. Sad već vidite prednosti, zar ne?
+Ova je lekcija usklađena sa specifikacijom [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Razina:** Početna razina. **Procijenjeno trajanje:** 45–90 minuta, ne uključujući postavljanje.
+**Preduvjet:** [Stvaranje klijenta](../02-client/README.md), lokalnog MCP
+poslužitelja, Visual Studio Codea i proširenja GitHub Copilot.
+Vježba koristi Node.js 26.14.0 LTS i potpuni klon repozitorija.
+
+**Put učenja:** [Prethodno: klijent s LLM-om](../03-llm-client/README.md) |
+[Sljedeće: stdio transport](../05-stdio-server/README.md).
+
+Visual Studio Code s GitHub Copilotom MCP je glavno računalo. Glavno računalo stvara
+MCP klijent za svaki poslužitelj, čime alati tog poslužitelja postaju dostupni u vašem
+uređivaču. Primjerice, GitHub MCP poslužitelj omogućuje vam rad s GitHubom putem
+upita umjesto upisivanja svake naredbe u terminal.
 
 ## Pregled
 
-Ova lekcija objašnjava kako koristiti Visual Studio Code i GitHub Copilot Agent mod kao klijenta za vaš MCP Server.
+U ovoj ćete lekciji naučiti kako povezati MCP poslužitelj sa sesijom Copilota u
+Visual Studio Codeu.
 
 ## Ciljevi učenja
 
-Na kraju ove lekcije, moći ćete:
+Po završetku ove lekcije moći ćete:
 
-- Koristiti MCP Server putem Visual Studio Code-a.
-- Pokretati funkcije poput alata preko GitHub Copilot.
-- Konfigurirati Visual Studio Code za pronalazak i upravljanje vašim MCP Serverom.
+- Koristiti MCP poslužitelj putem Visual Studio Codea.
+- Pokretati mogućnosti poput alata putem GitHub Copilota.
+- Konfigurirati Visual Studio Code da pronađe vaš MCP poslužitelj i upravlja njime.
 
-## Korištenje
+## Upotreba
 
-Možete upravljati vašim MCP serverom na dva različita načina:
+Upotrijebite sučelje VS Codea da biste dodali poslužitelj u sesiju Copilota. Prije pokretanja pregledajte
+naredbu i dozvole poslužitelja.
 
-- Kroz korisničko sučelje, vidjet ćete kako se to radi kasnije u ovom poglavlju.
-- Kroz terminal, moguće je upravljati stvarima iz terminala korištenjem `code` izvršnog programa:
+### Raniji primjeri sučelja
 
-  Za dodavanje MCP servera u vaš korisnički profil, koristite naredbu --add-mcp i pružite JSON konfiguraciju servera u obliku {\"name\":\"ime-servera\",\"command\":...}.
+Ove snimke zaslona prikazuju ranije sučelje. Za sesije Copilota slijedite trenutačne korake
+u nastavku.
 
-  ```
-  code --add-mcp "{\"name\":\"my-server\",\"command\": \"uvx\",\"args\": [\"mcp-server-fetch\"]}"
-  ```
+![Raniji izbornik načina razgovora s odabranim Agentom.](../../../../translated_images/hr/chat-mode-agent.729a22473f822216.webp)
+![Raniji birač alata s popisom alata poslužitelja fetch i memory.](../../../../translated_images/hr/agent-mode-select-tools.522c7ba5df0848f8.webp)
+![Raniji popis poslužitelja s zaustavljenim poslužiteljima fetch i memory.](../../../../translated_images/hr/mcp-list-servers.fce89eefe3f30032.webp)
 
-### Snimke zaslona
-
-![Vođena konfiguracija MCP servera u Visual Studio Code](../../../../translated_images/hr/chat-mode-agent.729a22473f822216.webp)
-![Odabir alata po agent sesiji](../../../../translated_images/hr/agent-mode-select-tools.522c7ba5df0848f8.webp)
-![Jednostavno ispravljanje pogrešaka tijekom razvoja MCP-a](../../../../translated_images/hr/mcp-list-servers.fce89eefe3f30032.webp)
-
-Razgovarajmo više o korištenju vizualnog sučelja u sljedećim odjeljcima.
+U sljedećim odjeljcima detaljnije ćemo objasniti kako upotrebljavamo vizualno sučelje.
 
 ## Pristup
 
-Evo kako trebamo pristupiti ovome na visokoj razini:
+Evo kako trebamo pristupiti tome na visokoj razini:
 
-- Konfigurirati datoteku za pronalazak našeg MCP Servera.
-- Pokrenuti/Povezati se na navedeni server da bi se izlistale njegove funkcionalnosti.
-- Koristiti navedene funkcionalnosti kroz GitHub Copilot Chat sučelje.
+- Konfigurirati datoteku za pronalaženje našeg MCP poslužitelja.
+- Pokrenuti/povezivanje s tim poslužiteljem kako bi prikazao svoje mogućnosti.
+- Koristiti te mogućnosti putem sučelja GitHub Copilot Chata.
 
-Odlično, sada kada razumijemo tijek, pokušajmo koristiti MCP Server kroz Visual Studio Code kroz vježbu.
+Sjajno, sada kada razumijemo tijek rada, isprobajmo korištenje MCP poslužitelja putem Visual Studio Codea kroz vježbu.
 
-## Vježba: Korištenje servera
+## Vježba: korištenje poslužitelja
 
-U ovoj vježbi, konfigurirat ćemo Visual Studio Code da pronađe vaš MCP server kako bi se mogao koristiti iz sučelja GitHub Copilot Chat.
+U ovoj ćemo vježbi konfigurirati Visual Studio Code da pronađe vaš MCP poslužitelj kako biste ga mogli koristiti putem sučelja GitHub Copilot Chata.
 
-### -0- Priprema, omogućiti otkrivanje MCP Servera
+### -1- Izgradite poslužitelj
 
-Možda ćete trebati omogućiti otkrivanje MCP Servera.
+Ovaj primjer pretpostavlja da ste otvorili ovaj repozitorij u VS Codeu i pokreće
+[prvi TypeScript poslužitelj](../01-first-server/solution/typescript/README.md).
+Najprije izgradite taj poslužitelj u njegovoj vlastitoj mapi projekta:
 
-1. Idite na `File -> Preferences -> Settings` u Visual Studio Codeu.
-
-1. Potražite "MCP" i omogućite `chat.mcp.discovery.enabled` u datoteci settings.json.
-
-### -1- Kreirajte konfiguracijsku datoteku
-
-Počnite stvaranjem konfiguracijske datoteke u korijenu vašeg projekta, trebat će vam datoteka nazvana MCP.json koju ćete postaviti u mapu .vscode. Trebala bi izgledati ovako:
-
-```text
-.vscode
-|-- mcp.json
+```bash
+cd 03-GettingStarted/01-first-server/solution/typescript
+npm install
+npm run build
 ```
 
-Zatim, pogledajmo kako možemo dodati unos servera.
+### -2- Dodajte poslužitelj u Copilot
 
-### -2- Konfigurirajte server
+1. U sesiji razgovora u VS Codeu odaberite **Copilot** kao cilj sesije.
+1. Otvorite paletu naredbi, pokrenite **MCP: Add Server**, i odaberite **Command
+   (stdio)**.
+1. Unesite `node` nakon čega slijedi apsolutna putanja do izgrađene
+   `01-first-server/solution/typescript/build/index.js` datoteke u vašoj lokalnoj kopiji repozitorija.
+   Stavite putanju u navodnike ako sadrži razmake.
+1. Nazovite poslužitelj `hello-mcp`, a zatim odaberite **Global** > **Copilot Global**.
+   Prije prihvaćanja pregledajte upit za potvrdu pouzdanosti poslužitelja.
 
-Dodajte sljedeći sadržaj u *mcp.json*:
+Vođeno postavljanje koristi izvornu konfiguraciju Copilota. Stariji
+`.vscode/mcp.json` `servers` formatom upravlja uređivač, a pripada
+zastarjelom lokalnom alatu; postojeće stavke koje ispunjavaju uvjete mogu se proslijediti, ali
+ne bi se trebale koristiti kao zadana postavka za novo postavljanje Copilota. Pogledajte
+[referentni vodič za konfiguraciju](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+za dijeljenje u radnom prostoru i kompatibilnost.
 
-```json
-{
-    "inputs": [],
-    "servers": {
-       "hello-mcp": {
-           "command": "node",
-           "args": [
-               "build/index.js"
-           ]
-       }
-    }
-}
-```
+### -3- Pokrenite alat
 
-Gore je jednostavan primjer kako pokrenuti server napisan u Node.js, za druge okoline navedite ispravnu naredbu za pokretanje servera koristeći `command` i `args`.
+1. Zatražite od Copilota da upotrijebi `hello-mcp` alat addition za zbrajanje brojeva 22 i 1.
+1. Pregledajte i odobrite poziv alata ako se to zatraži. Provjerite pojedinosti poziva alata
+   kako biste potvrdili da je upotrijebio alat `add` i vratio 23.
 
-### -3- Pokrenite server
-
-Sada kada ste dodali unos, pokrenimo server:
-
-1. Pronađite svoj unos u *mcp.json* i provjerite nalazi li se ikona "play":
-
-  ![Pokretanje servera u Visual Studio Code](../../../../translated_images/hr/vscode-start-server.8e3c986612e3555d.webp)  
-
-1. Kliknite ikonu "play", trebali biste vidjeti ikonu alata u GitHub Copilot Chatu kako se povećava broj dostupnih alata. Ako kliknete na tu ikonu alata, vidjet ćete listu registrovanih alata. Možete označiti/odznačiti svaki alat ovisno želite li da ih GitHub Copilot koristi kao kontekst:
-
-  ![Pokretanje servera u Visual Studio Code](../../../../translated_images/hr/vscode-tool.0b3bbea2fb7d8c26.webp)
-
-1. Za pokretanje alata, unesite upit za koji znate da će odgovarati opisu jednog od vaših alata, na primjer upit poput "add 22 to 1":
-
-  ![Pokretanje alata iz GitHub Copilota](../../../../translated_images/hr/vscode-agent.d5a0e0b897331060.webp)
-
-  Trebali biste vidjeti odgovor koji kaže 23.
+Ako se poslužitelj ne pokrene, provjerite apsolutnu putanju i potvrdite da je `node` na
+vašem PATH-u, a zatim pregledajte izlaz poslužitelja putem naredbe **MCP: List Servers**. Za
+dodatnu pomoć pogledajte [rješavanje problema s MCP-om](https://code.visualstudio.com/docs/agents/run/manage-mcp-servers).
 
 ## Zadatak
 
-Pokušajte dodati unos servera u svoju *mcp.json* datoteku i provjerite možete li pokrenuti/zaustaviti server. Također se pobrinite da možete komunicirati s alatima na vašem serveru putem sučelja GitHub Copilot Chata.
+Dodajte poslužitelj u Copilot, pozovite njegov `add` alat i pregledajte rezultat.
+Zatim onemogućite poslužitelj kada vam više ne bude potreban.
 
 ## Rješenje
 
 [Rješenje](./solution/README.md)
 
-## Ključni zaključci
+## Ključne napomene
 
-Zaključci iz ovog poglavlja su:
+Ključne napomene iz ovog poglavlja su sljedeće:
 
-- Visual Studio Code je izvrstan klijent koji vam omogućuje korištenje više MCP Servera i njihovih alata.
-- Sučelje GitHub Copilot Chata je način na koji komunicirate sa serverima.
-- Možete tražiti od korisnika unos poput API ključeva koji se mogu proslijediti MCP Serveru prilikom konfiguracije unosa servera u *mcp.json* datoteci.
+- Visual Studio Code s GitHub Copilotom glavno je računalo koje stvara klijent za
+  svaki MCP poslužitelj s kojim se poveže.
+- Sučelje GitHub Copilot Chata služi za interakciju s poslužiteljima.
+- Izvorna konfiguracija Copilota razlikuje se od starijeg formata kojim upravlja uređivač.
+  Nemojte stavljati API ključeve u dijeljene konfiguracijske datoteke.
+
+## Provjerite svoje razumijevanje
+
+Zašto treba provjeriti poziv alata, kao i odgovor u chatu? Pojedinosti poziva alata
+prikazuju koji je MCP alat pozvan i što je vratio.
 
 ## Primjeri
 
 - [Java kalkulator](../samples/java/calculator/README.md)
-- [.Net kalkulator](../../../../03-GettingStarted/samples/csharp)
+- [.NET kalkulator](../samples/csharp/README.md)
 - [JavaScript kalkulator](../samples/javascript/README.md)
 - [TypeScript kalkulator](../samples/typescript/README.md)
-- [Python kalkulator](../../../../03-GettingStarted/samples/python)
+- [Python kalkulator](../samples/python/README.md)
 
 ## Dodatni resursi
 
-- [Visual Studio dokumentacija](https://code.visualstudio.com/docs/copilot/chat/mcp-servers)
+- [Dokumentacija za Visual Studio](https://code.visualstudio.com/docs/copilot/chat/mcp-servers)
 
 ## Što slijedi
 
-- Sljedeće: [Kreiranje stdio Servera](../05-stdio-server/README.md)
+- Sljedeće: [Stvaranje stdio poslužitelja](../05-stdio-server/README.md)
 
 ---
 

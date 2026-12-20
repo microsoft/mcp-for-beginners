@@ -2,110 +2,159 @@
 
 ## Pregled projekta
 
-**MCP za začetnike** je odprtokurri edukativni načrt za učenje Model Context Protocol (MCP) - standardiziran okvir za interakcije med AI modeli in odjemalskimi aplikacijami. Ta repozitorij zagotavlja obsežne učne materiale s praktičnimi primeri kode v več programskih jezikih.
+**MCP za začetnike** je odprt učni kurikulum za spoznavanje protokola Model Context Protocol (MCP) – standardiziranega ogrodja za interakcije med modeli umetne inteligence in odjemalskimi aplikacijami. To skladišče ponuja obsežna učna gradiva s praktičnimi primeri kode v več programskih jezikih.
 
 ### Ključne tehnologije
 
 - **Programski jeziki**: C#, Java, JavaScript, TypeScript, Python, Rust
-- **Okviri in SDK-ji**: 
-  - MCP SDK (`@modelcontextprotocol/sdk`)
+- **Ogrodja in SDK-ji**: 
+  - Modularni MCP SDK (`@modelcontextprotocol/server`, `@modelcontextprotocol/client`)
   - Spring Boot (Java)
-  - FastMCP (Python)
+  - MCP Python SDK 2.x (`MCPServer`, prej FastMCP) za Python
   - LangChain4j (Java)
 - **Podatkovne zbirke**: PostgreSQL z razširitvijo pgvector
-- **Oblačne platforme**: Azure (Container Apps, OpenAI, Varnost vsebin, Application Insights)
+- **Platforme v oblaku**: Azure (Container Apps, OpenAI, Content Safety, Application Insights)
 - **Orodja za gradnjo**: npm, Maven, pip, Cargo
-- **Dokumentacija**: Markdown z avtomatiziranim prevajanjem v več jezikov (več kot 48 jezikov)
+- **Dokumentacija**: Markdown s samodejnim prevajanjem v več jezikov (več kot 48 jezikov)
 
 ### Arhitektura
 
-- **11 osnovnih modulov (00-11)**: Zaporedna učna pot od osnov do naprednih tem
-- **Praktične delavnice**: Praktične vaje s popolnimi rešitvami v več jezikih
-- **Vzorec projektov**: Delujoče implementacije MCP strežnika in odjemalca
-- **Sistem prevajanja**: Avtomatiziran GitHub Actions potek za podporo več jezikov
-- **Slike**: Centralizirani imenik slik z prevedenimi različicami
+- **13 učnih modulov (00-12)**: Zaporedna učna pot od osnov do naprednih tem
+- **Praktične vaje**: Praktične vaje s popolno kodo rešitev v več jezikih
+- **Vzorčni projekti**: Delujoče implementacije strežnika in odjemalca MCP
+- **Sistem prevajanja**: Samodejni potek dela GitHub Actions za podporo več jezikom
+- **Slikovna gradiva**: Osrednji imenik slik s prevedenimi različicami
 
-## Ukazi za namestitev
+## Trenutne različice MCP
 
-To je repozitorij osredotočen na dokumentacijo. Večina nastavitev poteka znotraj posameznih vzorčnih projektov in delavnic.
+Preverjeno **2026-12-04 (UTC)** glede na spodaj navedene uradne vire. To so
+cilji za migracijo, ne trditev, da so bili vsi vzorci že migrirani.
+Stran s specifikacijo in celotna objavljena zgodovina izdaj
+oba navajata **2026-07-28** kot najnovejšo stabilno revizijo. Ne uporabljajte
+osnutka ali kandidata za izdajo.
 
-### Nastavitev repozitorija
+| Komponenta | Ciljna različica | Podpora protokolu ali pravilnik izvajalnega okolja | Uradni vir |
+|---|---|---|---|
+| Specifikacija MCP | `2026-07-28` | Trenutna stabilna revizija | [Specifikacija](https://modelcontextprotocol.io/specification/2026-07-28), [izdaje](https://github.com/modelcontextprotocol/modelcontextprotocol/releases), [dnevnik sprememb](https://modelcontextprotocol.io/specification/2026-07-28/changelog) |
+| Python SDK (`mcp`) | `2.3.0` | Uporabite trenutno `MCPServer` API in preverite ciljni protokol | [Izdaja](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0) |
+| TypeScript/JavaScript SDK | `2.4.0` | Za nove vzorce uporabite modularne pakete za odjemalca, strežnik in jedro; ne uporabljajte starega prilagojevalnika | [Izdaja](https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/v2.4.0) |
+| TypeScript/Prilagojevalnik JavaScript za Node | `2.1.2` | Izdaje prilagojevalnika imajo lastno zaporedje različic | [Različice paketov SDK](https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/v2.4.0) |
+| C# SDK (`ModelContextProtocol`) | `2.4.1` | Preverite sodobno odkrivanje in pogajanje za vsako zahtevo, ne zgolj različice paketa; različica 2.4.1 (2026-12-04) odpravi serializacijo opombanih vsebin, zapiše uporabniško določene lastnosti z vrednostjo null in odpravi dvojno kodiranje base64 pri vzorčenju; razširitev Tasks je ločen paket `ModelContextProtocol.Extensions.Tasks` 2.4.1 (odvisnost določene različice) | [Izdaja](https://github.com/modelcontextprotocol/csharp-sdk/releases/tag/v2.4.1) |
+| Java SDK | `2.2.0` | Uporabite `io.modelcontextprotocol.modern`; stari API ni cilj | [Izdaja](https://github.com/modelcontextprotocol/java-sdk/releases/tag/v2.2.0) |
+| Spring AI | `2.1.0` | Izrecno izberite `MODERN` ; privzeta stara različica ne dokazuje skladnosti | [Izdaja](https://github.com/spring-projects/spring-ai/releases/tag/v2.1.0) |
+| Rust SDK (`rmcp`) | `3.12.1` | Po migraciji API-ja preverite delovanje s ciljnim protokolom | [Izdaja](https://github.com/modelcontextprotocol/rust-sdk/releases/tag/rmcp-v3.12.1) |
+| Go SDK, če je za nadomestitev potreben Go | `1.9.0` | Podpira ciljno revizijo; drugega jezika ne dodajajte brez razloga, povezanega z določeno lekcijo | [Izdaja](https://github.com/modelcontextprotocol/go-sdk/releases/tag/v1.9.0) |
+| MCP Inspector | `2.18.0` | Uporabite to stabilno izdajo, ne starejše privzete različice iz zrcala paketov | [Izdaja](https://github.com/modelcontextprotocol/inspector/releases/tag/2.18.0) |
+| Nabor testov skladnosti izvornega projekta | `0.2.0-alpha.12` (objava `c37eec888e1c6ff140af79987a40008548b7cc5f`) | Zaklenjeno v [`.github/workflows/conformance.yml`](../../.github/workflows/conformance.yml); pričakovane napake so evidentirane v osnovnem stanju v [`.github/conformance/canonical-expected-failures.yml`](../../.github/conformance/canonical-expected-failures.yml). Predizdajna pripeta različica: oznaka npm `latest` je (`0.1.16`) starejša od `2026-07-28` in zanjo ni nabora zahtev. Ponovno pripnite stabilno izdajo, ko bo ta pokrivala `2026-07-28` | [Skladišče za preverjanje skladnosti](https://github.com/modelcontextprotocol/conformance) |
+| Node.js | `26.14.0` | Preverjena najnovejša izdaja LTS; v navodilih za vzorce in v CI uporabite isti cilj | [Kazalo izdaj](https://nodejs.org/dist/index.json) |
+| SDK .NET / izvajalno okolje | `10.0.404` / `10.0.15` | Trenutni aktivni kanal LTS; ciljajte na `net10.0` | [Metapodatki izdaje](https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json) |
+| Java | `25.0.5.1+2` (Temurin) | Najnovejša družina Java LTS je 25 | [Družine LTS](https://api.adoptium.net/v3/info/available_releases), [izdaja](https://github.com/adoptium/temurin25-binaries/releases/tag/jdk-25.0.5.1%2B2) |
+| Python | `3.13.17` | Podprta izdaja CPython, izbrana za ponovljivo preverjanje vzorcev; to ne pomeni, da je 3.13 najnovejša podrazličica | [Izdaje za Windows](https://www.python.org/downloads/windows/), [izdaja](https://www.python.org/downloads/release/python-31317/) |
+| Rust | `1.100.1` | Preverjena trenutna stabilna različica prevajalnika | [Manifest stabilnega kanala](https://static.rust-lang.org/dist/channel-rust-stable.toml) |
+
+Vsaka trenutna lekcija in README vzorca morata navajati:
+
+> Ta lekcija uporablja [specifikacijo MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Kot kontrolni seznam za migracijo uporabite [dnevnik sprememb revizije](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+. Sama nadgradnja SDK-ja ne zadostuje: preizkusite
+`server/discover`, metapodatke zahteve, `resultType`, napake različic in vsako
+funkcijo, ki jo vzorec izpostavlja. Nadgradite ali zamenjajte vzorce, namesto da bi
+staro vedenje protokola predstavljali kot trenutno. Neizogibne ovire jasno navedite in
+neizvedena preverjanja označite z **NI PREVERJENO** ter navedite razlog.
+
+Uspešen klic v MCP Inspectorju, uspešna obnovitev paketov in uspešen
+scenarij preverjanja skladnosti izvornega projekta odgovarjajo na tri različna vprašanja: »Ali
+ta enakovredni sistem odgovori na ta klic?«, »Ali se ti paketi razrešijo?« in »Ali
+ta implementacija izpolnjuje preverjanja tega scenarija?«. Enega ne predstavljajte kot dokaz
+za drugega.
+
+**Zgodovina revizij:** Prejšnje revizije in analize vrzeli z navedenimi datumi ostanejo v zgodovini
+zaradi sledljivosti. Če se novejša revizija ali ta tabela ne ujema s starejšo,
+ima novejši vir z datumom prednost. To izrecno navedite, ko posodobite stran,
+ki navaja starejšo revizijo, namesto da bi prejšnji zapis izbrisali.
+
+## Ukazi za nastavitev
+
+To skladišče je osredotočeno na dokumentacijo. Večina nastavitev poteka v posameznih vzorčnih projektih in praktičnih vajah.
+
+### Nastavitev skladišča
 
 ```bash
-# Klonirajte repozitorij
+# Clone the repository
 git clone https://github.com/microsoft/mcp-for-beginners.git
 cd mcp-for-beginners
 ```
 
 ### Delo z vzorčnimi projekti
 
-Vzorčni projekti so locirani v:
-- `03-GettingStarted/samples/` - Primeri po posameznih jezikih
+Vzorčni projekti so v imenikih:
+- `03-GettingStarted/samples/` - Primeri za posamezne jezike
 - `03-GettingStarted/01-first-server/solution/` - Prve implementacije strežnika
-- `03-GettingStarted/02-client/solution/` - Implementacije odjemalcev
-- `11-MCPServerHandsOnLabs/` - Celovite delavnice z integracijo podatkovnih zbirk
+- `03-GettingStarted/02-client/solution/` - Implementacije odjemalca
+- `11-MCPServerHandsOnLabs/` - Obsežne praktične vaje za integracijo podatkovnih zbirk
 
-Vsak vzorčni projekt vsebuje lastna navodila za nastavitev:
+Vsak vzorčni projekt vsebuje svoja navodila za nastavitev:
 
-#### Projekti v TypeScript/JavaScript
+#### Projekti TypeScript/in JavaScript
 ```bash
 cd <project-directory>
 npm install
 npm start
 ```
 
-#### Projekti v Pythonu
+#### Projekti Python
 ```bash
 cd <project-directory>
 pip install -r requirements.txt
-# ali
+# or
 pip install -e .
 python main.py
 ```
 
-#### Projekti v Javi
+#### Projekti Java
 ```bash
 cd <project-directory>
 mvn clean install
 mvn spring-boot:run
 ```
 
-## Razvojni potek
+## Potek razvojnega dela
 
-### Priprava MCP 7-28
+### Pripravljenost za MCP 7-28
 
-#### Kontrolni seznam pripravljenosti repozitorija
+#### Kontrolni seznam pripravljenosti skladišča
 
-- [x] **Jasnost za nove prispevke**: Ta datoteka določa namen repozitorija,
-  strukturo, pravila prispevkov in poti za nastavitev vzorcev.
-- [x] **Ukazi za gradnjo/testiranje/lint z natančnimi zastavicami**:
-  - Lint dokumentacije repozitorija:
+- [x] **Jasnost za nove sodelavce**: Ta datoteka določa namen skladišča,
+  strukturo, pravila za prispevanje in poti za nastavitev vzorcev.
+- [x] **Ukazi za gradnjo,/preizkušanje/in lintanje z natančnimi zastavicami**:
+  - Lintanje dokumentacije skladišča:
     `npx --yes markdownlint-cli2 "**/*.md" "#node_modules" "#translations" "#translated_images"`
-  - Pregled vzorca povezav v dokumentaciji:
+  - Revizija vzorcev povezav v dokumentaciji skladišča:
     `find . -name "*.md" -not -path "*/node_modules/*" -not -path "./translations/*" -not -path "./translated_images/*" -print0 | xargs -0 grep -En "\[.*\]\(.*\)"`
-  - Validacija vzorca v TypeScript:
+  - Preverjanje vzorca TypeScript:
     `cd 03-GettingStarted/samples/typescript && npm ci && npm test && npm run build`
-  - Validacija vzorca v Pythonu:
-    `cd 10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp && python -m pip install -e . && pytest -q`
-  - Validacija vzorca v Javi:
+  - Preverjanje vzorca Python:
+    `cd 03-GettingStarted/samples/python && python -m pip install -r requirements.txt "pytest>=9.2.0,<10" && python -m pytest -q`
+  - Preverjanje vzorca Java:
     `cd 03-GettingStarted/samples/java/calculator && mvn -B -ntp test verify`
-- [x] **Eden realističen potek dela, ki lahko postane MCP orodje**:
+- [x] **En realističen potek dela, ki ga je mogoče spremeniti v orodje MCP**:
   `validate_curriculum_change`
-- [x] **Vhodi/izhodi so izrecni** (glej specifikacijo spodaj).
-- [x] **Dovoljenja in načini za neuspeh so dokumentirani** (glej specifikacijo spodaj).
-- [x] **Testabilnost v CI je izrecna** (deterministični ukazi, izrecne
-  izhodne kode in za stroj berljivi izhodi).
+- [x] **Vhodi/in izhodi so izrecno določeni** (glejte spodnjo specifikacijo).
+- [x] **Dovoljenja in načini odpovedi so dokumentirani** (glejte spodnjo specifikacijo).
+- [x] **Možnost testiranja v CI je jasno določena** (deterministični ukazi, izrecno določene
+  izhodne kode in strojno berljivi izhodi).
 
-#### Kandidat za MCP orodje poteka dela: `validate_curriculum_change`
+#### Predlagani potek dela orodja MCP: `validate_curriculum_change`
 
 ##### Cilj
 
-Validacija sprememb kurikuluma in splošno zdravje predstavitvene kode
+Preverjanje sprememb dokumentacije kurikuluma in reprezentativne vzorčne kode
 pred združitvijo.
 
 ##### Vhodi
 
-- `changed_paths: string[]` (obvezno) - relativne poti spremenjene v PR.
+- `changed_paths: string[]` (obvezno) - relativne poti do datotek, spremenjenih v PR.
 - `run_docs_lint: boolean` (privzeto `true`)
 - `run_links_audit: boolean` (privzeto `true`)
 - `run_samples: { typescript?: boolean, python?: boolean, java?: boolean }`
@@ -121,106 +170,105 @@ pred združitvijo.
 
 ##### Dovoljenja
 
-- Branje datotek delovnega prostora in zapis orodjem ustvarjenih artefaktov (npr., poročila linterja,
-  dnevniki testov) samo; brez zapisovanja v `translations/` ali
+- Branje datotek delovnega prostora in zapisovanje artefaktov, ustvarjenih z orodjem (npr. poročil
+  lintanja, dnevnikov testov) samo; brez zapisovanja v `translations/` ali
   `translated_images/`.
-- Izvajanje lokalnih ukazov v shellu.
-- Omrežni dostop je dovoljen samo za obnovitev paketov (`npm ci`,
-  `python -m pip install`, reševanje odvisnosti `mvn`).
+- Izvajanje lokalnih ukazov lupine.
+- Neobvezen dostop do omrežja samo za obnovitev paketov (`npm ci`,
+  `python -m pip install`, `mvn` razreševanje odvisnosti).
 - Brez dovoljenja za potiskanje, združevanje ali spreminjanje `translations/` ali
   `translated_images/`.
 
-##### Načini neuspeha
+##### Načini odpovedi
 
-- `E_NO_INPUT_PATHS`: `changed_paths` je prazen.
-- `E_INVALID_PATH`: vhodna pot izhaja izven korena repozitorija.
-- `E_LINT_FAILED`: markdown lint se zaključi z napako.
-- `E_LINK_AUDIT_FAILED`: ukaz pregleda povezav se zaključi z napako.
-- `E_SAMPLE_TEST_FAILED`: test/gradnja vzorca se zaključi z napako.
-- `E_TIMEOUT`: ukaz je presegel nastavljeni časovni limit.
+- `E_NO_INPUT_PATHS`: `changed_paths` prazno.
+- `E_INVALID_PATH`: vhodna pot seže zunaj korena skladišča.
+- `E_LINT_FAILED`: lintanje Markdowna se konča z neničelno kodo.
+- `E_LINK_AUDIT_FAILED`: ukaz za revizijo povezav se konča z neničelno kodo.
+- `E_SAMPLE_TEST_FAILED`: preizkus vzorca/ali gradnja se konča z neničelno kodo.
+- `E_TIMEOUT`: ukaz je presegel nastavljeno časovno omejitev.
 
-##### Priporočena pogodba za CI
+##### Priporočena pogodba CI
 
-Za avtomatizacijo validacije konfigurirajte CI opravilo, ki:
+Za avtomatizacijo preverjanja nastavite opravilo CI, ki:
 
-- Zažene ob pull requestih, ki posegajo v `*.md`, vzorčno kodo ali to datoteko.
-- Izvede natančno zgoraj navedene ukaze.
+- se sproži ob zahtevah za vključitev sprememb, ki zadevajo `*.md`, vzorčno kodo ali to datoteko.
+- Zažene zgoraj navedene natančne ukaze.
 - Shrani dnevnike kot artefakte.
-- Opravilo se označi kot neuspešno ob kateri koli ne-nični izhodni kodi.
+- Neuspešno zaključi opravilo ob kateri koli neničelni izhodni kodi.
 
-#### Če iz tega repozitorija izpeljete MCP strežnik
+#### Če iz tega skladišča objavite strežnik MCP
 
-- [ ] Preberite končni MCP `2026-07-28` dnevnik sprememb:
+- [ ] Preberite končni dnevnik sprememb MCP `2026-07-28` :
   <https://modelcontextprotocol.io/specification/2026-07-28/changelog>
-- [ ] Preverite, da izbrana izdaja SDK podpira MCP `2026-07-28`:
+- [ ] Preverite, ali izbrana izdaja SDK-ja podpira MCP `2026-07-28`:
   <https://modelcontextprotocol.io/docs/sdk>
-- [ ] Odstranite predpostavke seje in potrditve; obravnavajte vsak zahtevek kot
-  samostojen:
+- [ ] Odstranite predpostavke o sejah in rokovanju; vsako zahtevo obravnavajte kot
+  samostojno:
   <https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle>
-- [ ] Pošljite glavi `Mcp-Method` in `Mcp-Name` za surove HTTP zahtevke:
+- [ ] Za surove zahteve HTTP pošljite `Mcp-Method` in `Mcp-Name` glave:
   <https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http>
-- [ ] Preglejte trdo kodirane kode napak (`missing resource` premaknjena iz `-32002` na `-32602`).
-
-- [ ] Migrirajte zastarele korenine, vzorčenje, beleženje in dinamično registracijo odjemalcev
-  Registracija:
+- [ ] Za manjkajoči vir vrnite Invalid Params (`-32602`) .
+- [ ] Migrirajte zastarele Roots, Sampling, Logging in Dynamic Client Registration:
+  Namesto nekdanjega eksperimentalnega API-ja jedra uporabite razširitev Tasks:
   <https://modelcontextprotocol.io/specification/2026-07-28/deprecated>
-- [ ] Prestavite s preizkusnega API-ja opravil `2025-11-25`:
+- [ ] Preglejte utrjevanje avtorizacije za OAuth in OpenID Connect:
   <https://modelcontextprotocol.io/extensions/tasks>
-- [ ] Pregled avtorizacije za okrepitev OAuth in OpenID Connect:
+- [ ] Preglejte avtorizacijo za utrjevanje OAuth in OpenID Connect:
   <https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization>
 
 ### Struktura dokumentacije
 
-- **Moduli 00-11**: Vsebina osnovnega kurikuluma v zaporednem vrstnem redu
-- **translations/**: Jezikovno specifične različice (samodejno ustvarjene, ne urejajte neposredno)
-- **translated_images/**: Lokalizirane različice slik (samodejno ustvarjene)
-- **images/**: Izvorne slike in diagrami
+- **Moduli 00–12**: Osrednja vsebina kurikuluma v zaporednem vrstnem redu (modul 12 je `12-tooling`)
+- **prevodi/**: Različice za posamezne jezike (ustvarjene samodejno; ne urejajte neposredno)
+- **translated_images/**: Lokalizirane različice slik (ustvarjene samodejno)
+- **slike/**: Izvorne slike in diagrami
 
 ### Spreminjanje dokumentacije
 
-1. Urejajte samo angleške markdown datoteke v korenskih modulnih imenikih (00-11)
-2. Po potrebi posodobite slike v imeniku `images/`
-3. GitHub Action co-op-translator bo samodejno ustvaril prevode
-4. Prevodi se samodejno regenerirajo ob pushu v glavno vejo
+1. Urejajte samo angleške datoteke Markdown v korenskih imenikih modulov (00-12)
+2. Po potrebi posodobite slike v imeniku `images/` .
+3. Dejanje GitHub co-op-translator bo samodejno ustvarilo prevode
+4. Prevodi se znova ustvarijo ob potisku v glavno vejo
 
 ### Delo s prevodi
 
-- **Samodejni prevod**: delovni tok GitHub Actions upravlja vse prevode
-- **Ne urejajte ročno** datotek v imeniku `translations/`
-- Metapodatki prevodov so vgrajeni v vsako prevedeno datoteko
-- Podprti jeziki: več kot 48 jezikov, vključno z arabščino, kitajščino, francoščino, nemščino, hindijščino, japonščino, korejščino, portugalščino, ruščino, španščino in mnogimi drugimi
+- **Samodejno prevajanje**: Potek dela GitHub Actions obravnava vse prevode
+- **NE urejajte ročno datotek** v imeniku `translations/` .
+- Metapodatki prevoda so vdelani v vsako prevedeno datoteko
+- Podprtih je več kot 48 jezikov, med njimi arabščina, kitajščina, francoščina, nemščina, hindijščina, japonščina, korejščina, portugalščina, ruščina, španščina in številni drugi
 
-## Navodila za testiranje
+## Navodila za preizkušanje
 
 ### Preverjanje dokumentacije
 
-Ker gre predvsem za repozitorij dokumentacije, se testiranje osredotoča na:
+Ker gre predvsem za skladišče dokumentacije, se preizkušanje osredotoča na:
 
-1. **Pregled povezav**: Izpiši Markdown povezave za pregled
+1. **Revizija vzorcev povezav**: Prikažite povezave Markdown za pregled
 
    ```bash
-   # Naštej Markdown povezave (revizija vzorcev)
+   # List Markdown links (pattern audit)
    find . -name "*.md" -not -path "*/node_modules/*" -not -path "./translations/*" -not -path "./translated_images/*" -print0 | xargs -0 grep -En "\[.*\]\(.*\)"
    ```
 
-2. **Preverjanje vzorcev kode**: Preverite, da se primeri kode sestavijo/izvedejo
+2. **Preverjanje vzorčne kode**: Preverite, ali se primeri kode prevedejo/in zaženejo
 
    ```bash
-   # Pomaknite se do določenega vzorca in zaženite njegove teste
+   # Navigate to specific sample and run its tests
    cd 03-GettingStarted/samples/typescript
    npm install && npm test
    ```
 
-3. **Lintanje Markdowna**: Preverite skladnost oblikovanja
+3. **Lintanje Markdowna**: Preverite doslednost oblikovanja
 
    ```bash
-   # Po potrebi uporabite markdownlint
+   # Use markdownlint if needed
    npx --yes markdownlint-cli2 "**/*.md" "#node_modules" "#translations" "#translated_images"
    ```
 
-### Testiranje vzorčnega projekta
+### Preizkušanje vzorčnih projektov
 
-Vsak jezikovno specifični vzorec vključuje lasten pristop k testiranju:
+Vsak vzorec za posamezen jezik vključuje svoj pristop k preizkušanju:
 
 #### TypeScript/JavaScript
 ```bash
@@ -244,32 +292,32 @@ mvn verify
 
 ### Slog dokumentacije
 
-- Uporabljajte jasno, začetnikom prijazno jezikovno obliko
-- Vključite primere kode v več jezikih, kjer je primerno
-- Upoštevajte najboljše prakse za markdown:
-  - Uporabljajte naslove v ATX slogu (`#` sintaksa)
-  - Uporabljajte ograjene bloke kode z označbami jezika
-  - Vključite opisne alt tekste za slike
-  - Ohranite razumne dolžine vrstic (brez stroge meje, a bodite razumni)
+- Uporabljajte jasen jezik, primeren za začetnike
+- Kjer je primerno, vključite primere kode v več jezikih
+- Upoštevajte najboljše prakse za Markdown:
+  - Uporabljajte naslove v slogu ATX (`#` sintakso)
+  - Uporabljajte ograjene bloke kode z oznakami jezikov
+  - Slike opremite z opisnim nadomestnim besedilom
+  - Dolžine vrstic naj bodo razumne (stroge omejitve ni, vendar bodite razumni)
 
 ### Slog vzorcev kode
 
 #### TypeScript/JavaScript
-- Uporabljajte ES module (`import`/`export`)
-- Upoštevajte stroge konvencije TypeScript načina
-- Vključite tipne anotacije
-- Ciljajte ES2022
+- Uporabljajte module ES (`import`/`export`)
+- Upoštevajte konvencije strogega načina TypeScripta
+- Vključite opombe o tipih
+- Ciljajte na ES2022
 
 #### Python
-- Upoštevajte smernice sloga PEP 8
-- Uporabite namige za tipe, kjer je primerno
-- Vključite docstringe za funkcije in razrede
-- Uporabljajte sodobne funkcionalnosti Pythona (3.8+)
+- Upoštevajte slogovne smernice PEP 8
+- Kjer je primerno, uporabljajte namige za tipe
+- Za funkcije in razrede vključite dokumentacijske nize
+- Uporabljajte sodobne funkcije Pythona (3.10 ali novejša, kar je najstarejša podprta različica v `mcp` SDK)
 
 #### Java
-- Upoštevajte konvencije Spring Boot
-- Uporabljajte funkcije Java 21
-- Sledite standardni strukturi Maven projekta
+- Upoštevajte konvencije Spring Boota
+- Uporabljajte funkcije Jave 21
+- Upoštevajte standardno strukturo projekta Maven
 - Vključite komentarje Javadoc
 
 ### Organizacija datotek
@@ -290,112 +338,110 @@ mvn verify
 
 ### Uvajanje dokumentacije
 
-Repozitorij uporablja GitHub Pages ali podoben sistem za gostovanje dokumentacije (če je primerno). Spremembe v glavni veji sprožijo:
+Skladišče za gostovanje dokumentacije uporablja GitHub Pages ali podobno storitev (če je to primerno). Spremembe v glavni veji sprožijo:
 
-1. Delovni tok prevajanja (`.github/workflows/co-op-translator.yml`)
-2. Samodejni prevod vseh angleških markdown datotek
-3. Lokalizacijo slik po potrebi
+1. Potek dela za prevajanje (`.github/workflows/co-op-translator.yml`)
+2. Samodejno prevajanje vseh datotek Markdown v angleščini
+3. Po potrebi lokalizacijo slik
 
-### Ni potrebnega gradbenega postopka
+### Postopek gradnje ni potreben
 
-Ta repozitorij vsebuje predvsem markdown dokumentacijo. Za vsebino osnovnega kurikuluma ni potrebna sestava ali gradnja.
+To skladišče vsebuje predvsem dokumentacijo v Markdownu. Za vsebino osnovnega učnega načrta ni potrebno prevajanje ali grajenje.
 
-### Uvajanje vzorčnega projekta
+### Uvajanje vzorčnih projektov
 
-Posamezni vzorčni projekti morda imajo navodila za uvajanje:
-- Glejte `03-GettingStarted/09-deployment/` za navodila za uvajanje MCP strežnika
-- Primeri uvajanja Azure Container Apps v `11-MCPServerHandsOnLabs/`
+Posamezni vzorčni projekti lahko vsebujejo navodila za uvajanje:
+- Glejte `03-GettingStarted/09-deployment/` za navodila za uvajanje strežnika MCP
+- primeri uvajanja v Azure Container Apps v `11-MCPServerHandsOnLabs/`
 
 ## Smernice za prispevanje
 
-### Postopek pull requesta
+### Postopek za zahteve za združitev
 
-1. **Fork in kloniranje**: naredite fork repozitorija in lokalno klonirajte svoj fork
-2. **Ustvarite vejo**: uporabite opisna imena vej (npr. `fix/typo-module-3`, `add/python-example`)
-3. **Naredite spremembe**: uredite samo angleške markdown datoteke (ne prevode)
-4. **Testirajte lokalno**: preverite pravilno upodabljanje markdowna
-5. **Pošljite PR**: uporabite jasne naslove in opise PR-jev
-6. **CLA**: podpišite Microsoft Contributor License Agreement, ko se od vas zahteva
+1. **Razvejite skladišče in ga klonirajte**: Razvejite skladišče in lokalno klonirajte svojo vejo
+2. **Ustvarite vejo**: Uporabljajte opisna imena vej (npr. `fix/typo-module-3`, `add/python-example`)
+3. **Izvedite spremembe**: Urejajte samo datoteke Markdown v angleščini (ne prevodov)
+4. **Preizkusite lokalno**: Preverite, ali je prikaz Markdowna pravilen
+5. **Pošljite zahtevo za združitev**: Uporabljajte jasne naslove in opise zahtev za združitev
+6. **CLA**: Ko ste pozvani, podpišite Microsoftovo licenčno pogodbo za sodelavce
 
-### Format naslova PR
+### Oblika naslova zahteve za združitev
 
-Uporabljajte jasne, opisne naslove:
-- `[Module XX] Kratek opis` za spremembe, specifične za modul
-- `[Samples] Opis` za spremembe primerov kode
-- `[Docs] Opis` za splošne posodobitve dokumentacije
+Uporabljajte jasne in opisne naslove:
+- `[Module XX] Brief description` za spremembe, specifične za modul
+- `[Samples] Description` za spremembe vzorčne kode
+- `[Docs] Description` za splošne posodobitve dokumentacije
 
 ### Kaj prispevati
 
-- Popravki napak v dokumentaciji ali primerih kode
+- Popravki napak v dokumentaciji ali vzorcih kode
 - Novi primeri kode v dodatnih jezikih
-- Razjasnitve in izboljšave obstoječe vsebine
-- Novi primeri študij primerov ali praktični primeri
-- Poročila o težavah zaradi nejasne ali napačne vsebine
+- Pojasnila in izboljšave obstoječe vsebine
+- Nove študije primerov ali praktični primeri
+- Prijave težav zaradi nejasne ali napačne vsebine
 
 ### Česa NE početi
 
-- Ne urejajte neposredno datotek v imeniku `translations/`
-- Ne urejajte imenika `translated_images/`
-- Ne dodajajte velikih binarnih datotek brez usklajevanja
-- Ne spreminjajte datotek delovnega toka prevajanja brez koordinacije
+- Ne urejajte neposredno datotek v imeniku `translations/` imenik
+- Ne urejajte imenika `translated_images/` imenik
+- Brez predhodnega dogovora ne dodajajte velikih binarnih datotek
+- Brez uskladitve ne spreminjajte datotek poteka dela za prevajanje
 
 ## Dodatne opombe
 
-### Vzdrževanje repozitorija
+### Vzdrževanje skladišča
 
 - **Dnevnik sprememb**: Vse pomembne spremembe so dokumentirane v `changelog.md`
-- **Vodnik za študij**: uporabite `study_guide.md` za pregled navigacije po kurikulumu
-- **Predloge za vprašanja**: uporabite GitHub predloge za poročila o napakah in zahteve za funkcije
-- **Kodeks vedenja**: vsi sodelujoči morajo upoštevati Microsoft Open Source kodeks vedenja
+- **Učni vodnik**: Uporabite `study_guide.md` za pregled krmarjenja po učnem načrtu
+- **Predloge za težave**: Za prijave napak in zahteve za nove funkcije uporabite predloge za težave v GitHubu
+- **Kodeks ravnanja**: Vsi sodelavci morajo upoštevati Microsoftov kodeks ravnanja za odprto kodo
 
-### Učilna pot
+### Učna pot
 
-Sledite modulom v zaporednem vrstnem redu (00-11) za optimalno učenje:
-1. **00-02**: Osnove (Uvod, osnovni koncepti, varnost)
-2. **03**: Začetek s praktično implementacijo
-3. **04-05**: Praktična implementacija in napredne teme
-4. **06-10**: Skupnost, najboljše prakse in aplikacije v resničnem svetu
-5. **11**: Celoviti laboratoriji za integracijo podatkovnih baz (13 zaporednih laboratorijev)
+Module obravnavajte v zaporednem vrstnem redu (00-12) za optimalno učenje:
+1. **00-02**: Osnove (Uvod, ključni koncepti, varnost)
+2. **03**: Uvod v praktično izvedbo
+3. **04-05**: Praktična izvedba in napredne teme
+4. **06-10**: Skupnost, najboljše prakse in uporaba v resničnem svetu
+5. **11**: Celovite vaje za integracijo podatkovnih zbirk (13 zaporednih vaj)
+6. **12**: Orodja za razvoj MCP
 
-### Podporni viri
+### Viri podpore
 
 - **Dokumentacija**: https://modelcontextprotocol.io/
 - **Specifikacija**: https://modelcontextprotocol.io/specification/2026-07-28/
-- **Skupnost**: https://github.com/orgs/modelcontextprotocol/discussions
-- **Discord**: Microsoft Foundry Discord strežnik
-- **Sorodni tečaji**: glejte README.md za ostale Microsoft učne poti
+- **Skupnost in razprave**: [Microsoft Foundry Discord](https://aka.ms/foundry/discord)
+- **Sorodni tečaji**: Za druge Microsoftove učne poti glejte README.md
 
-### Pogoste težave in reševanje
+### Pogoste težave in rešitve
 
-**V: Moj PR ne prestane preverjanja prevoda**
-O: Preverite, da ste uredili samo angleške markdown datoteke v korenskih modulnih imenikih, ne prevedene različice.
+**V: Preverjanje prevoda moje zahteve za združitev ni uspešno**
+O: Prepričajte se, da ste urejali samo angleške datoteke Markdown v korenskih imenikih modulov, ne pa prevedenih različic.
 
 **V: Kako dodam nov jezik?**
-O: Podporo jezikov upravlja delovni tok co-op-translator. Odprite vprašanje za razpravo o dodajanju novih jezikov.
+O: Podpora za jezike se upravlja prek poteka dela co-op-translator. Odprite prijavo, da se pogovorite o dodajanju novih jezikov.
 
-**V: Primeri kode ne delujejo**
-O: Preverite, da ste sledili navodilom za nastavitev v README-ju specifičnega vzorca. Preverite, da imate nameščene pravilne različice odvisnosti.
+**V: Vzorci kode ne delujejo**
+O: Prepričajte se, da ste upoštevali navodila za nastavitev v datoteki README za posamezni vzorec. Preverite, ali imate nameščene pravilne različice odvisnosti.
 
+**V: Slike niso prikazane**
+O: Preverite, ali so poti do slik relativne in uporabljajo poševnice v desno. Slike naj bodo v imeniku `images/` ali `translated_images/` za lokalizirane različice.
 
-**V: Slike se ne prikazujejo** 
+### Upoštevanje učinkovitosti
 
-A: Preverite, ali so poti do slik relativne in uporabljajo poševnice naprej. Slike naj bodo v imeniku `images/` ali `translated_images/` za lokalizirane različice.
-
-### Premisleki glede zmogljivosti
-
-- Prevodni potek lahko traja več minut
+- Postopek prevajanja lahko traja več minut
 - Velike slike je treba pred potrditvijo optimizirati
-- Posamezne markdown datoteke naj bodo osredotočene in razmeroma velike
-- Uporabljajte relativne povezave za boljšo prenosljivost
+- Posamezne datoteke Markdown naj bodo osredotočene in razumne velikosti
+- Za večjo prenosljivost uporabljajte relativne povezave
 
-### Vodenje projekta
+### Upravljanje projekta
 
-Ta projekt sledi Microsoftovim praksam odprte kode:
+Ta projekt upošteva Microsoftove prakse za odprto kodo:
 - Licenca MIT za kodo in dokumentacijo
-- Microsoftova Kodeks ravnanja odprte kode
-- Za prispevke je potreben CLA
-- Varnostni problemi: upoštevajte smernice iz SECURITY.md
-- Podpora: glejte SUPPORT.md za vire pomoči
+- Microsoftov kodeks ravnanja za odprto kodo
+- Za prispevke je potrebna CLA
+- Varnostne težave: upoštevajte smernice v datoteki SECURITY.md
+- Podpora: za vire pomoči glejte SUPPORT.md
 
 ---
 

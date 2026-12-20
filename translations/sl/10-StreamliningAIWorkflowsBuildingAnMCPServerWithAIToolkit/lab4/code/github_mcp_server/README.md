@@ -1,110 +1,127 @@
-# Weather MCP strežnik
+# Strežnik MCP za poteke dela GitHub
 
-To je vzorčni MCP strežnik v Pythonu, ki implementira vremenska orodja z lažnimi odgovori. Uporablja se lahko kot osnova za vaš lasten MCP strežnik. Vključuje naslednje funkcije:
+Spoznajte izrecno odobritev za kloniranje Gitovih repozitorijev in zagone urejevalnika.
+Ta lekcija je namenjena [specifikaciji MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Uporabite CPython **3.13.17**, SDK MCP **2.3.0**, izbirni debugpy **1.8.22**,
+in izbirni Inspector **2.18.0**. Ta lokalna učna orodja niso
+avtenticirana produkcijska storitev.
 
-- **Vremensko orodje**: Orodje, ki zagotavlja lažne vremenske informacije glede na dano lokacijo.
-- **Orodje za kloniranje Git repozitorija**: Orodje, ki klonira git repozitorij v določeno mapo.
-- **Orodje za odpiranje v VS Code**: Orodje, ki odpre mapo v VS Code ali VS Code Insiders.
-- **Povezava z Agent Builderjem**: Funkcija, ki vam omogoča povezavo MCP strežnika z Agent Builderjem za testiranje in odpravljanje napak.
-- **Odpiranje v [MCP Inspector](https://github.com/modelcontextprotocol/inspector)**: Funkcija, ki vam omogoča odpravljanje napak MCP strežnika z uporabo MCP Inspectorja.
+To je izvedljivi spremljevalni projekt za [Laboratorijsko vajo 4](../../README.md). Strežnik ponuja
+dve orodji, vendar mora upravljavec izrecno odobriti njune stranske učinke.
+Seznam dovoljenih je množica URL-jev repozitorijev, ki jih upravljavec dovoli.
 
-## Začetek z Weather MCP strežnikovo predlogo
+## Namestitev in zagon
 
-> **Pogoji**
->
-> Za zagon MCP strežnika na vašem lokalnem razvojni napravi potrebujete:
->
-> - [Python](https://www.python.org/)
-> - [Git](https://git-scm.com/) (zahtevano za orodje git_clone_repo)
-> - [VS Code](https://code.visualstudio.com/) ali [VS Code Insiders](https://code.visualstudio.com/insiders/) (zahtevano za orodje open_in_vscode)
-> - (*neobvezno - če raje uporabljate uv*) [uv](https://github.com/astral-sh/uv)
-> - [Razširitev za Python Debugger](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+V PowerShellu iz tega imenika:
 
-## Priprava okolja
+```powershell
+python -m venv "$env:TEMP\mcp10-github"
+$python = "$env:TEMP\mcp10-github\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-Za nastavitev okolja za ta projekt obstajata dva pristopa. Izberete lahko enega glede na vaše preference.
+Končna točka je `http://127.0.0.1:3001/mcp`. Za odjemalce stdio uporabite isti
+tolmač z `src\__init__.py stdio`. Obe orodji sta takoj prikazani,
+vendar so stranski učinki zavrnjeni, dokler upravljavec ne nastavi dovoljenj.
+Ko končate, zaustavite strežnik HTTP s Ctrl+C.
 
-> Opomba: Ponovno naložite VSCode ali terminal, da zagotovite uporabo Pythona iz virtualnega okolja po kreiranju virtualnega okolja.
+Za uv nastavite `UV_PROJECT_ENVIRONMENT` na kratko, namensko pot, na primer
+`$env:TEMP\mcp10-github-uv`. Za uveljavljeno prehodno razrešitev zaženite
+`uv sync --frozen --extra dev
+--python 3.13.17`, nato `uv run --frozen python src/__init__.py http`.
+Oglejte si [opombe o nastavitvi in platformah v modulu](../../../README.md#install-and-test-the-complete-module).
 
-| Pristop      | Koraki                                              |
-| ------------ | -------------------------------------------------- |
-| Z uporabo `uv` | 1. Ustvari virtualno okolje: `uv venv` <br>2. Zaženi ukaz VSCode "***Python: Select Interpreter***" in izberi python iz ustvarjenega virtualnega okolja <br>3. Namesti odvisnosti (vključno z razvojnimi): `uv pip install -r pyproject.toml --extra dev` |
-| Z uporabo `pip` | 1. Ustvari virtualno okolje: `python -m venv .venv` <br>2. Zaženi ukaz VSCode "***Python: Select Interpreter***" in izberi python iz ustvarjenega virtualnega okolja <br>3. Namesti odvisnosti (vključno z razvojnimi): `pip install -e .[dev]` |
+## Odobrite določen potek dela
 
-Po nastavitvi okolja lahko strežnik zaženete na svoji lokalni razvojni napravi preko Agent Builderja kot MCP klienta za prvo uporabo:
-1. Odprite debuggersko ploščo v VS Code. Izberite `Debug in Agent Builder` ali pritisnite `F5` za začetek odpravljanja napak MCP strežnika.
-2. Uporabite AI Toolkit Agent Builder za test strežnika z [tem pozivom](../../../../../../../../../../../open_prompt_builder). Strežnik bo samodejno povezan z Agent Builderjem.
-3. Kliknite `Run` za test strežnika z danim pozivom.
+Pred spreminjanjem okolja zaustavite poslušalnik. V svojem terminalu
+izberite namenski obstoječi delovni prostor, ki ni odjava učnega gradiva.
+Uporabite repozitorij GitHub HTTPS, za katerega imate dovoljenje za branje:
 
-**Čestitamo**! Uspešno ste zagnali Weather MCP strežnik na svoji lokalni razvojni napravi preko Agent Builderja kot MCP klienta.
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+```powershell
+$env:MCP_WORKSPACE = "C:\mcp-workshop"
+$env:MCP_ALLOWED_REPOSITORIES = "https://github.com/YOUR-OWNER/YOUR-REPOSITORY"
+# Optional, only after approving desktop launches:
+$env:MCP_ALLOW_EDITOR = "1"
+$env:MCP_VSCODE_EXE = "C:\PATH-TO-TRUSTED-VSCODE\Code.exe"
+& $python .\src\__init__.py http
+```
 
-## Kaj je vključeno v predlogo
+Najprej sami ustvarite `C:\mcp-workshop` ; strežnik ne bo izbral delovnega prostora
+namesto vas. V sistemih macOS/in Linux uporabite absolutno izvorno pot do izvedljive datoteke VS Code, ne
+ovojne skripte lupine. Insiders uporablja `MCP_VSCODE_INSIDERS_EXE` in argument orodja
+`use_insiders: true` za orodje.
 
-| Mapa / Datoteka | Vsebina                                     |
-| --------------- | ------------------------------------------- |
-| `.vscode`       | Datoteke VSCode za odpravljanje napak      |
-| `.aitk`         | Konfiguracije za AI Toolkit                  |
-| `src`           | Izvorna koda za Weather MCP strežnik        |
+| Orodje | Argumenti | Uspešen strukturiran rezultat |
+| --- | --- | --- |
+| `git_clone_repo` | `repo_url`, `target_folder` | Mapa in URL |
+| `open_in_vscode` | `folder_path`, `use_insiders` | Mapa in urejevalnik |
 
-## Kako odpraviti napake v Weather MCP strežniku
+Za kloniranje uporabite natančen URL s seznama dovoljenih in novo relativno ciljno mapo.
+Zagon urejevalnika zahteva obstoječo relativno mapo in neobvezni `use_insiders`.
+Več odobrenih URL-jev repozitorijev lahko ločite z vejicami. Nadomestni znaki,
+poverilnice v URL-jih, lokalni URL-ji Git in poljubni gostitelji niso dovoljeni.
+Podmoduli se ne klonirajo rekurzivno. Poti map se morajo razrešiti strogo
+znotraj delovnega prostora. Ne dovolite nezaupanja vrednim lokalnim uporabnikom pisanja v ta
+delovni prostor: preverjanje poti ni zaščita pred sočasnimi spremembami datotečnega sistema.
 
-> Opombe:
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) je vizualno razvojno orodje za testiranje in odpravljanje napak MCP strežnikov.
-> - Vsi načini odpravljanja napak podpirajo prekinitvene točke, zato lahko dodate prekinitvene točke v kodo orodij.
+Najprej preizkusite zaznavanje orodij in njihovo zavračanje z uporabo
+[skupnih navodil za Inspector](../../../inspector/README.md). Pravo kloniranje
+zahteva odobritev upravljavca in dostop do omrežja. Rezultat orodja, ki potrjuje zagon urejevalnika,
+ne dokazuje, da se je njegov grafični vmesnik prikazal ali da je projekt zaupanja vreden.
+Preglejte klonirano kodo in uporabite VS Code Workspace Trust, preden omogočite razširitve,
+opravila ali skripte projekta.
 
-## Razpoložljiva orodja
+## Odpravljanje napak in preizkušanje
 
-### Vremensko orodje
-Orodje `get_weather` zagotavlja lažne vremenske informacije za določeno lokacijo.
+Zaustavite poslušalnik in ga zaženite z debugpy:
 
-| Parameter  | Tip    | Opis                                           |
-| ---------- | ------ | ---------------------------------------------- |
-| `location` | niz    | Lokacija za pridobitev vremenskih podatkov (npr. ime mesta, država ali koordinate) |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-### Orodje za kloniranje Git repozitorija
-Orodje `git_clone_repo` klonira git repozitorij v določeno mapo.
+V VS Code izberite okolje in se z razhroščevalnikom Python povežite z vrati 5678.
+Odjemalca MCP povežite ločeno; samodejni zagonski profil Toolkit ne obstaja.
 
-| Parameter      | Tip    | Opis                                    |
-| -------------- | ------ | ---------------------------------------|
-| `repo_url`     | niz    | URL git repozitorija za kloniranje     |
-| `target_folder`| niz    | Pot do mape, kamor naj bo repozitorij kloniran |
+Če želite preizkusiti orodja brez zunanjih dejanj GitHub ali namizja, uporabite
+[okolje za preverjanje v korenskem imeniku modula](../../../README.md#install-and-test-the-complete-module).
+V imeniku modula:
 
-Orodje vrne JSON objekt z:
-- `success`: Boolean, ki označuje, če je bila operacija uspešna
-- `target_folder` ali `error`: Pot kloniranega repozitorija ali sporočilo o napaki
+```powershell
+& $python -m pytest -q tests\test_tools.py tests\test_protocol.py
+```
 
-### Orodje za odpiranje v VS Code
-Orodje `open_in_vscode` odpre mapo v aplikaciji VS Code ali VS Code Insiders.
+Preizkusi uporabljajo začasni Gitov repozitorij, zajet proces urejevalnika in dejansko
+odpošiljanje orodij MCP. Ne klonirajo z GitHuba, ne spreminjajo učnega gradiva
+in ne zaženejo pravega urejevalnika.
 
-| Parameter    | Tip     | Opis                                              |
-| ------------ | ------- | ------------------------------------------------- |
-| `folder_path`| niz     | Pot do mape, ki naj se odpre                       |
-| `use_insiders` | boolean (neobvezno) | Ali uporabiti VS Code Insiders namesto običajnega VS Code |
+## Omejitve uporabe
 
-Orodje vrne JSON objekt z:
-- `success`: Boolean, ki označuje, če je bila operacija uspešna
-- `message` ali `error`: Potrditveno sporočilo ali sporočilo o napaki
+HTTP se veže na loopback z natančnim seznamom dovoljenih vrednosti Host/in Origin. Nastavite `PORT` za spremembo
+tega in posodobite vse URL-je odjemalcev. Ne objavite poslušalnika brez avtentikacije.
+Za namizne aplikacije dajte prednost stdio. Produkcijska uporaba zahteva
+[ukrepe za avtorizacijo in izolacijo](../../../README.md#connect-and-deploy-safely)
+opisane v pregledu modula.
 
-| Način odpravljanja | Opis                                                               | Koraki za odpravljanje napak                                                                       |
-| ------------------ | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| Agent Builder      | Odpravljanje MCP strežnika v Agent Builderju preko AI Toolkit.    | 1. Odprite debuggersko ploščo v VS Code. Izberite `Debug in Agent Builder` in pritisnite `F5` za začetek odpravljenja napak MCP strežnika.<br>2. Uporabite AI Toolkit Agent Builder za test strežnika z [tem pozivom](../../../../../../../../../../../open_prompt_builder). Strežnik bo samodejno povezan z Agent Builderjem.<br>3. Kliknite `Run` za test strežnika z danim pozivom. |
-| MCP Inspector      | Odpravljanje MCP strežnika z uporabo MCP Inspectorja.              | 1. Namestite [Node.js](https://nodejs.org/)<br> 2. Nastavite Inspector: `cd inspector` && `npm install` <br> 3. Odprite debuggersko ploščo v VS Code. Izberite `Debug SSE in Inspector (Edge)` ali `Debug SSE in Inspector (Chrome)`. Pritisnite F5 za začetek odpravljanja.<br> 4. Ko se MCP Inspector zažene v brskalniku, kliknite gumb `Connect` za povezavo tega MCP strežnika.<br> 5. Nato lahko `List Tools`, izberete orodje, vnesete parametre in `Run Tool` za odpravljanje vaše kode strežnika.<br> |
+## Odpravljanje težav
 
-## Privzeti priključki in prilagoditve
+- Če je kloniranje zavrnjeno, preverite, ali se URL natančno ujema z vnosom v
+  `MCP_ALLOWED_REPOSITORIES`, in ali `MCP_WORKSPACE` obstaja. Po spremembi spremenljivk okolja znova zaženite
+  strežnik.
+- Če cilj že obstaja, izberite drugo relativno mapo. Po
+  časovni omejitvi pred ponovnim poskusom preverite morebitni delni cilj.
+- Če je zagon urejevalnika zavrnjen, preverite svojo odobritev, `MCP_ALLOW_EDITOR`,
+  pot do izvorne izvedljive datoteke in obstoječo mapo. Poskus zagona
+  ne dokazuje, da se je odprlo okno urejevalnika.
+- Če so vrata 3001 zasedena, zaustavite drug poslušalnik ali nastavite `PORT` in posodobite
+  URL odjemalca.
 
-| Način odpravljanja | Priključki               | Definicije                               | Prilagoditve                                                                                          | Opomba |
-| ------------------ | ----------------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------ |
-| Agent Builder      | 3001                    | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json)        | Uredite [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json), da spremenite zgornje priključke. | N/A    |
-| MCP Inspector      | 3001 (strežnik); 5173 in 3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | Uredite [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json), da spremenite zgornje priključke. | N/A    |
-
-## Povratne informacije
-
-Če imate kakršne koli povratne informacije ali predloge za to predlogo, odprite vprašanje na [AI Toolkit GitHub repozitorju](https://github.com/microsoft/vscode-ai-toolkit/issues)
+Vrnite se na [Laboratorijsko vajo 4](../../README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
 **Omejitev odgovornosti**:
-Ta dokument je bil preveden z uporabo storitve za prevajanje z umetno inteligenco [Co-op Translator](https://github.com/Azure/co-op-translator). Čeprav si prizadevamo za natančnost, upoštevajte, da avtomatski prevodi lahko vsebujejo napake ali netočnosti. Izvirni dokument v njegovem izvirnem jeziku velja za avtoritativni vir. Za kritične informacije priporočamo strokovni človeški prevod. Za morebitna nesporazume ali napačne razlage, ki izhajajo iz uporabe tega prevoda, ne odgovarjamo.
+Ta dokument je bil preveden z uporabo AI prevajalske storitve [Co-op Translator](https://github.com/Azure/co-op-translator). Čeprav si prizadevamo za natančnost, vas prosimo, da upoštevate, da avtomatizirani prevodi lahko vsebujejo napake ali netočnosti. Izvirni dokument v njegovem izvirnem jeziku je treba obravnavati kot avtoritativni vir. Za kritične informacije je priporočljiv strokovni človeški prevod. Ne odgovarjamo za morebitna nesporazume ali napačne interpretacije, ki izhajajo iz uporabe tega prevoda.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

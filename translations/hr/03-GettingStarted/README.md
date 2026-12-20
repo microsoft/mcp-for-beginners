@@ -1,120 +1,139 @@
-## Početak  
+# Početak
 
-[![Izgradite svoj prvi MCP poslužitelj](../../../translated_images/hr/04.0ea920069efd979a.webp)](https://youtu.be/sNDZO9N4m9Y)
+Ova je lekcija usmjerena na [specifikaciju MCP-a 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-_(Kliknite na sliku iznad za prikaz videa ovog lekcija)_
+[![Izradite svoj prvi MCP poslužitelj](../../../translated_images/hr/04.0ea920069efd979a.webp)](https://youtu.be/sNDZO9N4m9Y)
 
-Ovaj odjeljak se sastoji od nekoliko lekcija:
+_(Kliknite gornju sliku da biste pogledali videozapis ove lekcije)_
 
-- **1 Vaš prvi poslužitelj**, u ovoj prvoj lekciji, naučit ćete kako stvoriti svoj prvi poslužitelj i pregledati ga s alatom za inspekciju, korisnim načinom testiranja i ispravljanja vašeg poslužitelja, [do lekcije](01-first-server/README.md)
+## Vaš put učenja
 
-- **2 Klijent**, u ovoj lekciji naučit ćete kako napisati klijenta koji se može povezati s vašim poslužiteljem, [do lekcije](02-client/README.md)
+Najprije dovršite [osnovne koncepte](../01-CoreConcepts/README.md). Zatim pratite ove
+lekcije redom. Jedan **poslužitelj** izlaže alate ili podatke, dok se **klijent** povezuje
+s njim. Veliki jezični model (LLM) nije obavezan za prve dvije lekcije.
+Stdio označava standardni ulaz i izlaz: tokove koje domaćin koristi za razmjenu
+poruka s lokalnim procesom poslužitelja.
 
-- **3 Klijent s LLM-om**, još bolji način pisanja klijenta je dodavanjem LLM-a kako bi mogao "pregovarati" sa vašim poslužiteljem o tome što treba raditi, [do lekcije](03-llm-client/README.md)
+1. [Izradite svoj prvi poslužitelj](01-first-server/README.md).
+2. [Izradite klijenta](02-client/README.md).
+3. [Dodajte LLM klijentu](03-llm-client/README.md).
+4. [Koristite poslužitelj u Visual Studio Codeu](04-vscode/README.md).
+5. [Koristite lokalni stdio prijenos](05-stdio-server/README.md).
+6. [Koristite Streamable HTTP](06-http-streaming/README.md).
+7. [Pregledajte i otklonite pogreške na poslužitelju](13-mcp-inspector/README.md).
 
-- **4 Korištenje GitHub Copilot načina rada MCP poslužitelja u Visual Studio Code-u**. Ovdje pogledamo kako pokrenuti naš MCP poslužitelj unutar Visual Studio Code-a, [do lekcije](04-vscode/README.md)
+Zatim proučite [sigurnost MCP-a](../02-Security/README.md), a potom
+[jednostavnu autentifikaciju](11-simple-auth/README.md),
+[OAuth](../05-AdvancedTopics/mcp-oauth2-demo/README.md), i
+[sigurnost Microsoft Entra](../05-AdvancedTopics/mcp-security-entra/README.md).
+Vratite se ovdje radi [testiranja](08-testing/README.md) i
+[implementacije](09-deployment/README.md), a zatim nastavite s
+[praktičnom implementacijom](../04-PracticalImplementation/README.md).
 
-- **5 stdio transport poslužitelj** stdio transport je preporučeni standard za lokalnu komunikaciju između MCP poslužitelja i klijenata, pružajući sigurnu komunikaciju temeljenu na podprocesima s ugrađenom izolacijom procesa [do lekcije](05-stdio-server/README.md)
+### Izborne mogućnosti
 
-- **6 HTTP Streaming s MCP (Streamable HTTP)**. Naučite o standardnom
-	udaljenom transportu u [MCP specifikaciji 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http),
-	plus naslijeđenoj implementaciji temeljnoj na sesijama zadržanoj u lekciji.
-	[do lekcije](06-http-streaming/README.md)
+Istražite [Microsoft Foundry Toolkit](07-aitk/README.md) ili
+[druge MCP domaćine](12-mcp-hosts/README.md) nakon što budete mogli pokrenuti lokalni poslužitelj.
+Nakon osnovnog puta isprobajte [napredno korištenje poslužitelja](10-advanced/README.md),
+[zahtjeve bez stanja i izričite ručice](17-stateless-core/README.md),
+[višekružni unos korisnika](18-multi-round-trip/README.md) (uključujući
+način rada URL: pitajte u pregledniku bez izlaganja vjerodajnica),
+[pretplate i događaje promjena](19-subscriptions/README.md),
+[migrirajte prosinačkog sudionika i provjerite koji je protokol korišten](20-migrate-legacy-peer/README.md), ili
+[MCP Apps](15-mcp-apps/README.md). To nadilazi početnički put.
 
-- **7 Korištenje AI alata za VSCode** za korištenje i testiranje vaših MCP klijenata i poslužitelja [do lekcije](07-aitk/README.md)
+Samostalne demonstracije Samplinga uklonjene su. Pogledajte
+[kamo je premještena lekcija 3.14](14-sampling/README.md): zatražite unos od korisnika u lekciji 3.18 ili pozovite
+model izravno u lekciji 5.6.
 
-- **8 Testiranje**. Ovdje ćemo se posebno usredotočiti na različite načine testiranja našeg poslužitelja i klijenta, [do lekcije](08-testing/README.md)
+**Izborno – potreban je oblak:** [Što je Foundry Toolbox?](16-foundry-toolbox/README.md)
+navodi alate u paketu alata Microsoft Foundry. Potrebni su mu Azureovi (resursi koji se plaćaju)
+i nije dio besplatnog početničkog programa.
 
-- **9 Implementacija**. Ovaj će odjeljak razmotriti različite načine implementacije vaših MCP rješenja, [do lekcije](09-deployment/README.md)
-
-- **10 Napredna uporaba poslužitelja**. Ovaj odjeljak pokriva naprednu uporabu poslužitelja, [do lekcije](./10-advanced/README.md)
-
-- **11 Autentifikacija**. Ovaj odjeljak pokriva kako dodati jednostavnu autentifikaciju, od osnovne autentifikacije do korištenja JWT i RBAC. Preporučujemo da počnete ovdje, a zatim pogledate Napredne teme u poglavlju 5 te dodatno osigurate sigurnost prema preporukama u poglavlju 2, [do lekcije](./11-simple-auth/README.md)
-
-- **12 MCP domaćini**. Konfigurirajte i koristite popularne MCP klijente poput Claude Desktop, Cursor, Cline i Windsurf. Naučite o vrstama transporta i rješavanju problema, [do lekcije](../../../03-GettingStarted/12-mcp-hosts/README.md)
-
-- **13 MCP Inspektor**. Interaktivno ispravljajte i testirajte svoje MCP poslužitelje koristeći alat MCP Inspektor. Naučite kako rješavati probleme s alatima, resursima i protokolskim porukama, [do lekcije](./13-mcp-inspector/README.md)
-
-- **14 Vrijednosno uzorkovanje**. Naučite o naslijeđenom uzorku za `2025-11-25` i
-	kako migrirati nove dizajne na izravnu integraciju LLM pružatelja. Uzorkovanje je
-	odbačeno u MCP `2026-07-28`. [do lekcije](./14-sampling/README.md)
-
-- **15 MCP aplikacije**. Izgradite MCP poslužitelje koji također odgovaraju uputama za korisničko sučelje, [do lekcije](./15-mcp-apps/README.md)
-
-Model Context Protocol (MCP) je otvoreni protokol koji standardizira kako aplikacije pružaju kontekst LLM-ovima. Zamislite MCP kao USB-C priključak za AI aplikacije - pruža standardizirani način povezivanja AI modela s različitim izvorima podataka i alatima.
+Model Context Protocol (MCP) otvoreni je protokol koji standardizira način na koji aplikacije pružaju kontekst LLM-ovima. Zamislite MCP kao USB-C priključak za aplikacije umjetne inteligencije – pruža standardiziran način povezivanja modela umjetne inteligencije s različitim izvorima podataka i alatima.
 
 ## Ciljevi učenja
 
-Do kraja ove lekcije moći ćete:
+Na kraju ove lekcije moći ćete:
 
-- Postaviti razvojna okruženja za MCP u C#, Javi, Pythonu, TypeScriptu i JavaScriptu
-- Izgraditi i implementirati osnovne MCP poslužitelje s prilagođenim značajkama (resursi, upiti i alati)
-- Kreirati domaćinske aplikacije koje se povezuju s MCP poslužiteljima
-- Testirati i ispravljati MCP implementacije
-- Razumjeti uobičajene izazove postavljanja i njihova rješenja
-- Povezati vaše MCP implementacije s popularnim LLM servisima
+- Postaviti razvojna okruženja za MCP u jezicima C#, Java, Python, TypeScript i JavaScript
+- Izraditi i implementirati osnovne MCP poslužitelje s prilagođenim značajkama (resursima, upitima i alatima)
+- Izraditi aplikacije domaćine koje se povezuju s MCP poslužiteljima
+- Testirati implementacije MCP-a i otklanjati njihove pogreške
+- Razumjeti česte izazove pri postavljanju i njihova rješenja
+- Povezati svoje implementacije MCP-a s popularnim LLM uslugama
 
-## Postavljanje vašeg MCP okruženja
+## Postavljanje okruženja za MCP
 
-Prije nego što počnete raditi s MCP-om, važno je pripremiti razvojno okruženje i razumjeti osnovni tijek rada. Ovaj odjeljak će vas voditi kroz početne korake postavljanja kako biste osigurali glatki početak s MCP-om.
+Prije nego što počnete raditi s MCP-om, važno je pripremiti razvojno okruženje i razumjeti osnovni tijek rada. U ovom će vas odjeljku voditi kroz početne korake postavljanja kako bi početak rada s MCP-om protekao glatko.
 
 ### Preduvjeti
 
-Prije nego što se upustite u razvoj MCP-a, provjerite imate li:
+Prije nego što se upustite u razvoj za MCP, provjerite imate li:
 
 - **Razvojno okruženje**: Za odabrani jezik (C#, Java, Python, TypeScript ili JavaScript)
-- **IDE/Uređivač**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm ili bilo koji moderni uređivač koda
+- **IDE/Uređivač**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm ili bilo koji suvremeni uređivač koda
 - **Upravitelji paketa**: NuGet, Maven/Gradle, pip ili npm/yarn
-- **API ključeve**: Za bilo koje AI usluge koje planirate koristiti u svojim domaćinskim aplikacijama
+- **API ključeve**: Samo za primjere koji pozivaju vanjsku uslugu umjetne inteligencije; prvi
+  lokalni poslužitelj i klijent ne zahtijevaju ključ. Nemojte pohranjivati ključeve u sustav za upravljanje izvornim kodom.
 
 
 ### Službeni SDK-ovi
 
-U nadolazećim poglavljima vidjet ćete rješenja izrađena korištenjem Pythona, TypeScripta,
-Jave i .NET-a. Evo službenih SDK-ova.
+U sljedećim poglavljima vidjet ćete rješenja izrađena pomoću Pythona, TypeScripta,
+Jave i .NET-a. Ovo su službeni SDK-ovi.
 
-Podrška SDK-a za MCP `2026-07-28` postupno je dostupna po jezicima.
-Prije pokretanja primjera, provjerite verziju paketa i bilješke o izdanju SDK-a
-za podržane revizije protokola. Pogledajte
+Podrška za MCP u SDK-ovima `2026-07-28` uvodi se neovisno za svaki jezik.
+Prije pokretanja primjera provjerite verziju paketa i napomene o izdanju SDK-a
+kako biste saznali koje su revizije protokola podržane. Pogledajte
 [službeni popis SDK-ova](https://modelcontextprotocol.io/docs/sdk):
 - [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - Održava se u suradnji s Microsoftom
-- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - Održava se u suradnji sa Spring AI
-- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - Službena TypeScript implementacija
-- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - Službena Python implementacija (FastMCP)
-- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - Službena Kotlin implementacija
-- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - Održava se u suradnji s Loopwork AI
-- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - Službena Rust implementacija
-- [Go SDK](https://github.com/modelcontextprotocol/go-sdk) - Službena Go implementacija
+- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - Održava se u suradnji sa Spring AI-jem
+- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - Službena implementacija za TypeScript
+- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - Službena implementacija za Python (`MCPServer`, koja se zvala `FastMCP` prije SDK-a 2.x)
+- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - Službena implementacija za Kotlin
+- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - Održava se u suradnji s Loopwork AI-jem
+- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - Službena implementacija za Rust
+- [Go SDK](https://github.com/modelcontextprotocol/go-sdk) - Službena implementacija za Go
 
-## Ključne spoznaje
+## Provjerite svoje razumijevanje
 
-- Postavljanje MCP razvojnog okruženja je jednostavno uz SDK-ove specifične za jezik
-- Izgradnja MCP poslužitelja uključuje kreiranje i registraciju alata s jasnim shemama
-- MCP klijenti se povezuju s poslužiteljima i modelima kako bi iskoristili proširene mogućnosti
-- Testiranje i ispravljanje su ključni za pouzdane MCP implementacije
-- Opcije implementacije kreću se od lokalnog razvoja do rješenja baziranih na oblaku
+1. Koja je razlika između MCP klijenta i MCP poslužitelja?
+2. Koji prijenos pokreće lokalni poslužitelj kao potproces?
+3. Što biste trebali proučiti prije nego što poslužitelj učinite dostupnim drugim korisnicima?
+
+MCP klijent povezuje se s poslužiteljem koji izlaže mogućnosti kao što su alati.
+Prijenos stdio koristi lokalni potproces. Prije nego što
+poslužitelj učinite dostupnim drugima, proučite sigurnosnu fazu.
+
+## Ključne napomene
+
+- Postavljanje razvojnog okruženja za MCP jednostavno je uz SDK-ove za pojedine jezike
+- Izrada MCP poslužitelja uključuje stvaranje i registraciju alata s jasnim shemama
+- MCP klijenti povezuju se s poslužiteljima i modelima kako bi iskoristili proširene mogućnosti
+- Testiranje i otklanjanje pogrešaka nužni su za pouzdane implementacije MCP-a
+- Mogućnosti implementacije obuhvaćaju lokalni razvoj i rješenja u oblaku
 
 ## Vježbanje
 
-Imamo skup uzoraka koji nadopunjuju zadatke koje ćete vidjeti u svim poglavljima ovog odjeljka. Osim toga, svako poglavlje ima svoje vježbe i zadatke
+Pripremili smo skup primjera koji nadopunjuju vježbe u svim poglavljima ovog odjeljka. Osim toga, svako poglavlje ima i vlastite vježbe i zadatke
 
-- [Java kalkulator](./samples/java/calculator/README.md)
-- [.NET kalkulator](../../../03-GettingStarted/samples/csharp)
-- [JavaScript kalkulator](./samples/javascript/README.md)
-- [TypeScript kalkulator](./samples/typescript/README.md)
-- [Python kalkulator](../../../03-GettingStarted/samples/python)
+- [Kalkulator u Javi](./samples/java/calculator/README.md)
+- [Kalkulator za .NET](./samples/csharp/README.md)
+- [Kalkulator u JavaScriptu](./samples/javascript/README.md)
+- [Kalkulator u TypeScriptu](./samples/typescript/README.md)
+- [Kalkulator u Pythonu](./samples/python/README.md)
 
 ## Dodatni resursi
 
-- [Izgradite agente koristeći Model Context Protocol na Azure-u](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
-- [Remote MCP s Azure Container Apps (Node.js/TypeScript/JavaScript)](https://learn.microsoft.com/samples/azure-samples/mcp-container-ts/mcp-container-ts/)
-- [.NET OpenAI MCP agent](https://learn.microsoft.com/samples/azure-samples/openai-mcp-agent-dotnet/openai-mcp-agent-dotnet/)
+- [Izradite agente pomoću protokola Model Context Protocol na platformi Azure](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
 
 ## Što slijedi
 
-Počnite s prvom lekcijom: [Izrada vašeg prvog MCP poslužitelja](01-first-server/README.md)
+Započnite s prvom lekcijom: [Izrada prvog MCP poslužitelja](01-first-server/README.md)
 
-Kad završite ovaj modul, nastavite s: [Modul 4: Praktična implementacija](../04-PracticalImplementation/README.md)
+Nakon Inspectora pratite sigurnosne i testne faze na
+[svom putu učenja](#your-learning-path) prije nego što nastavite s modulom 4.
 
 ---
 

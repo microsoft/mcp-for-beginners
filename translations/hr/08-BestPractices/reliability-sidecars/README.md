@@ -1,4 +1,4 @@
-# Sigurna ponovna pokušaja za MCP alate: obrazac za pouzdanost pomoću pomoćnog modula
+# Sigurni ponovni pokušaji za MCP alate: obrazac pomoćnog modula za pouzdanost
 
 Nedostatak odgovora ne znači da je akcija izostala. Alat za podršku putem tiketa
 može stvoriti tiket `T-0001` i zatim izgubiti vezu prije nego što klijent vidi
@@ -9,10 +9,30 @@ identitet za predviđenu akciju i provjeriti sustav tiketa prije ponovnog pokuš
 Priložena Python vježba pokreće se lokalno sa standardnom bibliotekom
 i SQLite-om.
 
-## Zašto vremensko ograničenje znači "ishod nepoznat"
+> Ova je lekcija usmjerena na [MCP specifikaciju 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Razina:** Srednja. **Vrijeme:** 60–120 minuta, bez vremena za postavljanje i preuzimanja.
+Ova neobavezna grana slijedi [najbolje prakse razvoja MCP-a](../README.md);
+najprije dovršite pretraživanje dokumenata. Trebali biste znati čitati Python,
+pokretati naredbe i prepoznavati MCP alate i JSON objekte. Nije potreban račun u oblaku
+ni API ključ modela.
+
+## Ciljevi učenja
+
+Nakon ove lekcije moći ćete:
+
+- Objasnite zašto izgubljeni odgovor ne dokazuje da upis nije uspio.
+- Razlikujte ključ operacije od ID-ja zahtjeva, zadatka ili tiketa.
+- Upotrijebite priložene testove za usporedbu slijepog ponovnog pokušaja s ponovnim pokušajem uz provjeru.
+- Odlučite kada uskladiti rezultat, a kada odustati umjesto ponovnog pokušaja.
+- Razlikujte oporavak protokola za zadatke, pretplate i napredak od
+  oporavka vlastitog sidecara.
+
+## Zašto istek vremena znači „ishod je nepoznat”
 
 Pretpostavimo da klijent pozove `create_support_ticket` s ključem operacije
-`op-login-ticket-0001`:
+`op-login-ticket-0001`. Ključ operacije stabilan je identifikator jedne
+namjeravane radnje, koji se ponovno koristi ako tu radnju treba ponoviti:
 
 ```mermaid
 sequenceDiagram
@@ -54,12 +74,12 @@ Pomoćni modul ima četiri zadatka:
 3. zapamtiti dovoljno stanja za oporavak nakon pada; i
 4. provjeriti vanjski sustav kada je ishod neizvjestan.
 
-Ova lekcija cilja na konačnu MCP specifikaciju `2026-07-28`. MCP nema
-protokolsku sesiju, tako da je ključ operacije običan argument alata
-podržan trajnim stanjem aplikacije. Isti obrazac radi i s ranijim
+U MCP-u `2026-07-28`, MCP nema
+sesiju na razini protokola, pa je ključ operacije običan argument alata
+potkrijepljen trajnim stanjem aplikacije. Isti obrazac funkcionira i s ranijim
 verzijama MCP-a.
 
-## Četiri ID-a koja rješavaju različite probleme
+## Četiri ID-a koji rješavaju različite probleme
 
 Ovi identifikatori su povezani, ali nisu zamjenjivi:
 
@@ -88,7 +108,9 @@ tijek rada. Svaki pokušaj stvaranja istog predviđenog tiketa koristi isti klju
 Drugi predviđeni tiket dobiva novi ključ. U produkciji generirajte neprozirnu,
 nepredvidivu vrijednost umjesto unošenja korisničkih podataka u ključ.
 
-Evo potpune sheme MCP alata korištene u ovoj lekciji:
+Ovdje je predložena definicija MCP alata za adapter oko pomoćnog programa.
+Vježba u nastavku poziva obične Python metode; ona ne registrira ovu
+definiciju, ne provjerava ove sheme niti izlaže MCP krajnju točku protokola.
 
 ```json
 {
@@ -168,20 +190,20 @@ zapisa:
 
 ```mermaid
 flowchart TD
-    A[Poziv alatu nije uspio] --> B{Prije vanjskog poziva?}
-    B -- Yes --> C[Pokušaj ponovo nepromijenjenu radnju sa istim ključem]
-    B -- No or unsure --> D[Provjeri sustav za tikete]
-    D --> E{Što je pronađeno?}
-    E -- One match --> F[Potvrdi i vrati]
-    E -- Proven absent --> G{Je li još jedan pokušaj siguran?}
-    G -- Yes --> H[Pokušaj ponovo sa istim ključem]
-    G -- No --> I[Stani na pregled]
+    A[Tool call failed] --> B{Before the external call?}
+    B -- Yes --> C[Fix the cause; retry only when appropriate]
+    B -- No or unsure --> D[Check the ticket system]
+    D --> E{What was found?}
+    E -- One match --> F[Verify and return it]
+    E -- Proven absent --> G{Is another attempt safe?}
+    G -- Yes --> H[Retry with the same key]
+    G -- No --> I[Stop for review]
     E -- Unknown/conflict --> I
 ```
 
-Provjera koja ne uspije prije nego što se pozove API tiketa je poznati neuspjeh.
-Ponovno pokušajte istu neizmijenjenu akciju s istim ključem operacije. Ako ispravak ulaza
-mijenja predviđeni tiket, napravite novi ključ za tu novu akciju.
+Validacija koja ne uspije prije poziva API-ja za tikete predstavlja poznat neuspjeh.
+Nemojte ponovno pokušavati s istim nevažećim unosom: najprije ga ispravite. Ako ispravak promijeni
+željeni tiket, izradite novi ključ za tu novu radnju.
 
 Ako je zahtjev možda stigao do sustava tiketa, prvo ga uskladite.
 Usklađivanje znači usporediti spremljeni zahtjev s ovlaštenim zapisom tiketa.
@@ -219,7 +241,100 @@ Otkazivanje je kooperativno, ne povratak. Tiket se još uvijek može kreirati
 nakon potvrde otkazivanja, pa nesiguran rezultat još uvijek treba
 usklađivanje.
 
-## Pokrenite vježbu ubrizgavanja grešaka
+## Oporavite se od svakog načina čekanja
+
+Sidecar odgovara na jedno pitanje: je li moj upis obavljen? MCP 2026-07-28 daje
+klijentu tri druga načina čekanja na dovršetak posla, a svaki od njih zakazuje na drukčiji način. Nijedan
+od njih ne odgovara na to pitanje umjesto vas:
+
+| Uzorak | Mehanizam MCP | Tok koji koristi | Tko ga pokreće | Što se događa pri neuspjehu | Što klijent zatim radi | Laboratorij |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Pokušaj ponovno poslije** | Proširenje Tasks, `io.modelcontextprotocol/tasks`: beta-proširenje koje se uključuje po izboru, a ne dio osnovnog protokola. Poziv vraća ID zadatka koji se provjerava pomoću `tasks/get`. | Ne zadržava se nijedan otvoren. Svako je provjeravanje zaseban zahtjev. | Klijent deklarira proširenje. Poslužitelj odlučuje, za svaki zahtjev, hoće li vratiti zadatak. | Zahtjev za `tasks/cancel` potvrđuje se dok je zadatak još `working`. | Zadrži ID zadatka uz ključ operacije. Nakon otkazivanja uskladi stanje prije ponovnog slanja operacije. | [Laboratorij za Tasks](../../05-AdvancedTopics/mcp-tasks/README.md#run-the-lab) |
+| **Reci mi kad se katalog promijeni** | Osnovni `subscriptions/listen`. | Dugotrajni tok odgovora zahtjeva za slušanje. | Klijent, navođenjem vrsta obavijesti koje želi. | Tok završava bez rezultata. Promjena koja se dogodila dok je veza bila prekinuta neće se ponovno poslati. | Ponovno uspostavi slušanje s novim ID-om zahtjeva, a zatim ponovno pročitaj zapis o kojem ovisiš. | [Laboratorij za pretplate](../../03-GettingStarted/19-subscriptions/README.md#handle-every-way-a-stream-ends) |
+| **Reci mi kako napreduje ovaj zahtjev** | Osnovni `notifications/progress` za zahtjev `progressToken`. | Tok odgovora tog zahtjeva. | Klijent, slanjem `progressToken`. Poslužitelj odlučuje hoće li slati izvješća. | Odgovor se izgubi nakon izvršenja upisa. | Pošalji novi zahtjev s novim ID-om zahtjeva i **istim** ključem operacije. | [Laboratorij za pretplate](../../03-GettingStarted/19-subscriptions/README.md#retry-a-lost-write-without-duplicating-it) |
+
+Držite ta dva sloja odvojeno:
+
+- **Mehanizmi protokola** odlučuju koji ćete zahtjev, tok ili rukovatelj upotrijebiti sljedeći.
+  Izgubljeni odgovor ne može se nastaviti: „Prekinuti tok odgovora gubi zahtjev koji je u tijeku
+  zahtjev; klijenti **MUST** ponovno ga poslati kao novi zahtjev s novim
+  ID-om zahtjeva” ([zapis promjena](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes)).
+  Da biste nastavili primati promjene nakon prekida toka slušanja, otvarate novi
+  a ID zadatka omogućuje vam ponovno slanje upita.
+- **Lokalni oporavak sidecara** inženjerska je praksa: ključ operacije,
+  atomsko preuzimanje, usklađivanje sa sustavom evidencije i zaustavljanje kada
+  ishod nije poznat. Samo ovaj sloj sprječava da ponovni pokušaj stvori
+  `T-0002`. Izvodi se u vašem kodu, bez obzira na to što protokol radi.
+
+Tragovi u nastavku potječu iz stvarnih izvođenja laboratorijskih vježbi preko transporta u memoriji, pa
+ne prikazuju stvarni prekid mrežne veze. Lekcija o
+[strujanju u stvarnom vremenu](../../05-AdvancedTopics/mcp-realtimestreaming/README.md#ask-again-later-tell-me-when-it-changes-or-tell-me-how-its-going)
+prikazuje svaki od njih u cijelosti, zajedno s naredbama za njihovo bilježenje i provjeru.
+Svaki isječak prikazuje po jedan redak za svaku poruku, s `->` za smjer od klijenta prema poslužitelju, `<-`
+za smjer od poslužitelja prema klijentu, `XX` za odgovor koji je testni relej odbacio, a `#` za ono što
+je vidjela klijentska aplikacija. U isječcima nisu prikazani `jsonrpc`, metapodaci zahtjeva i
+neka polja rezultata; ta lekcija navodi svaki izostavljeni podatak.
+
+### Potvrda otkazivanja nije vraćanje promjena
+
+Iz [tasks-ask-again-later.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/tasks-ask-again-later.json),
+gdje `<taskId>` maskira nasumični ID:
+
+```text
+alice -> {"id":3,"method":"tasks/cancel","params":{"taskId":"<taskId>"}}
+alice <- {"id":3,"result":{"resultType":"complete"}}
+alice -> {"id":4,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":4,"result":{"resultType":"complete","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+```
+
+**Što prikazuje:** poslužitelj je potvrdio otkazivanje, a sljedeći upit i dalje
+prikazivao `working`.
+[Specifikacija zadataka](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-cancellation)
+navodi da status "**MOŽE** ostati `working` (ili neki drugi status koji nije konačan)
+nakon potvrde, i **MOŽE** naposljetku dosegnuti konačni status koji nije
+`cancelled` ako je posao dovršen prije nego što je otkazivanje moglo stupiti na snagu." Ako
+da se radilo o upisu u tiket, i dalje biste ga morali uskladiti.
+
+### Propuštena promjena neće se ponovno izvršiti
+
+Iz [subscriptions-catalog-changes.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/subscriptions-catalog-changes.json),
+nakon veze `A`slušački tok `listen-1` je prekinut:
+
+```text
+writer -> {"id":1,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Missed during disconnect"}}}
+B      -> {"id":"listen-2","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+B      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 1, \"tasks\": [\"Missed during disconnect\"]}"}],"resultType":"complete"}}
+B      #  app sees no events before the graceful close
+```
+
+**Što prikazuje:** novi tok ima novi ID i novu potvrdu, ali
+zapis upisan dok nijedan tok nije bio otvoren stiže samo putem čitanja.
+Obavijest smatrajte naznakom da treba pročitati sustav evidencije, a ne kao promjenski
+dnevnik.
+
+### Za izgubljeni odgovor potreban je isti ključ operacije
+
+Iz [progress-request-status.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/progress-request-status.json),
+gdje testni relej odbacuje odgovor na zahtjev s ključem `add_task`:
+
+```text
+C -> {"id":3,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":3,"result":{"content":[{"text":"Added task 3: Ship"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":3,"reason":"timed out after 1s"}}
+C -> {"id":4,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"id":4,"result":{"content":[{"text":"Already applied: Added task 3: Ship"}],"resultType":"complete"}}
+```
+
+**Što prikazuje:** ovo je `T-0001` priča u stvarnim MCP porukama. Pisanje
+se izvršilo prije nego što se odgovor izgubio. Ponovni pokušaj novi je zahtjev (ID 4) s istim
+ključem operacije, pa poslužitelj vraća izvorni ishod umjesto da doda
+drugi zadatak. `-32001` predstavlja vlastiti kod vremenskog isteka Python SDK-a, a ne pogrešku specifikacije.
+
+## Pokrenite vježbu ubrizgavanja kvarova
 
 Primjer koristi dvije SQLite datoteke: jedna predstavlja spremište operacija, a
 druga predstavlja vanjski sustav tiketa. Ne postoji transakcija koja obuhvaća
@@ -237,12 +352,22 @@ Predvidite rezultat prije pokretanja testova:
 | Slijepi ponovni pokušaj | Stvara `T-0002` nakon gubitka odgovora za `T-0001` | 2 |
 | Zaštićeni pokušaj ponovo | Pronalazi i vraća `T-0001` | 1 |
 
-Pokreni:
+Instalirajte Python 3.13 s njegovim standardnim `sqlite3` modulom. Iz korijena repozitorija
+pokrenite:
 
 ```bash
 cd 08-BestPractices/reliability-sidecars/python
 python -m unittest discover -p "test_*.py" -v
 ```
+
+U sustavu Windows iste naredbe rade u PowerShellu; po potrebi zamijenite
+`python` s `py -3.13`. Naredba završava s `Ran 6 tests` i `OK`.
+Stvara privremene SQLite datoteke i uklanja ih nakon testova.
+
+Ako Python nije pronađen, instalirajte Python 3.13 i ponovno otvorite terminal. Ako
+naredba prijavi `No module named 'sqlite3'`, upotrijebite instalaciju Pythona koja
+uključuje SQLite. Ako nisu pronađeni testovi, provjerite je li vaš trenutačni direktorij
+`08-BestPractices/reliability-sidecars/python` i ponovno pokrenite naredbu.
 
 Šest testova pokazuje da:
 
@@ -258,11 +383,35 @@ Otvorite uzorak:
 - [Python implementacija](../../../../08-BestPractices/reliability-sidecars/python/reliability_sidecar.py)
 - [Deterministički testovi](../../../../08-BestPractices/reliability-sidecars/python/test_reliability_sidecar.py)
 
+Pratite `test_guarded_retry_reconciles_after_response_loss` u testnoj datoteci:
+utvrdite gdje prvi poziv gubi svoj odgovor, gdje ponovno pokrenuti sidecar
+ponovno upotrebljava ključ i koje su tvrdnje za broj tiketa i završno stanje. Usporedite
+ga s `test_naive_retry_repeats_a_committed_effect`. Zatim objasnite zašto bi novi
+ključ za istu radnju poništio zaštitu.
+
+Provjerite svoje objašnjenje: prvi poziv ostavlja trajan `claimed` zapis
+nakon što se tiket izradi. Ponovno pokrenuti sidecar pronalazi tiket prema
+istom ključu, vraća `T-0001`, i bilježi `verified`; broj tiketa ostaje
+jedan. Novi ključ označava drugu operaciju i ne može ponovno dobiti taj rezultat.
+
+Sada pratite `test_existing_claim_without_evidence_does_not_repeat_effect` i
+`test_same_key_with_different_input_is_rejected`. Za svaki zabilježite
+pohranjeno stanje ili promijenjeni ulaz, iznimku koja se javlja i je li stvorena druga
+prijava. Usporedite svoje bilješke s tvrdnjama: nesigurna tvrdnja
+dovodi do `OperationInProgress`, promijenjeni ulaz dovodi do `OperationKeyConflict`,
+i nijedan slučaj ne opravdava stvaranje dodatne prijave. Test sukoba također
+provjerava dovode li neusklađeni vanjski dokazi do `ReconciliationConflict`.
+
+Naposljetku skicirajte kako bi vaša vlastita operacija zapisivanja mogla potražiti odredišni
+zapis pomoću ključa operacije. Ako odredište ne može utvrditi je li
+izvršilo radnju, opišite kako ćete operateru prikazati neizvjestan ishod
+umjesto da nagađate.
+
 Uzorak namjerno izostavlja zakasnjele najmove za tvrdnje. Politika preuzimanja u produkciji
 zahtijeva ograničen najam, atomski prijenos vlasništva i još jednu vanjsku
 provjeru prije izvršavanja.
 
-## Opcionalna zajednička implementacija
+## Neobavezna implementacija zajednice
 
 Agent Enhancer Utilities je jedna zajednička implementacija
 ovog aplikacijskog obrasca na razini. Njegov planer odabire pristup oporavku, dok njegova
@@ -302,12 +451,25 @@ kao vanjski dokaz karte.
 - [ ] Čuvajte verificirane rezultate i dokaze tijekom cijelog vremenskog okvira ponovnog pokušaja.
 - [ ] Zaustavite se na pregled kada se vanjski rezultat ne može sigurno utvrditi.
 
+## Sažetak i sljedeći koraci
+
+Istek vremena ostavlja ishod pisanja nepoznatim. Zadržite ključ operacije stabilnim,
+provjerite zapis odredišta i zaustavite se ako dokazi nedostaju ili su
+u proturječju. Lokalni primjer demonstrira oporavak aplikacije, a ne MCP
+krajnju točku ili cjelovitu implementaciju za produkciju.
+
+Prethodno: [Najbolje prakse za razvoj MCP-a](../README.md).
+Sljedeće: [Studije slučaja](../../09-CaseStudy/README.md).
+
 ## Reference
 
-- [MCP specifikacija `2026-07-28`](https://modelcontextprotocol.io/specification/2026-07-28)
-- [MCP `2026-07-28` smjernice za alat](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
-- [MCP Tasks proširenje](https://modelcontextprotocol.io/extensions/tasks/overview)
-- [JSON-RPC 2.0 specifikacija](https://www.jsonrpc.org/specification)
+- [Specifikacija MCP-a `2026-07-28`](https://modelcontextprotocol.io/specification/2026-07-28)
+- [MCP `2026-07-28` smjernice za alate](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
+- [Proširenje MCP Tasks](https://modelcontextprotocol.io/extensions/tasks/overview)
+- [MCP `2026-07-28` pretplate](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+- [MCP `2026-07-28` otkazivanje](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation)
+- [MCP `2026-07-28` zapis promjena](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [Specifikacija JSON-RPC-a 2.0](https://www.jsonrpc.org/specification)
 
 ---
 

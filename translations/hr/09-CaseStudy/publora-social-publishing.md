@@ -4,9 +4,34 @@
 
 ## Pregled
 
-Agenti su dobri u izradi sadržaja, a slabi u njegovoj isporuci. Model može napisati najavu puštanja u rad u nekoliko sekundi, a zatim posao prestaje: objavljivanje znači jedan API po mreži, jednu OAuth aplikaciju po mreži i različit skup pravila za medije za svaku mrežu. Većina timova to rješava ručnim kopiranjem teksta u preglednik.
+Ova je lekcija usmjerena na [MCP specifikaciju 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Ova studija slučaja prikazuje kako se taj zadnji korak zatvara s jednim udaljenim MCP serverom, i — što je korisnije za svakoga tko gradi takav server — o dizajnerskim odlukama koje **server sposoban za pisanje** mora ispravno donijeti. Čitanje podataka je oprostivo. Objavljivanje nije: pogrešan poziv alata vidljiv je publici i ne može se poništiti.
+**Razina:** Srednja razina. **Vrijeme:** 20–40 minuta, ne računajući postavljanje računa.
+Ispunite [dokumentacijski slučaj](./docs-mcp/README.md) i pregledajte
+[sigurnost](../02-Security/README.md). Ovo je vježba na papiru; ne
+zahtijeva račun za Publoru ni pristup društvenoj mreži.
+
+Alat *s mogućnošću zapisivanja* mijenja podatke ili izvršava vanjsku radnju. Nacrt je
+različit od obvezne kontrolne točke za odobrenje. *Idempotentnost* znači da ponavljanje
+istog zahtjeva ima željeni učinak samo jednom prema dokumentiranom ugovoru.
+OAuth je način na koji korisnik aplikaciji može dodijeliti ograničen pristup bez
+dijeljenja lozinke. PKCE (Proof Key for Code Exchange) pomaže zaštititi OAuth
+autorizacijski kod od presretanja.
+
+## Ciljevi učenja
+
+- Razlikujte nacrt od granice odobrenja koju nameće poslužitelj.
+- Prepoznajte sigurno ponašanje kada je ishod zahtjeva za objavljivanje neizvjestan.
+
+Mogućnosti proizvoda u nastavku pripisuju se
+[README-u dobavljača na reviziji baa17aa7](https://github.com/publora/mcp-server/blob/baa17aa7e3ad103abb08973022b6cef752cd84a6/README.md).
+Izvorna snimka i hostana usluga razlikuju se. Protokol hostane usluge, objavljivanje,
+ponašanje pri ponovnim pokušajima i testiranju ovdje nisu provjereni; nijedna
+verzija ovdje nije potvrđena kao implementacija MCP-a od 2026-07-28.
+
+Agent može sastaviti objavu za nekoliko mreža, od kojih svaka ima vlastiti API i
+pravila za medije. Alat za objavljivanje može izvršiti sljedeći korak, ali pogrešan poziv
+može učiniti sadržaj javnim. Ovaj se slučaj usredotočuje na zaštitne mjere za tu radnju objavljivanja.
 
 ## Scenarij
 
@@ -22,16 +47,30 @@ Ključno, žele da agent *ne može* slučajno objaviti dok još eksperimentiraju
 
 ## Alati koji se koriste
 
-- [Publora MCP Server](https://github.com/publora/mcp-server) — udaljeni MCP server (`streamable-http`) koji nudi alate za objavljivanje, zakazivanje, medije i LinkedIn analitiku. Registriran u službenom MCP registru kao `com.publora/mcp-server`.
+- [Publora MCP Server](https://github.com/publora/mcp-server) — dobavljač
+  dokumentira hostanu uslugu Streamable HTTP s alatima za objavljivanje, zakazivanje,
+  medije i račune. Njegov trenutačni README navodi da je analitika LinkedIna
+  dostupna putem njegova REST API-ja, **a ne** putem hostanog MCP-a. Unosi u registre i
+  nazivi alata nisu dokaz usklađenosti s protokolom ni sigurnosti autorizacije.
 
-## Korak-po-korak tijek rada
+## Konceptualni tijek rada
 
-1. **Povežite server.** Klijenti koji koriste OAuth dovršavaju autorizacijski kodni tijek s PKCE preko serverovog vlastitog zaslona suglasnosti; klijenti koji ne koriste, poput bezglavih CLI alata, koriste Publora API ključ u zaglavlju. Oba puta su podržana, a koji ćete dobiti ovisi o klijentu, ne o serveru.
-2. **Prikaži veze.** Agent poziva `list_connections` i prima povezane račune s njihovim identifikatorima.
-3. **Nacrtaj.** Agent poziva `create_post` *bez* zakazanog vremena. Post se pohranjuje kao nacrt — ništa nije objavljeno.
-4. **Priloži medije.** Javni URL-ovi za slike prolaze u istom pozivu; server ih preuzima i provjerava.
-5. **Zakaži.** Nakon ljudskog odobrenja, `update_post` postavlja status na zakazano s ISO 8601 vremenom.
-6. **Mjerenje.** Za LinkedIn, `linkedin_post_stats` vraća angažman nakon što post postane aktivan.
+Slijed u nastavku opisuje namjeravani tijek rada, a ne provjereno izvršavanje u hostiranom
+okruženju. Provjerite trenutačne sheme alata i dopuštenja prije nego što se oslonite na
+bilo koju operaciju. Za ovu lekciju nemojte povezivati račun ni objavljivati objavu.
+
+1. **Povežite poslužitelj.** Dobavljač dokumentira prijavu putem preglednika za podržane
+   OAuth klijente i API ključeve za druga okruženja. Izvršavanje bez sučelja ne
+   znači samo po sebi da OAuth nije podržan. Provjerite mogućnosti klijenta i
+   stvarne mogućnosti poslužitelja; vjerodajnice nemojte uključivati u konfiguraciju koja se pohranjuje u repozitorij.
+2. **Popis veza.** Agent poziva `list_connections` i prima povezane račune s njihovim identifikatorima.
+3. **Izradite skicu.** Agent poziva `create_post` *bez* zakazanog vremena. Objava se sprema kao skica — ništa se ne objavljuje.
+4. **Dodajte medije.** Javni URL-ovi slika prosljeđuju se u istom pozivu; poslužitelj ih preuzima i provjerava.
+5. **Zakažite.** Nakon što osoba odobri, `update_post` postavlja status na „zakazano” s vremenom u formatu ISO 8601.
+6. **Mjerenje.** Otkrijte dostupne alate za statistiku za svoju mrežu.
+   Dobavljač dokumentira `post_stats` za podržane račune na Mastodonu i Blueskyju;
+   za analitiku LinkedIna koristite njegovu dokumentaciju REST API-ja umjesto da pretpostavljate
+   da stariji `linkedin_post_stats` alat MCP još postoji na hostanoj usluzi.
 
 ## Primjer upita
 
@@ -46,95 +85,136 @@ Once I approve, schedule it to LinkedIn and Bluesky for tomorrow at 09:00 UTC.
 
 ```mermaid
 flowchart TD
-    A[Korisnički upit u MCP klijentu] --> B[Klijent izvodi OAuth sa serverom]
+    A[User prompt in an MCP client] --> B[Client authenticates with the server]
     B --> C[list_connections]
-    C --> D{Je li ciljana mreža povezana?}
-    D -- No --> E[Agent prijavljuje koje nedostaju]
-    D -- Yes --> F[create_post bez scheduledTime -> skica]
-    F --> G[Čovjek pregledava skicu]
+    C --> D{Target networks connected?}
+    D -- No --> E[Agent reports which ones are missing]
+    D -- Yes --> F[create_post without scheduledTime -> draft]
+    F --> G[Human reviews the draft]
     G -- Approved --> H[update_post: status=scheduled]
-    G -- Rejected --> I[delete_post]
-    H --> J[Server objavljuje u zakazano vrijeme]
-    J --> K[linkedin_post_stats za angažman]
+    G -- Rejected --> I[Stop without scheduling]
+    H --> J[Server publishes at the scheduled time]
+    J --> K[Use supported statistics tool or documented REST API]
 ```
 
 ## Tehnička implementacija
 
-Pouke u nastavku su prenosivi dio ove studije slučaja.
+Pouke u nastavku zahtjevi su dizajna koje treba procijeniti u integraciji koja omogućuje zapisivanje
+a ne tvrdnje da je provjereno ponašanje dobavljača koje nije izvršeno.
 
 ### Otvoreno otkrivanje, autentificirano izvršenje
 
-`tools/list` se poslužuje bez vjerodajnica; svaki `tools/call` zahtijeva token
-i inače vraća `401` s `WWW-Authenticate` zaglavljem koje upućuje na
-meta-podatke zaštićenih resursa. Serverov naslijeđeni endpoint također odgovara na
-neautentificirani `initialize` za klijente s protokolnim verzijama prije
-`2026-07-28`; trenutni klijenti ne koriste taj postupak.
+Implementacija može sheme alata učiniti javnima, a za izvršavanje zahtijevati autorizaciju
+ili može zaštititi oboje. Nemojte pretpostaviti da Publora dopušta
+anonimno `tools/list`: objavljena snimka izvornog koda provjerava API ključ prije obrade
+MCP zahtjeva
+([izvor](https://github.com/publora/mcp-server/blob/baa17aa7e3ad103abb08973022b6cef752cd84a6/src/index.js#L411-L434)).
 
-Ova specifična podjela servera omogućuje registrima, katalogima i klijentima pregled imena alata,
-shema i bilješki bez tajne uz sprječavanje anonimnog
-izvršenja. Otvoreno otkrivanje je izbor implementacije, a ne MCP zahtjev; zaštićena
-implementacija može također zahtijevati autorizaciju za `tools/list`.
+Za implementaciju aktualnog protokola koristite metapodatke za svaki zahtjev i
+`server/discover`, a ne `initialize` rukovanje. Za operacije zaštićene OAuthom,
+slijedite zahtjeve trenutačne specifikacije u pogledu `401` izazova, metapodataka zaštićenog resursa,
+i otkrivanja poslužitelja za autorizaciju. Otvoreno otkrivanje stvar je odabira pri implementaciji
+, a ne dopuštenje za pozivanje alata.
 
 ### Registracija: dinamička registracija klijenata i što je zamjenjuje
 
-Server oglašava `/.well-known/oauth-protected-resource` i `/.well-known/oauth-authorization-server`, te podržava autorizacijski kodni tijek s PKCE (`S256`), osvježavajuće tokene i **dinamičku registraciju klijenata**.
+Dobavljač dokumentira prijavu putem OAutha u pregledniku, ali ovdje nisu provjereni metapodaci na poslužitelju, PKCE,
+ponašanje tokena za osvježavanje i mehanizmi registracije.
+Pregledajte stvarne metapodatke zaštićenog resursa i povezani autorizacijski
+poslužitelj prije odabira tijeka registracije.
 
-Dinamička registracija uklonila je ručni korak za naslijeđene korisnike: bez nje,
-svaki klijent je trebao unaprijed izdan `client_id` od dobavljača.
-
-Ovo treba tretirati kao kompatibilnost, a ne kao dizajn koji se treba kopirati. Revizija specifikacije od `2026-07-28` ukida dinamičku registraciju klijenata u korist dokumenata Client ID metapodataka, gdje klijent postavlja dokument metapodataka na stabilni HTTPS URL i taj URL *je* `client_id`. DCR još radi, ali server danas u izgradnji treba planirati za CIMD i zadržati DCR samo za starije klijente.
+Dinamička registracija klijenta (DCR) omogućuje klijentu registraciju kod autorizacijskog
+poslužitelja. U MCP 2026-07-28 smatrajte to zastarjelim ponašanjem radi kompatibilnosti.
+Preporučena alternativa je dokument metapodataka ID-ja klijenta (CIMD): klijent
+smješta svoje metapodatke na HTTPS URL koji se upotrebljava kao njegov `client_id`. Unaprijedna registracija je
+također podržana. Klijenti provjeravaju izdavatelja odgovora na autorizaciju, upotrebljavaju PKCE,
+i traže tokene za namijenjeni resurs. Provjerite stvarni poslužitelj prije
+nego što pretpostavite da podržava CIMD.
 
 ### Bilješke alata nisu dekoracija
 
-Svaki alat nosi `title` i primjenjive naznake: `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`.
+Za svoju implementaciju alatima dajte korisne nazive i odgovarajuće savjete:
+`readOnlyHint`, `destructiveHint`, `idempotentHint`, i `openWorldHint`.
 
-Dva su razloga za ulaganje u njih. Prvo, klijenti koriste naznake da odluče što potvrditi s korisnikom — klijent može automatski izvršiti samo čitanje i zaustaviti se za odobrenje prije brisanja. Specifikacija izričito kaže da su bilješke nepouzdane naznake, a ne autorizacijski mehanizam: oblikuju što klijent nudi, ali ništa ne zaustavljaju na serveru, koji mora i dalje provoditi svoja pravila. Drugi, glavni imenici konektora sada *zahtijevaju* ih za pregled; server čiji alati nemaju naslove i naznake bit će vraćen bez obzira na kvalitetu rada.
+Klijenti mogu koristiti ove naznake pri prikazivanju opcija potvrde. One su
+nepouzdane naznake, a ne mehanizmi za provođenje autorizacije ili odobrenja; poslužitelj mora provoditi
+vlastita pravila. Provjerite trenutačne zahtjeve za pregled u direktoriju svakog konektora
+umjesto da pretpostavljate da postoji univerzalno pravilo.
 
 ### Neka identifikatori budu neizmišljivi
 
-Identifikatori platformi su neprozirni nizovi koje vraća `list_connections`, a opis sheme izričito kaže da se moraju preuzeti vjerno i nikad ne smiju pogađati. Server odbija sve ostalo.
+Kopirajte identifikatore platforme iz `list_connections` umjesto da ih nagađate.
+Na poslužitelju provjerite valjanost tih identifikatora i njihovo vlasništvo prije nego što nešto promijenite
+ili objavite objavu. Ovdje nije provjereno kako dobavljač postupa pri odbijanju.
 
-Modeli su izvrsni u pogađanju. Svaki server sposoban za pisanje trebao bi pretpostaviti da će se identifikator na kraju halucinirati i učiniti da taj put neuspije glasno i rano, umjesto da djeluje na plauzibilnu vrijednost.
+Odbacite nepoznate ili neovlaštene identifikatore umjesto da postupate na temelju nagađane vrijednosti.
 
 ### Neuspjeh prije objave s porukom koju je moguće primijeniti
 
-Neke mreže odbijaju postove samo s tekstom i zahtijevaju sliku ili video. To se provjerava pri zakazivanju, a greška imenuje platformu i nedostajuće zahtjeve.
+Neke mreže zahtijevaju medijski sadržaj. Provjerite zahtjeve specifične za platformu prije
+zakazivanja i vratite pogrešku koja navodi zahtjev koji nedostaje.
 
-Agent može oporaviti se od "Instagram zahtijeva medije — priložite sliku ili video" bez dodatnog kruga komunikacije. Ne može se oporaviti od generičkog `400`.
+Primjerice, „Instagram zahtijeva medijski sadržaj — priložite sliku ili videozapis” konkretnija je
+od generičke `400` pogreške.
 
 ### Neka ponovne pokušaje budu sigurni
 
-Dva alata koja kreiraju sadržaj, `create_post` i `update_post`, prihvaćaju ključ idempotencije: ponovno korištenje s istim zahtjevom ponavlja izvornu reakciju umjesto da stvori drugi post. Agent runtime-i ponovo pokušavaju kod vremenskog prekida; bez idempotencije spori odgovor dovodi do duplikatne objave. Ostali alati za pisanje — brisanja, koraci medija, LinkedIn reakcije i komentari — ne prihvaćaju taj ključ, pa ponovni pokušaj tamo nije automatski siguran. Vrijedno je znati koje vaše mutacije su zaštićene, a koje nisu.
+Nemojte pretpostaviti da `create_post` ili `update_post` prihvaća ili provodi
+ključ idempotentnosti: njihovo ponašanje u hostiranom okruženju nije provjereno. Utvrdite aktualne
+sheme i pročitajte ugovor pružatelja o ponovnim pokušajima. Ako istek vremena ostavi ishod objave
+neizvjesnim, prije ponovnog pokušaja provjerite postojeću objavu umjesto da stvarate
+još jednu.
+
+Za poslužitelj kojim upravljate, prihvatite ključ idempotentnosti, povežite ga s pozivateljem i
+zahtjevom, odbijte proturječnu ponovnu upotrebu i reproducirajte zabilježeni ishod za identična
+ponavljanja. Testirajte duplicirane i istodobne zahtjeve pomoću ubrizganog pružatelja usluge objavljivanja
+prije nego što se oslonite na to jamstvo.
 
 ### Omogućite način testiranja koji ne objavljuje ništa
 
+Koristite izolirano okruženje koje je dokumentirao pružatelj ili ubrizganog izdavača prilikom testiranja upisa na
+putanjama. Izmišljeni ciljni niz nije sigurnosna granica; nemojte pretpostaviti da
+sprječava objavu.
 
-Poslužitelj prihvaća rezerviranu metu, `publora-playground`, koja se provjerava i potvrđuje kao stvarna destinacija, a zatim odbacuje — ništa ne dolazi do stvarnog računa. Opisana je u samoj shemi alata, koju svaki klijent može pročitati bez vjerodajnica: polje `platforms` u `create_post` dokumentira je kao "meta za test veze koja ne zahtijeva stvarnu vezu — objava se potvrđuje i odbacuje, ništa nije objavljeno". Pozovite je tako da je proslijedite kao jedini unos: `platforms: ["publora-playground"]`.
+Za poslužitelj kojim upravljate, odvojite testne vjerodajnice i odredišta od
+produkcije, testirajte odobravanje i obradu dupliciranih zahtjeva te potvrdite da
+izdavač nije primio nijedan zahtjev za stvarni račun. Nemojte provoditi probne mutacije samo
+kako biste otkrili postoji li nedokumentirana operacija bez učinka.
 
-Ovo se pokazalo kao jedan od najkorisnijih detalja cijelog sučelja. Recenzenti direktorija konektora, suradnici i CI mogu testirati cijeli postupak pisanja od početka do kraja bez rizika za stvarnu publiku. Bilo koji MCP poslužitelj s nepovratnim radnjama ima koristi od dokumentirane ciljne bez akcije.
+## Vježbajte i provjerite
 
-## Rezultati i utjecaj
+Na temelju gornjeg scenarija sastavite prijedlog u tri koraka: prikažite nacrt i
+odredište čovjeku, zabilježite odobrenje, a zatim zakažite odobreni sadržaj.
+Pretpostavimo sada da poziv za zakazivanje istekne. Nemojte naslijepo poslati drugi zahtjev za zapisivanje:
+najprije pregledajte postojeću objavu i pravila pružatelja usluge za ponovne pokušaje. Sam upit
+ne može sam osigurati odobrenje; sloj pravila ili zasebne vjerodajnice moraju
+ga osigurati.
 
-- Korak objavljivanja premješten je iz preglednika u isti razgovor u kojem se sadržaj piše, a navika započinjanja s nacrtom drži čovjeka uključenim. Budite precizni u vezi s time što to znači: nacrt je konvencija, ne granica. Iste vjerodajnice mogu zakazati ili objaviti, stoga svatko kome je potrebna stvarna provjera odobrenja mora je provoditi izvan sučelja alata — odvojene vjerodajnice ili sloj politike ispred poslužitelja.
-- Razlike po mreži — zahtjevi za medijima, povezivanje tema, kontrole odgovora — obrađuju se jednom na poslužitelju, a ne na svakom agentu koji s njim komunicira.
-- Isti poslužitelj podržava nekoliko MCP klijenata bez unaprijed izdanih vjerodajnica.
-    Trenutni klijenti mogu koristiti Dokumente metapodataka klijenta; DCR ostaje rezervna opcija
-    za starije klijente.
-- Ograničenja dizajna gore oblikovana su recenzijama direktorija konektora jednako kao i korisnicima: bilješke, OAuth i sigurna meta za test bili su zahtjev barem jednog od njih.
+Ako zahtjev za otkrivanje koji dopušta samo čitanje ne uspije, provjerite autentifikaciju pružatelja usluge i
+dokumentaciju protokola. Nemojte ispitivati dopuštenja objavljivanjem na stvarnom
+računu. Ako nije dokumentirano testno okruženje, ovu vježbu zadržite na papiru.
+
+## Sažetak
+
+- Korak objavljivanja premješten je iz preglednika u isti razgovor u kojem se piše sadržaj, a navika da se najprije izradi nacrt omogućuje da čovjek ostane uključen. Budite precizni u tome što to znači: nacrt je konvencija, a ne granica. Ista vjerodajnica može zakazati objavu ili objaviti sadržaj, pa svatko kome je potrebna stvarna kontrolna točka za odobrenje mora je provesti izvan sučelja alata — zasebnim vjerodajnicama ili pravilima postavljenima ispred poslužitelja.
+- Razlike među mrežama — zahtjevi za medije, nizanje objava, kontrole odgovora — rješavaju se jednom na poslužitelju, umjesto u svakom agentu koji se s njim povezuje.
+- Dobavljač dokumentira integracije s više klijenata. Treba provjeriti podržava li određena
+  integracija otkrivanje za trenutačni protokol ili CIMD
+  neovisno; nijedno od toga ovdje nije provjereno.
 
 ## Reference
 
-- [Publora MCP Server (izvor)](https://github.com/publora/mcp-server)
-- [Publora API i MCP dokumentacija](https://docs.publora.com)
-- [MCP zapisnik unosa: `com.publora/mcp-server`](https://registry.modelcontextprotocol.io/v0/servers?search=com.publora/mcp-server)
-- [MCP specifikacija — Autorizacija](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
-- [MCP specifikacija — Bilješke alata](https://modelcontextprotocol.io/docs/concepts/tools)
+- [MCP poslužitelj Publora (izvor)](https://github.com/publora/mcp-server)
+- [Dokumentacija za Publora API i MCP](https://docs.publora.com)
+- [Unos u MCP registar: `com.publora/mcp-server`](https://registry.modelcontextprotocol.io/v0/servers?search=com.publora/mcp-server)
+- [MCP specifikacija — autorizacija](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [MCP specifikacija — alati i anotacije](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
 
 ## Što slijedi
 
-- Uzmi MCP poslužitelj koji gradiš i provjeri tri najjeftinija dobitka ovdje: bilješke na svakom alatu, ključ idempotencije na svakom zapisu i dokumentiranu meta bez akcije.
-- Isprobaj podjelu otvorenog otkrivanja: pozovi `tools/list` prema javnom udaljenom poslužitelju bez vjerodajnica, zatim pozovi alat i pregledaj izazov `401`.
-- Razmotri što "poništi" znači za tvoju domenu. Objavljivanje ima nacrte i brisanje; ako tvoje radnje nemaju ekvivalent, potvrda pripada dizajnu alata, a ne upitu.
+- Prethodna neobavezna studija slučaja: [Upravljanje API-jima](./apimsample.md)
+- Natrag na: [Pregled studija slučaja](./README.md)
+- Nakon studija slučaja: [Napredne teme](../05-AdvancedTopics/README.md)
 
 ---
 

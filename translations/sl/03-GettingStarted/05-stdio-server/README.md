@@ -1,109 +1,66 @@
-# MCP strežnik s stdio transportom
+# MCP strežnik s prenosom stdio
 
-> **⚠️ Pomembna posodobitev**: Od MCP specifikacije 2025-06-18 je samostojni SSE (Server-Sent Events) transport **prenehan** in nadomeščen s "Streamable HTTP" transportom. Trenutna MCP specifikacija določa dva osnovna transportna mehanizma:
-> 1. **stdio** - Standardni vhod/izhod (priporočeno za lokalne strežnike)
-> 2. **Streamable HTTP** - Za oddaljene strežnike, ki lahko interno uporabljajo SSE
->
-> Ta lekcija je posodobljena in se osredotoča na **stdio transport**, ki je priporočena metoda za večino implementacij MCP strežnikov.
+Ta lekcija je namenjena [specifikaciji MCP 2026&#45;07&#45;28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Stdio transport omogoča MCP strežnikom komunikacijo s strankami skozi standardne vhode in izhode. To je najpogosteje uporabljen in priporočljiv transportni mehanizem v trenutni MCP specifikaciji, ki zagotavlja enostaven in učinkovit način za izdelavo MCP strežnikov, ki jih je enostavno integrirati z različnimi odjemalskimi aplikacijami.
+**Raven:** Začetna&#46; **Predvideni čas:** 45–90 minut, brez časa za pripravo&#46;
+**Predpogoj:** [Vaš prvi strežnik](../01-first-server/README.md).
+
+**Pot:** [Prejšnja&#58; VS Code](../04-vscode/README.md) |
+[Naslednja&#58; Streamable HTTP](../06-http-streaming/README.md).
+
+Uporabite **stdio** ko odjemalec zažene lokalni strežniški proces&#46; Uporabite
+**Streamable HTTP** za ločeno gostovani strežnik z avtentikacijo
+in varnostnimi kontrolami HTTP&#46; Noben prenos ni vedno varnejši
+ali hitrejši; izberite glede na mejo svoje uvedbe&#46;
+
+Prenos stdio prenaša sporočila MCP prek standardnega
+vhoda in izhoda podrejenega procesa&#46; Zastareli prenos HTTP&#43;SSE je opuščen; to pa ne pomeni, da je opuščen tudi SSE kot oblika
+odgovorov v sodobnem prenosu Streamable HTTP&#46;
 
 ## Pregled
 
-Ta lekcija pokriva, kako ustvariti in uporabljati MCP strežnike z uporabo stdio transporta.
+V tej lekciji boste izvedeli, kako zgraditi in uporabljati strežnike MCP s prenosom stdio&#46;
 
 ## Cilji učenja
 
-Ob koncu te lekcije boste sposobni:
+Ob koncu te lekcije boste znali&#58;
 
-- Izdelati MCP strežnik z stdio transportom.
-- Odpravljati napake MCP strežnika z uporabo Inspektorja.
-- Uporabiti MCP strežnik v Visual Studio Code.
-- Razumeti trenutne MCP transportne mehanizme in zakaj je stdio priporočljiv.
+- Zgraditi strežnik MCP s prenosom stdio&#46;
+- Odpravljati napake v strežniku MCP z orodjem Inspector&#46;
+- Uporabljati strežnik MCP z Visual Studio Code&#46;
+- Izbrati stdio za lokalni proces, ki ga upravlja odjemalec, in HTTP za gostovani strežnik&#46;
 
 
-## stdio Transport - Kako deluje
+## Prenos stdio – kako deluje
 
-Stdio transport je eden od dveh standardnih transportov v MCP specifikaciji
-`2026-07-28`. Tako deluje:
+Prenos stdio je eden od dveh standardnih prenosov v specifikaciji MCP
+`2026-07-28`&#46; Deluje tako&#58;
 
-- **Preprosta komunikacija**: strežnik bere JSON-RPC sporočila iz standardnega vhoda (`stdin`) in pošilja sporočila na standardni izhod (`stdout`).
-- **Na podlagi procesa**: odjemalec zažene MCP strežnik kot podproces.
-- **Format sporočil**: sporočila so posamezni JSON-RPC zahtevki, obvestila ali odgovori, ločeni z novimi vrsticami.
-- **Dnevni zapis**: strežnik LAHKO piše UTF-8 nize na standardno napako (`stderr`) za potrebe beleženja.
+- **Preprosta komunikacija**: Strežnik bere sporočila JSON&#45;RPC iz standardnega vhoda (`stdin`) in jih pošilja na standardni izhod (`stdout`).
+- **Na osnovi procesov**: Odjemalec zažene strežnik MCP kot podrejeni proces&#46;
+- **Oblika sporočil**: Sporočila so posamezne zahteve, obvestila ali odgovori JSON&#45;RPC, ločeni z znaki za novo vrstico&#46;
+- **Beleženje**: Strežnik LAHKO zapisuje nize UTF&#45;8 na standardni izhod za napake (`stderr`) za namene beleženja&#46;
 
-### Ključne zahteve:
-- Sporočila MORAJO biti ločena z novimi vrsticami in NE SMEJO vsebovati vdelanih novih vrstic
-- Strežnik NE SME pisati ničesar na `stdout`, kar ni veljavno MCP sporočilo
-- Odjemalec NE SME pisati ničesar v strežnikov `stdin`, kar ni veljavno MCP sporočilo
+### Ključne zahteve&#58;
+- Sporočila MORAJO biti ločena z znaki za novo vrstico in NE SMEJO vsebovati vdelanih znakov za novo vrstico
+- Strežnik NE SME zapisovati ničesar na `stdout` kar ni veljavno sporočilo MCP
+- Odjemalec NE SME zapisovati ničesar na strežnikov `stdin` ki ni veljavno sporočilo MCP
 
 ### TypeScript
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+Primer za [TypeScript](#typescript-stdio-server-example) uporablja sodobno vstopno točko za strežbo namesto zastarele povezave rokovanja&#46;
+Python
 
-const server = new Server(
-  {
-    name: "example-server",
-    version: "1.0.0",
-  },
-  {
-    capabilities: {
-      tools: {},
-    },
-  }
-);
+### Primer za
 
-async function runServer() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-}
+Python [ustvari](#step-1-create-a-basic-stdio-server) v SDK&#45;ju 1&#46;x imenovan `MCPServer`
+(ter registrira orodja z dekoratorji in zažene prenos `FastMCP` stdio)z uporabo
+Prenos &#46;NET `server.run(transport="stdio")`.
 
-runServer().catch(console.error);
-```
+### Ta delček konfigurira prenos; celoten spodnji primer določa tudi
 
-V zgornji kodi:
-
-- Uvozimo `Server` razred in `StdioServerTransport` iz MCP SDK
-- Ustvarimo instanco strežnika z osnovno konfiguracijo in zmožnostmi
-- Ustvarimo instanco `StdioServerTransport` in povežemo strežnik z njim, kar omogoča komunikacijo preko stdin/stdout
-
-### Python
-
-```python
-import asyncio
-import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
-
-# Ustvari primerek strežnika
-server = Server("example-server")
-
-@server.tool()
-def add(a: int, b: int) -> int:
-    """Add two numbers"""
-    return a + b
-
-async def main():
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-V zgornji kodi:
-
-- Ustvarimo instanco strežnika z uporabo MCP SDK
-- Definiramo orodja s pomočjo dekoratorjev
-- Uporabimo upravljalnik konteksta stdio_server za upravljanje transporta
-
-### .NET
+razred&#46;
+Za razliko od strežnikov, ki uporabljajo zastareli prenos HTTP&#43;SSE, strežniki stdio&#58; `Tools` Ne potrebujejo nastavitve spletnega strežnika ali končnih točk HTTP
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -118,133 +75,99 @@ builder.Services
     .WithStdioServerTransport()
     .WithTools<Tools>();
 
-builder.Services.AddLogging(logging => logging.AddConsole());
+// The console logger writes to stdout by default; stdout carries the JSON-RPC
+// messages, so send all log output to stderr instead
+builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 
 var app = builder.Build();
 await app.RunAsync();
 ```
 
-Ključna razlika od SSE je, da stdio strežniki:
+Odjemalec jih zažene kot podrejene procese
 
-- Ne potrebujejo nastavitve spletnega strežnika ali HTTP končnih točk
-- So zagnani kot podprocesi s strani odjemalca
-- Komunicirajo preko stdin/stdout tokov
-- So preprostejši za izvedbo in odpravljanje napak
+- Komunicirajo prek tokov stdin
+- in stdout
+- Lažje jih je implementirati in razhroščevati/Vaja&#58; ustvarjanje strežnika stdio
+- Pri ustvarjanju strežnika moramo upoštevati dve stvari&#58;
 
-## Vaja: Ustvarjanje stdio strežnika
+## Odjemalec zažene strežnik kot podrejeni proces in komunicira z njim prek stdin
 
-Za izdelavo strežnika moramo imeti dve stvari v mislih:
+in stdout, zato spletni strežnik ali končne točke HTTP niso potrebne&#46;
 
-- Potrebujemo spletni strežnik za izpostavitev končnih točk za povezavo in sporočila.
-## Laboratorij: Ustvarjanje preprostega MCP stdio strežnika
+- stdout je namenjen sporočilom JSON&#45;RPC, zato je treba vse beleženje izvajati v stderr&#46;/Laboratorijska vaja&#58; ustvarjanje preprostega strežnika MCP stdio
+- V tej laboratorijski vaji ustvarite lokalni strežnik stdio z orodji, ki jih lahko pokliče odjemalec MCP&#46;
 
-V tem laboratoriju bomo ustvarili preprost MCP strežnik z uporabo priporočanega stdio transporta. Ta strežnik bo izpostavil orodja, ki jih lahko kličejo stranke z uporabo standardnega Model Context Protocola.
+## Predpogoji
 
-### Predpogoji
+Python 3&#46;10 ali novejši
 
-- Python 3.8 ali novejši
-- MCP Python SDK: `pip install mcp`
+### MCP Python SDK&#58;
+
 - Osnovno razumevanje asinhronega programiranja
+- Ključne razlike v primerjavi z opuščenim pristopom SSE `pip install "mcp[cli]>=2.3.0,<3"`
+- Opuščeni pristop tukaj pomeni zastareli prenos HTTP&#43;SSE, ne pa
 
-Začnimo z ustvarjanjem našega prvega MCP stdio strežnika:
+## oblike odgovora SSE, ki jo uporablja Streamable HTTP&#46;
+
+Prenos stdio
+Trenutni standard
+
+**Preprost model podprocesa – odjemalec zažene strežnik kot podrejeni proces (Komunikacija prek stdin):**
+
+- in stdout s sporočili JSON&#45;RPC
+- Nastavitev strežnika HTTP ni potrebna/Za lokalni strežniški proces ni omrežnega poslušalnika
+- Preprostejše odpravljanje napak in razvoj
+- Prenos HTTP&#43;SSE
+- opuščen od različice
+
+**MCP 2025&#45;03&#45;26** (Zahteval je strežnik HTTP s končnimi točkami SSE
+[Zahtevnejša nastavitev s spletno strežniško infrastrukturo](https://modelcontextprotocol.io/specification/2025-03-26/basic/transports#backwards-compatibility)):
+
+- Dodatni varnostni vidiki za končne točke HTTP
+- Za spletne scenarije ga je zdaj nadomestil Streamable HTTP
+- Ustvarjanje strežnika s prenosom stdio
+- Za ustvarjanje strežnika stdio moramo&#58;
+
+### Uvoziti zahtevane knjižnice
+
+– Potrebujemo komponente strežnika MCP in prenos stdio
+
+1. **Ustvariti primerek strežnika** – Določiti strežnik in njegove zmogljivosti
+2. **Določiti orodja** – Dodati funkcionalnosti, ki jih želimo ponuditi
+3. **Nastaviti prenos** – Konfigurirati komunikacijo stdio
+4. **Zagnati strežnik** – Zagnati strežnik in obravnavati sporočila
+5. **Izdelajmo ga po korakih&#58;** 1&#46; korak&#58; ustvarjanje osnovnega strežnika stdio
+
+2&#46; korak&#58; dodajanje orodij
+
+### Te funkcije dodajte v
 
 ```python
-import asyncio
 import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
-from mcp import types
 
-# Konfiguriraj beleženje
+from mcp.server import MCPServer
+
+# Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Ustvari strežnik
-server = Server("example-stdio-server")
-
-@server.tool()
-def calculate_sum(a: int, b: int) -> int:
-    """Calculate the sum of two numbers"""
-    return a + b
-
-@server.tool() 
-def get_greeting(name: str) -> str:
-    """Generate a personalized greeting"""
-    return f"Hello, {name}! Welcome to MCP stdio server."
-
-async def main():
-    # Uporabi stdio prenos
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-## Ključne razlike v primerjavi s prenehanim SSE pristopom
-
-**Stdio Transport (trenutni standard):**
-- Preprost model podprocesa - odjemalec zažene strežnik kot otroški proces
-- Komunikacija preko stdin/stdout z uporabo JSON-RPC sporočil
-- Ni potrebna nastavitev HTTP strežnika
-- Boljša zmogljivost in varnost
-- Lažje odpravljanje napak in razvoj
-
-**SSE Transport (prenehan od MCP 2025-06-18):**
-- Zahtevani HTTP strežnik z SSE končnimi točkami
-- Bolj zapletena nastavitev s spletno strežniško infrastrukturo
-- Dodatne varnostne zahteve za HTTP končne točke
-- Zdaj nadomeščen s Streamable HTTP za spletne scenarije
-
-### Ustvarjanje strežnika s stdio transportom
-
-Za ustvarjanje našega stdio strežnika moramo:
-
-1. **Uvoziti potrebne knjižnice** - potrebujemo MCP strežniške komponente in stdio transport
-2. **Ustvariti instanco strežnika** - definirati strežnik z njegovimi zmožnostmi
-3. **Definirati orodja** - dodati funkcionalnosti, ki jih želimo izpostaviti
-4. **Nastaviti transport** - konfigurirati stdio komunikacijo
-5. **Zagnati strežnik** - zagnati strežnik in upravljati sporočila
-
-Zgradimo to korak za korakom:
-
-### Korak 1: Ustvarite osnovni stdio strežnik
-
-```python
-import asyncio
-import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
-
-# Konfiguriraj beleženje
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
-
-# Ustvari strežnik
-server = Server("example-stdio-server")
+# Create the server
+server = MCPServer("example-stdio-server")
 
 @server.tool()
 def get_greeting(name: str) -> str:
     """Generate a personalized greeting"""
     return f"Hello, {name}! Welcome to MCP stdio server."
 
-async def main():
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
 if __name__ == "__main__":
-    asyncio.run(main())
+    # Run the server over the stdio transport
+    server.run(transport="stdio")
 ```
 
-### Korak 2: Dodajte več orodij
+### pred blokom
+
+&#46; V nasprotnem primeru se strežnik zažene, preden so registrirane&#46; `server.py` 3&#46; korak&#58; zagon strežnika `if __name__ == "__main__"`
+Kodo shranite kot
 
 ```python
 @server.tool()
@@ -268,91 +191,74 @@ def get_server_info() -> dict:
     }
 ```
 
-### Korak 3: Zagon strežnika
+### in jo zaženite v ukazni vrstici&#58;
 
-Kodo shranite kot `server.py` in jo zaženite iz ukazne vrstice:
+Strežnik se bo zagnal in čakal na vnos iz stdin&#46; Komunicira s sporočili JSON&#45;RPC prek prenosa stdio&#46; `server.py` 4&#46; korak&#58; preizkus z orodjem Inspector
 
 ```bash
 python server.py
 ```
 
-Strežnik se bo zagnal in čakal na vhod iz stdin. Komunicira preko JSON-RPC sporočil prek stdio transporta.
+Strežnik lahko preizkusite z orodjem MCP Inspector&#58;
 
-### Korak 4: Testiranje z Inspektorjem
+### Zaženite Inspector&#58;
 
-Strežnik lahko testirate z MCP Inspektorjem:
+Izberite
 
-1. Namestite Inspektor: `npx @modelcontextprotocol/inspector`
-2. Zaženite Inspektor in ga usmerite na svoj strežnik
-3. Testirajte orodja, ki ste jih ustvarili
+1. sodobno `npx @modelcontextprotocol/inspector@2.18.0 python server.py`
+2. generacijo protokola in vzpostavite povezavo s strežnikom **Preizkusite ustvarjena orodja** Odpravljanje napak v strežniku stdio
+3. Uporaba orodja MCP Inspector
 
-### .NET
+## MCP Inspector je dragoceno orodje za odpravljanje napak in preizkušanje strežnikov MCP&#46; Tukaj je opisano, kako ga uporabite s strežnikom stdio&#58;
 
-```csharp
-var builder = WebApplication.CreateBuilder(args);
-builder.Services
-    .AddMcpServer();
- ```
-## Odpravljanje napak vašega stdio strežnika
+### Zaženite Inspector
 
-### Uporaba MCP Inspektorja
+Izberite sodobni način protokola in vzpostavite povezavo
 
-MCP Inspektor je dragoceno orodje za odpravljanje napak in testiranje MCP strežnikov. Tako ga uporabite z vašim stdio strežnikom:
-
-1. **Namestite Inspektor**:
+1. **ter preizkusite strežnik&#58;**:
    ```bash
-   npx @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0 python server.py
    ```
 
-2. **Zaženite Inspektor**:
-   ```bash
-   npx @modelcontextprotocol/inspector python server.py
-   ```
+2. **Oglejte si zmogljivosti strežnika**, Preizkusite orodja z različnimi parametri
+   - Spremljajte sporočila JSON&#45;RPC
+   - Odpravljajte težave s povezavo
+   - Če vaš register npm ne ponuja Inspector 2&#46;18&#46;0, si oglejte
+   - alternativo z gradnjo izvorne kode CLI
 
-3. **Testirajte strežnik**: Inspektor ponuja spletni vmesnik, kjer lahko:
-   - Prikazujete zmožnosti strežnika
-   - Testirate orodja z različnimi parametri
-   - Spremljate JSON-RPC sporočila
-   - Odpravljate težave s povezavo
+Uporaba VS Code
+[Inspector zažene svoj strežniški proces&#46; Ločen zagon za razhroščevanje v VS Code](../13-mcp-inspector/README.md#installation).
 
-### Uporaba VS Code
+### zažene drug proces, zato njegove prekinitvene točke ne bodo zaznale strežnika Inspector&#46; Uporabite dnevnike stderr ali razhroščevalnik priključite procesu, ki ga je zagnal
 
-MCP strežnik lahko tudi neposredno odpravljate v VS Code:
+odjemalec&#46;
+Pogosti nasveti za odpravljanje napak
+Za beleženje uporabite
+– nikoli ne zapisujte v
 
-1. Ustvarite konfiguracijo zagona v `.vscode/launch.json`:
-   ```json
-   {
-     "version": "0.2.0",
-     "configurations": [
-       {
-         "name": "Debug MCP Server",
-         "type": "python",
-         "request": "launch",
-         "program": "server.py",
-         "console": "integratedTerminal"
-       }
-     ]
-   }
-   ```
+### ker je ta rezerviran za sporočila MCP
 
-2. Nastavite točke prekinitve v vaši kodi strežnika
-3. Zaženite razhroščevalnik in testirajte z Inspektorjem
+- Zagotovite, da so vsa sporočila JSON&#45;RPC ločena z znaki za novo vrstico `stderr` Pred dodajanjem zahtevnejših funkcionalnosti najprej preizkusite preprosta orodja `stdout` Z orodjem Inspector preverite oblike sporočil
+- Povežite strežnik stdio s Claude Desktop
+- Ko zgradite strežnik MCP stdio, ga lahko povežete s Claude Desktop
+- kot ločenim gostiteljem, če njegov odjemalec MCP podpira različico protokola strežnika&#46;
 
-### Pogosti nasveti za odpravljanje napak
+<!-- markdownlint-disable-next-line MD033 -->
+<a id="consuming-your-stdio-server-in-vs-code"></a>
 
-- Uporabljajte `stderr` za beleženje - nikoli ne pišite na `stdout`, saj je rezerviran za MCP sporočila
-- Poskrbite, da so vsa JSON-RPC sporočila ločena z novo vrstico
-- Najprej testirajte s preprostimi orodji, preden dodate kompleksno funkcionalnost
-- Uporabljajte Inspektor za preverjanje formatov sporočil
+## Za VS Code s Copilotom upoštevajte lekcijo
 
-## Uporaba vašega stdio strežnika v VS Code
+VS Code
+namesto tega&#46;
+Konfiguracija
+[Dodajte vnos za strežnik MCP](../04-vscode/README.md) v
 
+### Windows
 
-Ko zgradite svoj MCP stdio strežnik, ga lahko integrirate z VS Code, da ga uporabljate z Claude ali drugimi MCP-kompatibilnimi odjemalci.
-
-### Konfiguracija
-
-1. **Ustvarite MCP konfiguracijsko datoteko** na `%APPDATA%\Claude\claude_desktop_config.json` (Windows) ali `~/Library/Application Support/Claude/claude_desktop_config.json` (Mac):
+1. **ali** Mac `%APPDATA%\Claude\claude_desktop_config.json`
+   (&#46; Če datoteka ne obstaja, jo ustvarite in ohranite obstoječe vnose&#46;) Primer poti zamenjajte z absolutno potjo do strežnika&#58; `~/Library/Application Support/Claude/claude_desktop_config.json`
+   (Nastavite)na izvršno datoteko Python v okolju, v katerem ste
+   namestili odvisnosti strežnika&#46; V poteh Windows ubežite poševnice nazaj
 
    ```json
    {
@@ -365,81 +271,59 @@ Ko zgradite svoj MCP stdio strežnik, ga lahko integrirate z VS Code, da ga upor
    }
    ```
 
-2. **Ponovno zaženite Claude**: Zaprite in ponovno odprite Claude, da naložite novo konfiguracijo strežnika.
+   kot `command` v JSON&#45;u&#46;
+   Znova zaženite Claude
+   Zaprite Claude in ga znova odprite, da naložite novo konfiguracijo strežnika&#46; `\\` Preizkusite povezavo
 
-3. **Preizkusite povezavo**: Začnite pogovor s Claude in poskusite uporabiti orodja vašega strežnika:
-   - "Me lahko pozdraviš z orodjem za pozdrav?"
-   - "Izračunaj vsoto 15 in 27"
-   - "Kaj so informacije o strežniku?"
+2. **Začnite pogovor s Claude in poskusite uporabiti orodja strežnika&#58;**: »Me lahko pozdraviš z orodjem za pozdravljanje?«
 
-### Primer stdio strežnika v TypeScriptu
+3. **»Izračunaj vsoto 15 in 27«**: »Kakšne so informacije o strežniku?«
+   - Primer strežnika TypeScript stdio
+   - Preverjena rešitev TypeScript
+   - implementira ta štiri orodja&#46; Njegova celotna vstopna točka je&#58;
 
-Tukaj je popoln primer v TypeScriptu za referenco:
+### Primer strežnika &#46;NET stdio
+
+Povzetek [V tej posodobljeni lekciji ste se naučili&#58;](solution/typescript/README.md) Zgraditi lokalne strežnike MCP z uporabo trenutnega prenosa
 
 ```typescript
 #!/usr/bin/env node
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { z } from "zod";
 
-const server = new Server(
-  {
-    name: "example-stdio-server",
-    version: "1.0.0",
-  },
-  {
-    capabilities: {
-      tools: {},
-    },
-  }
-);
-
-// Dodaj orodja
-server.setRequestHandler(ListToolsRequestSchema, async () => {
-  return {
-    tools: [
-      {
-        name: "get_greeting",
-        description: "Get a personalized greeting",
-        inputSchema: {
-          type: "object",
-          properties: {
-            name: {
-              type: "string",
-              description: "Name of the person to greet",
-            },
-          },
-          required: ["name"],
-        },
-      },
-    ],
-  };
-});
-
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-  if (request.params.name === "get_greeting") {
-    return {
-      content: [
-        {
-          type: "text",
-          text: `Hello, ${request.params.arguments?.name}! Welcome to MCP stdio server.`,
-        },
-      ],
-    };
-  } else {
-    throw new Error(`Unknown tool: ${request.params.name}`);
-  }
-});
-
-async function runServer() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "example-stdio-server", version: "1.0.0" });
+  const numbers = z.object({
+    a: z.number().describe("First number"),
+    b: z.number().describe("Second number"),
+  });
+  server.registerTool("add", { description: "Add two numbers", inputSchema: numbers },
+    async ({ a, b }) => ({ content: [{ type: "text", text: `${a} + ${b} = ${a + b}` }] }));
+  server.registerTool("multiply", { description: "Multiply two numbers", inputSchema: numbers },
+    async ({ a, b }) => ({ content: [{ type: "text", text: `${a} * ${b} = ${a * b}` }] }));
+  server.registerTool("get_greeting", {
+    description: "Generate a personalized greeting",
+    inputSchema: z.object({ name: z.string() }),
+  }, async ({ name }) => ({
+    content: [{ type: "text", text: `Hello, ${name}! Welcome to the MCP stdio server.` }],
+  }));
+  server.registerTool("get_server_info", { description: "Get information about this server" }, async () => ({
+    content: [{ type: "text", text: JSON.stringify({
+      server_name: "example-stdio-server",
+      version: "1.0.0",
+      transport: "stdio",
+      protocol: "2026-07-28",
+    }) }],
+  }));
+  return server;
 }
 
-runServer().catch(console.error);
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
+console.error("MCP server serving modern stdio (2026-07-28)");
 ```
 
-### Primer stdio strežnika v .NET
+### stdio
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -449,6 +333,8 @@ using ModelContextProtocol.Server;
 using System.ComponentModel;
 
 var builder = Host.CreateApplicationBuilder(args);
+
+builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 
 builder.Services
     .AddMcpServer()
@@ -475,125 +361,115 @@ public class Tools
 }
 ```
 
-## Povzetek
+## Razlikovati zastareli prenos HTTP&#43;SSE od prenosov stdio in Streamable HTTP
 
-V tej posodobljeni lekciji ste se naučili:
+Ustvariti orodja, ki jih lahko pokličejo odjemalci MCP
 
-- Kako graditi MCP strežnike z uporabo trenutnega **stdio transporta** (priporočeni pristop)
-- Razumeti, zakaj je bil SSE transport opuščen v prid stdio in Streamable HTTP
-- Ustvarjati orodja, ki jih lahko kličejo MCP odjemalci
-- Razhroščevati vaš strežnik z uporabo MCP Inspectorja
-- Integrirati vaš stdio strežnik z VS Code in Claude
+- Odpravljati napake v strežniku z orodjem MCP Inspector **Povezati strežnik stdio z VS Code in Claude**
+- Stdio prepreči odpiranje poslušalnika HTTP za lokalni podrejeni proces&#46; Ne
+- nadomešča avtorizacije, varne zasnove orodij ali sodobnega prenosa HTTP za
+- oddaljene uvedbe&#46;
+- Vaja&#58; preizkušanje strežnika stdio
 
-Stdio transport zagotavlja preprostejši, varnejši in zmogljivejši način za gradnjo MCP strežnikov v primerjavi z opuščenim SSE pristopom. Je priporočen transport za večino MCP strežniških implementacij od specifikacije 2025-06-18.
+Zdaj, ko ste zgradili strežnik stdio, ga preizkusimo in preverimo, ali deluje pravilno&#46;
+Predpogoji
+Za Inspector 2&#46;18&#46;0 morata biti na voljo Node&#46;js in npm&#46;
 
 
-### .NET
+## Kodo strežnika shranite kot
 
-1. Najprej ustvarimo nekaj orodij, za to bomo ustvarili datoteko *Tools.cs* z naslednjo vsebino:
+Preizkušanje z orodjem Inspector
 
-  ```csharp
-  using System.ComponentModel;
-  using System.Text.Json;
-  using ModelContextProtocol.Server;
-  ```
+### Zaženite Inspector s svojim strežnikom
 
-## Vaja: Testiranje vašega stdio strežnika
+1. Odprite spletni vmesnik
+2. izberite sodobni način protokola in vzpostavite povezavo&#46; `server.py`.
 
-Zdaj, ko ste zgradili svoj stdio strežnik, ga preizkusimo, da zagotovimo pravilno delovanje.
+### Preizkusite orodja
 
-### Zahteve
-
-1. Prepričajte se, da imate nameščen MCP Inspector:
+1. **Preizkusite orodje**:
    ```bash
-   npm install -g @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0 python server.py
    ```
 
-2. Vaša koda strežnika mora biti shranjena (npr. kot `server.py`)
+2. **z različnimi imeni**, Preizkusite orodje
 
-### Testiranje z Inspectorjem
+3. **z različnimi števili**: 
+   - Pokličite orodje `get_greeting` za prikaz metapodatkov strežnika
+   - Spremljajte komunikacijo `calculate_sum` Inspector prikazuje sporočila JSON&#45;RPC, izmenjana med odjemalcem in strežnikom&#46;
+   - Kaj bi morali videti `get_server_info` Ob pravilnem zagonu strežnika bi morali videti&#58;
 
-1. **Zaženite Inspector z vašim strežnikom**:
-   ```bash
-   npx @modelcontextprotocol/inspector python server.py
-   ```
+4. **Zmogljivosti strežnika, prikazane v Inspectorju**: Orodja, ki so na voljo za preizkušanje
 
-2. **Odprite spletni vmesnik**: Inspector bo odprl brskalnik, ki prikazuje zmogljivosti vašega strežnika.
+### Uspešno izmenjavo sporočil JSON&#45;RPC
 
-3. **Preizkusite orodja**:
-   - Preizkusite orodje `get_greeting` z različnimi imeni
-   - Preizkusite orodje `calculate_sum` z različnimi številkami
-   - Pokličite orodje `get_server_info` za ogled metapodatkov strežnika
+Odgovore orodij, prikazane v vmesniku
+- Pogoste težave in rešitve
+- Strežnik se ne zažene
+- Preverite, ali so nameščene vse odvisnosti&#58;
+- Preverite sintakso in zamike v Pythonu
 
-4. **Nadzorujte komunikacijo**: Inspector prikazuje JSON-RPC sporočila, ki se izmenjujejo med odjemalcem in strežnikom.
+### V konzoli poiščite sporočila o napakah
 
-### Kaj bi morali videti
-
-Ko se vaš strežnik uspešno zažene, bi morali videti:
-- Zmogljivosti strežnika navedene v Inspectorju
-- Orodja, na voljo za testiranje
-- Uspešne izmenjave JSON-RPC sporočil
-- Odzivi orodij prikazani v vmesniku
-
-### Pogoste težave in rešitve
-
-**Strežnik se ne zažene:**
-- Preverite, da so vse odvisnosti nameščene: `pip install mcp`
-- Preverite Python sintakso in zamike
-- Poiščite sporočila o napakah v konzoli
-
-**Orodja se ne prikazujejo:**
-- Prepričajte se, da so prisotni dekoratorji `@server.tool()`
-- Preverite, da so funkcije orodij definirane pred `main()`
-- Preverite, da je strežnik pravilno konfiguriran
+**Orodja niso prikazana:**
+- Prepričajte se, da so prisotni dekoratorji `pip install "mcp[cli]>=2.3.0,<3"`
+- Preverite, ali so funkcije orodij določene pred
+- Preverite, ali je strežnik pravilno konfiguriran
 
 **Težave s povezavo:**
-- Prepričajte se, da strežnik pravilno uporablja stdio transport
-- Preverite, da ne motijo drugi procesi
-- Preverite sintakso ukaza Inspectorja
+- Prepričajte se, da strežnik pravilno uporablja prenos stdio `@server.tool()` Preverite, ali prihaja do motenj drugih procesov
+- Preverite sintakso ukaza Inspector `main()`
+- Naloga
 
-## Domača naloga
-
-Poskusite razširiti svoj strežnik z več zmogljivostmi. Ogledate si [to stran](https://api.chucknorris.io/) in na primer dodajte orodje, ki kliče API. Vi odločite, kako naj strežnik izgleda. Zabavajte se :)
-## Rešitev
-
-[Rešitev](./solution/README.md) Tukaj je možna rešitev z delujočo kodo.
+**Strežniku dodajte lokalno orodje in ga preizkusite z več različnimi vnosi&#46; Če se odločite za klic zunanjega API&#45;ja, ne pošiljajte občutljivih podatkov in njegov odgovor obravnavajte kot nezaupanja vreden&#46;:**
+- Rešitev
+- Rešitev
+- Tukaj je možna rešitev z delujočo kodo&#46;
 
 ## Ključne ugotovitve
 
-Ključne ugotovitve iz tega poglavja so naslednje:
+Ključne ugotovitve tega poglavja so&#58;
+Prenos stdio je priporočeni mehanizem za lokalne strežnike MCP&#46;
+Prenos stdio omogoča nemoteno komunikacijo med strežniki MCP in odjemalci prek standardnih vhodnih in izhodnih tokov&#46;
+## Za neposredno uporabo strežnikov stdio lahko uporabite tako Inspector kot Visual Studio Code, kar poenostavi odpravljanje napak in integracijo&#46;
 
-- Stdio transport je priporočeni mehanizem za lokalne MCP strežnike.
-- Stdio transport omogoča nemoteno komunikacijo med MCP strežniki in odjemalci z uporabo standardnih vhodnih in izhodnih tokov.
-- Uporabljate lahko tako Inspector kot Visual Studio Code za neposredno uporabo stdio strežnikov, kar omogoča enostavno razhroščevanje in integracijo.
+[Preverite svoje razumevanje](./solution/README.md) Kam naj strežnik stdio zapisuje diagnostične dnevnike? Uporabite stderr; stdout prenaša
 
-## Primeri
+## sporočila MCP do odjemalca&#46;
 
-- [Java Kalkulator](../samples/java/calculator/README.md)
-- [.Net Kalkulator](../../../../03-GettingStarted/samples/csharp)
-- [JavaScript Kalkulator](../samples/javascript/README.md)
-- [TypeScript Kalkulator](../samples/typescript/README.md)
-- [Python Kalkulator](../../../../03-GettingStarted/samples/python)
+Primeri
 
-## Dodatni viri
+- Kalkulator v Javi
+- Kalkulator v &#46;NET
+- Kalkulator v JavaScriptu
 
-- [SSE](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events)
+## Kalkulator v TypeScriptu
 
-## Kaj sledi
+Kalkulator v Pythonu
+Kaj sledi
 
-## Naslednji koraki
+## Zdaj, ko ste se naučili graditi strežnike MCP s prenosom stdio, lahko raziščete naprednejše teme&#58; 
 
-Zdaj, ko ste se naučili graditi MCP strežnike s stdio transportom, lahko raziščete bolj napredne teme:
+- [Naslednje](../samples/java/calculator/README.md)
+- [Pretakanje HTTP z MCP](../../../../03-GettingStarted/samples/csharp)
+- [Streamable HTTP](../samples/javascript/README.md)
+- [– Spoznajte drugi podprti prenosni mehanizem za oddaljene strežnike](../samples/typescript/README.md)
+- [Napredno](../../../../03-GettingStarted/samples/python) 
 
-- **Naslednji**: [HTTP Streaming z MCP (Streamable HTTP)](../06-http-streaming/README.md) - Spoznajte drugi podprti mehanizem transporta za oddaljene strežnike
-- **Napredno**: [Najboljše prakse MCP varnosti](../../02-Security/README.md) - Uvedba varnosti v vaše MCP strežnike
-- **Produkcija**: [Strategije uvajanja](../09-deployment/README.md) - Postavite svoje strežnike za produkcijsko uporabo
+## Najboljše prakse za varnost MCP
 
-## Dodatni viri
+– Uvedite varnostne ukrepe v svoje strežnike MCP
 
-- [MCP specifikacija 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) - Trenutna specifikacija
-- [MCP SDK dokumentacija](https://github.com/modelcontextprotocol/sdk) - SDK reference za vse jezike
-- [Skupnostni primeri](../../06-CommunityContributions/README.md) - Več strežniških primerov iz skupnosti
+- **Produkcija**: [Strategije uvedbe (– Uvedite strežnike za produkcijsko uporabo)](../06-http-streaming/README.md) Dodatni viri
+- **SSE**: [Specifikacija MCP 2026&#45;07&#45;28](../../02-Security/README.md) – Trenutna specifikacija
+- **Dokumentacija MCP SDK**: [– Reference SDK za vse jezike](../09-deployment/README.md) Primeri skupnosti
+
+## – Več primerov strežnikov iz skupnosti
+
+- [Dodatni viri](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events)
+- [SSE](https://modelcontextprotocol.io/specification/2026-07-28/) Specifikacija MCP 2026&#45;07&#45;28
+- [– Trenutna specifikacija](https://github.com/modelcontextprotocol) Dokumentacija MCP SDK
+- [– Reference SDK za vse jezike](../../06-CommunityContributions/README.md) – Več primerov strežnikov iz skupnosti
 
 ---
 

@@ -1,57 +1,77 @@
-# MCP Calculator Server (Python)
+# Primjer MCP kalkulatora u Pythonu
 
+Ova je lekcija usklađena sa specifikacijom [specifikacija MCP-a 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Upotrijebite CPython **3.13.17** i **mcp==2.3.0**.
 
+Ovaj neobavezni primjer prati lekciju [vaš prvi poslužitelj](../../01-first-server/README.md).
+Izlaže četiri aritmetička alata putem lokalne stdio veze; ne
+zahtijeva AI uslugu ni API ključ.
 
-Jednostavna implementacija Model Context Protocol (MCP) servera u Pythonu koja pruža osnovnu funkcionalnost kalkulatora.
+## Što ćete naučiti
 
+Pokrenite lokalni kalkulator i utvrdite kako prijavljuje nevaljano dijeljenje.
 
-## Instalacija
+## Preduvjeti
 
-Instalirajte potrebne ovisnosti:
+Pregledajte gornju lekciju o prvom poslužitelju i upotrijebite CPython 3.13.17 s MCP
+Python SDK-om.
 
-```bash
-pip install -r requirements.txt
-```
+## Postavljanje i pokretanje
 
-Ili instalirajte MCP Python SDK izravno:
+Iz ovog direktorija:
 
-```bash
-pip install "mcp>=2.1.1,<3.0.0"
-```
-
-## Upotreba
-
-### Pokretanje servera
-
-Server je namijenjen za korištenje od strane MCP klijenata (kao što je Claude Desktop). Za pokretanje servera:
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python mcp_calculator_server.py
 ```
 
-**Napomena**: Kada se pokreće izravno u terminalu, vidjet ćete JSON-RPC pogreške provjere valjanosti. To je normalno ponašanje – server čeka ispravno formatirane poruke MCP klijenta.
+Na macOS-u ili Linuxu aktivirajte okruženje naredbom `source .venv/bin/activate`.
+Poslužitelj čeka JSON-RPC na standardnom ulazu. Konfigurirajte suvremeni MCP host pomoću
+izvršne datoteke Pythona iz ovog okruženja i apsolutne putanje do skripte.
+Uobičajeno je da proces čeka klijenta, umjesto da prikaže web-stranicu.
+Pritisnite Ctrl+C da biste ga zaustavili.
 
-### Testiranje funkcija
+## Što ćete naučiti i provjeriti
 
-Za testiranje da kalkulator funkcije rade ispravno:
+SDK generira sheme za `add`, `subtract`, `multiply`, i `divide`.
+Svaka shema opisuje očekivane ulazne podatke alata. Kod stdio klijent i
+poslužitelj komuniciraju putem standardnog ulaza i izlaza.
+Dijeljenje s nulom daje rezultat `isError: true`; to nije niz koji se predstavlja kao uspjeh.
+Primjer koristi izvorno otkrivanje i metapodatke SDK-a, a ne prilagođene omotače
+toka koji umeću verzije ili preoblikuju odgovore s pogreškama.
 
-```bash
-python test_calculator.py
+Iz korijenskog direktorija repozitorija:
+
+```powershell
+python -m pip install -r 03-GettingStarted/tests/python/requirements.txt
+python -m pytest -q 03-GettingStarted/tests/python 03-GettingStarted/samples/python
 ```
+
+Pogledajte [zajedničku matricu testiranja](../../tests/python/README.md) za pokrivenost protokola
+i ograničenja. `test_calculator.py` pokreće se i samostalno putem pytesta.
 
 ## Rješavanje problema
 
-### Pogreške u uvozu
+Ako Python ne može uvesti `mcp`, aktivirajte virtualno okruženje i instalirajte
+`requirements.txt` iz direktorija ovog primjera. Ako nedostaje `pytest` , instalirajte gore navedene zahtjeve za testiranje.
+Host bi trebao pokrenuti poslužitelj kao stdio
+podproces, a ne povezivati se na HTTP priključak.
 
-Ako vidite `ModuleNotFoundError: No module named 'mcp'`, instalirajte MCP Python SDK:
+Obrazac izvornog koda: [alati službenog SDK-a](https://py.sdk.modelcontextprotocol.io/servers/tools/).
 
-```bash
-pip install "mcp>=2.1.1,<3.0.0"
-```
+## Provjerite jeste li razumjeli
 
-### JSON-RPC pogreške kod izravnog pokretanja
+Što se događa kad je djelitelj nula? Alat vraća rezultat pogreške.
 
-Pogreške poput "Invalid JSON: EOF while parsing a value" kod izravnog pokretanja servera su očekivane. Server treba poruke MCP klijenta, ne izravni unos u terminal.
+## Sažetak
+
+Lokalni poslužitelj izlaže četiri aritmetička alata i odbija dijeljenje s nulom.
+
+## Što slijedi
+
+Nastavite s lekcijom [vaš prvi klijent](../../02-client/README.md).
 
 ---
 

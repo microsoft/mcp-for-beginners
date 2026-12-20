@@ -1,162 +1,175 @@
-# Kompletni Primjeri MCP Klijenata
+# Samostalni primjeri MCP klijenata
 
-Ovaj direktorij sadrži kompletne, funkcionalne primjere MCP klijenata u različitim programskim jezicima. Svaki klijent demonstrira punu funkcionalnost opisanu u glavnom README.md vodiču.
+Ova je lekcija namijenjena [specifikaciji MCP-a 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Dostupni Klijenti
+Ovi samostalni primjeri nadopunjuju [vodič za klijenta](./README.md).
+Odaberite jezik da biste vidjeli kako klijent otkriva poslužitelj i poziva njegove alate.
+Primjeri ne nude svi iste operacije.
 
-### 1. Java Klijent (`client_example_java.java`)
+## Što ćete naučiti
 
-- **Transport**: SSE (Server-Sent Events) preko HTTP-a
-- **Ciljani Server**: `http://localhost:8080`
-- **Značajke**:
-  - Uspostavljanje veze i ping
-  - Popis alata
-  - Operacije kalkulatora (zbrajanje, oduzimanje, množenje, dijeljenje, pomoć)
-  - Rukovanje greškama i izdvajanje rezultata
-
-**Za pokretanje:**
-
-```bash
-# Ensure your MCP server is running on localhost:8080
-javac client_example_java.java
-java client_example_java
-```
-
-### 2. C# Klijent (`client_example_csharp.cs`)
-
-- **Transport**: Stdio (Standardni Ulaz/Izlaz)
-- **Ciljani Server**: Lokalni .NET MCP server putem dotnet run
-- **Značajke**:
-  - Automatsko pokretanje servera putem stdio transporta
-  - Popis alata i resursa
-  - Operacije kalkulatora
-  - Parsiranje JSON rezultata
-  - Sveobuhvatno rukovanje greškama
-
-**Za pokretanje:**
-
-```bash
-dotnet run
-```
-
-### 3. TypeScript Klijent (`client_example_typescript.ts`)
-
-- **Transport**: Stdio (Standardni Ulaz/Izlaz)
-- **Ciljani Server**: Lokalni Node.js MCP server
-- **Značajke**:
-  - Potpuna podrška za MCP protokol
-  - Operacije alata, resursa i upita
-  - Operacije kalkulatora
-  - Čitanje resursa i izvršavanje upita
-  - Robusno rukovanje greškama
-
-**Za pokretanje:**
-
-```bash
-# First compile TypeScript (if needed)
-npm run build
-
-# Then run the client
-npm run client
-# or
-node client_example_typescript.js
-```
-
-### 4. Python Klijent (`client_example_python.py`)
-
-- **Transport**: Stdio (Standardni Ulaz/Izlaz)  
-- **Ciljani Server**: Lokalni Python MCP server
-- **Značajke**:
-  - Async/await obrazac za operacije
-  - Otkrivanje alata i resursa
-  - Testiranje operacija kalkulatora
-  - Čitanje sadržaja resursa
-  - Organizacija temeljena na klasama
-
-**Za pokretanje:**
-
-```bash
-python client_example_python.py
-```
-
-## Zajedničke Značajke Svih Klijenata
-
-Svaka implementacija klijenta demonstrira:
-
-1. **Upravljanje Vezi**
-   - Uspostavljanje veze s MCP serverom
-   - Rukovanje greškama veze
-   - Pravilno čišćenje i upravljanje resursima
-
-2. **Otkrivanje Servera**
-   - Popis dostupnih alata
-   - Popis dostupnih resursa (gdje je podržano)
-   - Popis dostupnih upita (gdje je podržano)
-
-3. **Pozivanje Alata**
-   - Osnovne operacije kalkulatora (zbrajanje, oduzimanje, množenje, dijeljenje)
-   - Pomoćna naredba za informacije o serveru
-   - Pravilno prosljeđivanje argumenata i rukovanje rezultatima
-
-4. **Rukovanje Greškama**
-   - Greške veze
-   - Greške pri izvršavanju alata
-   - Graciozni neuspjeh i povratne informacije korisniku
-
-5. **Obrada Rezultata**
-   - Izdvajanje tekstualnog sadržaja iz odgovora
-   - Formatiranje izlaza za čitljivost
-   - Rukovanje različitim formatima odgovora
+Prepoznati transport, pokrenuti klijenta i pregledati rezultate njegovih alata.
 
 ## Preduvjeti
 
-Prije pokretanja ovih klijenata, osigurajte:
+Dovršite lekcije [prvi poslužitelj](../01-first-server/README.md) i
+[prvi klijent](./README.md) Instalirajte izvršno okruženje jezika i
+ovisnosti navedene za odabrani primjer. Java se povezuje s već
+pokrenutim poslužiteljem; ostali primjeri pokreću poslužitelj putem standardnog ulaza i
+izlaza (stdio).
 
-1. **Da odgovarajući MCP server radi** (iz `../01-first-server/`)
-2. **Da su instalirane potrebne ovisnosti** za odabrani jezik
-3. **Pravilnu mrežnu povezanost** (za transporte temeljene na HTTP-u)
+## Dostupni klijenti
 
-## Ključne Razlike Između Implementacija
+### 1. Java klijent (`client_example_java.java`)
 
-| Jezik      | Transport | Pokretanje Servera | Async Model | Ključne Biblioteke  |
-|------------|-----------|--------------------|-------------|---------------------|
-| Java       | SSE/HTTP  | Eksterno           | Sinkrono    | WebFlux, MCP SDK    |
-| C#         | Stdio     | Automatski         | Async/Await | .NET MCP SDK        |
-| TypeScript | Stdio     | Automatski         | Async/Await | Node MCP SDK        |
-| Python     | Stdio     | Automatski         | AsyncIO     | Python MCP SDK      |
-| Rust       | Stdio     | Automatski         | Async/Await | Rust MCP SDK, Tokio |
+- **Transport**: Streamable HTTP
+- **Ciljni poslužitelj**: `http://127.0.0.1:8080/mcp`
+- **Značajke**:
+  - Suvremeno otkrivanje i mogućnosti poslužitelja
+  - Popis alata
+  - Operacije kalkulatora (zbrajanje, oduzimanje, množenje, dijeljenje, pomoć)
+  - Ispisuje rezultate alata
 
-## Sljedeći Koraci
+**Pokretanje:**
 
-Nakon istraživanja ovih primjera klijenata:
+Datoteka deklarira `SDKClient` i upotrebljava službeni suvremeni Java SDK 2.2.0.
+Pokrenite prvi Java poslužitelj, a zatim iz ove mape prevedite ovu samostalnu kopiju pomoću Jave 25
+i Mavena 3.9.16. Ovaj primjer za PowerShell koristi privremenu
+izlaznu mapu, a da pritom ne zamijeni izvorno rješenje:
 
-1. **Prilagodite klijente** kako biste dodali nove značajke ili operacije
-2. **Kreirajte vlastiti server** i testirajte ga s ovim klijentima
-3. **Eksperimentirajte s različitim transportima** (SSE vs. Stdio)
-4. **Izgradite složeniju aplikaciju** koja integrira MCP funkcionalnost
+```powershell
+mvn -B -ntp -f solution/java/pom.xml dependency:build-classpath "-Dmdep.outputFile=target/classpath.txt"
+$classpath = Get-Content solution/java/target/classpath.txt -Raw
+$output = Join-Path ([System.IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString())
+New-Item $output -ItemType Directory | Out-Null
+Copy-Item client_example_java.java "$output/SDKClient.java"
+javac -cp $classpath -d $output "$output/SDKClient.java"
+java -cp "$output$([System.IO.Path]::PathSeparator)$classpath" com.microsoft.mcp.sample.client.SDKClient
+```
 
-## Rješavanje Problema
+Kad završite, uklonite tu određenu privremenu mapu.
+Izlaz sadrži dostupne alate i rezultate operacija
+kalkulatora te alata za pomoć.
 
-### Uobičajeni Problemi
+### 2. C# klijent (`client_example_csharp.cs`)
 
-1. **Veza odbijena**: Provjerite radi li MCP server na očekivanom portu/putanji
-2. **Modul nije pronađen**: Instalirajte potrebni MCP SDK za vaš jezik
-3. **Dopuštenje odbijeno**: Provjerite dozvole datoteka za stdio transport
-4. **Alat nije pronađen**: Provjerite implementira li server očekivane alate
+- **Transport**: Stdio (Standardni ulaz/Izlaz)
+- **Ciljni poslužitelj**: Prevedeni .NET prvi poslužitelj, pokrenut pomoću `dotnet`
+- **Značajke**:
+  - Automatsko pokretanje poslužitelja putem stdio transporta
+  - Popis alata
+  - Alat `add` alat (C# SDK objavljuje metodu `Add` kao `add`)
+  - Izdvajanje tekstualnog rezultata iz `CallToolResult`
 
-### Savjeti za Debugging
+**Pokretanje:** upotrijebite .NET SDK 10.0.404. Iz ove mape izradite poslužitelj,
+a zatim izradite projekt konzole pokraj primjera:
 
-1. **Omogućite detaljno logiranje** u vašem MCP SDK-u
-2. **Provjerite logove servera** za poruke o greškama
-3. **Provjerite nazive i potpise alata** između klijenta i servera
-4. **Testirajte s MCP Inspectorom** kako biste prvo validirali funkcionalnost servera
+```bash
+dotnet build ../01-first-server/solution/dotnet/dotnet.csproj --configuration Debug
+dotnet new console -f net10.0 -o csharp-example
+cd csharp-example
+dotnet add package ModelContextProtocol --version 2.4.1
+cp ../client_example_csharp.cs Program.cs
+dotnet run
+```
 
-## Povezana Dokumentacija
+Popis alata i `Add 5 + 3 = Sum 8` prikazuju se u izlazu.
+Odaberite novu `csharp-example` mapu kako ne biste prebrisali postojeće datoteke.
 
-- [Glavni Vodič za Klijente](./README.md)
-- [Primjeri MCP Servera](../../../../03-GettingStarted/01-first-server)
-- [MCP s LLM Integracijom](../../../../03-GettingStarted/03-llm-client)
-- [Službena MCP Dokumentacija](https://modelcontextprotocol.io/)
+### 3. TypeScript klijent (`client_example_typescript.ts`)
 
-**Odricanje od odgovornosti**:  
-Ovaj dokument je preveden korištenjem AI usluge za prevođenje [Co-op Translator](https://github.com/Azure/co-op-translator). Iako nastojimo osigurati točnost, imajte na umu da automatski prijevodi mogu sadržavati pogreške ili netočnosti. Izvorni dokument na izvornom jeziku treba smatrati mjerodavnim izvorom. Za ključne informacije preporučuje se profesionalni prijevod od strane stručnjaka. Ne preuzimamo odgovornost za bilo kakve nesporazume ili pogrešna tumačenja koja mogu proizaći iz korištenja ovog prijevoda.
+- **Transport**: Stdio (Standardni ulaz/Izlaz)
+- **Ciljni poslužitelj**: TypeScript poslužitelj iz `01-first-server/solution/typescript`
+- **Značajke**:
+  - Popis alata i `add` alat
+  - Popis predložaka resursa i njihovo čitanje `greeting://World`
+  - Popis upita i `review-code` upit
+  - Zatvara vezu kako bi se proces završio
+
+**Pokretanje:** uz Node.js 26.14.0; klijent pokreće poslužitelj pomoću
+`node build/index.js`, stoga ga pokrenite iz projekta TypeScript prvog poslužitelja.
+Prije kopiranja provjerite da `src/client_example_typescript.ts` ne postoji:
+
+```bash
+cd ../01-first-server/solution/typescript
+npm ci
+cp ../../../02-client/client_example_typescript.ts src/
+npm run build
+node build/client_example_typescript.js
+```
+
+Izlaz sadrži `Add 5 + 3 = 8`, pozdravni resurs i upit za pregled.
+Kopija ostaje u mapi `src` projekta prvog poslužitelja.
+
+### 4. Python klijent (`client_example_python.py`)
+
+- **Transport**: Stdio (Standardni ulaz/Izlaz)  
+- **Ciljni poslužitelj**: Python poslužitelj iz `01-first-server/solution/python`
+- **Značajke**:
+  - Asinkroni/obrazac await za operacije
+  - Otkrivanje alata te alati `add` i `subtract` alati
+  - Popis predložaka resursa i njihovo čitanje `greeting://World`
+
+**Pokretanje:** iz ove mape upotrijebite CPython 3.13.17 i virtualno okruženje
+s instaliranim MCP Python SDK-om. Pogledajte
+[vodič za prvi Python poslužitelj](../01-first-server/solution/python/README.md).
+
+```bash
+python -m pip install "mcp==2.3.0"
+python client_example_python.py
+```
+
+Izlaz prikazuje alate, rezultate zbrajanja i oduzimanja te pozdrav.
+Točan prikaz strukturiranih rezultata ovisi o SDK-u.
+
+## Ključne razlike među implementacijama
+
+| Jezik | Transport | Pokretanje poslužitelja | Izvršavanje | SDK |
+| --- | --- | --- | --- | --- |
+| Java | Streamable HTTP | Vanjsko | Sinkrono | Java MCP SDK |
+| C# | Stdio | Automatsko | Asinkrono/await | .NET MCP SDK |
+| TypeScript | Stdio | Automatsko | Asinkrono/await | Node MCP SDK |
+| Python | Stdio | Automatsko | AsyncIO | Python MCP SDK |
+
+## Provjerite svoje razumijevanje
+
+Za koji je primjer potrebno zasebno pokrenuti poslužitelj? Za Java klijent; stdio
+klijenti pokreću vlastite poslužitelje.
+
+## Sažetak
+
+Ovi klijenti prikazuju otkrivanje i pozivanje alata putem HTTP-a ili stdio-a.
+
+## Što slijedi
+
+Nastavite na [lekciju o LLM klijentu](../03-llm-client/README.md).
+
+## Otklanjanje poteškoća
+
+### Česti problemi
+
+1. **Veza je odbijena**: Za Javu provjerite poslužitelj i krajnju točku.
+2. **Modul nije pronađen**: Instalirajte potreban MCP SDK za svoj jezik
+3. **Pristup je odbijen**: Provjerite dopuštenja datoteka za stdio transport
+4. **Alat nije pronađen**: Provjerite implementira li poslužitelj očekivane alate
+
+### Savjeti za otklanjanje pogrešaka
+
+1. **Omogućite detaljno zapisivanje** u svojem MCP SDK-u
+2. **Provjerite zapisnike poslužitelja** ima li poruka o pogreškama
+3. **Provjerite podudaraju li se nazivi i potpisi alata** između klijenta i poslužitelja
+4. **Najprije testirajte pomoću MCP Inspectora** kako biste provjerili funkcionalnost poslužitelja
+
+## Povezana dokumentacija
+
+- [Glavni vodič za klijenta](./README.md)
+- [Primjeri MCP poslužitelja](../01-first-server/README.md)
+- [MCP s integracijom LLM-a](../03-llm-client/README.md)
+- [Službena dokumentacija MCP-a](https://modelcontextprotocol.io/)
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Napomena**:
+Ovaj dokument je preveden korištenjem AI prevoditeljskog servisa [Co-op Translator](https://github.com/Azure/co-op-translator). Iako težimo točnosti, imajte na umu da automatski prijevodi mogu sadržavati greške ili netočnosti. Izvorni dokument na izvornom jeziku treba smatrati autoritativnim izvorom. Za važne informacije preporuča se profesionalni ljudski prijevod. Nismo odgovorni za bilo kakva nesporazumevanja ili pogrešne interpretacije koje proizlaze iz korištenja ovog prijevoda.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

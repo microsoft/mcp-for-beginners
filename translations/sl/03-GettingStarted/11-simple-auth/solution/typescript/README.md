@@ -1,85 +1,94 @@
-# Zagon vzorca
+# Lokalna avtorizacija JWT
 
-## Namestitev odvisnosti
+Ta lekcija je namenjena [specifikaciji MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Zaženite lokalni strežnik, ki preverja podpisan učni žeton in njegov obseg.
+
+## Kaj se boste naučili
+
+Ustvarite žeton, pokličite zaščiteno orodje in raziščite zavrnjen obseg.
+
+## Predpogoji
+
+Uporabite Node.js 26.14.0 LTS. Ta lokalna vaja s HS256 uči preverjanja žetonov in
+preverjanja obsega, ne pa produkcijskega OAuth. Ne izpostavljajte je javnosti in ne uporabljajte znova njenih
+učnih žetonov.
+Najprej preglejte [lekcijo o preverjanju pristnosti](../../README.md) .
+
+## Nastavitev in zagon
+
+V tem imeniku namestite odvisnosti in izvedite gradnjo:
 
 ```sh
-npm install
-```
-
-## Gradnja
-
-```sh
+npm ci
 npm run build
 ```
 
-## Generiranje žetonov
+V PowerShellu ustvarite skrivnost za podpis, nato pa kratkotrajni žeton:
 
-```sh
+```powershell
+$env:JWT_SECRET = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
 npm run generate
-```
-
-To ustvari žeton v datoteki *.env*. Odjemalec bo prebral iz te datoteke.
-
-## Zagon kode
-
-Zaženite strežnik z:
-
-```sh
 npm start
 ```
 
-Zaženite odjemalca v ločenem terminalu z:
+Generator shrani žeton v prezrto `.env.token` datoteko, ne da bi ga
+izpisal ali spreminjal `.env`. Z ustvarjanjem novega žetona se zamenja `.env.token`.
+Žetona ne delite in datoteke ne oddajte v repozitorij. Dostop do datoteke omejite z
+dovoljenji operacijskega sistema. Žeton poteče po eni uri.
+V sistemih POSIX generator pred zapisovanjem nastavi dovoljenja samo za lastnika,
+tudi pri zamenjavi obstoječe datoteke. V sistemu Windows sami konfigurirajte ACL datoteke;
+biti načina POSIX ne zagotavljajo zaščite z ACL v sistemu Windows.
+V drugem terminalu v tem imeniku zaženite `npm run client`Odjemalec prebere
+ta žeton in pripne `2026-07-28`;
+strežnik preverja HS256, potek veljavnosti, izdajatelja, občinstvo, uporabnika in `User.Read` obseg
+pri vsaki zahtevi. Ob ponovnem zagonu strežnika nastavite enak `JWT_SECRET` .
 
-```sh
-npm run client
-```
+Strežnik se veže na `127.0.0.1:8000/mcp`, zavrača nezaupanja vredne vrednosti Host/in Origin,
+ter ne vzdržuje sejnih prenosov. `process-files` prejme svoj seznam datotek
+izrecno, namesto da bi ohranjal skrito stanje posamezne seje. Odjemalec
+poroča `Files processed: 3`: primer šteje podana imena; teh datotek ne
+bere. V `src/server.ts`, spremenite zahtevani obseg iz `User.Read`
+v `User.Write`, znova zgradite in zaženite, da opazite `403`. Obnovite prvotni
+obseg in po koncu znova izvedite gradnjo.
 
-V terminalu strežnika bi morali videti izpis, podoben temu:
+## Koncepti
 
-```text
-User exists
-User has required scopes
-Middleware executed
-```
+Spletni žeton JSON (JWT) vsebuje trditve, kot sta izdajatelj in ciljno občinstvo.
+HS256 podpiše žeton z uporabo skupne skrivnosti; obseg določa dovoljenje.
+Ta lokalna vaja ni avtorizacijski strežnik OAuth.
 
-in v terminalu odjemalca bi morali videti izpis, podoben temu:
+## Odpravljanje težav
 
-```text
-Connected to MCP server with session ID: c1e50d7b-acff-4f11-8f96-5ae490ca1eaa
-Available tools: { tools: [ { name: 'process-files', inputSchema: [Object] } ] }
-Client disconnected.
-Exiting...
-```
+Če odjemalec ali skript za preverjanje žetona sporoči `Run npm run generate first`,
+zaženite `npm run generate` iz tega imenika, da ustvarite `.env.token`, nato poskusite znova.
 
-### Spreminjanje stvari
+Če odjemalec prejme `401`, ustvarite nov žeton z isto `JWT_SECRET`
+skrivnostjo kot delujoči strežnik. Če je povezava zavrnjena,
+preverite, ali strežnik deluje.
 
-Poskrbimo, da razumemo obseg. Poiščite datoteko *server.ts* in ta del kode:
+## Zaženite regresijske teste
 
-```typescript
- if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-    }
-```
+Zaženite `npm test` iz tega imenika za regresijske teste ustvarjanja žetona in datoteke z žetonom.
+Te teste izvaja tudi skupni nabor preverjanj JavaScript.
+Preizkus dovoljenj POSIX je v sistemu Windows preskočen in ne preverja ACL-jev sistema Windows.
 
-To pomeni, da mora posredovani žeton imeti "User.Read". Spremenimo to v "User.Write". Zdaj zaženite `npm run build` in ponovno zaženite strežnik z `npm start`. Zdaj bi morali videti, da avtentikacija ne uspe, saj nimamo tega obsega (imamo User.Read in Admin.Write):
+## Preverite svoje razumevanje
 
-Odjemalec zdaj pravi
+Ali veljaven podpis sam po sebi zagotavlja dostop? Ne. Ta strežnik preverja tudi
+trditve žetona in zahtevani obseg.
 
-```text
-Error initializing client: Error: Error POSTing to endpoint (HTTP 403): Forbidden - insufficient scopes
-```
+## Povzetek
 
-in v terminalu strežnika lahko vidite, da pravi:
+Strežnik preverja podpis žetona, trditve in zahtevani obseg.
 
-```text
-User exists
-```
+## Kaj sledi
 
-in da ne gre naprej od te točke.
-
-Dodajte ta obseg "User.Write" in zaženite `npm run generate` ter ponovno zaženite odjemalca ALI spremenite kodo strežnika nazaj.
+Nadaljujte na [OAuth](../../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
 ---
 
-**Omejitev odgovornosti**:  
-Ta dokument je bil preveden z uporabo storitve AI za prevajanje [Co-op Translator](https://github.com/Azure/co-op-translator). Čeprav si prizadevamo za natančnost, vas prosimo, da upoštevate, da lahko avtomatizirani prevodi vsebujejo napake ali netočnosti. Izvirni dokument v njegovem maternem jeziku je treba obravnavati kot avtoritativni vir. Za ključne informacije priporočamo profesionalni človeški prevod. Ne prevzemamo odgovornosti za morebitna nesporazumevanja ali napačne razlage, ki izhajajo iz uporabe tega prevoda.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Omejitev odgovornosti**:
+Ta dokument je bil preveden z uporabo AI prevajalske storitve [Co-op Translator](https://github.com/Azure/co-op-translator). Čeprav si prizadevamo za natančnost, vas prosimo, da upoštevate, da avtomatizirani prevodi lahko vsebujejo napake ali netočnosti. Izvirni dokument v njegovem izvirnem jeziku je treba obravnavati kot avtoritativni vir. Za kritične informacije je priporočljiv strokovni človeški prevod. Ne odgovarjamo za morebitna nesporazume ali napačne interpretacije, ki izhajajo iz uporabe tega prevoda.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

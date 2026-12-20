@@ -1,68 +1,103 @@
-# Študija primera: Izpostavitev REST API v upravljanju API kot MCP strežnik
+# Študija primera: izpostavljanje REST API-ja v API Managementu kot strežnika MCP
 
-Azure API Management je storitev, ki zagotavlja Prehod nad vašimi API končnimi točkami. Deluje tako, da Azure API Management deluje kot proxy pred vašimi API-ji in lahko odloči, kaj storiti z dohodnimi zahtevami.
+Ta lekcija obravnava [specifikacijo MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Z njegovo uporabo dodate vrsto funkcij, kot so:
+**Raven:** Srednja. **Čas:** 20–40 minut, brez priprave računa in
+zagotavljanja virov v oblaku. Najprej dokončajte [dokumentacijski primer](./docs-mcp/README.md)
+in najprej preglejte [varnost](../02-Security/README.md) . Spodnja brezplačna vaja
+zahteva samo primer scenarija; izbirni vodeni postopek na portalu
+zahteva naročnino Azure, primerek API Management, uvožen REST
+API, VS Code in dostop do Copilota. Viri Azure lahko povzročijo stroške.
 
-- **Varnost**, lahko uporabite vse od API ključev, JWT do upravljane identitete.
-- **Omejevanje hitrosti**, odlična funkcija je možnost odločanja, koliko klicev preide v določenem časovnem obdobju. To pomaga zagotoviti, da vsi uporabniki imajo odlično izkušnjo in tudi, da vaša storitev ni preplavljena z zahtevami.
-- **Prilagajanje in uravnoteženje obremenitve**. Lahko nastavite več končnih točk za uravnoteženje obremenitve in se lahko odločite tudi, kako "uravnotežiti obremenitev".
-- **AI funkcije, kot so semantični predpomnilnik**, omejitev tokenov in nadzor tokenov ter še več. To so odlične funkcije, ki izboljšujejo odzivnost in vam pomagajo imeti nadzor nad porabo tokenov. [Preberite več tukaj](https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities).
+Končna točka API-ja je naslov za operacijo. Prehod stoji pred
+API-jem in za zahteve uveljavlja konfigurirana pravila. Spletni žeton JSON (JWT) lahko vsebuje
+zahtevke, uporabljene za avtorizacijo; omejitev hitrosti omejuje število zahtev v določenem časovnem obdobju.
+
+## Učni cilji
+
+- Pojasnite, kako operacija API-ja prek prehoda postane orodje MCP.
+- Izberite operacijo samo za branje ter določite njene zahteve glede dostopa in omejitve hitrosti.
+
+Azure API Management postavi prehod pred API-je. Glede na vašo
+konfiguracijo lahko preverja poverilnice, omejuje hitrost zahtev in usmerja
+zahteve do zalednih končnih točk. Ponuja tudi
+[zmogljivosti prehoda za umetno inteligenco](https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities).
 
 ## Zakaj MCP + Azure API Management?
 
-Model Context Protocol hitro postaja standard za agentne AI aplikacije in način izpostavitve orodij in podatkov na dosleden način. Azure API Management je naravna izbira, ko želite "upravljati" API-je. MCP strežniki se pogosto integrirajo z drugimi API-ji, da razrešijo zahteve do orodja na primer. Zato kombinacija Azure API Management in MCP logično deluje.
+Orodje MCP lahko uporablja obstoječo operacijo API-ja. API Management izbrane
+operacije izpostavi prek strežnika MCP in pri tem uveljavlja pravilnike prehoda, ki jih konfigurirate.
 
 ## Pregled
 
-V tem specifičnem primeru uporabe se bomo naučili izpostaviti API končne točke kot MCP strežnik. S tem lahko te točke enostavno vključimo v agentno aplikacijo, hkrati pa izkoristimo funkcije iz Azure API Management.
+Ta primer obravnava izpostavljanje izbranih operacij API-ja kot orodij MCP.
+
+Izbirni potek dela na portalu sledi navodilom za
+[API Management](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server).
+Podporo uvedbe za ciljno revizijo je treba preizkusiti posebej.
+Če želite preveriti podporo za MCP 2026-07-28 na končni točki Streamable HTTP,
+uporabite sodoben odjemalec SDK s strogim preverjanjem
+za pošiljanje `server/discover`, pregled `supportedVersions`in preizkus
+`tools/list` ter operacijo samo za branje `tools/call`.
+[Odjemalec iz dokumentacije](./docs-mcp/solution/python/README.md) prikaže mejo odkrivanja; uvedba APIM potrebuje tudi lastno nastavitev preverjanja pristnosti.
+za preverjanje pristnosti.
 
 ## Ključne funkcije
 
-- Izberete metode končne točke, ki jih želite izpostaviti kot orodja.
-- Dodatne funkcije, ki jih dobite, so odvisne od tega, kaj nastavite v delu pravil za vaš API. Tukaj pa vam bomo pokazali, kako dodati omejevanje hitrosti.
+- Izberite, katere operacije bodo izpostavljene kot orodja.
+- Za te operacije konfigurirajte pravilnike, na primer omejitev hitrosti.
 
-## Predkorak: uvoz API-ja
+## Vadite brez uvedbe
 
-Če že imate API v Azure API Management, super, lahko ta korak preskočite. Če ne, si oglejte to povezavo, [uvoz API-ja v Azure API Management](https://learn.microsoft.com/en-us/azure/api-management/import-and-publish#import-and-publish-a-backend-api).
+Predstavljajte si API z operacijama `GET /orders/{id}` in `DELETE /orders/{id}`. Za prvo orodje izberite
+operacijo samo za branje `GET` Zapišite zahtevani ID naročila,
+zahtevano dovoljenje klicatelja in pričakovano ravnanje, če naročilo
+manjka. Omejitev hitrosti varuje zmogljivost, vendar ne avtorizira dostopa; operacije brisanja ne
+izpostavljajte brez izrecne poslovne potrebe in odobritve.
 
-## Izpostavi API kot MCP strežnik
+## Izbirno: uvoz API-ja
 
-Za izpostavitev API končnih točk sledite naslednjim korakom:
+Če vaš primerek API Management ne vsebuje API-ja, upoštevajte navodila za
+[uvoz in objavo zalednega API-ja](https://learn.microsoft.com/en-us/azure/api-management/import-and-publish#import-and-publish-a-backend-api).
 
-1. Pojdite na Azure Portal na naslov <https://portal.azure.com/?Microsoft_Azure_ApiManagement=mcp>
-Odprite svoj primer upravljanja API.
+## Izbirno: izpostavitev API-ja kot strežnika MCP
 
-1. V levem meniju izberite APIs > MCP Servers > + Ustvari nov MCP strežnik.
+Za izpostavitev končnih točk API-ja sledite tem korakom:
 
-1. V API-ju izberite REST API, ki ga želite izpostaviti kot MCP strežnik.
+1. Pojdite na portal Azure in odprite ta naslov <https://portal.azure.com/?Microsoft_Azure_ApiManagement=mcp> 
+Pojdite do svojega primerka API Management.
 
-1. Izberite eno ali več API Operacij, ki jih želite izpostaviti kot orodja. Lahko izberete vse operacije ali samo določene.
+1. V levem meniju izberite APIs > MCP Servers > + Create new MCP Server.
 
-    ![Izberi metode za izpostavitev](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/create-mcp-server-small.png)
+1. V razdelku API izberite REST API, ki ga želite izpostaviti kot strežnik MCP.
+
+1. Izberite eno ali več operacij API-ja, ki jih želite izpostaviti kot orodja. Izberete lahko vse operacije ali samo določene.
+
+    ![Izberite metode za izpostavitev](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/create-mcp-server-small.png)
 
 
-1. Izberite **Ustvari**.
+1. Izberite **Create**.
 
-1. Pojdite na menijsko možnost **APIs** in **MCP Servers**, morali bi videti naslednje:
+1. Pomaknite se do možnosti menija **APIs** in **MCP Servers**, prikazati bi se moralo naslednje:
 
-    ![Poglej MCP strežnik v glavnem pogledu](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-list.png)
+    ![Oglejte si strežnik MCP v glavnem podoknu](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-list.png)
 
-    MCP strežnik je ustvarjen in API operacije so izpostavljene kot orodja. MCP strežnik je prikazan v seznamu MCP strežnikov. Stolpec URL prikazuje končno točko MCP strežnika, ki jo lahko pokličete za testiranje ali v odjemalski aplikaciji.
+    Strežnik MCP je ustvarjen, operacije API-ja pa so izpostavljene kot orodja. Strežnik MCP je naveden v podoknu MCP Servers. V stolpcu URL je prikazana končna točka strežnika MCP, ki jo lahko pokličete za preizkušanje ali uporabite v odjemalski aplikaciji.
 
-## Izbirno: konfigurirajte pravilnike
+## Izbirno: konfiguracija pravilnikov
 
-Azure API Management ima osnovni koncept pravilnikov, kjer nastavite različna pravila za vaše končne točke, na primer omejevanje hitrosti ali semantični predpomnilnik. Ti pravilniki so napisani v XML.
+Pravilniki so pravila XML, ki se uporabljajo za zahteve. Naslednji primer omeji število klicev
+glede na naslov IP odjemalca. Omejitev hitrosti ne nadomesti preverjanja pristnosti ali avtorizacije.
 
-Tukaj je, kako lahko nastavite pravilnik za omejitev hitrosti vašega MCP strežnika:
+Tukaj je opisano, kako nastavite pravilnik za omejevanje hitrosti strežnika MCP:
 
-1. V portalu, pod APIs, izberite **MCP Servers**.
+1. Na portalu v razdelku APIs izberite **MCP Servers**.
 
-1. Izberite MCP strežnik, ki ste ga ustvarili.
+1. Izberite ustvarjeni strežnik MCP.
 
-1. V levem meniju, pod MCP, izberite **Policies**.
+1. V levem meniju v razdelku MCP izberite **Policies**.
 
-1. V urejevalniku pravilnikov dodajte ali uredite pravilnike, ki jih želite uporabiti za orodja MCP strežnika. Pravilniki so definirani v XML formatu. Na primer, lahko dodate pravilnik za omejevanje klicev do orodij MCP strežnika (v tem primeru 5 klicev na 30 sekund na IP naslov odjemalca). Tukaj je XML, ki bo povzročil omejitev hitrosti:
+1. V urejevalniku pravilnikov dodajte ali uredite pravilnike, ki jih želite uveljaviti za orodja strežnika MCP. Pravilniki so določeni v obliki XML. Dodate lahko na primer pravilnik za omejitev števila klicev orodij strežnika MCP (v tem primeru 5 klicev na 30 sekund za posamezen naslov IP odjemalca). Spodnji XML bo omejil hitrost:
 
     ```xml
      <rate-limit-by-key calls="5" 
@@ -72,124 +107,136 @@ Tukaj je, kako lahko nastavite pravilnik za omejitev hitrosti vašega MCP strež
     />
     ```
 
-    Tukaj je slika urejevalnika pravilnikov:
+    Tukaj je prikazan urejevalnik pravilnikov:
 
-    ![Urejevalnik pravilnikov](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-policies-small.png)
+    ![Policy editor](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-policies-small.png)
  
 ## Preizkusite
 
-Prepričajmo se, da naš MCP strežnik deluje kot je mišljeno.
+Preverimo, ali naš strežnik MCP deluje po pričakovanjih.
 
 > [!NOTE]
-> Azure API Management trenutno izpostavlja ta strežnik prek Streamable
-> HTTP `/mcp` končne točke. Stari HTTP+SSE `/sse` prenos je zastarel in
-> naj se uporablja le z zastarelimi odjemalci.
+> Azure API Management trenutno izpostavlja ta strežnik prek končne točke
+> HTTP `/mcp` Streamable. Starejši prenos HTTP+SSE `/sse` je zastarel in
+> ga je treba uporabljati samo z zastarelimi odjemalci.
 
-Za to bomo uporabili Visual Studio Code in GitHub Copilot v Agent načinu. Dodali bomo MCP strežnik v *mcp.json* datoteko. Na ta način bo Visual Studio Code deloval kot odjemalec z agentnimi zmožnostmi in končni uporabniki bodo lahko vtipkali poziv in komunicirali s tem strežnikom.
+VS Code z GitHub Copilot je gostiteljska aplikacija; ustvari odjemalca MCP
+za vsak konfigurirani strežnik. Za izvorno nastavitev uporabite **MCP: Add Server** in shranite
+strežnik v **Copilot Global** ali, če je na voljo, v koren delovnega prostora `.mcp.json`.
+Te izvorne lokacije uporabljajo `mcpServers` shemo:
 
-Poglejmo, kako dodati MCP strežnik v Visual Studio Code:
-
-1. Uporabite ukaz MCP: **Dodaj strežnik iz ukazne palete**.
-
-1. Ko vas system vpraša, izberite tip strežnika: **HTTP (HTTP ali Server Sent Events)**.
-
-1. Vnesite Streamable HTTP URL, prikazan za MCP strežnik v upravljanju API.
-    Na primer:
-    `https://<apim-service-name>.azure-api.net/<api-name>-mcp/mcp`.
-
-1. Vnesite ID strežnika po svoji izbiri. To ni pomembna vrednost, a vam bo pomagala zapomniti, kaj je ta primer strežnika.
-
-1. Izberite, ali želite shraniti konfiguracijo v nastavitve delovnega prostora ali uporabniške nastavitve.
-
-  - **Nastavitve delovnega prostora** - konfiguracija strežnika se shrani v datoteko .vscode/mcp.json, ki je na voljo samo v trenutnem delovnem prostoru.
-
-    *mcp.json*
-
-    ```json
-    "servers": {
-        "APIM petstore" : {
-            "type": "http",
-            "url": "url-to-mcp-server/mcp"
-        }
+```json
+{
+  "mcpServers": {
+    "APIM petstore": {
+      "type": "http",
+      "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp"
     }
-    ```
+  }
+}
+```
 
-  - **Uporabniške nastavitve** - konfiguracija strežnika je dodana v vašo globalno *settings.json* datoteko in je na voljo v vseh delovnih prostorih. Konfiguracija izgleda približno tako:
+Za novo nastavitev Copilota ne uporabljajte `.vscode/mcp.json` . To datoteko upravlja urejevalnik, uporablja pa
+shemo za zastareli lokalni izvajalnik. Oglejte si `servers` dokumentacijo o konfiguraciji MCP v VS Code
+[za informacije o trenutnih lokacijah in združljivosti.](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+za trenutne lokacije in podrobnosti o združljivosti.
 
-    ![Uporabniška nastavitev](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-servers-visual-studio-code.png)
+Če vaš izdelek APIM zahteva naročniški ključ, konfigurirajte
+**Ocp-Apim-Subscription-Key**. . Ta mehanizem dostopa, specifičen za APIM, ni
+žeton prenašalca OAuth. Ključ podajte brez `Bearer` predpone in ga ne shranjujte
+v konfiguracijsko datoteko v skupni rabi. Izvorna konfiguracija se lahko sklicuje na
+spremenljivko okolja:
 
-1. Prav tako morate dodati konfiguracijo, glavo, da se zagotovi pravilna avtorizacija proti Azure API Management. Uporablja glavo z imenom **Ocp-Apim-Subscription-Key**.
-
-    - Tako jo lahko dodate v nastavitve:
-
-    ![Dodajanje glave za avtorizacijo](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-with-header-visual-studio-code.png), to bo povzročilo, da se prikaže poziv, ki vas bo vprašal za vrednost API ključa, ki ga najdete v Azure portalu za vaš primer Azure API Management.
-
-   - Če jo želite dodati raje v *mcp.json*, jo lahko dodate tako:
-
-    ```json
-    "inputs": [
-      {
-        "type": "promptString",
-        "id": "apim_key",
-        "description": "API Key for Azure API Management",
-        "password": true
+```json
+{
+  "mcpServers": {
+    "APIM petstore": {
+      "type": "http",
+      "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp",
+      "headers": {
+        "Ocp-Apim-Subscription-Key": "${APIM_KEY}"
       }
-    ]
-    "servers": {
-        "APIM petstore" : {
-            "type": "http",
-            "url": "url-to-mcp-server/mcp",
-            "headers": {
-                "Ocp-Apim-Subscription-Key": "Bearer ${input:apim_key}"
-            }
-        }
     }
-    ```
+  }
+}
+```
 
-### Uporaba Agent načina
+Nastavite `APIM_KEY` v okolju, ki je na voljo gostitelju Copilot. Za uvedbo MCP, zaščiteno z
+OAuth, upoštevajte
+[varnostna navodila APIM za MCP](https://learn.microsoft.com/en-us/azure/api-management/secure-mcp-servers)
+in [trenutno specifikacijo avtorizacije MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization);
+; naročniški ključ ni nadomestilo za avtorizacijo uporabnika.
 
-Zdaj smo pripravljeni bodisi v nastavitvah ali v *.vscode/mcp.json*. Preizkusimo.
+Povezani posnetki zaslona APIM prikazujejo starejšo nastavitev, ki jo upravlja urejevalnik, zato se morda ne ujemajo s trenutnim uporabniškim vmesnikom Copilota.
+Koraki v uporabniškem vmesniku VS Code in oddaljena končna točka v tej lekciji niso bili preizkušeni.
+niso bili preizkušeni v tej lekciji.
 
-Morala bi biti ikona Orodij, kjer so navedena izpostavljena orodja vašega strežnika:
+### Uporaba načina Agent
 
-![Orodja iz strežnika](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/tools-button-visual-studio-code.png)
+Ko dodate strežnik prek izvorne lokacije Copilota, odprite način Agent
+in preverite, ali so njegova orodja navedena. Trenutni uporabniški vmesnik se lahko razlikuje od
+povezanih posnetkov zaslona, ki prikazujejo starejši postopek nastavitve.
 
-1. Kliknite ikono orodij in videli boste seznam orodij, kot sledi:
+Prikazati bi se morala ikona Tools, kot je prikazano, na kateri so navedena orodja vašega strežnika:
+
+![Orodja s strežnika](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/tools-button-visual-studio-code.png)
+
+1. Kliknite ikono orodij in prikazal bi se seznam orodij, kot je prikazano:
 
     ![Orodja](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/select-tools-visual-studio-code.png)
 
-1. V klepet vnesite poziv za klic orodja. Na primer, če ste izbrali orodje za pridobivanje informacij o naročilu, lahko vprašate agenta o naročilu. Tukaj je primer poziva:
+1. Vnesite poziv v klepet, da prikličete orodje. Če ste na primer izbrali orodje za pridobivanje informacij o naročilu, lahko agenta vprašate o naročilu. Primer poziva:
 
     ```text
     get information from order 2
     ```
 
-    Sedaj boste videli ikono orodij, ki vas vpraša, ali želite nadaljevati s klicem orodja. Izberite nadaljevanje izvajanja orodja, zdaj bi morali videti izhod, kot sledi:
+    Zdaj se bo prikazala ikona orodij z zahtevo za potrditev klica orodja. Izberite nadaljevanje izvajanja orodja; prikazati bi se moral takšen izhod:
 
-    ![Rezultat poziva](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/chat-results-visual-studio-code.png)
+    ![Result from prompt](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/chat-results-visual-studio-code.png)
 
-    **kar vidite zgoraj je odvisno od tega, katera orodja ste nastavili, ampak ideja je, da dobite besedilni odgovor, kot je zgoraj**
+    **what you see above depends on what tools you've setup, but the ideas is that you get a textual response like above**
+
+## Preverjanje in odpravljanje težav
+
+Pri orodju za naročila, ki omogoča samo branje, pričakujte odgovor za naročilo, ki ga je klicatelj
+pooblaščen prebrati, ali izrecno napako, če naročilo ne obstaja. Natančen odgovor
+je odvisen od zalednega sistema; ni zagotovljeno, da ID primernega naročila obstaja.
+Če strežnik ni naveden v VS Code, preverite URL in konfiguracijo v skladu z
+[dokumentacijo o konfiguraciji MCP v VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+. Če je zahteva zavrnjena, preverite naročnino APIM in pravilnik avtorizacije;
+ključev nikoli ne prilepite v datoteke, ki so pod nadzorom različic. Če odkrivanje ne uspe, preverite
+podprto različico protokola uvedenega prehoda in ne predpostavljajte, da je končna točka HTTP
+najnovejša.
+
+## Povzetek
+
+Prehod izpostavlja izbrane operacije API-ja kot orodja in uveljavlja konfigurirane
+pravilnike. Izbira, avtorizacija in omejevanje hitrosti so ločene odločitve.
+Ko ustvarjenih virov za to vajo ne potrebujete več, jih odstranite v skladu
+s pravilniki svoje organizacije za čiščenje in hranjenje.
 
 
-## Reference
+## Viri
 
-Tako se lahko naučite več:
+Več informacij najdete tukaj:
 
-- [Vodič o Azure API Management in MCP](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server)
-- [Python primer: Varnost oddaljenih MCP strežnikov z Azure API Management (eksperimentalno)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
+- [Vadnica o Azure API Management in MCP](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server)
+- [Primer v Pythonu: zaščita oddaljenih strežnikov MCP z Azure API Management (eksperimentalno)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
 
-- [Laboratorij za avtorizacijo MCP odjemalcev](https://github.com/Azure-Samples/AI-Gateway/tree/main/labs/mcp-client-authorization)
+- [Laboratorijska vaja za avtorizacijo odjemalca MCP](https://github.com/Azure-Samples/AI-Gateway/tree/main/labs/mcp-client-authorization)
 
 - [Uporaba razširitve Azure API Management za VS Code za uvoz in upravljanje API-jev](https://learn.microsoft.com/en-us/azure/api-management/visual-studio-code-tutorial)
 
-- [Registracija in iskanje oddaljenih MCP strežnikov v Azure API Center](https://learn.microsoft.com/en-us/azure/api-center/register-discover-mcp-server)
-- [AI Gateway](https://github.com/Azure-Samples/AI-Gateway) Odličen repozitorij, ki prikazuje številne AI zmožnosti z Azure API Management
-- [Delavnice AI Gateway](https://azure-samples.github.io/AI-Gateway/) Vsebuje delavnice z uporabo Azure Portala, kar je odličen način za začetek ocenjevanja AI zmožnosti.
+- [Registracija in odkrivanje oddaljenih strežnikov MCP v Azure API Center](https://learn.microsoft.com/en-us/azure/api-center/register-discover-mcp-server)
+- [Prehod za umetno inteligenco](https://github.com/Azure-Samples/AI-Gateway) Odličen repozitorij s prikazom številnih zmogljivosti umetne inteligence v Azure API Management
+- [Delavnice o prehodu za umetno inteligenco](https://azure-samples.github.io/AI-Gateway/)  Vključuje delavnice z uporabo portala Azure, kar je odličen način za začetek ocenjevanja zmogljivosti umetne inteligence.
 
 ## Kaj sledi
 
-- Nazaj na: [Pregled študij primerov](./README.md)
-- Naprej: [Azure AI potovalni agenti](./travelagentsample.md)
+- Prejšnji izbirni primer: [Azure DevOps in YouTube](./UpdateADOItemsFromYT.md)
+- Naslednji izbirni primer: [Objavljanje v družabnih omrežjih](./publora-social-publishing.md)
+- Nazaj na: [Pregled primerov](./README.md)
 
 ---
 

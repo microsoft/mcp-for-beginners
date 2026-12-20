@@ -1,465 +1,234 @@
-# Pagiranje i Veliki Skupovi Rezultata u MCP-u
+# Paginacija i veliki skupovi rezultata
 
-Kada vaš MCP poslužitelj upravlja velikim skupovima podataka - bilo da se radi o popisivanju tisuća datoteka, zapisa u bazi podataka ili rezultata pretraživanja - trebate paginaciju kako biste učinkovito upravljali memorijom i osigurali brzo korisničko iskustvo. Ovaj vodič objašnjava kako implementirati i koristiti paginaciju u MCP-u.
+Ova je lekcija namijenjena korisnicima [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Zašto je paginacija važna
+**Razina:** Srednja. **Procijenjeno trajanje:** 45–90 minuta, ne uključujući postavljanje
+i preuzimanja. Koristite CPython `3.13.17` i službeni `mcp` SDK `2.3.0`.
 
-Bez paginacije, veliki odgovori mogu uzrokovati:
+Prije početka dovršite [praktičnu implementaciju](../README.md) ili budite
+naviknuti pokretati Python klijent i poslužitelj putem standardnog ulaza/izlaza
+(`stdio`). Kursor je oznaka koju poslužitelj daje za sljedeću stranicu;
+neprozirni kursor je onaj koji klijent tretira kao neprotumačenu vrijednost.
 
-- **Iscrpljivanje memorije** - Učitavanje milijuna zapisa odjednom
-- **Spori odgovori** - Korisnici čekaju dok se svi podaci učitaju
-- **Greške zbog isteka vremena** - Zahtjevi premašuju vremenska ograničenja
-- **Loše AI performanse** - LLM-ovi imaju poteškoće s ogromnim kontekstom
+Naučite vraćati ograničene stranice, prenositi neprozirni kursor, očuvati stabilan redoslijed
+i odbacivati nevažeće kursore. Izvršni
+[poslužitelj](../../../../04-PracticalImplementation/pagination/server.py) i [klijent](../../../../04-PracticalImplementation/pagination/client.py) koriste službeni SDK.
 
-MCP koristi **paginaciju temeljenu na pokazivaču (cursor-based pagination)** za pouzdano i dosljedno listanje skupova rezultata.
+## Zašto koristiti paginaciju?
 
----
+Vraćanje cijele baze podataka ili direktorija može iscrpiti memoriju, odgoditi prvi
+koristan odgovor i premašiti ograničenje konteksta ili zahtjeva klijenta. Dohvaćajte i
+obrađujte jednu ograničenu stranicu odjednom.
 
-## Kako radi MCP paginacija
-
-### Koncept pokazivača (cursor)
-
-**Pokazivač** je neproziran niz znakova koji označava vašu poziciju u skupu rezultata. Zamislite ga kao oznaku u dugoj knjizi.
+MCP podržava paginaciju kursorima za `tools/list`, `resources/list`,
+`prompts/list`, i `resources/templates/list`. Stranica sadrži zapise i,
+kad postoji sljedeća stranica, `nextCursor`. Klijent šalje upravo tu vrijednost kao
+`cursor` u sljedećem zahtjevu. Ako vrijednost izostaje ili je null, `nextCursor` obilazak se završava.
 
 ```mermaid
 sequenceDiagram
     participant Client
     participant Server
-    
-    Client->>Server: alati/lista (bez pokazivača)
-    Server-->>Client: alati [1-10], sljedećiPokazivač: "abc123"
-    
-    Client->>Server: alati/lista (pokazivač: "abc123")
-    Server-->>Client: alati [11-20], sljedećiPokazivač: "def456"
-    
-    Client->>Server: alati/lista (pokazivač: "def456")
-    Server-->>Client: alati [21-25], sljedećiPokazivač: null (kraj)
+    Client->>Server: resources/list, no cursor
+    Server-->>Client: Items 001-004, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 005-008, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 009-012, no nextCursor
 ```
 
-### Paginacija u MCP metodama
+## Pokretanje cjelovitog primjera
 
-Ove MCP metode podržavaju paginaciju:
+U ovom direktoriju upotrijebite Python `3.13.17`:
 
-| Metoda | Vraća | Podrška za pokazivač |
-|--------|---------|----------------|
-| `tools/list` | Definicije alata | ✅ |
-| `resources/list` | Definicije resursa | ✅ |
-| `prompts/list` | Definicije prompta | ✅ |
-| `resources/templates/list` | Predlošci resursa | ✅ |
-
----
-
-## Implementacija na poslužitelju
-
-### Python (FastMCP)
-
-```python
-from mcp.server import Server
-from mcp.types import Tool, ListToolsResult
-import math
-
-app = Server("paginated-server")
-
-# Simulirani veliki skup podataka
-ALL_TOOLS = [
-    Tool(name=f"tool_{i}", description=f"Tool number {i}", inputSchema={})
-    for i in range(100)
-]
-
-PAGE_SIZE = 10
-
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    """List tools with pagination support."""
-    
-    # Dekodiraj kursor za početni indeks
-    start_index = 0
-    if cursor:
-        try:
-            start_index = int(cursor)
-        except ValueError:
-            start_index = 0
-    
-    # Dohvati stranicu rezultata
-    end_index = min(start_index + PAGE_SIZE, len(ALL_TOOLS))
-    page_tools = ALL_TOOLS[start_index:end_index]
-    
-    # Izračunaj sljedeći kursor
-    next_cursor = None
-    if end_index < len(ALL_TOOLS):
-        next_cursor = str(end_index)
-    
-    return ListToolsResult(
-        tools=page_tools,
-        nextCursor=next_cursor
-    )
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r ..\samples\python\requirements-test.txt
+python client.py
+python -m pytest -q ..\samples\python\tests
 ```
 
-### TypeScript
+Klijent pokreće vlastiti podproces i ispisuje nazive svih dvanaest stavki u JSON-u.
+Testni skup obuhvaća ovaj katalog, ogledni primjer s praznim kursorom, vježbu s predmemoriranjem
+i praktični primjer u Pythonu.
+Potražite `"items": ["Item 001", ... "Item 012"]` i
+`"supported_versions"` koji sadrže `2026-07-28`. Točan JSON ispisuje se u
+jednom retku. Za raniji prekid pritisnite Ctrl+C.
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { ListToolsResultSchema } from "@modelcontextprotocol/sdk/types.js";
+Ako PowerShell blokira aktivaciju, izravno upotrijebite interpreter:
+`.\.venv\Scripts\python.exe -m pip install -r ..\samples\python\requirements-test.txt`,
+zatim `.\.venv\Scripts\python.exe client.py` i
+`.\.venv\Scripts\python.exe -m pytest -q ..\samples\python\tests` nakon
+instalacije. Ako uvoz ne uspije, provjerite je li naredba za instalaciju uspjela
+u aktivnom okruženju.
 
-const server = new Server({
-  name: "paginated-server",
-  version: "1.0.0"
-});
+**Rješavanje problema u sustavu Windows:** Otkrivanje može isteći čak i uz
+`PYTHONUNBUFFERED=1`. Ako klijent ili testovi isteknu čekajući
+`server/discover`, provjerite verzije Pythona i `mcp` , zabilježite pogrešku
+i nemojte pretpostaviti da je katalog obiđen.
 
-// Simulirani veliki skup podataka
-const ALL_TOOLS = Array.from({ length: 100 }, (_, i) => ({
-  name: `tool_${i}`,
-  description: `Tool number ${i}`,
-  inputSchema: { type: "object", properties: {} }
-}));
+Katalog je javan, nepromjenjiv i namjerno malen: dvanaest resursa
+poslužuje se u stranicama od četiri stavke. Ne prikazuje performanse baze podataka ni
+autorizaciju. Obje krajnje točke lokalni su procesi stdio, a ne udaljene usluge.
 
-const PAGE_SIZE = 10;
+## Razumijevanje implementacije
 
-server.setRequestHandler(ListToolsResultSchema, async (request) => {
-  // Dekodiraj kursor
-  let startIndex = 0;
-  if (request.params?.cursor) {
-    startIndex = parseInt(request.params.cursor, 10) || 0;
-  }
-  
-  // Dohvati stranicu rezultata
-  const endIndex = Math.min(startIndex + PAGE_SIZE, ALL_TOOLS.length);
-  const pageTools = ALL_TOOLS.slice(startIndex, endIndex);
-  
-  // Izračunaj sljedeći kursor
-  const nextCursor = endIndex < ALL_TOOLS.length ? String(endIndex) : undefined;
-  
-  return {
-    tools: pageTools,
-    nextCursor
-  };
-});
+### Povratni pozivi poslužitelja
+
+[server.py](../../../../04-PracticalImplementation/pagination/server.py) koristi povratni poziv SDK-a niske razine `on_list_resources` jer
+mora izričito upravljati paginacijom. Povratni je poziv funkcija koju
+SDK poziva kad stigne zahtjev. Taj povratni poziv prima parametre
+paginacije i vraća `ListResourcesResult`. SDK dodaje pojedinosti o poslužitelju
+i savjete za predmemoriranje: private znači da rezultat nije namijenjen zajedničkoj predmemoriji,
+a nulti rok trajanja znači da ga ne treba ponovno upotrijebiti kao svjež rezultat.
+
+Poslužitelj prepoznaje samo točne oznake koje može izdati za verziju
+kataloga `v1`. Nikad ne pretvara proizvoljan ulaz u neprovjereni pomak u popisu.
+Prazan, neispravan, izvan raspona ili zastario kursor vraća `-32602`
+(`Invalid Params`), umjesto da neprimjetno ponovno započne od prve stranice. Ovaj
+poslužitelj nikad ne izdaje `""`, stoga je ovdje prazan kursor jednostavno onaj koji nije
+izdao. Drugi poslužitelj može izdati `""` kao stvarni kursor; pogledajte
+[Razlikovanje praznog kursora od izostavljenog](#tell-an-empty-cursor-from-an-omitted-one).
+`resources/read` razrješava samo URI-jeve prisutne u istom katalogu; nepoznata
+stavka također vraća `-32602`.
+
+Tekstualni prikaz tih oznaka nije klijentsko sučelje. Klijenti
+ne smiju ih raščlanjivati, uvećavati ni sami stvarati.
+
+### Obilazak klijenta
+
+[client.py](../../../../04-PracticalImplementation/pagination/client.py) odabire trenutačni protokol i šalje
+`server/discover` kako bi provjerio što poslužitelj podržava. SDK sadrži i
+unaprijed ispunjen rezultat otkrivanja kad je odabrana verzija. Sam taj lokalni rezultat
+ne dokazuje da je poslužitelj primio zahtjev, pa klijent provjerava i
+upotrebljava stvarni odgovor.
+
+Zatim obilazak:
+
+1. Zahtijeva prvu stranicu bez kursora.
+2. Obrađuje vraćene stavke i čita njihove resurse.
+3. Prosljeđuje `next_cursor` neizmijenjen.
+4. Zaustavlja se samo kad nema sljedećeg kursora. Provjera je `cursor is None`, pa
+   kursor kao prazan niz nastavlja obilazak.
+5. Odbacuje ponovljeni kursor umjesto da se vrti u beskonačnoj petlji.
+
+Pomoćna funkcija `iter_pages(client)` u [client.py](../../../../04-PracticalImplementation/pagination/client.py) provodi korake 1,
+3, 4 i 5 te vraća po jednu stranicu.
+
+Ovaj jednostavni prikaz prikuplja nazive dvanaest stavki radi čitljivog ispisa.
+Za velike skupove podataka obrađujte ili vraćajte svaku stranicu unutar petlje umjesto da
+zadržavate sve stavke. Također ograničite ukupan broj stranica, proteklo vrijeme i nizvodna
+čitanja resursa prema ograničenjima svoje aplikacije.
+
+## Razlikovanje praznog kursora od izostavljenog
+
+Zahtjev bez `cursor` traži prvu stranicu. Zahtjev s
+`cursor: ""` traži stranicu koju je poslužitelj označio praznim nizom.
+To su različiti zahtjevi i treba ih tretirati različito.
+
+Specifikacija [paginacije](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination)
+navodi:
+
+- Klijenti **MORAJU** tretirati kursore kao neprozirne tokene.
+- Prazan niz valjan je kursor i zato se **NE SMIJE** tretirati kao
+  kraj rezultata.
+- Klijenti **TREBAJU** tretirati izostanak `nextCursor` kao kraj rezultata.
+- Nevažeći kursori **TREBAJU** uzrokovati pogrešku s kodom `-32602`.
+- Klijenti **NE SMIJU** pretpostavljati da je veličina stranice fiksna.
+
+Specifikacija [predmemoriranja](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching)
+dodaje da poslužitelji **MORAJU** primjenjivati iste `cacheScope` na sve stranice odgovora
+za određeni zahtjev za popis.
+
+Vježba: u Pythonu usporedite kursor s `None`. `if not cursor` i
+`if cursor:` oboje tretiraju `""` kao „nema više stranica”, pa se obilazak prerano zaustavlja
+i neprimjetno odbacuje ostatak popisa. U TypeScriptu usporedite s
+`undefined` umjesto da provjeravate istinitost vrijednosti.
+
+Testovi [paginacije](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) upotrebljavaju mali
+ogledni poslužitelj čija je prva `nextCursor` vrijednost `""`. Svaki slučaj provjeravaju
+zasebno:
+
+| Test | Zahtjev | Što se njime dokazuje |
+| --- | --- | --- |
+| `test_omitted_cursor_requests_the_first_page` | Bez kursora | Poslužitelj vraća prvu stranicu, a njezin `nextCursor` iznosi `""`, što znači da slijede dodatni rezultati. |
+| `test_empty_cursor_requests_the_page_it_names` | `cursor: ""` | Poslužitelj vraća drugu stranicu, a ne prvu. |
+| `test_traversal_continues_past_an_empty_cursor` | `iter_pages` | Obilazak ne šalje kursor, zatim šalje `""`, pa `page-3`, vraća svih pet stavki i svaka stranica ima isti `ttlMs` i `cacheScope`. |
+| `test_empty_cursor_is_never_served_the_cached_first_page` | Predmemorirana prva stranica, zatim `cursor: ""` | Klijent SDK-a predmemorirao je samo stranicu bez kursora. Zahtjev s `""` ipak je stigao do poslužitelja. |
+
+Da biste sami provjerili testove, promijenite `if cursor is None` u `iter_pages` u
+`if not cursor` i pokrenite ih. Test obilaska neće proći jer se dohvaća samo prva
+stranica. Nakon toga poništite promjenu.
+
+## Odabir strategije za kursore
+
+| Podaci | Prikladan pristup | Važno ograničenje |
+| --- | --- | --- |
+| Nepromjenjivi katalog | Točne oznake s verzijom | Odbacivanje zastarjelih verzija |
+| Tablica koja se mijenja | Stabilni ključ uz dodatni ključ za razrješavanje jednakosti | Definirati ponašanje pri umetanju/i brisanju |
+| Izvješće snimljeno u određenom trenutku | ID snimke i posljednji ključ | Istek zadržanih snimki |
+| Privatni upit | Stanje zaštićeno i povezano s pozivateljem | Ponovna autorizacija na svakoj stranici |
+
+Kad više redaka ima istu vrijednost za sortiranje, dodatni ključ za razrješavanje jednakosti jest dodatna jedinstvena vrijednost,
+primjerice ID stavke, koja im daje dosljedan redoslijed.
+
+Neprozirno ne znači šifrirano ili nepredvidljivo. Kursor nije autentikacija
+ni dopuštenje za čitanje stavke. Base64 prikazuje podatke kao tekst i lako se
+dekodira; to nije šifriranje. Sam Base64 ne osigurava ni cjelovitost ni
+povjerljivost. Za osjetljive podatke povežite stanje kursora s potvrđenim
+pozivateljem, upitom, redoslijedom sortiranja, verzijom skupa podataka i istekom. Odbacite izmijenjeno ili
+isteklo stanje i izbjegavajte pohranjivanje tajni u kursorima.
+
+Za baze podataka primijenite sortiranje, filtriranje i ograničenja stranica na izvoru podataka.
+Učitavanje svih redaka pa njihovo rezanje ne rješava problem pritiska na memoriju.
+Nemojte pretpostavljati da je redoslijed iteracije direktorija stabilan između zahtjeva za stranicama.
+
+## Provjera ponašanja
+
+Testovi [protokola](../../../../04-PracticalImplementation/samples/python/tests/test_protocol.py) upotrebljavaju stvarne klijente SDK-a
+i podprocese. Provjeravaju:
+
+- Sve tri stranice imaju ograničen broj stavki, uređene su, potpune i ne preklapaju se.
+- Posljednja stranica nema kursor za nastavak.
+- Ponovljeni zahtjev za prvom stranicom daje deterministički rezultat.
+- Nevažeći i zastarjeli kursori uzrokuju pogreške umjesto odgovora koji izgleda uspješno.
+- Navedene resurse moguće je pročitati; čitanje nepoznatih resursa ne uspijeva.
+- Prisutni su trenutačne vrste rezultata i polja predmemorije.
+
+Testovi [paginacije](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) zasebno provjeravaju
+izostavljene i prazne nizove kao kursore, kako je opisano u odjeljku
+[Razlikovanje praznog kursora od izostavljenog](#tell-an-empty-cursor-from-an-omitted-one).
+U ovom direktoriju pokrenite obje datoteke:
+
+```powershell
+python -m pytest -q -p no:cacheprovider `
+  ..\samples\python\tests\test_protocol.py ..\samples\python\tests\test_pagination.py
 ```
 
-### Java (Spring MCP)
+Uz [postavljanje Inspector CLI-ja](../README.md#inspector-cli-setup), pokrenite:
 
-```java
-@Service
-public class PaginatedToolService {
-    
-    private static final int PAGE_SIZE = 10;
-    private final List<Tool> allTools;
-    
-    public PaginatedToolService() {
-        // Inicijaliziraj veliki skup podataka
-        this.allTools = IntStream.range(0, 100)
-            .mapToObj(i -> new Tool("tool_" + i, "Tool number " + i, Map.of()))
-            .collect(Collectors.toList());
-    }
-    
-    @McpMethod("tools/list")
-    public ListToolsResult listTools(@Param("cursor") String cursor) {
-        // Dekodiraj pokazivač
-        int startIndex = 0;
-        if (cursor != null && !cursor.isEmpty()) {
-            try {
-                startIndex = Integer.parseInt(cursor);
-            } catch (NumberFormatException e) {
-                startIndex = 0;
-            }
-        }
-        
-        // Dohvati stranicu rezultata
-        int endIndex = Math.min(startIndex + PAGE_SIZE, allTools.size());
-        List<Tool> pageTools = allTools.subList(startIndex, endIndex);
-        
-        // Izračunaj sljedeći pokazivač
-        String nextCursor = endIndex < allTools.size() ? String.valueOf(endIndex) : null;
-        
-        return new ListToolsResult(pageTools, nextCursor);
-    }
-}
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/read --uri catalog://items/012 --protocol-era modern
 ```
 
----
+Naredba za popis u Inspectoru može automatski pratiti kursore i prikazati svih
+dvanaest stavki. Upotrijebite testove SDK-a za pregled pojedinačnih stranica s četiri stavke.
 
-## Implementacija na klijentu
+## Nastavak učenja
 
-### Python klijent
+**Provjerite:** Zašto klijent mora neizmijenjen proslijediti `nextCursor` ? Značenje oznake određuje poslužitelj; njezino stvaranje ili mijenjanje može odabrati
+pogrešnu stranicu ili izazvati pogrešku zbog nevažećeg kursora.
+? Značenje oznake određuje poslužitelj; njezino stvaranje ili mijenjanje može odabrati
 
-```python
-from mcp import ClientSession
-
-async def get_all_tools(session: ClientSession) -> list:
-    """Fetch all tools using pagination."""
-    all_tools = []
-    cursor = None
-    
-    while True:
-        result = await session.list_tools(cursor=cursor)
-        all_tools.extend(result.tools)
-        
-        if result.nextCursor is None:
-            break
-        cursor = result.nextCursor
-    
-    return all_tools
-
-# Upotreba
-async with client_session as session:
-    tools = await get_all_tools(session)
-    print(f"Found {len(tools)} tools")
-```
-
-### TypeScript klijent
-
-```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-
-async function getAllTools(client: Client): Promise<Tool[]> {
-  const allTools: Tool[] = [];
-  let cursor: string | undefined = undefined;
-  
-  do {
-    const result = await client.listTools({ cursor });
-    allTools.push(...result.tools);
-    cursor = result.nextCursor;
-  } while (cursor);
-  
-  return allTools;
-}
-
-// Uporaba
-const tools = await getAllTools(client);
-console.log(`Found ${tools.length} tools`);
-```
-
-### obrazac lijenog učitavanja (Lazy Loading Pattern)
-
-Za vrlo velike skupove podataka, učitajte stranice po potrebi:
-
-```python
-class PaginatedToolIterator:
-    """Lazily iterate through paginated tools."""
-    
-    def __init__(self, session: ClientSession):
-        self.session = session
-        self.cursor = None
-        self.buffer = []
-        self.exhausted = False
-    
-    async def __anext__(self):
-        # Vrati iz međuspremnika ako je dostupan
-        if self.buffer:
-            return self.buffer.pop(0)
-        
-        # Provjeri jesmo li iscrpili sve stranice
-        if self.exhausted:
-            raise StopAsyncIteration
-        
-        # Dohvati sljedeću stranicu
-        result = await self.session.list_tools(cursor=self.cursor)
-        self.buffer = list(result.tools)
-        self.cursor = result.nextCursor
-        
-        if self.cursor is None:
-            self.exhausted = True
-        
-        if not self.buffer:
-            raise StopAsyncIteration
-        
-        return self.buffer.pop(0)
-    
-    def __aiter__(self):
-        return self
-
-# Korištenje - memorijski učinkovito za velike skupove podataka
-async for tool in PaginatedToolIterator(session):
-    process_tool(tool)
-```
-
----
-
-## Paginacija za resurse
-
-Resursi često trebaju paginaciju za direktorije ili velike skupove podataka:
-
-```python
-from mcp.server import Server
-from mcp.types import Resource, ListResourcesResult
-import os
-
-app = Server("file-server")
-
-@app.list_resources()
-async def list_resources(cursor: str | None = None) -> ListResourcesResult:
-    """List files in directory with pagination."""
-    
-    directory = "/data/files"
-    all_files = sorted(os.listdir(directory))
-    
-    # Dekodiraj kursor (indeks datoteke)
-    start_index = int(cursor) if cursor else 0
-    page_size = 20
-    end_index = min(start_index + page_size, len(all_files))
-    
-    # Napravi popis resursa za ovu stranicu
-    resources = []
-    for filename in all_files[start_index:end_index]:
-        filepath = os.path.join(directory, filename)
-        resources.append(Resource(
-            uri=f"file://{filepath}",
-            name=filename,
-            mimeType="application/octet-stream"
-        ))
-    
-    # Izračunaj sljedeći kursor
-    next_cursor = str(end_index) if end_index < len(all_files) else None
-    
-    return ListResourcesResult(
-        resources=resources,
-        nextCursor=next_cursor
-    )
-```
-
----
-
-## Strategije dizajna pokazivača
-
-### Strategija 1: Na osnovi indeksa (jednostavna)
-
-```python
-# Kursor je samo indeks
-cursor = "50"  # Počni na stavci 50
-```
-
-**Prednosti:** Jednostavna, bez stanja
-**Nedostaci:** Rezultati se mogu pomaknuti ako se stavke dodaju/uklanjaju
-
-### Strategija 2: Na osnovi ID-a (stabilna)
-
-```python
-# Kursor je zadnji viđeni ID
-cursor = "item_abc123"  # Počni nakon ove stavke
-```
-
-**Prednosti:** Stabilna čak i ako se stavke mijenjaju
-**Nedostaci:** Zahtijeva uređene ID-eve
-
-### Strategija 3: Kodirano stanje (kompleksna)
-
-```python
-import base64
-import json
-
-def encode_cursor(state: dict) -> str:
-    return base64.b64encode(json.dumps(state).encode()).decode()
-
-def decode_cursor(cursor: str) -> dict:
-    return json.loads(base64.b64decode(cursor).decode())
-
-# Kursor sadrži više polja stanja
-cursor = encode_cursor({
-    "offset": 50,
-    "filter": "active",
-    "sort": "name"
-})
-```
-
-**Prednosti:** Može kodirati složeno stanje
-**Nedostaci:** Složenija, veći nizovi pokazivača
-
----
-
-## Najbolje prakse
-
-### 1. Odaberite odgovarajuće veličine stranica
-
-```python
-# Razmotrite veličinu podataka
-PAGE_SIZE_SMALL_ITEMS = 100   # Jednostavni metapodaci
-PAGE_SIZE_MEDIUM_ITEMS = 20   # Bogatiji objekti
-PAGE_SIZE_LARGE_ITEMS = 5     # Složeni sadržaj
-```
-
-### 2. Obradite nevažeće pokazivače na prikladan način
-
-```python
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    try:
-        start_index = int(cursor) if cursor else 0
-        if start_index < 0 or start_index >= len(ALL_TOOLS):
-            start_index = 0  # Resetiraj na početak
-    except (ValueError, TypeError):
-        start_index = 0  # Nevažeći pokazivač, kreni ispočetka
-    # ...
-```
-
-### 3. Uključite ukupan broj (opcionalno)
-
-```python
-return ListToolsResult(
-    tools=page_tools,
-    nextCursor=next_cursor,
-    # Neke implementacije uključuju ukupno za napredak korisničkog sučelja
-    _meta={"total": len(ALL_TOOLS)}
-)
-```
-
-### 4. Testirajte rubne slučajeve
-
-```python
-async def test_pagination():
-    # Prazan skup rezultata
-    result = await session.list_tools()
-    assert result.tools == []
-    assert result.nextCursor is None
-    
-    # Jedna stranica
-    result = await session.list_tools()
-    assert len(result.tools) <= PAGE_SIZE
-    
-    # Nevažeći pokazivač
-    result = await session.list_tools(cursor="invalid")
-    assert result.tools  # Trebalo bi vratiti prvu stranicu
-```
-
----
-
-## Česte zamke
-
-### ❌ Vraćanje svih rezultata pa paginacija na strani klijenta
-
-```python
-# LOŠE: Učitava sve u memoriju
-@app.list_tools()
-async def list_tools() -> ListToolsResult:
-    all_tools = load_all_tools()  # 1 milijun alata!
-    return ListToolsResult(tools=all_tools)
-```
-
-### ✅ Paginacija na izvoru podataka
-
-```python
-# DOBRO: Učitava samo ono što je potrebno
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    offset = int(cursor) if cursor else 0
-    tools = await db.query_tools(offset=offset, limit=PAGE_SIZE)
-    return ListToolsResult(tools=tools, nextCursor=...)
-```
-
----
-
-## Što slijedi
-
-- [Modul 5.14 - Inženjerstvo konteksta](../../05-AdvancedTopics/mcp-contextengineering/README.md)
-- [Modul 8 - Najbolje prakse](../../08-BestPractices/README.md)
-- [3.8 - Testiranje vašeg MCP poslužitelja](../../03-GettingStarted/08-testing/README.md)
-
----
-
-## Dodatni resursi
-
-- [MCP specifikacija - Paginacija](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Objašnjenje paginacije temeljene na pokazivaču](https://slack.engineering/evolving-api-pagination-at-slack/)
-- [Python SDK testovi paginacije](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+Prošli ste tri ograničene stranice i naučili da kursor nije odobrenje za
+autorizaciju. Vratite se na [praktičnu implementaciju](../README.md), ili
+nastavite na [najbolje prakse](../../08-BestPractices/README.md) i
+[studije slučaja](../../09-CaseStudy/README.md). Za dublji kontekst upravljanja kontekstom
+pogledajte izbornu lekciju o [inženjerstvu konteksta](../../05-AdvancedTopics/mcp-contextengineering/README.md) .
 
 ---
 

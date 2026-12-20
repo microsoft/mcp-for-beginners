@@ -1,142 +1,81 @@
-# Pokretanje ovog primjera
+# Strujanje napretka MCP-a putem HTTP-a
 
-Evo kako pokrenuti klasični HTTP streaming server i klijent, kao i MCP streaming server i klijent koristeći Python.
+Ova lekcija prati [specifikaciju MCP-a 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-### Pregled
+Pokrenite lokalni HTTP poslužitelj i klijent koji izvješćuju o napretku tijekom poziva alata.
 
-- Postavit ćete MCP server koji šalje obavijesti o napretku klijentu dok obrađuje stavke.
-- Klijent će prikazivati svaku obavijest u stvarnom vremenu.
-- Ovaj vodič pokriva preduvjete, postavljanje, pokretanje i rješavanje problema.
+## Što ćete naučiti
 
-### Preduvjeti
+Primati obavijesti o napretku povezane sa zahtjevom putem Streamable HTTP-a.
+Te obavijesti pripadaju zahtjevu alata koji ih je pokrenuo.
 
-- Python 3.9 ili noviji
-- Python paket `mcp` (instalirajte pomoću `pip install mcp`)
+## Preduvjeti
 
-### Instalacija i Postavljanje
+Upotrijebite CPython **3.13.17** i **mcp==2.3.0**.
 
-1. Klonirajte repozitorij ili preuzmite datoteke rješenja.
+## Postavljanje i pokretanje
 
-   ```pwsh
-   git clone https://github.com/microsoft/mcp-for-beginners
-   ```
+Iz ovog direktorija:
 
-1. **Kreirajte i aktivirajte virtualno okruženje (preporučeno):**
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
+```
 
-   ```pwsh
-   python -m venv venv
-   .\venv\Scripts\Activate.ps1  # On Windows
-   # or
-   source venv/bin/activate      # On Linux/macOS
-   ```
+Na macOS-u ili Linuxu aktivirajte okruženje pomoću `source .venv/bin/activate`.
+U drugom terminalu, koristeći isto okruženje, pokrenite `python client.py`.
+Krajnja točka je `http://127.0.0.1:8000/mcp`.
+Očekujte sve veći broj izvješća o napretku `1.0/3.0`, `2.0/3.0`, `3.0/3.0`, a zatim
+nazive obrađenih datoteka i poruku `hello`.
 
-1. **Instalirajte potrebne ovisnosti:**
+## Što se događa
 
-   ```pwsh
-   pip install "mcp[cli]" fastapi requests
-   ```
+`process_files` simulira rad; ne čita datoteke s diska.
+`ctx.report_progress` šalje obavijesti kao događaje koje šalje poslužitelj (SSE) u
+HTTP POST odgovoru. Obična ruta FastAPI `/stream` nije implementacija MCP-a
+i ne upotrebljava se ovdje. Stari `welcome.html` nije dostupan u
+ovom primjeru.
 
-### Datoteke
+Poslužitelj je bez stanja: svaki zahtjev nosi vlastiti kontekst protokola. On
+veže se samo uz loopback (lokalno računalo) te provjerava zaglavlja Host i Origin
+kako bi ograničio adrese i izvore preglednika koje prihvaća.
+Klijent upotrebljava moderno otkrivanje i metapodatke za svaki zahtjev. Ne šalje
+`initialize`, ne koristi zaglavlje sesije niti otvara samostalan GET tok.
+Nemojte omogućiti `json_response=True` kada vam je potreban napredak koji se prenosi u toku.
+Ova lokalna lekcija bez autentifikacije nije namijenjena postavljanju na internet; prije izlaganja krajnje točke drugim korisnicima proučite
+lekciju o autorizaciji.
 
-- **Server:** [server.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/server.py)
-- **Klijent:** [client.py](../../../../../../03-GettingStarted/06-http-streaming/solution/python/client.py)
+Pokrenite [zajedničke Pythonove testove](../../../tests/python/README.md) iz
+korijenskog direktorija repozitorija. Oni provjeravaju stvarni HTTP napredak, zaglavlja usmjeravanja, pogreške verzija
+te odbijene vrijednosti zaglavlja Host/Origin.
 
-### Pokretanje Klasičnog HTTP Streaming Servera
+Primjeri izvornog koda: [napredak SDK-a](https://py.sdk.modelcontextprotocol.io/handlers/progress/)
+i [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http).
 
-1. Idite u direktorij rješenja:
+## Otklanjanje poteškoća
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
+Ako se klijent ne može povezati, provjerite radi li poslužitelj još uvijek u
+prvom terminalu i koristi li se već port 8000. Ako uvoz ne uspije,
+aktivirajte okruženje u koje ste instalirali preduvjete.
 
-2. Pokrenite klasični HTTP streaming server:
+## Provjerite jeste li razumjeli
 
-   ```pwsh
-   python server.py
-   ```
+Čita li `process_files` datoteke s diska? Ne. Simulira rad i izvješćuje o
+napretku za navedene nazive.
 
-3. Server će se pokrenuti i prikazati:
+## Sažetak
 
-   ```
-   Starting FastAPI server for classic HTTP streaming...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
+Klijent prima obavijesti o napretku povezane sa zahtjevom dok radi lokalni HTTP poslužitelj.
 
-### Pokretanje Klasičnog HTTP Streaming Klijenta
+## Što slijedi
 
-1. Otvorite novi terminal (aktivirajte isto virtualno okruženje i direktorij):
+Nastavite s [MCP Inspector](../../../13-mcp-inspector/README.md).
 
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py
-   ```
+---
 
-2. Trebali biste vidjeti poruke koje se ispisuju redom:
-
-   ```text
-   Running classic HTTP streaming client...
-   Connecting to http://localhost:8000/stream with message: hello
-   --- Streaming Progress ---
-   Processing file 1/3...
-   Processing file 2/3...
-   Processing file 3/3...
-   Here's the file content: hello
-   --- Stream Ended ---
-   ```
-
-### Pokretanje MCP Streaming Servera
-
-1. Idite u direktorij rješenja:
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   ```
-2. Pokrenite MCP server s transportom streamable-http:
-   ```pwsh
-   python server.py mcp
-   ```
-3. Server će se pokrenuti i prikazati:
-   ```
-   Starting MCP server with streamable-http transport...
-   INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-   ```
-
-### Pokretanje MCP Streaming Klijenta
-
-1. Otvorite novi terminal (aktivirajte isto virtualno okruženje i direktorij):
-   ```pwsh
-   cd 03-GettingStarted/06-http-streaming/solution
-   python client.py mcp
-   ```
-2. Trebali biste vidjeti obavijesti koje se ispisuju u stvarnom vremenu dok server obrađuje svaku stavku:
-   ```
-   Running MCP client...
-   Starting client...
-   Session ID before init: None
-   Session ID after init: a30ab7fca9c84f5fa8f5c54fe56c9612
-   Session initialized, ready to call tools.
-   Received message: root=LoggingMessageNotification(...)
-   NOTIFICATION: root=LoggingMessageNotification(...)
-   ...
-   Tool result: meta=None content=[TextContent(type='text', text='Processed files: file_1.txt, file_2.txt, file_3.txt | Message: hello from client')]
-   ```
-
-### Ključni Koraci Implementacije
-
-1. **Kreirajte MCP server koristeći FastMCP.**
-2. **Definirajte alat koji obrađuje popis i šalje obavijesti koristeći `ctx.info()` ili `ctx.log()`.**
-3. **Pokrenite server s `transport="streamable-http"`.**
-4. **Implementirajte klijenta s rukovateljem poruka za prikaz obavijesti kako stižu.**
-
-### Pregled Koda
-- Server koristi asinhrone funkcije i MCP kontekst za slanje ažuriranja o napretku.
-- Klijent implementira asinhroni rukovatelj poruka za ispis obavijesti i konačnog rezultata.
-
-### Savjeti i Rješavanje Problema
-
-- Koristite `async/await` za neblokirajuće operacije.
-- Uvijek rukujte iznimkama na serveru i klijentu radi robusnosti.
-- Testirajte s više klijenata kako biste promatrali ažuriranja u stvarnom vremenu.
-- Ako naiđete na greške, provjerite verziju Pythona i osigurajte da su sve ovisnosti instalirane.
-
-**Odricanje od odgovornosti**:  
-Ovaj dokument je preveden korištenjem AI usluge za prevođenje [Co-op Translator](https://github.com/Azure/co-op-translator). Iako nastojimo osigurati točnost, imajte na umu da automatski prijevodi mogu sadržavati pogreške ili netočnosti. Izvorni dokument na izvornom jeziku treba smatrati mjerodavnim izvorom. Za ključne informacije preporučuje se profesionalni prijevod od strane stručnjaka. Ne preuzimamo odgovornost za bilo kakve nesporazume ili pogrešne interpretacije proizašle iz korištenja ovog prijevoda.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Napomena**:
+Ovaj dokument je preveden korištenjem AI prevoditeljskog servisa [Co-op Translator](https://github.com/Azure/co-op-translator). Iako težimo točnosti, imajte na umu da automatski prijevodi mogu sadržavati greške ili netočnosti. Izvorni dokument na izvornom jeziku treba smatrati autoritativnim izvorom. Za važne informacije preporuča se profesionalni ljudski prijevod. Nismo odgovorni za bilo kakva nesporazumevanja ili pogrešne interpretacije koje proizlaze iz korištenja ovog prijevoda.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

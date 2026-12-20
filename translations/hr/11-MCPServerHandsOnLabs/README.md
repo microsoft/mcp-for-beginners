@@ -1,160 +1,82 @@
-# 🚀 MCP poslužitelj s PostgreSQL-om - Potpuni vodič za učenje
+# Laboratorijske vježbe za MCP bazu podataka i dohvat
 
-## 🧠 Pregled putanje učenja integracije MCP baze podataka
+Ova je lekcija namijenjena [specifikaciji MCP-a 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Ovaj sveobuhvatni vodič za učenje uči vas kako izgraditi produkcijski spremne **Model Context Protocol (MCP) poslužitelje** koji se integriraju s bazama podataka kroz praktičnu implementaciju maloprodajne analitike. Naučit ćete obrasce industrijske razine uključujući **Row Level Security (RLS)**, **semantičko pretraživanje**, **Azure AI integraciju** i **pristup podacima za više zakupaca**.
+Ovaj neobavezni napredni put slijedi nakon modula 10 i primjenjuje ranije koncepte MCP-a
+na maloprodajni scenarij. Izradite poslužitelj za analitiku maloprodaje samo za čitanje koristeći PostgreSQL,
+sigurnost na razini redaka (RLS), kao i dohvat proizvoda koristeći Azure OpenAI u okruženju Microsoft
+Foundry. Koristite **CPython 3.13.17**, **mcp 2.3.0**, i, po želji,
+**MCP Inspector 2.18.0**.
+Ovisnosti [s fiksnim verzijama](../../../11-MCPServerHandsOnLabs/solution/requirements.txt) i
+[rješenje koje se može pokrenuti](./solution/README.md) dio su ovog kurikuluma.
+Generiranje prošireno dohvaćanjem (RAG) koristi dohvaćene podatke kako bi utemeljilo
+Odgovor s više razmjena (MRTR) omogućuje poslužitelju da zatraži od klijenta
+nedostajući unos prije dovršetka operacije.
 
-Bilo da ste backend razvijač, AI inženjer ili arhitekt podataka, ovaj vodič pruža strukturirano učenje s primjerima iz stvarnog svijeta i praktičnim vježbama koje vas vode kroz sljedeći MCP poslužitelj https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail.
+## Odaberite sljedeću laboratorijsku vježbu
 
-## 🔗 Službeni MCP resursi
+Ovih 13 laboratorijskih vježbi koristi jednu zajedničku aplikaciju; nisu zasebni poslužitelji. Planirajte
+45–90 minuta po vježbi, ne računajući postavljanje, preuzimanja i dodjelu resursa u oblaku.
+U ranijim se vježbama objašnjava dizajn; kasnije se nadovezuju na postavljanje i rad s
+bazom podataka. Vježbe za oblak i glavno računalo nisu obavezne i zahtijevaju dodatne usluge.
+Ovaj nastavni primjer nije certifikat za produkcijsko okruženje.
 
-- 📘 [MCP Dokumentacija](https://modelcontextprotocol.io/) – Detaljni tutorijali i korisnički vodiči
-- 📜 [MCP Specifikacija (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/) – Arhitektura protokola i tehničke reference
-- 🧑‍💻 [MCP GitHub Repozitorij](https://github.com/modelcontextprotocol) – Open-source SDK-ovi, alati i uzorci koda
-- 🌐 [MCP Zajednica](https://github.com/orgs/modelcontextprotocol/discussions) – Pridružite se raspravama i doprinesite zajednici
-- 🔒 [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) – Najbolje sigurnosne prakse i ublažavanje rizika
+| Lekcija | Fokus | Izvor ili vježba |
+| --- | --- | --- |
+| [00 Uvod](./00-Introduction/README.md) | Prednosti MCP-a, zahtjevi maloprodaje, arhitektura, poslovni obrasci, tehnologije | Poslovni slučaj i granice povjerenja |
+| [01 Arhitektura](./01-Architecture/README.md) | Slojevi, više korisnika, udruživanje veza, životni vijek resursa, pogreške i kompromisi | `server.py`, `retail.py`, `schema.sql` |
+| [02 Sigurnost](./02-Security/README.md) | RLS, identitet za Azure, autorizacija, revizijski trag, testiranje i odgovor na prijetnje | Provjere identiteta, kontekst lokalnog transakcijskog okruženja, trenutačni dizajn HTTP autorizacije |
+| [03 Postavljanje](./03-Setup/README.md) | Alati, dodjela resursa u Azureu, spremnici, povezivost, rješavanje problema, tijek rada | Najprije postavljanje izvanmrežno; neobavezne usluge pod nadzorom operatera |
+| [04 Baza podataka](./04-Database/README.md) | Maloprodajna shema, pgvector, RLS, sintetički podaci, performanse, sigurnosno kopiranje i oporavak | `schema.sql`, `seed.sql`, provjera stvarne baze podataka |
+| [05 Poslužitelj](./05-MCP-Server/README.md) | SDK poslužitelj, udruživanje veza, introspekcija, izvršavanje upita, kontekst, stanje ispravnosti, lokalno testiranje | Službeni `MCPServer`, sastavljanje otkrivanja i stdio sučelja |
+| [06 Alati](./06-Tools/README.md) | Provjera valjanosti, sigurni upiti, introspekcija, analitika, pogreške, optimizacija | Pet usmjerenih alata i odabir trgovine putem MRTR-a |
+| [07 Pretraživanje](./07-Semantic-Search/README.md) | Ugradnje, pgvector, semantičko/hibridno pretraživanje, optimizacija, preporuke | Adaptersko sučelje davatelja usluge, unos podataka, rangiranje i alati za preporuke |
+| [08 Testiranje](./08-Testing/README.md) | Jedinični/integracijski testovi, otklanjanje pogrešaka, realistično opterećenje, nadzor, CI | Izvanmrežni SDK/testovi protokola i neobavezni test RLS-a uživo |
+| [09 VS Code](./09-VS-Code/README.md) | Postavke glavnog računala, čavrljanje, otklanjanje pogrešaka, upiti, radni prostor i više poslužitelja | Trenutačna konfiguracija stdio sučelja i izričiti argumenti zahtjeva |
+| [10 Uvođenje](./10-Deployment/README.md) | Višestupanjski spremnik, Container Apps, umrežavanje, visoka dostupnost PostgreSQL-a, CI/CD, skaliranje, nadzor | Spremnik stdio sučelja i uvjetovana vježba uvođenja na udaljeno okruženje; izborno [laboratorijska vježba s dvije replike](./10-Deployment/two-replicas/README.md) |
+| [11 Nadzor](./11-Monitoring/README.md) | Application Insights, zapisnici, metrike, upozorenja, nadzorne ploče, operativni priručnici | Lokalna telemetrija i neobavezne vježbe za nadzor u oblaku |
+| [12 Najbolje prakse](./12-Best-Practices/README.md) | Performanse, učvršćivanje sigurnosti, skaliranje, operacije, troškovi, zajednica | Završni projekt s mjerljivim kriterijima i uvjetima za prihvaćanje u produkciju |
 
+## Započnite ovdje
 
-## 🧭 Putanja učenja integracije MCP baze podataka
+**Prethodni put:** [modul 10](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md).
+Ako već imate odgovarajuće iskustvo s pokretanjem MCP poslužitelja i klijenta,
+nastavite s ovom neobaveznom fazom. Korisno je poznavati Python, terminal, osnove
+SQL-a i varijable okruženja.
+Pročitajte [uvod](./00-Introduction/README.md), a zatim slijedite laboratorijske vježbe
+redoslijedom. Započnite s [izvanmrežnim testovima](./solution/README.md#run-without-external-services)
+prije dodjele bilo kakvih resursa. Potrebni su Python i preuzimanje ovisnosti;
+Azure, PostgreSQL, Docker i VS Code nisu potrebni za izvanmrežne testove.
 
-### 📚 Potpuna struktura učenja za https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail
+Aplikacija izlaže imenovane operacije čitanja s parametrima, a ne neograničeni SQL koji piše model.
+U lekciji o sigurnim upitima obrađuju se i introspekcija i
+analitika, bez sugeriranja da je filtar SQL ključnih riječi sigurnosna granica.
+Odabir trgovine izričit je pri svakom pozivu; ako odabir nedostaje, koristi se
+zahtjev s više razmjena (MRTR), a ne stanje veze.
 
-| Laboratorij | Tema | Opis | Veza |
-|--------|-------|-------------|------|
-| **Laboratorij 1-3: Osnove** | | | |
-| 00 | [Uvod u integraciju MCP baze podataka](./00-Introduction/README.md) | Pregled MCP-a s integracijom baze podataka i upotrebni slučaj maloprodajne analitike | [Započni ovdje](./00-Introduction/README.md) |
-| 01 | [Osnovni koncepti arhitekture](./01-Architecture/README.md) | Razumijevanje arhitekture MCP poslužitelja, slojeva baze podataka i sigurnosnih obrazaca | [Nauči](./01-Architecture/README.md) |
-| 02 | [Sigurnost i višezakupnički pristup](./02-Security/README.md) | Row Level Security, autentikacija i višezakupnički pristup podacima | [Nauči](./02-Security/README.md) |
-| 03 | [Postavljanje okruženja](./03-Setup/README.md) | Postavljanje razvojnih okruženja, Docker, Azure resursi | [Postavi](./03-Setup/README.md) |
-| **Laboratorij 4-6: Izgradnja MCP poslužitelja** | | | |
-| 04 | [Dizajn baze podataka i šema](./04-Database/README.md) | Postavljanje PostgreSQL-a, dizajn maloprodajne šeme i uzorci podataka | [Izgradi](./04-Database/README.md) |
-| 05 | [Implementacija MCP poslužitelja](./05-MCP-Server/README.md) | Izgradnja FastMCP poslužitelja s integracijom baze podataka | [Izgradi](./05-MCP-Server/README.md) |
-| 06 | [Razvoj alata](./06-Tools/README.md) | Izrada alata za upite baze i introspektivno ispitivanje šeme | [Izgradi](./06-Tools/README.md) |
-| **Laboratorij 7-9: Napredne značajke** | | | |
-| 07 | [Integracija semantičkog pretraživanja](./07-Semantic-Search/README.md) | Implementacija vektorskih ugrađivanja s Azure OpenAI i pgvector | [Napredni](./07-Semantic-Search/README.md) |
-| 08 | [Testiranje i ispravljanje pogrešaka](./08-Testing/README.md) | Strategije testiranja, alati za debugiranje i pristupi validaciji | [Testiraj](./08-Testing/README.md) |
-| 09 | [Integracija VS Code-a](./09-VS-Code/README.md) | Konfiguracija VS Code MCP integracije i korištenje AI chata | [Integriraj](./09-VS-Code/README.md) |
-| **Laboratorij 10-12: Produkcija i najbolje prakse** | | | |
-| 10 | [Strategije implementacije](./10-Deployment/README.md) | Docker implementacija, Azure Container Apps i razmatranja skaliranja | [Implementiraj](./10-Deployment/README.md) |
-| 11 | [Praćenje i uočljivost](./11-Monitoring/README.md) | Application Insights, zapisivanje, praćenje performansi | [Nadzor](./11-Monitoring/README.md) |
-| 12 | [Najbolje prakse i optimizacija](./12-Best-Practices/README.md) | Optimizacija performansi, jačanje sigurnosti i savjeti za produkciju | [Optimiziraj](./12-Best-Practices/README.md) |
+## Odaberite odgovarajuće provjere
 
-### 💻 Što ćete izgraditi
+Izvanmrežni testovi provjeravaju **stvarni službeni SDK**, otkrivanje, stdio sučelje JSON-RPC-a,
+obavezne `resultType`, odbijanje verzije, svih pet alata, MRTR, provjeru valjanosti
+argumenata, zapisivanje operativnih poruka na stderr i ubrizgane granice/davatelja baze podataka.
+Oni **ne** dokazuju RLS u PostgreSQL-u, kvalitetu rangiranja pgvectora, identitet za Azure,
+dostupnost uvođenja na Foundry, interoperabilnost s VS Codeom, izradu spremnika
+ni infrastrukturu Azurea.
 
-Do kraja ove putanje učenja, izgradit ćete potpuni **Zava Retail Analytics MCP poslužitelj** koji uključuje:
+Test baze podataka uživo pokreće se samo kada `TEST_DATABASE_URL` označava već postojeću
+dodijeljenu, napunjenu početnim podacima i privremenu laboratorijsku bazu podataka. Bez te postavke pytest
+preskače test uživo; za provjeru RLS-a upotrijebite stvarnu bazu podataka. Zadana naredba za testiranje
+ne uvodi resurse u oblak, ne pokreće Docker niti stvara troškove za oblak.
 
-- **Višestolnu maloprodajnu bazu podataka** s narudžbama kupaca, proizvodima i zalihama
-- **Row Level Security** za izolaciju podataka po trgovinama
-- **Semantičko pretraživanje proizvoda** koristeći Azure OpenAI ugrađivanja
-- **VS Code AI Chat integraciju** za upite na prirodnom jeziku
-- **Implementaciju spremnu za produkciju** s Dockerom i Azureom
-- **Sveobuhvatno praćenje** putem Application Insights
+## Službene reference
 
-## 🎯 Preduvjeti za učenje
+- [Dnevnik izmjena](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [Python SDK 2.3.0](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0)
+- [Autorizacija](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+- [Najbolje sigurnosne prakse](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
+- [Zajednica MCP-a](https://modelcontextprotocol.io/community/communication)
 
-Kako biste maksimalno iskoristili ovu putanju učenja, trebali biste imati:
-
-- **Iskustvo u programiranju**: Poznavanje Pythona (poželjno) ili sličnih jezika
-- **Znanje baze podataka**: Osnovno razumijevanje SQL-a i relacijskih baza podataka
-- **API koncepti**: Razumijevanje REST API-ja i HTTP koncepata
-- **Razvojni alati**: Iskustvo s komandnom linijom, Gitom i uređivačima koda
-- **Osnove clouda**: (Neobavezno) Osnovno znanje Azurea ili sličnih cloud platformi
-- **Poznavanje Dockera**: (Neobavezno) Razumijevanje kontejnerizacije
-
-### Potrebni alati
-
-- **Docker Desktop** - Za pokretanje PostgreSQL-a i MCP poslužitelja
-- **Azure CLI** - Za implementaciju cloud resursa
-- **VS Code** - Za razvoj i MCP integraciju
-- **Git** - Za kontrolu verzija
-- **Python 3.8+** - Za razvoj MCP poslužitelja
-
-## 📚 Vodič za učenje i resursi
-
-Ova putanja učenja uključuje sveobuhvatne resurse kako bi vam pomogla učinkovito napredovati:
-
-### Vodič za učenje
-
-Svaki laboratorij uključuje:
-- **Jasne ciljeve učenja** - Što ćete postići
-- **Upute korak po korak** - Detaljni vodiči za implementaciju
-- **Primjere koda** - Radni uzorci s objašnjenjima
-- **Vježbe** - Praktične prilike za vježbanje
-- **Vodiče za rješavanje problema** - Uobičajeni problemi i rješenja
-- **Dodatne resurse** - Daljnje čitanje i istraživanje
-
-### Provjera preduvjeta
-
-Prije početka svakog laboratorija naći ćete:
-- **Potrebno znanje** - Što trebate znati unaprijed
-- **Provjeru postavljanja** - Kako potvrditi vaše okruženje
-- **Procjene vremena** - Očekivano vrijeme završetka
-- **Ishode učenja** - Što ćete znati nakon završetka
-
-### Preporučene putanje učenja
-
-Odaberite svoj put prema razini iskustva:
-
-#### 🟢 **Put početnika** (Novi u MCP-u)
-1. Pobrinite se da ste prethodno završili 0-10 iz [MCP za početnike](https://aka.ms/mcp-for-beginners)
-2. Završite laboratorije 00-03 za učvršćivanje temelja
-3. Slijedite laboratorije 04-06 za praktičnu izgradnju
-4. Isprobajte laboratorije 07-09 za praktičnu upotrebu
-
-#### 🟡 **Srednji put** (Nekoliko iskustva s MCP-om)
-1. Pregledajte laboratorije 00-01 za specifične koncepte baze podataka
-2. Usredotočite se na laboratorije 02-06 za implementaciju
-3. Zaronite duboko u laboratorije 07-12 za napredne značajke
-
-#### 🔴 **Napredni put** (Iskusan s MCP-om)
-1. Brzo pregledajte laboratorije 00-03 za kontekst
-2. Usredotočite se na laboratorije 04-09 za integraciju baze podataka
-3. Koncentrirajte se na laboratorije 10-12 za produkcijsku implementaciju
-
-## 🛠️ Kako učinkovito koristiti ovu putanju učenja
-
-### Sekvencijalno učenje (Preporučeno)
-
-Prođite kroz laboratorije redoslijedom za sveobuhvatno razumijevanje:
-
-1. **Pročitajte pregled** - Razumite što ćete naučiti
-2. **Provjerite preduvjete** - Osigurajte da imate potrebno znanje
-3. **Slijedite vodiče korak po korak** - Implementirajte dok učite
-4. **Završite vježbe** - Učvrstite svoje razumijevanje
-5. **Pregledajte glavne zaključke** - Utvrdite ishode učenja
-
-### Ciljano učenje
-
-Ako trebate specifične vještine:
-
-- **Integracija baza podataka**: Usredotočite se na laboratorije 04-06
-- **Implementacija sigurnosti**: Koncentrirajte se na laboratorije 02, 08, 12
-- **AI/Semantičko pretraživanje**: Duboko proučite laboratorij 07
-- **Produkcijska implementacija**: Proučite laboratorije 10-12
-
-### Praktična vježba
-
-Svaki laboratorij uključuje:
-- **Radne primjere koda** - Kopirajte, modificirajte i eksperimentirajte
-- **Scenarije iz stvarnog svijeta** - Praktični slučajevi maloprodajne analitike
-- **Postupno složenost** - Izgradnja od jednostavnog do naprednog
-- **Korake validacije** - Provjerite radi li vaša implementacija
-
-## 🌟 Zajednica i podrška
-
-### Dobijte pomoć
-
-- **Azure AI Discord**: [Pridružite se za stručnu podršku](https://discord.com/invite/ByRwuEEgH4)
-- **GitHub repo i primjer implementacije**: [Primjer implementacije i resursi](https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail/)
-- **MCP zajednica**: [Pridružite se širej MCP raspravi](https://github.com/orgs/modelcontextprotocol/discussions)
-
-## 🚀 Spremni za početak?
-
-Započnite svoje putovanje s **[Laboratorij 00: Uvod u integraciju MCP baze podataka](./00-Introduction/README.md)**
-
----
-
-*Ovladavajte izgradnjom produkcijski spremnih MCP poslužitelja s integracijom baza podataka kroz ovaj sveobuhvatni, praktični program učenja.*
+Nakon završnog projekta nastavite na [modul 12](../12-tooling/README.md).
 
 ---
 
