@@ -1,12 +1,31 @@
 # Aplicații MCP
 
-Aplicațiile MCP reprezintă un nou paradigma în MCP. Ideea este că nu doar răspunzi cu date de la un apel al unui instrument, ci oferi și informații despre cum ar trebui să se interacționeze cu aceste informații. Asta înseamnă că rezultatele instrumentelor pot conține acum informații de interfață cu utilizatorul (UI). De ce am dori asta? Ei bine, ia în considerare cum faci lucrurile astăzi. Cel mai probabil consumi rezultatele unui MCP Server prin punerea în fața lui a unui tip de interfață frontend, acel cod trebuie scris și întreținut. Uneori acesta este scopul, dar alteori ar fi grozav dacă ai putea aduce doar un fragment de informații care este autonom, care are totul, de la date la interfața cu utilizatorul.
+Această lecție vizează [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Nivel:** Avansat; opțional. **Estimare de planificare:** 60–120 de minute, fără
+configurare. **Cerință prealabilă:** Construiți și testați un server în
+[traseul de învățare de bază](../README.md#your-learning-path).
+
+**Traseu opțional:** Explorează
+[Elicitarea MRTR](../../05-AdvancedTopics/mcp-protocol-features/README.md) sau
+revino la [traseul de învățare](../README.md#your-learning-path).
+
+MCP Apps permite unui server să ofere o interfață interactivă alături de rezultatul unui
+instrument. O gazdă compatibilă poate afișa acea interfață, astfel încât un cursant să poată lucra
+cu rezultatul fără să construiască un frontend separat.
 
 ## Prezentare generală
 
-Această lecție oferă îndrumări practice despre Aplicațiile MCP, cum să începi cu ele și cum să le integrezi în Aplicațiile web existente. Aplicațiile MCP sunt o adiție foarte nouă la Standardul MCP.
+Această lecție prezintă extensia MCP Apps și arată cum să construiești și
+să testezi o aplicație simplă într-o gazdă compatibilă.
 
 ## Obiective de învățare
+
+Pentru exemplul complet TypeScript din `code/typescript/my-app`, rulați
+`npm ci` urmat de `npm test` din acel director. Testul construiește interfața UI
+și folosește un client SDK oficial prin stdio pentru a apela fiecare instrument și a citi fiecare
+resursă. Exemplele folosesc SDK-ul modular 2.4.0, extensia MCP Apps 2.0.4,
+și protocolul `2026-07-28`.
 
 La finalul acestei lecții, vei putea:
 
@@ -16,7 +35,10 @@ La finalul acestei lecții, vei putea:
 
 ## Aplicațiile MCP - cum funcționează
 
-Ideea cu Aplicațiile MCP este să oferi un răspuns care este practic un component ce urmează să fie redat. Un astfel de component poate avea atât elemente vizuale, cât și interactivitate, de exemplu, clicuri pe butoane, input de la utilizator și altele. Să începem cu partea de server și MCP Serverul nostru. Pentru a crea un component MCP App trebuie să creezi un tool dar și resursa aplicației. Aceste două părți sunt conectate printr-un resourceUri.
+Ideea din spatele MCP Apps este să ofere un răspuns care este, în esență, o componentă care trebuie randată. O astfel de componentă poate include atât elemente vizuale, cât și interactivitate, de exemplu clicuri pe butoane, date introduse de utilizator și altele. Să începem cu partea de server și cu serverul nostru MCP. Pentru a crea o componentă MCP App, trebuie să creați un instrument, dar și resursa aplicației. Aceste două părți sunt conectate printr-un resourceUri. 
+Fragmentele de mai jos ilustrează componentele; folosiți
+[exemplul complet](./code/typescript/README.md) pentru toate importurile, înregistrările resursei
+și instrucțiunile de pornire.
 
 Iată un exemplu. Să încercăm să vizualizăm ce este implicat și ce părți ce fac:
 
@@ -26,7 +48,7 @@ src/
   mcp-app.ts -- wiring up event handlers
 mcp-app.html -- the user interface
 ```
-  
+
 Această reprezentare vizuală descrie arhitectura pentru crearea unui component și logica sa.
 
 ```mermaid
@@ -56,6 +78,7 @@ flowchart LR
   T -->|Date rezultat unealtă| EH
   EH -->|Trimite mesaj către pagina părinte| H
 ```  
+
 Să încercăm să descriem responsabilitățile backend-ului și frontend-ului respective.
 
 ### Backend-ul
@@ -74,8 +97,8 @@ registerAppTool(
     {
       title: "Get Time",
       description: "Returns the current server time.",
-      inputSchema: {},
-      _meta: { ui: { resourceUri } }, // Leagă acest instrument de resursa sa UI
+      inputSchema: zod.object({}),
+      _meta: { ui: { resourceUri } }, // Links this tool to its UI resource
     },
     async () => {
       const time = new Date().toISOString();
@@ -84,7 +107,7 @@ registerAppTool(
   );
 
 ```
-  
+
 Codul de mai sus descrie comportamentul, unde expune un tool numit `get-time`. Nu primește intrări, dar returnează timpul curent. Avem posibilitatea să definim un `inputSchema` pentru instrumente când avem nevoie să acceptăm input de la utilizator.
 
 **Înregistrarea componentului**
@@ -111,7 +134,7 @@ registerAppResource(
   },
 );
 ```
-  
+
 Observă cum menționăm `resourceUri` pentru a conecta componentul cu instrumentele sale. De interes este și callback-ul unde încărcăm fișierul UI și returnăm componentul.
 
 ### Frontend-ul componentului
@@ -142,7 +165,7 @@ Să aruncăm o privire la interfața cu utilizatorul.
   </body>
 </html>
 ```
-  
+
 **Asocierea evenimentelor**
 
 Ultima parte este asocierea evenimentelor. Aceasta înseamnă că identificăm ce parte din UI-ul nostru are nevoie de handler-e de evenimente și ce să facem când evenimentele sunt declanșate:
@@ -177,8 +200,33 @@ getTimeBtn.addEventListener("click", async () => {
 // Conectează-te la gazdă
 app.connect();
 ```
-  
+
 După cum poți vedea mai sus, acesta este cod normal pentru legarea elementelor DOM la evenimente. Merită menționat apelul la `callServerTool` care apelează un instrument pe backend.
+
+## Gazde cu și fără suport pentru MCP Apps
+
+MCP Apps este o extensie stabilă opțională numită `io.modelcontextprotocol/ui`.
+O gazdă care o acceptă anunță extensia în
+`io.modelcontextprotocol/clientCapabilities` la fiecare solicitare.
+[prezentarea generală a extensiilor](https://modelcontextprotocol.io/extensions/overview#graceful-degradation)
+spune să considerați că o extensie omisă nu este acceptată și că un server care oferă
+instrumente cu interfață îmbunătățită ar trebui totuși să returneze conținut text relevant pentru clienții care
+nu acceptă extensia UI.
+
+| Pas | Gazdă care anunță `io.modelcontextprotocol/ui` | Gazdă fără extensie |
+| --- | --- | --- |
+| Listarea instrumentelor | Citește `_meta.ui.resourceUri` și poate preîncărca `ui://` resursa. | Vede un instrument obișnuit și nu are nevoie de metadatele UI. |
+| Apelarea unui instrument | Redă resursa UI, de obicei într-un iframe izolat care aplică `_meta.ui.csp`, și îi transmite rezultatul. | Afișează doar `content`, cum ar fi șirul care indică ora din `get-time`. |
+| Acțiuni ulterioare | Aplicația apelează `callServerTool()` prin intermediul gazdei. | Modelul sau utilizatorul apelează instrumentele direct. |
+| Ce poate presupune serverul | Numai că extensia a fost anunțată. Gazda poate decide în continuare să nu o redea. | Nimic în privința redării. Rezultatul textual trebuie să fie de sine stătător. |
+
+Fiecare instrument din exemplul acestei lecții returnează un rezultat text, așa că funcționează în continuare într-o
+gazdă care nu poate reda interfața. Exemplul de
+[test al serverului](../../../../03-GettingStarted/15-mcp-apps/code/typescript/my-app/server.test.mjs) folosește un client SDK simplu
+care nu anunță extensia UI, apelează fiecare instrument și verifică textul
+din fiecare rezultat. Ca exercițiu, nu pune informații doar în interfață și
+nu considera suportul pentru protocolul `2026-07-28` drept suport pentru MCP Apps; verifică în schimb extensia
+anunțată.
 
 ## Gestionarea inputului de la utilizator
 
@@ -196,6 +244,8 @@ const faq: { [key: string]: string } = {
     "warranty": "All products come with a 1-year warranty covering manufacturing defects.",
   }
 
+const faqResourceUri = "ui://get-faq/mcp-faq.html";
+
 registerAppTool(
     server,
     "get-faq",
@@ -205,7 +255,7 @@ registerAppTool(
       inputSchema: zod.object({
         query: zod.string().default("shipping"),
       }),
-      _meta: { ui: { resourceUri: faqResourceUri } }, // Leagă acest instrument de resursa sa UI
+      _meta: { ui: { resourceUri: faqResourceUri } }, // Links this tool to its UI resource
     },
     async ({ query }) => {
       const answer: string = faq[query.toLowerCase()] || "Sorry, I don't have an answer for that.";
@@ -213,7 +263,7 @@ registerAppTool(
     },
   );
 ```
-  
+
 Ce vedem aici este cum populăm `inputSchema` și îi oferim un schema `zod` astfel:
 
 ```typescript
@@ -221,7 +271,7 @@ inputSchema: zod.object({
   query: zod.string().default("shipping"),
 })
 ```
-  
+
 În schema de mai sus declarăm că avem un parametru de input numit `query` și că este opțional cu o valoare implicită „shipping”.
 
 Ok, să trecem la *mcp-app.html* ca să vedem ce UI trebuie să creăm pentru asta:
@@ -230,16 +280,19 @@ Ok, să trecem la *mcp-app.html* ca să vedem ce UI trebuie să creăm pentru as
 <div class="faq">
     <h1>FAQ response</h1>
     <p>FAQ Response: <code id="faq-response">Loading...</code></p>
+    <label for="faq-query">FAQ query</label>
     <input type="text" id="faq-query" placeholder="Enter FAQ query" />
     <button id="get-faq-btn">Get FAQ Response</button>
   </div>
 ```
-  
-Super, acum avem un element input și un buton. Să mergem la *mcp-app.ts* pentru a conecta aceste evenimente:
+
+Eticheta vizibilă identifică intrarea. Apoi, conectați evenimentele în
+*mcp-app.ts*:
 
 ```typescript
 const getFaqBtn = document.getElementById("get-faq-btn")!;
 const faqQueryInput = document.getElementById("faq-query") as HTMLInputElement;
+const faqResponseEl = document.getElementById("faq-response")!;
 
 getFaqBtn.addEventListener("click", async () => {
   const query = faqQueryInput.value;
@@ -248,7 +301,7 @@ getFaqBtn.addEventListener("click", async () => {
   faqResponseEl.textContent = faq ?? "[ERROR]";
 });
 ```
-  
+
 În codul de mai sus am:
 
 - Creat referințe la elementele interactive din UI.
@@ -258,36 +311,34 @@ Ce se întâmplă practic când apelezi `callServerTool` este că trimite un mes
 
 ### Încearcă singur
 
-Testând asta, ar trebui să vedem următoarele:
+Încercând acest lucru, ar trebui să vedem acum următoarele:
+Aceste imagini ilustrează exemplul; interfețele gazdei pot fi diferite.
 
-![](../../../../translated_images/ro/faq.f78abe6b2cc68c83.webp)
+![Câmp de interogare FAQ cu un răspuns în curs de încărcare și butonul Obține răspunsul FAQ](../../../../translated_images/ro/faq.f78abe6b2cc68c83.webp)
 
 și aici încercăm cu input de exemplu „warranty”
 
-![](../../../../translated_images/ro/faq-input.3e276f1c3d7e061e.webp)
+![Interogare privind garanția, care afișează un răspuns despre o garanție de un an și ora serverului](../../../../translated_images/ro/faq-input.3e276f1c3d7e061e.webp)
 
 Pentru a rula acest cod, mergi la [Secțiunea Cod](./code/README.md)
 
 ## Testarea în Visual Studio Code
 
-Visual Studio Code are un suport excelent pentru Aplicațiile MCP și probabil este una dintre cele mai ușoare modalități de a testa Aplicațiile MCP. Pentru a folosi Visual Studio Code, adaugă o intrare de server în *mcp.json* astfel:
+Cu serverul de exemplu pornit, selectați **Copilot** ca țintă a sesiunii VS Code
+. Rulați **MCP: Add Server**, alegeți **HTTP**, și introduceți
+`http://127.0.0.1:3001/mcp`. Denumiți serverul, apoi alegeți **Global** >
+**Copilot Global**. Examinați orice solicitări de confirmare a încrederii înainte de a le accepta. Consultați
+[referința de configurare](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+pentru alte destinații de configurare.
 
-```json
-"my-mcp-server-7178eca7": {
-    "url": "http://localhost:3001/mcp",
-    "type": "http"
-  }
-```
-  
-Apoi pornește serverul, ar trebui să poți comunica cu Aplicația MCP prin Fereastra de Chat dacă ai instalat GitHub Copilot.
+Rugați gazda să folosească `get-faq` și să inspecteze detaliile apelului de instrument. Alegerea modelului
+și interfața gazdei pot varia:
 
-Poți declanșa asta printr-un prompt, de exemplu "#get-faq":
+![VS Code solicită permisiunea de a rula instrumentul Search FAQ.](../../../../translated_images/ro/vscode-run.16cbab9436499f32.webp)
 
-![Visual Studio run prompt](../../../../translated_images/ro/vscode-run.16cbab9436499f32.webp)
+De exemplu, gazda poate reda interfața FAQ:
 
-și la fel ca atunci când ai rulat printr-un browser web, este redat în același mod astfel:
-
-![UI Visual Studio Code](../../../../translated_images/ro/vscode-ui.f2771dcfce25ca0f.webp)
+![Interfața FAQ din VS Code afișând un răspuns privind garanția.](../../../../translated_images/ro/vscode-ui.f2771dcfce25ca0f.webp)
 
 ## Tema
 
@@ -309,24 +360,30 @@ Server:
 
 ## Rezumat
 
-Am învățat despre acest nou paradigma Aplicații MCP. Este un nou paradigma care permite MCP Serverelor să aibă o opinie nu doar asupra datelor, ci și asupra modului în care aceste date ar trebui prezentate.
-
-De asemenea, am aflat că aceste Aplicații MCP sunt găzduite într-un IFrame și pentru a comunica cu MCP Serverele trebuie să trimită mesaje către aplicația web părinte. Există mai multe librării disponibile atât pentru JavaScript simplu, cât și pentru React și altele, care fac această comunicare mai ușoară.
+MCP Apps permite unui server să ofere o interfață împreună cu datele sale. O gazdă poate
+afișa interfața într-un iframe și îi poate transmite mesajele către server.
+Bibliotecile pentru JavaScript și React ajută la gestionarea acestei comunicări.
 
 ## Puncte cheie
 
 Iată ce ai învățat:
 
-- Aplicațiile MCP sunt un nou standard care poate fi util când vrei să transmiți atât date cât și caracteristici UI.
-- Acest tip de aplicații rulează într-un IFrame din motive de securitate.
+- MCP Apps este un nou standard care poate fi util atunci când vrei să livrezi atât date, cât și funcții de interfață.
+- Gazdele pot izola interfețele aplicațiilor într-un iframe. Izolarea singură nu
+  înlocuiește examinarea aplicației, a permisiunilor acesteia și a controalelor de securitate ale gazdei.
+
+## Verifică-ți înțelegerea
+
+Simpla plasare a unei aplicații într-un iframe o face sigură și demnă de încredere? Nu. Examinați
+și aplicația, permisiunile, gestionarea mesajelor și controalele de securitate ale gazdei.
 
 ## Ce urmează
 
-- [Capitolul 4](../../04-PracticalImplementation/README.md)
+Reveniți la [parcursul de învățare](../README.md#your-learning-path).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Declinare de responsabilitate**:
-Acest document a fost tradus utilizând serviciul automat de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). Deși ne străduim pentru acuratețe, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă trebuie considerat sursa autoritară. Pentru informații critice, se recomandă traducerea profesională realizată de un specialist uman. Nu ne asumăm răspunderea pentru eventualele neînțelegeri sau interpretări greșite rezultate din utilizarea acestei traduceri.
+**Declinare a responsabilității**:
+Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). În timp ce ne străduim pentru acuratețe, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă trebuie considerat sursa autorizată. Pentru informații critice, se recomandă traducerea profesională realizată de un om. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite care decurg din utilizarea acestei traduceri.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

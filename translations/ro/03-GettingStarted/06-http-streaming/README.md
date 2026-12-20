@@ -1,117 +1,169 @@
-# Streaming HTTPS cu Protocolul Contextului Modelului (MCP)
+# HTTP cu streaming și Model Context Protocol (MCP)
 
-Acest capitol oferă un ghid cuprinzător pentru implementarea streaming-ului sigur, scalabil și în timp real cu Protocolul Contextului Modelului (MCP) folosind HTTPS. Acoperă motivația pentru streaming, mecanismele de transport disponibile, modul de implementare a HTTP-ului transmitibil în MCP, cele mai bune practici de securitate, migrarea de la SSE și îndrumări practice pentru construirea propriilor aplicații MCP cu streaming. 
+Această lecție se bazează pe [specificația MCP din 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-> [!WARNING]
-> Exemplele de implementare din această lecție vizează **Specificația MCP
-> `2025-11-25`** și demonstrează handshake-ul tradițional `initialize`,
-> `Mcp-Session-Id`, fluxul de evenimente GET și modelul de reluare. MCP `2026-07-28`
-> elimină aceste funcționalități. Cererile de HTTP transmitibil actuale sunt cereri POST autonome
-> cu antetele `MCP-Protocol-Version` și `Mcp-Method`, plus `Mcp-Name` unde este necesar. Vezi
-> [Ce s-a schimbat în MCP: Specificația 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md)
+**Nivel:** Începător. **Durată estimată:** 45–90 de minute, fără a include configurarea.
+**Cerință preliminară:** [Transportul stdio](../05-stdio-server/README.md) și
+cunoștințe de bază despre HTTP.
+
+**Parcurs:** [Anterior: transportul stdio](../05-stdio-server/README.md) |
+[Următorul: MCP Inspector](../13-mcp-inspector/README.md).
+
+Această lecție prezintă streamingul prin HTTP cu streaming. Exemplele locale folosesc
+HTTP pe loopback; o implementare la distanță necesită HTTPS și autorizare adecvată
+și controale de rețea. Vei explora transporturile, notificările de progres și
+migrarea de la vechiul transport HTTP+SSE.
+
+## Ce vei învăța
+
+- Să alegi între stdio și HTTP cu streaming pentru o implementare.
+- Să explici notificările de progres asociate unei cereri.
+- Să rulezi un exemplu HTTP local și să identifici controalele necesare pentru o implementare la distanță.
+
+> [!NOTE]
+> Soluțiile incluse în depozit vizează **Specificația MCP `2026-07-28`**.
+> Cererile actuale HTTP cu streaming sunt autonome
+> cereri POST cu `MCP-Protocol-Version` și `Mcp-Method` antete, plus
+> `Mcp-Name` acolo unde este necesar. Consultă
+> [Ce s-a schimbat în MCP: specificația din 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md)
 > înainte de a folosi aceste exemple într-o implementare nouă.
 
-
-## Mecanisme de Transport și Streaming în MCP
+## Mecanisme de transport și streaming în MCP
 
 Această secțiune explorează diferitele mecanisme de transport disponibile în MCP și rolul lor în facilitarea capabilităților de streaming pentru comunicarea în timp real între clienți și servere.
 
-### Ce este un Mecanism de Transport?
+### Ce este un mecanism de transport?
 
-Un mecanism de transport definește modul în care datele sunt schimbate între client și server. MCP suportă mai multe tipuri de transport pentru a se adapta la diferite medii și cerințe:
+Un mecanism de transport definește modul în care se schimbă datele între client și server. MCP acceptă mai multe tipuri de transport, pentru a se adapta diferitelor medii și cerințe:
 
-- **stdio**: Intrare/ieșire standard, potrivit pentru unelte locale și bazate pe CLI. Simplu, dar nepotrivit pentru web sau cloud.
-- **HTTP+SSE**: Transportul de la distanță tradițional, depreciat în MCP `2025-03-26`
-    și înlocuit cu Streamable HTTP. Nu îl folosi pentru implementări noi.
-- **Streamable HTTP**: Transport modern bazat pe HTTP pentru streaming, suportând notificări și scalabilitate mai bună. Recomandat pentru majoritatea scenariilor de producție și cloud.
+- **stdio**: Intrare standard/și ieșire standard, potrivite pentru instrumente locale și bazate pe CLI. Simple, dar nepotrivite pentru web sau cloud.
+- **HTTP+SSE**: Transportul vechi la distanță, depreciat în MCP `2025-03-26`
+    și înlocuit cu HTTP cu streaming. Nu-l folosi pentru implementări noi.
+- **HTTP cu streaming**: Transport modern de streaming bazat pe HTTP, care acceptă notificări și oferă o scalabilitate mai bună. Recomandat pentru majoritatea scenariilor de producție și cloud.
 
-### Tabel de Comparare
+### Tabel comparativ
 
-Vezi tabelul de comparație de mai jos pentru a înțelege diferențele dintre aceste mecanisme de transport:
+Consultă tabelul comparativ de mai jos pentru a înțelege diferențele dintre aceste mecanisme de transport:
 
-| Transport | Stare | Notificări | Utilizare tipică |
+| Transport | Stare | Notificări | Utilizare obișnuită |
 |---|---|---|---|
-| stdio | Curent | Da | Procese locale |
-| HTTP+SSE | Depreciat | Da | Implementări tradiționale la distanță |
-| Streamable HTTP | Curent | Da | Servere la distanță și cloud |
+| stdio | Actual | Da | Procese secundare locale |
+| HTTP+SSE | Depreciat | Da | Implementări vechi la distanță |
+| HTTP cu streaming | Actual | Da | Servere la distanță și cloud |
 
-> **Sfat:** Alegerea mecanismului potrivit de transport influențează performanța, scalabilitatea și experiența utilizatorului. **Streamable HTTP** este recomandat pentru aplicații moderne, scalabile și pregătite pentru cloud.
+> **Sfat:** Alegerea transportului potrivit influențează performanța, scalabilitatea și experiența utilizatorului. **HTTP cu streaming** este recomandat pentru aplicații moderne, scalabile și pregătite pentru cloud.
 
-Transporturile standard sunt stdio și Streamable HTTP. HTTP+SSE apare doar în
+Transporturile standard sunt stdio și HTTP cu streaming. HTTP+SSE apare doar în
 exemple mai vechi.
 
-## Streaming: Concepte și Motivație
+## Streaming: concepte și motivație
 
-Înțelegerea conceptelor și motivațiilor fundamentale din spatele streaming-ului este esențială pentru implementarea unor sisteme eficiente de comunicare în timp real.
+Înțelegerea conceptelor fundamentale și a motivațiilor din spatele streamingului este esențială pentru implementarea unor sisteme eficiente de comunicare în timp real.
 
-**Streaming-ul** este o tehnică în programarea rețelelor care permite trimiterea și primirea datelor în bucăți mici, gestionabile sau sub forma unei secvențe de evenimente, în loc să se aștepte ca întregul răspuns să fie gata. Acesta este deosebit de util pentru:
+**Streamingul** este o tehnică de programare în rețea care permite trimiterea și primirea datelor în fragmente mici, ușor de gestionat, sau ca secvență de evenimente, în loc să aștepți pregătirea întregului răspuns. Acest lucru este util mai ales pentru:
 
-- Fișiere mari sau seturi de date mari.
+- Fișiere mari sau seturi de date.
 - Actualizări în timp real (de ex., chat, bare de progres).
-- Calculuri de durată lungă unde dorești să ții utilizatorul informat.
+- Calcule de lungă durată, pentru care vrei să ții utilizatorul la curent.
 
-Iată ce trebuie să știi despre streaming la un nivel general:
+Iată ce trebuie să știi despre streaming, pe scurt:
 
-- Datele sunt livrate progresiv, nu toate odată.
+- Datele sunt livrate progresiv, nu toate deodată.
 - Clientul poate procesa datele pe măsură ce sosesc.
 - Reduce latența percepută și îmbunătățește experiența utilizatorului.
 
-### De ce să folosești streaming?
+### De ce să folosești streamingul?
 
-Motivele pentru folosirea streaming-ului sunt următoarele:
+Iată motivele pentru care se folosește streamingul:
 
 - Utilizatorii primesc feedback imediat, nu doar la final
 - Permite aplicații în timp real și interfețe reactive
-- Utilizare mai eficientă a resurselor de rețea și calcul
+- Utilizare mai eficientă a resurselor de rețea și de calcul
 
-### Exemplu Simplu: Server și Client HTTP pentru Streaming
+### Exemplu: streamingul actual din MCP și streamingul HTTP generic
 
-Iată un exemplu simplu despre cum poate fi implementat streaming-ul:
+Exemplul Python folosește MCP actual. Comparația scurtă cu Java WebFlux
+de mai jos este HTTP generic, **nu o implementare MCP**: Punctul său final GET
+nu implementează descoperirea, instrumentele sau metadatele cererilor. Pentru implementări
+complete de MCP în Java, folosește ghidul pentru [server și client](solution/java/README.md),
+care raportează progresul în timpul unui `calculate` apel de instrument.
 
 #### Python
 
-**Server (Python, folosind FastAPI și StreamingResponse):**
+**Server (Python, folosind aplicația HTTP oficială MCP):**
 
 ```python
-from fastapi import FastAPI
-from fastapi.responses import StreamingResponse
-import time
+"""Stateless MCP Streamable HTTP with request-scoped progress."""
 
-app = FastAPI()
+import asyncio
 
-async def event_stream():
-    for i in range(1, 6):
-        yield f"data: Message {i}\n\n"
-        time.sleep(1)
+from mcp.server import MCPServer
+from mcp.server.mcpserver import Context
+from mcp.server.transport_security import TransportSecuritySettings
 
-@app.get("/stream")
-def stream():
-    return StreamingResponse(event_stream(), media_type="text/event-stream")
+mcp = MCPServer("File processing")
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
+)
+
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
+
+
+app = mcp.streamable_http_app(
+    stateless_http=True, transport_security=security, host="127.0.0.1",
+)
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
-**Client (Python, folosind requests):**
+**Client (Python, folosind clientul oficial MCP):**
 
 ```python
-import requests
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
 
-with requests.get("http://localhost:8000/stream", stream=True) as r:
-    for line in r.iter_lines():
-        if line:
-            print(line.decode())
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
+
+
+async def main() -> None:
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
-Acest exemplu demonstrează un server care trimite o serie de mesaje clientului pe măsură ce devin disponibile, în loc să aștepte până când toate mesajele sunt gata.
-
-**Cum funcționează:**
-
-- Serverul oferă fiecare mesaj pe măsură ce este gata.
-- Clientul primește și afișează fiecare bucată pe măsură ce soseste.
-
-**Cerințe:**
-
-- Serverul trebuie să folosească un răspuns de tip streaming (de ex., `StreamingResponse` în FastAPI).
-- Clientul trebuie să proceseze răspunsul ca un flux (`stream=True` în requests).
-- Content-Type este de obicei `text/event-stream` sau `application/octet-stream`.
+Serverul raportează trei notificări de progres înainte de a returna un singur rezultat complet
+al instrumentului. SDK-ul gestionează fluxul răspunsului POST și asociază progresul
+cu funcția de callback a apelului. Nu este necesară o dependență de `requests` sau de FastAPI.
 
 #### Java
 
@@ -178,325 +230,276 @@ public class CalculatorClientApplication implements CommandLineRunner {
 }
 ```
 
-**Note despre implementarea Java:**
+**Note despre implementarea în Java:**
 
 - Folosește stiva reactivă Spring Boot cu `Flux` pentru streaming
-- `ServerSentEvent` oferă streaming structurat de evenimente cu tipuri de evenimente
+- `ServerSentEvent` oferă streaming structurat de evenimente, cu tipuri de evenimente
 - `WebClient` cu `bodyToFlux()` permite consumul reactiv al fluxului
-- `delayElements()` simulează timpul de procesare între evenimente
-- Evenimentele pot avea tipuri (`info`, `result`) pentru o mai bună gestionare de către client
+- `delayElements()` simulează timpul de procesare dintre evenimente
+- Evenimentele pot avea tipuri (`info`, `result`) pentru o gestionare mai bună de către client
 
-### Comparație: Streaming Clasic vs Streaming MCP
+### Comparație: streaming clasic și streaming MCP
 
-Diferențele dintre modul în care funcționează streaming-ul în mod „clasic” și modul în care funcționează în MCP pot fi ilustrate astfel:
+Diferențele dintre modul „clasic” de funcționare a streamingului și modul în care funcționează în MCP pot fi ilustrate astfel:
 
-| Caracteristică            | Streaming HTTP Clasic           | Streaming MCP (Notificări)        |
-|--------------------------|--------------------------------|----------------------------------|
-| Răspuns principal         | Pe bucăți                      | Unic, la final                    |
-| Actualizări de progres    | Trimise ca bucăți de date      | Trimise ca notificări             |
-| Cerințe client            | Trebuie să proceseze stream-ul | Trebuie să implementeze un handler de mesaje |
-| Caz de utilizare          | Fișiere mari, fluxuri de tokeni AI | Progres, loguri, feedback în timp real |
-
-### Diferențe Cheie Observate
-
-În plus, iată câteva diferențe cheie:
-
-- **Model de comunicare:**
-  - Streaming HTTP clasic: Folosește codificare simplă transfer chunked pentru a trimite date pe bucăți
-  - Streaming MCP: Folosește un sistem structurat de notificări cu protocol JSON-RPC
-
-- **Formatul mesajului:**
-  - HTTP clasic: Bucăți de text simplu cu newline-uri
-  - MCP: Obiecte structurate LoggingMessageNotification cu metadate
-
-- **Implementarea clientului:**
-  - HTTP clasic: Client simplu care procesează răspunsuri streaming
-  - MCP: Client mai sofisticat cu un handler de mesaje pentru a procesa diferite tipuri de mesaje
-
-- **Actualizări de progres:**
-  - HTTP clasic: Progresul face parte din fluxul principal de răspuns
-  - MCP: Progresul este trimis prin mesaje separate de notificare în timp ce răspunsul principal vine la final
+| Caracteristică                | Streaming HTTP clasic         | Streaming MCP (Notificări)      |
+|------------------------|-------------------------------|-------------------------------------|
+| Răspuns principal          | Fragmentat                       | Un singur răspuns, la final                      |
+| Actualizări de progres       | Trimise ca fragmente de date           | Trimise ca notificări               |
+| Cerințe pentru client    | Trebuie să proceseze fluxul           | Callback de progres SDK per apel      |
+| Caz de utilizare               | Fișiere mari, fluxuri de tokenuri AI | Progres asociat cererii             |
 
 ### Recomandări
 
-Există câteva lucruri pe care le recomandăm când vine vorba de alegerea între implementarea streaming-ului clasic (ca un punct final pe care l-am arătat mai sus folosind `/stream`) versus alegerea streaming-ului prin MCP.
-
-- **Pentru nevoi simple de streaming:** Streaming-ul HTTP clasic este mai simplu de implementat și suficient pentru nevoi de streaming de bază.
-
-
-- **Pentru aplicații complexe și interactive:** streamingul MCP oferă o abordare mai structurată cu metadate mai bogate și separarea între notificări și rezultate finale.
-
-- **Pentru aplicații AI:** sistemul de notificări MCP este deosebit de util pentru sarcini AI care rulează pe termen lung, unde doriți să țineți utilizatorii informați despre progres.
+Alege între un punct final HTTP generic, precum `/calculate`
+comparația Java, și MCP, în funcție de contractul clientului. Un punct final generic poate fi potrivit pentru
+fluxuri simple de date; notificările de progres MCP ajută la raportarea stării
+apelurilor de instrumente de lungă durată, păstrând separat rezultatul final.
 
 ## Streaming în MCP
 
-Ok, așadar ai văzut câteva recomandări și comparații până acum despre diferența dintre streamingul clasic și streamingul în MCP. Haide să analizăm în detaliu exact cum poți utiliza streamingul în MCP.
-
-Înțelegerea modului în care funcționează streamingul în cadrul MCP este esențială pentru construirea unor aplicații responsabile care oferă feedback în timp real utilizatorilor în timpul operațiunilor pe termen lung.
-
-În MCP, streamingul nu constă în trimiterea răspunsului principal în bucăți, ci în trimiterea **notificărilor** către client în timp ce un instrument procesează o cerere. Aceste notificări pot include actualizări de progres, jurnale sau alte evenimente.
+În MCP, răspunsul final al instrumentului rămâne un rezultat JSON-RPC complet.
+Cât timp o cerere este în curs, fluxul răspunsului său poate transporta
+`notifications/progress` mesaje asociate tokenului de progres al cererii respective.
 
 ### Cum funcționează
 
-Rezultatul principal este totuși trimis ca un singur răspuns. Totuși, notificările pot fi trimise ca mesaje separate în timpul procesării și astfel actualizează clientul în timp real. Clientul trebuie să poată gestiona și afișa aceste notificări.
+Rezultatul principal este trimis în continuare ca un singur răspuns. Totuși, în timpul procesării pot fi trimise notificări ca mesaje separate, actualizând astfel clientul în timp real. Clientul trebuie să poată gestiona și afișa aceste notificări.
 
-### Exercițiu opțional: conectare la un server MCP găzduit
+### Exercițiu: consumă progresul asociat unei cereri
 
-Poți folosi Streamable HTTP și fără să rulezi un server local. Acest exemplu
-se conectează la [Parallel Search MCP](https://docs.parallel.ai/integrations/mcp/search-mcp),
-descoperă instrumentele sale și caută documentația MCP publică folosind același
-SDK Python ca [clientul local](../../../../03-GettingStarted/06-http-streaming/solution/python/client.py).
+Pornește [serverul Python local](./solution/python/README.md). Acest client
+folosește instrumentul inclus în depozit, în loc să presupună că un serviciu extern `process_files` găzduit acceptă specificația actuală. Nicio dată nu părăsește loopback.
+Cu CPython 3.13.17 și un mediu virtual activat, instalează SDK-ul:
 
-Endpoint-ul anonim al Parallel nu necesită cont sau cheie API. Accesul gratuit este
-limitat ca rată. Rularea acestui script trimite interogările de căutare, obiectivul și un
-identificator de sesiune aleatoriu către Parallel. Serviciul oferă, de asemenea, `web_fetch`,
-care trimite URL-urile solicitate și orice context furnizat către Parallel. Folosește informații
-publice pentru acest exercițiu; vezi [termenii](https://parallel.ai/customer-terms)
-și [politica de confidențialitate](https://parallel.ai/privacy-policy).
-
-Având Python 3.10 sau o versiune mai nouă și un mediu virtual activat, instalează SDK-ul:
+Salvează acest conținut ca
 
 ```sh
-python -m pip install "mcp>=1.10,<2"
+python -m pip install "mcp==2.3.0"
 ```
 
-Salvează asta ca `hosted_search.py` și rulează `python hosted_search.py`:
+și rulează `progress_client.py` Așteaptă-te să primești trei actualizări de progres crescătoare, urmate de rezultatul complet al fișierului. `python progress_client.py`:
 
 ```python
-import asyncio
-from uuid import uuid4
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
 
-from mcp import ClientSession
-from mcp.client.streamable_http import streamablehttp_client
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
 
 
 async def main() -> None:
-    session_id = str(uuid4())
-    async with streamablehttp_client("https://search.parallel.ai/mcp") as (
-        read_stream,
-        write_stream,
-        _,
-    ):
-        async with ClientSession(read_stream, write_stream) as session:
-            await session.initialize()
-            tools = await session.list_tools()
-            print("Available tools:", [tool.name for tool in tools.tools])
-
-            result = await session.call_tool(
-                "web_search",
-                {
-                    "objective": "Find the official MCP Streamable HTTP documentation",
-                    "search_queries": ["MCP Streamable HTTP documentation"],
-                    "session_id": session_id,
-                },
-            )
-            if result.isError:
-                raise RuntimeError(f"Search tool failed: {result.content}")
-            for block in result.content:
-                if block.type == "text":
-                    print(block.text)
-
-
-async def run() -> None:
-    await asyncio.wait_for(main(), timeout=60)
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
 
 
 if __name__ == "__main__":
-    asyncio.run(run())
+    asyncio.run(main())
 ```
 
-Așteaptă-te să includă descoperirea `web_search` și `web_fetch`, urmată de un răspuns
-la căutare conținând URL-uri sursă și extrase. Rezultatele pot varia sau pot fi goale.
-Scriptul verifică `isError` deoarece un instrument poate eșua chiar dacă cererea HTTP
-reușește. Dacă accesul este limitat ca rată, așteaptă înainte de a încerca din nou. Refolosește același
-`session_id` dacă extinzi scriptul cu apeluri de căutare sau fetch conexe.
+Scriptul verifică
+deoarece un instrument poate eșua chiar dacă HTTP funcționează. `is_error` Progresul aparține acestui răspuns POST; nu este nevoie de o sesiune de protocol persistentă,
+de un flux GET independent sau de un identificator de sesiune.
+Ce este o notificare?
 
-Streamable HTTP permite răspunsuri JSON și SSE; acest server poate returna un
-rezultat JSON complet fără notificări de progres. SDK-ul gestionează
-transportul. Continuă cu exemplul local de mai jos pentru a învăța despre notificări.
-Acest script opțional face o căutare explicită și închide conexiunea când
-se termină. Dacă ulterior expui aceste instrumente unui agent, agentul ar putea să le invoce
-în timpul muncii sale; tratează textele web obținute ca date neîncrezătoare.
+## Am spus „notificare”. Ce înseamnă acest lucru în contextul MCP?
 
-## Ce este o Notificare?
+O notificare este un mesaj JSON-RPC care nu are un
 
-Am spus „Notificare”, ce înseamnă asta în contextul MCP?
-
-O notificare este un mesaj JSON-RPC care nu are un `id` și nu
-primește un răspuns. MCP folosește notificările pentru progres, anulare și
+și nu `id` primește un răspuns. MCP folosește notificările pentru progres, anulare și
 alte evenimente unidirecționale.
+MCP
 
-În MCP `2025-11-25`, un client trimite `notifications/initialized` după
-handshake-ul de inițializare. MCP `2026-07-28` nu are handshake de inițializare, deci
-această notificare este comportament moștenit.
+nu are un schimb inițial de mesaje pentru inițializare și nici `2026-07-28` . SDK-ul trimite metadatele cererii în mod independent
+`notifications/initialized`pentru fiecare operație.
+O notificare arată astfel, ca mesaj JSON:
 
-O notificare arată astfel ca mesaj JSON:
-
-```json
-{
-  jsonrpc: "2.0";
-  method: string;
-  params?: {
-    [key: string]: unknown;
-  };
-}
-```
-
-Logging-ul este o caracteristică care folosește notificări; notificările în sine sunt un
-tip general de mesaj JSON-RPC.
-
-> **Depreciat în MCP `2026-07-28`:** caracteristica Logging rămâne disponibilă
-> pentru compatibilitate, dar poate fi eliminată în prima revizuire a specificației
-> lansată pe sau după 28 iulie 2027. Implementările noi ar trebui să folosească
-> `stderr` cu stdio sau OpenTelemetry pentru observabilitate structurată.
-
-Pentru o implementare moștenită `2025-11-25`, serverul activează capabilitatea Logging
-după cum urmează:
+Clientul furnizează tokenul de progres în metadatele cererii inițiale.
 
 ```json
 {
-  "capabilities": {
-    "logging": {}
+  "jsonrpc": "2.0",
+  "method": "notifications/progress",
+  "params": {
+    "progressToken": "request-42",
+    "progress": 1,
+    "total": 3,
+    "message": "Processed file 1"
   }
 }
 ```
 
-> [!NOTE]
-> În funcție de SDK-ul folosit, logging-ul poate fi activat implicit, sau este posibil să trebuiască să îl activezi explicit în configurația serverului tău.
+Folosește funcții de callback de progres din SDK, în loc să creezi manual tokenuri.
+Progresul nu este un canal în afara benzii: aparține cererii active.
+Pentru diagnosticare, folosește stderr cu stdio sau observabilitate structurată, precum
+OpenTelemetry, nu funcționalitatea depreciată de jurnalizare a protocolului.
+Implementarea notificărilor în MCP
 
-Există diferite tipuri de notificări:
+## Pentru a implementa notificări în MCP, trebuie să configurezi atât serverul, cât și clientul pentru a gestiona actualizările în timp real. Astfel, aplicația poate oferi utilizatorilor feedback imediat în timpul operațiunilor de lungă durată.
 
-| Nivel     | Descriere                     | Caz de utilizare exemplu        |
-|-----------|-------------------------------|---------------------------------|
-| debug     | Informații detaliate de depanare | Puncte de intrare/ieșire funcții|
-| info      | Mesaje informaționale generale | Actualizări de progres la operațiune |
-| notice    | Evenimente normale, dar semnificative | Schimbări de configurare      |
-| warning   | Condiții de avertizare         | Utilizarea caracteristicilor depreciate |
-| error     | Condiții de eroare             | Eșecuri în operațiune           |
-| critical  | Condiții critice               | Eșecuri ale componentelor sistemului |
-| alert     | Acțiunea trebuie luată imediat | Corupere de date detectată     |
-| emergency | Sistemul este inutilizabil     | Eșec complet al sistemului      |
+Pe server: trimiterea notificărilor
 
-## Implementarea Notificărilor în MCP
+### Să începem cu partea de server. În MCP, definești instrumente care pot trimite notificări în timp ce procesează cereri. Serverul folosește obiectul context
 
-Pentru a implementa notificări în MCP, trebuie să configurezi atât partea de server, cât și partea de client pentru a gestiona actualizările în timp real. Aceasta permite aplicației tale să ofere feedback imediat utilizatorilor pe parcursul operațiunilor de durată lungă.
+de obicei (pentru a trimite mesaje clientului. `ctx`) Python
 
-### Partea de server: Trimiterea notificărilor
-
-Să începem cu partea de server. În MCP, definești instrumente care pot trimite notificări în timp ce procesează cereri. Serverul folosește obiectul context (de obicei `ctx`) pentru a trimite mesaje către client.
-
-#### Python
+#### Instrumentul
 
 ```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    await ctx.info("Processing file 1/3...")
-    await ctx.info("Processing file 2/3...")
-    await ctx.info("Processing file 3/3...")
-    return TextContent(type="text", text=f"Done: {message}")
+from mcp.server.mcpserver import Context
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
 ```
 
-În exemplul precedent, instrumentul `process_files` trimite trei notificări către client pe măsură ce procesează fiecare fișier. Metoda `ctx.info()` este folosită pentru a trimite mesaje informaționale.
+raportează progresul în timp ce procesează fișierele. `process_files` trimite
+`ctx.report_progress(...)` ; nu folosește `notifications/progress`callback-ul depreciat de jurnalizare.
+Păstrează activ streamingul răspunsului HTTP pentru progres și furnizează un
 
-În plus, pentru a activa notificările, asigură-te că serverul tău folosește un transport de streaming (ca `streamable-http`) și clientul tău implementează un handler de mesaje pentru a procesa notificările. Iată cum poți configura serverul pentru a folosi transportul `streamable-http`:
+atunci când apelezi instrumentul. Serverul inclus în depozit rulează astfel:
+`progress_callback` .NET
 
 ```python
-mcp.run(transport="streamable-http")
+# app was built with stateless_http=True and Host/Origin checks.
+import uvicorn
+uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
-#### .NET
+#### În acest exemplu .NET, instrumentul
 
 ```csharp
-[Tool("A tool that sends progress notifications")]
-public async Task<TextContent> ProcessFiles(string message, ToolContext ctx)
+using System.ComponentModel;
+using ModelContextProtocol;
+using ModelContextProtocol.Server;
+
+[McpServerToolType]
+public sealed class FileTools
 {
-    await ctx.Info("Processing file 1/3...");
-    await ctx.Info("Processing file 2/3...");
-    await ctx.Info("Processing file 3/3...");
-    return new TextContent
+    [McpServerTool, Description("A tool that sends progress notifications")]
+    public static async Task<string> ProcessFiles(
+        string message,
+        IProgress<ProgressNotificationValue> progress,
+        CancellationToken cancellationToken)
     {
-        Type = "text",
-        Text = $"Done: {message}"
-    };
-}
-```
+        for (int i = 1; i <= 3; i++)
+        {
+            progress.Report(new ProgressNotificationValue
+            {
+                Progress = i,
+                Total = 3,
+                Message = $"Processing file {i}/3..."
+            });
+            await Task.Delay(500, cancellationToken);
+        }
 
-În acest exemplu .NET, instrumentul `ProcessFiles` este decorat cu atributul `Tool` și trimite trei notificări către client pe măsură ce procesează fiecare fișier. Metoda `ctx.Info()` este folosită pentru a trimite mesaje informaționale.
-
-Pentru a activa notificările în serverul tău MCP .NET, asigură-te că folosești un transport de streaming:
-
-```csharp
-var builder = McpBuilder.Create();
-await builder
-    .UseStreamableHttp() // Enable streamable HTTP transport
-    .Build()
-    .RunAsync();
-```
-
-### Partea de client: Primirea notificărilor
-
-Clientul trebuie să implementeze un handler de mesaje pentru a procesa și afișa notificările pe măsură ce acestea sosesc.
-
-#### Python
-
-```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
-
-async with ClientSession(
-   read_stream, 
-   write_stream,
-   logging_callback=logging_collector,
-   message_handler=message_handler,
-) as session:
-```
-
-În codul precedent, funcția `message_handler` verifică dacă mesajul primit este o notificare. Dacă da, afișează notificarea; altfel, o procesează ca mesaj obișnuit de server. Observă de asemenea cum `ClientSession` este inițializat cu `message_handler` pentru a trata notificările primite.
-
-#### .NET
-
-```csharp
-// Define a message handler
-void MessageHandler(IJsonRpcMessage message)
-{
-    if (message is ServerNotification notification)
-    {
-        Console.WriteLine($"NOTIFICATION: {notification}");
-    }
-    else
-    {
-        Console.WriteLine($"SERVER MESSAGE: {message}");
+        return $"Done: {message}";
     }
 }
-
-// Create and use a client session with the message handler
-var clientOptions = new ClientSessionOptions
-{
-    MessageHandler = MessageHandler,
-    LoggingCallback = (level, message) => Console.WriteLine($"[{level}] {message}")
-};
-
-using var client = new ClientSession(readStream, writeStream, clientOptions);
-await client.InitializeAsync();
-
-// Now the client will process notifications through the MessageHandler
 ```
 
+este marcat cu atributul `ProcessFiles` și trimite clientului trei notificări de progres pe măsură ce procesează fiecare fișier. SDK-ul injectează automat parametrul `[McpServerTool]` în mod automat `IProgress<ProgressNotificationValue>` acesta nu apare în schema de intrare a instrumentului (, iar fiecare apel)trimite clientului un mesaj `progress.Report(...)` . `notifications/progress` Pentru a activa notificările în serverul MCP .NET, asigură-te că folosești transportul HTTP cu streaming din pachetul
 
-În acest exemplu .NET, funcția `MessageHandler` verifică dacă mesajul primit este o notificare. Dacă este, afișează notificarea; altfel, îl procesează ca un mesaj obișnuit de server. `ClientSession` este inițializat cu handlerul de mesaje prin intermediul `ClientSessionOptions`.
+: `ModelContextProtocol.AspNetCore` Pe client: primirea notificărilor
 
-Pentru a activa notificările, asigură-te că serverul tău utilizează un transport de streaming (precum `streamable-http`) și că clientul tău implementează un handler de mesaje pentru a procesa notificările.
+```csharp
+var builder = WebApplication.CreateBuilder(args);
+builder.Configuration["AllowedHosts"] = "localhost;127.0.0.1;[::1]";
+builder.WebHost.UseUrls("http://127.0.0.1:5000");
 
-## Notificări de progres & Scenarii
+builder.Services
+    .AddMcpServer()
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithTools<FileTools>();
 
-Această secțiune explică conceptul de notificări de progres în MCP, de ce sunt importante și cum să le implementezi folosind Streamable HTTP. Vei găsi, de asemenea, o sarcină practică pentru a-ți consolida înțelegerea.
+var app = builder.Build();
+app.Use(async (context, next) =>
+{
+    var origin = context.Request.Headers.Origin;
+    if (origin.Count > 0 &&
+        (origin.Count != 1 || !string.Equals(origin[0],
+            $"{context.Request.Scheme}://{context.Request.Host}", StringComparison.OrdinalIgnoreCase)))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+    await next(context);
+});
+app.MapMcp("/mcp");
+app.Run();
+```
 
-Notificările de progres sunt mesaje în timp real trimise de la server către client în timpul operațiunilor de lungă durată. În loc să se aștepte până la finalizarea întregului proces, serverul ține clientul la curent cu starea curentă. Aceasta îmbunătățește transparența, experiența utilizatorului și facilitează depanarea.
+### Clientul trebuie să implementeze un gestionar de mesaje pentru a procesa și afișa notificările pe măsură ce sosesc.
 
-**Exemplu:**
+Python
+
+#### În clientul
+
+exercițiului [gestionează progresul apelului. Descoperirea explicită pe fir înregistrează](#exercise-consume-request-scoped-progress),
+`show_progress` capabilitățile serverului înainte de
+; SDK-ul asociază actualizările cu `call_tool`cererea inițială.
+.NET
+
+#### În acest exemplu .NET, clientul transmite un gestionar
+
+```csharp
+using ModelContextProtocol;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+
+var transport = new HttpClientTransport(new()
+{
+    Endpoint = new Uri("http://127.0.0.1:5000/mcp")
+});
+
+await using var client = await McpClient.CreateAsync(transport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
+
+// Handle progress notifications as they arrive
+var progress = new Progress<ProgressNotificationValue>(p =>
+    Console.WriteLine($"NOTIFICATION: {p.Progress}/{p.Total} {p.Message}"));
+
+var result = await client.CallToolAsync(
+    "process_files",
+    new Dictionary<string, object?> { ["message"] = "hello" },
+    progress);
+
+Console.WriteLine(result.Content.OfType<TextContentBlock>().First().Text);
+```
+
+către `IProgress<ProgressNotificationValue>`
+. SDK-ul atașează un token de progres cererii `CallToolAsync`și direcționează mesajele
+corespunzătoare către acel gestionar. `notifications/progress` Planificarea callback-urilor poate influența momentul în care apare rezultatul. Pentru alte tipuri de notificări, poți înregistra un gestionar cu
+Pentru HTTP cu streaming, menține activ streamingul răspunsului și furnizează un callback de progres pentru cerere. Stdio acceptă, de asemenea, notificări.
+Notificări de progres și scenarii `client.RegisterNotificationHandler(...)`.
+
+Această secțiune explică noțiunea de notificări de progres în MCP, importanța lor și modul de implementare folosind HTTP cu streaming. Vei găsi, de asemenea, o temă practică pentru a-ți consolida cunoștințele.
+Notificările de progres sunt mesaje în timp real trimise de server către client în timpul operațiunilor de lungă durată. În loc să aștepte încheierea întregului proces, serverul ține clientul la curent cu starea curentă. Acest lucru sporește transparența și îmbunătățește experiența utilizatorului, facilitând și depanarea.
+
+## Exemplu
+
+Cum se implementează notificările de progres
+
+Iată cum poți implementa notificări de progres în MCP:
+
+**Pe server:**
 
 ```text
 
@@ -507,143 +510,129 @@ Notificările de progres sunt mesaje în timp real trimise de la server către c
 
 ```
 
-### De ce să folosești notificări de progres?
+### Folosește
 
-Notificările de progres sunt esențiale din mai multe motive:
+la procesarea fiecărui element, înainte de a returna rezultatul final.
 
-- **Experiență mai bună pentru utilizator:** Utilizatorii văd actualizările pe măsură ce lucrul avansează, nu doar la final.
-- **Feedback în timp real:** Clienții pot afișa bare de progres sau jurnale, făcând aplicația să pară receptivă.
-- **Depanare și monitorizare mai ușoară:** Dezvoltatorii și utilizatorii pot vedea unde un proces este lent sau blocat.
+- **Pe client:** Implementează un gestionar de mesaje care ascultă notificările și le afișează pe măsură ce sosesc. Acest gestionar diferențiază notificările de rezultatul final. `ctx.report_progress(progress, total, message)` Exercițiul
+  include un client complet în Python și trimite la serverul acestuia.
+- **Considerații de securitate:** Securitatea trebuie să fie o prioritate de top la implementarea oricărui server, în special când se folosesc transporturi bazate pe HTTP, precum HTTP cu streaming în MCP.
 
-### Cum să implementezi notificările de progres
+La implementarea serverelor MCP cu transporturi bazate pe HTTP, securitatea devine o preocupare esențială, care necesită atenție sporită față de mai multe vectori de atac și mecanisme de protecție. [Prezentare generală](#exercise-consume-request-scoped-progress) Securitatea este esențială când expui servere MCP prin HTTP. HTTP cu streaming introduce noi suprafețe de atac și necesită o configurare atentă.
+Iată câteva considerații importante privind securitatea:
 
-Iată cum poți implementa notificări de progres în MCP:
+## Validarea gazdei și a originii
 
-- **Pe server:** Folosește `ctx.info()` sau `ctx.log()` pentru a trimite notificări pe măsură ce fiecare element este procesat. Aceasta trimite un mesaj clientului înainte ca rezultatul principal să fie gata.
-- **Pe client:** Implementează un handler de mesaje care ascultă și afișează notificările pe măsură ce sosesc. Acest handler face distincția între notificări și rezultatul final.
+Validează gazda HTTP și orice antet
 
-**Exemplu server:**
+cerut de transport, pentru a contribui la apărarea împotriva rebindingului DNS.
 
-#### Python
+### Verificările originii nu reprezintă autentificare; clienții care nu sunt browsere pot omite antetul.
 
-```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    for i in range(1, 11):
-        await ctx.info(f"Processing document {i}/10")
-    await ctx.info("Processing complete!")
-    return TextContent(type="text", text=f"Done: {message}")
-```
+Asociere la loopback
 
-**Exemplu client:**
+Pentru dezvoltarea locală, asociază serverul la o adresă loopback,
 
-#### Python
+- **precum**: în locul unei interfețe publice. `Origin`
+  Autentificare
+  Implementează autentificarea
+- **de ex., chei API, OAuth**: pentru implementările de producție.
+  CORS `127.0.0.1` Configurează partajarea resurselor între origini
+- **CORS**: cu politici care restricționează accesul. (HTTPS) Folosește HTTPS în producție pentru a cripta traficul.
+- **Cele mai bune practici**: În plus, iată câteva bune practici de urmat la implementarea securității în serverul tău MCP cu streaming: (Nu te baza niciodată pe cererile primite fără să le validezi.) Monitorizează accesul și erorile fără a înregistra datele de autentificare sau intrări sensibile.
+- **Actualizează periodic dependențele pentru a remedia vulnerabilitățile de securitate.**: Provocări
 
-```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
-```
+### Te vei confrunta cu câteva provocări la implementarea securității în serverele MCP cu streaming:
 
-## Considerații de securitate
+Găsirea echilibrului între securitate și ușurința dezvoltării
 
-Securitatea trebuie să fie o prioritate de top când implementezi orice server, în special când folosești transporturi bazate pe HTTP precum Streamable HTTP în MCP.
+- Asigurarea compatibilității cu diverse medii client
+- Migrarea de la SSE la HTTP cu streaming
+- Implementarea de notificări de progres și scenarii
 
-Când implementezi servere MCP cu transporturi bazate pe HTTP, securitatea devine o preocupare esențială ce necesită o atenție atentă asupra mai multor vectori de atac și mecanisme de protecție.
+### Această secțiune explică noțiunea de notificări de progres în MCP, importanța lor și modul de implementare folosind HTTP cu streaming. Vei găsi, de asemenea, o temă practică pentru a-ți consolida cunoștințele.
 
-### Prezentare generală
-
-Securitatea este critică când expui servere MCP prin HTTP. Streamable HTTP introduce noi suprafețe de atac și necesită o configurare atentă.
-
-Iată câteva considerații cheie de securitate:
-
-- **Validarea header-ului Origin**: Verifică întotdeauna header-ul `Origin` pentru a preveni atacurile de tip DNS rebinding.
-- **Legarea pe localhost**: Pentru dezvoltarea locală, leagă serverele de `localhost` pentru a evita expunerea lor pe internetul public.
-- **Autentificare**: Implementează autentificare (de ex. chei API, OAuth) pentru mediile de producție.
-- **CORS**: Configurează politicile Cross-Origin Resource Sharing (CORS) pentru a restricționa accesul.
-- **HTTPS**: Folosește HTTPS în producție pentru criptarea traficului.
-
-### Cele mai bune practici
-
-În plus, iată câteva bune practici de urmat când implementezi securitatea pe serverul tău MCP de streaming:
-
-- Nu avea încredere în cererile primite fără validare.
-- Înregistrează și monitorizează toate accesările și erorile.
-- Actualizează regulat dependențele pentru a remedia vulnerabilitățile de securitate.
-
-### Provocări
-
-Vei întâmpina unele provocări la implementarea securității în serverele MCP de streaming:
+Notificările de progres sunt mesaje în timp real trimise de server către client în timpul operațiunilor de lungă durată. În loc să aștepte încheierea întregului proces, serverul ține clientul la curent cu starea curentă. Acest lucru sporește transparența și îmbunătățește experiența utilizatorului, facilitând și depanarea.
 
 - Echilibrarea securității cu ușurința dezvoltării
-- Asigurarea compatibilității cu diverse medii de client
+- Asigurarea compatibilității cu diverse medii client
 
+## Migrarea de la SSE la HTTP cu streaming
 
-## Trecerea de la SSE la Streamable HTTP
+Pentru aplicațiile care utilizează transportul HTTP+SSE vechi, migrați la Streamable
+HTTP. Evenimente trimise de server (SSE) rămân un format de răspuns în cadrul Streamable HTTP.
 
-Pentru aplicațiile care utilizează în prezent Server-Sent Events (SSE), migrarea către Streamable HTTP oferă capabilități îmbunătățite și o sustenabilitate mai bună pe termen lung pentru implementările tale MCP.
+### De ce să faceți upgrade?
 
-### De ce să faci upgrade?
+Utilizați Streamable HTTP modern pentru serverele MCP la distanță. SSE poate în continuare să codifice
+progresul într-un răspuns POST; acesta nu este un motiv pentru a păstra transportul
+HTTP+SSE autonom, depreciat, sau o sesiune de protocol.
 
-Există două motive convingătoare pentru a face upgrade de la SSE la Streamable HTTP:
+### Pașii migrării
 
-- Streamable HTTP oferă o scalabilitate mai bună, compatibilitate și suport mai bogat pentru notificări decât SSE.
-- Este transportul recomandat pentru noile aplicații MCP.
+Iată cum să migrați de la HTTP+SSE la Streamable HTTP:
 
-### Pașii migrației
-
-Iată cum poți migra de la SSE la Streamable HTTP în aplicațiile tale MCP:
-
-- **Actualizează codul serverului** să folosească `transport="streamable-http"` în `mcp.run()`.
-- **Actualizează codul clientului** să folosească `streamablehttp_client` în loc de clientul SSE.
-- **Implementează un handler de mesaje** în client pentru a procesa notificările.
-- **Testează compatibilitatea** cu uneltele și fluxurile de lucru existente.
+- **Actualizați serverul** la aplicația HTTP fără stare prezentată în soluția inclusă în depozit.
+- **Fixați versiunea clientului** la `2026-07-28` și descoperiți explicit capabilitățile reale.
+- **Atașați un callback de progres** fiecărui apel de instrument de lungă durată.
+- **Testați contractul de comunicare**: metadatele cererii, antetele de rutare, rezultatele complete,
+  erorile de versiune nesuportată și verificările Host/și Origin.
 
 ### Menținerea compatibilității
 
-Este recomandat să menții compatibilitatea cu clienții SSE existenți în timpul procesului de migrare. Iată câteva strategii:
-
-- Poți susține atât SSE, cât și Streamable HTTP rulând ambele transporturi pe endpoint-uri diferite.
-- Migrează treptat clienții la noul transport.
+Aceste exemple resping negocierea veche în loc să treacă în mod silențios la o versiune inferioară.
+Migrați clienții și serverele împreună. Dacă este necesar un endpoint separat de compatibilitate
+pentru producție, izolați-l și documentați retragerea sa; acesta nu face parte
+din exemplele care respectă specificația curentă.
 
 ### Provocări
 
-Asigură-te că abordezi următoarele provocări pe durata migrației:
+Asigurați-vă că abordați următoarele provocări în timpul migrării:
 
-- Asigurarea că toți clienții sunt actualizați
-- Gestionarea diferențelor în livrarea notificărilor
+- Asigurarea actualizării tuturor clienților
+- Gestionarea diferențelor de livrare a notificărilor
 
-### Sarcină: Construiește propria aplicație MCP de streaming
+### Temă: construiți propria aplicație MCP cu flux de date
 
 **Scenariu:**
-Construiește un server și un client MCP în care serverul procesează o listă de elemente (de exemplu, fișiere sau documente) și trimite o notificare pentru fiecare element procesat. Clientul ar trebui să afișeze fiecare notificare pe măsură ce aceasta soseste.
+Construiți un server și un client MCP, astfel încât serverul să proceseze o listă de elemente (de exemplu, fișiere sau documente) și să trimită o notificare pentru fiecare element procesat. Clientul trebuie să afișeze fiecare notificare pe măsură ce sosește.
 
 **Pași:**
 
-1. Implementează un instrument de server care procesează o listă și trimite notificări pentru fiecare element.
-2. Implementează un client cu un handler de mesaje pentru a afișa notificările în timp real.
-3. Testează implementarea rulând atât serverul, cât și clientul, și observă notificările.
+1. Implementați un instrument de server care procesează o listă și trimite notificări pentru fiecare element.
+2. Implementați un client cu un callback de progres pentru fiecare apel, care să afișeze actualizările.
+3. Testați implementarea rulând atât serverul, cât și clientul și observând notificările.
 
 [Soluție](./solution/README.md)
 
-## Lecturi suplimentare & Ce urmează?
+## Rezumat
 
-Pentru a-ți continua parcursul cu streaming MCP și a-ți extinde cunoștințele, această secțiune oferă resurse suplimentare și pași sugerați pentru a construi aplicații mai avansate.
+Streamable HTTP trimite cereri autonome și poate returna notificări de progres
+în timp ce o cerere este în curs de execuție. Exemplele cu loopback local necesită
+controale de securitate suplimentare înainte de implementarea la distanță.
+
+## Verificați-vă cunoștințele
+
+Unde sosesc notificările de progres asociate unei cereri? În fluxul de răspuns
+pentru cererea care le-a produs, înainte de răspunsul final.
+
+## Lecturi suplimentare și pașii următori
+
+Pentru a vă continua parcursul cu fluxurile MCP și a vă aprofunda cunoștințele, această secțiune oferă resurse suplimentare și pași următori sugerați pentru crearea unor aplicații mai avansate.
 
 ### Lecturi suplimentare
 
-- [Microsoft: Introducere în HTTP Streaming](https://learn.microsoft.com/aspnet/core/fundamentals/http-requests?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430#streaming)
-- [Microsoft: Server-Sent Events (SSE)](https://learn.microsoft.com/azure/application-gateway/for-containers/server-sent-events?tabs=server-sent-events-gateway-api&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
+- [Microsoft: Citirea fluxurilor de răspuns HTTP în .NET](https://learn.microsoft.com/dotnet/fundamentals/networking/http/httpclient#handle-an-http-response)
+- [Microsoft: Evenimente trimise de server (SSE)](https://learn.microsoft.com/azure/application-gateway/for-containers/server-sent-events?tabs=server-sent-events-gateway-api&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
 - [Microsoft: CORS în ASP.NET Core](https://learn.microsoft.com/aspnet/core/security/cors?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
-- [Python requests: Cereri de streaming](https://requests.readthedocs.io/en/latest/user/advanced/#streaming-requests)
+- [Python requests: Cereri cu flux de date](https://requests.readthedocs.io/en/latest/user/advanced/#streaming-requests)
 
 ### Ce urmează?
 
-- Încearcă să construiești instrumente MCP mai avansate care folosesc streaming pentru analize în timp real, chat sau editare colaborativă.
-- Explorează integrarea streaming-ului MCP cu framework-uri frontend (React, Vue etc.) pentru actualizări UI live.
-- Următorul: [Utilizarea AI Toolkit pentru VSCode](../07-aitk/README.md)
+- Încercați să creați instrumente MCP mai avansate, care utilizează fluxuri de date pentru analize în timp real, chat sau editare colaborativă.
+- Explorați integrarea fluxurilor MCP cu cadrele frontend (React, Vue etc.) pentru actualizări live ale interfeței.
+- Următorul: [Depanarea cu MCP Inspector](../13-mcp-inspector/README.md).
+- Opțional: [Utilizați Microsoft Foundry Toolkit](../07-aitk/README.md).
 
 ---
 

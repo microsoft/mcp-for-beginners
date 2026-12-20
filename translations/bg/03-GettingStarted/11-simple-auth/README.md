@@ -1,25 +1,44 @@
-# Прост автентикация
+# Опростено удостоверяване
 
-MCP SDK поддържат използването на OAuth 2.1, който за честно е доста обширен процес, включващ концепции като сървър за автентикация, сървър за ресурси, изпращане на данни за достъп, получаване на код, разменяне на кода за токен с право на достъп, докато най-накрая получите достъп до данните на ресурса. Ако не сте свикнали с OAuth, който е чудесно нещо за внедряване, е добре да започнете с някакво базово ниво на автентикация и да надграждате до по-добра и по-добра сигурност. Затова съществува тази глава, да ви подготви за по-сложни методи за автентикация.
+Този урок е насочен към [спецификацията на MCP от 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Автентикация, какво имаме предвид?
+**Ниво:** Средно. **Ориентировъчно време:** 60–120 минути, без времето за настройка.
+**Предварителни изисквания:** [Сигурност на MCP](../../02-Security/README.md) и работещ
+локален MCP сървър.
 
-Автентикацията е съкращение от удостоверяване и упълномощаване. Идеята е, че трябва да направим две неща:
+**Последователност:** [Предишен: Сигурност на MCP](../../02-Security/README.md) |
+[Следващ: OAuth за MCP](../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
-- **Удостоверяване**, което е процесът на разбиране дали позволяваме на човек да влезе в нашия дом, дали има право да е "тук" — тоест да има достъп до нашия сървър с ресурси, където са функциите на MCP Server.
-- **Упълномощаване**, което е процесът на определяне дали потребителят трябва да има достъп до конкретните ресурси, които иска, например тези поръчки или тези продукти, или дали е позволено да чете съдържанието, но не и да го изтрива, като друг пример.
+Този урок въвежда идентификационни данни и проверка на токени преди урока за OAuth. Сървърът за упълномощаване издава токени за достъп; MCP сървърът е
+сървър за ресурси, който ги проверява, преди да предостави достъп. Примерът с Python
+изисква външен издател. Примерите с TypeScript използват локални учебни
+идентификационни данни и не представляват цялостна реализация на OAuth.
+Този урок не е пълна реализация на OAuth.
 
-## Данни за достъп: как казваме на системата кои сме ние
+## Какво имаме предвид под удостоверяване?
 
-Повечето уеб разработчици започват да мислят във връзка с предоставяне на данни за достъп на сървъра, обикновено тайна, която казва дали им е позволено да са тук ("Удостоверяване"). Тези данни за достъп обикновено са базирана на base64 кодиран вариант на потребителско име и парола или API ключ, който уникално идентифицира конкретен потребител.
+Auth е съкращение от authentication и authorization. Трябва да направим две неща:
 
-Това включва изпращането им в заглавка, наречена "Authorization", по следния начин:
+- **Удостоверяването** установява самоличността на извикващия.
+- **Упълномощаването**, е процесът, чрез който се установява дали даден потребител трябва да има достъп до конкретните ресурси, които иска — например до тези поръчки или продукти, или дали му е разрешено да чете, но не и да изтрива съдържание.
 
-```json
-{ "Authorization": "secret123" }
+## Идентификационни данни: как казваме на системата кои сме
+
+Клиентът предоставя идентификационни данни на сървъра. Примери са парола, API
+ключ или токен за достъп. API ключът или bearer токенът не идентифицира непременно
+конкретно лице.
+
+Това включва изпращането им в заглавка, наречена „Authorization“, ето така:
+
+```http
+Authorization: Bearer secret123
 ```
 
-Това обикновено се нарича базова автентикация. Как работи цялостният поток е по следния начин:
+Това показва bearer идентификационни данни в примерна демонстрация, а не HTTP Basic удостоверяване. Basic използва различен формат на заглавката, `Authorization: Basic <base64(username:password)>`. Никога не вграждайте тайни от който и да е вид директно в реално приложение. Общият процес протича по следния начин:
+
+Потребителят иска данни от клиента. Клиентът изпраща заявката и своите
+идентификационни данни на сървъра. Сървърът или връща данни, или отговаря с
+401, когато идентификационните данни са невалидни.
 
 ```mermaid
 sequenceDiagram
@@ -27,545 +46,488 @@ sequenceDiagram
    participant Client
    participant Server
 
-   User->>Client: покажи ми данни
-   Client->>Server: покажи ми данни, ето моите удостоверения
-   Server-->>Client: 1a, познавам те, ето твоите данни
-   Server-->>Client: 1b, не те познавам, 401 
+   User->>Client: show me data
+   Client->>Server: show me data, here's my credential
+   Server-->>Client: 1a, I know you, here's your data
+   Server-->>Client: 1b, I don't know you, 401 
 ```
 
-След като разбрахме как работи от гледна точка на потока, как го внедряваме? Повечето уеб сървъри имат концепция, наречена middleware, част от кода, който се изпълнява при заявка и може да провери данните за достъп, и ако са валидни, да позволи преминаването на заявката. Ако заявката няма валидни данни за достъп, тогава получавате грешка за автентикация. Нека видим как това може да се внедри:
+Слой за удостоверяване проверява идентификационните данни, преди да се изпълни обработчикът на MCP.
+Упражнението с [Python](#-2--implement-a-middleware-for-the-server) конфигурира
+SDK да проверява токени, предоставени от издателя, и да изисква обхвата `Admin.Write` .
+То също така проверява дали заявка без идентификационни данни получава предизвикателство 401.
+Упражнението с клиента на [TypeScript](#-3--send-web-request-with-credential-via-header)
+изпраща bearer токен до локалния учебен сървър.
 
-**Python**
+Основният пример с Python изисква `mcp:read` вместо това; поискайте токен с обхвата
+изискван от работещия сървър.
 
-```python
-class AuthMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
+Сървърът отхвърля липсващи или невалидни идентификационни данни с 401. Валидни идентификационни данни
+без необходимите права може да доведат до отговор 403.
 
-        has_header = request.headers.get("Authorization")
-        if not has_header:
-            print("-> Missing Authorization header!")
-            return Response(status_code=401, content="Unauthorized")
+## Упражнение: Реализиране на удостоверяване
 
-        if not valid_token(has_header):
-            print("-> Invalid token!")
-            return Response(status_code=403, content="Forbidden")
-
-        print("Valid token, proceeding...")
-       
-        response = await call_next(request)
-        # добавете всякакви клиентски заглавки или направете промени в отговора по някакъв начин
-        return response
-
-
-starlette_app.add_middleware(CustomHeaderMiddleware)
-```
-
-Това тук имаме: 
-
-- Създадена middleware, наречена `AuthMiddleware`, където методът `dispatch` се извиква от уеб сървъра.
-- Добавена middleware към уеб сървъра:
-
-    ```python
-    starlette_app.add_middleware(AuthMiddleware)
-    ```
-
-- Написана логика за валидиране, която проверява дали заглавката Authorization е налична и дали тайният код, който се изпраща, е валиден:
-
-    ```python
-    has_header = request.headers.get("Authorization")
-    if not has_header:
-        print("-> Missing Authorization header!")
-        return Response(status_code=401, content="Unauthorized")
-
-    if not valid_token(has_header):
-        print("-> Invalid token!")
-        return Response(status_code=403, content="Forbidden")
-    ```
-
-    ако тайната е налична и валидна, допускаме заявката да премине чрез извикване на `call_next` и връщаме отговор.
-
-    ```python
-    response = await call_next(request)
-    # добавете каквито и да е потребителски заглавки или променете по някакъв начин отговора
-    return response
-    ```
-
-Как работи това: ако е направена уеб заявка към сървъра, middleware ще бъде извикан и според своята имплементация ще позволи на заявката да премине или ще върне грешка, която показва, че клиента няма право да продължи.
-
-**TypeScript**
-
-Тук създаваме middleware с популярния фреймуърк Express и прихващаме заявката преди да достигне MCP Server. Ето кода за това:
-
-```typescript
-function isValid(secret) {
-    return secret === "secret123";
-}
-
-app.use((req, res, next) => {
-    // 1. Присъства заглавка за упълномощаване?
-    if(!req.headers["Authorization"]) {
-        res.status(401).send('Unauthorized');
-    }
-    
-    let token = req.headers["Authorization"];
-
-    // 2. Проверка на валидността.
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-    }
-
-   
-    console.log('Middleware executed');
-    // 3. Предава заявката към следващата стъпка в обработката на заявката.
-    next();
-});
-```
-
-В този код:
-
-1. Проверяваме дали заглавката Authorization първоначално е налична, ако не - изпращаме грешка 401.
-2. Убедителяваме се, че данните за достъп / токенът са валидни, ако не - изпращаме грешка 403.
-3. Накрая пропускаме заявката в тръбопровода на заявките и връщаме искания ресурс.
-
-## Упражнение: Внедряване на автентикация
-
-Нека вземем нашите знания и опитаме да го внедрим. Ето плана:
+Нека приложим наученото и опитаме да го реализираме. Ето плана:
 
 Сървър
 
-- Създайте уеб сървър и MCP инстанция.
-- Внедрете middleware за сървъра.
+- Създайте уеб сървър и екземпляр на MCP.
+- Реализирайте middleware за сървъра.
 
-Клиент
+Клиент 
 
-- Изпратете уеб заявка, с данни за достъп, чрез заглавка.
+- Изпратете уеб заявка с идентификационни данни в заглавката.
 
-### -1- Създайте уеб сървър и MCP инстанция
+### -1- Създайте уеб сървър и екземпляр на MCP
 
-> [!WARNING]
-> Примерът с TypeScript по-долу цели MCP `2025-11-25`. Той проследява транспорта
-> чрез `mcp-session-id` и не е актуален за транспорта `2026-07-28`. MCP
-> `2026-07-28` премахва handshake и идентификатора на сесия в протокола; новите
-> имплементации използват самостоятелни заявки. Вижте
-> [Какво се е променило в MCP: Спецификация 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md).
+> [!NOTE]
+> Примерите с TypeScript използват модулния SDK 2.4.0 с удостоверени,
+> самостоятелни `2026-07-28` заявки. Няма начално ръкостискане
+> или идентификатор на протоколна сесия. Вижте
+> [Какво се промени в MCP: спецификацията от 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md).
 
-В първата ни стъпка трябва да създадем уеб сървър и MCP Server.
+В първата стъпка трябва да създадем екземпляр на уеб сървъра и MCP сървъра.
 
 **Python**
 
-Тук създаваме MCP сървър инстанция, стартираме starlette уеб приложение и го хостваме с uvicorn.
+Създайте MCP сървър с интерфейсите за удостоверяване на Python SDK 2.3.0
+и стартирайте неговото HTTP приложение без състояние. Следвайте инструкциите за
+[настройка на основния пример](./code/basic/python/README.md) или
+[настройка на решението](./solution/python/README.md) в отделна среда.
 
 ```python
-# създаване на MCP сървър
+"""An OAuth protected MCP resource server; tokens come from an external issuer."""
 
-app = FastMCP(
-    name="MCP Resource Server",
-    instructions="Resource Server that validates tokens via Authorization Server introspection",
-    host=settings["host"],
-    port=settings["port"],
-    debug=True
+from datetime import datetime, timezone
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+from pydantic import AnyHttpUrl
+from mcp.server import MCPServer
+from mcp.server.auth.settings import AuthSettings
+from mcp.server.transport_security import TransportSecuritySettings
+
+from util import JWTVerifier
+
+
+def create_server(issuer: str, resource: str, jwks_url: str) -> MCPServer:
+    """Configure the verifier and RFC 9728 metadata together."""
+    server = MCPServer(
+        "Protected clock",
+        token_verifier=JWTVerifier(issuer, resource, jwks_url),
+        auth=AuthSettings(
+            issuer_url=AnyHttpUrl(issuer),
+            resource_server_url=AnyHttpUrl(resource),
+            required_scopes=["Admin.Write"],
+            validate_token_resource=True,
+        ),
+    )
+
+    @server.tool()
+    def get_time() -> dict[str, str | float]:
+        """Return the current UTC time to authorized callers."""
+        now = datetime.now(timezone.utc)
+        return {"current_time": now.isoformat(), "timezone": "UTC", "timestamp": now.timestamp()}
+
+    return server
+
+
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
 )
 
-# създаване на starlette уеб приложение
-starlette_app = app.streamable_http_app()
 
-# обслужване на приложението чрез uvicorn
-async def run(starlette_app):
-    import uvicorn
-    config = uvicorn.Config(
-            starlette_app,
-            host=app.settings.host,
-            port=app.settings.port,
-            log_level=app.settings.log_level.lower(),
-        )
-    server = uvicorn.Server(config)
-    await server.serve()
-
-run(starlette_app)
+if __name__ == "__main__":
+    load_dotenv(Path(__file__).with_name(".env"))
+    mcp = create_server(os.environ["OAUTH_ISSUER"], os.environ["MCP_RESOURCE"], os.environ["OAUTH_JWKS_URL"])
+    mcp.run(
+        transport="streamable-http", host="127.0.0.1", port=8000,
+        stateless_http=True, transport_security=security,
+    )
 ```
 
-В този код:
+В този код ние:
 
-- Създаваме MCP Server.
-- Конструираме starlette уеб приложението от MCP Server, `app.streamable_http_app()`.
-- Хостираме и обслужваме уеб приложението с uvicorn чрез `server.serve()`.
+- Конфигурираме проверяващия модул, задължителния обхват и метаданните за защитения ресурс.
+- Регистрираме инструмент за часовник и стартираме сървъра на loopback адрес с проверки за Host и Origin.
 
 **TypeScript**
 
-Тук създаваме MCP Server инстанция.
+Тук създаваме екземпляр на MCP Server.
 
 ```typescript
-const server = new McpServer({
-      name: "example-server",
-      version: "1.0.0"
-    });
-
-    // ... настройване на сървърни ресурси, инструменти и подканящи съобщения ...
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { toNodeHandler } from "@modelcontextprotocol/node";
 ```
 
-Това създаване на MCP Server трябва да се случи в нашата дефиниция на POST /mcp маршрут, така че нека вземем горния код и го преместим така:
+Използваме `createMcpHandler` за създаване на нов сървър за всяка заявка. Извършете удостоверяване, преди да препратите заявката към `toNodeHandler`; не съхранявайте транспорти за сесии:
 
 ```typescript
-import express from "express";
-import { randomUUID } from "node:crypto";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js"
+import { createServer } from "node:http";
+import { timingSafeEqual } from "node:crypto";
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { localhostHostValidation, toNodeHandler } from "@modelcontextprotocol/node";
 
-const app = express();
-app.use(express.json());
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN to a random local teaching token");
+const expected = Buffer.from(`Bearer ${token}`);
+const port = Number(process.env.PORT ?? 8000);
+const allowedOrigins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
+const validHost = localhostHostValidation();
+const handler = toNodeHandler(createMcpHandler(() => {
+  const server = new McpServer({ name: "example-server", version: "1.0.0" });
+  server.registerTool("get-current-time", { description: "Get the current UTC time" }, async () => ({
+    content: [{ type: "text", text: new Date().toISOString() }],
+  }));
+  return server;
+}, { legacy: "reject" }), { onerror: console.error });
 
-// Карта за съхранение на транспорти по ID на сесията
-const transports: { [sessionId: string]: StreamableHTTPServerTransport } = {};
-
-// Обработка на POST заявки за комуникация клиент-сървър
-app.post('/mcp', async (req, res) => {
-  // Проверка за съществуващо ID на сесията
-  const sessionId = req.headers['mcp-session-id'] as string | undefined;
-  let transport: StreamableHTTPServerTransport;
-
-  if (sessionId && transports[sessionId]) {
-    // Повторно използване на съществуващ транспорт
-    transport = transports[sessionId];
-  } else if (!sessionId && isInitializeRequest(req.body)) {
-    // Нова инициализационна заявка
-    transport = new StreamableHTTPServerTransport({
-      sessionIdGenerator: () => randomUUID(),
-      onsessioninitialized: (sessionId) => {
-        // Съхранение на транспорта по ID на сесията
-        transports[sessionId] = transport;
-      },
-      // Защитата против DNS повторно свързване е изключена по подразбиране за съвместимост назад. Ако стартирате този сървър
-      // локално, уверете се, че сте задали:
-      // enableDnsRebindingProtection: true,
-      // allowedHosts: ['127.0.0.1'],
-    });
-
-    // Изчистване на транспорта при затваряне
-    transport.onclose = () => {
-      if (transport.sessionId) {
-        delete transports[transport.sessionId];
-      }
-    };
-    const server = new McpServer({
-      name: "example-server",
-      version: "1.0.0"
-    });
-
-    // ... настройване на сървърни ресурси, инструменти и подсказки ...
-
-    // Свързване към MCP сървъра
-    await server.connect(transport);
-  } else {
-    // Невалидна заявка
-    res.status(400).json({
-      jsonrpc: '2.0',
-      error: {
-        code: -32000,
-        message: 'Bad Request: No valid session ID provided',
-      },
-      id: null,
-    });
+createServer(async (req, res) => {
+  if (!validHost(req, res)) return;
+  if (req.headers.origin && !allowedOrigins.has(req.headers.origin)) {
+    res.writeHead(403).end("Forbidden origin");
     return;
   }
-
-  // Обработка на заявката
-  await transport.handleRequest(req, res, req.body);
-});
-
-// Повторно използваем обработчик за GET и DELETE заявки
-const handleSessionRequest = async (req: express.Request, res: express.Response) => {
-  const sessionId = req.headers['mcp-session-id'] as string | undefined;
-  if (!sessionId || !transports[sessionId]) {
-    res.status(400).send('Invalid or missing session ID');
+  const supplied = Buffer.from(req.headers.authorization ?? "");
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+    res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-mcp-lesson"' }).end("Unauthorized");
     return;
   }
-  
-  const transport = transports[sessionId];
-  await transport.handleRequest(req, res);
-};
-
-// Обработка на GET заявки за уведомления от сървъра към клиента чрез SSE
-app.get('/mcp', handleSessionRequest);
-
-// Обработка на DELETE заявки за прекратяване на сесията
-app.delete('/mcp', handleSessionRequest);
-
-app.listen(3000);
+  if (req.url !== "/mcp") { res.writeHead(404).end("Not found"); return; }
+  await handler(req, res);
+}).listen(port, "127.0.0.1", () => console.error(`MCP listening on http://127.0.0.1:${port}/mcp`));
 ```
 
-Сега виждате как създаването на MCP Server беше преместено вътре в `app.post("/mcp")`.
+Обработчикът обслужва съвременен HTTP режим за всяка заявка. Той не инициализира сесии и не отваря самостоятелни GET потоци.
 
-Нека преминем към следващата стъпка - създаване на middleware, за да валидираме входящите данни за достъп.
+След това проверете входящите идентификационни данни, преди да обработвате MCP заявките.
 
-### -2- Внедрете middleware за сървъра
+### -2- Реализирайте middleware за сървъра
 
-Стигаме до middleware частта. Тук ще създадем middleware, който търси данни за достъп в заглавката `Authorization` и ги валидира. Ако са приемливи, заявката ще продължи да изпълнява необходимото (например изброяване на инструменти, четене на ресурс или каквато и да е функционалност на MCP, която клиентът е поискал).
+Слоят за удостоверяване проверява заглавката `Authorization` преди заявката
+да може да изброява инструменти, да чете ресурс или да извиква друга функция на MCP. Python SDK
+предоставя този слой; примерът с TypeScript извършва собствена локална проверка на токена.
 
 **Python**
 
-За да създадем middleware, трябва да създадем клас, който наследява от `BaseHTTPMiddleware`. Има два интересни елемента:
-
-- Заявката `request`, от която четем заглавната информация.
-- `call_next` - callback функцията, която трябва да извикаме, ако клиентът е донесъл валидни данни за достъп.
-
-Първо трябва да обработим случая, в който липсва заглавката `Authorization`:
+SDK предоставя слоя за удостоверяване. Докато сървърът работи, проверете
+заявка, в която липсва заглавката `Authorization` :
 
 ```python
-has_header = request.headers.get("Authorization")
+import httpx2
 
-# няма наличен хедър, връщаме грешка 401, в противен случай продължаваме.
-if not has_header:
-    print("-> Missing Authorization header!")
-    return Response(status_code=401, content="Unauthorized")
+response = httpx2.post(
+    "http://127.0.0.1:8000/mcp",
+    headers={
+        "Accept": "application/json, text/event-stream",
+        "MCP-Protocol-Version": "2026-07-28",
+        "Mcp-Method": "server/discover",
+    },
+    json={
+        "jsonrpc": "2.0", "id": 1, "method": "server/discover",
+        "params": {"_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {},
+        }},
+    },
+)
+assert response.status_code == 401
+assert "resource_metadata=" in response.headers["WWW-Authenticate"]
 ```
 
-Тук изпращаме съобщение за 401 unauthorized, защото клиентът не премина автентикацията.
+Тук изпращаме съобщение 401 Unauthorized, защото удостоверяването на клиента е неуспешно.
 
-След това, ако са подадени данни за достъп, трябва да проверим тяхната валидност по следния начин:
+Невалидните идентификационни данни също трябва да върнат 401 Unauthorized. Валидни идентификационни данни
+без необходимите права могат да получат 403 Forbidden. Конфигурирайте проверяващия модул на SDK:
 
 ```python
- if not valid_token(has_header):
-    print("-> Invalid token!")
-    return Response(status_code=403, content="Forbidden")
+import os
+from pydantic import AnyHttpUrl
+from mcp.server import MCPServer
+from mcp.server.auth.settings import AuthSettings
+# Use the verifier in solution/python/util.py, not a fixed-token lookup.
+from util import JWTVerifier
+
+issuer = os.environ["OAUTH_ISSUER"]
+resource = os.environ["MCP_RESOURCE"]
+server = MCPServer(
+    "Protected clock",
+    token_verifier=JWTVerifier(issuer, resource, os.environ["OAUTH_JWKS_URL"]),
+    auth=AuthSettings(
+        issuer_url=AnyHttpUrl(issuer), resource_server_url=AnyHttpUrl(resource),
+        required_scopes=["Admin.Write"], validate_token_resource=True,
+    ),
+)
 ```
 
-Забележете, че изпращаме съобщение 403 forbidden по-горе. Ето пълна имплементация на middleware, която изпълнява всичко описано:
+Реализацията `JWTVerifier` в решението проверява издателя,
+аудиторията, подписа, срока на валидност и задължителните твърдения чрез JWKS на издателя
+(JSON Web Key Set):
 
 ```python
-class AuthMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
+"""Verify access tokens with the configured authorization server's JWKS."""
 
-        has_header = request.headers.get("Authorization")
-        if not has_header:
-            print("-> Missing Authorization header!")
-            return Response(status_code=401, content="Unauthorized")
+import asyncio
+import logging
+from urllib.parse import urlparse
 
-        if not valid_token(has_header):
-            print("-> Invalid token!")
-            return Response(status_code=403, content="Forbidden")
+import jwt
+from jwt import PyJWKClient
+from jwt.exceptions import InvalidTokenError, PyJWKClientError
+from mcp.server.auth.provider import AccessToken, TokenVerifier
 
-        print("Valid token, proceeding...")
-        print(f"-> Received {request.method} {request.url}")
-        response = await call_next(request)
-        response.headers['Custom'] = 'Example'
-        return response
+logger = logging.getLogger(__name__)
 
+
+class JWTVerifier(TokenVerifier):
+    """An SDK TokenVerifier using RS256, issuer, audience, expiry and scopes."""
+
+    def __init__(self, issuer: str, resource: str, jwks_url: str) -> None:
+        parsed = urlparse(jwks_url)
+        if parsed.scheme != "https" and not (
+            parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost"}
+        ):
+            raise ValueError("JWKS requires HTTPS (HTTP is allowed only on loopback)")
+        self.issuer = issuer
+        self.resource = resource
+        self.keys = PyJWKClient(jwks_url, timeout=10)
+
+    async def verify_token(self, token: str) -> AccessToken | None:
+        try:
+            key = await asyncio.to_thread(self.keys.get_signing_key_from_jwt, token)
+            claims = jwt.decode(
+                token, key.key, algorithms=["RS256"],
+                issuer=self.issuer, audience=self.resource,
+                options={"require": ["iss", "aud", "exp", "iat", "sub", "client_id", "scope"]},
+            )
+            if not all(isinstance(claims[name], str) and claims[name] for name in (
+                "iss", "sub", "client_id",
+            )) or not isinstance(claims["scope"], str):
+                raise jwt.InvalidTokenError("Invalid identity or scope claims")
+            return AccessToken(
+                token=token, client_id=claims["client_id"], subject=claims["sub"],
+                scopes=claims["scope"].split(), expires_at=int(claims["exp"]),
+                resource=self.resource, claims=claims,
+            )
+        except (InvalidTokenError, PyJWKClientError, ValueError, TypeError):
+            logger.warning("Access token verification failed")
+            return None
 ```
 
-Страхотно, но какво е `valid_token` функцията? Ето я по-долу:
-
-```python
-# НЕ използвайте за продукция - усъвършенствайте го !!
-def valid_token(token: str) -> bool:
-    # премахнете префикса "Bearer "
-    if token.startswith("Bearer "):
-        token = token[7:]
-        return token == "secret-token"
-    return False
-```
-
-Това очевидно трябва да се подобри.
-
-ВАЖНО: Никога не трябва да имате такива тайни в кода. Идеално е да извлечете стойността за сравнение от база данни или от IDP (провайдър на идентичност) или още по-добре - да оставите IDP да извърши валидацията.
+Не включвайте идентификационни данни в изходния код и конфигурирайте доверения издател и
+ключовете му чрез доверена конфигурация за внедряване.
 
 **TypeScript**
 
-За да го направим с Express, трябва да извикаме метода `use`, който приема middleware функции.
-
+Посоченият по-горе HTTP сървър на Node проверява идентификационните данни, преди да препрати заявките.
 
 Трябва да:
 
-- Взаимодействаме с променливата request, за да проверим предадените идентификационни данни в свойството `Authorization`.
-- Валидираме идентификационните данни и, ако са валидни, позволяваме заявката да продължи и клиентската MCP заявка да изпълни това, което трябва (например изброяване на инструменти, четене на ресурс или всичко друго свързано с MCP).
+- Използвате променливата на заявката, за да проверите предадените идентификационни данни в `Authorization` свойството.
+- Проверите идентификационните данни и, ако са валидни, да продължите обработката на заявката, така че MCP клиентът да изпълни заявеното (например да изброи инструменти, да прочете ресурс или да извърши друга операция, свързана с MCP).
 
-Тук проверяваме дали хедърът `Authorization` е наличен и ако не е, спираме заявката:
+Първо, изисквайте учебен токен от страна на сървъра при стартиране:
 
 ```typescript
-if(!req.headers["authorization"]) {
-    res.status(401).send('Unauthorized');
-    return;
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN before starting the server");
+```
+
+След това сравнете идентификационните данни от заявката и отхвърлете липсващи или невалидни:
+
+```typescript
+const supplied = Buffer.from(req.headers.authorization ?? "");
+if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+  res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-mcp-lesson"' }).end("Unauthorized");
+  return;
 }
 ```
 
-Ако хедърът не бъде изпратен изобщо, получавате 401.
+Невалидните идентификационни данни връщат 401. Валидни идентификационни данни с недостатъчни права за дадена операция връщат 403.
 
-След това проверяваме дали идентификационните данни са валидни; ако не, отново спираме заявката, но с малко по-различно съобщение:
-
-```typescript
-if(!isValid(token)) {
-    res.status(403).send('Forbidden');
-    return;
-} 
-```
-
-Забележете как сега получавате грешка 403.
-
-Ето пълния код:
+Приета заявка се препраща към обработчика на MCP:
 
 ```typescript
-app.use((req, res, next) => {
-    console.log('Request received:', req.method, req.url, req.headers);
-    console.log('Headers:', req.headers["authorization"]);
-    if(!req.headers["authorization"]) {
-        res.status(401).send('Unauthorized');
-        return;
-    }
-    
-    let token = req.headers["authorization"];
-
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-        return;
-    }  
-
-    console.log('Middleware executed');
-    next();
-});
+// Only authenticated requests reach this adapter.
+await handler(req, res);
 ```
 
-Настроили сме уеб сървъра да приема middleware, който проверява идентификационните данни, които клиентът ни се надява да изпрати. А какво за самия клиент?
+Настроихме уеб сървъра да приема middleware, което проверява идентификационните данни, които клиентът се надяваме да ни изпраща. А какво става със самия клиент?
 
-### -3- Изпращане на уеб заявка с идентификационни данни чрез хедър
+### -3- Изпратете уеб заявка с идентификационни данни в заглавката
 
-Трябва да гарантираме, че клиентът изпраща идентификационните данни чрез хедъра. Тъй като ще използваме MCP клиент за това, трябва да разберем как се прави.
+Трябва да се уверим, че клиентът предава идентификационните данни в заглавката. Ще използваме MCP клиент, така че трябва да разберем как става това.
 
 **Python**
 
-За клиента трябва да подадем хедър с идентификационните данни, както следва:
+За клиента трябва да предадем заглавка с нашите идентификационни данни, ето така:
 
 ```python
-# НЕ закодирайте стойността на твърдо, дръжте я поне в променлива на околната среда или по-сигурно хранилище
-token = "secret-token"
+"""Use an issuer-provided token bound to this MCP resource (RFC 8707)."""
 
-async with streamablehttp_client(
-        url = f"http://localhost:{port}/mcp",
-        headers = {"Authorization": f"Bearer {token}"}
-    ) as (
-        read_stream,
-        write_stream,
-        session_callback,
-    ):
-        async with ClientSession(
-            read_stream,
-            write_stream
-        ) as session:
-            await session.initialize()
-      
-            # TODO, какво искате да се направи в клиента, напр. изброяване на инструменти, извикване на инструменти и т.н.
+import asyncio
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+import httpx2
+from mcp import Client
+from mcp.client.streamable_http import streamable_http_client
+from mcp.types import DiscoverResult
+
+
+async def main(env_file: Path | None = None) -> None:
+    load_dotenv(env_file or Path(__file__).with_name(".env"))
+    async with httpx2.AsyncClient(
+        headers={"Authorization": f"Bearer {os.environ['MCP_ACCESS_TOKEN']}"},
+        timeout=httpx2.Timeout(30, read=300),
+    ) as http:
+        transport = streamable_http_client(os.environ["MCP_RESOURCE"], http_client=http)
+        async with Client(transport, mode="2026-07-28") as client:
+            discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+            client.session.adopt(discovery)
+            result = await client.call_tool("get_time", {})
+            if result.is_error:
+                raise RuntimeError(str(result.content))
+            print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
-Забележете как попълваме свойството `headers` като ` headers = {"Authorization": f"Bearer {token}"}`.
+Обърнете внимание как задаваме `headers` свойството на HTTP клиента. В Python SDK 2.x заглавките, времевите ограничения и удостоверяването се конфигурират в `headers={"Authorization": f"Bearer {token}"}`клиента, който предавате на `httpx2.AsyncClient` . `streamable_http_client`.
 
 **TypeScript**
 
-Можем да го решим на два етапа:
+Можем да го направим в две стъпки:
 
-1. Попълваме конфигурационен обект с нашите идентификационни данни.
-2. Предаваме конфигурационния обект на транспорта.
+1. Попълнете конфигурационен обект с нашите идентификационни данни.
+2. Предайте конфигурационния обект на транспорта.
 
 ```typescript
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 
-// НЕ въвеждайте стойността директно в кода, както е показано тук. Най-малко направете я като променлива на околната среда и използвайте нещо като dotenv (в режим на разработка).
-let token = "secret123"
-
-// дефинирайте обект с опции за транспорт на клиента
-let options: StreamableHTTPClientTransportOptions = {
-  sessionId: sessionId,
-  requestInit: {
-    headers: {
-      "Authorization": "secret123"
-    }
-  }
-};
-
-// предайте обекта с опции на транспорта
-async function main() {
-   const transport = new StreamableHTTPClientTransport(
-      new URL(serverUrl),
-      options
-   );
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN to the same local teaching token as the server");
+const client = new Client({ name: "example-client", version: "1.0.0" }, {
+  versionNegotiation: { mode: { pin: "2026-07-28" } },
+});
+try {
+  await client.connect(new StreamableHTTPClientTransport(new URL("http://127.0.0.1:8000/mcp"), {
+    requestInit: { headers: { Authorization: `Bearer ${token}` } },
+  }));
+  console.log("Available tools:", (await client.listTools()).tools.map(tool => tool.name));
+  console.log("Tool result:", await client.callTool({ name: "get-current-time", arguments: {} }));
+} finally {
+  await client.close();
+}
 ```
 
-Тук по-горе виждате как създадохме обект `options` и поставихме хедърите под свойството `requestInit`.
+По-горе виждате как трябваше да създадем обект `options` и да поставим заглавките му в свойството `requestInit` .
 
-ВАЖНО: Как можем да го подобрим от тук нататък? Текущата имплементация има някои проблеми. Първо, предаването на идентификационни данни по този начин е доста рисковано, освен ако нямате поне HTTPS. Дори тогава, идентификационните данни могат да бъдат откраднати, затова ви трябва система, чрез която лесно да отнемете токена и да добавите допълнителни проверки като откъде по света идва заявката, случва ли се заявката твърде често (поведение като на бот), с две думи, има множество въпроси.
+ВАЖНО: Как можем да подобрим това? Текущата реализация има някои проблеми. Първо, предаването на идентификационни данни по този начин е доста рисковано, освен ако не използвате поне HTTPS. Дори и тогава идентификационните данни могат да бъдат откраднати, затова ви е необходима система, в която лесно можете да оттеглите токена и да добавите допълнителни проверки — например откъде по света идва заявката и дали не се изпраща твърде често (поведение, наподобяващо бот), накратко, има цял набор от съображения. 
 
-Трябва да се каже, обаче, че за много прости API-та, където не искате никой да използва вашия API без удостоверяване, това, което имаме тук, е добро начало.
+Този локален пример е отправна точка за обучение, а не готов проект за удостоверяване в
+производствена среда. След това разгледайте формата JSON Web Token (JWT) и
+допълнителните проверки, от които се нуждае система, базирана на токени.
 
-С това казано, нека опитаме да затвърдим сигурността, като използваме стандартизиран формат като JSON Web Token, известен още като JWT или "JOT" токени.
+## JSON Web Tokens (JWT)
 
-## JSON Web Token-и, JWT
+JWT съдържа твърдения и често е подписан, така че получателят да може да провери неговата
+цялост. Сам по себе си JWT не удостоверява извикващия и не гарантира сигурно
+упълномощаване:
 
-Значи се опитваме да подобрим нещата от изпращане на много прости идентификационни данни. Какви са непосредствените подобрения, които получаваме, като приемаме JWT?
+- **Проверявайте преди употреба.** Проверявайте подписа, разрешения алгоритъм, издателя,
+  аудиторията, срока на валидност и всички други твърдения, изисквани от правилата ви. Декодирането на токен
+  не е проверка за валидност.
+- **Ограничавайте достъпа.** Проверявайте обхватите или ролите за всяка операция. Твърденията не
+  прилагат автоматично разрешенията, а подписаното съдържание не е непременно
+  криптирано.
+- **Защитавайте идентификационните данни.** Използвайте HTTPS извън локалния loopback адрес, не споделяйте
+  токени и задавайте кратки срокове на валидност, съобразени с приложението.
+- **Планирайте оттеглянето.** Самостоятелният токен не осигурява автоматично
+  оттегляне или интроспекция. За тях е необходима поддръжка от системата за идентичност
+  и сървъра за ресурси.
 
-- **Подобрения в сигурността**. При basic auth изпращате потребителското име и паролата като base64-кодиран токен (или изпращате API ключ) отново и отново, което увеличава риска. При JWT изпращате потребителското име и паролата и получавате токен в замяна, който е също така времево ограничен, което означава, че ще изтече. JWT ви позволява лесно да използвате фино настроен контрол на достъп, използвайки роли, обхвати и разрешения.
-- **Безсървърност и мащабируемост**. JWT-тата са самостоятелни, съдържат цялата информация за потребителя и премахват необходимостта от съхраняване на сесии на сървъра. Токенът може да бъде валидиран локално.
-- **Взаимодействие и федерация**. JWT е централно в Open ID Connect и се използва с познати доставчици на идентичност като Entra ID, Google Identity и Auth0. Те също така позволяват използването на single sign on и много други възможности, правейки го подходящ за корпоративни приложения.
-- **Модулност и гъвкавост**. JWT-тата могат да се използват и с API Gateway както Azure API Management, NGINX и др. Поддържа случаи за удостоверяване на потребители и комуникация между сървър и услуга, включително имперсонация и делегация.
-- **Производителност и кеширане**. JWT-тата могат да се кешират след декодиране, което намалява нуждата от ново парсиране. Това помага особено при приложения с висок трафик, като подобрява пропускателната способност и намалява натоварването върху избраната инфраструктура.
-- **Разширени функции**. Те поддържат и интроспекция (проверка на валидността на сървъра) и отнемане (правене на токен невалиден).
+Доставчиците на идентичност могат да издават токени като част от потоците на OAuth и OpenID Connect.
+Това локално упражнение показва механиката на токените, а не пълен OAuth поток.
 
-С всички тези ползи, нека видим как да вдигнем нашата имплементация на следващо ниво.
+## Проучване на проверката на JWT
 
-## Превръщане на basic auth в JWT
+В обобщение, трябва да:
 
-Така, промените, които трябва да направим на високо ниво, са:
+- **Научим как да създаваме JWT токен** и да го подготвяме за изпращане от клиента към сървъра.
+- **Проверяваме JWT токен**, и при валидност да предоставяме на клиента достъп до ресурсите си.
+- **Защитено съхранение на токени**. Как съхраняваме този токен.
+- **Защита на маршрутите**. Трябва да защитим маршрутите, а в нашия случай — и маршрутите, и конкретните функции на MCP.
+- **Обмислете подновяването на токените**. В производствена система за идентичност могат да се издават и завъртат
+  токени за обновяване; това локално упражнение не реализира такъв поток.
 
-- **Научете как да конструирате JWT токен** и да го подготвите за изпращане от клиент към сървър.
-- **Валидирайте JWT токен** и ако е валиден, позволете на клиента да достъпи нашите ресурси.
-- **Сигурно съхранение на токена**. Как да съхраняваме този токен.
-- **Защитете маршрутите**. Трябва да защитим маршрутите, в нашия случай, маршрути и специфични функции на MCP.
-- **Добавете refresh токени**. Осигурете да създаваме токени с кратък живот, но и refresh токени с дълъг живот, които могат да се използват за получаване на нови токени при изтичане. Осигурете също refresh endpoint и стратегия за ротация.
+### -1- Създаване на JWT токен
 
-### -1- Конструиране на JWT токен
+Първо, JWT токенът се състои от следните части:
 
-Първо, JWT токенът има следните части:
-
-- **хедър**, алгоритъм, който се използва и тип на токена.
-- **payload**, претенции, като sub (потребителят или обектът, който токенът представлява. В сценарий на удостоверяване обикновено е userid), exp (кога изтича) и role (ролята)
+- **заглавка**, използвания алгоритъм и типа на токена.
+- **полезен товар**, твърдения, като например sub (потребителят или обектът, който токенът представлява. В сценарий за удостоверяване това обикновено е идентификаторът на потребителя), exp (моментът на изтичане на валидността му) role (ролята)
 - **подпис**, подписан със секретен или частен ключ.
 
-За това ще трябва да конструираме хедър, payload и кодиран токен.
+За тази цел трябва да създадем заглавката и полезния товар, а след това да генерираме кодиран токен.
 
 **Python**
 
 ```python
+"""JWT mechanics only: a generated RSA key is not an OAuth authorization server."""
 
+from datetime import datetime, timedelta, timezone
+
+from cryptography.hazmat.primitives.asymmetric import rsa
 import jwt
-import jwt
-from jwt.exceptions import ExpiredSignatureError, InvalidTokenError
-import datetime
 
-# Тайният ключ, използван за подписване на JWT
-secret_key = 'your-secret-key'
+ISSUER = "https://issuer.example/"
+RESOURCE = "http://127.0.0.1:8000/mcp"
 
-header = {
-    "alg": "HS256",
-    "typ": "JWT"
-}
 
-# информацията за потребителя и неговите претенции и време на изтичане
-payload = {
-    "sub": "1234567890",               # Субект (потребителско ID)
-    "name": "User Userson",                # Потребителска претенция
-    "admin": True,                     # Потребителска претенция
-    "iat": datetime.datetime.utcnow(),# Издадено на
-    "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=1)  # Изтичане
-}
+def demonstrate() -> dict[str, object]:
+    """Sign and verify a short-lived, resource-bound RS256 token locally."""
+    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    now = datetime.now(timezone.utc)
+    token = jwt.encode(
+        {
+            "iss": ISSUER, "aud": RESOURCE, "sub": "learner", "client_id": "jwt-lab",
+            "scope": "mcp:read", "iat": now, "exp": now + timedelta(minutes=5),
+        },
+        private_key, algorithm="RS256", headers={"kid": "ephemeral-lab-key"},
+    )
+    return jwt.decode(
+        token, private_key.public_key(), algorithms=["RS256"],
+        issuer=ISSUER, audience=RESOURCE,
+        options={"require": ["iss", "aud", "sub", "iat", "exp", "client_id", "scope"]},
+    )
 
-# кодирай го
-encoded_jwt = jwt.encode(payload, secret_key, algorithm="HS256", headers=header)
+
+if __name__ == "__main__":
+    print(demonstrate())
 ```
 
 В горния код ние:
 
-- Дефинирахме хедър, използвайки HS256 като алгоритъм и тип JWT.
-- Конструирахме payload, който съдържа subject или ID на потребител, потребителско име, роля, кога е издаден и кога изтича, като по този начин имплементираме времево ограничената характеристика, която споменахме по-рано.
+- Подписахме токен с RS256 и генериран частен RSA ключ.
+- Добавихме твърдения за издател, аудитория, субект, клиентски идентификатор, обхват, време на издаване и изтичане на валидността
+  и след това проверихме токена със съответния публичен ключ.
 
 **TypeScript**
 
-Тук ще имаме нужда от някои зависимости, които ще ни помогнат да конструираме JWT токена.
+Тук са ни необходими някои зависимости, които ще ни помогнат да създадем JWT токена.
+Следвайте [ръководството за решението с TypeScript](./solution/typescript/README.md) за
+настройката. Генераторът му заменя `.env.token` без да отпечатва токена или
+да променя `.env`. Не споделяйте токена и не добавяйте файла към системата за контрол на версиите.
+В POSIX системи генераторът ограничава достъпа до нови и съществуващи файлове с токени само до
+собственика преди запис. В Windows задайте сами ACL на файла;
+битовете за права на POSIX не осигуряват защита чрез ACL на Windows.
 
 Зависимости
 
@@ -575,423 +537,304 @@ npm install jsonwebtoken
 npm install --save-dev @types/jsonwebtoken
 ```
 
-Сега, когато имаме това, нека създадем хедъра, payload-а и чрез това да създадем кодиран токен.
+След като вече сме подготвили всичко, нека създадем заглавката и полезния товар, а чрез тях — кодирания токен.
 
 ```typescript
 import jwt from 'jsonwebtoken';
+import fs from 'fs';
+import path from 'path';
+import { pathToFileURL } from "node:url";
+import { config } from "dotenv";
 
-const secretKey = 'your-secret-key'; // Използвайте променливи на средата в продукция
+config();
+const secretKey = process.env.JWT_SECRET;
+if (!secretKey || Buffer.byteLength(secretKey) < 32) {
+    throw new Error("Set JWT_SECRET to at least 32 random bytes for this local lesson");
+}
 
-// Дефинирайте натоварването
-const payload = {
-  sub: '1234567890',
-  name: 'User usersson',
-  admin: true,
-  iat: Math.floor(Date.now() / 1000), // Издадено на
-  exp: Math.floor(Date.now() / 1000) + 60 * 60 // Изтича след 1 час
-};
+export function createToken() {
+    // Define the payload
+    const payload = {
+        sub: '1234567890',
+        name: 'User usersson',
+        admin: true,
+        iat: Math.floor(Date.now() / 1000), // Issued at
+        exp: Math.floor(Date.now() / 1000) + 60 * 60, // Expires in 1 hour
+        scopes: ["Admin.Write", "User.Read"]
+    };
 
-// Дефинирайте заглавната част (по избор, jsonwebtoken задава стойности по подразбиране)
-const header = {
-  alg: 'HS256',
-  typ: 'JWT'
-};
+    // Define the header (optional, jsonwebtoken sets defaults)
+    const header = {
+        alg: 'HS256',
+        typ: 'JWT'
+    };
 
-// Създайте токена
-const token = jwt.sign(payload, secretKey, {
-  algorithm: 'HS256',
-  header: header
-});
+    // Create the token
+    const token = jwt.sign(payload, secretKey, {
+        algorithm: 'HS256',
+        header: header,
+        issuer: "local-mcp-lesson",
+        audience: "http://127.0.0.1:8000/mcp"
+    });
 
-console.log('JWT:', token);
+    const fd = fs.openSync(path.join(process.cwd(), '.env.token'), 'w', 0o600);
+    try {
+        if (process.platform !== "win32") fs.fchmodSync(fd, 0o600);
+        fs.writeFileSync(fd, `token=${token}\n`);
+    } finally {
+        fs.closeSync(fd);
+    }
+    console.log('Token stored in .env.token; keep this file private.');
+}
+
+export function verifyToken(token: string): { name: string; scopes: string[] } | null {
+    try {
+        const decoded = jwt.verify(token, secretKey, {
+            algorithms: ["HS256"],
+            issuer: "local-mcp-lesson",
+            audience: "http://127.0.0.1:8000/mcp",
+        });
+        if (typeof decoded === "string" || typeof decoded.name !== "string"
+            || !Array.isArray(decoded.scopes) || !decoded.scopes.every(scope => typeof scope === "string")) {
+            console.error("Token has invalid name or scopes");
+            return null;
+        }
+        return { name: decoded.name, scopes: decoded.scopes };
+    } catch (err) {
+        console.error('Token verification failed:', err);
+        return null;
+    }
+}
+
+// if run as script, create a token
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+    createToken();
+}
 ```
 
 Този токен е:
 
 Подписан с HS256
 Валиден за 1 час
-Включва претенции като sub, name, admin, iat и exp.
+Съдържа твърдения като sub, name, admin, iat и exp.
 
-### -2- Валидиране на токен
+### -2- Проверка на токен
 
-Ще трябва също да валидираме токена, това е нещо, което трябва да правим на сървъра, за да сме сигурни, че това, което клиентът ни изпраща, е валидно. Трябва да извършим много проверки - от валидиране на структурата му до валидността му. Препоръчва се също така да добавите други проверки, за да видите дали потребителят е в системата ви и др.
+Също така трябва да проверяваме токена от страна на сървъра, за да сме сигурни, че клиентът ни изпраща валиден токен. Тук трябва да извършим много проверки — от проверка на структурата му до потвърждаване на валидността. Насърчаваме ви да добавите и други проверки, например дали потребителят съществува в системата ви и други.
 
-За да валидираме токен, трябва да го декодираме, за да можем да го прочетем, и след това да започнем да проверяваме валидността му:
+За да проверим токена, трябва да го декодираме, за да можем да го прочетем, и след това да започнем да проверяваме валидността му:
 
 **Python**
 
 ```python
-
-# Декодиране и проверка на JWT
-try:
-    decoded = jwt.decode(token, secret_key, algorithms=["HS256"])
-    print("✅ Token is valid.")
-    print("Decoded claims:")
-    for key, value in decoded.items():
-        print(f"  {key}: {value}")
-except ExpiredSignatureError:
-    print("❌ Token has expired.")
-except InvalidTokenError as e:
-    print(f"❌ Invalid token: {e}")
-
+# After defining demonstrate() from the JWT lab:
+claims = demonstrate()
+print(claims)
 ```
 
-
-В този код извикваме `jwt.decode`, използвайки токена, тайния ключ и избрания алгоритъм като входни данни. Обърнете внимание как използваме конструкция try-catch, тъй като неуспешната валидация води до генериране на грешка.
+Функцията `demonstrate` проверява подписа с публичния ключ и
+проверява конфигурираните твърдения. При неуспешна проверка се генерира изключение.
 
 **TypeScript**
 
-Тук трябва да извикаме `jwt.verify`, за да получим декодирана версия на токена, която можем да анализираме по-нататък. Ако този повик не успее, това означава, че структурата на токена е неправилна или вече не е валидна.
+Тук трябва да извикаме `jwt.verify` за да получим декодирана версия на токена, която можем да анализираме допълнително. Ако това извикване се провали, структурата на токена е неправилна или той вече не е валиден. 
 
 ```typescript
-
-try {
-  const decoded = jwt.verify(token, secretKey);
-  console.log('Decoded Payload:', decoded);
-} catch (err) {
-  console.error('Token verification failed:', err);
-}
+const claims = verifyToken(token);
+if (!claims) throw new Error("Invalid or expired token");
 ```
 
-ЗАБЕЛЕЖКА: както беше споменато по-рано, трябва да извършим допълнителни проверки, за да се уверим, че този токен сочи към потребител в нашата система и че потребителят има правата, които твърди, че притежава.
+ЗАБЕЛЕЖКА: както бе споменато по-рано, трябва да извършим допълнителни проверки, за да се уверим, че този токен сочи към потребител в системата ни и че потребителят има правата, за които претендира.
 
-След това нека разгледаме контрол на достъпа, базиран на роли, известен още като RBAC.
+След това нека разгледаме контрола на достъпа въз основа на роли, известен също като RBAC.
 
-## Добавяне на контрол на достъпа, базиран на роли
+## Добавяне на контрол на достъпа въз основа на роли
 
-Идеята е да изразим, че различните роли имат различни права. Например, предполагаме, че администраторът може да прави всичко, обикновеният потребител може да чете/записва, а гостът може само да чете. Следователно, ето някои възможни нива на разрешение:
+Идеята е да покажем, че различните роли имат различни разрешения. Например приемаме, че администраторът може да прави всичко, обикновеният потребител може да чете/и пише, а гостът може само да чете. Ето някои възможни нива на разрешения:
 
 - Admin.Write 
 - User.Read
 - Guest.Read
 
-Нека видим как можем да реализираме такъв контрол чрез междинен софтуер (middleware). Мидълуери могат да се добавят за всеки маршрут или за всички маршрути.
+Ролите и обхватите на OAuth не са едно и също: системата за идентичност може да съпоставя роли с
+обхвати, но следващите примери проверяват обхватите, без да реализират такова
+съпоставяне. Проверка на ниво крайна точка важи за всяка заявка; по-прецизно
+упълномощаване трябва да се прилага и за отделните операции.
 
 **Python**
 
-```python
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.responses import JSONResponse
-import jwt
+Конфигурацията на проверяващия модул, която използвахме [по-рано](#-2--implement-a-middleware-for-the-server)
+използва `required_scopes=["Admin.Write"]` за цялата крайна точка. Променете тази
+настройка, за да изисквате друг обхват. Това не е проверка на разрешения за всеки инструмент.
 
-# НЕ слагайте тайната директно в кода, това е само за демонстрационни цели. Четете я от сигурно място.
-SECRET_KEY = "your-secret-key" # сложете това в променлива на средата
-REQUIRED_PERMISSION = "User.Read"
-
-class JWTPermissionMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
-        auth_header = request.headers.get("Authorization")
-        if not auth_header or not auth_header.startswith("Bearer "):
-            return JSONResponse({"error": "Missing or invalid Authorization header"}, status_code=401)
-
-        token = auth_header.split(" ")[1]
-        try:
-            decoded = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
-        except jwt.ExpiredSignatureError:
-            return JSONResponse({"error": "Token expired"}, status_code=401)
-        except jwt.InvalidTokenError:
-            return JSONResponse({"error": "Invalid token"}, status_code=401)
-
-        permissions = decoded.get("permissions", [])
-        if REQUIRED_PERMISSION not in permissions:
-            return JSONResponse({"error": "Permission denied"}, status_code=403)
-
-        request.state.user = decoded
-        return await call_next(request)
-
-
-```
-
-Има няколко различни начина за добавяне на междинен софтуер, както е показано по-долу:
+Стартирайте сървъра локално с проверки за Host и Origin:
 
 ```python
+from mcp.server.transport_security import TransportSecuritySettings
 
-# Алт 1: добавяне на middleware по време на конструиране на starlette приложението
-middleware = [
-    Middleware(JWTPermissionMiddleware)
-]
-
-app = Starlette(routes=routes, middleware=middleware)
-
-# Алт 2: добавяне на middleware след като starlette приложението вече е конструирано
-starlette_app.add_middleware(JWTPermissionMiddleware)
-
-# Алт 3: добавяне на middleware за всеки маршрут
-routes = [
-    Route(
-        "/mcp",
-        endpoint=..., # обработващ функция
-        middleware=[Middleware(JWTPermissionMiddleware)]
-    )
-]
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
+)
+server.run(
+    transport="streamable-http", host="127.0.0.1", port=8000,
+    stateless_http=True, transport_security=security,
+)
 ```
 
 **TypeScript**
 
-Можем да използваме `app.use` и междинен софтуер, който ще се изпълнява за всички заявки.
+Този HTTP обработчик на Node проверява токена, преди да препрати всяка заявка.
 
 ```typescript
-app.use((req, res, next) => {
-    console.log('Request received:', req.method, req.url, req.headers);
-    console.log('Headers:', req.headers["authorization"]);
+import { createServer } from "node:http";
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { localhostHostValidation, toNodeHandler } from "@modelcontextprotocol/node";
+import { config } from "dotenv";
+import { z } from "zod";
+import { verifyToken } from "./util.js";
 
-    // 1. Проверете дали е изпратен авторизационен хедър
+config();
+const port = Number(process.env.PORT ?? 8000);
+const allowedOrigins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
+const validHost = localhostHostValidation();
+const handler = toNodeHandler(createMcpHandler(() => {
+  const server = new McpServer({ name: "authorized-files", version: "1.0.0" });
+  server.registerTool("process-files", {
+    description: "Process the explicitly supplied filenames for this request",
+    inputSchema: z.object({ files: z.array(z.enum(["sales1.csv", "sales2.csv", "sales3.csv"])) }),
+  }, async ({ files }) => ({
+    content: [{ type: "text", text: `Files processed: ${new Set(files).size}` }],
+  }));
+  return server;
+}, { legacy: "reject" }), { onerror: console.error });
 
-    if(!req.headers["authorization"]) {
-        res.status(401).send('Unauthorized');
-        return;
-    }
-    
-    let token = req.headers["authorization"];
-
-    // 2. Проверете дали токенът е валиден
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-        return;
-    }  
-
-    // 3. Проверете дали потребителят на токена съществува в нашата система
-    if(!isExistingUser(token)) {
-        res.status(403).send('Forbidden');
-        console.log("User does not exist");
-        return;
-    }
-    console.log("User exists");
-
-    // 4. Потвърдете, че токенът има правилните права
-    if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-    }
-
-    console.log("User has required scopes");
-
-    console.log('Middleware executed');
-    next();
-});
-
+createServer(async (req, res) => {
+  if (!validHost(req, res)) return;
+  if (req.headers.origin && !allowedOrigins.has(req.headers.origin)) {
+    res.writeHead(403).end("Forbidden origin"); return;
+  }
+  const authorization = req.headers.authorization;
+  const claims = authorization?.startsWith("Bearer ") ? verifyToken(authorization.slice(7)) : null;
+  if (!claims) {
+    res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-jwt-lesson"' }).end("Unauthorized"); return;
+  }
+  if (!["user1", "User usersson"].includes(claims.name) || !claims.scopes.includes("User.Read")) {
+    res.writeHead(403).end("Forbidden: unknown user or insufficient scopes"); return;
+  }
+  if (req.url !== "/mcp") { res.writeHead(404).end("Not found"); return; }
+  await handler(req, res);
+}).listen(port, "127.0.0.1", () => console.error(`MCP listening on http://127.0.0.1:${port}/mcp`));
 ```
 
-Има доста неща, които можем да оставим на нашия междинен софтуер и които нашият междинен софтуер ТРЯБВА да прави, а именно:
+Обработчикът използва `verifyToken`, след което проверява малък предварително зададен списък с потребители за обучение
+и `User.Read` обхвата. За истинско приложение са необходими надеждни данни за самоличността
+и правила за оторизация, съобразени с всяка операция.
 
-1. Проверка дали заглавката за удостоверяване е налична
-2. Проверка дали токенът е валиден – извикваме `isValid`, което е метод, който сме написали и който проверява цялостта и валидността на JWT токена.
-3. Проверка дали потребителят съществува в нашата система, това също трябва да се провери.
-
-   ```typescript
-    // потребители в базата данни
-   const users = [
-     "user1",
-     "User usersson",
-   ]
-
-   function isExistingUser(token) {
-     let decodedToken = verifyToken(token);
-
-     // ЗАДАЧА, провери дали потребителят съществува в базата данни
-     return users.includes(decodedToken?.name || "");
-   }
-   ```
-
-   По-горе създадохме много прост списък `users`, който естествено трябва да се намира в база данни.
-
-4. Освен това, трябва да проверим дали токенът има правилните разрешения.
-
-   ```typescript
-   if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-   }
-   ```
-
-   В този код от междинния софтуер проверяваме дали токенът съдържа разрешение User.Read, ако не, изпращаме грешка 403. По-долу е помощният метод `hasScopes`.
-
-   ```typescript
-   function hasScopes(scope: string, requiredScopes: string[]) {
-     let decodedToken = verifyToken(scope);
-    return requiredScopes.every(scope => decodedToken?.scopes.includes(scope));
-  }
-   ```
-
-Have a think which additional checks you should be doing, but these are the absolute minimum of checks you should be doing.
-
-Using Express as a web framework is a common choice. There are helpers library when you use JWT so you can write less code.
-
-- `express-jwt`, helper library that provides a middleware that helps decode your token.
-- `express-jwt-permissions`, this provides a middleware `guard` that helps check if a certain permission is on the token.
-
-Here's what these libraries can look like when used:
+Клиентът изпраща генерирания си JWT до локалния обработчик:
 
 ```typescript
-const express = require('express');
-const jwt = require('express-jwt');
-const guard = require('express-jwt-permissions')();
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { readGeneratedToken } from "./token-file.js";
 
-const app = express();
-const secretKey = 'your-secret-key'; // put this in env variable
-
-// Decode JWT and attach to req.user
-app.use(jwt({ secret: secretKey, algorithms: ['HS256'] }));
-
-// Check for User.Read permission
-app.use(guard.check('User.Read'));
-
-// multiple permissions
-// app.use(guard.check(['User.Read', 'Admin.Access']));
-
-app.get('/protected', (req, res) => {
-  res.json({ message: `Welcome ${req.user.name}` });
+const token = readGeneratedToken();
+const client = new Client({ name: "example-client", version: "1.0.0" }, {
+  versionNegotiation: { mode: { pin: "2026-07-28" } },
 });
-
-// Error handler
-app.use((err, req, res, next) => {
-  if (err.code === 'permission_denied') {
-    return res.status(403).send('Forbidden');
-  }
-  next(err);
-});
-
+try {
+  await client.connect(new StreamableHTTPClientTransport(new URL("http://127.0.0.1:8000/mcp"), {
+    requestInit: { headers: { Authorization: `Bearer ${token}` } },
+  }));
+  console.log("Available tools:", await client.listTools());
+  console.log("Result:", await client.callTool({
+    name: "process-files", arguments: { files: ["sales1.csv", "sales2.csv", "sales3.csv"] },
+  }));
+} finally {
+  await client.close();
+}
 ```
 
-Сега, когато видяхте как посредническият софтуер може да се използва както за удостоверяване, така и за упълномощаване, какво обаче с MCP – изменя ли начина, по който правим удостоверяването? Нека разберем в следващия раздел.
+След това проверете оторизацията за конкретен инструмент на MCP.
 
 ### -3- Добавяне на RBAC към MCP
 
-Вече видяхте как можете да добавяте RBAC чрез посреднически софтуер, но за MCP няма лесен начин да добавите RBAC за всяка функция на MCP, така че какво правим? Просто трябва да добавим код като този, който проверява дали клиентът има права да извика определен инструмент:
+Оторизацията може също да се различава според инструмента, ресурса или подканата. Този
+пример проверява обхвата на токена, а не ролята директно. Система, базирана на роли,
+би се нуждаела и от надеждно съответствие между ролите и разрешенията. Python SDK предоставя
+проверения токен за достъп в обработчика на инструмент:
 
-Имате няколко различни възможности за постигане на RBAC на ниво функция, ето някои от тях:
+```python
+from mcp.server.auth.middleware.auth_context import get_access_token
+from mcp.server.mcpserver.exceptions import ToolError
 
-- Добавяне на проверка за всеки инструмент, ресурс, подканяне, където е необходимо да се провери нивото на разрешение.
+def require_scope(required: str) -> None:
+    token = get_access_token()
+    if token is None or required not in token.scopes:
+        raise ToolError("Insufficient permission")
 
-   **python**
+@server.tool()
+def admin_status() -> str:
+    require_scope("Admin.Write")
+    return "The authenticated caller has Admin.Write."
+```
 
-   ```python
-   @tool()
-   def delete_product(id: int):
-      try:
-          check_permissions(role="Admin.Write", request)
-      catch:
-        pass # клиентът не успя да се упълномощи, повдигнете грешка за упълномощаване
-   ```
-
-   **typescript**
-
-   ```typescript
-   server.registerTool(
-    "delete-product",
-    {
-      title: Delete a product",
-      description: "Deletes a product",
-      inputSchema: { id: z.number() }
-    },
-    async ({ id }) => {
-      
-      try {
-        checkPermissions("Admin.Write", request);
-        // за вършене, изпратете id към productService и отдалечено влизане
-      } catch(Exception e) {
-        console.log("Authorization error, you're not allowed");  
-      }
-
-      return {
-        content: [{ type: "text", text: `Deletected product with id ${id}` }]
-      };
-    }
-   );
-   ```
-
-
-- Използване на усъвършенстван сървърен подход и обработващи заявки функции, за да минимизирате местата, на които правите проверката.
-
-   **Python**
-
-   ```python
-   
-   tool_permission = {
-      "create_product": ["User.Write", "Admin.Write"],
-      "delete_product": ["Admin.Write"]
-   }
-
-   def has_permission(user_permissions, required_permissions) -> bool:
-      # user_permissions: списък с разрешения, които потребителят има
-      # required_permissions: списък с разрешения, необходими за инструмента
-      return any(perm in user_permissions for perm in required_permissions)
-
-   @server.call_tool()
-   async def handle_call_tool(
-     name: str, arguments: dict[str, str] | None
-   ) -> list[types.TextContent]:
-    # Предполага се, че request.user.permissions е списък с разрешения за потребителя
-     user_permissions = request.user.permissions
-     required_permissions = tool_permission.get(name, [])
-     if not has_permission(user_permissions, required_permissions):
-        # Вдигни грешка "Нямате разрешение да използвате инструмента {name}"
-        raise Exception(f"You don't have permission to call tool {name}")
-     # продължи и извикай инструмента
-     # ...
-   ```   
-   
-
-   **TypeScript**
-
-   ```typescript
-   function hasPermission(userPermissions: string[], requiredPermissions: string[]): boolean {
-       if (!Array.isArray(userPermissions) || !Array.isArray(requiredPermissions)) return false;
-       // Върнете true ако потребителят има поне едно необходимо разрешение
-       
-       return requiredPermissions.some(perm => userPermissions.includes(perm));
-   }
-  
-   server.setRequestHandler(CallToolRequestSchema, async (request) => {
-      const { params: { name } } = request;
-  
-      let permissions = request.user.permissions;
-  
-      if (!hasPermission(permissions, toolPermissions[name])) {
-         return new Error(`You don't have permission to call ${name}`);
-      }
-  
-      // продължавайте..
-   });
-   ```
-
-   Забележка: ще трябва да осигурите вашият междинен софтуер да присвоява декодиран токен на свойството user на заявката, за да се опрости горният код.
+Обработчикът на TypeScript по-горе проверява `User.Read` за целия краен пункт; той
+не реализира оторизация за всеки отделен инструмент. Добавете проверка, специфична за заявката, преди
+да извършите операция с привилегирован достъп, вместо да разчитате само на
+проверката на крайния пункт.
 
 ### Обобщение
 
-Сега, след като обсъдихме как да добавим поддръжка за RBAC като цяло и за MCP по-специално, е време да опитате сами да приложите сигурност, за да се уверите, че сте разбрали представените концепции.
+Опитайте да приложите проверките за удостоверяване и обхват в задачите по-долу.
 
-## Задача 1: Изградете MCP сървър и MCP клиент с базова автентикация
+## Задача 1: Създайте MCP сървър и клиент, използващи идентификационни данни тип bearer
 
-Тук ще използвате наученото относно изпращане на идентификационни данни чрез заглавки.
+Тук ще приложите наученото за изпращането на идентификационни данни в заглавките.
 
 ## Решение 1
 
-[Решение 1](./code/basic/README.md)
+[Решение 1](./code/README.md)
 
-## Задача 2: Актуализирайте решението от Задача 1 с JWT
+## Задача 2: Надстройте решението от задача 1, така че да използва JWT
 
-Вземете първото решение, но този път нека го подобрим.
+Вземете първото решение, но този път нека го подобрим. 
 
-Вместо да използваме Basic Auth, нека използваме JWT.
+Заменете локалните фиксирани идентификационни данни тип bearer с упражнението за JWT.
 
 ## Решение 2
 
-[Решение 2](./solution/jwt-solution/README.md)
+[Решение 2](./solution/README.md)
 
 ## Предизвикателство
 
-Добавете RBAC за всеки инструмент, както описахме в раздела "Добавяне на RBAC към MCP".
+Добавете проверки на обхвата за всеки инструмент, подобни на тези в „Добавяне на RBAC към MCP“. За контрол на достъпа, базиран на роли,
+дефинирайте и прилагайте и надеждно съответствие между ролите и разрешенията.
 
 ## Обобщение
 
-Надявам се, че сте научили много в тази глава – от липса на сигурност до базова сигурност, до JWT и как това може да бъде добавено към MCP.
+Този урок представя удостоверяването, оторизацията, JSON уеб токените (JWT),
+и контрола на достъпа, базиран на роли (RBAC). Локалните примери са учебни инструменти,
+а не заместител на механизмите за управление на самоличността и оторизацията в производствена среда.
 
-Създадохме стабилна основа с персонализирани JWT, но с нарастване на мащаба се насочваме към модел на идентичност, основан на стандарти. Приемането на IdP като Entra или Keycloak ни позволява да прехвърлим издаването, валидирането и управлението на жизнения цикъл на токените към доверена платформа — освобождавайки ни да се съсредоточим върху логиката на приложението и потребителския опит.
+Изградихме стабилна основа със собствени JWT, но с разрастването преминаваме към модел за идентичност, базиран на стандарти. Използването на IdP като Entra или Keycloak ни позволява да поверим издаването, валидирането и управлението на жизнения цикъл на токените на надеждна платформа — и така да се съсредоточим върху логиката на приложението и потребителското изживяване.
 
-За това имаме по- [напреднала глава за Entra](../../05-AdvancedTopics/mcp-security-entra/README.md)
+За целта имаме по- [напреднала глава за Entra](../../05-AdvancedTopics/mcp-security-entra/README.md)
+
+## Проверете знанията си
+
+1. Каква е разликата между удостоверяването и оторизацията?
+2. Означава ли притежаването на токен, че извикващата страна може да използва всеки инструмент?
+
+Удостоверяването установява самоличността на извикващата страна. Оторизацията определя какво
+може да прави тази страна. Проверявайте оторизацията за всеки инструмент; сам по себе си токенът не
+дава достъп до всяка операция.
 
 ## Какво следва
 
-- Следващ: [Настройване на MCP хостове](../../../../03-GettingStarted/12-mcp-hosts/README.md)
+- Следва: [OAuth за MCP](../../05-AdvancedTopics/mcp-oauth2-demo/README.md),
+  последвано от [сигурността на Microsoft Entra](../../05-AdvancedTopics/mcp-security-entra/README.md).
+- По избор: [Настройте други MCP хостове](../12-mcp-hosts/README.md).
 
 ---
 

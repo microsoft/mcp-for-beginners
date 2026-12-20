@@ -1,184 +1,161 @@
-# MCP v praxi: Prípadové štúdie zo skutočného sveta
+# MCP v praxi: prípadové štúdie zo skutočného sveta
 
-[![MCP v praxi: Prípadové štúdie zo skutočného sveta](../../../translated_images/sk/10.3262cc80b4de5071.webp)](https://youtu.be/IxshWb2Az5w)
+[![MCP v praxi: prípadové štúdie zo skutočného sveta](../../../translated_images/sk/10.3262cc80b4de5071.webp)](https://youtu.be/IxshWb2Az5w)
 
-_(Kliknite na obrázok vyššie pre zobrazenie videa k tejto lekcii)_
+_(Kliknutím na obrázok vyššie si pozrite video k tejto lekcii)_
 
-Protokol kontextu modelu (MCP) mení spôsob, akým AI aplikácie komunikujú s dátami, nástrojmi a službami. Táto sekcia predstavuje prípadové štúdie zo skutočného sveta, ktoré demonštrujú praktické použitie MCP v rôznych podnikových scenároch.
+Model Context Protocol (MCP) mení spôsob, akým aplikácie umelej inteligencie pracujú s údajmi, nástrojmi a službami. Táto časť predstavuje prípadové štúdie zo skutočného sveta, ktoré ukazujú praktické využitie MCP v rôznych podnikových scenároch.
 
 ## Prehľad
 
-Táto sekcia ukazuje konkrétne príklady implementácií MCP a zdôrazňuje, ako organizácie využívajú tento protokol na riešenie náročných obchodných problémov. Preskúmaním týchto prípadových štúdií získate prehľad o všestrannosti, škálovateľnosti a praktických výhodách MCP v reálnych situáciách.
+Táto časť predstavuje konkrétne príklady implementácií MCP a ukazuje, ako organizácie využívajú tento protokol na riešenie zložitých obchodných problémov. Preskúmaním týchto prípadových štúdií získate prehľad o všestrannosti, škálovateľnosti a praktických prínosoch MCP v reálnych scenároch.
 
-## Kľúčové učebné ciele
+Táto lekcia sa zameriava na [špecifikáciu MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Externé servery môžu podporovať inú revíziu; pred pripojením
+si overte ich kompatibilitu. Lokálny príklad s dokumentáciou podporuje cieľovú revíziu.
 
-Preskúmaním týchto prípadových štúdií budete:
+## Odporúčaný postup pri prípadových štúdiách
 
-- Rozumieť tomu, ako možno MCP použiť na riešenie konkrétnych obchodných problémov
-- Naučiť sa o rôznych vzorcoch integrácie a architektonických prístupoch
-- Rozpoznať najlepšie praktiky pre implementáciu MCP v podnikových prostrediach
-- Získať prehľad o výzvach a riešeniach, ktoré sa vyskytli v reálnych implementáciách
-- Identifikovať príležitosti na použitie podobných vzorcov vo vlastných projektoch
+Po absolvovaní [modulu 8](../08-BestPractices/README.md)začnite
+[prípadovou štúdiou o dokumentácii](./docs-mcp/README.md): jej offline cvičenie vyžaduje Python,
+ale nie cloudové konto. Potom si vyberte prípad, ktorý vás zaujíma. Ostatné prípady
+sa zameriavajú najmä na návrh riešení; ich voliteľné živé postupy vyžadujú
+externé služby a môžu byť spoplatnené.
 
-## Predstavené prípadové štúdie
+| Prípad | Čo si precvičíte | Úroveň a čas |
+|---|---|---|
+| [Vyhľadávanie dokumentácie](./docs-mcp/README.md) | Spustite lokálneho klienta a porovnajte offline výsledky s aktuálnou dokumentáciou. | Stredne pokročilá úroveň, 45–90 minút |
+| [Cestovní agenti](./travelagentsample.md) | Sledujte požiadavku naprieč aplikáciou a nástrojmi MCP. | Stredne pokročilá úroveň, 20–40 minút |
+| [Azure DevOps a YouTube](./UpdateADOItemsFromYT.md) | Navrhnite schválenú aktualizáciu s kontrolou revízie. | Stredne pokročilá úroveň, 20–40 minút |
+| [API Management](./apimsample.md) | Sprístupnite operáciu REST ako nástroj a zvážte riadenie prístupu. | Stredne pokročilá úroveň, 20–40 minút |
+| [Publikovanie na sociálnych sieťach](./publora-social-publishing.md) | Navrhnite ochranné opatrenia pre nástroj, ktorý mení externé údaje. | Stredne pokročilá úroveň, 20–40 minút |
+| [Adresár GitHub MCP](#7-github-mcp-registry--accelerating-agentic-integration) | Predtým, než budete integrácii dôverovať, ju vyhodnoťte. | Stredne pokročilá úroveň, 20–40 minút |
 
-### 1. [Azure AI cestovné agenti – Referenčná implementácia](./travelagentsample.md)
+Odhady nezahŕňajú inštaláciu, sťahovanie, nastavenie konta ani
+prípravu cloudových prostriedkov. Tento prehľad slúži na navigáciu, nie ako ďalšia časovo ohraničená lekcia.
+Pred začatím dokončite základné cvičenia so serverom a klientom v
+[module 3](../03-GettingStarted/README.md) a zopakujte si
+[bezpečnosť](../02-Security/README.md). MCP *hostiteľ* je aplikácia, ktorá
+používa klienta MCP na komunikáciu so serverom; *nástroj* je operácia, ktorú
+server sprístupňuje. Na zopakovanie si pozrite [základné pojmy](../01-CoreConcepts/README.md) protokolu.
 
-Táto prípadová štúdia skúma komplexné referenčné riešenie spoločnosti Microsoft, ktoré demonštruje, ako postaviť viac-agentovú aplikáciu na plánovanie cestovania poháňanú AI pomocou MCP, Azure OpenAI a Azure AI Search. Projekt ukazuje:
+## Hlavné vzdelávacie ciele
 
-- Orchester viac agentov cez MCP
-- Podniková integrácia dát pomocou Azure AI Search
-- Bezpečná, škálovateľná architektúra využívajúca Azure služby
-- Rozšíriteľné nástroje s opakovane použiteľnými komponentmi MCP
-- Konverzačné používateľské rozhranie poháňané Azure OpenAI
+Preskúmaním týchto prípadových štúdií:
 
-Architektúra a detaily implementácie poskytujú cenné poznatky o budovaní komplexných viac-agentových systémov s MCP ako koordinačnou vrstvou.
+- Pochopíte, ako možno MCP použiť na riešenie konkrétnych obchodných problémov
+- Oboznámite sa s rôznymi integračnými vzormi a architektonickými prístupmi
+- Spoznáte osvedčené postupy implementácie MCP v podnikovom prostredí
+- Získate prehľad o výzvach a riešeniach, s ktorými sa stretávajú reálne implementácie
+- Rozpoznáte príležitosti na použitie podobných vzorov vo vlastných projektoch
 
-### 2. [Aktualizácia položiek Azure DevOps z údajov YouTube](./UpdateADOItemsFromYT.md)
+## Vybrané prípadové štúdie
 
-Táto prípadová štúdia ukazuje praktické použitie MCP na automatizáciu pracovných procesov. Ukazuje, ako možno nástroje MCP použiť na:
+### 1. [Azure AI Travel Agents – referenčná implementácia](./travelagentsample.md)
 
-- Extrahovanie dát z online platforiem (YouTube)
-- Aktualizáciu pracovných položiek v systémoch Azure DevOps
-- Vytváranie opakovateľných automatizačných pracovných tokov
-- Integráciu dát naprieč rôznymi systémami
+Sledujte cestovnú požiadavku cez orchestrátor aplikácie a nezávisle
+hostované nástroje MCP. Orchestrátor koordinuje agentov; MCP poskytuje
+rozhranie medzi klientom, serverom a nástrojmi.
 
-Tento príklad ukazuje, ako aj relatívne jednoduché implementácie MCP môžu priniesť významné zvýšenie efektivity automatizáciou rutinných úloh a zlepšením konzistencie dát medzi systémami.
+### 2. [Aktualizácia položiek Azure DevOps pomocou údajov z YouTube](./UpdateADOItemsFromYT.md)
 
-### 3. [Získavanie dokumentácie v reálnom čase s MCP](./docs-mcp/README.md)
+Naplánujte schválenú aktualizáciu pracovnej položky Azure DevOps na základe počtu
+zhliadnutí na YouTube. Pred každým zápisom skontrolujte zdroj, počet, časovú pečiatku a revíziu položky.
 
-Táto prípadová štúdia vás prevedie pripojením Python konzolového klienta k serveru Model Context Protocol (MCP) za účelom získavania a zaznamenávania aktuálnej, kontextovo podvedomej Microsoft dokumentácie. Naučíte sa, ako:
+### 3. [Vyhľadávanie dokumentácie v reálnom čase pomocou MCP](./docs-mcp/README.md)
 
-- Pripojiť sa k MCP serveru pomocou Python klienta a oficiálneho MCP SDK
-- Použiť streaming HTTP klientov na efektívne získavanie dát v reálnom čase
-- Volanie nástrojov dokumentácie na serveri a zaznamenávanie odpovedí priamo do konzoly
-- Integrovať aktuálnu Microsoft dokumentáciu do vášho pracovného toku bez opustenia terminálu
+Spustite klienta Python proti lokálnemu serveru s kurátorovanou dokumentáciou. Voliteľne
+porovnajte výsledok s aktuálnym vyhľadávaním v Microsoft Learn s explicitne nastavenou
+kompatibilitou so staršou verziou.
 
-Kapitola obsahuje praktické zadanie, minimálny funkčný ukážkový kód a odkazy na ďalšie zdroje pre hlbšie štúdium. Pozrite si úplný návod a kód v pripojenej kapitole, aby ste pochopili, ako MCP môže transformovať prístup k dokumentácii a produktivitu vývojárov v konzolových prostrediach.
+### 4. [Interaktívny generátor študijného plánu s MCP](./docs-mcp/README.md)
 
-### 4. [Interaktívna webová aplikácia na generovanie študijného plánu s MCP](./docs-mcp/README.md)
+V tej istej prípadovej štúdii o dokumentácii zadajte tému a trvanie a vytvorte týždenné
+časti plánu z výsledkov vyhľadávania. Výstup nie je odpoveďou vygenerovanou pomocou LLM ani
+overenou osnovou certifikácie.
 
-Táto prípadová štúdia demonštruje, ako vytvoriť interaktívnu webovú aplikáciu pomocou Chainlit a Model Context Protocol (MCP) na generovanie personalizovaných študijných plánov pre akúkoľvek tému. Používatelia môžu špecifikovať predmet (napríklad „certifikácia AI-900“) a dĺžku štúdia (napr. 8 týždňov) a aplikácia poskytne rozpis odporúčaného obsahu podľa týždňov. Chainlit umožňuje konverzačné chatové rozhranie, ktoré robí zážitok zaujímavým a adaptívnym.
+### 5. [Dokumentácia priamo v editore pomocou servera MCP vo VS Code](./docs-mcp/README.md)
 
-- Konverzačná webová aplikácia poháňaná Chainlit
-- Používateľom riadené zadania o téme a trvaní
-- Odporúčania obsahu podľa týždňov pomocou MCP
-- Odpovede v reálnom čase, adaptívne v chat rozhraní
+Tá istá prípadová štúdia o dokumentácii obsahuje voliteľný postup pre VS Code. Nakonfigurujte
+vzdialený server, požiadajte o vyhľadávanie iba na čítanie a skontrolujte jeho zdroje.
 
-Projekt ukazuje, ako je možné kombinovať konverzačné AI a MCP na vytváranie dynamických, používateľom riadených vzdelávacích nástrojov v modernom webovom prostredí.
+### 6. [Vytvorenie servera APIM MCP](./apimsample.md)
 
-### 5. [Dokumentácia v editore s MCP serverom vo VS Code](./docs-mcp/README.md)
+Vyberte operáciu API, ktorú sprístupníte ako nástroj, a zvážte riadenie prístupu.
+Voliteľný postup používa Azure API Management (APIM), ktorý môže byť spoplatnený.
 
-Táto prípadová štúdia demonštruje, ako môžete priniesť dokumentáciu Microsoft Learn priamo do prostredia VS Code pomocou MCP servera — už žiadne presúvanie sa medzi záložkami prehliadača! Uvidíte, ako:
+### 7. [GitHub MCP Registry — urýchlenie integrácie agentov](https://github.com/mcp)
 
-- Okamžite vyhľadávať a čítať dokumentáciu vo VS Code pomocou MCP panela alebo príkazovej palety
-- Odkazovať na dokumentáciu a vkladať odkazy priamo do vašich README alebo markdown súborov k kurzom
-- Používať GitHub Copilot a MCP spoločne pre plynulé, AI-poháňané pracovné postupy s dokumentáciou a kódom
-- Validovať a zlepšovať vašu dokumentáciu pomocou spätnej väzby v reálnom čase a presnosti od Microsoftu
-- Integrovať MCP s GitHub pracovnými postupmi pre kontinuálnu validáciu dokumentácie
-
-Implementácia zahŕňa:
-
-- Príklad konfigurácie `.vscode/mcp.json` pre jednoduché nastavenie
-- Prechádzky zábermi obrazovky z používania v editore
-- Tipy na kombinovanie Copilot a MCP pre maximálnu produktivitu
-
-Tento scenár je ideálny pre autorov kurzov, spisovateľov dokumentácie a vývojárov, ktorí chcú zostať sústredení vo svojom editore pri práci s dokumentáciou, Copilotom a nástrojmi validácie — všetko poháňané MCP.
-
-### 6. [Vytvorenie MCP servera pomocou APIM](./apimsample.md)
-
-Táto prípadová štúdia poskytuje krok za krokom návod, ako vytvoriť MCP server pomocou Azure API Management (APIM). Pokrýva:
-
-- Nastavenie MCP servera v Azure API Management
-- Exponovanie API operácií ako MCP nástrojov
-- Konfigurovanie pravidiel pre obmedzenie rýchlosti a zabezpečenie
-- Testovanie MCP servera pomocou Visual Studio Code a GitHub Copilot
-
-Tento príklad ilustruje, ako využiť schopnosti Azure na vytvorenie robustného MCP servera, ktorý možno použiť v rôznych aplikáciách a zlepšiť integráciu AI systémov s podnikových API.
-
-### 7. [GitHub MCP Registrácia — Zrýchlenie agentnej integrácie](https://github.com/mcp)
-
-Táto prípadová štúdia skúma, ako GitHub MCP Registrácia, spustená v septembri 2025, rieši kritickú výzvu v AI ekosystéme: roztrošené vyhľadávanie a nasadzovanie Model Context Protocol (MCP) serverov.
+Adresár GitHub MCP vám pomôže nájsť integrácie serverov.
 
 #### Prehľad
-**MCP Registrácia** rieši rastúci problém roztrúsených MCP serverov v repozitároch a registroch, čo doteraz spomaľovalo a zvyšovalo chybovosť pri integrácii. Tieto servery umožňujú AI agentom interakciu s externými systémami ako API, databázy a zdroje dokumentácie.
+Servery pripájajú aplikácie k externým nástrojom a údajom. Adresár vám môže pomôcť
+nájsť vhodné možnosti; nepotvrdzuje však ich bezpečnosť ani kompatibilitu.
 
-#### Prehlásenie problému
-Vývojári budujúci agentné pracovné toky čelili niekoľkým výzvam:
-- **Zlá vyhľadateľnosť** MCP serverov na rôznych platformách
-- **Duplicitné dotazy na nastavenie** roztrúsené vo fórach a dokumentácii
-- **Bezpečnostné riziká** z neoverených a nespoľahlivých zdrojov
-- **Nedostatok štandardizácie** v kvalite a kompatibilite serverov
+#### Vymedzenie problému
+Servery sa líšia vydavateľom, oprávneniami, kvalitou a podporovanou verziou protokolu.
+Neznámu integráciu je potrebné pred pripojením preveriť.
 
 #### Architektúra riešenia
-GitHub MCP Registrácia centralizuje overené MCP servery s kľúčovými funkciami:
-- **Inštalácia jedným kliknutím** cez VS Code pre jednoduché nastavenie
-- **Zoradenie podľa signálu nad šumom** na základe hviezdičiek, aktivity a overovania komunitou
-- **Priama integrácia** s GitHub Copilot a inými nástrojmi kompatibilnými s MCP
-- **Model otvorenej spolupráce** umožňujúci príspevky komunity aj podnikových partnerov
+Preskúmajte záznam, zdrojový kód vydavateľa a pokyny na nastavenie. Pred pripojením
+skontrolujte požadované oprávnenia a kompatibilitu s vaším klientom.
 
-#### Obchodný dopad
-Registrácia priniesla merateľné zlepšenia:
-- **Rýchlejšie uvedenie do prevádzky** pre vývojárov používajúcich nástroje ako Microsoft Learn MCP Server, ktorý streamuje oficiálnu dokumentáciu priamo agentom
-- **Zvýšenú produktivitu** cez špecializované servery ako `github-mcp-server`, umožňujúce automatizáciu GitHubu prirodzeným jazykom (vytváranie PR, znovuspustenie CI, skenovanie kódu)
-- **Silnejšiu dôveru v ekosystém** cez kurátorské zoznamy a transparentné štandardy nastavenia
+#### Potenciálne prínosy
+Záznamy môžu uľahčiť vyhľadávanie podrobností o konfigurácii. Sú východiskovým
+bodom na posúdenie, nie odporúčaním.
 
 #### Strategická hodnota
-Pre odborníkov špecializujúcich sa na správu životného cyklu agentov a reprodukovateľné pracovné toky poskytuje MCP Registrácia:
-- **Modulárne nasadzovanie agentov** so štandardizovanými komponentmi
-- **Hodnotiace pipeline registrácie** pre konzistentné testovanie a overovanie
-- **Medzi-nástrojovú interoperabilitu** umožňujúcu bezproblémovú integráciu medzi rôznymi AI platformami
+Zaznamenajte verziu a oprávnenia, ktoré ste preverili, aby iná osoba mohla
+posúdenie zopakovať.
 
-Táto prípadová štúdia ukazuje, že MCP Registrácia nie je iba adresár—je to základná platforma pre škálovateľnú integráciu modelov a nasadzovanie agentných systémov v reálnom svete.
+#### Vyskúšajte si: Posúďte záznam
 
-### 8. [Publikovanie do sociálnych sietí z agenta](./publora-social-publishing.md)
+Otvorte [adresár GitHub MCP](https://github.com/mcp), vyberte jeden záznam
+a zaznamenajte jeho vydavateľa, zdrojový repozitár, požadované oprávnenia a
+zdokumentovanú verziu protokolu. V tomto cvičení ho neinštalujte. Ak niektoré z
+týchto údajov chýbajú, označte ich ako neznáme a pred pripojením si preštudujte
+dokumentáciu vydavateľa. Záznam v adresári pomáha pri hľadaní, nie je však
+dôkazom, že server je bezpečný alebo podporuje konkrétnu revíziu protokolu.
 
-Táto prípadová štúdia prechádza **remote MCP serverom s možnosťou zápisu** — takým, ktorého nástroje vykonávajú nezvratné akcie v mene používateľa — a používa ako príklad sociálne publikovanie. Agent vytvorí návrh príspevku, človek ho schváli a server ho naplánuje na rôzne siete.
+### 8. [Publikovanie na sociálnych sieťach pomocou agenta](./publora-social-publishing.md)
 
-Zaujímavá časť sú návrhové obmedzenia, ktoré publikovanie ukladá a ktoré platia pre každý server, ktorý zapisuje skôr než iba číta:
+Táto prípadová štúdia skúma **vzdialený server MCP so schopnosťou zápisu** — teda server, ktorého nástroje
+môžu vykonávať externé akcie — na príklade publikovania na sociálnych sieťach.
+Zaoberá sa návrhom príspevku, schválením človekom a plánovaním bez potreby skutočného zverejnenia.
 
-- **Otvorené vyhľadávanie, autentifikované vykonávanie** — `tools/list` odpovedá bez prihlasovacích údajov, aby registratúry a klienti mohli introspektovať, zatiaľ čo každý `tools/call` vyžaduje token a inak vracia `401` s hlavičkou `WWW-Authenticate`
-- **Registrácia OAuth bez kroku mimo pásma** — dynamická registrácia klienta dnes, pričom Client ID Metadata Documents smerujú k špecifikácii `2026-07-28`
-- **Anotácie nástrojov** (`readOnlyHint`, `destructiveHint`, `idempotentHint`), ktoré klienti používajú na rozhodnutie, čo potvrdiť — odporúčania namiesto presadzovania, a niečo, čo teraz očakávajú adresáre konektorov pri revízii
-- **Nezameniteľné identifikátory**, takže halucinovaná hodnota hlasno zlyhá namiesto toho, aby konala podľa plausible vyzerajúcej hodnoty
-- **Idempotentné kľúče na nástrojoch vytvárajúcich príspevky**, takže opätovné spustenie runtime agenta nie je duplikátom publikácie
-- **Nástroj s no-op cieľom popísaný v schéme nástroja**, ktorý prechádza celou cestou zápisu a nič nezverejňuje, pre recenzentov a CI
-
-Kapitola končí krátkym kontrolným zoznamom, ktorý môžete použiť pri tvorbe servera.
+Zvážte autorizáciu, schválenie človekom, bezpečné opakované pokusy a izolované testovanie.
+Anotácie nástrojov sú pomôcky, nie mechanizmus vynucovania oprávnení.
 
 ## Záver
 
-Týchto osem komplexných prípadových štúdií demonštruje pozoruhodnú všestrannosť a praktické použitia Model Context Protocol v rôznych reálnych situáciách. Od komplexných viac-agentových systémov na plánovanie cestovania a správy podnikových API cez optimalizované pracovné toky dokumentácie až po revolučnú GitHub MCP Registráciu tieto príklady ukazujú, ako MCP poskytuje štandardizovaný a škálovateľný spôsob, ako prepojiť AI systémy s nástrojmi, dátami a službami potrebnými na dosiahnutie výnimočnej hodnoty.
-
-Prípadové štúdie pokrývajú viaceré rozmery implementácie MCP:
-- **Podniková integrácia**: Azure API Management a automatizácia Azure DevOps
-- **Viac-agentová orchestrácia**: Plánovanie cestovania s koordinovanými AI agentmi
-- **Produktivita vývojára**: Integrácia do VS Code a prístup k dokumentácii v reálnom čase
-- **Rozvoj ekosystému**: GitHub MCP Registrácia ako základná platforma
-- **Vzdelávacie aplikácie**: Interaktívne generátory študijných plánov a konverzačné rozhrania
-
-Štúdiom týchto implementácií získate dôležité poznatky o:
-- **Architektonických vzorcoch** pre rôzne mierky a prípady použitia
-- **Stratégiách implementácie** vyvážajúcich funkčnosť a udržateľnosť
-- **Bezpečnostných a škálovateľnostných úvahách** pre produkčné nasadenia
-- **Najlepších praktikách** pre vývoj MCP serverov a integráciu klientov
-- **Ekosystémovom myslení** pre tvorbu prepojených AI riešení
-
-Tieto príklady spoločne dokazujú, že MCP nie je len teoretický rámec, ale zrelý, pripravený na produkciu protokol umožňujúci praktické riešenia zložitých obchodných výziev. Či už vytvárate jednoduché automatizačné nástroje alebo sofistikované viac-agentové systémy, vzorce a prístupy tu ilustrované poskytujú pevný základ pre vaše vlastné MCP projekty.
+Tieto príklady ukazujú rôzne spôsoby využitia MCP: čítanie dokumentácie, pripájanie
+existujúcich API a koordináciu práce, ktorá môže meniť externé údaje. Uvedené
+vzory používajte ako východiskové body, nie ako potvrdenie pripravenosti na produkčné nasadenie.
+Overte vybranú revíziu protokolu, SDK, správanie poskytovateľa a autorizáciu
+v prostredí, v ktorom plánujete jednotlivé integrácie spúšťať.
 
 ## Ďalšie zdroje
 
-- [Azure AI cestovní agenti GitHub repozitár](https://github.com/Azure-Samples/azure-ai-travel-agents)
-- [Azure DevOps MCP nástroj](https://github.com/microsoft/azure-devops-mcp)
-- [Playwright MCP nástroj](https://github.com/microsoft/playwright-mcp)
-- [Microsoft Docs MCP server](https://github.com/MicrosoftDocs/mcp)
-- [GitHub MCP Registrácia — Zrýchlenie agentnej integrácie](https://github.com/mcp)
+- [GitHub repozitár Azure AI Travel Agents](https://github.com/Azure-Samples/azure-ai-travel-agents)
+- [Nástroj Azure DevOps MCP](https://github.com/microsoft/azure-devops-mcp)
+- [Nástroj Playwright MCP](https://github.com/microsoft/playwright-mcp)
+- [Server Microsoft Docs MCP](https://github.com/MicrosoftDocs/mcp)
+- [GitHub MCP Registry — urýchlenie integrácie agentov](https://github.com/mcp)
 - [Príklady komunity MCP](https://github.com/microsoft/mcp)
 
-## Čo bude ďalej
+## Overte si porozumenie
 
-- Predchádzajúce: [Modul 8: Najlepšie praktiky](../08-BestPractices/README.md)
-- Nasledujúce: [Modul 10: Zjednodušenie AI pracovných tokov: Vytváranie MCP servera s AI Toolkit](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+Vyberte si jeden prípad a vysvetlite, ktorá aplikácia koordinuje prácu, ktorá
+operácia je nástrojom MCP a aké oprávnenie tento nástroj potrebuje. Napríklad v
+prípade dokumentácie klient Python volá vyhľadávací nástroj iba na čítanie;
+server nekoordinuje študijný plán.
+
+## Čo ďalej
+
+- Predchádzajúce: [Modul 8: Osvedčené postupy](../08-BestPractices/README.md)
+- Začnite tu: [Vyhľadávanie dokumentácie](./docs-mcp/README.md)
+- Po prípadových štúdiách: [Modul 5: Pokročilé témy](../05-AdvancedTopics/README.md)
+- Voliteľné neskoršie praktické cvičenie: [Modul 10: Pracovné postupy s AI](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
 
 ---
 

@@ -1,31 +1,73 @@
-# Rularea exemplului
+# Exemplu de configurare VS Code
 
-Aici presupunem că aveți deja un cod de server care funcționează. Vă rugăm să localizați un server din unul dintre capitolele anterioare.
+Această lecție vizează [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Configurarea fișierului mcp.json
+Configurează un server local pentru Copilot în VS Code, apoi compară formatul vechi de configurare gestionat de
+editor.
 
-Iată un fișier pe care îl folosiți ca referință, [mcp.json](../../../../../03-GettingStarted/04-vscode/solution/mcp.json).
+## Ce vei învăța
 
-Modificați înregistrarea serverului după cum este necesar pentru a indica calea absolută către serverul vostru, inclusiv comanda completă necesară pentru a-l porni.
+Adaugă un server stdio și verifică rezultatul unui apel de instrument.
 
-În exemplul de fișier menționat mai sus, înregistrarea serverului arată astfel:
+## Cerințe preliminare
+
+Folosește VS Code cu Copilot și [Primul server TypeScript](../../01-first-server/solution/typescript/README.md)
+construit într-o clonă completă a depozitului.
+
+## Configurarea actuală a Copilot
+
+Construiește [Primul server TypeScript](../../01-first-server/solution/typescript/README.md).
+Într-o sesiune Copilot, rulează **MCP: Add Server**, selectează **Command (stdio)**,
+și introdu `node` urmat de calea absolută către fișierul compilat `build/index.js`.
+Denumește-l `hello-mcp` și alege **Global** > **Copilot Global**. Cere-i lui Copilot
+să-i folosească `add` instrumentul și verifică rezultatul acestuia. Consultă [lecția](../README.md)
+pentru pașii compleți.
+
+## Exemplu de configurare veche
+
+Configurația de mai jos este un exemplu mai vechi, gestionat de editor, pentru
+Local harness depreciat. Intrările eligibile pot fi redirecționate către Copilot, dar
+promptul de intrare specific Local din exemplul .NET nu poate fi redirecționat. Consultă
+[referința de configurare](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+înainte de a o reutiliza.
+
+### mcp.json gestionat de editorul vechi
+
+Iată un fișier pe care îl poți folosi ca referință, [mcp.json](../../../../../03-GettingStarted/04-vscode/solution/mcp.json). Copiază-l într-un `.vscode` folder din spațiul de lucru pe care îl deschizi în VS Code.
+
+Modifică intrarea serverului după cum este necesar pentru a indica serverul tău, inclusiv comanda completă pentru a-l rula. Folosește o cale absolută sau `${workspaceFolder}`: o cale relativă, precum `build/index.js` funcționează numai când spațiul de lucru deschis este chiar folderul serverului.
+
+În fișierul exemplu menționat mai sus, intrarea serverului arată astfel. Presupune că ai deschis acest depozit ca spațiu de lucru și pornește serverul TypeScript din [01-first-server](../../../../../03-GettingStarted/01-first-server/solution/typescript), așadar compilează mai întâi serverul respectiv:
+
+```bash
+cd 03-GettingStarted/01-first-server/solution/typescript
+npm install
+npm run build
+```
 
 <details>
 <summary>node.js</summary>
+
 ```json
-"hello-mcp": {
-    "command": "node",
-    "args": [
-        "build/index.js"
-    ]
+{
+    "servers": {
+        "hello-mcp": {
+            "type": "stdio",
+            "command": "node",
+            "args": [
+                "${workspaceFolder}/03-GettingStarted/01-first-server/solution/typescript/build/index.js"
+            ]
+        }
+    }
 }
 ```
+
 </details>
 
 <details>
 <summary>.NET</summary>
 
-Este posibil să trebuiască să introduceți directorul rădăcină al depozitului GitHub, care poate fi obținut folosind comanda `git rev-parse --show-toplevel`.
+Este posibil să trebuiască să introduci rădăcina depozitului GitHub, care poate fi preluată din comandă, `git rev-parse --show-toplevel`.
 
 ```jsonc
 {
@@ -52,25 +94,45 @@ Este posibil să trebuiască să introduceți directorul rădăcină al depozitu
 
 </details>
 
-Aceasta corespunde rulării unei comenzi de genul: `node build/index.js`.
+Intrarea node.js corespunde rulării `node <repository-root>/03-GettingStarted/01-first-server/solution/typescript/build/index.js`. Intrarea .NET funcționează și cu `${workspaceFolder}` în loc de `${input:repository-root}` când ai deschis depozitul ca spațiu de lucru.
 
-- Modificați această înregistrare a serverului pentru a se potrivi locului unde este localizat fișierul serverului vostru sau după cum este necesar pentru a porni serverul, în funcție de mediul de rulare și locația serverului alese.
+- Modifică această intrare de server astfel încât să corespundă locației fișierului serverului tău sau cerințelor de pornire a serverului, în funcție de runtime-ul și locația serverului alese.
 
-## Folosirea funcționalităților serverului
+## Folosește funcționalitățile serverului vechi
 
-- Dați clic pe iconița `play`, odată ce ați adăugat *mcp.json* în folderul *./vscode*,
+- Fă clic pe pictograma `play` , după ce ai adăugat *mcp.json* în folderul *.vscode* ,
 
-    Observați schimbarea iconiței pentru uneltele care indică creșterea numărului de unelte disponibile. Iconița uneltelor este localizată chiar deasupra câmpului de chat în GitHub Copilot.
+    Observă că pictograma instrumentelor se schimbă pentru a indica numărul mai mare de instrumente disponibile. Pictograma instrumentelor se află chiar deasupra câmpului de chat din GitHub Copilot.
 
-## Rularea unei unelte
+## Rulează un instrument în interfața veche
 
-- Scrieți un prompt în fereastra de chat care să corespundă descrierii uneltei voastre. De exemplu, pentru a activa uneltele `add`, scrieți ceva de genul „add 3 to 20”.
+- Introdu în fereastra de chat un prompt care corespunde descrierii instrumentului tău. De exemplu, pentru a declanșa instrumentul `add` scrie ceva precum „adaugă 3 la 20”.
 
-    Ar trebui să vedeți o unealtă prezentată deasupra casetei de text a chatului care vă indică să selectați pentru a rula unealta, așa cum este în acest exemplu vizual:
+    Ar trebui să vezi un instrument afișat deasupra casetei de text a chatului, pe care îl poți selecta pentru a-l rula, ca în această imagine:
 
-    ![VS Code indicating it wanting to run a tool](../../../../../translated_images/ro/vscode-agent.d5a0e0b897331060.webp)
+    ![Interfața de chat anterioară solicitând aprobarea rulării instrumentului de adunare.](../../../../../translated_images/ro/vscode-agent.d5a0e0b897331060.webp)
 
-    Selectarea uneltei ar trebui să genereze un rezultat numeric care să afișeze „23” dacă promptul vostru a fost ca cel menționat anterior.
+    Selectarea instrumentului ar trebui să producă un rezultat numeric „23”, dacă promptul tău a fost precum cel menționat anterior.
+
+## Depanare
+
+Dacă Copilot nu poate porni serverul, verifică dacă serverul a fost compilat și dacă
+calea absolută configurată indică spre `build/index.js`.
+
+## Verifică-ți înțelegerea
+
+La ce se referă `${workspaceFolder}` în exemplul gestionat de editor? Este
+folderul deschis în VS Code, așadar calea serverului trebuie să fie relativă la acel
+folder. Configurarea nativă Copilot folosește un format diferit.
+
+## Rezumat
+
+Configurarea actuală Copilot și configurația veche gestionată de editor folosesc
+formate diferite pentru înregistrarea unui server.
+
+## Ce urmează
+
+Continuă cu transportul [stdio](../../05-stdio-server/README.md).
 
 ---
 

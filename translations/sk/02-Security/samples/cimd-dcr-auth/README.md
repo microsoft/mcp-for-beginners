@@ -1,4 +1,17 @@
-# Príklad autorizácie CIMD a DCR
+# Ukážka autorizácie CIMD
+
+Táto lekcia je určená pre [špecifikáciu MCP 2026-07-28][mcp-spec].
+
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
+
+**Voliteľné pokročilé laboratórne cvičenie. Odhadovaný čas:** 60–120 minút, bez započítania nastavenia,
+sťahovania, konfigurácie poskytovateľa a prípravy cloudového prostredia. Absolvujte
+[lekciu o zabezpečení](../../README.md), [jednoduché overovanie](../../../03-GettingStarted/11-simple-auth/README.md),
+a [lekciu OAuth](../../../05-AdvancedTopics/mcp-oauth2-demo/README.md) najprv.
+Toto laboratórne cvičenie vyžaduje kompatibilného externého poskytovateľa autorizácie a verejne dostupný
+koncový bod HTTPS; lokálne testy ho nevyžadujú.
+Tieto [pokročilé pojmy](../../README.md#terms-for-the-advanced-references)
+definujú JWT, PKCE a súvisiace pojmy z oblasti autorizácie.
 
 Tento príklad v TypeScript porovnáva dva spôsoby, ako môže OAuth klient získať identitu
 pred prístupom k chránenému MCP serveru:
@@ -10,11 +23,18 @@ pred prístupom k chránenému MCP serveru:
   vygeneroval nepriehľadné client ID. MCP `2026-07-28` ponecháva DCR iba
   pre spätnú kompatibilitu.
 
-Príklad používa stabilné MCP TypeScript SDK v2 a bezstavový
-MCP `2026-07-28` model požiadavky. Funguje s externým OAuth 2.1/OpenID
-Connect autorizačným serverom ako Auth0. MCP server je server zdroja:
-overuje prístupové tokeny, ale neoveruje používateľov ani nevydáva
+Ukážka používa stabilné MCP TypeScript SDK v2 a bezstavový
+MCP `2026-07-28` model požiadaviek. Je navrhnutá pre externý autorizačný server OAuth 2.1/OpenID
+Connect, napríklad Auth0. Server MCP je zdrojový
+server: overuje prístupové tokeny, ale neautentifikuje používateľov ani nevydáva
 tokeny.
+
+**Cieľ:** [MCP `2026-07-28`](https://modelcontextprotocol.io/specification/2026-07-28/),
+server v TypeScripte/klient/jadro **2.4.0**, adaptér pre Node **2.1.2**, a
+adaptér Express **2.0.2**. Server odmieta zastaranú prevádzku; testovací klienti majú pripnutú
+revíziu namiesto povolenia automatického záložného režimu pre staršie verzie. Dodržiavajte
+[požiadavky na autorizáciu](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+a [osvedčené postupy zabezpečenia](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices).
 
 ## Ciele učenia
 
@@ -46,10 +66,11 @@ flowchart LR
 ```
 
 Autorizačný server vyberá a overuje mechanizmus registrácie.
-MCP server vidí len výsledný overený claim `client_id`. HTTPS URL
-s cestou identifikuje CIMD. Nepriehľadné ID nie je dostačujúce na preukázanie DCR, pretože
-aj predregistrovaný klient môže použiť nepriehľadné ID; voliteľné
-nastavenie `DCR_CLIENT_ID_PREFIX` poskytuje demo nápovedu špecifickú pre poskytovateľa.
+MCP server vidí iba výsledné overené `client_id` tvrdenie. URL HTTPS
+s cestou má tvar identifikátora CIMD; nedokazuje, že poskytovateľ
+overil dokument metadát. Nepriehľadné ID nestačí na preukázanie DCR, pretože aj
+vopred zaregistrovaný klient môže používať nepriehľadné ID; voliteľné
+`DCR_CLIENT_ID_PREFIX` nastavenie poskytuje ukážkový tip špecifický pre daného poskytovateľa.
 
 ## Priorita registrácie
 
@@ -68,6 +89,7 @@ MCP klienti, ktorí podporujú všetky mechanizmy, by mali použiť tento poradi
 ```text
 src/
   config.ts          Environment validation
+  app.ts             Protected HTTP application and modern-only handler
   dcr.ts             DCR compatibility request
   mcp.ts             MCP tools and scope checks
   oauth.ts           Authorization metadata and JWT verification
@@ -79,56 +101,100 @@ test/
   oauth.test.ts
   registration.test.ts
   server.test.ts
+  flow.test.ts       Local authorization-code/PKCE exchange through the SDK
+  fixture.ts         Isolated test issuer, keys, and resource server
+  inspector.test.ts  Optional real Inspector CLI integration
 ```
 
 ## Predpoklady
 
-- Node.js 20.6 alebo novší. Skripty používajú `--env-file` a `--import`.
-- OAuth 2.1/OpenID Connect autorizačný server, ktorý podporuje:
-  - Autorizačný kódový tok s S256 PKCE.
-  - Metadata chránených OAuth zdrojov a Resource Indicators.
-  - JWT prístupové tokeny a JWKS endpoint.
-  - CIMD a DCR, ak chcete porovnať starú záložnú možnosť.
-- MCP Inspector alebo iný MCP `2026-07-28` klient.
-- Verejnú HTTPS URL pre CIMD dokument. Vývojový tunel je vhodný
-  na lab; v produkcii použite stabilnú doménu.
+- Node.js **26.14.0 LTS** alebo novšiu verziu. Skripty používajú `--env-file` a `--import`.
+- Autorizačný server OAuth 2.1/OpenID Connect, ktorý podporuje:
+  - Tok autorizačného kódu s PKCE S256.
+  - Metadáta chráneného prostriedku OAuth a indikátory prostriedkov.
+  - Prístupové tokeny JWT a koncový bod JWKS.
+  - CIMD a tiež DCR, ak chcete porovnať starší záložný variant.
+- MCP Inspector **2.18.0** alebo iného výslovne moderného MCP `2026-07-28` klienta.
+- Verejná HTTPS URL adresa dokumentu CIMD. Vývojový tunel je vhodný
+  na laboratórne cvičenie; v produkcii použite stabilnú doménu.
 
 ## Inštalácia a testovanie
 
+Z koreňového adresára repozitára prejdite do adresára so vzorom:
+
 ```bash
-npm install
+cd 02-Security/samples/cimd-dcr-auth
+```
+
+V PowerShelli použite `cd 02-Security\samples\cimd-dcr-auth` namiesto toho. Potom spustite:
+
+```bash
+npm ci
 npm run build
 npm test
 ```
 
-Tucte testov používajú lokálne kľúče a mock HTTP endpointy. Nepotrebujú
-účet na autorizačnom serveri. Overujú:
+Testy používajú dočasné lokálne kľúče na podpisovanie, testovacieho vydavateľa na loopback rozhraní a
+tú istú HTTP aplikáciu a overovač JWT, ktoré používa `npm start`. Nepotrebujú účet na autorizačnom serveri.
+Úspešné spustenie sa skončí bez neúspešných testov.
+Testy pokrývajú:
 
-- Tvar CIMD dokumentu a obmedzenia URL.
-- Správnu klasifikáciu URL a nepriehľadných client ID.
+- Štruktúra dokumentu CIMD a obmedzenia URL.
+- Správne rozlišovanie URL a nepriehľadných ID klientov.
 - Spracovanie požiadaviek a odpovedí DCR.
-- Zamietnutie nezabezpečených DCR endpointov mimo loopback.
-- Validáciu podpisu JWT, vydavateľa, publika, expirácie, client ID a scope.
-- Volanie MCP `2026-07-28` metódy `registration-info` v procese.
+- Odmietanie nezabezpečených koncových bodov DCR mimo slučky spätnej väzby.
+- Overovanie podpisu JWT, vydavateľa, publika, platnosti, ID klienta a rozsahov.
+- Objavovanie a oba nástroje cez skutočné HTTP, bez hlavičiek handshake ani relácie.
+- `resultType`, súkromné pokyny pre cache, požadované hlavičky HTTP a `-32022` chyby.
+- Host/kontroly Origin, parsovanie Bearer, odmietanie tokenov a HTTP `403` dodatočné zvýšenie rozsahu.
+- Výmena autorizačného kódu S256 s RFC 8707 `resource` a povereniami viazanými na vydavateľa
+  pomocou oficiálneho klienta SDK. Testovacia pomôcka simuluje súhlas používateľa;
+  nejde o test interaktívneho prehliadača ani prihlasovania k skutočnému poskytovateľovi.
+- Kontroly RFC 9207 pred výmenou kódu vrátane prítomného `iss` bez
+  oznámenia a chýbajúceho `iss` pri deklarovanej podpore.
+- Nová registrácia po výbere iného autorizačného servera.
+
+Testovacia zostava nenačítava verejnú URL adresu CIMD ani neimplementuje produkčný
+autorizačný server. Verejné hostovanie dokumentov cez HTTPS a súhlas vášho poskytovateľa,
+validácia CIMD, politika obnovovacích tokenov a konfigurácia ovládacieho panela si stále vyžadujú
+manuálne overenie.
+
+### Integrácia inšpektora
+
+Nastavte `INSPECTOR_CLI` na absolútnu cestu k nainštalovanému alebo zo zdrojových kódov zostavenému vstupnému bodu CLI nástroja Inspector
+2.18.0 a potom spustite:
+
+```powershell
+$env:INSPECTOR_CLI = "C:\path\to\inspector\clients\cli\build\index.js"
+npm run test:inspector
+```
+
+Tento postup spustí izolované služby loopback a skutočný Inspector s
+`--transport http --protocol-era modern --connect-timeout 15000`, vypíše zoznam
+nástrojov, zavolá oba nástroje pomocou overeného testovacieho JWT a všetko ukončí.
+Nepoužíva váš uložený stav OAuth.
 
 ## Konfigurácia autorizačného servera
 
 Presné názvy ovládacích prvkov sa líšia podľa poskytovateľa. Nakonfigurujte tieto schopnosti:
 
-1. Vytvorte API alebo resource server, ktorého identifikátor presne zodpovedá URL MCP,
-   vrátane `/mcp`, napríklad `http://127.0.0.1:3001/mcp`.
-2. Použite RS256 prístupové tokeny a zahrňte `client_id` alebo `azp` claim.
-3. Pridajte oprávnenie alebo scope `tool:greet`.
-4. Povoliť autorizačný kódový tok s S256 PKCE pre verejných natívnych klientov.
-5. Povoliť Client ID Metadata Documents.
-6. Pre porovnanie povoliť Dynamic Client Registration.
-7. Uistite sa, že metadata autorizačného servera uvádza:
+1. Vytvorte API alebo server prostriedkov, ktorého identifikátor sa presne zhoduje s vaším MCP
+   URL vrátane `/mcp`, napríklad `http://127.0.0.1:3001/mcp`.
+2. Používajte prístupové tokeny RS256 a zahrňte `client_id` alebo `azp` claim.
+3. Pridajte `tool:greet` povolenie alebo rozsah.
+4. Povoľte tok autorizačného kódu so S256 PKCE pre verejných natívnych klientov.
+5. Povoľte dokumenty metadát Client ID.
+6. Iba na účely porovnania povoľte Dynamic Client Registration.
+7. Zabezpečte, aby metadáta autorizačného servera uvádzali:
    - `issuer`
    - `authorization_endpoint`
    - `token_endpoint`
    - `jwks_uri`
    - `client_id_metadata_document_supported: true`
-   - `registration_endpoint` keď je povolený DCR
+   - `registration_endpoint` keď je DCR povolená
+   - `code_challenge_methods_supported: ["S256"]`
+   - `authorization_response_iss_parameter_supported: true` keď odpovede
+     zahŕňajú RFC 9207 `iss`
 
 ### Príklad Auth0
 
@@ -196,6 +262,10 @@ curl http://127.0.0.1:3001/client-metadata.json
 curl http://127.0.0.1:3001/.well-known/oauth-protected-resource/mcp
 ```
 
+Koncový bod stavu vracia `{"status":"ok"}`; koncové body metadát vracajú
+JSON. Skontrolujte `client_id` v metadátach klienta a identifikátor prostriedku
+v metadátach chráneného prostriedku a porovnajte ich s nakonfigurovanými adresami URL.
+
 `client_id` vrátený verejnou HTTPS metadata URL musí byť byty za bytom
 totožný s touto URL. Autorizačný server musí overiť dokument a
 jeho redirect URI pred vydaním tokenu.
@@ -210,19 +280,23 @@ jeho redirect URI pred vydaním tokenu.
 Spustite MCP Inspector:
 
 ```bash
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
-Použite Streamable HTTP a pripojte sa na `http://127.0.0.1:3001/mcp`.
+Použite Streamable HTTP a pripojte sa k `http://127.0.0.1:3001/mcp`.
+Použite Inspector 2.18.0 v **modernom** režime protokolu; nevyberajte automatický
+návrat k staršej verzii. Ak register nezverejnil verziu 2.18.0, použite
+[oficiálny zdroj vydania](https://github.com/modelcontextprotocol/inspector/releases/tag/2.18.0)
+namiesto použitia staršej verzie Inspectora.
 
 ### CIMD (preferované)
 
-
-1. Zadajte verejné `CLIENT_METADATA_URL` ako OAuth Client ID.
-2. Požiadajte o `tool:greet` a všetky identity scopes požadované vaším poskytovateľom.
-3. Dokončite prihlásenie a súhlas.
-4. Zavolajte `registration-info`. Hlási `mechanism: "cimd"`.
-5. Zavolajte `greet` na overenie uplatňovania rozsahu.
+1. Zadajte verejné `CLIENT_METADATA_URL` ako ID klienta OAuth.
+2. Požiadajte o `tool:greet` a všetky rozsahy identity požadované vaším poskytovateľom.
+3. Dokončite prihlásenie a udelenie súhlasu.
+4. Zavolajte `registration-info`. Uvádza `mechanism: "cimd"`.
+5. Zavolajte `greet` s `{"name":"Ada"}`. S `tool:greet`, výsledkom jeho textu je
+   `Hello, Ada.` Bez tohto rozsahu server namiesto toho vyzve na overenie požiadavky.
 
 ### DCR (Spätná kompatibilita)
 
@@ -245,6 +319,23 @@ npm run register:dcr
 Pomocník vytlačí vrátené client ID, ale nikdy nevytlačí klientský tajný kľúč.
 Zaobchádzajte s akýmkoľvek vráteným tajomstvom ako s citlivým údajom a ukladajte ho do správneho úložiska tajomstiev.
 
+## Riešenie problémov
+
+- **Chýba premenná prostredia:** Skontrolujte `.env` voči `.env.example` a
+  a reštartujte server. Pri žiadosti o pomoc nezdieľajte tokeny ani tajné údaje.
+- **Nesúlad vydavateľa alebo publika:** Presne porovnajte nakonfigurovaného vydavateľa,
+  vrátane koncovej lomky, s metadátami poskytovateľa. Publikum tokenu
+  sa musí zhodovať `MCP_SERVER_URL`, vrátane `/mcp`.
+- **Nedostatočný rozsah oprávnení:** Požiadajte `tool:greet` od poskytovateľa a získajte
+  nový token pred zavolaním `greet`.
+- **CIMD sa nenačítava:** Overte, či je verejná adresa URL metadát HTTPS
+  dostupná poskytovateľovi a presne zodpovedá údajom, ktoré vrátil `client_id`.
+  Podpora poskytovateľov a nastavenia súhlasu sa líšia.
+- **Balík Inspector nie je k dispozícii:** Použite oficiálne vydanie zdrojového kódu, na ktoré odkazuje
+  vyššie; lokálna testovacia súprava Inspector nevyžaduje.
+
+Po dokončení zastavte server stlačením Ctrl+C a zastavte vývojový tunel.
+
 ## Nástroje
 
 | Nástroj | Požadovaný scope | Účel |
@@ -254,18 +345,48 @@ Zaobchádzajte s akýmkoľvek vráteným tajomstvom ako s citlivým údajom a uk
 
 ## Bezpečnostné poznámky
 
-- Overujte podpisy JWT cez JWKS endpoint autorizačného servera.
-- Vyžadujte presnú zhodu issuer a audience.
-- Vyžadujte platnosť (expiration) a nároky client ID.
+- Overujte podpisy JWT prostredníctvom koncového bodu JWKS autorizačného servera.
+- Vyžadujte presnú zhodu vydavateľa a publika.
+- Vyžadujte nároky na expiráciu a ID klienta.
 - Nikdy neprijímajte token vydaný pre iný zdroj.
-- Nikdy nepoužívajte MCP token v nasledujúcom API.
-- Uchovávajte DCR poverenia viazané na issuer, ktorý ich vytvoril.
-- Validujte CIMD presmerovacie URI so presnou zhodou.
-- Používajte SSRF kontroly, keď autorizačný server načítava CIMD URL.
-- Používajte HTTPS pre autorizačné a metadata koncové body mimo vývoja na loopback.
+- Nikdy nepreposielajte token MCP nadväzujúcemu API.
+- Ponechajte poverenia DCR naviazané na vydavateľa, ktorý ich vytvoril.
+- Tokeny a registrácie kľúčujte podľa vydavateľa; pri zmene
+  autorizačných serverov. Pred výmenou kódu porovnajte každú prítomnú hodnotu
+  `iss` presne s vydavateľom zaznamenaným pred presmerovaním, aj keď nebola
+  deklarovaná. Odmietnite chýbajúci parameter `iss` keď metadáta deklarujú podporu.
+- Overujte URI presmerovania CIMD presnou zhodou.
+- Pri načítavaní adries URL CIMD autorizačným serverom uplatňujte ochranu proti SSRF.
+- Vynucujte pravidlá pre adresy po rozlíšení a presmerovania pre načítavanie OAuth/CIMD, obmedzené
+  veľkosti odpovedí/časové limity a obmedzený odchádzajúci sieťový prenos. Toto lokálne laboratórne prostredie overuje
+  schémy nakonfigurovaných koncových bodov a identitu vydavateľa, nie všeobecnú ochranu proti SSRF
+  pre ľubovoľné verejné metadáta.
+- Používajte HTTPS pre koncové body autorizácie a metadát mimo loopbacku pri
+  vývoji.
+- Nevyvodzujte podporu DCR z nepriehľadného ID klienta, pokiaľ poskytovateľ nedokumentuje spoľahlivú
+  konvenciu identifikátorov.
 
-- Nezosúvajte DCR z nepriehľadného client ID, pokiaľ poskytovateľ nedokumentuje
-  spoľahlivú konvenciu identifikátora.
+## Aktuálne správanie rozhrania
+
+Každá požiadavka obsahuje vyhradenú verziu protokolu, informácie o klientovi a možnosti
+v `_meta`. HTTP navyše vyžaduje `MCP-Protocol-Version`, `Mcp-Method`,
+a `Mcp-Name` pre `tools/call`. SDK tieto polia poskytuje a overuje.
+Používajte `server/discover`, nie `initialize`; požiadavky GET a DELETE vracajú `405`.
+Server overuje `Host` a tiež prítomnosť `Origin`, overí každý JWT a
+vyzýva `greet` pomocou `403 insufficient_scope` pred vyvolaním, keď je to potrebné.
+`registration-info` naďalej funguje aj s overeným tokenom, ktorému chýba `tool:greet`.
+
+SDK emituje `resultType: "complete"` a predvolene nastavuje výsledky zisťovania/zoznamu
+ukladateľné do vyrovnávacej pamäte na `ttlMs: 0`, `cacheScope: "private"`. Táto ukážka ponúka nástroje
+iba: nie sú implementované zdroje, prompty, odbery ani interakcie MRTR.
+Informácie o explicitných identifikátoroch stavu, izolácii súborového systému a protokolovaní jednotlivých požiadaviek pre MRTR
+nájdete v [kontrolnom zozname modulu](../../README.md#secure-the-current-request-model).
+
+### Staršie poznámky
+
+[Roots, Sampling, Logging a DCR sú zastarané, nie odstránené](https://modelcontextprotocol.io/specification/2026-07-28/deprecated).
+Voliteľný pomocník DCR porovnáva mechanizmy registrácie; neumožňuje
+obsluhovať starší protokol MCP. Pre nových klientov uprednostnite CIMD alebo predbežnú registráciu.
 
 ## Referencie
 
@@ -282,6 +403,18 @@ Prístup vzdelávania vedľa seba bol inšpirovaný
 [Sambego/auth0-xmcp-cimd](https://github.com/Sambego/auth0-xmcp-cimd). Tento
 príklad je originálna, poskytovateľsky neutrálna implementácia vytvorená s oficiálnym
 MCP TypeScript SDK v2 pre tento učebný plán.
+
+## Čo ste sa naučili
+
+Lokálny server overuje tokeny pri každej požiadavke a vyžaduje `tool:greet`
+pre `greet`. CIMD a DCR sú spôsoby identifikácie alebo registrácie klienta; žiadny z nich
+nenahrádza overovanie tokenov ani autorizáciu serverom zdrojov.
+
+## Pokračujte vo svojej ceste
+
+**Predchádzajúce:** [Lekcia o zabezpečení](../../README.md) a
+[Lekcia o OAuth](../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
+**Nasledujúce:** [Zabezpečenie Microsoft Entra](../../../05-AdvancedTopics/mcp-security-entra/README.md).
 
 ---
 

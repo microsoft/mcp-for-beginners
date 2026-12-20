@@ -1,5 +1,31 @@
 # Implementácia Azure Content Safety s MCP
 
+Táto lekcia sa zameriava na [špecifikáciu MCP 2026-07-28][mcp-spec].
+Použite aktuálne [požiadavky na autorizáciu](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+a [oficiálne osvedčené bezpečnostné postupy](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices).
+Opisuje vzor integrácie, nie spustiteľnú implementáciu Azure SDK.
+V sprievodnej lokálnej ukážke autorizácie sa nenasadzujú žiadne prostriedky Azure.
+
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
+
+**Úroveň:** Referenčný návrh pre stredne pokročilých. **Odhadovaný čas:** 20 minút,
+bez započítania prípravy.
+
+**Predpoklady:** Prečítajte si [koncepty Azure Content Safety](./azure-content-safety.md)
+a dokončite [bezpečnostnú lekciu](./README.md). **Middleware** je kód, ktorý
+sa vykonáva v rámci spracovania požiadavky; **klasifikátor** analyzuje obsah z hľadiska
+potenciálnych rizík. Výsledok klasifikátora neudeľuje oprávnenie. Pozrite si
+[pokročilé termíny](./README.md#terms-for-the-advanced-references) pre OAuth
+pojmy požiadavky. Táto stránka opisuje, kam patria kontroly; nejde o spustiteľnú
+implementáciu Azure SDK. Na nastavenie služby použite prepojený rýchly návod Azure.
+
+## Ciele vzdelávania
+
+Po prečítaní tejto dizajnovej príručky budete vedieť:
+
+- Umiestnite kontrolu obsahu a autorizáciu do toku požiadavky.
+- Opíšte, čo robiť, keď vyprší časový limit povinnej kontroly.
+
 > **OWASP MCP riešené riziko**: [MCP06 - Úmyselná manipulácia príkazov (Intent Flow Subversion)](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
 
 Na posilnenie bezpečnosti MCP proti injektácii príkazov, otrave nástrojov a ďalším špecifickým zraniteľnostiam AI sa vysoko odporúča integrácia Azure Content Safety. Tento implementačný návod je v súlade s [MCP Security Summit Workshop (Sherpa)](https://azure-samples.github.io/sherpa/) Camp 3: I/O Security.
@@ -8,27 +34,52 @@ Na posilnenie bezpečnosti MCP proti injektácii príkazov, otrave nástrojov a 
 
 Na integráciu Azure Content Safety s vaším MCP serverom pridajte filter obsahovej bezpečnosti ako middleware do vášho spracovateľského reťazca požiadaviek:
 
-1. Inicializujte filter pri štarte servera  
-2. Overte všetky prichádzajúce požiadavky na nástroje pred spracovaním  
-3. Skontrolujte všetky odchádzajúce odpovede pred ich odoslaním klientom  
-4. Zaznamenávajte a varujte pri porušeniach bezpečnosti  
-5. Implementujte vhodné spracovanie chýb pre neúspešné kontroly obsahovej bezpečnosti  
+1. Inicializujte filter pri spúšťaní servera.
+2. Overte každú požiadavku, validujte rozsahy a argumenty a skontrolujte jej
+   `Host`, `Origin`, vyhradené `_meta`, a zrkadlené hlavičky HTTP.
+3. Pred spustením nástroja skontrolujte nedôveryhodný obsah. Povolenia operácií ponechajte
+   nezávislé od rozhodnutia klasifikátora obsahu.
+4. Pred vrátením skontrolujte odchádzajúci obsah vrátane obsahu získaného
+   z nadväzujúcich nástrojov. Zachovajte `resultType` obálku protokolu.
+5. Zaznamenávajte redigované bezpečnostné udalosti a upozorňujte na porušenia zásad bez
+   zaznamenávania tokenov, osobných údajov ani nespracovaného citlivého obsahu.
+6. Ak kontrola zlyhá, zastavte chránenú akciu a vráťte jasnú
+   chybu. Nikdy nepokračujte, akoby bezpečnostná kontrola prešla.
 
-Týmto zabezpečíte robustnú ochranu proti:  
-- útokom prostredníctvom injektáže príkazov  
-- pokusom o otravu nástrojov  
-- úniku dát cez škodlivé vstupy  
-- generovaniu škodlivého obsahu  
+MCP `2026-07-28` nemá inicializačný handshake ani protokolovú reláciu. Použite
+`server/discover` a explicitné argumenty alebo handles viazané na principal. V prípade
+MRTR znova vykonajte autorizáciu a pri každom opakovanom pokuse skontrolujte obsah; overte chránený
+`requestState` pred použitím. Pozrite si
+[kontrolný zoznam modelu požiadaviek](./README.md#secure-the-current-request-model).
+
+Kontrola obsahu môže pomôcť identifikovať nebezpečný alebo úmyselne zavádzajúci text, ale nedokáže
+zaručiť odhalenie otravy nástrojov, exfiltrácie údajov ani škodlivého obsahu.
+Používajte kontroly integrity nástrojov, riadenie prístupu a spracovanie výstupu ako samostatné
+obranné opatrenia.
+
+## Kontrola cesty pri zlyhaní
+
+Predstavte si, že kontrolnej službe vyprší časový limit skôr, než nástroj vykoná akciu
+ktorú podľa vašich pravidiel musí skontrolovať. Zastavte túto akciu a vráťte
+výslovnú chybu namiesto toho, aby ste časový limit považovali za úspešný výsledok kontroly. Opakujte iba
+po autorizovaní novej požiadavky a úspešnom dokončení kontroly.
 
 ## Najlepšie praktiky pre integráciu Azure Content Safety
 
-1. **Vlastné blokovacie zoznamy**: Vytvorte vlastné blokovacie zoznamy špecificky pre MCP vzory injektáže  
-2. **Ladenie závažnosti**: Nastavte prahové hodnoty závažnosti podľa vášho konkrétneho prípadu použitia a tolerancie rizika  
-3. **Komplexné pokrytie**: Používajte kontroly obsahovej bezpečnosti na všetky vstupy i výstupy  
-4. **Optimalizácia výkonu**: Zvážte implementáciu cachovania pre opakované kontroly obsahovej bezpečnosti  
-5. **Náhradné mechanizmy**: Definujte jasné záložné správanie, keď služby obsahovej bezpečnosti nie sú dostupné  
-6. **Spätná väzba používateľom**: Poskytnite používateľom jasnú spätnú väzbu pri blokovaní obsahu z dôvodu bezpečnosti  
-7. **Neustále zlepšovanie**: Pravidelne aktualizujte blokovacie zoznamy a vzory na základe nových hrozieb  
+1. **Vlastné zoznamy blokovania**: Vytvárajte vlastné zoznamy blokovania špeciálne pre vzory vkladania MCP
+2. **Úprava úrovne závažnosti**: Upravte prahové hodnoty závažnosti podľa konkrétneho prípadu použitia a tolerancie rizika
+3. **Komplexné pokrytie**: Uplatňujte kontroly bezpečnosti obsahu na všetky vstupy a výstupy
+4. **Ukladanie do vyrovnávacej pamäte**: Kľúčujte výsledky kontroly podľa obsahu, zásad/verzie modelu a
+   hranice nájomcu. Dodržiavajte `ttlMs`/`cacheScope` pri výsledkoch MCP; nepoužívajte opätovne
+   obsah ani rozhodnutia o autorizácii uložené vo vyrovnávacej pamäti iného subjektu.
+5. **Správanie pri zlyhaní**: Pri operáciách vyžadujúcich kontrolu postupujte spôsobom fail-closed
+   ak služba vyprší alebo nie je dostupná; vráťte explicitnú chybu
+6. **Spätná väzba používateľov**: Poskytnite používateľom jasnú spätnú väzbu, keď je obsah zablokovaný z bezpečnostných dôvodov
+7. **Neustále zlepšovanie**: Pravidelne aktualizujte zoznamy blokovania a vzory na základe nových hrozieb
+
+Klasifikátory spoľahlivo nezabránia každej injekcii promptu. Považujte prijatý
+obsah za nedôveryhodný, uplatňujte princíp najnižších oprávnení, izolujte prístup k súborovému systému po
+vyriešení symbolických odkazov a pri citlivých akciách vyžadujte ľudské schválenie.
 
 ## Dodatočné zdroje
 
@@ -42,10 +93,16 @@ Týmto zabezpečíte robustnú ochranu proti:
 - [Dokumentácia Prompt Shields](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection)  
 - [Rýchly štart Azure AI Content Safety](https://learn.microsoft.com/azure/ai-services/content-safety/quickstart-text)  
 
+## Záver
+
+Kontrolujte obsah ako samostatnú vrstvu a zastavte chránené akcie, ak požadovaná
+kontrola zlyhá. Pokračujte v autorizovaní požiadaviek a obmedzte prístup k nástrojom.
+
 ## Čo ďalej
 
-- Návrat na: [Prehľad bezpečnostného modulu](./README.md)  
-- Pokračovať na: [Modul 3: Začíname](../03-GettingStarted/README.md)
+- Predchádzajúce: [Koncepty Azure Content Safety](./azure-content-safety.md)
+- Späť na: [Lekcia o zabezpečení](./README.md)
+- Pokračujte v hlavnej ceste: [Jednoduché overovanie](../03-GettingStarted/11-simple-auth/README.md)
 
 ---
 

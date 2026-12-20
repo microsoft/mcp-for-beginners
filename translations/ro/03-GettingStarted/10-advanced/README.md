@@ -1,107 +1,89 @@
 # Utilizarea avansată a serverului
 
-Există două tipuri diferite de servere expuse în MCP SDK, serverul normal și serverul de nivel jos. În mod normal, ai folosi serverul obișnuit pentru a-i adăuga funcționalități. Totuși, în unele cazuri, vrei să te bazezi pe serverul de nivel jos, cum ar fi:
+Această lecție vizează [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- O arhitectură mai bună. Este posibil să creezi o arhitectură curată atât cu serverul obișnuit, cât și cu un server de nivel jos, dar se poate argumenta că este puțin mai ușor cu un server de nivel jos.
-- Disponibilitatea funcționalităților. Unele funcționalități avansate pot fi folosite doar cu un
-    server de nivel jos. Capitolele următoare acoperă funcționalitatea de Elicitație și legacy Sampling,
-    care este învechită în MCP `2026-07-28`.
+**Nivel:** Avansat; opțional. **Estimare de planificare:** 60–120 de minute, fără
+configurare. **Condiție prealabilă:** Creați și testați un server în
+[parcursul de învățare de bază](../README.md#your-learning-path).
 
-## Server obișnuit vs server de nivel jos
+**Parcurs opțional:** Din [parcursul de învățare](../README.md#your-learning-path);
+apoi reveniți la acesta sau explorați
+[elicitation MRTR](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
-Iată cum arată crearea unui MCP Server cu serverul obișnuit
+## Ce veți învăța
+
+Comparați înregistrarea de nivel înalt cu handler-ele de nivel scăzut și validați argumentele
+instrumentelor folosind Pydantic sau Zod.
+
+Fragmentele de cod de mai jos ilustrează părți individuale ale implementării.
+Pentru configurarea completă și exemple executabile, alegeți ghidul pentru
+[Python sau TypeScript](./code/README.md).
+
+SDK-ul MCP expune două tipuri diferite de servere: serverul obișnuit și serverul de nivel scăzut. În mod normal, ați folosi serverul obișnuit pentru a-i adăuga funcționalități. În anumite cazuri, însă, este preferabil să vă bazați pe serverul de nivel scăzut, de exemplu pentru:
+
+- O arhitectură mai bună. Este posibil să creați o arhitectură curată atât cu serverul obișnuit, cât și cu unul de nivel scăzut, dar se poate susține că acest lucru este puțin mai ușor cu un server de nivel scăzut.
+- Controlul protocolului. Un server de nivel scăzut expune handler-ele tipizate pentru solicitări
+  direct. Pentru apelurile de model inițiate de client, folosiți clienții LLM
+  [direct-provider](../03-llm-client/README.md), nu soluția depreciată
+  Eșantionare. Pentru datele de intrare nesensibile ale utilizatorului, folosiți
+  [elicitation MRTR](../../05-AdvancedTopics/mcp-protocol-features/README.md).
+
+## Server obișnuit vs. server de nivel scăzut
+
+Iată cum arată crearea unui server MCP cu serverul obișnuit
 
 **Python**
 
 ```python
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
 
-# Adaugă un instrument de adunare
+mcp = MCPServer("Demo")
+
+# Add an addition tool
+
 @mcp.tool()
+
 def add(a: int, b: int) -> int:
+
     """Add two numbers"""
+
     return a + b
 ```
 
 **TypeScript**
 
 ```typescript
-const server = new McpServer({
-  name: "demo-server",
-  version: "1.0.0"
-});
-
-// Adaugă un instrument de adunare
-server.registerTool("add",
-  {
-    title: "Addition Tool",
-    description: "Add two numbers",
-    inputSchema: { a: z.number(), b: z.number() }
-  },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
+import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+const server = new McpServer({ name: "demo-server", version: "1.0.0" });
+server.registerTool("add", { inputSchema: z.object({ a: z.number(), b: z.number() }) }, async ({ a, b }) => ({ content: [{ type: "text", text: String(a + b) }] }));
 ```
 
-Ideea este că adaugi în mod explicit fiecare unealtă, resursă sau prompt pe care vrei ca serverul să le aibă. Nu este nimic greșit în asta.  
+Ideea este că adăugați explicit fiecare instrument, resursă sau prompt pe care doriți să îl aibă serverul. Nu este nimic greșit în asta.  
 
-### Abordarea serverului de nivel jos
+### Abordarea cu serverul de nivel scăzut
 
-Totuși, când folosești abordarea serverului de nivel jos trebuie să te gândești diferit. În loc să înregistrezi fiecare unealtă, creezi în schimb doi handleri pentru fiecare tip de funcționalitate (unelte, resurse sau prompturi). Așadar, de exemplu, uneltele vor avea doar două funcții astfel:
+Cu abordarea de nivel scăzut, gestionați direct metodele protocolului. Pentru
+instrumentele din acest exemplu, definiți două handler-e:
 
-- Listarea tuturor uneltelor. O funcție ar fi responsabilă de toate încercările de listare a uneltelor.
-- gestionarea apelării tuturor uneltelor. Aici, de asemenea, există doar o funcție care gestionează apelurile către o unealtă
+- Listarea tuturor instrumentelor. O funcție se ocupă de toate solicitările de listare a instrumentelor.
+- Gestionarea apelurilor tuturor instrumentelor. Și aici există o singură funcție care gestionează apelurile către un instrument
 
-Sună ca și cum ar fi mai puțină muncă, nu? Deci în loc să înregistrez o unealtă, trebuie doar să mă asigur că aceasta este listată când listez toate uneltele și că este apelată când vine o solicitare de apelare a unui instrument.
+Pare că ar putea însemna mai puțină muncă, nu-i așa? Așadar, în loc să înregistrez un instrument, trebuie doar să mă asigur că este listat atunci când le listez pe toate și că este apelat când sosește o solicitare de apelare a unui instrument. 
 
-Să aruncăm o privire cum arată acum codul:
+Să vedem cum arată acum codul:
 
-**Python**
+**Python:** În SDK 2.x (`mcp>=2.3.0,<3`), transmiteți handler-ele asincrone către
+`Server` constructor. Fiecare primește un context al solicitării și parametri tipizați
+și returnează un obiect rezultat complet. Exercițiul prezintă
+[handler-ul de listare](#-3--handle-tool-listing).
 
-```python
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    """List available tools."""
-    return [
-        types.Tool(
-            name="add",
-            description="Add two numbers",
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "a": {"type": "number", "description": "number to add"}, 
-                    "b": {"type": "number", "description": "number to add"}
-                },
-                "required": ["query"],
-            },
-        )
-    ]
-```
+Handler-ul [de listare TypeScript](#-3--handle-tool-listing) apare în același
+exercițiu.
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // Returnează lista uneltelor înregistrate
-  return {
-    tools: [{
-        name: "add",
-        description: "Add two numbers",
-        inputSchema: {
-            "type": "object",
-            "properties": {
-                "a": {"type": "number", "description": "number to add"},
-                "b": {"type": "number", "description": "number to add"}
-            },
-            "required": ["query"],
-        }
-    }]
-  };
-});
-```
-
-Acum avem o funcție care returnează o listă de funcționalități. Fiecare intrare din lista de unelte are acum câmpuri precum `name`, `description` și `inputSchema` pentru a respecta tipul de returnare. Aceasta ne permite să punem uneltele și definiția funcționalității în altă parte. Putem acum să creăm toate uneltele în un folder tools și același lucru se aplică pentru toate funcționalitățile astfel încât proiectul tău să poată fi organizat astfel:
+Aceste handler-e returnează definițiile instrumentelor. Fiecare instrument are un nume și o schemă de
+intrare; exercițiul Python include și o descriere. Definițiile pot fi
+păstrate într-un dosar separat, de exemplu:
 
 ```text
 app
@@ -115,211 +97,62 @@ app
 ----| product-description
 ```
 
-Este grozav, arhitectura noastră poate arăta destul de curată.
+Excelent, arhitectura noastră poate avea un aspect destul de curat.
 
-Dar cum rămâne cu apelarea uneltelor, este aceeași idee, un handler pentru a apela orice unealtă? Da, exact, iată codul pentru asta:
+Dar cum rămâne cu apelarea instrumentelor? Se folosește aceeași idee, un singur handler care apelează orice instrument? Da, exact; iată codul pentru asta:
 
-**Python**
+**Python:** Consultați [handler-ul de apelare](#-4--handle-calling-a-tool) din exercițiu.
+Acesta selectează instrumentul după nume, îi validează argumentele și returnează rezultatul instrumentului.
 
-```python
-@server.call_tool()
-async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools este un dicționar cu numele instrumentelor ca și chei
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+Exemplul [TypeScript](#-3--handle-tool-listing) include ambele handler-e: acesta
+găsește instrumentul după nume, validează argumentele și îi apelează funcția callback.
 
-    result = "default"
-    try:
-        result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+## Îmbunătățirea abordării prin validare
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ] 
-```
+Handler-ele instrumentelor trebuie să valideze și argumentele pe care le primesc. În acest exemplu, Python folosește
+Pydantic, iar TypeScript folosește Zod. Ideea este să:
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if(!tool) {
-        return {
-            error: {
-                code: "tool_not_found",
-                message: `Tool ${name} not found.`
-            }
-       };
-    }
-    
-    // args: request.params.arguments
-    // TODO apelează instrumentul,
-
-    return {
-       content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-    };
-});
-```
-
-După cum vezi din codul de mai sus, trebuie să analizăm ce unealtă trebuie apelată și cu ce argumente, apoi trebuie să continuăm cu apelarea uneltei.
-
-## Îmbunătățirea abordării cu validare
-
-Până acum, ai văzut cum toate înregistrările tale pentru a adăuga unelte, resurse și prompturi pot fi înlocuite cu acești doi handleri per tip de funcționalitate. Ce altceva trebuie să facem? Ar trebui să adăugăm o formă de validare pentru a ne asigura că unealta este apelată cu argumentele corecte. Fiecare runtime are propria soluție pentru asta, de exemplu Python folosește Pydantic iar TypeScript folosește Zod. Ideea este să facem următoarele:
-
-- Mutăm logica pentru crearea unei funcționalități (unealtă, resursă sau prompt) în folderul său dedicat.
-- Adăugăm o modalitate de a valida o cerere de intrare care, de exemplu, cere să se apeleze o unealtă.
+- Mutați logica de creare a unei funcționalități (— instrument, resursă sau prompt —) în dosarul său dedicat.
+- Adăugați o modalitate de a valida o solicitare primită, de exemplu una prin care se cere apelarea unui instrument.
 
 ### Crearea unei funcționalități
 
-Pentru a crea o funcționalitate, va trebui să creăm un fișier pentru acea funcționalitate și să ne asigurăm că are câmpurile obligatorii necesare acelei funcționalități. Care câmpuri diferă puțin între unelte, resurse și prompturi.
-
-**Python**
-
-```python
-# schema.py
-from pydantic import BaseModel
-
-class AddInputModel(BaseModel):
-    a: float
-    b: float
-
-# add.py
-
-from .schema import AddInputModel
-
-async def add_handler(args) -> float:
-    try:
-        # Validează intrarea folosind modelul Pydantic
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: adaugă Pydantic, astfel încât să putem crea un AddInputModel și să validăm argumentele
-
-    """Handler function for the add tool."""
-    return float(input_model.a) + float(input_model.b)
-
-tool_add = {
-    "name": "add",
-    "description": "Adds two numbers",
-    "input_schema": AddInputModel,
-    "handler": add_handler 
-}
-```
-
-Aici poți vedea cum facem următoarele:
-
-- Creăm un schemă folosind Pydantic `AddInputModel` cu câmpurile `a` și `b` în fișierul *schema.py*.
-- Încercăm să analizăm cererea de intrare să fie de tip `AddInputModel`, dacă există o nepotrivire în parametri, aceasta va cauza o eroare:
-
-   ```python
-   # add.py
-    try:
-        # Validează intrarea folosind modelul Pydantic
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-   ```
-
-Poți alege să pui această logică de analiză în apelul uneltei propriu-zis sau în funcția handler.
+Funcționalitățile au câmpuri obligatorii diferite. Exercițiul pentru [instrument](#-2--creating-a-tool)
+definește un `add` instrument și schema sa de intrare. Handler-ul Python îi validează
+argumentele cu Pydantic; o eroare de validare este raportată clientului de către
+handler-ul de apelare.
 
 **TypeScript**
 
 ```typescript
-// server.ts
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if (!tool) {
-       return {
-        error: {
-            code: "tool_not_found",
-            message: `Tool ${name} not found.`
-        }
-       };
-    }
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-
-       // @ts-ignore
-       const result = await tool.callback(input);
-
-       return {
-          content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-      };
-    } catch (error) {
-       return {
-          error: {
-             code: "invalid_arguments",
-             message: `Invalid arguments for tool ${name}: ${error instanceof Error ? error.message : String(error)}`
-          }
-    };
-   }
-
-});
-
-// schema.ts
+// tools/tool.ts
 import { z } from 'zod';
-
-export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
-
-// add.ts
-import { Tool } from "./tool.js";
+import type { CallToolResult } from "@modelcontextprotocol/server";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
 
-export default {
-    name: "add",
-    rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
-    callback: async ({ a, b }) => {
-        return {
-            content: [{ type: "text", text: String(a + b) }]
-        };
-    }
-} as Tool;
+export interface Tool {
+    name: string;
+    inputSchema: z.core.JSONSchema.JSONSchema;
+    rawSchema: typeof MathInputSchema;
+    callback: (args: z.infer<typeof MathInputSchema>) => Promise<CallToolResult>;
+}
 ```
 
-- În handler-ul care se ocupă de toate apelurile uneltelor, încercăm acum să analizăm cererea de intrare în schema definită pentru unealtă:
+Handler-ul [de apelare TypeScript](#-3--handle-tool-listing) analizează argumentele primite
+cu schema Zod a instrumentului înainte de a-i apela funcția callback. Astfel,
+validarea și logica instrumentului sunt separate de handler-ele de solicitări ale serverului.
 
-    ```typescript
-    const Schema = tool.rawSchema;
+## Exercițiu: Crearea unui server de nivel scăzut
 
-    try {
-       const input = Schema.parse(request.params.arguments);
-    ```
+În acest exercițiu, vom face următoarele:
 
-    dacă asta funcționează, atunci continuăm să apelăm unealta:
+1. Vom crea un server de nivel scăzut care gestionează listarea și apelarea instrumentelor.
+1. Vom implementa o arhitectură pe care o puteți extinde.
+1. Vom adăuga validare pentru a ne asigura că apelurile instrumentelor sunt validate corespunzător.
 
-    ```typescript
-    const result = await tool.callback(input);
-    ```
+### -1- Crearea unei arhitecturi
 
-După cum vezi, această abordare creează o arhitectură grozavă deoarece totul are locul său, *server.ts* este un fișier foarte mic care doar conectează handlerii cererilor și fiecare funcționalitate este în folderul ei respectiv, adică tools/, resources/ sau /prompts.
-
-Grozav, să încercăm să construim asta în continuare.
-
-## Exercițiu: Crearea unui server de nivel jos
-
-În acest exercițiu vom face următoarele:
-
-1. Crearea unui server de nivel jos care gestionează listarea uneltelor și apelarea uneltelor.
-1. Implementarea unei arhitecturi pe care o poți dezvolta.
-1. Adăugarea validării pentru a te asigura că apelurile uneltelor sunt corect validate.
-
-### -1- Crearea arhitecturii
-
-Primul lucru pe care trebuie să-l abordăm este o arhitectură care să ne ajute să escalăm pe măsură ce adăugăm mai multe funcționalități, iată cum arată:
+Primul lucru de care trebuie să ne ocupăm este o arhitectură care să ne ajute să ne extindem pe măsură ce adăugăm funcționalități. Iată cum arată:
 
 **Python**
 
@@ -342,11 +175,11 @@ server.ts
 client.ts
 ```
 
-Acum am configurat o arhitectură care ne asigură că putem adăuga cu ușurință unelte noi în folderul tools. Poți să urmezi asta pentru a adăuga subdirectoare pentru resources și prompts.
+Acum am configurat o arhitectură care ne permite să adăugăm cu ușurință instrumente noi într-un dosar tools. Puteți urma acest model și pentru a adăuga subdirectoare pentru resurse și prompturi.
 
-### -2- Crearea unei unelte
+### -2- Crearea unui instrument
 
-Să vedem cum arată crearea unei unelte. Mai întâi trebuie creată în subdirectorul său *tool* astfel:
+Să vedem în continuare cum se creează un instrument. Mai întâi, acesta trebuie creat în subdirectorul său *tool* , după cum urmează:
 
 **Python**
 
@@ -354,60 +187,55 @@ Să vedem cum arată crearea unei unelte. Mai întâi trebuie creată în subdir
 from .schema import AddInputModel
 
 async def add_handler(args) -> float:
-    try:
-        # Validează intrarea folosind modelul Pydantic
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: adaugă Pydantic, astfel încât să putem crea un AddInputModel și să validăm argumentele
-
     """Handler function for the add tool."""
+    input_model = AddInputModel.model_validate(args)
     return float(input_model.a) + float(input_model.b)
 
-tool_add = {
+add = {
     "name": "add",
     "description": "Adds two numbers",
     "input_schema": AddInputModel,
-    "handler": add_handler 
+    "handler": add_handler
 }
 ```
 
-Ce vedem aici este cum definim numele, descrierea și schema de intrare folosind Pydantic și un handler care va fi apelat când această unealtă este folosită. În cele din urmă, expunem `tool_add` care este un dicționar ce conține toate aceste proprietăți.
+Dicționarul `add` conține numele, descrierea, schema de intrare și handler-ul.
 
-Există și *schema.py* care este folosit pentru a defini schema de intrare folosită de unealta noastră:
+Există și fișierul *schema.py* folosit pentru a defini schema de intrare a instrumentului nostru:
 
 ```python
 from pydantic import BaseModel
 
 class AddInputModel(BaseModel):
+
     a: float
+
     b: float
 ```
 
-De asemenea, trebuie să populăm *__init__.py* pentru a asigura că directorul tools este tratat ca un modul. În plus, trebuie să expunem modulele din interior, astfel:
+Trebuie, de asemenea, să completăm *__init__.py* pentru a ne asigura că directorul tools este tratat ca modul. În plus, trebuie să expunem modulele din el, după cum urmează:
 
 ```python
-from .add import tool_add
+from .add import add
 
 tools = {
-  tool_add["name"] : tool_add
+  add["name"] : add
 }
 ```
 
-Putem continua să adăugăm în acest fișier pe măsură ce adăugăm mai multe unelte.
+Putem continua să adăugăm elemente în acest fișier pe măsură ce adăugăm instrumente noi.
 
 **TypeScript**
 
 ```typescript
 import { Tool } from "./tool.js";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { z } from "zod";
 
 export default {
     name: "add",
     rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
+    inputSchema: z.toJSONSchema(MathInputSchema, { target: "draft-7" }),
     callback: async ({ a, b }) => {
         return {
             content: [{ type: "text", text: String(a + b) }]
@@ -416,27 +244,14 @@ export default {
 } as Tool;
 ```
 
-Aici creăm un dicționar ce conține proprietățile:
+Aici creăm un dicționar cu următoarele proprietăți:
 
-- name, acesta este numele uneltei.
-- rawSchema, aceasta este schema Zod, va fi folosită pentru validarea cererilor de intrare pentru apelarea acestei unelte.
-- inputSchema, această schemă va fi folosită de handler.
-- callback, este folosit pentru a apela unealta.
+- name: numele instrumentului.
+- rawSchema: schema Zod, folosită pentru a valida solicitările primite de apelare a acestui instrument.
+- inputSchema: schema JSON anunțată clienților când listează instrumentele.
+- callback: folosită pentru a invoca instrumentul.
 
-Există și `Tool` care este folosit pentru a converti acest dicționar într-un tip pe care handlerul serverului MCP îl poate accepta și arată astfel:
-
-```typescript
-import { z } from 'zod';
-
-export interface Tool {
-    name: string;
-    inputSchema: any;
-    rawSchema: z.ZodTypeAny;
-    callback: (args: z.infer<z.ZodTypeAny>) => Promise<{ content: { type: string; text: string }[] }>;
-}
-```
-
-Și este și *schema.ts* unde stocăm schemele de intrare pentru fiecare unealtă, care arată astfel, având momentan o singură schemă, dar pe măsură ce adăugăm unelte putem adăuga mai multe intrări:
+Fișierul `schema.ts` definește schema de intrare:
 
 ```typescript
 import { z } from 'zod';
@@ -444,120 +259,174 @@ import { z } from 'zod';
 export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
 ```
 
-Grozav, să continuăm acum cu gestionarea listării uneltelor.
+Fișierul `index.ts` adună instrumentele pentru server:
 
-### -3- Gestionarea listării uneltelor
+```typescript
+import addTool from "./add.js";
+import subtractTool from "./subtract.js";
+import type { Tool } from "./tool.js";
 
-Mai departe, pentru a gestiona listarea uneltelor, trebuie să configurăm un handler de cerere pentru asta. Iată ce trebuie să adăugăm în fișierul serverului:
+export const tools: Tool[] = [addTool, subtractTool];
+```
+
+Excelent, să trecem acum la gestionarea listării instrumentelor.
+
+### -3- Gestionarea listării instrumentelor
+
+În continuare, pentru a gestiona listarea instrumentelor, trebuie să configurăm un handler pentru solicitări. Iată ce trebuie să adăugăm în fișierul serverului:
 
 **Python**
 
 ```python
-# cod omis pentru concizie
+import sys
+import mcp.types as types
+from mcp.server import ServerRequestContext
 from tools import tools
 
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    tool_list = []
-    print(tools)
+def convert_to_json(model_cls: type) -> dict:
+    return model_cls.model_json_schema()
 
+async def handle_list_tools(
+    ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
+) -> types.ListToolsResult:
+    """List available tools."""
+    vm_tools = []
     for tool in tools.values():
-        tool_list.append(
+        # stdio servers must keep stdout for MCP messages, so log to stderr
+        print(f"Registered tool: {tool['name']}", file=sys.stderr)
+        vm_tools.append(
             types.Tool(
                 name=tool["name"],
                 description=tool["description"],
-                inputSchema=pydantic_to_json(tool["input_schema"]),
+                input_schema=convert_to_json(tool["input_schema"]),
             )
         )
-    return tool_list
+    return types.ListToolsResult(tools=vm_tools)
 ```
 
-Aici adăugăm decoratorul `@server.list_tools` și funcția de implementare `handle_list_tools`. În aceasta, trebuie să producem o listă de unelte. Observă cum fiecare unealtă trebuie să aibă un nume, o descriere și un inputSchema.   
+Aici implementăm funcția `handle_list_tools` și apoi o transmitem serverului ca `on_list_tools=handle_list_tools`. În această funcție, trebuie să generăm o listă de instrumente. Observați că fiecare instrument trebuie să aibă un nume, o descriere și o schemă de intrare (`input_schema` în Python, `inputSchema` în transmisie). `convert_to_json` transformă modelul Pydantic într-o schemă JSON; consultați [server.py](../../../../03-GettingStarted/10-advanced/code/python/server.py) pentru implementarea sa.   
 
 **TypeScript**
 
-Pentru a configura handlerul cererii pentru listarea uneltelor, trebuie să apelăm `setRequestHandler` pe server cu o schemă potrivită pentru ceea ce dorim să facem, în acest caz `ListToolsRequestSchema`. 
+Folosiți `setRequestHandler` cu șirul metodei `"tools/list"` pentru a instala handler-ul de listare:
 
 ```typescript
-// index.ts
-import addTool from "./add.js";
-import subtractTool from "./subtract.js";
-import {server} from "../server.js";
-import { Tool } from "./tool.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { tools } from "./tools/index.js";
+import { z } from "zod";
 
-export let tools: Array<Tool> = [];
-tools.push(addTool);
-tools.push(subtractTool);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" }, { capabilities: { tools: {} } });
+  server.server.setRequestHandler("tools/list", async () => ({
+    tools: tools.map(tool => ({
+      name: tool.name, inputSchema: {
+        ...tool.inputSchema,
+        type: "object" as const,
+        properties: z.record(z.string(), z.json()).parse(tool.inputSchema.properties),
+      },
+    })),
+  }));
+  server.server.setRequestHandler("tools/call", async request => {
+    const tool = tools.find(tool => tool.name === request.params.name);
+    if (!tool) {
+      return { isError: true, content: [{ type: "text", text: `Tool ${request.params.name} not found.` }] };
+    }
+    const parsed = tool.rawSchema.safeParse(request.params.arguments);
+    if (!parsed.success) {
+      return { isError: true, content: [{ type: "text", text: `Invalid arguments: ${parsed.error.message}` }] };
+    }
+    const input = parsed.data;
+    const result = await tool.callback(input);
+      return {
+        content: [{
+          type: "text",
+          text: `Tool ${tool.name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}`,
+        }],
+      };
+  });
+  return server;
+}
 
-// server.ts
-// cod omis pentru concizie
-import { tools } from './tools/index.js';
-
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // Returnează lista uneltelor înregistrate
-  return {
-    tools: tools
-  };
-});
+export async function start(): Promise<void> {
+  serveStdio(createServer, { legacy: "reject", onerror: console.error });
+  console.error("Starting modern MCP server...");
+}
 ```
 
-Grozav, acum am rezolvat partea de listare a uneltelor, să vedem cum am putea apela uneltele.
+Excelent, acum am rezolvat partea de listare a instrumentelor; să vedem în continuare cum le putem apela.
 
-### -4- Gestionarea apelării unei unelte
+### -4- Gestionarea apelării unui instrument
 
-Pentru a apela o unealtă, trebuie să configurăm încă un handler de cerere, de data aceasta pentru a gestiona o cerere care specifică ce funcționalitate să fie apelată și cu ce argumente.
+Pentru a apela un instrument, trebuie să configurăm un alt handler pentru solicitări, de data aceasta axat pe tratarea unei solicitări care specifică funcționalitatea de apelat și argumentele acesteia.
 
 **Python**
 
-Să folosim decoratorul `@server.call_tool` și să-l implementăm cu o funcție cum este `handle_call_tool`. În acea funcție trebuie să analizăm numele uneltei, argumentul său și să ne asigurăm că argumentele sunt valide pentru unealta în cauză. Putem valida argumentele în această funcție sau ulterior în unealta propriu-zisă.
+Să implementăm o funcție precum `handle_call_tool` și să o transmitem serverului ca `on_call_tool=handle_call_tool`. În funcția respectivă, trebuie să extragem numele instrumentului și argumentul acestuia și să ne asigurăm că argumentele sunt valide pentru instrumentul în cauză. Putem valida argumentele în această funcție sau ulterior, în instrumentul propriu-zis.
 
 ```python
-@server.call_tool()
 async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools este un dicționar cu numele instrumentelor ca chei
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+    ctx: ServerRequestContext, params: types.CallToolRequestParams
+) -> types.CallToolResult:
+    name = params.name
+    arguments = params.arguments or {}
 
-    result = "default"
+    # tools is a dictionary with tool names as keys
+    if name not in tools:
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Unknown tool: {name}")],
+            is_error=True,
+        )
+
+    tool = tools[name]
+
     try:
-        # invocă instrumentul
         result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+    except ValueError as e:
+        # Report tool failures as a result with is_error set, so the client
+        # (and the LLM behind it) sees the message instead of a protocol error
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Error calling tool {name}: {e}")],
+            is_error=True,
+        )
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ]
+    return types.CallToolResult(
+        content=[types.TextContent(type="text", text=str(result))]
+    )
+
+server = Server("example-server", on_list_tools=handle_list_tools, on_call_tool=handle_call_tool)
 ```
 
 Iată ce se întâmplă:
 
-- Numele uneltei este deja prezent ca parametru de intrare `name`, ceea ce este adevărat și pentru argumentele noastre sub forma dicționarului `arguments`.
+- Numele instrumentului și argumentele sale provin din parametrii solicitării, `params.name` iar `params.arguments`.
 
-- Unealta este apelată cu `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`. Validarea argumentelor are loc în proprietatea `handler` care indică o funcție, dacă aceasta eșuează va ridica o excepție. 
+- instrumentul este apelat cu `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`. Validarea argumentelor are loc în proprietatea `handler` , care indică o funcție; dacă validarea eșuează, se va genera o excepție. 
 
-Așadar, acum avem o înțelegere completă despre listarea și apelarea uneltelor folosind un server de nivel jos.
+Așadar, acum înțelegem pe deplin cum să listăm și să apelăm instrumente folosind un server de nivel scăzut.
 
-Vezi [exemplul complet](./code/README.md) aici
+Consultați [exemplul complet](./code/README.md) aici
 
-## Tema
+## Temă
 
-Extinde codul primit cu un număr de unelte, resurse și prompturi și reflectează cum observi că trebuie doar să adaugi fișiere în directorul tools și nicăieri altundeva.
+Adăugați un instrument în directorul tools și în indexul acestuia. Pentru resurse sau prompturi,
+adăugați și handler-ele și înregistrările corespunzătoare.
 
-*Nicio soluție furnizată*
+Folosiți [exemplele complete](./code/README.md) ca punct de plecare.
 
 ## Rezumat
 
-În acest capitol, am văzut cum funcționează abordarea serverului de nivel jos și cum aceasta ne poate ajuta să creăm o arhitectură plăcută pe care să o putem dezvolta în continuare. Am discutat și validarea, iar ție ți s-a arătat cum să folosești biblioteci de validare pentru a crea scheme pentru validarea intrărilor.
+În acest capitol, am văzut cum funcționează abordarea cu serverul de nivel scăzut și cum ne poate ajuta să creăm o arhitectură bună, pe care o putem dezvolta în continuare. Am discutat și despre validare și ați văzut cum se folosesc bibliotecile de validare pentru a crea scheme de validare a intrărilor.
+
+## Verificați-vă înțelegerea
+
+De ce să validați argumentele într-un handler de nivel scăzut? Un apelant poate trimite date de intrare nevalide;
+handler-ul trebuie să le respingă, nu să presupună că respectă schema anunțată.
 
 ## Ce urmează
 
-- Următorul: [Autentificare simplă](../11-simple-auth/README.md)
+Reveniți la [parcursul de învățare](../README.md#your-learning-path) sau explorați
+[elicitation MRTR](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
 ---
 

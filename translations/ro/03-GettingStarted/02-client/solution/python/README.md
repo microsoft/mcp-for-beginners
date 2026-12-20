@@ -1,47 +1,75 @@
-# Rularea acestui exemplu
+# Client MCP pentru Python
 
-Se recomandă instalarea `uv`, dar nu este obligatoriu, vezi [instrucțiunile](https://docs.astral.sh/uv/#highlights)
+Această lecție vizează [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- Creează un mediu virtual
+Rulați un client care pornește și comunică cu un server MCP local.
 
-```bash
-python -m venv venv
-```
+## Ce vei învăța
 
-## -1- Activează mediul virtual
+Descoperiți capabilitățile serverului, citiți o resursă și apelați un instrument.
 
-```bash
-venv\Scripts\activate
-```
+## Cerințe preliminare
 
-## -2- Instalează dependențele
+Utilizați CPython **3.13.17** și **mcp==2.3.0**.
 
-```bash
-pip install "mcp[cli]"
-```
+## Configurare și rulare
 
-## -3- Rulează exemplul
+Din acest director:
 
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python client.py
 ```
 
-Ar trebui să vezi o ieșire similară cu:
+Pe macOS sau Linux, activați folosind `source .venv/bin/activate`.
+Clientul pornește `server.py` prin stdio cu `sys.executable`, descoperă
+serverul, enumeră instrumentele și resursele, citește `greeting://World`și apelează
+`add(1, 7)`. Rezultatul instrumentului este `{"result": 8}`.
+Stdio înseamnă că procesele schimbă mesaje prin intrarea și ieșirea standard;
+`sys.executable` identifică interpretorul Python care rulează clientul.
 
-```text
-LISTING RESOURCES
-Resource:  ('meta', None)
-Resource:  ('nextCursor', None)
-Resource:  ('resources', [])
-INFO Processing request of type ListToolsRequest server.py:534
-LISTING TOOLS
-Tool:  add
-READING RESOURCE
-INFO Processing request of type ReadResourceRequest server.py:534
-CALL TOOL
-INFO Processing request of type CallToolRequest server.py:534
-[TextContent(type='text', text='8', annotations=None)]
-```
+## Ce vei învăța
+
+`Client(..., mode="2026-07-28")` împiedică revenirea automată la un vechi
+handshake (un schimb inițial de negociere a protocolului). Modul de fixare stochează în cache un
+rezultat sintetic de descoperire: o valoare generată
+local, nu primită de la server. Prin urmare,
+`session.discover()` poate returna fără a contacta serverul. Clientul
+utilizează explicit `send_discover("2026-07-28")`, validează `DiscoverResult`, și
+adoptă rezultatul returnat pentru solicitările ulterioare.
+Obiectele de rezultat tipizate expun `.tools`, `.resources`, și `.resource_templates`;
+nu sunt simple liste.
+
+Din directorul rădăcină al depozitului, rulați
+[testele Python comune](../../../tests/python/README.md).
+Acestea execută și clientul dintr-un alt director de lucru.
+
+Pentru un exercițiu opțional de căutare locală în cod, consultați
+[căutarea în cod prin stdio](./code-lookup/README.md). Acesta explorează diferența
+dintre selectarea unui folder, permisiunile procesului și expunerea datelor modelului.
+
+Model de sursă: [transporturile clientului SDK oficial](https://py.sdk.modelcontextprotocol.io/client/transports/).
+
+## Depanare
+
+Dacă clientul nu poate importa `mcp`, activați mediul în care ați instalat
+cerințele. Dacă detectarea eșuează, verificați mesajul de eroare și confirmați că
+fișierele client și server sunt prezente în acest director al soluției.
+
+## Verificați-vă cunoștințele
+
+De ce trimite acest client o solicitare explicită de descoperire? Modul de pinning singur poate
+returna un rezultat sintetic memorat în cache în loc să contacteze serverul.
+
+## Rezumat
+
+Clientul pornește un server, îi descoperă capabilitățile și apelează un instrument.
+
+## Ce urmează
+
+Continuă cu [lecția despre clientul LLM](../../../03-llm-client/README.md).
 
 ---
 

@@ -1,248 +1,236 @@
 # Začíname s MCP
 
-> [!NOTE]
-> Príklad Java HTTP v tejto lekcii používa zastaraný transport HTTP+SSE a
-> cieli na SDK kompatibilné s MCP `2025-11-25`. Pre nové vzdialené servery používajte
-> transport Streamable HTTP `2026-07-28` a overte podporu vo vašom SDK.
+Táto lekcia sa týka [špecifikácie MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Vitajte na vašich prvých krokoch s Model Context Protocol (MCP)! Či už ste nový v MCP alebo sa chcete prehĺbiť vo svojom porozumení, tento sprievodca vás prevedie základným nastavením a vývojovým procesom. Objavíte, ako MCP umožňuje bezproblémovú integráciu medzi AI modelmi a aplikáciami, a naučíte sa, ako rýchlo pripraviť svoje prostredie na tvorbu a testovanie riešení poháňaných MCP.
+**Úroveň:** Začiatočník. **Odhadovaný čas:** 45 – 90 minút bez času na nastavenie.
+**Predpoklady:** [základné koncepty](../../01-CoreConcepts/README.md) a základy
+programovania vo vami zvolenom jazyku.
 
-> STRUČNE; Ak vytvárate AI aplikácie, viete, že môžete pridať nástroje a ďalšie zdroje do vášho LLM (large language model), aby bol LLM viac znalý. Avšak ak tieto nástroje a zdroje uložíte na server, aplikácia a schopnosti servera môžu využívať akíkoľvek klienti s alebo bez LLM.
+**Postup:** [Predchádzajúce: Základné koncepty](../../01-CoreConcepts/README.md) |
+[Nasledujúce: Vytvorenie klienta](../02-client/README.md).
+
+Vitajte pri prvých krokoch s protokolom Model Context Protocol (MCP)! Či už s MCP začínate, alebo si chcete prehĺbiť svoje znalosti, táto príručka vás prevedie základným procesom nastavenia a vývoja. Zistíte, ako MCP umožňuje bezproblémovú integráciu modelov AI s aplikáciami, a naučíte sa rýchlo pripraviť prostredie na vytváranie a testovanie riešení využívajúcich MCP.
+
+> V skratke: Ak vytvárate aplikácie s AI, viete, že do svojho LLM môžete pridať nástroje a ďalšie zdroje (veľký jazykový model), aby mal LLM viac informácií. Ak však tieto nástroje a zdroje umiestnite na server, aplikáciu aj možnosti servera môže používať ľubovoľný klient/bez LLM.
 
 ## Prehľad
 
-Táto lekcia poskytuje praktické návody na nastavenie MCP prostredí a stavbu vašich prvých MCP aplikácií. Naučíte sa, ako nainštalovať potrebné nástroje a rámce, vytvoriť základné MCP servery, vytvoriť hostiteľské aplikácie a testovať implementácie.
+V tejto lekcii si vytvoríte a otestujete základný server MCP. V
+nasledujúcej lekcii predstavíme klienta, ktorý sa k nemu pripája.
 
-Model Context Protocol (MCP) je otvorený protokol, ktorý štandardizuje spôsob, akým aplikácie poskytujú kontext LLM. Predstavte si MCP ako port USB-C pre AI aplikácie – poskytuje štandardizovaný spôsob pripojenia AI modelov k rôznym zdrojom dát a nástrojom.
+Model Context Protocol (MCP) je otvorený protokol, ktorý štandardizuje spôsob, akým aplikácie poskytujú kontext LLM. Predstavte si MCP ako port USB-C pre aplikácie s AI – poskytuje štandardizovaný spôsob pripojenia modelov AI k rôznym zdrojom údajov a nástrojom.
 
-## Výučbové ciele
+## Ciele vzdelávania
 
-Na konci tejto lekcie budete schopní:
+Na konci tejto lekcie budete vedieť:
 
-- Nastaviť vývojové prostredia pre MCP v C#, Java, Python, TypeScript a Rust
-- Postaviť a nasadiť základné MCP servery s vlastnými funkciami (zdroje, výzvy a nástroje)
-- Vytvoriť hostiteľské aplikácie, ktoré sa pripájajú k MCP serverom
-- Testovať a debugovať implementácie MCP
+- Nastaviť vývojové prostredia MCP v jazykoch C#, Java, Python, TypeScript a Rust
+- Vytvoriť lokálny server MCP s nástrojmi a zdrojmi špecifickými pre daný jazyk
+- Otestovať server a riešiť bežné problémy s nastavením
 
-## Nastavenie vášho MCP prostredia
+## Nastavenie prostredia MCP
 
-Predtým, než začnete pracovať s MCP, je dôležité pripraviť svoje vývojové prostredie a pochopiť základný pracovný postup. Táto časť vás prevedie po úvodných krokoch nastavenia, aby ste mali hladký začiatok s MCP.
+Skôr než začnete pracovať s MCP, je dôležité pripraviť vývojové prostredie a porozumieť základnému postupu. Táto časť vás prevedie úvodnými krokmi nastavenia, aby ste mohli s MCP začať bez problémov.
 
-### Požiadavky
+### Predpoklady
 
-Predtým, než sa pustíte do vývoja MCP, uistite sa, že máte:
+Pred začatím vývoja s MCP sa uistite, že máte:
 
-- **Vývojové prostredie**: Pre váš zvolený jazyk (C#, Java, Python, TypeScript alebo Rust)
-- **IDE/Editory**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm alebo akýkoľvek moderný kódovací editor
-- **Správcovia balíčkov**: NuGet, Maven/Gradle, pip, npm/yarn alebo Cargo
-- **API kľúče**: Pre akékoľvek AI služby, ktoré plánujete použiť vo vašich hostiteľských aplikáciách
+- **Vývojové prostredie**: Pre zvolený jazyk (C#, Java, Python, TypeScript alebo Rust)
+- **IDE/Editor**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm alebo ľubovoľný moderný editor kódu
+- **Správcovia balíkov**: NuGet, Maven/Gradle, pip, npm/yarn alebo Cargo
+- **Kľúče API**: Pre lokálny server nie sú potrebné. Príklady, ktoré volajú službu
+  AI, môžu vyžadovať kľúč; nikdy ho neukladajte do správy zdrojového kódu.
 
-## Základná štruktúra MCP servera
+## Základná štruktúra servera MCP
 
-MCP server zvyčajne obsahuje:
+Server MCP zvyčajne obsahuje:
 
-- **Konfigurácia servera**: Nastavenie portu, autentifikácie a ďalších parametrov
-- **Zdroje**: Dáta a kontext dostupný pre LLM
-- **Nástroje**: Funkcionalita, ktorú môžu modely vyvolať
+- **Konfigurácia servera**: Nastavenie portu, overovania a ďalších možností
+- **Zdroje**: Údaje a kontext sprístupnené LLM
+- **Nástroje**: Funkcie, ktoré môžu modely vyvolať
 - **Výzvy**: Šablóny na generovanie alebo štruktúrovanie textu
 
-Tu je zjednodušený príklad v TypeScript:
+V tomto cvičení vytvoríte server, zaregistrujete nástroj a spustíte ho, aby
+spracúval požiadavky. Príklad v TypeScripte zaregistruje aj zdroj pozdravu
+a výzvu na kontrolu kódu.
 
-```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod";
+### Ako vyzerá jedna požiadavka a odpoveď
 
-// Vytvorte MCP server
-const server = new McpServer({
-  name: "Demo",
-  version: "1.0.0"
-});
+SDK za vás vytvorí obálku JSON-RPC, no pri čítaní protokolov alebo záznamov Inspectora sa hodí vedieť,
+ako vyzerá. Tu je `tools/call` požiadavka na
+`add` nástroj, ktorý vytvoríte, a za ňou jeho výsledok. Štruktúra zodpovedá
+spoločnému [protokolovému prepisu kurzu](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json).
 
-// Pridajte nástroj na sčítanie
-server.tool("add",
-  { a: z.number(), b: z.number() },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
-
-// Pridajte dynamický uvítací zdroj
-server.resource(
-  "file",
-  // Parameter 'list' riadi, ako zdroj zobrazuje dostupné súbory. Nastavenie na undefined zakáže zobrazovanie zoznamu pre tento zdroj.
-  new ResourceTemplate("file://{path}", { list: undefined }),
-  async (uri, { path }) => ({
-    contents: [{
-      uri: uri.href,
-      text: `File, ${path}!`
-    }]
-  })
-);
-
-// Pridajte súborový zdroj, ktorý číta obsah súboru
-server.resource(
-  "file",
-  new ResourceTemplate("file://{path}", { list: undefined }),
-  async (uri, { path }) => {
-    let text;
-    try {
-      text = await fs.readFile(path, "utf8");
-    } catch (err) {
-      text = `Error reading file: ${err.message}`;
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "method": "tools/call",
+  "params": {
+    "name": "add",
+    "arguments": { "a": 5, "b": 3 },
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {},
+      "io.modelcontextprotocol/clientInfo": { "name": "my-client", "version": "1.0.0" }
     }
-    return {
-      contents: [{
-        uri: uri.href,
-        text
-      }]
-    };
   }
-);
-
-server.prompt(
-  "review-code",
-  { code: z.string() },
-  ({ code }) => ({
-    messages: [{
-      role: "user",
-      content: {
-        type: "text",
-        text: `Please review this code:\n\n${code}`
-      }
-    }]
-  })
-);
-
-// Začnite prijímať správy zo stdin a odosielať správy na stdout
-const transport = new StdioServerTransport();
-await server.connect(transport);
+}
 ```
 
-V predchádzajúcom kóde sme:
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "result": {
+    "resultType": "complete",
+    "content": [{ "type": "text", "text": "8" }],
+    "_meta": {
+      "io.modelcontextprotocol/serverInfo": { "name": "Demo", "version": "1.0.0" }
+    }
+  }
+}
+```
 
-- Importovali potrebné triedy z MCP TypeScript SDK.
-- Vytvorili a nakonfigurovali novú inštanciu MCP servera.
-- Zaregistrovali vlastný nástroj (`calculator`) s handler funkciou.
-- Spustili server pre počúvanie prichádzajúcich MCP požiadaviek.
+| Pole | Význam |
+| --- | --- |
+| `jsonrpc`, `id` | Formátovanie JSON-RPC 2.0. Odpoveď zopakuje `id` požiadavky, aby ju klient mohol priradiť. Pri opakovanom pokuse sa použije nové `id`. |
+| `method`, `params.name`, `params.arguments` | Postup: zavolajte `add` nástroj s týmito argumentmi. |
+| `_meta` › `protocolVersion` | Povinné pri každej požiadavke. Server odpovie `-32022` ak túto verziu nepodporuje. |
+| `_meta` › `clientCapabilities` | Povinné pri každej požiadavke, aj keď je prázdne. Servery NESMÚ odvodzovať možnosti z predchádzajúcich požiadaviek. |
+| `_meta` › `clientInfo` | Voliteľné. Klienti by ho MALI odosielať. Uvádza sa samo a nie je overené, preto by ho servery NEMALI používať pri bezpečnostných rozhodnutiach. Prihlasovacie údaje sa prenášajú v rámci prenosu, napríklad v hlavičke HTTP `Authorization` , nikdy nie tu. |
+| `result.resultType` | Povinné vo výsledkoch verzie 2026-07-28. `complete` znamená, že ide o konečnú odpoveď. |
+| `result.content` | Výstup nástroja. Aj neúspešné volanie nástroja je výsledkom, ktorý obsahuje `isError: true`. |
+| `result._meta` › `serverInfo` | Voliteľné. Servery by ho MALI odosielať; uvádza sa samo, rovnako ako `clientInfo`. |
+
+Pred touto požiadavkou neprebieha `initialize` podanie rúk a nie je k dispozícii ID relácie: každá
+požiadavka obsahuje vlastnú verziu a možnosti. Pri prenose cez HTTP sa rovnaké hodnoty
+zrkadlia aj v hlavičkách `Mcp-Method`, `Mcp-Name`a `MCP-Protocol-Version`
+, s ktorými sa oboznámite v časti [HTTP streaming](../06-http-streaming/README.md).
+Úplný zoznam polí jednotlivých požiadaviek nájdete v časti
+[Všeobecné polia: `_meta`](https://modelcontextprotocol.io/specification/2026-07-28/basic#_meta).
 
 ## Testovanie a ladenie
 
-Predtým, než začnete testovať svoj MCP server, je dôležité pochopiť dostupné nástroje a osvedčené postupy pre ladenie. Efektívne testovanie zaručuje, že server funguje správne a pomáha rýchlo identifikovať a vyriešiť problémy. Nasledujúca časť uvádza odporúčané metódy na overenie vašej implementácie MCP.
+Skôr než začnete testovať server MCP, je dôležité oboznámiť sa s dostupnými nástrojmi a osvedčenými postupmi ladenia. Účinné testovanie zabezpečí, že sa server správa podľa očakávaní, a pomôže vám rýchlo identifikovať a vyriešiť problémy. V nasledujúcej časti sú uvedené odporúčané postupy na overenie implementácie MCP.
 
-MCP poskytuje nástroje na testovanie a ladenie vašich serverov:
+MCP poskytuje nástroje na testovanie a ladenie serverov:
 
-- **Inspector nástroj**, tento grafický interface umožňuje pripojiť sa k serveru a testovať vaše nástroje, výzvy a zdroje.
-- **curl**, môžete sa tiež pripojiť k serveru pomocou príkazového riadku cez curl alebo iných klientov, ktorí môžu vytvárať a spúšťať HTTP príkazy.
+- **Nástroj Inspector**, toto grafické rozhranie umožňuje pripojiť sa k serveru a testovať jeho nástroje, výzvy a zdroje.
+- **curl**, k serveru sa môžete pripojiť aj pomocou nástroja príkazového riadka, napríklad curl, alebo iných klientov, ktoré dokážu vytvárať a spúšťať príkazy HTTP.
 
-### Použitie MCP Inspectora
+### Používanie MCP Inspector
 
-[MCP Inspector](https://github.com/modelcontextprotocol/inspector) je vizuálny testovací nástroj, ktorý vám pomôže:
+Nástroj [MCP Inspector](https://github.com/modelcontextprotocol/inspector) je vizuálny nástroj na testovanie, ktorý vám pomôže:
 
-1. **Objavovanie schopností servera**: Automaticky detegovať dostupné zdroje, nástroje a výzvy
-2. **Testovanie vykonávania nástrojov**: Vyskúšať rôzne parametre a vidieť odpovede v reálnom čase
-3. **Zobrazenie metadát servera**: Preskúmať informácie o serveri, schémy a konfigurácie
+1. **Zisťovať možnosti servera**: Automaticky rozpoznávať dostupné zdroje, nástroje a výzvy
+2. **Testovať vykonávanie nástrojov**: Vyskúšať rôzne parametre a sledovať odpovede v reálnom čase
+3. **Zobrazovať metadáta servera**: Skontrolovať informácie o serveri, schémy a konfigurácie
 
 ```bash
-# príklad TypeScript, inštalácia a spustenie MCP Inspector
-npx @modelcontextprotocol/inspector node build/index.js
+# ex TypeScript, installing and running MCP Inspector
+npx @modelcontextprotocol/inspector@2.18.0 node build/index.js
 ```
 
-Po spustení vyššie uvedených príkazov sa MCP Inspector otvorí ako lokálne webové rozhranie vo vašom prehliadači. Môžete očakávať zobrazenie dashboardu s registrovanými MCP servermi, ich dostupnými nástrojmi, zdrojmi a výzvami. Rozhranie vám umožní interaktívne testovať vykonávanie nástrojov, prezerať metadáta servera a sledovať odpovede v reálnom čase, čo zjednodušuje overovanie a ladenie vašich implementácií MCP servera.
+Spustite to v zostavenom riešení [v TypeScripte](./solution/typescript/README.md).
+V Inspectore vyberte modernú éru protokolu, potom sa pripojte k serveru a
+vypíšte jeho nástroje. Ak vo vašom registri npm nie je dostupná verzia 2.18.0, pozrite si
+lekciu [o Inspectore](../13-mcp-inspector/README.md#installation) s
+alternatívou s oficiálnym vydaním.
 
-Tu je snímka obrazovky, ako to môže vyzerať:
+Táto staršia snímka obrazovky Inspectora 0.8.0 zobrazuje pripojený server stdio:
+je viditeľný zelený indikátor **Pripojené** . Jeho rozloženie a karty nie sú
+referenciou pre Inspector 2.18.0.
 
-![MCP Inspector server connection](../../../../translated_images/sk/connected.73d1e042c24075d3.webp)
+![Inspector 0.8.0 zobrazuje pripojený server stdio a zelený indikátor Pripojené.](../../../../translated_images/sk/connected.73d1e042c24075d3.webp)
 
-## Bežné problémy s nastavením a riešenia
+## Bežné problémy s nastavením a ich riešenia
 
 | Problém | Možné riešenie |
 |-------|-------------------|
-| Pripojenie odmietnuté | Skontrolujte, či server beží a či je správny port |
-| Chyby pri vykonávaní nástroja | Skontrolujte validáciu parametrov a spracovanie chýb |
-| Zlyhanie autentifikácie | Overte API kľúče a oprávnenia |
-| Chyby validácie schémy | Uistite sa, že parametre zodpovedajú definovanej schéme |
+| Pripojenie odmietnuté | Skontrolujte, či server beží a či je port správny |
+| Chyby pri vykonávaní nástrojov | Skontrolujte overovanie parametrov a spracovanie chýb |
+| Zlyhania overovania | Overte kľúče API a povolenia |
+| Chyby overovania schémy | Uistite sa, že parametre zodpovedajú definovanej schéme |
 | Server sa nespúšťa | Skontrolujte konflikty portov alebo chýbajúce závislosti |
-| CORS chyby | Nastavte správne CORS hlavičky pre požiadavky z iných zdrojov |
-| Problémy s autentifikáciou | Overte platnosť tokenu a oprávnenia |
+| Chyby CORS | Nakonfigurujte správne hlavičky CORS pre požiadavky z rôznych zdrojov |
+| Problémy s overovaním | Overte platnosť tokenu a povolenia |
 
 ## Lokálny vývoj
 
-Pre lokálny vývoj a testovanie môžete spúšťať MCP servery priamo na vašom počítači:
+Pri lokálnom vývoji môže klient spustiť server ako podproces a
+vymieňať si správy cez štandardný vstup a výstup (stdio).
+[Riešenie v TypeScripte](./solution/typescript/README.md) vysvetľuje, ako ho vytvoriť
+a spustiť. Server čaká na správy MCP na stdin a neotvára port HTTP;
+nepokúšajte sa k nemu pripojiť pomocou adresy URL v prehliadači.
 
-1. **Spustite serverový proces**: Spustite vašu MCP serverovú aplikáciu
-2. **Nakonfigurujte sieťovanie**: Uistite sa, že server je dostupný na očakávanom porte
-3. **Pripojte klientov**: Použite lokálne URL ako `http://localhost:3000`
+## Vytvorenie prvého servera MCP
 
-```bash
-# Príklad: Spustenie MCP servera v TypeScripte lokálne
-npm run start
-# Server beží na http://localhost:3000
-```
+Prebrali sme [základné koncepty](../../01-CoreConcepts/README.md) v predchádzajúcej lekcii; teraz je čas využiť tieto poznatky v praxi.
 
-## Stavba vášho prvého MCP Servera
+### Čo dokáže server
 
-Pokryli sme [Základné koncepty](../../01-CoreConcepts/README.md) v predchádzajúcej lekcii, teraz je čas túto vedomosť uplatniť.
+Skôr než začneme písať kód, pripomeňme si, čo server dokáže:
 
-### Čo server dokáže
+Server MCP môže napríklad:
 
-Predtým než začneme písať kód, pripomeňme si, čo server môže robiť:
-
-MCP server môže napríklad:
-
-- Pristupovať k lokálnym súborom a databázam
-- Pripájať sa k vzdialeným API
+- Pristupovať k miestnym súborom a databázam
+- Pripájať sa k vzdialeným rozhraniam API
 - Vykonávať výpočty
-- Integrovať sa s inými nástrojmi a službami
-- Poskytovať používateľské rozhranie pre interakciu
+- Integrovať sa s ďalšími nástrojmi a službami
+- Poskytovať používateľské rozhranie na interakciu
 
-Skvelé, keď teraz vieme, čo môže robiť, začnime kódovať.
+Výborne, teraz keď vieme, čo s ním môžeme robiť, začnime programovať.
 
 ## Cvičenie: Vytvorenie servera
 
-Na vytvorenie servera musíte vykonať tieto kroky:
+Vyberte si jeden jazyk a v každom kroku postupujte podľa príslušnej časti. Vytvorenie servera:
 
-- Nainštalovať MCP SDK.
-- Vytvoriť projekt a nastaviť jeho štruktúru.
-- Napísať serverový kód.
-- Otestovať server.
+- Nainštalujte SDK MCP.
+- Vytvorte projekt a nastavte jeho štruktúru.
+- Napíšte kód servera.
+- Otestujte server.
 
 ### -1- Vytvorenie projektu
 
 #### TypeScript
 
+Použite verziu [riešenia v TypeScripte](solution/typescript/README.md), ktorá je súčasťou úložiska, alebo vytvorte nový projekt s modulmi ES:
+
 ```sh
-# Vytvorte adresár projektu a inicializujte npm projekt
-mkdir calculator-server
-cd calculator-server
+mkdir mcp-server
+cd mcp-server
 npm init -y
+npm pkg set type=module
+npm pkg set "scripts.build=tsc" "scripts.start=node build/index.js"
 ```
 
 #### Python
 
 ```sh
-# Vytvorte adresár projektu
+# Create project dir
 mkdir calculator-server
 cd calculator-server
-# Otvorte priečinok vo Visual Studio Code - Tento krok preskočte, ak používate iné IDE
+# Open the folder in Visual Studio Code - Skip this if you are using a different IDE
 code .
 ```
 
 #### .NET
 
 ```sh
-dotnet new console -n McpCalculatorServer
+dotnet new console -n McpCalculatorServer --framework net10.0
 cd McpCalculatorServer
 ```
 
 #### Java
 
-Pre Javu vytvorte Spring Boot projekt:
+V prípade Javy vytvorte projekt Spring Boot:
 
 ```bash
 curl https://start.spring.io/starter.zip \
   -d dependencies=web \
-  -d javaVersion=21 \
+  -d javaVersion=25 \
   -d type=maven-project \
   -d groupId=com.example \
   -d artifactId=calculator-server \
@@ -251,16 +239,14 @@ curl https://start.spring.io/starter.zip \
   -o calculator-server.zip
 ```
 
-Rozbaľte zip súbor:
+Rozbaľte súbor zip:
 
 ```bash
 unzip calculator-server.zip -d calculator-server
 cd calculator-server
-# voliteľné odstrániť nepoužitý test
-rm -rf src/test/java
 ```
 
-Pridajte nasledujúcu kompletnú konfiguráciu do vášho *pom.xml* súboru:
+Pridajte do súboru *pom.xml* nasledujúcu úplnú konfiguráciu:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -273,7 +259,7 @@ Pridajte nasledujúcu kompletnú konfiguráciu do vášho *pom.xml* súboru:
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.5.0</version>
+        <version>4.1.2</version>
         <relativePath />
     </parent>
 
@@ -286,9 +272,9 @@ Pridajte nasledujúcu kompletnú konfiguráciu do vášho *pom.xml* súboru:
 
     <!-- Properties -->
     <properties>
-        <java.version>21</java.version>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
+        <java.version>25</java.version>
+        <maven.compiler.source>25</maven.compiler.source>
+        <maven.compiler.target>25</maven.compiler.target>
     </properties>
 
     <!-- Spring AI BOM for version management -->
@@ -297,7 +283,7 @@ Pridajte nasledujúcu kompletnú konfiguráciu do vášho *pom.xml* súboru:
             <dependency>
                 <groupId>org.springframework.ai</groupId>
                 <artifactId>spring-ai-bom</artifactId>
-                <version>1.0.0-SNAPSHOT</version>
+                <version>2.1.0</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -332,33 +318,36 @@ Pridajte nasledujúcu kompletnú konfiguráciu do vášho *pom.xml* súboru:
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <configuration>
-                    <release>21</release>
+                    <release>25</release>
                 </configuration>
             </plugin>
         </plugins>
     </build>
-
-    <!-- Repositories for Spring AI snapshots -->
-    <repositories>
-        <repository>
-            <id>spring-milestones</id>
-            <name>Spring Milestones</name>
-            <url>https://repo.spring.io/milestone</url>
-            <snapshots>
-                <enabled>false</enabled>
-            </snapshots>
-        </repository>
-        <repository>
-            <id>spring-snapshots</id>
-            <name>Spring Snapshots</name>
-            <url>https://repo.spring.io/snapshot</url>
-            <releases>
-                <enabled>false</enabled>
-            </releases>
-        </repository>
-    </repositories>
 </project>
 ```
+
+Ukážka v úložisku používa Spring Boot 4.1.2, Spring AI 2.1.0, MCP Java SDK
+2.2.0 a Java 25. Nie sú potrebné žiadne úložiská snapshot ani milestone.
+
+Vyberte samostatný moderný protokol poskytovaný na adrese `/mcp`, v
+*src/main/resources/application.properties*. Nespoliehajte sa na predvolený prenos
+ani nenahrádzajte ho starším režimom Streamable HTTP založeným na reláciách:
+
+```properties
+spring.application.name=calculator-server
+server.address=127.0.0.1
+
+# Serve MCP over the Streamable HTTP transport at http://localhost:8080/mcp
+spring.ai.mcp.server.name=calculator-server
+spring.ai.mcp.server.version=1.0.0
+spring.ai.mcp.server.protocol=MODERN
+```
+
+Pre lokálny server HTTP skopírujte súbor
+[`TransportSecurityConfig.java`](../../../../03-GettingStarted/01-first-server/solution/java/src/main/java/com/microsoft/mcp/sample/server/config/TransportSecurityConfig.java)
+z úložiska do rovnakej cesty balíka vo svojom projekte. Overuje hlavičky Host a Origin
+pri prístupe cez loopback. Server je lokálnym príkladom, nie zabezpečeným vzdialeným
+nasadením.
 
 #### Rust
 
@@ -374,35 +363,35 @@ Teraz, keď máte vytvorený projekt, pridajme závislosti:
 
 #### TypeScript
 
-```sh
-# Ak nie je už nainštalovaný, nainštalujte TypeScript globálne
-npm install typescript -g
+Použite Node.js 26.14.0 LTS. Nainštalujte rozdelené SDK, nie starý monolitický balík:
 
-# Nainštalujte MCP SDK a Zod na validáciu schémy
-npm install @modelcontextprotocol/sdk zod
-npm install -D @types/node typescript
+```sh
+npm install @modelcontextprotocol/server@2.4.0 zod@^4.6.7
+npm install --save-dev typescript @types/node
 ```
 
 #### Python
 
 ```sh
-# Vytvorte virtuálne prostredie a nainštalujte závislosti
+# Create a virtual env and install dependencies
 python -m venv venv
 venv\Scripts\activate
-pip install "mcp[cli]"
+pip install "mcp[cli]>=2.3.0,<3"
 ```
+
+V systémoch macOS alebo Linux aktivujte prostredie pomocou `source venv/bin/activate`
+namiesto toho.
 
 #### Java
 
 ```bash
-cd calculator-server
 ./mvnw clean install -DskipTests
 ```
 
 #### Rust
 
 ```sh
-cargo add rmcp --features server,transport-io
+cargo add rmcp@3.12.1 --features server,transport-io
 cargo add serde
 cargo add tokio --features rt-multi-thread
 ```
@@ -411,113 +400,56 @@ cargo add tokio --features rt-multi-thread
 
 #### TypeScript
 
-Otvorte súbor *package.json* a nahraďte jeho obsah nasledujúcim, aby ste zabezpečili možné zostavenie a spustenie servera:
-
-```json
-{
-  "name": "calculator-server",
-  "version": "1.0.0",
-  "main": "index.js",
-  "type": "module",
-  "scripts": {
-    "build": "tsc",
-    "start": "npm run build && node ./build/index.js",
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "A simple calculator server using Model Context Protocol",
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.16.0",
-    "zod": "^3.25.76"
-  },
-  "devDependencies": {
-    "@types/node": "^24.0.14",
-    "typescript": "^5.8.3"
-  }
-}
-```
-
-Vytvorte *tsconfig.json* so nasledovným obsahom:
-
-```json
-{
-  "compilerOptions": {
-    "target": "ES2022",
-    "module": "Node16",
-    "moduleResolution": "Node16",
-    "outDir": "./build",
-    "rootDir": "./src",
-    "strict": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true
-  },
-  "include": ["src/**/*"],
-  "exclude": ["node_modules"]
-}
-```
-
-Vytvorte priečinok pre váš zdrojový kód:
-
-```sh
-mkdir src
-touch src/index.ts
-```
+Balík [riešenia](../../../../03-GettingStarted/01-first-server/solution/typescript/package.json) obsahuje reprodukovateľný súbor zámku a skripty na zostavenie. Použite jeho `tsconfig.json`, vytvorte `src/index.ts`a zostavte pomocou `npm run build`.
 
 #### Python
 
-Vytvorte súbor *server.py*
-
-```sh
-touch server.py
-```
+V editore vytvorte súbor s názvom *server.py* .
 
 #### .NET
 
-Nainštalujte požadované NuGet balíčky:
+Nainštalujte požadované balíky NuGet (táto lekcia používa súpravu SDK .NET 10):
 
 ```sh
-dotnet add package ModelContextProtocol --prerelease
-dotnet add package Microsoft.Extensions.Hosting
+dotnet add package ModelContextProtocol --version 2.4.1
+dotnet add package Microsoft.Extensions.Hosting --version 10.0.15
 ```
 
 #### Java
 
-Pre projekty Java Spring Boot je štruktúra projektu vytvorená automaticky.
+Pri projektoch Java Spring Boot sa štruktúra projektu vytvorí automaticky.
 
 #### Rust
 
-Pre Rust sa súbor *src/main.rs* vytvorí štandardne po spustení `cargo init`. Otvorte súbor a vymažte predvolený kód.
+V prípade Rustu sa súbor *src/main.rs* vytvorí predvolene po spustení `cargo init`. Otvorte súbor a odstráňte predvolený kód.
 
-### -4- Napísanie serverového kódu
+### -4- Vytvorenie kódu servera
 
 #### TypeScript
 
-Vytvorte súbor *index.ts* a pridajte nasledujúci kód:
+Importujte moderný server a vstupný bod na obsluhu. Registrácie umiestnite do továrenskej funkcie; vstupný bod obsluhy pridá zisťovanie, metadáta jednotlivých požiadaviek a polia výsledku protokolu.
 
 ```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
- 
-// Vytvorte MCP server
-const server = new McpServer({
-  name: "Calculator MCP Server",
-  version: "1.0.0"
-});
-```
 
-Teraz máte server, ale toho veľa nerobí, opravme to.
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" });
+  // Add the registrations from the next step here.
+  return server;
+}
+```
 
 #### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
 
-# Vytvorte MCP server
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
+
+# Create an MCP server
+mcp = MCPServer("Demo")
 ```
 
 #### .NET
@@ -547,7 +479,7 @@ await builder.Build().RunAsync();
 
 #### Java
 
-Pre Javu vytvorte základné serverové komponenty. Najprv upravte hlavnú aplikačnú triedu:
+V prípade Javy vytvorte základné komponenty servera. Najprv upravte hlavnú triedu aplikácie:
 
 *src/main/java/com/microsoft/mcp/sample/server/McpServerApplication.java*:
 
@@ -575,7 +507,7 @@ public class McpServerApplication {
 }
 ```
 
-Vytvorte kalkulačnú službu *src/main/java/com/microsoft/mcp/sample/server/service/CalculatorService.java*:
+Vytvorte službu kalkulačky *src/main/java/com/microsoft/mcp/sample/server/service/CalculatorService.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.service;
@@ -721,9 +653,13 @@ public class CalculatorService {
 }
 ```
 
-**Voliteľné komponenty pre produkčne pripravenú službu:**
+<details>
+<summary>Voliteľné diagnostické komponenty Java</summary>
 
-Vytvorte konfiguračný súbor štartu *src/main/java/com/microsoft/mcp/sample/server/config/StartupConfig.java*:
+Tieto doplnenia nezabezpečujú server
+pre produkčné prostredie; vzdialené nasadenie vyžaduje ďalšie opatrenia.
+
+Vytvorte konfiguráciu pri spustení *src/main/java/com/microsoft/mcp/sample/server/config/StartupConfig.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.config;
@@ -740,7 +676,7 @@ public class StartupConfig {
         return args -> {
             System.out.println("\n" + "=".repeat(60));
             System.out.println("Calculator MCP Server is starting...");
-            System.out.println("SSE endpoint: http://localhost:8080/sse");
+            System.out.println("MCP endpoint (Streamable HTTP): http://localhost:8080/mcp");
             System.out.println("Health check: http://localhost:8080/actuator/health");
             System.out.println("=".repeat(60) + "\n");
         };
@@ -748,7 +684,7 @@ public class StartupConfig {
 }
 ```
 
-Vytvorte kontrolér zdravia *src/main/java/com/microsoft/mcp/sample/server/controller/HealthController.java*:
+Vytvorte radič stavu *src/main/java/com/microsoft/mcp/sample/server/controller/HealthController.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.controller;
@@ -774,7 +710,7 @@ public class HealthController {
 }
 ```
 
-Vytvorte obsluhu výnimiek *src/main/java/com/microsoft/mcp/sample/server/exception/GlobalExceptionHandler.java*:
+Vytvorte obslužnú rutinu výnimiek *src/main/java/com/microsoft/mcp/sample/server/exception/GlobalExceptionHandler.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.exception;
@@ -804,7 +740,7 @@ public class GlobalExceptionHandler {
             this.message = message;
         }
 
-        // Prístupové metódy (gettery)
+        // Getters
         public String getCode() { return code; }
         public String getMessage() { return message; }
     }
@@ -829,12 +765,12 @@ Spring Boot MCP Application
 
 #### Rust
 
-Pridajte nasledujúci kód na začiatok súboru *src/main.rs*. Tento kód importuje potrebné knižnice a moduly pre váš MCP server.
+Do hornej časti súboru *src/main.rs* . Tým sa importujú potrebné knižnice a moduly pre váš server MCP.
 
 ```rust
 use rmcp::{
-    handler::server::{router::tool::ToolRouter, tool::Parameters},
-    model::{ServerCapabilities, ServerInfo},
+    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
+    model::{ProtocolVersion, ServerCapabilities, ServerConfig},
     schemars, tool, tool_handler, tool_router,
     transport::stdio,
     ServerHandler, ServiceExt,
@@ -842,7 +778,7 @@ use rmcp::{
 use std::error::Error;
 ```
 
-Kalkulačný server bude jednoduchý, ktorý dokáže sčítať dve čísla. Vytvorme štruktúru reprezentujúcu požiadavku kalkulačky.
+Kalkulačka bude jednoduchá a bude vedieť sčítať dve čísla. Vytvorme štruktúru, ktorá bude reprezentovať požiadavku na kalkulačku.
 
 ```rust
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
@@ -852,7 +788,7 @@ pub struct CalculatorRequest {
 }
 ```
 
-Ďalej vytvorte štruktúru predstavujúcu kalkulačný server. Táto štruktúra bude držať nástrojový router, ktorý sa používa na registráciu nástrojov.
+Ďalej vytvorte štruktúru, ktorá bude reprezentovať server kalkulačky. Táto štruktúra bude obsahovať smerovač nástrojov, ktorý sa používa na ich registráciu.
 
 ```rust
 #[derive(Debug, Clone)]
@@ -861,7 +797,7 @@ pub struct Calculator {
 }
 ```
 
-Teraz môžeme implementovať štruktúru `Calculator` na vytvorenie novej inštancie servera a implementovať handler servera, ktorý poskytuje informácie o serveri.
+Teraz môžeme implementovať `Calculator` štruktúru, ktorá vytvorí novú inštanciu servera, a implementovať obslužnú rutinu servera, ktorá poskytne informácie o serveri.
 
 ```rust
 #[tool_router]
@@ -873,19 +809,21 @@ impl Calculator {
     }
 }
 
-#[tool_handler]
+#[tool_handler(router = self.tool_router)]
 impl ServerHandler for Calculator {
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo {
-            instructions: Some("A simple calculator tool".into()),
-            capabilities: ServerCapabilities::builder().enable_tools().build(),
-            ..Default::default()
-        }
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_protocol_version(ProtocolVersion::V_2026_07_28)
+            .with_instructions("A simple calculator tool")
+    }
+
+    fn supported_protocol_versions(&self) -> std::borrow::Cow<'static, [ProtocolVersion]> {
+        std::borrow::Cow::Borrowed(&[ProtocolVersion::V_2026_07_28])
     }
 }
 ```
 
-Nakoniec potrebujeme implementovať hlavnú funkciu na spustenie servera. Táto funkcia vytvorí inštanciu `Calculator` štruktúry a bude ju obsluhovať cez štandardný vstup/výstup.
+Nakoniec musíme implementovať hlavnú funkciu, ktorá spustí server. Táto funkcia vytvorí inštanciu štruktúry `Calculator` a bude ju obsluhovať cez štandardný vstup/a výstup.
 
 ```rust
 #[tokio::main]
@@ -896,26 +834,29 @@ async fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-Server je teraz nastavený, aby poskytoval základné informácie o sebe. Ďalej pridáme nástroj na vykonávanie sčítania.
+Server je teraz nastavený tak, aby poskytoval základné informácie o sebe. Ďalej pridáme nástroj na vykonávanie sčítania.
 
 ### -5- Pridanie nástroja a zdroja
 
-Pridajte nástroj a zdroj pridaním nasledujúceho kódu:
+Pridajte nástroj a zdroj pomocou nasledujúceho kódu:
 
 #### TypeScript
 
+Vo vnútri továrenskej funkcie zaregistrujte nástroj s úplnou schémou a šablónu zdroja:
+
 ```typescript
-server.tool(
-  "add",
-  { a: z.number(), b: z.number() },
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -925,36 +866,18 @@ server.resource(
 );
 ```
 
-Váš nástroj prijíma parametre `a` a `b` a vykonáva funkciu, ktorá produkuje odpoveď v tvare:
-
-```typescript
-{
-  contents: [{
-    type: "text", content: "some content"
-  }]
-}
-```
-
-Váš zdroj je prístupný cez reťazec "greeting" a prijíma parameter `name`, pričom produkuje podobnú odpoveď ako nástroj:
-
-```typescript
-{
-  uri: "<href>",
-  text: "a text"
-}
-```
+Výsledky nástrojov obsahujú `content`; výsledky zdrojov obsahujú `contents`. Súprava SDK pridáva `resultType: "complete"` na hranici prenosu.
 
 #### Python
 
 ```python
-# Pridajte nástroj na sčítanie
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
-
-# Pridajte dynamický zdroj pozdravu
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
@@ -963,12 +886,12 @@ def get_greeting(name: str) -> str:
 
 V predchádzajúcom kóde sme:
 
-- Definovali nástroj `add`, ktorý prijíma parametre `a` a `b`, oba celé čísla.
-- Vytvorili zdroj s názvom `greeting`, ktorý prijíma parameter `name`.
+- Definovali nástroj `add` ktorý prijíma parametre `a` a `b`, pričom oba sú celé čísla.
+- Vytvorili zdroj s názvom `greeting` ktorý prijíma parameter `name`.
 
 #### .NET
 
-Pridajte toto do vášho Program.cs súboru:
+Pridajte toto do súboru Program.cs:
 
 ```csharp
 [McpServerToolType]
@@ -985,7 +908,7 @@ Nástroje už boli vytvorené v predchádzajúcom kroku.
 
 #### Rust
 
-Pridajte nový nástroj do bloku `impl Calculator`:
+Pridajte nový nástroj do bloku `impl Calculator` :
 
 ```rust
 #[tool(description = "Adds a and b")]
@@ -997,45 +920,38 @@ async fn add(
 }
 ```
 
-### -6- Finálny kód
+### -6- Záverečný kód
 
-Pridajme posledný kód, ktorý potrebujeme, aby sa server spustil:
+Pridajme posledný potrebný kód, aby sa server mohol spustiť:
 
 #### TypeScript
 
-```typescript
-// Začnite prijímať správy na stdin a odosielať správy na stdout
-const transport = new StdioServerTransport();
-await server.connect(transport);
-```
-
-Tu je kompletný kód:
+Namiesto ručného zapájania zastaraného pripojenia obsluhujte továrenskú funkciu. Dokončite `src/index.ts`:
 
 ```typescript
-// index.ts
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 
-// Vytvoriť MCP server
+function createServer(): McpServer {
 const server = new McpServer({
-  name: "Calculator MCP Server",
+  name: "Demo",
   version: "1.0.0"
 });
 
-// Pridať nástroj na sčítanie
-server.tool(
-  "add",
-  { a: z.number(), b: z.number() },
+// Add an addition tool
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-// Pridať dynamický zdroj pozdravov
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -1044,42 +960,62 @@ server.resource(
   })
 );
 
-// Začať prijímať správy na stdin a odosielať správy na stdout
-const transport = new StdioServerTransport();
-server.connect(transport);
+server.registerPrompt(
+  "review-code",
+  { argsSchema: z.object({ code: z.string() }) },
+  ({ code }) => ({
+    messages: [{
+      role: "user",
+      content: {
+        type: "text",
+        text: `Please review this code:\n\n${code}`
+      }
+    }]
+  })
+);
+
+return server;
+}
+
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
 #### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
-# Vytvorte MCP server
-mcp = FastMCP("Demo")
+# Create an MCP server
+mcp = MCPServer("Demo")
 
 
-# Pridajte nástroj na sčítanie
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
+@mcp.tool()
+def subtract(a: int, b: int) -> int:
+    """Subtract two numbers"""
+    return a - b
 
-# Pridajte dynamický pozdravový zdroj
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 
-# Hlavný blok vykonávania - toto je potrebné na spustenie servera
+
+# Main execution block - this is required to run the server
 if __name__ == "__main__":
     mcp.run()
 ```
 
 #### .NET
 
-Vytvorte súbor Program.cs s nasledovným obsahom:
+Vytvorte súbor Program.cs s nasledujúcim obsahom:
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -1111,7 +1047,7 @@ public static class CalculatorTool
 
 #### Java
 
-Vaša kompletná hlavná aplikačná trieda by mala vyzerať takto:
+Celá hlavná trieda aplikácie by mala vyzerať takto:
 
 ```java
 // McpServerApplication.java
@@ -1140,17 +1076,22 @@ public class McpServerApplication {
 
 #### Rust
 
-Finálny kód pre Rust server by mal vyzerať takto:
+Záverečný kód servera Rust by mal vyzerať takto:
 
 ```rust
 use rmcp::{
     ServerHandler, ServiceExt,
-    handler::server::{router::tool::ToolRouter, tool::Parameters},
-    model::{ServerCapabilities, ServerInfo},
+    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
+    model::{ProtocolVersion, ServerCapabilities, ServerConfig},
     schemars, tool, tool_handler, tool_router,
     transport::stdio,
 };
 use std::error::Error;
+
+#[derive(Debug, Clone)]
+pub struct Calculator {
+    tool_router: ToolRouter<Self>,
+}
 
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
 pub struct CalculatorRequest {
@@ -1158,9 +1099,10 @@ pub struct CalculatorRequest {
     pub b: f64,
 }
 
-#[derive(Debug, Clone)]
-pub struct Calculator {
-    tool_router: ToolRouter<Self>,
+impl Default for Calculator {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 #[tool_router]
@@ -1170,7 +1112,7 @@ impl Calculator {
             tool_router: Self::tool_router(),
         }
     }
-    
+
     #[tool(description = "Adds a and b")]
     async fn add(
         &self,
@@ -1180,14 +1122,16 @@ impl Calculator {
     }
 }
 
-#[tool_handler]
+#[tool_handler(router = self.tool_router)]
 impl ServerHandler for Calculator {
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo {
-            instructions: Some("A simple calculator tool".into()),
-            capabilities: ServerCapabilities::builder().enable_tools().build(),
-            ..Default::default()
-        }
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_protocol_version(ProtocolVersion::V_2026_07_28)
+            .with_instructions("A simple calculator tool")
+    }
+
+    fn supported_protocol_versions(&self) -> std::borrow::Cow<'static, [ProtocolVersion]> {
+        std::borrow::Cow::Borrowed(&[ProtocolVersion::V_2026_07_28])
     }
 }
 
@@ -1205,9 +1149,13 @@ Spustite server nasledujúcim príkazom:
 
 #### TypeScript
 
+Pred pripojením klienta vykonajte zostavenie:
+
 ```sh
 npm run build
 ```
+
+`npm start` čaká na správy JSON-RPC na štandardnom vstupe. Klient alebo nástroj Inspector tento proces zvyčajne spúšťa sám.
 
 #### Python
 
@@ -1215,14 +1163,14 @@ npm run build
 mcp run server.py
 ```
 
-> Na použitie MCP Inspectora použite `mcp dev server.py`, ktorý automaticky spustí Inspector a poskytne potrebný proxy session token. Ak používate `mcp run server.py`, budete musieť Inspector spustiť manuálne a nakonfigurovať pripojenie.
+Server čaká na klienta cez stdio. Zastavte ho pomocou Ctrl+C pred spustením
+nástroja Inspector, ktorý spustí vlastný proces servera.
 
 #### .NET
 
-Uistite sa, že ste v adresári vášho projektu:
+Z adresára projektu:
 
 ```sh
-cd McpCalculatorServer
 dotnet run
 ```
 
@@ -1235,136 +1183,137 @@ java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
 
 #### Rust
 
-Spustite nasledujúce príkazy na naformátovanie a spustenie servera:
+Spustite nasledujúce príkazy na formátovanie a spustenie servera:
 
 ```sh
 cargo fmt
 cargo run
 ```
 
-### -8- Spustiť pomocou inspectora
+### -8- Spustenie pomocou nástroja Inspector
 
-Inspector je skvelý nástroj, ktorý dokáže spustiť váš server a umožní vám s ním interagovať, aby ste mohli testovať, že funguje. Spustime ho:
+Nástroj Inspector dokáže spustiť váš server a umožňuje vám s ním pracovať, aby ste mohli otestovať jeho funkčnosť. Spustime ho:
 
 > [!NOTE]
-> môže vyzerať inak vo "field príkazu", pretože obsahuje príkaz na spustenie servera s vaším konkrétnym runtime/
+> pole „command“ môže vyzerať inak, pretože obsahuje príkaz na spustenie servera pre vaše konkrétne prostredie/
 
 #### TypeScript
 
+Spustite nástroj Inspector 2.18.0 s povoleným moderným vyhľadávaním:
+
 ```sh
-npx @modelcontextprotocol/inspector node build/index.js
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-alebo ho pridajte do vášho *package.json* takto: `"inspector": "npx @modelcontextprotocol/inspector node build/index.js"` a potom spustite `npm run inspector`
+Vyberte éru protokolu **modern** aj v používateľskom rozhraní nástroja Inspector. Klient musí pripnúť verziu `2026-07-28`; predvolená verzia klienta SDK je legacy.
 
 #### Python
 
-Python zapúzdruje Node.js nástroj volaný inspector. Je možné tento nástroj volať takto:
+V adresári obsahujúcom `server.py`spustite pripnutú verziu nástroja Inspector:
 
 ```sh
-mcp dev server.py
+npx @modelcontextprotocol/inspector@2.18.0 mcp run server.py
 ```
 
-
-Avšak neimplementuje všetky metódy dostupné v nástroji, preto sa odporúča spustiť nástroj Node.js priamo, ako je uvedené nižšie:
-
-```sh
-npx @modelcontextprotocol/inspector mcp run server.py
-```
-
-Ak používate nástroj alebo IDE, ktoré umožňuje konfiguráciu príkazov a argumentov pre spúšťanie skriptov, 
-uistite sa, že do poľa `Command` zadáte `python` a ako `Arguments` nastavíte `server.py`. Toto zabezpečí správne spustenie skriptu.
+Ak používate nástroj alebo IDE, ktoré umožňuje konfigurovať príkazy a argumenty na spúšťanie skriptov, 
+nezabudnite nastaviť `python` do poľa `Command` a `server.py` ako `Arguments`. Tým sa zabezpečí správne spustenie skriptu.
 
 #### .NET
 
-Uistite sa, že ste v adresári svojho projektu:
+Z adresára projektu:
 
 ```sh
-cd McpCalculatorServer
-npx @modelcontextprotocol/inspector dotnet run
+npx @modelcontextprotocol/inspector@2.18.0 dotnet run
 ```
 
 #### Java
 
-Uistite sa, že váš kalkulačný server beží
-Potom spustite inšpektora:
+Uistite sa, že server kalkulačky beží, a potom spustite nástroj Inspector:
 
 ```cmd
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
-V webovom rozhraní inšpektora:
+Vo webovom rozhraní nástroja Inspector:
 
-1. Vyberte "SSE" ako typ transportu
-2. Nastavte URL na: `http://localhost:8080/sse`
-3. Kliknite na "Connect"
+1. Ako typ prenosu vyberte „Streamable HTTP“
+2. Nastavte URL na: `http://127.0.0.1:8080/mcp`
+3. Kliknite na tlačidlo „Connect“
 
-![Connect](../../../../translated_images/sk/tool.163d33e3ee307e20.webp)
+Nasledujúca staršia snímka obrazovky nástroja Inspector 0.10.2 zobrazuje výsledok nástroja. Zobrazuje
+zastaraný prenos HTTP+SSE, nie aktuálne nastavenie Java uvedené vyššie.
 
-**Práve ste pripojení k serveru**
-**Sekcia testovania Java servera je teraz dokončená**
+![Nástroj Inspector 0.10.2 zobrazuje výsledok delenia cez zastaraný prenos HTTP+SSE.](../../../../translated_images/sk/tool.163d33e3ee307e20.webp)
 
-Ďalšia časť sa týka interakcie so serverom.
+Ďalej pracujte so serverom.
 
-Mali by ste vidieť nasledujúce používateľské rozhranie:
+Nasledujúce dve snímky obrazovky zobrazujú nástroj Inspector 0.8.0 s iným serverom stdio.
+Zobrazujú iba stav pripojenia, nie konfiguráciu Java ani
+aktuálne rozloženie nástroja Inspector.
 
-![Connect](../../../../translated_images/sk/connect.141db0b2bd05f096.webp)
+![Nástroj Inspector 0.8.0 zobrazuje odpojený server stdio a tlačidlo Connect.](../../../../translated_images/sk/connect.141db0b2bd05f096.webp)
 
-1. Pripojte sa k serveru výberom tlačidla Connect
-  Po pripojení by ste mali vidieť nasledovné:
+1. Pripojte sa k serveru. Staršia snímka obrazovky nižšie zobrazuje zelený indikátor
+   **Connected** .
 
-  ![Connected](../../../../translated_images/sk/connected.73d1e042c24075d3.webp)
+   ![Nástroj Inspector 0.8.0 zobrazuje pripojený server stdio a zelený indikátor Connected.](../../../../translated_images/sk/connected.73d1e042c24075d3.webp)
 
-1. Vyberte "Tools" a "listTools", mali by sa vám zobraziť nástroje vrátane "Add", vyberte "Add" a vyplňte hodnoty parametrov.
+1. Vyberte **Tools**, zoznam nástrojov, vyberte `add`a vyplňte hodnoty parametrov.
 
-  Mali by ste vidieť nasledovnú odpoveď, tj. výsledok z nástroja "add":
+   Staršia snímka obrazovky servera stdio nižšie znázorňuje výsledok `add` :
 
-  ![Result of running add](../../../../translated_images/sk/ran-tool.a5a6ee878c1369ec.webp)
+   ![Nástroj Inspector 0.8.0 zobrazuje vstupy 7 a 9 pre sčítanie a výsledok 16.](../../../../translated_images/sk/ran-tool.a5a6ee878c1369ec.webp)
 
-Gratulujeme, úspešne ste vytvorili a spustili svoj prvý server!
+Gratulujeme, podarilo sa vám vytvoriť a spustiť váš prvý server!
 
 #### Rust
 
-Na spustenie Rust servera s MCP Inspector CLI použite nasledujúci príkaz:
+Ak chcete spustiť server Rust pomocou rozhrania CLI nástroja MCP Inspector, použite nasledujúci príkaz:
 
 ```sh
-npx @modelcontextprotocol/inspector cargo run --cli --method tools/call --tool-name add --tool-arg a=1 b=2
+npx @modelcontextprotocol/inspector@2.18.0 --cli cargo run --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-### Oficiálne SDK
+### Oficiálne súpravy SDK
 
-MCP poskytuje oficiálne SDK pre viaceré jazyky:
+MCP poskytuje oficiálne súpravy SDK pre viaceré jazyky:
 
-- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - Udržiavané v spolupráci s Microsoftom
-- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - Udržiavané v spolupráci so Spring AI
-- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - Oficiálna implementácia TypeScriptu
-- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - Oficiálna implementácia Pythonu
-- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - Oficiálna implementácia Kotlinu
-- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - Udržiavané v spolupráci s Loopwork AI
-- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - Oficiálna implementácia Rustu
+- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) – Spravovaná v spolupráci so spoločnosťou Microsoft
+- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) – Spravovaná v spolupráci so Spring AI
+- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) – Oficiálna implementácia jazyka TypeScript
+- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) – Oficiálna implementácia jazyka Python
+- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) – Oficiálna implementácia jazyka Kotlin
+- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) – Spravovaná v spolupráci so spoločnosťou Loopwork AI
+- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) – Oficiálna implementácia jazyka Rust
 
 ## Kľúčové poznatky
 
-- Nastavenie vývojového prostredia MCP je jednoduché vďaka SDK špecifickým pre jazyk
-- Vývoj MCP serverov zahŕňa tvorbu a registráciu nástrojov s jasnými schémami
-- Testovanie a ladenie sú nevyhnutné pre spoľahlivé implementácie MCP
+- Nastavenie vývojového prostredia MCP je jednoduché vďaka súpravám SDK pre jednotlivé jazyky
+- Vytváranie serverov MCP zahŕňa tvorbu a registráciu nástrojov s jasne definovanými schémami
+- Testovanie a ladenie sú nevyhnutné na zabezpečenie spoľahlivých implementácií MCP
+
+## Overte si svoje porozumenie
+
+Čo sa stane, keď klient zavolá nástroj servera? Server spustí obslužnú rutinu nástroja
+a vráti jej výsledok klientovi. Bezpečná obslužná rutina musí overiť
+vstupy.
 
 ## Ukážky
 
-- [Java Kalkulačka](../samples/java/calculator/README.md)
-- [.NET Kalkulačka](../../../../03-GettingStarted/samples/csharp)
-- [JavaScript Kalkulačka](../samples/javascript/README.md)
-- [TypeScript Kalkulačka](../samples/typescript/README.md)
-- [Python Kalkulačka](../../../../03-GettingStarted/samples/python)
-- [Rust Kalkulačka](../../../../03-GettingStarted/samples/rust)
+- [Kalkulačka v jazyku Java](../samples/java/calculator/README.md)
+- [Kalkulačka v jazyku .NET](../../../../03-GettingStarted/samples/csharp)
+- [Kalkulačka v jazyku JavaScript](../samples/javascript/README.md)
+- [Kalkulačka v jazyku TypeScript](../samples/typescript/README.md)
+- [Kalkulačka v jazyku Python](../../../../03-GettingStarted/samples/python)
+- [Kalkulačka v jazyku Rust](../../../../03-GettingStarted/samples/rust)
 
-## Zadanie
+## Úloha
 
-Vytvorte jednoduchý MCP server s nástrojom podľa vlastného výberu:
+Vytvorte jednoduchý server MCP s nástrojom podľa vlastného výberu:
 
-1. Implementujte nástroj vo svojom preferovanom jazyku (.NET, Java, Python, TypeScript alebo Rust).
+1. Implementujte nástroj vo vami preferovanom jazyku (.NET, Java, Python, TypeScript alebo Rust).
 2. Definujte vstupné parametre a návratové hodnoty.
-3. Spustite nástroj inšpektora, aby ste overili, že server pracuje správne.
+3. Spustite nástroj Inspector a overte, či server funguje podľa očakávaní.
 4. Otestujte implementáciu s rôznymi vstupmi.
 
 ## Riešenie
@@ -1373,13 +1322,11 @@ Vytvorte jednoduchý MCP server s nástrojom podľa vlastného výberu:
 
 ## Ďalšie zdroje
 
-- [Tvorba agentov pomocou Model Context Protocol na Azure](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
-- [Remote MCP s Azure Container Apps (Node.js/TypeScript/JavaScript)](https://learn.microsoft.com/samples/azure-samples/mcp-container-ts/mcp-container-ts/)
-- [.NET OpenAI MCP Agent](https://learn.microsoft.com/samples/azure-samples/openai-mcp-agent-dotnet/openai-mcp-agent-dotnet/)
+- [Vytváranie agentov pomocou protokolu Model Context Protocol v Azure](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
 
 ## Čo ďalej
 
-Ďalšie: [Začíname s MCP klientmi](../02-client/README.md)
+Ďalej: [Začíname s klientmi MCP](../02-client/README.md)
 
 ---
 

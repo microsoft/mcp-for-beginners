@@ -1,57 +1,77 @@
-# Server Calculator MCP (Python)
+# Exemplu de calculator Python MCP
 
+Această lecție vizează [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Folosiți CPython **3.13.17** și **mcp==2.3.0**.
 
+Acest exemplu opțional însoțește [primul dvs. server](../../01-first-server/README.md).
+Expune patru instrumente aritmetice printr-o conexiune locală stdio; nu
+necesită un serviciu AI sau o cheie API.
 
-O implementare simplă a unui server Model Context Protocol (MCP) în Python care oferă funcționalitate de calculator de bază.
+## Ce veți învăța
 
+Rulați un calculator local și aflați cum raportează o împărțire nevalidă.
 
-## Instalare
+## Cerințe preliminare
 
-Instalează dependențele necesare:
+Parcurgeți lecția despre primul server de mai sus și folosiți CPython 3.13.17 cu MCP
+Python SDK.
 
-```bash
-pip install -r requirements.txt
-```
+## Configurare și rulare
 
-Sau instalează direct SDK-ul MCP pentru Python:
+Din acest director:
 
-```bash
-pip install "mcp>=2.1.1,<3.0.0"
-```
-
-## Utilizare
-
-### Pornirea serverului
-
-Serverul este proiectat să fie folosit de clienți MCP (ca Claude Desktop). Pentru a porni serverul:
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python mcp_calculator_server.py
 ```
 
-**Notă**: Când este rulat direct într-un terminal, vei vedea erori de validare JSON-RPC. Acest comportament este normal - serverul așteaptă mesaje MCP de la clienți, corect formatate.
+Pe macOS sau Linux, activați cu `source .venv/bin/activate`.
+Serverul așteaptă JSON-RPC la intrarea standard. Configurați o gazdă MCP modernă cu
+executabilul Python din acest mediu și calea absolută a scriptului.
+Este normal ca procesul să aștepte un client, în loc să afișeze o pagină web.
+Apăsați Ctrl+C pentru a-l opri.
 
-### Testarea funcțiilor
+## Ce veți învăța și verifica
 
-Pentru a testa că funcțiile calculatorului funcționează corect:
+SDK-ul generează scheme pentru `add`, `subtract`, `multiply`, și `divide`.
+Fiecare schemă descrie intrările așteptate de instrument. Prin stdio, clientul și
+serverul comunică prin intrarea și ieșirea standard.
+Împărțirea la zero produce `isError: true`; nu este un șir care indică succesul.
+Exemplul folosește mecanismele native de descoperire și metadatele SDK-ului, nu
+învelișuri de flux personalizate care injectează versiuni sau rescriu răspunsurile de eroare.
 
-```bash
-python test_calculator.py
+Din rădăcina depozitului:
+
+```powershell
+python -m pip install -r 03-GettingStarted/tests/python/requirements.txt
+python -m pytest -q 03-GettingStarted/tests/python 03-GettingStarted/samples/python
 ```
+
+Consultați [matricea comună de teste](../../tests/python/README.md) pentru acoperirea protocolului
+și limitări. `test_calculator.py` rulează, de asemenea, independent cu pytest.
 
 ## Depanare
 
-### Erori la import
+Dacă Python nu poate importa `mcp`, activați mediul virtual și instalați
+`requirements.txt` din directorul acestui exemplu. Dacă lipsește `pytest` , instalați
+cerințele de testare prezentate mai sus. O gazdă ar trebui să pornească serverul ca
+subproces stdio, nu să se conecteze la un port HTTP.
 
-Dacă vezi `ModuleNotFoundError: No module named 'mcp'`, instalează SDK-ul MCP pentru Python:
+Model de implementare: [instrumentele oficiale ale SDK-ului](https://py.sdk.modelcontextprotocol.io/servers/tools/).
 
-```bash
-pip install "mcp>=2.1.1,<3.0.0"
-```
+## Verificați-vă înțelegerea
 
-### Erori JSON-RPC când rulezi direct
+Ce se întâmplă când divizorul este zero? Instrumentul returnează un rezultat de eroare.
 
-Erori de genul "Invalid JSON: EOF while parsing a value" când rulezi serverul direct sunt așteptate. Serverul are nevoie de mesaje MCP de la clienți, nu de input direct din terminal.
+## Rezumat
+
+Serverul local expune patru instrumente aritmetice și respinge împărțirea la zero.
+
+## Ce urmează
+
+Continuați cu [primul dvs. client](../../02-client/README.md).
 
 ---
 

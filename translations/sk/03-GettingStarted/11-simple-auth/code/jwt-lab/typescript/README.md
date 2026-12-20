@@ -1,9 +1,23 @@
-# Spustenie ukážky
+# Naučte sa pracovať s podpísanými nárokmi JWT v TypeScripte
 
-## Inštalácia závislostí
+Táto lekcia sa zameriava na [špecifikáciu MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Toto miestne cvičenie podpisuje a overuje JSON Web Token (JWT) pomocou pevného
+výučbového tajomstva. Nespúšťa server MCP ani neimplementuje OAuth. Nepoužívajte
+tajomstvo ani vygenerované tokeny na skutočnú autentifikáciu.
+
+## Čo sa naučíte
+
+Podpísať JWT a skontrolovať nároky vrátené pri overení.
+
+## Predpoklady
+
+Použite Node.js 26.14.0 LTS a najprv si prečítajte
+[lekciu o autentifikácii](../../../README.md) najprv. V tomto adresári
+nainštalujte uzamknuté závislosti:
 
 ```sh
-npm install
+npm ci
 ```
 
 ## Spustenie kódu
@@ -16,19 +30,32 @@ npm run build
 npm start
 ```
 
-mali by ste vidieť výstup podobný:
+Výstup obsahuje vygenerovaný token a dekódované nároky. Časy vydania a uplynutia platnosti
+sa líšia. Ak overenie zlyhá, skontrolujte chybu vypísanú programom; pri žiadosti o pomoc
+nezdieľajte skutočné prihlasovacie údaje ani tokeny.
 
-```text
-JWT: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IlVzZXIgdXNlcnNzb24iLCJhZG1pbiI6dHJ1ZSwiaWF0IjoxNzU5MTY4NzIyLCJleHAiOjE3NTkxNzIzMjJ9.JAMGCX_sHdqHzsKqqg6jHFUGk6zYZB7N77mWDqcRMcY
-Decoded Payload: {
-  sub: '1234567890',
-  name: 'User usersson',
-  admin: true,
-  iat: 1759168722,
-  exp: 1759172322
-```
+## Pojmy
+
+JWT prenáša nároky, napríklad subjekt a dátum uplynutia platnosti. Jeho podpis pomáha odhaliť
+zmeny týchto nárokov; podpísanie tokenu neimplementuje prihlásenie cez OAuth.
+
+## Overte si porozumenie
+
+Mali by ste používať pevné tajomstvo z tohto laboratória na skutočnú autentifikáciu? Nie. Je
+určené iba na výučbu.
+
+## Zhrnutie
+
+Príklad podpisuje a overuje výučbový token pomocou zdieľaného tajomstva.
+
+## Čo ďalej
+
+Preskúmajte [miestne riešenie autorizácie JWT](../../../solution/typescript/README.md),
+ktoré používa vygenerované tajomstvo a kontroluje rozsah oprávnení.
 
 ---
 
-**Zrieknutie sa zodpovednosti**:  
-Tento dokument bol preložený pomocou služby AI prekladu [Co-op Translator](https://github.com/Azure/co-op-translator). Hoci sa snažíme o presnosť, prosím, berte na vedomie, že automatizované preklady môžu obsahovať chyby alebo nepresnosti. Pôvodný dokument v jeho rodnom jazyku by mal byť považovaný za autoritatívny zdroj. Pre kritické informácie sa odporúča profesionálny ľudský preklad. Nenesieme zodpovednosť za akékoľvek nedorozumenia alebo nesprávne interpretácie vyplývajúce z použitia tohto prekladu.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Vyhlásenie o zodpovednosti**:
+Tento dokument bol preložený pomocou AI prekladateľskej služby [Co-op Translator](https://github.com/Azure/co-op-translator). Hoci sa snažíme o presnosť, vezmite prosím na vedomie, že automatické preklady môžu obsahovať chyby alebo nepresnosti. Pôvodný dokument v jeho natívnom jazyku by mal byť považovaný za autoritatívny zdroj. Pre kritické informácie sa odporúča profesionálny ľudský preklad. Nie sme zodpovední za žiadne nedorozumenia alebo nesprávne interpretácie vyplývajúce z použitia tohto prekladu.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

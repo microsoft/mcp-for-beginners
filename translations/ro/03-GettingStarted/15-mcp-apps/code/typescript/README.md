@@ -1,112 +1,140 @@
-Here's a sample demonstrating MCP App
+# Rulați exemplul MCP App
 
-## Install 
+Această lecție vizează [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-1. Navigați la folderul *mcp-app*
-1. Rulați `npm install`, asta ar trebui să instaleze dependențele frontend și backend
+Rulați un server MCP local care oferă interfețe interactive de aplicații unei
+gazde compatibile.
 
-Verificați dacă backend-ul compilează rulând:
+## Ce veți învăța
+
+Porniți serverul, conectați o gazdă și examinați rezultatul unui instrument și interfața acestuia.
+
+## Cerințe preliminare
+
+Parcurgeți [lecția MCP Apps](../../README.md), utilizați Node.js 26.14.0 LTS și
+începeți de la o clonă completă a depozitului. Veți avea nevoie de VS Code cu Copilot sau de
+gazda de bază inclusă și un browser.
+
+## Instalați
+
+1. Navigați la folderul *my-app* folder
+1. Rulați `npm ci` pentru a instala dependențele frontend și backend fixate.
+
+Compilați declarațiile backendului și interfața frontend înainte de a porni serverul:
 
 ```sh
-npx tsc --noEmit
+npm run build
 ```
 
-Nu ar trebui să apară niciun output dacă totul este în regulă.
+Compilarea verifică tipurile backendului și scrie pachetul UI în `dist/mcp-app.html`.
+Rezultatul generat nu este inclus în commit. Rulați `npm test` pentru a recompila și a testa
+serverul fără o gazdă compatibilă cu UI.
 
-## Rulați backend-ul
+## Rulați backendul
 
-> Acest lucru necesită puțin efort suplimentar dacă sunteți pe o mașină Windows deoarece soluția MCP Apps utilizează biblioteca `concurrently` pe care trebuie să o înlocuiți. Iată linia problematică din *package.json* pentru MCP App:
+`npm start` rulează două procese: Vite recompilă interfața aplicației (`mcp-app.html`)
+la modificări, iar `tsx` rulează serverul (`main.ts`). Scriptul funcționează și pe
+Windows.
 
-    ```json
-    "start": "concurrently \"cross-env NODE_ENV=development INPUT=mcp-app.html vite build --watch\" \"tsx watch main.ts\""
-    ```
+Această aplicație are două părți: una de backend și una de gazdă.
 
-Această aplicație are două părți, o parte backend și o parte host.
-
-Porniți backend-ul apelând:
+Porniți backendul apelând:
 
 ```sh
 npm start
 ```
 
-Aceasta ar trebui să pornească backend-ul la `http://localhost:3001/mcp`. 
+Aceasta pornește backendul pe `http://127.0.0.1:3001/mcp`. Expune `get-time`,
+`get-faq`, `play-rps`, `get-app-info`, `simple-click`, iar aplicația
+instrumentul numit `ping` (nu metoda ping de protocol eliminată). Toate, cu excepția `ping`
+se leagă la o resursă UI (`ui://...`) pe care gazda o redă.
 
-> Notă, dacă sunteți într-un Codespace, poate fi nevoie să setați vizibilitatea portului ca publică. Verificați că puteți accesa endpoint-ul în browser prin https://<numele Codespace-ului>.app.github.dev/mcp
+Exemplul este limitat la loopback și permite originile browserului `http://127.0.0.1:8080`
+și `http://localhost:8080`. Nu faceți public un port redirecționat. O implementare la distanță
+necesită setări explicite de Host și/Origin de încredere, HTTPS și
+autentificare; implementarea nu face parte din acest exercițiu local.
 
-## Opțiunea -1 Testați aplicația în Visual Studio Code
+## Opțiunea 1: Testați aplicația în Visual Studio Code
 
-Pentru a testa soluția în Visual Studio Code, procedați astfel:
+Cu backendul în funcțiune, selectați **Copilot** ca țintă de sesiune VS Code.
+Rulați **MCP: Add Server**, alegeți **HTTP**, și introduceți
+`http://127.0.0.1:3001/mcp`. Denumiți serverul, alegeți **Global** >
+**Copilot Global**, și examinați orice solicitări de încredere.
 
-- Adăugați o intrare server în `mcp.json` astfel:
+Cereți-i lui Copilot să utilizeze instrumentul `get-faq` serverului și să examineze rezultatul instrumentului.
+O gazdă compatibilă cu MCP Apps poate reda interfața asociată, ca în acest
+exemplu anterior din VS Code:
 
-    ```json
-    {
-        "servers": {
-            "my-mcp-server-7178eca7": {
-                "url": "http://localhost:3001/mcp",
-                "type": "http"
-            }
-        },
-        "inputs": []
-    }
+![Interfață FAQ care afișează un răspuns despre garanție și un câmp de interogare.](../../../../../../translated_images/ro/vscode-ui.f2771dcfce25ca0f.webp)
+
+## Opțiunea 2: Testați aplicația cu o gazdă
+
+Această lecție include o copie a gazdei de bază din
+<https://github.com/modelcontextprotocol/ext-apps> în
+[*ext-apps/examples/basic-host*](../../ext-apps/examples/basic-host/README.md).
+Aceasta se instalează și se compilează independent, așadar nu este necesar să clonați depozitul upstream
+. Depozitul respectiv conține mai multe gazde, dacă doriți să le încercați.
+
+Lăsați backendul de la pasul anterior în funcțiune, apoi, într-un terminal separat:
+
+1. Navigați la *03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host*.
+
+1. Instalați dependențele:
+
+    ```sh
+    npm ci
     ```
 
-1. Apăsați butonul "start" în *mcp.json*
-1. Asigurați-vă că o fereastră de chat este deschisă și tastați `get-faq`, ar trebui să vedeți un rezultat ca acesta:
-
-    ![Visual Studio Code MCP Apps](../../../../../../translated_images/ro/vscode-ui.f2771dcfce25ca0f.webp)
-
-## Opțiunea -2- Testați aplicația cu un host
-
-Repozitoriul <https://github.com/modelcontextprotocol/ext-apps> conține mai mulți hosturi diferiți pe care îi puteți folosi pentru a testa aplicațiile MVP. 
-
-Vă prezentăm aici două opțiuni diferite:
-
-### Mașina locală
-
-- Navigați la *ext-apps* după ce ați clonat repo-ul.
-
-- Instalați dependențele
-
-   ```sh
-   npm install
-   ```
-
-- Într-o fereastră de terminal separată, navigați la *ext-apps/examples/basic-host*
-
-    > dacă sunteți în Codespace, trebuie să navigați la serve.ts, linia 27 și să înlocuiți http://localhost:3001/mcp cu URL-ul Codespace pentru backend, de exemplu https://psychic-xylophone-657rpjgvxpc5g64-3001.app.github.dev/mcp
-
-- Rulați host-ul:
+1. Compilați și porniți gazda:
 
     ```sh
     npm start
     ```
 
-    Aceasta ar trebui să conecteze host-ul cu backend-ul și veți vedea aplicația rulând astfel:
+    Aceasta servește gazda la `http://localhost:8080` (și sandbox-ul acesteia pe portul
+    8081). Deschideți-o în browser; se conectează la backend la
+    `http://127.0.0.1:3001/mcp`. Gazda afișează un selector de server și de instrument:
 
-    ![App running](../../../../../../translated_images/ro/mcp-app.50dd20a779bea32f.webp)
+    ![Basic host with get-time selected and a Call Tool button.](../../../../../../translated_images/ro/mcp-app.50dd20a779bea32f.webp)
 
-### Codespace
-
-Necesită puțin efort suplimentar pentru a face un mediu Codespace să funcționeze. Pentru a utiliza un host prin Codespace:
-
-- Consultați directorul *ext-apps* și mergeți la *examples/basic-host*.
-- Rulați `npm install` pentru a instala dependențele
-- Rulați `npm start` pentru a porni host-ul.
+Gazda inclusă fixează `2026-07-28` și nu reîncearcă folosind un transport SSE vechi
+. Utilizați Node.js 26.14.0 LTS și o gazdă MCP Apps care acceptă această
+revizie de protocol.
 
 ## Testați aplicația
 
-Încercați aplicația în următorul mod:
+Încercați aplicația astfel:
 
-- Selectați butonul "Call Tool" și ar trebui să vedeți rezultatele astfel:
+- Selectați **butonul Call Tool** cu `get-time` selectat. Valoarea returnată pentru
+  marcajul de timp variază:
 
-    ![Tool result](../../../../../../translated_images/ro/tool-result.cfec4814ce8e0146.webp)
+    ![Rezultatul instrumentului afișează un marcaj de timp și un indicator de încărcare pentru interfață.](../../../../../../translated_images/ro/tool-result.cfec4814ce8e0146.webp)
 
-Groaznic, totul funcționează.
+Verificați rezultatul instrumentului și interfața redată înainte de a continua.
+
+## Depanare
+
+Dacă gazda nu se poate conecta, verificați dacă backendul încă rulează la
+`http://127.0.0.1:3001/mcp`. Dacă interfața nu apare, confirmați că
+gazda acceptă MCP Apps și examinați rezultatul instrumentului.
+
+## Verificați-vă înțelegerea
+
+Exemplul de aplicație locală oferă autentificare pentru producție? Nu. Se leagă la
+loopback și necesită controale suplimentare înainte de implementarea la distanță.
+
+## Rezumat
+
+O gazdă MCP Apps poate reda resursa UI asociată unui instrument.
+
+## Ce urmează
+
+Consultați [gazda de bază](../../ext-apps/examples/basic-host/README.md) pentru a afla
+cum redă interfețele aplicației.
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Declinare de responsabilitate**:  
-Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). Deși ne străduim pentru acuratețe, vă rugăm să țineți cont că traducerile automate pot conține erori sau inexactități. Documentul original, în limba sa nativă, trebuie considerat sursa autorizată. Pentru informații critice, se recomandă traducerea profesională realizată de un specialist uman. Nu ne asumăm nicio răspundere pentru eventualele neînțelegeri sau interpretări greșite care pot apărea în urma utilizării acestei traduceri.
+**Declinare a responsabilității**:
+Acest document a fost tradus folosind serviciul de traducere AI [Co-op Translator](https://github.com/Azure/co-op-translator). În timp ce ne străduim pentru acuratețe, vă rugăm să rețineți că traducerile automate pot conține erori sau inexactități. Documentul original în limba sa nativă trebuie considerat sursa autorizată. Pentru informații critice, se recomandă traducerea profesională realizată de un om. Nu ne asumăm responsabilitatea pentru eventualele neînțelegeri sau interpretări greșite care decurg din utilizarea acestei traduceri.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

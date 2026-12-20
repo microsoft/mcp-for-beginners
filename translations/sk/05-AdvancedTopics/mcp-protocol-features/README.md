@@ -1,723 +1,183 @@
-# Hlboký pohľad na funkcie protokolu MCP
+# Funkcie protokolu v bezstavovej aplikácii MCP
 
-Tento sprievodca skúma pokročilé funkcie protokolu MCP, ktoré presahujú základné spracovanie nástrojov a zdrojov. Pochopenie týchto funkcií vám pomôže vytvoriť robustnejšie, používateľsky prívetivejšie a produkčne pripravené servery MCP.
+Táto lekcia sa zameriava na [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Všetky spustiteľné príklady v Pythone používajú **3.13.17** a oficiálny `mcp` SDK
+**2.3.0**. Nainštalujte [requirements-test.txt](../../../../05-AdvancedTopics/requirements-test.txt) pre
+`pytest` **9.2.0** a pripnutú sadu závislostí.
 
-> **Pohľad vpred:** kandidát na vydanie `2026-07-28` zrušuje primitívnu funkciu Logging (uprednostňuje `stderr` pre stdio a OpenTelemetry pre štruktúrovanú pozorovateľnosť), odstraňuje model `initialize`/session uvedený nižšie v Server Lifecycle Events a presúva experimentálnu funkciu Tasks do samostatného rozšírenia Tasks s novým životným cyklom `tasks/get`/`tasks/update`/`tasks/cancel`. Pozri [Čo sa mení v MCP: Kandidát na vydanie 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md).
+**Etapa 5 · Pokročilá · Odhadovaný čas 60–120 minút**, bez času na nastavenie, sťahovanie
+a zriaďovanie cloudových zdrojov. Dokončite [Module 09](../../09-CaseStudy/README.md),
+a potom pripravte [lokálne testovacie prostredie](../README.md#run-and-validate).
+Čas platnosti (TTL) označuje, ako dlho možno opätovne použiť výsledok z vyrovnávacej pamäte.
+JSON-RPC je formát správ používaný pre požiadavky, odpovede a chyby.
+Udalosti odosielané serverom (SSE) prenášajú udalosti servera cez HTTP.
 
-## Pokryté funkcie
+## Ciele vzdelávania
 
-1. **Oznámenia o priebehu** - Hlásenie priebehu dlhotrvajúcich operácií
-2. **Zrušenie požiadaviek** - Umožniť klientom zrušiť prebiehajúce požiadavky
-3. **Šablóny zdrojov** - Dynamické URI zdrojov s parametrami
-4. **Životný cyklus servera** - Správna inicializácia a vypnutie
-5. **Riadenie logovania** - Konfigurácia logovania na strane servera
-6. **Vzory spracovania chýb** - Konzistentné odpovede na chyby
+- Objavujte schopnosti servera bez inicializačného handshake.
+- Testujte nástroje, zdroje, šablóny zdrojov a prompty.
+- Oznamujte priebeh viazaný na požiadavku a upratujte po zrušenej práci.
+- Dokončite požiadavku s viacerými spiatočnými výmenami (MRTR).
+- Rozlišujte chyby protokolu od zlyhaní vykonávania nástrojov.
+- Uplatňujte aktuálne rady pre vyrovnávaciu pamäť, pravidlá protokolovania a hranice rozšírení.
 
----
+## Spustenie skutočných príkladov
 
-## 1. Oznámenia o priebehu
+Z `05-AdvancedTopics`:
 
-Pre operácie, ktoré trvajú dlhší čas (spracovanie údajov, sťahovanie súborov, volania API), oznámenia o priebehu informujú používateľov.
-
-### Ako to funguje
-
-```mermaid
-sequenceDiagram
-    participant Client
-    participant Server
-    
-    Client->>Server: nástroje/volanie (dlhá operácia)
-    Server-->>Client: oznámenie: priebeh 10%
-    Server-->>Client: oznámenie: priebeh 50%
-    Server-->>Client: oznámenie: priebeh 90%
-    Server->>Client: výsledok (dokončené)
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-### Implementácia v Pythone
+Samotný [server](../../../../05-AdvancedTopics/samples/advanced_server.py) a
+[klient](../../../../05-AdvancedTopics/samples/advanced_client.py) sú spustiteľným zdrojom pre túto
+lekciu. Klient spúšťa skutočný podproces stdio pomocou `sys.executable`,
+používa `Client(..., mode="2026-07-28")`, a volá objavovanie, výpis nástrojov,
+čítanie zdrojov, získavanie promptov a nástroj, ktorý vyžaduje doplňujúce údaje. Nevolá
+`initialize()` ani neoznamuje Roots, Sampling ani Logging.
+
+Klient vypisuje `Protocol: 2026-07-28 complete`, zoznam nástrojov, zdroj
+a výsledky nástrojov na vytvorenie stručného prehľadu a zaznamenanie pozorovania. Testovací príkaz zobrazuje
+úspechov/zlyhaní `mcp` Ak zlyhá import, aktivujte prostredie z
+nastavenia [modulu](../README.md#run-and-validate) a spustite príkazy znova.
+
+## Objavovanie a metadáta požiadaviek
+
+`server/discover` oznamuje podporované verzie, schopnosti a identitu servera
+Každá požiadavka samostatne obsahuje svoju verziu a schopnosti klienta
+v `_meta`; identifikácia klienta sa odporúča. SDK
+dopĺňa tieto polia. Objavovanie nie je overenou reláciou ani udelením oprávnenia
+Nespoliehajte sa na metadáta identity klienta ako na dôkaz toho, kto požiadavku odoslal.
+
+Klient výslovne zavolá `client.session.send_discover("2026-07-28")`,
+overí vrátenú hodnotu `DiscoverResult`a prevezme ju. V SDK 2.3.0 môže vynútenie
+moderného režimu
+`session.discover()` následne samo osebe nedokazuje, že sa uskutočnila kontrola cez sieťové rozhranie.
+Prevzatie skutočného výsledku aktualizuje lokálne metadáta bez vytvorenia protokolovej
+relácie.
+
+Bežné úspešné výsledky obsahujú `resultType: "complete"`Objavovanie,
+výpisy, čítania zdrojov a výpisy šablón zdrojov obsahujú tiež `ttlMs`
+a `cacheScope`Nulová hodnota TTL znamená, že čerstvosť výsledku sa neobmedzene zachováva. Súkromné údaje vo vyrovnávacej pamäti
+musia zostať obmedzené na oprávneného používateľa, aj keď sa URI zdroja zhoduje.
+Vráťte deterministické poradie nástrojov; nemusí byť abecedné.
+
+## MRTR
+
+Nástroj `prepare_brief` vyžaduje výber publika, ktorý neobsahuje citlivé údaje:
+
+1. Klient zavolá nástroj s témou.
+2. Server skontroluje, či klient podporuje vyžiadanie doplňujúcich údajov, a vráti
+   `InputRequiredResult` požiadavku `elicitation/create` s požiadavkou na údaje a schémou objektu.
+3. Klient získa publikum a zopakuje volanie toho istého nástroja s
+   `inputResponses`a použije nové ID požiadavky JSON-RPC.
+4. Server prečíta `ctx.input_responses`, overí odpoveď a vráti
+   dokončený stručný prehľad.
+
+Vysokoúrovňové rozhranie `Client` spracúva opakovania volaní prostredníctvom svojej funkcie callback. Test tiež
+používa `client.session.call_tool(..., allow_input_required=True)` na kontrolu
+medzivýsledku a na výslovné zadanie odpovede. Starší pomocný nástroj na spätný kanál v SDK 2.3.0 sa zámerne
+`ctx.elicit()` nepoužíva **nie** moderným
+serverom. Pred overením odpovede sa nevykonáva žiadna práca s vedľajšími účinkami.
+
+Nepriehľadný `requestState`, ak je prítomný, sa musí vrátiť bez zmien. Chráňte
+stav servera, ktorý ovplyvňuje prístup alebo obchodnú logiku, pomocou väzieb na integritu, identitu používateľa, parametre
+požiadavky a čas vypršania platnosti. Jednorazové akcie vyžadujú aj ochranu proti
+opakovaniu na strane servera. Tento príklad určený len na čítanie nevyžaduje stav pokračovania
+a nepovažuje vyžiadanie doplňujúcich údajov za overenie totožnosti ani schválenie akcie.
+
+## Priebeh a zrušenie
+
+`stream_observations` spracúva obmedzenú syntetickú dávku. Po každom dokončenom
+zázname sa odošle `ctx.report_progress(...)`; výsledok sa vráti až po dokončení
+celej dávky. Klient zadá funkciu callback pre priebeh, aby prijímal tieto oznámenia
+viazané na požiadavku.
+
+Používajte čakanie reagujúce na zrušenie, obmedzené dávky, časové limity a `finally`
+upratanie. Nezachytávajte `BaseException` ani nepotláčajte zrušenie. Zrušenie
+požiadavky MCP nevráti späť následný zápis. Pred opakovaním neúspešnej
+požiadavky zvážte, či aplikácia potrebuje kľúč idempotencie.
+
+Dlhodobé oznámenia o zmenách patria do `subscriptions/listen`, voliteľného
+prúdu po odpovedi POST, nie do samostatného GET ani do kanála SSE platného pre celú reláciu.
+Priebeh jednej operácie zostáva v prúde odpovede danej operácie.
+
+## Zdroje, prompty a chyby
+
+Server poskytuje `lesson://catalog`, šablónu
+`lesson://documents/{document}`a `review_evidence`. Parameter dokumentu
+vytvára navrhovaný vstup pre model; nejde o vykonateľnú autorizačnú politiku.
+Prompt vytvára
+
+| Zlyhanie | Aktuálne spracovanie |
+| --- | --- |
+| Nepodporovaná verzia | JSON-RPC `-32022`, s podporovanými verziami |
+| Smerovanie HTTP/nesúlad hlavičky | JSON-RPC `-32020` |
+| Chýbajúca požadovaná schopnosť | JSON-RPC `-32021` |
+| Chýbajúci zdroj alebo neplatné parametre | JSON-RPC `-32602` |
+| Neznáma metóda | JSON-RPC `-32601` |
+| Neplatné údaje nástroja/zlyhanie poskytovateľa | Výsledok nástroja s `isError: true` |
+
+Pri použití Streamable HTTP nesie stavový kód časť odpovede:
+
+- Nepodporovaná metóda, napríklad odstránená metóda `ping`, vracia HTTP `404` so stavom
+  `-32601`To sa líši od samotnej odpovede `404` z koncového bodu, ktorý vôbec nepodporuje
+  MCP.
+- Prijatý POST s oznámením vráti `202 Accepted` bez tela. Jadro špecifikácie z júla
+  nedefinuje žiadne oznámenie klienta, ktoré by klient HTTP musel odoslať; na zrušenie
+  požiadavky HTTP zatvorte jej odpoveď.
+- Keď volanie odošle informáciu o priebehu pred dokončením, server odošle
+  `text/event-stream` odpoveď. Servery BY MALI posielať `X-Accel-Buffering: no` aby
+  proxy servery neukladali údaje do vyrovnávacej pamäte; pravidelné komentáre SSE udržiavajú spojenie aktívne. Volanie, ktoré
+  nič neodošle, vráti obyčajný JSON.
 
-```python
-from mcp.server import Server, NotificationOptions
-from mcp.types import ProgressNotification
-import asyncio
+`test_http_request_contract_and_boundary` a
+`test_progress_commits_an_unbuffered_sse_response_and_plain_results_stay_json`
+v [testoch/test_advanced.py](../../../../05-AdvancedTopics/tests/test_advanced.py) overujú jednotlivé prípady.
 
-app = Server("progress-server")
+Pri očakávaných zlyhaniach nástroja vyvolajte `ToolError` SDK; nevracajte reťazec, ktorý zdanlivo predstavuje úspech a začína sa slovom „Error“. Neodhaľujte
+adresy URL poskytovateľov obsahujúce kľúče, tokeny ani nespracované údaje výnimiek.
+a
 
-@app.tool()
-async def process_large_file(file_path: str, ctx) -> str:
-    """Process a large file with progress updates."""
-    
-    # Získať veľkosť súboru pre výpočet priebehu
-    file_size = os.path.getsize(file_path)
-    processed = 0
-    
-    with open(file_path, 'rb') as f:
-        while chunk := f.read(8192):
-            # Spracovať časť
-            await process_chunk(chunk)
-            processed += len(chunk)
-            
-            # Odoslať oznámenie o priebehu
-            progress = (processed / file_size) * 100
-            await ctx.send_notification(
-                ProgressNotification(
-                    progressToken=ctx.request_id,
-                    progress=progress,
-                    total=100,
-                    message=f"Processing: {progress:.1f}%"
-                )
-            )
-    
-    return f"Processed {file_size} bytes"
+## Protokolovanie a rozšírenia
 
-@app.tool()
-async def batch_operation(items: list[str], ctx) -> str:
-    """Process multiple items with progress."""
-    
-    results = []
-    total = len(items)
-    
-    for i, item in enumerate(items):
-        result = await process_item(item)
-        results.append(result)
-        
-        # Hlásiť priebeh po každej položke
-        await ctx.send_notification(
-            ProgressNotification(
-                progressToken=ctx.request_id,
-                progress=i + 1,
-                total=total,
-                message=f"Processed {i + 1}/{total}: {item}"
-            )
-        )
-    
-    return f"Completed {total} items"
-```
+Zapisujte prevádzkové protokoly do stderr pri použití stdio, nikdy nie do stdout. Pre nasadenú telemetriu uprednostnite
+OpenTelemetry. Protokolové zaznamenávanie je zastarané; ak ho
+naďalej používate, nastavte `io.modelcontextprotocol/logLevel` pre **každé** volanie, ktoré oň žiada,
+a neodosielajte žiadnu protokolovú správu pri volaniach, ktoré oň nežiadajú. `logging/setLevel`
+a `ping` sú odstránené.
 
-### Implementácia v TypeScripte
+Dlhodobé úlohy boli presunuté z jadra do rozšírenia
+[Tasks](https://modelcontextprotocol.io/extensions/tasks).
+Podporu rozšírení dohodnite výslovne. Nekopírujte bývalé experimentálne
+`tasks/result` ani `tasks/list` príklady do súčasnej implementácie. Táto
+obmedzená ukážka jadra neoznamuje podporu Tasks.
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
+## Precvičenie
 
-server.setRequestHandler(CallToolSchema, async (request, extra) => {
-  const { name, arguments: args } = request.params;
-  
-  if (name === "process_data") {
-    const items = args.items as string[];
-    const results = [];
-    
-    for (let i = 0; i < items.length; i++) {
-      const result = await processItem(items[i]);
-      results.push(result);
-      
-      // Odoslať oznámenie o pokroku
-      await extra.sendNotification({
-        method: "notifications/progress",
-        params: {
-          progressToken: request.id,
-          progress: i + 1,
-          total: items.length,
-          message: `Processing item ${i + 1}/${items.length}`
-        }
-      });
-    }
-    
-    return { content: [{ type: "text", text: JSON.stringify(results) }] };
-  }
-});
-```
+Skontrolujte nespracovaný výsledok MRTR v teste. Odmietnite vyžiadanie doplňujúcich údajov a potvrďte,
+že sa nevráti žiadny stručný prehľad. Pridajte test zrušenia počas operácie poskytovateľa, ktorú ovládate,
+vrátane upratania zdrojov, namiesto predpokladu, že zrušenie
+vráti späť externú akciu.
 
-### Spracovanie na strane klienta (Python)
+## Kontrola a zhrnutie
 
-```python
-async def handle_progress(notification):
-    """Handle progress notifications from server."""
-    params = notification.params
-    print(f"Progress: {params.progress}/{params.total} - {params.message}")
+Povoľuje výsledok `input_required` vedľajší účinok? Nie. Vyžaduje
+ďalšie údaje; autorizácia a prípadné požadované schválenie zostávajú samostatné.
+Objavovanie opisuje schopnosti a každá aktuálna požiadavka obsahuje svoje vlastné
+metadáta namiesto spoliehania sa na protokolovú reláciu.
 
-# Zaregistrovať spracovateľa
-session.on_notification("notifications/progress", handle_progress)
+## Referencie
 
-# Zavolať nástroj (aktualizácie pokroku budú prichádzať cez spracovateľa)
-result = await session.call_tool("process_large_file", {"file_path": "/data/large.csv"})
-```
-
----
-
-## 2. Zrušenie požiadaviek
-
-Umožnite klientom zrušiť požiadavky, ktoré už nie sú potrebné alebo trvajú príliš dlho.
-
-### Implementácia v Pythone
-
-```python
-from mcp.server import Server
-from mcp.types import CancelledError
-import asyncio
-
-app = Server("cancellable-server")
-
-@app.tool()
-async def long_running_search(query: str, ctx) -> str:
-    """Search that can be cancelled."""
-    
-    results = []
-    
-    try:
-        for page in range(100):  # Prehľadávanie mnohých strán
-            # Skontrolovať, či bola zrušenie požadované
-            if ctx.is_cancelled:
-                raise CancelledError("Search cancelled by user")
-            
-            # Simulovať vyhľadávanie na stránke
-            page_results = await search_page(query, page)
-            results.extend(page_results)
-            
-            # Malé oneskorenie umožňuje kontroly zrušenia
-            await asyncio.sleep(0.1)
-            
-    except CancelledError:
-        # Vrátiť čiastočné výsledky
-        return f"Cancelled. Found {len(results)} results before cancellation."
-    
-    return f"Found {len(results)} total results"
-
-@app.tool()
-async def download_file(url: str, ctx) -> str:
-    """Download with cancellation support."""
-    
-    async with aiohttp.ClientSession() as session:
-        async with session.get(url) as response:
-            total_size = int(response.headers.get('content-length', 0))
-            downloaded = 0
-            chunks = []
-            
-            async for chunk in response.content.iter_chunked(8192):
-                if ctx.is_cancelled:
-                    return f"Download cancelled at {downloaded}/{total_size} bytes"
-                
-                chunks.append(chunk)
-                downloaded += len(chunk)
-            
-            return f"Downloaded {downloaded} bytes"
-```
-
-### Implementácia kontextu zrušenia
-
-```python
-class CancellableContext:
-    """Context object that tracks cancellation state."""
-    
-    def __init__(self, request_id: str):
-        self.request_id = request_id
-        self._cancelled = asyncio.Event()
-        self._cancel_reason = None
-    
-    @property
-    def is_cancelled(self) -> bool:
-        return self._cancelled.is_set()
-    
-    def cancel(self, reason: str = "Cancelled"):
-        self._cancel_reason = reason
-        self._cancelled.set()
-    
-    async def check_cancelled(self):
-        """Raise if cancelled, otherwise continue."""
-        if self.is_cancelled:
-            raise CancelledError(self._cancel_reason)
-    
-    async def sleep_or_cancel(self, seconds: float):
-        """Sleep that can be interrupted by cancellation."""
-        try:
-            await asyncio.wait_for(
-                self._cancelled.wait(),
-                timeout=seconds
-            )
-            raise CancelledError(self._cancel_reason)
-        except asyncio.TimeoutError:
-            pass  # Normálny časový limit, pokračuj
-```
-
-### Zrušenie na strane klienta
-
-```python
-import asyncio
-
-async def search_with_timeout(session, query, timeout=30):
-    """Search with automatic cancellation on timeout."""
-    
-    task = asyncio.create_task(
-        session.call_tool("long_running_search", {"query": query})
-    )
-    
-    try:
-        result = await asyncio.wait_for(task, timeout=timeout)
-        return result
-    except asyncio.TimeoutError:
-        # Žiadosť o zrušenie
-        await session.send_notification({
-            "method": "notifications/cancelled",
-            "params": {"requestId": task.request_id, "reason": "Timeout"}
-        })
-        return "Search timed out"
-```
-
----
-
-## 3. Šablóny zdrojov
-
-Šablóny zdrojov umožňujú dynamickú tvorbu URI so zadanými parametrami, čo je užitočné pre API a databázy.
-
-### Definovanie šablón
-
-```python
-from mcp.server import Server
-from mcp.types import ResourceTemplate
-
-app = Server("template-server")
-
-@app.list_resource_templates()
-async def list_templates() -> list[ResourceTemplate]:
-    """Return available resource templates."""
-    return [
-        ResourceTemplate(
-            uriTemplate="db://users/{user_id}",
-            name="User Profile",
-            description="Fetch user profile by ID",
-            mimeType="application/json"
-        ),
-        ResourceTemplate(
-            uriTemplate="api://weather/{city}/{date}",
-            name="Weather Data",
-            description="Historical weather for city and date",
-            mimeType="application/json"
-        ),
-        ResourceTemplate(
-            uriTemplate="file://{path}",
-            name="File Content",
-            description="Read file at given path",
-            mimeType="text/plain"
-        )
-    ]
-
-@app.read_resource()
-async def read_resource(uri: str) -> str:
-    """Read resource, expanding template parameters."""
-    
-    # Analyzujte URI na extrahovanie parametrov
-    if uri.startswith("db://users/"):
-        user_id = uri.split("/")[-1]
-        return await fetch_user(user_id)
-    
-    elif uri.startswith("api://weather/"):
-        parts = uri.replace("api://weather/", "").split("/")
-        city, date = parts[0], parts[1]
-        return await fetch_weather(city, date)
-    
-    elif uri.startswith("file://"):
-        path = uri.replace("file://", "")
-        return await read_file(path)
-    
-    raise ValueError(f"Unknown resource URI: {uri}")
-```
-
-### Implementácia v TypeScripte
-
-```typescript
-server.setRequestHandler(ListResourceTemplatesSchema, async () => {
-  return {
-    resourceTemplates: [
-      {
-        uriTemplate: "github://repos/{owner}/{repo}/issues/{issue_number}",
-        name: "GitHub Issue",
-        description: "Fetch a specific GitHub issue",
-        mimeType: "application/json"
-      },
-      {
-        uriTemplate: "db://tables/{table}/rows/{id}",
-        name: "Database Row",
-        description: "Fetch a row from a database table",
-        mimeType: "application/json"
-      }
-    ]
-  };
-});
-
-server.setRequestHandler(ReadResourceSchema, async (request) => {
-  const uri = request.params.uri;
-  
-  // Parsovať URI problému GitHubu
-  const githubMatch = uri.match(/^github:\/\/repos\/([^/]+)\/([^/]+)\/issues\/(\d+)$/);
-  if (githubMatch) {
-    const [_, owner, repo, issueNumber] = githubMatch;
-    const issue = await fetchGitHubIssue(owner, repo, parseInt(issueNumber));
-    return {
-      contents: [{
-        uri,
-        mimeType: "application/json",
-        text: JSON.stringify(issue, null, 2)
-      }]
-    };
-  }
-  
-  throw new Error(`Unknown resource URI: ${uri}`);
-});
-```
-
----
-
-## 4. Životný cyklus servera
-
-Správna správa inicializácie a vypnutia zabezpečuje čisté riadenie zdrojov.
-
-### Správa životného cyklu v Pythone
-
-```python
-from mcp.server import Server
-from contextlib import asynccontextmanager
-
-app = Server("lifecycle-server")
-
-# Zdieľaný stav
-db_connection = None
-cache = None
-
-@asynccontextmanager
-async def lifespan(server: Server):
-    """Manage server lifecycle."""
-    global db_connection, cache
-    
-    # Štart
-    print("🚀 Server starting...")
-    db_connection = await create_database_connection()
-    cache = await create_cache_client()
-    print("✅ Resources initialized")
-    
-    yield  # Server beží tu
-    
-    # Zatvorenie systému
-    print("🛑 Server shutting down...")
-    await db_connection.close()
-    await cache.close()
-    print("✅ Resources cleaned up")
-
-app = Server("lifecycle-server", lifespan=lifespan)
-
-@app.tool()
-async def query_database(sql: str) -> str:
-    """Use the shared database connection."""
-    result = await db_connection.execute(sql)
-    return str(result)
-```
-
-### Životný cyklus v TypeScripte
-
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-
-class ManagedServer {
-  private server: Server;
-  private dbConnection: DatabaseConnection | null = null;
-  
-  constructor() {
-    this.server = new Server({
-      name: "lifecycle-server",
-      version: "1.0.0"
-    });
-    
-    this.setupHandlers();
-  }
-  
-  async start() {
-    // Inicializovať zdroje
-    console.log("🚀 Server starting...");
-    this.dbConnection = await createDatabaseConnection();
-    console.log("✅ Database connected");
-    
-    // Spustiť server
-    await this.server.connect(transport);
-  }
-  
-  async stop() {
-    // Vyčistiť zdroje
-    console.log("🛑 Server shutting down...");
-    if (this.dbConnection) {
-      await this.dbConnection.close();
-    }
-    await this.server.close();
-    console.log("✅ Cleanup complete");
-  }
-  
-  private setupHandlers() {
-    this.server.setRequestHandler(CallToolSchema, async (request) => {
-      // Použite this.dbConnection bezpečne
-      // ...
-    });
-  }
-}
-
-// Použitie s jemným ukončením
-const server = new ManagedServer();
-
-process.on('SIGINT', async () => {
-  await server.stop();
-  process.exit(0);
-});
-
-await server.start();
-```
-
----
-
-## 5. Riadenie logovania
-
-MCP podporuje úrovne logovania na strane servera, ktoré môžu klienti ovládať.
-
-### Implementácia úrovní logovania
-
-```python
-from mcp.server import Server
-from mcp.types import LoggingLevel
-import logging
-
-app = Server("logging-server")
-
-# Namapujte úrovne MCP na úrovne logovania Pythonu
-LEVEL_MAP = {
-    LoggingLevel.DEBUG: logging.DEBUG,
-    LoggingLevel.INFO: logging.INFO,
-    LoggingLevel.WARNING: logging.WARNING,
-    LoggingLevel.ERROR: logging.ERROR,
-}
-
-logger = logging.getLogger("mcp-server")
-
-@app.set_logging_level()
-async def set_logging_level(level: LoggingLevel) -> None:
-    """Handle client request to change logging level."""
-    python_level = LEVEL_MAP.get(level, logging.INFO)
-    logger.setLevel(python_level)
-    logger.info(f"Logging level set to {level}")
-
-@app.tool()
-async def debug_operation(data: str) -> str:
-    """Tool with various logging levels."""
-    logger.debug(f"Processing data: {data}")
-    
-    try:
-        result = process(data)
-        logger.info(f"Successfully processed: {result}")
-        return result
-    except Exception as e:
-        logger.error(f"Processing failed: {e}")
-        raise
-```
-
-### Odosielanie logovacích správ klientovi
-
-```python
-@app.tool()
-async def complex_operation(input: str, ctx) -> str:
-    """Operation that logs to client."""
-    
-    # Odoslať oznámenie o denníku klientovi
-    await ctx.send_log(
-        level="info",
-        message=f"Starting complex operation with input: {input}"
-    )
-    
-    # Pracovať...
-    result = await do_work(input)
-    
-    await ctx.send_log(
-        level="debug",
-        message=f"Operation complete, result size: {len(result)}"
-    )
-    
-    return result
-```
-
----
-
-## 6. Vzory spracovania chýb
-
-Konzistentné spracovanie chýb zlepšuje ladenie a používateľský zážitok.
-
-### Kódy chýb MCP
-
-```python
-from mcp.types import McpError, ErrorCode
-
-class ToolError(McpError):
-    """Base class for tool errors."""
-    pass
-
-class ValidationError(ToolError):
-    """Invalid input parameters."""
-    def __init__(self, message: str):
-        super().__init__(ErrorCode.INVALID_PARAMS, message)
-
-class NotFoundError(ToolError):
-    """Requested resource not found."""
-    def __init__(self, resource: str):
-        super().__init__(ErrorCode.INVALID_REQUEST, f"Not found: {resource}")
-
-class PermissionError(ToolError):
-    """Access denied."""
-    def __init__(self, action: str):
-        super().__init__(ErrorCode.INVALID_REQUEST, f"Permission denied: {action}")
-
-class InternalError(ToolError):
-    """Internal server error."""
-    def __init__(self, message: str):
-        super().__init__(ErrorCode.INTERNAL_ERROR, message)
-```
-
-### Štruktúrované odpovede na chyby
-
-```python
-@app.tool()
-async def safe_operation(input: str) -> str:
-    """Tool with comprehensive error handling."""
-    
-    # Overiť vstup
-    if not input:
-        raise ValidationError("Input cannot be empty")
-    
-    if len(input) > 10000:
-        raise ValidationError(f"Input too large: {len(input)} chars (max 10000)")
-    
-    try:
-        # Skontrolovať povolenia
-        if not await check_permission(input):
-            raise PermissionError(f"read {input}")
-        
-        # Vykonať operáciu
-        result = await perform_operation(input)
-        
-        if result is None:
-            raise NotFoundError(input)
-        
-        return result
-        
-    except ConnectionError as e:
-        raise InternalError(f"Database connection failed: {e}")
-    except TimeoutError as e:
-        raise InternalError(f"Operation timed out: {e}")
-    except Exception as e:
-        # Zaznamenať neočakávané chyby
-        logger.exception(f"Unexpected error in safe_operation")
-        raise InternalError(f"Unexpected error: {type(e).__name__}")
-```
-
-### Spracovanie chýb v TypeScripte
-
-```typescript
-import { McpError, ErrorCode } from "@modelcontextprotocol/sdk/types.js";
-
-function validateInput(data: unknown): asserts data is ValidInput {
-  if (typeof data !== "object" || data === null) {
-    throw new McpError(
-      ErrorCode.InvalidParams,
-      "Input must be an object"
-    );
-  }
-  // Viac validácie...
-}
-
-server.setRequestHandler(CallToolSchema, async (request) => {
-  try {
-    validateInput(request.params.arguments);
-    
-    const result = await performOperation(request.params.arguments);
-    
-    return {
-      content: [{ type: "text", text: JSON.stringify(result) }]
-    };
-    
-  } catch (error) {
-    if (error instanceof McpError) {
-      throw error;  // Už MCP chyba
-    }
-    
-    // Prekonvertovať ostatné chyby
-    if (error instanceof NotFoundError) {
-      throw new McpError(ErrorCode.InvalidRequest, error.message);
-    }
-    
-    // Neznáma chyba
-    console.error("Unexpected error:", error);
-    throw new McpError(
-      ErrorCode.InternalError,
-      "An unexpected error occurred"
-    );
-  }
-});
-```
-
----
-
-## Experimentálne funkcie (MCP 2025-11-25)
-
-Tieto funkcie sú v špecifikácii označené ako experimentálne:
-
-### Úlohy (dlhotrvajúce operácie)
-
-```python
-# Úlohy umožňujú sledovanie dlhodobo bežiacich operácií so stavom
-@app.task()
-async def training_task(model_id: str, data_path: str, ctx) -> str:
-    """Long-running ML training task."""
-    
-    # Nahlásiť začatie úlohy
-    await ctx.report_status("running", "Initializing training...")
-    
-    # Tréningová slučka
-    for epoch in range(100):
-        await train_epoch(model_id, data_path, epoch)
-        await ctx.report_status(
-            "running",
-            f"Training epoch {epoch + 1}/100",
-            progress=epoch + 1,
-            total=100
-        )
-    
-    await ctx.report_status("completed", "Training finished")
-    return f"Model {model_id} trained successfully"
-```
-
-### Anotácie nástrojov
-
-```python
-# Anotácie poskytujú metadáta o správaní nástroja
-@app.tool(
-    annotations={
-        "destructive": False,      # Nezmení údaje
-        "idempotent": True,        # Bezpečné opakovanie
-        "timeout_seconds": 30,     # Očakávaná maximálna doba trvania
-        "requires_approval": False # Nie je potrebné schválenie používateľa
-    }
-)
-async def safe_query(query: str) -> str:
-    """A read-only database query tool."""
-    return await execute_read_query(query)
-```
-
----
+- [Záznam zmien revízie](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+- [MRTR](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
+- [Zdrojový kód Python SDK vo verzii v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
 
 ## Čo ďalej
 
-- [Modul 8 - Najlepšie postupy](../../08-BestPractices/README.md)
-- [5.14 - Konštrukcia kontextu](../mcp-contextengineering/README.md)
-- [Zoznam zmien špecifikácie MCP](https://spec.modelcontextprotocol.io/)
-
----
-
-## Dodatočné zdroje
-
-- [Špecifikácia MCP 2025-11-25](https://spec.modelcontextprotocol.io/specification/2025-11-25/)
-- [JSON-RPC 2.0 Kódy chýb](https://www.jsonrpc.org/specification#error_object)
-- [Príklady v Python SDK](https://github.com/modelcontextprotocol/python-sdk/tree/main/examples)
-- [Príklady v TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk/tree/main/examples)
+**Predchádzajúce:** [vlastný transport](../mcp-transport/README.md) ·
+**Nasledujúce:** [kontradiktórne uvažovanie viacerých agentov](../mcp-adversarial-agents/README.md).
 
 ---
 

@@ -1,229 +1,167 @@
-# Simplificarea fluxurilor de lucru AI: Construirea unui server MCP cu Microsoft Foundry Toolkit
-
-[![MCP Spec](https://img.shields.io/badge/MCP%20Spec-2025--11--25-blue.svg)](https://modelcontextprotocol.io/specification/2025-11-25/)
-[![Python](https://img.shields.io/badge/Python-3.10+-green.svg)](https://python.org)
-[![VS Code](https://img.shields.io/badge/VS%20Code-Latest-orange.svg)](https://code.visualstudio.com/)
-
-![logo](../../../translated_images/ro/logo.ec93918ec338dadd.webp)
-
-## 🎯 Prezentare generală
-
-[![Build AI Agents in VS Code: 4 Hands-On Labs with MCP and Microsoft Foundry Toolkit](../../../translated_images/ro/11.0f6db6a0fb606885.webp)](https://youtu.be/r34Csn3rkeQ)
-
-_(Faceți clic pe imaginea de mai sus pentru a viziona videoclipul acestei lecții)_
-
-Bine ați venit la **Atelierul Model Context Protocol (MCP)**! Acest atelier practic cuprinzător combină două tehnologii de ultimă generație pentru a revoluționa dezvoltarea aplicațiilor AI:
-
-> **Notă de compatibilitate:** codul atelierului a fost construit și testat cu MCP
-> `2025-11-25`, așa cum indică insigna de mai sus. Folosiți
-> [specificația actuală `2026-07-28`](https://modelcontextprotocol.io/specification/2026-07-28/)
-> pentru noile implementări ale protocolului și verificați notele de lansare ale SDK-ului înainte
-> de migrarea atelierelor.
-
-- **🔗 Model Context Protocol (MCP)**: Un standard deschis pentru integrarea fluentă a instrumentelor AI
-- **🛠️ Extensia Microsoft Foundry Toolkit pentru VS Code**: Extensia puternică de dezvoltare AI a Microsoft
-
-### 🎓 Ce vei învăța
-
-Până la sfârșitul acestui atelier, vei stăpâni arta construirii aplicațiilor inteligente care leagă modelele AI de instrumente și servicii din lumea reală. De la testare automată până la integrări API personalizate, vei dobândi abilități practice pentru a rezolva provocări complexe de afaceri.
-
-## 🏗️ Stivă tehnologică
-
-### 🔌 Model Context Protocol (MCP)
-
-MCP este **„USB-C-ul pentru AI”** - un standard universal care conectează modelele AI la instrumente și surse de date externe.
-
-**✨ Caracteristici cheie:**
-
-- 🔄 **Integrare standardizată**: Interfață universală pentru conexiuni AI-instrumente
-- 🏛️ **Arhitectură flexibilă**: Servere locale și la distanță prin transport stdio/SSE
-- 🧰 **Ecosistem bogat**: Instrumente, prompturi și resurse într-un singur protocol
-- 🔒 **Pregătit pentru întreprinderi**: Securitate și fiabilitate integrate
-
-**🎯 De ce este important MCP:**
-La fel cum USB-C a eliminat dezordinea cablurilor, MCP elimină complexitatea integrărilor AI. Un protocol, posibilități infinite.
-
-### 🤖 Extensia Microsoft Foundry Toolkit pentru VS Code
-
-Extensia principală de dezvoltare AI a Microsoft, care transformă VS Code într-o putere AI.
-
-**🚀 Capacități de bază:**
-
-- 📦 **Catalog de modele**: Acces la modele din Azure AI, GitHub, Hugging Face, Ollama
-- ⚡ **Inferență locală**: Execuție optimizată ONNX pe CPU/GPU/NPU
-- 🏗️ **Agent Builder**: Dezvoltare vizuală a agenților AI cu integrare MCP
-- 🎭 **Multi-modal**: Suport pentru text, viziune și output structurat
-
-**💡 Beneficii pentru dezvoltare:**
-
-- Implementare model fără configurare
-- Inginerie vizuală a prompturilor
-- Mediu de testare în timp real
-- Integrare perfectă a serverelor MCP
-
-## 📚 Parcurs de învățare
-
-### [🚀 Modul 1: Fundamentele Microsoft Foundry Toolkit](./lab1/README.md)
-
-**Durată**: 15 minute
-
-- 🛠️ Instalare și configurare Microsoft Foundry Toolkit pentru VS Code
-- 🗂️ Explorarea Catalogului de modele (peste 100 de modele de pe GitHub, ONNX, OpenAI, Anthropic, Google)
-- 🎮 Stăpânirea Playground-ului Interactiv pentru testarea modelelor în timp real
-- 🤖 Construirea primului agent AI cu Agent Builder
-- 📊 Evaluarea performanței modelului cu metrici încorporate (F1, relevanță, similitudine, coerență)
-- ⚡ Învățarea procesării batch și a suportului multi-modal
-
-**🎯 Rezultat de învățare**: Crearea unui agent AI funcțional cu înțelegere completă a capacităților Microsoft Foundry Toolkit
-
-### [🌐 Modul 2: MCP cu Fundamente Microsoft Foundry Toolkit](./lab2/README.md)
-
-**Durată**: 20 minute
-
-- 🧠 Stăpânirea arhitecturii și conceptelor Model Context Protocol (MCP)
-- 🌐 Explorarea ecosistemului serverelor MCP Microsoft
-- 🤖 Construirea unui agent de automatizare browser folosind Playwright MCP server
-- 🔧 Integrarea serverelor MCP cu Microsoft Foundry Toolkit Agent Builder
-- 📊 Configurarea și testarea instrumentelor MCP în agenții tăi
-- 🚀 Exportul și implementarea agenților impulsionați de MCP pentru utilizare în producție
-
-**🎯 Rezultat de învățare**: Implementarea unui agent AI super-alimentat cu instrumente externe prin MCP
-
-### [🔧 Modul 3: Dezvoltare MCP Avansată cu Microsoft Foundry Toolkit](./lab3/README.md)
-
-**Durată**: 20 minute
-
-- 💻 Crearea serverelor MCP personalizate folosind Microsoft Foundry Toolkit
-- 🐍 Configurarea și utilizarea celui mai recent MCP Python SDK (v1.9.3)
-- 🔍 Configurarea și utilizarea MCP Inspector pentru depanare
-- 🛠️ Construirea unui Weather MCP Server cu fluxuri profesionale de depanare
-- 🧪 Depanarea serverelor MCP în medii Agent Builder și Inspector
-
-**🎯 Rezultat de învățare**: Dezvoltarea și depanarea serverelor MCP personalizate cu instrumente moderne
-
-### [🐙 Modul 4: Dezvoltare practică MCP - Server personalizat GitHub Clone](./lab4/README.md)
-
-**Durată**: 30 minute
-
-- 🏗️ Construirea unui Server MCP GitHub Clone real pentru fluxuri de lucru de dezvoltare
-- 🔄 Implementarea clonării inteligente a depozitelor cu validare și gestionare a erorilor
-- 📁 Crearea gestionării inteligente a directoarelor și integrarea VS Code
-- 🤖 Utilizarea modului GitHub Copilot Agent cu instrumente MCP personalizate
-- 🛡️ Aplicarea fiabilității pregătite pentru producție și compatibilitatea cross-platform
-
-**🎯 Rezultat de învățare**: Implementarea unui server MCP pregătit pentru producție care simplifică fluxuri reale de lucru în dezvoltare
-
-## 💡 Aplicații și impact în lumea reală
-
-### 🏢 Cazuri de utilizare în întreprinderi
-
-#### 🔄 Automatizare DevOps
-
-Transformă fluxul tău de lucru de dezvoltare cu automatizare inteligentă:
-
-- **Gestionare inteligentă a depozitelor**: Revizuirea codului și decizii de îmbinare bazate pe AI
-- **CI/CD inteligent**: Optimizarea automată a pipeline-ului bazată pe modificările codului
-- **Triere probleme**: Clasificare automată și asignare a bug-urilor
-
-#### 🧪 Revoluție în asigurarea calității
-
-Ridică testarea la nivelul următor cu automatizare AI:
-
-- **Generare inteligentă de teste**: Crearea automată a suitei de teste complexe
-- **Testare vizuală a regresiei**: Detectarea AI a schimbărilor UI
-- **Monitorizarea performanței**: Identificarea și rezolvarea proactivă a problemelor
-
-#### 📊 Inteligența fluxului de date
-
-Construiește fluxuri inteligente de procesare a datelor:
-
-- **Procese ETL adaptive**: Transformări de date auto-optimizante
-- **Detecție anomalii**: Monitorizare calitate date în timp real
-- **Rutare inteligentă**: Gestionarea inteligentă a fluxului de date
-
-#### 🎧 Îmbunătățirea experienței clienților
-
-Creează interacțiuni excepționale cu clienții:
-
-- **Suport conștient de context**: Agenți AI cu acces la istoricul clientului
-- **Rezolvare proactivă a problemelor**: Serviciu predictiv pentru clienți
-- **Integrare multi-canal**: Experiență AI unificată pe platforme
-
-## 🛠️ Cerințe preliminare & configurare
-
-### 💻 Cerințe de sistem
-
-| Componentă | Cerință | Note |
-|-----------|-------------|-------|
-| **Sistem de operare** | Windows 10+, macOS 10.15+, Linux | Orice sistem de operare modern |
-| **Visual Studio Code** | cea mai recentă versiune stabilă | Necesare pentru Microsoft Foundry Toolkit |
-| **Node.js** | v18.0+ și npm | Pentru dezvoltarea serverului MCP |
-| **Python** | 3.10+ | Opțional pentru servere MCP în Python |
-| **Memorie** | minimum 8GB RAM | 16GB recomandat pentru modele locale |
-
-### 🔧 Mediu de dezvoltare
-
-#### Extensii VS Code recomandate
-
-- **Microsoft Foundry Toolkit** (ms-windows-ai-studio.windows-ai-studio)
-- **Python** (ms-python.python)
-- **Python Debugger** (ms-python.debugpy)
-- **GitHub Copilot** (GitHub.copilot) - Opțional, dar util
-
-#### Instrumente opționale
-
-- **uv**: Manager de pachete Python modern
-- **MCP Inspector**: Instrument vizual pentru depanare a serverelor MCP
-- **Playwright**: Pentru exemple de automatizare web
-
-## 🎖️ Rezultate de învățare & cale de certificare
-
-### 🏆 Lista de competențe stăpânite
-
-Prin finalizarea acestui atelier, vei obține stăpânirea în:
-
-#### 🎯 Competențe de bază
-
-- [ ] **Stăpânirea Protocolului MCP**: Înțelegere profundă a arhitecturii și modelelor de implementare
-- [ ] **Competență Microsoft Foundry Toolkit**: Utilizare expertă a Microsoft Foundry Toolkit pentru dezvoltare rapidă
-- [ ] **Dezvoltare server personalizat**: Construiește, implementează și întreține servere MCP de producție
-- [ ] **Excelență în integrarea instrumentelor**: Conectează fără probleme AI cu fluxurile de dezvoltare existente
-- [ ] **Aplicarea soluționării problemelor**: Folosește abilitățile învățate pentru provocări reale de business
-
-#### 🔧 Abilități tehnice
-
-- [ ] Configurează și utilizează Microsoft Foundry Toolkit în VS Code
-- [ ] Proiectează și implementează servere MCP personalizate
-- [ ] Integrează modelele GitHub cu arhitectura MCP
-- [ ] Construiește fluxuri de testare automate cu Playwright
-- [ ] Implementează agenți AI pentru utilizare în producție
-- [ ] Depanează și optimizează performanța serverelor MCP
-
-#### 🚀 Capacități avansate
-
-- [ ] Arhitecturi de integrare AI la scară enterprise
-- [ ] Aplică cele mai bune practici de securitate pentru aplicații AI
-- [ ] Proiectează arhitecturi scalabile de server MCP
-- [ ] Creează lanțuri de instrumente personalizate pentru domenii specifice
-- [ ] Mentor pentru dezvoltare AI nativă
-
-## 📖 Resurse suplimentare
-
-- [Specificația MCP (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Repository GitHub Microsoft Foundry Toolkit](https://github.com/microsoft/vscode-ai-toolkit)
-- [Colecție Servere MCP Exemplu](https://github.com/modelcontextprotocol/servers)
-- [Ghidul celor mai bune practici](https://modelcontextprotocol.io/docs/best-practices)
-- [Top 10 OWASP MCP](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - Cele mai bune practici de securitate
-
----
-
-**🚀 Ești gata să revoluționezi fluxul tău de lucru pentru dezvoltarea AI?**
-
-Hai să construim împreună viitorul aplicațiilor inteligente cu MCP și Microsoft Foundry Toolkit!
-
-## Ce urmează
-
-Continuă la: [Modul 11: Laboratoare practice MCP Server](../11-MCPServerHandsOnLabs/README.md)
+# Creați fluxuri de lucru MCP cu Microsoft Foundry Toolkit
+
+Lecția anterioară din parcurs: [Modulul 07: Lecții din primele implementări](../07-LessonsfromEarlyAdoption/README.md).
+Aplică conceptele MCP într-un agent de browser, un server meteo și un
+flux Git autorizat/în editor.
+Această lecție vizează [specificația MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Aceasta este o **extensie intermediară** a parcursului pentru începători. Parcurgeți mai întâi
+lecțiile anterioare despre clienți, servere și instrumente MCP. Fiecare laborator durează
+**45–90 de minute**, fără a include configurarea software-ului, descărcările și
+furnizarea resurselor cloud. Laboratoarele se bazează unul pe altul; pagina Inspector este o
+resursă opțională de referință pentru laboratoarele 2–4.
+
+Un **agent** este o aplicație care folosește un model și instrumente pentru a îndeplini o
+sarcină. Gazda **gazdă** rulează agentul, iar un client MCP **client** îl conectează la un
+**server**, iar serverul expune funcționalități precum instrumentele. Un instrument efectuează
+o operațiune; o resursă furnizează date; un prompt oferă un șablon de mesaj reutilizabil.
+O **implementare** este instanța unui model, denumită de furnizorul tău.
+De exemplu, agentul Python din laboratorul pentru browser este gazda, `mcp.Client` este clientul
+iar adaptorul pentru browser este serverul.
+**stdio** conectează un client și un server locale prin intrarea și ieșirea standard.
+HTTP Streamable folosește în schimb solicitări HTTP; `127.0.0.1` este adresa de loopback a
+calculatorului actual, nu o adresă de rețea publică.
+
+## Parcursul de învățare
+
+| Laborator | Ce vei învăța | Exemplu executabil |
+| --- | --- | --- |
+| [1: Explorează modelele și agenții](lab1/README.md) | Compară implementările, concepe prompturi și identifică limitele dintre gazdă,/client/și server | Nu există niciun server MCP în acest exercițiu exclusiv cu interfață utilizator |
+| [2: Conectează un agent de browser](lab2/README.md) | Descoperă instrumente, automatizează Chromium și traduce apelurile instrumentelor pentru un furnizor de modele | [Adaptorul pentru browser și agentul](lab2/code/README.md) |
+| [3: Creează un server meteo](lab3/README.md) | Publică instrumente tipizate, resurse și prompturi; depanează stdio și HTTP | [Exemplul meteo](lab3/code/weather_mcp/README.md) |
+| [4: Automatizează un flux de lucru de dezvoltare](lab4/README.md) | Autorizează clonarea din GitHub și lansarea editorului; testează fără scrieri externe | [Exemplu de editor/Git](lab4/code/github_mcp_server/README.md) |
+
+Videoclipul original al [atelierului](https://youtu.be/r34Csn3rkeQ) și capturile de ecran
+sunt anterioare acestei migrări. Folosește codul și comenzile incluse în depozit în loc să
+reconstitui fișierele vechi de șablon Toolkit.
+
+## Versiuni și cerințe preliminare
+
+Configurația de bază reproductibilă folosește CPython **3.13.17**, SDK-ul Python MCP **2.3.0**,
+SDK-ul Python OpenAI **3.65.0**, Playwright **1.65.2**, debugpy **1.8.22**,
+pytest **9.2.0**, și Inspector, opțional, **2.18.0** cu Node.js **26.14.0 LTS**.
+Versiunile fixate ale furnizorului de modele și bibliotecii pentru browser sunt versiuni disponibile testate,
+nu afirmații că ar fi cele mai noi pachete publicate.
+
+Instalează mai întâi Python și Git. Pentru exercițiile vizuale, instalează VS Code,
+extensiile Python și Python Debugger, precum și
+[Microsoft Foundry Toolkit](https://github.com/microsoft/foundry-dev-tools).
+GitHub Copilot este opțional. Pentru fluxurile implicite cu browserul și
+vremea/sau pentru testele automatizate, nu sunt necesare resurse sau acreditări Azure.
+
+**Microsoft Foundry** este denumirea actuală a produsului. Etichetele din interfața Toolkit și
+disponibilitatea furnizorilor depind de versiunea extensiei și de cont. Numele unei
+implementări de model este specific resursei tale; nu îl înlocui cu un nume de model din
+o captură de ecran veche. Agentul opțional folosește
+[API-ul v1 Azure OpenAI din Microsoft Foundry Models](https://learn.microsoft.com/azure/foundry/openai/api-version-lifecycle)
+la `/openai/v1/`, nu punctul final retras GitHub Models sau un API de previzualizare cu dată de expirare.
+
+## Instalează și testează modulul complet
+
+Rulează aceste comenzi PowerShell din acest director. O cale scurtă pentru mediul virtual
+evită limita maximă de lungime a căii din versiunile vechi de Windows pentru `pywin32` dependență.
+Folosește un mediu nou în loc să reutilizezi interpretorul unui alt proiect.
+
+```powershell
+python --version
+python -m venv "$env:TEMP\mcp10-env"
+$python = "$env:TEMP\mcp10-env\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python -m playwright install chromium
+& $python -m pytest -q tests
+& $python .\lab2\code\agent.py
+```
+
+Așteaptă-te la un număr nenul de teste și la niciun eșec. Rularea implicită a agentului lansează
+Chromium, navighează la o pagină inclusă în pachet și afișează `resultType: "complete"` cu
+`structuredContent.title` egal cu `MCP browser lesson`. Nu apelează un model.
+Pe macOS/și Linux, folosește `python3`, o cale scurtă precum `/tmp/mcp10-env`, precum și acel
+mediu `bin/python`; cerințele de sistem Linux ale Playwright pot necesita
+`python -m playwright install --with-deps chromium`.
+
+Fișierele de blocare incluse în depozit înregistrează versiunile exacte și hashurile dependențelor. Ca
+alternativă la pip, instalează uv **0.13.10** și rulează:
+
+```powershell
+$env:UV_PROJECT_ENVIRONMENT = "$env:TEMP\mcp10-uv"
+uv sync --frozen --extra dev --python 3.13.17
+uv run --frozen python -m playwright install chromium
+uv run --frozen python -m pytest -q tests
+```
+
+Acestea sunt lecții rulate din codul sursă, nu distribuții Python instalate. Dacă o gazdă de
+pachete nu este disponibilă, folosește o oglindă aprobată sau rezolvă problema TLS;
+nu dezactiva verificarea certificatelor. Consultă
+[Configurarea Inspector](inspector/README.md) pentru opțiunea de compilare a codului sursă.
+
+### Modificarea dependențelor
+
+Păstrează `pyproject.toml`, `uv.lock`și `requirements.lock` sincronizate. După o
+modificare intenționată a dependențelor, folosește versiunea uv documentată pentru a regenera
+ambele fișiere de blocare din acest director:
+
+```powershell
+uv lock
+uv export --frozen --extra dev --no-emit-project -o requirements.lock
+```
+
+Actualizează configurația de bază a versiunilor de mai sus când este necesar. Fluxul de validare Sample
+verifică dacă manifestul corespunde cu `uv.lock` și dacă cerințele cu hashuri verificate corespund unei exportări înghețate. Apoi testează ambele metode de instalare documentate
+în medii curate separate, inclusiv testele clientului HTTP local
+și ale serverului/și fluxul implicit al agentului pentru browser cu o pagină locală. Aceste verificări nu
+validează accesul opțional la modele live, autentificarea Azure sau scrierile externe pe GitHub.
+—
+
+## Înțelegerea conexiunii
+
+În aceste exemple, descoperirea permite unui client să afle identitatea serverului,
+versiunile acceptate și capabilitățile. Clientul folosește
+`Client(..., mode="2026-07-28")` urmat de
+`client.session.send_discover("2026-07-28")`, validează răspunsul tipizat
+și îl adoptă. Astfel se ocolește memoria cache sintetică pentru descoperire, populată de
+modul cu versiune explicită. Se verifică versiunea anunțată și nu se revine niciodată
+la `initialize`. SDK-ul 2.3.0 gestionează versiunea pentru fiecare solicitare, capabilitățile clientului,
+și metadatele de identitate, anteturile `Mcp-Method`/`Mcp-Name` HTTP, identitatea serverului,
+indicii pentru memoria cache și `resultType`. Fiecare solicitare HTTP este autonomă;
+exemplele nu folosesc `Mcp-Session-Id`, SSE reluabil sau o stare implicită a conexiunii.
+
+Testele acoperă rutele SDK pentru instrumente, resurse și prompturi. Folosesc
+date meteo sintetice, un depozit Git local temporar, un apel de lansare a editorului capturat
+și răspunsuri simulate de la furnizor. Nu creează depozite GitHub,
+nu deschid un editor, nu implementează resurse în Azure și nu generează costuri pentru modele.
+
+## Conectare și implementare în siguranță
+
+Preferă stdio pentru instrumentele desktop. HTTP se leagă doar la `127.0.0.1`; lista sa de permise pentru antetul Host/și Origin
+este activată. Un agent găzduit în cloud nu poate accesa adresa ta locală de loopback.
+Serverele HTTP din laborator nu au autentificare și nu sunt servicii de producție.
+Nu le expune prin tuneluri publice și nu modifica adresa de asociere
+la `0.0.0.0` ca soluție rapidă.
+
+Pentru producție, implementează TLS, autorizare MCP cu tokenuri legate de audiență,
+permisiuni pentru instrumente per utilizator, o listă explicită de origini permise, cote, limite de timp
+și procese de lucru izolate. Nu redirecționa acreditările furnizorului către serverele MCP și nu
+accepta textul paginii serverului sau/ca autoritate pentru efectuarea de modificări. Consultă
+[cele mai bune practici de securitate MCP](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
+înainte de implementare.
+
+## Depanare
+
+- Dacă `python --version` nu este 3.13.17, instalează acea versiune și recreează mediul
+  înainte de a instala fișierul de blocare.
+- Dacă Chromium nu este instalat, rulează din nou comanda `playwright install chromium` comanda
+  cu același `$python` interpretor folosit pentru a rula agentul.
+- Dacă portul 3001 este deja folosit, oprește celălalt server înainte de a porni
+  următorul sau setează `PORT` și actualizează URL-ul clientului.
+- Dacă `server/discover` expiră, verifică versiunea Python, mediul și
+  erorile serverului. Rularea nu s-a încheiat cu succes până când descoperirea nu este completă.
+- Un test care folosește un dispozitiv de testare nu demonstrează că un furnizor live, o clonare din GitHub
+  sau o gazdă desktop funcționează. Urmează separat pașii opționali în timp real din fiecare laborator.
+
+## Pașii următori
+
+Începe cu [Laboratorul 1](lab1/README.md). După laboratorul 4, continuă cu
+[Modulul 11: Laboratoare practice pentru servere MCP](../11-MCPServerHandsOnLabs/README.md).
 
 ---
 
