@@ -1,48 +1,114 @@
 # Uruchom ten przykład
 
+Ta lekcja jest zgodna ze specyfikacją [specyfikacją MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) i korzysta przy tym z oficjalnego C# SDK 2.4.1.
+
+Uruchom klienta .NET, który łączy model z lokalnym serwerem kalkulatora.
+
+## Czego się nauczysz
+
+Konwertować narzędzia MCP na definicje narzędzi modelu i uruchamiać wybrane narzędzie.
+
+## Wymagania wstępne
+
 > [!NOTE]
-> Ten przykład zakłada, że korzystasz z instancji GitHub Codespaces. Jeśli chcesz uruchomić go lokalnie, musisz utworzyć personalny token dostępu (PAT) na GitHub.
+> Wdróż aktywny model, taki jak `gpt-5.1` w Microsoft Foundry i skonfiguruj
+> jego punkt końcowy, klucz API i nazwę wdrożenia.
 >
 > ```bash
 > # zsh/bash
-> export GITHUB_TOKEN="{{YOUR_GITHUB_PAT}}"
+> export AZURE_OPENAI_ENDPOINT="https://<resource-name>.openai.azure.com"
+> export AZURE_OPENAI_API_KEY="<api-key>"
+> export AZURE_OPENAI_DEPLOYMENT="gpt-5.1"
 > ```
 >
 > ```powershell
 > # PowerShell
-> $env:GITHUB_TOKEN = "{{YOUR_GITHUB_PAT}}"
+> $env:AZURE_OPENAI_ENDPOINT = "https://<resource-name>.openai.azure.com"
+> $env:AZURE_OPENAI_API_KEY = "<api-key>"
+> $env:AZURE_OPENAI_DEPLOYMENT = "gpt-5.1"
 > ```
 
-## Instalacja bibliotek
+Użyj [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (środowiska uruchomieniowego 10.0.15).
+Użyj pełnego klonu repozytorium i uruchamiaj polecenia z tego katalogu. Żądania do dostawcy
+mogą wiązać się z opłatami. Stały prompt arytmetyczny i definicje narzędzi
+są wysyłane do dostawcy modelu; jeśli je zmienisz, używaj przykładów niezawierających poufnych danych.
+Argumenty wywołania narzędzia są wyświetlane, więc sprawdź wynik przed jego udostępnieniem.
+
+Klient MCP przypina wersję protokołu `2026-07-28` dzięki czemu wykrywanie narzędzi i metadane poszczególnych żądań nie przechodzą po cichu na starszy uzgadniany protokół. Klient OpenAI wywołuje model bezpośrednio; ten przykład nie korzysta z inicjowanego przez serwer próbkowania MCP.
+
+## Zbuduj serwer
+
+Klient uruchamia skompilowany serwer .NET z katalogu `02-client/solution/server`, więc najpierw go zbuduj:
+
+```sh
+cd ../../../02-client/solution/server
+dotnet build
+cd ../../../03-llm-client/solution/dotnet
+```
+
+## Zainstaluj biblioteki
 
 ```sh
 dotnet restore
 ```
 
-Powinno to zainstalować następujące biblioteki: Azure AI Inference, Azure Identity, Microsoft.Extension, Model.Hosting, ModelContextProtcol
+Spowoduje to zainstalowanie klienta OpenAI dla .NET i zestawu SDK Model Context Protocol.
 
-## Uruchomienie
+## Uruchom
 
-```sh 
+```sh
 dotnet run
 ```
 
-Powinieneś zobaczyć wynik podobny do:
+W przypadku modelu, który wybierze narzędzie `add` , sprawdź jego nazwę i argumenty oraz
+wpisz `y` aby zatwierdzić. Odmowa lub brak interaktywnego wejścia powoduje bezpieczne przerwanie. Wynik
+może wyglądać podobnie do poniższego; wybór i odpowiedź modelu mogą się różnić.
 
 ```text
 Setting up stdio transport
 Listing tools
-Connected to server with tools: Add
+Connected to server with tools: add
 Tool description: Adds two numbers
-Tool parameters: {"title":"Add","description":"Adds two numbers","type":"object","properties":{"a":{"type":"integer"},"b":{"type":"integer"}},"required":["a","b"]}
-Tool definition: Azure.AI.Inference.ChatCompletionsToolDefinition
-Properties: {"a":{"type":"integer"},"b":{"type":"integer"}}
-MCP Tools def: 0: Azure.AI.Inference.ChatCompletionsToolDefinition
-Tool call 0: Add with arguments {"a":2,"b":4}
+Tool parameters: {"type":"object","properties":{"a":{"type":"integer"},"b":{"type":"integer"}},"required":["a","b"]}
+Tool definition: OpenAI.Chat.ChatTool
+MCP Tools def: 0: OpenAI.Chat.ChatTool
+Approve tool call {"tool":"add","arguments":{"a":2,"b":4}}? [y/N] y
 Sum 6
 ```
 
-Wiele z wyjścia to tylko debugowanie, ale ważne jest to, że wyświetlasz narzędzia z MCP Server, przekształcasz je w narzędzia LLM i otrzymujesz odpowiedź klienta MCP "Sum 6".
+Klient pobiera listę narzędzi serwera, przekazuje ich definicje modelowi
+i wyświetla wynik, gdy model wybierze narzędzie. Ten przykład nie wysyła
+wyniku narzędzia z powrotem do modelu, by uzyskać kolejną odpowiedź.
 
-**Zastrzeżenie**:  
-Niniejszy dokument został przetłumaczony przy użyciu usługi tłumaczenia AI [Co-op Translator](https://github.com/Azure/co-op-translator). Mimo że dążymy do dokładności, prosimy mieć na uwadze, że automatyczne tłumaczenia mogą zawierać błędy lub nieścisłości. Oryginalny dokument w języku źródłowym powinien być uznawany za źródło autorytatywne. W przypadku informacji krytycznych zalecane jest skorzystanie z profesjonalnego tłumaczenia wykonanego przez człowieka. Nie ponosimy odpowiedzialności za jakiekolwiek nieporozumienia lub błędne interpretacje wynikające z korzystania z tego tłumaczenia.
+## Testowanie bez poświadczeń do chmury
+
+W pełnym klonie repozytorium postępuj zgodnie z [instrukcjami testowania .NET](../../../tests/dotnet/README.md). Zestaw testów uruchamia lokalny symulowany punkt końcowy modelu, sprawdza wygenerowaną definicję narzędzia i weryfikuje, czy nieinteraktywne wywołanie narzędzia jest odrzucane. Nie wykonuje wywołań do chmury i nie wymaga poświadczeń.
+
+Uruchomienie na żywo w Microsoft Foundry wymaga poświadczeń i aktywnego wdrożenia.
+Symulator nie weryfikuje autoryzacji w chmurze ani dostępności modelu.
+
+## Rozwiązywanie problemów
+
+Jeśli klient nie może uruchomić serwera, sprawdź, czy `dotnet build` zostało wykonane w katalogu
+W przypadku błędów dostawcy sprawdź punkt końcowy, nazwę wdrożenia
+i klucz API w tym samym terminalu; nie udostępniaj klucza.
+
+## Sprawdź swoją wiedzę
+
+Czy symulator offline weryfikuje dostęp do wdrożenia w chmurze? Nie. Testuje
+klienta i serwer MCP bez wysyłania żądania do chmury.
+
+## Podsumowanie
+
+Klient przekazuje modelowi definicje narzędzi MCP i wywołuje serwer.
+
+## Co dalej
+
+Kontynuuj, korzystając z [serwera w VS Code](../../../04-vscode/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Zastrzeżenie**:
+Niniejszy dokument został przetłumaczony za pomocą usługi tłumaczenia AI [Co-op Translator](https://github.com/Azure/co-op-translator). Choć dążymy do dokładności, prosimy pamiętać, że automatyczne tłumaczenia mogą zawierać błędy lub niedokładności. Oryginalny dokument w jego języku źródłowym należy uznawać za autorytatywne źródło. W przypadku informacji krytycznych zalecane jest skorzystanie z profesjonalnego tłumaczenia wykonanego przez człowieka. Nie ponosimy odpowiedzialności za jakiekolwiek nieporozumienia lub błędne interpretacje wynikające z użycia tego tłumaczenia.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

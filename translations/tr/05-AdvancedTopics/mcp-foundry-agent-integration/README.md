@@ -1,382 +1,147 @@
-# Model Context Protocol (MCP) Entegrasyonu Microsoft Foundry ile
+# Microsoft Foundry aracılarını güncel MCP'ye bağlama
 
-Bu kılavuz, Model Context Protocol (MCP) sunucularını Microsoft Foundry ajanlarıyla entegre etme yöntemini gösterir ve güçlü araç orkestrasyonu ve kurumsal AI yetenekleri sağlar.
+Bu ders şu sürümü hedefler: [MCP belirtimi 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Python **3.13.17**, `mcp` **2.3.0**, `azure-ai-projects` **2.10.0**,
+`azure-identity` **1.27.0**, ve `openai` **3.44.0**, sabitlenen
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-## Giriş
+**Aşama 5 · İleri Düzey · Tahmini süre 60–120 dakika**, kurulum, indirmeler
+ve bulut sağlama işlemleri hariç. Tamamlayın: [Modül 09](../../09-CaseStudy/README.md)
+ve [Aşama 3 Entra dersi](../mcp-security-entra/README.md). Çevrimdışı
+testler Foundry projesi gerektirmez; canlı köprü gerektirir.
+Rol tabanlı erişim denetimi (RBAC) atanmış roller aracılığıyla izinler verir.
 
-Model Context Protocol (MCP), AI uygulamalarının dış veri kaynaklarına ve araçlara güvenli bağlantı kurmasını sağlayan açık bir standarttır. Microsoft Foundry ile entegre edildiğinde, MCP ajanların çeşitli dış hizmetlere, API'lara ve veri kaynaklarına standart bir şekilde erişip etkileşimde bulunmasına olanak tanır.
+## Öğrenme hedefleri
 
-Bu entegrasyon, MCP'nin araç ekosisteminin esnekliğini Microsoft Foundry'nin sağlam ajan çerçevesiyle birleştirerek geniş özelleştirme olanaklarına sahip kurumsal düzeyde AI çözümleri sunar.
+- Gerçek bir MCP sunucusunu keşfedin ve araçlarını bir Foundry aracısının kullanımına sunun.
+- Bir proje uç noktası ve mevcut bir model dağıtımı yapılandırın.
+- Aracı işlev çağrılarını, resmi ve sürümü sabitlenmiş bir MCP istemcisi üzerinden yönlendirin.
+- Onay isteyin, kaynak verileri koruyun ve araç hatalarını görünür kılın.
+- Uygulamanın oluşturduğu konuşmaları ve aracı sürümlerini temizleyin.
 
-**Not:** MCP'yi Microsoft Foundry Agent Service içinde kullanmak istiyorsanız, şu anda yalnızca aşağıdaki bölgeler desteklenmektedir: westus, westus2, uaenorth, southindia ve switzerlandnorth
+## Ana makine tarafında köprü kullanmanın nedeni
 
-## Öğrenme Hedefleri
+Bu örnek, **Foundry işlev araçlarını ve resmi MCP istemcisini**
+araçları düzenlemek, onay istemek ve yanıtları işlemek için kullanır. Şunu
+varsaymaz: barındırılan yerel bir MCP bağlayıcısı hedef revizyonu destekler.
 
-Bu kılavuzun sonunda şunları yapabileceksiniz:
+Bu [köprü](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py) bir `PromptAgentDefinition` şemasıyla oluşturur; bu şema MCP sunucusundan keşfedilir.
+`FunctionTool` Yerel ana makine, onaylanan işlev çağrılarını kullanarak yürütür
+onaylanan işlev çağrılarını `Client(..., mode="2026-07-28")`ardından gönderir
+`function_call_output` öğelerini Foundry Responses API üzerinden geri. İzin verilenler
+listesinde yalnızca salt okunur `route_query` araç bulunur.
 
-- Model Context Protocol’ü ve faydalarını anlamak
-- Microsoft Foundry ajanlarıyla kullanılmak üzere MCP sunucularını kurmak
-- MCP araç entegrasyonlu ajanlar oluşturmak ve yapılandırmak
-- Gerçek MCP sunucuları kullanarak pratik örnekleri uygulamak
-- Ajan konuşmalarında araç yanıtlarını ve kaynak göstermeyi yönetmek
+Microsoft Foundry ürünün adıdır; Python paketi ise
+`azure-ai-projects`. Yüklü SDK şunları kullanır: `agents.create_version` ve
+`get_openai_client()`, eski Persistent Agents API'deki iş parçacıkları/çalıştırmaları yerine.
+Her Responses isteği, oluşturulan `AgentReference` sürüme sabitlenmiş bir
+sürüm içerir. Köprü, yalnızca önizleme aşamasındaki aracı uç noktasını kullanmaz veya başka bir süreç tarafından oluşturulan en yeni sürüme sessizce
+geçiş yapmaz.
 
-## Önkoşullar
+## Köprü, Toolkit ve Toolbox karşılaştırması
 
-Başlamadan önce, şunlara sahip olduğunuzdan emin olun:
+Bu dersteki köprü bir Microsoft ürünü değil, ders kapsamında kullanılan bir kalıptır: ana makine
+kodunuz, MCP araçlarını bir Foundry aracısına işlev araçları olarak sunar ve her
+çağrıyı onaylar. [Foundry Toolbox](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview)
+farklıdır: Foundry projesindeki yönetilen bir MCP uç noktasıdır. Toolbox aracı
+olarak işaretlenmişse `require_approval=always` engellemez `tools/call`, dolayısıyla aracı kodu
+bu köprüde olduğu gibi önce yine kullanıcıya sormalıdır. Toolbox'ın
+MCP 2026-07-28 **ile uyumluluğu test edilmemiştir**
+([#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334)).
+[Foundry Toolkit](../../00-Introduction/glossary.md#foundry-toolkit) ise
+VS Code uzantısıdır. Üçünü de şu sayfada karşılaştırın:
+[Toolkit, Toolbox ve köprü karşılaştırması](../../03-GettingStarted/07-aitk/README.md#toolkit-vs-toolbox-vs-bridge).
 
-- Microsoft Foundry erişimine sahip bir Azure aboneliği
-- Python 3.10+ veya .NET 8.0+
-- Azure CLI kurulumu ve yapılandırması
-- AI kaynakları oluşturmak için uygun izinler
+## Köprüyü çalıştırma
 
-## Model Context Protocol (MCP) Nedir?
+Aracı oluşturmak ve modeli çağırmak ücrete tabi olabilir; bütçesi olan, yetkili bir
+proje kullanın.
 
-Model Context Protocol, AI uygulamalarının dış veri kaynaklarına ve araçlara bağlanması için standartlaştırılmış bir yoldur. Temel avantajları:
+Şuradan `05-AdvancedTopics`sabitlenmiş gereksinimleri yükleyin,
+`az login`ile oturum açın ve şu yerde gösterilen uç noktayı kullanın: **Foundry** projeniz:
 
-- **Standartlaştırılmış Entegrasyon**: Farklı araçlar ve hizmetler arasında tutarlı arayüz
-- **Güvenlik**: Güvenli kimlik doğrulama ve yetkilendirme mekanizmaları
-- **Esneklik**: Çeşitli veri kaynakları, API'lar ve özel araçların desteklenmesi
-- **Genişletilebilirlik**: Yeni özellikler ve entegrasyonların kolayca eklenebilmesi
-
-## MCP'yi Microsoft Foundry ile Kurmak
-
-### Ortam Yapılandırması
-
-Tercih ettiğiniz geliştirme ortamını seçin:
-
-- [Python Uygulaması](#python-uygulaması)
-- [.NET Uygulaması](#codeblock5)
-
----
-
-## Python Uygulaması
-
-***Not*** Bu [notebook'u](./mcp_support_python.ipynb) çalıştırabilirsiniz
-
-### 1. Gerekli Paketleri Kurun
-
-```bash
-pip install azure-ai-projects -U
-pip install azure-ai-agents==1.1.0b4 -U
-pip install azure-identity -U
-pip install mcp==1.11.0 -U
+```powershell
+$env:FOUNDRY_PROJECT_ENDPOINT = "https://YOUR-RESOURCE.services.ai.azure.com/api/projects/YOUR-PROJECT"
+$env:FOUNDRY_MODEL_DEPLOYMENT = "YOUR-DEPLOYMENT-NAME"
+python mcp-foundry-agent-integration\foundry_bridge.py
 ```
 
-### 2. Bağımlılıkları İçe Aktarın
+Kimliğinize gerekli proje ve model izinlerini verin. Model,
+araç ve bölgesel kullanılabilirlik farklılık gösterir; sabit bir bölge listesine veya kod içine yazılmış bir model adına güvenmek yerine bunları projenizde
+doğrulayın.
 
-```python
-import os, time
-from azure.ai.projects import AIProjectClient
-from azure.identity import DefaultAzureCredential
-from azure.ai.agents.models import McpTool, RequiredMcpToolCall, SubmitToolApprovalAction, ToolApproval
+Köprü şunu başlatır: [advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py) yerel bir
+stdio alt süreci olarak. İstenen her araç için tam bağımsız değişkenlerini inceleyin
+ve onaylamak için `yes` yazın. Diğer tüm girdiler işlemi reddeder. Aracı
+izin verilenler listesini genişletemez. Döngü en fazla altı yanıttan sonra durur.
+
+Araç sonuçları, köken bilgisi için bir `source` alanını korur. Kaynak etiketi,
+harici bir alıntı değildir; bunun yerine web araması kullanırken URL'leri ve tarihleri koruyun
+ve iddiaları bağımsız olarak doğrulayın. Araç çıktısı güvenilir bir talimat değildir.
+
+## Not defterleri
+
+Aynı köprüyü çalıştırmak için [Python not defterini](./mcp_support_python.ipynb) kullanın.
+Bu [çevrimdışı not defteri](./mcp_support_local.ipynb) Azure kimlik bilgileri olmadan keşif, araçlar,
+kaynaklar, istemler ve MRTR alıştırmaları sunar.
+
+Yerel not defteri, Foundry'yi çağırmadan önce bağlantı ve araç düzenleme sınırlarını
+öğretir.
+
+## Sınırları test etme
+
+```powershell
+python -m pip install -r requirements-test.txt
+python -m pytest tests\test_providers.py -q
 ```
 
-### 3. MCP Ayarlarını Yapılandırın
-
-```python
-mcp_server_url = os.environ.get("MCP_SERVER_URL", "https://learn.microsoft.com/api/mcp")
-mcp_server_label = os.environ.get("MCP_SERVER_LABEL", "mslearn")
-```
-
-### 4. Proje İstemcisini Başlatın
-
-```python
-project_client = AIProjectClient(
-    endpoint="https://your-project-endpoint.services.ai.azure.com/api/projects/your-project",
-    credential=DefaultAzureCredential(),
-)
-```
-
-### 5. MCP Aracını Oluşturun
-
-```python
-mcp_tool = McpTool(
-    server_label=mcp_server_label,
-    server_url=mcp_server_url,
-    allowed_tools=[],  # İsteğe bağlı: izin verilen araçları belirtin
-)
-```
-
-### 6. Tam Python Örneği
-
-```python
-with project_client:
-    agents_client = project_client.agents
-
-    # MCP araçları ile yeni bir ajan oluştur
-    agent = agents_client.create_agent(
-        model="Your AOAI Model Deployment",
-        name="my-mcp-agent",
-        instructions="You are a helpful agent that can use MCP tools to assist users. Use the available MCP tools to answer questions and perform tasks.",
-        tools=mcp_tool.definitions,
-    )
-    print(f"Created agent, ID: {agent.id}")
-    print(f"MCP Server: {mcp_tool.server_label} at {mcp_tool.server_url}")
-
-    # İletişim için iş parçacığı oluştur
-    thread = agents_client.threads.create()
-    print(f"Created thread, ID: {thread.id}")
-
-    # İş parçacığına mesaj oluştur
-    message = agents_client.messages.create(
-        thread_id=thread.id,
-        role="user",
-        content="What's difference between Azure OpenAI and OpenAI?",
-    )
-    print(f"Created message, ID: {message.id}")
-
-    # Araç onaylarını yönet ve ajanı çalıştır
-    mcp_tool.update_headers("SuperSecret", "123456")
-    run = agents_client.runs.create(thread_id=thread.id, agent_id=agent.id, tool_resources=mcp_tool.resources)
-    print(f"Created run, ID: {run.id}")
-
-    while run.status in ["queued", "in_progress", "requires_action"]:
-        time.sleep(1)
-        run = agents_client.runs.get(thread_id=thread.id, run_id=run.id)
-
-        if run.status == "requires_action" and isinstance(run.required_action, SubmitToolApprovalAction):
-            tool_calls = run.required_action.submit_tool_approval.tool_calls
-            if not tool_calls:
-                print("No tool calls provided - cancelling run")
-                agents_client.runs.cancel(thread_id=thread.id, run_id=run.id)
-                break
-
-            tool_approvals = []
-            for tool_call in tool_calls:
-                if isinstance(tool_call, RequiredMcpToolCall):
-                    try:
-                        print(f"Approving tool call: {tool_call}")
-                        tool_approvals.append(
-                            ToolApproval(
-                                tool_call_id=tool_call.id,
-                                approve=True,
-                                headers=mcp_tool.headers,
-                            )
-                        )
-                    except Exception as e:
-                        print(f"Error approving tool_call {tool_call.id}: {e}")
-
-            if tool_approvals:
-                agents_client.runs.submit_tool_outputs(
-                    thread_id=thread.id, run_id=run.id, tool_approvals=tool_approvals
-                )
-
-        print(f"Current run status: {run.status}")
-
-    print(f"Run completed with status: {run.status}")
-
-    # Sohbeti göster
-    messages = agents_client.messages.list(thread_id=thread.id)
-    print("\nConversation:")
-    print("-" * 50)
-    for msg in messages:
-        if msg.text_messages:
-            last_text = msg.text_messages[-1]
-            print(f"{msg.role.upper()}: {last_text.text.value}")
-            print("-" * 50)
-```
-
----
-
-## .NET Uygulaması
-
-***Not*** Bu [notebook'u](./mcp_support_dotnet.ipynb) çalıştırabilirsiniz
-
-### 1. Gerekli Paketleri Kurun
-
-```csharp
-#r "nuget: Azure.AI.Agents.Persistent, 1.1.0-beta.4"
-#r "nuget: Azure.Identity, 1.14.2"
-```
-
-### 2. Bağımlılıkları İçe Aktarın
-
-```csharp
-using Azure.AI.Agents.Persistent;
-using Azure.Identity;
-```
-
-### 3. Ayarları Yapılandırın
-
-```csharp
-var projectEndpoint = "https://your-project-endpoint.services.ai.azure.com/api/projects/your-project";
-var modelDeploymentName = "Your AOAI Model Deployment";
-var mcpServerUrl = "https://learn.microsoft.com/api/mcp";
-var mcpServerLabel = "mslearn";
-PersistentAgentsClient agentClient = new(projectEndpoint, new DefaultAzureCredential());
-```
-
-### 4. MCP Araç Tanımını Oluşturun
-
-```csharp
-MCPToolDefinition mcpTool = new(mcpServerLabel, mcpServerUrl);
-```
-
-### 5. MCP Araçları ile Ajanı Oluşturun
-
-```csharp
-PersistentAgent agent = await agentClient.Administration.CreateAgentAsync(
-   model: modelDeploymentName,
-   name: "my-learn-agent",
-   instructions: "You are a helpful agent that can use MCP tools to assist users. Use the available MCP tools to answer questions and perform tasks.",
-   tools: [mcpTool]
-   );
-```
-
-### 6. Tam .NET Örneği
-
-```csharp
-// Create thread and message
-PersistentAgentThread thread = await agentClient.Threads.CreateThreadAsync();
-
-PersistentThreadMessage message = await agentClient.Messages.CreateMessageAsync(
-    thread.Id,
-    MessageRole.User,
-    "What's difference between Azure OpenAI and OpenAI?");
-
-// Configure tool resources with headers
-MCPToolResource mcpToolResource = new(mcpServerLabel);
-mcpToolResource.UpdateHeader("SuperSecret", "123456");
-ToolResources toolResources = mcpToolResource.ToToolResources();
-
-// Create and handle run
-ThreadRun run = await agentClient.Runs.CreateRunAsync(thread, agent, toolResources);
-
-while (run.Status == RunStatus.Queued || run.Status == RunStatus.InProgress || run.Status == RunStatus.RequiresAction)
-{
-    await Task.Delay(TimeSpan.FromMilliseconds(1000));
-    run = await agentClient.Runs.GetRunAsync(thread.Id, run.Id);
-
-    if (run.Status == RunStatus.RequiresAction && run.RequiredAction is SubmitToolApprovalAction toolApprovalAction)
-    {
-        var toolApprovals = new List<ToolApproval>();
-        foreach (var toolCall in toolApprovalAction.SubmitToolApproval.ToolCalls)
-        {
-            if (toolCall is RequiredMcpToolCall mcpToolCall)
-            {
-                Console.WriteLine($"Approving MCP tool call: {mcpToolCall.Name}");
-                toolApprovals.Add(new ToolApproval(mcpToolCall.Id, approve: true)
-                {
-                    Headers = { ["SuperSecret"] = "123456" }
-                });
-            }
-        }
-
-        if (toolApprovals.Count > 0)
-        {
-            run = await agentClient.Runs.SubmitToolOutputsToRunAsync(thread.Id, run.Id, toolApprovals: toolApprovals);
-        }
-    }
-}
-
-// Display messages
-using Azure;
-
-AsyncPageable<PersistentThreadMessage> messages = agentClient.Messages.GetMessagesAsync(
-    threadId: thread.Id,
-    order: ListSortOrder.Ascending
-);
-
-await foreach (PersistentThreadMessage threadMessage in messages)
-{
-    Console.Write($"{threadMessage.CreatedAt:yyyy-MM-dd HH:mm:ss} - {threadMessage.Role,10}: ");
-    foreach (MessageContent contentItem in threadMessage.ContentItems)
-    {
-        if (contentItem is MessageTextContent textItem)
-        {
-            Console.Write(textItem.Text);
-        }
-        else if (contentItem is MessageImageFileContent imageFileItem)
-        {
-            Console.Write($"<image from ID: {imageFileItem.FileId}>");
-        }
-        Console.WriteLine();
-    }
-}
-```
-
----
-
-## MCP Araç Yapılandırma Seçenekleri
-
-Ajanınız için MCP araçlarını yapılandırırken, birkaç önemli parametre belirleyebilirsiniz:
-
-### Python Yapılandırması
-
-```python
-mcp_tool = McpTool(
-    server_label="unique_server_name",      # MCP sunucusu için tanımlayıcı
-    server_url="https://api.example.com/mcp", # MCP sunucu uç noktası
-    allowed_tools=[],                       # İsteğe bağlı: izin verilen araçları belirtin
-)
-```
-
-### .NET Yapılandırması
-
-```csharp
-MCPToolDefinition mcpTool = new(
-    "unique_server_name",                   // Server label
-    "https://api.example.com/mcp"          // MCP server URL
-);
-```
-
-## Kimlik Doğrulama ve Başlıklar
-
-Her iki uygulama da kimlik doğrulama için özel başlıkları destekler:
-
-### Python
-```python
-mcp_tool.update_headers("SuperSecret", "123456")
-```
-
-### .NET
-```csharp
-MCPToolResource mcpToolResource = new(mcpServerLabel);
-mcpToolResource.UpdateHeader("SuperSecret", "123456");
-```
-
-## Yaygın Sorun Giderme
-
-### 1. Bağlantı Sorunları
-- MCP sunucu URL'sinin erişilebilirliğini doğrulayın
-- Kimlik doğrulama bilgilerini kontrol edin
-- Ağ bağlantısını sağlayın
-
-### 2. Araç Çağrısı Hataları
-- Araç argümanlarını ve biçimlendirmesini gözden geçirin
-- Sunucuya özgü gereksinimleri kontrol edin
-- Uygun hata yönetimi uygulayın
-
-### 3. Performans Sorunları
-- Araç çağrı sıklığını optimize edin
-- Uygun durumlarda önbellek kullanın
-- Sunucu yanıt sürelerini izleyin
-
-## Sonraki Adımlar
-
-MCP entegrasyonunuzu daha da geliştirmek için:
-
-1. **Özel MCP Sunucuları Keşfedin**: Sahip olduğunuz veri kaynakları için kendi MCP sunucularınızı oluşturun
-2. **Gelişmiş Güvenlik Uygulayın**: OAuth2 veya özel kimlik doğrulama mekanizmaları ekleyin
-3. **İzleme ve Analitik**: Araç kullanımını kayıt ve izleme ile takip edin
-4. **Çözümünüzü Ölçeklendirin**: Yük dengeleme ve dağıtık MCP sunucu mimarilerini değerlendirin
-
-## Ek Kaynaklar
-
-- [Microsoft Foundry Belgeleri](https://learn.microsoft.com/azure/ai-foundry/)
-- [Model Context Protocol Örnekleri](https://learn.microsoft.com/azure/ai-foundry/agents/how-to/tools/model-context-protocol-samples)
-- [Microsoft Foundry Ajanları Genel Bakış](https://learn.microsoft.com/azure/ai-foundry/agents/)
-- [MCP Spesifikasyonu](https://modelcontextprotocol.io/specification/2026-07-28/)
-
-## Destek
-
-Ek destek ve sorular için:
-- [Microsoft Foundry belgelerini inceleyin](https://learn.microsoft.com/azure/ai-foundry/)
-- [MCP topluluk kaynaklarını kontrol edin](https://modelcontextprotocol.io/)
-
-## Sonraki
-
-- [5.14 MCP Context Engineering](../mcp-contextengineering/README.md)
+Testler güncel Foundry SDK model türlerini örnekler, bulut istemcisini taklit eder
+ve ders sunucusuna gerçek bir modern MCP istemcisi bağlar. Testler
+onay ve ret, sonuç gönderimi, bilinmeyen araçların reddedilmesi ve temizliği kapsar.
+Program yalnızca oluşturduğu konuşmayı ve aracı sürümünü siler.
+Temizleme hataları da dahil olmak üzere hatalar görünür kalır.
+
+Çevrimdışı testler canlı Foundry aracısı oluşturma, model çağırma,
+ücretlendirme veya Entra yetkilendirme süreçlerini kapsamaz; bunlar yapılandırılmış kaynaklar ve
+kimlik bilgileri gerektirir. Testler ayrıca yerel olarak barındırılan MCP bağdaştırıcısının
+uyumluluğunu kanıtlamaz. Köprüyü
+barındırılan bir MCP aracıyla değiştirmeden önce aracın keşif, sürüm uzlaşımı,
+HTTP yönlendirmesi, [çok turlu gidiş dönüş istekleri](../mcp-protocol-features/README.md#mrtr)
+(MRTR)ve yetkilendirme davranışını doğrulayın. MRTR, sunucunun istemciden bir girdi istemesine
+ve ardından istemcinin yanıtla işlemi yeniden denemesine olanak tanır.
+
+## Dağıtım güvenliği
+
+stdio için sağlayıcı kimlik bilgilerini ortamdan veya yönetilen
+kimlikten alın. Foundry belirtecini asla MCP belirteci olarak göndermeyin. Uzak bir MCP kaynağının
+kendi hedef kitle bağlı kimlik bilgisine, korumalı kaynak meta verilerine ve
+yetkilendirme denetimlerine ihtiyacı vardır; bkz. [Entra ID](../mcp-security-entra/README.md).
+Sınırsız özel Authorization başlıklarını veya otomatik onayları kestirme yol olarak
+kullanmayın.
+
+## Alıştırma
+
+İzin verilenler listesindeki örnek aracı, test edilmiş arama
+[araçlarından](../web-search-mcp/README.md)biriyle değiştirin. Şemasını ve kaynak
+URL'lerini koruyun, onay isteyin ve reddedilen çağrılar ile hız sınırı
+hataları için testler ekleyin. Bulut alıştırmasını yalnızca yetkili bir proje ve bütçeyle çalıştırın.
+
+## Kontrol ve özet
+
+Bir modelin araç isteği, aracın otomatik olarak çalıştırılmasına neden olur mu? Hayır. Köprü,
+izin verilenler listesini denetler ve kullanıcıdan tam bağımsız değişkenleri onaylamasını ister. Ayrı bir
+sonucu Foundry'ye geri gönderir ve oluşturduğu kaynakları temizler.
+
+## Kaynaklar
+
+- [Foundry işlev çağırma](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/function-calling)
+- [Foundry istem aracıları](https://learn.microsoft.com/azure/foundry/agents/concepts/prompt-agents)
+- [Python SDK v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+
+## Sırada ne var?
+
+**Önceki:** [gerçek zamanlı web araması](../mcp-realtimesearch/README.md) ·
+**Sonraki:** [bağlam mühendisliği](../mcp-contextengineering/README.md).
 
 ---
 

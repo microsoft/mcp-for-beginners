@@ -1,57 +1,77 @@
-# Server Calcolatore MCP (Python)
+# Esempio di MCP per una calcolatrice Python
 
+Questa lezione è conforme alla [specifica MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Usa CPython **3.13.17** e **mcp==2.3.0**.
 
+Questo esempio facoltativo accompagna [il tuo primo server](../../01-first-server/README.md).
+Espone quattro strumenti aritmetici tramite una connessione stdio locale; non
+richiede un servizio IA né una chiave API.
 
-Una semplice implementazione server del Model Context Protocol (MCP) in Python che fornisce funzionalità basilari di calcolatrice.
+## Cosa imparerai
 
+Esegui una calcolatrice locale e individua come segnala una divisione non valida.
 
-## Installazione
+## Prerequisiti
 
-Installa le dipendenze necessarie:
+Rivedi la lezione sul primo server qui sopra e usa CPython 3.13.17 con MCP
+Python SDK.
 
-```bash
-pip install -r requirements.txt
-```
+## Configurazione ed esecuzione
 
-Oppure installa direttamente l’SDK MCP per Python:
+Da questa directory:
 
-```bash
-pip install "mcp>=2.1.1,<3.0.0"
-```
-
-## Utilizzo
-
-### Avvio del Server
-
-Il server è progettato per essere utilizzato da client MCP (come Claude Desktop). Per avviare il server:
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python mcp_calculator_server.py
 ```
 
-**Nota**: Eseguendo direttamente in un terminale, vedrai errori di validazione JSON-RPC. Questo è comportamento normale - il server sta aspettando messaggi MCP da client formattati correttamente.
+Su macOS o Linux, attiva con `source .venv/bin/activate`.
+Il server attende JSON-RPC su stdin. Configura un host MCP moderno con
+l'eseguibile Python di questo ambiente e il percorso assoluto dello script.
+È normale che il processo attenda un client invece di mostrare una pagina web.
+Premi Ctrl+C per arrestarlo.
 
-### Test delle Funzioni
+## Cosa impari e verifichi
 
-Per testare che le funzioni della calcolatrice funzionino correttamente:
+L'SDK genera schemi per `add`, `subtract`, `multiply`, e `divide`.
+Ogni schema descrive gli input previsti dallo strumento. Stdio indica che client e
+server comunicano tramite input e output standard.
+La divisione per zero genera `isError: true`; non è una stringa che simula un esito positivo.
+L'esempio usa il rilevamento e i metadati nativi dell'SDK, non wrapper di
+stream personalizzati che inseriscono versioni o riscrivono le risposte di errore.
 
-```bash
-python test_calculator.py
+Dalla directory principale del repository:
+
+```powershell
+python -m pip install -r 03-GettingStarted/tests/python/requirements.txt
+python -m pytest -q 03-GettingStarted/tests/python 03-GettingStarted/samples/python
 ```
 
-## Risoluzione dei Problemi
+Consulta la [matrice di test condivisa](../../tests/python/README.md) per la copertura del protocollo
+e le limitazioni. `test_calculator.py` funziona anche autonomamente con pytest.
 
-### Errori di Importazione
+## Risoluzione dei problemi
 
-Se visualizzi `ModuleNotFoundError: No module named 'mcp'`, installa l’SDK MCP per Python:
+Se Python non riesce a importare `mcp`, attiva l'ambiente virtuale e installa
+`requirements.txt` da questa directory di esempio. Se `pytest` non è presente, installa
+i requisiti di test mostrati sopra. Un host dovrebbe avviare il server come sottoprocesso stdio
+anziché connettersi a una porta HTTP.
 
-```bash
-pip install "mcp>=2.1.1,<3.0.0"
-```
+Schema di riferimento: [strumenti ufficiali dell'SDK](https://py.sdk.modelcontextprotocol.io/servers/tools/).
 
-### Errori JSON-RPC Quando Eseguito Direttamente
+## Verifica la tua comprensione
 
-Errori come "Invalid JSON: EOF while parsing a value" quando si esegue direttamente il server sono previsti. Il server necessita di messaggi da client MCP, non di input diretto da terminale.
+Cosa succede quando il divisore è zero? Lo strumento restituisce un risultato di errore.
+
+## Riepilogo
+
+Il server locale espone quattro strumenti aritmetici e rifiuta la divisione per zero.
+
+## Prossimi passi
+
+Prosegui con [il tuo primo client](../../02-client/README.md).
 
 ---
 

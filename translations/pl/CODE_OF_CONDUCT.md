@@ -1,12 +1,16 @@
-# Microsoft Open Source Code of Conduct
+# Kodeks postępowania dotyczący oprogramowania open source firmy Microsoft
 
-Ten projekt przyjął [Microsoft Open Source Code of Conduct](https://opensource.microsoft.com/codeofconduct/).
+Ten projekt przyjął [Kodeks postępowania dotyczący oprogramowania open source firmy Microsoft](https://opensource.microsoft.com/codeofconduct/).
 
-Zasoby:
+Materiały:
 
-- [Microsoft Open Source Code of Conduct](https://opensource.microsoft.com/codeofconduct/)
-- [Microsoft Code of Conduct FAQ](https://opensource.microsoft.com/codeofconduct/faq/)
-- Kontakt: [opencode@microsoft.com](mailto:opencode@microsoft.com) w razie pytań lub wątpliwości
+- [Kodeks postępowania dotyczący oprogramowania open source firmy Microsoft](https://opensource.microsoft.com/codeofconduct/)
+- [Często zadawane pytania dotyczące Kodeksu postępowania firmy Microsoft](https://opensource.microsoft.com/codeofconduct/faq/)
+- Skontaktuj się [opencode@microsoft.com](mailto:opencode@microsoft.com) w razie pytań lub wątpliwości
 
-**Zastrzeżenie**:  
-Niniejszy dokument został przetłumaczony przy użyciu usługi tłumaczenia AI [Co-op Translator](https://github.com/Azure/co-op-translator). Mimo że dążymy do dokładności, prosimy mieć na uwadze, że automatyczne tłumaczenia mogą zawierać błędy lub nieścisłości. Oryginalny dokument w języku źródłowym powinien być uznawany za źródło autorytatywne. W przypadku informacji krytycznych zalecane jest skorzystanie z profesjonalnego tłumaczenia wykonanego przez człowieka. Nie ponosimy odpowiedzialności za jakiekolwiek nieporozumienia lub błędne interpretacje wynikające z korzystania z tego tłumaczenia.
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Zastrzeżenie**:
+Niniejszy dokument został przetłumaczony za pomocą usługi tłumaczenia AI [Co-op Translator](https://github.com/Azure/co-op-translator). Choć dążymy do dokładności, prosimy pamiętać, że automatyczne tłumaczenia mogą zawierać błędy lub niedokładności. Oryginalny dokument w jego języku źródłowym należy uznawać za autorytatywne źródło. W przypadku informacji krytycznych zalecane jest skorzystanie z profesjonalnego tłumaczenia wykonanego przez człowieka. Nie ponosimy odpowiedzialności za jakiekolwiek nieporozumienia lub błędne interpretacje wynikające z użycia tego tłumaczenia.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

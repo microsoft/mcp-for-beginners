@@ -1,4 +1,20 @@
-# Bu örneği çalıştırma
+# .NET ile ilk sunucu
+
+Bu ders, [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) resmî C# SDK 2.4.1 sürümünü hedefler.
+
+Bir toplama aracı sunan yerel bir .NET sunucusu çalıştırın.
+
+## Öğrenecekleriniz
+
+Sunucuyu stdio üzerinden başlatıp aracını inceleyin.
+
+## Ön koşullar
+
+Şunu kullanın: [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (çalışma zamanı 10.0.15). Inspector 2.18.0 için [Node.js 26.14.0 LTS](https://nodejs.org/).
+Aşağıdaki komutları bu dizinden çalıştırın.
+Şu konuyu gözden geçirin: [ilk sunucu dersi](../../README.md).
+
+SDK; `server/discover`, istek başına sürüm ve özellik meta verilerini ve `resultType` alanlarını yönetir. Otomatik test, protokol sürümünü sabitler; böylece sessizce daha eski bir el sıkışma sürümüne dönemez.
 
 ## -1- Bağımlılıkları yükleyin
 
@@ -6,90 +22,84 @@
 dotnet restore
 ```
 
-## -3- Örneği çalıştırın
+## -2- Örneği çalıştırın
 
 ```bash
 dotnet run
 ```
 
-## -4- Örneği test edin
+Sunucu stdio aktarımını kullanır: stdin üzerinden bir istemci bekler ve günlük iletilerini stderr'e yazar. Durdurmak için `Ctrl+C` tuşuna basın.
 
-Sunucu bir terminalde çalışırken, başka bir terminal açın ve aşağıdaki komutu çalıştırın:
+## -3- Örneği test edin
 
-```bash
-npx @modelcontextprotocol/inspector dotnet run
+Inspector sunucunun kendi kopyasını başlatır; bu nedenle 2. adımdakini çalışır durumda tutmanız gerekmez. Aşağıdaki komutu çalıştırın:
+
+Önce derleyin, ardından protokole paket geri yükleme veya derleme çıktısının karışmaması için derlenmiş sunucuyu başlatın:
+
+```powershell
+dotnet build --configuration Debug
+npx @modelcontextprotocol/inspector@2.18.0 dotnet .\bin\Debug\net10.0\dotnet.dll
 ```
 
-Bu, örneği test etmenize olanak tanıyan görsel bir arayüze sahip bir web sunucusunu başlatmalıdır.
+Bu işlem, örneği test etmenize olanak tanıyan görsel bir arayüze sahip web sunucusunu başlatmalıdır.
 
-Sunucu bağlandıktan sonra:
+Sunucu bağlandıktan sonra araçları listelemeyi deneyin ve `add`argümanları 2 ve 4 olan `Sum 6` komutunu çalıştırın; sonuçta
 
-- Araçları listelemeyi deneyin ve `add` komutunu 2 ve 4 argümanlarıyla çalıştırın, sonuçta 6 görmelisiniz.
-- Kaynaklara ve kaynak şablonuna gidin, "greeting" çağırın, bir isim yazın ve verdiğiniz isimle bir selamlama görmelisiniz.
-
-### CLI modunda test etme
+### CLI modunda test
 
 Aşağıdaki komutu çalıştırarak doğrudan CLI modunda başlatabilirsiniz:
 
-```bash
-npx @modelcontextprotocol/inspector --cli dotnet run --method tools/list
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/list --protocol-era modern
 ```
 
-Bu, sunucuda mevcut olan tüm araçları listeleyecektir. Şu çıktıyı görmelisiniz:
+Liste şunları içermelidir: `add` ve onun tamsayı argümanları `a` ve `b`. Tam
+yanıtlar, `resultType`, `ttlMs`gibi protokol alanlarını ve
+`cacheScope`alanını içerir. Sunucu günlükleri stderr'de de görünebilir.
 
-```text
-{
-  "tools": [
-    {
-      "name": "Add",
-      "description": "Adds two numbers",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "integer"
-          },
-          "b": {
-            "type": "integer"
-          }
-        },
-        "title": "Add",
-        "description": "Adds two numbers",
-        "required": [
-          "a",
-          "b"
-        ]
-      }
-    }
-  ]
-}
-```
+> [!NOTE]
+> C# yöntemi çağrılır `Add`, ancak MCP C# SDK'si araç adlarını snake_caseolarak yayımlar; bu nedenle araç `add`.
 
 Bir aracı çağırmak için şunu yazın:
 
-```bash
-npx @modelcontextprotocol/inspector --cli dotnet run --method tools/call --tool-name Add --tool-arg a=1 --tool-arg b=2
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/call --tool-name add --tool-arg a=1 b=2 --protocol-era modern
 ```
 
-Şu çıktıyı görmelisiniz:
-
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Sum 3"
-    }
-  ],
-  "isError": false
-}
-```
+Araç sonucu şunu içermelidir: `Sum 3`.
 
 > [!TIP]
-> Genellikle denetleyiciyi tarayıcıda çalıştırmaktansa CLI modunda çalıştırmak çok daha hızlıdır.
-> Denetleyici hakkında daha fazla bilgi edinin [buradan](https://github.com/modelcontextprotocol/inspector).
+> Şununla ilgili daha fazla bilgi edinin: [MCP Inspector](https://github.com/modelcontextprotocol/inspector).
+
+### Otomatik protokol testi
+
+Depoyu tümüyle klonladıktan sonra şu adımları izleyin: [.NET test yönergeleri](../../../tests/dotnet/README.md). Bu yönergeler sunucuyu derler ve keşfi, araç listelemeyi, `add`ve desteklenmeyen bir protokol sürümünün reddedilmesini denetler.
+
+npm kayıt defterinizde sabitlenmiş Inspector sürümü yoksa bağlantı verilen
+test yönergelerinde, kaynak koddan nasıl derleneceği açıklanır. Şunu kullanmaya devam edin:
+`--protocol-era modern` CLI'nin eski varsayılanına dönmesini önlemek için
+
+## Sorun giderme
+
+Inspector sunucuyu başlatamıyorsa şunları denetleyin: `dotnet build` tamamlandı mı ve
+derlenmiş DLL yukarıda gösterilen yolda mevcut mu.
+
+## Anladıklarınızı sınayın
+
+Inspector'ı başlatmadan önce neden derleme yapmalısınız? Derlenmiş sunucuyu başlatmak,
+derleme çıktısının stdio protokol akışına karışmasını önler.
+
+## Özet
+
+Inspector sunucuyu başlatır ve stdio üzerinden toplama aracını çağırır.
+
+## Sırada ne var?
+
+Şununla devam edin: [ilk istemciniz](../../../02-client/README.md).
 
 ---
 
-**Feragatname**:  
-Bu belge, AI çeviri hizmeti [Co-op Translator](https://github.com/Azure/co-op-translator) kullanılarak çevrilmiştir. Doğruluk için çaba göstersek de, otomatik çevirilerin hata veya yanlışlık içerebileceğini lütfen unutmayın. Belgenin orijinal dili, yetkili kaynak olarak kabul edilmelidir. Kritik bilgiler için profesyonel insan çevirisi önerilir. Bu çevirinin kullanımından kaynaklanan yanlış anlamalar veya yanlış yorumlamalar için sorumluluk kabul etmiyoruz.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Feragatname**:
+Bu belge, AI çeviri hizmeti [Co-op Translator](https://github.com/Azure/co-op-translator) kullanılarak çevrilmiştir. Doğruluk için çaba sarf etsek de, otomatik çevirilerin hata veya yanlışlık içerebileceğini lütfen unutmayınız. Orijinal belge, kendi dilinde yetkili kaynak olarak kabul edilmelidir. Kritik bilgiler için profesyonel insan çevirisi önerilir. Bu çevirinin kullanımı sonucu ortaya çıkabilecek yanlış anlamalardan veya yanlış yorumlamalardan sorumlu değiliz.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

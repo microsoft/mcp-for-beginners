@@ -1,99 +1,172 @@
-# Zaawansowane tematy w MCP
+# Zaawansowane zagadnienia MCP
 
-[![Zaawansowane MCP: Bezpieczni, skalowalni i multimodalni agenci AI](../../../translated_images/pl/06.42259eaf91fccfc6.webp)](https://youtu.be/4yjmGvJzYdY)
+Ta lekcja jest zgodna ze specyfikacją [MCP z 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Przykłady w Pythonie korzystają z **3.13.17** oraz oficjalnego `mcp` SDK **2.3.0**.
+Przykład OAuth korzysta z Java **25.0.5.1+2**, Spring AI **2.1.0**, i MCP Java
+SDK **2.2.0**. Zobacz [działające przykłady](./samples/README.md) wszystkich przypiętych wersji dostawców
+oraz [konfigurację OAuth](./mcp-oauth2-demo/README.md) dla wersji Maven i Spring Boot.
 
-_(Kliknij powyższy obraz, aby obejrzeć wideo z tej lekcji)_
+[![Zaawansowane MCP: bezpieczni, skalowalni i multimodalni agenci AI](../../../translated_images/pl/06.42259eaf91fccfc6.webp)](https://youtu.be/4yjmGvJzYdY)
 
-Ten rozdział omawia szereg zaawansowanych tematów w implementacji Model Context Protocol (MCP), w tym integrację multimodalną, skalowalność, najlepsze praktyki bezpieczeństwa i integrację przedsiębiorstw. Tematy te są kluczowe dla budowania solidnych i gotowych do zastosowań produkcyjnych aplikacji MCP, które mogą sprostać wymaganiom nowoczesnych systemów AI.
+Wybierz obraz, aby obejrzeć nagranie lekcji.
+
+Poznaj integrację multimodalną, skalowalność, bezpieczeństwo i rozwiązania dla przedsiębiorstw
+integrację w (MCP) aplikacjach.
+
+## Miejsce tego modułu w kursie
+
+Numery modułów nie określają kolejności, w jakiej należy czytać wszystkie lekcje. Wróć do tego
+indeksu w dwóch momentach nauki według ścieżki:
+
+1. **Etap 3: autoryzacja.** Ukończ [Moduł 02: bezpieczeństwo](../02-Security/README.md)
+   i [podstawowe uwierzytelnianie](../03-GettingStarted/11-simple-auth/README.md).
+   Następnie przerób [OAuth](./mcp-oauth2-demo/README.md) oraz
+   [Microsoft Entra ID](./mcp-security-entra/README.md), w tej kolejności. Wróć
+   do [testowania](../03-GettingStarted/08-testing/README.md) i wdrażania.
+2. **Etap 5: zaawansowane zagadnienia.** Po [Module 09](../09-CaseStudy/README.md),
+   wróć tutaj i wybierz pozostałe lekcje zgodnie ze swoimi celami. Zacznij od
+   [integracji](./mcp-integration/README.md)lub wybierz temat z tabeli.
+
+Lekcje o OAuth i Entra są na poziomie średniozaawansowanym; pozostałe są zaawansowane.
+Zaplanuj około **60–120 minut na lekcję**, bez uwzględnienia konfiguracji, pobierania plików
+i udostępniania zasobów w chmurze. Indeks służy do nawigacji, a nie do planowania czasu lekcji.
 
 ## Przegląd
 
-Ta lekcja bada zaawansowane koncepcje implementacji Model Context Protocol, skupiając się na integracji multimodalnej, skalowalności, najlepszych praktykach bezpieczeństwa oraz integracji przedsiębiorstw. Tematy te są niezbędne do budowania aplikacji MCP klasy produkcyjnej, które mogą obsługiwać złożone wymagania w środowiskach korporacyjnych.
+Korzystaj z lokalnych przykładów, aby poznać działanie protokołu, a przed wdrożeniem osobno oceń tożsamość,
+dostępność usług i przepustowość.
 
-> **Uwaga dotycząca obecnej specyfikacji:** MCP `2026-07-28` wycofuje prymitywy Roots i
-> Sampling omawiane w lekcjach 5.4 i 5.6. Przenosi również
-> eksperymentalną funkcję Tasks, odwołaną w cechach protokołu (5.16), do
-> dedykowanego rozszerzenia Tasks. Te lekcje są zachowane dla implementacji
-> dziedzicznych `2025-11-25` i zawierają wskazówki dotyczące migracji. Zobacz
-> [Co zmieniono w MCP: Specyfikacja 2026-07-28](../01-CoreConcepts/mcp-2026-07-28.md).
+W działających przykładach użyto nowoczesnego wykrywania i metadanych dla każdego żądania, bez
+uzgadniania podczas inicjalizacji ani sesji protokołu. Przestarzałe przykłady Roots i Sampling
+zastąpiono jawnym kontekstem i bezpośrednimi wywołaniami dostawców.
+Tasks to opcjonalne rozszerzenie, a nie eksperymentalna funkcja podstawowa.
+Żądanie wymagające wielu rund komunikacji (MRTR) pozwala serwerowi poprosić o dodatkowe dane wejściowe, a
+klientowi ponowić operację z otrzymaną odpowiedzią.
 
 ## Cele nauki
 
-Po zakończeniu tej lekcji będziesz w stanie:
+Po ukończeniu tej lekcji będziesz umieć:
 
-- Wdrażać możliwości multimodalne w ramach MCP
-- Projektować skalowalne architektury MCP na scenariusze o dużym zapotrzebowaniu
-- Stosować najlepsze praktyki bezpieczeństwa zgodne z zasadami bezpieczeństwa MCP
-- Integrować MCP z systemami i frameworkami AI dla przedsiębiorstw
-- Optymalizować wydajność i niezawodność w środowiskach produkcyjnych
+- implementować funkcje multimodalne w ramach MCP
+- projektować skalowalne architektury MCP dla scenariuszy o dużym obciążeniu
+- stosować najlepsze praktyki bezpieczeństwa zgodne z zasadami bezpieczeństwa MCP
+- integrować MCP z systemami i platformami AI dla przedsiębiorstw
+- optymalizować wydajność i niezawodność w środowiskach produkcyjnych
 
 ## Lekcje i przykładowe projekty
 
-| Link | Tytuł | Opis |
-|------|-------|-------------|
-| [5.1 Integration with Azure](./mcp-integration/README.md) | Integracja z Azure | Naucz się integrować swój MCP Server na Azure |
-| [5.2 Multi modal sample](./mcp-multi-modality/README.md) | Przykłady multimodalne MCP | Przykłady odpowiedzi audio, obrazów oraz multimodalnych |
-| [5.3 MCP OAuth2 sample](../../../05-AdvancedTopics/mcp-oauth2-demo) | Demo MCP OAuth2 | Minimalna aplikacja Spring Boot pokazująca OAuth2 z MCP, zarówno jako Authorization, jak i Resource Server. Demonstruje bezpieczne wydawanie tokenów, chronione punkty końcowe, wdrożenie w Azure Container Apps oraz integrację z API Management. |
-| [5.4 Root Contexts](./mcp-root-contexts/README.md) | Root contexts | Naucz się dziedzicznego prymitywu Roots `2025-11-25` oraz obecnych opcji migracji (wycofanych w `2026-07-28`) |
-| [5.5 Routing](./mcp-routing/README.md) | Routing | Poznaj różne typy routingu |
-| [5.6 Sampling](./mcp-sampling/README.md) | Sampling | Naucz się dziedzicznego prymitywu Sampling `2025-11-25` i bieżących opcji migracji (wycofanych w `2026-07-28`) |
-| [5.7 Scaling](./mcp-scaling/README.md) | Skalowanie | Dowiedz się o skalowaniu |
-| [5.8 Security](./mcp-security/README.md) | Bezpieczeństwo | Zabezpiecz swój MCP Server |
-| [5.9 Web Search sample](./web-search-mcp/README.md) | Web Search MCP | Python MCP server i klient integrujący się z SerpAPI dla wyszukiwania sieciowego, wiadomości, produktów i Q&A w czasie rzeczywistym. Demonstruje orkiestrację wielu narzędzi, integrację z zewnętrznymi API oraz solidne obsługiwanie błędów. |
-| [5.10 Realtime Streaming](./mcp-realtimestreaming/README.md) | Streaming | Transmisja danych w czasie rzeczywistym stała się niezbędna w dzisiejszym świecie napędzanym danymi, gdzie firmy i aplikacje wymagają natychmiastowego dostępu do informacji, aby podejmować szybkie decyzje. |
-| [5.11 Realtime Web Search](./mcp-realtimesearch/README.md) | Wyszukiwanie w czasie rzeczywistym | Jak MCP zmienia wyszukiwanie w sieci w czasie rzeczywistym, oferując ustandaryzowane podejście do zarządzania kontekstem pomiędzy modelami AI, wyszukiwarkami i aplikacjami. |
-| [5.12  Entra ID Authentication for Model Context Protocol Servers](./mcp-security-entra/README.md) | Uwierzytelnianie Entra ID | Microsoft Entra ID dostarcza solidne rozwiązanie chmurowe do zarządzania tożsamością i dostępem, pomagając zapewnić, że tylko autoryzowani użytkownicy i aplikacje mogą komunikować się z Twoim serwerem MCP. |
-| [5.13 Microsoft Foundry Agent Integration](./mcp-foundry-agent-integration/README.md) | Integracja Microsoft Foundry | Naucz się integrować serwery Model Context Protocol z agentami Microsoft Foundry, umożliwiając potężną orkiestrację narzędzi i możliwości AI przedsiębiorstwa z ustandaryzowanymi połączeniami z zewnętrznymi źródłami danych. |
-| [5.14 Context Engineering](./mcp-contextengineering/README.md) | Inżynieria Kontekstów | Przyszłe możliwości technik inżynierii kontekstów dla serwerów MCP, w tym optymalizacja kontekstu, dynamiczne zarządzanie kontekstem oraz strategie efektywnego prompt engineering w ramach MCP. |
-| [5.15 MCP Custom Transport](./mcp-transport/README.md) | Niestandardowy transport | Naucz się implementować niestandardowe mechanizmy transportu dla wyspecjalizowanych scenariuszy komunikacji MCP. |
-| [5.16 Protocol Features Deep Dive](./mcp-protocol-features/README.md) | Funkcje Protokołu | Opanuj zaawansowane funkcje protokołu, w tym powiadomienia o postępie, anulowanie żądań, szablony zasobów i wzorce obsługi błędów. |
-| [5.17 Adversarial Multi-Agent Reasoning](./mcp-adversarial-agents/README.md) | Agenci przeciwni | Użyj dwóch agentów o przeciwnych stanowiskach, dzielących jeden zestaw narzędzi MCP, aby wykrywać halucynacje, wyłaniać przypadki brzegowe i generować lepiej skalibrowane wyniki poprzez ustrukturyzowaną debatę. |
+| Odnośnik | Tytuł | Opis |
+| ------ | ------- | ------------- |
+| [5.1 Integracja z Azure](./mcp-integration/README.md) | Integracja z Azure | Dowiedz się, jak zintegrować serwer MCP z Azure |
+| [5.2 Przykład multimodalny](./mcp-multi-modality/README.md) | Przykłady multimodalne MCP | Przykłady dźwięku, obrazu i odpowiedzi multimodalnych |
+| [5.3 Przykład OAuth2 dla MCP](./mcp-oauth2-demo/README.md) | Demo OAuth2 | Lokalna autoryzacja powiązana z zasobem i rzeczywiste narzędzia MCP; wdrożenie na platformie Azure wymaga osobnej konfiguracji i weryfikacji. |
+| [5.4 Jawny kontekst](./mcp-root-contexts/README.md) | Jawny kontekst | Przekazywanie kontekstu za pomocą argumentów, identyfikatorów URI zasobów i autoryzowanych uchwytów tworzonych przez serwer |
+| [5.5 Routing](./mcp-routing/README.md) | Routing | Poznaj różne rodzaje routingu |
+| [5.6 Bezpośrednie wywołanie modelu](./mcp-sampling/README.md) | Bezpośrednie wywołanie modelu | Zastąp przestarzałe Sampling wywołaniami dostawcy z określonymi ograniczeniami i jawną konfiguracją |
+| [5.7 Skalowanie](./mcp-scaling/README.md) | Skalowanie | Dowiedz się więcej o skalowaniu |
+| [5.8 Bezpieczeństwo](./mcp-security/README.md) | Bezpieczeństwo | Zabezpiecz swój serwer MCP |
+| [5.9 Przykład wyszukiwania w sieci](./web-search-mcp/README.md) | Wyszukiwanie w sieci MCP | Serwer i klient MCP w Pythonie, integrujące się z SerpAPI w celu wyszukiwania w sieci, wiadomościach i produktach w czasie rzeczywistym oraz obsługi pytań i odpowiedzi. Przykład pokazuje orkiestrację wielu narzędzi, integrację z zewnętrznym API i solidną obsługę błędów. |
+| [5.10 Strumieniowanie w czasie rzeczywistym](./mcp-realtimestreaming/README.md) | Strumieniowanie | Strumieniowanie danych w czasie rzeczywistym stało się niezbędne we współczesnym świecie opartym na danych, w którym firmy i aplikacje potrzebują natychmiastowego dostępu do informacji, by podejmować decyzje na czas. |
+| [5.11 Wyszukiwanie w sieci w czasie rzeczywistym](./mcp-realtimesearch/README.md) | Wyszukiwanie w sieci | Wyszukiwanie w sieci w czasie rzeczywistym: dowiedz się, jak MCP zmienia je, zapewniając ustandaryzowane zarządzanie kontekstem w różnych modelach AI, wyszukiwarkach i aplikacjach. |
+| [5.12 Uwierzytelnianie za pomocą Entra ID dla serwerów Model Context Protocol](./mcp-security-entra/README.md) | Uwierzytelnianie za pomocą Entra ID | Microsoft Entra ID zapewnia solidne, chmurowe rozwiązanie do zarządzania tożsamością i dostępem, pomagając zagwarantować, że z serwerem MCP będą komunikować się tylko upoważnieni użytkownicy i aplikacje. |
+| [5.13 Integracja agentów z Microsoft Foundry](./mcp-foundry-agent-integration/README.md) | Integracja z Microsoft Foundry | Dowiedz się, jak integrować serwery Model Context Protocol z agentami Microsoft Foundry, aby umożliwić zaawansowaną orkiestrację narzędzi i funkcje AI dla przedsiębiorstw dzięki ustandaryzowanym połączeniom z zewnętrznymi źródłami danych. |
+| [5.14 Inżynieria kontekstu](./mcp-contextengineering/README.md) | Inżynieria kontekstu | Poznaj możliwości technik inżynierii kontekstu dla serwerów MCP, w tym optymalizację kontekstu, dynamiczne zarządzanie kontekstem i strategie skutecznej inżynierii promptów w ramach MCP. |
+| [5.15 Niestandardowy transport MCP](./mcp-transport/README.md) | Niestandardowy transport | Dowiedz się, jak implementować niestandardowe mechanizmy transportu w specjalistycznych scenariuszach komunikacji MCP. |
+| [5.16 Szczegółowe omówienie funkcji protokołu](./mcp-protocol-features/README.md) | Funkcje protokołu | Poznaj zaawansowane funkcje protokołu, w tym powiadomienia o postępie, anulowanie żądań, szablony zasobów i wzorce obsługi błędów. |
+| [5.17 Adwersarialne wnioskowanie wieloagentowe](./mcp-adversarial-agents/README.md) | Agenci adwersarialni | Wykorzystaj dwóch agentów o przeciwstawnych stanowiskach, korzystających z tego samego zestawu narzędzi MCP, aby wykrywać halucynacje, ujawniać przypadki brzegowe i uzyskiwać lepiej skalibrowane wyniki dzięki ustrukturyzowanej debacie. |
+| [5.18 Hostowany agent z Foundry Toolbox](./mcp-foundry-toolbox/README.md) | Foundry Toolbox | **Opcjonalne – wymaga chmury.** Zbuduj hostowanego agenta w Pythonie lub .NET, który pobiera narzędzia z Microsoft Foundry Toolbox, pyta użytkownika o zgodę przed użyciem narzędzi wymagających zatwierdzenia, przypina wersje zestawu narzędzi i korzysta z wyszukiwania narzędzi. Wymaga płatnych zasobów (Azure). |
+| [5.19 Rozszerzenia beta](./mcp-beta-extensions/README.md) | Rozszerzenia | **Do wyboru.** Porównaj Skills, Server Cards i Events według etapu cyklu życia i daty, a następnie uruchom lokalny test Events w trybie odpytywania. Żadna z tych funkcji nie jest obowiązkową częścią podstawową. |
+| [5.20 Rozszerzenie Tasks: zwróć zadanie, a nie obietnicę](./mcp-tasks/README.md) | Rozszerzenia | Uzgodnij użycie rozszerzenia Beta Tasks, zwróć trwały uchwyt zadania dla długiego wywołania narzędzia, a następnie odpytuj, przekazuj dane wejściowe za pomocą `tasks/update`, anuluj i wznawiaj po ponownym uruchomieniu. Tasks pozostaje nieużywane bez jawnego włączenia. |
+| [5.21 Zasady bramy: autoryzuj żądanie, które brama faktycznie przekazuje dalej](./mcp-gateway-policy/README.md) | Bramy | Sprawdź routing i `Mcp-Param-*` nagłówki w odniesieniu do treści, autoryzuj na podstawie tokenu, rozszerzaj zakresy uprawnień, przekazuj kontekst śledzenia W3C i bezpiecznie ponawiaj utracone zapisy. Python i TypeScript, opcjonalnie z zasadami APIM. |
+| [5.22 Uwierzytelnianie w przedsiębiorstwie: kto wystawił ten token i dla kogo?](./mcp-enterprise-auth/README.md) | Autoryzacja w przedsiębiorstwie (do wyboru) | Porównaj delegowanie uprawnień użytkownika, poświadczenia klienta i wymianę Enterprise-Managed Authorization ID-JAG według wystawcy i odbiorcy, korzystając wyłącznie z lokalnych wystawców. Python, TypeScript. |
+## Uruchamianie i weryfikacja
 
-> **Historyczna uwaga z `2025-11-25`:** ta rewizja wprowadziła eksperymentalne
-> Tasks i rozszerzyła kilka funkcji protokołu. W `2026-07-28`, Tasks zostały przeniesione do
-> oficjalnego rozszerzenia, a Roots stały się przestarzałe. Nie używaj
-> statusu funkcji `2025-11-25` jako aktualnych wytycznych; zobacz
-> [zmiany w wersji 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/changelog).
+W przypadku lokalnych przykładów w Pythonie otwórz PowerShell w `05-AdvancedTopics` i
+utwórz oraz aktywuj środowisko wirtualne:
 
-## Dodatkowe odniesienia
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+$env:PYTHONUNBUFFERED = "1"
+python -m pip install -r requirements-test.txt
+python -m pytest tests -q
+python samples\advanced_client.py
+python samples\queue_transport.py
+```
 
-Dla najbardziej aktualnych informacji na temat zaawansowanych tematów MCP, zapoznaj się z:
-- [Dokumentacja MCP](https://modelcontextprotocol.io/)
-- [Specyfikacja MCP (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
+Klient wyświetla wybrany protokół, narzędzia, zasób i ograniczony
+wynik obserwacji. Polecenie testowe wyświetla podsumowanie zaliczeń//niepowodzeń. Jeśli zasady
+PowerShell uniemożliwiają aktywację, użyj `.\.venv\Scripts\python.exe`
+zamiast `python` w każdym poleceniu. Jeśli nie można zainstalować zależności,
+przed ponowną próbą sprawdź wersję Pythona i komunikat o błędzie pakietu.
+
+W systemie Windows z Pythonem 3.13.14 klient stdio i notatnik działający offline
+przekraczały limit czasu podczas wykrywania bez `PYTHONUNBUFFERED=1`; ustawienie go w pokazany sposób pozwoliło
+uruchomić oba. Przyczyna problemu nie jest znana, a obejście może działać
+inaczej w Pythonie 3.13.17. Jeśli wykrywanie nadal przekracza limit czasu, skorzystaj z
+ćwiczenia z kolejką w tym samym procesie i zgłoś błąd zamiast uznawać je za
+udane uruchomienie.
+
+Indeks [przykładów](./samples/README.md) przyporządkowuje każdą lekcję do wykonywalnego kodu źródłowego.
+Testy korzystają z rzeczywistych, oficjalnych klientów MCP, a granice usług chmurowych/są mockowane.
+Notatnik [działający offline](./mcp-foundry-agent-integration/mcp_support_local.ipynb)
+nie wymaga poświadczeń do chmury. W przypadku integracji agentów skorzystaj z mostu w Pythonie
+i ćwiczenia protokołu offline.
+
+**NIEZWERYFIKOWANE:** Usługi Azure na żywo,/Foundry, zewnętrzni dostawcy tożsamości, SerpAPI
+i wdrożenie brokera nie zostały tu przetestowane, ponieważ wymagane zasoby
+i poświadczenia były niedostępne. Nie zmierzono charakterystyki obciążenia;
+zmierz ją dla swojego wdrożenia.
+Syntetyczne dane lokalne są wyraźnie oznaczone i
+nigdy nie stanowią awaryjnego rozwiązania produkcyjnego. Lokalne przykłady HTTP z operacjami arytmetycznymi nie są zabezpieczonymi wdrożeniami;
+użyj przykładu OAuth do zabezpieczenia transportu i zapoznaj się z aktualnymi
+[wymogami](./mcp-security/README.md) autoryzacyjnymi.
+
+## Dodatkowe materiały
+
+Najnowsze informacje na temat zaawansowanych zagadnień MCP znajdziesz w:
+
+- [Dokumentacji MCP](https://modelcontextprotocol.io/)
+- [Specyfikacji MCP (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
 - [Repozytorium GitHub](https://github.com/modelcontextprotocol)
-- [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) - Ryzyka związane z bezpieczeństwem i sposoby ich łagodzenia
-- [Warsztat MCP Security Summit (Sherpa)](https://azure-samples.github.io/sherpa/) - Praktyczne szkolenia z bezpieczeństwa
+- [Organizacji Open Worldwide Application Security Project (OWASP) zagrożenia][owasp] -
+  Zagrożenia bezpieczeństwa i sposoby ich ograniczania
+- [Warsztatach bezpieczeństwa Sherpa](https://azure-samples.github.io/sherpa/) -
+  Praktycznym szkoleniu z bezpieczeństwa
 
-## Kluczowe wnioski
+[owasp]: https://microsoft.github.io/mcp-azure-security-guide/mcp/
 
-- Implementacje MCP multimodalnego rozszerzają możliwości AI poza przetwarzanie tekstu
-- Skalowalność jest istotna dla wdrożeń korporacyjnych i może być realizowana przez skalowanie poziome i pionowe
+## Najważniejsze wnioski
+
+- Implementacje multimodalne MCP rozszerzają możliwości AI poza przetwarzanie tekstu
+- Skaluj wdrożenia w przedsiębiorstwie, stosując zmierzone skalowanie poziome i pionowe
 - Kompleksowe środki bezpieczeństwa chronią dane i zapewniają właściwą kontrolę dostępu
-- Integracja z platformami takimi jak Azure OpenAI i Microsoft AI Foundry wzmacnia możliwości MCP
-- Zaawansowane implementacje MCP korzystają z optymalizowanych architektur i starannego zarządzania zasobami
+- Integruj Azure OpenAI i Microsoft Foundry, wyznaczając jawne granice
+- Optymalizuj architekturę i świadomie zarządzaj zasobami
 
 ## Ćwiczenie
 
 Zaprojektuj implementację MCP klasy korporacyjnej dla konkretnego przypadku użycia:
 
-1. Zidentyfikuj wymagania multimodalne dla swojego przypadku użycia
-2. Naszkicuj kontrolę bezpieczeństwa niezbędną do ochrony wrażliwych danych
-3. Zaprojektuj skalowalną architekturę, która poradzi sobie z różnym obciążeniem
-4. Zaplanuj punkty integracji z systemami AI przedsiębiorstwa
-5. Udokumentuj potencjalne wąskie gardła wydajności i strategie ich łagodzenia
+1. Określ wymagania multimodalne dla swojego przypadku użycia
+2. Przedstaw środki bezpieczeństwa potrzebne do ochrony wrażliwych danych
+3. Zaprojektuj skalowalną architekturę, która obsłuży zmienne obciążenie
+4. Zaplanuj punkty integracji z systemami AI dla przedsiębiorstw
+5. Udokumentuj potencjalne wąskie gardła wydajności i strategie ich ograniczania
 
 ## Dodatkowe zasoby
 
 - [Dokumentacja Azure OpenAI](https://learn.microsoft.com/en-us/azure/ai-services/openai/)
-- [Dokumentacja Microsoft AI Foundry](https://learn.microsoft.com/en-us/ai-services/)
+- [Dokumentacja Microsoft Foundry](https://learn.microsoft.com/azure/foundry/)
 
 ---
 
 ## Co dalej
 
-Przejrzyj lekcje w tym module, zaczynając od: [5.1 Integracja MCP](./mcp-integration/README.md)
-
-Po ukończeniu tego modułu przejdź do: [Moduł 6: Wkłady społeczności](../06-CommunityContributions/README.md)
+Na etapie 3 zacznij od [OAuth](./mcp-oauth2-demo/README.md). Na etapie 5
+zacznij od [integracji](./mcp-integration/README.md) lub wybierz temat za pomocą tabeli lekcji
+aby wybrać zaawansowany temat. Po ukończeniu wybranych zagadnień przejdź do
+[wkładu społeczności](../06-CommunityContributions/README.md).
 
 ---
 

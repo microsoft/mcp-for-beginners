@@ -1,193 +1,120 @@
-# Calculator HTTP Streaming Demo
+# HTTP üzerinden MCP hesaplama ilerlemesini akış olarak iletin
 
-Bu proje, Spring Boot WebFlux ile Server-Sent Events (SSE) kullanarak HTTP streaming’i gösterir. İki uygulamadan oluşur:
+Bu ders şu sürümü hedefler: [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- **Calculator Server**: Hesaplamalar yapan ve sonuçları SSE ile yayınlayan reaktif bir web servisi
-- **Calculator Client**: Streaming uç noktasını tüketen bir istemci uygulaması
+HTTP üzerinden hesaplama ilerlemesini akış olarak ileten bir Java sunucusu ve istemcisi çalıştırın.
 
-## Gereksinimler
+## Ön koşullar
 
-- Java 17 veya üzeri
-- Maven 3.6 veya üzeri
+Java 25 LTS kullanın (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
+Spring AI 2.1.0 ve MCP Java SDK 2.2.0.
+Önce [Streamable HTTP dersi](../../README.md) gözden geçirin.
 
-## Proje Yapısı
+## Öğrenecekleriniz
 
-```
-java/
-├── calculator-server/     # Spring Boot server with SSE endpoint
-│   ├── src/main/java/com/example/calculatorserver/
-│   │   ├── CalculatorServerApplication.java
-│   │   └── CalculatorController.java
-│   └── pom.xml
-├── calculator-client/     # Spring Boot client application
-│   ├── src/main/java/com/example/calculatorclient/
-│   │   └── CalculatorClientApplication.java
-│   └── pom.xml
-└── README.md
-```
+- Aritmetiği, Streamable HTTP üzerinden gerçek bir MCP aracı olarak sunun.
+- Hesaplama tamamlanmadan önce ilerleme bildirimleri gönderin.
+- Akış hâlindeki ilerlemeyi ve nihai sonucu resmî SDK ile alın.
+- Geçersiz işlemler için açık araç hataları döndürün.
 
-## Nasıl Çalışır
+**Eski sürüme ilişkin not:** Önceki gelişigüzel `GET /calculate` SSE gösteriminin yerini
+aldı `POST /mcp`. SSE, akışlı bir POST yanıtını hâlâ çerçeveler; ancak
+ayrı bir eski aktarım yöntemi veya devam ettirilebilir bir GET bağlantısı değildir.
 
-1. **Calculator Server** `/calculate` uç noktasını sunar:
-   - Sorgu parametreleri alır: `a` (sayı), `b` (sayı), `op` (işlem)
-   - Desteklenen işlemler: `add`, `sub`, `mul`, `div`
-   - Hesaplama ilerlemesi ve sonucu Server-Sent Events olarak döner
+## Kurulum
 
-2. **Calculator Client** sunucuya bağlanır ve:
-   - `7 * 5` hesaplaması için istek yapar
-   - Streaming yanıtını tüketir
-   - Her olayı konsola yazdırır
+dizininde `calculator-server` komutunu çalıştırın:
 
-## Uygulamaların Çalıştırılması
-
-### Seçenek 1: Maven ile (Önerilen)
-
-#### 1. Calculator Server’ı Başlatın
-
-Bir terminal açın ve server dizinine gidin:
-
-```bash
-cd calculator-server
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-Sunucu `http://localhost:8080` adresinde çalışmaya başlayacaktır.
+Sunucu şu adrese bağlanır: `127.0.0.1:8080` ve yalnızca döngü geri döngüsü Host ve Origin
+başlıklarına izin verir. Oturum veya başlatma el sıkışması gerektirmez.
+Bu yerel örnekte kimlik doğrulama yoktur; herkese açık hâle getirmeyin.
 
-Aşağıdaki gibi bir çıktı görmelisiniz:
-```
-Started CalculatorServerApplication in X.XXX seconds
-Netty started on port 8080 (http)
-```
+Başka bir terminalde, `calculator-client`:
 
-#### 2. Calculator Client’ı Çalıştırın
-
-**Yeni bir terminal** açın ve client dizinine gidin:
-
-```bash
-cd calculator-client
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-İstemci sunucuya bağlanacak, hesaplamayı yapacak ve streaming sonuçlarını gösterecektir.
+macOS ve Linux'ta, JAR yollarında `/` kullanın.
 
-### Seçenek 2: Doğrudan Java ile
+## Akış nasıl çalışır?
 
-#### 1. Server’ı derleyip çalıştırın:
+`CalculatorController.calculate` bir `@McpTool` yöntemidir. Bunun
+`McpSyncNotifier` parametresi, Spring AI'ye yanıtı akış olarak göndermesini söyler.
+`notifier.progress` araç bir
+nihai MCP sonucu döndürmeden önce ilerleme bildirimleri yayar. SDK, HTTP çerçevelemesini ve istek meta verilerini yönetir.
 
-```bash
-cd calculator-server
-mvn clean package
-java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
+İstemci sunucuyu keşfeder ve şunu çağırır:
+
+```java
+static CallToolResult calculate(McpSyncClient client) {
+    return client.tool("calculate")
+        .arguments(Map.of("a", 7, "b", 5, "op", "mul"))
+        .progress(progress -> System.out.println(progress.message()))
+        .call();
+}
 ```
 
-#### 2. Client’ı derleyip çalıştırın:
+Şunları görürsünüz: `Calculating: 7.0 mul 5.0`, `Calculation complete`, ve nihai bir
+şunları içeren araç sonucu `35.0`. Her sonuç şunları taşır: `resultType`.
 
-```bash
-cd calculator-client
-mvn clean package
-java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
+## İşlemler ve hatalar
+
+Araç `calculate` sayısal `a`, sayısal `b`ve bir `op` dize gerektirir:
+`add`, `sub`, `mul`, ya da `div`. Sıfıra bölme ve bilinmeyen işlemler
+başarılı bir `NaN`.
+
+## Testler
+
+`mvn clean verify` sunucuda rastgele bir yerel bağlantı noktası açar ve bir
+resmî SDK istemcisi çalıştırır. Keşfi, araç listesini, dört işlemin tümünü,
+sıralı ilerleme olaylarını, hata durumlarını ve boş kaynak/istem listelerini denetler.
+Kimlik bilgileri veya harici hizmetler gerekmez.
+
+Sunucu çalışırken, aracı komut satırından inceleyin:
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 `
+  --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern `
+  --connect-timeout 15000 --method tools/call --tool-name calculate `
+  --tool-arg a=7 b=5 op=mul
 ```
 
-## Sunucuyu Manuel Test Etme
+Açık protokol dönemi, Inspector'ın gelişigüzel
+hedefler için kullandığı eski varsayılanı önler. Nihai araç içeriği `35.0`.
 
-Sunucuyu web tarayıcısı veya curl ile de test edebilirsiniz:
+İstemci, sabit uç noktası olarak `127.0.0.1:8080` kullanır. 8080 bağlantı noktası
+kullanımdaysa ve diğer hizmet size aitse onu durdurun, ardından sunucuyu başlatın. Uygulamaları
+kendi terminallerinde Ctrl+C ile durdurun.
 
-### Web tarayıcısı ile:
-Şurayı ziyaret edin: `http://localhost:8080/calculate?a=10&b=5&op=add`
+## Sorun giderme
 
-### curl ile:
-```bash
-curl "http://localhost:8080/calculate?a=10&b=5&op=add" -H "Accept: text/event-stream"
-```
+İstemci bağlanamıyorsa, sunucunun şu adreste çalıştığını kontrol edin
+`127.0.0.1:8080`. Maven komutları bulunamıyorsa, Maven 3.9.16'yı yükleyin ve
+PATH'inizde olduğundan emin olun.
 
-## Beklenen Çıktı
+## Anlayıp anlamadığınızı kontrol edin
 
-İstemci çalıştırıldığında aşağıdakine benzer streaming çıktısı görmelisiniz:
+İstemci ilerleme bildirimlerini ne zaman alır? İstek sırasında,
+nihai araç sonucundan önce.
 
-```
-event:info
-data:Calculating: 7.0 mul 5.0
+## Özet
 
-event:result
-data:35.0
-```
+Sunucu, araç sonucunu döndürmeden önce ilerleme bildirimlerini akış olarak iletir.
 
-## Desteklenen İşlemler
+## Sırada ne var?
 
-- `add` - Toplama (a + b)
-- `sub` - Çıkarma (a - b)
-- `mul` - Çarpma (a * b)
-- `div` - Bölme (a / b, b = 0 ise NaN döner)
+Şununla devam edin: [MCP Inspector](../../../13-mcp-inspector/README.md).
 
-## API Referansı
+---
 
-### GET /calculate
-
-**Parametreler:**
-- `a` (zorunlu): Birinci sayı (double)
-- `b` (zorunlu): İkinci sayı (double)
-- `op` (zorunlu): İşlem (`add`, `sub`, `mul`, `div`)
-
-**Yanıt:**
-- Content-Type: `text/event-stream`
-- Hesaplama ilerlemesi ve sonucu Server-Sent Events olarak döner
-
-**Örnek İstek:**
-```
-GET /calculate?a=7&b=5&op=mul HTTP/1.1
-Host: localhost:8080
-Accept: text/event-stream
-```
-
-**Örnek Yanıt:**
-```
-event: info
-data: Calculating: 7.0 mul 5.0
-
-event: result
-data: 35.0
-```
-
-## Sorun Giderme
-
-### Yaygın Sorunlar
-
-1. **Port 8080 zaten kullanılıyor**
-   - Port 8080’i kullanan diğer uygulamaları durdurun
-   - Ya da `calculator-server/src/main/resources/application.yml` dosyasından sunucu portunu değiştirin
-
-2. **Bağlantı reddedildi**
-   - İstemciyi başlatmadan önce sunucunun çalıştığından emin olun
-   - Sunucunun 8080 portunda başarıyla başladığını kontrol edin
-
-3. **Parametre adı sorunları**
-   - Bu proje Maven derleyici yapılandırmasında `-parameters` bayrağını içerir
-   - Parametre bağlama sorunları yaşarsanız, projenin bu yapılandırmayla derlendiğinden emin olun
-
-### Uygulamaları Durdurma
-
-- Her uygulamanın çalıştığı terminalde `Ctrl+C` tuşlarına basın
-- Ya da arka planda çalışıyorsa `mvn spring-boot:stop` komutunu kullanın
-
-## Teknoloji Yığını
-
-- **Spring Boot 3.3.1** - Uygulama çatısı
-- **Spring WebFlux** - Reaktif web çatısı
-- **Project Reactor** - Reaktif stream kütüphanesi
-- **Netty** - Engellemesiz I/O sunucusu
-- **Maven** - Derleme aracı
-- **Java 17+** - Programlama dili
-
-## Sonraki Adımlar
-
-Kodu değiştirerek deneyin:
-- Daha fazla matematiksel işlem ekleyin
-- Geçersiz işlemler için hata yönetimi ekleyin
-- İstek/yanıt loglaması ekleyin
-- Kimlik doğrulama uygulayın
-- Birim testleri ekleyin
-
-**Feragatname**:  
-Bu belge, AI çeviri servisi [Co-op Translator](https://github.com/Azure/co-op-translator) kullanılarak çevrilmiştir. Doğruluk için çaba gösterilse de, otomatik çevirilerin hatalar veya yanlışlıklar içerebileceğini lütfen unutmayınız. Orijinal belge, kendi dilinde yetkili kaynak olarak kabul edilmelidir. Kritik bilgiler için profesyonel insan çevirisi önerilir. Bu çevirinin kullanımı sonucu oluşabilecek yanlış anlamalar veya yorum hatalarından sorumlu değiliz.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Feragatname**:
+Bu belge, AI çeviri hizmeti [Co-op Translator](https://github.com/Azure/co-op-translator) kullanılarak çevrilmiştir. Doğruluk için çaba sarf etsek de, otomatik çevirilerin hata veya yanlışlık içerebileceğini lütfen unutmayınız. Orijinal belge, kendi dilinde yetkili kaynak olarak kabul edilmelidir. Kritik bilgiler için profesyonel insan çevirisi önerilir. Bu çevirinin kullanımı sonucu ortaya çıkabilecek yanlış anlamalardan veya yanlış yorumlamalardan sorumlu değiliz.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

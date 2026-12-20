@@ -1,127 +1,267 @@
 # Korzystanie z serwerów MCP w aplikacji GitHub Copilot
 
-Teraz już wiesz, jak działa MCP. Zbudowałeś serwery, zdefiniowałeś narzędzia i zasoby oraz podłączyłeś klientów. Czego jeszcze nie zrobiliśmy, to zmiana perspektywy: zamiast tworzyć serwer, jak to wygląda po *stronie konsumenta* — jako użytkownik aplikacji wspieranej przez AI, która obsługuje MCP?
+Ta lekcja dotyczy [specyfikacji MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-[GitHub Copilot App](https://github.com/github/app) to aplikacja desktopowa, która może korzystać z serwerów MCP. Podłączając do niej serwery MCP, odblokowujesz nowy poziom: Copilot może teraz sięgać do twojej dokumentacji, wywoływać wewnętrzne API, przeszukiwać bazę danych lub komunikować się z dowolną usługą owinętą w serwer. Aplikacja staje się hostem; twoje serwery MCP stają się jej narzędziami.
+**Poprzednia:** [Omówienie modułu 12](../README.md)
 
-Ta lekcja przeprowadzi cię przez to doświadczenie krok po kroku — od znalezienia panelu ustawień MCP, poprzez podłączenie prawdziwego serwera dokumentacji, aż po skonfigurowanie własnego, niestandardowego.
+**Poziom:** Średnio zaawansowany. **Czas:** 45–90 minut, bez instalacji,
+pobierania zależności i aprowizacji zasobów w chmurze.
+
+Połącz serwer dokumentacji i lokalny kalkulator z
+[aplikacją GitHub Copilot](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app).
+Aplikacja jest **hostem**: jej klient MCP łączy się z każdym serwerem i udostępnia agentowi wybrane
+narzędzia. A **narzędzie** to operacja oferowana przez serwer, taka
+jak dodawanie dwóch liczb. Sam prompt nie dowodzi, że narzędzie zostało uruchomione; sprawdź
+wywołanie narzędzia i jego wynik.
+
+Ćwiczenia wykorzystują dwa sposoby komunikacji, nazywane **transportami**. HTTP łączy
+z punktem końcowym sieci, czyli adresem URL. W przypadku **stdio**, aplikacja uruchamia lokalny proces serwera
+i wymienia z nim komunikaty za pośrednictwem standardowego wejścia i wyjścia.
 
 ## Cele nauki
 
-Na koniec tej lekcji będziesz potrafił:
+- Znajdź serwery MCP w aplikacji i zarządzaj nimi.
+- Połącz się z hostowanym serwerem dokumentacji i sprawdź wyniki jego narzędzi.
+- Zarejestruj lokalny serwer stdio, podając plik wykonywalny i argumenty.
+- Rozróżniaj ustawienia transportu, uwierzytelnianie i zgodność z protokołem.
 
-- Zlokalizować i poruszać się po panelu serwerów MCP w ustawieniach aplikacji Copilot.
-- Podłączyć hostowany serwer dokumentacji i używać go podczas sesji.
-- Zarejestrować niestandardowy serwer oraz zweryfikować, że Copilot może wywoływać jego narzędzia.
-- Skonfigurować sposób wywoływania serwera, dostarczając zmienne środowiskowe lub niestandardowe nagłówki (jeśli HTTP).
+## Zanim zaczniesz
 
-## Aplikacja Copilot jako host MCP
+Potrzebujesz [aplikacji GitHub Copilot](https://docs.github.com/en/copilot/get-started/quickstart-copilot-app),
+zalogowanego konta z uprawnieniami do korzystania z niej oraz uprawnień do dodawania serwerów MCP.
+Ćwiczenie z Microsoft Learn wymaga dostępu do Internetu. Ćwiczenie z kalkulatorem
+wymaga lokalnej sesji, sklonowanego repozytorium i CPython 3.13.17.
+Nie są potrzebne zasoby w chmurze ani klucze API.
 
-Oto podstawowa idea: **agenci Copilota są inteligentni, ale wiedzą tylko tyle, ile im powiesz.** Domyślnie agent może czytać pliki w twoim obszarze roboczym i wykonywać polecenia terminala, ale nie może zapytać bazy danych, zajrzeć do kalendarza ani wywołać niestandardowego API bez wsparcia. Tu wchodzą w grę serwery MCP. Działają jako mosty między Copilotem a twoimi systemami — bazami danych, kontrolą wersji, API, narzędziami do projektowania — dając agentom dostęp do potrzebnych informacji i czynności do wykonania pracy.
+W przypadku ćwiczenia lokalnego utwórz środowisko wirtualne i zainstaluj
+[zależności przykładu kalkulatora](../../03-GettingStarted/samples/python/README.md).
+Aplikacja może nie odziedziczyć aktywowanego środowiska ani bieżącego katalogu z terminala,
+dlatego zapisz bezwzględne ścieżki do pliku wykonywalnego Pythona oraz do
+`mcp_calculator_server.py`.
 
-Zacznijmy od znalezienia ustawień zarządzania serwerami MCP w twojej aplikacji.
+Kroki są zgodne z [instrukcjami dostosowywania aplikacji](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app).
+Zrzuty ekranu przedstawiają starszy układ. Nie przetestowano tu bieżącego interfejsu aplikacji ani jej połączenia
+z tymi serwerami, dlatego etykiety i monity mogą się różnić.
+Jeśli ogranicza Cię polityka organizacji, poproś administratora o pomoc.
 
-## Krok 1: Znalezienie panelu ustawień MCP
+## Krok 1. Znajdź ustawienia MCP
 
-Otwórz aplikację Copilot i znajdź ikonę koła zębatego w lewym dolnym rogu, kliknij ją.
+1. Na pasku bocznym aplikacji wybierz **Dostosuj**, a następnie **MCP**.
+2. Przejrzyj dostępne serwery lub wybierz opcję dodania serwera niestandardowego.
+3. Aby zarządzać już zainstalowanym serwerem, otwórz **Zainstalowane**.
 
-![Open MCP Settings](../../../../translated_images/pl/cog.a524c8846b1eaf3a.webp)
+Zgodnie z oficjalnymi instrukcjami aplikacja może też korzystać z serwerów MCP skonfigurowanych w repozytorium i za pomocą interfejsu CLI.
+Przed zmianą sprawdź zakres konfiguracji:
+instalacja osobista i serwer zdefiniowany w repozytorium to różne
+ustawienia. Nie kopiuj ustawień VS Code do aplikacji ani nie zakładaj, że każdy klient
+korzysta z tego samego schematu konfiguracji.
 
-Upewnij się, że wybrałeś "MCP Servers" i teraz powinieneś zobaczyć swoje skonfigurowane serwery u góry, rynek popularnych serwerów na dole oraz przycisk "Add Server" na górze, tak jak tutaj:
+Przed instalacją sprawdź wydawcę serwera, źródło, wymagany dostęp i polecenie uruchamiające.
+Serwer lokalny uruchamia kod na komputerze, na którym jest uruchamiany.
+Włączaj tylko narzędzia potrzebne do ćwiczenia i sprawdź ich uprawnienia przed
+zezwoleniem na wykonanie. Nie zakładaj, że dodanie serwera zapewnia nieograniczony dostęp
+ani że każda wersja aplikacji wymaga ponownego uruchomienia; sprawdź jego stan i instrukcje
+ponownego wczytywania.
 
-![Setup window](../../../../translated_images/pl/install.51b2d7538537a5d2.webp)
+## Krok 2. Połącz się z Microsoft Learn
 
-To twoje centrum sterowania. Tutaj dodajesz, usuwasz, włączasz i wyłączasz serwery. Zmiany będą miały zastosowanie do nowych sesji; jeśli masz otwartą sesję, po zmianie listy musisz rozpocząć nową.
+Serwer MCP [Microsoft Learn](https://learn.microsoft.com/en-us/training/support/mcp)
+wyszukuje oficjalną dokumentację oraz pobiera artykuły i przykłady kodu. Jego
+opublikowany punkt końcowy korzysta z Streamable HTTP i nie wymaga uwierzytelniania.
+Streamable HTTP może zwracać odpowiedź w postaci strumienia zdarzeń. Server-sent events
+((SSE)) to format używany w takim strumieniu; starszy transport SSE jest
+osobną opcją.
 
-## Krok 2: Podłączenie serwera dokumentacji
+1. W sekcji **Dostosuj** > **MCP**, wyszukaj Microsoft Learn. Jeśli jest na liście, wybierz
+   go i sprawdź monity instalacyjne. Jeśli nie ma go na liście, dodaj serwer
+   niestandardowy, używając następujących wartości:
 
-Zróbmy coś od razu przydatnego. Serwer MCP Microsoft Docs daje Copilotowi dostęp do oficjalnej dokumentacji Microsoftu. Obejmuje to Azure, .NET, TypeScript i więcej. Zamiast polegać na danych treningowych agenta (które mają datę zakończenia), może pobrać aktualne dokumenty w czasie zapytania.
+   | Ustawienie | Wartość |
+   | --- | --- |
+   | Nazwa | `Microsoft Learn` |
+   | Transport | HTTP (Streamable HTTP), a nie starszy transport SSE |
+   | Adres URL | `https://learn.microsoft.com/api/mcp` |
+   | Uwierzytelnianie | Brak; nie dodawaj danych logowania |
 
-Oto jak go dodać:
-
-1. W siatce popularnych serwerów wpisz **learn** i wybierz serwer o nazwie "Microsoft Learn".
-
-   ![Install docs server](../../../../translated_images/pl/install-docs-server.03af2d457c3b8bf4.webp)
-
-   Po kliknięciu pojawi się formularz, gdzie nazwa, typ transportu i URL są wstępnie wypełnione, pozostało tylko kliknąć "Add Server".
-
-2. Kliknij "Add Server", połączenie z serwerem powinno zająć kilka sekund.
-
-   ![Add server](../../../../translated_images/pl/edit-docs-server.dc8cf9efa2685331.webp)
-
-   Po dodaniu powinien pojawić się na górze jako skonfigurowany serwer. Wypróbujmy go teraz.
-
-3. Zamknij okno i wybierz "Quick chat".
-
-4. Wpisz poniższy prompt, aby wywołać narzędzie na serwerze Microsoft Learn.
+2. Potwierdź punkt końcowy i dokończ instalację. W sekcji **Zainstalowane**, sprawdź
+   stan połączenia oraz zgłoszone błędy.
+3. Na czacie, w którym dostępny jest serwer, wpisz:
 
    ```text
-   What's the current recommended approach for handling Azure Blob Storage 
-   retries using the .NET SDK?
+   Use Microsoft Learn's microsoft_docs_search tool to find the current
+   guidance for Azure Blob Storage retries with the .NET SDK.
+   Include the documentation links returned by the tool.
    ```
 
-   ![Demo using a prompt](../../../../translated_images/pl/demo.7924f7f30109eab9.webp)
+4. Sprawdź wywołanie narzędzia, jego argumenty i zwrócone odnośniki do dokumentacji.
+   Odpowiedź modelu bez wyniku narzędzia nie dowodzi, że
+   to połączenie działa. Jeśli narzędzie jest niedostępne, sprawdź stan serwera,
+   ograniczenia zasad i błędy, zamiast uznawać odpowiedź za sukces.
 
-Powinieneś zobaczyć, jak odnosi się do właśnie dodanego serwera MCP.
+Punkt końcowy zwracał wyniki przy użyciu starszej `2025-03-26` wersji.
+Obsługa `2026-07-28` nie została potwierdzona; udane wyszukiwanie
+nie pozwala ustalić, której wersji użyła aplikacja.
 
-## Krok 3: Podłączenie niestandardowego serwera stdio
+Otwarcie punktu końcowego w przeglądarce nie jest testem MCP. Dokumentacja Learn
+informuje, że dostęp przez przeglądarkę może zwrócić HTTP 405. Nieudane połączenie nie jest też
+powodem, by wyłączać weryfikację TLS lub dodawać dane logowania do tego publicznego punktu końcowego.
 
-Presety są wygodne, ale prawdziwa moc to podłączanie własnych serwerów. Załóżmy, że zbudowałeś serwer (lub ktoś ci go dostarczył), który udostępnia twoje wewnętrzne API lub firmową bazę wiedzy. W tym przykładzie użyjemy serwera MCP, który stworzyliśmy, obsługującego zarządzanie zapasami firmy.
+## Krok 3. Połącz własny serwer stdio
 
-1. Kliknij koło zębate i znów wybierz "MCP servers".
+Użyj [kalkulatora w Pythonie](../../03-GettingStarted/samples/python/README.md).
+Udostępnia on `add`, `subtract`, `multiply`oraz `divide`, i nie wymaga klucza API
+ani bazy danych.
 
-2. Wybierz przycisk "Add Server", a potem "+ Add Custom server", wpisz następujące wartości:
+1. W terminalu przejdź do katalogu `03-GettingStarted/samples/python` w sklonowanym repozytorium,
+   aktywuj środowisko wirtualne opisane w pliku README przykładu i uruchom:
 
-   - Nazwa: `Inventory Server`
-   - Wybierz transport (z prawej), **http**
+   ```powershell
+   python -m pip install pytest==9.2.0
+   python -m pytest -q test_calculator.py
+   ```
 
-   Kliknij "Add Server", powinien pojawić się na liście skonfigurowanych serwerów.
+   Po aktywowaniu środowiska te same polecenia działają w systemach macOS i Linux.
+   Oczekiwany wynik to `1 passed`. Test uruchamia kalkulator za pomocą opcji Pythona `-u` zapewniającej
+   niebuforowane wyjście. Sprawdza działanie kalkulatora przez stdio, a nie jego połączenie
+   z aplikacją. Przed kontynuowaniem rozwiąż problemy z zależnościami lub błędy testów.
+2. W sekcji **Dostosuj** > **MCP**, dodaj serwer niestandardowy z następującymi ustawieniami.
+   Dokładne nazwy pól zależą od wersji aplikacji; na starszym zrzucie ekranu poniżej
+   transport stdio jest opisany jako **Lokalny**.
 
-   ![Custom install values](../../../../translated_images/pl/custom-install-values.f39398b2de8b981e.webp)
+   | Ustawienie | Wartość |
+   | --- | --- |
+   | Nazwa | `Calculator` |
+   | Transport | stdio (Lokalny), a nie HTTP ani starszy SSE |
+   | Polecenie | Bezwzględna ścieżka do pliku wykonywalnego Pythona w środowisku wirtualnym |
+   | Argumenty | `-u`, a następnie bezwzględna ścieżka do `mcp_calculator_server.py`jako dwa osobne argumenty |
+   | Zmienne środowiskowe | Ten przykład nie wymaga żadnych |
 
-4. Aby przetestować, wywołaj prompt taki jak ten:
+   Na przykład w systemie Windows polecenie może wyglądać tak:
+   `C:\work\mcp-for-beginners\03-GettingStarted\samples\python\.venv\Scripts\python.exe`
+   a argument skryptu może wyglądać tak:
+   `C:\work\mcp-for-beginners\03-GettingStarted\samples\python\mcp_calculator_server.py`.
+   Zastąp obie ścieżki rzeczywistymi. Jeśli ścieżka zawiera spacje, oddziel
+   plik wykonywalny od argumentów. Wpisz `-u` przed ścieżką skryptu,
+   a ścieżkę skryptu zachowaj jako jeden argument, stosując zasady wprowadzania argumentów
+   obowiązujące w formularzu. Ta konfiguracja serwera aplikacji jest niezależna od testu.
 
-    ```
-    list inventory
-    ```
+   ![Zrzut ekranu starszego formularza serwera niestandardowego przedstawiający transport Local, polecenie, argumenty i zmienne środowiskowe.](../../../../translated_images/pl/config-stdio.7f605ca4d41a23a1.webp)
 
-   ![List inventory prompt](../../../../translated_images/pl/demo-custom-server.01e9c145372df687.webp)
+   Przykładowe ścieżki do systemu plików widoczne na zrzucie ekranu nie są wartościami dla tego
+   ćwiczenia z kalkulatorem. Host uruchamia proces stdio; nie uruchamiaj
+   osobnego nasłuchującego serwera HTTP ani nie wpisuj adresu URL. W systemie innym niż Windows wybierz plik wykonywalny Pythona
+   ze środowiska wirtualnego przeznaczony dla danego systemu operacyjnego.
 
-   Teraz powinieneś zobaczyć listę pozycji magazynowych zwróconych z twojego niestandardowego serwera.
+3. Zapisz konfigurację i sprawdź stan serwera oraz udostępnione narzędzia.
+4. Na czacie, w którym dostępny jest serwer, wpisz:
 
-Świetnie, teraz masz dobrą orientację, jak dodawać zewnętrzne i własne serwery MCP do aplikacji Copilot. Następnie omówimy obsługę sekretów i zmiennych środowiskowych.
+   ```text
+   Use the Calculator server's add tool with a=5 and b=3.
+   Show the tool result, not a mental calculation.
+   ```
 
-## Krok 4: Zaawansowane ustawienia
+5. Sprawdź, czy `add` wywołanie faktycznie się wykonało z tymi argumentami i
+   zwróciło `8`. Opcjonalnie powtórz test z `divide`, używając `a=10` i `b=0`, aby
+   sprawdzić błąd narzędzia, zamiast interpretować go jako prawidłowy wynik.
 
-Do tej pory widziałeś, jak dodawać serwery MCP, podając tylko nazwę i URL. Ale co jeśli twój serwer wymaga klucza API lub innej wartości? W zależności od typu transportu, możemy mu to zapewnić.
+W przypadku stdio komunikaty MCP są przesyłane przez stdout. Diagnostyka serwera powinna trafiać na stderr,
+a nie na stdout. Proces oczekujący w terminalu na dane wejściowe MCP nie dowodzi ani niepowodzenia, ani
+sukcesu; użyj klienta MCP, aby sprawdzić wykrywanie, listowanie i wywoływanie narzędzi.
 
-- **transport http lub SSE**: Możemy ustawić nagłówki według potrzeb.
+Nie przetestowano tu połączenia aplikacji z kalkulatorem ani sposobu prezentowania przez nią błędów.
+Test samodzielny nie pozwala ustalić, której wersji będzie używać
+zainstalowana aplikacja.
 
-   Dla autoryzacji możesz określić nagłówek Authorization, np. wartość może być statycznym ciągiem znaków. Jeśli używasz OAuth, zamiast tego możesz podać identyfikator klienta OAuth.
+## Krok 4. Skonfiguruj uwierzytelnianie i zmienne środowiskowe
 
-   ![Config http](../../../../translated_images/pl/config-http.b30537274d2c549a.webp)
+W przypadku serwera HTTP wymagającego uwierzytelniania postępuj zgodnie z instrukcjami
+jego dostawcy. Jeśli dostawca wymaga OAuth, preferuj obsługiwany przez hosta proces logowania OAuth. OAuth to
+protokół przyznawania usłudze ograniczonego dostępu. Identyfikator klienta OAuth
+identyfikuje klienta; nie jest
+tokenem dostępu, a samo jego wprowadzenie nie kończy autoryzacji.
 
-- **transport stdio**: Można ustawić zmienne środowiskowe.
+Jeśli dostawca wyraźnie wymaga nagłówka z kluczem API, wpisz go wyłącznie w
+przeznaczonej do tego konfiguracji serwera i sprawdź, jak host go przechowuje. Nie wklejaj
+tokenów do promptów, zrzutów ekranu, kodu źródłowego ani udostępnianej konfiguracji. Używaj
+protokołu HTTPS dla zdalnych punktów końcowych; lokalny nasłuchujący serwer HTTP na potrzeby programowania
+powinien być powiązany z interfejsem loopback komputera, na którym działa klient.
 
-   Tutaj możesz podać dowolną liczbę zmiennych środowiskowych, które mają być przekazywane do serwera przy jego uruchomieniu.
+![Zrzut ekranu starszego formularza serwera HTTP przedstawiający adres URL, nagłówki i opcjonalne pole identyfikatora klienta OAuth.](../../../../translated_images/pl/config-http.b30537274d2c549a.webp)
 
-   ![Config stdio](../../../../translated_images/pl/config-stdio.7f605ca4d41a23a1.webp)
+Ten starszy formularz ilustruje pola zależne od transportu, a nie potwierdzoną obsługę
+procesu OAuth każdego dostawcy. Nie przetestowano tu przechowywania danych logowania, rejestracji OAuth,
+odświeżania tokenów ani uwierzytelnionych połączeń.
+
+W przypadku stdio wymagane zmienne środowiskowe przekazuj procesowi potomnemu,
+zamiast umieszczać sekrety w argumentach polecenia. Nie zakładaj, że proces dziedziczy dowolne
+zmienne z powłoki interaktywnej. Kalkulator nie wymaga sekretów.
+Sprawdź uprawnienia serwera nawet wtedy, gdy nie wymaga on danych logowania.
+
+## Sprawdź osobno zgodność z protokołem
+
+Specyfikacja [MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/)
+stanowi punkt odniesienia, a nie ogólne zapewnienie zgodności każdego hosta i zewnętrznej usługi.
+
+- [Wersjonowanie](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning):
+  każde współczesne żądanie zawiera metadane protokołu; nie ma `initialize`
+  uzgadniania wersji. Serwery implementują `server/discover`, których klienci mogą używać, aby
+  poznać obsługiwane wersje i możliwości.
+- [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http):
+  korzysta z żądań POST, nagłówków wersji i metody oraz zgodnych metadanych żądania.
+  `tools/call` Wymaga również `Mcp-Name`. Sesje protokołu i stary strumień SSE GET
+  zostały usunięte. Odpowiedź na żądanie może nadal być strumieniem SSE.
+- [stdio](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio):
+  lokalny proces potomny komunikuje się za pośrednictwem stdin i stdout. Sam wybór stdio
+  nie oznacza wyboru nowoczesnego protokołu.
+
+Opcja transportu **SSE** nie jest tym samym co odpowiedź SSE na
+żądanie Streamable HTTP. Używaj jej tylko wtedy, gdy celowo łączysz się ze starszą
+usługą za pomocą zgodnego klienta. Każde starsze połączenie odnotuj jako starsze,
+a nie jako dowód zgodności z nowoczesnym protokołem.
+
+Samodzielny test kalkulatora sprawdza nowoczesne wykrywanie i wywoływanie narzędzi; nie
+dowodzi, której wersji użyła aplikacja. W przypadku własnego połączenia zapisuj wersję kompilacji hosta,
+wersję serwera, transport, zaobserwowaną wersję protokołu, argumenty narzędzia
+oraz wynik lub błąd. Wersje SDK i zielony wskaźnik połączenia nie stanowią
+dowodu na poziomie przesyłanych danych.
+
+## Rozwiązywanie problemów
+
+| Objaw | Co sprawdzić |
+| --- | --- |
+| Microsoft Learn nie ma na liście | Dodaj go jako niestandardowy serwer HTTP, używając powyższego adresu URL; sprawdź zasady organizacji i dostęp do sieci. |
+| Kalkulator nie uruchamia się | Sprawdź bezwzględne ścieżki do Pythona i skryptu, wybrany transport stdio oraz to, czy zależności są zainstalowane w tym środowisku Pythona. Ponownie uruchom polecenie pytest. |
+| Test kalkulatora przekracza limit czasu w `server/discover` | Sprawdź wersje Pythona i SDK, a następnie powtórz test. Test uruchamia serwer z `-u`; jeśli nadal się nie powiedzie, zapisz błąd, zamiast zakładać, że połączenie działa. |
+| Połączenie aplikacji z kalkulatorem przekracza limit czasu | Sprawdź, czy `-u` poprzedza ścieżkę skryptu w argumentach serwera aplikacji. Jeśli połączenie nadal nie działa, sprawdź stan serwera i błąd. |
+| Narzędzie jest niedostępne na czacie | Sprawdź stan serwera i włączone narzędzia w sekcji **Zainstalowane**, a następnie przejrzyj monity o uprawnienia i błędy. Upewnij się, że czat korzysta ze środowiska, w którym dostępny jest serwer. |
+| Odpowiedź nie zawiera wywołania narzędzia | Poproś wyraźnie o użycie nazwanego narzędzia i sprawdź wywołanie. Nie uznawaj odpowiedzi bez użycia narzędzia za udane połączenie. |
+| Dzielenie przez zero zwraca błąd | To oczekiwane zachowanie: przykład odrzuca dzielnik równy zero. Aby uzyskać prawidłowy wynik, użyj niezerowego dzielnika. |
+
+Nie wyłączaj weryfikacji TLS ani nie udostępniaj danych logowania, aby obejść błąd.
 
 ## Podsumowanie
 
-Aplikacja Copilot traktuje serwery MCP jako pierwszorzędne rozszerzenia możliwości agenta. W tej lekcji przeszedłeś pełną ścieżkę od dodawania serwerów MCP do ich używania podczas sesji. Możesz teraz łączyć się z serwerami publicznymi, wewnętrznymi API i niestandardowymi narzędziami, dając agentom zdolność dostępu do informacji i wykonywania działań potrzebnych do samodzielnego realizowania zadań.
+Nauczysz się konfigurować hostowany serwer HTTP i lokalny serwer stdio,
+a następnie odróżniać rzeczywiste wywołanie narzędzia od niezweryfikowanej odpowiedzi. Traktuj
+uwierzytelnianie, uprawnienia narzędzi i zgodność z protokołem jako osobne kwestie
+podczas łączenia własnych usług.
 
-## 📚 Dodatkowe zasoby
+Na koniec wyjaśnij, dlaczego prawidłowy wynik `add` nie dowodzi, że aplikacja
+użyła `2026-07-28`: zgodne starsze połączenie mogłoby zwrócić ten sam wynik.
+Po zakończeniu wyłącz lub usuń serwer kalkulatora w sekcji **Dostosuj** >
+**Zainstalowane** jeśli nie jest już potrzebny.
 
-### Oficjalna dokumentacja
+Wróć do [omówienia modułu](../README.md#finish-the-journey) i wybierz
+kolejny projekt albo podziel się tym, czego się nauczyłeś.
 
-- [GitHub Copilot App](https://github.com/github/app)
-- [Specyfikacja MCP](https://modelcontextprotocol.io/specification/2025-03-26) - Specyfikacja Model Context Protocol
+## Dodatkowe materiały
 
-### Społeczność
-- [MCP Community Discord](https://discord.com/invite/ByRwuEEgH4) - Dyskusje na żywo
-- [GitHub Discussions](https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail/discussions) - Q&A i dzielenie się
-- [Stack Overflow](https://stackoverflow.com/questions/tagged/model-context-protocol) - Pytania techniczne
+- [Dostosowywanie aplikacji GitHub Copilot](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app)
+- [Dokumentacja konfiguracji repozytorium aplikacji](https://docs.github.com/en/copilot/reference/github-copilot-app-reference/repository-configuration)
+  Używa `.github/github-app.yml` do ustawień repozytorium aplikacji; nie zakładaj, że jest to
+  schemat konfiguracji serwera MCP.
+- [Serwer MCP Microsoft Learn](https://learn.microsoft.com/en-us/training/support/mcp)
+- [Kanały komunikacji społeczności MCP](https://modelcontextprotocol.io/community/communication)
 
 ---
 

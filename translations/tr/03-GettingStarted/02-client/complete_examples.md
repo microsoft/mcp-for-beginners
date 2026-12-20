@@ -1,162 +1,175 @@
-# Tam MCP İstemci Örnekleri
+# Bağımsız MCP istemcisi örnekleri
 
-Bu dizin, farklı programlama dillerinde tam ve çalışan MCP istemci örneklerini içerir. Her bir istemci, ana README.md eğitiminde açıklanan tüm işlevselliği göstermektedir.
+Bu ders [MCP belirtimi 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Mevcut İstemciler
+Bu bağımsız örnekler, [istemci öğreticisini](./README.md).
+Bir istemcinin sunucuyu nasıl keşfettiğini ve araçlarını nasıl çağırdığını görmek için bir dil seçin.
+Örneklerin tümü aynı işlemleri sunmaz.
+
+## Öğrenecekleriniz
+
+Aktarımı belirleyin, istemciyi başlatın ve araç sonuçlarını inceleyin.
+
+## Ön koşullar
+
+Şu dersleri tamamlayın: [ilk sunucu](../01-first-server/README.md) ve
+[ilk istemci](./README.md) dersleri. Dil çalışma ortamını ve
+seçtiğiniz örnek için listelenen bağımlılıkları yükleyin. Java, önceden
+çalışan bir sunucuya bağlanır; diğer örnekler sunucularını standart girdi ve
+çıktı (stdio).
+
+## Kullanılabilir istemciler
 
 ### 1. Java İstemcisi (`client_example_java.java`)
 
-- **Taşıma**: HTTP üzerinden SSE (Sunucu Gönderimli Olaylar)
-- **Hedef Sunucu**: `http://localhost:8080`
+- **Aktarım**: Akışlanabilir HTTP
+- **Hedef sunucu**: `http://127.0.0.1:8080/mcp`
 - **Özellikler**:
-  - Bağlantı kurulumu ve ping
+  - Modern keşif ve sunucu yetenekleri
   - Araç listeleme
   - Hesap makinesi işlemleri (toplama, çıkarma, çarpma, bölme, yardım)
-  - Hata yönetimi ve sonuç çıkarımı
+  - Araç sonuçlarını yazdırır
 
 **Çalıştırmak için:**
 
-```bash
-# Ensure your MCP server is running on localhost:8080
-javac client_example_java.java
-java client_example_java
+Dosyada `SDKClient` tanımlanır ve resmî modern Java SDK 2.2.0 kullanılır.
+Önce Java ilk sunucusunu başlatın, ardından bu bağımsız kopyayı Java 25
+ve Maven 3.9.16 kullanarak bu dizinden derleyin. Bu PowerShell örneği, çözümün kaynak dosyasının üzerine yazmadan geçici bir
+çıktı dizini kullanır:
+
+```powershell
+mvn -B -ntp -f solution/java/pom.xml dependency:build-classpath "-Dmdep.outputFile=target/classpath.txt"
+$classpath = Get-Content solution/java/target/classpath.txt -Raw
+$output = Join-Path ([System.IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString())
+New-Item $output -ItemType Directory | Out-Null
+Copy-Item client_example_java.java "$output/SDKClient.java"
+javac -cp $classpath -d $output "$output/SDKClient.java"
+java -cp "$output$([System.IO.Path]::PathSeparator)$classpath" com.microsoft.mcp.sample.client.SDKClient
 ```
+
+İşiniz bittiğinde yalnızca bu geçici dizini silin.
+Çıktıda kullanılabilir araçlar ile hesap makinesi
+işlemlerinin ve yardım aracının sonuçları yer alır.
 
 ### 2. C# İstemcisi (`client_example_csharp.cs`)
 
-- **Taşıma**: Stdio (Standart Giriş/Çıkış)
-- **Hedef Sunucu**: Yerel .NET MCP sunucusu üzerinden dotnet çalıştırma
+- **Aktarım**: Stdio (Standart Girdi/Çıktı)
+- **Hedef sunucu**: Şununla başlatılan, derlenmiş .NET ilk sunucusu: `dotnet`
 - **Özellikler**:
-  - Stdio taşıma ile otomatik sunucu başlatma
-  - Araç ve kaynak listeleme
-  - Hesap makinesi işlemleri
-  - JSON sonuç ayrıştırma
-  - Kapsamlı hata yönetimi
+  - stdio aktarımıyla otomatik sunucu başlatma
+  - Araç listeleme
+  - Şu `add` aracı (C# SDK'si yöntemi yayımlar `Add` olarak `add`)
+  - için metin sonucu çıkarma `CallToolResult`
 
-**Çalıştırmak için:**
+**Çalıştırmak için:** .NET SDK 10.0.404 kullanın. Bu dizinden sunucuyu derleyin,
+ardından örneğin yanında bir konsol projesi oluşturun:
 
 ```bash
+dotnet build ../01-first-server/solution/dotnet/dotnet.csproj --configuration Debug
+dotnet new console -f net10.0 -o csharp-example
+cd csharp-example
+dotnet add package ModelContextProtocol --version 2.4.1
+cp ../client_example_csharp.cs Program.cs
 dotnet run
 ```
 
+Araç listesi ve `Add 5 + 3 = Sum 8` çıktıda görünür.
+Yeni bir `csharp-example` dizin seçin; böylece mevcut dosyaların üzerine yazmazsınız.
+
 ### 3. TypeScript İstemcisi (`client_example_typescript.ts`)
 
-- **Taşıma**: Stdio (Standart Giriş/Çıkış)
-- **Hedef Sunucu**: Yerel Node.js MCP sunucusu
+- **Aktarım**: Stdio (Standart Girdi/Çıktı)
+- **Hedef sunucu**: Şuradaki TypeScript sunucusu: `01-first-server/solution/typescript`
 - **Özellikler**:
-  - Tam MCP protokol desteği
-  - Araç, kaynak ve istem işlemleri
-  - Hesap makinesi işlemleri
-  - Kaynak okuma ve istem yürütme
-  - Güçlü hata yönetimi
+  - Araç listeleme ve `add` aracı
+  - Kaynak şablonlarını listeleme ve okuma `greeting://World`
+  - İstemleri listeleme ve `review-code` istem
+  - Sürecin sonlanması için bağlantıyı kapatır
 
-**Çalıştırmak için:**
+**Çalıştırmak için:** Node.js 26.14.0 ile istemci sunucuyu şu komutla başlatır:
+`node build/index.js`, bu nedenle komutu first-server TypeScript projesinden çalıştırın.
+Şunu kopyalamadan önce `src/client_example_typescript.ts` mevcut olmadığını kontrol edin:
 
 ```bash
-# First compile TypeScript (if needed)
+cd ../01-first-server/solution/typescript
+npm ci
+cp ../../../02-client/client_example_typescript.ts src/
 npm run build
-
-# Then run the client
-npm run client
-# or
-node client_example_typescript.js
+node build/client_example_typescript.js
 ```
+
+Çıktıda `Add 5 + 3 = 8`, bir selamlama kaynağı ve inceleme istemi yer alır.
+Kopya, first-server projesinin `src` dizininde kalır.
 
 ### 4. Python İstemcisi (`client_example_python.py`)
 
-- **Taşıma**: Stdio (Standart Giriş/Çıkış)  
-- **Hedef Sunucu**: Yerel Python MCP sunucusu
+- **Aktarım**: Stdio (Standart Girdi/Çıktı)  
+- **Hedef sunucu**: Şuradaki Python sunucusu: `01-first-server/solution/python`
 - **Özellikler**:
-  - İşlemler için async/await deseni
-  - Araç ve kaynak keşfi
-  - Hesap makinesi işlemleri testi
-  - Kaynak içeriği okuma
-  - Sınıf tabanlı organizasyon
+  - Asenkron/işlemler için await kalıbı
+  - Araç keşfi ve `add` ile `subtract` araçları
+  - Kaynak şablonlarını listeleme ve okuma `greeting://World`
 
-**Çalıştırmak için:**
+**Çalıştırmak için:** CPython 3.13.17 ve sanal ortam kullanın
+MCP Python SDK'sı yüklü olmalıdır. Şu kaynağa bakın:
+[Python ilk sunucu kılavuzu](../01-first-server/solution/python/README.md).
 
 ```bash
+python -m pip install "mcp==2.3.0"
 python client_example_python.py
 ```
 
-## Tüm İstemcilerde Ortak Özellikler
-
-Her bir istemci uygulaması aşağıdakileri göstermektedir:
-
-1. **Bağlantı Yönetimi**
-   - MCP sunucusuna bağlantı kurma
-   - Bağlantı hatalarını yönetme
-   - Uygun temizleme ve kaynak yönetimi
-
-2. **Sunucu Keşfi**
-   - Mevcut araçları listeleme
-   - Mevcut kaynakları listeleme (destekleniyorsa)
-   - Mevcut istemleri listeleme (destekleniyorsa)
-
-3. **Araç Çağırma**
-   - Temel hesap makinesi işlemleri (toplama, çıkarma, çarpma, bölme)
-   - Sunucu bilgisi için yardım komutu
-   - Uygun argüman geçişi ve sonuç yönetimi
-
-4. **Hata Yönetimi**
-   - Bağlantı hataları
-   - Araç yürütme hataları
-   - Zarif başarısızlık ve kullanıcı geri bildirimi
-
-5. **Sonuç İşleme**
-   - Yanıtlardan metin içeriği çıkarma
-   - Okunabilirlik için çıktıyı biçimlendirme
-   - Farklı yanıt formatlarını yönetme
-
-## Ön Koşullar
-
-Bu istemcileri çalıştırmadan önce, aşağıdakilere sahip olduğunuzdan emin olun:
-
-1. **İlgili MCP sunucusu çalışıyor** (`../01-first-server/` dizininden)
-2. **Seçtiğiniz dil için gerekli bağımlılıklar yüklü**
-3. **Uygun ağ bağlantısı** (HTTP tabanlı taşımalar için)
+Çıktıda araçlar, toplama ve çıkarma sonuçları ile bir selamlama listelenir.
+Yapılandırılmış sonuçların tam gösterimi SDK'ya bağlıdır.
 
 ## Uygulamalar Arasındaki Temel Farklar
 
-| Dil        | Taşıma    | Sunucu Başlatma | Async Modeli | Temel Kütüphaneler  |
-|------------|-----------|-----------------|--------------|---------------------|
-| Java       | SSE/HTTP  | Harici          | Senkron      | WebFlux, MCP SDK    |
-| C#         | Stdio     | Otomatik        | Async/Await  | .NET MCP SDK        |
-| TypeScript | Stdio     | Otomatik        | Async/Await  | Node MCP SDK        |
-| Python     | Stdio     | Otomatik        | AsyncIO      | Python MCP SDK      |
-| Rust       | Stdio     | Otomatik        | Async/Await  | Rust MCP SDK, Tokio |
+| Dil | Aktarım | Sunucunun başlatılması | Yürütme | SDK |
+| --- | --- | --- | --- | --- |
+| Java | Akışlanabilir HTTP | Harici | Senkron | Java MCP SDK |
+| C# | Stdio | Otomatik | Asenkron/await | .NET MCP SDK |
+| TypeScript | Stdio | Otomatik | Asenkron/await | Node MCP SDK |
+| Python | Stdio | Otomatik | AsyncIO | Python MCP SDK |
 
-## Sonraki Adımlar
+## Anladıklarınızı kontrol edin
 
-Bu istemci örneklerini inceledikten sonra:
+Hangi örnekte sunucunun ayrı olarak başlatılması gerekir? Java istemcisinde; stdio
+istemcileri sunucularını başlatır.
 
-1. **İstemcileri değiştirin** ve yeni özellikler veya işlemler ekleyin
-2. **Kendi sunucunuzu oluşturun** ve bu istemcilerle test edin
-3. **Farklı taşımaları deneyin** (SSE vs. Stdio)
-4. **MCP işlevselliğini entegre eden daha karmaşık bir uygulama oluşturun**
+## Özet
 
-## Sorun Giderme
+Bu istemciler, HTTP veya stdio kullanarak keşif ve araç çağrılarını gösterir.
 
-### Yaygın Sorunlar
+## Sırada ne var?
 
-1. **Bağlantı reddedildi**: MCP sunucusunun beklenen port/yolda çalıştığından emin olun
-2. **Modül bulunamadı**: Diliniz için gerekli MCP SDK'yı yükleyin
-3. **İzin reddedildi**: Stdio taşıma için dosya izinlerini kontrol edin
+Şu derse devam edin: [LLM istemcisi dersi](../03-llm-client/README.md).
+
+## Sorun giderme
+
+### Sık Karşılaşılan Sorunlar
+
+1. **Bağlantı reddedildi**: Java için sunucuyu ve uç noktayı kontrol edin.
+2. **Modül bulunamadı**: Diliniz için gerekli MCP SDK'sını yükleyin
+3. **İzin reddedildi**: stdio aktarımı için dosya izinlerini kontrol edin
 4. **Araç bulunamadı**: Sunucunun beklenen araçları uyguladığını doğrulayın
 
 ### Hata Ayıklama İpuçları
 
-1. **MCP SDK'nızda ayrıntılı günlüklemeyi etkinleştirin**
-2. **Sunucu günlüklerini kontrol edin** ve hata mesajlarını inceleyin
-3. **Araç adlarının ve imzalarının** istemci ve sunucu arasında eşleştiğini doğrulayın
-4. **Önce MCP Inspector ile test yapın** ve sunucu işlevselliğini doğrulayın
+1. **Ayrıntılı günlük kaydını etkinleştirin** MCP SDK'nızda
+2. **Sunucu günlüklerini kontrol edin** hata mesajları için
+3. **Araç adlarının ve imzalarının** istemci ile sunucu arasında eşleştiğini doğrulayın
+4. **MCP Inspector ile test edin** sunucu işlevselliğini doğrulamak için önce
 
 ## İlgili Belgeler
 
-- [Ana İstemci Eğitimi](./README.md)
-- [MCP Sunucu Örnekleri](../../../../03-GettingStarted/01-first-server)
-- [MCP ile LLM Entegrasyonu](../../../../03-GettingStarted/03-llm-client)
-- [Resmi MCP Belgeleri](https://modelcontextprotocol.io/)
+- [Ana İstemci Öğreticisi](./README.md)
+- [MCP Sunucu Örnekleri](../01-first-server/README.md)
+- [LLM Entegrasyonuyla MCP](../03-llm-client/README.md)
+- [Resmî MCP Belgeleri](https://modelcontextprotocol.io/)
 
-**Feragatname**:  
-Bu belge, AI çeviri hizmeti [Co-op Translator](https://github.com/Azure/co-op-translator) kullanılarak çevrilmiştir. Doğruluk için çaba göstersek de, otomatik çevirilerin hata veya yanlışlıklar içerebileceğini lütfen unutmayın. Orijinal belgenin kendi dilindeki hali yetkili kaynak olarak kabul edilmelidir. Kritik bilgiler için profesyonel insan çevirisi önerilir. Bu çevirinin kullanımından kaynaklanan herhangi bir yanlış anlama veya yanlış yorumlama durumunda sorumluluk kabul edilmez.
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Feragatname**:
+Bu belge, AI çeviri hizmeti [Co-op Translator](https://github.com/Azure/co-op-translator) kullanılarak çevrilmiştir. Doğruluk için çaba sarf etsek de, otomatik çevirilerin hata veya yanlışlık içerebileceğini lütfen unutmayınız. Orijinal belge, kendi dilinde yetkili kaynak olarak kabul edilmelidir. Kritik bilgiler için profesyonel insan çevirisi önerilir. Bu çevirinin kullanımı sonucu ortaya çıkabilecek yanlış anlamalardan veya yanlış yorumlamalardan sorumlu değiliz.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

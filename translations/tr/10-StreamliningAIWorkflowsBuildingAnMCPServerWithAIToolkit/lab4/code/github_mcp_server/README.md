@@ -1,110 +1,127 @@
-# Weather MCP Sunucusu
+# GitHub iş akışı MCP sunucusu
 
-Bu, sahte yanıtlarla hava araçlarını uygulayan Python'da örnek bir MCP Sunucusudur. Kendi MCP Sunucunuz için bir iskelet olarak kullanılabilir. Şu özellikleri içerir:
+Git klonlama ve düzenleyici başlatma için açık yetkilendirmeyi öğrenin.
+Bu ders şu hedefleri kapsar: [MCP belirtimi 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+CPython kullanın **3.13.17**, MCP SDK **2.3.0**, isteğe bağlı debugpy **1.8.22**,
+ve isteğe bağlı Inspector **2.18.0**. Bu yerel eğitim araçları
+kimliği doğrulanmış bir üretim hizmeti değildir.
 
-- **Hava Aracı**: Verilen konuma göre sahte hava durumu bilgisi sağlayan bir araç.
-- **Git Clone Aracı**: Bir git deposunu belirtilen klasöre klonlayan bir araç.
-- **VS Code Açma Aracı**: Bir klasörü VS Code veya VS Code Insiders uygulamasında açan bir araç.
-- **Agent Builder'a Bağlanma**: MCP sunucusunu test ve hata ayıklama için Agent Builder'a bağlamanızı sağlayan bir özellik.
-- **[MCP Inspector](https://github.com/modelcontextprotocol/inspector) ile Hata Ayıklama**: MCP Sunucusunu MCP Inspector kullanarak hata ayıklamanızı sağlayan bir özellik.
+Bu, şu kaynağa eşlik eden çalıştırılabilir örnektir: [Lab 4](../../README.md). Sunucu şunları sunar:
+iki araç, ancak operatör yan etkilerine açıkça izin vermelidir.
+İzin listesi, operatörün izin verdiği depo URL'leri kümesidir.
 
-## Weather MCP Sunucusu şablonuna başlama
+## Yükleme ve çalıştırma
 
-> **Önkoşullar**
->
-> MCP Sunucusunu yerel geliştirme makinenizde çalıştırmak için ihtiyacınız olacak:
->
-> - [Python](https://www.python.org/)
-> - [Git](https://git-scm.com/) (git_clone_repo aracı için gerekli)
-> - [VS Code](https://code.visualstudio.com/) veya [VS Code Insiders](https://code.visualstudio.com/insiders/) (open_in_vscode aracı için gerekli)
-> - (*Opsiyonel - uv tercih ederseniz*) [uv](https://github.com/astral-sh/uv)
-> - [Python Hata Ayıklayıcı Eklentisi](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+PowerShell'de bu dizinden:
 
-## Ortamı Hazırlama
+```powershell
+python -m venv "$env:TEMP\mcp10-github"
+$python = "$env:TEMP\mcp10-github\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-Bu proje için ortamı hazırlamanın iki yolu vardır. Tercihinize göre birini seçebilirsiniz.
+Uç nokta şudur: `http://127.0.0.1:3001/mcp`. stdio istemcileri için aynı
+yorumlayıcıyı şu seçenekle kullanın: `src\__init__.py stdio`. Her iki araç da hemen listelenir,
+ancak operatör izinleri yapılandırana kadar yan etkilere izin verilmez.
+İşiniz bittiğinde HTTP sunucusunu Ctrl+C ile durdurun.
 
-> Not: Sanal ortam oluşturulduktan sonra sanal ortam Python'un kullanıldığından emin olmak için VSCode veya terminali yeniden başlatın.
+uv için şu değeri ayarlayın: `UV_PROJECT_ENVIRONMENT` örneğin kısa ve bu işe ayrılmış bir yol
+`$env:TEMP\mcp10-github-uv`. Sabitlenen geçişli bağımlılık çözümlemesi için şunu çalıştırın:
+`uv sync --frozen --extra dev
+--python 3.13.17`, ardından `uv run --frozen python src/__init__.py http`.
+Kurulum ve platform notları için [modülün notlarına bakın](../../../README.md#install-and-test-the-complete-module).
 
-| Yöntem | Adımlar |
-| -------- | ----- |
-| `uv` kullanarak | 1. Sanal ortam oluşturun: `uv venv` <br>2. VSCode Komutundan "***Python: Interpreter Seç***" çalıştırın ve oluşturulan sanal ortamın Python'unu seçin<br>3. Bağımlılıkları (geliştirme bağımlılıkları dahil) yükleyin: `uv pip install -r pyproject.toml --extra dev` |
-| `pip` kullanarak | 1. Sanal ortam oluşturun: `python -m venv .venv` <br>2. VSCode Komutundan "***Python: Interpreter Seç***" çalıştırın ve oluşturulan sanal ortamın Python'unu seçin<br>3. Bağımlılıkları (geliştirme bağımlılıkları dahil) yükleyin: `pip install -e .[dev]` |
+## Belirli bir iş akışını yetkilendirme
 
-Ortam hazırlandıktan sonra, yerel geliştirme makinenizde Agent Builder üzerinden MCP Client olarak sunucuyu çalıştırabilirsiniz:
-1. VS Code Hata Ayıklama panelini açın. `Agent Builder'da Hata Ayıkla` seçeneğini seçin veya MCP sunucusunu hata ayıklamaya başlamak için `F5` tuşuna basın.
-2. AI Toolkit Agent Builder'ı kullanarak [bu istemle](../../../../../../../../../../../open_prompt_builder) sunucuyu test edin. Sunucu otomatik olarak Agent Builder'a bağlanacaktır.
-3. İstemle sunucuyu test etmek için `Çalıştır` butonuna tıklayın.
+Ortamını değiştirmeden önce dinleyiciyi durdurun. Kendi terminalinizde,
+müfredat deposunun dışında bulunan, bu iş için ayrılmış mevcut bir çalışma alanı seçin.
+Okuma yetkinizin olduğu bir HTTPS GitHub deposu kullanın:
 
-**Tebrikler**! Weather MCP Sunucusunu yerel geliştirme makinenizde Agent Builder üzerinden MCP Client olarak başarıyla çalıştırdınız.
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+```powershell
+$env:MCP_WORKSPACE = "C:\mcp-workshop"
+$env:MCP_ALLOWED_REPOSITORIES = "https://github.com/YOUR-OWNER/YOUR-REPOSITORY"
+# Optional, only after approving desktop launches:
+$env:MCP_ALLOW_EDITOR = "1"
+$env:MCP_VSCODE_EXE = "C:\PATH-TO-TRUSTED-VSCODE\Code.exe"
+& $python .\src\__init__.py http
+```
 
-## Şablonda neler var
+Önce `C:\mcp-workshop` kendiniz oluşturun; sunucu sizin yerinize bir çalışma alanı seçmez
+macOS'ta/Linux'ta kabuk sarmalayıcısı değil, yerel VS Code yürütülebilir dosyasının mutlak yolunu kullanın.
+Insiders sürümü şunu kullanır: `MCP_VSCODE_INSIDERS_EXE` ve
+`use_insiders: true` araç bağımsız değişkeni.
 
-| Klasör / Dosya| İçerik                                      |
-| ------------ | -------------------------------------------- |
-| `.vscode`    | Hata ayıklama için VSCode dosyaları          |
-| `.aitk`      | AI Toolkit yapılandırmaları                   |
-| `src`        | Weather MCP sunucusunun kaynak kodu          |
+| Araç | Bağımsız değişkenler | Başarılı yapılandırılmış sonuç |
+| --- | --- | --- |
+| `git_clone_repo` | `repo_url`, `target_folder` | Klasör ve URL |
+| `open_in_vscode` | `folder_path`, `use_insiders` | Klasör ve düzenleyici |
 
-## Weather MCP Sunucusunu nasıl hata ayıklarsınız
+Klonlama için izin listesindeki URL'nin aynısını ve yeni bir göreli hedef klasör kullanın.
+Düzenleyiciyi başlatmak için mevcut bir göreli klasör ve isteğe bağlı bir `use_insiders`.
+Birden fazla onaylı depo URL'si virgülle ayrılarak girilebilir. Joker karakterler,
+URL'lerde kimlik bilgileri, yerel Git URL'leri veya rastgele ana bilgisayarlar kabul edilmez.
+Alt modüller özyinelemeli olarak klonlanmaz. Klasör bağımsız değişkenleri kesin olarak
+çalışma alanının içinde çözümlenmelidir. Güvenilmeyen yerel kullanıcılara bu çalışma alanına yazma erişimi vermeyin:
+yol denetimleri, eşzamanlı dosya sistemi değişikliklerine karşı bir koruma alanı değildir.
 
-> Notlar:
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector), MCP sunucularını test etmek ve hata ayıklamak için görsel bir geliştirici aracıdır.
-> - Tüm hata ayıklama modları kesme noktalarını destekler, böylece araç uygulama koduna kesme noktaları ekleyebilirsiniz.
+Önce araçların bulunmasını ve ret davranışını şu yöntemle sınayın:
+[paylaşılan Inspector yönergeleri](../../../inspector/README.md). Gerçek bir klonlama
+operatör onayı ve ağ erişimi gerektirir. Düzenleyicinin başlatıldığını doğrulayan bir araç sonucu, düzenleyicinin
+grafik arayüzünün görüntülendiğini veya projenin güvenilir olduğunu kanıtlamaz.
+Uzantıları, görevleri
+veya proje betiklerini etkinleştirmeden önce klonlanan kodu inceleyin ve VS Code Çalışma Alanı Güveni'ni kullanın.
 
-## Mevcut Araçlar
+## Hata ayıklama ve test
 
-### Hava Aracı
-`get_weather` aracı, belirtilen konum için sahte hava durumu bilgisi sağlar.
+Dinleyiciyi durdurun ve debugpy altında başlatın:
 
-| Parametre | Tür | Açıklama |
-| --------- | ---- | ----------- |
-| `location` | string | Hava bilgisi alınacak konum (örn. şehir adı, eyalet veya koordinatlar) |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-### Git Clone Aracı
-`git_clone_repo` aracı, bir git deposunu belirtilen klasöre klonlar.
+VS Code'da ortamı seçin ve 5678 numaralı bağlantı noktasına Python Debugger ile bağlanın.
+MCP istemcisini ayrı olarak bağlayın; otomatik bir Toolkit başlatma profili yoktur.
 
-| Parametre | Tür | Açıklama |
-| --------- | ---- | ----------- |
-| `repo_url` | string | Klonlanacak git deposunun URL'si |
-| `target_folder` | string | Depo klonlanacak klasör yolu |
+Araçları harici GitHub veya masaüstü işlemleri olmadan kullanmayı denemek için
+[modül kökündeki doğrulama ortamını kullanın](../../../README.md#install-and-test-the-complete-module).
+Modül dizininden:
 
-Araç şu yapıda bir JSON döner:
-- `success`: İşlemin başarılı olup olmadığını gösteren Boolean
-- `target_folder` veya `error`: Klonlanan deponun yolu veya hata mesajı
+```powershell
+& $python -m pytest -q tests\test_tools.py tests\test_protocol.py
+```
 
-### VS Code Açma Aracı
-`open_in_vscode` aracı, bir klasörü VS Code veya VS Code Insiders uygulamasında açar.
+Testlerde geçici bir Git deposu, yakalanan bir düzenleyici işlemi ve gerçek MCP
+araç yönlendirmesi kullanılır. Testler GitHub'dan klonlama yapmaz, müfredat deposunu değiştirmez
+ve gerçek bir düzenleyici başlatmaz.
 
-| Parametre | Tür | Açıklama |
-| --------- | ---- | ----------- |
-| `folder_path` | string | Açılacak klasörün yolu |
-| `use_insiders` | boolean (opsiyonel) | Normal VS Code yerine VS Code Insiders kullanılıp kullanılmayacağı |
+## Dağıtım sınırı
 
-Araç şu yapıda bir JSON döner:
-- `success`: İşlemin başarılı olup olmadığını gösteren Boolean
-- `message` veya `error`: Onay mesajı veya hata mesajı
+HTTP, tam bir Host ile loopback adresine bağlanır/Origin izin listesi. Değiştirmek için `PORT` şunu ayarlayın:
+ve tüm istemci URL'lerini güncelleyin. Kimlik doğrulaması olmayan dinleyiciyi yayımlamayın.
+Masaüstü uygulamaları için stdio'yu tercih edin. Üretim kullanımı, modül genel bakışında açıklanan
+[yetkilendirme ve yalıtım denetimlerini](../../../README.md#connect-and-deploy-safely)
+gerektirir.
 
-| Hata Ayıklama Modu | Açıklama | Hata Ayıklama Adımları |
-| ---------- | ----------- | --------------- |
-| Agent Builder | MCP sunucusunu AI Toolkit üzerinden Agent Builder'da hata ayıklayın. | 1. VS Code Hata Ayıklama panelini açın. `Agent Builder'da Hata Ayıkla` seçeneğini seçin ve MCP sunucusunun hata ayıklamasını başlatmak için `F5`'e basın.<br>2. AI Toolkit Agent Builder ile [bu istemle](../../../../../../../../../../../open_prompt_builder) sunucuyu test edin. Sunucu otomatik olarak Agent Builder'a bağlanacaktır.<br>3. İstemle sunucuyu test etmek için `Çalıştır` butonuna tıklayın. |
-| MCP Inspector | MCP Inspector kullanarak MCP sunucusunu hata ayıklayın. | 1. [Node.js](https://nodejs.org/) kurun<br> 2. Inspector kurulumu: `cd inspector` && `npm install` <br> 3. VS Code Hata Ayıklama panelini açın. `Inspector'da SSE'yi Hata Ayıkla (Edge)` veya `Inspector'da SSE'yi Hata Ayıkla (Chrome)` seçin. Hata ayıklamayı başlatmak için F5'e basın.<br> 4. MCP Inspector tarayıcıda açıldığında, bu MCP sunucusuna bağlanmak için `Bağlan` butonuna tıklayın.<br> 5. Sonra `Araçları Listele`, bir araç seç, parametreleri gir ve `Aracı Çalıştır` ile sunucu kodunuzu hata ayıklayın.<br> |
+## Sorun giderme
 
-## Varsayılan Portlar ve Özelleştirmeler
+- Klonlama reddedilirse URL'nin şu listedeki bir kayıtla tamamen eşleştiğini kontrol edin:
+  `MCP_ALLOWED_REPOSITORIES`, ayrıca `MCP_WORKSPACE` mevcut olmalıdır. Ortam değişkenlerini değiştirdikten sonra sunucuyu
+  yeniden başlatın.
+- Hedef zaten varsa başka bir göreli klasör seçin. Bir zaman aşımından sonra
+  yeniden denemeden önce kısmi hedefi inceleyin.
+- Düzenleyicinin başlatılması reddedilirse onayınızı, `MCP_ALLOW_EDITOR`,
+  yerel yürütülebilir dosyanın yolunu ve klasörün mevcut olduğunu doğrulayın. Başlatma girişimi,
+  bir düzenleyici penceresinin açıldığını kanıtlamaz.
+- 3001 numaralı bağlantı noktası meşgulse diğer dinleyiciyi durdurun veya `PORT` şunu ayarlayın ve
+  istemci URL'sini güncelleyin.
 
-| Hata Ayıklama Modu | Portlar | Tanımlar | Özelleştirmeler | Not |
-| ---------- | ----- | ------------ | -------------- |-------------- |
-| Agent Builder | 3001 | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | Yukarıdaki portları değiştirmek için [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) dosyalarını düzenleyin. | Uygulanamaz |
-| MCP Inspector | 3001 (Sunucu); 5173 ve 3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | Yukarıdaki portları değiştirmek için [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) dosyalarını düzenleyin.| Uygulanamaz |
-
-## Geribildirim
-
-Bu şablon hakkında herhangi bir geri bildiriminiz veya öneriniz varsa, lütfen [AI Toolkit GitHub deposunda](https://github.com/microsoft/vscode-ai-toolkit/issues) bir issue açın.
+Şuraya dön: [Lab 4](../../README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Feragatname**:  
-Bu doküman, AI çeviri servisi [Co-op Translator](https://github.com/Azure/co-op-translator) kullanılarak çevrilmiştir. Doğruluk için çaba gösterilse de, otomatik çevirilerin hata veya eksiklikler içerebileceğini lütfen unutmayınız. Orijinal dokümanın kendi dilindeki versiyonu otoritatif kaynak olarak kabul edilmelidir. Kritik bilgiler için profesyonel insan çevirisi önerilir. Bu çevirinin kullanımı nedeniyle oluşabilecek herhangi bir yanlış anlama veya yanlış yorumdan sorumlu olmayız.
+**Feragatname**:
+Bu belge, AI çeviri hizmeti [Co-op Translator](https://github.com/Azure/co-op-translator) kullanılarak çevrilmiştir. Doğruluk için çaba sarf etsek de, otomatik çevirilerin hata veya yanlışlık içerebileceğini lütfen unutmayınız. Orijinal belge, kendi dilinde yetkili kaynak olarak kabul edilmelidir. Kritik bilgiler için profesyonel insan çevirisi önerilir. Bu çevirinin kullanımı sonucu ortaya çıkabilecek yanlış anlamalardan veya yanlış yorumlamalardan sorumlu değiliz.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

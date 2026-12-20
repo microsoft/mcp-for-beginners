@@ -1,114 +1,212 @@
-## Architettura del Sistema
+# Calcolatore della sicurezza dei contenuti
 
-Questo progetto dimostra un'applicazione web che utilizza il controllo della sicurezza dei contenuti prima di inviare i prompt degli utenti a un servizio calcolatore tramite Model Context Protocol (MCP).
+Questa lezione è basata su [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Usa Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2 e
+LangChain4j 1.24.1. Il client MCP seleziona esplicitamente `2026-07-28`, senza
+fallback legacy.
 
-![Diagramma dell'Architettura del Sistema](../../../../../../translated_images/it/plant.b079fed84e945b7c.webp)
+Questo è un ramo avanzato facoltativo della
+[lezione di implementazione pratica](../../../README.md), con una durata stimata di 60–120
+minuti, esclusi configurazione, download e provisioning cloud. Dovresti avere
+familiarità con Java, con l'esecuzione di un server MCP HTTP e con le variabili d'ambiente.
+I test offline non richiedono risorse Azure; l'esercitazione web richiede una distribuzione di un modello Microsoft
+Foundry, una risorsa Azure Content Safety e un
+server della calcolatrice in esecuzione. I servizi cloud possono comportare costi.
 
-### Come Funziona
+Traccerai un prompt attraverso controlli, un modello e uno strumento calcolatrice, e
+individuerai quali controlli non sostituiscono l'autenticazione o l'autorizzazione.
+LangChain4j è una libreria Java che collega il modello al client MCP. Un
+endpoint è l'indirizzo che l'applicazione usa per raggiungere un servizio. Una distribuzione
+di un modello è un modello reso disponibile presso un endpoint di servizio.
 
-1. **Input Utente**: L'utente inserisce un prompt di calcolo nell'interfaccia web  
-2. **Controllo Sicurezza Contenuti (Input)**: Il prompt viene analizzato dall'API Azure Content Safety  
-3. **Decisione di Sicurezza (Input)**:  
-   - Se il contenuto è sicuro (gravità < 2 in tutte le categorie), procede al calcolatore  
-   - Se il contenuto è segnalato come potenzialmente dannoso, il processo si interrompe e viene restituito un avviso  
-4. **Integrazione Calcolatore**: Il contenuto sicuro viene elaborato da LangChain4j, che comunica con il server calcolatore MCP  
-5. **Controllo Sicurezza Contenuti (Output)**: La risposta del bot viene analizzata dall'API Azure Content Safety  
-6. **Decisione di Sicurezza (Output)**:  
-   - Se la risposta del bot è sicura, viene mostrata all'utente  
-   - Se la risposta del bot è segnalata come potenzialmente dannosa, viene sostituita con un avviso  
-7. **Risposta**: I risultati (se sicuri) vengono mostrati all'utente insieme ad entrambe le analisi di sicurezza
+## Architettura del sistema
 
-## Utilizzo di Model Context Protocol (MCP) con i Servizi Calcolatore
+Questo progetto mostra un'applicazione web che utilizza controlli di sicurezza dei contenuti prima di inoltrare i prompt degli utenti a un servizio di calcolo tramite Model Context Protocol (MCP).
 
-Questo progetto dimostra come utilizzare Model Context Protocol (MCP) per chiamare i servizi calcolatore MCP da LangChain4j. L’implementazione utilizza un server MCP locale in esecuzione sulla porta 8080 per fornire operazioni di calcolo.
+![Diagramma di sequenza che mostra il controllo dei prompt, le chiamate alla calcolatrice e il controllo delle risposte.](../../../../../../translated_images/it/plant.b079fed84e945b7c.webp)
 
-### Configurazione del Servizio Azure Content Safety
+Il passaggio «Visualizza avviso» nel diagramma è incompleto per una risposta non sicura:
+anche l'analisi di sicurezza visualizzata include il testo della risposta segnalata.
 
-Prima di utilizzare le funzionalità di sicurezza dei contenuti, è necessario creare una risorsa del servizio Azure Content Safety:
+### Come funziona
 
-1. Accedi al [Portale Azure](https://portal.azure.com)  
-2. Clicca su "Crea una risorsa" e cerca "Content Safety"  
-3. Seleziona "Content Safety" e clicca su "Crea"  
-4. Inserisci un nome univoco per la tua risorsa  
-5. Seleziona la tua sottoscrizione e il gruppo di risorse (o creane uno nuovo)  
-6. Scegli una regione supportata (controlla la [Disponibilità delle regioni](https://azure.microsoft.com/en-us/global-infrastructure/services/?products=cognitive-services) per i dettagli)  
-7. Seleziona un piano tariffario appropriato  
-8. Clicca su "Crea" per distribuire la risorsa  
-9. Al termine della distribuzione, clicca su "Vai alla risorsa"  
-10. Nel pannello a sinistra, sotto "Gestione risorse", seleziona "Chiavi e Endpoint"  
-11. Copia una delle chiavi e l’URL dell’endpoint per l’uso nel passaggio successivo
+1. **Input utente**: L'utente inserisce un prompt di calcolo nell'interfaccia web
+2. **Controllo di sicurezza dei contenuti (Input)**: Il prompt viene analizzato dall'API Azure Content Safety
+3. **Decisione di sicurezza (Input)**:
+   - Se il contenuto è sicuro (gravità < 2 in tutte le categorie), procede verso la calcolatrice
+   - Se il contenuto viene segnalato come potenzialmente dannoso, il processo si interrompe e restituisce un avviso
+4. **Integrazione con la calcolatrice**: Il contenuto sicuro viene elaborato da LangChain4j, che comunica con il server MCP della calcolatrice
+5. **Controllo di sicurezza dei contenuti (Output)**: La risposta del bot viene analizzata dall'API Azure Content Safety
+6. **Decisione di sicurezza (Output)**:
+   - Se la risposta del bot è sicura, viene mostrata all'utente
+   - Se la risposta del bot viene segnalata come potenzialmente dannosa, il campo della risposta
+     mostra un avviso, ma l'analisi di sicurezza visualizzata include comunque il
+     testo della risposta segnalata
+7. **Risposta**: I risultati (se sicuri) vengono mostrati all'utente insieme a entrambe le analisi di sicurezza
 
-### Configurazione delle Variabili d’Ambiente
+## Usa Model Context Protocol con i servizi di calcolo
 
-Imposta la variabile d’ambiente `GITHUB_TOKEN` per l’autenticazione dei modelli GitHub:  
-```sh
-export GITHUB_TOKEN=<your_github_token>
+Questo progetto mostra come usare Model Context Protocol (MCP) per chiamare i servizi MCP di calcolo da LangChain4j. L'implementazione usa un server MCP locale in esecuzione sulla porta 8080 per fornire operazioni di calcolo.
+
+### Configura Azure Content Safety
+
+Prima di usare le funzionalità di sicurezza dei contenuti, devi creare una risorsa del servizio Azure Content Safety:
+
+1. Accedi al [Azure Portal](https://portal.azure.com)
+2. Fai clic su «Crea una risorsa» e cerca «Content Safety»
+3. Seleziona «Content Safety» e fai clic su «Crea»
+4. Inserisci un nome univoco per la risorsa
+5. Seleziona la sottoscrizione e il gruppo di risorse (oppure creane uno nuovo)
+6. Scegli una regione supportata (consulta [la disponibilità delle regioni](https://azure.microsoft.com/en-us/global-infrastructure/services/?products=cognitive-services) per i dettagli)
+7. Seleziona un piano tariffario appropriato
+8. Fai clic su «Crea» per distribuire la risorsa
+9. Una volta completata la distribuzione, fai clic su «Vai alla risorsa»
+10. Nel riquadro a sinistra, in «Gestione risorse», seleziona «Chiavi ed endpoint»
+11. Copia una delle chiavi e l'URL dell'endpoint da usare nel passaggio successivo
+
+### Configura le variabili d'ambiente
+
+Imposta l'endpoint del modello Microsoft Foundry, la chiave API e il nome della distribuzione esistente
+nel terminale da cui avvierai l'app. L'esempio seguente
+è per PowerShell; sostituisci localmente i segnaposto e non eseguire mai il commit delle chiavi:
+
+```powershell
+$env:AZURE_OPENAI_ENDPOINT = "https://<resource-name>.openai.azure.com"
+$env:AZURE_OPENAI_API_KEY = "<api-key>"
+$env:AZURE_OPENAI_DEPLOYMENT = "<deployment-name>"
+$env:CONTENT_SAFETY_ENDPOINT = "<content-safety-endpoint>"
+$env:CONTENT_SAFETY_KEY = "<content-safety-key>"
 ```
 
-Per le funzionalità di sicurezza dei contenuti, imposta:  
+In una shell POSIX, usa `export` invece:
+
 ```sh
-export CONTENT_SAFETY_ENDPOINT=<your_content_safety_endpoint>
-export CONTENT_SAFETY_KEY=<your_content_safety_key>
+export AZURE_OPENAI_ENDPOINT="https://<resource-name>.openai.azure.com"
+export AZURE_OPENAI_API_KEY="<api-key>"
+export AZURE_OPENAI_DEPLOYMENT="<deployment-name>"
 ```
 
-Queste variabili d’ambiente sono utilizzate dall’applicazione per autenticarsi con il servizio Azure Content Safety. Se queste variabili non sono impostate, l’applicazione utilizzerà valori segnaposto a scopo dimostrativo, ma le funzionalità di sicurezza dei contenuti non funzioneranno correttamente.
+Per le funzionalità di sicurezza dei contenuti, imposta:
+```sh
+export CONTENT_SAFETY_ENDPOINT="<your_content_safety_endpoint>"
+export CONTENT_SAFETY_KEY="<your_content_safety_key>"
+```
 
-### Avvio del Server MCP Calcolatore
+L'applicazione richiede credenziali valide. Se mancano le impostazioni di Content Safety,
+vengono usati valori segnaposto che non consentono l'autenticazione; anche un endpoint del modello mancante
+impedisce l'avvio. Non incollare segreti nei prompt né
+condividere output del terminale che li contenga.
 
-Prima di eseguire il client, è necessario avviare il server MCP calcolatore in modalità SSE su localhost:8080.
+### Avvia il server MCP della calcolatrice
 
-## Descrizione del Progetto
+In un terminale separato, segui le
+[istruzioni del server Java della calcolatrice](../../../../03-GettingStarted/01-first-server/solution/java/README.md)
+per compilare ed eseguire il server su localhost:8080. Lascialo in esecuzione mentre usi
+l'app. Il client si connette a `http://127.0.0.1:8080/mcp` tramite Streamable
+HTTP.
 
-Questo progetto dimostra l’integrazione di Model Context Protocol (MCP) con LangChain4j per chiamare servizi calcolatore. Le caratteristiche principali includono:
+## Descrizione del progetto
 
-- Utilizzo di MCP per connettersi a un servizio calcolatore per operazioni matematiche di base  
-- Controllo della sicurezza dei contenuti a doppio livello sia sui prompt utente che sulle risposte del bot  
-- Integrazione con il modello gpt-4.1-nano di GitHub tramite LangChain4j  
-- Utilizzo di Server-Sent Events (SSE) per il trasporto MCP
+Questo progetto mostra l'integrazione di Model Context Protocol (MCP) con LangChain4j per chiamare servizi di calcolo. Le funzionalità principali includono:
 
-## Integrazione della Sicurezza dei Contenuti
+- Uso di MCP per connettersi a un servizio di calcolo per operazioni matematiche di base
+- Controllo di sicurezza dei contenuti a doppio livello sia sui prompt degli utenti sia sulle risposte del bot
+- Integrazione con un modello Microsoft Foundry distribuito tramite LangChain4j
+- Uso del trasporto Streamable HTTP per MCP (LangChain4j `StreamableHttpMcpTransport`)
+- Realizzato con Java 25 LTS, Spring Boot 4.1.2 e LangChain4j 1.24.1
 
-Il progetto include funzionalità complete di sicurezza dei contenuti per garantire che sia gli input degli utenti sia le risposte del sistema siano privi di contenuti dannosi:
+## Compilazione e test
 
-1. **Controllo Input**: Tutti i prompt degli utenti vengono analizzati per categorie di contenuti dannosi come discorsi d’odio, violenza, autolesionismo e contenuti sessuali prima dell’elaborazione.
+```powershell
+mvn clean verify
+```
 
-2. **Controllo Output**: Anche quando si utilizzano modelli potenzialmente non censurati, il sistema verifica tutte le risposte generate attraverso gli stessi filtri di sicurezza dei contenuti prima di mostrarle all’utente.
+Esegui questo comando da `04-PracticalImplementation/samples/java/containerapp` e
+aspettati che Maven `BUILD SUCCESS`. Se Maven o Java non vengono trovati, controlla le
+versioni installate e il terminale `PATH`; se i download delle dipendenze non riescono, controlla
+la connessione al registro e riprova dopo aver diagnosticato l'errore.
 
-Questo approccio a doppio livello garantisce che il sistema rimanga sicuro indipendentemente dal modello AI utilizzato, proteggendo gli utenti sia da input dannosi sia da output potenzialmente problematici generati dall’AI.
+I test offline avviano un server di test locale e verificano che il client MCP possa
+individuare, elencare e chiamare strumenti usando la versione e le intestazioni HTTP richieste.
+Altri test sostituiscono il modello e i servizi Content Safety con simulazioni di test,
+così da poter verificare il controllo di input e output senza Azure. L'elenco degli strumenti
+della calcolatrice è fisso; il client non si iscrive alle modifiche dell'elenco degli strumenti.
 
-## Client Web
+Microsoft Entra ID è il servizio Microsoft per la gestione di identità e accessi.
+Le chiamate in tempo reale a Content Safety, ai modelli Microsoft Foundry, a Entra ID e la
+distribuzione Azure richiedono credenziali separate e devono essere verificate separatamente.
+L'applicazione web si collega a `127.0.0.1` per impostazione predefinita; esamina l'autenticazione e le
+protezioni HTTP prima di renderla accessibile oltre il tuo computer.
 
-L’applicazione include un’interfaccia web intuitiva che permette agli utenti di interagire con il sistema Content Safety Calculator:
+## Integrazione con Content Safety
 
-### Caratteristiche dell’Interfaccia Web
+Il progetto controlla sia gli input degli utenti sia le risposte del sistema:
 
-- Modulo semplice e intuitivo per inserire prompt di calcolo  
-- Validazione della sicurezza dei contenuti a doppio livello (input e output)  
-- Feedback in tempo reale sulla sicurezza di prompt e risposte  
-- Indicatori di sicurezza codificati a colori per una facile interpretazione  
-- Design pulito e responsive che funziona su vari dispositivi  
+1. **Controllo degli input**: Tutti i prompt degli utenti vengono analizzati per individuare categorie di contenuti dannosi, come incitamento all'odio, violenza, autolesionismo e contenuti sessuali, prima dell'elaborazione.
+
+2. **Controllo degli output**: Il sistema controlla le risposte generate tramite gli
+   stessi filtri di sicurezza dei contenuti. L'analisi mostra il testo controllato,
+   comprese le risposte segnalate.
+
+I controlli riducono il rischio, ma non garantiscono che tutti i contenuti dannosi vengano
+rilevati. Esamina le categorie e le soglie del servizio in base al tuo caso d'uso.
+
+## Client web
+
+L'applicazione include un'interfaccia web intuitiva che consente agli utenti di interagire con il sistema Content Safety Calculator:
+
+### Funzionalità dell'interfaccia web
+
+- Modulo semplice e intuitivo per inserire prompt di calcolo
+- Convalida della sicurezza dei contenuti a doppio livello (di input e output)
+- Feedback in tempo reale sulla sicurezza del prompt e della risposta
+- Indicatori di sicurezza codificati a colori per facilitarne l'interpretazione
+- Design pulito e adattabile, compatibile con diversi dispositivi
 - Esempi di prompt sicuri per guidare gli utenti
 
-### Utilizzo del Client Web
+### Usa il client web
 
-1. Avvia l’applicazione:  
+1. Avvia l'applicazione:
    ```sh
    mvn spring-boot:run
    ```
 
 2. Apri il browser e vai a `http://localhost:8087`
 
-3. Inserisci un prompt di calcolo nell’area di testo fornita (es. "Calcola la somma di 24.5 e 17.3")
+3. Inserisci un prompt di calcolo nell'area di testo fornita (ad es. «Calcola la somma di 24,5 e 17,3»)
 
-4. Clicca su "Invia" per elaborare la richiesta
+4. Fai clic su «Invia» per elaborare la richiesta
 
-5. Visualizza i risultati, che includeranno:  
-   - Analisi della sicurezza dei contenuti del tuo prompt  
-   - Il risultato calcolato (se il prompt era sicuro)  
-   - Analisi della sicurezza dei contenuti della risposta del bot  
-   - Eventuali avvisi di sicurezza se l’input o l’output sono stati segnalati
+5. Visualizza i risultati, che includeranno:
+   - Analisi della sicurezza dei contenuti del prompt
+   - Il risultato del calcolo (se il prompt era sicuro)
+   - Analisi della sicurezza dei contenuti della risposta del bot
+   - Eventuali avvisi di sicurezza se l'input o l'output è stato segnalato
 
-Il client web gestisce automaticamente entrambi i processi di verifica della sicurezza dei contenuti, garantendo che tutte le interazioni siano sicure e appropriate indipendentemente dal modello AI utilizzato.
+Per l'esempio precedente, una risposta riuscita dovrebbe mostrare un risultato pari a `41.8`
+e entrambe le analisi di sicurezza. La formulazione del modello può variare. Se l'avvio non riesce,
+controlla le variabili d'ambiente e verifica che la calcolatrice sia in ascolto sulla
+porta 8080. Se i controlli o le chiamate al modello non riescono, controlla l'endpoint,
+la distribuzione, le credenziali e l'accesso al servizio; non pubblicare credenziali quando
+condividi gli errori. Premi Ctrl+C in ogni terminale per arrestare entrambi i processi locali.
+Al termine, elimina le risorse cloud create solo per questa esercitazione.
 
-**Disclaimer**:  
-Questo documento è stato tradotto utilizzando il servizio di traduzione automatica [Co-op Translator](https://github.com/Azure/co-op-translator). Pur impegnandoci per garantire accuratezza, si prega di notare che le traduzioni automatiche possono contenere errori o imprecisioni. Il documento originale nella sua lingua nativa deve essere considerato la fonte autorevole. Per informazioni critiche, si raccomanda una traduzione professionale effettuata da un umano. Non ci assumiamo alcuna responsabilità per eventuali malintesi o interpretazioni errate derivanti dall’uso di questa traduzione.
+## Verifica e continua
+
+**Verifica:** Il superamento del controllo dell'input significa che la risposta generata è sicura
+o che l'utente è autorizzato a chiamare uno strumento? No. L'app controlla la
+risposta separatamente e il controllo non concede autorizzazioni né garantisce la
+sicurezza.
+
+L'app controlla il prompt, chiama il modello e la calcolatrice per gli input accettati,
+e controlla la risposta. L'esempio è una dimostrazione locale, non un
+confine di sicurezza per la produzione.
+Torna alla [esercitazione della lezione](../../../README.md#exercise) oppure continua con le
+[procedure consigliate.](../../../../08-BestPractices/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Disclaimer**:
+Questo documento è stato tradotto utilizzando il servizio di traduzione AI [Co-op Translator](https://github.com/Azure/co-op-translator). Sebbene ci impegniamo per garantire la precisione, si prega di notare che le traduzioni automatizzate possono contenere errori o imprecisioni. Il documento originale nella sua lingua nativa deve essere considerato la fonte autorevole. Per informazioni critiche, si raccomanda una traduzione professionale effettuata da un essere umano. Non siamo responsabili per eventuali malintesi o interpretazioni errate derivanti dall’uso di questa traduzione.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

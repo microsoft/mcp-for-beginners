@@ -1,10 +1,18 @@
-# Bir istemci oluşturma
+# İstemci oluşturma
 
-İstemciler, kaynaklar, araçlar ve istemler talep etmek için doğrudan bir MCP Sunucusuyla iletişim kuran özel uygulamalar veya betiklerdir. Sunucu ile etkileşim için grafiksel arayüz sağlayan denetleyici aracını kullanmaktan farklı olarak, kendi istemcinizi yazmak programlı ve otomatik etkileşimlere olanak tanır. Bu, geliştiricilerin MCP yeteneklerini kendi iş akışlarına entegre etmelerine, görevleri otomatikleştirmelerine ve belirli ihtiyaçlara yönelik özel çözümler inşa etmelerine olanak sağlar.
+Bu ders şu sürümü temel alır: [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Seviye:** Başlangıç. **Tahmini süre:** Kurulum hariç 45–90 dakika.
+**Ön koşul:** [İlk sunucunuz](../01-first-server/README.md).
+
+**İzlenecek yol:** [Önceki: İlk sunucu](../01-first-server/README.md) |
+[Sonraki: LLM kullanan istemci](../03-llm-client/README.md).
+
+İstemciler, kaynakları, araçları ve istemleri talep etmek için doğrudan bir MCP Sunucusuyla iletişim kuran özel uygulamalar veya betiklerdir. Sunucuyla etkileşim kurmak için grafik bir arayüz sağlayan denetleyici aracını kullanmanın aksine, kendi istemcinizi yazmak programlı ve otomatik etkileşimler kurmanıza olanak tanır. Böylece geliştiriciler MCP özelliklerini kendi iş akışlarına entegre edebilir, görevleri otomatikleştirebilir ve belirli ihtiyaçlara göre uyarlanmış özel çözümler oluşturabilir.
 
 ## Genel Bakış
 
-Bu ders, Model Context Protocol (MCP) ekosisteminde istemciler kavramını tanıtır. Kendi istemcinizi nasıl yazacağınızı ve bunu bir MCP Sunucusuna nasıl bağlayacağınızı öğreneceksiniz.
+Bu derste Model Context Protocol içindeki istemci kavramı tanıtılır (MCP) ekosistemi. Kendi istemcinizi nasıl yazacağınızı ve bir MCP Sunucusuna nasıl bağlayacağınızı öğreneceksiniz.
 
 ## Öğrenme Hedefleri
 
@@ -12,130 +20,170 @@ Bu dersin sonunda şunları yapabileceksiniz:
 
 - Bir istemcinin neler yapabileceğini anlamak.
 - Kendi istemcinizi yazmak.
-- İstemciyi bir MCP sunucusuna bağlayıp test etmek, böylece sunucunun beklendiği gibi çalıştığını doğrulamak.
+- İstemcinin beklendiği gibi çalıştığından emin olmak için onu bir MCP sunucusuna bağlayıp test etmek.
 
-## Bir istemci yazarken neler yapılır?
+## İstemci yazmak için neler gerekir?
 
-Bir istemci yazabilmek için aşağıdakileri yapmanız gerekir:
+Bir istemci yazmak için şunları yapmanız gerekir:
 
-- **Doğru kütüphaneleri içe aktarın**. Öncekiyle aynı kütüphaneyi kullanacaksınız, sadece farklı yapılar olacak.
-- **Bir istemci örneği oluşturun**. Bu, bir istemci örneği yaratmayı ve seçilen taşıma yöntemi ile bağlanmayı içerecek.
-- **Hangi kaynakların listeleneceğine karar verin**. MCP sunucunuz kaynaklar, araçlar ve istemler içerir, hangilerini listeleyeceğinize karar vermelisiniz.
-- **İstemciyi bir ana uygulamaya entegre edin**. Sunucunun yeteneklerini öğrendikten sonra, eğer bir kullanıcı istem veya başka bir komut yazarsa karşılık gelen sunucu özelliğinin çağrılması için bunu ana uygulamanıza entegre etmelisiniz.
+- **Doğru kitaplıkları içe aktarın**. Öncekiyle aynı kitaplığı, ancak farklı yapıları kullanacaksınız.
+- **Bir istemci örneği oluşturun**. Bunun için bir istemci örneği oluşturmanız ve seçilen taşıma yöntemine bağlamanız gerekir.
+- **Hangi kaynakların listeleneceğine karar verin**. MCP sunucunuz kaynaklar, araçlar ve istemlerle birlikte gelir; hangilerini listeleyeceğinize karar vermeniz gerekir.
+- **İstemciyi bir ana uygulamaya entegre edin**. Sunucunun özelliklerini öğrendikten sonra istemciyi ana uygulamanıza entegre etmeniz gerekir. Böylece kullanıcı bir istem veya başka bir komut girdiğinde ilgili sunucu özelliği çağrılır.
 
-Şimdi genel olarak ne yapacağımızı anladığımıza göre, hemen ardından bir örneğe bakalım.
+Şimdi neler yapacağımızı genel hatlarıyla anladığımıza göre, bir sonraki örneğe bakalım.
 
-### Bir örnek istemci
+### İlk hangi istek gönderilir?
 
-Bu örnek istemciye bir göz atalım:
+İçinde `2026-07-28` yoktur `initialize` el sıkışma ve yapılması zorunlu bir ilk çağrı.
+Her istek, protokol sürümünü ve istemci özelliklerini `_meta`,
+içerir; dolayısıyla aşağıdaki isteklerin ikisi de ilk istek olabilir:
+
+| İlk istek | İstemci bunu seçtiğinde | Sunucunun döndürdüğü |
+| --- | --- | --- |
+| `server/discover` | Başka bir şey yapmadan önce desteklenen sürümleri ve sunucu özelliklerini öğrenmek ister. | `supportedVersions`, özellikler ve sunucu bilgileri. |
+| `tools/list` (veya başka herhangi bir normal istek) | İstediği sürümü zaten biliyordur. | Normal sonuç veya `-32022` sürüm yanlışsa desteklenen sürümlerin listesi. |
+
+Sunucular şunu uygulamak ZORUNDADIR: `server/discover`; istemciler bunu çağırabilir. Aşağıdaki örneklerin birkaçı önce keşif yapar; bu, söz konusu istemcilerin tercihidir, bir
+kuralı değildir. Gerçek bir sunucuda diğer sıralamanın da işe yaradığını
+protokol kuralı değil. Şu `first-request-without-discovery` adımı
+[3.17 kablolu iletişim dökümünde](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json) gösterir.
+Bu adım, diğer sıralamanın gerçek bir sunucuda da çalıştığını kanıtlar.
+
+Yerel kod ve işlem izinleriyle isteğe bağlı alıştırma yapmak için şu
+[Python stdio kod arama alıştırmasını](./solution/python/code-lookup/README.md).
+deneyin. Geçici bir depo kullanır ve model ya da bulut hesabı gerektirmez.
+
+### Örnek bir istemci
+
+Bu örnek istemciye göz atalım:
 
 ### TypeScript
 
+Bu eksiksiz istemci şuradan çalıştırılır: `solution/typescript` sonra `npm ci` ve `npm run build`:
+
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
 const transport = new StdioClientTransport({
   command: "node",
-  args: ["server.js"]
+  args: ["./build/index.js"]
 });
 
 const client = new Client(
   {
     name: "example-client",
     version: "1.0.0"
-  }
+  },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } }
 );
 
 await client.connect(transport);
 
-// İstekleri listele
+// List prompts
 const prompts = await client.listPrompts();
 
-// Bir isteği al
+// Get a prompt
 const prompt = await client.getPrompt({
-  name: "example-prompt",
+  name: "review-code",
   arguments: {
-    arg1: "value"
+    code: "console.log(\"hello\");"
   }
 });
 
-// Kaynakları listele
+console.log("Prompt: ", prompt.messages[0].content);
+
+// List resources
 const resources = await client.listResources();
+for(let resource in resources.resources) {
+  console.log("Resource: ", resource);
+}
 
-// Bir kaynağı oku
+// List resource templates
+const templates = await client.listResourceTemplates();
+for(let template of templates.resourceTemplates) {
+  console.log("Resource template: ", template.name);
+}
+
+// Read a resource
 const resource = await client.readResource({
-  uri: "file:///example.txt"
+  uri: "greeting://hello"
 });
+const content = resource.contents[0];
+console.log("Resource: ", "text" in content ? content.text : content.blob);
 
-// Bir aracı çağır
+// Call a tool
 const result = await client.callTool({
-  name: "example-tool",
+  name: "add",
   arguments: {
-    arg1: "value"
+    a: 1,
+    b: 8
   }
 });
+
+console.log("Tool result: ", result);
+
+await client.close();
 ```
 
-Yukarıdaki kodda:
+Depoya eklenmiş istemcinin `for...in` döngüsü, kaynak adlarını değil kaynak dizinlerini yazdırır. Sunucu somut kaynak listelemezse kaynak dizini yazdırmaz; şablonlar ayrı listelenir.
+Sunucu somut kaynak listelemediğinde kaynak dizinlerini yazdırmaz; şablonlar ayrı listelenir.
+Şablonlar ayrı listelenir.
 
-- Kütüphaneler içe aktarıldı
-- Bir istemci örneği oluşturuldu ve stdio ile taşıma için bağlandı.
-- İstemler, kaynaklar ve araçlar listelendi ve hepsi çağrıldı.
+## Alıştırma: İstemci yazma
 
-İşte karşınızda MCP Sunucusu ile konuşabilen bir istemci.
+Yukarıda belirttiğimiz gibi, kodu adım adım açıklayalım; isterseniz siz de yazıp deneyin.
+Bir dil seçin. Aşağıdaki kod parçacıkları birbirinin üzerine eklenir. Python için
+listeleme ve çağırma kod parçacıklarını, bağlı `async with`
+bloğunun içine, çıkış yapmadan önce yerleştirin. Bağlantılı çözümler eksiksiz dosyalar sunar.
 
-Bir sonraki alıştırma bölümünde her kod parçasını ayrıntılarıyla inceleyip neyin ne olduğunu açıklayalım.
+### -1- Kitaplıkları içe aktarma
 
-## Alıştırma: Bir istemci yazma
-
-Yukarıda da belirtildiği gibi, kodu açıklarken zaman ayıralım ve isterseniz birlikte kod da yazabilirsiniz.
-
-### -1- Kütüphaneleri içe aktarma
-
-Gereken kütüphaneleri içe aktaralım, bir istemciye ve seçtiğimiz taşıma protokolü olan stdio’ya referans ihtiyacımız olacak. Stdio, yerel makinenizde çalıştırılmak üzere tasarlanmış bir protokoldür. Gelecek bölümlerde göstereceğimiz SSE ise başka bir taşıma protokolüdür, ancak şimdilik stdio ile devam edelim.
+İstemci ve taşıma kitaplıklarını içe aktarın. **stdio**, kullanıldığında istemci bir
+yerel sunucu başlatır ve standart girdi-çıktısı üzerinden ileti alışverişinde bulunur.
+Ayrı olarak barındırılan bir sunucu için bkz.
+[Streamable HTTP](../06-http-streaming/README.md). Eski HTTP+SSE
+taşıma yöntemi kullanımdan kaldırılmıştır; yeni uygulamalarda kullanmayın.
 
 #### TypeScript
 
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 ```
 
 #### Python
 
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp import Client, StdioServerParameters
 ```
 
 #### .NET
 
 ```csharp
-using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 ```
 
 #### Java
 
-Java için, önceki alıştırmadaki MCP sunucusuna bağlanan bir istemci oluşturacaksınız. [Getting Started with MCP Server](../../../../03-GettingStarted/01-first-server/solution/java) içindeki aynı Java Spring Boot proje yapısını kullanarak, `src/main/java/com/microsoft/mcp/sample/client/` klasöründe `SDKClient` adında yeni bir Java sınıfı oluşturup aşağıdaki importları ekleyin:
+Java için, önceki alıştırmadaki MCP sunucusuna bağlanan bir istemci oluşturacaksınız. Şu kaynaktaki aynı Java Spring Boot proje yapısını kullanarak: [MCP Sunucusuyla Başlarken](../../../../03-GettingStarted/01-first-server/solution/java), adlı yeni bir Java sınıfı oluşturun: `SDKClient` ve aşağıdaki içe aktarmaları `src/main/java/com/microsoft/mcp/sample/client/` klasörüne ekleyin:
 
 ```java
 import java.util.Map;
-import org.springframework.web.reactive.function.client.WebClient;
-import io.modelcontextprotocol.client.McpClient;
-import io.modelcontextprotocol.client.transport.WebFluxSseClientTransport;
-import io.modelcontextprotocol.spec.McpClientTransport;
-import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
-import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
-import io.modelcontextprotocol.spec.McpSchema.ListToolsResult;
+import io.modelcontextprotocol.modern.client.McpClient;
+import io.modelcontextprotocol.modern.client.transport.HttpClientMcpTransport;
+import io.modelcontextprotocol.modern.client.transport.McpClientTransport;
+import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
+import io.modelcontextprotocol.modern.McpSchema.ListToolsResult;
 ```
 
 #### Rust
 
-`Cargo.toml` dosyanıza aşağıdaki bağımlılıkları eklemeniz gerekecek.
+Aşağıdaki bağımlılıkları `Cargo.toml` dosyanıza eklemeniz gerekir.
 
 ```toml
 [package]
@@ -144,117 +192,84 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-rmcp = { version = "0.5.0", features = ["client", "transport-child-process"] }
+rmcp = { version = "3.12.1", features = ["client", "transport-child-process"] }
 serde_json = "1.0.141"
 tokio = { version = "1.46.1", features = ["rt-multi-thread"] }
 ```
 
-Bundan sonra, istemci kodunuzda gerekli kütüphaneleri içe aktarabilirsiniz.
+Ardından istemci kodunuzda gerekli kitaplıkları içe aktarabilirsiniz.
 
 ```rust
 use rmcp::{
     RmcpError,
-    model::CallToolRequestParam,
-    service::ServiceExt,
+    model::{CallToolRequestParams, ClientConfig, ProtocolVersion},
+    service::{ClientLifecycleMode, ClientServiceExt},
     transport::{ConfigureCommandExt, TokioChildProcess},
 };
 use tokio::process::Command;
 ```
 
-Şimdi örneklemeye geçelim.
+Şimdi örnek oluşturmaya geçelim.
 
-### -2- İstemci ve taşıma örneklemek
+### -2- İstemci ve taşıma örneği oluşturma
 
-Taşımanın ve istemcimizin birer örneğini oluşturmamız gerekir:
+Taşıma yöntemi ve istemcimiz için birer örnek oluşturmamız gerekiyor:
 
 #### TypeScript
+
+Sürümü açıkça sabitleyin. `connect()` şunu gerçekleştirir: `server/discover`sürüm pazarlığı; bu sürümü sunmayan bir sunucu sessizce daha eski bir sürüme geçmek yerine hata verir.
 
 ```typescript
 const transport = new StdioClientTransport({
   command: "node",
-  args: ["server.js"]
+  args: ["./build/index.js"]
 });
 
 const client = new Client(
   {
     name: "example-client",
     version: "1.0.0"
-  }
+  },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } }
 );
 
 await client.connect(transport);
 ```
 
-Yukarıdaki kodda:
-
-- Stdio taşıma örneği oluşturuldu. Komut ve argümanlarıyla sunucunun nasıl bulunup başlatılacağını belirtiyor; çünkü istemciyi oluştururken bunu yapmamız gerekiyor.
-
-    ```typescript
-    const transport = new StdioClientTransport({
-        command: "node",
-        args: ["server.js"]
-    });
-    ```
-
-- Bir isim ve sürüm vererek istemci örnekledi.
-
-    ```typescript
-    const client = new Client(
-    {
-        name: "example-client",
-        version: "1.0.0"
-    });
-    ```
-
-- İstemci seçilen taşıma ile bağlandı.
-
-    ```typescript
-    await client.connect(transport);
-    ```
-
 #### Python
 
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp.types import DiscoverResult
+import asyncio
+from pathlib import Path
+import sys
+from mcp import Client, StdioServerParameters
 
-# Stdio bağlantısı için sunucu parametreleri oluştur
-server_params = StdioServerParameters(
-    command="mcp",  # Çalıştırılabilir dosya
-    args=["run", "server.py"],  # İsteğe bağlı komut satırı argümanları
-    env=None,  # İsteğe bağlı ortam değişkenleri
-)
-
-async def run():
-    async with stdio_client(server_params) as (read, write):
-        async with ClientSession(
-            read, write
-        ) as session:
-            # Bağlantıyı başlat
-            await session.initialize()
-
-          
+async def main() -> None:
+    parameters = StdioServerParameters(
+        command=sys.executable, args=[str(Path(__file__).with_name("server.py"))],
+    )
+    async with Client(parameters, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        print(discovery.supported_versions)
 
 if __name__ == "__main__":
-    import asyncio
-
-    asyncio.run(run())
+    asyncio.run(main())
 ```
 
-Yukarıdaki kodda:
-
-- Gerekli kütüphaneler içe aktarıldı
-- Sunucuyu çalıştırmak için kullanılacak parametreler nesnesi oluşturuldu, böylece istemcimizle bağlanabiliriz.
-- `stdio_client` çağıran ve istemci oturumu başlatan bir `run` metodu tanımlandı.
-- `asyncio.run`'a `run` metodu sağlayan giriş noktası oluşturuldu.
+Bu örnekte, `StdioServerParameters` sunucu sürecini belirtir.
+`main` istemciyi bağlar, bir keşif isteği gönderir, yanıtı doğrular
+ve sunucunun bildirdiği özellikleri benimser. Giriş noktası şunu çalıştırır: `main`
+ile `asyncio.run`.
 
 #### .NET
 
-```dotnet
-using Microsoft.Extensions.AI;
+```csharp
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -262,24 +277,30 @@ builder.Configuration
     .AddEnvironmentVariables()
     .AddUserSecrets<Program>();
 
-
-
 var clientTransport = new StdioClientTransport(new()
 {
     Name = "Demo Server",
-    Command = "dotnet",
-    Arguments = ["run", "--project", "path/to/file.csproj"],
+    Command = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet",
+    Arguments = [Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
+        "../../../../server/bin/Debug/net10.0/server.dll"))],
+    InheritEnvironmentVariables = false,
+    EnvironmentVariables = new Dictionary<string, string?>
+    {
+        ["DOTNET_ROOT"] = Environment.GetEnvironmentVariable("DOTNET_ROOT")
+    },
 });
 
-await using var mcpClient = await McpClient.CreateAsync(clientTransport);
+await using var mcpClient = await McpClient.CreateAsync(clientTransport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 ```
 
-Yukarıdaki kodda:
+Önceki kodda şunları yaptık:
 
-- Gerekli kütüphaneler içe aktarıldı.
-- Bir stdio taşıma ve `mcpClient` isminde bir istemci oluşturuldu. Bu, MCP Sunucusu üzerindeki özellikleri listelemek ve çağırmak için kullanılacak.
+- Gerekli kitaplıkları içe aktardık.
+- Bir stdio taşıma yöntemi oluşturduk ve bir istemci `mcpClient`oluşturduk. MCP Sunucusundaki özellikleri listelemek ve çağırmak için ikincisini kullanacağız.
 
-Dikkat edin, "Arguments" kısmında ya *.csproj* dosyasını ya da yürütülebilir dosyayı gösterebilirsiniz.
+Bağımsız değişken, derlenmiş bir sunucu DLL dosyasını belirtir. Bu istemciyi çalıştırmadan önce kardeş
+[sunucu projesini](./solution/server/README.md) derleyin.
 
 #### Java
 
@@ -287,7 +308,7 @@ Dikkat edin, "Arguments" kısmında ya *.csproj* dosyasını ya da yürütülebi
 public class SDKClient {
     
     public static void main(String[] args) {
-        var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl("http://localhost:8080"));
+        var transport = HttpClientMcpTransport.builder("http://127.0.0.1:8080/mcp").build();
         new SDKClient(transport).run();
     }
     
@@ -299,46 +320,48 @@ public class SDKClient {
 
     public void run() {
         var client = McpClient.sync(this.transport).build();
-        client.initialize();
+        System.out.println("Server = " + client.discover());
         
-        // İstemci mantığınız buraya gider
+        // Your client logic goes here
     }
 }
 ```
 
-Yukarıdaki kodda:
+Önceki kodda şunları yaptık:
 
-- MCP sunucumuzun çalışacağı `http://localhost:8080` adresine işaret eden SSE taşıma kuran ana metodu oluşturdu.
-- Taşıma nesnesini parametre alan bir istemci sınıfı kurdu.
-- `run` metodunda taşıma ile senkron MCP istemcisi oluşturup bağlantıyı başlattı.
-- Java Spring Boot MCP sunucuları ile HTTP tabanlı iletişim için uygun SSE (Sunucu Gönderimli Olaylar) taşıma kullanıldı.
+- Streamable HTTP taşıma yöntemini kurup şuraya yönlendiren bir main yöntemi oluşturduk: `http://localhost:8080`; sunucunun varsayılan MCP uç noktasıyla iletişim kurar. `/mcp`.
+- Taşıma yöntemini kurucu parametresi olarak alan bir istemci sınıfı oluşturduk.
+- Resmî SDK'nın `io.modelcontextprotocol.modern` paketinden eşzamanlı bir istemci oluşturup keşif yaptık. `2026-07-28`.
+- Şunu kullanın: `HttpClientMcpTransport` Eski başlatma veya protokol oturumları olmadan, her istek için Streamable HTTP kullanmak üzere.
 
 #### Rust
 
-Bu Rust istemcisi, sunucunun aynı dizindeki "calculator-server" adlı kardeş proje olduğunu varsayar. Aşağıdaki kod sunucuyu başlatıp ona bağlanacaktır.
+Depoya eklenmiş Rust istemcisi sunucuyu şuradan başlatır: `03-GettingStarted/01-first-server/solution/rust`. Yalnızca `2026-07-28` sürümünü tercih ederek keşif yapar.
 
 ```rust
-async fn main() -> Result<(), RmcpError> {
-    // Sunucunun aynı dizinde "calculator-server" adında bir kardeş proje olduğunu varsay
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let server_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .expect("failed to locate workspace root")
-        .join("calculator-server");
+        .join("../../../01-first-server/solution/rust");
 
-    let client = ()
-        .serve(
+    let client = ClientConfig::default()
+        .with_protocol_version(ProtocolVersion::V_2026_07_28)
+        .serve_with_lifecycle(
             TokioChildProcess::new(Command::new("cargo").configure(|cmd| {
-                cmd.arg("run").current_dir(server_dir);
+                cmd.args(["run", "--quiet", "--locked"])
+                    .current_dir(server_dir);
             }))
             .map_err(RmcpError::transport_creation::<TokioChildProcess>)?,
+            ClientLifecycleMode::Discover {
+                preferred_versions: vec![ProtocolVersion::V_2026_07_28],
+            },
         )
         .await?;
 
-    // TODO: Başlat
+    // Discovery has completed; later requests carry their own protocol context.
 
-    // TODO: Araçları listele
+    // TODO: List tools
 
-    // TODO: {"a": 3, "b": 2} argümanları ile add aracını çağır
+    // TODO: Call add tool with arguments = {"a": 3, "b": 2}
 
     client.cancel().await?;
     Ok(())
@@ -347,189 +370,111 @@ async fn main() -> Result<(), RmcpError> {
 
 ### -3- Sunucu özelliklerini listeleme
 
-Artık program çalıştırıldığında bağlanabilecek bir istemcimiz var. Ancak, özelliklerini listelemiyor; şimdi bunu yapalım:
+Artık program çalıştırıldığında bağlanabilecek bir istemcimiz var. Ancak henüz özelliklerini listelemiyor; şimdi bunu yapalım:
 
 #### TypeScript
 
+Sunucunun bildirdiği özellikleri inceleyin:
+
 ```typescript
-// Promtları listele
-const prompts = await client.listPrompts();
-
-// Kaynakları listele
-const resources = await client.listResources();
-
-// araçları listele
 const tools = await client.listTools();
+const resources = await client.listResources();
+const templates = await client.listResourceTemplates();
+const prompts = await client.listPrompts();
 ```
 
 #### Python
 
 ```python
-# Mevcut kaynakları listele
-resources = await session.list_resources()
-print("LISTING RESOURCES")
-for resource in resources:
-    print("Resource: ", resource)
-
-# Mevcut araçları listele
-tools = await session.list_tools()
-print("LISTING TOOLS")
-for tool in tools.tools:
-    print("Tool: ", tool.name)
+# Inside the connected Client block:
+resources = await client.list_resources()
+print([str(resource.uri) for resource in resources.resources])
+tools = await client.list_tools()
+print([tool.name for tool in tools.tools])
+templates = await client.list_resource_templates()
+print([template.uri_template for template in templates.resource_templates])
 ```
 
-Burada mevcut kaynaklar `list_resources()` ve araçlar `list_tools` listelenir ve ekrana yazdırılır.
+Burada kullanılabilir kaynakları, `list_resources()` araçları `list_tools` listeliyor ve ekrana yazdırıyoruz.
 
 #### .NET
 
-```dotnet
-foreach (var tool in await client.ListToolsAsync())
+```csharp
+Console.WriteLine("Listing tools");
+var tools = await mcpClient.ListToolsAsync();
+foreach (var tool in tools)
 {
-    Console.WriteLine($"{tool.Name} ({tool.Description})");
+    Console.WriteLine($"Connected to server with tools: {tool.Name}");
 }
 ```
 
-Yukarıda, sunucudaki araçların nasıl listeleneceğine dair bir örnek var. Her araç için adını yazdırıyoruz.
+Yukarıda sunucudaki araçları listelemeye dair bir örnek bulunuyor. Her araç için adını yazdırıyoruz.
 
 #### Java
 
 ```java
-// Araçları listeleyin ve gösterin
-ListToolsResult toolsList = client.listTools();
+// List and demonstrate tools
+ListToolsResult toolsList = client.tools().list();
 System.out.println("Available Tools = " + toolsList);
-
-// Bağlantıyı doğrulamak için sunucuya ping atabilirsiniz
-client.ping();
 ```
 
-Yukarıdaki kodda:
+Önceki kodda şunları yaptık:
 
-- MCP sunucusundan tüm mevcut araçları almak için `listTools()` çağrıldı.
-- Bağlantının çalıştığını doğrulamak için `ping()` kullanıldı.
-- `ListToolsResult`, araçların adları, açıklamaları ve giriş şemaları dahil tüm bilgileri içerir.
+- Şunu çağırdık: `client.tools().list()` sunucudaki araçları almak için.
+- Şunu aldık: `ListToolsResult` tüm araçlarla ilgili bilgileri içeren bir nesne: adları, açıklamaları ve girdi şemaları.
 
-Harika, şimdi tüm özellikleri aldık. Peki, bunları ne zaman kullanacağız? Bu istemci oldukça basit, yani özellikleri kullanmak istediğimizde açıkça çağırmamız gerekiyor. Sonraki bölümde kendi büyük dil modeline (LLM) erişimi olan daha gelişmiş bir istemci oluşturacağız. Şimdilik, sunucudaki özelliklerin nasıl çağrılacağını görelim:
+Protokol artık şunu tanımlamıyor: `ping`. Sürüm desteğini veya özellikleri kontrol etmeniz gerektiğinde şunu çağırın: `server/discover`.
+
+Harika, artık tüm özellikleri aldık. Peki, bunları ne zaman kullanacağız? Bu istemci oldukça basit; yani özellikleri istediğimizde açıkça çağırmamız gerekiyor. Bir sonraki bölümde, kendi büyük dil modeline, yani LLM'ye erişimi olan daha gelişmiş bir istemci oluşturacağız. Şimdilik sunucudaki özellikleri nasıl çağırabileceğimize bakalım:
 
 #### Rust
 
-Main fonksiyonunda, istemciyi başlattıktan sonra sunucuyu başlatabilir ve bazı özelliklerini listeleyebilirsiniz.
+işlevinde, istemciyi bağladıktan sonra sunucu bilgilerini okuyun ve bazı özelliklerini listeleyin. `main` el sıkışma yoktur; her istek kendi protokol üst verilerini taşır. `initialize` Her istek kendi protokol üst verilerini taşır.
 
 ```rust
-// Başlat
 let server_info = client.peer_info();
 println!("Server info: {:?}", server_info);
 
-// Araçları listele
+// List tools
 let tools = client.list_tools(Default::default()).await?;
 println!("Available tools: {:?}", tools);
 ```
 
 ### -4- Özellikleri çağırma
 
-Özellikleri çağırmak için doğru argümanları ve bazen çağırmak istediğimiz şeyin adını belirtmemiz gerekir.
+Özellikleri çağırmak için doğru bağımsız değişkenleri ve bazı durumlarda çağırmak istediğimiz özelliğin adını belirtmemiz gerekir.
 
 #### TypeScript
 
+Karşılamayı okuyun, inceleme istemini alın ve toplama işlemini çağırın:
+
 ```typescript
-
-// Bir kaynağı oku
-const resource = await client.readResource({
-  uri: "file:///example.txt"
-});
-
-// Bir arac çağır
-const result = await client.callTool({
-  name: "example-tool",
-  arguments: {
-    arg1: "value"
-  }
-});
-
-// istemi çağır
-const promptResult = await client.getPrompt({
-    name: "review-code",
-    arguments: {
-        code: "console.log(\"Hello world\")"
-    }
-})
+const resource = await client.readResource({ uri: "greeting://Ada" });
+const prompt = await client.getPrompt({ name: "review-code", arguments: { code: "const x = 1;" } });
+const result = await client.callTool({ name: "add", arguments: { a: 1, b: 8 } });
+console.log(resource.contents, prompt.messages, result.content);
+await client.close();
 ```
-
-Yukarıdaki kodda:
-
-- Bir kaynağı okuduk; `readResource()`'ı `uri`yi belirterek çağırdık. Sunucu tarafında muhtemelen şöyle görünür:
-
-    ```typescript
-    server.resource(
-        "readFile",
-        new ResourceTemplate("file://{name}", { list: undefined }),
-        async (uri, { name }) => ({
-          contents: [{
-            uri: uri.href,
-            text: `Hello, ${name}!`
-          }]
-        })
-    );
-    ```
-
-    `uri` değerimiz `file://example.txt`, sunucuda `file://{name}` ile eşleşir. `example.txt`, `name` olarak eşlenir.
-
-- Bir aracı çağırdık, ismini ve argümanlarını şu şekilde belirterek:
-
-    ```typescript
-    const result = await client.callTool({
-        name: "example-tool",
-        arguments: {
-            arg1: "value"
-        }
-    });
-    ```
-
-- Bir istem almak için, `getPrompt()`'u `name` ve `arguments` ile çağırdık. Sunucu kodu şöyle görünüyor:
-
-    ```typescript
-    server.prompt(
-        "review-code",
-        { code: z.string() },
-        ({ code }) => ({
-            messages: [{
-            role: "user",
-            content: {
-                type: "text",
-                text: `Please review this code:\n\n${code}`
-            }
-            }]
-        })
-    );
-    ```
-
-    Böylece istemci kodunuz sunucuda tanımlanana uygun olur:
-
-    ```typescript
-    const promptResult = await client.getPrompt({
-        name: "review-code",
-        arguments: {
-            code: "console.log(\"Hello world\")"
-        }
-    })
-    ```
 
 #### Python
 
 ```python
-# Bir kaynağı oku
-print("READING RESOURCE")
-content, mime_type = await session.read_resource("greeting://hello")
+from mcp.types import TextResourceContents
 
-# Bir araç çağır
-print("CALL TOOL")
-result = await session.call_tool("add", arguments={"a": 1, "b": 7})
-print(result.content)
+resource = await client.read_resource("greeting://World")
+for content in resource.contents:
+    if isinstance(content, TextResourceContents):
+        print(content.text)
+result = await client.call_tool("add", {"a": 1, "b": 7})
+if result.is_error:
+    raise RuntimeError(str(result.content))
+print(result.structured_content)
 ```
 
-Yukarıdaki kodda:
+Önceki kodda şunları yaptık:
 
-- `greeting` adındaki kaynağı `read_resource` ile çağırdık.
-- `add` adındaki aracı `call_tool` ile çağırdık.
+- Şu adlı bir kaynağı çağırdık: `greeting` kullanarak `read_resource`.
+- Şu adlı bir aracı çağırdık: `add` kullanarak `call_tool`.
 
 #### .NET
 
@@ -537,79 +482,84 @@ Yukarıdaki kodda:
 
   ```csharp
   var result = await mcpClient.CallToolAsync(
-      "Add",
+      "add",
       new Dictionary<string, object?>() { ["a"] = 1, ["b"] = 3  },
       cancellationToken:CancellationToken.None);
   ```
 
-1. Sonucu yazdırmak için işte biraz kod:
+1. Sonucu yazdırmak için aşağıdaki kodu kullanarak işleyebilirsiniz:
 
   ```csharp
-  Console.WriteLine(result.Content.First(c => c.Type == "text").Text);
-  // Sum 4
+  Console.WriteLine("Result: " + ((TextContentBlock)result.Content[0]).Text);
+  // Result: Sum 4
   ```
 
 #### Java
 
 ```java
-// Çeşitli hesap makinesi araçlarını çağırın
-CallToolResult resultAdd = client.callTool(new CallToolRequest("add", Map.of("a", 5.0, "b", 3.0)));
+// Call various calculator tools
+CallToolResult resultAdd = client.tool("add").arguments(Map.of("a", 5.0, "b", 3.0)).call();
 System.out.println("Add Result = " + resultAdd);
 
-CallToolResult resultSubtract = client.callTool(new CallToolRequest("subtract", Map.of("a", 10.0, "b", 4.0)));
+CallToolResult resultSubtract = client.tool("subtract").arguments(Map.of("a", 10.0, "b", 4.0)).call();
 System.out.println("Subtract Result = " + resultSubtract);
 
-CallToolResult resultMultiply = client.callTool(new CallToolRequest("multiply", Map.of("a", 6.0, "b", 7.0)));
+CallToolResult resultMultiply = client.tool("multiply").arguments(Map.of("a", 6.0, "b", 7.0)).call();
 System.out.println("Multiply Result = " + resultMultiply);
 
-CallToolResult resultDivide = client.callTool(new CallToolRequest("divide", Map.of("a", 20.0, "b", 4.0)));
+CallToolResult resultDivide = client.tool("divide").arguments(Map.of("a", 20.0, "b", 4.0)).call();
 System.out.println("Divide Result = " + resultDivide);
 
-CallToolResult resultHelp = client.callTool(new CallToolRequest("help", Map.of()));
+CallToolResult resultHelp = client.tool("help").arguments(Map.of()).call();
 System.out.println("Help = " + resultHelp);
 ```
 
-Yukarıdaki kodda:
+Önceki kodda şunları yaptık:
 
-- `callTool()` metodunu kullanarak `CallToolRequest` nesneleriyle birçok hesap makinesi aracını çağırdı.
-- Her çağrıda aracın adı ve o araç için gereken argümanların bir `Map`i verildi.
-- Sunucu araçları, matematiksel işlemler için "a", "b" gibi belirli parametre isimleri bekler.
-- Sonuçlar, sunucudan gelen yanıtı içeren `CallToolResult` nesneleri olarak döner.
+- Modern SDK'nın `client.tool(...).arguments(...).call()` oluşturucusunu kullanarak hesap makinesi araçlarını çağırdık.
+- Her araç çağrısı, araç adını ve o aracın gerektirdiği bağımsız değişkenlerden `Map` birini
+- belirtir. Sunucu araçları belirli parametre adları bekler ((matematik işlemlerinde "a", "b" gibi).).
+- Sonuçlar `CallToolResult` sunucudan gelen yanıtı içeren nesneler olarak döndürülür.
 
 #### Rust
 
 ```rust
-// add aracını şu argümanlarla çağır = {"a": 3, "b": 2}
+// Call add tool with arguments = {"a": 3, "b": 2}
 let a = 3;
 let b = 2;
 let tool_result = client
-    .call_tool(CallToolRequestParam {
-        name: "add".into(),
-        arguments: serde_json::json!({ "a": a, "b": b }).as_object().cloned(),
-    })
+    .call_tool(
+        CallToolRequestParams::new("add").with_arguments(
+            serde_json::json!({ "a": a, "b": b })
+                .as_object()
+                .cloned()
+                .unwrap_or_default(),
+        ),
+    )
     .await?;
 println!("Result of {:?} + {:?}: {:?}", a, b, tool_result);
 ```
 
 ### -5- İstemciyi çalıştırma
 
-İstemciyi çalıştırmak için terminalde aşağıdaki komutu yazın:
+İstemciyi çalıştırmak için terminale aşağıdaki komutu yazın:
 
 #### TypeScript
 
-*package.json* dosyanızdaki "scripts" bölümüne aşağıdaki girdiyi ekleyin:
-
-```json
-"client": "tsc && node build/client.js"
-```
+Şuradan `solution/typescript`, çalıştırın:
 
 ```sh
+npm ci
+npm run build
 npm run client
 ```
 
+İstemci, kardeş `build/index.js` sunucusunu başlatır; ayrı bir sunucu terminali gerekmez.
+
 #### Python
 
-İstemciyi aşağıdaki komutla çağırın:
+Şuradan `solution/python`, kurulum talimatlarını
+[izleyin](./solution/python/README.md)ve ardından çalıştırın:
 
 ```sh
 python client.py
@@ -617,34 +567,40 @@ python client.py
 
 #### .NET
 
+Kardeş [sunucu projesini](./solution/server/README.md)derleyin, ardından
+istemciyi şuradan çalıştırın: `solution/dotnet`:
+
 ```sh
 dotnet run
 ```
 
 #### Java
 
-Öncelikle MCP sunucunuzun `http://localhost:8080` adresinde çalıştığından emin olun. Ardından istemciyi çalıştırın:
+Önce MCP sunucunuzun şu adreste çalıştığından emin olun: `http://localhost:8080`. Ardından istemciyi çalıştırın:
 
 ```bash
-# Projenizi derleyin
+# Build you project
 ./mvnw clean compile
 
-# İstemciyi çalıştırın
+# Run the client
 ./mvnw exec:java -Dexec.mainClass="com.microsoft.mcp.sample.client.SDKClient"
 ```
 
-Alternatif olarak, çözüm klasöründeki `03-GettingStarted\02-client\solution\java` içindeki tamamlanmış istemci projesini çalıştırabilirsiniz:
+Alternatif olarak, çözüm klasöründe sağlanan eksiksiz istemci projesini çalıştırabilirsiniz. `03-GettingStarted\02-client\solution\java`:
 
 ```bash
-# Çözüm dizinine gidin
+# Navigate to the solution directory
 cd 03-GettingStarted/02-client/solution/java
 
-# JAR dosyasını derleyin ve çalıştırın
+# Build and run the JAR
 ./mvnw clean package
 java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
 #### Rust
+
+Şuradan `solution/rust`,
+[Rust kurulum kılavuzunu](./solution/rust/README.md)izleyin ve ardından çalıştırın:
 
 ```bash
 cargo fmt
@@ -653,35 +609,38 @@ cargo run
 
 ## Ödev
 
-Bu ödevde, öğrendiklerinizi kullanarak kendi istemcinizi oluşturacaksınız.
+Bu ödevde, istemci oluşturmayı öğrenirken edindiklerinizi kullanacak, ancak kendi istemcinizi oluşturacaksınız.
 
-Kullanmanız gereken bir sunucu var; istemci kodunuzla bu sunucuyu çağırmanız gerekiyor. Sunucuyu daha ilginç hale getirmek için ona daha fazla özellik ekleyip ekleyemeyeceğinize bakın.
+İstemci kodunuzla çağırabileceğiniz bir sunucu aşağıda verilmiştir. Daha ilginç hale getirmek için sunucuya yeni özellikler ekleyip ekleyemeyeceğinize bakın.
 
 ### TypeScript
 
+Ödev için mevcut sunucuyu kullanın. Başka bir araç ekleyin, ardından sabitlenmiş istemciyi bu aracı çağıracak şekilde genişletin:
+
 ```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 
-// Bir MCP sunucusu oluştur
+function createServer(): McpServer {
 const server = new McpServer({
   name: "Demo",
   version: "1.0.0"
 });
 
-// Bir ek araç ekle
-server.tool("add",
-  { a: z.number(), b: z.number() },
+// Add an addition tool
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-// Dinamik bir karşılama kaynağı ekle
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -690,43 +649,52 @@ server.resource(
   })
 );
 
-// stdin üzerinde mesaj almayı ve stdout üzerinde mesaj göndermeyi başlat
+server.registerPrompt(
+  "review-code",
+  { argsSchema: z.object({ code: z.string() }) },
+  ({ code }) => ({
+    messages: [{
+      role: "user",
+      content: {
+        type: "text",
+        text: `Please review this code:\n\n${code}`
+      }
+    }]
+  })
+);
 
-async function main() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-  console.error("MCPServer started on stdin/stdout");
+return server;
 }
 
-main().catch((error) => {
-  console.error("Fatal error: ", error);
-  process.exit(1);
-});
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
 ### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
-# Bir MCP sunucusu oluştur
-mcp = FastMCP("Demo")
+# Create an MCP server
+mcp = MCPServer("Demo")
 
 
-# Bir toplama aracı ekle
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
 
-# Dinamik bir karşılama kaynağı ekle
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 
+
+if __name__ == "__main__":
+    mcp.run()
 ```
 
 ### .NET
@@ -759,141 +727,104 @@ public static class CalculatorTool
 }
 ```
 
-Bu projeye bakarak [istemler ve kaynaklar nasıl eklenir](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/samples/EverythingServer/Program.cs) öğrenebilirsiniz.
+İstem eklemeye yönelik örnekler için resmî örneklere bakın: [istemler](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/EverythingServer.Core/Prompts) ve [kaynaklar](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/EverythingServer.Core/Resources).
 
-Ayrıca, bu bağlantı üzerinden [istemler ve kaynaklar nasıl çağrılır](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/src/ModelContextProtocol/Client/) bakabilirsiniz.
+Ayrıca, nasıl çağrılacağını öğrenmek için şu bağlantıya göz atın: [istemler ve kaynaklar](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/src/ModelContextProtocol.Core/Client).
 
 ### Rust
 
-[Önceki bölümde](../../../../03-GettingStarted/01-first-server), Rust ile basit bir MCP sunucusunun nasıl oluşturulacağını öğrendiniz. Devam edebilir veya daha fazla Rust temelli MCP sunucusu örnekleri için şu bağlantıya bakabilirsiniz: [MCP Server Examples](https://github.com/modelcontextprotocol/rust-sdk/tree/main/examples/servers)
+önceki bölümde [basit bir MCP sunucusunu Rust ile nasıl oluşturacağınızı öğrendiniz. Bunun üzerine eklemeler yapabilir veya Rust tabanlı daha fazla MCP sunucusu örneği için şu bağlantıya göz atabilirsiniz:](../../../../03-GettingStarted/01-first-server), [MCP Sunucusu Örnekleri](https://github.com/modelcontextprotocol/rust-sdk/tree/main/examples/servers)
 
 ## Çözüm
 
-**Çözüm klasörü** bu eğitimde ele alınan tüm kavramları gösteren tam, çalışmaya hazır istemci uygulamalarını içerir. Her çözüm, istemci ve sunucu kodunu ayrı, bağımsız projelerde düzenler.
+Diller için istemciler **çözüm klasöründe** bulunur. Bazıları bir
+yerel sunucu başlatırken Java istemcisi ayrı olarak çalıştırılan bir sunucuya bağlanır.
+Özellikler ve kurulum yöntemleri farklıdır; dilinize ait README dosyasındaki talimatları izleyin.
 
 ### 📁 Çözüm Yapısı
 
-Çözüm dizini programlama dillerine göre organize edilmiştir:
+Çözüm dizininde [bir dil seçin](./solution/README.md). Her çözümün kendi proje dosyaları ve kurulum kılavuzu vardır.
+dizini `solution/server` ek bir .NET sunucusu içerir.
+Ek bir .NET sunucusu içerir.
 
-```text
-solution/
-├── typescript/          # TypeScript client with npm/Node.js setup
-│   ├── package.json     # Dependencies and scripts
-│   ├── tsconfig.json    # TypeScript configuration
-│   └── src/             # Source code
-├── java/                # Java Spring Boot client project
-│   ├── pom.xml          # Maven configuration
-│   ├── src/             # Java source files
-│   └── mvnw             # Maven wrapper
-├── python/              # Python client implementation
-│   ├── client.py        # Main client code
-│   ├── server.py        # Compatible server
-│   └── README.md        # Python-specific instructions
-├── dotnet/              # .NET client project
-│   ├── dotnet.csproj    # Project configuration
-│   ├── Program.cs       # Main client code
-│   └── dotnet.sln       # Solution file
-├── rust/                # Rust client implementation
-|  ├── Cargo.lock        # Cargo lock file
-|  ├── Cargo.toml        # Project configuration and dependencies
-|  ├── src               # Source code
-|  │   └── main.rs       # Main client code
-└── server/              # Additional .NET server implementation
-    ├── Program.cs       # Server code
-    └── server.csproj    # Server project file
-```
+### 🚀 Her Çözümün İçeriği
 
-### 🚀 Her Çözüm Neler İçerir
-
-Her dil özel çözümünde:
-
-- **Eğitimdeki tüm özellikleri içeren tam istemci uygulaması**
-- **Doğru bağımlılıklar ve yapılandırmalarla çalışan proje yapısı**
-- **Kolay kurulum ve çalıştırma için build ve çalıştırma scriptleri**
-- **Dil özel yönergelerle ayrıntılı README dosyası**
-- **Hata yönetimi ve sonuç işleme örnekleri**
+Her dil için sunulan çözümde bir proje veya betik ile bir README bulunur; README
+kurulum ve çalıştırma talimatlarını içerir.
 
 ### 📖 Çözümleri Kullanma
 
-1. **Tercih ettiğiniz dil klasörüne gidin**:
+Bağımlılıkları yüklemek, derlemek ve çalıştırmak için seçtiğiniz dilin README dosyasındaki talimatları
+izleyin. **TypeScript örnek çıktısı** bir istem nesnesi ve bir karşılama mesajı içerir
+şablonunu, kaynak metnini ve bir araç sonucunu. Örneğin:
 
-   ```bash
-   cd solution/typescript/    # TypeScript için
-   cd solution/java/          # Java için
-   cd solution/python/        # Python için
-   cd solution/dotnet/        # .NET için
-   ```
+```text
+Prompt:  { type: 'text', text: 'Please review this code:\n\nconsole.log("hello");' }
+Resource template:  greeting
+Resource:  Hello, hello!
+Tool result:  { _meta: ..., content: [ { type: 'text', text: '9' } ] }
+```
 
-2. **Her klasördeki README talimatlarını izleyin**:
-   - Bağımlılıkların kurulumu
-   - Projenin derlenmesi
-   - İstemcinin çalıştırılması
+Eksiksiz belgeler ve adım adım yönergeler için bkz.: **[📖 Çözüm Belgeleri](./solution/README.md)**
 
-3. **Görmeniz gereken örnek çıktı**:
+## 🎯 Eksiksiz Örnekler
 
-   ```text
-   Prompt: Please review this code: console.log("hello");
-   Resource template: file
-   Tool result: { content: [ { type: 'text', text: '9' } ] }
-   ```
+Bağımsız bu örnekler farklı istemci işlemlerini gösterir. Hepsi
+aynı özellikleri uygulamaz veya aynı aktarım yöntemini kullanmaz.
 
-Tam belgeler ve adım adım talimatlar için bkz: **[📖 Çözüm Belgelendirmesi](./solution/README.md)**
-
-## 🎯 Tam Örnekler
-
-Bu eğitimde ele alınan tüm programlama dilleri için tam, çalışan istemci uygulamaları sağladık. Bu örnekler yukarıda açıklanan tüm işlevselliği gösterir ve referans uygulamalar veya kendi projeleriniz için başlangıç noktası olarak kullanılabilir.
-
-### Mevcut Tam Örnekler
+### Kullanılabilir Eksiksiz Örnekler
 
 | Dil | Dosya | Açıklama |
 |----------|------|-------------|
-| **Java** | [`client_example_java.java`](../../../../03-GettingStarted/02-client/client_example_java.java) | Kapsamlı hata yönetimiyle SSE taşıma kullanan tam Java istemcisi |
-| **C#** | [`client_example_csharp.cs`](../../../../03-GettingStarted/02-client/client_example_csharp.cs) | Otomatik sunucu başlatma ile stdio taşıma kullanan tam C# istemcisi |
-| **TypeScript** | [`client_example_typescript.ts`](../../../../03-GettingStarted/02-client/client_example_typescript.ts) | Tüm MCP protokolü desteğine sahip tam TypeScript istemcisi |
-| **Python** | [`client_example_python.py`](../../../../03-GettingStarted/02-client/client_example_python.py) | Async/await desenleri kullanan tam Python istemcisi |
-| **Rust** | [`client_example_rust.rs`](../../../../03-GettingStarted/02-client/client_example_rust.rs) | Tokio ile asenkron işlemleri yürüten tam Rust istemcisi |
+| **Java** | [`client_example_java.java`](../../../../03-GettingStarted/02-client/client_example_java.java) | Streamable HTTP kullanan Java istemcisi |
+| **C#** | [`client_example_csharp.cs`](../../../../03-GettingStarted/02-client/client_example_csharp.cs) | Eksiksiz bir C# stdio aktarımını ve otomatik sunucu başlatmayı kullanan istemcisi |
+| **TypeScript** | [`client_example_typescript.ts`](../../../../03-GettingStarted/02-client/client_example_typescript.ts) | Araçları, bir kaynağı ve bir istemi gösteren TypeScript istemcisi |
+| **Python** | [`client_example_python.py`](../../../../03-GettingStarted/02-client/client_example_python.py) | Kullanılabilir tüm araçları listelemek için sayfalama imleçlerini izleyen eşzamansız Python istemcisi |
+| **Rust** | [`solution/rust/README.md`](./solution/rust/README.md) | Eşzamansız işlemler için Tokio kullanan güncel Rust istemcisi |
 
-Her tam örnek şunları içerir:
+**Bunun yerini ne aldı?:** Yinelenen Rust listesi kaldırıldı; çünkü
+eski yaşam döngüsünü ve mevcut olmayan bir kardeş sunucu yolunu kullanıyordu. Çalıştırılabilir
+[Rust çözümünü](./solution/rust/README.md), modern keşif yöntemini seçen çözümü kullanın.
+Kaldırılan el sıkışma işlemi için [2026-07-28 değişiklik günlüğüne](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+bakın.
 
-- ✅ **Bağlantı kurulumu ve hata yönetimi**
-- ✅ **Sunucu keşfi** (araçlar, kaynaklar, istemler uygulanabiliyorsa)
-- ✅ **Hesap makinesi işlemleri** (toplama, çıkarma, çarpma, bölme, yardım)
-- ✅ **Sonuç işlemler ve biçimlendirilmiş çıktı**
-- ✅ **Kapsamlı hata yönetimi**
+### Eksiksiz Örneklerle Başlarken
 
-- ✅ **Adım adım yorumlarla temiz, belgelenmiş kod**
+1. **Tercih ettiğiniz dili seçin** yukarıdaki tablodan
+2. **Eksiksiz örnek dosyasını inceleyin** uygulamanın tamamını anlamak için
+3. **Örneği çalıştırın** şunu kullanarak [`complete_examples.md`](./complete_examples.md)
+   veya Rust çözüm kılavuzunu
+4. **Örneği değiştirip genişletin** kendi kullanım durumunuza göre
 
-### Tam Örneklerle Başlarken
+Bu örnekleri çalıştırma ve özelleştirme hakkında ayrıntılı belgeler için bkz.: **[📖 Eksiksiz Örnekler Belgeleri](./complete_examples.md)**
 
-1. Yukarıdaki tablodan **tercih ettiğiniz dili seçin**
-2. Tam uygulamayı anlamak için **tam örnek dosyasını inceleyin**
-3. [`complete_examples.md`](./complete_examples.md) içindeki talimatlara göre **örneği çalıştırın**
-4. Özel kullanım durumunuz için örneği **değiştirin ve genişletin**
+### 💡 Çözüm ve Eksiksiz Örnekler
 
-Bu örneklerin çalıştırılması ve özelleştirilmesi hakkında ayrıntılı dokümantasyon için bkz: **[📖 Tam Örnekler Dokümantasyonu](./complete_examples.md)**
-
-### 💡 Çözüm vs. Tam Örnekler
-
-| **Çözüm Klasörü** | **Tam Örnekler** |
+| **Çözüm Klasörü** | **Eksiksiz Örnekler** |
 |--------------------|--------------------- |
-| Derleme dosyaları ile tam proje yapısı | Tek dosya uygulamaları |
+| Derleme dosyalarıyla eksiksiz proje yapısı | Tek dosyalı uygulamalar |
 | Bağımlılıklarıyla çalıştırmaya hazır | Odaklanmış kod örnekleri |
-| Prodüksiyona benzer kurulum | Öğretici referans |
-| Dil spesifik araçlar | Diller arası karşılaştırma |
+| Dile özgü proje | Eğitim amaçlı başvuru kaynağı |
+| Dile özgü araçlar | Diller arası karşılaştırma |
 
-Her iki yaklaşım da değerlidir - **çözüm klasörünü** tam projeler için, **tam örnekleri** ise öğrenme ve referans için kullanın.
+Her iki yaklaşım da değerlidir; **çözüm klasörünü** eksiksiz projeler için, **eksiksiz örnekleri** öğrenme ve başvuru için kullanın.
 
-## Ana Hatlar
+## Önemli Çıkarımlar
 
-Bu bölüm için müşterilerle ilgili ana çıkarımlar şunlardır:
+Bu bölümde istemcilerle ilgili temel çıkarımlar şunlardır:
 
-- Hem sunucudaki özellikleri keşfetmek hem de çağırmak için kullanılabilir.
-- Kendi kendini başlatırken bir sunucu çalıştırabilir (bu bölümde olduğu gibi), ama müşteriler zaten çalışan sunuculara da bağlanabilir.
-- Önceki bölümde açıklandığı gibi Inspector gibi alternatiflerin yanında sunucu yeteneklerini test etmek için harika bir yöntemdir.
+- Sunucudaki özellikleri keşfetmek ve çağırmak için kullanılabilir.
+- Kendi kendisi başlarken bir sunucuyu da başlatabilir (bu bölümdeki gibi) ancak istemciler çalışan sunuculara da bağlanabilir.
+- Önceki bölümde anlatılan Inspector gibi alternatiflerin yanı sıra sunucu özelliklerini denemek için harika bir yoldur.
+
+## Anladıklarınızı kontrol edin
+
+Bir aracı çağırmadan önce araçları neden listelersiniz? Liste, istemciye hangi araçların
+kullanılabilir olduğunu ve her aracın hangi girdileri beklediğini bildirir.
 
 ## Ek Kaynaklar
 
-- [MCP'de müşteriler oluşturma](https://modelcontextprotocol.io/quickstart/client)
+- [MCP'de istemci oluşturma](https://modelcontextprotocol.io/quickstart/client)
 
 ## Örnekler
 
@@ -904,9 +835,9 @@ Bu bölüm için müşterilerle ilgili ana çıkarımlar şunlardır:
 - [Python Hesap Makinesi](../../../../03-GettingStarted/samples/python)
 - [Rust Hesap Makinesi](../../../../03-GettingStarted/samples/rust)
 
-## Sırada Ne Var
+## Sırada Ne Var?
 
-- Sonraki: [LLM ile bir müşteri oluşturmak](../03-llm-client/README.md)
+- Sonraki: [LLM ile istemci oluşturma](../03-llm-client/README.md)
 
 ---
 

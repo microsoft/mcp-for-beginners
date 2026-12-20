@@ -1,69 +1,100 @@
-# Weather MCP Server
+# Hava Durumu MCP sunucusu
 
-Bu, sahte yanıtlarla hava durumu araçlarını uygulayan Python'da örnek bir MCP Sunucusudur. Kendi MCP Sunucunuz için bir iskelet olarak kullanılabilir. Aşağıdaki özellikleri içerir:
+Türlenmiş araçları, kaynakları ve istemleri öğrenin.
+Bu ders şu hedefleri kullanır: [MCP belirtimi 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+CPython kullanın **3.13.17**, MCP SDK **2.3.0**, isteğe bağlı debugpy **1.8.22**,
+ve isteğe bağlı Inspector **2.18.0**. Hava durumu verileri deterministik bir test verisidir,
+gerçek zamanlı bir tahmin değildir; harici bir hava durumu hesabı gerekmez.
 
-- **Hava Durumu Aracı**: Verilen konuma göre sahte hava durumu bilgisi sağlayan bir araç.
-- **Agent Builder'a Bağlanma**: MCP sunucusunu test ve hata ayıklama için Agent Builder'a bağlamanızı sağlayan bir özellik.
-- **[MCP Inspector](https://github.com/modelcontextprotocol/inspector) ile Hata Ayıklama**: MCP Sunucusunu MCP Inspector kullanarak hata ayıklamanızı sağlayan bir özellik.
+Bu, çalıştırılabilir eşlikçi örneğidir [Laboratuvar 3](../../README.md). Bir araç
+hava durumu sorgusunu çalıştırır, bir kaynak test verisini açıklar ve bir istem modele
+yeniden kullanılabilir bir istek sağlar.
 
-## Weather MCP Server şablonuyla başlayın
+## Yükleyin ve çalıştırın
 
-> **Önkoşullar**
->
-> MCP Sunucusunu yerel geliştirme makinenizde çalıştırmak için şunlara ihtiyacınız olacak:
->
-> - [Python](https://www.python.org/)
-> - (*İsteğe bağlı - uv tercih ediyorsanız*) [uv](https://github.com/astral-sh/uv)
-> - [Python Hata Ayıklayıcı Eklentisi](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+Bu dizinde PowerShell'den:
 
-## Ortamı hazırlayın
+```powershell
+python -m venv "$env:TEMP\mcp10-weather"
+$python = "$env:TEMP\mcp10-weather\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-Bu proje için ortamı kurmanın iki yaklaşımı vardır. Tercihinize göre birini seçebilirsiniz.
+Sunucuyu çalışır durumda bırakın. Uç noktası `http://127.0.0.1:3001/mcp`.
+Bunun yerine stdio kullanmak için şunu çalıştırın `& $python .\src\__init__.py stdio` bir MCP
+istemcisi aracılığıyla; stdout protokol mesajlarına ayrılmıştır. İşiniz bittiğinde HTTP sunucusunu şu tuşla durdurun:
+İşiniz bittiğinde Ctrl+C tuşlarına basın.
 
-> Not: Sanal ortamı oluşturduktan sonra kullanılan python'un sanal ortamdan olduğundan emin olmak için VSCode veya terminali yeniden başlatın.
+uv için şunu ayarlayın `UV_PROJECT_ENVIRONMENT` örneğin kısa ve özel bir yol
+`$env:TEMP\mcp10-weather-uv`. Commit edilmiş geçişli çözümlemeyi kullanmak için şunu çalıştırın
+`uv sync --frozen --extra dev
+--python 3.13.17`, ardından `uv run --frozen python src/__init__.py http`.
+Modülün [kurulum ve platform notlarına bakın](../../../README.md#install-and-test-the-complete-module).
 
-| Yaklaşım | Adımlar |
-| -------- | ------- |
-| `uv` kullanarak | 1. Sanal ortam oluşturun: `uv venv` <br>2. VSCode Komutunu çalıştırın "***Python: Select Interpreter***" ve oluşturulan sanal ortamdan python'u seçin <br>3. Bağımlılıkları (geliştirme dahil) yükleyin: `uv pip install -r pyproject.toml --extra dev` |
-| `pip` kullanarak | 1. Sanal ortam oluşturun: `python -m venv .venv` <br>2. VSCode Komutunu çalıştırın "***Python: Select Interpreter***" ve oluşturulan sanal ortamdan python'u seçin<br>3. Bağımlılıkları (geliştirme dahil) yükleyin: `pip install -e .[dev]` |
+## Tüm özellikleri uygulayın
 
-Ortamı kurduktan sonra, MCP İstemcisi olarak Agent Builder üzerinden yerel geliştirme makinenizde sunucuyu çalıştırabilirsiniz:
-1. VS Code Hata Ayıklama panelini açın. `Debug in Agent Builder` seçin veya MCP sunucusunu hata ayıklamaya başlamak için `F5` tuşuna basın.
-2. Microsoft Foundry Toolkit Agent Builder'ı kullanarak [bu prompt](../../../../../../../../../../../open_prompt_builder) ile sunucuyu test edin. Sunucu otomatik olarak Agent Builder'a bağlanacaktır.
-3. Prompt ile sunucuyu test etmek için `Run` düğmesine tıklayın.
+Şu yönergeleri izleyin: [paylaşılan Inspector kurulumunu](../../../inspector/README.md) yerine
+eski Inspector 2.0 bağımlılık paketini yükleyin. Bu isteğe bağlıdır ve
+sunucunun çalışma zamanı bağımlılıklarının parçası değildir.
 
-**Tebrikler**! Agent Builder üzerinden MCP İstemcisi olarak yerel geliştirme makinenizde Weather MCP Server'ı başarıyla çalıştırdınız.
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+| İşlem | Girdi | Beklenen sonuç |
+| --- | --- | --- |
+| `server/discover` | Argüman yok | Şunları içerir: `2026-07-28` ve sunucu kimliğini |
+| `tools/list` | Argüman yok | `get_weather` girdi ve çıktı şemalarıyla |
+| `tools/call` | `get_weather`, Seattle | `temperature_c: 21`, `condition: Sunny`, ve sentetik veri kaynağı |
+| `resources/read` | `weather://guide` | Test verisini açıklar |
+| `prompts/get` | `weather_report`, Seattle | Sentetik veri uyarısı |
 
-## Şablonda neler var
+Kaynakları ve istemleri okumadan önce listeleyin. Boş konumlar şu sonucu üretir:
+şu değere sahip bir araç sonucu `isError: true`; eksik kaynaklar JSON-RPC hatası döndürür
+`-32602`. SDK gerekli olanları sağlar: `resultType`, kimlik meta verileri ve
+özel protokol serileştirmesi olmadan önbellek ipuçları.
 
-| Klasör / Dosya | İçerikler                                  |
-| -------------- | ------------------------------------------ |
-| `.vscode`      | Hata ayıklama için VSCode dosyaları        |
-| `.aitk`        | Microsoft Foundry Toolkit için yapılandırmalar |
-| `src`          | weather mcp sunucusunun kaynak kodu         |
+Agent Builder için yerel Streamable HTTP uç noktasını elle ekleyin ve
+kullanılabilir dağıtımlarınızdan birini seçin. Herhangi bir `.aitk` yapılandırma veya otomatik
+bağlantı sağlanmaz. Bulutta barındırılan bir aracı loopback sunucunuza erişemez.
 
-## Weather MCP Server nasıl hata ayıklanır
+## Hata ayıklama ve test
 
-> Notlar:
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) MCP sunucularını test ve hata ayıklama için görsel bir geliştirici aracıdır.
-> - Tüm hata ayıklama modları kesme noktalarını destekler, böylece araç uygulama koduna kesme noktaları ekleyebilirsiniz.
+Mevcut dinleyiciyi durdurun, VS Code'da bu ortamı seçin ve başlatın:
 
-| Hata Ayıklama Modu | Açıklama | Hata Ayıklama Adımları |
-| ------------------ | -------- | ----------------------- |
-| Agent Builder | MCP sunucusunu Microsoft Foundry Toolkit üzerinden Agent Builder'da hata ayıklayın. | 1. VS Code Hata Ayıklama panelini açın. `Debug in Agent Builder` seçin ve MCP sunucusunu hata ayıklamaya başlamak için `F5` tuşuna basın.<br>2. Microsoft Foundry Toolkit Agent Builder'ı kullanarak [bu prompt](../../../../../../../../../../../open_prompt_builder) ile sunucuyu test edin. Sunucu otomatik bağlanacaktır.<br>3. Prompt ile sunucuyu test etmek için `Run` düğmesine tıklayın. |
-| MCP Inspector | MCP sunucusunu MCP Inspector kullanarak hata ayıklayın. | 1. [Node.js](https://nodejs.org/) kurun<br> 2. Inspector'ı kurun: `cd inspector` ve `npm install` <br> 3. VS Code Hata Ayıklama panelini açın. `Debug SSE in Inspector (Edge)` veya `Debug SSE in Inspector (Chrome)` seçin. Hata ayıklamaya başlamak için F5'e basın.<br> 4. MCP Inspector tarayıcıda açıldığında, bu MCP sunucusuna bağlanmak için `Connect` düğmesine tıklayın.<br> 5. Ardından `List Tools` yapabilir, bir araç seçebilir, parametre girebilir ve sunucu kodunuzu hata ayıklamak için `Run Tool` yapabilirsiniz.<br> |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-## Varsayılan Portlar ve Özelleştirmeler
+Python Debugger'ı şuna bağlayın: `127.0.0.1:5678`içinde bir kesme noktası belirleyin `get_weather`,
+ve Inspector'ı ayrı olarak bağlayın. Önceden yapılandırılmış birleşik bir başlatma profili yoktur. Otomatik doğrulama için şunu yükleyin:
+modül kökü test ortamı
+[modül kökü test ortamı](../../../README.md#install-and-test-the-complete-module),
+ardından modül dizininden çalıştırın:
 
-| Hata Ayıklama Modu | Portlar | Tanımlar | Özelleştirmeler | Not |
-| ------------------ | ------- | -------- | --------------- | --- |
-| Agent Builder | 3001 | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | Yukarıdaki portları değiştirmek için [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) dosyalarını düzenleyin. | Yok |
-| MCP Inspector | 3001 (Sunucu); 5173 ve 3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | Yukarıdaki portları değiştirmek için [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json) dosyalarını düzenleyin.| Yok |
+```powershell
+& $python -m pytest -q tests\test_protocol.py tests\test_tools.py
+```
 
-## Geri bildirim
+Testler, gerçek SDK üzerinden hava durumu aracını, kaynağı ve istemi kapsar.
+Görsel hata ayıklama ve Agent Builder bağlantıları etkileşimli bir kontrol gerektirir.
 
-Bu şablonla ilgili herhangi bir geri bildiriminiz veya öneriniz varsa, lütfen [Microsoft Foundry Toolkit GitHub deposunda](https://github.com/microsoft/vscode-ai-toolkit/issues) bir konu açın.
+## HTTP'yi güvenli yapılandırın
+
+Şunu ayarlayın: `PORT` başlangıçtan önce başka bir bağlantı noktası seçmek için ve istemci URL'sini güncelleyin.
+Sunucu yalnızca karşılık gelen loopback Host değerini/ve Origin değerini kabul eder. Sunucuda
+kimlik doğrulaması yoktur: tünel üzerinden yayımlamayın veya herkese açık şekilde bağlamayın.
+Üretim ortamında yetkilendirme, TLS, yalıtım ve kullanıcı başına izinler için bkz.
+şu [dağıtım sınırı](../../../README.md#connect-and-deploy-safely).
+
+## Sorun giderme
+
+- 3001 numaralı bağlantı noktası kullanımda olduğundan dinleyici başlatılamıyorsa diğer
+  sunucuyu durdurun veya şunu ayarlayın: `PORT` ve istemci URL'nizi güncelleyin.
+- Inspector bağlanamıyorsa sunucunun çalıştığını ve
+  loopback URL için HTTP'yi veya Python komutu için stdio'yu seçtiğinizi kontrol edin.
+- Bir araç geçersiz konum bildirirse, en fazla
+  120 karakterlik boş olmayan bir dize sağlayın. Eksik kaynak bir protokol hatasıdır, hava durumu verisi değildir.
+
+Şuraya dönün: [Laboratuvar 3](../../README.md).
 
 ---
 

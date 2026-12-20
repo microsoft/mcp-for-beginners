@@ -1,26 +1,47 @@
-# Basic Calculator MCP Service
+# Podstawowa usługa kalkulatora MCP
 
-Ta usługa udostępnia podstawowe operacje kalkulatora za pomocą Model Context Protocol (MCP). Została zaprojektowana jako prosty przykład dla początkujących uczących się implementacji MCP.
+Ta lekcja jest zgodna ze specyfikacją [MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) i oficjalnym# SDK 2.4.1.
 
-Więcej informacji znajdziesz w [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
+Ta usługa udostępnia podstawowe operacje kalkulatora za pośrednictwem Model Context Protocol (MCP). Została zaprojektowana jako prosty przykład dla początkujących, którzy poznają implementacje MCP.
+
+Więcej informacji znajdziesz w [SDK# C](https://github.com/modelcontextprotocol/csharp-sdk)
+
+## Czego się nauczysz
+
+Połącz hosta z lokalnym kalkulatorem i sprawdź wynik działania narzędzia.
+
+## Wymagania wstępne i testy automatyczne
+
+Użyj [SDK .NET 10 w wersji 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (środowiska uruchomieniowego w wersji 10.0.15). W przypadku pełnej kopii repozytorium postępuj zgodnie z instrukcjami dotyczącymi testowania [aplikacji .NET](../../tests/dotnet/README.md) aby skompilować przykład i uruchomić testy jednostkowe operacji arytmetycznych oraz rygorystyczny `2026-07-28` test dymny stdio.
+Zapoznaj się z [lekcją o pierwszym serwerze](../../01-first-server/README.md).
+
+SDK obsługuje wykrywanie, metadane poszczególnych żądań i opakowania wyników. Test dymny wywołuje każde narzędzie i sprawdza, czy dzielenie przez zero zwraca błąd narzędzia.
 
 ## Funkcje
 
 Ta usługa kalkulatora oferuje następujące możliwości:
 
-1. **Podstawowe operacje arytmetyczne**:
+1. **Podstawowe działania arytmetyczne**:
    - Dodawanie dwóch liczb
    - Odejmowanie jednej liczby od drugiej
    - Mnożenie dwóch liczb
    - Dzielenie jednej liczby przez drugą (z kontrolą dzielenia przez zero)
 
-## Korzystanie z typu `stdio`
-  
 ## Konfiguracja
 
-1. **Konfiguracja serwerów MCP**:
-   - Otwórz swoje środowisko pracy w VS Code.
-   - Utwórz plik `.vscode/mcp.json` w folderze swojego workspace, aby skonfigurować serwery MCP. Przykładowa konfiguracja:
+W przypadku nowej sesji Copilot postępuj zgodnie z instrukcjami z [lekcji VS Code](../../04-vscode/README.md)
+aby dodać serwer **Command (stdio)** . Użyj `dotnet run --project` a następnie
+bezwzględnej ścieżki do `03-GettingStarted/samples/csharp/src/calculator.csproj`
+w swojej kopii repozytorium. Jeśli ścieżka zawiera spacje, ujmij ją w cudzysłów.
+
+Poniższa konfiguracja zarządzana przez edytor jest przeznaczona dla przestarzałego środowiska
+Local. Jego promptu wejściowego nie można przekazać do Copilot. Przed ponownym użyciem zapoznaj się z
+[dokumentacją konfiguracji](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+.
+
+1. **Konfigurowanie starszego serwera MCP**:
+   - Otwórz obszar roboczy w VS Code.
+   - Utwórz `.vscode/mcp.json` plik w folderze obszaru roboczego, aby skonfigurować serwery MCP. Przykładowa konfiguracja:
 
      ```jsonc
      {
@@ -45,67 +66,99 @@ Ta usługa kalkulatora oferuje następujące możliwości:
      }
      ```
 
-   - Zostaniesz poproszony o podanie katalogu głównego repozytorium GitHub, który można uzyskać za pomocą polecenia `git rev-parse --show-toplevel`.
+   - Pojawi się prośba o podanie katalogu głównego repozytorium GitHub, który można pobrać za pomocą polecenia `git rev-parse --show-toplevel`.
 
 ## Korzystanie z usługi
 
-Usługa udostępnia następujące endpointy API przez protokół MCP:
+Usługa udostępnia za pośrednictwem protokołu MCP następujące punkty końcowe API:
 
-- `add(a, b)`: Dodaj dwie liczby
-- `subtract(a, b)`: Odejmij drugą liczbę od pierwszej
-- `multiply(a, b)`: Pomnóż dwie liczby
-- `divide(a, b)`: Podziel pierwszą liczbę przez drugą (z kontrolą dzielenia przez zero)
-- isPrime(n): Sprawdź, czy liczba jest pierwsza
+- `add(numberA, numberB)`: Dodaj do siebie dwie liczby
+- `subtract(numberA, numberB)`: Odejmij drugą liczbę od pierwszej
+- `multiply(numberA, numberB)`: Pomnóż dwie liczby
+- `divide(numberA, numberB)`: Podziel pierwszą liczbę przez drugą (z kontrolą dzielenia przez zero)
+- `is_prime(number)`: Sprawdź, czy liczba jest pierwsza
 
-## Testowanie z Github Copilot Chat w VS Code
+## Testowanie za pomocą Copilot Chat w VS Code
 
-1. Spróbuj wykonać zapytanie do usługi za pomocą protokołu MCP. Na przykład możesz zapytać:
-   - "Dodaj 5 i 3"
-   - "Odejmij 10 od 4"
-   - "Pomnóż 6 i 7"
-   - "Podziel 8 przez 2"
-   - "Czy 37854 jest liczbą pierwszą?"
-   - "Jakie są 3 liczby pierwsze przed i po 4242?"
-2. Aby upewnić się, że używane są odpowiednie narzędzia, dodaj #MyCalculator do zapytania. Na przykład:
-   - "Dodaj 5 i 3 #MyCalculator"
-   - "Odejmij 10 od 4 #MyCalculator"
+1. Wypróbuj wysłanie żądania do usługi za pomocą protokołu MCP. Możesz na przykład poprosić:
+   - „Dodaj 5 i 3”
+   - „Odejmij 10 od 4”
+   - „Pomnóż 6 i 7”
+   - „Podziel 8 przez 2”
+   - „Czy 37854 jest liczbą pierwszą?”
+2. Wybierz w Copilot narzędzia skonfigurowanego serwera kalkulatora. Sprawdź
+   szczegóły wywołania narzędzia i wynik, aby potwierdzić, że narzędzie zostało uruchomione.
 
-## Wersja konteneryzowana
 
-Poprzednie rozwiązanie jest świetne, gdy masz zainstalowane .NET SDK i wszystkie zależności są na miejscu. Jednak jeśli chcesz udostępnić rozwiązanie lub uruchomić je w innym środowisku, możesz skorzystać z wersji konteneryzowanej.
+## Wersja kontenerowa
 
-1. Uruchom Dockera i upewnij się, że działa.
-1. W terminalu przejdź do folderu `03-GettingStarted\samples\csharp\src`
-1. Aby zbudować obraz Dockera dla usługi kalkulatora, wykonaj następujące polecenie (zamień `<YOUR-DOCKER-USERNAME>` na swoją nazwę użytkownika Docker Hub):
+Poprzednie rozwiązanie sprawdza się doskonale, gdy masz zainstalowane SDK .NET i wszystkie zależności są dostępne. Jeśli jednak chcesz udostępnić rozwiązanie innym lub uruchomić je w innym środowisku, możesz skorzystać z wersji kontenerowej.
+
+1. Uruchom Docker i upewnij się, że działa.
+1. W terminalu przejdź do folderu `03-GettingStarted\samples\csharp\src` 
+1. Aby utworzyć lokalny obraz Docker dla usługi kalkulatora, uruchom:
    ```bash
-   docker build -t <YOUR-DOCKER-USERNAME>/mcp-calculator .
+   docker build -t mcp-calculator .
    ``` 
-1. Po zbudowaniu obrazu, prześlij go do Docker Hub. Wykonaj następujące polecenie:
-   ```bash
-    docker push <YOUR-DOCKER-USERNAME>/mcp-calculator
-  ```
 
-## Korzystanie z wersji Dockerowej
+Opublikowanie obrazu jest opcjonalne i wymaga rejestru oraz odpowiednich uprawnień.
+Lokalny przykład nie wymaga przesyłania obrazu.
 
-1. W pliku `.vscode/mcp.json` zastąp konfigurację serwera następującą:
+## Korzystanie z wersji Docker z konfiguracją starszego typu
+
+Poniższy `servers` i `envFile` przykład jest zarządzany przez edytor i nie stanowi
+natywnej konfiguracji Copilot. W przypadku nowej sesji Copilot dodaj polecenie
+`docker run --rm -i mcp-calculator` za pomocą **MCP: Add Server** zamiast tego.
+
+1. W pliku `.vscode/mcp.json` zastąp konfigurację serwera poniższą:
    ```json
-    "mcp-calc": {
-      "command": "docker",
-      "args": [
-        "run",
-        "--rm",
-        "-i",
-        "<YOUR-DOCKER-USERNAME>/mcp-calc"
-      ],
-      "envFile": "",
-      "env": {}
+    {
+      "servers": {
+        "mcp-calculator": {
+          "command": "docker",
+          "args": [
+            "run",
+            "--rm",
+            "-i",
+            "mcp-calculator"
+          ],
+          "envFile": "",
+          "env": {}
+        }
+      }
     }
    ```
-   Patrząc na konfigurację, widzisz, że polecenie to `docker`, a argumenty to `run --rm -i <YOUR-DOCKER-USERNAME>/mcp-calc`. Flaga `--rm` zapewnia usunięcie kontenera po jego zatrzymaniu, a flaga `-i` pozwala na interakcję z wejściem standardowym kontenera. Ostatni argument to nazwa obrazu, który właśnie zbudowaliśmy i przesłaliśmy do Docker Hub.
+   Flaga `--rm` usuwa kontener po jego zatrzymaniu, a flaga `-i` pozostawia
+   otwarte standardowe wejście dla komunikatów MCP. Ostatni argument to lokalny obraz.
 
-## Testowanie wersji Dockerowej
+## Testowanie wersji Docker
 
-Uruchom serwer MCP, klikając mały przycisk Start nad `"mcp-calc": {`, i tak jak wcześniej możesz poprosić usługę kalkulatora o wykonanie obliczeń.
+W starszej konfiguracji zarządzanej przez edytor uruchom serwer za pomocą jego
+**Start** . W sesji Copilot użyj zamiast tego skonfigurowanego polecenia.
+Następnie poproś kalkulator o wykonanie działania i sprawdź wynik narzędzia.
 
-**Zastrzeżenie**:  
-Niniejszy dokument został przetłumaczony za pomocą usługi tłumaczenia AI [Co-op Translator](https://github.com/Azure/co-op-translator). Mimo że dążymy do dokładności, prosimy mieć na uwadze, że automatyczne tłumaczenia mogą zawierać błędy lub nieścisłości. Oryginalny dokument w języku źródłowym powinien być uznawany za źródło autorytatywne. W przypadku informacji o kluczowym znaczeniu zalecane jest skorzystanie z profesjonalnego tłumaczenia wykonanego przez człowieka. Nie ponosimy odpowiedzialności za jakiekolwiek nieporozumienia lub błędne interpretacje wynikające z korzystania z tego tłumaczenia.
+## Rozwiązywanie problemów
+
+Jeśli serwer się nie uruchamia, sprawdź ścieżkę do projektu i wybrane SDK .NET.
+W przypadku opcji kontenerowej sprawdź, czy Docker działa i czy lokalny obraz
+został pomyślnie utworzony.
+
+## Sprawdź swoją wiedzę
+
+Dlaczego polecenie Docker używa `-i`? Dzięki temu standardowe wejście pozostaje otwarte dla
+komunikatów MCP.
+
+## Podsumowanie
+
+Lokalny kalkulator udostępnia za pośrednictwem stdio narzędzia do działań arytmetycznych i sprawdzania liczb pierwszych.
+
+## Co dalej
+
+Przejdź do [lekcji o pierwszym kliencie](../../02-client/README.md).
+
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Zastrzeżenie**:
+Niniejszy dokument został przetłumaczony za pomocą usługi tłumaczenia AI [Co-op Translator](https://github.com/Azure/co-op-translator). Choć dążymy do dokładności, prosimy pamiętać, że automatyczne tłumaczenia mogą zawierać błędy lub niedokładności. Oryginalny dokument w jego języku źródłowym należy uznawać za autorytatywne źródło. W przypadku informacji krytycznych zalecane jest skorzystanie z profesjonalnego tłumaczenia wykonanego przez człowieka. Nie ponosimy odpowiedzialności za jakiekolwiek nieporozumienia lub błędne interpretacje wynikające z użycia tego tłumaczenia.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

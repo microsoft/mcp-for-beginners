@@ -1,197 +1,165 @@
-# Vaka İncelemesi: Bir İstemciden Microsoft Learn Docs MCP Sunucusuna Bağlanmak
+# Vaka çalışması: MCP ile belge arama ve çalışma planları
 
-Kodunuzdaki bir sorunu çözmeye çalışırken dokümantasyon siteleri, Stack Overflow ve sonsuz arama motoru sekmeleri arasında mı gidip geliyorsunuz? Belki sadece dokümanlar için ikinci bir monitörünüz var ya da sürekli IDE ile tarayıcı arasında alt-tab yapıyorsunuz. Dokümantasyonu doğrudan iş akışınıza—uygulamalarınıza, IDE’nize ya da kendi özel araçlarınıza entegre edebilseydiniz daha iyi olmaz mıydı? Bu vaka incelemesinde, kendi istemci uygulamanızdan Microsoft Learn Docs MCP sunucusuna doğrudan bağlanarak tam olarak bunu nasıl yapacağımızı keşfedeceğiz.
+MCP aracı aracılığıyla belgeleri terminalinize veya düzenleyicinize getirin. Bu
+ders, belge arama için resmi Python SDK'sını kullanır ve ardından bu
+arama özelliğini haftalık bir çalışma planı oluşturmak için yeniden kullanır.
 
-## Genel Bakış
+Bu ders şu hedefi gözetir [MCP belirtimi 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Modern geliştirme yalnızca kod yazmaktan ibaret değildir—doğru bilgiyi doğru zamanda bulmaktır. Dokümantasyon her yerde fakat genellikle en çok ihtiyaç duyduğunuz yerde değildir: araçlarınızda ve iş akışlarınızın içinde. Dokümantasyon alanını uygulamalarınıza doğrudan entegre ederek zaman kazanabilir, bağlam değiştirmeyi azaltabilir ve üretkenliğinizi artırabilirsiniz. Bu bölümde, bir istemcinin Microsoft Learn Docs MCP sunucusuna nasıl bağlanacağını göstereceğiz, böylece uygulamanızdan hiç çıkmadan gerçek zamanlı, bağlam bilincine sahip dokümantasyona erişebileceksiniz.
+**Düzey:** Orta. **Süre:** Kurulum ve indirmeler hariç 45–90 dakika.
+Şununla başlayın: [modül 3 istemci alıştırması](../../03-GettingStarted/02-client/README.md)
+ve [modül 8](../../08-BestPractices/README.md). Python 3.10 veya üzeri gerekir
+ve bir terminal; kurulum internet erişimi gerektirir. Varsayılan yerel alıştırma
+ne hesap ne de sürekli ağ bağlantısı gerektirir.
 
-Bağlantı kurma, istek gönderme ve akış yanıtlarını verimli şekilde işleme sürecini adım adım inceleyeceğiz. Bu yaklaşım iş akışınızı sadeleştirmekle kalmayıp daha akıllı, daha yardımcı geliştirici araçları oluşturmanın kapısını da açar.
+İstemci, araç isteyen programdır; sunucu ise aracı sağlar.
+*stdio* programların standart girdi ve çıktı üzerinden mesaj alışverişinde bulunması anlamına gelir.
+İzlenecek yol, hem yerel sunucu hem de isteğe bağlı uzak örnek için Streamable HTTP kullanır. Şu seçenek olmadan
+ya da şu seçenekle `--server` (veya `--server demo`)Python istemcisi
+yerel sunucuyu başlatır ve bunun yerine stdio kullanır.
 
-## Öğrenme Hedefleri
+## Öğrenme hedefleri
 
-Neden bunu yapıyoruz? Çünkü en iyi geliştirici deneyimleri sürtünmeyi ortadan kaldıranlardır. Kod editörünüzün, sohbet botunuzun veya web uygulamanızın, Microsoft Learn’den en güncel içerikle dokümantasyon sorularınızı anında yanıtladığını hayal edin. Bu bölümün sonunda şunları öğrenmiş olacaksınız:
+- İstemciyi stdio veya Streamable HTTP üzerinden bir MCP sunucusuna bağlayın.
+- Gerçek bir keşif isteğiyle MCP 2026-07-28 desteğini doğrulayın.
+- Keşfedin ve çağırın: `microsoft_docs_search` bir sorguyla.
+- Türlü metin sonuçlarını, yapılandırılmış çıktıyı ve araç hatalarını işleyin.
+- Bir konuyu ve süreyi, döndürülen belgelere dayalı bir çalışma planına dönüştürün.
+- İstemci yapılandırmasını sunucu protokolü uyumluluğuyla karıştırmadan bir düzenleyici istemcisini yapılandırın
+  sunucu protokolü uyumluluğuyla.
 
-- Dokümantasyon için MCP sunucu-istemci iletişiminin temellerini anlamak
-- Microsoft Learn Docs MCP sunucusuna bağlanmak üzere konsol veya web uygulaması geliştirmek
-- Gerçek zamanlı dokümantasyon almak için akış destekli HTTP istemcileri kullanmak
-- Uygulamanızda dokümantasyon yanıtlarını kaydetmek ve yorumlamak
+## Protokol ve sağlayıcı sınırları
 
-Bu yeteneklerin, sadece tepkisel değil, gerçekten etkileşimli ve bağlam bilincine sahip araçlar oluşturmanıza nasıl yardımcı olacağını göreceksiniz.
+Çalıştırılabilir Python örneklerinde varsayılan olarak `mcp==2.3.0` ve MCP kullanılır **2026-07-28** .
+Bunlar, açıkça etiketlenmiş, seçilmiş bir çevrimdışı referans kümesi içeren gerçek bir yerel SDK sunucusu kullanır.
+Herhangi bir model veya bulut hesabı gerekmez.
 
-## Senaryo 1 - MCP ile Gerçek Zamanlı Dokümantasyon Alma
+3 Aralık **2026'da**, Microsoft Learn'ün herkese açık uç noktası, gerçek bir
+güncel keşif isteğini şu yanıtla reddetti: `Method 'server/discover' is not available.`
+Açık eski sürüm uyumluluğu çalıştırması **2025-06-18** ile anlaşma sağladı ve belgeleri başarıyla
+aldı. Bu nedenle örnek hiçbir zaman sessizce daha eski bir sürüme geçmez: yerel
+güncel kullanım ve harici eski sürümle birlikte çalışabilirlik ayrı alıştırmalardır.
 
-Bu senaryoda, bir istemciyi Microsoft Learn Docs MCP sunucusuna bağlayarak uygulamanızdan hiç çıkmadan gerçek zamanlı, bağlam bilincine sahip dokümantasyona nasıl erişeceğinizi gösteriyoruz.
+Güncel MCP, başlatma oturumu değil, istek tabanlıdır. Bkz.
+[sürüm oluşturma ve uyumluluk](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning).
+Streamable HTTP bir taşıma yöntemidir; her arama sonucunun belirteç belirteç aktarıldığı anlamına gelmez.
+Örnekler, türü belirlenmiş araç sonucunu bekler.
 
-Hadi bunu uygulamaya geçirelim. Göreviniz Microsoft Learn Docs MCP sunucusuna bağlanan, `microsoft_docs_search` aracını çağıran ve akış halinde gelen yanıtı konsola kaydeden bir uygulama yazmaktır.
+## Senaryo 1: Belgelerde arama
 
-### Neden bu yaklaşım?
-Çünkü bu, ister bir sohbet botu, ister bir IDE eklentisi, ister web panosu olsun, daha gelişmiş entegrasyonlar inşa etmek için temeldir.
+Her iki dalı da [çözüm dizininde](./solution/README.md)bulun. Şuradaki
+[Python kurulum talimatlarını](./solution/python/README.md)izleyin, yerel HTTP sunucusunu başlatın
+ve ardından diğer bir terminalde `solution/python` dizininden çalıştırın:
+İstemci şunları iletir:
 
-Bu senaryoya ait kod ve talimatları bu vaka incelemesinin [`solution`](./solution/README.md) klasöründe bulabilirsiniz. Adımlar size bağlantıyı nasıl kuracağınızı gösterecek:
-- Resmi MCP SDK ve akış destekli HTTP istemcisini kullanarak bağlantı kurmak
-- Dokümantasyonu almak için `microsoft_docs_search` aracını sorgu parametresiyle çağırmak
-- Doğru kayıt tutma ve hata yönetimi uygulamak
-- Kullanıcıların çoklu arama sorguları girmesine izin veren interaktif bir konsol arayüzü oluşturmak
-
-Bu senaryo şunları gösterir:
-- Docs MCP sunucusuna bağlanmak
-- Bir sorgu göndermek
-- Sonuçları ayrıştırmak ve yazdırmak
-
-Çalışan çözüm şöyle görünebilir:
-
-```
-Prompt> What is Azure Key Vault?
-Answer> Azure Key Vault is a cloud service for securely storing and accessing secrets. ...
-```
-
-Aşağıda minimal bir örnek çözüm bulunmaktadır. Tam kod ve detaylar solution klasöründe mevcuttur.
-
-<details>
-<summary>Python</summary>
-
-```python
-import asyncio
-from mcp.client.streamable_http import streamablehttp_client
-from mcp import ClientSession
-
-async def main():
-    async with streamablehttp_client("https://learn.microsoft.com/api/mcp") as (read_stream, write_stream, _):
-        async with ClientSession(read_stream, write_stream) as session:
-            await session.initialize()
-            result = await session.call_tool("microsoft_docs_search", {"query": "Azure Functions best practices"})
-            print(result.content)
-
-if __name__ == "__main__":
-    asyncio.run(main())
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp --query "Azure Functions"
 ```
 
-- Tam uygulama ve kayıt için [`scenario1.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario1.py) dosyasına bakınız.
-- Kurulum ve kullanım talimatları için aynı klasördeki [`README.md`](./solution/python/README.md) dosyasını inceleyiniz.
-</details>
+; şunları denetler: `server/discover`; araçları listeler; `supportedVersions`ve çağırır:
+. Tüm metin bloklarının belirli bir satıcıya özgü JSON yapısında olduğunu varsaymak yerine döndürülen belgeleri yazdırır. `microsoft_docs_search`İnteraktif kullanım için
+seçeneğini atlayın ve birkaç sorgu girin.
 
+Şunları inceleyin: `--query` ve istek yolunu izlemek için ortak
+kullanın. [`scenario1.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario1.py) Alıştırma: Microsoft Learn'e bağlanın
+[`docs_client.py`](../../../../09-CaseStudy/docs-mcp/solution/python/docs_client.py) Katı keşif reddedilirse sıfırdan farklı çıkış kodunu gözlemleyin; bunu başarılı bir güncel bağlantı olarak tanımlamayın. Harici eski hizmeti bilerek kullanmak için açık uyumluluk bayrağıyla yeniden çalıştırın:
 
-## Senaryo 2 - MCP ile Etkileşimli Çalışma Planı Oluşturucu Web Uygulaması
+### Standart hata akışına yazdırılan, üzerinde anlaşmaya varılan sürümü kaydedin. Bunu yerel güncel demo ile karşılaştırın. Başarılı bir arama, tek başına protokol dönemini belirlemez.
 
-Bu senaryoda, Docs MCP’yi bir web geliştirme projesine nasıl entegre edeceğinizi öğreneceksiniz. Amaç, kullanıcıların Microsoft Learn dokümantasyonunu doğrudan bir web arayüzünden arayabilmelerini sağlamak ve dokümantasyona anında erişim sunmaktır.
-
-Şunları göreceksiniz:
-- Bir web uygulaması kurmak
-- Docs MCP sunucusuna bağlanmak
-- Kullanıcı girdisini işleyip sonuçları göstermek
-
-Çalışan çözüm şöyle görünebilir:
-
-```
-User> I want to learn about AI102 - so suggest the roadmap to get it started from learn for 6 weeks
-
-Assistant> Here’s a detailed 6-week roadmap to start your preparation for the AI-102: Designing and Implementing a Microsoft Azure AI Solution certification, using official Microsoft resources and focusing on exam skills areas:
-
----
-## Week 1: Introduction & Fundamentals
-- **Understand the Exam**: Review the [AI-102 exam skills outline](https://learn.microsoft.com/en-us/credentials/certifications/exams/ai-102/).
-- **Set up Azure**: Sign up for a free Azure account if you don't have one.
-- **Learning Path**: [Introduction to Azure AI services](https://learn.microsoft.com/en-us/training/modules/intro-to-azure-ai/)
-- **Focus**: Get familiar with Azure portal, AI capabilities, and necessary tools.
-
-....more weeks of the roadmap...
-
-Let me know if you want module-specific recommendations or need more customized weekly tasks!
+```shell
+python scenario1.py --server https://learn.microsoft.com/api/mcp --query "Azure Functions"
 ```
 
-Aşağıda minimal bir örnek çözüm bulunmaktadır. Tam kod ve detaylar solution klasöründe mevcuttur.
+Alıştırma 2: Haftalık çalışma planı oluşturun
+CLI, önceki web sohbeti alıştırmasıyla aynı konu ve süre girdilerini kabul eder. Her hafta için kaynak materyal alır ve Markdown biçiminde bölümler oluşturur: temel bilgiler, eğitimler ve bitirme projesi
+değerlendirmesi. Değerleri etkileşimli olarak girmek için
 
-![Senaryo 2 Genel Bakış](../../../../translated_images/tr/scenario2.0c92726d5cd81f68.webp)
-
-<details>
-<summary>Python (Chainlit)</summary>
-
-Chainlit, konuşma tabanlı yapay zeka web uygulamaları oluşturmak için bir çerçevedir. MCP araçlarını çağırıp sonuçları gerçek zamanlı gösterebilen etkileşimli sohbet botları ve asistanlar yapmayı kolaylaştırır. Hızlı prototipleme ve kullanıcı dostu arayüzler için idealdir.
-
-```python
-import chainlit as cl
-import requests
-
-MCP_URL = "https://learn.microsoft.com/api/mcp"
-
-@cl.on_message
-def handle_message(message):
-    query = {"question": message}
-    response = requests.post(MCP_URL, json=query)
-    if response.ok:
-        result = response.json()
-        cl.Message(content=result.get("answer", "No answer found.")).send()
-    else:
-        cl.Message(content="Error: " + response.text).send()
+```shell
+python scenario1.py --server https://learn.microsoft.com/api/mcp --legacy-server --query "Azure Functions"
 ```
 
-- Tam uygulama için [`scenario2.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario2.py) dosyasına bakınız.
-- Kurulum ve çalışma talimatları için [`README.md`](./solution/python/README.md) dosyasına göz atınız.
-</details>
+argümanlarını atlayın.
+Çıktı, aramaya dayalı bir plandır; LLM tarafından oluşturulmuş bir yanıt veya eksiksiz bir sertifika müfredatı değildir. Çevrimdışı referanslar özellikle sınırlıdır.
 
+## Uygulamayı şurada inceleyin:
 
-## Senaryo 3: VS Code’da MCP Sunucusu ile Editör İçinde Dokümanlar
+```shell
+python scenario2.py --server http://127.0.0.1:8000/mcp --topic "Azure Functions" --weeks 4
+```
 
-Microsoft Learn Docs’u doğrudan VS Code içinde (tarayıcı sekmeleri arasında geçiş yapmak yerine) almak isterseniz, MCP sunucusunu editörünüzde kullanabilirsiniz. Bu size şunları sağlar:
-- Kodlama ortamınızdan çıkmadan VS Code’da doküman arama ve okuma olanağı.
-- README ya da kurs dosyalarınıza doğrudan doküman referansı verip bağlantılar eklemek.
-- GitHub Copilot ile MCP’yi birleştirerek kesintisiz, yapay zekâ destekli dokümantasyon iş akışı.
+Alıştırma: Çevrimdışı ve canlı çalışma materyallerini karşılaştırın
+Şu konu için dört haftalık yerel bir plan oluşturun:
+Etiketi ve özellikle küçük kaynak kümesini gözlemleyin./README'deki açık birlikte çalışabilirlik komutunu kullanarak Learn üzerinde iki haftalık bir plan oluşturun
+çözüm README'sinde
 
-**Şunları göreceksiniz:**
-- Çalışma alanı köküne geçerli bir `.vscode/mcp.json` dosyası eklemek (aşağıdaki örneğe bakınız).
-- MCP panelini açmak veya VS Code komut paletini kullanarak dokümanları aramak ve eklemek.
-- Markdown dosyalarınız içinde çalışma sırasında doğrudan doküman referansı vermek.
-- Bu iş akışını GitHub Copilot ile birleştirerek üretkenliği artırmak.
+Döndürülen kaynakları karşılaştırın, yinelenen içerikleri belirleyin ve öğrenme hedeflerinizi ayarlayın. Araç içeriğini yürütülecek talimatlar olarak değil, kaynak verisi olarak değerlendirin.
+Sıfır süre deneyin ve uygulamanın sınırsız ya da boş bir plan oluşturmak yerine bunu reddettiğini doğrulayın.
+Senaryo 3: VS Code'da belge araçlarını kullanın [`scenario2.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario2.py).
 
-VS Code’da MCP sunucusunu kurmanın örneği şöyle:
+### Yerel GitHub Copilot kurulumu için çalışma alanı kökündeki
+
+1. biçimini kullanın `Azure Functions`.
+2. şu seçenekle `OFFLINE DEMO` ya da sunucuyu şuraya ekleyin:
+3. Copilot Global
+   VS Code'daki MCP sunucusu özelleştirmelerinden: [Bu yerel biçimi](./solution/python/README.md).
+4. dosyasına koymayın; düzenleyicinin yönettiği bu dosya
+   kullanımdan kaldırılmış Local harness'ın
+5. şemasını kullanır. Kurulum ayrıntıları için bkz.
+   düzenleyici kılavuzu
+
+## .
+
+VS Code kendi protokol uyumluluğunu yönetir; bu JSON, sunucunun MCP 2026-07-28'i desteklediğini doğrulamaz. `.mcp.json` Buradaki GUI adımları test edilmemiştir.
+Anlayıp anlamadığınızı kontrol edin `mcpServers`Çevrimdışı sonuçlar neden haftalar arasında tekrar ediyor? Yerel sunucu küçük, seçilmiş bir listeyi arar; canlı web'de arama yapmaz. Canlı aramanın başarılı olması neden güncel protokol desteğini kanıtlamaz? Harici sunucu daha eski bir sürüm üzerinde anlaşabilir. Kurulum hataları ve beklenen çıktı için bkz. **Python çözümü** Özet
+Yerel olarak salt okunur bir araç çağırdınız ve sonuçlarını bir çalışma planında kullandınız.
 
 ```json
 {
-  "servers": {
+  "mcpServers": {
     "LearnDocsMCP": {
+      "type": "http",
       "url": "https://learn.microsoft.com/api/mcp"
     }
   }
 }
 ```
 
-</details>
+Sonuçlara göre harekete geçmeden önce kaynakları doğrulayın ve eski sürümle birlikte çalışabilirliği güncel protokol keşfinden ayrı tutun. `.vscode/mcp.json`Ek kaynaklar
+Resmi Python SDK'sı, v2.3.0 `servers` Microsoft Learn MCP sunucusu
+[MCP 2026-07-28 Streamable HTTP](./solution/scenario3/README.md) VS Code'da MCP sunucularını yapılandırma
+Sırada ne var?
+Önceki:
 
-> Ekran görüntüleri ve adım adım rehber için [`README.md`](./solution/scenario3/README.md) dosyasına bakınız.
+## Modül 8: En iyi uygulamalar
 
-![Senaryo 3 Genel Bakış](../../../../translated_images/tr/step4-prompt-chat.12187bb001605efc.webp)
+Başka bir vaka seçin:
+Vaka çalışmalarına genel bakış
+Vakaların ardından:
+Modül 5: İleri konular
+[Ek kaynaklar](./solution/python/README.md#troubleshooting).
 
-Bu yaklaşım, teknik kurslar hazırlayanlar, dokümantasyon yazanlar veya sıkça referans gerektiren kod projeleri geliştiren herkes için idealdir.
+## Sonraki
 
-## Anahtar Çıkarımlar
+Yerel olarak salt okunur bir araç çağırdınız ve sonuçlarını bir çalışma planında kullandınız.
+Sonuçlara göre harekete geçmeden önce kaynakları doğrulayın ve eski sürümle birlikte çalışabilirliği güncel protokol keşfinden ayrı tutun.
+Ek kaynaklar
 
-Dokümantasyonu doğrudan araçlarınıza entegre etmek sadece bir kolaylık değil, üretkenlik için bir devrimdir. İstemcinizden Microsoft Learn Docs MCP sunucusuna bağlanarak:
+## Resmi Python SDK'sı, v2.3.0
 
-- Kodunuz ve dokümantasyon arasında bağlam değiştirmeyi ortadan kaldırabilirsiniz
-- Güncel, bağlam farkındalıklı dokümanları gerçek zamanlı alabilirsiniz
-- Daha akıllı, etkileşimli geliştirici araçları oluşturabilirsiniz
+- [Microsoft Learn MCP sunucusu](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+- [MCP 2026-07-28 Streamable HTTP](https://github.com/MicrosoftDocs/mcp)
+- [VS Code'da MCP sunucularını yapılandırma](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [Sırada ne var?](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
 
-Bu beceriler, yalnızca verimli değil, aynı zamanda kullanması zevkli çözümler yaratmanızı sağlar.
+## Önceki:
 
-## Ek Kaynaklar
-
-Anlayışınızı derinleştirmek için şu resmi kaynakları keşfedin:
-
-- [Microsoft Learn Docs MCP Server (GitHub)](https://github.com/MicrosoftDocs/mcp)
-- [Azure MCP Server ile Başlama (mcp-python)](https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/get-started#create-the-python-app)
-- [Azure MCP Server Nedir?](https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/)
-- [Model Context Protocol (MCP) Tanıtımı](https://modelcontextprotocol.io/introduction)
-- [MCP Sunucudan Eklenti Ekleme (Python)](https://learn.microsoft.com/en-us/semantic-kernel/concepts/plugins/adding-mcp-plugins)
-
-## Sonraki Adımlar
-
-- Geri dön: [Vaka İncelemeleri Genel Bakış](../README.md)
-- Devam et: [Modül 10: AI Araç Takımı ile AI İş Akışlarını Kolaylaştırma](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+- Modül 8: En iyi uygulamalar [Başka bir vaka seçin:](../../08-BestPractices/README.md)
+- Vaka çalışmalarına genel bakış [Vakaların ardından:](../README.md)
+- Modül 5: İleri konular [Modül 5: İleri konular](../../05-AdvancedTopics/README.md)
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
 **Feragatname**:
-Bu belge, AI çeviri servisi [Co-op Translator](https://github.com/Azure/co-op-translator) kullanılarak çevrilmiştir. Doğruluk için çaba gösterilse de, otomatik çevirilerin hatalar veya yanlışlıklar içerebileceğini lütfen unutmayınız. Orijinal belge, kendi ana dilinde yetkili kaynak olarak kabul edilmelidir. Önemli bilgiler için profesyonel insan çevirisi önerilir. Bu çevirinin kullanımı sonucunda oluşabilecek yanlış anlamalar veya yorum hatalarından sorumlu değiliz.
+Bu belge, AI çeviri hizmeti [Co-op Translator](https://github.com/Azure/co-op-translator) kullanılarak çevrilmiştir. Doğruluk için çaba sarf etsek de, otomatik çevirilerin hata veya yanlışlık içerebileceğini lütfen unutmayınız. Orijinal belge, kendi dilinde yetkili kaynak olarak kabul edilmelidir. Kritik bilgiler için profesyonel insan çevirisi önerilir. Bu çevirinin kullanımı sonucu ortaya çıkabilecek yanlış anlamalardan veya yanlış yorumlamalardan sorumlu değiliz.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

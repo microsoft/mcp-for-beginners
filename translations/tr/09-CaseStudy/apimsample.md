@@ -1,68 +1,103 @@
-# Vaka Çalışması: REST API’yi API Yönetiminde MCP sunucusu olarak açığa çıkarma
+# Vaka Çalışması: API Management'ta REST API'yi MCP sunucusu olarak sunma
 
-Azure API Management, API Uç Noktalarınızın üstünde bir Ağ Geçidi sağlayan bir hizmettir. Çalışma şekli, Azure API Management'ın API'lerinizin önünde bir vekil gibi davranması ve gelen isteklerle ne yapılacağına karar vermesidir.
+Bu dersin hedefi [MCP belirtimi 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Bunu kullanarak, şunlar gibi birçok özellik eklersiniz:
+**Düzey:** Orta. **Süre:** 20–40 dakika; hesap kurulumu ve
+bulut kaynaklarının sağlanması hariç. Önce [belgelendirme vakasını tamamlayın](./docs-mcp/README.md)
+ve [güvenliği](../02-Security/README.md) inceleyin. Aşağıdaki ücretsiz alıştırma
+yalnızca örnek senaryoyu gerektirir; isteğe bağlı portal uygulaması için
+Azure aboneliği, API Management örneği, içe aktarılmış bir REST
+API'si, VS Code ve Copilot erişimi gerekir. Azure kaynakları ücretlendirmeye tabi olabilir.
 
-- **Güvenlik**, API anahtarlarından JWT’ye ve yönetilen kimliğe kadar her şeyi kullanabilirsiniz.
-- **Oran sınırlaması (Rate limiting)**, harika bir özellik, belirli bir zaman biriminde kaç çağrının geçeceğine karar verebilmenizdir. Bu, tüm kullanıcıların iyi bir deneyim yaşamasını sağlarken hizmetinizin isteklerle aşırı yüklenmesini de önler.
-- **Ölçeklendirme ve Yük dengeleme**. Yükü dengelemek için birden çok uç nokta ayarlayabilir ve "yük dengelemesini" nasıl yapacağınıza karar verebilirsiniz.
-- **Anlamsal önbellekleme (semantic caching), token limiti ve token izlemesi gibi AI özellikleri** ve daha fazlası. Bunlar, yanıt verme hızını artıran ve token harcamalarınızın kontrolünde yardımcı olan harika özelliklerdir. [Buradan daha fazlasını okuyun](https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities).
+API uç noktası, bir işlemin adresidir. Ağ geçidi, bir
+API'nin önünde konumlanır ve isteklere yapılandırılmış kuralları uygular. JSON Web Token (JWT) yetkilendirme için kullanılan
+istemleri taşıyabilir; hız sınırı, belirli bir zaman aralığındaki istek sayısını sınırlar.
+
+## Öğrenme hedefleri
+
+- Bir API işleminin ağ geçidi aracılığıyla nasıl MCP aracına dönüştüğünü açıklayın.
+- Salt okunur bir işlem seçin ve erişim ile hız sınırı gereksinimlerini belirleyin.
+
+Azure API Management, API'lerin önüne bir ağ geçidi yerleştirir. Yapılandırmanıza
+bağlı olarak kimlik bilgilerini denetleyebilir, istek hızlarını sınırlayabilir ve
+istekleri arka uç uç noktalarına yönlendirebilir. Ayrıca
+[AI ağ geçidi özellikleri](https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities).
 
 ## Neden MCP + Azure API Management?
 
-Model Context Protocol, ajan tabanlı AI uygulamaları ve araçları tutarlı bir şekilde açığa çıkarma yöntemleri için hızla bir standart haline geliyor. Azure API Management, API'leri "yönetmeniz" gerektiğinde doğal bir seçimdir. MCP Sunucuları genellikle bir aracın isteğini çözmek için diğer API’lerle entegre olur. Bu nedenle Azure API Management ile MCP birleşimi çok mantıklıdır.
+Bir MCP aracı mevcut bir API işlemini kullanabilir. API Management, seçilen
+işlemleri bir MCP sunucusu aracılığıyla sunarken yapılandırdığınız ağ geçidi ilkelerini uygular.
 
 ## Genel Bakış
 
-Bu özel kullanım durumunda, API uç noktalarını MCP Sunucusu olarak açığa çıkarmayı öğreneceğiz. Böylece bu uç noktaları kolayca ajan tabanlı bir uygulamanın parçası haline getirebilir ve Azure API Management özelliklerinden faydalanabiliriz.
+Bu vaka, seçilen API işlemlerinin MCP araçları olarak nasıl sunulacağını inceler.
+
+İsteğe bağlı portal iş akışı,
+[API Management yönergelerini](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server).
+Dağıtımınızın hedef revizyonu destekleyip desteklemediği ayrıca test edilmelidir.
+Streamable HTTP uç noktası için MCP 2026-07-28 desteğini doğrulamak üzere,
+katı kurallı, modern bir SDK istemcisi
+kullanarak iletin `server/discover`, inceleyin `supportedVersions`ve deneyin
+`tools/list` ve salt okunur bir `tools/call`.
+[Belgelendirme istemcisi](./docs-mcp/solution/python/README.md) bu keşif sınırını gösterir; bir APIM dağıtımının ayrıca kendi kimlik doğrulama yapılandırmasına ihtiyacı vardır.
+; bir APIM dağıtımının ayrıca kendi kimlik doğrulama yapılandırmasına ihtiyacı vardır.
 
 ## Temel Özellikler
 
-- Açığa çıkarmak istediğiniz uç nokta yöntemlerini seçersiniz.
-- Aldığınız ek özellikler, API'niz için politika bölümünde yapılandırdıklarınıza bağlıdır. Burada ise oran sınırlama nasıl eklenir göstereceğiz.
+- Araç olarak hangi işlemlerin sunulacağını seçin.
+- Bu işlemler için hız sınırı gibi ilkeleri yapılandırın.
 
-## Ön adım: bir API içe aktarın
+## Dağıtım yapmadan alıştırma
 
-Eğer Azure API Management’da zaten bir API'niz varsa harika, bu adımı atlayabilirsiniz. Yoksa bu bağlantıya göz atın, [Azure API Management’a API içe aktarma](https://learn.microsoft.com/en-us/azure/api-management/import-and-publish#import-and-publish-a-backend-api).
+Bir API'nin `GET /orders/{id}` ve `DELETE /orders/{id}`olduğunu düşünün. İlk araç için
+salt okunur `GET` işlemi seçin. Gerekli sipariş kimliğini,
+çağıranın ihtiyaç duyduğu izni ve sipariş
+bulunamadığında ne olması gerektiğini not edin. Hız sınırı kapasiteyi korur ancak erişime yetki vermez; açık bir iş gereksinimi ve onay olmadan silme işlemini
+sunmayın.
 
-## API’yi MCP Sunucusu olarak açığa çıkarma
+## İsteğe bağlı: API içe aktarma
 
-API uç noktalarını açığa çıkarmak için şu adımları izleyelim:
+API Management örneğinizde bir API yoksa şu yönergeleri izleyin:
+[Bir arka uç API'sini içe aktarma ve yayımlama](https://learn.microsoft.com/en-us/azure/api-management/import-and-publish#import-and-publish-a-backend-api).
 
-1. Azure Portal’a gidin ve şu adrese erişin <https://portal.azure.com/?Microsoft_Azure_ApiManagement=mcp>
-API Yönetim örneğinize gidin.
+## İsteğe bağlı: API'yi MCP sunucusu olarak sunma
 
-1. Sol menüde, API'ler > MCP Sunucular > + Yeni MCP Sunucusu Oluştur’u seçin.
+API uç noktalarını sunmak için şu adımları izleyelim:
 
-1. API bölümünde, MCP sunucusu olarak açığa çıkarılacak REST API’yi seçin.
+1. Azure Portal'a ve aşağıdaki adrese gidin <https://portal.azure.com/?Microsoft_Azure_ApiManagement=mcp> 
+API Management örneğinize gidin.
 
-1. Araç olarak açığa çıkarılacak bir veya daha fazla API İşlemini seçin. Tüm işlemleri veya sadece belirli işlemleri seçebilirsiniz.
+1. Sol menüde APIs'i seçin > MCP Servers > + Create new MCP Server.
 
-    ![Açığa çıkarılacak yöntemleri seçin](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/create-mcp-server-small.png)
+1. API bölümünde, MCP sunucusu olarak sunulacak bir REST API seçin.
+
+1. Araç olarak sunulacak bir veya daha fazla API işlemi seçin. Tüm işlemleri veya yalnızca belirli işlemleri seçebilirsiniz.
+
+    ![Sunulacak yöntemleri seçin](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/create-mcp-server-small.png)
 
 
-1. **Oluştur** seçeneğine tıklayın.
+1. Seçin **Oluştur**.
 
-1. Menüden **API’ler** ve ardından **MCP Sunucular**’a gidin, aşağıdaki görünmelidir:
+1. Menü seçeneğine gidin **APIs** ve **MCP Servers**, şunları görmeniz gerekir:
 
-    ![Ana panelde MCP Sunucuyu görün](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-list.png)
+    ![Ana bölmede MCP sunucusunu görün](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-list.png)
 
-    MCP sunucusu oluşturuldu ve API işlemleri araçlar olarak açığa çıkarıldı. MCP sunucusu MCP Sunucular panelinde listelenir. URL sütunu, test yapmak veya istemci uygulaması içinde çağırmak için kullanabileceğiniz MCP sunucusunun uç noktasını gösterir.
+    MCP sunucusu oluşturulur ve API işlemleri araç olarak sunulur. MCP sunucusu, MCP Servers bölmesinde listelenir. URL sütununda, test için veya bir istemci uygulamasında çağırabileceğiniz MCP sunucusu uç noktası gösterilir.
 
-## İsteğe bağlı: Politikaları yapılandırma
+## İsteğe bağlı: İlkeleri yapılandırma
 
-Azure API Management, uç noktalarınız için oran sınırlama veya anlamsal önbellekleme gibi farklı kuralları ayarladığınız politika kavramına sahiptir. Bu politikalar XML formatında yazılır.
+İlkeler, isteklere uygulanan XML kurallarıdır. Aşağıdaki örnek, çağrıları
+istemci IP adresine göre sınırlar. Hız sınırı, kimlik doğrulamanın veya yetkilendirmenin yerini tutmaz.
 
-MCP Sunucunuzda oran sınırlama uygulamak için şöyle yapabilirsiniz:
+MCP sunucunuz için hız sınırı ilkesi şu şekilde ayarlanabilir:
 
-1. Portalda, API’ler altında **MCP Sunucular**’ı seçin.
+1. Portalda, APIs altında **MCP Servers'ı**.
 
-1. Oluşturduğunuz MCP sunucusunu seçin.
+1. seçin. Oluşturduğunuz MCP sunucusunu seçin.
 
-1. Sol menüde MCP altında **Politikalar**’ı seçin.
+1. Sol menüde, MCP altında **Policies'i**.
 
-1. Politika düzenleyicide, MCP sunucusunun araçlarına uygulamak istediğiniz politikaları ekleyin veya düzenleyin. Politikalar XML formatındadır. Örneğin, MCP sunucusunun araçlarına yapılacak çağrıları 30 saniyede 5 ile sınırlandırmak için bir politika ekleyebilirsiniz. İşte sınırlandırmayı sağlayan XML:
+1. seçin. İlke düzenleyicisinde, MCP sunucusunun araçlarına uygulamak istediğiniz ilkeleri ekleyin veya düzenleyin. İlkeler XML biçiminde tanımlanır. Örneğin, MCP sunucusunun araçlarına yönelik çağrıları sınırlayan bir ilke ekleyebilirsiniz (bu örnekte, istemci IP adresi başına 30 saniyede 5 çağrı). Hız sınırı uygulayacak XML şöyledir:
 
     ```xml
      <rate-limit-by-key calls="5" 
@@ -72,124 +107,136 @@ MCP Sunucunuzda oran sınırlama uygulamak için şöyle yapabilirsiniz:
     />
     ```
 
-    İşte politika düzenleyicinin bir resmi:
+    İlke düzenleyicisinin görüntüsü:
 
-    ![Politika düzenleyici](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-policies-small.png)
+    ![Policy editor](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-policies-small.png)
  
 ## Deneyin
 
-MCP Sunucumuzun amaçlandığı gibi çalıştığından emin olalım.
+MCP sunucumuzun beklendiği gibi çalıştığından emin olalım.
 
 > [!NOTE]
 > Azure API Management şu anda bu sunucuyu Streamable
-> HTTP `/mcp` uç noktası üzerinden açığa çıkarıyor. Eski HTTP+SSE `/sse` taşıması kullanımdan kaldırılmıştır
-> ve yalnızca eski istemcilerle kullanılmalıdır.
+> HTTP `/mcp` uç noktası üzerinden sunar. Eski HTTP+SSE `/sse` aktarımı kullanımdan kaldırılmıştır ve
+> yalnızca eski istemcilerle kullanılmalıdır.
 
-Bunun için Visual Studio Code ve GitHub Copilot ile Agent modunu kullanacağız. MCP sunucusunu bir *mcp.json* dosyasına ekleyeceğiz. Böylece Visual Studio Code ajan özelliklerine sahip bir istemci gibi davranacak ve son kullanıcılar bir komut yazıp sunucu ile etkileşime girebilecek.
+VS Code ve GitHub Copilot ana uygulamadır; yapılandırılmış her sunucu için bir MCP istemcisi oluşturur. Yerel kurulum için
+şunu kullanın: **MCP: Add Server** ve sunucuyu
+şuraya kaydedin: **Copilot Global** veya sunuluyorsa, çalışma alanı köküne `.mcp.json`.
+Bu yerel hedefler şu `mcpServers` şemayı kullanır:
 
-MCP sunucusunu Visual Studio Code’a eklemenin yolu şöyle:
-
-1. Komut Paletinden MCP: **Sunucu Ekle komutunu kullanın**.
-
-1. İstendiğinde, sunucu türünü seçin: **HTTP (HTTP veya Server Sent Events)**.
-
-1. API Management'da gösterilen MCP sunucusunun Streamable HTTP URL’sini girin.
-    Örneğin:
-    `https://<apim-service-name>.azure-api.net/<api-name>-mcp/mcp`.
-
-1. İstediğiniz bir sunucu kimliği girin. Bu önemli bir değer değildir ama bu sunucu örneğinin ne olduğunu hatırlamanıza yardımcı olur.
-
-1. Yapılandırmanın çalışma alanı ayarlarına mı yoksa kullanıcı ayarlarına mı kaydedileceğini seçin.
-
-  - **Çalışma alanı ayarları** - Sunucu yapılandırması yalnızca mevcut çalışma alanında bulunan .vscode/mcp.json dosyasına kaydedilir.
-
-    *mcp.json*
-
-    ```json
-    "servers": {
-        "APIM petstore" : {
-            "type": "http",
-            "url": "url-to-mcp-server/mcp"
-        }
+```json
+{
+  "mcpServers": {
+    "APIM petstore": {
+      "type": "http",
+      "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp"
     }
-    ```
+  }
+}
+```
 
-  - **Kullanıcı ayarları** - Sunucu yapılandırması küresel *settings.json* dosyanıza eklenir ve tüm çalışma alanlarında kullanılabilir. Yapılandırma şöyle görünür:
+Yeni bir Copilot kurulumu için `.vscode/mcp.json` kullanmayın. Düzenleyici tarafından yönetilen bu dosya
+kullanımdan kaldırılmış Local harness için olan `servers` şemayı kullanır. Bkz.
+[VS Code'un MCP yapılandırma kılavuzu](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+güncel hedefler ve uyumluluk ayrıntıları için.
 
-    ![Kullanıcı ayarı](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-servers-visual-studio-code.png)
+APIM ürününüz abonelik anahtarı gerektiriyorsa şunu yapılandırın:
+**Ocp-Apim-Subscription-Key**. Bu APIM'e özgü erişim mekanizması bir
+OAuth taşıyıcı belirteci değildir. Anahtarı `Bearer` ön ek olmadan sağlayın ve
+ortak kullanılan bir yapılandırma dosyasında saklamayın. Yerel yapılandırma bir ortam değişkenine başvurabilir:
+Ortam değişkeni:
 
-1. Ayrıca Azure API Management'a doğru düzgün kimlik doğrulaması yapılmasını sağlamak için bir üstbilgi eklemeniz gerekir. Bu, **Ocp-Apim-Subscription-Key** adlı bir üstbilgi kullanır.
-
-    - İşte bunu ayarlara nasıl ekleyebileceğiniz:
-
-    ![Kimlik doğrulama için üstbilgi ekleme](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/mcp-server-with-header-visual-studio-code.png), bu, Azure Portal'da Azure API Management örneğiniz için bulabileceğiniz API anahtarı değerini sormak üzere bir istemin gösterilmesine neden olur.
-
-   - Bunun yerine *mcp.json* dosyasına eklemek için şöyle yapabilirsiniz:
-
-    ```json
-    "inputs": [
-      {
-        "type": "promptString",
-        "id": "apim_key",
-        "description": "API Key for Azure API Management",
-        "password": true
+```json
+{
+  "mcpServers": {
+    "APIM petstore": {
+      "type": "http",
+      "url": "https://your-apim-service.azure-api.net/petstore-mcp/mcp",
+      "headers": {
+        "Ocp-Apim-Subscription-Key": "${APIM_KEY}"
       }
-    ]
-    "servers": {
-        "APIM petstore" : {
-            "type": "http",
-            "url": "url-to-mcp-server/mcp",
-            "headers": {
-                "Ocp-Apim-Subscription-Key": "Bearer ${input:apim_key}"
-            }
-        }
     }
-    ```
+  }
+}
+```
 
-### Agent modunu kullanın
+Şunu ayarlayın: `APIM_KEY` Copilot ana bilgisayarının erişebildiği ortamda. OAuth korumalı bir
+MCP dağıtımı için şu yönergeleri izleyin:
+[APIM'in MCP güvenlik yönergeleri](https://learn.microsoft.com/en-us/azure/api-management/secure-mcp-servers)
+ve [güncel MCP yetkilendirme belirtimi](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization);
+; abonelik anahtarı kullanıcı yetkilendirmesinin yerini tutmaz.
 
-Artık ya ayarlarda ya da *.vscode/mcp.json* içinde her şey hazır. Hadi deneyelim.
+Bağlantı verilen APIM ekran görüntüleri, düzenleyici tarafından yönetilen eski bir kurulumu gösterir ve
+güncel Copilot arayüzüyle eşleşmeyebilir. VS Code arayüzü adımları ve uzak uç nokta
+bu derste test edilmemiştir.
 
-Sunucunuzdan açığa çıkarılan araçların listelendiği şunlara benzer bir Araçlar simgesi olmalıdır:
+### Agent modunu kullanma
 
-![Sunucudan araçlar](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/tools-button-visual-studio-code.png)
+Sunucuyu yerel bir Copilot hedefine ekledikten sonra Agent modunu açın
+ve araçlarının listelenip listelenmediğini kontrol edin. Güncel arayüz,
+eski bir kurulum akışını gösteren bağlantılı ekran görüntülerinden farklı olabilir.
 
-1. Araçlar simgesine tıklayın ve aşağıdaki gibi bir araçlar listesi görmelisiniz:
+Sunucunuzdan sunulan araçların listelendiği bir Araçlar simgesi şöyle görünmelidir:
+
+![Sunucudaki araçlar](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/tools-button-visual-studio-code.png)
+
+1. Araçlar simgesine tıklayın; aşağıdaki gibi bir araç listesi görmeniz gerekir:
 
     ![Araçlar](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/select-tools-visual-studio-code.png)
 
-1. Aracı çağırmak için sohbete bir komut girin. Örneğin, bir sipariş bilgisi almak için bir araç seçtiyseniz, ajanla sipariş hakkında sorabilirsiniz. İşte örnek bir komut:
+1. Aracı çağırmak için sohbete bir istem girin. Örneğin, bir sipariş hakkında bilgi almak için bir araç seçtiyseniz ajana bir sipariş hakkında soru sorabilirsiniz. Örnek bir istem:
 
     ```text
     get information from order 2
     ```
 
-    Şimdi bir araç çağrısı yapmanızı isteyen bir araçlar simgesi gösterilecektir. Aracı çalıştırmaya devam etmeyi seçin, aşağıdaki gibi bir çıktı görmelisiniz:
+    Şimdi, bir aracı çağırmak için devam etmenizi isteyen bir araç simgesi görürsünüz. Devam etmek için seçin; ardından aşağıdaki gibi bir çıktı görmeniz gerekir:
 
-    ![Komut sonuçları](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/chat-results-visual-studio-code.png)
+    ![Result from prompt](https://learn.microsoft.com/en-us/azure/api-management/media/export-rest-mcp-server/chat-results-visual-studio-code.png)
 
-    **Yukarıda gördüğünüz, kurduğunuz araçlara bağlıdır, ama amaç yukarıdaki gibi metinsel yanıt almanızdır**
+    **what you see above depends on what tools you've setup, but the ideas is that you get a textual response like above**
+
+## Denetleme ve sorun giderme
+
+Salt okunur bir sipariş aracı için, çağıranın okumaya
+yetkili olduğu bir siparişe yanıt verilmesini veya sipariş yoksa açık bir hata
+mesajı gösterilmesini bekleyin. Yanıtın tam biçimi arka uca bağlıdır; örnek sipariş kimliğinin mevcut olacağı garanti edilmez.
+Sunucu VS Code'da listelenmiyorsa URL'yi ve yapılandırmayı şu kılavuzla karşılaştırın:
+[VS Code'un MCP yapılandırma kılavuzu](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+İstek reddedilirse APIM aboneliğini ve yetkilendirme ilkesini denetleyin;
+anahtarları hiçbir zaman kaynak denetimi altındaki dosyalara yapıştırmayın. Keşif başarısız olursa
+bir HTTP uç noktasının güncel olduğunu varsaymak yerine dağıtılan ağ geçidinin desteklediği protokol
+sürümünü doğrulayın.
+
+## Özet
+
+Ağ geçidi, seçilen API işlemlerini araç olarak sunar ve yapılandırılmış
+ilkeleri uygular. Seçim, yetkilendirme ve hız sınırlaması birbirinden ayrı kararlardır.
+Bu alıştırma için oluşturulan kaynaklara artık ihtiyaç duyulmadığında, kuruluşunuzun
+temizleme ve saklama ilkelerine uygun olarak bunları kaldırın.
 
 
-## Referanslar
+## Başvurular
 
-Daha fazla öğrenmek için:
+Daha fazla bilgi edinmek için:
 
-- [Azure API Management ve MCP üzerine eğitim](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server)
-- [Python örneği: Azure API Management kullanarak güvenli uzak MCP sunucuları (deneysel)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
+- [Azure API Management ve MCP öğreticisi](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server)
+- [Python örneği: Azure API Management kullanarak uzak MCP sunucularını güvenli hale getirme (deneysel)](https://github.com/Azure-Samples/remote-mcp-apim-functions-python)
 
 - [MCP istemci yetkilendirme laboratuvarı](https://github.com/Azure-Samples/AI-Gateway/tree/main/labs/mcp-client-authorization)
 
-- [VS Code için Azure API Management uzantısını kullanarak API’leri içe aktarın ve yönetin](https://learn.microsoft.com/en-us/azure/api-management/visual-studio-code-tutorial)
+- [API'leri içe aktarmak ve yönetmek için VS Code'da Azure API Management uzantısını kullanın](https://learn.microsoft.com/en-us/azure/api-management/visual-studio-code-tutorial)
 
-- [Azure API Center’da uzak MCP sunucularını kaydedin ve keşfedin](https://learn.microsoft.com/en-us/azure/api-center/register-discover-mcp-server)
-- [AI Gateway](https://github.com/Azure-Samples/AI-Gateway) Azure API Management ile birçok AI özelliğini gösteren harika bir depo
-- [AI Gateway atölyeleri](https://azure-samples.github.io/AI-Gateway/) Azure Portal kullanımıyla atölyeler içerir, AI özelliklerini değerlendirmeye başlamak için harika bir yöntem.
+- [Azure API Center'da uzak MCP sunucularını kaydetme ve keşfetme](https://learn.microsoft.com/en-us/azure/api-center/register-discover-mcp-server)
+- [AI Gateway](https://github.com/Azure-Samples/AI-Gateway) Azure API Management'ın birçok yapay zekâ özelliğini gösteren harika bir depo
+- [AI Gateway atölyeleri](https://azure-samples.github.io/AI-Gateway/)  Azure Portal'ı kullanan atölyeler içerir; yapay zekâ özelliklerini değerlendirmeye başlamak için harika bir yoldur.
 
-## Sonraki Adımlar
+## Sırada Ne Var?
 
-- Geri: [Vaka Çalışmaları Genel Bakış](./README.md)
-- Sonraki: [Azure AI Seyahat Acenteleri](./travelagentsample.md)
+- Önceki isteğe bağlı vaka: [Azure DevOps ve YouTube](./UpdateADOItemsFromYT.md)
+- Sonraki isteğe bağlı vaka: [Sosyal yayınlama](./publora-social-publishing.md)
+- Şuraya dön: [Vaka çalışmalarına genel bakış](./README.md)
 
 ---
 

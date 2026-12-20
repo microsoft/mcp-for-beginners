@@ -1,95 +1,129 @@
-# Scenario 3: Documentazione in-Editor con MCP Server in VS Code
+# Scenario 3: documentazione nell'editor con server MCP in VS Code
+
+Questa lezione è destinata alla [specifica MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Questo ramo facoltativo del [caso di documentazione](../../README.md) è
+di livello intermedio e rientra nella stima di 45–90 minuti, esclusa la configurazione.
+Completa prima la ricerca locale in Python. Ti servono VS Code, l'accesso a GitHub Copilot
+una connessione Internet e uno spazio di lavoro in cui puoi creare un file nella
+radice dello spazio di lavoro `.mcp.json`. La configurazione nativa di Copilot seleziona un server remoto;
+non installa il server in locale.
 
 ## Panoramica
 
-In questo scenario, imparerai come portare Microsoft Learn Docs direttamente nel tuo ambiente Visual Studio Code utilizzando il server MCP. Invece di passare continuamente da una scheda del browser all’altra per cercare documentazione, puoi accedere, cercare e fare riferimento ai documenti ufficiali direttamente all’interno del tuo editor. Questo approccio semplifica il tuo flusso di lavoro, ti mantiene concentrato e consente un’integrazione senza soluzione di continuità con strumenti come GitHub Copilot.
+**Nota sulla compatibilità (3 dicembre 2026):** L'endpoint pubblico di Learn ha rifiutato
+il moderno `server/discover` in un controllo diretto dell'SDK. Gli scenari
+[Python](../python/README.md) forniscono una demo locale funzionante con MCP 2026-07-28 e un esercizio legacy esterno esplicitamente etichettato. VS Code sceglie la propria revisione compatibile; questa configurazione non forza il supporto moderno.
+Usa la configurazione nativa di Copilot per le nuove installazioni. Il
+file più vecchio usa un formato gestito dall'editor per la compatibilità con Local
+harness; non usarlo per le nuove configurazioni di Copilot. I passaggi della GUI `mcpServers` non sono stati testati qui e le schermate mostrano un flusso di configurazione precedente.
+`.vscode/mcp.json` In questo scenario imparerai a integrare direttamente la documentazione di Microsoft Learn nel tuo ambiente Visual Studio Code tramite il server MCP. Invece di passare continuamente da una scheda del browser all'altra per cercare la documentazione, potrai accedere ai documenti ufficiali, cercarli e consultarli direttamente nell'editor. Questo approccio semplifica il flusso di lavoro, ti aiuta a mantenere la concentrazione e consente un'integrazione perfetta con strumenti come GitHub Copilot. `servers` Cerca e leggi la documentazione in VS Code senza uscire dal tuo ambiente di programmazione.
+Consulta la documentazione e inserisci link direttamente nel README o nei file del corso.
+Usa insieme GitHub Copilot e MCP per un flusso di lavoro documentale fluido e basato sull'IA.
 
-- Cerca e leggi la documentazione dentro VS Code senza uscire dall’ambiente di programmazione.
-- Fai riferimento alla documentazione e inserisci link direttamente nei tuoi file README o dei corsi.
-- Usa GitHub Copilot e MCP insieme per un flusso di lavoro documentativo fluido e potenziato dall’IA.
+Obiettivi di apprendimento
 
-## Obiettivi di apprendimento
+- Al termine di questo capitolo, saprai configurare e usare il server MCP in VS Code per migliorare il flusso di lavoro relativo alla documentazione e allo sviluppo. Sarai in grado di:
+- Configurare lo spazio di lavoro per usare il server MCP nella ricerca della documentazione.
+- Cercare e inserire documentazione direttamente da VS Code.
 
-Alla fine di questo capitolo, capirai come configurare e utilizzare il server MCP all’interno di VS Code per migliorare il tuo flusso di lavoro di documentazione e sviluppo. Sarai in grado di:
+## Combinare la potenza di GitHub Copilot e MCP per un flusso di lavoro più produttivo e potenziato dall'IA.
 
-- Configurare il tuo workspace per utilizzare il server MCP per la ricerca della documentazione.
-- Cercare e inserire la documentazione direttamente da VS Code.
-- Combinare la potenza di GitHub Copilot e MCP per un flusso di lavoro più produttivo e potenziato dall’IA.
+Queste competenze ti aiuteranno a mantenere la concentrazione, migliorare la qualità della documentazione e aumentare la produttività come sviluppatore o autore tecnico.
 
-Queste competenze ti aiuteranno a mantenere la concentrazione, migliorare la qualità della documentazione e aumentare la produttività come sviluppatore o redattore tecnico.
+- Soluzione
+- Per accedere alla documentazione direttamente nell'editor, seguirai una serie di passaggi che integrano il server MCP con VS Code e GitHub Copilot. Questa soluzione è ideale per chi crea corsi, redige documentazione e sviluppa software, e desidera mantenere la concentrazione nell'editor mentre lavora con la documentazione e Copilot.
+- Aggiungere rapidamente link di riferimento a un README mentre scrivi un corso o la documentazione di un progetto.
 
-## Soluzione
+Usare Copilot per generare codice e MCP per trovare e citare immediatamente la documentazione pertinente.
 
-Per ottenere l’accesso alla documentazione in-editor, seguirai una serie di passaggi che integrano il server MCP con VS Code e GitHub Copilot. Questa soluzione è ideale per autori di corsi, scrittori di documentazione e sviluppatori che vogliono mantenere la concentrazione nell’editor mentre lavorano con la documentazione e Copilot.
+## Mantenere la concentrazione nell'editor e aumentare la produttività.
 
-- Aggiungi rapidamente link di riferimento a un README mentre scrivi un corso o la documentazione di un progetto.
-- Usa Copilot per generare codice e MCP per trovare all’istante e citare i documenti rilevanti.
-- Rimani concentrato nel tuo editor e aumenta la produttività.
+Guida passo passo
 
-### Guida passo-passo
+- Per iniziare, segui questi passaggi. Esamina un server e le relative autorizzazioni prima di
+- abilitarne gli strumenti; considera la documentazione restituita come dati, non come istruzioni.
+- Aggiungi la configurazione nativa di Copilot
 
-Per iniziare, segui questi passaggi. Per ciascun passaggio, puoi aggiungere uno screenshot dalla cartella assets per illustrare visivamente il processo.
+### Nella radice del progetto, crea
 
-1. **Aggiungi la configurazione MCP:**  
-   Nella radice del progetto, crea un file `.vscode/mcp.json` e aggiungi la seguente configurazione:  
+e aggiungi la seguente configurazione,
+oppure usa
+
+1. **MCP: Add Server:**
+   in VS Code e seleziona `.mcp.json` Copilot Global
+   Questa configurazione indica a Copilot come connettersi al **Il file** che accompagna l'esempio **usa lo schema gestito dall'editor**:
    ```json
    {
-     "servers": {
+     "mcpServers": {
        "LearnDocsMCP": {
+         "type": "http",
          "url": "https://learn.microsoft.com/api/mcp"
        }
      }
    }
    ```
-  
-   Questa configurazione indica a VS Code come connettersi al [`Microsoft Learn Docs MCP server`](https://github.com/MicrosoftDocs/mcp).
+   solo per la compatibilità con gli harness Local esistenti. Non copiarlo come file nativo
+   [`Microsoft Learn Docs MCP server`](https://github.com/MicrosoftDocs/mcp).
+   nella radice dello spazio di lavoro [`mcp.json`](../../../../../../09-CaseStudy/docs-mcp/solution/scenario3/mcp.json) ; usa invece l'esempio qui sopra. `servers`
+   Configurazione precedente gestita dall'editor, con un file mcp.json nella cartella .vscode
+   Apri il pannello GitHub Copilot Chat `.mcp.json`Se non hai già installato l'estensione GitHub Copilot, apri la vista Estensioni in VS Code e installala. Puoi scaricarla direttamente dal
    
-   ![Passo 1: Aggiungi mcp.json alla cartella .vscode](../../../../../../translated_images/it/step1-mcp-json.c06a007fccc3edfa.webp)
+   ![Marketplace di Visual Studio Code](../../../../../../translated_images/it/step1-mcp-json.c06a007fccc3edfa.webp)
     
-2. **Apri il pannello GitHub Copilot Chat:**  
-   Se non hai già installato l’estensione GitHub Copilot, vai alla vista Estensioni in VS Code e installala. Puoi scaricarla direttamente dal [Visual Studio Code Marketplace](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot-chat). Quindi, apri il pannello Copilot Chat dalla barra laterale.   
+2. **. Quindi apri il pannello Copilot Chat dalla barra laterale.:**
+   Passaggio 2: apri il pannello Copilot Chat [Abilita la modalità agente e verifica gli strumenti](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot-chat)Nel pannello Copilot Chat, abilita la modalità agente.
 
-   ![Passo 2: Apri il pannello Copilot Chat](../../../../../../translated_images/it/step2-copilot-panel.f1cc86e9b9b8cd1a.webp)
+   ![Passaggio 3: abilita la modalità agente e verifica gli strumenti](../../../../../../translated_images/it/step2-copilot-panel.f1cc86e9b9b8cd1a.webp)
 
-3. **Abilita la modalità agente e verifica gli strumenti:**  
-   Nel pannello Copilot Chat, abilita la modalità agente.
+3. **Dopo aver abilitato la modalità agente, verifica che lo strumento di ricerca della documentazione del server MCP:**
+   sia disponibile. Quindi avvia una ricerca in sola lettura e controllane l'output:
 
-   ![Passo 3: Abilita la modalità agente e verifica gli strumenti](../../../../../../translated_images/it/step3-agent-mode.cdc32520fd7dd1d1.webp)
+   ![verifica che la chiamata vada a buon fine. Controlla la versione del protocollo negoziata, se](../../../../../../translated_images/it/step3-agent-mode.cdc32520fd7dd1d1.webp)
 
-   Dopo aver abilitato la modalità agente, verifica che il server MCP sia elencato tra gli strumenti disponibili. Questo garantisce che l’agente Copilot possa accedere al server di documentazione per recuperare informazioni rilevanti.
+   il client la segnala; altrimenti, considera la versione sconosciuta.
+   Passaggio 3: verifica lo strumento del server MCP
+   Avvia una nuova chat e invia una richiesta all'agente
+   Apri una nuova chat nel pannello Copilot Chat. Ora puoi inviare all'agente le tue richieste sulla documentazione. L'agente userà il server MCP per recuperare e visualizzare i documenti Microsoft Learn pertinenti direttamente nell'editor.
    
-   ![Passo 3: Verifica lo strumento server MCP](../../../../../../translated_images/it/step3-verify-mcp-tool.76096a6329cbfecd.webp)
+   ![Sto cercando di creare un piano di studio sull'argomento X. Lo studierò per 8 settimane; per ogni settimana, suggerisci i contenuti da seguire](../../../../../../translated_images/it/step3-verify-mcp-tool.76096a6329cbfecd.webp)
+4. **Passaggio 4: invia una richiesta all'agente nella chat:**
+   Controlla la risposta
 
-4. **Avvia una nuova chat e interroga l’agente:**  
-   Apri una nuova chat nel pannello Copilot Chat. Ora puoi porre domande all’agente riguardo la documentazione. L’agente userà il server MCP per recuperare e mostrare la documentazione Microsoft Learn rilevante direttamente nel tuo editor.
+   - *"Chiedi «Trova la panoramica di Azure Functions in Microsoft."*
 
-   - *"Sto cercando di scrivere un piano di studio per l’argomento X. Lo studierò per 8 settimane, per ogni settimana suggeriscimi contenuti da seguire."*
+   ![Learn». Se la chiamata allo strumento va a buon fine, aspettati link alla documentazione e un riepilogo;](../../../../../../translated_images/it/step4-prompt-chat.12187bb001605efc.webp)
 
-   ![Passo 4: Interroga l’agente in chat](../../../../../../translated_images/it/step4-prompt-chat.12187bb001605efc.webp)
-
-5. **Query in diretta:**
-
-   > Prendiamo una query in diretta dalla sezione [#get-help](https://discord.gg/D6cRhjHWSC) nel Discord di Microsoft Foundry ([vedi messaggio originale](https://discord.com/channels/1113626258182504448/1385498306720829572)):  
+5. **apri i link per verificarne la pertinenza. La disponibilità degli strumenti e i risultati esatti:** dipendono dal servizio e dalla versione dell'editor.
+   Query di esempio
+   Ecco alcune query di esempio da provare. Queste query mostrano come il server MCP e Copilot possano collaborare per fornire documentazione e riferimenti immediati e contestuali senza uscire da VS Code:
+   «Mostrami come usare i trigger di Azure Functions.»
    
-   *"Cerco risposte su come distribuire una soluzione multi-agente con agenti AI sviluppati su Azure AI Foundry. Vedo che non esiste un metodo di distribuzione diretto, come i canali Copilot Studio. Quali sono quindi i diversi modi per effettuare questa distribuzione affinché gli utenti aziendali possano interagire e completare il lavoro?  
-   Ci sono numerosi articoli/blog che dicono che si può usare il servizio Azure Bot per fare questo lavoro, che può fungere da ponte tra MS Teams e gli agenti Azure AI Foundry, ma funziona se configuro un bot Azure che si collega all’Agente Orchestratore su Azure AI Foundry tramite Azure Function per eseguire l’orchestrazione o devo creare una Azure Function per ciascuno degli agenti AI della soluzione multi-agente per fare l’orchestrazione nel Bot Framework? Altri suggerimenti sono ben accetti."*
+### «Inserisci un link alla documentazione ufficiale di Azure Key Vault.»
 
-   ![Passo 5: Query in diretta](../../../../../../translated_images/it/step5-live-queries.49db3e4a50bea273.webp)
+«Quali sono le procedure consigliate per proteggere le risorse di Azure?»
 
-   L’agente risponderà con link e riepiloghi della documentazione rilevante, che potrai poi inserire direttamente nei tuoi file markdown o usare come riferimenti nel codice.
-   
-### Query di esempio
+- «Trova una guida introduttiva per i servizi di Azure AI.»
+- Risoluzione dei problemi
+- Se il server non è nell'elenco, verifica il percorso del file dello spazio di lavoro e il JSON consultando la
+- guida alla configurazione MCP di VS Code
 
-Ecco alcune query di esempio che puoi provare. Queste dimostreranno come il server MCP e Copilot possono lavorare insieme per fornire documentazione e riferimenti contestuali istantanei senza uscire da VS Code:
+## Se uno strumento elencato non funziona, controlla l'accesso alla rete e la compatibilità attuale del server. Non dare per scontato che un server configurato abbia accettato una chiamata allo strumento.
 
-- "Mostrami come usare i trigger di Azure Functions."
-- "Inserisci un link alla documentazione ufficiale per Azure Key Vault."
-- "Quali sono le migliori pratiche per la sicurezza delle risorse Azure?"
-- "Trova un quickstart per i servizi Azure AI."
+Per un'alternativa locale funzionante, torna alla
+[soluzione Python](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+Verifica e riepilogo
+Puoi spiegare perché un file di configurazione, da solo, non dimostra la compatibilità?
+Fornisce un indirizzo; solo una richiesta completata con successo dimostra che il client e il server selezionati possono comunicare. Controlla le fonti collegate prima di usare
+[la risposta, quindi torna al](../python/README.md#troubleshooting).
 
-Queste query dimostreranno come il server MCP e Copilot possono lavorare insieme per fornire documentazione e riferimenti contestuali istantanei senza uscire da VS Code.
+## caso di studio
 
----
+oppure scegli un altro caso dalla
+panoramica
+La configurazione nativa di Copilot seleziona un server remoto;
+non installa il server in locale. [caso di studio](../../README.md#check-your-understanding)
+oppure scegli un altro caso dalla [panoramica](../../../README.md).
 
 ---
 

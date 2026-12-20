@@ -1,206 +1,191 @@
-# MCP ile Başlarken
+# MCP'yi Kullanmaya Başlarken
 
-> [!NOTE]
-> Bu derste Java HTTP örneği eski HTTP+SSE aktarımını kullanır ve 
-> MCP `2025-11-25` ile uyumlu bir SDK hedefler. Yeni uzak sunucular için, 
-> `2026-07-28` Streamable HTTP aktarımını kullanın ve SDK'nızda desteği doğrulayın.
+Bu ders şu sürümü temel alır: [MCP belirtimi 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Model Context Protocol (MCP) ile ilk adımlarınıza hoş geldiniz! MCP'ye yeniyseniz ya da bilgilerinizi derinleştirmek istiyorsanız, bu rehber temel kurulum ve geliştirme sürecinde size yol gösterecek. MCP'nin AI modelleri ile uygulamalar arasında kesintisiz entegrasyonu nasıl sağladığını keşfedecek ve MCP destekli çözümler oluşturup test etmek için ortamınızı nasıl hızlıca hazırlayacağınızı öğreneceksiniz.
+**Seviye:** Başlangıç. **Tahmini süre:** Kurulum hariç 45–90 dakika.
+**Ön koşul:** [Temel kavramlar](../../01-CoreConcepts/README.md) ve seçtiğiniz dilde temel
+programlama bilgisi.
 
-> Özet; Eğer AI uygulamaları geliştiriyorsanız, LLM'nizi (büyük dil modeli) daha bilgili yapmak için araçlar ve başka kaynaklar ekleyebileceğinizi bilirsiniz. Ancak o araçları ve kaynakları bir sunucuya koyarsanız, uygulama ve sunucu yetenekleri LLM'li veya LLM'siz herhangi bir istemci tarafından kullanılabilir.
+**Öğrenme yolu:** [Önceki: Temel kavramlar](../../01-CoreConcepts/README.md) |
+[Sonraki: İstemci oluşturma](../02-client/README.md).
+
+Model Context Protocol ile ilk adımlarınıza hoş geldiniz (MCP)! MCP'ye yeni başlıyor ya da bilginizi derinleştirmek istiyor olun, bu kılavuz temel kurulum ve geliştirme sürecinde size yol gösterecek. MCP'nin yapay zekâ modelleriyle uygulamalar arasında sorunsuz tümleştirmeyi nasıl sağladığını keşfedecek ve MCP destekli çözümler oluşturup test etmek için ortamınızı hızla hazırlamayı öğreneceksiniz.
+
+> Özetle; yapay zekâ uygulamaları geliştiriyorsanız, LLM'nize araçlar ve başka kaynaklar ekleyebileceğinizi biliyorsunuzdur (büyük dil modeli); böylece LLM daha fazla bilgiye sahip olur. Ancak bu araçları ve kaynakları bir sunucuya yerleştirirseniz, uygulama ve sunucu özellikleri şu istemciler tarafından kullanılabilir:/LLM olmadan.
 
 ## Genel Bakış
 
-Bu derste MCP ortamlarının nasıl kurulacağı ve ilk MCP uygulamalarınızı nasıl oluşturacağınız hakkında pratik rehberlik sağlanmaktadır. Gerekli araçları ve çerçeveleri kurmayı, temel MCP sunucularını inşa etmeyi, ana uygulamalar oluşturmayı ve uygulamalarınızı test etmeyi öğreneceksiniz.
+Bu ders, temel bir MCP sunucusu oluşturma ve test etme sürecinde size yol gösterir.
+Sonraki ders, bu sunucuya bağlanan bir istemciyi tanıtır.
 
-Model Context Protocol (MCP), uygulamaların LLM'lere bağlam sağlama şeklini standartlaştıran açık bir protokoldür. MCP'yi AI uygulamaları için bir USB-C portu gibi düşünün - AI modellerini farklı veri kaynakları ve araçlara bağlamak için standart bir yol sağlar.
+Model Context Protocol (MCP) uygulamaların LLM'lere nasıl bağlam sağlayacağını standartlaştıran açık bir protokoldür. MCP'yi yapay zekâ uygulamaları için bir USB-C bağlantı noktası gibi düşünebilirsiniz: Yapay zekâ modellerini farklı veri kaynaklarına ve araçlara bağlamak için standart bir yol sağlar.
 
 ## Öğrenme Hedefleri
 
 Bu dersin sonunda şunları yapabileceksiniz:
 
-- C#, Java, Python, TypeScript ve Rust için MCP geliştirme ortamları kurmak
-- Özel özelliklere (kaynaklar, istemler ve araçlar) sahip temel MCP sunucuları inşa etmek ve dağıtmak
-- MCP sunucularına bağlanan ana uygulamalar oluşturmak
-- MCP uygulamalarını test etmek ve hata ayıklamak
+- MCP için geliştirme ortamlarını şu dillerde kurma: C#, Java, Python, TypeScript ve Rust
+- Dile özgü araç ve kaynaklarla yerel bir MCP sunucusu oluşturma
+- Sunucuyu test etme ve yaygın kurulum sorunlarını giderme
 
 ## MCP Ortamınızı Kurma
 
-MCP ile çalışmaya başlamadan önce, geliştirme ortamınızı hazırlamanız ve temel iş akışını anlamanız önemlidir. Bu bölüm, MCP ile sorunsuz bir başlangıç yapmak için ilk kurulum adımlarında size rehberlik edecektir.
+MCP ile çalışmaya başlamadan önce geliştirme ortamınızı hazırlamak ve temel iş akışını anlamak önemlidir. Bu bölüm, MCP'ye sorunsuz bir başlangıç yapabilmeniz için ilk kurulum adımlarında size yol gösterecek.
 
-### Önkoşullar
+### Ön Koşullar
 
-MCP geliştirmeye başlamadan önce, sahip olduğunuzdan emin olun:
+MCP geliştirmeye başlamadan önce şunlara sahip olduğunuzdan emin olun:
 
 - **Geliştirme Ortamı**: Seçtiğiniz dil için (C#, Java, Python, TypeScript veya Rust)
-- **IDE/Düzenleyici**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm veya herhangi modern bir kod düzenleyici
+- **IDE/Düzenleyici**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm veya herhangi bir modern kod düzenleyici
 - **Paket Yöneticileri**: NuGet, Maven/Gradle, pip, npm/yarn veya Cargo
-- **API Anahtarları**: Ana uygulamalarınızda kullanmayı planladığınız herhangi bir AI hizmeti için
+- **API anahtarları**: Yerel sunucu için gerekli değildir. Yapay zekâ hizmetini çağıran örnekler
+  anahtar gerektirebilir; anahtarı asla kaynak denetimine göndermeyin.
 
 ## Temel MCP Sunucu Yapısı
 
-Tipik bir MCP sunucusu şunları içerir:
+Bir MCP sunucusu genellikle şunları içerir:
 
-- **Sunucu Yapılandırması**: Port, kimlik doğrulama ve diğer ayarların kurulumu
-- **Kaynaklar**: LLM'lere sunulan veri ve bağlam
-- **Araçlar**: Modellerin çağırabileceği işlevsellik
-- **İstemler**: Metin oluşturma veya yapılandırma için şablonlar
+- **Sunucu Yapılandırması**: Bağlantı noktasını, kimlik doğrulamayı ve diğer ayarları yapılandırma
+- **Kaynaklar**: LLM'lerin kullanımına sunulan veriler ve bağlam
+- **Araçlar**: Modellerin çağırabileceği işlevler
+- **İstemler**: Metin oluşturma veya yapılandırma şablonları
 
-İşte TypeScript'te basitleştirilmiş bir örnek:
+Alıştırmada bir sunucu oluşturacak, bir araç kaydedecek ve istekleri
+işlemesi için sunucuyu başlatacaksınız. TypeScript örneği ayrıca bir karşılama kaynağı
+ve bir kod inceleme istemi kaydeder.
 
-```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod";
+### Bir istek ve yanıt nasıl görünür?
 
-// Bir MCP sunucusu oluştur
-const server = new McpServer({
-  name: "Demo",
-  version: "1.0.0"
-});
+SDK, JSON-RPC sarmalayıcısını sizin için oluşturur; ancak günlükleri veya Inspector izlerini okurken bunu
+tanımak yararlıdır. Aşağıda, oluşturacağınız araç için bir `tools/call` istek
+`add` ve ardından sonucunu görebilirsiniz. Biçim,
+kursun [paylaşılan ileti dökümüyle eşleşir](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json).
 
-// Bir toplama aracı ekle
-server.tool("add",
-  { a: z.number(), b: z.number() },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
-
-// Dinamik bir selamlama kaynağı ekle
-server.resource(
-  "file",
-  // 'list' parametresi kaynağın mevcut dosyaları nasıl listeleyeceğini kontrol eder. Undefined olarak ayarlanması bu kaynak için listelemeyi devre dışı bırakır.
-  new ResourceTemplate("file://{path}", { list: undefined }),
-  async (uri, { path }) => ({
-    contents: [{
-      uri: uri.href,
-      text: `File, ${path}!`
-    }]
-  })
-);
-
-// Dosya içeriğini okuyan bir dosya kaynağı ekle
-server.resource(
-  "file",
-  new ResourceTemplate("file://{path}", { list: undefined }),
-  async (uri, { path }) => {
-    let text;
-    try {
-      text = await fs.readFile(path, "utf8");
-    } catch (err) {
-      text = `Error reading file: ${err.message}`;
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "method": "tools/call",
+  "params": {
+    "name": "add",
+    "arguments": { "a": 5, "b": 3 },
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {},
+      "io.modelcontextprotocol/clientInfo": { "name": "my-client", "version": "1.0.0" }
     }
-    return {
-      contents: [{
-        uri: uri.href,
-        text
-      }]
-    };
   }
-);
-
-server.prompt(
-  "review-code",
-  { code: z.string() },
-  ({ code }) => ({
-    messages: [{
-      role: "user",
-      content: {
-        type: "text",
-        text: `Please review this code:\n\n${code}`
-      }
-    }]
-  })
-);
-
-// stdin'den mesaj almayı ve stdout'a mesaj göndermeyi başlat
-const transport = new StdioServerTransport();
-await server.connect(transport);
+}
 ```
 
-Yukarıdaki kodda:
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "result": {
+    "resultType": "complete",
+    "content": [{ "type": "text", "text": "8" }],
+    "_meta": {
+      "io.modelcontextprotocol/serverInfo": { "name": "Demo", "version": "1.0.0" }
+    }
+  }
+}
+```
 
-- MCP TypeScript SDK'sından gereken sınıflar ithal edilir.
-- Yeni bir MCP sunucu örneği oluşturulur ve yapılandırılır.
-- Özel bir araç (`calculator`) ve onun işleyici fonksiyonu kaydedilir.
-- Gelen MCP isteklerini dinlemek için sunucu başlatılır.
+| Alan | Anlamı |
+| --- | --- |
+| `jsonrpc`, `id` | JSON-RPC 2.0 çerçevelemesi. Yanıt, isteğin `id` değerini yineler; böylece istemci istekle eşleştirebilir. Yeniden denemede yeni bir değer kullanılır. `id`. |
+| `method`, `params.name`, `params.arguments` | Yapılacak işlem: şu bağımsız değişkenlerle `add` aracını çağırın. |
+| `_meta` › `protocolVersion` | Her istekte zorunludur. Sunucu, sürümü desteklemiyorsa `-32022` yanıtını verir. |
+| `_meta` › `clientCapabilities` | Boş olsa bile her istekte zorunludur. Sunucular, önceki isteklerden özellik çıkarımı YAPMAMALIDIR. |
+| `_meta` › `clientInfo` | İsteğe bağlıdır. İstemcilerin göndermesi ÖNERİLİR. İstemcinin bildirimine dayanır ve doğrulanmaz; bu nedenle sunucular bunu güvenlik kararlarında KULLANMAMALIDIR. Kimlik bilgileri buraya değil, HTTP gibi taşıma katmanına ait `Authorization` üstbilgide iletilir. |
+| `result.resultType` | 2026-07-28 sonuçlarında zorunludur. `complete` yanıtı, bunun son yanıt olduğunu belirtir. |
+| `result.content` | Araç çıktısıdır. Başarısız bir araç çağrısı da sonuçtur ve `isError: true`. |
+| `result._meta` › `serverInfo` | değerini içerir. İsteğe bağlıdır. Sunucuların göndermesi ÖNERİLİR; `clientInfo`. |
 
-## Test ve Hata Ayıklama
+değeri gibi `initialize` bu istekten önce el sıkışma yapılmaz ve oturum kimliği yoktur: Her
+istek kendi sürümünü ve özelliklerini taşır. HTTP üzerinden aynı değerler
+ayrıca `Mcp-Method`, `Mcp-Name`ve `MCP-Protocol-Version`
+üstbilgilerinde de yer alır; bunları [HTTP akışları](../06-http-streaming/README.md).
+bölümünde göreceksiniz.
+[İstek başına kullanılan alanların tam listesi için bkz. `_meta`](https://modelcontextprotocol.io/specification/2026-07-28/basic#_meta).
 
-MCP sunucunuzu test etmeye başlamadan önce, kullanılabilir araçları ve hata ayıklama için en iyi uygulamaları anlamak önemlidir. Etkili test, sunucunuzun beklendiği gibi çalışmasını sağlar ve sorunları hızlıca tespit edip çözmenize yardımcı olur. Aşağıdaki bölüm, MCP uygulamanızı doğrulamak için önerilen yaklaşımları özetler.
+## Test Etme ve Hata Ayıklama
 
-MCP sunucularınızı test etmek ve hata ayıklamak için araçlar sağlar:
+MCP sunucunuzu test etmeye başlamadan önce hata ayıklama için kullanılabilir araçları ve en iyi uygulamaları anlamak önemlidir. Etkili testler, sunucunuzun beklendiği gibi çalışmasını sağlar ve sorunları hızla belirleyip çözmenize yardımcı olur. Aşağıdaki bölüm, MCP uygulamanızı doğrulamak için önerilen yaklaşımları özetler.
 
-- **Inspector aracı**, bu grafiksel arayüzle sunucunuza bağlanabilir ve araçlarınızı, istemlerinizi ve kaynaklarınızı test edebilirsiniz.
-- **curl**, curl gibi komut satırı araçları veya HTTP komutları oluşturup çalıştırabilen diğer istemcilerle de sunucuya bağlanabilirsiniz.
+MCP, sunucularınızı test edip hata ayıklamanıza yardımcı olacak araçlar sağlar:
 
-### MCP Inspector Kullanımı
+- **Inspector aracı**, Bu grafik arayüz, sunucunuza bağlanıp araçlarınızı, istemlerinizi ve kaynaklarınızı test etmenizi sağlar.
+- **curl**, Sunucunuza curl gibi bir komut satırı aracıyla veya HTTP komutları oluşturup çalıştırabilen başka istemcilerle de bağlanabilirsiniz.
 
-[MCP Inspector](https://github.com/modelcontextprotocol/inspector), size şu konularda yardımcı olan görsel bir test aracıdır:
+### MCP Inspector'ı Kullanma
 
-1. **Sunucu Yetkinliklerini Keşfetme**: Mevcut kaynaklar, araçlar ve istemler otomatik olarak algılanır
-2. **Araç Çalıştırmayı Test Etme**: Farklı parametreleri deneyebilir ve yanıtları gerçek zamanlı görebilirsiniz
-3. **Sunucu Meta Verilerini Görüntüleme**: Sunucu bilgisi, şemalar ve yapılandırmalar incelenir
+MCP Inspector, [MCP Inspector](https://github.com/modelcontextprotocol/inspector) şunları yapmanıza yardımcı olan görsel bir test aracıdır:
+
+1. **Sunucu Özelliklerini Keşfetme**: Kullanılabilir kaynakları, araçları ve istemleri otomatik olarak algılama
+2. **Araç Yürütmesini Test Etme**: Farklı parametreleri deneyip yanıtları gerçek zamanlı görme
+3. **Sunucu Meta Verilerini Görüntüleme**: Sunucu bilgilerini, şemaları ve yapılandırmaları inceleme
 
 ```bash
-# Örnek TypeScript, MCP Inspector'ı kurma ve çalıştırma
-npx @modelcontextprotocol/inspector node build/index.js
+# ex TypeScript, installing and running MCP Inspector
+npx @modelcontextprotocol/inspector@2.18.0 node build/index.js
 ```
 
-Yukarıdaki komutları çalıştırdığınızda, MCP Inspector tarayıcınızda yerel bir web arayüzü başlatacaktır. Kayıtlı MCP sunucularınızı, mevcut araçlarını, kaynaklarını ve istemlerini gösteren bir gösterge paneli görmeyi bekleyebilirsiniz. Bu arayüz, araç çalıştırmayı etkileşimli test etmenize, sunucu meta verilerini incelemenize ve gerçek zamanlı yanıtları görmenize olanak tanır, böylece MCP sunucu uygulamalarınızı doğrulamak ve hata ayıklamak kolaylaşır.
+Bunu, derlenmiş [TypeScript çözümünden](./solution/typescript/README.md).
+çalıştırın. Inspector'da modern protokol dönemini seçin, ardından sunucuya bağlanıp
+araçlarını listeleyin. npm kayıt defterinizde 2.18.0 sürümü yoksa
+alternatif olarak [Inspector dersine](../13-mcp-inspector/README.md#installation) bakın; bu ders
+resmî sürüm seçeneğini açıklar.
 
-İşte böyle görünebilir bir ekran görüntüsü:
+Bu eski Inspector 0.8.0 ekran görüntüsü, bağlanmış bir stdio sunucusunu gösterir:
+yeşil **Bağlandı** göstergesi görünür. Düzeni ve sekmeleri Inspector 2.18.0 için
+başvuru kaynağı olarak kullanmayın.
 
-![MCP Inspector sunucu bağlantısı](../../../../translated_images/tr/connected.73d1e042c24075d3.webp)
+![Inspector 0.8.0'da bağlanmış bir stdio sunucusu ve yeşil Bağlandı göstergesi görüntüleniyor.](../../../../translated_images/tr/connected.73d1e042c24075d3.webp)
 
 ## Yaygın Kurulum Sorunları ve Çözümleri
 
 | Sorun | Olası Çözüm |
-|-------|--------------|
-| Bağlantı reddedildi | Sunucunun çalıştığını ve portun doğru olduğunu kontrol edin |
-| Araç çalıştırma hataları | Parametre doğrulama ve hata yönetimini gözden geçirin |
-| Kimlik doğrulama hataları | API anahtarları ve izinleri doğrulayın |
+|-------|-------------------|
+| Bağlantı reddedildi | Sunucunun çalıştığını ve bağlantı noktasının doğru olduğunu kontrol edin |
+| Araç yürütme hataları | Parametre doğrulamasını ve hata işlemeyi gözden geçirin |
+| Kimlik doğrulama başarısızlıkları | API anahtarlarını ve izinleri doğrulayın |
 | Şema doğrulama hataları | Parametrelerin tanımlı şemayla eşleştiğinden emin olun |
-| Sunucu başlamıyor | Port çatışmalarını veya eksik bağımlılıkları kontrol edin |
-| CORS hataları | Çapraz kaynak istekleri için uygun CORS başlıklarını yapılandırın |
-| Kimlik doğrulama sorunları | Jeton geçerliliğini ve izinleri doğrulayın |
+| Sunucu başlamıyor | Bağlantı noktası çakışmalarını veya eksik bağımlılıkları kontrol edin |
+| CORS hataları | Çapraz kaynaklı istekler için uygun CORS üstbilgilerini yapılandırın |
+| Kimlik doğrulama sorunları | Belirtecin geçerliliğini ve izinleri doğrulayın |
 
 ## Yerel Geliştirme
 
-Yerel geliştirme ve test için MCP sunucularını doğrudan kendi makinenizde çalıştırabilirsiniz:
-
-1. **Sunucu sürecini başlatın**: MCP sunucu uygulamanızı çalıştırın
-2. **Ağ yapılandırması**: Sunucunun beklenen portta erişilebilir olduğundan emin olun
-3. **İstemcileri bağlayın**: `http://localhost:3000` gibi yerel bağlantı URL'lerini kullanın
-
-```bash
-# Örnek: Bir TypeScript MCP sunucusunu yerel olarak çalıştırmak
-npm run start
-# Sunucu http://localhost:3000 adresinde çalışıyor
-```
+Yerel geliştirmede bir istemci, sunucuyu alt süreç olarak başlatabilir ve
+standart girdi ve çıktı üzerinden ileti alışverişi yapabilir (stdio).
+[TypeScript çözümü](./solution/typescript/README.md) sunucunun nasıl oluşturulacağını
+ve çalıştırılacağını açıklar. MCP iletilerini stdin üzerinden bekler ve bir HTTP bağlantı noktası açmaz;
+bir tarayıcı URL'siyle bağlanmayı denemeyin.
 
 ## İlk MCP Sunucunuzu Oluşturma
 
-Önceki derste [Temel Kavramları](../../01-CoreConcepts/README.md) inceledik, şimdi bu bilgileri uygulama zamanı.
+Önceki derste [temel kavramları](../../01-CoreConcepts/README.md) ele aldık; şimdi bu bilgileri uygulamaya koyma zamanı.
 
 ### Bir sunucu neler yapabilir?
 
-Koda başlamadan önce, bir sunucunun neler yapabileceğini hatırlayalım:
+Kod yazmaya başlamadan önce bir sunucunun neler yapabileceğini hatırlayalım:
 
-Bir MCP sunucu örneğin şunları yapabilir:
+Örneğin bir MCP sunucusu şunları yapabilir:
 
-- Yerel dosyalara ve verilere erişmek
-- Uzak API'lara bağlanmak
-- Hesaplamalar yapmak
-- Diğer araçlar ve hizmetlerle entegrasyon sağlamak
-- Etkileşim için kullanıcı arayüzü sağlamak
+- Yerel dosyalara ve veritabanlarına erişme
+- Uzak API'lere bağlanma
+- Hesaplamalar yapma
+- Diğer araçlar ve hizmetlerle tümleşme
+- Etkileşim için kullanıcı arayüzü sağlama
 
-Harika, şimdi ne yapabileceğimizi bildiğimize göre, kodlamaya başlayalım.
+Güzel, artık neler yapabileceğimizi bildiğimize göre kod yazmaya başlayalım.
 
-## Alıştırma: Bir sunucu oluşturma
+## Alıştırma: Sunucu oluşturma
 
-Bir sunucu oluşturmak için şu adımları izleyin:
+Bir dil seçin ve her adımda o dilin bölümünü izleyin. Sunucu oluşturmak için:
 
 - MCP SDK'sını yükleyin.
 - Bir proje oluşturun ve proje yapısını kurun.
@@ -211,38 +196,41 @@ Bir sunucu oluşturmak için şu adımları izleyin:
 
 #### TypeScript
 
+Depodaki [TypeScript çözümünü](solution/typescript/README.md)kullanın veya yeni bir ES modülü projesi oluşturun:
+
 ```sh
-# Proje dizini oluşturun ve npm projesini başlatın
-mkdir calculator-server
-cd calculator-server
+mkdir mcp-server
+cd mcp-server
 npm init -y
+npm pkg set type=module
+npm pkg set "scripts.build=tsc" "scripts.start=node build/index.js"
 ```
 
 #### Python
 
 ```sh
-# Proje dizini oluştur
+# Create project dir
 mkdir calculator-server
 cd calculator-server
-# Klasörü Visual Studio Code'da aç - Farklı bir IDE kullanıyorsanız bunu atlayın
+# Open the folder in Visual Studio Code - Skip this if you are using a different IDE
 code .
 ```
 
 #### .NET
 
 ```sh
-dotnet new console -n McpCalculatorServer
+dotnet new console -n McpCalculatorServer --framework net10.0
 cd McpCalculatorServer
 ```
 
 #### Java
 
-Java için, bir Spring Boot projesi oluşturun:
+Java için bir Spring Boot projesi oluşturun:
 
 ```bash
 curl https://start.spring.io/starter.zip \
   -d dependencies=web \
-  -d javaVersion=21 \
+  -d javaVersion=25 \
   -d type=maven-project \
   -d groupId=com.example \
   -d artifactId=calculator-server \
@@ -251,17 +239,14 @@ curl https://start.spring.io/starter.zip \
   -o calculator-server.zip
 ```
 
-
 Zip dosyasını çıkarın:
 
 ```bash
 unzip calculator-server.zip -d calculator-server
 cd calculator-server
-# isteğe bağlı olarak kullanılmayan testi kaldır
-rm -rf src/test/java
 ```
 
-*pom.xml* dosyanıza aşağıdaki tam yapılandırmayı ekleyin:
+Aşağıdaki yapılandırmanın tamamını *pom.xml* dosyanıza ekleyin:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -274,7 +259,7 @@ rm -rf src/test/java
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.5.0</version>
+        <version>4.1.2</version>
         <relativePath />
     </parent>
 
@@ -287,9 +272,9 @@ rm -rf src/test/java
 
     <!-- Properties -->
     <properties>
-        <java.version>21</java.version>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
+        <java.version>25</java.version>
+        <maven.compiler.source>25</maven.compiler.source>
+        <maven.compiler.target>25</maven.compiler.target>
     </properties>
 
     <!-- Spring AI BOM for version management -->
@@ -298,7 +283,7 @@ rm -rf src/test/java
             <dependency>
                 <groupId>org.springframework.ai</groupId>
                 <artifactId>spring-ai-bom</artifactId>
-                <version>1.0.0-SNAPSHOT</version>
+                <version>2.1.0</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -333,33 +318,36 @@ rm -rf src/test/java
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <configuration>
-                    <release>21</release>
+                    <release>25</release>
                 </configuration>
             </plugin>
         </plugins>
     </build>
-
-    <!-- Repositories for Spring AI snapshots -->
-    <repositories>
-        <repository>
-            <id>spring-milestones</id>
-            <name>Spring Milestones</name>
-            <url>https://repo.spring.io/milestone</url>
-            <snapshots>
-                <enabled>false</enabled>
-            </snapshots>
-        </repository>
-        <repository>
-            <id>spring-snapshots</id>
-            <name>Spring Snapshots</name>
-            <url>https://repo.spring.io/snapshot</url>
-            <releases>
-                <enabled>false</enabled>
-            </releases>
-        </repository>
-    </repositories>
 </project>
 ```
+
+Depodaki örnekte Spring Boot 4.1.2, Spring AI 2.1.0, MCP Java SDK
+2.2.0 ve Java 25 kullanılır. Snapshot veya milestone depoları gerekmez.
+
+Şu adreste sunulan, kendi içinde yeterli modern protokolü seçin: `/mcp`,
+*src/main/resources/application.properties*. Bir taşıma katmanı
+varsayılanına güvenmeyin veya eski oturum tabanlı Streamable HTTP modunu kullanmayın:
+
+```properties
+spring.application.name=calculator-server
+server.address=127.0.0.1
+
+# Serve MCP over the Streamable HTTP transport at http://localhost:8080/mcp
+spring.ai.mcp.server.name=calculator-server
+spring.ai.mcp.server.version=1.0.0
+spring.ai.mcp.server.protocol=MODERN
+```
+
+Yerel HTTP sunucusu için depodaki
+[`TransportSecurityConfig.java`](../../../../03-GettingStarted/01-first-server/solution/java/src/main/java/com/microsoft/mcp/sample/server/config/TransportSecurityConfig.java)
+dosyayı projenizde aynı paket yoluna kopyalayın. Bu dosya, döngüsel adres erişimi için Host ve Origin üstbilgilerini doğrular.
+Sunucu yerel bir örnektir; güvenli bir uzak
+dağıtım değildir.
 
 #### Rust
 
@@ -369,156 +357,99 @@ cd calculator-server
 cargo init
 ```
 
-### -2- Bağımlılıkları ekleyin
+### -2- Bağımlılıkları ekleme
 
-Projenizi oluşturduğunuza göre, şimdi bağımlılıkları ekleyelim:
+Projenizi oluşturduğunuza göre şimdi bağımlılıkları ekleyelim:
 
 #### TypeScript
 
-```sh
-# Eğer zaten kurulmamışsa, TypeScript'i küresel olarak kurun
-npm install typescript -g
+Node.js 26.14.0 LTS kullanın. Eski monolitik paket yerine bölünmüş SDK'yı yükleyin:
 
-# Şema doğrulama için MCP SDK ve Zod'u kurun
-npm install @modelcontextprotocol/sdk zod
-npm install -D @types/node typescript
+```sh
+npm install @modelcontextprotocol/server@2.4.0 zod@^4.6.7
+npm install --save-dev typescript @types/node
 ```
 
 #### Python
 
 ```sh
-# Sanal bir ortam oluşturun ve bağımlılıkları yükleyin
+# Create a virtual env and install dependencies
 python -m venv venv
 venv\Scripts\activate
-pip install "mcp[cli]"
+pip install "mcp[cli]>=2.3.0,<3"
 ```
+
+macOS veya Linux'ta ortamı etkinleştirmek için `source venv/bin/activate`
+komutunu kullanın.
 
 #### Java
 
 ```bash
-cd calculator-server
 ./mvnw clean install -DskipTests
 ```
 
 #### Rust
 
 ```sh
-cargo add rmcp --features server,transport-io
+cargo add rmcp@3.12.1 --features server,transport-io
 cargo add serde
 cargo add tokio --features rt-multi-thread
 ```
 
-### -3- Proje dosyalarını oluşturun
+### -3- Proje dosyalarını oluşturma
 
 #### TypeScript
 
-*package.json* dosyasını açın ve sunucuyu derleyip çalıştırabilmeniz için içeriği aşağıdaki ile değiştirin:
+Bu [çözüm paketi](../../../../03-GettingStarted/01-first-server/solution/typescript/package.json) yeniden üretilebilir bir kilit dosyası ve derleme betikleri içerir. Paketin `tsconfig.json`komutunu kullanın, `src/index.ts`komutunu çalıştırın ve `npm run build`.
 
-```json
-{
-  "name": "calculator-server",
-  "version": "1.0.0",
-  "main": "index.js",
-  "type": "module",
-  "scripts": {
-    "build": "tsc",
-    "start": "npm run build && node ./build/index.js",
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "A simple calculator server using Model Context Protocol",
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.16.0",
-    "zod": "^3.25.76"
-  },
-  "devDependencies": {
-    "@types/node": "^24.0.14",
-    "typescript": "^5.8.3"
-  }
-}
-```
+#### ile derleyin.
 
-*tsconfig.json* dosyasını aşağıdaki içerikle oluşturun:
-
-```json
-{
-  "compilerOptions": {
-    "target": "ES2022",
-    "module": "Node16",
-    "moduleResolution": "Node16",
-    "outDir": "./build",
-    "rootDir": "./src",
-    "strict": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true
-  },
-  "include": ["src/**/*"],
-  "exclude": ["node_modules"]
-}
-```
-
-Kaynak kodunuz için bir dizin oluşturun:
-
-```sh
-mkdir src
-touch src/index.ts
-```
-
-#### Python
-
-*server.py* dosyasını oluşturun
-
-```sh
-touch server.py
-```
+Düzenleyicinizde *server.py* adlı bir dosya oluşturun.
 
 #### .NET
 
-Gerekli NuGet paketlerini yükleyin:
+Gerekli NuGet paketlerini yükleyin (bu derste .NET 10 SDK kullanılır):
 
 ```sh
-dotnet add package ModelContextProtocol --prerelease
-dotnet add package Microsoft.Extensions.Hosting
+dotnet add package ModelContextProtocol --version 2.4.1
+dotnet add package Microsoft.Extensions.Hosting --version 10.0.15
 ```
 
 #### Java
 
-Java Spring Boot projeleri için proje yapısı otomatik olarak oluşturulur.
+Java Spring Boot projelerinde proje yapısı otomatik olarak oluşturulur.
 
 #### Rust
 
-Rust için, `cargo init` komutunu çalıştırdığınızda varsayılan olarak *src/main.rs* dosyası oluşturulur. Dosyayı açın ve varsayılan kodu silin.
+Rust'ta, *src/main.rs* dosyası, `cargo init`komutunu çalıştırdığınızda varsayılan olarak oluşturulur. Dosyayı açıp varsayılan kodu silin.
 
-### -4- Sunucu kodunu oluşturun
+### -4- Sunucu kodunu oluşturma
 
 #### TypeScript
 
-*index.ts* dosyasını oluşturun ve aşağıdaki kodu ekleyin:
+Modern sunucu ve sunma giriş noktasını içe aktarın. Kayıtları bir fabrika işlevine yerleştirin; sunma giriş noktası keşif, istek başına meta veriler ve ileti sonucu alanlarını ekler.
 
 ```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
- 
-// Bir MCP sunucusu oluşturun
-const server = new McpServer({
-  name: "Calculator MCP Server",
-  version: "1.0.0"
-});
-```
 
-Artık bir sunucunuz var, ancak çok fazla iş yapmıyor, bunu düzeltelim.
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" });
+  // Add the registrations from the next step here.
+  return server;
+}
+```
 
 #### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
 
-# Bir MCP sunucusu oluşturun
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
+
+# Create an MCP server
+mcp = MCPServer("Demo")
 ```
 
 #### .NET
@@ -548,7 +479,7 @@ await builder.Build().RunAsync();
 
 #### Java
 
-Java için, temel sunucu bileşenlerini oluşturun. Öncelikle ana uygulama sınıfını değiştirin:
+Java için temel sunucu bileşenlerini oluşturun. Önce ana uygulama sınıfını değiştirin:
 
 *src/main/java/com/microsoft/mcp/sample/server/McpServerApplication.java*:
 
@@ -576,7 +507,7 @@ public class McpServerApplication {
 }
 ```
 
-Hesaplayıcı servisi *src/main/java/com/microsoft/mcp/sample/server/service/CalculatorService.java* oluşturun:
+Hesap makinesi hizmetini oluşturun *src/main/java/com/microsoft/mcp/sample/server/service/CalculatorService.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.service;
@@ -722,7 +653,11 @@ public class CalculatorService {
 }
 ```
 
-**Üretime hazır bir servis için isteğe bağlı bileşenler:**
+<details>
+<summary>İsteğe bağlı Java tanılama bileşenleri</summary>
+
+Bu eklemeler sunucuyu üretim ortamı için güvenli hâle getirmez;
+uzak dağıtım ek denetimler gerektirir.
 
 Bir başlangıç yapılandırması oluşturun *src/main/java/com/microsoft/mcp/sample/server/config/StartupConfig.java*:
 
@@ -741,7 +676,7 @@ public class StartupConfig {
         return args -> {
             System.out.println("\n" + "=".repeat(60));
             System.out.println("Calculator MCP Server is starting...");
-            System.out.println("SSE endpoint: http://localhost:8080/sse");
+            System.out.println("MCP endpoint (Streamable HTTP): http://localhost:8080/mcp");
             System.out.println("Health check: http://localhost:8080/actuator/health");
             System.out.println("=".repeat(60) + "\n");
         };
@@ -749,7 +684,7 @@ public class StartupConfig {
 }
 ```
 
-Bir sağlık denetleyicisi oluşturun *src/main/java/com/microsoft/mcp/sample/server/controller/HealthController.java*:
+Bir sistem durumu denetleyicisi oluşturun *src/main/java/com/microsoft/mcp/sample/server/controller/HealthController.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.controller;
@@ -775,7 +710,7 @@ public class HealthController {
 }
 ```
 
-Bir istisna işleyici oluşturun *src/main/java/com/microsoft/mcp/sample/server/exception/GlobalExceptionHandler.java*:
+Bir özel durum işleyicisi oluşturun *src/main/java/com/microsoft/mcp/sample/server/exception/GlobalExceptionHandler.java*:
 
 ```java
 package com.microsoft.mcp.sample.server.exception;
@@ -805,14 +740,14 @@ public class GlobalExceptionHandler {
             this.message = message;
         }
 
-        // Alıcılar
+        // Getters
         public String getCode() { return code; }
         public String getMessage() { return message; }
     }
 }
 ```
 
-Özel bir banner oluşturun *src/main/resources/banner.txt*:
+Özel bir başlık oluşturun *src/main/resources/banner.txt*:
 
 ```text
 _____      _            _       _             
@@ -830,12 +765,12 @@ Spring Boot MCP Application
 
 #### Rust
 
-*src/main.rs* dosyasının en üstüne aşağıdaki kodu ekleyin. Bu, MCP sunucunuz için gerekli kütüphaneleri ve modülleri içe aktarır.
+Aşağıdaki kodu *src/main.rs* dosyasının en üstüne ekleyin. Bu, MCP sunucunuz için gerekli kitaplıkları ve modülleri içe aktarır.
 
 ```rust
 use rmcp::{
-    handler::server::{router::tool::ToolRouter, tool::Parameters},
-    model::{ServerCapabilities, ServerInfo},
+    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
+    model::{ProtocolVersion, ServerCapabilities, ServerConfig},
     schemars, tool, tool_handler, tool_router,
     transport::stdio,
     ServerHandler, ServiceExt,
@@ -843,7 +778,7 @@ use rmcp::{
 use std::error::Error;
 ```
 
-Hesaplayıcı sunucu, iki sayıyı toplama özelliği olan basit bir sunucu olacak. Hesaplayıcı isteğini temsil edecek bir struct oluşturalım.
+Hesap makinesi sunucusu, iki sayıyı toplayabilen basit bir sunucu olacak. Hesap makinesi isteğini temsil edecek bir yapı oluşturalım.
 
 ```rust
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
@@ -853,7 +788,7 @@ pub struct CalculatorRequest {
 }
 ```
 
-Sonra, hesaplayıcı sunucuyu temsil eden bir struct oluşturun. Bu struct, araçları kaydetmek için kullanılan araç yönlendiriciyi tutacak.
+Ardından, hesap makinesi sunucusunu temsil edecek bir yapı oluşturun. Bu yapı, araçları kaydetmek için kullanılan araç yönlendiricisini barındıracak.
 
 ```rust
 #[derive(Debug, Clone)]
@@ -862,7 +797,7 @@ pub struct Calculator {
 }
 ```
 
-Şimdi, `Calculator` struct'ını uygulayabiliriz; bu, sunucunun yeni bir örneğini oluşturacak ve sunucu bilgilerini sağlamak için sunucu işleyicisini uygular.
+Şimdi, `Calculator` yeni bir sunucu örneği oluşturmak için yapısını uygulayabilir ve sunucu bilgilerini sağlamak üzere sunucu işleyicisini uygulayabiliriz.
 
 ```rust
 #[tool_router]
@@ -874,19 +809,21 @@ impl Calculator {
     }
 }
 
-#[tool_handler]
+#[tool_handler(router = self.tool_router)]
 impl ServerHandler for Calculator {
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo {
-            instructions: Some("A simple calculator tool".into()),
-            capabilities: ServerCapabilities::builder().enable_tools().build(),
-            ..Default::default()
-        }
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_protocol_version(ProtocolVersion::V_2026_07_28)
+            .with_instructions("A simple calculator tool")
+    }
+
+    fn supported_protocol_versions(&self) -> std::borrow::Cow<'static, [ProtocolVersion]> {
+        std::borrow::Cow::Borrowed(&[ProtocolVersion::V_2026_07_28])
     }
 }
 ```
 
-Son olarak, sunucuyu başlatmak için main fonksiyonunu uygulamamız gerekiyor. Bu fonksiyon `Calculator` struct'ının bir örneğini oluşturacak ve standart giriş/çıkış üzerinden sunmayı sağlayacak.
+Son olarak, sunucuyu başlatmak için ana işlevi uygulamamız gerekiyor. Bu işlev, `Calculator` yapısının bir örneğini oluşturacak ve onu standart girdi/çıktı üzerinden sunacak.
 
 ```rust
 #[tokio::main]
@@ -897,26 +834,29 @@ async fn main() -> Result<(), Box<dyn Error>> {
 }
 ```
 
-Sunucu artık kendisi hakkında temel bilgiler sunmak için ayarlandı. Şimdi toplama işlemi yapacak bir araç ekleyeceğiz.
+Sunucu artık kendisi hakkında temel bilgiler sağlayacak şekilde hazır. Şimdi toplama işlemi gerçekleştirecek bir araç ekleyeceğiz.
 
-### -5- Bir araç ve kaynak ekleme
+### -5- Araç ve kaynak ekleme
 
-Aşağıdaki kodu ekleyerek bir araç ve bir kaynak ekleyin:
+Aşağıdaki kodu ekleyerek bir araç ve kaynak oluşturun:
 
 #### TypeScript
 
+Fabrika içinde, eksiksiz bir şemaya sahip bir araç ve bir kaynak şablonu kaydedin:
+
 ```typescript
-server.tool(
-  "add",
-  { a: z.number(), b: z.number() },
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -926,36 +866,18 @@ server.resource(
 );
 ```
 
-Aracınız `a` ve `b` parametrelerini alır ve aşağıdaki formda bir yanıt üreten bir fonksiyon çalıştırır:
-
-```typescript
-{
-  contents: [{
-    type: "text", content: "some content"
-  }]
-}
-```
-
-Kaynağınıza "greeting" adlı bir string üzerinden erişilir, `name` parametresi alır ve araca benzer bir yanıt üretir:
-
-```typescript
-{
-  uri: "<href>",
-  text: "a text"
-}
-```
+Araç sonuçları şunları içerir: `content`; kaynak sonuçları şunları içerir: `contents`. SDK, `resultType: "complete"` kablo sınırında ekler.
 
 #### Python
 
 ```python
-# Bir toplama aracı ekleyin
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
-
-# Dinamik bir karşılama kaynağı ekleyin
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
@@ -964,8 +886,8 @@ def get_greeting(name: str) -> str:
 
 Önceki kodda şunları yaptık:
 
-- `add` adında, `a` ve `b` adında, her ikisi de tam sayı olan parametreler alan bir araç tanımlandı.
-- `greeting` adında, `name` parametresi alan bir kaynak oluşturuldu.
+- Şu parametreleri alan bir araç tanımladık: `add` ve `a` ; her ikisi de `b`tamsayıdır.
+- Şu adlı bir kaynak oluşturduk: `greeting` parametresini alan `name`.
 
 #### .NET
 
@@ -982,11 +904,11 @@ public static class CalculatorTool
 
 #### Java
 
-Araçlar bir önceki adımda zaten oluşturuldu.
+Araçlar önceki adımda zaten oluşturuldu.
 
 #### Rust
 
-`impl Calculator` bloğunun içine yeni bir araç ekleyin:
+İçine yeni bir araç ekleyin: `impl Calculator` bloğu:
 
 ```rust
 #[tool(description = "Adds a and b")]
@@ -1000,43 +922,36 @@ async fn add(
 
 ### -6- Son kod
 
-Sunucunun başlatılması için gereken son kodu ekleyelim:
+Sunucunun başlatılabilmesi için gereken son kodu ekleyelim:
 
 #### TypeScript
 
-```typescript
-// stdin üzerinde mesaj almayı ve stdout üzerinde mesaj göndermeyi başlat
-const transport = new StdioServerTransport();
-await server.connect(transport);
-```
-
-İşte tam kod:
+Eski bir bağlantıyı elle bağlamak yerine fabrikayı sunun. Tamamlayın `src/index.ts`:
 
 ```typescript
-// index.ts
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 
-// Bir MCP sunucusu oluştur
+function createServer(): McpServer {
 const server = new McpServer({
-  name: "Calculator MCP Server",
+  name: "Demo",
   version: "1.0.0"
 });
 
-// Bir toplama aracı ekle
-server.tool(
-  "add",
-  { a: z.number(), b: z.number() },
+// Add an addition tool
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-// Dinamik bir karşılama kaynağı ekle
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -1045,42 +960,62 @@ server.resource(
   })
 );
 
-// stdin'den mesaj almayı ve stdout'a mesaj göndermeyi başlat
-const transport = new StdioServerTransport();
-server.connect(transport);
+server.registerPrompt(
+  "review-code",
+  { argsSchema: z.object({ code: z.string() }) },
+  ({ code }) => ({
+    messages: [{
+      role: "user",
+      content: {
+        type: "text",
+        text: `Please review this code:\n\n${code}`
+      }
+    }]
+  })
+);
+
+return server;
+}
+
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
 #### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
-# Bir MCP sunucusu oluştur
-mcp = FastMCP("Demo")
+# Create an MCP server
+mcp = MCPServer("Demo")
 
 
-# Bir toplama aracı ekle
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
+@mcp.tool()
+def subtract(a: int, b: int) -> int:
+    """Subtract two numbers"""
+    return a - b
 
-# Dinamik bir karşılama kaynağı ekle
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 
-# Ana yürütme bloğu - sunucuyu çalıştırmak için gereklidir
+
+# Main execution block - this is required to run the server
 if __name__ == "__main__":
     mcp.run()
 ```
 
 #### .NET
 
-Aşağıdaki içerikle bir Program.cs dosyası oluşturun:
+Aşağıdaki içeriğe sahip bir Program.cs dosyası oluşturun:
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -1112,7 +1047,7 @@ public static class CalculatorTool
 
 #### Java
 
-Tam ana uygulama sınıfınız şöyle görünmelidir:
+Eksiksiz ana uygulama sınıfınız şöyle görünmelidir:
 
 ```java
 // McpServerApplication.java
@@ -1141,17 +1076,22 @@ public class McpServerApplication {
 
 #### Rust
 
-Rust sunucusunun son kodu şöyle olmalıdır:
+Rust sunucusunun son kodu şöyle görünmelidir:
 
 ```rust
 use rmcp::{
     ServerHandler, ServiceExt,
-    handler::server::{router::tool::ToolRouter, tool::Parameters},
-    model::{ServerCapabilities, ServerInfo},
+    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
+    model::{ProtocolVersion, ServerCapabilities, ServerConfig},
     schemars, tool, tool_handler, tool_router,
     transport::stdio,
 };
 use std::error::Error;
+
+#[derive(Debug, Clone)]
+pub struct Calculator {
+    tool_router: ToolRouter<Self>,
+}
 
 #[derive(Debug, serde::Deserialize, schemars::JsonSchema)]
 pub struct CalculatorRequest {
@@ -1159,9 +1099,10 @@ pub struct CalculatorRequest {
     pub b: f64,
 }
 
-#[derive(Debug, Clone)]
-pub struct Calculator {
-    tool_router: ToolRouter<Self>,
+impl Default for Calculator {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 #[tool_router]
@@ -1171,7 +1112,7 @@ impl Calculator {
             tool_router: Self::tool_router(),
         }
     }
-    
+
     #[tool(description = "Adds a and b")]
     async fn add(
         &self,
@@ -1181,14 +1122,16 @@ impl Calculator {
     }
 }
 
-#[tool_handler]
+#[tool_handler(router = self.tool_router)]
 impl ServerHandler for Calculator {
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo {
-            instructions: Some("A simple calculator tool".into()),
-            capabilities: ServerCapabilities::builder().enable_tools().build(),
-            ..Default::default()
-        }
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_protocol_version(ProtocolVersion::V_2026_07_28)
+            .with_instructions("A simple calculator tool")
+    }
+
+    fn supported_protocol_versions(&self) -> std::borrow::Cow<'static, [ProtocolVersion]> {
+        std::borrow::Cow::Borrowed(&[ProtocolVersion::V_2026_07_28])
     }
 }
 
@@ -1206,9 +1149,13 @@ Sunucuyu aşağıdaki komutla başlatın:
 
 #### TypeScript
 
+Bir istemci bağlamadan önce derleyin:
+
 ```sh
 npm run build
 ```
+
+`npm start` stdin üzerinden JSON-RPC bekler. İstemci veya Inspector bu işlemi genellikle kendisi başlatır.
 
 #### Python
 
@@ -1216,14 +1163,14 @@ npm run build
 mcp run server.py
 ```
 
-> MCP Inspector'ü kullanmak için, Inspector'ü otomatik olarak başlatan ve gerekli proxy oturum jetonunu sağlayan `mcp dev server.py` komutunu kullanın. `mcp run server.py` kullanırken, Inspector'ü manuel başlatmanız ve bağlantıyı yapılandırmanız gerekir.
+Sunucu, stdio üzerinden bir istemci bekler. Kendi sunucu sürecini başlatan
+Inspector'ı başlatmadan önce Ctrl+C ile sunucuyu durdurun.
 
 #### .NET
 
-Proje dizininizde olduğunuzdan emin olun:
+Proje dizininde:
 
 ```sh
-cd McpCalculatorServer
 dotnet run
 ```
 
@@ -1236,151 +1183,150 @@ java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
 
 #### Rust
 
-Sunucuyu formatlamak ve çalıştırmak için aşağıdaki komutları çalıştırın:
+Sunucuyu biçimlendirmek ve çalıştırmak için aşağıdaki komutları kullanın:
 
 ```sh
 cargo fmt
 cargo run
 ```
 
-### -8- Inspector kullanarak çalıştırma
+### -8- Inspector ile çalıştırma
 
-Inspector, sunucunuzu başlatan ve onunla etkileşim kurmanızı sağlayan harika bir araçtır; böylece işleyişini test edebilirsiniz. Başlatalım:
+Inspector, sunucunuzu başlatıp onunla etkileşim kurmanıza olanak tanıyan harika bir araçtır; böylece çalıştığını test edebilirsiniz. Haydi başlatalım:
 
 > [!NOTE]
-> "komut" alanında farklı görünebilir çünkü bu, sunucuyu özel zaman çalıştırma ortamınızla çalıştırmak için gereken komutu içerir.
+> "command" alanı farklı görünebilir; çünkü bu alan, sunucuyu kullandığınız belirli çalışma zamanı ortamında çalıştırma komutunu içerir/
 
 #### TypeScript
 
+Modern keşif etkin olarak Inspector 2.18.0'ı çalıştırın:
+
 ```sh
-npx @modelcontextprotocol/inspector node build/index.js
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-veya *package.json* dosyanıza şöyle ekleyin: `"inspector": "npx @modelcontextprotocol/inspector node build/index.js"` ardından `npm run inspector` komutunu çalıştırın
+Protokol dönemini seçin **modern** değerini Inspector kullanıcı arayüzünde de seçin. İstemcinin şu değeri sabitlemesi gerekir: `2026-07-28`; SDK istemcisinin varsayılanı legacy'dir.
 
 #### Python
 
-Python, inspector adında bir Node.js aracını sarar. Bu aracı şu şekilde çağırmak mümkündür:
+Şu dosyanın bulunduğu dizinden `server.py`, sabitlenmiş Inspector'ı başlatın:
 
 ```sh
-mcp dev server.py
+npx @modelcontextprotocol/inspector@2.18.0 mcp run server.py
 ```
 
-
-Ancak, araçta bulunan tüm yöntemleri uygulamadığından, Node.js aracını doğrudan aşağıdaki gibi çalıştırmanız önerilir:
-
-```sh
-npx @modelcontextprotocol/inspector mcp run server.py
-```
-
-Komutları ve argümanları çalıştırmak için yapılandırmanıza izin veren bir araç veya IDE kullanıyorsanız,
-`Komut` alanına `python` ve `Argümanlar` olarak `server.py` ayarlandığından emin olun. Bu, betiğin doğru çalışmasını sağlar.
+Komutları ve bağımsız değişkenleri yapılandırmanıza olanak tanıyan bir araç veya IDE kullanıyorsanız, 
+şunu ayarladığınızdan emin olun: `python` şu `Command` alanında ve `server.py` olarak `Arguments`. Bu, betiğin doğru çalışmasını sağlar.
 
 #### .NET
 
-Proje dizininizde olduğunuzdan emin olun:
+Proje dizininde:
 
 ```sh
-cd McpCalculatorServer
-npx @modelcontextprotocol/inspector dotnet run
+npx @modelcontextprotocol/inspector@2.18.0 dotnet run
 ```
 
 #### Java
 
-Hesaplayıcı sunucunuzun çalıştığından emin olun
-Ardından denetleyiciyi çalıştırın:
+Hesap makinesi sunucunuzun çalıştığından emin olun, ardından Inspector'ı başlatın:
 
 ```cmd
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
-Denetleyici web arayüzünde:
+Inspector web arayüzünde:
 
-1. "SSE"yi taşıma türü olarak seçin
-2. URL'yi şu şekilde ayarlayın: `http://localhost:8080/sse`
-3. "Bağlan"a tıklayın
+1. Taşıma türü olarak "Streamable HTTP" seçeneğini belirleyin
+2. URL'yi şu şekilde ayarlayın: `http://127.0.0.1:8080/mcp`
+3. "Connect" seçeneğine tıklayın
 
-![Connect](../../../../translated_images/tr/tool.163d33e3ee307e20.webp)
+Aşağıdaki eski Inspector 0.10.2 ekran görüntüsünde bir araç sonucu gösterilmektedir. Görüntü
+güncel Java kurulumunu değil, kullanımdan kaldırılmış HTTP+SSE taşımasını gösterir.
 
-**Artık sunucuya bağlısınız**
-**Java sunucu test bölümü tamamlandı**
+![Inspector 0.10.2'de eski HTTP+SSE üzerinden bir bölme işleminin sonucu gösteriliyor.](../../../../translated_images/tr/tool.163d33e3ee307e20.webp)
 
-Bir sonraki bölüm sunucu ile etkileşim hakkındadır.
+Ardından sunucuyla etkileşim kurun.
 
-Aşağıdaki kullanıcı arayüzünü görmelisiniz:
+Sonraki iki ekran görüntüsünde farklı bir stdio sunucusuyla Inspector 0.8.0 gösterilmektedir.
+Bunlar yalnızca bağlantı durumunu gösterir; Java yapılandırmasını veya
+güncel Inspector düzenini göstermez.
 
-![Connect](../../../../translated_images/tr/connect.141db0b2bd05f096.webp)
+![Inspector 0.8.0'da bağlantısı kesilmiş bir stdio sunucusu ve Connect düğmesi gösteriliyor.](../../../../translated_images/tr/connect.141db0b2bd05f096.webp)
 
-1. Bağlan düğmesini seçerek sunucuya bağlanın
-  Sunucuya bağlandığınızda şu görünmelidir:
+1. Sunucuya bağlanın. Aşağıdaki eski ekran görüntüsünde yeşil
+   **Bağlandı** göstergesi yer alıyor.
 
-  ![Connected](../../../../translated_images/tr/connected.73d1e042c24075d3.webp)
+   ![Inspector 0.8.0'da bağlı bir stdio sunucusu ve yeşil Bağlandı göstergesi gösteriliyor.](../../../../translated_images/tr/connected.73d1e042c24075d3.webp)
 
-1. "Tools" ve "listTools"u seçin, "Add" görünmelidir, "Add"i seçin ve parametre değerlerini doldurun.
+1. Şunu seçin: **Araçlar**, araçları listelemek için; ardından şunu seçin: `add`ve parametre değerlerini girin.
 
-  Aşağıdaki yanıtı görmelisiniz, yani "add" aracından bir sonuç:
+   Aşağıdaki eski stdio ekran görüntüsünde bir `add` sonucu gösterilmektedir:
 
-  ![Result of running add](../../../../translated_images/tr/ran-tool.a5a6ee878c1369ec.webp)
+   ![Inspector 0.8.0'da 7 ve 9 toplama girdileri ile 16 sonucu gösteriliyor.](../../../../translated_images/tr/ran-tool.a5a6ee878c1369ec.webp)
 
-Tebrikler, ilk sunucunuzu başarıyla oluşturdunuz ve çalıştırdınız!
+Tebrikler, ilk sunucunuzu oluşturup çalıştırmayı başardınız!
 
 #### Rust
 
-MCP Inspector CLI ile Rust sunucusunu çalıştırmak için aşağıdaki komutu kullanın:
+Rust sunucusunu MCP Inspector CLI ile çalıştırmak için aşağıdaki komutu kullanın:
 
 ```sh
-npx @modelcontextprotocol/inspector cargo run --cli --method tools/call --tool-name add --tool-arg a=1 b=2
+npx @modelcontextprotocol/inspector@2.18.0 --cli cargo run --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-### Resmi SDK'lar
+### Resmî SDK'lar
 
-MCP, çeşitli diller için resmi SDK'lar sağlar:
+MCP, birden fazla dil için resmî SDK'lar sunar:
 
-- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - Microsoft ile işbirliği içinde bakımı yapılmaktadır
-- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - Spring AI ile işbirliği içinde bakımı yapılmaktadır
-- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - Resmi TypeScript uygulaması
-- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - Resmi Python uygulaması
-- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - Resmi Kotlin uygulaması
-- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - Loopwork AI ile işbirliği içinde bakımı yapılmaktadır
-- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - Resmi Rust uygulaması
+- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - Microsoft ile iş birliği içinde sürdürülmektedir
+- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - Spring AI ile iş birliği içinde sürdürülmektedir
+- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - Resmî TypeScript uygulaması
+- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - Resmî Python uygulaması
+- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - Resmî Kotlin uygulaması
+- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - Loopwork AI ile iş birliği içinde sürdürülmektedir
+- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - Resmî Rust uygulaması
 
-## Temel Noktalar
+## Önemli noktalar
 
-- Dil özelinde SDK’lar ile MCP geliştirme ortamını kurmak basittir
-- MCP sunucuları, açık şemalara sahip araçlar oluşturup kaydetmekle ilgilidir
-- Güvenilir MCP uygulamaları için test ve hata ayıklama önemlidir
+- MCP geliştirme ortamı kurmak, dile özgü SDK'larla kolaydır
+- MCP sunucuları oluşturmak, açık şemalara sahip araçlar oluşturmayı ve kaydetmeyi içerir
+- Güvenilir MCP uygulamaları için test ve hata ayıklama çok önemlidir
+
+## Bilginizi sınayın
+
+Bir istemci sunucu aracını çağırdığında ne olur? Sunucu, aracın
+işleyicisini çalıştırır ve sonucu istemciye döndürür. Güvenli bir işleyici,
+girdileri doğrulamalıdır.
 
 ## Örnekler
 
-- [Java Calculator](../samples/java/calculator/README.md)
-- [.NET Calculator](../../../../03-GettingStarted/samples/csharp)
-- [JavaScript Calculator](../samples/javascript/README.md)
-- [TypeScript Calculator](../samples/typescript/README.md)
-- [Python Calculator](../../../../03-GettingStarted/samples/python)
-- [Rust Calculator](../../../../03-GettingStarted/samples/rust)
+- [Java Hesap Makinesi](../samples/java/calculator/README.md)
+- [.NET Hesap Makinesi](../../../../03-GettingStarted/samples/csharp)
+- [JavaScript Hesap Makinesi](../samples/javascript/README.md)
+- [TypeScript Hesap Makinesi](../samples/typescript/README.md)
+- [Python Hesap Makinesi](../../../../03-GettingStarted/samples/python)
+- [Rust Hesap Makinesi](../../../../03-GettingStarted/samples/rust)
 
 ## Ödev
 
-Seçtiğiniz bir araçla basit bir MCP sunucusu oluşturun:
+Seçtiğiniz bir araca sahip basit bir MCP sunucusu oluşturun:
 
-1. Tercih ettiğiniz dilde aracı uygulayın (.NET, Java, Python, TypeScript veya Rust).
-2. Giriş parametrelerini ve dönüş değerlerini tanımlayın.
-3. Sunucunun istenildiği gibi çalıştığını doğrulamak için denetleyici aracını çalıştırın.
+1. Aracı tercih ettiğiniz dilde uygulayın (.NET, Java, Python, TypeScript veya Rust).
+2. Girdi parametrelerini ve dönüş değerlerini tanımlayın.
+3. Sunucunun beklendiği gibi çalıştığından emin olmak için Inspector aracını çalıştırın.
 4. Uygulamayı çeşitli girdilerle test edin.
 
 ## Çözüm
 
 [Çözüm](./solution/README.md)
 
-## Ek Kaynaklar
+## Ek kaynaklar
 
-- [Azure'da Model Context Protocol kullanarak Ajanlar oluşturma](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
-- [Azure Container Apps ile Uzaktan MCP (Node.js/TypeScript/JavaScript)](https://learn.microsoft.com/samples/azure-samples/mcp-container-ts/mcp-container-ts/)
-- [.NET OpenAI MCP Ajanı](https://learn.microsoft.com/samples/azure-samples/openai-mcp-agent-dotnet/openai-mcp-agent-dotnet/)
+- [Azure üzerinde Model Context Protocol kullanarak aracı oluşturma](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
 
-## Sonraki
+## Sırada ne var?
 
-Sonraki: [MCP İstemcileri ile Başlarken](../02-client/README.md)
+Sonraki: [MCP İstemcilerini kullanmaya başlama](../02-client/README.md)
 
 ---
 

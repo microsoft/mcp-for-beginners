@@ -1,47 +1,75 @@
-# Bu örneği çalıştırmak
+# Python MCP istemcisi
 
-`uv` yüklemeniz önerilir ancak zorunlu değildir, bkz [talimatlar](https://docs.astral.sh/uv/#highlights)
+Bu ders şu sürümü hedefler [MCP spesifikasyonu 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- Sanal bir ortam oluşturun
+Yerel bir MCP sunucusunu başlatan ve onunla iletişim kuran bir istemci çalıştırın.
 
-```bash
-python -m venv venv
-```
+## Öğrenecekleriniz
 
-## -1- Sanal ortamı etkinleştirin
+Sunucu özelliklerini keşfedin, bir kaynağı okuyun ve bir araç çağırın.
 
-```bash
-venv\Scripts\activate
-```
+## Ön koşullar
 
-## -2- Bağımlılıkları yükleyin
+CPython kullanın **3.13.17** ve **mcp==2.3.0**.
 
-```bash
-pip install "mcp[cli]"
-```
+## Kurulum ve çalıştırma
 
-## -3- Örneği çalıştırın
+Bu dizinden:
 
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python client.py
 ```
 
-Aşağıdaki gibi bir çıktı görmelisiniz:
+macOS veya Linux'ta şu komutla etkinleştirin `source .venv/bin/activate`.
+İstemci başlatır `server.py` stdio üzerinden, şu komutla `sys.executable`sunucuyu keşfeder,
+araçları ve kaynakları listeler, okur `greeting://World`ve çağırır
+`add(1, 7)`. Araç sonucu `{"result": 8}`.
+Stdio, süreçlerin standart girdi ve çıktı üzerinden ileti alışverişinde bulunması demektir;
+`sys.executable` istemciyi çalıştıran Python yorumlayıcısını belirtir.
 
-```text
-LISTING RESOURCES
-Resource:  ('meta', None)
-Resource:  ('nextCursor', None)
-Resource:  ('resources', [])
-INFO Processing request of type ListToolsRequest server.py:534
-LISTING TOOLS
-Tool:  add
-READING RESOURCE
-INFO Processing request of type ReadResourceRequest server.py:534
-CALL TOOL
-INFO Processing request of type CallToolRequest server.py:534
-[TextContent(type='text', text='8', annotations=None)]
-```
+## Öğrendikleriniz
+
+`Client(..., mode="2026-07-28")` otomatik olarak eski bir
+el sıkışmasını kullanmaya geri dönmeyi engeller (başlangıçtaki protokol anlaşması). Sabitlenmiş mod, önbelleğe alınmış bir
+sentetik keşif sonucu döndürür: sunucudan alınmak yerine yerel olarak oluşturulan bir değer
+yerel olarak oluşturulan bir değer
+`session.discover()` sunucuyla iletişim kurmadan döndürebilir. İstemci
+açıkça kullanır `send_discover("2026-07-28")`doğrular `DiscoverResult`ve
+döndürülen sonucu sonraki isteklerde kullanır.
+Türlenmiş sonuç nesneleri şunları sunar `.tools`, `.resources`ve `.resource_templates`;
+bunlar yalın listeler değildir.
+
+Depo kökünden şu komutu çalıştırın
+[ortak Python testlerini](../../../tests/python/README.md).
+Ayrıca istemciyi farklı bir çalışma dizininden de çalıştırırlar.
+
+İsteğe bağlı bir yerel kod arama alıştırması için bkz.
+[stdio üzerinden kod arama](./code-lookup/README.md). Aradaki farkı inceler
+klasör seçimi, işlem izinleri ve model verilerinin açığa çıkması.
+
+Kaynak örüntüsü: [resmî SDK istemci taşıma katmanları](https://py.sdk.modelcontextprotocol.io/client/transports/).
+
+## Sorun giderme
+
+İstemci içe aktaramıyorsa `mcp`gereksinimleri yüklediğiniz ortamı etkinleştirin. Keşif başarısız olursa hata çıktısını kontrol edin ve
+istemci ile sunucu dosyalarının
+bu çözüm dizininde bulunduğunu doğrulayın.
+
+## Anlayıp anlamadığınızı kontrol edin
+
+Bu istemci neden açık bir keşif isteği gönderir? Tek başına sabitlenmiş mod, önbelleğe alınmış sentetik bir sonuç döndürebilir
+sunucuyla iletişim kurmak yerine.
+
+## Özet
+
+İstemci bir sunucuyu başlatır, özelliklerini keşfeder ve bir araç çağırır.
+
+## Sırada ne var
+
+Şu dersle devam edin: [LLM istemcisi dersi](../../../03-llm-client/README.md).
 
 ---
 

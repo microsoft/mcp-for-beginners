@@ -1,57 +1,77 @@
-# Serwer Kalkulatora MCP (Python)
+# Przykład kalkulatora MCP w Pythonie
 
+Ta lekcja jest zgodna z [specyfikacją MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Użyj CPythona **3.13.17** oraz **mcp==2.3.0**.
 
+Ten opcjonalny przykład towarzyszy lekcji [Twój pierwszy serwer](../../01-first-server/README.md).
+Nie
+wymaga usługi AI ani klucza API.
 
-Prosta implementacja serwera Model Context Protocol (MCP) w Pythonie, który zapewnia podstawową funkcjonalność kalkulatora.
+## Czego się nauczysz
 
+Uruchom lokalny kalkulator i sprawdź, jak zgłasza nieprawidłowe dzielenie.
 
-## Instalacja
+## Wymagania wstępne
 
-Zainstaluj wymagane zależności:
+Zapoznaj się z powyższą lekcją o pierwszym serwerze i użyj CPythona 3.13.17 z
+SDK MCP dla Pythona.
 
-```bash
-pip install -r requirements.txt
-```
+## Konfiguracja i uruchamianie
 
-Lub zainstaluj bezpośrednio MCP Python SDK:
+Z tego katalogu:
 
-```bash
-pip install "mcp>=2.1.1,<3.0.0"
-```
-
-## Użytkowanie
-
-### Uruchamianie serwera
-
-Serwer jest zaprojektowany do użytku przez klientów MCP (np. Claude Desktop). Aby uruchomić serwer:
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python mcp_calculator_server.py
 ```
 
-**Uwaga**: Uruchamiając bezpośrednio w terminalu, zobaczysz błędy walidacji JSON-RPC. To normalne zachowanie - serwer oczekuje na poprawnie sformatowane wiadomości klientów MCP.
+W systemie macOS lub Linux aktywuj środowisko za pomocą `source .venv/bin/activate`.
+Serwer oczekuje na dane JSON-RPC na standardowym wejściu. Skonfiguruj nowoczesnego hosta MCP, podając
+wykonywalny plik Pythona z tego środowiska oraz bezwzględną ścieżkę do skryptu.
+To normalne, że proces czeka na klienta, zamiast wyświetlać stronę internetową.
+Naciśnij Ctrl+C, aby go zatrzymać.
 
-### Testowanie funkcji
+## Czego się nauczysz i co sprawdzisz
 
-Aby przetestować poprawność działania funkcji kalkulatora:
+SDK generuje schematy dla `add`, `subtract`, `multiply`, oraz `divide`.
+Każdy schemat opisuje oczekiwane dane wejściowe narzędzia. W przypadku stdio klient i
+serwer komunikują się za pośrednictwem standardowego wejścia i wyjścia.
+Dzielenie przez zero zwraca `isError: true`; nie jest to ciąg znaków, który wygląda na poprawny wynik.
+Przykład korzysta z natywnego mechanizmu wykrywania i metadanych SDK, a nie z własnych
+opakowań strumieni, które wstrzykują wersje lub przepisują odpowiedzi błędów.
 
-```bash
-python test_calculator.py
+Z katalogu głównego repozytorium:
+
+```powershell
+python -m pip install -r 03-GettingStarted/tests/python/requirements.txt
+python -m pytest -q 03-GettingStarted/tests/python 03-GettingStarted/samples/python
 ```
+
+Zobacz [wspólną macierz testów](../../tests/python/README.md) obejmującą komunikację protokołu
+i ograniczenia. `test_calculator.py` działa również niezależnie z pytest.
 
 ## Rozwiązywanie problemów
 
-### Błędy importu
+Jeśli Python nie może zaimportować `mcp`, aktywuj środowisko wirtualne i zainstaluj
+`requirements.txt` z katalogu tego przykładu. Jeśli brakuje `pytest` , zainstaluj
+wymagania testowe podane powyżej. Host powinien uruchamiać serwer jako podproces
+stdio, a nie łączyć się z portem HTTP.
 
-Jeśli pojawi się `ModuleNotFoundError: No module named 'mcp'`, zainstaluj MCP Python SDK:
+Wzorzec źródłowy: [oficjalne narzędzia SDK](https://py.sdk.modelcontextprotocol.io/servers/tools/).
 
-```bash
-pip install "mcp>=2.1.1,<3.0.0"
-```
+## Sprawdź swoją wiedzę
 
-### Błędy JSON-RPC przy bezpośrednim uruchomieniu
+Co się dzieje, gdy dzielnik wynosi zero? Narzędzie zwraca wynik błędu.
 
-Błędy takie jak "Invalid JSON: EOF while parsing a value" podczas bezpośredniego uruchamiania serwera są spodziewane. Serwer potrzebuje wiadomości od klientów MCP, a nie bezpośredniego wejścia z terminala.
+## Podsumowanie
+
+Lokalny serwer udostępnia cztery narzędzia arytmetyczne i odrzuca dzielenie przez zero.
+
+## Co dalej
+
+Przejdź do [swojego pierwszego klienta](../../02-client/README.md).
 
 ---
 

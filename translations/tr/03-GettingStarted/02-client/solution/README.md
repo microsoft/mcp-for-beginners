@@ -1,10 +1,18 @@
-Her bir çalışma zamanı için çözümler:
+# İstemci çözümleri
+
+Bu dersin hedeflediği sürüm [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Tamamlayın [istemci dersini](../README.md), ardından bir dil seçin:
 
 - [TypeScript](./typescript/README.md)
 - [Python](./python/README.md)
-- [.NET](../../../../../03-GettingStarted/02-client/solution/dotnet)
+- [.NET](./dotnet/README.md)
 - [Java](./java/README.md)
-- [Rust](../../../../../03-GettingStarted/02-client/solution/rust)
+- [Rust](./rust/README.md)
 
-**Feragatname**:  
-Bu belge, AI çeviri hizmeti [Co-op Translator](https://github.com/Azure/co-op-translator) kullanılarak çevrilmiştir. Doğruluk için çaba göstersek de, otomatik çevirilerin hata veya yanlışlıklar içerebileceğini lütfen unutmayın. Orijinal belgenin kendi dilindeki hali yetkili kaynak olarak kabul edilmelidir. Kritik bilgiler için profesyonel insan çevirisi önerilir. Bu çevirinin kullanımından kaynaklanan yanlış anlamalar veya yanlış yorumlamalardan sorumlu değiliz.
+---
+
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Feragatname**:
+Bu belge, AI çeviri hizmeti [Co-op Translator](https://github.com/Azure/co-op-translator) kullanılarak çevrilmiştir. Doğruluk için çaba sarf etsek de, otomatik çevirilerin hata veya yanlışlık içerebileceğini lütfen unutmayınız. Orijinal belge, kendi dilinde yetkili kaynak olarak kabul edilmelidir. Kritik bilgiler için profesyonel insan çevirisi önerilir. Bu çevirinin kullanımı sonucu ortaya çıkabilecek yanlış anlamalardan veya yanlış yorumlamalardan sorumlu değiliz.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

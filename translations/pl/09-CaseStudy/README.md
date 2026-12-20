@@ -1,184 +1,161 @@
-# MCP w działaniu: Studium przypadków z rzeczywistego świata
+# MCP w praktyce: rzeczywiste studia przypadków
 
-[![MCP w działaniu: Studium przypadków z rzeczywistego świata](../../../translated_images/pl/10.3262cc80b4de5071.webp)](https://youtu.be/IxshWb2Az5w)
+[![MCP w praktyce: rzeczywiste studia przypadków](../../../translated_images/pl/10.3262cc80b4de5071.webp)](https://youtu.be/IxshWb2Az5w)
 
-_(Kliknij powyższy obraz, aby obejrzeć wideo tej lekcji)_
+_(Kliknij powyższy obraz, aby obejrzeć film z tej lekcji)_
 
-Protokół kontekstu modelu (MCP) zmienia sposób, w jaki aplikacje AI wchodzą w interakcje z danymi, narzędziami i usługami. Ta sekcja przedstawia studia przypadków z rzeczywistego świata, które demonstrują praktyczne zastosowania MCP w różnych scenariuszach korporacyjnych.
+Protokół kontekstu modelu (MCP) zmienia sposób, w jaki aplikacje AI komunikują się z danymi, narzędziami i usługami. Ta sekcja przedstawia rzeczywiste studia przypadków, które pokazują praktyczne zastosowania MCP w różnych scenariuszach biznesowych.
 
 ## Przegląd
 
-Ta sekcja prezentuje konkretne przykłady wdrożeń MCP, podkreślając, jak organizacje wykorzystują ten protokół do rozwiązywania złożonych problemów biznesowych. Analizując te studia przypadków, zdobędziesz wiedzę na temat wszechstronności, skalowalności i praktycznych korzyści MCP w rzeczywistych scenariuszach.
+W tej sekcji przedstawiono konkretne przykłady wdrożeń MCP, pokazujące, jak organizacje wykorzystują ten protokół do rozwiązywania złożonych wyzwań biznesowych. Analiza tych studiów przypadków pozwoli Ci poznać wszechstronność, skalowalność i praktyczne korzyści MCP w rzeczywistych zastosowaniach.
 
-## Kluczowe cele nauki
+Ta lekcja jest zgodna ze specyfikacją [MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Serwery zewnętrzne mogą obsługiwać inną wersję; przed połączeniem sprawdź ich zgodność
+z nią. Przykład w lokalnej dokumentacji obsługuje docelową wersję.
 
-Analizując te studia przypadków, będziesz:
+## Ścieżka przez studia przypadków
 
-- Rozumieć, jak MCP może być stosowany do rozwiązywania konkretnych problemów biznesowych
+Po [module 8](../08-BestPractices/README.md), zacznij od
+[przypadku dokumentacji](./docs-mcp/README.md): jego ćwiczenie offline wymaga Pythona
+ale nie wymaga konta w chmurze. Następnie wybierz interesujący Cię przypadek. Pozostałe przypadki
+to przede wszystkim analizy projektowe; ich opcjonalne procesy na żywo wymagają
+korzystania z usług zewnętrznych i mogą wiązać się z kosztami.
+
+| Przypadek | Czego się nauczysz | Poziom i czas |
+|---|---|---|
+| [Pobieranie dokumentacji](./docs-mcp/README.md) | Uruchom lokalnego klienta i porównaj wyniki offline z dokumentacją dostępną na żywo. | Średnio zaawansowany, 45–90 minut |
+| [Agenci podróży](./travelagentsample.md) | Prześledź żądanie w aplikacji i narzędziach MCP. | Średnio zaawansowany, 20–40 minut |
+| [Azure DevOps i YouTube](./UpdateADOItemsFromYT.md) | Zaplanowanie zatwierdzonej aktualizacji ze sprawdzeniem wersji. | Średnio zaawansowany, 20–40 minut |
+| [API Management](./apimsample.md) | Udostępnienie operacji REST jako narzędzia i uwzględnienie kontroli dostępu. | Średnio zaawansowany, 20–40 minut |
+| [Publikowanie w mediach społecznościowych](./publora-social-publishing.md) | Zaprojektowanie zabezpieczeń dla narzędzia modyfikującego dane zewnętrzne. | Średnio zaawansowany, 20–40 minut |
+| [Katalog GitHub MCP](#7-github-mcp-registry--accelerating-agentic-integration) | Ocena integracji przed obdarzeniem jej zaufaniem. | Średnio zaawansowany, 20–40 minut |
+
+Szacunki nie obejmują instalacji, pobierania plików, konfiguracji kont ani
+udostępniania zasobów w chmurze. Indeks służy do nawigacji i nie jest dodatkową lekcją z określonym czasem.
+Przed rozpoczęciem wykonaj podstawowe ćwiczenia dotyczące serwera i klienta w
+[module 3](../03-GettingStarted/README.md) oraz zapoznaj się z zagadnieniami
+[bezpieczeństwa](../02-Security/README.md). W terminologii MCP *host* to aplikacja, która
+używa klienta MCP do komunikacji z serwerem; *narzędzie* to operacja, którą
+serwer udostępnia. Zobacz [podstawowe pojęcia](../01-CoreConcepts/README.md) , aby sobie je przypomnieć.
+
+## Najważniejsze cele nauki
+
+Analizując te studia przypadków:
+
+- Dowiesz się, jak zastosować MCP do rozwiązywania konkretnych problemów biznesowych
 - Poznasz różne wzorce integracji i podejścia architektoniczne
-- Rozpoznasz najlepsze praktyki implementacji MCP w środowiskach korporacyjnych
-- Zyskasz wgląd w wyzwania i rozwiązania napotkane we wdrożeniach rzeczywistych
-- Zidentyfikujesz możliwości zastosowania podobnych wzorców we własnych projektach
+- Rozpoznasz najlepsze praktyki wdrażania MCP w środowiskach korporacyjnych
+- Poznasz wyzwania i rozwiązania napotykane podczas rzeczywistych wdrożeń
+- Odkryjesz możliwości zastosowania podobnych wzorców we własnych projektach
 
-## Prezentowane studia przypadków
+## Wybrane studia przypadków
 
-### 1. [Azure AI Travel Agents – Wzorcowa implementacja](./travelagentsample.md)
+### 1. [Agenci podróży Azure AI — implementacja referencyjna](./travelagentsample.md)
 
-To studium przypadku analizuje kompleksowe rozwiązanie referencyjne firmy Microsoft, które pokazuje, jak zbudować aplikację do planowania podróży z wieloma agentami, zasilaną przez AI, przy użyciu MCP, Azure OpenAI i Azure AI Search. Projekt pokazuje:
+Prześledź żądanie dotyczące podróży przez orkiestrator aplikacji oraz niezależnie
+hostowane narzędzia MCP. Orkiestrator koordynuje agentów; MCP zapewnia
+granicę klient-serwer dla narzędzi.
 
-- Wieloagentową orkiestrację za pomocą MCP
-- Integrację danych korporacyjnych z Azure AI Search
-- Bezpieczną, skalowalną architekturę z wykorzystaniem usług Azure
-- Rozszerzalne narzędzia z wielokrotnego użytku komponentów MCP
-- Konwersacyjne doświadczenie użytkownika napędzane przez Azure OpenAI
+### 2. [Aktualizowanie elementów Azure DevOps na podstawie danych z YouTube](./UpdateADOItemsFromYT.md)
 
-Architektura i szczegóły implementacji dostarczają cennych wskazówek dotyczących budowy złożonych systemów wieloagentowych z MCP jako warstwą koordynacyjną.
+Zaplanuj zatwierdzoną aktualizację elementu roboczego Azure DevOps na podstawie liczby
+wyświetleń filmu w YouTube. Przed zapisem sprawdź źródło, liczbę, znacznik czasu i wersję elementu.
 
-### 2. [Aktualizacja elementów Azure DevOps na podstawie danych z YouTube](./UpdateADOItemsFromYT.md)
+### 3. [Pobieranie dokumentacji w czasie rzeczywistym za pomocą MCP](./docs-mcp/README.md)
 
-To studium przypadku pokazuje praktyczne zastosowanie MCP do automatyzacji procesów pracy. Pokazuje, jak narzędzia MCP mogą być używane do:
+Uruchom klienta Python z lokalnym, wyselekcjonowanym serwerem dokumentacji. Opcjonalnie
+porównaj wynik z wyszukiwaniem w Microsoft Learn na żywo, używając jawnie określonej
+zgodności ze starszą wersją.
 
-- Pobierania danych z platform internetowych (YouTube)
-- Aktualizacji elementów pracy w systemach Azure DevOps
-- Tworzenia powtarzalnych procesów automatyzacji
-- Integracji danych pomiędzy różnymi systemami
+### 4. [Interaktywny generator planu nauki z MCP](./docs-mcp/README.md)
 
-Ten przykład ilustruje, jak nawet stosunkowo proste implementacje MCP mogą przynieść znaczące korzyści efektywności poprzez automatyzację rutynowych zadań i poprawę spójności danych w systemach.
+W tym samym przypadku dotyczącym dokumentacji podaj temat i czas trwania, aby utworzyć tygodniowe
+sekcje na podstawie wyników wyszukiwania. Wynik nie jest odpowiedzią wygenerowaną przez LLM ani
+zweryfikowanym sylabusem certyfikacyjnym.
 
-### 3. [Pobieranie dokumentacji w czasie rzeczywistym z MCP](./docs-mcp/README.md)
+### 5. [Dokumentacja w edytorze z serwerem MCP w VS Code](./docs-mcp/README.md)
 
-To studium przypadku prowadzi Cię przez połączenie klienta konsoli Python z serwerem Model Context Protocol (MCP), aby pobierać i rejestrować w czasie rzeczywistym kontekstowo świadomą dokumentację Microsoft. Nauczysz się, jak:
+Ten sam przypadek dotyczący dokumentacji obejmuje opcjonalny przewodnik po VS Code. Skonfiguruj
+serwer zdalny, zleć wyszukiwanie tylko do odczytu i sprawdź jego źródła.
 
-- Połączyć się z serwerem MCP za pomocą klienta Python i oficjalnego SDK MCP
-- Używać klientów HTTP streamingowych dla efektywnego pobierania danych w czasie rzeczywistym
-- Wywoływać narzędzia dokumentacyjne na serwerze i logować odpowiedzi bezpośrednio do konsoli
-- Włączyć aktualną dokumentację Microsoft do swojego workflow bez opuszczania terminala
+### 6. [Tworzenie serwera MCP w APIM](./apimsample.md)
 
-Rozdział zawiera zadanie praktyczne, minimalny działający przykład kodu oraz linki do dodatkowych zasobów dla głębszej nauki. Zobacz pełne przejście i kod w powiązanym rozdziale, aby zrozumieć, jak MCP może zmienić dostęp do dokumentacji i produktywność programisty w środowiskach konsolowych.
+Wybierz operację API, którą chcesz udostępnić jako narzędzie, i rozważ mechanizmy kontroli dostępu.
+Opcjonalny przewodnik wykorzystuje Azure API Management (APIM), co może wiązać się z kosztami.
 
-### 4. [Interaktywny generator planu nauki w aplikacji webowej z MCP](./docs-mcp/README.md)
+### 7. [Rejestr GitHub MCP — przyspieszenie integracji agentowej](https://github.com/mcp)
 
-To studium przypadku pokazuje, jak zbudować interaktywną aplikację internetową wykorzystującą Chainlit i Protokół Kontekstu Modelu (MCP) do generowania spersonalizowanych planów nauki dla dowolnego tematu. Użytkownicy mogą określić przedmiot (np. "certyfikat AI-900") oraz czas nauki (np. 8 tygodni), a aplikacja dostarczy tygodniowy podział zalecanej treści. Chainlit umożliwia konwersacyjny interfejs czatu, co sprawia, że doświadczenie jest angażujące i adaptacyjne.
-
-- Konwersacyjna aplikacja internetowa napędzana przez Chainlit
-- Polecenia użytkownika dla tematu i czasu trwania
-- Rekomendacje treści tygodniowo z użyciem MCP
-- Odpowiedzi adaptacyjne i w czasie rzeczywistym w interfejsie czatu
-
-Projekt obrazuje, jak sztuczna inteligencja konwersacyjna i MCP mogą być połączone, tworząc dynamiczne, sterowane przez użytkownika narzędzia edukacyjne w nowoczesnym środowisku webowym.
-
-### 5. [Dokumentacja w edytorze z MCP Server w VS Code](./docs-mcp/README.md)
-
-To studium przypadku pokazuje, jak można przenieść Microsoft Learn Docs bezpośrednio do środowiska VS Code korzystając z serwera MCP — koniec z przełączaniem kart w przeglądarce! Zobaczysz, jak:
-
-- Natychmiast wyszukiwać i czytać dokumentację w VS Code za pomocą panelu MCP lub palety poleceń
-- Odnosić się do dokumentacji i wstawiać linki bezpośrednio do plików README lub kursów w formacie markdown
-- Używać GitHub Copilot razem z MCP dla płynnych, zasilanych AI procesów tworzenia dokumentacji i kodu
-- Weryfikować i ulepszać dokumentację dzięki natychmiastowym informacjom zwrotnym i dokładności pochodzącej od Microsoft
-- Integrwać MCP z przepływami pracy GitHub dla ciągłej walidacji dokumentacji
-
-Implementacja zawiera:
-
-- Przykładową konfigurację `.vscode/mcp.json` dla łatwego uruchomienia
-- Instrukcje opatrzone zrzutami ekranu doświadczenia w edytorze
-- Wskazówki dotyczące łączenia Copilota i MCP dla maksymalnej produktywności
-
-Ten scenariusz jest idealny dla autorów kursów, pisarzy dokumentacji oraz programistów, którzy chcą pozostać skoncentrowani w swoim edytorze podczas pracy z dokumentacją, Copilotem i narzędziami walidacji — wszystko zasilane przez MCP.
-
-### 6. [Tworzenie serwera MCP za pomocą APIM](./apimsample.md)
-
-To studium przypadku oferuje przewodnik krok po kroku, jak stworzyć serwer MCP używając Azure API Management (APIM). Obejmuje:
-
-- Konfigurację serwera MCP w Azure API Management
-- Udostępnianie operacji API jako narzędzi MCP
-- Konfigurowanie polityk ograniczania prędkości i zabezpieczeń
-- Testowanie serwera MCP przy użyciu Visual Studio Code i GitHub Copilot
-
-Ten przykład pokazuje, jak wykorzystać możliwości Azure do stworzenia solidnego serwera MCP, który można używać w różnych aplikacjach, zwiększając integrację systemów AI z korporacyjnymi API.
-
-### 7. [Rejestr MCP GitHub — Przyspieszanie integracji agentów](https://github.com/mcp)
-
-To studium przypadku analizuje, jak Rejestr MCP GitHub, uruchomiony we wrześniu 2025 roku, rozwiązuje krytyczne wyzwanie w ekosystemie AI: rozproszone odkrywanie i wdrażanie serwerów Model Context Protocol (MCP).
+Katalog GitHub MCP pomaga znaleźć integracje serwerów.
 
 #### Przegląd
-**Rejestr MCP** rozwiązuje rosnący problem rozrzuconych serwerów MCP w repozytoriach i rejestrach, co wcześniej utrudniało integrację, czyniąc ją powolną i podatną na błędy. Te serwery umożliwiają agentom AI interakcję z zewnętrznymi systemami takimi jak API, bazy danych i źródła dokumentacji.
+Serwery łączą aplikacje z zewnętrznymi narzędziami i danymi. Katalog może pomóc
+znaleźć potencjalne rozwiązania; nie potwierdza jednak ich bezpieczeństwa ani zgodności.
 
-#### Problem
-Programiści budujący przepływy pracy agentów napotykali szereg wyzwań:
-- **Niska wykrywalność** serwerów MCP na różnych platformach
-- **Powielanie pytań konfiguracyjnych** rozproszonych w forach i dokumentacji
-- **Ryzyko bezpieczeństwa** z niezweryfikowanych i nieznanych źródeł
-- **Brak standaryzacji** w jakości i kompatybilności serwerów
+#### Opis problemu
+Serwery różnią się wydawcą, uprawnieniami, jakością i obsługiwaną wersją protokołu.
+Nieznaną integrację należy sprawdzić przed nawiązaniem połączenia.
 
 #### Architektura rozwiązania
-Rejestr MCP GitHub centralizuje zaufane serwery MCP z kluczowymi funkcjami:
-- **Instalacja jednym kliknięciem** integracja przez VS Code dla uproszczonej konfiguracji
-- **Sortowanie sygnału względem szumu** według gwiazdek, aktywności oraz walidacji społeczności
-- **Bezpośrednia integracja** z GitHub Copilot i innymi narzędziami kompatybilnymi z MCP
-- **Otwartość na wkład** umożliwiająca wkład zarówno społeczności, jak i partnerów korporacyjnych
+Sprawdź wpis, źródło wydawcy i instrukcje konfiguracji. Przed połączeniem sprawdź
+wymagane uprawnienia oraz zgodność z używanym klientem.
 
-#### Wpływ biznesowy
-Rejestr przyniósł mierzalne usprawnienia:
-- **Szybsze wdrożenie** dla programistów korzystających z narzędzi takich jak Microsoft Learn MCP Server, który strumieniuje oficjalną dokumentację bezpośrednio do agentów
-- **Zwiększona produktywność** dzięki specjalizowanym serwerom jak `github-mcp-server`, umożliwiającym automatyzację GitHub naturalnym językiem (tworzenie PR, ponowne uruchamianie CI, skanowanie kodu)
-- **Silniejsze zaufanie ekosystemu** dzięki kuratorowanym listom i przejrzystym standardom konfiguracji
+#### Potencjalne korzyści
+Wpisy mogą ułatwić znalezienie szczegółów konfiguracji. Stanowią punkt
+wyjścia do oceny, a nie rekomendację.
 
-#### Wartość strategiczna
-Dla praktyków specjalizujących się w zarządzaniu cyklem życia agentów i powtarzalnych przepływach pracy, Rejestr MCP oferuje:
-- **Modularne wdrażanie agentów** z ustandaryzowanymi komponentami
-- **Pipeline'y ewaluacyjne wspierane przez rejestr** dla spójnego testowania i walidacji
-- **Interoperacyjność między narzędziami** umożliwiająca płynną integrację na różnych platformach AI
+#### Znaczenie strategiczne
+Zapisz sprawdzoną wersję i uprawnienia, aby inna osoba mogła
+powtórzyć ocenę.
 
-To studium przypadku pokazuje, że Rejestr MCP to nie tylko katalog — to fundamentalna platforma dla skalowalnej, rzeczywistej integracji modeli i wdrażania agentowych systemów.
+#### Wypróbuj: oceń wpis
 
-### 8. [Publikowanie do sieci społecznościowych z agenta](./publora-social-publishing.md)
+Otwórz [katalog GitHub MCP](https://github.com/mcp), wybierz jeden wpis,
+a następnie zapisz nazwę wydawcy, repozytorium źródłowe, wymagane uprawnienia i
+udokumentowaną wersję protokołu. Nie instaluj go na potrzeby tego ćwiczenia. Jeśli
+brakuje którejś z tych informacji, oznacz ją jako nieznaną i przed połączeniem sprawdź
+dokumentację wydawcy. Wpis w katalogu ułatwia wyszukiwanie, ale nie
+dowodzi, że serwer jest bezpieczny ani że obsługuje określoną wersję protokołu.
 
-To studium przypadku prowadzi przez **zdalny serwer MCP z funkcją zapisu** — którego narzędzia dokonują nieodwracalnych działań w imieniu użytkownika — z publikowaniem w sieciach społecznościowych jako przykładem. Agent przygotowuje post, człowiek go zatwierdza, a serwer planuje publikację w różnych sieciach.
+### 8. [Publikowanie w mediach społecznościowych przez agenta](./publora-social-publishing.md)
 
-Interesujące są ograniczenia projektowe, jakie nakłada publikowanie, które obowiązują każdy serwer piszący zamiast tylko czytającego:
+To studium przypadku omawia **zdalny serwer MCP z możliwością zapisu** — którego narzędzia
+mogą wykonywać działania zewnętrzne — na przykładzie publikowania w mediach społecznościowych. Rozważa
+wersję roboczą, zatwierdzenie przez człowieka i zaplanowanie publikacji, bez konieczności tworzenia prawdziwego posta.
 
-- **Otwarta odkrywalność, uwierzytelnione wykonanie** — `tools/list` zwracane bez poświadczeń, aby rejestry i klienci mogli introspekcję, podczas gdy każde `tools/call` wymaga tokena i w przeciwnym razie zwraca `401` z nagłówkiem `WWW-Authenticate`
-- **Rejestracja OAuth bez kroku poza pasmem** — dynamiczna rejestracja klienta dziś, z dokumentami metadanych Client ID jako kierunkiem dla specyfikacji `2026-07-28`
-- **Adnotacje narzędzi** (`readOnlyHint`, `destructiveHint`, `idempotentHint`) używane przez klientów do decydowania, co potwierdzić — wskazówki zamiast wymuszeń, i coś, czego oczekują już katalogi konektorów podczas przeglądu
-- **Nie do wymyślenia identyfikatory**, aby wyimaginowana wartość od razu wywoływała błąd zamiast działać na podstawie pozornie prawdopodobnej
-- **Klucze idempotencji na narzędziach tworzących posty**, aby ponowne próby w czasie działania agenta nie powodowały duplikacji publikacji
-- **Cel pustej operacji opisany w schemacie narzędzia**, który ćwiczy pełną ścieżkę zapisu i nic nie publikuje, dla recenzentów i CI
-
-Rozdział kończy się krótką listą kontrolną, którą możesz zastosować do serwera, który budujesz.
+Uwzględnij autoryzację, zatwierdzanie przez człowieka, bezpieczne ponawianie prób i testowanie w odizolowanym środowisku.
+Adnotacje narzędzi są wskazówkami, a nie mechanizmem egzekwowania uprawnień.
 
 ## Podsumowanie
 
-Osiem kompleksowych studiów przypadków pokazuje niezwykłą wszechstronność i praktyczne zastosowania Protokołu Kontekstu Modelu w różnych rzeczywistych scenariuszach. Od złożonych systemów planowania wieloagentowego i zarządzania API w przedsiębiorstwie po usprawnione procesy dokumentacji i rewolucyjny Rejestr MCP GitHub, te przykłady pokazują, jak MCP zapewnia ustandaryzowany, skalowalny sposób łączenia systemów AI z narzędziami, danymi i usługami niezbędnymi do dostarczania wyjątkowej wartości.
+Te przypadki pokazują różne zastosowania MCP: odczytywanie dokumentacji, łączenie się
+z istniejącymi interfejsami API i koordynowanie pracy, która może zmieniać dane zewnętrzne. Wykorzystuj te
+wzorce jako punkt wyjścia, a nie certyfikaty gotowości do wdrożenia produkcyjnego.
+Sprawdź wybraną wersję protokołu, SDK, zachowanie dostawcy i autoryzację
+w środowisku, w którym zamierzasz uruchomić każdą integrację.
 
-Studia przypadków obejmują wiele wymiarów implementacji MCP:
-- **Integracja korporacyjna**: Automatyzacja Azure API Management i Azure DevOps
-- **Orkiestracja wieloagentowa**: Planowanie podróży z koordynowanymi agentami AI
-- **Produktywność programistów**: Integracja z VS Code i dostęp do dokumentacji w czasie rzeczywistym
-- **Rozwój ekosystemu**: Rejestr MCP GitHub jako platforma fundamentowa
-- **Zastosowania edukacyjne**: Interaktywne generatory planów nauki i interfejsy konwersacyjne
+## Dodatkowe materiały
 
-Studiując te wdrożenia, zyskujesz kluczowe wglądy w:
-- **Wzorce architektoniczne** dla różnych skali i zastosowań
-- **Strategie implementacji** równoważące funkcjonalność z utrzymaniem
-- **Zagadnienia bezpieczeństwa i skalowalności** dla wdrożeń produkcyjnych
-- **Najlepsze praktyki** w rozwoju serwerów MCP i integracji klientów
-- **Myślenie ekosystemowe** dla budowy powiązanych rozwiązań AI
-
-Te przykłady łącznie pokazują, że MCP to nie tylko teoretyczne ramy, lecz dojrzały, gotowy do produkcji protokół umożliwiający praktyczne rozwiązania złożonych wyzwań biznesowych. Niezależnie od tego, czy budujesz proste narzędzia automatyzacji, czy zaawansowane systemy wieloagentowe, wzorce i podejścia tu przedstawione stanowią solidną podstawę dla twoich własnych projektów MCP.
-
-## Dodatkowe zasoby
-
-- [Repozytorium GitHub Azure AI Travel Agents](https://github.com/Azure-Samples/azure-ai-travel-agents)
+- [Repozytorium GitHub agentów podróży Azure AI](https://github.com/Azure-Samples/azure-ai-travel-agents)
 - [Narzędzie MCP Azure DevOps](https://github.com/microsoft/azure-devops-mcp)
 - [Narzędzie MCP Playwright](https://github.com/microsoft/playwright-mcp)
 - [Serwer MCP Microsoft Docs](https://github.com/MicrosoftDocs/mcp)
-- [Rejestr MCP GitHub — Przyspieszanie integracji agentów](https://github.com/mcp)
+- [Rejestr GitHub MCP — przyspieszenie integracji agentowej](https://github.com/mcp)
 - [Przykłady społeczności MCP](https://github.com/microsoft/mcp)
+
+## Sprawdź swoją wiedzę
+
+Wybierz jeden przypadek i wyjaśnij, która aplikacja koordynuje pracę, która
+operacja jest narzędziem MCP i jakiego uprawnienia ono wymaga. Na przykład w
+przypadku dokumentacji klient Python wywołuje narzędzie wyszukiwania tylko do odczytu;
+serwer nie koordynuje planu nauki.
 
 ## Co dalej
 
-- Poprzedni: [Moduł 8: Najlepsze praktyki](../08-BestPractices/README.md)
-- Następny: [Moduł 10: Usprawnianie przepływów pracy AI: Budowa serwera MCP z zestawem narzędzi AI](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+- Poprzednio: [Module 8: najlepsze praktyki](../08-BestPractices/README.md)
+- Zacznij: [Pobieranie dokumentacji](./docs-mcp/README.md)
+- Po studiach przypadków: [Module 5: zaawansowane tematy](../05-AdvancedTopics/README.md)
+- Opcjonalne laboratorium w późniejszym terminie: [Module 10: przepływy pracy AI](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
 
 ---
 

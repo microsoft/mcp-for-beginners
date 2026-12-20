@@ -1,42 +1,94 @@
-# Esegui esempio
+# Proteggere un endpoint MCP
 
-Questo esempio avvia un MCP Server con un middleware che verifica la presenza di un'intestazione Authorization valida.
+Questa lezione fa riferimento alla [specifica MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Installa dipendenze
+Collega un client MCP locale a un server protetto da un token fornito da un issuer.
 
-```bash
-pip install "mcp[cli]" 
+## Cosa imparerai
+
+Configurare la verifica dei token e distinguere l'autenticazione dall'emissione dei token.
+
+## Prerequisiti
+
+Usa CPython **3.13.17**, **mcp==2.3.0**, e **PyJWT==2.15.1**.
+Ti serve un issuer attendibile che possa emettere un token di accesso per questa risorsa locale.
+Per la terminologia JWT, RS256 e JWKS, consulta il [laboratorio JWT](../../jwt-lab/python/README.md).
+
+## Configurazione ed esecuzione
+
+Da questa directory:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-## Avvia il server
+Su macOS o Linux, usa `source .venv/bin/activate` e
+`[ -e .env ] || cp .env.example .env`Il passaggio di copia conserva un file
+`.env` esistente.
+Imposta `OAUTH_ISSUER` e `OAUTH_JWKS_URL` sull'issuer attendibile e sull'URL pubblico del relativo set di chiavi
+e imposta
+`MCP_RESOURCE=http://127.0.0.1:8000/mcp`.
+Ottieni da quell'issuer un token di accesso RS256 con audience/e risorsa uguale
+a `MCP_RESOURCE` e lo scope esatto `mcp:read`. Inseriscilo in `MCP_ACCESS_TOKEN`.
+Fuori dallo sviluppo locale, usa HTTPS per l'issuer e JWKS.
 
-```bash
+```powershell
 python server.py
 ```
 
-avvia il client in un altro terminale
+Esegui `python client.py` in un secondo terminale usando lo stesso ambiente.
+Il client individua il server moderno e chiama `get_time`, che restituisce
+un timestamp con fuso orario UTC. Non eseguire mai il commit di `.env` né usare una chiave API di un provider come
+token di accesso MCP.
 
-```bash
-python client.py
-```
+## Cosa impari
 
-Dovresti vedere un risultato simile a:
+L'SDK ufficiale `TokenVerifier` e `AuthSettings` impongono l'autenticazione,
+gli scope esatti e il binding della risorsa. Questa fase usa il
+[`JWTVerifier`](../../../../../../../03-GettingStarted/11-simple-auth/solution/python/util.py), che verifica le firme RS256
+con JWKS, issuer, audience, le dichiarazioni di identità obbligatorie e la
+scadenza. La fase della soluzione richiede `Admin.Write` anziché `mcp:read`.
+Non rimangono token fissi né middleware personalizzati per analizzare le intestazioni.
 
-```text
-2025-09-30 13:25:54 - mcp_client - INFO - Tool result: meta=None content=[TextContent(type='text', text='{\n  "current_time": "2025-09-30T13:25:54.311900",\n  "timezone": "UTC",\n  "timestamp": 1759238754.3119,\n  "formatted": "2025-09-30 13:25:54"\n}', annotations=None, meta=None)] structuredContent={'current_time': '2025-09-30T13:25:54.311900', 'timezone': 'UTC', 'timestamp': 1759238754.3119, 'formatted': '2025-09-30 13:25:54'} isError=False
-```
+L'SDK pubblica `/.well-known/oauth-protected-resource/mcp` (RFC 9728).
+Le chiamate non autenticate ricevono 401 con `WWW-Authenticate` e un riferimento ai metadati
+. I token validi privi dello scope richiesto ricevono 403.
+Richiedere un token per la risorsa esatta è conforme a RFC 8707.
+Questo esempio usa un token esistente; non mostra l'accesso interattivo
+il consenso o PKCE.
 
-questo significa che la credenziale inviata è stata accettata.
+Esegui i [test Python condivisi](../../../../tests/python/README.md) dalla
+radice del repository. Usano un issuer JWKS locale, solo per i test, con firme RSA reali,
+non un verificatore che aggira i controlli. L'integrazione con un issuer esterno richiede
+credenziali e un issuer attendibile.
 
-Prova a cambiare la credenziale in `client.py` in "secret-token2", quindi dovresti vedere questo testo come parte della risposta:
+Schema di riferimento: [autorizzazione dell'SDK ufficiale](https://py.sdk.modelcontextprotocol.io/run/authorization/).
 
-```text
-2025-09-30 13:27:44 - httpx - INFO - HTTP Request: POST http://localhost:8000/mcp "HTTP/1.1 403 Forbidden"
-```
+## Verifica la tua comprensione
 
-questo significa che sei stato autenticato (avevi una credenziale), ma era invalida.
+Questo esempio emette token di accesso? No. Convalida i token provenienti da un issuer considerato
+attendibile.
+
+## Risoluzione dei problemi
+
+Se il client non riesce a connettersi, verifica che il server sia in esecuzione sulla porta 8000.
+In caso di errore 401 o 403, verifica che issuer, audience e scadenza del token, e che lo `mcp:read`
+scope corrisponda alle impostazioni. Non condividere il token né i log che lo contengono.
+
+## Riepilogo
+
+Il server verifica un token fornito da un issuer prima di gestire la richiesta.
+
+## Prossimi passi
+
+Continua con la [soluzione di autenticazione](../../../solution/README.md).
 
 ---
 
-**Disclaimer (Avvertenza)**:  
-Questo documento è stato tradotto utilizzando il servizio di traduzione AI [Co-op Translator](https://github.com/Azure/co-op-translator). Sebbene ci impegniamo per garantire l'accuratezza, si prega di notare che le traduzioni automatiche possono contenere errori o imprecisioni. Il documento originale nella sua lingua nativa dovrebbe essere considerato la fonte autorevole. Per informazioni critiche, si raccomanda una traduzione professionale effettuata da un esperto umano. Non siamo responsabili per eventuali incomprensioni o interpretazioni errate derivanti dall'uso di questa traduzione.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Disclaimer**:
+Questo documento è stato tradotto utilizzando il servizio di traduzione AI [Co-op Translator](https://github.com/Azure/co-op-translator). Sebbene ci impegniamo per garantire la precisione, si prega di notare che le traduzioni automatizzate possono contenere errori o imprecisioni. Il documento originale nella sua lingua nativa deve essere considerato la fonte autorevole. Per informazioni critiche, si raccomanda una traduzione professionale effettuata da un essere umano. Non siamo responsabili per eventuali malintesi o interpretazioni errate derivanti dall’uso di questa traduzione.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

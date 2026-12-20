@@ -1,191 +1,88 @@
-# Örnek Çalıştırma
+# Düşük düzeyli araç işleyicileri
 
-## Bağımlılıkları Yükle
+Bu ders şu belirtimi hedefler: [MCP belirtimi 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Türlenmiş bir araç kayıt defteri ve düşük düzeyli istek işleyicileriyle yerel bir sunucu çalıştırın.
+
+## Öğrenecekleriniz
+
+Araçları listeleyin ve bir işleyiciyi çağırmadan önce bağımsız değişkenlerini doğrulayın.
+
+## Ön koşullar
+
+Node.js 26.14.0 LTS ve modüler SDK 2.4.0 kullanın. Bu örnek, türlenmiş bir
+araç kayıt defteri tutar ve şu öğeler için düşük düzeyli dize yöntemi işleyicileri kurar: `tools/list`
+ve `tools/call` aracılığıyla `McpServer.server`. Zod, çalıştırılmadan önce bağımsız değişkenleri doğrular
+geri çağırmalar; SDK ise modern istek ve yanıt kapsayıcısını ekler.
+Önce [gelişmiş sunucu dersini](../../README.md) inceleyin.
+
+## Yükleyin, derleyin ve çalıştırın
+
+Bu dizinde:
 
 ```sh
-npm install
-```
-
-## Derleme
-
-```sh
+npm ci
 npm run build
-```
-
-## Çalıştırma
-
-```sh
 npm start
 ```
 
-Şu metni görmelisiniz:
+Sunucu, başlangıç tanılamalarını stderr'e yazar ve JSON-RPC isteklerini
+stdin üzerinden bekler. stdout'un sessiz kalması bir hata değildir. Sunucuyu **Ctrl+C**.
 
-```text
-Registering tools...
-Starting server...
-```
-
-Harika, bu doğru şekilde başladığı anlamına geliyor.
-
-## Sunucuyu Test Et
-
-Aşağıdaki komutla yetenekleri test edin:
+## Test etme
 
 ```sh
-npx @modelcontextprotocol/inspector node build/app.js
+npm test
 ```
 
-Bu, denetçi aracının web arayüzünü başlatmalıdır.
+Test, örneği derler, aritmetik geri çağırmaları ve JSON şemalarını denetler
+ve her iki aracı da resmi SDK istemcisi üzerinden çağırır; istemci şu sürüme sabitlenmiştir: `2026-07-28`.
 
-### CLI Modunda Test Et
+Inspector 2.18.0 ile:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-Şu çıktıyı görmelisiniz:
+Liste şunları içerir: `add` ve `subtract`, her biri sayısal bir `a` ve `b`.
+Çağrı, geri çağırmanın yanıtını içeren bir metin sonucu döndürür `3`.
+Araç sonucu, sağlanan bağımsız değişkenleri de içerir; örneği denerken hassas olmayan
+değerler kullanın.
 
-```json
-{
-  "tools": [
-    {
-      "name": "add",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    },
-    {
-      "name": "subtract",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    }
-  ]
-}
-```
+Şunu kullanın: `--tool-name add2` bilinmeyen bir aracı denemek için veya `--tool-arg a=1 c=2`
+zorunlu olanı atlamak için `b`. Inspector, bilinmeyen adları dağıtımdan önce reddedebilir;
+doğrudan bir çağrı sunucunun `isError: true` sonucuna ulaşır. Geçersiz bağımsız değişkenler, başarılı bir
+aritmetik sonucu yerine Zod tanılamasını içeren bir araç hatası döndürür.
+Aritmetik sonucu döndürülmez.
 
-Bir araç çalıştırın:
+Şuraya bakın: [paylaşılan protokol paketi](../../../tests/javascript/README.md) şunlar için:
+ham kablo biçimi denetimleri ve kayıt defterinde sabitlenmiş sürüm bulunmadığında resmi kaynaklı Inspector yedeği.
+Kayıt defteri sabitlenmiş sürümü içermiyorsa bu yedek kullanılabilir.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
+## Sorun giderme
 
-Şuna benzer bir yanıt görmelisiniz:
+Bir komut derlenmiş bir dosyayı veya paketi bulamıyorsa, yeniden denemeden önce `npm ci` ve
+`npm run build` komutlarını bu dizinde çalıştırın.
 
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Tool add called with arguments: {\"a\":1,\"b\":2}, result: {\"content\":[{\"type\":\"text\",\"text\":\"3\"}]}"
-    }
-  ]
-```
+## Anladığınızı kontrol edin
 
-"add2" gibi var olmayan bir aracı test etmeyi şu komutla deneyin:
+Bir çağıran zorunlu bir bağımsız değişkeni atlarsa ne olur? Doğrulayıcı bir
+aritmetik sonucu döndürmek yerine araç hatası bildirir.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add2 --tool-arg a=1 --tool-arg b=2
-```
+## Özet
 
-Artık doğrulamanızın çalıştığını gösteren şu mesajı görmelisiniz:
+Kayıt defteri araçları tanımlar ve dağıtımdan önce bağımsız değişkenlerini doğrular.
 
-```text
-{
-  "content": [],
-  "error": {
-    "code": "tool_not_found",
-    "message": "Tool add2 not found."
-  }
-```
+## Sırada ne var?
 
-Ayrıca, şema tarafından reddedilmesi gereken `c` parametresini şu şekilde göndermeyi deneyin:
-
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg c=2
-```
-
-Artık "geçersiz argümanlar" hatasını görmelisiniz:
-
-```text
-{
-  "content": [],
-  "error": {
-    "code": "invalid_arguments",
-    "message": "Invalid arguments for tool add: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"b\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
-  }
-}
-```
+Şuraya dönün: [gelişmiş sunucu dersi](../../README.md).
 
 ---
 
-**Feragatname**:  
-Bu belge, AI çeviri hizmeti [Co-op Translator](https://github.com/Azure/co-op-translator) kullanılarak çevrilmiştir. Doğruluk için çaba göstersek de, otomatik çevirilerin hata veya yanlışlıklar içerebileceğini lütfen unutmayın. Belgenin orijinal dili, yetkili kaynak olarak kabul edilmelidir. Kritik bilgiler için profesyonel insan çevirisi önerilir. Bu çevirinin kullanımından kaynaklanan yanlış anlamalar veya yanlış yorumlamalar için sorumluluk kabul etmiyoruz.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Feragatname**:
+Bu belge, AI çeviri hizmeti [Co-op Translator](https://github.com/Azure/co-op-translator) kullanılarak çevrilmiştir. Doğruluk için çaba sarf etsek de, otomatik çevirilerin hata veya yanlışlık içerebileceğini lütfen unutmayınız. Orijinal belge, kendi dilinde yetkili kaynak olarak kabul edilmelidir. Kritik bilgiler için profesyonel insan çevirisi önerilir. Bu çevirinin kullanımı sonucu ortaya çıkabilecek yanlış anlamalardan veya yanlış yorumlamalardan sorumlu değiliz.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,638 +1,338 @@
-# Gerçek Zamanlı Veri Akışı için Model Bağlam Protokolü
+# Gerçek zamanlı verileri MCP üzerinden işleyin
 
-## Genel Bakış
+> Bu ders şunları hedefler: [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Gerçek zamanlı veri akışı, işletmelerin ve uygulamaların hızlı kararlar alabilmek için anında bilgiye ihtiyaç duyduğu, günümüzün veri odaklı dünyasında vazgeçilmez hale gelmiştir. Model Bağlam Protokolü (MCP), bu gerçek zamanlı akış süreçlerini optimize etmede önemli bir ilerlemeyi temsil eder; veri işleme verimliliğini artırır, bağlamsal bütünlüğü korur ve genel sistem performansını geliştirir.
+Çalıştırılabilir örneklerde Python **3.13.17** ve `mcp` **2.3.0** dosyasındaki
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-Bu modül, MCP’nin AI modelleri, akış platformları ve uygulamalar arasında bağlam yönetimi için standart bir yaklaşım sunarak gerçek zamanlı veri akışını nasıl dönüştürdüğünü inceler.
+**Aşama 5 · İleri Düzey · Tahmini 60–120 dakika**, kurulum, indirmeler
+ve bulut hazırlığı hariç. Önce tamamlayın [Module 09](../../09-CaseStudy/README.md)
+ve hazırlayın [yerel test ortamını](../README.md#run-and-validate).
+Broker, uygulamalar arasında olayları alan ve dağıtan bir hizmettir.
+Pulsar aboneliği, tüketicilerin iletileri nasıl paylaşacağını ve onaylayacağını tanımlar.
+Sunucu tarafından gönderilen olaylar (SSE) sunucunun HTTP üzerinden olay göndermesinin bir yoludur.
 
-## Gerçek Zamanlı Veri Akışına Giriş
+## Öğrenme hedefleri
 
-Gerçek zamanlı veri akışı, verilerin üretildiği anda sürekli olarak aktarımı, işlenmesi ve analiz edilmesini sağlayan teknolojik bir paradigmadır; sistemlerin yeni bilgilere anında tepki vermesine olanak tanır. Statik veri kümeleri üzerinde çalışan geleneksel toplu işleme yöntemlerinin aksine, akış işlemleri hareket halindeki verileri işler ve minimal gecikmeyle içgörüler ve eylemler sunar.
+- Broker veri akışını MCP yanıt akışından ayırt etmek.
+- İstek kapsamındaki ilerleme bildirimleriyle sınırlı bir olay grubunu işlemek.
+- Geri basınç, iptal, sıralama ve yeniden oynatma ilkelerini uygulamak.
+- Görev tanıtıcısı, abonelik ve istek ilerleme bildirimi arasından seçim yapmak ve
+  her birinin hatasından kurtulmak.
+- Kafka/Pulsar entegrasyonunu birlikte çalışabilir bir MCP uç noktası arkasında tasarlamak.
 
-### Gerçek Zamanlı Veri Akışının Temel Kavramları:
+## Örneği çalıştırın
 
-- **Sürekli Veri Akışı**: Veri, kesintisiz ve sonu olmayan bir olay veya kayıt akışı olarak işlenir.
-- **Düşük Gecikmeli İşleme**: Sistemler, veri üretimi ile işleme arasındaki zamanı en aza indirecek şekilde tasarlanır.
-- **Ölçeklenebilirlik**: Akış mimarileri değişken veri hacimlerini ve hızlarını yönetmelidir.
-- **Hata Toleransı**: Sistemler kesintisiz veri akışını sağlamak için hatalara karşı dayanıklı olmalıdır.
-- **Durumlu İşleme**: Anlamlı analiz için olaylar arasında bağlamın korunması kritiktir.
+Şununla başlayın: `stream_observations` şu dosyada
+[advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py). 1-10 arası
+sentetik gözlemi işler, her birinden sonra ilerleme bildirir ve nihai bir
+yapılandırılmış sonuç döndürür. Sentetik değerler açıkça tanımlanmış test verileridir;
+broker arızalandığında kullanılacak bir üretim yedeği değildir.
 
-### Model Bağlam Protokolü ve Gerçek Zamanlı Akış
+Şununla `05-AdvancedTopics`:
 
-Model Bağlam Protokolü (MCP), gerçek zamanlı akış ortamlarındaki birkaç kritik zorluğu ele alır:
-
-1. **Bağlamsal Süreklilik**: MCP, dağıtık akış bileşenleri arasında bağlamın nasıl korunacağını standartlaştırarak AI modelleri ve işlem düğümlerinin ilgili geçmiş ve çevresel bağlama erişimini sağlar.
-
-2. **Verimli Durum Yönetimi**: MCP, bağlam iletimi için yapılandırılmış mekanizmalar sunarak akış boru hatlarındaki durum yönetimi yükünü azaltır.
-
-3. **Birlikte Çalışabilirlik**: MCP, farklı akış teknolojileri ve AI modelleri arasında bağlam paylaşımı için ortak bir dil oluşturarak daha esnek ve genişletilebilir mimariler sağlar.
-
-4. **Akışa Optimize Edilmiş Bağlam**: MCP uygulamaları, gerçek zamanlı karar verme için en alakalı bağlam öğelerine öncelik verebilir; performans ve doğruluk arasında optimizasyon sağlar.
-
-5. **Uyarlanabilir İşleme**: MCP aracılığıyla uygun bağlam yönetimi sayesinde, akış sistemleri veri içindeki değişen koşullar ve kalıplara göre dinamik olarak işlem ayarlayabilir.
-
-Nesnelerin İnterneti (IoT) sensör ağlarından finansal ticaret platformlarına kadar modern uygulamalarda, MCP’nin akış teknolojileri ile entegrasyonu, karmaşık ve değişen durumlara gerçek zamanlı olarak uygun yanıt verebilen daha akıllı, bağlam farkındalıklı işlem sağlar.
-
-## Öğrenme Hedefleri
-
-Bu dersin sonunda şunları yapabileceksiniz:
-
-- Gerçek zamanlı veri akışının temellerini ve zorluklarını anlamak
-- Model Bağlam Protokolü (MCP)’nün gerçek zamanlı veri akışını nasıl geliştirdiğini açıklamak
-- Kafka ve Pulsar gibi popüler çerçeveler kullanarak MCP tabanlı akış çözümleri uygulamak
-- MCP ile hata toleranslı, yüksek performanslı akış mimarileri tasarlamak ve dağıtmak
-- MCP kavramlarını IoT, finansal ticaret ve AI destekli analiz kullanım senaryolarına uygulamak
-- MCP tabanlı akış teknolojilerindeki yeni trendleri ve gelecekteki yenilikleri değerlendirmek
-
-
-### Tanım ve Önemi
-
-Gerçek zamanlı veri akışı, minimal gecikmeyle verilerin sürekli olarak üretilmesini, işlenmesini ve teslim edilmesini içeren bir süreçtir. Verilerin gruplar halinde toplandığı ve işlendiği toplu işlemeye kıyasla, akış verisi ulaştıkça artımlı olarak işlenir; bu da hemen içgörüler ve eylemler sağlar.
-
-Gerçek zamanlı veri akışının temel özellikleri:
-
-- **Düşük Gecikme**: Verinin milisaniyeler ila saniyeler içinde işlenip analiz edilmesi
-- **Sürekli Akış**: Çeşitli kaynaklardan kesintisiz veri akışları
-- **Anında İşleme**: Verilerin gruplar halinde değil, ulaştıkça analiz edilmesi
-- **Olay Odaklı Mimari**: Olaylara gerçekleştiği anda yanıt verilmesi
-
-### Geleneksel Veri Akışındaki Zorluklar
-
-Geleneksel veri akışı yaklaşımları şu sınırlamalarla karşı karşıyadır:
-
-1. **Bağlam Kaybı**: Dağıtık sistemlerde bağlamın korunmasının güç olması
-2. **Ölçeklenebilirlik Sorunları**: Yüksek hacimli ve hızlı verilerin yönetiminde zorluklar
-3. **Entegrasyon Karmaşıklığı**: Farklı sistemlerin birlikte çalışmasında problemler
-4. **Gecikme Yönetimi**: İşleme süresiyle verim arasında denge kurma
-5. **Veri Tutarlılığı**: Akış boyunca veri doğruluğu ve bütünlüğünün sağlanması
-
-## Model Bağlam Protokolü (MCP) Anlama
-
-### MCP Nedir?
-
-Model Bağlam Protokolü (MCP), AI modelleri ve uygulamalar arasında verimli etkileşim sağlamak üzere tasarlanmış standart bir iletişim protokolüdür. Gerçek zamanlı veri akışı bağlamında, MCP:
-
-- Veri boru hattı boyunca bağlamın korunmasını sağlar
-- Veri değişim formatlarını standartlaştırır
-- Büyük veri setlerinin iletimini optimize eder
-- Model-model ve model-uygulama iletişimini geliştirir
-
-### Temel Bileşenler ve Mimari
-
-Gerçek zamanlı akış için MCP mimarisi şu ana bileşenlerden oluşur:
-
-1. **Bağlam Yöneticileri**: Akış boru hattı boyunca bağlamsal bilgiyi yönetir ve korur
-2. **Akış İşleyiciler**: Bağlam farkındalığı teknikleri kullanarak gelen veri akışlarını işler
-3. **Protokol Adaptörleri**: Farklı akış protokolleri arasında bağlamı koruyarak dönüşüm yapar
-4. **Bağlam Deposu**: Bağlamsal bilgileri verimli şekilde depolar ve geri alır
-5. **Akış Bağlayıcıları**: Kafka, Pulsar, Kinesis gibi çeşitli akış platformlarına bağlantı sağlar
-
-```mermaid
-graph TD
-    subgraph "Veri Kaynakları"
-        IoT[IoT Cihazları]
-        APIs[API'ler]
-        DB[Veritabanları]
-        Apps[Uygulamalar]
-    end
-
-    subgraph "MCP Akış Katmanı"
-        SC[Akış Bağlayıcıları]
-        PA[Protokol Adaptörleri]
-        CH[Bağlam Yöneticileri]
-        SP[Akış İşleyicileri]
-        CS[Bağlam Deposu]
-    end
-
-    subgraph "İşleme & Analitik"
-        RT[Gerçek Zamanlı Analitik]
-        ML[ML Modelleri]
-        CEP[Karmaşık Olay İşleme]
-        Viz[Görselleştirme]
-    end
-
-    subgraph "Uygulamalar & Hizmetler"
-        DA[Karar Otomasyonu]
-        Alerts[Uyarı Sistemleri]
-        DL[Veri Gölü/Ambarı]
-        API[API Hizmetleri]
-    end
-
-    IoT -->|Veri| SC
-    APIs -->|Veri| SC
-    DB -->|Değişiklikler| SC
-    Apps -->|Olaylar| SC
-    
-    SC -->|Ham Akışlar| PA
-    PA -->|Normalleştirilmiş Akışlar| CH
-    CH <-->|Bağlam Operasyonları| CS
-    CH -->|Bağlam Zenginleştirilmiş Veri| SP
-    SP -->|İşlenmiş Akışlar| RT
-    SP -->|Özellikler| ML
-    SP -->|Olaylar| CEP
-    
-    RT -->|İçgörüler| Viz
-    ML -->|Tahminler| DA
-    CEP -->|Karmaşık Olaylar| Alerts
-    Viz -->|Gösterge Tabloları| Users((Kullanıcılar))
-    
-    RT -.->|Geçmiş Veriler| DL
-    ML -.->|Model Sonuçları| DL
-    CEP -.->|Olay Kayıtları| DL
-    
-    DA -->|Eylemler| API
-    Alerts -->|Bildirimler| API
-    DL <-->|Veri Erişimi| API
-    
-    classDef sources fill:#f9f,stroke:#333,stroke-width:2px
-    classDef mcp fill:#bbf,stroke:#333,stroke-width:2px
-    classDef processing fill:#bfb,stroke:#333,stroke-width:2px
-    classDef apps fill:#fbb,stroke:#333,stroke-width:2px
-    
-    class IoT,APIs,DB,Apps sources
-    class SC,PA,CH,SP,CS mcp
-    class RT,ML,CEP,Viz processing
-    class DA,Alerts,DL,API apps
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-### MCP Gerçek Zamanlı Veri İşlemeyi Nasıl Geliştirir
+test, resmi SDK üzerinden çağrı yapar; gözlem sırasını ve üç
+ilerleme güncellemesini doğrular ve nihai `resultType: "complete"`.
+İstemci çıktısında, şu değerleri içeren bir sonuç arayın: üç gözlem,
+sıra değerleri `0`, `1`ve `2`. Python içe aktarma işlemi başarısız olursa, etkinleştirin
+şuradaki ortamı [modül kurulumundan](../README.md#run-and-validate).
+Kuyruk [bağdaştırıcısı](../../../../05-AdvancedTopics/samples/queue_transport.py) sınırlı
+tek iletili kuyrukları ve belirleyici aktarım temizliğini gösterir.
 
-MCP, geleneksel akış zorluklarına şunlarla yanıt verir:
+## Üç farklı akış
 
-- **Bağlamsal Bütünlük**: Tüm boru hattı boyunca veri noktaları arasındaki ilişkilerin korunması
-- **Optimum İletim**: Akıllı bağlam yönetimiyle veri değişiminde fazlalıkların azaltılması
-- **Standardize Arayüzler**: Akış bileşenleri için tutarlı API’ler sağlanması
-- **Azaltılmış Gecikme**: Verimli bağlam işleme ile işlem yükünün minimuma indirilmesi
-- **Geliştirilmiş Ölçeklenebilirlik**: Bağlam korunurken yatay ölçeklendirmeyi destekleme
+| Akış | Amaç | Ömür |
+| --- | --- | --- |
+| Broker konusu | Kalıcı olaylar ve denetim noktaları | MCP'den bağımsız |
+| Araç yanıtı/ilerleme bildirimi | Tek bir işlem için çalışmayı bildirme | O istek |
+| `subscriptions/listen` | İsteğe bağlı değişiklik bildirimleri | Tek bir POST akışı |
 
-## Entegrasyon ve Uygulama
+Rastgele telemetriyi MCP kaynak değişikliği bildirimleri olarak göndermeyin veya
+genel bir broker aboneliği olarak araç isteğini sonsuza dek açık tutmayın. Uygulamaya uygun
+sınırlı sorgular, anlık görüntüler veya sunucu tarafından oluşturulan imleç tanıtıcıları sunun.
+Tanıtıcıların süresi dolmalı, iptal edilebilir olmalı ve her kullanımda yetkilendirilmelidir.
 
-Gerçek zamanlı veri akışı sistemleri, hem performansı hem de bağlamsal bütünlüğü koruyabilmek için dikkatli mimari tasarım ve uygulama gerektirir. Model Bağlam Protokolü, AI modelleri ile akış teknolojilerinin entegrasyonu için standart bir yaklaşım sunarak daha gelişmiş, bağlam farkındalıklı işleme boru hatları oluşturmayı sağlar.
+MCP'de bağlantı genelinde bir başlatma ya da protokol oturumu yoktur. Bozulan bir
+yanıt akışı, sürmekte olan isteğini kaybeder; mevcut Streamable HTTP, SSE olay kimlikleri veya
+üzerinden devam etmez `Last-Event-ID`. Bir uygulama imleci, bilinçli olarak yeniden oynatmayı
+destekleyebilir ancak bu, aktarımın kaldığı yerden devam etmesi değildir.
 
-### Streaming Mimarilerinde MCP Entegrasyonu Genel Bakış
+## Daha sonra yeniden sor, değiştiğinde bana bildir veya nasıl gittiğini söyle
 
-Gerçek zamanlı akış ortamlarında MCP uygulaması şu önemli noktalara dikkat edilmelidir:
+Bir istemci yanıtı bekleyemediğinde, üç sorudan birini
+soruyordur. MCP 2026-07-28 her birini farklı bir mekanizmayla yanıtlar ve bunların
+her biri farklı biçimde başarısız olur. "Akış" sözcüğüne göre değil,
+sorduğunuz soruya göre seçim yapın:
 
-1. **Bağlam Serileştirme ve Taşıma**: MCP, bağlamsal bilgiyi akış veri paketlerine verimli şekilde kodlamak için mekanizmalar sunar; böylece kritik bağlam, işlem boru hattı boyunca veri ile birlikte taşınır. Bu kapsamda, akış iletimi için optimize edilmiş standart serileştirme formatları bulunur.
+| Desen | MCP mekanizması | Kullandığı akış | Başlatan | Hata durumunda ne olur | İstemci bundan sonra ne yapar | Laboratuvar |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Daha sonra yeniden sor** | Tasks uzantısı, `io.modelcontextprotocol/tasks`. Bu, etkinleştirmeyi seçtiğiniz bir Beta uzantısıdır; temel protokolün parçası değildir. Çağrı bir görev tanıtıcısı döndürür; sonra `tasks/get`, `tasks/update`ve `tasks/cancel`. | kullanırsınız. Açık tutulan bir akış yoktur. Her yoklama, kendine ait yanıtı olan kısa bir istektir. | İstemci uzantıyı bildirir. Sunucu, her istek için tanıtıcı döndürüp döndürmeyeceğine karar verir. | Başka bir çağrının `tasks/get` şu yanıtı alır: `-32602`. Bir `tasks/cancel` görev hâlâ `working`. | durumundayken onaylanır. `pollIntervalMs` Görev kimliğini kalıcı depolamada tutun ve görev son duruma ulaşana kadar | [aralıklarla yoklayın.](../mcp-tasks/README.md#run-the-lab) |
+| **Görevler laboratuvarı** | Katalog değiştiğinde bana bildir `subscriptions/listen`Çekirdek `toolsListChanged` ; örneğin `resourceSubscriptions`veya | gibi filtrelerle, bir onay ve abonelik kimliğiyle etiketlenmiş bildirimler. | Dinleme isteğinin kendisine ait uzun süreli yanıt akışı. | İstemci, istediği bildirim türlerini belirterek başlatır. `subscriptions/listen` Akış, bir | sonuç olmadan sona erer. İstemci çevrimdışıyken gerçekleşen bir değişiklik yeniden oynatılmaz. | [İstemci, yeni bir istek kimliğiyle yeniden dinler, yeni onayı bekler ve ardından bağımlı olduğu verileri yeniden okur.](../../03-GettingStarted/19-subscriptions/README.md#handle-every-way-a-stream-ends) |
+| **Abonelikler laboratuvarı** | Bu isteğin nasıl gittiğini söyle `notifications/progress`Çekirdek `progressToken` isteğin gönderdiği `_meta`. | ile eşleşir | Yalnızca o isteğin yanıt akışı. `progressToken`İstemci, bir | göndererek başlatır. Bildirim yapıp yapmayacağına sunucu karar verir. | İlerleme 2/2'ye ulaştıktan sonra yanıt kaybolur. Akışı sürdüren ya da yanıtı yeniden ileten hiçbir şey yoktur. | [Sonucu öğrenmek için yeniden okuyun veya yeni bir istek kimliğiyle yeni bir istek gönderin. Yazma işleminde bir işlem anahtarı gönderin.](../../03-GettingStarted/19-subscriptions/README.md#retry-a-lost-write-without-duplicating-it) |
 
-2. **Durumlu Akış İşleme**: MCP, işleme düğümleri arasında tutarlı bağlam temsili koruyarak daha akıllı durumlu işleme olanak verir. Bu, özellikle durum yönetiminin geleneksel olarak zor olduğu dağıtık akış mimarilerinde değerlidir.
+Abonelikler laboratuvarı, akış çağrısı
+Bunları birlikte kullanabilirsiniz. Abonelikler laboratuvarı bir dinleme akışını açık tutarken
+istemci, ilerleme bildiren bir aracı çağırır ve istemci ikisini `subscriptionId` ve `progressToken`.
 
-3. **Olay Zamanı ve İşlem Zamanı**: MCP uygulamalarının, olayların gerçekleştiği zaman ile işlendikleri zamanı ayırt etme sorununu çözmesi gerekir. Protokol, olay zamanı anlamını koruyan zamansal bağlamı içerebilir.
+### izleri yakalama ve denetleme
 
-4. **Geri Basınç Yönetimi**: Bağlam yönetimini standartlaştırarak, MCP akış sistemlerinde geri basıncı yönetmeye yardımcı olur; bileşenlerin işlem kapasitesini iletip akış hızını ayarlamalarına olanak tanır.
+Aşağıdaki her hata izi, laboratuvarların kendi sunucu kodunun gerçek bir çalıştırmasından
+gelir; elle yazılmış bir örnek değildir. [capture_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/capture_traces.py) her senaryoyu ayrı bir Python sürecinde çalıştırır, her iletiyi kaydeder ve
+bir hata oluşturur. Şuradan
+, çalıştırın: `05-AdvancedTopics/mcp-realtimestreaming/traces`şunu yeniden çalıştırır:
 
-5. **Bağlam Penceresi ve Toplama**: MCP, geçici ve ilişkisel bağlamların yapılandırılmış temsillerini sağlayarak daha anlamlı toplama işlemlerini mümkün kılar.
-
-6. **Tam Bir Kez İşleme**: Tam bir kez işlemeyi gerektiren sistemlerde MCP, dağıtık bileşenlerde işleme durumunu takip ve doğrulamada yardımcı olacak işleme meta verilerini içerebilir.
-
-MCP’nin çeşitli akış teknolojilerinde uygulanması, bağlam yönetimi için birleşik bir yaklaşım yaratır; özel entegrasyon kodu ihtiyacını azaltırken sistemin veri boru hattı boyunca anlamlı bağlamı koruma yeteneğini geliştirir.
-
-### MCP’nin Çeşitli Veri Akış Çerçevelerindeki Yeri
-
-Aşağıdaki örnekler, JSON-RPC tabanlı ve farklı taşıma mekanizmalarına sahip mevcut MCP spesifikasyonunu temel alır. Bu kodlar, Kafka ve Pulsar gibi akış platformlarını MCP protokolü ile tam uyumlu halde entegre eden özel taşıyıcıların nasıl uygulanacağını gösterir.
-
-Örnekler, MCP’nin merkezi olan bağlamsal farkındalığı koruyarak gerçek zamanlı veri işleme sağlamak için akış platformlarının MCP ile nasıl entegre edilebileceğini göstermeyi amaçlamaktadır. Bu yaklaşım, Haziran 2025 itibarıyla MCP spesifikasyonunun güncel durumunu doğru yansıtır.
-
-MCP, popüler akış çerçeveleriyle entegre edilebilir:
-
-#### Apache Kafka Entegrasyonu
-
-```python
-import asyncio
-import json
-from typing import Dict, Any, Optional
-from confluent_kafka import Consumer, Producer, KafkaError
-from mcp.client import Client, ClientCapabilities
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-
-# MCP ile Kafka arasında köprü kurmak için özel taşıma sınıfı
-class KafkaMCPTransport(Transport):
-    def __init__(self, bootstrap_servers: str, input_topic: str, output_topic: str):
-        self.bootstrap_servers = bootstrap_servers
-        self.input_topic = input_topic
-        self.output_topic = output_topic
-        self.producer = Producer({'bootstrap.servers': bootstrap_servers})
-        self.consumer = Consumer({
-            'bootstrap.servers': bootstrap_servers,
-            'group.id': 'mcp-client-group',
-            'auto.offset.reset': 'earliest'
-        })
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-        
-    async def connect(self):
-        """Connect to Kafka and start consuming messages"""
-        self.consumer.subscribe([self.input_topic])
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-        
-    async def _consume_messages(self):
-        """Background task to consume messages from Kafka and queue them for processing"""
-        while self.running:
-            try:
-                msg = self.consumer.poll(1.0)
-                if msg is None:
-                    await asyncio.sleep(0.1)
-                    continue
-                
-                if msg.error():
-                    if msg.error().code() == KafkaError._PARTITION_EOF:
-                        continue
-                    print(f"Consumer error: {msg.error()}")
-                    continue
-                
-                # Mesaj değerini JSON-RPC olarak ayrıştır
-                try:
-                    message_str = msg.value().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                except Exception as e:
-                    print(f"Error parsing message: {e}")
-            except Exception as e:
-                print(f"Error in consumer loop: {e}")
-                await asyncio.sleep(1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Kafka output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.produce(
-                self.output_topic,
-                message_json.encode('utf-8'),
-                callback=self._delivery_report
-            )
-            self.producer.poll(0)  # Geri çağrıları tetikle
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    def _delivery_report(self, err, msg):
-        """Kafka producer delivery callback"""
-        if err is not None:
-            print(f'Message delivery failed: {err}')
-        else:
-            print(f'Message delivered to {msg.topic()} [{msg.partition()}]')
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.flush()
-
-# Kafka MCP taşıma örnek kullanımı
-async def kafka_mcp_example():
-    # Kafka taşıma ile MCP istemcisi oluştur
-    client = Client(
-        {"name": "kafka-mcp-client", "version": "1.0.0"},
-        ClientCapabilities({})
-    )
-    
-    # Kafka taşıyıcısını oluştur ve bağlan
-    transport = KafkaMCPTransport(
-        bootstrap_servers="localhost:9092",
-        input_topic="mcp-responses",
-        output_topic="mcp-requests"
-    )
-    
-    await client.connect(transport)
-    
-    try:
-        # MCP oturumunu başlat
-        await client.initialize()
-        
-        # MCP aracılığıyla araç çalıştırma örneği
-        response = await client.execute_tool(
-            "process_data",
-            {
-                "data": "sample data",
-                "metadata": {
-                    "source": "sensor-1",
-                    "timestamp": "2025-06-12T10:30:00Z"
-                }
-            }
-        )
-        
-        print(f"Tool execution response: {response}")
-        
-        # Temiz kapatma
-        await client.shutdown()
-    finally:
-        await transport.close()
-
-# Örneği çalıştır
-if __name__ == "__main__":
-    asyncio.run(kafka_mcp_example())
+```powershell
+python -m pip install -r requirements.txt
+python -W error capture_traces.py --check
+python -W error -m unittest -v test_traces
 ```
 
-#### Apache Pulsar Uygulaması
+`--check` iki laboratuvarı da çalıştırır ve yeni bir kaydı kaydedilmiş
+test verileriyle karşılaştırır. Şunları yazdırır: `Checked 3 fixtures: a fresh capture of each lab matches.`
+Betik çalıştırılırken `--check` belirtmeyin; laboratuvar değiştikten sonra test verilerini yeniden yazmak için kullanılır.
+[test_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/test_traces.py) yalnızca kaydedilmiş test verilerini okur, bu nedenle
+ağ gerektirmez. Şunlarla sona erer: `Ran 19 tests` ve `OK`, her test de
+denetlediği iddiaya göre adlandırılır; örneğin
+`test_relisten_uses_a_new_id_and_gets_a_new_acknowledgement`.
 
-```python
-import asyncio
-import json
-import pulsar
-from typing import Dict, Any, Optional
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-from mcp.server import Server, ServerOptions
-from mcp.server.tools import Tool, ToolExecutionContext, ToolMetadata
+Her alıntı, ileti başına bir satır olacak şekilde kısaltılmıştır:
 
-# Pulsar kullanan özel bir MCP taşıyıcısı oluşturun
-class PulsarMCPTransport(Transport):
-    def __init__(self, service_url: str, request_topic: str, response_topic: str):
-        self.service_url = service_url
-        self.request_topic = request_topic
-        self.response_topic = response_topic
-        self.client = pulsar.Client(service_url)
-        self.producer = self.client.create_producer(response_topic)
-        self.consumer = self.client.subscribe(
-            request_topic,
-            "mcp-server-subscription",
-            consumer_type=pulsar.ConsumerType.Shared
-        )
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-    
-    async def connect(self):
-        """Connect to Pulsar and start consuming messages"""
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-    
-    async def _consume_messages(self):
-        """Background task to consume messages from Pulsar and queue them for processing"""
-        while self.running:
-            try:
-                # Zaman aşımı ile engellemeyen alma
-                msg = self.consumer.receive(timeout_millis=500)
-                
-                # Mesajı işleyin
-                try:
-                    message_str = msg.data().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                    
-                    # Mesajı onaylayın
-                    self.consumer.acknowledge(msg)
-                except Exception as e:
-                    print(f"Error processing message: {e}")
-                    # Hata varsa negatif onaylayın
-                    self.consumer.negative_acknowledge(msg)
-            except Exception as e:
-                # Zaman aşımını veya diğer istisnaları yönetin
-                await asyncio.sleep(0.1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Pulsar output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.send(message_json.encode('utf-8'))
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.close()
-        self.client.close()
+- `->` istemciden sunucuya iletiyi, `<-` sunucudan istemciye iletiyi, `XX` ise test aktarıcısının düşürdüğü bir sunucu
+  iletisini gösterir.
+- `#` satırları, istemci uygulamasının gördüklerini veya laboratuvarın gerçekleştirdiği bir adımı gösterir.
+- Alıntılar şunları içermez: `jsonrpc`, istek başına kullanılan `_meta` (protokol sürümünü,
+  istemci bilgilerini ve yeteneklerini), önbellek ipuçlarını, TTL'leri, görev zaman damgalarını,
+  `isError: false`, içeriği `type`ve bir kaynağın `uri` ve `mimeType` okuma sonuçlarındaki
+  değerini. Ayrıca `server/discover` ve `tools/list`
+  alışverişlerini de içermezler. Şunları korurlar: `progressToken` ve abonelik kimliğini. Test verilerinde
+  her ileti bulunur ve `test_readme_excerpts_come_from_the_fixtures`
+  her alıntı satırını bunlarla karşılaştırır.
 
-# Akış verilerini işleyen örnek bir MCP aracı tanımlayın
-@Tool(
-    name="process_streaming_data",
-    description="Process streaming data with context preservation",
-    metadata=ToolMetadata(
-        required_capabilities=["streaming"]
-    )
-)
-async def process_streaming_data(
-    ctx: ToolExecutionContext,
-    data: str,
-    source: str,
-    priority: str = "medium"
-) -> Dict[str, Any]:
-    """
-    Process streaming data while preserving context
-    
-    Args:
-        ctx: Tool execution context
-        data: The data to process
-        source: The source of the data
-        priority: Priority level (low, medium, high)
-        
-    Returns:
-        Dict containing processed results and context information
-    """
-    # MCP bağlamından yararlanan örnek işlem
-    print(f"Processing data from {source} with priority {priority}")
-    
-    # MCP'den konuşma bağlamına erişin
-    conversation_id = ctx.conversation_id if hasattr(ctx, 'conversation_id') else "unknown"
-    
-    # Geliştirilmiş bağlam ile sonuçları döndürün
-    return {
-        "processed_data": f"Processed: {data}",
-        "context": {
-            "conversation_id": conversation_id,
-            "source": source,
-            "priority": priority,
-            "processing_timestamp": ctx.get_current_time_iso()
-        }
-    }
+### Hata izi: daha sonra yeniden sor
 
-# Pulsar taşıyıcısı kullanan örnek MCP sunucu uygulaması
-async def run_mcp_server_with_pulsar():
-    # MCP sunucusu oluşturun
-    server = Server(
-        {"name": "pulsar-mcp-server", "version": "1.0.0"},
-        ServerOptions(
-            capabilities={"streaming": True}
-        )
-    )
-    
-    # Araçımızı kaydedin
-    server.register_tool(process_streaming_data)
-    
-    # Pulsar taşıyıcısı oluşturun ve bağlanın
-    transport = PulsarMCPTransport(
-        service_url="pulsar://localhost:6650",
-        request_topic="mcp-requests",
-        response_topic="mcp-responses"
-    )
-    
-    try:
-        # Sunucuyu Pulsar taşıyıcısı ile başlatın
-        await server.run(transport)
-    finally:
-        await transport.close()
+Kaynak: [tasks-ask-again-later.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/tasks-ask-again-later.json),
+şuradan yakalanmıştır: [Python Tasks laboratuvarı](../mcp-tasks/solution/python/README.md)
+bellek içindeki Streamable HTTP üzerinden. Her `->` ve `<-` çifti bir POST isteği ve onun
+HTTP yanıtından oluşur. Alice ve Bob, kendi bearer belirteçlerine sahip ayrı istemcilerdir;
+bu nedenle her biri istek kimliği 1'den başlar. Şu `server/discover`. `<taskId>`
+rastgele görev kimliğinin yerini alır ve test verilerinde `Authorization`
+üstbilgi asla kaydedilmez.
 
-# Sunucuyu çalıştırın
-if __name__ == "__main__":
-    asyncio.run(run_mcp_server_with_pulsar())
+```text
+alice -> {"id":2,"method":"tools/call","params":{"name":"generate_report","arguments":{"topic":"quarterly incidents"}}}
+alice <- {"id":2,"result":{"resultType":"task","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+bob   -> {"id":2,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+bob   <- {"id":2,"error":{"code":-32602,"message":"Failed to retrieve task: Task not found"}}
+bob   #  HTTP 400
+alice -> {"id":3,"method":"tasks/cancel","params":{"taskId":"<taskId>"}}
+alice <- {"id":3,"result":{"resultType":"complete"}}
+alice -> {"id":4,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":4,"result":{"resultType":"complete","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+lab   #  advance the fake clock 1000 ms: the worker reaches its next step and sees the cancel
+alice -> {"id":5,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":5,"result":{"resultType":"complete","taskId":"<taskId>","status":"cancelled","statusMessage":"Cancelled at the client's request."}}
 ```
 
-### Dağıtım İçin En İyi Uygulamalar
+**Gösterdikleri:** görev tanıtıcısının bir kimlik bilgisi olmadığını ve iptal
+onayının işin sona erdiği anlamına gelmediğini. Bob'un isteği reddedilir, Alice'in görevi ise
+şu durumda kalır: `working` daha sonraki bir yoklama `cancelled`.
 
-Gerçek zamanlı akış için MCP uygulanırken:
+durumunu gösterene kadar. `tasks/get` yanıtında, `resultType: "complete"` yanıtın kendisini tanımlar,
+ve `status` görevi tanımlar. Bu kurallar
+[Tasks specification](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md):
 
-1. **Hata Toleransı İçin Tasarım Yapın**:
-   - Uygun hata yönetimi uygulayın
-   - Hatalı mesajlar için ölü harf kuyrukları kullanın
-   - İdempotent işlemciler tasarlayın
+- [Görevin iptali](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-cancellation):
+  "Başarılı olduğunda sunucu, isteği boş bir sonuçla **ZORUNLUDUR** onaylamalıdır." Görevin gözlemlenebilir durumu
+  "KALABİLİR" "**olarak** veya başka bir `working` (durumda
+  kalabilir; bu durumlar son durum değildir." "İptal) eşgüdümlüdür.
+  **İstek, iptal niyetini bildirir; sunucu ise**: bunu kabul edip etmeyeceğine
+  ve ne zaman kabul edeceğine karar verir."
+- [Güvenlikle ilgili hususlar](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#security-considerations):
+  "Sunucuların **ZORUNLUDUR** görevle ilgili her istekte kimlik doğrulama ve yetkilendirme denetimleri
+  yaparak istemcinin bir göreve erişme izni olduğunu doğrulaması
+  gerekir."
+- [Görev yoklama](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-polling):
+  "İstemcilerin **ÖNERİLİR** çökme veya yeniden başlatma sonrasında yoklamaya
+  devam edebilmek için görev kimliklerini kalıcı depolamaya kaydetmesi."
 
-2. **Performans İçin Optimize Edin**:
-   - Uygun tampon boyutları yapılandırın
-   - Gerekli yerlerde toplu işleme uygulayın
-   - Geri basınç mekanizmalarını kurun
+"Geçersiz veya mevcut olmayan `taskId`" hatası için belirtimdeki
+[protokol hataları](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#protocol-errors)
+"Sunucuların bu hatayı **ZORUNLUDUR** şu durumlarda `tasks/get`döndürmesi gerekir" der: `-32602`. Bu,
+başka bir çağrının görevine ilişkin bir hatayı belirtimde tanımlamaz. Aynı
+`-32602` yanıtı döndürmek laboratuvarın
+[uygulamasıdır](../mcp-tasks/README.md#practice-in-this-lab), böylece bir çağrı başka birinin görevinin var olup olmadığını
+öğrenemez. Belirtim, istemcinin
+çağrısını yaptıktan sonra yoklamayı durdurmasına da izin verir. Sonuç sizin için önemliyse `tasks/cancel`yoklamaya devam edin: iş,
+olarak tamamlanabilir. `completed`.
 
-3. **İzleme ve Gözlemleyin**:
-   - Akış işleme metriklerini takip edin
-   - Bağlam yayılımını izleyin
-   - Anomaliler için uyarılar kurun
+### Hata izi: katalog değiştiğinde bana bildir
 
-4. **Streamlerinizi Güvenceye Alın**:
-   - Hassas veriler için şifreleme uygulayın
-   - Kimlik doğrulama ve yetkilendirme kullanın
-   - Uygun erişim kontrolleri uygulayın
+Kaynak:
+[subscriptions-catalog-changes.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/subscriptions-catalog-changes.json),
+şuradan yakalanmıştır: [abonelikler laboratuvarı](../../03-GettingStarted/19-subscriptions/README.md)
+resmi SDK'nın bellek içi akışları üzerinden; bu akışlar
+stdio ile aynı iletileri taşır. `A`, `writer`, ve `B` aynı sunucuya ve
+aynı panoya bağlı üç istemci bağlantısıdır. İstek kimlikleri SDK'nın kendi kimlikleridir; hiçbirinin üzeri maskelenmemiştir.
 
-
-### MCP’nin IoT ve Edge Bilişimdeki Rolü
-
-MCP, IoT akışını şu yollarla geliştirir:
-
-- İşlem boru hattı boyunca cihaz bağlamını korur
-- Uçtan buluta etkin veri akışını mümkün kılar
-- IoT veri akışlarında gerçek zamanlı analitiği destekler
-- Cihazlar arası bağlamla iletişimi kolaylaştırır
-
-Örnek: Akıllı Şehir Sensör Ağları
+```text
+A      -> {"id":"listen-1","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+A      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 0, \"tasks\": []}"}],"resultType":"complete"}}
+A      #  server-to-client stream closed before any subscriptions/listen result
+A      #  app sees SubscriptionLost: subscription 'listen-1' ended without the server's graceful close; re-listen and refetch
+writer -> {"id":1,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Missed during disconnect"}}}
+writer <- {"id":1,"result":{"content":[{"text":"Added task 1: Missed during disconnect"}],"resultType":"complete"}}
+B      -> {"id":"listen-2","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+B      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 1, \"tasks\": [\"Missed during disconnect\"]}"}],"resultType":"complete"}}
+B      -> {"id":2,"method":"tools/call","params":{"name":"drain_subscriptions","arguments":{}}}
+B      <- {"id":2,"result":{"content":[{"text":"Asked every open subscription stream to close gracefully"}],"resultType":"complete"}}
+B      <- {"id":"listen-2","result":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"resultType":"complete"}}
+B      #  app sees no events before the graceful close
 ```
-Sensors → Edge Gateways → MCP Stream Processors → Real-time Analytics → Automated Responses
+
+**Gösterdikleri:** yeni dinleme akışına yeni bir kimlik ve yeni bir onay gelir,
+ancak kaçırdığı değişiklik gelmez. İstemci, değişikliği
+`Missed during disconnect` yalnızca panoyu yeniden okuyarak öğrenir; pano
+0. sürümden 1. sürüme geçmiştir.
+
+Bu kurallar
+[Abonelikler](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+sayfasından alınmıştır:
+
+- [Onay](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#acknowledgment):
+  "Sunucu **ZORUNLUDUR** göndermelidir `notifications/subscriptions/acknowledged` abonelik kimliğini taşıyan ilk ileti olarak
+  altında `_meta` ."
+  `io.modelcontextprotocol/subscriptionId`".
+- [Zarif kapatma](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#graceful-closure):
+  tamamlama sonucu olmadan kapanan aktarım, "beklenmedik bir bağlantı kesilmesine işaret eder; istemci
+  bunu **tetikleyici olarak görebilir:** yeniden bağlanma." stdio üzerinde, "istemcinin
+  aboneliklerini yeniden kurmak için **ZORUNLUDUR** yeniden göndermesi `subscriptions/listen` gerekir
+  — sunucu, yeniden bağlantılar arasında abonelik durumu tutmaz."
+  "
+
+Yeni akışta kaçırılan değişiklik yeniden iletilmez; bu nedenle yeni
+onaydan sonra verileri yeniden okumak, istemcinin gelişmeleri yakalamasını sağlar. Laboratuvar tek bir
+kaynağın güncellemelerine abone olur. Şu `toolsListChanged`, `promptsListChanged`ve
+`resourcesListChanged` filtreler aynı dinleme akışını, onayı ve
+kurtarma yöntemini kullanır; ancak bu iz bunları sınamaz.
+
+### Hata izi: bu isteğin nasıl gittiğini söyle
+
+Kaynak: [progress-request-status.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/progress-request-status.json),
+abonelikler laboratuvarından yakalanmıştır; `import_tasks` ve `add_task` araçları
+aynı bellek içi akışlar üzerinden çalıştırılmıştır. Bağlantı `C` zaten açık bir dinleme akışına
+`listen-1` sahiptir. Aktarıcı iki yanıtı düşürür: `import_tasks` ardından gelen sonuç
+iki ilerleme bildiriminden sonra ve anahtarlı bir `add_task`isteğine verilen yanıt. SDK'nın
+bir saniyelik zaman aşımı daha sonra şunu bildirir: `-32001`.
+
+```text
+C -> {"id":1,"method":"tools/call","params":{"name":"import_tasks","arguments":{"titles":["Plan","Build"]},"_meta":{"progressToken":1}}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":1,"total":2,"message":"Imported Plan"}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":2,"total":2,"message":"Imported Build"}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":1,"result":{"content":[{"text":"Imported 2 tasks"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":1,"reason":"timed out after 1s"}}
+C -> {"id":2,"method":"resources/read","params":{"uri":"board://tasks"}}
+C <- {"id":2,"result":{"contents":[{"text":"{\"revision\": 2, \"tasks\": [\"Plan\", \"Build\"]}"}],"resultType":"complete"}}
+C -> {"id":3,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":3,"result":{"content":[{"text":"Added task 3: Ship"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":3,"reason":"timed out after 1s"}}
+C -> {"id":4,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"id":4,"result":{"content":[{"text":"Already applied: Added task 3: Ship"}],"resultType":"complete"}}
 ```
 
-### Finansal İşlemler ve Yüksek Frekanslı Ticaretteki Rolü
+**Gösterdikleri:** ilerleme 2/2'ye ulaşmıştır, ancak yanıt hiç gelmemiştir; bu yüzden
+ilerleme, istemciye işin sürdüğünü bildiriyordu, nasıl sonuçlandığını değil. İstemci
+içe aktarma işleminin sonucunu okuyarak öğrenir ve yazma işlemini yeni bir istek olarak yeniden dener
+(3 değil, 4 numaralı istek kimliğiyle) sunucunun iki kez uygulamadığı aynı işlem anahtarıyla
+iki kez.
 
-MCP, finansal veri akışında önemli avantajlar sağlar:
+Bu kurallar belirtimden geliyor:
 
-- Ticaret kararları için ultra düşük gecikmeli işleme
-- İşlem bağlamının işleme boyunca korunması
-- Bağlam farkındalıklı karmaşık olay işleminin desteklenmesi
-- Dağıtık ticaret sistemlerinde veri tutarlılığının sağlanması
+- [Değişiklik günlüğü, büyük değişiklik 4](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  “İstek kapsamındaki bildirimler; örneğin `notifications/progress` ve
+  `notifications/message` yanıt akışında iletilmeye devam eder; akış,
+  ilişkili oldukları isteğin yanıt akışıdır, başka bir `subscriptions/listen` akış değil.”
+- [Değişiklik günlüğü, büyük değişiklik 9](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  “Yanıt akışı bozulursa devam eden istek kaybolur; istemciler **MUTLAKA**
+  isteği yeni bir istek kimliğiyle yeni bir istek olarak yeniden göndermelidir.”
+- [İlerleme](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/progress#implementation-notes):
+  “İlerleme bildirimleri **MUTLAKA** tamamlanmanın ardından durmalıdır.”
+- [İptal](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation#transport-specific-cancellation):
+  stdio’da, “İstemci **MUTLAKA** istek kimliğine atıfta bulunan bir `notifications/cancelled`
+  bildirim göndermelidir.” Streamable HTTP’de, “SSE yanıt akışının kapatılması
+  iptal sinyalidir.”
 
-### AI Destekli Veri Analitiğini Güçlendirme
+Bu bellek içi akışlarda, stdio’da olduğu gibi, dinleme güncellemesi ve ilerleme
+aynı kanalı paylaşır; `subscriptionId` ve `progressToken` bunları ayrı tutar. Streamable HTTP’de
+ilerleme, ilgili `tools/call` POST isteğinin kendi SSE
+yanıt akışında taşınır. `-32001` Python SDK’sinin zaman aşımı kodudur, belirtim hatası değildir:
+değişiklik günlüğü `-32000` için tanımlamayı `-32019` uygulamaya bırakır. Bu
+`operation_key` argümanı laboratuvarın mühendislik uygulamasıdır, protokolün
+bir özelliği değildir; bkz. [güvenilirlik yan araçları](../../08-BestPractices/reliability-sidecars/README.md).
 
-MCP, akış analitiğinde yeni olanaklar sunar:
+## Bir aracın arkasına Kafka veya Pulsar bağlayın
 
-- Gerçek zamanlı model eğitimi ve çıkarım
-- Akış verilerinden sürekli öğrenme
-- Bağlam farkındalıklı özellik çıkarımı
-- Bağlam korunmuş çoklu model çıkarım boru hatları
+Standart MCP sunucusunu herkese açık arayüz olarak tutun ve içeride bir ileti aracısı
+tüketicisi kullanın. Kafka için konu/bölümü yetkilendirmesini,
+tüketici grubu sahipliğini, ofset onaylarını ve yinelenen iletilerin işlenmesini tanımlayın. Pulsar için
+abonelik türünü, onayları, olumsuz onayları ve
+yeniden teslim politikasını tanımlayın. İzin verilenler listesini aşmak için modelin sağladığı bir konu veya aboneliği
+kullanmayın.
 
-## Gelecek Trendler ve Yenilikler
+Dahili kuyrukları sınırlandırın ve belleğin sınırsız büyümesine izin vermek yerine geri basınç kullanın.
+Son tarihleri ve iptali iletin; yaşam döngüsü
+temizliği sırasında tüketicileri kapatın. Teslim alındı onayını başarılı işlemeden ayırın.
+Güvenli bir kontrol noktasını yalnızca uygulama değişmezi sağlandıktan sonra kaydedin.
+MCP de bir ileti aracısı da yan etkinin tam olarak bir kez gerçekleşmesini kendiliğinden garanti etmez.
 
-### Gerçek Zamanlı Ortamlarda MCP’nin Evrimi
+IoT için olay zamanını kullanın ve geç gelen ölçümlere tolerans gösterin. Finansal veya operasyonel
+kararlarda düşük gecikmeyi doğrulukla eş tutmayın; eski veriler ve
+sırası bozulmuş veriler için politikalar tanımlayın. Analitik için yeniden oynatma/ve geçmiş verileri doldurma iş yüklerini
+etkileşimli isteklerden ayırın ve paylaşılan kotaları koruyun.
 
-İleriye bakıldığında, MCP’nin şu alanlarda gelişmesini bekliyoruz:
+## Sınırları sınama ve kanıt
 
-- **Kuantum Bilişim Entegrasyonu**: Kuantuma dayalı akış sistemlerine hazırlık
-- **Uç-Native İşleme**: Daha fazla bağlam farkındalıklı işlemin uç cihazlara taşınması
-- **Otonom Akış Yönetimi**: Kendi kendini optimize eden akış boru hatları
-- **Federatif Akış**: Gizliliği koruyarak dağıtık işleme
+Sentetik gözlem üreticisini denetiminizdeki bir ileti aracısıyla değiştirin, ancak
+sınırlandırılmış araç arayüzünü koruyun. Yinelenen ve sırası bozulmuş olayları, tüketici
+arızasını, süresi dolmuş bir imleci, iptali ve dolu bir dahili kuyruğu sınayın. Uçtan uca olay yaşını
+ve istek gecikmesini ölçün.
 
-### Teknolojide Potansiyel İlerlemeler
+Yerel örnek MCP sınırını sınar; canlı
+Kafka/veya Pulsar bağlantısını, kalıcı yeniden oynatmayı, bulut dağıtımını, verimi ya da
+eksiksiz bir olay işleme platformunu kanıtlamaz. Bunları sağlanan ileti aracılarıyla sınayın.
 
-MCP akışının geleceğini şekillendirecek ortaya çıkan teknolojiler:
+Hata izleri bellek içi aktarımlar ve sahte bir saat kullanır. Bunlar gerçek bir ağ kesintisini, Streamable HTTP yanıt akışının
+ilerleme sırasında yarıda kesilmesini veya C
+Tasks laboratuvarını göstermez.# Tasks laboratuvarı.
 
-1. **AI-Optimizasyonlu Akış Protokolleri**: AI iş yüklerine özel tasarlanmış protokoller
-2. **Nöromorfik Bilişim Entegrasyonu**: Akış işlemede beyin esinli bilişim
-3. **Sunucusuz Akış**: Altyapı yönetimi olmadan olay odaklı, ölçeklenebilir akışlar
-4. **Dağıtık Bağlam Depoları**: Küresel dağıtımlı ancak yüksek tutarlılıkta bağlam yönetimi
+## Kontrol ve özet
 
-## Uygulamalı Alıştırmalar
+Bir araç çağrısının ilerleme akışı, kalıcı bir ileti aracısı aboneliği midir?
+Hayır. Bu akış ilgili isteğe aittir; kalıcı yeniden oynatma ve kontrol noktaları ayrı
+uygulama ve ileti aracısı konularıdır. Yerel örnek, sınırlandırılmış bir
+sentetik toplu iş işler; canlı olayları değil.
 
-### Alıştırma 1: Temel Bir MCP Akış Boru Hattı Kurma
+Bir sunucu sizin `tasks/cancel`isteğinizi onayladı. İş durdu mu? Mutlaka
+değil. İptal iş birliğine dayalıdır; dolayısıyla sonuç önemliyse yoklamaya devam edin. Dinleme akışınız kesilirse yeniden dinleyin ve tekrar okuyun: yeni
+akış kaçırdığınız olayları yeniden oynatmaz.
+akış kaçırdığınız olayları yeniden oynatmaz.
 
-Bu alıştırmada şunları öğreneceksiniz:
-- Temel bir MCP akış ortamı yapılandırma
-- Akış işleme için bağlam yöneticileri uygulama
-- Bağlam korunmasını test etme ve doğrulama
+## Sırada ne var
 
-### Alıştırma 2: Gerçek Zamanlı Analitik Gösterge Tablosu Oluşturma
-
-Tam bir uygulama geliştirin:
-- MCP kullanarak akış verisi alımı
-- Akışı bağlam koruyarak işleme
-- Sonuçları gerçek zamanlı görselleştirme
-
-### Alıştırma 3: MCP ile Karmaşık Olay İşleme Uygulaması
-
-İleri seviye alıştırma:
-- Akışlarda desen tespiti
-- Birden fazla akışta bağlamsal korelasyon
-- Korunmuş bağlam ile karmaşık olaylar oluşturma
-
-## Ek Kaynaklar
-
-- [Model Context Protocol Specification](https://modelcontextprotocol.io) - Resmi MCP spesifikasyonu ve belgeler
-- [Apache Kafka Documentation](https://kafka.apache.org/documentation/) - Kafka hakkında akış işleme öğrenin
-- [Apache Pulsar](https://pulsar.apache.org/) - Birleşik mesajlaşma ve akış platformu
-- [Streaming Systems: The What, Where, When, and How of Large-Scale Data Processing](https://www.oreilly.com/library/view/streaming-systems/9781491983867/) - Akış mimarileri üzerine kapsamlı kitap
-- [Microsoft Azure Event Hubs](https://learn.microsoft.com/azure/event-hubs/event-hubs-about) - Yönetilen olay akışı servisi
-- [MLflow Documentation](https://mlflow.org/docs/latest/index.html) - ML model takibi ve dağıtımı için
-- [Real-Time Analytics with Apache Storm](https://storm.apache.org/releases/current/index.html) - Gerçek zamanlı hesaplama çerçevesi
-- [Flink ML](https://nightlies.apache.org/flink/flink-ml-docs-master/) - Apache Flink için makine öğrenimi kütüphanesi
-- [LangChain Documentation](https://python.langchain.com/docs/get_started/introduction) - LLM’lerle uygulama geliştirme
-
-
-## Öğrenme Çıktıları
-
-Bu modülü tamamladıktan sonra şunları yapabileceksiniz:
-
-- Gerçek zamanlı veri akışının temellerini ve zorluklarını anlamak
-- Model Bağlam Protokolü (MCP)’nün gerçek zamanlı veri akışını geliştirmesini açıklamak
-- Kafka ve Pulsar gibi popüler çerçeveler kullanarak MCP tabanlı akış çözümleri uygulamak
-- MCP ile hata toleranslı, yüksek performanslı akış mimarileri tasarlamak ve dağıtmak
-- MCP kavramlarını IoT, finansal ticaret ve AI destekli analiz kullanım senaryolarına uygulamak
-- MCP tabanlı akış teknolojilerindeki yeni trendleri ve gelecekteki yenilikleri değerlendirmek
-
-## Sonraki Adım
-
-- [5.11 Gerçek Zamanlı Arama](../mcp-realtimesearch/README.md)
+**Önceki:** [web araması](../web-search-mcp/README.md) ·
+**Sonraki:** [gerçek zamanlı web araması](../mcp-realtimesearch/README.md).
 
 ---
 

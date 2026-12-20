@@ -1,47 +1,75 @@
-# Uruchamianie tego przykładu
+# Klient MCP w Pythonie
 
-Zaleca się zainstalowanie `uv`, ale nie jest to konieczne, zobacz [instrukcje](https://docs.astral.sh/uv/#highlights)
+Ta lekcja jest przeznaczona dla [specyfikacji MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- Utwórz środowisko wirtualne
+Uruchom klienta, który uruchamia lokalny serwer MCP i komunikuje się z nim.
 
-```bash
-python -m venv venv
-```
+## Czego się nauczysz
 
-## -1- Aktywuj środowisko wirtualne
+Odkrywać możliwości serwera, odczytywać zasób i wywoływać narzędzie.
 
-```bash
-venv\Scripts\activate
-```
+## Wymagania wstępne
 
-## -2- Zainstaluj zależności
+Użyj CPythona **3.13.17** oraz **mcp==2.3.0**.
 
-```bash
-pip install "mcp[cli]"
-```
+## Konfiguracja i uruchomienie
 
-## -3- Uruchom przykład
+Z tego katalogu:
 
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python client.py
 ```
 
-Powinieneś zobaczyć wyjście podobne do:
+W systemie macOS lub Linux aktywuj środowisko za pomocą `source .venv/bin/activate`.
+Klient uruchamia `server.py` przez stdio za pomocą `sys.executable`, wykrywa
+serwer, wyświetla listę narzędzi i zasobów, odczytuje `greeting://World`i wywołuje
+`add(1, 7)`. Wynik działania narzędzia to `{"result": 8}`.
+Stdio oznacza, że procesy wymieniają komunikaty za pośrednictwem standardowego wejścia i wyjścia;
+`sys.executable` wskazuje interpreter Pythona uruchamiający klienta.
 
-```text
-LISTING RESOURCES
-Resource:  ('meta', None)
-Resource:  ('nextCursor', None)
-Resource:  ('resources', [])
-INFO Processing request of type ListToolsRequest server.py:534
-LISTING TOOLS
-Tool:  add
-READING RESOURCE
-INFO Processing request of type ReadResourceRequest server.py:534
-CALL TOOL
-INFO Processing request of type CallToolRequest server.py:534
-[TextContent(type='text', text='8', annotations=None)]
-```
+## Czego się nauczysz
+
+`Client(..., mode="2026-07-28")` zapobiega automatycznemu przejściu na starszy
+uzgadnianie połączenia (początkową wymianę służącą negocjacji protokołu). Tryb przypięty buforuje
+syntetyczny wynik wykrywania: wartość wygenerowaną
+lokalnie, a nie otrzymaną z serwera. W rezultacie
+`session.discover()` może zwrócić wynik bez kontaktowania się z serwerem. Klient
+jawnie używa `send_discover("2026-07-28")`, weryfikuje `DiscoverResult`i
+wykorzystuje zwrócony wynik w kolejnych żądaniach.
+Obiekty typowanych wyników udostępniają `.tools`, `.resources`, a `.resource_templates`;
+nie są zwykłymi listami.
+
+W katalogu głównym repozytorium uruchom
+[wspólne testy Pythona](../../../tests/python/README.md).
+Testy uruchamiają również klienta z innego katalogu roboczego.
+
+Opcjonalne ćwiczenie z lokalnym wyszukiwaniem kodu opisano w
+[wyszukiwaniu kodu przez stdio](./code-lookup/README.md). Pokazuje ono różnicę
+między wyborem folderu, uprawnieniami procesu a udostępnianiem danych modelowi.
+
+Wzorzec źródłowy: [transportach klienta oficjalnego SDK](https://py.sdk.modelcontextprotocol.io/client/transports/).
+
+## Rozwiązywanie problemów
+
+Jeśli klient nie może zaimportować `mcp`, aktywuj środowisko, w którym zainstalowano
+wymagania. Jeśli wykrywanie się nie powiedzie, sprawdź komunikaty o błędach i upewnij się, że
+pliki klienta i serwera znajdują się w tym katalogu rozwiązania.
+
+## Sprawdź swoją wiedzę
+
+Dlaczego ten klient wysyła jawne żądanie wykrywania? Sam tryb przypięty może
+zwrócić buforowany, syntetyczny wynik zamiast kontaktować się z serwerem.
+
+## Podsumowanie
+
+Klient uruchamia serwer, wykrywa jego możliwości i wywołuje narzędzie.
+
+## Co dalej
+
+Przejdź do lekcji o [kliencie LLM](../../../03-llm-client/README.md).
 
 ---
 

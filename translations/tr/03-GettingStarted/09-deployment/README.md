@@ -1,113 +1,120 @@
-# MCP Sunucularını Dağıtma
+# MCP sunucularını dağıtma
 
-> [!NOTE]
-> `/sse` uç noktası hedefi kullanan yapılandırma örnekleri eski HTTP+SSE
-> taşımasını hedefler. MCP `2026-07-28` uzak sunucular normalde
-> `/mcp` gibi sunucu tarafından tanımlanmış bir uç noktada Streamable HTTP kullanır.
+Bu ders şu sürümü hedefler: [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-MCP sunucunuzu dağıtmak, başkalarının araçlarına ve kaynaklarına yerel ortamınız dışında erişmesini sağlar. Ölçeklenebilirlik, güvenilirlik ve yönetim kolaylığı gereksinimlerinize bağlı olarak dikkate almanız gereken çeşitli dağıtım stratejileri vardır. Aşağıda MCP sunucularını yerel, konteynerlerde ve bulutta dağıtmayla ilgili rehberlik bulacaksınız.
+**Seviye:** Orta. **Tahmini süre:** Kurulum hariç 60–120 dakika
+ve kaynak sağlama. **Ön koşul:** [Test etme](../08-testing/README.md) ve
+öğrenme yolunda açıklanan [öğrenme yolu](../README.md#your-learning-path).
 
-## Genel Bakış
+**Yolculuk:** [Önceki: Test etme](../08-testing/README.md) |
+[Sonraki: Uygulamalı uygulama](../../04-PracticalImplementation/README.md).
 
-Bu ders, MCP Sunucu uygulamanızı nasıl dağıtacağınızı kapsar.
+Bir barındırma platformu seçmeden önce güncel bir MCP sunucusunu paketleyin. Tek başına bir paket
+yükseltmesi yeterli değildir: dağıtılan istemciler modern keşif yöntemini kullanmalı ve
+her çağrıda istek meta verilerini ve HTTP yönlendirme başlıklarını göndermelidir.
 
-## Öğrenme Hedefleri
+## Öğrenme hedefleri
 
-Bu dersin sonunda şunları yapabileceksiniz:
+- Yerel bir alt süreç ile ağ hizmeti arasında seçim yapın.
+- Depoda bulunan güncel bir sunucuyu kapsayıcıda paketleyin.
+- Buluta dağıtımdan önce gereken yetkilendirme ve ağ denetimlerini belirleyin.
 
-- Farklı dağıtım yaklaşımlarını değerlendirmek.
-- Uygulamanızı dağıtmak.
+## Yerel alt süreçler
 
-## Yerel geliştirme ve dağıtım
+Bir stdio ana bilgisayarı sunucuyu kendisi başlatır. Şunu oluşturun:
+[İlk TypeScript sunucusu](../01-first-server/solution/typescript/README.md)
+Node.js 26.14.0 LTS ile:
+Bu komutları şu konumdan çalıştırın: `03-GettingStarted/01-first-server/solution/typescript`:
 
-Sunucunuz kullanıcıların makinelerinde çalışacak şekilde tasarlandıysa, aşağıdaki adımları izleyebilirsiniz:
+```sh
+npm ci
+npm run build
+```
 
-1. **Sunucuyu indirin**. Sunucuyu siz yazmadıysanız, önce makinenize indirin.
-1. **Sunucu işlemini başlatın**: MCP sunucu uygulamanızı çalıştırın
+Ana bilgisayarı şunu başlatacak şekilde yapılandırın: `node` mutlak yolunu kullanarak `build/index.js`.
+Şunu destekleyen bir ana bilgisayarı kullanın: `2026-07-28`; özel istemciler bu sürümü sabitlemelidir.
+Başlangıç tanılama iletilerini stdout'a yazmayın.
 
-SSE için (stdio türü sunucu için gerekmez)
+## Yerel HTTP kapsayıcıları
 
-1. **Ağ ayarlarını yapılandırın**: Sunucunun beklenen portta erişilebilir olduğundan emin olun
-1. **İstemcileri bağlayın**: `http://localhost:3000` gibi yerel bağlantı URL'lerini kullanın
+Depoda bulunan şunu kullanın: [Java hesap makinesi](../samples/java/calculator/README.md),
+Bu sunucu, ilgisiz ve eski bir hava durumu sunucusu yerine modern MCP'yi uygular.
+Dockerfile'ı Java 25 ve Maven 3.9.16 temelinde derlenir.
 
-## Bulut Dağıtımı
+Şu dizinde `03-GettingStarted/samples/java/calculator`, şunu çalıştırın:
 
-MCP sunucuları çeşitli bulut platformlarına dağıtılabilir:
+```sh
+docker build -t mcp-calculator .
+docker run --rm -p 127.0.0.1:8080:8080 mcp-calculator --server.address=0.0.0.0
+```
 
-- **Sunucusuz Fonksiyonlar**: Hafif MCP sunucularını sunucusuz fonksiyonlar olarak dağıtın
-- **Konteyner Hizmetleri**: Azure Container Apps, AWS ECS veya Google Cloud Run gibi hizmetleri kullanın
-- **Kubernetes**: Yüksek kullanılabilirlik için MCP sunucularını Kubernetes kümelerinde dağıtın ve yönetin
+Adres geçersiz kılması, hizmetin trafik almasını sağlar **kapsayıcı içinde**.
+Ana makinedeki bağlantı noktası yalnızca loopback'e bağlı kalır. Ana makinedeki bağlantı noktası bağlamasını şu şekilde değiştirmeyin:
+`0.0.0.0` veya bunu internete açmayın: bu yerel hesap makinesi
+kimliği doğrulanmış bir uzak hizmet değildir.
 
-### Örnek: Azure Container Apps
+Inspector 2.18.0'ı bağlayın:
 
-Azure Container Apps MCP Sunucularının dağıtımını destekler. Hâlâ geliştirme aşamasındadır ve şu anda SSE sunucularını desteklemektedir.
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --method tools/list
+```
 
-İşte nasıl yapabileceğiniz:
+Modern Streamable HTTP, kendi içinde tamamlanmış POST istekleri kullanır; `/sse`,
+`initialize`veya oturum kimlikleri ya da bağımsız bir GET bildirim akışı kullanmaz. SDK
+ayarlar `MCP-Protocol-Version`, `Mcp-Method`ve adlandırılmış işlemler için
+`Mcp-Name`başlıklarını JSON-RPC gövdesiyle tutarlı biçimde ayarlar.
 
-1. Bir repoyu klonlayın:
+## Buluta dağıtım
 
-  ```sh
-  git clone https://github.com/anthonychu/azure-container-apps-mcp-sample.git
-  ```
+Kapsayıcı hizmetleri, Kubernetes ve uygun sunucusuz platformlar
+aynı protokolü barındırabilir. Bu yerel örneği internete açmadan önce şunları uygulayıp doğrulayın:
 
-1. Yerelde test etmek için çalıştırın:
+1. HTTPS ve yetkilendirme; aşağıdaki gerekliliklere uygun olmalıdır:
+   [güncel yetkilendirme gereklilikleri](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
+1. Dağıtılan uç nokta için tam olarak güvenilen Host ve Origin ilkeleri.
+1. Gizli bilgilerin depolanması, belirteç hedef kitlesinin doğrulanması ve her işlemde yetkilendirme.
+1. İstek sınırları, iptal, zaman aşımı, sağlık kontrolleri ve stderr veya telemetri günlükleri.
+1. Gerektiğinde açık uygulama tanıtıcıları için paylaşılan kalıcı depolama; ayrıca
+   çağırana bağlama, süre sonu ve işlem başına yetkilendirme.
 
-  ```sh
-  uv venv
-  uv sync
+Protokol oturumlarını kimlik veya yetkilendirme amacıyla kullanmayın. İstemciyi
+dağıtılan uç nokta için yapılandırın ve `/mcp` keşfi, sunulan her
+aracı, yönlendirme başlığı reddini ve desteklenmeyen sürüm hatasını doğrulayın `-32022`.
 
-  # linux/macOS
-  export API_KEYS=<AN_API_KEY>
-  # windows
-  set API_KEYS=<AN_API_KEY>
+**Doğrulama sınırları:** yerel Java protokol testleri bulut kaynakları olmadan çalışır.
+Docker imajı oluşturma, platform sağlama, genel erişim ve canlı bulut
+yetkilendirmesi yine de ortamınızda denetlenmelidir.
+Bu alıştırma kapsamında buluta dağıtım veya ücretli kaynak oluşturma yoktur.
 
-  uv run fastapi dev main.py
-  ```
+## Sorun giderme
 
-1. Yerelde denemek için, *.vscode* klasöründe *mcp.json* dosyası oluşturun ve aşağıdaki içeriği ekleyin:
+Yerel kapsayıcı başlatılamıyorsa Docker çıktısını ve bağlantı noktası
+8080'in zaten kullanımda olup olmadığını kontrol edin. Inspector bağlanamıyorsa kapsayıcının
+çalıştığını ve ana makinedeki bağlantı noktasının loopback'e bağlı olduğunu kontrol edin.
 
-  ```json
-  {
-      "inputs": [
-          {
-              "type": "promptString",
-              "id": "weather-api-key",
-              "description": "Weather API Key",
-              "password": true
-          }
-      ],
-      "servers": {
-          "weather-sse": {
-              "type": "sse",
-              "url": "http://localhost:8000/sse",
-              "headers": {
-                  "x-api-key": "${input:weather-api-key}"
-              }
-          }
-      }
-  }
-  ```
+## Anladığınızı kontrol edin
 
-  SSE sunucusu başlatıldıktan sonra JSON dosyasındaki oynat simgesine tıklayabilirsiniz, artık araçların GitHub Copilot tarafından algılandığını ve Araç simgesini görebilirsiniz.
+1. Kapsayıcı örneği ana makinedeki bağlantı noktasını neden şuna bağlar: `127.0.0.1`?
+2. MCP protokol oturumu bir kimlik doğrulama mekanizması mıdır?
 
-1. Dağıtmak için aşağıdaki komutu çalıştırın:
+Loopback bağlantısı diğer ana makinelerden erişimi sınırlar. Protokol oturumları
+kimlik doğrulama mekanizması değildir; bunun yerine her işleme yetkilendirme uygulayın.
 
-  ```sh
-  az containerapp up -g <RESOURCE_GROUP_NAME> -n weather-mcp --environment mcp -l westus --env-vars API_KEYS=<AN_API_KEY> --source .
-  ```
+## Özet
 
-İşte bu kadar, yerelde dağıtabilir veya bu adımlarla Azure'a dağıtabilirsiniz.
+Yerel sunucuları sınırlı erişimle çalıştırın ve bir sunucuyu uzaktan erişime
+açmadan önce aktarım ve yetkilendirme denetimlerini doğrulayın.
 
-## Ek Kaynaklar
+## Ek kaynaklar
 
-- [Azure Functions + MCP](https://learn.microsoft.com/en-us/samples/azure-samples/remote-mcp-functions-dotnet/remote-mcp-functions-dotnet/)
-- [Azure Container Apps makalesi](https://techcommunity.microsoft.com/blog/appsonazureblog/host-remote-mcp-servers-in-azure-container-apps/4403550)
-- [Azure Container Apps MCP repozitorisi](https://github.com/anthonychu/azure-container-apps-mcp-sample)
+- [Azure Container Apps'e genel bakış](https://learn.microsoft.com/azure/container-apps/overview)
+- [MCP aktarım gereksinimleri](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [MCP güvenlik en iyi uygulamaları](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
 
+## Sırada ne var?
 
-## Sonraki Adım
-
-- Sonraki: [Gelişmiş Sunucu Konuları](../10-advanced/README.md)
+Şuraya devam edin: [uygulamalı uygulama](../../04-PracticalImplementation/README.md).
+İsteğe bağlı olarak konuyu daha derinlemesine incelemek için şunları keşfedin: [gelişmiş sunucu konuları](../10-advanced/README.md).
 
 ---
 

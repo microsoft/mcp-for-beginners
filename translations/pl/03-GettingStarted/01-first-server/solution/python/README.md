@@ -1,113 +1,82 @@
-# Uruchamianie tego przykładu
+# Pierwszy serwer MCP w Pythonie
 
-Zaleca się zainstalowanie `uv`, ale nie jest to konieczne, zobacz [instrukcje](https://docs.astral.sh/uv/#highlights)
+Ta lekcja jest zgodna ze specyfikacją [MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- Utwórz wirtualne środowisko
+Zbuduj lokalny serwer udostępniający narzędzia arytmetyczne i zasób powitalny.
+Serwer używa standardowego wejścia i wyjścia (stdio) do wymiany ustrukturyzowanych
+komunikatów JSON-RPC z klientem.
 
-```bash
-python -m venv venv
+## Czego się nauczysz
+
+Uruchom serwer stdio i połącz klienta z jego narzędziami i zasobem.
+
+## Wymagania wstępne
+
+Użyj CPythona **3.13.17** i oficjalnego SDK Pythona **mcp==2.3.0**.
+
+## Konfiguracja i uruchamianie
+
+W tym katalogu utwórz i aktywuj środowisko wirtualne:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python server.py
 ```
 
-## -1- Aktywuj wirtualne środowisko
+W systemie macOS lub Linux aktywuj je za pomocą `source .venv/bin/activate` zamiast tego.
+Serwer czeka na komunikaty JSON-RPC na stdin; bezczynny terminal jest normalnym widokiem.
+Naciśnij Ctrl+C, aby go zatrzymać. Aby wypróbować przykładowego klienta, otwórz drugi terminal,
+aktywuj to samo środowisko wirtualne i uruchom polecenie z tego katalogu:
 
-```bash
-venv\Scripts\activate
+```sh
+python ../../../02-client/client_example_python.py
 ```
 
-## -2- Zainstaluj zależności
+Klient uruchamia własny serwer, wykrywa go i wywołuje `add` oraz `subtract`,
+a także odczytuje `greeting://World`. Jego dane wyjściowe zawierają wyniki `8` oraz `6` i
+powitanie `Hello, World!`. Ścieżkę do serwera ustala niezależnie od bieżącego
+katalogu. Po zakończeniu osobno zatrzymaj pierwszy serwer.
 
-```bash
-pip install "mcp[cli]"
-```
+## Czego się nauczysz
 
-## -3- Uruchom przykład
+`MCPServer` wyprowadza schematy narzędzi z podpowiedzi typów i rejestruje dynamiczny
+szablon zasobu. Schemat opisuje oczekiwane dane wejściowe narzędzia; szablon zasobu
+zawiera zmienną, taką jak `{name}` w `greeting://{name}`. Podpowiedź typu
+na przykład `a: int`, deklaruje oczekiwany typ wartości w Pythonie. SDK obsługuje
+wykrywanie, metadane żądania (informacje towarzyszące żądaniu)oraz błędy.
+Nie jest potrzebny niestandardowy adapter strumienia protokołu ani uzgadnianie inicjalizacji.
 
-```bash
-mcp run server.py
-```
+Z głównego katalogu repozytorium postępuj zgodnie z instrukcjami
+[dotyczącymi testów w Pythonie](../../../tests/python/README.md).
+Testy sprawdzają rzeczywisty serwer stdio, oba narzędzia, szablon zasobu,
+nieprawidłowe argumenty, deterministyczne listy, wskazówki dotyczące pamięci podręcznej i nieobsługiwane wersje.
 
-## -4- Przetestuj przykład
+Wzorzec źródłowy: [oficjalne pierwsze kroki z SDK](https://py.sdk.modelcontextprotocol.io/get-started/first-steps/).
 
-Gdy serwer działa w jednym terminalu, otwórz drugi terminal i uruchom następujące polecenie:
+## Rozwiązywanie problemów
 
-```bash
-mcp dev server.py
-```
+Jeśli klient nie może zaimportować `mcp`, aktywuj środowisko, w którym zainstalowano
+wymagane pakiety. Bezczynny serwer to normalne zjawisko, dopóki klient
+nie wyśle żądania przez stdio.
 
-Powinno to uruchomić serwer WWW z interfejsem wizualnym, który umożliwia testowanie przykładu.
+## Sprawdź swoją wiedzę
 
-Gdy serwer jest połączony:
+Czy przykładowy klient potrzebuje serwera uruchomionego w pierwszym terminalu?
+Nie. Uruchamia własny proces serwera.
 
-- spróbuj wyświetlić listę narzędzi i uruchom `add`, z argumentami 2 i 4, powinieneś zobaczyć wynik 6.
+## Podsumowanie
 
-- przejdź do zasobów i szablonu zasobów, wywołaj funkcję get_greeting, wpisz imię, a powinieneś zobaczyć powitanie z podanym imieniem.
+Serwer udostępnia przez stdio narzędzia arytmetyczne i zasób powitalny.
 
-### Testowanie w trybie CLI
+## Co dalej
 
-Inspektor, który uruchomiłeś, to w rzeczywistości aplikacja Node.js, a `mcp dev` jest jej nakładką.
-
-Możesz uruchomić go bezpośrednio w trybie CLI, wykonując następujące polecenie:
-
-```bash
-npx @modelcontextprotocol/inspector --cli mcp run server.py --method tools/list
-```
-
-To wyświetli listę wszystkich narzędzi dostępnych na serwerze. Powinieneś zobaczyć następujący wynik:
-
-```text
-{
-  "tools": [
-    {
-      "name": "add",
-      "description": "Add two numbers",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "title": "A",
-            "type": "integer"
-          },
-          "b": {
-            "title": "B",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "title": "addArguments"
-      }
-    }
-  ]
-}
-```
-
-Aby wywołać narzędzie, wpisz:
-
-```bash
-npx @modelcontextprotocol/inspector --cli mcp run server.py --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
-
-Powinieneś zobaczyć następujący wynik:
-
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "3"
-    }
-  ],
-  "isError": false
-}
-```
-
-> [!TIP]
-> Zazwyczaj inspektor działa znacznie szybciej w trybie CLI niż w przeglądarce.
-> Przeczytaj więcej o inspektorze [tutaj](https://github.com/modelcontextprotocol/inspector).
+Kontynuuj, tworząc [swojego pierwszego klienta](../../../02-client/README.md).
 
 ---
 
-**Zastrzeżenie**:  
-Ten dokument został przetłumaczony za pomocą usługi tłumaczeniowej AI [Co-op Translator](https://github.com/Azure/co-op-translator). Chociaż dokładamy wszelkich starań, aby tłumaczenie było precyzyjne, prosimy pamiętać, że automatyczne tłumaczenia mogą zawierać błędy lub nieścisłości. Oryginalny dokument w jego rodzimym języku powinien być uznawany za wiarygodne źródło. W przypadku informacji o kluczowym znaczeniu zaleca się skorzystanie z profesjonalnego tłumaczenia przez człowieka. Nie ponosimy odpowiedzialności za jakiekolwiek nieporozumienia lub błędne interpretacje wynikające z użycia tego tłumaczenia.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Zastrzeżenie**:
+Niniejszy dokument został przetłumaczony za pomocą usługi tłumaczenia AI [Co-op Translator](https://github.com/Azure/co-op-translator). Choć dążymy do dokładności, prosimy pamiętać, że automatyczne tłumaczenia mogą zawierać błędy lub niedokładności. Oryginalny dokument w jego języku źródłowym należy uznawać za autorytatywne źródło. W przypadku informacji krytycznych zalecane jest skorzystanie z profesjonalnego tłumaczenia wykonanego przez człowieka. Nie ponosimy odpowiedzialności za jakiekolwiek nieporozumienia lub błędne interpretacje wynikające z użycia tego tłumaczenia.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

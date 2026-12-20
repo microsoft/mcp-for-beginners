@@ -1,124 +1,74 @@
-# MCP stdio Sunucusu - TypeScript Çözümü
+# TypeScript stdio sunucusu
 
-> **⚠️ Önemli**: Bu çözüm, MCP Spesifikasyonu 2025-06-18 tarafından önerildiği gibi **stdio taşımacılığını** kullanacak şekilde güncellenmiştir. Orijinal SSE taşımacılığı artık kullanımdan kaldırılmıştır.
+Bu dersin hedeflediği [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Genel Bakış
+Standart girdi ve çıktı üzerinden iletişim kuran yerel bir MCP sunucusu çalıştırın.
+Ana makine, sunucuyu bir alt süreç olarak başlatır ve yapılandırılmış JSON-RPC
+isteklerini ve yanıtlarını bu akışlar üzerinden değiş tokuş eder.
 
-Bu TypeScript çözümü, mevcut stdio taşımacılığını kullanarak bir MCP sunucusunun nasıl oluşturulacağını göstermektedir. Stdio taşımacılığı, kullanımdan kaldırılan SSE yaklaşımına göre daha basit, daha güvenli ve daha iyi performans sunar.
+## Öğrenecekleriniz
 
-## Gereksinimler
+stdio aktarımını kullanarak araçları keşfedin ve çağırın.
 
-- Node.js 18+ veya daha yeni bir sürüm
-- npm veya yarn paket yöneticisi
+## Ön koşullar
 
-## Kurulum Talimatları
+Node.js 26.14.0 LTS ve modüler SDK 2.4.0 kullanın.
+Bu örnek, [stdio dersi](../../README.md).
 
-### Adım 1: Bağımlılıkları yükleyin
+## Kurulum ve çalıştırma
 
-```bash
-npm install
-```
+Bu dizinden:
 
-### Adım 2: Projeyi derleyin
-
-```bash
+```sh
+npm ci
 npm run build
-```
-
-## Sunucuyu Çalıştırma
-
-Stdio sunucusu, eski SSE sunucusundan farklı şekilde çalışır. Bir web sunucusu başlatmak yerine, stdin/stdout üzerinden iletişim kurar:
-
-```bash
-npm start
-```
-
-**Önemli**: Sunucu donmuş gibi görünebilir - bu normaldir! stdin'den JSON-RPC mesajlarını bekliyor.
-
-## Sunucuyu Test Etme
-
-### Yöntem 1: MCP Inspector Kullanımı (Önerilen)
-
-```bash
 npm run inspector
 ```
 
-Bu işlem şunları yapar:
-1. Sunucunuzu bir alt işlem olarak başlatır
-2. Test için bir web arayüzü açar
-3. Tüm sunucu araçlarını etkileşimli olarak test etmenizi sağlar
+Inspector'da modern protokol çağını seçin. Yalnızca CLI ile kontrol etmek için:
 
-### Yöntem 2: Doğrudan komut satırı testi
-
-Inspector'ı doğrudan başlatarak da test yapabilirsiniz:
-
-```bash
-npx @modelcontextprotocol/inspector node build/index.js
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-### Mevcut Araçlar
+Araç listesinde şunlar bulunur `add`, `multiply`, `get_greeting`, ve `get_server_info`.
+Örneğin, `add` için `a` değeri `2` ve `b` değeri `3` döndürür
+`2 + 3 = 5`.
 
-Sunucu şu araçları sağlar:
+Paket kayıt defteriniz Inspector 2.18.0'ı bulamazsa,
+[kaynak koddan derleme talimatlarını](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+yalnızca CLI kullanımı için bir alternatif olarak kullanın.
 
-- **add(a, b)**: İki sayıyı toplar
-- **multiply(a, b)**: İki sayıyı çarpar  
-- **get_greeting(name)**: Kişiselleştirilmiş bir selamlama oluşturur
-- **get_server_info()**: Sunucu hakkında bilgi alır
+Çağırın `add(a,b)`, `multiply(a,b)`, `get_greeting(name)`, ve `get_server_info()`.
+`serveStdio(createServer)` keşfi ve modern istek zarflarını yönetir
+(her isteğe eşlik eden bilgiler). SDK, wire `resultType`
+yanıtların eksiksizliğini ve yeniden kullanımını açıklamak için alanlar ekler; çağıranlar
+bir MCP oturumu başlatmaz. Başlangıç tanılama iletileri stdout'a değil, stderr'e gider.
 
-### Claude Desktop ile Test Etme
+`npm start` JSON-RPC girdisini bekler ve bir HTTP bağlantı noktası açmaz. Bir ana makine
+genellikle bu süreci kendisi başlatır. Şunları destekleyen bir ana makine kullanın: `2026-07-28`
+keşif; SDK'nın varsayılanını varsaymak yerine o sürümü sabitleyin.
 
-Bu sunucuyu Claude Desktop ile kullanmak için, `claude_desktop_config.json` dosyanıza şu yapılandırmayı ekleyin:
+## Sorun giderme
 
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "node",
-      "args": ["path/to/build/index.js"]
-    }
-  }
-}
-```
+Inspector sunucuyu başlatamıyorsa, `npm ci` ve `npm run build`
+yeniden denemeden önce bu dizinde tamamlandıklarını kontrol edin.
 
-## Proje Yapısı
+## Anladığınızı kontrol edin
 
-```
-typescript/
-├── src/
-│   └── index.ts          # Main server implementation
-├── build/                # Compiled JavaScript (generated)
-├── package.json          # Project configuration
-├── tsconfig.json         # TypeScript configuration
-└── README.md            # This file
-```
+bir HTTP bağlantı noktası `npm start` açar mı? Hayır. Sunucu stdio iletilerini bekler.
 
-## SSE ile Olan Temel Farklılıklar
+## Özet
 
-**stdio taşımacılığı (Mevcut):**
-- ✅ Daha basit kurulum - HTTP sunucusuna gerek yok
-- ✅ Daha iyi güvenlik - HTTP uç noktaları yok
-- ✅ Alt işlem tabanlı iletişim
-- ✅ stdin/stdout üzerinden JSON-RPC
-- ✅ Daha iyi performans
+Bir MCP ana makinesi sunucuyu alt süreç olarak başlatır ve stdio üzerinden ileti alışverişi yapar.
 
-**SSE taşımacılığı (Kullanımdan Kaldırıldı):**
-- ❌ Express sunucusu kurulumu gerekiyordu
-- ❌ Karmaşık yönlendirme ve oturum yönetimi gerekiyordu
-- ❌ Daha fazla bağımlılık (Express, HTTP işleme)
-- ❌ Ek güvenlik hususları
-- ❌ MCP 2025-06-18'de artık kullanımdan kaldırıldı
+## Sırada ne var?
 
-## Geliştirme İpuçları
-
-- Günlük kaydı için `console.error()` kullanın (`console.log()` kullanmayın çünkü stdout'a yazar)
-- Test etmeden önce `npm run build` ile derleme yapın
-- Görsel hata ayıklama için Inspector ile test yapın
-- Tüm JSON mesajlarının doğru biçimlendirildiğinden emin olun
-- Sunucu, SIGINT/SIGTERM sinyallerinde otomatik olarak düzgün bir şekilde kapanır
-
-Bu çözüm, mevcut MCP spesifikasyonunu takip eder ve TypeScript kullanarak stdio taşımacılığı uygulaması için en iyi uygulamaları gösterir.
+Şununla devam edin: [Akış Yapılabilir HTTP](../../../06-http-streaming/README.md).
 
 ---
 
-**Feragatname**:  
-Bu belge, AI çeviri hizmeti [Co-op Translator](https://github.com/Azure/co-op-translator) kullanılarak çevrilmiştir. Doğruluk için çaba göstersek de, otomatik çevirilerin hata veya yanlışlık içerebileceğini lütfen unutmayın. Belgenin orijinal dili, yetkili kaynak olarak kabul edilmelidir. Kritik bilgiler için profesyonel insan çevirisi önerilir. Bu çevirinin kullanımından kaynaklanan yanlış anlamalar veya yanlış yorumlamalar için sorumluluk kabul edilmez.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Feragatname**:
+Bu belge, AI çeviri hizmeti [Co-op Translator](https://github.com/Azure/co-op-translator) kullanılarak çevrilmiştir. Doğruluk için çaba sarf etsek de, otomatik çevirilerin hata veya yanlışlık içerebileceğini lütfen unutmayınız. Orijinal belge, kendi dilinde yetkili kaynak olarak kabul edilmelidir. Kritik bilgiler için profesyonel insan çevirisi önerilir. Bu çevirinin kullanımı sonucu ortaya çıkabilecek yanlış anlamalardan veya yanlış yorumlamalardan sorumlu değiliz.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

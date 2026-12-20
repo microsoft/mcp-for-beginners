@@ -1,107 +1,89 @@
 # Gelişmiş sunucu kullanımı
 
-MCP SDK'da iki farklı sunucu türü bulunmaktadır, normal sunucunuz ve düşük seviyeli sunucu. Normalde, ek özellikler eklemek için düzenli sunucuyu kullanırsınız. Ancak bazı durumlarda şu gibi nedenlerle düşük seviyeli sunucuya güvenmek istersiniz:
+Bu ders şu sürümü hedefler: [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- Daha iyi mimari. Hem düzenli sunucu hem de düşük seviyeli sunucu ile temiz bir mimari oluşturmak mümkündür ama düşük seviyeli sunucu ile biraz daha kolay olduğu ileri sürülebilir.
-- Özellik kullanılabilirliği. Bazı gelişmiş özellikler sadece
-    düşük seviyeli sunucu ile kullanılabilir. Sonraki bölümlerde MCP `2026-07-28` sürümünde kullanımdan kaldırılmış olan
-    Elicitation ve eski Sampling özelliği ele alınacaktır.
+**Seviye:** İleri düzey; isteğe bağlı. **Tahmini süre:** hariç 60–120 dakika
+kurulum. **Ön koşul:** temel öğrenme yolunda bir sunucu oluşturup test etmek
+[temel öğrenme yolu](../README.md#your-learning-path).
 
-## Düzenli sunucu vs düşük seviyeli sunucu
+**İsteğe bağlı yol:** Öğrenme yolundan [öğrenme yolu](../README.md#your-learning-path);
+ardından buraya dönün veya keşfedin
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
-MCP Sunucusunun düzenli sunucu ile oluşturulması şöyle görünür:
+## Neler öğreneceksiniz
+
+Üst düzey kayıt ile düşük düzeyli işleyicileri karşılaştırın ve araç
+bağımsız değişkenlerini Pydantic veya Zod kullanarak doğrulayın.
+
+Aşağıdaki kod parçaları, uygulamanın ayrı bölümlerini göstermektedir.
+Eksiksiz kurulum ve çalıştırılabilir örnekler için şu kılavuzu seçin:
+[Python veya TypeScript kılavuzu](./code/README.md).
+
+MCP SDK'sında sunucu olarak sunulan iki farklı tür vardır: normal sunucunuz ve düşük düzeyli sunucu. Genellikle özellik eklemek için normal sunucuyu kullanırsınız. Ancak bazı durumlarda, örneğin aşağıdaki durumlarda, düşük düzeyli sunucuyu tercih etmek isteyebilirsiniz:
+
+- Daha iyi mimari. Hem normal sunucu hem de düşük düzeyli sunucuyla temiz bir mimari oluşturmak mümkündür; ancak düşük düzeyli sunucuyla bunun biraz daha kolay olduğu söylenebilir.
+- Protokol denetimi. Düşük düzeyli sunucu, türü belirtilmiş istek işleyicilerini
+  doğrudan sunar. İstemcinin sahip olduğu model çağrıları için
+  [doğrudan sağlayıcıya yönelik LLM istemcilerini](../03-llm-client/README.md)kullanın; kullanımdan kaldırılmış
+  Sampling yerine. Hassas olmayan kullanıcı girdileri için
+  [MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
+
+## Normal sunucu ve düşük düzeyli sunucu
+
+Normal sunucuyla MCP Sunucusu oluşturma işlemi şöyle görünür
 
 **Python**
 
 ```python
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
 
-# Bir toplama aracı ekle
+mcp = MCPServer("Demo")
+
+# Add an addition tool
+
 @mcp.tool()
+
 def add(a: int, b: int) -> int:
+
     """Add two numbers"""
+
     return a + b
 ```
 
 **TypeScript**
 
 ```typescript
-const server = new McpServer({
-  name: "demo-server",
-  version: "1.0.0"
-});
-
-// Bir toplama aracı ekle
-server.registerTool("add",
-  {
-    title: "Addition Tool",
-    description: "Add two numbers",
-    inputSchema: { a: z.number(), b: z.number() }
-  },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
+import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+const server = new McpServer({ name: "demo-server", version: "1.0.0" });
+server.registerTool("add", { inputSchema: z.object({ a: z.number(), b: z.number() }) }, async ({ a, b }) => ({ content: [{ type: "text", text: String(a + b) }] }));
 ```
 
-Buradaki nokta, sunucunun sahip olmasını istediğiniz her araç, kaynak ya da istemi açıkça eklemenizdir. Bunun hiçbir sakıncası yoktur.  
+Önemli olan, sunucuda bulunmasını istediğiniz her aracı, kaynağı veya istemi açıkça eklemenizdir. Bunda yanlış bir şey yok.  
 
-### Düşük seviyeli sunucu yaklaşımı
+### Düşük düzeyli sunucu yaklaşımı
 
-Ancak, düşük seviyeli sunucu yaklaşımını kullandığınızda bunu farklı düşünmeniz gerekir. Her araç yerine, her özellik türü (araçlar, kaynaklar veya istemler) için iki işleyici oluşturursunuz. Örneğin, araçların sadece iki işlevi olur şöyle:
+Düşük düzeyli yaklaşımda, protokol yöntemlerini doğrudan işlersiniz. Bu örnekteki
+araçlar için iki işleyici tanımlayın:
 
-- Tüm araçların listelenmesi. Bir işlev, araçları listelemek için yapılan tüm denemelerden sorumlu olur.
-- Her araca yapılan çağrıyı işlemek. Burada da sadece tek bir işlev, araca yapılan çağrıları yönetir.
+- Tüm araçları listeleme. Araçları listelemeye yönelik tüm taleplerden tek bir işlev sorumlu olur.
+- Tüm araç çağrılarını işleme. Burada da araç çağrılarını işleyen yalnızca tek bir işlev vardır.
 
-Bu muhtemelen daha az iş gibi görünüyor, değil mi? Yani bir aracı kaydetmek yerine, tüm araçları listelerken aracın listede olmasını ve bir aracı çağırma isteği geldiğinde çağrılmasını sağlamam yeterli.
+Bu kulağa daha az iş gibi geliyor, değil mi? Yani bir aracı kaydetmek yerine, tüm araçları listelerken aracın listelenmesini ve aracı çağırmaya yönelik bir istek geldiğinde çağrılmasını sağlamam yeterli. 
 
-Şimdi koda bakalım:
+Kodun şimdi nasıl göründüğüne bakalım:
 
-**Python**
+**Python:** SDK 2.x'te (`mcp>=2.3.0,<3`)asenkron işleyicileri
+`Server` oluşturucuya aktarın. Her biri bir istek bağlamı ve türü belirtilmiş parametreler alır
+ve eksiksiz bir sonuç nesnesi döndürür. Alıştırmada şunlar gösterilmektedir:
+[listeleme işleyicisi](#-3--handle-tool-listing).
 
-```python
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    """List available tools."""
-    return [
-        types.Tool(
-            name="add",
-            description="Add two numbers",
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "a": {"type": "number", "description": "number to add"}, 
-                    "b": {"type": "number", "description": "number to add"}
-                },
-                "required": ["query"],
-            },
-        )
-    ]
-```
+Alıştırmada [TypeScript listeleme işleyicisi](#-3--handle-tool-listing) aynı
+alıştırmada yer alır.
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // Kayıtlı araçların listesini döndür
-  return {
-    tools: [{
-        name: "add",
-        description: "Add two numbers",
-        inputSchema: {
-            "type": "object",
-            "properties": {
-                "a": {"type": "number", "description": "number to add"},
-                "b": {"type": "number", "description": "number to add"}
-            },
-            "required": ["query"],
-        }
-    }]
-  };
-});
-```
-
-Burada artık özelliklerin bir listesini döndüren bir işlev var. Araçlar listesindeki her giriş artık `name` (isim), `description` (açıklama) ve `inputSchema` gibi dönüş tipine uymak için alanlara sahip. Bu, araçlarımızı ve özellik tanımlarımızı başka yere koymamıza olanak tanır. Artık tüm araçlarımızı tools (araçlar) klasöründe oluşturabiliriz ve aynı şekilde tüm özellikleriniz için de böyle olabilir, böylece projeniz aniden şöyle organize olabilir:
+Bu işleyiciler araç tanımlarını döndürür. Her aracın bir adı ve girdi
+şeması vardır; Python alıştırmasında ayrıca bir açıklama da bulunur. Tanımlar
+örneğin ayrı bir klasörde bulunabilir:
 
 ```text
 app
@@ -115,211 +97,62 @@ app
 ----| product-description
 ```
 
-Harika, mimarimiz oldukça temiz görünebilir.
+Harika, mimarimizin oldukça temiz görünmesini sağlayabiliriz.
 
-Araçların çağrılmasına ne dersiniz, aynı fikir mi; bir işleyici herhangi bir aracı çağırıyor mu? Evet, kesinlikle, işte bunun kodu:
+Peki araçları çağırma işi de aynı fikir mi; hangi araç olursa olsun çağırmak için tek bir işleyici mi gerekiyor? Evet, aynen öyle. İşte bunun kodu:
 
-**Python**
+**Python:** Şuraya bakın: [çağırma işleyicisi](#-4--handle-calling-a-tool) alıştırmada.
+Adı verilen aracı seçer, bağımsız değişkenlerini doğrular ve araç sonucu döndürür.
 
-```python
-@server.call_tool()
-async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools, araç isimlerinin anahtar olduğu bir sözlüktür
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+TypeScript [örneğinde](#-3--handle-tool-listing) her iki işleyici de bulunur: örnek
+adı verilen aracı bulur, bağımsız değişkenleri doğrular ve geri çağırma işlevini çağırır.
 
-    result = "default"
-    try:
-        result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+## Doğrulamayla yaklaşımı geliştirme
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ] 
-```
+Araç işleyicileri, aldıkları bağımsız değişkenleri de doğrulamalıdır. Bu örnekte Python
+Pydantic, TypeScript ise Zod kullanır. Amaç şunları yapmaktır:
+
+- Bir özellik oluşturma mantığını (araç, kaynak veya istem) kendi özel klasörüne taşımak.
+- Örneğin araç çağırma isteği gibi gelen bir isteği doğrulamanın bir yolunu eklemek.
+
+### Bir özellik oluşturun
+
+Özelliklerin gerektirdiği alanlar farklıdır. Şu [araç alıştırması](#-2--creating-a-tool)
+bir `add` aracı ve onun girdi şemasını tanımlar. Python işleyicisi, bağımsız değişkenlerini
+Pydantic ile doğrular; doğrulama hatası, istemciye
+çağırma işleyicisi tarafından bildirilir.
 
 **TypeScript**
 
 ```typescript
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if(!tool) {
-        return {
-            error: {
-                code: "tool_not_found",
-                message: `Tool ${name} not found.`
-            }
-       };
-    }
-    
-    // args: request.params.arguments
-    // TODO aracı çağır,
+// tools/tool.ts
+import { z } from 'zod';
+import type { CallToolResult } from "@modelcontextprotocol/server";
+import { MathInputSchema } from "./schema.js";
 
-    return {
-       content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-    };
-});
-```
-
-Yukarıdaki koddan görebileceğiniz gibi, çağrılacak aracı ve hangi argümanlarla çağrılacağını ayrıştırmamız gerekiyor, sonra aracı çağırmaya geçmemiz gerekiyor.
-
-## Yaklaşımı doğrulama ile geliştirmek
-
-Şimdiye kadar, araçlar, kaynaklar ve istemler eklemek için tüm kayıtların bu iki işleyici ile nasıl değiştirilebileceğini gördünüz. Başka ne yapmamız gerekiyor? Aslında, aracın doğru argümanlarla çağrıldığından emin olmak için bir tür doğrulama eklemeliyiz. Her çalışma zamanı bunu kendi çözümüyle yapar, örneğin Python Pydantic kullanır, TypeScript ise Zod. Fikir şudur:
-
-- Bir özelliğin (araç, kaynak veya istem) oluşturulma mantığını kendi klasörüne taşımak.
-- Gelen bir isteğin, örneğin bir aracı çağırma talebinin doğrulanmasını sağlamanın bir yolunu eklemek.
-
-### Bir özellik oluşturmak
-
-Bir özellik oluşturmak için o özellik için bir dosya oluşturmalıyız ve o özelliğin zorunlu alanlarını içerdiğinden emin olmalıyız. Bu alanlar araçlar, kaynaklar ve istemler arasında biraz farklılık gösterir.
-
-**Python**
-
-```python
-# schema.py
-from pydantic import BaseModel
-
-class AddInputModel(BaseModel):
-    a: float
-    b: float
-
-# add.py
-
-from .schema import AddInputModel
-
-async def add_handler(args) -> float:
-    try:
-        # Girişi Pydantic modeli kullanarak doğrula
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # YAPILACAK: Pydantic ekle, böylece bir AddInputModel oluşturabilir ve argümanları doğrulayabiliriz
-
-    """Handler function for the add tool."""
-    return float(input_model.a) + float(input_model.b)
-
-tool_add = {
-    "name": "add",
-    "description": "Adds two numbers",
-    "input_schema": AddInputModel,
-    "handler": add_handler 
+export interface Tool {
+    name: string;
+    inputSchema: z.core.JSONSchema.JSONSchema;
+    rawSchema: typeof MathInputSchema;
+    callback: (args: z.infer<typeof MathInputSchema>) => Promise<CallToolResult>;
 }
 ```
 
-burada şu işlemleri nasıl yaptığımızı görebilirsiniz:
+TypeScript [çağırma işleyicisi](#-3--handle-tool-listing) gelen bağımsız değişkenleri, geri çağırma işlevini çağırmadan önce aracın Zod şemasıyla
+çözümler. Bu, doğrulamayı ve araç mantığını sunucunun istek işleyicilerinden
+ayırır.
 
-- *schema.py* dosyasında `AddInputModel` adında Pydantic kullanılarak `a` ve `b` alanlarına sahip bir şema oluşturmak.
-- Gelen isteği `AddInputModel` türünde ayrıştırmaya çalışmak, parametreler uyuşmazsa burada hata verecektir:
-
-   ```python
-   # add.py
-    try:
-        # Girdiyi Pydantic modeli kullanarak doğrula
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-   ```
-
-Bu ayrıştırma mantığını araç çağrısının içinde veya işleyici fonksiyonda yapmayı seçebilirsiniz.
-
-**TypeScript**
-
-```typescript
-// server.ts
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if (!tool) {
-       return {
-        error: {
-            code: "tool_not_found",
-            message: `Tool ${name} not found.`
-        }
-       };
-    }
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-
-       // @ts-ignore
-       const result = await tool.callback(input);
-
-       return {
-          content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-      };
-    } catch (error) {
-       return {
-          error: {
-             code: "invalid_arguments",
-             message: `Invalid arguments for tool ${name}: ${error instanceof Error ? error.message : String(error)}`
-          }
-    };
-   }
-
-});
-
-// schema.ts
-import { z } from 'zod';
-
-export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
-
-// add.ts
-import { Tool } from "./tool.js";
-import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
-
-export default {
-    name: "add",
-    rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
-    callback: async ({ a, b }) => {
-        return {
-            content: [{ type: "text", text: String(a + b) }]
-        };
-    }
-} as Tool;
-```
-
-- Tüm araç çağrılarıyla ilgilenen işleyicide, gelen isteği aracın tanımlı şemasına ayrıştırmaya çalışırız:
-
-    ```typescript
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-    ```
-
-    eğer işe yararsa, gerçek aracı çağırmaya devam ederiz:
-
-    ```typescript
-    const result = await tool.callback(input);
-    ```
-
-Gördüğünüz gibi, bu yaklaşım çok güzel bir mimari oluşturur çünkü her şey yerinde olur; *server.ts* dosyası sadece istek işleyicilerini bağlayan çok küçük bir dosyadır ve her özellik kendi klasöründedir: tools/, resources/ veya /prompts.
-
-Harika, bunu şimdi oluşturmaya çalışalım.
-
-## Alıştırma: Düşük seviyeli sunucu oluşturma
+## Alıştırma: Düşük düzeyli sunucu oluşturma
 
 Bu alıştırmada şunları yapacağız:
 
-1. Araçların listelenmesi ve çağrılması işlemlerini yöneten düşük seviyeli bir sunucu oluşturun.
-1. Üzerine inşa edebileceğiniz bir mimari uygulayın.
-1. Araç çağrılarınızın doğru şekilde doğrulandığından emin olmak için doğrulama ekleyin.
+1. Araçları listelemeyi ve araçları çağırmayı işleyen düşük düzeyli bir sunucu oluşturun.
+1. Üzerine eklemeler yapabileceğiniz bir mimari uygulayın.
+1. Araç çağrılarınızın doğru şekilde doğrulanmasını sağlamak için doğrulama ekleyin.
 
-### -1- Mimari oluşturmak
+### -1- Bir mimari oluşturun
 
-Öncelikle, daha fazla özellik ekledikçe ölçeklendirmemize yardımcı olacak bir mimariye ihtiyacımız var, şöyle görünür:
+İlk olarak, daha fazla özellik ekledikçe ölçeklenmemize yardımcı olacak bir mimariyi ele almamız gerekiyor. İşte nasıl göründüğü:
 
 **Python**
 
@@ -342,11 +175,11 @@ server.ts
 client.ts
 ```
 
-Artık araçların tools klasörüne kolayca eklenmesini sağlayan bir mimari kurduk. Kaynaklar ve istemler için alt dizinler eklemek isterseniz bunu takip edin.
+Artık araçlar klasörüne kolayca yeni araçlar eklememizi sağlayan bir mimari kurduk. Kaynaklar ve istemler için alt dizinler ekleyerek bunu genişletebilirsiniz.
 
-### -2- Bir araç oluşturmak
+### -2- Bir araç oluşturma
 
-Bir aracı oluşturmanın nasıl göründüğüne bakalım. Öncelikle, *tool* alt dizininde oluşturulmalıdır şöyle:
+Şimdi araç oluşturmanın nasıl göründüğüne bakalım. Öncelikle araç kendi *araç* alt dizininde şöyle oluşturulmalıdır:
 
 **Python**
 
@@ -354,60 +187,55 @@ Bir aracı oluşturmanın nasıl göründüğüne bakalım. Öncelikle, *tool* a
 from .schema import AddInputModel
 
 async def add_handler(args) -> float:
-    try:
-        # Girdiyi Pydantic modeli kullanarak doğrula
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # YAPILACAK: Pydantic ekle, böylece bir AddInputModel oluşturup argümanları doğrulayabiliriz
-
     """Handler function for the add tool."""
+    input_model = AddInputModel.model_validate(args)
     return float(input_model.a) + float(input_model.b)
 
-tool_add = {
+add = {
     "name": "add",
     "description": "Adds two numbers",
     "input_schema": AddInputModel,
-    "handler": add_handler 
+    "handler": add_handler
 }
 ```
 
-Burada isim, açıklama ve girdi şeması Pydantic ile tanımlanıyor ve araç çağrıldığında tetiklenen bir işleyici var. Son olarak, tüm bu özellikleri içeren bir sözlük olan `tool_add`i dışa açıyoruz.
+Sözlük `add` adı, açıklamayı, girdi şemasını ve işleyiciyi içerir.
 
-Ayrıca aracımızın kullandığı girdiyi tanımlamak için kullanılan *schema.py* de vardır:
+Ayrıca *schema.py* dosyası da aracımızın kullandığı girdi şemasını tanımlamak için kullanılır:
 
 ```python
 from pydantic import BaseModel
 
 class AddInputModel(BaseModel):
+
     a: float
+
     b: float
 ```
 
-Araçlar klasörünün modül olarak kabul edilmesi için *__init__.py* dosyasını da doldurmamız gerekiyor. Ayrıca içindeki modülleri şöyle dışa açmalıyız:
+Ayrıca *__init__.py* dosyasını da doldurarak araçlar dizininin bir modül olarak ele alınmasını sağlamalıyız. Ayrıca içindeki modülleri de şöyle dışa aktarmamız gerekir:
 
 ```python
-from .add import tool_add
+from .add import add
 
 tools = {
-  tool_add["name"] : tool_add
+  add["name"] : add
 }
 ```
 
-Daha fazla araç ekledikçe bu dosyaya eklemeye devam edebiliriz.
+Yeni araçlar ekledikçe bu dosyaya ekleme yapabiliriz.
 
 **TypeScript**
 
 ```typescript
 import { Tool } from "./tool.js";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { z } from "zod";
 
 export default {
     name: "add",
     rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
+    inputSchema: z.toJSONSchema(MathInputSchema, { target: "draft-7" }),
     callback: async ({ a, b }) => {
         return {
             content: [{ type: "text", text: String(a + b) }]
@@ -416,27 +244,14 @@ export default {
 } as Tool;
 ```
 
-Burada bir sözlük oluşturuyoruz ve içeriğinde şunlar var:
+Burada, şu özelliklerden oluşan bir sözlük oluşturuyoruz:
 
-- name, aracın adı.
-- rawSchema, Zod şeması, bu aracı çağırma isteklerini doğrulamak için kullanılır.
-- inputSchema, bu şema işleyici tarafından kullanılır.
-- callback, araç çağrısını gerçekleştirmek için kullanılır.
+- name, aracın adıdır.
+- rawSchema, gelen araç çağırma isteklerini doğrulamak için kullanılacak Zod şemasıdır.
+- inputSchema, istemcilere araçları listelerken sunulan JSON şemasıdır.
+- callback, aracı çağırmak için kullanılır.
 
-Ayrıca sözlüğü mcp sunucu işleyicisinin kabul edebileceği bir tipe dönüştürmek için kullanılan `Tool` vardır ve şöyle görünür:
-
-```typescript
-import { z } from 'zod';
-
-export interface Tool {
-    name: string;
-    inputSchema: any;
-    rawSchema: z.ZodTypeAny;
-    callback: (args: z.infer<z.ZodTypeAny>) => Promise<{ content: { type: string; text: string }[] }>;
-}
-```
-
-Araçların girdi şemalarını saklamak için *schema.ts* dosyası vardır; burada şu anda tek bir şema var ama araçlar ekledikçe daha fazla giriş ekleyebiliriz:
+Girdi şemasını `schema.ts` dosyası tanımlar:
 
 ```typescript
 import { z } from 'zod';
@@ -444,120 +259,174 @@ import { z } from 'zod';
 export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
 ```
 
-Harika, şimdi araçların nasıl listeleneceğine geçelim.
+Sunucuya ait araçları `index.ts` dosyası bir araya getirir:
 
-### -3- Araç listesini yönetmek
+```typescript
+import addTool from "./add.js";
+import subtractTool from "./subtract.js";
+import type { Tool } from "./tool.js";
 
-Şimdi araç listesini yönetmek için bir istek işleyicisi kurmamız gerekiyor. Sunucu dosyamızda eklememiz gerekenler şöyle:
+export const tools: Tool[] = [addTool, subtractTool];
+```
+
+Harika, şimdi araçlarımızı listeleme işlemini ele alalım.
+
+### -3- Araçları listeleme
+
+Araçlarımızın listelenmesini işlemek için bir istek işleyicisi kurmamız gerekiyor. Sunucu dosyamıza eklememiz gerekenler şunlar:
 
 **Python**
 
 ```python
-# kısaltma için kod atlandı
+import sys
+import mcp.types as types
+from mcp.server import ServerRequestContext
 from tools import tools
 
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    tool_list = []
-    print(tools)
+def convert_to_json(model_cls: type) -> dict:
+    return model_cls.model_json_schema()
 
+async def handle_list_tools(
+    ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
+) -> types.ListToolsResult:
+    """List available tools."""
+    vm_tools = []
     for tool in tools.values():
-        tool_list.append(
+        # stdio servers must keep stdout for MCP messages, so log to stderr
+        print(f"Registered tool: {tool['name']}", file=sys.stderr)
+        vm_tools.append(
             types.Tool(
                 name=tool["name"],
                 description=tool["description"],
-                inputSchema=pydantic_to_json(tool["input_schema"]),
+                input_schema=convert_to_json(tool["input_schema"]),
             )
         )
-    return tool_list
+    return types.ListToolsResult(tools=vm_tools)
 ```
 
-Burada, `@server.list_tools` dekoratörünü ve uygulama fonksiyonu `handle_list_tools`'u ekliyoruz. İşlevde bir araç listesi üretmemiz gerekiyor. Her aracın bir isme, açıklamaya ve inputSchema'ya sahip olması gerektiğine dikkat edin.   
+Burada, şu işlevi uyguluyoruz: `handle_list_tools` ve daha sonra bunu sunucuya şu şekilde aktarıyoruz: `on_list_tools=handle_list_tools`. Bu işlevde bir araç listesi oluşturmamız gerekiyor. Her aracın bir adı, açıklaması ve girdi şeması olması gerektiğine dikkat edin (`input_schema` Python'da, `inputSchema` aktarılırken). `convert_to_json` Pydantic modelini JSON şemasına dönüştürür; uygulaması için şuraya bakın: [server.py](../../../../03-GettingStarted/10-advanced/code/python/server.py) .   
 
 **TypeScript**
 
-Araç listesini oluşturmak için istek işleyicisi kurarken sunucuda, yapmaya çalıştığımız şeyi karşılayan bir şemayla `setRequestHandler` çağrılır, bu durumda `ListToolsRequestSchema`.
+Şu yöntemi kullanın: `setRequestHandler` yöntem dizesiyle `"tools/list"` listeleme işleyicisini yüklemek için:
 
 ```typescript
-// index.ts
-import addTool from "./add.js";
-import subtractTool from "./subtract.js";
-import {server} from "../server.js";
-import { Tool } from "./tool.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { tools } from "./tools/index.js";
+import { z } from "zod";
 
-export let tools: Array<Tool> = [];
-tools.push(addTool);
-tools.push(subtractTool);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" }, { capabilities: { tools: {} } });
+  server.server.setRequestHandler("tools/list", async () => ({
+    tools: tools.map(tool => ({
+      name: tool.name, inputSchema: {
+        ...tool.inputSchema,
+        type: "object" as const,
+        properties: z.record(z.string(), z.json()).parse(tool.inputSchema.properties),
+      },
+    })),
+  }));
+  server.server.setRequestHandler("tools/call", async request => {
+    const tool = tools.find(tool => tool.name === request.params.name);
+    if (!tool) {
+      return { isError: true, content: [{ type: "text", text: `Tool ${request.params.name} not found.` }] };
+    }
+    const parsed = tool.rawSchema.safeParse(request.params.arguments);
+    if (!parsed.success) {
+      return { isError: true, content: [{ type: "text", text: `Invalid arguments: ${parsed.error.message}` }] };
+    }
+    const input = parsed.data;
+    const result = await tool.callback(input);
+      return {
+        content: [{
+          type: "text",
+          text: `Tool ${tool.name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}`,
+        }],
+      };
+  });
+  return server;
+}
 
-// server.ts
-// kısalık için kod atlandı
-import { tools } from './tools/index.js';
-
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // Kayıtlı araçların listesini döndürür
-  return {
-    tools: tools
-  };
-});
+export async function start(): Promise<void> {
+  serveStdio(createServer, { legacy: "reject", onerror: console.error });
+  console.error("Starting modern MCP server...");
+}
 ```
 
-Harika, araçları listeleme işini çözdük, şimdi araç çağırma kısmına bakalım.
+Harika, artık araçları listeleme kısmını çözdük. Şimdi araçları nasıl çağırabileceğimize bakalım.
 
-### -4- Bir araç çağrısını yönetmek
+### -4- Araç çağrısını işleme
 
-Bir aracı çağırmak için başka bir istek işleyicisi kurmamız gerekiyor, bu sefer hangi özelliğin hangi argümanlarla çağrıldığını belirleyen bir istekle ilgilenir.
+Bir aracı çağırmak için başka bir istek işleyicisi kurmamız gerekiyor. Bu kez hangi özelliğin hangi bağımsız değişkenlerle çağrılacağını belirten bir isteği ele alacak.
 
 **Python**
 
-`@server.call_tool` dekoratörünü kullanalım ve `handle_call_tool` gibi bir işlevle uygulayalım. Bu işlevde, araç adını, argümanlarını ayrıştırmalı ve argümanların geçerli olduğundan emin olmalıyız. Bu doğrulamayı bu işlevde veya aşağı akışta asıl araç çağrısında yapabiliriz.
+Şuna benzer bir işlev uygulayalım: `handle_call_tool` ve bunu sunucuya şu şekilde aktaralım: `on_call_tool=handle_call_tool`. Bu işlev içinde araç adını ve bağımsız değişkenini ayrıştırmamız, ayrıca bağımsız değişkenlerin söz konusu araç için geçerli olduğundan emin olmamız gerekiyor. Bağımsız değişkenleri bu işlevde veya aracın içinde, daha sonraki bir aşamada doğrulayabiliriz.
 
 ```python
-@server.call_tool()
 async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools, araç isimlerini anahtar olarak kullanan bir sözlüktür
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+    ctx: ServerRequestContext, params: types.CallToolRequestParams
+) -> types.CallToolResult:
+    name = params.name
+    arguments = params.arguments or {}
 
-    result = "default"
+    # tools is a dictionary with tool names as keys
+    if name not in tools:
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Unknown tool: {name}")],
+            is_error=True,
+        )
+
+    tool = tools[name]
+
     try:
-        # aracı çağırmak
         result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+    except ValueError as e:
+        # Report tool failures as a result with is_error set, so the client
+        # (and the LLM behind it) sees the message instead of a protocol error
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Error calling tool {name}: {e}")],
+            is_error=True,
+        )
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ]
+    return types.CallToolResult(
+        content=[types.TextContent(type="text", text=str(result))]
+    )
+
+server = Server("example-server", on_list_tools=handle_list_tools, on_call_tool=handle_call_tool)
 ```
 
-İşlem şu şekilde:
+İşleyiş şöyle:
 
-- Araç adımız giriş parametresi `name` olarak zaten mevcuttur; argümanlarımız ise `arguments` sözlüğünün şeklindedir.
+- Araç adı ve bağımsız değişkenleri istek parametrelerinden alınır, `params.name` ve `params.arguments`.
 
-- Araç, `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)` ile çağrılır. Argümanların doğrulanması `handler` özelliğinde, yani bir fonksiyona işaret eden yerde yapılır, başarısız olursa bir istisna fırlatılır.
+- araç şu öğe kullanılarak çağrılır: `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`. Bağımsız değişkenlerin doğrulanması, bir işlevi işaret eden `handler` özelliğinde yapılır; doğrulama başarısız olursa bir istisna oluşturulur. 
 
-İşte böyle, şimdi düşük seviyeli sunucu kullanarak araçları listeleme ve çağırma işlemlerini tamamen anladık.
+İşte böylece, düşük düzeyli bir sunucuyla araçları listeleme ve çağırma işlemlerini bütünüyle anladık.
 
-[Tam örnek](./code/README.md) burada görülebilir
+Tam [örneğe](./code/README.md) buradan bakın
 
 ## Ödev
 
-Verilen kodu birkaç araç, kaynak ve istemle genişletin ve sadece tools dizinine dosya eklemeniz gerektiğini fark edin, başka herhangi bir yere eklemenize gerek olmadığını gözlemleyin.
+Araçlar dizinine ve dizin dosyasına bir araç ekleyin. Kaynaklar veya istemler için
+ilgili işleyicileri ve kayıtları da ekleyin.
 
-*Çözüm verilmedi*
+Başlangıç noktası olarak [eksiksiz örnekleri](./code/README.md) kullanın.
 
 ## Özet
 
-Bu bölümde, düşük seviyeli sunucu yaklaşımının nasıl çalıştığını ve üzerine inşa edilebilecek güzel bir mimari yaratmamıza nasıl olanak tanıdığını gördük. Doğrulamayı da tartıştık ve giriş doğrulaması için şemalar oluşturmak üzere doğrulama kütüphaneleri ile nasıl çalışılacağını gösterdik.
+Bu bölümde, düşük düzeyli sunucu yaklaşımının nasıl çalıştığını ve bunun üzerine eklemeler yapabileceğimiz iyi bir mimari oluşturmamıza nasıl yardımcı olabileceğini gördük. Ayrıca doğrulamayı ele aldık ve girdi doğrulaması için şemalar oluştururken doğrulama kitaplıklarıyla nasıl çalışacağınız gösterildi.
 
-## Sonraki Adım
+## Anladıklarınızı kontrol edin
 
-- Sonraki: [Basit Kimlik Doğrulama](../11-simple-auth/README.md)
+Düşük düzeyli bir işleyicide bağımsız değişkenler neden doğrulanmalıdır? Çağıran taraf geçersiz girdi gönderebilir;
+işleyici, girdinin bildirilen şemaya uyduğunu varsaymak yerine bu girdiyi reddetmelidir.
+
+## Sırada ne var
+
+Şuraya dönün: [öğrenme yolu](../README.md#your-learning-path) veya keşfedin:
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
 ---
 

@@ -1,193 +1,120 @@
-# Calculator HTTP Streaming Demo
+# Strumieniowanie postępów obliczeń MCP przez HTTP
 
-Ten projekt demonstruje strumieniowanie HTTP za pomocą Server-Sent Events (SSE) w Spring Boot WebFlux. Składa się z dwóch aplikacji:
+Ta lekcja dotyczy [specyfikacji MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- **Calculator Server**: reaktywna usługa webowa wykonująca obliczenia i przesyłająca wyniki za pomocą SSE
-- **Calculator Client**: aplikacja kliencka konsumująca endpoint strumieniowy
+Uruchom serwer i klienta Java, które strumieniują postęp obliczeń przez HTTP.
 
 ## Wymagania wstępne
 
-- Java 17 lub nowsza
-- Maven 3.6 lub nowszy
+Użyj Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
+Spring AI 2.1.0 i MCP Java SDK 2.2.0.
+Najpierw zapoznaj się z [lekcją Streamable HTTP](../../README.md) .
 
-## Struktura projektu
+## Czego się nauczysz
 
-```
-java/
-├── calculator-server/     # Spring Boot server with SSE endpoint
-│   ├── src/main/java/com/example/calculatorserver/
-│   │   ├── CalculatorServerApplication.java
-│   │   └── CalculatorController.java
-│   └── pom.xml
-├── calculator-client/     # Spring Boot client application
-│   ├── src/main/java/com/example/calculatorclient/
-│   │   └── CalculatorClientApplication.java
-│   └── pom.xml
-└── README.md
-```
+- Udostępniać działania arytmetyczne jako rzeczywiste narzędzie MCP przez Streamable HTTP.
+- Wysyłać powiadomienia o postępie przed zakończeniem obliczeń.
+- Odbierać strumieniowane postępy i wynik końcowy przy użyciu oficjalnego SDK.
+- Zwracać jawne błędy narzędzia dla nieprawidłowych operacji.
 
-## Jak to działa
+**Uwaga dotycząca starszej wersji:** Wcześniejsza demonstracja ad hoc `GET /calculate` demonstracja SSE została
+zastąpiona przez `POST /mcp`.
+SSE nadal oprawia strumieniowaną odpowiedź POST; nie jest osobnym starszym transportem ani wznawialnym połączeniem GET.
 
-1. **Calculator Server** udostępnia endpoint `/calculate`, który:
-   - Przyjmuje parametry zapytania: `a` (liczba), `b` (liczba), `op` (operacja)
-   - Obsługiwane operacje: `add`, `sub`, `mul`, `div`
-   - Zwraca Server-Sent Events z postępem obliczeń i wynikiem
+## Konfiguracja
 
-2. **Calculator Client** łączy się z serwerem i:
-   - Wysyła zapytanie o obliczenie `7 * 5`
-   - Odbiera odpowiedź strumieniową
-   - Wyświetla każde zdarzenie w konsoli
+W katalogu `calculator-server` :
 
-## Uruchamianie aplikacji
-
-### Opcja 1: Użycie Mavena (zalecane)
-
-#### 1. Uruchom Calculator Server
-
-Otwórz terminal i przejdź do katalogu serwera:
-
-```bash
-cd calculator-server
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-Serwer uruchomi się pod adresem `http://localhost:8080`
+Serwer nasłuchuje na `127.0.0.1:8080` i zezwala wyłącznie na nagłówki Host i Origin wskazujące interfejs loopback
+. Nie wymaga sesji ani uzgadniania inicjalizacji.
+Ten lokalny przykład nie ma uwierzytelniania; nie udostępniaj go publicznie.
 
-Powinieneś zobaczyć wyjście podobne do:
-```
-Started CalculatorServerApplication in X.XXX seconds
-Netty started on port 8080 (http)
-```
+W drugim terminalu, w katalogu `calculator-client`:
 
-#### 2. Uruchom Calculator Client
-
-Otwórz **nowy terminal** i przejdź do katalogu klienta:
-
-```bash
-cd calculator-client
-mvn clean package
-mvn spring-boot:run
+```powershell
+mvn clean verify
+java -jar target\calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
-Klient połączy się z serwerem, wykona obliczenie i wyświetli wyniki strumieniowe.
+W systemach macOS i Linux użyj `/` w ścieżkach do plików JAR.
 
-### Opcja 2: Uruchomienie bezpośrednio z Javy
+## Jak działa strumieniowanie
 
-#### 1. Skompiluj i uruchom serwer:
+`CalculatorController.calculate` jest `@McpTool` metodą. Jej
+`McpSyncNotifier` emituje powiadomienia o postępie przed zwróceniem przez narzędzie
+`notifier.progress` końcowego wyniku MCP. SDK obsługuje ramkowanie HTTP i metadane żądania.
+Końcowego wyniku MCP. SDK obsługuje ramkowanie HTTP i metadane żądania.
 
-```bash
-cd calculator-server
-mvn clean package
-java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
+Klient wykrywa serwer i wywołuje:
+
+```java
+static CallToolResult calculate(McpSyncClient client) {
+    return client.tool("calculate")
+        .arguments(Map.of("a", 7, "b", 5, "op", "mul"))
+        .progress(progress -> System.out.println(progress.message()))
+        .call();
+}
 ```
 
-#### 2. Skompiluj i uruchom klienta:
+Zobaczysz `Calculating: 7.0 mul 5.0`, `Calculation complete`, a także końcowy
+wynik narzędzia zawierający `35.0`. Każdy wynik zawiera `resultType`.
 
-```bash
-cd calculator-client
-mvn clean package
-java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
+## Operacje i błędy
+
+Narzędzie `calculate` wymaga wartości numerycznej `a`, numerycznej `b`oraz `op` jako ciąg znaków:
+`add`, `sub`, `mul`, lub `div`. Dzielenie przez zero i nieznane operacje powodują
+błędy narzędzia zamiast pomyślnego `NaN`.
+
+## Testy
+
+`mvn clean verify` w serwerze uruchamia losowy lokalny port i wykonuje klienta
+korzystającego z oficjalnego SDK. Sprawdza wykrywanie, listę narzędzi, wszystkie cztery operacje,
+uporządkowane zdarzenia postępu, przypadki błędów i puste listy zasobów/i promptów.
+Nie są potrzebne dane logowania ani usługi zewnętrzne.
+
+Gdy serwer działa, sprawdź narzędzie z wiersza poleceń:
+
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 `
+  --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern `
+  --connect-timeout 15000 --method tools/call --tool-name calculate `
+  --tool-arg a=7 b=5 op=mul
 ```
 
-## Ręczne testowanie serwera
+Jawne wskazanie wersji protokołu pozwala uniknąć starszej wartości domyślnej Inspectora dla ad hoc
+celów. Końcowa zawartość narzędzia to `35.0`.
 
-Możesz także przetestować serwer za pomocą przeglądarki lub curl:
-
-### Za pomocą przeglądarki:
-Odwiedź: `http://localhost:8080/calculate?a=10&b=5&op=add`
-
-### Za pomocą curl:
-```bash
-curl "http://localhost:8080/calculate?a=10&b=5&op=add" -H "Accept: text/event-stream"
-```
-
-## Oczekiwany wynik
-
-Podczas uruchamiania klienta powinieneś zobaczyć strumieniowe wyjście podobne do:
-
-```
-event:info
-data:Calculating: 7.0 mul 5.0
-
-event:result
-data:35.0
-```
-
-## Obsługiwane operacje
-
-- `add` - dodawanie (a + b)
-- `sub` - odejmowanie (a - b)
-- `mul` - mnożenie (a * b)
-- `div` - dzielenie (a / b, zwraca NaN jeśli b = 0)
-
-## Dokumentacja API
-
-### GET /calculate
-
-**Parametry:**
-- `a` (wymagany): pierwsza liczba (double)
-- `b` (wymagany): druga liczba (double)
-- `op` (wymagany): operacja (`add`, `sub`, `mul`, `div`)
-
-**Odpowiedź:**
-- Content-Type: `text/event-stream`
-- Zwraca Server-Sent Events z postępem obliczeń i wynikiem
-
-**Przykładowe zapytanie:**
-```
-GET /calculate?a=7&b=5&op=mul HTTP/1.1
-Host: localhost:8080
-Accept: text/event-stream
-```
-
-**Przykładowa odpowiedź:**
-```
-event: info
-data: Calculating: 7.0 mul 5.0
-
-event: result
-data: 35.0
-```
+Klient używa `127.0.0.1:8080` jako stałego punktu końcowego. Jeśli port 8080 jest
+zajęty, zatrzymaj inną usługę, jeśli należy do ciebie, a następnie uruchom serwer. Zatrzymaj
+aplikacje za pomocą Ctrl+C w terminalach, w których zostały uruchomione.
 
 ## Rozwiązywanie problemów
 
-### Najczęstsze problemy
+Jeśli klient nie może się połączyć, sprawdź, czy serwer działa na
+`127.0.0.1:8080`. Jeśli polecenia Maven nie są dostępne, zainstaluj Maven 3.9.16 i
+sprawdź, czy znajduje się w ścieżce.
 
-1. **Port 8080 jest już zajęty**
-   - Zatrzymaj inne aplikacje korzystające z portu 8080
-   - Lub zmień port serwera w `calculator-server/src/main/resources/application.yml`
+## Sprawdź swoją wiedzę
 
-2. **Połączenie odrzucone**
-   - Upewnij się, że serwer jest uruchomiony przed startem klienta
-   - Sprawdź, czy serwer poprawnie wystartował na porcie 8080
+Kiedy klient otrzymuje powiadomienia o postępie? W trakcie żądania,
+przed końcowym wynikiem narzędzia.
 
-3. **Problemy z nazwami parametrów**
-   - Projekt zawiera konfigurację kompilatora Maven z flagą `-parameters`
-   - Jeśli masz problemy z wiązaniem parametrów, upewnij się, że projekt jest zbudowany z tą konfiguracją
+## Podsumowanie
 
-### Zatrzymywanie aplikacji
+Serwer strumieniuje powiadomienia o postępie przed zwróceniem wyniku narzędzia.
 
-- Naciśnij `Ctrl+C` w terminalu, w którym działa aplikacja
-- Lub użyj `mvn spring-boot:stop`, jeśli aplikacja działa w tle
+## Co dalej
 
-## Stos technologiczny
+Kontynuuj, korzystając z [MCP Inspector](../../../13-mcp-inspector/README.md).
 
-- **Spring Boot 3.3.1** - framework aplikacji
-- **Spring WebFlux** - reaktywny framework webowy
-- **Project Reactor** - biblioteka strumieni reaktywnych
-- **Netty** - serwer I/O nieblokujący
-- **Maven** - narzędzie do budowania
-- **Java 17+** - język programowania
+---
 
-## Kolejne kroki
-
-Spróbuj zmodyfikować kod, aby:
-- Dodać więcej operacji matematycznych
-- Uwzględnić obsługę błędów dla nieprawidłowych operacji
-- Dodać logowanie zapytań i odpowiedzi
-- Wdrożyć uwierzytelnianie
-- Dodać testy jednostkowe
-
-**Zastrzeżenie**:  
-Niniejszy dokument został przetłumaczony za pomocą usługi tłumaczenia AI [Co-op Translator](https://github.com/Azure/co-op-translator). Mimo że dokładamy starań, aby tłumaczenie było jak najbardziej precyzyjne, prosimy mieć na uwadze, że automatyczne tłumaczenia mogą zawierać błędy lub nieścisłości. Oryginalny dokument w języku źródłowym należy traktować jako źródło wiążące. W przypadku informacji o kluczowym znaczeniu zalecane jest skorzystanie z profesjonalnego tłumaczenia wykonanego przez człowieka. Nie ponosimy odpowiedzialności za jakiekolwiek nieporozumienia lub błędne interpretacje wynikające z korzystania z tego tłumaczenia.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Zastrzeżenie**:
+Niniejszy dokument został przetłumaczony za pomocą usługi tłumaczenia AI [Co-op Translator](https://github.com/Azure/co-op-translator). Choć dążymy do dokładności, prosimy pamiętać, że automatyczne tłumaczenia mogą zawierać błędy lub niedokładności. Oryginalny dokument w jego języku źródłowym należy uznawać za autorytatywne źródło. W przypadku informacji krytycznych zalecane jest skorzystanie z profesjonalnego tłumaczenia wykonanego przez człowieka. Nie ponosimy odpowiedzialności za jakiekolwiek nieporozumienia lub błędne interpretacje wynikające z użycia tego tłumaczenia.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

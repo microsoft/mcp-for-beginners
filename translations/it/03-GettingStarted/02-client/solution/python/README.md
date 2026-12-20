@@ -1,47 +1,75 @@
-# Esecuzione di questo esempio
+# Client MCP in Python
 
-Si consiglia di installare `uv` ma non è obbligatorio, vedi [istruzioni](https://docs.astral.sh/uv/#highlights)
+Questa lezione si basa sulla [specifica MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## -0- Crea un ambiente virtuale
+Esegui un client che avvia e comunica con un server MCP locale.
 
-```bash
-python -m venv venv
-```
+## Cosa imparerai
 
-## -1- Attiva l'ambiente virtuale
+Individuare le funzionalità del server, leggere una risorsa e chiamare uno strumento.
 
-```bash
-venv\Scripts\activate
-```
+## Prerequisiti
 
-## -2- Installa le dipendenze
+Usa CPython **3.13.17** e **mcp==2.3.0**.
 
-```bash
-pip install "mcp[cli]"
-```
+## Configurazione ed esecuzione
 
-## -3- Esegui l'esempio
+Da questa directory:
 
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python client.py
 ```
 
-Dovresti vedere un output simile a:
+Su macOS o Linux, attiva l'ambiente con `source .venv/bin/activate`.
+Il client avvia `server.py` tramite stdio con `sys.executable`, individua
+il server, elenca gli strumenti e le risorse, legge `greeting://World`e chiama
+`add(1, 7)`. Il risultato dello strumento è `{"result": 8}`.
+Stdio indica che i processi si scambiano messaggi tramite input e output standard;
+`sys.executable` identifica l'interprete Python che esegue il client.
 
-```text
-LISTING RESOURCES
-Resource:  ('meta', None)
-Resource:  ('nextCursor', None)
-Resource:  ('resources', [])
-INFO Processing request of type ListToolsRequest server.py:534
-LISTING TOOLS
-Tool:  add
-READING RESOURCE
-INFO Processing request of type ReadResourceRequest server.py:534
-CALL TOOL
-INFO Processing request of type CallToolRequest server.py:534
-[TextContent(type='text', text='8', annotations=None)]
-```
+## Cosa impari
+
+`Client(..., mode="2026-07-28")` impedisce il fallback automatico a un vecchio
+handshake (uno scambio iniziale di negoziazione del protocollo). La modalità pinned memorizza nella cache un
+risultato di individuazione sintetico: un valore generato
+localmente anziché ricevuto dal server. Di conseguenza,
+`session.discover()` può restituire un risultato senza contattare il server. Il client
+usa esplicitamente `send_discover("2026-07-28")`, convalida `DiscoverResult`, e
+adotta il risultato restituito per le richieste successive.
+Gli oggetti risultato tipizzati espongono `.tools`, `.resources`, e `.resource_templates`;
+non sono semplici elenchi.
+
+Dalla radice del repository, esegui i
+[test Python condivisi](../../../tests/python/README.md).
+Eseguono anche il client da una directory di lavoro diversa.
+
+Per un esercizio facoltativo di ricerca locale nel codice, consulta
+[ricerca nel codice tramite stdio](./code-lookup/README.md). Esplora la differenza
+tra la selezione di una cartella, i permessi dei processi e l'esposizione dei dati del modello.
+
+Schema di riferimento: [trasporti client dell'SDK ufficiale](https://py.sdk.modelcontextprotocol.io/client/transports/).
+
+## Risoluzione dei problemi
+
+Se il client non riesce a importare `mcp`, attiva l'ambiente in cui hai installato
+le dipendenze. Se l'individuazione non riesce, controlla l'output degli errori e verifica che i file del
+client e del server siano presenti in questa directory della soluzione.
+
+## Verifica la tua comprensione
+
+Perché questo client invia una richiesta esplicita di individuazione? La modalità pinned da sola può
+restituire un risultato sintetico memorizzato nella cache invece di contattare il server.
+
+## Riepilogo
+
+Il client avvia un server, ne individua le funzionalità e chiama uno strumento.
+
+## Prossimi passi
+
+Prosegui con la lezione sul [client LLM](../../../03-llm-client/README.md).
 
 ---
 

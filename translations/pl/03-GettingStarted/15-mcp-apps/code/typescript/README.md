@@ -1,27 +1,42 @@
-Oto przykład demonstrujący aplikację MCP
+# Uruchamianie przykładowej aplikacji MCP
+
+Ta lekcja dotyczy [specyfikacji MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Uruchom lokalny serwer MCP udostępniający interaktywne interfejsy aplikacji zgodne z
+hostem.
+
+## Czego się nauczysz
+
+Uruchom serwer, połącz hosta i sprawdź wynik narzędzia oraz jego interfejs.
+
+## Wymagania wstępne
+
+Ukończ lekcję [MCP Apps](../../README.md), używaj Node.js 26.14.0 LTS i
+zacznij od pełnego klonu repozytorium. Potrzebujesz VS Code z Copilotem albo
+dołączonego podstawowego hosta i przeglądarki.
 
 ## Instalacja
 
-1. Przejdź do folderu *mcp-app*
-1. Uruchom `npm install`, co powinno zainstalować zależności frontendowe i backendowe
+1. Przejdź do folderu *my-app* folder
+1. Uruchom `npm ci` aby zainstalować zablokowane zależności frontendu i backendu.
 
-Sprawdź, czy backend się kompiluje, uruchamiając:
+Przed uruchomieniem serwera zbuduj deklaracje backendu i interfejs użytkownika frontendu:
 
 ```sh
-npx tsc --noEmit
+npm run build
 ```
 
-Nie powinno być żadnego wyjścia, jeśli wszystko jest w porządku.
+Kompilacja sprawdza typy backendu i zapisuje pakiet UI w `dist/mcp-app.html`.
+Wygenerowane pliki nie są zatwierdzane w repozytorium. Uruchom `npm test` aby ponownie zbudować i uruchomić
+serwer bez hosta obsługującego interfejs użytkownika.
 
-## Uruchom backend
+## Uruchamianie backendu
 
-> To wymaga trochę dodatkowej pracy, jeśli używasz maszyny z Windows, ponieważ rozwiązanie MCP Apps używa biblioteki `concurrently`, dla której musisz znaleźć zamiennik. Oto problematyczna linia w *package.json* aplikacji MCP:
+`npm start` uruchamia dwa procesy: Vite ponownie buduje interfejs aplikacji (`mcp-app.html`)
+po wprowadzeniu zmian, a `tsx` uruchamia serwer (`main.ts`). Skrypt działa również w systemie
+Windows.
 
-    ```json
-    "start": "concurrently \"cross-env NODE_ENV=development INPUT=mcp-app.html vite build --watch\" \"tsx watch main.ts\""
-    ```
-
-Aplikacja składa się z dwóch części, części backendowej i części hosta.
+Ta aplikacja składa się z dwóch części: backendu i hosta.
 
 Uruchom backend, wywołując:
 
@@ -29,84 +44,97 @@ Uruchom backend, wywołując:
 npm start
 ```
 
-To powinno uruchomić backend pod adresem `http://localhost:3001/mcp`.
+Uruchamia to backend pod adresem `http://127.0.0.1:3001/mcp`. Udostępnia `get-time`,
+`get-faq`, `play-rps`, `get-app-info`, `simple-click`, a także narzędzie aplikacji
+o nazwie `ping` (a nie usuniętą metodę ping protokołu). Wszystkie oprócz `ping`
+łączą się z zasobem interfejsu użytkownika (`ui://...`) renderowanym przez hosta.
 
-> Uwaga, jeśli pracujesz w Codespace, może być konieczne ustawienie widoczności portu na publiczną. Sprawdź, czy możesz uzyskać dostęp do punktu końcowego w przeglądarce przez https://<nazwa Codespace>.app.github.dev/mcp
+Przykładowa aplikacja działa wyłącznie na interfejsie loopback i zezwala na źródła przeglądarki `http://127.0.0.1:8080`
+oraz `http://localhost:8080`. Nie udostępniaj publicznie przekierowanego portu. Zdalne
+wdrożenie wymaga jawnych, zaufanych ustawień nagłówków Host/i Origin, HTTPS oraz
+uwierzytelniania; wdrażanie nie jest częścią tego lokalnego ćwiczenia.
 
-## Opcja -1- Przetestuj aplikację w Visual Studio Code
+## Opcja 1: Przetestuj aplikację w Visual Studio Code
 
-Aby przetestować rozwiązanie w Visual Studio Code, wykonaj następujące czynności:
+Gdy backend działa, wybierz **Copilot** jako cel sesji VS Code.
+Uruchom **MCP: Add Server**, wybierz **HTTP**, i wpisz
+`http://127.0.0.1:3001/mcp`. Nadaj serwerowi nazwę i wybierz **Global** >
+**Copilot Global**, oraz zapoznaj się z ewentualnymi monitami dotyczącymi zaufania.
 
-- Dodaj wpis serwera do `mcp.json` w ten sposób:
+Poproś Copilota o użycie narzędzia serwera `get-faq` i sprawdź wynik działania narzędzia.
+Host obsługujący MCP Apps może renderować powiązany interfejs, tak jak w tym
+wcześniejszym przykładzie z VS Code:
 
-    ```json
-    {
-        "servers": {
-            "my-mcp-server-7178eca7": {
-                "url": "http://localhost:3001/mcp",
-                "type": "http"
-            }
-        },
-        "inputs": []
-    }
+![Interfejs FAQ pokazujący odpowiedź dotyczącą gwarancji i pole zapytania.](../../../../../../translated_images/pl/vscode-ui.f2771dcfce25ca0f.webp)
+
+## Opcja 2: Przetestuj aplikację za pomocą hosta
+
+Ta lekcja zawiera kopię podstawowego hosta z
+<https://github.com/modelcontextprotocol/ext-apps> w repozytorium
+[*ext-apps/examples/basic-host*](../../ext-apps/examples/basic-host/README.md).
+Jest on instalowany i budowany samodzielnie, więc nie musisz klonować repozytorium
+repozytorium nadrzędnego. Zawiera ono więcej hostów, jeśli chcesz wypróbować inne.
+
+Pozostaw uruchomiony backend z poprzedniego kroku, a następnie otwórz osobny terminal:
+
+1. Przejdź do folderu *03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host*.
+
+1. Zainstaluj zależności:
+
+    ```sh
+    npm ci
     ```
 
-1. Kliknij przycisk "start" w *mcp.json*
-1. Upewnij się, że okno czatu jest otwarte i wpisz `get-faq`, powinieneś zobaczyć wynik jak poniżej:
-
-    ![Visual Studio Code MCP Apps](../../../../../../translated_images/pl/vscode-ui.f2771dcfce25ca0f.webp)
-
-## Opcja -2- Przetestuj aplikację z hostem
-
-Repozytorium <https://github.com/modelcontextprotocol/ext-apps> zawiera kilka różnych hostów, których możesz użyć do przetestowania swoich aplikacji MVP.
-
-Przedstawimy tu dwie różne opcje:
-
-### Lokalna maszyna
-
-- Przejdź do *ext-apps* po sklonowaniu repozytorium.
-
-- Zainstaluj zależności
-
-   ```sh
-   npm install
-   ```
-
-- W osobnym oknie terminala przejdź do *ext-apps/examples/basic-host*
-
-    > jeśli używasz Codespace, musisz przejść do pliku serve.ts i linijki 27 i zamienić http://localhost:3001/mcp na adres URL Codespace dla backendu, na przykład https://psychic-xylophone-657rpjgvxpc5g64-3001.app.github.dev/mcp
-
-- Uruchom hosta:
+1. Zbuduj i uruchom hosta:
 
     ```sh
     npm start
     ```
 
-    To powinno połączyć hosta z backendem i powinieneś zobaczyć działającą aplikację jak poniżej:
+    Host jest dostępny pod adresem `http://localhost:8080` (a jego piaskownica na porcie
+    8081). Otwórz go w przeglądarce; połączy się z backendem pod adresem
+    `http://127.0.0.1:3001/mcp`. Host wyświetla selektor serwera i narzędzia:
 
-    ![App running](../../../../../../translated_images/pl/mcp-app.50dd20a779bea32f.webp)
+    ![Basic host with get-time selected and a Call Tool button.](../../../../../../translated_images/pl/mcp-app.50dd20a779bea32f.webp)
 
-### Codespace
-
-Wymaga to trochę dodatkowej pracy, aby środowisko Codespace działało poprawnie. Aby użyć hosta przez Codespace:
-
-- Sprawdź katalog *ext-apps* i przejdź do *examples/basic-host*.
-- Uruchom `npm install`, aby zainstalować zależności.
-- Uruchom `npm start`, aby uruchomić hosta.
+Dołączony host jest przypięty do `2026-07-28` i nie ponawia próby przy użyciu starszego transportu SSE
+Używaj Node.js 26.14.0 LTS oraz hosta MCP Apps obsługującego tę
+wersję protokołu.
 
 ## Przetestuj aplikację
 
 Wypróbuj aplikację w następujący sposób:
 
-- Wybierz przycisk "Call Tool" i powinieneś zobaczyć wyniki jak poniżej:
+- Wybierz **Call Tool** przycisk z zaznaczonym `get-time` . Zwrócony
+  znacznik czasu jest różny:
 
-    ![Tool result](../../../../../../translated_images/pl/tool-result.cfec4814ce8e0146.webp)
+    ![Wynik narzędzia wyświetlający znacznik czasu i wskaźnik ładowania interfejsu.](../../../../../../translated_images/pl/tool-result.cfec4814ce8e0146.webp)
 
-Świetnie, wszystko działa.
+Sprawdź wynik narzędzia i wyrenderowany interfejs, zanim przejdziesz dalej.
+
+## Rozwiązywanie problemów
+
+Jeśli host nie może się połączyć, sprawdź, czy backend nadal działa pod adresem
+`http://127.0.0.1:3001/mcp`. Jeśli interfejs się nie pojawia, upewnij się, że
+Twój host obsługuje MCP Apps, i sprawdź wynik narzędzia.
+
+## Sprawdź swoją wiedzę
+
+Czy przykład lokalnej aplikacji zapewnia uwierzytelnianie produkcyjne? Nie. Aplikacja nasłuchuje na
+interfejsie loopback i wymaga dodatkowych zabezpieczeń przed zdalnym wdrożeniem.
+
+## Podsumowanie
+
+Host MCP Apps może renderować zasób interfejsu użytkownika powiązany z narzędziem.
+
+## Co dalej
+
+Zapoznaj się z [podstawowym hostem](../../ext-apps/examples/basic-host/README.md) aby dowiedzieć się,
+jak renderuje interfejsy aplikacji.
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
 **Zastrzeżenie**:
-Niniejszy dokument został przetłumaczony za pomocą usługi tłumaczenia AI [Co-op Translator](https://github.com/Azure/co-op-translator). Chociaż dokładamy starań, aby tłumaczenie było jak najbardziej precyzyjne, prosimy pamiętać, że automatyczne tłumaczenia mogą zawierać błędy lub nieścisłości. Oryginalny dokument w jego języku źródłowym należy traktować jako źródło wiążące. W przypadku informacji krytycznych zalecane jest skorzystanie z profesjonalnego tłumaczenia wykonanego przez człowieka. Nie ponosimy odpowiedzialności za jakiekolwiek nieporozumienia lub błędne interpretacje wynikające z korzystania z tego tłumaczenia.
+Niniejszy dokument został przetłumaczony za pomocą usługi tłumaczenia AI [Co-op Translator](https://github.com/Azure/co-op-translator). Choć dążymy do dokładności, prosimy pamiętać, że automatyczne tłumaczenia mogą zawierać błędy lub niedokładności. Oryginalny dokument w jego języku źródłowym należy uznawać za autorytatywne źródło. W przypadku informacji krytycznych zalecane jest skorzystanie z profesjonalnego tłumaczenia wykonanego przez człowieka. Nie ponosimy odpowiedzialności za jakiekolwiek nieporozumienia lub błędne interpretacje wynikające z użycia tego tłumaczenia.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

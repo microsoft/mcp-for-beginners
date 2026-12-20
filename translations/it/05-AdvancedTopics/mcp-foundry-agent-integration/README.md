@@ -1,382 +1,147 @@
-# Integrazione del Model Context Protocol (MCP) con Microsoft Foundry
+# Connettere gli agenti di Microsoft Foundry all'MCP attuale
 
-Questa guida dimostra come integrare i server Model Context Protocol (MCP) con gli agenti Microsoft Foundry, consentendo potenti orchestrazioni di strumenti e capacità di intelligenza artificiale enterprise.
+Questa lezione usa [la specifica MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Usa Python **3.13.17**, `mcp` **2.3.0**, `azure-ai-projects` **2.10.0**,
+`azure-identity` **1.27.0**, e `openai` **3.44.0**, fissato in
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-## Introduzione
+**Fase 5 · Avanzato · Durata stimata: 60–120 minuti**, esclusi configurazione, download
+e provisioning cloud. Completa [il Modulo 09](../../09-CaseStudy/README.md)
+e la [lezione Entra della Fase 3](../mcp-security-entra/README.md). I
+test offline non richiedono un progetto Foundry; il bridge live sì.
+Il controllo degli accessi basato sui ruoli (RBAC) concede autorizzazioni tramite ruoli assegnati.
 
-Model Context Protocol (MCP) è uno standard aperto che consente alle applicazioni AI di connettersi in modo sicuro a fonti di dati e strumenti esterni. Quando integrato con Microsoft Foundry, MCP permette agli agenti di accedere e interagire con vari servizi esterni, API e fonti di dati in modo standardizzato.
+## Obiettivi di apprendimento
 
-Questa integrazione combina la flessibilità dell'ecosistema di strumenti MCP con il robusto framework per agenti di Microsoft Foundry, offrendo soluzioni AI di livello enterprise con ampie capacità di personalizzazione.
+- Individuare un server MCP reale e rendere disponibili i suoi strumenti a un agente Foundry.
+- Configurare un endpoint di progetto e una distribuzione di modelli esistente.
+- Instradare le chiamate di funzione dell'agente tramite un client MCP ufficiale con versione bloccata.
+- Richiedere l'approvazione, preservare i dati di origine e segnalare gli errori degli strumenti.
+- Eliminare le conversazioni e le versioni dell'agente create dall'applicazione.
 
-**Nota:** Se desideri utilizzare MCP nel Microsoft Foundry Agent Service, attualmente sono supportate soltanto le seguenti regioni: westus, westus2, uaenorth, southindia e switzerlandnorth
+## Perché usare un bridge lato host
 
-## Obiettivi di Apprendimento
+Questo esempio usa **gli strumenti di funzione Foundry e il client MCP ufficiale**
+per orchestrare gli strumenti, richiedere l'approvazione e gestire le risposte. Non
+presuppone che un connettore MCP nativo ospitato supporti la revisione di destinazione.
 
-Al termine di questa guida sarai in grado di:
+Il [bridge](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py) crea un `PromptAgentDefinition` con
+`FunctionTool` schemi individuati sul server MCP. L'host locale esegue
+le chiamate di funzione approvate usando `Client(..., mode="2026-07-28")`, quindi invia
+`function_call_output` gli elementi tramite l'API Foundry Responses. La
+lista consentita contiene solo lo strumento `route_query` di sola lettura.
 
-- Comprendere il Model Context Protocol e i suoi vantaggi
-- Configurare i server MCP per l'uso con gli agenti Microsoft Foundry
-- Creare e configurare agenti con integrazione degli strumenti MCP
-- Implementare esempi pratici utilizzando server MCP reali
-- Gestire risposte degli strumenti e citazioni nelle conversazioni degli agenti
+Microsoft Foundry è il nome del prodotto; il pacchetto Python rimane
+`azure-ai-projects`. `agents.create_version` L'SDK installato usa
+`get_openai_client()`, non threads/e runs dell'API Persistent Agents precedente.
+Ogni richiesta Responses include un `AgentReference` bloccato sulla
+versione creata. Il bridge non usa l'endpoint agente disponibile solo in anteprima né passa silenziosamente alla versione più recente creata da un altro processo.
+Il bridge non usa l'endpoint agente disponibile solo in anteprima né passa silenziosamente alla versione più recente creata da un altro processo.
 
-## Prerequisiti
+## Bridge, Toolkit e Toolbox a confronto
 
-Prima di iniziare, assicurati di avere:
+Il bridge di questa lezione è uno schema didattico, non un prodotto Microsoft: il codice host
+offre gli strumenti MCP a un agente Foundry come strumenti di funzione e approva ogni
+chiamata. [Foundry Toolbox](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview)
+è diverso: un endpoint MCP gestito in un progetto Foundry. Uno strumento Toolbox
+contrassegnato come `require_approval=always` non blocca `tools/call`, quindi il codice dell'agente
+deve comunque chiedere prima all'utente, come fa questo bridge. La compatibilità di Toolbox con
+MCP 2026-07-28 **non è stata verificata**
+([#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334)).
+[Foundry Toolkit](../../00-Introduction/glossary.md#foundry-toolkit) è l'estensione
+per VS Code. Confronta tutti e tre in
+[Toolkit, Toolbox e bridge a confronto](../../03-GettingStarted/07-aitk/README.md#toolkit-vs-toolbox-vs-bridge).
 
-- Un abbonamento Azure con accesso a Microsoft Foundry
-- Python 3.10+ o .NET 8.0+
-- Azure CLI installata e configurata
-- Permessi appropriati per creare risorse AI
+## Eseguire il bridge
 
-## Cos’è il Model Context Protocol (MCP)?
+La creazione di un agente e l'invocazione di un modello possono comportare costi; usa un
+progetto autorizzato con un budget.
 
-Model Context Protocol è un modo standardizzato per le applicazioni AI di connettersi a fonti di dati e strumenti esterni. I principali vantaggi includono:
+Da `05-AdvancedTopics`, installa i requisiti fissati, accedi con
+`az login`e usa l'endpoint mostrato dal **tuo** progetto Foundry:
 
-- **Integrazione Standardizzata**: Interfaccia coerente tra diversi strumenti e servizi
-- **Sicurezza**: Meccanismi sicuri di autenticazione e autorizzazione
-- **Flessibilità**: Supporto per varie fonti di dati, API e strumenti personalizzati
-- **Estendibilità**: Facilità di aggiungere nuove funzionalità e integrazioni
-
-## Configurazione di MCP con Microsoft Foundry
-
-### Configurazione dell'Ambiente
-
-Scegli il tuo ambiente di sviluppo preferito:
-
-- [Implementazione Python](#implementazione-python)
-- [Implementazione .NET](#codeblock5)
-
----
-
-## Implementazione Python
-
-***Nota*** Puoi eseguire questo [notebook](./mcp_support_python.ipynb)
-
-### 1. Installa i Pacchetti Richiesti
-
-```bash
-pip install azure-ai-projects -U
-pip install azure-ai-agents==1.1.0b4 -U
-pip install azure-identity -U
-pip install mcp==1.11.0 -U
+```powershell
+$env:FOUNDRY_PROJECT_ENDPOINT = "https://YOUR-RESOURCE.services.ai.azure.com/api/projects/YOUR-PROJECT"
+$env:FOUNDRY_MODEL_DEPLOYMENT = "YOUR-DEPLOYMENT-NAME"
+python mcp-foundry-agent-integration\foundry_bridge.py
 ```
 
-### 2. Importa le Dipendenze
+Concedi alla tua identità le autorizzazioni richieste per il progetto e il modello. La disponibilità di modelli,
+strumenti e aree geografiche varia; verificala nel tuo progetto invece di
+basarti su un elenco fisso di aree geografiche o su un nome di modello hardcoded.
 
-```python
-import os, time
-from azure.ai.projects import AIProjectClient
-from azure.identity import DefaultAzureCredential
-from azure.ai.agents.models import McpTool, RequiredMcpToolCall, SubmitToolApprovalAction, ToolApproval
+Il bridge avvia [advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py) come sottoprocesso locale stdio.
+Per ogni strumento richiesto, esamina gli argomenti esatti
+e digita `yes` per approvare. Qualsiasi altro input nega l'operazione. L'agente
+non può ampliare la lista consentita. Il ciclo si interrompe dopo al massimo sei risposte.
+
+I risultati degli strumenti conservano un campo `source` per la provenienza. Un'etichetta di origine non è
+una citazione esterna; quando usi invece la ricerca web, conserva URL e date
+e verifica le affermazioni in modo indipendente. L'output degli strumenti non è un'istruzione attendibile.
+
+## Notebook
+
+Usa il [notebook Python](./mcp_support_python.ipynb) per eseguire lo stesso bridge.
+Il [notebook offline](./mcp_support_local.ipynb) esercita individuazione, strumenti,
+risorse, prompt e MRTR senza credenziali Azure.
+
+Il notebook locale insegna il confine tra connessione e orchestrazione degli strumenti
+prima di invocare Foundry.
+
+## Verificare i confini
+
+```powershell
+python -m pip install -r requirements-test.txt
+python -m pytest tests\test_providers.py -q
 ```
 
-### 3. Configura le Impostazioni MCP
-
-```python
-mcp_server_url = os.environ.get("MCP_SERVER_URL", "https://learn.microsoft.com/api/mcp")
-mcp_server_label = os.environ.get("MCP_SERVER_LABEL", "mslearn")
-```
-
-### 4. Inizializza il Client del Progetto
-
-```python
-project_client = AIProjectClient(
-    endpoint="https://your-project-endpoint.services.ai.azure.com/api/projects/your-project",
-    credential=DefaultAzureCredential(),
-)
-```
-
-### 5. Crea lo Strumento MCP
-
-```python
-mcp_tool = McpTool(
-    server_label=mcp_server_label,
-    server_url=mcp_server_url,
-    allowed_tools=[],  # Facoltativo: specificare gli strumenti consentiti
-)
-```
-
-### 6. Esempio Completo in Python
-
-```python
-with project_client:
-    agents_client = project_client.agents
-
-    # Crea un nuovo agente con gli strumenti MCP
-    agent = agents_client.create_agent(
-        model="Your AOAI Model Deployment",
-        name="my-mcp-agent",
-        instructions="You are a helpful agent that can use MCP tools to assist users. Use the available MCP tools to answer questions and perform tasks.",
-        tools=mcp_tool.definitions,
-    )
-    print(f"Created agent, ID: {agent.id}")
-    print(f"MCP Server: {mcp_tool.server_label} at {mcp_tool.server_url}")
-
-    # Crea un thread per la comunicazione
-    thread = agents_client.threads.create()
-    print(f"Created thread, ID: {thread.id}")
-
-    # Crea un messaggio per il thread
-    message = agents_client.messages.create(
-        thread_id=thread.id,
-        role="user",
-        content="What's difference between Azure OpenAI and OpenAI?",
-    )
-    print(f"Created message, ID: {message.id}")
-
-    # Gestisci le approvazioni degli strumenti ed esegui l'agente
-    mcp_tool.update_headers("SuperSecret", "123456")
-    run = agents_client.runs.create(thread_id=thread.id, agent_id=agent.id, tool_resources=mcp_tool.resources)
-    print(f"Created run, ID: {run.id}")
-
-    while run.status in ["queued", "in_progress", "requires_action"]:
-        time.sleep(1)
-        run = agents_client.runs.get(thread_id=thread.id, run_id=run.id)
-
-        if run.status == "requires_action" and isinstance(run.required_action, SubmitToolApprovalAction):
-            tool_calls = run.required_action.submit_tool_approval.tool_calls
-            if not tool_calls:
-                print("No tool calls provided - cancelling run")
-                agents_client.runs.cancel(thread_id=thread.id, run_id=run.id)
-                break
-
-            tool_approvals = []
-            for tool_call in tool_calls:
-                if isinstance(tool_call, RequiredMcpToolCall):
-                    try:
-                        print(f"Approving tool call: {tool_call}")
-                        tool_approvals.append(
-                            ToolApproval(
-                                tool_call_id=tool_call.id,
-                                approve=True,
-                                headers=mcp_tool.headers,
-                            )
-                        )
-                    except Exception as e:
-                        print(f"Error approving tool_call {tool_call.id}: {e}")
-
-            if tool_approvals:
-                agents_client.runs.submit_tool_outputs(
-                    thread_id=thread.id, run_id=run.id, tool_approvals=tool_approvals
-                )
-
-        print(f"Current run status: {run.status}")
-
-    print(f"Run completed with status: {run.status}")
-
-    # Mostra la conversazione
-    messages = agents_client.messages.list(thread_id=thread.id)
-    print("\nConversation:")
-    print("-" * 50)
-    for msg in messages:
-        if msg.text_messages:
-            last_text = msg.text_messages[-1]
-            print(f"{msg.role.upper()}: {last_text.text.value}")
-            print("-" * 50)
-```
-
----
-
-## Implementazione .NET
-
-***Nota*** Puoi eseguire questo [notebook](./mcp_support_dotnet.ipynb)
-
-### 1. Installa i Pacchetti Richiesti
-
-```csharp
-#r "nuget: Azure.AI.Agents.Persistent, 1.1.0-beta.4"
-#r "nuget: Azure.Identity, 1.14.2"
-```
-
-### 2. Importa le Dipendenze
-
-```csharp
-using Azure.AI.Agents.Persistent;
-using Azure.Identity;
-```
-
-### 3. Configura le Impostazioni
-
-```csharp
-var projectEndpoint = "https://your-project-endpoint.services.ai.azure.com/api/projects/your-project";
-var modelDeploymentName = "Your AOAI Model Deployment";
-var mcpServerUrl = "https://learn.microsoft.com/api/mcp";
-var mcpServerLabel = "mslearn";
-PersistentAgentsClient agentClient = new(projectEndpoint, new DefaultAzureCredential());
-```
-
-### 4. Crea la Definizione dello Strumento MCP
-
-```csharp
-MCPToolDefinition mcpTool = new(mcpServerLabel, mcpServerUrl);
-```
-
-### 5. Crea l'Agente con gli Strumenti MCP
-
-```csharp
-PersistentAgent agent = await agentClient.Administration.CreateAgentAsync(
-   model: modelDeploymentName,
-   name: "my-learn-agent",
-   instructions: "You are a helpful agent that can use MCP tools to assist users. Use the available MCP tools to answer questions and perform tasks.",
-   tools: [mcpTool]
-   );
-```
-
-### 6. Esempio Completo in .NET
-
-```csharp
-// Create thread and message
-PersistentAgentThread thread = await agentClient.Threads.CreateThreadAsync();
-
-PersistentThreadMessage message = await agentClient.Messages.CreateMessageAsync(
-    thread.Id,
-    MessageRole.User,
-    "What's difference between Azure OpenAI and OpenAI?");
-
-// Configure tool resources with headers
-MCPToolResource mcpToolResource = new(mcpServerLabel);
-mcpToolResource.UpdateHeader("SuperSecret", "123456");
-ToolResources toolResources = mcpToolResource.ToToolResources();
-
-// Create and handle run
-ThreadRun run = await agentClient.Runs.CreateRunAsync(thread, agent, toolResources);
-
-while (run.Status == RunStatus.Queued || run.Status == RunStatus.InProgress || run.Status == RunStatus.RequiresAction)
-{
-    await Task.Delay(TimeSpan.FromMilliseconds(1000));
-    run = await agentClient.Runs.GetRunAsync(thread.Id, run.Id);
-
-    if (run.Status == RunStatus.RequiresAction && run.RequiredAction is SubmitToolApprovalAction toolApprovalAction)
-    {
-        var toolApprovals = new List<ToolApproval>();
-        foreach (var toolCall in toolApprovalAction.SubmitToolApproval.ToolCalls)
-        {
-            if (toolCall is RequiredMcpToolCall mcpToolCall)
-            {
-                Console.WriteLine($"Approving MCP tool call: {mcpToolCall.Name}");
-                toolApprovals.Add(new ToolApproval(mcpToolCall.Id, approve: true)
-                {
-                    Headers = { ["SuperSecret"] = "123456" }
-                });
-            }
-        }
-
-        if (toolApprovals.Count > 0)
-        {
-            run = await agentClient.Runs.SubmitToolOutputsToRunAsync(thread.Id, run.Id, toolApprovals: toolApprovals);
-        }
-    }
-}
-
-// Display messages
-using Azure;
-
-AsyncPageable<PersistentThreadMessage> messages = agentClient.Messages.GetMessagesAsync(
-    threadId: thread.Id,
-    order: ListSortOrder.Ascending
-);
-
-await foreach (PersistentThreadMessage threadMessage in messages)
-{
-    Console.Write($"{threadMessage.CreatedAt:yyyy-MM-dd HH:mm:ss} - {threadMessage.Role,10}: ");
-    foreach (MessageContent contentItem in threadMessage.ContentItems)
-    {
-        if (contentItem is MessageTextContent textItem)
-        {
-            Console.Write(textItem.Text);
-        }
-        else if (contentItem is MessageImageFileContent imageFileItem)
-        {
-            Console.Write($"<image from ID: {imageFileItem.FileId}>");
-        }
-        Console.WriteLine();
-    }
-}
-```
-
----
-
-## Opzioni di Configurazione degli Strumenti MCP
-
-Quando configuri gli strumenti MCP per il tuo agente, puoi specificare diversi parametri importanti:
-
-### Configurazione Python
-
-```python
-mcp_tool = McpTool(
-    server_label="unique_server_name",      # Identificatore per il server MCP
-    server_url="https://api.example.com/mcp", # Endpoint del server MCP
-    allowed_tools=[],                       # Opzionale: specificare gli strumenti consentiti
-)
-```
-
-### Configurazione .NET
-
-```csharp
-MCPToolDefinition mcpTool = new(
-    "unique_server_name",                   // Server label
-    "https://api.example.com/mcp"          // MCP server URL
-);
-```
-
-## Autenticazione e Header
-
-Entrambe le implementazioni supportano header personalizzati per l'autenticazione:
-
-### Python
-```python
-mcp_tool.update_headers("SuperSecret", "123456")
-```
-
-### .NET
-```csharp
-MCPToolResource mcpToolResource = new(mcpServerLabel);
-mcpToolResource.UpdateHeader("SuperSecret", "123456");
-```
-
-## Risoluzione di Problemi Comuni
-
-### 1. Problemi di Connessione
-- Verifica che l’URL del server MCP sia accessibile
-- Controlla le credenziali di autenticazione
-- Assicurati della connettività di rete
-
-### 2. Errori nelle Chiamate agli Strumenti
-- Controlla gli argomenti e il formato degli strumenti
-- Verifica i requisiti specifici del server
-- Implementa una corretta gestione degli errori
-
-### 3. Problemi di Prestazioni
-- Ottimizza la frequenza delle chiamate agli strumenti
-- Implementa caching quando opportuno
-- Monitora i tempi di risposta del server
-
-## Passi Successivi
-
-Per migliorare ulteriormente la tua integrazione MCP:
-
-1. **Esplora Server MCP Personalizzati**: Costruisci i tuoi server MCP per fonti di dati proprietarie
-2. **Implementa Sicurezza Avanzata**: Aggiungi OAuth2 o meccanismi di autenticazione personalizzati
-3. **Monitoraggio e Analytics**: Implementa logging e monitoraggio per l’uso degli strumenti
-4. **Scala la Soluzione**: Considera il bilanciamento del carico e architetture di server MCP distribuiti
-
-## Risorse Aggiuntive
-
-- [Documentazione Microsoft Foundry](https://learn.microsoft.com/azure/ai-foundry/)
-- [Esempi Model Context Protocol](https://learn.microsoft.com/azure/ai-foundry/agents/how-to/tools/model-context-protocol-samples)
-- [Panoramica Agenti Microsoft Foundry](https://learn.microsoft.com/azure/ai-foundry/agents/)
-- [Specifiche MCP](https://spec.modelcontextprotocol.io/)
-
-## Supporto
-
-Per supporto aggiuntivo e domande:
-- Consulta la [documentazione Microsoft Foundry](https://learn.microsoft.com/azure/ai-foundry/)
-- Controlla le [risorse comunitarie MCP](https://modelcontextprotocol.io/)
-
-## Cosa c’è dopo
-
-- [5.14 MCP Context Engineering](../mcp-contextengineering/README.md)
+I test istanziano i tipi di modello dell'SDK Foundry attuale, simulano il client cloud
+e si connettono a un client MCP moderno reale con il server della lezione. Verificano
+approvazione e rifiuto, invio dei risultati, rifiuto degli strumenti sconosciuti e pulizia.
+Il programma elimina solo la conversazione e la versione dell'agente che ha creato.
+Gli errori restano visibili, compresi quelli di pulizia.
+
+I test offline non verificano la creazione live di agenti Foundry, l'invocazione di modelli,
+la fatturazione o l'autorizzazione Entra; queste richiedono risorse e
+credenziali configurate. Inoltre, i test non dimostrano la compatibilità degli adattatori MCP nativi ospitati.
+Non sostituire il bridge
+con uno strumento MCP ospitato finché non ne verifichi l'individuazione, la negoziazione delle versioni,
+l'instradamento HTTP, [le richieste con più round trip](../mcp-protocol-features/README.md#mrtr)
+(MRTR), e il comportamento di autorizzazione. Un MRTR consente a un server di richiedere input
+prima che il client riprovi un'operazione con la risposta.
+
+## Sicurezza della distribuzione
+
+Per stdio, recupera le credenziali del provider dall'ambiente o da un'identità gestita.
+Non inviare mai il token Foundry come token MCP. Una risorsa MCP remota
+richiede credenziali associate al proprio audience, metadati delle risorse protette e
+controlli di autorizzazione; vedi [Entra ID](../mcp-security-entra/README.md).
+Non usare intestazioni Authorization personalizzate senza restrizioni o approvazioni automatiche come
+scorciatoia.
+
+## Esercizio
+
+Sostituisci lo strumento fixture nella lista consentita con uno degli strumenti di ricerca
+[verificati](../web-search-mcp/README.md). Mantieni lo schema e gli URL di origine
+, richiedi l'approvazione e aggiungi test per le chiamate rifiutate e gli errori di limitazione della frequenza.
+Esegui l'esercizio cloud solo con un progetto autorizzato e un budget.
+
+## Verifica e riepilogo
+
+La richiesta di uno strumento da parte di un modello avvia automaticamente lo strumento? No. Il bridge controlla
+la lista consentita e chiede all'utente di approvare gli argomenti esatti. Invia un
+risultato separato a Foundry ed elimina le risorse che ha creato.
+
+## Riferimenti
+
+- [Chiamate di funzione Foundry](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/function-calling)
+- [Agenti Foundry basati su prompt](https://learn.microsoft.com/azure/foundry/agents/concepts/prompt-agents)
+- [Python SDK v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+
+## Prossimi passi
+
+**Precedente:** [ricerca web in tempo reale](../mcp-realtimesearch/README.md) ·
+**Successivo:** [progettazione del contesto](../mcp-contextengineering/README.md).
 
 ---
 

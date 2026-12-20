@@ -1,49 +1,66 @@
-# Bağlam Mühendisliği: MCP Ekosisteminde Yeni Bir Kavram
+# MCP ekosisteminde bağlam mühendisliği
+
+Bu ders şu sürümü hedefler: [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Çalıştırılabilir bağlam örnekleri Python kullanır **3.13.17** ve resmi
+`mcp` SDK **2.3.0**, şu dosyada sabitlenmiştir: [requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
+
+**Aşama 5 · İleri Düzey · Tahmini süre: 60–120 dakika**, kurulum, indirmeler
+ve bulut provizyonu hariç. Önce şunları tamamlayın: [Modül 09](../../09-CaseStudy/README.md)
+ve [açık bağlam dersini](../mcp-root-contexts/README.md).
+Tokenlaştırma, metni modelin işlediği birimlere böler; belirteçler her zaman
+kelimelerle bire bir örtüşmez.
+
+MCP, bir konuşmayı örtük olarak kalıcı hâle getirmez veya bir protokol oturumu başlatmaz.
+Seçili bağlamı araç bağımsız değişkenlerinde veya kaynak URI'lerinde iletin; uygulama durumunu çağrılar arasında taşımak için
+yetkilendirilmiş, sunucu tarafından oluşturulan tanıtıcıları kullanın.
+[Açık bağlam dersi](../mcp-root-contexts/README.md) kullanımdan kaldırılan Roots'a alternatifleri gösterir
+Operasyonel günlükleri stderr'e veya
+kullanımdan kaldırılan bir protokol Logging özelliği yerine OpenTelemetry'ye gönderin.
 
 ## Genel Bakış
 
-Bağlam mühendisliği, yapay zeka alanında, müşteriler ile yapay zeka servisleri arasındaki etkileşimlerde bilginin nasıl yapılandırıldığını, iletildiğini ve sürdürüldüğünü inceleyen yeni bir kavramdır. Model Bağlam Protokolü (MCP) ekosistemi geliştikçe, bağlamın etkin yönetimini anlamak giderek daha önemli hale gelir. Bu modülde, bağlam mühendisliği kavramı tanıtılmakta ve MCP uygulamalarındaki potansiyel kullanımları araştırılmaktadır.
+Bağlam mühendisliği, istemciler ile yapay zekâ hizmetleri arasındaki etkileşimlerde bilgilerin nasıl yapılandırıldığını, sunulduğunu ve sürdürüldüğünü inceleyen, yapay zekâ alanında gelişmekte olan bir kavramdır. Model Context Protocol (MCP) ekosistemi geliştikçe, bağlamı etkili biçimde yönetmenin önemini anlamak giderek daha önemli hâle geliyor. Bu modül, bağlam mühendisliği kavramını tanıtıyor ve MCP uygulamalarındaki potansiyel kullanım alanlarını inceliyor.
 
 ## Öğrenme Hedefleri
 
 Bu modülün sonunda şunları yapabileceksiniz:
 
-- Bağlam mühendisliğinin ortaya çıkan kavramını ve MCP uygulamalarındaki potansiyel rolünü anlamak
-- MCP protokol tasarımının ele aldığı bağlam yönetimindeki temel zorlukları belirlemek
-- Daha iyi bağlam yönetimi yoluyla model performansını artırma tekniklerini keşfetmek
-- Bağlam etkinliğini ölçme ve değerlendirme yaklaşımlarını düşünmek
-- Bu yeni kavramları MCP çerçevesi aracılığıyla yapay zeka deneyimlerini iyileştirmek için uygulamak
+- Bağlam mühendisliğinin gelişmekte olan kavramını ve MCP uygulamalarındaki potansiyel rolünü anlamak
+- MCP protokol tasarımının ele aldığı bağlam yönetimiyle ilgili temel zorlukları belirlemek
+- Bağlamı daha iyi işleyerek model performansını artırma tekniklerini incelemek
+- Bağlam etkinliğini ölçme ve değerlendirme yaklaşımlarını göz önünde bulundurmak
+- MCP çerçevesiyle yapay zekâ deneyimlerini iyileştirmek için bu gelişmekte olan kavramları uygulamak
 
 ## Bağlam Mühendisliğine Giriş
 
-Bağlam mühendisliği, kullanıcılar, uygulamalar ve yapay zeka modelleri arasındaki bilgi akışının kasıtlı olarak tasarımı ve yönetimine odaklanan yeni bir kavramdır. İleri düzey alanlar olan prompt mühendisliği gibi yerleşik alanlardan farklı olarak, bağlam mühendisliği henüz uygulayıcılar tarafından yapay zeka modellerine doğru zamanda doğru bilgi sağlama konusundaki benzersiz zorlukları çözmek üzere tanımlanıyor.
+Bağlam mühendisliği; kullanıcılar, uygulamalar ve yapay zekâ modelleri arasındaki bilgi akışının bilinçli biçimde tasarlanmasına ve yönetilmesine odaklanan, gelişmekte olan bir kavramdır. İstem mühendisliği gibi yerleşik alanlardan farklı olarak bağlam mühendisliği, uygulayıcıların yapay zekâ modellerine doğru bilgiyi doğru zamanda sunmanın kendine özgü zorluklarını çözmeye çalışmasıyla hâlâ tanımlanmaktadır.
 
-Büyük dil modelleri (LLM) geliştikçe, bağlamın önemi giderek belirginleşmiştir. Sağladığımız bağlamın kalitesi, alakasına ve yapısına göre model çıktıları doğrudan etkilenir. Bağlam mühendisliği bu ilişkiyi inceler ve etkili bağlam yönetimi için prensipler geliştirmeyi amaçlar.
+Büyük dil modelleri (LLM'ler) geliştikçe bağlamın önemi giderek daha belirgin hâle geldi. Sağladığımız bağlamın niteliği, ilgililiği ve yapısı model çıktıları üzerinde doğrudan etkilidir. Bağlam mühendisliği bu ilişkiyi inceler ve etkili bağlam yönetimi ilkeleri geliştirmeyi amaçlar.
 
-> "2025 yılında, mevcut modeller son derece zeki olacak. Ancak en akıllı insan bile, kendisinden isteneni bağlam olmadan etkili gerçekleştiremeyecek... 'Bağlam mühendisliği' prompt mühendisliğinin bir sonraki aşamasıdır. Bu, dinamik bir sistemde bunu otomatik olarak yapma işi." — Walden Yan, Cognition AI
+> "2025'te piyasadaki modeller son derece zeki. Ancak en zeki insan bile, kendisinden ne yapmasının istendiğine dair bağlam olmadan işini etkili biçimde yapamaz... 'Bağlam mühendisliği', istem mühendisliğinin bir sonraki aşamasıdır. Dinamik bir sistemde bunu otomatik olarak yapmakla ilgilidir." — Walden Yan, Cognition AI
 
-Bağlam mühendisliği şöyle alanları kapsayabilir:
+Bağlam mühendisliği şu alanları kapsayabilir:
 
-1. **Bağlam Seçimi**: Belirli bir görev için hangi bilginin alaka düzeyinde olduğunu belirlemek  
-2. **Bağlam Yapılandırması**: Bilgiyi modelin anlayışını maksimize edecek şekilde düzenlemek  
-3. **Bağlam İletimi**: Bilginin modellere ne zaman ve nasıl gönderileceğini optimize etmek  
-4. **Bağlam Bakımı**: Zamana bağlı olarak bağlamın durumunu ve evrimini yönetmek  
-5. **Bağlam Değerlendirmesi**: Bağlamın etkinliğini ölçmek ve geliştirmek  
+1. **Bağlam Seçimi**: Belirli bir görev için hangi bilgilerin ilgili olduğunu belirleme
+2. **Bağlamı Yapılandırma**: Modelin kavrayışını en üst düzeye çıkarmak için bilgileri düzenleme
+3. **Bağlamı Sunma**: Bilgilerin modellere nasıl ve ne zaman gönderileceğini iyileştirme
+4. **Bağlamı Sürdürme**: Bağlamın zaman içindeki durumunu ve gelişimini yönetme
+5. **Bağlamı Değerlendirme**: Bağlamın etkililiğini ölçme ve iyileştirme
 
-Bu odak alanları, uygulamaların LLM'lere bağlam sağlaması için standartlaştırılmış bir yol sunan MCP ekosistemi için özellikle önemlidir.
+Bu odak alanları, uygulamaların LLM'lere bağlam sunması için standart bir yol sağlayan MCP ekosistemi açısından özellikle önemlidir.
 
 
-## Bağlam Yolculuğu Perspektifi
+## Bağlam Yolculuğu Bakış Açısı
 
-Bağlam mühendisliğini görselleştirmenin bir yolu, bilgilerin MCP sistemi içinde aldığı yolculuğu takip etmektir:
+Bağlam mühendisliğini görselleştirmenin bir yolu, bilgilerin bir MCP sistemi boyunca izlediği yolculuğu takip etmektir:
 
 ```mermaid
 graph LR
-    A[Kullanıcı Girdisi] --> B[Bağlam Montajı]
-    B --> C[Model İşleme]
-    C --> D[Cevap Üretimi]
-    D --> E[Durum Yönetimi]
-    E -->|Sonraki Etkileşim| A
+    A[User Input] --> B[Context Assembly]
+    B --> C[Model Processing]
+    C --> D[Response Generation]
+    D --> E[State Management]
+    E -->|Next Interaction| A
     
     style A fill:#A8D5BA,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
     style B fill:#7FB3D5,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -52,34 +69,37 @@ graph LR
     style E fill:#F9E79F,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-### Bağlam Yolculuğundaki Temel Aşamalar:
+### Bağlam Yolculuğunun Temel Aşamaları:
 
-1. **Kullanıcı Girişi**: Kullanıcıdan gelen ham bilgi (metin, resimler, belgeler)  
-2. **Bağlam Birleştirme**: Kullanıcı girdisinin sistem bağlamı, sohbet geçmişi ve diğer alınan bilgilerle birleştirilmesi  
-3. **Model İşleme**: Yapay zeka modelinin birleştirilmiş bağlamı işlemesi  
-4. **Yanıt Üretimi**: Modelin verilen bağlama göre çıktı üretmesi  
-5. **Durum Yönetimi**: Sistem etkileşim temelinde kendi iç durumunu güncellemesi  
+1. **Kullanıcı Girdisi**: Kullanıcıdan gelen ham bilgi (metin, görseller, belgeler)
+2. **Bağlamı Birleştirme**: Kullanıcı girdisini sistem bağlamı, konuşma geçmişi ve erişilen diğer bilgilerle birleştirme
+3. **Modelin İşlemesi**: Yapay zekâ modeli, birleştirilmiş bağlamı işler
+4. **Yanıt Oluşturma**: Model, sağlanan bağlama dayanarak çıktılar üretir
+5. **Durum Yönetimi**: Sistem, etkileşime dayanarak dahili durumunu günceller
 
-Bu perspektif, yapay zeka sistemlerinde bağlamın dinamik doğasını vurgular ve her aşamada bilgiyi nasıl en iyi yönetebileceğimiz konusunda önemli sorular ortaya koyar.
+Bu bakış açısı, yapay zekâ sistemlerinde bağlamın dinamik doğasını vurgular ve her aşamada bilgilerin en iyi şekilde nasıl yönetileceğine ilişkin önemli sorular ortaya çıkarır.
 
-## Bağlam Mühendisliğinde Ortaya Çıkan Prensipler
+## Bağlam Mühendisliğinde Gelişmekte Olan İlkeler
 
-Bağlam mühendisliği alanı şekillenirken, uygulayıcılardan çıkmaya başlayan bazı erken prensipler vardır. Bu prensipler, MCP uygulamalarındaki seçimlere ışık tutabilir:
+Bağlam mühendisliği alanı şekillenirken, uygulayıcıların çalışmalarından bazı ilkeler ortaya çıkmaya başlıyor. Bu ilkeler, MCP uygulamalarına ilişkin seçimlere yön vermeye yardımcı olabilir:
 
-### Prensip 1: Bağlamı Tam Paylaşın
+### İlke 1: İlgili ve yetkilendirilmiş bağlamı paylaşın
 
-Bağlam, sistemin tüm bileşenleri arasında parçalanmak yerine eksiksiz paylaşılmalıdır. Bağlam dağıtıldığında, sistemin bir bölümünde alınan kararlar başka yerlerde alınanlarla çelişebilir.
+Bir karar vermeye yetkili bileşenler arasında, karar için gereken kanıtları tutarlı biçimde bulundurun
+Bu kararı vermeye yetkili bileşenler arasında. Parçalanmayı önlemek için tüm geçmişi, kimlik bilgilerini
+veya özel belgeleri paylaşmayın. İlgili kanıtları seçin,
+kaynağını koruyun ve her alıcının izinlerini uygulayın.
 
 ```mermaid
 graph TD
-    subgraph "Parçalanmış Bağlam Yaklaşımı"
-    A1[Temsilci 1] --- C1[Bağlam 1]
-    A2[Temsilci 2] --- C2[Bağlam 2]
-    A3[Temsilci 3] --- C3[Bağlam 3]
+    subgraph "Fragmented Context Approach"
+    A1[Agent 1] --- C1[Context 1]
+    A2[Agent 2] --- C2[Context 2]
+    A3[Agent 3] --- C3[Context 3]
     end
     
-    subgraph "Birleşik Bağlam Yaklaşımı"
-    B1[Temsilci] --- D1[Paylaşılan Tam Bağlam]
+    subgraph "Unified Context Approach"
+    B1[Agent] --- D1[Authorized shared evidence]
     end
     
     style A1 fill:#AED6F1,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -92,82 +112,86 @@ graph TD
     style D1 fill:#D7BDE2,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-MCP uygulamalarında bu, bağlamın tüm boru hattı boyunca kesintisiz akış sağlanacak şekilde sistemlerin tasarlanmasını önerir.
+MCP uygulamalarında, açık kanıt paketlerini yetkilendirilmiş
+sınırlar arasında iletin. Tutarlılık, en az ayrıcalık ilkesini geçersiz kılmaz.
 
-### Prensip 2: Eylemlerin Örtük Kararları Taşıdığını Kabul Edin
+### İlke 2: Eylemlerin Örtük Kararlar Taşıdığını Kabul Edin
 
-Modelin her eylemi, bağlamı nasıl yorumlayacağına dair örtük kararları taşır. Birden fazla bileşen farklı bağlamlarda hareket ettiğinde, bu örtük kararlar çelişebilir ve tutarsız sonuçlara yol açabilir.
+Bir modelin gerçekleştirdiği her eylem, bağlamın nasıl yorumlanacağına ilişkin örtük kararlar içerir. Birden çok bileşen farklı bağlamlar üzerinde işlem yaptığında, bu örtük kararlar çelişerek tutarsız sonuçlara yol açabilir.
 
-Bu prensibin MCP uygulamaları açısından önemli sonuçları vardır:
-- Parçalanmış bağlam ile paralel yürütme yerine karmaşık görevlerde ardışık işleme tercih edilir  
-- Tüm karar noktalarının aynı bağlamsal bilgiye erişimi olmalıdır  
-- Sonraki adımlar önceki kararların tam bağlamını görebilmelidir  
+Bu ilkenin MCP uygulamaları açısından önemli sonuçları vardır:
+- Karmaşık görevleri, parçalanmış bağlamla paralel yürütmek yerine doğrusal olarak işlemeyi tercih edin
+- Her karar noktasına, okuma yetkisine sahip olduğu ilgili bilgileri sağlayın
+- Gizli bilgileri iletmeden önceki kararları ve kaynak tanımlayıcılarını koruyun
 
-### Prensip 3: Bağlam Derinliği ile Pencere Sınırlamalarını Dengede Tutun
+### İlke 3: Bağlam Derinliği ile Pencere Sınırlamalarını Dengeleyin
 
-Sohbetler ve süreçler uzadıkça, bağlam pencereleri aşılır. Etkili bağlam mühendisliği, kapsamlı bağlam ile teknik sınırlamalar arasındaki bu gerilimi yönetme yaklaşımlarını araştırır.
+Konuşmalar ve süreçler uzadıkça bağlam pencereleri sonunda dolar. Etkili bağlam mühendisliği, kapsamlı bağlam ile teknik sınırlamalar arasındaki bu gerilimi yönetme yaklaşımlarını araştırır.
 
-Keşfedilen potansiyel yaklaşımlar arasında:
-- Ana bilgiyi muhafaza eden, ancak token kullanımını azaltan bağlam sıkıştırma  
-- Güncel ihtiyaçlara göre ilişkili bağlamın kademeli yüklenmesi  
-- Önceki etkileşimlerin özetlenip önemli kararlar ve gerçeklerin korunması  
+Araştırılmakta olan olası yaklaşımlar şunlardır:
+- Belirteç kullanımını azaltırken temel bilgileri koruyan bağlam sıkıştırma
+- Mevcut ihtiyaçlarla ilgisine göre bağlamı aşamalı olarak yükleme
+- Temel kararları ve olguları koruyarak önceki etkileşimleri özetleme
 
 ## Bağlam Zorlukları ve MCP Protokol Tasarımı
 
-Model Bağlam Protokolü (MCP), bağlam yönetiminin eşsiz zorluklarını dikkate alarak tasarlandı. Bu zorlukları anlamak, MCP protokol tasarımının temel unsurlarını açıklamaya yardımcı olur:
+Model Context Protocol (MCP) bağlam yönetiminin kendine özgü zorluklarını göz önünde bulundurarak tasarlanmıştır. Bu zorlukları anlamak, MCP protokol tasarımının temel yönlerini açıklamaya yardımcı olur:
 
 
-### Zorluk 1: Bağlam Penceresi Sınırlamaları  
-Çoğu yapay zeka modelinin sabit bağlam pencere boyutları vardır ve aynı anda işlem yapabileceği bilgi miktarını sınırlar.
+### Zorluk 1: Bağlam Penceresi Sınırlamaları
+Çoğu yapay zekâ modelinin bağlam penceresi boyutu sabittir; bu da aynı anda işleyebilecekleri bilgi miktarını sınırlar.
 
-**MCP Tasarım Yanıtı:**  
-- Verimli referans verilebilen yapılandırılmış, kaynak tabanlı bağlam desteklenir  
-- Kaynaklar sayfalandırılabilir ve aşamalı yüklenebilir  
+**MCP Tasarımının Yanıtı:** 
+- Protokol, verimli biçimde başvurulabilen yapılandırılmış, kaynak tabanlı bağlamı destekler
+- Kaynaklar sayfalanabilir ve aşamalı olarak yüklenebilir
 
-### Zorluk 2: Alaka Düzeyinin Belirlenmesi  
-Bağlama hangi bilginin dahil edileceğinin belirlenmesi zordur.
+### Zorluk 2: İlgililiği Belirleme
+Bağlama hangi bilgilerin en ilgili olduğunu belirlemek zordur.
 
-**MCP Tasarım Yanıtı:**  
-- İhtiyaca göre dinamik bilgi getirilmesini sağlayan esnek araçlar  
-- Tutarlı bağlam organizasyonu için yapılandırılmış promptlar  
+**MCP Tasarımının Yanıtı:**
+- Esnek araçlar, ihtiyaca göre bilgilerin dinamik olarak alınmasına olanak tanır
+- Yapılandırılmış istemler, tutarlı bağlam düzenlemesi sağlar
 
-### Zorluk 3: Bağlam Kalıcılığı  
-Etkileşimler arasında durumu yönetmek, bağlamın dikkatli takibini gerektirir.
+### Zorluk 3: Bağlamın Kalıcılığı
+Etkileşimler arasında durumu yönetmek, bağlamın dikkatle izlenmesini gerektirir.
 
-**MCP Tasarım Yanıtı:**  
-- Standartlaştırılmış oturum yönetimi  
-- Bağlam evrimi için net tanımlı etkileşim kalıpları  
+**MCP Tasarımının Yanıtı:**
+- Örtük protokol oturumu veya konuşma geçmişi yoktur
+- Açık uygulama durumu, bağımsız değişkenler veya yetkilendirilmiş tanıtıcılar olarak iletilir
+- Saklanan bir tanıtıcı çözümlenirken yeniden yetkilendirme, süre sonu ve iptal uygulanır
 
-### Zorluk 4: Çok Modlu Bağlam  
-Farklı veri türleri (metin, görseller, yapılandırılmış veri) farklı işlem gerektirir.
+### Zorluk 4: Çok Modlu Bağlam
+Farklı veri türleri (metin, görseller, yapılandırılmış veriler) farklı biçimlerde işlenmelidir.
 
-**MCP Tasarım Yanıtı:**  
-- Çeşitli içerik türlerini destekleyen protokol tasarımı  
-- Çok modlu bilgilerin standart gösterimi  
+**MCP Tasarımının Yanıtı:**
+- Protokol tasarımı çeşitli içerik türlerine uyum sağlar
+- Çok modlu bilgilerin standartlaştırılmış gösterimi
 
-### Zorluk 5: Güvenlik ve Gizlilik  
-Bağlam genellikle korunması gereken hassas bilgiler içerir.
+### Zorluk 5: Güvenlik ve Gizlilik
+Bağlam çoğunlukla korunması gereken hassas bilgiler içerir.
 
-**MCP Tasarım Yanıtı:**  
-- İstemci ve sunucu sorumlulukları arasında açık sınırlar  
-- Veri maruziyetini azaltmak için yerel işlem seçenekleri  
+**MCP Tasarımının Yanıtı:**
+- İstemci ve sunucu sorumlulukları arasında belirgin sınırlar
+- Veri ifşasını en aza indirmek için yerel işleme seçenekleri
 
-Bu zorlukları ve MCP'nin bunları nasıl ele aldığını anlamak, gelişmiş bağlam mühendisliği tekniklerini keşfetmek için temel oluşturur.
+Bu zorlukları ve MCP'nin bunları nasıl ele aldığını anlamak, daha gelişmiş bağlam mühendisliği tekniklerini incelemek için temel sağlar.
 
-## Ortaya Çıkan Bağlam Mühendisliği Yaklaşımları
+## Bağlam Mühendisliğinde Gelişmekte Olan Yaklaşımlar
 
-Bağlam mühendisliği alanı geliştikçe, birkaç umut vadeden yaklaşım ortaya çıkmaktadır. Bunlar yerleşik en iyi uygulamalar değil, mevcut düşünce biçimini temsil etmekte olup MCP uygulamalarıyla deneyim kazandıkça evrilecektir.
+Bağlam mühendisliği alanı geliştikçe, umut vadeden çeşitli yaklaşımlar ortaya çıkıyor. Bunlar yerleşik en iyi uygulamalardan ziyade mevcut düşünce biçimlerini yansıtır ve MCP uygulamalarına ilişkin deneyimimiz arttıkça büyük olasılıkla gelişmeye devam edecektir.
 
 ### 1. Tek İş Parçacıklı Doğrusal İşleme
 
-Bağlamı dağıtan çoklu ajan mimarilerinin aksine, bazı uygulayıcılar tek iş parçacıklı doğrusal işlemenin daha tutarlı sonuçlar ürettiğini buluyor. Bu, birleşik bağlamı koruma prensibiyle uyumludur.
+Bağlamı dağıtan çok etmenli mimarilerin aksine, bazı uygulayıcılar tek iş parçacıklı doğrusal işlemenin daha tutarlı sonuçlar verdiğini görüyor. Bu yaklaşım, birleşik bağlamı koruma ilkesiyle uyumludur.
+Aşağıdaki diyagram, bir görevin sonuç üretmeden önce art arda üç işlem
+adımından geçtiğini gösterir.
 
 ```mermaid
 graph TD
-    A[Görev Başlangıcı] --> B[Süreç Adımı 1]
-    B --> C[Süreç Adımı 2]
-    C --> D[Süreç Adımı 3]
-    D --> E[Sonuç]
+    A[Task Start] --> B[Process Step 1]
+    B --> C[Process Step 2]
+    C --> D[Process Step 3]
+    D --> E[Result]
     
     style A fill:#A9CCE3,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
     style B fill:#A3E4D7,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -176,36 +200,54 @@ graph TD
     style E fill:#D2B4DE,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-Bu yaklaşım paralel işleme göre daha az verimli görünebilir ancak genellikle her adımın önceki kararları tam anlayışa dayanması nedeniyle daha tutarlı ve güvenilir sonuçlar üretir.
+Doğrusal işleme, her adımın önceki sonuçları almasını sağlar. Bunun
+paralel işlemeye göre daha güvenilir veya verimli olup olmadığı göreve bağlıdır;
+her iki yaklaşımı da aynı değerlendirme kümesiyle karşılaştırın.
 
-### 2. Bağlam Parçalama ve Önceliklendirme
+### 2. Bağlamı Parçalara Ayırma ve Önceliklendirme
 
-Büyük bağlamların yönetilebilir parçalara bölünmesi ve en önemli kısımların önceliklendirilmesi
+Büyük bağlamları yönetilebilir parçalara bölmek ve en önemli olanlara öncelik vermek.
 
-```python
-# Kavramsal Örnek: Bağlam Parçalama ve Önceliklendirme
-def process_with_chunked_context(documents, query):
-    # 1. Belgeleri daha küçük parçalara ayırın
-    chunks = chunk_documents(documents)
-    
-    # 2. Her parça için alaka puanları hesaplayın
-    scored_chunks = [(chunk, calculate_relevance(chunk, query)) for chunk in chunks]
-    
-    # 3. Parçaları alaka puanına göre sıralayın
-    sorted_chunks = sorted(scored_chunks, key=lambda x: x[1], reverse=True)
-    
-    # 4. En ilgili parçaları bağlam olarak kullanın
-    context = create_context_from_chunks([chunk for chunk, score in sorted_chunks[:5]])
-    
-    # 5. Önceliklendirilmiş bağlamla işlemi gerçekleştirin
-    return generate_response(context, query)
+Çalıştırılabilir [bağlam sunucusuyla](../../../../05-AdvancedTopics/samples/advanced_server.py) ve
+[istemciyle](../../../../05-AdvancedTopics/samples/advanced_client.py)başlayın. Sunucu, izin verilenler listesinde yer alan bir
+katalog ve belge kaynak şablonu sunar; istemci bir belge seçer ve
+araç çağrıları arasında açık bir tanıtıcı iletir. Bu örnek düzenek parçalama, sıralama veya içerik oluşturma işlemlerini uygulamaz.
+
+Daha büyük bir derlemde belgeleri sıralamadan önce yetkilendirin, onları
+sınırları belirlenmiş parçalara bölün, sorguya göre sıralayın ve seçilen bağlamı
+birleştirirken kaynak tanımlayıcılarını koruyun. Sabit bir değerlendirme kümesine göre
+geri çağırmayı ve belirteç kullanımını ölçün. Bu, bir MCP
+özelliği değil, uygulamanın erişim mantığıdır. Mevcut tüm belgeleri değil, yalnızca ilgili ve
+yetkilendirilmiş bağlamı paylaşın.
+
+Şuradan `05-AdvancedTopics`örneği çalıştırın:
+
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-Yukarıdaki kavram, büyük belgelerin nasıl parçalara ayrılabileceğini ve bağlam için yalnızca en alakalı parçaların seçilebileceğini göstermektedir. Bu yöntem, bağlam pencere sınırlamaları içinde büyük bilgi tabanlarından yararlanmayı sağlar.
+Bu örnek düzenek herkese açık yerel belgeleri kullanır; canlı bir erişim
+dizini sorgulamaz veya model çıktısını değerlendirmez. Bunları ayrı ayrı değerlendirmek için
+sağlayıcıları yapılandırın ve sonuçları bir değerlendirme veri kümesiyle karşılaştırın.
 
-### 3. Kademeli Bağlam Yükleme
+Şunlar için çıktıyı kontrol edin: katalog girişleri `security` ve `weather`, ardından
+seçili hava durumu belgesi ve başlangıç düzeyinde bir açıklama. Bağlam tanıtıcısı
+sunucuda tutulan durumu gösterir; kimlik bilgisi veya protokol oturumu değildir.
+İstemci içe aktaramıyorsa `mcp`ortamı
+[modül kurulumunda](../README.md#run-and-validate) etkinleştirin ve yeniden çalıştırın.
 
-Bağlamı hepsi birden değil, gerektiği şekilde kademeli yükleme
+Şunu deneyin: Soru hava durumuyla ilgiliyse hangi örnek düzenek belgesini
+seçmelisiniz ve kataloğun tamamını özel bağlam olarak göndermeli misiniz? Yalnızca ilgili,
+`weather` yetkilendirilmiş bilgileri seçip gönderin. Katalog
+sentetiktir; onu seçmek, canlı bir erişim sisteminin niteliğini kanıtlamaz.
+
+### 3. Bağlamı Aşamalı Yükleme
+
+Bağlamın tamamını bir kerede değil, gerektiği ölçüde aşamalı olarak yükleme.
+Aşağıdaki diyagramda bir uygulama ilk isteği gönderir, sunucu
+minimum bağlamı kullanarak modele sorar ve gerekiyorsa son yanıtı kullanıcıya
+döndürmeden önce bağlam ekler.
 
 ```mermaid
 sequenceDiagram
@@ -214,34 +256,34 @@ sequenceDiagram
     participant MCP Server
     participant AI Model
 
-    User->>App: Soru Sor
-    App->>MCP Server: İlk İstek
-    MCP Server->>AI Model: Minimum Bağlam
-    AI Model->>MCP Server: İlk Yanıt
+    User->>App: Ask Question
+    App->>MCP Server: Initial Request
+    MCP Server->>AI Model: Minimal Context
+    AI Model->>MCP Server: Initial Response
     
-    alt Daha Fazla Bağlam Gerekli
-        MCP Server->>MCP Server: Eksik Bağlamı Belirle
-        MCP Server->>MCP Server: Ek Bağlam Yükle
-        MCP Server->>AI Model: Geliştirilmiş Bağlam
-        AI Model->>MCP Server: Son Yanıt
+    alt Needs More Context
+        MCP Server->>MCP Server: Identify Missing Context
+        MCP Server->>MCP Server: Load Additional Context
+        MCP Server->>AI Model: Enhanced Context
+        AI Model->>MCP Server: Final Response
     end
     
-    MCP Server->>App: Yanıt
-    App->>User: Cevap
+    MCP Server->>App: Response
+    App->>User: Answer
 ```
 
-Kademeli bağlam yükleme, önce en az bağlamla başlar, gerektiğinde genişler. Bu, basit sorgular için token kullanımını önemli ölçüde azaltırken, karmaşık soruları işleyebilme yeteneğini korur.
+Bağlamı aşamalı yükleme, minimum bağlamla başlar ve yalnızca gerektiğinde genişler. Bu, karmaşık soruları yanıtlama olanağını korurken basit sorgularda belirteç kullanımını önemli ölçüde azaltabilir.
 
-### 4. Bağlam Sıkıştırma ve Özetleme
+### 4. Bağlamı Sıkıştırma ve Özetleme
 
-Bağlam boyutunu kritik bilgiyi koruyarak küçültme
+Temel bilgileri korurken bağlamın boyutunu küçültme.
 
 ```mermaid
 graph TD
-    A[Tam Bağlam] --> B[Sıkıştırma Modeli]
-    B --> C[Sıkıştırılmış Bağlam]
-    C --> D[Ana İşleme Modeli]
-    D --> E[Cevap]
+    A[Full Context] --> B[Compression Model]
+    B --> C[Compressed Context]
+    C --> D[Main Processing Model]
+    D --> E[Response]
     
     style A fill:#A9CCE3,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
     style B fill:#A3E4D7,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -250,139 +292,149 @@ graph TD
     style E fill:#F9E79F,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
 ```
 
-Bağlam sıkıştırma şu konulara odaklanır:  
-- Gereksiz bilgilerin çıkarılması  
-- Uzun içeriklerin özetlenmesi  
-- Önemli gerçek ve detayların çıkarımı  
-- Kritik bağlam öğelerinin korunması  
-- Token verimliliği için optimizasyon  
+Bağlam sıkıştırma şunlara odaklanır:
+- Gereksiz bilgileri kaldırma
+- Uzun içerikleri özetleme
+- Temel olguları ve ayrıntıları çıkarma
+- Kritik bağlam öğelerini koruma
+- Belirteç kullanımını verimli hâle getirme
 
-Bu yaklaşım, uzun sohbetlerin bağlam pencereleri içinde tutulması veya büyük belgelerin verimli işlenmesi için özellikle değerlidir. Bazı uygulayıcılar, özellikle konuşma geçmişinin bağlam sıkıştırması ve özetlemesi için özel modeller kullanmaktadır.
+Bu yaklaşım, uzun konuşmaları bağlam pencereleri içinde tutmak veya büyük belgeleri verimli biçimde işlemek için özellikle yararlı olabilir. Bazı uygulayıcılar, konuşma geçmişini bağlam sıkıştırma ve özetleme amacıyla özel olarak tasarlanmış modeller kullanıyor.
 
 
-## Keşif Amaçlı Bağlam Mühendisliği Düşünceleri
+## Bağlam Mühendisliğinde Araştırmaya Açık Hususlar
 
-Bağlam mühendisliği alanını araştırırken, MCP uygulamalarıyla çalışırken dikkate alınması gereken birkaç husus vardır. Bunlar kural değil, özgün kullanım durumunuzda iyileştirmeler sağlayabilecek keşif alanlarıdır.
+Bağlam mühendisliğinin gelişmekte olan alanını incelerken, MCP uygulamalarıyla çalışırken akılda tutulması gereken çeşitli hususlar vardır. Bunlar, uyulması zorunlu en iyi uygulamalar değil; belirli kullanım alanınızda iyileştirmeler sağlayabilecek araştırma alanlarıdır.
 
-### Bağlam Hedeflerinizi Belirleyin
+### Bağlam Hedeflerinizi Göz Önünde Bulundurun
 
-Karmaşık bağlam yönetimi çözümlerini uygulamadan önce neyi başarmaya çalıştığınızı netleştirin:  
-- Modelin başarılı olması için hangi özel bilgi gereklidir?  
-- Hangi bilgiler temel, hangileri tamamlayıcıdır?  
-- Performans kısıtlarınız nelerdir (gecikme, token sınırları, maliyetler)?  
+Karmaşık bağlam yönetimi çözümleri uygulamadan önce neyi başarmaya çalıştığınızı açıkça tanımlayın:
+- Modelin başarılı olması için hangi belirli bilgilere ihtiyacı var?
+- Hangi bilgiler zorunlu, hangileri destekleyici?
+- Performans kısıtlarınız neler (gecikme, belirteç sınırları, maliyetler)?
 
-### Katmanlı Bağlam Yaklaşımlarını Keşfedin
+### Katmanlı Bağlam Yaklaşımlarını İnceleyin
 
-Bazı uzmanlar bağlamı kavramsal katmanlarda düzenleyerek başarı sağlamaktadır:  
-- **Çekirdek Katman**: Modelin her zaman ihtiyaç duyduğu temel bilgi  
-- **Durumsal Katman**: Mevcut etkileşime özgü bağlam  
-- **Destekleyici Katman**: Yardımcı olabilecek ek bilgiler  
-- **Yedek Katman**: Yalnızca gerektiğinde erişilen bilgiler  
+Bazı uygulayıcılar, kavramsal katmanlar hâlinde düzenlenmiş bağlamla başarılı sonuçlar alıyor:
+- **Temel Katman**: Modelin her zaman ihtiyaç duyduğu temel bilgiler
+- **Durumsal Katman**: Mevcut etkileşime özgü bağlam
+- **Destekleyici Katman**: Yararlı olabilecek ek bilgiler
+- **Yedek Katman**: Yalnızca gerektiğinde erişilen bilgiler
 
-### Bilgi Getirme Stratejilerini Araştırın
+### Erişim Stratejilerini Araştırın
 
-Bağlamınızın etkinliği, bilgiyi nasıl getirdiğinize bağlıdır:  
-- Kavramsal olarak ilgili bilgiyi bulmak için anlamsal arama ve gömme teknikleri  
-- Belirli gerçek detaylar için anahtar kelime tabanlı arama  
-- Birden çok bilgi getirme yöntemini birleştiren hibrit yaklaşımlar  
-- Kapsamı kategori, tarih veya kaynaklara göre sınırlamak için meta veri filtreleme  
+Bağlamınızın etkililiği çoğu zaman bilgileri nasıl aldığınıza bağlıdır:
+Gömme, anlamsal benzerliği karşılaştırmak için kullanılan sayısal bir gösterimdir.
+
+- Kavramsal olarak ilgili bilgileri bulmak için anlamsal arama ve gömmeler
+- Belirli olgusal ayrıntılar için anahtar sözcük tabanlı arama
+- Birden çok erişim yöntemini birleştiren karma yaklaşımlar
+- Kapsamı kategorilere, tarihlere veya kaynaklara göre daraltmak için meta veri filtreleme
 
 ### Bağlam Tutarlılığını Deneyin
 
-Bağlamınızın yapısı ve akışı, modelin anlayışını etkileyebilir:  
-- İlgili bilgileri birlikte gruplama  
-- Tutarlı biçimlendirme ve organizasyon kullanma  
-- Mantıksal veya kronolojik sıralamayı koruma  
-- Çelişkili bilgilerden kaçınma  
+Bağlamınızın yapısı ve akışı, modelin kavrayışını etkileyebilir:
+- İlgili bilgileri bir arada gruplama
+- Tutarlı biçimlendirme ve düzen kullanma
+- Uygun olduğunda mantıksal veya kronolojik sıralamayı koruma
+- Çelişkili bilgilerden kaçınma
 
-### Çoklu Ajan Mimarilerinin Değiş-Tokuşlarını Tartın
+### Çok Etmenli Mimarilerin Ödünleşimlerini Tartın
 
-Çoklu ajan mimarileri birçok yapay zeka çerçevesinde popüler olsa da, bağlam yönetiminde önemli zorluklar getirir:  
-- Bağlam parçalanması ajanlar arasında tutarsız kararlara yol açabilir  
-- Paralel işlem, uyumsuzluklar doğurabilir  
-- Ajanlar arası iletişim yükü performans kazançlarını düşürebilir  
-- Tutarlılığı korumak için karmaşık durum yönetimi gerekir  
+Çok etmenli mimariler pek çok yapay zekâ çerçevesinde popüler olsa da bağlam yönetimi açısından önemli zorluklar doğururlar:
+- Bağlamın parçalanması, etmenler arasında tutarsız kararlara yol açabilir
+- Paralel işleme, uzlaştırılması zor çelişkiler doğurabilir
+- Etmenler arasındaki iletişim yükü, performans kazanımlarını ortadan kaldırabilir
+- Tutarlılığı korumak için karmaşık durum yönetimi gerekir
 
-Çoğu durumda, kapsamlı bağlam yönetimiyle tek ajan yaklaşımı, parçalanmış bağlama sahip birden fazla uzmanlaşmış ajandan daha güvenilir sonuçlar üretebilir.
+Çoğu durumda, kapsamlı bağlam yönetimine sahip tek etmenli bir yaklaşım, parçalanmış bağlam kullanan birden çok uzmanlaşmış etmenden daha güvenilir sonuçlar verebilir.
 
 ### Değerlendirme Yöntemleri Geliştirin
 
-Zamanla bağlam mühendisliğini geliştirmek için başarıyı nasıl ölçeceğinizi düşünün:  
-- Farklı bağlam yapıları için A/B testleri yapma  
-- Token kullanımı ve yanıt sürelerini izleme  
-- Kullanıcı memnuniyeti ve görev tamamlama oranlarını takip etme  
-- Bağlam stratejilerinin başarısız olduğu durumları analiz etme  
+Bağlam mühendisliğini zaman içinde iyileştirmek için başarıyı nasıl ölçeceğinizi göz önünde bulundurun:
+- A/farklı bağlam yapılarını B testiyle karşılaştırma
+- Belirteç kullanımını ve yanıt sürelerini izleme
+- Kullanıcı memnuniyetini ve görev tamamlama oranlarını takip etme
+- Bağlam stratejilerinin ne zaman ve neden başarısız olduğunu analiz etme
 
-Bu düşünceler, bağlam mühendisliği alanındaki aktif keşif alanlarını temsil eder. Alan olgunlaştıkça, daha belirgin örüntüler ve uygulamalar ortaya çıkacaktır.
+Bu hususlar, bağlam mühendisliği alanında etkin biçimde araştırılan konuları temsil eder. Alan olgunlaştıkça daha kesin örüntüler ve uygulamalar büyük olasılıkla ortaya çıkacaktır.
 
-## Bağlam Etkinliğini Ölçmek: Gelişen Bir Çerçeve
+## Bağlam Etkinliğini Ölçme: Gelişmekte Olan Bir Çerçeve
 
-Bağlam mühendisliği kavramı ortaya çıkarken, uygulayıcılar etkinliğini nasıl ölçebileceğimizi keşfetmeye başlıyor. Henüz yerleşik bir çerçeve yok, ancak gelecek çalışmalara rehberlik edebilecek çeşitli metrikler değerlendiriliyor.
+Bağlam mühendisliği bir kavram olarak ortaya çıktıkça, uygulayıcılar etkinliğini nasıl ölçebileceğimizi araştırmaya başlıyor. Henüz yerleşik bir çerçeve yok; ancak gelecekteki çalışmalara yön vermeye yardımcı olabilecek çeşitli ölçütler değerlendiriliyor.
 
 ### Olası Ölçüm Boyutları
 
 
-#### 1. Girdi Verimliliği Hususları
+#### 1. Girdi Verimliliğine İlişkin Hususlar
 
-- **Bağlam-Yanıt Oranı**: Yanıt büyüklüğüne kıyasla ne kadar bağlama ihtiyaç var?  
-- **Token Kullanımı**: Verilen bağlam token’larının kaçta kaçı yanıta etkide bulunuyor?  
-- **Bağlam Azaltma**: Ham bilgi sıkıştırmada ne kadar etkiliyiz?  
+- **Bağlam-Yanıt Oranı**: Yanıtın boyutuna kıyasla ne kadar bağlam gerekiyor?
+- **Token Kullanımı**: Sağlanan bağlam tokenlarının yüzde kaçı yanıtı etkilemede rol oynuyor?
+- **Bağlamın Azaltılması**: Ham bilgiyi ne kadar etkili bir şekilde sıkıştırabiliriz?
 
-#### 2. Performans Hususları
+#### 2. Performansla İlgili Hususlar
 
-- **Gecikme Etkisi**: Bağlam yönetimi yanıt süresini nasıl etkiliyor?  
-- **Token Ekonomisi**: Token kullanımını etkin optimize ediyor muyuz?  
-- **Getirme Doğruluğu**: Alınan bilgiler ne kadar alaka düzeyinde?  
-- **Kaynak Kullanımı**: Hangi hesaplama kaynakları gerekiyor?  
+- **Gecikmeye Etkisi**: Bağlam yönetimi yanıt süresini nasıl etkiler?
+- **Token Verimliliği**: Token kullanımını etkili bir şekilde optimize ediyor muyuz?
+- **Bilgi Getirme Hassasiyeti**: Getirilen bilgiler ne kadar alakalı?
+- **Kaynak Kullanımı**: Hangi hesaplama kaynakları gerekiyor?
 
-#### 3. Kalite Hususları
+#### 3. Kaliteyle İlgili Hususlar
 
-- **Yanıt Alakası**: Yanıt sorguyu ne kadar iyi karşılıyor?  
-- **Gerçeklik Doğruluğu**: Bağlam yönetimi doğrulukta iyileştirme sağlıyor mu?  
-- **Tutarlılık**: Benzer sorularda yanıtlar tutarlı mı?  
-- **Halüsinasyon Oranı**: Daha iyi bağlam modelin yanıltıcı yanıtlarını azaltıyor mu?  
+- **Yanıtın Alakası**: Yanıt, sorguyu ne kadar iyi karşılıyor?
+- **Olgusal Doğruluk**: Bağlam yönetimi olgusal doğruluğu artırıyor mu?
+- **Tutarlılık**: Benzer sorgulara verilen yanıtlar tutarlı mı?
+- **Halüsinasyon Oranı**: Daha iyi bağlam, model halüsinasyonlarını azaltıyor mu?
 
-#### 4. Kullanıcı Deneyimi Hususları
+#### 4. Kullanıcı Deneyimiyle İlgili Hususlar
 
-- **Takip Sıklığı**: Kullanıcılar ne kadar sık açıklama istiyor?  
-- **Görev Tamamlanması**: Kullanıcılar başarıyla amaçlarını gerçekleştiriyor mu?  
-- **Memnuniyet Göstergeleri**: Kullanıcılar deneyimi nasıl değerlendiriyor?  
+- **Takip Sorusu Oranı**: Kullanıcıların ne sıklıkla açıklama istemesi gerekiyor?
+- **Görevin Tamamlanması**: Kullanıcılar hedeflerine başarıyla ulaşıyor mu?
+- **Memnuniyet Göstergeleri**: Kullanıcılar deneyimlerini nasıl değerlendiriyor?
 
-### Ölçüm İçin Keşifsel Yaklaşımlar
+### Ölçüme Yönelik Keşifsel Yaklaşımlar
 
-MCP uygulamalarında bağlam mühendisliğiyle denemeler yaparken şu keşifsel yaklaşımları göz önünde bulundurun:
+MCP uygulamalarında bağlam mühendisliğini denerken şu keşifsel yaklaşımları göz önünde bulundurun:
 
-1. **Temel Karşılaştırmalar**: Daha karmaşık yöntemleri test etmeden önce basit bağlam yaklaşımlarıyla temel oluşturun  
-2. **Kademe Kademe Değişiklikler**: Bağlam yönetiminin tek bir yönünü değiştirerek etkilerini izole edin  
-3. **Kullanıcı Odaklı Değerlendirme**: Nicel metriklerle birlikte nitel kullanıcı geri bildirimlerini birleştirin  
-4. **Başarısızlık Analizi**: Bağlam stratejilerinin başarısız olduğu durumları inceleyerek iyileştirme fırsatlarını anlayın  
-5. **Çok Boyutlu Değerlendirme**: Verimlilik, kalite ve kullanıcı deneyimi arasında denge kurmaya çalışın  
+1. **Temel Karşılaştırmalar**: Daha gelişmiş yöntemleri denemeden önce basit bağlam yaklaşımlarıyla bir temel değer belirleyin
 
-Bu deneysel ve çok yönlü ölçüm yaklaşımı, bağlam mühendisliğinin yeni doğasına uyumludur.
+2. **Aşamalı Değişiklikler**: Etkilerini yalıtmak için bağlam yönetiminin her seferinde tek bir yönünü değiştirin
 
-## Kapanış Düşünceleri
+3. **Kullanıcı Odaklı Değerlendirme**: Nicel ölçümleri nitel kullanıcı geri bildirimleriyle birleştirin
 
-Bağlam mühendisliği, etkili MCP uygulamaları için merkezi bir alan haline gelebilecek yeni bir keşif sahasıdır. Sisteminizde bilginin nasıl aktığını dikkatlice ele alarak, kullanıcılar için daha verimli, doğru ve değerli yapay zeka deneyimleri oluşturabilirsiniz.
+4. **Hata Analizi**: Olası iyileştirmeleri anlamak için bağlam stratejilerinin başarısız olduğu durumları inceleyin
 
-Bu modülde özetlenen teknikler ve yaklaşımlar, bu alanın erken düşüncelerini temsil eder; yerleşik uygulamalar değil. Yapay zekanın yetenekleri geliştikçe ve anlayışımız derinleştikçe bağlam mühendisliği daha tanımlı bir disiplin haline gelebilir. Şimdilik, deney yapmak ve dikkatli ölçüm yapmak en verimli yol gibi görünmektedir.
+5. **Çok Boyutlu Değerlendirme**: Verimlilik, kalite ve kullanıcı deneyimi arasındaki ödünleşimleri göz önünde bulundurun
+
+Ölçüme yönelik bu deneysel ve çok yönlü yaklaşım, bağlam mühendisliğinin henüz gelişmekte olan niteliğiyle uyumludur.
+
+## Son Düşünceler
+
+Bağlam mühendisliği, etkili MCP uygulamalarının merkezinde yer alabileceği düşünülen, keşfedilmeye açık yeni bir alandır. Bilgilerin sisteminizde nasıl aktığını dikkatle değerlendirerek kullanıcılara daha verimli, doğru ve değerli yapay zekâ deneyimleri sunabilirsiniz.
+
+Bu modülde özetlenen teknikler ve yaklaşımlar, yerleşik uygulamaları değil, bu alandaki ilk düşünceleri yansıtmaktadır. Yapay zekâ yetenekleri geliştikçe ve anlayışımız derinleştikçe bağlam mühendisliği daha belirgin bir disipline dönüşebilir. Şimdilik dikkatli ölçümle birleştirilen deneyler en verimli yaklaşım gibi görünmektedir.
 
 ## Olası Gelecek Yönelimleri
 
-Bağlam mühendisliği alanı henüz erken aşamalarda olsa da birkaç umut vadeden yönelimi ortaya çıkmaktadır:
+Bağlam mühendisliği alanı henüz ilk aşamalarında olsa da umut vadeden birkaç yönelim ortaya çıkıyor:
 
-- Bağlam mühendisliği prensipleri model performansını, verimliliği, kullanıcı deneyimini ve güvenilirliği önemli ölçüde etkileyebilir  
-- Kapsamlı bağlam yönetimiyle tek iş parçacıklı yaklaşımlar, çoklu ajan mimarilerine göre birçok kullanım durumunda daha üstün olabilir  
-- Özel bağlam sıkıştırma modelleri, yapay zeka boru hatlarının standart bileşenleri haline gelebilir  
-- Bağlam bütünlüğü ile token sınırlamaları arasındaki gerilim, bağlam yönetiminde inovasyonu tetikleyecektir  
-- Modeller insan benzeri etkin iletişimde daha yetkin hale geldikçe gerçek çoklu ajan işbirliği daha mümkün olabilir  
-- MCP uygulamaları, mevcut denemelerden ortaya çıkan bağlam yönetim kalıplarını standartlaştıracak şekilde evrilebilir  
+- Bağlam mühendisliği ilkeleri model performansını, verimliliğini, kullanıcı deneyimini ve güvenilirliğini önemli ölçüde etkileyebilir
+- Kapsamlı bağlam yönetimine sahip tek iş parçacıklı yaklaşımlar, birçok kullanım senaryosunda çoklu ajan mimarilerinden daha iyi performans gösterebilir
+- Özelleştirilmiş bağlam sıkıştırma modelleri, yapay zekâ işlem hatlarının standart bileşenleri hâline gelebilir
+- Bağlamın eksiksizliği ile token sınırları arasındaki gerilim, muhtemelen bağlam işleme alanındaki yenilikleri teşvik edecektir
+- Modeller insan benzeri iletişimi verimli bir şekilde kurma konusunda daha yetkin hâle geldikçe gerçek çoklu ajan işbirliği daha uygulanabilir olabilir
+- MCP uygulamaları, mevcut deneylerden ortaya çıkan bağlam yönetimi örüntülerini standartlaştıracak şekilde gelişebilir
+
+Aşağıdaki diyagram bir döngüyü gösteriyor: keşif, ortaya çıkan
+örüntülere; doğrulama, yerleşik uygulamalara; uygulama, yeni zorluklara yol açar
+ve yenilik, yeniden keşfe döner.
 
 ```mermaid
 graph TD
-    A[Erken Keşifler] -->|Deneysel Çalışmalar| B[Ortaya Çıkan Kalıplar]
-    B -->|Doğrulama| C[Oluşmuş Uygulamalar]
-    C -->|Uygulama| D[Yeni Zorluklar]
-    D -->|Yenilik| A
+    A[Early Explorations] -->|Experimentation| B[Emerging Patterns]
+    B -->|Validation| C[Established Practices]
+    C -->|Application| D[New Challenges]
+    D -->|Innovation| A
     
     style A fill:#AED6F1,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
     style B fill:#A9DFBF,stroke:#000000,stroke-width:2px,color:#000000,font-weight:bold
@@ -392,36 +444,37 @@ graph TD
 
 ## Kaynaklar
 
-### Resmi MCP Kaynakları
-- [Model Context Protocol Websitesi](https://modelcontextprotocol.io/)
+### Resmî MCP Kaynakları
+- [Model Context Protocol Web Sitesi](https://modelcontextprotocol.io/)
 - [Model Context Protocol Spesifikasyonu](https://github.com/modelcontextprotocol/modelcontextprotocol)
-- [MCP Belgelendirmesi](https://modelcontextprotocol.io/docs)
+- [MCP Belgeleri](https://modelcontextprotocol.io/docs)
 - [MCP C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
 - [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk)
 - [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
 - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) - MCP sunucuları için görsel test aracı
 
-### Bağlam Mühendisliği Makaleleri
-- [Çoklu Ajanlar Oluşturmayın: Bağlam Mühendisliği İlkeleri](https://cognition.ai/blog/dont-build-multi-agents) - Walden Yan'ın bağlam mühendisliği ilkeleri üzerine görüşleri
-- [Ajan Oluşturmak için Pratik Bir Rehber](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf) - OpenAI'nın etkili ajan tasarımı rehberi
-- [Etkili Ajanlar Oluşturmak](https://www.anthropic.com/engineering/building-effective-agents) - Anthropic'in ajan geliştirme yaklaşımı
+### Bağlam Mühendisliği Üzerine Makaleler
+- [Çoklu Ajanlar Oluşturmayın: Bağlam Mühendisliğinin İlkeleri](https://cognition.ai/blog/dont-build-multi-agents) - Walden Yan'ın bağlam mühendisliği ilkelerine ilişkin görüşleri
+- [Ajan Oluşturmaya Yönelik Pratik Bir Kılavuz](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf) - OpenAI'ın etkili ajan tasarımına ilişkin kılavuzu
+- [Etkili Ajanlar Oluşturma](https://www.anthropic.com/engineering/building-effective-agents) - Anthropic'in ajan geliştirme yaklaşımı
 
 ### İlgili Araştırmalar
-- [Büyük Dil Modelleri için Dinamik Erişim Artırımı](https://arxiv.org/abs/2310.01487) - Dinamik erişim yaklaşımları üzerine araştırma
-- [Ortada Kaybolmak: Dil Modellerinin Uzun Bağlamları Kullanımı](https://arxiv.org/abs/2307.03172) - Bağlam işleme kalıpları üzerine önemli araştırma
-- [CLIP Latentleri ile Hiyerarşik Metin Koşullandırılmış Görüntü Üretimi](https://arxiv.org/abs/2204.06125) - Bağlam yapılandırmaya dair bilgiler içeren DALL-E 2 makalesi
-- [Büyük Dil Modeli Mimarisinde Bağlamın Rolünü Keşfetmek](https://aclanthology.org/2023.findings-emnlp.124/) - Bağlam yönetimi üzerine güncel araştırma
-- [Çoklu Ajan İşbirliği: Bir Anket](https://arxiv.org/abs/2304.03442) - Çoklu ajan sistemleri ve karşılaştıkları zorluklar üzerine araştırma
+- [Büyük Dil Modelleri için Dinamik Bilgi Getirme Artırımı](https://arxiv.org/abs/2310.01487) - Dinamik bilgi getirme yaklaşımlarına ilişkin araştırma
+- [Ortadaki Bilgide Kaybolmak: Dil Modelleri Uzun Bağlamları Nasıl Kullanıyor?](https://arxiv.org/abs/2307.03172) - Bağlam işleme örüntüleri üzerine önemli bir araştırma
+- [CLIP Gizil Değerleriyle Hiyerarşik Metin Koşullu Görüntü Üretimi](https://arxiv.org/abs/2204.06125) - Bağlam yapılandırmasına ilişkin içgörüler içeren DALL-E 2 makalesi
+- [Büyük Dil Modeli Mimarilerinde Bağlamın Rolünü İncelemek](https://aclanthology.org/2023.findings-emnlp.124/) - Bağlam işleme üzerine güncel araştırmalar
+- [Çoklu Ajan İşbirliği: Bir İnceleme](https://arxiv.org/abs/2304.03442) - Çoklu ajan sistemleri ve bunların zorlukları üzerine araştırma
 
-### İlave Kaynaklar
-- [Bağlam Penceresi Optimizasyon Teknikleri](https://learn.microsoft.com/en-us/azure/ai-services/openai/concepts/context-window)
-- [Gelişmiş RAG Teknikleri](https://www.microsoft.com/en-us/research/blog/retrieval-augmented-generation-rag-and-frontier-models/)
-- [Semantic Kernel Belgelendirmesi](https://github.com/microsoft/semantic-kernel)
-- [Bağlam Yönetimi için AI Araç Seti](https://github.com/microsoft/aitoolkit)
+### Ek Kaynaklar
+- [Konuşma geçmişini ve bağlam pencerelerini yönetin](https://learn.microsoft.com/azure/foundry/openai/how-to/chatgpt)
+- [GraphRAG: Dinamik topluluk seçimi](https://www.microsoft.com/en-us/research/blog/graphrag-improving-global-search-via-dynamic-community-selection/)
+- [Semantic Kernel Belgeleri](https://github.com/microsoft/semantic-kernel)
+- [Visual Studio Code için Microsoft Foundry Araç Seti](https://github.com/microsoft/foundry-dev-tools)
 
-## Sonraki Adım 
+## Sırada ne var 
 
-- [5.15 MCP Özel Taşıma](../mcp-transport/README.md)
+**Önceki:** [Foundry ajan entegrasyonu](../mcp-foundry-agent-integration/README.md) ·
+**Sonraki:** [MCP özel aktarımı](../mcp-transport/README.md).
 
 ---
 

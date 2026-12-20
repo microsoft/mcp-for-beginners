@@ -1,31 +1,73 @@
-# Esecuzione dell'esempio
+# Esempio di configurazione di VS Code
 
-Qui assumiamo che tu abbia già un codice server funzionante. Si prega di individuare un server da uno dei capitoli precedenti.
+Questa lezione fa riferimento alla [specifica MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Configurare mcp.json
+Configura un server locale per Copilot in VS Code, quindi confronta il formato di configurazione legacy
+gestito dall'editor.
 
-Ecco un file di riferimento, [mcp.json](../../../../../03-GettingStarted/04-vscode/solution/mcp.json).
+## Cosa imparerai
 
-Modifica la voce server come necessario per indicare il percorso assoluto al tuo server, incluso il comando completo necessario per l'esecuzione.
+Aggiungere un server stdio e verificare il risultato di una chiamata a uno strumento.
 
-Nel file di esempio citato sopra la voce server appare così:
+## Prerequisiti
+
+Usa VS Code con Copilot e il [first server TypeScript](../../01-first-server/solution/typescript/README.md)
+creato in una copia completa del repository.
+
+## Configurazione attuale di Copilot
+
+Crea il [first server TypeScript](../../01-first-server/solution/typescript/README.md).
+In una sessione Copilot, esegui **MCP: Add Server**, seleziona **Command (stdio)**,
+e inserisci `node` seguito dal percorso assoluto del `build/index.js`.
+Dagli il nome `hello-mcp` e scegli **Global** > **Copilot Global**. Chiedi a Copilot
+di usare il suo `add` strumento e controlla il risultato. Consulta la [lezione](../README.md)
+per la procedura completa.
+
+## Esempio di configurazione legacy
+
+La configurazione seguente è un esempio più datato, gestito dall'editor, per il deprecato
+Local harness. Le voci idonee possono essere inoltrate a Copilot, ma il
+prompt di input specifico di Local nell'esempio .NET non può esserlo. Consulta il
+[riferimento di configurazione](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+prima di riutilizzarlo.
+
+### mcp.json gestito dall'editor legacy
+
+Ecco un file da usare come riferimento, [mcp.json](../../../../../03-GettingStarted/04-vscode/solution/mcp.json). Copialo in una `.vscode` cartella dell'area di lavoro che apri in VS Code.
+
+Modifica la voce del server secondo necessità per puntare al tuo server, includendo il comando completo per eseguirlo. Usa un percorso assoluto oppure `${workspaceFolder}`un percorso relativo come `build/index.js` funziona solo se l'area di lavoro aperta è la cartella del server stesso.
+
+Nel file di esempio citato sopra, la voce del server è simile a questa. Presuppone che tu abbia aperto questo repository come area di lavoro e avvia il server TypeScript da [01-first-server](../../../../../03-GettingStarted/01-first-server/solution/typescript), quindi compila prima quel server:
+
+```bash
+cd 03-GettingStarted/01-first-server/solution/typescript
+npm install
+npm run build
+```
 
 <details>
 <summary>node.js</summary>
+
 ```json
-"hello-mcp": {
-    "command": "node",
-    "args": [
-        "build/index.js"
-    ]
+{
+    "servers": {
+        "hello-mcp": {
+            "type": "stdio",
+            "command": "node",
+            "args": [
+                "${workspaceFolder}/03-GettingStarted/01-first-server/solution/typescript/build/index.js"
+            ]
+        }
+    }
 }
 ```
+
 </details>
 
 <details>
 <summary>.NET</summary>
 
-Potresti dover inserire la root del repository GitHub, che può essere ottenuta con il comando `git rev-parse --show-toplevel`.
+Potrebbe essere necessario inserire la radice del repository GitHub, che può essere recuperata dal comando, `git rev-parse --show-toplevel`.
 
 ```jsonc
 {
@@ -52,25 +94,45 @@ Potresti dover inserire la root del repository GitHub, che può essere ottenuta 
 
 </details>
 
-Questo corrisponde all'esecuzione di un comando come: `node build/index.js`.
+La voce node.js corrisponde all'esecuzione di `node <repository-root>/03-GettingStarted/01-first-server/solution/typescript/build/index.js`. Anche la voce .NET funziona con `${workspaceFolder}` al posto di `${input:repository-root}` quando hai aperto il repository come area di lavoro.
 
-- Modifica questa voce server per adattarla alla posizione del tuo file server o a ciò che è necessario per avviare il server a seconda del runtime scelto e della posizione del server.
+- Modifica questa voce del server in base alla posizione del file del server o a ciò che serve per avviarlo, a seconda del runtime scelto e della posizione del server.
 
-## Utilizzare le funzionalità nel server
+## Usare le funzionalità del server legacy
 
-- Clicca sull'icona `play`, una volta aggiunto *mcp.json* nella cartella *./vscode*,
+- Fai clic sull' `play` icona, dopo aver aggiunto *mcp.json* alla *.vscode* cartella,
 
-    Nota come l'icona degli strumenti cambierà per aumentare il numero di strumenti disponibili. L'icona degli strumenti si trova proprio sopra il campo della chat in GitHub Copilot.
+    Osserva come cambia l'icona degli strumenti, aumentando il numero di strumenti disponibili. L'icona degli strumenti si trova subito sopra il campo della chat in GitHub Copilot.
 
-## Eseguire uno strumento
+## Eseguire uno strumento nell'interfaccia legacy
 
-- Digita un prompt nella tua finestra di chat che corrisponda alla descrizione del tuo strumento. Per esempio, per attivare lo strumento `add` digita qualcosa come "add 3 to 20".
+- Scrivi nella finestra della chat un prompt che corrisponda alla descrizione dello strumento. Per esempio, per attivare lo strumento `add` scrivi qualcosa come "aggiungi 3 a 20".
 
-    Dovresti vedere uno strumento presentato sopra la casella di testo della chat che ti indica di selezionarlo per eseguire lo strumento, come in questa immagine:
+    Dovresti vedere uno strumento sopra la casella di testo della chat che ti invita a selezionarlo per eseguirlo, come in questa immagine:
 
-    ![VS Code indica che vuole eseguire uno strumento](../../../../../translated_images/it/vscode-agent.d5a0e0b897331060.webp)
+    ![Interfaccia della chat precedente che richiede l'approvazione per eseguire lo strumento di addizione.](../../../../../translated_images/it/vscode-agent.d5a0e0b897331060.webp)
 
-    Selezionare lo strumento dovrebbe produrre un risultato numerico che dice "23" se il tuo prompt era come quello menzionato precedentemente.
+    Selezionando lo strumento dovresti ottenere il risultato numerico "23", se il prompt era simile a quello menzionato in precedenza.
+
+## Risoluzione dei problemi
+
+Se Copilot non riesce ad avviare il server, controlla che il server sia stato compilato e che il
+percorso assoluto configurato punti a `build/index.js`.
+
+## Verifica la tua comprensione
+
+A cosa si riferisce `${workspaceFolder}` nell'esempio gestito dall'editor? È la
+cartella che hai aperto in VS Code, quindi il percorso del server deve essere relativo a quella
+cartella. La configurazione nativa di Copilot usa un formato diverso.
+
+## Riepilogo
+
+La configurazione attuale di Copilot e quella legacy gestita dall'editor usano formati diversi
+per registrare un server.
+
+## Prossimi passi
+
+Continua con il [trasporto stdio](../../05-stdio-server/README.md).
 
 ---
 

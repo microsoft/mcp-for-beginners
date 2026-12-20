@@ -1,224 +1,119 @@
-# Scalabilità e MCP ad Alte Prestazioni
+# Scalare un'applicazione MCP senza stato
 
-Per le implementazioni aziendali, le soluzioni MCP devono spesso gestire un alto volume di richieste con latenza minima.
+Questa lezione si basa su [specifica MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Gli esempi eseguibili usano Python **3.13.17**, `mcp` **2.3.0**, e le
+[dipendenze bloccate del modulo](../../../../05-AdvancedTopics/requirements.txt).
 
-## Introduzione
+**Fase 5 · Avanzato · Durata stimata: 60–120 minuti**, esclusi configurazione, download
+e provisioning cloud. Completa [Modulo 09](../../09-CaseStudy/README.md)
+e prepara [l'ambiente di test locale](../README.md#run-and-validate).
+La scalabilità aumenta la capacità aggiungendo risorse o copie del servizio (repliche).
+Ad esempio, la latenza p95 è il tempo di risposta entro il quale è stato completato il 95% delle
+richieste misurate.
+Il tempo di permanenza (TTL) è l'intervallo durante il quale è possibile riutilizzare un risultato memorizzato nella cache.
+Un'operazione idempotente può essere ripetuta senza causare effetti aggiuntivi.
+Gli eventi inviati dal server (SSE) trasportano eventi del server tramite HTTP. JSON-RPC è il
+formato dei messaggi usato per richieste e risposte.
 
-In questa lezione esploreremo strategie per scalare i server MCP in modo da gestire grandi carichi di lavoro in modo efficiente. Tratteremo la scalabilità orizzontale e verticale, l’ottimizzazione delle risorse e le architetture distribuite.
+## Obiettivi di apprendimento
 
-## Obiettivi di Apprendimento
+- Scalare le repliche senza dipendere dallo stato della connessione MCP.
+- Limitare CPU, I/O, concorrenza e costi del provider.
+- Usare suggerimenti per la cache senza oltrepassare i limiti di autorizzazione.
+- Progettare la gestione degli errori e misurare la velocità effettiva e la latenza di coda.
 
-Al termine di questa lezione, sarai in grado di:
+## Parti dal protocollo effettivo
 
-- Implementare la scalabilità orizzontale utilizzando il bilanciamento del carico e la cache distribuita.
-- Ottimizzare i server MCP per la scalabilità verticale e la gestione delle risorse.
-- Progettare architetture MCP distribuite per alta disponibilità e tolleranza ai guasti.
-- Utilizzare strumenti e tecniche avanzate per il monitoraggio e l’ottimizzazione delle prestazioni.
-- Applicare le best practice per scalare i server MCP in ambienti di produzione.
+Usa [http_server.py](../../../../05-AdvancedTopics/samples/http_server.py). Espone uno strumento aritmetico
+usa Streamable HTTP e
+si associa solo all'interfaccia di loopback con controlli Host e Origin.
 
-## Strategie di Scalabilità
+Da `05-AdvancedTopics`:
 
-Esistono diverse strategie per scalare efficacemente i server MCP:
-
-- **Scalabilità Orizzontale**: Distribuire più istanze di server MCP dietro un bilanciatore di carico per distribuire uniformemente le richieste in arrivo.
-- **Scalabilità Verticale**: Ottimizzare una singola istanza di server MCP per gestire più richieste aumentando le risorse (CPU, memoria) e affinando le configurazioni.
-- **Ottimizzazione delle Risorse**: Utilizzare algoritmi efficienti, caching e processi asincroni per ridurre il consumo di risorse e migliorare i tempi di risposta.
-- **Architettura Distribuita**: Implementare un sistema distribuito in cui più nodi MCP lavorano insieme, condividendo il carico e garantendo ridondanza.
-
-## Scalabilità Orizzontale
-
-La scalabilità orizzontale consiste nel distribuire più istanze di server MCP e utilizzare un bilanciatore di carico per distribuire le richieste in arrivo. Questo approccio consente di gestire più richieste contemporaneamente e offre tolleranza ai guasti.
-
-Vediamo un esempio di come configurare la scalabilità orizzontale e MCP.
-
-### [.NET](../../../../05-AdvancedTopics/mcp-scaling)
-
-```csharp
-// ASP.NET Core MCP load balancing configuration
-public class McpLoadBalancedStartup
-{
-    public void ConfigureServices(IServiceCollection services)
-    {
-        // Configure distributed cache for session state
-        services.AddStackExchangeRedisCache(options =>
-        {
-            options.Configuration = Configuration.GetConnectionString("RedisConnection");
-            options.InstanceName = "MCP_";
-        });
-        
-        // Configure MCP with distributed caching
-        services.AddMcpServer(options =>
-        {
-            options.ServerName = "Scalable MCP Server";
-            options.ServerVersion = "1.0.0";
-            options.EnableDistributedCaching = true;
-            options.CacheExpirationMinutes = 60;
-        });
-        
-        // Register tools
-        services.AddMcpTool<HighPerformanceTool>();
-    }
-}
+```powershell
+python samples\http_server.py
 ```
 
-Nel codice precedente abbiamo:
+Il server è in ascolto su `http://127.0.0.1:8000` e rimane in esecuzione finché non
+premi Ctrl+C. Un processo in esecuzione, da solo, non dimostra la scalabilità. Se la
+porta è già in uso, arresta l'altro servizio locale o scegli una porta libera in
+una copia dell'esempio prima di riprovare.
 
-- Configurato una cache distribuita usando Redis per memorizzare lo stato della sessione e i dati degli strumenti.
-- Abilitato la cache distribuita nella configurazione del server MCP.
-- Registrato uno strumento ad alte prestazioni utilizzabile su più istanze MCP.
+Si tratta di un **fixture locale**, con dati pubblici, non di una distribuzione autenticata.
+Per i carichi di lavoro protetti, parti dall'esempio
+[OAuth](../mcp-oauth2-demo/README.md) e dai
+[requisiti di sicurezza](../mcp-security/README.md) prima di esporre un servizio.
+
+## Scalabilità orizzontale e verticale
+
+Ogni richiesta corrente include la versione del protocollo e le funzionalità del client;
+non c'è un handshake di inizializzazione né `Mcp-Session-Id`. Le repliche senza stato
+possono gestire richieste indipendenti. La discovery non crea sessioni
+persistenti e gli elenchi dei cataloghi non variano in base alla connessione.
+
+Mantieni lo stato dell'applicazione in un servizio condiviso autorizzato, referenziato da
+handle espliciti generati dal server. Il
+[fixture del contesto](../../../../05-AdvancedTopics/samples/advanced_server.py) memorizza deliberatamente i suoi handle
+a breve durata in un unico processo: dimostra la proprietà e la scadenza,
+**non** un archivio distribuito. Spostarlo dietro un bilanciatore del carico senza
+sostituire tale archiviazione renderebbe gli handle indisponibili sulle altre repliche.
+
+Per la scalabilità verticale, riutilizza le connessioni ai provider, rendi l'I/O consapevole dell'annullamento,
+evita di bloccare il ciclo degli eventi e limita il lavoro per chiamata. Il server di ricerca
+riutilizza un singolo client HTTP; `stream_observations` accetta solo da 1 a 10 record.
+Usa un pool di worker con limiti per i carichi di lavoro intensivi per la CPU, invece di creare
+attività senza limiti.
+
+## Memorizzazione nella cache
+
+La discovery, gli elenchi e le letture delle risorse includono `ttlMs` e `cacheScope`.
+Rispetta un TTL pari a zero e la distinzione tra dati pubblici e privati nella cache.
+Le chiavi della cache per i contenuti protetti devono includere il contesto di autorizzazione e i
+parametri pertinenti; un URI condiviso da solo non basta.
+
+Restituisci gli strumenti in un ordine stabile e invalida intenzionalmente i dati memorizzati nella cache.
+Non memorizzare mai nella cache un timeout dell'upstream o un errore di autorizzazione come risultato
+vuoto ma riuscito. Rispetta i requisiti di aggiornamento e licenza del provider.
+
+## Affidabilità e osservabilità
+
+Imposta scadenze end-to-end e timeout per ogni provider. Limita i tentativi, aggiungi jitter
+quando opportuno e richiedi l'idempotenza a livello applicativo per gli effetti collaterali
+ripetuti. Una risposta disconnessa non dimostra che un'operazione non sia stata eseguita.
+Gli ID degli eventi SSE e la `Last-Event-ID` consegna ripetuta non fanno parte del trasporto
+corrente; invia di nuovo una richiesta appropriata con un nuovo ID JSON-RPC.
+
+Misura il tasso di richieste, il tasso di errori, la profondità della coda, l'uso delle risorse e la latenza p50/p95/p99
+. Escludi i token e i dati privati degli strumenti dalla telemetria. Distingui
+gli errori di ammissione, gli errori dei provider e gli errori di protocollo.
+
+## Verifica e riscontri
+
+```powershell
+python -m pytest tests\test_advanced.py tests\test_search.py -q
+```
+
+Questi sono controlli funzionali, non un benchmark di capacità. Progetta un test di carico
+con un carico di lavoro fisso, un limite di concorrenza, una latenza obiettivo e un budget di errore.
+Eseguilo su due repliche protette e su un archivio del contesto condiviso. I controlli locali
+non dimostrano il carico distribuito, la scalabilità automatica o il failover nel cloud: questi aspetti
+richiedono una distribuzione predisposta e relative misurazioni.
+
+## Verifica e riepilogo
+
+Due repliche possono condividere in sicurezza gli handle del contesto di questo fixture così com'è? No.
+Gli handle risiedono in un unico processo. Una distribuzione con più repliche richiede un
+archivio condiviso autorizzato, controlli a ogni utilizzo e una capacità misurata, anziché
+dare per scontato che i test funzionali dimostrino un obiettivo di throughput.
+
+## Prossimamente
+
+**Precedente:** [chiamare direttamente un modello](../mcp-sampling/README.md) ·
+**Successivo:** [sicurezza](../mcp-security/README.md).
 
 ---
 
-## Scalabilità Verticale e Ottimizzazione delle Risorse
-
-La scalabilità verticale si concentra sull’ottimizzazione di una singola istanza di server MCP per gestire più richieste in modo efficiente. Questo può essere ottenuto affinando le configurazioni, utilizzando algoritmi efficienti e gestendo le risorse in modo efficace. Ad esempio, è possibile regolare i pool di thread, i timeout delle richieste e i limiti di memoria per migliorare le prestazioni.
-
-Vediamo un esempio di come ottimizzare un server MCP per la scalabilità verticale e la gestione delle risorse.
-
-# [Java](../../../../05-AdvancedTopics/mcp-scaling)
-
-```java
-// Java MCP server with resource optimization
-public class OptimizedMcpServer {
-    public static McpServer createOptimizedServer() {
-        // Configure thread pool for optimal performance
-        int processors = Runtime.getRuntime().availableProcessors();
-        int optimalThreads = processors * 2; // Common heuristic for I/O-bound tasks
-        
-        ExecutorService executorService = new ThreadPoolExecutor(
-            processors,       // Core pool size
-            optimalThreads,   // Maximum pool size 
-            60L,              // Keep-alive time
-            TimeUnit.SECONDS,
-            new ArrayBlockingQueue<>(1000), // Request queue size
-            new ThreadPoolExecutor.CallerRunsPolicy() // Backpressure strategy
-        );
-        
-        // Configure and build MCP server with resource constraints
-        return new McpServer.Builder()
-            .setName("High-Performance MCP Server")
-            .setVersion("1.0.0")
-            .setPort(5000)
-            .setExecutor(executorService)
-            .setMaxRequestSize(1024 * 1024) // 1MB
-            .setMaxConcurrentRequests(100)
-            .setRequestTimeoutMs(5000) // 5 seconds
-            .build();
-    }
-}
-```
-
-Nel codice precedente abbiamo:
-
-- Configurato un pool di thread con un numero ottimale di thread basato sul numero di processori disponibili.
-- Impostato vincoli sulle risorse come dimensione massima della richiesta, numero massimo di richieste concorrenti e timeout delle richieste.
-- Utilizzato una strategia di backpressure per gestire in modo elegante situazioni di sovraccarico.
-
----
-
-## Architettura Distribuita
-
-Le architetture distribuite prevedono più nodi MCP che lavorano insieme per gestire le richieste, condividere le risorse e garantire ridondanza. Questo approccio migliora la scalabilità e la tolleranza ai guasti permettendo ai nodi di comunicare e coordinarsi tramite un sistema distribuito.
-
-Vediamo un esempio di come implementare un’architettura MCP distribuita usando Redis per la coordinazione.
-
-# [Python](../../../../05-AdvancedTopics/mcp-scaling)
-
-```python
-# Python MCP server in distributed architecture
-from mcp_server import AsyncMcpServer
-import asyncio
-import aioredis
-import uuid
-
-class DistributedMcpServer:
-    def __init__(self, node_id=None):
-        self.node_id = node_id or str(uuid.uuid4())
-        self.redis = None
-        self.server = None
-    
-    async def initialize(self):
-        # Connect to Redis for coordination
-        self.redis = await aioredis.create_redis_pool("redis://redis-master:6379")
-        
-        # Register this node with the cluster
-        await self.redis.sadd("mcp:nodes", self.node_id)
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "starting")
-        
-        # Create the MCP server
-        self.server = AsyncMcpServer(
-            name=f"MCP Node {self.node_id[:8]}",
-            version="1.0.0",
-            port=5000,
-            max_concurrent_requests=50
-        )
-        
-        # Register tools - each node might specialize in certain tools
-        self.register_tools()
-        
-        # Start heartbeat mechanism
-        asyncio.create_task(self._heartbeat())
-        
-        # Start server
-        await self.server.start()
-        
-        # Update node status
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "running")
-        print(f"MCP Node {self.node_id[:8]} running on port 5000")
-    
-    def register_tools(self):
-        # Register common tools across all nodes
-        self.server.register_tool(CommonTool1())
-        self.server.register_tool(CommonTool2())
-        
-        # Register specialized tools for this node (could be based on node_id or config)
-        if int(self.node_id[-1], 16) % 3 == 0:  # Simple way to distribute specialized tools
-            self.server.register_tool(SpecializedTool1())
-        elif int(self.node_id[-1], 16) % 3 == 1:
-            self.server.register_tool(SpecializedTool2())
-        else:
-            self.server.register_tool(SpecializedTool3())
-    
-    async def _heartbeat(self):
-        """Periodic heartbeat to indicate node health"""
-        while True:
-            try:
-                await self.redis.hset(
-                    f"mcp:node:{self.node_id}", 
-                    mapping={
-                        "lastHeartbeat": int(time.time()),
-                        "load": len(self.server.active_requests),
-                        "maxLoad": self.server.max_concurrent_requests
-                    }
-                )
-                await asyncio.sleep(5)  # Heartbeat every 5 seconds
-            except Exception as e:
-                print(f"Heartbeat error: {e}")
-                await asyncio.sleep(1)
-    
-    async def shutdown(self):
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "stopping")
-        await self.server.stop()
-        await self.redis.srem("mcp:nodes", self.node_id)
-        await self.redis.delete(f"mcp:node:{self.node_id}")
-        self.redis.close()
-        await self.redis.wait_closed()
-```
-
-Nel codice precedente abbiamo:
-
-- Creato un server MCP distribuito che si registra con un’istanza Redis per la coordinazione.
-- Implementato un meccanismo di heartbeat per aggiornare lo stato e il carico del nodo in Redis.
-- Registrato strumenti che possono essere specializzati in base all’ID del nodo, permettendo la distribuzione del carico tra i nodi.
-- Fornito un metodo di shutdown per liberare risorse e deregistrare il nodo dal cluster.
-- Utilizzato la programmazione asincrona per gestire le richieste in modo efficiente e mantenere la reattività.
-- Sfruttato Redis per la coordinazione e la gestione dello stato tra nodi distribuiti.
-
----
-
-## Cosa c’è dopo
-
-- [5.8 Security](../mcp-security/README.md)
-
-**Disclaimer**:  
-Questo documento è stato tradotto utilizzando il servizio di traduzione automatica [Co-op Translator](https://github.com/Azure/co-op-translator). Pur impegnandoci per garantire accuratezza, si prega di notare che le traduzioni automatiche possono contenere errori o imprecisioni. Il documento originale nella sua lingua nativa deve essere considerato la fonte autorevole. Per informazioni critiche, si raccomanda una traduzione professionale effettuata da un umano. Non ci assumiamo alcuna responsabilità per eventuali malintesi o interpretazioni errate derivanti dall’uso di questa traduzione.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Disclaimer**:
+Questo documento è stato tradotto utilizzando il servizio di traduzione AI [Co-op Translator](https://github.com/Azure/co-op-translator). Sebbene ci impegniamo per garantire la precisione, si prega di notare che le traduzioni automatizzate possono contenere errori o imprecisioni. Il documento originale nella sua lingua nativa deve essere considerato la fonte autorevole. Per informazioni critiche, si raccomanda una traduzione professionale effettuata da un essere umano. Non siamo responsabili per eventuali malintesi o interpretazioni errate derivanti dall’uso di questa traduzione.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

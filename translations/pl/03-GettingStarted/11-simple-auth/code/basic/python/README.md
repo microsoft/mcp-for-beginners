@@ -1,42 +1,94 @@
-# Uruchom przykład
+# Chroń endpoint MCP
 
-Ten przykład uruchamia serwer MCP z middleware, który sprawdza, czy nagłówek Authorization jest prawidłowy.
+Ta lekcja dotyczy [specyfikacji MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Zainstaluj zależności
+Połącz lokalnego klienta MCP z serwerem chronionym tokenem dostarczonym przez wystawcę.
 
-```bash
-pip install "mcp[cli]" 
+## Czego się nauczysz
+
+Skonfiguruj weryfikację tokenów i odróżniaj uwierzytelnianie od wystawiania tokenów.
+
+## Wymagania wstępne
+
+Użyj CPython **3.13.17**, **mcp==2.3.0**, i **PyJWT==2.15.1**.
+Potrzebujesz zaufanego wystawcy, który może wystawić token dostępu dla tego lokalnego zasobu.
+Terminologię JWT, RS256 i JWKS znajdziesz w [laboratorium JWT](../../jwt-lab/python/README.md).
+
+## Konfiguracja i uruchamianie
+
+W tym katalogu:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-## Uruchom serwer
+W systemie macOS lub Linux użyj `source .venv/bin/activate` i
+`[ -e .env ] || cp .env.example .env`. Krok kopiowania zachowuje istniejący
+`.env` plik.
+Ustaw `OAUTH_ISSUER` i `OAUTH_JWKS_URL` na zaufanego wystawcę oraz jego publiczny
+adres URL zestawu kluczy, a następnie ustaw
+`MCP_RESOURCE=http://127.0.0.1:8000/mcp`.
+Uzyskaj od tego wystawcy token dostępu RS256 z odbiorcą/zasób równy
+wartości `MCP_RESOURCE` i dokładnym zakresem `mcp:read`. Umieść go w `MCP_ACCESS_TOKEN`.
+Poza lokalnym środowiskiem programistycznym używaj HTTPS dla wystawcy i JWKS.
 
-```bash
+```powershell
 python server.py
 ```
 
-uruchom klienta w innym terminalu
+Uruchom `python client.py` w drugim terminalu, używając tego samego środowiska.
+Klient wykrywa nowoczesny serwer i wywołuje `get_time`, która zwraca
+znacznik czasu UTC uwzględniający strefę czasową. Nigdy nie zatwierdzaj `.env` ani nie używaj klucza API dostawcy jako tokenu dostępu
+MCP.
 
-```bash
-python client.py
-```
+## Czego się nauczysz
 
-Powinieneś zobaczyć wynik podobny do:
+Oficjalne SDK `TokenVerifier` i `AuthSettings` wymuszają uwierzytelnianie,
+dokładne zakresy i powiązanie z zasobem. Ten etap korzysta ze wspólnego
+[`JWTVerifier`](../../../../../../../03-GettingStarted/11-simple-auth/solution/python/util.py), który weryfikuje podpisy RS256
+względem JWKS, wystawcę, odbiorcę, wymagane deklaracje tożsamości i
+wygaśnięcie tokenu. Etap rozwiązania wymaga `Admin.Write` zamiast `mcp:read`.
+Nie pozostaje żaden stały token ani niestandardowe oprogramowanie pośredniczące do analizowania nagłówków.
 
-```text
-2025-09-30 13:25:54 - mcp_client - INFO - Tool result: meta=None content=[TextContent(type='text', text='{\n  "current_time": "2025-09-30T13:25:54.311900",\n  "timezone": "UTC",\n  "timestamp": 1759238754.3119,\n  "formatted": "2025-09-30 13:25:54"\n}', annotations=None, meta=None)] structuredContent={'current_time': '2025-09-30T13:25:54.311900', 'timezone': 'UTC', 'timestamp': 1759238754.3119, 'formatted': '2025-09-30 13:25:54'} isError=False
-```
+SDK publikuje `/.well-known/oauth-protected-resource/mcp` (RFC 9728).
+Nieuwierzytelnione wywołania otrzymują odpowiedź 401 z `WWW-Authenticate` i wskaźnikiem do metadanych
+. Tokeny prawidłowe, ale bez wymaganego zakresu, otrzymują odpowiedź 403.
+Żądanie tokenu dla dokładnego zasobu jest zgodne z RFC 8707.
+Ten przykład korzysta z istniejącego tokenu; nie demonstruje interaktywnego
+logowania, wyrażania zgody ani PKCE.
 
-to oznacza, że przesyłane poświadczenie zostało zaakceptowane.
+Uruchom [wspólne testy Python](../../../../tests/python/README.md) z katalogu głównego
+repozytorium. Korzystają one z lokalnego wystawcy JWKS przeznaczonego wyłącznie do testów i używają rzeczywistych podpisów RSA,
+a nie weryfikatora omijającego kontrolę. Integracja z zewnętrznym wystawcą wymaga
+danych uwierzytelniających i zaufanego wystawcy.
 
-Spróbuj zmienić poświadczenie w `client.py` na "secret-token2", wtedy powinieneś zobaczyć ten tekst jako część odpowiedzi:
+Wzorzec źródłowy: [autoryzacja oficjalnego SDK](https://py.sdk.modelcontextprotocol.io/run/authorization/).
 
-```text
-2025-09-30 13:27:44 - httpx - INFO - HTTP Request: POST http://localhost:8000/mcp "HTTP/1.1 403 Forbidden"
-```
+## Sprawdź swoją wiedzę
 
-to oznacza, że zostałeś uwierzytelniony (posiadałeś poświadczenie), ale było ono nieprawidłowe.
+Czy ten przykład wystawia tokeny dostępu? Nie. Weryfikuje tokeny od zaufanego
+wystawcy.
+
+## Rozwiązywanie problemów
+
+Jeśli klient nie może się połączyć, sprawdź, czy serwer działa na porcie 8000.
+W przypadku błędu 401 lub 403 sprawdź, czy wystawca, odbiorca, termin ważności i `mcp:read`
+zakres są zgodne z ustawieniami. Nie udostępniaj tokenu ani dzienników, które go zawierają.
+
+## Podsumowanie
+
+Serwer weryfikuje token dostępu dostarczony przez wystawcę, zanim obsłuży żądanie.
+
+## Co dalej
+
+Kontynuuj, korzystając z [rozwiązania uwierzytelniania](../../../solution/README.md).
 
 ---
 
-**Zastrzeżenie**:  
-Ten dokument został przetłumaczony za pomocą usługi tłumaczenia AI [Co-op Translator](https://github.com/Azure/co-op-translator). Chociaż dokładamy wszelkich starań, aby tłumaczenie było precyzyjne, prosimy pamiętać, że automatyczne tłumaczenia mogą zawierać błędy lub nieścisłości. Oryginalny dokument w jego języku źródłowym powinien być uznawany za autorytatywne źródło. W przypadku informacji krytycznych zaleca się skorzystanie z profesjonalnego tłumaczenia przez człowieka. Nie ponosimy odpowiedzialności za jakiekolwiek nieporozumienia lub błędne interpretacje wynikające z użycia tego tłumaczenia.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Zastrzeżenie**:
+Niniejszy dokument został przetłumaczony za pomocą usługi tłumaczenia AI [Co-op Translator](https://github.com/Azure/co-op-translator). Choć dążymy do dokładności, prosimy pamiętać, że automatyczne tłumaczenia mogą zawierać błędy lub niedokładności. Oryginalny dokument w jego języku źródłowym należy uznawać za autorytatywne źródło. W przypadku informacji krytycznych zalecane jest skorzystanie z profesjonalnego tłumaczenia wykonanego przez człowieka. Nie ponosimy odpowiedzialności za jakiekolwiek nieporozumienia lub błędne interpretacje wynikające z użycia tego tłumaczenia.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

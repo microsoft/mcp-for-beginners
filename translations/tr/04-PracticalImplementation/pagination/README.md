@@ -1,465 +1,234 @@
-# MCP'de Sayfalama ve Büyük Sonuç Setleri
+# Sayfalama ve büyük sonuç kümeleri
 
-MCP sunucunuz binlerce dosya, veri tabanı kaydı veya arama sonucu listelemek gibi büyük veri setlerini işlediğinde, belleği verimli yönetmek ve duyarlı kullanıcı deneyimi sağlamak için sayfalama gerekir. Bu kılavuz, MCP'de sayfalamanın nasıl uygulanacağını ve kullanılacağını ele almaktadır.
+Bu dersin hedeflediği sürüm [MCP spesifikasyonu 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Sayfalama Neden Önemlidir
+**Seviye:** Orta. **Tahmini süre:** Kurulum süresi hariç 45–90 dakika
+ve indirmeler. CPython `3.13.17` ve resmi `mcp` SDK `2.3.0`.
 
-Sayfalama olmadan, büyük yanıtlar şunlara neden olabilir:
+Başlamadan önce [uygulamalı uygulama](../README.md) dersini tamamlayın ya da
+Python istemcisini ve sunucusunu standart girdi üzerinden/çıktıya
+(`stdio`)bağlayarak çalıştırabiliyor olun. İmleç, sunucunun sonraki sayfa için sağladığı bir yer işaretidir;
+opak imleç ise istemcinin yorumlamadan olduğu gibi ele aldığı bir değerdir.
 
-- **Bellek tükenmesi** - Milyonlarca kaydı bir kerede yüklemek
-- **Yavaş yanıt süreleri** - Tüm veri yüklenene kadar kullanıcılar bekler
-- **Zaman aşımı hataları** - Talepler zaman aşımı sınırlarını aşar
-- **Zayıf yapay zeka performansı** - LLM'ler devasa bağlamda zorlanır
+Sınırlandırılmış sayfalar döndürmeyi, opak imleci aktarmayı, sıralamanın kararlı olmasını sağlamayı
+ve geçersiz imleçleri reddetmeyi öğrenin. Çalıştırılabilir
+[sunucu](../../../../04-PracticalImplementation/pagination/server.py) ve [istemci](../../../../04-PracticalImplementation/pagination/client.py) resmi SDK'yı kullanır.
 
-MCP, sonuç setleri arasında güvenilir ve tutarlı sayfalama için **imleç tabanlı sayfalama** kullanır.
+## Neden sayfalama yapmalı?
 
----
+Tüm bir veritabanını veya dizini döndürmek belleği tüketebilir, ilk
+yararlı yanıtı geciktirebilir ve istemcinin bağlam ya da istek bütçesini aşabilir. Verileri alıp
+her seferinde sınırlandırılmış bir sayfayı işleyin.
 
-## MCP Sayfalaması Nasıl Çalışır
-
-### İmleç Kavramı
-
-**İmleç**, sonuç setindeki konumunuzu işaret eden opak bir dizgedir. Uzun bir kitaptaki yer imi gibi düşünebilirsiniz.
+MCP, imleçle sayfalamayı şu yöntemlerde destekler: `tools/list`, `resources/list`,
+`prompts/list`ve `resources/templates/list`. Bir sayfada girdiler ve,
+başka bir sayfa varsa, `nextCursor`bulunur. İstemci bu değeri aynen
+`cursor` sonraki istekte gönderir. Olmayan veya null `nextCursor` değeri gezinmeyi bitirir.
 
 ```mermaid
 sequenceDiagram
     participant Client
     participant Server
-    
-    Client->>Server: araçlar/liste (imleç yok)
-    Server-->>Client: araçlar [1-10], sonrakiİmleç: "abc123"
-    
-    Client->>Server: araçlar/liste (imleç: "abc123")
-    Server-->>Client: araçlar [11-20], sonrakiİmleç: "def456"
-    
-    Client->>Server: araçlar/liste (imleç: "def456")
-    Server-->>Client: araçlar [21-25], sonrakiİmleç: null (bitiş)
+    Client->>Server: resources/list, no cursor
+    Server-->>Client: Items 001-004, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 005-008, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 009-012, no nextCursor
 ```
 
-### MCP Metotlarında Sayfalama
+## Örneğin tamamını çalıştırın
 
-Bu MCP metotları sayfalama desteği sunar:
+Bu dizinden Python'ı kullanın `3.13.17`:
 
-| Metot | Döner | İmleç Desteği |
-|--------|---------|----------------|
-| `tools/list` | Araç tanımları | ✅ |
-| `resources/list` | Kaynak tanımları | ✅ |
-| `prompts/list` | İstek tanımları | ✅ |
-| `resources/templates/list` | Kaynak şablonları | ✅ |
-
----
-
-## Sunucu Uygulaması
-
-### Python (FastMCP)
-
-```python
-from mcp.server import Server
-from mcp.types import Tool, ListToolsResult
-import math
-
-app = Server("paginated-server")
-
-# Simüle edilmiş büyük veri seti
-ALL_TOOLS = [
-    Tool(name=f"tool_{i}", description=f"Tool number {i}", inputSchema={})
-    for i in range(100)
-]
-
-PAGE_SIZE = 10
-
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    """List tools with pagination support."""
-    
-    # Başlangıç indeksini almak için imleci çöz
-    start_index = 0
-    if cursor:
-        try:
-            start_index = int(cursor)
-        except ValueError:
-            start_index = 0
-    
-    # Sonuç sayfasını al
-    end_index = min(start_index + PAGE_SIZE, len(ALL_TOOLS))
-    page_tools = ALL_TOOLS[start_index:end_index]
-    
-    # Sonraki imleci hesapla
-    next_cursor = None
-    if end_index < len(ALL_TOOLS):
-        next_cursor = str(end_index)
-    
-    return ListToolsResult(
-        tools=page_tools,
-        nextCursor=next_cursor
-    )
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r ..\samples\python\requirements-test.txt
+python client.py
+python -m pytest -q ..\samples\python\tests
 ```
 
-### TypeScript
+İstemci kendi alt sürecini başlatır ve on iki öğenin tüm adlarını JSON biçiminde yazdırır.
+Test paketi bu kataloğu, boş imleç fikstürünü, önbelleğe alma laboratuvarını
+ve uygulamalı Python örneğini kapsar.
+Şunları arayın: `"items": ["Item 001", ... "Item 012"]` ve
+`"supported_versions"` içeren `2026-07-28`. Tam JSON
+tek satırda yazdırılır. İşlemi erken durdurmak için Ctrl+C'ye basın.
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { ListToolsResultSchema } from "@modelcontextprotocol/sdk/types.js";
+PowerShell etkinleştirmeyi engelliyorsa, bunun yerine yorumlayıcıyı doğrudan kullanın:
+`.\.venv\Scripts\python.exe -m pip install -r ..\samples\python\requirements-test.txt`,
+ardından `.\.venv\Scripts\python.exe client.py` ve
+`.\.venv\Scripts\python.exe -m pytest -q ..\samples\python\tests` kurulumdan sonra
+. İçe aktarma başarısız olursa, yükleme komutunun etkin ortamda başarıyla çalıştığını
+kontrol edin.
 
-const server = new Server({
-  name: "paginated-server",
-  version: "1.0.0"
-});
+**Windows sorun giderme:** Keşif,
+`PYTHONUNBUFFERED=1`olsa bile zaman aşımına uğrayabilir. İstemci veya testler
+`server/discover`yanıtını beklerken zaman aşımına uğrarsa Python ve `mcp` sürümlerini kontrol edin, hatayı kaydedin,
+ve kataloğun tarandığını varsaymayın.
 
-// Simüle edilmiş büyük veri seti
-const ALL_TOOLS = Array.from({ length: 100 }, (_, i) => ({
-  name: `tool_${i}`,
-  description: `Tool number ${i}`,
-  inputSchema: { type: "object", properties: {} }
-}));
+Katalog herkese açıktır, değişmez ve bilerek küçük tutulmuştur: dört öğelik sayfalar
+halinde sunulan on iki kaynak içerir. Veritabanı performansını veya
+yetkilendirmeyi göstermez. Her iki uç nokta da uzak hizmetler değil, yerel stdio süreçleridir.
 
-const PAGE_SIZE = 10;
+## Uygulamayı anlayın
 
-server.setRequestHandler(ListToolsResultSchema, async (request) => {
-  // İmleci çöz
-  let startIndex = 0;
-  if (request.params?.cursor) {
-    startIndex = parseInt(request.params.cursor, 10) || 0;
-  }
-  
-  // Sonuç sayfasını al
-  const endIndex = Math.min(startIndex + PAGE_SIZE, ALL_TOOLS.length);
-  const pageTools = ALL_TOOLS.slice(startIndex, endIndex);
-  
-  // Sonraki imleci hesapla
-  const nextCursor = endIndex < ALL_TOOLS.length ? String(endIndex) : undefined;
-  
-  return {
-    tools: pageTools,
-    nextCursor
-  };
-});
+### Sunucu geri çağırımları
+
+[server.py](../../../../04-PracticalImplementation/pagination/server.py) düşük seviyeli SDK'nın `on_list_resources` geri çağırımını
+kullanır; çünkü sayfalamayı açıkça denetlemesi gerekir. Geri çağırım,
+bir istek geldiğinde SDK'nın çağırdığı bir işlevdir. Bu geri çağırım sayfalama
+parametrelerini alır ve bir `ListResourcesResult`döndürür. SDK, sunucunun
+ayrıntılarını ve önbellek ipuçlarını ekler: private, sonucun paylaşılan bir önbellek için olmadığını;
+sıfır yaşam süresi ise yeni bir sonuç olarak yeniden kullanılmaması gerektiğini belirtir.
+
+Sunucu, katalog
+sürümü `v1`için verebileceği kesin yer işaretlerini tanır. Keyfi girdileri denetlenmeyen bir liste konumuna dönüştürmez.
+Boş, hatalı biçimlendirilmiş, aralık dışı veya güncelliğini yitirmiş bir imleç `-32602`
+(`Invalid Params`)döndürür; ilk sayfayı sessizce yeniden başlatmaz. Bu
+sunucu hiçbir zaman `""`vermez; bu nedenle burada boş imleç, sunucunun vermediği bir imleçtir.
+Başka bir sunucu `""` gerçek bir imleç olarak verebilir; bkz.
+[Boş imleci, hiç belirtilmemiş imleçten ayırt etme](#tell-an-empty-cursor-from-an-omitted-one).
+`resources/read` yalnızca aynı katalogda bulunan URI'leri çözümler; bilinmeyen bir
+öğe de `-32602`.
+
+döndürür.
+Bu yer işaretlerinin dize gösterimi istemci API'si değildir. İstemciler
+
+### bunu ayrıştırmamalı, artırmamalı veya kendi yer işaretlerini oluşturmamalıdır.
+
+[client.py](../../../../04-PracticalImplementation/pagination/client.py) geçerli protokol sürümünü seçer ve sunucunun neleri desteklediğini sormak için
+`server/discover` gönderir. Sürüm seçildiğinde SDK ayrıca önceden doldurulmuş bir keşif sonucunu tutar.
+Bu yerel sonuç tek başına sunucunun istek aldığını kanıtlamaz; bu nedenle istemci kontrol eder ve
+gerçek yanıtı kullanır.
+Ardından gezinme şu adımları izler:
+
+İmleç göndermeden ilk sayfayı ister.
+
+1. Döndürülen girdileri işler ve kaynaklarını okur.
+2. Döndürülen girdileri işler ve kaynaklarını okur.
+3. değerini `next_cursor` değiştirmeden geri gönderir.
+4. Yalnızca sonraki imleç yoksa durur. Denetim `cursor is None`şeklindedir; bu nedenle
+   boş dize olan imleç gezinmeye devam eder.
+5. Sonsuza kadar döngüye girmek yerine yinelenen bir imleci reddeder.
+
+İçindeki `iter_pages(client)` yardımcı işlev [client.py](../../../../04-PracticalImplementation/pagination/client.py) 1.,
+3., 4. ve 5. adımları uygular ve her seferinde bir sayfa üretir.
+
+Bu küçük örnek, okunaklı çıktı için on iki öğenin adını biriktirir.
+Büyük veri kümelerinde, tüm girdileri bellekte tutmak yerine döngü içinde her sayfayı işleyin veya üretin.
+Ayrıca toplam sayfa sayısını, geçen süreyi ve sonraki kaynak okumalarını uygulamanızın
+bütçesine göre sınırlandırın.
+
+## Boş imleci, hiç belirtilmemiş imleçten ayırt etme
+
+İstek `cursor` olmadan ilk sayfayı ister. İstek
+`cursor: ""` ile sunucunun boş dizeyle belirttiği sayfayı ister.
+Bunlar farklı isteklerdir; bu nedenle farklı ele alınmalıdır.
+
+Sayfalama [spesifikasyonunda](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination)
+şöyle denir:
+
+- İstemciler **ZORUNLUDUR** imleçleri opak belirteçler olarak ele almak.
+- Boş dize geçerli bir imleçtir ve bu nedenle **YAPMAMALIDIR** sonuçların
+  bittiği şeklinde değerlendirilmemelidir.
+- İstemciler **ÖNERİLİR** eksik bir `nextCursor` değerini sonuçların sonu olarak değerlendirmelidir.
+- Geçersiz imleçler **ÖNERİLİR** koduyla bir hataya `-32602`.
+- İstemciler **YAPMAMALIDIR** sabit bir sayfa boyutu olduğunu varsaymak.
+
+Önbelleğe alma [spesifikasyonu](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching)
+sunucuların **ZORUNLU OLARAK** aynı `cacheScope` kurallarını, belirli bir liste isteğinin tüm yanıt sayfalarına
+uygulamasını da belirtir.
+
+Alıştırma: Python'da imleci `None`. `if not cursor` ile karşılaştırın ve
+`if cursor:` ikisinin de `""` değerini "başka sayfa yok" olarak ele aldığını görün; böylece gezinme erken durur
+ve listenin geri kalanı sessizce atlanır. TypeScript'te doğruluk değerini sınamak yerine
+`undefined` ile karşılaştırın.
+
+Sayfalama [testleri](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) ilk
+değeri `nextCursor` olan küçük bir `""`fikstür sunucusu kullanır. Her durumu
+ayrı ayrı denetler:
+
+| Test | İstek | Kanıtladığı şey |
+| --- | --- | --- |
+| `test_omitted_cursor_requests_the_first_page` | İmleç yok | Sunucu ilk sayfayı döndürür ve sayfanın `nextCursor` değeri `""`olur; bu, daha fazla sonuç bulunduğu anlamına gelir. |
+| `test_empty_cursor_requests_the_page_it_names` | `cursor: ""` | Sunucu ilk sayfa yerine ikinci sayfayı döndürür. |
+| `test_traversal_continues_past_an_empty_cursor` | `iter_pages` | Gezinme imleç göndermez, ardından `""`ve sonra `page-3`gönderir; beş öğenin tümünü döndürür ve her sayfanın aynı `ttlMs` ve `cacheScope`. |
+| `test_empty_cursor_is_never_served_the_cached_first_page` | alanlarına sahip olduğunu doğrular. `cursor: ""` | SDK istemcisi yalnızca imleçsiz sayfayı önbelleğe aldı. İkinci `""` istek yine de sunucuya ulaştı. |
+
+Testleri kendiniz denetlemek için `if cursor is None` dosyasındaki `iter_pages` değerini
+`if not cursor` olarak değiştirip testleri çalıştırın. Gezinme testi başarısız olur; çünkü yalnızca ilk
+sayfa getirilir. Ardından değişikliği geri alın.
+
+## Bir imleç stratejisi seçin
+
+| Veri | Uygun yaklaşım | Önemli kısıtlama |
+| --- | --- | --- |
+| Değişmez katalog | Sürüme bağlı kesin yer işaretleri | Güncelliğini yitirmiş sürümleri reddedin |
+| Değişen tablo | Kararlı anahtar ve bağlayıcı ek anahtar | Ekleme/ve silme davranışını tanımlayın |
+| Belirli bir andaki anlık görüntü raporu | Anlık görüntü kimliği ve son anahtar | Saklanan anlık görüntülerin süresini doldurun |
+| Özel sorgu | Durumu koruyun ve çağırana bağlayın | Her sayfada yeniden yetkilendirin |
+
+Satırlar aynı sıralama değerini paylaştığında, bağlayıcı ek anahtar tutarlı bir sıra oluşturan
+öğe kimliği gibi benzersiz bir değerdir.
+
+Opak olması, şifrelenmiş veya tahmin edilemez olduğu anlamına gelmez. İmleç, kimlik doğrulama
+aracı ya da bir öğeyi okuma izni değildir. Base64, verileri metin olarak gösterir ve kolayca
+çözülebilir; şifreleme değildir. Base64 tek başına ne bütünlük ne de
+gizlilik sağlar. Hassas veriler için imleç durumunu doğrulanmış
+çağırana, sorguya, sıralama düzenine, veri kümesi sürümüne ve sona erme zamanına bağlayın. Kurcalanmış veya
+süresi dolmuş durumu reddedin ve imleçlere gizli bilgi koymaktan kaçının.
+
+Veritabanlarında sıralama, filtreleme ve sayfa sınırlarını veri kaynağında uygulayın.
+Tüm satırları yükleyip sonra dilimlemek bellek baskısını çözmez.
+Bir dizinin yineleme sırasının sayfa istekleri arasında kararlı olduğunu varsaymayın.
+
+## Davranışı doğrulayın
+
+Protokol [testleri](../../../../04-PracticalImplementation/samples/python/tests/test_protocol.py) gerçek SDK
+istemcileri ve alt süreçleri kullanır. Şunları doğrular:
+
+- Üç sayfanın tümü sınırlandırılmış, sıralı, eksiksiz ve birbiriyle örtüşmüyor.
+- Son sayfada devam imleci yok.
+- İlk sayfa için yinelenen bir istek belirleyicidir.
+- Geçersiz ve güncelliğini yitirmiş imleçler, başarılı görünen bir sayfa döndürmek yerine hata verir.
+- Listelenen kaynaklar okunabilir; bilinmeyen kaynaklar hata verir.
+- Geçerli sonuç türleri ve önbellek alanları bulunur.
+
+Sayfalama [testleri](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) şunları
+Boş bırakılmış ve boş dize olan imleçleri, şu bölümde açıklandığı gibi ayrı ayrı denetler:
+[Boş imleci, hiç belirtilmemiş imleçten ayırt etme](#tell-an-empty-cursor-from-an-omitted-one).
+Bu dizinden her iki dosyayı da çalıştırın:
+
+```powershell
+python -m pytest -q -p no:cacheprovider `
+  ..\samples\python\tests\test_protocol.py ..\samples\python\tests\test_pagination.py
 ```
 
-### Java (Spring MCP)
+Inspector CLI kurulumunu [tamamladıktan sonra](../README.md#inspector-cli-setup)şunu çalıştırın:
 
-```java
-@Service
-public class PaginatedToolService {
-    
-    private static final int PAGE_SIZE = 10;
-    private final List<Tool> allTools;
-    
-    public PaginatedToolService() {
-        // Büyük veri setini başlat
-        this.allTools = IntStream.range(0, 100)
-            .mapToObj(i -> new Tool("tool_" + i, "Tool number " + i, Map.of()))
-            .collect(Collectors.toList());
-    }
-    
-    @McpMethod("tools/list")
-    public ListToolsResult listTools(@Param("cursor") String cursor) {
-        // İmleci çöz
-        int startIndex = 0;
-        if (cursor != null && !cursor.isEmpty()) {
-            try {
-                startIndex = Integer.parseInt(cursor);
-            } catch (NumberFormatException e) {
-                startIndex = 0;
-            }
-        }
-        
-        // Sonuç sayfasını al
-        int endIndex = Math.min(startIndex + PAGE_SIZE, allTools.size());
-        List<Tool> pageTools = allTools.subList(startIndex, endIndex);
-        
-        // Sonraki imleci hesapla
-        String nextCursor = endIndex < allTools.size() ? String.valueOf(endIndex) : null;
-        
-        return new ListToolsResult(pageTools, nextCursor);
-    }
-}
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/read --uri catalog://items/012 --protocol-era modern
 ```
 
----
+Inspector'ın listeleme komutu imleçleri otomatik olarak izleyebilir ve
+on iki girdinin tümünü görüntüleyebilir. Dört girdilik tek tek sayfaları incelemek için SDK testlerini kullanın.
 
-## İstemci Uygulaması
+## Öğrenmeye devam edin
 
-### Python İstemci
+**Şunu düşünün::** İstemci neden `nextCursor` değerini değiştirmeden geri göndermelidir? Yer işaretinin anlamı sunucuya aittir; onu oluşturmak veya değiştirmek
+yanlış sayfanın seçilmesine
+ya da geçersiz imleç hatasına yol açabilir.
 
-```python
-from mcp import ClientSession
-
-async def get_all_tools(session: ClientSession) -> list:
-    """Fetch all tools using pagination."""
-    all_tools = []
-    cursor = None
-    
-    while True:
-        result = await session.list_tools(cursor=cursor)
-        all_tools.extend(result.tools)
-        
-        if result.nextCursor is None:
-            break
-        cursor = result.nextCursor
-    
-    return all_tools
-
-# Kullanım
-async with client_session as session:
-    tools = await get_all_tools(session)
-    print(f"Found {len(tools)} tools")
-```
-
-### TypeScript İstemci
-
-```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-
-async function getAllTools(client: Client): Promise<Tool[]> {
-  const allTools: Tool[] = [];
-  let cursor: string | undefined = undefined;
-  
-  do {
-    const result = await client.listTools({ cursor });
-    allTools.push(...result.tools);
-    cursor = result.nextCursor;
-  } while (cursor);
-  
-  return allTools;
-}
-
-// Kullanım
-const tools = await getAllTools(client);
-console.log(`Found ${tools.length} tools`);
-```
-
-### Tembel Yükleme Deseni
-
-Çok büyük veri setleri için, sayfaları talep üzerine yükleyin:
-
-```python
-class PaginatedToolIterator:
-    """Lazily iterate through paginated tools."""
-    
-    def __init__(self, session: ClientSession):
-        self.session = session
-        self.cursor = None
-        self.buffer = []
-        self.exhausted = False
-    
-    async def __anext__(self):
-        # Mevcutsa tampon içinden dön
-        if self.buffer:
-            return self.buffer.pop(0)
-        
-        # Tüm sayfaların tükenip tükenmediğini kontrol et
-        if self.exhausted:
-            raise StopAsyncIteration
-        
-        # Sonraki sayfayı getir
-        result = await self.session.list_tools(cursor=self.cursor)
-        self.buffer = list(result.tools)
-        self.cursor = result.nextCursor
-        
-        if self.cursor is None:
-            self.exhausted = True
-        
-        if not self.buffer:
-            raise StopAsyncIteration
-        
-        return self.buffer.pop(0)
-    
-    def __aiter__(self):
-        return self
-
-# Kullanım - büyük veri setleri için bellek tasarruflu
-async for tool in PaginatedToolIterator(session):
-    process_tool(tool)
-```
-
----
-
-## Kaynaklar İçin Sayfalama
-
-Kaynaklar genellikle dizinler veya büyük veri setleri için sayfalama gerektirir:
-
-```python
-from mcp.server import Server
-from mcp.types import Resource, ListResourcesResult
-import os
-
-app = Server("file-server")
-
-@app.list_resources()
-async def list_resources(cursor: str | None = None) -> ListResourcesResult:
-    """List files in directory with pagination."""
-    
-    directory = "/data/files"
-    all_files = sorted(os.listdir(directory))
-    
-    # İmleci çöz (dosya indeksi)
-    start_index = int(cursor) if cursor else 0
-    page_size = 20
-    end_index = min(start_index + page_size, len(all_files))
-    
-    # Bu sayfa için kaynak listesi oluştur
-    resources = []
-    for filename in all_files[start_index:end_index]:
-        filepath = os.path.join(directory, filename)
-        resources.append(Resource(
-            uri=f"file://{filepath}",
-            name=filename,
-            mimeType="application/octet-stream"
-        ))
-    
-    # Sonraki imleci hesapla
-    next_cursor = str(end_index) if end_index < len(all_files) else None
-    
-    return ListResourcesResult(
-        resources=resources,
-        nextCursor=next_cursor
-    )
-```
-
----
-
-## İmleç Tasarım Stratejileri
-
-### Strateji 1: İndeks Tabanlı (Basit)
-
-```python
-# İmleç sadece indekstir
-cursor = "50"  # 50. öğeden başla
-```
-
-**Artıları:** Basit, durum bilgisi yok
-**Eksileri:** Eleman eklenip çıkarılırsa sonuçlar kayabilir
-
-### Strateji 2: ID Tabanlı (Kararlı)
-
-```python
-# İmleç, en son görülen kimliktir
-cursor = "item_abc123"  # Bu öğeden sonra başla
-```
-
-**Artıları:** Elemanlar değişse bile kararlı
-**Eksileri:** Sıralı ID gerektirir
-
-### Strateji 3: Kodlanmış Durum (Karmaşık)
-
-```python
-import base64
-import json
-
-def encode_cursor(state: dict) -> str:
-    return base64.b64encode(json.dumps(state).encode()).decode()
-
-def decode_cursor(cursor: str) -> dict:
-    return json.loads(base64.b64decode(cursor).decode())
-
-# İmleç birden fazla durum alanı içerir
-cursor = encode_cursor({
-    "offset": 50,
-    "filter": "active",
-    "sort": "name"
-})
-```
-
-**Artıları:** Karmaşık durumu kodlayabilir
-**Eksileri:** Daha karmaşık, daha büyük imleç dizeleri
-
----
-
-## En İyi Uygulamalar
-
-### 1. Uygun Sayfa Boyutlarını Seçin
-
-```python
-# Veri boyutunu dikkate alın
-PAGE_SIZE_SMALL_ITEMS = 100   # Basit metadata
-PAGE_SIZE_MEDIUM_ITEMS = 20   # Daha zengin nesneler
-PAGE_SIZE_LARGE_ITEMS = 5     # Karmaşık içerik
-```
-
-### 2. Geçersiz İmleçleri Zarifçe Ele Alın
-
-```python
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    try:
-        start_index = int(cursor) if cursor else 0
-        if start_index < 0 or start_index >= len(ALL_TOOLS):
-            start_index = 0  # Başlangıca sıfırla
-    except (ValueError, TypeError):
-        start_index = 0  # Geçersiz imleç, yeniden başla
-    # ...
-```
-
-### 3. Toplam Sayıyı Dahil Edin (İsteğe Bağlı)
-
-```python
-return ListToolsResult(
-    tools=page_tools,
-    nextCursor=next_cursor,
-    # Bazı uygulamalar kullanıcı arayüzü ilerlemesi için toplamı içerir
-    _meta={"total": len(ALL_TOOLS)}
-)
-```
-
-### 4. Kenar Durumlarını Test Edin
-
-```python
-async def test_pagination():
-    # Boş sonuç kümesi
-    result = await session.list_tools()
-    assert result.tools == []
-    assert result.nextCursor is None
-    
-    # Tek sayfa
-    result = await session.list_tools()
-    assert len(result.tools) <= PAGE_SIZE
-    
-    # Geçersiz gösterge
-    result = await session.list_tools(cursor="invalid")
-    assert result.tools  # İlk sayfayı döndürmeli
-```
-
----
-
-## Yaygın Tuzaklar
-
-### ❌ Tüm Sonuçları Döndürüp Sonra İstemci Tarafında Sayfalama Yapmak
-
-```python
-# KÖTÜ: Her şeyi belleğe yüklüyor
-@app.list_tools()
-async def list_tools() -> ListToolsResult:
-    all_tools = load_all_tools()  # 1 milyon araç!
-    return ListToolsResult(tools=all_tools)
-```
-
-### ✅ Veri Kaynağında Sayfalama Yapmak
-
-```python
-# İYİ: Yalnızca gerekenleri yükler
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    offset = int(cursor) if cursor else 0
-    tools = await db.query_tools(offset=offset, limit=PAGE_SIZE)
-    return ListToolsResult(tools=tools, nextCursor=...)
-```
-
----
-
-## Sonraki Adımlar
-
-- [Modül 5.14 - Bağlam Mühendisliği](../../05-AdvancedTopics/mcp-contextengineering/README.md)
-- [Modül 8 - En İyi Uygulamalar](../../08-BestPractices/README.md)
-- [3.8 - MCP Sunucunuzu Test Etmek](../../03-GettingStarted/08-testing/README.md)
-
----
-
-## Ek Kaynaklar
-
-- [MCP Spesifikasyonu - Sayfalama](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [İmleç Tabanlı Sayfalama Açıklaması](https://slack.engineering/evolving-api-pagination-at-slack/)
-- [Python SDK sayfalama testleri](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+Sınırlandırılmış üç sayfada ilerlediniz ve imlecin bir
+yetkilendirme izni olmadığını öğrendiniz. Şuraya dönün: [uygulamalı uygulama](../README.md)ya da
+şuraya geçin: [en iyi uygulamalar](../../08-BestPractices/README.md) ve
+[vaka çalışmaları](../../09-CaseStudy/README.md). Bağlam yönetimi hakkında daha fazla bilgi için
+isteğe bağlı [bağlam mühendisliği](../../05-AdvancedTopics/mcp-contextengineering/README.md) dersine bakın.
 
 ---
 

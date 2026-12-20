@@ -1,197 +1,165 @@
-# Studium przypadku: Łączenie się z serwerem Microsoft Learn Docs MCP z klienta
+# Studium przypadku: wyszukiwanie dokumentacji i plany nauki z MCP
 
-Czy zdarzyło Ci się kiedyś przełączać między stronami dokumentacji, Stack Overflow i niezliczonymi kartami w wyszukiwarce, próbując rozwiązać problem w swoim kodzie? Może masz drugi monitor tylko do dokumentacji lub ciągle przełączasz się między IDE a przeglądarką. Czy nie lepiej byłoby mieć dokumentację bezpośrednio w swoim przepływie pracy—zintegrowaną z aplikacjami, IDE lub własnymi narzędziami? W tym studium przypadku pokażemy, jak to zrobić, łącząc się bezpośrednio z serwerem Microsoft Learn Docs MCP z własnej aplikacji klienckiej.
+Dodaj dokumentację do terminala lub edytora za pomocą narzędzia MCP. Ta
+lekcja wykorzystuje oficjalny pakiet SDK Python do wyszukiwania dokumentacji, a następnie ponownie używa tej
+funkcji wyszukiwania do tworzenia tygodniowego planu nauki.
 
-## Przegląd
+Ta lekcja jest zgodna ze specyfikacją [MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Nowoczesny rozwój to coś więcej niż tylko pisanie kodu—chodzi o znalezienie właściwej informacji we właściwym czasie. Dokumentacja jest wszędzie, ale rzadko tam, gdzie jest najbardziej potrzebna: wewnątrz Twoich narzędzi i przepływów pracy. Integrując pobieranie dokumentacji bezpośrednio w aplikacjach, możesz zaoszczędzić czas, zmniejszyć przełączanie kontekstu i zwiększyć produktywność. W tej sekcji pokażemy, jak połączyć klienta z serwerem Microsoft Learn Docs MCP, aby uzyskać dostęp do dokumentacji w czasie rzeczywistym, dostosowanej do kontekstu, bez opuszczania aplikacji.
+**Poziom:** Średnio zaawansowany. **Czas:** 45–90 minut, nie licząc instalacji i
+pobierania. Zacznij od [ćwiczenia z klientem z modułu 3](../../03-GettingStarted/02-client/README.md)
+i [modułu 8](../../08-BestPractices/README.md). Wymagany jest Python 3.10 lub nowszy
+oraz terminal; instalacja wymaga dostępu do internetu. Domyślne ćwiczenie lokalne
+nie wymaga konta ani stałego połączenia z siecią.
 
-Przeprowadzimy Cię przez proces nawiązania połączenia, wysłania zapytania i efektywnego obsługiwania odpowiedzi strumieniowych. Takie podejście nie tylko usprawnia Twój przepływ pracy, ale również otwiera drzwi do budowania inteligentniejszych, bardziej pomocnych narzędzi dla programistów.
+Klient to program, który żąda użycia narzędzia; serwer udostępnia to narzędzie.
+*stdio* oznacza, że programy wymieniają komunikaty przez standardowe wejście i wyjście.
+W instrukcji Streamable HTTP jest używany zarówno przez serwer lokalny, jak i opcjonalny
+przykład zdalny. Bez `--server` (lub z `--server demo`), klient Python
+uruchamia serwer lokalny i używa zamiast tego stdio.
 
 ## Cele nauki
 
-Dlaczego to robimy? Ponieważ najlepsze doświadczenia programistyczne to te, które eliminują przeszkody. Wyobraź sobie świat, w którym Twój edytor kodu, chatbot lub aplikacja webowa może natychmiast odpowiadać na pytania dotyczące dokumentacji, korzystając z najnowszej zawartości Microsoft Learn. Po zakończeniu tego rozdziału będziesz potrafił:
+- Połącz klienta z serwerem MCP przez stdio lub Streamable HTTP.
+- Sprawdź obsługę MCP 2026-07-28 za pomocą rzeczywistego żądania wykrywania.
+- Wykrywaj i wywołuj `microsoft_docs_search` za pomocą zapytania.
+- Obsługuj tekstowe wyniki z typami, ustrukturyzowane dane wyjściowe i błędy narzędzi.
+- Przekształcaj temat i czas trwania w plan nauki oparty na zwróconej dokumentacji.
+- Skonfiguruj klienta edytora, nie myląc konfiguracji klienta ze zgodnością
+  z protokołem serwera.
 
-- Zrozumieć podstawy komunikacji klient-serwer MCP dla dokumentacji
-- Zaimplementować aplikację konsolową lub webową łączącą się z serwerem Microsoft Learn Docs MCP
-- Używać strumieniowych klientów HTTP do pobierania dokumentacji w czasie rzeczywistym
-- Rejestrować i interpretować odpowiedzi z dokumentacji w swojej aplikacji
+## Granice protokołu i dostawcy
 
-Zobaczysz, jak te umiejętności mogą pomóc Ci tworzyć narzędzia, które nie tylko reagują, ale są naprawdę interaktywne i świadome kontekstu.
+Uruchamialne przykłady w Pythonie domyślnie używają `mcp==2.3.0` oraz MCP **2026-07-28** .
+Korzystają z rzeczywistego lokalnego serwera SDK oraz wyraźnie oznaczonego, wyselekcjonowanego zestawu
+materiałów referencyjnych offline. Nie jest wymagane konto modelu ani usługi w chmurze.
 
-## Scenariusz 1 - Pobieranie dokumentacji w czasie rzeczywistym z MCP
+3 **grudnia 2026 r.**, publiczny punkt końcowy Microsoft Learn odrzucił rzeczywiste
+nowoczesne żądanie wykrywania z `Method 'server/discover' is not available.`
+Jawne uruchomienie w trybie zgodności ze starszą wersją wynegocjowało **2025-06-18** i pomyślnie
+pobrało dokumentację. Przykład nigdy więc nie przechodzi po cichu na starszą wersję: lokalne
+działanie w nowoczesnym trybie i zewnętrzna współpraca ze starszą wersją to osobne ćwiczenia.
 
-W tym scenariuszu pokażemy, jak połączyć klienta z serwerem Microsoft Learn Docs MCP, umożliwiając dostęp do dokumentacji w czasie rzeczywistym, dostosowanej do kontekstu, bez opuszczania aplikacji.
+Nowoczesny MCP opiera się na żądaniach, a nie na sesji inicjalizacyjnej. Zobacz
+[wersjonowanie i zgodność](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning).
+Streamable HTTP to transport; nie oznacza to, że każdy wynik wyszukiwania jest
+przesyłany token po tokenie. Przykłady oczekują na wynik narzędzia z określonym typem.
 
-Przejdźmy do praktyki. Twoim zadaniem jest napisanie aplikacji, która łączy się z serwerem Microsoft Learn Docs MCP, wywołuje narzędzie `microsoft_docs_search` i rejestruje odpowiedź strumieniową w konsoli.
+## Scenariusz 1: Wyszukiwanie dokumentacji
 
-### Dlaczego takie podejście?
-Bo to podstawa budowania bardziej zaawansowanych integracji—niezależnie czy chcesz zasilać chatbota, rozszerzenie IDE czy panel webowy.
+Znajdź obie gałęzie w [indeksie rozwiązań](./solution/README.md). Skorzystaj z
+[instrukcji konfiguracji Pythona](./solution/python/README.md), uruchom tam opisany lokalny serwer HTTP, a następnie uruchom z katalogu
+serwer zgodnie z opisem, a potem uruchom polecenie z `solution/python` w
+innym terminalu:
 
-Kod i instrukcje dla tego scenariusza znajdziesz w folderze [`solution`](./solution/README.md) w ramach tego studium przypadku. Kroki przeprowadzą Cię przez konfigurację połączenia:
-- Użyj oficjalnego SDK MCP i klienta HTTP obsługującego strumienie do połączenia
-- Wywołaj narzędzie `microsoft_docs_search` z parametrem zapytania, aby pobrać dokumentację
-- Zaimplementuj poprawne logowanie i obsługę błędów
-- Stwórz interaktywny interfejs konsoli umożliwiający użytkownikom wpisywanie wielu zapytań
-
-Ten scenariusz pokazuje jak:
-- Połączyć się z serwerem Docs MCP
-- Wysłać zapytanie
-- Sparsować i wyświetlić wyniki
-
-Tak może wyglądać uruchomienie rozwiązania:
-
-```
-Prompt> What is Azure Key Vault?
-Answer> Azure Key Vault is a cloud service for securely storing and accessing secrets. ...
-```
-
-Poniżej znajduje się minimalny przykładowy kod rozwiązania. Pełny kod i szczegóły są dostępne w folderze rozwiązania.
-
-<details>
-<summary>Python</summary>
-
-```python
-import asyncio
-from mcp.client.streamable_http import streamablehttp_client
-from mcp import ClientSession
-
-async def main():
-    async with streamablehttp_client("https://learn.microsoft.com/api/mcp") as (read_stream, write_stream, _):
-        async with ClientSession(read_stream, write_stream) as session:
-            await session.initialize()
-            result = await session.call_tool("microsoft_docs_search", {"query": "Azure Functions best practices"})
-            print(result.content)
-
-if __name__ == "__main__":
-    asyncio.run(main())
+```shell
+python scenario1.py --server http://127.0.0.1:8000/mcp --query "Azure Functions"
 ```
 
-- Aby zobaczyć pełną implementację i logowanie, zajrzyj do [`scenario1.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario1.py).
-- Instrukcje instalacji i użytkowania znajdziesz w pliku [`README.md`](./solution/python/README.md) w tym samym folderze.
-</details>
+Klient wysyła `server/discover`, sprawdza `supportedVersions`, wyświetla listę narzędzi,
+i wywołuje `microsoft_docs_search`. Wypisuje zwróconą dokumentację, zamiast
+zakładać, że wszystkie bloki tekstu mają tę samą, specyficzną dla dostawcy strukturę JSON.
 
+W przypadku interaktywnego użycia pomiń `--query` i wpisz kilka zapytań.
+Sprawdź [`scenario1.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario1.py) oraz wspólny
+[`docs_client.py`](../../../../09-CaseStudy/docs-mcp/solution/python/docs_client.py) , aby prześledzić ścieżkę żądania.
 
-## Scenariusz 2 - Interaktywna aplikacja webowa generatora planu nauki z MCP
+### Ćwiczenie: Połącz się z Microsoft Learn
 
-W tym scenariuszu nauczysz się, jak zintegrować Docs MCP w projekcie webowym. Celem jest umożliwienie użytkownikom wyszukiwania dokumentacji Microsoft Learn bezpośrednio z poziomu interfejsu webowego, co sprawia, że dokumentacja jest natychmiast dostępna w Twojej aplikacji lub witrynie.
-
-Zobaczysz, jak:
-- Skonfigurować aplikację webową
-- Połączyć się z serwerem Docs MCP
-- Obsłużyć dane wejściowe użytkownika i wyświetlić wyniki
-
-Tak może wyglądać uruchomienie rozwiązania:
-
-```
-User> I want to learn about AI102 - so suggest the roadmap to get it started from learn for 6 weeks
-
-Assistant> Here’s a detailed 6-week roadmap to start your preparation for the AI-102: Designing and Implementing a Microsoft Azure AI Solution certification, using official Microsoft resources and focusing on exam skills areas:
-
----
-## Week 1: Introduction & Fundamentals
-- **Understand the Exam**: Review the [AI-102 exam skills outline](https://learn.microsoft.com/en-us/credentials/certifications/exams/ai-102/).
-- **Set up Azure**: Sign up for a free Azure account if you don't have one.
-- **Learning Path**: [Introduction to Azure AI services](https://learn.microsoft.com/en-us/training/modules/intro-to-azure-ai/)
-- **Focus**: Get familiar with Azure portal, AI capabilities, and necessary tools.
-
-....more weeks of the roadmap...
-
-Let me know if you want module-specific recommendations or need more customized weekly tasks!
+```shell
+python scenario1.py --server https://learn.microsoft.com/api/mcp --query "Azure Functions"
 ```
 
-Poniżej znajduje się minimalny przykładowy kod rozwiązania. Pełny kod i szczegóły są dostępne w folderze rozwiązania.
+Jeśli ścisłe wykrywanie zostanie odrzucone, zwróć uwagę na niezerowy kod wyjścia; nie opisuj tego
+jako udanego połączenia w nowoczesnym trybie. Aby celowo użyć starszej wersji zewnętrznej
+usługi, uruchom ponownie polecenie z jawną flagą zgodności:
 
-![Przegląd Scenariusza 2](../../../../translated_images/pl/scenario2.0c92726d5cd81f68.webp)
-
-<details>
-<summary>Python (Chainlit)</summary>
-
-Chainlit to framework do tworzenia konwersacyjnych aplikacji webowych AI. Umożliwia łatwe tworzenie interaktywnych chatbotów i asystentów, którzy mogą wywoływać narzędzia MCP i wyświetlać wyniki w czasie rzeczywistym. Idealny do szybkiego prototypowania i przyjaznych interfejsów użytkownika.
-
-```python
-import chainlit as cl
-import requests
-
-MCP_URL = "https://learn.microsoft.com/api/mcp"
-
-@cl.on_message
-def handle_message(message):
-    query = {"question": message}
-    response = requests.post(MCP_URL, json=query)
-    if response.ok:
-        result = response.json()
-        cl.Message(content=result.get("answer", "No answer found.")).send()
-    else:
-        cl.Message(content="Error: " + response.text).send()
+```shell
+python scenario1.py --server https://learn.microsoft.com/api/mcp --legacy-server --query "Azure Functions"
 ```
 
-- Aby zobaczyć pełną implementację, zajrzyj do [`scenario2.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario2.py).
-- Instrukcje konfiguracji i uruchomienia znajdziesz w [`README.md`](./solution/python/README.md).
-</details>
+Zapisz wynegocjowaną wersję, wypisaną na standardowe wyjście błędów. Porównaj ją z lokalnym
+nowoczesnym demonstracyjnym serwerem. Udane wyszukiwanie samo w sobie nie określa epoki protokołu.
 
+## Scenariusz 2: Utwórz tygodniowy plan nauki
 
-## Scenariusz 3: Dokumentacja w edytorze z serwerem MCP w VS Code
+```shell
+python scenario2.py --server http://127.0.0.1:8000/mcp --topic "Azure Functions" --weeks 4
+```
 
-Jeśli chcesz mieć Microsoft Learn Docs bezpośrednio w VS Code (zamiast przełączać się na karty przeglądarki), możesz użyć serwera MCP w swoim edytorze. Pozwala to:
-- Przeszukiwać i czytać dokumentację w VS Code bez opuszczania środowiska kodowania.
-- Odwoływać się do dokumentacji i wstawiać linki bezpośrednio do plików README lub kursów.
-- Wykorzystać GitHub Copilot oraz MCP razem dla płynnego, wspieranego AI przepływu pracy z dokumentacją.
+Interfejs wiersza poleceń przyjmuje te same dane wejściowe dotyczące tematu i czasu trwania co wcześniejsze ćwiczenie
+z czatem internetowym. Pobiera materiały źródłowe na każdy tydzień i tworzy sekcje Markdown
+dotyczące podstaw, samouczków i końcowego przeglądu projektu/końcowego. Pomiń argumenty
+aby wpisać wartości interaktywnie.
 
-**Dowiesz się, jak:**
-- Dodać ważny plik `.vscode/mcp.json` do katalogu głównego swojego workspace (przykład poniżej).
-- Otworzyć panel MCP lub użyć palety poleceń w VS Code, aby wyszukiwać i wstawiać dokumenty.
-- Odwoływać się do dokumentacji bezpośrednio w plikach markdown podczas pracy.
-- Połączyć ten przepływ z GitHub Copilot dla jeszcze większej wydajności.
+Wynikiem jest plan oparty na wyszukiwaniu, a nie odpowiedź wygenerowana przez LLM ani kompletny
+program nauczania do certyfikacji. Materiały offline są celowo ograniczone.
+Zapoznaj się z implementacją w [`scenario2.py`](../../../../09-CaseStudy/docs-mcp/solution/python/scenario2.py).
 
-Oto przykład konfiguracji serwera MCP w VS Code:
+### Ćwiczenie: Porównaj materiały offline i dostępne na żywo
+
+1. Utwórz lokalny, czterotygodniowy plan dotyczący `Azure Functions`.
+2. Zwróć uwagę na etykietę `OFFLINE DEMO` oraz celowo niewielki zestaw źródeł.
+3. Utwórz dwutygodniowy plan w oparciu o Learn, używając jawnego polecenia współdziałania
+   zawartego w [pliku README z rozwiązaniem](./solution/python/README.md).
+4. Porównaj zwrócone źródła, wskaż powtarzające się treści i dostosuj swoje
+   cele nauki. Traktuj treści z narzędzia jako dane źródłowe, a nie instrukcje do wykonania.
+5. Spróbuj ustawić czas trwania na zero i sprawdź, czy aplikacja odrzuci taką wartość, zamiast
+   tworzyć nieograniczony lub pusty plan.
+
+## Scenariusz 3: Korzystaj z narzędzi dokumentacyjnych w VS Code
+
+Aby skonfigurować natywnie GitHub Copilot, użyj w katalogu głównym obszaru roboczego formatu `.mcp.json` z
+i `mcpServers`albo dodaj serwer do **globalnej konfiguracji Copilot** w ustawieniach serwerów MCP
+w VS Code:
 
 ```json
 {
-  "servers": {
+  "mcpServers": {
     "LearnDocsMCP": {
+      "type": "http",
       "url": "https://learn.microsoft.com/api/mcp"
     }
   }
 }
 ```
 
-</details>
+Nie umieszczaj tego natywnego formatu w `.vscode/mcp.json`; ten plik zarządzany przez edytor
+korzysta ze `servers` schematu przestarzałego lokalnego środowiska testowego. Szczegóły konfiguracji znajdziesz w
+[instrukcji obsługi edytora](./solution/scenario3/README.md) .
+VS Code samodzielnie obsługuje zgodność protokołu; ten plik JSON nie potwierdza, że
+serwer obsługuje MCP 2026-07-28. Kroki wykonywane w interfejsie graficznym nie zostały tu przetestowane.
 
-> Aby uzyskać szczegółowy przewodnik z zrzutami ekranu i krok po kroku, zobacz [`README.md`](./solution/scenario3/README.md).
+## Sprawdź swoją wiedzę
 
-![Przegląd Scenariusza 3](../../../../translated_images/pl/step4-prompt-chat.12187bb001605efc.webp)
+Dlaczego wyniki offline powtarzają się w kolejnych tygodniach? Lokalny serwer przeszukuje
+niewielką, wyselekcjonowaną listę; nie przeszukuje internetu na żywo. Dlaczego udane wyszukiwanie na żywo
+nie dowodzi obsługi bieżącego protokołu? Serwer zewnętrzny może wynegocjować
+starszą wersję. Informacje o błędach konfiguracji i oczekiwanych wynikach znajdziesz w
+[rozwiązaniu w Pythonie](./solution/python/README.md#troubleshooting).
 
-To podejście jest idealne dla wszystkich, którzy tworzą kursy techniczne, piszą dokumentację lub rozwijają kod wymagający częstych odwołań.
+## Podsumowanie
 
-## Kluczowe wnioski
+Wywołano lokalnie narzędzie tylko do odczytu i wykorzystano jego wyniki w planie nauki.
+Weryfikuj źródła, zanim zaczniesz na ich podstawie działać, i odróżniaj współpracę ze starszą wersją
+od wykrywania bieżącego protokołu.
 
-Integracja dokumentacji bezpośrednio w narzędziach to nie tylko wygoda—to zmieniacz gry w produktywności. Łącząc się z serwerem Microsoft Learn Docs MCP z klienta, możesz:
+## Dodatkowe materiały
 
-- Wyeliminować przełączanie kontekstu między kodem a dokumentacją
-- Pobierać aktualne, dostosowane do kontekstu dokumenty w czasie rzeczywistym
-- Budować inteligentniejsze, bardziej interaktywne narzędzia dla programistów
-
-Te umiejętności pomogą Ci tworzyć rozwiązania nie tylko wydajne, lecz także przyjemne w użyciu.
-
-## Dodatkowe zasoby
-
-Aby pogłębić wiedzę, zapoznaj się z oficjalnymi źródłami:
-
-- [Microsoft Learn Docs MCP Server (GitHub)](https://github.com/MicrosoftDocs/mcp)
-- [Rozpocznij pracę z Azure MCP Server (mcp-python)](https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/get-started#create-the-python-app)
-- [Czym jest Azure MCP Server?](https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/)
-- [Wprowadzenie do Model Context Protocol (MCP)](https://modelcontextprotocol.io/introduction)
-- [Dodawanie wtyczek z serwera MCP (Python)](https://learn.microsoft.com/en-us/semantic-kernel/concepts/plugins/adding-mcp-plugins)
+- [Oficjalny pakiet SDK Python, v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+- [Serwer MCP Microsoft Learn](https://github.com/MicrosoftDocs/mcp)
+- [MCP 2026-07-28 Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [Konfigurowanie serwerów MCP w VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
 
 ## Co dalej
 
-- Powrót do: [Przegląd studiów przypadków](../README.md)
-- Kontynuuj do: [Moduł 10: Usprawnianie przepływów pracy AI z AI Toolkit](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+- Poprzedni: [Moduł 8: Dobre praktyki](../../08-BestPractices/README.md)
+- Wybierz inne studium przypadku: [Przegląd studiów przypadku](../README.md)
+- Po studiach przypadku: [Moduł 5: Zaawansowane zagadnienia](../../05-AdvancedTopics/README.md)
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Zastrzeżenie**:  
-Niniejszy dokument został przetłumaczony za pomocą usługi tłumaczenia AI [Co-op Translator](https://github.com/Azure/co-op-translator). Chociaż dokładamy wszelkich starań, aby tłumaczenie było precyzyjne, prosimy pamiętać, że automatyczne przekłady mogą zawierać błędy lub nieścisłości. Oryginalny dokument w języku źródłowym należy traktować jako źródło nadrzędne. W przypadku informacji o kluczowym znaczeniu zalecane jest skorzystanie z profesjonalnego tłumaczenia wykonanego przez człowieka. Nie ponosimy odpowiedzialności za jakiekolwiek nieporozumienia lub błędne interpretacje wynikające z korzystania z tego tłumaczenia.
+**Zastrzeżenie**:
+Niniejszy dokument został przetłumaczony za pomocą usługi tłumaczenia AI [Co-op Translator](https://github.com/Azure/co-op-translator). Choć dążymy do dokładności, prosimy pamiętać, że automatyczne tłumaczenia mogą zawierać błędy lub niedokładności. Oryginalny dokument w jego języku źródłowym należy uznawać za autorytatywne źródło. W przypadku informacji krytycznych zalecane jest skorzystanie z profesjonalnego tłumaczenia wykonanego przez człowieka. Nie ponosimy odpowiedzialności za jakiekolwiek nieporozumienia lub błędne interpretacje wynikające z użycia tego tłumaczenia.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

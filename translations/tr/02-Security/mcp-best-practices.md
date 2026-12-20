@@ -1,193 +1,288 @@
-# MCP Güvenlik En İyi Uygulamaları 2025
+# MCP güvenliği hızlı başvuru kılavuzu
 
-Bu kapsamlı rehber, Model Context Protocol (MCP) sistemlerinin uygulanması için en son **MCP Spesifikasyonu 2025-11-25** ve mevcut sektör standartlarına dayalı önemli güvenlik en iyi uygulamalarını özetlemektedir. Bu uygulamalar, hem geleneksel güvenlik endişelerini hem de MCP dağıtımlarına özgü yapay zeka (YZ) tehditlerini ele almaktadır.
+Bu ders şu sürümü temel alır: [MCP belirtimi 2026-07-28][mcp-spec].
+
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
+
+**Düzey:** Orta düzey başvuru kaynağı. **Tahmini süre:** 30 dakika;
+kurulum hariç.
+
+**Ön koşullar:** Önce [güvenlik dersini](./README.md) tamamlayın. Bir
+belirtecin **hedef kitlesi** hangi hizmet için tasarlandığını belirtir; **kapsamı**
+izin verilen bir işlemi adlandırır. OAuth ve istek terminolojisi için [gelişmiş terimlere](./README.md#terms-for-the-advanced-references)
+bakın.
+
+## Öğrenme hedefleri
+
+Bu başvuru kaynağını okuduktan sonra şunları yapabileceksiniz:
+
+- Bir araç için kimlik doğrulama, yetkilendirme ve girdi işleme kontrollerini belirlemek.
+- Bir durum tanıtıcısının veya içerik filtresinin neden izin vermediğini açıklamak.
+
+## Bu başvuru kaynağını kullanma
+
+İlk incelemenizde zorunlu kontrollere, girdi doğrulamaya,
+kimlik doğrulamaya ve uygulama durumuna odaklanın. Geri kalan bölümler,
+yüklemeniz gereken ürünlerin listesi değil, daha karmaşık dağıtımlar için isteğe bağlı
+önerilerdir. Örneğin, bir araç dosya okuyorsa, çağıranın o dosyayı okuma izni olduğunu
+ve çözümlenen yolun izin verilen dizinin içinde kaldığını doğrulayın.
+
+**Kontrol:** Tahmin edilmesi zor bir dosya tanıtıcısı, okuma yetkisi vermek için yeterli midir?
+Hayır. Her istekte çağıranı ve söz konusu dosyaya erişim hakkını doğrulayın.
+Daha kapsamlı bir inceleme için [kontroller başvuru kaynağını](./mcp-security-controls.md) kullanın.
+
+Bu kapsamlı kılavuz,
+Model Context Protocol ((MCP)) sistemlerini uygulamaya yönelik temel güvenlik en iyi uygulamalarını,
+**MCP Belirtimi 2026-07-28'i** ve güncel sektör standartlarını temel alarak açıklar. Bu
+uygulamalar, hem geleneksel güvenlik kaygılarını hem de MCP dağıtımlarına özgü
+yapay zekâ tehditlerini ele alır.
+
+Protokol gereksinimlerinin kaynağı olarak [MCP `2026-07-28` belirtimini,](https://modelcontextprotocol.io/specification/2026-07-28/),
+[yetkilendirme gereksinimlerini](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization),
+ve [resmî güvenlik kılavuzunu](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
+kullanın.
+
+## Güncel istek modeli
+
+Ayrılmış protokol sürümünü, istemci kimliğini ve yeteneklerini her istekte
+`_meta` gönderin. HTTP ayrıca `MCP-Protocol-Version`,
+`Mcp-Method`gerektirir ve `Mcp-Name` adlandırılmış işlemler için gereklidir. Kullanıldığında `server/discover`;
+el sıkışma veya protokol oturumu yoktur. İsteği yönlendirmeden önce Host ve Origin değerlerini doğrulayın. Kullanıcıya bağlı veriler için
+ve özel önbellek ipuçlarını kullanın. `resultType` MRTR kullanın, her yeniden denemede yetkilendirmeyi yeniden yapın ve korumalı
+
+öğeleri asıl kimliğe, işleme ve sona erme süresine bağlayın. Araç çıktısını ve
+`requestState` kaynak metnini güvenilmeyen veri olarak değerlendirin. Uygulama durumu için bağlantıyı değil, açık bağımsız değişkenleri ve asıl kimliğe bağlı
+tanıtıcıları kullanın. Bkz.
+tam istek modeli kontrol listesi
+[ve](./README.md#secure-the-current-request-model)
+yetkilendirme örneği [.](./samples/cimd-dcr-auth/README.md).
 
 ## Kritik Güvenlik Gereksinimleri
 
 ### Zorunlu Güvenlik Kontrolleri (MUST Gereksinimleri)
 
-1. **Token Doğrulama**: MCP sunucuları, açıkça sadece MCP sunucusu için verilmemiş herhangi bir tokenı KABUL ETMEMELİDİR  
-2. **Yetkilendirme Doğrulaması**: Yetkilendirmeyi uygulayan MCP sunucuları TÜM gelen istekleri doğrulamalı ve kimlik doğrulama için oturumları KULLANMAMALIDIR  
-3. **Kullanıcı Onayı**: Statik istemci kimlikleri kullanan MCP proxy sunucuları, her dinamik kayıtlı istemci için açık kullanıcı onayı ALMALIDIR  
-4. **Güvenli Oturum Kimlikleri**: MCP sunucuları, güvenli rastgele sayı üreteçleri ile oluşturulmuş kriptografik olarak güvenli, belirlenemez oturum kimlikleri KULLANMALIDIR
+1. **Belirteç doğrulama**: MCP sunucuları **MUST NOT** doğrudan MCP sunucusu için oluşturulmamış belirteçleri kabul etmelidir
+2. **Yetkilendirme doğrulaması**: Yetkilendirme uygulayan MCP sunucuları **MUST** gelen TÜM istekleri doğrulamalıdır
+3. **Kullanıcı izni**: Statik üçüncü taraf istemci kimlikleri kullanan MCP proxy sunucuları **MUST** bir yetkilendirme akışını iletmeden önce her MCP istemcisi için açık izin almalıdır
+4. **Durum tanıtıcısı güvenliği**: MCP sunucuları **MUST NOT** bir
+	uygulama durumu tanıtıcısına sahip olmayı kimlik doğrulama olarak kabul etmelidir ve **MUST** bu tanıtıcıyı kullanan her
+	isteği yetkilendirmelidir
 
 ## Temel Güvenlik Uygulamaları
 
 ### 1. Girdi Doğrulama ve Temizleme
-- **Kapsamlı Girdi Doğrulama**: Tüm girdileri enjeksiyon saldırılarını, confused deputy problemlerini ve prompt enjeksiyonu açıklarını önlemek için doğrulayın ve temizleyin  
-- **Parametre Şeması Uygulaması**: Tüm araç parametreleri ve API girdileri için katı JSON şema doğrulaması uygulayın  
-- **İçerik Filtreleme**: Prompt’lar ve cevaplarda kötü amaçlı içeriği filtrelemek için Microsoft Prompt Shields ve Azure Content Safety kullanın  
-- **Çıktı Temizleme**: Model çıktılarını kullanıcılar veya alt sistemlere sunmadan önce doğrulayın ve temizleyin
+- **Girdi doğrulama**: Araç bağımsız değişkenlerini şemalara ve iş kurallarına göre doğrulayın. Alınan içeriği güvenilmeyen kabul edin; tek başına doğrulama, her istem enjeksiyonunu önleyemez.
+- **Parametre şeması zorunluluğu**: Tüm araç parametreleri ve API girdileri için katı JSON şeması doğrulaması uygulayın
+- **İçerik filtreleme**: Uygun olduğunda Microsoft Prompt Shields ve Azure Content Safety gibi algılama araçlarını kullanın; başarılı bir sonuç içeriğin güvenli olduğunu garanti etmez
+- **Çıktı temizleme**: Kullanıcılara veya aşağı akış sistemlerine sunmadan önce tüm model çıktılarını doğrulayın ve temizleyin
 
 ### 2. Kimlik Doğrulama ve Yetkilendirme Mükemmelliği  
-- **Dış Kimlik Sağlayıcılar**: Özel kimlik doğrulama yerine köklü kimlik sağlayıcılarına (Microsoft Entra ID, OAuth 2.1 sağlayıcıları) kimlik doğrulamayı devredin  
-- **Hassas İzinler**: En az ayrıcalık ilkesi doğrultusunda araçlara özgü ayrıntılı izinler uygulayın  
-- **Token Yaşam Döngüsü Yönetimi**: Kısa ömürlü erişim tokenları kullanarak güvenli döndürme ve uygun hedef doğrulaması yapın  
-- **Çok Faktörlü Kimlik Doğrulama**: Tüm yönetici erişimleri ve hassas işlemler için MFA gerektirin
+- **Harici kimlik sağlayıcıları**: Kimlik doğrulamayı yerleşik kimlik sağlayıcılara devredin (Microsoft Entra ID, OAuth 2.1 sağlayıcıları) özel bir kimlik doğrulama uygulamak yerine
+- **İstemci kaydı**: İstemci Kimliği Meta Veri Belgelerini veya ön kaydı tercih edin; kullanım dışı bırakılan Dinamik İstemci Kaydını yalnızca uyumluluk için kullanın
+- **OAuth keşfi**: RFC 9728 kaynak meta verilerini ve bir
+  `resource_metadata` challenge yayımlayın. RFC 8707'yi `resource` hem
+  yetkilendirme hem de belirteç isteklerine ekleyin
+- **PKCE ve yanıt doğrulaması**: S256 kullanın. Varsa RFC 9207 `iss`
+  değerini, duyurulmamış olsa bile belirteç değişiminden önce tam eşleşme yoluyla doğrulayın;
+  eksik bir `iss` değer varsa ve destek duyurulmuşsa isteği reddedin
+- **Yayıncıya bağlı kimlik bilgileri**: Kayıtları ve belirteçleri yayıncıya bağlayın;
+  yetkilendirme sunucuları değiştirilirken yeniden kayıt yapın
+- **Meta veri getirme**: CIMD kimlik/yönlendirme doğrulamasını ve SSRF
+  kontrollerini çözümlenen adresler, yönlendirmeler, DNS değişiklikleri, boyutlar ve zaman aşımları için uygulayın
+- **Ayrıntılı izinler**: En az ayrıcalık ilkesini izleyerek araçlara özgü ayrıntılı izinler uygulayın
+- **Belirteç yaşam döngüsü yönetimi**: Güvenli döndürme ve uygun hedef kitle doğrulamasıyla kısa ömürlü erişim belirteçleri kullanın
+- **Çok faktörlü kimlik doğrulama**: İnsan yöneticilerin erişimi için MFA isteyin; hizmet iş yükleri için uygun etkileşimsiz kimlik bilgileri kullanın
 
 ### 3. Güvenli İletişim Protokolleri
-- **Taşıma Katmanı Güvenliği**: Tüm MCP iletişimlerinde HTTPS/TLS 1.3 ve uygun sertifika doğrulaması kullanın  
-- **Uçtan Uca Şifreleme**: Çok hassas veriler için iletim ve istirahat halindeki şifreleme katmanları ekleyin  
-- **Sertifika Yönetimi**: Otomatik yenileme süreçleri ile uygun sertifika yaşam döngüsü yönetimi yapın  
-- **Protokol Sürümü Uygulaması**: Güncel MCP protokol sürümü (2025-11-25) ile uygun sürüm müzakeresi uygulayın
+- **Aktarım Katmanı Güvenliği**: Uygun sertifika doğrulamasıyla HTTPS kullanın
+	uzak HTTP MCP iletişimleri için; yerel stdio sunucuları için süreç yalıtımı ve ortam
+	kimlik bilgileri kullanın
+- **Uçtan uca şifreleme**: Aktarımda ve beklemede olan yüksek hassasiyetli veriler için ek şifreleme katmanları uygulayın
+- **Sertifika yönetimi**: Otomatik yenileme süreçleriyle uygun bir sertifika yaşam döngüsü yönetimi sağlayın
+- **Protokol sürümünü zorunlu kılma**: MCP'yi kullanın `2026-07-28`, her istekte gerekli
+	sürüm meta verilerini ekleyin ve desteklenmeyen sürümleri reddedin
 
-### 4. Gelişmiş Oran Sınırlandırma ve Kaynak Koruması
-- **Çok Katmanlı Oran Sınırlandırma**: Kullanıcı, oturum, araç ve kaynak seviyelerinde kullanım kıtlığı önleyin  
-- **Uyarlanabilir Oran Sınırlandırma**: Kullanım desenleri ve tehdit göstergelerine uyum sağlayan makine öğrenimi tabanlı sınırlandırma kullanın  
-- **Kaynak Kota Yönetimi**: Hesaplama kaynakları, bellek kullanımı ve yürütme süreleri için uygun sınırlar belirleyin  
-- **DDoS Koruması**: Kapsamlı DDoS koruma ve trafik analiz sistemleri kurun
+### 4. Gelişmiş Hız Sınırlama ve Kaynak Koruması
+- **Çok katmanlı hız sınırlama**: Kullanıcıya, kimlik bilgisine,
+  işleme, araca ve kaynağa göre kötüye kullanımı önlemek için hız sınırlaması uygulayın
+- **Uyarlanabilir hız sınırlama**: Kullanım örüntülerine ve tehdit göstergelerine uyum sağlayan makine öğrenmesi tabanlı hız sınırlaması kullanın
+- **Kaynak kota yönetimi**: İşlem kaynakları, bellek kullanımı ve yürütme süresi için uygun sınırlar belirleyin
+- **DDoS koruması**: Kapsamlı DDoS koruması ve trafik analizi sistemleri devreye alın
 
-### 5. Kapsamlı Günlükleme ve İzleme
-- **Yapılandırılmış Denetim Günlüğü**: Tüm MCP işlemleri, araç yürütmeleri ve güvenlik olayları için ayrıntılı, aranabilir günlükler tutun  
-- **Gerçek Zamanlı Güvenlik İzleme**: MCP iş yükleri için yapay zeka destekli anormallik tespitli SIEM sistemleri kurun  
-- **Gizliliğe Uyumlu Günlükleme**: Güvenlik olaylarını veri gizliliği gereksinimleri ve düzenlemelerine saygı göstererek kaydedin  
-- **Olay Müdahale Entegrasyonu**: Günlükleme sistemlerini otomatik olay müdahale iş akışlarına bağlayın
+### 5. Kapsamlı Günlük Kaydı ve İzleme
+- **Yapılandırılmış denetim günlükleri**: Tüm MCP işlemleri, araç yürütmeleri ve güvenlik olayları için ayrıntılı, aranabilir günlükler tutun
+- **Gerçek zamanlı güvenlik izleme**: MCP iş yükleri için yapay zekâ destekli anomali algılama özellikli SIEM sistemleri devreye alın
+- **Gizlilik uyumlu günlük kaydı**: Veri gizliliği gereksinimlerine ve düzenlemelere uyarak güvenlik olaylarını kaydedin
+- **Olay müdahalesi entegrasyonu**: Günlük sistemlerini otomatik olay müdahale iş akışlarına bağlayın
 
 ### 6. Gelişmiş Güvenli Depolama Uygulamaları
-- **Donanım Güvenlik Modülleri**: Kritik kriptografik işlemler için HSM destekli anahtar depolama kullanın (Azure Key Vault, AWS CloudHSM)  
-- **Şifreleme Anahtarı Yönetimi**: Anahtar döndürme, ayrıştırma ve erişim kontrollerini doğru uygulayın  
-- **Gizli Bilgi Yönetimi**: Tüm API anahtarları, tokenlar ve kimlik bilgilerini özel gizli yönetim sistemlerinde saklayın  
-- **Veri Sınıflandırması**: Verileri duyarlılık seviyelerine göre sınıflandırıp uygun koruma önlemleri uygulayın
+- **Donanım Güvenlik Modülleri**: HSM destekli anahtar depolama kullanın (Azure Key Vault, AWS CloudHSM) kritik şifreleme işlemleri için
+- **Şifreleme anahtarı yönetimi**: Şifreleme anahtarları için uygun anahtar döndürme, ayrıştırma ve erişim denetimleri uygulayın
+- **Gizli bilgi yönetimi**: Tüm API anahtarlarını, belirteçleri ve kimlik bilgilerini özel gizli bilgi yönetim sistemlerinde saklayın
+- **Veri sınıflandırması**: Verileri hassasiyet düzeylerine göre sınıflandırın ve uygun koruma önlemlerini uygulayın
 
-### 7. Gelişmiş Token Yönetimi
-- **Token Doğrudan Geçişinin Önlenmesi**: Güvenlik kontrollerini aşan token doğrudan geçiş desenlerini açıkça yasaklayın  
-- **Hedef Doğrulaması**: Token hedef iddialarının amaçlanan MCP sunucu kimliğiyle eşleştiğini her zaman doğrulayın  
-- **İddia Tabanlı Yetkilendirme**: Token iddiaları ve kullanıcı özelliklerine dayalı ayrıntılı yetkilendirme uygulayın  
-- **Token Bağlama**: Tokenları uygun şekilde belirli oturumlara, kullanıcılara veya cihazlara bağlayın
+### 7. Gelişmiş Belirteç Yönetimi
+- **Belirteç aktarımını önleme**: Güvenlik denetimlerini atlayan belirteç aktarımı örüntülerini açıkça yasaklayın
+- **Hedef kitle doğrulaması**: Belirteç hedef kitle taleplerinin amaçlanan MCP sunucusu kimliğiyle eşleştiğini her zaman doğrulayın
+- **Talep tabanlı yetkilendirme**: Belirteç taleplerine ve kullanıcı özniteliklerine dayalı ayrıntılı yetkilendirme uygulayın
+- **Belirteç bağlama**: Belirteçlerin amaçlanan MCP kaynağını hedeflediğini doğrulayın ve
+	uygulama durumu tanıtıcılarını sunucu tarafında kimliği doğrulanmış asıl kimliğe bağlayın
 
-### 8. Güvenli Oturum Yönetimi
-- **Kriptografik Oturum Kimlikleri**: Oturum kimliklerini kriptografik olarak güvenli rastgele sayı üreteçleri ile oluşturun (öngörülebilir diziler değil)  
-- **Kullanıcıya Özgü Bağlama**: Oturum kimliklerini `<user_id>:<session_id>` gibi güvenli formatlarla kullanıcıya özgü bilgiye bağlayın  
-- **Oturum Yaşam Döngüsü Kontrolleri**: Doğru oturum süresi sonu, döndürme ve geçersiz kılma mekanizmalarını uygulayın  
-- **Oturum Güvenlik Başlıkları**: Oturum koruması için uygun HTTP güvenlik başlıkları kullanın
+### 8. Güvenli Uygulama Durumu
 
-### 9. YZ’ye Özgü Güvenlik Kontrolleri
-- **Prompt Enjeksiyonu Savunması**: Microsoft Prompt Shields’ı spotlighting, sınırlayıcılar ve veri işaretleme teknikleri ile kullanın  
-- **Araç Zehirlenmesinin Önlenmesi**: Araç meta verisini doğrulayın, dinamik değişiklikleri izleyin ve araç bütünlüğünü kontrol edin  
-- **Model Çıktısı Doğrulaması**: Model çıktılarını potansiyel veri sızıntısı, zararlı içerik veya güvenlik politikası ihlallerine karşı tarayın  
-- **Bağlam Penceresi Koruması**: Bağlam penceresi zehirlenmesi ve manipülasyon saldırılarını önlemek için kontroller uygulayın
+- **Kriptografik durum tanıtıcıları**: Opak, deterministik olmayan tanıtıcılar oluşturun
+	istekler arasında süren durum için
+- **Kullanıcıya özgü bağlama**: Her tanıtıcıyı sunucu tarafında kimliği doğrulanmış
+	asıl kimliğe bağlayın; istemcinin sağladığı kullanıcı kimliğine güvenmeyin
+- **Yaşam döngüsü denetimleri**: Tanıtıcıların süresini doldurun ve iptal edin; çağıranların
+	geçersiz durumdan nasıl kurtulacağını tanımlayın
+- **İstek başına yetkilendirme**: Bir tanıtıcı
+	sunulduğunda yetkilendirmeyi yeniden denetleyin; tanıtıcı bir addır, kimlik bilgisi değildir
+
+### 9. Yapay Zekâya Özgü Güvenlik Kontrolleri
+- **İstem enjeksiyonuna karşı savunma**: Vurgulama, ayraçlar ve veri işaretleme teknikleriyle Microsoft Prompt Shields'ı devreye alın
+- **Araç zehirlenmesini önleme**: Araç meta verilerini doğrulayın, dinamik değişiklikleri izleyin ve araç bütünlüğünü doğrulayın
+- **Model çıktısı doğrulaması**: Model çıktılarını olası veri sızıntısı, zararlı içerik veya güvenlik politikası ihlalleri açısından tarayın
+- **Bağlam penceresi koruması**: Bağlam penceresinin zehirlenmesini ve manipülasyon saldırılarını önleyecek kontroller uygulayın
 
 ### 10. Araç Yürütme Güvenliği
-- **Yürütme Kum Havuzu**: Araç yürütmelerini konteynerize, izole ortamlarda ve kaynak sınırları ile çalıştırın  
-- **Ayrıcalık Ayrımı**: Araçları minimum ayrıcalıkla ve ayrı hizmet hesaplarıyla yürütün  
-- **Ağ İzolasyonu**: Araç yürütme ortamları için ağ segmentasyonu uygulayın  
-- **Yürütme İzleme**: Anormal davranış, kaynak kullanımı ve güvenlik ihlalleri için araç yürütmesini izleyin
+- **Yürütme korumalı alanı**: Araç yürütmelerini kaynak sınırları olan yalıtılmış kapsayıcı ortamlarda çalıştırın
+- **Dosya sistemi hapishanesi**: İzin verilen dizini uygulamadan önce yolları standartlaştırın ve sembolik bağlantıları çözümleyin;
+  yol parametresi veya kaynak URI'si yetkilendirme değildir
+- **Ayrıcalık ayrımı**: Araçları gereken en düşük ayrıcalıklarla ve ayrı hizmet hesaplarıyla çalıştırın
+- **Ağ yalıtımı**: Araç yürütme ortamları için ağ bölümlemesi uygulayın
+- **Yürütme izleme**: Araç yürütmelerini anormal davranışlar, kaynak kullanımı ve güvenlik ihlalleri açısından izleyin
 
 ### 11. Sürekli Güvenlik Doğrulaması
-- **Otomatik Güvenlik Testleri**: Güvenlik testlerini GitHub Advanced Security gibi araçlarla CI/CD boru hatlarına entegre edin  
-- **Zafiyet Yönetimi**: Yapay zeka modelleri ve dış servisler dahil tüm bağımlılıkları düzenli tarayın  
-- **Sızma Testleri**: MCP uygulamalarına özel düzenli güvenlik değerlendirmeleri yapın  
-- **Güvenlik Kod İncelemeleri**: Tüm MCP ile ilgili kod değişiklikleri için zorunlu güvenlik incelemeleri uygulayın
+- **Otomatik güvenlik testleri**: Güvenlik testlerini CI/CD işlem hatlarına GitHub Advanced Security gibi araçlarla entegre edin
+- **Güvenlik açığı yönetimi**: Yapay zekâ modelleri ve harici hizmetler dâhil tüm bağımlılıkları düzenli olarak tarayın
+- **Sızma testleri**: Özellikle MCP uygulamalarını hedefleyen düzenli güvenlik değerlendirmeleri yapın
+- **Güvenlik kod incelemeleri**: MCP ile ilgili tüm kod değişiklikleri için zorunlu güvenlik incelemeleri uygulayın
 
-### 12. YZ Tedarik Zinciri Güvenliği
-- **Bileşen Doğrulaması**: Tüm YZ bileşenlerinin (modeller, embeddings, API’ler) kaynağını, bütünlüğünü ve güvenliğini doğrulayın  
-- **Bağımlılık Yönetimi**: Tüm yazılım ve YZ bağımlılıklarının güncel envanterlerini ve zafiyet takibini yapın  
-- **Güvenilir Depolar**: Tüm YZ modelleri, kütüphaneler ve araçlar için doğrulanmış, güvenilir kaynaklar kullanın  
-- **Tedarik Zinciri İzleme**: YZ servis sağlayıcıları ve model depolarının güvenlik ihlallerini sürekli izleyin
+### Yapay Zekâ Tedarik Zinciri Güvenliği
+- **Bileşen doğrulaması**: Tüm yapay zekâ bileşenlerinin kaynağını, bütünlüğünü ve güvenliğini doğrulayın (modeller, gömmeler, API'ler)
+- **Bağımlılık yönetimi**: Güvenlik açığı takibiyle tüm yazılım ve yapay zekâ bağımlılıklarının güncel envanterlerini tutun
+- **Güvenilir depolar**: Tüm yapay zekâ modelleri, kitaplıkları ve araçları için doğrulanmış, güvenilir kaynaklar kullanın
+- **Tedarik zinciri izleme**: Yapay zekâ hizmet sağlayıcılarında ve model depolarında güvenlik ihlali olup olmadığını sürekli izleyin
 
-## Gelişmiş Güvenlik Desenleri
+## Gelişmiş Güvenlik Örüntüleri
+
+### Eski notlar
+
+[Roots, Sampling, Logging ve DCR kullanımdan kaldırılmıştır, ancak kaldırılmamıştır](https://modelcontextprotocol.io/specification/2026-07-28/deprecated).
+Açık bağımsız değişkenleri, doğrudan LLM sağlayıcı API'lerini, stderr'i,/OpenTelemetry'yi
+ve CIMD'yi veya ön kaydı tercih edin. Tutulan protokol günlüğü kaydı, istek başına
+`_meta["io.modelcontextprotocol/logLevel"]`kullanır; `logging/setLevel`.
 
 ### MCP için Sıfır Güven Mimarisi
-- **Asla Güvenme, Her Zaman Doğrula**: Tüm MCP katılımcıları için sürekli doğrulama uygulayın  
-- **Mikro-segmentasyon**: MCP bileşenlerini ayrıntılı ağ ve kimlik kontrolleriyle izole edin  
-- **Koşullu Erişim**: Konteks ve davranışa uyum sağlayan risk tabanlı erişim kontrolleri uygulayın  
-- **Sürekli Risk Değerlendirmesi**: Mevcut tehdit göstergelerine göre güvenlik duruşunu dinamik değerlendirin
+- **Asla güvenme, her zaman doğrula**: Tüm MCP katılımcıları için sürekli doğrulama uygulayın
+- **Mikro bölümleme**: MCP bileşenlerini ayrıntılı ağ ve kimlik denetimleriyle yalıtın
+- **Koşullu erişim**: Bağlama ve davranışa uyum sağlayan, riske dayalı erişim denetimleri uygulayın
+- **Sürekli risk değerlendirmesi**: Güvenlik duruşunu güncel tehdit göstergelerine göre dinamik olarak değerlendirin
 
-### Gizliliği Korumalı YZ Uygulaması
-- **Veri Azaltımı**: Her MCP işlemi için sadece gerekli minimum veriyi açığa çıkarın  
-- **Diferansiyel Gizlilik**: Hassas veri işleme için gizliliği koruyan teknikler uygulayın  
-- **Homomorfik Şifreleme**: Şifreli veriler üzerinde güvenli hesaplama için gelişmiş şifreleme teknikleri kullanın  
-- **Federated Learning**: Veri yerelliği ve gizliliği koruyan dağıtık öğrenme yaklaşımları uygulayın
+### Gizliliği koruyan yapay zekâ uygulaması
+- **Veri minimizasyonu**: Her MCP işlemi için yalnızca gerekli asgari veriyi açığa çıkarın
+- **Diferansiyel gizlilik**: Hassas verilerin işlenmesinde gizliliği koruyan teknikler uygulayın
+- **Homomorfik şifreleme**: Şifrelenmiş veriler üzerinde güvenli hesaplama için gelişmiş şifreleme teknikleri kullanın
+- **Birleşik öğrenme**: Veri yerelliğini ve gizliliğini koruyan dağıtık öğrenme yaklaşımları uygulayın
 
-### YZ Sistemleri için Olay Müdahalesi
-- **YZ’ye Özgü Olay Prosedürleri**: AI ve MCP’ye özgü tehditlere yönelik olay müdahale prosedürleri geliştirin  
-- **Otomatik Müdahale**: Yaygın YZ güvenlik olayları için otomatik sınırlama ve düzeltme uygulayın  
-- **Adli Yetkinlikler**: YZ sistem ihlalleri ve veri sızıntıları için adli hazırlık düzeyini koruyun  
-- **Kurtarma Prosedürleri**: YZ model zehirlenmesi, prompt enjeksiyonu saldırıları ve servis ihlallerinden kurtarma prosedürleri kurun
+### Yapay Zekâ Sistemleri için Olay Müdahalesi
+- **Yapay zekâya özgü olay prosedürleri**: Yapay zekâya ve MCP'ye özgü tehditlere uyarlanmış olay müdahale prosedürleri geliştirin
+- **Otomatik müdahale**: Yaygın yapay zekâ güvenlik olayları için otomatik sınırlama ve iyileştirme uygulayın  
+- **Adli inceleme yetenekleri**: Yapay zekâ sistemi ihlallerine ve veri sızıntılarına karşı adli incelemeye hazır olun
+- **Kurtarma prosedürleri**: Yapay zekâ modeli zehirlenmesi, istem enjeksiyonu saldırıları ve hizmet ihlallerinden kurtulma prosedürleri oluşturun
 
 ## Uygulama Kaynakları ve Standartlar
 
-### 🏔️ Pratik Güvenlik Eğitimi
-- **[MCP Security Summit Workshop (Sherpa)](https://azure-samples.github.io/sherpa/)** - Azure’da MCP sunucularını güvence altına almak için kapsamlı pratik atölye  
-- **[OWASP MCP Azure Security Guide](https://microsoft.github.io/mcp-azure-security-guide/)** - Referans mimari ve OWASP MCP Top 10 uygulama rehberi
+### 🏔️ Uygulamalı Güvenlik Eğitimi
+- **[MCP Security Summit Atölyesi (Sherpa)](https://azure-samples.github.io/sherpa/)** - Azure'da MCP sunucularının güvenliğini sağlamaya yönelik kapsamlı uygulamalı atölye
+- **[OWASP MCP Azure Güvenlik Kılavuzu](https://microsoft.github.io/mcp-azure-security-guide/)** - Başvuru mimarisi ve OWASP MCP Top 10 uygulama kılavuzu
 
-### Resmi MCP Dokümantasyonu
-- [MCP Specification 2025-11-25](https://spec.modelcontextprotocol.io/specification/2025-11-25/) - Güncel MCP protokol spesifikasyonu  
-- [MCP Security Best Practices](https://modelcontextprotocol.io/specification/2025-11-25/basic/security_best_practices) - Resmi güvenlik rehberi  
-- [MCP Authorization Specification](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization) - Kimlik doğrulama ve yetkilendirme desenleri  
-- [MCP Transport Security](https://modelcontextprotocol.io/specification/2025-11-25/transports/) - Taşıma katmanı güvenlik gereksinimleri
+### Resmî MCP Belgeleri
+- [MCP Belirtimi 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) - Güncel MCP protokol belirtimi
+- [MCP Güvenlik En İyi Uygulamaları](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices) - Resmî güvenlik kılavuzu
+- [MCP Yetkilendirme Belirtimi](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) - HTTP yetkilendirme örüntüleri
+- [MCP Aktarımları](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/) - Aktarım gereksinimleri
 
 ### Microsoft Güvenlik Çözümleri
-- [Microsoft Prompt Shields](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection) - Gelişmiş prompt enjeksiyonu koruması  
-- [Azure Content Safety](https://learn.microsoft.com/azure/ai-services/content-safety/) - Kapsamlı YZ içerik filtreleme  
-- [Microsoft Entra ID](https://learn.microsoft.com/entra/identity-platform/v2-oauth2-auth-code-flow) - Kurumsal kimlik ve erişim yönetimi  
-- [Azure Key Vault](https://learn.microsoft.com/azure/key-vault/general/basic-concepts) - Güvenli gizli bilgi ve kimlik bilgisi yönetimi  
-- [GitHub Advanced Security](https://github.com/security/advanced-security) - Tedarik zinciri ve kod güvenlik taraması
+- [Microsoft Prompt Shields](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection) - Gelişmiş istem enjeksiyonu koruması
+- [Azure Content Safety](https://learn.microsoft.com/azure/ai-services/content-safety/) - Kapsamlı yapay zekâ içerik filtreleme
+- [Microsoft Entra ID](https://learn.microsoft.com/entra/identity-platform/v2-oauth2-auth-code-flow) - Kurumsal kimlik ve erişim yönetimi
+- [Azure Key Vault](https://learn.microsoft.com/azure/key-vault/general/basic-concepts) - Güvenli gizli bilgi ve kimlik bilgisi yönetimi
+- [GitHub Advanced Security](https://github.com/security/advanced-security) - Tedarik zinciri ve kod güvenliği taraması
 
-### Güvenlik Standartları ve Çerçeveler
-- [OAuth 2.1 Security Best Practices](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-security-topics) - Güncel OAuth güvenlik rehberi  
-- [OWASP Top 10](https://owasp.org/www-project-top-ten/) - Web uygulama güvenlik riskleri  
-- [OWASP Top 10 for LLMs](https://genai.owasp.org/download/43299/?tmstv=1731900559) - YZ’ye özgü güvenlik riskleri  
-- [NIST AI Risk Management Framework](https://www.nist.gov/itl/ai-risk-management-framework) - Kapsamlı YZ risk yönetimi  
+### Güvenlik Standartları ve Çerçeveleri
+- [OAuth 2.1 Güvenlik En İyi Uygulamaları](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-security-topics) - Güncel OAuth güvenlik kılavuzu
+- [OWASP Top 10](https://owasp.org/www-project-top-ten/) - Web uygulaması güvenlik riskleri
+- [LLM'ler için OWASP Top 10](https://genai.owasp.org/download/43299/?tmstv=1731900559) - Yapay zekâya özgü güvenlik riskleri
+- [NIST Yapay Zekâ Risk Yönetimi Çerçevesi](https://www.nist.gov/itl/ai-risk-management-framework) - Kapsamlı yapay zekâ risk yönetimi
 - [ISO 27001:2022](https://www.iso.org/standard/27001) - Bilgi güvenliği yönetim sistemleri
 
-### Uygulama Rehberleri ve Eğiticiler
-- [Azure API Management as MCP Auth Gateway](https://techcommunity.microsoft.com/blog/integrationsonazureblog/azure-api-management-your-auth-gateway-for-mcp-servers/4402690) - Kurumsal kimlik doğrulama desenleri  
-- [Microsoft Entra ID with MCP Servers](https://den.dev/blog/mcp-server-auth-entra-id-session/) - Kimlik sağlayıcı entegrasyonu  
-- [Secure Token Storage Implementation](https://youtu.be/uRdX37EcCwg?si=6fSChs1G4glwXRy2) - Token yönetimi en iyi uygulamaları  
-- [End-to-End Encryption for AI](https://learn.microsoft.com/azure/architecture/example-scenario/confidential/end-to-end-encryption) - Gelişmiş şifreleme desenleri
+### Uygulama Kılavuzları ve Eğitimler
+- [MCP Kimlik Doğrulama Ağ Geçidi Olarak Azure API Management](https://techcommunity.microsoft.com/blog/integrationsonazureblog/azure-api-management-your-auth-gateway-for-mcp-servers/4402690) - Kurumsal kimlik doğrulama kalıpları
+- [MCP Sunucularıyla Microsoft Entra ID](https://den.dev/blog/mcp-server-auth-entra-id-session/) - Kimlik sağlayıcı entegrasyonu
+- [Güvenli Belirteç Depolama Uygulaması](https://youtu.be/uRdX37EcCwg?si=6fSChs1G4glwXRy2) - Belirteç yönetimi en iyi uygulamaları
+- [Gizli Yapay Zekâ](https://learn.microsoft.com/azure/confidential-computing/confidential-ai) - Gizli bilgi işlem kullanarak kullanım sırasında verileri ve modelleri koruyun
 
-### Gelişmiş Güvenlik Kaynakları
-- [Microsoft Security Development Lifecycle](https://www.microsoft.com/sdl) - Güvenli geliştirme uygulamaları  
-- [AI Red Team Guidance](https://learn.microsoft.com/security/ai-red-team/) - YZ’ye özgü güvenlik testi  
-- [Threat Modeling for AI Systems](https://learn.microsoft.com/security/adoption/approach/threats-ai) - YZ tehdit modelleme metodolojisi  
-- [Privacy Engineering for AI](https://www.microsoft.com/security/blog/2021/07/13/microsofts-pet-project-privacy-enhancing-technologies-in-action/) - Gizliliği koruyan YZ teknikleri
+### İleri Düzey Güvenlik Kaynakları
+- [Microsoft Güvenli Yazılım Geliştirme Yaşam Döngüsü](https://www.microsoft.com/sdl) - Güvenli geliştirme uygulamaları
+- [Yapay Zekâ Kırmızı Ekip Kılavuzu](https://learn.microsoft.com/security/ai-red-team/) - Yapay zekâya özgü güvenlik testleri
+- [Yapay Zekâ Sistemleri için Tehdit Modellemesi](https://learn.microsoft.com/en-us/security/engineering/threat-modeling-aiml) - Yapay zekâ tehdit modelleme metodolojisi
+- [Yapay Zekâ için Gizlilik Mühendisliği](https://www.microsoft.com/en-us/research/group/privacy-preserving-machine-learning-innovation/) - Gizliliği koruyan yapay zekâ teknikleri
 
 ### Uyumluluk ve Yönetişim
-- [GDPR Compliance for AI](https://learn.microsoft.com/compliance/regulatory/gdpr-data-protection-impact-assessments) - YZ sistemlerinde gizlilik uyumu  
-- [AI Governance Framework](https://learn.microsoft.com/azure/architecture/guide/responsible-ai/responsible-ai-overview) - Sorumlu YZ uygulaması  
-- [SOC 2 for AI Services](https://learn.microsoft.com/compliance/regulatory/offering-soc) - YZ hizmet sağlayıcılar için güvenlik kontrolleri  
-- [HIPAA Compliance for AI](https://learn.microsoft.com/compliance/regulatory/offering-hipaa-hitech) - Sağlık alanında YZ uyumluluk gereksinimleri
+- [Yapay Zekâ için GDPR Uyumluluğu](https://learn.microsoft.com/compliance/regulatory/gdpr-data-protection-impact-assessments) - Yapay zekâ sistemlerinde gizlilik uyumluluğu
+- [Yapay Zekâ Yönetişim Çerçevesi](https://learn.microsoft.com/azure/foundry/responsible-use-of-ai-overview) - Sorumlu yapay zekâ uygulaması
+- [Yapay Zekâ Hizmetleri için SOC 2](https://learn.microsoft.com/compliance/regulatory/offering-soc) - Yapay zekâ hizmet sağlayıcıları için güvenlik kontrolleri
+- [Yapay Zekâ için HIPAA Uyumluluğu](https://learn.microsoft.com/compliance/regulatory/offering-hipaa-hitech) - Sağlık hizmetlerinde yapay zekâya yönelik uyumluluk gereklilikleri
 
 ### DevSecOps ve Otomasyon
-- [DevSecOps Pipeline for AI](https://learn.microsoft.com/azure/devops/migrate/security-validation-cicd-pipeline) - Güvenli YZ geliştirme boru hatları  
-- [Automated Security Testing](https://learn.microsoft.com/security/engineering/devsecops) - Sürekli güvenlik doğrulaması  
-- [Infrastructure as Code Security](https://learn.microsoft.com/security/engineering/infrastructure-security) - Güvenli altyapı dağıtımı  
-- [Container Security for AI](https://learn.microsoft.com/azure/container-instances/container-instances-image-security) - YZ iş yükü konteyner güvenliği
+- [Yapay Zekâ için DevSecOps İş Hattı](https://learn.microsoft.com/azure/devops/migrate/security-validation-cicd-pipeline) - Güvenli yapay zekâ geliştirme iş hatları
+- [Otomatik Güvenlik Testleri](https://learn.microsoft.com/azure/architecture/solution-ideas/articles/devsecops-infrastructure-as-code) - Sürekli güvenlik doğrulaması
+- [Kod Olarak Altyapı Güvenliği](https://learn.microsoft.com/azure/architecture/solution-ideas/articles/devsecops-infrastructure-as-code) - Güvenli altyapı dağıtımı
+- [Yapay Zekâ için Konteyner Güvenliği](https://learn.microsoft.com/azure/container-instances/container-instances-image-security) - Yapay zekâ iş yüklerinin konteynerleştirilmesinde güvenlik
 
-### İzleme ve Olay Müdahalesi  
-- [Azure Monitor for AI Workloads](https://learn.microsoft.com/azure/azure-monitor/overview) - Kapsamlı izleme çözümleri  
-- [AI Security Incident Response](https://learn.microsoft.com/security/compass/incident-response-playbooks) - YZ’ye özgü olay prosedürleri  
-- [SIEM for AI Systems](https://learn.microsoft.com/azure/sentinel/overview) - Güvenlik bilgi ve olay yönetimi  
-- [Threat Intelligence for AI](https://learn.microsoft.com/security/compass/security-operations-videos-and-decks#threat-intelligence) - YZ tehdit istihbarat kaynakları
+### İzleme ve Olaylara Müdahale  
+- [Yapay Zekâ İş Yükleri için Azure Monitor](https://learn.microsoft.com/azure/azure-monitor/overview) - Kapsamlı izleme çözümleri
+- [Yapay Zekâ Güvenlik Olaylarına Müdahale](https://learn.microsoft.com/security/compass/incident-response-playbooks) - Yapay zekâya özgü olay prosedürleri
+- [Yapay Zekâ Sistemleri için SIEM](https://learn.microsoft.com/azure/sentinel/overview) - Güvenlik bilgileri ve olay yönetimi
+- [Microsoft Sentinel tehdit istihbaratı](https://learn.microsoft.com/azure/sentinel/threat-intelligence-integration) - Tehdit istihbaratı akışlarını güvenlik izlemeye entegre edin
 
 ## 🔄 Sürekli İyileştirme
 
-### Gelişen Standartlarla Güncel Kalın
-- **MCP Spesifikasyon Güncellemeleri**: Resmi MCP spesifikasyon değişikliklerini ve güvenlik uyarılarını takip edin  
-- **Tehdit İstihbaratı**: YZ güvenlik tehdidi beslemelerine ve zafiyet veritabanlarına abone olun  
-- **Topluluk Katılımı**: MCP güvenlik topluluğu tartışmalarına ve çalışma gruplarına katılmak  
-- **Düzenli Değerlendirme**: Üç ayda bir güvenlik durumu değerlendirmeleri yapmak ve uygulamaları buna göre güncellemek  
+### Gelişen Standartları Takip Edin
+- **MCP Belirtimi Güncellemeleri**: Resmî MCP belirtimi değişikliklerini ve güvenlik uyarılarını izleyin
+- **Tehdit İstihbaratı**: Yapay zekâ güvenlik tehdit akışlarına ve güvenlik açığı veritabanlarına abone olun  
+- **Topluluk Katılımı**: MCP güvenlik topluluğundaki tartışmalara ve çalışma gruplarına katılın
+- **Düzenli Değerlendirme**: Üç ayda bir güvenlik duruşu değerlendirmeleri yapın ve uygulamaları buna göre güncelleyin
 
-### MCP Güvenliğine Katkıda Bulunmak  
-- **Güvenlik Araştırması**: MCP güvenlik araştırması ve güvenlik açığı ifşa programlarına katkıda bulunmak  
-- **En İyi Uygulamaların Paylaşımı**: Güvenlik uygulamalarını ve elde edilen dersleri toplulukla paylaşmak  
-- **Standart Geliştirme**: MCP spesifikasyonu geliştirme ve güvenlik standardı oluşturma süreçlerine katılmak  
-- **Araç Geliştirme**: MCP ekosistemi için güvenlik araçları ve kütüphaneleri geliştirmek ve paylaşmak  
+### MCP Güvenliğine Katkıda Bulunma
+- **Güvenlik Araştırmaları**: MCP güvenlik araştırmalarına ve güvenlik açığı bildirim programlarına katkıda bulunun
+- **En İyi Uygulamaların Paylaşımı**: Güvenlik uygulamalarını ve çıkarılan dersleri toplulukla paylaşın
+- **Standart Geliştirme**: MCP belirtimi geliştirme çalışmalarına ve güvenlik standardı oluşturulmasına katılın
+- **Araç Geliştirme**: MCP ekosistemi için güvenlik araçları ve kitaplıkları geliştirip paylaşın
 
 ---
 
-*Bu belge, MCP Spesifikasyonu 2025-11-25'e dayalı olarak 18 Aralık 2025 tarihi itibarıyla MCP güvenlik en iyi uygulamalarını yansıtmaktadır. Güvenlik uygulamaları, protokol ve tehdit ortamı geliştikçe düzenli olarak gözden geçirilmeli ve güncellenmelidir.*  
+*Bu belge, 9 Eylül 2026 itibarıyla MCP güvenliğine yönelik en iyi uygulamaları yansıtır;
+MCP Specification'a dayanır `2026-07-28`. Güvenlik uygulamaları düzenli olarak
+protokol ve tehdit ortamı geliştikçe gözden geçirilmelidir.*
 
-## Sonraki Adımlar  
+## Önemli Nokta
 
-- Oku: [MCP Security Best Practices 2025](./mcp-security-best-practices-2025.md)  
-- Geri Dön: [Security Module Overview](./README.md)  
-- Devam Et: [Module 3: Getting Started](../03-GettingStarted/README.md)
+Her işlemi ayrı ayrı yetkilendirin, harici içeriği güvenilmeyen olarak değerlendirin
+ve bir tanıtıcıya sahip olmaya güvenmeden durumu koruyun.
+
+## Sırada Ne Var
+
+- Önceki: [Güvenlik dersi](./README.md)
+- İsteğe bağlı sonraki: [MCP Güvenliği için En İyi Uygulamalar](./mcp-security-best-practices.md)
+- Şuraya dön: [Güvenlik Modülüne Genel Bakış](./README.md)
+- Temel yolculuğa devam edin: [Basit kimlik doğrulama](../03-GettingStarted/11-simple-auth/README.md)
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
 **Feragatname**:
-Bu belge, yapay zeka çeviri servisi [Co-op Translator](https://github.com/Azure/co-op-translator) kullanılarak çevrilmiştir. Doğruluğa özen göstersek de, otomatik çevirilerin hatalar veya yanlışlıklar içerebileceğini lütfen unutmayınız. Orijinal belge, kendi ana dilinde yetkili kaynak olarak kabul edilmelidir. Kritik bilgiler için profesyonel insan çevirisi önerilmektedir. Bu çevirinin kullanımı sonucu oluşabilecek yanlış anlamalar veya yorum hatalarından sorumlu değiliz.
+Bu belge, AI çeviri hizmeti [Co-op Translator](https://github.com/Azure/co-op-translator) kullanılarak çevrilmiştir. Doğruluk için çaba sarf etsek de, otomatik çevirilerin hata veya yanlışlık içerebileceğini lütfen unutmayınız. Orijinal belge, kendi dilinde yetkili kaynak olarak kabul edilmelidir. Kritik bilgiler için profesyonel insan çevirisi önerilir. Bu çevirinin kullanımı sonucu ortaya çıkabilecek yanlış anlamalardan veya yanlış yorumlamalardan sorumlu değiliz.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

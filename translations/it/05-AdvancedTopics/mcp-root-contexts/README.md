@@ -1,149 +1,127 @@
-# Radici MCP (Funzionalità Legacy)
+# Contesto esplicito e handle generati dal server
 
-> [!WARNING]
-> Le radici sono deprecate a partire da MCP `2026-07-28`. Rimangono in questa revisione per
-> compatibilità e sono idonee per la rimozione nella prima revisione della specifica
-> rilasciata il o dopo il 28 luglio 2027. Le nuove implementazioni dovrebbero passare
-> directory o file tramite parametri degli strumenti, URI di risorse o configurazione
-> del server.
+Questa lezione è basata sulla [specifica MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+L'esempio usa Python **3.13.17** e l' `mcp` SDK **2.3.0**.
 
-## Panoramica
+**Fase 5 · Avanzato · Durata stimata: 60–120 minuti**, escluse configurazione, download
+e provisioning del cloud. Completa [Modulo 09](../../09-CaseStudy/README.md)
+e prepara l' [ambiente di test locale](../README.md#run-and-validate).
+Un handle è un identificatore opaco usato per fare riferimento a uno stato conservato dal server. OS significa
+sistema operativo.
 
-Le radici permettono a un client MCP di indicare a un server quali posizioni del filesystem sono rilevanti
-per la richiesta corrente. Una radice contiene un URI `file://` richiesto e un nome
-leggibile opzionale.
+## Obiettivi di apprendimento
 
-Le radici sono suggerimenti informativi. Non sono contenitori per la cronologia delle conversazioni,
-sessioni di protocollo o un meccanismo di controllo di accesso. Il protocollo non
-impone che un server rimanga entro le radici elencate.
+- Passare il contesto in modo esplicito tramite argomenti degli strumenti e URI delle risorse.
+- Distinguere la selezione del contesto dal permesso di accedere ai dati.
+- Creare, usare, far scadere e revocare un handle di contesto opaco.
+- Progettare uno stato condiviso tra chiamate senza sessioni di protocollo.
 
-## Obiettivi di Apprendimento
+## Perché sostituisce Roots
 
-Al termine di questa lezione, sarai in grado di:
+Spesso un'applicazione deve fare riferimento allo stesso documento in più chiamate. Questo
+non richiede che un client dichiari le radici del file system né che un server ricordi
+una connessione inizializzata. Scegli uno dei tre modelli attuali:
 
-- Spiegare cosa rappresentano le Radici MCP e cosa non rappresentano.
-- Riconoscere il flusso multiplo `roots/list` attuale.
-- Applicare controlli di sicurezza indipendentemente dalle Radici.
-- Migrare nuove implementazioni a alternative supportate.
+| Requisito | Modello |
+| --- | --- |
+| Contesto ridotto | Passare il nome di un documento consentito come argomento |
+| Contenuto indirizzabile | Lettura `lesson://documents/weather` |
+| Stato condiviso tra chiamate | Passare come argomento un handle opaco generato dal server |
 
-## Dati delle Radici
+Né un URI né un handle costituiscono una decisione di autorizzazione. Un percorso del file system fornito
+non concede il permesso di leggere quel percorso.
 
-Un client restituisce ogni radice come un URI `file://` con un nome di visualizzazione opzionale:
+## Eseguire l'esempio
 
-```json
-{
-  "roots": [
-    {
-      "uri": "file:///home/user/projects/weather-service",
-      "name": "Weather Service"
-    }
-  ]
-}
+Da `05-AdvancedTopics`, installa i [requisiti con versioni fissate](../../../../05-AdvancedTopics/requirements.txt)
+in un ambiente virtuale, quindi esegui:
+
+```powershell
+python samples\advanced_client.py
 ```
 
-I client dovrebbero esporre solo le posizioni approvate dall’utente. I server dovrebbero trattare
-il risultato come una guida sui file rilevanti, non come prova di autorizzazione.
+Il [server](../../../../05-AdvancedTopics/samples/advanced_server.py) usa una piccola allowlist pubblica di documenti
+invece di accettare percorsi arbitrari del file system. Il
+[client](../../../../05-AdvancedTopics/samples/advanced_client.py) apre `weather`, passa l'handle restituito
+handle a `read_context`e lo chiude in un `finally` blocco. Usa
+`Client(..., mode="2026-07-28")`; non c'è alcun handshake di inizializzazione.
 
-## Flusso MCP 2026-07-28
+Il `ContextStore` associa ogni handle all'identità dell'utente locale del sistema operativo, lo fa scadere
+dopo 60 secondi e ricontrolla l'allowlist dei documenti a ogni lettura. La revoca
+rimuove l'handle. Gli handle sconosciuti, scaduti, di un altro proprietario o revocati producono
+lo stesso errore, così i chiamanti non possono distinguere l'handle di un altro utente.
 
-Un client che supporta le Radici dichiara questa capacità in ogni richiesta:
+Questo è un **esempio di contesto solo stdio**. Il suo legame con l'utente del sistema operativo è appropriato
+per un subprocess avviato localmente, non per un server HTTP remoto condiviso. Una versione distribuita
+deve ottenere l'identità dal middleware di autenticazione convalidato,
+non da un argomento dello strumento, dai metadati del client o da un'intestazione di richiesta arbitraria.
+Se più repliche ne hanno bisogno, archivia gli handle in un backend condiviso autorizzato.
+Mantieni la scadenza e i controlli di autorizzazione per ogni operazione anche quando l'handle è
+crittograficamente imprevedibile.
 
-```json
-{
-  "_meta": {
-    "io.modelcontextprotocol/clientCapabilities": {
-      "roots": {}
-    }
-  }
-}
+## Dimostrare che l'handle del chiamante A viene negato al chiamante B
+
+`test_caller_a_handle_is_denied_to_caller_b_over_mcp` in
+[`tests/test_advanced.py`](../../../../05-AdvancedTopics/tests/test_advanced.py) esegue due client in-process
+contro un unico `ContextStore`con le identità `alice` e `bob`,
+e negozia `2026-07-28`. Alice apre un contesto e riceve un handle. Bob
+ripropone esattamente quell'handle e riceve lo stesso `Context unavailable` errore di
+un handle contraffatto, quindi l'errore non rivela che l'handle esiste. Anche il
+`close_context` fallisce, e Alice può ancora leggere in seguito. Rimuovi il controllo di
+`entry.principal != principal` in `ContextStore.read` e questo test
+fallisce. Un handle identifica uno stato; non autorizza mai il chiamante.
+
+## MRTR non è una sessione
+
+Quando uno strumento ha bisogno di ulteriori input non sensibili, restituisci un `InputRequiredResult`
+e lascia che il client riprovi l'operazione originale con `inputResponses`.
+La [lezione sul protocollo](../mcp-protocol-features/README.md) illustra questo flusso.
+Se usi `requestState`, associa lo stato protetto da controlli d'integrità all'identità,
+all'operazione e ai parametri, e imposta una scadenza breve; se l'operazione lo richiede, imponi lato server che lo stato possa essere usato una sola volta.
+Questo esempio non necessita di `requestState` perché la scelta del
+destinatario influisce solo su un riepilogo di sola lettura.
+
+## Esercizio
+
+Esegui i test del contesto, poi aggiungi un terzo documento all'allowlist del server.
+Verifica che un nome sconosciuto, una stringa di directory traversal, un proprietario errato, un handle scaduto
+e un handle chiuso producano un errore. Spiega da dove proverrebbe l'identità in
+una distribuzione remota.
+
+```powershell
+python -m pytest tests\test_advanced.py -q
 ```
 
-Durante l’elaborazione di una richiesta client, un server può restituire un
-`InputRequiredResult` contenente una richiesta di input `roots/list`:
+## Storia: come funzionavano Roots
 
-```json
-{
-  "resultType": "input_required",
-  "inputRequests": {
-    "workspaceRoots": {
-      "method": "roots/list"
-    }
-  },
-  "requestState": "opaque-state-from-server"
-}
-```
+> [!NOTE]
+> Prima di `2026-07-28`, un server poteva inviare una richiesta non sollecitata `roots/list` per scoprire quali directory il client esponeva. Roots è deprecato nella versione
+> e diventa idoneo alla rimozione il 2027-07-28 o in una data successiva; quella
+> `2026-07-28` data non è una promessa di rimozione. Un server che ha ancora bisogno di roots per
+> compatibilità li richiede all'interno del risultato di un
+> MRTR, non come richiesta avviata dal `input_required` server. Roots non è mai stato un confine di controllo degli accessi: il
+> client non lo applica, quindi il server deve comunque autorizzare ogni percorso.
+> Insegna invece gli argomenti espliciti, gli URI delle risorse e gli handle generati dal server,
+> come fa questa lezione.
+> Verifica e riepilogo
 
-Il client raccoglie le radici approvate e riprova la richiesta originale con le
-`inputResponses` corrispondenti e lo stesso `requestState`. Questo schema multi-giro
-mantiene il protocollo senza stato; non esiste un handshake `initialize` o
-una sessione a livello di protocollo.
+## Il possesso di un handle dimostra che il chiamante può leggere un documento? No. Il
 
-## Comportamento Legacy 2025-11-25
+server deve verificare il chiamante e la scadenza a ogni lettura. Questo esempio locale associa
+gli handle all'utente del sistema operativo; un servizio condiviso ha bisogno di un'identità autenticata
+e di un archivio condiviso appropriato.
+Riferimenti
 
-In MCP `2025-11-25`, i client pubblicizzavano le Radici durante l’inizializzazione. Un server
-poteva inviare una richiesta diretta `roots/list`, e un client poteva inviare
-`notifications/roots/list_changed` quando le sue radici cambiavano.
+## Funzionalità deprecate e alternative
 
-Quel ciclo di vita è un comportamento legacy. Non combinare i suoi esempi di inizializzazione o
-notifica con un’implementazione `2026-07-28`.
+- [Ciclo di vita senza stato](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
+- [Richieste con più round trip](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
+- [Quale sarà il prossimo passo](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
 
-## Sostituzioni Consigliate
+## Precedente
 
-### Parametri dello Strumento
-
-Rendi esplicita la directory o il file richiesto nello schema dello strumento:
-
-```json
-{
-  "name": "analyze_project",
-  "inputSchema": {
-    "type": "object",
-    "properties": {
-      "projectDirectory": {
-        "type": "string",
-        "description": "Approved project directory to analyze"
-      }
-    },
-    "required": ["projectDirectory"]
-  }
-}
-```
-
-### URI delle Risorse
-
-Usa le Risorse MCP quando il server può esporre i file rilevanti tramite URI stabili.
-Questo mantiene esplicita la scoperta e il recupero.
-
-### Configurazione del Server
-
-Per distribuzioni fisse, configura le directory consentite all’avvio del server.
-Questo è spesso più chiaro che scoprirle durante una chiamata dello strumento.
-
-## Requisiti di Sicurezza
-
-Qualunque sostituzione tu scelga:
-
-- Ottieni il consenso dell’utente prima di esporre posizioni del filesystem.
-- Canonicalizza e convalida i percorsi per prevenire traversal.
-- Applica l’autorizzazione e il sandboxing indipendentemente dai valori delle radici.
-- Ricontrolla i permessi quando un file è accesso, non solo quando viene elencato.
-- Evita di restituire percorsi sensibili nei log o messaggi di errore.
-
-## Punti Chiave
-
-- Le radici descrivono posizioni rilevanti nel filesystem; non memorizzano lo
-  stato della conversazione.
-- Le radici sono una guida, non un confine di controllo di accesso.
-- MCP `2026-07-28` porta la capacità per richiesta e usa
-  `InputRequiredResult` per `roots/list`.
-- Le nuove implementazioni dovrebbero usare parametri dello strumento, URI di risorse, o
-  configurazione del server invece.
-
-## Risorse Aggiuntive
-
-- [Radici in MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/client/roots)
-- [Registro delle funzionalità deprecate](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
-- [Cosa è cambiato in MCP: La specifica 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md)
+**contenuti multimodali:** [Successivo](../mcp-multi-modality/README.md) ·
+**instradamento:** [instradamento](../mcp-routing/README.md).
 
 ---
 

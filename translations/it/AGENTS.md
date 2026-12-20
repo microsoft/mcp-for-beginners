@@ -1,53 +1,102 @@
 # AGENTS.md
 
-## Panoramica del Progetto
+## Panoramica del progetto
 
-**MCP per Principianti** è un curriculum educativo open-source per apprendere il Model Context Protocol (MCP) - un framework standardizzato per le interazioni tra modelli AI e applicazioni client. Questo repository offre materiali di apprendimento completi con esempi di codice pratici in diversi linguaggi di programmazione.
+**MCP for Beginners** è un programma didattico open source per imparare il Model Context Protocol (MCP) - un framework standardizzato per le interazioni tra modelli di IA e applicazioni client. Questo repository offre materiali didattici completi, con esempi di codice pratici in diversi linguaggi di programmazione.
 
-### Tecnologie Chiave
+### Tecnologie principali
 
-- **Linguaggi di Programmazione**: C#, Java, JavaScript, TypeScript, Python, Rust
+- **Linguaggi di programmazione**: C#, Java, JavaScript, TypeScript, Python, Rust
 - **Framework e SDK**: 
-  - MCP SDK (`@modelcontextprotocol/sdk`)
+  - Modular MCP SDK (`@modelcontextprotocol/server`, `@modelcontextprotocol/client`)
   - Spring Boot (Java)
-  - FastMCP (Python)
+  - MCP Python SDK 2.x (`MCPServer`, precedentemente FastMCP) per Python
   - LangChain4j (Java)
 - **Database**: PostgreSQL con estensione pgvector
-- **Piattaforme Cloud**: Azure (Container Apps, OpenAI, Content Safety, Application Insights)
-- **Strumenti di Build**: npm, Maven, pip, Cargo
-- **Documentazione**: Markdown con traduzione automatizzata in più lingue (48+ lingue)
+- **Piattaforme cloud**: Azure (Container Apps, OpenAI, Content Safety, Application Insights)
+- **Strumenti di build**: npm, Maven, pip, Cargo
+- **Documentazione**: Markdown con traduzione automatizzata in più lingue (oltre 48 lingue)
 
 ### Architettura
 
-- **11 Moduli Core (00-11)**: Percorso di apprendimento sequenziale dai concetti fondamentali ai temi avanzati
-- **Laboratori pratici**: Esercitazioni pratiche con codice di soluzione completo in più lingue
+- **13 moduli didattici (00-12)**: Percorso di apprendimento progressivo, dai concetti fondamentali agli argomenti avanzati
+- **Laboratori pratici**: Esercizi pratici con codice completo delle soluzioni in più linguaggi
 - **Progetti di esempio**: Implementazioni funzionanti di server e client MCP
-- **Sistema di Traduzione**: Workflow GitHub Actions automatizzato per supporto multilingue
-- **Risorse Immagini**: Directory centralizzata di immagini con versioni tradotte
+- **Sistema di traduzione**: Flusso di lavoro automatizzato di GitHub Actions per il supporto multilingue
+- **Risorse immagini**: Cartella centralizzata delle immagini con versioni tradotte
 
-## Comandi di Setup
+## Versioni MCP attuali
 
-Questo è un repository focalizzato sulla documentazione. La maggior parte del setup avviene all’interno dei singoli progetti di esempio e laboratori.
+Verificato il **2026-12-04 (UTC)** consultando le fonti ufficiali riportate di seguito. Queste sono
+le versioni di destinazione per la migrazione, non una dichiarazione che tutti gli esempi siano già stati migrati.
+La pagina di presentazione delle specifiche e la cronologia completa delle versioni pubblicate
+indicano entrambe **2026-07-28** come ultima revisione stabile. Non fare riferimento a una
+bozza o a una release candidate.
 
-### Setup del Repository
+| Componente | Versione di destinazione | Supporto del protocollo o policy di runtime | Fonte ufficiale |
+|---|---|---|---|
+| Specifiche MCP | `2026-07-28` | Revisione stabile attuale | [Specifiche](https://modelcontextprotocol.io/specification/2026-07-28), [versioni](https://github.com/modelcontextprotocol/modelcontextprotocol/releases), [registro delle modifiche](https://modelcontextprotocol.io/specification/2026-07-28/changelog) |
+| SDK Python (`mcp`) | `2.3.0` | Usa l'attuale `MCPServer` API e verifica il protocollo di destinazione | [Versione](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.3.0) |
+| TypeScript/SDK JavaScript | `2.4.0` | Usa i pacchetti modulari client, server e core; non usare l'adattatore legacy per i nuovi esempi | [Versione](https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/v2.4.0) |
+| TypeScript/Adattatore Node.js per JavaScript | `2.1.2` | Le versioni dell'adattatore seguono una propria sequenza | [Versioni dei pacchetti SDK](https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/v2.4.0) |
+| SDK# C (`ModelContextProtocol`) | `2.4.1` | Verifica il rilevamento moderno e la negoziazione per richiesta, non solo la versione del pacchetto; la versione 2.4.1 (2026-12-04) corregge la serializzazione dei contenuti annotati, scrive le proprietà definite dall'utente con valore null e corregge la doppia codifica base64 nel sampling; l'estensione Tasks è un pacchetto distinto `ModelContextProtocol.Extensions.Tasks` pacchetto 2.4.1 (dipendenza con versione esatta) | [Versione](https://github.com/modelcontextprotocol/csharp-sdk/releases/tag/v2.4.1) |
+| SDK Java | `2.2.0` | Usa `io.modelcontextprotocol.modern`; l'API legacy non è quella di destinazione | [Versione](https://github.com/modelcontextprotocol/java-sdk/releases/tag/v2.2.0) |
+| Spring AI | `2.1.0` | Seleziona `MODERN` esplicitamente; un'impostazione predefinita legacy non dimostra la conformità | [Versione](https://github.com/spring-projects/spring-ai/releases/tag/v2.1.0) |
+| SDK Rust (`rmcp`) | `3.12.1` | Verifica il comportamento rispetto al protocollo di destinazione dopo aver migrato l'API | [Versione](https://github.com/modelcontextprotocol/rust-sdk/releases/tag/rmcp-v3.12.1) |
+| SDK Go, se serve un'alternativa in Go | `1.9.0` | Supporta la revisione di destinazione; non aggiungere un altro linguaggio senza una motivazione specifica per la lezione | [Versione](https://github.com/modelcontextprotocol/go-sdk/releases/tag/v1.9.0) |
+| MCP Inspector | `2.18.0` | Usa questa versione stabile, non una versione predefinita più vecchia del mirror dei pacchetti | [Versione](https://github.com/modelcontextprotocol/inspector/releases/tag/2.18.0) |
+| Suite di conformità upstream | `0.2.0-alpha.12` (commit `c37eec888e1c6ff140af79987a40008548b7cc5f`) | Fissato in [`.github/workflows/conformance.yml`](../../.github/workflows/conformance.yml); gli errori previsti sono registrati come baseline in [`.github/conformance/canonical-expected-failures.yml`](../../.github/conformance/canonical-expected-failures.yml). Un riferimento a una pre-release: il tag npm `latest` tag (`0.1.16`) è precedente a `2026-07-28` e non ha requisiti definiti per essa. Imposta nuovamente il riferimento a una versione stabile quando ne sarà disponibile una che copra `2026-07-28` | [Repository di conformità](https://github.com/modelcontextprotocol/conformance) |
+| Node.js | `26.14.0` | Ultima versione LTS verificata; usa la stessa versione nelle istruzioni degli esempi e in CI | [Indice delle versioni](https://nodejs.org/dist/index.json) |
+| SDK .NET / runtime | `10.0.404` / `10.0.15` | Canale LTS attivo; usa come destinazione `net10.0` | [Metadati delle versioni](https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json) |
+| Java | `25.0.5.1+2` (Temurin) | La famiglia Java LTS più recente è la 25 | [Famiglie LTS](https://api.adoptium.net/v3/info/available_releases), [versione](https://github.com/adoptium/temurin25-binaries/releases/tag/jdk-25.0.5.1%2B2) |
+| Python | `3.13.17` | Versione di CPython supportata, selezionata per una convalida riproducibile degli esempi; non si afferma che la 3.13 sia la versione minor più recente | [Versioni Windows](https://www.python.org/downloads/windows/), [versione](https://www.python.org/downloads/release/python-31317/) |
+| Rust | `1.100.1` | Compilatore stabile attuale verificato | [Manifest del canale stabile](https://static.rust-lang.org/dist/channel-rust-stable.toml) |
+
+Ogni lezione attuale e README degli esempi deve specificare:
+
+> Questa lezione si basa sulla [specifica MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Usa il [registro delle modifiche della revisione](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+come lista di controllo per la migrazione. L'aggiornamento di un SDK da solo non basta: verifica
+`server/discover`, i metadati delle richieste, `resultType`, gli errori di versione e ogni
+funzionalità esposta dall'esempio. Aggiorna o sostituisci gli esempi invece di presentare
+il comportamento del protocollo legacy come attuale. Mantieni visibili gli impedimenti inevitabili e
+contrassegna le verifiche non eseguite come **NON VERIFICATO** indicandone il motivo.
+
+Una chiamata riuscita in MCP Inspector, il ripristino riuscito di un pacchetto e il superamento
+di uno scenario di conformità upstream rispondono a tre domande diverse: «questo
+peer risponde a questa chiamata?», «questi pacchetti vengono risolti?» e «questa
+implementazione supera i controlli di questo scenario?». Non presentare una risposta
+come prova di un'altra.
+
+**Cronologia degli audit:** Gli audit datati precedenti e le analisi delle lacune restano nella cronologia
+per garantire la tracciabilità. Quando un audit più recente o questa tabella è in disaccordo con uno più vecchio, la fonte datata più recente prevale. Indicalo esplicitamente quando aggiorni una
+pagina che cita un audit precedente, invece di eliminare la registrazione precedente.
+pagina che cita un audit precedente, invece di eliminare la registrazione precedente.
+
+## Comandi di configurazione
+
+Questo repository è incentrato sulla documentazione. La maggior parte della configurazione si svolge nei singoli progetti di esempio e laboratori.
+
+### Configurazione del repository
 
 ```bash
-# Clona il repository
+# Clone the repository
 git clone https://github.com/microsoft/mcp-for-beginners.git
 cd mcp-for-beginners
 ```
 
-### Lavorare con i Progetti di Esempio
+### Utilizzo dei progetti di esempio
 
 I progetti di esempio si trovano in:
-- `03-GettingStarted/samples/` - Esempi specifici per linguaggio
-- `03-GettingStarted/01-first-server/solution/` - Prime implementazioni server
-- `03-GettingStarted/02-client/solution/` - Implementazioni client
-- `11-MCPServerHandsOnLabs/` - Laboratori completi di integrazione database
+- `03-GettingStarted/samples/` Esempi specifici per linguaggio
+- `03-GettingStarted/01-first-server/solution/` Prime implementazioni di server
+- `03-GettingStarted/02-client/solution/` Implementazioni di client
+- `11-MCPServerHandsOnLabs/` Laboratori completi di integrazione con database
 
-Ogni progetto di esempio contiene le proprie istruzioni di setup:
+Ogni progetto di esempio contiene le proprie istruzioni di configurazione:
 
-#### Progetti TypeScript/JavaScript
+#### Progetti/TypeScript/JavaScript
 ```bash
 cd <project-directory>
 npm install
@@ -58,7 +107,7 @@ npm start
 ```bash
 cd <project-directory>
 pip install -r requirements.txt
-# oppure
+# or
 pip install -e .
 python main.py
 ```
@@ -70,46 +119,46 @@ mvn clean install
 mvn spring-boot:run
 ```
 
-## Workflow di Sviluppo
+## Flusso di lavoro di sviluppo
 
 ### Prontezza MCP 7-28
 
-#### Checklist di prontezza del repo
+#### Lista di controllo della prontezza del repository
 
-- [x] **Chiarezza per nuovi contributori**: Questo file definisce lo scopo del repository,
-  la struttura, le regole di contribuzione e i percorsi di setup di esempio.
-- [x] **Comandi di build/test/lint con flag esatti**:
-  - Lint documentazione del repository:
+- [x] **Chiarezza per i nuovi collaboratori**: Questo file definisce lo scopo del repository, la
+  struttura, le regole per contribuire e i percorsi di configurazione degli esempi.
+- [x] **Comandi di build/test/e lint con flag esatti**:
+  - Lint della documentazione del repository:
     `npx --yes markdownlint-cli2 "**/*.md" "#node_modules" "#translations" "#translated_images"`
-  - Verifica pattern link documentazione:
+  - Verifica dei pattern dei link nella documentazione del repository:
     `find . -name "*.md" -not -path "*/node_modules/*" -not -path "./translations/*" -not -path "./translated_images/*" -print0 | xargs -0 grep -En "\[.*\]\(.*\)"`
-  - Validazione esempio TypeScript:
+  - Convalida degli esempi TypeScript:
     `cd 03-GettingStarted/samples/typescript && npm ci && npm test && npm run build`
-  - Validazione esempio Python:
-    `cd 10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp && python -m pip install -e . && pytest -q`
-  - Validazione esempio Java:
+  - Convalida degli esempi Python:
+    `cd 03-GettingStarted/samples/python && python -m pip install -r requirements.txt "pytest>=9.2.0,<10" && python -m pytest -q`
+  - Convalida degli esempi Java:
     `cd 03-GettingStarted/samples/java/calculator && mvn -B -ntp test verify`
-- [x] **Un workflow realistico che può diventare uno strumento MCP**:
+- [x] **Un flusso di lavoro realistico che possa diventare uno strumento MCP**:
   `validate_curriculum_change`
-- [x] **Input/output sono espliciti** (vedi specifica sotto).
-- [x] **Permessi e modalità di errore sono documentati** (vedi specifica sotto).
-- [x] **Testabilità CI esplicita** (comandi deterministici, codici di uscita espliciti,
-  e output leggibile dalla macchina).
+- [x] **Gli input/e gli output sono espliciti** (vedi le specifiche qui sotto).
+- [x] **Le autorizzazioni e i casi di errore sono documentati** (vedi le specifiche qui sotto).
+- [x] **La possibilità di testare in CI è esplicita** (comandi deterministici,
+  codici di uscita espliciti e output leggibili dalle macchine).
 
-#### Workflow candidato per strumento MCP: `validate_curriculum_change`
+#### Flusso di lavoro candidato per uno strumento MCP: `validate_curriculum_change`
 
 ##### Obiettivo
 
-Verificare lo stato della documentazione del curriculum e del codice di esempio rappresentativo
-prima della fusione (merge).
+Convalidare le modifiche alla documentazione del programma didattico e lo stato di salute
+del codice rappresentativo degli esempi prima dell'integrazione.
 
 ##### Input
 
-- `changed_paths: string[]` (richiesto) - percorsi relativi modificati nel PR.
+- `changed_paths: string[]` (obbligatorio) - percorsi relativi modificati nella PR.
 - `run_docs_lint: boolean` (predefinito `true`)
 - `run_links_audit: boolean` (predefinito `true`)
 - `run_samples: { typescript?: boolean, python?: boolean, java?: boolean }`
-  (predefinito tutto `false`)
+  (tutti per impostazione predefinita `false`)
 
 ##### Output
 
@@ -119,108 +168,107 @@ prima della fusione (merge).
 - `artifacts: Array<{ type: "log" | "report", path: string }>`
 - `failed_checks: string[]`
 
-##### Permessi
+##### Autorizzazioni
 
-- Lettura dei file workspace e scrittura di artefatti generati dallo strumento (es. report di lint,
-  log di test) solamente; nessuna scrittura in `translations/` o
+- Leggere i file dell'area di lavoro e scrivere gli artefatti generati dallo strumento (ad es. report di lint
+  e log dei test) solo; nessuna scrittura in `translations/` o
   `translated_images/`.
-- Esecuzione di comandi shell locali.
-- Accesso di rete opzionale solo per il ripristino pacchetti (`npm ci`,
-  `python -m pip install`, risoluzione dipendenze `mvn`).
-- Nessun permesso di push, merge, o modifica in `translations/` o
+- Eseguire comandi shell locali.
+- Accesso di rete facoltativo solo per il ripristino dei pacchetti (`npm ci`,
+  `python -m pip install`, `mvn` e la risoluzione delle dipendenze).
+- Nessuna autorizzazione per eseguire push, merge o modificare `translations/` o
   `translated_images/`.
 
-##### Modalità di fallimento
+##### Casi di errore
 
 - `E_NO_INPUT_PATHS`: `changed_paths` vuoto.
-- `E_INVALID_PATH`: il percorso input esce dalla radice del repository.
-- `E_LINT_FAILED`: lint markdown termina con codice diverso da zero.
-- `E_LINK_AUDIT_FAILED`: comando audit link termina con codice diverso da zero.
-- `E_SAMPLE_TEST_FAILED`: test/build esempio termina con codice diverso da zero.
+- `E_INVALID_PATH`: il percorso di input esce dalla directory radice del repository.
+- `E_LINT_FAILED`: il lint Markdown restituisce un codice diverso da zero.
+- `E_LINK_AUDIT_FAILED`: il comando di verifica dei link restituisce un codice diverso da zero.
+- `E_SAMPLE_TEST_FAILED`: il test dell'esempio/o la build restituiscono un codice diverso da zero.
 - `E_TIMEOUT`: il comando ha superato il timeout configurato.
 
-##### Contratto CI raccomandato
+##### Contratto CI consigliato
 
-Per automatizzare la validazione, configurare un job CI che:
+Per automatizzare la convalida, configura un job CI che:
 
-- Si attiva su pull request che toccano `*.md`, codice di esempio, o questo file.
-- Esegue esattamente i comandi elencati sopra.
-- Conserva i log come artefatti.
-- Fa fallire il lavoro su ogni codice di uscita diverso da zero.
+- Si avvii per le pull request che modificano `*.md`, il codice degli esempi o questo file.
+- Esegua i comandi esatti elencati sopra.
+- Conservi i log come artefatti.
+- Fallisca in caso di qualsiasi codice di uscita diverso da zero.
 
-#### Se distribuisci un server MCP da questo repo
+#### Se distribuisci un server MCP da questo repository
 
-- [ ] Leggi il changelog finale MCP `2026-07-28`:
+- [ ] Leggi il registro delle modifiche MCP `2026-07-28` finale:
   <https://modelcontextprotocol.io/specification/2026-07-28/changelog>
-- [ ] Verifica che la release SDK scelta supporti MCP `2026-07-28`:
+- [ ] Verifica che la versione dell'SDK selezionata supporti MCP `2026-07-28`:
   <https://modelcontextprotocol.io/docs/sdk>
-- [ ] Rimuovi le assunzioni su sessione e handshake; tratta ogni richiesta come
-  autonoma:
+- [ ] Rimuovi le ipotesi su sessioni e handshake; considera ogni richiesta
+  autosufficiente:
   <https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle>
-- [ ] Invia intestazioni `Mcp-Method` e `Mcp-Name` per richieste HTTP raw:
+- [ ] Invia `Mcp-Method` e `Mcp-Name` header per le richieste HTTP raw:
   <https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http>
-- [ ] Controlla i codici di errore hardcoded (`missing resource` spostato da `-32002` a `-32602`).
-
-- [ ] Migrare Roots, Sampling, Logging e Registrazione Client Dinamici deprecati
-  Registrazione:
+- [ ] Restituisci Invalid Params (`-32602`) se manca una risorsa.
+- [ ] Migra Roots, Sampling, Logging e Dynamic Client Registration deprecati:
+  Migra Roots, Sampling, Logging e Dynamic Client Registration deprecati:
   <https://modelcontextprotocol.io/specification/2026-07-28/deprecated>
-- [ ] Migrare via dall'API sperimentale `2025-11-25` Tasks:
+- [ ] Usa l'estensione Tasks anziché la precedente API core sperimentale:
   <https://modelcontextprotocol.io/extensions/tasks>
-- [ ] Riesaminare l'autorizzazione per il rafforzamento di OAuth e OpenID Connect:
+- [ ] Rivedi l'autorizzazione per il rafforzamento di OAuth e OpenID Connect:
   <https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization>
 
-### Struttura della Documentazione
+### Struttura della documentazione
 
-- **Moduli 00-11**: Contenuto del curriculum principale in ordine sequenziale
-- **translations/**: Versioni specifiche per lingua (auto-generate, non modificare direttamente)
-- **translated_images/**: Versioni localizzate delle immagini (auto-generate)
+- **Moduli 00-12**: Contenuti didattici fondamentali in ordine sequenziale (il modulo 12 è `12-tooling`)
+- **traduzioni/**: Versioni specifiche per lingua (generate automaticamente, non modificare direttamente)
+- **translated_images/**: Versioni localizzate delle immagini (generate automaticamente)
 - **images/**: Immagini e diagrammi sorgente
 
-### Apportare Modifiche alla Documentazione
+### Modifiche alla documentazione
 
-1. Modificare solo i file markdown in inglese nelle directory root dei moduli (00-11)
-2. Aggiornare le immagini nella directory `images/` se necessario
-3. L'azione GitHub co-op-translator genera automaticamente le traduzioni
-4. Le traduzioni sono rigenerate al push sul ramo main
+1. Modifica solo i file Markdown inglesi nelle directory dei moduli nella radice (00-12)
+2. Aggiorna le immagini nella `images/` directory, se necessario
+3. L'azione GitHub co-op-translator genererà automaticamente le traduzioni
+4. Le traduzioni vengono rigenerate al push sul branch main
 
-### Lavorare con le Traduzioni
+### Utilizzo delle traduzioni
 
-- **Traduzione automatica**: Il workflow GitHub Actions gestisce tutte le traduzioni
-- **NON modificare manualmente** i file nella directory `translations/`
-- I metadati della traduzione sono incorporati in ogni file tradotto
-- Lingue supportate: oltre 48, inclusi Arabo, Cinese, Francese, Tedesco, Hindi, Giapponese, Coreano, Portoghese, Russo, Spagnolo e molte altre
+- **Traduzione automatizzata**: Il flusso di lavoro di GitHub Actions gestisce tutte le traduzioni
+- **NON modificare manualmente i** file nella directory `translations/` directory
+- I metadati di traduzione sono incorporati in ogni file tradotto
+- Lingue supportate: oltre 48, tra cui arabo, cinese, francese, tedesco, hindi, giapponese, coreano, portoghese, russo, spagnolo e molte altre
 
-## Istruzioni per il Testing
+## Istruzioni per i test
 
-### Validazione della Documentazione
+### Convalida della documentazione
 
-Poiché questo è principalmente un repository di documentazione, il testing si concentra su:
+Poiché si tratta principalmente di un repository di documentazione, i test si concentrano su:
 
-1. **Audit dei pattern di link**: Elencare i link Markdown per la revisione
+1. **Verifica dei pattern dei link**: Elenca i link Markdown da esaminare
 
    ```bash
-   # Elenca i link Markdown (verifica del modello)
+   # List Markdown links (pattern audit)
    find . -name "*.md" -not -path "*/node_modules/*" -not -path "./translations/*" -not -path "./translated_images/*" -print0 | xargs -0 grep -En "\[.*\]\(.*\)"
    ```
 
-2. **Validazione degli esempi di codice**: Verificare che gli esempi di codice compilino/eseguano
+2. **Convalida degli esempi di codice**: Verifica che gli esempi di codice vengano compilati/ed esegui
 
    ```bash
-   # Naviga al campione specifico ed esegui i suoi test
+   # Navigate to specific sample and run its tests
    cd 03-GettingStarted/samples/typescript
    npm install && npm test
    ```
 
-3. **Linting Markdown**: Controllare la coerenza nel formato
+3. **Lint Markdown**: Verifica la coerenza della formattazione
 
    ```bash
-   # Usa markdownlint se necessario
+   # Use markdownlint if needed
    npx --yes markdownlint-cli2 "**/*.md" "#node_modules" "#translations" "#translated_images"
    ```
 
-### Testing dei Progetti Esempio
+### Test dei progetti di esempio
 
-Ogni esempio specifico per lingua include il proprio approccio di test:
+Ogni esempio specifico per linguaggio include il proprio metodo di test
 
 #### TypeScript/JavaScript
 ```bash
@@ -240,39 +288,39 @@ mvn test
 mvn verify
 ```
 
-## Linee Guida per lo Stile del Codice
+## Linee guida per lo stile del codice
 
-### Stile della Documentazione
+### Stile della documentazione
 
-- Usare un linguaggio chiaro e adatto ai principianti
-- Includere esempi di codice in più lingue dove applicabile
-- Seguire le migliori pratiche markdown:
-  - Usare intestazioni in stile ATX (sintassi `#`)
-  - Usare blocchi di codice fenced con identificatori di linguaggio
-  - Includere testo alternativo descrittivo per le immagini
-  - Mantenere lunghezze delle righe ragionevoli (nessun limite rigido, ma essere sensati)
+- Usa un linguaggio chiaro e adatto ai principianti
+- Includi esempi di codice in più linguaggi, ove applicabile
+- Segui le buone pratiche Markdown:
+  - Usa intestazioni in stile ATX (`#` sintassi)
+  - Usa blocchi di codice delimitati con identificatori del linguaggio
+  - Includi testo alternativo descrittivo per le immagini
+  - Mantieni ragionevole la lunghezza delle righe (nessun limite rigido, ma usa il buon senso)
 
-### Stile degli Esempi di Codice
+### Stile degli esempi di codice
 
 #### TypeScript/JavaScript
-- Usare moduli ES (`import`/`export`)
-- Seguire le convenzioni della modalità strict di TypeScript
-- Includere annotazioni di tipo
-- Target ES2022
+- Usa i moduli ES (`import`/`export`)
+- Segui le convenzioni della modalità strict di TypeScript
+- Includi annotazioni di tipo
+- Usa come target ES2022
 
 #### Python
-- Seguire le linee guida di stile PEP 8
-- Usare type hint dove appropriato
-- Includere docstring per funzioni e classi
-- Usare funzionalità Python moderne (3.8+)
+- Segui le linee guida di stile PEP 8
+- Usa suggerimenti di tipo ove opportuno
+- Includi docstring per funzioni e classi
+- Usa le funzionalità moderne di Python (3.10+, la versione minima supportata da `mcp` SDK)
 
 #### Java
-- Seguire le convenzioni di Spring Boot
-- Usare funzionalità di Java 21
-- Seguire la struttura standard del progetto Maven
-- Includere commenti Javadoc
+- Segui le convenzioni di Spring Boot
+- Usa le funzionalità di Java 21
+- Segui la struttura standard dei progetti Maven
+- Includi commenti Javadoc
 
-### Organizzazione dei File
+### Organizzazione dei file
 
 ```
 <module-number>-<ModuleName>/
@@ -286,116 +334,114 @@ mvn verify
     └── <language>/
 ```
 
-## Compilazione e Distribuzione
+## Build e distribuzione
 
-### Distribuzione della Documentazione
+### Distribuzione della documentazione
 
-Il repository usa GitHub Pages o simili per l'hosting della documentazione (se applicabile). Le modifiche al ramo main attivano:
+Il repository usa GitHub Pages o servizi simili per ospitare la documentazione (se applicabile). Le modifiche al branch principale attivano:
 
-1. Workflow di traduzione (`.github/workflows/co-op-translator.yml`)
-2. Traduzione automatica di tutti i file markdown in inglese
-3. Localizzazione delle immagini se necessario
+1. Flusso di lavoro di traduzione (`.github/workflows/co-op-translator.yml`)
+2. Traduzione automatizzata di tutti i file Markdown in inglese
+3. Localizzazione delle immagini, se necessario
 
-### Nessun Processo di Compilazione Richiesto
+### Non è necessario alcun processo di build
 
-Questo repository contiene principalmente documentazione markdown. Non è necessaria alcuna fase di compilazione o build per il contenuto del curriculum principale.
+Questo repository contiene principalmente documentazione in Markdown. Per i contenuti del curriculum di base non è necessaria alcuna compilazione o procedura di build.
 
-### Distribuzione dei Progetti Esempio
+### Distribuzione dei progetti di esempio
 
-I singoli progetti esempio possono avere istruzioni di distribuzione:
-- Vedere `03-GettingStarted/09-deployment/` per la guida alla distribuzione del server MCP
-- Esempi di distribuzione su Azure Container Apps in `11-MCPServerHandsOnLabs/`
+I singoli progetti di esempio possono includere istruzioni per la distribuzione:
+- Consulta `03-GettingStarted/09-deployment/` per indicazioni sulla distribuzione del server MCP
+- Esempi di distribuzione in Azure Container Apps in `11-MCPServerHandsOnLabs/`
 
-## Linee Guida per il Contributo
+## Linee guida per i contributi
 
-### Processo di Pull Request
+### Procedura per le pull request
 
-1. **Fork e Clona**: Fai il fork del repository e clona localmente il tuo fork
-2. **Crea un Branch**: Usa nomi di branch descrittivi (es. `fix/typo-module-3`, `add/python-example`)
-3. **Effettua Modifiche**: Modifica solo i file markdown in inglese (non le traduzioni)
-4. **Testa Localmente**: Verifica che il markdown venga renderizzato correttamente
-5. **Invia PR**: Usa titoli e descrizioni PR chiare
+1. **Crea un fork e clonalo**: Crea un fork del repository e clonalo in locale
+2. **Crea un branch**: Usa nomi descrittivi per i branch (ad es., `fix/typo-module-3`, `add/python-example`)
+3. **Apporta le modifiche**: Modifica solo i file Markdown in inglese (non le traduzioni)
+4. **Esegui test in locale**: Verifica che il rendering Markdown sia corretto
+5. **Invia la PR**: Usa titoli e descrizioni chiari per le PR
 6. **CLA**: Firma il Microsoft Contributor License Agreement quando richiesto
 
-### Formato del Titolo della PR
+### Formato del titolo della PR
 
 Usa titoli chiari e descrittivi:
-- `[Module XX] Breve descrizione` per modifiche specifiche del modulo
-- `[Samples] Descrizione` per modifiche agli esempi di codice
-- `[Docs] Descrizione` per aggiornamenti generali della documentazione
+- `[Module XX] Brief description` per modifiche specifiche a un modulo
+- `[Samples] Description` per modifiche al codice di esempio
+- `[Docs] Description` per aggiornamenti generali alla documentazione
 
-### Cosa Contribuire
+### Cosa contribuire
 
 - Correzioni di bug nella documentazione o negli esempi di codice
-- Nuovi esempi di codice in lingue aggiuntive
-- Chiarimenti e miglioramenti dei contenuti esistenti
+- Nuovi esempi di codice in altri linguaggi
+- Chiarimenti e miglioramenti ai contenuti esistenti
 - Nuovi casi di studio o esempi pratici
-- Segnalazioni di problemi per contenuti poco chiari o errati
+- Segnalazioni di problemi relativi a contenuti poco chiari o errati
 
 ### Cosa NON fare
 
-- Non modificare direttamente i file nella directory `translations/`
-- Non modificare la directory `translated_images/`
-- Non aggiungere file binari di grandi dimensioni senza discussione
-- Non modificare i file del workflow di traduzione senza coordinamento
+- Non modificare direttamente i file nella `translations/` directory
+- Non modificare la `translated_images/` directory
+- Non aggiungere file binari di grandi dimensioni senza prima discuterne
+- Non modificare i file del flusso di lavoro di traduzione senza coordinarsi
 
-## Note Aggiuntive
+## Note aggiuntive
 
-### Manutenzione del Repository
+### Manutenzione del repository
 
-- **Changelog**: Tutte le modifiche significative sono documentate in `changelog.md`
-- **Guida di Studio**: Usa `study_guide.md` per una panoramica della navigazione del curriculum
-- **Template per Issue**: Usa i template GitHub per segnalazioni di bug e richieste di funzionalità
-- **Codice di Condotta**: Tutti i contributori devono seguire il Codice di Condotta Open Source Microsoft
+- **Registro delle modifiche**: Tutte le modifiche significative sono documentate in `changelog.md`
+- **Guida allo studio**: Usa `study_guide.md` per una panoramica della navigazione del curriculum
+- **Modelli per le issue**: Usa i modelli di issue di GitHub per segnalazioni di bug e richieste di funzionalità
+- **Codice di condotta**: Tutti i collaboratori devono rispettare il Microsoft Open Source Code of Conduct
 
-### Percorso di Apprendimento
+### Percorso di apprendimento
 
-Seguire i moduli in ordine sequenziale (00-11) per un apprendimento ottimale:
-1. **00-02**: Fondamentali (Introduzione, Concetti Base, Sicurezza)
-2. **03**: Inizio pratico con implementazioni hands-on
+Segui i moduli nell'ordine indicato (00-12) per un apprendimento ottimale:
+1. **00-02**: Fondamenti (Introduzione, concetti fondamentali, sicurezza)
+2. **03**: Per iniziare con l'implementazione pratica
 3. **04-05**: Implementazione pratica e argomenti avanzati
-4. **06-10**: Comunità, best practice e applicazioni reali
-5. **11**: Laboratori completi di integrazione database (13 laboratori sequenziali)
+4. **06-10**: Comunità, buone pratiche e applicazioni nel mondo reale
+5. **11**: Laboratori completi di integrazione con database (13 laboratori in sequenza)
+6. **12**: Strumenti per lo sviluppo MCP
 
-### Risorse di Supporto
+### Risorse di supporto
 
 - **Documentazione**: https://modelcontextprotocol.io/
-- **Specifiche**: https://modelcontextprotocol.io/specification/2026-07-28/
-- **Comunità**: https://github.com/orgs/modelcontextprotocol/discussions
-- **Discord**: Server Discord Microsoft Foundry
-- **Corsi Correlati**: Vedi README.md per altri percorsi di apprendimento Microsoft
+- **Specifica**: https://modelcontextprotocol.io/specification/2026-07-28/
+- **Comunità e discussioni**: [Discord di Microsoft Foundry](https://aka.ms/foundry/discord)
+- **Corsi correlati**: Consulta README.md per altri percorsi di apprendimento Microsoft
 
-### Risoluzione Comuni di Problemi
+### Risoluzione dei problemi comuni
 
-**D: La mia PR non supera la verifica di traduzione**
-R: Assicurati di aver modificato solo i file markdown in inglese nelle directory root dei moduli, non le versioni tradotte.
+**D: La mia PR non supera il controllo della traduzione**
+R: Assicurati di aver modificato solo file Markdown in inglese nelle directory dei moduli nella radice, non le versioni tradotte.
 
-**D: Come aggiungo una nuova lingua?**
-R: Il supporto alle lingue è gestito attraverso il workflow co-op-translator. Apri un issue per discutere l'aggiunta di nuove lingue.
+**D: Come faccio ad aggiungere una nuova lingua?**
+R: Il supporto delle lingue è gestito tramite il flusso di lavoro co-op-translator. Apri una issue per discutere l'aggiunta di nuove lingue.
 
 **D: Gli esempi di codice non funzionano**
-R: Assicurati di aver seguito le istruzioni di configurazione nel README specifico dell'esempio. Verifica di avere le versioni corrette delle dipendenze installate.
+R: Assicurati di aver seguito le istruzioni di configurazione nel README dell'esempio specifico. Verifica di avere installato le versioni corrette delle dipendenze.
 
-
-**D: Le immagini non vengono visualizzate** 
-
-A: Verificare che i percorsi delle immagini siano relativi e utilizzino le barre oblique. Le immagini dovrebbero trovarsi nella directory `images/` o in `translated_images/` per le versioni localizzate.
+**D: Le immagini non vengono visualizzate**
+R: Verifica che i percorsi delle immagini siano relativi e usino barre oblique. Le immagini devono trovarsi nella `images/` directory oppure in `translated_images/` per le versioni localizzate.
 
 ### Considerazioni sulle prestazioni
 
-- Il flusso di lavoro di traduzione potrebbe richiedere diversi minuti per completarsi
-- Le immagini di grandi dimensioni devono essere ottimizzate prima di effettuare il commit
-- Mantenere i singoli file markdown focalizzati e di dimensioni ragionevoli
-- Usare collegamenti relativi per una migliore portabilità
+- Il flusso di lavoro di traduzione può richiedere diversi minuti per essere completato
+- Le immagini di grandi dimensioni devono essere ottimizzate prima del commit
+- Mantieni i singoli file Markdown mirati e di dimensioni ragionevoli
+- Usa link relativi per una maggiore portabilità
 
 ### Governance del progetto
 
 Questo progetto segue le pratiche open source di Microsoft:
 - Licenza MIT per il codice e la documentazione
-- Codice di condotta Open Source Microsoft
-- CLA richiesta per i contributi
-- Problemi di sicurezza: seguire le linee guida di SECURITY.md
-- Supporto: consultare SUPPORT.md per le risorse di aiuto
+- Microsoft Open Source Code of Conduct
+- È necessario il CLA per contribuire
+- Problemi di sicurezza: segui le linee guida di SECURITY.md
+- Supporto: consulta SUPPORT.md per le risorse di assistenza
 
 ---
 
