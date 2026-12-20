@@ -1,465 +1,234 @@
-# MCP-ൽ പേജിനേഷൻ மற்றும் വലിയ ഫലം സെറ്റുകൾ
+# പേജിനേഷനും വലിയ ഫലസമുച്ചയങ്ങളും
 
-നിങ്ങളുടെ MCP സെർവർ വലുത് ഡാറ്റാസെറ്റുകൾ കൈകാര്യം ചെയ്യുമ്പോൾ - ആയിരക്കണക്കിന് ഫയലുകൾ, ഡാറ്റാബേസ് റെക്കോർഡുകൾ, അല്ലെങ്കിൽ സെർച്ച് ഫലങ്ങൾ ലിസ്റ്റ് ചെയ്യുമ്പോൾ - മെമ്മറി ഏർപ്പാടു കാര്യക്ഷമമായി നടത്താനും പ്രതികരണക്ഷമമായ ഉപയോക്തൃ അനുഭവം പ്രദാനം ചെയ്യാനും നിങ്ങൾക്ക് പേജിനേഷൻ ആവശ്യമാണ്. MCP-യിൽ പേജിനേഷൻ എങ്ങനെ നടപ്പിലാക്കാനും ഉപയോഗിക്കാനും ഈ ഗൈഡ് ഇടപെടുന്നു.
+ഈ പാഠം ലക്ഷ്യമിടുന്നത് [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## പേജിനേഷൻ എങ്ങനെ പ്രധാനമാണ്
+**നില:** ഇടത്തരം. **കണക്കാക്കിയ സമയം:** സജ്ജീകരണം ഒഴികെ 45–90 മിനിറ്റ്
+കൂടാതെ ഡൗൺലോഡുകളും. CPython ഉപയോഗിക്കുക `3.13.17` ഔദ്യോഗിക `mcp` SDK `2.3.0`.
 
-പേജിനേഷൻ ഇല്ലാതിരുന്നാൽ, വലിയ പ്രതികരണങ്ങൾക്കായി ഇതിനെഴുതാം:
+ആരംഭിക്കുന്നതിന് മുമ്പ് പൂർത്തിയാക്കുക [പ്രായോഗിക നിർവഹണം](../README.md) അല്ലെങ്കിൽ
+സ്റ്റാൻഡേർഡ് ഇൻപുട്ടിലൂടെ Python ക്ലയന്റും സെർവറും പ്രവർത്തിപ്പിക്കാൻ പരിചിതരായിരിക്കുക/ഔട്ട്പുട്ട്
+(`stdio`). ഒരു കർസർ അടുത്ത പേജിലേക്കുള്ള സെർവർ നൽകുന്ന ബുക്ക്‌മാർക്കാണ്;
+അതാര്യമായ കർസർ എന്നത് ക്ലയന്റ് വ്യാഖ്യാനിക്കാത്ത മൂല്യമായി കണക്കാക്കുന്നതാണ്.
 
-- **മെമ്മറി ക്ഷയം** - ഒരുമിച്ച് ദശലക്ഷങ്ങളോളം റെക്കോർഡുകൾ ലോഡ് ചെയ്യുന്നത്
-- **മന്ദമായ പ്രതികരണ സമയം** - എല്ലാ ഡാറ്റയും ലോഡ് ആവുന്നത് വരെ ഉപയോക്താക്കൾ കാത്തിരിക്കുക
-- **ടൈംaut് പിശകുകൾ** - അഭ്യർത്ഥനകൾ ടൈംaut് പരിധി കടക്കുന്നു
-- **ദുർബലമായ AI പ്രകടനം** - LLMകൾ വൻ പശ്ചാത്തലത്തിൽ ബുദ്ധിമുട്ടുന്നു
+പരിധിയുള്ള പേജുകൾ നൽകാനും അതാര്യമായ കർസർ കൈമാറാനും ക്രമം സ്ഥിരമായി നിലനിർത്താനും
+അസാധുവായ കർസറുകൾ നിരസിക്കാനും പഠിക്കുക. പ്രവർത്തിപ്പിക്കാവുന്ന
+[സെർവറും](../../../../04-PracticalImplementation/pagination/server.py) ക്ലയന്റും [ഔദ്യോഗിക SDK ഉപയോഗിക്കുന്നു.](../../../../04-PracticalImplementation/pagination/client.py) ഉപയോഗിക്കുന്നു.
 
-MCP ഫല സെറ്റുകൾ വഴി വിശ്വസനീയവും സ്ഥിരവുമായ പേജിംഗ് നല്കാൻ **കേഴ്സർ-അധിഷ്ഠിത പേജിനേഷൻ** ഉപയോഗിക്കുന്നു.
+## എന്തിന് പേജിനേഷൻ?
 
----
+ഒരു മുഴുവൻ ഡാറ്റാബേസോ ഡയറക്ടറിയോ തിരികെ നൽകുന്നത് മെമ്മറി തീരാനും ആദ്യത്തെ
+പ്രയോജനകരമായ പ്രതികരണം വൈകാനും ക്ലയന്റിന്റെ സന്ദർഭമോ അഭ്യർത്ഥനാ പരിധിയോ കവിയാനും ഇടയാക്കാം. ശേഖരിച്ച്
+ഒരേസമയം പരിധിയുള്ള ഒരു പേജ് വീതം പ്രോസസ്സ് ചെയ്യുക.
 
-## MCP പേജിനേഷൻ എങ്ങനെ പ്രവർത്തിക്കുന്നു
-
-### കേഴ്സർ ആശയം
-
-**കേഴ്സർ** എന്നത് ഫലം സെറ്റിലെ നിങ്ങളുടെ സ്ഥാനം സൂചിപ്പിക്കുന്ന ഒരു അപാരദൃശ്യമായ സ്ട്രിംഗ് ആണ്. ഒരു നീണ്ട പുസ്തകത്തിലെ ബുക്ക്മാർക്കായി ഇതിനെ കാണുക.
+MCP കർസർ പേജിനേഷൻ പിന്തുണയ്ക്കുന്നത് `tools/list`, `resources/list`,
+`prompts/list`ൽ ആണ്, കൂടാതെ `resources/templates/list`ലും ആണ്. ഒരു പേജിൽ എൻട്രികളും,
+മറ്റൊരു പേജ് ഉണ്ടെങ്കിൽ, `nextCursor`യും ഉണ്ടാകും. ക്ലയന്റ് ആ കൃത്യമായ മൂല്യം
+`cursor` അടുത്ത അഭ്യർത്ഥനയിൽ അയയ്ക്കുന്നു. ഇല്ലാത്തതോ null ആയതോ ആയ `nextCursor` പേജിനേഷൻ അവസാനിപ്പിക്കുന്നു.
 
 ```mermaid
 sequenceDiagram
     participant Client
     participant Server
-    
-    Client->>Server: tools/list (കേഴ്സർ ഇല്ല)
-    Server-->>Client: tools [1-10], nextCursor: "abc123"
-    
-    Client->>Server: tools/list (കേഴ്സർ: "abc123")
-    Server-->>Client: tools [11-20], nextCursor: "def456"
-    
-    Client->>Server: tools/list (കേഴ്സർ: "def456")
-    Server-->>Client: tools [21-25], nextCursor: null (അവസാനത്തി)
+    Client->>Server: resources/list, no cursor
+    Server-->>Client: Items 001-004, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 005-008, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 009-012, no nextCursor
 ```
 
-### MCP മാർഗങ്ങളിൽ പേജിനേഷൻ
+## പൂർണ്ണമായ ഉദാഹരണം പ്രവർത്തിപ്പിക്കുക
 
-താഴെ പറയുന്ന MCP മാർഗങ്ങൾ പേജിനേഷൻ പിന്തുണയ്ക്കുന്നു:
+ഈ ഡയറക്ടറിയിൽ നിന്ന് Python ഉപയോഗിക്കുക `3.13.17`:
 
-| മാർഗം | തിരിച്ചുകൊടുക്കുന്നത് | കേഴ്സർ പിന്തുണ |
-|--------|---------|----------------|
-| `tools/list` | ടൂൾ നിർവചനങ്ങൾ | ✅ |
-| `resources/list` | സ്രോതസ്സ് നിർവചനങ്ങൾ | ✅ |
-| `prompts/list` | പ്രോമ്പ്റ്റ് നിർവചനങ്ങൾ | ✅ |
-| `resources/templates/list` | സ്രോതസ്സ് ടെംപ്ലേറ്റുകൾ | ✅ |
-
----
-
-## സെർവർ നടപ്പാക്കൽ
-
-### പൈത്തൺ (FastMCP)
-
-```python
-from mcp.server import Server
-from mcp.types import Tool, ListToolsResult
-import math
-
-app = Server("paginated-server")
-
-# സിമുലേറ്റഡ് വലിയ ഡാറ്റാസെറ്റ്
-ALL_TOOLS = [
-    Tool(name=f"tool_{i}", description=f"Tool number {i}", inputSchema={})
-    for i in range(100)
-]
-
-PAGE_SIZE = 10
-
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    """List tools with pagination support."""
-    
-    # ആരംഭ ഇൻഡക്സ് ലഭിക്കാൻ കേഴ്സർ ഡീകോഡ് ചെയ്യുക
-    start_index = 0
-    if cursor:
-        try:
-            start_index = int(cursor)
-        except ValueError:
-            start_index = 0
-    
-    # ഫലങ്ങളുടെ പേജ് നേടുക
-    end_index = min(start_index + PAGE_SIZE, len(ALL_TOOLS))
-    page_tools = ALL_TOOLS[start_index:end_index]
-    
-    # അടുത്ത കേഴ്സർ കണക്കാക്കുക
-    next_cursor = None
-    if end_index < len(ALL_TOOLS):
-        next_cursor = str(end_index)
-    
-    return ListToolsResult(
-        tools=page_tools,
-        nextCursor=next_cursor
-    )
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r ..\samples\python\requirements-test.txt
+python client.py
+python -m pytest -q ..\samples\python\tests
 ```
 
-### ടൈപ്പസ്‌ക്രിപ്റ്റ്
+ക്ലയന്റ് സ്വന്തം സബ്‌പ്രോസസ് ആരംഭിച്ച് പന്ത്രണ്ട് ഇനങ്ങളുടെയും പേരുകൾ JSON-ൽ പ്രിന്റ് ചെയ്യുന്നു.
+ഈ കാറ്റലോഗ്, ശൂന്യ-കർസർ ഫിക്‌സ്ചർ, കാഷിംഗ് ലാബ്
+എന്നിവയും പ്രായോഗിക Python സാമ്പിളും ടെസ്റ്റ് സ്യൂട്ട് പരിശോധിക്കുന്നു.
+തിരയുക `"items": ["Item 001", ... "Item 012"]` യും
+`"supported_versions"` അടങ്ങിയ `2026-07-28`യും. കൃത്യമായ JSON പ്രിന്റ് ചെയ്യുന്നത്
+ഒരു വരിയിലാണ്. നേരത്തേ നിർത്താൻ Ctrl+C അമർത്തുക.
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { ListToolsResultSchema } from "@modelcontextprotocol/sdk/types.js";
+PowerShell ആക്ടിവേഷൻ തടയുന്നുവെങ്കിൽ, പകരം ഇന്റർപ്രിറ്റർ നേരിട്ട് ഉപയോഗിക്കുക:
+`.\.venv\Scripts\python.exe -m pip install -r ..\samples\python\requirements-test.txt`,
+തുടർന്ന് `.\.venv\Scripts\python.exe client.py` യും
+`.\.venv\Scripts\python.exe -m pytest -q ..\samples\python\tests` ശേഷം
+ഇൻസ്റ്റലേഷൻ. ഇംപോർട്ട് പരാജയപ്പെട്ടാൽ, സജീവ പരിതസ്ഥിതിയിൽ ഇൻസ്റ്റാൾ കമാൻഡ് വിജയിച്ചെന്ന് പരിശോധിക്കുക.
+സജീവ പരിതസ്ഥിതിയിൽ.
 
-const server = new Server({
-  name: "paginated-server",
-  version: "1.0.0"
-});
+**Windows പ്രശ്നപരിഹാരം:** കണ്ടെത്തൽ സമയപരിധി കവിയാം;
+`PYTHONUNBUFFERED=1`എന്നിരിക്കിലും. ക്ലയന്റോ ടെസ്റ്റുകളോ
+`server/discover`വരെയായി കാത്തിരിക്കുമ്പോൾ സമയപരിധി കവിയുന്നുവെങ്കിൽ, നിങ്ങളുടെ Python, `mcp` പതിപ്പുകൾ പരിശോധിച്ച് പിശക് രേഖപ്പെടുത്തുക,
+കാറ്റലോഗ് പൂർണ്ണമായി സഞ്ചരിച്ചെന്ന് കരുതരുത്.
 
-// നിഗമനയുള്ള വലിയ ഡാറ്റസെറ്റ്
-const ALL_TOOLS = Array.from({ length: 100 }, (_, i) => ({
-  name: `tool_${i}`,
-  description: `Tool number ${i}`,
-  inputSchema: { type: "object", properties: {} }
-}));
+കാറ്റലോഗ് പൊതുവായതും മാറ്റമില്ലാത്തതും ഉദ്ദേശ്യപൂർവം ചെറുതുമാണ്: പന്ത്രണ്ട് റിസോഴ്സുകൾ
+നാല് വീതമുള്ള പേജുകളായി നൽകുന്നു. ഇത് ഡാറ്റാബേസ് പ്രകടനമോ
+അധികാരനിർണ്ണയമോ കാണിക്കുന്നില്ല. രണ്ട് എൻഡ്‌പോയിന്റുകളും പ്രാദേശിക stdio പ്രോസസ്സുകളാണ്, വിദൂര സേവനങ്ങളല്ല.
 
-const PAGE_SIZE = 10;
+## നിർവഹണം മനസ്സിലാക്കുക
 
-server.setRequestHandler(ListToolsResultSchema, async (request) => {
-  // കാര്‍സര്‍ ഡിസ്ക്കോഡ് ചെയ്യുക
-  let startIndex = 0;
-  if (request.params?.cursor) {
-    startIndex = parseInt(request.params.cursor, 10) || 0;
-  }
-  
-  // ഫലങ്ങളുടെ പേജ് എടുക്കുക
-  const endIndex = Math.min(startIndex + PAGE_SIZE, ALL_TOOLS.length);
-  const pageTools = ALL_TOOLS.slice(startIndex, endIndex);
-  
-  // അടുത്ത കാര്‍സര്‍ കണക്കാക്കുക
-  const nextCursor = endIndex < ALL_TOOLS.length ? String(endIndex) : undefined;
-  
-  return {
-    tools: pageTools,
-    nextCursor
-  };
-});
+### സെർവർ കോൾബാക്കുകൾ
+
+[server.py](../../../../04-PracticalImplementation/pagination/server.py) താഴ്ന്ന-തല SDK-യുടെ `on_list_resources` കോൾബാക്ക്
+ഉപയോഗിക്കുന്നു; കാരണം പേജിംഗ് വ്യക്തമായി നിയന്ത്രിക്കണം. ഒരു അഭ്യർത്ഥന വരുമ്പോൾ SDK വിളിക്കുന്ന ഫംഗ്ഷനാണ്
+കോൾബാക്ക്. ഈ കോൾബാക്കിന് പേജിനേഷൻ
+പാരാമീറ്ററുകൾ ലഭിക്കുകയും ഒരു `ListResourcesResult`തിരികെ നൽകുകയും ചെയ്യുന്നു. SDK സെർവറിന്റെ
+വിശദാംശങ്ങളും കാഷെ സൂചനകളും ചേർക്കുന്നു: സ്വകാര്യ എന്നത് ഫലം പങ്കിട്ട കാഷെയ്ക്കുള്ളതല്ലെന്നാണ് അർത്ഥം;
+പൂജ്യം കാലാവധി എന്നത് പുതിയ ഫലമായി അത് വീണ്ടും ഉപയോഗിക്കരുതെന്നാണ് അർത്ഥം.
+
+കാറ്റലോഗിന്റെ
+പതിപ്പിനായി നൽകാനാകുന്ന കൃത്യമായ ബുക്ക്‌മാർക്കുകൾ മാത്രമാണ് സെർവർ തിരിച്ചറിയുന്നത് `v1`. അനിയന്ത്രിത ഇൻപുട്ടിനെ പരിശോധിക്കാത്ത ലിസ്റ്റ് ഓഫ്‌സെറ്റാക്കി അത് ഒരിക്കലും മാറ്റുന്നില്ല.
+ശൂന്യമോ, തെറ്റായ രൂപത്തിലുള്ളതോ, പരിധിക്ക് പുറത്തുള്ളതോ, പഴകിയതോ ആയ കർസർ നിശ്ശബ്ദമായി ആദ്യ പേജിൽ നിന്ന് വീണ്ടും തുടങ്ങുന്നതിനു പകരം `-32602`
+(`Invalid Params`)തിരികെ നൽകുന്നു. ഈ
+സെർവർ ഒരിക്കലും നൽകുന്നില്ല `""`, അതിനാൽ ഇവിടെ ശൂന്യ കർസർ എന്നത് അത് നൽകിയിട്ടില്ലെന്നു മാത്രമാണ്
+നൽകുന്നത്. മറ്റൊരു സെർവർ `""` യഥാർത്ഥ കർസറായി നൽകാം; കാണുക
+[ശൂന്യ കർസറും ഒഴിവാക്കിയ കർസറും വേർതിരിച്ചറിയുക](#tell-an-empty-cursor-from-an-omitted-one).
+`resources/read` അതേ കാറ്റലോഗിലുള്ള URI-കൾ മാത്രമാണ് പരിഹരിക്കുന്നത്; അറിയാത്ത
+ഇനവും `-32602`.
+
+ഈ ബുക്ക്‌മാർക്കുകളുടെ സ്ട്രിങ് പ്രതിനിധാനം ക്ലയന്റ് API അല്ല. ക്ലയന്റുകൾ
+അത് പാഴ്സ് ചെയ്യുകയോ, കൂട്ടുകയോ, സ്വന്തമായി ബുക്ക്‌മാർക്കുകൾ സൃഷ്ടിക്കുകയോ ചെയ്യരുത്.
+
+### ക്ലയന്റ് സഞ്ചാരം
+
+[client.py](../../../../04-PracticalImplementation/pagination/client.py) നിലവിലെ പ്രോട്ടോക്കോൾ തിരഞ്ഞെടുക്കുകയും
+`server/discover` സെർവർ എന്തൊക്കെയാണ് പിന്തുണയ്ക്കുന്നതെന്ന് ചോദിക്കാൻ അയയ്ക്കുകയും ചെയ്യുന്നു. ഒരു പതിപ്പ് തിരഞ്ഞെടുക്കുമ്പോൾ SDK മുൻകൂട്ടി പൂരിപ്പിച്ച
+കണ്ടെത്തൽ ഫലവും കൈവശം വയ്ക്കുന്നു. ആ പ്രാദേശിക ഫലം മാത്രം സെർവറിന് അഭ്യർത്ഥന ലഭിച്ചെന്ന് തെളിയിക്കുന്നില്ല; അതിനാൽ ക്ലയന്റ് പ്രതികരണം പരിശോധിച്ച്
+യഥാർത്ഥ പ്രതികരണം
+ഉപയോഗിക്കുന്നു.
+
+തുടർന്ന് സഞ്ചാരം ഇങ്ങനെ:
+
+1. കർസറില്ലാതെ ആദ്യ പേജ് അഭ്യർത്ഥിക്കുന്നു.
+2. തിരികെ ലഭിച്ച എൻട്രികൾ പ്രോസസ്സ് ചെയ്ത് അവയുടെ റിസോഴ്സുകൾ വായിക്കുന്നു.
+3. കൈമാറുന്നു `next_cursor` മാറ്റമില്ലാതെ.
+4. അടുത്ത കർസർ ഇല്ലാത്തപ്പോൾ മാത്രമേ നിർത്തൂ. പരിശോധന `cursor is None`ആയതിനാൽ,
+   ശൂന്യ സ്ട്രിങ് കർസർ ഉണ്ടെങ്കിൽ സഞ്ചാരം തുടരും.
+5. അനന്തമായി ആവർത്തിക്കുന്നതിനുപകരം ആവർത്തിച്ച കർസർ നിരസിക്കുന്നു.
+
+യിലെ `iter_pages(client)` സഹായി [client.py](../../../../04-PracticalImplementation/pagination/client.py) ഘട്ടങ്ങൾ 1,
+3, 4, 5 എന്നിവ നടപ്പിലാക്കി ഓരോ തവണയും ഒരു പേജ് നൽകുന്നു.
+
+വായിക്കാൻ എളുപ്പമുള്ള ഔട്ട്പുട്ടിനായി ഈ ചെറിയ പ്രദർശനം പന്ത്രണ്ട് ഇനങ്ങളുടെ പേരുകൾ ശേഖരിക്കുന്നു.
+വലിയ ഡാറ്റാസെറ്റുകൾക്കായി, എല്ലാ എൻട്രികളും നിലനിർത്തുന്നതിനുപകരം ലൂപ്പിനുള്ളിൽ ഓരോ പേജും പ്രോസസ്സ് ചെയ്യുകയോ നൽകുകയോ ചെയ്യുക.
+നിങ്ങളുടെ ആപ്ലിക്കേഷന്റെ പരിധിക്കനുസരിച്ച് ആകെ പേജുകൾ, കഴിഞ്ഞ സമയം, തുടർന്നുള്ള റിസോഴ്സ് വായനകൾ എന്നിവയ്ക്കും പരിധി നിശ്ചയിക്കുക.
+അനുസരിച്ച്.
+
+## ശൂന്യ കർസറും ഒഴിവാക്കിയ കർസറും വേർതിരിച്ചറിയുക
+
+ഇല്ലാത്ത അഭ്യർത്ഥന `cursor` ആദ്യ പേജ് ആവശ്യപ്പെടുന്നു. ഉള്ള അഭ്യർത്ഥന
+`cursor: ""` ശൂന്യ സ്ട്രിങ് ഉപയോഗിച്ച് സെർവർ സൂചിപ്പിച്ച ഏത് പേജാണോ അത് ആവശ്യപ്പെടുന്നു.
+ഇവ വ്യത്യസ്ത അഭ്യർത്ഥനകളാണ്, അതിനാൽ അവയെ വ്യത്യസ്തമായി കൈകാര്യം ചെയ്യുക.
+
+എന്ന് [പേജിനേഷൻ സ്പെസിഫിക്കേഷൻ](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination)
+പറയുന്നു:
+
+- ക്ലയന്റുകൾ **നിർബന്ധമായും** കർസറുകളെ അതാര്യമായ ടോക്കണുകളായി കണക്കാക്കണം.
+- ശൂന്യ സ്ട്രിങ് സാധുവായ കർസറാണ്, അതിനാൽ **പാടില്ല** ഫലങ്ങളുടെ അവസാനമായി
+  കണക്കാക്കാൻ.
+- ക്ലയന്റുകൾ **ഉചിതമാണ്** ഇല്ലാത്തതിനെ `nextCursor` ഫലങ്ങളുടെ അവസാനമായി കണക്കാക്കുന്നത്.
+- അസാധുവായ കർസറുകൾ **ഉചിതമാണ്** എന്ന കോഡോടുകൂടിയ പിശകിന് കാരണമാകുന്നത് `-32602`.
+- ക്ലയന്റുകൾ **പാടില്ല** സ്ഥിരമായ പേജ് വലുപ്പം ഉണ്ടെന്ന് കരുതാൻ.
+
+എന്ന് [കാഷിംഗ് സ്പെസിഫിക്കേഷൻ](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching)
+കൂടി പറയുന്നു: സെർവറുകൾ **നിർബന്ധമായും** ഒരേ `cacheScope` നിയമം എല്ലാ പ്രതികരണ പേജുകൾക്കും പ്രയോഗിക്കണം
+ഒരു തന്നെയുള്ള ലിസ്റ്റ് അഭ്യർത്ഥനയ്ക്കായി.
+
+പരിശീലനം: Python-ൽ കർസറിനെ ഇതുമായി താരതമ്യം ചെയ്യുക `None`. `if not cursor` യും
+`if cursor:` രണ്ടും `""` യെ "കൂടുതൽ പേജുകളില്ല" എന്ന് കണക്കാക്കുന്നു; അതിനാൽ സഞ്ചാരം നേരത്തേ നിർത്തി
+ലിസ്റ്റിന്റെ ശേഷിച്ച ഭാഗം നിശ്ശബ്ദമായി ഒഴിവാക്കുന്നു. TypeScript-ൽ, truthiness പരിശോധിക്കുന്നതിനുപകരം
+`undefined` മായി താരതമ്യം ചെയ്യുക
+
+എന്ന് [പേജിനേഷൻ ടെസ്റ്റുകൾ](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) ചെറിയൊരു
+ഫിക്‌സ്ചർ സെർവർ ഉപയോഗിക്കുന്നു; അതിന്റെ ആദ്യ `nextCursor` ആണ് `""`. അവ ഓരോ സാഹചര്യവും
+വേർതിരിച്ച് പരിശോധിക്കുന്നു:
+
+| ടെസ്റ്റ് | അഭ്യർത്ഥന | ഇത് തെളിയിക്കുന്നത് |
+| --- | --- | --- |
+| `test_omitted_cursor_requests_the_first_page` | കർസർ ഇല്ല | സെർവർ ആദ്യ പേജ് നൽകുന്നു; അതിലെ `nextCursor` ആണ് `""`, അതായത് കൂടുതൽ ഫലങ്ങൾ വരാനുണ്ട്. |
+| `test_empty_cursor_requests_the_page_it_names` | `cursor: ""` | സെർവർ ആദ്യത്തേതല്ല, രണ്ടാമത്തെ പേജ് നൽകുന്നു. |
+| `test_traversal_continues_past_an_empty_cursor` | `iter_pages` | സഞ്ചാരം കർസറൊന്നും അയയ്ക്കുന്നില്ല, തുടർന്ന് `""`യും, തുടർന്ന് `page-3`യും അയച്ച്, അഞ്ചു ഇനങ്ങളും നൽകുന്നു; എല്ലാ പേജുകൾക്കും ഒരേ `ttlMs` യും `cacheScope`. |
+| `test_empty_cursor_is_never_served_the_cached_first_page` | ഉണ്ട് `cursor: ""` | കാഷ് ചെയ്ത ആദ്യ പേജ്, തുടർന്ന് `""` SDK ക്ലയന്റ് കർസറില്ലാത്ത പേജ് മാത്രമാണ് കാഷ് ചെയ്തത്. അഭ്യർത്ഥന |
+
+ടെസ്റ്റുകൾ സ്വയം പരിശോധിക്കാൻ, മാറ്റുക `if cursor is None` ൽ `iter_pages` ആയി
+`if not cursor` എന്നിട്ട് അവ പ്രവർത്തിപ്പിക്കുക. സഞ്ചാര ടെസ്റ്റ് പരാജയപ്പെടും; കാരണം ആദ്യ
+പേജ് മാത്രമേ ലഭിക്കൂ. അതിനുശേഷം മാറ്റം പഴയപടിയാക്കുക.
+
+## കർസർ രീതി തിരഞ്ഞെടുക്കുക
+
+| ഡാറ്റ | അനുയോജ്യമായ സമീപനം | പ്രധാന പരിമിതി |
+| --- | --- | --- |
+| മാറ്റമില്ലാത്ത കാറ്റലോഗ് | കൃത്യമായ പതിപ്പിട്ട ബുക്ക്‌മാർക്കുകൾ | പഴകിയ പതിപ്പുകൾ നിരസിക്കുക |
+| മാറിക്കൊണ്ടിരിക്കുന്ന പട്ടിക | സ്ഥിരമായ കീയും ടൈ-ബ്രേക്കറും | ഇൻസേർട്ട്/ഡിലീറ്റ് പെരുമാറ്റം നിർവചിക്കുക |
+| ഒരു നിശ്ചിത സമയത്തെ സ്നാപ്ഷോട്ട് റിപ്പോർട്ട് | സ്നാപ്ഷോട്ട് IDയും അവസാന കീയും | സൂക്ഷിച്ചുവച്ച സ്നാപ്ഷോട്ടുകളുടെ കാലാവധി അവസാനിപ്പിക്കുക |
+| സ്വകാര്യ ക്വറി | സംരക്ഷിതമായ, വിളിക്കുന്നയാളുമായി ബന്ധിപ്പിച്ച അവസ്ഥ | ഓരോ പേജിലും വീണ്ടും അധികാരപരിശോധന നടത്തുക |
+
+ഒന്നിലധികം വരികൾക്ക് ഒരേ ക്രമീകരണ മൂല്യമുണ്ടെങ്കിൽ, ടൈ-ബ്രേക്കർ എന്നത് അധികമായൊരു സവിശേഷ മൂല്യമാണ്;
+ഉദാഹരണത്തിന് ഒരു ഇനം ID, അത് അവയ്ക്ക് സ്ഥിരമായ ക്രമം നൽകുന്നു.
+
+അതാര്യമാണെന്നത് എൻക്രിപ്റ്റ് ചെയ്തതോ ഊഹിക്കാനാകാത്തതോ ആണെന്നർത്ഥമല്ല. കർസർ എന്നത് പ്രാമാണീകരണമോ
+ഒരു ഇനം വായിക്കാനുള്ള അനുമതിയോ അല്ല. Base64 ഡാറ്റയെ ടെക്സ്റ്റായി പ്രതിനിധീകരിക്കുന്നു; അത് എളുപ്പത്തിൽ
+ഡീകോഡ് ചെയ്യാം; അത് എൻക്രിപ്ഷനല്ല. Base64 മാത്രം സമഗ്രതയോ
+രഹസ്യസ്വഭാവമോ ഉറപ്പാക്കുന്നില്ല. സെൻസിറ്റീവ് ഡാറ്റയ്ക്കായി, കർസറിലെ ഏത് അവസ്ഥയും പരിശോധിച്ച
+വിളിക്കുന്നയാൾ, ക്വറി, ക്രമീകരണ രീതി, ഡാറ്റാസെറ്റ് പതിപ്പ്, കാലാവധി എന്നിവയുമായി ബന്ധിപ്പിക്കുക. കൃത്രിമം വരുത്തിയതോ
+കാലാവധി കഴിഞ്ഞതോ ആയ അവസ്ഥ നിരസിക്കുക; രഹസ്യങ്ങൾ കർസറുകളിൽ ഇടുന്നത് ഒഴിവാക്കുക.
+
+ഡാറ്റാബേസുകൾക്കായി, ഡാറ്റ ഉറവിടത്തിൽ തന്നെ ക്രമീകരണം, ഫിൽറ്ററിംഗ്, പേജ് പരിധികൾ എന്നിവ പ്രയോഗിക്കുക.
+എല്ലാ വരികളും ലോഡ് ചെയ്തശേഷം മുറിച്ചെടുക്കുന്നത് മെമ്മറി സമ്മർദ്ദം പരിഹരിക്കില്ല.
+പേജ് അഭ്യർത്ഥനകൾക്കിടയിൽ ഡയറക്ടറിയുടെ ആവർത്തനക്രമം സ്ഥിരമായിരിക്കുമെന്ന് കരുതരുത്.
+
+## പെരുമാറ്റം സാധൂകരിക്കുക
+
+എന്ന് [പ്രോട്ടോക്കോൾ ടെസ്റ്റുകൾ](../../../../04-PracticalImplementation/samples/python/tests/test_protocol.py) യഥാർത്ഥ SDK
+ക്ലയന്റുകളും സബ്‌പ്രോസസുകളും ഉപയോഗിക്കുന്നു. അവ പരിശോധിക്കുന്നത്:
+
+- മൂന്ന് പേജുകളും പരിധിയുള്ളതും ക്രമത്തിലുള്ളതും പൂർണ്ണവും തമ്മിൽ ഓവർലാപ്പില്ലാത്തതുമാണ്.
+- അവസാന പേജിൽ തുടർച്ചാ കർസർ ഇല്ല.
+- ആദ്യ പേജിനായുള്ള ആവർത്തിച്ച അഭ്യർത്ഥന നിർണയാത്മകമാണ്.
+- വിജയമായി തോന്നുന്ന പേജ് നൽകുന്നതിനുപകരം അസാധുവും പഴകിയതുമായ കർസറുകൾ പരാജയപ്പെടുന്നു.
+- ലിസ്റ്റിലുള്ള റിസോഴ്സുകൾ വായിക്കാനാകും; അറിയാത്ത റിസോഴ്സുകൾ പരാജയപ്പെടുന്നു.
+- നിലവിലെ ഫല തരങ്ങളും കാഷെ ഫീൽഡുകളും ലഭ്യമാണ്.
+
+എന്ന് [പേജിനേഷൻ ടെസ്റ്റുകൾ](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) പരിശോധിക്കുന്നു
+ഒഴിവാക്കിയ കർസറിനെയും ശൂന്യ-സ്ട്രിങ് കർസറിനെയും വേർതിരിച്ച്; വിവരിച്ചിരിക്കുന്നതുപോലെ
+[ശൂന്യ കർസറും ഒഴിവാക്കിയ കർസറും വേർതിരിച്ചറിയുക](#tell-an-empty-cursor-from-an-omitted-one).
+ഈ ഡയറക്ടറിയിൽ നിന്ന് രണ്ട് ഫയലുകളും പ്രവർത്തിപ്പിക്കുക:
+
+```powershell
+python -m pytest -q -p no:cacheprovider `
+  ..\samples\python\tests\test_protocol.py ..\samples\python\tests\test_pagination.py
 ```
 
-### ജാവ (Spring MCP)
+ഉപയോഗിച്ച് [Inspector CLI സജ്ജീകരണം](../README.md#inspector-cli-setup), പ്രവർത്തിപ്പിക്കുക:
 
-```java
-@Service
-public class PaginatedToolService {
-    
-    private static final int PAGE_SIZE = 10;
-    private final List<Tool> allTools;
-    
-    public PaginatedToolService() {
-        // വലിയ ഡാറ്റാസെറ്റ് ആരംഭിക്കുക
-        this.allTools = IntStream.range(0, 100)
-            .mapToObj(i -> new Tool("tool_" + i, "Tool number " + i, Map.of()))
-            .collect(Collectors.toList());
-    }
-    
-    @McpMethod("tools/list")
-    public ListToolsResult listTools(@Param("cursor") String cursor) {
-        // കേഴ്സർ ഡികോഡ് ചെയ്യുക
-        int startIndex = 0;
-        if (cursor != null && !cursor.isEmpty()) {
-            try {
-                startIndex = Integer.parseInt(cursor);
-            } catch (NumberFormatException e) {
-                startIndex = 0;
-            }
-        }
-        
-        // ഫലങ്ങളുടെ പേജ് നേടുക
-        int endIndex = Math.min(startIndex + PAGE_SIZE, allTools.size());
-        List<Tool> pageTools = allTools.subList(startIndex, endIndex);
-        
-        // അടുത്ത കേഴ്സർ ഗണിക്കുക
-        String nextCursor = endIndex < allTools.size() ? String.valueOf(endIndex) : null;
-        
-        return new ListToolsResult(pageTools, nextCursor);
-    }
-}
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/read --uri catalog://items/012 --protocol-era modern
 ```
 
----
+Inspector-ന്റെ ലിസ്റ്റ് കമാൻഡിന് കർസറുകൾ സ്വയമേവ പിന്തുടർന്ന് എല്ലാ
+പന്ത്രണ്ട് എൻട്രികളും കാണിക്കാനാകും. SDK ടെസ്റ്റുകൾ ഉപയോഗിച്ച് ഓരോന്നിലും നാല് എൻട്രികളുള്ള പേജുകൾ പരിശോധിക്കുക.
 
-## ക്ലയന്റ് നടപ്പാക്കൽ
+## പഠനം തുടരുക
 
-### പൈത്തൺ ക്ലയന്റ്
+**പരിശോധിക്കുക:** ക്ലയന്റ് എന്തുകൊണ്ടാണ് `nextCursor` മാറ്റമില്ലാതെ തിരികെ കൈമാറേണ്ടത്? ബുക്ക്‌മാർക്കിന്റെ അർത്ഥം സെർവറിനാണ്
+നിശ്ചയിക്കുന്നത്; അത് സ്വയം നിർമ്മിക്കുകയോ മാറ്റുകയോ ചെയ്താൽ തെറ്റായ പേജ് തിരഞ്ഞെടുക്കപ്പെടാം
+അല്ലെങ്കിൽ അസാധുവായ-കർസർ പിശക് ഉണ്ടാകാം.
 
-```python
-from mcp import ClientSession
-
-async def get_all_tools(session: ClientSession) -> list:
-    """Fetch all tools using pagination."""
-    all_tools = []
-    cursor = None
-    
-    while True:
-        result = await session.list_tools(cursor=cursor)
-        all_tools.extend(result.tools)
-        
-        if result.nextCursor is None:
-            break
-        cursor = result.nextCursor
-    
-    return all_tools
-
-# ഉപയോഗം
-async with client_session as session:
-    tools = await get_all_tools(session)
-    print(f"Found {len(tools)} tools")
-```
-
-### ടൈപ്പ്സ്ക്രിപ്റ്റ് ക്ലയന്റ്
-
-```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-
-async function getAllTools(client: Client): Promise<Tool[]> {
-  const allTools: Tool[] = [];
-  let cursor: string | undefined = undefined;
-  
-  do {
-    const result = await client.listTools({ cursor });
-    allTools.push(...result.tools);
-    cursor = result.nextCursor;
-  } while (cursor);
-  
-  return allTools;
-}
-
-// ഉപയോഗം
-const tools = await getAllTools(client);
-console.log(`Found ${tools.length} tools`);
-```
-
-### ലേസി ലോഡിംഗ് പാറ്റേൺ
-
-വളരെ വലിയ ഡാറ്റാസെറ്റുകൾക്കായി, ആവശ്യാനുസരണം പേജുകൾ ലോഡ് ചെയ്യുക:
-
-```python
-class PaginatedToolIterator:
-    """Lazily iterate through paginated tools."""
-    
-    def __init__(self, session: ClientSession):
-        self.session = session
-        self.cursor = None
-        self.buffer = []
-        self.exhausted = False
-    
-    async def __anext__(self):
-        # ബഫറിൽ ലഭ്യമായാൽ തിരികെ നൽകുക
-        if self.buffer:
-            return self.buffer.pop(0)
-        
-        # എല്ലാ പേജുകളും exhaustion ആയി കഴിഞ്ഞിട്ടുള്ളതോ എന്ന് പരിശോധിക്കുക
-        if self.exhausted:
-            raise StopAsyncIteration
-        
-        # അടുത്ത പേജ് എടുക്കുക
-        result = await self.session.list_tools(cursor=self.cursor)
-        self.buffer = list(result.tools)
-        self.cursor = result.nextCursor
-        
-        if self.cursor is None:
-            self.exhausted = True
-        
-        if not self.buffer:
-            raise StopAsyncIteration
-        
-        return self.buffer.pop(0)
-    
-    def __aiter__(self):
-        return self
-
-# ഉപയോഗം - വലിയ ഡാറ്റാസെറ്റുകൾക്ക് മെമ്മറി കാര്യക്ഷമം
-async for tool in PaginatedToolIterator(session):
-    process_tool(tool)
-```
-
----
-
-## സ്രോതസ്സ് പേജിനേഷൻ
-
-ഡയറക്ടറികൾക്കോ വലുതായ ഡാറ്റാസെറ്റുകൾക്കോ വാല്ത്തും പേജിനേഷൻ ആവശ്യമാകും:
-
-```python
-from mcp.server import Server
-from mcp.types import Resource, ListResourcesResult
-import os
-
-app = Server("file-server")
-
-@app.list_resources()
-async def list_resources(cursor: str | None = None) -> ListResourcesResult:
-    """List files in directory with pagination."""
-    
-    directory = "/data/files"
-    all_files = sorted(os.listdir(directory))
-    
-    # കർസർ ഡികോഡ് ചെയ്യുക (ഫയൽ ഇൻഡക്സ്)
-    start_index = int(cursor) if cursor else 0
-    page_size = 20
-    end_index = min(start_index + page_size, len(all_files))
-    
-    # ഈ പേജിന് റിസോഴ്‌സ് ലിസ്റ്റ് സൃഷ്ടിക്കുക
-    resources = []
-    for filename in all_files[start_index:end_index]:
-        filepath = os.path.join(directory, filename)
-        resources.append(Resource(
-            uri=f"file://{filepath}",
-            name=filename,
-            mimeType="application/octet-stream"
-        ))
-    
-    # അടുത്ത കർസർ കണക്കുകൂട്ടുക
-    next_cursor = str(end_index) if end_index < len(all_files) else None
-    
-    return ListResourcesResult(
-        resources=resources,
-        nextCursor=next_cursor
-    )
-```
-
----
-
-## കേഴ്സർ രൂപകൽപ്പന തന്ത്രങ്ങൾ
-
-### തന്ത്രം 1: ഇൻഡക്സ്-അധിഷ്ഠിതം (സാധാരണ)
-
-```python
-# കേഴ്സർ വെറും സൂചികയാണ്
-cursor = "50"  # വസ്തു 50-ൽ ആരംഭിക്കുക
-```
-
-**നന്മകൾ:** ലളിതവും സ്റ്റേറ്റ്ലസും
-**ദോഷങ്ങൾ:** അതിലുള്ളവ ചേർക്കുകയോ ഒഴിവാക്കുകയോ ചെയ്താൽ ഫലങ്ങൾ മാറാം
-
-### തന്ത്രം 2: ഐഡി-അധിഷ്ഠിതം (സ്ഥിരം)
-
-```python
-# കേഴ്സർ അവസാനമായി കണ്ട ഐഡി ആണ്
-cursor = "item_abc123"  # ഈ آیറ്റത്തിനുശേഷം ആരംഭിക്കുക
-```
-
-**നന്മകൾ:** ഐറ്റങ്ങൾ മാറിയാലും സ്ഥിരമായി നിലനിൽക്കും
-**ദോഷങ്ങൾ:** ക്രമീകരിച്ച ഐഡികൾ ആവശ്യം
-
-### തന്ത്രം 3: എൻകോഡഡ് സ്റ്റേറ്റ് (സങ്കീർണ്ണം)
-
-```python
-import base64
-import json
-
-def encode_cursor(state: dict) -> str:
-    return base64.b64encode(json.dumps(state).encode()).decode()
-
-def decode_cursor(cursor: str) -> dict:
-    return json.loads(base64.b64decode(cursor).decode())
-
-# കർസർ വിവിധ സ്റ്റേറ്റ് ഫീൽഡുകൾ ഉൾക്കൊള്ളുന്നു
-cursor = encode_cursor({
-    "offset": 50,
-    "filter": "active",
-    "sort": "name"
-})
-```
-
-**നന്മകൾ:** സങ്കീർണ്ണ സ്റ്റാറ്റ് എൻകോഡ് ചെയ്യാൻ കഴിയും
-**ദോഷങ്ങൾ:** കൂടുതൽ സങ്കീർണ്ണം, വലിയ കേഴ്സർ സ്ട്രിംഗുകൾ
-
----
-
-## മികച്ച പ്രവർത്തന മാർഗ്ഗങ്ങൾ
-
-### 1. അനുയോജ്യമായ പേജ് വലിപ്പങ്ങൾ തിരഞ്ഞെടുക്കുക
-
-```python
-# ഡാറ്റാ സൈസ് പരിഗണിക്കുക
-PAGE_SIZE_SMALL_ITEMS = 100   # ലളിതമായ മെറ്റാഡേറ്റാ
-PAGE_SIZE_MEDIUM_ITEMS = 20   # സമൃദ്ധമായ ഒബ്ജക്ടുകൾ
-PAGE_SIZE_LARGE_ITEMS = 5     # സങ്കീർണ ഉള്ളടക്കം
-```
-
-### 2. അസാധുവായ കേഴ്സറുകൾ സൗമ്യതയോടെ കൈകാര്യം ചെയ്യുക
-
-```python
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    try:
-        start_index = int(cursor) if cursor else 0
-        if start_index < 0 or start_index >= len(ALL_TOOLS):
-            start_index = 0  # തുടക്കത്തിലേക്ക് പുനസജ്ജമാക്കുക
-    except (ValueError, TypeError):
-        start_index = 0  # അസാധുവായ കർശറ, പുതിയതായി ആരംഭിക്കുക
-    # ...
-```
-
-### 3. മൊത്തം എണ്ണം ഉൾപ്പെടുത്തുക (ഐച്ഛികം)
-
-```python
-return ListToolsResult(
-    tools=page_tools,
-    nextCursor=next_cursor,
-    # ചില ഇമ്പ്ലിമെന്റേഷനുകൾ UI പുരോഗതിക്കുള്ള മൊത്തം ഉൾക്കൊള്ളുന്നു
-    _meta={"total": len(ALL_TOOLS)}
-)
-```
-
-### 4. അന്ത്യവശ കേസുകൾ പരീക്ഷിക്കുക
-
-```python
-async def test_pagination():
-    # ശൂന്യ ഫലം സജ്ജമാക്കിയിട്ടുണ്ട്
-    result = await session.list_tools()
-    assert result.tools == []
-    assert result.nextCursor is None
-    
-    # ഏക പേജ്
-    result = await session.list_tools()
-    assert len(result.tools) <= PAGE_SIZE
-    
-    # അസാധുവായ ക്രസര്‍
-    result = await session.list_tools(cursor="invalid")
-    assert result.tools  # ആദ്യ പേജ് മടക്കി നല്‍കണം
-```
-
----
-
-## സാധാരണ പിശകുകൾ
-
-### ❌ എല്ലാ ഫലങ്ങളും തിരികെയടിച്ച് ക്ളയന്റ്-സൈഡിൽ പേജിനേഷൻ ചെയ്യുന്നത്
-
-```python
-# മോശം: എല്ലാം മെമ്മറിയിലേക്ക് ലോഡ് ചെയ്യുന്നു
-@app.list_tools()
-async def list_tools() -> ListToolsResult:
-    all_tools = load_all_tools()  # 1 മില്യൺ ഉപകരണങ്ങൾ!
-    return ListToolsResult(tools=all_tools)
-```
-
-### ✅ ഡാറ്റ സ്രോതസിൽ തന്നെ പേജിനേഷൻ ചെയ്യുക
-
-```python
-# നല്ലത്: ആവശ്യമായതെല്ലാം മാത്രം ലോഡ് ചെയ്യുന്നു
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    offset = int(cursor) if cursor else 0
-    tools = await db.query_tools(offset=offset, limit=PAGE_SIZE)
-    return ListToolsResult(tools=tools, nextCursor=...)
-```
-
----
-
-## അടുത്തതായി എന്ത്
-
-- [Module 5.14 - Context Engineering](../../05-AdvancedTopics/mcp-contextengineering/README.md)
-- [Module 8 - Best Practices](../../08-BestPractices/README.md)
-- [3.8 - Testing Your MCP Server](../../03-GettingStarted/08-testing/README.md)
-
----
-
-## അധിക സ്രോതസ്സ്
-
-- [MCP Specificiation - Pagination](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [Cursor-Based Pagination Explained](https://slack.engineering/evolving-api-pagination-at-slack/)
-- [Python SDK pagination tests](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+പരിധിയുള്ള മൂന്ന് പേജുകളിലൂടെ സഞ്ചരിക്കുകയും കർസർ അധികാരാനുമതിയല്ലെന്ന് പഠിക്കുകയും ചെയ്തു.
+തിരികെ പോകുക [പ്രായോഗിക നിർവഹണത്തിലേക്ക്](../README.md)അല്ലെങ്കിൽ
+തുടരുക [മികച്ച രീതികളിലേക്ക്](../../08-BestPractices/README.md) ഒപ്പം
+[കേസ് പഠനങ്ങൾ](../../09-CaseStudy/README.md)ലേക്ക്. സന്ദർഭ മാനേജ്മെന്റിനെക്കുറിച്ച് കൂടുതൽ അറിയാൻ,
+ഓപ്ഷണൽ [സന്ദർഭ എഞ്ചിനീയറിംഗ്](../../05-AdvancedTopics/mcp-contextengineering/README.md) പാഠം കാണുക.
 
 ---
 

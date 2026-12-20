@@ -1,473 +1,101 @@
-# బహుముఖ ఇంటిగ్రేషన్
+# బహుళమాధ్యమ MCP కంటెంట్‌ను తిరిగి ఇవ్వడం
 
-బహుముఖ అనువర్తనాలు AIలో మరింత ప్రాముఖ్యత పొందుతున్నాయి, ఇవి సమృద్ధిగా పరస్పర చర్యలు మరియు మరింత సంక్లిష్టమైన పనులను సాధించడానికి సహాయపడతాయి. మోడల్ కాంటెక్స్ట్ ప్రోటోకాల్ (MCP) వివిధ రకాల డేటాను, ఉదాహరణకు టెక్స్ట్, చిత్రాలు, ఆడియో వంటి వాటిని నిర్వహించగల బహుముఖ అనువర్తనాలను నిర్మించడానికి ఒక ఫ్రేమ్‌వర్క్‌ను అందిస్తుంది.
+ఈ పాఠం లక్ష్యంగా పెట్టుకున్నది [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Pythonను ఉపయోగించండి **3.13.17** మరియు `mcp` **2.3.0**, లో స్థిరపరచబడిన
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-MCP కేవలం టెక్స్ట్ ఆధారిత పరస్పర చర్యలను మాత్రమే కాకుండా బహుముఖ సామర్థ్యాలను కూడా మద్దతు ఇస్తుంది, మోడల్స్ చిత్రాలు, ఆడియో మరియు ఇతర డేటా రకాలతో పని చేయగలవు.
-
-## పరిచయం
-
-ఈ పాఠంలో, మీరు బహుముఖ అనువర్తనం ఎలా నిర్మించాలో నేర్చుకుంటారు.
+**దశ 5 · అధునాతన స్థాయి · అంచనా సమయం 60–120 నిమిషాలు**, సెటప్, డౌన్‌లోడ్‌లు,
+క్లౌడ్ ప్రొవిజనింగ్ మినహా. పూర్తి చేయండి [Module 09](../../09-CaseStudy/README.md),
+ఆ తర్వాత సిద్ధం చేయండి [స్థానిక పరీక్షా వాతావరణాన్ని](../README.md#run-and-validate).
+బహుళమాధ్యమ కంటెంట్‌లో టెక్స్ట్, చిత్రాలు, ఆడియో వంటి ఫార్మాట్‌లు కలిసివుంటాయి.
+MIME రకం అనేది కంటెంట్ ఫార్మాట్‌ను గుర్తిస్తుంది; ఉదాహరణకు `image/png`.
+సర్వర్-సైడ్ రిక్వెస్ట్ ఫోర్జరీ (SSRF) దీనివల్ల సర్వర్ అనుకోని
+నెట్‌వర్క్ గమ్యస్థానానికి అభ్యర్థన పంపుతుంది.
+పల్స్-కోడ్ మాడ్యులేషన్ (PCM) శబ్దాన్ని డిజిటల్ నమూనాల శ్రేణిగా సూచిస్తుంది.
 
 ## నేర్చుకునే లక్ష్యాలు
 
-ఈ పాఠం ముగిసిన తర్వాత, మీరు చేయగలుగుతారు:
+- చిత్రం/ఆడియో ప్రసారాన్ని మోడల్ విశ్లేషణ లేదా జనరేషన్ నుంచి వేరు చేయండి.
+- ఒకే టూల్ నుంచి వివిధ రకాల అనేక కంటెంట్ బ్లాక్‌లను తిరిగి ఇవ్వండి.
+- MIME రకాలను అలాగే ఉంచి, పేలోడ్ పరిమాణం మరియు మూలాన్ని ధృవీకరించండి.
+- టెక్స్ట్ కాని అవుట్‌పుట్‌కు అందుబాటులో ఉండే టెక్స్ట్ ప్రత్యామ్నాయాన్ని రూపొందించండి.
 
-- బహుముఖ ఎంపికలను అర్థం చేసుకోవడం
-- బహుముఖ అనువర్తనాన్ని అమలు చేయడం.
+## ఉదాహరణను అమలు చేయండి
 
-## బహుముఖ మద్దతు కోసం ఆర్కిటెక్చర్
+ఈ `media_preview` లోని సాధనం [advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py)
+నిజమైన `CallToolResult` టెక్స్ట్, base64-ఎన్‌కోడ్ చేసిన PNG, ఇంకా
+చిన్న PCM WAVను తిరిగి ఇస్తుంది. SDK వీటిని సీరియలైజ్ చేసి `mimeType` అవసరమైన
+`resultType: "complete"` ఫీల్డ్‌ను జోడిస్తుంది.
 
-బహుముఖ MCP అమలు సాధారణంగా:
+ఈ మీడియా స్పష్టంగా **కృత్రిమమైనది:**: ఒక పిక్సెల్ చిత్రం, 0.1 సెకన్ల
+నిశ్శబ్దం. ఇది చిత్ర అవగాహన, వాక్ గుర్తింపు లేదా ప్రత్యక్ష ప్రొవైడర్ జనరేషన్‌కు సంబంధించిన వాదన కాదు. తిరిగి ఇచ్చిన దేనిని accompanying text ఖచ్చితంగా వివరిస్తుంది.
+తిరిగి ఇచ్చిన కంటెంట్‌ను దానితో పాటు ఉన్న టెక్స్ట్ ఖచ్చితంగా వివరిస్తుంది.
 
-- **మోడల్-స్పెసిఫిక్ పార్సర్లు**: వివిధ మీడియా రకాలని మోడల్ ప్రాసెస్ చేయగల ఫార్మాట్లుగా మార్చే భాగాలు.
-- **మోడల్-స్పెసిఫిక్ టూల్స్**: నిర్దిష్ట మోడాలిటీలను (చిత్ర విశ్లేషణ, ఆడియో ప్రాసెసింగ్) నిర్వహించడానికి ప్రత్యేకంగా రూపొందించిన టూల్స్.
-- **ఐక్య కాంటెక్స్ట్ నిర్వహణ**: వివిధ మోడాలిటీల మధ్య కాంటెక్స్ట్‌ను నిర్వహించే వ్యవస్థ.
-- **ప్రతిస్పందన ఉత్పత్తి**: బహుముఖ మోడాలిటీలను కలిగి ఉండగల ప్రతిస్పందనలను సృష్టించే సామర్థ్యం.
+నుంచి `05-AdvancedTopics`, ఇలా అమలు చేయండి:
 
-## బహుముఖ ఉదాహరణ: చిత్రం విశ్లేషణ
-
-క్రింది ఉదాహరణలో, మనం ఒక చిత్రాన్ని విశ్లేషించి సమాచారం తీసుకుంటాము.
-
-### C# అమలు
-
-```csharp
-using ModelContextProtocol.SDK.Server;
-using ModelContextProtocol.SDK.Server.Tools;
-using ModelContextProtocol.SDK.Server.Content;
-using System.Text.Json;
-using System.IO;
-using System.Threading.Tasks;
-using System.Collections.Generic;
-
-namespace MultiModalMcpExample
-{
-    // Tool for image analysis
-    public class ImageAnalysisTool : ITool
-    {
-        private readonly IImageAnalysisService _imageService;
-        
-        public ImageAnalysisTool(IImageAnalysisService imageService)
-        {
-            _imageService = imageService;
-        }
-        
-        public string Name => "imageAnalysis";
-        public string Description => "Analyzes image content and extracts information";
-          public ToolDefinition GetDefinition()
-        {
-            return new ToolDefinition
-            {
-                Name = Name,
-                Description = Description,
-                Parameters = new Dictionary<string, ParameterDefinition>
-                {
-                    ["imageUrl"] = new ParameterDefinition
-                    {
-                        Type = ParameterType.String,
-                        Description = "URL to the image to analyze" 
-                    },
-                    ["analysisType"] = new ParameterDefinition
-                    {
-                        Type = ParameterType.String,
-                        Description = "Type of analysis to perform",
-                        Enum = new[] { "general", "objects", "text", "faces" },
-                        Default = "general"
-                    }
-                },
-                Required = new[] { "imageUrl" }
-            };
-        }
-        
-        public async Task<ToolResponse> ExecuteAsync(IDictionary<string, object> parameters)
-        {
-            // Extract parameters
-            string imageUrl = parameters["imageUrl"].ToString();
-            string analysisType = parameters.ContainsKey("analysisType") 
-                ? parameters["analysisType"].ToString() 
-                : "general";
-              // Download or access the image
-            byte[] imageData = await DownloadImageAsync(imageUrl);
-            
-            // Analyze based on the requested analysis type
-            var analysisResult = analysisType switch
-            {
-                "objects" => await _imageService.DetectObjectsAsync(imageData),                "text" => await _imageService.RecognizeTextAsync(imageData),
-                "faces" => await _imageService.DetectFacesAsync(imageData),
-                _ => await _imageService.AnalyzeGeneralAsync(imageData) // Default general analysis
-            };
-            
-            // Return structured result as a ToolResponse
-            // Format follows the MCP specification for content structure
-            var content = new List<ContentItem>
-            {
-                new ContentItem
-                {
-                    Type = ContentType.Text,
-                    Text = JsonSerializer.Serialize(analysisResult)
-                }
-            };
-            
-            return new ToolResponse
-            {
-                Content = content,
-                IsError = false
-            };
-        }
-        
-        private async Task<byte[]> DownloadImageAsync(string url)
-        {
-            using var httpClient = new HttpClient();
-            return await httpClient.GetByteArrayAsync(url);
-        }
-    }
-    
-    // Multi-modal MCP server with image and text processing
-    public class MultiModalMcpServer
-    {
-        public static async Task Main(string[] args)
-        {
-            // Create an MCP server
-            var server = new McpServer(
-                name: "Multi-Modal MCP Server",
-                version: "1.0.0"
-            );
-            
-            // Configure server for multi-modal support
-            var serverOptions = new McpServerOptions
-            {
-                MaxRequestSize = 10 * 1024 * 1024, // 10MB for larger payloads like images
-                SupportedContentTypes = new[]
-                {
-                    "image/jpeg",
-                    "image/png",
-                    "text/plain",
-                    "application/json"
-                }
-            };
-            
-            // Create image analysis service
-            var imageService = new ComputerVisionService();
-            
-            // Register image analysis tools
-            server.AddTool(new ImageAnalysisTool(imageService));
-            
-            // Register a text-to-image tool
-            services.AddMcpTool<TextAnalysisTool>();
-            services.AddMcpTool<ImageAnalysisTool>();
-            services.AddMcpTool<DocumentGenerationTool>(); // Tool that can generate documents with text and images
-        }
-    }
-}
+```powershell
+python -m pytest tests\test_advanced.py -q
 ```
 
-ముందటి ఉదాహరణలో, మనం:
+అధికారిక SDK క్లయింట్ టూల్‌ను పిలుస్తుంది; పరీక్ష తిరిగి వచ్చిన చిత్రం
+మరియు WAVను డీకోడ్ చేసి, PNG సంతకాన్ని తనిఖీ చేసి, ఆడియో ఫ్రేమ్‌ల సంఖ్యను చదువుతుంది. సర్వర్‌ను
+ఇంటరాక్టివ్‌గా పరిశీలించడానికి, మీ MCP హోస్ట్‌ను ఇలా ప్రారంభించేలా కాన్ఫిగర్ చేయండి
+`samples\advanced_server.py` అదే Python వాతావరణంతో.
+pytestలో పాస్/మరియు ఫెయిల్ ఫలితాల సారాంశాన్ని ఆశించండి; పరీక్ష పాస్ అయితే ఈ ఫిక్చర్‌లోని
+పేలోడ్‌లు ధృవీకరించబడతాయి, కానీ మోడల్ వాటిని అర్థం చేసుకుంటుందని కాదు. ఒకవేళ `mcp` దిగుమతి చేయలేకపోతే,
+ఈ వాతావరణాన్ని సక్రియం చేయండి [మాడ్యూల్ సెటప్‌లో](../README.md#run-and-validate).
 
-- ఒక `ImageAnalysisTool` ను సృష్టించాము, ఇది ఒక ఊహాత్మక `IImageAnalysisService` ఉపయోగించి చిత్రాలను విశ్లేషించగలదు.
-- MCP సర్వర్‌ను పెద్ద అభ్యర్థనలను మరియు చిత్రం కంటెంట్ రకాల మద్దతు కోసం కాన్ఫిగర్ చేసాము.
-- చిత్రం విశ్లేషణ టూల్‌ను సర్వర్‌తో నమోదు చేసాము.
-- URL నుండి చిత్రాలను డౌన్లోడ్ చేసి, అభ్యర్థించిన రకం (వస్తువులు, టెక్స్ట్, ముఖాలు మొదలైనవి) ఆధారంగా విశ్లేషించే విధానాన్ని అమలు చేసాము.
-- MCP స్పెసిఫికేషన్‌కు అనుగుణంగా నిర్మిత ఫలితాలను తిరిగి ఇచ్చాము.
+## విశ్లేషణ మరియు జనరేషన్ మధ్య తేడాలు
 
-## బహుముఖ ఉదాహరణ: ఆడియో ప్రాసెసింగ్
+MCP కంటెంట్ బ్లాక్‌లు టైప్ చేయబడిన డేటాను ప్రసారం చేస్తాయి. చిత్ర
+విశ్లేషణ, ట్రాన్స్‌క్రిప్షన్ లేదా సంశ్లేషణను మాత్రం ప్రొవైడర్ చేయాలి. ఆ మోడాలిటీకి
+మరియు దాని డాక్యుమెంట్ చేసిన APIకి మద్దతిచ్చేలా కాన్ఫిగర్ చేసిన డిప్లాయ్‌మెంట్‌ను ఉపయోగించండి. ఏ చాట్ లేదా
+Responses మోడల్ అయినా ఆడియో లేదా చిత్ర జనరేషన్‌కు మద్దతిస్తుందని అనుకోకండి.
 
-ఆడియో ప్రాసెసింగ్ కూడా బహుముఖ అనువర్తనాలలో ఒక సాధారణ మోడాలిటీ. క్రింద ఆడియో ఫైళ్లను నిర్వహించి ట్రాన్స్క్రిప్షన్లను తిరిగి ఇచ్చే ఆడియో ట్రాన్స్క్రిప్షన్ టూల్‌ను ఎలా అమలు చేయాలో ఒక ఉదాహరణ ఉంది.
+ఈ [ప్రత్యక్ష ప్రొవైడర్ పాఠం](../mcp-sampling/README.md) ఆధారాల వేర్పాటు
+మరియు పరీక్షించిన టెక్స్ట్-జనరేషన్ టూల్‌తో ప్రొవైడర్‌ను చొప్పించే విధానాన్ని చూపిస్తుంది. మీడియా ప్రొవైడర్‌ను జోడించేటప్పుడు కూడా
+అదే సరిహద్దులను వర్తింపజేయండి: ఖచ్చితమైన అభ్యర్థన ఆకారం,
+మోడల్/డిప్లాయ్‌మెంట్ సామర్థ్యం, ప్రతిస్పందన మార్పిడి, ఎర్రర్ మార్గాన్ని పరీక్షించండి. స్థానిక
+ఉదాహరణ ప్రత్యక్ష చిత్ర లేదా ఆడియో విశ్లేషణ, జనరేషన్‌లను పరీక్షించదు; వాటికి
+కాన్ఫిగర్ చేసిన ప్రొవైడర్ అవసరం.
 
-### Java అమలు
+## భద్రత మరియు వినియోగ సౌలభ్యం
 
-```java
-package com.example.mcp.multimodal;
+మద్దతిచ్చే MIME రకాలను అనుమతి జాబితాలో చేర్చి, డీకోడ్ చేసిన/పేలోడ్‌లను ప్రాసెస్ చేయడానికి ముందు ధృవీకరించండి.
+ఎన్‌కోడ్ చేసిన పరిమాణం, డీకోడ్ చేసిన కొలతలు, ఆడియో వ్యవధి, ప్రొవైడర్
+ఖర్చు కోసం పరిమితులు విధించండి. అనుమతి మరియు SSRF నియంత్రణలు లేకుండా యాదృచ్ఛిక మార్గాలను లోడ్ చేయవద్దు లేదా
+మోడల్ అందించిన మీడియా URLలను అనుసరించవద్దు. అవసరమైనప్పుడు, మీ డిప్లాయ్‌మెంట్ ప్రకారం నమ్మలేని
+కోడెక్‌లను స్కాన్ చేయండి లేదా వేరుచేయండి.
 
-import com.mcp.server.McpServer;
-import com.mcp.tools.Tool;
-import com.mcp.tools.ToolRequest;
-import com.mcp.tools.ToolResponse;
-import com.mcp.tools.ToolExecutionException;
-import com.example.audio.AudioProcessor;
+ఎంబెడ్ చేసిన టెక్స్ట్, ట్రాన్స్‌క్రైబ్ చేసిన మాటలను నమ్మలేని ఇన్‌పుట్‌గా పరిగణించండి. వాటిలో
+సూచనలు ఉండవచ్చు; అయితే ఆ సూచనలు అప్లికేషన్ విధానాన్ని అధిగమించవు.
+సున్నితమైన మీడియాను లాగ్‌లలో ఉంచవద్దు; దాన్ని బాహ్య ప్రొవైడర్‌కు పంపేముందు సమ్మతి పొందండి.
+అర్థవంతమైన టెక్స్ట్ ప్రత్యామ్నాయాన్ని అందించి, వర్తించే చోట మూల
+ఆపాదనను, టైమ్‌స్టాంప్‌లను అలాగే ఉంచండి.
 
-import java.util.Base64;
-import java.util.HashMap;
-import java.util.Map;
+## అభ్యాసం
 
-// ఆడియో ట్రాన్స్క్రిప్షన్ టూల్
-public class AudioTranscriptionTool implements Tool {
-    private final AudioProcessor audioProcessor;
-    
-    public AudioTranscriptionTool(AudioProcessor audioProcessor) {
-        this.audioProcessor = audioProcessor;
-    }
-    
-    @Override
-    public String getName() {
-        return "audioTranscription";
-    }
-    
-    @Override
-    public String getDescription() {
-        return "Transcribes speech from audio files to text";
-    }
-    
-    @Override
-    public Object getSchema() {
-        Map<String, Object> schema = new HashMap<>();
-        schema.put("type", "object");
-        
-        Map<String, Object> properties = new HashMap<>();
-        
-        Map<String, Object> audioUrl = new HashMap<>();
-        audioUrl.put("type", "string");
-        audioUrl.put("description", "URL to the audio file to transcribe");
-        
-        Map<String, Object> audioData = new HashMap<>();
-        audioData.put("type", "string");
-        audioData.put("description", "Base64-encoded audio data (alternative to URL)");
-        
-        Map<String, Object> language = new HashMap<>();
-        language.put("type", "string");
-        language.put("description", "Language code (e.g., 'en-US', 'es-ES')");
-        language.put("default", "en-US");
-        
-        properties.put("audioUrl", audioUrl);
-        properties.put("audioData", audioData);
-        properties.put("language", language);
-        
-        schema.put("properties", properties);
-        schema.put("required", Arrays.asList("audioUrl"));
-        
-        return schema;
-    }
-    
-    @Override
-    public ToolResponse execute(ToolRequest request) {
-        try {
-            byte[] audioData;
-            String language = request.getParameters().has("language") ? 
-                request.getParameters().get("language").asText() : "en-US";
-                
-            // URL లేదా ప్రత్యక్ష డేటా నుండి ఆడియో పొందండి
-            if (request.getParameters().has("audioUrl")) {
-                String audioUrl = request.getParameters().get("audioUrl").asText();
-                audioData = downloadAudio(audioUrl);
-            } else if (request.getParameters().has("audioData")) {
-                String base64Audio = request.getParameters().get("audioData").asText();
-                audioData = Base64.getDecoder().decode(base64Audio);
-            } else {
-                throw new ToolExecutionException("Either audioUrl or audioData must be provided");
-            }
-            
-            // ఆడియోని ప్రాసెస్ చేసి ట్రాన్స్క్రైబ్ చేయండి
-            Map<String, Object> transcriptionResult = audioProcessor.transcribe(audioData, language);
-            
-            // ట్రాన్స్క్రిప్షన్ ఫలితాన్ని తిరిగి ఇవ్వండి
-            return new ToolResponse.Builder()
-                .setResult(transcriptionResult)
-                .build();
-        } catch (Exception ex) {
-            throw new ToolExecutionException("Audio transcription failed: " + ex.getMessage(), ex);
-        }
-    }
-    
-    private byte[] downloadAudio(String url) {
-        // URL నుండి ఆడియో డౌన్లోడ్ చేయడానికి అమలు
-        // ...
-        return new byte[0]; // ప్లేస్‌హోల్డర్
-    }
-}
+కృత్రిమ చిత్రానికి బదులుగా అనుమతి జాబితాలో ఉన్న స్థానిక ఫిక్చర్‌ను ఉపయోగించండి. పరిమాణ
+పరిమితిని జోడించి, చెల్లని పేలోడ్ మరియు MIME రకం కోసం పరీక్షలు రాయండి. ఆ తర్వాత
+స్పష్టమైన డేటా నిల్వ మరియు ఆమోద
+అవసరాలతో ప్రొవైడర్ ఆధారిత ట్రాన్స్‌క్రిప్షన్ టూల్‌ను రూపొందించండి; ప్రత్యక్ష APIని పరీక్షించే వరకు దాన్ని ధృవీకరించబడిందని పేర్కొనవద్దు.
 
-// ఆడియో మరియు ఇతర మోడాలిటీలతో ప్రధాన అప్లికేషన్
-public class MultiModalApplication {
-    public static void main(String[] args) {
-        // సేవలను కాన్ఫిగర్ చేయండి
-        AudioProcessor audioProcessor = new AudioProcessor();
-        ImageProcessor imageProcessor = new ImageProcessor();
-        
-        // సర్వర్ సృష్టించి కాన్ఫిగర్ చేయండి
-        McpServer server = new McpServer.Builder()
-            .setName("Multi-Modal MCP Server")
-            .setVersion("1.0.0")
-            .setPort(5000)
-            .setMaxRequestSize(20 * 1024 * 1024) // ఆడియో/వీడియో కంటెంట్ కోసం 20MB
-            .build();
-            
-        // బహుముఖ మోడల్ టూల్స్‌ను నమోదు చేయండి
-        server.registerTool(new AudioTranscriptionTool(audioProcessor));
-        server.registerTool(new ImageAnalysisTool(imageProcessor));
-        server.registerTool(new VideoProcessingTool());
-        
-        // సర్వర్ ప్రారంభించండి
-        server.start();
-        System.out.println("Multi-Modal MCP Server started on port 5000");
-    }
-}
-```
+## తనిఖీ చేసి పునశ్చరణ చేయండి
 
-ముందటి ఉదాహరణలో, మనం:
+PNG కంటెంట్ బ్లాక్ అందిందంటే మోడల్ చిత్రాన్ని అర్థం చేసుకుందని అర్థమా? కాదు.
+MCP టైప్ చేయబడిన కంటెంట్‌ను ప్రసారం చేస్తుంది; విశ్లేషణను వేరే మోడల్ లేదా ప్రొవైడర్
+నిర్వహిస్తుంది. ఈ ఫిక్చర్‌లో ఒక కృత్రిమ పిక్సెల్, నిశ్శబ్దం, వాటిని వివరించే
+టెక్స్ట్ ప్రత్యామ్నాయం ఉన్నాయి.
 
-- ఆడియో ఫైళ్లను ట్రాన్స్క్రైబ్ చేయగల `AudioTranscriptionTool` ను సృష్టించాము.
-- టూల్ స్కీమాను URL లేదా base64-ఎన్‌కోడ్ చేసిన ఆడియో డేటాను స్వీకరించడానికి నిర్వచించాము.
-- ఆడియో ప్రాసెసింగ్ మరియు ట్రాన్స్క్రిప్షన్ నిర్వహించడానికి `execute` పద్ధతిని అమలు చేసాము.
-- ఆడియో మరియు చిత్రం ప్రాసెసింగ్ సహా బహుముఖ అభ్యర్థనలను నిర్వహించడానికి MCP సర్వర్‌ను కాన్ఫిగర్ చేసాము.
-- ఆడియో ట్రాన్స్క్రిప్షన్ టూల్‌ను సర్వర్‌తో నమోదు చేసాము.
-- URL నుండి ఆడియో ఫైళ్లను డౌన్లోడ్ చేయడం లేదా base64 ఆడియో డేటాను డీకోడ్ చేయడం కోసం పద్ధతిని అమలు చేసాము.
-- వాస్తవ ట్రాన్స్క్రిప్షన్ లాజిక్ నిర్వహించడానికి `AudioProcessor` సేవను ఉపయోగించాము.
-- అభ్యర్థనలను వినడానికి MCP సర్వర్‌ను ప్రారంభించాము.
+## తర్వాత ఏమిటి
 
-### బహుముఖ ఉదాహరణ: బహుముఖ ప్రతిస్పందన ఉత్పత్తి
-
-### Python అమలు
-
-```python
-from mcp_server import McpServer
-from mcp_tools import Tool, ToolRequest, ToolResponse, ToolExecutionException
-import base64
-from PIL import Image
-import io
-import requests
-import json
-from typing import Dict, Any, List, Optional
-
-# చిత్రం సృష్టి సాధనం
-class ImageGenerationTool(Tool):
-    def get_name(self):
-        return "imageGeneration"
-        
-    def get_description(self):
-        return "Generates images based on text descriptions"
-    
-    def get_schema(self):
-        return {
-            "type": "object",
-            "properties": {
-                "prompt": {
-                    "type": "string", 
-                    "description": "Text description of the image to generate"
-                },
-                "style": {
-                    "type": "string",
-                    "enum": ["realistic", "artistic", "cartoon", "sketch"],
-                    "default": "realistic"
-                },
-                "width": {
-                    "type": "integer",
-                    "default": 512
-                },
-                "height": {
-                    "type": "integer",
-                    "default": 512
-                }
-            },
-            "required": ["prompt"]
-        }
-    
-    async def execute_async(self, request: ToolRequest) -> ToolResponse:
-        try:
-            # పారామితులను తీసుకోండి
-            prompt = request.parameters.get("prompt")
-            style = request.parameters.get("style", "realistic")
-            width = request.parameters.get("width", 512)
-            height = request.parameters.get("height", 512)
-            
-            # బాహ్య సేవ ఉపయోగించి చిత్రం సృష్టించండి (ఉదాహరణ అమలు)
-            image_data = await self._generate_image(prompt, style, width, height)
-            
-            # ప్రతిస్పందన కోసం చిత్రాన్ని base64 గా మార్చండి
-            buffered = io.BytesIO()
-            image_data.save(buffered, format="PNG")
-            img_str = base64.b64encode(buffered.getvalue()).decode()
-            
-            # చిత్రం మరియు మెటాడేటాతో ఫలితాన్ని తిరిగి ఇవ్వండి
-            return ToolResponse(
-                result={
-                    "imageBase64": img_str,
-                    "format": "image/png",
-                    "width": width,
-                    "height": height,
-                    "generationPrompt": prompt,
-                    "style": style
-                }
-            )
-        except Exception as e:
-            raise ToolExecutionException(f"Image generation failed: {str(e)}")
-    
-    async def _generate_image(self, prompt: str, style: str, width: int, height: int) -> Image.Image:
-        """
-        This would call an actual image generation API
-        Simplified placeholder implementation
-        """
-        # ప్లేస్‌హోల్డర్ చిత్రం ఇవ్వండి లేదా వాస్తవ చిత్రం సృష్టి API ని పిలవండి
-        # ఈ ఉదాహరణ కోసం, మనం ఒక సాదా రంగు చిత్రం సృష్టిస్తాము
-        image = Image.new('RGB', (width, height), color=(73, 109, 137))
-        return image
-
-# బహుముఖ ప్రతిస్పందన హ్యాండ్లర్
-class MultiModalResponseHandler:
-    """Handler for creating responses that combine text, images, and other modalities"""
-    
-    def __init__(self, mcp_client):
-        self.client = mcp_client
-    
-    async def create_multi_modal_response(self, 
-                                         text_content: str, 
-                                         generate_images: bool = False,
-                                         image_prompts: Optional[List[str]] = None) -> Dict[str, Any]:
-        """
-        Creates a response that may include generated images alongside text
-        """
-        response = {
-            "text": text_content,
-            "images": []
-        }
-        
-        # అభ్యర్థన వచ్చినప్పుడు చిత్రాలు సృష్టించండి
-        if generate_images and image_prompts:
-            for prompt in image_prompts:
-                image_result = await self.client.execute_tool(
-                    "imageGeneration",
-                    {
-                        "prompt": prompt,
-                        "style": "realistic",
-                        "width": 512,
-                        "height": 512
-                    }
-                )
-                
-                response["images"].append({
-                    "imageData": image_result.result["imageBase64"],
-                    "format": image_result.result["format"],
-                    "prompt": prompt
-                })
-        
-        return response
-
-# ప్రధాన అనువర్తనం
-async def main():
-    # సర్వర్ సృష్టించండి
-    server = McpServer(
-        name="Multi-Modal MCP Server",
-        version="1.0.0",
-        port=5000
-    )
-    
-    # బహుముఖ సాధనాలను నమోదు చేయండి
-    server.register_tool(ImageGenerationTool())
-    server.register_tool(AudioAnalysisTool())
-    server.register_tool(VideoFrameExtractionTool())
-    
-    # సర్వర్ ప్రారంభించండి
-    await server.start()
-    print("Multi-Modal MCP Server running on port 5000")
-
-if __name__ == "__main__":
-    import asyncio
-    asyncio.run(main())
-```
-
-## తదుపరి ఏమిటి
-
-- [5.3 Oauth 2](../mcp-oauth2-demo/README.md)
+**మునుపటి:** [ఇంటిగ్రేషన్](../mcp-integration/README.md) ·
+**తదుపరి:** [స్పష్టమైన సందర్భం](../mcp-root-contexts/README.md).
+ఆథరైజేషన్‌ను మళ్లీ గుర్తుచేసుకోవడానికి, తిరిగి చూడండి [దశ 3 OAuth పాఠాన్ని](../mcp-oauth2-demo/README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**అస్పష్టత**:  
-ఈ పత్రాన్ని AI అనువాద సేవ [Co-op Translator](https://github.com/Azure/co-op-translator) ఉపయోగించి అనువదించబడింది. మేము ఖచ్చితత్వానికి ప్రయత్నించినప్పటికీ, ఆటోమేటెడ్ అనువాదాల్లో పొరపాట్లు లేదా తప్పిదాలు ఉండవచ్చు. మూల పత్రం దాని స్వదేశీ భాషలో అధికారిక మూలంగా పరిగణించాలి. ముఖ్యమైన సమాచారానికి, ప్రొఫెషనల్ మానవ అనువాదం సిఫార్సు చేయబడుతుంది. ఈ అనువాదం వాడకంలో ఏర్పడిన ఏవైనా అపార్థాలు లేదా తప్పుదారితీసే అర్థాలు కోసం మేము బాధ్యత వహించము.
+**అస్వీకరణ**:
+ఈ పత్రం AI అనువాద సేవ [Co-op Translator](https://github.com/Azure/co-op-translator) ఉపయోగించి అనువదించబడింది. మేము ఖచ్చితత్వానికి ప్రయత్నిస్తున్నప్పటికీ, ఆటోమేటెడ్ అనువాదాలు తప్పులు లేదా అసమగ్రతలను కలిగి ఉండవచ్చు. దాని స్వదేశ భాషలో ఉన్న అసలు పత్రాన్ని అధికారం కలిగిన మూలంగా పరిగణించాలి. కీలకమైన సమాచారం కోసం, ప్రొఫెషనల్ మానవ అనువాదాన్ని సిఫారసు చేస్తాము. ఈ అనువాదం ఉపయోగం వల్ల కలిగే ఏవైనా అపార్థాలు లేదా తప్పుదారులు కోసం మేము బాధ్యత వహించము.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

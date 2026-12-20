@@ -1,193 +1,88 @@
-# నమూనా నడపండి
+# తక్కువ-స్థాయి టూల్ హ్యాండ్లర్లు
 
-## ఆధారాలను ఇన్‌స్టాల్ చేయండి
+ఈ పాఠం లక్ష్యంగా చేసుకున్నది [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+టైప్ చేసిన టూల్ రిజిస్ట్రీ, తక్కువ-స్థాయి అభ్యర్థన హ్యాండ్లర్లతో స్థానిక సర్వర్‌ను నడపండి.
+
+## మీరు నేర్చుకునేవి
+
+హ్యాండ్లర్‌ను అమలు చేయడానికి ముందు టూల్స్‌ను జాబితా చేసి, వాటి ఆర్గ్యుమెంట్లను ధృవీకరించండి.
+
+## ముందస్తు అవసరాలు
+
+Node.js 26.14.0 LTS మరియు modular SDK 2.4.0 ఉపయోగించండి. ఈ ఉదాహరణ టైప్ చేసిన
+టూల్ రిజిస్ట్రీని ఉపయోగించి, వీటి కోసం తక్కువ-స్థాయి స్ట్రింగ్-మెథడ్ హ్యాండ్లర్లను ఏర్పాటు చేస్తుంది `tools/list`
+మరియు `tools/call` నుంచి `McpServer.server`.
+కాల్‌బ్యాక్‌లు అమలయ్యే ముందు ధృవీకరిస్తుంది; SDK ఆధునిక అభ్యర్థన, ప్రతిస్పందన ఎన్వలప్‌ను జోడిస్తుంది.
+ముందుగా [అధునాతన సర్వర్ పాఠాన్ని](../../README.md) సమీక్షించండి.
+
+## ఇన్‌స్టాల్ చేయడం, బిల్డ్ చేయడం, నడపడం
+
+ఈ డైరెక్టరీ నుంచి:
 
 ```sh
-npm install
-```
-
-## దీన్ని నిర్మించండి
-
-```sh
+npm ci
 npm run build
-```
-
-## దీన్ని నడపండి
-
-```sh
 npm start
 ```
 
-మీకు ఈ వచనం కనిపించాలి:
+సర్వర్ ప్రారంభ డయాగ్నస్టిక్‌లను stderrకు రాసి, JSON-RPC కోసం
+stdinలో వేచి ఉంటుంది. stdoutలో ఏమీ కనిపించకపోవడం వైఫల్యం కాదు. దీన్ని ఆపడానికి **Ctrl+C**.
 
-```text
-Registering tools...
-Starting server...
-```
-
-చాలా బాగుంది, అంటే ఇది సరిగ్గా ప్రారంభమవుతోంది.
-
-## సర్వర్‌ను పరీక్షించండి
-
-క్రింది కమాండ్‌తో సామర్థ్యాలను పరీక్షించండి:
+## పరీక్షించడం
 
 ```sh
-npx @modelcontextprotocol/inspector node build/app.js
+npm test
 ```
 
-ఇది ఇన్స్పెక్టర్ టూల్ యొక్క వెబ్ ఇంటర్‌ఫేస్‌ను ప్రారంభించాలి.
+ఈ పరీక్ష నమూనాను బిల్డ్ చేసి, అంకగణిత కాల్‌బ్యాక్‌లు, JSON స్కీమాలను తనిఖీ చేసి,
+ఇక్కడ నిర్దిష్ట వెర్షన్‌కు పిన్ చేసిన అధికారిక SDK క్లయింట్ ద్వారా రెండు టూల్స్‌నూ పిలుస్తుంది `2026-07-28`.
 
-### CLI మోడ్‌లో పరీక్షించండి
+Inspector 2.18.0తో:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-మీకు క్రింది అవుట్పుట్ కనిపించాలి:
+జాబితాలో ఇవి ఉంటాయి `add` మరియు `subtract`వాటిలో ప్రతిదానికి సంఖ్యా విలువ అవసరం `a` మరియు `b`.
+కాల్, కాల్‌బ్యాక్ సమాధానం ఉన్న టెక్స్ట్ ఫలితాన్ని అందిస్తుంది `3`.
+టూల్ ఫలితంలో ఇచ్చిన ఆర్గ్యుమెంట్లు కూడా ఉంటాయి; ఉదాహరణను ప్రయత్నించేటప్పుడు సున్నితమైనవి కాని
+విలువలను ఉపయోగించండి.
 
-```json
-{
-  "tools": [
-    {
-      "name": "add",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    },
-    {
-      "name": "subtract",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    }
-  ]
-}
-```
+ఉపయోగించండి `--tool-name add2` తెలియని టూల్‌ను ప్రయత్నించడానికి, లేదా `--tool-arg a=1 c=2`
+అవసరమైన `b`వాటిని ఇవ్వకుండా ఉండటానికి. డిస్పాచ్‌కు ముందే Inspector తెలియని పేర్లను తిరస్కరించవచ్చు;
+నేరుగా చేసే కాల్ సర్వర్ యొక్క `isError: true` ఫలితాన్ని చేరుతుంది. చెల్లని
+ఆర్గ్యుమెంట్లకు విజయవంతమైన అంకగణిత ఫలితం కాకుండా, Zod నిర్ధారణతో కూడిన టూల్ లోపం
+తిరిగి వస్తుంది.
 
-ఒక టూల్ నడపండి:
+చూడండి [భాగస్వామ్య ప్రోటోకాల్ టెస్ట్ సూట్‌ను](../../../tests/javascript/README.md) కోసం
+ముడి వైర్ తనిఖీలను, రిజిస్ట్రీలో పిన్ చేసిన విడుదల లేనప్పుడు అధికారిక సోర్స్ ఆధారంగా Inspectorను ఉపయోగించే ప్రత్యామ్నాయాన్ని
+కూడా ఇందులో చూడవచ్చు.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
+## సమస్య పరిష్కారం
 
-మీకు ఈ విధమైన స్పందన కనిపించాలి:
+కమాండ్‌కు బిల్డ్ చేసిన ఫైల్ లేదా ప్యాకేజీ కనిపించకపోతే, మళ్లీ ప్రయత్నించే ముందు `npm ci` మరియు
+`npm run build` ఈ డైరెక్టరీలో నడపండి.
 
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Tool add called with arguments: {\"a\":1,\"b\":2}, result: {\"content\":[{\"type\":\"text\",\"text\":\"3\"}]}"
-    }
-  ]
-```
+## మీ అవగాహనను తనిఖీ చేసుకోండి
 
-"add2" వంటి లేని టూల్‌ను ఈ కమాండ్‌తో పరీక్షించండి:
+కాల్ చేసే వ్యక్తి తప్పనిసరి ఆర్గ్యుమెంట్‌ను ఇవ్వకపోతే ఏమవుతుంది? వాలిడేటర్ ఇలా నివేదిస్తుంది:
+అంకగణిత ఫలితాన్ని తిరిగి ఇవ్వకుండా టూల్ లోపం వస్తుంది.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add2 --tool-arg a=1 --tool-arg b=2
-```
+## సారాంశం
 
-ఇప్పుడు మీ వాలిడేషన్ పనిచేస్తుందని ఈ సందేశం కనిపిస్తుంది:
+రిజిస్ట్రీ టూల్స్‌ను వివరిస్తుంది, డిస్పాచ్‌కు ముందు వాటి ఆర్గ్యుమెంట్లను ధృవీకరిస్తుంది.
 
-```text
-{
-  "content": [],
-  "error": {
-    "code": "tool_not_found",
-    "message": "Tool add2 not found."
-  }
-```
+## తర్వాత ఏమిటి
 
-అలాగే, స్కీమా తిరస్కరించాల్సిన `c` అనే పారామీటర్‌ను ఇలా పంపండి:
-
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg c=2
-```
-
-ఇప్పుడు "అసమర్థమైన ఆర్గ్యుమెంట్లు" లోపం కనిపిస్తుంది:
-
-```text
-{
-  "content": [],
-  "error": {
-    "code": "invalid_arguments",
-    "message": "Invalid arguments for tool add: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"b\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
-  }
-}
-```
+తిరిగి వెళ్లండి [అధునాతన సర్వర్ పాఠానికి](../../README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**అస్పష్టత**:  
-ఈ పత్రాన్ని AI అనువాద సేవ [Co-op Translator](https://github.com/Azure/co-op-translator) ఉపయోగించి అనువదించబడింది. మేము ఖచ్చితత్వానికి ప్రయత్నించినప్పటికీ, ఆటోమేటెడ్ అనువాదాల్లో పొరపాట్లు లేదా తప్పిదాలు ఉండవచ్చు. మూల పత్రం దాని స్వదేశీ భాషలో అధికారిక మూలంగా పరిగణించాలి. ముఖ్యమైన సమాచారానికి, ప్రొఫెషనల్ మానవ అనువాదం సిఫార్సు చేయబడుతుంది. ఈ అనువాదం వాడకం వల్ల కలిగే ఏవైనా అపార్థాలు లేదా తప్పుదారుల బాధ్యత మేము తీసుకోము.
+**అస్వీకరణ**:
+ఈ పత్రం AI అనువాద సేవ [Co-op Translator](https://github.com/Azure/co-op-translator) ఉపయోగించి అనువదించబడింది. మేము ఖచ్చితత్వానికి ప్రయత్నిస్తున్నప్పటికీ, ఆటోమేటెడ్ అనువాదాలు తప్పులు లేదా అసమగ్రతలను కలిగి ఉండవచ్చు. దాని స్వదేశ భాషలో ఉన్న అసలు పత్రాన్ని అధికారం కలిగిన మూలంగా పరిగణించాలి. కీలకమైన సమాచారం కోసం, ప్రొఫెషనల్ మానవ అనువాదాన్ని సిఫారసు చేస్తాము. ఈ అనువాదం ఉపయోగం వల్ల కలిగే ఏవైనా అపార్థాలు లేదా తప్పుదారులు కోసం మేము బాధ్యత వహించము.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

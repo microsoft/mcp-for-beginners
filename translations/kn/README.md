@@ -1,410 +1,311 @@
-![MCP-for-beginners](../../translated_images/kn/mcp-beginners.2ce2b317996369ff.webp) 
+# ಆರಂಭಿಕರಿಗಾಗಿ (MCP) ಮಾದರಿ ಸಂದರ್ಭ ಪ್ರೋಟೋಕಾಲ್
 
-[![GitHub contributors](https://img.shields.io/github/contributors/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/graphs/contributors)
-[![GitHub issues](https://img.shields.io/github/issues/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/issues)
-[![GitHub pull-requests](https://img.shields.io/github/issues-pr/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/pulls)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](http://makeapullrequest.com)
-[![MCP Toplist](https://mcptoplist.com/badge/mcp.so%2Fmcp-for-beginners%2Fmicrosoft.svg)](https://mcptoplist.com/server/mcp.so%2Fmcp-for-beginners%2Fmicrosoft)
+![ಆರಂಭಿಕರಿಗಾಗಿ MCP](../../translated_images/kn/mcp-beginners.2ce2b317996369ff.webp) 
 
-[![GitHub watchers](https://img.shields.io/github/watchers/microsoft/mcp-for-beginners.svg?style=social&label=Watch)](https://GitHub.com/microsoft/mcp-for-beginners/watchers)
-[![GitHub forks](https://img.shields.io/github/forks/microsoft/mcp-for-beginners.svg?style=social&label=Fork)](https://GitHub.com/microsoft/mcp-for-beginners/fork)
-[![GitHub stars](https://img.shields.io/github/stars/microsoft/mcp-for-beginners?style=social&label=Star)](https://GitHub.com/microsoft/mcp-for-beginners/stargazers)
+[![GitHub ಕೊಡುಗೆದಾರರು](https://img.shields.io/github/contributors/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/graphs/contributors)
+[![GitHub ಸಮಸ್ಯೆಗಳು](https://img.shields.io/github/issues/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/issues)
+[![GitHub ಪುಲ್ ವಿನಂತಿಗಳು](https://img.shields.io/github/issues-pr/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/pulls)
+[![PR ಗಳಿಗೆ ಸ್ವಾಗತ](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](http://makeapullrequest.com)
+[![MCP ಟಾಪ್‌ಲಿಸ್ಟ್](https://mcptoplist.com/badge/mcp.so%2Fmcp-for-beginners%2Fmicrosoft.svg)](https://mcptoplist.com/server/mcp.so%2Fmcp-for-beginners%2Fmicrosoft)
+
+[![GitHub ವೀಕ್ಷಕರು](https://img.shields.io/github/watchers/microsoft/mcp-for-beginners.svg?style=social&label=Watch)](https://github.com/microsoft/mcp-for-beginners)
+[![GitHub ಫೋರ್ಕ್‌ಗಳು](https://img.shields.io/github/forks/microsoft/mcp-for-beginners.svg?style=social&label=Fork)](https://GitHub.com/microsoft/mcp-for-beginners/fork)
+[![GitHub ನಕ್ಷತ್ರಗಳು](https://img.shields.io/github/stars/microsoft/mcp-for-beginners?style=social&label=Star)](https://github.com/microsoft/mcp-for-beginners)
 
 
 [![Microsoft Foundry Discord](https://dcbadge.limes.pink/api/server/nTYy5BXMWG)](https://discord.gg/nTYy5BXMWG)
 
-ಈ ಸಂಪನ್ಮೂಲಗಳನ್ನು ಬಳಸುವುದನ್ನು ಆರಂಭಿಸಲು ಈ ಕ್ರಮಗಳನ್ನು ಅನುಸರಿಸಿ:
-1. **ರಿಪೊಸಿಟರಿ ಫೋರ್ಕ್ ಮಾಡಿ**: ಕ್ಲಿಕ್ ಮಾಡಿ [![GitHub forks](https://img.shields.io/github/forks/microsoft/mcp-for-beginners.svg?style=social&label=Fork)](https://GitHub.com/microsoft/mcp-for-beginners/fork)
-2. **ರಿಪೊಸಿಟೋರಿಯನ್ನು ಕ್ಲೋನ್ ಮಾಡಿ**:   `git clone https://github.com/microsoft/mcp-for-beginners.git`
-3. **ಸೇರಿರಿ** [![Microsoft Foundry Discord](https://dcbadge.limes.pink/api/server/nTYy5BXMWG)](https://discord.gg/nTYy5BXMWG)
+ಈ ಮುಕ್ತ-ಮೂಲ ಪಠ್ಯಕ್ರಮವು ಮಾದರಿ ಸಂದರ್ಭ ಪ್ರೋಟೋಕಾಲ್‌ನ ಮೂಲಭೂತ ಅಂಶಗಳನ್ನು ಪರಿಚಯಿಸುತ್ತದೆ (MCP) .NET ನಲ್ಲಿ ನೈಜ-ಜಗತ್ತಿನ, ಹಲವು ಭಾಷೆಗಳ ಉದಾಹರಣೆಗಳ ಮೂಲಕ (C#), Java, TypeScript, JavaScript, Rust ಮತ್ತು Python. ಇದು ಡೆವಲಪರ್‌ಗಳಿಗಾಗಿ ರೂಪಿಸಲಾಗಿದೆ ಮತ್ತು ನಿಮ್ಮ ಮೊದಲ ವಿನಂತಿ-ಆಧಾರಿತ ಸರ್ವರ್‌ನಿಂದ ಹಿಡಿದು ಅನ್ವೇಷಣೆ, ದೃಢೀಕರಣ, ಪರೀಕ್ಷೆ, ನಿಯೋಜನೆ, ರೂಟಿಂಗ್ ಮತ್ತು ಸ್ಕೇಲಿಂಗ್‌ವರೆಗೆ ಮಾಡ್ಯುಲರ್, ಸ್ಕೇಲೆಬಲ್ ಮತ್ತು ಸುರಕ್ಷಿತ AI ವರ್ಕ್‌ಫ್ಲೋಗಳನ್ನು ನಿರ್ಮಿಸುವ ಪ್ರಾಯೋಗಿಕ ತಂತ್ರಗಳ ಮೇಲೆ ಗಮನಹರಿಸುತ್ತದೆ.
 
+## ನೀವು ಕಲಿಯುವುದೇನು
 
-### 🌐 ಬಹುಭಾಷಾ ಬೆಂಬಲ
+- MCP ಹೋಸ್ಟ್‌ಗಳು, ಕ್ಲೈಂಟ್‌ಗಳು, ಸರ್ವರ್‌ಗಳು ಮತ್ತು ಅವುಗಳ ಸಾಮರ್ಥ್ಯಗಳನ್ನು ವಿವರಿಸಿ.
+- MCP ಯ ಸ್ಥಿತಿರಹಿತ, ವಿನಂತಿ-ಆಧಾರಿತ ಮಾದರಿ ಹೇಗೆ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತದೆ ಎಂಬುದನ್ನು ವಿವರಿಸಿ: ಹೊಂದಿಸಲು ಸೆಷನ್ ಇರುವುದಿಲ್ಲ, ಸರ್ವರ್‌ಗಳು ತಮ್ಮನ್ನು ತಾವು ವಿವರಿಸಿಕೊಳ್ಳಲು `server/discover`ಅನ್ನು ಬಳಸುತ್ತವೆ ಮತ್ತು ಪ್ರತಿ ವಿನಂತಿಯೂ ತನ್ನದೇ ಮೆಟಾಡೇಟಾವನ್ನು ಹೊಂದಿರುತ್ತದೆ.
+- MCP ಸರ್ವರ್ ಅನ್ನು ನಿರ್ಮಿಸಿ ಪರೀಕ್ಷಿಸಿ, ಕ್ಲೈಂಟ್ ಅನ್ನು ಸಂಪರ್ಕಿಸಿ.
+- MCP ಅಪ್ಲಿಕೇಶನ್‌ಗಳಿಗೆ ಭದ್ರತಾ ಅಭ್ಯಾಸಗಳನ್ನು ಅನ್ವಯಿಸಿ.
+- ಪ್ರಾಯೋಗಿಕ ಯೋಜನೆಗಳಲ್ಲಿ MCP ಬಳಸಿ ಮತ್ತು ಮುಂದುವರಿದ ಮಾದರಿಗಳನ್ನು ಅನ್ವೇಷಿಸಿ.
 
-#### GitHub ಆಕ್ಷನ್ ಮೂಲಕ ಬೆಂಬಲಿಸಲಾಗಿದೆ (ಸ್ವಯಂಚಾಲಿತ ಮತ್ತು ಸದಾ ನವೀಕೃತ)
+## ತ್ವರಿತ ಪ್ರಾರಂಭ
+
+ನಿಮಗೆ ಮೂಲಭೂತ ಪ್ರೋಗ್ರಾಮಿಂಗ್ ಜ್ಞಾನ, [Git](https://git-scm.com/downloads), [Visual Studio Code](https://code.visualstudio.com/), ಮತ್ತು [Node.js 26.14.0 LTS](https://nodejs.org/dist/v26.14.0/)ಅಗತ್ಯವಿದೆ; ಇದರಲ್ಲಿ npm ಸೇರಿದೆ.
+
+1. ರೆಪೊಸಿಟರಿಯನ್ನು ಕ್ಲೋನ್ ಮಾಡಿ VS Code ನಲ್ಲಿ ತೆರೆಯಿರಿ:
+
+   ```bash
+   git clone https://github.com/microsoft/mcp-for-beginners.git
+   cd mcp-for-beginners
+   code .
+   ```
+
+   ಅನುವಾದಗಳಿಲ್ಲದೆ ಡೌನ್‌ಲೋಡ್ ಮಾಡಲು, ಇಲ್ಲಿನ sparse-checkout ಸೂಚನೆಗಳನ್ನು ಬಳಸಿ [ಬಹುಭಾಷಾ ಬೆಂಬಲ](#multi-language-support).
+2. ಅನ್ನು ಸ್ಥಾಪಿಸಿ ಮತ್ತು ನಿರ್ಮಿಸಿ [TypeScript ಮೊದಲ-ಸರ್ವರ್ ಮಾದರಿ](./03-GettingStarted/01-first-server/solution/typescript/README.md):
+
+   ```bash
+   cd 03-GettingStarted/01-first-server/solution/typescript
+   npm ci
+   npm run build
+   ```
+
+3. ಚಲಾಯಿಸಿ `npm run inspector` ಮಾದರಿಯಲ್ಲಿ ವಿವರಿಸಿದಂತೆ. ಪ್ಯಾಚ್ ಮಾಡಲಾದ Inspector 2.18.0 ಬಿಡುಗಡೆಯನ್ನು ಬಳಸಿ, ಆಧುನಿಕ ಪ್ರೋಟೋಕಾಲ್ ಆಯ್ಕೆಮಾಡಿ, ಸಂಪರ್ಕಿಸಿ ಮತ್ತು ಇದನ್ನು ಕರೆಯಿರಿ `add` ಇದರೊಂದಿಗೆ `1` ಮತ್ತು `2`; ಫಲಿತಾಂಶ ಹೀಗಿರಬೇಕು `3`. [Inspector ಮಾರ್ಗದರ್ಶಿ](./03-GettingStarted/13-mcp-inspector/README.md) ಉಪಕರಣ ಮತ್ತು 2.17.0 ಭದ್ರತಾ ಸಲಹೆಯನ್ನು ವಿವರಿಸುತ್ತದೆ.
+
+   ನಿಮ್ಮ ರಿಜಿಸ್ಟ್ರಿಯಿಂದ Inspector ಪ್ಯಾಕೇಜ್ ಲಭ್ಯವಿಲ್ಲದಿದ್ದರೆ, ಇಲ್ಲಿನ [ಮೂಲದಿಂದ ನಿರ್ಮಿಸುವ ಸೂಚನೆಗಳನ್ನು](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md)ಅನುಸರಿಸಿ, ನಂತರ ಮಾದರಿ ಡೈರೆಕ್ಟರಿಯಿಂದ ಈ ಆಜ್ಞೆಯನ್ನು ಚಲಾಯಿಸಿ; ನಿರ್ಮಿಸಿದ CLI ಮಾರ್ಗದಿಂದ ಇದನ್ನು ಬದಲಿಸಿ: `<inspector-cli-path>` ಇದನ್ನು
+
+   ```bash
+   node "<inspector-cli-path>" node build/index.js stdio --method tools/call --tool-name add --tool-arg a=1 b=2 --protocol-era modern
+   ```
+4. ಮುಂದುವರಿಯಲು [ಮೊದಲ-ಸರ್ವರ್ ಪಾಠ](./03-GettingStarted/01-first-server/README.md) ಮತ್ತು [ಕಲಿಕಾ ಪಯಣ](#your-learning-journey)ಅನುಸರಿಸಿ. ಬೇರೆ ಭಾಷೆಯನ್ನು ಬಳಸಲು, ಒಂದು [ಕ್ಯಾಲ್ಕುಲೇಟರ್ ಮಾದರಿಯನ್ನು](#basic-mcp-calculator-samples)ಆಯ್ಕೆಮಾಡಿ; ಉದಾಹರಣೆಗೆ [Python ಕ್ಯಾಲ್ಕುಲೇಟರ್](./03-GettingStarted/samples/python/README.md).
+
+## MCP ಆವೃತ್ತಿ
+
+ಈ ಪಠ್ಯಕ್ರಮವು ಗುರಿಯಾಗಿರಿಸುವುದು [MCP ನಿರ್ದಿಷ್ಟತೆ 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28)ಆಗಿದೆ. MCP ದಿನಾಂಕ-ಆಧಾರಿತ ಪ್ರೋಟೋಕಾಲ್ ಆವೃತ್ತಿಗಳನ್ನು ಬಳಸುತ್ತದೆ; ನೋಡಿ [ನಿರ್ದಿಷ್ಟತೆ ಆವೃತ್ತೀಕರಣ](https://modelcontextprotocol.io/specification/versioning) ಮತ್ತು [MCP ಯಲ್ಲಿ ಏನು ಬದಲಾಗಿದೆ](./01-CoreConcepts/mcp-2026-07-28.md) ಹೆಚ್ಚಿನ ವಿವರಗಳಿಗಾಗಿ.
+
+ಆವೃತ್ತಿ `2026-07-28` ಅನ್ನು ತೆಗೆದುಹಾಕುತ್ತದೆ `initialize` ಹ್ಯಾಂಡ್‌ಶೇಕ್ ಮತ್ತು `Mcp-Session-Id` ಪ್ರೋಟೋಕಾಲ್ ಸೆಷನ್ ಅನ್ನು. ಉಪಕರಣವನ್ನು ಕರೆಯುವ ಮೊದಲು ನೀವು ಸೆಷನ್ ತೆರೆಯುವುದಿಲ್ಲ: ಪ್ರತಿ ವಿನಂತಿಯೂ ಪ್ರೋಟೋಕಾಲ್ ಆವೃತ್ತಿ ಮತ್ತು ಕ್ಲೈಂಟ್ ಸಾಮರ್ಥ್ಯಗಳನ್ನು ಒಳಗೊಂಡಿರುತ್ತದೆ; ಸರ್ವರ್ ಏನನ್ನು ಬೆಂಬಲಿಸುತ್ತದೆ ಎಂದು ತಿಳಿಯಲು ಕ್ಲೈಂಟ್ ಮೊದಲು `server/discover` ಅನ್ನು ಕರೆಯಬಹುದು. ಅಪ್ಲಿಕೇಶನ್‌ಗಳು ತಮ್ಮದೇ ಸ್ಥಿತಿಯನ್ನು ಉಳಿಸಿಕೊಳ್ಳಬಹುದು; ಪ್ರೋಟೋಕಾಲ್ ಅದನ್ನು ಸಾಗಿಸುವ ಅಗತ್ಯವಿಲ್ಲ ಅಷ್ಟೇ. ಹಳೆಯ ವರ್ತನೆಯನ್ನು ಉದ್ದೇಶಪೂರ್ವಕವಾಗಿ ಉಳಿಸುವ ಪಾಠಗಳನ್ನು ಪರಂಪರೆಯೆಂದು ಗುರುತಿಸಲಾಗಿದೆ.
+
+## ಪ್ರಸ್ತುತ ಸ್ಥಿತಿ
+
+2026ರ ಡಿಸೆಂಬರ್ 4ರಂತೆ, ಮಾಡ್ಯೂಲ್‌ಗಳು 00-12ರಲ್ಲಿರುವ ಪಾಠಗಳು ಮತ್ತು ಮೊದಲ-ಪಕ್ಷದ ಮಾದರಿಗಳು MCP ಅನ್ನು ಗುರಿಯಾಗಿರಿಸಿವೆ `2026-07-28`. ಪಾಠಗಳಲ್ಲಿ ಉಲ್ಲೇಖಿಸಲಾದ ಬಾಹ್ಯ ಸರ್ವರ್‌ಗಳು, ಹೋಸ್ಟ್‌ಗಳು ಮತ್ತು ಪೂರೈಕೆದಾರರು ಬೇರೆ ಪರಿಷ್ಕರಣೆಗಳನ್ನು ಬೆಂಬಲಿಸಬಹುದು.
+
+- **ಸ್ವಯಂಚಾಲಿತ ಪರಿಶೀಲನೆಗಳು:** ಈ [ಮಾದರಿ ಮೌಲ್ಯೀಕರಣ ವರ್ಕ್‌ಫ್ಲೋ](https://github.com/microsoft/mcp-for-beginners/actions/runs/48531343374) ([ವ್ಯಾಖ್ಯಾನವು](../../.github/workflows/samples-ci.yml)) ಇಲ್ಲಿ 60 ಕಾರ್ಯಗಳನ್ನು ಯಶಸ್ವಿಯಾಗಿ ಪೂರ್ಣಗೊಳಿಸಿದೆ `main` ಈ ಕಮಿಟ್‌ನಲ್ಲಿ `7977ad14`; ಒಂದು ಷರತ್ತುಬದ್ಧ ಕಾರ್ಯವನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ. ಇದರಲ್ಲಿ Rust, Java, JavaScript ಮತ್ತು TypeScript, .NET ಹಾಗೂ Python ಸೇರಿವೆ. ಕೆಲವು ಕಾರ್ಯಗಳು ಹಲವು ಮಾದರಿಗಳನ್ನು ಒಳಗೊಂಡಿರುವ ಹಂಚಿಕೆಯ ಪರೀಕ್ಷಾ ಸೂಟ್‌ಗಳಾಗಿವೆ. ನಂತರದ ಬದಲಾವಣೆಗಳನ್ನು ಅವುಗಳದೇ ಪುಲ್ ವಿನಂತಿಗಳಲ್ಲಿ ಮೌಲ್ಯೀಕರಿಸಲಾಗುತ್ತದೆ.
+- **ಪರಿಶೀಲನೆಗಳು ಸಾಬೀತುಪಡಿಸದ ಸಂಗತಿಗಳು:** ಅವು ಆಫ್‌ಲೈನ್ ಬಿಲ್ಡ್‌ಗಳು ಮತ್ತು ಪರೀಕ್ಷೆಗಳನ್ನು ನಡೆಸುತ್ತವೆ. ಪಾಠಗಳಲ್ಲಿನ ಪ್ರತಿಯೊಂದು ಕೋಡ್ ತುಣುಕನ್ನೂ ಅವು ಚಲಾಯಿಸುವುದಿಲ್ಲ; ಲೈವ್ ಮಾದರಿ ಅಥವಾ ಕ್ಲೌಡ್ ಪೂರೈಕೆದಾರರು, ಸೈನ್-ಇನ್ ಪ್ರಕ್ರಿಯೆಗಳು ಅಥವಾ ಗ್ರಾಫಿಕಲ್ ಪರಿಕರಗಳನ್ನೂ ಪರೀಕ್ಷಿಸುವುದಿಲ್ಲ. ನಿಮ್ಮ ಸ್ವಂತ ಖಾತೆಗಳು ಅಥವಾ ಸಂಪನ್ಮೂಲಗಳ ಅಗತ್ಯವಿರುವ ಹಂತಗಳಿಗಾಗಿ ಪ್ರತಿ ಪಾಠದ ಪೂರ್ವಾಪೇಕ್ಷೆಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.
+- **ವಿವರಗಳು ಮತ್ತು ಇತಿಹಾಸ:** ಈ [ಬದಲಾವಣೆಗಳ ದಾಖಲೆ](./changelog.md) ಪಠ್ಯಕ್ರಮದ ಬದಲಾವಣೆಗಳನ್ನು ದಿನಾಂಕದ ಪ್ರಕಾರ ಪಟ್ಟಿ ಮಾಡುತ್ತದೆ. ಈ [ಪರಿಹಾರ ವರದಿ](./REMEDIATION_REPORT.md) ಪರಿಶೀಲನೆಯ ವ್ಯಾಪ್ತಿ ಮತ್ತು ಉಳಿದ ಕೊರತೆಗಳನ್ನು ದಾಖಲಿಸುತ್ತದೆ; ಮತ್ತು ಈ [ಲೆಕ್ಕಪರಿಶೋಧನಾ ವರದಿ](./AUDIT_REPORT.md) 2026ರ ಡಿಸೆಂಬರ್ 2ರ ಐತಿಹಾಸಿಕ ಮೂಲಸ್ಥಿತಿಯಾಗಿದೆ.
+- **ಅನುವಾದಗಳು:** ಇಂಗ್ಲಿಷ್ ಫೈಲ್‌ಗಳನ್ನು ಮಾತ್ರ ಕೈಯಾರೆ ನವೀಕರಿಸಲಾಗುತ್ತದೆ. ಅನುವಾದಿತ ಪ್ರತಿಗಳನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ರಚಿಸಲಾಗುತ್ತದೆ; ಅವು ಇತ್ತೀಚಿನ ಇಂಗ್ಲಿಷ್ ಬದಲಾವಣೆಗಳಿಗಿಂತ ಹಿಂದುಳಿದಿರಬಹುದು.
+
+## ನಿಮ್ಮ ಕಲಿಕಾ ಪಯಣ
+
+ಈ ಹಂತಗಳನ್ನು ಕ್ರಮವಾಗಿ ಅನುಸರಿಸಿ, ಅಥವಾ ವಿಷಯ ಆಯ್ಕೆಮಾಡಲು ಪಠ್ಯಕ್ರಮದ ಕೋಷ್ಟಕವನ್ನು ಬಳಸಿ.
+
+1. **ಅರ್ಥಮಾಡಿಕೊಳ್ಳಿ:** ಇಲ್ಲಿಂದ ಪ್ರಾರಂಭಿಸಿ [ಪರಿಚಯ](./00-Introduction/README.md) ಮತ್ತು [ಮೂಲ ಪರಿಕಲ್ಪನೆಗಳು](./01-CoreConcepts/README.md).
+2. **ನಿರ್ಮಿಸಿ:** ರಚಿಸಿ [ಮೊದಲ ಸರ್ವರ್](./03-GettingStarted/01-first-server/README.md), [ಕ್ಲೈಂಟ್](./03-GettingStarted/02-client/README.md)ಮತ್ತು [LLM ಕ್ಲೈಂಟ್](./03-GettingStarted/03-llm-client/README.md)ಅನ್ನು. ನಂತರ ಅನ್ವೇಷಿಸಿ [VS Code](./03-GettingStarted/04-vscode/README.md), [stdio](./03-GettingStarted/05-stdio-server/README.md), [ಸ್ಟ್ರೀಮಬಲ್ HTTP](./03-GettingStarted/06-http-streaming/README.md)ಮತ್ತು [Inspector](./03-GettingStarted/13-mcp-inspector/README.md)ಅನ್ನು. ಐಚ್ಛಿಕವಾಗಿ ಪ್ರಯತ್ನಿಸಿ [Foundry Toolkit](./03-GettingStarted/07-aitk/README.md) ಮತ್ತು ಇತರ [MCP ಹೋಸ್ಟ್‌ಗಳು](./03-GettingStarted/12-mcp-hosts/README.md).
+3. **ಸುರಕ್ಷಿತಗೊಳಿಸಿ:** ಅಧ್ಯಯನ ಮಾಡಿ [ಭದ್ರತೆ](./02-Security/README.md), [ಸರಳ ದೃಢೀಕರಣ](./03-GettingStarted/11-simple-auth/README.md), [OAuth](./05-AdvancedTopics/mcp-oauth2-demo/README.md)ಮತ್ತು [Microsoft Entra ID](./05-AdvancedTopics/mcp-security-entra/README.md).
+4. **ಅನ್ವಯಿಸಿ:** ಅನ್ವೇಷಿಸಿ [ಪರೀಕ್ಷೆ](./03-GettingStarted/08-testing/README.md), [ನಿಯೋಜನೆ](./03-GettingStarted/09-deployment/README.md), [ಪ್ರಾಯೋಗಿಕ ಅನುಷ್ಠಾನ](./04-PracticalImplementation/README.md), [ಉತ್ತಮ ಅಭ್ಯಾಸಗಳು](./08-BestPractices/README.md)ಮತ್ತು [ಪ್ರಕರಣ ಅಧ್ಯಯನಗಳು](./09-CaseStudy/README.md).
+5. **ಇನ್ನಷ್ಟು ಮುಂದುವರಿಯಿರಿ:** ಉಳಿದಿರುವವುಗಳಿಂದ ಆಯ್ಕೆಮಾಡಿ [ಮುಂದುವರಿದ ವಿಷಯಗಳು](./05-AdvancedTopics/README.md), [ಸಮುದಾಯದ ಕೊಡುಗೆಗಳು](./06-CommunityContributions/README.md), [ಆರಂಭಿಕ ಅಳವಡಿಕೆಯ ಪಾಠಗಳು](./07-LessonsfromEarlyAdoption/README.md), [ಕಾರ್ಯಾಗಾರ](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md), [ಡೇಟಾಬೇಸ್ ಪ್ರಯೋಗಾಲಯಗಳು](./11-MCPServerHandsOnLabs/README.md)ಮತ್ತು [ಪರಿಕರಗಳು](./12-tooling/README.md). ಐಚ್ಛಿಕವಾಗಿ ಅನ್ವೇಷಿಸಿ [ಮುಂದುವರಿದ ಸರ್ವರ್ ಬಳಕೆ](./03-GettingStarted/10-advanced/README.md), [MRTR ಎಲಿಸಿಟೇಶನ್](./05-AdvancedTopics/mcp-protocol-features/README.md)ಮತ್ತು [MCP Apps](./03-GettingStarted/15-mcp-apps/README.md).
+
+## ಪೂರ್ಣ ಪಠ್ಯಕ್ರಮ
+
+ಸಮಯಗಳು ಅಂದಾಜು ಯೋಜನಾ ಲೆಕ್ಕಾಚಾರಗಳಾಗಿವೆ; ಅಳತೆ ಮಾಡಿದ ಅವಧಿಗಳಲ್ಲ. ಸೆಟಪ್, ಡೌನ್‌ಲೋಡ್‌ಗಳು ಮತ್ತು ಕ್ಲೌಡ್ ಒದಗಿಸುವಿಕೆಯನ್ನು ಇವು ಒಳಗೊಂಡಿಲ್ಲ. ಸೂಚ್ಯಂಕಗಳು ನ್ಯಾವಿಗೇಶನ್‌ಗಾಗಿ; ಹೆಚ್ಚುವರಿ ಸಮಯದ ಪಾಠಗಳಲ್ಲ. **ಆರಂಭಿಕ ಹಂತ** MCP ಅನುಭವವಿಲ್ಲವೆಂದು **ಮಧ್ಯಂತರ ಹಂತ** ಸ್ಥಳೀಯ ಉಪಕರಣವನ್ನು ನಿರ್ಮಿಸಬಲ್ಲಿರೆಂದು **ಮುಂದುವರಿದ ಹಂತ** ಅದನ್ನು ಸುರಕ್ಷಿತಗೊಳಿಸಿ ಪರೀಕ್ಷಿಸಬಲ್ಲಿರೆಂದು ಊಹಿಸುತ್ತದೆ. ಲಿಂಕ್ ಮಾಡಲಾದ ಪ್ರತಿಯೊಂದು ಪಾಠವೂ ತನ್ನದೇ ಪೂರ್ವಾಪೇಕ್ಷೆಗಳನ್ನು ಒದಗಿಸುತ್ತದೆ.
+
+| ಮಾಡ್ಯೂಲ್ | ವಿಷಯ | ವಿವರಣೆ | ಲಿಂಕ್ | ಹಂತ | ಅಂದಾಜು ಸಮಯ |
+|--------|-------|-------------|------|-------|----------------|
+| 00 | MCP ಪರಿಚಯ | ಮಾದರಿ ಸಂದರ್ಭ ಪ್ರೋಟೋಕಾಲ್‌ನ ಅವಲೋಕನ ಮತ್ತು AI ಪೈಪ್‌ಲೈನ್‌ಗಳಲ್ಲಿ ಅದರ ಮಹತ್ವ | [ಇನ್ನಷ್ಟು ಓದಿ](./00-Introduction/README.md) | ಆರಂಭಿಕ ಹಂತ | 20–40 ನಿಮಿಷ |
+| 0.1 | MCP ಪದಕೋಶ | ಹೋಸ್ಟ್‌ಗಳು, ಕ್ಲೈಂಟ್‌ಗಳು, ಸರ್ವರ್‌ಗಳು, ಅನ್ವೇಷಣೆ, ದೃಢೀಕರಣ ಮತ್ತು ಇತರ ಪ್ರಮುಖ ಪದಗಳ ಸರಳ ಭಾಷೆಯ ವ್ಯಾಖ್ಯಾನಗಳು | [ಪದಕೋಶ](./00-Introduction/glossary.md) | ಆರಂಭಿಕ ಹಂತ | ಉಲ್ಲೇಖ |
+| 01 | ಮೂಲ ಪರಿಕಲ್ಪನೆಗಳ ವಿವರಣೆ | MCP ಯ ಮೂಲ ಪರಿಕಲ್ಪನೆಗಳ ಆಳವಾದ ಪರಿಶೀಲನೆ | [ಇನ್ನಷ್ಟು ಓದಿ](./01-CoreConcepts/README.md) | ಆರಂಭಿಕ ಹಂತ | 20–40 ನಿಮಿಷ |
+| 1.1 | MCP ಯಲ್ಲಿ ಏನು ಬದಲಾಗಿದೆ (2026-07-28) | ಪ್ರಸ್ತುತ ನಿರ್ದಿಷ್ಟತೆಯಲ್ಲಿನ ಸ್ಥಿತಿರಹಿತ ಪ್ರೋಟೋಕಾಲ್, Extensions ಚೌಕಟ್ಟು ಮತ್ತು ವೈಶಿಷ್ಟ್ಯಗಳ ಬಳಕೆಯಲ್ಲಿಲ್ಲದ ಘೋಷಣೆಗಳು | [ಮಾರ್ಗದರ್ಶಿ](./01-CoreConcepts/mcp-2026-07-28.md) | ಆರಂಭಿಕ ಹಂತ | 20–40 ನಿಮಿಷ |
+| 02 | MCP ಯಲ್ಲಿ ಭದ್ರತೆ | ಭದ್ರತಾ ಬೆದರಿಕೆಗಳು ಮತ್ತು ಉತ್ತಮ ಅಭ್ಯಾಸಗಳು; ಎಂಟರ್‌ಪ್ರೈಸ್ ಪರಿಶೀಲನಾ ಪಟ್ಟಿಗಳು ಐಚ್ಛಿಕ | [ಇನ್ನಷ್ಟು ಓದಿ](./02-Security/README.md) | ಆರಂಭಿಕ ಹಂತ | 20–40 ನಿಮಿಷ |
+| 2.1 | CIMD ಮತ್ತು DCR ದೃಢೀಕರಣ | ರಕ್ಷಿತ MCP ಸರ್ವರ್ ಬಳಸಿ ಆದ್ಯತೆಯ CIMD ನೋಂದಣಿಯನ್ನು ಬಳಕೆಯಲ್ಲಿಲ್ಲದ DCR ಪರ್ಯಾಯದೊಂದಿಗೆ ಹೋಲಿಸಿ | [ಮಾದರಿ](./02-Security/samples/cimd-dcr-auth/README.md) | ಮುಂದುವರಿದ ಹಂತ | 60–120 ನಿಮಿಷ |
+| 03 | MCP ಪರಿಚಯಾತ್ಮಕ ಮಾರ್ಗದರ್ಶಿ | ಪರಿಸರದ ಸೆಟಪ್, ಮೂಲಭೂತ ಸರ್ವರ್‌ಗಳು/ಕ್ಲೈಂಟ್‌ಗಳು, ಏಕೀಕರಣ | [ಇನ್ನಷ್ಟು ಓದಿ](./03-GettingStarted/README.md) | ಆರಂಭಿಕ ಹಂತ | ನ್ಯಾವಿಗೇಶನ್ |
+| 3.1 | ಮೊದಲ ಸರ್ವರ್ | ನಿಮ್ಮ ಮೊದಲ MCP ಸರ್ವರ್ ರಚಿಸಿ | [ಮಾರ್ಗದರ್ಶಿ](./03-GettingStarted/01-first-server/README.md) | ಆರಂಭಿಕ ಹಂತ | 45–90 ನಿಮಿಷ |
+| 3.2 | ಮೊದಲ ಕ್ಲೈಂಟ್ | ಮೂಲಭೂತ MCP ಕ್ಲೈಂಟ್ ಅಭಿವೃದ್ಧಿಪಡಿಸಿ | [ಮಾರ್ಗದರ್ಶಿ](./03-GettingStarted/02-client/README.md) | ಆರಂಭಿಕ ಹಂತ | 45–90 ನಿಮಿಷ |
+| 3.3 | LLM ಹೊಂದಿರುವ ಕ್ಲೈಂಟ್ | ದೊಡ್ಡ ಭಾಷಾ ಮಾದರಿಗಳನ್ನು ಸಂಯೋಜಿಸಿ | [ಮಾರ್ಗದರ್ಶಿ](./03-GettingStarted/03-llm-client/README.md) | ಆರಂಭಿಕ ಹಂತ | 45–90 ನಿಮಿಷ |
+| 3.4 | VS Code ಏಕೀಕರಣ | VS Code ನಲ್ಲಿ MCP ಸರ್ವರ್‌ಗಳನ್ನು ಬಳಸಿ | [ಮಾರ್ಗದರ್ಶಿ](./03-GettingStarted/04-vscode/README.md) | ಆರಂಭಿಕ ಹಂತ | 45–90 ನಿಮಿಷ |
+| 3.5 | stdio ಸರ್ವರ್ | stdio ಟ್ರಾನ್ಸ್‌ಪೋರ್ಟ್ ಬಳಸಿ ಸರ್ವರ್‌ಗಳನ್ನು ರಚಿಸಿ | [ಮಾರ್ಗದರ್ಶಿ](./03-GettingStarted/05-stdio-server/README.md) | ಆರಂಭಿಕ ಹಂತ | 45–90 ನಿಮಿಷ |
+| 3.6 | HTTP ಸ್ಟ್ರೀಮಿಂಗ್ | MCP ನಲ್ಲಿ HTTP ಸ್ಟ್ರೀಮಿಂಗ್ ಅನ್ನು ಅಳವಡಿಸಿ | [ಮಾರ್ಗದರ್ಶಿ](./03-GettingStarted/06-http-streaming/README.md) | ಆರಂಭಿಕ ಹಂತ | 45–90 ನಿಮಿಷ |
+| 3.7 | Microsoft Foundry Toolkit | MCP ಜೊತೆಗೆ Microsoft Foundry Toolkit ಬಳಸಿ | [ಮಾರ್ಗದರ್ಶಿ](./03-GettingStarted/07-aitk/README.md) | ಆರಂಭಿಕ ಹಂತ | 45–90 ನಿಮಿಷ |
+| 3.8 | ಪರೀಕ್ಷೆ | ನಿಮ್ಮ MCP ಸರ್ವರ್ ಅನುಷ್ಠಾನವನ್ನು ಪರೀಕ್ಷಿಸಿ | [ಮಾರ್ಗದರ್ಶಿ](./03-GettingStarted/08-testing/README.md) | ಮಧ್ಯಂತರ ಹಂತ | 45–90 ನಿಮಿಷ |
+| 3.9 | ನಿಯೋಜನೆ | MCP ಸರ್ವರ್‌ಗಳನ್ನು ಉತ್ಪಾದನಾ ಪರಿಸರಕ್ಕೆ ನಿಯೋಜಿಸಿ | [ಮಾರ್ಗದರ್ಶಿ](./03-GettingStarted/09-deployment/README.md) | ಮಧ್ಯಂತರ ಹಂತ | 60–120 ನಿಮಿಷ |
+| 3.10 | ಮುಂದುವರಿದ ಸರ್ವರ್ ಬಳಕೆ | ಮುಂದುವರಿದ ವೈಶಿಷ್ಟ್ಯಗಳನ್ನು ಬಳಸಲು ಮತ್ತು ಆರ್ಕಿಟೆಕ್ಚರ್ ಸುಧಾರಿಸಲು ಮುಂದುವರಿದ ಸರ್ವರ್‌ಗಳನ್ನು ಬಳಸಿ | [ಮಾರ್ಗದರ್ಶಿ](./03-GettingStarted/10-advanced/README.md) | ಮುಂದುವರಿದ ಹಂತ | 60–120 ನಿಮಿಷ |
+| 3.11 | ಸರಳ ದೃಢೀಕರಣ | ಆರಂಭದಿಂದ ದೃಢೀಕರಣ ಮತ್ತು RBAC ಅನ್ನು ಪರಿಚಯಿಸುವ ಅಧ್ಯಾಯ | [ಮಾರ್ಗದರ್ಶಿ](./03-GettingStarted/11-simple-auth/README.md) | ಮಧ್ಯಂತರ ಹಂತ | 60–120 ನಿಮಿಷ |
+| 3.12 | MCP ಹೋಸ್ಟ್‌ಗಳು | Claude Desktop, Cursor, Cline ಮತ್ತು ಇತರ MCP ಹೋಸ್ಟ್‌ಗಳನ್ನು ಕಾನ್ಫಿಗರ್ ಮಾಡಿ | [ಮಾರ್ಗದರ್ಶಿ](./03-GettingStarted/12-mcp-hosts/README.md) | ಆರಂಭಿಕ ಹಂತ | 45–90 ನಿಮಿಷ |
+| 3.13 | MCP Inspector | Inspector ಉಪಕರಣದೊಂದಿಗೆ MCP ಸರ್ವರ್‌ಗಳನ್ನು ಡೀಬಗ್ ಮಾಡಿ ಪರೀಕ್ಷಿಸಿ | [ಮಾರ್ಗದರ್ಶಿ](./03-GettingStarted/13-mcp-inspector/README.md) | ಆರಂಭಿಕ ಹಂತ | 30–45 ನಿಮಿಷ |
+| 3.14 | ಬಳಕೆದಾರರನ್ನು ಅಥವಾ ಮಾದರಿಯನ್ನು ಕೇಳಿ (ಸ್ಥಳಾಂತರಿಸಲಾಗಿದೆ) | ಹಳೆಯ ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳಿಗಾಗಿ ಉಳಿಸಲಾಗಿದೆ: 3.18ರಲ್ಲಿ ಬಳಕೆದಾರರನ್ನು ಕೇಳಿ, 5.6 ಅಥವಾ 3.3ರಲ್ಲಿ ಮಾದರಿಯನ್ನು ಕೇಳಿ | [ಮುಂದೆ ಎಲ್ಲಿಗೆ ಹೋಗಬೇಕು](./03-GettingStarted/14-sampling/README.md) | ಉಲ್ಲೇಖ | 5 ನಿಮಿಷ |
+| 3.15 | MCP Apps | MCP Apps ನಿರ್ಮಿಸಿ | [ಮಾರ್ಗದರ್ಶಿ](./03-GettingStarted/15-mcp-apps/README.md) | ಮುಂದುವರಿದ ಹಂತ | 60–120 ನಿಮಿಷ |
+| 3.16 | Foundry Toolbox ಎಂದರೇನು? | **ಐಚ್ಛಿಕ – ಕ್ಲೌಡ್ ಅಗತ್ಯ.** MCP Inspector ಮತ್ತು Python ಬಳಸಿ Microsoft Foundry toolbox ನಲ್ಲಿರುವ ಉಪಕರಣಗಳನ್ನು ಪಟ್ಟಿ ಮಾಡಿ; Azure ಅಗತ್ಯವಿದೆ (ಪಾವತಿಸಿದ ಸಂಪನ್ಮೂಲಗಳು) | [ಮಾರ್ಗದರ್ಶಿ](./03-GettingStarted/16-foundry-toolbox/README.md) | ಮಧ್ಯಂತರ ಹಂತ | 30–45 ನಿಮಿಷ |
+| 3.17 | ಸ್ಥಿತಿರಹಿತ ವಿನಂತಿಗಳು ಮತ್ತು ಸ್ಪಷ್ಟ ಹ್ಯಾಂಡಲ್‌ಗಳು | ಅನ್ವೇಷಣೆ, ಮೆಟಾಡೇಟಾ, ಕರೆದಾರನಿಗೆ ಸಂಬಂಧಿಸಿದ ಬಾಸ್ಕೆಟ್‌ಗಳು ಮತ್ತು ರೌಂಡ್-ರಾಬಿನ್ ರೂಟಿಂಗ್‌ನ ಹಿಂದಿನ ಎರಡು ಪ್ರತಿಗಳು; Python, TypeScript, C#, ಜೊತೆಗೆ ಕೋರ್ ವಿನಿಮಯದ Java ಮತ್ತು Rust ಪೋರ್ಟ್‌ಗಳು | [ಮಾರ್ಗದರ್ಶಿ](./03-GettingStarted/17-stateless-core/README.md) | ಮಧ್ಯಂತರ | 45–60 ನಿಮಿಷಗಳು |
+| 3.18 | ಬಹು ಸುತ್ತಿನ ಬಳಕೆದಾರ ಇನ್‌ಪುಟ್ | Elicitation, ಸ್ಪಷ್ಟ ಸಮ್ಮತಿ, ಸಂರಕ್ಷಿತ ಮುಂದುವರಿಕೆ ಸ್ಥಿತಿ ಮತ್ತು ಸುರಕ್ಷಿತ ಮರುಪ್ರಯತ್ನಗಳು; URL ಮೋಡ್ ರುಜುವಾತುಗಳನ್ನು ಬಹಿರಂಗಪಡಿಸದೆ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಕೇಳುತ್ತದೆ; Python, TypeScript, C#, ಜೊತೆಗೆ Java URL-ಮೋಡ್ ಸಮಾನತೆಯ ಕ್ಲೈಂಟ್ | [ಮಾರ್ಗದರ್ಶಿ](./03-GettingStarted/18-multi-round-trip/README.md) | ಮಧ್ಯಂತರ | 45–60 ನಿಮಿಷಗಳು |
+| 3.19 | ಚಂದಾದಾರಿಕೆಗಳು ಮತ್ತು ಬದಲಾವಣೆ ಘಟನೆಗಳು | ಬದಲಾವಣೆಗಳನ್ನು ಆಲಿಸಿ, ದೃಢೀಕರಿಸಿ, ಫಿಲ್ಟರ್ ಮಾಡಿ, ಸಂಪರ್ಕ ಕಡಿತಗೊಂಡ ಸ್ಟ್ರೀಮ್ ನಂತರ ಮತ್ತೆ ಆಲಿಸಿ ಮತ್ತು ಕಾರ್ಯಾಚರಣೆ ಕೀಲಿಯಿಂದ ಮರುಪ್ರಯತ್ನಗಳನ್ನು ನಕಲು ತಡೆಯಿರಿ; Python | [ಮಾರ್ಗದರ್ಶಿ](./03-GettingStarted/19-subscriptions/README.md) | ಮಧ್ಯಂತರ | 30–45 ನಿಮಿಷಗಳು |
+| 3.20 | ನವೆಂಬರ್‌ನ ಪೀರ್ ಅನ್ನು ಸ್ಥಳಾಂತರಿಸಿ | ಹಳೆಯ ಮತ್ತು ಹೊಸ ಪೀರ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಿ, ಅನುಮತಿಸಿದಾಗ ಮಾತ್ರ ಪರ್ಯಾಯಕ್ಕೆ ಹೋಗಿ ಮತ್ತು ದೃಢೀಕರಣ ದೋಷದ ಸಂದರ್ಭದಲ್ಲಿ ಎಂದಿಗೂ ಪರ್ಯಾಯಕ್ಕೆ ಹೋಗಬೇಡಿ; ವೈರ್ ಟ್ರೇಸ್ ಮೂಲಕ ಯಾವ ಪರಿಷ್ಕರಣೆ ಚಾಲನೆಯಾಯಿತು ಎಂದು ಸಾಬೀತುಪಡಿಸಿ; Python ಪ್ರಯೋಗಾಲಯ, Python, TypeScript, C ಗಾಗಿ ವಲಸೆ ಕಾರ್ಡ್‌ಗಳೊಂದಿಗೆ#, Java ಮತ್ತು Rust | [ಮಾರ್ಗದರ್ಶಿ](./03-GettingStarted/20-migrate-legacy-peer/README.md) | ಮುಂದುವರಿದ | 60–75 ನಿಮಿಷಗಳು |
+| 04 | ಪ್ರಾಯೋಗಿಕ ಅನುಷ್ಠಾನ | SDKಗಳು, ಡೀಬಗ್ ಮಾಡುವುದು, ಪರೀಕ್ಷೆ ಮತ್ತು ಮರುಬಳಕೆಯ ಪ್ರಾಂಪ್ಟ್ ಟೆಂಪ್ಲೇಟ್‌ಗಳು | [ಇನ್ನಷ್ಟು ಓದಿ](./04-PracticalImplementation/README.md) | ಮಧ್ಯಂತರ | 60–120 ನಿಮಿಷಗಳು |
+| 4.1 | ಪುಟಸಂಖ್ಯೆಗೊಳಿಸುವಿಕೆ | ಕರ್ಸರ್ ಆಧಾರಿತ ಪುಟಸಂಖ್ಯೆಗೊಳಿಸುವಿಕೆಯಿಂದ ದೊಡ್ಡ ಫಲಿತಾಂಶ ಸಮೂಹಗಳನ್ನು ನಿರ್ವಹಿಸಿ | [ಮಾರ್ಗದರ್ಶಿ](./04-PracticalImplementation/pagination/README.md) | ಮಧ್ಯಂತರ | 45–90 ನಿಮಿಷಗಳು |
+| 4.2 | ಕ್ಯಾಶಿಂಗ್ | ಬಾಡಿಗೆದಾರರ ಡೇಟಾವನ್ನು ಹಂಚಿಕೊಳ್ಳದೆ ಕ್ಯಾಟಲಾಗ್ ಅನ್ನು ಕ್ಯಾಶ್ ಮಾಡಿ: `ttlMs`, `cacheScope`, ಪ್ರತಿ ದೃಢೀಕರಣ ಸಂದರ್ಭಕ್ಕೂ ಖಾಸಗಿ ಕ್ಯಾಶ್‌ಗಳು ಮತ್ತು ಬದಲಾವಣೆಯಾದಾಗ ಅಮಾನ್ಯಗೊಳಿಸುವಿಕೆ | [ಮಾರ್ಗದರ್ಶಿ](./04-PracticalImplementation/caching/README.md) | ಮಧ್ಯಂತರ | 30–45 ನಿಮಿಷಗಳು |
+| 05 | MCPಯ ಮುಂದುವರಿದ ವಿಷಯಗಳು | ಬಹುಮಾದರಿ AI, ಸ್ಕೇಲಿಂಗ್ ಮತ್ತು ಉದ್ಯಮ ಬಳಕೆ | [ಇನ್ನಷ್ಟು ಓದಿ](./05-AdvancedTopics/README.md) | ಮುಂದುವರಿದ | ನ್ಯಾವಿಗೇಶನ್ |
+| 5.1 | Azure ಏಕೀಕರಣ | Azure ಜೊತೆ MCP ಏಕೀಕರಣ | [ಮಾರ್ಗದರ್ಶಿ](./05-AdvancedTopics/mcp-integration/README.md) | ಮುಂದುವರಿದ | 60–120 ನಿಮಿಷಗಳು |
+| 5.2 | ಬಹುಮಾಧ್ಯಮತೆ | ಬಹು ಮಾಧ್ಯಮಗಳೊಂದಿಗೆ ಕೆಲಸ ಮಾಡುವುದು | [ಮಾರ್ಗದರ್ಶಿ](./05-AdvancedTopics/mcp-multi-modality/README.md) | ಮುಂದುವರಿದ | 60–120 ನಿಮಿಷಗಳು |
+| 5.3 | OAuth2 ಡೆಮೊ | OAuth2 ದೃಢೀಕರಣವನ್ನು ಅನುಷ್ಠಾನಗೊಳಿಸಿ | [ಮಾರ್ಗದರ್ಶಿ](./05-AdvancedTopics/mcp-oauth2-demo/README.md) | ಮಧ್ಯಂತರ | 60–120 ನಿಮಿಷಗಳು |
+| 5.4 | ಸ್ಪಷ್ಟ ಸಂದರ್ಭ | ಆರ್ಗ್ಯುಮೆಂಟ್‌ಗಳು, ಸಂಪನ್ಮೂಲ URIಗಳು ಮತ್ತು ಸರ್ವರ್ ರಚಿಸಿದ ಹ್ಯಾಂಡಲ್‌ಗಳನ್ನು ಬಳಸಿ; ಪರಂಪರೆಯ Roots ಅನ್ನು MCPಯಲ್ಲಿ ಅಸಮ್ಮತಿಸಲಾಗಿದೆ `2026-07-28` | [ಮಾರ್ಗದರ್ಶಿ](./05-AdvancedTopics/mcp-root-contexts/README.md) | ಮುಂದುವರಿದ | 60–120 ನಿಮಿಷಗಳು |
+| 5.5 | ರೂಟಿಂಗ್ | MCP ರೂಟಿಂಗ್ ತಂತ್ರಗಳು | [ಮಾರ್ಗದರ್ಶಿ](./05-AdvancedTopics/mcp-routing/README.md) | ಮುಂದುವರಿದ | 60–120 ನಿಮಿಷಗಳು |
+| 5.6 | ಮಾದರಿಯನ್ನು ನೇರವಾಗಿ ಕರೆ ಮಾಡಿ | ವೆಚ್ಚ ಮಿತಿಗಳು ಮತ್ತು ಪ್ರತ್ಯೇಕ ಸಮ್ಮತಿಯೊಂದಿಗೆ, ಮಾದರಿ ಒದಗಿಸುವವರಿಂದ ನೇರವಾಗಿ ರಚಿಸಿ; ಪರಂಪರೆಯ Sampling ಅನ್ನು MCPಯಲ್ಲಿ ಅಸಮ್ಮತಿಸಲಾಗಿದೆ `2026-07-28` | [ಮಾರ್ಗದರ್ಶಿ](./05-AdvancedTopics/mcp-sampling/README.md) | ಮುಂದುವರಿದ | 60–120 ನಿಮಿಷಗಳು |
+| 5.7 | ಸ್ಕೇಲಿಂಗ್ | MCP ಅನುಷ್ಠಾನಗಳನ್ನು ಸ್ಕೇಲ್ ಮಾಡಿ | [ಮಾರ್ಗದರ್ಶಿ](./05-AdvancedTopics/mcp-scaling/README.md) | ಮುಂದುವರಿದ | 60–120 ನಿಮಿಷಗಳು |
+| 5.8 | ಭದ್ರತೆ | ಮುಂದುವರಿದ ಭದ್ರತಾ ಪರಿಗಣನೆಗಳು | [ಮಾರ್ಗದರ್ಶಿ](./05-AdvancedTopics/mcp-security/README.md) | ಮುಂದುವರಿದ | 60–120 ನಿಮಿಷಗಳು |
+| 5.9 | ವೆಬ್ ಹುಡುಕಾಟ | ವೆಬ್ ಹುಡುಕಾಟ ಸಾಮರ್ಥ್ಯಗಳನ್ನು ಅನುಷ್ಠಾನಗೊಳಿಸಿ | [ಮಾರ್ಗದರ್ಶಿ](./05-AdvancedTopics/web-search-mcp/README.md) | ಮುಂದುವರಿದ | 60–120 ನಿಮಿಷಗಳು |
+| 5.10 | ನೈಜ-ಸಮಯ ಸ್ಟ್ರೀಮಿಂಗ್ | ನೈಜ-ಸಮಯ ಸ್ಟ್ರೀಮಿಂಗ್ ಕಾರ್ಯಕ್ಷಮತೆಯನ್ನು ನಿರ್ಮಿಸಿ | [ಮಾರ್ಗದರ್ಶಿ](./05-AdvancedTopics/mcp-realtimestreaming/README.md) | ಮುಂದುವರಿದ | 60–120 ನಿಮಿಷಗಳು |
+| 5.11 | ನೈಜ-ಸಮಯ ಹುಡುಕಾಟ | ನೈಜ-ಸಮಯ ಹುಡುಕಾಟವನ್ನು ಅನುಷ್ಠಾನಗೊಳಿಸಿ | [ಮಾರ್ಗದರ್ಶಿ](./05-AdvancedTopics/mcp-realtimesearch/README.md) | ಮುಂದುವರಿದ | 60–120 ನಿಮಿಷಗಳು |
+| 5.12 | Entra ID ದೃಢೀಕರಣ | Microsoft Entra ID ಮೂಲಕ ದೃಢೀಕರಣ | [ಮಾರ್ಗದರ್ಶಿ](./05-AdvancedTopics/mcp-security-entra/README.md) | ಮಧ್ಯಂತರ | 60–120 ನಿಮಿಷಗಳು |
+| 5.13 | Foundry ಏಕೀಕರಣ | Microsoft Foundry ಜೊತೆ ಏಕೀಕರಿಸಿ | [ಮಾರ್ಗದರ್ಶಿ](./05-AdvancedTopics/mcp-foundry-agent-integration/README.md) | ಮುಂದುವರಿದ | 60–120 ನಿಮಿಷಗಳು |
+| 5.14 | ಸಂದರ್ಭ ಎಂಜಿನಿಯರಿಂಗ್ | ಪರಿಣಾಮಕಾರಿ ಸಂದರ್ಭ ಎಂಜಿನಿಯರಿಂಗ್ ತಂತ್ರಗಳು | [ಮಾರ್ಗದರ್ಶಿ](./05-AdvancedTopics/mcp-contextengineering/README.md) | ಮುಂದುವರಿದ | 60–120 ನಿಮಿಷಗಳು |
+| 5.15 | MCP ಕಸ್ಟಮ್ ಸಾರಿಗೆ | ಕಸ್ಟಮ್ ಸಾರಿಗೆ ಅನುಷ್ಠಾನಗಳು | [ಮಾರ್ಗದರ್ಶಿ](./05-AdvancedTopics/mcp-transport/README.md) | ಮುಂದುವರಿದ | 60–120 ನಿಮಿಷಗಳು |
+| 5.16 | ಪ್ರೋಟೋಕಾಲ್ ವೈಶಿಷ್ಟ್ಯಗಳು | ಪ್ರಗತಿ ಅಧಿಸೂಚನೆಗಳು, ರದ್ದತಿ, ಸಂಪನ್ಮೂಲ ಟೆಂಪ್ಲೇಟ್‌ಗಳು | [ಮಾರ್ಗದರ್ಶಿ](./05-AdvancedTopics/mcp-protocol-features/README.md) | ಮುಂದುವರಿದ | 60–120 ನಿಮಿಷಗಳು |
+| 5.17 | ವಿರೋಧಾತ್ಮಕ ಬಹು-ಏಜೆಂಟ್ ತರ್ಕವಿಚಾರ | ಹಂಚಿಕೆಯ MCP ಪರಿಕರಗಳನ್ನು ಬಳಸಿ ಎರಡು ಏಜೆಂಟ್‌ಗಳು ವಿರುದ್ಧ ನಿಲುವುಗಳನ್ನು ಸಮರ್ಥಿಸುತ್ತವೆ; ನ್ಯಾಯಾಧೀಶ ಏಜೆಂಟ್ ಮೌಲ್ಯಮಾಪನ ಮಾಡುತ್ತದೆ | [ಮಾರ್ಗದರ್ಶಿ](./05-AdvancedTopics/mcp-adversarial-agents/README.md) | ಮುಂದುವರಿದ | 60–120 ನಿಮಿಷಗಳು |
+| 5.18 | Foundry Toolbox ಹೊಂದಿದ ಹೋಸ್ಟ್ ಮಾಡಿದ ಏಜೆಂಟ್ | **ಐಚ್ಛಿಕ – ಕ್ಲೌಡ್ ಅಗತ್ಯವಿದೆ.** ಕರೆದಾರರ ಕಡೆಯ ಅನುಮೋದನೆ ಪರಿಶೀಲನೆ, ಆವೃತ್ತಿ ಪಿನ್ ಮಾಡುವುದು ಮತ್ತು ಪರಿಕರ ಹುಡುಕಾಟ ಹೊಂದಿರುವ Foundry toolbox ಬಳಸುವ Python ಅಥವಾ .NET ಹೋಸ್ಟ್ ಮಾಡಿದ ಏಜೆಂಟ್; Azure ಅಗತ್ಯವಿದೆ (ಪಾವತಿಸಬೇಕಾದ ಸಂಪನ್ಮೂಲಗಳು) | [ಮಾರ್ಗದರ್ಶಿ](./05-AdvancedTopics/mcp-foundry-toolbox/README.md) | ಮುಂದುವರಿದ | 60–90 ನಿಮಿಷಗಳು |
+| 5.19 | ಬೀಟಾ ವಿಸ್ತರಣೆಗಳು | **ಐಚ್ಛಿಕ ವಿಷಯ.** ಜೀವನಚಕ್ರದ ಹಂತದ ಪ್ರಕಾರ Skills, Server Cards ಮತ್ತು Events ಅನ್ನು ಹೋಲಿಸಿ; ಸ್ಥಳೀಯ poll-mode Events ಫಿಕ್ಚರ್ ಅನ್ನು ಚಲಾಯಿಸಿ | [ಮಾರ್ಗದರ್ಶಿ](./05-AdvancedTopics/mcp-beta-extensions/README.md) | ಮುಂದುವರಿದ | 45–60 ನಿಮಿಷಗಳು |
+| 5.20 | Tasks ವಿಸ್ತರಣೆ | ಭರವಸೆಯಲ್ಲ, ಕಾರ್ಯವನ್ನು ಹಿಂತಿರುಗಿಸಿ: ಆಯ್ಕೆಯನ್ನು ನೀಡಿ, ಪೋಲ್ ಮಾಡಿ, ಇನ್‌ಪುಟ್ ಒದಗಿಸಿ, ರದ್ದುಗೊಳಿಸಿ ಮತ್ತು ಮರುಪ್ರಾರಂಭದ ನಂತರ ಮುಂದುವರಿಸಿ (ಬೀಟಾ ವಿಸ್ತರಣೆ); Python, C# | [ಮಾರ್ಗದರ್ಶಿ](./05-AdvancedTopics/mcp-tasks/README.md) | ಮುಂದುವರಿದ | 60–75 ನಿಮಿಷಗಳು |
+| 5.21 | ಗೇಟ್‌ವೇ ನೀತಿ | ಗೇಟ್‌ವೇ ನಿಜವಾಗಿ ಫಾರ್ವರ್ಡ್ ಮಾಡುವ ವಿನಂತಿಗೆ ಅಧಿಕಾರ ನೀಡಿ: ರೂಟಿಂಗ್ ಮತ್ತು `Mcp-Param-*` ಹೆಡರ್‌ಗಳನ್ನು ಬಾಡಿಯೊಂದಿಗೆ ಪರಿಶೀಲಿಸಿ, ಟೋಕನ್‌ನಿಂದ ಅಧಿಕಾರ ನೀಡಿ, ಅಗತ್ಯವಿದ್ದರೆ ಹೆಚ್ಚಿನ ಸ್ಕೋಪ್‌ಗಳನ್ನು ಕೇಳಿ, W3C ಟ್ರೇಸ್ ಸಂದರ್ಭವನ್ನು ಮುಂದಕ್ಕೆ ಕಳುಹಿಸಿ ಮತ್ತು ಕಳೆದುಹೋದ ಬರಹಗಳನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ಮರುಪ್ರಯತ್ನಿಸಿ; Python, TypeScript; ಐಚ್ಛಿಕ APIM ನೀತಿ | [ಮಾರ್ಗದರ್ಶಿ](./05-AdvancedTopics/mcp-gateway-policy/README.md) | ಮುಂದುವರಿದ | 75–90 ನಿಮಿಷಗಳು |
+| 5.22 | ಉದ್ಯಮ ದೃಢೀಕರಣ (ಐಚ್ಛಿಕ ವಿಷಯ) | ಈ ಟೋಕನ್ ಅನ್ನು ಯಾರು ನೀಡಿದರು, ಮತ್ತು ಯಾರಿಗಾಗಿ? ಬಳಕೆದಾರ ಪ್ರತಿನಿಧಿಕರಣ, ಕ್ಲೈಂಟ್ ರುಜುವಾತುಗಳನ್ನು ಹೋಲಿಸಿ (M2M) ಮತ್ತು Enterprise-Managed Authorization ID-JAG ವಿನಿಮಯವನ್ನು ಇಶ್ಯೂಯರ್ ಮತ್ತು ಆಡಿಯನ್ಸ್ ಆಧಾರದಲ್ಲಿ ಹೋಲಿಸಿ; ಸ್ಥಳೀಯ ಇಶ್ಯೂಯರ್‌ಗಳನ್ನು ಮಾತ್ರ ಬಳಸಿ; Python, TypeScript | [ಮಾರ್ಗದರ್ಶಿ](./05-AdvancedTopics/mcp-enterprise-auth/README.md) | ಮುಂದುವರಿದ | 60–90 ನಿಮಿಷಗಳು |
+| 06 | ಸಮುದಾಯದ ಕೊಡುಗೆಗಳು | MCP ಪರಿಸರ ವ್ಯವಸ್ಥೆಗೆ ಹೇಗೆ ಕೊಡುಗೆ ನೀಡುವುದು | [ಮಾರ್ಗದರ್ಶಿ](./06-CommunityContributions/README.md) | ಮಧ್ಯಂತರ | 20–40 ನಿಮಿಷಗಳು |
+| 6.1 | ಅನ್ವೇಷಣೆ ಎಂದರೆ ನಂಬಿಕೆ ಎಂದಲ್ಲ | ರೆಜಿಸ್ಟ್ರಿ ಪಟ್ಟಿಯನ್ನು ಪರಿಶೀಲಿಸಿ, ಪರಿಕರ ವ್ಯಾಖ್ಯಾನಗಳನ್ನು ಪಿನ್ ಮಾಡಿ ಮತ್ತು ಅನ್ವೇಷಣೆಯನ್ನು ಅನುಮತಿಯಿಂದ ಪ್ರತ್ಯೇಕವಾಗಿರಿಸಿ | [ಮಾರ್ಗದರ್ಶಿ](./06-CommunityContributions/discover-vs-trust/README.md) | ಮಧ್ಯಂತರ | 45–60 ನಿಮಿಷಗಳು |
+| 07 | ಆರಂಭಿಕ ಅಳವಡಿಕೆಯಿಂದ ಒಳನೋಟಗಳು | ನೈಜ ಜಗತ್ತಿನ ಅನುಷ್ಠಾನ ಕಥೆಗಳು | [ಮಾರ್ಗದರ್ಶಿ](./07-LessonsfromEarlyAdoption/README.md) | ಮಧ್ಯಂತರ | 20–40 ನಿಮಿಷಗಳು |
+| 7.1 | Microsoft MCP ಸರ್ವರ್‌ಗಳು | Microsoft MCP ಸರ್ವರ್ ಉದಾಹರಣೆಗಳನ್ನು ಅನ್ವೇಷಿಸಿ | [ಮಾರ್ಗದರ್ಶಿ](./07-LessonsfromEarlyAdoption/microsoft-mcp-servers.md) | ಮಧ್ಯಂತರ | 20–40 ನಿಮಿಷಗಳು |
+| 08 | MCPಯ ಉತ್ತಮ ಅಭ್ಯಾಸಗಳು | ಕಾರ್ಯಕ್ಷಮತೆ, ದೋಷ ಸಹಿಷ್ಣುತೆ, ಸ್ಥೈರ್ಯ | [ಮಾರ್ಗದರ್ಶಿ](./08-BestPractices/README.md) | ಮಧ್ಯಂತರ | 20–40 ನಿಮಿಷಗಳು |
+| 8.1 | ವಿಶ್ವಾಸಾರ್ಹತೆ ಸೈಡ್‌ಕಾರ್‌ಗಳು | ವಿಶ್ವಾಸಾರ್ಹತೆಯ ಮಾದರಿಗಳನ್ನು ಅನ್ವೇಷಿಸಿ | [ಮಾರ್ಗದರ್ಶಿ](./08-BestPractices/reliability-sidecars/README.md) | ಮಧ್ಯಂತರ | 60–120 ನಿಮಿಷಗಳು |
+| 8.2 | ಪರಿಕರ ವಿನ್ಯಾಸ | ಮಾದರಿ ಆಯ್ಕೆಮಾಡಬಲ್ಲ ಮತ್ತು ಕ್ಲೈಂಟ್ ನಂಬಬಲ್ಲ ಪರಿಕರಗಳನ್ನು ವಿನ್ಯಾಸಗೊಳಿಸಿ: ರಚನಾತ್ಮಕ ಫಲಿತಾಂಶಗಳು, ಸ್ಕೀಮಾ ಮಿತಿಗಳು, ಪಿನ್ ಮಾಡಿದ ವ್ಯಾಖ್ಯಾನಗಳು | [ಮಾರ್ಗದರ್ಶಿ](./08-BestPractices/tool-design/README.md) | ಮಧ್ಯಂತರ | 60–90 ನಿಮಿಷಗಳು |
+| 09 | MCP ಪ್ರಕರಣ ಅಧ್ಯಯನಗಳು | ಪ್ರಾಯೋಗಿಕ ಅನುಷ್ಠಾನದ ಉದಾಹರಣೆಗಳು | [ಮಾರ್ಗದರ್ಶಿ](./09-CaseStudy/README.md) | ಮಧ್ಯಂತರ | 20–40 ನಿಮಿಷಗಳು |
+| 9.1 | ದಸ್ತಾವೇಜೀಕರಣದ MCP ಪ್ರಕರಣ ಅಧ್ಯಯನ | ದಸ್ತಾವೇಜೀಕರಣ ಸರ್ವರ್ ಸನ್ನಿವೇಶವನ್ನು ಅನ್ವೇಷಿಸಿ | [ಮಾರ್ಗದರ್ಶಿ](./09-CaseStudy/docs-mcp/README.md) | ಮಧ್ಯಂತರ | 45–90 ನಿಮಿಷಗಳು |
+| 10 | ಪ್ರಾಯೋಗಿಕ ಕಾರ್ಯಾಗಾರ | Microsoft Foundry Toolkit ಬಳಸಿ MCP ಸರ್ವರ್ ನಿರ್ಮಿಸುವುದು | [ಕಾರ್ಯಾಗಾರ](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md) | ಮಧ್ಯಂತರ | ನ್ಯಾವಿಗೇಶನ್ |
+| 10.1 | ಮಾದರಿಗಳು ಮತ್ತು ಏಜೆಂಟ್‌ಗಳು | ಮಾದರಿಗಳು ಮತ್ತು ಏಜೆಂಟ್‌ಗಳನ್ನು ಅನ್ವೇಷಿಸಿ | [ಪ್ರಯೋಗಾಲಯ 1](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab1/README.md) | ಮಧ್ಯಂತರ | 45–90 ನಿಮಿಷಗಳು |
+| 10.2 | ಬ್ರೌಸರ್ ಏಜೆಂಟ್ | ಬ್ರೌಸರ್ ಏಜೆಂಟ್ ಅನ್ನು ಸಂಪರ್ಕಿಸಿ | [ಪ್ರಯೋಗಾಲಯ 2](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/README.md) | ಮಧ್ಯಂತರ | 45–90 ನಿಮಿಷಗಳು |
+| 10.3 | ಹವಾಮಾನ ಸರ್ವರ್ | ಹವಾಮಾನ ಸರ್ವರ್ ನಿರ್ಮಿಸಿ | [ಪ್ರಯೋಗಾಲಯ 3](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/README.md) | ಮಧ್ಯಂತರ | 45–90 ನಿಮಿಷಗಳು |
+| 10.4 | ಅಭಿವೃದ್ಧಿ ಕಾರ್ಯಪ್ರವಾಹ | Git ಮತ್ತು ಎಡಿಟರ್ ಕಾರ್ಯಪ್ರವಾಹವನ್ನು ಸ್ವಯಂಚಾಲಿತಗೊಳಿಸಿ | [ಪ್ರಯೋಗಾಲಯ 4](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/README.md) | ಮಧ್ಯಂತರ | 45–90 ನಿಮಿಷಗಳು |
+| 11 | MCP ಸರ್ವರ್ ಡೇಟಾಬೇಸ್ ಏಕೀಕರಣ | PostgreSQL ಏಕೀಕರಣಕ್ಕಾಗಿ 13 ಪ್ರಯೋಗಾಲಯಗಳ ಸಮಗ್ರ ಪ್ರಾಯೋಗಿಕ ಕಲಿಕಾ ಹಾದಿ | [ಪ್ರಯೋಗಾಲಯಗಳು](./11-MCPServerHandsOnLabs/README.md) | ಮುಂದುವರಿದ | ನ್ಯಾವಿಗೇಶನ್ |
+| 11.1 | ಪರಿಚಯ | ಡೇಟಾಬೇಸ್ ಏಕೀಕರಣದೊಂದಿಗೆ MCP ಅವಲೋಕನ ಮತ್ತು ಚಿಲ್ಲರೆ ವಿಶ್ಲೇಷಣೆಯ ಬಳಕೆಯ ಸಂದರ್ಭ | [ಪ್ರಯೋಗಾಲಯ 00](./11-MCPServerHandsOnLabs/00-Introduction/README.md) | ಮುಂದುವರಿದ | ಪ್ರತಿ ಪ್ರಯೋಗಾಲಯಕ್ಕೆ 45–90 ನಿಮಿಷಗಳು |
+| 11.2 | ಕೋರ್ ಆರ್ಕಿಟೆಕ್ಚರ್ | MCP ಸರ್ವರ್ ಆರ್ಕಿಟೆಕ್ಚರ್, ಡೇಟಾಬೇಸ್ ಪದರಗಳು ಮತ್ತು ಭದ್ರತಾ ಮಾದರಿಗಳನ್ನು ಅರ್ಥಮಾಡಿಕೊಳ್ಳುವುದು | [ಪ್ರಯೋಗಾಲಯ 01](./11-MCPServerHandsOnLabs/01-Architecture/README.md) | ಮುಂದುವರಿದ | ಪ್ರತಿ ಪ್ರಯೋಗಾಲಯಕ್ಕೆ 45–90 ನಿಮಿಷಗಳು |
+| 11.3 | ಭದ್ರತೆ ಮತ್ತು ಬಹು-ಬಾಡಿಗೆದಾರರು | ಸಾಲು-ಮಟ್ಟದ ಭದ್ರತೆ, ದೃಢೀಕರಣ ಮತ್ತು ಬಹು-ಬಾಡಿಗೆದಾರರ ಡೇಟಾ ಪ್ರವೇಶ | [ಪ್ರಯೋಗಾಲಯ 02](./11-MCPServerHandsOnLabs/02-Security/README.md) | ಮುಂದುವರಿದ | ಪ್ರತಿ ಪ್ರಯೋಗಾಲಯಕ್ಕೆ 45–90 ನಿಮಿಷಗಳು |
+| 11.4 | ಪರಿಸರ ಸೆಟಪ್ | ಅಭಿವೃದ್ಧಿ ಪರಿಸರ, Docker ಮತ್ತು Azure ಸಂಪನ್ಮೂಲಗಳನ್ನು ಹೊಂದಿಸುವುದು | [ಪ್ರಯೋಗಾಲಯ 03](./11-MCPServerHandsOnLabs/03-Setup/README.md) | ಮುಂದುವರಿದ | ಪ್ರತಿ ಪ್ರಯೋಗಾಲಯಕ್ಕೆ 45–90 ನಿಮಿಷಗಳು |
+| 11.5 | ಡೇಟಾಬೇಸ್ ವಿನ್ಯಾಸ | PostgreSQL ಸೆಟಪ್, ಚಿಲ್ಲರೆ ಸ್ಕೀಮಾ ವಿನ್ಯಾಸ ಮತ್ತು ಮಾದರಿ ಡೇಟಾ | [ಪ್ರಯೋಗಾಲಯ 04](./11-MCPServerHandsOnLabs/04-Database/README.md) | ಮುಂದುವರಿದ | ಪ್ರತಿ ಪ್ರಯೋಗಾಲಯಕ್ಕೆ 45–90 ನಿಮಿಷಗಳು |
+| 11.6 | MCP ಸರ್ವರ್ ಅನುಷ್ಠಾನ | ಡೇಟಾಬೇಸ್ ಏಕೀಕರಣದೊಂದಿಗೆ ಸರ್ವರ್ ನಿರ್ಮಿಸುವುದು | [ಪ್ರಯೋಗಾಲಯ 05](./11-MCPServerHandsOnLabs/05-MCP-Server/README.md) | ಮುಂದುವರಿದ | ಪ್ರತಿ ಪ್ರಯೋಗಾಲಯಕ್ಕೆ 45–90 ನಿಮಿಷಗಳು |
+| 11.7 | ಪರಿಕರ ಅಭಿವೃದ್ಧಿ | ಡೇಟಾಬೇಸ್ ಪ್ರಶ್ನಾ ಪರಿಕರಗಳು ಮತ್ತು ಸ್ಕೀಮಾ ಆತ್ಮಾವಲೋಕನ ರಚಿಸುವುದು | [ಪ್ರಯೋಗಾಲಯ 06](./11-MCPServerHandsOnLabs/06-Tools/README.md) | ಮುಂದುವರಿದ | ಪ್ರತಿ ಪ್ರಯೋಗಾಲಯಕ್ಕೆ 45–90 ನಿಮಿಷಗಳು |
+| 11.8 | ಅರ್ಥಾತ್ಮಕ ಹುಡುಕಾಟ | Azure OpenAI ಮತ್ತು pgvector ಬಳಸಿ ವೆಕ್ಟರ್ ಎಂಬೆಡ್ಡಿಂಗ್‌ಗಳನ್ನು ಅನುಷ್ಠಾನಗೊಳಿಸುವುದು | [ಪ್ರಯೋಗಾಲಯ 07](./11-MCPServerHandsOnLabs/07-Semantic-Search/README.md) | ಮುಂದುವರಿದ | ಪ್ರತಿ ಪ್ರಯೋಗಾಲಯಕ್ಕೆ 45–90 ನಿಮಿಷಗಳು |
+| 11.9 | ಪರೀಕ್ಷೆ ಮತ್ತು ಡೀಬಗ್ ಮಾಡುವುದು | ಪರೀಕ್ಷಾ ತಂತ್ರಗಳು, ಡೀಬಗ್ ಪರಿಕರಗಳು ಮತ್ತು ಮೌಲ್ಯೀಕರಣ ವಿಧಾನಗಳು | [ಪ್ರಯೋಗಾಲಯ 08](./11-MCPServerHandsOnLabs/08-Testing/README.md) | ಮುಂದುವರಿದ | ಪ್ರತಿ ಪ್ರಯೋಗಾಲಯಕ್ಕೆ 45–90 ನಿಮಿಷಗಳು |
+| 11.10 | VS Code ಏಕೀಕರಣ | VS Code MCP ಏಕೀಕರಣ ಮತ್ತು AI Chat ಬಳಕೆಯನ್ನು ಕಾನ್ಫಿಗರ್ ಮಾಡುವುದು | [ಪ್ರಯೋಗಾಲಯ 09](./11-MCPServerHandsOnLabs/09-VS-Code/README.md) | ಮುಂದುವರಿದ | ಪ್ರತಿ ಪ್ರಯೋಗಾಲಯಕ್ಕೆ 45–90 ನಿಮಿಷಗಳು |
+| 11.11 | ನಿಯೋಜನಾ ತಂತ್ರಗಳು | Docker ನಿಯೋಜನೆ, Azure Container Apps ಮತ್ತು ಸ್ಕೇಲಿಂಗ್ ಪರಿಗಣನೆಗಳು | [ಪ್ರಯೋಗಾಲಯ 10](./11-MCPServerHandsOnLabs/10-Deployment/README.md) | ಮುಂದುವರಿದ | ಪ್ರತಿ ಪ್ರಯೋಗಾಲಯಕ್ಕೆ 45–90 ನಿಮಿಷಗಳು |
+| 11.11a | ಎರಡು ನೈಜ ಪ್ರತಿಗಳು | **ಐಚ್ಛಿಕ ವಿಷಯ.** ಹಂಚಿಕೆಯ ಸ್ಟೋರ್ ಹೊಂದಿರುವ ಎರಡು ಪ್ರತಿಕೃತಿ ಪ್ರಕ್ರಿಯೆಗಳಲ್ಲಿ ಒಂದೇ ಕರೆಯನ್ನು ಚಲಾಯಿಸಿ, ಒಂದನ್ನು ಮರುಚಾಲನೆ ಮಾಡಿ, ಸುರಕ್ಷಿತವಾಗಿ ಮರುಪ್ರಯತ್ನಿಸಿ ಮತ್ತು ಟ್ರೇಸ್‌ಗಳನ್ನು ಪರಸ್ಪರ ಸಂಬಂಧಿಸಿ; ಐಚ್ಛಿಕ ಬಜೆಟ್-ಮಿತಿಯ Azure ಟೆಂಪ್ಲೇಟ್ | [ಮಾರ್ಗದರ್ಶಿ](./11-MCPServerHandsOnLabs/10-Deployment/two-replicas/README.md) | ಮುಂದುವರಿದ | 45–60 ನಿಮಿಷಗಳು |
+| 11.12 | ಮೇಲ್ವಿಚಾರಣೆ | Application Insights, ಲಾಗಿಂಗ್ ಮತ್ತು ಕಾರ್ಯಕ್ಷಮತೆ ಮೇಲ್ವಿಚಾರಣೆ | [ಪ್ರಯೋಗಾಲಯ 11](./11-MCPServerHandsOnLabs/11-Monitoring/README.md) | ಮುಂದುವರಿದ | ಪ್ರತಿ ಪ್ರಯೋಗಾಲಯಕ್ಕೆ 45–90 ನಿಮಿಷಗಳು |
+| 11.13 | ಉತ್ತಮ ಅಭ್ಯಾಸಗಳು | ಕಾರ್ಯಕ್ಷಮತೆ ಆಪ್ಟಿಮೈಸೇಶನ್, ಭದ್ರತೆ ಬಲಪಡಿಸುವಿಕೆ ಮತ್ತು ಉತ್ಪಾದನಾ ಸಲಹೆಗಳು | [ಪ್ರಯೋಗಾಲಯ 12](./11-MCPServerHandsOnLabs/12-Best-Practices/README.md) | ಮುಂದುವರಿದ | ಪ್ರತಿ ಪ್ರಯೋಗಾಲಯಕ್ಕೆ 45–90 ನಿಮಿಷಗಳು |
+| 12 | ಪರಿಕರಗಳು | MCP ಸರ್ವರ್‌ಗಳನ್ನು ಹೋಸ್ಟ್ ಅಪ್ಲಿಕೇಶನ್‌ಗಳಿಗೆ ಸಂಪರ್ಕಿಸಿ | [ಮಾರ್ಗದರ್ಶಿ](./12-tooling/README.md) | ಮಧ್ಯಂತರ | 20–40 ನಿಮಿಷಗಳು |
+| 12.1 | Copilot ಅಪ್ಲಿಕೇಶನ್ | Copilot ಅಪ್ಲಿಕೇಶನ್‌ನಲ್ಲಿ MCP ಸರ್ವರ್‌ಗಳನ್ನು ಬಳಸಿ | [ಮಾರ್ಗದರ್ಶಿ](./12-tooling/01-copilot-app/README.md) | ಮಧ್ಯಂತರ | 45–90 ನಿಮಿಷಗಳು |
+
+## ಮಾದರಿ ಕೋಡ್ ಯೋಜನೆಗಳು
+
+ಪ್ರಾರಂಭಿಸಲು ಕ್ಯಾಲ್ಕುಲೇಟರ್ ಮಾದರಿಯನ್ನು ಆಯ್ಕೆಮಾಡಿ, ನಂತರ ಪ್ರಾಯೋಗಿಕ ಅನುಷ್ಠಾನಗಳನ್ನು ಅನ್ವೇಷಿಸಿ.
+
+### ಮೂಲಭೂತ MCP ಕ್ಯಾಲ್ಕುಲೇಟರ್ ಮಾದರಿಗಳು
+
+| ಭಾಷೆ | ವಿವರಣೆ | ಲಿಂಕ್ |
+|----------|-------------|------|
+| C# | MCP ಸರ್ವರ್ ಉದಾಹರಣೆ | [ಕೋಡ್ ವೀಕ್ಷಿಸಿ](./03-GettingStarted/samples/csharp/README.md) |
+| Java | MCP ಕ್ಯಾಲ್ಕುಲೇಟರ್ | [ಕೋಡ್ ವೀಕ್ಷಿಸಿ](./03-GettingStarted/samples/java/calculator/README.md) |
+| JavaScript | MCP ಡೆಮೊ | [ಕೋಡ್ ವೀಕ್ಷಿಸಿ](./03-GettingStarted/samples/javascript/README.md) |
+| Python | MCP ಸರ್ವರ್ | [ಕೋಡ್ ವೀಕ್ಷಿಸಿ](./03-GettingStarted/samples/python/README.md) |
+| TypeScript | MCP ಉದಾಹರಣೆ | [ಕೋಡ್ ವೀಕ್ಷಿಸಿ](./03-GettingStarted/samples/typescript/README.md) |
+| Rust | MCP ಉದಾಹರಣೆ | [ಕೋಡ್ ವೀಕ್ಷಿಸಿ](./03-GettingStarted/samples/rust/README.md) |
+
+### ಸುಧಾರಿತ MCP ಅನುಷ್ಠಾನಗಳು
+
+| ಭಾಷೆ | ವಿವರಣೆ | ಲಿಂಕ್ |
+|----------|-------------|------|
+| C# | ಸುಧಾರಿತ ಮಾದರಿ | [ಕೋಡ್ ವೀಕ್ಷಿಸಿ](./04-PracticalImplementation/samples/csharp/README.md) |
+| Java with Spring | ಕಂಟೇನರ್ ಆ್ಯಪ್ ಉದಾಹರಣೆ | [ಕೋಡ್ ವೀಕ್ಷಿಸಿ](./04-PracticalImplementation/samples/java/containerapp/README.md) |
+| JavaScript | ಸುಧಾರಿತ ಮಾದರಿ | [ಕೋಡ್ ವೀಕ್ಷಿಸಿ](./04-PracticalImplementation/samples/javascript/README.md) |
+| Python | ಸಂಕೀರ್ಣ ಅನುಷ್ಠಾನ | [ಕೋಡ್ ವೀಕ್ಷಿಸಿ](./04-PracticalImplementation/samples/python/README.md) |
+| TypeScript | ಕಂಟೇನರ್ ಮಾದರಿ | [ಕೋಡ್ ವೀಕ್ಷಿಸಿ](./04-PracticalImplementation/samples/typescript/README.md) |
+
+## ಅಗತ್ಯ ಹಿನ್ನೆಲೆ
+
+MCP ಒಂದು ಪ್ರೋಟೋಕಾಲ್: ಮಾಹಿತಿಯನ್ನು ವಿನಿಮಯ ಮಾಡಿಕೊಳ್ಳಲು ಇರುವ ಸಾಮಾನ್ಯ ನಿಯಮಗಳ ಸಮೂಹ. MCP **ಹೋಸ್ಟ್** ಎಂಬುದು ಮಾದರಿಯೊಂದಿಗಿನ ಸಂವಹನಗಳನ್ನು ನಿರ್ವಹಿಸುವ ಮತ್ತು ಪ್ರತಿ MCP ಗಾಗಿ MCP **ಕ್ಲೈಂಟ್** ಅನ್ನು ರಚಿಸುವ ಅಪ್ಲಿಕೇಶನ್ ಆಗಿದೆ; ಅದು ಸಂಪರ್ಕಿಸುವ ಪ್ರತಿಯೊಂದು MCP **ಸರ್ವರ್** ಜೊತೆ ಇದು ಸಂಪರ್ಕ ಸಾಧಿಸುತ್ತದೆ. ಪ್ರತಿಯೊಂದು ಕ್ಲೈಂಟ್ ನಿಖರವಾಗಿ ಒಂದು ಸರ್ವರ್‌ನೊಂದಿಗೆ ಸಂವಹನ ನಡೆಸುತ್ತದೆ. ಸರ್ವರ್‌ಗಳು ಉಪಕರಣಗಳು, ಸಂಪನ್ಮೂಲಗಳು ಮತ್ತು ಪ್ರಾಂಪ್ಟ್‌ಗಳಂತಹ ಸಾಮರ್ಥ್ಯಗಳನ್ನು ಒದಗಿಸುತ್ತವೆ. ಮಾದರಿಯು ಸ್ವತಃ MCP ಕ್ಲೈಂಟ್ ಅಲ್ಲ.
+
+## ಸಹಾಯ ಮತ್ತು ಸಂಪನ್ಮೂಲಗಳು
+
+- ದೃಶ್ಯ ನಕ್ಷೆ ಮತ್ತು ಶಿಫಾರಸು ಮಾಡಿದ ಕಲಿಕಾ ಮಾರ್ಗಗಳಿಗಾಗಿ [ಅಧ್ಯಯನ ಮಾರ್ಗದರ್ಶಿ](./study_guide.md) ಯನ್ನು, ಪರಿಚಯವಿಲ್ಲದ ಪದಗಳಿಗಾಗಿ [ಪದಕೋಶ](./00-Introduction/glossary.md) ವನ್ನು ಮತ್ತು ಪಠ್ಯಕ್ರಮದ ನವೀಕರಣಗಳಿಗಾಗಿ [ಬದಲಾವಣೆಗಳ ಪಟ್ಟಿ](./changelog.md) ಯನ್ನು ಬಳಸಿ.
+- MCP ಕುರಿತು ಚರ್ಚಿಸಲು [Microsoft Foundry Discord](https://discord.gg/nTYy5BXMWG) ಗೆ ಸೇರಿ, ಅಥವಾ ಉತ್ಪನ್ನದ ಕುರಿತು ಪ್ರತಿಕ್ರಿಯೆ ಮತ್ತು ದೋಷಗಳಿಗಾಗಿ [Microsoft Foundry Developer Forum](https://aka.ms/foundry/forum) ಗೆ ಭೇಟಿ ನೀಡಿ.
+- MCP [ದಸ್ತಾವೇಜನ್ನು](https://modelcontextprotocol.io/) ಮತ್ತು [MCP ಸಮುದಾಯ](https://modelcontextprotocol.io/community/communication).
+
+### ಬಹುಭಾಷಾ ಬೆಂಬಲ
+
+#### ಇವರೊಂದಿಗೆ ನಿರ್ವಹಿಸಲಾದ ಅನುವಾದಗಳು: [Co-op Translator](https://github.com/Azure/co-op-translator)
 
 <!-- CO-OP TRANSLATOR LANGUAGES TABLE START -->
-[Arabic](../ar/README.md) | [Bengali](../bn/README.md) | [Bulgarian](../bg/README.md) | [Burmese (Myanmar)](../my/README.md) | [Chinese (Simplified)](../zh-CN/README.md) | [Chinese (Traditional, Hong Kong)](../zh-HK/README.md) | [Chinese (Traditional, Macau)](../zh-MO/README.md) | [Chinese (Traditional, Taiwan)](../zh-TW/README.md) | [Croatian](../hr/README.md) | [Czech](../cs/README.md) | [Danish](../da/README.md) | [Dutch](../nl/README.md) | [Estonian](../et/README.md) | [Finnish](../fi/README.md) | [French](../fr/README.md) | [German](../de/README.md) | [Greek](../el/README.md) | [Hebrew](../he/README.md) | [Hindi](../hi/README.md) | [Hungarian](../hu/README.md) | [Indonesian](../id/README.md) | [Italian](../it/README.md) | [Japanese](../ja/README.md) | [Kannada](./README.md) | [Khmer](../km/README.md) | [Korean](../ko/README.md) | [Lithuanian](../lt/README.md) | [Malay](../ms/README.md) | [Malayalam](../ml/README.md) | [Marathi](../mr/README.md) | [Nepali](../ne/README.md) | [Nigerian Pidgin](../pcm/README.md) | [Norwegian](../no/README.md) | [Persian (Farsi)](../fa/README.md) | [Polish](../pl/README.md) | [Portuguese (Brazil)](../pt-BR/README.md) | [Portuguese (Portugal)](../pt-PT/README.md) | [Punjabi (Gurmukhi)](../pa/README.md) | [Romanian](../ro/README.md) | [Russian](../ru/README.md) | [Serbian (Cyrillic)](../sr/README.md) | [Slovak](../sk/README.md) | [Slovenian](../sl/README.md) | [Spanish](../es/README.md) | [Swahili](../sw/README.md) | [Swedish](../sv/README.md) | [Tagalog (Filipino)](../tl/README.md) | [Tamil](../ta/README.md) | [Telugu](../te/README.md) | [Thai](../th/README.md) | [Turkish](../tr/README.md) | [Ukrainian](../uk/README.md) | [Urdu](../ur/README.md) | [Vietnamese](../vi/README.md)
+[ಅರೇಬಿಕ್](../ar/README.md) | [ಬಂಗಾಳಿ](../bn/README.md) | [ಬಲ್ಗೇರಿಯನ್](../bg/README.md) | [ಬರ್ಮೀಸ್ (ಮ್ಯಾನ್ಮಾರ್)](../my/README.md) | [ಚೀನೀ (ಸರಳೀಕೃತ)](../zh-CN/README.md) | [ಚೀನೀ (ಸಾಂಪ್ರದಾಯಿಕ, ಹಾಂಗ್ ಕಾಂಗ್)](../zh-HK/README.md) | [ಚೀನೀ (ಸಾಂಪ್ರದಾಯಿಕ, ಮಕಾವು)](../zh-MO/README.md) | [ಚೀನೀ (ಸಾಂಪ್ರದಾಯಿಕ, ತೈವಾನ್)](../zh-TW/README.md) | [ಕ್ರೊಯೇಷಿಯನ್](../hr/README.md) | [ಜೆಕ್](../cs/README.md) | [ಡ್ಯಾನಿಷ್](../da/README.md) | [ಡಚ್](../nl/README.md) | [ಎಸ್ಟೋನಿಯನ್](../et/README.md) | [ಫಿನ್ನಿಷ್](../fi/README.md) | [ಫ್ರೆಂಚ್](../fr/README.md) | [ಜರ್ಮನ್](../de/README.md) | [ಗ್ರೀಕ್](../el/README.md) | [ಹೀಬ್ರೂ](../he/README.md) | [ಹಿಂದಿ](../hi/README.md) | [ಹಂಗೇರಿಯನ್](../hu/README.md) | [ಇಂಡೋನೇಷಿಯನ್](../id/README.md) | [ಇಟಾಲಿಯನ್](../it/README.md) | [ಜಪಾನೀಸ್](../ja/README.md) | [ಕನ್ನಡ](./README.md) | [ಖ್ಮೇರ್](../km/README.md) | [ಕೊರಿಯನ್](../ko/README.md) | [ಲಿಥುವೇನಿಯನ್](../lt/README.md) | [ಮಲಯ](../ms/README.md) | [ಮಲಯಾಳಂ](../ml/README.md) | [ಮರಾಠಿ](../mr/README.md) | [ನೇಪಾಳಿ](../ne/README.md) | [ನೈಜೀರಿಯನ್ ಪಿಡ್ಜಿನ್](../pcm/README.md) | [ನಾರ್ವೇಜಿಯನ್](../no/README.md) | [ಪರ್ಷಿಯನ್ (ಫಾರ್ಸಿ)](../fa/README.md) | [ಪೋಲಿಷ್](../pl/README.md) | [ಪೋರ್ಚುಗೀಸ್ (ಬ್ರೆಜಿಲ್)](../pt-BR/README.md) | [ಪೋರ್ಚುಗೀಸ್ (ಪೋರ್ಚುಗಲ್)](../pt-PT/README.md) | [ಪಂಜಾಬಿ (ಗುರ್ಮುಖಿ)](../pa/README.md) | [ರೊಮೇನಿಯನ್](../ro/README.md) | [ರಷ್ಯನ್](../ru/README.md) | [ಸರ್ಬಿಯನ್ (ಸಿರಿಲಿಕ್)](../sr/README.md) | [ಸ್ಲೋವಾಕ್](../sk/README.md) | [ಸ್ಲೊವೇನಿಯನ್](../sl/README.md) | [ಸ್ಪ್ಯಾನಿಷ್](../es/README.md) | [ಸ್ವಾಹಿಲಿ](../sw/README.md) | [ಸ್ವೀಡಿಷ್](../sv/README.md) | [ಟಗಾಲಾಗ್ (ಫಿಲಿಪಿನೋ)](../tl/README.md) | [ತಮಿಳು](../ta/README.md) | [ತೆಲುಗು](../te/README.md) | [ಥಾಯ್](../th/README.md) | [ಟರ್ಕಿಶ್](../tr/README.md) | [ಉಕ್ರೇನಿಯನ್](../uk/README.md) | [ಉರ್ದು](../ur/README.md) | [ವಿಯೆಟ್ನಾಮೀಸ್](../vi/README.md)
 
-> **ಸ್ಥಳೀಯವಾಗಿ ಕ್ಲೋನ್ ಮಾಡಬಯಸುತ್ತೀರಾ?**
+> **ಸ್ಥಳೀಯವಾಗಿ ಕ್ಲೋನ್ ಮಾಡಲು ಬಯಸುವಿರಾ??**
 >
-> ಈ ರಿಪೊಸಿಟರಿ 50+ ಭಾಷಾ ಅನುವಾದಗಳನ್ನು ಒಳಗೊಂಡಿದೆ, ಇದರಿಂದ ಡೌನ್ಲೋಡ್ ಗಾತ್ರವು ಸಾಕಷ್ಟು ಹೆಚ್ಚಾಗುತ್ತದೆ. ಅನುವಾದಗಳಿಲ್ಲದೆ ಕ್ಲೋನ್ ಮಾಡಲು, ಸ್ಪಾರ್ಸ್ ಚೆಕ್ಔಟ್ ಬಳಸಿ:
+> ಈ ರೆಪೊಸಿಟರಿಯಲ್ಲಿ 50ಕ್ಕೂ ಹೆಚ್ಚು ಭಾಷೆಗಳ ಅನುವಾದಗಳಿದ್ದು, ಇದರಿಂದ ಡೌನ್‌ಲೋಡ್ ಗಾತ್ರ ಗಣನೀಯವಾಗಿ ಹೆಚ್ಚುತ್ತದೆ. ಅನುವಾದಗಳಿಲ್ಲದೆ ಕ್ಲೋನ್ ಮಾಡಲು, sparse checkout ಬಳಸಿ:
 >
-> **ಬ್ಯಾಶ್ / macOS / ಲಿನಕ್ಸ್ನಲ್ಲಿ:**
+> **Bash / macOS / Linux:**
 > ```bash
 > git clone --filter=blob:none --sparse https://github.com/microsoft/mcp-for-beginners.git
 > cd mcp-for-beginners
 > git sparse-checkout set --no-cone '/*' '!translations' '!translated_images'
 > ```
 >
-> **CMD (ವಿಂಡೋಸ್):**
+> **CMD (Windows):**
 > ```cmd
 > git clone --filter=blob:none --sparse https://github.com/microsoft/mcp-for-beginners.git
 > cd mcp-for-beginners
 > git sparse-checkout set --no-cone "/*" "!translations" "!translated_images"
 > ```
 >
-> ಇದರಿಂದ ನೀವು ಕೋರ್ಸ್ ಪೂರ್ಣಗೊಳಿಸಲು ಬೇಕಾಗಿರುವ ಎಲ್ಲವನ್ನೂ ಪಡೆದುಕೊಳ್ಳುತ್ತೀರಿ, ಮತ್ತು ಡೌನ್ಲೋಡ್ ವೇಗವು ಬಹುಮಟ್ಟಿಗೆ ಸುಧಾರಿತವಾಗಲಿದೆ.
+> ಇದರಿಂದ, ಹೆಚ್ಚು ವೇಗವಾಗಿ ಡೌನ್‌ಲೋಡ್ ಆಗುವಂತೆ ಮಾಡಿ, ಕೋರ್ಸ್ ಪೂರ್ಣಗೊಳಿಸಲು ಬೇಕಾದ ಎಲ್ಲವೂ ನಿಮಗೆ ದೊರೆಯುತ್ತದೆ.
 <!-- CO-OP TRANSLATOR LANGUAGES TABLE END -->
-
-# 🚀 ಪ್ರಾರಂಭಿಕರಿಗಾಗಿ ಮಾದರಿ ಸಂಧರ್ಭ ಪ್ರೋಟೋಕಾಲ್ (MCP) ಪಾಠಕ್ರಮ
-
-## **C#, Java, JavaScript, Rust, Python, ಮತ್ತು TypeScript ನಲ್ಲಿ ಕೈಗೆಟುಕುವ ಕೋಡ್ ಉದಾಹರಣೆಗಳ ಮೂಲಕ MCP ಕಲಿಯಿರಿ**
-
-## 🧠 ಮಾದರಿ ಸಂಧರ್ಭ ಪ್ರೋಟೋಕಾಲ್ ಪಾಠಕ್ರಮದ ಅವಲೋಕನ
-ಮಾದರಿ ಸಂಧರ್ಭ ಪ್ರೋಟೋಕಾಲ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಪ್ರಯಾಣಕ್ಕೆ ಸ್ವಾಗತ! ನೀವು ಯಾವಾಗಲಾದರೂ AI ಅನ್ವಯಿಕೆಗಳು ವಿಭಿನ್ನ ಉಪಕರಣಗಳು ಮತ್ತು ಸೇವೆಗಳೊಂದಿಗೆ ಹೇಗೆ ಸಂವಹನ ಮಾಡುತ್ತವೆ ಎಂಬುದನ್ನು ತಿಳಿಯಲು ಇಚ್ಛಿಸಿದ್ದರೆ, ನೀವು ಈಗಾಗಲೇ ಬುದ್ಧಿವಂತಿಕೆಯೊಂದಿಗೆ ವ್ಯವಸ್ಥೆಗಳು ಹೇಗೆ ನಿರ್ಮಿಸಲಾಗುತ್ತವೆ ಎಂಬ ಅದ್ಭುತ ಪರಿಹಾರವನ್ನು ಅನಾವರಣ ಮಾಡಲು ಹೋಗುತ್ತಿದ್ದಾರೆ.
-
-MCP ಅನ್ನು AI ಅನ್ವಯಿಕೆಗಳಿಗೆ ಸರ್ವಭೋಮ ಭಾಷಾಂತರಕರಾಗಿ ಭಾವಿಸಿ - ಯೂಎಸ್‌ಬಿ ಬಂದೂಕುಗಳು ನಿಮ್ಮ ಕಂಪ್ಯೂಟರ್‌ಗೆ ಯಾವುದೇ ಸಾಧನವನ್ನು ಜೋಡಿಸುವಂತೆ, MCP AI ಮಾದರಿಗಳನ್ನು ಯಾವುದೇ ಸಾಧನ ಅಥವಾ ಸೇವೆಗಳಿಗೆ ಸ್ಟ್ಯಾಂಡರ್ಡ್ ರೀತಿಯಲ್ಲಿ ಸಂಪರ್ಕಿಸಲು ಅವಕಾಶ ನೀಡುತ್ತದೆ. ನೀವು ನಿಮ್ಮ ಮೊದಲ ಚಾಟ್‌ಬಾಟ್ ನಿರ್ಮಿಸುತ್ತಿದ್ದೀರಾ ಅಥವಾ ಸಂಕೀರ್ಣ AI ಕಾರ್ಯಪ್ರವಾಹಗಳನ್ನು ಕಾರ್ಯಗತಗೊಳಿಸುತ್ತಿದ್ದೀರಾ, MCP ಅನ್ನು ಅರ್ಥಮಾಡಿಕೊಳ್ಳುವುದು ಹೆಚ್ಚು ಶಕ್ತಿಶಾಲಿ ಮತ್ತು ಅಳವಡಿಸಬಹುದಾದ ಅನ್ವಯಿಕೆಗಳನ್ನು ನಿರ್ಮಿಸುವ ಶಕ್ತಿಯನ್ನು ನಿಮಗೆ ನೀಡುತ್ತದೆ.
-
-ಈ ಪಾಠಕ್ರಮವು ನಿಮ್ಮ ಕಲಿಕೆಯ ಪ್ರಯಾಣಕ್ಕಾಗಿ ಸಹಾನುಭೂತಿಯೊಂದಿಗೆ ವಿನ್ಯಾಸಗೊಳ್ಳಲಾಗಿದೆ. ನಾವು ನೀವು ಈಗಾಗಲೇ ತಿಳಿದಿರುವ ಸರಳ ಕಲ್ಪನೆಗಳಿಂದ ಪ್ರಾರಂಭಿಸಿ, ನಿಮ್ಮ ಪ್ರಿಯ ಪ್ರೋಗ್ರಾಮಿಂಗ್ ಭಾಷೆಯಲ್ಲಿ ಕೈಗೆಟುಕುವ ಅಭ್ಯಾಸಗಳ ಮೂಲಕ ನಿಮ್ಮ ತಜ್ಞತೆಯನ್ನು ಹಂತ ಹಂತವಾಗಿ ಗಟ್ಟಿ ಮಾಡುತ್ತೇವೆ. ಪ್ರತಿ ಹಂತದಲ್ಲಿ ಸ್ಪಷ್ಟ ವಿವರಣೆಗಳು, عمليಕ ಉದಾಹರಣೆಗಳು ಮತ್ತು ಪ್ರಯೋಜನಕಾರಿ ಉತ್ತೇಜನಗಳಿವೆ.
-
-ನೀವು ಈ ಪ್ರಯಾಣವನ್ನು ಪೂರ್ಣಗೊಳಿಸಿದಾಗ, ನೀವು ನಿಮ್ಮದೇ MCP ಸರ್ವರ್‌ಗಳನ್ನು ನಿರ್ಮಿಸಲು ಆತ್ಮವಿಶ್ವಾಸ ಹೊಂದಿರುವಿರೀ, ಜನಪ್ರಿಯ AI ವೇದಿಕೆಗಳೊಂದಿಗೆ ಅವುಗಳನ್ನು ಸಂಯೋಜಿಸಲು ಮತ್ತು ಈ ತಂತ್ರಜ್ಞಾನವು AI ಅಭಿವೃದ್ಧಿಯ ಭವಿಷ್ಯವನ್ನು ಹೇಗೆ ರೂಪಿಸುತ್ತಿದೆ ಎಂದು ತಿಳಿದುಕೊಳ್ಳುವಿರಿ. ಈ ರೋಚಕ ಸಾಹಸವನ್ನು ביחಿ ಮಾಡೋಣ!
-
-### ಅಧಿಕೃತ ಡಾಕ್ಯುಮೆಂಟೇಷನ್ ಮತ್ತು ವಿಶೇಷಣಗಳು
-
-ಪ್ರಸ್ತುತ ಪ್ರೋಟೋಕಾಲ್ ಪ್ಠತಿಂಪುವಿಕೆ **MCP ವಿಶೇಷಣ 2026-07-28** ಆಗಿದೆ. MCP
-ವಿಶೇಷಣೆ ದಿನಾಂಕ ಆಧಾರಿತ ಆವೃತ್ತಿ ನಿಯಮ (YYYY-MM-DD ಸ್ವರೂಪ) ಅನ್ನು ಬಳಸಿ ಪ್ರೋಟೋಕಾಲ್
-ಹೊಂದಿಕೆಯನ್ನು ಸ್ಪಷ್ಟವಾಗಿಸುತ್ತದೆ.
-
-> **ಆವೃತ್ತಿ ಟಿಪ್ಪಣಿ:** ಈ ಪಾಠಕ್ರಮವು ಪ್ರಸ್ತುತ `2026-07-28`
-> ಕಲ್ಪನೆಗಳನ್ನು ಕಲಿಸುತ್ತದೆ, ಅದರಲ್ಲಿ ಸ್ಥಿತಿರಹಿತ ವಿನಂತಿಗಳು, ವಿಸ್ತರಣೆಗಳು ಮತ್ತು
-> Roots, Sampling, ಮತ್ತು Logging ನ ಉಪಪದಗಳ್ನು ಬಳಸದೇ ಹೊರಹಾಕಿಕೊಳ್ಳಲಾಗಿದೆ. ಕೆಲವು ಕೈಗೆಟುಕುವ ಉದಾಹರಣೆಗಳು ಇನ್ನೂ
-> ಸ್ಪಷ್ಟವಾಗಿ `2025-11-25` ಆವೃತ್ತಿಗೆ ಸೇರಿಸಲ್ಪಟ್ಟಿವೆ, ಆದರೆ SDK ಬೆಂಬಲ ಈವರೆಗೆ ಬರುತ್ತಿದೆ. ನೋಡಿರಿ
-> [MCPನಲ್ಲಿ ಏನು ಬದಲಾಗಿದೆ: 2026-07-28 ವಿಶೇಷಣ](./01-CoreConcepts/mcp-2026-07-28.md)
-> ಬದಲಾವಣೆಗಳು ಮತ್ತು ಮೈಸೋಚನೆ ಮಾರ್ಗದರ್ಶನಗಳಿಗಾಗಿ.
-
-ನಿಮ್ಮ ಅರ್ಥತತ್ತ್ವ ಹೆಚ್ಚಾಗುವಂತೆ ಈ ಸಂಪನ್ಮೂಲಗಳು ಮತ್ತಷ್ಟು ಮೌಲ್ಯದಾಗುತ್ತವೆ, ಆದರೆ ತಕ್ಷಣವೇ ಎಲ್ಲವನ್ನೂ ಓದಬೇಕೆಂಬ ಒತ್ತಡವ محسوسಿಸಬೇಡಿ. ನಿಮ್ಮಿಗೆ ಅತ್ಯಂತ ಆಸಕ್ತಿಯ ಬಗೆಗಳಿಂದ ಪ್ರಾರಂಭಿಸಿ!
-- 📘 [MCP ಡಾಕ್ಯುಮೆಂಟೇಷನ್](https://modelcontextprotocol.io/) – ಇದು ನಿಮ್ಮ ಹಂತದಿಂದ ಹಂತದ ಪಾಠಗಳು ಮತ್ತು ಬಳಕೆದಾರ ಮಾರ್ಗದರ್ಶನಗಳಿಗಾಗಿ ಗಮ್ಯಸ್ಥಾನವಾಗಿದೆ. ಈ ಡಾಕ್ಯುಮೆಂಟೇಷನ್ ಆರಂಭಿಕರಿಗೆ ಲಿಯೋವಾಗಿ ಬರೆಯಲಾಗಿದೆ, ಸ್ಪಷ್ಟ ಉದಾಹರಣೆಗಳನ್ನು ಒದಗಿಸುತ್ತದೆ, ನಿಮ್ಮ ವೆಚ್ಚದಂತೆ ಅನುಸರಿಸಬಹುದು.
-- 📜 [MCP ವಿಶೇಷಣೆ](https://modelcontextprotocol.io/specification/2026-07-28) – ಇದು ನಿಮ್ಮ ಸಮಗ್ರ ಉಲ್ಲೇಖಿಕಾ ಮಾಲಿಕೆ ಎಂದು ಯೋಚಿಸಿ. ಪಾಠಕ್ರಮದಲ್ಲಿ ಕೆಲಸ ಮಾಡುತ್ತಿದ್ದಂತೆ, ನೀವು ವಿಶೇಷ ವಿವರಗಳನ್ನು ನೋಡಲು ಮತ್ತು ಸುಧಾರಿತ ವೈಶಿಷ್ಟ್ಯಗಳನ್ನು ಅನ್ವೇಷಿಸಲು ಇಲ್ಲಿ ಹಿಂದಿರುಗುತ್ತೀರಿ.
-- 📜 [MCP ವಿಶೇಷಣೆ ಆವೃತ್ತಿ ನಿಯಮಗಳು](https://modelcontextprotocol.io/specification/versioning) – ಇದರಲ್ಲಿ ಪ್ರೋಟೋಕಾಲ್ ಆವೃತ್ತಿ ಇತಿಹಾಸ ಮತ್ತು MCP ಯು ದಿನಾಂಕ ಆಧಾರಿತ ಆವೃತ್ತಿ ನಿಯಮ (YYYY-MM-DD ಸ್ವರೂಪ) ಅನ್ನು ಹೇಗೆ ಬಳಸುತ್ತದೆ ಎಂಬ ಮಾಹಿತಿ ಇದೆ.
-- 🧑‍💻 [MCP GitHub ರಿಪೊಸಿಟರಿ](https://github.com/modelcontextprotocol) – ಇಲ್ಲಿ ನೀವು SDK ಗಳು, ಉಪಕರಣಗಳು, ಮತ್ತು ಬಹು ಭಾಷೆಗಳ ಕೋಡ್ ಉದಾಹರಣೆಗಳನ್ನು ಪಡೆಯುತ್ತೀರಿ. ಇದು ವ್ಯಾಪಕ ಅಭ್ಯಾಸ ಉದಾಹರಣೆಗಳು ಮತ್ತು ತಯಾರಾದ ಘಟಕಗಳ ಒಂದು ಖಜಾನೆ ಹಾಗು ಬಂದಿದೆ.
-- 🌐 [MCP ಸಮುದಾಯ](https://github.com/orgs/modelcontextprotocol/discussions) – MCP ಕುರಿತು ಚರ್ಚೆಗಳಲ್ಲಿ ಸಹಪಾಠಿಗಳು ಮತ್ತು ಅನುಭವಿ ಡೆವಲಪರ್‌ಗಳ ಜೊತೆಗೆ ಸೇರಿ. ಇದು ಪ್ರಶ್ನೆಗಳಿಗಾಗಿ ಸಹಾಯಕ ಸಮುದಾಯ ಮತ್ತು ಜ್ಞಾನವನ್ನು ಮುಕ್ತವಾಗಿ ಹಂಚಿಕೊಳ್ಳುವ ಸ್ಥಳ.
-  
-## ಕಲಿಕೆಯ ಗುರಿಗಳು
-
-ಈ ಪಾಠಕ್ರಮದ ಅಂತ್ಯಕ್ಕೆ, ನೀವು ನಿಮ್ಮ ಹೊಸ ಸಾಮರ್ಥ್ಯಗಳ ಬಗ್ಗೆ ಆತ್ಮವಿಶ್ವಾಸ ಮತ್ತು ಉತ್ಸಾಹವನ್ನು ಹೊಂದಿರುತ್ತೀರಿ. ನಿಮ್ಮ ಸಾಧನೆ ಇಲ್ಲಿದೆ:
-
-• **MCP ಮೂಲಭೂತಗಳನ್ನು ಅರ್ಥಮಾಡಿಕೊಳ್ಳಿ**: ಮಾದರಿ ಸಂಧರ್ಭ ಪ್ರೋಟೋಕಾಲ್ ಏನು ಮತ್ತು ಅದು ಎಷ್ಟು ಪರಿಣಾಮಕಾರಿಯಾಗಿ AI ಅನ್ವಯಿಕೆಗಳು ಸಹಕಾರ ಮಾಡುತ್ತವೆ ಎಂಬುದನ್ನು ಅರ್ಥಮಾಡಿಕೊಳ್ಳುತ್ತೀರಿ, ಸಮಾನಾರ್ಥಕಗಳು ಮತ್ತು ಉದಾಹರಣೆಗಳ ಮೂಲಕ.
-
-• **ನಿಮ್ಮ ಮೊದಲ MCP ಸರ್ವರ್ ನಿರ್ಮಿಸಿ**: ನಿಮ್ಮ ಇಷ್ಟದ ಪ್ರೋಗ್ರಾಮಿಂಗ್ ಭಾಷೆಯಲ್ಲಿ ಸರಳ ಉದಾಹರಣೆಗಳಿಂದ ಆರಂಭಿಸಿ, ಹಂತ ಹಂತವಾಗಿ ನಿಮ್ಮ ಕೌಶಲ್ಯವನ್ನು ಬೆಳಸುತ್ತೀರಿ.
-
-• **AI ಮಾದರಿಗಳನ್ನು ನೈಜ ಸಾಧನಗಳಿಗೆ ಸಂಪರ್ಕಿಸಿ**: AI ಮಾದರಿಗಳು ಮತ್ತು ನೈಜ ಸೇವೆಗಳ ನಡುವೆ ಸೇತುವೆ ಹೂರಿಸುವುದು ಹೇಗೆ ಎಂಬುದನ್ನು ಕಲಿಯಿರಿ, ನಿಮ್ಮ ಅನ್ವಯಿಕೆಗಳಿಗೆ ಶಕ್ತಿಶಾಲಿ ಹೊಸ ಸಾಮರ್ಥ್ಯಗಳನ್ನು ನೀಡುತ್ತೇವೆ.
-
-• **ಭದ್ರತೆ ಉತ್ತಮ ಅಭ್ಯಾಸಗಳನ್ನು ಅನುಸರಿಸಿ**: ನಿಮ್ಮ MCP ಅನುಷ್ಠಾನಗಳನ್ನು ಸುರಕ್ಷಿತವಾಗಿಡುವುದು ಹೇಗೆ ಎಂಬುದನ್ನು ಅರ್ಥಮಾಡಿಕೊಳ್ಳಿ, ನಿಮ್ಮ ಅನ್ವಯಿಕೆಗಳು ಮತ್ತು ಬಳಕೆದಾರರ ರಕ್ಷಣೆಗೆ.
-
-• **ಆತ್ಮವಿಶ್ವಾಸದಿಂದ ವಿತರಣ ಮಾಡುವಿರಿ**: ನಿಮ್ಮ MCP ಯೋಜನೆಗಳನ್ನು ಅಭಿವೃದ್ಧಿಯಿಂದ ಉತ್ಪಾದನೆಗೆ ಯಾವ ರೀತಿ ಒದಗಿಸಬೇಕು ಎಂಬುದು ಮಾಹಿತಿ ಹೊಂದಿಕೊಳ್ಳಿ, ಹಾಗೂ ನೈಜ ಜಗತ್ತಿನಲ್ಲಿ ಕಾರ್ಯನಿರ್ವಹಿಸುವ ಪ್ರಾಯೋಗಿಕ ನಿಯೋಜನೆ ವಿಧಿಗಳು.
-
-• **MCP ಸಮುದಾಯದಲ್ಲಿ ಸೇರಿ**: AI ಅನ್ವಯಿಕೆ ಅಭಿವೃದ್ಧಿಯ ಭವಿಷ್ಯವನ್ನು ವಿನ್ಯಾಸಗೊಳಿಸುತ್ತಿರುವ ಬೃಹತ್ ಅಭಿವೃದ್ಧಿಪಡಿಸುವ ಸಮುದಾಯದ ಭಾಗವಾಗಿರಿ.
-
-## ಅಗತ್ಯ ಹಿನ್ನೆಲೆ
-
-MCP ವಿಶೇಷ ಸಂಗತಿಗಳಲ್ಲಿ ಮುಳುಗುವ ಮೊದಲು, ನೀವು ಕೆಲವು ಮೂಲಭೂತ ಕಲ್ಪನೆಗಳಲ್ಲಿ ಆರಾಮದಾಯಕವಾಗಿರುವುದು ಖಚಿತಪಡಿಸಿಕೊಳ್ಳೋಣ. ನೀವು ಈ ಕ್ಷೇತ್ರಗಳಲ್ಲಿ ಪರಿಣಿತರೂ ಅಲ್ಲದಿದ್ದರೂ ಏನು ಚಿಂತಿಸಬೇಡಿ - ನಾವು ನಿಮಗೆ ಬೇಕಾದ ಎಲ್ಲಾ ಸಹಾಯವನ್ನು ನೀಡುತ್ತೇವೆ!
-
-### ಪ್ರೋಟೋಕಾಲ್ ಅರ್ಥಮಾಡಿಕೊಳ್ಳುವುದು (ಬೇಸ್)
-
-ಸಂವಾದದ ನಿಯಮಗಳಾಗಿ ಪ್ರೋಟೋಕಾಲ್ ಅನ್ನು ಯೋಚಿಸಿ. ನೀವು ಸ್ನೇಹಿತನನ್ನು ಕರೆಸಿದಾಗ, ನೀವು ಉತ್ತರಿಸುವಾಗ "ಹಲೋ" ಎಂಬುದನ್ನು ತಿಳಿದಿರಬೇಕು, ಮಾತುಕತೆಗಾಗಿ ಕ್ರಮವನ್ನು ಕಾಯಬೇಕು ಮತ್ತು ಮುಗಿಸಿದಾಗ "ವಿದಾಯ" ಹೇಳಬೇಕು. ಕಂಪ್ಯೂಟರ್ ಪ್ರೋಗ್ರಾಮುಗಳು ಪರಿಣಾಮಕಾರಿಯಾಗಿ ಸಂವಹನ ಮಾಡಲು ಇದೇ ರೀತಿ ನಿಯಮಗಳನ್ನು ಅಗತ್ಯವಿದೆ.
-
-MCP ಒಂದು ಪ್ರೋಟೋಕಾಲ್ – AI ಮಾದರಿಗಳು ಮತ್ತು अनुप್ರयोगಗಳು ಸಾಧನಗಳು ಮತ್ತು ಸೇವೆಗಳೊಂದಿಗೆ ಫಲಪ್ರದ "ಸಂವಾದ" ಮಾಡಲು ಸಹಾಯಕನಾಗುವ ಒಪ್ಪಿಗೆಯ ನಿಯಮಗಳ ಸಮೂಹ. ಮಾನವ ಸಂವಹನ ಸುಗಮಗೊಳಿಸುವ ಸಂವಾದ ನಿಯಮಗಳಂತೆ, MCP ಹೊಂದಿರುವ AI ಅನ್ವಯಿಕೆಗಳ ಸಂವಹನವನ್ನು ನಂಬಿಕಾರ್ಹ ಹಾಗೂ ಶಕ್ತಿಶಾಲಿಕರಿಸುತ್ತದೆ.
-
-### ಕ್ಲೈಂಟ್-ಸರ್ವರ್ ಸಂಬಂಧಗಳು (ಪ್ರೋಗ್ರಾಮ್ಗಳು ಹೇಗೆ ಒಟ್ಟಿಗೆ ಕೆಲಸ ಮಾಡುತ್ತವೆ)
-
-ನೀವು ಪ್ರತಿದಿನವೂ ಕ್ಲೈಂಟ್-ಸರ್ವರ್ ಸಂಬಂಧಗಳನ್ನು ಬಳಸುತ್ತೀರಿ! ನೀವು ವೆಬ್ ಬ್ರೌಸರ್ (ಕ್ಲೈಂಟ್) ಬಳಸುವಾಗ ವೆಬ್ ಸರ್ವರ್‌ಗೆ ಸಂಪರ್ಕಿಸುತ್ತೀರಿ, ಅದು ನಿಮಗೆ ಪುಟದ ವಿಷಯವನ್ನು ಕಳುಹಿಸುತ್ತದೆ. ಬ್ರೌಸರ್ ಮಾಹಿತಿ ಕೇಳುವುದು ಹೇಗೆ ಮತ್ತು ಸರ್ವರ್ ಉತ್ತರಿಸುವುದು ಹೇಗೆ ಎಂದು ತಿಳಿದುಕೊಳ್ಳುತ್ತದೆ.
-
-MCP ನಲ್ಲಿ ನಾವು ಸಮಾನ ಸಂಬಂಧವನ್ನು ಹೊಂದಿದ್ದೇವೆ: AI ಮಾದರಿಗಳು ಕ್ಲೈಂಟ್ ಗಾಗಿ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತವೆ, ಮತ್ತು MCP ಸರ್ವರ್ ಗಳು ಆ ಸಾಮರ್ಥ್ಯಗಳನ್ನು ಒದಗಿಸುತ್ತವೆ. ಇದು AI ಕೇಳಿದ ಕಾರ್ಯಗಳನ್ನು ನಿರ್ವಹಿಸುವ ಸಹಾಯಕ (ಸರ್ವರ್) ಎಂದು ಭಾವಿಸಬಹುದು.
-
-### ಸ್ಟ್ಯಾಂಡರ್ಡೈಜೇಶನ್ ಮಹತ್ವ (ಪೈಕಿ ಒಂದಾಗಿ ಕೆಲಸ ಮಾಡುವುದು)
-
-ಪ್ರತಿಯೊಂದು ಕಾರು ತಯಾರಕ ಗ್ಯಾಸ್ ಪಂಪ್ ಆಕಾರವನ್ನು ವಿಭಿನ್ನವಾಗಿಸಿತ್ತೆಂದು ಯೋಚಿಸಿ - ನೀವು ಪ್ರತಿ ಕಾರಿಗಾಗಿ ವಿಭಿನ್ನ ಅಡಾಪ್ಟರ್ ಬೇಕಾಗಬಹುದು! ಸ್ಟ್ಯಾಂಡರ್ಡೈಜೇಶನ್ ಎಂದರೆ ಸಾಮಾನ್ಯ ವಿಧಾನಗಳ ಮೇಲೆ ಒಪ್ಪಿಗೆಯನ್ನು ಹೊಂದಿ ವಸ್ತುಗಳು ಸೌಕರ್ಯವಾಗಿ ಕೆಲಸ ಮಾಡುವಂತೆ ಮಾಡುವುದು.
-
-MCP AI ಅನ್ವಯಿಕೆಗಳಿಗಾಗಿ ಈ ರೀತಿಯ ಸ್ಟ್ಯಾಂಡರ್ಡೈಜೇಶನ್ ಒದಗಿಸುತ್ತದೆ. ಪ್ರತಿ AI ಮಾದರಿ ಪ್ರತಿ ಸಾಧನದೊಡನೆ ಕಾರ್ಯನಿರ್ವಹಿಸಲು ಕಸ್ಟಮ್ ಕೋಡ್ ಬರೆದಿದ್ದರಿಂದ ಬದಲಾಗಿದೆ, MCP ಒಂದು ಸರ್ವವ್ಯಾಪಿ ಸಂವಹನ ಮಾರ್ಗವನ್ನು ನಿರ್ಮಿಸುತ್ತದೆ. ಇದರಿಂದ ಡೆವಲಪರ್‌ಗಳು ಒಂದೇ ಸಲ ಸಾಧನಗಳನ್ನು ನಿರ್ಮಿಸಿ, ಅನೇಕ AI ವ್ಯವಸ್ಥೆಗಳಲ್ಲಿ ಬಳಸಿಕೊಳ್ಳಬಹುದು.
-
-## 🧭 ನಿಮ್ಮ ಕಲಿಕಾ ಮಾರ್ಗದ ಅವಲೋಕನ
-
-ನಿಮ್ಮ MCP ಪ್ರಯಾಣವು ನಿಮ್ಮ ಆತ್ಮವಿಶ್ವಾಸ ಮತ್ತು ಕೌಶಲ್ಯಗಳನ್ನು ಕ್ರಮಬದ್ಧವಾಗಿ ಬೆಳೆಸಲು ಸಿದ್ಧವಾಗಿರುತ್ತದೆ. ಪ್ರತಿಯೊಂದು ಹಂತ ಹೊಸ ಕಲ್ಪನೆಗಳನ್ನು ಪರಿಚಯಿಸುತ್ತದೆ ಮತ್ತು ಈಗಾಗಲೇ ಕಲಿತದನ್ನು ಬಲಪಡಿಸುತ್ತದೆ.
-
-### 🌱 ಮೂಲ ಹಂತ: ಮೂಲಭೂತಗಳನ್ನು ಅರ್ಥಮಾಡಿಕೊಳ್ಳುವುದು (ಮಾಡ್ಯೂಲ್ 0-2)
-
-ಇದುವೇ ನಿಮ್ಮ ಸಾಹಸ ಪ್ರಾರಂಭ! ನಾವು MCP ಕಲ್ಪನೆಗಳನ್ನು परिचಯ ಮಾಡಿಸುವುದು, ಪರಿಚಿತ ಸಮಾನಾರ್ಥಕಗಳು ಮತ್ತು ಸರಳ ಉದಾಹರಣೆಗಳ ಮೂಲಕ. MCP ಏನು, ಅದು ಏಕೆ ಇದೆ ಮತ್ತು AI ಅಭಿವೃದ್ಧಿಯಲ್ಲಿ ಅದು ಹೇಗೆ ಸೇರಿಕೊಂಡಿದೆ ಎಂಬುದನ್ನು ನೀವು ಅರಿತುಕೊಳ್ಳುತ್ತೀರಿ.
-
-
-• **ಮಾಡ್ಯೂಲ್ 0 - MCP ಒಳಪರಿಚಯ**: ನಾವು MCP ಏನಾದರೋ ಮತ್ತು ಅದು ಆಧುನಿಕ AI ಅಪ್ಲಿಕೇಶನ್‌ಗಳಿಗೆ ಏಕೆ ಮಹತ್ವಪೂರ್ಣವಾಗಿದೆ ಎಂಬುದನ್ನು ಪರಿಶೀಲನೆ ಮಾಡುವ ಮೂಲಕ ಪ್ರಾರಂಭಿಸುತ್ತೇವೆ. ನೀವು ಕಾರ್ಯದಲ್ಲಿ MCP ನ ನೈಜ ಜೀವನ ಉದಾಹರಣೆಗಳನ್ನು ನೋಡುತ್ತೀರಿ ಮತ್ತು ಇದು ಅಭಿವೃದ್ಧಿಪಡಿಸುವವರು ಎದುರಿಸುವ ಸಾಮಾನ್ಯ ಸಮಸ್ಯೆಗಳನ್ನು ಹೇಗೆ ಪರಿಹರಿಸುತ್ತದೆ ಎಂಬುದನ್ನು ಅರ್ಥಮಾಡಿಕೊಳ್ಳುತ್ತೀರಿ.
-
-• **ಮಾಡ್ಯೂಲ್ 1 - ಮೂಲ ತತ್ವಗಳ ವಿವರಣೆ**: ಇಲ್ಲಿ ನೀವು MCP ನ ಅವಶ್ಯಕ ನಿರ್ಮಾಣ ಬ್ಲಾಕ್‌ಗಳನ್ನು ಕಲಿಯುತ್ತೀರಿ. ಈ ತತ್ವಗಳು ಸಹಜ ಮತ್ತು ಅರ್ಥಮಾಡಿಕೊಳ್ಳಲು ಸುಲಭವಾಗುವಂತೆ ಅನೇಕ ಉಪಮಾನಗಳು ಮತ್ತು ದೃಶ್ಯ ಉದಾಹರಣೆಗಳನ್ನು ಬಳಸುತ್ತೇವೆ.
-
-• **ಮಾಡ್ಯೂಲ್ 2 - MCP ಸ নিরাপತ್ತೆ**: ασφαλεία ಭಯಂಕರವಾಗುವಂತೆ ತೋರಬಹುದು, ಆದರೆ ನಾವು MCP ನಲ್ಲಿ ಅಂತರ್ನಿರ್ಮಿತ ಸುರಕ್ಷತಾ ವೈಶಿಷ್ಟ್ಯಗಳನ್ನು ಹೇಗೆ ಒಳಗೊಂಡಿದೆ ಎಂದು ತೋರುತ್ತೇವೆ ಮತ್ತು ನಿಮ್ಮ ಅಪ್ಲಿಕೇಶನ್‌ಗಳನ್ನು ಪ್ರಾರಂಭದಿಂದಲೇ ರಕ್ಷಿಸುವ ಉತ್ತಮ ಅಭ್ಯಾಸಗಳನ್ನು ಕಲಿಸುತ್ತೇವೆ.
-
-### 🔨 ನಿರ್ಮಾಣ ಹಂತ: ನಿಮ್ಮ ಮೊದಲ ಅನುಷ್ಠಾನಗಳನ್ನು ರಚನೆ ಮಾಡುವುದು (ಮಾಡ್ಯೂಲ್ 3)
-
-ಈಗ ನಿಜವಾದ ಸವಾಲು ಪ್ರಾರಂಭವಾಗಿದೆ! ನೀವು ನೇರವಾಗಿ MCP ಸರ್ವರ್‌ಗಳು ಮತ್ತು ಕ್ಲೈಂಟ್‌ಗಳನ್ನು ನಿರ್ಮಿಸುವ ಅನುಭವವನ್ನು ಪಡೆಯುತ್ತೀರಿ. ಚಿಂತೆಪಡಬೇಡಿ - ನಾವು ಸರಳವಾಗಿ ಪ್ರಾರಂಭಿಸಿ ಪ್ರತಿಯೊಂದು ಹಂತದ ಮೂಲಕ ಮಾರ್ಗದರ್ಶನ ಮಾಡುತ್ತೇವೆ.
-
-ಈ ಮಾಡ್ಯೂಲ್ ನಂತಹ ಹಲವಾರು ಕೈಗೊಂಡ ಮಾರ್ಗದರ್ಶಿಗಳು ನಿಮ್ಮ ಇಚ್ಛಿತ ಪ್ರೋಗ್ರಾಮಿಂಗ್ ಭಾಷೆಯಲ್ಲಿ ಅಭ್ಯಾಸ ಮಾಡಲು ಅವಕಾಶ ಮಾಡಿಕೊಡುತ್ತವೆ. ನೀವು ಮೊದಲ ಸರ್ವರ್ ಅನ್ನು ರಚಿಸುವಿರಿ, ಅದಕ್ಕೆ ಸಂಪರ್ಕಿಸಲು ಕ್ಲೈಂಟ್ ಅನ್ನು ನಿರ್ಮಿಸುವಿರಿ ಮತ್ತು ಜನಪ್ರಿಯ ಅಭಿವೃದ್ಧಿ ಸಾಧನಗಳಾದ VS ಕೋಡ್ ಮುಂತಾದವುಗಳೊಂದಿಗೆ ಒಗ್ಗೂಡಿ ಇಡುತ್ತೀರಿ.
-
-ಪ್ರತಿಯೊಂದು ಮಾರ್ಗದರ್ಶಿಯಲ್ಲಿ ಪೂರ್ಣ ಕೋಡ್ ಉದಾಹರಣೆಗಳು, ಸಮಸ್ಯೆ ಪರಿಹಾರ ಸಲಹೆಗಳು ಮತ್ತು ನಿರ್ದಿಷ್ಟ ವಿನ್ಯಾಸ ನಿರ್ಧಾರಗಳನ್ನು ಮಾಡಿರುವ ಕಾರಣಗಳನ್ನು ವಿವರಿಸಲಾಗಿದೆ. ಈ ಹಂತದ ಅಂತ್ಯದಲ್ಲಿ, ನೀವು ಹೆಮ್ಮೆಯಿಂದ ಇರಬಹುದಾದ ಕೆಲಸದ MCP ಅನುಷ್ಠಾನಗಳನ್ನು ಹೊಂದಿರುತ್ತೀರಿ!
-
-### 🚀 ಬೆಳೆದ ಹಂತ: ಅತ್ಯಾಧುನಿಕ ತತ್ವಗಳು ಮತ್ತು ನೈಜ ಜಗತ್ತಿನ ಅನ್ವಯ (ಮಾಡ್ಯೂಲ್ 4-5)
-
-ಮೂಲಭೂತಗಳನ್ನು ಅರ್ಥಮಾಡಿಕೊಂಡ ನಂತರ, ನೀವು ಹೆಚ್ಚು ನಿಖರವಾದ MCP ವೈಶಿಷ್ಟ್ಯಗಳನ್ನು ಅನ್ವೇಷಿಸಲು ಸಿದ್ಧರಾಗಿದ್ದೀರಿ. ನಾವು ಪ್ರಾಯೋಗಿಕ ಅನುಷ್ಠಾನ ತಂತ್ರಗಳು, ದೋಷ ನಿವಾರಣೆ ತಂತ್ರಗಳು ಮತ್ತು ಬಹುಮುಖ್ಯ AI ಇಂಟಿಗ್ರೇಷನ್ ಮುಂತಾದ ಉನ್ನತ ವಿಷಯಗಳನ್ನು ಆವರಿಸುವೆವೆ.
-
-ನೀವು ಉತ್ಪಾದನೆ ಬಳಕೆಗೆ ನಿಮ್ಮ MCP ಅನುಷ್ಠಾನಗಳನ್ನು ಹೇಗೆ ವಿಸ್ತರಿಸಬಹುದು ಮತ್ತು ಅಜ್ಯೂರ್ ಮುಂತಾದ ಕ್ಲೌಡ್ ವೇದಿಕೆಗಳೊಂದಿಗೆ ಹೇಗೆ ಒಕ್ಕೂಟಗೊಳ್ಳಬಹುದು ಎಂಬುದನ್ನು ಸಹ ಕಲಿಯುತ್ತೀರಿ. ಈ ಮಾಡ್ಯೂಲ್‌ಗಳು ನೈಜ ಜಗತ್ತಿನ ಅಗತ್ಯಗಳನ್ನು ನಿಭಾಯಿಸಬಹುದಾದ MCP ಪರಿಹಾರಗಳನ್ನು ನಿರ್ಮಿಸಲು ತಯಾರಾಗಿರುತ್ತವೆ.
-
-### 🌟 ನಿಶಿಕ್ಷಣ ಹಂತ: ಸಮುದಾಯ ಮತ್ತು ವಿಶಿಷ್ಟೀಕರಣ (ಮಾಡ್ಯೂಲ್ 6-11)
-
-ಕೊನೆಯ ಹಂತವು MCP ಸಮುದಾಯದಲ್ಲಿ ಸೇರಿಕೊಳ್ಳುವುದರಲ್ಲಿ ಮತ್ತು ನಿಮಗೆ ಹೆಚ್ಚಿನ ಆಸಕ್ತಿ ಇರುವ ಕ್ಷೇತ್ರಗಳಲ್ಲಿ ವಿಶೇಷತೆಯನ್ನು ಹೊಂದುವುದರಲ್ಲಿ ಕೇಂದ್ರೀಕರಿಸುತ್ತದೆ. ನೀವು ಮುಕ್ತ ಸ್ರೋತ MCP ಯೋಜನೆಗಳಿಗೆ ಕೊಡುಗೆ ನೀಡುವ ವಿಧಾನಗಳನ್ನು, ಉದ್ಯತ ದೃಢೀಕರಣ ಮಾದರಿಗಳನ್ನು ಅನುಷ್ಠಾನಗೊಳಿಸುವುದನ್ನು ಮತ್ತು ಸಂಪೂರ್ಣ ಡೇಟಾಬೇಸ್ ಒಕ್ಕೂಟ ಪರಿಹಾರಗಳನ್ನು ನಿರ್ಮಿಸುವುದನ್ನು ಕಲಿಯುತ್ತೀರಿ.
-
-ಮಾಡ್ಯೂಲ್ 11 ವಿಶೇಷವಾಗಿ ಉಲ್ಲೇಖಿಸಲು ಬರುವುದಾಗಿದೆ - ಇದು ಉತ್ಪಾದನೆಗೆ ಸಿದ್ಧವಾಗಿರುವ MCP ಸರ್ವರ್‌ಗಳನ್ನು PostgreSQL ಒಕ್ಕೂಟದೊಂದಿಗೆ ನಿರ್ಮಿಸುವ 13-ಲ್ಯಾಬ್ ಕೈಗೊಳ್ಳುವ ಕಲಿಕಾ ಪಥವಾಗಿದೆ. ನೀವು ಕಲಿತ ಎಲ್ಲವನ್ನೂ ಒಟ್ಟುಗೂಡಿಸುವ ಸಮಾರೋಪ ಯೋಜನೆಯಂತದ್ದಾಗಿದೆ!
-
-### 📚 ಸಂಪೂರ್ಣ ಪಠ್ಯक्रम ರಚನೆ
-
-| ಮಾಡ್ಯೂಲ್ | ವಿಷಯ | ವಿವರಣೆ | ಲಿಂಕ್ |
-|--------|-------|-------------|------|
-| **ಮಾಡ್ಯೂಲ್ 0-3: ಮೂಲಭೂತಗಳು** | | | |
-| 00 | MCP ಗೆ ಪರಿಚಯ | ಮಾದರಿ ಕಂಟೆಕ್ಸ್ಟ್ ಪ್ರೊಟೋಕಾಲ್ ಅವಲೋಕನ ಮತ್ತು AI ಪೈಪ್‌ಲೈನ್ಸ್‌ನಲ್ಲಿ ಅದರ ಮಹತ್ವ | [Read more](./00-Introduction/README.md) |
-| 01 | ಮೂಲ ತತ್ವಗಳ ವಿವರಣೆ | MCP ಮೂಲ ತತ್ವಗಳ ಆಳವಾದ ಅನ್ವೇಷಣೆ | [Read more](./01-CoreConcepts/README.md) |
-| 1.1 | MCP ಯಲ್ಲಿ ಏನು ಬದಲಾಗಿತು (2026-07-28) | ಸ್ಥಿತಿಸಹಿತ ಪ್ರೊಟೋಕಾಲ್, ವಿಸ್ತರಣೆ ಫ್ರೇಮ್ವರ್ಕ್ ಮತ್ತು ಪ್ರಸ್ತುತ ವಿಶೇಷಣದಲ್ಲಿ ವೈಶಿಷ್ಟ್ಯ ಬೊಗೆ | [Guide](./01-CoreConcepts/mcp-2026-07-28.md) |
-| 02 | MCP ನಲ್ಲಿ ಸುರಕ್ಷತೆ | ಭದ್ರತಾ ಅಪಾಯಗಳು ಮತ್ತು ಉತ್ತಮ ಅಭ್ಯಾಸಗಳು | [Read more](./02-Security/README.md) |
-| 2.1 | CIMD ಮತ್ತು DCR ಅನುಮತಿ | ರಕ್ಷಿತ MCP ಸರ್ವರ್ ಮೂಲಕ ಇಚ್ಛಿತ CIMD ನೋಂದಣಿ ಮತ್ತು ವಾಪಸಿ ಮಾಡಲಾದ DCR ಪರಿಶೀಲನೆ | [Sample](./02-Security/samples/cimd-dcr-auth/README.md) |
-| 03 | MCP ಜತೆಗೆ ಆರಂಭ | ವಾತಾವರಣ ಸೆಟಪ್, ಮೂಲ ಸರ್ವರ್ / ಕ್ಲೈಂಟ್‌ಗಳು, ಒಕ್ಕೂಟ | [Read more](./03-GettingStarted/README.md) |
-| **ಮಾಡ್ಯೂಲ್ 3: ನಿಮ್ಮ ಮೊದಲ ಸರ್ವರ್ ಮತ್ತು ಕ್ಲೈಂಟ್ ನಿರ್ಮಾಣ** | | | |
-| 3.1 | ಮೊದಲ ಸರ್ವರ್ | ನಿಮ್ಮ ಮೊದಲ MCP ಸರ್ವರ್ ರಚಿಸಿ | [Guide](./03-GettingStarted/01-first-server/README.md) |
-| 3.2 | ಮೊದಲ ಕ್ಲೈಂಟ್ | ಮೂಲ MCP ಕ್ಲೈಂಟ್ ಅಭಿವೃದ್ಧಿಪಡಿಸಿ | [Guide](./03-GettingStarted/02-client/README.md) |
-| 3.3 | LLM ಜೊತೆಗೆ ಕ್ಲೈಂಟ್ | ದೊಡ್ಡ ಭಾಷಾ ಮಾದರಿಗಳನ್ನು ಒಗ್ಗೂಡಿಸಿ | [Guide](./03-GettingStarted/03-llm-client/README.md) |
-| 3.4 | VS ಕೋಡ್ ಒಕ್ಕೂಟ | VS ಕೋಡ್ ನಲ್ಲಿ MCP ಸರ್ವರ್‌ಗಳನ್ನು ಉಪಯೋಗಿಸಿ | [Guide](./03-GettingStarted/04-vscode/README.md) |
-| 3.5 | stdio ಸರ್ವರ್ | stdio ಸಾರಿಗೆ ಬಳಸಿ ಸರ್ವರ್‌ಗಳನ್ನು ರಚಿಸಿ | [Guide](./03-GettingStarted/05-stdio-server/README.md) |
-| 3.6 | HTTP ಸ್ಟ್ರೀಮಿಂಗ್ | MCP ನಲ್ಲಿ HTTP ಸ್ಟ್ರೀಮಿಂಗ್ ಅನುಷ್ಠಾನಗೊಳಿಸಿ | [Guide](./03-GettingStarted/06-http-streaming/README.md) |
-| 3.7 | ಮೈಕ್ರೋಸಾಫ್ಟ್ ಫೌಂಡ್ರಿ تول್ಕಿಟ್ | MCP ಜೊತೆಗೆ ಮೈಕ್ರೋಸಾಫ್ಟ್ ಫೌಂಡ್ರಿ تول್ಕಿಟ್ ಬಳಸಿ | [Guide](./03-GettingStarted/07-aitk/README.md) |
-| 3.8 | ಪರೀಕ್ಷೆ | ನಿಮ್ಮ MCP ಸರ್ವರ್ ಅನುಷ್ಠಾನವನ್ನು ಪರೀಕ್ಷಿಸಿ | [Guide](./03-GettingStarted/08-testing/README.md) |
-| 3.9 | ನಿಯೋಜನೆ | MCP ಸರ್ವರ್‌ಗಳನ್ನು ಉತ್ಪಾದನೆಯಲ್ಲಿ ನಿಯೋಜಿಸಿ | [Guide](./03-GettingStarted/09-deployment/README.md) |
-| 3.10 | ಉನ್ನತ ಸರ್ವರ್ ಬಳಕೆ | ಉನ್ನತ ವೈಶಿಷ್ಟ್ಯಗಳ ಬಳಕೆ ಮತ್ತು ಸುಧಾರಿತ ವಾಸ್ತುಶಿಲ್ಪಕ್ಕಾಗಿ ಉನ್ನತ ಸರ್ವರ್‌ಗಳ ಬಳಕೆ | [Guide](./03-GettingStarted/10-advanced/README.md) |
-| 3.11 | ಸರಳ ಪ್ರಮಾಣೀಕರಣ | ಪ್ರಾರಂಭದಿಂದಲೇ ಪ್ರಮಾಣೀಕರಣ ಮತ್ತು RBAC ಅನ್ನು ತೋರಿಸುವ ಅಧ್ಯಾಯ | [Guide](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | MCP ಹೋಸ್ಟ್‌ಗಳು | ಕ್ಲೌಡ್ ಡೆಸ್ಕ್‌ಟಾಪ್, ಕರ್ಸರ್, ಕ್ಲೈನ್ ಮತ್ತು ಇತರ MCP ಹೋಸ್ಟ್‌ಗಳನ್ನು ಸಂರಚಿಸಿ | [Guide](../../03-GettingStarted/12-mcp-hosts/README.md) |
-| 3.13 | MCP ಇನ್ಸ್‌ಪೆಕ್ಟರ್ | ಇನ್ಸ್‌ಪೆಕ್ಟರ್ ಸಲಕರಣೆ ಮೂಲಕ MCP ಸರ್ವರ್‌ಗಳನ್ನು ದೋಷಾಧಾರಣೆ ಮತ್ತು ಪರೀಕ್ಷಿಸಿ | [Guide](./03-GettingStarted/13-mcp-inspector/README.md) |
-| 3.14 | ಶ್ಯಾಂಪ್ಲಿಂಗ್ | ಕ್ಲೈಂಟ್ ಜೊತೆಗೆ ಕೆಲಸ ಮಾಡಲು ಶ್ಯಾಂಪ್ಲಿಂಗ್ ಉಪಯೋಗಿಸಿ | [Guide](./03-GettingStarted/14-sampling/README.md) |
-| 3.15 | MCP ಅಪ್ಲಿಕೇಶನ್‌ಗಳು | MCP ಅಪ್ಲಿಕೇಶನ್‌ಗಳನ್ನು ನಿರ್ಮಿಸಿ | [Guide](./03-GettingStarted/15-mcp-apps/README.md) |
-| **ಮಾಡ್ಯೂಲ್ 4-5: ಪ್ರಾಯೋಗಿಕ ಮತ್ತು ಉನ್ನತ** | | | |
-| 04 | ಪ್ರಾಯೋಗಿಕ ಅನುಷ್ಠಾನ | SDK ಗಳು, ದೋಷ ಪರಿಶೋಧನೆ, ಪರೀಕ್ಷೆ, ಮರುಬಳಕೆ ಮಾಡಬಹುದಾದ ಪ್ರಾಂಪ್ಟ್ ಟೆಂಪ್ಲೇಟುಗಳು | [Read more](./04-PracticalImplementation/README.md) |
-| 4.1 | ಪೇಜಿನೇಶನ್ | ಕರ್ಸರ್ ಆಧಾರಿತ ಪೇಜಿನೇಶನ್ ಬಳಸಿ ದೊಡ್ಡ ಫಲಿತಾಂಶಗಳನ್ನು ನಿರ್ವಹಿಸಿ | [Guide](./04-PracticalImplementation/pagination/README.md) |
-| 05 | MCP ನಲ್ಲಿ ಉನ್ನತ ವಿಷಯಗಳು | ಬಹುಮುಖ AI, ವಿಸ್ತರಣೆ, ಎಂಟರ್‌ಪ್ರೈಸಿನ ಬಳಕೆ | [Read more](./05-AdvancedTopics/README.md) |
-| 5.1 | ಅಜ್ಯೂರ್ ಇಂಟಿಗ್ರೇಷನ್ | MCP ಮತ್ತು ಅಜ್ಯೂರ್ ಒಕ್ಕೂಟ | [Guide](./05-AdvancedTopics/mcp-integration/README.md) |
-| 5.2 | ಬಹುಮುಖತೆ | ಹಲವಾರು ಮುಖಗಳೊಂದಿಗೆ ಕೆಲಸ | [Guide](./05-AdvancedTopics/mcp-multi-modality/README.md) |
-| 5.3 | OAuth2 ಡೆಮೊ | OAuth2 ದೃಢೀಕರಣವನ್ನು ಅನುಷ್ಠಾನಗೊಳಿಸಿ | [Guide](./05-AdvancedTopics/mcp-oauth2-demo/README.md) |
-| 5.4 | ರೂಟ್ ಕಂಟೆಕ್ಸ್ಟ್‌ಗಳು | ರೂಟ್ ಕಂಟೆಕ್ಸ್ಟ್‌ಗಳನ್ನು ಅರ್ಥಮಾಡಿ ಮತ್ತು ಅನುಷ್ಠಾನಗೊಳಿಸಿ | [Guide](./05-AdvancedTopics/mcp-root-contexts/README.md) |
-| 5.5 | ಮಾರ್ಗದರ್ಶಣೆ | MCP ಮಾರ್ಗದರ್ಶನ ತಂತ್ರಗಳು | [Guide](./05-AdvancedTopics/mcp-routing/README.md) |
-| 5.6 | ಶ್ಯಾಂಪ್ಲಿಂಗ್ | MCP ನಲ್ಲಿ ಶ್ಯಾಂಪ್ಲಿಂಗ್ ತಂತ್ರಗಳು | [Guide](./05-AdvancedTopics/mcp-sampling/README.md) |
-| 5.7 | ವಿಸ್ತರಣೆ | MCP ಅನುಷ್ಠಾನಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳಿ | [Guide](./05-AdvancedTopics/mcp-scaling/README.md) |
-| 5.8 | ಸುರಕ್ಷತೆ | ಉನ್ನತ ದರ್ಜೆಯ ಭದ್ರತಾ ಪರಿಗಣನೆಗಳು | [Guide](./05-AdvancedTopics/mcp-security/README.md) |
-| 5.9 | ವೆಬ್ ಶೋಧ | ವೆಬ್ ಶೋಧ ಸಾಮರ್ಥ್ಯಗಳನ್ನು ಅನುಷ್ಠಾನಗೊಳಿಸಿ | [Guide](./05-AdvancedTopics/web-search-mcp/README.md) |
-| 5.10 | ನೇರ ಸ್ಟ್ರೀಮಿಂಗ್ | ನೇರ ಸ್ಟ್ರೀಮಿಂಗ್ ಕಾರ್ಯಕ್ಷಮತೆಯನ್ನು ನಿರ್ಮಿಸಿ | [Guide](./05-AdvancedTopics/mcp-realtimestreaming/README.md) |
-| 5.11 | ನೇರ ಶೋಧ | ನೇರ ಶೋಧವನ್ನು ಅನುಷ್ಠಾನಗೊಳಿಸಿ | [Guide](./05-AdvancedTopics/mcp-realtimesearch/README.md) |
-| 5.12 | ಎಂಟ್ರಾ ID ದೃಢೀಕರಣ | ಮೈಕ್ರೋಸಾಫ್ಟ್ ಎಂಟ್ರಾ ID ಜತೆ ದೃಢೀಕರಣ | [Guide](./05-AdvancedTopics/mcp-security-entra/README.md) |
-| 5.13 | ಫೌಂಡ್ರಿ ಇಂಟಿಗ್ರೇಷನ್ | ಮೈಕ್ರೋಸಾಫ್ಟ್ ಫೌಂಡ್ರಿ ಜೊತೆ ಒಗ್ಗೂಡಿಸಿ | [Guide](./05-AdvancedTopics/mcp-foundry-agent-integration/README.md) |
-| 5.14 | ಕಂಟೆಕ್ಸ್ಟ್ ಎಂಜಿನಿಯರಿಂಗ್ | ಪರಿಣಾಮಕಾರಿಯಾದ ಕಂಟೆಕ್ಸ್ಟ್ ಎಂಜಿನಿಯರಿಂಗ್ ತಂತ್ರಗಳು | [Guide](./05-AdvancedTopics/mcp-contextengineering/README.md) |
-| 5.15 | MCP ಕಸ್ಟಮ್ ಸಾರಿಗೆ | ಕಸ್ಟಮ್ ಸಾರಿಗೆ ಅನುಷ್ಠಾನಗಳು | [Guide](./05-AdvancedTopics/mcp-transport/README.md) |
-| 5.16 | ಪ್ರೊಟೋಕಾಲ್ ವೈಶಿಷ್ಟ್ಯಗಳು | ಪ್ರಗತಿ ಮಹಿತಿಗಳು, ರದ್ದತೀಕರಣ, ಸಂಪನ್ಮೂಲ ಟೆಂಪ್ಲೇಟುಗಳು | [Guide](./05-AdvancedTopics/mcp-protocol-features/README.md) |
-| 5.17 | ವಿರುದ್ಧ ಬಹು-ಏಜೆಂಟ್ ತರ್ಕ | ಹಂಚಿಕೆಯಾಗಿರುವ MCP ಸಾಧನಗಳನ್ನು ಉಪಯೋಗಿಸಿ ಎರಡು ಏಜೆಂಟ್‌ಗಳು ವಿರುದ್ಧ ತर्क ಮಾಡುತ್ತವೆ, ನ್ಯಾಯಾಧೀಶ ಏಜೆಂಟ್ ಮೌಲ್ಯಮಾಪನ ಮಾಡುತ್ತಾನೆ | [Guide](./05-AdvancedTopics/mcp-adversarial-agents/README.md) |
-| **ಮಾಡ್ಯೂಲ್ 6-10: ಸಮುದಾಯ ಮತ್ತು ಉತ್ತಮ ಅಭ್ಯಾಸಗಳು** | | | |
-| 06 | ಸಮುದಾಯ ಕೊಡುಗೆಗಳು | MCP ಪರಿಸರದಲ್ಲಿ ಹೇಗೆ ಕೊಡುಗೆ ನೀಡುವುದು | [Guide](./06-CommunityContributions/README.md) |
-| 07 | ಆರಂಭಿಕ ಸ್ವೀಕೃತಿಯಿಂದ洞察ಗಳು | ನೈಜ ಜಗತ್ತಿನ ಅನುಷ್ಠಾನ ಕಥೆಗಳು | [Guide](./07-LessonsfromEarlyAdoption/README.md) |
-| 08 | MCP ಗೆ ಉತ್ತಮ ಅಭ್ಯಾಸಗಳು | ಕಾರ್ಯಕ್ಷಮತೆ, ದೋಷ ಸಹನೆ, ತಾಳ್ಮೆ | [Guide](./08-BestPractices/README.md) |
-| 09 | MCP ಪ್ರಕರಣ ಅಧ್ಯಯನಗಳು | ಪ್ರಾಯೋಗಿಕ ಅನುಷ್ಠಾನ ಉದಾಹರಣೆಗಳು | [Guide](./09-CaseStudy/README.md) |
-| 10 | ಕೈಗೊಂಡ ಕಾರ್ಯಾಗಾರ | ಮೈಕ್ರೋಸಾಫ್ಟ್ ಫೌಂಡ್ರಿ تول್ಕಿಟ್ ಬಳಸಿ MCP ಸರ್ವರ್ ನಿರ್ಮಾಣ | [Lab](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md) |
-| **ಮಾಡ್ಯೂಲ್ 11: MCP ಸರ್ವರ್ ಕೈಗೊಂಡ ಲ್ಯಾಬ್** | | | |
-| 11 | MCP ಸರ್ವರ್ ಡೇಟಾಬೇಸ್ ಒಕ್ಕೂಟ | PostgreSQL ಒಕ್ಕೂಟಕ್ಕಾಗಿ ಸಮಗ್ರ 13-ಲ್ಯಾಬ್ ಕೈಗೊಂಡ ಕಲಿಕೆ ಪಥ | [Labs](./11-MCPServerHandsOnLabs/README.md) |
-| 11.1 | ಪರಿಚಯ | ಡೇಟಾಬೇಸ್ ಒಕ್ಕೂಟದೊಂದಿಗೆ MCP ಅವಲೋಕನ ಮತ್ತು ರಿಟೇಲ್ ವಿಶ್ಲೇಷಣೆ ಬಳಕೆ ಪ್ರಕರಣ | [Lab 00](./11-MCPServerHandsOnLabs/00-Introduction/README.md) |
-| 11.2 | ಮೂಲ ವಾಸ್ತುಶಿಲ್ಪ | MCP ಸರ್ವರ್ ವಾಸ್ತುಶಿಲ್ಪ, ಡೇಟಾಬೇಸ್ ಪದರಗಳು, ಸುರಕ್ಷತಾ ಮಾದರಿಗಳನ್ನು ಅರ್ಥಮಾಡಿಕೊಳ್ಳುವುದು | [Lab 01](./11-MCPServerHandsOnLabs/01-Architecture/README.md) |
-| 11.3 | ಸುರಕ್ಷತೆ ಮತ್ತು ಬಹು-ವಸತಿ | ಸಾಲು ಮಟ್ಟದ ಭದ್ರತೆ, ದೃಢೀಕರಣ, ಬಹು-ತೋಟದ ಡೇಟಾ ಪ್ರವೇಶ | [Lab 02](./11-MCPServerHandsOnLabs/02-Security/README.md) |
-| 11.4 | ವಾತಾವರಣ ಸೆಟಪ್ | ಅಭಿವೃದ್ಧಿ ವಾತಾವರಣ ಸೆಟಪ್, ಡಾಕರ್, ಅಜ್ಯೂರ್ ಸಂಪನ್ಮೂಲಗಳು | [Lab 03](./11-MCPServerHandsOnLabs/03-Setup/README.md) |
-| 11.5 | ಡೇಟಾಬೇಸ್ ವಿನ್ಯಾಸ | PostgreSQL ಸೆಟಪ್, ರಿಟೇಲ್ ಸ್ಕೀಮಾ ವಿನ್ಯಾಸ ಮತ್ತು ಮಾದರಿ ಡೇಟಾ | [Lab 04](./11-MCPServerHandsOnLabs/04-Database/README.md) |
-| 11.6 | MCP ಸರ್ವರ್ ಅನುಷ್ಠಾನ | ಡೇಟಾಬೇಸ್ ಒಕ್ಕೂಟದೊಂದಿಗೆ FastMCP ಸರ್ವರ್ ನಿರ್ಮಾಣ | [Lab 05](./11-MCPServerHandsOnLabs/05-MCP-Server/README.md) |
-| 11.7 | ಸಾಧನ ಅಭಿವೃದ್ಧಿ | ಡೇಟಾಬೇಸ್ ಪ್ರಶ್ನೆ ಸಾಧನಗಳು ಮತ್ತು ಸ್ಕೀಮಾ ಇಂಟ್ರೊಸ್ಕಪ್ಷನ್ ರಚನೆ | [Lab 06](./11-MCPServerHandsOnLabs/06-Tools/README.md) |
-| 11.8 | ಅರ್ಥ ವೈಖರಿ ಶೋಧ | ಅಜ್ಯೂರ್ ಓಪನ್‌ಎಐ ಮತ್ತು pgvector ಜೊತೆಗೆ ವೆಕ್ಟರ್ ಶೋಧವನ್ನು ಅನುಷ್ಠಾನಗೊಳಿಸುವುದು | [Lab 07](./11-MCPServerHandsOnLabs/07-Semantic-Search/README.md) |
-| 11.9 | ಪರೀಕ್ಷೆ ಮತ್ತು ದೋಷ ಪರಿಶೀಲನೆ | ಪರೀಕ್ಷಾ ತಂತ್ರಗಳು, ದೋಷ ಪರಿಶೋಧನಾ ಸಾಧನಗಳು ಮತ್ತು ಮಾನ್ಯತೆ ವಿಧಾನಗಳು | [Lab 08](./11-MCPServerHandsOnLabs/08-Testing/README.md) |
-| 11.10 | VS ಕೋಡ್ ಒಕ್ಕೂಟ | VS ಕೋಡ್ MCP ಒಕ್ಕೂಟ ಮತ್ತು AI ಚಾಟ್ ಬಳಕೆ ಸಂರಚಿಸಲಾಗಿದೆ | [Lab 09](./11-MCPServerHandsOnLabs/09-VS-Code/README.md) |
-| 11.11 | ನಿಯೋಜನೆ ತಂತ್ರಗಳು | ಡಾಕರ್ ನಿಯೋಜನೆ, ಅಜ್ಯೂರ್ ಕಂಟೈನರ್ ಅಪ್ಸ್ ಮತ್ತು ವಿಸ್ತರಣೆ ಪರಿಗಣನೆಗಳು | [Lab 10](./11-MCPServerHandsOnLabs/10-Deployment/README.md) |
-| 11.12 | ಮೇಲ್ವಿಚರಣೆ | ಅಪ್ಲಿಕೇಶನ್ ಇನ್ಸೈಟ್ಸ್, ಲಾಗಿಂಗ್, ಕಾರ್ಯಕ್ಷಮತೆ ಮೇಲ್ವಿಚರಣೆ | [Lab 11](./11-MCPServerHandsOnLabs/11-Monitoring/README.md) |
-| 11.13 | ಉತ್ತಮ ಅಭ್ಯಾಸಗಳು | ಕಾರ್ಯಕ್ಷಮತೆ ಸಂಕೋಚನೆ, ಸುರಕ್ಷತಾ ಗಟ್ಟಿ ಮಾಡುವಿಕೆ, ಮತ್ತು ಉತ್ಪಾದನಾ ಸಲಹೆಗಳು | [Lab 12](./11-MCPServerHandsOnLabs/12-Best-Practices/README.md) |
-| **ಮಾಡ್ಯೂಲ್ 12: MCP ಉಪಕರಣಗಳು** | | | |
-| 12.1 | ಉಪಕರಣಗಳು | ಕೋಪೈಲಟ್ ಅಪ್ಲಿಕೇಶನ್‌ನಲ್ಲಿ MCP ಬಳಕೆ | [ Guide ](./12-tooling/README.md) |
-
-### 💻 ಉದಾಹರಣೆ ಕೋಡ್ ಪ್ರಾಜೆಕ್ಟುಗಳು
-
-
-MCP ಕಲಿಕೆಯ ಅತ್ಯಂತ ಉತ್ಸಾಹಭರಿತ ಭಾಗಗಳಲ್ಲಿ ಒಂದಾದವು ನಿಮ್ಮ ಕೋಡ್ ಕೌಶಲಗಳನ್ನು ಕ್ರಮಬದ್ಧವಾಗಿ ಬೆಳಸಿಕೊಳ್ಳುವುದನ್ನು ನೋಡುವುದು. ನಮ್ಮ ಕೋಡ್ ಉದಾಹರಣೆಗಳನ್ನು ಸರಳವಾಗಿ ಪ್ರಾರಂಭಿಸುವಂತೆ ಮತ್ತು ನಿಮ್ಮ ಅರ್ಥದುಂದು ಪ್ರಗಲ್ಭವಾಗುವುದು ಹಾಗೆ ಜಟಿಲವಾಗುವಂತೆ ವಿನ್ಯಾಸಗೊಳಿಸಲಾಗಿದೆ. ಇಲ್ಲಿ ನಾವು ধারণೆಗಳ ಪರಿಚयವೇ ಮಾಡುತ್ತೇವೆ - ಸುಲಭವಾಗಿ ಅರ್ಥಮಾಡಿಕೊಳ್ಳಬಹುದಾದ ಕೋಡ್‌ನೊಂದಿಗೆ ಆದರೆ ನಿಜವಾದ MCP ಸಿದ್ಧಾಂತಗಳನ್ನು ತೋರಿಸುತ್ತದೆ, ನೀವು ಈ ಕೋಡ್ ಏನು ಮಾಡುತ್ತದೆ ಎಂಬುದನ್ನು ಮಾತ್ರವಲ್ಲ, ಇದು ಯಾಕೆ ಇಂತಹ ರೀತ್ಯೂ ಸಂಕಲನಗೊಂಡಿದೆ ಮತ್ತು ದೊಡ್ಡ MCP ಅನ್ವಯಿಕೆಗಳಲ್ಲಿ ಹೇಗೆ ಹೊಂದಿಕೊಳ್ಳುತ್ತದೆ ಎಂಬುದನ್ನು ಅರ್ಥಮಾಡಿಕೊಳ್ಳುತ್ತೀರಿ.
-
-#### ಮೂಲ MCP ಕಾಲ್ಕುಲೇಟರ್ ಮಾದರಿಗಳು
-
-| ಭಾಷೆ | ವಿವರಣೆ | ಲಿಂಕ್ |
-|----------|-------------|------|
-| C# | MCP ಸರ್ವರ್ ಉದಾಹರಣೆ | [View Code](./03-GettingStarted/samples/csharp/README.md) |
-| Java | MCP ಕಾಲ್ಕುಲೇಟರ್ | [View Code](./03-GettingStarted/samples/java/calculator/README.md) |
-| JavaScript | MCP ಡೆಮೊ | [View Code](./03-GettingStarted/samples/javascript/README.md) |
-| Python | MCP ಸರ್ವರ್ | [View Code](../../03-GettingStarted/samples/python/mcp_calculator_server.py) |
-| TypeScript | MCP ಉದಾಹರಣೆ | [View Code](./03-GettingStarted/samples/typescript/README.md) |
-| Rust | MCP ಉದಾಹರಣೆ | [View Code](./03-GettingStarted/samples/rust/README.md) |
-
-#### ಉತ್ತೇಜನ MCP ಅನುಷ್ಠಾನಗಳು
-
-| ಭಾಷೆ | ವಿವರಣೆ | ಲಿಂಕ್ |
-|----------|-------------|------|
-| C# | ಉತ್ತೇಜನ ಮಾದರಿ | [View Code](./04-PracticalImplementation/samples/csharp/README.md) |
-| Java with Spring | ಕಂಟೈನರ್ ಅಪ್ಲಿಕೇಶನ್ ಉದಾಹರಣೆ | [View Code](./04-PracticalImplementation/samples/java/containerapp/README.md) |
-| JavaScript | ಉತ್ತೇಜನ ಮಾದರಿ | [View Code](./04-PracticalImplementation/samples/javascript/README.md) |
-| Python | ಸಂಕೀರ್ಣ ಅನುಷ್ಠಾನ | [View Code](./04-PracticalImplementation/samples/python/README.md) |
-| TypeScript | ಕಂಟೈನರ್ ಮಾದರಿ | [View Code](./04-PracticalImplementation/samples/typescript/README.md) |
-
-
-## 🎯 MCP ಕಲಿಕೆಯ ಪೂರ್ವಶರತ್ತುಗಳು
-
-ಈ ಪಠ್ಯಕ್ರಮದಿಂದ ಹೆಚ್ಚು ಪ್ರಯೋಜನ ಪಡೆಯಲು ನಿಮಗೆ ಬೇಕಾಗಿರುವುದು:
-
-- ಕನಿಷ್ಟ ಒಂದು ಕೆಳಗಿನ ಭಾಷೆಗಳಲ್ಲಿ ಪ್ರೋಗ್ರಾಮಿಂಗ್ ಮೂಲ ಜ್ಞಾನ: C#, Java, JavaScript, Python ಅಥವಾ TypeScript
-- ಕ್ಲೈಂಟ್-ಸರ್ವರ್ ಮಾದರಿ ಮತ್ತು API ಗಳ ಅರ್ಥ
-- REST ಮತ್ತು HTTP ತತ್ವಗಳ ಪರಿಚಯ
-- (ಐಚ್ಛಿಕ) AI/ML ತತ್ವಗಳ ಹಿನ್ನೆಲೆ
-
-- ಬೆಂಬಲಕ್ಕಾಗಿ ನಮ್ಮ ಸಮುದಾಯ ಚರ್ಚೆಗಳಲ್ಲಿ ಭಾಗವಹಿಸುವುದು
-
-## 📚 ಅಧ್ಯಯನ ಮಾರ್ಗದರ್ಶಿ & ಸಂಪನ್ಮೂಲಗಳು
-
-ಈ ಸಂಗ್ರಹದಲ್ಲಿ ದೀವರು ಹಾಗೂ ಪರಿಣಾಮಕಾರಿಯಾಗಿ ಕಲಿಯಲು ಹಲವಾರು ಸಂಪನ್ಮೂಲಗಳಿವೆ:
-
-### ಅಧ್ಯಯನ ಮಾರ್ಗದರ್ಶಿ
-
-ಸಮಗ್ರ [ಅಧ್ಯಯನ ಮಾರ್ಗದರ್ಶಿ](./study_guide.md) ಲಭ್ಯವಿದೆ, ಇದು ಈ ಸಂಗ್ರಹವನ್ನು ಪರಿಣಾಮಕಾರಿಯಾಗಿ ಮಾರ್ಗದರ್ಶಿಸುತ್ತದೆ. ಈ ದೃಷ್ಠಿಗೋಚರ ಪಠ್ಯಕ್ರಮ ನಕ್ಷೆ ಎಲ್ಲಾ ವಿಷಯಗಳು ಹೇಗೆ ಸಂಪರ್ಕ ಹೊಂದಿವೆಂಬುದನ್ನೂ ತೋರಿಸುತ್ತದೆ ಮತ್ತು ಮಾದರಿ ಯೋಜನೆಗಳನ್ನು ಪರಿಣಾಮಕಾರಿಯಾಗಿ ಹೇಗೆ ಬಳಸಬೇಕು ಎಂಬುದರ ಮಾರ್ಗದರ್ಶನವನ್ನು ಒದಗಿಸುತ್ತದೆ. ನೀವು ದೊಡ್ಡ ಚಿತ್ರವನ್ನು ನೋಡಿ ಕಲಿಯಲು ಇಷ್ಟಪಡುವ ದೃಷ್ಟಿಗೋಚರ ಕಲಿಕೆಗೆ ಇದು ಬಳಕೆದಾಯಕ.
-
-ಮಾರ್ಗದರ್ಶಿಯಲ್ಲಿ ಒಳಗೊಂಡಿದೆ:
-- ಎಲ್ಲಾ ಒಳಗೊಂಡ ವಿಷಯಗಳನ್ನು ತೋರಿಸುವ ದೃಷ್ಟಿಗೋಚರ ಪಠ್ಯಕ್ರಮ ನಕ್ಷೆ
-- ಪ್ರತಿ ಸಂಗ್ರಹ ವಿಭಾಗದ ವಿವರವಾದ ವಿಭಜನೆ
-- ಮಾದರಿ ಯೋಜನೆಗಳನ್ನು ಹೇಗೆ ಬಳಸಬೇಕೆಂಬ ಮಾರ್ಗದರ್ಶನ
-- ವಿವಿಧ ಕೌಶಲ್ಯ ಮಟ್ಟಗಳಿಗಾಗಿ ಶಿಫಾರಸು ಮಾಡಿದ ಅಧ್ಯಯನ ಮಾರ್ಗಗಳು
-- ನಿಮ್ಮ ಅಧ್ಯಯನ ಪ್ರಯಾಣವನ್ನು ಪೂರಕವಾಗಿ ಮತ್ತಷ್ಟು ಸಂಪನ್ಮೂಲಗಳು
-
-### ಚೇಂಜ್‌ಲಾಗ್
-
-ನಾವು ವಿವರವಾದ [ಚೇಂಜ್‌ಲಾಗ್](./changelog.md) ಅನ್ನು ನಿರ್ವಹಿಸುತ್ತೇವೆ, ಇದು ಪಠ್ಯಕ್ರಮ ವಸ್ತುಗಳಿಗೆ ಎಲ್ಲಾ ಪ್ರಮುಖ ನವೀಕರಣಗಳನ್ನು ಅವಲೋಕಿಸುತ್ತಿರುವುದರಿಂದ ನೀವು ಇತ್ತೀಚಿನ ಉತ್ತಮೀಕರಣಗಳು ಹಾಗೂ ಸೇರ್ಪಡೆಗಳೊಂದಿಗೆ ಇದ್ದೀರಿ.
-- ಹೊಸ ವಿಷಯ ಸೇರ್ಪಡೆಗಳು
-- ರಚನಾತ್ಮಕ ಬದಲಾವಣೆಗಳು
-- ವೈಶಿಷ್ಟ್ಯದ ಸುಧಾರಣೆಗಳು
-- ಪ್ರलेಖ ನವೀಕರಣಗಳು
-
-## 🛠️ ಈ ಪಠ್ಯಕ್ರಮವನ್ನು ಪರಿಣಾಮಕಾರಿಯಾಗಿ ಹೇಗೆ ಬಳಸುವುದು
-
-ಪ್ರತಿ ಪಾಠದಲ್ಲಿ ಈ ಮಾರ್ಗದರ್ಶಿಯಲ್ಲಿ ಒಳಗೊಂಡಿದೆ:
-
-1. MCP ತತ್ವಗಳ ಸ್ಪಷ್ಟ ವಿವರಣೆಗಳು  
-2. ಅನೇಕ ಭಾಷೆಗಳಲ್ಲಿ ಲೈವ್ ಕೋಡ್ ಉದಾಹರಣೆಗಳು  
-3. ನಿಜವಾದ MCP ಅನ್ವಯಿಕೆಗಳನ್ನು ನಿರ್ಮಿಸಲು ಅಭ್ಯಾಸಗಳು  
-4. ಮುಂದಿನ ಅಧ್ಯಯನಕರ್ತರಿಗೆ ಹೆಚ್ಚುವರಿ ಸಂಪನ್ಮೂಲಗಳು
-
-### C# ಜೊತೆ MCP ಕಲಿಯೋಣ - ಟ್ಯುಟೋರಿಯಲ್ ಸರಣಿಗಳು
-ನಾವು Model Context Protocol (MCP) ಬಗ್ಗೆ ಕಲಿಯೋಣ, ಇದು AI ಮಾದರಿಗಳು ಮತ್ತು ಕ್ಲೈಂಟ್ ಅಪ್ಲಿಕೇಶನ್ಗಳ ನಡುವಿನ ಪರಸ್ಪರ ಕ್ರಿಯೆಯನ್ನು ಮಾನಕಗೊಳಿಸಲು ವಿನ್ಯಾಸಗೊಳಿಸಿದ ಅತ್ಯಾಧುನಿಕ ಫ್ರೇಮ್ವರ್ಕ್. ಈ ಆರಂಭಿಕ ಸ್ನೇಹಭರಿತ ಅಧಿವೇಶನದ ಮೂಲಕ, ನಿಮಗೆ MCP ಪರಿಚಯಿಸಿ ನಿಮ್ಮ ಮೊದಲ MCP ಸರ್ವರ್ ಸೃಷ್ಟಿಸುವಲ್ಲಿ ಮಾರ್ಗದರ್ಶನ ನೀಡುತ್ತೇವೆ.
-#### C#: [https://aka.ms/letslearnmcp-csharp](https://aka.ms/letslearnmcp-csharp)
-#### Java: [https://aka.ms/letslearnmcp-java](https://aka.ms/letslearnmcp-java)
-#### JavaScript: [https://aka.ms/letslearnmcp-javascript](https://aka.ms/letslearnmcp-javascript)
-#### Python: [https://aka.ms/letslearnmcp-python](https://aka.ms/letslearnmcp-python)
-
-## 🎓 ನಿಮ್ಮ MCP ಪ್ರಯಾಣ ಆರಂಭವಾಗುತ್ತಿದೆ
-
-ಅಭಿನಂದನೆಗಳು! ನೀವು ಈಗ ರೋಮಾಂಚಕ ಪ್ರಯಾಣದ ಮೊದಲ քայլವನ್ನು ತೆಗೆದಿದ್ದೀರಿ, ಇದು ನಿಮ್ಮ ಪ್ರೋಗ್ರಾಮಿಂಗ್ ಸಾಮರ್ಥ್ಯಗಳನ್ನು ವಿಸ್ತರಿಸಿ AI ಅಭಿವೃದ್ಧಿಯ ಮುಂದಿನ ತಲೆಮಾರಿಗೆ ನಿಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸುವುದು.
-
-### ನೀವು ಈಗಾಗಲೇ ಸಾಧಿಸಿರುವುದು
-
-ಈ ಪರಿಚಯವನ್ನು ಓದುತ್ತಿದ್ದರಿಂದ ನಿಮ್ಮ MCP ಜ್ಞಾನದ ಭಿತಿಯನ್ನು ಆರಂಭಿಸಿದ್ದೀರಿ. MCP ಎಂದಾದರು ಏನು, ಅದು 왜 ಮುಖ್ಯ, ಮತ್ತು ಈ ಪಠ್ಯಕ್ರಮ ನಿಮ್ಮ ಅಧ್ಯಯನ ಪ್ರಯಾಣವನ್ನು ಹೇಗೆ ಬೆಂಬಲಿಸುತ್ತದೆ ಎಂದು ನೀವು ಅರ್ಥಮಾಡಿಕೊಂಡಿದ್ದೀರಿ. ಇದು ಮಹತ್ವದ ಸಾಧನೆ ಮತ್ತು ಈ ಮಹತ್ವದ ತಂತ್ರಜ್ಞಾನದಲ್ಲಿ ನಿಮ್ಮ ಪರಿಣತಿಯ ಆರಂಭವಾಗಿದೆ.
-
-### ಮುಂದೆ ಇರುವ ಸಾಹಸ
-
-ನಿಮ್ಮ.Modules ಮೂಲಕ ಮುಂದುವರಿದಂತೆ, ಪ್ರತಿ ಪರಿಣತರೂ ಮೊದಲು ಹೊಸಬರಿದ್ದರು ಎಂಬುದನ್ನು ನೆನಪಿಡಿ. ಈಗ ಜಟಿಲವಾಗಿ ಕಾಣುವ ತತ್ವಗಳು ಅಭ್ಯಾಸ ಮತ್ತು ಅನ್ವಯದ ಮೂಲಕ ನಿಮ್ಮ ಎರಡನೇ ಸ್ವಭಾವವಾಗುತ್ತವೆ. ಪ್ರತಿ ಚಿಕ್ಕ ಹೆಜ್ಜೆ ನಿಮ್ಮ ಅಭಿವೃದ್ಧಿ ವೃತ್ತಿಯಲ್ಲಿ ನಿಮ್ಮ ಸೇವೆಗೆ ಬಲಶಾಲಿ ಸಾಮರ್ಥ್ಯಗಳನ್ನು ನಿರ್ಮಿಸುತ್ತದೆ.
-
-### ನಿಮ್ಮ ಬೆಂಬಲ ಜಾಲ
-
-ನೀವು MCP ಬಗ್ಗೆ ಬುದ್ಧಿವಂತಿಕೆ ಮತ್ತು ಮುನ್ನುಗ್ಗಲು ಬಯಸುವ ಕಲಿಯುವವರ ಮತ್ತು ಪರಿಣತರ ಸಮುದಾಯಕ್ಕೆ ಸೇರುತ್ತಿದ್ದೀರಿ. ನೀವು ಕೋಡಿಂಗ್ ಸವಾಲಿನಲ್ಲಿ ಅಡಕಿ ಬಿಟ್ಟಿದ್ದೀರಾ ಅಥವಾ ಮುನ್ನಡೆಯ ಬಗ್ಗೆ ಹಂಚಿಕೊಳ್ಳಲು ಉತ್ಸುಕರಾಗಿದ್ದೀರಾ, ಸಮುದಾಯ ನಿಮ್ಮ ಪ್ರಯಾಣವನ್ನು ಬೆಂಬಲಿಸಲು ಇಲ್ಲಿದೆ.
-
-ನೀವು ಅಡಗಿ ಬಿದ್ದರೆ ಅಥವಾ AI ಅಪ್ಲಿಕೇಶನ್ಗಳ ನಿರ್ಮಾಣ ಕುರಿತು ಪ್ರಶ್ನೆಗಳಿದ್ದರೆ, ನಾವು MCP ಬಗ್ಗೆ ಚರ್ಚೆಗಳಲ್ಲಿ ಭಾಗವಹಿಸುತ್ತಿರುವ ಕಲಿಯುವವರು ಮತ್ತು ಅನುಭವಿ ಅಭಿವೃದ್ಧಿಗಾರರೊಂದಿಗೆ ಸೇರಿ. ಇದು ಪ್ರಶ್ನೆಗಳು ಸ್ವಾಗತಾರ್ಹವಾಗುವ ಮತ್ತು ತಿಳುವಳಿಕೆ ಮುಕ್ತವಾಗಿ ಹಂಚಿಕೊಳ್ಳುವ ಬೆಂಬಲಕಾರಿ ಸಮುದಾಯ.
-
-[![Microsoft Foundry Discord](https://dcbadge.limes.pink/api/server/nTYy5BXMWG)](https://discord.gg/nTYy5BXMWG)
-
-ನಿಮಗೆ ಉತ್ಪನ್ನ ಪ್ರತಿಕ್ರಿಯೆ ಅಥವಾ ನಿರ್ಮಾಣ ಸಂದರ್ಭದಲ್ಲಿ ದೋಷಗಳಿದ್ದರೆ ಭೇಟಿ ನೀಡಿರಿ:
-
-[![Microsoft Foundry Developer Forum](https://img.shields.io/badge/GitHub-Microsoft_Foundry_Developer_Forum-blue?style=for-the-badge&logo=github&color=000000&logoColor=fff)](https://aka.ms/foundry/forum)
-
-### ತಯಾರಾಗಿದ್ದೀರಾ ಪ್ರಾರಂಭಿಸಲು?
-
-ನಿಮ್ಮ MCP ಸಾಹಸ ಈಗಲೇ ಆರಂಭವಾಗುತ್ತಿದೆ! ನಿಮ್ಮ ಮೊದಲ MCP ಅನ್ವಯಿಕಾ ಅನುಭವಗಳಿಗೆ Module 0 ಇಂದ ಪ್ರಾರಂಭಿಸಿ, ಅಥವಾ ನೀವು ಕಟ್ಟಬೇಕಾಗಿರುವ ಮಾದರಿ ಯೋಜನೆಗಳನ್ನು ಅನ್ವೇಷಿಸಿ. ಪ್ರತೀ ಪರಿಣತರೂ ನಿಜವಾಗಿಯೂ ಈಗ ನೀವು ಇದ್ದಿರುವ ಸ್ಥಳದಿಂದ ಪ್ರಾರಂಭಿಸಿದ್ದು, ಧೈರ್ಯ ಮತ್ತು ಅಭ್ಯಾಸದಿಂದ ನೀವು ಸಾಧಿಸಬಹುದಾದುದನ್ನು ನೋಡಿ ಆಶ್ಚರ್ಯಚಕಿತರಾಗುತ್ತೀರಿ.
-
-Model Context Protocol ಅಭಿವೃದ್ಧಿಯโลกಕ್ಕೆ ಸ್ವಾಗತ. ನಾವು ಒಂದಾಗಿ ಅದ್ಭುತವನ್ನು ನಿರ್ಮಿಸೋಣ!
 
 ## 🤝 ಕಲಿಕಾ ಸಮುದಾಯಕ್ಕೆ ಕೊಡುಗೆ ನೀಡುವುದು
 
-ಈ ಪಠ್ಯಕ್ರಮವು ನಿಮ್ಮಂತ ಕಲಿಯುವವರ ಕೊಡುಗೆಗಳೊಂದಿಗೆ ಬಲವಾಗಿ ಬೆಳೆಯುತ್ತಿದೆ! ಟೈಪೋ ಸರಿಪಡಿಸುವುದಾದರೂ, ಸ್ಫಷ್ಟ ವಿವರಣೆಯನ್ನು ಸೂಚಿಸುವುದಾದರೂ, ಹೊಸ ಉದಾಹರಣೆ ಸೇರಿಸುವುದಾದರೂ, ನಿಮ್ಮ ಕೊಡುಗೆಗಳು ಇತರ ಆರಂಭಿಕರ ಯಶಸ್ಸಿಗೆ ಸಹಾಯವಾಗುತ್ತವೆ.
+ನಿಮ್ಮಂತಹ ಕಲಿಯುವವರ ಕೊಡುಗೆಗಳಿಂದ ಈ ಪಠ್ಯಕ್ರಮ ಇನ್ನಷ್ಟು ಬಲಿಷ್ಠವಾಗುತ್ತದೆ! ನೀವು ಮುದ್ರಣದೋಷವನ್ನು ಸರಿಪಡಿಸುತ್ತಿರಲಿ, ಹೆಚ್ಚು ಸ್ಪಷ್ಟವಾದ ವಿವರಣೆಯನ್ನು ಸೂಚಿಸುತ್ತಿರಲಿ ಅಥವಾ ಹೊಸ ಉದಾಹರಣೆಯನ್ನು ಸೇರಿಸುತ್ತಿರಲಿ, ನಿಮ್ಮ ಕೊಡುಗೆಗಳು ಇತರ ಆರಂಭಿಕರಿಗೆ ಯಶಸ್ವಿಯಾಗಲು ಸಹಾಯ ಮಾಡುತ್ತವೆ.
 
-Microsoft ಮೌಲ್ಯಯುತ ವೃತ್ತಿಪರ [ಶಿವಮ್ ಗೊಯಲ್](https://www.linkedin.com/in/shivam2003/) ಅವರಿಂದ ಕೋಡ್ ಮಾದರಿಗಳನ್ನು ಕೊಡುಗೆ ನೀಡಿರುವುದಕ್ಕಾಗಿ ಧನ್ಯವಾದಗಳು.
+ಕೊಡುಗೆ ನೀಡಿದ Microsoft Valued Professional [Shivam Goyal](https://www.linkedin.com/in/shivam2003/) ಅವರಿಗೆ ಕೋಡ್ ಮಾದರಿಗಳನ್ನು ಒದಗಿಸಿದ್ದಕ್ಕಾಗಿ ಧನ್ಯವಾದಗಳು.
 
-ಕೊಡುಗೆ ಪ್ರಕ್ರಿಯೆ ಆತಿಥ್ಯಪೂರ್ವಕ ಮತ್ತು ಬೆಂಬಲಕಾರಿ ಆಗಿದ್ದು, ಬಹುತೇಕ ಕೊಡುಗೆಗಳಿಗೆ ಕೊಡುಗೆದಾರರ ಪರವಾನಗಿ ಒಪ್ಪಂದ (CLA) ಅಗತ್ಯವಿದೆ, ಆದರೆ ಸ್ವಚಾಲಿತ ಸಾಧನಗಳು ನಿಮಗೆ ಮಾರ್ಗದರ್ಶನ ಮಾಡುತ್ತವೆ.
+ಕೊಡುಗೆ ನೀಡುವ ಪ್ರಕ್ರಿಯೆಯನ್ನು ಸ್ವಾಗತಾರ್ಹ ಮತ್ತು ಸಹಾಯಕವಾಗಿರುವಂತೆ ರೂಪಿಸಲಾಗಿದೆ. ಹೆಚ್ಚಿನ ಕೊಡುಗೆಗಳಿಗೆ Contributor License Agreement (CLA)ಗೆ ಒಪ್ಪಿಗೆ ನೀಡಬೇಕಾಗುತ್ತದೆ; ಆದರೆ ಸ್ವಯಂಚಾಲಿತ ಸಾಧನಗಳು ಈ ಪ್ರಕ್ರಿಯೆಯಲ್ಲಿ ನಿಮಗೆ ಸುಲಭವಾಗಿ ಮಾರ್ಗದರ್ಶನ ನೀಡುತ್ತವೆ.
 
-## 📜 ತೆರವು ಮೂಲ ಕಲಿಕೆ
+## 📜 ಮುಕ್ತ ಮೂಲ ಕಲಿಕೆ
 
-ಈ ಸಂಪೂರ್ಣ ಪಠ್ಯಕ್ರಮವನ್ನು MIT [LICENSE](../../LICENSE) ಅಡಿಯಲ್ಲಿ ಲಭ್ಯವಿದ್ದು, ನೀವು ಅದನ್ನು ಬಳಸಬಹುದು, ತಿದ್ದುಪಡಿ ಮಾಡಬಹುದು ಮತ್ತು ಮುಕ್ತವಾಗಿ ಹಂಚಿಕೊಳ್ಳಬಹುದು. ಇದು MCP ಜ್ಞಾನವನ್ನು ಪ್ರಪಂಚದ ಎಲ್ಲ ಅಭಿವೃದ್ಧಿಗಾರರಿಗೆ ಸ доступಮಾಡಿಸುವ ನಮ್ಮ ಗುರಿಯನ್ನು ಬೆಂಬಲಿಸುತ್ತದೆ.
+ಈ ಸಂಪೂರ್ಣ ಪಠ್ಯಕ್ರಮವು MIT [ಲೈಸೆನ್ಸ್](../../LICENSE)ಅಡಿಯಲ್ಲಿ ಲಭ್ಯವಿದೆ; ಅಂದರೆ ನೀವು ಇದನ್ನು ಸ್ವತಂತ್ರವಾಗಿ ಬಳಸಬಹುದು, ಮಾರ್ಪಡಿಸಬಹುದು ಮತ್ತು ಹಂಚಿಕೊಳ್ಳಬಹುದು. ಎಲ್ಲೆಡೆಯ ಡೆವಲಪರ್‌ಗಳಿಗೆ MCP ಜ್ಞಾನವನ್ನು ಸುಲಭವಾಗಿ ಲಭ್ಯವಾಗಿಸುವ ನಮ್ಮ ಧ್ಯೇಯಕ್ಕೆ ಇದು ಬೆಂಬಲ ನೀಡುತ್ತದೆ.
 ## 🤝 ಕೊಡುಗೆ ಮಾರ್ಗಸೂಚಿಗಳು
 
-ಈ ಪ್ರಾಜೆಕ್ಟ್ ಕೊಡುಗೆಗಳು ಮತ್ತು ಸಲಹೆಗಳನ್ನು ಸ್ವಾಗತಿಸುತ್ತದೆ. ಬಹುತೇಕ ಕೊಡುಗೆಗಳಿಗೆ ನೀವು ಒಪ್ಪಿಕೊಂಡಿರುವ
-ಕೊಡುಗೆದಾರರ ಪರವಾನಗಿ ಒಪ್ಪಂದ (CLA) ಅಗತ್ಯವಿದೆ, ಇದು ನೀವು ಸತ್ಯವಾಗಿ ಯಾರಿಗೆ ಕೊಡುಗೆಯ ಹಕ್ಕುಗಳಿವೆ ಎಂದು ಘೋಷಿಸುವುದಾಗಿದೆ.
-ವಿವರಗಳಿಗೆ, <https://cla.opensource.microsoft.com> ಅನ್ನು ನೋಡಿ.
+ಈ ಯೋಜನೆಯು ಕೊಡುಗೆಗಳು ಮತ್ತು ಸಲಹೆಗಳನ್ನು ಸ್ವಾಗತಿಸುತ್ತದೆ. ಹೆಚ್ಚಿನ ಕೊಡುಗೆಗಳಿಗಾಗಿ ನೀವು ಇದಕ್ಕೆ ಒಪ್ಪಿಗೆ ನೀಡಬೇಕಾಗುತ್ತದೆ:
+ಕೊಡುಗೆದಾರರ ಪರವಾನಗಿ ಒಪ್ಪಂದ (CLA) ನಿಮಗೆ ಹಕ್ಕಿದೆ ಮತ್ತು ನಿಜವಾಗಿಯೂ ನಮಗೆ ನೀಡುತ್ತೀರಿ ಎಂದು ಘೋಷಿಸುವ
+ನಿಮ್ಮ ಕೊಡುಗೆಯನ್ನು ಬಳಸುವ ಹಕ್ಕುಗಳು. ವಿವರಗಳಿಗಾಗಿ, ಭೇಟಿ ನೀಡಿ <https://cla.opensource.microsoft.com>.
 
-ನೀವು ಪುಲ್ ರಿಕ್ವೆಸ್ಟ್ ಸಲ್ಲಿಸಿದಾಗ CLA ಬಾಟ್ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಪರೀಕ್ಷಿಸಿ,
-CLA ಅಗತ್ಯವಿದೆಯೋ ಇಲ್ಲವೋ ಎಂದು ನಿರ್ಧರಿಸಿ PR ಯಲ್ಲಿ ಅತೀವಾದ ಕ್ರಮಗಳನ್ನು (ಸ್ಥಿತಿ ಪರೀಕ್ಷೆ, ಕಾಮೆಂಟ್) ಮಾಡುತ್ತದೆ.
-ಬಾಟ್ ಒದಗಿಸುವ ಸೂಚನೆಗಳನ್ನು ಸುಲಭವಾಗಿ ಅನುಸರಿಸಿ. ನಮ್ಮ CLA ಬಳಸುವ ಎಲ್ಲಾ ಸಂಗ್ರಹಗಳಲ್ಲಿ ಇದನ್ನು ನೀವು ಒಂದೇ ಬಾರಿ ಮಾಡಬೇಕಾಗುತ್ತದೆ.
+ನೀವು pull request ಸಲ್ಲಿಸಿದಾಗ, ನಿಮಗೆ ಒದಗಿಸಬೇಕಾದ ಅಗತ್ಯವಿದೆಯೇ ಎಂಬುದನ್ನು CLA ಬಾಟ್ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ನಿರ್ಧರಿಸುತ್ತದೆ
+CLA ಅನ್ನು ಸಲ್ಲಿಸಿ, PR ಅನ್ನು ಸೂಕ್ತವಾಗಿ ಗುರುತಿಸುತ್ತದೆ (ಉದಾ., ಸ್ಥಿತಿ ಪರಿಶೀಲನೆ, ಕಾಮೆಂಟ್)ಮಾಡುತ್ತದೆ. ಸೂಚನೆಗಳನ್ನು ಅನುಸರಿಸಿ
+ಬಾಟ್ ಒದಗಿಸುತ್ತದೆ. ನಮ್ಮ CLA ಬಳಸುವ ಎಲ್ಲಾ ರೆಪೊಗಳಲ್ಲಿ ನೀವು ಇದನ್ನು ಒಮ್ಮೆ ಮಾತ್ರ ಮಾಡಬೇಕಾಗುತ್ತದೆ.
 
-ಈ ಪ್ರಾಜೆಕ್ಟ್ [Microsoft Open Source Code of Conduct](https://opensource.microsoft.com/codeofconduct/) ಅನ್ನು ಅನುಸರಿಸುತ್ತದೆ.
-ಹೆಚ್ಚಿನ ಮಾಹಿತಿಗಾಗಿ [Code of Conduct FAQ](https://opensource.microsoft.com/codeofconduct/faq/) ಅಥವಾ
-ಬ إضاف ارب ماء[label= مخاطب: opencode@microsoft.com]mailto:opencode@microsoft.com) ಗೆ ಸಂಪರ್ಕಿಸಿ.
+ಈ ಯೋಜನೆಯು ಅಳವಡಿಸಿಕೊಂಡಿರುವುದು [Microsoft ಮುಕ್ತ ಮೂಲ ನೀತಿ ಸಂಹಿತೆ](https://opensource.microsoft.com/codeofconduct/).
+ಹೆಚ್ಚಿನ ಮಾಹಿತಿಗಾಗಿ, ನೋಡಿ [ನೀತಿ ಸಂಹಿತೆಯ FAQ](https://opensource.microsoft.com/codeofconduct/faq/) ಅಥವಾ
+ಸಂಪರ್ಕಿಸಿ [opencode@microsoft.com](mailto:opencode@microsoft.com) ಹೆಚ್ಚುವರಿ ಪ್ರಶ್ನೆಗಳು ಅಥವಾ ಅಭಿಪ್ರಾಯಗಳಿದ್ದರೆ.
 
 ---
 
-*ನಿಮ್ಮ MCP ಪ್ರವಾಸವನ್ನು ಪ್ರಾರಂಭಿಸಲು ಸಿದ್ದರಾ? [Module 00 - MCP ಪರಿಚಯ](./00-Introduction/README.md) ಇಂದ ಪ್ರಾರಂಭಿಸಿ ಮತ್ತು Model Context Protocol ಅಭಿವೃದ್ಧಿಯ ಲೋಕದಲ್ಲಿ ನಿಮ್ಮ ಮೊದಲ ಹೆಜ್ಜೆ ಇಡಿ!*
+*ನಿಮ್ಮ MCP ಪ್ರಯಾಣವನ್ನು ಆರಂಭಿಸಲು ಸಿದ್ಧರಿದ್ದೀರಾ? ಇದರೊಂದಿಗೆ ಪ್ರಾರಂಭಿಸಿ [ಮಾಡ್ಯೂಲ್ 00 - MCP ಪರಿಚಯ](./00-Introduction/README.md) ಮತ್ತು Model Context Protocol ಅಭಿವೃದ್ಧಿಯ ಜಗತ್ತಿನಲ್ಲಿ ನಿಮ್ಮ ಮೊದಲ ಹೆಜ್ಜೆಗಳನ್ನು ಇಡಿ!*
 
 
 
-## 🎒 ಇತರ ಕೋರ್ಸ್ಗಳು
-ನಮ್ಮ ತಂಡ ಇತರ ಕೋರ್ಸ್‌ಗಳನ್ನು ಉತ್ಪಾದಿಸುತ್ತದೆ! ಪರಿಶೀಲಿಸಿ:
+## 🎒 ಇತರ ಕೋರ್ಸ್‌ಗಳು
+ನಮ್ಮ ತಂಡವು ಇತರ ಕೋರ್ಸ್‌ಗಳನ್ನೂ ರೂಪಿಸುತ್ತದೆ! ಇವುಗಳನ್ನು ನೋಡಿ:
 
 <!-- CO-OP TRANSLATOR OTHER COURSES START -->
-### ಲಾಂಗ್‌ಚೈನ್
-[![LangChain4j for Beginners](https://img.shields.io/badge/LangChain4j%20for%20Beginners-22C55E?style=for-the-badge&&labelColor=E5E7EB&color=0553D6)](https://aka.ms/langchain4j-for-beginners)
-[![LangChain.js for Beginners](https://img.shields.io/badge/LangChain.js%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=0553D6)](https://aka.ms/langchainjs-for-beginners?WT.mc_id=m365-94501-dwahlin)
-[![LangChain for Beginners](https://img.shields.io/badge/LangChain%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=0553D6)](https://github.com/microsoft/langchain-for-beginners?WT.mc_id=m365-94501-dwahlin)
+### LangChain
+[![ಆರಂಭಿಕರಿಗಾಗಿ LangChain4j](https://img.shields.io/badge/LangChain4j%20for%20Beginners-22C55E?style=for-the-badge&&labelColor=E5E7EB&color=0553D6)](https://aka.ms/langchain4j-for-beginners)
+[![ಆರಂಭಿಕರಿಗಾಗಿ LangChain.js](https://img.shields.io/badge/LangChain.js%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=0553D6)](https://aka.ms/langchainjs-for-beginners?WT.mc_id=m365-94501-dwahlin)
+[![ಆರಂಭಿಕರಿಗಾಗಿ LangChain](https://img.shields.io/badge/LangChain%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=0553D6)](https://github.com/microsoft/langchain-for-beginners?WT.mc_id=m365-94501-dwahlin)
 ---
 
-### ಅಝ್ಯೂರ್ / ಎಡ್ಜ್ / MCP / ಏಜೆಂಟ್ಸ್
-[![AZD for Beginners](https://img.shields.io/badge/AZD%20for%20Beginners-0078D4?style=for-the-badge&labelColor=E5E7EB&color=0078D4)](https://github.com/microsoft/AZD-for-beginners?WT.mc_id=academic-105485-koreyst)
-[![Edge AI for Beginners](https://img.shields.io/badge/Edge%20AI%20for%20Beginners-00B8E4?style=for-the-badge&labelColor=E5E7EB&color=00B8E4)](https://github.com/microsoft/edgeai-for-beginners?WT.mc_id=academic-105485-koreyst)
-[![MCP for Beginners](https://img.shields.io/badge/MCP%20for%20Beginners-009688?style=for-the-badge&labelColor=E5E7EB&color=009688)](https://github.com/microsoft/mcp-for-beginners?WT.mc_id=academic-105485-koreyst)
-[![AI Agents for Beginners](https://img.shields.io/badge/AI%20Agents%20for%20Beginners-00C49A?style=for-the-badge&labelColor=E5E7EB&color=00C49A)](https://github.com/microsoft/ai-agents-for-beginners?WT.mc_id=academic-105485-koreyst)
+### Azure / Edge / MCP / ಏಜೆಂಟ್‌ಗಳು
+[![ಆರಂಭಿಕರಿಗಾಗಿ AZD](https://img.shields.io/badge/AZD%20for%20Beginners-0078D4?style=for-the-badge&labelColor=E5E7EB&color=0078D4)](https://github.com/microsoft/AZD-for-beginners?WT.mc_id=academic-105485-koreyst)
+[![ಆರಂಭಿಕರಿಗಾಗಿ Edge AI](https://img.shields.io/badge/Edge%20AI%20for%20Beginners-00B8E4?style=for-the-badge&labelColor=E5E7EB&color=00B8E4)](https://github.com/microsoft/edgeai-for-beginners?WT.mc_id=academic-105485-koreyst)
+[![ಆರಂಭಿಕರಿಗಾಗಿ MCP](https://img.shields.io/badge/MCP%20for%20Beginners-009688?style=for-the-badge&labelColor=E5E7EB&color=009688)](https://github.com/microsoft/mcp-for-beginners?WT.mc_id=academic-105485-koreyst)
+[![ಆರಂಭಿಕರಿಗಾಗಿ AI ಏಜೆಂಟ್‌ಗಳು](https://img.shields.io/badge/AI%20Agents%20for%20Beginners-00C49A?style=for-the-badge&labelColor=E5E7EB&color=00C49A)](https://github.com/microsoft/ai-agents-for-beginners?WT.mc_id=academic-105485-koreyst)
 
 ---
  
 ### ಜನರೇಟಿವ್ AI ಸರಣಿ
-[![Generative AI for Beginners](https://img.shields.io/badge/Generative%20AI%20for%20Beginners-8B5CF6?style=for-the-badge&labelColor=E5E7EB&color=8B5CF6)](https://github.com/microsoft/generative-ai-for-beginners?WT.mc_id=academic-105485-koreyst)
-[![Generative AI (.NET)](https://img.shields.io/badge/Generative%20AI%20(.NET)-9333EA?style=for-the-badge&labelColor=E5E7EB&color=9333EA)](https://github.com/microsoft/Generative-AI-for-beginners-dotnet?WT.mc_id=academic-105485-koreyst)
-[![Generative AI (Java)](https://img.shields.io/badge/Generative%20AI%20(Java)-C084FC?style=for-the-badge&labelColor=E5E7EB&color=C084FC)](https://github.com/microsoft/generative-ai-for-beginners-java?WT.mc_id=academic-105485-koreyst)
-[![Generative AI (JavaScript)](https://img.shields.io/badge/Generative%20AI%20(JavaScript)-E879F9?style=for-the-badge&labelColor=E5E7EB&color=E879F9)](https://github.com/microsoft/generative-ai-with-javascript?WT.mc_id=academic-105485-koreyst)
+[![ಆರಂಭಿಕರಿಗಾಗಿ ಜನರೇಟಿವ್ AI](https://img.shields.io/badge/Generative%20AI%20for%20Beginners-8B5CF6?style=for-the-badge&labelColor=E5E7EB&color=8B5CF6)](https://github.com/microsoft/generative-ai-for-beginners?WT.mc_id=academic-105485-koreyst)
+[![ಜನರೇಟಿವ್ AI (.NET)](https://img.shields.io/badge/Generative%20AI%20(.NET)-9333EA?style=for-the-badge&labelColor=E5E7EB&color=9333EA)](https://github.com/microsoft/Generative-AI-for-beginners-dotnet?WT.mc_id=academic-105485-koreyst)
+[![ಜನರೇಟಿವ್ AI (Java)](https://img.shields.io/badge/Generative%20AI%20(Java)-C084FC?style=for-the-badge&labelColor=E5E7EB&color=C084FC)](https://github.com/microsoft/generative-ai-for-beginners-java?WT.mc_id=academic-105485-koreyst)
+[![ಜನರೇಟಿವ್ AI (JavaScript)](https://img.shields.io/badge/Generative%20AI%20(JavaScript)-E879F9?style=for-the-badge&labelColor=E5E7EB&color=E879F9)](https://github.com/microsoft/generative-ai-with-javascript?WT.mc_id=academic-105485-koreyst)
 
 ---
  
-### ಕೋರ್ ಲರ್ನಿಂಗ್
-[![ML for Beginners](https://img.shields.io/badge/ML%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=22C55E)](https://aka.ms/ml-beginners?WT.mc_id=academic-105485-koreyst)
-[![Data Science for Beginners](https://img.shields.io/badge/Data%20Science%20for%20Beginners-84CC16?style=for-the-badge&labelColor=E5E7EB&color=84CC16)](https://aka.ms/datascience-beginners?WT.mc_id=academic-105485-koreyst)
-
+### ಮೂಲಭೂತ ಕಲಿಕೆ
+[![ಆರಂಭಿಕರಿಗಾಗಿ ML](https://img.shields.io/badge/ML%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=22C55E)](https://aka.ms/ml-beginners?WT.mc_id=academic-105485-koreyst)
+[![ಆರಂಭಿಕರಿಗಾಗಿ ಡೇಟಾ ಸೈನ್ಸ್](https://img.shields.io/badge/Data%20Science%20for%20Beginners-84CC16?style=for-the-badge&labelColor=E5E7EB&color=84CC16)](https://aka.ms/datascience-beginners?WT.mc_id=academic-105485-koreyst)
 [![ಆರಂಭಿಕರಿಗಾಗಿ AI](https://img.shields.io/badge/AI%20for%20Beginners-A3E635?style=for-the-badge&labelColor=E5E7EB&color=A3E635)](https://aka.ms/ai-beginners?WT.mc_id=academic-105485-koreyst)
-[![ಆರಂಭಿಕರಿಗಾಗಿ ಸೈಬರ್‌ಸೆಕ್ಯೂರಿಟಿ](https://img.shields.io/badge/Cybersecurity%20for%20Beginners-F97316?style=for-the-badge&labelColor=E5E7EB&color=F97316)](https://github.com/microsoft/Security-101?WT.mc_id=academic-96948-sayoung)
-[![ಆರಂಭಿಕರಿಗಾಗಿ ವೆಬ್ ಡೆವ್](https://img.shields.io/badge/Web%20Dev%20for%20Beginners-EC4899?style=for-the-badge&labelColor=E5E7EB&color=EC4899)](https://aka.ms/webdev-beginners?WT.mc_id=academic-105485-koreyst)
+[![ಆರಂಭಿಕರಿಗಾಗಿ ಸೈಬರ್ ಭದ್ರತೆ](https://img.shields.io/badge/Cybersecurity%20for%20Beginners-F97316?style=for-the-badge&labelColor=E5E7EB&color=F97316)](https://github.com/microsoft/Security-101?WT.mc_id=academic-96948-sayoung)
+[![ಆರಂಭಿಕರಿಗಾಗಿ ವೆಬ್ ಅಭಿವೃದ್ಧಿ](https://img.shields.io/badge/Web%20Dev%20for%20Beginners-EC4899?style=for-the-badge&labelColor=E5E7EB&color=EC4899)](https://aka.ms/webdev-beginners?WT.mc_id=academic-105485-koreyst)
 [![ಆರಂಭಿಕರಿಗಾಗಿ IoT](https://img.shields.io/badge/IoT%20for%20Beginners-14B8A6?style=for-the-badge&labelColor=E5E7EB&color=14B8A6)](https://aka.ms/iot-beginners?WT.mc_id=academic-105485-koreyst)
-[![ಆರಂಭಿಕರಿಗಾಗಿ XR ಡೆವೆಲಪ್ಮೆಂಟ್](https://img.shields.io/badge/XR%20Development%20for%20Beginners-38BDF8?style=for-the-badge&labelColor=E5E7EB&color=38BDF8)](https://github.com/microsoft/xr-development-for-beginners?WT.mc_id=academic-105485-koreyst)
+[![ಆರಂಭಿಕರಿಗಾಗಿ XR ಅಭಿವೃದ್ಧಿ](https://img.shields.io/badge/XR%20Development%20for%20Beginners-38BDF8?style=for-the-badge&labelColor=E5E7EB&color=38BDF8)](https://github.com/microsoft/xr-development-for-beginners?WT.mc_id=academic-105485-koreyst)
 
 ---
  
-### ಕೋಪೈಲಟ್ ಸೀರೀಸ್
-[![AI ಜೋಡಿಯಾಗಿ ಪ್ರೋಗ್ರಾಮಿಂಗ್ ಕೋಪೈಲಟ್](https://img.shields.io/badge/Copilot%20for%20AI%20Paired%20Programming-FACC15?style=for-the-badge&labelColor=E5E7EB&color=FACC15)](https://aka.ms/GitHubCopilotAI?WT.mc_id=academic-105485-koreyst)
-[![C#/.NET ಗಾಗಿ ಕೋಪೈಲಟ್](https://img.shields.io/badge/Copilot%20for%20C%23/.NET-FBBF24?style=for-the-badge&labelColor=E5E7EB&color=FBBF24)](https://github.com/microsoft/mastering-github-copilot-for-dotnet-csharp-developers?WT.mc_id=academic-105485-koreyst)
-[![ಕೋಪೈಲಟ್ ಸಾಹಸ](https://img.shields.io/badge/Copilot%20Adventure-FDE68A?style=for-the-badge&labelColor=E5E7EB&color=FDE68A)](https://github.com/microsoft/CopilotAdventures?WT.mc_id=academic-105485-koreyst)
+### Copilot ಸರಣಿ
+[![AI ಜೋಡಿ ಪ್ರೋಗ್ರಾಮಿಂಗ್‌ಗಾಗಿ Copilot](https://img.shields.io/badge/Copilot%20for%20AI%20Paired%20Programming-FACC15?style=for-the-badge&labelColor=E5E7EB&color=FACC15)](https://aka.ms/GitHubCopilotAI?WT.mc_id=academic-105485-koreyst)
+[![C ಗಾಗಿ Copilot#/.NET](https://img.shields.io/badge/Copilot%20for%20C%23/.NET-FBBF24?style=for-the-badge&labelColor=E5E7EB&color=FBBF24)](https://github.com/microsoft/mastering-github-copilot-for-dotnet-csharp-developers?WT.mc_id=academic-105485-koreyst)
+[![Copilot ಸಾಹಸ](https://img.shields.io/badge/Copilot%20Adventure-FDE68A?style=for-the-badge&labelColor=E5E7EB&color=FDE68A)](https://github.com/microsoft/CopilotAdventures?WT.mc_id=academic-105485-koreyst)
 <!-- CO-OP TRANSLATOR OTHER COURSES END -->
 
 ---

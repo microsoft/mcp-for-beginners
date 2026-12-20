@@ -1,174 +1,204 @@
-# స్ప్రింగ్ AI MCP యాప్‌ను ఆజ్యూర్ కంటైనర్ యాప్స్‌కి డిప్లాయ్ చేయడం
+# Azureతో OAuth-రక్షిత MCP అమరికను ప్రణాళిక చేయండి
 
-> [!WARNING]
-> ఈ కలిపిన అథారైజేషన్/రిసోర్స్ సర్వర్ నేర్చుకోడానికి మరియు
-> డెవ్/టెస్ట్ వినియోగానికి ఉద్దేశించబడింది. ప్రొడక్షన్ సిస్టమ్స్ ప్రత్యేక గుర్తింపు అందించే ప్రొవైడర్,
-> నిలకడైన సైన్ చేయడం కీలు మరియు మేనేజ్డ్ సీక్రెట్ స్టోర్‌లో నిల్వ చేసిన ప్రమాణపత్రాలను ఉపయోగించాలి.
+ఈ పాఠం లక్ష్యంగా పెట్టుకున్నది [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Azure Container Apps కంటైనర్‌ను హోస్ట్ చేస్తుంది; Azure API Management (APIM) దాని
+MCP ఎండ్‌పాయింట్‌కు ముందు గేట్‌వేగా ఉంటుంది.
 
- ([Securing Spring AI MCP servers with OAuth2](https://spring.io/blog/2025/04/02/mcp-server-oauth2)) *ఫిగర్: స్ప్రింగ్ అథారైజేషన్ సర్వర్‌తో సురక్షితమైన స్ప్రింగ్ AI MCP సర్వర్. సర్వర్ క్లయింట్లకు యాక్సెస్ టోకెన్లను జరిపించి, రిక్వెస్ట్లలో వాటిని ధృవీకరిస్తుంది (మూలం: స్ప్రింగ్ బ్లాగ్) ([Securing Spring AI MCP servers with OAuth2](https://spring.io/blog/2025/04/02/mcp-server-oauth2#:~:text=,server%20with%20the%20MCP%20inspector)).* స్ప్రింగ్ MCP సర్వర్‌ను డిప్లాయ్ చేయాలంటే, దాన్ని కంటైనర్‌గా నిర్మించి, ఆజ్యూర్ కంటైనర్ యాప్స్‌ని బాహ్య ఇన్‌లాగా ఉపయోగించాలి. ఉదాహరణకు, ఆజ్యూర్ CLI ఉపయోగించి మీరు ఈ కింద ఇచ్చిన కమాండ్‌ను అమలు చేయవచ్చు:
+**దశ 5 · అధునాతన · అంచనా సమయం 60–120 నిమిషాలు**, సెటప్, డౌన్‌లోడ్‌లు,
+మరియు క్లౌడ్ ప్రొవిజనింగ్ మినహా. ముందుగా పూర్తి చేయండి [మాడ్యూల్ 02 భద్రత](../../02-Security/README.md),
+మరియు [స్థానిక OAuth పాఠం](README.md), అలాగే [మాడ్యూల్ 09](../../09-CaseStudy/README.md).
+మీ బ్యాకెండ్‌కు అభ్యర్థనలు చేరకముందే వాటికి ప్రామాణీకరణ చేసి రూట్ చేయగల గేట్‌వే APIM;
+అది బ్యాకెండ్ యొక్క ఆథరైజేషన్ తనిఖీలకు ప్రత్యామ్నాయం కాదు.
+క్రాస్-ఆరిజిన్ రిసోర్స్ షేరింగ్ (CORS) ఏ బ్రౌజర్ ఆరిజిన్‌లు చదవవచ్చో నియంత్రిస్తుంది
+ప్రతిస్పందనలను; ఇది ఆథరైజేషన్‌కు ప్రత్యామ్నాయం కాదు.
+OpenID Connect (OIDC) OAuthపై నిర్మించిన గుర్తింపు పొర.
 
-```bash
-az containerapp up \
-  --name my-mcp-app \
-  --resource-group MyResourceGroup \
-  --location eastus \
-  --environment MyContainerEnv \
-  --image myregistry.azurecr.io/my-mcp-server:latest \
-  --ingress external \
-  --target-port 8080 \
-  --query properties.configuration.ingress.fqdn
-```
+> [!IMPORTANT]
+> ఈ అనుబంధం అమరిక రూపకల్పన తనిఖీ జాబితా మాత్రమే; పరీక్షించిన Azure
+> అమరిక విధానం కాదు. మార్పులేని స్థానిక డెమోను
+> పబ్లిక్ ఇన్‌గ్రెస్‌కు సిద్ధంగా లేదు. స్థానిక పరీక్షల్లో Container App, APIM విధానం, బాహ్య గుర్తింపు
+> ప్రొవైడర్ లేదా క్లౌడ్ ఆధారాలను పరీక్షించలేదు.
 
-ఇది HTTPS ఎనేబుల్‌తో పబ్లిక్‌గా యాక్సెస్ అయ్యే కంటైనర్ యాప్‌ను సృష్టిస్తుంది (ఆజ్యూర్ డిఫాల్ట్ `*.azurecontainerapps.io` డొమైన్‌కు ఉచిత TLS సర్టిఫికేట్‌ను ఇవ్వనుంది ([Custom domain names and free managed certificates in Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements))). ఆ పంథాలో ఆప్ యొక్క FQDN (ఉదా. `my-mcp-app.eastus.azurecontainerapps.io`) ఉంటుంది, ఇది **issuer URL** బేస్ అవుతుంది. APIM యాప్‌కి చేరుకోగలిగేలా HTTP ఇన్‌లాగ్ ఎనేబుల్ చేసినట్టు నిర్ధారించుకోండి (పైన చూపినట్లు). టెస్ట్/డెవ్ సెటప్‌లో, `--ingress external` ఆప్షన్ ఉపయోగించండి (లేదా కస్టమ్ డొమైన్‌తో TLS బైండ్ చేయండి [Microsoft docs](https://learn.microsoft.com/azure/container-apps/custom-domains-managed-certificates) ([Custom domain names and free managed certificates in Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements))). ఏవైనా సున్నితమైన గుణాలు (OAuth క్లయింట్ సీక్రెట్లు వంటి) Container Apps సీక్రెట్స్ లేదా ఆజ్యూర్ కీ వాల్ట్‌లో నిల్వ చేసి, వాటిని ఎన్విరాన్మెంట్ వేరియబుల్స్‌గా కంటైనర్‌లో మ్యాప్ చేయండి. 
+## మీరు ఏమి నేర్చుకుంటారు
 
-## స్ప్రింగ్ అథారైజేషన్ సర్వర్ కాంఫిగర్ చేయడం
+- పబ్లిక్ MCP రిసోర్స్‌ను, ఆథరైజేషన్-సర్వర్ ఇష్యూయర్‌ను గుర్తించండి.
+- గేట్‌వే వద్ద, బ్యాకెండ్ వద్ద అవసరమైన తనిఖీలను వివరించండి.
+- అమరికను ప్రొడక్షన్‌కు సిద్ధమైందని ప్రకటించే ముందు అంగీకార పరీక్షలను ప్రణాళిక చేయండి.
 
-మీ స్ప్రింగ్ బూట్ యాప్ కోడ్‌లో స్ప్రింగ్ అథారైజేషన్ సర్వర్ మరియు రిసోర్స్ సర్వర్ స్టార్టర్స్‌ను చేర్చండి. `client_credentials` గ్రాంట్ కోసం `RegisteredClient` మరియు JWT కీ సోర్స్‌ను కాంఫిగర్ చేయండి. ఉదాహరణకు, `application.properties`లో మీరు ఈ విధంగా సెట్ చేస్తారు:
+## లక్ష్య సంస్కరణలు, పరీక్షించిన సోర్స్
 
-```properties
-# OAuth2 client (for testing token issuance)
-demo.oauth.client-id=${OAUTH_CLIENT_ID:mcp-client}
-demo.oauth.client-secret=${OAUTH_CLIENT_SECRET}
-```
+| కాంపోనెంట్ | లక్ష్యం |
+|---|---|
+| MCP specification | 2026-07-28 |
+| Java LTS | Temurin 25.0.5.1+2 |
+| Maven | 3.9.16 |
+| Spring Boot | చూడండి [pom.xml](../../../../05-AdvancedTopics/mcp-oauth2-demo/pom.xml) |
+| Spring AI | 2.1.0 |
+| MCP Java SDK | 2.2.0 |
+| MCP Inspector | 2.18.0 |
+| Inspector కోసం Node.js | 26.14.0 |
 
-సెక్యూరిటీ ఫిల్టర్ చైన్ నిర్వచించి అథారైజేషన్ సర్వర్ మరియు రిసోర్స్ సర్వర్‌ను ఎనేబుల్ చేయండి. ఉదాహరణకు:
+దీనితో ప్రారంభించండి [స్థానిక సెటప్, Inspector సూచనలు](README.md). వాస్తవ
+అమలు, రెండో కాన్ఫిగరేషన్ ఉదాహరణ కాదు, ప్రామాణికంగా తీసుకోవాల్సింది:
 
-```java
-@Configuration
-@EnableWebSecurity
-public class SecurityConfiguration {
+- [Application.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/java/com/example/mcp/Application.java) నమోదు చేస్తుంది
+  గ్రీటింగ్ టూల్‌ను, లూప్‌బ్యాక్ Host/Origin అనుమతి జాబితాలను.
+- [SecurityConfiguration.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/java/com/example/mcp/SecurityConfiguration.java)
+  ఆథరైజేషన్-సర్వర్, రిసోర్స్-సర్వర్ ఫిల్టర్‌లను వేరు చేసి,
+  రక్షిత-రిసోర్స్ మెటాడేటాను అందిస్తుంది; ఇష్యూయర్, రిసోర్స్ ఆడియన్స్, స్కోప్‌ను ధృవీకరిస్తుంది.
+- [application.properties](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/main/resources/application.properties) నిర్వచిస్తుంది
+  స్థానిక ఇష్యూయర్‌ను, రిసోర్స్‌ను, పోర్ట్‌ను.
+- [OAuthMcpProtocolTest.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/test/java/com/example/mcp/OAuthMcpProtocolTest.java)
+  స్థానిక టోకెన్ జారీ, మెటాడేటా, ప్రామాణీకరించిన MCP కాల్‌లు,
+  ట్రాన్స్‌పోర్ట్ నిరాకరణ సందర్భాలను పరీక్షిస్తుంది.
+- [SecurityConfigurationTest.java](../../../../05-AdvancedTopics/mcp-oauth2-demo/src/test/java/com/example/mcp/SecurityConfigurationTest.java)
+  క్లయింట్ కాన్ఫిగరేషన్‌ను తనిఖీ చేసి, తప్పు JWT ఇష్యూయర్‌లు, ఆడియన్స్‌లను నిరాకరిస్తుంది.
 
-    @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        OAuth2AuthorizationServerConfigurer<HttpSecurity> authzServer = OAuth2AuthorizationServerConfigurer.authorizationServer();
-        http
-            .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
-            // ఆథరైజేషన్ సర్వర్ ఎండ్‌పాయింట్లను అనుమతించండి
-            .apply(authzServer.and())
-            // రిసోర్స్ సర్వర్‌ను అనుమతించండి (వచ్చే అభ్యర్థనలపై JWTని ధృవీకరించండి)
-            .oauth2ResourceServer(oauth2 -> oauth2.jwt(withDefaults()))
-            // CSRFని అచేతనం చేయండి (MCP సర్వర్ బ్రౌజర్-ఆధారితం కాదు)
-            .csrf(csrf -> csrf.disable())
-            // క్లయింట్ డెమో టూల్స్ కోసం CORS అనుమతించండి
-            .cors(withDefaults());
-        return http.build();
-    }
+గేట్‌వే కూడా అదే ప్రవర్తనను కొనసాగిస్తుందని ఈ పరీక్షలు నిరూపించవు.
+ఈ అభ్యాసంలో అమలుకు సిద్ధమైన APIM విధానం లేదు.
 
-    // ఒక ఇన్-మెమరీ క్లయింట్ (RegisteredClient) మరియు JWK మూలాన్ని నిర్వర్తించండి:
-    @Bean
-    public RegisteredClientRepository registeredClientRepository(
-        @Value("${demo.oauth.client-id}") String clientId,
-        @Value("${demo.oauth.client-secret}") String clientSecret) {
-      PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
-        RegisteredClient client = RegisteredClient.withId("1")
-        .clientId(clientId)
-        .clientSecret(encoder.encode(clientSecret))
-            .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
-            .scope("mcp.read")
-            .clientSettings(ClientSettings.builder().build())
-            .tokenSettings(TokenSettings.builder().build())
-            .build();
-        return new InMemoryRegisteredClientRepository(client);
-    }
+## పబ్లిక్ రిసోర్స్, ఇష్యూయర్‌ను ఎంచుకోండి
 
-    @Bean
-    public JWKSource<SecurityContext> jwkSource() {
-        // RSA కీని ఉత్పత్తి చేయండి (డెవ్/టెస్ట్ కోసం, ప్రారంభంలో కొత్తదిగా ఉత్పత్తి చేయండి)
-        RSAKey rsaKey = new RSAKeyGenerator(2048).keyID("1").generate();
-        JWKSet jwkSet = new JWKSet(rsaKey);
-        return (selector, context) -> selector.select(jwkSet);
-    }
-}
-```
+ది **ఇష్యూయర్** టోకెన్‌లపై సంతకం చేసే ఆథరైజేషన్ సర్వర్‌ను గుర్తిస్తుంది.
+ది **రిసోర్స్ ఆడియన్స్** టోకెన్ ఏ APIని యాక్సెస్ చేయవచ్చో గుర్తిస్తుంది. క్లయింట్ ID
+కాల్ చేస్తున్న అప్లికేషన్‌ను గుర్తిస్తుంది; అది MCP రిసోర్స్ ఆడియన్స్ కాదు.
 
-ఈ సెట్ అప్ డిఫాల్ట్ OAuth2 ఎండ్‌పాయింట్లను ( `/oauth2/token` టోకెన్ల కోసం మరియు `/oauth2/jwks` JSON వెబ్ కీ సెట్ కోసం) ప్రదర్శిస్తుంది. (డిఫాల్ట్‌గా స్ప్రింగ్ యొక్క `AuthorizationServerSettings` `/oauth2/token` మరియు `/oauth2/jwks` ను మ్యాప్ చేస్తుంది ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)).) సర్వర్ RSA కీతో సంతకం చేసిన JWT యాక్సెస్ టోకెన్లను జారీ చేస్తుంది మరియు దాని పబ్లిక్ కీని `https://<your-app>:/oauth2/jwks` వద్ద ప్రచురిస్తుంది.
+ఉదాహరణకు, కిందివి అమరికలో ఉపయోగించని రూపకల్పన ప్లేస్‌హోల్డర్‌లు:
 
-**OpenID Connect డిస్కవరీని ఎనేబుల్ చేయండి:** APIM ఆర్గనైజర్ మరియు JWKS పొందేందుకు స్వయంచాలకంగా OIDC ప్రొవైడర్ కాంఫిగరేషన్ ఎండ్‌పాయింట్‌ను `.oidc(Customizer.withDefaults())` చేర్చడం ద్వారా ఎనేబుల్ చేయండి ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)). ఉదాహరణకు:
+| సెట్టింగ్ | ఉదాహరణ | తప్పనిసరిగా ఏకీభవించాల్సిన అంశం |
+|---|---|---|
+| పబ్లిక్ MCP రిసోర్స్ | `https://mcp.example.com/mcp` | క్లయింట్ యొక్క `resource` పరామీటర్, JWT ఆడియన్స్, APIM ఆడియన్స్ తనిఖీ, బ్యాకెండ్ ఆడియన్స్ తనిఖీ |
+| ఆథరైజేషన్-సర్వర్ ఇష్యూయర్ | `https://login.example.com/tenant` | ప్రొవైడర్ మెటాడేటా, JWT ఇష్యూయర్, APIM విశ్వాసం, బ్యాకెండ్ విశ్వాసం |
+| అవసరమైన అనుమతి | `mcp.access` | టోకెన్ అనుమతులు, గేట్‌వే మరియు/బ్యాకెండ్ ఆథరైజేషన్ నియమాలు |
+| రక్షిత-రిసోర్స్ మెటాడేటా | MCP ఛాలెంజ్‌లో ప్రకటించిన పబ్లిక్ HTTPS URL | మెటాడేటాలోని `resource` పబ్లిక్ MCP రిసోర్స్; `authorization_servers` నమ్మదగిన ఇష్యూయర్‌ను సూచిస్తుంది |
 
-```java
-http
-  .apply(authzServer.and())
-  .securityMatcher(authzServer.getEndpointsMatcher())
-  .with(authzServer, authz -> authz
-      .oidc(Customizer.withDefaults()));  // <– /.well-known/openid-configuration ను సక్రియం చేస్తుంది
-```
+APIM వేరే ప్రైవేట్ బ్యాకెండ్ హోస్ట్‌నేమ్‌కు చేరుకున్నప్పటికీ, ఆడియన్స్‌గా పబ్లిక్ MCP రిసోర్స్ URIనే ఉపయోగించండి. ఈ విలువలను స్థిరంగా ఉంచండి;
+క్లయింట్ IDని లేదా సంబంధం లేని API టోకెన్‌ను అంగీకరించేలా ధృవీకరణను
+బలహీనపరచవద్దు.
 
-ఇది `/.well-known/openid-configuration`ని ప్రదర్శిస్తుంది, దీన్ని APIM మేటాడేటా కోసం ఉపయోగించవచ్చు. చివరిగా, APIM యొక్క `<audiences>` చెక్ పాస్ కావడానికి JWT **audience** క్లైమ్ ను కస్టమైజ్ చేయాలనుకుంటే, టోకెన్ కస్టమైజర్‌ని జోడించండి:
+ఈ నమూనా స్థానిక క్లయింట్-క్రెడెన్షియల్స్ గ్రాంట్‌ను, మెమరీలోని క్లయింట్ రిజిస్ట్రీని
+మరియు ప్రారంభంలో రూపొందించిన సంతకం కీలను ఉపయోగిస్తుంది. మార్చడం `DEMO_OAUTH_ISSUER` లేదా
+`DEMO_OAUTH_RESOURCE` డెమో చిరునామాలను మారుస్తుంది; బాహ్య గుర్తింపు
+ప్రొవైడర్‌తో అనుసంధానించదు, కీలను భద్రపరచదు లేదా ప్రొడక్షన్ విశ్వాసాన్ని కాన్ఫిగర్ చేయదు.
 
-```java
-@Bean
-public OAuth2TokenCustomizer<OAuth2TokenClaimsContext> tokenCustomizer() {
-    return context -> {
-        // అనుకూల ప్రేక్షకులను సెట్ చేయండి (ఉదా. క్లయింట్ ID లేదా API గుర్తింపు)
-        context.getClaims().audience(Collections.singletonList("mcp-client"));
-    };
-}
-```
+ప్రొడక్షన్ కోసం, అంకితమైన ఆథరైజేషన్-సర్వర్
+అనుసంధానాన్ని అమలు చేసి ధృవీకరించండి; అమరికకు ముందే నిరంతర కీ రొటేషన్, ఆధారాల నిర్వహణను సిద్ధం చేయండి.
+ఇంటరాక్టివ్ క్లయింట్‌లకు PKCEతో OAuth 2.1 authorization code,
+ఆథరైజేషన్-ప్రతిస్పందన ఇష్యూయర్ ధృవీకరణ, ప్రస్తుత క్లయింట్-రిజిస్ట్రేషన్
+అవసరాలు అవసరం; పాతబడిన DCR కంటే CIMDకు ప్రాధాన్యత ఇవ్వండి. స్థానిక మెషిన్-టు-మెషిన్
+డెమో ఆ ఇంటరాక్టివ్ ఫ్లోలను అమలు చేయదు. అనుసరించండి
+[ప్రస్తుత MCP ఆథరైజేషన్ అవసరాలను](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
 
-ఇది టోకెన్లు `"aud": ["mcp-client"]` ను కలిగి ఉండేలా చూస్తుంది, ఇది APIM ఆశించే క్లయింట్ ID లేదా స్కోపు కి సరిపోతుంది.
+## Container App సరిహద్దును సిద్ధం చేయండి
 
-## టోకెన్ మరియు JWKS ఎండ్‌పాయింట్లను ఎక్స్‌పోజ్ చేయడం
+ఈ కస్టమ్ Java సర్వర్ కోసం స్వతంత్ర కంటైనర్ యాప్‌ను ఉపయోగించండి. కంటైనర్‌ను హోస్ట్ చేయడం
+వల్ల MCP ఆథరైజేషన్ ఆటోమేటిక్‌గా జోడించబడదు లేదా అప్‌గ్రేడ్ కాదు.
 
-డిప్లాయ్ చేసిన తరువాత, మీ యాప్ యొక్క **issuer URL** ఉంటుందిః `https://<app-fqdn>` ఉదా: `https://my-mcp-app.eastus.azurecontainerapps.io`. దాని OAuth2 ఎండ్‌పాయింట్లు:
+1. ప్రాజెక్ట్‌ను స్థానికంగా బిల్డ్ చేసి ధృవీకరించండి; ఇందుకు [README](README.md)ను ఉపయోగించి, ఆపై
+   బిల్డ్ చేయండి [Dockerfile](../../../../05-AdvancedTopics/mcp-oauth2-demo/Dockerfile) ను Docker ఉన్న వాతావరణంలో. కంటైనర్
+   అమలును స్థానిక Maven పరీక్షలు కవర్ చేయవు.
+2. ఇన్‌గ్రెస్ లక్ష్య పోర్ట్‌గా **8081**, ను ప్లాన్ చేయండి; ఇది ఈ నమూనాకు సరిపోతుంది. డిఫాల్ట్
+   `SERVER_ADDRESS=127.0.0.1` కంటైనర్ పోర్ట్ ఫార్వార్డింగ్ ద్వారా అందుబాటులో ఉండదు.
+   కంటైనర్‌లో బైండ్ చేయడానికి `SERVER_ADDRESS=0.0.0.0` అవసరం
+   ఇన్‌గ్రెస్‌కు; అయితే దానివల్ల అప్లికేషన్ పబ్లిక్ వినియోగానికి సిద్ధమవదు.
+3. SDK హెడర్ వాలిడేటర్‌ను అలాగే ఉంచండి. స్థానిక వినియోగానికే పరిమితమైన అనుమతి జాబితాల స్థానంలో
+   సమీక్షించిన, స్పష్టమైన బ్యాకెండ్/గేట్‌వే Host విలువలు, ఎంచుకున్న టోపాలజీకి ఆమోదించిన బ్రౌజర్ Originsను ఉపయోగించండి
+   ధృవీకరణను తొలగించవద్దు లేదా రూటింగ్ పనిచేయడానికి పరిమితుల్లేని
+   వైల్డ్‌కార్డ్‌లను ఉపయోగించవద్దు. మీరు నియంత్రించే
+   గేట్‌వే నుంచే ఫార్వార్డ్ చేసిన హెడర్‌లను నమ్మండి.
+4. APIM చేరుకోగల ప్రైవేట్ బ్యాకెండ్‌ను ఎంచుకోండి లేదా ఉద్దేశించిన గేట్‌వే నెట్‌వర్క్‌కే
+   బ్యాకెండ్ ఇన్‌గ్రెస్‌ను పరిమితం చేయండి. గేట్‌వే కాన్ఫిగరేషన్‌ను
+   సులభతరం చేయడానికి మాత్రమే Container Appను పబ్లిక్‌గా అందుబాటులో ఉంచవద్దు.
+5. పబ్లిక్ సరిహద్దు వద్ద HTTPS తప్పనిసరి చేయండి; బ్యాకెండ్ TLS సర్టిఫికేట్‌లను ధృవీకరించండి.
+   ఆధారాలను ఇమేజ్ లేయర్‌లు, కమాండ్‌లు లేదా సోర్స్ ఫైళ్లలో కాకుండా, నిర్వహిత సీక్రెట్‌లు లేదా Key Vaultలో
+   నిల్వ చేయండి.
+6. రెప్లికాలను జోడించే ముందు కీ నిల్వ, ప్రొవైడర్ అనుసంధానాన్ని పరిష్కరించండి.
+   మార్పులేని డెమోలో ప్రతి ప్రాసెస్‌కు ఉండే సంతకం కీలు భాగస్వామ్య గుర్తింపు
+   సేవ కావు; రీస్టార్ట్ అయినప్పుడు మారిపోతాయి.
 
-- **టోకెన్ ఎండ్‌పాయింట్:** `https://<app-fqdn>/oauth2/token` – క్లయింట్లు ఇక్కడ టోకెన్లు పొందుతారు (client_credentials ఫ్లో).
-- **JWKS ఎండ్‌పాయింట్:** `https://<app-fqdn>/oauth2/jwks` – JWK సెట్‌ను తిరిగి ఇస్తుంది (APIM సంతకం కీలు పొందటానికి ఉపయోగిస్తుంది).
-- **OpenID కంఫిగ్:** `https://<app-fqdn>/.well-known/openid-configuration` – OIDC డిస్కవరీ JSON (ఉన్నవి `issuer`, `token_endpoint`, `jwks_uri` మరియు ఇతరాలు).
+మద్దతు ఉన్న హోస్టింగ్, ఇన్‌గ్రెస్ ఎంపికల కోసం చూడండి
+[Container Appsలో MCP](https://learn.microsoft.com/azure/container-apps/mcp-overview)
+మరియు [Container Apps ఇన్‌గ్రెస్](https://learn.microsoft.com/azure/container-apps/ingress-overview).
 
-APIM **OpenID కంఫిగరేషన్ URL** పాయింట్ చేస్తుంది, అక్కడి నుండి ఇది `jwks_uri` ని కనుగొంటుంది. ఉదా, మీ కంటైనర్ యాప్ FQDN `my-mcp-app.eastus.azurecontainerapps.io` అయితే, APIM యొక్క `<openid-config url="...">` ఈ URL ను ఉపయోగించాలి: `https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration`. (డిఫాల్ట్‌గా స్ప్రింగ్ ఆ మెటాడేటాలో `issuer`ను అదే బేస్ URLతో సెట్ చేస్తుంది ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)).)
+## APIM సరిహద్దును కాన్ఫిగర్ చేయండి
 
-## ఆజ్యూర్ API మేనేజ్‌మెంట్‌ను కాన్ఫిగర్ చేయడం (`validate-jwt`)
+ఉన్న MCP HTTP ఎండ్‌పాయింట్‌ను రక్షించి రూట్ చేయడానికి APIMను ఉపయోగించండి. నిర్వహిత MCP ఫీచర్‌ను
+ప్రారంభించడం వల్ల బ్యాకెండ్ ప్రోటోకాల్ అప్‌గ్రేడ్ అవుతుందని అనుకోకండి.
 
-ఆజ్యూర్ APIM లో, ఇన్‌బౌండ్ పాలసీ చేర్చి ప్ర‌వేశించే JWTలను జ‌రిగే స్ప్రింగ్ అథారైజేషన్ సర్వర్‌తో `<validate-jwt>` పాలసీ ద్వారా చెక్ చేయండి. సరళమైన సెటప్‌కు OpenID Connect మేటాడేటా URL ఉపయోగించవచ్చు. ఉదాహరణ పాలసీ స్నిపెట్:
+**రెండు సరిహద్దుల వద్ద ధృవీకరించండి.** టోకెన్ ధృవీకరణకు తగిన
+విధానాన్ని కాన్ఫిగర్ చేయండి. టూల్ అభ్యర్థనలను రూట్ చేయడానికి ముందు నమ్మదగిన సంతకం, ఇష్యూయర్, పబ్లిక్ MCP ఆడియన్స్
+మరియు అవసరమైన అనుమతిని తనిఖీ చేయాలి. ప్రొవైడర్ ఉపయోగించే వాస్తవ
+స్కోప్ లేదా అప్లికేషన్-పర్మిషన్ క్లెయిమ్ ఫార్మాట్‌కు సరిపోల్చండి. APIM అదే అభ్యర్థనను ధృవీకరించినా, బ్యాకెండ్ JWT,
+అనుమతి ధృవీకరణలను కొనసాగించండి.
 
-```xml
-<inbound>
-  <validate-jwt header-name="Authorization" require-scheme="Bearer">
-    <openid-config url="https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration" />
-    <audiences>
-      <audience>mcp-client</audience>  <!-- Expected audience in the JWT -->
-    </audiences>
-    <issuers>
-      <issuer>https://my-mcp-app.eastus.azurecontainerapps.io</issuer>
-    </issuers>
-  </validate-jwt>
-  <!-- (optional) other policies -->
-</inbound>
-```
+APIM యొక్క `validate-jwt` విధానం, సంతకం కీలను కనుగొనడానికి ప్రొవైడర్ OpenID Connect discovery
+పత్రాన్ని ఉపయోగించవచ్చు. వాస్తవ ప్రొవైడర్ మద్దతిచ్చే మెటాడేటా, కీ-రొటేషన్
+కాన్ఫిగరేషన్‌ను ఉపయోగించండి. ఈ డెమో OIDC discoveryని ప్రారంభించదు:
+ఉందని `/.well-known/openid-configuration` ఉందని అనుకోకండి; అలాగే
+ఆథరైజేషన్-సర్వర్ discoveryని MCP protected-resource metadataతో గందరగోళపరచవద్దు.
 
-ఈ పాలసీ APIM కు స్ప్రింగ్ అథ్ సర్వర్ నుండి OpenID కంఫిగరేషన్‌ను తెచ్చుకోవాలని, దాని JWKS పొందాలని, ప్రతి టోకెన్ సంతకం చేసిన కీతో సరిపోయేలా, సరైన ఆడియన్స్ ఉన్నదో లేదో ధృవీకరించమని చెబుతుంది. (`<issuers>`ని మాడు తీయకపోతే APIM ఆటోమాటిక్‌గా మెటాడేటాలోని `issuer` క్లైమ్ ఉపయోగిస్తుంది.) `<audience>` మానిపి టోకెన్లో ఉన్న క్లయింట్ ID లేదా API రిసోర్స్ IDకి సరిపోనిది (పైన ఉదాహరణలో `"mcp-client"`గా సెట్ చేసింది.) ఇది మైక్రోసాఫ్ట్ డాక్యుమెంటేషన్‌తో సరిపోయే విధంగా ఉంది ([Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)).
+**discovery అందుబాటులో ఉండేలా చేయండి.** క్లయింట్‌లు పొందడానికి ప్రయత్నిస్తున్న యాక్సెస్ టోకెన్‌ను
+కోరకుండానే రక్షిత-రిసోర్స్ మెటాడేటాను రూట్ చేయండి. 401
+`WWW-Authenticate` ఛాలెంజ్‌ను, దాని `resource_metadata` URLను అలాగే ఉంచండి. ఛాలెంజ్
+మరియు మెటాడేటాలో చేరుకోగల పబ్లిక్ HTTPS URLలు ఉండాలి; లూప్‌బ్యాక్ లేదా
+ప్రైవేట్ కంటైనర్ చిరునామాలు ఉండకూడదు. బ్యాకెండ్‌కు చేరకముందే APIM అభ్యర్థనను నిరాకరిస్తే,
+APIM ఇచ్చే 401లో తగిన మెటాడేటా ఛాలెంజ్ ఉండాలి.
+ఆథరైజేషన్-సర్వర్ discovery, టోకెన్ ఎండ్‌పాయింట్‌లను MCP టూల్
+రూట్‌కు అవసరమైన యాక్సెస్-టోకెన్ నియమం నుంచి మినహాయించండి; టోకెన్ ఎండ్‌పాయింట్‌కు ఇప్పటికీ దాని
+ప్రొవైడర్ క్లయింట్ ప్రామాణీకరణ అవసరం.
 
-ధృవీకరణ తరువాత, APIM కోరికను బ్యాక్‌ఏండ్‌కు (అంతర్గత `Authorization` హెడ్డర్‌తో సహా) ఫార్వార్డ్ చేస్తుంది. స్ప్రింగ్ యాప్ కూడా రిసోర్స్ సర్వర్ గాబట్టి టోకెన్ తిరిగి ధృవీకరించగలదు, కానీ APIM ఇప్పటికే దాని చెలామణిని నిర్ధారించింది. (డెవలప్‌మెంట్ కోసం, APIM చెక్‌పై ఆధారపడటం సరిపోతుంది మరియు యాప్ లో అదనపు చెక్స్ తొలగించవచ్చు, కానీ రెండింటినీ ఉంచడం మరింత భద్ర.)
+కలిపిన స్థానిక డెమోలో మెటాడేటా ఛాలెంజ్ స్థానిక ఇష్యూయర్ ఆధారంగా రూపొందుతుంది,
+ఎందుకంటే రెండు పాత్రలు ఒకే ఆరిజిన్‌ను పంచుకుంటాయి. MCP రిసోర్స్ నుంచి
+ఆథరైజేషన్ సర్వర్‌ను వేరు చేయడానికి ఆ లాజిక్‌ను సవరించి, గేట్‌వే ద్వారా
+పరీక్షించాలి; చిరునామా ప్రాపర్టీలను మాత్రమే మార్చడం సరిపోదు.
 
-## ఉదాహరణ సెట్టింగులు
+**ప్రోటోకాల్‌ను అలాగే ఉంచండి.** POSTను ఫార్వార్డ్ చేయండి `/mcp`, సహా JSON బాడీని
+ప్రతి అభ్యర్థనకు అవసరమైన `_meta`, `MCP-Protocol-Version`, `Mcp-Method`, `Mcp-Name`హెడర్‌లను, అలాగే
+కంటెంట్ నెగోషియేషన్ హెడర్‌లను. JSON-RPC లోపాలు, స్ట్రీమింగ్
+POST ప్రతిస్పందనలను అలాగే ఉంచండి; వాటి స్థానంలో లాగిన్ HTMLను ఇవ్వవద్దు,
+పూర్తయ్యే వరకు ప్రోగ్రెస్‌ను బఫర్ చేయవద్దు లేదా అనుచిత టైమ్‌అవుట్ విధించవద్దు. స్టార్టప్ హ్యాండ్‌షేక్,
+సెషన్ హెడర్ లేదా తిరిగి ప్రారంభించగల GET ట్రాన్స్‌పోర్ట్‌ను జోడించవద్దు. ప్రామాణీకరించిన
+MCP ఫలితాలను వేర్వేరు కాలర్‌ల మధ్య షేర్-క్యాష్ చేయవద్దు.
 
-| సెట్టింగ్            | ఉదాహరణ విలువ                                                    | గమనికలు                                      |
-|--------------------|------------------------------------------------------------------|-----------------------------------------------|
-| **Issuer**         | `https://my-mcp-app.eastus.azurecontainerapps.io`                | మీ కంటైనర్ యాప్ URL (బేస్ URI)               |
-| **Token endpoint** | `https://my-mcp-app.eastus.azurecontainerapps.io/oauth2/token`   | డిఫాల్ట్ స్ప్రింగ్ టోకెన్ ఎండ్‌పాయింట్ ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize))  |
-| **JWKS endpoint**  | `https://my-mcp-app.eastus.azurecontainerapps.io/oauth2/jwks`    | డిఫాల్ట్ JWK సెట్ ఎండ్‌పాయింట్ ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize))    |
-| **OpenID Config**  | `https://my-mcp-app.eastus.azurecontainerapps.io/.well-known/openid-configuration` | OIDC డిస్కవరీ డాక్యుమెంట్ (ఆటో జెనరేటెడ్)    |
-| **APIM audience**  | `mcp-client`                                                     | OAuth క్లయింట్ ID లేదా API రిసోర్స్ పేరు      |
-| **APIM policy**    | `<openid-config url="https://.../.well-known/openid-configuration" />` | `<validate-jwt>` ఈ URL ను ఉపయోగిస్తుంది ([Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)) |
+**సంబంధం లేని టోకెన్‌లను ఫార్వార్డ్ చేయవద్దు.** అదే MCP రిసోర్స్‌కు కట్టుబడిన బేరర్
+టోకెన్ APIM ద్వారా దాని స్వంత MCP బ్యాకెండ్‌కు వెళ్లవచ్చు; అక్కడ మళ్లీ ధృవీకరించబడుతుంది.
+ఇది ఒక లాజికల్ రిసోర్స్ కోసం గేట్‌వే ఫార్వార్డింగ్ మాత్రమే;
+మరొక API కోసం జారీ చేసిన టోకెన్‌ను అంగీకరించడానికి లేదా దిగువ సేవకు పంపడానికి అనుమతి కాదు. దిగువ కాల్‌ల కోసం
+ప్రత్యేకంగా అధికారం పొందిన, సరైన లక్ష్యానికి ఉద్దేశించిన ఆధారాలను పొందండి.
+టోకెన్‌ను
+అంగీకరించేలా చేయడానికి బ్యాకెండ్ ధృవీకరణను ఎప్పుడూ నిలిపివేయవద్దు లేదా ఆడియన్స్ తనిఖీలను భర్తీ చేయవద్దు.
 
-## సాధారణ తప్పులు
+చూడండి [APIMలో MCP యాక్సెస్‌ను సురక్షితం చేయడం](https://learn.microsoft.com/azure/api-management/secure-mcp-servers)
+మరియు [validate-jwt విధాన సూచన](https://learn.microsoft.com/azure/api-management/validate-jwt-policy).
 
-- **HTTPS/TLS:** APIM గేట్‌వే OpenID/JWKS ఎండ్‌పాయింట్ HTTPS మరియు చిహ్నితమైన సర్టిఫికేట్‌తో ఉండాలి. డిఫాల్ట్‌గా ఆజ్యూర్ కంటైనర్ యాప్స్ ఆజ్యూర్ నిర్వహించే డొమైన్‌కు విశ్వసనీయ TLS సర్టిఫికేట్‌ను ఇస్తుంది ([Custom domain names and free managed certificates in Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)). కస్టమ్ డొమైన్ ఉపయోగిస్తే, సర్టిఫికేట్ బైండ్ చేయండి (ఆజ్యూర్ ఉచిత మేనేజ్డ్ సర్ట్ ఫీచర్ ఉపయోగించవచ్చు) ([Custom domain names and free managed certificates in Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)). APIM ఎండ్‌పాయింట్ సర్టిఫికేట్‌పై నమ్మకాన్ని లేకపోతే, `<validate-jwt>` మేటాడేటాను పొందడంలో విఫలమవుతుంది.  
+## అమరిక అంగీకార తనిఖీ జాబితా
 
-- **ఎండ్‌పాయింట్ లభ్యత:** APIM నుంచి స్ప్రింగ్ యాప్ యొక్క ఎండ్‌పాయింట్లు చేరుకోవడాన్ని నిర్ధారించండి. సరళంగా `--ingress external` లేదా పోర్టల్ లో ఇన్‌లాగ్ ఎనేబుల్ చేయడం మేలైంది. మీరు ఇంటర్నల్ లేదా వి-నెట్ గూఢచర్యను ఎంచుకున్నట్లయితే, APIM (డిఫాల్ట్ పబ్లిక్) అదే వి-నెట్‌లో లేకపోతే అది చేరదు. టెస్ట్ సెటప్‌లో, APIM `.well-known` మరియు `/jwks` URLలను పిలవగలిగేలా పబ్లిక్ ఇన్‌లాగ్ ప్రాధాన్యత ఇవ్వండి. 
+పబ్లిక్ గేట్‌వేపై ఈ తనిఖీలను నిర్వహించి, అమరిక పనిచేస్తోందని చెప్పే ముందు వాస్తవ కమాండ్‌లు,
+అవుట్‌పుట్‌లను నమోదు చేయండి:
 
-- **OpenID డిస్కవరీ ఎనేబుల్ చేయడం:** డిఫాల్ట్‌గా స్ప్రింగ్ అథారైజేషన్ సర్వర్ `/.well-known/openid-configuration`ని ప్రదర్శించదు, OIDC ఎనేబుల్ చేసినప్పుడు మాత్రమే అవుతుంది. ప్రొవైడర్ కంఫిగరేషన్ ఎండ్‌పాయింట్ సక్రియం కావటానికి `.oidc(Customizer.withDefaults())` మీ సెక్యూరిటీ కాన్ఫిగ్‌లో చేర్చండి (పైన చూడండి) ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)). లేకపోతే APIM `<openid-config>` కాల్ 404 ఇస్తుంది.
+- టోకెన్ లేనప్పుడు, చేరుకోగల protected-resource metadata
+  ఛాలెంజ్‌తో 401 వస్తుంది; మెటాడేటా పబ్లిక్ రిసోర్స్‌ను, నమ్మదగిన ఇష్యూయర్‌ను గుర్తిస్తుంది.
+- తప్పు ఇష్యూయర్, ఆడియన్స్, అనుమతులు, గడువు ముగిసిన టోకెన్‌లు, చెల్లని సంతకాలను
+  APIM, బ్యాకెండ్ రెండూ నిరాకరిస్తాయి. తనిఖీలను దాటవేసే ప్రత్యామ్నాయ మార్గం ఉండదు.
+- ప్రస్తుత ప్రోటోకాల్‌కు అనుగుణమైన అధికారం పొందిన క్లయింట్, సర్వర్‌ను కనుగొని, జాబితా చేసి, కాల్
+  `hello`చేస్తుంది; APIM ద్వారా ఆశించిన గ్రీటింగ్‌ను అందుకుంటుంది.
+- ముడి ప్రతిస్పందనల్లో `resultType`ఉంటుంది; మద్దతు లేని సంస్కరణలు నిరాకరించబడతాయి;
+  Origin/Host రక్షణలు, POST-మాత్రమే ప్రవర్తన సమర్థవంతంగా కొనసాగుతాయి.
+- ఉపయోగించినప్పుడు, స్ట్రీమింగ్ ప్రోగ్రెస్, పూర్తిని అలాగే ఉంచుతుంది. గేట్‌వే క్యాషింగ్,
+  CORS, లోప విధానాలు, టైమ్‌అవుట్‌లు MCP ఒప్పందాన్ని మార్చవు.
+- రీస్టార్ట్, సంతకం-కీ రొటేషన్, రెప్లికా పరీక్షలలో ఉద్దేశించిన
+  ఆథరైజేషన్ ప్రవర్తన అలాగే ఉంటుంది; టోకెన్‌లు లాగ్‌లలో బయటపడవు.
 
-- **ఆడియన్స్ క్లైమ్:** స్ప్రింగ్ డిఫాల్ట్ ప్రవర్తన `aud` క్లైమ్‌ను క్లయింట్ IDగా సెట్ చేస్తుంది. APIM `<audience>` చెక్ ఫెయిలయితే, టోకెన్‌ను కస్టమైజ్ చేయాలసి ఉంటుంది (పైన చూపినట్టు) లేదా APIM పాలసీని సరిచూడండి. JWTలో ఉన్న ఆడియన్స్ `<audience>`లో ఉన్నదిగా ఉండాలి. 
+స్థానిక Java, Inspector ఫలితాలు స్థానిక నమూనాకు మాత్రమే వర్తిస్తాయి; అవి
+Azure అమరిక ప్రవర్తనను నిరూపించవు. మీ స్వంతంగా కాన్ఫిగర్ చేసిన అమరికలో Azure వనరులు, రూటింగ్, విధానాలు,
+ప్రొవైడర్ విశ్వాసం, అమరిక ఖర్చులను ధృవీకరించండి.
 
-- **JSON మేటాడేటా పార్సింగ్:** OpenID కంఫిగరేషన్ JSON సరైనదిగా ఉండాలి. స్ప్రింగ్ డిఫాల్ట్ కాన్ఫిగ్ OIDC మేటాడేటా డాక్యుమెంట్‌ను విడుదల చేస్తుంది. దీని లో సరైన `issuer` మరియు `jwks_uri` ఉండగా అనుమతించండి. మీరు స్ప్రింగ్‌ను ప్రోక్సీ లేదా పాత్ ఆధారిత మార్గం వెనుక హోస్ట్ చేస్తే, ఈ మేటాడేటాలో URLలను పర్యవేక్షించండి. APIM వాటిని అదే విధంగా ఉపయోగిస్తుంది. 
+## తనిఖీ చేసి తదుపరి దశకు వెళ్లండి
 
-- **పాలసీ ఆర్డరింగ్:** APIM పాలసీలో, బ్యాక్‌ఎండ్‌కి రూటింగ్‌కి ముందు `<validate-jwt>`ని ఉంచండి. లేకపోతే, కాల్స్ మీ యాప్‌కు సరైన టోకెన్ లేకుండా చేరవచ్చు. అలాగే `<validate-jwt>` `<inbound>` కిందనే ఉండాలి (ఇంకో షరతు లోపల కాకుండా) APIM దీనిని వర్తింపజేస్తుంది.
-
-పై స్టెప్స్ పాటించడం ద్వారా మీరు మీ స్ప్రింగ్ AI MCP సర్వర్‌ను ఆజ్యూర్ కంటైనర్ యాప్స్‌లో నడిపించి, ఆజ్యూర్ API మేనేజ్‌మెంట్ ద్వారా సులభ పాలసీతో OAuth2 JWTలు ధృవీకరించవచ్చు. ముఖ్యాంశాలు: స్ప్రింగ్ అథ్ ఎండ్‌పాయింట్లను TLSతో ప్రజలకు అందుబాటులో ఉండేలా చేయండి, OIDC డిస్కవరీని ఎనేబుల్ చేయండి, మరియు APIM యొక్క `validate-jwt`ను OpenID కంఫిగ్ URL పాయింట్ చేయండి (JWKS ఆటోమాటిక్‌గా తెస్తుంది). ఇది డెవ్/టెస్ట్ పరిసరాలకు అనుకూలంగా ఉంటుంది; ప్రొడక్షన్‌కు సరైన సీక్రెట్ నిర్వహణ, టోకెన్ వ్యవధులు మరియు JWKSలో కీలు తిప్పుకోవడం వంటి అంశాలు పరిగణించండి. 
-
-
-**సూచనలు:** డిఫాల్ట్ ఎండ్‌పాయింట్ల కోసం Spring Authorization Server డాక్స్ చూడండి ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=public%20static%20Builder%20builder%28%29%20,oauth2%2Fauthorize)) మరియు OIDC సెటప్ కోసం ([Configuration Model :: Spring Authorization Server](https://docs.spring.io/spring-authorization-server/reference/configuration-model.html#:~:text=.securityMatcher%28authorizationServerConfigurer.getEndpointsMatcher%28%29%29%20.with%28authorizationServerConfigurer%2C%20%28authorizationServer%29%20,%29%3B%20return%20http.build)); `validate-jwt` ఉదాహరణల కోసం Microsoft APIM డాక్స్ చూడండి ([Azure API Management policy reference - validate-jwt | Microsoft Learn](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#:~:text=Microsoft%20Entra%20ID%20single%20tenant,token%20validation)); మరియు డిప్లయ్‌మెంట్ మరియు సర్టిఫికెట్ల కోసం Azure Container Apps డాక్స్ చూడండి ([Deploy Java Spring Boot apps to Azure Container Apps - Java on Azure | Microsoft Learn](https://learn.microsoft.com/en-us/azure/developer/java/identity/deploy-spring-boot-to-azure-container-apps#:~:text=Now%20you%20can%20deploy%20your,CLI%20command)) ([Custom domain names and free managed certificates in Azure Container Apps | Microsoft Learn](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates#:~:text=Free%20certificate%20requirements)).
+గేట్‌వే టోకెన్‌ను ధృవీకరిస్తే, బ్యాకెండ్ తన ఆడియన్స్,
+అనుమతి తనిఖీలను మానేయవచ్చా? లేదు. రెండు సరిహద్దుల వద్ద ఆథరైజేషన్‌ను అమలు చేసి ధృవీకరించండి.
+ఈ అనుబంధం అమరిక విధానం కాదు; రూపకల్పన అభ్యాసం మాత్రమే. తిరిగి వెళ్లి
+[అధునాతన అంశాల సూచిక](../README.md) నుండి మరో దశ 5 అంశాన్ని ఎంచుకోండి.
 
 ---
 

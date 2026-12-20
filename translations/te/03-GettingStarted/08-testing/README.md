@@ -1,153 +1,226 @@
-## పరీక్ష మరియు డీబగ్గింగ్
+# పరీక్ష మరియు డీబగ్గింగ్
 
-మీ MCP సర్వర్‌ను పరీక్షించడం ప్రారంభించేముందు, అందుబాటులో ఉన్న సాధనాలు మరియు డీబగ్గింగ్ కోసం ఉత్తమ పద్ధతులను అర్థం చేసుకోవడం 중요ం. సమర్థవంతమైన పరీక్ష విధానం మీ సర్వర్ ఆశించిన విధంగా పనిచేస్తుందని నిర్ధారిస్తుంది మరియు మీరు సమస్యలను త్వరగా గుర్తించి పరిష్కరించడానికి సహాయపడుతుంది. క్రింది విభాగం మీ MCP అమలు సరిచూసుకునే సిఫారసు చేసిన పద్ధతులను వివరించింది.
+ఈ పాఠం లక్ష్యంగా పెట్టుకున్నది [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## సమీక్ష
+**స్థాయి:** మధ్యస్థం. **ప్రణాళిక అంచనా:** సెటప్ సమయాన్ని మినహాయించి 45–90 నిమిషాలు.
+**ముందస్తు అవసరం:** [Inspector](../13-mcp-inspector/README.md) మరియు భద్రతా
+లో వివరించిన దశ [అభ్యాస మార్గం](../README.md#your-learning-path).
 
-ఈ పాఠం సరైన పరీక్ష పద్ధతిని ఎంపిక చేయడం మరియు అత్యంత సమర్థవంతమైన పరీక్ష సాధనాన్ని గురించి చూపిస్తుంది.
+**అభ్యాస ప్రయాణం:**
+[మునుపటి: Entra](../../05-AdvancedTopics/mcp-security-entra/README.md) |
+[తదుపరి: విస్తరణ](../09-deployment/README.md).
 
-## అభ్యాస లక్ష్యాలు
+మీ MCP సర్వర్‌ను పరీక్షించడం ప్రారంభించే ముందు, డీబగ్గింగ్ కోసం అందుబాటులో ఉన్న సాధనాలు మరియు ఉత్తమ పద్ధతులను అర్థం చేసుకోవడం ముఖ్యం. సమర్థవంతమైన పరీక్ష మీ సర్వర్ ఆశించిన విధంగా పనిచేస్తుందని నిర్ధారిస్తుంది, అలాగే సమస్యలను త్వరగా గుర్తించి పరిష్కరించడంలో సహాయపడుతుంది. మీ MCP అమలును ధృవీకరించడానికి సిఫార్సు చేసిన విధానాలను ఈ క్రింది విభాగం వివరిస్తుంది.
 
-ఈ పాఠం తో ముగిసే సమయానికి, మీరు చేయగలుగుతారు:
+## అవలోకనం
 
-- వివిధ పరీక్షా పద్ధతులను వివరించండి.
-- మీ కోడ్‌ను సమర్థవంతంగా పరీక్షించడానికి వేరువేరు సాధనాలను ఉపయోగించండి.
+సరైన పరీక్షా విధానాన్ని, అలాగే అత్యంత ప్రభావవంతమైన పరీక్షా సాధనాన్ని ఎలా ఎంచుకోవాలో ఈ పాఠం వివరిస్తుంది.
+
+పిన్ చేసిన [అప్‌స్ట్రీమ్ గేట్](../../.github/conformance/README.md) ఇప్పుడు
+రెండు పాత్రలకూ పరీక్షలు నిర్వహిస్తుంది: సర్వర్‌కు అవసరమైన 37 సందర్భాలు, Python SDK క్లయింట్‌కు అవసరమైన 32
+సందర్భాలు; వీటిలో నెగటివ్ కంట్రోల్స్, భద్రపరచిన వైర్ ఆధారాలు ఉంటాయి. విజయవంతమైన
+బేస్‌లైన్‌ను పరిగణనలోకి తీసుకునే సర్వర్ జాబ్, తెలిసిన వైఫల్యాలను ఇప్పటికీ నివేదిస్తుంది; అది శుభ్రమైన
+అనుగుణతా పరీక్షలో ఉత్తీర్ణత కాదు. క్లయింట్ గేట్‌కు వైఫల్యాల బేస్‌లైన్ లేదు, అలాగే దానిలో వివరించిన
+లెగసీ-మాక్ మినహాయింపు జూలై నాటి వైర్ ఆధారం కాదు.
+
+## అభ్యసన లక్ష్యాలు
+
+ఈ పాఠం ముగిసే సమయానికి, మీరు చేయగలిగేవి:
+
+- పరీక్షించడానికి ఉపయోగించే వివిధ విధానాలను వివరించడం.
+- మీ కోడ్‌ను సమర్థవంతంగా పరీక్షించడానికి విభిన్న సాధనాలను ఉపయోగించడం.
 
 
 ## MCP సర్వర్లను పరీక్షించడం
 
-MCP మీ సర్వర్‌లను పరీక్షించడానికి, డీబగ్గింగ్ చేయడానికి సహాయపడే సాధనాలను అందిస్తుంది:
+మీ సర్వర్లను పరీక్షించడానికి, డీబగ్ చేయడానికి MCP సాధనాలను అందిస్తుంది:
 
-- **MCP ఇన్‌స్పెక్టర్**: CLI సాధనంగా మరియు విజువల్ సాధనంగా రెండింటుగా నడపగల కామాండ్ లైన్ టూల్.
-- **మాన్యువల్ పరీక్ష**: curl వంటి సాధనాన్ని ఉపయోగించి వెబ్ అభ్యర్ధనలు నడపవచ్చు, కానీ HTTP నడపగల ఏ సాధనైనా ఉపయోగించవచ్చు.
-- **యూనిట్ పరీక్ష**: సర్వర్ మరియు క్లయింట్ లక్షణాలను పరీక్షించడానికి మీరు ఇష్టమైన పరీక్షా ఫ్రేమ్‌వర్క్‌ను ఉపయోగించవచ్చు.
+- **MCP Inspector**: CLI సాధనంగా, దృశ్య సాధనంగా రెండింటిలా అమలు చేయగల కమాండ్-లైన్ సాధనం.
+- **మాన్యువల్ పరీక్ష**: వెబ్ అభ్యర్థనలు పంపడానికి curl వంటి సాధనాన్ని ఉపయోగించవచ్చు; అయితే HTTP అభ్యర్థనలు పంపగల ఏ సాధనమైనా సరిపోతుంది.
+- **యూనిట్ పరీక్ష**: సర్వర్, క్లయింట్ రెండింటి లక్షణాలను పరీక్షించడానికి మీకు నచ్చిన పరీక్షా ఫ్రేమ్‌వర్క్‌ను ఉపయోగించవచ్చు.
 
-### MCP ఇన్‌స్పెక్టర్ ఉపయోగించడం
+### MCP Inspector ఉపయోగించడం
 
-మేము ఈ సాధనం ఉపయోగాన్ని గత పాఠాల్లో వివరించాం, కానీ దీన్ని హెచ్ లెవెల్‌లో కొంచెం మాట్లాడుకుందాం. ఇది Node.jsలో నిర్మించిన సాధనం మరియు మీరు దానిని `npx` ఎగ్జిక్యూటబుల్ ద్వారా ఉపయోగించవచ్చు, ఇది తాత్కాలికంగా సాధనాన్ని డౌన్లోడ్ చేసి ఇన్‌స్టాల్ చేసి, మీ అభ్యర్ధన నడిచాక తాను స్వయంచాలకంగా శుభ్రం చేస్తుంది.
+Inspector, Node.jsతో నిర్మించబడింది. ఈ `npx` కమాండ్, ప్యాకేజీ ఇప్పటికే స్థానికంగా అందుబాటులో లేకపోతే దాన్ని డౌన్‌లోడ్ చేయగలదు; డౌన్‌లోడ్ చేసిన ప్యాకేజీని npm కాష్‌లో ఉంచవచ్చు.
+నేను
 
-[MCP ఇన్‌స్పెక్టర్](https://github.com/modelcontextprotocol/inspector) మీకు సహాయపడుతుంది:
+ఈ [MCP Inspector](https://github.com/modelcontextprotocol/inspector) మీకు సహాయపడుతుంది:
 
-- **సర్వర్ సామర్థ్యాలను కనుగొనడం**: అందుబాటులో ఉన్న వనరులు, సాధనాలు మరియు ప్రాంప్ట్‌లను ఆటోమేటిక్‌గా గుర్తించడం
-- **పరీక్ష సాధనం నిర్వహణ**: వేరేరక పరామితులను ప్రయత్నించి ప్రత్యక్ష సమాధానాలు చూడటం
-- **సర్వర్ మెటాడేటాను చూడండి**: సర్వర్ సమాచారం, స్కీమాలు మరియు కాన్ఫిగరేషన్లను పరిశీలించడం
+- **సర్వర్ సామర్థ్యాలను కనుగొనండి**: అందుబాటులో ఉన్న వనరులు, సాధనాలు, ప్రాంప్ట్‌లను ఆటోమేటిక్‌గా గుర్తించండి
+- **సాధనాల అమలును పరీక్షించండి**: విభిన్న పారామీటర్‌లను ప్రయత్నించి, ప్రతిస్పందనలను తక్షణమే చూడండి
+- **సర్వర్ మెటాడేటాను వీక్షించండి**: సర్వర్ సమాచారం, స్కీమాలు, కాన్ఫిగరేషన్‌లను పరిశీలించండి
 
-సాధనం సాధారణ నడిపేటప్పుడు ఇలా ఉంటుంది:
+దీనిని నిర్మించండి: [TypeScriptతో రూపొందించిన మొదటి సర్వర్](../01-first-server/solution/typescript/README.md)
+దాని డైరెక్టరీ నుంచి ఈ క్రింది కమాండ్‌ను అమలు చేయండి:
 
 ```bash
-npx @modelcontextprotocol/inspector node build/index.js
+npx @modelcontextprotocol/inspector@2.18.0 node build/index.js
 ```
 
-పై ఆజ్ఞ ఒక MCP మరియు దాని విజువల్ ఇంటర్‌ఫేస్‌ను ప్రారంభించి మీ బ్రౌజర్‌లో స్థానిక వెబ్ ఇంటర్‌ఫేస్‌ను ఆవిష్కరిస్తుంది. మీరు నమోదు చేసిన MCP సర్వర్‌లు, అందుబాటులో ఉన్న సాధనాలు, వనరులు, ప్రాంప్ట్‌లను చూపించే డాష్‌బోర్డ్‌ను చూడవచ్చు. ఈ ఇంటర్‌ఫేస్ మీరు ఇంటరాక్టివ్‌గా పరీక్ష సాధనం నిర్వహణ చేయగలిగే విధంగా, సర్వర్ మెటాడేటాను తనిఖీ చేయడం, ప్రత్యక్ష సమాధానాలు చూడటం సాధ్యమవుతుంది, ఇది మీ MCP సర్వర్ అమలును సులభంగా సరిచూడటానికి మరియు డీబగ్గింగ్ చేసుకోవడానికి సహాయపడుతుంది.
+ఈ కమాండ్, Inspectorను మరియు ఎంచుకున్న స్థానిక సర్వర్‌ను ప్రారంభిస్తుంది. చూపించిన
+లింక్‌ను అనుసరించి వెబ్ ఇంటర్‌ఫేస్‌కు వెళ్లండి, ఆధునిక ప్రోటోకాల్ ఎరాను ఎంచుకుని,
+సర్వర్ సాధనాలు, వనరులు, ప్రాంప్ట్‌లను పరిశీలించడానికి కనెక్ట్ అవ్వండి.
 
-ఇది ఇలా కనిపించవచ్చు: ![Inspector](../../../../translated_images/te/connect.141db0b2bd05f096.webp)
+స్థానిక సర్వర్‌కు కనెక్ట్ చేయడానికి ముందు Inspector 0.10.2 ఎలా కనిపిస్తుందో ఈ క్రింది చిత్రం చూపిస్తుంది;
+ప్రస్తుత ఇంటర్‌ఫేస్ భిన్నంగా ఉండవచ్చు.
 
-మీరు ఈ సాధనాన్ని CLI మోడ్‌లో కూడా నడపవచ్చు, ఈ సందర్భంలో `--cli` అట్రిబ్యూట్‌ను జోడించండి. ఇది సర్వర్‌పై ఉన్న అన్ని సాధనాలను జాబితా చేసే ఉదాహరణ:
+![కనెక్ట్ కాని Node stdio సర్వర్‌తో ఉన్న పాత Inspector దృశ్యం.](../../../../translated_images/te/connect.141db0b2bd05f096.webp)
+
+ఈ సాధనాన్ని CLI మోడ్‌లో కూడా అమలు చేయవచ్చు; అప్పుడు మీరు ఈ `--cli` అట్రిబ్యూట్‌ను జోడించాలి. సర్వర్‌లోని అన్ని సాధనాలను జాబితా చేసేలా ఈ సాధనాన్ని "CLI" మోడ్‌లో అమలు చేసిన ఉదాహరణ ఇక్కడ ఉంది:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node build/index.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
+
+మీ npm రిజిస్ట్రీకి Inspector 2.18.0 దొరకకపోతే,
+[సోర్స్-బిల్డ్ సూచనలను](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+CLI-మాత్రమే ప్రత్యామ్నాయంగా ఉపయోగించండి.
 
 ### మాన్యువల్ పరీక్ష
 
-సర్వర్ సామర్థ్యాలను పరీక్షించడానికి ఇన్‌స్పెక్టర్ సాధనం నడపడం తప్ప మరొక సమాన పద్ధతి HTTP నడిపే క్లయింట్‌ను ఉపయోగించడం, ఉదా: curl.
+సర్వర్ సామర్థ్యాలను పరీక్షించడానికి Inspector సాధనాన్ని అమలు చేయడంతో పాటు, HTTPను ఉపయోగించగల క్లయింట్‌ను—ఉదాహరణకు curlను—అమలు చేయడం కూడా ఇదే తరహా విధానం.
 
-curl తో, మీరు MCP సర్వర్‌లను నేరుగా HTTP అభ్యర్థనలతో పరీక్షించవచ్చు:
+ఆధునిక HTTP అభ్యర్థనలు ఒకదానికొకటి స్వతంత్రంగా ఉంటాయి. ప్రారంభ హ్యాండ్‌షేక్ లేదా
+ప్రోటోకాల్ సెషన్ ID ఉండదు. ఈ [ప్రాథమిక ప్రామాణీకరణ కలిగిన TypeScript సర్వర్‌ను](../11-simple-auth/code/basic/typescript/README.md)
+ఇక్కడ `http://127.0.0.1:8000/mcp`ప్రారంభించండి; రెండు షెల్‌లలోనూ స్థానికంగా రూపొందించిన `MCP_TOKEN` రహస్య విలువకు
+దాన్ని సెట్ చేయండి. ఈ Bash ఉదాహరణ curlను ఉపయోగిస్తుంది; PowerShellలో,
+ఉపయోగించండి `curl.exe` మరియు దానికి తగిన ఎన్విరాన్‌మెంట్ వేరియబుల్ సింటాక్స్‌ను వాడండి.
 
 ```bash
-# ఉదాహరణ: పరీక్షా సర్వర్ మెటాడేటా
-curl http://localhost:3000/v1/metadata
-
-# ఉదాహరణ: ఒక టూల్ నడపండి
-curl -X POST http://localhost:3000/v1/tools/execute \
+# Discovery, including the mandatory per-request metadata.
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"name": "calculator", "parameters": {"expression": "2+2"}}'
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: server/discover" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
+
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: tools/list" \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
+
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: tools/call" \
+  -H "Mcp-Name: get-current-time" \
+  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get-current-time","arguments":{},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
 ```
 
-పై curl ఉపయోగం నుండి మీరు చూడగలుగుతున్నట్లు, మీరు ఒక POST అభ్యర్థనను ఉపయోగించి సాధనం పేరు మరియు దాని పరామితులతో కూడిన పేలోడ్‌ను పంపించి సాధనాన్ని నడపడాన్ని ప్రారంభిస్తారు. మీకు అనుకూలంగా ఉన్న పద్ధతిని ఉపయోగించండి. CLI సాధనాలు సాధారణంగా వేగంగా పనిచేస్తాయి మరియు అవి స్క్రిప్ట్ చేయటానికి అనువుగా ఉంటాయి, ఇది CI/CD పరిసరాలకి ఉపయోగకరం.
+విజయవంతమైన వైర్ ఫలితాల్లో `resultType: "complete"`ఉంటుంది. డిస్కవరీ, జాబితాల్లో
+వంటి కాష్ మెటాడేటా కూడా ఉంటాయి; `ttlMs` మరియు `cacheScope`ఉంటాయి. Inspector, SDK
+సౌలభ్య పద్ధతులు ఈ ఫీల్డ్‌లను సాధారణీకరించి తొలగించవచ్చు: వైర్ కాంట్రాక్ట్‌ను
+ధృవీకరించేటప్పుడు ముడి ప్రతిస్పందనలను పరిశీలించండి. మద్దతు లేని రివిజన్‌లకు ఎర్రర్
+`-32022`వస్తుంది. ఆధారాలు లేనప్పుడు HTTP 401 వస్తుంది; తిరస్కరించిన Hosts, Originsకు
+403 వస్తుంది. ఈ నమూనాలో ప్రత్యేకమైన GET స్ట్రీమ్‌ను అందించలేదు.
+
+ఈ [ఆటోమేటెడ్ JS/TS ప్రోటోకాల్ సూట్‌ను](../tests/javascript/README.md) ఉపయోగించి, క్లౌడ్ ఆధారాలు లేకుండానే ఈ కాంట్రాక్ట్‌లను
+పునరుత్పాదకంగా తనిఖీ చేయండి.
 
 ### యూనిట్ పరీక్ష
 
-మీ సాధనాలు మరియు వనరుల కోసం యూనిట్ పరీక్షలను సృష్టించి అవి అంచనల ప్రకారం పనిచేస్తున్నాయని నిర్ధారించండి. క్రింది ఉదాహరణ పరీక్ష కోడ్ చూడండి.
+మీ సాధనాలు, వనరులు ఆశించిన విధంగా పనిచేస్తున్నాయో నిర్ధారించడానికి వాటికి యూనిట్ పరీక్షలను రూపొందించండి. పరీక్షా కోడ్‌కు ఒక ఉదాహరణ ఇక్కడ ఉంది.
+పంచుకునే Python పరీక్షా అవసరాలను [ఇన్‌స్టాల్ చేసి,](../tests/python/README.md),
+ఈ ఉదాహరణను `test_example.py`గా సేవ్ చేసి, అదే ఎన్విరాన్‌మెంట్‌లో అమలు చేయండి:
 
-```python
-import pytest
-
-from mcp.server.fastmcp import FastMCP
-from mcp.shared.memory import (
-    create_connected_server_and_client_session as create_session,
-)
-
-# అసింక్ టెస్టుల కోసం మొత్తం మాడ్యూల్‌ని మార్క్ చేయండి
-pytestmark = pytest.mark.anyio
-
-
-async def test_list_tools_cursor_parameter():
-    """Test that the cursor parameter is accepted for list_tools.
-
-    Note: FastMCP doesn't currently implement pagination, so this test
-    only verifies that the cursor parameter is accepted by the client.
-    """
-
- server = FastMCP("test")
-
-    # కొన్ని టెస్ట్ టూల్స్‌ని సృష్టించండి
-    @server.tool(name="test_tool_1")
-    async def test_tool_1() -> str:
-        """First test tool"""
-        return "Result 1"
-
-    @server.tool(name="test_tool_2")
-    async def test_tool_2() -> str:
-        """Second test tool"""
-        return "Result 2"
-
-    async with create_session(server._mcp_server) as client_session:
-        # కర్సర్ పారామీటర్ లేకుండా పరీక్షించండి (తొలగించబడింది)
-        result1 = await client_session.list_tools()
-        assert len(result1.tools) == 2
-
-        # కర్సర్=None తో పరీక్షించండి
-        result2 = await client_session.list_tools(cursor=None)
-        assert len(result2.tools) == 2
-
-        # కర్సర్ స్ట్రింగ్‌గా ఉన్నప్పుడు పరీక్షించండి
-        result3 = await client_session.list_tools(cursor="some_cursor_value")
-        assert len(result3.tools) == 2
-
-        # ఖాళీ స్ట్రింగ్ కర్సర్‌తో పరీక్షించండి
-        result4 = await client_session.list_tools(cursor="")
-        assert len(result4.tools) == 2
-    
+```sh
+python -m pytest -q test_example.py
 ```
 
-పై కోడ్ ఈ క్రింది పనులు చేస్తుంది:
+విజయవంతమైన రన్‌లో ఒక పరీక్ష నివేదించబడుతుంది.
 
-- pytest ఫ్రేమ్‌వర్క్‌ను ఉపయోగించి, ఇది ఫంక్షన్లుగా పరీక్షలను సృష్టించటానికి మరియు assert స్టేట్మెంట్లను ఉపయోగించడానికి అనుమతిస్తుంది.
-- రెండు వేరే సాధనాలతో MCP సర్వర్‌ను సృష్టిస్తుంది.
-- కొన్ని పరిస్థితులు పూర్తయ్యాయా అన్నది చూసేందుకు `assert` స్టేట్మెంట్ ఉపయోగిస్తుంది.
+```python
+from mcp.types import DiscoverResult
+import pytest
+from mcp import Client
+from mcp.server import MCPServer
 
-పూర్తి ఫైల్‌ను ఇక్కడ చూడండి: [full file here](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+@pytest.fixture
+def anyio_backend():
+    return "asyncio"
 
-పై ఫైల్ ఆధారంగా, మీరు మీ సర్వర్‌ను పరీక్షించి సామర్థ్యాలు సరిగా సృష్టించబడ్డాయని నిర్ధారించవచ్చు.
+@pytest.mark.anyio
+async def test_modern_tools():
+    server = MCPServer("test")
 
-అన్ని ప్రధాన SDKల వద్ద కూడా సమానమైన పరీక్షా విభాగాలు ఉంటాయి కాబట్టి మీరు మీ ఎంచుకున్న రన్‌టైమ్‌కు అనుగుణంగా మార్చుకోవచ్చు.
+    @server.tool()
+    def add(a: int, b: int) -> int:
+        return a + b
 
-## నమూనాలు
+    async with Client(server, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        assert "2026-07-28" in discovery.supported_versions
+        first = await client.list_tools()
+        second = await client.list_tools()
+        assert [tool.name for tool in first.tools] == ["add"]
+        assert first.model_dump() == second.model_dump()
+        result = await client.call_tool("add", {"a": 2, "b": 3})
+        assert not result.is_error
+        assert result.structured_content == {"result": 5}
+        assert (await client.call_tool("add", {"a": "invalid", "b": 3})).is_error
+```
 
-- [Java Calculator](../samples/java/calculator/README.md)
-- [.Net Calculator](../../../../03-GettingStarted/samples/csharp)
-- [JavaScript Calculator](../samples/javascript/README.md)
-- [TypeScript Calculator](../samples/typescript/README.md)
-- [Python Calculator](../../../../03-GettingStarted/samples/python)
+ముందరి కోడ్ ఈ పనులు చేస్తుంది:
 
-## అదనపు వనరులు
+- ఫంక్షన్‌లుగా పరీక్షలను రూపొందించడానికి, assert స్టేట్‌మెంట్‌లను ఉపయోగించడానికి అనుమతించే pytest ఫ్రేమ్‌వర్క్‌ను ఉపయోగిస్తుంది.
+- ఒక MCP సర్వర్‌ను `add` సాధనంతో రూపొందిస్తుంది.
+- కొన్ని షరతులు నెరవేరాయో లేదో తనిఖీ చేయడానికి `assert` స్టేట్‌మెంట్‌ను ఉపయోగిస్తుంది.
 
-- [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
+మరిన్ని ఉదాహరణల కోసం, [Python SDKలోని list-పద్ధతి పరీక్షలను](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py).
 
-## తదుపరి
+చూడండి. పై ఫైల్‌ను ఉపయోగించి, సామర్థ్యాలు ఆశించిన విధంగా రూపొందుతున్నాయో నిర్ధారించడానికి మీ స్వంత సర్వర్‌ను పరీక్షించవచ్చు.
 
-- తదుపరి: [Deployment](../09-deployment/README.md)
+అన్ని ప్రధాన SDKలలో ఇలాంటి పరీక్షా విభాగాలు ఉంటాయి; కాబట్టి మీరు ఎంచుకున్న రన్‌టైమ్‌కు అనుగుణంగా వాటిని మార్చుకోవచ్చు.
+
+### మూడు సాధనాలు, మూడు ప్రశ్నలు
+
+ఒక సాధనంలో విజయవంతమైన ఫలితం వస్తే, అది మరో సాధనం అడిగే ప్రశ్నకు సమాధానం కాదు:
+
+| ఆధారం | అది సమాధానమిచ్చే ప్రశ్న | అది నిరూపించనిది |
+| --- | --- | --- |
+| Inspector 2.18.0లో విజయవంతమైన కాల్ | ఈ క్లయింట్ ఈ సర్వర్‌ను చేరుకుని ఒకసారి ఫలితాన్ని పొందగలదా? | ఏ ప్రోటోకాల్ రివిజన్ అమలైంది, లేదా సర్వర్ చెల్లని ఇన్‌పుట్‌ను ఎలా నిర్వహిస్తుంది అనేది |
+| ప్యాకేజీ పునరుద్ధరణ | పిన్ చేసిన SDK వెర్షన్ ఇన్‌స్టాల్ అయిందా? | కోడ్ ఆధునిక APIని ఉపయోగిస్తోందని లేదా చర్చించి నిర్ణయిస్తోందని `2026-07-28` |
+| అప్‌స్ట్రీమ్ అనుగుణతా సందర్భంలో ఉత్తీర్ణత | పేర్కొన్న స్పెక్ అవసరాన్ని సర్వర్ తీరుస్తుందా? | మీ సాధనాలు సరిగ్గా ఉన్నాయని లేదా మీరు అమలు చేయని సందర్భాలు ఉత్తీర్ణమవుతాయని |
+
+ఈ రిపాజిటరీ CIలో పిన్ చేసిన అప్‌స్ట్రీమ్ అనుగుణతా గేట్‌ను అమలు చేస్తుంది. ఈ
+[అనుగుణతా గేట్ మార్గదర్శి](../../.github/conformance/README.md) ఖచ్చితమైన
+ప్యాకేజీ వెర్షన్, కమిట్, సందర్భాలను పేర్కొంటుంది; అలాగే జాబ్ విఫలమయ్యేలా ఉద్దేశపూర్వకంగా తప్పుగా రూపొందించిన
+సర్వర్‌ను కూడా కలిగి ఉంటుంది. మీ స్వంత CIకి దీన్ని నమూనాగా ఉపయోగించండి: సూట్‌ను పిన్ చేయండి, ఏ సందర్భాలు అమలయ్యాయో నమోదు చేయండి, ఒక నెగటివ్ ఫిక్చర్‌ను ఉంచండి.
+మీ అవగాహనను తనిఖీ చేసుకోండి
+
+## చెల్లని సాధన ఆర్గ్యుమెంట్‌ను ఎందుకు పరీక్షించాలి? చెల్లని ఇన్‌పుట్‌ను
+
+విజయవంతమైన ఫలితంగా పొరబడకుండా, ఎర్రర్‌ను ఉత్పత్తి చేస్తుందో లేదో ఇది తనిఖీ చేస్తుంది.
+సారాంశం
+
+## ఇంటరాక్టివ్ పరిశీలన కోసం Inspectorను, వైర్ వివరాల కోసం ముడి HTTPను,
+
+పునరావృత తనిఖీల కోసం ఆటోమేటెడ్ పరీక్షలను ఉపయోగించండి.
+ఉదాహరణలు
+
+## Java కాలిక్యులేటర్ 
+
+- [.NET కాలిక్యులేటర్](../samples/java/calculator/README.md)
+- [JavaScript కాలిక్యులేటర్](../samples/csharp/README.md)
+- [TypeScript కాలిక్యులేటర్](../samples/javascript/README.md)
+- [Python కాలిక్యులేటర్](../samples/typescript/README.md)
+- [అదనపు వనరులు](../samples/python/README.md)
+
+## Python SDK
+
+- [తదుపరి ఏమిటి](https://github.com/modelcontextprotocol/python-sdk)
+
+## తదుపరి:
+
+- విస్తరణ [విస్తరణ](../09-deployment/README.md)
 
 ---
 

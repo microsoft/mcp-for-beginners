@@ -1,472 +1,103 @@
-# మోడల్ కాంటెక్స్ట్ ప్రోటోకాల్‌లో రౌటింగ్
+# MCP టూల్ అభ్యర్థనలను రూట్ చేయండి
 
-రౌటింగ్ అనేది MCP ఎకోసిస్టమ్‌లో సరైన మోడల్స్, టూల్స్ లేదా సర్వీసులకు అభ్యర్థనలను దారితీయడానికి అవసరం.
+ఈ పాఠం లక్ష్యంగా పెట్టుకున్నది [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Pythonను ఉపయోగించండి **3.13.17** మరియు `mcp` **2.3.0** మాడ్యూల్‌లోని
+[requirements](../../../../05-AdvancedTopics/requirements.txt).
 
-## పరిచయం
+**దశ 5 · అధునాతన · అంచనా సమయం 60–120 నిమిషాలు**, సెటప్, డౌన్‌లోడ్‌లు,
+మరియు క్లౌడ్ ప్రొవిజనింగ్ మినహా. పూర్తి చేయండి [మాడ్యూల్ 09](../../09-CaseStudy/README.md)
+మరియు సిద్ధం చేయండి [స్థానిక పరీక్షా వాతావరణాన్ని](../README.md#run-and-validate).
+రూటింగ్ అనేది అభ్యర్థనను నిర్వహించే గమ్యస్థానాన్ని ఎంచుకుంటుంది.
+ఒక సేవ తన సామర్థ్యాన్ని చేరుకున్నప్పుడు, బ్యాక్‌ప్రెషర్ కొత్త పనిని నెమ్మదింపజేస్తుంది లేదా తిరస్కరిస్తుంది.
+ఒక ఐడెంపోటెంట్ ఆపరేషన్‌ను అదనపు ప్రభావం లేకుండా మళ్లీ నిర్వహించవచ్చు.
 
-మోడల్ కాంటెక్స్ట్ ప్రోటోకాల్ (MCP)లో రౌటింగ్ అనేది వివిధ ప్రమాణాల ఆధారంగా, ఉదాహరణకు కంటెంట్ రకం, యూజర్ కాంటెక్స్ట్, మరియు సిస్టమ్ లోడ్ వంటి వాటిని పరిగణనలోకి తీసుకుని, అభ్యర్థనలను అత్యంత అనుకూలమైన మోడల్స్ లేదా సర్వీసులకు దారితీయడం. ఇది సమర్థవంతమైన ప్రాసెసింగ్ మరియు ఉత్తమ వనరుల వినియోగాన్ని నిర్ధారిస్తుంది.
+## అభ్యసన లక్ష్యాలు
 
-## నేర్చుకునే లక్ష్యాలు
+- తెలిసిన సేవలకు కంటెంట్ ఆధారిత రూటింగ్‌ను అమలు చేయండి.
+- అప్లికేషన్ రూటింగ్‌ను HTTP మెథడ్/పేరు రూటింగ్‌ నుంచి వేరు చేయండి.
+- డెడ్‌లైన్‌లు, ఆరోగ్య తనిఖీలు, బ్యాక్‌ప్రెషర్‌తో లోడ్ బ్యాలెన్సింగ్‌ను ప్రణాళిక చేయండి.
+- బ్యాకెండ్‌ను ఎంచుకునే ముందు అధీకరణను వర్తింపజేయండి.
 
-ఈ పాఠం ముగిసిన తర్వాత, మీరు చేయగలుగుతారు:
+## ఉదాహరణను అమలు చేయండి
 
-- MCPలో రౌటింగ్ సూత్రాలను అర్థం చేసుకోవడం.
-- కంటెంట్ ఆధారిత రౌటింగ్‌ను అమలు చేసి, అభ్యర్థనలను ప్రత్యేక సర్వీసులకు దారితీయడం.
-- వనరుల వినియోగాన్ని మెరుగుపరచడానికి తెలివైన లోడ్ బ్యాలెన్సింగ్ వ్యూహాలను వర్తింపజేయడం.
-- అభ్యర్థన కాంటెక్స్ట్ ఆధారంగా డైనమిక్ టూల్ రౌటింగ్‌ను అమలు చేయడం.
+ఈ [అధునాతన సర్వర్](../../../../05-AdvancedTopics/samples/advanced_server.py) ను
+`route_query` అధికారిక MCP SDK ద్వారా అందిస్తుంది. దాని topic enum ఎంచుకునేది
+తెలిసిన రెండు బ్యాకెండ్‌లలో ఒకదాన్ని, `weather` లేదా `security`, అలాగే టెక్స్ట్‌తో పాటు
+ఒక మూల గుర్తింపుదారునూ తిరిగి ఇస్తుంది. మద్దతు లేని గమ్యస్థానాలు స్కీమా ధృవీకరణలో విఫలమవుతాయి.
 
-## కంటెంట్ ఆధారిత రౌటింగ్
+దీని నుంచి `05-AdvancedTopics`:
 
-కంటెంట్ ఆధారిత రౌటింగ్ అనేది అభ్యర్థన కంటెంట్ ఆధారంగా ప్రత్యేక సర్వీసులకు అభ్యర్థనలను దారితీయడం. ఉదాహరణకు, కోడ్ జనరేషన్‌కు సంబంధించిన అభ్యర్థనలను ప్రత్యేక కోడ్ మోడల్‌కు రౌట్ చేయవచ్చు, మరియు సృజనాత్మక రచన అభ్యర్థనలను సృజనాత్మక రచనా మోడల్‌కు పంపవచ్చు.
-
-విభిన్న ప్రోగ్రామింగ్ భాషలలో ఒక ఉదాహరణ అమలును చూద్దాం.
-
-<details>
-<summary>.NET</summary>
-
-```csharp
-// .NET Example: Content-based routing in MCP
-public class ContentBasedRouter
-{
-    private readonly Dictionary<string, McpClient> _specializedClients;
-    private readonly RoutingClassifier _classifier;
-    
-    public ContentBasedRouter()
-    {
-        // Initialize specialized clients for different domains
-        _specializedClients = new Dictionary<string, McpClient>
-        {
-            ["code"] = new McpClient("https://code-specialized-mcp.com"),
-            ["creative"] = new McpClient("https://creative-specialized-mcp.com"),
-            ["scientific"] = new McpClient("https://scientific-specialized-mcp.com"),
-            ["general"] = new McpClient("https://general-mcp.com")
-        };
-        
-        // Initialize content classifier
-        _classifier = new RoutingClassifier();
-    }
-    
-    public async Task<McpResponse> RouteAndProcessAsync(string prompt, IDictionary<string, object> parameters = null)
-    {
-        // Classify the prompt to determine the best specialized service
-        string category = await _classifier.ClassifyPromptAsync(prompt);
-        
-        // Get the appropriate client or fall back to general
-        var client = _specializedClients.ContainsKey(category) 
-            ? _specializedClients[category] 
-            : _specializedClients["general"];
-            
-        Console.WriteLine($"Routing request to {category} specialized service");
-        
-        // Send request to the selected service
-        return await client.SendPromptAsync(prompt, parameters);
-    }
-    
-    // Simple classifier for routing decisions
-    private class RoutingClassifier
-    {
-        public Task<string> ClassifyPromptAsync(string prompt)
-        {
-            prompt = prompt.ToLowerInvariant();
-            
-            if (prompt.Contains("code") || prompt.Contains("function") || 
-                prompt.Contains("program") || prompt.Contains("algorithm"))
-            {
-                return Task.FromResult("code");
-            }
-            
-            if (prompt.Contains("story") || prompt.Contains("creative") || 
-                prompt.Contains("imagine") || prompt.Contains("design"))
-            {
-                return Task.FromResult("creative");
-            }
-            
-            if (prompt.Contains("science") || prompt.Contains("research") || 
-                prompt.Contains("analyze") || prompt.Contains("study"))
-            {
-                return Task.FromResult("scientific");
-            }
-            
-            return Task.FromResult("general");
-        }
-    }
-}
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-ముందటి కోడ్‌లో, మేము:
+క్లయింట్ ప్రోటోకాల్ డిస్కవరీని, ఫిక్చర్ పత్రాలను ముద్రిస్తుంది; అది
+పిలవదు `route_query`ఆ టూల్‌ను `security` మరియు తనిఖీ చేస్తుంది
+ఫలితంలోని `source` గా ఉంది `security`; అలాగే యాదృచ్ఛిక URL ఒకటి
+తిరస్కరించబడిందనే pytest పాస్/ఫెయిల్ సారాంశాన్ని ఆశించండి. ఒకవేళ `mcp` ను దిగుమతి చేయలేకపోతే,
+వాతావరణాన్ని సక్రియం చేయండి [మాడ్యూల్ సెటప్](../README.md#run-and-validate).
 
-- ప్రాంప్ట్ కంటెంట్ ఆధారంగా అభ్యర్థనలను రౌట్ చేసే `ContentBasedRouter` క్లాస్‌ను సృష్టించాము.
-- వివిధ డొమైన్‌ల కోసం ప్రత్యేక క్లయింట్లను (కోడ్, సృజనాత్మక, శాస్త్రీయ, సాధారణ) ప్రారంభించాము.
-- ప్రాంప్ట్ వర్గాన్ని నిర్ణయించి, దానిని సరైన ప్రత్యేక సర్వీసుకు రౌట్ చేసే సాదా క్లాసిఫయర్‌ను అమలు చేసాము.
-- ప్రత్యేక సర్వీస్ అందుబాటులో లేకపోతే అభ్యర్థనలను సాధారణ సర్వీసుకు రౌట్ చేసే ఫాల్‌బ్యాక్ మెకానిజాన్ని ఉపయోగించాము.
-- అభ్యర్థనలను సమర్థవంతంగా నిర్వహించడానికి అసింక్రోనస్ ప్రాసెసింగ్‌ను అమలు చేసాము.
-- కంటెంట్ వర్గాలను ప్రత్యేక MCP క్లయింట్లకు మ్యాప్ చేయడానికి డిక్షనరీని ఉపయోగించాము.
-- ప్రాంప్ట్‌ను విశ్లేషించి సరైన వర్గాన్ని తిరిగి ఇచ్చే సాదా క్లాసిఫయర్‌ను అమలు చేసాము.
-- అభ్యర్థనను పంపడానికి మరియు స్పందనను స్వీకరించడానికి ప్రత్యేక క్లయింట్‌ను ఉపయోగించాము.
-- ప్రాంప్ట్ ఏ ప్రత్యేక వర్గానికి సరిపోకపోతే సాధారణ సర్వీసుకు రౌట్ చేసే సందర్భాలను నిర్వహించాము.
+ఈ [Foundry బ్రిడ్జ్](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py)
+మోడల్ ఈ టూల్‌ను ఎంచుకోవడాన్ని, స్పష్టమైన అనుమతిపట్టీతో పాటు ఆమోదాన్ని
+హోస్ట్ కాల్ చేయడానికి ముందు చూపించడాన్ని
+చూపిస్తుంది. మోడల్ యాదృచ్ఛిక గమ్య URLను ఇవ్వలేడు లేదా ఏ టూల్స్ అనుమతించబడతాయో మార్చలేడు.
 
-</details>
+## రూటింగ్ పొరలు
 
-## తెలివైన లోడ్ బ్యాలెన్సింగ్
+| పొర | బాధ్యత |
+| --- | --- |
+| MCP HTTP ట్రాన్స్‌పోర్ట్ | సరిపోల్చడం `Mcp-Method`/`Mcp-Name` ఆపరేషన్‌కు |
+| అప్లికేషన్ విధానం | గుర్తింపు, అనుమతులు, ఇన్‌పుట్‌లు, గమ్యస్థానాలను తనిఖీ చేయండి |
+| కంటెంట్ రూటర్ | అభ్యర్థించిన అంశానికి అర్హమైన బ్యాకెండ్‌ను ఎంచుకోండి |
+| లోడ్ బ్యాలెన్సర్ | అధీకృత బ్యాకెండ్‌లో ఆరోగ్యంగా ఉన్న ప్రతిరూపాన్ని ఎంచుకోండి |
+| ప్రొవైడర్ క్లయింట్ | అభ్యర్థనలకు పరిమితులు విధించండి; సేవకు నిర్దిష్టమైన ఆధారాలను ఉపయోగించండి |
 
-లోడ్ బ్యాలెన్సింగ్ వనరుల వినియోగాన్ని మెరుగుపరచి MCP సర్వీసుల కోసం అధిక లభ్యతను నిర్ధారిస్తుంది. రౌండ్-రోబిన్, వెయిటెడ్ రెస్పాన్స్ టైమ్, లేదా కంటెంట్-అవేర్ వ్యూహాలు వంటి వివిధ విధానాలు ఉన్నాయి.
+రూటింగ్ హెడర్‌లు గుర్తింపు ధృవీకరణలు కావు. విధానాన్ని దాటవేయడానికి మోడల్ రూపొందించిన హెడర్‌లను
+ఉపయోగించవద్దు. అంశం లేదా పత్రం పేరు సందర్భాన్ని ఎంచుకుంటుంది, అనుమతులను కాదు.
 
-క్రింద ఇచ్చిన ఉదాహరణ అమలు ఈ క్రింది వ్యూహాలను ఉపయోగిస్తుంది:
+## నిర్ణయాన్ని సురక్షితంగా విస్తరించండి
 
-- **రౌండ్ రాబిన్**: అందుబాటులో ఉన్న సర్వర్ల మధ్య అభ్యర్థనలను సమానంగా పంపిణీ చేస్తుంది.
-- **వెయిటెడ్ రెస్పాన్స్ టైమ్**: సర్వర్ల సగటు స్పందన సమయాన్ని ఆధారంగా అభ్యర్థనలను రౌట్ చేస్తుంది.
-- **కంటెంట్-అవేర్**: అభ్యర్థన కంటెంట్ ఆధారంగా ప్రత్యేక సర్వర్లకు అభ్యర్థనలను రౌట్ చేస్తుంది.
+మోడల్ ఆధారిత వర్గీకరణను ప్రవేశపెట్టే ముందు స్పష్టమైన రూటింగ్ నియమాలను ఉపయోగించండి.
+లేబుల్ చేసిన ప్రశ్నలతో పోల్చి వర్గీకరణ పొరపాటు, జాప్యం, ఖర్చును కొలవండి. ఒకవేళ
+వర్గీకరణకర్త నమ్మకంగా నిర్ణయించలేకపోతే, మద్దతు లేని అభ్యర్థన అని స్పష్టంగా తెలియజేయండి
+లేదా దీని ద్వారా వివరణ కోరండి
+[బహుళ రౌండ్‌ట్రిప్ అభ్యర్థన (MRTR)](../mcp-protocol-features/README.md). ఒక
+MRTRలో, సర్వర్ ఇన్‌పుట్‌ను అడుగుతుంది; ఆ ప్రతిస్పందనతో క్లయింట్ మళ్లీ ప్రయత్నిస్తుంది.
+సున్నితమైన డేటాను వేరే ప్రొవైడర్‌కు నిశ్శబ్దంగా పంపవద్దు.
 
-<details>
-<summary>Java</summary>
+అధీకృత బ్యాకెండ్‌లో, బ్యాలెన్సింగ్ కోసం కొలిచిన క్యూ లోతు, జాప్యం, ఆరోగ్య స్థితిని
+ఉపయోగించండి. సమాంతరతకు, మళ్లీ ప్రయత్నాలకు పరిమితులు విధించండి; బాహ్య
+ప్రభావాలున్న టూల్ ఆహ్వానానికి ఫెయిల్‌ఓవర్‌కు ముందే ఐడెంపోటెన్సీ అవసరం. సర్క్యూట్ బ్రేకర్లు
+కల్పిత ఫలితాలను ఇవ్వకుండా, సేవ అందుబాటులో లేదని తెలియజేయాలి.
 
-```java
-// జావా ఉదాహరణ: MCP సర్వర్ల కోసం తెలివైన లోడ్ బ్యాలెన్సింగ్
-public class McpLoadBalancer {
-    private final List<McpServerNode> serverNodes;
-    private final LoadBalancingStrategy strategy;
-    
-    public McpLoadBalancer(List<McpServerNode> nodes, LoadBalancingStrategy strategy) {
-        this.serverNodes = new ArrayList<>(nodes);
-        this.strategy = strategy;
-    }
-    
-    public McpResponse processRequest(McpRequest request) {
-        // వ్యూహం ఆధారంగా ఉత్తమ సర్వర్‌ను ఎంచుకోండి
-        McpServerNode selectedNode = strategy.selectNode(serverNodes, request);
-        
-        try {
-            // అభ్యర్థనను ఎంచుకున్న నోడ్‌కు మార్గదర్శనం చేయండి
-            return selectedNode.processRequest(request);
-        } catch (Exception e) {
-            // వైఫల్యం నిర్వహించండి - రీట్రై లేదా ఫాల్‌బ్యాక్ లాజిక్ అమలు చేయండి
-            System.err.println("Error processing request on node " + selectedNode.getId() + ": " + e.getMessage());
-            
-            // నోడ్‌ను సంభావ్యంగా ఆరోగ్యహీనంగా గుర్తించండి
-            selectedNode.recordFailure();
-            
-            // ఫాల్‌బ్యాక్‌గా తదుపరి ఉత్తమ నోడ్‌ను ప్రయత్నించండి
-            List<McpServerNode> remainingNodes = new ArrayList<>(serverNodes);
-            remainingNodes.remove(selectedNode);
-            
-            if (!remainingNodes.isEmpty()) {
-                McpServerNode fallbackNode = strategy.selectNode(remainingNodes, request);
-                return fallbackNode.processRequest(request);
-            } else {
-                throw new RuntimeException("All MCP server nodes failed to process the request");
-            }
-        }
-    }
-    
-    // నోడ్ ఆరోగ్య తనిఖీ పని
-    public void startHealthChecks(Duration interval) {
-        ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
-        scheduler.scheduleAtFixedRate(() -> {
-            for (McpServerNode node : serverNodes) {
-                try {
-                    boolean isHealthy = node.checkHealth();
-                    System.out.println("Node " + node.getId() + " health status: " + 
-                                      (isHealthy ? "HEALTHY" : "UNHEALTHY"));
-                } catch (Exception e) {
-                    System.err.println("Health check failed for node " + node.getId());
-                    node.setHealthy(false);
-                }
-            }
-        }, 0, interval.toMillis(), TimeUnit.MILLISECONDS);
-    }
-    
-    // లోడ్ బ్యాలెన్సింగ్ వ్యూహాల కోసం ఇంటర్‌ఫేస్
-    public interface LoadBalancingStrategy {
-        McpServerNode selectNode(List<McpServerNode> nodes, McpRequest request);
-    }
-    
-    // రౌండ్-రోబిన్ వ్యూహం
-    public static class RoundRobinStrategy implements LoadBalancingStrategy {
-        private AtomicInteger counter = new AtomicInteger(0);
-        
-        @Override
-        public McpServerNode selectNode(List<McpServerNode> nodes, McpRequest request) {
-            List<McpServerNode> healthyNodes = nodes.stream()
-                .filter(McpServerNode::isHealthy)
-                .collect(Collectors.toList());
-            
-            if (healthyNodes.isEmpty()) {
-                throw new RuntimeException("No healthy nodes available");
-            }
-            
-            int index = counter.getAndIncrement() % healthyNodes.size();
-            return healthyNodes.get(index);
-        }
-    }
-    
-    // బరువు ఉన్న స్పందన సమయ వ్యూహం
-    public static class ResponseTimeStrategy implements LoadBalancingStrategy {
-        @Override
-        public McpServerNode selectNode(List<McpServerNode> nodes, McpRequest request) {
-            return nodes.stream()
-                .filter(McpServerNode::isHealthy)
-                .min(Comparator.comparing(McpServerNode::getAverageResponseTime))
-                .orElseThrow(() -> new RuntimeException("No healthy nodes available"));
-        }
-    }
-    
-    // కంటెంట్-అవేర్ వ్యూహం
-    public static class ContentAwareStrategy implements LoadBalancingStrategy {
-        @Override
-        public McpServerNode selectNode(List<McpServerNode> nodes, McpRequest request) {
-            // అభ్యర్థన లక్షణాలను నిర్ణయించండి
-            boolean isCodeRequest = request.getPrompt().contains("code") || 
-                                   request.getAllowedTools().contains("codeInterpreter");
-            
-            boolean isCreativeRequest = request.getPrompt().contains("creative") || 
-                                       request.getPrompt().contains("story");
-            
-            // ప్రత్యేక నోడ్‌లను కనుగొనండి
-            Optional<McpServerNode> specializedNode = nodes.stream()
-                .filter(McpServerNode::isHealthy)
-                .filter(node -> {
-                    if (isCodeRequest && node.getSpecialization().equals("code")) {
-                        return true;
-                    }
-                    if (isCreativeRequest && node.getSpecialization().equals("creative")) {
-                        return true;
-                    }
-                    return false;
-                })
-                .findFirst();
-            
-            // ప్రత్యేక నోడ్ లేదా తక్కువ లోడ్ ఉన్న నోడ్‌ను తిరిగి ఇవ్వండి
-            return specializedNode.orElse(
-                nodes.stream()
-                    .filter(McpServerNode::isHealthy)
-                    .min(Comparator.comparing(McpServerNode::getCurrentLoad))
-                    .orElseThrow(() -> new RuntimeException("No healthy nodes available"))
-            );
-        }
-    }
-}
-```
+అనుబంధత కోసం MCP ఇకపై ప్రోటోకాల్ సెషన్‌ను అందించదు. అవసరమైన
+కాల్‌ల మధ్య స్థితిని అధీకృత భాగస్వామ్య బ్యాకెండ్‌లో ఉంచి, ఒక
+[సర్వర్ రూపొందించిన హ్యాండిల్‌ను](../mcp-root-contexts/README.md)పంపండి. డిస్కవరీ, టూల్
+కేటలాగ్‌లు కనెక్షన్‌ను బట్టి మారకూడదు.
 
-ముందటి కోడ్‌లో, మేము:
+## అభ్యాసం
 
-- MCP సర్వర్ నోడ్ల జాబితాను నిర్వహించి, ఎంచుకున్న లోడ్ బ్యాలెన్సింగ్ వ్యూహం ఆధారంగా అభ్యర్థనలను రౌట్ చేసే `McpLoadBalancer` క్లాస్‌ను సృష్టించాము.
-- వివిధ లోడ్ బ్యాలెన్సింగ్ వ్యూహాలను అమలు చేసాము: `RoundRobinStrategy`, `ResponseTimeStrategy`, మరియు `ContentAwareStrategy`.
-- సర్వర్ నోడ్ల ఆరోగ్యాన్ని పీరియాడిక్‌గా తనిఖీ చేయడానికి `ScheduledExecutorService`ని ఉపయోగించాము.
-- ఆరోగ్య తనిఖీలకు స్పందన ఆధారంగా నోడ్లను ఆరోగ్యవంతంగా లేదా ఆరోగ్య రహితంగా గుర్తించే ఆరోగ్య తనిఖీ మెకానిజాన్ని అమలు చేసాము.
-- అధిక లభ్యతను నిర్ధారించడానికి లోపాల నిర్వహణ మరియు ఫాల్‌బ్యాక్ లాజిక్‌తో అభ్యర్థన ప్రాసెసింగ్‌ను నిర్వహించాము.
-- వ్యక్తిగత MCP సర్వర్ నోడ్లను ప్రాతినిధ్యం వహించే `McpServerNode` క్లాస్‌ను ఉపయోగించాము, ఇందులో వారి ఆరోగ్య స్థితి, సగటు స్పందన సమయం, మరియు ప్రస్తుత లోడ్ ఉన్నాయి.
-- అభ్యర్థన వివరాలను (ప్రాంప్ట్ మరియు అనుమతించబడిన టూల్స్) కప్పే `McpRequest` క్లాస్‌ను అమలు చేసాము.
-- ఆరోగ్య స్థితి మరియు ప్రత్యేకత ఆధారంగా నోడ్లను ఫిల్టర్ చేసి ఎంచుకోవడానికి Java Streams ను ఉపయోగించాము.
+అనుమతిపట్టీలో ఉన్న మూడో అంశాన్ని జోడించి, దాని రూట్‌ను, యాదృచ్ఛిక URL తిరస్కరణను పరీక్షించండి.
+రెండు ప్రతిరూపాల బ్యాకెండ్‌ను రూపొందించి, దాని డెడ్‌లైన్,
+సమాంతరత పరిమితి, ఆరోగ్య విధానం, మళ్లీ ప్రయత్నించే నియమాలను పేర్కొనండి. స్థానిక ఉదాహరణ లోడ్‌ను కొలవదు
+లేదా పంపిణీ ఫెయిల్‌ఓవర్‌ను పరీక్షించదు; వాటిపై ఆధారపడే ముందు మీ
+డిప్లాయ్‌మెంట్‌లో వాటిని పరీక్షించండి.
 
-</details>
+## తనిఖీ చేసి పునశ్చరణ చేయండి
 
-## డైనమిక్ టూల్ రౌటింగ్
+ఈ ఉదాహరణలో మోడల్ యాదృచ్ఛిక బ్యాకెండ్ URLను ఎంచుకోగలదా? కాదు. ఈ టూల్
+కేవలం `weather` మరియు `security` అంశాలను మాత్రమే అంగీకరిస్తుంది. రూటింగ్ ఒక
+విధాన తనిఖీల తర్వాత గమ్యస్థానాన్ని ఎంచుకుంటుంది; రూటింగ్ ఎంపిక స్వయంగా అధీకరణ కాదు.
 
-టూల్ రౌటింగ్ అనేది టూల్ కాల్స్‌ను కాంటెక్స్ట్ ఆధారంగా అత్యంత అనుకూలమైన సర్వీసుకు దారితీయడం. ఉదాహరణకు, వాతావరణ టూల్ కాల్ యూజర్ యొక్క ప్రాంతీయ స్థానం ఆధారంగా ప్రాంతీయ ఎండ్‌పాయింట్‌కు రౌట్ కావచ్చు, లేదా కాలిక్యులేటర్ టూల్ ఒక నిర్దిష్ట API వెర్షన్‌ను ఉపయోగించవలసి ఉండవచ్చు.
+## తర్వాత ఏమిటి
 
-అభ్యర్థన విశ్లేషణ, ప్రాంతీయ ఎండ్‌పాయింట్లు, మరియు వెర్షనింగ్ మద్దతు ఆధారంగా డైనమిక్ టూల్ రౌటింగ్‌ను చూపించే ఉదాహరణ అమలును చూద్దాం.
-
-<details>
-<summary>Python</summary>
-
-```python
-# పైథాన్ ఉదాహరణ: అభ్యర్థన విశ్లేషణ ఆధారంగా డైనమిక్ టూల్ రౌటింగ్
-class McpToolRouter:
-    def __init__(self):
-        # అందుబాటులో ఉన్న టూల్ ఎండ్‌పాయింట్లను నమోదు చేయండి
-        self.tool_endpoints = {
-            "weatherTool": "https://weather-service.example.com/api",
-            "calculatorTool": "https://calculator-service.example.com/compute",
-            "databaseTool": "https://database-service.example.com/query",
-            "searchTool": "https://search-service.example.com/search"
-        }
-        
-        # గ్లోబల్ పంపిణీ కోసం ప్రాంతీయ ఎండ్‌పాయింట్లు
-        self.regional_endpoints = {
-            "us": {
-                "weatherTool": "https://us-west.weather-service.example.com/api",
-                "searchTool": "https://us.search-service.example.com/search"
-            },
-            "europe": {
-                "weatherTool": "https://eu.weather-service.example.com/api",
-                "searchTool": "https://eu.search-service.example.com/search"
-            },
-            "asia": {
-                "weatherTool": "https://asia.weather-service.example.com/api",
-                "searchTool": "https://asia.search-service.example.com/search"
-            }
-        }
-        
-        # టూల్ వెర్షనింగ్ మద్దతు
-        self.tool_versions = {
-            "weatherTool": {
-                "default": "v2",
-                "v1": "https://weather-service.example.com/api/v1",
-                "v2": "https://weather-service.example.com/api/v2",
-                "beta": "https://weather-service.example.com/api/beta"
-            }
-        }
-    
-    async def route_tool_request(self, tool_name, parameters, user_context=None):
-        """Route a tool request to the appropriate endpoint based on context"""
-        endpoint = self._select_endpoint(tool_name, parameters, user_context)
-        
-        if not endpoint:
-            raise ValueError(f"No endpoint available for tool: {tool_name}")
-        
-        # ఎంపిక చేసిన ఎండ్‌పాయింట్‌కు వాస్తవ అభ్యర్థనను నిర్వహించండి
-        return await self._execute_tool_request(endpoint, tool_name, parameters)
-    
-    def _select_endpoint(self, tool_name, parameters, user_context=None):
-        """Select the most appropriate endpoint based on context"""
-        # రిజిస్ట్రీ నుండి బేస్ ఎండ్‌పాయింట్
-        if tool_name not in self.tool_endpoints:
-            return None
-            
-        base_endpoint = self.tool_endpoints[tool_name]
-        
-        # నిర్దిష్ట టూల్ వెర్షన్ ఉపయోగించాల్సిన అవసరం ఉందో లేదో తనిఖీ చేయండి
-        if tool_name in self.tool_versions:
-            version_info = self.tool_versions[tool_name]
-            
-            # నిర్దిష్ట వెర్షన్ లేదా డిఫాల్ట్ ఉపయోగించండి
-            requested_version = parameters.get("_version", version_info["default"])
-            if requested_version in version_info:
-                base_endpoint = version_info[requested_version]
-        
-        # వినియోగదారు ప్రాంతం తెలిసినట్లయితే ప్రాంతీయ రౌటింగ్ కోసం తనిఖీ చేయండి
-        if user_context and "region" in user_context:
-            user_region = user_context["region"]
-            
-            if user_region in self.regional_endpoints:
-                regional_tools = self.regional_endpoints[user_region]
-                
-                if tool_name in regional_tools:
-                    # ప్రాంతానికి ప్రత్యేకమైన ఎండ్‌పాయింట్ ఉపయోగించండి
-                    return regional_tools[tool_name]
-        
-        # డేటా నివాస అవసరాల కోసం తనిఖీ చేయండి
-        if user_context and "data_residency" in user_context:
-            # డేటా నిర్దిష్ట అధికార పరిధిలోనే ఉండేలా నిర్ధారించడానికి ఇది లాజిక్ అమలు చేస్తుంది
-            pass
-        
-        # లేటెన్సీ ఆధారిత రౌటింగ్ కోసం తనిఖీ చేయండి
-        if user_context and "latency_sensitive" in user_context and user_context["latency_sensitive"]:
-            # కనిష్ట లేటెన్సీ ఎండ్‌పాయింట్‌ను ఎంచుకోవడానికి ఇది లాజిక్ అమలు చేస్తుంది
-            pass
-            
-        return base_endpoint
-        
-    async def _execute_tool_request(self, endpoint, tool_name, parameters):
-        """Execute the actual tool request to the selected endpoint"""
-        try:
-            async with aiohttp.ClientSession() as session:
-                async with session.post(
-                    endpoint,
-                    json={"toolName": tool_name, "parameters": parameters},
-                    headers={"Content-Type": "application/json"}
-                ) as response:
-                    if response.status == 200:
-                        result = await response.json()
-                        return result
-                    else:
-                        error_text = await response.text()
-                        raise Exception(f"Tool execution failed: {error_text}")
-        except Exception as e:
-            # రీట్రై లాజిక్ లేదా ఫాల్‌బ్యాక్ వ్యూహాన్ని అమలు చేయండి
-            print(f"Error executing tool {tool_name} at {endpoint}: {str(e)}")
-            raise
-```
-
-ముందటి కోడ్‌లో, మేము:
-
-- అభ్యర్థన విశ్లేషణ, ప్రాంతీయ ఎండ్‌పాయింట్లు, మరియు వెర్షనింగ్ మద్దతు ఆధారంగా టూల్ రౌటింగ్‌ను నిర్వహించే `McpToolRouter` క్లాస్‌ను సృష్టించాము.
-- అందుబాటులో ఉన్న టూల్ ఎండ్‌పాయింట్లు మరియు గ్లోబల్ పంపిణీ కోసం ప్రాంతీయ ఎండ్‌పాయింట్లను నమోదు చేసాము.
-- యూజర్ కాంటెక్స్ట్ (ప్రాంతం మరియు డేటా రెసిడెన్సీ అవసరాలు) ఆధారంగా సరైన ఎండ్‌పాయింట్‌ను ఎంచుకునే డైనమిక్ రౌటింగ్ లాజిక్‌ను అమలు చేసాము.
-- టూల్స్ కోసం వెర్షనింగ్ మద్దతును అమలు చేసి, యూజర్లు ఉపయోగించదలచిన టూల్ వెర్షన్‌ను పేర్కొనగలిగేలా చేసాము.
-- టూల్ కాల్స్‌ను అమలు చేయడానికి మరియు స్పందనలను నిర్వహించడానికి అసింక్రోనస్ HTTP అభ్యర్థనలను ఉపయోగించాము.
-
-</details>
-
-## MCPలో శాంప్లింగ్ మరియు రౌటింగ్ ఆర్కిటెక్చర్
-
-శాంప్లింగ్ అనేది మోడల్ కాంటెక్స్ట్ ప్రోటోకాల్ (MCP)లో ఒక కీలక భాగం, ఇది సమర్థవంతమైన అభ్యర్థన ప్రాసెసింగ్ మరియు రౌటింగ్‌ను అనుమతిస్తుంది. ఇది వివిధ ప్రమాణాల ఆధారంగా, ఉదాహరణకు కంటెంట్ రకం, యూజర్ కాంటెక్స్ట్, మరియు సిస్టమ్ లోడ్ వంటి వాటిని పరిగణనలోకి తీసుకుని, అత్యంత అనుకూలమైన మోడల్ లేదా సర్వీసును నిర్ణయించడానికి వచ్చే అభ్యర్థనలను విశ్లేషిస్తుంది.
-
-శాంప్లింగ్ మరియు రౌటింగ్‌ను కలిపి వనరుల వినియోగాన్ని మెరుగుపరచి అధిక లభ్యతను నిర్ధారించే బలమైన ఆర్కిటెక్చర్‌ను సృష్టించవచ్చు. శాంప్లింగ్ ప్రక్రియ అభ్యర్థనలను వర్గీకరించడానికి ఉపయోగించబడుతుంది, మరియు రౌటింగ్ వాటిని సరైన మోడల్స్ లేదా సర్వీసులకు దారితీయుతుంది.
-
-క్రింద ఉన్న డయాగ్రామ్ MCPలో శాంప్లింగ్ మరియు రౌటింగ్ ఎలా కలిసి పనిచేస్తాయో వివరించును:
-
-```mermaid
-flowchart TB
-    Client([MCP క్లయింట్])
-    
-    subgraph "అభ్యర్థన ప్రాసెసింగ్"
-        Router{అభ్యర్థన రౌటర్}
-        Analyzer[కంటెంట్ విశ్లేషకుడు]
-        Sampler[నమూనా కాన్ఫిగరేటర్]
-    end
-    
-    subgraph "సర్వర్ ఎంపిక"
-        LoadBalancer{లోడ్ బాలాన్సర్}
-        ModelSelector[మోడల్ సెలెక్టర్]
-        ServerPool[(సర్వర్ పూల్)]
-    end
-    
-    subgraph "మోడల్ ప్రాసెసింగ్"
-        ModelA[ప్రత్యేక మోడల్ A]
-        ModelB[ప్రత్యేక మోడల్ B]
-        ModelC[సాధారణ మోడల్]
-    end
-    
-    subgraph "టూల్ అమలు"
-        ToolRouter{టూల్ రౌటర్}
-        ToolRegistryA[(ప్రధాన టూల్స్)]
-        ToolRegistryB[(ప్రాంతీయ టూల్స్)]
-    end
-    
-    Client -->|అభ్యర్థన| Router
-    Router -->|విశ్లేషణ| Analyzer
-    Analyzer -->|కాన్ఫిగర్ చేయి| Sampler
-    Router -->|అభ్యర్థన రూట్ చేయి| LoadBalancer
-    LoadBalancer --> ServerPool
-    ServerPool --> ModelSelector
-    ModelSelector --> ModelA
-    ModelSelector --> ModelB
-    ModelSelector --> ModelC
-    
-    ModelA -->|టూల్ కాల్స్| ToolRouter
-    ModelB -->|టూల్ కాల్స్| ToolRouter
-    ModelC -->|టూల్ కాల్స్| ToolRouter
-    
-    ToolRouter --> ToolRegistryA
-    ToolRouter --> ToolRegistryB
-    
-    ToolRegistryA -->|ఫలితాలు| ModelA
-    ToolRegistryA -->|ఫలితాలు| ModelB
-    ToolRegistryA -->|ఫలితాలు| ModelC
-    ToolRegistryB -->|ఫలితాలు| ModelA
-    ToolRegistryB -->|ఫలితాలు| ModelB
-    ToolRegistryB -->|ఫలితాలు| ModelC
-    
-    ModelA -->|ప్రతిస్పందన| Client
-    ModelB -->|ప్రతిస్పందన| Client
-    ModelC -->|ప్రతిస్పందన| Client
-    
-    style Client fill:#d5e8f9,stroke:#333
-    style Router fill:#f9d5e5,stroke:#333
-    style LoadBalancer fill:#f9d5e5,stroke:#333
-    style ToolRouter fill:#f9d5e5,stroke:#333
-    style ModelA fill:#c2f0c2,stroke:#333
-    style ModelB fill:#c2f0c2,stroke:#333
-    style ModelC fill:#c2f0c2,stroke:#333
-```
-## తదుపరి ఏమిటి
-
-- [5.6 శాంప్లింగ్](../mcp-sampling/README.md)
+**మునుపటి:** [స్పష్టమైన సందర్భం](../mcp-root-contexts/README.md) ·
+**తర్వాతి:** [మోడల్‌ను నేరుగా పిలవండి](../mcp-sampling/README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**అస్పష్టత**:  
-ఈ పత్రాన్ని AI అనువాద సేవ [Co-op Translator](https://github.com/Azure/co-op-translator) ఉపయోగించి అనువదించబడింది. మేము ఖచ్చితత్వానికి ప్రయత్నించినప్పటికీ, ఆటోమేటెడ్ అనువాదాల్లో పొరపాట్లు లేదా తప్పిదాలు ఉండవచ్చు. మూల పత్రం దాని స్వదేశీ భాషలో అధికారిక మూలంగా పరిగణించాలి. ముఖ్యమైన సమాచారానికి, ప్రొఫెషనల్ మానవ అనువాదం సిఫార్సు చేయబడుతుంది. ఈ అనువాదం వాడకంలో ఏర్పడిన ఏవైనా అపార్థాలు లేదా తప్పుదారుల కోసం మేము బాధ్యత వహించము.
+**అస్వీకరణ**:
+ఈ పత్రం AI అనువాద సేవ [Co-op Translator](https://github.com/Azure/co-op-translator) ఉపయోగించి అనువదించబడింది. మేము ఖచ్చితత్వానికి ప్రయత్నిస్తున్నప్పటికీ, ఆటోమేటెడ్ అనువాదాలు తప్పులు లేదా అసమగ్రతలను కలిగి ఉండవచ్చు. దాని స్వదేశ భాషలో ఉన్న అసలు పత్రాన్ని అధికారం కలిగిన మూలంగా పరిగణించాలి. కీలకమైన సమాచారం కోసం, ప్రొఫెషనల్ మానవ అనువాదాన్ని సిఫారసు చేస్తాము. ఈ అనువాదం ఉపయోగం వల్ల కలిగే ఏవైనా అపార్థాలు లేదా తప్పుదారులు కోసం మేము బాధ్యత వహించము.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->
