@@ -44,29 +44,35 @@ El cliente usa `server/discover` y luego envía la versión y las capacidades en
 `_meta` de la solicitud. No se necesita un protocolo de enlace de inicialización. Las pruebas también verifican
 `resultType`, las indicaciones de caché de la lista y el rechazo de una versión de protocolo no compatible.
 
-### Preparar MCP Inspector 2.17.0
+### Preparar MCP Inspector 2.18.0
 
 Los comandos siguientes usan la CLI compilada a partir del
-[código fuente oficial de Inspector 2.17.0](https://github.com/modelcontextprotocol/inspector/tree/2.17.0).
+[código fuente oficial de Inspector 2.18.0](https://github.com/modelcontextprotocol/inspector/tree/2.18.0).
 Si el paquete npm correspondiente no está disponible en tu registro, compílalo desde el código fuente.
-En un directorio de herramientas separado, ejecuta:
+En un directorio tools independiente, ejecuta:
 
 ```bash
-git clone --branch 2.17.0 --depth 1 https://github.com/modelcontextprotocol/inspector.git
+set -e
+git clone --branch 2.18.0 --depth 1 https://github.com/modelcontextprotocol/inspector.git
 cd inspector
+test "$(git rev-parse HEAD)" = "20660ba5501e9a2637f46301782fdb4c595cad7e"
+cross_spawn="https://codeload.github.com/moxystudio/node-cross-spawn/tar.gz/f408280b07671b1c24d22c7282259016da80403a"
+npm pkg set "overrides.cross-spawn=$cross_spawn" \
+  overrides.shell-quote=1.8.4 overrides.minimatch=11.0.10
+npm install --package-lock-only --ignore-scripts
 npm ci --ignore-scripts
-npm --prefix clients/cli ci
+npm audit --audit-level=low
+npm --prefix clients/cli ci --ignore-scripts
 npm --prefix clients/cli run build
 export INSPECTOR_CLI="$PWD/clients/cli/build/index.js"
 ```
 
-En PowerShell, establece la ruta con
-`$env:INSPECTOR_CLI = (Resolve-Path .\clients\cli\build\index.js).Path` en lugar
-de `export`, usa `$env:INSPECTOR_CLI` en lugar de `"$INSPECTOR_CLI"` a continuación,
-y reemplaza cada `\` final por una comilla invertida.
-Vuelve al directorio del ejemplo de Rust antes de ejecutar los comandos de Inspector.
-Inspector filtra el entorno del servidor. Para una instalación de Rust
-local a la sesión, reenvía `RUSTUP_HOME`, `CARGO_HOME`, `RUSTUP_TOOLCHAIN` y
+En PowerShell, usa la [guía de compilación desde el código fuente](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli),
+y luego establece `$env:INSPECTOR_CLI = $inspector`. Usa `$env:INSPECTOR_CLI` en lugar
+de `"$INSPECTOR_CLI"` más abajo y reemplaza cada `\` por una comilla invertida.
+Vuelve al directorio de ejemplo de Rust antes de ejecutar los comandos de Inspector.
+instalación, reenvía
+Inspector filtra el entorno del servidor. Para una instalación de Rust limitada a la sesión, `RUSTUP_HOME`, `CARGO_HOME`, `RUSTUP_TOOLCHAIN`, y
 `CARGO_TARGET_DIR` explícitamente con opciones `-e KEY=VALUE` repetidas antes de `--`.
 
 Inspector inicia su propia copia del servidor, así que no es necesario mantener en ejecución

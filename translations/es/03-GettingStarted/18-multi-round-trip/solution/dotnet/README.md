@@ -49,7 +49,7 @@ La interacción es la misma. Detén el servidor con Ctrl+C.
 
 ```powershell
 python -W error ..\..\test_protocol.py -- dotnet bin\Debug\net10.0\MultiRoundTrip.dll
-npx --yes @modelcontextprotocol/inspector@2.17.0 --cli --protocol-era modern --transport stdio --method tools/list dotnet bin\Debug\net10.0\MultiRoundTrip.dll
+npx --yes @modelcontextprotocol/inspector@2.18.0 --cli --protocol-era modern --transport stdio --method tools/list dotnet bin\Debug\net10.0\MultiRoundTrip.dll
 ```
 
 Espera cinco pruebas aprobadas y la herramienta `preview_note`. Las pruebas inician y detienen

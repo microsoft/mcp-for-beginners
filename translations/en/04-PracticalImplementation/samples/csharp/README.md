@@ -21,7 +21,10 @@ safe to expose remotely.
 The `src/Calculator` project reuses the earlier sample's arithmetic tools
 and adds `next_five_prime_numbers`. It uses `ModelContextProtocol.AspNetCore`
 to handle HTTP requests. Its prime-checking helper is private rather than
-exposed as a tool.
+exposed as a tool. The prime tool accepts starting numbers up to 1,000,000;
+larger values return a tool error. Negative inputs start the search at 2.
+Each request checks at most 1,000 candidates and supports cancellation, so
+extreme inputs cannot cause an unbounded search.
 
 The [Aspire](https://aspire.dev/get-started/what-is-aspire/) projects
 orchestrate the local server and provide a dashboard. Aspire isn't required
@@ -175,10 +178,3 @@ authenticate callers and authorize their operations.
 The HTTP server exposes arithmetic tools locally; HTTP alone doesn't secure
 them for remote users. Return to the [lesson exercise](../../README.md#exercise)
 or continue to [best practices](../../../08-BestPractices/README.md).
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

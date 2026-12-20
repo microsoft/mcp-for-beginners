@@ -12,10 +12,10 @@ Iniciar un servidor stdio e inspeccionar sus cuatro herramientas.
 
 ## Requisitos previos
 
-- [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15)
-- [Node.js 26.14.0 LTS](https://nodejs.org/) para Inspector 2.17.0
-- Conocimientos básicos de la inyección de dependencias de .NET
-- Repasa la [lección de stdio](../../README.md).
+- [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (entorno de ejecución 10.0.15)
+- [Node.js 26.14.0 LTS](https://nodejs.org/) para Inspector 2.18.0
+- Comprensión básica de la inyección de dependencias de .NET
+- Revisa la [lección de stdio](../../README.md).
 
 ## Instrucciones de configuración
 
@@ -52,7 +52,7 @@ Para las comprobaciones automatizadas, sigue [las instrucciones de pruebas de .N
 ### Método 1: Usar MCP Inspector (recomendado)
 
 ```powershell
-npx @modelcontextprotocol/inspector@2.17.0 dotnet .\bin\Debug\net10.0\mcp-stdio-server.dll
+npx @modelcontextprotocol/inspector@2.18.0 dotnet .\bin\Debug\net10.0\mcp-stdio-server.dll
 ```
 
 Esto hará lo siguiente:
@@ -65,7 +65,7 @@ Esto hará lo siguiente:
 Enumerar las herramientas sin abrir la interfaz interactiva:
 
 ```powershell
-npx @modelcontextprotocol/inspector@2.17.0 --cli dotnet .\bin\Debug\net10.0\mcp-stdio-server.dll --method tools/list --protocol-era modern
+npx @modelcontextprotocol/inspector@2.18.0 --cli dotnet .\bin\Debug\net10.0\mcp-stdio-server.dll --method tools/list --protocol-era modern
 ```
 
 Si el registro de npm no contiene la versión fijada de Inspector, las

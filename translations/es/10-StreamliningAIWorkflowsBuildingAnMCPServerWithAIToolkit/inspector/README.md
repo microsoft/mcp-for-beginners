@@ -1,36 +1,36 @@
 # Inspeccionar los servidores del taller
 
-Esta lección se basa en [la especificación MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Esta lección está dirigida a [la especificación MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-MCP Inspector es un cliente opcional para enumerar y llamar las
-capacidades de un servidor. Úsalo con [los Labs 2–4](../README.md#learning-path) después de
-instalar el entorno Python del módulo. Necesitas Inspector **2.17.0**,
+MCP Inspector es un cliente opcional para enumerar y llamar a las
+capacidades. Úsalo con [los laboratorios 2–4](../README.md#learning-path) después de
+instalar el entorno de Python del módulo. Necesitas Inspector **2.18.0**,
 Node.js **26.14.0 LTS**, Git y acceso al repositorio de código fuente y a npm.
-Mantén Inspector separado de las dependencias de ejecución de los servidores Python.
-Este procedimiento usa el código fuente oficial en la revisión inmutable
-`2069a1a4d8c777360621f4c90c04017012bd5fae`, etiquetada como `2.17.0`.
+Mantén Inspector separado de las dependencias de ejecución de los servidores de Python.
+Este procedimiento utiliza el código fuente oficial en la revisión inmutable
+`20660ba5501e9a2637f46301782fdb4c595cad7e`, con la etiqueta `2.18.0`.
 
-Esta compilación desde el código fuente evita depender de que el paquete correspondiente de Inspector
-esté disponible en el registro. Si la revisión o instalación de dependencias falla, resuelve ese
+Esta compilación desde el código fuente evita depender de que el paquete de Inspector correspondiente esté disponible en el registro. Si falla una revisión o instalación de dependencias, resuelve el
+problema antes de continuar, en lugar de sustituir Inspector por una versión anterior.
 problema antes de continuar, en lugar de sustituir Inspector por una versión anterior.
 
-## Compilar el CLI oficial
+## Compilar la CLI oficial
 
-Ejecuta esto desde el directorio del Módulo 10 en PowerShell. Si tu copia de trabajo de Windows
-se acerca al límite máximo de longitud de ruta, usa una ruta de copia de trabajo más corta:
+Ejecuta desde el directorio del Módulo 10 en PowerShell. Si tu copia local de Windows
+se acerca al límite máximo de longitud de ruta, usa una ruta de copia local más corta:
 
 ```powershell
 node --version
-git clone --branch 2.17.0 --depth 1 `
+git clone --branch 2.18.0 --depth 1 `
     https://github.com/modelcontextprotocol/inspector.git .inspector
 $revision = git -C .inspector rev-parse HEAD
-if ($revision -ne "2069a1a4d8c777360621f4c90c04017012bd5fae") {
+if ($revision -ne "20660ba5501e9a2637f46301782fdb4c595cad7e") {
     throw "Unexpected Inspector source revision"
 }
 Push-Location .inspector
 $crossSpawn = "https://codeload.github.com/moxystudio/node-cross-spawn/tar.gz/f408280b07671b1c24d22c7282259016da80403a"
 npm pkg set "overrides.cross-spawn=$crossSpawn" `
-    overrides.shell-quote=1.8.4 overrides.minimatch=11.0.9
+    overrides.shell-quote=1.8.4 overrides.minimatch=11.0.10
 if ($LASTEXITCODE -ne 0) { throw "Inspector overrides failed" }
 npm install --package-lock-only --ignore-scripts
 if ($LASTEXITCODE -ne 0) { throw "Inspector lock update failed" }
@@ -49,20 +49,20 @@ $inspector = (Resolve-Path .\.inspector\clients\cli\build\index.js).Path
 node $inspector --version
 ```
 
-Espera `2.17.0`. La revisión del código fuente permanece fija. Las anulaciones explícitas de
-dependencias locales conservan la versión fijada e inmutable del código fuente oficial del taller, cross-spawn
+Se espera `2.18.0`. La revisión del código fuente permanece fija. Las anulaciones explícitas de dependencias locales mantienen la versión fijada e inmutable del código fuente oficial de cross-spawn del taller,
 7.1.1, y la versión fijada de shell-quote, y actualizan minimatch. La actualización de bloqueo de alcance limitado
-registra la integridad de sus artefactos antes de `npm ci`; conserva el
-archivo de bloqueo local resultante. Las instalaciones suprimen los scripts del ciclo de vida; la compilación es
-un paso explícito y revisado. No ejecutes `npm audit fix` ni relajes las comprobaciones de integridad
-para que la configuración funcione. Si la auditoría falla o no está disponible, se requiere una revisión, no afirmar que el resultado fue limpio.
-Usa un registro npm aprobado si no se puede acceder al registro
-oficial.
+registra la integridad de sus artefactos antes de
+; conserva el `npm ci`archivo de bloqueo local resultante. Las instalaciones suprimen los scripts del ciclo de vida; la compilación es
+un paso explícito y revisado. No ejecutes
+ni relajes las comprobaciones de integridad `npm audit fix` para que la configuración se complete. Si una auditoría falla o no está disponible, hace falta revisarla; no afirmes que está limpia. Usa un registro npm aprobado si no se puede acceder al registro oficial
+para que la configuración se complete. Si una auditoría falla o no está disponible, hace falta revisarla; no afirmes que está limpia. Usa un registro npm aprobado si no se puede acceder al registro oficial
+para que la configuración se complete. Si una auditoría falla o no está disponible, hace falta revisarla; no afirmes que está limpia. Usa un registro npm aprobado si no se puede acceder al registro oficial
+para que la configuración se complete. Si una auditoría falla o no está disponible, hace falta revisarla; no afirmes que está limpia. Usa un registro npm aprobado si no se puede acceder al registro oficial
 
-## Probar los tres labs mediante stdio
+## Probar los tres laboratorios mediante stdio
 
 Establece `$python` en el [entorno de validación del módulo](../README.md#install-and-test-the-complete-module).
-Ejecuta esto desde el Módulo 10, no desde este directorio de documentación `inspector`:
+Ejecuta desde el Módulo 10, no desde este `inspector` directorio de documentación:
 
 ```powershell
 $modern = @("--protocol-era", "modern", "--connect-timeout", "15000")
@@ -83,19 +83,19 @@ node $inspector $python $weather stdio --method prompts/get `
 node $inspector $python $github stdio --method tools/list @modern
 ```
 
-La era moderna usa `server/discover`, no `initialize`. Espera que el resultado del navegador
-incluya `MCP browser lesson`, y que el resultado del tiempo identifique
-el clima sintético de Seattle. Inspector normaliza los resultados del CLI y puede omitir el sobre del protocolo, cuyo
-`resultType: "complete"`; las pruebas con el SDK real verifican ese campo sin procesar. El ejemplo de Git/editor
-
-intencionalmente enumera herramientas sin conceder efectos secundarios. Sus
+La era moderna usa `server/discover`, no `initialize`. Se espera que el resultado del navegador
+incluya `MCP browser lesson`, y que el resultado del clima identifique
+clima sintético para Seattle. Inspector normaliza los resultados de la CLI y puede omitir el sobre de la capa de transporte; las pruebas del SDK real verifican ese campo sin procesar. El
+`resultType: "complete"`; las pruebas del SDK real verifican ese campo sin procesar. El
+Git/ejemplo del editor
+enumera herramientas intencionalmente sin conceder efectos secundarios. Sus
 [pruebas aisladas](../lab4/code/github_mcp_server/README.md#debug-and-test)
-prueban la clonación real de un accesorio temporal y capturan el inicio del editor.
+ejercitan la clonación real de un accesorio temporal y capturan el inicio del editor.
 
 ## Probar Streamable HTTP
 
-Inicia un servidor a la vez usando el comando documentado `http`. En otra
-terminal, vuelve al Módulo 10 y establece de nuevo `$inspector` y `$modern`, luego
+Inicia un servidor a la vez con su `http` comando documentado. En otra
+terminal, vuelve al Módulo 10 y establece `$inspector` y `$modern` de nuevo; luego
 ejecuta:
 
 ```powershell
@@ -105,22 +105,22 @@ node $inspector http://127.0.0.1:3001/mcp --transport http `
     --method tools/list @modern
 ```
 
-Repite el procedimiento con los servidores del navegador, del tiempo y de Git/editor. Detén cada proceso en escucha
+Repite el proceso con los servidores del navegador, del clima y del editor de/Git. Detén cada servicio
 antes de reutilizar su puerto. Inspecciona los encabezados de enrutamiento y los metadatos en las
-[pruebas HTTP con el SDK real](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/tests/test_protocol.py); una respuesta HTTP 200 por sí sola
-no demuestra conformidad con el protocolo.
+[pruebas HTTP del SDK real](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/tests/test_protocol.py); una respuesta HTTP 200 por sí sola
+no demuestra la conformidad con el protocolo.
 
 ## Interfaz web opcional y depuración visual
 
-La compilación solo para CLI anterior no incluye la interfaz web ni el iniciador. Para compilarlos
-desde el mismo código fuente verificado, instala sus subproyectos y ejecuta los scripts de compilación
-del proyecto upstream:
+La compilación solo de CLI anterior no incluye la interfaz web ni el iniciador. Para compilar esos elementos
+desde el mismo código fuente verificado, instala sus subproyectos y ejecuta los scripts de compilación del proyecto original:
+desde el mismo código fuente verificado, instala sus subproyectos y ejecuta los scripts de compilación del proyecto original:
 
 ```powershell
 Push-Location .inspector
 Push-Location .\clients\web
-npm pkg set "overrides.cross-spawn=$crossSpawn" overrides.minimatch=11.0.9 `
-    overrides.glob=14.0.6 overrides.ws=8.23.0
+npm pkg set "overrides.cross-spawn=$crossSpawn" overrides.minimatch=11.0.10 `
+    overrides.glob=14.0.7 overrides.ws=8.23.0
 if ($LASTEXITCODE -ne 0) { throw "Inspector web overrides failed" }
 npm install --package-lock-only --ignore-scripts
 if ($LASTEXITCODE -ne 0) { throw "Inspector web lock update failed" }
@@ -141,24 +141,24 @@ Pop-Location
 ```
 
 Abre la URL local completa que muestra Inspector, incluido cualquier token. Mantén el
-token y el proxy privados, conéctate al endpoint
-de loopback, enumera las capacidades e invoca la herramienta del accesorio. No desactives
+token y el proxy en privado, conéctate al punto de conexión de loopback,
+enumera las capacidades e invoca la herramienta de prueba. No desactives
 la autenticación de Inspector ni expongas públicamente el proxy.
 
-Las anulaciones web son independientes de las anulaciones de la raíz porque npm trata
-ese directorio como un proyecto separado. Si la interfaz opcional no está disponible,
-usa los comandos del CLI anteriores. Detén el iniciador y el servidor al terminar.
+Las anulaciones para la interfaz web son independientes de las anulaciones de la raíz porque npm trata
+ese directorio como un proyecto independiente. Si la interfaz opcional no está disponible,
+usa los comandos de CLI anteriores. Detén el iniciador y el servidor al terminar.
 
 ## Solución de problemas
 
-- Si la revisión del código fuente difiere, detente y comprueba la etiqueta y el origen de red.
+- Si la revisión del código fuente es diferente, detente y comprueba la etiqueta y la fuente de red.
 - Si falla una instalación o auditoría, revisa el error de dependencia o de registro
-  informado; no eludas las comprobaciones.
-- Si el cliente no puede conectarse mediante HTTP, verifica que el servidor esté ejecutándose en la
-  URL indicada y que ningún otro proceso esté ocupando el puerto.
+  indicado; no eludas las comprobaciones.
+- Si el cliente no puede conectarse mediante HTTP, comprueba que el servidor esté ejecutándose en la
+  URL indicada y que ningún otro proceso esté usando el puerto.
 
-Vuelve al [Lab 2](../lab2/README.md), [Lab 3](../lab3/README.md) o
-[Lab 4](../lab4/README.md).
+Vuelve al [laboratorio 2](../lab2/README.md), [laboratorio 3](../lab3/README.md), o al
+[laboratorio 4](../lab4/README.md).
 
 ---
 

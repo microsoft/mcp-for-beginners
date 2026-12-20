@@ -2,7 +2,7 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Use **CPython 3.13.17**, **mcp 2.3.0**, and optional **Inspector 2.17.0**.
+Use **CPython 3.13.17**, **mcp 2.3.0**, and optional **Inspector 2.18.0**.
 This is the shared runnable app for
 [all 13 module 11 labs](../README.md). Begin with the
 [introduction](../00-Introduction/README.md), then use this guide for setup.
@@ -144,10 +144,3 @@ One coherent app can teach protocol routing, safe database access, retrieval,
 and operational boundaries without duplicating incomplete snippets.
 Return to the [lesson map](../README.md) or start the
 [introduction](../00-Introduction/README.md).
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

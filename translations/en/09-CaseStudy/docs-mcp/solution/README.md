@@ -14,10 +14,3 @@ After running the Python search, check that its output says `OFFLINE DEMO`.
 If it doesn't start, consult the [Python troubleshooting steps](./python/README.md#troubleshooting).
 Return to the [case study](../README.md#check-your-understanding) to compare
 the local and remote behavior.
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

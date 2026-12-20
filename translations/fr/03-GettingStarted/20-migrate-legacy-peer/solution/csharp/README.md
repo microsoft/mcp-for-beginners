@@ -7,7 +7,6 @@ Pilotez les mêmes anciens et nouveaux pairs MCP figés que dans la
 `ModelContextProtocol` 2.4.1, et prouvez à partir du trafic réseau quelle révision a été exécutée. Lisez
 d'abord la [présentation de la leçon](../../README.md) et la [fiche C#](../../cards/csharp.md).
 
-
 L'autotest répond aux mêmes questions pour C# que les tests Python
 ne répondent pour Python :
 

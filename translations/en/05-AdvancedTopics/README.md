@@ -167,10 +167,3 @@ In Stage 3, start with [OAuth](./mcp-oauth2-demo/README.md). In Stage 5,
 start with [integration](./mcp-integration/README.md) or use the lesson table
 to select an advanced topic. After finishing your chosen topics, continue to
 [community contributions](../06-CommunityContributions/README.md).
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

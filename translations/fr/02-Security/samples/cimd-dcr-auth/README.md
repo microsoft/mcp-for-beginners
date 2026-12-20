@@ -22,7 +22,6 @@ avant d'accéder à un serveur MCP protégé :
 - **Enregistrement dynamique du client (DCR)** demande au serveur d'autorisation de générer
   un ID client opaque à l'exécution. MCP `2026-07-28` conserve DCR uniquement pour la rétrocompatibilité.
 
-
 L'exemple utilise le SDK TypeScript stable MCP v2 et le modèle de requête MCP sans état
 `2026-07-28`. Il est conçu pour un serveur d'autorisation OAuth 2.1/OpenID
 Connect externe, tel qu'Auth0. Le serveur MCP est un serveur de ressources :
@@ -108,15 +107,15 @@ test/
 
 ## Prérequis
 
-- Node.js **26.14.0 LTS** ou version ultérieure. Les scripts utilisent `--env-file` et `--import`.
-- Un serveur d'autorisation OAuth 2.1/OpenID Connect prenant en charge :
-  - Le flux de code d'autorisation avec PKCE S256.
-  - Les métadonnées de ressource protégée OAuth et les indicateurs de ressource.
-  - Les jetons d'accès JWT et un point de terminaison JWKS.
-  - CIMD, ainsi que DCR si vous souhaitez comparer avec la solution de repli historique.
-- MCP Inspector **2.17.0** ou un autre client MCP `2026-07-28` explicitement moderne.
+- Node.js **26.14.0 LTS** ou une version ultérieure. Les scripts utilisent `--env-file` et `--import`.
+- Un serveur d’autorisation OAuth 2.1/OpenID Connect prenant en charge :
+  - Flux de code d’autorisation avec PKCE S256.
+  - Métadonnées de ressources protégées OAuth et indicateurs de ressources.
+  - Jetons d’accès JWT et point de terminaison JWKS.
+  - CIMD, ainsi que DCR si vous souhaitez comparer la solution de repli héritée.
+- MCP Inspector **2.18.0** ou un autre client MCP explicitement moderne compatible avec `2026-07-28` client.
 - Une URL HTTPS publique pour le document CIMD. Un tunnel de développement convient
-  pour l'atelier ; utilisez un domaine stable en production.
+  pour le laboratoire ; utilisez un domaine stable en production.
 
 ## Installation et tests
 
@@ -161,8 +160,8 @@ une vérification manuelle.
 
 ### Intégration Inspector
 
-Définissez `INSPECTOR_CLI` sur le chemin absolu d'un point d'entrée CLI Inspector installé ou compilé depuis les sources
-2.17.0, puis exécutez :
+Définissez `INSPECTOR_CLI` sur le chemin absolu d’un point d’entrée CLI d’Inspector
+2.18.0 installé ou compilé à partir des sources, puis exécutez :
 
 ```powershell
 $env:INSPECTOR_CLI = "C:\path\to\inspector\clients\cli\build\index.js"
@@ -280,14 +279,14 @@ son URI de redirection avant d'émettre un jeton.
 Démarrez MCP Inspector :
 
 ```bash
-npx @modelcontextprotocol/inspector@2.17.0
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
 Utilisez Streamable HTTP et connectez-vous à `http://127.0.0.1:3001/mcp`.
-Utilisez Inspector 2.17.0 en mode de protocole **moderne** ; ne sélectionnez pas le repli automatique
-vers l'ancien protocole. Si le registre n'a pas publié la version 2.17.0, utilisez la
-[source de la version officielle](https://github.com/modelcontextprotocol/inspector/releases/tag/2.17.0)
-plutôt que de la remplacer par une ancienne version d'Inspector.
+Utilisez Inspector 2.18.0 avec le **mode protocole moderne** ; ne sélectionnez pas le mode automatique
+repli hérité. Si le registre n’a pas publié la version 2.18.0, utilisez la
+[source officielle de publication](https://github.com/modelcontextprotocol/inspector/releases/tag/2.18.0)
+plutôt que de remplacer par une version plus ancienne d’Inspector.
 
 ### CIMD (recommandé)
 

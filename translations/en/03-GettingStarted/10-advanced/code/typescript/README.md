@@ -38,12 +38,12 @@ npm test
 The test builds the sample, checks arithmetic callbacks and JSON schemas,
 and calls both tools through the official SDK client pinned to `2026-07-28`.
 
-With Inspector 2.17.0:
+With Inspector 2.18.0:
 
 ```sh
-npx @modelcontextprotocol/inspector@2.17.0 --cli node build/app.js \
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
   --protocol-era modern --method tools/list
-npx @modelcontextprotocol/inspector@2.17.0 --cli node build/app.js \
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
   --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
@@ -79,10 +79,3 @@ The registry describes tools and validates their arguments before dispatch.
 ## What's next
 
 Return to the [advanced server lesson](../../README.md).
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

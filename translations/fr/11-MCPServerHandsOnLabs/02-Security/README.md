@@ -2,13 +2,13 @@
 
 Cette leçon cible la [spécification MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Utilisez CPython **3.13.17**, **mcp 2.3.0** et l’Inspector facultatif **2.17.0**.
-Consultez les [exigences d’autorisation actuelles](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
-et les [bonnes pratiques de sécurité](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
-en parallèle de l’[application exécutable](../solution/README.md).
-Prévoyez 45 à 90 minutes, sans compter la configuration et les téléchargements. Lisez d’abord le
-[atelier sur l’architecture](../01-Architecture/README.md) ; la vérification d’isolation en direct
-nécessite également la base de données dédiée de l’[atelier 04](../04-Database/README.md).
+Utilisez CPython **3.13.17**, **mcp 2.3.0**, et l’Inspector facultatif **2.18.0**.
+Consultez les [exigences d’autorisation](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+et [bonnes pratiques de sécurité](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
+ainsi que l’ [application exécutable](../solution/README.md).
+Prévoyez 45 à 90 minutes, hors installation et téléchargements. Consultez l’
+[atelier d’architecture](../01-Architecture/README.md) au préalable ; le contrôle d’isolation en direct
+nécessite également la base de données dédiée de l’ [atelier 04](../04-Database/README.md).
 
 ## Objectifs d’apprentissage
 

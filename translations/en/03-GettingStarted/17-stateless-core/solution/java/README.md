@@ -93,7 +93,7 @@ Expect `Created on A; continued on B` (or `B` then `A`) and
 mvn -B -ntp clean verify
 python -W error ..\..\test_protocol.py -- java -jar target\server.jar
 python -W error ..\..\test_transcript.py -- java -jar target\server.jar
-$inspector = "@modelcontextprotocol/inspector@2.17.0"
+$inspector = "@modelcontextprotocol/inspector@2.18.0"
 npx --yes $inspector --cli --protocol-era modern --transport stdio `
   --method tools/list java -jar target\server.jar
 npx --yes $inspector --cli --protocol-era modern --transport stdio `
@@ -197,10 +197,3 @@ package exists "to differentiate this 'modern, stateless' protocol from the
 'legacy, stateless' implementation". If you use Spring AI 2.1.0, select the
 `MODERN` mode explicitly; a legacy default doesn't make a server conform to
 2026-07-28.
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

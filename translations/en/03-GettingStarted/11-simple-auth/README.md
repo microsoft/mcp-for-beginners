@@ -835,10 +835,3 @@ grant access to every operation.
 - Next: [OAuth for MCP](../../05-AdvancedTopics/mcp-oauth2-demo/README.md),
   followed by [Microsoft Entra security](../../05-AdvancedTopics/mcp-security-entra/README.md).
 - Optional: [Set up other MCP hosts](../12-mcp-hosts/README.md).
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

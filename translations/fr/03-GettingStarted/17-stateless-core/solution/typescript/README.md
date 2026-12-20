@@ -53,8 +53,8 @@ de la réplique de création. Arrêtez le serveur avec Ctrl+C.
 
 ```powershell
 npm test
-npx --yes @modelcontextprotocol/inspector@2.17.0 --cli --protocol-era modern --transport stdio --method tools/list node build\server.js
-npx --yes @modelcontextprotocol/inspector@2.17.0 --cli --protocol-era modern --transport stdio --method tools/call --tool-name create_basket node build\server.js
+npx --yes @modelcontextprotocol/inspector@2.18.0 --cli --protocol-era modern --transport stdio --method tools/list node build\server.js
+npx --yes @modelcontextprotocol/inspector@2.18.0 --cli --protocol-era modern --transport stdio --method tools/call --tool-name create_basket node build\server.js
 ```
 
 Attendez-vous à cinq tests réussis provenant de `test_protocol.py`, puis à un test réussi provenant du

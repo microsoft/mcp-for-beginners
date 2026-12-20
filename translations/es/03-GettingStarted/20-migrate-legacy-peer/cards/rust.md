@@ -1,169 +1,169 @@
-# Ficha de migración de Rust
+# Tarjeta de migración de Rust
 
-> Esta lección se centra en [la especificación MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+> Esta lección está dirigida a la [especificación MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Usa esta ficha para migrar un par MCP de Rust de la revisión 2025-11-25 a
-2026-07-28 con el SDK oficial, `rmcp` 3.12.1. Explica cómo un cliente
-selecciona una revisión, los tipos de respuesta compatibles con MRTR y dónde reside
-el estado del servidor. No incluye ejercicios de extensiones.
+Usa esta tarjeta para migrar un par MCP de Rust de la revisión 2025-11-25 a la
+2026-07-28 con el SDK oficial, `rmcp` 3.12.1. Abarca cómo un cliente
+selecciona una revisión, los tipos de respuesta compatibles con MRTR y dónde
+reside el estado del servidor. No incluye ejercicios de extensiones.
 
-Los enlaces a las fuentes apuntan a la
+Los enlaces de origen apuntan a la
 [`rmcp-v3.12.1` etiqueta](https://github.com/modelcontextprotocol/rust-sdk/tree/rmcp-v3.12.1/crates/rmcp/src).
 Las rutas son relativas a `crates/rmcp/src`.
 
 ## Elige el punto de entrada
 
-- **Cliente.** `ServiceExt::serve` sigue ejecutando la negociación heredada de `initialize`
-  conexión (`service/client.rs`, línea 746). Para usar 2026-07-28, llama a
+- **Cliente.** `ServiceExt::serve` sigue ejecutando el protocolo de enlace `initialize`
+  heredado (`service/client.rs`, línea 746). Para usar 2026-07-28, llama a
   `ClientServiceExt::serve_with_lifecycle` (línea 768) con un
   `ClientLifecycleMode` (líneas 749–762). Las
   [notas de la versión rmcp-v3.0.0](https://github.com/modelcontextprotocol/rust-sdk/releases/tag/rmcp-v3.0.0)
-  indican que los clientes «activan este ciclo de vida con `serve_with_lifecycle` y
+  dicen que los clientes «optan por este ciclo de vida con `serve_with_lifecycle` y
   `ClientLifecycleMode::Discover` o `Auto`".
-- **Servidor.** Devuelve las versiones compatibles desde
-  `ServerHandler::supported_protocol_versions`. Si la lista no contiene ninguna versión
-  con negociación de conexión, rmcp rechaza `initialize` con `-32022`
-  (`service/server.rs`, `negotiate_protocol_version`, líneas 478–505). Para
+- **Servidor.** Devuelve las versiones que admites desde
+  `ServerHandler::supported_protocol_versions`. Si la lista no contiene una versión
+  durante el protocolo de enlace, rmcp rechaza `initialize` con `-32022`
+  (`service/server.rs`, `negotiate_protocol_version`, líneas 478–505). A través de
   HTTP, usa `StreamableHttpServerConfig::with_legacy_session_mode(false)`
-  (antes llamado `with_stateful_mode` en
+  (renombrado de `with_stateful_mode` en
   [#999](https://github.com/modelcontextprotocol/rust-sdk/pull/999)).
 
-## Cómo seleccionan una revisión Discover y Auto
+## Cómo Discover y Auto seleccionan una revisión
 
-Ambos modos envían primero `server/discover` mediante `discover_startup`
+Ambos modos envían `server/discover` primero, mediante `discover_startup`
 (`service/client.rs`, líneas 1070–1190):
 
-- El campo `_meta` de la solicitud indica cada entrada de `preferred_versions` por turno.
+- La `_meta` de la solicitud nombra cada entrada de `preferred_versions` por turno.
   La versión en `ClientConfig::with_protocol_version` no se usa aquí.
-- Ante un `DiscoverResult`, rmcp elige la primera versión preferida que el
-  servidor enumera (`select_protocol_version`, línea 326). Si ninguna coincide,
+- En un `DiscoverResult`, rmcp elige la primera versión preferida que el
+  servidor enumera (`select_protocol_version`, línea 326). Si no hay ninguna coincidencia,
   devuelve `NoCompatibleProtocolVersion` (línea 1126). Un
   `preferred_versions` vacío devuelve `NoPreferredProtocolVersion` (línea 1083).
-- Ante `-32022`, rmcp vuelve a intentar con la siguiente versión preferida que el
-  `data.supported` del error enumera, o devuelve `NoCompatibleProtocolVersion`
+- En `-32022`, rmcp vuelve a intentarlo con la siguiente versión preferida que
+  `data.supported` enumera el error, o devuelve `NoCompatibleProtocolVersion`
   (línea 1169).
-- Una respuesta correcta que no sea un `DiscoverResult`, como `{}`, devuelve
-  `ExpectedInitResult` (línea 1143). Ninguno de los modos recurre al comportamiento alternativo.
+- Una respuesta satisfactoria que no sea un `DiscoverResult`, como `{}`, devuelve
+  `ExpectedInitResult` (línea 1143). Ninguno de los dos modos recurre a una versión anterior.
 - Cualquier otro error JSON-RPC correlacionado marca al par como heredado (línea 1187),
   excepto `-32021` y `-32020`, que son rechazos modernos
-  (`is_modern_rejection_code`, línea 973). Los errores de transporte se devuelven, no
-  se tratan como heredados.
-- En Streamable HTTP, una respuesta 4xx a `server/discover` se convierte en un error
-  JSON-RPC correlacionado. rmcp conserva el error del servidor o genera `-32600`
-  si el cuerpo está vacío o es texto sin formato. 401 y 403 siguen siendo errores de transporte
+  (`is_modern_rejection_code`, línea 973). Los errores de transporte se devuelven; no se
+  tratan como heredados.
+- Con Streamable HTTP, una respuesta 4xx a `server/discover` se convierte en un error JSON-RPC correlacionado. rmcp conserva el error propio del servidor o genera
+  para un cuerpo vacío o de texto sin formato. Los códigos 401 y 403 siguen siendo errores de transporte `-32600`
+  líneas 412–454
   (`transport/streamable_http_client.rs`, `legacy_discover_response`,
-  líneas 412–454).
+  Los modos solo difieren en lo que ocurre a continuación).
 
-Los modos solo difieren en lo que sucede después (`service/client.rs`,
-líneas 886–964):
+líneas 886–964 (`service/client.rs`,
+nunca envía):
 
-- **`Initialize`** nunca envía `server/discover`. Ejecuta la `initialize`
-  negociación de conexión con la versión `ClientConfig` .
-- **`Discover { preferred_versions }`** devuelve el error de un par heredado:
-  «El modo Discover no recurre al comportamiento alternativo» (línea 902). No tiene un tiempo de espera integrado,
-  por lo que sigue esperando si el par no responde.
-- **`Auto { preferred_versions, legacy_version }`** ejecuta `initialize` después de una
-  respuesta heredada. Si eso falla, devuelve `LegacyFallbackFailed` con ambos
-  errores (líneas 924–937). También recurre al comportamiento alternativo si el par no responde en
-  10 segundos (`DEFAULT_AUTO_DISCOVER_TIMEOUT`, línea 764), y después ignora una
-  respuesta tardía de discover (líneas 939–951). El comportamiento alternativo de `initialize` usa
-  `legacy_version` si es `Some`, o bien la versión `ClientConfig` de
-  (líneas 926–928 y 941–943).
+- **`Initialize`** . Ejecuta el `server/discover`protocolo de enlace con la versión `initialize`
+  versión. `ClientConfig` devuelve el error de un par heredado:
+- **`Discover { preferred_versions }`** «El modo Discover no recurre a una versión anterior»
+  línea 902 (. No tiene un tiempo de espera integrado,)así que sigue esperando a un par que no responde.
+  ejecuta
+- **`Auto { preferred_versions, legacy_version }`** después de una respuesta heredada. Si falla, devuelve `initialize` con ambos
+  errores `LegacyFallbackFailed` líneas 924–937
+  . También recurre a una versión anterior si el par no responde en (10 segundos), línea 764
+  , y luego ignora una (`DEFAULT_AUTO_DISCOVER_TIMEOUT`respuesta Discover tardía)líneas 939–951
+  . La alternativa (usa)si es `initialize` , de lo contrario usa la
+  `legacy_version` versión `Some`líneas 926–928 y 941–943 `ClientConfig` La
+  (versión predeterminada es).
 
-La versión de `ClientConfig` es por defecto `ProtocolVersion::LATEST`, que corresponde a 2026-07-28
-2026-07-28 (`model.rs`, líneas 156–159 y 176). Esa revisión no tiene
-negociación de conexión, por lo que un `Auto` sin versión fijada recurre al comportamiento alternativo y envía `initialize` con
-`"protocolVersion": "2026-07-28"`. Fíjala con
+, que es `ClientConfig` , líneas 156–159 y 176 `ProtocolVersion::LATEST`. Esa revisión no tiene
+2026-07-28 (`model.rs`protocolo de enlace, así que una alternativa sin versión fijada)envía
+con `Auto` . Fíjala con `initialize` , línea 201
+`"protocolVersion": "2026-07-28"`. El tiempo de espera de 10 segundos no se puede configurar mediante
 `legacy_version: Some(ProtocolVersion::LATEST_WITH_INITIALIZE)` (2025-11-25,
-`model.rs`, línea 201). El tiempo de espera de 10 segundos no se puede configurar mediante
-`serve_with_lifecycle` (línea 862).
+`model.rs`línea 862)Selección medida
+`serve_with_lifecycle` (Ejecutamos cada modo frente a los pares congelados de la lección con el).
 
-### Selección medida
+### ejemplo de la
 
-Ejecutamos todos los modos contra los pares congelados de la lección con el ejemplo `lifecycle`
-de la
-[solución principal sin estado de Rust](../../17-stateless-core/solution/rust/README.md).
-Las primeras cinco filas usan `legacy_peer.py --discover-error <reply>`. Las filas HTTP
-usan `http_peer.py --discover-status <status>`. Una fecha es la revisión
-que `peer_info().protocol_version` notificó; cualquier otro valor es el
-error de inicio. `Auto` dio el mismo resultado con y sin un valor fijado de
+solución principal sin estado de Rust `lifecycle`
+Las primeras cinco filas usan
+[. Las filas HTTP](../../17-stateless-core/solution/rust/README.md).
+usan `legacy_peer.py --discover-error <reply>`. Una fecha es la revisión que
+se `http_peer.py --discover-status <status>`indicó; cualquier otro valor es el error de
+inicio. `peer_info().protocol_version` dio el mismo resultado con y sin una versión fijada
+Respuesta del par `Auto` Sin resultado después de 20 s
 `legacy_version`.
 
-| Respuesta del par | `Initialize` | `Discover` | `Auto` |
+| 2025-11-25 después de 10 s | `Initialize` | `Discover` | `Auto` |
 | --- | --- | --- | --- |
 | `method-not-found` | 2025-11-25 | `-32601` | 2025-11-25 |
 | `invalid-params` | 2025-11-25 | `-32602` | 2025-11-25 |
 | `implementation-defined` | 2025-11-25 | `-32000` | 2025-11-25 |
 | `empty-result` | 2025-11-25 | `ExpectedInitResult` | `ExpectedInitResult` |
-| `silent` | 2025-11-25 | Sin resultado después de 20 s | 2025-11-25 después de 10 s |
-| HTTP 400, cuerpo vacío | 2025-11-25 | `-32600` | 2025-11-25 |
-| HTTP 401 | 2025-11-25 | `AuthRequired` | `AuthRequired` |
-| HTTP 403 | 2025-11-25 | `InsufficientScope` | `InsufficientScope` |
+| `silent` | 2025-11-25 | HTTP 400, cuerpo vacío | HTTP 401 |
+| HTTP 403 | 2025-11-25 | `-32600` | 2025-11-25 |
+| Servidor Rust 17 | 2025-11-25 | `AuthRequired` | `AuthRequired` |
+| Fijar la versión importa en el tráfico de red, no en esta tabla. Como alternativa, sin versión fijada | 2025-11-25 | `InsufficientScope` | `InsufficientScope` |
 | `modern_peer.py` | 2025-11-25 | 2026-07-28 | 2026-07-28 |
-| Servidor Rust de la lección 17 | `-32022` | 2026-07-28 | 2026-07-28 |
+| envía | `-32022` | 2026-07-28 | 2026-07-28 |
 
-Fijar la versión importa en las comunicaciones, no en esta tabla. Al recurrir al comportamiento alternativo, `Auto`
-sin fijar envía `initialize` con `"protocolVersion": "2026-07-28"`, y si está fijado, `Auto`
-envía 2025-11-25.
+con `Auto`
+, y con una versión fijada `initialize` envía 2025-11-25. `"protocolVersion": "2026-07-28"`Qué significa esto para tu cliente: `Auto`
+retrocede a cualquier error que parezca heredado, incluidos
 
-Qué significa esto para tu cliente:
+y
 
-- `Auto` cambia a una versión anterior ante cualquier error que parezca heredado, incluidos `-32602` y
-  `-32000`, y ante un par lento. Después del inicio, comprueba
-  `peer_info().protocol_version` y registra o rechaza un cambio a una versión anterior.
-- `Auto` no cambia a una versión anterior ante HTTP 401 o 403, por lo que un intermediario de autenticación no puede obligarlo
-  a usar la negociación heredada.
-- `Discover` nunca cambia a una versión anterior, pero no agota el tiempo de espera si el par no responde.
-  Envuelve `serve_with_lifecycle` en `tokio::time::timeout`.
-- Un cliente `Initialize` no puede conectarse a un servidor que solo admita 2026-07-28.
+- `Auto` , y también si el par responde lentamente. Después del inicio, comprueba `-32602` y registra o rechaza una degradación.
+  `-32000`no retrocede ante HTTP 401 o 403, así que un intermediario de autenticación no puede obligarlo
+  `peer_info().protocol_version` a usar el protocolo de enlace heredado.
+- `Auto` nunca retrocede, pero no agota el tiempo de espera si el par no responde.
+  Envuelve
+- `Discover` en
+  Un `serve_with_lifecycle` cliente no puede conectarse a un servidor que solo admita 2026-07-28. `tokio::time::timeout`.
+- El cliente HTTP existente de Rust usa Discover `Initialize` en la lección 06 llama a
 
-## El cliente HTTP de Rust existente usa Discover
+## con
 
 [`calculator-httpclient`](../../../../../03-GettingStarted/06-http-streaming/solution/rust/calculator-httpclient/src/main.rs)
-de la lección 06 llama a `serve_with_lifecycle` con
+a través de `serve_with_lifecycle` líneas 20–27
 `ClientLifecycleMode::Discover { preferred_versions: vec![V_2026_07_28] }`
-sobre `StreamableHttpClientTransport` (líneas 20–27). Imprime la revisión
-seleccionada a partir de `peer_info()` (líneas 32 y 40). Su llamada a
-`with_protocol_version(V_2026_07_28)` de (líneas 14–18) no afecta
-la selección de Discover.
+. Imprime la revisión `StreamableHttpClientTransport` (seleccionada de)líneas 32 y 40
+. Su llamada a `peer_info()` (líneas 14–18)no afecta a la selección de Discover.
+`with_protocol_version(V_2026_07_28)` Como no tiene alternativa, falla con todos los pares heredados. Con (, termina con) para una respuesta 400 vacía,
+para
 
-Como no tiene comportamiento alternativo, falla con todos los pares heredados. Ante
-`http_peer.py`, termina con `-32600` para un 400 vacío, `AuthRequired` para
-401 y `InsufficientScope` para 403. Su prueba de comprobación verifica que las
-solicitudes sean `server/discover`, `tools/list`, luego `tools/call`, con
-`Mcp-Method`, `Mcp-Protocol-Version: 2026-07-28`, un `_meta`por solicitud y sin
+401 y
+`http_peer.py`para 403. Su prueba de humo comprueba que las `-32600` solicitudes son `AuthRequired` , luego
+, con `InsufficientScope` , por solicitud
+y sin `server/discover`, `tools/list`Tipos de respuesta compatibles con MRTR `tools/call`Servidor
+`Mcp-Method`, `Mcp-Protocol-Version: 2026-07-28`devuelve `_meta`, no
 `Mcp-Session-Id`.
 
-## Tipos de respuesta compatibles con MRTR
+## , línea 639
 
-- **Servidor.** `ServerHandler::call_tool` devuelve `CallToolResponse`, no
-  `CallToolResult` (`handler/server.rs`, línea 639). `get_prompt` y
-  `read_resource` devuelven `GetPromptResponse` y `ReadResourceResponse`
-  (líneas 511 y 553). `CallToolResponse` es `Complete`, `InputRequired`, o
-  `Task` (`model/mrtr.rs`, líneas 105–113), y `CallToolResult` convierte con
-  `.into()` (línea 115). rmcp envía `input_required` solo a pares 2026-07-28
-  (`handler/server.rs`, líneas 86–113).
-- **Cliente.** `RunningService::call_tool` responde a `input_required` rondas
-  mediante tu `ClientHandler`, hasta un máximo de `DEFAULT_MRTR_MAX_ROUNDS` (10), y
-  devuelve un `CallToolResult` (`service/client.rs`final, línea 2417;
-  `model/mrtr.rs`, línea 53). `Peer::call_tool` envía una ronda y considera inesperada
-  una respuesta MRTR o de tarea (línea 1832). Para inspeccionar la respuesta sin procesar, usa
-  `call_tool_once` (línea 1583).
+- **y.** `ServerHandler::call_tool` devuelven `CallToolResponse`y
+  `CallToolResult` (`handler/server.rs`líneas 511 y 553). `get_prompt` es
+  `read_resource` , o `GetPromptResponse` , líneas 105–113 `ReadResourceResponse`
+  (, y convierte con). `CallToolResponse` línea 115 `Complete`, `InputRequired`. rmcp solo envía
+  `Task` (`model/mrtr.rs`a pares 2026-07-28), líneas 86–113 `CallToolResult` Cliente
+  `.into()` (responde)rondas `input_required` a través de tu
+  (`handler/server.rs`, hasta).
+- **, y.** `RunningService::call_tool` devuelve un `input_required` final
+  , línea 2417; `ClientHandler`, línea 53 `DEFAULT_MRTR_MAX_ROUNDS` (10)envía una ronda y trata una respuesta
+  MRTR o de tarea como inesperada `CallToolResult` (`service/client.rs`línea 1832
+  `model/mrtr.rs`. Para inspeccionar la respuesta sin procesar, usa). `Peer::call_tool` línea 1583
+  El servidor de la lección 17 solo devuelve (resultados. No prueba)ni
+  `call_tool_once` (Mantén el estado fuera del controlador por solicitud).
 
-El servidor de la lección 17 solo devuelve resultados `Complete` . No ejercita
-`InputRequired` ni `Task`.
+Las notas de la versión rmcp-v3.0.0 dicen: «RMCP crea un controlador nuevo por `Complete` solicitud, así que el estado persistente debe residir fuera del controlador». La
+`InputRequired` documentación añade que las solicitudes 2026-07-28 «siempre se `Task`.
 
-## Mantén el estado fuera del manejador de cada solicitud
+## atienden sin estado», independientemente de la configuración de sesión heredada
 
-Las notas de la versión rmcp-v3.0.0 dicen: «RMCP crea un manejador nuevo por cada
-solicitud, por lo que el estado persistente debe residir fuera del manejador». La documentación de
-`StreamableHttpServerConfig` añade que las solicitudes 2026-07-28 «siempre se
-atienden sin estado», independientemente de la configuración de sesión heredada
-(`transport/streamable_http_server/tower.rs`, líneas 227–230).
+, líneas 227–230
+El servidor de la lección 17 guarda sus canastas en un
+`StreamableHttpServerConfig` un
+y lo clona en cada controlador desde la fábrica de servicios
+(`transport/streamable_http_server/tower.rs`en).
 
-El servidor de la lección 17 mantiene sus cestas en un `Store` (un
-`Arc<Mutex<HashMap>>`) y lo clona en cada manejador de la fábrica de servicios
-(`replica_app` en
+Cada controlador está vinculado a quien lo creó, así que un cliente que cambia `Store` (entre réplicas conserva su canasta y los demás usuarios no pueden acceder a ella.
+`Arc<Mutex<HashMap>>`) Niveles y extensiones
+(`replica_app` Rust es de nivel 1 en la
 [`src/lib.rs`](../../../../../03-GettingStarted/17-stateless-core/solution/rust/src/lib.rs)):
 
 ```rust
@@ -174,40 +174,40 @@ let service = StreamableHttpService::new(
 );
 ```
 
-Cada identificador está vinculado a quien lo creó, por lo que un cliente que se desplaza
-entre réplicas conserva su cesta y otros clientes no pueden usarla.
+lista del SDK
+La
 
-## Nivel y extensiones
+## página de niveles del SDK
 
-Rust es de nivel 1 en la [lista de SDK](https://modelcontextprotocol.io/docs/sdk).
-La [página de niveles de SDK](https://modelcontextprotocol.io/community/sdk-tiers)
-indica que los SDK de nivel 1 «implementan todas las funciones no experimentales» y que
-«las extensiones de protocolo (como Tasks y MCP Apps) no son obligatorias para ningún
-nivel». rmcp 3.12.1 tiene tipos para la extensión `io.modelcontextprotocol/tasks`
-, pero esta lección no los prueba. No afirmes que Rust admite extensiones
-basándote en esta ficha.
+indica que los SDK de nivel 1 «implementan todas las funciones no experimentales» y que [«las extensiones del protocolo](https://modelcontextprotocol.io/docs/sdk).
+como Tasks y MCP Apps [no son obligatorias para ningún](https://modelcontextprotocol.io/community/sdk-tiers)
+nivel». rmcp 3.12.1 incluye tipos para la
+extensión, pero esta lección no las prueba. No afirmes que Rust admite extensiones (basándote en esta tarjeta.) Ejecuta el ejercicio con pares antiguos
+El `io.modelcontextprotocol/tasks`
+ejercicio de Rust con pares antiguos
+ejecuta las pruebas de pares antiguos y modernos de la lección frente a los pares Python congelados. Desde
 
-## Ejecuta el ejercicio de pares antiguos
+## , ejecuta
 
-El [ejercicio de pares antiguos de Rust](../solution/rust/README.md) ejecuta las pruebas
-old-peer/modern-peer de la lección contra los pares congelados de Python. Desde
-`03-GettingStarted\20-migrate-legacy-peer\solution\rust`, ejecuta
-`cargo test --locked` y espera 13 pruebas superadas en cuatro binarios.
+y espera 13 pruebas aprobadas en cuatro binarios. [Las pruebas confirman la tabla de selección medida y añaden lo siguiente:](../solution/rust/README.md) devuelve el error del par heredado después de enviar solo
+, así que nunca degrada silenciosamente./{{242}}
+`03-GettingStarted\20-migrate-legacy-peer\solution\rust`{{243}}
+`cargo test --locked` {{244}}
 
-Las pruebas confirman la tabla de selección medida y añaden lo siguiente:
+{{245}}
 
-- **`Discover`** devuelve el error del par heredado después de enviar únicamente
-  `server/discover`, por lo que nunca cambia a una versión anterior sin avisar.
+- **`Discover`** {{246}}
+  `server/discover`{{247}}
 - **`Auto`** envía `initialize` y selecciona 2025-11-25 para `-32601`,
-  `-32602`, `-32000`, una respuesta HTTP 400 vacía y 10 segundos de silencio. También
+  `-32602`, `-32000`, un HTTP 400 vacío y 10 segundos de silencio. También
   recurre a `-32010` de la sonda. Frente a un par moderno estricto, eso
   termina en `LegacyFallbackFailed` con ambos errores.
-- Después de que `Auto` recurre a una alternativa, `initialize` no tiene tiempo de espera, así que envuelve el inicio en
+- Después de que `Auto` recurre a `initialize` no tiene tiempo de espera, así que envuelve el inicio en
   `tokio::time::timeout` en ambos modos.
 - rmcp no valida `structuredContent` frente a `outputSchema` en el
-  cliente, así que el ejercicio sí lo hace mediante `try_tool`.
+  cliente, así que el ejercicio sí lo `try_tool` hace.
 
-## Ejecutar la comprobación de paridad
+## Ejecuta la comprobación de paridad
 
 Usa Rust 1.100.1 y Python 3.13.17 con `mcp==2.3.0`. Desde
 `03-GettingStarted\17-stateless-core\solution\rust`:
@@ -224,10 +224,10 @@ Se espera:
 - **Cargo:** `4 passed` (pruebas unitarias) y `2 passed` (`tests/wire.rs`).
 - **Prueba del protocolo:** `Ran 5 tests` y `OK`.
 - **Prueba de transcripción:** `Ran 1 test` y `OK`. La prueba reproduce los nueve pasos
-  de la transcripción compartida del protocolo.
+  de la transcripción compartida del protocolo de comunicación.
 
-Para reproducir una fila de la tabla de selección, ejecuta el ejemplo `lifecycle` con un
-  modo (`initialize`, `discover`, `auto` o `auto-pinned`) y un par:
+Para reproducir una fila de la tabla de selección, ejecuta el `lifecycle` ejemplo con un modo
+modo (`initialize`, `discover`, `auto`, o `auto-pinned`) y un par:
 
 ```powershell
 cargo run --locked --quiet --example lifecycle -- auto `
@@ -237,7 +237,7 @@ cargo run --locked --quiet --example lifecycle -- auto `
 
 Se espera `CONNECTED after 0.2s: protocol 2025-11-25; tools/list -> Ok(1)`. Con
 `discover`, se espera `ERROR after 0.1s: JSON-RPC error: -32602: Invalid request
-parameters` y el código de salida 1. Los tiempos varían.
+parameters` y código de salida 1. Los tiempos varían.
 
 Para un par HTTP, inicia `http_peer.py` en una terminal. Imprime
 `Serving http://127.0.0.1:<port>/mcp`. En una segunda terminal, pasa esa URL:
@@ -252,19 +252,19 @@ cargo run --locked --quiet --example lifecycle -- auto `
   http http://127.0.0.1:<port>/mcp
 ```
 
-Para ejecutar la prueba de humo del cliente de la lección 06, desde
+Para ejecutar la prueba rápida del cliente de la lección 06, desde
 `03-GettingStarted\06-http-streaming\solution\rust\calculator-httpclient`:
 
 ```powershell
 cargo test --locked
 ```
 
-Se espera `1 passed` de `tests/smoke.rs`.
+Se espera `1 passed` desde `tests/smoke.rs`.
 
-Estas comprobaciones cubren el descubrimiento, el sobre por solicitud y los errores de versión,
-las indicaciones de caché con un orden fijo de herramientas, un identificador vinculado a quien llama en dos
-réplicas y la selección del ciclo de vida frente a pares congelados. No cubren
-las rondas MRTR `input_required`, `subscriptions/listen`, los recursos ni ninguna
+Estas comprobaciones cubren la detección, el sobre por solicitud y los errores de versión,
+las sugerencias de caché con un orden fijo de herramientas, un identificador asociado al llamante a través de dos
+réplicas y la selección del ciclo de vida frente a pares congelados. No cubren las rondas de
+MRTR `input_required` , `subscriptions/listen`, los recursos ni ninguna
 extensión.
 
 ---

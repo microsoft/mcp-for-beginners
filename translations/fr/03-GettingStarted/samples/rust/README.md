@@ -96,9 +96,9 @@ Les tests couvrent les opérations arithmétiques, la division par zéro et un c
 découvre le serveur, répertorie les outils dans un ordre déterministe et appelle chaque outil.
 La division par zéro est une erreur d'outil (`isError: true`), et non un résultat textuel réussi.
 
-Préparez l'interface en ligne de commande Inspector 2.17.0 compilée à partir des sources en suivant les
-[instructions du premier serveur](../../01-first-server/solution/rust/README.md#prepare-mcp-inspector-2170).
-Pour inspecter un appel d'outil, exécutez en mode protocole moderne :
+Préparez le CLI Inspector 2.18.0 compilé à partir des sources en suivant les
+[premières instructions du serveur](../../01-first-server/solution/rust/README.md#prepare-mcp-inspector-2180).
+Pour inspecter un appel d’outil, exécutez en mode de protocole moderne :
 
 ```bash
 node "$INSPECTOR_CLI" --method tools/call --tool-name add --tool-arg a=3 b=2 \

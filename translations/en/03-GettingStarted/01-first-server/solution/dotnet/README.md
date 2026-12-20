@@ -10,7 +10,7 @@ Start the server over stdio and inspect its tool.
 
 ## Prerequisites
 
-Use the [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15). For Inspector 2.17.0, install [Node.js 26.14.0 LTS](https://nodejs.org/).
+Use the [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15). For Inspector 2.18.0, install [Node.js 26.14.0 LTS](https://nodejs.org/).
 Run the commands below from this directory.
 Review the [first-server lesson](../../README.md).
 
@@ -38,7 +38,7 @@ Build first, then launch the compiled server so package restoration or build out
 
 ```powershell
 dotnet build --configuration Debug
-npx @modelcontextprotocol/inspector@2.17.0 dotnet .\bin\Debug\net10.0\dotnet.dll
+npx @modelcontextprotocol/inspector@2.18.0 dotnet .\bin\Debug\net10.0\dotnet.dll
 ```
 
 This should start a web server with a visual interface allowing you to test the sample.
@@ -50,7 +50,7 @@ Once the server is connected, try listing tools and run `add`, with args 2 and 4
 You can launch it directly in CLI mode by running the following command:
 
 ```powershell
-npx @modelcontextprotocol/inspector@2.17.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/list --protocol-era modern
+npx @modelcontextprotocol/inspector@2.18.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/list --protocol-era modern
 ```
 
 The list should include `add` and its integer arguments `a` and `b`. Full
@@ -63,7 +63,7 @@ responses include protocol fields such as `resultType`, `ttlMs`, and
 To invoke a tool type:
 
 ```powershell
-npx @modelcontextprotocol/inspector@2.17.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/call --tool-name add --tool-arg a=1 b=2 --protocol-era modern
+npx @modelcontextprotocol/inspector@2.18.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/call --tool-name add --tool-arg a=1 b=2 --protocol-era modern
 ```
 
 The tool result should contain `Sum 3`.
@@ -96,10 +96,3 @@ Inspector starts the server and calls its addition tool over stdio.
 ## What's next
 
 Continue with [your first client](../../../02-client/README.md).
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

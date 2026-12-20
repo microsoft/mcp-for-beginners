@@ -114,7 +114,7 @@ Este paso opcional requiere Node.js **26.14.0** y acceso a la red para obtener
 el paquete de Inspector especificado.
 
 ```powershell
-npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:8081/mcp --transport http --protocol-era modern --connect-timeout 15000 --stored-auth-only --method tools/call --tool-name hello --header "Authorization: Bearer $token"
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8081/mcp --transport http --protocol-era modern --connect-timeout 15000 --stored-auth-only --method tools/call --tool-name hello --header "Authorization: Bearer $token"
 ```
 
 Indica explícitamente la era del protocolo y mantén el token fuera de los archivos y del

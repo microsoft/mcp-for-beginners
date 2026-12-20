@@ -38,12 +38,12 @@ npm test
 La prueba compila el ejemplo, comprueba las devoluciones de llamada aritméticas y los esquemas JSON,
 y llama a ambas herramientas mediante el cliente oficial del SDK fijado en `2026-07-28`.
 
-Con Inspector 2.17.0:
+Con Inspector 2.18.0:
 
 ```sh
-npx @modelcontextprotocol/inspector@2.17.0 --cli node build/app.js \
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
   --protocol-era modern --method tools/list
-npx @modelcontextprotocol/inspector@2.17.0 --cli node build/app.js \
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
   --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 

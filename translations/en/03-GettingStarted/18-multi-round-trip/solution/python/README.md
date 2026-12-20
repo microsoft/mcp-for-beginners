@@ -81,7 +81,7 @@ as complete; see
 ```powershell
 python -W error ..\..\test_protocol.py -- python -W error server.py
 python -W error -m unittest -v test_url_mode test_result_type
-npx --yes @modelcontextprotocol/inspector@2.17.0 --cli --protocol-era modern --transport stdio --method tools/list python server.py
+npx --yes @modelcontextprotocol/inspector@2.18.0 --cli --protocol-era modern --transport stdio --method tools/list python server.py
 ```
 
 Expect five passing protocol tests, `Ran 27 tests` with `OK` for the URL-mode
@@ -89,10 +89,3 @@ and `resultType` tests, and the `preview_note` tool. Tests launch and stop
 their own servers and wait for each HTTP server to answer before they start.
 Inspector checks discovery; the SDK client tests exercise the full round trip.
 See [API sources and evidence](../../README.md#source-provenance).
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

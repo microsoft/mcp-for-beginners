@@ -58,8 +58,8 @@ Cette identité ne remplace jamais l’identifiant d’authentification pédagog
 
 ```powershell
 python -W error ..\..\test_protocol.py -- python -W error server.py
-npx --yes @modelcontextprotocol/inspector@2.17.0 --cli --protocol-era modern --transport stdio --method tools/list python server.py
-npx --yes @modelcontextprotocol/inspector@2.17.0 --cli --protocol-era modern --transport stdio --method tools/call --tool-name create_basket python server.py
+npx --yes @modelcontextprotocol/inspector@2.18.0 --cli --protocol-era modern --transport stdio --method tools/list python server.py
+npx --yes @modelcontextprotocol/inspector@2.18.0 --cli --protocol-era modern --transport stdio --method tools/call --tool-name create_basket python server.py
 ```
 
 Attendez-vous à cinq tests réussis et à deux outils listés. Les tests démarrent et arrêtent leurs

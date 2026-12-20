@@ -37,11 +37,11 @@ reconstituer les anciens fichiers de modèle Toolkit.
 
 ## Versions et prérequis
 
-La configuration de référence reproductible comprend CPython **3.13.17**, MCP Python SDK **2.3.0**,
-OpenAI Python SDK **3.59.0**, Playwright **1.65.2**, debugpy **1.8.22**,
-pytest **9.2.0**, et Inspector **2.17.0** en option avec Node.js **26.14.0 LTS**.
-Les versions épinglées du fournisseur de modèles et de la bibliothèque de navigateur sont des versions disponibles qui ont été testées,
-et ne sont pas nécessairement les dernières versions publiées.
+La base reproductible est CPython **3.13.17**, SDK Python MCP **2.3.0**,
+SDK Python OpenAI **3.65.0**, Playwright **1.65.2**, debugpy **1.8.22**,
+pytest **9.2.0**, et Inspector en option **2.18.0** avec Node.js **26.14.0 LTS**.
+Les versions épinglées du fournisseur de modèles et de la bibliothèque de navigateur sont des versions disponibles testées,
+et ne prétendent pas être les versions les plus récentes publiées.
 
 Installez d'abord Python et Git. Pour les exercices visuels, installez VS Code,
 les extensions Python et Python Debugger, ainsi que
@@ -93,6 +93,24 @@ Ces leçons s'exécutent depuis les sources et ne sont pas des distributions Pyt
 hôte de paquets est indisponible, utilisez un miroir approuvé ou résolvez le
 problème TLS ; ne désactivez pas la vérification des certificats. Consultez
 [Configuration d'Inspector](inspector/README.md) pour sa méthode facultative de compilation depuis les sources.
+
+### Modification des dépendances
+
+Maintenez `pyproject.toml`, `uv.lock`, et `requirements.lock` à jour. Après une
+modification intentionnelle des dépendances, utilisez la version documentée d’uv pour régénérer
+les deux fichiers de verrouillage depuis ce répertoire :
+
+```powershell
+uv lock
+uv export --frozen --extra dev --no-emit-project -o requirements.lock
+```
+
+Mettez à jour la version de référence ci-dessus si nécessaire. Le workflow de validation Sample
+vérifie que le manifeste est conforme à `uv.lock` et que les exigences vérifiées par hachage
+correspondent à un export figé. Il teste ensuite les deux méthodes d'installation documentées
+dans des environnements propres distincts, y compris les tests du client HTTP local/serveur
+et le flux par défaut de l'agent de navigateur pour les pages locales. Ces vérifications ne
+vérifient pas l'accès facultatif à un modèle en direct, la connexion à Azure ni les écritures externes sur GitHub.
 
 ## Comprendre la connexion
 

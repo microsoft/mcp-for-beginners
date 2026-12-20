@@ -126,10 +126,10 @@ le déploiement dans un conteneur ou dans le cloud nécessitent une vérificatio
 
 ## Inspector
 
-Utilisez Inspector 2.17.0 avec `--protocol-era modern`. Si un registre renvoie une erreur 404
+Utilisez Inspector 2.18.0 avec `--protocol-era modern`. Si un registre renvoie une erreur 404
 pour cette version, compilez la
-[version officielle](https://github.com/modelcontextprotocol/inspector/releases/tag/2.17.0)
-au lieu de la remplacer par un paquet plus ancien. Les tests du SDK ne sont pas des exécutions d'Inspector.
+[version officielle](https://github.com/modelcontextprotocol/inspector/releases/tag/2.18.0)
+au lieu de la remplacer par un paquet plus ancien. Les tests du SDK ne sont pas des exécutions d’Inspector.
 
 Inspector simplifie la sortie qu'il affiche. Les tests partagés vérifient également
 les champs des messages de protocole d'origine.

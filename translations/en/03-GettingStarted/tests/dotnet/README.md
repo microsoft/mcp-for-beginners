@@ -115,7 +115,7 @@ No credentials or chargeable services are required.
 ## Inspector CLI checks
 
 To inspect an individual result yourself, use Node.js 26.14.0 LTS and
-[Inspector 2.17.0](https://github.com/modelcontextprotocol/inspector/releases/tag/2.17.0).
+[Inspector 2.18.0](https://github.com/modelcontextprotocol/inspector/releases/tag/2.18.0).
 This optional step is separate from the SDK tests.
 
 Pass `--protocol-era modern` to test this lesson's protocol. Launch a
@@ -170,10 +170,3 @@ interactive approval, so the client rejects the proposed call.
 The local checks connect a real client to the samples without calling a live
 model. Return to [Testing and debugging](../../08-testing/README.md) to
 choose a check for your own server.
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

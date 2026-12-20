@@ -54,7 +54,7 @@ Compila el [primer servidor en TypeScript](../01-first-server/solution/typescrip
 y ejecuta el siguiente comando desde su directorio:
 
 ```bash
-npx @modelcontextprotocol/inspector@2.17.0 node build/index.js
+npx @modelcontextprotocol/inspector@2.18.0 node build/index.js
 ```
 
 El comando inicia Inspector y el servidor local seleccionado. Sigue el
@@ -69,12 +69,12 @@ la interfaz actual puede ser distinta.
 También puedes ejecutar esta herramienta en modo CLI; en ese caso, añade el atributo `--cli`. Aquí tienes un ejemplo de ejecución de la herramienta en modo "CLI", que muestra todas las herramientas del servidor:
 
 ```sh
-npx @modelcontextprotocol/inspector@2.17.0 --cli node build/index.js --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-Si tu registro npm no encuentra Inspector 2.17.0, consulta las
+Si tu registro de npm no encuentra Inspector 2.18.0, usa las
 [instrucciones para compilar desde el código fuente](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
-para una alternativa solo de CLI.
+como alternativa solo para la CLI.
 
 ### Pruebas manuales
 
@@ -184,11 +184,11 @@ Todos los SDK principales tienen secciones de pruebas similares que puedes adapt
 
 Un resultado satisfactorio de una herramienta no responde a la pregunta de otra:
 
-| Evidencia | Pregunta a la que responde | Qué no demuestra |
+| Evidencia | Pregunta que responde | Lo que no demuestra |
 | --- | --- | --- |
-| Una llamada correcta en Inspector 2.17.0 | ¿Puede este cliente conectarse a este servidor y obtener un resultado una vez? | Qué revisión del protocolo se ejecutó ni cómo gestiona el servidor las entradas incorrectas |
+| Una llamada exitosa en Inspector 2.18.0 | ¿Este cliente puede conectarse a este servidor y obtener un resultado una vez? | Qué revisión del protocolo se ejecutó o cómo gestiona el servidor las entradas no válidas |
 | Una restauración de paquetes | ¿Se instaló la versión fijada del SDK? | Que el código use la API moderna o negocie `2026-07-28` |
-| Un escenario de conformidad upstream aprobado | ¿Cumple el servidor un requisito concreto de la especificación? | Que tus herramientas sean correctas o que se aprueben los escenarios que no ejecutaste |
+| Un escenario de conformidad upstream superado | ¿Cumple el servidor un requisito específico de la especificación? | Que tus herramientas sean correctas o que se superen los escenarios que no ejecutaste |
 
 Este repositorio ejecuta una barrera de conformidad upstream fijada en CI. La
 [guía de la barrera de conformidad](../../.github/conformance/README.md) indica la versión exacta del

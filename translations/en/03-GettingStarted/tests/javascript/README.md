@@ -126,9 +126,9 @@ container/cloud deployment require separate verification.
 
 ## Inspector
 
-Use Inspector 2.17.0 with `--protocol-era modern`. If a registry returns 404
+Use Inspector 2.18.0 with `--protocol-era modern`. If a registry returns 404
 for this version, build the
-[official release](https://github.com/modelcontextprotocol/inspector/releases/tag/2.17.0)
+[official release](https://github.com/modelcontextprotocol/inspector/releases/tag/2.18.0)
 instead of substituting an older package. SDK tests aren't Inspector runs.
 
 Inspector simplifies the output it displays. The shared tests also check
@@ -145,10 +145,3 @@ MCP server.
 The focused tests check individual samples. The shared suite checks the
 messages clients and servers exchange. Return to
 [Testing and debugging](../../08-testing/README.md) to plan your own test.
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

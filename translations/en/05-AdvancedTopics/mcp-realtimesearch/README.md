@@ -110,10 +110,3 @@ exercise the MCP search boundary, not the freshness of live results.
 **Previous:** [real-time streaming](../mcp-realtimestreaming/README.md) ·
 **Next:** [Foundry agent integration](../mcp-foundry-agent-integration/README.md).
 For an authorization refresher, revisit [Stage 3 Entra ID](../mcp-security-entra/README.md).
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

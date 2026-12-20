@@ -323,18 +323,18 @@ Les captures ne modifient pas la cible de juillet du cours. Le labo normal reste
 ## Les niveaux et les outils répondent à des questions différentes
 
 - **Niveaux des SDK.** Sur la [liste des SDK](https://modelcontextprotocol.io/docs/sdk),
-  Rust et Ruby sont de niveau 1 et Java de niveau 2. Un niveau ne garantit pas la prise en charge
-  des extensions : la [page des niveaux des SDK](https://modelcontextprotocol.io/community/sdk-tiers)
-  précise que les extensions telles que Tasks « ne sont requises pour aucun niveau ».
-- **Trois vérifications, trois questions.** La restauration d'un package répond à la question « Les versions
-  épinglées sont-elles résolues ? » Une réussite avec [Inspector 2.17.0](https://github.com/modelcontextprotocol/inspector/releases/tag/2.17.0)
-  répond à « Ce serveur a-t-il répondu à ce client précis ? » Un scénario de
+  Rust et Ruby sont de niveau 1 et Java de niveau 2. Un niveau ne garantit pas
+  la prise en charge des extensions : la [page sur les niveaux des SDK](https://modelcontextprotocol.io/community/sdk-tiers)
+  indique que les extensions comme Tasks « ne sont requises pour aucun niveau ».
+- **Trois vérifications, trois questions.** La restauration d’un paquet répond à la question « Les versions épinglées
+  se résolvent-elles ? Une vérification [Inspector 2.18.0](https://github.com/modelcontextprotocol/inspector/releases/tag/2.18.0)
+  réussie répond à la question « Ce serveur a-t-il répondu à ce client précis ? » Un scénario de
   [conformité en amont](https://github.com/modelcontextprotocol/conformance)
-  réussi répond à « Le serveur se comporte-t-il comme le prévoit ce scénario ? »
-  La conformité v0.1.16 a été publiée le 2026-03-27, avant la révision 2026-07-28 ;
-  vérifiez donc qu'un scénario couvre la révision que vous ciblez. Aucun des
-  trois ne vous indique quelle révision une connexion donnée a utilisée. La trace,
-  elle, le fait.
+  répond à la question « Le serveur se comporte-t-il comme ce scénario le prévoit ? »
+  Conformance v0.1.16 a été publié le 2026-03-27, avant la révision du 2026-07-28
+  ; vérifiez donc qu’un scénario couvre bien la révision visée. Aucun des
+  trois contrôles ne vous indique quelle révision a été utilisée lors d’une connexion donnée. La trace, elle,
+  le fait.
 
 ## Exécuter le labo
 

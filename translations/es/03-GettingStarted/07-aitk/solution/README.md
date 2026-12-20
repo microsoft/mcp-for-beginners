@@ -1,4 +1,3 @@
-
 # 📘 Solución de la tarea: Ampliar tu servidor Calculator MCP con una herramienta de raíz cuadrada
 
 Esta lección está dirigida a la [especificación de MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).

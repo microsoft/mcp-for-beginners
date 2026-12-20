@@ -55,7 +55,6 @@ Vérifiez la portée de la configuration avant de la modifier : une installation
 le même paramètre. Ne copiez pas les paramètres de VS Code dans l’application et ne partez pas du principe que tous les clients
 utilisent le même schéma de configuration.
 
-
 Avant l’installation, examinez l’éditeur du serveur, sa source, les accès demandés et la commande de lancement.
 Un serveur local exécute du code sur la machine qui le lance.
 N’activez que les outils nécessaires à l’exercice et vérifiez les autorisations des outils avant

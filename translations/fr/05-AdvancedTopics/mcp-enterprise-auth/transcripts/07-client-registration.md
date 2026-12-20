@@ -19,7 +19,6 @@ et la compare.
   dans un en-tête HTTP Basic `Authorization`.
 - `X-Fixture-User` représente la session du navigateur de l’utilisateur sur le serveur d’autorisation de données de test.
 
-
 Retour à la [leçon](../README.md).
 
 Le serveur de notes utilise maintenant le locataire 2. Chaque client détient un identifiant client émis par le locataire 1,

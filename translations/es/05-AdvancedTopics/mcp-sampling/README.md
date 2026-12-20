@@ -1,47 +1,50 @@
 # Llamar directamente a un modelo
 
-Esta lección tiene como objetivo [especificación de MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
-Usa Python **3.13.17**, `mcp` **2.3.0**, `openai` **3.44.0**, y
-`azure-identity` **1.27.0**, fijado en [requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
+Esta lección está dirigida a [la especificación MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Usa Python **3.13.17**, `mcp` **2.3.0**, `openai` **3.65.0**, y
+`azure-identity` **1.27.1**, fijados en [requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-**Etapa 5 · Avanzado · Tiempo estimado: 60–120 minutos**, sin incluir la configuración, las descargas,
-ni el aprovisionamiento en la nube. Completa [Módulo 09](../../09-CaseStudy/README.md)
+**Etapa 5 · Avanzado · Duración estimada: 60–120 minutos**, sin contar la configuración, las descargas
+y el aprovisionamiento en la nube. Completa [el módulo 09](../../09-CaseStudy/README.md)
 y prepara el [entorno de pruebas local](../README.md#run-and-validate).
-Un proveedor de modelos proporciona el servicio que genera respuestas del modelo.
-Responses API es la interfaz del proveedor que se utiliza aquí para solicitar la generación.
+Un proveedor de modelos ofrece el servicio que genera respuestas del modelo.
+La Responses API es la interfaz del proveedor que se usa aquí para solicitar la generación.
 
 ## Objetivos de aprendizaje
 
 - Seleccionar parámetros de generación para extracción, explicación e ideación.
-- Limitar el tamaño de entrada, el tamaño de salida, la latencia y el costo.
-- Integrarse directamente con un proveedor en lugar de usar MCP Sampling, que está obsoleto.
-- Separar los objetivos de reproducibilidad de las garantías que un servicio de modelos no ofrece.
+- Limitar el tamaño de la entrada y la salida, la latencia y el costo.
+- Integrarse directamente con un proveedor en lugar de usar MCP Sampling, obsoleto.
+- Distinguir los objetivos de reproducibilidad de las garantías que un servicio de modelos no ofrece.
 - Mantener la aprobación humana y las credenciales del proveedor fuera de las entradas no confiables del modelo.
 
 ## Arquitectura
 
 El [servidor de generación](../../../../05-AdvancedTopics/samples/generation_server.py) expone una `generate`
-herramienta mediante el SDK oficial de MCP. Llama a una implementación configurada de un modelo de Microsoft Foundry
-a través de Responses API, compatible con OpenAI. MCP transporta
-la solicitud y el resultado de la herramienta; no selecciona ni ejecuta el modelo.
+herramienta mediante el SDK oficial de MCP. Llama a una implementación configurada de Microsoft Foundry
+a través de la Responses API compatible con OpenAI. MCP transporta
+la solicitud y el resultado de la herramienta; no elige ni ejecuta el modelo.
 
-| Tarea | Temperatura | Número máximo de tokens de salida |
+| Tarea | Nivel de razonamiento | Tokens de salida máximos |
 | --- | --- | --- |
-| `extract` | 0.0 | 256 |
-| `explain` | 0.3 | 512 |
-| `brainstorm` | 0.8 | 768 |
+| `extract` | `none` | 256 |
+| `explain` | `low` | 512 |
+| `brainstorm` | `medium` | 768 |
 
-Estos son ajustes preestablecidos de la aplicación, no campos de MCP ni parámetros de modelo compatibles universalmente
-parámetros. Selecciona una implementación que admita `temperature` y la
-API. Los parámetros no compatibles deben generar un error visible; no vuelvas a intentarlo silenciosamente con
-otro modelo ni elimines controles. Para los modelos de razonamiento con controles
-diferentes, implementa una política del proveedor probada por separado.
+Son preajustes de la aplicación, no campos de MCP ni parámetros compatibles en todos los
+modelos. Este ejemplo usa el nivel de razonamiento de GPT-5 a través de la Responses API;
+selecciona una implementación que admita ambos. Un nivel mayor puede aumentar la latencia y el
+uso de tokens de `max_output_tokens` razonamiento. El
+límite incluye el razonamiento y la salida visible, por lo que una respuesta puede quedar incompleta si el presupuesto es demasiado bajo.
+Los parámetros no compatibles deben producir un error visible; no vuelvas a intentar silenciosamente con otro
+modelo ni elimines los controles.
 
-La temperatura cero reduce la variación, pero **no garantiza un resultado determinista
-de salida**. Los cambios de versión del proveedor, la infraestructura y las operaciones no deterministas
-pueden cambiar las respuestas. Fija una versión de implementación cuando sea posible,
-registra las entradas de evaluación y los identificadores del proveedor, y compara las métricas
-de calidad en lugar de prometer una reproducción byte por byte.
+El nivel de razonamiento controla cuánto razona el modelo; no es un control de
+aleatoriedad y **no garantiza una salida determinista**. Los cambios de versión del proveedor,
+la infraestructura y las operaciones no deterministas pueden cambiar las respuestas.
+Fija una versión de implementación cuando sea compatible, registra las entradas de evaluación y los identificadores del proveedor
+y compara las métricas de calidad en lugar de prometer una
+reproducción idéntica byte por byte.
 
 ## Ejecutar con tu implementación
 
@@ -49,7 +52,7 @@ Invocar el modelo configurado puede generar cargos; usa una implementación auto
 y un presupuesto.
 
 Desde `05-AdvancedTopics`, instala los requisitos fijados, inicia sesión con
-`az login`y configura el punto de conexión y **el nombre real de tu implementación**:
+`az login`y configura el endpoint y **el nombre real de tu implementación**:
 
 ```powershell
 $env:FOUNDRY_INFERENCE_ENDPOINT = "https://YOUR-RESOURCE.openai.azure.com/openai/v1/"
@@ -57,15 +60,15 @@ $env:FOUNDRY_MODEL_DEPLOYMENT = "YOUR-DEPLOYMENT-NAME"
 python samples\generation_server.py
 ```
 
-El punto de conexión debe usar HTTPS y terminar en `/openai/v1/`. `DefaultAzureCredential`
-obtiene un token para el servicio Foundry; no se incluye ninguna clave de API ni token de acceso de usuario
-en un argumento de herramienta. Concede únicamente el rol necesario para invocar el modelo.
-Ejecuta este proceso de stdio desde un host MCP o configúralo para que el host lo inicie.
-No envíes indicaciones de texto libre que contengan credenciales o datos personales.
+El endpoint debe usar HTTPS y terminar en `/openai/v1/`. `DefaultAzureCredential`
+obtiene un token para el servicio de Foundry; no se incluye ninguna clave de API ni token de acceso de usuario
+en un argumento de herramienta. Concede únicamente el rol necesario para invocar modelos.
+Ejecuta este proceso stdio desde un host MCP o configura el host para que lo inicie.
+No envíes instrucciones de formato libre que contengan credenciales o datos personales.
 
-El servidor valida la longitud de la entrada y la enumeración de tareas, reenvía una implementación explícita
-y un ajuste preestablecido con límites, y rechaza las respuestas incompletas o vacías del proveedor.
-Los errores del proveedor se convierten en errores de la herramienta MCP, en lugar de una respuesta
+El servidor valida la longitud de la entrada y la enumeración de tareas, reenvía una
+implementación explícita y un preajuste con límites, y rechaza las respuestas incompletas o vacías del proveedor.
+Los errores del proveedor se convierten en fallos de herramientas MCP, en lugar de una respuesta
 inventada. Revisa la política de errores y reintentos antes de añadir reintentos automáticos a
 una operación de pago.
 
@@ -75,59 +78,59 @@ una operación de pago.
 python -m pytest tests\test_providers.py -q
 ```
 
-Las pruebas inyectan un proveedor simulado y comprueban los parámetros reales de la solicitud del SDK,
+Las pruebas inyectan un proveedor simulado y verifican los parámetros reales de la solicitud del SDK,
 el manejo de respuestas incompletas y la propagación de errores. No prueban la generación en vivo de
 Foundry, que requiere una implementación configurada y credenciales.
-Las pruebas simuladas no determinan la disponibilidad regional, la compatibilidad del modelo ni
-la autorización en vivo.
+Las pruebas simuladas no demuestran la disponibilidad regional, la compatibilidad del modelo ni la
+autorización en vivo.
 
 ## Control humano
 
-Los ajustes de generación no equivalen al consentimiento, y una llamada al modelo no es gratis. Mantén separados tres
+La configuración de generación no constituye consentimiento, y una llamada al modelo no es gratis. Mantén separados tres
 aspectos:
 
 | Aspecto | Dónde se enseña |
 | --- | --- |
-| **Costo**: limita los tokens, la latencia, la concurrencia y el gasto en el proveedor | [Escalado: límites de costos del proveedor](../mcp-scaling/README.md) y los ajustes preestablecidos anteriores |
-| **Consentimiento**: aprueba antes de que una herramienta envíe mensajes, gaste dinero o modifique datos | [Prácticas de seguridad: evalúa una solicitud de herramienta](../../02-Security/README.md#practice-assess-a-tool-request) |
-| **Información faltante**: el servidor necesita del usuario un valor no confidencial | [solicitudes de varias rondas](../../03-GettingStarted/18-multi-round-trip/README.md) |
+| **Costo**: limitar tokens, latencia, concurrencia y gasto del proveedor | [Escalado: límites de costo del proveedor](../mcp-scaling/README.md) y los preajustes anteriores |
+| **Consentimiento**: aprobar antes de que una herramienta envíe mensajes, gaste dinero o modifique datos | [Prácticas de seguridad: evaluar una solicitud de herramienta](../../02-Security/README.md#practice-assess-a-tool-request) |
+| **Entrada faltante**: el servidor necesita un valor no sensible del usuario | [Solicitudes de varios intercambios 3.18](../../03-GettingStarted/18-multi-round-trip/README.md) |
 
-Usa 3.18 solo para recopilar la información faltante. El servidor devuelve
+Usa 3.18 solo para recopilar la entrada faltante. El servidor devuelve
 `resultType: "input_required"` con una solicitud de elicitación, y el cliente
 vuelve a intentar la llamada original con la respuesta del usuario. Esa respuesta es una entrada, no una
 aprobación para gastar dinero, y no es MCP Sampling: en esta lección se llama directamente al
 proveedor del modelo.
-Usa stderr o OpenTelemetry para los registros operativos; si mantienes el registro
-del protocolo, respeta el nivel por solicitud del llamante
-`io.modelcontextprotocol/logLevel` y no emitas registros de protocolo si no lo ha indicado.
+Usa stderr u OpenTelemetry para los registros operativos; si mantienes el registro
+del protocolo, respeta el nivel de registro del llamador para cada solicitud
+`io.modelcontextprotocol/logLevel` y no emitas registros del protocolo sin él.
 
 ## Ejercicio
 
-Añade un ajuste preestablecido probado para resumir, con un presupuesto de salida menor. Evalúalo
-con las mismas entradas que `explain`y mide la latencia y la calidad de las respuestas, además de
-registrar la versión de implementación. Explica por qué una temperatura más baja no garantiza
-la corrección ni el determinismo.
+Añade un preajuste para resúmenes, con un presupuesto de salida menor, y pruébalo. Evalúalo
+con las mismas entradas que `explain`, mide la latencia y la calidad de las respuestas, y
+registra la versión de implementación. Explica por qué cambiar el nivel de razonamiento no garantiza la
+corrección ni el determinismo.
 
-## Nota sobre versiones heredadas
+## Nota sobre funciones heredadas
 
-MCP Sampling está obsoleto en `2026-07-28`; las nuevas implementaciones deben llamar directamente a las API del
-proveedor. Durante el mantenimiento de compatibilidad, las solicitudes de sampling
+MCP Sampling está obsoleto en `2026-07-28`; las nuevas implementaciones deben llamar
+directamente a las API del proveedor. Durante el mantenimiento de compatibilidad, las solicitudes de sampling
 usan MRTR en lugar de `sampling/createMessage` llamadas no solicitadas. No añadas una capacidad de
 sampling al ejemplo.
 
 ## Comprobación y resumen
 
-¿Configurar la temperatura en cero garantiza siempre la misma respuesta? No.
-La implementación y el proveedor aún pueden producir variaciones. MCP transporta la
-solicitud de la herramienta; el proveedor configurado genera la respuesta y debe aplicar
-sus propios controles de acceso y costos.
+¿Configurar el nivel de razonamiento en `none` garantiza que se obtenga la misma respuesta cada vez?
+No. La implementación y el proveedor aún pueden producir variaciones. MCP transporta la solicitud de la
+herramienta; el proveedor configurado genera la respuesta y debe aplicar sus propios controles de acceso
+y costos.
 
 ## Referencias
 
 - [Funciones obsoletas](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
-- [Punto de conexión de Foundry compatible con OpenAI](https://learn.microsoft.com/azure/ai-foundry/openai/how-to/switching-endpoints)
+- [Endpoint de Foundry compatible con OpenAI](https://learn.microsoft.com/azure/ai-foundry/openai/how-to/switching-endpoints)
 
-## Qué sigue
+## ¿Qué sigue?
 
 **Anterior:** [enrutamiento](../mcp-routing/README.md) ·
 **Siguiente:** [escalado](../mcp-scaling/README.md).

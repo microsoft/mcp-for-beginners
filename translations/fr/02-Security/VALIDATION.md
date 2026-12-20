@@ -93,7 +93,6 @@ pour chaque fixture.
 Cet exemple ne publie aucune ressource, invite, abonnement, poignée d'état d'application ni interaction MRTR.
 Leurs exigences de sécurité sont expliquées dans les leçons et ne sont pas présentées comme une couverture de test implémentée.
 
-
 ## Limites de la documentation et de la couverture
 
 Les six leçons de sécurité en anglais et le README de l'exemple indiquent la révision cible

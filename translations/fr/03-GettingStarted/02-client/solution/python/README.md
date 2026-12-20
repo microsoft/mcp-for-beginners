@@ -46,6 +46,10 @@ Depuis la racine du dépôt, exécutez les
 [tests Python partagés](../../../tests/python/README.md).
 Ils exécutent également le client depuis un répertoire de travail différent.
 
+Pour un exercice facultatif de recherche de code en local, consultez
+[la recherche de code via stdio](./code-lookup/README.md). Il explore la différence
+entre la sélection d’un dossier, les autorisations du processus et l’exposition des données du modèle.
+
 Modèle source : [transports clients officiels du SDK](https://py.sdk.modelcontextprotocol.io/client/transports/).
 
 ## Dépannage

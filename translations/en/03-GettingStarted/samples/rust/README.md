@@ -96,8 +96,8 @@ Tests cover arithmetic, division by zero, and an official SDK client that
 discovers the server, lists tools in deterministic order, and calls every tool.
 Division by zero is a tool error (`isError: true`), not a successful text result.
 
-Prepare the source-built Inspector 2.17.0 CLI using the
-[first server instructions](../../01-first-server/solution/rust/README.md#prepare-mcp-inspector-2170).
+Prepare the source-built Inspector 2.18.0 CLI using the
+[first server instructions](../../01-first-server/solution/rust/README.md#prepare-mcp-inspector-2180).
 To inspect a tool call, run in modern protocol mode:
 
 ```bash
@@ -129,10 +129,3 @@ The local server exposes arithmetic tools and rejects division by zero.
 ## What's next
 
 Continue with [your first client](../../02-client/README.md).
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

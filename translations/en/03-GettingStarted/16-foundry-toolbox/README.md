@@ -228,7 +228,7 @@ prints the result.
 PowerShell:
 
 ```powershell
-npx --yes @modelcontextprotocol/inspector@2.17.0 --cli `
+npx --yes @modelcontextprotocol/inspector@2.18.0 --cli `
   --transport http --server-url "$env:TOOLBOX_ENDPOINT" `
   --header "Authorization: Bearer $env:TOKEN" `
   --method tools/list --format json
@@ -237,7 +237,7 @@ npx --yes @modelcontextprotocol/inspector@2.17.0 --cli `
 bash:
 
 ```bash
-npx --yes @modelcontextprotocol/inspector@2.17.0 --cli \
+npx --yes @modelcontextprotocol/inspector@2.18.0 --cli \
   --transport http --server-url "$TOOLBOX_ENDPOINT" \
   --header "Authorization: Bearer $TOKEN" \
   --method tools/list --format json
@@ -339,10 +339,3 @@ A Foundry toolbox puts many kinds of tools behind one MCP endpoint, signed in
 with Microsoft Entra ID. You listed its tools with Inspector and Python
 without running any of them. Remember to [clean up](#clean-up-when-you-finish),
 then return to [the learning path](../README.md#your-learning-path).
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

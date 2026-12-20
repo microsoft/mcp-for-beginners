@@ -73,10 +73,3 @@ ephemeral ports. `python -m pytest -q` runs the same tests.
 | `TraceTests` | Same trace ID and parent links through the provider, kept `tracestate`, dropped sensitive baggage. |
 | `DroppedResponseTests` | A new request ID with the same operation key makes one booking. |
 | `DemoTests` | `client.py` prints the output documented in the lesson. |
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

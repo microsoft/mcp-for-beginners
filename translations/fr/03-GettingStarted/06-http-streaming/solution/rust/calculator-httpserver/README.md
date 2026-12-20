@@ -27,10 +27,10 @@ cargo build --locked
 cargo run --locked
 ```
 
-Le serveur écoute sur `http://127.0.0.1:8000` et expose MCP via HTTP Streamable
-à l'adresse `/mcp`. Préparez la CLI Inspector 2.17.0 compilée depuis les sources comme indiqué dans les
-[instructions du premier serveur](../../../../01-first-server/solution/rust/README.md#prepare-mcp-inspector-2170),
-puis testez-la en mode de protocole moderne :
+Le serveur écoute sur `http://127.0.0.1:8000` et fournit MCP via Streamable HTTP
+à `/mcp`. Préparez l’interface en ligne de commande Inspector 2.18.0 compilée à partir des sources, comme indiqué dans les
+[premières instructions du serveur](../../../../01-first-server/solution/rust/README.md#prepare-mcp-inspector-2180),
+puis testez-le en mode protocole moderne :
 
 ```bash
 node "$INSPECTOR_CLI" http://127.0.0.1:8000/mcp \

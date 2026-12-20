@@ -7,7 +7,6 @@ Ejecuta los mismos servidores MCP antiguos y nuevos congelados que la
 `ModelContextProtocol` 2.4.1, y demuestra en el tráfico de red qué revisión se ejecutó. Lee
 primero la [descripción general de la lección](../../README.md) y la [ficha de C#](../../cards/csharp.md).
 
-
 La autoprueba responde para C# las mismas preguntas que las pruebas de Python responden
 para Python:
 

@@ -122,9 +122,9 @@ l'expiration et le rejeu sans danger. Un enregistreur HTTP de transfert vérifie
 du client SDK et le renvoi exact de l'état. Les tests fournissent des réponses déterministes uniquement
 au client lancé par le test ; le client normal attend le choix de l'utilisateur.
 
-Inspector 2.17.0 en mode moderne découvre chaque serveur et répertorie `preview_note`.
-La vérification Inspector enregistrée concerne la **découverte d'outils**, pas
-l'achèvement interactif du MRTR ; utilisez le client SDK ou les tests pour l'échange complet de saisie.
+Utilisez Inspector 2.18.0 en mode moderne pour découvrir chaque serveur et répertorier `preview_note`.
+La vérification enregistrée avec Inspector 2.17.0 couvrait **la découverte des outils**, et non la fonctionnalité interactive MRTR
+de complétion ; utilisez le client SDK ou les tests pour l’échange complet des entrées.
 
 Les tests HTTP ne démarrent qu'une fois que le serveur répond à une véritable requête `server/discover`.
 L'assistant partagé `readiness.py` réessaie avec un délai croissant pendant jusqu'à 20

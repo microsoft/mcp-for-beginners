@@ -2,13 +2,13 @@
 
 Esta lección está dirigida a [la especificación MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Use CPython **3.13.17**, **mcp 2.3.0** y, de forma opcional, Inspector **2.17.0**.
-Elija una versión de VS Code/Copilot compatible con el protocolo de destino y MRTR.
-Compruebe la compatibilidad de la versión instalada antes de depender de la integración del host.
-Dedique entre 45 y 90 minutos, sin contar la configuración. Complete
-[las pruebas](../08-Testing/README.md) y ejecute el cliente real contra la
-base de datos del laboratorio 04. Este ejercicio opcional también requiere una
-instalación compatible de VS Code/Copilot.
+Usa CPython **3.13.17**, **mcp 2.3.0**, y el Inspector opcional **2.18.0**.
+Elige una compilación de VS Code/Copilot que admita el protocolo de destino y MRTR.
+Comprueba la compatibilidad de la compilación instalada antes de depender de la integración con el host.
+Reserva entre 45 y 90 minutos, sin incluir la configuración. Completa
+[las pruebas](../08-Testing/README.md) y ejecuta el cliente real contra la
+base de datos del lab 04. Este ejercicio opcional también requiere una instalación compatible de
+VS Code/Copilot.
 
 ## Objetivos de aprendizaje
 
@@ -121,10 +121,10 @@ Comprueba la salida del servidor en busca de una configuración ausente, un rol 
 un fallo del proveedor. Inspecciona los mensajes de descubrimiento/llamada a herramientas sin copiar tokens bearer,
 contraseñas, filas de clientes ni cadenas de conexión privadas en una incidencia.
 
-Inspector 2.17.0 es un host opcional para solucionar problemas, no un sustituto de
-las pruebas negativas ni una garantía de éxito. Usa una versión de confianza fijada y una
-interfaz de usuario limitada a loopback, revisa sus instrucciones de autenticación y no expongas
-públicamente su puerto proxy.
+Inspector 2.18.0 es un host opcional para solucionar problemas, no un sustituto de
+las pruebas negativas ni un éxito supuesto. Utiliza una versión fijada de una fuente de confianza y una
+interfaz de usuario limitada al loopback, revisa sus instrucciones de autenticación y no expongas
+públicamente su puerto de proxy.
 
 ## Configurar varios servidores intencionalmente
 

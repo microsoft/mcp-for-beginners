@@ -114,7 +114,7 @@ Cette étape facultative nécessite Node.js **26.14.0** et un accès réseau pou
 le package Inspector spécifié.
 
 ```powershell
-npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:8081/mcp --transport http --protocol-era modern --connect-timeout 15000 --stored-auth-only --method tools/call --tool-name hello --header "Authorization: Bearer $token"
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8081/mcp --transport http --protocol-era modern --connect-timeout 15000 --stored-auth-only --method tools/call --tool-name hello --header "Authorization: Bearer $token"
 ```
 
 Indiquez explicitement l'ère du protocole et ne placez pas le jeton dans des fichiers ni dans le

@@ -2,13 +2,13 @@
 
 Esta lección se basa en la [especificación MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Usa CPython **3.13.17**, **mcp 2.3.0** y el Inspector opcional **2.17.0**.
+Usa CPython **3.13.17**, **mcp 2.3.0**, y el Inspector opcional **2.18.0**.
 Los [adaptadores de proveedor y repositorio](../../../../11-MCPServerHandsOnLabs/solution/retail.py) y
-el [comando de ingesta](../../../../11-MCPServerHandsOnLabs/solution/ingest.py) son el código ejecutable de esta etapa.
-Dedica entre 45 y 90 minutos, sin contar la configuración y el aprovisionamiento de la nube. Completa
-el [desarrollo de herramientas](../06-Tools/README.md). La ingesta y la búsqueda en vivo requieren
+[comando de ingesta](../../../../11-MCPServerHandsOnLabs/solution/ingest.py) son el código fuente ejecutable para esta etapa.
+Dedica entre 45 y 90 minutos, sin contar la configuración ni el aprovisionamiento en la nube. Completa
+[el desarrollo de herramientas](../06-Tools/README.md). La ingesta y la búsqueda en vivo requieren
 la base de datos del laboratorio 04 y la configuración opcional del proveedor del laboratorio 03;
-las pruebas de los adaptadores no requieren ninguno de esos servicios.
+las pruebas del adaptador no requieren ninguno de los dos servicios.
 
 ## Objetivos de aprendizaje
 

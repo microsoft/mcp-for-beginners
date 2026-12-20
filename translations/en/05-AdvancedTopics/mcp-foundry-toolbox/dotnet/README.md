@@ -101,10 +101,3 @@ stored state to match your answer to its request. See
 1. Stop the agent with Ctrl+C and delete `.env`.
 2. Delete the toolbox and any other resources you created. Follow
    [Clean up when you finish](../README.md#clean-up-when-you-finish).
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

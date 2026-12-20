@@ -38,12 +38,12 @@ npm test
 Le test compile l'exemple, vérifie les rappels arithmétiques et les schémas JSON,
 et appelle les deux outils via le client officiel du SDK, épinglé à `2026-07-28`.
 
-Avec Inspector 2.17.0 :
+Avec Inspector 2.18.0 :
 
 ```sh
-npx @modelcontextprotocol/inspector@2.17.0 --cli node build/app.js \
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
   --protocol-era modern --method tools/list
-npx @modelcontextprotocol/inspector@2.17.0 --cli node build/app.js \
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
   --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 

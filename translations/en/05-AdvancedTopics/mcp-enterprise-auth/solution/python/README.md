@@ -102,10 +102,3 @@ Without `fallback=`, the agent raises `ExtensionUnavailable` before it sends
 any token request. Read `build_world` in `world.py` for the other settings, such
 as `metadata_location`, `issue_refresh_tokens`, `include_iss`, and
 `support_client_credentials`.
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,24 +1,24 @@
-# Client d’élicitation en mode URL en Java
+# Client Java d’élicitation en mode URL
 
-> Cette leçon cible la [spécification MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+> Cette leçon reprend [spécification MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Il s’agit d’un portage Java de `url_client.py`, le client de la leçon
-[atelier en mode URL](../../README.md#run-the-url-mode-lab). Il utilise uniquement l’
-API moderne (`io.modelcontextprotocol.modern`) de la version officielle du
-[SDK Java MCP 2.2.0](https://github.com/modelcontextprotocol/java-sdk/releases/tag/v2.2.0)
+Il s’agit d’un portage Java de `url_client.py`, le client de la leçon du
+[atelier sur le mode URL](../../README.md#run-the-url-mode-lab). Il utilise uniquement l’API moderne
+API (`io.modelcontextprotocol.modern`) du SDK officiel
+[MCP Java SDK 2.2.0](https://github.com/modelcontextprotocol/java-sdk/releases/tag/v2.2.0)
 et communique avec le serveur Python `url_server.py`. Il n’y a pas de serveur Java pour cet atelier.
 
 Le client affiche le nom du serveur, l’URL complète et l’hôte de destination, puis
-demande confirmation avant d’ouvrir quoi que ce soit. Il n’envoie jamais de requête à l’URL elle-même, et
-il ne connaît le résultat qu’en réessayant l’appel d’origine `tools/call`.
+demande confirmation avant d’ouvrir quoi que ce soit. Il n’envoie jamais de requête à l’URL elle-même et
+ne découvre le résultat qu’en réessayant l’appel d’origine `tools/call`.
 
 ## Prérequis
 
-- JDK Temurin 25 (vérifié avec la version 25.0.5.1+2) et Maven 3.9.x.
-- L’ [solution Python](../python/README.md) environnement, qui exécute
+- Temurin JDK 25 (testé avec la version 25.0.5.1+2) et Maven 3.9.x.
+- L’environnement de la [solution Python](../python/README.md) qui exécute
   `url_server.py` et la vérification de parité.
 
-## Compiler et tester
+## Compilation et tests
 
 Dans `solution/java`:
 
@@ -29,10 +29,10 @@ mvn -B -ntp verify
 Attendez-vous à `Tests run: 4, Failures: 0, Errors: 0, Skipped: 0` et
 `BUILD SUCCESS`. La compilation écrit `target/url-client.jar`.
 
-## Exécuter
+## Exécution
 
-Via STDIO, le client démarre `../python/url_server.py` avec `python` depuis
-votre `PATH`. Activez l’environnement Python, puis, dans `solution/java`:
+Avec STDIO, le client démarre `../python/url_server.py` avec `python` à partir de
+votre `PATH`. Activez l’environnement Python, puis dans `solution/java`:
 
 ```powershell
 java -jar target/url-client.jar
@@ -41,8 +41,8 @@ java -jar target/url-client.jar
 Ajoutez `--python <path>` pour utiliser un autre interpréteur, `--no-browser` pour afficher l’
 URL au lieu d’ouvrir un navigateur, ou `--city` pour changer de ville.
 
-Saisissez `open`. Votre navigateur par défaut ouvre la page. Connectez-vous en tant que `local-process`,
-saisissez une clé fictive telle que `demo-key-12345`, puis sélectionnez **Connecter**. Revenez au
+Saisissez `open`. Votre navigateur par défaut ouvre la page. Connectez-vous sous le nom de `local-process`,
+saisissez une clé fictive telle que `demo-key-12345`, puis sélectionnez **Connect**. Revenez au
 terminal et appuyez sur Entrée.
 
 Pour HTTP, démarrez le serveur dans `solution/python` avec son environnement activé :
@@ -51,15 +51,15 @@ Pour HTTP, démarrez le serveur dans `solution/python` avec son environnement ac
 python -W error url_server.py --http
 ```
 
-Puis, dans un autre terminal, dans `solution/java`:
+Puis, dans un autre terminal dans `solution/java`:
 
 ```powershell
 java -jar target/url-client.jar --url http://127.0.0.1:8118/mcp
 ```
 
-Le client envoie `Bearer local-alice`, alors connectez-vous à la page en tant que `local-alice`.
-Cette exécution a utilisé `--no-browser`, et vous avez appuyé une fois sur Entrée avant que l’étape du navigateur
-soit terminée. Le port et l’ID de lien diffèrent à chaque exécution :
+Le client envoie `Bearer local-alice`, connectez-vous donc à la page sous le nom de `local-alice`.
+Cette exécution utilisait `--no-browser`, et la touche Entrée a été pressée une fois avant que l’étape du navigateur
+soit terminée. Le port et l’ID du lien diffèrent à chaque exécution :
 
 <!-- markdownlint-disable MD013 -->
 ```text
@@ -79,8 +79,8 @@ complete: Demo forecast for Seattle: mild and dry (made-up data). Your key staye
 ```
 <!-- markdownlint-enable MD013 -->
 
-Redémarrez le serveur, relancez le client et saisissez `decline` pour voir un
-échec clair :
+Redémarrez le serveur, exécutez de nouveau le client et saisissez `decline` pour constater un résultat clairement
+non réussi :
 
 ```text
 open / decline / cancel: decline
@@ -95,77 +95,77 @@ Avec l’environnement Python activé, dans `solution/java`, après la compilati
 python -W error parity_check.py
 ```
 
-Attendez-vous à `Ran 6 tests` et `OK`. Chaque scénario démarre une nouvelle session `url_server.py`,
-car le serveur mémorise une clé connectée. Le script saisit les
-réponses et joue le rôle du navigateur : il charge la page, puis envoie le formulaire avec
-le propre `Origin`de la page. Aucun vrai navigateur ne s’ouvre. Les tests démontrent :
+Attendez-vous à `Ran 6 tests` et `OK`. Chaque scénario démarre un nouveau `url_server.py`,
+car le serveur se souvient de la clé associée à une connexion. Le script saisit les
+réponses de l’utilisateur et joue le rôle du navigateur : il charge la page, puis envoie le formulaire avec
+le propre `Origin`. Aucun véritable navigateur ne s’ouvre. Les tests démontrent que :
 
-- `test_http_open_connect_and_retry`: une fois les ports et les ID de lien masqués, les
-  transcriptions Java et Python sont identiques. Les deux montrent le consentement, une tentative anticipée, l’étape du navigateur, puis
-  un nouvel essai `complete:`.
-- `test_http_decline`: des transcriptions identiques qui se terminent par `error: decline:`.
-- `test_http_unrecognized_answer_cancels`: des transcriptions identiques ; une
+- `test_http_open_connect_and_retry`: une fois les ports et les ID de lien masqués, les transcriptions
+  Java et Python sont identiques. Les deux affichent le consentement, une
+  nouvelle tentative anticipée, l’étape du navigateur, puis `complete:`.
+- `test_http_decline`: transcriptions identiques se terminant par `error: decline:`.
+- `test_http_unrecognized_answer_cancels`: transcriptions identiques ; une
   réponse non reconnue annule l’opération et n’ouvre jamais le navigateur.
-- `test_stdio_open_connect_and_retry`: des transcriptions identiques via STDIO, avec
+- `test_stdio_open_connect_and_retry`: transcriptions identiques sur STDIO, avec
   la `local-process` connexion.
-- `test_unknown_result_type_is_invalid_not_complete`: un proxy modifie la valeur
-  finale `resultType` en `mystery`, et le client Java échoue au lieu d’
+- `test_unknown_result_type_is_invalid_not_complete`: un proxy modifie le
+  dernier `resultType` en `mystery`, et le client Java échoue au lieu d’
   afficher un résultat.
-- `test_known_gap_absent_result_type_is_accepted_as_complete`: un proxy supprime la valeur
-  finale `resultType`, et le client Java accepte le résultat comme complet.
-  Consultez [Ce que le SDK Java fait et ne fait pas ici](#what-the-java-sdk-does-and-doesnt-do-here).
+- `test_known_gap_absent_result_type_is_accepted_as_complete`: un proxy supprime le
+  dernier `resultType`, et le client Java accepte le résultat comme complet.
+  Voir [Ce que le SDK Java fait et ne fait pas ici](#what-the-java-sdk-does-and-doesnt-do-here).
 
 Les tests JUnit dans `UrlClientTest` couvrent l’inspection des URL, l’échappement des caractères de contrôle
-et des caractères ressemblants, le consentement et le fait de ne pas ouvrir un lien deux fois.
+et des caractères ressemblants, le consentement et la prévention de l’ouverture répétée d’un lien.
 
-## Étapes de l’exercice et éléments probants
+## Étapes de l’exercice et éléments de preuve
 
 Voici les six étapes de l’exercice de parité Java de la leçon.
 
 1. **Annoncer `elicitation.url` à chaque requête.** Le client enregistre uniquement
-   un gestionnaire d’URL avec `ToolSpec.urlElicitation`, et le SDK construit les capacités client de chaque
+   un gestionnaire d’URL avec `ToolSpec.urlElicitation`, et le SDK construit les capacités du client pour chaque
    requête à partir des gestionnaires enregistrés. `url_server.py`
    refuse une requête sans `elicitation.url` avec `-32021` avant de créer
-   un lien, ce qui le démontre à la fois pour le premier appel et la tentative anticipée.
-2. **Afficher le serveur, l’URL complète et l’hôte, puis demander.** Voir
+   un lien, de sorte que le premier appel et la nouvelle tentative anticipée le démontrent tous deux.
+2. **Afficher le serveur, l’URL complète et l’hôte, puis demander confirmation.** Voir
    `UrlModeUser.consent`; les transcriptions correspondent à celles du client Python.
-3. **N’ouvrir qu’après `open`.** Seul `open` appelle `java.awt.Desktop.browse` (ou
-   affiche l’URL avec `--no-browser`). Le client n’a aucun chemin de code qui envoie
+3. **Ouvrir uniquement après `open`.** Seul `open` appelle `java.awt.Desktop.browse` (ou
+   affiche l’URL avec `--no-browser`). Le client ne contient aucun chemin de code qui envoie
    une requête à l’URL. `onlyOpenStartsTheBrowser` vérifie la règle de consentement.
 4. **Réessayer l’appel d’origine.** Chaque `callOnce()` envoie une nouvelle requête JSON-RPC
    avec un nouvel ID. La nouvelle tentative conserve les mêmes arguments, le `requestState`,
-   même `inputResponses.connect`, ainsi que le serveur accepte l’état scellé, qu’il
-   lie à l’appelant et aux arguments, puis termine l’opération.
-5. **Rejeter un `resultType`.** Le SDK le fait, comme
-   `test_unknown_result_type_is_invalid_not_complete` le montre. Une valeur absente
-   `resultType` est une lacune connue, décrite plus loin.
+   exact et `inputResponses.connect`. Le serveur accepte l’état scellé, qu’il
+   associe à l’appelant et aux arguments, puis termine l’opération.
+5. **Rejeter un `resultType`.** inconnu Le SDK le fait, comme le montre
+   `test_unknown_result_type_is_invalid_not_complete` . Un
+   `resultType` absent est une lacune connue, décrite ensuite.
 6. **Afficher les mêmes lignes que le client Python.** Les quatre tests de transcription
    comparent la sortie complète, y compris les lignes `complete:` et `error: decline:` .
 
 ## Ce que le SDK Java fait et ne fait pas ici
 
-- **Oui:** `ToolSpec.callOnce()` renvoie soit un `CallToolResult` soit une
-  `InputRequiredResult`, donc le client exécute lui-même les tours et affiche chaque
+- **Le fait:** `ToolSpec.callOnce()` renvoie soit un `CallToolResult` soit un
+  `InputRequiredResult`, si bien que le client exécute lui-même les tours et affiche chaque
   `input_required` ligne, comme le client Python. `call()` exécuterait les tours
-  à votre place via le gestionnaire enregistré ; voir
+  pour vous par l’intermédiaire du gestionnaire enregistré ; voir
   [Exécuter les tours soi-même](https://github.com/modelcontextprotocol/java-sdk/blob/v2.2.0/docs/client-modern.md#running-the-rounds-yourself).
-- **Oui:** Chaque requête ne déclare que les modes d’élicitation pour lesquels il existe un
-  gestionnaire. Ce client ne déclare que le mode URL. Le client Python déclare les modes formulaire
+- **Le fait:** Chaque requête déclare uniquement les modes d’élicitation pour lesquels elle dispose d’un
+  gestionnaire. Ce client déclare uniquement le mode URL. Le client Python déclare les modes form
   et URL ensemble, car son SDK annonce les deux pour un seul rappel.
-- **Non:** Rejeter une valeur `resultType`absente. Depuis 2026-07-28, un résultat
-  inclut `resultType`, et un client considère une valeur absente comme `complete` valide uniquement
-  pour les serveurs sur des révisions antérieures. Le SDK Java 2.2.0 décode une valeur absente comme
-  `complete` pour tous les serveurs, et les enregistrements décodés n’indiquent pas si elle
+- **Ne fait pas:** Rejeter un `resultType`absent. Depuis le 2026-07-28, un résultat
+  comprend `resultType`, et un client considère une valeur absente comme `complete` uniquement
+  pour les serveurs utilisant des versions antérieures. Java SDK 2.2.0 décode une valeur absente comme
+  `complete` pour tous les serveurs, et les enregistrements décodés n’indiquent pas si cette valeur
   était absente ; ce client ne peut donc pas effectuer cette vérification. `url_client.py` la rejette.
-- **Différent par conception:** La fin de l’entrée au terminal compte comme `cancel`.
+- **Différent par conception:** Une fin de saisie dans le terminal compte comme `cancel`.
   Le client Python s’arrête avec une `EOFError`.
-- **Différent par conception:** Le client analyse les URL avec `java.net.URI`, ce qui
-  est plus strict que l’analyseur de Python `urlsplit`. Il annule une URL qui `URI` ne peut pas être analysée.
-  Il lit l’hôte depuis l’autorité brute, ainsi les hôtes non ASCII reçoivent quand même l’avertissement
-  Punycode.
-- **NON VÉRIFIÉ:** Ouverture d’un vrai navigateur avec `Desktop.browse`. Les vérifications automatisées
+- **Différent par conception:** Le client analyse les URL avec `java.net.URI`, qui
+  est plus strict que le `urlsplit`de Python. Il annule une URL qui `URI` ne peut pas être analysée.
+  Il lit l’hôte dans l’autorité brute ; les hôtes non ASCII déclenchent donc toujours l’
+  avertissement Punycode.
+- **NON VÉRIFIÉ:** Ouvrir un véritable navigateur avec `Desktop.browse`. Les vérifications automatisées
   utilisent `--no-browser`, donc aucun navigateur ne démarre.
-- **Non couvert:** Un serveur Java en mode URL, le mode formulaire, Tasks et d’autres
+- **Non couvert:** Un serveur Java en mode URL, le mode form, les tâches et d’autres
   extensions.
 
 ---

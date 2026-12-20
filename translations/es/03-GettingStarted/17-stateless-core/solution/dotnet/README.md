@@ -48,8 +48,8 @@ la continuación usen réplicas diferentes. Detén el servidor con Ctrl+C.
 
 ```powershell
 python -W error ..\..\test_protocol.py -- dotnet bin\Debug\net10.0\Stateless.dll
-npx --yes @modelcontextprotocol/inspector@2.17.0 --cli --protocol-era modern --transport stdio --method tools/list dotnet bin\Debug\net10.0\Stateless.dll
-npx --yes @modelcontextprotocol/inspector@2.17.0 --cli --protocol-era modern --transport stdio --method tools/call --tool-name create_basket dotnet bin\Debug\net10.0\Stateless.dll
+npx --yes @modelcontextprotocol/inspector@2.18.0 --cli --protocol-era modern --transport stdio --method tools/list dotnet bin\Debug\net10.0\Stateless.dll
+npx --yes @modelcontextprotocol/inspector@2.18.0 --cli --protocol-era modern --transport stdio --method tools/call --tool-name create_basket dotnet bin\Debug\net10.0\Stateless.dll
 ```
 
 Se esperan cinco pruebas aprobadas y dos herramientas enumeradas. Las pruebas inician y detienen sus

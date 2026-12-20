@@ -44,30 +44,36 @@ Le client utilise `server/discover`, puis envoie la version et les capacités da
 `_meta` de requête. Aucune négociation d'initialisation n'est nécessaire. Les tests vérifient aussi
 `resultType`, les indications de mise en cache des listes et le rejet d'une version de protocole non prise en charge.
 
-### Préparer MCP Inspector 2.17.0
+### Préparer MCP Inspector 2.18.0
 
-Les commandes ci-dessous utilisent l'interface en ligne de commande compilée à partir du
-[code source officiel d'Inspector 2.17.0](https://github.com/modelcontextprotocol/inspector/tree/2.17.0).
-Si le paquet npm correspondant n'est pas disponible dans votre registre, compilez-le depuis les sources.
-Dans un répertoire distinct pour les outils, exécutez :
+Les commandes ci-dessous utilisent l’interface CLI compilée à partir du
+[code source officiel d’Inspector 2.18.0](https://github.com/modelcontextprotocol/inspector/tree/2.18.0).
+Si le package npm correspondant n’est pas disponible dans votre registre, compilez à partir des sources.
+Dans un répertoire tools séparé, exécutez :
 
 ```bash
-git clone --branch 2.17.0 --depth 1 https://github.com/modelcontextprotocol/inspector.git
+set -e
+git clone --branch 2.18.0 --depth 1 https://github.com/modelcontextprotocol/inspector.git
 cd inspector
+test "$(git rev-parse HEAD)" = "20660ba5501e9a2637f46301782fdb4c595cad7e"
+cross_spawn="https://codeload.github.com/moxystudio/node-cross-spawn/tar.gz/f408280b07671b1c24d22c7282259016da80403a"
+npm pkg set "overrides.cross-spawn=$cross_spawn" \
+  overrides.shell-quote=1.8.4 overrides.minimatch=11.0.10
+npm install --package-lock-only --ignore-scripts
 npm ci --ignore-scripts
-npm --prefix clients/cli ci
+npm audit --audit-level=low
+npm --prefix clients/cli ci --ignore-scripts
 npm --prefix clients/cli run build
 export INSPECTOR_CLI="$PWD/clients/cli/build/index.js"
 ```
 
-Dans PowerShell, définissez le chemin avec
-`$env:INSPECTOR_CLI = (Resolve-Path .\clients\cli\build\index.js).Path` à la place
-de `export`, utilisez `$env:INSPECTOR_CLI` à la place de `"$INSPECTOR_CLI"` ci-dessous,
-et remplacez chaque `\` final par une apostrophe inversée.
-Revenez au répertoire de l'exemple Rust avant d'exécuter les commandes Inspector.
-Inspector filtre l'environnement du serveur. Pour une installation Rust propre à la session,
-transmettez explicitement `RUSTUP_HOME`, `CARGO_HOME`, `RUSTUP_TOOLCHAIN` et
-`CARGO_TARGET_DIR` avec des options `-e KEY=VALUE` répétées avant `--`.
+Dans PowerShell, utilisez le [guide de compilation depuis les sources](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli),
+puis définissez `$env:INSPECTOR_CLI = $inspector`. Utilisez `$env:INSPECTOR_CLI` à la place
+de `"$INSPECTOR_CLI"` ci-dessous, et remplacez chaque `\` par un accent grave.
+Revenez au répertoire de l’exemple Rust avant d’exécuter les commandes Inspector.
+Inspector filtre l’environnement du serveur. Pour une installation Rust locale à la session,
+transmettez `RUSTUP_HOME`, `CARGO_HOME`, `RUSTUP_TOOLCHAIN`, et
+`CARGO_TARGET_DIR` explicitement à l’aide de plusieurs `-e KEY=VALUE` options avant `--`.
 
 Inspector démarre sa propre copie du serveur ; vous n'avez donc pas besoin de laisser tourner
 celle de l'étape 2.

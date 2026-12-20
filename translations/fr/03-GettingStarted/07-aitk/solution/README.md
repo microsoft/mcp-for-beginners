@@ -1,4 +1,3 @@
-
 # 📘 Solution de l’exercice : étendre votre serveur MCP de calculatrice avec un outil de racine carrée
 
 Cette leçon porte sur la [spécification MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).

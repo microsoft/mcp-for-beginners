@@ -2,13 +2,13 @@
 
 Esta lección está dirigida a la [especificación MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Usa CPython **3.13.17**, **mcp 2.3.0** y, opcionalmente, Inspector **2.17.0**.
+Usa CPython **3.13.17**, **mcp 2.3.0**, y el Inspector opcional **2.18.0**.
 El [directorio de pruebas](../../../../11-MCPServerHandsOnLabs/solution/tests) es código fuente ejecutable, no pseudocódigo.
-Dedica entre 45 y 90 minutos, sin contar la configuración. Completa
-[desarrollo de herramientas](../06-Tools/README.md) y la
+Dedica entre 45 y 90 minutos, sin incluir la configuración. Completa
+[el desarrollo de herramientas](../06-Tools/README.md) y la
 [configuración sin conexión](../solution/README.md#run-without-external-services).
-Las comprobaciones de la base de datos activa y del proveedor requieren los servicios opcionales de los laboratorios 04
-y 07; aun así, puedes completar el recorrido sin conexión sin ellos.
+Las comprobaciones de la base de datos en vivo y del proveedor requieren los servicios opcionales de los laboratorios 04
+y 07; aun así, puedes completar la ruta sin conexión sin ellos.
 
 ## Objetivos de aprendizaje
 

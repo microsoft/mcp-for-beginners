@@ -114,7 +114,7 @@ test/
   - OAuth Protected Resource Metadata and Resource Indicators.
   - JWT access tokens and a JWKS endpoint.
   - CIMD, plus DCR if you want to compare the legacy fallback.
-- MCP Inspector **2.17.0** or another explicitly modern MCP `2026-07-28` client.
+- MCP Inspector **2.18.0** or another explicitly modern MCP `2026-07-28` client.
 - A public HTTPS URL for the CIMD document. A development tunnel is suitable
   for the lab; use a stable domain in production.
 
@@ -162,7 +162,7 @@ manual verification.
 ### Inspector integration
 
 Set `INSPECTOR_CLI` to the absolute path of an installed or source-built Inspector
-2.17.0 CLI entry point, then run:
+2.18.0 CLI entry point, then run:
 
 ```powershell
 $env:INSPECTOR_CLI = "C:\path\to\inspector\clients\cli\build\index.js"
@@ -280,13 +280,13 @@ its redirect URI before issuing a token.
 Start MCP Inspector:
 
 ```bash
-npx @modelcontextprotocol/inspector@2.17.0
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
 Use Streamable HTTP and connect to `http://127.0.0.1:3001/mcp`.
-Use Inspector 2.17.0 in **modern** protocol mode; don't select automatic
-legacy fallback. If the registry hasn't published 2.17.0, use the
-[official release source](https://github.com/modelcontextprotocol/inspector/releases/tag/2.17.0)
+Use Inspector 2.18.0 in **modern** protocol mode; don't select automatic
+legacy fallback. If the registry hasn't published 2.18.0, use the
+[official release source](https://github.com/modelcontextprotocol/inspector/releases/tag/2.18.0)
 instead of substituting an older Inspector.
 
 ### CIMD (Preferred)
@@ -415,10 +415,3 @@ replaces token validation or authorization by the resource server.
 **Previous:** [Security lesson](../../README.md) and
 [OAuth lesson](../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 **Next:** [Microsoft Entra security](../../../05-AdvancedTopics/mcp-security-entra/README.md).
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

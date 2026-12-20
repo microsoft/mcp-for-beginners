@@ -2,11 +2,11 @@
 
 Esta lección se basa en [la especificación MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Usa **CPython 3.13.17**, **mcp 2.3.0** y, de forma opcional, **Inspector 2.17.0**.
-Esta es la aplicación ejecutable compartida para
+Usa **CPython 3.13.17**, **mcp 2.3.0**, y el **Inspector 2.18.0 opcional**.
+Esta es la aplicación compartida que se puede ejecutar para
 [los 13 laboratorios del módulo 11](../README.md). Comienza con la
-[introducción](../00-Introduction/README.md) y luego usa esta guía para la configuración.
-Cada laboratorio dura entre 45 y 90 minutos, sin contar la configuración, las descargas ni el aprovisionamiento.
+[introducción](../00-Introduction/README.md), y luego usa esta guía para la configuración.
+Los laboratorios duran entre 45 y 90 minutos cada uno, sin incluir la configuración, las descargas ni el aprovisionamiento.
 
 ## Lo que crearás
 

@@ -2,10 +2,10 @@
 
 Esta lección está dirigida a [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Usa CPython **3.13.17**, **mcp 2.3.0** y el Inspector opcional **2.17.0**.
-Comienza con la telemetría que ya generan
+Usa CPython **3.13.17**, **mcp 2.3.0**, y el Inspector opcional **2.18.0**.
+Empieza con la telemetría que ya emite
 [server.py](../../../../11-MCPServerHandsOnLabs/solution/server.py) y [retail.py](../../../../11-MCPServerHandsOnLabs/solution/retail.py).
-Dedica entre 45 y 90 minutos, sin contar la configuración y el aprovisionamiento. Completa
+Reserva de 45–90 minutos, sin incluir la configuración y el aprovisionamiento. Completa
 [las pruebas](../08-Testing/README.md); el ejercicio opcional en la nube también requiere
 un recurso de Azure Monitor aprobado y un exportador configurado por separado.
 

@@ -6,7 +6,6 @@ Aprende sobre descubrimiento, metadatos por solicitud, identificadores explícit
 autorización entre réplicas con el SDK oficial de MCP para Java. Lee la
 [lección y la advertencia sobre identidad solo local](../../README.md) antes de ejecutar el modo HTTP.
 
-
 Este port usa solo la API moderna del SDK, `io.modelcontextprotocol.modern`. No
 usa los paquetes heredados `io.modelcontextprotocol.server` y
 `io.modelcontextprotocol.client` ni Spring. Se comporta como las soluciones de Python,
@@ -93,7 +92,7 @@ Espera `Created on A; continued on B` (o `B` y luego `A`) y
 mvn -B -ntp clean verify
 python -W error ..\..\test_protocol.py -- java -jar target\server.jar
 python -W error ..\..\test_transcript.py -- java -jar target\server.jar
-$inspector = "@modelcontextprotocol/inspector@2.17.0"
+$inspector = "@modelcontextprotocol/inspector@2.18.0"
 npx --yes $inspector --cli --protocol-era modern --transport stdio `
   --method tools/list java -jar target\server.jar
 npx --yes $inspector --cli --protocol-era modern --transport stdio `

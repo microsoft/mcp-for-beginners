@@ -27,7 +27,7 @@ From `my-app`, configure a modern MCP Apps-capable host to start the server
 with `node --import tsx main.ts`, or use Inspector to start and call it:
 
 ```sh
-npx @modelcontextprotocol/inspector@2.17.0 --cli node --import tsx main.ts \
+npx @modelcontextprotocol/inspector@2.18.0 --cli node --import tsx main.ts \
   --protocol-era modern --method tools/call --tool-name play-rps \
   --tool-arg choice=rock
 ```
@@ -58,13 +58,6 @@ example and its host for browser testing.
 
 The host renders an app resource linked to the `play-rps` tool.
 
-## What’s next
+## What's next
 
 Compare your changes with the [complete HTTP example](../../code/typescript/README.md).
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

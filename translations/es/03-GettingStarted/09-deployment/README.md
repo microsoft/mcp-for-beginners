@@ -53,10 +53,10 @@ El puerto del host sigue siendo solo accesible desde la interfaz de loopback. No
 `0.0.0.0` ni lo publiques en internet: esta calculadora local no es un
 servicio remoto autenticado.
 
-Inspector de Connect 2.17.0:
+Conectar Inspector 2.18.0:
 
 ```sh
-npx @modelcontextprotocol/inspector@2.17.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --method tools/list
 ```
 
 El HTTP Streamable moderno utiliza solicitudes POST autocontenidas, no `/sse`,

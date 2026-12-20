@@ -2,6 +2,30 @@
 
 This document serves as a record of all significant changes made to the Model Context Protocol (MCP) for Beginners curriculum. Changes are documented in reverse chronological order (newest changes first).
 
+## December 10, 2026
+
+### Refresh tooling, model examples, and dependencies
+
+- Added an optional [local code-lookup exercise](./03-GettingStarted/02-client/solution/python/code-lookup/README.md)
+  using a disposable repository and a Python stdio client and server. It
+  explains process permissions, local caches, and model data exposure.
+- Updated current Inspector guidance and runnable commands to patched
+  [Inspector 2.18.0](./03-GettingStarted/13-mcp-inspector/README.md).
+  The earlier 2.17.0 release is affected by an
+  [upstream advisory](https://github.com/modelcontextprotocol/inspector/security/advisories/GHSA-2mr9-588x-f57x).
+  Historical validation records retain the versions they tested.
+- Replaced the deprecated-model examples in the Foundry Toolbox configuration
+  and [direct generation lesson](./05-AdvancedTopics/mcp-sampling/README.md)
+  with `gpt-5.6-sol`. The generation sample uses Responses API reasoning
+  effort instead of temperature and explains output-token limits.
+- Updated OpenAI, httpx2, and Azure Identity dependencies in affected samples.
+  Module 10 now checks lockfile consistency and validates frozen `uv` and
+  hash-checked `pip` installations in CI.
+- Pinned Module 11's `httpx2` to `2.17.1`, compatible with its documented
+  Python 3.13 runtime, and added `aiohttp`, required by async Azure Identity.
+- Repaired the [C# client lesson's](./03-GettingStarted/02-client/README.md)
+  links to the official prompt and resource examples.
+
 ## December 5, 2026
 
 ### Address public-readiness findings
@@ -1177,10 +1201,3 @@ These additions provide practical, hands-on guidance for building more robust, s
 - Outlined 10-section structure of the curriculum
 - Developed conceptual framework for examples and case studies
 - Created initial prototype examples for key concepts
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

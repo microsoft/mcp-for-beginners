@@ -52,7 +52,7 @@ La interacción es la misma. Detén el servidor con Ctrl+C.
 
 ```powershell
 npm test
-npx --yes @modelcontextprotocol/inspector@2.17.0 --cli --protocol-era modern --transport stdio --method tools/list node build\server.js
+npx --yes @modelcontextprotocol/inspector@2.18.0 --cli --protocol-era modern --transport stdio --method tools/list node build\server.js
 ```
 
 Se esperan cinco pruebas aprobadas y la herramienta `preview_note`. Las pruebas inician y detienen

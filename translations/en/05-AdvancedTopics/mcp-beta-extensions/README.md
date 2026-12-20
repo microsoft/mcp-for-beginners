@@ -137,10 +137,3 @@ checks were run when the lab was written: removing the delivery-time authorizati
 - [Listen for changes; recover without replay](../../03-GettingStarted/19-subscriptions/README.md):
   the core alternative for catalog changes.
 - [What changed in 2026-07-28](../../01-CoreConcepts/mcp-2026-07-28.md): the extension lifecycle.
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -121,7 +121,6 @@ Les fonctionnalités ont différents champs obligatoires. L’[exercice sur les 
 définit un outil `add` et son schéma d’entrée. Le gestionnaire Python valide ses
 arguments avec Pydantic ; le gestionnaire d’appel signale les erreurs de validation au client.
 
-
 **TypeScript**
 
 ```typescript

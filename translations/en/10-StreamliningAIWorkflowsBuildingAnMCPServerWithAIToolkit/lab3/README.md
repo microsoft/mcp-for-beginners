@@ -17,7 +17,7 @@ and cloud provisioning.
 ## Prerequisites
 
 Complete [Lab 2](../lab2/README.md). Use CPython **3.13.17**, optional
-debugpy **1.8.22**, and optional Inspector **2.17.0** with Node.js **26.14.0 LTS**.
+debugpy **1.8.22**, and optional Inspector **2.18.0** with Node.js **26.14.0 LTS**.
 All install/run commands are in the [weather sample README](code/weather_mcp/README.md).
 
 ## Examine the server
@@ -98,10 +98,3 @@ and check the URL and transport in the
 You explored all three capability types and their limits. Return to
 [the previous lesson: Lab 2](../lab2/README.md), or continue to
 [Lab 4: Automate a development workflow](../lab4/README.md).
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

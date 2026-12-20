@@ -62,18 +62,18 @@ servidor puede pedirle más datos a su cliente.
 
 [mrtr]: ../../../05-AdvancedTopics/mcp-protocol-features/README.md
 
-| Raíz de muestra | Cobertura |
+| Raíz de ejemplo | Cobertura |
 | --- | --- |
 | `01-first-server/solution/python` | Descubrimiento, ambas herramientas y una plantilla |
-| `02-client/solution/python` | Cliente iniciado desde fuera de su propio directorio |
-| `03-llm-client/solution/python` | Resultado de herramienta devuelto a un modelo simulado |
+| `02-client/solution/python` | Cliente iniciado fuera de su propio directorio; búsqueda opcional de código mediante stdio |
+| `03-llm-client/solution/python` | Resultado de la herramienta devuelto a un modelo simulado |
 | `05-stdio-server/solution/python` | Cuatro herramientas y argumentos no válidos |
 | `06-http-streaming/solution/python` | Progreso, enrutamiento y encabezados HTTP |
 | `10-advanced/code/python` | Definiciones de herramientas, validación y cliente |
 | `11-simple-auth/code/basic/python` | Verificación de tokens y `mcp:read` |
 | `11-simple-auth/code/jwt-lab/python` | Firma de tokens; sin servidor MCP |
 | `11-simple-auth/solution/python` | Verificación de tokens y `Admin.Write` |
-| `16-foundry-toolbox/python` | Encabezado Bearer, listado de herramientas y metadatos de aprobación contra un sustituto local; sin Azure |
+| `16-foundry-toolbox/python` | Encabezado Bearer, listado de herramientas y metadatos de aprobación frente a un sustituto local; sin Azure |
 | `samples/python` | Herramientas de calculadora, división por cero y cliente |
 
 Algunos ejemplos comparten funciones auxiliares: las dos muestras de autenticación usan las mismas

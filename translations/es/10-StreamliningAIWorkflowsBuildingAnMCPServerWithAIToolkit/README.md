@@ -37,11 +37,11 @@ reconstruir antiguos archivos de plantilla del Toolkit.
 
 ## Versiones y requisitos previos
 
-La base reproducible es CPython **3.13.17**, MCP Python SDK **2.3.0**,
-OpenAI Python SDK **3.59.0**, Playwright **1.65.2**, debugpy **1.8.22**,
-pytest **9.2.0**, e Inspector opcional **2.17.0** con Node.js **26.14.0 LTS**.
+La base reproducible es CPython **3.13.17**, SDK de Python de MCP **2.3.0**,
+SDK de Python de OpenAI **3.65.0**, Playwright **1.65.2**, debugpy **1.8.22**,
+pytest **9.2.0**, y el Inspector opcional **2.18.0** con Node.js **26.14.0 LTS**.
 Las versiones fijadas del proveedor de modelos y de la biblioteca del navegador son versiones probadas y disponibles,
-no afirman que sean los paquetes más recientes publicados.
+no afirmaciones de que sean los paquetes publicados más recientes.
 
 Instala Python y Git primero. Para los ejercicios visuales, instala VS Code,
 las extensiones de Python y Python Debugger, y
@@ -93,6 +93,24 @@ Estas son lecciones que se ejecutan desde la fuente, no distribuciones de Python
 host de paquetes no está disponible, usa un mirror aprobado o resuelve el problema de TLS
 ; no desactives la verificación de certificados. Consulta
 [Configuración del Inspector](inspector/README.md) para su ruta opcional de compilación desde la fuente.
+
+### Cambio de dependencias
+
+Mantén `pyproject.toml`, `uv.lock`, y `requirements.lock` sincronizados. Después de un
+cambio intencional en las dependencias, usa la versión documentada de uv para regenerar
+ambos archivos de bloqueo desde este directorio:
+
+```powershell
+uv lock
+uv export --frozen --extra dev --no-emit-project -o requirements.lock
+```
+
+Actualice la referencia de versiones anterior cuando sea necesario. El flujo de validación de ejemplo
+comprueba que el manifiesto coincide con `uv.lock` y que los requisitos verificados mediante hash
+coincidan con una exportación congelada. Luego prueba ambas instalaciones documentadas
+rutas en entornos limpios separados, incluido el cliente HTTP local/servidor
+las pruebas y el flujo predeterminado de página local del agente de navegador. Estas comprobaciones no
+verifican el acceso opcional a modelos en vivo, el inicio de sesión de Azure ni las escrituras externas en GitHub.
 
 ## Entender la conexión
 

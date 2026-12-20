@@ -2,15 +2,15 @@
 
 Esta lección está dirigida a la [especificación MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Esta ruta avanzada y opcional sigue al módulo 10 y aplica conceptos anteriores de MCP
+Esta ruta opcional y avanzada sigue al módulo 10 y aplica conceptos anteriores de MCP
 a un escenario minorista. Crea un servidor de análisis minorista de solo lectura con PostgreSQL,
-seguridad a nivel de fila (RLS) y recuperación de productos mediante Azure OpenAI en Microsoft
-Foundry. Usa **CPython 3.13.17**, **mcp 2.3.0** y, opcionalmente,
-**MCP Inspector 2.17.0**.
-Las [dependencias fijadas](../../../11-MCPServerHandsOnLabs/solution/requirements.txt) y la
-[solución ejecutable](./solution/README.md) forman parte de este plan de estudios.
-La generación aumentada por recuperación (RAG) usa datos recuperados para fundamentar la
-respuesta de un modelo. Una solicitud de múltiples viajes de ida y vuelta (MRTR) permite que un servidor solicite al cliente
+seguridad a nivel de fila (RLS), y recuperación de productos mediante Azure OpenAI en Microsoft
+Foundry. Usa **CPython 3.13.17**, **mcp 2.3.0**, y, opcionalmente,
+**MCP Inspector 2.18.0**.
+Las [dependencias fijadas](../../../11-MCPServerHandsOnLabs/solution/requirements.txt) y
+[la solución ejecutable](./solution/README.md) forman parte de este plan de estudios.
+Generación aumentada por recuperación (RAG) utiliza datos recuperados para fundamentar la respuesta de un modelo.
+Una solicitud de varios viajes de ida y vuelta (MRTR) permite que un servidor solicite a un cliente
 la información que falta antes de completar una operación.
 
 ## Elige tu próximo laboratorio

@@ -324,7 +324,6 @@ car ils ne peuvent pas être liés à leur contenu, et interdit toute lecture d'
 fichier non répertorié par l'entrée. Son analyseur de métadonnées d'en-tête ne lit que les lignes `key: value` simples
 et refuse tout le reste ; un hôte de production devrait utiliser un analyseur YAML.
 
-
 ## Vérifier le comportement
 
 Depuis [`solution/python`](solution/python/README.md), exécutez les 37 tests de

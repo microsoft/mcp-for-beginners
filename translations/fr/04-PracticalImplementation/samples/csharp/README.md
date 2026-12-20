@@ -18,10 +18,13 @@ Contrairement à un serveur lancé via l'entrée/sortie standard (`stdio`), cet 
 écoute localement via HTTP. Un transport réseau ne rend pas à lui seul un serveur
 sûr à exposer à distance.
 
-Le projet `src/Calculator` réutilise les outils arithmétiques de l'exemple précédent
+Le `src/Calculator` projet réutilise les outils arithmétiques de l’exemple précédent
 et ajoute `next_five_prime_numbers`. Il utilise `ModelContextProtocol.AspNetCore`
-pour gérer les requêtes HTTP. Son utilitaire de vérification des nombres premiers est privé plutôt que
-exposé comme outil.
+pour gérer les requêtes HTTP. Sa fonction auxiliaire de vérification de primalité est privée plutôt que d’être
+exposée comme outil. L’outil de recherche des nombres premiers accepte des valeurs de départ allant jusqu’à 1 000 000 ;
+pour les valeurs supérieures, il renvoie une erreur d’outil. Pour les entrées négatives, la recherche commence à 2.
+Chaque requête vérifie au plus 1 000 candidats et prend en charge l’annulation, de sorte que
+les entrées extrêmes ne peuvent pas déclencher une recherche sans fin.
 
 Les projets [Aspire](https://aspire.dev/get-started/what-is-aspire/)
 orchestrent le serveur local et fournissent un tableau de bord. Aspire n'est pas nécessaire

@@ -1,143 +1,143 @@
 # Stratégies de déploiement
 
-Cette leçon cible la [spécification MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Cette leçon cible [la spécification MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Utilisez CPython **3.13.17**, **mcp 2.3.0** et l’Inspector facultatif **2.17.0**.
-Cette étape empaquette l’[application locale partagée](../solution/README.md), puis
+Utilisez CPython **3.13.17**, **mcp 2.3.0**, et l’Inspector facultatif **2.18.0**.
+Cette étape empaquette l’ [application locale partagée](../solution/README.md), puis
 définit un exercice distinct d’acceptation du déploiement à distance.
-Prévoyez 45 à 90 minutes, hors configuration et approvisionnement. Lisez d’abord
-les [tests](../08-Testing/README.md). La création de l’image facultative nécessite
-Docker ; l’accès à une véritable base de données nécessite le laboratoire 04. Le déploiement à distance est un exercice de conception
-nécessitant une implémentation supplémentaire et des ressources Azure approuvées.
+Prévoyez 45 à 90 minutes, sans compter la configuration et le provisionnement. Lisez d’abord
+[les tests](../08-Testing/README.md) Le conteneur facultatif nécessite
+Docker ; l’accès à une vraie base de données nécessite le laboratoire 04. Le déploiement à distance est un exercice de conception
+qui exige une implémentation supplémentaire et des ressources Azure approuvées.
 
 ## Objectifs d’apprentissage
 
-- Empaqueter le serveur avec une compilation de conteneur en plusieurs étapes.
-- Planifier un déploiement Azure Container Apps avec un réseau sécurisé.
+- Empaqueter le serveur à l’aide d’une compilation de conteneur en plusieurs étapes.
+- Planifier le déploiement sur Azure Container Apps avec une mise en réseau sécurisée.
 - Configurer la disponibilité et la récupération de PostgreSQL.
-- Concevoir des pipelines de déploiement et des portes de promotion.
-- Effectuer la mise à l’échelle à partir de limites de ressources mesurées.
-- Surveiller les déploiements et s’exercer à la restauration.
+- Concevoir des pipelines de déploiement et des étapes de promotion.
+- Effectuer la mise à l’échelle en fonction des limites de ressources mesurées.
+- Surveiller les déploiements et s’exercer à revenir à une version précédente.
 
 ## Empaqueter l’application stdio
 
-Lisez le [Dockerfile](../../../../11-MCPServerHandsOnLabs/solution/Dockerfile) et le
+Lisez le fichier [Dockerfile](../../../../11-MCPServerHandsOnLabs/solution/Dockerfile) et
 [.dockerignore](../../../../11-MCPServerHandsOnLabs/solution/.dockerignore). La compilation utilise CPython 3.13.17,
-installe les dépendances directes épinglées dans un environnement virtuel de compilation,
-et ne copie que le code source d’exécution dans une image finale non privilégiée. Elle exclut `.env`,
+installe les dépendances directes épinglées dans un environnement virtuel à l’étape de compilation,
+et ne copie que le code source d’exécution dans l’image finale non privilégiée. Sont exclus : `.env`,
 les fichiers de test, les caches et l’environnement virtuel local.
 
-Depuis `solution`, sur une machine où vous avez choisi d’installer Docker :
+À partir de `solution`, sur une machine où vous avez choisi d’installer Docker :
 
 ```powershell
 docker build --tag zava-mcp:lab .
 docker run --rm --interactive --env DATABASE_URL --env ALLOWED_STORES zava-mcp:lab
 ```
 
-La deuxième commande est un processus stdio en attente d’un client MCP. Il ne
-publie pas de port et ne crée pas de service HTTP. Demandez à un hôte compatible de lancer
-`docker run --rm --interactive` en transmettant l’environnement, ou envoyez-lui des requêtes
-via un client de test. N’utilisez pas de pseudo-TTY, qui peut corrompre le cadrage stdio.
+La deuxième commande lance un processus stdio qui attend un client MCP. Elle ne
+publie pas de port et ne crée pas de service HTTP. Faites-le lancer par un hôte compatible,
+`docker run --rm --interactive` avec la transmission des variables d’environnement, ou envoyez-lui des requêtes
+via un client de test. N’utilisez pas de pseudo-terminal, car il peut corrompre le cadrage stdio.
 
-La route vers la base de données doit être accessible **depuis le conteneur** ; le conteneur
-`localhost` n’est pas le point d’écoute PostgreSQL de l’hôte. Utilisez une connexion privée
-approuvée et une configuration TLS adéquate. N’exposez pas une base de données partagée sur
-toutes les interfaces simplement pour permettre à l’exemple de se connecter.
+La route vers la base de données doit être accessible **depuis le conteneur**; Le conteneur
+`localhost` n’est pas le point d’écoute PostgreSQL de l’hôte. Utilisez une connexion privée approuvée
+et une configuration TLS appropriée. N’exposez pas une base de données partagée sur
+toutes les interfaces juste pour permettre à l’exemple de se connecter.
 
-Les outils sales/schema/health n’ont pas besoin d’identifiants de fournisseur. La recherche du conteneur
-nécessite également des identifiants Entra non interactifs approuvés ou une
-identité managée sur un hôte adapté. La connexion Azure CLI de l’hôte d’un développeur
+sales/schéma/Les outils de vérification de l’état du schéma n’ont pas besoin d’identifiants du fournisseur. La recherche dans le conteneur
+nécessite également un identifiant Entra approuvé, utilisable sans interaction, ou une
+identité managée sur un hôte adapté. La connexion Azure CLI d’un développeur sur l’hôte
 n’est pas automatiquement disponible dans l’image. N’intégrez jamais d’identifiants dans les couches.
 
-Compilez, exécutez et analysez le conteneur dans votre environnement. Un Dockerfile syntaxiquement valide
-ne prouve pas que l’image de base, les roues binaires ou le réseau du conteneur
-fonctionnent sur toutes les plateformes.
+Compilez, exécutez et analysez le conteneur dans votre environnement. Un fichier Dockerfile syntaxiquement valide
+ne prouve pas que l’image de base, les wheels binaires ou le réseau du conteneur
+fonctionneront sur toutes les plateformes.
 
-## Concevoir un déploiement distant avec Container Apps
+## Concevoir un déploiement distant sur Container Apps
 
-Azure Container Apps attend une charge de travail avec entrée réseau/écouteur ; un processus stdio
-n’est pas un serveur réseau. Ne déployez pas cette image derrière une entrée publique en
-prétendant qu’il s’agit d’un point de terminaison MCP opérationnel. L’**entrée réseau** est la route par laquelle les requêtes réseau
-arrivent à un service ; un **écouteur** accepte ces requêtes sur un port.
+Azure Container Apps s’attend à une charge de travail avec un écouteur d’ingress ;/un processus stdio
+n’est pas un serveur réseau. Ne déployez pas cette image derrière un ingress public en prétendant qu’il s’agit d’un point de terminaison MCP fonctionnel.
+L’ingress **est la route par laquelle les requêtes réseau** entrent dans un service ; un
+écouteur **accepte ces requêtes sur un port.** Pour l’exercice d’extension à distance, commencez par implémenter et tester la
 
-Pour l’exercice d’extension distante, commencez par implémenter et tester la
-[frontière d’autorisation HTTP](../02-Security/README.md#design-a-remote-http-authorization-boundary).
-Utilisez l’application HTTP Streamable sans état actuelle du SDK officiel, avec une identité liée à la portée de chaque requête.
-Laissez les métadonnées d’autorisation publiques comme requis, protégez les routes d’outils
-et validez Host/Origin à la couche appropriée. N’utilisez pas d’affinité de connexion,
-de cookie de session ou de locataire global à l’instance pour transmettre des autorisations.
+limite d’autorisation HTTP
+[Utilisez l’application HTTP Streamable sans état actuelle du SDK officiel, avec une identité limitée à chaque requête. Rendez publiques les métadonnées d’autorisation comme requis, protégez les routes des outils,](../02-Security/README.md#design-a-remote-http-authorization-boundary).
+et validez Host
+Origin à la couche appropriée. N’utilisez pas
+l’affinité de connexion, un cookie de session ni un locataire global à l’instance pour véhiculer l’autorité./À l’aide d’outils Azure approuvés et d’un modèle d’infrastructure examiné :
+Sélectionnez l’abonnement,
 
-À l’aide des outils Azure approuvés et d’un modèle d’infrastructure révisé :
+le groupe de ressources, la région, le réseau privé,
 
-1. Sélectionnez l’abonnement/groupe de ressources, la région, le réseau privé,
-   le registre et le budget prévus. Examinez les modifications proposées avant de créer des ressources.
-1. Créez/analysez une image pour l’extension HTTP authentifiée ; consignez son empreinte
-   immuable, la résolution des dépendances, la révision source et les preuves de protocole.
-1. Approvisionnez PostgreSQL Flexible Server avec une connectivité privée et TLS,
-   activez une version approuvée de l’extension pgvector et séparez les identités d’approvisionnement,
+1. le registre et le budget prévus. Examinez les changements proposés avant de créer les ressources./Compilez
+   et analysez une image pour l’extension HTTP authentifiée ; consignez son
+1. empreinte/immuable, la résolution des dépendances, la révision du code source et les preuves relatives au protocole.
+   Provisionnez PostgreSQL Flexible Server avec une connectivité privée et TLS,
+1. activez une version approuvée de l’extension pgvector et séparez les identités de provisionnement,
    d’ingestion et d’exécution en lecture seule.
-1. Configurez l’identité managée pour l’accès à Azure OpenAI et les références de secrets pour
-   tous les identifiants restants. Ne stockez pas de chaînes de connexion dans le contrôle de code source.
-1. Configurez l’écouteur/le port cible de Container Apps, la stratégie d’entrée explicite,
-   les délais d’attente des requêtes, les limites de ressources et les métadonnées du serveur d’autorisation.
-1. Déployez dans un environnement de préproduction restreint et exécutez des tests de protocole, de jeton,
-   d’Origin/Host, d’isolation des locataires, d’annulation et de défaillance des dépendances.
-1. Faites la promotion uniquement après la réussite de ces vérifications ; conservez l’image/la configuration précédente
-   pour pouvoir restaurer. Supprimez les ressources inutilisées de l’exercice selon la procédure approuvée.
+   Configurez l’identité managée pour accéder à Azure OpenAI et les références de secrets pour
+1. tous les identifiants restants. Ne stockez pas les chaînes de connexion dans le contrôle de version.
+   Configurez l’écouteur de Container Apps,
+1. le port cible, la politique d’ingress explicite,/les délais d’attente des requêtes, les limites de ressources et les métadonnées du serveur d’autorisation.
+   Déployez dans un environnement de préproduction restreint et exécutez des tests du protocole, des jetons, de
+1. Origin,
+   Host, de l’isolation des locataires, de l’annulation et des défaillances des dépendances./Ne faites la promotion qu’après la réussite de ces vérifications ; conservez l’image précédente
+1. et sa configuration/pour pouvoir revenir en arrière. Supprimez les ressources d’exercice inutilisées selon la procédure approuvée.
+   Il s’agit de tâches guidées par un opérateur, et non de commandes de provisionnement exécutées ou d’un modèle d’infrastructure prêt pour la production.
 
-Il s’agit de tâches guidées par un opérateur, et non de commandes d’approvisionnement exécutées ni d’un
-modèle d’infrastructure prêt pour la production. Aucun déploiement de ressource Azure ou
-facturable n’est créé par les tests de laboratoire par défaut.
+Les tests de laboratoire par défaut ne créent aucune ressource Azure ni aucun déploiement
+facturable.
+Définir des limites de mise à l’échelle et de disponibilité
 
-## Encadrer la mise à l’échelle et la disponibilité
+## Calculez le nombre total de connexions potentielles comme suit :
 
-Calculez le nombre total de connexions potentielles comme suit : **nombre de réplicas multiplié par le maximum du pool**,
-en gardant une marge pour l’administration, les migrations et l’ingestion. Effectuez la mise à l’échelle en fonction
-du travail concurrent mesuré, de l’attente dans le pool, de la latence et du quota du fournisseur, et non du seul nombre
-de processeurs. Évitez les tempêtes de nouvelles tentatives après une limitation du fournisseur ou un basculement de la base de données.
+nombre de réplicas multiplié par le maximum du pool, **en gardant une marge pour l’administration, les migrations et l’ingestion. Effectuez la mise à l’échelle en fonction**,
+du travail simultané mesuré, de l’attente dans le pool, de la latence et du quota du fournisseur, et non du seul nombre de processeurs. Évitez les tempêtes de nouvelles tentatives après une limitation du fournisseur ou un basculement de la base de données.
+Activez les options de haute disponibilité PostgreSQL requises par l’organisation
+(HA),
 
-Activez les paramètres de haute disponibilité (HA) PostgreSQL exigés par l’organisation,
-la récupération à un instant précis,
-la fenêtre de maintenance et la rétention des sauvegardes. Testez la restauration et le basculement sur
-le niveau de service réel ; la disponibilité HA ne garantit pas le bon fonctionnement de l’application.
-Les transactions applicatives en lecture seule nécessitent toujours des stratégies sûres de nouvelle tentative et
+la récupération à un instant précis, (la fenêtre de maintenance et la rétention des sauvegardes. Testez la restauration et le basculement sur le niveau de service réel ; la disponibilité HA ne garantit pas le bon fonctionnement de l’application. Les transactions applicatives en lecture seule nécessitent toujours des politiques sûres de nouvelle tentative et),
 d’annulation.
+Définir un pipeline de déploiement
+Utilisez l’intégration continue pour installer
+et tester l’application, analyser la configuration SQL,
+compiler et analyser l’image,
 
-## Définir un pipeline de déploiement
+## puis publier un artefact immuable. Effectuez le déploiement dans une étape protégée
 
-Utilisez l’intégration continue pour installer et tester l’application, analyser le SQL/la configuration, compiler et analyser l’
-image et publier un artefact immuable. Réservez le déploiement à une étape protégée
-avec approbation explicite de l’environnement, identité à portée limitée et critères de restauration.
-Ne transmettez pas de secrets protégés aux tâches exécutant du code non fiable.
+avec une approbation explicite de l’environnement, une identité à portée limitée et des critères de retour arrière./Ne transmettez pas de secrets protégés à des tâches exécutant du code non fiable./Après le déploiement, surveillez le taux d’erreur des outils, la latence p95, l’attente dans le pool de bases de données,
+la limitation du fournisseur et les refus d’isolation du magasin. Vérifiez à nouveau la révision du protocole
+au niveau de l’ingress réel ; un test local du SDK ne prouve pas le comportement de la passerelle.
+Exercice
 
-Après le déploiement, surveillez le taux d’erreur des outils, la latence p95, l’attente dans le pool de la base de données,
-la limitation du fournisseur et les refus d’isolation du magasin. Vérifiez de nouveau la révision du protocole
-au niveau de l’entrée réelle ; un test local du SDK ne prouve pas le comportement de la passerelle.
+Rédigez un compte rendu d’acceptation pour un déploiement de préproduction : révision du code source, empreinte
+de l’image, paramètres du service, émetteur d’authentification,
+audience,
 
-## Exercice
+## portées, rôle de base de données, limites de réplicas
 
-Rédigez un compte rendu d’acceptation pour un déploiement de préproduction : révision source, empreinte
-de l’image, paramètres du service, émetteur/audience/portées d’authentification, rôle de base de données, limites de réplicas
-et de connexions, tests négatifs exécutés, preuves de restauration et responsable du retour arrière.
-Ne décrivez pas le déploiement comme prêt pour la production tant que les vérifications
-requises n’ont pas été effectuées.
+et de connexions, tests négatifs exécutés, preuves de restauration et responsable du retour arrière. Ne qualifiez pas le déploiement de prêt pour la production tant que les vérifications requises n’ont pas été effectuées.
+Vérifiez votre compréhension : l’image fournie utilise stdio et ne possède pas d’écouteur/HTTP. Un ingress public ne peut à lui seul la transformer en serveur MCP authentifié./Facultatif : exécuter le même appel sur deux réplicas réels
+Exécuter le même appel sur deux réplicas réels
+45 à 60 min
+lance deux processus serveur distincts derrière un proxy à répartition circulaire, avec un magasin partagé. Vous recyclez un réplica au milieu de la séquence, réessayez sans risque grâce à une clé d’opération, suivez une trace W3C sur les deux réplicas et convertissez les nombres mesurés en données de coût. Le modèle Azure Container Apps est facultatif et soumis à un plafond budgétaire ; les vérifications évaluées s’exécutent localement.
 
-Vérifiez votre compréhension : l’image fournie utilise stdio et n’a pas d’écouteur
-HTTP. Une entrée publique à elle seule ne peut pas la transformer en serveur MCP authentifié.
+Ce que vous avez appris
+L’empaquetage, le service réseau, l’authentification et l’exploitation dans le cloud sont des tâches différentes.
 
-## Facultatif : exécuter le même appel sur deux réplicas réels
+## Précédent : intégration à VS Code
 
-[Exécuter le même appel sur deux réplicas réels](two-replicas/README.md) (45-60 min)
-démarre deux processus serveur distincts derrière un proxy à tourniquet avec un
-magasin partagé. Vous recyclez un réplica au milieu de la séquence, réessayez en toute sécurité avec une
-clé d’opération, suivez une trace W3C sur les deux réplicas et transformez les nombres
-mesurés en données de coûts. Le modèle Azure Container Apps est facultatif et
-plafonné par un budget ; les vérifications évaluées s’exécutent localement.
+[Suivant : surveillance](two-replicas/README.md) (Précédent : intégration à VS Code)
+Suivant : surveillance
+Précédent : intégration à VS Code
+Suivant : surveillance
+Précédent : intégration à VS Code
+Suivant : surveillance
 
-## Ce que vous avez appris
+## Précédent : intégration à VS Code
 
-L’empaquetage, le service réseau, l’authentification et les opérations cloud sont des tâches
-différentes. [Précédent : intégration à VS Code](../09-VS-Code/README.md) |
+Suivant : surveillance
+Précédent : intégration à VS Code [Précédent : intégration à VS Code](../09-VS-Code/README.md) |
 [Suivant : surveillance](../11-Monitoring/README.md).
 
 ---

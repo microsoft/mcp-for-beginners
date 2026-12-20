@@ -28,16 +28,16 @@ npm run inspector
 Sélectionnez l'ère de protocole moderne dans Inspector. Pour une vérification en ligne de commande uniquement :
 
 ```sh
-npx @modelcontextprotocol/inspector@2.17.0 --cli node build/index.js --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
 La liste d'outils comprend `add`, `multiply`, `get_greeting` et `get_server_info`.
 Par exemple, `add` avec `a` défini sur `2` et `b` défini sur `3` renvoie
 `2 + 3 = 5`.
 
-Si le registre de paquets ne trouve pas Inspector 2.17.0, suivez les
+Si votre registre de paquets ne trouve pas Inspector 2.18.0, utilisez les
 [instructions de compilation à partir des sources](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
-pour une solution de remplacement en ligne de commande uniquement.
+comme solution de remplacement en ligne de commande uniquement.
 
 Appelez `add(a,b)`, `multiply(a,b)`, `get_greeting(name)` et `get_server_info()`.
 `serveStdio(createServer)` gère la découverte et les enveloppes de requête modernes

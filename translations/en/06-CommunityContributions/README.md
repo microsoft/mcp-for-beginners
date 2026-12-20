@@ -236,8 +236,8 @@ It is currently documented as a preview, so check the current schema and
 before submitting metadata.
 
 For a community project, consider improving documentation or building a
-read-only directory based on its documented API. Don't mistake an in-memory
-CRUD demo for a production registry. Publishing and deletion require identity
+read-only directory against its documented API. Don't mistake an in-memory
+CRUD demo for a production registry. Publishing and deletion need identity
 verification, authorization, durable storage, abuse controls, and an
 operational owner. A registry listing doesn't replace a server review.
 
@@ -278,7 +278,7 @@ reproduction logs in a public issue or PR.
 ## Check your understanding
 
 1. A server returns the wrong rows for a literal filter. Where would you report
-   the issue, and what evidence would help a maintainer reproduce it?
+   the problem, and what evidence would help a maintainer reproduce it?
 2. Why isn't a registry listing proof that a server is safe to run?
 3. Why does the sample explicitly request `server/discover`?
 
@@ -309,10 +309,3 @@ change, follow the target project's contribution policy.
 Previous: [Advanced topics](../05-AdvancedTopics/README.md) |
 Optional practice: [Local CSV example](samples/python/README.md) |
 Next: [Lessons from early adoption](../07-LessonsfromEarlyAdoption/README.md)
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

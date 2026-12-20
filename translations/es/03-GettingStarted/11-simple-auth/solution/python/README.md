@@ -81,7 +81,6 @@ Si el cliente no puede conectarse, comprueba que el servidor se esté ejecutando
 Si recibes un error 401 o 403, confirma que el emisor, la audiencia, la caducidad y el ámbito
 `Admin.Write` del token coincidan con la configuración. No compartas el token ni los registros que lo contengan.
 
-
 ## Resumen
 
 El servidor valida los tokens proporcionados por el emisor y exige el ámbito requerido.

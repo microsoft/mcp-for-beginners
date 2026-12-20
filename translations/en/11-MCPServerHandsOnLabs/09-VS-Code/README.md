@@ -2,7 +2,7 @@
 
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Use CPython **3.13.17**, **mcp 2.3.0**, and optional Inspector **2.17.0**.
+Use CPython **3.13.17**, **mcp 2.3.0**, and optional Inspector **2.18.0**.
 Choose a VS Code/Copilot build that supports the target protocol and MRTR.
 Check the installed build's compatibility before relying on host integration.
 Allow 45–90 minutes, excluding setup. Complete
@@ -121,7 +121,7 @@ Check the server output for a missing setting, refused database role, or
 provider failure. Inspect discovery/tool-call messages without copying bearer
 tokens, passwords, customer rows, or private connection strings into an issue.
 
-Inspector 2.17.0 is an optional troubleshooting host, not a substitute for
+Inspector 2.18.0 is an optional troubleshooting host, not a substitute for
 negative tests or an assumed success. Use a trusted pinned release and a
 loopback-only UI, review its authentication instructions, and don't expose
 its proxy port publicly.
@@ -154,10 +154,3 @@ Host configuration launches a process; tool arguments and server-side
 authorization still govern every operation.
 [Previous: testing](../08-Testing/README.md) |
 [Next: deployment](../10-Deployment/README.md).
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

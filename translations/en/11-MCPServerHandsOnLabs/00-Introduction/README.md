@@ -3,7 +3,7 @@
 This lesson targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
 Use CPython **3.13.17**, the official Python SDK **mcp 2.3.0**, and optional
-Inspector **2.17.0**. Start with the [shared solution](../solution/README.md).
+Inspector **2.18.0**. Start with the [shared solution](../solution/README.md).
 This advanced lab takes 45–90 minutes, excluding setup and downloads. Before
 starting, complete [module 10](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
 or gain equivalent MCP client/server experience. Basic Python and SQL help.
@@ -118,10 +118,3 @@ MCP standardizes access to tools, not permission to access every row. Explicit
 arguments, application authorization, and database isolation work together.
 [Previous: module 10](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md) |
 [Next: architecture](../01-Architecture/README.md).
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

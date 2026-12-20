@@ -10,9 +10,9 @@ Démarrer le serveur via stdio et inspecter son outil.
 
 ## Prérequis
 
-Utilisez le [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15). Pour Inspector 2.17.0, installez [Node.js 26.14.0 LTS](https://nodejs.org/).
+Utilisez le [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (runtime 10.0.15). Pour Inspector 2.18.0, installez [Node.js 26.14.0 LTS](https://nodejs.org/).
 Exécutez les commandes ci-dessous depuis ce répertoire.
-Consultez la [leçon sur le premier serveur](../../README.md).
+Consultez la [leçon du premier serveur](../../README.md).
 
 Le SDK gère `server/discover`, les métadonnées de version et de capacité par requête, ainsi que les champs `resultType`. Le test automatisé fixe la version du protocole afin qu’il ne puisse pas revenir silencieusement à une ancienne négociation.
 
@@ -38,7 +38,7 @@ Commencez par compiler, puis lancez le serveur compilé afin que la restauration
 
 ```powershell
 dotnet build --configuration Debug
-npx @modelcontextprotocol/inspector@2.17.0 dotnet .\bin\Debug\net10.0\dotnet.dll
+npx @modelcontextprotocol/inspector@2.18.0 dotnet .\bin\Debug\net10.0\dotnet.dll
 ```
 
 Cela devrait démarrer un serveur web doté d’une interface visuelle vous permettant de tester l’exemple.
@@ -50,7 +50,7 @@ Une fois le serveur connecté, essayez de lister les outils et d’exécuter `ad
 Vous pouvez le lancer directement en mode CLI en exécutant la commande suivante :
 
 ```powershell
-npx @modelcontextprotocol/inspector@2.17.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/list --protocol-era modern
+npx @modelcontextprotocol/inspector@2.18.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/list --protocol-era modern
 ```
 
 La liste doit inclure `add` et ses arguments entiers `a` et `b`. Les réponses complètes
@@ -63,7 +63,7 @@ incluent des champs de protocole tels que `resultType`, `ttlMs` et
 Pour appeler un outil, saisissez :
 
 ```powershell
-npx @modelcontextprotocol/inspector@2.17.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/call --tool-name add --tool-arg a=1 b=2 --protocol-era modern
+npx @modelcontextprotocol/inspector@2.18.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/call --tool-name add --tool-arg a=1 b=2 --protocol-era modern
 ```
 
 Le résultat de l’outil doit contenir `Sum 3`.

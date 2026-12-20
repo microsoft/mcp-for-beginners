@@ -6,7 +6,7 @@ This optional, advanced path follows module 10 and applies earlier MCP concepts
 to a retail scenario. Build a read-only retail analytics server with PostgreSQL,
 row-level security (RLS), and product retrieval using Azure OpenAI in Microsoft
 Foundry. Use **CPython 3.13.17**, **mcp 2.3.0**, and, optionally,
-**MCP Inspector 2.17.0**.
+**MCP Inspector 2.18.0**.
 The [pinned dependencies](../../../11-MCPServerHandsOnLabs/solution/requirements.txt) and
 [runnable solution](./solution/README.md) belong to this curriculum.
 Retrieval-augmented generation (RAG) uses retrieved data to ground a model's
@@ -77,10 +77,3 @@ doesn't deploy cloud resources, start Docker, or incur cloud charges.
 - [MCP community](https://modelcontextprotocol.io/community/communication)
 
 After the capstone, continue to [module 12](../12-tooling/README.md).
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

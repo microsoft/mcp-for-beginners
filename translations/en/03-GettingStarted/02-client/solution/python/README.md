@@ -46,6 +46,10 @@ From the repository root, run the
 [shared Python tests](../../../tests/python/README.md).
 They also execute the client from a different working directory.
 
+For an optional local code-lookup exercise, see
+[code lookup over stdio](./code-lookup/README.md). It explores the difference
+between selecting a folder, process permissions, and model data exposure.
+
 Source pattern: [official SDK client transports](https://py.sdk.modelcontextprotocol.io/client/transports/).
 
 ## Troubleshooting
@@ -63,13 +67,6 @@ return a cached synthetic result instead of contacting the server.
 
 The client starts a server, discovers its capabilities, and calls a tool.
 
-## What’s next
+## What's next
 
 Continue with the [LLM client lesson](../../../03-llm-client/README.md).
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->

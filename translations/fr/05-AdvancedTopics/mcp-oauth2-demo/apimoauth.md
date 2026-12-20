@@ -35,7 +35,7 @@ OpenID Connect (OIDC) est une couche d’identité basée sur OAuth.
 | Spring Boot | Voir [pom.xml](../../../../05-AdvancedTopics/mcp-oauth2-demo/pom.xml) |
 | Spring AI | 2.1.0 |
 | MCP Java SDK | 2.2.0 |
-| MCP Inspector | 2.17.0 |
+| MCP Inspector | 2.18.0 |
 | Node.js pour Inspector | 26.14.0 |
 
 Commencez par les [instructions de configuration locale et d’Inspector](README.md). L’implémentation réelle,

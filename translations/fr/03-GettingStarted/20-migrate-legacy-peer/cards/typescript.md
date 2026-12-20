@@ -1,35 +1,35 @@
 # Fiche de migration TypeScript
 
-> Cette leçon cible la [spécification MCP 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+> Cette leçon cible la [spécification MCP du 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Utilisez cette fiche pour migrer un serveur et un client MCP TypeScript du package v1
-`@modelcontextprotocol/sdk` package (2025-11-25 et versions antérieures) vers les
-packages modulaires v2.4.0 (2026-07-28). Tous les noms d’API indiqués ici ont été vérifiés par rapport au
+Utilisez cette fiche pour migrer un serveur et un client MCP TypeScript de la version v1
+`@modelcontextprotocol/sdk` du package (et antérieures) vers la version v2.4.0 des
+packages modulaires (2026-07-28). Chaque nom d’API ici a été vérifié par rapport au
 [tag v2.4.0](https://github.com/modelcontextprotocol/typescript-sdk/tree/v2.4.0)
 du code source du SDK.
 
 > [!IMPORTANT]
 > L’étape 5 a été exécutée avec Node.js 26.14.0 et Python 3.13.14 (2026-12-04). Les
 > autres extraits n’ont pas été exécutés séparément. Leurs noms d’API et les comportements cités
-> proviennent du code source associé au tag et de la documentation liés dans chaque section.
+> proviennent du code source marqué et de la documentation liés dans chaque section.
 
-Les deux guides officiels sont :
+Les deux guides officiels sont les suivants :
 
 - [Mise à niveau de v1.x vers v2](https://github.com/modelcontextprotocol/typescript-sdk/blob/v2.4.0/docs/migration/upgrade-to-v2.md):
-  la migration des packages.
-- [Prise en charge de la révision 2026-07-28](https://github.com/modelcontextprotocol/typescript-sdk/blob/v2.4.0/docs/migration/support-2026-07-28.md):
-  la migration du protocole. Les numéros de ligne ci-dessous renvoient à ce fichier, sauf indication contraire.
+  le changement de packages.
+- [Prise en charge de la révision du 2026-07-28](https://github.com/modelcontextprotocol/typescript-sdk/blob/v2.4.0/docs/migration/support-2026-07-28.md):
+  le changement de protocole. Sauf indication contraire, les numéros de ligne ci-dessous se rapportent à ce fichier.
 
-## Étape 1 : Quitter le monolithe v1
+## Étape 1 : abandonner le monolithe v1
 
-La v1 regroupait tout dans `@modelcontextprotocol/sdk`. La v2 sépare les composants :
+La v1 regroupait tout dans `@modelcontextprotocol/sdk`. La v2 répartit les éléments :
 
-| Package | Version | Éléments à importer |
+| Package | Version | Contenu importé depuis ce package |
 | --- | --- | --- |
 | `@modelcontextprotocol/client` | 2.4.0 | `Client`, `StreamableHTTPClientTransport`. Stdio se trouve dans le sous-chemin `./stdio` : `StdioClientTransport`. |
 | `@modelcontextprotocol/server` | 2.4.0 | `McpServer`, `createMcpHandler`. Stdio se trouve dans le sous-chemin `./stdio` : `serveStdio`, `StdioServerTransport`. |
-| `@modelcontextprotocol/core` | 2.4.0 | Constantes Zod `*Schema` . |
-| `@modelcontextprotocol/node` | 2.1.2 | `toNodeHandler`. L’adaptateur Node possède sa propre séquence de versions. |
+| `@modelcontextprotocol/core` | 2.4.0 | Zod `*Schema` constantes. |
+| `@modelcontextprotocol/node` | 2.1.2 | `toNodeHandler`. L’adaptateur Node a sa propre séquence de versions. |
 
 Exécutez le codemod à la racine du package, et non dans `./src`, car il réécrit également
 `package.json` (`skills/mcp-typescript-sdk-upgrade-to-v2/SKILL.md` L21-26):
@@ -41,28 +41,28 @@ grep -rn '@mcp-codemod-error' .
 
 Le codemod prend en charge la plupart des renommages. Voici ceux que vous remarquerez :
 
-- **Les imports Stdio passent dans un sous-chemin**
+- **Les imports Stdio passent à un sous-chemin**
   ([imports-transports.md](https://github.com/modelcontextprotocol/typescript-sdk/blob/v2.4.0/skills/mcp-typescript-sdk-upgrade-to-v2/references/imports-transports.md)
   L14-30). `@modelcontextprotocol/sdk/client/stdio.js` devient
   `@modelcontextprotocol/client/stdio`.
-- **La forme variadique de `server.tool()` est supprimée**
+- **La fonction variadique `server.tool()` est supprimée**
   ([server-registration.md](https://github.com/modelcontextprotocol/typescript-sdk/blob/v2.4.0/skills/mcp-typescript-sdk-upgrade-to-v2/references/server-registration.md)
   L3-17). Utilisez `server.registerTool(name, { description, inputSchema, outputSchema }, handler)`.
-- **`McpError` devient `ProtocolError`**
+- **`McpError` est désormais `ProtocolError`**
   ([errors.md](https://github.com/modelcontextprotocol/typescript-sdk/blob/v2.4.0/skills/mcp-typescript-sdk-upgrade-to-v2/references/errors.md)
   L5-9, L33-35). Les erreurs locales sont des `SdkError`, et les erreurs HTTP sont des
   `SdkHttpError` avec un `.status`.
 
-## Étape 2 : Après la mise à niveau, le protocole utilisé reste 2025-11-25
+## Étape 2 : la mise à niveau seule utilise toujours la version 2025-11-25
 
-La migration des packages ne change pas le protocole sur le réseau. Le guide de mise à niveau le précise à l’étape 7
+Le déplacement des packages ne change pas le protocole. Le guide de mise à niveau le précise à l’étape 7
 (`SKILL.md` L38-44): un serveur qui appelle encore
 `server.connect(new StdioServerTransport())` ne sert que les clients de l’ère 2025, et
-« un client épinglé à 2026-07-28 ne peut pas s’y connecter ». Côté client,
-« Par défaut, `Client.connect()` effectue la même poignée de main `initialize` 2025
+« un client configuré pour 2026-07-28 ne peut pas s’y connecter ». Côté client,
+« Par défaut, `Client.connect()` effectue la même négociation `initialize` de poignée de main
 que la v1.x, octet pour octet » (L43-44).
 
-Un client par défaut construit manuellement reste donc un client historique :
+Ainsi, un client par défaut construit manuellement reste un client hérité :
 
 ```typescript
 // Still 2025-11-25 after the upgrade: no versionNegotiation option
@@ -73,7 +73,7 @@ const client = new Client({ name: 'migration-lab', version: '1.0.0' });
 await client.connect(new StdioClientTransport({ command: 'node', args: ['build/server.js'] }));
 ```
 
-## Étape 3 : Activer la prise en charge côté client
+## Étape 3 : activer la version sur le client
 
 Ajoutez `versionNegotiation` aux options du client (L47-58 ;
 `packages/client/src/client/client.ts` L234):
@@ -88,56 +88,56 @@ client.getProtocolEra(); // 'modern' | 'legacy'
 client.getNegotiatedProtocolVersion(); // '2026-07-28' against a modern server
 ```
 
-`VersionNegotiationMode` est `'legacy' | 'auto' | { pin: string }`
+`VersionNegotiationMode` est à `'legacy' | 'auto' | { pin: string }`
 (`packages/client/src/client/versionNegotiation.ts` L90). `getProtocolEra()`
-et `getNegotiatedProtocolVersion()` se trouvent respectivement aux `client.ts` L1397 et L1386.
+et `getNegotiatedProtocolVersion()` se trouvent aux lignes `client.ts` L1397 et L1386.
 
-| `mode` | Comportement face à un pair limité à 2025 |
+| `mode` | Comportement face à un pair qui ne prend en charge que 2025 |
 | --- | --- |
-| absent ou `'legacy'` (valeur par défaut) | Aucune sonde. `initialize`, comme en v1. |
-| `'auto'` | Sonde `server/discover`, puis revient à `initialize`. `getProtocolEra()` renvoie `'legacy'`. |
-| `{ pin: '2026-07-28' }` | Aucun repli. `connect()` rejette avec `SdkError(EraNegotiationFailed)` (L57-58 ; « aucun repli en mode épinglé » à `versionNegotiation.ts` L528-530). |
+| absent ou `'legacy'` (par défaut) | Aucune vérification préalable. `initialize`, comme dans la v1. |
+| `'auto'` | Vérifie au préalable `server/discover`, puis revient à `initialize`. `getProtocolEra()` renvoie `'legacy'`. |
+| `{ pin: '2026-07-28' }` | Aucun retour en arrière. `connect()` rejette avec `SdkError(EraNegotiationFailed)` (L57-58 ; « aucun retour en arrière en mode épinglé » à la ligne `versionNegotiation.ts` L528-530). |
 
-La ligne du mode épinglé correspond à la règle « l’échec du déclassement silencieux » de ce laboratoire, intégrée au SDK.
+La ligne du mode épinglé correspond à la règle de ce labo : « échec de la rétrogradation silencieuse », intégrée au SDK.
 
-### Ce que `'auto'` considère comme preuve de l’ère
+### Ce que `'auto'` considère comme un indice de génération
 
-La politique de sondage du guide (L68-89) correspond aux règles de rétrocompatibilité de la spécification pour
+La politique de vérification préalable du guide (L68-89) correspond aux règles de compatibilité descendante de la spécification pour
 [stdio](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio#backward-compatibility)
 et
 [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#backward-compatibility)
 , et elle est plus stricte que le SDK Python 2.3.0 en matière d’authentification :
 
-- **L’authentification ne détermine jamais l’ère.** « Une réponse HTTP `401` ou `403` qui rejette la sonde ne constitue
-  jamais une preuve de l’ère ». `connect()` rejette avec un `SdkHttpError` dont le code est
+- **L’authentification ne détermine jamais la génération.** « Une réponse HTTP `401` ou `403` qui rejette la vérification préalable n’est
+  jamais un indice de génération ». `connect()` rejette avec un `SdkHttpError` dont le code est
   `ClientHttpAuthentication` ou `ClientHttpForbidden`, et ne revient pas en arrière
-  (L75-82). Dans le code source, la sonde classe cette réponse comme `'auth-required'`
+  (L75-82). Dans le code source, la vérification préalable la classe comme `'auth-required'`
   (`versionNegotiation.ts` L410).
-- **Une réponse 5xx ne prouve pas non plus l’ère.** Elle est rejetée avec
+- **Une erreur 5xx n’est pas non plus un indice de génération.** Elle rejette avec
   `SdkHttpError(EraNegotiationFailed)` (L82-83).
-- **Les délais d’attente dépendent du transport.** Sur stdio, l’absence de réponse dans le délai `timeoutMs`
-  indique un pair historique, donc le client revient en arrière. Sur HTTP, il rejette avec
+- **Les délais d’attente dépendent du transport.** Sur stdio, l’absence de réponse dans le délai de `timeoutMs`
+  signifie qu’il s’agit d’un client hérité, et le client revient donc en arrière. Sur HTTP, il rejette avec
   `SdkError(RequestTimeout)` (L83-87). `timeoutMs` se trouve à
   `versionNegotiation.ts` L53.
-- **La sonde stdio s’exécute dans un processus frère.** Sur `StdioClientTransport`, le
-  SDK effectue la sonde depuis un second processus de courte durée. Le processus propre à votre session
-  ne voit jamais `server/discover` (L91-98). Selon le guide, cela tient au fait que les serveurs rmcp se terminent
-  à toute requête reçue avant `initialize`. Ainsi, un enregistrement réseau TypeScript
-  d’un repli ne montrera pas la sonde comme le fait la trace Python de ce laboratoire.
-  Enregistrez le processus frère ou vérifiez `getProtocolEra()`.
+- **La vérification préalable Stdio s’exécute dans un processus frère.** Sur `StdioClientTransport`, le
+  SDK effectue la vérification préalable depuis un second processus de courte durée. Le processus propre à votre session
+  ne voit jamais `server/discover` (L91-98). Le motif indiqué dans le guide : les serveurs rmcp se terminent
+  à la réception de toute requête arrivant avant `initialize`. Par conséquent, un enregistrement du protocole TypeScript
+  d’un retour en arrière ne montrera pas la vérification préalable comme le fait la trace Python de ce labo
+  . Enregistrez le processus frère ou consultez `getProtocolEra()`.
 
-Le guide indique aussi qui ne devrait pas utiliser `'auto'`par défaut : les CLI qui créent un processus à chaque invocation
-et les outils de débogage, car la sonde modifie les transcriptions enregistrées (L118-123).
+Le guide indique également qui ne devrait pas utiliser par défaut `'auto'`: les CLI qui créent un processus à chaque invocation
+et les outils de débogage, car la vérification préalable modifie les transcriptions enregistrées (L118-123).
 
-## Étape 4 : Prendre en charge les deux ères côté serveur
+## Étape 4 : servir les deux générations côté serveur
 
-Un serveur construit sur `McpServer` ne change pas. Son point d’entrée, en revanche, change.
+Un serveur construit sur `McpServer` ne change pas. C’est son point d’entrée qui change.
 
 **Stdio.** Remplacez `await server.connect(new StdioServerTransport())` par
-`serveStdio(() => buildServer())` de `@modelcontextprotocol/server/stdio`
+`serveStdio(() => buildServer())` depuis `@modelcontextprotocol/server/stdio`
 (L197-213). Passez `{ legacy: 'reject' }` pour refuser les ouvertures de l’ère 2025. L’option
-est déclarée comme `legacy?: 'serve' | 'reject'` à
-`packages/server/src/server/serveStdio.ts` L98, et `serveStdio` se trouve à L375.
+est déclarée comme `legacy?: 'serve' | 'reject'` à la ligne
+`packages/server/src/server/serveStdio.ts` L98, et `serveStdio` se trouve à la ligne L375.
 
 ```typescript
 // Before: v1 stdio entry point
@@ -151,26 +151,26 @@ import { serveStdio } from '@modelcontextprotocol/server/stdio';
 await serveStdio(() => buildServer());
 ```
 
-**HTTP.** Utilisez `createMcpHandler(factory)` de `@modelcontextprotocol/server`
-(L138-155 ; `createMcpHandler.ts` L682). Sa valeur par défaut `legacy: 'stateless'`
-sert les requêtes de l’ère 2025 sans session, tandis que `'reject'` les refuse
-(`createMcpHandler.ts` L168). Sur Node, enveloppez-le une fois avec `toNodeHandler(handler)`
-de `@modelcontextprotocol/node` (L176 ; `packages/middleware/node/src/toNodeHandler.ts`
-L129). Si vous disposez d’un serveur HTTP v1 avec sessions, dirigez le trafic 2025 vers celui-ci avec
-`isLegacyRequest(request)` devant un gestionnaire `{ legacy: 'reject' }` .
+**HTTP.** Utilisez `createMcpHandler(factory)` depuis `@modelcontextprotocol/server`
+(L138-155 ; `createMcpHandler.ts` L682). Par défaut, il `legacy: 'stateless'`
+sert les requêtes de l’ère 2025 sans session et `'reject'` les refuse
+(`createMcpHandler.ts` L168). Sous Node, enveloppez-le une seule fois avec `toNodeHandler(handler)`
+depuis `@modelcontextprotocol/node` (L176 ; `packages/middleware/node/src/toNodeHandler.ts`
+L129). Si vous avez un serveur HTTP v1 avec sessions, acheminez le trafic 2025 vers lui en plaçant
+`isLegacyRequest(request)` devant un gestionnaire `{ legacy: 'reject' }` de requêtes
 (L157-174).
 
-L’
-[exemple à deux ères](https://github.com/modelcontextprotocol/typescript-sdk/tree/v2.4.0/examples/dual-era)
-du SDK montre les deux : `serveStdio(buildServer)` (`server.ts` L47) et
+L’exemple du SDK lui-même
+[de prise en charge des deux générations](https://github.com/modelcontextprotocol/typescript-sdk/tree/v2.4.0/examples/dual-era)
+montre les deux : `serveStdio(buildServer)` (`server.ts` L47) et
 `createMcpHandler(buildServer)` (`server.ts` L50), avec un client qui se connecte
 une fois avec `mode: 'legacy'` et une fois avec `mode: 'auto'` (`client.ts` L24-43).
 
-## Étape 5 : Exécuter la transcription partagée
+## Étape 5 : exécuter la transcription partagée
 
-La [solution TypeScript de la leçon sur le cœur sans état](../../17-stateless-core/solution/typescript/README.md)
+La solution TypeScript de la leçon sur le cœur sans état [de la leçon sur le cœur sans état](../../17-stateless-core/solution/typescript/README.md)
 utilise déjà `serveStdio(..., { legacy: 'reject' })` et
-`createMcpHandler(..., { legacy: 'reject' })` avec des packages épinglés à la version 2.4.0
+`createMcpHandler(..., { legacy: 'reject' })` avec les packages verrouillés à la version 2.4.0
 et l’adaptateur Node à la version 2.1.2. Utilisez Node.js 26.14.0 et Python 3.13.17. Depuis
 `03-GettingStarted\17-stateless-core\solution\typescript`:
 
@@ -180,39 +180,39 @@ npm run build
 python -W error ..\..\test_transcript.py -- node build\server.js
 ```
 
-Attendez-vous à obtenir `Ran 1 test` et `OK`. `npm test` exécute cette transcription après le
-de la leçon, et l’exemple de CI exécute `test_protocol.py`, `npm test`. Le test
-rejoue la
-[transcription réseau](../../../../../03-GettingStarted/17-stateless-core/wire-transcript.json)partagée, celle-là même
-que tous les autres langages rejouent.
+Attendez-vous à ce que `Ran 1 test` et `OK`. `npm test` exécute cette transcription après le
+propre à la leçon `test_protocol.py`, et que l’exécution CI d’exemple utilise `npm test`. Le test
+rejoue la transcription partagée du
+[protocole](../../../../../03-GettingStarted/17-stateless-core/wire-transcript.json), la même que celle
+rejouée dans toutes les autres langues.
 
-### Problème connu : le SDK 2.4.0 ne vérifie la version stdio qu’à l’ouverture
+### Problème connu : le contrôle Stdio du SDK 2.4.0 ne vérifie la version qu’à l’ouverture
 
-La spécification indique que si un serveur n’implémente pas la version demandée, il
+La spécification stipule que si un serveur n’implémente pas la version demandée, il
 **DOIT** répondre avec `UnsupportedProtocolVersionError`, et que « le serveur
 accepte ou rejette chaque requête indépendamment »
-([Négociation de la version du protocole](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)).
+([Négociation de version du protocole](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)).
 
 Dans le SDK 2.4.0, `serveStdio` ne classe que les messages d’ouverture. Après la
 première requête moderne qui n’est pas `server/discover`, la connexion est épinglée
-et les requêtes ultérieures sont transmises directement au serveur sans vérification de version. L’étape
-de la transcription `unsupported-version` a révélé ce problème : après `tools/list` à
-`2026-07-28`, un `tools/list` annonçant `1900-01-01` a renvoyé un résultat au lieu
+et les requêtes suivantes sont transmises directement au serveur sans vérification de version. L’étape
+de la transcription `unsupported-version` a détecté ce problème : après `tools/list` à la ligne
+`2026-07-28`, un `tools/list` qui affirmait `1900-01-01` a renvoyé un résultat au lieu
 de `-32022`. Le gestionnaire HTTP n’est pas concerné, car il vérifie chaque requête.
 
-Le serveur de la leçon contourne ce problème avec un petit transport `VersionCheckedStdio`
-transmis via l’option `serveStdio`de `transport` . Le transport
-répond à toute requête annonçant une version non prise en charge avec `-32022` et les valeurs
-`supported` et `requested` , et transmet tout le reste. Supprimez
-ce transport lorsqu’une version du SDK vérifiera chaque requête stdio. **NON VÉRIFIÉ:** On ignore si une
-version ultérieure du SDK corrige ce problème. Aucun ticket n’a été déposé en amont dans le cadre de ce
+Le serveur de la leçon contourne ce problème avec un petit `VersionCheckedStdio`
+transport, transmis via l’option `serveStdio`de `transport` . Le transport
+répond à toute requête qui revendique une version non prise en charge avec `-32022` et les valeurs
+`supported` et `requested` , et transmet toutes les autres. Supprimez-le
+dès qu’une version du SDK vérifie chaque requête Stdio. **NON VÉRIFIÉ:** si une
+version ultérieure du SDK corrige ce problème. Aucun problème n’a été signalé en amont dans le cadre de ce
 cours.
 
-## Étape 6 : Exécuter l’exercice avec un pair ancien
+## Étape 6 : exécuter l’exercice avec un ancien pair
 
-La [solution TypeScript pour les pairs anciens](../solution/typescript/README.md) exécute
-`@modelcontextprotocol/client` 2.4.0 face aux mêmes pairs Python figés que
-la solution Python et enregistre chaque message sur le réseau. Utilisez Node.js
+La solution TypeScript pour l’ancien pair [de la leçon](../solution/typescript/README.md) exécute la version
+`@modelcontextprotocol/client` 2.4.0 avec les mêmes pairs Python figés que
+la solution Python, et enregistre chaque message échangé sur le protocole. Utilisez Node.js
 26.14.0 et Python 3.10 ou une version ultérieure. Depuis
 `03-GettingStarted\20-migrate-legacy-peer\solution\typescript`:
 
@@ -222,32 +222,32 @@ npm run build
 npm test
 ```
 
-Attendez-vous à obtenir `tests 30` et `pass 30`. Les tests confirment le tableau des modes de l’étape 3 :
-`'auto'` reste moderne face à un pair 2026-07-28, revient à `initialize`
-pour chaque réponse de sonde historique, et `{ pin: '2026-07-28' }` rejette avec
-`EraNegotiationFailed` avant `initialize`. Ils ont également révélé les détails suivants,
-que les points de l’étape 3 n’explicitent pas :
+Attendez-vous à ce que `tests 30` et `pass 30`. Les tests confirment le tableau des modes de l’étape 3 :
+`'auto'` reste en mode moderne face à un pair 2026-07-28, revient à `initialize`
+pour chaque réponse héritée à la vérification préalable, et `{ pin: '2026-07-28' }` rejette avec
+`EraNegotiationFailed` avant `initialize`. Ils ont également mis en évidence les détails suivants,
+qui ne sont pas précisés dans les puces de l’étape 3 :
 
-- **La sonde du processus frère masque l’ère dans votre propre trace.** Avec
+- **La vérification préalable dans le processus frère masque la génération dans votre propre trace.** Avec
   `StdioClientTransport`, la trace de la session ne contient aucun `server/discover`, elle
-  ne peut donc pas non plus prouver `2026-07-28` . Une sous-classe vide de
-  `StdioClientTransport` effectue la sonde dans le processus de la session, où vous pouvez
+  ne peut donc pas prouver `2026-07-28` non plus. Une sous-classe vide de
+  `StdioClientTransport` effectue la vérification préalable dans le processus de la session, où vous pouvez
   l’enregistrer.
-- **Une réponse 403 peut remonter sous la forme `InsufficientScopeError`.** Une réponse 403 seule produit
-  `SdkHttpError(ClientHttpForbidden)`, mais une réponse 403 avec
-  `error="insufficient_scope"` et sans fournisseur OAuth produit
-  `InsufficientScopeError`, qui n’est pas un `SdkError`. Aucun des deux n’envoie
+- **Une erreur 403 peut être renvoyée sous la forme de `InsufficientScopeError`.** Un 403 brut renvoie
+  `SdkHttpError(ClientHttpForbidden)`, mais un 403 avec
+  `error="insufficient_scope"` et sans fournisseur OAuth renvoie
+  `InsufficientScopeError`, ce qui n’est pas une `SdkError`. Aucun des deux n’envoie
   `initialize`.
-- **Sur stdio, une erreur d’autorisation sur la sonde sélectionne bien une ère.** Si la
-  sonde reçoit `-32010`, `'auto'` la traite comme une ancienne version et envoie `initialize`.
-  Utilisez le mode pin, ou refusez vous-même le repli, comme le fait la solution
-  dans `refusePermissionFallback()`. Cette protection relève des pratiques de ce labo, et non
+- **Sur stdio, une erreur d’autorisation lors de la sonde sélectionne bien une génération.** Si la
+  sonde reçoit `-32010`, `'auto'` la traite comme héritée et envoie `initialize`.
+  Utilisez le mode d’épinglage, ou refusez vous-même le repli, comme la solution, dont le
+  `refusePermissionFallback()` fait de même. Cette protection relève de la pratique de ce labo, pas
   d’une règle de spécification.
-- **La validation de la sortie nécessite d’abord `listTools()`.** `callTool()` rejette
-  le contenu structuré qui enfreint `outputSchema` de l’outil, dans les deux ères, mais
-  uniquement si un `listTools()` antérieur a mis le schéma en cache.
+- **La validation de la sortie nécessite `listTools()` en premier.** `callTool()` rejette
+  le contenu structuré qui enfreint les exigences de l’outil concernant `outputSchema`, dans les deux générations, mais
+  uniquement lorsqu’un élément antérieur a `listTools()` mis le schéma en cache.
 
-Retournez à la [présentation de la leçon](../README.md).
+Retour à l’ [aperçu de la leçon](../README.md).
 
 ---
 

@@ -35,7 +35,7 @@ OpenID Connect (OIDC) is an identity layer built on OAuth.
 | Spring Boot | See [pom.xml](../../../../05-AdvancedTopics/mcp-oauth2-demo/pom.xml) |
 | Spring AI | 2.1.0 |
 | MCP Java SDK | 2.2.0 |
-| MCP Inspector | 2.17.0 |
+| MCP Inspector | 2.18.0 |
 | Node.js for Inspector | 26.14.0 |
 
 Start with the [local setup and Inspector instructions](README.md). The actual
@@ -199,10 +199,3 @@ If a gateway validates a token, may the backend skip its own audience and
 permission checks? No. Apply and verify authorization at both boundaries.
 This appendix is a design exercise, not a deployment recipe. Return to the
 [advanced topics index](../README.md) to choose another Stage 5 topic.
-
----
-
-<!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:
-This document has been translated using AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). While we strive for accuracy, please be aware that automated translations may contain errors or inaccuracies. The original document in its native language should be considered the authoritative source. For critical information, professional human translation is recommended. We are not liable for any misunderstandings or misinterpretations arising from the use of this translation.
-<!-- CO-OP TRANSLATOR DISCLAIMER END -->
